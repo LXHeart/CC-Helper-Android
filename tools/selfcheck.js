@@ -4676,6 +4676,213 @@ check("L1 与页面层的职责边界不得越界【DoD 88】", () => {
 
 console.log("\n【DoD → 断言 对账（防止「规则写了、验收没跟上」）】");
 
+/* =====================================================================================
+ * 【DoD 91】交接文档 `docs/现状梳理.md` 的实测基线 ↔ 代码，以及 §16.2 逐条归属 ↔ PRD
+ *
+ * ⚠️ 为什么要单独一条：交接文档是**实施者读的第一份文件**，而它的数字漂移**不报任何错**
+ *   （没人会拿 `grep` 去核一份交接文档）。
+ *   实测（r22 → r23）：同一份交接文档里漂了 8 处，其中最严重的是把
+ *   **早已拍板的 #13 主色、#16 同名重复**仍列在「必须先拍板的两件事」里 ——
+ *   那会把人引向**重开一个已经拍完的板**。
+ * ===================================================================================== */
+check("交接文档 `docs/现状梳理.md` 的实测基线与代码一致、§16.2 逐条归属与 PRD 双向对齐【DoD 91】", () => {
+  const R = path.join(__dirname, "..");
+  const statusPath = path.join(R, "docs", "现状梳理.md");
+  assert(fs.existsSync(statusPath), "docs/现状梳理.md 不存在 —— 交接文档缺失（DoD 91 的被测对象没了）");
+  const st = fs.readFileSync(statusPath, "utf8");
+  const stLines = st.split("\n");
+
+  // ---------- 口径执行器（机器可执行的描述） ----------
+  const measureSpec = (raw) => {
+    const s = raw.replace(/#main-only$/, "");
+    if (s.startsWith("wc:")){
+      const p = path.join(R, s.slice(3));
+      if (!fs.existsSync(p)) return null;
+      return fs.readFileSync(p, "utf8").split("\n").length - 1;
+    }
+    if (s.startsWith("countM:")){
+      const p = path.join(R, s.slice(7));
+      if (!fs.existsSync(p)) return null;
+      const ids = new Set([...fs.readFileSync(p, "utf8").matchAll(/id:\s*"(M\d+)"/g)].map(x => x[1]));
+      return ids.size;
+    }
+    if (s.startsWith("countDoD:")){
+      const p = path.join(R, s.slice(9));
+      if (!fs.existsSync(p)) return null;
+      const txt = fs.readFileSync(p, "utf8");
+      const seg = txt.split(/^## 13\./m)[1] ? txt.split(/^## 13\./m)[1].split(/^## 14\./m)[0] : "";
+      const nos = parseDoDNumbers(seg).map(x => x.no);
+      return nos.length ? Math.max.apply(null, nos) : null;
+    }
+    if (s === "saveCallSites"){
+      const core2 = fs.readFileSync(path.join(R, "prototype", "core.js"), "utf8");
+      const html2 = fs.readFileSync(path.join(R, "prototype", "index.html"), "utf8");
+      return ((core2 + "\n" + html2).match(/save\(DB[,)]/g) || []).length;
+    }
+    // ⚠️ **排除以 `.` 开头的隐藏项** —— `tools/` 里有 AppleDouble 垃圾残留
+    //   （`tools/.!17834!dod_coverage_check.js`，已 gitignore），**它随时可能被清掉**；
+    //   把垃圾算进「文件数」= 把断言绑在一个**不稳定量**上（文件一被清，文档就假红）。
+    //   口径与 `ls` 的默认行为一致（隐藏项不列）。
+    if (s.startsWith("ls:")){
+      const p = path.join(R, s.slice(3));
+      if (!fs.existsSync(p)) return null;
+      return fs.readdirSync(p).filter(n => !n.startsWith(".")).length;
+    }
+    if (s.startsWith("lsdir:")){
+      const p = path.join(R, s.slice(6));
+      if (!fs.existsSync(p)) return null;
+      return fs.readdirSync(p, { withFileTypes: true })
+                 .filter(e => e.isDirectory() && !e.name.startsWith(".")).length;
+    }
+    return null;
+  };
+
+  // ---------- ① 实测基线表：逐行实测 ↔ 声称值 ----------
+  const hdr = stLines.findIndex(l => /^\|\s*指标\s*\|\s*实测值\s*\|\s*口径\s*\|/.test(l));
+  assert(hdr >= 0, "现状梳理.md 必须有一张「| 指标 | 实测值 | 口径 |」实测基线表（DoD 91①）");
+  const rows = [];
+  for (let i = hdr + 1; i < stLines.length; i++){
+    const l = stLines[i];
+    if (!l.startsWith("|")) break;
+    if (/^\|\s*:?-{2,}/.test(l)) continue;                       // 分隔行
+    const cells = l.split("|").slice(1, -1).map(s => s.trim());
+    if (cells.length < 3) continue;
+    const mm = cells[2].match(/`([^`]+)`/);
+    if (!mm) continue;
+    rows.push({ name: cells[0], claimed: Number(cells[1]), spec: mm[1] });
+  }
+  assert(rows.length > 0, "实测基线表解析出 0 行（表头或分隔行格式变了？）");
+
+  // ---------- ② 覆盖度：8 项必需指标缺一即红（防「删行 → 断言恒真」） ----------
+  const REQUIRED = ["wc:docs/PRD.md", "wc:prototype/index.html", "wc:prototype/core.js",
+                    "countM:tools/mutation-check.js", "countDoD:docs/PRD.md",
+                    "saveCallSites", "ls:tools", "lsdir:docs/snapshots"];
+  const norm = rows.map(r => r.spec.replace(/#main-only$/, ""));
+  for (const req of REQUIRED){
+    assert(norm.indexOf(req) >= 0,
+           "实测基线表缺「" + req + "」这一行（DoD 91②：缺行 = 断言对这条指标恒真）");
+  }
+
+  // ---------- 逐行核对 ----------
+  // ⚠️ **作用域必须按「当前树的内容」判，不能按路径判** ——
+  //   实测事故（r23）：变异闸把代码**复制到临时目录**再跑 → 路径不再含 "snapshots" →
+  //   按路径判会误判成「完整仓库作用域」→ 仓库级指标（tools 文件数）在快照里被误校验
+  //   （快照的 tools/ 只有 5 个文件，文档写的是仓库的 158）→ **快照内变异闸基线直接是红的**。
+  //   → 判据：**当前树里有 `docs/snapshots/` 目录 = 完整仓库作用域**；
+  //     没有 = 快照 / 副本作用域（仓库级指标不适用 → 显式跳过并打印原因，**不静默放过**）。
+  const FULL_REPO = fs.existsSync(path.join(R, "docs", "snapshots"));
+  const skipped = [];
+  for (const r of rows){
+    const repoLevel = r.spec.startsWith("ls:") || r.spec.startsWith("lsdir:");
+    const marked = /#main-only$/.test(r.spec);
+    assert(marked === repoLevel,
+           "口径「" + r.spec + "」的 #main-only 标记与口径类型不符 —— 仓库级口径（ls/lsdir）必须标 #main-only，其余必须不标");
+    if (!FULL_REPO && repoLevel){
+      skipped.push(r.name + "（" + r.spec + "）");
+      continue;
+    }
+    const real = measureSpec(r.spec);
+    assert(real !== null, "口径「" + r.spec + "」无法执行 —— 口径必须是可执行的描述");
+    assert(real === r.claimed,
+           "现状梳理.md 写「" + r.name + " = " + r.claimed + "」，实测 " + real +
+           " —— 交接文档的数字已漂移（DoD 91①）");
+  }
+  if (skipped.length){
+    console.log("  ℹ️ [DoD 91] 当前作用域不含 docs/snapshots/（快照或副本），仓库级指标不适用，已跳过：" +
+                skipped.join("、"));
+  }
+
+  // ---------- ③ 已决事项 ↔ PRD §16.2 双向对账 ----------
+  const prd = fs.readFileSync(path.join(R, "docs", "PRD.md"), "utf8");
+  const l162 = prd.split("### 16.2")[1] || "";
+  const decided = [];
+  const undecided = [];
+  for (const l of l162.split("\n")){
+    const m = l.match(/^(\d+)\.\s+/);
+    if (!m) continue;
+    const n = Number(m[1]);
+    if (/~~.+?~~\s*→\s*\*\*已决/.test(l)) decided.push(n);
+    else undecided.push(n);
+  }
+  assert(decided.length >= 10, "从 PRD §16.2 只解析出 " + decided.length + " 条已决事项 —— 解析器坏了？（应 ≥ 10）");
+  assert(undecided.length >= 1, "从 PRD §16.2 一条「未拍板」都没解析出 —— 解析器坏了？");
+
+  const tableNos = (headerRe) => {
+    const h = stLines.findIndex(l => headerRe.test(l));
+    assert(h >= 0, "现状梳理.md 缺一张表（表头 " + headerRe + "）—— DoD 91③④ 的被测对象没了");
+    const out = [];
+    for (let i = h + 1; i < stLines.length; i++){
+      const l = stLines[i];
+      if (!l.startsWith("|")) break;
+      if (/^\|\s*:?-{2,}/.test(l)) continue;
+      const c0 = l.split("|")[1].trim();
+      const m = c0.match(/^#(\d+)$/);
+      if (m) out.push(Number(m[1]));
+    }
+    return out;
+  };
+
+  const docDecided = tableNos(/^\|\s*编号\s*\|\s*已决结论\s*\|/);
+  assert(docDecided.length > 0, "现状梳理的已决表解析出 0 行");
+  const missing = decided.filter(n => docDecided.indexOf(n) < 0);
+  const extra = docDecided.filter(n => decided.indexOf(n) < 0);
+  assert(missing.length === 0,
+         "PRD §16.2 已拍板但现状梳理的已决表**没有登记**：#" + missing.join(" #") +
+         "（交接文档漏了已决事项 → 实施者会去重开一个已经拍完的板）");
+  assert(extra.length === 0,
+         "现状梳理的已决表里**不在 PRD 已决集**：#" + extra.join(" #") +
+         "（凭空多一项，或把未拍板项写成已拍板）");
+
+  // ---------- ④ 未拍板项（归属 v1.1）↔ PRD 双向对账 ----------
+  const docV11 = tableNos(/^\|\s*编号\s*\|\s*归属 v1\.1\s*\|/);
+  assert(docV11.length > 0, "现状梳理的「归属 v1.1」表解析出 0 行");
+  const miss2 = undecided.filter(n => docV11.indexOf(n) < 0);
+  const extra2 = docV11.filter(n => undecided.indexOf(n) < 0);
+  assert(miss2.length === 0,
+         "PRD §16.2 未拍板但现状梳理的「归属 v1.1」表**没有**：#" + miss2.join(" #") +
+         "（交接文档漏登记 → 实施者会以为这条还没定，去等一个不会来的拍板）");
+  assert(extra2.length === 0,
+         "现状梳理的「归属 v1.1」表里**不在 PRD 未拍板集**：#" + extra2.join(" #") +
+         "（凭空多一项，或把已拍板项重复登记成 v1.1）");
+  assert(docDecided.filter(n => docV11.indexOf(n) >= 0).length === 0,
+         "同一个编号同时出现在已决表与「归属 v1.1」表 —— §16.2 的每条必须**恰好登记一次**");
+});
+
+/* =====================================================================================
+ * 【DoD 51⑧】折叠态隐私摘要的字数上限：规格 ↔ 守卫 ↔ 实测文案 **三方绑定**
+ *
+ * ⚠️ 实测事故：PRD §5.7 自 **r12** 起写「折叠态摘要 ≤ 45 字」，而自检守卫一直是「≤ 95 字」、
+ *   原型实测 93 字 —— 这条承诺**横跨 11 个快照从未被实现**，却**没有一个闸门报过红**
+ *   （因为断言只校验「实现 ≤ 守卫」，从不校验「规格 = 守卫」）。
+ *   → 本条把**规格数字与守卫数字互相钉住**：任一边改动而另一边没跟上，立即判红。
+ * ===================================================================================== */
+check("折叠态隐私摘要的字数上限：规格 ↔ 守卫 ↔ 实测文案三方必须一致【DoD 51】", () => {
+  const R = path.join(__dirname, "..");
+  const prd = fs.readFileSync(path.join(R, "docs", "PRD.md"), "utf8");
+  const specHits = [...prd.matchAll(/折叠态摘要 ≤ (\d+) 字/g)];
+  assert(specHits.length === 1,
+         "PRD 里「折叠态摘要 ≤ N 字」必须**有且仅有一处**（§5.7），实际 " + specHits.length +
+         " 处 —— 多处 = 口径分叉，实施者不知道听谁的");
+  const specMax = Number(specHits[0][1]);
+
+  const selfSrc = fs.readFileSync(__filename, "utf8");
+  const guardHits = [...selfSrc.matchAll(/折叠态摘要必须压到 ≤ (\d+) 字/g)];
+  assert(guardHits.length === 1,
+         "自检里「折叠态摘要必须压到 ≤ N 字」守卫必须**有且仅有一处**，实际 " + guardHits.length + " 处");
+  const guardMax = Number(guardHits[0][1]);
+
+  assert(specMax === guardMax,
+         "PRD §5.7 写 ≤ " + specMax + " 字，自检守卫是 ≤ " + guardMax + " 字 —— 规格与守卫不一致 = " +
+         "一条**没人实现的假承诺**（DoD 51⑧）");
+
+  const proto = fs.readFileSync(path.join(R, "prototype", "index.html"), "utf8");
+  const row = (proto.match(/<span class="v left">([\s\S]*?)<\/span>/) || [])[1];
+  assert(row, "原型找不到折叠态隐私摘要那一行（.v.left）");
+  const text = row.replace(/\$\{UI\.privacyOpen\?"▴":"▾"\}/, "");
+  assert(text.length <= specMax,
+         "折叠态摘要实测 " + text.length + " 字，超过上限 " + specMax + " 字（DoD 51⑧）");
+});
+
 check("DoD 逐条对账（**运行时登记 + 上界从 PRD 解析**）：每条都已登记，且至少有一条成功断言", () => {
   // ⚠️ 此前是对整个文件做「标记字符串」子串扫描 —— 标记留在注释里（变异 M7）、
   // 断言体被掏空（变异 M3）都照样绿。现在改为**运行时登记**：只有真正跑过的断言才进表。
@@ -5013,6 +5220,8 @@ check("自检里关键标识不得重复定义（补丁重复落地的活实例�
 check("setTimeout 回调没有抛出异常（stub 不得吞掉异常）", () => {
   assert(timerErrors.length === 0, "setTimeout 回调抛错：" + timerErrors.join("; "));
 });
+
+
 
 console.log("\n" + "=".repeat(46));
 if (failures.length){
