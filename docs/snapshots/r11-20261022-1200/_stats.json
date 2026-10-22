@@ -1,0 +1,5 @@
+{
+  "_note": "本文件是快照生成脚本的临时中间产物（实测 mtime / 行数 / 三闸输出的原始 JSON）。沙箱禁止删除文件（mavis-trash 被拒），故保留但内容已清空。数据已整理进 BASELINE.md 与 DELTA.md。",
+  "_generator": "tools/_chief_snapshot_r11.py",
+  "_retained_because": "sandbox denies file deletion"
+}
