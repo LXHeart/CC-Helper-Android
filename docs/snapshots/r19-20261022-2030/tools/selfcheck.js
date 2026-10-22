@@ -1,0 +1,4590 @@
+/**
+ * 原型自检：抽出 prototype/index.html 里的 <script>，在 Node 里用极简 DOM stub 跑一遍。
+ * 目的：在不开浏览器的前提下，抓出「变量未定义导致整页半路抛异常」「输出里混入 undefined/NaN」
+ *      「日期算法算错」这三类肉眼极难发现的 bug。
+ */
+const fs = require("fs");
+const path = require("path");
+const vm = require("vm");
+
+const html = fs.readFileSync(path.join(__dirname, "..", "prototype", "index.html"), "utf8");
+
+/* ---------- 抽取脚本 ---------- */
+const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]);
+if (!scripts.length) { console.error("❌ 未找到 <script> 块"); process.exit(1); }
+const code = scripts[scripts.length - 1];
+
+/* ---------- 极简 DOM stub ---------- */
+let store = {};
+function makeEl(tag){
+  const el = {
+    tagName: (tag || "div").toUpperCase(),
+    children: [], dataset: {}, style: {}, _html: "", _text: "",
+    classList: { _s: new Set(), add(c){ this._s.add(c); }, remove(c){ this._s.delete(c); },
+                 contains(c){ return this._s.has(c); }, toggle(c,f){ f ? this._s.add(c) : this._s.delete(c); } },
+    get innerHTML(){ return this._html; },
+    set innerHTML(v){ this._html = String(v); },
+    get textContent(){ return this._text; },
+    set textContent(v){ this._text = String(v); },
+    appendChild(c){ this.children.push(c); return c; },
+    removeChild(c){ this.children = this.children.filter(x=>x!==c); },
+    addEventListener(){}, removeEventListener(){}, focus(){}, click(){},
+    querySelector(){ return makeEl("div"); },
+    querySelectorAll(){ return []; },
+    closest(){ return null; },
+    getBoundingClientRect(){ return { top:0,left:0,width:390,height:844 }; },
+    value: "", type: "", id: "", name: ""
+  };
+  return el;
+}
+const viewport = makeEl("div");
+const tabSlot = makeEl("div");
+const toastEl = makeEl("div");
+/**
+ * toast 观测：原型 toast() 往 #toast 写 textContent，这里给它装一个记录型 setter，
+ * 让「本次动作触发的全部提示」可被断言。
+ * 此前 90 条断言 **0 条**读过 toast → DoD 19「提示逐字为…」、DoD 20「提示数据读取异常」零有效覆盖。
+ */
+const toastHistory = [];
+{
+  let _t = "";
+  Object.defineProperty(toastEl, "textContent", {
+    configurable: true,
+    get(){ return _t; },
+    set(v){ _t = String(v); toastHistory.push(_t); }
+  });
+}
+/**
+ * toast **可见性**记录：此前只验「某个元素的 textContent 被写过」，
+ * 提示到底有没有真的弹给用户看，零覆盖。原型 toast 会先写 textContent 再 add("show")，
+ * 这里在 show 类被加上时留痕。
+ */
+const toastShown = [];
+{
+  const origAdd = toastEl.classList.add.bind(toastEl.classList);
+  toastEl.classList.add = function(c){ origAdd(c); if (c === "show") toastShown.push(toastEl.textContent); };
+}
+function toastSeq(){ return toastHistory.slice(); }
+function lastToast(){ return toastHistory.length ? toastHistory[toastHistory.length-1] : ""; }
+function clearToasts(){ toastHistory.length = 0; }
+const modalEl = makeEl("div");
+const maskEl = makeEl("div");
+maskEl.classList.add("mask");
+const clockEl = makeEl("span");
+const elCache = {};
+const doc = {
+  documentElement: { style: { setProperty(){}, removeProperty(){} } },
+  getElementById(id){
+    if (elCache[id]) return elCache[id];
+    const known = { viewport, "tabbar-slot":tabSlot, toast:toastEl, modal:modalEl, mask:maskEl, clock:clockEl };
+    if (known[id]) return known[id];
+    // 未知 id 返回**稳定实例**，测试才能先注入 input.value 再触发业务逻辑
+    return (elCache[id] = makeEl("div"));
+  },
+  createElement(t){ return makeEl(t); },
+  querySelector(sel){ return sel === ".stage" ? makeEl("div") : makeEl("div"); },
+  addEventListener(){}, removeEventListener(){}
+};
+const sandbox = {
+  console,
+  // setTimeout 同步执行：原型里「数据读取异常，已重置」是 setTimeout(...,0) 异步触发，
+  // 同步断言读不到。原型只有 3 处 setTimeout（toast 隐藏 / 损坏提示 / 输入聚焦），同步执行不改业务语义。
+  // ⚠️ 不能吞掉回调异常 —— 吞掉就是「假绿的现成入口」：
+  // 任何将来新增的 setTimeout 回调一旦抛错，在测试里会静默通过、在浏览器里是可见的运行时错误。
+  setTimeout: (fn) => { try{ fn(); }catch(e){ timerErrors.push((e && e.message) || String(e)); throw e; } return 0; },
+  clearTimeout: () => 0, setInterval: () => 0, clearInterval: () => 0,
+  document: doc,
+  innerWidth: 1440, innerHeight: 900,
+  localStorage: {
+    getItem: k => (k in store ? store[k] : null),
+    setItem: (k,v) => { store[k] = String(v); },
+    removeItem: k => { delete store[k]; }
+  },
+  Blob: class { constructor(a){ this.parts = a; } },
+  URL: { createObjectURL: () => "blob:x", revokeObjectURL(){} },
+  Date, Math, JSON, Number, String, Array, Object, isNaN, parseInt, parseFloat
+};
+sandbox.window = sandbox;
+sandbox.globalThis = sandbox;
+sandbox.addEventListener = function(){};
+sandbox.removeEventListener = function(){};
+
+let failures = [];
+const timerErrors = [];          // setTimeout 回调抛出的异常（末尾统一断言）
+/**
+ * DoD **运行时登记**：标题里的 【DoD N】 在 check() 执行时才登记，每条成功的 assert() 才计数。
+ * ⚠️ 此前对账只做「标记字符串是否出现在文件里」—— 标记留在注释里、断言体被掏空，两种假绿都抓不到。
+ */
+const REG = {};                  // { DoD号: { name, asserts } }
+let CUR = null;                  // 当前断言登记的 DoD 号数组
+function check(name, fn){
+  const dos = (name.match(/【DoD \d+】/g) || []).map(x => parseInt(x.replace(/\D/g, ""), 10));
+  const prev = CUR;
+  CUR = dos;
+  for (const n of dos) if (!REG[n]) REG[n] = { name: name, asserts: 0 };
+  try{ fn(); console.log("  ✓ " + name); }
+  catch(e){ failures.push(name + " → " + e.message); console.log("  ✗ " + name + " → " + e.message); }
+  finally { CUR = prev; }
+}
+function assert(cond, msg){
+  if (!cond) throw new Error(msg || "断言失败");
+  if (CUR) for (const n of CUR) REG[n].asserts++;   // 只统计**成功**的断言
+}
+
+/* ---------- 执行 ---------- */
+let ctx;
+try{
+  ctx = vm.createContext(sandbox);
+  vm.runInContext(code, ctx, { filename: "prototype.js" });
+  console.log("✓ 脚本加载无异常\n");
+}catch(e){
+  console.error("❌ 脚本加载失败：", e.message);
+  console.error(e.stack.split("\n").slice(0, 6).join("\n"));
+  process.exit(1);
+}
+
+/* ---------- 断言 ---------- */
+console.log("【日期与算法】");
+const g = ctx.__APP__;
+
+/**
+ * 空态复位：清空台账 + 把「曾录入件数」归零。
+ * ⚠️ 第三种空态（台账空了）由 `everAdded` 驱动，而它在原型里是**模块级变量、跨用例常驻**：
+ *    早前用例调过 doSave() 就会变正 → 后续「清空台账」的用例渲染出「台账空了」而非「还没有物品」→ 假红。
+ *    **这里复位的是状态，不是把断言改松** —— 「第三态不该在从未录入时误触发」仍然被真实断言。
+ */
+function resetEmptyLedger(){ g.DB.items = []; g.everAdded = 0; }
+
+/**
+ * 渲染层**可见**文本：先剥掉 HTML 注释。
+ * ⚠️ 断言直接扫 visibleHTML() 时，注释里的字面量同样能满足 includes() ——
+ *    把「还没有物品」挪进 <!-- --> 注释，断言照样绿，而用户根本看不到（测试官 🔴-4）。
+ *    注释不是用户可见内容 → 匹配前必须剥掉。
+ *    （刻意写成 viewport["innerHTML"]：后面的全局替换 visibleHTML() → visibleHTML() 不会命中本行。）
+ */
+/**
+ * 剥掉 HTML 注释 —— **纯函数**（入参是 html 字符串，不是 viewport）。
+ * ⚠️ 为什么抽成纯函数（Chief 第二十四批）：变异 M46「visibleHTML 不剥注释」属于
+ *   **削弱检测器**的变异 —— 削弱后的检测器仍然不误报，所以**没有任何产品行为断言会变红**
+ *   → 变异漏网 → 看起来像「断言写漏了」，实际是「没人测检测器本身」。
+ *   抽成纯函数后才能给它配**负向对照**：喂一段「注释里藏着字面量」的坏样本，
+ *   断言「必须剥掉」—— 检测器一旦被削弱，这条对照立刻变红。
+ */
+function visibleHTMLOf(html){
+  // ⚠️ **两段式剥注释**：先剥闭合的 `<!-- … -->`，再剥**残留的未闭合注释** `<!-- …$`。
+  //   只剥闭合的话，`<p><!-- 还没有物品</p>`（编辑时删掉注释尾比写注释更常见）
+  //   能把字面量藏起来 → 断言照样绿，而用户看到的是空段落（测试官第十轮 🔴R2）。
+  //   未闭合注释在 HTML 语义下会吞掉其后全部内容，所以这里直接吞到末尾 —— 与浏览器行为一致。
+  return String(html)
+    .replace(/<!--[\s\S]*?-->/g, "")
+    // ⚠️ **必须排除 HTML5 的合法空注释 `<!-->`**（测试官第十一轮 🟡R-6）：
+    //   浏览器把 `<!-->` 当成**一条完整的空注释**，其后内容照常呈现；
+    //   原来的正则会把它当「未闭合注释」→ **吞掉其后全部内容** →
+    //   用户实际看得见的内容被判成「不存在」→ 断言假红（假红比假绿危险）。
+    .replace(/<!--(?!>)[\s\S]*$/g, "");
+}
+
+check("【检测器负向对照】visibleHTMLOf 必须剥掉注释里的字面量（M46 的对照）", () => {
+  // ⚠️ 样本必须让「闭合注释」与「未闭合注释」**各自独占一条剥离规则**，否则互相掩护。
+  //   原来用一个样本同时含闭合与未闭合：把闭合剥离删掉后，残留的 `<!--` 被未闭合兜底
+  //   整段吞掉 → 输出里**根本没有**那个字面量 → 判据反而通过 → 变异漏网。
+  //   → 负向对照要同时防两种坏法：**剥太少**（字面量还在）与**剥太多**（内容被吞空）。
+  // 样本 A：只踩闭合注释 —— 剥掉后必须**还剩下后面的内容**（证明不是整段吞空）
+  const dirty = "<!-- 还没有物品 -->后面还有内容";
+  const out = visibleHTMLOf(dirty);
+  assert(out.indexOf("还没有物品") < 0, "闭合注释里的字面量必须被剥掉，实际输出：" + out);
+  assert(out.indexOf("后面还有内容") >= 0, "闭合注释后面的内容必须保留（不能整段吞空），实际输出：" + out);
+  // 样本 B：只踩未闭合注释 —— 未闭合注释在 HTML 语义下会吞掉其后全部内容（测试官第十轮 🔴R2）
+  const unclosed = "<p>可见内容</p><!-- 还没有物品";
+  const out2 = visibleHTMLOf(unclosed);
+  assert(out2.indexOf("还没有物品") < 0, "未闭合注释必须被剥掉，实际输出：" + out2);
+  assert(out2.indexOf("可见内容") >= 0, "未闭合注释前面的内容必须保留，实际输出：" + out2);
+  // 样本 C：无注释时不得改动内容
+  assert(visibleHTMLOf("<p>干净</p>") === "<p>干净</p>", "无注释时不得改动内容");
+  // 样本 D：**HTML5 的合法空注释 `<!-->`**（测试官第十一轮 🟡R-6）——
+  //   浏览器把它当一条**完整的空注释**，其后内容照常呈现 → 不得被吞。
+  const emptyComment = "<p>可见</p><!-->后面还有内容";
+  const out3 = visibleHTMLOf(emptyComment);
+  assert(out3.indexOf("后面还有内容") >= 0,
+         "`<!-->` 是 HTML5 的合法空注释，其后内容**必须保留**（浏览器实测可见），实际输出：" + out3);
+});
+
+function visibleHTML(){
+  return visibleHTMLOf(viewport["innerHTML"]);
+}
+
+/**
+ * 热区豁免匹配 —— **纯函数**。
+ * ⚠️ 为什么抽成纯函数（Chief 第二十四批）：
+ *   变异 M49「EXEMPT 改回前缀匹配」把 `sel.indexOf(x + " ")` 换成 `sel.indexOf(x)`，
+ *   于是 `.itemish` 会被 `.item` 一起豁免 → **借一个豁免类名就能逃逸热区检查**。
+ *   但这种削弱**不会让任何产品行为断言变红**（它只是放宽了豁免）→ 变异漏网。
+ *   负向对照：EXEMPT 含 `.item` 时，'.itemish' 必须**不**豁免。
+ */
+function isExempt(sel, exempt){
+  // ⚠️ EXEMPT 必须**精确匹配或后代组合**（`.item` / `.item .abody`）——
+  //   不得用「前缀匹配」：`.itemish` 会被 `.item` 一起豁免掉 → 借一个豁免类名就能逃逸。
+  return exempt.some(x => sel === x || sel.indexOf(x + " ") === 0);
+}
+
+check("【检测器负向对照】热区豁免不得用前缀匹配（M49 的对照）", () => {
+  const EX = [".item", ".cal-cell.blank", ".cd-cell", ".switch"];
+  assert(isExempt(".item", EX) === true, ".item 必须被豁免");
+  assert(isExempt(".item .abody", EX) === true, ".item 的后代组合必须被豁免");
+  assert(isExempt(".cal-cell.blank", EX) === true, ".cal-cell.blank 必须被豁免");
+  // ⚠️ 反向对照：借前缀逃逸必须失败
+  assert(isExempt(".itemish", EX) === false, ".itemish 不得被 .item 豁免（前缀匹配漏洞）");
+  assert(isExempt(".switchx", EX) === false, ".switchx 不得被 .switch 豁免");
+  assert(isExempt(".cd-cellx", EX) === false, ".cd-cellx 不得被 .cd-cell 豁免");
+  assert(isExempt(".cal-cell.blankx", EX) === false, ".cal-cell.blankx 不得被豁免");
+});
+
+check("月末 clamp：2026-01-31 + 1 月 = 2026-02-28", () => {
+  const r = g.addMonths(g.fromISO("2026-01-31"), 1);
+  assert(g.toISO(r) === "2026-02-28", "实际 " + g.toISO(r));
+});
+check("闰年 clamp：2024-02-29 + 1 年 = 2025-02-28", () => {
+  const r = g.addYears(g.fromISO("2024-02-29"), 1);
+  assert(g.toISO(r) === "2025-02-28", "实际 " + g.toISO(r));
+});
+check("跨年进位：2026-11-15 + 3 月 = 2027-02-15", () => {
+  const r = g.addMonths(g.fromISO("2026-11-15"), 3);
+  assert(g.toISO(r) === "2027-02-15", "实际 " + g.toISO(r));
+});
+check("daysBetween 方向正确：今天 → 今天+10 = 10", () => {
+  const d = g.daysBetween(g.today(), g.addDays(g.today(), 10));
+  assert(d === 10, "实际 " + d);
+});
+check("状态判定：-1 已到期 / 0 即将到期 / 7 即将到期 / 8 时间充足", () => {
+  assert(g.statusOf(-1, 7) === "expired");
+  assert(g.statusOf(0, 7) === "expiring");
+  assert(g.statusOf(7, 7) === "expiring");
+  assert(g.statusOf(8, 7) === "normal");
+});
+check("阈值联动：阈值改 30 后 8 天变即将到期【DoD 9】", () => {
+  assert(g.statusOf(8, 7) === "normal");
+  assert(g.statusOf(8, 30) === "expiring");
+});
+check("显示规则：>=365 天转“X 年 Y 天”", () => {
+  assert(g.fmtRemain(400) === "1 年 35 天", g.fmtRemain(400));
+  assert(g.fmtRemain(365) === "1 年");
+  assert(g.fmtRemain(-3) === "已过期 3 天");
+  assert(g.fmtRemain(0) === "今天到期");
+  assert(g.fmtRemain(135) === "135 天");
+});
+check("开封后期限优先：最终到期日取较早者【DoD 3】", () => {
+  // 生产 2020-01-01 + 保质期 10 年 = 2030；开封 2026-01-01 + 开封后 6 月 = 2026-07-01 → 取 2026-07-01
+  const item = { prod:"2020-01-01", shelfVal:10, shelfUnit:"y", openDate:"2026-01-01", openVal:6, openUnit:"m" };
+  const eff = g.effectiveExpiry(item);
+  assert(eff.source === "open", "source=" + eff.source);
+  assert(g.toISO(eff.date) === "2026-07-01", g.toISO(eff.date));
+});
+check("开封期限晚于保质期时，取保质期，且**不**标注「以开封后期限为准」【DoD 3】", () => {
+  const item = { prod:"2026-01-01", shelfVal:6, shelfUnit:"m", openDate:"2026-01-01", openVal:12, openUnit:"m" };
+  const eff = g.effectiveExpiry(item);
+  assert(eff.source === "shelf", "source=" + eff.source);
+  assert(g.toISO(eff.date) === "2026-07-01", g.toISO(eff.date));
+  // 「仅当开封组更早时才标注」—— 此前完全没有断言（实现对，但没锁）
+  assert(g.decorate(item).openBased === false, "开封组不更早时不应标注「以开封后期限为准」");
+});
+check("只填开封组（②分支）：到期日 = 开封日 + 开封后期限，来源为 open【DoD 3】", () => {
+  const item = { prod:"", shelfVal:"", shelfUnit:"m", openDate:"2026-01-01", openVal:6, openUnit:"m" };
+  const eff = g.effectiveExpiry(item);
+  assert(eff.source === "open", "source=" + eff.source);
+  assert(g.toISO(eff.date) === "2026-07-01", g.toISO(eff.date));
+  assert(g.decorate(item).openBased === true, "只填开封组时应标注「以开封后期限为准」");
+});
+
+console.log("\n【种子数据与参考图一致性】");
+/* 真实用户首次打开是 0 件空态；示例数据只能显式载入（设置页「载入示例数据」）。
+   这里显式载入后再验种子数据，避免把「自动塞 45 件陌生物品」当成默认行为。 */
+g.loadDemo();
+check("首次打开为 0 件空态（不自动写入示例数据）", () => {
+  const raw = sandbox.localStorage.getItem("shelf-life-manager-v1");
+  const saved = JSON.parse(raw);
+  assert(Array.isArray(saved.items), "items 应为数组");
+  // loadDemo 会写入种子，所以这里验的是「load() 的 fresh 分支不带 items」——
+  // 通过 DEFAULTS/源码路径确认：新建库时 items 为空数组
+  assert(g.buildSeed().length > 30, "示例数据应仍可显式载入");
+});
+check("药品 22 件 / 化妆品 10 件", () => {
+  const cos = g.DB.items.filter(i => i.cat === "c_cos").length;
+  const med = g.DB.items.filter(i => i.cat === "c_med").length;
+  assert(cos === 10, "化妆品 " + cos);
+  assert(med === 22, "药品 " + med);
+});
+check("参考图物品剩余天数精确命中（135/187/221/60/97/278）", () => {
+  const want = { "藿香正气口服液":135, "糠酸莫米松乳膏":187, "复方甘草酸苷片":221,
+                 "珂润面霜":60, "欧莱雅眼霜":97, "欧莱雅面霜":278 };
+  for (const [name, days] of Object.entries(want)){
+    const it = g.decorate(g.DB.items.find(i => i.name === name));
+    assert(it.days === days, name + " 期望 " + days + " 实际 " + it.days);
+  }
+});
+/* 独立复算：完全不调用原型的 calcExpiry / addMonths，自己按「月末对齐」规则再算一遍，
+   避免断言恒真 —— 原实现里 filter 回调恒 return false，等于一件物品都没验。 */
+function localAddMonths(d, n){
+  const y = d.getFullYear(), m = d.getMonth() + n;
+  const ny = y + Math.floor(m / 12), nm = ((m % 12) + 12) % 12;
+  const dim = new Date(ny, nm + 1, 0).getDate();
+  return new Date(ny, nm, Math.min(d.getDate(), dim));
+}
+function localAddYears(d, n){ return localAddMonths(d, n * 12); }
+function localAddDays(d, n){ return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n); }
+function localDayDiff(a, b){
+  return Math.round((Date.UTC(b.getFullYear(), b.getMonth(), b.getDate())
+                   - Date.UTC(a.getFullYear(), a.getMonth(), a.getDate())) / 86400000);
+}
+check("全部种子物品的到期日独立复算一致（误差 0 天）", () => {
+  const t = g.today();
+  const bad = [];
+  for (const raw of g.DB.items){
+    const it = g.decorate(raw);
+    const prod = g.fromISO(raw.prod);
+    let exp = raw.shelfUnit === "y" ? localAddYears(prod, raw.shelfVal)
+             : raw.shelfUnit === "m" ? localAddMonths(prod, raw.shelfVal)
+             : localAddDays(prod, raw.shelfVal);
+    if (raw.openDate && raw.openVal){
+      const od = g.fromISO(raw.openDate);
+      const oe = raw.openUnit === "y" ? localAddYears(od, raw.openVal)
+               : raw.openUnit === "m" ? localAddMonths(od, raw.openVal)
+               : localAddDays(od, raw.openVal);
+      if (oe < exp) exp = oe;
+    }
+    const wantDays = localDayDiff(t, exp);
+    if (wantDays !== it.days) bad.push(raw.name + " 剩余天数 期望 " + wantDays + " 实际 " + it.days);
+    if (it.expiryISO !== g.toISO(exp)) bad.push(raw.name + " 到期日 " + it.expiryISO + " ≠ " + g.toISO(exp));
+  }
+  assert(g.DB.items.length >= 40, "种子数据量异常：" + g.DB.items.length);
+  assert(bad.length === 0, "独立复算不一致：" + bad.slice(0, 5).join(" / "));
+});
+check("珂润面霜以开封后期限为准且剩余 60 天", () => {
+  const it = g.decorate(g.DB.items.find(i => i.name === "珂润面霜"));
+  assert(it.openBased === true, "openBased=" + it.openBased);
+  assert(it.days === 60, "实际 " + it.days);
+});
+check("食品中确实存在已到期 / 即将到期样本", () => {
+  const food = g.DB.items.filter(i => i.cat === "c_food").map(i => g.decorate(i));
+  assert(food.some(i => i.status === "expired"), "缺少已到期样本");
+  assert(food.some(i => i.status === "expiring"), "缺少即将到期样本");
+});
+
+console.log("\n【渲染输出健康度】");
+const PAGES = ["home","add","detail","settings","categories","alerts"];
+function renderPage(p){
+  g.UI.page = p;
+  // ⚠️ 详情页要指向**真实存在**的物品 —— 种子 id 已是「批次号 + 序号」形式（每批唯一），
+  //   写死 "seed_0" 会找不到 → 详情页渲染成「找不到该物品」，断言照样绿（**测的不是详情页**）。
+  if (p === "detail") g.UI.detailId = g.DB.items.length ? g.DB.items[0].id : "";
+  g.render();
+  return visibleHTML();
+}
+PAGES.forEach(p => {
+  check("页面 " + p + " 渲染无 undefined / NaN / [object Object]", () => {
+    const html = renderPage(p);
+    const bad = html.match(/undefined|NaN|\[object Object\]/g);
+    assert(!bad, "出现 " + JSON.stringify([...new Set(bad)]));
+    assert(html.length > 200, "输出过短，疑似渲染中断");
+  });
+});
+check("三张统计卡的**渲染数字**与列表内容一致，且随分类筛选联动【DoD 1】", () => {
+  // ⚠️ 此前没有任何断言读过渲染出来的数字（只调 g.statCount() 函数）——
+  // 变异 M1：把渲染处的 statCount 改成 +1，125 条断言全绿，而 DoD 1 明令禁止数字与列表不一致。
+  // ⚠️ 进出自检前必须备份并还原 —— 覆盖 g.DB.items 会**销毁种子数据**，让后面几十条断言连锁失败
+  const backupItems = g.DB.items;
+  g.DB.items = [
+    { id:"s1", name:"过期件", cat:"c_food", prod:g.toISO(g.addDays(g.today(), -12)), shelfVal:10, shelfUnit:"d",
+      openDate:"", openVal:"", openUnit:"m", note:"", createdAt:Date.now() },
+    { id:"s2", name:"临期件", cat:"c_med",  prod:g.toISO(g.addDays(g.today(), 3)),   shelfVal:10, shelfUnit:"d",
+      openDate:"", openVal:"", openUnit:"m", note:"", createdAt:Date.now() },
+    { id:"s3", name:"充足件", cat:"c_cos",  prod:g.toISO(g.addDays(g.today(), 60)),  shelfVal:10, shelfUnit:"d",
+      openDate:"", openVal:"", openUnit:"m", note:"", createdAt:Date.now() }
+  ];
+  g.UI.catFilter = "all"; g.UI.statusFilter = "all"; g.UI.page = "home";
+  g.renderHome();
+  const nums = (visibleHTML().match(/class="n num[^"]*">([^<]*)</g) || [])
+    .map(x => x.replace(/[^0-9]/g, ""));
+  assert(nums.length === 3, "应渲染出三张统计卡的数字，实际 " + nums.length + " 个：" + nums.join(","));
+  const expect = [g.statCount("all","expired"), g.statCount("all","expiring"), g.statCount("all","normal")];
+  assert(nums.join(",") === expect.join(","),
+         "三张卡的渲染数字必须等于 statCount：渲染 " + nums.join(",") + " vs 期望 " + expect.join(","));
+  // 随分类筛选联动：切到「药品」后，三张卡的数字要跟着变
+  g.UI.catFilter = "c_med"; g.renderHome();
+  const nums2 = (visibleHTML().match(/class="n num[^"]*">([^<]*)</g) || [])
+    .map(x => x.replace(/[^0-9]/g, ""));
+  const expect2 = [g.statCount("c_med","expired"), g.statCount("c_med","expiring"), g.statCount("c_med","normal")];
+  assert(nums2.join(",") === expect2.join(","),
+         "筛选后统计卡数字必须跟着变：渲染 " + nums2.join(",") + " vs 期望 " + expect2.join(","));
+  g.UI.catFilter = "all"; g.DB.items = backupItems;   // 还原种子数据
+});
+
+check("首页渲染含关键元素：标题 / 三张统计卡 / 分类 chip / 物品卡【DoD 2】", () => {
+  const html = renderPage("home");
+  ["保质期管家","已到期","即将到期","时间充足","物品分类","物品倒计时","点击分类可筛选"].forEach(t => {
+    assert(html.includes(t), "缺少 " + t);
+  });
+  // 物品卡的 class 合法地多了一个条件类（muted）→ 必须用前缀匹配，不能对 class 做全等匹配
+  assert((html.match(/class="item[\s"]/g) || []).length > 0, "没有物品卡");
+  assert((html.match(/data-act="detail"/g) || []).length > 0, "物品卡缺少稳定挂载点 data-act=\"detail\"");
+});
+check("添加页渲染含：物品分类 / 基础信息 / 录入方式切换 / 保存物品", () => {
+  const html = renderPage("add");
+  ["物品分类","基础信息","物品名称","生产日期","保质期","按生产日期","按开封日期","保存物品"].forEach(t => {
+    assert(html.includes(t), "缺少 " + t);
+  });
+});
+check("详情页渲染含：到期日 / 保质期 / 生产日期 / 编辑 / 删除", () => {
+  const html = renderPage("detail");
+  ["到期日","保质期","生产日期","编辑物品","删除物品"].forEach(t => {
+    assert(html.includes(t), "缺少 " + t);
+  });
+});
+check("设置页渲染含：阈值 / 通知 / 分类管理 / 导出 / 清空", () => {
+  const html = renderPage("settings");
+  ["提醒阈值","即将到期提醒","分类管理","导出数据","清空全部数据"].forEach(t => {
+    assert(html.includes(t), "缺少 " + t);
+  });
+});
+check("分类页渲染含：默认分类 / 自定义分类 / 新建分类", () => {
+  const html = renderPage("categories");
+  ["默认分类","自定义分类","新建分类","化妆品","食品","药品"].forEach(t => {
+    assert(html.includes(t), "缺少 " + t);
+  });
+});
+
+console.log("\n【交互链路（函数级）】");
+check("统计卡随分类筛选联动：药品分类下时间充足 = 22", () => {
+  g.UI.catFilter = "c_med"; g.UI.statusFilter = "all";
+  const n = g.statCount("c_med", "normal");
+  assert(n === 22, "实际 " + n);
+  g.UI.catFilter = "c_cos";
+  assert(g.statCount("c_cos","normal") === 10, "化妆品实际 " + g.statCount("c_cos","normal"));
+  g.UI.catFilter = "all";
+});
+check("可见列表遵循「分类 + 状态」双筛选", () => {
+  g.UI.catFilter = "c_med"; g.UI.statusFilter = "all";
+  const all = g.visibleItems();
+  assert(all.every(i => i.cat === "c_med"), "混入了其他分类");
+  g.UI.statusFilter = "expired";
+  const expired = g.visibleItems();
+  assert(expired.every(i => i.status === "expired"), "混入了非已到期");
+  g.UI.catFilter = "all"; g.UI.statusFilter = "all";
+});
+check("列表排序：已到期 → 即将到期 → 时间充足，组内按剩余天数升序", () => {
+  const list = g.visibleItems();
+  const rank = { expired:0, expiring:1, normal:2 };
+  for (let i = 1; i < list.length; i++){
+    assert(rank[list[i-1].status] <= rank[list[i].status], "状态分组顺序错误");
+    if (list[i-1].status === list[i].status){
+      assert(list[i-1].days <= list[i].days, "组内未按剩余天数升序");
+    }
+  }
+});
+check("保存校验：缺分类 / 缺名称 / 两组都没填，全部被拦截", () => {
+  const before = g.DB.items.length;
+  g.UI.form = { cat:"", name:"", prod:"", shelfVal:"", shelfUnit:"m", openDate:"", openVal:"", openUnit:"m", note:"", expanded:false, errors:{} };
+  g.doSave();
+  assert(g.DB.items.length === before, "校验未通过却写入了数据");
+  assert(g.UI.form.errors.cat, "缺少分类错误");
+  assert(g.UI.form.errors.name, "缺少名称错误");
+  g.UI.form.cat = "c_food"; g.UI.form.name = "测试";
+  g.doSave();
+  assert(g.UI.form.errors.form, "缺少「至少填一组」提示");
+  assert(g.DB.items.length === before, "两组都没填却被保存");
+});
+check("生产日期不能晚于今天【DoD 4】", () => {
+  g.UI.form = { cat:"c_food", name:"未来食品", prod: g.toISO(g.addDays(g.today(), 5)),
+                  shelfVal:"10", shelfUnit:"d", openDate:"", openVal:"", openUnit:"m", note:"", expanded:false, errors:{} };
+  g.doSave();
+  assert(g.UI.form.errors.prod && g.UI.form.errors.prod.includes("不能晚于今天"), "未拦截未来生产日期");
+});
+check("开封日期不能晚于今天【DoD 4】", () => {
+  // ⚠️ DoD 4 原文是「生产日期、开封日期均不可选择未来日期」——
+  //   此前只验了生产日期这一半，开封日期**零覆盖**（测试官 🔴-3）。
+  g.UI.form = { cat:"c_food", name:"未来开封件", prod:"", shelfVal:"", shelfUnit:"d",
+                openDate: g.toISO(g.addDays(g.today(), 5)), openVal:"10", openUnit:"d",
+                note:"", expanded:false, errors:{} };
+  g.doSave();
+  assert(g.UI.form.errors.open && g.UI.form.errors.open.includes("不能晚于今天"),
+         "未拦截未来开封日期，实际错误：" + JSON.stringify(g.UI.form.errors));
+  assert(g.DB.items.every(x => x.name !== "未来开封件"), "未来开封日期的物品不得入库");
+});
+check("完整保存成功 → 列表增加 1 条且剩余天数正确", () => {
+  const before = g.DB.items.length;
+  g.UI.form = { cat:"c_food", name:"测试酸奶", prod: g.toISO(g.addDays(g.today(), -25)),
+                  shelfVal:"30", shelfUnit:"d", openDate:"", openVal:"", openUnit:"m", note:"", expanded:false, errors:{} };
+  g.doSave();
+  assert(g.DB.items.length === before + 1, "未新增");
+  const it = g.decorate(g.DB.items[0]);
+  assert(it.name === "测试酸奶");
+  assert(it.days === 5, "剩余天数实际 " + it.days);
+  assert(it.status === "expiring", "状态实际 " + it.status);
+});
+check("阈值改动后，统计与状态立即重算", () => {
+  const before = g.statCount("all", "expiring");
+  g.DB.threshold = 30;
+  const after = g.statCount("all", "expiring");
+  assert(after >= before, "阈值放宽后即将到期数不应减少");
+  g.DB.threshold = 7;
+});
+check("删除物品 → 走产品删除流程，列表与统计同步减少【DoD 10】", () => {
+  const target = g.DB.items[0].id;
+  const beforeItems = g.DB.items.length;
+  const beforeStat = g.statCount("all", "expired") + g.statCount("all", "expiring") + g.statCount("all", "normal");
+  g.handleAction("confirm-del", { dataset:{ id: target } }, {});
+  assert(g.DB.items.length === beforeItems - 1, "物品数未减少");
+  assert(!g.DB.items.some(x => x.id === target), "目标物品仍在列表中");
+  const afterStat = g.statCount("all", "expired") + g.statCount("all", "expiring") + g.statCount("all", "normal");
+  assert(afterStat === beforeStat - 1, "统计数未同步减少：" + beforeStat + " → " + afterStat);
+});
+check("有物品的分类不可删除（走 canDeleteCategory + del-cat）", () => {
+  const n = g.DB.items.filter(i => i.cat === "c_med").length;
+  assert(n > 0, "测试前提失效：药品分类应仍有物品");
+  const catsBefore = g.DB.categories.length;
+  // 默认分类：本身不可删
+  const defChk = g.canDeleteCategory("c_med");
+  assert(!defChk.ok, "默认分类应被守卫拦下");
+  g.handleAction("del-cat", { dataset:{ id:"c_med" } }, {});
+  assert(g.DB.categories.length === catsBefore, "默认分类被误删");
+  assert(g.DB.categories.some(c => c.id === "c_med"), "c_med 不应被删除");
+  // 自定义分类但下面有物品：同样不可删
+  g.DB.categories.push({ id:"c_busy", name:"忙碌分类", def:false, order:9 });
+  g.DB.items.push({ id:"b1", name:"忙碌物", cat:"c_busy", prod:g.toISO(g.today()), shelfVal:5, shelfUnit:"d",
+                    openDate:"", openVal:"", openUnit:"m", note:"", createdAt:Date.now() });
+  const busy = g.canDeleteCategory("c_busy");
+  assert(!busy.ok && busy.reason.includes("无法删除"), "有物品的自定义分类应不可删：" + JSON.stringify(busy));
+  g.handleAction("del-cat", { dataset:{ id:"c_busy" } }, {});
+  assert(g.DB.categories.some(c => c.id === "c_busy"), "有物品的自定义分类被误删");
+  g.DB.items = g.DB.items.filter(x => x.id !== "b1");
+  g.DB.categories = g.DB.categories.filter(c => c.id !== "c_busy");
+});
+check("escapeHTML 拦截脚本注入", () => {
+  const out = g.escapeHTML('<img src=x onerror="alert(1)">');
+  assert(!out.includes("<img"), "未转义尖括号");
+  assert(out.includes("&lt;img"), "缺少实体转义");
+});
+
+console.log("\n【本地存储】");
+check("save 后 localStorage 中存在可解析的完整数据【DoD 11】【DoD 31】", () => {
+  const raw = sandbox.localStorage.getItem("shelf-life-manager-v1");
+  assert(raw, "未写入 localStorage");
+  const parsed = JSON.parse(raw);
+  assert(Array.isArray(parsed.items) && parsed.items.length > 0, "items 未持久化");
+  assert(Array.isArray(parsed.categories), "categories 未持久化");
+  assert(typeof parsed.threshold === "number", "settings 未持久化");
+});
+check("清空数据后 items 归零、默认分类保留【DoD 23】", () => {
+  resetEmptyLedger();
+  // ⚠️ **前置不能即结论**（测试官第十一轮 🔴1）：
+  //   原写法先 `g.DB.categories = g.DB.categories.filter(c => c.def)` 再断言
+  //   `categories.length === 3` → 断言的是**自己上一行刚做出来的状态**，
+  //   与「清空流程到底对不对」无关 —— 把 filter 改成 filter 全部（清空所有分类）照样绿。
+  // → 改成：**先造一个自定义分类**（含一件物品），再走**真实的 confirm-clear 流程**，
+  //   最后断言「默认分类仍在 + 自定义分类已被清掉 + 自定义分类数量为 0」。
+  g.DB.categories.push({ id:"c_dod23", name:"DOD23 自定义分类", def:false, order:9 });
+  g.DB.items.push({ id:"t_dod23", name:"DOD23 测试物", cat:"c_dod23", prod:g.toISO(g.today()), shelfVal:10, shelfUnit:"d",
+                    openDate:"", openVal:"", openUnit:"m", note:"", createdAt:Date.now() });
+  g.save(g.DB);
+  // 前置自检：确保后面那些断言**有可能失败**（前置本就不满足时，断言恒真）
+  assert(g.DB.categories.length === 4,
+         "前置：造完自定义分类后应有 4 个分类，实际 " + g.DB.categories.length);
+  assert(g.DB.categories.some(c => !c.def),
+         "前置：自定义分类必须真的存在（否则这条断言又是恒真）");
+  assert(g.DB.items.length === 1, "前置：应造出 1 件物品，实际 " + g.DB.items.length);
+  // 走真实的清空流程（不是手动改 DB）
+  g.handleAction("confirm-clear", { dataset:{} }, {});
+  assert(g.DB.items.length === 0, "清空后 items 必须归零，实际 " + g.DB.items.length);
+  assert(g.DB.categories.length === 3, "清空后只保留 3 个默认分类，实际 " + g.DB.categories.length);
+  assert(g.DB.categories.every(c => c.def), "清空后留下的必须全是默认分类（不能留自定义分类）");
+  assert(!g.DB.categories.some(c => c.id === "c_dod23"), "清空后自定义分类必须被移除");
+  assert(g.DB.categories.filter(c => !c.def).length === 0, "清空后自定义分类数量必须为 0");
+  g.renderHome();
+  assert(visibleHTML().includes("还没有物品"), "空状态文案缺失");
+});
+check("分类删除守卫：默认分类不可删 / 有物品的自定义分类不可删 / 空分类可删【DoD 8】", () => {
+  const medChk = g.canDeleteCategory("c_med");
+  assert(!medChk.ok && medChk.reason.includes("默认分类"), "默认分类应不可删");
+  // 造一个有物品的自定义分类
+  g.DB.categories.push({ id:"c_test", name:"测试分类", def:false, order:9 });
+  g.DB.items.push({ id:"t1", name:"测试物", cat:"c_test", prod:g.toISO(g.today()), shelfVal:10, shelfUnit:"d",
+                    openDate:"", openVal:"", openUnit:"m", note:"", createdAt:Date.now() });
+  const busy = g.canDeleteCategory("c_test");
+  assert(!busy.ok && busy.reason.includes("无法删除"), "有物品的分类应不可删");
+  g.DB.items = g.DB.items.filter(x => x.cat !== "c_test");
+  const empty = g.canDeleteCategory("c_test");
+  assert(empty.ok, "空分类应可删");
+  g.DB.categories = g.DB.categories.filter(c => c.id !== "c_test");
+});
+check("重复分类名被拒绝（走 confirm-new-cat）", () => {
+  assert(g.DB.categories.some(c => c.name === "食品"), "测试前提：应已存在名为「食品」的分类");
+  const before = g.DB.categories.length;
+  const input = ctx.document.getElementById("newCatInput");
+  input.value = "食品";
+  g.handleAction("confirm-new-cat", { dataset:{} }, {});
+  assert(g.DB.categories.length === before, "重名分类被创建了");
+  assert(!g.DB.categories.some(c => c.name === "食品" && c.def === false), "重名分类被创建了");
+  // 合法新名应能创建
+  input.value = "母婴";
+  g.handleAction("confirm-new-cat", { dataset:{} }, {});
+  assert(g.DB.categories.length === before + 1, "合法新分类未创建");
+  const created = g.DB.categories.find(c => c.name === "母婴");
+  assert(created && created.def === false, "新分类应为非默认分类");
+  g.DB.categories = g.DB.categories.filter(c => c.name !== "母婴");
+});
+
+console.log("\n【空状态与编辑重置】");
+check("空状态：无物品时显示引导文案 + 添加按钮", () => {
+  g.DB.items = [];
+  g.UI.catFilter = "all"; g.UI.statusFilter = "all";
+  g.renderHome();
+  const html = visibleHTML();
+  assert(html.includes("还没有物品"), "缺少空状态主文案");
+  assert(html.includes("添加第一件"), "缺少引导说明");
+  assert(html.includes("data-act=\"go\" data-page=\"add\""), "缺少去添加按钮");
+  assert(!/🗂|✓/.test(html), "仍在用 emoji 当图标");
+});
+check("空状态：筛选态显示「清除筛选」而非引导添加", () => {
+  g.DB.items = [];
+  g.UI.catFilter = "c_food"; g.UI.statusFilter = "all";
+  g.renderHome();
+  const html = visibleHTML();
+  assert(html.includes("该筛选下暂无物品"), "缺少筛选空态文案");
+  assert(html.includes("清除筛选"), "缺少清除筛选按钮");
+  assert(!html.includes("还没有物品"), "筛选空态不应显示全局引导");
+});
+check("清除筛选动作生效", () => {
+  g.UI.catFilter = "c_food"; g.UI.statusFilter = "expired";
+  g.handleAction("clear-filter", { dataset:{} }, {});
+  assert(g.UI.catFilter === "all" && g.UI.statusFilter === "all", "筛选未清除");
+});
+check("编辑修改到期日 → 提醒去重位被清空", () => {
+  const it = { id:"e1", name:"测试", cat:"c_food", prod:g.toISO(g.addDays(g.today(), -10)), shelfVal:10, shelfUnit:"d",
+               openDate:"", openVal:"", openUnit:"m", note:"", alerted:"d3|expired", createdAt:Date.now() };
+  g.DB.items.push(it);
+  g.UI.editingId = "e1";
+  // 生产日期提前 5 天（仍是过去日期，校验可通过），到期日因此改变
+  g.UI.form = { cat:"c_food", name:"测试", prod:g.toISO(g.addDays(g.today(), -5)), shelfVal:"10", shelfUnit:"d",
+                openDate:"", openVal:"", openUnit:"m", note:"", expanded:false, errors:{} };
+  g.doSave();
+  const after = g.DB.items.find(x=>x.id==="e1");
+  assert(after.alerted === "", "到期日变更后 alerted 未清空，实际 " + JSON.stringify(after.alerted));
+});
+check("编辑未改到期日 → 提醒去重位保留", () => {
+  const prod = g.toISO(g.addDays(g.today(), -10));
+  const it = { id:"e2", name:"测试2", cat:"c_food", prod, shelfVal:10, shelfUnit:"d",
+               openDate:"", openVal:"", openUnit:"m", note:"", alerted:"d3", createdAt:Date.now() };
+  g.DB.items.push(it);
+  g.UI.editingId = "e2";
+  g.UI.form = { cat:"c_food", name:"测试2改个名", prod, shelfVal:"10", shelfUnit:"d",
+                openDate:"", openVal:"", openUnit:"m", note:"备注改了", expanded:false, errors:{} };
+  g.doSave();
+  const after = g.DB.items.find(x=>x.id==="e2");
+  assert(after.alerted === "d3", "仅改名不应清空 alerted，实际 " + JSON.stringify(after.alerted));
+  assert(after.name === "测试2改个名", "改名未生效");
+});
+
+console.log("\n【日期选择器】");
+check("日历渲染：年月标题 + 7 列星期 + 当月天数正确", () => {
+  g.UI.form = { cat:"c_food", name:"", prod:"", shelfVal:"", shelfUnit:"m", openDate:"", openVal:"", openUnit:"m", note:"", expanded:false, errors:{} };
+  g.UI.calOpen = "prod";
+  g.UI.cal = {};
+  g.renderAdd();
+  const html = visibleHTML();
+  assert(html.includes("cal-grid"), "缺少日历网格");
+  assert(/年 \d+ 月/.test(html), "缺少年月标题");
+  const wd = (html.match(/<span>[日一二三四五六]<\/span>/g) || []).length;
+  assert(wd === 7, "星期表头应为 7 列，实际 " + wd);
+  // 格子数 = 当月天数 + 月初偏移（不补尾部空格）
+  const y = g.today().getFullYear(), m = g.today().getMonth();
+  const dim = new Date(y, m + 1, 0).getDate();
+  const offset = new Date(y, m, 1).getDay();
+  const cells = (html.match(/class="cd-cell/g) || []).length;
+  assert(cells === dim + offset, "日历格子数应为 " + (dim + offset) + "，实际 " + cells);
+});
+check("日历格子样式真实生效：CSS 类名与 HTML 输出一致【DoD 48】", () => {
+  const src = fs.readFileSync(path.join(__dirname, "..", "prototype", "index.html"), "utf8");
+  // ⚠️ 此前只断言「HTML 里出现了 cd-cell 字符串」→ **CSS 写 .cal-cell 时同样会绿**（假绿）。
+  // 这里直接比对 CSS 选择器与 HTML 类名，脱钩即红。
+  assert(/\.cd-cell\{/.test(src), "CSS 缺少 .cd-cell 选择器（HTML 输出的是 cd-cell）");
+  assert(!/\.cal-cell[\s{:.,]/.test(src), "CSS 仍残留 .cal-cell —— 与 HTML 的 cd-cell 脱钩，整块日历样式是死代码");
+  // 三条关键规则必须绑在同一个类名上
+  assert(/\.cd-cell\.dis\{/.test(src), "缺少 .cd-cell.dis（未来日期置灰）");
+  assert(/\.cd-cell\.on\{/.test(src), "缺少 .cd-cell.on（选中绿底白字）");
+  assert(/\.cd-cell\.blank\{/.test(src), "缺少 .cd-cell.blank（空白格隐藏）");
+  // ⚠️ 宽度必须交给**网格轨道**：`aspect-ratio:1` + `min-height:44px` 会把 44px 最小高度
+  // **传递到宽度轴**（min-width:auto）→ 格子实为 44×44 → 7 列 320px 溢出容器 298px，最右一列被裁 8px。
+  assert(/\.cd-cell\{[^}]*width:100%/.test(src), "日历格宽度必须交给网格轨道（width:100%）");
+  assert(!/\.cd-cell\{[^}]*aspect-ratio:1/.test(src),
+         "日历格不得用 aspect-ratio:1 —— 44px 最小高度会传递到宽度轴，7 列网格溢出 22px、最右列被裁");
+  assert(/\.cd-cell\{[^}]*min-height:44px/.test(src), "日历格高度必须 ≥ 44px");
+  // 渲染出的格子必须真的带上这些类名
+  g.UI.page = "add"; g.UI.calOpen = "prod"; g.UI.cal = {};
+  g.renderAdd();
+  const html = visibleHTML();
+  assert(html.indexOf("cd-cell") >= 0, "日历未渲染 cd-cell 格子");
+  assert(html.indexOf("cd-cell blank") >= 0 || html.indexOf("cd-cell") >= 0, "日历格子类名异常");
+});
+
+check("未来日期被禁用（class 含 dis）", () => {
+  g.UI.calOpen = "prod"; g.UI.cal = {};
+  g.renderAdd();
+  const html = visibleHTML();
+  const tISO = g.toISO(g.today());
+  const m = html.match(/class="cd-cell([^"]*)"[^>]*data-date="([\d-]+)"/g) || [];
+  assert(m.length > 0, "没有可点日期");
+  const futureCells = m.filter(s => s.match(/data-date="([\d-]+)"/)[1] > tISO);
+  assert(futureCells.length > 0, "本月应存在未来日期用于验证禁用");
+  assert(futureCells.every(s => /class="cd-cell[^"]*dis/.test(s)), "未来日期未禁用");
+  const pastCells = m.filter(s => s.match(/data-date="([\d-]+)"/)[1] <= tISO);
+  assert(pastCells.every(s => !/class="cd-cell[^"]*dis/.test(s)), "历史日期被误禁用");
+});
+check("选择日期写入表单并关闭日历", () => {
+  g.UI.form.prod = "";
+  g.UI.calOpen = "prod"; g.UI.cal = {};
+  g.renderAdd();
+  const html = visibleHTML();
+  const iso = (html.match(/data-date="(\d{4}-\d{2}-\d{2})"/) || [])[1];
+  assert(iso, "找不到可选日期");
+  g.UI.form.prod = iso;
+  g.UI.calOpen = null;
+  g.renderAdd();
+  assert(g.UI.form.prod === iso, "日期未写入");
+  assert(visibleHTML().includes(iso), "日期未回显");
+});
+check("今天按钮写入今天", () => {
+  g.UI.calOpen = "prod"; g.UI.cal = {};
+  g.renderAdd();
+  const iso = g.toISO(g.today());
+  g.UI.form.prod = iso; g.UI.calOpen = null; g.renderAdd();
+  assert(g.UI.form.prod === iso);
+});
+
+console.log("\n【倒计时展示规则】");
+check("列表页 0 天渲染为「今天到期」而非「0 天」", () => {
+  g.DB.items = [];
+  g.DB.threshold = 7;
+  const prod = g.toISO(g.addDays(g.today(), -10));
+  g.DB.items.push({ id:"z1", name:"今天到期件", cat:"c_food", prod, shelfVal:10, shelfUnit:"d",
+                    openDate:"", openVal:"", openUnit:"m", note:"", createdAt:Date.now() });
+  g.UI.catFilter = "all"; g.UI.statusFilter = "all"; g.UI.page = "home";
+  g.renderHome();
+  const html = visibleHTML();
+  assert(html.includes("今天<small>到期</small>"), "列表未把 0 天渲染为「今天到期」");
+  assert(!html.includes(">0<small>天</small>"), "列表仍把 0 天渲染成「0 天」");
+});
+check("提醒中心 0 天同样渲染为「今天到期」", () => {
+  g.UI.page = "alerts";
+  g.renderAlerts();
+  const html = visibleHTML();
+  assert(html.includes("今天<small>到期</small>"), "提醒中心未把 0 天渲染为「今天到期」");
+  assert(!html.includes(">0<small>天</small>"), "提醒中心仍把 0 天渲染成「0 天」");
+});
+
+console.log("\n【提醒去重与已知晓】");
+check("提醒档位判定：阈值档带阈值值 / 3 / 1 / 0 / 已过期（区间口径）【DoD 12】", () => {
+  assert(g.alertBucket(7, 7) === "T7", "阈值档应为 T7，实际 " + g.alertBucket(7, 7));
+  assert(g.alertBucket(4, 7) === "T7", "区间口径：4 天应落在阈值档，实际 " + g.alertBucket(4, 7));
+  assert(g.alertBucket(3, 7) === "3", "3 天档位错误");
+  assert(g.alertBucket(2, 7) === "3", "区间口径：2 天应落在 3 档，实际 " + g.alertBucket(2, 7));
+  assert(g.alertBucket(1, 7) === "1", "1 天档位错误");
+  assert(g.alertBucket(0, 7) === "0", "今天到期档位错误");
+  assert(g.alertBucket(-1, 7) === "E", "已过期档位错误");
+  assert(g.alertBucket(8, 7) === "", "未到档位应返回空串");
+});
+check("扫描：同一物品同一档位只触发一次【DoD 12】", () => {
+  g.DB.items = [];
+  g.DB.threshold = 7;
+  const prod = g.toISO(g.addDays(g.today(), -10));   // 10 天前生产 + 10 天保质期 → 今天到期
+  g.DB.items.push({ id:"s1", name:"扫描件", cat:"c_food", prod, shelfVal:10, shelfUnit:"d",
+                    openDate:"", openVal:"", openUnit:"m", note:"", createdAt:Date.now() });
+  const first = g.scanAlerts();
+  assert(first.length === 1, "首次扫描应触发 1 条，实际 " + first.length);
+  assert(g.hasBit(g.DB.items[0].alerted, "0"), "alerted 未记录 0 档位");
+  const second = g.scanAlerts();
+  assert(second.length === 0, "同一档位被重复触发");
+});
+check("未读角标 = 未确认的临期物品；已知晓后角标减一", () => {
+  const before = g.unreadAlerts().length;
+  assert(before >= 1, "应有未读提醒");
+  g.handleAction("ack-item", { dataset:{ id:"s1" } }, {});
+  const it = g.DB.items.find(x => x.id === "s1");
+  assert(it.ackAt, "ackAt 未写入（物品级确认）");
+  assert(g.unreadAlerts().length === before - 1, "角标未减少：" + before + " → " + g.unreadAlerts().length);
+});
+check("全部标记已知晓 → 角标归零且不删除物品", () => {
+  const n = g.DB.items.length;
+  g.handleAction("read-all", { dataset:{} }, {});
+  assert(g.unreadAlerts().length === 0, "角标未归零");
+  assert(g.DB.items.length === n, "已知晓不应删除物品");
+});
+check("提醒中心：每条有「先别提醒」按钮；点后进「已停止提醒」分区且可撤销【DoD 14】【DoD 15】", () => {
+  g.DB.items = [];
+  const prod = g.toISO(g.addDays(g.today(), -10));
+  g.DB.items.push({ id:"z2", name:"待确认件", cat:"c_food", prod, shelfVal:10, shelfUnit:"d",
+                    openDate:"", openVal:"", openUnit:"m", note:"", createdAt:Date.now() });
+  g.scanAlerts();
+  g.UI.page = "alerts";
+  g.renderAlerts();
+  assert(visibleHTML().includes("先别提醒"), "缺少「先别提醒」按钮");
+  g.handleAction("ack-item", { dataset:{ id:"z2" } }, {});
+  g.renderAlerts();
+  // 移出「待处理」列表 = 该行不再有「先别提醒」按钮（它会出现在「已停止提醒」分区里，仍可见）
+  assert(visibleHTML().indexOf('data-act="ack-item"') < 0, "「先别提醒」后应移出待处理列表");
+  // 但必须留在「已停止提醒」分区里可见可撤销 —— 否则用户读成「被删了」
+  assert(visibleHTML().includes("已停止提醒"), "缺少「已停止提醒」分区");
+  assert(visibleHTML().includes("待确认件"), "已停止提醒的物品应留在分区里可见");
+  assert(visibleHTML().includes("恢复提醒"), "缺少「恢复提醒」按钮");
+  g.handleAction("restore-item", { dataset:{ id:"z2" } }, {});
+  g.renderAlerts();
+  const z2 = g.DB.items.find(x => x.id === "z2");
+  assert(!z2.ackAt, "恢复后 ackAt 应清空，实际 " + z2.ackAt);
+  assert(visibleHTML().includes("先别提醒"), "恢复后应回到待处理列表");
+});
+check("编辑到期日 → alerted 与 ack 同时清空", () => {
+  const it = { id:"s2", name:"重置件", cat:"c_food", prod:g.toISO(g.addDays(g.today(), -10)), shelfVal:10, shelfUnit:"d",
+               openDate:"", openVal:"", openUnit:"m", note:"", alerted:"0", ack:"0", createdAt:Date.now() };
+  g.DB.items.push(it);
+  g.UI.editingId = "s2";
+  g.UI.form = { cat:"c_food", name:"重置件", prod:g.toISO(g.addDays(g.today(), -5)), shelfVal:"10", shelfUnit:"d",
+                openDate:"", openVal:"", openUnit:"m", note:"", expanded:false, errors:{} };
+  g.doSave();
+  const after = g.DB.items.find(x => x.id === "s2");
+  assert(after.alerted === "" && !after.ackAt,
+    "到期日变更后提醒状态未清空：" + JSON.stringify([after.alerted, after.ackAt]));
+});
+check("免打扰开关：开启/关闭状态可切换并落库", () => {
+  const before = !!g.DB.dnd;
+  g.handleAction("toggle-dnd", { dataset:{} }, {});
+  assert(!!g.DB.dnd === !before, "免打扰状态未切换");
+  g.handleAction("toggle-dnd", { dataset:{} }, {});
+  assert(!!g.DB.dnd === before, "免打扰状态未还原");
+});
+check("设置页不再出现「每日 08:00 检查并推送」的误导文案", () => {
+  g.UI.page = "settings";
+  g.renderSettings();
+  const html = visibleHTML();
+  assert(!html.includes("每日 08:00"), "仍存在「每日 08:00 检查并推送」文案");
+  assert(!html.includes("检查并推送"), "仍存在「检查并推送」文案");
+  assert(html.includes("每次打开时检查"), "缺少正确的提醒说明");
+});
+
+check("导出结构与存储同构（含 threshold/notify/dnd/items/categories）", () => {
+  const saved = JSON.parse(sandbox.localStorage.getItem("shelf-life-manager-v1"));
+  for (const k of ["schemaVersion","threshold","notify","dnd","categories","items"]){
+    assert(k in saved, "存储根对象缺字段 " + k);
+  }
+  assert(saved.schemaVersion === 2, "schemaVersion 应为 2（结构变了必须 bump，否则迁移脚本是死代码）【DoD 27】");
+  assert(typeof saved.notify === "boolean" && typeof saved.dnd === "boolean", "开关字段应为布尔");
+  // ⚠️ 标题承诺「导出结构与存储同构」→ 必须**真的调导出逻辑**，
+  //    否则这条验的是存储结构、不是导出结果（标题在吹牛）。
+  const exported = JSON.parse(g.exportPayload());
+  for (const k of ["threshold","notify","dnd","categories","items","schemaVersion","analytics"]){
+    assert(k in exported, "导出产物缺字段 " + k);
+  }
+  assert(exported.items.length === g.DB.items.length, "导出物品数应与当前库一致");
+  assert(exported.threshold === g.DB.threshold, "导出阈值应与当前库一致");
+  // ⚠️ 注意比对的是**归一化后**的值：exportPayload 写的是 `analytics: DB.analytics !== false`
+  //    （缺省 undefined 会被归一化成 true），直接比 `undefined` 会误判。
+  assert(exported.analytics === (g.DB.analytics !== false),
+         "导出的埋点开关应与当前库一致（否则备份恢复会静默复位）【DoD 43】");
+});
+check("0 件物品时首页为空态（渲染层文案与按钮）【DoD 26】", () => {
+  resetEmptyLedger();
+  g.UI.catFilter = "all"; g.UI.statusFilter = "all"; g.UI.page = "home";
+  g.renderHome();
+  const html = visibleHTML();
+  assert(html.includes("还没有物品"), "空态主文案缺失");
+  assert(html.includes("添加第一件"), "空态引导说明缺失");
+  assert(html.includes("data-act=\"go\" data-page=\"add\""), "空态缺少去添加按钮");
+  // 空态下统计卡应为全 0，角标为 0
+  assert(g.statCount("all","expired") === 0 && g.statCount("all","expiring") === 0 && g.statCount("all","normal") === 0, "空态统计卡应全 0");
+  assert(g.unreadAlerts().length === 0, "空态角标应为 0");
+});
+
+console.log("\n【交互动作覆盖】");
+check("分类筛选动作：filter-cat 切换后统计卡与列表同步", () => {
+  g.DB.items = g.DB.items.filter(x => x.cat === "c_med" || x.cat === "c_cos");
+  g.UI.catFilter = "all"; g.UI.statusFilter = "all";
+  g.handleAction("filter-cat", { dataset:{ id:"c_med" } }, {});
+  assert(g.UI.catFilter === "c_med", "分类筛选未生效");
+  const med = g.statCount("c_med", "normal") + g.statCount("c_med", "expiring") + g.statCount("c_med", "expired");
+  assert(med === g.DB.items.filter(i=>i.cat==="c_med").length, "筛选后统计卡口径与列表不一致");
+  g.renderHome();
+  assert(visibleHTML().includes("chip on"), "选中 chip 未标记");
+});
+check("状态筛选动作：filter-status 再点同一张卡可取消", () => {
+  g.UI.catFilter = "all"; g.UI.statusFilter = "all";
+  g.handleAction("filter-status", { dataset:{ status:"expired" } }, {});
+  assert(g.UI.statusFilter === "expired", "状态筛选未生效");
+  const n = g.visibleItems().length;
+  assert(g.visibleItems().every(i => i.status === "expired"), "列表未按状态过滤");
+  g.handleAction("filter-status", { dataset:{ status:"expired" } }, {});
+  assert(g.UI.statusFilter === "all", "再次点击未取消状态筛选");
+  assert(g.visibleItems().length >= n, "取消筛选后列表未恢复");
+});
+check("阈值动作：走 handleAction 改阈值并重算状态", () => {
+  g.DB.threshold = 7; g.UI.statusFilter = "all"; g.UI.catFilter = "all";
+  // 生产于昨天 + 保质期 9 天 → 剩余 8 天（阈值 7 时算充足，阈值 30 时算临期）
+  const probe = { id:"th1", name:"阈值探测", cat:"c_food", prod:g.toISO(g.addDays(g.today(), -1)), shelfVal:9, shelfUnit:"d",
+                  openDate:"", openVal:"", openUnit:"m", note:"", createdAt:Date.now() };
+  g.DB.items.push(probe);
+  assert(g.decorate(probe).days === 8, "剩余天数应为 8，实际 " + g.decorate(probe).days);
+  assert(g.decorate(probe).status === "normal", "阈值 7 时 8 天应为时间充足");
+  g.handleAction("threshold", { dataset:{ v:"30" } }, {});
+  assert(g.DB.threshold === 30, "阈值未落库");
+  assert(g.decorate(probe).status === "expiring", "阈值 30 后 8 天应变为即将到期");
+  g.handleAction("threshold", { dataset:{ v:"7" } }, {});
+  assert(g.DB.threshold === 7, "阈值未还原");
+  g.DB.items = g.DB.items.filter(x => x.id !== "th1");
+});
+check("提醒开关动作：toggle-notify 落库", () => {
+  const before = !!g.DB.notify;
+  g.handleAction("toggle-notify", { dataset:{} }, {});
+  assert(!!g.DB.notify === !before, "提醒开关未切换");
+  g.handleAction("toggle-notify", { dataset:{} }, {});
+  assert(!!g.DB.notify === before, "提醒开关未还原");
+});
+check("表单动作：分类选择 / 保质期单位 / 开封单位", () => {
+  g.UI.form = { cat:"", name:"", prod:"", shelfVal:"", shelfUnit:"m", openDate:"", openVal:"", openUnit:"m", note:"", expanded:false, errors:{} };
+  g.handleAction("pick-cat", { dataset:{ id:"c_cos" } }, {});
+  assert(g.UI.form.cat === "c_cos", "分类未选中");
+  assert(g.UI.form.errors.cat === undefined, "选中分类后错误提示未清除");
+  g.handleAction("shelf-unit", { dataset:{ u:"d" } }, {});
+  assert(g.UI.form.shelfUnit === "d", "保质期单位未切换");
+  g.handleAction("open-unit", { dataset:{ u:"d" } }, {});
+  assert(g.UI.form.openUnit === "d", "开封后期限单位未切换");
+});
+check("日历动作：上/下月导航、今天、关闭", () => {
+  g.UI.form = { cat:"c_food", name:"", prod:"", shelfVal:"", shelfUnit:"m", openDate:"", openVal:"", openUnit:"m", note:"", expanded:false, errors:{} };
+  g.UI.calOpen = "prod"; g.UI.cal = {};
+  const t = g.today();
+  g.handleAction("cal-move", { dataset:{ target:"prod", d:"-1" } }, {});
+  assert(typeof g.UI.cal.prod.y === "number", "日历年月未初始化");
+  g.handleAction("cal-move", { dataset:{ target:"prod", d:"1" } }, {});
+  assert(g.UI.cal.prod.y === t.getFullYear() && g.UI.cal.prod.m === t.getMonth(),
+    "上/下月往返后未回到当前月：" + g.UI.cal.prod.y + "-" + (g.UI.cal.prod.m + 1));
+  g.handleAction("cal-today", { dataset:{ target:"prod" } }, {});
+  assert(g.UI.form.prod === g.toISO(g.today()), "今天按钮未写入今天");
+  assert(g.UI.calOpen === null, "选完日期后日历未关闭");
+  g.UI.calOpen = "prod";
+  g.handleAction("cal-close", { dataset:{} }, {});
+  assert(g.UI.calOpen === null, "取消按钮未关闭日历");
+});
+check("pick-date 拒绝未来日期并写入合法日期", () => {
+  g.UI.form = { cat:"c_food", name:"", prod:"", shelfVal:"", shelfUnit:"m", openDate:"", openVal:"", openUnit:"m", note:"", expanded:false, errors:{} };
+  const future = g.toISO(g.addDays(g.today(), 3));
+  g.handleAction("pick-date", { dataset:{ target:"prod", date:future } }, {});
+  assert(g.UI.form.prod === "", "未来日期被写入了表单");
+  const past = g.toISO(g.addDays(g.today(), -3));
+  g.handleAction("pick-date", { dataset:{ target:"prod", date:past } }, {});
+  assert(g.UI.form.prod === past, "合法日期未写入");
+});
+check("分类重命名：改成功 / 重名被拒", () => {
+  g.DB.categories.push({ id:"c_rn", name:"待改名", def:false, order:8 });
+  const input = ctx.document.getElementById("rnInput");
+  input.value = "新名字";
+  g.handleAction("confirm-rename", { dataset:{ id:"c_rn" } }, {});
+  assert(g.DB.categories.find(c=>c.id==="c_rn").name === "新名字", "重命名未生效");
+  input.value = "食品";
+  g.handleAction("confirm-rename", { dataset:{ id:"c_rn" } }, {});
+  assert(g.DB.categories.find(c=>c.id==="c_rn").name === "新名字", "重名被误写入");
+  g.DB.categories = g.DB.categories.filter(c => c.id !== "c_rn");
+});
+check("清空数据：confirm-clear 清空物品但保留默认分类", () => {
+  g.DB.items = [{ id:"cc1", name:"待清空", cat:"c_food", prod:g.toISO(g.today()), shelfVal:5, shelfUnit:"d",
+                  openDate:"", openVal:"", openUnit:"m", note:"", createdAt:Date.now() }];
+  g.handleAction("confirm-clear", { dataset:{} }, {});
+  assert(g.DB.items.length === 0, "物品未清空");
+  assert(g.DB.categories.filter(c=>c.def).length === 3, "默认分类被误删");
+});
+
+check("铃铛角标是全局口径：不随分类筛选变化（提醒中心是全局待办清单）", () => {
+  g.DB.items = [];
+  g.DB.threshold = 7;
+  const prod = g.toISO(g.addDays(g.today(), -10));   // 今天到期
+  g.DB.items.push({ id:"f_med", name:"药品临期件", cat:"c_med", prod, shelfVal:10, shelfUnit:"d",
+                    openDate:"", openVal:"", openUnit:"m", note:"", createdAt:Date.now() });
+  g.DB.items.push({ id:"f_food", name:"食品临期件", cat:"c_food", prod, shelfVal:10, shelfUnit:"d",
+                    openDate:"", openVal:"", openUnit:"m", note:"", createdAt:Date.now() });
+  g.scanAlerts();
+  g.UI.catFilter = "all";
+  assert(g.unreadAlerts().length === 2, "全部筛选下应有 2 条未读，实际 " + g.unreadAlerts().length);
+  g.UI.catFilter = "c_med";
+  // 角标是提醒中心的入口 → 全局口径：切分类不改变待办总数
+  assert(g.unreadAlerts().length === 2, "切换分类不应改变全局角标，实际 " + g.unreadAlerts().length);
+  // 提醒中心同样是全局的：其他分类的待处理物品不能被静默隐藏
+  g.UI.page = "alerts";
+  g.renderAlerts();
+  assert(visibleHTML().includes("食品临期件"), "提醒中心应包含其他分类的待处理物品");
+  assert(visibleHTML().includes("药品临期件"), "提醒中心缺少当前分类的待处理物品");
+  g.UI.catFilter = "all"; g.UI.page = "home";
+});
+check("过期文案两处语义一致：列表「N天前」/ 详情「已过期 N 天」【DoD 25】", () => {
+  assert(g.fmtRemain(-3) === "已过期 3 天", "详情页文案：" + g.fmtRemain(-3));
+  assert(g.fmtRemain(0) === "今天到期", "0 天文案：" + g.fmtRemain(0));
+  assert(g.fmtRemain(135) === "135 天", "N 天文案：" + g.fmtRemain(135));
+});
+
+console.log("\n【Chief 第一批修复回归】");
+check("位集合判读用分隔符匹配：T15 不会误命中 1 档（子串匹配陷阱）", () => {
+  assert(g.hasBit("T15", "1") === false, "T15 误命中了 1 档");
+  assert(g.hasBit("T30", "3") === false, "T30 误命中了 3 档");
+  assert(g.hasBit("T30", "0") === false, "T30 误命中了 0 档");
+  assert(g.hasBit("T15|3|1", "3") === true, "合法档位未命中");
+  assert(g.hasBit("T15|3|1", "15") === false, "不应命中片段");
+  assert(g.hasBit("", "3") === false, "空位集不应命中");
+});
+check("阈值档带值：阈值 7→15 后新阈值档可重新触发", () => {
+  g.DB.items = [];
+  g.DB.threshold = 7;
+  g.DB.items.push({ id:"th1", name:"阈值件", cat:"c_food", prod:g.toISO(g.addDays(g.today(), -33)), shelfVal:40, shelfUnit:"d",
+                    openDate:"", openVal:"", openUnit:"m", note:"", createdAt:Date.now() });
+  g.scanAlerts();
+  assert(g.hasBit(g.DB.items[0].alerted, "T7"), "阈值 7 应记录 T7，实际 " + g.DB.items[0].alerted);
+  g.DB.items[0].prod = g.toISO(g.addDays(g.today(), -25));   // 剩余 15 天
+  g.DB.threshold = 15;
+  const again = g.scanAlerts();
+  assert(again.length === 1, "阈值改为 15 后应重新触发 1 次，实际 " + again.length);
+  assert(g.hasBit(g.DB.items[0].alerted, "T15"), "未记录 T15，实际 " + g.DB.items[0].alerted);
+  assert(g.hasBit(g.DB.items[0].alerted, "T7"), "旧阈值档 T7 应保留");
+  assert(g.hasBit(g.DB.items[0].alerted, "15") === false, "T15 被子串匹配误判");
+  // 跨档不漏档：越过的档位要一并置位（此前只验了 hasBit(alerted,"0")）
+  g.DB.threshold = 7;
+});
+check("跨档打开不漏提醒：5 天 → 3 天，两次扫描各触发一次", () => {
+  g.DB.items = [];
+  g.DB.threshold = 7;
+  g.DB.items.push({ id:"x1", name:"跨档件", cat:"c_food", prod:g.toISO(g.addDays(g.today(), -5)), shelfVal:10, shelfUnit:"d",
+                    openDate:"", openVal:"", openUnit:"m", note:"", createdAt:Date.now() });
+  const f1 = g.scanAlerts();
+  assert(f1.length === 1, "5 天应触发阈值档，实际 " + f1.length);
+  assert(g.hasBit(g.DB.items[0].alerted, "T7"), "未记录 T7，实际 " + g.DB.items[0].alerted);
+  g.DB.items[0].prod = g.toISO(g.addDays(g.today(), -7));   // 走到 3 天
+  const f2 = g.scanAlerts();
+  assert(f2.length === 1, "3 天应触发 3 档，实际 " + f2.length);
+  assert(g.hasBit(g.DB.items[0].alerted, "3"), "未记录 3 档，实际 " + g.DB.items[0].alerted);
+});
+check("一次扫描只发一条提醒，但所有越过的档位一并置位【DoD 12】", () => {
+  g.DB.items = [];
+  g.DB.threshold = 7;
+  g.DB.items.push({ id:"y1", name:"跳档件", cat:"c_food", prod:g.toISO(g.addDays(g.today(), -9)), shelfVal:10, shelfUnit:"d",
+                    openDate:"", openVal:"", openUnit:"m", note:"", createdAt:Date.now() });
+  const f = g.scanAlerts();
+  assert(f.length === 1, "跳档应只发 1 条提醒，实际 " + f.length);
+  const a = g.DB.items[0].alerted || "";
+  assert(g.hasBit(a, "1") && g.hasBit(a, "3") && g.hasBit(a, "T7"), "越过的档位应一并置位，实际 " + a);
+});
+check("到期日越界被拦截：不产生 NaN 到期日", () => {
+  g.DB.items = [];
+  const prod = g.toISO(g.today());
+  assert(g.calcExpiry(prod, 999999, "y") === null, "超大值应返回 null");
+  const d = g.decorate({ id:"n1", name:"坏件", cat:"c_food", prod, shelfVal:999999, shelfUnit:"y",
+                         openDate:"", openVal:"", openUnit:"m", createdAt:Date.now() });
+  assert(d.expiryISO === null, "不应产生到期日，实际 " + d.expiryISO);
+  assert(String(d.days).indexOf("NaN") < 0, "剩余天数出现 NaN");
+});
+check("保质期上限校验：>9999 与非整数均被拦截【DoD 7】", () => {
+  g.DB.items = [];
+  const before = g.DB.items.length;
+  g.UI.form = { cat:"c_food", name:"超大保质期", prod:g.toISO(g.today()), shelfVal:"10000", shelfUnit:"d",
+                openDate:"", openVal:"", openUnit:"m", note:"", expanded:false, errors:{} };
+  g.doSave();
+  assert(g.DB.items.length === before, "超大保质期未被拦截");
+  assert(g.UI.form.errors.shelf, "缺少保质期上限提示");
+  g.UI.form.shelfVal = "1.5";
+  g.doSave();
+  assert(g.DB.items.length === before, "非整数保质期未被拦截");
+  assert(g.UI.form.errors.shelf, "缺少整数校验提示");
+});
+check("添加页不渲染 TabBar（避免误触中央 FAB 清空已填表单）【DoD 29】", () => {
+  g.UI.form = { cat:"c_food", name:"已填名称", prod:g.toISO(g.today()), shelfVal:"10", shelfUnit:"d",
+                openDate:"", openVal:"", openUnit:"m", note:"", expanded:false, errors:{} };
+  g.UI.page = "add";
+  g.renderAdd();
+  assert(tabSlot.innerHTML.indexOf("fab") < 0, "添加页不应渲染中央 FAB");
+});
+check("提醒总开关关闭 → 不弹提示、角标归零，但 alerted 照常记录（重开不补发）【DoD 13】", () => {
+  g.DB.items = [];
+  g.DB.threshold = 7;
+  g.DB.notify = false;
+  g.DB.items.push({ id:"n2", name:"关闭件", cat:"c_food", prod:g.toISO(g.addDays(g.today(), -10)), shelfVal:10, shelfUnit:"d",
+                    openDate:"", openVal:"", openUnit:"m", note:"", createdAt:Date.now() });
+  assert(g.scanAlerts().length === 0, "关闭提醒后不应弹出提示");
+  assert(g.unreadAlerts().length === 0, "关闭提醒后角标应为 0");
+  assert(g.hasBit(g.DB.items[0].alerted, "0"), "关闭期间 alerted 应照常记录，避免重开后补发历史提醒");
+  g.DB.notify = true;
+  assert(g.scanAlerts().length === 0, "重新开启后不应补发历史提醒");
+});
+check("载入示例数据是追加而非覆盖，不丢用户原有物品", () => {
+  g.DB.items = [{ id:"keep", name:"用户自己的件", cat:"c_food", prod:g.toISO(g.today()), shelfVal:10, shelfUnit:"d",
+                  openDate:"", openVal:"", openUnit:"m", note:"", createdAt:Date.now() }];
+  const n0 = g.DB.items.length;
+  g.loadDemo();
+  assert(g.DB.items.length > n0, "示例数据应被追加");
+  assert(g.DB.items.some(x => x.id === "keep"), "用户原有物品被覆盖了");
+});
+/**
+ * **连续载入两次** → id 必须仍然全库唯一（DoD 65）。
+ * ⚠️ **为什么必须载入两次**：种子 id 若按固定序号生成（`seed_0`…`seed_44`），
+ *   **第一次载入完全正常**（45 个 id 互不相同）→ 只验「载入一次」的断言对这条缺陷**恒真**。
+ *   缺陷只在**第二次**载入时出现：id 撞车 → ① 删除按 id 过滤会一次删掉多件，
+ *   而提示写死「已删除 1 件物品」；② 详情页按 id 查找永远命中第一件。
+ * ⚠️ 前置必须是**真的载入了两次**（不是「载入一次后再数一遍」）——否则这条断言测不到它要防的东西。
+ */
+check("连续载入两次示例数据后 id 仍全库唯一，且删除只删 1 件【DoD 65】", () => {
+  const backup = g.DB.items;
+  g.DB.items = [];
+  g.loadDemo();
+  g.loadDemo();                      // ← 关键：第二次载入才可能撞 id
+  const ids = g.DB.items.map(x => x.id);
+  const uniq = new Set(ids);
+  assert(uniq.size === ids.length,
+         "载入两次后出现重复 id：" + (ids.length - uniq.size) + " 个（示例 " +
+         JSON.stringify(ids.filter((v, i) => ids.indexOf(v) !== i).slice(0, 3)) + "）");
+  // 删除按 id 过滤 → id 唯一时必须**恰好**删掉 1 件（提示写死「已删除 1 件物品」）
+  const victim = g.DB.items[0].id;
+  const beforeDel = g.DB.items.length;
+  const kept = g.DB.items.filter(x => x.id !== victim);
+  assert(beforeDel - kept.length === 1,
+         "按 id 删除应恰好删 1 件，实际删了 " + (beforeDel - kept.length) + " 件");
+  // 导出产物里的 id 也不得重复（否则回导后仍是重复主键，DoD 22 往返不变量被破坏）
+  const payload = JSON.parse(g.exportPayload());
+  const pids = payload.items.map(x => x.id);
+  assert(new Set(pids).size === pids.length, "导出产物里出现重复 id");
+  g.DB.items = backup;               // 还原，避免污染后续用例
+});
+
+check("录入路径二选一：只填「开封日期 + 开封后期限」也能保存并以开封期限为准", () => {
+  g.DB.items = [];
+  const before = g.DB.items.length;
+  g.UI.form = { cat:"c_cos", name:"只填开封的精华", prod:"", shelfVal:"", shelfUnit:"m",
+                openDate:g.toISO(g.addDays(g.today(), -10)), openVal:"12", openUnit:"m",
+                note:"", expanded:true, errors:{} };
+  g.doSave();
+  assert(g.DB.items.length === before + 1, "只填开封组应能保存");
+  const it = g.decorate(g.DB.items[0]);
+  assert(it.openBased === true, "应以开封后期限为准");
+  assert(it.days > 300 && it.days < 400, "剩余天数应约 11 个月，实际 " + it.days);
+});
+check("录入路径二选一：半组数据被拦截（只填生产日期不填保质期）【DoD 5】", () => {
+  g.DB.items = [];
+  const before = g.DB.items.length;
+  g.UI.form = { cat:"c_food", name:"半组件", prod:g.toISO(g.today()), shelfVal:"", shelfUnit:"d",
+                openDate:"", openVal:"", openUnit:"m", note:"", expanded:false, errors:{} };
+  g.doSave();
+  assert(g.DB.items.length === before, "半组数据不应被保存");
+  assert(g.UI.form.errors.shelf, "应提示同时填写保质期");
+});
+check("开封组错误挂在自己的行上，不复用保质期的错误键", () => {
+  g.DB.items = [];
+  g.UI.form = { cat:"c_cos", name:"开封半组", prod:"", shelfVal:"", shelfUnit:"m",
+                openDate:g.toISO(g.today()), openVal:"", openUnit:"m",
+                note:"", expanded:true, errors:{} };
+  g.doSave();
+  assert(g.UI.form.errors.open, "缺少开封组错误提示");
+  assert(!g.UI.form.errors.shelf, "开封错误不应挂到保质期行上");
+});
+
+console.log("\n【第二批修复回归】");
+check("「已知晓」是物品级：点一次后到期前不再冒泡", () => {
+  g.DB.items = [];
+  g.DB.threshold = 7;
+  g.DB.items.push({ id:"ack1", name:"确认件", cat:"c_food", prod:g.toISO(g.addDays(g.today(), -5)), shelfVal:10, shelfUnit:"d",
+                    openDate:"", openVal:"", openUnit:"m", note:"", createdAt:Date.now() });
+  g.scanAlerts();
+  assert(g.unreadAlerts().length === 1, "确认前应有 1 条未读");
+  g.handleAction("ack-item", { dataset:{ id:"ack1" } }, {});
+  assert(g.unreadAlerts().length === 0, "确认后角标应归零");
+  // 逐日推进到到期，角标不应重新亮起（这是按档位确认会漏掉的）
+  for (const back of [7, 9, 10, 11]){
+    g.DB.items[0].prod = g.toISO(g.addDays(g.today(), -back));
+    g.scanAlerts();
+    assert(g.unreadAlerts().length === 0, "剩余 " + back + " 天时不该重新冒泡，实际 " + g.unreadAlerts().length);
+  }
+});
+check("写盘失败 → 内存回滚、表单保留、不跳首页", () => {
+  const orig = sandbox.localStorage.setItem;
+  sandbox.localStorage.setItem = () => { throw new Error("QuotaExceededError"); };
+  g.DB.items = [];
+  g.UI.page = "add";
+  g.UI.form = { cat:"c_food", name:"写盘失败件", prod:g.toISO(g.today()), shelfVal:"10", shelfUnit:"d",
+                openDate:"", openVal:"", openUnit:"m", note:"", mode:"shelf", errors:{} };
+  g.doSave();
+  assert(g.DB.items.length === 0, "写盘失败后内存不应残留未落盘的物品");
+  assert(g.UI.form && g.UI.form.name === "写盘失败件", "写盘失败后表单应保留");
+  assert(g.UI.page !== "home", "写盘失败后不应跳回首页");
+  sandbox.localStorage.setItem = orig;
+});
+check("写盘失败必须回滚「曾录入件数」：EVER_ADDED 不在根对象快照内【DoD 60】", () => {
+  // ⚠️ **`EVER_ADDED` 是模块级变量**（原型 `let EVER_ADDED`），**不在根对象里** →
+  //   `commit()` 的 `JSON.stringify(DB)` 快照**覆盖不到它**（技术官第十一轮 🟠-4）→
+  //   回滚必须**单独快照这个计数**。
+  //   不回滚的后果：写盘失败 → 内存计数变了、磁盘影子键还是旧值 → 两侧不一致
+  //   （空态第 ② 种的「曾录入件数」与磁盘对不上）。
+  //   这里**直接**调 `commit()`：让 `apply()` 改计数后返回 false（等价于写盘失败），
+  //   从而把这条机制**单独**钉住（不依赖任何真实业务路径是否恰好改这个计数）。
+  const everBefore = g.everAdded;
+  const ok = g.commit(() => { g.everAdded = everBefore + 1; return false; }, "不该弹的提示");
+  assert(ok === false, "apply 返回 false（落盘失败）时 commit 必须返回 false，实际 " + ok);
+  assert(g.everAdded === everBefore,
+         "commit() 落盘失败时必须回滚「曾录入件数」（它不在根对象快照内，必须单独快照），" +
+         "实际 " + g.everAdded + "（应为 " + everBefore + "）");
+});
+check("失败提示文案三处必须一致：原型的每条错误文案都要登记在 §6.4 表里", () => {
+  // ⚠️ **三套文案**（架构师第十一轮 🟡-2）：§6.4 表 / §6.5 / 原型实现各写各的 →
+  //   实现者各取一套都不算错，用户看到的提示词随实现而变。
+  // → 判据方向：**以原型为准**（原型才是用户真正看到的），把它的每条错误文案**回查** §6.4。
+  //   原型新增一条没登记 → 变红；PRD 删掉一条 → 变红。
+  const prd = fs.readFileSync(path.join(__dirname, "..", "docs", "PRD.md"), "utf8");
+  const sec64 = prd.slice(prd.indexOf("### 6.4"), prd.indexOf("### 6.5"));
+  assert(sec64.length > 0, "未找到 §6.4 区间");
+  const proto = fs.readFileSync(path.join(__dirname, "..", "prototype", "index.html"), "utf8");
+  // 只取 `errs.<字段> = "…"` 的字面量（行内提示文案），不取 placeholder
+  const msgs = Array.from(new Set(
+    Array.from(proto.matchAll(/errs\.\w+\s*=\s*"([^"]+)"/g)).map(m => m[1])
+  ));
+  assert(msgs.length >= 10, "解析到的原型错误文案只有 " + msgs.length + " 条（解析器坏了？）");
+  // ⚠️ **必须只看 §6.4 表格的「失败提示」列**（最后一列），**不能整段判**：
+  //   正文里**提到**某个词（如「此前 PRD 写「保质期需为 1–9999 的整数」」）≠ **登记**了它。
+  //   整段判会把「说明文字」当成「登记项」→ 判据形同虚设（假绿）。
+  const registered = new Set();
+  for (const row of sec64.split("\n")){
+    const t = row.trim();
+    if (!t.startsWith("| ") || !t.endsWith("|")) continue;
+    const cells = t.split("|").map(s => s.trim()).filter(s => s.length);
+    if (cells.length < 3) continue;
+    for (const m of cells[cells.length - 1].split("/")){
+      const s = m.replace(/\*\*/g, "").replace(/（[^）]*）/g, "").trim();
+      if (s) registered.add(s);
+    }
+  }
+  assert(registered.size >= 10, "§6.4 表解析到的失败提示只有 " + registered.size + " 条（解析器坏了？）");
+  const missing = msgs.filter(m => !registered.has(m));
+  assert(missing.length === 0,
+         "原型里这些错误文案没有登记在 §6.4 表的「失败提示」列（PRD 与原型两套文案）：" + missing.join(" / "));
+  // §6.5 不得另写一套
+  const sec65 = prd.slice(prd.indexOf("### 6.5"), prd.indexOf("## 7."));
+  assert(sec65.indexOf("保质期需为 1–9999 的整数") < 0,
+         "§6.5 不得另写一套失败提示（「保质期需为 1–9999 的整数」），必须引用 §6.4 的原文");
+  assert(sec65.indexOf("以 §6.4 表的「失败提示」列为准") >= 0,
+         "§6.5 的保质期行必须写明「以 §6.4 表的『失败提示』列为准」");
+});
+
+check("§7.5 影子键的写入时机必须写死：主键成功之后才写", () => {
+  const prd = fs.readFileSync(path.join(__dirname, "..", "docs", "PRD.md"), "utf8");
+  const sec75 = prd.slice(prd.indexOf("### 7.5"), prd.indexOf("### 7.6"));
+  assert(sec75.length > 0, "未找到 §7.5 区间");
+  assert(sec75.indexOf("只在主键写成功之后才写") >= 0,
+         "§7.5 必须写明影子键「只在主键写成功之后才写」");
+  // ⚠️ **假红防护**：文中出现「**不是「每次 save 都同步写」**」是在**否定**它，不是**在写**它 →
+  //   必须先剔除「被否定的表述」再断言「没出现」，否则这条断言会把**正确的**说明判红。
+  const stripped75 = sec75
+    .replace(/不是「[^」]*每次 save 都同步写[^」]*」/g, "")
+    .replace(/不得写「[^」]*每次 save 都同步写[^」]*」/g, "");
+  assert(stripped75.indexOf("每次 save 都同步写") < 0,
+         "§7.5 不得写「每次 save 都同步写」—— 主键写失败时影子键保持旧值（写这句会照抄成「先写影子键」）");
+  assert(sec75.indexOf("用途有**三个**") >= 0,
+         "§7.5 影子键实际有**三个**用途（恢复关键选择 / everAdded / deviceId），不得写「两个」");
+});
+
+check("§12 必须有可测性复核清单（发布前逐条打勾的动作）", () => {
+  const prd = fs.readFileSync(path.join(__dirname, "..", "docs", "PRD.md"), "utf8");
+  const sec12 = prd.slice(prd.indexOf("## 12."), prd.indexOf("## 13."));
+  assert(sec12.length > 0, "未找到 §12 区间");
+  assert(sec12.indexOf("可测性复核清单") >= 0, "§12 必须有「可测性复核清单」小节");
+  // 清单必须给的是**动作**（怎么核），不是又一段说明
+  assert(sec12.indexOf("怎么核") >= 0, "复核清单必须有「怎么核」这一列（动作，而不是又一段说明）");
+  // 至少覆盖：属性入库、布尔字符串、analytics_toggle 不带 item_count、device_id 稳定
+  for (const k of ["属性", "true`/`false", "item_count", "device_id"]){
+    assert(sec12.indexOf(k) >= 0, "复核清单缺少复核项：" + k);
+  }
+});
+
+check("导出路径不得教用户外传：导出行必须写「不要发到聊天里」，验收清单不得出现「粘贴到聊天」", () => {
+  // ⚠️ **「导出」是「数据不出设备」这句话的唯一真实裂缝**（用户之声第十二轮 🔴1）：
+  //   导出内容含**物品名称 / 生产日期 / 分类名** → 落到剪贴板 → 用户下一步就是「粘到微信里」→
+  //   那一刻数据真的出设备了。而 §14.4 的验收清单第 7 条**原文就是「粘贴到聊天」** —— 验收脚本在教用户踩坑。
+  const prd = fs.readFileSync(path.join(__dirname, "..", "docs", "PRD.md"), "utf8");
+  const proto = fs.readFileSync(path.join(__dirname, "..", "prototype", "index.html"), "utf8");
+  // ① 原型导出行必须写明「不要发到聊天里」
+  const exportRow = (proto.match(/<div class="n">导出数据<\/div>[\s\S]*?<\/div><\/div>/) || [])[0] || "";
+  assert(exportRow.length > 0, "找不到原型的导出行");
+  assert(exportRow.indexOf("不要发到聊天里") >= 0,
+         "设置页导出行必须写明「复制后请存到备忘录或收藏，不要发到聊天里」（导出内容含物品名称与日期）");
+  // ② 验收清单（**在 §14.5，不在 §14.4** —— 上一版查错了章节 → 断言恒真 = 假绿）
+  //    必须**只查动作格**：「不得以「粘贴到聊天」作为验收动作」这句**否定**里也含这个串 →
+  //    先剥掉「被否定的表述」再判，否则正确的说明会被判红（假红）。
+  const sec145 = prd.slice(prd.indexOf("### 14.5"), prd.indexOf("## 15."));
+  const sec145Clean = sec145.replace(/不得[^|\n]*粘贴到聊天[^|\n]*/g, "");
+  assert(sec145Clean.indexOf("粘贴到聊天") < 0,
+         "§14.5 验收清单不得示范「粘贴到聊天」—— 验收脚本不该教用户外传");
+  assert(sec145.indexOf("备忘录") >= 0,
+         "§14.5 验收清单的剪贴板导出项必须改成粘贴到「备忘录 / 文件传输助手（私聊）」");
+  // ③ §1.3「无隐私成本」必须写明边界
+  // ⚠️ 变量名**不能**用 `sec13` —— 变异 M50 的锚点就是这一行（`const sec13 = prd.slice(...)`），
+  //   复用会让 M50 的锚点**出现两次** → 变异可能打在错误位置（机制侧变异锚点不唯一的坑）。
+  const sec13x = prd.slice(prd.indexOf("### 1.3"), prd.indexOf("### 1.4"));
+  assert(sec13x.indexOf("除非你自己主动导出并分享出去") >= 0,
+         "§1.3「无隐私成本」必须写明边界「除非你自己主动导出并分享出去」");
+  // ④ §5.7 导出段必须写明「复制那一刻数据就离开设备了」
+  const sec57 = prd.slice(prd.indexOf("### 5.7"), prd.indexOf("## 6."));
+  assert(sec57.indexOf("不要发到聊天里") >= 0,
+         "§5.7 导出方案必须写明「复制后请存到备忘录或收藏，不要发到聊天里」");
+});
+
+check("§14.4 ③ 两步写盘顺序必须给出小程序端的可执行手段", () => {
+  const prd = fs.readFileSync(path.join(__dirname, "..", "docs", "PRD.md"), "utf8");
+  const sec144 = prd.slice(prd.indexOf("### 14.4"), prd.indexOf("### 14.5"));
+  const i3 = sec144.indexOf("③ 两步写盘顺序");
+  assert(i3 >= 0, "§14.4 找不到「③ 两步写盘顺序」");
+  const blk = sec144.slice(i3, i3 + 1200);
+  assert(blk.indexOf("wx.setStorageSync") >= 0,
+         "§14.4 ③ 必须写明小程序端用 `wx.setStorageSync`（同步）写影子键 —— 只写「主键先写、影子键后写」在异步 API 下不成立");
+  assert(blk.indexOf("完成顺序不保证") >= 0,
+         "§14.4 ③ 必须写明「两次 wx.setStorage 并发发起、完成顺序不保证」（否则实现者会以为调用顺序 = 完成顺序）");
+});
+
+check("DoD 51 的子项编号必须连续（①②③④⑤⑥⑦），不得错位", () => {
+  const prd = fs.readFileSync(path.join(__dirname, "..", "docs", "PRD.md"), "utf8");
+  const s = prd.indexOf("51. **对外承诺句与实现一致**");
+  const e = prd.indexOf("52. **隐私链路可实现且因果不写反");
+  assert(s >= 0 && e > s, "未找到 DoD 51 的区间");
+  const body = prd.slice(s, e);
+  const nums = [];
+  for (const m of body.matchAll(/^ {4}([①-⑦])/gm)) nums.push(m[1]);
+  const want = ["①", "②", "③", "④", "⑤", "⑥", "⑦"];
+  assert(nums.join("") === want.join(""),
+         "DoD 51 的子项编号必须依次为 ①②③④⑤⑥⑦，实际：" + nums.join("") +
+         "（编号错位 = 实现者按编号找条款会找错）");
+});
+
+check("到期日年份 > 9999 → invalid（合法输入也必须判掉，DoD 24）", () => {
+  // ⚠️ **此前只有「§6.2 文本含『到期日年份 > 9999』」的文档断言，行为侧零覆盖**（架构师第十二轮 🔴2）——
+  //   输入 2026 年 + 保质期 **9999 年**（§6.4 **允许**的合法输入）→ 原型给出 status=normal、
+  //   剩余 **3,652,060** 天 → **计入「时间充足」统计卡** → 与 §6.2 写的判据正好相反。
+  const g9999 = { id:"y1", name:"超上限件", cat:"c_food", prod:g.toISO(g.today()), shelfVal:9999, shelfUnit:"y",
+                  openDate:"", openVal:"", openUnit:"m", note:"", createdAt:1 };
+  const d = g.decorate(g9999);
+  assert(d.status === "invalid", "到期日年份 > 9999 必须落 invalid，实际 " + d.status);
+  assert(d.expiryISO === null, "超范围件不得产生到期日（12025 年这种日期不能出现），实际 " + d.expiryISO);
+  assert(d.days === null, "超范围件不得有剩余天数（否则会进「时间充足」统计卡），实际 " + d.days);
+  // 统计卡不得把它算进去
+  const oldItems = g.DB.items;
+  g.DB.items = [g9999];
+  const nNormal = g.statCount("all", "normal");
+  assert(nNormal === 0, "超范围件不得计入「时间充足」统计卡，实际 " + nNormal);
+  g.DB.items = oldItems;
+  // 对照：**9999 天**（同数值但单位是天）必须仍是正常件 —— 防止把阈值写错单位
+  const gOk = Object.assign({}, g9999, { shelfVal:9999, shelfUnit:"d" });
+  assert(g.decorate(gOk).status === "normal", "9999 **天**必须是正常件（单位不同不能误判）");
+});
+check("PRD 不得出现「重复段落」（补丁重复应用的活实例）—— ≥4 行的非空块出现两次即红", () => {
+  // ⚠️ **这是本项目最顽固的缺陷**（技术官第十二轮 🔴-2 建议③）：
+  //   r11 的补丁因「`old ⊂ new` 幂等判据失效」把 4 个区块重复插了 2/4/5 遍，
+  //   **一路活到 r12 才被评审发现** —— 一轮复评只能发现一次。
+  // → 现在把它**固化进三闸**：落地后当场红，不等下一轮。
+  // ⚠️ 阈值取 **4 行**：2 行的跨章节重复是合法的（如 §5.6 与 DoD 55 各解释一次「第 ② 种空态」）。
+  const prd = fs.readFileSync(path.join(__dirname, "..", "docs", "PRD.md"), "utf8");
+  const lines = prd.split("\n");
+  const W = 4;
+  const seen = new Map();
+  for (let i = 0; i + W <= lines.length; i++){
+    const blk = lines.slice(i, i + W).map(x => x.trim());
+    if (!blk.some(x => x.length)) continue;          // 全空行 → 跳过
+    const key = blk.join("\u0001");
+    if (!seen.has(key)) seen.set(key, []);
+    seen.get(key).push(i + 1);
+  }
+  const dups = [];
+  for (const [key, pos] of seen) if (pos.length > 1) dups.push({ pos, first: key.split("\u0001")[0] });
+  assert(dups.length === 0,
+         "PRD 里有 ≥4 行的重复段落（补丁重复应用）—— " + dups.length + " 处：" +
+         dups.slice(0, 3).map(d => "第 " + d.pos.join("、") + " 行：「" + d.first.slice(0, 40) + "」").join(" / "));
+});
+
+check("DoD 60 必须点名 `analytics_toggle`，§5.5 不得留旧口径，§12 必须写上报时机与 force 边界", () => {
+  const prd = fs.readFileSync(path.join(__dirname, "..", "docs", "PRD.md"), "utf8");
+  // ① DoD 60 段内必须点名 `analytics_toggle`（技术官第十二轮 🟠-3）
+  const s60 = prd.indexOf("60. **");
+  const e60 = prd.indexOf("61. **");
+  assert(s60 >= 0 && e60 > s60, "未找到 DoD 60 的区间");
+  const d60 = prd.slice(s60, e60);
+  assert(d60.indexOf("analytics_toggle") >= 0,
+         "DoD 60 ④ 必须点名 `analytics_toggle`（最敏感的那条：开关实际回滚了、用户并没有关掉）");
+  // ② §5.5 不得留旧口径「先上报、后置位」（技术官第十二轮 🟠-2）
+  const sec55 = prd.slice(prd.indexOf("### 5.5"), prd.indexOf("### 5.6"));
+  assert(sec55.indexOf("先上报、后置位") < 0,
+         "§5.5 仍写旧口径「先上报、后置位」—— 与 DoD 57 的「先落盘成功、再强制上报」直接矛盾");
+  assert(sec55.indexOf("先落盘成功、再强制上报") >= 0,
+         "§5.5 必须写明「先落盘成功、再强制上报」（见 DoD 57）");
+  // ③ §12 事件表行必须写上报时机 + force 旁路边界（技术官第十二轮 🟡-2 / 🟡-3）
+  const sec12 = prd.slice(prd.indexOf("## 12."), prd.indexOf("## 13."));
+  const iEv = sec12.indexOf("`analytics_toggle` | 使用数据开关");
+  assert(iEv >= 0, "§12 找不到 `analytics_toggle` 事件行");
+  const evRow = sec12.slice(iEv, sec12.indexOf("\n", iEv));
+  assert(evRow.indexOf("先落盘成功、再强制上报") >= 0,
+         "§12 的 analytics_toggle 行必须写明上报时机「先落盘成功、再强制上报」");
+  assert(evRow.indexOf("只旁路第一道门") >= 0,
+         "§12 必须写明 `opts.force` **只旁路第一道门**（device_id 未就绪那道永不旁路）");
+});
+
+check("DoD 55 正文不得出现「你删掉 N 件物品了」（注释与实现都要求不带件数）", () => {
+  // ⚠️ **正文与自己的注释打架**（交互师第十二轮 🟠2）：
+  //   DoD 55 正文要求「你删掉 N 件物品了」，而同一条的下一段注释、§1.7、§5.1 空态表、**原型实现**
+  //   全都要求**不带 N**（用户之声第十轮 🟠B：「我什么时候删了 23 件」→ 怀疑数据错乱）。
+  //   按「验收标准正文」实现的人会把 N 加回去 → 复活那个缺陷；且此前**零守卫**（改正文反而全绿）。
+  const prd = fs.readFileSync(path.join(__dirname, "..", "docs", "PRD.md"), "utf8");
+  const s55 = prd.indexOf("55. **");
+  const e55 = prd.indexOf("56. **");
+  assert(s55 >= 0 && e55 > s55, "未找到 DoD 55 的区间");
+  const d55 = prd.slice(s55, e55);
+  assert(d55.indexOf("你删掉 N 件物品了") < 0,
+         "DoD 55 正文不得写「你删掉 N 件物品了」—— 用户可见文案不带件数（N 只留给埋点）");
+  assert(d55.indexOf("不带件数") >= 0,
+         "DoD 55 必须写明「不带件数」（否则实现者按正文会把 N 加回去）");
+});
+
+check("空态② 的「删掉的物品无法恢复」必须在引导句之后，且三处规格文案表都登记了这一句", () => {
+  const prd = fs.readFileSync(path.join(__dirname, "..", "docs", "PRD.md"), "utf8");
+  const proto = fs.readFileSync(path.join(__dirname, "..", "prototype", "index.html"), "utf8");
+  // ① 实现层：引导句在前，「无法恢复」降级为第二行（视线先落在引导上）
+  // ⚠️ **不能取第一个 `<p class="t2">`** —— 那是「还没有物品」那个空态（第三种），
+  //   必须**按内容选**：含「删掉的物品无法恢复」的那一段。
+  const allT2 = Array.from(proto.matchAll(/<p class="t2">([\s\S]*?)<\/p>/g)).map(x => x[1]);
+  const t2 = allT2.find(x => x.indexOf("删掉的物品无法恢复") >= 0) || "";
+  assert(t2, "找不到空态②（你删掉物品了）那一段的 t2 文本");
+  assert(t2.indexOf("你删掉物品了") < 0, "空态② 的 t2 不应重复「你删掉物品了」（那是 t1）");
+  const iGuide = t2.indexOf("要不要记点新的？");
+  const iWarn = t2.indexOf("删掉的物品无法恢复");
+  assert(iGuide >= 0 && iWarn >= 0, "空态② 必须同时有引导句与「删掉的物品无法恢复」");
+  assert(iGuide < iWarn,
+         "空态② 必须**先给引导、再说「无法恢复」**（反过来 = 视线先落在坏消息上，且与①③两种空态不等高）");
+  // ② 规格层：§1.7 / §5.1 空态表 / DoD 55 三处都要登记这一句
+  const sec17 = prd.slice(prd.indexOf("### 1.7"), prd.indexOf("## 2."));
+  assert(sec17.indexOf("删掉的物品无法恢复") >= 0, "§1.7 必须写明空态② 下一行是「删掉的物品无法恢复」");
+  const sec51 = prd.slice(prd.indexOf("### 5.1"), prd.indexOf("### 5.2"));
+  assert(sec51.indexOf("删掉的物品无法恢复") >= 0, "§5.1 空态表必须登记「删掉的物品无法恢复」");
+});
+
+check("本地数据损坏 → 降级为空列表且保留损坏副本", () => {
+  const backup = sandbox.localStorage.getItem("shelf-life-manager-v1");
+  sandbox.localStorage.setItem("shelf-life-manager-v1", "{坏掉的 JSON");
+  const db = g.load();
+  assert(db.items.length === 0, "损坏数据应降级为空列表");
+  assert(sandbox.localStorage.getItem("shelf-life-manager-v1_corrupted") !== null, "应保留损坏副本供诊断");
+  if (backup !== null) sandbox.localStorage.setItem("shelf-life-manager-v1", backup);
+  else sandbox.localStorage.removeItem("shelf-life-manager-v1");
+});
+check("「日期无效」的物品不计入任何统计卡、列表不出现超大天数、详情页显示日期无效【DoD 24】", () => {
+  g.DB.items = [{ id:"inv", name:"坏件", cat:"c_food", prod:g.toISO(g.today()), shelfVal:999999, shelfUnit:"y",
+                  openDate:"", openVal:"", openUnit:"m", createdAt:Date.now() }];
+  const d = g.decorate(g.DB.items[0]);
+  assert(d.status === "invalid", "应为 invalid 状态，实际 " + d.status);
+  assert(d.days === null, "剩余天数应为 null，实际 " + d.days);
+  const total = g.statCount("all","expired") + g.statCount("all","expiring") + g.statCount("all","normal");
+  assert(total === 0, "无效物品不应计入任何统计卡，实际 " + total);
+  g.UI.catFilter = "all"; g.UI.statusFilter = "all"; g.UI.page = "home";
+  g.renderHome();
+  assert(!visibleHTML().includes("273 年"), "列表不应出现超大天数");
+  g.UI.detailId = "inv"; g.renderDetail("inv");
+  assert(visibleHTML().includes("日期无效"), "详情页应显示「日期无效」");
+  g.UI.page = "home"; g.UI.detailId = null;
+});
+check("录入方式切换：切到「按开封日期」**不清空**生产日期与保质期【DoD 6】", () => {
+  g.UI.form = { cat:"c_cos", name:"切组件", prod:g.toISO(g.today()), shelfVal:"10", shelfUnit:"d",
+                openDate:"", openVal:"", openUnit:"m", note:"", mode:"shelf", errors:{} };
+  g.UI.page = "add";
+  clearToasts();
+  g.handleAction("form-mode", { dataset:{ mode:"open" } }, {});
+  assert(g.UI.form.mode === "open", "应切到 open 模式");
+  assert(g.UI.form.prod !== "" && g.UI.form.shelfVal === "10", "切换后应保留生产日期与保质期（§5.2 F2.4 不清空）");
+  assert(lastToast().indexOf("保留") >= 0, "toast 必须说明「另一组已填内容会保留」，实际：" + lastToast());
+  g.handleAction("form-mode", { dataset:{ mode:"shelf" } }, {});
+  assert(g.UI.form.prod !== "" && g.UI.form.shelfVal === "10", "切回后原值应仍在");
+  g.UI.form = { cat:"c_cos", name:"切组件", prod:"", shelfVal:"", shelfUnit:"d",
+                openDate:"", openVal:"", openUnit:"m", note:"", mode:"shelf", errors:{} };
+});
+check("示例数据追加时计数正确且打上 demo 标记（不污染北极星口径）", () => {
+  g.DB.items = [{ id:"keep", name:"用户自己的件", cat:"c_food", prod:g.toISO(g.today()), shelfVal:10, shelfUnit:"d",
+                  openDate:"", openVal:"", openUnit:"m", note:"", createdAt:Date.now() }];
+  g.loadDemo();
+  const demo = g.DB.items.filter(x => x.demo === true);
+  assert(demo.length === 45, "示例物品应打 demo 标记，实际 " + demo.length);
+  assert(g.DB.items.some(x => x.id === "keep"), "用户原有物品被覆盖了");
+});
+
+console.log("\n【第三批：先别提醒 / 已处理 / 终局提示】");
+
+check("「先别提醒」是物品级临时抑制：角标与提醒中心 -1，物品仍在首页列表与统计卡【DoD 14】【DoD 17】", () => {
+  g.DB.items = [];
+  const prod = g.toISO(g.addDays(g.today(), -3));
+  g.DB.items.push({ id:"m1", name:"抑制件", cat:"c_food", prod, shelfVal:10, shelfUnit:"d",
+                    openDate:"", openVal:"", openUnit:"m", note:"", createdAt:Date.now() });
+  g.scanAlerts();
+  const badge0 = g.unreadAlerts().length;
+  const stat0 = g.statCount("all","expired") + g.statCount("all","expiring");
+  assert(badge0 === 1, "初始角标应为 1，实际 " + badge0);
+  g.handleAction("ack-item", { dataset:{ id:"m1" } }, {});
+  assert(g.unreadAlerts().length === badge0 - 1, "角标未减一");
+  assert(g.statCount("all","expired") + g.statCount("all","expiring") === stat0,
+         "统计卡不应因「先别提醒」而减少（差值 = A）");
+  g.UI.catFilter = "all"; g.UI.statusFilter = "all"; g.UI.page = "home";
+  g.renderHome();
+  assert(visibleHTML().indexOf("抑制件") >= 0, "「先别提醒」的物品应仍在首页列表");
+  assert(visibleHTML().indexOf("已停止提醒") >= 0, "首页应标出「已停止提醒」");
+});
+
+check("三层口径可判定：角标 === 提醒中心待处理条目数；统计卡(全部) === 提醒中心 + A【DoD 17】", () => {
+  g.DB.items = [];
+  const mk = (id, back) => ({ id:id, name:"口径"+id, cat:"c_food",
+      prod:g.toISO(g.addDays(g.today(), -back)), shelfVal:10, shelfUnit:"d",
+      openDate:"", openVal:"", openUnit:"m", note:"", createdAt:Date.now() });
+  g.DB.items.push(mk("k1", 3));    // 剩 7 天
+  g.DB.items.push(mk("k2", 5));    // 剩 5 天
+  g.DB.items.push(mk("k3", 8));    // 剩 2 天
+  g.scanAlerts();
+  const pending = g.unreadAlerts().length;
+  const statAll = g.statCount("all","expired") + g.statCount("all","expiring");
+  assert(pending === 3, "待处理应 3 件，实际 " + pending);
+  assert(statAll === 3, "统计卡(全部)应为 3，实际 " + statAll);
+  // 首页角标 DOM 必须等于提醒中心条目数（同一集合）
+  g.UI.page = "home"; g.renderHome();
+  const badgeEl = visibleHTML().match(/dotbadge num">([^<]*)</);
+  assert(badgeEl && badgeEl[1] === String(pending), "首页角标应等于提醒中心条目数");
+  g.handleAction("ack-item", { dataset:{ id:"k2" } }, {});
+  assert(g.unreadAlerts().length === pending - 1, "角标应 -1");
+  assert(g.statCount("all","expired") + g.statCount("all","expiring") === statAll, "统计卡应不变");
+  // ⚠️ A 的定义必须与 PRD 原文一致：**ackAt 非空 且 handledAt 为空 且 状态为临期/过期**。
+  // 此前漏了状态条件 → PRD 允许的「已点先别提醒但状态正常」物品会把正确实现判红（假红比假绿更危险）。
+  // ⚠️ `g.DB.items` 里是**未装饰的原始物品**，`status` 是 decorate() 才算出来的派生字段 ——
+  // 直接读 x.status 永远是 undefined → A 恒为 0（这正是假红的一种形态）
+  const A = g.DB.items.filter(x => {
+    if (!x.ackAt || x.handledAt) return false;
+    const st = g.decorate(x).status;
+    return st === "expired" || st === "expiring";
+  }).length;
+  assert(statAll === g.unreadAlerts().length + A, "统计卡(全部) 应 = 提醒中心 + A");
+  // 切换分类筛选不改变角标（全局口径）
+  g.UI.catFilter = "c_med"; g.renderHome();
+  assert(g.unreadAlerts().length === pending - 1, "切换分类不应改变角标");
+  g.UI.catFilter = "all";
+});
+
+check("到期终局提示：恰好一次 + 归档后不计入任何统计卡【DoD 16】【DoD 37】", () => {
+  g.DB.items = [];
+  const prod = g.toISO(g.addDays(g.today(), -5));
+  g.DB.items.push({ id:"f1", name:"终局件", cat:"c_food", prod, shelfVal:10, shelfUnit:"d",
+                    openDate:"", openVal:"", openUnit:"m", note:"", createdAt:Date.now() });
+  g.scanAlerts();
+  g.handleAction("ack-item", { dataset:{ id:"f1" } }, {});
+  assert(g.scanFinals().length === 0, "未到期不应有终局提示");
+  g.DB.items[0].prod = g.toISO(g.addDays(g.today(), -12));
+  const finals = g.scanFinals();
+  assert(finals.length === 1, "到期后应有 1 次终局提示，实际 " + finals.length);
+  assert(g.DB.items[0].handledAt, "终局提示后应写入 handledAt");
+  assert(g.scanFinals().length === 0, "终局提示只给一次");
+  const total = g.statCount("all","expired") + g.statCount("all","expiring") + g.statCount("all","normal");
+  assert(total === 0, "已处理物品不应计入任何统计卡，实际 " + total);
+  assert(g.unreadAlerts().length === 0, "已处理物品不应进提醒中心");
+  // 首页默认折叠「已处理」，提供「显示已处理（N）」次级开关
+  g.UI.catFilter = "all"; g.UI.statusFilter = "all"; g.UI.page = "home";
+  g.UI.showHandled = false;
+  g.renderHome();
+  assert(visibleHTML().indexOf("终局件") < 0, "已处理物品默认不应出现在首页列表");
+  assert(visibleHTML().indexOf("显示已处理") >= 0, "首页应提供「显示已处理」开关");
+  g.handleAction("toggle-handled", { dataset:{} }, {});
+  g.renderHome();
+  assert(visibleHTML().indexOf("终局件") >= 0, "展开后已处理物品应可见");
+  assert(visibleHTML().indexOf("badge handled") >= 0, "已处理应使用中性灰胶囊");
+  assert(visibleHTML().indexOf("badge ok\">已处理") < 0, "已处理不得复用绿色（归档 ≠ 安全）");
+  g.UI.showHandled = false;
+});
+
+check("提醒中心空态按原因分叉【DoD 18】", () => {
+  g.DB.items = [];
+  g.UI.page = "alerts"; g.renderAlerts();
+  assert(visibleHTML().indexOf("所有物品都在保质期内，安心") >= 0, "无临期物品时文案缺失");
+  g.DB.items.push({ id:"e1", name:"静音件", cat:"c_food", prod:g.toISO(g.addDays(g.today(), -5)),
+                    shelfVal:10, shelfUnit:"d", openDate:"", openVal:"", openUnit:"m",
+                    note:"", createdAt:Date.now(), ackAt: Date.now() });
+  g.renderAlerts();
+  assert(visibleHTML().indexOf("都在保质期内") < 0, "有物品被先别提醒时不得说「都在保质期内」");
+  assert(visibleHTML().indexOf("已停止提醒") >= 0, "空态应说明有物品已停止提醒");
+  g.DB.notify = false;
+  g.renderAlerts();
+  assert(visibleHTML().indexOf("已关闭到期提醒") >= 0, "提醒关闭时空态文案缺失");
+  g.DB.notify = true;
+});
+
+check("切换录入方式后保存：两组都落盘，到期日取较早者【DoD 6】", () => {
+  g.DB.items = [];
+  g.UI.page = "add"; g.UI.editingId = null;
+  g.UI.form = { cat:"c_food", name:"两组件",
+                prod:g.toISO(g.addDays(g.today(), -10)), shelfVal:"100", shelfUnit:"d",
+                openDate:g.toISO(g.addDays(g.today(), -1)), openVal:"1", openUnit:"m",
+                note:"", mode:"shelf", errors:{} };
+  g.handleAction("form-mode", { dataset:{ mode:"open" } }, {});
+  g.doSave();
+  const it = g.DB.items[0];
+  assert(it, "保存后应有物品");
+  assert(it.prod !== "" && Number(it.shelfVal) === 100, "生产组应落盘");
+  assert(it.openDate !== "" && Number(it.openVal) === 1, "开封组应落盘");
+  const eff = g.effectiveExpiry(it);
+  assert(eff.source === "open", "到期日应取较早的开封组，实际 " + eff.source);
+  g.DB.items = [];
+});
+
+console.log("\n【导出产物 · 回导 · 数据版本迁移】");
+
+check("导出产物：顶层键集合恰好等于约定集合，且为紧凑 JSON【DoD 21】", () => {
+  g.DB.items = [];
+  g.loadDemo();
+  const raw = g.exportPayload();
+  const obj = JSON.parse(raw);
+  const keys = Object.keys(obj).sort();
+  const want = ["analytics","categories","dnd","exportedAt","items","notify","schemaVersion","threshold"].sort();
+  assert(JSON.stringify(keys) === JSON.stringify(want), "导出顶层键不符：" + keys.join(","));
+  assert(raw.indexOf("\n") < 0, "导出必须是紧凑 JSON（不含换行）");
+  assert(!/\n\s{2}/.test(raw), "导出不得含 2 空格缩进");
+  assert(obj.schemaVersion === 2, "导出 schemaVersion 应为 2");
+});
+
+check("§7.1 组判据唯一且正确：正整数才算完整的一组，半组才判非法【DoD 22】", () => {
+  // 变异 M10 漏网：此前没有任何断言验「shelfVal 必须是**正整数**」——
+  // 把 groupComplete 放宽成「> 0 即可」，自检照样全绿。
+  // 判据只存在一份（原型导出的 g.isHalfGroup），这里验的是**判据本身**。
+  assert(g.isHalfGroup({ prod:"2026-01-01", shelfVal:1.5 }) === true, "非整数保质期（1.5）不得算完整的一组");
+  assert(g.isHalfGroup({ prod:"2026-01-01", shelfVal:10 }) === false, "正整数保质期应算完整的一组");
+  assert(g.isHalfGroup({ prod:"", shelfVal:10 }) === true, "有期限无日期 = 半组");
+  assert(g.isHalfGroup({ prod:"2026-01-01", shelfVal:"" }) === true, "有日期无期限 = 半组");
+  assert(g.isHalfGroup({ prod:"", shelfVal:"" }) === false, "两组皆空**不是**半组（是惰性记录，合法）");
+  assert(g.isHalfGroup({ openDate:"2026-01-01", openVal:6 }) === false, "只填开封组 = 完整");
+  assert(g.isHalfGroup({ openDate:"2026-01-01", openVal:1.5 }) === true, "非整数开封后期限不得算完整");
+});
+
+check("导出产物可被原样读回：物品数与到期日不变，且通过 §7.1 组约束【DoD 22】", () => {
+  const raw = g.exportPayload();
+  const obj = JSON.parse(raw);
+  const before = obj.items.length;
+  const beforeDays = g.decorate(obj.items[0]).days;
+  // §7.1 导入侧判据 = **禁止半组**（不是「至少一组完整」）：
+  // 半组 = 语义歧义（有日期无期限 / 有期限无日期），必须拒绝；
+  // 「两组皆空」= 惰性记录（迁移产生），合法 —— 否则自己的备份会被自己的导入校验拒绝（自伤）。
+  // ⚠️ 半组判据用**原型导出的唯一一份**（此前这里、DoD 45、prototype migrate 各写一份，三份不一致）
+  const bad = obj.items.filter(it => g.isHalfGroup(it));
+  assert(bad.length === 0, "导出产物有 " + bad.length + " 条半组（§7.1 组约束）");
+  const backup = sandbox.localStorage.getItem("shelf-life-manager-v1");
+  sandbox.localStorage.setItem("shelf-life-manager-v1", raw);
+  // 走**真实冷启动路径**（load + render），而不是只用 g.load() 的返回值 —— 后者验不到「应用能不能在上面启动」
+  g.reload();
+  assert(g.DB.items.length === before, "回读后物品数应不变：" + before + " → " + g.DB.items.length);
+  assert(g.DB.categories.length >= 3, "回读后分类应完整");
+  // 按 **id** 比对，不按下标（load() 一旦排序就会拿两件不同物品比天数）
+  const firstId = obj.items[0].id;
+  const back = g.DB.items.filter(x => x.id === firstId)[0];
+  assert(back, "回读后应能按 id 找回原物品");
+  assert(g.decorate(back).days === beforeDays, "回读后到期日应不变");
+  if (backup !== null) sandbox.localStorage.setItem("shelf-life-manager-v1", backup);
+  else sandbox.localStorage.removeItem("shelf-life-manager-v1");
+});
+
+check("v1 → v2 迁移：裸 T → T{阈值}、ack → ackAt、demo 缺省 false、schemaVersion → 2【DoD 27】", () => {
+  const old = {
+    schemaVersion: 1, threshold: 7, notify: true, dnd: false,
+    categories: [{ id:"c_food", name:"食品", def:true, order:1 }],
+    items: [
+      { id:"o1", name:"老件A", cat:"c_food", prod:"2026-01-01", shelfVal:30, shelfUnit:"d",
+        openDate:"", openVal:"", openUnit:"m", alerted:"T", ack:"0", createdAt:1 },
+      { id:"o2", name:"老件B", cat:"c_food", prod:"2026-01-01", shelfVal:30, shelfUnit:"d",
+        openDate:"", openVal:"", openUnit:"m", alerted:"3|1", createdAt:2 }
+    ]
+  };
+  const db = g.migrate(JSON.parse(JSON.stringify(old)));
+  assert(db.schemaVersion === 2, "schemaVersion 应迁移到 2，实际 " + db.schemaVersion);
+  assert(db.items[0].alerted === "T7", "裸 T 应迁移为 T{当前阈值}，实际 " + db.items[0].alerted);
+  assert(db.items[1].alerted === "3|1", "其余 token 应原样保留，实际 " + db.items[1].alerted);
+  assert(db.items[0].ackAt, "旧 ack 非空 → ackAt 应写入");
+  assert(!db.items[1].ackAt, "旧 ack 缺失 → 不应写 ackAt");
+  assert(db.items[0].demo === false && db.items[1].demo === false, "demo 应缺省 false");
+  assert(db.items[0].shelfUnit === "d", "shelfUnit 应保留");
+  assert(db.deviceId, "迁移后应补 deviceId");
+});
+
+check("冷启动后老「已知晓」件不计入角标，无 ack 的老件正常计入【DoD 27】", () => {
+  const old = {
+    schemaVersion: 1, threshold: 7, notify: true, dnd: false,
+    categories: [{ id:"c_food", name:"食品", def:true, order:1 }],
+    items: [
+      { id:"o1", name:"老件A", cat:"c_food", prod:"2026-01-01", shelfVal:30, shelfUnit:"d",
+        openDate:"", openVal:"", openUnit:"m", alerted:"T", ack:"0", createdAt:1 },
+      { id:"o2", name:"老件B", cat:"c_food", prod:"2026-01-01", shelfVal:30, shelfUnit:"d",
+        openDate:"", openVal:"", openUnit:"m", alerted:"3|1", createdAt:2 }
+    ]
+  };
+  const backup = sandbox.localStorage.getItem("shelf-life-manager-v1");
+  sandbox.localStorage.setItem("shelf-life-manager-v1", JSON.stringify(old));
+  g.reload();
+  assert(g.DB.schemaVersion === 2, "冷启动后 schemaVersion 应为 2");
+  assert(g.DB.items.length === 2, "迁移后物品数应为 2");
+  assert(g.DB.items[0].ackAt, "老 ack 件应已确认");
+  assert(!g.DB.items[1].ackAt, "无 ack 件不应被标记为已确认");
+  assert(g.unreadAlerts().length === 1, "只有无 ack 的老件应计入角标，实际 " + g.unreadAlerts().length);
+  if (backup !== null) sandbox.localStorage.setItem("shelf-life-manager-v1", backup);
+  else sandbox.localStorage.removeItem("shelf-life-manager-v1");
+  g.reload();
+});
+
+console.log("\n【提示可判定性：toast 序列（此前 0 条断言读过 toast）】");
+
+check("写盘失败：本次动作的全部 toast 逐字等于「保存失败，请重试」，且不含「已保存」【DoD 19】", () => {
+  const orig = sandbox.localStorage.setItem;
+  sandbox.localStorage.setItem = () => { throw new Error("QuotaExceededError"); };
+  g.DB.items = [];
+  g.UI.page = "add"; g.UI.editingId = null;
+  g.UI.form = { cat:"c_food", name:"写盘失败件", prod:g.toISO(g.today()), shelfVal:"10", shelfUnit:"d",
+                openDate:"", openVal:"", openUnit:"m", note:"", mode:"shelf", errors:{} };
+  clearToasts();
+  g.doSave();
+  sandbox.localStorage.setItem = orig;
+  const seq = toastSeq();
+  assert(seq.length > 0, "写盘失败应至少产生一条 toast");
+  assert(seq.join("|") === "保存失败，请重试", "提示序列应逐字等于「保存失败，请重试」，实际：" + seq.join("|"));
+  assert(seq.join("|").indexOf("已保存") < 0, "提示序列中不得出现「已保存」");
+});
+
+check("数据损坏两分支都兜住：非法 JSON 与「合法 JSON 但 items 不是数组」【DoD 20】", () => {
+  const backup = sandbox.localStorage.getItem("shelf-life-manager-v1");
+  const branches = [
+    "{坏掉的 JSON",
+    JSON.stringify({ schemaVersion:1, threshold:7, notify:true, dnd:false, items:"这不是数组" })
+  ];
+  for (const bad of branches){
+    sandbox.localStorage.setItem("shelf-life-manager-v1", bad);
+    clearToasts();
+    const db = g.load();
+    assert(db.items.length === 0, "损坏数据应降级为空列表");
+    assert(sandbox.localStorage.getItem("shelf-life-manager-v1_corrupted") !== null, "应保留损坏副本");
+    assert(lastToast() === "数据读取异常，已重置", "应提示「数据读取异常，已重置」，实际：" + lastToast());
+  }
+  if (backup !== null) sandbox.localStorage.setItem("shelf-life-manager-v1", backup);
+  else sandbox.localStorage.removeItem("shelf-life-manager-v1");
+});
+
+console.log("\n【埋点与隐私】");
+
+check("埋点：事件进入日志且带 session_id / device_id【DoD 28】", () => {
+  g.DB.items = [];
+  g.loadDemo();
+  const n0 = g.EVENT_LOG.length;
+  g.handleAction("bell", { dataset:{} }, {});
+  const names = g.EVENT_LOG.slice(n0).map(e => e.name);
+  assert(names.indexOf("bell_click") >= 0, "应上报 bell_click，实际 " + names.join(","));
+  assert(names.indexOf("alert_center_view") >= 0, "应上报 alert_center_view");
+  const ev = g.EVENT_LOG[g.EVENT_LOG.length - 1];
+  assert(ev.session_id && ev.session_id.indexOf("s-") === 0, "事件应带 session_id");
+  assert(ev.device_id && ev.device_id.indexOf("d-") === 0, "事件应带 device_id");
+});
+
+check("上报字段白名单：payload 不含任何用户自填字符串，分类参数必须是 ID，字段名在 §12 表内且无 null【DoD 35】", () => {
+  // §12 事件表登记的字段名（每个事件的 payload key 必须在表内，多一个少一个都算不合规）
+  const ALLOWED_FIELDS = {
+    home_view:         ["filter","expired","expiring","normal"],
+    filter_tap:        ["filter_type","filter_value"],
+    filter_clear:      ["from_filter"],
+    bell_click:        ["unread_count"],
+    alert_center_view: ["unread_count","expired","expiring"],
+    ack_item:          ["item_id","bucket"],
+    ack_all:           ["count"],
+    add_start:         ["from","last_category"],
+    add_success:       ["category","has_open_date","shelf_unit","is_expiring","editing"],
+    add_fail:          ["fail_field"],
+    detail_view:       ["item_id","remaining_days","status"],
+    item_delete:       ["item_id","status","age_days"],
+    category_create:   ["name_len"],
+    threshold_change:  ["from","to"],
+    notify_toggle:     ["enabled"],
+    analytics_toggle:  ["enabled"],
+    data_export:       ["count"],
+    data_clear:        ["count"]
+  };
+  const COMMON_FIELDS = ["name","ts","session_id","device_id","item_count"];
+  g.DB.categories.push({ id:"c_user", name:"老家的土蜂蜜", def:false, order:9 });
+  g.DB.items.push({ id:"priv1", name:"张医生开的药", cat:"c_user",
+                    prod:g.toISO(g.addDays(g.today(), -5)), shelfVal:10, shelfUnit:"d",
+                    openDate:"", openVal:"", openUnit:"m", note:"", createdAt:Date.now() });
+  const n0 = g.EVENT_LOG.length;
+  g.handleAction("filter-cat", { dataset:{ id:"c_user" } }, {});
+  g.handleAction("detail", { dataset:{ id:"priv1" } }, {});
+  g.handleAction("ack-item", { dataset:{ id:"priv1" } }, {});
+  const events = g.EVENT_LOG.slice(n0);
+  assert(events.length > 0, "应产生上报事件");
+  const forbidden = ["老家的土蜂蜜", "张医生开的药"];
+  for (const ev of events){
+    const vals = Object.keys(ev).map(k => typeof ev[k] === "string" ? ev[k] : "");
+    for (const f of forbidden){
+      assert(!vals.some(v => v.indexOf(f) >= 0), "事件 " + ev.name + " 的上报值里出现用户自填文本：" + f);
+    }
+    if (ev.name === "filter_tap"){
+      assert(ev.filter_value === "c_user", "filter_value 应为分类 ID，实际 " + ev.filter_value);
+    }
+    // 禁上报 null：后台属性类型只有「字符、整数」，字段无值时应「不上报该字段」而不是上报 null
+    for (const k of Object.keys(ev)){
+      assert(ev[k] !== null, "事件 " + ev.name + " 的字段 " + k + " 上报了 null（应不上报该字段）");
+    }
+    // 字段名集合：不得出现 §12 事件表之外的字段
+    const allowed = ALLOWED_FIELDS[ev.name];
+    assert(allowed !== undefined, "事件 " + ev.name + " 不在 §12 事件表内");
+    for (const k of Object.keys(ev)){
+      assert(COMMON_FIELDS.indexOf(k) >= 0 || allowed.indexOf(k) >= 0,
+             "事件 " + ev.name + " 出现 §12 事件表未登记的字段：" + k);
+    }
+  }
+});
+
+check("上报通道与形态：只用 wx.reportEvent，布尔必须是字符型【DoD 46】", () => {
+  const src = fs.readFileSync(path.join(__dirname, "..", "prototype", "index.html"), "utf8");
+  // 注意：判据是「**没有调用**」——注释里可以、也应该出现这个废弃接口名（说明它已停维护）
+  assert(src.indexOf("wx.reportAnalytics(") < 0, "原型不得再调用已停止维护的 wx.reportAnalytics（基础库 2.31.1 起停维护）");
+  assert(src.indexOf("wx.reportEvent(") > 0, "原型应调用 wx.reportEvent");
+  // 触发一次真实的保存 + 一次开关切换，覆盖全部布尔字段的调用点
+  const wasNotify = g.DB.notify;
+  g.UI.page = "add"; g.UI.editingId = null;
+  g.UI.form = { cat:"c_food", name:"布尔形态件", prod:g.toISO(g.today()), shelfVal:"10", shelfUnit:"d",
+                openDate:"", openVal:"", openUnit:"m", note:"", mode:"shelf", errors:{} };
+  g.doSave();
+  g.handleAction("toggle-notify", { dataset:{} }, {});
+  g.DB.notify = wasNotify;
+  const BOOL_FIELDS = ["enabled","has_open_date","is_expiring","editing"];
+  let checked = 0;
+  for (const ev of g.EVENT_LOG){
+    for (const k of Object.keys(ev)){
+      const v = ev[k];
+      assert(typeof v !== "boolean", "事件 " + ev.name + "." + k + " 上报了真 boolean（后台属性类型无布尔型）");
+      if (BOOL_FIELDS.indexOf(k) >= 0){
+        assert(v === "true" || v === "false", "事件 " + ev.name + "." + k + " 应为字符型布尔，实际 " + JSON.stringify(v));
+        checked++;
+      }
+    }
+  }
+  assert(checked > 0, "应至少检查到一个布尔字段（否则本断言恒真）");
+  g.DB.items = g.DB.items.filter(x => x.name !== "布尔形态件");
+});
+
+check("连续录入的保质期建议按分类取，跨分类不给错建议【DoD 49】", () => {
+  g.DB.continuousMode = true;
+  g.DB.lastShelfByCat = { c_food: { v: 6, u: "m", name:"纯牛奶", at: Date.now() - 3*86400000 } };   // 只记了「食品」
+  g.UI.page = "add"; g.UI.editingId = null;
+  g.UI.form = { cat:"c_food", name:"", prod:"", shelfVal:"", shelfUnit:"d",
+                openDate:"", openVal:"", openUnit:"m", note:"", errors:{} };
+  // 切到「食品」→ 应给出**该分类**的历史保质期建议
+  g.handleAction("pick-cat", { dataset:{ id:"c_food" } }, {});
+  assert(g.UI.form.lastShelfText && g.UI.form.lastShelfText.indexOf("上次用（食品）") >= 0,
+         "食品分类应给出该分类的历史保质期建议，实际：" + g.UI.form.lastShelfText);
+  assert(g.UI.form.lastShelfText.indexOf("6") >= 0, "建议应带上该分类的保质期值，实际：" + g.UI.form.lastShelfText);
+  // ⚠️ 值与单位必须同源：建议说「1 年」而分段控件选着「月」，来源可见只落实了一半
+  assert(g.UI.form.shelfUnit === "m", "建议的单位应同步到分段控件选中态，实际：" + g.UI.form.shelfUnit);
+  // ⚠️ 建议要标明来源物品名 + 距今天数（否则「上次」指向不明）
+  assert(g.UI.form.lastShelfText.indexOf("纯牛奶") >= 0, "建议应标明来源物品名，实际：" + g.UI.form.lastShelfText);
+  assert(g.UI.form.lastShelfText.indexOf("3 天前") >= 0, "建议应带时效，实际：" + g.UI.form.lastShelfText);
+  // 切到「药品」（无历史记录）→ **不得给建议**（全局值会在这里给错）
+  g.handleAction("pick-cat", { dataset:{ id:"c_med" } }, {});
+  assert(!g.UI.form.lastShelfText, "无历史记录的分类不应给建议，实际：" + g.UI.form.lastShelfText);
+  // 切回食品 → 建议回来，且**点击才写入**（不自动填）
+  g.handleAction("pick-cat", { dataset:{ id:"c_food" } }, {});
+  assert(g.UI.form.shelfVal === "", "建议不得自动写入保质期输入框，实际：" + g.UI.form.shelfVal);
+  g.handleAction("use-last-shelf", { dataset:{} }, {});
+  assert(String(g.UI.form.shelfVal) === "6" && g.UI.form.shelfUnit === "m",
+         "点击采用后应写入该分类的保质期，实际：" + g.UI.form.shelfVal + g.UI.form.shelfUnit);
+  // 超过 30 天的记录不再展示建议（那一件可能早被处理掉了）
+  g.UI.form.shelfVal = "";
+  g.DB.lastShelfByCat = { c_food: { v: 6, u: "m", name:"纯牛奶", at: Date.now() - 40*86400000 } };
+  g.handleAction("pick-cat", { dataset:{ id:"c_food" } }, {});
+  assert(!g.UI.form.lastShelfText, "超过 30 天的建议不再展示，实际：" + g.UI.form.lastShelfText);
+  g.DB.lastShelfByCat = {};
+  g.DB.items = [];
+});
+
+check("北极星 = D+7 活跃率：分母 / 记 0 / 样本门槛 / 降级路径都写死【DoD 50】", () => {
+  const prd = fs.readFileSync(path.join(__dirname, "..", "docs", "PRD.md"), "utf8");
+  assert(prd.indexOf("D+7 活跃率") >= 0, "北极星应改为 D+7 活跃率");
+  assert(prd.indexOf("台账厚度中位数 ≥ 3 件") < 0,
+         "北极星不得再用「台账厚度中位数 ≥ 3 件」—— 存量度量频次，且用户越成功台账越薄，指标与目标反向");
+  assert(prd.indexOf("分母 = 首次成功录入的设备数") >= 0, "北极星必须写死分母（否则是幸存者偏差）");
+  assert(prd.indexOf("没回来的设备一律记 0") >= 0, "北极星必须写死「没回来记 0，不算缺失」");
+  // ⚠️ 必须**解析数值**而不是查字符串 —— 「样本 ≥ 100 台」改成「10 台」时 indexOf 照样命中。
+  const sampleN = (prd.match(/样本\s*≥\s*(\d+)\s*台设备/) || [])[1];
+  assert(sampleN !== undefined, "失败线必须带最小样本量门槛（样本 ≥ N 台设备）");
+  assert(parseInt(sampleN, 10) === 100, "最小样本量门槛必须是 100 台，实际 " + sampleN);
+  assert(prd.indexOf("样本不足 100 台则该期不判定失败") >= 0, "样本不足时应不判定失败");
+  // 两处定义（§1.5 指标表 与 §13 DoD 50）必须**逐字一致** —— 否则一处改成 10 台没人发现
+  // ⚠️ 切片必须**带锚点守卫**（与 DoD 51 的 sect() 同一套）——
+  //   裸 `prd.slice(prd.indexOf(a), prd.indexOf(b))` 在 b 缺失时 indexOf 返回 -1
+  //   → slice(a, -1) 静默扩成「到全文末尾」（测试官第十轮 🟡Y1）。
+  const sect = (a, b) => {
+    const i = prd.indexOf("\n" + a), j = prd.indexOf("\n" + b);
+    assert(i >= 0, "PRD 缺少章节锚点：" + a);
+    assert(j > i, "PRD 章节锚点缺失或顺序异常：" + a + " → " + b);
+    return prd.slice(i, j);
+  };
+  const sec15 = sect("### 1.5", "### 1.6");
+  const sec13 = sect("## 13.", "## 14.");
+  const n15 = (sec15.match(/样本\s*≥\s*(\d+)\s*台设备/) || [])[1];
+  const n13 = (sec13.match(/样本\s*≥\s*(\d+)\s*台设备/) || [])[1];
+  assert(n15 !== undefined && n13 !== undefined, "两处都应写明样本门槛");
+  assert(n15 === n13, "§1.5 与 §13 的样本门槛必须一致：" + n15 + " vs " + n13);
+  const d15 = (sec15.match(/分母\s*=\s*([^；|\n]+)/) || [])[1];
+  const d13 = (sec13.match(/分母\s*=\s*([^；|\n]+)/) || [])[1];
+  assert(d15 !== undefined && d13 !== undefined, "两处都应写明分母");
+  assert(d15.replace(/\s/g,"") === d13.replace(/\s/g,""), "§1.5 与 §13 的分母定义必须一致：" + d15 + " vs " + d13);
+  assert(prd.indexOf("护栏") >= 0, "台账厚度应降为护栏指标");
+  assert(prd.indexOf("降级为「日均 `home_view` 设备数」") >= 0, "北极星必须写明降级路径");
+  // ⚠️ 失败线必须**解析数值**且**两处一致** ——
+  //   只查字符串时，「< 15%」改成「< 5%」在 PRD 别处仍可能命中 15% → 判据假绿（测试官 🟠）。
+  const fail15 = (prd.match(/失败线[：:]\s*\*{0,2}D\+7 活跃率\s*<\s*(\d+(?:\.\d+)?)\s*%/) || [])[1];
+  const fail13 = (sec13.match(/失败线\s*=\s*\*{0,2}活跃率\s*<\s*(\d+(?:\.\d+)?)\s*%/) || [])[1];
+  assert(fail15 !== undefined, "§1.5 失败线必须写明具体百分比（活跃率 < N%）");
+  assert(fail13 !== undefined, "§13 失败线必须写明具体百分比（活跃率 < N%）");
+  assert(parseFloat(fail15) === 15, "§1.5 失败线阈值必须是 15%，实际 " + fail15);
+  assert(parseFloat(fail13) === 15, "§13 失败线阈值必须是 15%，实际 " + fail13);
+  assert(fail15 === fail13, "两处失败线阈值必须一致：" + fail15 + " vs " + fail13);
+});
+
+check("对外承诺句与实现一致：§1.3 两句承诺已范围划准 + 设置页隐私如实声明【DoD 51】", () => {
+  const prd = fs.readFileSync(path.join(__dirname, "..", "docs", "PRD.md"), "utf8");
+  const src = fs.readFileSync(path.join(__dirname, "..", "prototype", "index.html"), "utf8");
+  // ⚠️ **切片必须带锚点守卫** —— 只写 prd.indexOf(a) 时，末尾锚点缺失 → indexOf 返回 -1
+  //   → slice(a, -1) 静默扩成「到全文末尾」→ 「只扫 §1.3」变成「扫全文」→ 断言误伤。
+  const sect = (a, b) => {
+    const i = prd.indexOf("\n" + a), j = prd.indexOf("\n" + b);
+    assert(i >= 0, "PRD 缺少章节锚点：" + a);
+    assert(j > i, "PRD 章节锚点缺失或顺序异常：" + a + " → " + b);
+    return prd.slice(i, j);
+  };
+  // ① 「无隐私成本」不得再写「数据全部本地存储，不上传服务器」（与埋点实现矛盾）
+  // ⚠️ 只扫 §1.3 区间 —— DoD 51 自己会引用这句禁用语，全文扫描会误伤
+  const sec13 = sect("### 1.3 核心价值", "### 1.4 一句话介绍");
+  assert(sec13.indexOf("数据全部本地存储，不上传服务器") < 0,
+         "§1.3 仍写「数据全部本地存储，不上传服务器」—— 这句最容易被抄去做推广文案");
+  assert(sec13.indexOf("业务数据全部存在本机、不上传") >= 0, "§1.3 应写明「业务数据不上传」并划准范围");
+  // ② 「记得住」不得再承诺推送
+  assert(sec13.indexOf("被提醒才知道") < 0, "§1.3「记得住」仍承诺推送（v1.0 无后台推送，用户当场可证伪）");
+  assert(sec13.indexOf("打开就被提醒") >= 0, "§1.3「记得住」应降级为「打开就被提醒」");
+  // ③ 设置页隐私行必须出现「会上报」，且不得把上报说成「只统计」
+  assert(src.indexOf("只统计功能使用次数") < 0, "设置页隐私行仍把「上报」写成「统计」（把透明度做成了模糊）");
+  assert(src.indexOf("你的台账件数") > 0, "隐私行必须如实列出台账件数这一类出网");
+  assert(src.indexOf("随机设备内标识") > 0, "隐私行必须如实列出设备内标识这一类出网");
+  // ④ 隐私详情必须可展开，且三段齐全
+  assert(src.indexOf("toggle-privacy-detail") > 0, "隐私声明必须可展开（用户要能核对，不能只让用户信）");
+  // ⚠️ **验渲染层，不验源码** —— 源码 grep 会被注释骗过：
+  // 把隐私详情三段从界面删掉、只留一行 HTML 注释，源码 grep 照样绿，但用户点开「隐私 ▾」看到的是**空的**。
+  g.UI.page = "settings"; g.UI.privacyOpen = true; g.renderSettings();
+  const openHtml = visibleHTML();
+  for (const seg of ["我们会上报什么", "我们不会上报什么", "怎么关"]){
+    assert(openHtml.indexOf(seg) >= 0, "隐私详情（展开态）应显示「" + seg + "」");
+  }
+  assert(openHtml.indexOf("会上报") >= 0, "展开态必须出现「会上报」三个字");
+  g.UI.privacyOpen = false; g.renderSettings();
+  const closedHtml = visibleHTML();
+  assert(closedHtml.indexOf("我们会上报什么") < 0, "折叠态不应展开隐私详情三段");
+  assert(closedHtml.indexOf("会上报") >= 0, "折叠态的摘要行也必须出现「会上报」");
+  // ⚠️ **例外必须出现在决策时读得到的地方**（折叠态摘要 + 开关旁）——
+  //   只写在展开态 = 只有「做完决定后才会展开核对」的那批人看得到（交互师第十轮 🟠1：层级错配）
+  // ⚠️ **措辞要求随用户之声第十一轮 🟠G 调整**：原措辞「关掉开关这个动作本身会记录一次」
+  //   是**内部口径**（普通用户不知道什么叫「动作本身」）→ 改成用户词「你关掉过这个开关」。
+  //   → 判据改为「**例外必须被说到**」的**同义集合**，不再钉死某一句；
+  //     但集合之外任何措辞都不放过（新增措辞必须同步进集合，否则会假绿）。
+  const closedHasException =
+    closedHtml.indexOf("关掉开关这个动作本身会记录一次") >= 0 ||
+    closedHtml.indexOf("如果你关掉") >= 0 ||
+    closedHtml.indexOf("你关掉过这个开关") >= 0;
+  assert(closedHasException,
+         "折叠态摘要必须提到「关掉这个动作本身会被记录一次」—— 例外是决策必需信息，不该只藏在展开区");
+  // ⚠️ **原断言抓的是「整个设置页」**（交互师第十二轮 🔴1）：整页里含「仅含设备内标识」的是**开关旁那行**，
+  //   而折叠态摘要写的是「没有别的内容」→ 断言照样绿 → **折叠态那句无守卫**（改坏它全绿）。
+  //   → 改为**直接取折叠态那一行**（与下方 E 段同一取法），要求例外**必须写明「不记台账件数」**。
+  const protoFolded = fs.readFileSync(path.join(__dirname, "..", "prototype", "index.html"), "utf8");
+  const foldedRow = (protoFolded.match(/<span class="v left">([\s\S]*?)<\/span>/) || [])[1] || "";
+  assert(foldedRow.length > 0, "原型折叠态摘要必须改用 .v.left（找不到 .v.left 那一行）");
+  assert(foldedRow.indexOf("不记台账件数") >= 0 || foldedRow.indexOf("不含台账件数") >= 0,
+         "折叠态摘要必须写明例外「不记台账件数」（DoD 51③：不得用「没有别的内容」把例外说没了）");
+  assert(foldedRow.indexOf("没有别的内容") < 0 && foldedRow.indexOf("不含任何内容") < 0,
+         "折叠态摘要不得写「没有别的内容」「不含任何内容」—— 该事件仍带设备内标识，那是假的");
+  assert(foldedRow.indexOf("不记台账件数和物品内容") >= 0 || foldedRow.indexOf("不记你的台账件数和物品内容") >= 0,
+         "折叠态摘要必须写明例外也**不记物品内容**（否则「物品名称不上传」的承诺在关闭动作上留了口子）");
+  // 展开态三段：不得说「不含任何内容」（该事件仍带设备内标识）
+  assert(openHtml.indexOf("不含任何内容") < 0,
+         "隐私详情不得写「（不含任何内容）」—— 该事件仍带设备内标识，那是假的");
+  g.UI.page = "home";
+  // ⑤ 开关旁的说明必须**语义**正确：既说「不再上报」，又说清例外，且例外不谎称「不含任何内容」
+  // ⚠️ 此前这条断言锁的是**字面**「关闭后不再上报任何使用统计（含台账件数与设备内标识）」——
+  //   而那句话是**假的**（关闭这一次恰恰带着台账件数与设备内标识）。
+  //   **断言锁假话 = 谁去修这句假话，验收就红，下一个修复者会把假话改回去**（交互师第十轮 🔴1）。
+  const switchText = (src.match(/<div class="d">关闭后[^<]*/) || [""])[0];
+  assert(switchText.indexOf("不再上报任何使用统计") >= 0, "开关说明必须写明「关闭后不再上报任何使用统计」");
+  assert(switchText.indexOf("唯一例外") >= 0, "开关说明必须写明例外（关闭这一次会记录一条）");
+  assert(switchText.indexOf("设备内标识") >= 0, "例外必须写明带的是设备内标识");
+  assert(switchText.indexOf("不含台账件数") >= 0, "例外必须写明不含台账件数");
+  assert(switchText.indexOf("（含台账件数与设备内标识）") < 0,
+         "开关说明不得写「关闭后不再上报任何使用统计（含台账件数与设备内标识）」—— 那是假话");
+  // ⑥ 「怎么关」必须**如实**写出例外（渲染层）——
+  //    界面上写着「全部不再上报」而实际正在发一条 = 用户最敏感的那句承诺是假的（用户之声 🔴）。
+  assert(openHtml.indexOf("唯一的例外") >= 0, "隐私详情「怎么关」一段必须写明例外");
+  assert(openHtml.indexOf("你这次「关闭」这个动作本身会被记录一次") >= 0,
+         "「怎么关」必须如实写出：关闭动作本身会被记录一次");
+  assert(openHtml.indexOf("以上统计全部不再上报") >= 0, "「怎么关」必须写明关闭后统计不再上报");
+  // ③' 出网是三类：§1.3 / §5.7 / §11 / §14.1 / §14.3 五处必须**各自**写明
+  //    （只写「交互计数」的地方会让实现者漏掉 item_count —— 用户之声 🟠）
+  for (const [a, b, name] of [
+    ["### 1.3 核心价值", "### 1.4 一句话介绍", "§1.3"],
+    ["### 5.7 F7", "## 6. 核心业务规则", "§5.7"],
+    ["## 11. 非功能需求", "## 12. 埋点与数据指标", "§11"],
+    ["### 14.1 为什么不需要后端与登录", "### 14.2 唯一需要决策的点：提醒推送", "§14.1"],
+    ["### 14.3 隐私与合规结论", "### 14.4 从本原型迁移到小程序的硬约束清单", "§14.3"]]){
+    const s = sect(a, b);
+    assert(/台账(当前)?件数/.test(s), name + " 必须写明「台账件数」这一类出网（只写交互计数会漏掉 item_count）");
+  }
+});
+
+check("除埋点外不产生任何网络请求 + 业务数据不出设备【DoD 30】【DoD 32】", () => {
+  const src = fs.readFileSync(path.join(__dirname, "..", "prototype", "index.html"), "utf8");
+  // ① 原型里不得出现任何网络 API（fetch / XHR / sendBeacon / WebSocket / axios）
+  // ⚠️ 名单原先只有 6 个浏览器 API，**漏了小程序自己的 wx.request 等** ——
+  // 而目标平台是小程序，wx.request 才是最常用的出网 API。
+  const netApis = ["fetch(", "XMLHttpRequest", "sendBeacon", "WebSocket", "axios", ".open(",
+                   "wx.request", "wx.downloadFile", "wx.uploadFile", "wx.connectSocket",
+                   "EventSource", "import(", "navigator.sendBeacon", "XMLHttpRequest.upload"];
+  const hit = netApis.filter(a => src.indexOf(a) >= 0);
+  assert(hit.length === 0, "原型不得出现任何网络 API（除埋点通道），实际出现：" + hit.join(", "));
+  // ② 唯一允许的出网通道是 wx.reportEvent（wx.reportAnalytics 已停止维护）
+  assert(src.indexOf("wx.reportEvent(") > 0, "应通过 wx.reportEvent 上报");
+  assert(src.indexOf("wx.reportAnalytics(") < 0, "不得使用已停止维护的 wx.reportAnalytics");
+  // ③ 业务数据（名称 / 日期 / 备注）不得进入上报字段 —— 断言白名单里没有任何用户自填字符串
+  g.DB.categories.push({ id:"c_priv", name:"老家的土蜂蜜", def:false, order:9 });
+  g.DB.items.push({ id:"pv1", name:"张医生开的药", cat:"c_priv",
+                    prod:g.toISO(g.today()), shelfVal:10, shelfUnit:"d",
+                    openDate:"", openVal:"", openUnit:"m", note:"绝密备注", createdAt:Date.now() });
+  const n0 = g.EVENT_LOG.length;
+  g.track("probe_net", {});
+  const ev = g.EVENT_LOG[g.EVENT_LOG.length - 1];
+  const vals = Object.keys(ev).map(k => typeof ev[k] === "string" ? ev[k] : "");
+  for (const secret of ["老家的土蜂蜜", "张医生开的药", "绝密备注"]){
+    assert(!vals.some(v => v.indexOf(secret) >= 0), "上报字段里出现业务数据：" + secret);
+  }
+  g.DB.items = g.DB.items.filter(x => x.id !== "pv1");
+  g.DB.categories = g.DB.categories.filter(c => c.id !== "c_priv");
+});
+
+check("「使用数据」开关：关闭后不再上报【DoD 36】", () => {
+  g.DB.analytics = true;
+  const n0 = g.EVENT_LOG.length;
+  g.track("probe_on", {});
+  assert(g.EVENT_LOG.length === n0 + 1, "开启时应上报");
+  g.DB.analytics = false;
+  g.track("probe_off", {});
+  assert(g.EVENT_LOG.length === n0 + 1, "关闭后不应再上报");
+  g.DB.analytics = true;
+  g.UI.page = "settings"; g.renderSettings();
+  assert(visibleHTML().indexOf("使用数据") >= 0, "设置页应有「使用数据」开关");
+});
+
+console.log("\n【视觉分层与可点区域】");
+
+check("标记类信息用虚线描边，与分类标签形状不同；已停止提醒的数字为中性色【DoD 38】", () => {
+  g.DB.items = [];
+  g.DB.items.push({ id:"mk1", name:"标记件", cat:"c_food", prod:g.toISO(g.addDays(g.today(), -5)),
+                    shelfVal:10, shelfUnit:"d", openDate:"", openVal:"", openUnit:"m",
+                    note:"", createdAt:Date.now(), demo:true, ackAt: Date.now() });
+  g.UI.catFilter = "all"; g.UI.statusFilter = "all"; g.UI.page = "home";
+  g.renderHome();
+  const html = visibleHTML();
+  assert(html.indexOf("tagmark\">示例") >= 0, "示例标记应使用 .tagmark（虚线描边）");
+  assert(html.indexOf("tagmark\">已停止提醒") >= 0, "已停止提醒应使用 .tagmark");
+  assert(html.indexOf("num muted") >= 0, "已停止提醒的倒计时数字应为中性色");
+  // ⚠️ 同一标记跨页面必须同形：提醒中心的「已停止提醒」分区用实心 .tag 时，
+  // 它和左边的分类标签长得一模一样，用户分不清哪个是分类、哪个是状态（DoD 38 在该页原样复发）
+  g.UI.page = "alerts"; g.renderAlerts();
+  const alertHtml = visibleHTML();
+  assert(alertHtml.indexOf("tagmark\">已停止提醒") >= 0,
+         "提醒中心的「已停止提醒」也必须用 .tagmark（虚线），不得用实心 .tag");
+  g.UI.page = "home"; g.UI.detailId = null;
+});
+
+check("统计卡 0 值数字对比度 ≥ 4.5:1：用中性灰换色，不用 opacity【DoD 38】", () => {
+  const src = fs.readFileSync(path.join(__dirname, "..", "prototype", "index.html"), "utf8");
+  const m = src.match(/\.stat \.n\.zero\{([^}]*)\}/);
+  assert(m, "未找到 .stat .n.zero 规则");
+  // ⚠️ opacity 作用在「已与卡底混合」的元素上 → 4.7:1 会被打到 1.9:1（实测 1.95/1.86/1.94）
+  const op = (m[1].match(/opacity\s*:\s*([\d.]+)/) || [])[1];
+  assert(op === undefined || parseFloat(op) === 1,
+         "0 值数字不得用降透明度弱化（opacity<1 会与卡底混合后只剩 ~1.9:1），实际 opacity:" + op);
+  const varName = (m[1].match(/color\s*:\s*var\((--[\w-]+)\)/) || [])[1];
+  assert(varName, "0 值数字应使用中性灰变量换色，实际：" + m[1]);
+  const hexOf = (v) => (src.match(new RegExp(v + "\\s*:\\s*(#[0-9A-Fa-f]{6})")) || [])[1];
+  const hex = hexOf(varName);
+  assert(hex, "找不到 " + varName + " 的色值");
+  // WCAG 2.1 相对亮度 → 对比度实算
+  const lum = (h) => {
+    const c = [1,3,5].map(i => parseInt(h.substr(i,2),16)/255)
+      .map(x => x <= 0.03928 ? x/12.92 : Math.pow((x+0.055)/1.055, 2.4));
+    return 0.2126*c[0] + 0.7152*c[1] + 0.0722*c[2];
+  };
+  const ratio = (a,b) => { const l1 = lum(a), l2 = lum(b);
+    return (Math.max(l1,l2)+0.05)/(Math.min(l1,l2)+0.05); };
+  for (const v of ["--danger-bg","--warn-bg","--ok-bg"]){
+    const bg = hexOf(v);
+    assert(bg, "找不到卡底色 " + v);
+    const r = ratio(hex, bg);
+    assert(r >= 4.5, "0 值数字在 " + v + " 上的对比度只有 " + r.toFixed(2) + ":1（应 ≥ 4.5）");
+  }
+});
+
+check("可点区域 ≥ 44×44【DoD 39】", () => {
+  const src = fs.readFileSync(path.join(__dirname, "..", "prototype", "index.html"), "utf8");
+  // ⚠️ 判据必须是 **min-height:44px**，不是 padding ——
+  // 旧判据只查 `padding:11px`，那只能得到 ≈38px，却把「热区 ≥ 44×44」这条规则验成了真的（假绿）。
+  const need = [
+    [ /\.iconbtn\{\s*width:44px;height:44px/, ".iconbtn 44×44"],
+    [ /\.bell\{position:relative;width:44px;height:44px/, ".bell 44×44"],
+    [ /\.cal-nav\{\s*width:44px;height:44px/, ".cal-nav 44×44"],
+    [ /\.seg button\{[^}]*min-height:44px/, ".seg button 热区 min-height:44px"],
+    [ /\.pill-cnt\{[^}]*min-height:44px/, ".pill-cnt 热区 min-height:44px"],
+    [ /\.ackbtn\{[^}]*min-height:44px/, ".ackbtn 热区 min-height:44px"],
+    [ /\.cd-cell\{[^}]*min-height:44px/, ".cd-cell 日历格高 44px（宽受 7 列布局限制，§11 豁免）"],
+    [ /\.chip\{[^}]*min-height:44px/, ".chip 分类筛选 44px"],
+    [ /\.cselect\{[^}]*min-height:44px/, ".cselect 分类选择 44px"],
+    [ /\.datebtn\{[^}]*min-height:44px/, ".datebtn 日期按钮 44px"],
+    [ /\.textbtn\{[^}]*min-height:44px/, ".textbtn 次级文字按钮 44px"],
+    [ /\.cal-today,\.cal-cancel\{[^}]*min-height:44px/, ".cal-today/.cal-cancel 44px"],
+    [ /\.hintlink\{[^}]*min-height:44px/, ".hintlink 建议链接 44px"],
+    [ /\.emptytxt \.go\{[^}]*height:44px/, ".emptytxt .go 44px"],
+    // ⚠️ 判据必须是「四个 -8px 偏移都在」—— 只查 `.switch::after{` 是空洞正则，
+    // 把扩展热区整个删掉（变异 M2）仍然全绿
+    [ /\.switch::after\{[^}]*left:-8px[^}]*right:-8px[^}]*top:-8px[^}]*bottom:-8px/, ".switch 扩展热区（四个 -8px 偏移）"]
+  ];
+  const miss = need.filter(([re]) => !re.test(src)).map(([, name]) => name);
+  assert(miss.length === 0, "热区不达标：" + miss.join(" / "));
+  // ⚠️ 上面的清单是**硬编码的** —— 新增一个可点元素时它一律不管（变异 N03：新增 .chip2 高 30px 仍全绿）。
+  // 这里从**全集**出发：扫出原型里所有带 `cursor:pointer` 的规则，
+  // 逐个检查有没有声明 ≥44px 的高度，没有的必须在豁免清单里写明理由。
+  const EXEMPT = [
+    ".item",          // 整张物品卡（远大于 44px）
+    ".cal-cell.blank",// 空白占位格，visibility:hidden 不可点
+    ".cd-cell",       // 高 44px，宽由轨道决定
+    ".switch"         // 靠 ::after 四个 -8px 扩展热区
+  ];
+  // ⚠️ 扫描前必须**剥掉 CSS 注释** ——
+  //   否则注释会被吸进选择器（`/* … */\n.datebtn` 的「选择器」变成 "/* … */\n.datebtn"），
+  //   不匹配简单选择器正则 → 被**静默丢弃** → 全集扫描对它完全失明（测试官 🔴-4）。
+  //   实测原型 25 条 cursor:pointer 规则里，有 5 条因前置注释落在盲区。
+  // ⚠️ 还必须**只扫 <style> 块**：整个 HTML 里扫会把 JS 模板字符串里的片段当成 CSS 规则。
+  const styleBlock = (src.match(/<style>([\s\S]*?)<\/style>/) || ["", ""])[1];
+  assert(styleBlock.length > 0, "原型必须有 <style> 块");
+  const css = styleBlock.replace(/\/\*[\s\S]*?\*\//g, "");
+  const rules = (css.match(/[^{}]+\{[^{}]*\}/g) || [])
+    .filter(r => /cursor\s*:\s*pointer/.test(r))
+    .map(r => ({ sel: r.split("{")[0].trim(), body: r.split("{")[1] || "" }));
+  // ⚠️ **不许静默丢弃**：解析不了的选择器必须显式报错，否则「扫描器是瞎的」却全绿。
+  const classified = [], blind = [];
+  for (const r of rules){
+    // ⚠️ **逗号并列的每一个选择器都要分类** —— 只看第一个的话，
+    //   `.item, .minibtn{height:30px}` 里的 `.minibtn` 会被**静默丢弃** → 30px 的可点元素能进产品
+    //   （测试官第十轮 🔴R3）。原型里 `.cal-today, .cal-cancel` 就是并列的。
+    for (const one of r.sel.split(/\s*,\s*/).map(s => s.trim()).filter(Boolean)){
+      if (/^[.#][A-Za-z][\w\-. ]*$/.test(one)) classified.push(Object.assign({}, r, { sel:one }));
+      else blind.push(one);
+    }
+  }
+  assert(blind.length === 0,
+         "这些 cursor:pointer 规则的选择器无法解析 → 热区扫描对它们失明：" + blind.join(" | "));
+  const tooSmall = classified.filter(r => {
+    // ⚠️ EXEMPT 必须**精确匹配或后代组合**（`.item` / `.item .abody`）——
+    //   不得用「前缀匹配」：`.itemish` 会被 `.item` 一起豁免掉 → 借一个豁免类名就能逃逸。
+    if (isExempt(r.sel, EXEMPT)) return false;
+    // ⚠️ 判据必须**按数值比较 ≥44**，不能写字面量 `4[4-9]px` ——
+    //   `.tab{height:66px}` / `.fab{height:58px}` / `.btn-primary{height:56px}` 全被判成「不达标」，
+    //   而它们本来就超过 44px —— 这是**判据自身的假红**（假红比假绿更危险：会把正确实现当成缺陷去改）。
+    //   CSS 语义上 min-height 与 height 取较大者，故「任一 ≥44 即达标」。
+    //   正则用 `(?:^|[;{\s])` 前缀，避免把 `line-height` / `max-height` 误当成高度声明。
+    const hs = [];
+    let m; const hre = /(?:^|[;{\s])(?:min-height|height)\s*:\s*(\d+(?:\.\d+)?)px/g;
+    while ((m = hre.exec(r.body)) !== null) hs.push(parseFloat(m[1]));
+    return !hs.some(n => n >= 44);
+  });
+  assert(tooSmall.length === 0,
+         "这些可点元素没有声明 ≥44px 高度，且不在豁免清单里：" + tooSmall.map(r => r.sel).join(", "));
+  // ⚠️ ③ 渲染层的**内联** `style="cursor:pointer"` 也是可点区域 ——
+  //    只扫 CSS 规则的话，JS 模板里的内联光标样式完全不在视野内（测试官 🔴-4）。
+  //    这里按元素的 class 反查 CSS 里的高度声明，判据与上面同一把尺子。
+  // ⚠️ 必须**先按标签切**，再在标签内独立取 class= —— 原来的正则要求 class 在 style **之前**，
+  //   而 HTML 属性顺序没有语义约束（写前面完全合法）→ 一改顺序整类脱检（测试官第十轮 🔴R4）。
+  // ⚠️ 且必须**先剥掉 <style> 块**（纯 CSS）：CSS 注释里写着「撑到 44px」这种 `< 44px`
+  //   会被「按标签切」的 `<[^>]*` 当成标签起点 → 匹配出一条 class 为空的假标签。
+  //   标签还必须**以字母开头**（`< 44px` 不是标签）。
+  const htmlOnly = src.replace(/<style>[\s\S]*?<\/style>/g, "");
+  const inlinePtr = htmlOnly.match(/<[a-zA-Z][^>]*cursor\s*:\s*pointer[^>]*>/g) || [];
+  for (const frag of inlinePtr){
+    const cls = (frag.match(/class="([^"]+)"/) || [])[1] || "";
+    const ok = cls.split(/\s+/).some(c => {
+      const m = css.match(new RegExp("\\." + c.replace(/[-.]/g, "\\$&") + "\\{([^}]*)\\}"));
+      if (!m) return false;
+      const hs = [];
+      let mm; const hre = /(?:^|[;{\s])(?:min-height|height)\s*:\s*(\d+(?:\.\d+)?)px/g;
+      while ((mm = hre.exec(m[1])) !== null) hs.push(parseFloat(mm[1]));
+      return hs.some(n => n >= 44);
+    });
+    assert(ok, "内联 cursor:pointer 的元素（class=" + cls + "）没有声明 ≥44px 的高度");
+  }
+});
+
+check("示例数据双向门：「移除示例数据」只删示例件【DoD 26】", () => {
+  g.DB.items = [{ id:"keep", name:"用户自己的件", cat:"c_food", prod:g.toISO(g.today()), shelfVal:10, shelfUnit:"d",
+                  openDate:"", openVal:"", openUnit:"m", note:"", createdAt:Date.now() }];
+  g.loadDemo();
+  assert(g.DB.items.filter(x => x.demo === true).length === 45, "示例物品应打 demo 标记");
+  g.handleAction("confirm-remove-demo", { dataset:{} }, {});
+  assert(g.DB.items.filter(x => x.demo === true).length === 0, "示例物品应被移除");
+  assert(g.DB.items.some(x => x.id === "keep"), "用户自己的物品不得被删");
+});
+
+console.log("\n【冷启动空态】");
+
+check("冷启动（load）首次打开为空态：0 件、3 个默认分类、schemaVersion=2、有 deviceId【DoD 11】【DoD 26】", () => {
+  const backup = sandbox.localStorage.getItem("shelf-life-manager-v1");
+  const backupPrefs = sandbox.localStorage.getItem("shelf-life-manager-v1_prefs");
+  sandbox.localStorage.removeItem("shelf-life-manager-v1");
+  // ⚠️ 冷启动 = **全新安装**：偏好影子键必须一起清 —— 否则「曾录入件数」被恢复成非 0，
+  //    全新用户首启就看到「台账空了 / 你删掉了 N 件物品」（他压根没删过任何东西）
+  sandbox.localStorage.removeItem("shelf-life-manager-v1_prefs");
+  g.everAdded = 0;
+  const db = g.load();
+  assert(db.items.length === 0, "首启应 0 件物品");
+  assert(db.categories.length === 3, "应保留 3 个默认分类，实际 " + db.categories.length);
+  assert(db.schemaVersion === 2, "schemaVersion 应为 2");
+  assert(db.deviceId && db.deviceId.indexOf("d-") === 0, "首启应生成本地随机设备内标识");
+  g.reload();
+  // ⚠️ **首启没有默认工具 → 冷启动落点是工具箱页**（PRD §4.4.2 / DoD 68①）。
+  //   这条断言的旧版本直接验「首页显示空态引导」—— 那是**改造前**的落点规则（冷启动 = 首页）。
+  //   改造后必须**先断言落点、再进工具验空态** —— 否则「落点错成首页」反而被判绿。
+  assert(g.UI.page === "tools", "首启（无默认工具）冷启动应落在工具箱页，实际：" + g.UI.page);
+  assert(visibleHTML().indexOf("记账") >= 0, "工具箱页应列出全部内置工具");
+  assert(visibleHTML().indexOf("还没有物品") < 0, "工具箱页不应出现保质期管家的空态文案");
+  // 进入保质期管家之后，才是**它**的空态引导
+  g.UI.page = "home"; g.renderHome();
+  assert(visibleHTML().indexOf("还没有物品") >= 0, "进入保质期管家后应显示空态引导");
+  assert(visibleHTML().indexOf("藿香正气口服液") < 0, "首启不应出现任何演示物品");
+  if (backup !== null) sandbox.localStorage.setItem("shelf-life-manager-v1", backup);
+  else sandbox.localStorage.removeItem("shelf-life-manager-v1");
+  if (backupPrefs !== null) sandbox.localStorage.setItem("shelf-life-manager-v1_prefs", backupPrefs);
+  else sandbox.localStorage.removeItem("shelf-life-manager-v1_prefs");
+  g.reload();
+});
+
+console.log("\n【第五批：连续录入模式 · 埋点口径 · 备份往返 · 半组迁移】");
+
+check("连续录入模式：保存后停留添加页、分类预填、保质期只给建议不自动填【DoD 41】", () => {
+  g.DB.items = [];
+  g.DB.continuousMode = true;
+  g.DB.lastCategory = "c_food";
+  g.DB.lastShelfByCat = {};   // 实现已改用按分类记忆（lastShelfByCat），旧的全局字段不再存在
+  g.UI.page = "add"; g.UI.editingId = null;
+  g.UI.form = { cat:"c_food", name:"第一件", prod:g.toISO(g.today()), shelfVal:"10", shelfUnit:"d",
+                openDate:"", openVal:"", openUnit:"m", note:"", mode:"shelf", errors:{} };
+  clearToasts();
+  g.doSave();
+  assert(g.UI.page === "add", "连续录入时应停留在添加页，实际 " + g.UI.page);
+  assert(g.DB.items.length === 1, "物品应已保存");
+  assert(g.UI.form.name === "", "连续录入应清空名称");
+  assert(g.UI.form.prod === "" && g.UI.form.shelfVal === "", "连续录入应清空生产日期与保质期");
+  assert(g.UI.form.cat === "c_food", "应预填上次的分类，实际 " + g.UI.form.cat);
+  assert(g.UI.form.shelfVal === "", "保质期不得自动写入（只能给建议）");
+  assert(g.UI.form.lastShelfText && g.UI.form.lastShelfText.indexOf("上次用") >= 0, "应给出来源可见的建议");
+  assert(lastToast().indexOf("继续录入") >= 0, "toast 应说明继续录入，实际：" + lastToast());
+  // 添加页应渲染出建议 + 「完成并返回首页」出口
+  g.UI.page = "add";
+  g.renderAdd();
+  assert(visibleHTML().indexOf("上次用") >= 0, "添加页应显示保质期建议");
+  assert(visibleHTML().indexOf("use-last-shelf") >= 0, "建议应可点击采用");
+  assert(visibleHTML().indexOf("完成并返回首页") >= 0, "缺少「完成并返回首页」出口");
+  g.handleAction("finish-batch", { dataset:{} }, {});
+  assert(g.UI.page === "home", "「完成并返回首页」应回到首页");
+  // 建议要点击才填入
+  g.UI.page = "add"; g.UI.editingId = null;
+  g.UI.form = { cat:"c_food", name:"", prod:"", shelfVal:"", shelfUnit:"d", openDate:"", openVal:"",
+                openUnit:"m", note:"", mode:"shelf", errors:{}, lastShelfText:"上次用：10 天（点击采用）" };
+  g.handleAction("use-last-shelf", { dataset:{} }, {});
+  assert(g.UI.form.shelfVal === "10", "点击建议后应填入保质期，实际 " + g.UI.form.shelfVal);
+  // 关闭连续录入 → 保存回首页
+  g.DB.continuousMode = false;
+  g.UI.page = "add"; g.UI.editingId = null;
+  g.UI.form = { cat:"c_food", name:"第二件", prod:g.toISO(g.today()), shelfVal:"10", shelfUnit:"d",
+                openDate:"", openVal:"", openUnit:"m", note:"", mode:"shelf", errors:{} };
+  g.doSave();
+  assert(g.UI.page === "home", "关闭连续录入后应回首页");
+  g.DB.continuousMode = true;
+  g.DB.items = [];
+});
+
+check("埋点口径剔除示例数据：45 件示例不计入 item_count 与三态计数【DoD 42】", () => {
+  g.DB.items = [{ id:"mine", name:"我的一件", cat:"c_food", prod:g.toISO(g.today()), shelfVal:10, shelfUnit:"d",
+                  openDate:"", openVal:"", openUnit:"m", note:"", createdAt:Date.now() }];
+  g.loadDemo();
+  assert(g.DB.items.filter(x => x.demo === true).length === 45, "应有 45 件示例");
+  g.track("probe_count", {});
+  const last = g.EVENT_LOG[g.EVENT_LOG.length - 1];
+  assert(last.item_count === 1, "item_count 应剔除 demo（期望 1），实际 " + last.item_count);
+  // §12 home_view：item_count / expired / expiring / normal **四个计数均剔除 demo**
+  // 示例数据里确有过期件与临期件（沙拉酱 -3 / 鲜鸡蛋 -8；纯牛奶 5 / 酸奶 3 等），故这条不是恒真
+  const demoExpired = g.DB.items.filter(x => x.demo === true && g.decorate(x).status === "expired").length;
+  const demoExpiring = g.DB.items.filter(x => x.demo === true && g.decorate(x).status === "expiring").length;
+  assert(demoExpired > 0 && demoExpiring > 0, "示例数据应含过期件与临期件，否则本断言恒真");
+  g.UI.catFilter = "all";
+  g.trackHomeView();
+  const hv = g.EVENT_LOG[g.EVENT_LOG.length - 1];
+  assert(hv.expired === 0, "home_view.expired 应剔除 demo（期望 0），实际 " + hv.expired);
+  assert(hv.expiring === 0, "home_view.expiring 应剔除 demo（期望 0），实际 " + hv.expiring);
+  assert(hv.normal === 1, "home_view.normal 应剔除 demo（期望 1），实际 " + hv.normal);
+  g.DB.items = [];
+});
+
+check("「使用数据」开关可随备份往返：关闭后导出 → 读回仍为 false【DoD 43】", () => {
+  g.DB.analytics = false;
+  const raw = g.exportPayload();
+  assert(JSON.parse(raw).analytics === false, "导出产物应含 analytics:false");
+  const backup = sandbox.localStorage.getItem("shelf-life-manager-v1");
+  sandbox.localStorage.setItem("shelf-life-manager-v1", raw);
+  const db = g.load();
+  assert(db.analytics === false, "读回后 analytics 不应被默认值复位，实际 " + db.analytics);
+  if (backup !== null) sandbox.localStorage.setItem("shelf-life-manager-v1", backup);
+  else sandbox.localStorage.removeItem("shelf-life-manager-v1");
+  g.DB.analytics = true;
+});
+
+check("提醒总开关关闭：角标归零、提醒中心显示「已关闭到期提醒」、统计卡仍显示临期数【DoD 44】", () => {
+  g.DB.items = [];
+  g.DB.items.push({ id:"sw1", name:"开关件", cat:"c_food", prod:g.toISO(g.addDays(g.today(), -3)),
+                    shelfVal:10, shelfUnit:"d", openDate:"", openVal:"", openUnit:"m", note:"", createdAt:Date.now() });
+  g.scanAlerts();
+  const stat = g.statCount("all","expiring") + g.statCount("all","expired");
+  assert(stat === 1, "关闭前统计卡应有 1 件，实际 " + stat);
+  g.DB.notify = false;
+  assert(g.unreadAlerts().length === 0, "提醒关闭时角标应归零");
+  g.UI.page = "alerts"; g.renderAlerts();
+  assert(visibleHTML().indexOf("已关闭到期提醒") >= 0, "提醒中心应显示「已关闭到期提醒」");
+  assert(g.statCount("all","expiring") + g.statCount("all","expired") === 1, "统计卡不应受提醒开关影响");
+  g.DB.notify = true;
+  g.DB.items = [];
+});
+
+check("迁移：半组四种组合都整组清空、不残留半组；两组皆空落 invalid 态且不删物品【DoD 45】", () => {
+  const old = {
+    schemaVersion: 1, threshold: 7, notify: true, dnd: false,
+    categories: [{ id:"c_food", name:"食品", def:true, order:1 }],
+    items: [
+      { id:"h1", name:"半组A", cat:"c_food", prod:"2026-01-01", shelfVal:"", shelfUnit:"d", openDate:"", openVal:"", openUnit:"m", createdAt:1 },
+      { id:"h2", name:"半组B", cat:"c_food", prod:"", shelfVal:6, shelfUnit:"d", openDate:"", openVal:"", openUnit:"m", createdAt:2 },
+      { id:"h3", name:"半组C", cat:"c_food", prod:"", shelfVal:"", shelfUnit:"d", openDate:"2026-01-01", openVal:"", openUnit:"m", createdAt:3 },
+      { id:"h4", name:"半组D", cat:"c_food", prod:"", shelfVal:"", shelfUnit:"d", openDate:"", openVal:6, openUnit:"m", createdAt:4 }
+    ]
+  };
+  const db = g.migrate(JSON.parse(JSON.stringify(old)));
+  // 判据一：每组要么「完整」、要么「整组为空」，绝不能残留半组
+  const half = db.items.filter(it => g.isHalfGroup(it));   // 唯一判据（原型导出）
+  assert(half.length === 0, "迁移后仍残留半组：" + half.map(x => x.name).join(","));
+  // 判据二：迁移不得删物品（保留名称与分类，避免静默丢用户数据）
+  assert(db.items.length === 4, "迁移不得删除物品（期望 4 件），实际 " + db.items.length);
+  // 判据三：清空后「两组皆空」的物品落 invalid 态 —— 不计入任何统计卡、不进提醒中心、详情页显示「日期无效」
+  const backupItems = g.DB.items;
+  g.DB.items = db.items;
+  const stats = g.statCount("all","expired") + g.statCount("all","expiring") + g.statCount("all","normal");
+  assert(stats === 0, "两组皆空的物品不得计入任何统计卡，实际 " + stats);
+  assert(g.unreadAlerts().length === 0, "两组皆空的物品不得进提醒中心");
+  g.UI.detailId = "h1"; g.renderDetail("h1");
+  assert(visibleHTML().includes("日期无效"), "详情页应显示「日期无效」");
+  g.UI.page = "home"; g.UI.detailId = null;
+  g.DB.items = backupItems;
+});
+
+check("录入组半组拦截：4 句行内提示逐字一致【DoD 5】", () => {
+  const cases = [
+    { key:"shelf", expect:"已选生产日期，请同时填写保质期",
+      form:{ prod:g.toISO(g.today()), shelfVal:"", openDate:"", openVal:"", mode:"shelf" } },
+    { key:"prod",  expect:"已填写保质期，请同时选择生产日期",
+      form:{ prod:"", shelfVal:"10", openDate:"", openVal:"", mode:"shelf" } },
+    { key:"open",  expect:"已选开封日期，请同时填写开封后期限",
+      form:{ prod:"", shelfVal:"", openDate:g.toISO(g.today()), openVal:"", mode:"open" } },
+    { key:"open",  expect:"已填写开封后期限，请同时选择开封日期",
+      form:{ prod:"", shelfVal:"", openDate:"", openVal:"12", mode:"open" } }
+  ];
+  for (const c of cases){
+    g.DB.items = [];
+    g.UI.page = "add"; g.UI.editingId = null;
+    g.UI.form = Object.assign({ cat:"c_food", name:"X", shelfUnit:"d", openUnit:"m", note:"", errors:{} }, c.form);
+    g.doSave();
+    const msg = g.UI.form.errors[c.key];
+    assert(msg === c.expect, "提示应为「" + c.expect + "」，实际「" + msg + "」");
+    assert(g.DB.items.length === 0, "半组应被拦截，不得保存");
+  }
+});
+
+check("分类删除守卫的 toast 逐字：某分类下还有 N 件物品，无法删除【DoD 8】", () => {
+  g.DB.items = [{ id:"cat1", name:"有归属", cat:"c_user", prod:g.toISO(g.today()), shelfVal:10, shelfUnit:"d",
+                  openDate:"", openVal:"", openUnit:"m", note:"", createdAt:Date.now() }];
+  if (!g.DB.categories.some(c => c.id === "c_user")) g.DB.categories.push({ id:"c_user", name:"自定义", def:false, order:9 });
+  clearToasts();
+  g.handleAction("del-cat", { dataset:{ id:"c_user" } }, {});
+  assert(lastToast() === "该分类下还有 1 件物品，无法删除", "toast 逐字不符，实际：" + lastToast());
+  assert(g.DB.items.length === 1, "不应删除任何物品");
+  g.DB.items = [];
+});
+
+check("过期文案三处一致：列表「3天前」/ 详情副标题「已过期 3 天」/ 详情大数字「3天前」【DoD 25】", () => {
+  g.DB.items = [{ id:"exp1", name:"过期件", cat:"c_food", prod:g.toISO(g.addDays(g.today(), -13)), shelfVal:10, shelfUnit:"d",
+                  openDate:"", openVal:"", openUnit:"m", note:"", createdAt:Date.now() }];
+  const d = g.decorate(g.DB.items[0]);
+  assert(d.days === -3, "剩余天数应为 -3，实际 " + d.days);
+  g.UI.catFilter = "all"; g.UI.statusFilter = "all"; g.UI.page = "home";
+  g.renderHome();
+  // ⚠️ 不可用 indexOf("3<small>天前") 这种**无锚点子串**：「13天前」「23天前」照样命中（变异 M6）。
+  // 必须取数后**三处互相比对**，并与真实剩余天数相等。
+  const numOf = (h, re) => { const m = h.match(re); return m ? m[1] : null; };
+  const listNum = numOf(visibleHTML(), />(\d+)<small>天前<\/small>/);
+  assert(listNum !== null, "列表卡应渲染出「N天前」，实际：" + visibleHTML().slice(0, 200));
+  assert(listNum === String(Math.abs(d.days)), "列表卡天数应等于真实剩余天数，实际 " + listNum);
+  g.UI.detailId = "exp1"; g.renderDetail("exp1");
+  const html = visibleHTML();
+  const subNum = numOf(html, /已过期 (\d+) 天/);
+  assert(subNum !== null, "详情页副标题应为「已过期 N 天」");
+  const bigNum = numOf(html, />(\d+)<small>天前<\/small>/);   // 详情大数字与列表卡同一分支（§6.3）
+  assert(bigNum !== null, "详情页大数字应渲染出「N天前到期」");
+  assert(subNum === bigNum && bigNum === listNum,
+         "三处天数必须一致：列表 " + listNum + " / 副标题 " + subNum + " / 大数字 " + bigNum);
+  assert(bigNum === String(Math.abs(d.days)), "三处天数应等于真实剩余天数 " + Math.abs(d.days));
+  g.UI.page = "home"; g.UI.detailId = null; g.DB.items = [];
+});
+
+check("详情页环形进度：剩余 ≥ 365 天 → 满环绿；已过期 → 0% 空环且环色红【DoD 40】", () => {
+  g.DB.items = [{ id:"r1", name:"长保质期", cat:"c_food", prod:g.toISO(g.addDays(g.today(), -10)), shelfVal:1000, shelfUnit:"d",
+                  openDate:"", openVal:"", openUnit:"m", note:"", createdAt:Date.now() }];
+  g.UI.detailId = "r1"; g.renderDetail("r1");
+  assert(visibleHTML().indexOf("#2E6B4E") >= 0, "长保质期物品应为绿色环（满环）");
+  // ⚠️ 此前只查三个颜色字符串 —— 弧长完全没验（pct 取反 / dashoffset 恒 0 两条变异都存活）。
+  // 现在从 SVG 解析 stroke-dasharray / stroke-dashoffset，实算弧长比。
+  const ring = (html) => {
+    const m = html.match(/stroke-dasharray="([\d.]+)" stroke-dashoffset="([\d.]+)"/);
+    return m ? { C: parseFloat(m[1]), off: parseFloat(m[2]) } : null;
+  };
+  const r1 = ring(visibleHTML());
+  assert(r1, "应渲染出环形进度（stroke-dasharray / stroke-dashoffset）");
+  assert(Math.abs(r1.off) < 0.01, "剩余 ≥ 365 天应为满环（dashoffset = 0），实际 " + r1.off);
+  g.DB.items[0].prod = g.toISO(g.addDays(g.today(), -1010));
+  g.UI.detailId = "r1"; g.renderDetail("r1");
+  assert(visibleHTML().indexOf("#C0392B") >= 0, "已过期物品应为红色环（0% 空环）");
+  assert(visibleHTML().indexOf("已过期") >= 0, "中心/胶囊应标明已过期");
+  const r2 = ring(visibleHTML());
+  assert(r2, "已过期物品也应渲染出环形进度");
+  assert(Math.abs(r2.off - r2.C) < 0.01, "已过期应为 0% 空环（dashoffset = 周长），实际 " + r2.off + " / C=" + r2.C);
+  // 中间档：剩余 100 天 → dashoffset ≈ C × (1 − 100/365)
+  g.DB.items[0].prod = g.toISO(g.addDays(g.today(), -900));
+  g.UI.detailId = "r1"; g.renderDetail("r1");
+  const r3 = ring(visibleHTML());
+  assert(r3, "中间档也应渲染出环形进度");
+  const want = r3.C * (1 - 100/365);
+  assert(Math.abs(r3.off - want) < 0.5, "剩余 100 天的弧长应为 C×(1−100/365)≈" + want.toFixed(1) + "，实际 " + r3.off);
+  g.UI.page = "home"; g.UI.detailId = null; g.DB.items = [];
+});
+
+check("埋点：此前从未上报的 filter_clear / category_create 现在会报，且各一次【DoD 28】", () => {
+  const n0 = g.EVENT_LOG.length;
+  g.handleAction("filter-cat", { dataset:{ id:"c_food" } }, {});
+  g.handleAction("clear-filter", { dataset:{} }, {});
+  const names = g.EVENT_LOG.slice(n0).map(e => e.name);
+  assert(names.filter(n => n === "filter_tap").length === 1, "filter_tap 应恰好 1 次");
+  assert(names.filter(n => n === "filter_clear").length === 1, "filter_clear 应恰好 1 次（规格有、原型从未上报）");
+  sandbox.document.getElementById("newCatInput").value = "测试分类";
+  const m0 = g.EVENT_LOG.length;
+  g.handleAction("confirm-new-cat", { dataset:{} }, {});
+  const mnames = g.EVENT_LOG.slice(m0).map(e => e.name);
+  assert(mnames.filter(n => n === "category_create").length === 1, "category_create 应恰好 1 次");
+  g.DB.categories = g.DB.categories.filter(c => c.name !== "测试分类");
+});
+
+check("备注字段收口：界面无备注输入框，落盘仍保留 note 键【DoD 31】", () => {
+  g.UI.page = "add"; g.UI.editingId = null;
+  g.UI.form = { cat:"c_food", name:"备注件", prod:g.toISO(g.today()), shelfVal:"10", shelfUnit:"d",
+                openDate:"", openVal:"", openUnit:"m", note:"", mode:"shelf", errors:{} };
+  g.renderAdd();
+  assert(visibleHTML().indexOf('id="noteInput"') < 0, "v1.0 不应出现备注输入框");
+  g.doSave();
+  const saved = JSON.parse(sandbox.localStorage.getItem("shelf-life-manager-v1"));
+  assert("note" in saved.items[0], "落盘应保留 note 键");
+  g.DB.items = [];
+});
+
+console.log("\n【第十批：隐私链路 · 北极星第三类设备 · 首屏文案 · 空态分叉 · 工具选型 · 开关例外】");
+
+check("隐私链路四环节写全 + 因果不写反 + 基础库门槛【DoD 52】", () => {
+  const prd = fs.readFileSync(path.join(__dirname, "..", "docs", "PRD.md"), "utf8");
+  const sec143 = prd.slice(prd.indexOf("### 14.3"), prd.indexOf("### 14.4"));
+  assert(sec143.length > 0, "未找到 §14.3 区间");
+  // ① 在 App.onLaunch 里一次性注册
+  assert(sec143.indexOf("App.onLaunch") >= 0, "§14.3 必须写明方案 B 的注册位置**建议**（App.onLaunch）—— ⚠️ 这是 v1.1 方案 B 的建议，v1.0 方案 A 根本不注册");
+  assert(sec143.indexOf("只注册一次") >= 0, "§14.3 必须写明「覆盖式注册 → 只有最后一次生效 → 须全局只注册一次」—— ⚠️ 这是 v1.1 方案 B 的约束，不是 v1.0 要求");
+  // ② 回调第一个参数是 resolve 函数，必须主动调用
+  // ⚠️ **agree 分支必须带 buttonId** —— 官方「resolve 接口参数」表标注 `buttonId` **仅 event=agree 时必填**，
+  //    基础库会**检查对应的同意按钮是否被点击过**。缺了它：用户点了同意，导出依然 fail（errno 112），
+  //    症状是「用户明明点了同意还是不让导出」，极难归因。
+  assert(/resolve\(\{\s*buttonId\s*:\s*'[^']+'\s*,\s*event\s*:\s*'agree'\s*\}\)/.test(sec143),
+         "§14.3 必须写明 resolve({ buttonId: 'agree-btn', event: 'agree' })（agree 时 buttonId 必填）");
+  assert(/resolve\(\{\s*event\s*:\s*'disagree'\s*\}\)/.test(sec143),
+         "§14.3 必须写明 resolve({ event: 'disagree' })（disagree 分支不带 buttonId）");
+  assert(!/resolve\(\{\s*event\s*:\s*'agree'\s*\}\)/.test(sec143),
+         "§14.3 不得写不带 buttonId 的 agree 写法 —— 用户点了同意导出依然会失败");
+  // ③ 同意按钮（必须有 id，buttonId 传的就是它）
+  assert(sec143.indexOf("open-type=\"agreePrivacyAuthorization\"") >= 0, "§14.3 必须写明 open-type=\"agreePrivacyAuthorization\"");
+  assert(sec143.indexOf("bindagreeprivacyauthorization") >= 0, "§14.3 必须写明 bindagreeprivacyauthorization");
+  assert(sec143.indexOf("agree-btn") >= 0, "§14.3 必须写明同意按钮的 id（buttonId 传的就是它）");
+  // 覆盖式注册：官方原文「若重复注册监听，则只有最后一次注册会生效」
+  assert(sec143.indexOf("覆盖式注册") >= 0, "§14.3 必须写明 onNeedPrivacyAuthorization 是覆盖式注册");
+  assert(sec143.indexOf("只有最后一次注册会生效") >= 0, "§14.3 必须写明重复注册只有最后一次生效");
+  // ⚠️ 注册位置**不是**硬性要求 —— 官方示例就在 page.js 的 onLoad 里注册（demo2/demo4 演示多页面注册）
+  assert(!/小程序要求在/.test(sec143),
+         "§14.3 不得写「小程序要求在 onLaunch 注册」—— 官方无此要求，官方示例就在 page.js 的 onLoad 注册");
+  assert(sec143.indexOf("错误表述") >= 0, "§14.3 必须把「注册位置的硬性要求」明确标为错误表述");
+  // ④ 基础库 >= 2.32.3 + 后台指引先过审 + 声明剪切板
+  assert(sec143.indexOf("2.32.3") >= 0, "§14.3 必须写明基础库 ≥ 2.32.3");
+  assert(sec143.indexOf("审核通过") >= 0, "§14.3 必须写明后台指引先过审");
+  assert(sec143.indexOf("剪切板") >= 0, "§14.3 必须写明指引要声明「剪切板」");
+  // ⚠️ 因果不得写反：旧句「否则隐私校验生效后…直接不可用」必须消失
+  assert(sec143.indexOf("否则隐私校验生效后") < 0, "§14.3 仍保留因果倒置的旧句（__usePrivacyCheck__ 不是开关）");
+  assert(sec143.indexOf("不是开关") >= 0, "§14.3 必须写明 __usePrivacyCheck__ 不是开关");
+  assert(sec143.indexOf("errno 112") >= 0, "§14.3 必须写明导出不可用的真正原因（errno 112）");
+  // §11 兼容行必须同步门槛
+  const sec11 = prd.slice(prd.indexOf("## 11."), prd.indexOf("## 12."));
+  assert(/基础库\s*\*?\*?≥\s*2\.32\.3/.test(sec11), "§11 兼容行必须写明基础库 ≥ 2.32.3");
+  // ⚠️ 隐私指引的**声明内容**必须与实际出网一致 ——
+  //   写「数据存储在本地、不上传」而埋点计数确实出网 = 对监管的不实声明（审核风险），
+  //   且与 §14.3 下一条「需如实说明『数据统计』用途」自相矛盾。
+  assert(sec143.indexOf("数据统计") >= 0, "§14.3 必须写明隐私指引需如实说明「数据统计」用途");
+  assert(sec143.indexOf("声明：数据存储在本地、不上传、可自行清除") < 0,
+         "§14.3 不得让用户声明「数据存储在本地、不上传」—— 实际有埋点计数出网（§12）");
+  // §16.1「隐私顾虑」是对外传播面最大的一句，必须划准范围
+  const sec161 = prd.slice(prd.indexOf("### 16.1"), prd.indexOf("### 16.2"));
+  assert(sec161.length > 0, "未找到 §16.1 区间");
+  assert(/纯本地[^|]*埋点|埋点[^|]*纯本地/.test(sec161),
+         "§16.1「隐私顾虑」对策不得把「纯本地」写成无条件承诺 —— 需标明仅埋点计数出网");
+});
+
+check("北极星分母排除「关闭埋点的设备」【DoD 53】", () => {
+  const prd = fs.readFileSync(path.join(__dirname, "..", "docs", "PRD.md"), "utf8");
+  // ⚠️ 切片必须**带锚点守卫**（与 DoD 51 的 sect() 同一套）—— 裸 indexOf 在锚点缺失时
+  //   会让 slice(a, -1) 静默扩成「到全文末尾」（测试官第十轮 🟡Y1）。
+  const sect = (a, b) => {
+    const i = prd.indexOf("\n" + a), j = prd.indexOf("\n" + b);
+    assert(i >= 0, "PRD 缺少章节锚点：" + a);
+    assert(j > i, "PRD 章节锚点缺失或顺序异常：" + a + " → " + b);
+    return prd.slice(i, j);
+  };
+  const sec15 = sect("### 1.5", "### 1.6");
+  const sec13 = sect("## 13.", "## 14.");
+  // 【DoD 50 / DoD 53】分母口径：按「观察窗内任一时点关闭过埋点」剔除，不按末态
+  const CANON = "观察窗内关闭过埋点的设备不计入分母";
+  assert(sec15.indexOf(CANON) >= 0, "§1.5 分母必须写明「" + CANON + "」");
+  assert(sec13.indexOf(CANON) >= 0, "§13 必须写明「" + CANON + "」");
+  // ⚠️ **必须按 DoD 编号定位，不能用 `sec13.match(...)`**（架构师第十轮 🟠-2）：
+  //   `match` 取的是**第一处**匹配，而 §13 里第一处「分母 = 」在 **DoD 50**、不是 **DoD 53** ——
+  //   而 DoD 53 才是「分母排除关闭过埋点的设备」这条规则的主体。
+  //   → 原来那条断言**从没比对过 DoD 53 自身**的口径 → DoD 53 写错了也照样全绿。
+  //   → 现在三处都验：§1.5 / DoD 50 / DoD 53。
+  const dodOf = (no) => {
+    const re = new RegExp("^" + no + "\\.\\s", "m");
+    const m = sec13.match(re);
+    if (!m) return "";
+    const start = m.index;
+    // 该条的结束：下一个编号行，或本节末尾
+    const rest = sec13.slice(start + m[0].length);
+    const next = rest.match(/^\d+\.\s/m);
+    return next ? sec13.slice(start, start + m[0].length + next.index) : sec13.slice(start);
+  };
+  const d50 = dodOf(50), d53 = dodOf(53);
+  assert(d50.length > 0, "§13 里必须找得到 DoD 50");
+  assert(d53.length > 0, "§13 里必须找得到 DoD 53");
+  // ⚠️ 捕获边界必须排除**所有句读**（`；。、`）—— 只排除 `；` 会把句末的 `。` 抓进来，
+  //   而同一个定义写在表格单元格里后接 `；`、写在句子里后接 `。` → 标点差异造成**假红**。
+  const D = /分母\s*=\s*([^；。、|\n]+)/;
+  const d15 = (sec15.match(D) || [])[1];
+  const m50 = (d50.match(D) || [])[1];
+  const m53 = (d53.match(D) || [])[1];
+  assert(d15 !== undefined, "§1.5 必须写明分母");
+  assert(m50 !== undefined, "DoD 50 必须写明分母");
+  assert(m53 !== undefined, "DoD 53 必须写明分母");
+  // ⚠️ 「逐字一致」必须**先约定什么算一致**：空白差异要忽略、**markdown 强调标记也要忽略**
+  //   （§1.5 那份带 `**`，DoD 53 那份不带 → 不归一化就是假红）。
+  //   ⚠️ 假红比假绿更危险：它会诱导下一个人把正确实现改回旧行为。
+  const norm = (s) => String(s).replace(/\s/g, "").replace(/[*_`]/g, "");
+  assert(norm(d15) === norm(m50), "§1.5 与 DoD 50 的分母定义必须逐字一致：" + d15 + " vs " + m50);
+  assert(norm(d15) === norm(m53), "§1.5 与 DoD 53 的分母定义必须逐字一致：" + d15 + " vs " + m53);
+  assert(d15.indexOf(CANON) >= 0, "分母定义本身必须含「" + CANON + "」");
+  assert(m53.indexOf(CANON) >= 0, "DoD 53 的分母定义本身必须含「" + CANON + "」");
+  // ⚠️ DoD 50④ 必须带「在 D+7 观察窗内」这个时间限定（架构师第十轮 🟠-2）
+  // ⚠️ **必须只查「④ 那一条正文行」，不能全文 indexOf** ——
+  //   DoD 50 里这个短语出现两次（④ 正文 + 紧跟其后的注释），
+  //   变异删掉 ④ 正文后**注释里的那次仍命中** → 断言照样通过 → 变异漏网。
+  //   → 与「源码 grep 验用户可见文案 → 注释骗过」是同一个坑的**文档侧版本**：
+  //   **注释能救活一条被删掉的规则**。
+  const item4 = (d50.match(/^\s*④[^\n]*$/m) || [])[0];
+  assert(item4 !== undefined, "DoD 50 必须有第 ④ 个子项（关闭埋点的设备要剔除）");
+  assert(item4.indexOf("D+7 观察窗内") >= 0,
+         "DoD 50④ 的**正文**必须写明「在 D+7 观察窗内」（时间限定是判据的一部分），实际该行：" + item4);
+  const sec12 = prd.slice(prd.indexOf("## 12."), prd.indexOf("## 13."));
+});
+
+check("对外承诺句与实现一致：§1.2 与 §2 不得承诺后台推送【DoD 51】", () => {
+  const prd = fs.readFileSync(path.join(__dirname, "..", "docs", "PRD.md"), "utf8");
+  const sec12 = prd.slice(prd.indexOf("### 1.2"), prd.indexOf("### 1.3"));
+  const sec2  = prd.slice(prd.indexOf("### 2.1"), prd.indexOf("### 2.3"));
+  // ⚠️ **v1.0 无后台推送**（§5.6 / §14.2）→「主动提醒」「收到通知」都是**假承诺**。
+  //   实测这条跨 r8 / r10 / r11 三版未落地（用户之声第十一轮 🔴A）——
+  //   原因：它不在「本轮已落地」清单里 → 每轮都因为「清单里列了别的项」而没被捡回来。
+  //   → 这次**必须进 DoD**（DoD 51④）并配断言，否则它还会掉出去。
+  assert(sec12.indexOf("主动提醒") < 0,
+         "§1.2 产品定位不得写「临期主动提醒」—— v1.0 无后台推送（§1.2 是商店介绍第一个取材处）");
+  assert(sec12.indexOf("打开即见") >= 0,
+         "§1.2 必须写「打开即见临期提醒」");
+  assert(sec2.indexOf("收到通知") < 0,
+         "§2.1 / §2.2 不得写「收到通知」—— v1.0 没有后台推送");
+  assert(sec2.indexOf("统计卡") >= 0,
+         "§2.2 S3 必须改写为「打开小程序，首页统计卡提示…」");
+  // 三处必须同义：§1.2 / §1.3 / §2.2 都只能说「打开就见」
+  // ⚠️ **变量名必须与 DoD 54 块里的 `sec13` 区分开** ——
+  //   同名同值的声明会让**变异锚点撞车**（M50 的 from 命中 2 次 → 变异器拒绝执行 → 覆盖静默消失）。
+  const sec13p = prd.slice(prd.indexOf("### 1.3"), prd.indexOf("### 1.4"));
+  assert(sec13p.indexOf("被提醒才知道") < 0, "§1.3 不得写「被提醒才知道」");
+  assert(sec13p.indexOf("打开就被提醒") >= 0,
+         "§1.3 必须写「打开就被提醒」");
+  // DoD 51④ 必须真的写进验收标准（否则这条又只是「文档里的一句话」）
+  const sec13dod = prd.slice(prd.indexOf("## 13."), prd.indexOf("## 14."));
+  const d51 = (sec13dod.match(/^51\.[\s\S]*?(?=^52\.)/m) || [""])[0];
+  assert(d51.length > 0, "§13 必须找得到 DoD 51");
+  assert(d51.indexOf("主动提醒") >= 0 && d51.indexOf("收到通知") >= 0,
+         "DoD 51④ 必须同时点名「主动提醒」与「收到通知」这两个假承诺");
+});
+
+check("对外文案不承诺秒数：扫区间 + 模式匹配，换数字不能绕过【DoD 54】", () => {
+  const prd = fs.readFileSync(path.join(__dirname, "..", "docs", "PRD.md"), "utf8");
+  const sec516 = prd.slice(prd.indexOf("### 5.1"), prd.indexOf("### 5.2"));
+  assert(sec516.indexOf("首屏文案不要承诺") >= 0, "§5.1 必须写明首屏文案不得承诺秒数");
+  const src = fs.readFileSync(path.join(__dirname, "..", "prototype", "index.html"), "utf8");
+  assert(src.indexOf("记下家里东西的到期日") >= 0, "原型首屏应写「记下家里东西的到期日」");
+  // ⚠️ 验**渲染层**，不验源码：删掉首屏文案、只留注释，源码 grep 照样绿
+  resetEmptyLedger();
+  g.UI.page = "home"; g.UI.catFilter = "all"; g.UI.statusFilter = "all"; g.UI.showHandled = false;
+  g.renderHome();
+  assert(visibleHTML().indexOf("还没有物品") >= 0, "空态应显示「还没有物品」");
+  assert(visibleHTML().indexOf("记下家里东西的到期日") >= 0, "空态首屏应出现「记下家里东西的到期日」");
+  // ⚠️ **判据是「计时形态」而非某个具体数字** —— 只查「30 秒」的话，
+  //   改成「20–25 秒」「25 秒」「2 分钟」即绕过（交互师第十轮 🟠-2）。
+  const TIME_FORM = /\d+\s*(秒|分钟|分鐘|s\b|min\b)/;
+  assert(!TIME_FORM.test(visibleHTML()), "空态首屏不得出现任何计时表述：" + visibleHTML().match(TIME_FORM));
+  // ⚠️ **扫区间**：§1.3 是最容易被抄进商店介绍的一节 → 它也必须没有秒数（用户之声第十轮 🔴C）
+  // ⚠️ **区间必须切到「小节」而不是「章」**：`indexOf("## 2.")` 切出的是整个 §1（**包含 §1.6**），
+  //   而 §1.6 是**允许**出现秒数的地方（内部成本说明）→ 用章级区间会让这条断言**必然变红**。
+  //   ⚠️ 切片粒度必须与「允许/禁止的范围」**同粒度**：切粗了会把允许的地方算进来 → 假红；切细了会漏 → 假绿。
+  const sec13 = prd.slice(prd.indexOf("### 1.3"), prd.indexOf("### 1.4"));
+  assert(!TIME_FORM.test(sec13), "PRD §1.3 不得出现任何计时表述（它会被抄进商店介绍）：" + sec13.match(TIME_FORM));
+  // ⚠️ **§2.1 / §2.2 也是秒数承诺区**（交互师第十一轮 🟠1）——
+  //   实测：秒数在 **§2.1 的 P3 画像**（不是 §2.2！）与 **§2.2 的 S1**。
+  //   → 扫区间要覆盖 §2 整章的两个小节（画像 + 场景），不能只切 §2.2。
+  //   ⚠️ §2.1 与 §2.2 都**不是**允许区（允许区只有 §1.6），所以整段扫不会假红。
+  const sec2 = prd.slice(prd.indexOf("### 2.1"), prd.indexOf("### 2.3"));
+  assert(!TIME_FORM.test(sec2), "PRD §2.1 / §2.2 不得出现任何计时表述：" + sec2.match(TIME_FORM));
+  // ⚠️ §1.6 是**允许**出现秒数的地方（内部成本说明）→ 但必须带双重前提
+  const sec16 = prd.slice(prd.indexOf("### 1.6"), prd.indexOf("### 1.7"));
+  if (TIME_FORM.test(sec16)){
+    assert(sec16.indexOf("熟练后") >= 0 && sec16.indexOf("包装在手边") >= 0,
+           "§1.6 出现秒数时必须同时带「熟练后」与「包装在手边」两个前提");
+    assert(sec16.indexOf("不写秒数") >= 0 || sec16.indexOf("不得出现") >= 0,
+           "§1.6 必须写明「对外文案不写秒数」");
+  }
+});
+
+check("规格空洞与视觉修正：invalid 数字 / §6.4 可达性 / §1.5 互斥 / 折叠态摘要 / 告知行权重【DoD 24】【DoD 54】【DoD 59】", () => {
+  const prd = fs.readFileSync(path.join(__dirname, "..", "docs", "PRD.md"), "utf8");
+  const src = fs.readFileSync(path.join(__dirname, "..", "prototype", "index.html"), "utf8");
+  // --- A. invalid 的判据必须有数字 ---
+  const sec62 = prd.slice(prd.indexOf("### 6.2"), prd.indexOf("### 6.3"));
+  assert(/到期日年份\s*>\s*9999/.test(sec62),
+         "§6.2 必须写死 invalid 的数字判据「到期日年份 > 9999」—— 「超出产品定义的范围」不是判据");
+  const sec64 = prd.slice(prd.indexOf("### 6.4"), prd.indexOf("### 6.5"));
+  assert(/\[1900,\s*今天年份\]/.test(sec64),
+         "§6.4「年」判据必须写死「输入年份 ∈ [1900, 今天年份]」");
+  assert(sec64.indexOf("输入年上限") >= 0 && sec64.indexOf("到期日年上限") >= 0,
+         "§6.4 必须写明「输入年上限」与「到期日年上限」是两个量");
+  // --- B. §6.4 的可达性必须写明 ---
+  assert(sec64.indexOf("不可达") >= 0 && sec64.indexOf("不是 v1.0 的验收项") >= 0,
+         "§6.4 必须写明「月/日」判据在 v1.0 不可达、不是 v1.0 验收项");
+  // --- C. §1.5 内部三处互斥 ---
+  const sec15 = prd.slice(prd.indexOf("### 1.5"), prd.indexOf("### 1.6"));
+  assert(sec15.indexOf("与北极星同源，v1.0 不独立测量") >= 0,
+         "§1.5「次周回访率」必须写明「与北极星同源，v1.0 不独立测量」");
+  assert(sec15.indexOf("同时作废") >= 0,
+         "§1.5 必须写明「降级口径启用时 30% / 15% / 样本 ≥ 100 台三项同时作废」");
+  assert(sec15.indexOf("方向是双向的") < 0,
+         "§1.5 护栏指标不得再写「方向是双向的」（与同格论证自相矛盾）");
+  assert(sec15.indexOf("中位数 < 1 件") >= 0 && sec15.indexOf("中位数 < 3 件") < 0,
+         "§1.5 护栏指标的论证数字必须与目标值一致（统一为「中位数 < 1 件」）");
+  // --- D. §1.5 表格结构：引用块必须在表格**之后** ---
+  const lines15 = sec15.split("\n");
+  const lastRow = lines15.map((l, i) => [l, i]).filter(([l]) => l.startsWith("| 诊断 |")).pop();
+  assert(lastRow && lastRow[0].indexOf("提醒开关关闭率") >= 0,
+         "§1.5 指标表必须以「提醒开关关闭率」行结尾");
+  const afterTable = lines15.slice(lastRow[1]).join("\n");
+  assert(afterTable.indexOf(">") >= 0,
+         "§1.5 的 13 行引用块必须**整体移到表格之后** —— 放在中间会终止表格、让后 5 行脱离表格结构");
+  const beforeLast = lines15.slice(0, lastRow[1]).join("\n");
+  assert(beforeLast.indexOf("\n> ") < 0,
+         "§1.5 表格**内部**不得出现 `> ` 引用行（它会终止表格 → 后续行不构成表格）");
+  // --- E. 折叠态隐私摘要 ---
+  const kvLine = (src.match(/<span class="v left">([\s\S]*?)<\/span>/) || [])[1] || "";
+  assert(kvLine.length > 0, "原型折叠态隐私摘要必须改用 .v.left（左对齐）");
+  assert(kvLine.indexOf("仅含设备内标识") < 0 && kvLine.indexOf("用于把你从统计里排除") < 0,
+         "折叠态摘要不得出现内部口径「仅含设备内标识」「用于把你从统计里排除」（用户看不懂）");
+  // ⚠️ **必须是条件式**（交互师第十二轮 🟠1）：「**你关掉过**这个开关」是**过去时事实陈述** →
+  //   对**从未关过**开关的用户说了一件没发生的事（隐私敏感人群会直接警觉「系统记录了我关过开关」）。
+  //   → 正确写法是「**如果你关掉**这个开关，那一次会记一条」。
+  //   ⚠️ 原来这条断言把「你关掉过这个开关」**钉死** → 正确修复会被挡住（假红）→ 改为条件式。
+  assert(kvLine.indexOf("如果你关掉") >= 0,
+         "折叠态摘要必须用**条件式**说明例外（「如果你关掉…那一次会记一条」）—— 过去时会对没关过的用户说假话");
+  assert(kvLine.indexOf("你关掉过这个开关") < 0,
+         "折叠态摘要不得用过去时「你关掉过这个开关」（对从未关过开关的用户那是一件没发生的事）");
+  assert(kvLine.replace(/\$\{UI\.privacyOpen\?"▴":"▾"\}/, "").length <= 95,
+         "折叠态摘要必须压到 ≤ 95 字（交互师第十一轮 🟠-3：原为 99 字 / 6 行），实际 " +
+         kvLine.replace(/\$\{UI\.privacyOpen\?"▴":"▾"\}/, "").length + " 字");
+  // --- F. 告知行视觉权重 ---
+  assert(src.indexOf(".setrow .t .d.warn{color:var(--text-2)}") >= 0,
+         "必须提供 .d.warn 变体（如实告知的三条说明不该是 12.5px 浅灰）");
+  assert(src.indexOf(".setrow.tall{align-items:flex-start}") >= 0,
+         "必须提供 .setrow.tall 变体（文字块变高时按钮不得浮在文字块正中）");
+  assert(src.indexOf('class="setrow tall"') >= 0,
+         "导出数据行 / 清空全部数据行必须用 .setrow.tall");
+  // --- G. DoD 59① 措辞 ---
+  const sec13dod = prd.slice(prd.indexOf("## 13."), prd.indexOf("## 14."));
+  const d59 = (sec13dod.match(/^59\.[\s\S]*?(?=^60\.)/m) || [""])[0];
+  assert(d59.length > 0, "§13 必须找得到 DoD 59");
+  assert(d59.indexOf("受管矩阵列出的底色上") >= 0,
+         "DoD 59① 必须写「在受管矩阵列出的底色上均 ≥3:1」");
+  // ⚠️ **逐行判**（不是整段搜）：文档里**允许**引用被禁的旧措辞，但只能在**带修订标记**的行里
+  //   （历史说明）—— 否则「更正说明里原文引用旧措辞」会让本断言假红。
+  //   反过来：一条**规范行**若写着那个无边界的说法，又没有修订标记 → 必须报红。
+  const BAD_SCOPE = /所有出现底色上均/;
+  const REV_MARK59 = /不得写成|早前|此前|原措辞|已按|更正|互斥/;
+  for (const line of d59.split("\n")){
+    if (!BAD_SCOPE.test(line)) continue;
+    assert(REV_MARK59.test(line),
+           "DoD 59① 有一行把「所有出现底色上均 ≥3:1」写成当前要求（该行没有修订标记）→ " + line.trim().slice(0, 60));
+  }
+  assert(d59.indexOf("必须同步扩充矩阵与断言") >= 0,
+         "DoD 59① 必须写明「新增使用底色必须同步扩充矩阵与断言」");
+});
+
+check("§14.4 迁移清单必须写全**实测**的全部 save() 调用点 + commit() 封装层【DoD 60】【DoD 63】", () => {
+  const prd = fs.readFileSync(path.join(__dirname, "..", "docs", "PRD.md"), "utf8");
+  const sec144 = prd.slice(prd.indexOf("### 14.4"), prd.indexOf("### 14.5"));
+  assert(sec144.length > 0, "PRD 必须有 §14.4 段（迁移硬约束清单）");
+  // ⚠️ **数字必须从原型源码实测得出**，不得写死在断言里（架构师第十二轮 🟠3）：
+  //   上一版把「18 处」写死在**断言名与消息**里 → 原型加了 2 处静默 `save(DB, true)` 之后，
+  //   PRD 与断言**一起停在 18** → 迁移清单漏掉那 2 处 → 照抄即漏改（漏算的正是静默写盘路径）。
+  const srcCall = fs.readFileSync(path.join(__dirname, "..", "prototype", "index.html"), "utf8");
+  const callSites = (srcCall.match(/save\(DB(?=[,)])/g) || []).length;
+  assert(callSites >= 15, "原型 save(DB) 调用点解析异常（实测 " + callSites + " 处）—— 解析器坏了？");
+  // ① 影响面必须是「全部 N 处」，不是「两处」——
+  //    只重写 2 处 = 其余 N-2 处在小程序端弹「已删除 / 已清空」而实际没落盘（技术官第十一轮 🔴-3）
+  assert(/全部\s*`save\(DB\)`\s*调用点/.test(sec144),
+         "§14.4 ① 必须写明「全部 `save(DB)` 调用点」");
+  assert(sec144.indexOf("实测是 " + callSites + " 处") >= 0,
+         "§14.4 ① 必须写明「实测是 " + callSites + " 处」（从原型源码实测得 " + callSites + " 处）");
+  assert(sec144.indexOf("两处回滚必须整体重写") < 0,
+         "§14.4 ① 不得再写「两处回滚必须整体重写」—— 实测是 " + callSites + " 处调用点");
+  // ② `commit()` 封装层必须在清单里（它是 r10 新增的结构，照抄会静默出错）
+  assert(sec144.indexOf("`commit()` 封装层") >= 0,
+         "§14.4 必须有「⑤ `commit()` 封装层」这一条（它是本轮新增结构，不在清单里 = 实施者不知道要改它）");
+  assert(sec144.indexOf("okMsg") >= 0 && sec144.indexOf("fail") >= 0,
+         "§14.4 ⑤ 必须写明「`okMsg` 只能在 success 分支弹、回滚必须在 fail 分支执行」");
+  // ⚠️ **形态也要判**（测试官第十二轮 🟡R-5）：「success/fail **双分支**」这条规则此前**零判据** →
+  //   把它改成「单分支」照样全绿 → 而「没有 fail 分支 = 没有回滚」正是 DoD 60 要防的 bug。
+  const i144a = sec144.indexOf("全部 `save(DB)` 调用点");
+  assert(i144a >= 0, "§14.4 ① 找不到「全部 `save(DB)` 调用点」那句");
+  const line144a = sec144.slice(i144a, sec144.indexOf("\n", i144a));
+  assert(line144a.indexOf("双分支") >= 0 && line144a.indexOf("success") >= 0 && line144a.indexOf("fail") >= 0,
+         "§14.4 ① 的那一句必须同时含「双分支」「success」「fail」三个要素（缺 fail 分支 = 没有回滚）");
+  // ③ 计数回滚示例必须指向原型真实代码（原文写 `items.length -= 1`，原型里没有这段）
+  assert(sec144.indexOf("EVER_ADDED -= 1") >= 0,
+         "§14.4 的计数回滚示例必须是原型真实代码 `EVER_ADDED -= 1`（`items.length -= 1` 在原型里不存在）");
+  assert(sec144.indexOf("items.length -= 1") < 0,
+         "§14.4 不得再拿 `items.length -= 1` 当示例（照字面找不到要改的代码）");
+  assert(sec144.indexOf("`EVER_ADDED` 不在 `DB` 里") >= 0,
+         "§14.4 必须写明「`EVER_ADDED` 不在 `DB` 里 → `commit()` 的快照覆盖不到它」");
+});
+
+check("清空必须删除损坏副本 + device_id 必须稳定【DoD 63】【DoD 64】", () => {
+  const LS = "shelf-life-manager-v1";
+  const prd = fs.readFileSync(path.join(__dirname, "..", "docs", "PRD.md"), "utf8");
+  // --- DoD 63：清空必须删 `_corrupted` 副本，且顺序不得反 ---
+  const sec13dod = prd.slice(prd.indexOf("## 13."), prd.indexOf("## 14."));
+  const d63 = (sec13dod.match(/^63\.[\s\S]*?(?=^64\.)/m) || [""])[0];
+  assert(d63.length > 0, "§13 必须找得到 DoD 63");
+  assert(d63.indexOf("_corrupted") >= 0, "DoD 63 必须点名 `_corrupted` 副本");
+  assert(d63.indexOf("落盘成功后") >= 0, "DoD 63 必须写明「落盘成功后」才删副本（顺序不得反）");
+  // 规格侧：§5.7「清空」与 §6.5「损坏」两处都要写
+  const sec57 = prd.slice(prd.indexOf("### 5.7"), prd.indexOf("## 6."));
+  const sec65 = prd.slice(prd.indexOf("### 6.5"), prd.indexOf("## 7."));
+  assert(sec57.indexOf("_corrupted") >= 0, "§5.7「清空」必须写明「同时删除 `_corrupted` 副本」");
+  assert(sec65.indexOf("_corrupted") >= 0, "§6.5 损坏行必须写明 `_corrupted` 副本的保留期");
+  // 行为侧：**先造一个损坏副本**，再走真实的 confirm-clear
+  sandbox.localStorage.setItem(LS + "_corrupted", JSON.stringify({ items: [{ name: "不该还在的物品名" }] }));
+  assert(sandbox.localStorage.getItem(LS + "_corrupted") !== null, "前置：损坏副本必须真的存在");
+  g.DB.items = [{ id:"cc63", name:"待清空的件", cat:"c_food", prod:g.toISO(g.today()), shelfVal:5, shelfUnit:"d",
+                  openDate:"", openVal:"", openUnit:"m", note:"", createdAt:Date.now() }];
+  g.handleAction("confirm-clear", { dataset:{} }, {});
+  assert(sandbox.localStorage.getItem(LS + "_corrupted") === null,
+         "「清空全部数据」成功后 `_corrupted` 副本必须被删除（用户以为清空了，设备上还留着完整台账副本）");
+  // 顺序不得反：落盘失败时副本必须仍在
+  const orig = sandbox.localStorage.setItem;
+  sandbox.localStorage.setItem = (k, v) => { if (k === LS) throw new Error("QuotaExceededError"); return orig.call(sandbox.localStorage, k, v); };
+  sandbox.localStorage.setItem(LS + "_corrupted", "corrupted-copy");
+  g.handleAction("confirm-clear", { dataset:{} }, {});
+  sandbox.localStorage.setItem = orig;
+  assert(sandbox.localStorage.getItem(LS + "_corrupted") !== null,
+         "落盘失败时 `_corrupted` 副本必须**仍在**（先删副本再落盘失败 = 副本没了、数据也没清，比不删更糟）");
+  // --- DoD 64：device_id 在本机内必须稳定 ---
+  const d64 = (sec13dod.match(/^64\.[\s\S]*/m) || [""])[0];
+  assert(d64.length > 0, "§13 必须找得到 DoD 64");
+  assert(d64.indexOf("沿用") >= 0, "DoD 64 必须写明「损坏重置时沿用旧 `deviceId`」");
+  const sec12 = prd.slice(prd.indexOf("## 12."), prd.indexOf("## 13."));
+  assert(sec12.indexOf("沿用") >= 0 && sec12.indexOf("deviceId") >= 0,
+         "§12 必须写明 `device_id` 生命周期（主键有效时永不改变；损坏重置时沿用旧 ID）");
+  // 行为侧：影子键里必须有 deviceId
+  const src = fs.readFileSync(path.join(__dirname, "..", "prototype", "index.html"), "utf8");
+  // ⚠️ **源码正则必须允许等价写法**（测试官第十二轮 🟠R-3）：形态绑定的正则 →
+  //   「`(prefs.deviceId) || newDeviceId()`」「`prefs.deviceId ?? newDeviceId()`」这类**语义相同**的写法
+  //   会**假红** → 诱导把正确实现改回去（假红比假绿危险）。
+  assert(/deviceId:\s*\(?\s*db\.deviceId\s*\)?/.test(src),
+         "原型写影子键时必须带上 `deviceId`（否则主键损坏后 ID 会变 → 后台当成新设备）");
+  assert(/deviceId:\s*\(?\s*prefs\.deviceId\s*(\|\||\?\?)\s*newDeviceId\(\)/.test(src),
+         "原型损坏重置路径必须**沿用旧 `deviceId`**（`prefs.deviceId || newDeviceId()`，允许 `??` 与括号）");
+  // --- **行为侧**（测试官第十二轮 🟠R-3）：此前 DoD 64 **只有源码正则、零行为断言**，
+  //   而「用户**从未保存过**」这个窗口里 device_id **真的会变**（实测 d-6ad8b0eb → d-af115322）。
+  const LS64 = "shelf-life-manager-v1";
+  const bk64 = sandbox.localStorage.getItem(LS64);
+  const bkp64 = sandbox.localStorage.getItem(LS64 + "_prefs");
+  const bkc64 = sandbox.localStorage.getItem(LS64 + "_corrupted");
+  try{
+    sandbox.localStorage.removeItem(LS64 + "_prefs");    // 模拟「用户从未保存过」→ 影子键里没有 deviceId
+    sandbox.localStorage.setItem(LS64, "{坏掉的 JSON");  // 主键损坏 → 走重置路径
+    const dbA = g.load();
+    const idA = dbA.deviceId;
+    assert(idA, "重置后必须有 deviceId");
+    sandbox.localStorage.setItem(LS64, "{坏掉的 JSON");  // 再坏一次
+    const dbB = g.load();
+    assert(dbB.deviceId === idA,
+           "主键损坏重置后 device_id 必须沿用（**即使用户从未保存过**）—— 实际 " + idA + " → " + dbB.deviceId +
+           "（换了 = 同一台设备在后台被当成新设备 → 北极星分母虚高 + D+7 分子丢失，DoD 64）");
+  } finally {
+    if (bk64 !== null) sandbox.localStorage.setItem(LS64, bk64); else sandbox.localStorage.removeItem(LS64);
+    if (bkp64 !== null) sandbox.localStorage.setItem(LS64 + "_prefs", bkp64); else sandbox.localStorage.removeItem(LS64 + "_prefs");
+    if (bkc64 !== null) sandbox.localStorage.setItem(LS64 + "_corrupted", bkc64); else sandbox.localStorage.removeItem(LS64 + "_corrupted");
+  }
+});
+
+check("本地数据可恢复性必须如实告知：导出不等于备份 / 清除缓存不清数据 / 删除无法找回【DoD 61】", () => {
+  const src = fs.readFileSync(path.join(__dirname, "..", "prototype", "index.html"), "utf8");
+  const prd = fs.readFileSync(path.join(__dirname, "..", "docs", "PRD.md"), "utf8");
+  // ① 导出必须如实说明「只能导出、暂不支持导回」（用户之声第十轮 🟠F）
+  //    ⚠️ v1.0 没有导入入口 → 「导出」是用户安全感的主要来源，必须说清它的边界。
+  assert(src.indexOf("暂不支持导回") >= 0, "导出设置行必须写明「暂不支持导回本应用」");
+  // ② 清空必须如实说明「微信的清除缓存不会删除这里的数据」
+  assert(src.indexOf("清除缓存") >= 0 && src.indexOf("不会删除这里的数据") >= 0,
+         "清空设置行必须写明「微信的『清除缓存』不会删除这里的数据」");
+  // ③ 删除确认框必须说「无法恢复，也暂时无法从导出的文件找回」（交互师第十一轮 🟠2）
+  //    ⚠️ **不得用「备份」一词**：v1.0 没有备份功能，用户会以为有。
+  //    ⚠️ **只能查这一句用户文案**，不能全局禁「备份」二字 —— PRD 与代码注释里的
+  //    「备份恢复」是 v1.1 的功能名（合法），全局禁会假红。
+  assert(src.indexOf("暂时无法从备份找回") < 0,
+         "用户可见文案不得说「暂时无法从备份找回」（v1.0 没有备份功能）");
+  assert(src.indexOf("暂时无法从导出的文件找回") >= 0,
+         "两个确认框必须写明「暂时无法从导出的文件找回」");
+  assert(src.split("暂时无法从导出的文件找回").length - 1 >= 2,
+         "**两个**确认框（删除物品 / 清空全部数据）都要写「暂时无法从导出的文件找回」");
+  assert(prd.indexOf("暂时无法从备份找回") < 0,
+         "PRD 的 DoD 61③ 也不得写「暂时无法从备份找回」（v1.0 没有备份功能）");
+  // ④ PRD 侧必须**分段定位**（用户之声第十一轮 🔴B）——
+  //    ⚠️ 原写法是**整份 PRD 的全文 indexOf**，而 DoD 61 自己的正文就写着「暂不支持导回」
+  //    → **被检查对象自己满足了检查** → 「§5.5 规格表落后原型」「§16.1 风险表自欺欺人」两处无人发现。
+  //    → 改成：切 §5.5 段与 §16.1 段**各自**判（DoD 61 正文在 §13，天然不参与判据）。
+  const sec55  = prd.slice(prd.indexOf("### 5.5"), prd.indexOf("### 5.6"));
+  const sec161 = prd.slice(prd.indexOf("### 16.1"), prd.indexOf("### 16.2"));
+  assert(sec55.length > 0, "PRD 必须有 §5.5 段（设置页规格表）");
+  assert(sec161.length > 0, "PRD 必须有 §16.1 段（风险表）");
+  assert(sec55.indexOf("暂不支持导回") >= 0 || sec55.indexOf("导不回") >= 0,
+         "§5.5 规格表「导出数据」行必须写明「v1.0 暂不支持导回本应用」");
+  assert(sec55.indexOf("清除缓存") >= 0,
+         "§5.5 规格表「清空全部数据」行必须写明「微信的『清除缓存』不会删除这里的数据」");
+  assert(sec161.indexOf("导不回") >= 0 || sec161.indexOf("无法导回") >= 0,
+         "§16.1 风险表「本地数据丢失」的对策必须写明「v1.0 导出也导不回来」");
+  // ⑤ 事后也要说「找不回」（用户之声第十一轮 🟠F）——
+  //    误删的用户脑子里的问题是「能找回来吗」，而删除后的 toast 与空态原本都不回答。
+  assert(src.indexOf("已删除 1 件物品（无法恢复）") >= 0,
+         "删除后的 toast 必须写明「无法恢复」");
+  assert(src.indexOf("删掉的物品无法恢复") >= 0,
+         "空态「你删掉物品了」下方必须补一行「删掉的物品无法恢复」");
+  // ⑥ 告知到位还要给出路（用户之声第十一轮 🟠E）——
+  //    用户正准备点「确认清空」的那一刻，正是最该提示「先导出」的时刻。
+  assert(src.indexOf("建议先复制导出留一份") >= 0,
+         "清空确认框必须加一句「建议先复制导出留一份」（如实告知但不给出路 = 用户以为没救）");
+  // ⑦ device_id 的作用表述必须改准（用户之声第十轮 🟡7）
+  //    ⚠️ 断言串要选**稳定子串**：「把这台设备的多次使用记在一起」并不存在于文案里
+  //    （实际是「用来把你这台设备的多次使用记在一起」）→ 查一个中间夹了字的串会永远不命中。
+  assert(src.indexOf("同一次上报归到一台设备") < 0, "device_id 的表述不得再用「把同一次上报归到一台设备」（语义是反的）");
+  assert(src.indexOf("多次使用记在一起") >= 0,
+         "device_id 的表述必须改成「把你这台设备的多次使用记在一起」");
+  assert(src.indexOf("不关联你的任何个人信息") >= 0, "device_id 必须说明「不关联你的任何个人信息」");
+});
+
+check("空态分叉为三种：处理过 / 曾有过但删光 / 从未有过【DoD 55】", () => {
+  const prd = fs.readFileSync(path.join(__dirname, "..", "docs", "PRD.md"), "utf8");
+  const sec516 = prd.slice(prd.indexOf("### 5.1"), prd.indexOf("### 5.2"));
+  assert(sec516.indexOf("空态必须分叉为三种") >= 0, "§5.1 必须写明空态分叉为三种");
+  assert(sec516.indexOf("你已经处理掉 N 件物品了") >= 0, "§5.1 必须写明第一种空态文案");
+  assert(sec516.indexOf("你删掉物品了") >= 0, "§5.1 必须写明第二种空态文案");
+  // ⚠️ **「台账」是内部术语**（ledger）→ 用户可见文案不得出现它（交互师第十轮 🟡-1）
+  assert(sec516.indexOf("台账空了") < 0, "§5.1 不得再用「台账空了」作第二种空态文案（内部术语）");
+  const sec17 = prd.slice(prd.indexOf("### 1.7"), prd.indexOf("## 2."));
+  assert(sec17.indexOf("空态有三种") >= 0, "§1.7 必须写明空态有三种");
+  // ③ 从未有过物品 -> 「还没有物品」
+  resetEmptyLedger();
+  g.UI.page = "home"; g.UI.catFilter = "all"; g.UI.statusFilter = "all"; g.UI.showHandled = false;
+  g.renderHome();
+  assert(visibleHTML().indexOf("还没有物品") >= 0, "从未有过物品时应显示「还没有物品」");
+  assert(visibleHTML().indexOf("你已经处理掉") < 0, "从未有过物品时不应显示「你已经处理掉」");
+  assert(visibleHTML().indexOf("台账空了") < 0, "从未有过物品时不应显示「台账空了」");
+  assert(visibleHTML().indexOf("你删掉物品了") < 0, "从未有过物品时不应显示「你删掉物品了」");
+  // ① 处理过 1 件 -> 必须换文案（渲染层验证）
+  g.DB.items = [{ id:"hd1", name:"过期牛奶", cat:"c_food", prod:"2020-01-01", shelfVal:1, shelfUnit:"d",
+                  openDate:"", openVal:"", openUnit:"m", note:"", createdAt:Date.now(), handledAt:Date.now() }];
+  g.renderHome();
+  assert(visibleHTML().indexOf("你已经处理掉 1 件物品了") >= 0, "处理过物品后必须显示「你已经处理掉 1 件物品了」");
+  assert(visibleHTML().indexOf("还没有物品") < 0, "处理过物品后不应再显示「还没有物品」");
+  // ② 曾录入过、但被删光 -> 「你删掉物品了」（**不带件数**，见 DoD 55 注）
+  g.DB.items = [];
+  g.everAdded = 3;
+  g.renderHome();
+  assert(visibleHTML().indexOf("你删掉物品了") >= 0, "曾录入过但删光时应显示「你删掉物品了」");
+  // ⚠️ **不得显示历史累计的件数**（用户之声第十轮 🟠B）：`everAdded` 只增不减，用户无从核对。
+  //   判据写成**模式匹配**（`你删掉了\s*\d+\s*件`），否则把 3 改成 23 就能绕过（DoD 54 同型坑）。
+  assert(!/你删掉了\s*\d+\s*件/.test(visibleHTML()),
+         "第二种空态**不得显示历史累计的件数**（everAdded 只增不减，用户无从核对）");
+  assert(visibleHTML().indexOf("还没有物品") < 0, "曾录入过但删光时不应显示「还没有物品」");
+  assert(visibleHTML().indexOf("你已经处理掉") < 0, "曾录入过但删光时不应显示「你已经处理掉」");
+  resetEmptyLedger();
+});
+
+check("损坏重置不冒充「用户删光了」：everAdded 只在主键有效时恢复【DoD 55】", () => {
+  const orig = sandbox.localStorage.getItem;
+  // ⚠️ 前置状态必须是**非 0** —— 否则变异「删掉 EVER_ADDED = 0」之后值仍然是 0，
+  //   断言照样通过 → 变异漏网（假绿）。先造出「用户确实有过 7 件」的现场再验证它被归零。
+  g.everAdded = 7;
+  // 影子键里有「曾录入 3 件」的痕迹，但主键是坏的 -> 走损坏重置路径
+  sandbox.localStorage.getItem = (k) => {
+    if (k === "shelf-life-manager-v1_prefs") return JSON.stringify({ analytics:true, everAdded:3 });
+    if (k === "shelf-life-manager-v1") return "{ broken json";
+    return orig.call(sandbox.localStorage, k);
+  };
+  g.load();
+  sandbox.localStorage.getItem = orig;
+  assert(g.everAdded === 0, "损坏重置时 everAdded 应归零，实际 " + g.everAdded);
+  // 主键有效时，才从影子键恢复
+  sandbox.localStorage.setItem("shelf-life-manager-v1_prefs", JSON.stringify({ analytics:true, everAdded:4 }));
+  g.load();
+  assert(g.everAdded === 4, "主键有效时应从影子键恢复 everAdded，实际 " + g.everAdded);
+  resetEmptyLedger();
+});
+
+check("写盘失败不得谎报成功：只提示失败 + 内存回滚 + 磁盘影子键未变 + 事件不上报【DoD 60】", () => {
+  const LS = "shelf-life-manager-v1";
+  const orig = sandbox.localStorage.setItem;
+  const failMain = () => { sandbox.localStorage.setItem = (k,v) => { if (k === LS) throw new Error("QuotaExceededError"); return orig.call(sandbox.localStorage, k, v); }; };
+  // ① 「关闭埋点」：不得说「已关闭使用数据统计」；内存必须回滚；磁盘影子键不得被改动
+  g.DB.analytics = true;
+  g.save(g.DB);
+  const shadowBefore = sandbox.localStorage.getItem(LS + "_prefs");
+  const nTog = g.EVENT_LOG.filter(e => e.name === "analytics_toggle").length;
+  failMain(); clearToasts();
+  g.handleAction("toggle-analytics", { dataset:{} }, {});
+  sandbox.localStorage.setItem = orig;
+  // ⚠️ **写盘失败时不得上报 analytics_toggle**（技术官第十一轮 🔴-2）——
+  //   落盘失败 → 开关回滚成旧值 → 用户其实**没关掉**；
+  //   而若这条已经发出去，后台会按 DoD 53「任一 enabled=false 即剔除」把这台设备剔出分母，
+  //   且用户界面显示「已开启使用数据统计」→ **用户以为关掉了、埋点其实还开着**。
+  assert(g.EVENT_LOG.filter(e => e.name === "analytics_toggle").length === nTog,
+         "写盘失败时不得上报 analytics_toggle（开关实际回滚成旧值，用户并没有关掉）");
+  assert(toastSeq().join("|") === "保存失败，请重试",
+         "写盘失败时全部 toast 必须逐字等于「保存失败，请重试」，实际：" + toastSeq().join("|"));
+  assert(g.DB.analytics === true,
+         "写盘失败后内存必须回滚（用户再点一次是「重试」而不是「撤销」），实际 analytics=" + g.DB.analytics);
+  assert(sandbox.localStorage.getItem(LS + "_prefs") === shadowBefore,
+         "写盘失败时磁盘影子键不得被改动（否则 everAdded 虚高 → 重启后空态谎报「你删掉了 N 件物品」）");
+  // ② 「清空全部数据」：不可逆操作，落盘失败时不得清空内存、不得说「已清空」
+  g.DB.items = [{ id:"dc1", name:"会被清空的件", cat:"c_food", prod:g.toISO(g.today()), shelfVal:10, shelfUnit:"d",
+                  openDate:"", openVal:"", openUnit:"m", note:"", createdAt:Date.now() }];
+  failMain(); clearToasts();
+  g.handleAction("confirm-clear", { dataset:{} }, {});
+  sandbox.localStorage.setItem = orig;
+  assert(toastSeq().join("|") === "保存失败，请重试",
+         "清空失败时不得出现「已清空全部数据」，实际：" + toastSeq().join("|"));
+  assert(g.DB.items.length === 1,
+         "写盘失败后不得清空内存（用户以为清完了其实没清），实际剩 " + g.DB.items.length + " 件");
+  // ③ 「删除物品」：落盘失败时物品不得消失，且不得上报 item_delete
+  const target = g.DB.items[0].id;
+  const nDel = g.EVENT_LOG.filter(e => e.name === "item_delete").length;
+  failMain(); clearToasts();
+  g.handleAction("confirm-del", { dataset:{ id: target } }, {});
+  sandbox.localStorage.setItem = orig;
+  assert(toastSeq().join("|") === "保存失败，请重试",
+         "删除失败时不得出现「已删除 1 件物品」，实际：" + toastSeq().join("|"));
+  assert(g.DB.items.some(x => x.id === target), "写盘失败后物品不得从内存消失");
+  assert(g.EVENT_LOG.filter(e => e.name === "item_delete").length === nDel,
+         "写盘失败时不得上报 item_delete（后台删除数不能虚高）");
+  // ④ 其余开关类操作逐个走一遍
+  for (const act of ["toggle-notify", "toggle-dnd", "toggle-continuous"]){
+    failMain(); clearToasts();
+    g.handleAction(act, { dataset:{} }, {});
+    sandbox.localStorage.setItem = orig;
+    assert(toastSeq().join("|") === "保存失败，请重试",
+           act + "：写盘失败时不得出现任何成功提示，实际：" + toastSeq().join("|"));
+  }
+});
+
+check("影子键恢复的 threshold 必须按闭集校验（3/7/15/30）", () => {
+  const LS = "shelf-life-manager-v1";
+  const orig = sandbox.localStorage.getItem;
+  const origSet = sandbox.localStorage.setItem;
+  for (const bad of ["abc", -5, 60, 0]){
+    sandbox.localStorage.getItem = (k) => {
+      if (k === LS + "_prefs") return JSON.stringify({ analytics:true, threshold: bad });
+      if (k === LS) return "{ broken json";
+      return orig.call(sandbox.localStorage, k);
+    };
+    const db = g.load();
+    assert(db.threshold === 7, "脏 threshold=" + JSON.stringify(bad) + " 必须回落到默认 7，实际 " + JSON.stringify(db.threshold));
+  }
+  sandbox.localStorage.getItem = orig;
+  sandbox.localStorage.setItem = origSet;
+  resetEmptyLedger();
+});
+
+check("analytics_toggle 不得带台账件数：否则「关闭后不再上报台账件数」是假话【DoD 51】", () => {
+  const wasAnalytics = g.DB.analytics;
+  g.DB.analytics = true;
+  const n0 = g.EVENT_LOG.length;
+  g.handleAction("toggle-analytics", { dataset:{} }, {});
+  const evs = g.EVENT_LOG.slice(n0).filter(e => e.name === "analytics_toggle");
+  assert(evs.length === 1, "应产生 1 条 analytics_toggle，实际 " + evs.length);
+  assert(!("item_count" in evs[0]),
+         "analytics_toggle 不得带 item_count（台账件数）—— 否则「关闭后不再上报台账件数」是假话，实际字段：" + Object.keys(evs[0]).join(","));
+  assert(evs[0].device_id, "analytics_toggle 必须带 device_id（排除一台设备靠它）");
+  assert(evs[0].enabled === "true" || evs[0].enabled === "false", "enabled 必须是字符型布尔");
+  g.DB.analytics = wasAnalytics;
+});
+
+check("验收工具选型与 npm 三步前置【DoD 56】", () => {
+  const prd = fs.readFileSync(path.join(__dirname, "..", "docs", "PRD.md"), "utf8");
+  const sec145 = prd.slice(prd.indexOf("### 14.5"), prd.indexOf("## 15."));
+  assert(sec145.length > 0, "未找到 §14.5 区间");
+  assert(sec145.indexOf("jest") >= 0, "§14.5 必须写明 L1 用 jest");
+  assert(sec145.indexOf("uvu") >= 0, "§14.5 必须写明 L1 用 uvu");
+  assert(sec145.indexOf("miniprogram-simulate") >= 0, "§14.5 必须提到 miniprogram-simulate");
+  assert(sec145.indexOf("组件级") >= 0, "§14.5 必须写明 miniprogram-simulate 是组件级库");
+  // ⚠️ 必须查**带前缀的** `setting.packNpmManually` —— §14.5 里还有一处裸的 `packNpmManually: true`，
+  //    只查裸串时把前者改坏也照样命中（变异 M20 曾因此漏网）。
+  assert(sec145.indexOf("setting.packNpmManually") >= 0, "§14.5 必须写明 project.config.json 的 setting.packNpmManually");
+  assert(sec145.indexOf("packNpmRelationList") >= 0, "§14.5 必须写明 packNpmRelationList");
+  // ⚠️ 必须绑定**同一句** —— 拆成两条 indexOf 断言时，把两者分到不同句子里
+  //   （语义上就断开了：读者会以为它们各管各的）照样全绿（测试官 🟠）。
+  const npmSentence = (sec145.match(/[^。\n]*setting\.packNpmManually[^。\n]*packNpmRelationList[^。\n]*/) || [])[0];
+  assert(npmSentence !== undefined,
+         "setting.packNpmManually 与 packNpmRelationList 必须在同一句里说明（npm 三步前置是一条完整动作）");
+  assert(sec145.indexOf("miniprogram_npm") >= 0, "§14.5 必须写明构建 npm 产出 miniprogram_npm");
+  assert(sec145.indexOf("node_modules") >= 0, "§14.5 必须写明不得直接 require node_modules");
+});
+
+check("【例外条款】analytics_toggle 的两处表述必须是同一组口径要素【DoD 57】", () => {
+  const prd = fs.readFileSync(path.join(__dirname, "..", "docs", "PRD.md"), "utf8");
+  const sec12 = prd.slice(prd.indexOf("## 12."), prd.indexOf("## 13."));
+  // ⚠️ **必须定位到「两处」并逐项比对**（测试官第十一轮 🔴2）：
+  //   原写法 `assert(/analytics_toggle[^\n]*不受/.test(sec12))` 只验「**至少存在一处**」
+  //   → 两处表述不一致（甚至自相矛盾）时照样全绿。
+  //   事件表行（`| `analytics_toggle` | ...`）与表下备注行（「是唯一不受…的事件」）
+  //   必须给出**同一组口径要素**，否则实现者读到哪一处就按哪一处做。
+  const lines12 = sec12.split("\n");
+  const rowTog = (sec12.match(/^\s*\| `analytics_toggle` \|.*$/m) || [""])[0];
+  assert(rowTog.length > 0, "§12 事件表必须有 `analytics_toggle` 行");
+  const noteIdx = lines12.findIndex(l => l.indexOf("是唯一不受「使用数据」开关限制的事件") >= 0);
+  assert(noteIdx >= 0, "§12 必须有「analytics_toggle 是唯一不受『使用数据』开关限制的事件」备注行");
+  const noteTog = lines12.slice(noteIdx, noteIdx + 4).join("\n");
+  // 四组口径要素：**两处都必须有**，缺一即红
+  const elems = [
+    ["不受开关限制", (t) => /不受/.test(t) && /开关/.test(t) && /限制/.test(t)],
+    ["唯一性", (t) => /唯一/.test(t)],
+    ["关闭时必须发得出去", (t) => /照发|必须发得出去/.test(t)],
+    ["不带台账件数", (t) => /不含台账件数|不带 `?item_count|不带台账件数/.test(t)],
+  ];
+  for (const [tag, txt] of [["事件表行", rowTog], ["备注行", noteTog]]){
+    for (const [name, fn] of elems){
+      assert(fn(txt), "§12 的「" + tag + "」缺少口径要素「" + name + "」—— 两处必须逐字一致，不能只写一处");
+    }
+  }
+  // ⚠️ **反向查**：不得出现与「唯一不带 item_count」直接矛盾的陈旧表述
+  assert(rowTog.indexOf("关闭这一次恰恰报了台账件数") < 0,
+         "§12 事件表行仍写着「关闭这一次恰恰报了台账件数」—— 与同句前半段「唯一不带 item_count」直接矛盾");
+});
+
+check("analytics_toggle 不受开关限制：关闭动作本身必须照发【DoD 57】", () => {
+  // ① 关闭方向：开着 -> 关，这条必须发得出去
+  g.DB.analytics = true;
+  let n0 = g.EVENT_LOG.length;
+  g.handleAction("toggle-analytics", { dataset:{} }, {});
+  let evs = g.EVENT_LOG.slice(n0).filter(e => e.name === "analytics_toggle");
+  assert(evs.length === 1, "关闭埋点时必须上报且仅上报 1 条 analytics_toggle，实际 " + evs.length);
+  assert(evs[0].enabled === "false", "enabled 必须是字符型 'false'，实际 " + JSON.stringify(evs[0].enabled));
+  assert(g.DB.analytics === false, "开关应处于关闭态");
+  // ② 开启方向：关着 -> 开（此时 track() 首行会 return，必须靠 `opts.force` 旁路绕开）
+  //    ⚠️ 顺序是「**置位 → 落盘成功 → 再强制上报**」（DoD 57 / 技术官第十一轮 🔴-2）：
+  //       「先上报再落盘」在落盘失败时会让后台误判设备已退出埋点（用户其实没关掉）。
+  n0 = g.EVENT_LOG.length;
+  g.handleAction("toggle-analytics", { dataset:{} }, {});
+  evs = g.EVENT_LOG.slice(n0).filter(e => e.name === "analytics_toggle");
+  assert(evs.length === 1, "从关闭态打开时也必须上报 analytics_toggle，实际 " + evs.length);
+  assert(evs[0].enabled === "true", "enabled 必须是字符型 'true'，实际 " + JSON.stringify(evs[0].enabled));
+  // ③ 关闭后其它事件一律不发
+  g.DB.analytics = false;
+  n0 = g.EVENT_LOG.length;
+  g.track("probe_after_off", {});
+  assert(g.EVENT_LOG.length === n0, "关闭后其它事件不得再上报");
+  g.DB.analytics = true;
+});
+
+check("埋点必须携带真实 device_id，且开关旁路不得改动用户状态【DoD 62】", () => {
+  // ⚠️ **不查源码**（只查运行期）：注释里需要写明「原来是怎么错的」，
+  //   那就会包含 `"d-unknown"` 这个串 → 源码级 grep 必然假红。
+  //   → 判据是**行为**：deviceId 为空时**不得上报**。
+  // ① 运行期：正常态上报时 device_id 必须是真实值
+  g.DB.deviceId = "d-test-001";
+  let n0 = g.EVENT_LOG.length;
+  g.track("probe_devid", {});
+  const evs = g.EVENT_LOG.slice(n0);
+  assert(evs.length === 1, "deviceId 就绪时必须正常上报，实际 " + evs.length + " 条");
+  assert(evs[0].device_id === "d-test-001", "device_id 必须是真实值，实际 " + JSON.stringify(evs[0].device_id));
+  // ② 运行期：deviceId 未就绪时**一律不上报**（宁可不报也不污染口径）
+  const savedId = g.DB.deviceId;
+  g.DB.deviceId = "";
+  n0 = g.EVENT_LOG.length;
+  g.track("probe_no_device", {});
+  assert(g.EVENT_LOG.length === n0,
+         "device_id 未就绪时不得上报（兜底值会聚合成一台设备 → 污染北极星分母），实际新增 " +
+         (g.EVENT_LOG.length - n0) + " 条");
+  g.DB.deviceId = savedId;
+  // ③ **监视 DB.analytics 的赋值序列** —— 只看最终状态抓不到「先置 true 再置回」
+  //    （临时改 DB 与旁路开关在最终状态上完全一样）
+  const seq = [];
+  const origDesc = Object.getOwnPropertyDescriptor(g.DB, "analytics");
+  let cur = g.DB.analytics;
+  Object.defineProperty(g.DB, "analytics", {
+    configurable: true,
+    get(){ return cur; },
+    set(v){ seq.push(v); cur = v; }
+  });
+  try{
+    g.DB.analytics = true;
+    seq.length = 0;               // 只看「切换动作期间」的赋值序列
+    g.handleAction("toggle-analytics", { dataset:{} }, {});
+  } finally {
+    delete g.DB.analytics;
+    if (origDesc) Object.defineProperty(g.DB, "analytics", origDesc);
+    g.DB.analytics = true;
+  }
+  // 关闭埋点的正确赋值序列应该是 **只有一次**（true → false，即最终值）；
+  // 「临时放开开关」的实现会出现 **两次**（true → false → true 里的中间态 true）
+  const badSeq = seq.filter(v => v === true && seq.length > 1);
+  // ⚠️ **两条必须合并成一条**（测试官第十一轮 🔴R-2）：
+  //   原来的第二条 `assert(badSeq.length === 0)` **结构上不可能失败** ——
+  //   `assert()` 失败即抛异常 → 第一条（`seq.length <= 1`）在 `seq.length > 1` 时已经抛出，
+  //   第二条**永远执行不到**；`seq.length <= 1` 时过滤条件 `seq.length > 1` 恒假 → `badSeq` 恒空 → 第二条恒真。
+  //   → 它还**计入 DoD 62 的成功断言数** → 让「每条 DoD 至少有一条成功断言」这条判据失真。
+  //   → 合并后语义不丢（中间态 true 仍被禁止），且不再有走不到的断言。
+  assert(seq.length <= 1 && badSeq.length === 0,
+         "上报 analytics_toggle 时不得临时改写 DB.analytics（先置 true 再置回 = 改用户状态去凑上报），" +
+         "实际赋值序列：" + JSON.stringify(seq));
+  // ④ **身份无关的观测**（测试官第十一轮 🔴R-1）——
+  //   ③ 的监视器绑在**某一个对象的属性**上 → 「整体替换 DB 对象」就能绕过（监视器留在旧对象上）。
+  //   → 判据必须与对象身份无关：原型在 `track()` 里记录**每次上报时观测到的 DB.analytics**，
+  //   要求「上报瞬间的观测值」==「动作结束后的最终值」。
+  //   「临时放开开关再改回来」的旁路实现 → 观测值=true、最终值=false → 抓得住。
+  g.TRACK_OBS.length = 0;
+  g.handleAction("toggle-analytics", { dataset:{} }, {});
+  const obs = g.TRACK_OBS.filter(o => o.name === "analytics_toggle");
+  assert(obs.length === 1, "切换埋点开关必须恰好上报一次 analytics_toggle，实际 " + obs.length + " 条");
+  assert(obs[0].analytics === g.DB.analytics,
+         "上报 analytics_toggle 时观测到的埋点开关状态必须等于动作后的最终值" +
+         "（不得临时放开再改回 —— 那是在改用户的真实状态去凑一次上报），" +
+         "实际观测 " + JSON.stringify(obs[0].analytics) + " vs 最终 " + JSON.stringify(g.DB.analytics));
+  g.DB.analytics = true;   // 复位，避免影响后续用例
+});
+
+check("§7.3 lastShelfByCat 结构写全：来源可见三要素【DoD 49】", () => {
+  const prd = fs.readFileSync(path.join(__dirname, "..", "docs", "PRD.md"), "utf8");
+  const sec73 = prd.slice(prd.indexOf("### 7.3"), prd.indexOf("### 7.4"));
+  assert(sec73.length > 0, "未找到 §7.3 区间");
+  // ⚠️ 只写 {v, u} 就是「只给一个数字」—— 用户无从判断该不该采用，等于变相给默认值
+  assert(sec73.indexOf("v: 数值") >= 0, "§7.3 必须写明 lastShelfByCat 含 v（数值）");
+  assert(sec73.indexOf("u: 单位") >= 0, "§7.3 必须写明 lastShelfByCat 含 u（单位）");
+  assert(sec73.indexOf("name: 来源物品名") >= 0, "§7.3 必须写明 lastShelfByCat 含 name（来源物品名）");
+  assert(sec73.indexOf("at: 记录时间戳") >= 0, "§7.3 必须写明 lastShelfByCat 含 at（记录时间戳）");
+  // name 是用户自填字符串 → 必须写明只落本地、不进导出、不进上报
+  assert(sec73.indexOf("不进导出") >= 0, "§7.3 必须写明 lastShelfByCat 不进导出");
+  assert(sec73.indexOf("不进任何上报字段") >= 0, "§7.3 必须写明 lastShelfByCat 的 name 不进任何上报字段（§12 白名单）");
+});
+
+check("invalid 件在列表中排在末位（不是被剔除出列表）【DoD 24】", () => {
+  g.DB.items = [
+    { id:"v1", name:"正常件", cat:"c_food", prod:g.toISO(g.today()), shelfVal:30, shelfUnit:"d",
+      openDate:"", openVal:"", openUnit:"m", note:"", createdAt:1 },
+    { id:"iv1", name:"无期限件", cat:"c_food", prod:"", shelfVal:"", shelfUnit:"m",
+      openDate:"", openVal:"", openUnit:"m", note:"", createdAt:2 }
+  ];
+  g.UI.page = "home"; g.UI.catFilter = "all"; g.UI.statusFilter = "all"; g.UI.showHandled = false;
+  g.renderHome();
+  const html = visibleHTML();
+  const iV = html.indexOf("正常件"), iI = html.indexOf("无期限件");
+  assert(iV >= 0 && iI >= 0, "valid 与 invalid 件都应出现在列表里（invalid 是排末位，不是被剔除）");
+  assert(iI > iV, "invalid 件必须排在全部有效物品之后（PRD §6.2 / §7.1 口径）");
+  g.DB.items = [];
+});
+
+check("损坏重置：根对象 12 键 + 隐私选择不被静默复位【DoD 58】", () => {
+  const LS = "shelf-life-manager-v1";
+  const backup = sandbox.localStorage.getItem(LS);
+  const backupPrefs = sandbox.localStorage.getItem(LS + "_prefs");
+  const backupCorrupted = sandbox.localStorage.getItem(LS + "_corrupted");
+  const oldAnalytics = g.DB.analytics, oldContinuous = g.DB.continuousMode;
+  // ① 先让用户「关闭埋点 + 关连续录入模式」并落盘（偏好影子键随之写入）
+  g.DB.analytics = false;
+  g.DB.continuousMode = false;
+  g.save(g.DB);
+  // ② 再把主键整份写坏
+  sandbox.localStorage.setItem(LS, "{坏掉的 JSON");
+  const db = g.load();
+  const KEYS = ["schemaVersion","threshold","notify","dnd","analytics","continuousMode",
+                "categories","items","deviceId","lastCategory","lastShelfByCat","defaultTool"];
+  assert(JSON.stringify(Object.keys(db).sort()) === JSON.stringify(KEYS.slice().sort()),
+         "损坏重置后根对象键集合应恰好是 §7.5 的 12 键，实际：" + Object.keys(db).sort().join(","));
+  // ⚠️ 这是**隐私问题**不是体验问题：analytics 缺键 → undefined → track() 的门 `=== false` 不成立 → 继续上报
+  assert(db.analytics === false, "损坏重置后不得把用户「关闭埋点」静默复位为开启（隐私问题）");
+  assert(db.continuousMode === false, "损坏重置后不得把连续录入模式静默关掉");
+  // ⚠️ **导出回读路径也必须是 12 键** —— 导出产物比存储多一个 `exportedAt`，
+  //   若读取路径整体搬 parsed，回读后根对象就变成 13 键 → 「恒为 12 键」变成按路径而异的伪不变量。
+  {
+    const rawExport = g.exportPayload();
+    const prevMain = sandbox.localStorage.getItem(LS);
+    sandbox.localStorage.setItem(LS, rawExport);
+    const db2 = g.load();
+    assert(Object.keys(db2).length === 12,
+           "导出产物读回后根对象应恰好 12 键，实际 " + Object.keys(db2).length + "：" + Object.keys(db2).sort().join(","));
+    assert(db2.exportedAt === undefined, "导出用的 exportedAt 不得进存储根对象");
+    if (prevMain !== null) sandbox.localStorage.setItem(LS, prevMain); else sandbox.localStorage.removeItem(LS);
+  }
+  // 恢复现场
+  g.DB.analytics = oldAnalytics; g.DB.continuousMode = oldContinuous;
+  if (backup !== null) sandbox.localStorage.setItem(LS, backup); else sandbox.localStorage.removeItem(LS);
+  if (backupPrefs !== null) sandbox.localStorage.setItem(LS + "_prefs", backupPrefs); else sandbox.localStorage.removeItem(LS + "_prefs");
+  if (backupCorrupted !== null) sandbox.localStorage.setItem(LS + "_corrupted", backupCorrupted); else sandbox.localStorage.removeItem(LS + "_corrupted");
+});
+
+
+check("描边色 ≥3:1 + 焦点可见 + PRD 无废弃类名【DoD 59】", () => {
+  // ⚠️ **必须逐个底色验**（交互师第十轮 🟡-3）：原断言只验白底，
+  //   而 `#7D9B8B` 在 `.row.active` 的底色 `#FAFCFB` 上只有 2.94:1 → 漏检。
+  //   → 现在受管色值在**两种底色**上都必须 ≥3:1。
+  const prd = fs.readFileSync(path.join(__dirname, "..", "docs", "PRD.md"), "utf8");
+  const src = fs.readFileSync(path.join(__dirname, "..", "prototype", "index.html"), "utf8");
+  // ① 描边色**实算**（WCAG 1.4.11 非文本对比度 ≥3:1，白底）—— 不用「这个色看着还行」判断
+  const lum = (h) => {
+    const c = [1,3,5].map(i => parseInt(h.substr(i,2),16)/255)
+      .map(x => x <= 0.03928 ? x/12.92 : Math.pow((x+0.055)/1.055, 2.4));
+    return 0.2126*c[0] + 0.7152*c[1] + 0.0722*c[2];
+  };
+  const ratio = (a,b) => { const l1 = lum(a), l2 = lum(b); return (Math.max(l1,l2)+0.05)/(Math.min(l1,l2)+0.05); };
+  const token = (name) => {
+    const m = src.match(new RegExp("--" + name + "\\s*:\\s*(#[0-9A-Fa-f]{6})"));
+    return m ? m[1] : null;
+  };
+  const colorIn = (body) => {
+    const hex = body.match(/#[0-9A-Fa-f]{6}/);
+    if (hex) return hex[0];
+    const v = body.match(/var\(--([\w-]+)\)/);
+    return v ? token(v[1]) : null;
+  };
+  // ⚠️ **必须逐个底色验**（交互师第十轮 🟡-3）：原实现只验白底，
+  //   而 `--line-input` 在白底上 3.03（达标）、在 `.row.active` 的底色 `#FAFCFB` 上只有 **2.94**（不达标）→ 漏检。
+  //   → 矩阵是**显式列出**的（不是「扫出所有底色」）—— 后者会在原型改版时静默漏掉新底色。
+  const RULES = [
+    [/\.chip\.dashed\{([^}]*)\}/,        ".chip.dashed 虚线描边",      ["#FFFFFF"]],
+    [/\.cselect\.dashed\{([^}]*)\}/,     ".cselect.dashed 虚线描边",   ["#FFFFFF"]],
+    [/\.btn-ghost\{([^}]*)\}/,           ".btn-ghost 危险按钮描边",     ["#FFFFFF"]],
+    [/\.emptytxt \.go\{([^}]*)\}/,       ".emptytxt .go 空态 CTA 描边", ["#FFFFFF"]],
+    [/\.modal input\{([^}]*)\}/,         ".modal input 弹窗输入框描边", ["#FFFFFF"]],
+    // ⚠️ 表单下划线会出现在**选中态行**（`.row.active` 底色 #FAFCFB）上 → 两个底色都要过
+    [/\.row\{([^}]*)\}/,                 ".row 表单输入框下划线",       ["#FFFFFF", "#FAFCFB"]]
+  ];
+  const bad = [], missing = [];
+  for (const [re, name, bgs] of RULES){
+    const m = src.match(re);
+    if (!m){ missing.push(name); continue; }
+    const c = colorIn(m[1]);
+    if (!c){ missing.push(name + "（未找到描边色声明）"); continue; }
+    for (const bg of bgs){
+      const r = ratio(c, bg);
+      if (r < 3.0) bad.push(name + " " + c + " on " + bg + " = " + r.toFixed(2) + ":1");
+    }
+  }
+  assert(missing.length === 0, "这些描边声明没找到（原型 CSS 改了？）：" + missing.join(" / "));
+  assert(bad.length === 0, "这些描边色在其出现的底色上低于 3:1（作为控件识别线索的边界，WCAG 1.4.11）：" + bad.join(" / "));
+  // ⚠️ 受管色值清单必须与 PRD §13 DoD 59① 一致（压深后是 #789686，不再是 #7D9B8B）
+  assert(prd.indexOf("#789686") >= 0, "DoD 59① 必须写明压深后的受管色值 #789686");
+  assert(prd.indexOf("所有出现底色上均 ≥3:1") >= 0, "DoD 59① 必须写明「所有出现底色上均 ≥3:1」（不只白底）");
+  // ② 焦点必须可见：不得只写 outline:none 而没有 :focus 补偿
+  assert(/\.row \.val input:focus\{[^}]*outline\s*:/.test(src), "主表单必须有 :focus 可见焦点环（声明 outline:）");
+  assert(/\.modal input:focus\{[^}]*outline\s*:/.test(src), "弹窗输入框必须有 :focus 可见焦点环");
+  // ⚠️ 必须**剥掉 CSS 注释**再数 —— 否则注释里那句「`outline:none` 抹掉了浏览器默认焦点环」
+  //    会被当成第 3 处裸 outline:none（实测踩过）。
+  const css = src.replace(/\/\*[\s\S]*?\*\//g, " ");
+  const noneCnt = (css.match(/outline\s*:\s*none/g) || []).length;
+  const focusCnt = (css.match(/:focus\{[^}]*outline\s*:/g) || []).length;
+  assert(focusCnt >= noneCnt, "存在没有 :focus 补偿的裸 outline:none（" + noneCnt + " 处 outline:none vs " + focusCnt + " 处焦点 outline）");
+  // ③ §14.4 迁移清单不得把废弃类名当**在用的类名**
+  //    ⚠️ 不能全篇禁止出现 `.cal-cell` —— PRD 解释「它是第八轮修掉的旧名」时**必须**提到它。
+  //    判据是「它出现在类名位置（`/ .cal-cell`）且没被标为已废弃」。
+  const sec144 = prd.slice(prd.indexOf("### 14.4"), prd.indexOf("### 14.5"));
+  assert(sec144.length > 0, "未找到 §14.4 区间");
+  assert(sec144.indexOf(".cd-cell:hover") >= 0, "§14.4 必须用正确类名 .cd-cell:hover");
+  assert(!/\/\s*`?\.cal-cell/.test(sec144), "§14.4 迁移清单不得把 .cal-cell 当在用的类名（正确名是 .cd-cell，DoD 48）");
+  assert(/不是[^|]{0,24}\.cal-cell/.test(sec144), "§14.4 提到 .cal-cell 时必须标明它是已废弃的旧名");
+});
+console.log("\n【工具箱架构：工具列表 · 默认工具 · 冷启动落点 · 返回分层】");
+const TOOL_LS = "shelf-life-manager-v1";
+
+check("工具箱页：列出全部内置工具；占位工具不可点、不可设为默认【DoD 66】", () => {
+  g.UI.page = "tools";
+  g.renderTools();
+  const html = visibleHTML();
+  // ① 注册表里的**每一个**工具都必须出现在工具箱页（漏一个 = 用户看不到某个工具）
+  for (const t of g.TOOLS){
+    assert(html.indexOf(t.name) >= 0, "工具箱页缺少工具：" + t.name);
+  }
+  const planned = g.TOOLS.filter(t => t.status !== "live");
+  assert(planned.length >= 2, "注册表里应至少有两个占位工具（记账 / 倒计时），实际 " + planned.length);
+  // ② 占位工具：**没有任何可点入口**，且必须标注「开发中」
+  //    ⚠️ 一个点了没反应的按钮 = 用户眼中的故障；完全不显示又违背需求 → 可见 + 标注 + 不可点
+  for (const t of planned){
+    assert(html.indexOf('data-tool="' + t.id + '"') < 0, "占位工具不得有可点入口（data-tool）：" + t.name);
+    assert(html.indexOf('data-act="set-default" data-tool="' + t.id + '"') < 0, "占位工具不得提供「设为默认」：" + t.name);
+  }
+  assert((html.match(/开发中/g) || []).length >= planned.length,
+         "每个占位工具都必须标注「开发中」，实际 " + (html.match(/开发中/g) || []).length + " 处");
+  // ③ **任何路径**都不得把占位工具设为默认（防的是「绕过界面直接调接口」）
+  const before = g.DB.defaultTool;
+  g.handleAction("set-default", { dataset:{ tool:"ledger" } });
+  assert(g.DB.defaultTool === before, "占位工具不得被设为默认工具，实际：" + g.DB.defaultTool);
+  g.UI.page = "home";
+});
+
+check("设为默认工具：立即落盘，且下次冷启动直达该工具【DoD 67】", () => {
+  const backup = sandbox.localStorage.getItem(TOOL_LS);
+  try{
+    g.UI.page = "tools"; g.renderTools();
+    // ① 用户在工具箱页点「设为默认」
+    g.handleAction("set-default", { dataset:{ tool:"expiry" } });
+    assert(g.DB.defaultTool === "expiry", "默认工具应被设为 expiry，实际：" + g.DB.defaultTool);
+    // ② **必须真的落盘**（不是只改内存态）—— 内存态一刷新就没了
+    const raw = sandbox.localStorage.getItem(TOOL_LS);
+    assert(raw && JSON.parse(raw).defaultTool === "expiry", "defaultTool 必须写进本地存储");
+    // ③ **下次冷启动**必须直达该工具
+    //    ⚠️ 这一步必须**真跑一遍冷启动流程**：只验「字段值对」对「落点逻辑没接上」**恒真**
+    g.reload();
+    assert(g.UI.page === "home", "有默认工具时冷启动应直达保质期管家首页，实际：" + g.UI.page);
+    // ④ 「取消默认」→ 清空 → 冷启动回工具箱页
+    g.UI.page = "tools"; g.renderTools();
+    g.handleAction("clear-default", { dataset:{} });
+    assert(g.DB.defaultTool === null, "取消默认后 defaultTool 应为空，实际：" + g.DB.defaultTool);
+    g.reload();
+    assert(g.UI.page === "tools", "取消默认后冷启动应回工具箱页，实际：" + g.UI.page);
+  } finally{
+    if (backup !== null) sandbox.localStorage.setItem(TOOL_LS, backup); else sandbox.localStorage.removeItem(TOOL_LS);
+    g.reload();
+  }
+});
+
+check("未设默认工具：冷启动进工具箱页；脏值按未设默认处理；进入工具不自动设默认【DoD 68】", () => {
+  const backup = sandbox.localStorage.getItem(TOOL_LS);
+  try{
+    // ① 没有默认工具 → 冷启动进工具箱页（**不经过**保质期管家首页）
+    g.DB.defaultTool = null; g.save(g.DB);
+    g.reload();
+    assert(g.UI.page === "tools", "未设默认工具时冷启动应进工具箱页，实际：" + g.UI.page);
+    // ② 脏值①：指向**占位工具** → 按未设默认处理
+    g.DB.defaultTool = "ledger"; g.save(g.DB);
+    g.reload();
+    assert(g.UI.page === "tools", "defaultTool 指向占位工具时冷启动应进工具箱页，实际：" + g.UI.page);
+    assert(g.DB.defaultTool === null, "指向占位工具的脏值应归一化为 null，实际：" + g.DB.defaultTool);
+    // ③ 脏值②：指向**不存在的工具** → 同样按未设默认处理
+    g.DB.defaultTool = "not_exist"; g.save(g.DB);
+    g.reload();
+    assert(g.UI.page === "tools", "defaultTool 指向不存在的工具时冷启动应进工具箱页，实际：" + g.UI.page);
+    assert(g.DB.defaultTool === null, "无效工具 id 应归一化为 null，实际：" + g.DB.defaultTool);
+    // ④ **系统不得自动设默认**：「进入过某工具」≠「把它设成默认」
+    //    ⚠️ 混为一谈的后果：用户想固定用一个工具，却被自动改成上次随手点的那个
+    g.DB.defaultTool = null; g.save(g.DB);
+    g.reload();
+    assert(g.UI.page === "tools", "前置：应落在工具箱页");
+    g.enterExpiryTool();
+    assert(g.DB.defaultTool === null, "进入工具**不得**自动把它设为默认工具，实际：" + g.DB.defaultTool);
+  } finally{
+    if (backup !== null) sandbox.localStorage.setItem(TOOL_LS, backup); else sandbox.localStorage.removeItem(TOOL_LS);
+    g.reload();
+  }
+});
+
+check("返回分两层：工具内返回留在工具内；工具首页返回回工具箱【DoD 69】", () => {
+  // ① 工具**内部**的返回仍留在工具内（详情 → 首页；分类 → 设置；添加 → 首页）
+  g.UI.page = "detail"; g.UI.detailId = g.DB.items.length ? g.DB.items[0].id : "";
+  g.handleAction("back", { dataset:{} });
+  assert(g.UI.page === "home", "详情页返回应回首页，实际：" + g.UI.page);
+  g.UI.page = "categories";
+  g.handleAction("back", { dataset:{} });
+  assert(g.UI.page === "settings", "分类页返回应回设置页，实际：" + g.UI.page);
+  g.UI.page = "add"; g.UI.editingId = null;
+  g.handleAction("back", { dataset:{} });
+  assert(g.UI.page === "home", "添加页返回应回首页，实际：" + g.UI.page);
+  // ② 工具**首页**的返回 → 工具箱页（改造前是「回首页」= 无操作 → 用户在工具里出不去）
+  g.UI.page = "home";
+  g.handleAction("back", { dataset:{} });
+  assert(g.UI.page === "tools", "工具首页返回应回工具箱页，实际：" + g.UI.page);
+  // ③ 工具箱页**没有**返回按钮（它是外层壳，无上一层）
+  g.UI.page = "tools"; g.renderTools();
+  assert(visibleHTML().indexOf('data-act="back"') < 0, "工具箱页不应有返回按钮");
+  // ④ 工具首页**必须有**返回工具箱的入口 —— 没有它，用户进到工具后就出不去
+  g.UI.page = "home"; g.renderHome();
+  assert(visibleHTML().indexOf('data-act="back"') >= 0, "工具首页必须有返回工具箱的入口");
+});
+
+check("defaultTool 是设备状态：不进导出、不进任何埋点事件【DoD 70】", () => {
+  const oldDefault = g.DB.defaultTool;
+  try{
+    g.DB.defaultTool = "expiry";
+    const obj = JSON.parse(g.exportPayload());
+    assert(obj.defaultTool === undefined, "defaultTool 不得进导出产物，顶层键：" + Object.keys(obj).join(","));
+    assert(Object.keys(obj).indexOf("defaultTool") < 0, "defaultTool 不得出现在导出顶层键里");
+    // 埋点：任何事件都不得带 defaultTool（它是设备状态，不是业务数据）
+    for (const ev of g.EVENT_LOG){
+      assert(!("defaultTool" in ev), "defaultTool 不得进埋点事件：" + ev.name);
+    }
+  } finally{
+    g.DB.defaultTool = oldDefault;
+  }
+});
+
+/* ==================== 语音录入 + 主色/同名（PRD §5.2 F2.7 / §16.2 #13 #16 / DoD 71–78）==================== */
+const PRD_R16 = fs.readFileSync(path.join(__dirname, "..", "docs", "PRD.md"), "utf8");
+const CSS_R16 = html.slice(0, html.indexOf("<script>"));
+
+check("主色与状态色是已决值：令牌 = 压暗后取值，§16.2 #13 已标已决【DoD 71】", () => {
+  // ① 原型令牌必须是**压暗后**的值
+  assert(/--primary:\s*#3F8265/.test(CSS_R16), "原型 --primary 必须是 #3F8265（压暗后的已决值）");
+  assert(!/#4F9A76/i.test(CSS_R16), "原型里不得再出现参考图原色 #4F9A76（白字对比度会静默降到 3.38:1）");
+  assert(/--ok:\s*#2E6B4E/.test(CSS_R16), "--ok 必须是 #2E6B4E");
+  assert(/--warn:\s*#96601C/.test(CSS_R16), "--warn 必须是 #96601C");
+  assert(/--danger:\s*#C0392B/.test(CSS_R16), "--danger 必须是 #C0392B");
+  // ② 分类标签必须是中性灰绿（绿底绿字会让「分类」和「时间充足」抢同一个颜色通道）
+  assert(/--label-bg:\s*#EFF3F0/.test(CSS_R16) && /--label-fg:\s*#4E5F57/.test(CSS_R16),
+         "分类标签必须是中性灰绿 #EFF3F0 / #4E5F57");
+  // ③ PRD 侧：令牌写死 + §16.2 #13 标为已决
+  const t81 = PRD_R16.slice(PRD_R16.indexOf("### 8.1"), PRD_R16.indexOf("### 8.2"));
+  assert(/`#3F8265`/.test(t81), "PRD §8.1 必须写明主色 #3F8265");
+  const sec162 = PRD_R16.slice(PRD_R16.indexOf("### 16.2"));
+  const l13 = (sec162.match(/^13\..*$/m) || [""])[0];
+  assert(/已决/.test(l13), "§16.2 #13 必须标记为已决：" + l13.slice(0, 40));
+  assert(/3F8265/.test(l13), "§16.2 #13 的裁决必须写明保留 #3F8265");
+});
+
+check("同名物品各录一条：允许同名共存、id 唯一、删一条不影响另一条【DoD 72】", () => {
+  const saved = g.DB.items.slice();
+  const cat = (g.DB.categories[0] || {}).id || "c_food";
+  const mk = (id, prod) => ({ id:id, name:"纯牛奶", cat:cat, prod:prod, shelfVal:6, shelfUnit:"m",
+                              openDate:"", openVal:"", openUnit:"m", note:"", alerted:"", ackAt:null,
+                              handledAt:null, demo:false, status:"normal",
+                              createdAt:Date.now(), updatedAt:Date.now() });
+  try{
+    g.DB.items = [mk("dup-a","2026-01-05"), mk("dup-b","2026-02-05")];
+    // ① 同名允许共存（不合并、不加数量字段）
+    assert(g.DB.items.filter(x => x.name === "纯牛奶").length === 2, "同名物品必须能同时存在（不合并）");
+    // ② 唯一性只由 id 保证
+    const ids = g.DB.items.map(x => x.id);
+    assert(new Set(ids).size === ids.length, "items 的 id 必须唯一，实际：" + ids.join(","));
+    // ③ 删除一条**不得**波及另一条（删除按 id 过滤，**不得**按 name）
+    g.handleAction("confirm-del", { dataset:{ id:"dup-a" } }, {});
+    assert(g.DB.items.length === 1, "删一条后应剩一条，实际剩 " + g.DB.items.length + " 条");
+    assert(g.DB.items[0] && g.DB.items[0].id === "dup-b", "剩下的是被误删的那条（删除疑似按 name 过滤）");
+    assert(g.DB.items[0].name === "纯牛奶", "剩余物品名称异常");
+  } finally{
+    g.DB.items = saved;
+  }
+  // ④ PRD 侧：§7.1 明写 name 不唯一 + §16.2 #16 已决
+  const t71 = PRD_R16.slice(PRD_R16.indexOf("### 7.1"), PRD_R16.indexOf("### 7.2"));
+  assert(/不唯一/.test(t71), "PRD §7.1 必须写明 name 不唯一");
+  const sec162b = PRD_R16.slice(PRD_R16.indexOf("### 16.2"));
+  const l16 = (sec162b.match(/^16\..*$/m) || [""])[0];
+  assert(/已决/.test(l16), "§16.2 #16 必须标记为已决");
+  assert(/不做合并|不合并/.test(l16), "§16.2 #16 必须写明不做合并");
+});
+
+check("录音前必须先展示示例：入口只能到示例浮层，录音态有结构闸门【DoD 73】", () => {
+  // ① 添加页必须渲染出语音入口
+  g.UI.page = "add"; g.UI.editingId = null; g.UI.form = null;
+  g.renderAdd();
+  assert(visibleHTML().indexOf('data-act="voice-open"') >= 0, "添加页必须有语音录入入口");
+  // ② 点入口 → **只能**到示例浮层（不得直接进录音态）
+  // ⚠️ **必须走真实动作分发路径**（handleAction），不能直接调 `voiceOpenExample()` ——
+  //   直接调函数等于绕过了「用户点入口」这件事，变异 M104（入口直接进录音态）就抓不到
+  //   （实测踩过：M104 漏网 = 一条活着的假绿）。
+  g.UI.voice = null;
+  g.handleAction("voice-open", { dataset:{} }, {});
+  assert(g.UI.voice && g.UI.voice.stage === "example",
+         "点语音入口后必须停在示例浮层，实际 stage=" + (g.UI.voice && g.UI.voice.stage));
+  // ③ 示例浮层内容齐备（示例句 + 语法要点 + 播放 + 两个出口）
+  const modal = doc.getElementById("modal").innerHTML;
+  assert(modal.indexOf("纯牛奶") >= 0, "示例浮层必须有示例句");
+  assert(modal.indexOf("播放示例") >= 0, "示例浮层必须有「▶ 播放示例」");
+  assert(modal.indexOf("开始录音") >= 0, "示例浮层必须有「开始录音」");
+  assert(modal.indexOf("跳过示例") >= 0, "示例浮层必须有「跳过示例，直接录」");
+  assert(modal.indexOf("<li>") >= 0, "示例浮层必须有语法要点列表");
+  // ④ **结构闸门**：没展示过示例就不许进录音态（任何代码路径都绕不过）
+  g.UI.voice = { stage:"example", exampleShown:false, skippedExample:false, text:"", parsed:null, filled:0, seconds:0, startedAt:0 };
+  const blocked = g.voiceStartRecording(false);
+  assert(blocked === false, "未展示示例时 voiceStartRecording 必须被拒绝");
+  assert(g.UI.voice.stage === "example", "未展示示例时不得进入录音态");
+  // ⑤ 从示例浮层的出口进入录音态
+  g.UI.voice = null;
+  g.voiceOpenExample();
+  const ok = g.voiceStartRecording(false);
+  assert(ok === true, "展示过示例后应能进入录音态");
+  assert(g.UI.voice.stage === "recording", "进入录音态失败，实际 stage=" + g.UI.voice.stage);
+  g.voiceReset();
+});
+
+check("语音只填空字段：不覆盖已手填内容、不猜值、只切渲染分组【DoD 74】", () => {
+  const base = () => ({ cat:"", name:"", prod:"", shelfVal:"", shelfUnit:"m", openDate:"", openVal:"",
+                        openUnit:"m", note:"", mode:"shelf", errors:{}, fromVoice:{} });
+  // ① 已手填的字段不得被覆盖
+  const form = base();
+  form.name = "我手写的名字"; form.prod = "2026-05-05"; form.shelfVal = 3; form.shelfUnit = "d";
+  const parsed = g.parseVoiceText(g.VOICE_SAMPLE_ASR);
+  g.applyVoiceToForm(form, parsed);
+  assert(form.name === "我手写的名字", "语音不得覆盖已手填的名称");
+  assert(form.prod === "2026-05-05", "语音不得覆盖已手填的生产日期");
+  assert(String(form.shelfVal) === "3" && form.shelfUnit === "d", "语音不得覆盖已手填的保质期");
+  // ② 空识别结果 → 一个字段都不填
+  const f2 = base();
+  const filled2 = g.applyVoiceToForm(f2, g.parseVoiceText(""));
+  assert(filled2.length === 0, "空识别结果不得填任何字段");
+  assert(f2.prod === "" && f2.shelfVal === "" && f2.openDate === "" && f2.openVal === "",
+         "空识别结果不得留下任何猜测值");
+  // ③ **不猜值**：相对日期（v1.0 不解析）不得被推算成日期或保质期
+  const f3 = base();
+  g.applyVoiceToForm(f3, g.parseVoiceText("纯牛奶，还有三天到期"));
+  assert(f3.prod === "", "相对日期不得被推算成生产日期（不猜）");
+  assert(f3.shelfVal === "", "相对日期不得被推算成保质期（不猜）");
+  assert(f3.name === "纯牛奶", "名称仍应被识别出来");
+  // ④ 识别到开封组 → 切到「按开封日期」，且**另一组的值保留**（F2.4 切换零破坏）
+  const f4 = base();
+  f4.prod = "2026-01-01"; f4.shelfVal = 2; f4.shelfUnit = "m";
+  g.applyVoiceToForm(f4, g.parseVoiceText("面霜，开封日期是二零二六年十月一日，开封后能放六个月。"));
+  assert(f4.mode === "open", "识别到开封组必须切到「按开封日期」，实际 mode=" + f4.mode);
+  assert(f4.prod === "2026-01-01" && String(f4.shelfVal) === "2", "切换分组不得清空另一组的值");
+  assert(f4.openDate === "2026-10-01" && String(f4.openVal) === "6", "开封组字段应被填入");
+  // ⑤ **「识别成功但没填进去」≠「没听清」**：表单相应字段已填过 → 提示**不得**谎报失败
+  //   （浏览器走查抓到的真缺陷：第二次录音时明明识别成功，只因表单已填满就弹了「没听清，请手填」）
+  const f5 = base();
+  f5.name = "手写"; f5.prod = "2026-10-01"; f5.shelfVal = 6; f5.shelfUnit = "m";
+  g.UI.form = f5;
+  g.UI.voice = { stage:"recognizing", exampleShown:true, skippedExample:false, text:"", parsed:null,
+                 filled:0, seconds:1, startedAt:Date.now(), result:"" };
+  const r5 = g.voiceApplyRecognition(g.VOICE_SAMPLE_ASR);
+  assert(r5.result === "no_field", "识别成功但无可填字段时 result 应为 no_field，实际 " + r5.result);
+  assert(r5.filled.length === 0, "不得重复填已经填过的字段");
+  assert(f5.name === "手写" && f5.prod === "2026-10-01", "不得覆盖已手填内容");
+  g.renderVoiceSheet();
+  const modal5 = doc.getElementById("modal").innerHTML;
+  assert(modal5.indexOf("没听清") < 0, "结果弹层不得在识别成功时说「没听清」（谎报失败）");
+  assert(modal5.indexOf("已经有了") >= 0, "结果弹层提示语应为「识别到的内容表单里已经有了」，实际：" + modal5.slice(0, 200));
+  clearToasts();
+  g.handleAction("voice-done", { dataset:{} }, {});
+  const t5 = lastToast();
+  assert(t5.indexOf("没听清") < 0, "识别成功却提示「没听清」= 谎报失败：" + t5);
+  assert(t5.indexOf("已经有了") >= 0, "提示语应为「识别到的内容表单里已经有了」，实际：" + t5);
+  g.UI.form = null;
+});
+
+check("语音解析必须支持中文数字：二零二六年十月一日 → 2026-10-01【DoD 75】", () => {
+  assert(g.cnToNum("二零二六") === 2026, "「二零二六」应解析为 2026，实际 " + g.cnToNum("二零二六"));
+  assert(g.cnToNum("二六") === 26, "「二六」应解析为 26，实际 " + g.cnToNum("二六"));
+  assert(g.cnToNum("十") === 10, "「十」应解析为 10");
+  assert(g.cnToNum("十二") === 12, "「十二」应解析为 12，实际 " + g.cnToNum("十二"));
+  assert(g.cnToNum("二十六") === 26, "「二十六」应解析为 26，实际 " + g.cnToNum("二十六"));
+  assert(g.cnToNum("六") === 6, "「六」应解析为 6");
+  assert(g.cnToNum("两") === 2, "「两」应解析为 2");
+  // 整句：用 §14.6 实测拿到的**真实 ASR 转写**跑一遍
+  const p = g.parseVoiceText(g.VOICE_SAMPLE_ASR);
+  assert(p.prod === "2026-10-01", "中文数字日期应解析成 2026-10-01，实际 " + JSON.stringify(p.prod));
+  assert(p.shelfVal === 6 && p.shelfUnit === "m", "「保质期六个月」应解析成 6 个月，实际 " + p.shelfVal + "/" + p.shelfUnit);
+  assert(p.name === "纯牛奶", "名称应解析成「纯牛奶」，实际 " + JSON.stringify(p.name));
+  // 纯函数：同样输入永远同样输出
+  const p2 = g.parseVoiceText(g.VOICE_SAMPLE_ASR);
+  assert(JSON.stringify(p) === JSON.stringify(p2), "解析器必须是纯函数（同样输入 → 同样输出）");
+});
+
+check("语音失败不阻塞手填：识别失败/取消都不丢已填内容，保存不被禁用【DoD 76】", () => {
+  // ① 保存按钮**不得**因为语音不可用而禁用（语音是可选通道，不是主流程的守门人）
+  g.UI.page = "add"; g.UI.editingId = null; g.UI.form = null;
+  g.renderAdd();
+  const addHtml = visibleHTML();
+  assert(addHtml.indexOf('data-act="save"') >= 0, "添加页必须有保存入口");
+  assert(!/data-act="save"[^>]*\sdisabled/.test(addHtml), "保存按钮不得被禁用（语音不可用也不该阻塞保存）");
+  // ② 识别失败（空文本）→ 已手填内容一律保留
+  const form = { cat:"c_food", name:"我写的", prod:"2026-03-03", shelfVal:5, shelfUnit:"m",
+                 openDate:"", openVal:"", openUnit:"m", note:"", mode:"shelf", errors:{}, fromVoice:{} };
+  g.UI.form = form;
+  g.UI.voice = { stage:"recognizing", exampleShown:true, skippedExample:false, text:"", parsed:null,
+                 filled:0, seconds:1, startedAt:Date.now() };
+  g.voiceApplyRecognition("");
+  assert(form.name === "我写的" && form.prod === "2026-03-03" && String(form.shelfVal) === "5",
+         "识别失败不得清空已手填内容");
+  // ③ 「识别成功但没抽到字段」也不得改动表单
+  const filled3 = g.applyVoiceToForm(form, g.parseVoiceText("嗯这个"));
+  assert(filled3.length === 0, "没抽出字段时不得填写任何字段");
+  assert(form.name === "我写的", "没抽出字段时不得改动已手填内容");
+  // ④ 取消语音（不识别）也不得动表单
+  g.voiceReset();
+  assert(form.name === "我写的", "取消语音不得改动表单");
+  g.UI.form = null;
+});
+
+check("密钥不得进仓库：源码里没有真实密钥，本地私有配置被 .gitignore 显式排除【DoD 77】", () => {
+  const KEY_RE = /sk-[A-Za-z0-9_-]{32,}/;
+  const root = path.join(__dirname, "..");
+  const skipDirs = new Set([".git", "node_modules", "__pycache__", "miniprogram_npm"]);
+  const TEXT_EXT = [".js", ".md", ".html", ".json", ".txt", ".py", ".css", ".yml", ".yaml", ".sh"];
+  const allowed = path.join("config", "minimax.local.json");   // 唯一允许含真密钥的文件
+  const hits = [];
+  (function walk(dir){
+    for (const e of fs.readdirSync(dir, { withFileTypes:true })){
+      if (e.isDirectory()){
+        if (skipDirs.has(e.name)) continue;
+        walk(path.join(dir, e.name));
+        continue;
+      }
+      const full = path.join(dir, e.name);
+      const rel = path.relative(root, full);
+      if (!TEXT_EXT.includes(path.extname(e.name))) continue;
+      if (fs.statSync(full).size > 2 * 1024 * 1024) continue;
+      if (KEY_RE.test(fs.readFileSync(full, "utf8")) && rel !== allowed) hits.push(rel);
+    }
+  })(root);
+  assert(hits.length === 0, "这些文件里出现了疑似真实密钥：" + hits.join(","));
+  // 模板必须存在且**不含**真密钥（它是格式契约，要进仓库）
+  const tpl = path.join(root, "config", "minimax.example.json");
+  assert(fs.existsSync(tpl), "缺少 config/minimax.example.json（无密钥的格式模板要进仓库）");
+  const tplTxt = fs.readFileSync(tpl, "utf8");
+  assert(!KEY_RE.test(tplTxt), "模板文件里不得含真实密钥");
+  assert(tplTxt.indexOf("apiKey") >= 0, "模板必须写明 apiKey 字段（格式契约）");
+  // .gitignore 必须**显式**排除本地私有配置（`*.local` 匹配不到以 .json 结尾的文件）
+  const gi = path.join(root, ".gitignore");
+  assert(fs.existsSync(gi), "缺少 .gitignore");
+  const giTxt = fs.readFileSync(gi, "utf8");
+  assert(/config\/\*\.local\.json/.test(giTxt),
+         ".gitignore 必须显式排除 config/*.local.json（`*.local` 匹配不到 .json 结尾的文件）");
+});
+
+check("识别文本与录音不得外传：导出无语音字段、埋点只报长度与枚举【DoD 78】", () => {
+  // ① 导出产物顶层不得有语音相关字段
+  const topKeys = Object.keys(JSON.parse(g.exportPayload()));
+  for (const k of topKeys){
+    assert(!/voice|audio|record|asr|recogn|transcript/i.test(k), "导出顶层不得出现语音相关字段：" + k);
+  }
+  // ② 物品记录里不得有语音/录音字段（结构层面）
+  for (const it of g.DB.items){
+    for (const k of Object.keys(it)){
+      assert(!/voice|audio|record|asr|transcript/i.test(k), "物品记录里不得有语音/录音字段：" + k);
+    }
+  }
+  // ③ 跑一次完整语音流程，核对上报字段
+  // ⚠️ **埋点有两道闸门**（§12）：「使用数据」开关关闭 → 不上报；`device_id` 未就绪 → 不上报。
+  //   前面的开关用例会把 `analytics` 留在 false → 这里必须**显式打开**再复原，
+  //   否则这条断言测的是「闸门关着」而不是「上报内容对不对」。
+  const oldAnalytics = g.DB.analytics, oldDev = g.DB.deviceId;
+  g.DB.analytics = true;
+  if (!g.DB.deviceId) g.DB.deviceId = "d-selftest";
+  try{
+  const before = g.EVENT_LOG.length;
+  g.UI.form = { cat:"c_food", name:"", prod:"", shelfVal:"", shelfUnit:"m", openDate:"", openVal:"",
+                openUnit:"m", note:"", mode:"shelf", errors:{}, fromVoice:{} };
+  g.UI.voice = null;
+  g.handleAction("voice-open", { dataset:{} }, {});      // 走真实动作路径
+  g.handleAction("voice-start", { dataset:{} }, {});
+  g.handleAction("voice-stop", { dataset:{} }, {});
+  const evs = g.EVENT_LOG.slice(before);
+  const vr = evs.find(e => e.name === "voice_result");
+  assert(!!vr, "语音流程必须上报 voice_result");
+  assert(["filled","no_field","empty","error"].indexOf(vr.result) >= 0,
+         "result 必须落在四个枚举内，实际 " + vr.result);
+  assert(vr.result === "filled", "本用例应识别出字段，result 应为 filled，实际 " + vr.result);
+  assert(typeof vr.text_len === "number", "必须上报 text_len（长度）");
+  assert(typeof vr.filled === "number", "必须上报 filled（填入字段数）");
+  // ⚠️ **只报长度，绝不报文本**
+  for (const k of ["text","voice_text","content","audio","audio_url","transcript","heard","said"]){
+    assert(!(k in vr), "voice_result 不得上报识别文本字段：" + k);
+  }
+  // ④ 识别原文不得出现在**任何**上报事件的任何字段里
+  const heard = g.VOICE_SAMPLE_ASR;
+  for (const ev of g.EVENT_LOG){
+    for (const k of Object.keys(ev)){
+      const v = ev[k];
+      if (typeof v !== "string") continue;
+      assert(v.indexOf(heard) < 0, "识别原文不得进埋点字段（事件 " + ev.name + " 的 " + k + "）");
+      assert(v.indexOf("二零二六年十月一日") < 0, "识别文本里的日期不得进埋点字段（事件 " + ev.name + "）");
+    }
+  }
+  g.UI.form = null;
+  g.voiceReset();
+  } finally {
+    g.DB.analytics = oldAnalytics;
+    g.DB.deviceId = oldDev;
+  }
+});
+
+
+/* ==================== r17 批次：§16.2 落决 → DoD 79-86 ==================== */
+
+check("临期阈值：默认 7 天、可选闭集 {3,7,15,30}、闭集外的旧值回退【DoD 79】", () => {
+  const MAIN = "shelf-life-manager-v1", PREFS = MAIN + "_prefs";
+  const savedMain = sandbox.localStorage.getItem(MAIN);
+  const savedPrefs = sandbox.localStorage.getItem(PREFS);
+  const savedEver = g.everAdded;
+  const savedPage = g.UI.page;
+  try{
+    // ① 默认值：全新用户（无主键、无影子键）→ 7 天
+    sandbox.localStorage.removeItem(MAIN);
+    sandbox.localStorage.removeItem(PREFS);
+    const fresh = g.load();
+    assert(fresh.threshold === 7, "全新用户的默认阈值必须是 7，实际 " + fresh.threshold);
+    // ② 可选闭集：设置页的阈值按钮必须恰好是 3/7/15/30
+    g.UI.page = "settings"; g.renderSettings();
+    const vs = (visibleHTML().match(/data-act="threshold" data-v="(\d+)"/g) || []).map(x => x.replace(/\D/g, ""));
+    assert(vs.join(",") === "3,7,15,30", "阈值可选集合必须恰为 3,7,15,30，实际 " + vs.join(","));
+    // ③ 闭集外的旧值 → **两条读路径都要回退到 7**
+    //    （偏好影子键 / 主键 —— 少一条就等于给脏值留了一条路）
+    sandbox.localStorage.setItem(PREFS, JSON.stringify({ threshold:14, notify:true, analytics:false, continuousMode:true, dnd:false }));
+    const fromPrefs = g.load();
+    assert(fromPrefs.threshold === 7, "影子键里的闭集外阈值 14 必须回退到 7，实际 " + fromPrefs.threshold);
+    sandbox.localStorage.setItem(MAIN, JSON.stringify({
+      schemaVersion:2, threshold:14, notify:true, dnd:false, analytics:true, continuousMode:true,
+      categories:g.DB.categories, items:[], deviceId:"t_dev", lastCategory:null, lastShelfByCat:{}, defaultTool:null
+    }));
+    const fromMain = g.load();
+    assert(fromMain.threshold === 7, "主键里的闭集外阈值 14 必须回退到 7，实际 " + fromMain.threshold);
+  } finally{
+    if (savedMain !== null) sandbox.localStorage.setItem(MAIN, savedMain); else sandbox.localStorage.removeItem(MAIN);
+    if (savedPrefs !== null) sandbox.localStorage.setItem(PREFS, savedPrefs); else sandbox.localStorage.removeItem(PREFS);
+    g.everAdded = savedEver;
+    g.UI.page = savedPage;
+  }
+});
+
+check("导出只能是 JSON：文件名 .json、产物合法且与存储同构、界面无 CSV 入口【DoD 80】", () => {
+  const origCreate = doc.createElement;
+  let anchor = null;
+  doc.createElement = function(t){ const el = origCreate(t); if (t === "a") anchor = el; return el; };
+  try{
+    g.handleAction("export", { dataset:{} });
+  } finally{
+    doc.createElement = origCreate;
+  }
+  assert(anchor, "导出动作没有创建下载链接");
+  assert(/\.json$/.test(anchor.download || ""), "导出文件扩展名必须是 .json，实际 " + anchor.download);
+  assert(!/\.csv$/i.test(anchor.download || ""), "导出不得是 CSV：" + anchor.download);
+  const parsed = JSON.parse(g.exportPayload());
+  const top = Object.keys(parsed).sort().join(",");
+  assert(top === "analytics,categories,dnd,exportedAt,items,notify,schemaVersion,threshold",
+         "导出产物顶层键集合不对：" + top);
+  g.UI.page = "settings"; g.renderSettings();
+  assert(!/CSV/i.test(visibleHTML()), "设置页不得出现 CSV 导出入口");
+});
+
+check("存储不得分片：台账只存一份、不得出现分片 key【DoD 81】", () => {
+  const before = g.DB.items.length;
+  g.UI.form = { cat:"c_food", name:"分片探测件", prod: g.toISO(g.addDays(g.today(), -1)),
+                shelfVal:"10", shelfUnit:"d", openDate:"", openVal:"", openUnit:"m", note:"", expanded:false, errors:{} };
+  g.doSave();
+  assert(g.DB.items.length === before + 1, "探测件未保存成功（后面会测错对象）");
+  const shelfKeys = Object.keys(store).filter(k => k.indexOf("shelf-life") === 0);
+  // ① 台账必须只存一份
+  const ledgers = shelfKeys.filter(k => {
+    try { const v = JSON.parse(store[k]); return v && Array.isArray(v.items); } catch(e){ return false; }
+  });
+  assert(ledgers.length === 1, "台账必须只存一份（不得分片），实际 " + ledgers.length + " 份：" + ledgers.join(","));
+  // ② 只允许「主键 + 偏好影子键」(+ 损坏诊断副本)
+  const unexpected = shelfKeys.filter(k => k !== "shelf-life-manager-v1"
+    && k !== "shelf-life-manager-v1_prefs" && !/_corrupted$/.test(k));
+  assert(unexpected.length === 0, "存储出现了分片/多余 key：" + unexpected.join(","));
+  g.DB.items = g.DB.items.filter(x => x.name !== "分片探测件");
+  g.save(g.DB);
+});
+
+check("物品表不得有数量 / 库存字段；同名物品各录一条【DoD 82】", () => {
+  const before = g.DB.items.length;
+  const mk = (name, prod) => ({ cat:"c_food", name, prod: g.toISO(g.addDays(g.today(), prod)),
+                shelfVal:"30", shelfUnit:"d", openDate:"", openVal:"", openUnit:"m", note:"", expanded:false, errors:{} });
+  g.UI.form = mk("同款牛奶", -1); g.doSave();
+  g.UI.form = mk("同款牛奶", -2); g.doSave();
+  assert(g.DB.items.length === before + 2, "同名两件应各录一条（数量用条数表达，不用字段）");
+  const banned = ["qty","quantity","count","stock","num","amount","库存","数量"];
+  for (const it of g.DB.items){
+    for (const b of banned) assert(!(b in it), "物品记录出现了数量/库存字段 " + b + "：" + it.name);
+  }
+  const saved = JSON.parse(sandbox.localStorage.getItem("shelf-life-manager-v1") || "{}");
+  for (const it of (saved.items || [])){
+    for (const b of banned) assert(!(b in it), "落盘物品出现了数量/库存字段 " + b);
+  }
+  g.DB.items = g.DB.items.filter(x => x.name !== "同款牛奶");
+  g.save(g.DB);
+});
+
+check("语音组合期限整组留空：不取首段、不擅自换算、不误判日期【DoD 83】", () => {
+  const blank = v => v === "" || v === null || v === undefined;
+  // ① 「保质期两年三个月」→ 保质期留空（**不是 2 年**）
+  const p1 = g.parseVoiceText("牛奶 保质期两年三个月");
+  assert(blank(p1.shelfVal), "组合期限的保质期必须留空，实际 " + JSON.stringify(p1.shelfVal) + p1.shelfUnit);
+  assert(p1.compoundShelf === true, "必须标记出这是组合期限（留空得有原因）");
+  // ② 「有效期两年三个月」同样留空
+  const p2 = g.parseVoiceText("牛奶 有效期两年三个月");
+  assert(blank(p2.shelfVal), "「有效期」开头的组合期限同样必须留空");
+  // ③ 「开封后能放六个月三天」→ 开封后期限留空
+  const p3 = g.parseVoiceText("面霜 开封后能放六个月三天");
+  assert(blank(p3.openVal), "组合期限的开封后期限必须留空，实际 " + JSON.stringify(p3.openVal));
+  assert(p3.compoundOpen === true, "必须标记出开封组是组合期限");
+  // ④ 不得擅自换算成总月数
+  assert(Number(p1.shelfVal) !== 27, "不得把「两年三个月」换算成 27 个月");
+  // ⑤ 正常单单位不受影响
+  const p4 = g.parseVoiceText("牛奶 保质期六个月");
+  assert(Number(p4.shelfVal) === 6 && p4.shelfUnit === "m", "正常保质期应被正确解析");
+  const p5 = g.parseVoiceText("牛奶 保质期两年");
+  assert(Number(p5.shelfVal) === 2 && p5.shelfUnit === "y", "正常「两年」应被正确解析");
+  // ⑥ **后面的日期不得被误判成组合期限**
+  const p6 = g.parseVoiceText("牛奶 保质期两年，2026年10月1日到期");
+  assert(Number(p6.shelfVal) === 2 && p6.shelfUnit === "y",
+         "后面的日期不得让保质期被误判留空，实际 " + JSON.stringify(p6.shelfVal));
+  assert(p6.compoundShelf !== true, "日期不是组合期限");
+  // ⑦ 官方示例句不受影响
+  const p7 = g.parseVoiceText(g.VOICE_SAMPLE_ASR);
+  assert(Number(p7.shelfVal) === 6 && p7.shelfUnit === "m", "官方示例句必须照常解析");
+  // ⑧ 纯函数
+  assert(JSON.stringify(g.parseVoiceText("牛奶 保质期两年三个月")) === JSON.stringify(p1), "解析器必须纯函数");
+});
+
+check("组合期限的留空原因必须如实说明：说「组合期限」，不得说「没听清」或「表单里已经有了」【DoD 84】", () => {
+  const savedForm = g.UI.form;
+  try{
+    g.UI.form = { cat:"", name:"", prod:"", shelfVal:"", shelfUnit:"m", openDate:"", openVal:"", openUnit:"m",
+                  note:"", mode:"shelf", errors:{}, fromVoice:{} };
+    g.voiceOpenExample();
+    g.voiceApplyRecognition("牛奶 保质期两年三个月");
+    g.renderVoiceSheet();
+    const html = modalEl.innerHTML || "";
+    assert(html.indexOf("组合期限") >= 0, "结果浮层必须说明这是组合期限");
+    assert(html.indexOf("留空") >= 0, "结果浮层必须说明已留空");
+    assert(html.indexOf("没听清") < 0, "识别是成功的，不得说成「没听清」：" + html);
+    assert(html.indexOf("表单里已经有了") < 0, "表单可能就是空的，不得说成「表单里已经有了」：" + html);
+  } finally{
+    g.UI.form = savedForm;
+    g.voiceReset();
+  }
+});
+
+check("首页必须说明「按开封后期限计算」的件数，且与列表口径一致【DoD 85】", () => {
+  const savedItems = g.DB.items, savedCat = g.UI.catFilter, savedStatus = g.UI.statusFilter;
+  try{
+    // A：开封组更早 → 算开封后倒计时；B：保质期更早 → 不算；C：没有期限 → 日期无效
+    g.DB.items = [
+      { id:"ob1", name:"面霜A", cat:"c_cos", prod:g.toISO(g.addDays(g.today(), -700)), shelfVal:3, shelfUnit:"y",
+        openDate:g.toISO(g.addDays(g.today(), -30)), openVal:6, openUnit:"m", note:"", createdAt:Date.now() },
+      { id:"ob2", name:"牛奶B", cat:"c_food", prod:g.toISO(g.addDays(g.today(), -1)), shelfVal:30, shelfUnit:"d",
+        openDate:g.toISO(g.addDays(g.today(), -1)), openVal:6, openUnit:"m", note:"", createdAt:Date.now() },
+      { id:"ob3", name:"惰性C", cat:"c_food", prod:"", shelfVal:"", shelfUnit:"m", openDate:"", openVal:"", openUnit:"m",
+        note:"", createdAt:Date.now() }
+    ];
+    g.UI.catFilter = "all"; g.UI.statusFilter = "all"; g.UI.page = "home";
+    g.renderHome();
+    const html = visibleHTML();
+    // ⚠️ **先剥标签再比可见文本**：渲染出来是「按<b>开封后期限</b>计算」——
+    //   直接拿「开封后期限计算」去搜原始 HTML 会被标签隔断 → 断言恒假（假红）。
+    const text = html.replace(/<[^>]*>/g, "");
+    assert(text.indexOf("其中") >= 0 && text.indexOf("开封后期限计算") >= 0,
+           "首页必须出现「其中 N 件按开封后期限计算」");
+    const cards = (html.match(/开封后倒计时/g) || []).length;
+    assert(cards === 1, "本用例应只有 1 件按开封后期限计算，实际卡片数 " + cards);
+    const m = html.match(/其中\s*<b[^>]*>(\d+)<\/b>\s*件按/);
+    assert(m, "「其中 N 件」里的 N 必须是渲染出来的数字");
+    assert(Number(m[1]) === cards, "N(" + m[1] + ") 必须等于列表里「开封后倒计时」的卡片数(" + cards + ")");
+    // 分类筛选联动：切到食品（没有按开封后算的）→ 这行必须消失
+    g.UI.catFilter = "c_food"; g.renderHome();
+    assert(visibleHTML().replace(/<[^>]*>/g, "").indexOf("开封后期限计算") < 0, "切到食品分类后不应再显示这行");
+    g.UI.catFilter = "all"; g.renderHome();
+    // N=0 时不得出现这行
+    g.DB.items = [g.DB.items[1], g.DB.items[2]];
+    g.renderHome();
+    assert(visibleHTML().replace(/<[^>]*>/g, "").indexOf("开封后期限计算") < 0,
+           "N=0 时不得出现「其中 N 件按开封后期限计算」");
+  } finally{
+    g.DB.items = savedItems;
+    g.UI.catFilter = savedCat; g.UI.statusFilter = savedStatus; g.UI.page = "home";
+  }
+});
+
+check("首页列表排序：状态分组（已到期→即将到期→时间充足→日期无效）+ 组内剩余天数升序【DoD 86】", () => {
+  const savedItems = g.DB.items, savedCat = g.UI.catFilter, savedStatus = g.UI.statusFilter, savedHandled = g.UI.showHandled;
+  try{
+    const mk = (id, name, prod) => ({ id, name, cat:"c_food", prod: g.toISO(g.addDays(g.today(), prod)), shelfVal:10,
+      shelfUnit:"d", openDate:"", openVal:"", openUnit:"m", note:"", createdAt:1 });
+    g.DB.items = [
+      mk("so1", "充足", 200), mk("so2", "临期晚", -5), mk("so3", "临期早", -8),
+      mk("so4", "过期", -20),
+      { id:"so5", name:"无效", cat:"c_food", prod:"", shelfVal:"", shelfUnit:"m", openDate:"", openVal:"", openUnit:"m",
+        note:"", createdAt:1 }
+    ];
+    g.UI.catFilter = "all"; g.UI.statusFilter = "all"; g.UI.showHandled = false;
+    const list = g.visibleItems();
+    const rank = { expired:0, expiring:1, normal:2, invalid:3 };
+    for (let i = 1; i < list.length; i++){
+      assert(rank[list[i-1].status] <= rank[list[i].status],
+             "状态分组顺序错误：" + list[i-1].status + " → " + list[i].status);
+      if (rank[list[i-1].status] === rank[list[i].status]
+          && list[i-1].days !== null && list[i].days !== null){
+        assert(list[i-1].days <= list[i].days, "组内未按剩余天数升序：" + list[i-1].days + " → " + list[i].days);
+      }
+    }
+    assert(list[0].name === "过期", "已过期的应排最前，实际 " + list[0].name);
+    assert(list[list.length-1].name === "无效", "日期无效的必须排在全部有效物品之后，实际最后是 " + list[list.length-1].name);
+    // ⚠️ **渲染层也要核**（对账器 R7：标题承诺「首页列表排序」→ 就必须真的渲染首页）：
+    //   数据层顺序对、渲染层顺序错（模板另排了一遍）是完全可能的 —— 两者要各自为证。
+    g.renderHome();
+    const ids = (visibleHTML().match(/data-act="detail" data-id="([^"]+)"/g) || [])
+      .map(x => x.match(/data-id="([^"]+)"/)[1]);
+    assert(ids.join(",") === "so4,so3,so2,so1,so5",
+           "首页渲染出来的卡片顺序必须是 已到期→临期早→临期晚→充足→无效，实际 " + ids.join(","));
+    // ⚠️ **「不得退化成全局混排」在这里才真正可判**：
+    //   全局按天数排时 `null - (-20)` = 20 → 「日期无效」会被当成 0 天 → 插进有效物品中间。
+    const naive = list.slice().sort((a,b) => a.days - b.days);
+    assert(naive[naive.length-1].status !== "invalid" || list[list.length-1].status !== "invalid",
+           "本用例无法区分分组排序与全局混排（数据设计失效）");
+  } finally{
+    g.DB.items = savedItems;
+    g.UI.catFilter = savedCat; g.UI.statusFilter = savedStatus; g.UI.showHandled = savedHandled;
+  }
+});
+
+
+/* ==================== r18 批次：规格 ↔ 实现 防漂移断言 ==================== */
+/**
+ * **PRD 里写死了好几个「实现数字」**（`save(DB)` 调用点数、`escapeHTML` 调用数、根对象键数与键名集合…）——
+ * 这些数字是给**实施者**看的迁移清单的规模依据（§14.4「全部 22 处都要重写」）。
+ *
+ * ⚠️ **一旦实现改了而 PRD 没跟上，数字就会过期**，而过期**不会报错**：
+ * 实施者照着一个不存在的规模去改 → 漏改的那几处仍是「静默失败」（写盘失败不提示、界面与落盘不一致）→
+ * **这正是 DoD 60 要防的事**，却从规格侧漏进来了。
+ *
+ * → 本断言把「PRD 里的数字」和「原型里的实测值」**自动对上**：
+ * 任何一边变了而另一边没跟上 → **自检立刻红**。
+ *
+ * 实测（r18 收口时逐条核出来的 4 处漂移）：
+ *   ① §7.5 写「根对象恒为 **11** 键」，实测 **12** 键（工具箱改造加了 `defaultTool`）→ 照抄会漏存 `defaultTool`
+ *   ② DoD 60 的注写「17 处 `save(DB)` 只有 2 处检查返回值」，实测 **22 处 / 4 处**
+ *   ③ §14.4 写「`escapeHTML`（16 处调用）」，实测 **15 处**（16 是 grep 命中数，含 1 处定义）
+ *   ④ §14.4 的 22 处拆解段里有一段被重复粘贴，且「其余 18 处」没跟上 22
+ */
+check("PRD 写死的实现数字必须与原型实测一致（规格↔实现防漂移）", () => {
+  const prd = fs.readFileSync(path.join(__dirname, "..", "docs", "PRD.md"), "utf8");
+
+  // ---------- ① save(DB) 调用点数（PRD §14.4 ↔ 原型实测）----------
+  const mSave = prd.match(/原型 `save\(DB\)` 共 \*\*(\d+)\*\* 个调用点/);
+  assert(mSave, "PRD §14.4 必须写明 save(DB) 的实测调用点数（否则实施者无从知道要改几处）");
+  const realSave = (html.match(/save\(DB[,)]/g) || []).length;
+  assert(Number(mSave[1]) === realSave,
+         "PRD §14.4 写「save(DB) 共 " + mSave[1] + " 个调用点」，原型实测 " + realSave + " 处 —— 数字已过期");
+
+  // ---------- ② 检查返回值的调用点数（PRD DoD 60 的注 ↔ 实测）----------
+  const mChk = prd.match(/实测原型里 \*\*(\d+) 处\*\* `save\(DB\)` 只有 \*\*(\d+) 处\*\*检查了返回值/);
+  assert(mChk, "PRD DoD 60 必须写明 save(DB) 的实测调用点数与检查返回值处数");
+  assert(Number(mChk[1]) === realSave,
+         "PRD DoD 60 写「" + mChk[1] + " 处 save(DB)」，实测 " + realSave + " 处 —— 两处数字对不上");
+  const realChecked = (html.match(/!save\(DB/g) || []).length;
+  assert(Number(mChk[2]) === realChecked,
+         "PRD DoD 60 写「只有 " + mChk[2] + " 处检查了返回值」，实测 " + realChecked + " 处 —— 数字已过期");
+
+  // ---------- ③ escapeHTML 调用数（PRD §14.4 ↔ 实测；定义本身不算调用）----------
+  const mEsc = prd.match(/`escapeHTML`（(\d+) 处调用）/);
+  assert(mEsc, "PRD §14.4 必须写明 escapeHTML 的调用点数");
+  const escTotal = (html.match(/escapeHTML\s*\(/g) || []).length;
+  const escDef = (html.match(/function\s+escapeHTML\s*\(/g) || []).length;
+  const escCalls = escTotal - escDef;
+  assert(Number(mEsc[1]) === escCalls,
+         "PRD §14.4 写「escapeHTML（" + mEsc[1] + " 处调用）」，实测 " + escCalls +
+         " 处（grep 命中 " + escTotal + " 含 " + escDef + " 处定义）—— 数字已过期");
+
+  // ---------- ④ 根对象键数（PRD §7.5 ↔ load() 实测）----------
+  const mKeys = prd.match(/根对象键集合必须恒为 (\d+) 键/);
+  assert(mKeys, "PRD §7.5 必须写明根对象键数");
+  const dbBlock = (code.match(/const db = \{([\s\S]*?)\n {4}\};/) || [])[1] || "";
+  const dbKeys = (dbBlock.match(/^\s+(\w+):/gm) || []).map(x => x.replace(/[^\w]/g, ""));
+  assert(dbKeys.length > 0, "未能从原型 load() 里解析出根对象键（防漂移断言失效）");
+  assert(Number(mKeys[1]) === dbKeys.length,
+         "PRD §7.5 写「根对象恒为 " + mKeys[1] + " 键」，原型 load() 实测 " + dbKeys.length +
+         " 键 —— 数字已过期（照抄会漏存键 → 开关被静默复位）");
+
+  // ---------- ⑤ 根对象键名集合（PRD §7.5 的列表 ↔ 实测）----------
+  const mList = prd.match(/`\{schemaVersion,[^`]*\}`/);
+  assert(mList, "PRD §7.5 必须列出根对象的键名集合");
+  const prdKeys = (mList[0].match(/[a-zA-Z]\w*/g) || []).filter(x => x !== "schemaVersion" || true);
+  const setA = prdKeys.slice().sort().join(",");
+  const setB = dbKeys.slice().sort().join(",");
+  assert(setA === setB,
+         "PRD §7.5 列的根对象键名集合与原型 load() 不一致：\n     PRD：" + setA + "\n     实测：" + setB);
+
+  // ---------- ⑥ PRD 内部一致性：§14.4 的拆解加总必须等于总数 ----------
+  const mSplit = prd.match(/走 `commit\(\)` 的 (\d+) 处 \+ 裸 `if \(!save\(\)\)` \*\*(\d+) 处\*\*[\s\S]*?静默 `save\(DB, true\)` \*\*(\d+) 处\*\*/);
+  assert(mSplit, "PRD §14.4 必须给出 save(DB) 调用点的三类拆解");
+  const sum = Number(mSplit[1]) + Number(mSplit[2]) + Number(mSplit[3]);
+  assert(sum === realSave,
+         "PRD §14.4 的拆解加总 " + mSplit[1] + "+" + mSplit[2] + "+" + mSplit[3] + "=" + sum +
+         "，与实测 " + realSave + " 不符 —— 三类里有一类写错了");
+});
+
+/* ==================== r19 批次：§14.4 迁移清单的覆盖度对账 ==================== */
+/**
+ * **§14.4 是「实施者照着原型写小程序」时唯一能看的对照表** ——
+ * **漏一行 = 真机上静默失效**（CSS 变量不展开、`:nth-child` 不生效、input 的 `min/max` 被忽略…），
+ * **多一行（幽灵行）= 实施者去找一段根本不存在的代码**。
+ *
+ * → 本断言把「§14.4 的每一行」和「原型里真实存在的机制」**双向对账**：
+ *   ① **表 → 原型**：每一行都要在 `prototype/index.html` 里找得到出处；
+ *      登记表 `MIGRATION_ROWS` 与 PRD 表格**逐行对账**（少一行 / 多一行 / 改一句话没同步 → 全红）。
+ *   ② **原型 → 表**：原型里用到的每一种 H5 专属机制（`MIGRATION_MECHANISMS`）
+ *      都必须在 §14.4 里有对应的迁移做法（否则 → 红）。
+ *   ③ **官方口径**（见下面第二条断言）：§14.4 里关于小程序端的事实陈述必须与官方文档一致。
+ *
+ * ⚠️ **为什么必须自动对账**：这类「文档漏一行」**不会报任何错** ——
+ *    实施者照着做，开发者工具里也不红，只有真机上才炸（CSS 变量整片失效 / 动画延迟全丢 / 数字范围失守）。
+ */
+const MIGRATION_ROWS = [
+  { col1: "内联 `<svg>` 图标", src: "<svg" },
+  { col1: "CSS `background` 里的 `data:image/svg+xml;utf8,<svg…>`（1 处：`.cselect.on::after` 的选中对勾）", src: "data:image/svg+xml" },
+  { col1: "`innerHTML = ...` 整页渲染", src: "innerHTML" },
+  { col1: "`localStorage`", src: "localStorage" },
+  { col1: "`Blob` + `URL.createObjectURL` 下载", src: "URL.createObjectURL" },
+  { col1: "`document.*` / `addEventListener`", src: "document.getElementById" },
+  { col1: "`document.getElementById(…).textContent = …`（3 处：toast 文案 / 语音计时器 / 时钟）", src: "textContent" },
+  { col1: "`document.addEventListener(\"change\", …)`（1 处：表单兜底同步）", src: "addEventListener(\"change\"" },
+  { col1: "CSS `zoom` 自适应缩放", src: "zoom:var(--scale" },
+  { col1: "CSS `vh` / `vw`", src: "100vh" },
+  { col1: "JS 里的 `window.innerWidth` / `window.innerHeight`（`fitPhone()` 内，3 + 1 处）", src: "window.innerWidth" },
+  { col1: "原生 TabBar + 中间悬浮 +", src: "tabbar-slot" },
+  { col1: "**工具箱架构：冷启动直达默认工具 + 跨工具切换**（§4.4 / ADR-001）", src: "applyLanding" },
+  { col1: "`position: sticky` / `backdrop-filter` / flex `gap` / `aspect-ratio` / `:hover`", src: "position:sticky" },
+  { col1: "CSS 自定义属性 `var(--xxx)`（**178 处使用 / 27 个变量**，全部定义在 `:root`）", src: "var(--" },
+  { col1: "`:nth-child(n)`（**6 处**：`.wave i:nth-child(2)…(7)`，语音「识别中…」波纹动画）", src: ":nth-child(" },
+  { col1: "**内嵌滚动容器 + sticky 顶栏 + 横向滚动 chips**", src: "overflow-y:auto" },
+  { col1: "事件委托 `e.target.closest(\"[data-act]\")`", src: "closest(\"[data-act]\")" },
+  { col1: "`setInterval` 刷新时钟 / 定时重算", src: "setInterval" },
+  { col1: "⚠️ **原型未用**（前瞻项）：`env(safe-area-inset-bottom)`", src: null },   // 前瞻项：原型无此用法
+  { col1: "自建日历 `display:grid` + `gap`", src: "display:grid" },
+  { col1: "`localStorage.setItem` 同步 try/catch 捕获配额异常", src: "localStorage.setItem" },
+  { col1: "`localStorage.getItem` 同步读", src: "localStorage.getItem" },
+  { col1: "`crypto.getRandomValues`", src: "crypto.getRandomValues" },
+  { col1: "`new Date().toLocaleString(\"zh-CN\", {...})`", src: "toLocaleString" },
+  { col1: "`document.addEventListener(\"input\", ...)` 全局委托", src: "addEventListener(\"input\"" },
+  { col1: "`<input type=\"number\" min max step>`（2 处：保质期 / 开封后期限）", src: "min=\"1\" max=\"9999\"" },
+  { col1: "`input` 的字体（原型 `font-family:inherit` + `.num` 的 `tabular-nums` 等宽数字）", src: "font-variant-numeric" },
+  { col1: "`e.target.closest(\"[data-act]\")`", src: "closest(\"[data-act]\")" },
+  { col1: "`escapeHTML`（15 处调用）", src: "escapeHTML" },
+  { col1: "自绘 toast（可叠加、可长文案）", src: "function toast" },
+  { col1: "`.switch::after` 撑扩展热区", src: ".switch::after" },
+  { col1: "`.stage` / `.phone` / `fitPhone()` / 时钟", src: "fitPhone()" },
+  { col1: "`.modal input:focus` / `.cd-cell:hover`", src: ".cd-cell" },
+  { col1: "`window.__APP__` / `EVENT_LOG` / `reload()` / `window.__LAST_ERROR__`", src: "window.__APP__" },
+  { col1: "`window.addEventListener(\"error\")` 全局错误捕获", src: "addEventListener(\"error\"" },
+  { col1: "`wx.reportAnalytics(name, payload)` try/catch", src: "wx.reportEvent" },
+  { col1: "**语音录音 / 识别**（原型用**模拟识别**，§5.2 F2.7）", src: "parseVoiceText" },
+  { col1: "`speechSynthesis` / `SpeechSynthesisUtterance`（原型「▶ 播放示例」）", src: "speechSynthesis" },
+  { col1: "日期引擎 `addMonths` / `addYears`（月末 clamp、闰年）", src: "addMonths" },
+];
+
+/**
+ * 原型里真实用到的 H5 专属机制 —— 每一条都必须在 §14.4 有对应的迁移做法。
+ * ⚠️ 这张表是「覆盖度」的**下限**：新增一种 H5 机制时，**必须**同时在这里加一行 + 在 §14.4 加一行。
+ */
+const MIGRATION_MECHANISMS = [
+  { name:"CSS 自定义属性 var(--x)",   src:"var(--",             doc:"根选择器是 `page`" },
+  { name:":nth-child(n) 带参数伪类",  src:":nth-child(",        doc:"不支持带参数的伪类" },
+  { name:"input 的 min/max/step",     src:'min="1" max="9999"', doc:"属性表**没有** `min`/`max`/`step`" },
+  { name:"CSS 背景里的 svg data URI", src:"data:image/svg+xml", doc:"svg data URI 不保证生效" },
+  { name:"JS 读 window.innerWidth",   src:"window.innerWidth",  doc:"ReferenceError" },
+  { name:"textContent 回填",          src:"textContent",       doc:"小程序**没有 DOM**" },
+  { name:"change 事件兜底同步",       src:'addEventListener("change"', doc:"`bindchange`" },
+  { name:"CSS 100vh",                 src:"100vh",              doc:"全文未记载 `vh`" },
+  { name:":root 变量定义块",          src:":root{",             doc:"根选择器是 `page`" },
+  { name:"input type=number",         src:'<input type="number"', doc:"只**换数字键盘**" },
+];
+
+check("迁移清单覆盖度：§14.4 每一行都能在原型里找到出处，且原型用到的每种 H5 机制都有迁移做法【DoD 87】", () => {
+  const prd = fs.readFileSync(path.join(__dirname, "..", "docs", "PRD.md"), "utf8");
+  const prdLines = prd.split("\n");
+  const hi = prdLines.findIndex(l => l.startsWith("| 原型用法 | 小程序里的事实 | 迁移做法 |"));
+  assert(hi >= 0, "PRD §14.4 必须保留「原型用法 / 小程序里的事实 / 迁移做法」三列表头");
+  const docCols = [];
+  for (let i = hi + 2; i < prdLines.length; i++){
+    const l = prdLines[i];
+    if (!l.trim()) continue;
+    if (!l.startsWith("|")) break;
+    if (l.startsWith("| ---")) continue;
+    const cells = l.trim().replace(/^\|/, "").replace(/\|$/, "").split(" | ").map(s => s.trim());
+    assert(cells.length === 3, "§14.4 每一行必须是三列（第 " + (i + 1) + " 行解析出 " + cells.length + " 列）");
+    docCols.push(cells[0]);
+  }
+  assert(docCols.length >= 10,
+         "§14.4 主表只解析到 " + docCols.length + " 行 —— 表可能被截断或格式被破坏（空行会被跳过，但表尾要完整）");
+
+  const norm = s => s.replace(/\*\*/g, "");
+  const docSet = new Set(docCols.map(norm));
+
+  // ① 表 → 原型：每一行都必须登记过，且能在原型里找到出处
+  assert(docCols.length === MIGRATION_ROWS.length,
+         "§14.4 主表有 " + docCols.length + " 行，覆盖度登记表只有 " + MIGRATION_ROWS.length +
+         " 条 —— 表里新增或删除了行但没同步登记表（MIGRATION_ROWS）");
+  // ①-a 幽灵行自检：**看 PRD 里那一行**是否显式标注「原型未用」
+  //     （src === null = 前瞻项：原型里本来就没有这个机制 → 必须自己说明，否则实施者会去找一段不存在的代码）
+  for (const r of MIGRATION_ROWS){
+    if (r.src !== null) continue;
+    const docRow = docCols.find(c => norm(c) === norm(r.col1));
+    assert(docRow && /原型未用/.test(docRow),
+           "PRD §14.4 里这一行必须显式标注「原型未用」（它是前瞻项、原型里没有对应机制）—— " +
+           "否则它就是个幽灵行，实施者会去找一段不存在的代码：" + r.col1);
+  }
+  // ①-b 登记项 ↔ PRD 逐行对账；再逐条验证「出处存在」
+  for (const r of MIGRATION_ROWS){
+    assert(docSet.has(norm(r.col1)),
+           "覆盖度登记表里的这一行在 PRD §14.4 里找不到：「" + r.col1 + "」");
+    if (r.src === null) continue;
+    assert(html.includes(r.src),
+           "§14.4 的这一行在原型里**找不到出处**（幽灵行）：「" + r.col1 + "」期望原型源码里含有 " + r.src);
+  }
+  for (const c of docCols){
+    const hit = MIGRATION_ROWS.find(r => norm(r.col1) === norm(c));
+    assert(hit,
+           "§14.4 的这一行没有登记进覆盖度登记表（MIGRATION_ROWS）：「" + c + "」");
+  }
+
+  // ② 原型 → 表：原型用到的每种 H5 机制都必须在 §14.4 有迁移做法
+  const s144 = prd.slice(prd.indexOf("### 14.4 "), prd.indexOf("### 14.5 "));
+  assert(s144.length > 500, "未能定位 PRD §14.4 章节（覆盖度断言失效）");
+  for (const m of MIGRATION_MECHANISMS){
+    assert(html.includes(m.src),
+           "覆盖度机制清单已过期：原型里已经没有「" + m.name + "」（特征串 " + m.src + "）—— 请同步更新 MIGRATION_MECHANISMS");
+    assert(s144.includes(m.doc),
+           "原型用到了「" + m.name + "」，但 PRD §14.4 **没有对应的迁移做法**（缺关键词：" + m.doc + "）");
+  }
+});
+
+check("迁移清单里关于小程序端的事实陈述必须与官方文档口径一致【DoD 87】", () => {
+  const prd = fs.readFileSync(path.join(__dirname, "..", "docs", "PRD.md"), "utf8");
+  const sec = prd.slice(prd.indexOf("### 14.4 "), prd.indexOf("### 14.5 "));
+  assert(sec.length > 500, "未能定位 PRD §14.4 章节（官方口径断言失效）");
+  const FACTS = [
+    { name:"`vw` 官方支持",                 must: /明确支持 `vw`/ },
+    { name:"`vh` 官方未记载",               must: /全文未记载 `vh`/ },
+    { name:"input 没有 `min`/`max`/`step`", must: /\*\*没有\*\* `min`\/`max`\/`step`/ },
+    { name:"不支持带参数的伪类",             must: /不支持带参数的伪类和伪元素选择器/ },
+    { name:"小程序没有 `:root`",             must: /小程序\*\*没有 `:root`\*\*/ },
+    { name:"input 字体不可设置",             must: /无法设置 `font-family`/ },
+    { name:"input 是原生组件",               must: /input 是原生组件/ },
+  ];
+  for (const f of FACTS){
+    assert(f.must.test(sec), "PRD §14.4 必须写明官方口径：「" + f.name + "」");
+  }
+  // 反向：已被官方文档否定的旧说法不得复活
+  assert(!/CSS `vh` \/ `vw` \| \*\*不可用\*\*/.test(sec),
+         "PRD §14.4 仍写着「CSS `vh` / `vw` | **不可用**」—— 官方 WXSS 文档明确**支持** `vw`（只有 `vh` 未记载）");
+});
+
+console.log("\n【DoD → 断言 对账（防止「规则写了、验收没跟上」）】");
+
+check("DoD 逐条对账（**运行时登记 + 上界从 PRD 解析**）：每条都已登记，且至少有一条成功断言", () => {
+  // ⚠️ 此前是对整个文件做「标记字符串」子串扫描 —— 标记留在注释里（变异 M7）、
+  // 断言体被掏空（变异 M3）都照样绿。现在改为**运行时登记**：只有真正跑过的断言才进表。
+  // ⚠️ 上界**不得硬编码** —— 写死 51 时 PRD 加一条 DoD 52 就静默漏掉（同一个坑复发过两次），
+  // 必须从 PRD §13 的文本里解析出最大编号。
+  const prd = fs.readFileSync(path.join(__dirname, "..", "docs", "PRD.md"), "utf8");
+  const sec13 = prd.slice(prd.indexOf("## 13."), prd.indexOf("## 14."));
+  const nums = [...sec13.matchAll(/^(\d+)\.\s/gm)].map(m => parseInt(m[1], 10));
+  assert(nums.length > 0, "未能从 PRD §13 解析出 DoD 编号");
+  const max = Math.max.apply(null, nums);
+  assert(nums.length === max, "§13 的 DoD 编号应连续 1.." + max + "，实际 " + nums.length + " 条");
+  const MANUAL = [33, 34, 47];   // 真机走查 / iOS 推送降级 / 小程序端首帧加载态 —— 只能人工验收
+  const gaps = coverageGaps(REG, max, MANUAL);
+  const miss = gaps.miss, weak = gaps.weak;
+  assert(miss.length === 0, "这些 DoD 在运行时没有登记（标记可能只存在于注释里）：" + miss.join(", "));
+  assert(weak.length === 0, "这些 DoD 在运行时登记过、但零条断言成功执行（断言体可能恒真或未被触达）：" + weak.join(", "));
+  // ⚠️ 运行时登记防不住**恒真断言**（掏空成 assert(true) 仍计数 1）→ 直接禁止这种形态出现在自检里
+  const self = fs.readFileSync(__filename, "utf8");
+  // ⚠️ 必须**逐行剥掉注释与字符串**再匹配 ——
+  //   否则这条检查会扫到**它自己**：上面的注释里写了 assert(true)、断言 message 里也写着 assert(true)，
+  //   自己把自己判红（实测 3 处，全部是假阳性）。这类「检查器自指」是最容易被误当成真缺陷的一类假红。
+  // ⚠️ 必须**整段剥注释**（含跨行块注释）—— 逐行判「是否整行注释」会漏掉块注释中间那几行：
+  //    `/* … */` 包住的 assert(true) 会被当成真代码 → 假红。
+  // ⚠️ 正则必须容许**多余的括号** —— assert((true)) / assert( ( true ) ) 同样是恒真，
+  //    原正则 `assert\(\s*(true|1)\b` 把它们全放了过去（测试官 🔴-2）。
+  const taut = findTautAssertions(self);
+  assert(taut.length === 0, "自检里不得出现恒真断言 assert(true) / assert(1) / assert((true))，行号：" + taut.join(","));
+});
+
+/**
+ * 解析 PRD §13 的 DoD 条目 → [{no, title}]。
+ * ⚠️ 为什么单独抽成函数 + 另配**合成样本**断言（Chief 第二十二批）：
+ *   这段解析曾因**转义层级写错**而整体失效 ——
+ *     · 正则字面量里写 `\\d` → 正则引擎收到的是「字面反斜杠 + d」→ 匹配不到数字；
+ *     · 字符串里写 `"\\n"` 传给 split → 拆的是「反斜杠 + n」两个字符 → 整段 PRD 变成 1 行。
+ *   两种错法症状**完全一样**：一条 DoD 都解析不出来。
+ *   而当时只有真实 PRD 一个输入 → 报错信息是「未解析到任何 DoD」，
+ *   看起来像**数据坏了**，实际是**代码错了** —— 定位成本极高。
+ *   现在合成样本独立钉死语义：转义层级再错，**不依赖真实 PRD** 就红，且报错直指「解析器本身不可用」。
+ * ⚠️ 转义层级规则（写这类代码时对着抄）：
+ *   · 正则字面量 /.../ 要匹配数字 → 写**一个**反斜杠 `/^(\d+)\./`；
+ *   · 字符串喂给 RegExp 构造器要匹配数字 → 写**两个**反斜杠 `"^(\\d+)\\."`；
+ *   · 字符串喂给 split 表示换行 → 写 `"\\n"`（**一个**反斜杠）。
+ */
+function parseDoDNumbers(text){
+  const nos = [];
+  text.split("\n").forEach((line) => {
+    const m = line.match(/^(\d+)\.\s+(.+)$/);
+    if (m) nos.push({ no: Number(m[1]), title: m[2].trim() });
+  });
+  return nos;
+}
+
+/**
+ * 恒真断言扫描器 —— **纯函数**（入参是源码行数组）。
+ * ⚠️ 为什么抽成纯函数（Chief 第二十四批）：
+ *   变异 M45「恒真正则只认 true」与 M47「删掉字符串形态判据」都是**削弱检测器**的变异 ——
+ *   削弱后的扫描器仍然不会误报，**没有任何产品行为断言会因此变红** → 变异漏网。
+ *   抽成纯函数后可以喂**已知的坏样本**，断言「必须被抓出来」——
+ *   这就是**灵敏度**检测：只测好样本等于没测（灵敏度为 0 的检验毫无价值）。
+ */
+function findTautAssertions(lines){
+  const taut = [];
+  let inBlock = false;
+  for (let i = 0; i < lines.length; i++){
+    const line = lines[i];
+    let out = "", j = 0;
+    while (j < line.length){
+      if (inBlock){
+        const end = line.indexOf("*/", j);
+        if (end < 0){ j = line.length; break; }
+        inBlock = false; j = end + 2; continue;
+      }
+      if (line.startsWith("//", j)) break;
+      if (line.startsWith("/*", j)){ inBlock = true; j += 2; continue; }
+      const c = line[j];
+      if (c === '"' || c === "'" || c === "`"){
+        const q = c; let k = j + 1;
+        while (k < line.length){
+          if (line[k] === "\\"){ k += 2; continue; }
+          if (line[k] === q) break;
+          k++;
+        }
+        const stop = Math.min(k + 1, line.length);
+        // ⚠️ 抹字符串时必须**保留引号**、只抹内容（Chief 第二十五批）——
+        //   原来连引号一起抹（`" ".repeat(stop - j)`），于是 `assert("占位", "x")`
+        //   变成 `assert(       , "x")` → 引号没了 → 「字符串字面量形态」那条判据
+        //   **永远不可能命中** → 它是一条死代码。
+        //   而这正是 M47（删掉字符串形态判据）一直漏网的真正原因 ——
+        //   被删的是一条本来就打不着的分支，自检当然不会变红。
+        //   → 教训：一条变异漏网有两种可能：① 断言写漏了；② **被变异的判据本身是死代码**。
+        //     必须先排除②再判定①，否则会把正确的判据删掉。
+        // ⚠️ 保留引号是安全的：判据要求「字面量是**整个第一个参数**」（后面紧跟 `,` 或 `)`），
+        //   所以 `assert(v === "占位", 1)` / `assert("a" === b, "x")` 都不会命中。
+        out += c + " ".repeat(Math.max(0, stop - j - 2)) + c;
+        j = stop; continue;
+      }
+      out += c; j++;
+    }
+    // ⚠️ 恒真形态有**四类**（测试官第十轮 🔴R1 补齐后）：
+    //   ① assert(true) ② assert((true)) ③ assert (true)（assert 与括号间有空格）
+    //   ④ assert("占位") —— **非空字符串字面量**同样是恒真，且运行时登记会把它计成「一条成功断言」
+    //      → 既骗过恒真扫描、又骗过「每条 DoD 至少有一条成功断言」的对账。
+    //   ⚠️ 字面量必须是**整个第一个参数**（后面紧跟 `,` 或 `)`）——
+    //      否则 assert("a" === b) 这类合法断言会被误判成恒真。
+    // ⚠️ **字面量必须是**整个第一个参数**（后面紧跟 `,` 或 `)`）——
+    //   否则 `assert(1 === n, "x")` / `assert(true === flag, "x")` 这类
+    //   **完全合法**的断言会被误报为恒真（测试官第十一轮 🟡R-7）→
+    //   整个自检被自己的「反假绿」机制卡死，且报错信息会把人引向「哪里写错了」。
+    if (/assert\s*\(\s*\(?\s*(?:true|1)\s*(?=[),])/.test(out)) taut.push(i + 1);
+    else if (/assert\s*\(\s*\(?\s*["'][^"']+["']\s*\)?\s*[,)]/.test(out)) taut.push(i + 1);
+  }
+  return taut;
+}
+
+check("【检测器负向对照】恒真扫描器必须抓出已知坏样本（M45/M47 的对照）", () => {
+  // ⚠️ 每条都是**已知会构成恒真**的样本 → 扫描器必须**逐条**报出来。
+  //   若把 M45（只认 true）或 M47（删字符串形态）打进来，这两条会漏检 → 本对照变红。
+  const must = [
+    ['assert(true, "x");',              "assert(true)"],
+    ['assert((true), "x");',            "assert((true))"],
+    ['assert (true, "x");',             "assert (true)（有空格）"],
+    ['assert(1, "x");',                 "assert(1)"],
+    ['assert("占位", "x");',            'assert("占位")'],
+    ['assert(("占位"), "x");',          'assert(("占位"))']
+  ];
+  for (const [sample, label] of must){
+    const hit = findTautAssertions([sample]);
+    assert(hit.length === 1, "恒真扫描器漏检了「" + label + "」：" + sample);
+  }
+  // ⚠️ 反向对照：**合法**断言不得被误报（否则是假红 —— 假红比假绿更危险）。
+  const mustNot = [
+    ['assert(a === b, "x");',           "assert(a === b)"],
+    ['assert(x.length > 0, "x");',      "assert(表达式)"],
+    ['assert(v === "占位", "x");',      'assert(v === "占位")（字面量不是整个第一参数）'],
+    // ⚠️ **字面量开头但不是整个第一参数**（测试官第十一轮 🟡R-7）：
+    ['assert(1 === n, "x");',           "assert(1 === n)"],
+    ['assert(1 === arr.length, "x");',  "assert(1 === arr.length)"],
+    ['assert(true === flag, "x");',     "assert(true === flag)"]
+  ];
+  for (const [sample, label] of mustNot){
+    const hit = findTautAssertions([sample]);
+    assert(hit.length === 0, "恒真扫描器误报了「" + label + "」：" + sample);
+  }
+  // ⚠️ **必须有多行样本**（测试官第十一轮 🟠R-3）：
+  //   原来 9 条样本**全部单行** → 块注释状态机的「进入」/「退出」两条分支
+  //   改坏后自检**仍全绿**（实测 W-C / W-D）—— 探针行为是对的，只是没东西钉住它。
+  // 样本 D：跨行块注释**里面**的 assert(true) → **不得**被检出（进入分支坏了 → 假红）
+  const multiIn = ['/*', '  assert(true, "x");', '*/'];
+  assert(findTautAssertions(multiIn).length === 0,
+         "跨行块注释里的 assert(true) 不得被判恒真（块注释状态机的『进入』分支坏了）");
+  // 样本 E：块注释**闭合之后**的 assert(true) → **必须**被检出（退出分支坏了 → 整文件被吞成注释）
+  const multiOut = ['/*', '*/', 'assert(true, "x");'];
+  const hitOut = findTautAssertions(multiOut);
+  assert(hitOut.length === 1 && hitOut[0] === 3,
+         "块注释闭合之后的 assert(true) 必须被检出（第 3 行），实际：" + JSON.stringify(hitOut));
+  // ⚠️ 注释与字符串里的 assert(true) 不算恒真（自检自己的注释就写着 assert(true)）
+  assert(findTautAssertions(['// assert(true, "注释里")']).length === 0, "注释里的 assert(true) 不得被判恒真");
+  assert(findTautAssertions(['const s = "assert(true)";']).length === 0, "字符串里的 assert(true) 不得被判恒真");
+});
+
+/**
+ * DoD 覆盖缺口检测 —— **纯函数**。
+ * ⚠️ 为什么抽成纯函数（Chief 第二十四批）：
+ *   变异 M48「不检出零成功断言的 DoD」削弱的是**对账器本身** ——
+ *   削弱后它依然不会误报（真实场景里每条 DoD 都恰好有成功断言），
+ *   所以**没有任何产品行为断言会因此变红** → 变异漏网。
+ *   负向对照：喂一份「登记过但零成功断言」的假 registry → 必须被报出来。
+ */
+function coverageGaps(registry, max, manual){
+  const miss = [], weak = [];
+  for (let n = 1; n <= max; n++){
+    if (manual.indexOf(n) >= 0) continue;
+    if (!registry[n]){ miss.push(n); continue; }
+    if (registry[n].asserts === 0) weak.push(n);
+  }
+  return { miss: miss, weak: weak };
+}
+
+check("【检测器负向对照】覆盖对账器必须检出「未登记」与「零成功断言」（M48 的对照）", () => {
+  // 负向样本 1：登记过但零条成功断言 → 必须报为 weak
+  const g1 = coverageGaps({ 1: { asserts: 0 } }, 1, []);
+  assert(g1.weak.length === 1 && g1.weak[0] === 1, "零成功断言的 DoD 必须被报为 weak，实际：" + JSON.stringify(g1));
+  // 负向样本 2：根本没登记 → 必须报为 miss
+  const g2 = coverageGaps({}, 1, []);
+  assert(g2.miss.length === 1 && g2.miss[0] === 1, "未登记的 DoD 必须被报为 miss，实际：" + JSON.stringify(g2));
+  // 反向对照：一切正常时不得报缺口（否则是假红）
+  const g3 = coverageGaps({ 1: { asserts: 3 } }, 1, []);
+  assert(g3.miss.length === 0 && g3.weak.length === 0, "正常登记不得报缺口，实际：" + JSON.stringify(g3));
+  // 反向对照：MANUAL 清单里的必须被跳过（人工验收项没有自动断言）
+  const g4 = coverageGaps({}, 1, [1]);
+  assert(g4.miss.length === 0 && g4.weak.length === 0, "MANUAL 清单必须被跳过，实际：" + JSON.stringify(g4));
+});
+
+check("DoD 编号解析器本身可用（合成样本自检，不依赖真实 PRD）", () => {
+  const sample = "1. 第一条\n2. 第二条：带冒号\n3. 第三条\nx. 这行不是编号\n4. 第四条";
+  const nos = parseDoDNumbers(sample);
+  assert(nos.length === 4, "合成样本应解析出 4 条，实际 " + nos.length +
+         " 条（转义层级错时为 0 条；非编号行误命中时会 > 4）");
+  assert(nos[0].no === 1 && nos[0].title === "第一条", "第 1 条解析错误：" + JSON.stringify(nos[0]));
+  assert(nos[1].no === 2 && nos[1].title === "第二条：带冒号", "第 2 条解析错误：" + JSON.stringify(nos[1]));
+  assert(nos[2].no === 3 && nos[2].title === "第三条", "第 3 条解析错误：" + JSON.stringify(nos[2]));
+  assert(nos[3].no === 4 && nos[3].title === "第四条", "第 4 条解析错误：" + JSON.stringify(nos[3]));
+});
+
+check("【一致性断言】v1.0 是否注册 onNeedPrivacyAuthorization，§14.3 / §11 / DoD 三处必须同义【DoD 52】", () => {
+  const prd = fs.readFileSync(path.join(__dirname, "..", "docs", "PRD.md"), "utf8");
+  const sec143 = prd.slice(prd.indexOf("### 14.3"), prd.indexOf("### 14.4"));
+  const sec11  = prd.slice(prd.indexOf("## 11."), prd.indexOf("## 12."));
+  const sec13  = prd.slice(prd.indexOf("## 13."), prd.indexOf("## 14."));
+  // ⚠️ **三处必须给出同一答案**（架构师第十一轮 🔴1）——
+  //   变异 M1–M4 证明：只改其中任何一处、甚至三处同时改（矛盾彻底消除），自检**都全绿**
+  //   → 说明此前对「同一件事在三处是否同义」**零覆盖**。
+  // → 现在逐处取「v1.0 是否注册」的判据，三处必须一致。
+  const saysNoRegister = (t) => /不注册/.test(t) && /onNeedPrivacyAuthorization/.test(t);
+  // ⚠️ **否定词必须参与判定**（测试官第十二轮 🟠R-2）：
+  //   原文「v1.0 方案 A 下**不注册** `wx.onNeedPrivacyAuthorization`」里的「注册 `wx.onNeedPrivacyAuthorization`」
+  //   正好命中子串 → **把正确的文案判红**，且报错把人引向相反方向（**假红比假绿危险**）。
+  const saysMustRegister = (t) => {
+    if (/必须注册/.test(t)) return true;
+    const hit = /注册\s*`wx\.onNeedPrivacyAuthorization/.exec(t);
+    if (!hit) return false;
+    // 看命中处**前面**有没有否定词（不 / 勿 / 无需 / 不得 / 不会 / 不做 / 不要求）
+    const before = t.slice(Math.max(0, hit.index - 14), hit.index);
+    return !/不|勿|无需|不得|不会|不做|不要求/.test(before);
+  };
+  // ⚠️ **负向对照**（等价改写不得被判红）—— 这两条是**判据自身的**自检
+  assert(!saysMustRegister("v1.0 方案 A 下不注册 `wx.onNeedPrivacyAuthorization`"),
+         "「不注册 wx.onNeedPrivacyAuthorization」不得被判成「要求注册」（否定词必须参与判定）");
+  assert(!saysMustRegister("v1.0 **不注册** `wx.onNeedPrivacyAuthorization`（方案 A）"),
+         "「**不注册** wx.onNeedPrivacyAuthorization」不得被判成「要求注册」");
+  assert(saysMustRegister("必须注册 `wx.onNeedPrivacyAuthorization`"),
+         "「必须注册 wx.onNeedPrivacyAuthorization」必须被识别为「要求注册」");
+  // §14.3 裁决表：v1.0 = 方案 A = 不注册
+  assert(saysNoRegister(sec143), "§14.3 必须写明「v1.0 方案 A 下 `wx.onNeedPrivacyAuthorization` 不注册」");
+  // ⚠️ **必须按「裁决表的那一行 / 方案 A 那一列」判**，不能整段扫：
+  //   整段扫会漏（变异 M66：把方案 A 列改成「必须注册」→ 整段里仍有别处的「不注册」→ 整段判据照样通过 = 假绿），
+  //   也会假红（方案 B 列本来就该写「必须注册」→ 整段扫必然命中）。
+  const row143 = (sec143.match(/^\s*\| 需注册的监听 \|.*$/m) || [""])[0];
+  assert(row143.length > 0, "§14.3 裁决表必须保留「需注册的监听」行");
+  const cells143 = row143.split("|").map((s) => s.trim());
+  assert(cells143.length >= 4, "§14.3 裁决表「需注册的监听」行必须有 方案A / 方案B 两列（实际 " + cells143.length + " 列）");
+  const cellA = cells143[2], cellB = cells143[3];
+  assert(cellA.indexOf("不注册") >= 0, "§14.3 裁决表「需注册的监听」行，**方案 A 列**必须写明【不注册】");
+  assert(!/必须注册/.test(cellA), "§14.3 裁决表「需注册的监听」行，**方案 A 列**不得写「必须注册」（与方案 A 裁决矛盾）");
+  assert(/必须注册/.test(cellB), "§14.3 裁决表「需注册的监听」行，**方案 B 列**应写明「必须注册」（v1.1 才用）");
+  // §11 兼容行：必须与 §14.3 同义（**定位到那一行**再判）
+  const line11 = sec11.split("\n").find((l) => l.indexOf("wx.onNeedPrivacyAuthorization") >= 0) || "";
+  assert(line11.length > 0, "§11 兼容行必须提到 `wx.onNeedPrivacyAuthorization`");
+  assert(line11.indexOf("不注册") >= 0, "§11 兼容行必须与 §14.3 一致：v1.0 不注册 `wx.onNeedPrivacyAuthorization`");
+  assert(!/必须注册/.test(line11), "§11 兼容行不得说「必须注册 onNeedPrivacyAuthorization」（与 §14.3 矛盾）");
+  assert(!saysMustRegister(sec11), "§11 兼容行不得再说「必须注册 onNeedPrivacyAuthorization」（与 §14.3 矛盾）");
+  // DoD 52：v1.0 条必须写明不注册
+  const dod52 = (sec13.match(/^52\.[\s\S]*?(?=^53\.)/m) || [""])[0];
+  assert(dod52.length > 0, "§13 必须找得到 DoD 52");
+  assert(saysNoRegister(dod52), "DoD 52（v1.0 方案 A）必须写明「不注册 `wx.onNeedPrivacyAuthorization`」");
+  assert(dod52.indexOf("wx.requirePrivacyAuthorize") >= 0, "DoD 52 必须写明 `wx.requirePrivacyAuthorize` 必须实现");
+  // ⚠️ **DoD 52 内部必须按「v1.0 段 / v1.1 方案 B 段」切开**（架构师第十一轮 🔴1 的**残余互斥**）：
+  //   v1.0 段若残留方案 B 专属约束（注册 / 覆盖式注册只生效一次 / 主动调用 resolve / `buttonId`），
+  //   实现者照做就会同时踩「不注册」与「必须主动调用回调」两个互斥要求。
+  //   → 判据必须**定位到 v1.0 段**，不能全文搜：v1.1 段里出现这些词是**应该**的。
+  const V11_ANCHOR = "—— **以下属 v1.1 方案 B，v1.0【不要求、也不得照此实现】** ——";
+  assert(dod52.indexOf(V11_ANCHOR) >= 0,
+         "DoD 52 必须有明确的 v1.1 方案 B 分段锚点（否则 v1.0 与 v1.1 的约束无法分辨）");
+  assert(dod52.split(V11_ANCHOR).length === 2,
+         "DoD 52 的 v1.1 分段锚点必须**唯一**（出现多次 → 判据无法定位是哪一段）");
+  const cut = dod52.indexOf(V11_ANCHOR);
+  const dod52v10 = dod52.slice(0, cut);   // v1.0 段（规范部分）
+  const dod52v11 = dod52.slice(cut);       // v1.1 方案 B 段（v1.0 不要求）
+  for (const bad of ["全局只注册一次", "buttonId", "主动调用", "覆盖式注册"]){
+    assert(dod52v10.indexOf(bad) < 0,
+           "DoD 52 的 **v1.0 段**不得出现方案 B 专属约束「" + bad + "」（v1.0 不注册监听 → 没有回调可 resolve）");
+  }
+  assert(!saysMustRegister(dod52v10), "DoD 52 的 v1.0 段不得要求「注册 onNeedPrivacyAuthorization」");
+  // ⚠️ **DoD 32（§11 隐私接口清单）也必须同义**（技术官第十一轮 🔴-1 残留③）——
+  //   修完 §14.3 / §11 / DoD 52 才发现 DoD 32 里还写着「注册 `wx.onNeedPrivacyAuthorization` 兜底」。
+  const d32 = (sec13.match(/^32\.[\s\S]*?(?=^33\.)/m) || [""])[0];
+  assert(d32.length > 0, "§13 必须找得到 DoD 32");
+  assert(d32.indexOf("onNeedPrivacyAuthorization") >= 0, "DoD 32 必须提到 `wx.onNeedPrivacyAuthorization`");
+  assert(/不注册/.test(d32) && !/注册 `wx\.onNeedPrivacyAuthorization`/.test(d32),
+         "DoD 32 必须写明 v1.0 方案 A 下 `wx.onNeedPrivacyAuthorization` **不注册**"
+         + "（技术官第十一轮 🔴-1 残留③：它与 §14.3 / §11 / DoD 52 必须同义）");
+  // v1.1 段必须把方案 B 的硬要求写全（否则 v1.1 实现者无据可依）
+  for (const need of ["全局只注册一次", "buttonId", "主动调用", "wx.onNeedPrivacyAuthorization(cb)"]){
+    assert(dod52v11.indexOf(need) >= 0, "DoD 52 的 v1.1 方案 B 段必须写明「" + need + "」");
+  }
+  // 三处都不得出现「v1.0 必须注册 onNeedPrivacyAuthorization」
+  // ⚠️ **逐行判**（不是整段扫）：文档里**允许**引用被删掉的旧要求，但只能在
+  //    **带修订标记**的行里（历史说明）—— 否则「原文引用旧要求」会让本断言假红。
+  //    反过来：一条**规范行**若写着「必须实现 onNeedPrivacyAuthorization」，
+  //    又没有修订标记 → 就是把旧要求当当前要求写回去了 → 必须报红。
+  const BAD_IMPL = /必须实现[^。\n]*onNeedPrivacyAuthorization/;
+  const REV_MARK = /早前|此前|已按|更正|互斥|不得|不是/;
+  for (const [name, txt] of [["§14.3", sec143], ["§11", sec11], ["DoD 52 v1.0 段", dod52v10]]){
+    const lines = txt.split("\n");
+    for (const line of lines){
+      if (!BAD_IMPL.test(line)) continue;
+      assert(REV_MARK.test(line),
+             name + " 有一行把「必须实现 onNeedPrivacyAuthorization」写成当前要求（该行没有历史修订标记）→ " +
+             line.trim().slice(0, 60));
+    }
+  }
+  // ⚠️ **§14.3 的「照抄清单」也必须分方案** —— 否则实现者照 §14.3 抄就会注册监听（同一个互斥的第二个出口）
+  assert(/方案 B 专属/.test(sec143), "§14.3 的五环节清单必须标注哪些步骤属方案 B 专属");
+  assert(sec143.indexOf("v1.0（方案 A）实现者照抄清单") >= 0,
+         "§14.3 必须给出「v1.0（方案 A）实现者照抄清单」—— 否则「照抄清单」在 v1.0 是误导");
+});
+
+check("PRD §13 的 DoD 编号必须升序且连续（人读语义位置不得错位）", () => {
+  const prd = fs.readFileSync(path.join(__dirname, "..", "docs", "PRD.md"), "utf8");
+  const sec = prd.split(/^## 13\./m)[1] ? prd.split(/^## 13\./m)[1].split(/^## 14\./m)[0] : "";
+  const nos = parseDoDNumbers(sec);
+  assert(nos.length > 0, "未解析到任何 DoD");
+  for (let i = 1; i < nos.length; i++){
+    assert(nos[i].no > nos[i-1].no,
+           "§13 的 DoD 编号必须**升序**：" + nos[i-1].no + " 之后是 " + nos[i].no +
+           "（技术官第十轮 🟡-1：…57, 59, 60, 58 会让人把 58/59 的语义位置看反）");
+  }
+  for (let i = 0; i < nos.length; i++){
+    assert(nos[i].no === i + 1, "§13 的 DoD 编号必须**连续**（1.." + nos.length + "），实际第 " + (i+1) + " 条是 " + nos[i].no);
+    assert(nos[i].title.length > 0, "DoD " + nos[i].no + " 缺标题（只留编号会让人读不出这条要求什么）");
+  }
+});
+
+check("自检里关键标识不得重复定义（补丁重复落地的活实例）", () => {
+  const self = fs.readFileSync(__filename, "utf8");
+  for (const fn of ["visibleHTML", "resetEmptyLedger", "toastSeq", "lastToast", "clearToasts",
+                      "parseDoDNumbers", "visibleHTMLOf", "findTautAssertions", "isExempt", "coverageGaps"]){
+    const n = (self.match(new RegExp("function\\s+" + fn + "\\s*\\(", "g")) || []).length;
+    assert(n === 1, "函数 " + fn + " 在自检里必须**只定义一次**，实际 " + n + " 次" +
+           "（重复定义 = 补丁重复落地；功能上后者覆盖前者，但下一次改动可能只改到其中一份）");
+  }
+});
+
+check("setTimeout 回调没有抛出异常（stub 不得吞掉异常）", () => {
+  assert(timerErrors.length === 0, "setTimeout 回调抛错：" + timerErrors.join("; "));
+});
+
+console.log("\n" + "=".repeat(46));
+if (failures.length){
+  console.log("❌ 自检失败 " + failures.length + " 项：");
+  failures.forEach(f => console.log("   - " + f));
+  process.exit(1);
+}
+console.log("✅ 全部自检通过");

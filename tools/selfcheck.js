@@ -4085,6 +4085,162 @@ check("PRD 写死的实现数字必须与原型实测一致（规格↔实现防
          "，与实测 " + realSave + " 不符 —— 三类里有一类写错了");
 });
 
+/* ==================== r19 批次：§14.4 迁移清单的覆盖度对账 ==================== */
+/**
+ * **§14.4 是「实施者照着原型写小程序」时唯一能看的对照表** ——
+ * **漏一行 = 真机上静默失效**（CSS 变量不展开、`:nth-child` 不生效、input 的 `min/max` 被忽略…），
+ * **多一行（幽灵行）= 实施者去找一段根本不存在的代码**。
+ *
+ * → 本断言把「§14.4 的每一行」和「原型里真实存在的机制」**双向对账**：
+ *   ① **表 → 原型**：每一行都要在 `prototype/index.html` 里找得到出处；
+ *      登记表 `MIGRATION_ROWS` 与 PRD 表格**逐行对账**（少一行 / 多一行 / 改一句话没同步 → 全红）。
+ *   ② **原型 → 表**：原型里用到的每一种 H5 专属机制（`MIGRATION_MECHANISMS`）
+ *      都必须在 §14.4 里有对应的迁移做法（否则 → 红）。
+ *   ③ **官方口径**（见下面第二条断言）：§14.4 里关于小程序端的事实陈述必须与官方文档一致。
+ *
+ * ⚠️ **为什么必须自动对账**：这类「文档漏一行」**不会报任何错** ——
+ *    实施者照着做，开发者工具里也不红，只有真机上才炸（CSS 变量整片失效 / 动画延迟全丢 / 数字范围失守）。
+ */
+const MIGRATION_ROWS = [
+  { col1: "内联 `<svg>` 图标", src: "<svg" },
+  { col1: "CSS `background` 里的 `data:image/svg+xml;utf8,<svg…>`（1 处：`.cselect.on::after` 的选中对勾）", src: "data:image/svg+xml" },
+  { col1: "`innerHTML = ...` 整页渲染", src: "innerHTML" },
+  { col1: "`localStorage`", src: "localStorage" },
+  { col1: "`Blob` + `URL.createObjectURL` 下载", src: "URL.createObjectURL" },
+  { col1: "`document.*` / `addEventListener`", src: "document.getElementById" },
+  { col1: "`document.getElementById(…).textContent = …`（3 处：toast 文案 / 语音计时器 / 时钟）", src: "textContent" },
+  { col1: "`document.addEventListener(\"change\", …)`（1 处：表单兜底同步）", src: "addEventListener(\"change\"" },
+  { col1: "CSS `zoom` 自适应缩放", src: "zoom:var(--scale" },
+  { col1: "CSS `vh` / `vw`", src: "100vh" },
+  { col1: "JS 里的 `window.innerWidth` / `window.innerHeight`（`fitPhone()` 内，3 + 1 处）", src: "window.innerWidth" },
+  { col1: "原生 TabBar + 中间悬浮 +", src: "tabbar-slot" },
+  { col1: "**工具箱架构：冷启动直达默认工具 + 跨工具切换**（§4.4 / ADR-001）", src: "applyLanding" },
+  { col1: "`position: sticky` / `backdrop-filter` / flex `gap` / `aspect-ratio` / `:hover`", src: "position:sticky" },
+  { col1: "CSS 自定义属性 `var(--xxx)`（**178 处使用 / 27 个变量**，全部定义在 `:root`）", src: "var(--" },
+  { col1: "`:nth-child(n)`（**6 处**：`.wave i:nth-child(2)…(7)`，语音「识别中…」波纹动画）", src: ":nth-child(" },
+  { col1: "**内嵌滚动容器 + sticky 顶栏 + 横向滚动 chips**", src: "overflow-y:auto" },
+  { col1: "事件委托 `e.target.closest(\"[data-act]\")`", src: "closest(\"[data-act]\")" },
+  { col1: "`setInterval` 刷新时钟 / 定时重算", src: "setInterval" },
+  { col1: "⚠️ **原型未用**（前瞻项）：`env(safe-area-inset-bottom)`", src: null },   // 前瞻项：原型无此用法
+  { col1: "自建日历 `display:grid` + `gap`", src: "display:grid" },
+  { col1: "`localStorage.setItem` 同步 try/catch 捕获配额异常", src: "localStorage.setItem" },
+  { col1: "`localStorage.getItem` 同步读", src: "localStorage.getItem" },
+  { col1: "`crypto.getRandomValues`", src: "crypto.getRandomValues" },
+  { col1: "`new Date().toLocaleString(\"zh-CN\", {...})`", src: "toLocaleString" },
+  { col1: "`document.addEventListener(\"input\", ...)` 全局委托", src: "addEventListener(\"input\"" },
+  { col1: "`<input type=\"number\" min max step>`（2 处：保质期 / 开封后期限）", src: "min=\"1\" max=\"9999\"" },
+  { col1: "`input` 的字体（原型 `font-family:inherit` + `.num` 的 `tabular-nums` 等宽数字）", src: "font-variant-numeric" },
+  { col1: "`e.target.closest(\"[data-act]\")`", src: "closest(\"[data-act]\")" },
+  { col1: "`escapeHTML`（15 处调用）", src: "escapeHTML" },
+  { col1: "自绘 toast（可叠加、可长文案）", src: "function toast" },
+  { col1: "`.switch::after` 撑扩展热区", src: ".switch::after" },
+  { col1: "`.stage` / `.phone` / `fitPhone()` / 时钟", src: "fitPhone()" },
+  { col1: "`.modal input:focus` / `.cd-cell:hover`", src: ".cd-cell" },
+  { col1: "`window.__APP__` / `EVENT_LOG` / `reload()` / `window.__LAST_ERROR__`", src: "window.__APP__" },
+  { col1: "`window.addEventListener(\"error\")` 全局错误捕获", src: "addEventListener(\"error\"" },
+  { col1: "`wx.reportAnalytics(name, payload)` try/catch", src: "wx.reportEvent" },
+  { col1: "**语音录音 / 识别**（原型用**模拟识别**，§5.2 F2.7）", src: "parseVoiceText" },
+  { col1: "`speechSynthesis` / `SpeechSynthesisUtterance`（原型「▶ 播放示例」）", src: "speechSynthesis" },
+  { col1: "日期引擎 `addMonths` / `addYears`（月末 clamp、闰年）", src: "addMonths" },
+];
+
+/**
+ * 原型里真实用到的 H5 专属机制 —— 每一条都必须在 §14.4 有对应的迁移做法。
+ * ⚠️ 这张表是「覆盖度」的**下限**：新增一种 H5 机制时，**必须**同时在这里加一行 + 在 §14.4 加一行。
+ */
+const MIGRATION_MECHANISMS = [
+  { name:"CSS 自定义属性 var(--x)",   src:"var(--",             doc:"根选择器是 `page`" },
+  { name:":nth-child(n) 带参数伪类",  src:":nth-child(",        doc:"不支持带参数的伪类" },
+  { name:"input 的 min/max/step",     src:'min="1" max="9999"', doc:"属性表**没有** `min`/`max`/`step`" },
+  { name:"CSS 背景里的 svg data URI", src:"data:image/svg+xml", doc:"svg data URI 不保证生效" },
+  { name:"JS 读 window.innerWidth",   src:"window.innerWidth",  doc:"ReferenceError" },
+  { name:"textContent 回填",          src:"textContent",       doc:"小程序**没有 DOM**" },
+  { name:"change 事件兜底同步",       src:'addEventListener("change"', doc:"`bindchange`" },
+  { name:"CSS 100vh",                 src:"100vh",              doc:"全文未记载 `vh`" },
+  { name:":root 变量定义块",          src:":root{",             doc:"根选择器是 `page`" },
+  { name:"input type=number",         src:'<input type="number"', doc:"只**换数字键盘**" },
+];
+
+check("迁移清单覆盖度：§14.4 每一行都能在原型里找到出处，且原型用到的每种 H5 机制都有迁移做法【DoD 87】", () => {
+  const prd = fs.readFileSync(path.join(__dirname, "..", "docs", "PRD.md"), "utf8");
+  const prdLines = prd.split("\n");
+  const hi = prdLines.findIndex(l => l.startsWith("| 原型用法 | 小程序里的事实 | 迁移做法 |"));
+  assert(hi >= 0, "PRD §14.4 必须保留「原型用法 / 小程序里的事实 / 迁移做法」三列表头");
+  const docCols = [];
+  for (let i = hi + 2; i < prdLines.length; i++){
+    const l = prdLines[i];
+    if (!l.trim()) continue;
+    if (!l.startsWith("|")) break;
+    if (l.startsWith("| ---")) continue;
+    const cells = l.trim().replace(/^\|/, "").replace(/\|$/, "").split(" | ").map(s => s.trim());
+    assert(cells.length === 3, "§14.4 每一行必须是三列（第 " + (i + 1) + " 行解析出 " + cells.length + " 列）");
+    docCols.push(cells[0]);
+  }
+  assert(docCols.length >= 10,
+         "§14.4 主表只解析到 " + docCols.length + " 行 —— 表可能被截断或格式被破坏（空行会被跳过，但表尾要完整）");
+
+  const norm = s => s.replace(/\*\*/g, "");
+  const docSet = new Set(docCols.map(norm));
+
+  // ① 表 → 原型：每一行都必须登记过，且能在原型里找到出处
+  assert(docCols.length === MIGRATION_ROWS.length,
+         "§14.4 主表有 " + docCols.length + " 行，覆盖度登记表只有 " + MIGRATION_ROWS.length +
+         " 条 —— 表里新增或删除了行但没同步登记表（MIGRATION_ROWS）");
+  // ①-a 幽灵行自检：**看 PRD 里那一行**是否显式标注「原型未用」
+  //     （src === null = 前瞻项：原型里本来就没有这个机制 → 必须自己说明，否则实施者会去找一段不存在的代码）
+  for (const r of MIGRATION_ROWS){
+    if (r.src !== null) continue;
+    const docRow = docCols.find(c => norm(c) === norm(r.col1));
+    assert(docRow && /原型未用/.test(docRow),
+           "PRD §14.4 里这一行必须显式标注「原型未用」（它是前瞻项、原型里没有对应机制）—— " +
+           "否则它就是个幽灵行，实施者会去找一段不存在的代码：" + r.col1);
+  }
+  // ①-b 登记项 ↔ PRD 逐行对账；再逐条验证「出处存在」
+  for (const r of MIGRATION_ROWS){
+    assert(docSet.has(norm(r.col1)),
+           "覆盖度登记表里的这一行在 PRD §14.4 里找不到：「" + r.col1 + "」");
+    if (r.src === null) continue;
+    assert(html.includes(r.src),
+           "§14.4 的这一行在原型里**找不到出处**（幽灵行）：「" + r.col1 + "」期望原型源码里含有 " + r.src);
+  }
+  for (const c of docCols){
+    const hit = MIGRATION_ROWS.find(r => norm(r.col1) === norm(c));
+    assert(hit,
+           "§14.4 的这一行没有登记进覆盖度登记表（MIGRATION_ROWS）：「" + c + "」");
+  }
+
+  // ② 原型 → 表：原型用到的每种 H5 机制都必须在 §14.4 有迁移做法
+  const s144 = prd.slice(prd.indexOf("### 14.4 "), prd.indexOf("### 14.5 "));
+  assert(s144.length > 500, "未能定位 PRD §14.4 章节（覆盖度断言失效）");
+  for (const m of MIGRATION_MECHANISMS){
+    assert(html.includes(m.src),
+           "覆盖度机制清单已过期：原型里已经没有「" + m.name + "」（特征串 " + m.src + "）—— 请同步更新 MIGRATION_MECHANISMS");
+    assert(s144.includes(m.doc),
+           "原型用到了「" + m.name + "」，但 PRD §14.4 **没有对应的迁移做法**（缺关键词：" + m.doc + "）");
+  }
+});
+
+check("迁移清单里关于小程序端的事实陈述必须与官方文档口径一致【DoD 87】", () => {
+  const prd = fs.readFileSync(path.join(__dirname, "..", "docs", "PRD.md"), "utf8");
+  const sec = prd.slice(prd.indexOf("### 14.4 "), prd.indexOf("### 14.5 "));
+  assert(sec.length > 500, "未能定位 PRD §14.4 章节（官方口径断言失效）");
+  const FACTS = [
+    { name:"`vw` 官方支持",                 must: /明确支持 `vw`/ },
+    { name:"`vh` 官方未记载",               must: /全文未记载 `vh`/ },
+    { name:"input 没有 `min`/`max`/`step`", must: /\*\*没有\*\* `min`\/`max`\/`step`/ },
+    { name:"不支持带参数的伪类",             must: /不支持带参数的伪类和伪元素选择器/ },
+    { name:"小程序没有 `:root`",             must: /小程序\*\*没有 `:root`\*\*/ },
+    { name:"input 字体不可设置",             must: /无法设置 `font-family`/ },
+    { name:"input 是原生组件",               must: /input 是原生组件/ },
+  ];
+  for (const f of FACTS){
+    assert(f.must.test(sec), "PRD §14.4 必须写明官方口径：「" + f.name + "」");
+  }
+  // 反向：已被官方文档否定的旧说法不得复活
+  assert(!/CSS `vh` \/ `vw` \| \*\*不可用\*\*/.test(sec),
+         "PRD §14.4 仍写着「CSS `vh` / `vw` | **不可用**」—— 官方 WXSS 文档明确**支持** `vw`（只有 `vh` 未记载）");
+});
+
 console.log("\n【DoD → 断言 对账（防止「规则写了、验收没跟上」）】");
 
 check("DoD 逐条对账（**运行时登记 + 上界从 PRD 解析**）：每条都已登记，且至少有一条成功断言", () => {

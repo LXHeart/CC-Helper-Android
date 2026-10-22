@@ -920,6 +920,34 @@ const MUTATIONS = [
     file: "docs/PRD.md",
     from: "根对象键集合必须恒为 12 键",
     to:   "根对象键集合必须恒为 11 键"
+  },
+  {
+    id: "M128",
+    desc: "PRD §14.4 删掉「svg data URI 不保证生效」这句（原型里明明有 CSS 背景里的 svg data URI → 实施者不知道要换 base64）",
+    file: "docs/PRD.md",
+    from: "但 **svg data URI 不保证生效**",
+    to:   "但 **本机显示正常**"
+  },
+  {
+    id: "M129",
+    desc: "PRD §14.4 把 `vw` 改回「不可用」（与官方 WXSS 文档冲突 → 凭印象写错事实）",
+    file: "docs/PRD.md",
+    from: "| CSS `vh` / `vw` | ⚠️ **这两者必须分开说**：官方 WXSS 文档**明确支持 `vw`**",
+    to:   "| CSS `vh` / `vw` | **不可用**"
+  },
+  {
+    id: "M130",
+    desc: "PRD §14.4 删掉 env(safe-area) 行的「原型未用」标注（幽灵行 → 实施者去找一段不存在的代码）",
+    file: "docs/PRD.md",
+    from: "| ⚠️ **原型未用**（前瞻项）：`env(safe-area-inset-bottom)` |",
+    to:   "| `env(safe-area-inset-bottom)` |"
+  },
+  {
+    id: "M131",
+    desc: "PRD §14.4 整行删掉 `:nth-child(n)` 那一条（漏掉一条迁移做法 → 真机上动画延迟静默失效）",
+    file: "docs/PRD.md",
+    from: "| `:nth-child(n)`（**6 处**：`.wave i:nth-child(2)…(7)`，语音「识别中…」波纹动画） | 官方 WXSS 文档明确：「**不支持带参数的伪类和伪元素选择器**」→ `:nth-child(2)` **整条规则不生效**、**不报错** | 6 个波纹会**同时起伏**（延迟全丢）→ 改用 WXML `wx:for` + `index` 生成 `style=\"animation-delay:{{index*0.1}}s\"`，或给 6 个元素加显式 class（`.wave-i2`…`.wave-i7`） |\n",
+    to:   ""
   }
 ];
 

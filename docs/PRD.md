@@ -2138,6 +2138,13 @@ flowchart TD
     ③ **不得**改成全局按天数混排（会与三张统计卡失去对应关系）。
     > ⚠️ **③ 是真实可发生的"好心"改动**：有人觉得"临期优先"就该全局排序 → 卡片与列表立刻对不上。
 
+
+87. **迁移清单的覆盖度必须与原型实测一致**（§14.4）：
+    ① 原型里用到的**每一种 H5 专属机制**（CSS 自定义属性、`:nth-child(n)`、input 的 `min/max/step`、CSS 背景里的 svg data URI、`window.innerWidth`、`textContent`、`change` 事件…）都必须在 §14.4 **有对应的迁移做法行**；
+    ② §14.4 的**每一行**都必须能在 `prototype/index.html` 里找到出处 —— **不得存在指向不存在用法的「幽灵行」**；
+    ③ 表里关于小程序端的**事实陈述必须与官方文档一致**（例：`vw` 官方**支持**、`vh` 官方**未记载**、input **没有** `min/max/step`、**不支持带参数的伪类**）→ **不得凭印象写「不可用」**。
+    > ⚠️ 漏一行不会报错，只会在真机上炸（静默失效）；幽灵行会让实施者去找一段不存在的代码。
+    > **钉住**：`tools/selfcheck.js` 的「迁移清单覆盖度」断言（双向对账）+ 变异 M128–M131。
 ---
 
 ## 14. 架构决策：是否需要后端与登录
@@ -2404,28 +2411,44 @@ flowchart TD
 
 本原型是 H5 实现，下列能力在微信小程序里**不存在或行为不同**，照搬会直接跑不起来：
 
+> ⚠️ **本表是「原型 → 小程序」的逐行对照表，不是风格建议** ——
+> **每一行的「原型用法」都必须能在 `prototype/index.html` 里找到出处**（能被 grep 到）；
+> **原型里用到的每一种 H5 专属机制，都必须在这张表里有对应行**。
+> ⚠️ **漏写一行不会报错，只会在真机上静默失效**（CSS 变量不展开、`:nth-child` 不生效、input 的 `min/max` 被忽略…）；
+> **多写一行（幽灵行）更糟** —— 实施者会去找一段根本不存在的代码。
+> → 这条对应关系由 `tools/selfcheck.js` 的「**迁移清单覆盖度**」断言**自动对账**（DoD 87）：
+> 漏写一行 → 自检立刻红；留下一行指向不存在用法的幽灵行 → 同样红。
+
 | 原型用法 | 小程序里的事实 | 迁移做法 |
 | --- | --- | --- |
 | 内联 `<svg>` 图标 | 小程序**不支持内联 SVG** | 图标改 base64 PNG 或 iconfont；**环形进度只能用 `<canvas type="2d">`** 绘制 |
+| CSS `background` 里的 `data:image/svg+xml;utf8,<svg…>`（1 处：`.cselect.on::after` 的选中对勾） | WXSS `background-image` 支持 base64 data URI，但 **svg data URI 不保证生效** | 与「内联 `<svg>`」**同一做法**：base64 PNG 或 iconfont。<br>⚠️ 这条**长得像 CSS** —— 实施者容易只改 `<svg>` 标签而把它漏掉 |
 | `innerHTML = ...` 整页渲染 | 无 DOM、无 `innerHTML` | 改为 WXML + `setData`；**单次 `setData` ≤ 1024kB**，长列表分片渲染。<br>**分片的可执行判据**：用页面 `onReachBottom` 追加，首屏 **N=20**、每片 **N=20**；**不要一次性 `setData` 1000 条**（1024kB 是硬上限，但 1000 条会卡渲染线程）；1000 件时首页只渲染前 N 条 + 显示总件数 |
 | `localStorage` | 无 `localStorage` | 改 `wx.setStorage` / `wx.getStorage`（异步读，见 §11） |
 | `Blob` + `URL.createObjectURL` 下载 | 无 `Blob`、无 `URL.createObjectURL` | **默认走剪贴板**（§5.7 方案 1）：`wx.setClipboardData` —— **导出按钮就是同意按钮**（带 `open-type="agreePrivacyAuthorization"` + `id="agree-btn"` + `bindagreeprivacyauthorization`），且必须 **await `wx.requirePrivacyAuthorize`** 后再调剪贴板；`FileSystemManager.writeFile` + `wx.shareFileMessage` 仅作 **Android 增强的次级按钮**（该按钮**不带** open-type —— 不碰剪贴板，多带会多弹一次隐私授权）；两条路都要有「失败自动回落剪贴板」 |
 | `document.*` / `addEventListener` | 无 `document` | 改 Page/Component 生命周期与 `this.setData` |
+| `document.getElementById(…).textContent = …`（3 处：toast 文案 / 语音计时器 / 时钟） | 小程序**没有 DOM**，也没有 `textContent` | 改 `this.setData({…})`；⚠️ 语音计时器**每秒** setData 一次 → **只 set 数字字段**，别把整页 data 带上（每次全量 setData 会拖慢渲染） |
+| `document.addEventListener("change", …)`（1 处：表单兜底同步） | 小程序无 DOM 事件委托；且 `bindinput` 与 `bindchange` **语义不同** —— `bindchange` 是「**非聚焦状态**内容改变时」才触发 | 改 `<input bindinput>`；原型的 `change` 只是**兜底同步** → 小程序里**统一用 `bindinput`** 即可，**不需要**单独一条 change 通道 |
 | CSS `zoom` 自适应缩放 | 无 `zoom` | 改 **rpx**（750 基准）或 `wx.getWindowInfo().windowHeight` |
-| CSS `vh` / `vw` | **不可用** | 改 `wx.getWindowInfo()` 的 `windowHeight/windowWidth` 或 rpx（`wx.getWindowInfo` 需**基础库 ≥ 2.20.1**；§11 的 2.32.3 已覆盖，**别把 §11 门槛下调**） |
+| CSS `vh` / `vw` | ⚠️ **这两者必须分开说**：官方 WXSS 文档**明确支持 `vw`**（原文：「由于现在 CSS 标准的 `vw` 单位已经得到广泛支持，所以还是优先推荐使用 `vw`」）—— 但**全文未记载 `vh`** → `vh` **不可依赖**，`vw` **可用** | 原型只用 `100vh` 1 处（演示外壳 `body` 的 `height:100vh`）→ **整块删除**；真要按视口高度算，用 `wx.getWindowInfo().windowHeight`（需**基础库 ≥ 2.20.1**；§11 的 2.32.3 已覆盖，**别把 §11 门槛下调**）。<br>⚠️ 官方同时提醒「**不建议滥用** `vw`/`rpx`」—— 布局以 rpx + flex 为主，别全靠 vw |
+| JS 里的 `window.innerWidth` / `window.innerHeight`（`fitPhone()` 内，3 + 1 处） | 小程序**没有 `window` 对象** → 读它是 **ReferenceError**（不是 `undefined`），整个启动脚本会挂 | 删掉整个 `fitPhone()`（演示外壳）；**若新架构里确实要按视口尺寸计算**，用 `wx.getWindowInfo()` 的 `windowWidth`/`windowHeight`，**不要**改写成 `window.innerWidth` |
 | 原生 TabBar + 中间悬浮 + | 原生 `tabBar.list` **不支持**中间悬浮 | `app.json` 设 `"tabBar": { "custom": true }` + `custom-tab-bar/` 组件自己绘制（`list` 仍须保留 2–5 项） |
 | **工具箱架构：冷启动直达默认工具 + 跨工具切换**（§4.4 / ADR-001） | 原生 `switchTab` **会切 tabBar 且不能带参数**；`app.json` 的 `pages[0]` 是**唯一**冷启动落点 | ① 工具箱页登记为**普通页面**（排在 `pages` 数组第一，冷启动先落它）；② 冷启动直达默认工具在 `App.onLaunch` 里判断 `defaultTool` → 命中则 **`reLaunch`** 到该工具首页（⚠️ 冷启动立刻 `reLaunch` 会闪一下 → 用**加载态**过渡，与 §14.5「数据未就绪时显示加载态」同一原则）；③ **跨工具切换用 `reLaunch`，不用 `switchTab`**（`switchTab` 会闪出 tabBar）；④ 自定义 tab-bar 组件按**当前工具**渲染，`tabBar.list` 仍须保留 2–5 项（平台硬要求，与"底部导航是工具内的"不冲突 —— `list` 是页面集合，不是全局导航） |
 | `position: sticky` / `backdrop-filter` / flex `gap` / `aspect-ratio` / `:hover` | WXSS 支持度与浏览器不同 | **逐项实测**，不支持的改用等效写法 |
+| CSS 自定义属性 `var(--xxx)`（**178 处使用 / 27 个变量**，全部定义在 `:root`） | ① 小程序**没有 `:root`**（根选择器是 `page`）；② `var()` 在 WXSS 里能否展开**官方 WXSS 文档未作承诺**、社区实测结论不一（有的版本整条 `--x` 声明被**静默跳过**，**不报错**） | ⚠️ **这是「照搬必崩」级**：178 处 `var()` 若全部失效 → 主色 / 圆角 / 阴影 / 文字色**整片丢失**。<br>做法：`:root{…}` 改成 `page{…}`，并在**开发者工具 + 真机实测**变量是否展开；**不展开就必须在构建期把 27 个 token 展开成字面量**（**不能**运行时降级 —— 小程序没有 `document.documentElement`，`style.setProperty` 不存在） |
+| `:nth-child(n)`（**6 处**：`.wave i:nth-child(2)…(7)`，语音「识别中…」波纹动画） | 官方 WXSS 文档明确：「**不支持带参数的伪类和伪元素选择器**」→ `:nth-child(2)` **整条规则不生效**、**不报错** | 6 个波纹会**同时起伏**（延迟全丢）→ 改用 WXML `wx:for` + `index` 生成 `style="animation-delay:{{index*0.1}}s"`，或给 6 个元素加显式 class（`.wave-i2`…`.wave-i7`） |
 | **内嵌滚动容器 + sticky 顶栏 + 横向滚动 chips** | 小程序是**页面级滚动**（`page` 容器），**没有** H5 那种内部滚动层 | ⚠️ **这是布局级返工，不是样式微调**：原型 `.viewport{overflow-y:auto}` + 顶栏 `position:sticky` **依附于该容器** —— 照搬会让内容区变成固定高度不滚动、sticky 顶栏失去吸附参照。<br>做法：顶栏改 `position: fixed`（或用原生 navigationBar）并给内容加 `padding-top`；分类 chips 的横向滚动改 `<scroll-view scroll-x>`；**不要在 WXML 里写 `overflow:auto` 造滚动层** |
 | 事件委托 `e.target.closest("[data-act]")` | 小程序无 DOM，事件目标不是元素、`closest` 不存在 | 用 `catchEvent` 的 **`currentTarget`** + `dataset` 取值 |
 | `setInterval` 刷新时钟 / 定时重算 | 小程序后台定时器不可靠（切后台即停） | 改 `onShow` / `onHide` 生命周期里重算（跨天重算同理，见 §6.5） |
-| `env(safe-area-inset-bottom)` | WXSS 支持 `env()`，但**不同机型取值不同** | 直接用，**必须逐机型实测**底部安全区高度 |
+| ⚠️ **原型未用**（前瞻项）：`env(safe-area-inset-bottom)` | WXSS 支持 `env()`，但**不同机型取值不同** | 原型是固定 390×844 手机壳、**没有真实安全区** → 这条是**小程序端新增要求**：直接用，**必须逐机型实测**底部安全区高度 |
 | 自建日历 `display:grid` + `gap` | WXSS 的 grid 支持度与浏览器不同 | 改 flex 布局逐格计算；日历格**高** 44×44（宽受 7 列布局限制，见 §11 豁免）；⚠️ **CSS 类名必须与 WXML 输出一致**（DoD 48） |
 | `localStorage.setItem` 同步 try/catch 捕获配额异常 | `wx.setStorage` 是**异步 API**，失败走 `fail` 回调、**不抛同步异常** | 所有「写盘失败」分支必须写在 `fail` 回调里；**`success` 回调才允许弹「已保存」并跳页**（否则会出现「界面说存好了、数据没落盘」） |
 | `localStorage.getItem` 同步读 | `wx.getStorage` 异步 | 异步读 + 内存缓存；**数据未就绪时显示加载态，不得显示空态**（见 §14.5） |
 | `crypto.getRandomValues` | 小程序逻辑层**无 Web Crypto** | 改 `Math.random()`（`device_id` 是去重标识、非安全令牌，无需密码学强度） |
 | `new Date().toLocaleString("zh-CN", {...})` | 小程序 Intl 支持在 iOS 侧历史上不完整 | 手写格式化函数（自己拼 `MM-DD HH:mm`），**真机逐机型实测** |
 | `document.addEventListener("input", ...)` 全局委托 | 小程序无 DOM 事件委托 | 改 `<input bindinput>`；⚠️ 小程序 input 是**受控组件**，`setData` 回写 `value` 会让**中文输入法组合态光标跳到末尾**（连续录入模式必踩） |
+| `<input type="number" min max step>`（2 处：保质期 / 开封后期限） | 官方 input 属性表**没有** `min`/`max`/`step`**（只有 value / type / maxlength / cursor-spacing / …）→ 照搬后**被静默忽略**；`type="number"` 只**换数字键盘**，不做任何范围限制 | 范围校验**必须由 JS 承担**：原型已把 `1–9999` 写在 `doSave()` 里（`sv > 9999` / `ov > 9999` → 提示「保质期不能超过 9999」），迁移时**保留这段 JS 校验**，不要指望 HTML 属性。<br>⚠️ 小程序 input 的 `e.detail.value` 是**字符串** → 比较前必须 `Number()` 转换 |
+| `input` 的字体（原型 `font-family:inherit` + `.num` 的 `tabular-nums` 等宽数字） | 官方明确：**input 是原生组件，字体是系统字体，无法设置 `font-family`** | 不要试图给 input 设字体；需要等宽数字时用外层 `<text>` 展示，**不要**把数字塞进 input |
 | `e.target.closest("[data-act]")` | 小程序 `bindtap` **会冒泡**，父子都绑会都触发（点卡片里的删除按钮会同时打开详情） | 改 `currentTarget` + `dataset`，并用 **`catchtap` 阻断冒泡** —— 原型 `closest` 只命中最近祖先，语义不等价 |
 | `escapeHTML`（15 处调用） | WXML `{{}}` 插值**自带转义**，无 `innerHTML` 就没有施加点 | v1.0 **直接删掉**（备注不开放编辑，见 DoD 31）；v1.1 若用 `<rich-text>` 渲染备注才需自行转义 |
 | 自绘 toast（可叠加、可长文案） | `wx.showToast` 是**单实例**，与 `showLoading` 同时只能显示一个；`icon:'success'/'loading'` 时 title **最多 7 个汉字**，`icon:'none'` 最多两行 | 「保存失败，请重试」共 8 字 → 走 `icon:'none'`；**同一动作只允许一条 toast**；需多提示必须**自建 toast 组件** |
@@ -2473,6 +2496,8 @@ flowchart TD
 | 8 | **麦克风权限 · 拒绝路径** | 拒绝麦克风 → 语音入口**仍可用**、表单**仍可手填**、已填内容**不丢**；给出「去设置」引导；**不得**禁用保存按钮 | DoD 76 |
 | 9 | **语音识别真机闭环** | 真机录一句「纯牛奶 生产日期 2026年10月1日 保质期 6 个月」→ 识别文本**逐字核对** → 回填字段正确（**含中文数字「二零二六年十月一日」→ 2026-10-01**）；⚠️ **不得**以「看起来差不多」验收 | DoD 73 / 75 |
 | 10 | **语音组合期限 · 真机** | 真机说「保质期**两年三个月**」→ 该字段**留空**（**不是「两年」**）→ 结果浮层**如实说明**「组合期限…已留空，请手填」（**不得**显示「没听清」）→ 名称/生产日期仍正确回填 | DoD 83 / 84 |
+| 11 | **WXSS 变量与伪类 · 真机** | 真机打开任一页 → 主色 / 圆角 / 阴影 / 文字色**仍是设计值**（CSS 变量有没有展开）→ 语音「识别中…」的 **6 个波纹依次起伏**（`:nth-child` 延迟有没有生效）；任一项不对 → 按 §14.4 对应行改 | DoD 87 |
+| 12 | **数字输入范围 · 真机** | 保质期分别输入 `0` / `-1` / `12.5` / `10000` → 四个**必须都被行内提示拦住**、**不得保存**（小程序 input **没有** `min`/`max`/`step` → 全靠 JS 校验） | DoD 87 |
 
 > ⚠️ **不要把 `miniprogram-simulate` 当成整小程序测试框架**：它是**组件级**单测库（官方文档明确其定位），
 > 拿它跑整包集成测试只会得到误导性结果。**L1 纯逻辑层直接用 jest / uvu require 纯模块**即可（零小程序环境）；
