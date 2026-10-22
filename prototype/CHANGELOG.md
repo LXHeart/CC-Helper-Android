@@ -3,6 +3,36 @@
 > 记录**展示型原型**（`prototype/index.html`）的实质变更。
 > 纯视觉调整只记在这里；**业务变更**必须同时回写需求文档（见 [../docs/CHANGELOG.md](../docs/CHANGELOG.md)）。
 
+## v1.4（2026-10-22）· 原型拆双文件：抽出 L1 纯逻辑层 `core.js`
+
+> 对应需求：[PRD §14.5.1](../docs/PRD.md)、[§13 DoD 88](../docs/PRD.md)、[GLOSSARY「L1 纯逻辑层」](../docs/GLOSSARY.md)
+
+### 变更
+
+| 项 | 说明 |
+|---|---|
+| **新增 `prototype/core.js`** | **L1 纯逻辑层**：**46 个函数**（日期引擎 / 到期日与状态 / 提醒档位 / 派生数据 / 组约束 / 分类与工具 / 表单 / 语音解析 / 导出与转义 / 示例数据）+ **5 个常量** + `DB` 存取器（`getDB()` / `setDB(v)`）。**无 DOM / 无 `wx` / 无定时器** → 可在 Node 里**裸 `require`** |
+| **`prototype/index.html` 瘦身** | 删去已搬走的成员，改为 `<script src="core.js"></script>` + 页面层内联脚本（**2176 行**，原 2678 行） |
+| **调用点零改动** | 页面层对 L1 成员的调用**一个字都没改** —— 浏览器里两个 classic script 共享全局词法环境，同名函数仍是全局函数 |
+| **导出方式** | CommonJS `module.exports`（浏览器里没有 `module` → 自动跳过；小程序端 `require('../../utils/core.js')`） |
+
+### 边界（明确写出「不在 L1 里」的，避免实施者误以为 L1 是完整的）
+
+| 不在 L1 | 去处 |
+|---|---|
+| `render*` / `appbar` / `tabbar` / `statusBadge` / `cdHTML` / `calendarHTML` / `toolIcon` | 页面层（HTML 生成器 → 小程序端由 WXML 取代） |
+| `load` / `save` / `commit` | 页面层（存储 → `wx.setStorage`） |
+| `track` / `EVENT_LOG` / `TRACK_OBS` | 页面层（埋点 → `wx.reportEvent`） |
+| `scanAlerts` / `scanFinals` | 页面层（内含写盘；**判定部分** `reachedBuckets` / `alertBucket` / `hasBit` / `addBit` **已在 L1**） |
+| `migrate` | 页面层（依赖 Web Crypto） |
+| 语音录音与 ASR | 页面层 / 云函数 |
+
+### 实测
+
+- 拆分**零丢失**：原脚本 1690 条非空行 → 拆分后 `core.js` 414 + `index.html` 1287 = **1690**（逐行集合完全相等，无丢无增）。
+- 浏览器 `file://` 实跑：首页渲染出「牛奶 · 47 天 · 时间充足」（天数由 `core.js` 算出）→ **双文件加载成立**；控制台 **0 错误 0 警告**。
+- 验收：自检 **202 / 202** 全绿（新增 4 条 DoD 88 断言）；变异 **136 / 136** 全抓（新增 M132–M136）；对账 **0 阻塞**。
+
 ## v1.3（2026-10-22）· 组合期限整组留空 + 首页「其中 N 件按开封后期限计算」
 
 > 对应需求：[PRD §16.2 #4 / #18 / DoD 79–86](../docs/PRD.md)、§5.2 F2.7.4

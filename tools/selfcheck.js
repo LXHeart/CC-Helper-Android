@@ -1,13 +1,26 @@
 /**
- * 原型自检：抽出 prototype/index.html 里的 <script>，在 Node 里用极简 DOM stub 跑一遍。
+ * 原型自检：把 prototype/ 下的两个脚本在 Node 里用极简 DOM stub 跑一遍。
  * 目的：在不开浏览器的前提下，抓出「变量未定义导致整页半路抛异常」「输出里混入 undefined/NaN」
  *      「日期算法算错」这三类肉眼极难发现的 bug。
+ *
+ * ⚠️ r20 起原型是**两个文件**：`prototype/core.js`（L1 纯逻辑层，§14.5 L1）+ `prototype/index.html`（页面层）。
+ *    加载顺序必须与浏览器一致：**先 core.js、后内联 script** ——
+ *    两者都是 classic script，共享同一个全局词法环境（`let`/`const` 跨文件可见），
+ *    所以 index.html 里**同名函数的调用点零改动**（这正是 r20 的核心承诺）。
  */
 const fs = require("fs");
 const path = require("path");
 const vm = require("vm");
 
 const html = fs.readFileSync(path.join(__dirname, "..", "prototype", "index.html"), "utf8");
+const corePath = path.join(__dirname, "..", "prototype", "core.js");
+const coreSrc = fs.readFileSync(corePath, "utf8");
+/** **全原型源码** = index.html + core.js —— r20 起原型是**两个文件**，
+ *  任何「原型里有多少处 / 有没有用过」的度量都必须在**两个文件**上做，
+ *  只扫 index.html 会漏掉整层 L1（例：日期引擎已搬进 core.js）。
+ *  ⚠️ 必须声明在**顶部** —— 用 `const` 放在文件后段会踩 TDZ，被前面的断言引用时报
+ *     "Cannot access 'PROTO_ALL' before initialization"。 */
+const PROTO_ALL = coreSrc + "\n" + html;
 
 /* ---------- 抽取脚本 ---------- */
 const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]);
@@ -135,8 +148,11 @@ function assert(cond, msg){
 let ctx;
 try{
   ctx = vm.createContext(sandbox);
+  // ⚠️ 顺序即浏览器顺序：core.js 先加载（L1 纯逻辑层），页面层内联 script 后加载。
+  //    同一个 vm context 里两次 runInContext 共享全局词法环境 → `let`/`const` 跨脚本可见。
+  vm.runInContext(coreSrc, ctx, { filename: "core.js" });
   vm.runInContext(code, ctx, { filename: "prototype.js" });
-  console.log("✓ 脚本加载无异常\n");
+  console.log("✓ 脚本加载无异常（core.js → index.html 内联）\n");
 }catch(e){
   console.error("❌ 脚本加载失败：", e.message);
   console.error(e.stack.split("\n").slice(0, 6).join("\n"));
@@ -3503,7 +3519,10 @@ check("defaultTool 是设备状态：不进导出、不进任何埋点事件【D
 
 /* ==================== 语音录入 + 主色/同名（PRD §5.2 F2.7 / §16.2 #13 #16 / DoD 71–78）==================== */
 const PRD_R16 = fs.readFileSync(path.join(__dirname, "..", "docs", "PRD.md"), "utf8");
-const CSS_R16 = html.slice(0, html.indexOf("<script>"));
+// ⚠️ 边界用 `"<script"`（不带 `>`）—— r20 起原型有两个 script：
+//    `<script src="core.js">` 与内联 `<script>`。用 `"<script>"` 会切在内联脚本前，
+//    把 `<script src="core.js"></script>` 一起卷进「CSS 区间」→ 切片含义漂移。
+const CSS_R16 = html.slice(0, html.indexOf("<script"));
 
 check("主色与状态色是已决值：令牌 = 压暗后取值，§16.2 #13 已标已决【DoD 71】", () => {
   // ① 原型令牌必须是**压暗后**的值
@@ -4034,7 +4053,8 @@ check("PRD 写死的实现数字必须与原型实测一致（规格↔实现防
   // ---------- ① save(DB) 调用点数（PRD §14.4 ↔ 原型实测）----------
   const mSave = prd.match(/原型 `save\(DB\)` 共 \*\*(\d+)\*\* 个调用点/);
   assert(mSave, "PRD §14.4 必须写明 save(DB) 的实测调用点数（否则实施者无从知道要改几处）");
-  const realSave = (html.match(/save\(DB[,)]/g) || []).length;
+  // ⚠️ 同上：原型是双文件 → 计数范围是**两个文件**（core.js 里 0 处 save(DB)）
+  const realSave = (PROTO_ALL.match(/save\(DB[,)]/g) || []).length;
   assert(Number(mSave[1]) === realSave,
          "PRD §14.4 写「save(DB) 共 " + mSave[1] + " 个调用点」，原型实测 " + realSave + " 处 —— 数字已过期");
 
@@ -4043,15 +4063,16 @@ check("PRD 写死的实现数字必须与原型实测一致（规格↔实现防
   assert(mChk, "PRD DoD 60 必须写明 save(DB) 的实测调用点数与检查返回值处数");
   assert(Number(mChk[1]) === realSave,
          "PRD DoD 60 写「" + mChk[1] + " 处 save(DB)」，实测 " + realSave + " 处 —— 两处数字对不上");
-  const realChecked = (html.match(/!save\(DB/g) || []).length;
+  const realChecked = (PROTO_ALL.match(/!save\(DB/g) || []).length;
   assert(Number(mChk[2]) === realChecked,
          "PRD DoD 60 写「只有 " + mChk[2] + " 处检查了返回值」，实测 " + realChecked + " 处 —— 数字已过期");
 
   // ---------- ③ escapeHTML 调用数（PRD §14.4 ↔ 实测；定义本身不算调用）----------
   const mEsc = prd.match(/`escapeHTML`（(\d+) 处调用）/);
   assert(mEsc, "PRD §14.4 必须写明 escapeHTML 的调用点数");
-  const escTotal = (html.match(/escapeHTML\s*\(/g) || []).length;
-  const escDef = (html.match(/function\s+escapeHTML\s*\(/g) || []).length;
+  // ⚠️ 计数必须扫**两个文件** —— r20 起 `escapeHTML` 的**定义**在 core.js、**调用**在 index.html
+  const escTotal = (PROTO_ALL.match(/escapeHTML\s*\(/g) || []).length;
+  const escDef = (PROTO_ALL.match(/function\s+escapeHTML\s*\(/g) || []).length;
   const escCalls = escTotal - escDef;
   assert(Number(mEsc[1]) === escCalls,
          "PRD §14.4 写「escapeHTML（" + mEsc[1] + " 处调用）」，实测 " + escCalls +
@@ -4142,6 +4163,7 @@ const MIGRATION_ROWS = [
   { col1: "**语音录音 / 识别**（原型用**模拟识别**，§5.2 F2.7）", src: "parseVoiceText" },
   { col1: "`speechSynthesis` / `SpeechSynthesisUtterance`（原型「▶ 播放示例」）", src: "speechSynthesis" },
   { col1: "日期引擎 `addMonths` / `addYears`（月末 clamp、闰年）", src: "addMonths" },
+  { col1: "**单文件内联 `<script>` → 双文件**（r20 起：`prototype/core.js` + `prototype/index.html`）", src: '<script src="core.js">' },
 ];
 
 /**
@@ -4159,6 +4181,7 @@ const MIGRATION_MECHANISMS = [
   { name:"CSS 100vh",                 src:"100vh",              doc:"全文未记载 `vh`" },
   { name:":root 变量定义块",          src:":root{",             doc:"根选择器是 `page`" },
   { name:"input type=number",         src:'<input type="number"', doc:"只**换数字键盘**" },
+  { name:"外部 script 引用",           src:'<script src="core.js"', doc:"整个文件复制" },
 ];
 
 check("迁移清单覆盖度：§14.4 每一行都能在原型里找到出处，且原型用到的每种 H5 机制都有迁移做法【DoD 87】", () => {
@@ -4200,8 +4223,8 @@ check("迁移清单覆盖度：§14.4 每一行都能在原型里找到出处，
     assert(docSet.has(norm(r.col1)),
            "覆盖度登记表里的这一行在 PRD §14.4 里找不到：「" + r.col1 + "」");
     if (r.src === null) continue;
-    assert(html.includes(r.src),
-           "§14.4 的这一行在原型里**找不到出处**（幽灵行）：「" + r.col1 + "」期望原型源码里含有 " + r.src);
+    assert(PROTO_ALL.includes(r.src),
+           "§14.4 的这一行在原型里**找不到出处**（幽灵行）：「" + r.col1 + "」期望原型源码（index.html + core.js）里含有 " + r.src);
   }
   for (const c of docCols){
     const hit = MIGRATION_ROWS.find(r => norm(r.col1) === norm(c));
@@ -4213,7 +4236,7 @@ check("迁移清单覆盖度：§14.4 每一行都能在原型里找到出处，
   const s144 = prd.slice(prd.indexOf("### 14.4 "), prd.indexOf("### 14.5 "));
   assert(s144.length > 500, "未能定位 PRD §14.4 章节（覆盖度断言失效）");
   for (const m of MIGRATION_MECHANISMS){
-    assert(html.includes(m.src),
+    assert(PROTO_ALL.includes(m.src),
            "覆盖度机制清单已过期：原型里已经没有「" + m.name + "」（特征串 " + m.src + "）—— 请同步更新 MIGRATION_MECHANISMS");
     assert(s144.includes(m.doc),
            "原型用到了「" + m.name + "」，但 PRD §14.4 **没有对应的迁移做法**（缺关键词：" + m.doc + "）");
@@ -4239,6 +4262,160 @@ check("迁移清单里关于小程序端的事实陈述必须与官方文档口�
   // 反向：已被官方文档否定的旧说法不得复活
   assert(!/CSS `vh` \/ `vw` \| \*\*不可用\*\*/.test(sec),
          "PRD §14.4 仍写着「CSS `vh` / `vw` | **不可用**」—— 官方 WXSS 文档明确**支持** `vw`（只有 `vh` 未记载）");
+});
+
+/* ==================== r20 批次：L1 纯逻辑层（DoD 88） ==================== */
+/**
+ * **§14.5.1 描述的是已经存在的产物 `prototype/core.js`**（r20 起）——
+ * 不是「以后要抽」的计划。所以这几条验的是**实物**：能不能裸 require、有没有混进宿主 API、
+ * 清单与代码还对不对得上、边界有没有被捅破。
+ *
+ * ⚠️ **判据必须能证伪** —— 每条都配了变异：
+ *   M132 往 core.js 塞顶层 DOM 访问 → 88① 红（require 直接抛错）
+ *   M133 往 core.js 塞 localStorage → 88② 红
+ *   M134 删掉 §14.5.1 清单里的一个成员 → 88③ 红（清单 → 代码）
+ *   M135 core.js 少导出一个成员 → 88③ 红（代码 → 清单）
+ *   M136 把 decorate 抄回 index.html → 88④ 红（边界越界）
+ */
+const CORE_PATH = path.join(__dirname, "..", "prototype", "core.js");
+const CORE_SRC = fs.readFileSync(CORE_PATH, "utf8");
+// ⚠️ PROTO_ALL 已在**文件顶部**声明（line 23）—— 不能在这里重复定义
+//    （顶层 const 有 TDZ，放在后段会让前面的断言拿到 "Cannot access before initialization"；
+//      而且重复定义会触发本文件自带的「关键标识不得重复定义」断言）。
+const IDX_PATH = path.join(__dirname, "..", "prototype", "index.html");
+const IDX_SRC = fs.readFileSync(IDX_PATH, "utf8");
+const IDX_SCRIPT = (IDX_SRC.match(/<script src="core\.js"><\/script>\n<script>\n([\s\S]*?)<\/script>/) || [])[1] || "";
+
+/** 剥掉注释。⚠️ **不剥字符串** —— 模板字符串里的 `document` 也是 DOM 依赖，不能被藏起来。 */
+function stripComments(src){
+  let out = "", i = 0;
+  const n = src.length;
+  while (i < n){
+    const c = src[i], c2 = src[i+1];
+    if (c === "/" && c2 === "*"){ const j = src.indexOf("*/", i+2); const e = j < 0 ? n : j+2; out += " ".repeat(e - i); i = e; continue; }
+    if (c === "/" && c2 === "/"){ let j = src.indexOf("\n", i); if (j < 0) j = n; out += " ".repeat(j - i); i = j; continue; }
+    out += c; i++;
+  }
+  return out;
+}
+/** 定义名（function 声明 / let-var-const 声明） */
+function definedNames(src){
+  const s = new Set();
+  const re = /(?:^|\n)\s*(?:async\s+)?function\s+([A-Za-z_$][\w$]*)\s*\(|(?:^|\n)\s*(?:let|var|const)\s+([A-Za-z_$][\w$]*)\s*=/g;
+  let m;
+  while ((m = re.exec(src)) !== null) s.add(m[1] || m[2]);
+  return s;
+}
+assert(IDX_SCRIPT.length > 1000, "未能从 index.html 里取出内联脚本（双文件结构被破坏？）");
+
+check("L1 纯逻辑层必须能在 Node 里裸 require（无 DOM stub、无小程序环境）【DoD 88】", () => {
+  // ⚠️ 必须**真 require**（不是 vm + stub）—— 「能裸 require」是这一层的核心承诺。
+  //    vm + stub 只能证明「在 stub 环境里能跑」，证不了「不依赖任何宿主环境」。
+  let core = null, err = null;
+  try{ core = require(CORE_PATH); }catch(e){ err = e; }
+  assert(!err, "prototype/core.js 裸 require 失败：" + (err && err.message));
+  assert(core && typeof core === "object", "core.js 必须导出 module.exports 对象");
+  const names = Object.keys(core);
+  // ⚠️ 导出成员里**既有函数也有常量**（CN_DIGIT / DAY_MS / DEFAULTS / SUGGEST_MAX_AGE / TOOLS）
+  //    → 不能要求「全是函数」；但也**不能**允许出现 undefined（那等于导出了一句空壳）。
+  const fns = names.filter(k => typeof core[k] === "function");
+  assert(fns.length >= 40, "core.js 只导出 " + fns.length + " 个函数（§14.5.1 写的是 46 个函数）");
+  for (const k of names) assert(core[k] !== undefined, "导出的成员 " + k + " 是 undefined");
+  // 存取器：必须返回**当前** DB，而不是导出那一刻的快照（DB 是模块级 let）
+  assert(typeof core.getDB === "function" && typeof core.setDB === "function",
+         "core.js 必须导出 getDB()/setDB(v) —— 直接导出 DB 的值会拿到过期快照");
+  const saved = core.getDB();
+  const probe = { schemaVersion:2, threshold:7, notify:true, dnd:false, analytics:true, categories:[], items:[] };
+  core.setDB(probe);
+  assert(core.getDB() === probe, "getDB() 必须返回当前 DB（不能是导出时的快照）");
+  core.setDB(saved);
+  // 关键成员行为实测 —— 「函数存在」是恒真判据，必须验**行为**
+  assert(core.toISO(core.addMonths(new Date(2026, 0, 31), 1)) === "2026-02-28",
+         "月末 clamp 失效：" + core.toISO(core.addMonths(new Date(2026, 0, 31), 1)));
+  assert(core.toISO(core.addYears(new Date(2024, 1, 29), 1)) === "2025-02-28",
+         "闰年 2/29 + 1 年未 clamp 到 2/28：" + core.toISO(core.addYears(new Date(2024, 1, 29), 1)));
+  assert(core.hasBit("T15", "1") === false, "档位判读退化成子串匹配（T15 误命中 1 档）");
+  assert(core.statusOf(-1, 7) === "expired" && core.statusOf(3, 7) === "expiring" && core.statusOf(30, 7) === "normal",
+         "状态判定三态不对");
+  assert(core.reachedBuckets(0, 7).join(",") === "0,1,3,T7",
+         "提醒档位序列不对：" + core.reachedBuckets(0, 7).join(","));
+});
+
+check("L1 模块正文不得出现 DOM / 平台 API / 定时器【DoD 88】", () => {
+  // ⚠️ **剥注释但不剥字符串** —— 头部说明里就写着「不出现 document / wx」，
+  //    不剥注释会把自己判红；而模板字符串里的 `document` 是真的 DOM 依赖，必须查出来。
+  const code = stripComments(CORE_SRC);
+  const FORBIDDEN = ["document","window","localStorage","wx","setTimeout","setInterval",
+                     "requestAnimationFrame","navigator","fetch","XMLHttpRequest",
+                     "innerHTML","addEventListener","getElementById"];
+  const hit = FORBIDDEN.filter(w => new RegExp("\\b" + w + "\\b").test(code));
+  assert(hit.length === 0,
+         "core.js 里出现了宿主 API：" + hit.join(", ") + " —— L1 必须能裸 require（小程序端一 require 就崩）");
+});
+
+check("§14.5.1 的 L1 成员清单必须与 core.js 的导出集合逐名一致【DoD 88】", () => {
+  const prd = fs.readFileSync(path.join(__dirname, "..", "docs", "PRD.md"), "utf8");
+  const i0 = prd.indexOf("### 14.5.1"), i1 = prd.indexOf("### 14.6");
+  assert(i0 >= 0 && i1 > i0, "PRD 里未找到 §14.5.1（L1 模块清单所在的小节）");
+  const sec = prd.slice(i0, i1);
+  // ⚠️ **只取「成员清单」表** —— 边界表里的名字（render* / load / save…）**不是** L1 成员
+  const m0 = sec.indexOf("**成员清单"), m1 = sec.indexOf("**边界（这个文件里");
+  assert(m0 >= 0 && m1 > m0, "§14.5.1 里未找到「成员清单」表");
+  const names = new Set();
+  for (const line of sec.slice(m0, m1).split("\n")){
+    const t = line.trim();
+    if (!t.startsWith("|")) continue;
+    const cells = t.replace(/^\|/, "").replace(/\|$/, "").split("|").map(s => s.trim());
+    if (cells.length < 2) continue;
+    if (cells[0] === "组") continue;
+    for (const tok of cells[1].match(/`([A-Za-z_$][\w$]*)`/g) || []) names.add(tok.slice(1, -1));
+  }
+  assert(names.size >= 40, "§14.5.1 的成员清单只解析到 " + names.size + " 个（解析器坏了？）");
+  const core = require(CORE_PATH);
+  const exported = new Set(Object.keys(core).filter(k => k !== "getDB" && k !== "setDB"));
+  for (const n of names)
+    assert(exported.has(n), "§14.5.1 列的「" + n + "」在 core.js 的导出集合里不存在（清单与代码脱节）");
+  for (const n of exported)
+    assert(names.has(n), "core.js 导出了「" + n + "」，但 §14.5.1 的清单里没登记 —— 实施者照清单搬会漏掉它");
+  const mc = sec.match(/成员清单（(\d+) 个函数 \+ (\d+) 个常量）/);
+  assert(mc, "§14.5.1 必须写明成员数量（「成员清单（N 个函数 + M 个常量）」）");
+  // ⚠️ **getDB / setDB 是存取器，不算 L1 成员**（它们是给 Node 侧读写 DB 的接口，
+  //    §14.5.1 单独说明了，不在成员清单里）→ 计数时必须一并排除，否则多算 2 个。
+  const fnCount = [...exported].filter(k => typeof core[k] === "function").length;
+  const constCount = exported.size - fnCount;
+  assert(Number(mc[1]) === fnCount,
+         "§14.5.1 写「" + mc[1] + " 个函数」，实测 " + fnCount + " 个 —— 数量已过期");
+  assert(Number(mc[2]) === constCount,
+         "§14.5.1 写「" + mc[2] + " 个常量」，实测 " + constCount + " 个 —— 数量已过期");
+  assert(exported.size === fnCount + Number(mc[2]),
+         "§14.5.1 的成员总数与实际导出数对不上（清单 " + (fnCount + Number(mc[2])) + " vs 导出 " + exported.size + "）");
+});
+
+check("L1 与页面层的职责边界不得越界【DoD 88】", () => {
+  const core = require(CORE_PATH);
+  const l1 = Object.keys(core).filter(k => k !== "getDB" && k !== "setDB");
+  const idxCode = stripComments(IDX_SCRIPT);
+  const coreCode = stripComments(CORE_SRC);
+  const defRe = n => new RegExp("(?:^|\\n)\\s*(?:async\\s+)?function\\s+" + n + "\\s*\\(|(?:^|\\n)\\s*(?:let|var|const)\\s+" + n + "\\s*=");
+  // ① index.html 不得再定义 L1 成员（抽了又抄回去 → 两份实现迟早漂移）
+  for (const n of l1)
+    assert(!defRe(n).test(idxCode), "index.html 仍定义着 L1 成员「" + n + "」—— 抽了又抄回去，两份实现迟早漂移");
+  // ② core.js 不得定义页面层成员（L1 边界被突破）
+  const PAGE_LAYER = ["load","save","commit","toast","handleAction","syncState","render","renderHome",
+                      "renderAdd","renderDetail","renderSettings","renderCategories","renderAlerts","renderTools",
+                      "scanAlerts","scanFinals","migrate","track","trackHomeView","newDeviceId",
+                      "voiceOpenExample","voiceStartRecording","voiceStopRecording","voiceReset",
+                      "renderVoiceSheet","voiceApplyRecognition","applyLanding","visibleItems","enterExpiryTool"];
+  for (const n of PAGE_LAYER)
+    assert(!defRe(n).test(coreCode), "core.js 定义了页面层成员「" + n + "」—— L1 边界被突破");
+  // ③ 每个导出的成员都必须真的被用到（不许在导出清单里挂死成员）
+  const cut = CORE_SRC.indexOf("if (typeof module !== \"undefined\" && module.exports)");
+  const coreBody = CORE_SRC.slice(0, cut);
+  const dead = l1.filter(n => {
+    const re = new RegExp("\\b" + n + "\\b", "g");
+    return ((coreBody.match(re) || []).length + (IDX_SRC.match(re) || []).length) === 0;
+  });
+  assert(dead.length === 0, "这些导出成员**没有任何地方用到**（死成员）：" + dead.join(", "));
 });
 
 console.log("\n【DoD → 断言 对账（防止「规则写了、验收没跟上」）】");

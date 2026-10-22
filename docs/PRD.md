@@ -2145,6 +2145,15 @@ flowchart TD
     ③ 表里关于小程序端的**事实陈述必须与官方文档一致**（例：`vw` 官方**支持**、`vh` 官方**未记载**、input **没有** `min/max/step`、**不支持带参数的伪类**）→ **不得凭印象写「不可用」**。
     > ⚠️ 漏一行不会报错，只会在真机上炸（静默失效）；幽灵行会让实施者去找一段不存在的代码。
     > **钉住**：`tools/selfcheck.js` 的「迁移清单覆盖度」断言（双向对账）+ 变异 M128–M131。
+
+88. **L1 纯逻辑层必须已抽成可独立 `require` 的模块，且与 §14.5.1 的清单逐名对齐**：
+    ① `prototype/core.js` 必须能在 Node 里**裸 `require`**（**不需要任何 DOM stub、不需要小程序环境**），导出的成员全部可用；
+    ② 该文件正文（**剥掉注释与字符串之后**）**不得出现** `document` / `window` / `localStorage` / `wx` / 定时器；
+    ③ §14.5.1 的**成员清单** ↔ `core.js` 的**导出集合**必须**双向一致**（少登记 / 漏导出都算失败）；
+    ④ **职责边界不得越界**：`index.html` **不得再定义** L1 成员（抽了又抄回去），`core.js` **不得定义**页面层成员。
+    > ⚠️ ①②③④ 缺任意一条，L1 就会在 M1 阶段「抽了个寂寞」：带着 DOM 依赖 → 小程序端一 `require` 就崩；
+    > 清单与代码不同名 → 实施者照清单搬，搬到的函数**根本不存在**。
+    > **钉住**：`tools/selfcheck.js` 的四条 DoD 88 断言 + 变异 M132–M136。
 ---
 
 ## 14. 架构决策：是否需要后端与登录
@@ -2460,7 +2469,8 @@ flowchart TD
 | `wx.reportAnalytics(name, payload)` try/catch | 官方接口**已停止维护**（基础库 2.31.1 起），应改用 `wx.reportEvent`；且**无回调** | 改 `wx.reportEvent(eventId, payload)`；布尔转字符串；try/catch 只挡得住「接口不存在」，**挡不住真实上报失败**（见 §12） |
 | **语音录音 / 识别**（原型用**模拟识别**，§5.2 F2.7） | 小程序**没有** `MediaRecorder`；录音用 `wx.getRecorderManager()`（`wx.startRecord` 已废弃），输出 **mp3 / aac**；权限用 `wx.authorize({scope:"scope.record"})`；**前端不得直接调 ASR**（密钥会进包） | ① 录音：`RecorderManager.onStart/onStop/onError` + `wx.authorize`（**拒绝时必须能继续手填**）；② 音频**上传云函数** → 云函数转发 MiniMax ASR → 回文本；③ **音频只存在于本次上传**，不落盘；④ 原型的「模拟识别」在真机端替换为**真实 ASR 调用**；**示例句不变**，**解析规则以 §5.2 F2.7.4 为准**（含「**组合期限整组留空**」——真机端换的是**识别来源**，不是解析逻辑，DoD 73–84） |
 | `speechSynthesis` / `SpeechSynthesisUtterance`（原型「▶ 播放示例」） | 小程序**无** Web Speech API | 示例**必须以文字呈现**（§5.2 F2.7.1 硬要求）；播放示例改为播放**预置音频**（`InnerAudioContext`）或直接去掉播放按钮 —— **文字示例是主路径，音频是可选增强** |
-| 日期引擎 `addMonths` / `addYears`（月末 clamp、闰年） | 无差异 | **零改动复用** —— 这是本原型最值钱的部分，直接抄进 M1 |
+| 日期引擎 `addMonths` / `addYears`（月末 clamp、闰年） | 无差异 | **零改动复用** —— 这是本原型最值钱的部分；**r20 起已单独抽在 `prototype/core.js`**（L1 层，成员清单见 §14.5.1）→ 小程序端**整个文件复制**进 `utils/` 即可，**不要重写逻辑** |
+| **单文件内联 `<script>` → 双文件**（r20 起：`prototype/core.js` + `prototype/index.html`） | 小程序是**多文件模块**：逻辑层用 CommonJS `require`，页面用 WXML | ① `prototype/core.js` = **L1 纯逻辑层**（**46 个函数** + **5 个随附常量** + `DB` 的存取器），**无 DOM / 无 `wx` / 无定时器** → **整个文件复制**到小程序 `utils/` 即可 `require`；② `prototype/index.html` 的内联脚本 = **页面层**（渲染 / 存储 / 埋点 / 语音 / 路由）→ 拆成各 Page 的 `js` + WXML；③ ⚠️ 页面层对 L1 的**调用点零改动**（浏览器里同名函数仍是全局）→ 小程序端改成 `const { decorate } = require('../../utils/core.js')` 即可；④ 成员清单与边界见 **§14.5.1** |
 
 > 这份清单是「照着原型写小程序」时最容易踩的坑，建议直接作为 M1 骨架阶段的检查表。
 
@@ -2476,7 +2486,7 @@ flowchart TD
 
 | 层 | 覆盖内容 | 手段 | 对应 DoD |
 | --- | --- | --- | --- |
-| **L1 纯逻辑** | 日期引擎（`addMonths`/`addYears`/月末 clamp/闰年）、`decorate` 派生字段、状态判定、提醒档位扫描、组约束校验、导出/回导、档位去重、**默认工具的容错解析**（脏值 → 按未设默认处理） | **抽成无 DOM 依赖的纯模块**（不引用 `wx`、不引用 `document`），**用 jest / uvu 直接 require 跑**（不需要任何小程序环境） | DoD 3/6/9/12/21/22/26/27/45/70 等纯逻辑项 |
+| **L1 纯逻辑** | 日期引擎（`addMonths`/`addYears`/月末 clamp/闰年）、`decorate` 派生字段、状态判定、提醒档位扫描、组约束校验、导出/回导、档位去重、**默认工具的容错解析**（脏值 → 按未设默认处理） | **已落地：`prototype/core.js`**（**46 个纯逻辑函数**；**无 DOM / 无 `wx` / 无定时器**）→ **整个文件复制**到小程序 `utils/`，**用 jest / uvu 直接 require 跑**（不需要任何小程序环境）。成员清单与边界见 **§14.5.1** | DoD 3/6/9/12/21/22/26/27/45/70/88 等纯逻辑项 |
 | **L2 页面级** | **工具箱 / 首页 / 添加 / 详情 / 提醒 / 设置六个页面**的渲染与关键交互、导航、**跨工具切换与冷启动落点**、空态分叉、**语音录入流程（示例浮层 → 录音 → 识别 → 回填）** | **微信开发者工具自动化**（`miniprogram-automator`）做冒烟（需先完成下方 npm 构建三步） | DoD 1/2/18/29/37/39/41/44/66/67/68/69/73/74/75/76 |
 | **L3 真机** | 写盘失败、订阅消息、iOS 推送降级、**隐私授权弹窗**、真机布局与安全区 | **人工验收 + 真机** | 见下方 **L3 清单** |
 | **L4 文档自检** | PRD 自身的口径一致性（隐私声明内容与实际出网一致、北极星分母两处逐字一致、§14.3 环节写全、§14.5 工具选型与 npm 前置、描边色与焦点规格） | **读 PRD 文本断言**（`tools/selfcheck.js` 里的文档类断言），无需运行任何代码 | DoD 50/52/53/56/59 |
@@ -2514,6 +2524,53 @@ flowchart TD
 - `tools/selfcheck.js` **保留**，但定位改为「**H5 原型回归**」：它是规则的可执行说明书，也是 PRD 与原型不漂移的护栏。
   **不得宣称它覆盖小程序端** —— 原型通过 ≠ 小程序通过。
 - L1 抽模块这件事应该**在 M1 骨架阶段就做**，否则等业务逻辑都长在页面里再抽，成本翻倍。
+  → **r20 已把这一步做掉**：原型的 L1 层已抽成独立文件 `prototype/core.js`（见 §14.5.1）→ 小程序端**照抄这个文件**即可，不必再从页面里重抽一遍。
+
+### 14.5.1 L1 纯逻辑模块（已落地：`prototype/core.js`）
+
+> ⚠️ **本小节描述的是已经存在的产物，不是计划**（r20 起）。
+> §14.5 末尾那句「L1 抽模块应该在 M1 骨架阶段就做，否则成本翻倍」**已经前半句做到了**：
+> 原型被拆成**两个文件**，L1 层从页面层里独立出来 —— 实施者不必再「先让逻辑长在页面里、再抽一遍」。
+
+**文件**：`prototype/core.js`（**560 行**）—— 与 `prototype/index.html` 的内联脚本**一起**构成完整原型。
+
+**导出方式**：CommonJS `module.exports`（浏览器里没有 `module` → 自动跳过导出，函数仍是全局函数）
+→ 小程序端 `const { decorate, calcExpiry } = require('../../utils/core.js')`。
+> ⚠️ 额外导出 `getDB()` / `setDB(v)` 两个存取器 —— `DB` 是**模块级 `let`**，直接导出它的**值**会拿到一份**过期快照**。
+
+**成员清单（46 个函数 + 5 个常量）** —— **必须与 `core.js` 的导出集合逐名一致**（DoD 88③ 双向对账）：
+
+| 组 | 成员 |
+| --- | --- |
+| 日期引擎 | `pad` `toISO` `fromISO` `today` `addDays` `addMonths` `addYears` `daysBetween` `relDays` |
+| 到期日 · 状态 · 呈现 | `calcExpiry` `calcOpenExpiry` `openExpiryOf` `effectiveExpiry` `statusOf` `fmtRemain` `fmtShelf` `daysParts` `cdClass` |
+| 提醒档位（§5.6 / §7.4） | `reachedBuckets` `alertBucket` `hasBit` `addBit` |
+| 派生数据 | `decorate` `statCount` `unreadAlerts` `inDND` |
+| 组约束（§7.1 唯一一份） | `groupComplete` `groupHasValue` `isHalfGroup` |
+| 分类与工具（§4.4） | `canDeleteCategory` `findTool` `resolveDefaultTool` |
+| 表单 | `blankForm` `applyBatchDefaults` `applyVoiceToForm` |
+| 语音解析（§5.2 F2.7.4） | `parseVoiceText` `cnToNum` `isoFromCn` `compoundTail` |
+| 导出与转义（§5.7 / §7.3） | `exportPayload` `escapeHTML` |
+| 示例数据 | `buildSeed` `solveBack` `solveProd` `applySeedDemo` `lastShelfOf` |
+| **随附常量**（不是函数，但同属 L1） | `CN_DIGIT` `DAY_MS` `DEFAULTS` `SUGGEST_MAX_AGE` `TOOLS` |
+
+> ⚠️ `fmtRemain` / `fmtShelf` / `daysParts` / `cdClass` 是**呈现文案**（不是日期算术）——
+> 它们是**纯函数**（同样的入参永远得到同样的字符串）→ 归 L1；**生成 HTML 的**那些（`appbar` / `tabbar` /
+> `statusBadge` / `cdHTML` / `calendarHTML` / `toolIcon` / `render*`）→ **留在页面层**（小程序端由 WXML 取代）。
+
+**边界（这个文件里**没有**什么）** —— 逐条说清楚，避免实施者误以为 L1 是「整个 App 的逻辑」：
+
+| 不在 L1 的 | 为什么 | 去处 |
+| --- | --- | --- |
+| `render*` / `appbar` / `tabbar` / `statusBadge` / `cdHTML` / `calendarHTML` / `toolIcon` | 产出 **HTML 字符串** | 页面层 → 小程序端由 **WXML** 取代 |
+| `load` / `save` / `commit` | **存储读写**（`localStorage`） | 页面层 → 小程序端 `wx.setStorage`（**异步**，见 §14.4 ①） |
+| `track` / `trackHomeView` / `EVENT_LOG` / `TRACK_OBS` | **埋点上报**（`wx.reportEvent`） | 页面层 → 小程序端 `wx.reportEvent` |
+| `scanAlerts` / `scanFinals` | 两个入口**内含 `save()`**（扫描时要置位提醒去重位 → 要写盘）→ 属存储层。<br>⚠️ 但**判定部分已在 L1**：`reachedBuckets` / `alertBucket` / `hasBit` / `addBit` | 入口留页面层；判定在 L1 |
+| `migrate` | 依赖 `crypto.getRandomValues` 造 `device_id`（小程序逻辑层**无 Web Crypto**，见 §14.4） | 页面层 |
+| `voiceStartRecording` / `voiceStopRecording` 等 | 录音与 **ASR**（前端不得直接调 ASR，见 §14.6） | 页面层 / 云函数 |
+
+> ⚠️ **`DB` 在 L1、`UI` 不在** —— `DB` 是**台账本体**（数据层状态），`UI` 是**视图层状态**（小程序端对应各 Page 的 `data`）。
+
 
 ### 14.6 语音录入的密钥管理与服务端边界（v1.0 新增）
 

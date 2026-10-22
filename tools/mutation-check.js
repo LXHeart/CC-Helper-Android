@@ -61,14 +61,14 @@ const MUTATIONS = [
   {
     id: "M5",
     desc: "档位判读改回子串匹配 indexOf（T15 会误命中 1 档）",
-    file: "prototype/index.html",
+    file: "prototype/core.js",
     from: 'return String(bits).split("|").includes(ch);',
     to:   'return String(bits).indexOf(ch) >= 0;'
   },
   {
     id: "M6",
     desc: "详情大数字 +10（三处过期文案数量不一致，DoD 25）",
-    file: "prototype/index.html",
+    file: "prototype/core.js",
     from: 'if (d < 0) return { num:String(Math.abs(d)), unit:"天前" };',
     to:   'if (d < 0) return { num:String(Math.abs(d)+10), unit:"天前" };'
   },
@@ -89,14 +89,14 @@ const MUTATIONS = [
   {
     id: "M9",
     desc: "连续录入建议改回「全局最近一次」（跨分类给错建议，DoD 49）",
-    file: "prototype/index.html",
+    file: "prototype/core.js",
     from: "const ls = lastShelfOf(f.cat);",
     to:   "const ls = lastShelfOf(DB.lastCategory);"   // 不再按当前分类取
   },
   {
     id: "M10",
     desc: "半组判定放宽：非整数也当完整组（§7.1 单一判据）",
-    file: "prototype/index.html",
+    file: "prototype/core.js",
     from: "return Number.isFinite(n) && Number.isInteger(n) && n > 0;   // §7.1：正整数",
     to:   "return Number.isFinite(n) && n > 0;"
   },
@@ -446,7 +446,7 @@ const MUTATIONS = [
   {
     id: "M61",
     desc: "DoD 21：导出产物多带一个键（与本地存储不再同构 → 回导失败）",
-    file: "prototype/index.html",
+    file: "prototype/core.js",
     from: "  return JSON.stringify({",
     to:   "  return JSON.stringify({\n    extraKey: 1,"
   },
@@ -643,7 +643,7 @@ const MUTATIONS = [
   {
     id: "M88",
     desc: "原型去掉「到期日年份 > 9999 → invalid」判断（合法输入算出 12025 年 → 计入时间充足统计卡，DoD 24）",
-    file: "prototype/index.html",
+    file: "prototype/core.js",
     from: "  const outOfRange = !!(eff && eff.date && eff.date.getFullYear() > 9999);",
     to:   "  const outOfRange = false;   // 变异：不判年份上限"
   },
@@ -706,7 +706,7 @@ const MUTATIONS = [
   {
     id: "M97",
     desc: "示例物品 id 改回固定序号（连续载入两次 → id 撞车 → 删除一次删多件，DoD 65）",
-    file: "prototype/index.html",
+    file: "prototype/core.js",
     from: '    id:"seed_" + batch + "_" + i,',
     to:   '    id:"seed_" + i,'
   },
@@ -749,7 +749,7 @@ const MUTATIONS = [
   {
     id: "M103",
     desc: "defaultTool 被写进导出产物（设备状态混进业务数据，DoD 70①）",
-    file: "prototype/index.html",
+    file: "prototype/core.js",
     from: "    categories: DB.categories, items: DB.items",
     to:   "    categories: DB.categories, items: DB.items, defaultTool: DB.defaultTool"
   },
@@ -763,14 +763,14 @@ const MUTATIONS = [
   {
     id: "M105",
     desc: "语音结果覆盖已手填的字段（DoD 74①）",
-    file: "prototype/index.html",
+    file: "prototype/core.js",
     from: '  if (!f.name && parsed.name){ f.name = parsed.name; filled.push("name"); }',
     to:   '  if (parsed.name){ f.name = parsed.name; filled.push("name"); }'
   },
   {
     id: "M106",
     desc: "解析不出生产日期就填今天（到期日被静默算错，DoD 74②）",
-    file: "prototype/index.html",
+    file: "prototype/core.js",
     from: '  if (!f.prod && parsed.prod){ f.prod = parsed.prod; filled.push("prod"); }',
     to:   '  if (!f.prod){ f.prod = parsed.prod || toISO(today()); filled.push("prod"); }'
   },
@@ -791,7 +791,7 @@ const MUTATIONS = [
   {
     id: "M109",
     desc: "中文数字解析失效（ASR 转成中文数字时永远解析不出日期，DoD 75①）",
-    file: "prototype/index.html",
+    file: "prototype/core.js",
     from: "  if (/^[零〇一二三四五六七八九两]+$/.test(s)){",
     to:   "  if (false){"
   },
@@ -826,7 +826,7 @@ const MUTATIONS = [
   {
     id: "M114",
     desc: "临期阈值默认值 7 → 3（一夜之间所有物品变「即将到期」，DoD 79①）",
-    file: "prototype/index.html",
+    file: "prototype/core.js",
     from: "  threshold: 7,",
     to:   "  threshold: 3,"
   },
@@ -861,7 +861,7 @@ const MUTATIONS = [
   {
     id: "M119",
     desc: "组合期限不再检测（「保质期两年三个月」又只取首段 → 到期日少算 3 个月，DoD 83②）",
-    file: "prototype/index.html",
+    file: "prototype/core.js",
     from: '  return /^\\s*[零〇一二三四五六七八九十两0-9]{1,4}\\s*个?\\s*(年|月|天|日)/.test(tail);',
     to:   '  return false;'
   },
@@ -948,6 +948,42 @@ const MUTATIONS = [
     file: "docs/PRD.md",
     from: "| `:nth-child(n)`（**6 处**：`.wave i:nth-child(2)…(7)`，语音「识别中…」波纹动画） | 官方 WXSS 文档明确：「**不支持带参数的伪类和伪元素选择器**」→ `:nth-child(2)` **整条规则不生效**、**不报错** | 6 个波纹会**同时起伏**（延迟全丢）→ 改用 WXML `wx:for` + `index` 生成 `style=\"animation-delay:{{index*0.1}}s\"`，或给 6 个元素加显式 class（`.wave-i2`…`.wave-i7`） |\n",
     to:   ""
+  },
+  /* ---------- r20 批次：L1 纯逻辑层（DoD 88）---------- */
+  {
+    id: "M132",
+    desc: "core.js 里插入顶层 DOM 访问（L1 必须能裸 require → 这一行让 require 直接抛错）",
+    file: "prototype/core.js",
+    from: 'const DAY_MS = 86400000;',
+    to:   'const DAY_MS = 86400000;\nvar __l1DomProbe = document.getElementById("viewport");'
+  },
+  {
+    id: "M133",
+    desc: "core.js 里藏一个 localStorage 探针（L1 不得依赖宿主存储 → 藏在函数里不会影响 require，只能靠扫源码抓）",
+    file: "prototype/core.js",
+    from: 'const SUGGEST_MAX_AGE = 30 * 86400000;   // 超过 30 天不再展示建议（那一件可能早被处理掉了）',
+    to:   'const SUGGEST_MAX_AGE = 30 * 86400000;   // 超过 30 天不再展示建议（那一件可能早被处理掉了）\nfunction __l1StorageProbe(){ return localStorage.getItem("shelf-life-manager-v1"); }'
+  },
+  {
+    id: "M134",
+    desc: "PRD §14.5.1 的成员清单删掉一个（清单 ↔ 导出集合脱节 → 实施者照清单搬会漏）",
+    file: "docs/PRD.md",
+    from: "| 示例数据 | `buildSeed` `solveBack` `solveProd` `applySeedDemo` `lastShelfOf` |",
+    to:   "| 示例数据 | `buildSeed` `solveBack` `solveProd` `applySeedDemo` |"
+  },
+  {
+    id: "M135",
+    desc: "core.js 少导出一个成员（清单里有、导出里没有 → 小程序端 require 不到它）",
+    file: "prototype/core.js",
+    from: "    parseVoiceText, reachedBuckets, relDays, resolveDefaultTool, solveBack,",
+    to:   "    reachedBuckets, relDays, resolveDefaultTool, solveBack,"
+  },
+  {
+    id: "M136",
+    desc: "把 L1 成员 cdClass 抄回页面层（抽了又抄回去 → 两份实现迟早漂移）",
+    file: "prototype/index.html",
+    from: '/* ==================== 渲染：通用 ==================== */',
+    to:   '/* ==================== 渲染：通用 ==================== */\nfunction cdClass(st){ return st === "expired" ? "dg" : st === "expiring" ? "warn" : ""; }'
   }
 ];
 
