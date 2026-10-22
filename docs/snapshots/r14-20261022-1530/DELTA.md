@@ -90,10 +90,13 @@
 | **补建 git 仓库**（2026-10-22，`git init -b main` + 首次提交） | **零影响** | 只新增 `.git/` 与 `.gitignore`；`docs/PRD.md`、`prototype/index.html`、三个闸脚本**逐字节未变**（`diff -rq` 无差异）→ 快照仍是有效评审对象 |
 | **主目录 README 新增「版本控制（git）」小节** | **零影响** | 主 README 316 → 341 行；**快照内 README 副本仍为 316 行**（快照冻结在 r14 生成时点）。三闸**不读 README**（`grep README tools/*.js` 无命中）→ 不影响任何断言 |
 | `tools/_chief_dbg_unit.py` 改为 `__file__` 相对推导 | **零影响** | 原写死绝对路径 `/Users/LXH/claude/expiry-manage/docs/PRD.md`（项目改名后已失效）→ 该脚本在 r14 快照内**未包含**（快照只收 3 个闸脚本），故不涉及快照 |
+| **项目改名 → CC Helper**（2026-10-22，GitHub 仓库 `expiry-manager` → `CC-Helper`） | **零影响**（但**已产生漂移**） | 改的是**项目名**、**不是产品名**：PRD 头部加 1 行「所属项目」、原型 `<title>` 与封面 `<h1>` 各 1 处、`dod_coverage_check.js` 注释 1 处。**产品名「保质期管家」保持不动** —— 它在 **5 处互相钉住**（PRD「产品名称」字段 / PRD §7 设计规格 / 原型首页品牌头 / `selfcheck.js:423` 断言字面量 / `mutation-check.js:449` 变异锚点）→ 改它才是规格变更。**改名后主目录与快照的漂移**：`docs/PRD.md` 1 行、`prototype/index.html` 4 行、`tools/dod_coverage_check.js` 2 行；`selfcheck.js` 与 `mutation-check.js` **仍逐字节一致** → 断言与变异锚点未被触碰 |
 
 > **说明**：本快照的 `README.md` 副本**保持 316 行不动**（快照冻结在 r14 生成时点），
 > 主 README 的行数变化**不回写快照** —— 否则快照就不再是「r14 当时的评审对象」了。
-> 上表第一行所说的「逐字节未变」，指的是**被评审的那三个文件**（PRD / 原型 / 三个闸脚本），不含 README 与 DELTA 本记录。
+> 上表「补建 git 仓库」行所说的「逐字节未变」，指的是**该检查当时**的状态（`diff -rq` 无差异）；
+> 其后的**项目改名**使 PRD / 原型 / `dod_coverage_check.js` 产生了上表最后一行记录的漂移。
+> 改名后**主目录与快照内各自独立实跑三闸仍全绿**（自检 174/174、变异 97/97 漏网 0、对账 0 阻塞）。
 
 > **建 git 仓库这一轮遗留的临时目录（如实说明，未删除）**：
 > `/tmp/cchelper_clone_verify_1549/` —— 为做「克隆后独立跑三闸」验证而 `git clone` 的目标目录，
