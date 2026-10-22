@@ -892,6 +892,34 @@ const MUTATIONS = [
     file: "prototype/index.html",
     from: "      const rank = { expired:0, expiring:1, normal:2, invalid:3 };\n      if (rank[a.status] !== rank[b.status]) return rank[a.status] - rank[b.status];\n",
     to:   ""
+  },
+  {
+    id: "M124",
+    desc: "PRD §14.4 的 save(DB) 调用点数改成 23（规格数字与实现脱节 → 迁移清单照错规模改）",
+    file: "docs/PRD.md",
+    from: "原型 `save(DB)` 共 **22** 个调用点",
+    to:   "原型 `save(DB)` 共 **23** 个调用点"
+  },
+  {
+    id: "M125",
+    desc: "PRD §14.4 的 escapeHTML 调用数写成 16（把「grep 命中数」当「调用数」）",
+    file: "docs/PRD.md",
+    from: "| `escapeHTML`（15 处调用） |",
+    to:   "| `escapeHTML`（16 处调用） |"
+  },
+  {
+    id: "M126",
+    desc: "PRD §7.5 的根对象键名列表漏掉 defaultTool（工具箱改造时漏加 → 照抄会漏存默认工具）",
+    file: "docs/PRD.md",
+    from: "  `{schemaVersion, threshold, notify, dnd, analytics, continuousMode, categories, items, deviceId, lastCategory, lastShelfByCat, defaultTool}`，\n  与 §7.3 / §5.7 的导入导出结构",
+    to:   "  `{schemaVersion, threshold, notify, dnd, analytics, continuousMode, categories, items, deviceId, lastCategory, lastShelfByCat}`，\n  与 §7.3 / §5.7 的导入导出结构"
+  },
+  {
+    id: "M127",
+    desc: "PRD §7.5 的根对象键数写成 11（工具箱改造前的旧数 → 缺键 = 开关被静默复位）",
+    file: "docs/PRD.md",
+    from: "根对象键集合必须恒为 12 键",
+    to:   "根对象键集合必须恒为 11 键"
   }
 ];
 

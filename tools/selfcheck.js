@@ -4009,6 +4009,82 @@ check("首页列表排序：状态分组（已到期→即将到期→时间充�
   }
 });
 
+
+/* ==================== r18 批次：规格 ↔ 实现 防漂移断言 ==================== */
+/**
+ * **PRD 里写死了好几个「实现数字」**（`save(DB)` 调用点数、`escapeHTML` 调用数、根对象键数与键名集合…）——
+ * 这些数字是给**实施者**看的迁移清单的规模依据（§14.4「全部 22 处都要重写」）。
+ *
+ * ⚠️ **一旦实现改了而 PRD 没跟上，数字就会过期**，而过期**不会报错**：
+ * 实施者照着一个不存在的规模去改 → 漏改的那几处仍是「静默失败」（写盘失败不提示、界面与落盘不一致）→
+ * **这正是 DoD 60 要防的事**，却从规格侧漏进来了。
+ *
+ * → 本断言把「PRD 里的数字」和「原型里的实测值」**自动对上**：
+ * 任何一边变了而另一边没跟上 → **自检立刻红**。
+ *
+ * 实测（r18 收口时逐条核出来的 4 处漂移）：
+ *   ① §7.5 写「根对象恒为 **11** 键」，实测 **12** 键（工具箱改造加了 `defaultTool`）→ 照抄会漏存 `defaultTool`
+ *   ② DoD 60 的注写「17 处 `save(DB)` 只有 2 处检查返回值」，实测 **22 处 / 4 处**
+ *   ③ §14.4 写「`escapeHTML`（16 处调用）」，实测 **15 处**（16 是 grep 命中数，含 1 处定义）
+ *   ④ §14.4 的 22 处拆解段里有一段被重复粘贴，且「其余 18 处」没跟上 22
+ */
+check("PRD 写死的实现数字必须与原型实测一致（规格↔实现防漂移）", () => {
+  const prd = fs.readFileSync(path.join(__dirname, "..", "docs", "PRD.md"), "utf8");
+
+  // ---------- ① save(DB) 调用点数（PRD §14.4 ↔ 原型实测）----------
+  const mSave = prd.match(/原型 `save\(DB\)` 共 \*\*(\d+)\*\* 个调用点/);
+  assert(mSave, "PRD §14.4 必须写明 save(DB) 的实测调用点数（否则实施者无从知道要改几处）");
+  const realSave = (html.match(/save\(DB[,)]/g) || []).length;
+  assert(Number(mSave[1]) === realSave,
+         "PRD §14.4 写「save(DB) 共 " + mSave[1] + " 个调用点」，原型实测 " + realSave + " 处 —— 数字已过期");
+
+  // ---------- ② 检查返回值的调用点数（PRD DoD 60 的注 ↔ 实测）----------
+  const mChk = prd.match(/实测原型里 \*\*(\d+) 处\*\* `save\(DB\)` 只有 \*\*(\d+) 处\*\*检查了返回值/);
+  assert(mChk, "PRD DoD 60 必须写明 save(DB) 的实测调用点数与检查返回值处数");
+  assert(Number(mChk[1]) === realSave,
+         "PRD DoD 60 写「" + mChk[1] + " 处 save(DB)」，实测 " + realSave + " 处 —— 两处数字对不上");
+  const realChecked = (html.match(/!save\(DB/g) || []).length;
+  assert(Number(mChk[2]) === realChecked,
+         "PRD DoD 60 写「只有 " + mChk[2] + " 处检查了返回值」，实测 " + realChecked + " 处 —— 数字已过期");
+
+  // ---------- ③ escapeHTML 调用数（PRD §14.4 ↔ 实测；定义本身不算调用）----------
+  const mEsc = prd.match(/`escapeHTML`（(\d+) 处调用）/);
+  assert(mEsc, "PRD §14.4 必须写明 escapeHTML 的调用点数");
+  const escTotal = (html.match(/escapeHTML\s*\(/g) || []).length;
+  const escDef = (html.match(/function\s+escapeHTML\s*\(/g) || []).length;
+  const escCalls = escTotal - escDef;
+  assert(Number(mEsc[1]) === escCalls,
+         "PRD §14.4 写「escapeHTML（" + mEsc[1] + " 处调用）」，实测 " + escCalls +
+         " 处（grep 命中 " + escTotal + " 含 " + escDef + " 处定义）—— 数字已过期");
+
+  // ---------- ④ 根对象键数（PRD §7.5 ↔ load() 实测）----------
+  const mKeys = prd.match(/根对象键集合必须恒为 (\d+) 键/);
+  assert(mKeys, "PRD §7.5 必须写明根对象键数");
+  const dbBlock = (code.match(/const db = \{([\s\S]*?)\n {4}\};/) || [])[1] || "";
+  const dbKeys = (dbBlock.match(/^\s+(\w+):/gm) || []).map(x => x.replace(/[^\w]/g, ""));
+  assert(dbKeys.length > 0, "未能从原型 load() 里解析出根对象键（防漂移断言失效）");
+  assert(Number(mKeys[1]) === dbKeys.length,
+         "PRD §7.5 写「根对象恒为 " + mKeys[1] + " 键」，原型 load() 实测 " + dbKeys.length +
+         " 键 —— 数字已过期（照抄会漏存键 → 开关被静默复位）");
+
+  // ---------- ⑤ 根对象键名集合（PRD §7.5 的列表 ↔ 实测）----------
+  const mList = prd.match(/`\{schemaVersion,[^`]*\}`/);
+  assert(mList, "PRD §7.5 必须列出根对象的键名集合");
+  const prdKeys = (mList[0].match(/[a-zA-Z]\w*/g) || []).filter(x => x !== "schemaVersion" || true);
+  const setA = prdKeys.slice().sort().join(",");
+  const setB = dbKeys.slice().sort().join(",");
+  assert(setA === setB,
+         "PRD §7.5 列的根对象键名集合与原型 load() 不一致：\n     PRD：" + setA + "\n     实测：" + setB);
+
+  // ---------- ⑥ PRD 内部一致性：§14.4 的拆解加总必须等于总数 ----------
+  const mSplit = prd.match(/走 `commit\(\)` 的 (\d+) 处 \+ 裸 `if \(!save\(\)\)` \*\*(\d+) 处\*\*[\s\S]*?静默 `save\(DB, true\)` \*\*(\d+) 处\*\*/);
+  assert(mSplit, "PRD §14.4 必须给出 save(DB) 调用点的三类拆解");
+  const sum = Number(mSplit[1]) + Number(mSplit[2]) + Number(mSplit[3]);
+  assert(sum === realSave,
+         "PRD §14.4 的拆解加总 " + mSplit[1] + "+" + mSplit[2] + "+" + mSplit[3] + "=" + sum +
+         "，与实测 " + realSave + " 不符 —— 三类里有一类写错了");
+});
+
 console.log("\n【DoD → 断言 对账（防止「规则写了、验收没跟上」）】");
 
 check("DoD 逐条对账（**运行时登记 + 上界从 PRD 解析**）：每条都已登记，且至少有一条成功断言", () => {

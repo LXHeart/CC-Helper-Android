@@ -1186,12 +1186,12 @@ graph TD
 
 **物理实现（v1.0 纯本地）**：
 
-- v1.0 用 `wx.setStorage` 存**主 key**（key 名建议 `shelf-life-manager-v1`）的**整个根对象**（**恰好 11 键**）
-  `{schemaVersion, threshold, notify, dnd, analytics, continuousMode, categories, items, deviceId, lastCategory, lastShelfByCat}`，
-  与 §7.3 / §5.7 的导入导出结构**字段名与业务结构一致**（存储侧多 `deviceId` 与 `lastCategory`/`lastShelfByCat`
+- v1.0 用 `wx.setStorage` 存**主 key**（key 名建议 `shelf-life-manager-v1`）的**整个根对象**（**恰好 12 键**）
+  `{schemaVersion, threshold, notify, dnd, analytics, continuousMode, categories, items, deviceId, lastCategory, lastShelfByCat, defaultTool}`，
+  与 §7.3 / §5.7 的导入导出结构**字段名与业务结构一致**（存储侧多 `deviceId` 与 `lastCategory`/`lastShelfByCat`/`defaultTool`
   这几个**设备状态**字段，它们**不进导出**）；
   上述索引在内存中通过 `Array.sort` / `filter` 实现，**无需真实建索引**。
-  > ⚠️ **根对象键集合必须恒为 11 键** —— 缺键不是「少存了点东西」，而是**开关被静默复位**：
+  > ⚠️ **根对象键集合必须恒为 12 键** —— 缺键不是「少存了点东西」，而是**开关被静默复位**：
   > 最典型的是 `analytics`（漏了 → `DB.analytics` 为 undefined → `track()` 的门 `=== false` 不成立 → **继续上报**，
   > 用户关闭埋点的选择在一次存储损坏后被静默作废）。`continuousMode` 同理（漏了 → 连续录入模式被静默关掉）。
   > **实现口径**：读取路径必须用**白名单合并**（只取这 12 个键），**不得整体搬 `parsed`** ——
@@ -1928,7 +1928,9 @@ flowchart TD
     ③ 落盘失败时**磁盘上的偏好影子键不得被改动**（`everAdded` 不得虚高 → 重启后空态不得谎报「你删掉了 N 件物品」）；
     ④ 落盘失败时**不得上报**该动作的埋点事件（**含 `analytics_toggle`** —— 开关实际回滚成旧值、用户并没有关掉；后台的「删除数 / 清空数 / 已关闭设备数」都不能虚高）。
     > ⚠️ **本条此前只覆盖了表单保存路径**（DoD 19）——
-    > 实测原型里 17 处 `save(DB)` 只有 2 处检查了返回值，设置页与提醒中心的整类写操作都在覆盖之外。
+    > 实测原型里 **22 处** `save(DB)` 只有 **4 处**检查了返回值，设置页与提醒中心的整类写操作都在覆盖之外。
+    > ⚠️ 这里的数字**必须与 §14.4 的拆解一致**（22 = 走 `commit()` 的 15 + 裸 `if (!save())` 的 4 + 静默 `save(DB, true)` 的 3）；
+    > 数字对不上 → 迁移清单会照着一个不存在的规模去改。
     > 尤其「关闭埋点」：写盘失败时界面说「已关闭使用数据统计」而实际没存 →
     > **用户最敏感的那句承诺变成假的**，且用户再点一次会把它**打开**（变成撤销而不是重试）。
     > ⚠️ **写盘顺序必须「主键先写、影子键后写」**：影子键先写时，主键写盘失败会让影子键留下新值、
@@ -2345,9 +2347,7 @@ flowchart TD
    实施者照抄改了 18/20 → 剩下 2 处仍是「静默失败」（写盘失败不提示、界面与落盘不一致）。
    ⚠️ **工具箱又加了 2 处裸 `save()`**（设 / 取消默认工具）→ **写盘失败必须同样走 fail 分支提示**，
    否则用户看到「已设为默认工具」而实际没落盘 → 下次冷启动又回到工具箱页（**界面说谎**）。
-   ⚠️ **上一版写「18 处」时漏算的正是那 2 处静默写盘** → 迁移清单把它们落在拆解之外 →
-   实施者照抄改了 18/20 → 剩下 2 处仍是「静默失败」（写盘失败不提示、界面与落盘不一致）。
-   **只重写 2 处 = 其余 18 处在小程序端弹「已删除 / 已清空 / 已关闭使用数据统计」而实际没落盘**
+   **只重写 2 处 = 其余 20 处在小程序端弹「已删除 / 已清空 / 已关闭使用数据统计」而实际没落盘**
    —— 正是 DoD 60 要防的「界面说存好了、数据没落盘」。
    1. **表单保存路径**（`if (!save(DB)){ … }`，新增与编辑各一处）；
    2. **静默补存路径**（`save(DB, true)`，`quiet` 模式 → fail 分支不弹 toast 但**必须 `console.warn`**；
@@ -2427,7 +2427,7 @@ flowchart TD
 | `new Date().toLocaleString("zh-CN", {...})` | 小程序 Intl 支持在 iOS 侧历史上不完整 | 手写格式化函数（自己拼 `MM-DD HH:mm`），**真机逐机型实测** |
 | `document.addEventListener("input", ...)` 全局委托 | 小程序无 DOM 事件委托 | 改 `<input bindinput>`；⚠️ 小程序 input 是**受控组件**，`setData` 回写 `value` 会让**中文输入法组合态光标跳到末尾**（连续录入模式必踩） |
 | `e.target.closest("[data-act]")` | 小程序 `bindtap` **会冒泡**，父子都绑会都触发（点卡片里的删除按钮会同时打开详情） | 改 `currentTarget` + `dataset`，并用 **`catchtap` 阻断冒泡** —— 原型 `closest` 只命中最近祖先，语义不等价 |
-| `escapeHTML`（16 处调用） | WXML `{{}}` 插值**自带转义**，无 `innerHTML` 就没有施加点 | v1.0 **直接删掉**（备注不开放编辑，见 DoD 31）；v1.1 若用 `<rich-text>` 渲染备注才需自行转义 |
+| `escapeHTML`（15 处调用） | WXML `{{}}` 插值**自带转义**，无 `innerHTML` 就没有施加点 | v1.0 **直接删掉**（备注不开放编辑，见 DoD 31）；v1.1 若用 `<rich-text>` 渲染备注才需自行转义 |
 | 自绘 toast（可叠加、可长文案） | `wx.showToast` 是**单实例**，与 `showLoading` 同时只能显示一个；`icon:'success'/'loading'` 时 title **最多 7 个汉字**，`icon:'none'` 最多两行 | 「保存失败，请重试」共 8 字 → 走 `icon:'none'`；**同一动作只允许一条 toast**；需多提示必须**自建 toast 组件** |
 | `.switch::after` 撑扩展热区 | 伪元素在 WXSS 可用，但**撑热区是否真机生效需实测** | 改外层 `view` 加 `padding` 撑出 44×44 + `catchtap`（不依赖伪元素）；原生 `<switch>` 视觉尺寸按 §8.1 令牌覆盖 |
 | `.stage` / `.phone` / `fitPhone()` / 时钟 | 演示外壳，小程序**整块删除**（不是替换） | 删除；布局直接用 `rpx` |
@@ -2435,7 +2435,7 @@ flowchart TD
 | `window.__APP__` / `EVENT_LOG` / `reload()` / `window.__LAST_ERROR__` | 小程序**无等价物**（无 `window`、无法从 Node require） | 纯逻辑抽成无 DOM 依赖模块 + 开发者工具自动化（见 §14.5） |
 | `window.addEventListener("error")` 全局错误捕获 | 无 `window` | 改 `App.onError` / `wx.onUnhandledRejection` |
 | `wx.reportAnalytics(name, payload)` try/catch | 官方接口**已停止维护**（基础库 2.31.1 起），应改用 `wx.reportEvent`；且**无回调** | 改 `wx.reportEvent(eventId, payload)`；布尔转字符串；try/catch 只挡得住「接口不存在」，**挡不住真实上报失败**（见 §12） |
-| **语音录音 / 识别**（原型用**模拟识别**，§5.2 F2.7） | 小程序**没有** `MediaRecorder`；录音用 `wx.getRecorderManager()`（`wx.startRecord` 已废弃），输出 **mp3 / aac**；权限用 `wx.authorize({scope:"scope.record"})`；**前端不得直接调 ASR**（密钥会进包） | ① 录音：`RecorderManager.onStart/onStop/onError` + `wx.authorize`（**拒绝时必须能继续手填**）；② 音频**上传云函数** → 云函数转发 MiniMax ASR → 回文本；③ **音频只存在于本次上传**，不落盘；④ 原型的「模拟识别」在真机端替换为**真实 ASR 调用**，**示例句与解析规则不变**（DoD 73–76） |
+| **语音录音 / 识别**（原型用**模拟识别**，§5.2 F2.7） | 小程序**没有** `MediaRecorder`；录音用 `wx.getRecorderManager()`（`wx.startRecord` 已废弃），输出 **mp3 / aac**；权限用 `wx.authorize({scope:"scope.record"})`；**前端不得直接调 ASR**（密钥会进包） | ① 录音：`RecorderManager.onStart/onStop/onError` + `wx.authorize`（**拒绝时必须能继续手填**）；② 音频**上传云函数** → 云函数转发 MiniMax ASR → 回文本；③ **音频只存在于本次上传**，不落盘；④ 原型的「模拟识别」在真机端替换为**真实 ASR 调用**；**示例句不变**，**解析规则以 §5.2 F2.7.4 为准**（含「**组合期限整组留空**」——真机端换的是**识别来源**，不是解析逻辑，DoD 73–84） |
 | `speechSynthesis` / `SpeechSynthesisUtterance`（原型「▶ 播放示例」） | 小程序**无** Web Speech API | 示例**必须以文字呈现**（§5.2 F2.7.1 硬要求）；播放示例改为播放**预置音频**（`InnerAudioContext`）或直接去掉播放按钮 —— **文字示例是主路径，音频是可选增强** |
 | 日期引擎 `addMonths` / `addYears`（月末 clamp、闰年） | 无差异 | **零改动复用** —— 这是本原型最值钱的部分，直接抄进 M1 |
 
@@ -2472,6 +2472,7 @@ flowchart TD
 | 7 | **剪贴板导出真机** | 真机导出 → 粘贴到**备忘录 / 文件传输助手（私聊）** → 内容完整、字段齐全<br>⚠️ **不得**以「粘贴到聊天」作为验收动作 —— 验收脚本不该示范一个外传动作（用户之声第十二轮 🔴1） | DoD 21 / 22 |
 | 8 | **麦克风权限 · 拒绝路径** | 拒绝麦克风 → 语音入口**仍可用**、表单**仍可手填**、已填内容**不丢**；给出「去设置」引导；**不得**禁用保存按钮 | DoD 76 |
 | 9 | **语音识别真机闭环** | 真机录一句「纯牛奶 生产日期 2026年10月1日 保质期 6 个月」→ 识别文本**逐字核对** → 回填字段正确（**含中文数字「二零二六年十月一日」→ 2026-10-01**）；⚠️ **不得**以「看起来差不多」验收 | DoD 73 / 75 |
+| 10 | **语音组合期限 · 真机** | 真机说「保质期**两年三个月**」→ 该字段**留空**（**不是「两年」**）→ 结果浮层**如实说明**「组合期限…已留空，请手填」（**不得**显示「没听清」）→ 名称/生产日期仍正确回填 | DoD 83 / 84 |
 
 > ⚠️ **不要把 `miniprogram-simulate` 当成整小程序测试框架**：它是**组件级**单测库（官方文档明确其定位），
 > 拿它跑整包集成测试只会得到误导性结果。**L1 纯逻辑层直接用 jest / uvu require 纯模块**即可（零小程序环境）；
