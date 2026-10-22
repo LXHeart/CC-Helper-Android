@@ -2154,6 +2154,17 @@ flowchart TD
     > ⚠️ ①②③④ 缺任意一条，L1 就会在 M1 阶段「抽了个寂寞」：带着 DOM 依赖 → 小程序端一 `require` 就崩；
     > 清单与代码不同名 → 实施者照清单搬，搬到的函数**根本不存在**。
     > **钉住**：`tools/selfcheck.js` 的四条 DoD 88 断言 + 变异 M132–M136。
+
+89. **§14.4 的每一条官方事实都必须有核实底账，且底账与规格双向一致**：
+    ① §14.4「小程序里的事实」列里每条官方口径，都必须在 `docs/官方口径台账.md` 留有记录
+       （**官方文档链接 + 核实日期 + 官方原文要点 + PRD 落点 + 关键值**）；
+    ② 台账与 §14.4 **双向对账**：台账里每条都必须在 §14.4 有落点、其**关键值逐字出现在**该落点处；
+       §14.4 引用的每个编号（`〔OF-xx〕` / `〔U-xx〕`）都必须存在于台账，反之台账每条都必须被引用（无孤儿）；
+    ③ **关键值里的数字不得漂移**（把「最多 7 个汉字」改成「9 个汉字」→ 判红）；
+    ④ 未取到官方一手原文的条目必须**如实标注状态并写明兜底措施**，不得冒充已核实。
+    > ⚠️ 为什么值得单独一条：§14.4 的事实陈述写错**不报任何错** —— 开发者工具不红、真机不炸，
+    > 直到用户投诉才发现。而这些事实是**实施者唯一的对照依据**。
+    > **钉住**：`tools/selfcheck.js` 的 DoD 89 断言 + 变异 M137–M141。
 ---
 
 ## 14. 架构决策：是否需要后端与登录
@@ -2371,7 +2382,9 @@ flowchart TD
    3. **其余走 `commit()` 的 15 处**（设置页整类写操作 + 提醒中心）→ 见 ⑤。
    - **推荐写法**：统一走一个 `saveAsync(db)` → `Promise<boolean>`，
      在 `then(ok => …)` / `catch(err => …)` 里分别处理「成功提示」与「回滚 + 失败提示」；
-     或改用 `wx.setStorageSync` 保住同步语义（简单，但要确认单 key ≤ 1MB 的约束）。
+     ⚠️ 官方 `wx.setStorage` **现已支持 Promise 风格调用**（`await wx.setStorage({...})`）→ 不必自己包 Promise〔OF-03〕；
+     或改用 `wx.setStorageSync` 保住同步语义（简单，官方配额：**单 key ≤ 1MB、总存储 ≤ 10MB**〔OF-02〕；
+     ⚠️ 官方**注意**「启动过程中过多的同步读写存储，会显著影响启动耗时」→ 同步 API **只用于影子键**，别拿它写主键）。
    - ⚠️ **计数回滚必须改「快照式」**：原型里真实的计数自减是 **`EVER_ADDED -= 1`**
      （新增路径，`index.html`），这类**自减**是基于「本次操作恰好只影响一个计数」的假设 ——
      写盘失败时正确的回退值必须来自**操作前的快照**（`const everBefore = EVER_ADDED`），不能靠自减。
@@ -2427,22 +2440,27 @@ flowchart TD
 > **多写一行（幽灵行）更糟** —— 实施者会去找一段根本不存在的代码。
 > → 这条对应关系由 `tools/selfcheck.js` 的「**迁移清单覆盖度**」断言**自动对账**（DoD 87）：
 > 漏写一行 → 自检立刻红；留下一行指向不存在用法的幽灵行 → 同样红。
+>
+> 🔎 **「小程序里的事实」这一列已逐条核实（r21）** —— 底账见 **`docs/官方口径台账.md`**：
+> 每条留有**官方文档链接 + 核实日期 + 官方原文要点 + 关键值**；
+> 已落地的条目标在对应行末尾（`〔OF-xx〕` = 已核实官方一手正文；`〔U-xx〕` = 未取到一手原文、已写明兜底）。
+> → 底账与本表由 **DoD 89 断言双向对账**（台账删一条 / 本表改一个数字 / 引用一个不存在的编号 → 自检立刻红）。
 
 | 原型用法 | 小程序里的事实 | 迁移做法 |
 | --- | --- | --- |
 | 内联 `<svg>` 图标 | 小程序**不支持内联 SVG** | 图标改 base64 PNG 或 iconfont；**环形进度只能用 `<canvas type="2d">`** 绘制 |
 | CSS `background` 里的 `data:image/svg+xml;utf8,<svg…>`（1 处：`.cselect.on::after` 的选中对勾） | WXSS `background-image` 支持 base64 data URI，但 **svg data URI 不保证生效** | 与「内联 `<svg>`」**同一做法**：base64 PNG 或 iconfont。<br>⚠️ 这条**长得像 CSS** —— 实施者容易只改 `<svg>` 标签而把它漏掉 |
-| `innerHTML = ...` 整页渲染 | 无 DOM、无 `innerHTML` | 改为 WXML + `setData`；**单次 `setData` ≤ 1024kB**，长列表分片渲染。<br>**分片的可执行判据**：用页面 `onReachBottom` 追加，首屏 **N=20**、每片 **N=20**；**不要一次性 `setData` 1000 条**（1024kB 是硬上限，但 1000 条会卡渲染线程）；1000 件时首页只渲染前 N 条 + 显示总件数 |
+| `innerHTML = ...` 整页渲染 | 无 DOM、无 `innerHTML` | 改为 WXML + `setData`；**单次 `setData` ≤ 1024kB**〔U-01〕，长列表分片渲染。<br>**分片的可执行判据**：用页面 `onReachBottom` 追加，首屏 **N=20**、每片 **N=20**；**不要一次性 `setData` 1000 条**（1024kB 是硬上限，但 1000 条会卡渲染线程）；1000 件时首页只渲染前 N 条 + 显示总件数 |
 | `localStorage` | 无 `localStorage` | 改 `wx.setStorage` / `wx.getStorage`（异步读，见 §11） |
 | `Blob` + `URL.createObjectURL` 下载 | 无 `Blob`、无 `URL.createObjectURL` | **默认走剪贴板**（§5.7 方案 1）：`wx.setClipboardData` —— **导出按钮就是同意按钮**（带 `open-type="agreePrivacyAuthorization"` + `id="agree-btn"` + `bindagreeprivacyauthorization`），且必须 **await `wx.requirePrivacyAuthorize`** 后再调剪贴板；`FileSystemManager.writeFile` + `wx.shareFileMessage` 仅作 **Android 增强的次级按钮**（该按钮**不带** open-type —— 不碰剪贴板，多带会多弹一次隐私授权）；两条路都要有「失败自动回落剪贴板」 |
 | `document.*` / `addEventListener` | 无 `document` | 改 Page/Component 生命周期与 `this.setData` |
 | `document.getElementById(…).textContent = …`（3 处：toast 文案 / 语音计时器 / 时钟） | 小程序**没有 DOM**，也没有 `textContent` | 改 `this.setData({…})`；⚠️ 语音计时器**每秒** setData 一次 → **只 set 数字字段**，别把整页 data 带上（每次全量 setData 会拖慢渲染） |
 | `document.addEventListener("change", …)`（1 处：表单兜底同步） | 小程序无 DOM 事件委托；且 `bindinput` 与 `bindchange` **语义不同** —— `bindchange` 是「**非聚焦状态**内容改变时」才触发 | 改 `<input bindinput>`；原型的 `change` 只是**兜底同步** → 小程序里**统一用 `bindinput`** 即可，**不需要**单独一条 change 通道 |
 | CSS `zoom` 自适应缩放 | 无 `zoom` | 改 **rpx**（750 基准）或 `wx.getWindowInfo().windowHeight` |
-| CSS `vh` / `vw` | ⚠️ **这两者必须分开说**：官方 WXSS 文档**明确支持 `vw`**（原文：「由于现在 CSS 标准的 `vw` 单位已经得到广泛支持，所以还是优先推荐使用 `vw`」）—— 但**全文未记载 `vh`** → `vh` **不可依赖**，`vw` **可用** | 原型只用 `100vh` 1 处（演示外壳 `body` 的 `height:100vh`）→ **整块删除**；真要按视口高度算，用 `wx.getWindowInfo().windowHeight`（需**基础库 ≥ 2.20.1**；§11 的 2.32.3 已覆盖，**别把 §11 门槛下调**）。<br>⚠️ 官方同时提醒「**不建议滥用** `vw`/`rpx`」—— 布局以 rpx + flex 为主，别全靠 vw |
+| CSS `vh` / `vw` | ⚠️ **这两者必须分开说**：官方 WXSS 文档**明确支持 `vw`**（原文：「由于现在 CSS 标准的 `vw` 单位已经得到广泛支持，所以还是优先推荐使用 `vw`」）—— 但**全文未记载 `vh`** → `vh` **不可依赖**，`vw` **可用** | 原型只用 `100vh` 1 处（演示外壳 `body` 的 `height:100vh`）→ **整块删除**；真要按视口高度算，用 `wx.getWindowInfo().windowHeight`（需**基础库 ≥ 2.20.1**〔OF-12〕；§11 的 2.32.3 已覆盖，**别把 §11 门槛下调**）。<br>⚠️ 官方同时提醒「**不建议滥用** `vw`/`rpx`」—— 布局以 rpx + flex 为主，别全靠 vw |
 | JS 里的 `window.innerWidth` / `window.innerHeight`（`fitPhone()` 内，3 + 1 处） | 小程序**没有 `window` 对象** → 读它是 **ReferenceError**（不是 `undefined`），整个启动脚本会挂 | 删掉整个 `fitPhone()`（演示外壳）；**若新架构里确实要按视口尺寸计算**，用 `wx.getWindowInfo()` 的 `windowWidth`/`windowHeight`，**不要**改写成 `window.innerWidth` |
-| 原生 TabBar + 中间悬浮 + | 原生 `tabBar.list` **不支持**中间悬浮 | `app.json` 设 `"tabBar": { "custom": true }` + `custom-tab-bar/` 组件自己绘制（`list` 仍须保留 2–5 项） |
-| **工具箱架构：冷启动直达默认工具 + 跨工具切换**（§4.4 / ADR-001） | 原生 `switchTab` **会切 tabBar 且不能带参数**；`app.json` 的 `pages[0]` 是**唯一**冷启动落点 | ① 工具箱页登记为**普通页面**（排在 `pages` 数组第一，冷启动先落它）；② 冷启动直达默认工具在 `App.onLaunch` 里判断 `defaultTool` → 命中则 **`reLaunch`** 到该工具首页（⚠️ 冷启动立刻 `reLaunch` 会闪一下 → 用**加载态**过渡，与 §14.5「数据未就绪时显示加载态」同一原则）；③ **跨工具切换用 `reLaunch`，不用 `switchTab`**（`switchTab` 会闪出 tabBar）；④ 自定义 tab-bar 组件按**当前工具**渲染，`tabBar.list` 仍须保留 2–5 项（平台硬要求，与"底部导航是工具内的"不冲突 —— `list` 是页面集合，不是全局导航） |
+| 原生 TabBar + 中间悬浮 + | 原生 `tabBar.list` **不支持**中间悬浮（官方原文：list **最少 2 个、最多 5 个**）〔OF-04〕 | `app.json` 设 `"tabBar": { "custom": true }` + `custom-tab-bar/` 组件自己绘制（`list` 仍须保留 2–5 项） |
+| **工具箱架构：冷启动直达默认工具 + 跨工具切换**（§4.4 / ADR-001） | 原生 `switchTab` **会切 tabBar 且不能带参数**（官方原文「路径后不能带参数」）〔OF-06〕；`app.json` 的 `pages[0]` 是冷启动落点（官方原文「**未指定 entryPagePath 时，数组的第一项代表小程序的初始页面（首页）**」〔OF-05〕）—— ⚠️ 官方另有 `entryPagePath` 可指定**固定**首页，但**不支持带页面路径参数** → 它**装不下「按 defaultTool 动态落点」**，所以「冷启动直达默认工具」仍必须靠 `reLaunch` | ① 工具箱页登记为**普通页面**（排在 `pages` 数组第一，冷启动先落它；**不要**用 `entryPagePath` 指到别的页 —— 它是**固定**首页）；② 冷启动直达默认工具在 `App.onLaunch` 里判断 `defaultTool` → 命中则 **`reLaunch`** 到该工具首页（⚠️ 冷启动立刻 `reLaunch` 会闪一下 → 用**加载态**过渡，与 §14.5「数据未就绪时显示加载态」同一原则）；③ **跨工具切换用 `reLaunch`，不用 `switchTab`**（`switchTab` 会闪出 tabBar）；④ 自定义 tab-bar 组件按**当前工具**渲染，`tabBar.list` 仍须保留 2–5 项（平台硬要求，与"底部导航是工具内的"不冲突 —— `list` 是页面集合，不是全局导航） |
 | `position: sticky` / `backdrop-filter` / flex `gap` / `aspect-ratio` / `:hover` | WXSS 支持度与浏览器不同 | **逐项实测**，不支持的改用等效写法 |
 | CSS 自定义属性 `var(--xxx)`（**178 处使用 / 27 个变量**，全部定义在 `:root`） | ① 小程序**没有 `:root`**（根选择器是 `page`）；② `var()` 在 WXSS 里能否展开**官方 WXSS 文档未作承诺**、社区实测结论不一（有的版本整条 `--x` 声明被**静默跳过**，**不报错**） | ⚠️ **这是「照搬必崩」级**：178 处 `var()` 若全部失效 → 主色 / 圆角 / 阴影 / 文字色**整片丢失**。<br>做法：`:root{…}` 改成 `page{…}`，并在**开发者工具 + 真机实测**变量是否展开；**不展开就必须在构建期把 27 个 token 展开成字面量**（**不能**运行时降级 —— 小程序没有 `document.documentElement`，`style.setProperty` 不存在） |
 | `:nth-child(n)`（**6 处**：`.wave i:nth-child(2)…(7)`，语音「识别中…」波纹动画） | 官方 WXSS 文档明确：「**不支持带参数的伪类和伪元素选择器**」→ `:nth-child(2)` **整条规则不生效**、**不报错** | 6 个波纹会**同时起伏**（延迟全丢）→ 改用 WXML `wx:for` + `index` 生成 `style="animation-delay:{{index*0.1}}s"`，或给 6 个元素加显式 class（`.wave-i2`…`.wave-i7`） |
@@ -2451,28 +2469,30 @@ flowchart TD
 | `setInterval` 刷新时钟 / 定时重算 | 小程序后台定时器不可靠（切后台即停） | 改 `onShow` / `onHide` 生命周期里重算（跨天重算同理，见 §6.5） |
 | ⚠️ **原型未用**（前瞻项）：`env(safe-area-inset-bottom)` | WXSS 支持 `env()`，但**不同机型取值不同** | 原型是固定 390×844 手机壳、**没有真实安全区** → 这条是**小程序端新增要求**：直接用，**必须逐机型实测**底部安全区高度 |
 | 自建日历 `display:grid` + `gap` | WXSS 的 grid 支持度与浏览器不同 | 改 flex 布局逐格计算；日历格**高** 44×44（宽受 7 列布局限制，见 §11 豁免）；⚠️ **CSS 类名必须与 WXML 输出一致**（DoD 48） |
-| `localStorage.setItem` 同步 try/catch 捕获配额异常 | `wx.setStorage` 是**异步 API**，失败走 `fail` 回调、**不抛同步异常** | 所有「写盘失败」分支必须写在 `fail` 回调里；**`success` 回调才允许弹「已保存」并跳页**（否则会出现「界面说存好了、数据没落盘」） |
+| `localStorage.setItem` 同步 try/catch 捕获配额异常 | `wx.setStorage` 是**异步 API**，失败走 `fail` 回调、**不抛同步异常**〔OF-01〕 | 所有「写盘失败」分支必须写在 `fail` 回调里；**`success` 回调才允许弹「已保存」并跳页**（否则会出现「界面说存好了、数据没落盘」） |
 | `localStorage.getItem` 同步读 | `wx.getStorage` 异步 | 异步读 + 内存缓存；**数据未就绪时显示加载态，不得显示空态**（见 §14.5） |
-| `crypto.getRandomValues` | 小程序逻辑层**无 Web Crypto** | 改 `Math.random()`（`device_id` 是去重标识、非安全令牌，无需密码学强度） |
-| `new Date().toLocaleString("zh-CN", {...})` | 小程序 Intl 支持在 iOS 侧历史上不完整 | 手写格式化函数（自己拼 `MM-DD HH:mm`），**真机逐机型实测** |
+| `crypto.getRandomValues` | 小程序逻辑层**无 Web Crypto**〔U-02〕 | 改 `Math.random()`（`device_id` 是去重标识、非安全令牌，无需密码学强度） |
+| `new Date().toLocaleString("zh-CN", {...})` | 小程序 Intl 支持在 iOS 侧历史上不完整〔U-03〕 | 手写格式化函数（自己拼 `MM-DD HH:mm`），**真机逐机型实测** |
 | `document.addEventListener("input", ...)` 全局委托 | 小程序无 DOM 事件委托 | 改 `<input bindinput>`；⚠️ 小程序 input 是**受控组件**，`setData` 回写 `value` 会让**中文输入法组合态光标跳到末尾**（连续录入模式必踩） |
 | `<input type="number" min max step>`（2 处：保质期 / 开封后期限） | 官方 input 属性表**没有** `min`/`max`/`step`**（只有 value / type / maxlength / cursor-spacing / …）→ 照搬后**被静默忽略**；`type="number"` 只**换数字键盘**，不做任何范围限制 | 范围校验**必须由 JS 承担**：原型已把 `1–9999` 写在 `doSave()` 里（`sv > 9999` / `ov > 9999` → 提示「保质期不能超过 9999」），迁移时**保留这段 JS 校验**，不要指望 HTML 属性。<br>⚠️ 小程序 input 的 `e.detail.value` 是**字符串** → 比较前必须 `Number()` 转换 |
 | `input` 的字体（原型 `font-family:inherit` + `.num` 的 `tabular-nums` 等宽数字） | 官方明确：**input 是原生组件，字体是系统字体，无法设置 `font-family`** | 不要试图给 input 设字体；需要等宽数字时用外层 `<text>` 展示，**不要**把数字塞进 input |
 | `e.target.closest("[data-act]")` | 小程序 `bindtap` **会冒泡**，父子都绑会都触发（点卡片里的删除按钮会同时打开详情） | 改 `currentTarget` + `dataset`，并用 **`catchtap` 阻断冒泡** —— 原型 `closest` 只命中最近祖先，语义不等价 |
 | `escapeHTML`（15 处调用） | WXML `{{}}` 插值**自带转义**，无 `innerHTML` 就没有施加点 | v1.0 **直接删掉**（备注不开放编辑，见 DoD 31）；v1.1 若用 `<rich-text>` 渲染备注才需自行转义 |
-| 自绘 toast（可叠加、可长文案） | `wx.showToast` 是**单实例**，与 `showLoading` 同时只能显示一个；`icon:'success'/'loading'` 时 title **最多 7 个汉字**，`icon:'none'` 最多两行 | 「保存失败，请重试」共 8 字 → 走 `icon:'none'`；**同一动作只允许一条 toast**；需多提示必须**自建 toast 组件** |
+| 自绘 toast（可叠加、可长文案） | `wx.showToast` 是**单实例**，与 `showLoading` **同时只能显示一个**（官方原文「wx.showLoading 和 wx.showToast 同时只能显示一个」）〔OF-07〕；`icon:'success'/'loading'` 时 title **最多 7 个汉字**，`icon:'none'` **最多两行**〔OF-08〕；⚠️ 基础库 **≥ 2.22.1** 可给 `wx.hideToast` / `wx.hideLoading` 传 `noConflict:true` **取消混用特性**〔OF-09〕（默认仍是互斥 → 本产品**不需要**用它） | 「保存失败，请重试」共 8 字 → 走 `icon:'none'`；**同一动作只允许一条 toast**；需多提示必须**自建 toast 组件** |
 | `.switch::after` 撑扩展热区 | 伪元素在 WXSS 可用，但**撑热区是否真机生效需实测** | 改外层 `view` 加 `padding` 撑出 44×44 + `catchtap`（不依赖伪元素）；原生 `<switch>` 视觉尺寸按 §8.1 令牌覆盖 |
 | `.stage` / `.phone` / `fitPhone()` / 时钟 | 演示外壳，小程序**整块删除**（不是替换） | 删除；布局直接用 `rpx` |
 | `.modal input:focus` / `.cd-cell:hover` | WXSS `:focus` 支持度**需实测**；移动端无 hover 态 | 逐项实测，不支持则改用组件 focus 态 class。<br>⚠️ **类名必须与原型一致**：日历格是 **`.cd-cell`**（不是 `.cal-cell` —— 那是第八轮修掉的脱钩旧名，见 DoD 48） |
 | `window.__APP__` / `EVENT_LOG` / `reload()` / `window.__LAST_ERROR__` | 小程序**无等价物**（无 `window`、无法从 Node require） | 纯逻辑抽成无 DOM 依赖模块 + 开发者工具自动化（见 §14.5） |
 | `window.addEventListener("error")` 全局错误捕获 | 无 `window` | 改 `App.onError` / `wx.onUnhandledRejection` |
-| `wx.reportAnalytics(name, payload)` try/catch | 官方接口**已停止维护**（基础库 2.31.1 起），应改用 `wx.reportEvent`；且**无回调** | 改 `wx.reportEvent(eventId, payload)`；布尔转字符串；try/catch 只挡得住「接口不存在」，**挡不住真实上报失败**（见 §12） |
-| **语音录音 / 识别**（原型用**模拟识别**，§5.2 F2.7） | 小程序**没有** `MediaRecorder`；录音用 `wx.getRecorderManager()`（`wx.startRecord` 已废弃），输出 **mp3 / aac**；权限用 `wx.authorize({scope:"scope.record"})`；**前端不得直接调 ASR**（密钥会进包） | ① 录音：`RecorderManager.onStart/onStop/onError` + `wx.authorize`（**拒绝时必须能继续手填**）；② 音频**上传云函数** → 云函数转发 MiniMax ASR → 回文本；③ **音频只存在于本次上传**，不落盘；④ 原型的「模拟识别」在真机端替换为**真实 ASR 调用**；**示例句不变**，**解析规则以 §5.2 F2.7.4 为准**（含「**组合期限整组留空**」——真机端换的是**识别来源**，不是解析逻辑，DoD 73–84） |
+| `wx.reportAnalytics(name, payload)` try/catch | 官方接口**已停止维护**（官方原文「从基础库 2.31.1 开始，本接口停止维护，请使用 wx.reportEvent 代替」〔OF-13〕），应改用 `wx.reportEvent`；且**无回调** | 改 `wx.reportEvent(eventId, payload)`；布尔转字符串；try/catch 只挡得住「接口不存在」，**挡不住真实上报失败**（见 §12） |
+| **语音录音 / 识别**（原型用**模拟识别**，§5.2 F2.7） | 小程序**没有** `MediaRecorder`；录音用 `wx.getRecorderManager()`（官方：**全局唯一**的录音管理器〔OF-14〕；`wx.startRecord` 官方原文「**本接口停止维护，请使用 wx.getRecorderManager 代替**」〔OF-14〕），`format` 合法值 **mp3 / aac**（默认 aac；另有 wav / PCM）〔OF-11〕；⚠️ **采样率与编码码率必须按官方对应表取值，否则直接录音失败**（官方原文「每种采样率有对应的编码码率范围有效值，**设置不合法的采样率或编码码率会导致录音失败**」；默认 `sampleRate:8000` + `encodeBitRate:48000` + `numberOfChannels:2` + `duration:60000`，**最大 600000**）〔OF-10〕；语音识别场景可用 `audioSource:'voice_recognition'`（**仅限 Android**）或 `audioMode:'voiceRecognition'`（基础库 3.17.3；两者解耦，同时指定时以 audioMode 为准）〔OF-11〕；权限用 `wx.authorize({scope:"scope.record"})`〔OF-14〕；**前端不得直接调 ASR**（密钥会进包） | ① 录音：`RecorderManager.onStart/onStop/onError` + `wx.authorize`（**拒绝时必须能继续手填**）；**录音参数照抄官方默认**（`sampleRate:8000` / `encodeBitRate:48000` / `numberOfChannels:2` / `format:'aac'` / `duration:60000`）—— **不要自己改采样率与码率的组合**（改错 = 录音直接失败，不是音质差）；② 音频**上传云函数** → 云函数转发 MiniMax ASR → 回文本；③ **音频只存在于本次上传**，不落盘；④ 原型的「模拟识别」在真机端替换为**真实 ASR 调用**；**示例句不变**，**解析规则以 §5.2 F2.7.4 为准**（含「**组合期限整组留空**」——真机端换的是**识别来源**，不是解析逻辑，DoD 73–84） |
 | `speechSynthesis` / `SpeechSynthesisUtterance`（原型「▶ 播放示例」） | 小程序**无** Web Speech API | 示例**必须以文字呈现**（§5.2 F2.7.1 硬要求）；播放示例改为播放**预置音频**（`InnerAudioContext`）或直接去掉播放按钮 —— **文字示例是主路径，音频是可选增强** |
 | 日期引擎 `addMonths` / `addYears`（月末 clamp、闰年） | 无差异 | **零改动复用** —— 这是本原型最值钱的部分；**r20 起已单独抽在 `prototype/core.js`**（L1 层，成员清单见 §14.5.1）→ 小程序端**整个文件复制**进 `utils/` 即可，**不要重写逻辑** |
 | **单文件内联 `<script>` → 双文件**（r20 起：`prototype/core.js` + `prototype/index.html`） | 小程序是**多文件模块**：逻辑层用 CommonJS `require`，页面用 WXML | ① `prototype/core.js` = **L1 纯逻辑层**（**46 个函数** + **5 个随附常量** + `DB` 的存取器），**无 DOM / 无 `wx` / 无定时器** → **整个文件复制**到小程序 `utils/` 即可 `require`；② `prototype/index.html` 的内联脚本 = **页面层**（渲染 / 存储 / 埋点 / 语音 / 路由）→ 拆成各 Page 的 `js` + WXML；③ ⚠️ 页面层对 L1 的**调用点零改动**（浏览器里同名函数仍是全局）→ 小程序端改成 `const { decorate } = require('../../utils/core.js')` 即可；④ 成员清单与边界见 **§14.5.1** |
 
 > 这份清单是「照着原型写小程序」时最容易踩的坑，建议直接作为 M1 骨架阶段的检查表。
+>
+> 🔎 **官方口径底账**：`docs/官方口径台账.md`（**17 条**：14 条已抓到官方一手正文、3 条未取到一手原文并已写明兜底）→ 由 **DoD 89** 断言与本节**双向对账**（台账删一条 / 本节改一个数字 / 引用一个不存在的编号 → 自检立刻红）。
 
 ### 14.5 小程序端验收策略（`tools/selfcheck.js` 的适用边界）
 

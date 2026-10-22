@@ -4264,6 +4264,174 @@ check("迁移清单里关于小程序端的事实陈述必须与官方文档口�
          "PRD §14.4 仍写着「CSS `vh` / `vw` | **不可用**」—— 官方 WXSS 文档明确**支持** `vw`（只有 `vh` 未记载）");
 });
 
+/* ==================== r21 批次：§14.4 官方口径台账双向对账（DoD 89） ==================== */
+/**
+ * **§14.4 里关于小程序端的「事实陈述」写错，不会报任何错** ——
+ * 开发者工具不红、真机不炸，实施者照着做只会「行为与预期不符」，直到用户投诉才发现。
+ * 而 §14.4 是实施者**唯一能看的对照表** → 这些事实必须逐条核实，并留底。
+ *
+ * → 本断言把 `docs/官方口径台账.md`（核实底账）与 PRD §14.4 **双向对账**：
+ *   ① 台账 → §14.4：每条台账都要在 §14.4 有落点（表格行 / 正文特征串），
+ *      且它的**关键值必须逐字出现在**该落点处；
+ *   ② **数字不得漂移**：关键值里的数字若在 §14.4 被改成别的值 → 判红
+ *      （例：台账写「最多 7 个汉字」，PRD 写成「9 个汉字」）；
+ *   ③ §14.4 → 台账：§14.4 引用的每个编号（〔OF-xx〕/〔U-xx〕）都必须存在于台账，
+ *      反之台账每条都必须被引用（**孤儿条目**也要判红）；
+ *   ④ §14.4 里出现的「基础库 X.Y.Z」版本号必须在台账登记（防止新版本号不落底）；
+ *   ⑤ **状态必须如实**：标「一手正文」→ 官方文档必须是一手官方域名链接；
+ *      标「官方页已下线」→ 必须列镜像来源；标「未取到一手原文」→ 必须写兜底措施。
+ *
+ * ⚠️ **为什么关键值要绑到「落点那一行」而不是整章**：整章扫会漏
+ *    （「最多 7 个汉字」在别处出现一次，PRD 改坏了也照样通过 = 假绿）。
+ */
+const LEDGER_PATH = path.join(__dirname, "..", "docs", "官方口径台账.md");
+let LEDGER_SRC = "";
+try { LEDGER_SRC = fs.readFileSync(LEDGER_PATH, "utf8"); } catch (e) { LEDGER_SRC = ""; }
+
+/** 剥掉 markdown 强调标记与反引号（** 与 `）—— 判据只认「用户/实施者看到的字」。 */
+function stripMdMarks(s){ return s.replace(/\*\*/g, "").replace(/`/g, ""); }
+
+/**
+ * 解析官方口径台账：
+ *   ### <编号> <标题>
+ *   - **字段**：值
+ * 「## 待核实 …」之后出现的条目算「待核实区」。
+ */
+function parseOfficialLedger(text){
+  const items = [];
+  let cur = null, inPending = false;
+  for (const line of text.split("\n")){
+    const h2 = line.match(/^##\s+(.*)$/);
+    if (h2){ inPending = /待核实/.test(h2[1]); continue; }
+    const h3 = line.match(/^###\s+((?:OF|U)-\d+)\s*(.*)$/);
+    if (h3){ cur = { id: h3[1], title: (h3[2] || "").trim(), pending: inPending, fields: {} }; items.push(cur); continue; }
+    if (!cur) continue;
+    const f = line.match(/^-\s+\*\*(.+?)\*\*：\s*(.*)$/);
+    if (f) cur.fields[f[1].trim()] = f[2].trim();
+  }
+  return items;
+}
+
+check("官方口径台账与 §14.4 必须双向一致（台账有落点、PRD 引用有出处、关键值不漂移）【DoD 89】", () => {
+  const prd = fs.readFileSync(path.join(__dirname, "..", "docs", "PRD.md"), "utf8");
+  const sec = prd.slice(prd.indexOf("### 14.4 "), prd.indexOf("### 14.5 "));
+  assert(sec.length > 500, "未能定位 PRD §14.4 章节（台账对账断言失效）");
+  assert(LEDGER_SRC.length > 500,
+         "官方口径台账缺失或内容过短：docs/官方口径台账.md —— §14.4 的官方事实陈述必须留有核实底账（DoD 89）");
+
+  const items = parseOfficialLedger(LEDGER_SRC);
+  assert(items.length >= 15,
+         "官方口径台账只解析到 " + items.length + " 条 —— 台账被清空或大幅缩水（§14.4 的事实陈述会失去底账）");
+  const ids = items.map(i => i.id);
+  assert(new Set(ids).size === ids.length, "台账里出现重复编号：" + ids.join(" / "));
+
+  // §14.4 主表行（供「表格行」落点定位）
+  const prdLines = prd.split("\n");
+  const hi = prdLines.findIndex(l => l.startsWith("| 原型用法 | 小程序里的事实 | 迁移做法 |"));
+  assert(hi >= 0, "PRD §14.4 必须保留「原型用法 / 小程序里的事实 / 迁移做法」三列表头");
+  const rows = [];
+  for (let i = hi + 2; i < prdLines.length; i++){
+    const l = prdLines[i];
+    if (!l.trim()) continue;
+    if (!l.startsWith("|")) break;
+    if (l.startsWith("| ---")) continue;
+    rows.push(l.trim().replace(/^\|/, "").replace(/\|$/, "").split(" | ").map(s => s.trim()));
+  }
+  const secPlain = stripMdMarks(sec);
+  const refs = [];
+  for (const m of sec.matchAll(/〔((?:OF|U)-\d+)〕/g)) refs.push(m[1]);
+
+  const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+  for (const it of items){
+    const F = it.fields;
+    const where = "台账 " + it.id;
+
+    // ① 必备字段
+    for (const f of ["官方文档", "核实日期", "核实状态", "PRD 落点", "关键值"]){
+      assert(F[f] && F[f].length > 0, where + " 缺少「" + f + "」");
+    }
+    assert(F["官方口径"] || F["口径来源"], where + " 必须写明官方口径（或口径来源）");
+    assert(/^\d{4}-\d{2}-\d{2}$/.test(F["核实日期"]),
+           where + " 的核实日期格式必须是 YYYY-MM-DD：" + F["核实日期"]);
+
+    // ② 状态必须如实（不许冒充已核实）
+    const st = F["核实状态"];
+    if (st.indexOf("一手正文") >= 0){
+      assert(/^https:\/\/developers\.weixin\.qq\.com\//.test(F["官方文档"]),
+             where + " 标为「一手正文」→ 官方文档必须是一手官方链接：" + F["官方文档"]);
+    } else if (st.indexOf("官方页已下线") >= 0){
+      assert(/^https:\/\/developers\.weixin\.qq\.com\//.test(F["官方文档"]),
+             where + " 标为「官方页已下线」→ 官方文档仍应是官方历史路径：" + F["官方文档"]);
+      assert(F["镜像来源"] && /https?:\/\//.test(F["镜像来源"]),
+             where + " 标为「官方页已下线」→ 必须列出至少一个镜像来源 URL");
+    } else if (st.indexOf("未取到一手原文") >= 0){
+      assert(F["兜底"] && F["兜底"].length > 8,
+             where + " 标为「未取到一手原文」→ 必须写明兜底措施（不得冒充已核实）");
+    } else {
+      assert(false, where + " 的核实状态取值非法：" + st);
+    }
+
+    // ③ 落点必须真的存在
+    const anchor = F["PRD 落点"];
+    const mRow = anchor.match(/^表格行「(.+)」$/);
+    const mTxt = anchor.match(/^正文「(.+)」$/);
+    let region = "";
+    if (mRow){
+      const want = stripMdMarks(mRow[1]);
+      const row = rows.find(c => stripMdMarks(c[0]) === want);
+      assert(row, where + " 的 PRD 落点指向一个 §14.4 里**不存在**的表格行：「" + want + "」（底账与规格已脱节）");
+      region = stripMdMarks(row.join(" | "));
+    } else if (mTxt){
+      const key = stripMdMarks(mTxt[1]);
+      assert(secPlain.indexOf(key) >= 0, where + " 的 PRD 落点特征串在 §14.4 里找不到：「" + key + "」");
+      region = secPlain;
+    } else {
+      assert(false, where + " 的 PRD 落点格式非法（必须是「表格行「…」」或「正文「…」」）：" + anchor);
+    }
+
+    // ④ 关键值必须在落点处逐字出现
+    const kvs = F["关键值"].split("、").map(s => s.trim()).filter(Boolean);
+    assert(kvs.length > 0, where + " 必须写明至少一个关键值");
+    for (const kv of kvs){
+      assert(region.indexOf(kv) >= 0,
+             where + " 的关键值「" + kv + "」**没有出现在 §14.4 的落点处** —— 规格与底账脱节（PRD 改了或台账改了）");
+      // ⑤ 数字漂移检测：同一句式在落点处只能有台账写明的那个取值
+      const nums = (kv.match(/\d+/g) || []);
+      if (nums.length && /\D/.test(kv)){
+        const parts = kv.split(/(\d+)/);
+        const re = new RegExp(parts.map((p, i) => (i % 2 === 1) ? "(\\d+)" : esc(p)).join(""), "g");
+        const hits = region.match(re) || [];
+        for (const h of hits){
+          const got = (h.match(/\d+/g) || []).map(Number);
+          const wantN = nums.map(Number);
+          assert(got.length === wantN.length && got.every((v, i) => v === wantN[i]),
+                 where + " 的关键值「" + kv + "」与 §14.4 落点处的实际取值**不一致**" +
+                 "（底账写 " + nums.join("/") + "，PRD 那里是 " + got.join("/") + "）—— 数字漂移了");
+        }
+      }
+    }
+
+    // ⑥ 台账每条都必须被 §14.4 引用（无孤儿）
+    assert(refs.indexOf(it.id) >= 0,
+           where + " 在 §14.4 里**没有任何引用**（孤儿条目）—— 要么在 §14.4 补落点，要么从台账删掉");
+  }
+
+  // ⑦ 反向：§14.4 引用的编号必须在台账里
+  for (const r of refs){
+    assert(ids.indexOf(r) >= 0, "§14.4 引用了台账里**不存在**的编号「" + r + "」—— 底账缺失或编号写错");
+  }
+
+  // ⑧ 版本号守卫：§14.4 里出现的「基础库 X.Y.Z」必须在台账登记
+  for (const m of secPlain.matchAll(/基础库\s*[≥\s]*(\d+\.\d+\.\d+)/g)){
+    assert(stripMdMarks(LEDGER_SRC).indexOf(m[1]) >= 0,
+           "§14.4 出现了基础库版本号「" + m[1] + "」，但台账里没有登记 —— 官方口径必须留底");
+  }
+
+  // ⑨ 台账必须指向它服务的规格章节
+  assert(stripMdMarks(LEDGER_SRC).indexOf("§14.4") >= 0, "台账必须写明它对应 PRD §14.4");
+});
+
 /* ==================== r20 批次：L1 纯逻辑层（DoD 88） ==================== */
 /**
  * **§14.5.1 描述的是已经存在的产物 `prototype/core.js`**（r20 起）——

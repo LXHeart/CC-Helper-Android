@@ -984,6 +984,42 @@ const MUTATIONS = [
     file: "prototype/index.html",
     from: '/* ==================== 渲染：通用 ==================== */',
     to:   '/* ==================== 渲染：通用 ==================== */\nfunction cdClass(st){ return st === "expired" ? "dg" : st === "expiring" ? "warn" : ""; }'
+  },
+  /* ---------- r21 批次：§14.4 官方口径台账（DoD 89）---------- */
+  {
+    id: "M137",
+    desc: "PRD §14.4 把 toast 的「最多 7 个汉字」改成「最多 9 个汉字」（官方口径漂移 → 实施者照抄会写超长提示）",
+    file: "docs/PRD.md",
+    from: "时 title **最多 7 个汉字**，`icon:'none'` **最多两行**〔OF-08〕",
+    to:   "时 title **最多 9 个汉字**，`icon:'none'` **最多两行**〔OF-08〕"
+  },
+  {
+    id: "M138",
+    desc: "官方口径台账把 OF-08 的一手官方链接换成非官方站点（核实状态与证据脱节 → 底账失去意义）",
+    file: "docs/官方口径台账.md",
+    from: "### OF-08 `wx.showToast` 的 title 长度上限\n- **官方文档**：https://developers.weixin.qq.com/miniprogram/dev/api/ui/interaction/wx.showToast.html",
+    to:   "### OF-08 `wx.showToast` 的 title 长度上限\n- **官方文档**：https://blog.example.com/wx.showToast.html"
+  },
+  {
+    id: "M139",
+    desc: "官方口径台账删掉整条 OF-09（noConflict）（台账被瘦身 → §14.4 的引用悬空）",
+    file: "docs/官方口径台账.md",
+    from: "### OF-09 `noConflict` 可取消 toast / loading 的互斥特性（基础库 2.22.1）\n- **官方文档**：https://developers.weixin.qq.com/miniprogram/dev/api/ui/interaction/wx.hideToast.html ；https://developers.weixin.qq.com/miniprogram/dev/api/ui/interaction/wx.hideLoading.html\n- **核实日期**：2026-10-22\n- **核实状态**：一手正文\n- **官方口径**：`noConflict` boolean，默认 `false`，说明「目前 toast 和 loading 相关接口可以相互混用，**此参数可用于取消混用特性**」，最低版本 **2.22.1**。\n- **PRD 落点**：表格行「自绘 toast（可叠加、可长文案）」\n- **关键值**：noConflict、基础库 ≥ 2.22.1\n\n",
+    to:   ""
+  },
+  {
+    id: "M140",
+    desc: "PRD §14.4 把 〔OF-09〕 改成不存在的 〔OF-99〕（规格引用了底账里没有的条目）",
+    file: "docs/PRD.md",
+    from: "〔OF-09〕",
+    to:   "〔OF-99〕"
+  },
+  {
+    id: "M141",
+    desc: "官方口径台账把 OF-04 的关键值「2–5 项」改成「2–9 项」（数字漂移 → 底账与 PRD 对不上）",
+    file: "docs/官方口径台账.md",
+    from: "- **关键值**：2–5 项、最少 2 个、最多 5 个",
+    to:   "- **关键值**：2–9 项、最少 2 个、最多 5 个"
   }
 ];
 
