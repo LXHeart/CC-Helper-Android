@@ -1020,6 +1020,64 @@ const MUTATIONS = [
     file: "docs/官方口径台账.md",
     from: "- **关键值**：2–5 项、最少 2 个、最多 5 个",
     to:   "- **关键值**：2–9 项、最少 2 个、最多 5 个"
+  },
+  /* ---------- r22 批次：本地 ASR 代理的密钥边界（DoD 90）---------- */
+  {
+    id: "M142",
+    desc: "本地 ASR 代理改成监听 0.0.0.0（带密钥的转发服务暴露到局域网）",
+    file: "tools/asr-proxy.js",
+    from: "const HOST = \"127.0.0.1\";",
+    to:   "const HOST = \"0.0.0.0\";"
+  },
+  {
+    id: "M143",
+    desc: "本地 ASR 代理把音频落盘（§14.6「不存音频」被破坏 → 隐私承诺失守）",
+    file: "tools/asr-proxy.js",
+    from: "const fs = require(\"fs\");\nconst path = require(\"path\");",
+    to:   "const fs = require(\"fs\");\nconst path = require(\"path\");\nfs.writeFileSync(\"/tmp/asr-proxy-leak.wav\", Buffer.from(\"x\"));"
+  },
+  {
+    id: "M144",
+    desc: "本地 ASR 代理里硬编码一把密钥（密钥只能从本地私有配置读）",
+    file: "tools/asr-proxy.js",
+    from: "const ROOT = path.join(__dirname, \"..\");",
+    to:   "const ROOT = path.join(__dirname, \"..\");\nconst HARDCODED_KEY = \"sk-\" + \"cp-\" + \"A\".repeat(24);"
+  },
+  {
+    id: "M145",
+    desc: "原型主体里出现 apiKey 标识（密钥绝不能进前端包，DoD 77/90）",
+    file: "prototype/index.html",
+    from: "const VOICE_SAMPLE_ASR   = \"纯牛奶，生产日期是二零二六年十月一日，保质期六个月。\";",
+    to:   "const VOICE_SAMPLE_ASR   = \"纯牛奶，生产日期是二零二六年十月一日，保质期六个月。\";\nconst apiKey = \"local-only\";"
+  },
+  {
+    id: "M146",
+    desc: "PRD §14.6 把本地代理端口写错（文档与代码各写各的 → 实施者照文档做连不上）",
+    file: "docs/PRD.md",
+    from: "| **本地代理默认端口** | 默认 **18788**（`ASR_PROXY_PORT` 可改） |",
+    to:   "| **本地代理默认端口** | 默认 **18799**（`ASR_PROXY_PORT` 可改） |"
+  },
+  {
+    id: "M147",
+    desc: "原型删掉「模拟识别」标注（把演示结果说成用户说的话 → 界面说谎）",
+    file: "prototype/index.html",
+    from: "      ${(v.source === \"simulate\") ? '<p class=\"voicehint\">⚠️ 这是**模拟识别**的结果 —— 原型**不录音、不联网**（真机端由云函数转发 ASR，见 §14.6）；这段话不是你说的。</p>' : \"\"}",
+    to:   "      ${\"\"}"
+  },
+  /* ---------- r22 批次：中文数字千位解析（DoD 75）---------- */
+  {
+    id: "M148",
+    desc: "core.js 的中文数字千/百位解析被改坏（「二千零二十六」再也解析不出 2026 → 语音日期静默为空）",
+    file: "prototype/core.js",
+    from: "      const d = CN_DIGIT[ch];\n      if (d == null) return null;\n      num = d;",
+    to:   "      const d = CN_DIGIT[ch];\n      if (d == null) return null;\n      num = 0;"
+  },
+  {
+    id: "M149",
+    desc: "core.js 去掉年份合法区间检查（「三千零二十六年」= 3026 被当成 2026 → 到期日静默算错）",
+    file: "prototype/core.js",
+    from: "  if (y < 1900 || y > 2100) return \"\";\n",
+    to:   ""
   }
 ];
 

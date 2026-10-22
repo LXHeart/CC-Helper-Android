@@ -403,6 +403,28 @@ function cnToNum(s){
   s = String(s).trim();
   if (!s) return null;
   if (/^[0-9]+$/.test(s)) return parseInt(s, 10);
+  // ① **千 / 百位**（r22 实测补）：「二千零二十六」→ 2026、「三百五十」→ 350
+  //    ⚠️ **之前没有这一支** → 「二千零二十六」会被日期正则**截尾**成「零二十六」→ 26 → 2000+26 = 2026
+  //    （**侥幸命中**）→ 而「三千零二十六」会被同样当成 2026（**静默算错**，§16.1 底线）。
+  if (/[千百]/.test(s)){
+    if (!/^[零〇一二三四五六七八九两百千万十]+$/.test(s)) return null;
+    let total = 0, section = 0, num = 0;
+    for (const ch of s){
+      if (ch === "零" || ch === "〇"){ num = 0; continue; }
+      if (ch === "十" || ch === "百" || ch === "千"){
+        const unit = (ch === "十") ? 10 : ((ch === "百") ? 100 : 1000);
+        section += (num || (unit === 10 ? 1 : 0)) * unit;
+        num = 0;
+        if (ch === "千"){ total += section; section = 0; }
+        continue;
+      }
+      const d = CN_DIGIT[ch];
+      if (d == null) return null;
+      num = d;
+    }
+    return total + section + num;
+  }
+  // ② 逐位读（年份）：「二零二六」→ 2026、「二六」→ 26
   if (/^[零〇一二三四五六七八九两]+$/.test(s)){
     let out = "";
     for (const ch of s) out += String(ch === "两" ? 2 : CN_DIGIT[ch]);
@@ -422,6 +444,9 @@ function isoFromCn(ys, ms, ds){
   let y = cnToNum(ys), mo = cnToNum(ms), da = cnToNum(ds);
   if (y == null || mo == null || da == null) return "";
   if (y < 100) y = 2000 + y;                       // 「二六年」→ 2026
+  // ⚠️ **年份必须落在合理区间**（r22 补）：「三千零二十六」= 3026 → **非法 → 留空**；
+  //   绝不「截尾成 26 再 +2000」当成 2026 —— 那会让到期日**静默算错**（§16.1 底线）。
+  if (y < 1900 || y > 2100) return "";
   if (mo < 1 || mo > 12 || da < 1 || da > 31) return "";
   return y + "-" + pad(mo) + "-" + pad(da);
 }
@@ -459,7 +484,9 @@ function parseVoiceText(raw){
   if (!t) return out;
 
   // ① 日期（必须带关键词才采纳）
-  const dateRe = /([零〇一二三四五六七八九十两0-9]{2,4})\s*年\s*([零〇一二三四五六七八九十两0-9]{1,3})\s*月\s*([零〇一二三四五六七八九十两0-9]{1,3})\s*日/g;
+  // ⚠️ **字符集含「千 / 百」、年份组放宽到 2–8 位**（r22）：ASR 会转出「**二千零二十六**年」
+  //   —— 旧正则（无「千」）只能截尾取「零二十六」→ 靠「26 → 2000+26」**侥幸**命中。
+  const dateRe = /([零〇一二三四五六七八九十两百千万0-9]{2,8})\s*年\s*([零〇一二三四五六七八九十两百千万0-9]{1,3})\s*月\s*([零〇一二三四五六七八九十两百千万0-9]{1,3})\s*日/g;
   let m;
   while ((m = dateRe.exec(t)) !== null){
     const iso = isoFromCn(m[1], m[2], m[3]);

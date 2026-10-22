@@ -3677,6 +3677,19 @@ check("语音解析必须支持中文数字：二零二六年十月一日 → 20
   // 纯函数：同样输入永远同样输出
   const p2 = g.parseVoiceText(g.VOICE_SAMPLE_ASR);
   assert(JSON.stringify(p) === JSON.stringify(p2), "解析器必须是纯函数（同样输入 → 同样输出）");
+  // ⚠️ **r22 实测补**：ASR 的中文数字写法**不稳定** —— 同一句示例实测转出过
+  //   「二零二六年」「两千零二十六年」「**二千零二十六年**」三种 → 解析器必须都认。
+  assert(g.cnToNum("二千零二十六") === 2026, "「二千零二十六」应解析为 2026，实际 " + g.cnToNum("二千零二十六"));
+  assert(g.cnToNum("两千零二十六") === 2026, "「两千零二十六」应解析为 2026，实际 " + g.cnToNum("两千零二十六"));
+  assert(g.cnToNum("三百五十") === 350, "「三百五十」应解析为 350，实际 " + g.cnToNum("三百五十"));
+  const pQian = g.parseVoiceText("纯牛奶生产日期是二千零二十六年十月一日，保质期六个月。");
+  assert(pQian.prod === "2026-10-01", "「二千零二十六年十月一日」应解析成 2026-10-01，实际 " + JSON.stringify(pQian.prod));
+  assert(pQian.shelfVal === 6 && pQian.shelfUnit === "m", "「保质期六个月」仍应解析成 6 个月，实际 " + pQian.shelfVal + "/" + pQian.shelfUnit);
+  // ⚠️ **年份不合法必须留空** —— 绝不「截尾成 26 再 +2000」当成 2026（那会让到期日**静默算错**）
+  const pBad = g.parseVoiceText("牛奶生产日期是三千零二十六年十月一日");
+  assert(pBad.prod === "",
+         "年份 3026 属非法 → 必须留空，实际 " + JSON.stringify(pBad.prod) +
+         "（截尾成 26 再补 2000 = 静默算错，§16.1 底线）");
 });
 
 check("语音失败不阻塞手填：识别失败/取消都不丢已填内容，保存不被禁用【DoD 76】", () => {
@@ -4430,6 +4443,81 @@ check("官方口径台账与 §14.4 必须双向一致（台账有落点、PRD �
 
   // ⑨ 台账必须指向它服务的规格章节
   assert(stripMdMarks(LEDGER_SRC).indexOf("§14.4") >= 0, "台账必须写明它对应 PRD §14.4");
+});
+
+/* ==================== r22 批次：本地 ASR 代理的密钥边界（DoD 90） ==================== */
+/**
+ * **§14.6 定了「密钥只在服务端」，但仓库里曾没有任何代码消费 `config/minimax.local.json`** ——
+ * 语音识别这条路**只存在于规格里**。r22 落地了本地代理（`tools/asr-proxy.js`）+
+ * 端到端自测（`tools/asr-selftest.js`），并把四条边界变成**机器可检**：
+ *   ① **只回环**（监听 `127.0.0.1`；监听 `0.0.0.0` = 把带密钥的服务暴露到局域网）；
+ *   ② **不落盘**（音频只在内存里过一遍）；
+ *   ③ **无密钥字面量**（密钥只能从本地配置读）；
+ *   ④ **原型主体零网络 API、且不得出现 apiKey** —— ⚠️ r22 曾试图往原型里加 `fetch` 做真识别，
+ *      **被这条断言当场拦下**：DoD 30/32「业务数据不出设备」是**刻意的产品约束**，
+ *      真 ASR 属于**小程序端**（云函数）的例外，不该进原型主体（§16.1 隐私承诺）；
+ *   ⑤ **只转发不处理**（只回纯文本；字段抽取只允许在 `core.js` 的 `parseVoiceText`）；
+ *   ⑥ **模拟识别必须标注**（不得把演示结果说成「听到的话」）；
+ *   ⑦ **端口口径一致**（文档与代码各写各的 → 实施者照文档做会连不上）。
+ */
+const PROXY_PATH = path.join(__dirname, "..", "tools", "asr-proxy.js");
+const SELFTEST_PATH = path.join(__dirname, "..", "tools", "asr-selftest.js");
+const PROXY_SRC = fs.readFileSync(PROXY_PATH, "utf8");
+const SELFTEST_SRC = fs.readFileSync(SELFTEST_PATH, "utf8");
+
+check("本地 ASR 代理必须守住密钥边界：只回环、不落盘、无密钥字面量、只转发不处理【DoD 90】", () => {
+  const prd = fs.readFileSync(path.join(__dirname, "..", "docs", "PRD.md"), "utf8");
+  const sec146 = prd.slice(prd.indexOf("### 14.6 "), prd.indexOf("## 15. "));
+  assert(sec146.length > 500, "未能定位 PRD §14.6 章节（代理边界断言失效）");
+
+  // ⚠️ **代码级判据一律扫「剥掉注释」的源码** —— 代理的注释里正是在**解释禁令**
+  //   （「监听 0.0.0.0 等于…」「解析规则留在前端 parseVoiceText」）→ 扫原文会把自己人当成违规。
+  const PROXY_CODE = stripComments(PROXY_SRC);
+  const SELFTEST_CODE = stripComments(SELFTEST_SRC);
+
+  // ① 只监听回环
+  const hostM = PROXY_CODE.match(/const HOST = "([^"]+)"/);
+  assert(hostM, "代理必须声明监听地址（const HOST = \"…\"）");
+  assert(hostM[1] === "127.0.0.1", "代理必须只监听 127.0.0.1（实际 " + hostM[1] + "）");
+  assert(!/0\.0\.0\.0/.test(PROXY_CODE),
+         "代理不得监听 0.0.0.0 —— 那会把带密钥的转发服务暴露到局域网");
+
+  // ② 不落盘（音频只在内存里过一遍；§14.6「不存音频」）
+  assert(!/writeFileSync|writeFile\(|createWriteStream|appendFileSync|appendFile\(/.test(PROXY_CODE),
+         "代理不得写盘 —— 音频只在内存里过一遍（§14.6「不存音频」）");
+
+  // ③ 无密钥字面量
+  //    ⚠️ 判据必须绑**字符串字面量**形式（`"sk-…"`）：不能用 /sk-/ 裸扫 ——
+  //    代理里有一句正则校验 /^sk-/ 用来验证用户填的 key，那不是密钥。
+  for (const pair of [["tools/asr-proxy.js", PROXY_CODE], ["tools/asr-selftest.js", SELFTEST_CODE]]){
+    assert(!/"sk-[^"]*"/.test(pair[1]),
+           pair[0] + " 不得出现密钥字面量 —— 密钥只能从 config/minimax.local.json 读");
+  }
+
+  // ⚠️ **判据要扫「剥掉注释、剥掉 markdown 粗体标记」的原型源码** ——
+  //    否则注释里那两句「原型是模拟识别」会把判据喂饱：把界面上的标注删掉，它照样绿 = **假绿**
+  //    （M147 实测踩到过：原型里三处出现「模拟识别」，两处在注释里）。
+  const protoVisible = stripComments(PROTO_ALL).replace(/\*\*/g, "");
+
+  // ④ 原型主体零网络 API + 无 apiKey 标识
+  assert(!/fetch\s*\(|XMLHttpRequest|WebSocket|EventSource|sendBeacon/.test(protoVisible),
+         "原型主体不得出现任何网络 API（DoD 30/32：业务数据不出设备；真 ASR 走本地代理，不进原型）");
+  assert(!/apiKey/i.test(protoVisible), "原型主体不得出现 apiKey 标识（密钥只在服务端 / 本地私有配置）");
+
+  // ⑤ 只转发不处理
+  assert(!/parseVoiceText|core\.js/.test(PROXY_CODE),
+         "代理只回纯文本，不得做字段抽取 —— 解析只允许发生在 core.js 的 parseVoiceText（§14.6 ④）");
+  assert(/text:/.test(PROXY_CODE), "代理必须把 ASR 的纯文本原样回给调用方");
+
+  // ⑥ 模拟识别必须在**界面结果区**标注（判据绑「用户可见的那一句」，不是全文出现即可）
+  assert(protoVisible.indexOf("这是模拟识别的结果") >= 0,
+         "原型的模拟识别必须在**界面结果区**标注 —— 不得把演示结果说成「听到的话」（DoD 90 ⑥）");
+
+  // ⑦ 端口口径一致（文档 ↔ 代码）
+  const portM = PROXY_SRC.match(/ASR_PROXY_PORT\s*\|\|\s*(\d+)/);
+  assert(portM, "代理必须声明默认端口（ASR_PROXY_PORT || <端口>）");
+  assert(sec146.indexOf(portM[1]) >= 0,
+         "§14.6 写出的代理端口（" + portM[1] + "）必须与代码一致 —— 否则实施者照文档做会连不上");
 });
 
 /* ==================== r20 批次：L1 纯逻辑层（DoD 88） ==================== */

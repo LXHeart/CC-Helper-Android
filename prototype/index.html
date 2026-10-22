@@ -1169,7 +1169,8 @@ function voiceReset(){
 }
 /** 打开示例浮层（**入口只能到这儿** —— §5.2 F2.7.1 硬前置） */
 function voiceOpenExample(){
-  UI.voice = { stage:"example", exampleShown:false, skippedExample:false, text:"", parsed:null, filled:0, seconds:0, startedAt:0, result:"" };
+  UI.voice = { stage:"example", exampleShown:false, skippedExample:false, text:"", parsed:null, filled:0, seconds:0, startedAt:0, result:"",
+               source:"simulate" };   // ⚠️ 识别来源：原型的识别是**模拟**（不上传、不联网）→ 结果区必须标注（DoD 90）
   track("voice_example_view", {});        // 示例浮层是纯 UI，不含用户内容（§12）
   renderVoiceSheet();
 }
@@ -1229,6 +1230,7 @@ function voiceStopRecording(){
   if (!v || v.stage !== "recording") return;
   if (VOICE_TIMER){ clearInterval(VOICE_TIMER); VOICE_TIMER = null; }
   v.stage = "recognizing";
+  v.source = "simulate";
   renderVoiceSheet();
   // ⚠️ 原型是**模拟识别**：用的是 §14.6 实测的真实 ASR 转写样本；
   //   小程序端换成「音频 → 云函数 → MiniMax ASR」，**示例句与解析规则不变**（§14.4）。
@@ -1284,6 +1286,7 @@ function renderVoiceSheet(){
     openModal(`<h3>${(v.result === "empty") ? "没听清" : "识别完成"}</h3>
       <div class="voiceheard">听到：${escapeHTML(v.text || "（没听清）")}</div>
       <p>${msg}</p>
+      ${(v.source === "simulate") ? '<p class="voicehint">⚠️ 这是**模拟识别**的结果 —— 原型**不录音、不联网**（真机端由云函数转发 ASR，见 §14.6）；这段话不是你说的。</p>' : ""}
       <div class="acts"><button class="m-cancel" data-act="voice-again">再录一次</button><button class="m-ok" data-act="voice-done">知道了</button></div>`);
     return;
   }
