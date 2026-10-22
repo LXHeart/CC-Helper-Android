@@ -1,0 +1,44 @@
+# ===== 构建产物 =====
+# PRD §14.5：`miniprogram_npm/` 是开发者工具「构建 npm」的产物，**不是源码**
+# → 每次拉取代码 / 切分支 / CI 构建后都必须重跑第③步，否则线上包因模块缺失而白屏。
+miniprogram_npm/
+node_modules/
+
+# ===== 本地与系统 =====
+.DS_Store
+Thumbs.db
+*.swp
+.idea/
+.vscode/
+
+# AppleDouble 残留（跨系统拷贝时产生的 `._xxx` / `.!xxx!xxx` 伴生文件）
+# 实测存在：`tools/.!17834!dod_coverage_check.js` —— 非源码，纯垃圾
+._*
+.!*
+*~
+# 编辑器备份
+*.bak
+*.orig
+*.rej
+
+# ===== Python =====
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# ===== 本地环境 =====
+.env
+.env.local
+*.local
+
+# ===== 密钥与本地私有配置（PRD §14.6）=====
+# 语音录入用的 MiniMax 密钥**只允许**落在被忽略的本地文件里：
+#   - config/minimax.local.json   ← 真实密钥（已忽略）
+#   - config/minimax.example.json ← 无密钥的模板（**要提交**，作为格式契约）
+# ⚠️ `*.local` 匹配不到 `minimax.local.json`（后者以 .json 结尾）→ 必须显式写规则。
+config/*.local.json
+config/minimax.local.json
+*.secret.json
+# 兜底：任何疑似密钥文件都不入库（配合 tools/selfcheck.js 的密钥扫描断言双保险）
+*key*.json
+*secret*.json

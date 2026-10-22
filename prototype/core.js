@@ -87,14 +87,31 @@ function openExpiryOf(item){
   if (item.openUnit === "d") return addDays(fromISO(item.openDate), n);
   return calcOpenExpiry(item.openDate, n);
 }
-/** 最终到期日 = min(保质期到期, 开封后可用至) */
+/**
+ * 直填到期日的合法性判读（§6.1.6 / DoD 92）—— 输入层之外**只信这份判读**。
+ * ⚠️ v1.0 表单里的值来自有界自绘日历，天然合法；这里防的是**导入 / 旧数据路径**：
+ * 脏值（非日期串 / "2026-02-30" 被 JS 滚成 03-02 / 年份越界）若被当真 →
+ * 到期日**静默算错**（§16.1 底线）→ 一律按「未填」处理，不猜、不规范化。
+ */
+function validDirectExpiry(s){
+  if (typeof s !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return null;
+  const d = fromISO(s);
+  if (isNaN(d.getTime()) || toISO(d) !== s) return null;   // 2 月 30 日会滚到 3 月 → 拒绝
+  const y = d.getFullYear();
+  if (y < 1900 || y > 9999) return null;                   // §6.4：年下界 1900；到期日年上界 9999
+  return d;
+}
+/** 最终到期日 = min(生产日期+保质期, 开封后可用至, 直填到期日)——只对已填组取较早者（§6.1.4 / §6.1.6） */
 function effectiveExpiry(item){
   const shelf = item.prod ? calcExpiry(item.prod, Number(item.shelfVal||0), item.shelfUnit || "d") : null;
   const open  = openExpiryOf(item);
-  if (shelf && open) return open <= shelf ? { date: open, source: "open" } : { date: shelf, source: "shelf" };
-  if (open) return { date: open, source: "open" };
-  if (shelf) return { date: shelf, source: "shelf" };
-  return null;
+  const direct = validDirectExpiry(item.directExpiry);   // §6.1.6：单字段成组，直接参与取 min
+  // 同日并列时的来源标注优先级：open > direct > shelf（保持 r24 之前 open/shelf 的并列语义不变）
+  let date = null, source = "";
+  if (shelf){ date = shelf; source = "shelf"; }
+  if (direct && (!date || direct <= date)){ date = direct; source = "direct"; }
+  if (open && (!date || open <= date)){ date = open; source = "open"; }
+  return date ? { date: date, source: source } : null;
 }
 const statusOf = (days, threshold) => days < 0 ? "expired" : days <= threshold ? "expiring" : "normal";
 /**
@@ -253,14 +270,21 @@ function buildSeed(){
   //   ③ 导出产物里出现重复主键 → 回导后 id 仍重复（DoD 22 往返不变量被破坏）。
   // → 批次号 + 序号：同一批内唯一，跨批也不撞。
   const batch = "b" + Date.now().toString(36) + Math.random().toString(36).slice(2,6);
-  return specs.map(([name,cat,days,val,unit], i) => ({
+  const out = specs.map(([name,cat,days,val,unit], i) => ({
     id:"seed_" + batch + "_" + i,
     name, cat,
     prod: solveProd(days, val, unit),
     shelfVal: val, shelfUnit: unit,
-    openDate: "", openVal: "", openUnit: "m", note: "",
+    openDate: "", openVal: "", openUnit: "m", directExpiry: "", note: "",
     createdAt: Date.now() - (specs.length - i) * 3600000
   }));
+  // §1.1 / §6.1.6 示例：复方甘草酸苷片（参考图药品样本）改用「直填到期日」形态 ——
+  // 药盒只印「有效期至」的典型场景。到期日本身不变（today + 221 天），
+  // 只是来源从「生产日期 + 保质期」换成 directExpiry → 首页/统计/提醒全部照旧，
+  // 用户第一次见到直填态就是在参考图那件药品上。
+  const ffx = out.find(x => x.name === "复方甘草酸苷片");
+  if (ffx){ ffx.directExpiry = toISO(addDays(today(), 221)); ffx.prod = ""; ffx.shelfVal = ""; }
+  return out;
 }
 /**
  * 珂润面霜演示「开封后期限优先」：生产于 2 年前 + 保质期 3 年，开封于 12 个月前 + 开封后 12 月。
@@ -287,7 +311,8 @@ function decorate(it){
   const days = expiryISO ? daysBetween(today(), fromISO(expiryISO)) : null;
   const status = expiryISO ? statusOf(days, DB.threshold) : "invalid";
   const catName = (DB.categories.find(c=>c.id===it.cat)||{name:"未分类"}).name;
-  return Object.assign({}, it, { expiryISO, days, status, catName, openBased: eff && eff.source === "open" });
+  return Object.assign({}, it, { expiryISO, days, status, catName,
+    openBased: eff && eff.source === "open", directBased: eff && eff.source === "direct" });
 }
 function statCount(cat, status, noDemo){
   // 「已处理」（handledAt 非空）= 终局归档，不计入任何统计卡（PRD §5.6 / §6.2）
@@ -343,7 +368,9 @@ function daysParts(d){
 }
 function blankForm(){
   // ⚠️ `fromVoice` 记录「哪些字段是语音填的」→ 界面上标「来自语音」（PRD §5.2 F2.7.4 ③）
-  return { cat:"", name:"", prod:"", shelfVal:"", shelfUnit:"m", openDate:"", openVal:"", openUnit:"m", note:"", mode:"shelf", errors:{}, fromVoice:{} };
+  // ⚠️ `directExpiry` 是第三组「直填到期日」的唯一字段（§6.1.6：单字段成组，无半组形态）
+  return { cat:"", name:"", prod:"", shelfVal:"", shelfUnit:"m", openDate:"", openVal:"", openUnit:"m",
+           directExpiry:"", note:"", mode:"shelf", errors:{}, fromVoice:{} };
 }
 /**
  * 连续录入模式的预填（PRD §3.1 / DoD 41）：
@@ -576,7 +603,7 @@ if (typeof module !== "undefined" && module.exports){
     isHalfGroup, isoFromCn, lastShelfOf, openExpiryOf, pad,
     parseVoiceText, reachedBuckets, relDays, resolveDefaultTool, solveBack,
     solveProd, statCount, statusOf, toISO, today,
-    unreadAlerts,
+    unreadAlerts, validDirectExpiry,
     // —— 随附常量 ——
     CN_DIGIT: CN_DIGIT,
     DAY_MS: DAY_MS,

@@ -354,8 +354,18 @@ function localDayDiff(a, b){
 check("全部种子物品的到期日独立复算一致（误差 0 天）", () => {
   const t = g.today();
   const bad = [];
+  let directSeen = 0;
   for (const raw of g.DB.items){
     const it = g.decorate(raw);
+    // 直填形态（§6.1.6，r24 起种子里的复方甘草酸苷片）：到期日就是 directExpiry 本身，无「日期 + 期限」可推
+    if (!raw.prod && !raw.openDate && raw.directExpiry){
+      directSeen += 1;
+      const wantDays = localDayDiff(t, g.fromISO(raw.directExpiry));
+      if (wantDays !== it.days) bad.push(raw.name + " 剩余天数 期望 " + wantDays + " 实际 " + it.days);
+      if (it.expiryISO !== raw.directExpiry) bad.push(raw.name + " 到期日 " + it.expiryISO + " ≠ " + raw.directExpiry);
+      if (it.directBased !== true) bad.push(raw.name + " 应为 directBased");
+      continue;
+    }
     const prod = g.fromISO(raw.prod);
     let exp = raw.shelfUnit === "y" ? localAddYears(prod, raw.shelfVal)
              : raw.shelfUnit === "m" ? localAddMonths(prod, raw.shelfVal)
@@ -372,6 +382,8 @@ check("全部种子物品的到期日独立复算一致（误差 0 天）", () =
     if (it.expiryISO !== g.toISO(exp)) bad.push(raw.name + " 到期日 " + it.expiryISO + " ≠ " + g.toISO(exp));
   }
   assert(g.DB.items.length >= 40, "种子数据量异常：" + g.DB.items.length);
+  // r24 起种子必须含直填形态样本（否则直填路径在种子层零覆盖）
+  assert(directSeen >= 1, "种子里没有直填形态物品（§6.1.6 要求复方甘草酸苷片为直填样本）");
   assert(bad.length === 0, "独立复算不一致：" + bad.slice(0, 5).join(" / "));
 });
 check("珂润面霜以开封后期限为准且剩余 60 天", () => {
@@ -1299,8 +1311,8 @@ check("§7.5 影子键的写入时机必须写死：主键成功之后才写", (
     .replace(/不得写「[^」]*每次 save 都同步写[^」]*」/g, "");
   assert(stripped75.indexOf("每次 save 都同步写") < 0,
          "§7.5 不得写「每次 save 都同步写」—— 主键写失败时影子键保持旧值（写这句会照抄成「先写影子键」）");
-  assert(sec75.indexOf("用途有**三个**") >= 0,
-         "§7.5 影子键实际有**三个**用途（恢复关键选择 / everAdded / deviceId），不得写「两个」");
+  assert(sec75.indexOf("用途有**四个**") >= 0,
+         "§7.5 影子键实际有**四个**用途（恢复关键选择 / everAdded / deviceId / favHintOff，r24 起第 8 个标量），不得写「三个」");
 });
 
 check("§12 必须有可测性复核清单（发布前逐条打勾的动作）", () => {
@@ -1812,7 +1824,7 @@ check("上报字段白名单：payload 不含任何用户自填字符串，分�
     ack_item:          ["item_id","bucket"],
     ack_all:           ["count"],
     add_start:         ["from","last_category"],
-    add_success:       ["category","has_open_date","shelf_unit","is_expiring","editing"],
+    add_success:       ["category","has_open_date","has_direct_expiry","shelf_unit","is_expiring","editing"],
     add_fail:          ["fail_field"],
     detail_view:       ["item_id","remaining_days","status"],
     item_delete:       ["item_id","status","age_days"],
@@ -1870,7 +1882,7 @@ check("上报通道与形态：只用 wx.reportEvent，布尔必须是字符型�
   g.doSave();
   g.handleAction("toggle-notify", { dataset:{} }, {});
   g.DB.notify = wasNotify;
-  const BOOL_FIELDS = ["enabled","has_open_date","is_expiring","editing"];
+  const BOOL_FIELDS = ["enabled","has_open_date","has_direct_expiry","is_expiring","editing"];
   let checked = 0;
   for (const ev of g.EVENT_LOG){
     for (const k of Object.keys(ev)){
@@ -1987,7 +1999,7 @@ check("对外承诺句与实现一致：§1.3 两句承诺已范围划准 + 设�
   assert(sec13.indexOf("打开就被提醒") >= 0, "§1.3「记得住」应降级为「打开就被提醒」");
   // ③ 设置页隐私行必须出现「会上报」，且不得把上报说成「只统计」
   assert(src.indexOf("只统计功能使用次数") < 0, "设置页隐私行仍把「上报」写成「统计」（把透明度做成了模糊）");
-  assert(src.indexOf("你的台账件数") > 0, "隐私行必须如实列出台账件数这一类出网");
+  assert(src.indexOf("你的物品件数") > 0, "隐私行必须如实列出物品件数（r24 术语守卫前称「台账件数」）这一类出网");
   assert(src.indexOf("随机设备内标识") > 0, "隐私行必须如实列出设备内标识这一类出网");
   // ④ 隐私详情必须可展开，且三段齐全
   assert(src.indexOf("toggle-privacy-detail") > 0, "隐私声明必须可展开（用户要能核对，不能只让用户信）");
@@ -2021,11 +2033,11 @@ check("对外承诺句与实现一致：§1.3 两句承诺已范围划准 + 设�
   const protoFolded = fs.readFileSync(path.join(__dirname, "..", "prototype", "index.html"), "utf8");
   const foldedRow = (protoFolded.match(/<span class="v left">([\s\S]*?)<\/span>/) || [])[1] || "";
   assert(foldedRow.length > 0, "原型折叠态摘要必须改用 .v.left（找不到 .v.left 那一行）");
-  assert(foldedRow.indexOf("不记台账件数") >= 0 || foldedRow.indexOf("不含台账件数") >= 0,
-         "折叠态摘要必须写明例外「不记台账件数」（DoD 51③：不得用「没有别的内容」把例外说没了）");
+  assert(foldedRow.indexOf("不记物品件数") >= 0 || foldedRow.indexOf("不含物品件数") >= 0,
+         "折叠态摘要必须写明例外「不记物品件数」（DoD 51③：不得用「没有别的内容」把例外说没了；r24 起用户可见面换词「物品件数」）");
   assert(foldedRow.indexOf("没有别的内容") < 0 && foldedRow.indexOf("不含任何内容") < 0,
          "折叠态摘要不得写「没有别的内容」「不含任何内容」—— 该事件仍带设备内标识，那是假的");
-  assert(foldedRow.indexOf("不记台账件数和物品内容") >= 0 || foldedRow.indexOf("不记你的台账件数和物品内容") >= 0,
+  assert(foldedRow.indexOf("不记物品件数和物品内容") >= 0 || foldedRow.indexOf("不记你的物品件数和物品内容") >= 0,
          "折叠态摘要必须写明例外也**不记物品内容**（否则「物品名称不上传」的承诺在关闭动作上留了口子）");
   // 展开态三段：不得说「不含任何内容」（该事件仍带设备内标识）
   assert(openHtml.indexOf("不含任何内容") < 0,
@@ -2039,7 +2051,7 @@ check("对外承诺句与实现一致：§1.3 两句承诺已范围划准 + 设�
   assert(switchText.indexOf("不再上报任何使用统计") >= 0, "开关说明必须写明「关闭后不再上报任何使用统计」");
   assert(switchText.indexOf("唯一例外") >= 0, "开关说明必须写明例外（关闭这一次会记录一条）");
   assert(switchText.indexOf("设备内标识") >= 0, "例外必须写明带的是设备内标识");
-  assert(switchText.indexOf("不含台账件数") >= 0, "例外必须写明不含台账件数");
+  assert(switchText.indexOf("不含物品件数") >= 0, "例外必须写明不含物品件数（r24 术语守卫）");
   assert(switchText.indexOf("（含台账件数与设备内标识）") < 0,
          "开关说明不得写「关闭后不再上报任何使用统计（含台账件数与设备内标识）」—— 那是假话");
   // ⑥ 「怎么关」必须**如实**写出例外（渲染层）——
@@ -2057,7 +2069,8 @@ check("对外承诺句与实现一致：§1.3 两句承诺已范围划准 + 设�
     ["### 14.1 为什么不需要后端与登录", "### 14.2 唯一需要决策的点：提醒推送", "§14.1"],
     ["### 14.3 隐私与合规结论", "### 14.4 从本原型迁移到小程序的硬约束清单", "§14.3"]]){
     const s = sect(a, b);
-    assert(/台账(当前)?件数/.test(s), name + " 必须写明「台账件数」这一类出网（只写交互计数会漏掉 item_count）");
+    // r24 起用户可见面统一为「物品件数」（DoD 95 术语守卫）；PRD 内部行文仍可用「台账件数」→ 两词任一即可
+    assert(/(台账|物品)(当前)?件数/.test(s), name + " 必须写明「台账件数 / 物品件数」这一类出网（只写交互计数会漏掉 item_count）");
   }
 });
 
@@ -4881,6 +4894,216 @@ check("折叠态隐私摘要的字数上限：规格 ↔ 守卫 ↔ 实测文案
   const text = row.replace(/\$\{UI\.privacyOpen\?"▴":"▾"\}/, "");
   assert(text.length <= specMax,
          "折叠态摘要实测 " + text.length + " 字，超过上限 " + specMax + " 字（DoD 51⑧）");
+});
+
+/* =====================================================================================
+ * 【DoD 92–95】r24 三件套：直填到期日（§6.1.6）/ 回访引导条（F1.8）/ 工具箱文案（F8.1）
+ *               / 台账术语守卫（§8.4 文案纪律）
+ * ===================================================================================== */
+check("直填到期日（L1）：单字段成组参与取 min、来源标注、脏值容错、允许过期【DoD 92】", () => {
+  // 合法性判读：输入层之外只信这一份（导入 / 旧数据路径的脏值一律按未填处理）
+  assert(g.validDirectExpiry("2027-03-31") !== null, "合法直填日期应通过判读");
+  assert(g.toISO(g.validDirectExpiry("2027-03-31")) === "2027-03-31", "判读应返回日期本身");
+  for (const bad of ["2026-02-30", "2026-13-01", "1899-12-31", "10000-01-01", "garbage", "", null, undefined]){
+    assert(g.validDirectExpiry(bad) === null, "脏直填值必须判空（不得滚动/截断）：" + JSON.stringify(bad));
+  }
+  // 只有直填 → 直填值就是到期日
+  const iso10 = g.toISO(g.addDays(g.today(), 10));
+  let it = { prod:"", shelfVal:"", shelfUnit:"y", openDate:"", openVal:"", openUnit:"m", directExpiry:iso10 };
+  let eff = g.effectiveExpiry(it);
+  assert(eff && g.toISO(eff.date) === iso10 && eff.source === "direct", "只有直填时 source 应为 direct");
+  // 三组同填 → 取较早者（direct 最早 → direct 胜出）
+  it.prod = g.toISO(g.today()); it.shelfVal = 365; it.shelfUnit = "d";
+  eff = g.effectiveExpiry(it);
+  assert(eff && eff.source === "direct", "direct 最早时应胜出，实际 source=" + (eff && eff.source));
+  // direct 最晚 → shelf 胜出（direct 仍参与、不报错）
+  it.directExpiry = g.toISO(g.addDays(g.today(), 1000));
+  eff = g.effectiveExpiry(it);
+  assert(eff && eff.source === "shelf", "direct 最晚时 shelf 应胜出，实际 source=" + (eff && eff.source));
+  // 允许早于今天：状态「已到期」，如实记录
+  const past = { prod:"", shelfVal:"", shelfUnit:"y", openDate:"", openVal:"", openUnit:"m",
+                 directExpiry:g.toISO(g.addDays(g.today(), -5)) };
+  const dp = g.decorate(past);
+  assert(dp.status === "expired" && dp.days === -5 && dp.directBased === true,
+         "过去的直填日期应如实判为已到期，实际 " + dp.status + "/" + dp.days);
+  // 旧数据缺 directExpiry 键 → 按 "" 容错（不报错、不丢其他组）
+  const legacy = { prod:g.toISO(g.today()), shelfVal:30, shelfUnit:"d", openDate:"", openVal:"", openUnit:"m" };
+  const dl = g.decorate(legacy);
+  assert(dl.days === 30 && dl.directBased !== true, "缺 directExpiry 键的旧数据应按未填处理");
+  // 三组皆空（遗留 / 导入路径）→ invalid：不计统计卡、days 为 null（DoD 92④）
+  const none = g.decorate({ prod:"", shelfVal:"", shelfUnit:"y", openDate:"", openVal:"", openUnit:"m" });
+  assert(none.status === "invalid" && none.days === null, "三组皆空应为 invalid（不是 NaN 天）");
+});
+
+check("直填到期日的表单路径：仅直填可保存、三组皆空拦截、埋点带 has_direct_expiry【DoD 92】", () => {
+  const wasAnalytics = g.DB.analytics;
+  g.DB.analytics = true;   // 前序用例可能关掉埋点 → track() 静默跳过，本条的埋点断言会拿到旧事件
+  // 三组皆空 → 拦截，文案与 §6.4「录入组合」行逐字一致
+  g.UI.page = "add"; g.UI.editingId = null;
+  g.UI.form = { cat:"c_med", name:"直填路径测试件", prod:"", shelfVal:"", shelfUnit:"m",
+                openDate:"", openVal:"", openUnit:"m", directExpiry:"", note:"", mode:"direct", errors:{} };
+  g.doSave();
+  assert(g.UI.form.errors.form === "请至少填写「生产日期 + 保质期」「开封日期 + 开封后期限」或「直填到期日」其中一组",
+         "三组皆空的错误文案与 §6.4 不一致，实际：" + g.UI.form.errors.form);
+  assert(g.DB.items.every(x => x.name !== "直填路径测试件"), "三组皆空不得入库");
+  // 仅直填 → 保存成功、directExpiry 落盘、无半组污染
+  const iso90 = g.toISO(g.addDays(g.today(), 90));
+  g.UI.form.directExpiry = iso90;
+  g.doSave();
+  const saved = g.DB.items.find(x => x.name === "直填路径测试件");
+  assert(saved, "仅直填应能保存");
+  assert(saved.directExpiry === iso90 && saved.prod === "" && saved.shelfVal === "", "直填组应完整落盘且不污染其他组");
+  assert(g.decorate(saved).days === 90, "直填件的剩余天数应为 90，实际 " + g.decorate(saved).days);
+  // 埋点：add_success 必须带字符型布尔 has_direct_expiry（按 category 定位本次事件，不吃旧事件）
+  const ev = g.EVENT_LOG.filter(e => e.name === "add_success" && e.category === "c_med").pop();
+  assert(ev && ev.has_direct_expiry === "true", "add_success 应带 has_direct_expiry=\"true\"，实际 " + JSON.stringify(ev));
+  // 连续录入刷新出来的空表单必须仍带 directExpiry 字段（blankForm 未漏字段）
+  assert(g.UI.form && g.UI.form.directExpiry === "", "连续录入后的新表单应含 directExpiry 字段（空串）");
+  // 编辑路径：改 directExpiry → 到期日变了 → 提醒去重位必须清空
+  saved.alerted = "3"; saved.ackAt = 123;
+  g.UI.editingId = saved.id;
+  g.UI.form = { cat:"c_med", name:saved.name, prod:"", shelfVal:"", shelfUnit:"m",
+                openDate:"", openVal:"", openUnit:"m", directExpiry:g.toISO(g.addDays(g.today(), 45)),
+                note:"", mode:"direct", errors:{} };
+  g.doSave();
+  const edited = g.DB.items.find(x => x.id === saved.id);
+  assert(edited.directExpiry === g.toISO(g.addDays(g.today(), 45)), "编辑应更新 directExpiry");
+  assert(edited.alerted === "" && !edited.ackAt, "直填到期日变更后提醒去重位应清空");
+  // 清理
+  g.DB.items = g.DB.items.filter(x => x.name !== "直填路径测试件");
+  g.UI.editingId = null; g.UI.form = null;
+  g.DB.analytics = wasAnalytics;
+});
+
+check("直填胜出时详情页标注「到期日为直接填写」、首页卡片标「到期日直填」（未胜出不标注）【DoD 92】", () => {
+  // 前序用例可能改写过 DB.items → 自带样本、不依赖种子状态（确定性）
+  const dirId = "direct_probe_detail", shelfId = "shelf_probe_detail";
+  g.DB.items.push({ id:dirId, name:"直填详情样本", cat:"c_med", prod:"", shelfVal:"", shelfUnit:"y",
+                    openDate:"", openVal:"", openUnit:"m",
+                    directExpiry:g.toISO(g.addDays(g.today(), 8)), note:"", createdAt:Date.now() });
+  g.DB.items.push({ id:shelfId, name:"保质期详情样本", cat:"c_med", prod:g.toISO(g.today()),
+                    shelfVal:100, shelfUnit:"d", openDate:"", openVal:"", openUnit:"m",
+                    directExpiry:"", note:"", createdAt:Date.now() });
+  g.renderDetail(dirId);
+  assert(visibleHTML().indexOf("到期日为直接填写") >= 0, "直填胜出的详情页应标注「到期日为直接填写」");
+  g.renderHome();
+  assert(visibleHTML().indexOf("到期日直填") >= 0, "首页直填件的卡片说明应为「到期日直填」");
+  g.renderDetail(shelfId);
+  assert(visibleHTML().indexOf("到期日为直接填写") < 0, "非直填件的详情页不得标注「到期日为直接填写」");
+  g.DB.items = g.DB.items.filter(x => x.id !== dirId && x.id !== shelfId);
+});
+
+check("直填目标的日历可选未来日期、翻页年界 [1900, 9999]，生产/开封目标仍拒绝未来【DoD 92】", () => {
+  g.UI.page = "add"; g.UI.editingId = null;
+  g.UI.form = { cat:"c_med", name:"", prod:"", shelfVal:"", shelfUnit:"m",
+                openDate:"", openVal:"", openUnit:"m", directExpiry:"", note:"", mode:"direct", errors:{} };
+  // 直填目标：未来日期可选（唯一允许未来的日期字段）
+  const fut = g.toISO(g.addDays(g.today(), 400));
+  g.handleAction("pick-date", { dataset:{ target:"expiryDate", date:fut } }, {});
+  assert(g.UI.form.directExpiry === fut, "直填目标应接受未来日期，实际 " + g.UI.form.directExpiry);
+  // 生产日期目标：同一个未来日期 → 拒绝 + toast
+  g.handleAction("pick-date", { dataset:{ target:"prod", date:fut } }, {});
+  assert(lastToast() === "不能选择未来日期", "生产日期目标仍应拒绝未来日期");
+  assert(!g.UI.form.prod, "被拒绝的生产日期不得写入表单");
+  // 年界下界 1900：所有目标
+  g.UI.cal.prod = { y:1900, m:0 };
+  g.handleAction("cal-move", { dataset:{ target:"prod", d:"-1" } }, {});
+  assert(g.UI.cal.prod.y === 1900 && g.UI.cal.prod.m === 0, "生产目标翻页不得低于 1900，实际 " + g.UI.cal.prod.y + "-" + (g.UI.cal.prod.m + 1));
+  g.UI.cal.expiryDate = { y:1900, m:0 };
+  g.handleAction("cal-move", { dataset:{ target:"expiryDate", d:"-1" } }, {});
+  assert(g.UI.cal.expiryDate.y === 1900, "直填目标翻页不得低于 1900");
+  // 年界上界 9999：仅直填目标
+  g.UI.cal.expiryDate = { y:9999, m:11 };
+  g.handleAction("cal-move", { dataset:{ target:"expiryDate", d:"1" } }, {});
+  assert(g.UI.cal.expiryDate.y === 9999 && g.UI.cal.expiryDate.m === 11, "直填目标翻页不得高于 9999-12，实际 " + g.UI.cal.expiryDate.y + "-" + (g.UI.cal.expiryDate.m + 1));
+  // 渲染层：直填目标的未来月格子不置灰；生产目标的未来月格子置灰
+  const fm = g.addMonths(g.today(), 3);
+  g.UI.cal.expiryDate = { y:fm.getFullYear(), m:fm.getMonth() };
+  g.UI.calOpen = "expiryDate";
+  g.render();
+  const disDirect = (visibleHTML().match(/class="cd-cell dis[^"]*" data-act="pick-date" data-target="expiryDate"/g) || []).length;
+  assert(disDirect === 0, "直填目标未来月的格子不应置灰（可选未来），实测置灰 " + disDirect + " 格");
+  // 生产目标的日历只在「按生产日期」模式下渲染 → 切到 shelf 再验
+  g.UI.form.mode = "shelf";
+  g.UI.cal.prod = { y:fm.getFullYear(), m:fm.getMonth() };
+  g.UI.calOpen = "prod";
+  g.render();
+  const disProd = (visibleHTML().match(/class="cd-cell dis[^"]*" data-act="pick-date" data-target="prod"/g) || []).length;
+  assert(disProd > 0, "生产目标未来月的格子应置灰（拒绝未来）");
+  g.UI.calOpen = null; g.UI.form = null;
+});
+
+check("「添加到我的小程序」引导条：everAdded 门控、关闭落影子键且重启后永不再现、无新增埋点【DoD 93】", () => {
+  const savedEA = g.everAdded, savedOff = g.favHintOff;
+  // 未成功录入过（everAdded = 0）→ 不显示
+  g.everAdded = 0; g.favHintOff = false;
+  g.UI.page = "home"; g.renderHome();
+  assert(visibleHTML().indexOf("我的小程序") < 0, "everAdded=0 时不得出现回访引导条");
+  // 成功录入过 → 显示（一次性、文案含「我的小程序」）
+  g.everAdded = 1;
+  g.renderHome();
+  assert(visibleHTML().indexOf("添加到「我的小程序」，下次回来查看更方便") >= 0, "everAdded≥1 且未关闭时应显示引导条");
+  // 关闭：置位 + 静默落盘 + 不新增埋点（§12 白名单不扩张）
+  const evBefore = g.EVENT_LOG.length;
+  g.handleAction("dismiss-favhint", { dataset:{} }, {});
+  assert(g.favHintOff === true, "点 × 后 favHintOff 应置位");
+  assert(visibleHTML().indexOf("我的小程序") < 0, "关闭后本次会话内不得再显示");
+  assert(g.EVENT_LOG.length === evBefore, "关闭引导条不得新增埋点事件");
+  const prefs = JSON.parse(sandbox.localStorage.getItem("shelf-life-manager-v1_prefs") || "{}");
+  assert(prefs.favHintOff === true, "关闭位必须写入偏好影子键（§7.5 第 8 个标量）");
+  assert(prefs.everAdded === 1, "影子键应同时保有 everAdded=1（重启后仍满足显示门槛，验证「关过才不现」而非「没资格现」）");
+  // 重启（真实 load 路径）→ 永不再现
+  g.reload();
+  assert(g.favHintOff === true, "重启后 favHintOff 应从影子键恢复");
+  g.renderHome();
+  assert(visibleHTML().indexOf("我的小程序") < 0, "重启后引导条不得再现（一次性）");
+  // 复位（含影子键 —— 别污染后续用例的空态/everAdded 语义）
+  g.everAdded = savedEA; g.favHintOff = savedOff;
+  const p2 = JSON.parse(sandbox.localStorage.getItem("shelf-life-manager-v1_prefs") || "{}");
+  sandbox.localStorage.setItem("shelf-life-manager-v1_prefs",
+    JSON.stringify(Object.assign({}, p2, { everAdded: savedEA, favHintOff: savedOff })));
+});
+
+check("工具箱页恒含「设为默认」引导文案（设与未设默认两种状态都显示）【DoD 94】", () => {
+  const LINE = "挑一个开始用。设为默认后，下次打开就直接进它。";
+  g.DB.defaultTool = null;
+  g.renderTools();
+  assert(visibleHTML().indexOf(LINE) >= 0, "未设默认时工具箱页头应含引导文案");
+  g.DB.defaultTool = "expiry";
+  g.renderTools();
+  assert(visibleHTML().indexOf(LINE) >= 0, "已设默认时工具箱页头也应含引导文案（文案不随状态变化）");
+  g.DB.defaultTool = null;
+});
+
+check("用户可见文案不得出现「台账」（各页面渲染 + toast / 弹窗文案源）【DoD 95】", () => {
+  const src = fs.readFileSync(path.join(__dirname, "..", "prototype", "index.html"), "utf8");
+  // ① 源里的 toast 字面量（双引号与模板串两种形态）
+  const toasts = [];
+  for (const m of src.matchAll(/toast\("([^"]+)"/g)) toasts.push(m[1]);
+  for (const m of src.matchAll(/toast\(`([^`]+)`\)/g)) toasts.push(m[1]);
+  assert(toasts.length >= 10, "toast 文案解析出 " + toasts.length + " 条（解析器坏了？）");
+  for (const t of toasts) assert(t.indexOf("台账") < 0, "toast 文案出现内部术语「台账」：" + t);
+  // ② 弹窗（openModal 模板串）
+  for (const m of src.matchAll(/openModal\(`([\s\S]*?)`\)/g)){
+    assert(m[1].indexOf("台账") < 0, "弹窗文案出现内部术语「台账」：" + m[1].slice(0, 40) + "…");
+  }
+  // ③ 渲染层：空态 + 有数据两种形态下的全部页面
+  const itemsBackup = g.DB.items, eaBackup = g.everAdded;
+  g.DB.items = []; g.everAdded = 0;
+  g.UI.catFilter = "all"; g.UI.statusFilter = "all";
+  for (const fn of [() => g.renderHome(), () => g.renderTools(), () => g.renderAdd(),
+                    () => g.renderSettings(), () => g.renderCategories(), () => g.renderAlerts()]){
+    fn();
+    assert(visibleHTML().indexOf("台账") < 0, "渲染输出（空态）出现内部术语「台账」");
+  }
+  g.DB.items = itemsBackup; g.everAdded = eaBackup;
+  g.renderHome();
+  assert(visibleHTML().indexOf("台账") < 0, "渲染输出（有数据）出现内部术语「台账」");
+  const any = g.DB.items[0];
+  if (any){
+    g.renderDetail(any.id);
+    assert(visibleHTML().indexOf("台账") < 0, "详情页渲染出现内部术语「台账」");
+  }
 });
 
 check("DoD 逐条对账（**运行时登记 + 上界从 PRD 解析**）：每条都已登记，且至少有一条成功断言", () => {

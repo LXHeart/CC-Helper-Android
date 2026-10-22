@@ -162,6 +162,11 @@ body{
    这是**统计口径问题**，不是卡片样式问题（所以没做成胶囊徽章）。
    ⚠️ 12.5px 灰字复用 --text-sub（与 .item .cap 同一组合，已在 §11 对比度表内）。 */
 .statnote{font-size:12.5px;color:var(--text-sub);padding:0 20px;margin:-12px 0 0}
+/* 「添加到我的小程序」回访引导条（§5.1 F1.8）：一次性、可关闭、关过永不再现 */
+.favhint{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 16px 0;padding:9px 12px;
+  border-radius:12px;background:rgba(46,107,78,.07);border:1px solid rgba(46,107,78,.14);font-size:12.5px;color:var(--text-main)}
+.favhint .t{line-height:1.5}
+.favhint .x{flex:none;width:44px;height:44px;margin:-9px -12px -9px -6px;border:none;background:none;color:var(--text-sub);font-size:18px;line-height:1;cursor:pointer}
 /* ⚠️ 0 值数字**不要用 opacity 降透明** —— opacity 作用在「已与卡底混合」的元素上，
    4.7:1 会被打到 1.9:1（PRD §11 要求正文 ≥ 4.5:1）。改为中性灰换色：
    #5E6E65 在三种卡底上的对比度 = 4.68 / 4.87 / 4.74，全部达标。 */
@@ -648,6 +653,11 @@ const THRESHOLD_SET = [3,7,15,30];
  *  用途：区分「从来就没有过物品」与「有过、后来被删光了」两种空态 ——
  *  后者最常见（手动删除），若一律显示「你什么都没有」，用户会以为自己把数据删错了。 */
 let EVER_ADDED = 0;
+/** 「添加到我的小程序」回访引导条的关闭位（PRD §5.1 F1.8 / DoD 93）。
+ *  显示条件：EVER_ADDED ≥ 1（成功录过第一件 → 产品价值已验证）且未关闭。
+ *  关闭语义：点「×」→ true，落偏好影子键（第 8 个标量，§7.5）→ 永不再现。
+ *  v1.0 没有订阅消息 / 推送，这条引导是唯一免费的回访抓手（iOS 侧不受虚拟支付影响的入口）。 */
+let FAV_HINT_OFF = false;
 
 function migrate(db){
   const v = Number(db.schemaVersion) || 1;
@@ -696,6 +706,7 @@ function load(){
     // 「曾录入件数」**只在主键有效时恢复**：数据损坏被重置（§6.5 / DoD 20）≠「用户删光了」——
     //   此时对用户说「你删掉了 N 件物品」，是**把用户没做过的事说成他做过**。
     EVER_ADDED = Number(prefs.everAdded) || 0;
+    FAV_HINT_OFF = !!prefs.favHintOff;   // 引导条关闭位随影子键恢复（§5.1 F1.8：关过就不再打扰）
     // ⚠️ **白名单合并**，不是整体搬 parsed ——
     //   导出产物比存储多一个 `exportedAt`（§7.5：导出不进存储、存储也不进导出），
     //   而 DoD 22 要求「导出产物可被本应用原样读回」→ 回读时 parsed 里带着 exportedAt。
@@ -729,6 +740,8 @@ function load(){
   //   尤其 `analytics`：它是隐私开关，静默复位为「开启」= 用户在不知情下重新开始上报。
   // 损坏重置 / 首次启动：都不是「用户删光了」→ 第三种空态不适用
   EVER_ADDED = 0;
+  // 引导条关闭位仍按影子键恢复：主键坏了 ≠ 用户没关过这条引导（§7.5 影子键用途 ④）
+  FAV_HINT_OFF = !!prefs.favHintOff;
   const fresh = {
     schemaVersion: DEFAULTS.schemaVersion,
     // ⚠️ `threshold` 是影子键里**唯一的闭集字段**（3/7/15/30）——
@@ -767,6 +780,7 @@ function load(){
     dnd: !!fresh.dnd,
     threshold: fresh.threshold,
     everAdded: 0,
+    favHintOff: !!prefs.favHintOff,
     deviceId: fresh.deviceId
   })); }catch(e){}
   if (corrupted) setTimeout(() => toast("数据读取异常，已重置"), 0);
@@ -795,6 +809,8 @@ function save(db, quiet){
     dnd: !!db.dnd,
     threshold: db.threshold,
     everAdded: EVER_ADDED,
+    // 引导条关闭位（§5.1 F1.8 / §7.5 用途 ④）：它是设备状态，不进导出、只随影子键兜底
+    favHintOff: FAV_HINT_OFF,
     // ⚠️ **`deviceId` 必须在影子键里**（技术官第十一轮 🟠-3 / DoD 64）：
     //   主键整份损坏时若重新生成 ID → 同一台物理设备在后台变成「新设备」→
     //   北极星分母虚高 + D+7 分子丢失（该设备的首次录入与 D+7 事件关联不上 → 判成流失）。
@@ -1046,7 +1062,7 @@ function renderHome(){
       <div class="body">
         <p class="nm">${escapeHTML(it.name)}</p>
         <div class="meta"><span class="tag">${escapeHTML(it.catName)}</span>${it.demo?'<span class="tagmark">示例</span>':""}${it.ackAt&&!it.handledAt?'<span class="tagmark">已停止提醒</span>':""}</div>
-        <p class="cap">${it.openBased ? "开封后倒计时" : "保质期倒计时"}</p>
+        <p class="cap">${it.openBased ? "开封后倒计时" : it.directBased ? "到期日直填" : "保质期倒计时"}</p>
       </div>
       <div class="right">
         ${cdHTML(it.days, it.status, !!(it.ackAt && !it.handledAt))}
@@ -1089,6 +1105,11 @@ function renderHome(){
         ${ICON.bell}${un?`<span class="dotbadge num">${un>99?"99+":un}</span>`:""}
       </button>
     </div>
+    ${EVER_ADDED > 0 && !FAV_HINT_OFF ? `
+    <div class="favhint">
+      <span class="t">添加到「我的小程序」，下次回来查看更方便</span>
+      <button class="x" data-act="dismiss-favhint" aria-label="关闭引导">×</button>
+    </div>` : ""}
     <div class="stats">
       <div class="stat expired ${UI.statusFilter==="expired"?"on":""}" data-act="filter-status" data-status="expired">
         <div class="n num ${nE?"":"zero"}">${nE}</div><div class="t">已到期</div></div>
@@ -1112,8 +1133,10 @@ function renderHome(){
 
 /* ==================== 日期选择器 ==================== */
 const WD = ["日","一","二","三","四","五","六"];
-/** 生成日历面板 HTML；target 决定写入哪个字段 */
-function calendarHTML(target, selectedISO){
+/** 生成日历面板 HTML；target 决定写入哪个字段。
+ *  allowFuture = true 仅用于「直填到期日」目标（§6.1.6）：到期日本来就常是未来日期；
+ *  生产 / 开封日期目标仍拒绝未来（§6.4「不能选择未来日期」）。 */
+function calendarHTML(target, selectedISO, allowFuture){
   const t = today();
   const base = selectedISO ? fromISO(selectedISO) : t;
   const view = UI.cal[target] || { y: base.getFullYear(), m: base.getMonth() };
@@ -1126,7 +1149,7 @@ function calendarHTML(target, selectedISO){
   for (let i = 0; i < startWd; i++) cells += `<span class="cd-cell blank"></span>`;
   for (let d = 1; d <= daysInMonth; d++){
     const iso = toISO(new Date(view.y, view.m, d));
-    const future = iso > tISO;
+    const future = !allowFuture && iso > tISO;
     const sel = selectedISO === iso;
     cells += `<button class="cd-cell ${future?"dis":""} ${sel?"on":""}" data-act="pick-date" data-target="${target}" data-date="${iso}">${d}</button>`;
   }
@@ -1343,6 +1366,17 @@ function renderAdd(){
           </div>
         </div></div>
       ${f.errors.open ? `<div class="err show">${f.errors.open}</div>` : ""}`;
+  // 组三：直填到期日（§6.1.6）—— 单字段成组，无半组形态；日历可选未来日期（到期日常是未来）
+  const directRows = `
+      <div class="row">
+        <div class="lab">到期日直填</div>
+        <div class="val">
+          <button class="datebtn ${f.directExpiry?"":"placeholder"}" data-act="expiry-cal">${f.directExpiry ? f.directExpiry : "请选择到期日（有效期至）"}</button>
+          ${ICON.cal}
+        </div>
+      </div>
+      ${UI.calOpen === "expiryDate" ? calendarHTML("expiryDate", f.directExpiry, true) : ""}
+      <div style="font-size:12px;color:var(--hint);padding:2px 18px 12px;line-height:1.5">包装只印到月？选该月最后一天（如「有效期至 2027.03」→ 2027-03-31）</div>`;
 
   VP.innerHTML = `
     ${appbar(editing ? "编辑物品" : "添加物品", { right: `<button class="textbtn" data-act="save">保存</button>` })}
@@ -1353,11 +1387,12 @@ function renderAdd(){
     </div>
     <div class="sec" style="padding-bottom:8px"><div class="sechead"><h2>基础信息</h2></div></div>
     <div class="formcard">
-      <div style="font-size:12.5px;color:var(--hint);padding:12px 18px 2px;line-height:1.5">下面切换录入方式，两组填一组即可</div>
+      <div style="font-size:12.5px;color:var(--hint);padding:12px 18px 2px;line-height:1.5">下面切换录入方式，三组填一组即可</div>
       ${f.errors.form ? `<div class="err show">${f.errors.form}</div>` : ""}
       <div class="seg" style="margin:10px 18px 6px">
-        <button class="${f.mode!=="open"?"on":""}" data-act="form-mode" data-mode="shelf">按生产日期</button>
+        <button class="${f.mode!=="open"&&f.mode!=="direct"?"on":""}" data-act="form-mode" data-mode="shelf">按生产日期</button>
         <button class="${f.mode==="open"?"on":""}" data-act="form-mode" data-mode="open">按开封日期</button>
+        <button class="${f.mode==="direct"?"on":""}" data-act="form-mode" data-mode="direct">直填到期日</button>
       </div>
       <div class="row ${f.errors.name?"active":""}">
         <div class="lab">物品名称<span class="req">*</span></div>
@@ -1365,7 +1400,7 @@ function renderAdd(){
           ${f.fromVoice && f.fromVoice.name ? `<span class="fromvoice">来自语音</span>` : ""}</div>
       </div>
       ${f.errors.name ? `<div class="err show">${f.errors.name}</div>` : ""}
-      ${f.mode === "open" ? openRows : shelfRows}
+      ${f.mode === "open" ? openRows : f.mode === "direct" ? directRows : shelfRows}
     </div>
     ${(!editing) ? `<button class="voiceentry" data-act="voice-open">${ICON.mic}<span>语音录入（可选）</span><span class="vs">说一句话填好名称和日期</span></button>` : ""}
     <button class="btn-primary" data-act="save">${editing?"保存修改":"保存物品"}</button>
@@ -1407,12 +1442,14 @@ function renderDetail(id){
       </div>
     </div>
     ${it.openBased ? `<div class="note">${ICON.warn}<span>当前以<b>开封后期限</b>为准（开封日期 ${it.openDate}）。</span></div>` : ""}
+    ${it.directBased ? `<div class="note">${ICON.warn}<span><b>到期日为直接填写</b>（按包装上的「有效期至」录入，未按「日期 + 期限」推导）。</span></div>` : ""}
     <div class="kvlist">
       <div class="kv"><span class="k">生产日期</span><span class="v num">${it.prod}</span></div>
       <div class="kv"><span class="k">保质期</span><span class="v num">${shelfText}</span></div>
       <div class="kv"><span class="k">到期日</span><span class="v num">${it.expiryISO || (it.status==="invalid" ? "日期无效" : "—")}</span></div>
       ${it.openDate?`<div class="kv"><span class="k">开封日期</span><span class="v num">${it.openDate}</span></div>`:""}
       ${it.openVal?`<div class="kv"><span class="k">开封后期限</span><span class="v num">${it.openVal} ${it.openUnit==="d"?"天":"月"}</span></div>`:""}
+      ${it.directExpiry?`<div class="kv"><span class="k">直填到期日</span><span class="v num">${it.directExpiry}</span></div>`:""}
       <div class="kv"><span class="k">剩余</span><span class="v num" style="color:${col}">${fmtRemain(it.days)}</span></div>
       <div class="kv"><span class="k">创建时间</span><span class="v num">${new Date(it.createdAt).toLocaleString("zh-CN",{month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit"})}</span></div>
     </div>
@@ -1464,14 +1501,14 @@ function renderSettings(){
     <div class="setgroup">
       <div class="kv"><span class="k">版本</span><span class="v num">v1.0.0</span></div>
       <div class="kv" data-act="toggle-privacy-detail" style="cursor:pointer">
-        <span class="k">隐私</span><span class="v left">物品名称 / 日期 / 备注只存在本机，不会上传；我们会上报使用次数、你的台账件数和随机设备内标识。如果你关掉「使用数据」开关，那一次会记一条（只记设备标识，不记台账件数和物品内容）。 ${UI.privacyOpen?"▴":"▾"}</span>
+        <span class="k">隐私</span><span class="v left">物品名称 / 日期 / 备注只存在本机，不会上传；我们会上报使用次数、你的物品件数和随机设备内标识。如果你关掉「使用数据」开关，那一次会记一条（只记设备标识，不记物品件数和物品内容）。 ${UI.privacyOpen?"▴":"▾"}</span>
       </div>
       ${UI.privacyOpen ? `<div class="privacy-detail">
-        <div class="pd"><div class="pd-t">我们会上报什么</div><div class="pd-b">功能使用次数（打开、点击、保存各一次）、你的台账当前件数、一个本地随机生成的设备内标识（用来把你这台设备的多次使用记在一起，不关联你的任何个人信息）。<b>不含</b>物品名称、日期、备注、分类名。<br>另外，关掉「使用数据」这个动作本身也会被记录一次 —— 详见「怎么关」。</div></div>
+        <div class="pd"><div class="pd-t">我们会上报什么</div><div class="pd-b">功能使用次数（打开、点击、保存各一次）、你的物品当前件数、一个本地随机生成的设备内标识（用来把你这台设备的多次使用记在一起，不关联你的任何个人信息）。<b>不含</b>物品名称、日期、备注、分类名。<br>另外，关掉「使用数据」这个动作本身也会被记录一次 —— 详见「怎么关」。</div></div>
         <div class="pd"><div class="pd-t">我们不会上报什么</div><div class="pd-b">不采集位置、通讯录、相册；不需要注册登录；物品名称、日期、备注只存在你手机上。我们没有服务器，也没有账号体系。</div></div>
-        <div class="pd"><div class="pd-t">怎么关</div><div class="pd-b">关掉下方「使用数据」开关后，以上统计全部不再上报，其他功能不受影响。<br><b>唯一的例外</b>：你这次「关闭」这个动作本身会被记录一次（<b>仅含设备内标识</b>，用于把你的设备从统计里排除出去），<b>不含</b>台账件数与物品内容。</div></div>
+        <div class="pd"><div class="pd-t">怎么关</div><div class="pd-b">关掉下方「使用数据」开关后，以上统计全部不再上报，其他功能不受影响。<br><b>唯一的例外</b>：你这次「关闭」这个动作本身会被记录一次（<b>仅含设备内标识</b>，用于把你的设备从统计里排除出去），<b>不含</b>物品件数与物品内容。</div></div>
       </div>` : ""}
-      <div class="setrow"><div class="t"><div class="n">使用数据</div><div class="d">关闭后不再上报任何使用统计；唯一例外：关闭这一次会记录一条（仅含设备内标识，用于把你从统计里排除），不含台账件数与物品内容</div></div>
+      <div class="setrow"><div class="t"><div class="n">使用数据</div><div class="d">关闭后不再上报任何使用统计；唯一例外：关闭这一次会记录一条（仅含设备内标识，用于把你从统计里排除），不含物品件数与物品内容</div></div>
         <button class="switch ${DB.analytics!==false?"on":""}" data-act="toggle-analytics"><i></i></button></div>
       <div class="kv"><span class="k">物品总数</span><span class="v num">${DB.items.length}</span></div>
     </div>`;
@@ -1710,9 +1747,12 @@ function handleAction(act, t, e){
   if (act === "edit"){
     const it = DB.items.find(x=>x.id===t.dataset.id); if(!it) return;
     UI.editingId = it.id;
+    // 编辑态的录入方式推断（§5.2 F2.4 写死）：只填开封组 → open；只填直填组 → direct；其余（含多组同填）→ shelf
     UI.form = { cat:it.cat, name:it.name, prod:it.prod, shelfVal:it.shelfVal, shelfUnit:it.shelfUnit,
                 openDate:it.openDate||"", openVal: it.openVal===0?"":(it.openVal||""), openUnit: it.openUnit||"m",
-                note:it.note||"", mode: (it.openDate && !it.prod) ? "open" : "shelf", errors:{} };
+                directExpiry:it.directExpiry||"", note:it.note||"",
+                mode: (it.openDate && !it.prod) ? "open" : (!it.prod && !it.openDate && it.directExpiry) ? "direct" : "shelf",
+                errors:{} };
     go("add"); return;
   }
   if (act === "delete"){
@@ -1766,39 +1806,55 @@ function handleAction(act, t, e){
   if (act === "toggle-expand"){ UI.form.expanded = !UI.form.expanded; UI.calOpen = null; render(); return; }
   if (act === "prod-cal"){ toggleCalendar("prod"); return; }
   if (act === "open-cal"){ toggleCalendar("openDate"); return; }
+  if (act === "expiry-cal"){ toggleCalendar("expiryDate"); return; }
+  if (act === "dismiss-favhint"){
+    // 「添加到我的小程序」引导条关闭（§5.1 F1.8）：只置关闭位 + 静默落盘，无成功提示、无埋点
+    FAV_HINT_OFF = true;
+    save(DB, true);   // 静默：最坏后果是重启后引导条再现一次，属可接受降级
+    render(); return;
+  }
   if (act === "cal-close"){ UI.calOpen = null; render(); return; }
   if (act === "cal-today"){
     const tgt = t.dataset.target;
     if (tgt === "prod") UI.form.prod = toISO(today());
+    else if (tgt === "expiryDate") UI.form.directExpiry = toISO(today());
     else UI.form.openDate = toISO(today());
     UI.calOpen = null; render(); return;
   }
   if (act === "cal-move"){
     const tgt = t.dataset.target, d = Number(t.dataset.d);
     const view = UI.cal[tgt] || (UI.cal[tgt] = { y: today().getFullYear(), m: today().getMonth() });
-    const nd = new Date(view.y, view.m + d, 1);
+    let nd = new Date(view.y, view.m + d, 1);
+    // §6.4：自绘日历 ‹ › 翻页必须有年份界 —— 下界 1900（所有目标）；
+    // 直填到期日目标另有上界 9999（其输入就是到期日本身，§6.1.6）。
+    // 生产 / 开封目标不受上界影响：其可选日期本就 ≤ 今天，翻页到未来只是格子置灰。
+    if (nd.getFullYear() < 1900) nd = new Date(1900, 0, 1);
+    else if (tgt === "expiryDate" && nd.getFullYear() > 9999) nd = new Date(9999, 11, 1);
     view.y = nd.getFullYear(); view.m = nd.getMonth();
     render(); return;
   }
   if (act === "pick-date"){
     const tgt = t.dataset.target, iso = t.dataset.date;
-    if (iso > toISO(today())){ toast("不能选择未来日期"); return; }
+    // 直填到期日目标允许未来日期（§6.1.6：到期日常是未来）；其余目标仍拒绝（§6.4）
+    if (tgt !== "expiryDate" && iso > toISO(today())){ toast("不能选择未来日期"); return; }
     if (tgt === "prod") UI.form.prod = iso;
+    else if (tgt === "expiryDate") UI.form.directExpiry = iso;
     else UI.form.openDate = iso;
     UI.calOpen = null; render(); return;
   }
   if (act === "form-mode"){
     const m = t.dataset.mode;
     if (!UI.form || m === UI.form.mode) return;
-    // 切换**不清空**另一组的已填值：两组都保留在表单状态里，切换只控制渲染哪一组；
-    // 保存时两组都落盘，到期日按 §6.1.4 取较早者。
+    // 切换**不清空**其他组的已填值：三组都保留在表单状态里，切换只控制渲染哪一组；
+    // 保存时所填组都落盘，到期日按 §6.1.4 / §6.1.6 对已填各组取较早者。
     // （清空会堵死化妆品用户「先填开封、翻到批号再补生产日期」这条最自然的路径，
     //   还制造了「误触即丢数据」的隐形陷阱 —— PRD §5.2 F2.4）
     UI.form.mode = m;
     UI.form.errors = {};
     UI.calOpen = null;
     render();
-    toast(m === "open" ? "已切换到「按开封日期」，另一组已填内容会保留" : "已切换到「按生产日期」，另一组已填内容会保留");
+    const name = m === "open" ? "按开封日期" : m === "direct" ? "直填到期日" : "按生产日期";
+    toast("已切换到「" + name + "」，其他组已填内容会保留");
     return;
   }
   if (act === "shelf-unit"){ UI.form.shelfUnit = t.dataset.u; render(); return; }
@@ -2018,11 +2074,13 @@ function doSave(){
   const name = (f.name||"").trim();
   if (!name) errs.name = "请填写物品名称";
   else if (name.length > 30) errs.name = "物品名称最多 30 字";
-  // 两组二选一：「生产日期 + 保质期」与「开封日期 + 开封后期限」，至少填一组（PRD §6.1.4）
+  // 三组至少填一组：「生产日期 + 保质期」「开封日期 + 开封后期限」「直填到期日」（PRD §6.1.4 / §6.1.6）
   const sv = Number(f.shelfVal);
   const hasShelfVal = f.shelfVal !== "" && f.shelfVal !== null && Number.isFinite(sv) && sv > 0;
   const ov = Number(f.openVal);
   const hasOpenVal = f.openVal !== "" && f.openVal !== null && Number.isFinite(ov) && ov > 0;
+  // 直填组：单字段成组、无半组形态；值只能来自有界自绘日历 → 合法性由 L1 的 validDirectExpiry 兜底（防导入脏值路径）
+  const hasDirect = !!(f.directExpiry && validDirectExpiry(f.directExpiry));
   // 组一：生产日期 + 保质期（同生共死）
   if (f.prod && fromISO(f.prod) > today()) errs.prod = "生产日期不能晚于今天";
   else if (f.prod && !hasShelfVal) errs.shelf = "已选生产日期，请同时填写保质期";
@@ -2035,11 +2093,11 @@ function doSave(){
   else if (!f.openDate && hasOpenVal) errs.open = "已填写开封后期限，请同时选择开封日期";
   if (hasOpenVal && !Number.isInteger(ov)) errs.open = "开封后期限需为整数";
   else if (hasOpenVal && ov > 9999) errs.open = "开封后期限不能超过 9999";
-  // 至少填一组
+  // 至少填一组（三组皆空拦截，§6.4「录入组合」行）
   const hasShelfGroup = !!f.prod && hasShelfVal;
   const hasOpenGroup = !!f.openDate && hasOpenVal;
-  if (!hasShelfGroup && !hasOpenGroup && !errs.prod && !errs.shelf && !errs.open){
-    errs.form = "请至少填写「生产日期 + 保质期」或「开封日期 + 开封后期限」其中一组";
+  if (!hasShelfGroup && !hasOpenGroup && !hasDirect && !errs.prod && !errs.shelf && !errs.open){
+    errs.form = "请至少填写「生产日期 + 保质期」「开封日期 + 开封后期限」或「直填到期日」其中一组";
   }
   f.errors = errs;
   if (Object.keys(errs).length){ render(); toast("请完善必填信息"); track("add_fail", { fail_field: Object.keys(errs)[0] }); return; }
@@ -2049,6 +2107,7 @@ function doSave(){
     name, cat:f.cat, prod:f.prod,
     shelfVal: hasShelfVal ? sv : "", shelfUnit:f.shelfUnit,
     openDate:f.openDate||"", openVal: hasOpenVal ? ov : "", openUnit,
+    directExpiry: hasDirect ? f.directExpiry : "",
     note:f.note||""
   };
 
@@ -2059,7 +2118,8 @@ function doSave(){
       old = DB.items[i];
       // 到期日相关字段变了 → 清空提醒去重位，让新档位能重新触发
       const expiryChanged = old.prod !== f.prod || old.shelfVal !== sv || old.shelfUnit !== f.shelfUnit
-        || (old.openDate||"") !== (f.openDate||"") || Number(old.openVal||0) !== (hasOpenVal ? ov : 0);
+        || (old.openDate||"") !== (f.openDate||"") || Number(old.openVal||0) !== (hasOpenVal ? ov : 0)
+        || (old.directExpiry||"") !== (payload.directExpiry||"");
       DB.items[i] = Object.assign({}, old, payload, {
         updatedAt: Date.now(),
         // 到期日变了 → 提醒档位需要重走，去重位与已知晓位一起清空
@@ -2072,7 +2132,7 @@ function doSave(){
     if (!save(DB)){ if (i >= 0) DB.items[i] = old; return; }
     UI.editingId = null; UI.form = blankForm();
     UI.page="home"; UI.catFilter="all"; UI.statusFilter="all"; render();
-    track("add_success", { category: payload.cat, has_open_date: String(!!payload.openDate), shelf_unit: payload.shelfUnit, is_expiring: "false", editing: "true" });
+    track("add_success", { category: payload.cat, has_open_date: String(!!payload.openDate), has_direct_expiry: String(hasDirect), shelf_unit: payload.shelfUnit, is_expiring: "false", editing: "true" });
     toast("已保存修改"); return;
   }
 
@@ -2086,7 +2146,7 @@ function doSave(){
     return;                    // 表单保留、停留添加页、无「已保存」提示
   }
   const d = decorate(DB.items[0]);
-  track("add_success", { category: payload.cat, has_open_date: String(!!payload.openDate), shelf_unit: payload.shelfUnit, is_expiring: String(d.status !== "normal"), editing: "false" });
+  track("add_success", { category: payload.cat, has_open_date: String(!!payload.openDate), has_direct_expiry: String(hasDirect), shelf_unit: payload.shelfUnit, is_expiring: String(d.status !== "normal"), editing: "false" });
   // 连续录入模式：保存后**不跳回首页**，停留在添加页预填下一件（PRD §3.1 / DoD 41）
   if (DB.continuousMode !== false){
     DB.lastCategory = payload.cat;
@@ -2164,6 +2224,10 @@ if (typeof window !== "undefined"){
      */
     get everAdded(){ return EVER_ADDED; },
     set everAdded(v){ EVER_ADDED = Number(v) || 0; },
+    /** 引导条关闭位（§5.1 F1.8 / DoD 93）：测试缝 —— 断言「关闭后 reload 仍不再现」要用 */
+    get favHintOff(){ return FAV_HINT_OFF; },
+    set favHintOff(v){ FAV_HINT_OFF = !!v; },
+    validDirectExpiry,
     render, renderHome, renderAdd, renderDetail, renderSettings, renderCategories, renderAlerts, renderTools,
     TOOLS, TOOL_PAGE, findTool, resolveDefaultTool, applyLanding, enterExpiryTool,
     escapeHTML, doSave, save, load, toast, handleAction, syncState, commit,

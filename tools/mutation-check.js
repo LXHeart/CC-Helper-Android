@@ -111,8 +111,8 @@ const MUTATIONS = [
     id: "M12",
     desc: "折叠态隐私摘要改回「只上报」（用户不展开就看不到「会上报」，DoD 51）",
     file: "prototype/index.html",
-    from: "我们会上报使用次数、你的台账件数",
-    to:   "我们只上报使用次数、你的台账件数"
+    from: "我们会上报使用次数、你的物品件数",
+    to:   "我们只上报使用次数、你的物品件数"
   },
   {
     id: "M13",
@@ -313,21 +313,21 @@ const MUTATIONS = [
     id: "M42",
     desc: "开关旁文案改回「关闭后不再上报任何使用统计（含台账件数与设备内标识）」（假话，DoD 51）",
     file: "prototype/index.html",
-    from: "关闭后不再上报任何使用统计；唯一例外：关闭这一次会记录一条（仅含设备内标识，用于把你从统计里排除），不含台账件数与物品内容",
-    to:   "关闭后不再上报任何使用统计（含台账件数与设备内标识）"
+    from: "关闭后不再上报任何使用统计；唯一例外：关闭这一次会记录一条（仅含设备内标识，用于把你从统计里排除），不含物品件数与物品内容",
+    to:   "关闭后不再上报任何使用统计（含物品件数与设备内标识）"
   },
   {
     id: "M43",
     desc: "折叠态摘要删掉例外（决策时读不到，DoD 51）",
     file: "prototype/index.html",
-    from: "如果你关掉「使用数据」开关，那一次会记一条（只记设备标识，不记台账件数和物品内容）。 ",
+    from: "如果你关掉「使用数据」开关，那一次会记一条（只记设备标识，不记物品件数和物品内容）。 ",
     to:   ""
   },
   {
     id: "M44",
     desc: "隐私详情写回「（不含任何内容）」（假话，DoD 51）",
     file: "prototype/index.html",
-    from: "（<b>仅含设备内标识</b>，用于把你的设备从统计里排除出去），<b>不含</b>台账件数与物品内容",
+    from: "（<b>仅含设备内标识</b>，用于把你的设备从统计里排除出去），<b>不含</b>物品件数与物品内容",
     to:   "（<b>不含任何内容</b>）"
   },
   {
@@ -623,7 +623,7 @@ const MUTATIONS = [
     id: "M85",
     desc: "折叠态摘要改回「没有别的内容」（= 不含任何内容，DoD 51 明令禁止）",
     file: "prototype/index.html",
-    from: "如果你关掉「使用数据」开关，那一次会记一条（只记设备标识，不记台账件数和物品内容）。",
+    from: "如果你关掉「使用数据」开关，那一次会记一条（只记设备标识，不记物品件数和物品内容）。",
     to:   "另外「你关掉过这个开关」这件事会记一次，没有别的内容。"
   },
   {
@@ -658,7 +658,7 @@ const MUTATIONS = [
     id: "M90",
     desc: "§14.4 ① 把「实测是 22 处」改回「20 处」（漏算 2 处写盘调用点 → 迁移清单照抄即漏改）",
     file: "docs/PRD.md",
-    from: "   ⚠️ **实测是 22 处，不是「两处」**（技术官第十一轮 🔴-3；架构师第十二轮 🟠-3 修正为 20；**工具箱改造后修正为 22**）：",
+    from: "   ⚠️ **实测是 23 处，不是「两处」**（技术官第十一轮 🔴-3；架构师第十二轮 🟠-3 修正为 20；工具箱改造后修正为 22；**r24 引导条关闭位再 +1 → 23**）：",
     to:   "   ⚠️ **实测是 20 处，不是「两处」**（技术官第十一轮 🔴-3；架构师第十二轮 🟠-3 修正为 20）："
   },
   {
@@ -686,8 +686,8 @@ const MUTATIONS = [
     id: "M94",
     desc: "折叠态末句改回过去时「你关掉过这个开关」（对从未关过开关的用户说了一件没发生的事）",
     file: "prototype/index.html",
-    from: "如果你关掉「使用数据」开关，那一次会记一条（只记设备标识，不记台账件数和物品内容）。",
-    to:   "另外「你关掉过这个开关」会记一次（只记设备标识，不记台账件数和物品内容）。"
+    from: "如果你关掉「使用数据」开关，那一次会记一条（只记设备标识，不记物品件数和物品内容）。",
+    to:   "另外「你关掉过这个开关」会记一次（只记设备标识，不记物品件数和物品内容）。"
   },
   {
     id: "M95",
@@ -897,8 +897,8 @@ const MUTATIONS = [
     id: "M124",
     desc: "PRD §14.4 的 save(DB) 调用点数改成 23（规格数字与实现脱节 → 迁移清单照错规模改）",
     file: "docs/PRD.md",
-    from: "原型 `save(DB)` 共 **22** 个调用点",
-    to:   "原型 `save(DB)` 共 **23** 个调用点"
+    from: "原型 `save(DB)` 共 **23** 个调用点",
+    to:   "原型 `save(DB)` 共 **24** 个调用点"
   },
   {
     id: "M125",
@@ -1111,7 +1111,7 @@ const MUTATIONS = [
     id: "M155",
     desc: "交接文档的实测基线表里 PRD 行数漂成一个错数（交接文档数字失准 → 实施者按错行号去改文件）",
     file: "docs/现状梳理.md",
-    from: "| PRD 行数 | 2924 | `wc:docs/PRD.md` |",
+    from: "| PRD 行数 | 3022 | `wc:docs/PRD.md` |",
     to:   "| PRD 行数 | 9999 | `wc:docs/PRD.md` |"
   },
   {
@@ -1120,6 +1120,76 @@ const MUTATIONS = [
     file: "docs/现状梳理.md",
     from: "| #21 | 详情页「恢复提醒」入口 | v1.0 **不做**：v1.0 的「先别提醒」本来就**可撤销**（提醒中心有「恢复提醒」分区），详情页再加一个是重复 → **等 v1.1 决定提醒中心是否并入详情页时再统一处理** |\n",
     to:   ""
+  },
+  {
+    id: "M156",
+    desc: "直填到期日被从三组取 min 里剔除（§6.1.6：直填组静默失效 → 用户直填的到期日被无视，回到硬凑生产日期的老路）",
+    file: "prototype/core.js",
+    from: "  const direct = validDirectExpiry(item.directExpiry);   // §6.1.6：单字段成组，直接参与取 min",
+    to:   "  const direct = null;   // §6.1.6：单字段成组，直接参与取 min"
+  },
+  {
+    id: "M157",
+    desc: "decorate 的 directBased 来源标注被写死为 false（§6.1.6：详情页/首页永远不标「到期日为直接填写」→ 来源不可见）",
+    file: "prototype/core.js",
+    from: "    openBased: eff && eff.source === \"open\", directBased: eff && eff.source === \"direct\" });",
+    to:   "    openBased: eff && eff.source === \"open\", directBased: false });"
+  },
+  {
+    id: "M158",
+    desc: "blankForm 漏掉 directExpiry 字段（§6.1.6：连续录入的第二件起表单缺直填字段 → 保存时读 undefined 被当未填）",
+    file: "prototype/core.js",
+    from: "           directExpiry:\"\", note:\"\", mode:\"shelf\", errors:{}, fromVoice:{} };",
+    to:   "           note:\"\", mode:\"shelf\", errors:{}, fromVoice:{} };"
+  },
+  {
+    id: "M159",
+    desc: "直填目标的日历也拒绝未来日期（§6.1.6：到期日本来就常是未来 → 用户选不了真实的「有效期至」）",
+    file: "prototype/index.html",
+    from: "    if (tgt !== \"expiryDate\" && iso > toISO(today())){ toast(\"不能选择未来日期\"); return; }",
+    to:   "    if (iso > toISO(today())){ toast(\"不能选择未来日期\"); return; }"
+  },
+  {
+    id: "M160",
+    desc: "自绘日历 ‹ › 翻页的年份下界从 1900 被放宽到 1800（§6.4：规格写死 1900 下界 → 翻到 1900 之前 = 可表示范围外的日期）",
+    file: "prototype/index.html",
+    from: "    if (nd.getFullYear() < 1900) nd = new Date(1900, 0, 1);",
+    to:   "    if (nd.getFullYear() < 1800) nd = new Date(1800, 0, 1);"
+  },
+  {
+    id: "M161",
+    desc: "doSave 的直填组成组判据被写死为 false（§6.1.6：仅直填的保存被「三组皆空」拦截 → 直填路径整体死掉，用户被迫硬凑生产日期）",
+    file: "prototype/index.html",
+    from: "  const hasDirect = !!(f.directExpiry && validDirectExpiry(f.directExpiry));",
+    to:   "  const hasDirect = false;"
+  },
+  {
+    id: "M162",
+    desc: "回访引导条的显示门槛从「曾录入 ≥ 1 件」抬到「≥ 2 件」（§5.1 F1.8：只录过 1 件就走的用户 —— 恰是最需要回访的那批 —— 看不到引导）",
+    file: "prototype/index.html",
+    from: "    ${EVER_ADDED > 0 && !FAV_HINT_OFF ? `",
+    to:   "    ${EVER_ADDED > 1 && !FAV_HINT_OFF ? `"
+  },
+  {
+    id: "M163",
+    desc: "引导条关闭位不落 true（§5.1 F1.8：点 × 后引导条仍反复出现 → 一次性引导变成永久骚扰，用户会当作 bug）",
+    file: "prototype/index.html",
+    from: "    FAV_HINT_OFF = true;",
+    to:   "    FAV_HINT_OFF = false;"
+  },
+  {
+    id: "M164",
+    desc: "工具箱页头丢了「设为默认」引导文案（§5.8 F8.1：新用户不知道「设为默认可跳过工具箱」→ 每次冷启动都多一跳，不报错、极难发现）",
+    file: "prototype/index.html",
+    from: "      <p class=\"sub\">挑一个开始用。设为默认后，下次打开就直接进它。</p>",
+    to:   "      <p class=\"sub\">挑一个开始用。</p>"
+  },
+  {
+    id: "M165",
+    desc: "toast 文案里渗进内部术语「台账」（§8.4 文案纪律：用户不知道自己的物品列表叫「台账」→ DoD 95 守卫必须抓出来）",
+    file: "prototype/index.html",
+    from: "    toast(\"已保存，继续录入下一件\");",
+    to:   "    toast(\"已保存到台账，继续录入下一件\");"
   }
 ];
 
