@@ -107,6 +107,43 @@ body{
   color:#fff;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 4px;border:2px solid var(--bg)
 }
 
+/* ---------- 工具箱（PRD §4.4 / §5.8）---------- */
+.toolshead{padding:20px 20px 4px}
+.toolshead h1{font-size:25px;font-weight:700;margin:0 0 7px;letter-spacing:.01em}
+.toolshead .sub{margin:0;font-size:13px;line-height:1.6;color:var(--text-sub)}
+.toollist{padding:14px 20px 26px;display:flex;flex-direction:column;gap:12px}
+.toolcard{
+  display:flex;align-items:center;gap:13px;padding:16px 17px;border-radius:var(--r-card);
+  background:var(--surface);box-shadow:var(--shadow);border:1px solid transparent;
+}
+.toolcard.clickable{cursor:pointer;min-height:44px}
+.toolcard.clickable:active{transform:scale(.994)}
+/* ⚠️ 占位工具 = **不可点** → 不能有 cursor:pointer，也不能有按下反馈（那会让人以为能点开） */
+.toolcard.planned{background:#FAFCFB;border:1px dashed var(--line-2);box-shadow:none;cursor:default}
+.toolicon{
+  width:46px;height:46px;border-radius:14px;background:var(--tag-bg);color:var(--primary-deep);
+  display:flex;align-items:center;justify-content:center;flex:0 0 auto;
+}
+.toolcard.planned .toolicon{background:var(--label-bg);color:var(--text-sub)}
+.toolbody{flex:1;min-width:0}
+.toolname{font-size:17px;font-weight:700;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.tooldesc{font-size:12.5px;color:var(--text-sub);margin-top:3px;line-height:1.45}
+.toolbadge{
+  font-size:11px;font-weight:600;color:var(--hint);background:var(--tag-bg);
+  border-radius:var(--r-pill);padding:3px 9px;letter-spacing:.02em;
+}
+.toolcard.planned .toolbadge{background:var(--label-bg);color:var(--text-sub)}
+.toolactions{display:flex;flex-direction:column;align-items:flex-end;gap:2px;flex:0 0 auto}
+.tooldf{
+  border:none;background:var(--tag-bg);color:var(--primary-deep);font-size:13px;font-weight:600;
+  padding:11px 14px;border-radius:var(--r-pill);cursor:pointer;font-family:inherit;white-space:nowrap;min-height:44px
+}
+.tooldf.isdef{background:var(--label-bg);color:var(--text-sub);cursor:default}
+.toolclear{
+  border:none;background:transparent;color:var(--text-sub);font-size:12.5px;font-weight:600;
+  padding:8px 4px;cursor:pointer;font-family:inherit;white-space:nowrap;min-height:44px
+}
+
 /* ---------- 统计卡 ---------- */
 .stats{display:flex;gap:11px;padding:2px 20px 22px}
 .stat{
@@ -480,8 +517,40 @@ const ICON = {
   box:'<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5 12 4l9 4.5v7L12 20l-9-4.5Z"/><path d="M3 8.5 12 13l9-4.5M12 13v7"/></svg>',
   filter:'<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16l-6.3 7.4V19l-3.4-1.8v-4.8Z"/></svg>',
   plusSm:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
-  checkBig:'<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8.2 12.2 2.6 2.6 5-5.2"/></svg>'
+  checkBig:'<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8.2 12.2 2.6 2.6 5-5.2"/></svg>',
+  wallet:'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7.6A2.6 2.6 0 0 1 5.6 5H18a2 2 0 0 1 2 2v.8"/><path d="M3 7.6V17a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-2.6"/><path d="M21 9.6h-4.2a2.4 2.4 0 0 0 0 4.8H21a1 1 0 0 0 1-1v-2.8a1 1 0 0 0-1-1Z"/></svg>',
+  hourglass:'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 3h11M6.5 21h11"/><path d="M7.6 3v3c0 2 4.4 4.4 4.4 5.8 0-1.4 4.4-3.8 4.4-5.8V3"/><path d="M7.6 21v-3c0-2 4.4-4.4 4.4-5.8 0 1.4 4.4 3.8 4.4 5.8v3"/></svg>'
 };
+
+/* ==================== 工具注册表（PRD §4.4.1）====================
+ * ⚠️ **内置常量**，不是用户数据 —— 不进本地存储、不进导出、不上报（§5.8 F8.1）。
+ *   它只回答「App 决定有哪些工具」，用户改不了它。
+ * ⚠️ **占位工具（status !== "live"）是可见但不可用的占位**（§5.8 F8.2）：
+ *   不可点、不能设为默认、必须标注「开发中」。
+ */
+const TOOLS = [
+  { id:"expiry",    name:"保质期管家", desc:"记下家里东西的到期日，之后自动帮你倒计时", status:"live" },
+  { id:"ledger",    name:"记账",       desc:"随手记一笔，月底知道钱都去哪了",             status:"planned" },
+  { id:"countdown", name:"倒计时",     desc:"给重要的日子倒数",                            status:"planned" }
+];
+/** 工具 id → 工具的首页路由（v1.0 只有保质期管家有自己的页面组） */
+const TOOL_PAGE = { expiry:"home" };
+function findTool(id){ return TOOLS.find(t => t.id === id) || null; }
+/**
+ * 解析「默认工具」—— **必须容错**（PRD §4.4.2 末行 / DoD 68②）：
+ * 值不存在 / 指向占位工具 → 一律按「未设默认」处理（返回 null）。
+ * ⚠️ 这条容错是**规格要求**，不是防御性编程 —— 脏值若被当成有效默认，
+ *   冷启动就会跳到一个**不存在或不可用**的工具上（用户看到空白页 = 以为 App 坏了）。
+ */
+function resolveDefaultTool(id){
+  const t = findTool(id);
+  return (t && t.status === "live") ? t.id : null;
+}
+function toolIcon(id){
+  if (id === "ledger") return ICON.wallet;
+  if (id === "countdown") return ICON.hourglass;
+  return ICON.clock;
+}
 
 /* ==================== 日期计算（纯函数） ==================== */
 const pad = n => String(n).padStart(2, "0");
@@ -649,6 +718,8 @@ const DEFAULTS = {
   dnd: false,
   analytics: true,
   continuousMode: true,
+  /** 默认工具 id（PRD §4.4.4）：null = 未设默认 → 冷启动进工具箱页 */
+  defaultTool: null,
   categories: [
     { id:"c_cos", name:"化妆品", def:true,  order:1 },
     { id:"c_food",name:"食品",   def:true,  order:2 },
@@ -761,10 +832,14 @@ function load(){
       continuousMode: parsed.continuousMode !== undefined ? parsed.continuousMode : DEFAULTS.continuousMode,
       categories: parsed.categories && parsed.categories.length ? parsed.categories : DEFAULTS.categories.map(c=>Object.assign({},c)),
       items: parsed.items,
-      // ⚠️ 这三个是**设备状态**、不在 DEFAULTS 里 → 不显式补齐就会缺键（§7.5 要求根对象恒为 11 键）
+      // ⚠️ 这三个是**设备状态**、不在 DEFAULTS 里 → 不显式补齐就会缺键（§7.5 要求根对象恒为 12 键）
       deviceId: parsed.deviceId || newDeviceId(),
       lastCategory: parsed.lastCategory !== undefined ? parsed.lastCategory : null,
-      lastShelfByCat: (parsed.lastShelfByCat && typeof parsed.lastShelfByCat === "object") ? parsed.lastShelfByCat : {}
+      lastShelfByCat: (parsed.lastShelfByCat && typeof parsed.lastShelfByCat === "object") ? parsed.lastShelfByCat : {},
+      // ⚠️ `defaultTool` 必须**过容错解析**（PRD §4.4.2 末行 / DoD 68②）：
+      //   脏值（不存在 / 指向占位工具）→ 归一化为 null，**不得**被当成有效默认。
+      //   归一化后写回存储即等于**顺手清掉脏值** —— 这是好事，不是副作用。
+      defaultTool: resolveDefaultTool(parsed.defaultTool)
     };
     const before = db.schemaVersion;
     migrate(db);
@@ -787,6 +862,10 @@ function load(){
     continuousMode: prefs.continuousMode !== undefined ? prefs.continuousMode : DEFAULTS.continuousMode,
     lastCategory: null,
     lastShelfByCat: {},
+    // ⚠️ 损坏重置后 `defaultTool` 归空（PRD §7.5）：
+    //   它**不进影子键**（与 lastCategory / lastShelfByCat 同类）→ 损坏后用户的默认工具选择会丢失，
+    //   后果 = 下次冷启动回工具箱页、用户重选一次。**不是数据丢失、不是隐私问题** —— 已知且可接受。
+    defaultTool: null,
     // ⚠️ **沿用旧 `deviceId`，不得重新生成**（技术官第十一轮 🟠-3 / DoD 64）：
     //   换新 ID = 同一台物理设备在后台变成「新设备」→ 北极星分母虚高 + D+7 分子丢失。
     deviceId: prefs.deviceId || newDeviceId(),
@@ -1142,6 +1221,69 @@ function cdHTML(d, st, muted){
   return `<div class="cd ${cdClass(st)} num${mc}">${d}<small>天</small></div>`;
 }
 
+/* ==================== 渲染：工具箱 ==================== */
+/**
+ * 工具箱页（PRD §5.8 F8）—— **项目的外层壳**。
+ * ⚠️ **它不渲染底部导航**（§4.3）：底部导航属于工具内，工具箱渲染出来会误导用户以为「首页」是全局的。
+ * ⚠️ **占位工具不渲染任何可点入口**（DoD 66②）：卡片上**没有** `data-act="open-tool"`，
+ *   「设为默认」也不给 —— 一个点了没反应的按钮 = 用户眼中的故障。
+ */
+function renderTools(){
+  const def = resolveDefaultTool(DB.defaultTool);
+  const cards = TOOLS.map(t => {
+    const planned = t.status !== "live";
+    const isDefault = !planned && t.id === def;
+    const actions = planned ? "" : (isDefault
+      ? `<span class="tooldf isdef">当前默认</span><button class="toolclear" data-act="clear-default">取消默认</button>`
+      : `<button class="tooldf" data-act="set-default" data-tool="${t.id}">设为默认</button>`);
+    return `<div class="toolcard ${planned ? "planned" : "clickable"}"${planned ? "" : ` data-act="open-tool" data-tool="${t.id}"`}>
+      <div class="toolicon">${toolIcon(t.id)}</div>
+      <div class="toolbody">
+        <div class="toolname">${t.name}${planned ? `<span class="toolbadge">开发中</span>` : ""}</div>
+        <div class="tooldesc">${t.desc}</div>
+      </div>
+      <div class="toolactions">${actions}</div>
+    </div>`;
+  }).join("");
+  VP.innerHTML = `
+    <div class="toolshead">
+      <h1>全部工具</h1>
+      <p class="sub">挑一个开始用。设为默认后，下次打开就直接进它。</p>
+    </div>
+    <div class="toollist">${cards}</div>`;
+  TAB.innerHTML = "";
+}
+
+/**
+ * 冷启动落点（PRD §4.4.2）—— **有默认工具就直接进它，否则进工具箱页**。
+ * ⚠️ 「进入过某工具」**不等于**「默认工具」：系统**不自动设默认**（§4.4.2 / DoD 68②）。
+ */
+function applyLanding(){
+  const def = resolveDefaultTool(DB.defaultTool);
+  UI.page = def ? (TOOL_PAGE[def] || "tools") : "tools";
+  return UI.page;
+}
+/**
+ * 进入保质期管家 —— 冷启动直达、也从工具箱点进来，走**同一条**路径（§5.8 F8.2）。
+ * ⚠️ 提醒扫描**只在进入工具时**做（§5.6）：工具箱页不属于任何工具，
+ *   在那儿弹「N 件物品即将到期」是**替另一个工具说话**（用户还没进那个工具）。
+ */
+function enterExpiryTool(){
+  const freshAlerts = scanAlerts();
+  const freshFinals = scanFinals();
+  UI.page = "home";
+  render();
+  trackHomeView();
+  if (freshFinals.length){
+    // 终局提示优先：用户曾「先别提醒」的物品真的过期了 —— 这是产品存在的理由，必须说出来
+    const f0 = freshFinals[0];
+    toast("「" + f0.name + "」已过期" + (freshFinals.length > 1 ? "，另有 " + (freshFinals.length - 1) + " 件也已过期" : ""));
+  } else if (freshAlerts.length && DB.notify && !inDND()){
+    const hasExpired = freshAlerts.some(f=>f.status === "expired");
+    toast(freshAlerts.length + " 件物品" + (hasExpired ? "已过期或即将到期" : "即将到期") + "，点右上角铃铛查看");
+  }
+}
+
 /* ==================== 渲染：首页 ==================== */
 function renderHome(){
   const total = DB.items.length;
@@ -1199,6 +1341,7 @@ function renderHome(){
 
   VP.innerHTML = `
     <div class="brandhead">
+      <button class="iconbtn plain" data-act="back" aria-label="返回全部工具">${ICON.back}</button>
       <div class="brandlogo">${ICON.clock}</div>
       <h1>保质期管家</h1>
       <button class="bell" data-act="bell">
@@ -1602,7 +1745,8 @@ function trackHomeView(){
   });
 }
 function render(){
-  if (UI.page === "home") renderHome();
+  if (UI.page === "tools") renderTools();
+  else if (UI.page === "home") renderHome();
   else if (UI.page === "add") renderAdd();
   else if (UI.page === "detail") renderDetail(UI.detailId);
   else if (UI.page === "settings") renderSettings();
@@ -1615,6 +1759,7 @@ function syncState(){
   if (typeof document === "undefined" || !document.body) return;
   const b = document.body;
   b.dataset.uiPage = UI.page;
+  b.dataset.uiDefaultTool = DB.defaultTool || "";
   b.dataset.uiCat = UI.catFilter;
   b.dataset.uiStatus = UI.statusFilter;
   b.dataset.uiItems = DB.items.length;
@@ -1667,7 +1812,36 @@ function handleAction(act, t, e){
     if (UI.page === "add" && UI.editingId){ UI.editingId = null; UI.form = blankForm(); go("home"); }
     else if (UI.page === "categories") go("settings");
     else if (UI.page === "detail") go("home");
+    // ⚠️ **工具首页的返回 = 回工具箱页**（PRD §4.3 / DoD 69②）：
+    //   工具首页是「工具内栈底」，但它的上一层是**工具箱**（项目的外层壳）。
+    //   改造前这里是「回首页」（自己到自己）= 语义上的无操作 → 用户在工具里出不去。
+    else if (UI.page === "home") go("tools");
     else go("home");
+    return;
+  }
+  // ---- 工具箱：进入工具 / 设置默认工具（PRD §5.8 F8.2 / F8.3）----
+  if (act === "open-tool"){
+    const tool = findTool(t.dataset.tool);
+    // ⚠️ **占位工具不可进入**（DoD 66②）：防御性判断 —— 卡片的 data-act 本来就不该渲染在占位工具上
+    if (!tool || tool.status !== "live") return;
+    enterExpiryTool();
+    return;
+  }
+  if (act === "set-default"){
+    // ⚠️ **占位工具不得被设为默认**（DoD 66③）：resolveDefaultTool 对占位工具返回 null
+    const id = resolveDefaultTool(t.dataset.tool);
+    if (!id) return;
+    DB.defaultTool = id;
+    if (!save(DB)) return;          // 写盘失败已由 save() 提示「保存失败，请重试」
+    render();
+    toast("已设为默认工具，下次打开直接进入");
+    return;
+  }
+  if (act === "clear-default"){
+    DB.defaultTool = null;
+    if (!save(DB)) return;
+    render();
+    toast("已取消默认，下次打开先进工具箱");
     return;
   }
   if (act === "bell"){ track("bell_click", { unread_count: unreadAlerts().length }); go("alerts"); return; }
@@ -2093,18 +2267,13 @@ function tickClock(){
 }
 fitPhone(); tickClock(); setInterval(tickClock, 20000);
 window.addEventListener("resize", fitPhone);
-/* 启动即全量扫描：记录已触发的提醒档位，并在合适时机给出聚合提示 */
-const freshAlerts = scanAlerts();
-const freshFinals = scanFinals();
-render();
-trackHomeView();
-if (freshFinals.length){
-  // 终局提示优先：用户曾「先别提醒」的物品真的过期了 —— 这是产品存在的理由，必须说出来
-  const f0 = freshFinals[0];
-  toast("「" + f0.name + "」已过期" + (freshFinals.length > 1 ? "，另有 " + (freshFinals.length - 1) + " 件也已过期" : ""));
-} else if (freshAlerts.length && DB.notify && !inDND()){
-  const hasExpired = freshAlerts.some(f=>f.status === "expired");
-  toast(freshAlerts.length + " 件物品" + (hasExpired ? "已过期或即将到期" : "即将到期") + "，点右上角铃铛查看");
+/* 冷启动落点（PRD §4.4.2）：**有默认工具就直接进它，否则进工具箱页** */
+if (applyLanding() === "tools"){
+  // 工具箱页：不上报 home_view、也不弹保质期管家的提醒（§5.8 F8.5）
+  render();
+} else {
+  // 进入保质期管家：启动即全量扫描，记录已触发的提醒档位，并在合适时机给出聚合提示（§5.6）
+  enterExpiryTool();
 }
 
 /* 暴露内部 API，供自动化自检（tools/selfcheck.js）在 Node 中直接调用验证 */
@@ -2120,7 +2289,7 @@ if (typeof window !== "undefined"){
     groupComplete, isHalfGroup, groupHasValue,
     migrate, exportPayload, newDeviceId, track, trackHomeView, EVENT_LOG, TRACK_OBS, SESSION_ID, DEMO_ENABLED,
     /** 测试缝：模拟冷启动（重新 load + 重渲染），用于断言「冷启动后界面长什么样」 */
-    reload(){ DB = load(); render(); return DB; },
+    reload(){ DB = load(); applyLanding(); render(); return DB; },
     /**
      * 测试缝：读写「曾成功录入件数」。
      * ⚠️ 它是**模块级变量**、跨用例常驻 —— 早前用例调过 doSave() 就会变正，
@@ -2129,7 +2298,8 @@ if (typeof window !== "undefined"){
      */
     get everAdded(){ return EVER_ADDED; },
     set everAdded(v){ EVER_ADDED = Number(v) || 0; },
-    render, renderHome, renderAdd, renderDetail, renderSettings, renderCategories, renderAlerts,
+    render, renderHome, renderAdd, renderDetail, renderSettings, renderCategories, renderAlerts, renderTools,
+    TOOLS, TOOL_PAGE, findTool, resolveDefaultTool, applyLanding, enterExpiryTool,
     escapeHTML, doSave, save, load, toast, handleAction, syncState, commit,
   };
 }

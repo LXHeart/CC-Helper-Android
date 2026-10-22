@@ -648,10 +648,10 @@ const MUTATIONS = [
   },
   {
     id: "M90",
-    desc: "§14.4 ① 把「实测是 20 处」改回「18 处」（漏算 2 处静默写盘 → 迁移清单照抄即漏改）",
+    desc: "§14.4 ① 把「实测是 22 处」改回「20 处」（漏算 2 处写盘调用点 → 迁移清单照抄即漏改）",
     file: "docs/PRD.md",
-    from: "   ⚠️ **实测是 20 处，不是「两处」**（技术官第十一轮 🔴-3；架构师第十二轮 🟠-3 修正为 20）：",
-    to:   "   ⚠️ **实测是 18 处，不是「两处」**（技术官第十一轮 🔴-3）："
+    from: "   ⚠️ **实测是 22 处，不是「两处」**（技术官第十一轮 🔴-3；架构师第十二轮 🟠-3 修正为 20；**工具箱改造后修正为 22**）：",
+    to:   "   ⚠️ **实测是 20 处，不是「两处」**（技术官第十一轮 🔴-3；架构师第十二轮 🟠-3 修正为 20）："
   },
   {
     id: "M91",
@@ -701,6 +701,49 @@ const MUTATIONS = [
     file: "prototype/index.html",
     from: '    id:"seed_" + batch + "_" + i,',
     to:   '    id:"seed_" + i,'
+  },
+  /* ---------- 工具箱架构（DoD 66–70）---------- */
+  {
+    id: "M98",
+    desc: "冷启动落点反了：有默认工具也进工具箱页（§4.4.2 / DoD 67③）",
+    file: "prototype/index.html",
+    from: '  UI.page = def ? (TOOL_PAGE[def] || "tools") : "tools";',
+    to:   '  UI.page = "tools";'
+  },
+  {
+    id: "M99",
+    desc: "占位工具变成可点（记账/倒计时能点开 + 不再标注开发中，DoD 66②）",
+    file: "prototype/index.html",
+    from: '    const planned = t.status !== "live";',
+    to:   '    const planned = false;'
+  },
+  {
+    id: "M100",
+    desc: "落盘时丢掉 defaultTool（界面说设了、下次冷启动又没了，DoD 67②）",
+    file: "prototype/index.html",
+    from: "function save(db, quiet){\n  DB = db;",
+    to:   "function save(db, quiet){\n  DB = db;\n  db = Object.assign({}, db); delete db.defaultTool;"
+  },
+  {
+    id: "M101",
+    desc: "工具首页的返回回到首页而不是工具箱页（用户在工具里出不去，DoD 69②）",
+    file: "prototype/index.html",
+    from: '    else if (UI.page === "home") go("tools");',
+    to:   '    else if (UI.page === "home") go("home");'
+  },
+  {
+    id: "M102",
+    desc: "defaultTool 脏值不归一化（指向占位工具也当有效默认 → 冷启动跳进不可用工具，DoD 68②）",
+    file: "prototype/index.html",
+    from: "      defaultTool: resolveDefaultTool(parsed.defaultTool)",
+    to:   "      defaultTool: parsed.defaultTool"
+  },
+  {
+    id: "M103",
+    desc: "defaultTool 被写进导出产物（设备状态混进业务数据，DoD 70①）",
+    file: "prototype/index.html",
+    from: "    categories: DB.categories, items: DB.items",
+    to:   "    categories: DB.categories, items: DB.items, defaultTool: DB.defaultTool"
   }
 ];
 

@@ -1,0 +1,2309 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CC Helper · 保质期管家高保真原型 v1.0</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#F4F8F5; --bg2:#EDF3EF;
+  --surface:#FFFFFF;
+  --primary:#3F8265; --primary-deep:#2F7350; --primary-grad:linear-gradient(135deg,#3F8265,#2F7350);
+  --tag-bg:#E8F2EC; --label-bg:#EFF3F0; --label-fg:#4E5F57;
+  --text:#1F2D26; --text-2:#3E5148; --text-sub:#5E6E65; --hint:#4C7561;
+  --danger:#C0392B; --danger-bg:#FDEBE8;
+  --warn:#96601C; --warn-bg:#FDF2E2;
+  --ok:#2E6B4E; --ok-bg:#E8F3EC;
+  --line:#EEF2EF; --line-2:#E6ECE8;
+  /* ⚠️ **输入控件边界专用 token**（白底 3.03:1，WCAG 1.4.11 非文本对比度 ≥3:1）：
+     输入框/下划线是「用户只能靠它认出这是个可输入的东西」的唯一线索，必须 ≥3:1；
+     纯装饰性分隔线（行分割线、Tab 上边框、pill 计数描边）不在此列 —— 那些控件本身有文字标签。 */
+  --line-input:#789686;   /* ⚠️ 原 #7D9B8B 在 .row.active 底色 #FAFCFB 上仅 2.94:1（不达 3:1）→
+                            白底上是 3.03 达标，但**只在白底上验会漏掉这一处**。
+                            压深一档后：on #FAFCFB = 3.13 / on #FFFFFF = 3.23（两处都达标）。 */
+  --r-card:20px; --r-chip:12px; --r-pill:999px;
+  --shadow:0 4px 18px rgba(31,58,45,.06);
+  --shadow-lg:0 18px 44px rgba(24,48,38,.16);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",-apple-system,"Segoe UI",sans-serif;
+  background:#EDE9E2;
+  color:var(--text);
+  height:100vh;overflow:hidden;
+  display:flex; align-items:center; justify-content:center;
+  padding:24px;
+  -webkit-font-smoothing:antialiased;
+}
+.num{font-family:"Outfit",sans-serif;font-variant-numeric:tabular-nums}
+
+/* ---------- 舞台：整体缩放，保证手机壳完整可见且页面永不滚动 ---------- */
+.stage{display:flex;align-items:center;justify-content:center;gap:36px;max-width:100%}
+.stage-info{max-width:330px;flex:0 0 auto}
+@media (max-width:960px){
+  .stage{flex-direction:column;gap:18px;justify-content:flex-start;overflow-y:auto;height:100%}
+  .stage-info{order:2;max-width:390px}
+}
+
+/* ---------- 舞台说明 ---------- */
+.stage-info{max-width:340px;padding-top:8px}
+.stage-info h1{font-size:19px;margin:0 0 6px;letter-spacing:-.01em}
+.stage-info .sub{font-size:13px;color:#7a6f60;line-height:1.6;margin:0 0 22px}
+.legend{background:#fff;border-radius:14px;padding:16px 18px;box-shadow:0 6px 22px rgba(60,50,30,.07);font-size:12.5px;color:#6b6255;line-height:1.85}
+.legend b{display:block;color:#3a342b;font-size:13px;margin-bottom:8px;letter-spacing:.02em}
+.legend i{font-style:normal;display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:1px}
+.dot-ok{background:#2E6B4E}.dot-warn{background:#96601C}.dot-dg{background:#C0392B}.dot-pr{background:#3F8265}
+.legend hr{border:0;border-top:1px solid #EFE9DF;margin:12px 0}
+.legend .k{color:#9a9184}
+
+/* ---------- 手机 ---------- */
+.phone{
+  width:390px;height:844px;background:#0d1512;border-radius:52px;padding:12px;
+  box-shadow:0 34px 70px rgba(20,35,28,.35), 0 0 0 2px rgba(255,255,255,.06) inset;
+  position:relative;flex:0 0 auto;
+  zoom:var(--scale,1);
+}
+.screen{
+  width:100%;height:100%;border-radius:41px;overflow:hidden;position:relative;
+  background:linear-gradient(180deg,var(--bg) 0%,var(--bg2) 100%);
+  display:flex;flex-direction:column;
+}
+.notch{position:absolute;top:0;left:50%;transform:translateX(-50%);width:150px;height:30px;background:#0d1512;border-radius:0 0 20px 20px;z-index:60;pointer-events:none}
+.statusbar{
+  height:52px;flex:0 0 52px;display:flex;align-items:center;justify-content:space-between;
+  padding:0 26px;font-size:14px;font-weight:600;color:var(--text);z-index:50;position:relative;
+}
+.statusbar .right{display:flex;gap:6px;align-items:center;opacity:.85}
+.statusbar svg{display:block}
+.viewport{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding-bottom:8px}
+.viewport::-webkit-scrollbar{width:0}
+
+/* ---------- 顶栏 ---------- */
+.appbar{
+  display:flex;align-items:center;gap:12px;padding:6px 20px 14px;position:sticky;top:0;
+  background:linear-gradient(180deg,var(--bg) 72%,rgba(244,248,245,0));z-index:20;
+}
+.appbar .title{flex:1;text-align:center;font-size:19px;font-weight:700;letter-spacing:.01em}
+.iconbtn{
+  width:44px;height:44px;border-radius:50%;border:none;background:rgba(255,255,255,.75);
+  display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--text);flex:0 0 auto;
+  box-shadow:0 2px 8px rgba(31,58,45,.05);
+}
+.iconbtn.plain{background:transparent;box-shadow:none}
+.textbtn{
+  border:none;background:transparent;color:var(--primary-deep);font-size:16px;font-weight:600;
+  cursor:pointer;padding:12px 8px;font-family:inherit;min-height:44px;
+}
+.brandhead{display:flex;align-items:center;gap:12px;padding:10px 20px 16px}
+.brandlogo{
+  width:42px;height:42px;border-radius:50%;background:var(--tag-bg);display:flex;align-items:center;justify-content:center;color:var(--primary-deep);flex:0 0 auto
+}
+.brandhead h1{font-size:25px;font-weight:700;margin:0;letter-spacing:.01em;flex:1}
+.bell{position:relative;width:44px;height:44px;border:none;background:transparent;cursor:pointer;color:var(--text-2);display:flex;align-items:center;justify-content:center}
+.dotbadge{
+  position:absolute;top:4px;right:3px;min-width:17px;height:17px;border-radius:9px;background:var(--danger);
+  color:#fff;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 4px;border:2px solid var(--bg)
+}
+
+/* ---------- 工具箱（PRD §4.4 / §5.8）---------- */
+.toolshead{padding:20px 20px 4px}
+.toolshead h1{font-size:25px;font-weight:700;margin:0 0 7px;letter-spacing:.01em}
+.toolshead .sub{margin:0;font-size:13px;line-height:1.6;color:var(--text-sub)}
+.toollist{padding:14px 20px 26px;display:flex;flex-direction:column;gap:12px}
+.toolcard{
+  display:flex;align-items:center;gap:13px;padding:16px 17px;border-radius:var(--r-card);
+  background:var(--surface);box-shadow:var(--shadow);border:1px solid transparent;
+}
+.toolcard.clickable{cursor:pointer;min-height:44px}
+.toolcard.clickable:active{transform:scale(.994)}
+/* ⚠️ 占位工具 = **不可点** → 不能有 cursor:pointer，也不能有按下反馈（那会让人以为能点开） */
+.toolcard.planned{background:#FAFCFB;border:1px dashed var(--line-2);box-shadow:none;cursor:default}
+.toolicon{
+  width:46px;height:46px;border-radius:14px;background:var(--tag-bg);color:var(--primary-deep);
+  display:flex;align-items:center;justify-content:center;flex:0 0 auto;
+}
+.toolcard.planned .toolicon{background:var(--label-bg);color:var(--text-sub)}
+.toolbody{flex:1;min-width:0}
+.toolname{font-size:17px;font-weight:700;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.tooldesc{font-size:12.5px;color:var(--text-sub);margin-top:3px;line-height:1.45}
+.toolbadge{
+  font-size:11px;font-weight:600;color:var(--hint);background:var(--tag-bg);
+  border-radius:var(--r-pill);padding:3px 9px;letter-spacing:.02em;
+}
+.toolcard.planned .toolbadge{background:var(--label-bg);color:var(--text-sub)}
+.toolactions{display:flex;flex-direction:column;align-items:flex-end;gap:2px;flex:0 0 auto}
+.tooldf{
+  border:none;background:var(--tag-bg);color:var(--primary-deep);font-size:13px;font-weight:600;
+  padding:11px 14px;border-radius:var(--r-pill);cursor:pointer;font-family:inherit;white-space:nowrap;min-height:44px
+}
+.tooldf.isdef{background:var(--label-bg);color:var(--text-sub);cursor:default}
+.toolclear{
+  border:none;background:transparent;color:var(--text-sub);font-size:12.5px;font-weight:600;
+  padding:8px 4px;cursor:pointer;font-family:inherit;white-space:nowrap;min-height:44px
+}
+
+/* ---------- 统计卡 ---------- */
+.stats{display:flex;gap:11px;padding:2px 20px 22px}
+.stat{
+  flex:1;min-height:44px;border-radius:18px;padding:16px 10px;text-align:center;cursor:pointer;border:2px solid transparent;
+  transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease;
+}
+.stat:active{transform:scale(.97)}
+.stat.expired{background:var(--danger-bg);color:var(--danger)}
+.stat.expiring{background:var(--warn-bg);color:var(--warn)}
+.stat.normal{background:var(--ok-bg);color:var(--ok)}
+.stat.on{border-color:currentColor}
+.stat .n{font-size:32px;font-weight:700;line-height:1.1}
+.stat .t{font-size:12.5px;margin-top:5px;font-weight:500}
+/* ⚠️ 0 值数字**不要用 opacity 降透明** —— opacity 作用在「已与卡底混合」的元素上，
+   4.7:1 会被打到 1.9:1（PRD §11 要求正文 ≥ 4.5:1）。改为中性灰换色：
+   #5E6E65 在三种卡底上的对比度 = 4.68 / 4.87 / 4.74，全部达标。 */
+.stat .n.zero{opacity:1;color:var(--text-sub)}
+
+/* ---------- 区块 ---------- */
+.sec{padding:0 20px 24px}
+.sechead{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:12px}
+.sechead h2{font-size:16.5px;font-weight:700;margin:0;letter-spacing:.01em}
+.sechead .hint{font-size:12.5px;color:var(--hint)}
+
+.chips{display:flex;gap:9px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{
+  border:1px solid var(--line-2);background:#fff;color:var(--text-2);border-radius:var(--r-chip);
+  padding:9px 17px;font-size:14px;white-space:nowrap;cursor:pointer;font-family:inherit;
+  transition:all .16s ease;min-height:44px;display:flex;align-items:center;
+}
+.chip.on{background:var(--primary);border-color:var(--primary);color:#fff;font-weight:600}
+.chip.dashed{border:1.5px dashed #7E9A8C;color:var(--primary-deep);background:rgba(232,242,236,.45)}
+
+/* ---------- 物品卡 ---------- */
+.items{display:flex;flex-direction:column;gap:13px}
+.item{
+  background:var(--surface);border-radius:var(--r-card);padding:18px 20px;box-shadow:var(--shadow);
+  display:flex;align-items:center;gap:14px;cursor:pointer;border:none;width:100%;text-align:left;
+  font-family:inherit;transition:transform .16s ease,box-shadow .16s ease;
+}
+.item:active{transform:scale(.985);box-shadow:0 2px 10px rgba(31,58,45,.05)}
+.item .body{flex:1;min-width:0}
+/* PRD §5.1 F1.4：19px / 700 / **最多 2 行**，超出省略。
+   原实现是 18px + `nowrap` 单行 → 30 字商品名必然被截成「云南白药膏复方云南白药…」，后半段永远看不到。 */
+.item .nm{font-size:19px;font-weight:700;margin:0 0 9px;letter-spacing:.01em;line-height:1.35;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
+.item .meta{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.item .cap{font-size:12.5px;color:var(--text-sub);margin:0}
+.item.muted{opacity:.55}
+.hintlink{display:block;background:transparent;border:none;padding:0 0 10px;font-family:inherit;font-size:12.5px;
+  color:var(--primary-deep);cursor:pointer;text-align:left;text-decoration:underline;min-height:44px}
+/* ⚠️ 这个类**原来叫 .btn-ghost**，与下面「详情页删除按钮」的 .btn-ghost 重名 ——
+   CSS 级联让后者全量覆盖前者，「完成并返回首页」被渲染成红色危险按钮。
+   现在拆开：.btn-wide = 添加页次级大按钮；.btn-ghost = 详情页删除（危险）。 */
+.btn-wide{display:block;width:calc(100% - 40px);margin:-14px 20px 26px;height:48px;border:none;background:transparent;
+  color:var(--text-2);font-family:inherit;font-size:15px;font-weight:600;cursor:pointer}
+.tag{background:var(--label-bg);color:var(--label-fg);font-size:12px;padding:3px 10px;border-radius:8px;font-weight:500;display:inline-block}
+/* 标记类信息（示例 / 已停止提醒 / 已处理）与「实体内容」（分类标签）语义相反 → 用虚线描边区分形状，
+   不新增色值、不影响对比度达标（PRD §5.1 / §8.2） */
+/* 描边色 #7E9A8C：白底对比度 3.05:1（图形元素 ≥ 3:1）——
+   原用 --line-2 #E6ECE8 只有 1.20:1，虚线框几乎看不见，「形状差异」等于没有 */
+.tagmark{background:transparent;border:1px dashed #7E9A8C;color:var(--text-sub);font-size:12px;padding:3px 10px;border-radius:8px;font-weight:500;display:inline-block}
+.item .right{text-align:right;flex:0 0 auto}
+.item .abody{flex:1;min-width:0;background:none;border:none;padding:0;text-align:left;font-family:inherit;color:inherit;cursor:pointer}
+.ackbtn{margin-top:9px;padding:11px 14px;font-size:13px;min-height:44px;display:flex;align-items:center;justify-content:center}
+.ackdone{margin-top:9px;font-size:12px;color:var(--text-sub);opacity:.85}
+.item .cd{font-size:26px;font-weight:700;line-height:1.05;color:var(--ok)}
+.item .cd small{font-size:14px;font-weight:600;margin-left:2px}
+.item .cd.warn{color:var(--warn)}.item .cd.dg{color:var(--danger)}
+.item .cd.muted{color:var(--text-sub)}
+.badge{font-size:12px;padding:4px 11px;border-radius:var(--r-pill);display:inline-block;font-weight:500}
+/* ⚠️ `margin-top:9px` 只对「右侧列里的徽标」做垂直对齐 —— 它是**全局类**时，
+   详情页 `.metaline`（元信息行）里的 badge 也吃到 → 那一行被压低 4.5px、与同行文字错位。
+   → 限定到 `.item .right .badge`，并给 `.metaline .badge` 显式归零（交互师第十轮 🟡-2）。 */
+.item .right .badge{margin-top:9px}
+.metaline .badge{margin-top:0}
+.badge.ok{background:var(--ok-bg);color:var(--ok)}
+.badge.warn{background:var(--warn-bg);color:var(--warn)}
+.badge.dg{background:var(--danger-bg);color:var(--danger)}
+/* 「已处理」= 归档，不是「还新鲜/还安全」→ 中性灰，不复用 --ok 绿 */
+.badge.handled{background:#F1F3F2;color:#5E6E65}
+
+/* ---------- TabBar ---------- */
+.tabbar{
+  flex:0 0 84px;display:flex;align-items:center;justify-content:space-around;
+  background:rgba(255,255,255,.94);backdrop-filter:blur(14px);
+  border-top:1px solid var(--line-2);position:relative;
+}
+.tab{
+  flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;border:none;background:none;
+  color:var(--text-sub);font-size:11.5px;cursor:pointer;font-family:inherit;padding:8px 0;height:66px;
+}
+.tab.on{color:var(--primary-deep);font-weight:600}
+.fabslot{flex:0 0 84px;display:flex;justify-content:center}
+.fab{
+  width:58px;height:58px;border-radius:50%;border:none;background:var(--primary-grad);color:#fff;
+  margin-top:-26px;cursor:pointer;box-shadow:0 10px 22px rgba(79,154,118,.42);
+  display:flex;align-items:center;justify-content:center;transition:transform .16s ease;
+}
+.fab:active{transform:scale(.92)}
+
+/* ---------- 表单 ---------- */
+.formcard{background:var(--surface);border-radius:18px;overflow:hidden;box-shadow:var(--shadow);margin:0 20px 16px}
+.row{padding:15px 18px;border-bottom:1px solid var(--line-input);display:flex;align-items:center;gap:12px}
+.row:last-child{border-bottom:none}
+.row .lab{font-size:15.5px;font-weight:600;flex:0 0 auto;min-width:76px}
+.row .req{color:var(--danger);margin-left:2px}
+.row .val{margin-left:auto;color:var(--text-sub);font-size:15px;text-align:right;display:flex;align-items:center;gap:8px}
+.row .val input{
+  border:none;background:transparent;text-align:right;font-size:15px;color:var(--text);font-family:inherit;
+  outline:none;width:170px;padding:4px 0;
+}
+.row .val input::placeholder{color:#67756D}
+/* ⚠️ **焦点必须可见**：`outline:none` 抹掉了浏览器默认焦点环，
+   必须有等价的 `:focus` 补偿 —— 否则移动端用户不知道该点哪，外接键盘/低视力用户完全无法定位焦点。
+   PRD §8.2 承诺「聚焦时主色边框 + 2px 外发光」，这里落地为 2px 主色 outline + 2px 偏移。 */
+.row .val input:focus{outline:2px solid var(--primary);outline-offset:2px;border-radius:6px}
+.row.active{background:#FAFCFB}
+.err{font-size:12px;color:var(--danger);padding:0 18px 10px;display:none}
+.err.show{display:block}
+
+/* ---------- 日期选择器 ---------- */
+.datebtn{
+  border:none;background:transparent;font-family:inherit;font-size:15px;color:var(--text);
+  cursor:pointer;padding:4px 0;text-align:right;min-height:44px;
+}
+.datebtn.placeholder{color:var(--text-sub)}
+.row .val .datebtn{flex:1}
+.cal{
+  background:#FAFCFB;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:12px 14px 14px;
+  animation:calIn .18s ease;
+}
+@keyframes calIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:translateY(0)}}
+.cal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.cal-title{font-size:15px;font-weight:600}
+.cal-nav{
+  width:44px;height:44px;border-radius:50%;border:none;background:#fff;color:var(--primary-deep);
+  font-size:20px;line-height:1;cursor:pointer;font-family:inherit;box-shadow:0 1px 4px rgba(31,58,45,.08);
+}
+.cal-wd,.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+.cal-wd span{text-align:center;font-size:11.5px;color:var(--text-sub);padding:3px 0}
+/* ⚠️ 类名必须与 HTML 输出一致（HTML 用 `cd-cell`）。
+   此前这里写的是 `.cal-cell` → 与 HTML 的 `cd-cell` 脱钩，**整块日历样式是死代码**：
+   未来日期不置灰、选中日无绿底、空白格不隐藏、格子非 1:1 —— PRD §8.2 与 DoD 39 全部不成立。
+   自检新增断言：CSS 选择器与 HTML 类名必须对得上（只查「HTML 里有这个类名」会漏）。 */
+/* ⚠️ `aspect-ratio:1` + `min-height:44px` 会把 44px 最小高度**传递到宽度轴**（min-width:auto），
+   格子实为 44×44 → 7 列 320px 溢出容器 298px 达 22px，最右一列被裁 8px。
+   宽度交给网格轨道（40.86px），高度保 44px；圆角改 12px，避免 40.86×44 的椭圆。 */
+.cd-cell{
+  width:100%;min-height:44px;border:none;background:transparent;font-family:inherit;font-size:13.5px;color:var(--text);
+  border-radius:12px;cursor:pointer;display:flex;align-items:center;justify-content:center;
+}
+.cd-cell:hover{background:var(--tag-bg)}
+.cd-cell.blank{visibility:hidden}
+.cd-cell.dis{color:#B4C2BA;cursor:not-allowed}
+.cd-cell.dis:hover{background:transparent}
+.cd-cell.on{background:var(--primary);color:#fff;font-weight:700}
+.cal-foot{display:flex;justify-content:space-between;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.cal-today,.cal-cancel{
+  border:none;background:transparent;font-family:inherit;font-size:13.5px;cursor:pointer;padding:4px 8px;border-radius:8px;
+  min-height:44px;display:flex;align-items:center;justify-content:center;
+}
+.cal-today{color:var(--primary-deep);font-weight:600}
+.cal-cancel{color:var(--text-sub)}
+
+.chipselect{display:flex;flex-wrap:wrap;gap:11px;padding:2px 20px 4px}
+.cselect{
+  border:1.5px solid var(--line-2);background:#fff;border-radius:14px;padding:11px 20px;font-size:15px;
+  color:var(--text-2);cursor:pointer;font-family:inherit;position:relative;transition:all .16s ease;
+  min-height:44px;display:flex;align-items:center;
+}
+.cselect.on{border-color:var(--primary);background:var(--tag-bg);color:var(--primary-deep);font-weight:600}
+.cselect.on::after{
+  content:"";position:absolute;top:-8px;right:-8px;width:20px;height:20px;border-radius:50%;
+  background:var(--primary) url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'><polyline points='20 6 9 17 4 12'/></svg>") center/11px no-repeat;
+  border:2px solid #fff;
+}
+.cselect.dashed{border:1.5px dashed #7E9A8C;color:var(--primary-deep);background:rgba(232,242,236,.45)}
+
+.expand{
+  margin:0 20px 18px;min-height:44px;border-radius:16px;background:var(--tag-bg);padding:16px 18px;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;gap:8px;color:var(--primary-deep);
+  font-size:15px;font-weight:600;border:none;width:calc(100% - 40px);font-family:inherit;
+}
+.expand .plus{font-size:17px;line-height:1}
+.expandbody{display:none;margin:0 20px 18px}
+.expandbody.open{display:block}
+
+.seg{display:inline-flex;background:#EDF1EE;border-radius:999px;padding:4px;gap:2px}
+/* padding 11px 16px 时，3 单位分段宽 150px + input 78px + gap 8px = 236px > 值列可用 202px
+   → 溢出卡片 16px、右端被裁。压到 11px 10px（3 段 114px）+ input 70px = 192px ✓
+   热区仍由 min-height:44px 保证不变。 */
+.seg button{
+  border:none;background:transparent;font-family:inherit;font-size:14px;color:var(--text-2);
+  padding:11px 10px;border-radius:999px;cursor:pointer;transition:all .16s ease;
+  min-height:44px;display:flex;align-items:center;justify-content:center;
+}
+.seg button.on{background:#fff;color:var(--text);font-weight:600;box-shadow:0 2px 6px rgba(31,58,45,.12)}
+
+.btn-primary{
+  display:block;width:calc(100% - 40px);margin:6px 20px 26px;height:56px;border:none;border-radius:var(--r-pill);
+  background:var(--primary-grad);color:#fff;font-size:17px;font-weight:700;cursor:pointer;font-family:inherit;
+  box-shadow:0 8px 20px rgba(79,154,118,.28);transition:transform .16s ease,opacity .16s ease;
+}
+.btn-primary:active{transform:scale(.985)}
+.btn-primary:disabled{opacity:.4;box-shadow:none}
+/* 危险按钮：描边 #F3CFCA（PRD §8.2 原先只写了文字色，描边色在原型里压根不存在） */
+.btn-ghost{
+  display:block;width:calc(100% - 40px);margin:0 20px 12px;height:50px;border-radius:var(--r-pill);
+  border:1px solid #D4786B;background:#fff;color:var(--danger);font-size:15.5px;font-weight:600;cursor:pointer;font-family:inherit;
+}
+
+/* ---------- 详情 ---------- */
+.detailcard{
+  background:var(--surface);border-radius:24px;margin:0 20px 18px;padding:26px 20px 22px;text-align:center;
+  box-shadow:var(--shadow);
+}
+.ring{position:relative;width:172px;height:172px;margin:0 auto 14px}
+.ring svg{transform:rotate(-90deg);display:block}
+.ring .in{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.ring .big{font-size:44px;font-weight:700;line-height:1;color:var(--ok)}
+.ring .big.dg{color:var(--danger)}.ring .big.warn{color:var(--warn)}
+.ring .big small{font-size:16px;font-weight:600;margin-left:3px}
+.ring .cap{font-size:12.5px;color:var(--text-sub);margin-top:6px}
+.kvlist{background:var(--surface);border-radius:18px;margin:0 20px 18px;box-shadow:var(--shadow);overflow:hidden}
+.kv{display:flex;justify-content:space-between;gap:16px;padding:13px 18px;border-bottom:1px solid var(--line);font-size:14.5px;min-height:44px}
+.kv:last-child{border-bottom:none}
+.kv .k{color:var(--text-sub)}
+.kv .v{color:var(--text-2);font-weight:500;text-align:right}
+/* ⚠️ 折叠态隐私摘要是**长文本**：右对齐 + 6 行 = 极难读（交互师第十一轮 🟠-3）→ 改左对齐 */
+.kv .v.left{text-align:left;font-weight:400;line-height:1.55}
+/* 隐私可展开详情：承诺句解决「用户信不信」，可展开详情解决「用户能不能核对」（§14.3 / DoD 51） */
+.privacy-detail{padding:4px 18px 14px;border-bottom:1px solid var(--line)}
+.pd{margin-top:10px}
+.pd-t{font-size:13px;font-weight:700;color:var(--text);margin-bottom:3px}
+.pd-b{font-size:12.5px;line-height:1.6;color:var(--text-2)}
+.pd-b b{color:var(--text);font-weight:700}
+.note{
+  margin:0 20px 18px;background:var(--warn-bg);border-radius:14px;padding:12px 16px;
+  font-size:13px;color:var(--warn);display:flex;gap:8px;align-items:flex-start;line-height:1.5;
+}
+.metaline{margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.emptytxt{text-align:center;color:var(--text-sub);font-size:14px;padding:40px 20px}
+.emptytxt .big{margin:0 auto 14px;width:64px;height:64px;border-radius:50%;background:#E8F2EC;
+  display:flex;align-items:center;justify-content:center;color:var(--primary-deep)}
+.emptytxt .big svg{width:30px;height:30px}
+.emptytxt .t1{font-size:15px;color:var(--text-2);font-weight:600;margin:0 0 6px}
+.emptytxt .t2{font-size:13px;line-height:1.6;margin:0 0 18px}
+.emptytxt .go{
+  display:inline-flex;align-items:center;gap:6px;height:44px;padding:0 20px;border-radius:var(--r-pill);
+  border:1px solid #7D9B8B;background:#fff;color:var(--primary-deep);font-family:inherit;font-size:14px;
+  font-weight:600;cursor:pointer;
+}
+
+/* ---------- 设置 ---------- */
+.setgroup{background:var(--surface);border-radius:18px;margin:0 20px 16px;box-shadow:var(--shadow);overflow:hidden}
+.setrow{display:flex;align-items:center;gap:12px;padding:15px 18px;border-bottom:1px solid var(--line)}
+/* 标签 + 控件并排放不下时（如阈值分段控件 282px > 内容宽 290px-12px gap），
+   自由空间为负 → .t 被压到 min-content，说明文字竖排成每行 2.6 个字、行高涨到 238px。
+   .stack 让说明独占一行、控件独占一行均分。 */
+.setrow.stack{flex-wrap:wrap}
+.setrow.stack .t{flex:1 1 100%}
+.setrow.stack .seg{width:100%;justify-content:space-between}
+.setrow.stack .seg button{flex:1}
+.setrow:last-child{border-bottom:none}
+.setrow .t{flex:1}
+.setrow .t .n{font-size:15px;font-weight:500}
+.setrow .t .d{font-size:12.5px;color:var(--text-sub);margin-top:3px}
+/* ⚠️ **如实告知**的三条说明用 12.5px 灰字 → 视觉权重过低、读不到（交互师第十一轮 🟡-1）
+   → 加 .warn 变体（用 --text-2，更深且不加粗，保持 12.5px 不喧宾夺主） */
+.setrow .t .d.warn{color:var(--text-2)}
+/* ⚠️ 文字块变高后，右侧按钮会**浮在文字块正中**（align-items:center）→ 顶部对齐 */
+.setrow.tall{align-items:flex-start}
+.setrow.tall .pill-cnt{margin-top:0}
+.switch{width:48px;height:28px;border-radius:999px;background:#DCE3DE;position:relative;cursor:pointer;border:none;flex:0 0 auto;transition:background .2s}
+/* 开关本体 28px 高 < 44px：用伪元素把热区撑到 44px（不改视觉尺寸） */
+.switch::after{content:"";position:absolute;left:-8px;right:-8px;top:-8px;bottom:-8px}
+.switch.on{background:var(--primary)}
+.switch i{position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .2s ease;box-shadow:0 1px 4px rgba(0,0,0,.16)}
+.switch.on i{transform:translateX(20px)}
+
+/* ---------- 弹层 ---------- */
+.mask{position:absolute;inset:0;background:rgba(20,35,28,.42);z-index:80;display:none;align-items:center;justify-content:center;padding:30px}
+.mask.open{display:flex}
+.modal{background:#fff;border-radius:20px;width:100%;padding:22px 20px 16px;box-shadow:var(--shadow-lg);animation:pop .18s ease}
+@keyframes pop{from{transform:scale(.94);opacity:0}to{transform:scale(1);opacity:1}}
+.modal h3{margin:0 0 8px;font-size:17px}
+.modal p{margin:0 0 16px;font-size:14px;color:var(--text-sub);line-height:1.6}
+.modal input{width:100%;border:1px solid var(--line-input);border-radius:12px;padding:12px 14px;font-size:15px;font-family:inherit;outline:none;margin-bottom:16px}
+.modal input:focus{border-color:var(--primary);outline:2px solid var(--primary);outline-offset:1px}
+.modal .acts{display:flex;gap:10px}
+.modal .acts button{flex:1;height:46px;border-radius:var(--r-pill);border:none;font-family:inherit;font-size:15px;font-weight:600;cursor:pointer}
+.m-cancel{background:#F1F5F2;color:var(--text-2)}
+.m-ok{background:var(--primary);color:#fff}
+.m-ok.dg{background:var(--danger)}
+
+.toast{
+  position:absolute;left:50%;bottom:104px;transform:translateX(-50%) translateY(12px);
+  background:rgba(24,40,32,.9);color:#fff;font-size:13.5px;padding:11px 18px;border-radius:12px;
+  z-index:90;opacity:0;transition:all .22s ease;pointer-events:none;white-space:nowrap;max-width:88%;
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+.pill-cnt{background:#fff;border:1px solid var(--line-2);border-radius:var(--r-pill);padding:11px 18px;font-size:13.5px;color:var(--text-2);font-family:inherit;cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:center}
+.pill-cnt.on{background:var(--primary);border-color:var(--primary);color:#fff}
+
+.sectitle{font-size:13px;color:var(--text-sub);padding:2px 22px 9px;font-weight:600;letter-spacing:.03em}
+</style>
+</head>
+<body>
+
+<div class="stage">
+<div class="stage-info">
+  <h1>CC Helper · 保质期管家高保真原型</h1>
+  <p class="sub">v1.0 单文件交互原型。所有日期计算、状态判定、筛选、增删改、阈值联动均为真实逻辑实现，可直接点击体验完整闭环。</p>
+  <div class="legend">
+    <b>状态色标</b>
+    <i class="dot-ok"></i>时间充足（剩余 &gt; 阈值）<br>
+    <i class="dot-warn"></i>即将到期（0 ≤ 剩余 ≤ 阈值）<br>
+    <i class="dot-dg"></i>已到期（剩余 &lt; 0）<br>
+    <hr>
+    <b>可交互区域</b>
+    ① 顶栏铃铛 → 提醒中心<br>
+    ② 统计卡 → 按状态筛选<br>
+    ③ 分类 Chip → 按分类筛选<br>
+    ④ 物品卡 → 物品详情<br>
+    ⑤ 中央 + → 添加物品<br>
+    ⑥ 详情页 → 编辑 / 删除<br>
+    ⑦ 设置 → 阈值、提醒、导出、清空<br>
+    <hr>
+    <b>提示</b>
+    <span class="k">把"即将到期"阈值改成 3 天，可以立刻看到统计卡与列表状态标签重新计算。</span>
+  </div>
+</div>
+
+<div class="phone">
+  <div class="screen" id="screen">
+    <div class="notch"></div>
+    <div class="statusbar">
+      <span class="num" id="clock">9:41</span>
+      <span class="right">
+        <svg width="17" height="11" viewBox="0 0 17 11" fill="currentColor"><rect x="0" y="7" width="3" height="4" rx="1"/><rect x="4.5" y="5" width="3" height="6" rx="1"/><rect x="9" y="2.5" width="3" height="8.5" rx="1"/><rect x="13.5" y="0" width="3" height="11" rx="1"/></svg>
+        <svg width="16" height="11" viewBox="0 0 16 12" fill="currentColor"><path d="M8 10.5 6.2 8.7a2.6 2.6 0 0 1 3.6 0L8 10.5ZM4.2 6.7 2.8 5.3a7.3 7.3 0 0 1 10.4 0l-1.4 1.4a5.3 5.3 0 0 0-7.6 0Zm-2.8-2.8L0 2.5a11.3 11.3 0 0 1 16 0l-1.4 1.4a9.3 9.3 0 0 0-13.2 0Z"/></svg>
+        <svg width="25" height="12" viewBox="0 0 25 12" fill="none"><rect x=".6" y=".6" width="20" height="10.8" rx="3" stroke="currentColor" stroke-opacity=".4"/><rect x="2.2" y="2.2" width="14" height="7.6" rx="1.8" fill="currentColor"/><path d="M22.5 4v4a2.2 2.2 0 0 0 0-4Z" fill="currentColor" fill-opacity=".45"/></svg>
+      </span>
+    </div>
+    <div class="viewport" id="viewport"></div>
+    <div id="tabbar-slot"></div>
+    <div class="mask" id="mask"><div class="modal" id="modal"></div></div>
+    <div class="toast" id="toast"></div>
+  </div>
+</div>
+</div>
+
+<script>
+/* ==================== 常量与工具 ==================== */
+const LS_KEY = "shelf-life-manager-v1";
+const DAY_MS = 86400000;
+
+const ICON = {
+  clock:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.2 1.9"/></svg>',
+  back:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 19 8 12l7-7"/></svg>',
+  bell:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8.6a6 6 0 1 0-12 0c0 6-2.4 7.4-2.4 7.4h16.8S18 14.6 18 8.6Z"/><path d="M13.7 19.6a2 2 0 0 1-3.4 0"/></svg>',
+  cal:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
+  plus:'<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+  home:'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.4 12 3l9 7.4V20a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 20Z"/><path d="M9.5 21.5v-8h5v8"/></svg>',
+  sliders:'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 8h10M18 8h2M4 16h4M12 16h8"/><circle cx="16" cy="8" r="2.1"/><circle cx="10" cy="16" r="2.1"/></svg>',
+  check:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>',
+  warn:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 8.5v5M12 17h.01"/><circle cx="12" cy="12" r="9"/></svg>',
+  box:'<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5 12 4l9 4.5v7L12 20l-9-4.5Z"/><path d="M3 8.5 12 13l9-4.5M12 13v7"/></svg>',
+  filter:'<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16l-6.3 7.4V19l-3.4-1.8v-4.8Z"/></svg>',
+  plusSm:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+  checkBig:'<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8.2 12.2 2.6 2.6 5-5.2"/></svg>',
+  wallet:'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7.6A2.6 2.6 0 0 1 5.6 5H18a2 2 0 0 1 2 2v.8"/><path d="M3 7.6V17a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-2.6"/><path d="M21 9.6h-4.2a2.4 2.4 0 0 0 0 4.8H21a1 1 0 0 0 1-1v-2.8a1 1 0 0 0-1-1Z"/></svg>',
+  hourglass:'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 3h11M6.5 21h11"/><path d="M7.6 3v3c0 2 4.4 4.4 4.4 5.8 0-1.4 4.4-3.8 4.4-5.8V3"/><path d="M7.6 21v-3c0-2 4.4-4.4 4.4-5.8 0 1.4 4.4 3.8 4.4 5.8v3"/></svg>'
+};
+
+/* ==================== 工具注册表（PRD §4.4.1）====================
+ * ⚠️ **内置常量**，不是用户数据 —— 不进本地存储、不进导出、不上报（§5.8 F8.1）。
+ *   它只回答「App 决定有哪些工具」，用户改不了它。
+ * ⚠️ **占位工具（status !== "live"）是可见但不可用的占位**（§5.8 F8.2）：
+ *   不可点、不能设为默认、必须标注「开发中」。
+ */
+const TOOLS = [
+  { id:"expiry",    name:"保质期管家", desc:"记下家里东西的到期日，之后自动帮你倒计时", status:"live" },
+  { id:"ledger",    name:"记账",       desc:"随手记一笔，月底知道钱都去哪了",             status:"planned" },
+  { id:"countdown", name:"倒计时",     desc:"给重要的日子倒数",                            status:"planned" }
+];
+/** 工具 id → 工具的首页路由（v1.0 只有保质期管家有自己的页面组） */
+const TOOL_PAGE = { expiry:"home" };
+function findTool(id){ return TOOLS.find(t => t.id === id) || null; }
+/**
+ * 解析「默认工具」—— **必须容错**（PRD §4.4.2 末行 / DoD 68②）：
+ * 值不存在 / 指向占位工具 → 一律按「未设默认」处理（返回 null）。
+ * ⚠️ 这条容错是**规格要求**，不是防御性编程 —— 脏值若被当成有效默认，
+ *   冷启动就会跳到一个**不存在或不可用**的工具上（用户看到空白页 = 以为 App 坏了）。
+ */
+function resolveDefaultTool(id){
+  const t = findTool(id);
+  return (t && t.status === "live") ? t.id : null;
+}
+function toolIcon(id){
+  if (id === "ledger") return ICON.wallet;
+  if (id === "countdown") return ICON.hourglass;
+  return ICON.clock;
+}
+
+/* ==================== 日期计算（纯函数） ==================== */
+const pad = n => String(n).padStart(2, "0");
+const toISO = d => d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+const fromISO = s => { const [y,m,d] = s.split("-").map(Number); return new Date(y, m-1, d); };
+const today = () => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate()); };
+const addDays = (d, n) => { const r = new Date(d.getFullYear(), d.getMonth(), d.getDate()); r.setDate(r.getDate() + n); return r; };
+const daysBetween = (a, b) => Math.round((fromISO(toISO(b)) - fromISO(toISO(a))) / DAY_MS);
+
+function addMonths(d, m){
+  const day = d.getDate();
+  const r = new Date(d.getFullYear(), d.getMonth() + m, 1);
+  const last = new Date(r.getFullYear(), r.getMonth() + 1, 0).getDate();
+  r.setDate(Math.min(day, last));
+  return r;
+}
+function addYears(d, y){
+  const day = d.getDate();
+  const r = new Date(d.getFullYear() + y, d.getMonth(), 1);
+  const last = new Date(r.getFullYear(), r.getMonth() + 1, 0).getDate();
+  r.setDate(Math.min(day, last));
+  return r;
+}
+/** 按保质期单位计算到期日（月末对齐） */
+function calcExpiry(prodISO, value, unit){
+  const d = fromISO(prodISO);
+  if (!value || value <= 0) return null;
+  let r = null;
+  if (unit === "y") r = addYears(d, value);
+  else if (unit === "m") r = addMonths(d, value);
+  else r = addDays(d, value);
+  // 防御：超大值会越界成 Invalid Date，进而 toISO 出 "NaN-NaN-NaN" 并被持久化
+  if (!r || isNaN(r.getTime())) return null;
+  return r;
+}
+/** 开封后可用至 */
+function calcOpenExpiry(openISO, months){
+  if (!openISO || !months || months <= 0) return null;
+  return addMonths(fromISO(openISO), months);
+}
+/** 统一取开封后可用至（支持"月"与"天"两种单位） */
+function openExpiryOf(item){
+  if (!item.openDate) return null;
+  const n = Number(item.openVal || 0);
+  if (!n || n <= 0) return null;
+  if (item.openUnit === "d") return addDays(fromISO(item.openDate), n);
+  return calcOpenExpiry(item.openDate, n);
+}
+/** 最终到期日 = min(保质期到期, 开封后可用至) */
+function effectiveExpiry(item){
+  const shelf = item.prod ? calcExpiry(item.prod, Number(item.shelfVal||0), item.shelfUnit || "d") : null;
+  const open  = openExpiryOf(item);
+  if (shelf && open) return open <= shelf ? { date: open, source: "open" } : { date: shelf, source: "shelf" };
+  if (open) return { date: open, source: "open" };
+  if (shelf) return { date: shelf, source: "shelf" };
+  return null;
+}
+const statusOf = (days, threshold) => days < 0 ? "expired" : days <= threshold ? "expiring" : "normal";
+/**
+ * 提醒档位（PRD §5.6 / §7.4）：同一物品同一档位只提醒一次
+ *   T{阈值} = 阈值档（阈值可调，故必须带值：T7 / T15 / T30）
+ *   3 / 1 / 0 = 倒计时里程碑      E = 已过期
+ * 判据用「区间」而非「点集」：剩余天数 ≤ 档位值即视为到达该档位，
+ * 跨档打开（5 天 → 1 天）不再漏掉中间档位。
+ * 返回顺序为「最紧迫在前」。
+ */
+function reachedBuckets(days, threshold){
+  const list = [];
+  if (days < 0){ list.push("E"); return list; }
+  if (days <= 0) list.push("0");
+  if (days <= 1) list.push("1");
+  if (days <= 3) list.push("3");
+  if (days <= threshold) list.push("T" + threshold);
+  return list;
+}
+/** 当前档位 = 最紧迫的已到达档位；空串 = 未到任何提醒档位 */
+const alertBucket = (days, threshold) => reachedBuckets(days, threshold)[0] || "";
+/**
+ * 位集合判读：**必须用分隔符集合匹配，不能用 indexOf 子串匹配**。
+ * 子串匹配会让 "T15" 命中 "1"、"T30" 命中 "3" 与 "0"，
+ * 导致 1/3/0 里程碑提醒被静默吞掉——一次修改废掉三个功能，
+ * 且症状是「提醒不出现」而非报错，验收阶段极难归因。
+ */
+const hasBit = (bits, ch) => {
+  if (bits == null || bits === "") return false;
+  return String(bits).split("|").includes(ch);
+};
+/** 往位集合追加一个位（幂等） */
+const addBit = (bits, ch) => hasBit(bits, ch) ? (bits || "") : (bits ? bits + "|" + ch : ch);
+function fmtRemain(days){
+  if (days === null || days === undefined) return "日期无效";
+  if (days < 0) return "已过期 " + Math.abs(days) + " 天";
+  if (days === 0) return "今天到期";
+  if (days >= 365){ const y = Math.floor(days / 365); const r = days % 365; return r ? y + " 年 " + r + " 天" : y + " 年"; }
+  return days + " 天";
+}
+function fmtShelf(v, u){ return v + (u === "y" ? " 年" : u === "m" ? " 月" : " 天"); }
+
+/* ==================== 数据 ==================== */
+/**
+ * 构建期常量：示例数据入口。评审/演示包 = true；**正式包编译期改为 false**（入口根本不渲染）。
+ * 这是 PRD §5.5「示例数据靠构建期隔离，不靠运行时过滤」的落地方式 —— 正式用户不可能存在示例物品。
+ */
+const DEMO_ENABLED = true;
+/**
+ * 匿名设备标识（PRD §12）：首次启动本地生成的随机串。
+ * 只存本地、不关联任何个人信息、不采集任何其他数据 —— 作用是**去重**，不是识别。
+ */
+function newDeviceId(){
+  let s = "";
+  try{
+    if (typeof crypto !== "undefined" && crypto.getRandomValues){
+      s = Array.from(crypto.getRandomValues(new Uint8Array(4))).map(b => b.toString(16).padStart(2,"0")).join("");
+    } else { s = Math.random().toString(16).slice(2,10); }
+  }catch(e){ s = Math.random().toString(16).slice(2,10); }
+  return "d-" + String(s).slice(0,8).padEnd(8,"0");
+}
+/** 埋点事件日志：原型侧留痕供自检断言，小程序端转发给 wx.reportEvent（无需自建后端）
+ *  ⚠️ 官方 `wx.reportAnalytics` 自基础库 2.31.1 起**停止维护** → 一律用 `wx.reportEvent`（PRD §12） */
+const EVENT_LOG = [];
+/** 测试缝：每次**实际发出**的上报里观测到的埋点开关状态（与对象身份无关）。
+ *  ⚠️ 为什么要有它（测试官第十一轮 🔴R-1）：
+ *   只监视「某一个对象的 analytics 属性」时，**整体替换 DB 对象**就能绕过监视器 →
+ *   「临时放开开关再改回来」的旁路实现会漏网。
+ *   这里每次都读**当前** DB → 与对象身份无关 → 整体替换也抓得住。 */
+const TRACK_OBS = [];
+const SESSION_ID = "s-" + Math.random().toString(16).slice(2,10);
+function track(name, data, opts){
+  // 用户关闭「使用数据」→ 不上报任何事件（设置页可开关，隐私透明度的实质手段）
+  // ⚠️ `analytics_toggle` 是**唯一例外**：它必须照发（否则后台无从知道该设备已退出，
+  //   §1.5 北极星会把它判成「没回来」）→ 用**旁路开关** `opts.force` 跳过本判断，
+  //   **绝不临时改 DB.analytics**（改用户的真实状态去凑一次上报 = 隐私承诺被自己弄假）。
+  if (!(opts && opts.force) && DB && DB.analytics === false) return;
+  // ⚠️ **数据未就绪一律不上报**（技术官第十轮 🟡-3）——
+  //   原实现兜底成 `"d-unknown"`：**所有设备**的这条事件都用同一个值上报 →
+  //   后台按 `device_id` 去重时它们被**聚合成一台设备** →
+  //   北极星（§1.5）按 `device_id` 关联首次录入与 D+7 回访 → **分母被污染**（几十台设备算成 1 台）。
+  //   → 宁可不报（少一条事件），也不污染口径。
+  const devId = DB && DB.deviceId;
+  if (!devId) return;
+  // ⚠️ **测试缝：记录本次上报时观测到的埋点开关状态**（测试官第十一轮 🔴R-1）——
+  //   「临时放开开关再改回来」的旁路实现，会让上报瞬间 `DB.analytics === true`，
+  //   而上报结束后的最终值是用户刚选的那个 → **两者必须相等**。
+  //   这条观测**与对象身份无关**（每次都读当前 DB）→ 整体替换 DB 也抓得住。
+  TRACK_OBS.push({ name: name, analytics: DB ? DB.analytics : undefined });
+  const payload = Object.assign({
+    session_id: SESSION_ID,
+    device_id: devId,   // ⚠️ 禁上报 null（后台属性类型只有字符/整数，§12）
+    item_count: DB ? DB.items.filter(x => x.demo !== true).length : 0   // 剔除 demo（§1.5 北极星口径）
+  }, data || {});
+  // ⚠️ `analytics_toggle`（「我关掉了」这条）**不得带台账件数** ——
+  //   否则「关闭后不再上报台账件数」这句对外承诺是**假的**：
+  //   **关闭这一次恰恰报了台账件数**。
+  //   排除一台设备只需要 `device_id`（§12 的事件表里 analytics_toggle 也只列了 enabled）。
+  if (opts && opts.omitItemCount) delete payload.item_count;
+  EVENT_LOG.push(Object.assign({ name:name, ts:Date.now() }, payload));
+  // ⚠️ `wx.reportEvent` 无 success/fail/complete 回调（fire-and-forget，失败零通知）——
+  // 这个 try/catch 只挡得住「接口不存在 / 基础库过低」，**挡不住真实上报失败**（§12）
+  try{ if (typeof wx !== "undefined" && wx && wx.reportEvent) wx.reportEvent(name, payload); }catch(e){}
+}
+const DEFAULTS = {
+  schemaVersion: 2,
+  threshold: 7,
+  notify: true,
+  dnd: false,
+  analytics: true,
+  continuousMode: true,
+  /** 默认工具 id（PRD §4.4.4）：null = 未设默认 → 冷启动进工具箱页 */
+  defaultTool: null,
+  categories: [
+    { id:"c_cos", name:"化妆品", def:true,  order:1 },
+    { id:"c_food",name:"食品",   def:true,  order:2 },
+    { id:"c_med", name:"药品",   def:true,  order:3 }
+  ],
+  items: []
+};
+let DB = null;
+/** 曾成功录入的件数（**只增不减**）。
+ *  用途：区分「从来就没有过物品」与「有过、后来被删光了」两种空态 ——
+ *  后者最常见（手动删除），若一律显示「你什么都没有」，用户会以为自己把数据删错了。 */
+let EVER_ADDED = 0;
+
+/**
+ * 数据版本迁移（PRD §5.7 v1 → v2）。
+ * ⚠️ **迁移脚本的触发条件就是版本号变化** —— 不 bump schemaVersion，它就是死代码，
+ * 老用户会静默降级（老 alerted="T" 认不出新档位、老 ack="0" 让「先别提醒」全部失效、角标全亮）。
+ */
+/**
+ * §7.1 组判据 —— **唯一一份**（原型 / 迁移 / 自检都调它）。
+ * ⚠️ 此前有三份互不相同的写法（migrate 一份、自检 DoD 22 一份、DoD 45 一份），
+ * 判据一不一致就会出现「原型没错、断言变红」。规则只应该存在一份。
+ */
+function groupComplete(dateStr, val){
+  if (!dateStr) return false;
+  const n = Number(val);
+  return Number.isFinite(n) && Number.isInteger(n) && n > 0;   // §7.1：正整数
+}
+/**
+ * 半组 = 语义歧义（有日期无期限 / 有期限无日期），必须拒绝。
+ * ⚠️ 判据不是「日期有无 XOR 组是否完整」—— 那样会漏掉「有期限无日期」（两边都是 false，异或为 false）。
+ * 正确判据：**一组是半组 ⟺ 它不完整，且它的两个字段里至少有一个携带信息**。
+ *   {prod:"2026-01-01", shelfVal:1.5} → 不完整（1.5 非正整数）但有日期 → 半组 ✓
+ *   {prod:"", shelfVal:10}           → 不完整但有期限        → 半组 ✓
+ *   {prod:"", shelfVal:""}           → 两字段皆空            → **不是半组**（惰性记录，合法）✓
+ */
+function groupHasValue(val){
+  if (val === "" || val === null || val === undefined) return false;
+  const n = Number(val);
+  return Number.isFinite(n) && n > 0;
+}
+function isHalfGroup(it){
+  const shelfHasDate = String(it.prod || "") !== "";
+  const shelfHasVal  = groupHasValue(it.shelfVal);
+  const shelfHalf = !groupComplete(it.prod, it.shelfVal) && (shelfHasDate || shelfHasVal);
+  const openHasDate = String(it.openDate || "") !== "";
+  const openHasVal  = groupHasValue(it.openVal);
+  const openHalf = !groupComplete(it.openDate, it.openVal) && (openHasDate || openHasVal);
+  return shelfHalf || openHalf;
+}
+function migrate(db){
+  const v = Number(db.schemaVersion) || 1;
+  if (v < 2){
+    const th = Number(db.threshold) || DEFAULTS.threshold;
+    for (const it of db.items){
+      // 旧档位编码是裸 "T"（不带阈值值）→ 换成带阈值值的 "T{threshold}"
+      if (typeof it.alerted === "string" && it.alerted){
+        it.alerted = it.alerted.split("|").map(tok => tok === "T" ? ("T" + th) : tok).join("|");
+      }
+      // 旧 ack（档位集合字符串）→ 新 ackAt（物品级时间戳）；缺失则不写 = 未确认
+      if (!("ackAt" in it)){
+        if (it.ack) it.ackAt = Date.now();
+        delete it.ack;
+      }
+      if (typeof it.demo !== "boolean") it.demo = false;
+      // 半组必须**整组清空**，不能只清数值 —— 否则仍是「有日期无期限」的非法半组，违反 §7.1 组约束
+      if (!groupComplete(it.prod, it.shelfVal)){ it.prod = ""; it.shelfVal = ""; }
+      if (!groupComplete(it.openDate, it.openVal)){ it.openDate = ""; it.openVal = ""; }
+      if (!it.shelfUnit) it.shelfUnit = "m";
+      if (!it.openUnit) it.openUnit = "m";
+    }
+    db.schemaVersion = 2;
+  }
+  if (!db.deviceId) db.deviceId = newDeviceId();
+  return db;
+}
+function load(){
+  let parsed = null, raw = null, corrupted = false;
+  try{
+    raw = localStorage.getItem(LS_KEY);
+    if (raw) parsed = JSON.parse(raw);
+  }catch(e){ console.warn("读取本地数据失败:", e && e.message); corrupted = true; }
+  // 读偏好影子键（PRD §7.5）：恢复用户的隐私选择（**两条路径都要读**）
+  let prefs = {};
+  try{ prefs = JSON.parse(localStorage.getItem(LS_KEY + "_prefs") || "{}") || {}; }catch(e){}
+  // ⚠️ **合法 JSON ≠ 合法数据库**：结构错（items 不是数组等）同样是「数据损坏」，
+  // 必须走同一条兜底路径（留副本 + 提示），不能静默清空用户真实台账（PRD §6.5 / DoD 20）
+  if (!corrupted && raw){
+    const structurallyBad = !(parsed && typeof parsed === "object" && !Array.isArray(parsed)
+      && Array.isArray(parsed.items)
+      && (parsed.categories === undefined || Array.isArray(parsed.categories)));
+    if (structurallyBad) corrupted = true;
+  }
+  if (!corrupted && parsed && Array.isArray(parsed.items)){
+    // 「曾录入件数」**只在主键有效时恢复**：数据损坏被重置（§6.5 / DoD 20）≠「用户删光了」——
+    //   此时对用户说「你删掉了 N 件物品」，是**把用户没做过的事说成他做过**。
+    EVER_ADDED = Number(prefs.everAdded) || 0;
+    // ⚠️ **白名单合并**，不是整体搬 parsed ——
+    //   导出产物比存储多一个 `exportedAt`（§7.5：导出不进存储、存储也不进导出），
+    //   而 DoD 22 要求「导出产物可被本应用原样读回」→ 回读时 parsed 里带着 exportedAt。
+    //   若用 `Object.assign({}, DEFAULTS, parsed, …)` 整体搬，根对象就变成 **12 键**，
+    //   「恒为 11 键」这条不变量变成**按路径而异**的伪不变量：
+    //   任何按主键键集做判断的迁移/校验实现，都会在导出回读这条路上踩空。
+    const db = {
+      schemaVersion: parsed.schemaVersion !== undefined ? parsed.schemaVersion : DEFAULTS.schemaVersion,
+      threshold: parsed.threshold !== undefined ? parsed.threshold : DEFAULTS.threshold,
+      notify: parsed.notify !== undefined ? parsed.notify : DEFAULTS.notify,
+      dnd: !!parsed.dnd,
+      analytics: parsed.analytics !== undefined ? parsed.analytics : DEFAULTS.analytics,
+      continuousMode: parsed.continuousMode !== undefined ? parsed.continuousMode : DEFAULTS.continuousMode,
+      categories: parsed.categories && parsed.categories.length ? parsed.categories : DEFAULTS.categories.map(c=>Object.assign({},c)),
+      items: parsed.items,
+      // ⚠️ 这三个是**设备状态**、不在 DEFAULTS 里 → 不显式补齐就会缺键（§7.5 要求根对象恒为 12 键）
+      deviceId: parsed.deviceId || newDeviceId(),
+      lastCategory: parsed.lastCategory !== undefined ? parsed.lastCategory : null,
+      lastShelfByCat: (parsed.lastShelfByCat && typeof parsed.lastShelfByCat === "object") ? parsed.lastShelfByCat : {},
+      // ⚠️ `defaultTool` 必须**过容错解析**（PRD §4.4.2 末行 / DoD 68②）：
+      //   脏值（不存在 / 指向占位工具）→ 归一化为 null，**不得**被当成有效默认。
+      //   归一化后写回存储即等于**顺手清掉脏值** —— 这是好事，不是副作用。
+      defaultTool: resolveDefaultTool(parsed.defaultTool)
+    };
+    const before = db.schemaVersion;
+    migrate(db);
+    if (db.schemaVersion !== before){ try{ localStorage.setItem(LS_KEY, JSON.stringify(db)); }catch(e){} }
+    return db;
+  }
+  // ⚠️ **恢复用户的关键选择**（PRD §7.5 / DoD 58）—— 主键坏了不等于用户的选择作废。
+  //   尤其 `analytics`：它是隐私开关，静默复位为「开启」= 用户在不知情下重新开始上报。
+  // 损坏重置 / 首次启动：都不是「用户删光了」→ 第三种空态不适用
+  EVER_ADDED = 0;
+  const fresh = {
+    schemaVersion: DEFAULTS.schemaVersion,
+    // ⚠️ `threshold` 是影子键里**唯一的闭集字段**（3/7/15/30）——
+    //   不校验的话，脏值（"abc" / -5 / 60）会被写回主键并**固化**：
+    //   "abc" → 统计卡合计 1 ≠ 台账 3 件（物品凭空消失）；60 → 设置页四个按钮**全部未选中**。
+    threshold: [3,7,15,30].indexOf(prefs.threshold) >= 0 ? prefs.threshold : DEFAULTS.threshold,
+    notify: prefs.notify !== undefined ? prefs.notify : DEFAULTS.notify,
+    dnd: prefs.dnd !== undefined ? prefs.dnd : DEFAULTS.dnd,
+    analytics: prefs.analytics !== undefined ? prefs.analytics : DEFAULTS.analytics,
+    continuousMode: prefs.continuousMode !== undefined ? prefs.continuousMode : DEFAULTS.continuousMode,
+    lastCategory: null,
+    lastShelfByCat: {},
+    // ⚠️ 损坏重置后 `defaultTool` 归空（PRD §7.5）：
+    //   它**不进影子键**（与 lastCategory / lastShelfByCat 同类）→ 损坏后用户的默认工具选择会丢失，
+    //   后果 = 下次冷启动回工具箱页、用户重选一次。**不是数据丢失、不是隐私问题** —— 已知且可接受。
+    defaultTool: null,
+    // ⚠️ **沿用旧 `deviceId`，不得重新生成**（技术官第十一轮 🟠-3 / DoD 64）：
+    //   换新 ID = 同一台物理设备在后台变成「新设备」→ 北极星分母虚高 + D+7 分子丢失。
+    deviceId: prefs.deviceId || newDeviceId(),
+    categories: DEFAULTS.categories.map(c=>Object.assign({},c)),
+    items: []
+  };
+  // 读取失败或结构不合法：损坏内容另存一份供事后诊断，再重置为空白，**且必须让用户知道**（PRD §6.5 / §11）
+  if (corrupted){
+    try{ localStorage.setItem(LS_KEY + "_corrupted", raw || ""); }catch(e){}
+  }
+  try{ localStorage.setItem(LS_KEY, JSON.stringify(fresh)); }catch(e){}
+  // ⚠️ **首次启动 / 重置后也要把 `deviceId` 落进影子键**（测试官第十二轮 🟠R-3）——
+  //   否则「用户**还没保存过任何东西**」这个窗口里影子键里**没有** deviceId →
+  //   一旦主键损坏，`prefs.deviceId || newDeviceId()` 会**生成一个新 ID** →
+  //   同一台物理设备在后台变成「新设备」→ 北极星分母虚高 + D+7 分子丢失（DoD 64）。
+  try{ localStorage.setItem(LS_KEY + "_prefs", JSON.stringify({
+    analytics: fresh.analytics !== false,
+    continuousMode: fresh.continuousMode !== false,
+    notify: fresh.notify !== false,
+    dnd: !!fresh.dnd,
+    threshold: fresh.threshold,
+    everAdded: 0,
+    deviceId: fresh.deviceId
+  })); }catch(e){}
+  if (corrupted) setTimeout(() => toast("数据读取异常，已重置"), 0);
+  return fresh;
+}
+function save(db, quiet){
+  DB = db;
+  // ⚠️ **主键先写、影子键后写**（PRD §7.5）——
+  //   影子键的作用是「主键整份坏掉时把用户的关键选择救回来」，它是**兜底**不是真相源。
+  //   若影子键先写：主键写盘失败时影子键已是新值、主键还是旧值 → 两者**不一致** →
+  //   重启后读主键 = 用户刚做的选择被**静默丢弃**（对「关闭埋点」就是隐私问题；
+  //   对 `everAdded` 则是空态谎报「你删掉了 1 件物品」—— 一个从未成功保存过任何东西的用户）。
+  //   主键先写则失败时两者都保持旧值 → 一致 → 用户被正确告知「保存失败，请重试」。
+  try{ localStorage.setItem(LS_KEY, JSON.stringify(db)); }
+  catch(e){
+    console.warn("保存失败:", e && e.message);
+    if (!quiet) toast("保存失败，请重试");   // 写盘失败不能静默：否则界面显示已保存、重启数据消失
+    return false;
+  }
+  // **偏好影子键**（PRD §7.5）：主键写成功后再写；它失败**不影响**本次保存（主键才是真相源）。
+  //   没有它：一次存储损坏 = 用户在不知情下重新开始上报（`DB.analytics === false` 的门，undefined ≠ false → 继续上报）。
+  try{ localStorage.setItem(LS_KEY + "_prefs", JSON.stringify({
+    analytics: db.analytics !== false,
+    continuousMode: db.continuousMode !== false,
+    notify: db.notify !== false,
+    dnd: !!db.dnd,
+    threshold: db.threshold,
+    everAdded: EVER_ADDED,
+    // ⚠️ **`deviceId` 必须在影子键里**（技术官第十一轮 🟠-3 / DoD 64）：
+    //   主键整份损坏时若重新生成 ID → 同一台物理设备在后台变成「新设备」→
+    //   北极星分母虚高 + D+7 分子丢失（该设备的首次录入与 D+7 事件关联不上 → 判成流失）。
+    deviceId: db.deviceId
+  })); }catch(e){}
+  return true;
+}
+/**
+ * 用户可见的写操作统一入口：**落盘失败就回滚，且绝不谎报成功**（PRD §6.5 / DoD 60）。
+ * ⚠️ 此前 17 处保存调用里**只有 2 处**检查了返回值（表单保存路径）——
+ *   设置页与提醒中心的整类写操作在写盘失败时都会**同时**弹
+ *   「保存失败，请重试」和「已删除 / 已清空 / 已关闭使用数据统计」——
+ *   两条**互相矛盾**的提示，且界面显示的状态与落盘状态不一致（重启回弹）。
+ *   对「关闭埋点」尤其严重：**用户最敏感的那句承诺变成假的**，
+ *   而且用户再点一次会把它**打开**（变成撤销而不是重试）。
+ *
+ * @param apply  改动内存并落盘；返回 false 表示落盘失败（失败提示已由 save() 给出）
+ * @param okMsg  成功提示（落盘失败时**不会出现**）；可以是字符串或函数
+ * @param snap   可选：内存快照（调用方须在**任何改动之前**取；默认在 apply 前取）
+ */
+function commit(apply, okMsg, snap){
+  const s = (snap !== undefined) ? snap : JSON.stringify(DB);
+  // ⚠️ **`EVER_ADDED` 是模块级变量、**不在根对象里** → `JSON.stringify(DB)` 的快照**覆盖不到它**
+  //   （技术官第十一轮 🟠-4）→ 回滚必须**单独快照这个计数**，
+  //   否则写盘失败 → 内存计数变了、磁盘影子键还是旧值 → 两侧不一致
+  //   （空态第 ② 种的「曾录入件数」与磁盘对不上）。
+  const everBefore = EVER_ADDED;
+  if (!apply()){ DB = JSON.parse(s); EVER_ADDED = everBefore; return false; }   // 回滚 → 界面与落盘保持一致
+  if (typeof okMsg === "function") toast(okMsg());
+  else if (okMsg) toast(okMsg);
+  return true;
+}
+/**
+ * 导出产物（PRD §5.7 / §7.3）：顶层键集合**恰好**是 8 键
+ * {schemaVersion, exportedAt, threshold, notify, dnd, analytics, categories, items}，与本地存储同构 → 可直接回导。
+ * ⚠️ 别把 `analytics` 漏掉（DoD 43）：漏了 → 备份恢复会把用户关闭的「使用数据」静默复位为开启。
+ * 紧凑 JSON（不加缩进）：剪贴板方案下体积直接可感知。
+ */
+function exportPayload(){
+  return JSON.stringify({
+    schemaVersion: DB.schemaVersion || DEFAULTS.schemaVersion,
+    exportedAt: new Date().toISOString(),
+    threshold: DB.threshold, notify: DB.notify, dnd: DB.dnd,
+    analytics: DB.analytics !== false,   // 必须导出：否则备份恢复会把用户的「关闭埋点」静默复位
+    categories: DB.categories, items: DB.items
+  });
+}
+
+/* ---------- 种子数据：与参考图对齐（22 药品 / 10 化妆品，剩余天数精确） ---------- */
+/**
+ * 反解起始日期 d，使 calcExpiry(d, val, unit) === target。
+ * 到期日关于生产日期是"非递减"的（月末 clamp 会造成平台期），
+ * 因此用线性扫描找第一个精确命中，避免迭代修正时来回震荡。
+ */
+function solveBack(target, val, unit){
+  const t = fromISO(toISO(target));
+  const base = unit === "y" ? addYears(t, -val) : unit === "m" ? addMonths(t, -val) : addDays(t, -val);
+  for (let k = 0; k <= 60; k++){
+    const cand = addDays(base, -k);
+    const ex = calcExpiry(toISO(cand), val, unit);
+    if (toISO(ex) === toISO(t)) return toISO(cand);
+  }
+  return toISO(base);
+}
+function solveProd(targetDays, shelfVal, shelfUnit){
+  return solveBack(addDays(today(), targetDays), shelfVal, shelfUnit);
+}
+function buildSeed(){
+  const specs = [
+    // [名称, 分类, 目标剩余天数, 保质期数值, 保质期单位]
+    ["藿香正气口服液","c_med",135,2,"y"],["糠酸莫米松乳膏","c_med",187,2,"y"],["复方甘草酸苷片","c_med",221,3,"y"],
+    ["阿莫西林胶囊","c_med",96,2,"y"],["布洛芬缓释胶囊","c_med",168,3,"y"],["蒙脱石散","c_med",240,2,"y"],
+    ["奥美拉唑肠溶胶囊","c_med",305,3,"y"],["维生素C片","c_med",420,2,"y"],["连花清瘟胶囊","c_med",30,3,"y"],
+    ["双黄连口服液","c_med",88,2,"y"],["开塞露","c_med",500,3,"y"],["碘伏消毒液","c_med",260,2,"y"],
+    ["医用棉签","c_med",120,3,"y"],["云南白药膏","c_med",700,3,"y"],["藿香正气水","c_med",15,2,"y"],
+    ["清热解毒颗粒","c_med",200,2,"y"],["氯雷他定片","c_med",360,2,"y"],["板蓝根颗粒","c_med",450,3,"y"],
+    ["人工泪液","c_med",75,1,"y"],["医用口罩(盒)","c_med",290,3,"y"],["创可贴","c_med",600,5,"y"],
+    ["云南白药气雾剂","c_med",180,2,"y"],
+    ["珂润面霜","c_cos",60,3,"y"],["欧莱雅眼霜","c_cos",97,3,"y"],["欧莱雅面霜","c_cos",278,3,"y"],
+    ["兰蔻小黑瓶","c_cos",120,3,"y"],["雅诗兰黛小棕瓶","c_cos",90,3,"y"],["资生堂红腰子","c_cos",45,3,"y"],
+    ["玉兰油身体乳","c_cos",200,2,"y"],["碧欧泉爽肤水","c_cos",150,3,"y"],["完美日记粉底液","c_cos",80,3,"y"],
+    ["自然堂面膜","c_cos",310,3,"y"],
+    ["纯牛奶","c_food",5,6,"m"],["酸奶","c_food",3,21,"d"],["鲜牛奶","c_food",6,7,"d"],
+    ["全麦面包","c_food",8,15,"d"],["切片面包","c_food",5,7,"d"],["沙拉酱","c_food",-3,6,"m"],
+    ["鲜鸡蛋","c_food",-8,30,"d"],["大米","c_food",365,1,"y"],["食用油","c_food",400,18,"m"],
+    ["坚果礼盒","c_food",240,1,"y"],["冷冻披萨","c_food",90,6,"m"],["鸡蛋","c_food",20,30,"d"],
+    ["奶粉","c_food",500,2,"y"]
+  ];
+  // ⚠️ **id 必须每批唯一**（PRD §7.1：`id` 是 PK，全库唯一）：
+  // 种子 id 原为固定的 `seed_<i>` → 「载入示例数据」可点多次（**追加**语义，DoD 26），
+  // 第 2 次载入就产出**与第 1 批完全相同的 45 个 id** →
+  //   ① 删除按 id 过滤（`filter(x => x.id !== id)`）→ **一次删掉 N 件**，而 toast 写死「已删除 1 件物品」；
+  //   ② 详情页按 id 查找 → 永远命中第 1 件，用户点第 3 件却看到第 1 件；
+  //   ③ 导出产物里出现重复主键 → 回导后 id 仍重复（DoD 22 往返不变量被破坏）。
+  // → 批次号 + 序号：同一批内唯一，跨批也不撞。
+  const batch = "b" + Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+  return specs.map(([name,cat,days,val,unit], i) => ({
+    id:"seed_" + batch + "_" + i,
+    name, cat,
+    prod: solveProd(days, val, unit),
+    shelfVal: val, shelfUnit: unit,
+    openDate: "", openVal: "", openUnit: "m", note: "",
+    createdAt: Date.now() - (specs.length - i) * 3600000
+  }));
+}
+DB = load();
+/**
+ * 珂润面霜演示「开封后期限优先」：生产于 2 年前 + 保质期 3 年，开封于 12 个月前 + 开封后 12 月。
+ * 只在载入示例数据时生效。
+ */
+function applySeedDemo(){
+  const it = DB.items.find(x => x.name === "珂润面霜");
+  if (!it) return;
+  const target = addDays(today(), 60);
+  it.prod = solveBack(target, 2, "y");
+  it.shelfVal = 3; it.shelfUnit = "y";
+  it.openDate = solveBack(target, 12, "m");
+  it.openVal = 12; it.openUnit = "m";
+}
+/**
+ * 载入示例数据 —— **仅供演示**。
+ * 真实用户首次打开是 0 件的空态：自动塞 45 件陌生物品会让用户以为是自己的东西 / 以为是玩具 demo，
+ * 第一个动作反而变成「进设置清空数据」（PRD §16.2 #15）。
+ */
+function loadDemo(){
+  // **追加而非替换**：永远不删除用户已有数据（一次误点即永久损失数据的路径）
+  const added = buildSeed().map(it => Object.assign({}, it, { demo:true }));
+  commit(() => { DB.items = added.concat(DB.items); applySeedDemo(); return save(DB); },
+         "已追加 " + added.length + " 件示例数据");
+  render();
+}
+
+
+/* ==================== 派生数据 ==================== */
+function decorate(it){
+  const eff = effectiveExpiry(it);
+  // ⚠️ **到期日年份 > 9999 → invalid**（PRD §6.2 写死的硬判据，架构师第十二轮 🔴2）——
+  //   原实现只看「有没有算出日期」→ 输入 2026 年 + 保质期 **9999 年**（§6.4 **允许**的合法输入）
+  //   会得到到期日 12025 年、剩余 **3,652,060** 天、状态 **normal** → 计入「时间充足」统计卡
+  //   → 与 §6.2 写的判据**正好相反**，而且**没有任何断言守得住**（此前只有「§6.2 文本含这句话」）。
+  const outOfRange = !!(eff && eff.date && eff.date.getFullYear() > 9999);
+  const expiryISO = (eff && !outOfRange) ? toISO(eff.date) : null;
+  // 无有效到期日 → status = "invalid"：不计入任何统计卡、不参与排序、不进提醒中心（PRD §7.1）
+  const days = expiryISO ? daysBetween(today(), fromISO(expiryISO)) : null;
+  const status = expiryISO ? statusOf(days, DB.threshold) : "invalid";
+  const catName = (DB.categories.find(c=>c.id===it.cat)||{name:"未分类"}).name;
+  return Object.assign({}, it, { expiryISO, days, status, catName, openBased: eff && eff.source === "open" });
+}
+function visibleItems(){
+  const st = UI.statusFilter;
+  return DB.items.map(decorate)
+    .filter(it => UI.catFilter === "all" || it.cat === UI.catFilter)
+    .filter(it => st === "all" || it.status === st)
+    .filter(it => UI.showHandled || !it.handledAt)   // 「已处理」默认折叠（归档不是"要管的东西"）
+    .sort((a,b) => {
+      const rank = { expired:0, expiring:1, normal:2, invalid:3 };
+      if (rank[a.status] !== rank[b.status]) return rank[a.status] - rank[b.status];
+      if (a.days !== b.days) return a.days - b.days;
+      return b.createdAt - a.createdAt;
+    });
+}
+function statCount(cat, status, noDemo){
+  // 「已处理」（handledAt 非空）= 终局归档，不计入任何统计卡（PRD §5.6 / §6.2）
+  // noDemo=true → 埋点口径剔除示例物品（§1.5 北极星 / §12 home_view「四个计数均已剔除 demo」）
+  return DB.items.map(decorate).filter(it => !it.handledAt && (cat === "all" || it.cat === cat) && it.status === status
+                                       && !(noDemo && it.demo === true)).length;
+}
+/**
+ * 未读提醒 = 需要用户处理、且尚未点「已知晓」的临期/过期物品。
+ * 角标与提醒中心都以此为准（PRD §5.6），两者同源、同口径。
+ * **全局口径**：不跟随分类筛选——角标是「提醒中心」的入口，语义是
+ * 「不管你看哪个分类，还有 N 件要处理」；统计卡才是当前视图的状态概览。
+ * 提醒总开关关闭时不产生任何提醒（PRD §5.5）。
+ */
+function unreadAlerts(){
+  if (!DB.notify) return [];
+  return DB.items.map(decorate).filter(it => {
+    if (it.status === "normal" || it.status === "invalid") return false;
+    if (it.handledAt) return false;          // 已处理（终局归档）：不再打扰
+    if (it.ackAt) return false;              // 「先别提醒」：物品级临时抑制 → 到期前不再打扰
+    const ch = alertBucket(it.days, DB.threshold);
+    if (!ch) return false;                 // 还在临期区间，但未到提醒档位
+    return true;
+  });
+}
+/**
+ * 打开应用时的全量扫描：把「已到档位但从未触发过」的档位写入 alerted 位标记，
+ * 保证同一物品同一档位只提醒一次（PRD §7.4 / §10.1）。
+ * 返回本次新触发的物品列表（用于聚合提示）。
+ */
+function scanAlerts(){
+  const fresh = [];
+  let changed = false;
+  // 提醒关闭时：照常记录 alerted（保证重新开启后**不补发历史提醒**），但不产生任何提示
+  for (const it of DB.items){
+    const d = decorate(it);
+    if (d.status === "invalid") continue;
+    const reached = reachedBuckets(d.days, DB.threshold);
+    if (!reached.length) continue;
+    let fire = null;
+    for (const ch of reached){             // 顺序：最紧迫在前
+      if (hasBit(it.alerted, ch)) continue;
+      it.alerted = addBit(it.alerted, ch);
+      changed = true;
+      if (!fire) fire = ch;                 // 一次扫描只发一条提醒（取最紧迫档位）
+    }
+    if (fire && DB.notify) fresh.push(d);   // 其余越过的档位静默置位，不补发；提醒关闭时不弹提示
+  }
+  // ⚠️ 内部状态写入：**静默**保存 ——
+  //   失败时宁可下次多提醒一次（宁可多提醒不可漏提醒），也不要让用户仅因为打开应用
+  //   就弹一条「保存失败，请重试」（那是在说一件用户没做的事）。
+  if (changed) save(DB, true);
+  return fresh;
+}
+/**
+ * 到期终局提示（PRD §5.6）：被「先别提醒」的物品到期后，**给且只给一次**终局提示，
+ * 随后写入 handledAt 归档（不再计入任何统计卡、不进提醒中心）。
+ * ⚠️ 若「先别提醒」直接等于永久静音，产品唯一要解决的问题（东西过期了）就被静默关掉了。
+ * 提醒总开关关闭时既不提示也不归档 —— 与「不补发历史提示」一致。
+ */
+function scanFinals(){
+  const finals = [];
+  if (!DB.notify) return finals;
+  let changed = false;
+  for (const it of DB.items){
+    if (!it.ackAt) continue;            // 只对「先别提醒」过的物品做终局提示
+    if (it.handledAt) continue;         // 已提示过 → 不再提示
+    const d = decorate(it);
+    if (d.status !== "expired") continue;   // 还没到期 → 等到期那天
+    it.handledAt = Date.now();
+    changed = true;
+    finals.push(d);
+  }
+  if (changed) save(DB, true);   // 内部状态写入：静默失败（同上）
+  return finals;
+}
+/** 是否处于免打扰时段（22:00–08:00） */
+function inDND(){
+  if (!DB.dnd) return false;
+  const h = new Date().getHours();
+  return h >= 22 || h < 8;
+}
+/** 分类能否删除：默认分类不可删；分类下有物品时不可删 */
+function canDeleteCategory(id){
+  const c = DB.categories.find(x => x.id === id);
+  if (!c) return { ok:false, reason:"分类不存在" };
+  if (c.def) return { ok:false, reason:"默认分类不可删除" };
+  const n = DB.items.filter(i => i.cat === id).length;
+  if (n > 0) return { ok:false, reason:`该分类下还有 ${n} 件物品，无法删除` };
+  return { ok:true, reason:"" };
+}
+
+/* ==================== UI 状态 ==================== */
+const UI = { page:"home", catFilter:"all", statusFilter:"all", editingId:null, form:null, categoryId:null,
+             calOpen:null, cal:{}, showHandled:false, privacyOpen:false };
+
+const VP = document.getElementById("viewport");
+const TAB = document.getElementById("tabbar-slot");
+
+/* ==================== 渲染：通用 ==================== */
+function appbar(title, opts){
+  opts = opts || {};
+  return `<div class="appbar">
+    <button class="iconbtn" data-act="back">${ICON.back}</button>
+    <div class="title">${title}</div>
+    ${opts.right || "<span style='width:44px'></span>"}
+  </div>`;
+}
+function tabbar(active){
+  return `<div class="tabbar">
+    <button class="tab ${active==="home"?"on":""}" data-act="go" data-page="home">
+      ${ICON.home}<span>首页</span></button>
+    <div class="fabslot"><button class="fab" data-act="go" data-page="add">${ICON.plus}</button></div>
+    <button class="tab ${active==="settings"?"on":""}" data-act="go" data-page="settings">
+      ${ICON.sliders}<span>设置</span></button>
+  </div>`;
+}
+function statusBadge(st){
+  if (st === "expired") return '<span class="badge dg">已过期</span>';
+  if (st === "expiring") return '<span class="badge warn">即将到期</span>';
+  if (st === "invalid") return '<span class="badge dg">日期无效</span>';
+  return '<span class="badge ok">时间充足</span>';
+}
+function cdClass(st){ return st === "expired" ? "dg" : st === "expiring" ? "warn" : ""; }
+/**
+ * 剩余天数的呈现分支 —— **列表卡与详情大数字共用**（PRD §6.3 要求两处语义一致）。
+ * 此前详情页另写了一套：0 天→「0天」、≥365→「420天」、过期→「12天前到期」，
+ * 与列表卡和 PRD §6.3 的表都不一致（同一件物品列表显示「2年45天」、详情显示「420天」）。
+ */
+function daysParts(d){
+  if (d === null || d === undefined) return { num:"—", unit:"日期无效" };
+  if (d < 0) return { num:String(Math.abs(d)), unit:"天前" };
+  if (d === 0) return { num:"今天", unit:"到期" };
+  if (d >= 365){ const y = Math.floor(d/365), r = d % 365; return { num:String(y), unit: r ? ("年"+r+"天") : "年" }; }
+  return { num:String(d), unit:"天" };
+}
+function cdHTML(d, st, muted){
+  const mc = muted ? " muted" : "";
+  if (d === null || d === undefined) return `<div class="cd dg num">无效</div>`;
+  if (d < 0) return `<div class="cd ${cdClass(st)} num${mc}">${Math.abs(d)}<small>天前</small></div>`;
+  if (d === 0) return `<div class="cd ${cdClass(st)} num${mc}">今天<small>到期</small></div>`;
+  if (d >= 365){ const y = Math.floor(d/365), r = d % 365; return `<div class="cd ${cdClass(st)} num${mc}">${y}<small>年</small>${r?`<small>${r}天</small>`:""}</div>`; }
+  return `<div class="cd ${cdClass(st)} num${mc}">${d}<small>天</small></div>`;
+}
+
+/* ==================== 渲染：工具箱 ==================== */
+/**
+ * 工具箱页（PRD §5.8 F8）—— **项目的外层壳**。
+ * ⚠️ **它不渲染底部导航**（§4.3）：底部导航属于工具内，工具箱渲染出来会误导用户以为「首页」是全局的。
+ * ⚠️ **占位工具不渲染任何可点入口**（DoD 66②）：卡片上**没有** `data-act="open-tool"`，
+ *   「设为默认」也不给 —— 一个点了没反应的按钮 = 用户眼中的故障。
+ */
+function renderTools(){
+  const def = resolveDefaultTool(DB.defaultTool);
+  const cards = TOOLS.map(t => {
+    const planned = t.status !== "live";
+    const isDefault = !planned && t.id === def;
+    const actions = planned ? "" : (isDefault
+      ? `<span class="tooldf isdef">当前默认</span><button class="toolclear" data-act="clear-default">取消默认</button>`
+      : `<button class="tooldf" data-act="set-default" data-tool="${t.id}">设为默认</button>`);
+    return `<div class="toolcard ${planned ? "planned" : "clickable"}"${planned ? "" : ` data-act="open-tool" data-tool="${t.id}"`}>
+      <div class="toolicon">${toolIcon(t.id)}</div>
+      <div class="toolbody">
+        <div class="toolname">${t.name}${planned ? `<span class="toolbadge">开发中</span>` : ""}</div>
+        <div class="tooldesc">${t.desc}</div>
+      </div>
+      <div class="toolactions">${actions}</div>
+    </div>`;
+  }).join("");
+  VP.innerHTML = `
+    <div class="toolshead">
+      <h1>全部工具</h1>
+      <p class="sub">挑一个开始用。设为默认后，下次打开就直接进它。</p>
+    </div>
+    <div class="toollist">${cards}</div>`;
+  TAB.innerHTML = "";
+}
+
+/**
+ * 冷启动落点（PRD §4.4.2）—— **有默认工具就直接进它，否则进工具箱页**。
+ * ⚠️ 「进入过某工具」**不等于**「默认工具」：系统**不自动设默认**（§4.4.2 / DoD 68②）。
+ */
+function applyLanding(){
+  const def = resolveDefaultTool(DB.defaultTool);
+  UI.page = def ? (TOOL_PAGE[def] || "tools") : "tools";
+  return UI.page;
+}
+/**
+ * 进入保质期管家 —— 冷启动直达、也从工具箱点进来，走**同一条**路径（§5.8 F8.2）。
+ * ⚠️ 提醒扫描**只在进入工具时**做（§5.6）：工具箱页不属于任何工具，
+ *   在那儿弹「N 件物品即将到期」是**替另一个工具说话**（用户还没进那个工具）。
+ */
+function enterExpiryTool(){
+  const freshAlerts = scanAlerts();
+  const freshFinals = scanFinals();
+  UI.page = "home";
+  render();
+  trackHomeView();
+  if (freshFinals.length){
+    // 终局提示优先：用户曾「先别提醒」的物品真的过期了 —— 这是产品存在的理由，必须说出来
+    const f0 = freshFinals[0];
+    toast("「" + f0.name + "」已过期" + (freshFinals.length > 1 ? "，另有 " + (freshFinals.length - 1) + " 件也已过期" : ""));
+  } else if (freshAlerts.length && DB.notify && !inDND()){
+    const hasExpired = freshAlerts.some(f=>f.status === "expired");
+    toast(freshAlerts.length + " 件物品" + (hasExpired ? "已过期或即将到期" : "即将到期") + "，点右上角铃铛查看");
+  }
+}
+
+/* ==================== 渲染：首页 ==================== */
+function renderHome(){
+  const total = DB.items.length;
+  const nE = statCount(UI.catFilter,"expired"), nX = statCount(UI.catFilter,"expiring"), nN = statCount(UI.catFilter,"normal");
+  const list = visibleItems();
+  const un = unreadAlerts().length;
+  const curName = UI.catFilter === "all" ? "全部" : (DB.categories.find(c=>c.id===UI.catFilter)||{name:"全部"}).name;
+  const statusFilterText = UI.statusFilter !== "all"
+    ? (UI.statusFilter==="expired"?"已到期":UI.statusFilter==="expiring"?"即将到期":"时间充足")
+    : curName;
+
+  const chips = [{id:"all",name:"全部"}].concat(DB.categories.slice().sort((a,b)=>a.order-b.order))
+    .map(c => `<button class="chip ${UI.catFilter===c.id?"on":""}" data-act="filter-cat" data-id="${c.id}">${c.name}</button>`).join("");
+
+  const filtered = !(UI.catFilter==="all" && UI.statusFilter==="all");
+  const handledCount = DB.items.filter(it => it.handledAt).length;
+  const cards = list.length ? list.map(it => `
+    <button class="item ${it.handledAt?"muted":""}" data-act="detail" data-id="${it.id}">
+      <div class="body">
+        <p class="nm">${escapeHTML(it.name)}</p>
+        <div class="meta"><span class="tag">${escapeHTML(it.catName)}</span>${it.demo?'<span class="tagmark">示例</span>':""}${it.ackAt&&!it.handledAt?'<span class="tagmark">已停止提醒</span>':""}</div>
+        <p class="cap">${it.openBased ? "开封后倒计时" : "保质期倒计时"}</p>
+      </div>
+      <div class="right">
+        ${cdHTML(it.days, it.status, !!(it.ackAt && !it.handledAt))}
+        ${it.handledAt ? '<span class="badge handled">已处理</span>' : statusBadge(it.status)}
+      </div>
+    </button>`).join("")
+    : filtered
+      ? `<div class="emptytxt">
+          <div class="big">${ICON.filter}</div>
+          <p class="t1">该筛选下暂无物品</p>
+          <p class="t2">当前筛选：${statusFilterText}</p>
+          <button class="go" data-act="clear-filter">清除筛选</button>
+        </div>`
+      : `<div class="emptytxt">
+          <div class="big">${ICON.box}</div>
+          ${handledCount > 0
+            ? `<p class="t1">你已经处理掉 ${handledCount} 件物品了</p>
+               <p class="t2">要不要记点新的？<br>记下家里东西的到期日，之后自动帮你倒计时</p>`
+            : EVER_ADDED > 0
+            // ⚠️ 主文案不用「台账空了」（内部术语，用户不知道自己的物品列表叫「台账」）→
+            //   直接说「你删掉物品了」（交互师第十轮 🟡-1）。
+            // ⚠️ **不带历史累计的 N**（用户之声第十轮 🟠B）：`EVER_ADDED` 是**只增不减**的累计值，
+            //   用户改名、重录、删了又加都会让它虚高 → 「你删掉了 23 件」与用户记忆不符 →
+            //   用户的反应是「我什么时候删了 23 件」→ **怀疑数据错乱**（恰好是这个分叉要消除的困惑）。
+            //   而这个数字在纯本地产品里**不告诉用户任何能行动的事** → 只增加疑虑。
+            //   → N 只留在埋点（`item_delete` / `data_clear`）里。
+            ? `<p class="t1">你删掉物品了</p>
+               <p class="t2">要不要记点新的？<br>删掉的物品无法恢复<br>记下家里东西的到期日，之后自动帮你倒计时</p>`
+            : `<p class="t1">还没有物品</p>
+               <p class="t2">点下方 + 添加第一件<br>记下家里东西的到期日，之后自动帮你倒计时</p>`}
+          <button class="go" data-act="go" data-page="add">${ICON.plusSm} 添加物品</button>
+        </div>`;
+
+  VP.innerHTML = `
+    <div class="brandhead">
+      <button class="iconbtn plain" data-act="back" aria-label="返回全部工具">${ICON.back}</button>
+      <div class="brandlogo">${ICON.clock}</div>
+      <h1>保质期管家</h1>
+      <button class="bell" data-act="bell">
+        ${ICON.bell}${un?`<span class="dotbadge num">${un>99?"99+":un}</span>`:""}
+      </button>
+    </div>
+    <div class="stats">
+      <div class="stat expired ${UI.statusFilter==="expired"?"on":""}" data-act="filter-status" data-status="expired">
+        <div class="n num ${nE?"":"zero"}">${nE}</div><div class="t">已到期</div></div>
+      <div class="stat expiring ${UI.statusFilter==="expiring"?"on":""}" data-act="filter-status" data-status="expiring">
+        <div class="n num ${nX?"":"zero"}">${nX}</div><div class="t">即将到期</div></div>
+      <div class="stat normal ${UI.statusFilter==="normal"?"on":""}" data-act="filter-status" data-status="normal">
+        <div class="n num ${nN?"":"zero"}">${nN}</div><div class="t">时间充足</div></div>
+    </div>
+    <div class="sec">
+      <div class="sechead"><h2>物品分类</h2><span class="hint">点击分类可筛选</span></div>
+      <div class="chips">${chips}</div>
+    </div>
+    <div class="sec" style="padding-bottom:14px">
+      <div class="sechead"><h2>物品倒计时</h2><span class="hint">当前筛选：${statusFilterText}</span></div>
+      <div class="items">${cards}</div>
+      ${handledCount ? `<button class="textbtn" data-act="toggle-handled" style="color:var(--text-sub);font-size:12.5px;font-weight:500;display:block;margin:8px 0 0 auto">${UI.showHandled ? "隐藏已处理" : "显示已处理"}（${handledCount}）</button>` : ""}
+    </div>`;
+  TAB.innerHTML = tabbar("home");
+}
+
+/* ==================== 日期选择器 ==================== */
+const WD = ["日","一","二","三","四","五","六"];
+/** 生成日历面板 HTML；target 决定写入哪个字段 */
+function calendarHTML(target, selectedISO){
+  const t = today();
+  const base = selectedISO ? fromISO(selectedISO) : t;
+  const view = UI.cal[target] || { y: base.getFullYear(), m: base.getMonth() };
+  UI.cal[target] = view;
+  const first = new Date(view.y, view.m, 1);
+  const startWd = first.getDay();
+  const daysInMonth = new Date(view.y, view.m + 1, 0).getDate();
+  const tISO = toISO(t);
+  let cells = "";
+  for (let i = 0; i < startWd; i++) cells += `<span class="cd-cell blank"></span>`;
+  for (let d = 1; d <= daysInMonth; d++){
+    const iso = toISO(new Date(view.y, view.m, d));
+    const future = iso > tISO;
+    const sel = selectedISO === iso;
+    cells += `<button class="cd-cell ${future?"dis":""} ${sel?"on":""}" data-act="pick-date" data-target="${target}" data-date="${iso}">${d}</button>`;
+  }
+  return `
+    <div class="cal">
+      <div class="cal-head">
+        <button class="cal-nav" data-act="cal-move" data-target="${target}" data-d="-1">‹</button>
+        <div class="cal-title">${view.y} 年 ${view.m + 1} 月</div>
+        <button class="cal-nav" data-act="cal-move" data-target="${target}" data-d="1">›</button>
+      </div>
+      <div class="cal-wd">${WD.map(w=>`<span>${w}</span>`).join("")}</div>
+      <div class="cal-grid">${cells}</div>
+      <div class="cal-foot">
+        <button class="cal-today" data-act="cal-today" data-target="${target}">今天</button>
+        <button class="cal-cancel" data-act="cal-close">取消</button>
+      </div>
+    </div>`;
+}
+function toggleCalendar(target){
+  if (UI.calOpen === target){ UI.calOpen = null; render(); return; }
+  UI.calOpen = target;
+  render();
+}
+function blankForm(){
+  return { cat:"", name:"", prod:"", shelfVal:"", shelfUnit:"m", openDate:"", openVal:"", openUnit:"m", note:"", mode:"shelf", errors:{} };
+}
+/**
+ * 连续录入模式的预填（PRD §3.1 / DoD 41）：
+ * - **分类**可以预填（猜错代价小：不影响到期日计算）；
+ * - **保质期不预填成真值**，只给「来源可见、可一键采用」的建议 —— 盲填进输入框的默认值用户分不清是系统猜的，
+ *   会直接采纳，到期日算错比不录入更糟（§16.1 已裁决「不提供保质期默认值」）。
+ */
+/**
+ * 取「该分类上次用过的保质期」。
+ * ⚠️ **必须按分类取**，不能取全局最近一次 —— 先录牛奶 6 个月、再录药品时，
+ * 全局值会让「药品」拿到「6 个月」的建议，而「来源可见」只解决了「看得见来源」、
+ * 没解决「来源对不对」（§16.1「不提供保质期默认值」这条防线会被绕开一半）。
+ */
+const SUGGEST_MAX_AGE = 30 * 86400000;   // 超过 30 天不再展示建议（那一件可能早被处理掉了）
+function relDays(ts){
+  const d = Math.floor((Date.now() - ts) / 86400000);
+  if (d <= 0) return "今天";
+  if (d === 1) return "昨天";
+  return d + " 天前";
+}
+function lastShelfOf(catId){
+  if (!DB || !catId) return null;
+  const m = DB.lastShelfByCat;
+  if (!m || !m[catId]) return null;
+  const v = Number(m[catId].v);
+  if (!Number.isFinite(v) || v <= 0) return null;
+  if (m[catId].at && (Date.now() - m[catId].at) > SUGGEST_MAX_AGE) return null;   // 过期不展示
+  return { v: v, u: m[catId].u || "m", name: m[catId].name || "", at: m[catId].at || 0 };
+}
+function applyBatchDefaults(f){
+  if (!f) return f;
+  if (DB && DB.continuousMode === false) return f;
+  if (!f.cat && DB && DB.lastCategory) f.cat = DB.lastCategory;
+  const ls = lastShelfOf(f.cat);
+  if (ls){
+    const cn = (DB.categories.find(c => c.id === f.cat) || {}).name || "该分类";
+    // ⚠️ 建议要带**来源物品名 + 距今天数** —— 只说「上次用」时，批量录 5 种商品时「上次」指向不明
+    const src = ls.name ? (" · 来自「" + ls.name + "」" + (ls.at ? (" · " + relDays(ls.at)) : "")) : "";
+    f.lastShelfText = "上次用（" + cn + "）：" + fmtShelf(ls.v, ls.u) + src + "（点击采用）";
+    // ⚠️ 单位必须与分段控件选中态一致 —— 建议说「1 年」而控件选着「月」，来源可见只落实了一半
+    //（只改单位选中态，不写数值，不违反 §3.1「保质期不做默认值预填」）
+    f.shelfUnit = ls.u;
+  } else {
+    f.lastShelfText = "";
+  }
+  return f;
+}
+function renderAdd(){
+  const f = UI.form || (UI.form = blankForm());
+  const editing = !!UI.editingId;
+  const cats = DB.categories.slice().sort((a,b)=>a.order-b.order);
+  const catChips = cats.map(c => `<button class="cselect ${f.cat===c.id?"on":""}" data-act="pick-cat" data-id="${c.id}">${escapeHTML(c.name)}</button>`).join("")
+    + `<button class="cselect dashed" data-act="new-cat">+ 添加分类</button>`;
+
+  const unitSeg = ["y","m","d"].map(u =>
+    `<button class="${f.shelfUnit===u?"on":""}" data-act="shelf-unit" data-u="${u}">${u==="y"?"年":u==="m"?"月":"天"}</button>`).join("");
+
+  const shelfRows = `
+      <div class="row ${f.errors.prod?"active":""}">
+        <div class="lab">生产日期</div>
+        <div class="val">
+          <button class="datebtn ${f.prod?"":"placeholder"}" data-act="prod-cal">${f.prod ? f.prod : "请选择生产日期"}</button>
+          ${ICON.cal}
+        </div>
+      </div>
+      ${UI.calOpen === "prod" ? calendarHTML("prod", f.prod) : ""}
+      ${f.errors.prod ? `<div class="err show">${f.errors.prod}</div>` : ""}
+      <div class="row ${f.errors.shelf?"active":""}">
+        <div class="lab">保质期</div>
+        <div class="val">
+          <input type="number" id="shelfInput" placeholder="请输入" value="${f.shelfVal}" min="1" max="9999" step="1" style="width:70px">
+          <div class="seg">${unitSeg}</div>
+        </div>
+      </div>
+      ${f.lastShelfText && !f.shelfVal ? `<button class="hintlink" data-act="use-last-shelf">${f.lastShelfText}</button>` : ""}
+      ${f.errors.shelf ? `<div class="err show">${f.errors.shelf}</div>` : ""}`;
+  const openRows = `
+      <div class="row ${f.errors.open?"active":""}">
+        <div class="lab">开封日期</div>
+        <div class="val">
+          <button class="datebtn ${f.openDate?"":"placeholder"}" data-act="open-cal">${f.openDate ? f.openDate : "请选择开封日期"}</button>
+          ${ICON.cal}
+        </div>
+      </div>
+      ${UI.calOpen === "openDate" ? calendarHTML("openDate", f.openDate) : ""}
+      <div class="row ${f.errors.open?"active":""}"><div class="lab">开封后期限</div>
+        <div class="val">
+          <input type="number" id="openValInput" placeholder="请输入" value="${f.openVal}" min="1" max="9999" step="1" style="width:90px">
+          <div class="seg">
+            <button class="${f.openUnit==="m"?"on":""}" data-act="open-unit" data-u="m">月</button>
+            <button class="${f.openUnit==="d"?"on":""}" data-act="open-unit" data-u="d">天</button>
+          </div>
+        </div></div>
+      ${f.errors.open ? `<div class="err show">${f.errors.open}</div>` : ""}`;
+
+  VP.innerHTML = `
+    ${appbar(editing ? "编辑物品" : "添加物品", { right: `<button class="textbtn" data-act="save">保存</button>` })}
+    <div class="sec" style="padding-bottom:12px">
+      <div class="sechead"><h2>物品分类</h2></div>
+      <div class="chipselect">${catChips}</div>
+      ${f.errors.cat ? `<div class="err show">${f.errors.cat}</div>` : ""}
+    </div>
+    <div class="sec" style="padding-bottom:8px"><div class="sechead"><h2>基础信息</h2></div></div>
+    <div class="formcard">
+      <div style="font-size:12.5px;color:var(--hint);padding:12px 18px 2px;line-height:1.5">下面切换录入方式，两组填一组即可</div>
+      ${f.errors.form ? `<div class="err show">${f.errors.form}</div>` : ""}
+      <div class="seg" style="margin:10px 18px 6px">
+        <button class="${f.mode!=="open"?"on":""}" data-act="form-mode" data-mode="shelf">按生产日期</button>
+        <button class="${f.mode==="open"?"on":""}" data-act="form-mode" data-mode="open">按开封日期</button>
+      </div>
+      <div class="row ${f.errors.name?"active":""}">
+        <div class="lab">物品名称<span class="req">*</span></div>
+        <div class="val"><input type="text" id="nameInput" placeholder="例如：纯牛奶、保湿面霜" value="${escapeHTML(f.name)}" maxlength="30"></div>
+      </div>
+      ${f.errors.name ? `<div class="err show">${f.errors.name}</div>` : ""}
+      ${f.mode === "open" ? openRows : shelfRows}
+    </div>
+    <button class="btn-primary" data-act="save">${editing?"保存修改":"保存物品"}</button>
+    ${(!editing && DB.continuousMode !== false) ? `<button class="btn-wide" data-act="finish-batch">完成并返回首页</button>` : ""}`;
+  // 添加/编辑页不渲染 TabBar：中央 FAB 与已填表单同屏时会静默清空表单，
+  // 且 PRD §8.3 的添加页布局图本就没有 TabBar。
+  TAB.innerHTML = "";
+}
+
+/* ==================== 渲染：详情 ==================== */
+function renderDetail(id){
+  const it = decorate(DB.items.find(x=>x.id===id) || {});
+  if (!it.id){ go("home"); return; }
+  const shelfText = it.shelfVal ? fmtShelf(it.shelfVal, it.shelfUnit) : "—";
+  const total = 365, pct = Math.max(0, Math.min(1, it.days / total));
+  const R = 76, C = 2 * Math.PI * R;
+  const col = it.status === "expired" ? "#C0392B" : it.status === "expiring" ? "#96601C" : "#2E6B4E";
+  VP.innerHTML = `
+    ${appbar("物品详情")}
+    <div class="detailcard">
+      <div class="ring">
+        <svg width="172" height="172" viewBox="0 0 172 172">
+          <circle cx="86" cy="86" r="${R}" stroke="#EDF1EE" stroke-width="13" fill="none"/>
+          <circle cx="86" cy="86" r="${R}" stroke="${col}" stroke-width="13" fill="none" stroke-linecap="round"
+            stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - pct)}"/>
+        </svg>
+        <div class="in">
+          <div class="big num ${cdClass(it.status)}">${(()=>{ const dp = daysParts(it.days); return dp.num+"<small>"+dp.unit+"</small>"; })()}</div>
+          <div class="cap">${fmtRemain(it.days)}</div>
+        </div>
+      </div>
+      ${statusBadge(it.status)}
+      <p style="font-size:19px;font-weight:700;margin:14px 0 4px">${escapeHTML(it.name)}</p>
+      <p style="font-size:13px;color:var(--text-sub);margin:0">${escapeHTML(it.catName)}</p>
+      <div class="metaline">
+        ${it.demo ? '<span class="tagmark">示例</span>' : ""}
+        ${it.ackAt && !it.handledAt ? '<span class="tagmark">已停止提醒</span>' : ""}
+        ${it.handledAt ? '<span class="badge handled">已处理</span>' : ""}
+      </div>
+    </div>
+    ${it.openBased ? `<div class="note">${ICON.warn}<span>当前以<b>开封后期限</b>为准（开封日期 ${it.openDate}）。</span></div>` : ""}
+    <div class="kvlist">
+      <div class="kv"><span class="k">生产日期</span><span class="v num">${it.prod}</span></div>
+      <div class="kv"><span class="k">保质期</span><span class="v num">${shelfText}</span></div>
+      <div class="kv"><span class="k">到期日</span><span class="v num">${it.expiryISO || (it.status==="invalid" ? "日期无效" : "—")}</span></div>
+      ${it.openDate?`<div class="kv"><span class="k">开封日期</span><span class="v num">${it.openDate}</span></div>`:""}
+      ${it.openVal?`<div class="kv"><span class="k">开封后期限</span><span class="v num">${it.openVal} ${it.openUnit==="d"?"天":"月"}</span></div>`:""}
+      <div class="kv"><span class="k">剩余</span><span class="v num" style="color:${col}">${fmtRemain(it.days)}</span></div>
+      <div class="kv"><span class="k">创建时间</span><span class="v num">${new Date(it.createdAt).toLocaleString("zh-CN",{month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit"})}</span></div>
+    </div>
+    <button class="btn-primary" data-act="edit" data-id="${it.id}">编辑物品</button>
+    <button class="btn-ghost" data-act="delete" data-id="${it.id}">删除物品</button>`;
+  TAB.innerHTML = tabbar("home");
+}
+
+/* ==================== 渲染：设置 ==================== */
+function renderSettings(){
+  VP.innerHTML = `
+    ${appbar("设置")}
+    <div class="sectitle" style="padding-top:8px">提醒</div>
+    <div class="setgroup">
+      <div class="setrow">
+        <div class="t"><div class="n">即将到期提醒</div><div class="d">${DB.notify?"每次打开时检查，在应用内提醒":"已关闭，不再提示到期提醒"}</div></div>
+        <button class="switch ${DB.notify?"on":""}" data-act="toggle-notify"><i></i></button>
+      </div>
+      <div class="setrow stack">
+        <div class="t"><div class="n">提醒阈值</div><div class="d">剩余 ≤ 阈值时判为即将到期</div></div>
+        <div class="seg" data-seg="threshold">
+          ${[3,7,15,30].map(v=>`<button class="${DB.threshold===v?"on":""}" data-act="threshold" data-v="${v}">${v}天</button>`).join("")}
+        </div>
+      </div>
+      <div class="setrow">
+        <div class="t"><div class="n">免打扰时段</div><div class="d">${DB.dnd?"已开启：22:00 – 08:00 打开应用不弹提示":"22:00 – 08:00 打开应用不弹提示"}</div></div>
+        <button class="switch ${DB.dnd?"on":""}" data-act="toggle-dnd"><i></i></button>
+      </div>
+    </div>
+    <div class="sectitle">录入</div>
+    <div class="setgroup">
+      <div class="setrow"><div class="t"><div class="n">连续录入模式</div><div class="d">${DB.continuousMode!==false?"开启：保存后停留在添加页，直接录下一件":"关闭：保存后回到首页"}</div></div>
+        <button class="switch ${DB.continuousMode!==false?"on":""}" data-act="toggle-continuous"><i></i></button></div>
+    </div>
+    <div class="sectitle">数据</div>
+    <div class="setgroup">
+      <div class="setrow"><div class="t"><div class="n">分类管理</div><div class="d">共 ${DB.categories.length} 个分类</div></div>
+        <button class="pill-cnt" data-act="go" data-page="categories">管理</button></div>
+      <div class="setrow tall"><div class="t"><div class="n">导出数据</div><div class="d warn">导出为 JSON，含物品 / 分类 / 设置<br>目前只能导出，暂不支持导回本应用（v1.1 计划支持）—— <b>建议先复制一份留档</b><br>⚠️ <b>复制后请存到备忘录或收藏，不要发到聊天里</b> —— 发到聊天里就等于分享给别人了</div></div>
+        <button class="pill-cnt" data-act="export">导出</button></div>
+      ${DEMO_ENABLED ? `<div class="setrow"><div class="t"><div class="n">载入示例数据</div><div class="d">演示用，追加 45 件示例物品（不覆盖现有数据）</div></div>
+        <button class="pill-cnt" data-act="load-demo" style="color:var(--text-2)">载入</button></div>
+      <div class="setrow"><div class="t"><div class="n">移除示例数据</div><div class="d">只删除示例物品，不动你自己的数据</div></div>
+        <button class="pill-cnt" data-act="remove-demo" style="color:var(--text-2)">移除</button></div>` : ""}
+      <div class="setrow tall"><div class="t"><div class="n">清空全部数据</div><div class="d warn">不可恢复<br>微信的「清除缓存」不会删除这里的数据，只有清空本小程序或删除小程序才会</div></div>
+        <button class="pill-cnt" data-act="clear" style="color:var(--danger)">清空</button></div>
+    </div>
+    <div class="sectitle">关于</div>
+    <div class="setgroup">
+      <div class="kv"><span class="k">版本</span><span class="v num">v1.0.0</span></div>
+      <div class="kv" data-act="toggle-privacy-detail" style="cursor:pointer">
+        <span class="k">隐私</span><span class="v left">物品名称 / 日期 / 备注只存在本机，不会上传；我们会上报使用次数、你的台账件数和随机设备内标识。如果你关掉「使用数据」开关，那一次会记一条（只记设备标识，不记台账件数和物品内容）。 ${UI.privacyOpen?"▴":"▾"}</span>
+      </div>
+      ${UI.privacyOpen ? `<div class="privacy-detail">
+        <div class="pd"><div class="pd-t">我们会上报什么</div><div class="pd-b">功能使用次数（打开、点击、保存各一次）、你的台账当前件数、一个本地随机生成的设备内标识（用来把你这台设备的多次使用记在一起，不关联你的任何个人信息）。<b>不含</b>物品名称、日期、备注、分类名。<br>另外，关掉「使用数据」这个动作本身也会被记录一次 —— 详见「怎么关」。</div></div>
+        <div class="pd"><div class="pd-t">我们不会上报什么</div><div class="pd-b">不采集位置、通讯录、相册；不需要注册登录；物品名称、日期、备注只存在你手机上。我们没有服务器，也没有账号体系。</div></div>
+        <div class="pd"><div class="pd-t">怎么关</div><div class="pd-b">关掉下方「使用数据」开关后，以上统计全部不再上报，其他功能不受影响。<br><b>唯一的例外</b>：你这次「关闭」这个动作本身会被记录一次（<b>仅含设备内标识</b>，用于把你的设备从统计里排除出去），<b>不含</b>台账件数与物品内容。</div></div>
+      </div>` : ""}
+      <div class="setrow"><div class="t"><div class="n">使用数据</div><div class="d">关闭后不再上报任何使用统计；唯一例外：关闭这一次会记录一条（仅含设备内标识，用于把你从统计里排除），不含台账件数与物品内容</div></div>
+        <button class="switch ${DB.analytics!==false?"on":""}" data-act="toggle-analytics"><i></i></button></div>
+      <div class="kv"><span class="k">物品总数</span><span class="v num">${DB.items.length}</span></div>
+    </div>`;
+  TAB.innerHTML = tabbar("settings");
+}
+
+/* ==================== 渲染：分类管理 ==================== */
+function renderCategories(){
+  const cats = DB.categories.slice().sort((a,b)=>a.order-b.order);
+  VP.innerHTML = `
+    ${appbar("分类管理")}
+    <div class="sectitle" style="padding-top:8px">默认分类（不可删除）</div>
+    <div class="setgroup">
+      ${cats.filter(c=>c.def).map(c=>{
+        const n = DB.items.filter(i=>i.cat===c.id).length;
+        return `<div class="setrow"><div class="t"><div class="n">${escapeHTML(c.name)}</div><div class="d">${n} 件物品</div></div>
+          <span class="pill-cnt" style="opacity:.5">默认</span></div>`;
+      }).join("")}
+    </div>
+    <div class="sectitle">自定义分类</div>
+    <div class="setgroup">
+      ${cats.filter(c=>!c.def).length ? cats.filter(c=>!c.def).map(c=>{
+        const n = DB.items.filter(i=>i.cat===c.id).length;
+        return `<div class="setrow"><div class="t"><div class="n">${escapeHTML(c.name)}</div><div class="d">${n} 件物品</div></div>
+          <button class="pill-cnt" data-act="rename-cat" data-id="${c.id}">重命名</button>
+          <button class="pill-cnt" data-act="del-cat" data-id="${c.id}" style="color:var(--danger)">删除</button></div>`;
+      }).join("") : `<div class="setrow"><div class="t"><div class="n" style="color:var(--text-sub)">暂无自定义分类</div></div></div>`}
+    </div>
+    <button class="btn-primary" data-act="new-cat">+ 新建分类</button>`;
+  TAB.innerHTML = tabbar("settings");
+}
+
+/* ==================== 渲染：提醒中心 ==================== */
+function renderAlerts(){
+  // 提醒中心三层口径（PRD §5.6），三者各司其职、不得互相冒充：
+  //   统计卡   = 当前分类筛选下 临期/过期 全部（按状态判定）
+  //   提醒中心 = 全局「已到提醒档位且尚未被用户确认」的物品
+  //   铃铛角标 = 提醒中心的条数（两者恒等）
+  // 「未到档位」的临期物品不进提醒中心——它还没有提醒可读；
+  // 角标不跟随分类筛选——它是提醒中心的入口，语义是全局待办数。
+  const list = (DB.notify ? DB.items.map(decorate) : [])
+    .filter(i => i.status !== "invalid" && !i.handledAt && !i.ackAt && !!alertBucket(i.days, DB.threshold))
+    .sort((a,b)=>a.days-b.days);
+  // 「已停止提醒」分区：用户点过「先别提醒」的物品 —— 必须看得见、可撤销，
+  // 否则「点一下就消失」会被用户读成「被删了」（PRD §5.6）
+  const muted = DB.items.map(decorate)
+    .filter(i => i.ackAt && !i.handledAt && i.status !== "invalid")
+    .sort((a,b)=>a.days-b.days);
+  const exp = list.filter(i=>i.status==="expiring"), expired = list.filter(i=>i.status==="expired");
+  const block = (title, arr) => arr.length ? `
+    <div class="sectitle" style="padding-top:12px">${title}（${arr.length}）</div>
+    <div class="sec" style="padding-bottom:10px"><div class="items">
+      ${arr.map(it=>{
+        const cap = it.days<0 ? "已过期 "+Math.abs(it.days)+" 天" : (it.days===0 ? "今天到期" : "还有 "+it.days+" 天到期");
+        return `<div class="item alertrow">
+        <button class="abody" data-act="detail" data-id="${it.id}">
+          <p class="nm">${escapeHTML(it.name)}</p>
+          <div class="meta"><span class="tag">${escapeHTML(it.catName)}</span></div>
+          <p class="cap">${cap}</p>
+        </button>
+        <div class="right">${cdHTML(it.days,it.status)}${statusBadge(it.status)}
+          <button class="pill-cnt ackbtn" data-act="ack-item" data-id="${it.id}">先别提醒</button>
+        </div></div>`;}).join("")}
+    </div></div>` : "";
+  const mutedBlock = muted.length ? `
+    <div class="sectitle" style="padding-top:12px">已停止提醒（${muted.length}）</div>
+    <div class="sec" style="padding-bottom:10px"><div class="items">
+      ${muted.map(it=>`
+        <div class="item alertrow">
+        <button class="abody" data-act="detail" data-id="${it.id}">
+          <p class="nm">${escapeHTML(it.name)}</p>
+          <div class="meta"><span class="tag">${escapeHTML(it.catName)}</span><span class="tagmark">已停止提醒</span></div>
+          <p class="cap">${it.days<0 ? "已过期 "+Math.abs(it.days)+" 天" : (it.days===0 ? "今天到期" : "还有 "+it.days+" 天到期")}</p>
+        </button>
+        <div class="right">${cdHTML(it.days, it.status, true)}${statusBadge(it.status)}
+          <button class="pill-cnt" data-act="restore-item" data-id="${it.id}">恢复提醒</button></div></div>`).join("")}
+    </div></div>` : "";
+  // 空态文案按原因分叉：三种原因共用一句「都在保质期内，安心」在「已先别提醒」之后是彻头彻尾的谎话
+  let emptyTip;
+  if (!DB.notify) emptyTip = `<p class="t2">已关闭到期提醒</p>`;
+  else if (muted.length) emptyTip = `<p class="t2">没有需要提醒的物品（${muted.length} 件已停止提醒，可在下方恢复）</p>`;
+  else emptyTip = `<p class="t2">所有物品都在保质期内，安心</p>`;
+  VP.innerHTML = `
+    ${appbar("提醒中心")}
+    ${list.length ? block("即将到期", exp) + block("已过期", expired)
+      : `<div class="emptytxt"><div class="big">${ICON.checkBig}</div><p class="t1">暂无需要处理的物品</p>${emptyTip}</div>`}
+    ${mutedBlock}
+    ${list.length?`<button class="btn-primary" data-act="read-all">全部停止提醒</button>`:""}`;
+  TAB.innerHTML = tabbar("home");
+}
+
+/* ==================== 路由 ==================== */
+function go(page){
+  UI.page = page;
+  if (page !== "add") UI.calOpen = null;
+  if (page === "add" && !UI.editingId){ UI.form = applyBatchDefaults(blankForm()); UI.cal = {}; }
+  if (page === "home") trackHomeView();
+  else if (page === "add") track("add_start", { from: UI.editingId ? "edit" : "fab", last_category: UI.form ? UI.form.cat : "" });
+  else if (page === "alerts") track("alert_center_view", { unread_count: unreadAlerts().length,
+                                                          expired: statCount("all","expired",true),
+                                                          expiring: statCount("all","expiring",true) });
+  render();
+}
+/** 首页曝光埋点（PRD §12）：口径 = 当前筛选下的三态统计 */
+function trackHomeView(){
+  track("home_view", {
+    filter: UI.catFilter,
+    // ⚠️ 四个计数均剔除 demo:true（§12 home_view 事件表写死，评审包不能被 45 件示例虚高）
+    expired: statCount(UI.catFilter,"expired",true),
+    expiring: statCount(UI.catFilter,"expiring",true),
+    normal: statCount(UI.catFilter,"normal",true)
+  });
+}
+function render(){
+  if (UI.page === "tools") renderTools();
+  else if (UI.page === "home") renderHome();
+  else if (UI.page === "add") renderAdd();
+  else if (UI.page === "detail") renderDetail(UI.detailId);
+  else if (UI.page === "settings") renderSettings();
+  else if (UI.page === "categories") renderCategories();
+  else if (UI.page === "alerts") renderAlerts();
+  syncState();
+}
+/** 把当前状态写到 body 的 data 属性上，便于自动化测试与调试 */
+function syncState(){
+  if (typeof document === "undefined" || !document.body) return;
+  const b = document.body;
+  b.dataset.uiPage = UI.page;
+  b.dataset.uiDefaultTool = DB.defaultTool || "";
+  b.dataset.uiCat = UI.catFilter;
+  b.dataset.uiStatus = UI.statusFilter;
+  b.dataset.uiItems = DB.items.length;
+  b.dataset.uiFormCat = UI.form ? UI.form.cat : "";
+  b.dataset.uiErr = (window.__LAST_ERROR__ || "");
+}
+
+/* ==================== 交互 ==================== */
+function escapeHTML(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+let toastTimer = null;
+function toast(msg){
+  const el = document.getElementById("toast");
+  el.textContent = msg; el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>el.classList.remove("show"), 1900);
+}
+function openModal(html){ document.getElementById("modal").innerHTML = html; document.getElementById("mask").classList.add("open"); }
+function closeModal(){ document.getElementById("mask").classList.remove("open"); }
+
+document.getElementById("mask").addEventListener("click", e => { if (e.target.id === "mask") closeModal(); });
+
+/* 全局错误捕获：不让单次异常把整个页面带崩，并把错误暴露到 body 上便于排查 */
+window.addEventListener("error", e => {
+  window.__LAST_ERROR__ = (e && e.message) || "unknown";
+  syncState();
+});
+
+document.addEventListener("click", e => {
+  const t = e.target.closest("[data-act]");
+  if (!t) return;
+  const act = t.dataset.act;
+  window.__LAST_ACT__ = act;
+  if (document.body) document.body.dataset.uiLastAct = act;
+  try{ handleAction(act, t, e); }
+  catch(err){
+    window.__LAST_ERROR__ = (err && err.message) || String(err);
+    console.error("交互异常:", err);
+    toast("操作失败，请重试");
+    syncState();
+  }
+});
+
+function handleAction(act, t, e){
+  if (act === "go"){
+    const p = t.dataset.page;
+    if (p === "add"){ UI.editingId = null; UI.form = applyBatchDefaults(blankForm()); }
+    go(p); return;
+  }
+  if (act === "back"){
+    if (UI.page === "add" && UI.editingId){ UI.editingId = null; UI.form = blankForm(); go("home"); }
+    else if (UI.page === "categories") go("settings");
+    else if (UI.page === "detail") go("home");
+    // ⚠️ **工具首页的返回 = 回工具箱页**（PRD §4.3 / DoD 69②）：
+    //   工具首页是「工具内栈底」，但它的上一层是**工具箱**（项目的外层壳）。
+    //   改造前这里是「回首页」（自己到自己）= 语义上的无操作 → 用户在工具里出不去。
+    else if (UI.page === "home") go("tools");
+    else go("home");
+    return;
+  }
+  // ---- 工具箱：进入工具 / 设置默认工具（PRD §5.8 F8.2 / F8.3）----
+  if (act === "open-tool"){
+    const tool = findTool(t.dataset.tool);
+    // ⚠️ **占位工具不可进入**（DoD 66②）：防御性判断 —— 卡片的 data-act 本来就不该渲染在占位工具上
+    if (!tool || tool.status !== "live") return;
+    enterExpiryTool();
+    return;
+  }
+  if (act === "set-default"){
+    // ⚠️ **占位工具不得被设为默认**（DoD 66③）：resolveDefaultTool 对占位工具返回 null
+    const id = resolveDefaultTool(t.dataset.tool);
+    if (!id) return;
+    DB.defaultTool = id;
+    if (!save(DB)) return;          // 写盘失败已由 save() 提示「保存失败，请重试」
+    render();
+    toast("已设为默认工具，下次打开直接进入");
+    return;
+  }
+  if (act === "clear-default"){
+    DB.defaultTool = null;
+    if (!save(DB)) return;
+    render();
+    toast("已取消默认，下次打开先进工具箱");
+    return;
+  }
+  if (act === "bell"){ track("bell_click", { unread_count: unreadAlerts().length }); go("alerts"); return; }
+  if (act === "toggle-handled"){ UI.showHandled = !UI.showHandled; render(); return; }
+  if (act === "filter-cat"){ UI.catFilter = t.dataset.id; track("filter_tap", { filter_type:"cat", filter_value:t.dataset.id }); render(); return; }
+  if (act === "clear-filter"){
+    const from = UI.statusFilter !== "all" ? UI.statusFilter : UI.catFilter;
+    UI.catFilter = "all"; UI.statusFilter = "all";
+    track("filter_clear", { from_filter: from });
+    render(); return;
+  }
+  if (act === "filter-status"){
+    UI.statusFilter = UI.statusFilter === t.dataset.status ? "all" : t.dataset.status;
+    render(); return;
+  }
+  if (act === "detail"){
+    UI.detailId = t.dataset.id;
+    const dit = DB.items.find(x=>x.id===t.dataset.id);
+    if (dit){ const dd = decorate(dit);
+      // ⚠️ 禁上报 null：日期无效的物品没有剩余天数 → 不上报该字段，而不是上报 null（§12）
+      const dp = { item_id: dit.id, status: dd.status };
+      if (dd.days !== null && dd.days !== undefined) dp.remaining_days = dd.days;
+      track("detail_view", dp); }
+    go("detail"); return;
+  }
+  if (act === "edit"){
+    const it = DB.items.find(x=>x.id===t.dataset.id); if(!it) return;
+    UI.editingId = it.id;
+    UI.form = { cat:it.cat, name:it.name, prod:it.prod, shelfVal:it.shelfVal, shelfUnit:it.shelfUnit,
+                openDate:it.openDate||"", openVal: it.openVal===0?"":(it.openVal||""), openUnit: it.openUnit||"m",
+                note:it.note||"", mode: (it.openDate && !it.prod) ? "open" : "shelf", errors:{} };
+    go("add"); return;
+  }
+  if (act === "delete"){
+    const it = DB.items.find(x=>x.id===t.dataset.id); if(!it) return;
+    openModal(`<h3>删除物品</h3><p>确定删除「${escapeHTML(it.name)}」吗？删除后<b>不可恢复</b>，也<b>暂时无法从导出的文件找回</b>（v1.0 不支持导入）。</p>
+      <div class="acts"><button class="m-cancel" data-act="cancel">取消</button><button class="m-ok dg" data-act="confirm-del" data-id="${it.id}">删除</button></div>`);
+    return;
+  }
+  if (act === "confirm-del"){
+    const id = t.dataset.id;
+    const del = DB.items.find(x=>x.id===id);
+    // ⚠️ 删除**未生效**时：不上报整个事件（后台「删除数」不能虚高）、不弹「已删除」——
+    // 此前哪怕物品早已不在库里，仍然上报并 toast「已删除 1 件物品」＝界面说删了、实际没删。
+    if (!del){ closeModal(); toast("未找到该物品，未删除"); return; }
+    const kept = DB.items.filter(x=>x.id!==id);
+    // ⚠️ 落盘失败**不上报** item_delete（后台「删除数」不能虚高）、**不弹成功提示**（DoD 60）
+    const ok = commit(() => { DB.items = kept; return save(DB); }, "已删除 1 件物品（无法恢复）");
+    closeModal(); UI.page = "home"; UI.catFilter="all"; UI.statusFilter="all";
+    render();
+    if (!ok) return;
+    track("item_delete", { item_id: id, status: del.status, age_days: del.createdAt ? Math.round((Date.now()-del.createdAt)/86400000) : 0 });
+    return;
+  }
+  if (act === "cancel"){ closeModal(); return; }
+  if (act === "toggle-expand"){ UI.form.expanded = !UI.form.expanded; UI.calOpen = null; render(); return; }
+  if (act === "prod-cal"){ toggleCalendar("prod"); return; }
+  if (act === "open-cal"){ toggleCalendar("openDate"); return; }
+  if (act === "cal-close"){ UI.calOpen = null; render(); return; }
+  if (act === "cal-today"){
+    const tgt = t.dataset.target;
+    if (tgt === "prod") UI.form.prod = toISO(today());
+    else UI.form.openDate = toISO(today());
+    UI.calOpen = null; render(); return;
+  }
+  if (act === "cal-move"){
+    const tgt = t.dataset.target, d = Number(t.dataset.d);
+    const view = UI.cal[tgt] || (UI.cal[tgt] = { y: today().getFullYear(), m: today().getMonth() });
+    const nd = new Date(view.y, view.m + d, 1);
+    view.y = nd.getFullYear(); view.m = nd.getMonth();
+    render(); return;
+  }
+  if (act === "pick-date"){
+    const tgt = t.dataset.target, iso = t.dataset.date;
+    if (iso > toISO(today())){ toast("不能选择未来日期"); return; }
+    if (tgt === "prod") UI.form.prod = iso;
+    else UI.form.openDate = iso;
+    UI.calOpen = null; render(); return;
+  }
+  if (act === "form-mode"){
+    const m = t.dataset.mode;
+    if (!UI.form || m === UI.form.mode) return;
+    // 切换**不清空**另一组的已填值：两组都保留在表单状态里，切换只控制渲染哪一组；
+    // 保存时两组都落盘，到期日按 §6.1.4 取较早者。
+    // （清空会堵死化妆品用户「先填开封、翻到批号再补生产日期」这条最自然的路径，
+    //   还制造了「误触即丢数据」的隐形陷阱 —— PRD §5.2 F2.4）
+    UI.form.mode = m;
+    UI.form.errors = {};
+    UI.calOpen = null;
+    render();
+    toast(m === "open" ? "已切换到「按开封日期」，另一组已填内容会保留" : "已切换到「按生产日期」，另一组已填内容会保留");
+    return;
+  }
+  if (act === "shelf-unit"){ UI.form.shelfUnit = t.dataset.u; render(); return; }
+  if (act === "open-unit"){ UI.form.openUnit = t.dataset.u; render(); return; }
+  if (act === "pick-cat"){
+    UI.form.cat = t.dataset.id; UI.form.errors = {};
+    applyBatchDefaults(UI.form);   // 换分类后建议要跟着换（否则会显示别的分类的保质期）
+    render(); return;
+  }
+  if (act === "new-cat"){
+    openModal(`<h3>新建分类</h3><p>创建一个新的物品分类，例如「母婴」「宠物」。</p>
+      <input id="newCatInput" placeholder="请输入分类名称" maxlength="10">
+      <div class="acts"><button class="m-cancel" data-act="cancel">取消</button><button class="m-ok" data-act="confirm-new-cat">创建</button></div>`);
+    setTimeout(()=>{ const i=document.getElementById("newCatInput"); if(i) i.focus(); },50);
+    return;
+  }
+  if (act === "confirm-new-cat"){
+    const v = (document.getElementById("newCatInput").value||"").trim();
+    if (!v){ toast("请输入分类名称"); return; }
+    if (DB.categories.some(c=>c.name===v)){ toast("分类名称已存在"); return; }
+    const id = "c_" + Math.random().toString(36).slice(2,8);
+    const ok = commit(() => { DB.categories.push({ id, name:v, def:false, order: DB.categories.length+1 }); return save(DB); },
+                      "已创建分类：" + v);
+    if (!ok){ closeModal(); render(); return; }
+    track("category_create", { name_len: v.length });   // 只报长度不报名字（§12 上报白名单）
+    if (UI.page === "add"){ UI.form.cat = id; UI.form.errors = {}; }
+    closeModal(); render(); return;
+  }
+  if (act === "rename-cat"){
+    const id = t.dataset.id;
+    openModal(`<h3>重命名分类</h3><p>为「${escapeHTML((DB.categories.find(c=>c.id===id)||{}).name||"")}」设置新名称。</p>
+      <input id="rnInput" placeholder="请输入分类名称" maxlength="10">
+      <div class="acts"><button class="m-cancel" data-act="cancel">取消</button><button class="m-ok" data-act="confirm-rename" data-id="${id}">保存</button></div>`);
+    return;
+  }
+  if (act === "confirm-rename"){
+    const id = t.dataset.id, v = (document.getElementById("rnInput").value||"").trim();
+    if (!v){ toast("请输入分类名称"); return; }
+    if (DB.categories.some(c=>c.name===v && c.id!==id)){ toast("分类名称已存在"); return; }
+    commit(() => { const c = DB.categories.find(x=>x.id===id); if(c) c.name = v; return save(DB); }, "已重命名");
+    closeModal(); render(); return;
+  }
+  if (act === "del-cat"){
+    const id = t.dataset.id;
+    const chk = canDeleteCategory(id);
+    if (!chk.ok){ toast(chk.reason); return; }
+    commit(() => { DB.categories = DB.categories.filter(c=>c.id!==id); return save(DB); }, "已删除分类");
+    render(); return;
+  }
+  if (act === "load-demo"){
+    openModal(`<h3>追加示例数据（演示）</h3><p>将向当前 <b>${DB.items.length}</b> 件物品之上追加 <b>45</b> 件示例物品，<b>不会删除</b>你的数据。确认追加？</p>
+      <div class="acts"><button class="m-cancel" data-act="cancel">取消</button><button class="m-ok" data-act="confirm-load-demo">确认追加</button></div>`);
+    return;
+  }
+  if (act === "confirm-load-demo"){ closeModal(); loadDemo(); return; }
+  if (act === "remove-demo"){
+    const dn = DB.items.filter(x=>x.demo === true).length;
+    if (!dn){ toast("当前没有示例数据"); return; }
+    openModal(`<h3>移除示例数据</h3><p>将删除 <b>${dn}</b> 件示例物品，<b>不会删除</b>你自己的数据。确认移除？</p>
+      <div class="acts"><button class="m-cancel" data-act="cancel">取消</button><button class="m-ok" data-act="confirm-remove-demo">确认移除</button></div>`);
+    return;
+  }
+  if (act === "confirm-remove-demo"){
+    const before = DB.items.length;
+    const kept = DB.items.filter(x => x.demo !== true);
+    commit(() => { DB.items = kept; return save(DB); },
+           "已移除 " + (before - kept.length) + " 件示例数据");
+    closeModal(); render();
+    return;
+  }
+  if (act === "toggle-notify"){ const next = !DB.notify; const ok = commit(() => { DB.notify = next; return save(DB); }, next?"已开启到期提醒":"已关闭到期提醒"); render(); if (ok) track("notify_toggle", { enabled: String(!!DB.notify) }); return; }
+  if (act === "toggle-dnd"){ const next = !DB.dnd; commit(() => { DB.dnd = next; return save(DB); }, next?"已开启免打扰（22:00–08:00 静默）":"已关闭免打扰"); render(); return; }
+  if (act === "toggle-privacy-detail"){ UI.privacyOpen = !UI.privacyOpen; render(); return; }
+  if (act === "toggle-analytics"){
+    const next = !(DB.analytics !== false);
+    // ⚠️ **口径：先落盘成功、再强制上报**（DoD 57 / 技术官第十一轮 🔴-2）——
+    //   「先上报后置位」在**写盘失败**时最危险：开关实际回滚成旧值（用户并没有关掉），
+    //   而那条 `analytics_toggle` **已经发出去** → 后台据此把这台设备剔出北极星分母 →
+    //   用户界面却显示「保存失败，请重试」→ **用户以为关掉了、埋点其实还开着**。
+    //   `opts.force` 旁路保证「落盘后 analytics=false」这条**不会被 track() 的第一道门掐掉**。
+    // ⚠️ **用 `opts.force` 旁路，不临时改 DB.analytics**（技术官第十轮 🟡-2）：
+    //   临时把 `DB.analytics` 改成 true 再改回来 = **改用户的真实状态去凑一次上报** ——
+    //   万一中途抛异常或被别处读到，用户就莫名「被打开」了埋点 → **隐私承诺被自己弄假**。
+    //   旁路开关只影响**这一次上报**，DB 全程不动。
+    // ⚠️ 快照在改动之前取 —— 回滚要恢复成用户原来的选择
+    const snap = JSON.stringify(DB);
+    DB.analytics = next;
+    // ⚠️ **必须「先落盘成功、再强制上报」**（技术官第十一轮 🔴-2）：
+    //   原写法是「先上报 → 再置位 → 最后落盘」→ 落盘失败时内存回滚 → **开关实际还是旧值**，
+    //   而那条 analytics_toggle **已经发出去** → 后台据此把这台设备剔出北极星分母，
+    //   用户界面却显示「保存失败，请重试」+「已开启使用数据统计」
+    //   → **用户以为关掉了、埋点其实还开着** → 隐私承诺被自己弄假（且违反 DoD 60④）。
+    //   `opts.force` 旁路保证「落盘后 analytics=false」不会把这条掐掉，且**不改写 DB.analytics**。
+    const ok = commit(() => save(DB), next?"已开启使用数据统计":"已关闭使用数据统计", snap);
+    if (ok) track("analytics_toggle", { enabled: String(next) },
+          { omitItemCount: true, force: true });   // 不带台账件数（DoD 51）+ 旁路开关不受限制
+    render();
+    return;
+  }
+  if (act === "threshold"){
+    const from = DB.threshold;
+    const to = Number(t.dataset.v);
+    const ok = commit(() => { DB.threshold = to; return save(DB); },
+                      "阈值已改为 " + to + " 天，状态已重算");
+    render();
+    if (ok) track("threshold_change", { from: from, to: DB.threshold });
+    return;
+  }
+  if (act === "export"){
+    // 紧凑 JSON（不加缩进）：1000 件 247KB vs 缩进后 351KB（+42%），剪贴板方案下体积直接可感知
+    const blob = new Blob([exportPayload()], { type:"application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "shelf-life-export-" + toISO(today()) + ".json";
+    a.click(); URL.revokeObjectURL(a.href);
+    track("data_export", { count: DB.items.length });
+    toast("已导出 JSON 文件"); return;
+  }
+  if (act === "clear"){
+    openModal(`<h3>清空全部数据</h3><p>将删除全部 ${DB.items.length} 件物品与自定义分类，操作<b>不可恢复</b>，也<b>暂时无法从导出的文件找回</b>（v1.0 不支持导入）。<b>建议先复制导出留一份</b>再清空。确认继续？</p>
+      <div class="acts"><button class="m-cancel" data-act="cancel">取消</button><button class="m-ok dg" data-act="confirm-clear">确认清空</button></div>`);
+    return;
+  }
+  if (act === "confirm-clear"){
+    const n = DB.items.length;
+    // ⚠️ **不可逆**操作：落盘失败时**绝不能**说「已清空全部数据」（用户会以为清完了）
+    const ok = commit(() => { DB.items = []; DB.categories = DB.categories.filter(c=>c.def); return save(DB); },
+                      "已清空全部数据");
+    // ⚠️ **落盘成功后**才删损坏副本（技术官第十一轮 🟠-1 / DoD 63）——
+    //   `_corrupted` 里是主键原文（物品名称 / 日期 / 备注）→ 用户以为清空了，
+    //   设备上还留着完整台账副本 → **隐私承诺的漏洞**。
+    //   顺序不得反：先删副本再落盘失败 → 副本没了、数据也没清 → 比不删更糟。
+    if (ok){ try{ localStorage.removeItem(LS_KEY + "_corrupted"); }catch(e){} }
+    closeModal(); UI.page="home"; UI.catFilter="all"; UI.statusFilter="all"; render();
+    if (ok) track("data_clear", { count: n });
+    return;
+  }
+  if (act === "ack-item"){
+    const id = t.dataset.id;
+    const it = DB.items.find(x=>x.id===id); if (!it) return;
+    const d = decorate(it);
+    const ch = alertBucket(d.days, DB.threshold);
+    if (!ch){ toast("该物品当前不在提醒档位"); return; }
+    // 「先别提醒」= 物品级**临时抑制**：到期前不再计入角标，也不再出现在提醒中心的待处理列表。
+    // 它仍留在首页列表与统计卡里；到期后会收到一次终局提示（PRD §5.6 / §7.4）。
+    const ok = commit(() => { it.ackAt = Date.now(); it.handledAt = undefined; return save(DB); },
+                      "已停止提醒这件物品，可在「已停止提醒」里恢复");
+    render();
+    if (ok) track("ack_item", { item_id: it.id, bucket: ch });
+    return;
+  }
+  if (act === "restore-item"){
+    const id = t.dataset.id;
+    const it = DB.items.find(x=>x.id===id); if (!it) return;
+    commit(() => { it.ackAt = undefined; it.handledAt = undefined; return save(DB); }, "已恢复提醒");
+    render(); return;
+  }
+  if (act === "read-all"){
+    let n = 0;
+    // ⚠️ 改动必须**在 apply 内部**做 —— 否则 commit 取到的快照已经带着 ackAt，回滚不回它
+    const ok = commit(() => {
+      n = 0;
+      for (const it of DB.items){
+        const d = decorate(it);
+        if (d.status === "normal" || d.status === "invalid" || it.handledAt) continue;
+        if (it.ackAt) continue;
+        const ch = alertBucket(d.days, DB.threshold);
+        if (!ch) continue;
+        it.ackAt = Date.now(); n++;
+      }
+      return save(DB);
+    }, () => n ? ("已停止提醒 " + n + " 件物品") : "没有需要停止提醒的物品");
+    render();
+    if (ok) track("ack_all", { count: n });
+    return;
+  }
+  if (act === "use-last-shelf"){
+    const ls = lastShelfOf(UI.form.cat);   // 按**当前分类**取，不是全局值（DoD 49）
+    if (ls){ UI.form.shelfVal = String(ls.v); UI.form.shelfUnit = ls.u; }
+    UI.form.errors = {};
+    render(); return;
+  }
+  if (act === "finish-batch"){
+    UI.form = blankForm(); UI.page = "home"; UI.catFilter = "all"; UI.statusFilter = "all";
+    render(); toast("已结束连续录入"); return;
+  }
+  if (act === "toggle-continuous"){
+    const next = !(DB.continuousMode !== false);
+    commit(() => { DB.continuousMode = next; return save(DB); },
+           next ? "已开启连续录入模式" : "已关闭连续录入模式");
+    render(); return;
+  }
+  if (act === "save"){ doSave(); return; }
+  if (act === "noop"){ toast("该功能在正式版中提供"); return; }
+}
+
+/* 表单输入实时同步 */
+document.addEventListener("input", e => {
+  const id = e.target.id;
+  if (!UI.form) return;
+  if (id === "nameInput") UI.form.name = e.target.value;
+  if (id === "shelfInput") UI.form.shelfVal = e.target.value;
+  if (id === "openValInput") UI.form.openVal = e.target.value;
+});
+document.addEventListener("change", e => {
+  if (!UI.form) return;
+  const id = e.target.id;
+  if (id === "shelfInput") UI.form.shelfVal = e.target.value;
+  if (id === "openValInput") UI.form.openVal = e.target.value;
+});
+
+/* ==================== 保存 ==================== */
+function doSave(){
+  const f = UI.form; if (!f) return;
+  const errs = {};
+  if (!f.cat) errs.cat = "请选择物品分类";
+  const name = (f.name||"").trim();
+  if (!name) errs.name = "请填写物品名称";
+  else if (name.length > 30) errs.name = "物品名称最多 30 字";
+  // 两组二选一：「生产日期 + 保质期」与「开封日期 + 开封后期限」，至少填一组（PRD §6.1.4）
+  const sv = Number(f.shelfVal);
+  const hasShelfVal = f.shelfVal !== "" && f.shelfVal !== null && Number.isFinite(sv) && sv > 0;
+  const ov = Number(f.openVal);
+  const hasOpenVal = f.openVal !== "" && f.openVal !== null && Number.isFinite(ov) && ov > 0;
+  // 组一：生产日期 + 保质期（同生共死）
+  if (f.prod && fromISO(f.prod) > today()) errs.prod = "生产日期不能晚于今天";
+  else if (f.prod && !hasShelfVal) errs.shelf = "已选生产日期，请同时填写保质期";
+  else if (!f.prod && hasShelfVal) errs.prod = "已填写保质期，请同时选择生产日期";
+  if (hasShelfVal && !Number.isInteger(sv)) errs.shelf = "保质期需为整数";
+  else if (hasShelfVal && sv > 9999) errs.shelf = "保质期不能超过 9999";
+  // 组二：开封日期 + 开封后期限（同生共死；错误挂自己的行，不复用保质期的错误键）
+  if (f.openDate && fromISO(f.openDate) > today()) errs.open = "开封日期不能晚于今天";
+  else if (f.openDate && !hasOpenVal) errs.open = "已选开封日期，请同时填写开封后期限";
+  else if (!f.openDate && hasOpenVal) errs.open = "已填写开封后期限，请同时选择开封日期";
+  if (hasOpenVal && !Number.isInteger(ov)) errs.open = "开封后期限需为整数";
+  else if (hasOpenVal && ov > 9999) errs.open = "开封后期限不能超过 9999";
+  // 至少填一组
+  const hasShelfGroup = !!f.prod && hasShelfVal;
+  const hasOpenGroup = !!f.openDate && hasOpenVal;
+  if (!hasShelfGroup && !hasOpenGroup && !errs.prod && !errs.shelf && !errs.open){
+    errs.form = "请至少填写「生产日期 + 保质期」或「开封日期 + 开封后期限」其中一组";
+  }
+  f.errors = errs;
+  if (Object.keys(errs).length){ render(); toast("请完善必填信息"); track("add_fail", { fail_field: Object.keys(errs)[0] }); return; }
+
+  const openUnit = f.openUnit || "m";
+  const payload = {
+    name, cat:f.cat, prod:f.prod,
+    shelfVal: hasShelfVal ? sv : "", shelfUnit:f.shelfUnit,
+    openDate:f.openDate||"", openVal: hasOpenVal ? ov : "", openUnit,
+    note:f.note||""
+  };
+
+  if (UI.editingId){
+    const i = DB.items.findIndex(x=>x.id===UI.editingId);
+    let old = null;
+    if (i >= 0){
+      old = DB.items[i];
+      // 到期日相关字段变了 → 清空提醒去重位，让新档位能重新触发
+      const expiryChanged = old.prod !== f.prod || old.shelfVal !== sv || old.shelfUnit !== f.shelfUnit
+        || (old.openDate||"") !== (f.openDate||"") || Number(old.openVal||0) !== (hasOpenVal ? ov : 0);
+      DB.items[i] = Object.assign({}, old, payload, {
+        updatedAt: Date.now(),
+        // 到期日变了 → 提醒档位需要重走，去重位与已知晓位一起清空
+        alerted: expiryChanged ? "" : (old.alerted || ""),
+        ackAt: expiryChanged ? null : (old.ackAt || null),
+        handledAt: expiryChanged ? null : (old.handledAt || null)
+      });
+    }
+    // 写盘失败 → 回滚内存、保留表单、停留在编辑页，**不得出现「已保存」**（PRD §11 / §6.5）
+    if (!save(DB)){ if (i >= 0) DB.items[i] = old; return; }
+    UI.editingId = null; UI.form = blankForm();
+    UI.page="home"; UI.catFilter="all"; UI.statusFilter="all"; render();
+    track("add_success", { category: payload.cat, has_open_date: String(!!payload.openDate), shelf_unit: payload.shelfUnit, is_expiring: "false", editing: "true" });
+    toast("已保存修改"); return;
+  }
+
+  const id = "i_" + Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+  const prevItems = DB.items;
+  DB.items = [Object.assign({ id, createdAt:Date.now() }, payload)].concat(prevItems);
+  EVER_ADDED += 1;             // 「曾有过物品」计数：写盘失败要一起回滚
+  if (!save(DB)){
+    DB.items = prevItems;      // 回滚：列表里不出现实际没存进去的物品
+    EVER_ADDED -= 1;
+    return;                    // 表单保留、停留添加页、无「已保存」提示
+  }
+  const d = decorate(DB.items[0]);
+  track("add_success", { category: payload.cat, has_open_date: String(!!payload.openDate), shelf_unit: payload.shelfUnit, is_expiring: String(d.status !== "normal"), editing: "false" });
+  // 连续录入模式：保存后**不跳回首页**，停留在添加页预填下一件（PRD §3.1 / DoD 41）
+  if (DB.continuousMode !== false){
+    DB.lastCategory = payload.cat;
+    if (hasShelfVal){
+      DB.lastShelfByCat = DB.lastShelfByCat || {};
+      DB.lastShelfByCat[payload.cat] = { v: sv, u: payload.shelfUnit, name: payload.name, at: Date.now() };   // 按分类记住 + 来源名 + 时间（DoD 49）
+    }
+    save(DB, true);   // 物品已落盘成功；这次只是补存「按分类记忆」，失败不影响已保存的物品 → 静默
+    UI.form = applyBatchDefaults(blankForm());
+    UI.page = "add";
+    render();
+    toast("已保存，继续录入下一件");
+    return;
+  }
+  UI.form = blankForm();
+  UI.page = "home"; UI.catFilter = "all"; UI.statusFilter = "all";
+  render();
+  if (DB.items.length > 1000){
+    toast("物品已达 " + DB.items.length + " 件，建议清理过期物品");
+    return;
+  }
+  toast(d.days < 0 ? "已保存，该物品已过期" : (d.status !== "normal" ? "已保存，已加入提醒" : "已保存"));
+}
+
+/* ==================== 启动 ==================== */
+/**
+ * 自适应缩放：只对手机壳用 zoom。
+ * zoom 参与布局计算，缩放后命中区域与视觉位置始终一致，
+ * 不会出现 transform 方案里「点击落到别的元素上」的问题。
+ */
+function fitPhone(){
+  const phone = document.querySelector(".phone");
+  if (!phone) return;
+  const narrow = window.innerWidth <= 960;
+  const needH = 844 + 24, needW = 390 + 24;
+  const availH = window.innerHeight - 48;
+  const availW = narrow ? window.innerWidth - 48 : window.innerWidth - 330 - 36 - 48;
+  const scale = Math.min(1, availH / needH, availW / needW);
+  document.documentElement.style.setProperty("--scale", Math.max(0.35, scale).toFixed(3));
+}
+function tickClock(){
+  const d = new Date();
+  document.getElementById("clock").textContent = d.getHours() + ":" + String(d.getMinutes()).padStart(2,"0");
+}
+fitPhone(); tickClock(); setInterval(tickClock, 20000);
+window.addEventListener("resize", fitPhone);
+/* 冷启动落点（PRD §4.4.2）：**有默认工具就直接进它，否则进工具箱页** */
+if (applyLanding() === "tools"){
+  // 工具箱页：不上报 home_view、也不弹保质期管家的提醒（§5.8 F8.5）
+  render();
+} else {
+  // 进入保质期管家：启动即全量扫描，记录已触发的提醒档位，并在合适时机给出聚合提示（§5.6）
+  enterExpiryTool();
+}
+
+/* 暴露内部 API，供自动化自检（tools/selfcheck.js）在 Node 中直接调用验证 */
+if (typeof window !== "undefined"){
+  window.__APP__ = {
+    get DB(){ return DB; },
+    UI,
+    toISO, fromISO, today, addDays, addMonths, addYears, daysBetween,
+    calcExpiry, calcOpenExpiry, openExpiryOf, effectiveExpiry,
+    statusOf, fmtRemain, fmtShelf, solveBack, solveProd, buildSeed,
+    statCount, visibleItems, decorate, unreadAlerts, canDeleteCategory,
+    alertBucket, hasBit, addBit, reachedBuckets, scanAlerts, scanFinals, inDND, loadDemo, applySeedDemo,
+    groupComplete, isHalfGroup, groupHasValue,
+    migrate, exportPayload, newDeviceId, track, trackHomeView, EVENT_LOG, TRACK_OBS, SESSION_ID, DEMO_ENABLED,
+    /** 测试缝：模拟冷启动（重新 load + 重渲染），用于断言「冷启动后界面长什么样」 */
+    reload(){ DB = load(); applyLanding(); render(); return DB; },
+    /**
+     * 测试缝：读写「曾成功录入件数」。
+     * ⚠️ 它是**模块级变量**、跨用例常驻 —— 早前用例调过 doSave() 就会变正，
+     *   后续「清空台账」的用例会渲染出「台账空了」（**旧文案，已废弃**）而不是「还没有物品」→ 假红。
+     *   自检必须显式复位（resetEmptyLedger），否则测的是**残留**不是**规则**。
+     */
+    get everAdded(){ return EVER_ADDED; },
+    set everAdded(v){ EVER_ADDED = Number(v) || 0; },
+    render, renderHome, renderAdd, renderDetail, renderSettings, renderCategories, renderAlerts, renderTools,
+    TOOLS, TOOL_PAGE, findTool, resolveDefaultTool, applyLanding, enterExpiryTool,
+    escapeHTML, doSave, save, load, toast, handleAction, syncState, commit,
+  };
+}
+
+</script>
+</body>
+</html>

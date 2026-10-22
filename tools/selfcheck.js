@@ -2262,7 +2262,15 @@ check("冷启动（load）首次打开为空态：0 件、3 个默认分类、sc
   assert(db.schemaVersion === 2, "schemaVersion 应为 2");
   assert(db.deviceId && db.deviceId.indexOf("d-") === 0, "首启应生成本地随机设备内标识");
   g.reload();
-  assert(visibleHTML().indexOf("还没有物品") >= 0, "首启首页应显示空态引导");
+  // ⚠️ **首启没有默认工具 → 冷启动落点是工具箱页**（PRD §4.4.2 / DoD 68①）。
+  //   这条断言的旧版本直接验「首页显示空态引导」—— 那是**改造前**的落点规则（冷启动 = 首页）。
+  //   改造后必须**先断言落点、再进工具验空态** —— 否则「落点错成首页」反而被判绿。
+  assert(g.UI.page === "tools", "首启（无默认工具）冷启动应落在工具箱页，实际：" + g.UI.page);
+  assert(visibleHTML().indexOf("记账") >= 0, "工具箱页应列出全部内置工具");
+  assert(visibleHTML().indexOf("还没有物品") < 0, "工具箱页不应出现保质期管家的空态文案");
+  // 进入保质期管家之后，才是**它**的空态引导
+  g.UI.page = "home"; g.renderHome();
+  assert(visibleHTML().indexOf("还没有物品") >= 0, "进入保质期管家后应显示空态引导");
   assert(visibleHTML().indexOf("藿香正气口服液") < 0, "首启不应出现任何演示物品");
   if (backup !== null) sandbox.localStorage.setItem("shelf-life-manager-v1", backup);
   else sandbox.localStorage.removeItem("shelf-life-manager-v1");
@@ -3261,7 +3269,7 @@ check("invalid 件在列表中排在末位（不是被剔除出列表）【DoD 2
   g.DB.items = [];
 });
 
-check("损坏重置：根对象 11 键 + 隐私选择不被静默复位【DoD 58】", () => {
+check("损坏重置：根对象 12 键 + 隐私选择不被静默复位【DoD 58】", () => {
   const LS = "shelf-life-manager-v1";
   const backup = sandbox.localStorage.getItem(LS);
   const backupPrefs = sandbox.localStorage.getItem(LS + "_prefs");
@@ -3275,21 +3283,21 @@ check("损坏重置：根对象 11 键 + 隐私选择不被静默复位【DoD 58
   sandbox.localStorage.setItem(LS, "{坏掉的 JSON");
   const db = g.load();
   const KEYS = ["schemaVersion","threshold","notify","dnd","analytics","continuousMode",
-                "categories","items","deviceId","lastCategory","lastShelfByCat"];
+                "categories","items","deviceId","lastCategory","lastShelfByCat","defaultTool"];
   assert(JSON.stringify(Object.keys(db).sort()) === JSON.stringify(KEYS.slice().sort()),
-         "损坏重置后根对象键集合应恰好是 §7.5 的 11 键，实际：" + Object.keys(db).sort().join(","));
+         "损坏重置后根对象键集合应恰好是 §7.5 的 12 键，实际：" + Object.keys(db).sort().join(","));
   // ⚠️ 这是**隐私问题**不是体验问题：analytics 缺键 → undefined → track() 的门 `=== false` 不成立 → 继续上报
   assert(db.analytics === false, "损坏重置后不得把用户「关闭埋点」静默复位为开启（隐私问题）");
   assert(db.continuousMode === false, "损坏重置后不得把连续录入模式静默关掉");
-  // ⚠️ **导出回读路径也必须是 11 键** —— 导出产物比存储多一个 `exportedAt`，
-  //   若读取路径整体搬 parsed，回读后根对象就变成 12 键 → 「恒为 11 键」变成按路径而异的伪不变量。
+  // ⚠️ **导出回读路径也必须是 12 键** —— 导出产物比存储多一个 `exportedAt`，
+  //   若读取路径整体搬 parsed，回读后根对象就变成 13 键 → 「恒为 12 键」变成按路径而异的伪不变量。
   {
     const rawExport = g.exportPayload();
     const prevMain = sandbox.localStorage.getItem(LS);
     sandbox.localStorage.setItem(LS, rawExport);
     const db2 = g.load();
-    assert(Object.keys(db2).length === 11,
-           "导出产物读回后根对象应恰好 11 键，实际 " + Object.keys(db2).length + "：" + Object.keys(db2).sort().join(","));
+    assert(Object.keys(db2).length === 12,
+           "导出产物读回后根对象应恰好 12 键，实际 " + Object.keys(db2).length + "：" + Object.keys(db2).sort().join(","));
     assert(db2.exportedAt === undefined, "导出用的 exportedAt 不得进存储根对象");
     if (prevMain !== null) sandbox.localStorage.setItem(LS, prevMain); else sandbox.localStorage.removeItem(LS);
   }
@@ -3370,6 +3378,129 @@ check("描边色 ≥3:1 + 焦点可见 + PRD 无废弃类名【DoD 59】", () =>
   assert(!/\/\s*`?\.cal-cell/.test(sec144), "§14.4 迁移清单不得把 .cal-cell 当在用的类名（正确名是 .cd-cell，DoD 48）");
   assert(/不是[^|]{0,24}\.cal-cell/.test(sec144), "§14.4 提到 .cal-cell 时必须标明它是已废弃的旧名");
 });
+console.log("\n【工具箱架构：工具列表 · 默认工具 · 冷启动落点 · 返回分层】");
+const TOOL_LS = "shelf-life-manager-v1";
+
+check("工具箱页：列出全部内置工具；占位工具不可点、不可设为默认【DoD 66】", () => {
+  g.UI.page = "tools";
+  g.renderTools();
+  const html = visibleHTML();
+  // ① 注册表里的**每一个**工具都必须出现在工具箱页（漏一个 = 用户看不到某个工具）
+  for (const t of g.TOOLS){
+    assert(html.indexOf(t.name) >= 0, "工具箱页缺少工具：" + t.name);
+  }
+  const planned = g.TOOLS.filter(t => t.status !== "live");
+  assert(planned.length >= 2, "注册表里应至少有两个占位工具（记账 / 倒计时），实际 " + planned.length);
+  // ② 占位工具：**没有任何可点入口**，且必须标注「开发中」
+  //    ⚠️ 一个点了没反应的按钮 = 用户眼中的故障；完全不显示又违背需求 → 可见 + 标注 + 不可点
+  for (const t of planned){
+    assert(html.indexOf('data-tool="' + t.id + '"') < 0, "占位工具不得有可点入口（data-tool）：" + t.name);
+    assert(html.indexOf('data-act="set-default" data-tool="' + t.id + '"') < 0, "占位工具不得提供「设为默认」：" + t.name);
+  }
+  assert((html.match(/开发中/g) || []).length >= planned.length,
+         "每个占位工具都必须标注「开发中」，实际 " + (html.match(/开发中/g) || []).length + " 处");
+  // ③ **任何路径**都不得把占位工具设为默认（防的是「绕过界面直接调接口」）
+  const before = g.DB.defaultTool;
+  g.handleAction("set-default", { dataset:{ tool:"ledger" } });
+  assert(g.DB.defaultTool === before, "占位工具不得被设为默认工具，实际：" + g.DB.defaultTool);
+  g.UI.page = "home";
+});
+
+check("设为默认工具：立即落盘，且下次冷启动直达该工具【DoD 67】", () => {
+  const backup = sandbox.localStorage.getItem(TOOL_LS);
+  try{
+    g.UI.page = "tools"; g.renderTools();
+    // ① 用户在工具箱页点「设为默认」
+    g.handleAction("set-default", { dataset:{ tool:"expiry" } });
+    assert(g.DB.defaultTool === "expiry", "默认工具应被设为 expiry，实际：" + g.DB.defaultTool);
+    // ② **必须真的落盘**（不是只改内存态）—— 内存态一刷新就没了
+    const raw = sandbox.localStorage.getItem(TOOL_LS);
+    assert(raw && JSON.parse(raw).defaultTool === "expiry", "defaultTool 必须写进本地存储");
+    // ③ **下次冷启动**必须直达该工具
+    //    ⚠️ 这一步必须**真跑一遍冷启动流程**：只验「字段值对」对「落点逻辑没接上」**恒真**
+    g.reload();
+    assert(g.UI.page === "home", "有默认工具时冷启动应直达保质期管家首页，实际：" + g.UI.page);
+    // ④ 「取消默认」→ 清空 → 冷启动回工具箱页
+    g.UI.page = "tools"; g.renderTools();
+    g.handleAction("clear-default", { dataset:{} });
+    assert(g.DB.defaultTool === null, "取消默认后 defaultTool 应为空，实际：" + g.DB.defaultTool);
+    g.reload();
+    assert(g.UI.page === "tools", "取消默认后冷启动应回工具箱页，实际：" + g.UI.page);
+  } finally{
+    if (backup !== null) sandbox.localStorage.setItem(TOOL_LS, backup); else sandbox.localStorage.removeItem(TOOL_LS);
+    g.reload();
+  }
+});
+
+check("未设默认工具：冷启动进工具箱页；脏值按未设默认处理；进入工具不自动设默认【DoD 68】", () => {
+  const backup = sandbox.localStorage.getItem(TOOL_LS);
+  try{
+    // ① 没有默认工具 → 冷启动进工具箱页（**不经过**保质期管家首页）
+    g.DB.defaultTool = null; g.save(g.DB);
+    g.reload();
+    assert(g.UI.page === "tools", "未设默认工具时冷启动应进工具箱页，实际：" + g.UI.page);
+    // ② 脏值①：指向**占位工具** → 按未设默认处理
+    g.DB.defaultTool = "ledger"; g.save(g.DB);
+    g.reload();
+    assert(g.UI.page === "tools", "defaultTool 指向占位工具时冷启动应进工具箱页，实际：" + g.UI.page);
+    assert(g.DB.defaultTool === null, "指向占位工具的脏值应归一化为 null，实际：" + g.DB.defaultTool);
+    // ③ 脏值②：指向**不存在的工具** → 同样按未设默认处理
+    g.DB.defaultTool = "not_exist"; g.save(g.DB);
+    g.reload();
+    assert(g.UI.page === "tools", "defaultTool 指向不存在的工具时冷启动应进工具箱页，实际：" + g.UI.page);
+    assert(g.DB.defaultTool === null, "无效工具 id 应归一化为 null，实际：" + g.DB.defaultTool);
+    // ④ **系统不得自动设默认**：「进入过某工具」≠「把它设成默认」
+    //    ⚠️ 混为一谈的后果：用户想固定用一个工具，却被自动改成上次随手点的那个
+    g.DB.defaultTool = null; g.save(g.DB);
+    g.reload();
+    assert(g.UI.page === "tools", "前置：应落在工具箱页");
+    g.enterExpiryTool();
+    assert(g.DB.defaultTool === null, "进入工具**不得**自动把它设为默认工具，实际：" + g.DB.defaultTool);
+  } finally{
+    if (backup !== null) sandbox.localStorage.setItem(TOOL_LS, backup); else sandbox.localStorage.removeItem(TOOL_LS);
+    g.reload();
+  }
+});
+
+check("返回分两层：工具内返回留在工具内；工具首页返回回工具箱【DoD 69】", () => {
+  // ① 工具**内部**的返回仍留在工具内（详情 → 首页；分类 → 设置；添加 → 首页）
+  g.UI.page = "detail"; g.UI.detailId = g.DB.items.length ? g.DB.items[0].id : "";
+  g.handleAction("back", { dataset:{} });
+  assert(g.UI.page === "home", "详情页返回应回首页，实际：" + g.UI.page);
+  g.UI.page = "categories";
+  g.handleAction("back", { dataset:{} });
+  assert(g.UI.page === "settings", "分类页返回应回设置页，实际：" + g.UI.page);
+  g.UI.page = "add"; g.UI.editingId = null;
+  g.handleAction("back", { dataset:{} });
+  assert(g.UI.page === "home", "添加页返回应回首页，实际：" + g.UI.page);
+  // ② 工具**首页**的返回 → 工具箱页（改造前是「回首页」= 无操作 → 用户在工具里出不去）
+  g.UI.page = "home";
+  g.handleAction("back", { dataset:{} });
+  assert(g.UI.page === "tools", "工具首页返回应回工具箱页，实际：" + g.UI.page);
+  // ③ 工具箱页**没有**返回按钮（它是外层壳，无上一层）
+  g.UI.page = "tools"; g.renderTools();
+  assert(visibleHTML().indexOf('data-act="back"') < 0, "工具箱页不应有返回按钮");
+  // ④ 工具首页**必须有**返回工具箱的入口 —— 没有它，用户进到工具后就出不去
+  g.UI.page = "home"; g.renderHome();
+  assert(visibleHTML().indexOf('data-act="back"') >= 0, "工具首页必须有返回工具箱的入口");
+});
+
+check("defaultTool 是设备状态：不进导出、不进任何埋点事件【DoD 70】", () => {
+  const oldDefault = g.DB.defaultTool;
+  try{
+    g.DB.defaultTool = "expiry";
+    const obj = JSON.parse(g.exportPayload());
+    assert(obj.defaultTool === undefined, "defaultTool 不得进导出产物，顶层键：" + Object.keys(obj).join(","));
+    assert(Object.keys(obj).indexOf("defaultTool") < 0, "defaultTool 不得出现在导出顶层键里");
+    // 埋点：任何事件都不得带 defaultTool（它是设备状态，不是业务数据）
+    for (const ev of g.EVENT_LOG){
+      assert(!("defaultTool" in ev), "defaultTool 不得进埋点事件：" + ev.name);
+    }
+  } finally{
+    g.DB.defaultTool = oldDefault;
+  }
+});
+
 console.log("\n【DoD → 断言 对账（防止「规则写了、验收没跟上」）】");
 
 check("DoD 逐条对账（**运行时登记 + 上界从 PRD 解析**）：每条都已登记，且至少有一条成功断言", () => {
