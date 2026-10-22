@@ -427,6 +427,36 @@ body{
 .switch.on i{transform:translateX(20px)}
 
 /* ---------- 弹层 ---------- */
+/* ---------- 语音录入（PRD §5.2 F2.7）---------- */
+/* ⚠️ 可点元素热区 ≥44px（§11）—— 语音入口是「次级入口」，
+   容易被做成"小字链接"→ 热区不足，真机点不中。 */
+.voiceentry{
+  display:flex;align-items:center;gap:8px;width:calc(100% - 40px);margin:2px 20px 10px;min-height:44px;
+  background:#fff;border:1px dashed var(--line-input);border-radius:14px;padding:10px 14px;
+  font-family:inherit;font-size:14px;color:var(--hint);cursor:pointer;box-shadow:var(--shadow);
+}
+.voiceentry:active{background:var(--tag-bg)}
+.voiceentry .vs{margin-left:auto;font-size:12px;color:var(--text-sub)}
+.voicecard{background:var(--tag-bg);border-radius:14px;padding:13px 15px;margin:0 0 14px}
+.voicecard .said{font-size:14.5px;line-height:1.75;color:var(--text);font-weight:600}
+.voicecard .said b{color:var(--primary-deep)}
+.voicepts{margin:0 0 14px;padding-left:18px;font-size:13px;color:var(--text-sub);line-height:1.8}
+.voicepts li{margin:3px 0}
+.voiceheard{font-size:13px;color:var(--text-2);line-height:1.7;background:#F7FAF8;border-radius:12px;
+  padding:10px 12px;margin:0 0 14px;word-break:break-all}
+.fromvoice{display:inline-block;font-size:11px;color:var(--primary-deep);background:var(--tag-bg);
+  border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:1px;white-space:nowrap}
+.voicetimer{text-align:center;font-size:28px;font-weight:700;margin:2px 0 6px}
+.voicehint{text-align:center;font-size:12.5px;color:var(--text-sub);margin:0 0 14px}
+.wave{display:flex;align-items:center;gap:4px;height:38px;justify-content:center;margin:0 0 12px}
+.wave i{display:block;width:4px;border-radius:2px;background:var(--primary);height:8px;animation:wv .9s ease-in-out infinite}
+.wave i:nth-child(2){animation-delay:.1s}.wave i:nth-child(3){animation-delay:.2s}
+.wave i:nth-child(4){animation-delay:.3s}.wave i:nth-child(5){animation-delay:.4s}
+.wave i:nth-child(6){animation-delay:.5s}.wave i:nth-child(7){animation-delay:.6s}
+@keyframes wv{0%,100%{height:8px}50%{height:32px}}
+.m-play{display:block;width:100%;background:#fff;border:1px solid var(--line-input);border-radius:var(--r-pill);
+  min-height:44px;font-family:inherit;font-size:13.5px;color:var(--hint);cursor:pointer;margin:0 0 14px}
+.m-play:active{background:var(--tag-bg)}
 .mask{position:absolute;inset:0;background:rgba(20,35,28,.42);z-index:80;display:none;align-items:center;justify-content:center;padding:30px}
 .mask.open{display:flex}
 .modal{background:#fff;border-radius:20px;width:100%;padding:22px 20px 16px;box-shadow:var(--shadow-lg);animation:pop .18s ease}
@@ -519,7 +549,8 @@ const ICON = {
   plusSm:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
   checkBig:'<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8.2 12.2 2.6 2.6 5-5.2"/></svg>',
   wallet:'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7.6A2.6 2.6 0 0 1 5.6 5H18a2 2 0 0 1 2 2v.8"/><path d="M3 7.6V17a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-2.6"/><path d="M21 9.6h-4.2a2.4 2.4 0 0 0 0 4.8H21a1 1 0 0 0 1-1v-2.8a1 1 0 0 0-1-1Z"/></svg>',
-  hourglass:'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 3h11M6.5 21h11"/><path d="M7.6 3v3c0 2 4.4 4.4 4.4 5.8 0-1.4 4.4-3.8 4.4-5.8V3"/><path d="M7.6 21v-3c0-2 4.4-4.4 4.4-5.8 0 1.4 4.4 3.8 4.4 5.8v3"/></svg>'
+  hourglass:'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 3h11M6.5 21h11"/><path d="M7.6 3v3c0 2 4.4 4.4 4.4 5.8 0-1.4 4.4-3.8 4.4-5.8V3"/><path d="M7.6 21v-3c0-2 4.4-4.4 4.4-5.8 0 1.4 4.4 3.8 4.4 5.8v3"/></svg>',
+  mic:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>'
 };
 
 /* ==================== 工具注册表（PRD §4.4.1）====================
@@ -1170,7 +1201,11 @@ function canDeleteCategory(id){
 
 /* ==================== UI 状态 ==================== */
 const UI = { page:"home", catFilter:"all", statusFilter:"all", editingId:null, form:null, categoryId:null,
-             calOpen:null, cal:{}, showHandled:false, privacyOpen:false };
+             calOpen:null, cal:{}, showHandled:false, privacyOpen:false,
+             /* 语音录入状态机（PRD §5.2 F2.7）：
+                stage: null | "example"(示例浮层) | "recording"(录音) | "recognizing"(识别中) | "done"(结果)
+                exampleShown: **只有真的把示例画出来过**才为 true —— 录音态的前置闸门（DoD 73）。 */
+             voice:null };
 
 const VP = document.getElementById("viewport");
 const TAB = document.getElementById("tabbar-slot");
@@ -1409,7 +1444,8 @@ function toggleCalendar(target){
   render();
 }
 function blankForm(){
-  return { cat:"", name:"", prod:"", shelfVal:"", shelfUnit:"m", openDate:"", openVal:"", openUnit:"m", note:"", mode:"shelf", errors:{} };
+  // ⚠️ `fromVoice` 记录「哪些字段是语音填的」→ 界面上标「来自语音」（PRD §5.2 F2.7.4 ③）
+  return { cat:"", name:"", prod:"", shelfVal:"", shelfUnit:"m", openDate:"", openVal:"", openUnit:"m", note:"", mode:"shelf", errors:{}, fromVoice:{} };
 }
 /**
  * 连续录入模式的预填（PRD §3.1 / DoD 41）：
@@ -1457,6 +1493,246 @@ function applyBatchDefaults(f){
   }
   return f;
 }
+/* ==================== 语音录入：解析与状态机（PRD §5.2 F2.7）====================
+ * ⚠️ **实测约束**（§14.6，2026-10-22 真机实测）：MiniMax ASR 会把阿拉伯数字转成**中文数字** ——
+ *   「2026 年 10 月 1 日」被转写成「二零二六年十月一日」。
+ *   → 只按 `2026-10-01` 写正则的实现**永远解析不出日期**，而且**不报错**（只是日期一直空着）。
+ * ⚠️ **只填能确定的字段**：解析不出就留空，**不猜**（§16.1「到期日算错比不录入更糟」）。
+ * ⚠️ **无关键词的裸日期不分配**：说了日期但没说「生产日期 / 开封日期」→ 两个组都不填（不猜）。
+ */
+const VOICE_EXAMPLE_TEXT = "纯牛奶，生产日期是 2026 年 10 月 1 日，保质期 6 个月";
+/** 原型的「模拟识别结果」= §14.6 实测拿到的**真实 ASR 转写**（含中文数字，与真机行为一致） */
+const VOICE_SAMPLE_ASR   = "纯牛奶，生产日期是二零二六年十月一日，保质期六个月。";
+const CN_DIGIT = { "零":0, "〇":0, "一":1, "二":2, "两":2, "三":3, "四":4, "五":5, "六":6, "七":7, "八":8, "九":9 };
+/**
+ * 中文数字 → 阿拉伯数字（DoD 75）。两种读法都要支持：
+ * ① **逐位读**（年份）：「二零二六」→ 2026、「二六」→ 26；
+ * ② **算术读**（十位）：「十」→ 10、「十二」→ 12、「二十六」→ 26。
+ * ⚠️ 「两」按 2 处理（「两个月」）。
+ */
+function cnToNum(s){
+  if (s == null) return null;
+  s = String(s).trim();
+  if (!s) return null;
+  if (/^[0-9]+$/.test(s)) return parseInt(s, 10);
+  if (/^[零〇一二三四五六七八九两]+$/.test(s)){
+    let out = "";
+    for (const ch of s) out += String(ch === "两" ? 2 : CN_DIGIT[ch]);
+    return parseInt(out, 10);
+  }
+  const i = s.indexOf("十");
+  if (i >= 0){
+    const tens = (i === 0) ? 1 : CN_DIGIT[s[i-1]];
+    const ones = (i === s.length - 1) ? 0 : CN_DIGIT[s[i+1]];
+    if (tens == null || ones == null) return null;
+    return tens * 10 + ones;
+  }
+  return null;
+}
+/** 中文数字日期 → `YYYY-MM-DD`；**不合法就返回空串**（宁可留空也不填一个假日期） */
+function isoFromCn(ys, ms, ds){
+  let y = cnToNum(ys), mo = cnToNum(ms), da = cnToNum(ds);
+  if (y == null || mo == null || da == null) return "";
+  if (y < 100) y = 2000 + y;                       // 「二六年」→ 2026
+  if (mo < 1 || mo > 12 || da < 1 || da > 31) return "";
+  return y + "-" + pad(mo) + "-" + pad(da);
+}
+/**
+ * 语音文本 → 结构化字段（**纯函数**，PRD §5.2 F2.7.4 / DoD 75）。
+ * ⚠️ 返回的每个字段都可能是空串 —— 空串表示「没识别出来」，**不是**「填了默认值」。
+ */
+function parseVoiceText(raw){
+  const out = { name:"", prod:"", shelfVal:"", shelfUnit:"m", openDate:"", openVal:"", openUnit:"m" };
+  if (!raw) return out;
+  const t = String(raw)
+    .replace(/[！-～]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0))   // 全角 → 半角
+    .replace(/[，,。.、；;：:！!？?]/g, " ")                                       // 标点 → 空格
+    .replace(/\s+/g, " ").trim();
+  if (!t) return out;
+
+  // ① 日期（必须带关键词才采纳）
+  const dateRe = /([零〇一二三四五六七八九十两0-9]{2,4})\s*年\s*([零〇一二三四五六七八九十两0-9]{1,3})\s*月\s*([零〇一二三四五六七八九十两0-9]{1,3})\s*日/g;
+  let m;
+  while ((m = dateRe.exec(t)) !== null){
+    const iso = isoFromCn(m[1], m[2], m[3]);
+    if (!iso) continue;
+    const before = t.slice(Math.max(0, m.index - 8), m.index);
+    if (/开封/.test(before)){ if (!out.openDate) out.openDate = iso; }
+    else if (/生产/.test(before)){ if (!out.prod) out.prod = iso; }
+    // 没有关键词 → **不分配到任何组**（不猜）
+  }
+
+  // ② 保质期
+  const shelfRe = /(保质期|保质|有效期)\s*(是|为|有)?\s*([零〇一二三四五六七八九十两0-9]{1,4})\s*个?\s*(年|月|天|日)/;
+  const sm = shelfRe.exec(t);
+  if (sm){
+    const v = cnToNum(sm[3]);
+    const u = sm[4] === "年" ? "y" : (sm[4] === "月" ? "m" : "d");
+    if (v && v > 0 && v <= 9999){ out.shelfVal = v; out.shelfUnit = u; }
+  }
+
+  // ③ 开封后期限（⚠️ `openUnit` 只允许 m/d —— 说「开封后能放一年」**不填**，不擅自换算）
+  const openRe = /(开封后|开封以后|开封之后|开封)\s*(期限)?\s*(能放|可放|可以放|还能用|能使用)?\s*(是|为|有)?\s*([零〇一二三四五六七八九十两0-9]{1,4})\s*个?\s*(年|月|天|日)/;
+  const om = openRe.exec(t);
+  if (om){
+    const v = cnToNum(om[5]);
+    const u = om[6] === "年" ? "y" : (om[6] === "月" ? "m" : "d");
+    if (v && v > 0 && v <= 9999 && u !== "y"){ out.openVal = v; out.openUnit = u; }
+  }
+
+  // ④ 名称 = 第一个「不是关键词、也不是纯数字」的片段
+  const KEYWORDS = /生产日期|生产日|开封日期|开封日|开封后|开封|保质期|保质|有效期|日期|期限|到期|个月|年|天/;
+  for (const seg of t.split(/\s+/)){
+    if (!seg) continue;
+    if (KEYWORDS.test(seg)) continue;
+    if (/^[零〇一二三四五六七八九十两0-9年月日天个]+$/.test(seg)) continue;
+    out.name = seg.replace(/^(是|有)/, "").replace(/(的|了)$/, "").slice(0, 30);
+    break;
+  }
+  return out;
+}
+/**
+ * 把解析结果**只填空字段**地回填到表单（PRD §5.2 F2.7.4 ① / DoD 74）。
+ * ⚠️ **绝不覆盖用户已手填的内容** —— 语音是辅助，不是覆盖。
+ * ⚠️ 识别不出就留空（**不猜**）；只填空字段后**另一组的值保留**（F2.4 切换零破坏）。
+ */
+function applyVoiceToForm(f, parsed){
+  const filled = [];
+  if (!f || !parsed) return filled;
+  f.fromVoice = f.fromVoice || {};
+  if (!f.name && parsed.name){ f.name = parsed.name; filled.push("name"); }
+  if (!f.prod && parsed.prod){ f.prod = parsed.prod; filled.push("prod"); }
+  if (!f.shelfVal && parsed.shelfVal){ f.shelfVal = String(parsed.shelfVal); f.shelfUnit = parsed.shelfUnit; filled.push("shelf"); }
+  if (!f.openDate && parsed.openDate){ f.openDate = parsed.openDate; filled.push("openDate"); }
+  if (!f.openVal && parsed.openVal){ f.openVal = String(parsed.openVal); f.openUnit = parsed.openUnit; filled.push("openVal"); }
+  filled.forEach(k => { f.fromVoice[k] = true; });
+  // 录入方式分组随识别结果切换（§5.2 F2.7.4 ③）—— **只控制渲染哪一组**，另一组的值保留
+  if (parsed.openDate || parsed.openVal) f.mode = "open";
+  else if (parsed.prod || parsed.shelfVal) f.mode = "shelf";
+  return filled;
+}
+/* ---------- 语音浮层（示例 → 录音 → 识别 → 结果）---------- */
+let VOICE_TIMER = null;
+function voiceReset(){
+  if (VOICE_TIMER){ clearInterval(VOICE_TIMER); VOICE_TIMER = null; }
+  UI.voice = null;
+}
+/** 打开示例浮层（**入口只能到这儿** —— §5.2 F2.7.1 硬前置） */
+function voiceOpenExample(){
+  UI.voice = { stage:"example", exampleShown:false, skippedExample:false, text:"", parsed:null, filled:0, seconds:0, startedAt:0, result:"" };
+  track("voice_example_view", {});        // 示例浮层是纯 UI，不含用户内容（§12）
+  renderVoiceSheet();
+}
+/**
+ * 进入录音态。
+ * ⚠️ **硬前置闸门**：没展示过示例就不许录音（§5.2 F2.7.1 / DoD 73）。
+ *   这条闸门是**结构性**的 —— 任何代码路径绕过示例，都会被这里挡住。
+ */
+function voiceStartRecording(skipped){
+  if (!UI.voice || !UI.voice.exampleShown){
+    toast("请先看示例");                    // 不得静默开始录音
+    return false;
+  }
+  UI.voice.stage = "recording";
+  UI.voice.skippedExample = !!skipped;
+  UI.voice.seconds = 0;
+  UI.voice.startedAt = Date.now();
+  track("voice_record", { skipped_example: skipped ? "true" : "false" });
+  renderVoiceSheet();
+  if (VOICE_TIMER) clearInterval(VOICE_TIMER);
+  VOICE_TIMER = setInterval(()=>{
+    const v = UI.voice;
+    if (!v || v.stage !== "recording"){ if (VOICE_TIMER){ clearInterval(VOICE_TIMER); VOICE_TIMER = null; } return; }
+    v.seconds = Math.floor((Date.now() - v.startedAt) / 1000);
+    if (v.seconds >= 30){ voiceStopRecording(); return; }   // 上限 30 秒（§5.2 F2.7.2）
+    const el = document.getElementById("voiceTimer");
+    if (el) el.textContent = "0:" + String(v.seconds).padStart(2, "0");
+  }, 1000);
+  return true;
+}
+/**
+ * 识别完成后的处理：**解析 → 回填 → 上报**。
+ * ⚠️ 抽成独立函数（而不是写在 setTimeout 回调里）——
+ *   自检要能**同步**调用它，验「回填只填空字段」「上报只报长度与枚举」（DoD 74 / 78）；
+ *   写在回调里就只能靠定时器，断言会退化成「等一下再看」的脆弱写法。
+ */
+function voiceApplyRecognition(text){
+  const s = UI.voice;
+  const parsed = parseVoiceText(text);
+  const filled = applyVoiceToForm(UI.form, parsed);
+  // ⚠️ **三种结果必须分清**（PRD §5.2 F2.7.4 ④）：
+  //   `filled`（填了 ≥1 项）/ `no_field`（识别成功但表单相应字段已有值）/ `empty`（没听清）
+  //   → 「识别成功但没填进去」**不等于**「没听清」：谎报失败会让用户以为要重录一遍。
+  const result = filled.length ? "filled" : (text ? "no_field" : "empty");
+  if (s){ s.stage = "done"; s.text = text; s.parsed = parsed; s.filled = filled.length; s.result = result; }
+  track("voice_result", {
+    result: result,
+    text_len: (text || "").length,                  // ⚠️ **只报长度，绝不报文本**（§12 白名单）
+    duration_ms: (s && s.seconds ? s.seconds : 0) * 1000,
+    filled: filled.length
+  });
+  return { parsed: parsed, filled: filled, result: result };
+}
+/** 停止录音 → 识别 → 回填（**只填空字段**） */
+function voiceStopRecording(){
+  const v = UI.voice;
+  if (!v || v.stage !== "recording") return;
+  if (VOICE_TIMER){ clearInterval(VOICE_TIMER); VOICE_TIMER = null; }
+  v.stage = "recognizing";
+  renderVoiceSheet();
+  // ⚠️ 原型是**模拟识别**：用的是 §14.6 实测的真实 ASR 转写样本；
+  //   小程序端换成「音频 → 云函数 → MiniMax ASR」，**示例句与解析规则不变**（§14.4）。
+  setTimeout(()=>{
+    if (!UI.voice || UI.voice.stage !== "recognizing") return;
+    voiceApplyRecognition(VOICE_SAMPLE_ASR);
+    renderVoiceSheet();
+  }, 700);
+}
+function renderVoiceSheet(){
+  const v = UI.voice;
+  if (!v){ closeModal(); return; }
+  if (v.stage === "example"){
+    // ⚠️ **只有真的把示例画出来**，才认为「用户看过示例」
+    v.exampleShown = true;
+    openModal(`<h3>录之前，先看一句示例</h3>
+      <p>照着这句话说，识别最准；说不全也没关系，只说名称就行。</p>
+      <div class="voicecard"><div class="said">「纯牛奶，<b>生产日期</b>是 2026 年 10 月 1 日，<b>保质期</b> 6 个月」</div></div>
+      <ul class="voicepts">
+        <li>名称 + <b>生产日期</b> + <b>保质期</b>（数字 + 年 / 月 / 天）</li>
+        <li>也可以说 <b>开封日期</b> + <b>开封后期限</b>（化妆品、护肤品）</li>
+        <li>说不全没关系：<b>只说名称也行</b>，日期和保质期可以之后手填</li>
+      </ul>
+      <button class="m-play" data-act="voice-play">▶ 播放示例</button>
+      <div class="acts"><button class="m-cancel" data-act="voice-skip">跳过示例，直接录</button><button class="m-ok" data-act="voice-start">开始录音</button></div>`);
+    return;
+  }
+  if (v.stage === "recording"){
+    openModal(`<h3>正在录音…</h3>
+      <div class="voicetimer num" id="voiceTimer">0:00</div>
+      <div class="wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <p class="voicehint">最长 30 秒 · 说完点「说完了」</p>
+      <div class="acts"><button class="m-cancel" data-act="voice-cancel">取消</button><button class="m-ok" data-act="voice-stop">说完了</button></div>`);
+    return;
+  }
+  if (v.stage === "recognizing"){
+    openModal(`<h3>识别中…</h3><div class="wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <p class="voicehint">正在把你的话转成文字</p>`);
+    return;
+  }
+  if (v.stage === "done"){
+    const n = v.filled;
+    // ⚠️ **三种结果三套话术**（PRD §5.2 F2.7.4 ④）：「识别成功但没填进去」≠「没听清」
+    const msg = (v.result === "filled") ? ("已填入 " + n + " 项，未识别到的字段请手填。")
+               : ((v.result === "no_field") ? "识别到的内容表单里已经有了，请核对后手填剩下的字段。"
+                                           : "没听清，请手填。");
+    openModal(`<h3>${(v.result === "empty") ? "没听清" : "识别完成"}</h3>
+      <div class="voiceheard">听到：${escapeHTML(v.text || "（没听清）")}</div>
+      <p>${msg}</p>
+      <div class="acts"><button class="m-cancel" data-act="voice-again">再录一次</button><button class="m-ok" data-act="voice-done">知道了</button></div>`);
+    return;
+  }
+  closeModal();
+}
 function renderAdd(){
   const f = UI.form || (UI.form = blankForm());
   const editing = !!UI.editingId;
@@ -1473,6 +1749,7 @@ function renderAdd(){
         <div class="val">
           <button class="datebtn ${f.prod?"":"placeholder"}" data-act="prod-cal">${f.prod ? f.prod : "请选择生产日期"}</button>
           ${ICON.cal}
+          ${f.fromVoice && f.fromVoice.prod ? `<span class="fromvoice">来自语音</span>` : ""}
         </div>
       </div>
       ${UI.calOpen === "prod" ? calendarHTML("prod", f.prod) : ""}
@@ -1482,6 +1759,7 @@ function renderAdd(){
         <div class="val">
           <input type="number" id="shelfInput" placeholder="请输入" value="${f.shelfVal}" min="1" max="9999" step="1" style="width:70px">
           <div class="seg">${unitSeg}</div>
+          ${f.fromVoice && f.fromVoice.shelf ? `<span class="fromvoice">来自语音</span>` : ""}
         </div>
       </div>
       ${f.lastShelfText && !f.shelfVal ? `<button class="hintlink" data-act="use-last-shelf">${f.lastShelfText}</button>` : ""}
@@ -1492,6 +1770,7 @@ function renderAdd(){
         <div class="val">
           <button class="datebtn ${f.openDate?"":"placeholder"}" data-act="open-cal">${f.openDate ? f.openDate : "请选择开封日期"}</button>
           ${ICON.cal}
+          ${f.fromVoice && f.fromVoice.openDate ? `<span class="fromvoice">来自语音</span>` : ""}
         </div>
       </div>
       ${UI.calOpen === "openDate" ? calendarHTML("openDate", f.openDate) : ""}
@@ -1501,6 +1780,7 @@ function renderAdd(){
           <div class="seg">
             <button class="${f.openUnit==="m"?"on":""}" data-act="open-unit" data-u="m">月</button>
             <button class="${f.openUnit==="d"?"on":""}" data-act="open-unit" data-u="d">天</button>
+            ${f.fromVoice && f.fromVoice.openVal ? `<span class="fromvoice">来自语音</span>` : ""}
           </div>
         </div></div>
       ${f.errors.open ? `<div class="err show">${f.errors.open}</div>` : ""}`;
@@ -1522,11 +1802,13 @@ function renderAdd(){
       </div>
       <div class="row ${f.errors.name?"active":""}">
         <div class="lab">物品名称<span class="req">*</span></div>
-        <div class="val"><input type="text" id="nameInput" placeholder="例如：纯牛奶、保湿面霜" value="${escapeHTML(f.name)}" maxlength="30"></div>
+        <div class="val"><input type="text" id="nameInput" placeholder="例如：纯牛奶、保湿面霜" value="${escapeHTML(f.name)}" maxlength="30">
+          ${f.fromVoice && f.fromVoice.name ? `<span class="fromvoice">来自语音</span>` : ""}</div>
       </div>
       ${f.errors.name ? `<div class="err show">${f.errors.name}</div>` : ""}
       ${f.mode === "open" ? openRows : shelfRows}
     </div>
+    ${(!editing) ? `<button class="voiceentry" data-act="voice-open">${ICON.mic}<span>语音录入（可选）</span><span class="vs">说一句话填好名称和日期</span></button>` : ""}
     <button class="btn-primary" data-act="save">${editing?"保存修改":"保存物品"}</button>
     ${(!editing && DB.continuousMode !== false) ? `<button class="btn-wide" data-act="finish-batch">完成并返回首页</button>` : ""}`;
   // 添加/编辑页不渲染 TabBar：中央 FAB 与已填表单同屏时会静默清空表单，
@@ -1725,7 +2007,7 @@ function renderAlerts(){
 /* ==================== 路由 ==================== */
 function go(page){
   UI.page = page;
-  if (page !== "add") UI.calOpen = null;
+  if (page !== "add"){ UI.calOpen = null; voiceReset(); }
   if (page === "add" && !UI.editingId){ UI.form = applyBatchDefaults(blankForm()); UI.cal = {}; }
   if (page === "home") trackHomeView();
   else if (page === "add") track("add_start", { from: UI.editingId ? "edit" : "fab", last_category: UI.form ? UI.form.cat : "" });
@@ -1897,6 +2179,32 @@ function handleAction(act, t, e){
     return;
   }
   if (act === "cancel"){ closeModal(); return; }
+  /* ---------- 语音录入（PRD §5.2 F2.7）---------- */
+  if (act === "voice-open"){ voiceOpenExample(); return; }
+  if (act === "voice-play"){
+    // ⚠️ **示例必须以文字呈现**（F2.7.1）→ 播放只是锦上添花；小程序端无 Web Speech API（§14.4）
+    try{
+      if (typeof speechSynthesis !== "undefined" && speechSynthesis){
+        const u = new SpeechSynthesisUtterance(VOICE_EXAMPLE_TEXT);
+        u.lang = "zh-CN"; speechSynthesis.cancel(); speechSynthesis.speak(u);
+      }
+    }catch(e){}
+    return;
+  }
+  if (act === "voice-start"){ voiceStartRecording(false); return; }
+  if (act === "voice-skip"){ voiceStartRecording(true); return; }
+  if (act === "voice-stop"){ voiceStopRecording(); return; }
+  if (act === "voice-cancel"){ voiceReset(); closeModal(); render(); return; }
+  if (act === "voice-again"){ voiceStartRecording(UI.voice ? UI.voice.skippedExample : false); return; }
+  if (act === "voice-done"){
+    const v = UI.voice;
+    voiceReset(); closeModal(); render();
+    if (!v) toast("请手填");
+    else if (v.result === "filled") toast("已填入 " + v.filled + " 项，请核对后再保存");
+    else if (v.result === "no_field") toast("识别到的内容表单里已经有了");
+    else toast("没听清，请手填");
+    return;
+  }
   if (act === "toggle-expand"){ UI.form.expanded = !UI.form.expanded; UI.calOpen = null; render(); return; }
   if (act === "prod-cal"){ toggleCalendar("prod"); return; }
   if (act === "open-cal"){ toggleCalendar("openDate"); return; }
@@ -2301,6 +2609,10 @@ if (typeof window !== "undefined"){
     render, renderHome, renderAdd, renderDetail, renderSettings, renderCategories, renderAlerts, renderTools,
     TOOLS, TOOL_PAGE, findTool, resolveDefaultTool, applyLanding, enterExpiryTool,
     escapeHTML, doSave, save, load, toast, handleAction, syncState, commit,
+    /** 语音录入（PRD §5.2 F2.7）：解析器 + 状态机，供自检直接调用验证 */
+    parseVoiceText, cnToNum, isoFromCn, applyVoiceToForm,
+    voiceOpenExample, voiceStartRecording, voiceStopRecording, voiceReset, renderVoiceSheet, voiceApplyRecognition,
+    VOICE_EXAMPLE_TEXT, VOICE_SAMPLE_ASR,
   };
 }
 

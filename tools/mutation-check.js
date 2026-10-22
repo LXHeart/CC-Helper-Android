@@ -21,6 +21,14 @@ const ROOT = path.join(__dirname, "..");
  * 每条：id / 描述 / 目标文件 / 旧串 / 新串
  * 旧串必须**精确匹配**当前源码（否则视为「变异没打上」，算失败而不是静默跳过）。
  */
+/* ⚠️ **M111 的假密钥必须拼接出来，不能写字面量**——
+ *   写字面量的话，这个文件自己就会命中 DoD 77 的「疑似真实密钥」扫描 →
+ *   **基线自检直接变红**（变异闸第一关就过不去），而且报的还是一条完全看不懂的错。
+ *   （实测踩过：字面量版让基线自检红在「tools/mutation-check.js 出现疑似真实密钥」上。）
+ *   拼接后：本文件里只有 `"sk-" + "cp-" + "A".repeat(60)` → 扫描不命中；
+ *   真正被写进原型的仍然是**完整字面量** → 扫描照样能抓到（这才是 M111 要验的）。 */
+const FAKE_KEY = "sk-" + "cp-" + "A".repeat(60);
+
 const MUTATIONS = [
   {
     id: "M1",
@@ -744,6 +752,76 @@ const MUTATIONS = [
     file: "prototype/index.html",
     from: "    categories: DB.categories, items: DB.items",
     to:   "    categories: DB.categories, items: DB.items, defaultTool: DB.defaultTool"
+  },
+  {
+    id: "M104",
+    desc: "语音入口绕过示例浮层，直接进录音态（DoD 73①）",
+    file: "prototype/index.html",
+    from: '  if (act === "voice-open"){ voiceOpenExample(); return; }',
+    to:   '  if (act === "voice-open"){ UI.voice = { stage:"recording", exampleShown:true, skippedExample:true, text:"", parsed:null, filled:0, seconds:0, startedAt:0 }; renderVoiceSheet(); return; }'
+  },
+  {
+    id: "M105",
+    desc: "语音结果覆盖已手填的字段（DoD 74①）",
+    file: "prototype/index.html",
+    from: '  if (!f.name && parsed.name){ f.name = parsed.name; filled.push("name"); }',
+    to:   '  if (parsed.name){ f.name = parsed.name; filled.push("name"); }'
+  },
+  {
+    id: "M106",
+    desc: "解析不出生产日期就填今天（到期日被静默算错，DoD 74②）",
+    file: "prototype/index.html",
+    from: '  if (!f.prod && parsed.prod){ f.prod = parsed.prod; filled.push("prod"); }',
+    to:   '  if (!f.prod){ f.prod = parsed.prod || toISO(today()); filled.push("prod"); }'
+  },
+  {
+    id: "M107",
+    desc: "主色改回参考图原色 #4F9A76（白字对比度静默掉到 3.38:1，DoD 71①）",
+    file: "prototype/index.html",
+    from: "--primary:#3F8265;",
+    to:   "--primary:#4F9A76;"
+  },
+  {
+    id: "M108",
+    desc: "删除物品改成按 name 过滤（删一条会删光所有同名物品，DoD 72③）",
+    file: "prototype/index.html",
+    from: "    const kept = DB.items.filter(x=>x.id!==id);",
+    to:   "    const kept = DB.items.filter(x=>x.name!==((del&&del.name)||\"\"));"
+  },
+  {
+    id: "M109",
+    desc: "中文数字解析失效（ASR 转成中文数字时永远解析不出日期，DoD 75①）",
+    file: "prototype/index.html",
+    from: "  if (/^[零〇一二三四五六七八九两]+$/.test(s)){",
+    to:   "  if (false){"
+  },
+  {
+    id: "M110",
+    desc: "识别文本被写进埋点字段（用户口述内容外传，DoD 78）",
+    file: "prototype/index.html",
+    from: '    text_len: (text || "").length,',
+    to:   '    text_len: (text || "").length, text: text,'
+  },
+  {
+    id: "M111",
+    desc: "密钥被写进原型源码（前端包可反编译 = 密钥公开，DoD 77①）",
+    file: "prototype/index.html",
+    from: 'const VOICE_EXAMPLE_TEXT = "纯牛奶，生产日期是 2026 年 10 月 1 日，保质期 6 个月";',
+    to:   'const VOICE_EXAMPLE_TEXT = "纯牛奶，生产日期是 2026 年 10 月 1 日，保质期 6 个月"; const LEAKED_KEY = ' + JSON.stringify(FAKE_KEY) + ';'
+  },
+  {
+    id: "M112",
+    desc: "示例浮层删掉「跳过示例」出口（示例的第二个出口消失，DoD 73③）",
+    file: "prototype/index.html",
+    from: '<button class="m-cancel" data-act="voice-skip">跳过示例，直接录</button>',
+    to:   '<button class="m-cancel" data-act="voice-cancel">取消</button>'
+  },
+  {
+    id: "M113",
+    desc: "识别成功但没填进去时谎报「没听清」（用户以为要重录一遍，DoD 74⑤）",
+    file: "prototype/index.html",
+    from: '               : ((v.result === "no_field") ? "识别到的内容表单里已经有了，请核对后手填剩下的字段。"',
+    to:   '               : ((v.result === "no_field") ? "没听清，请手填。"'
   }
 ];
 

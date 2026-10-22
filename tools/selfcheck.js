@@ -3501,6 +3501,284 @@ check("defaultTool 是设备状态：不进导出、不进任何埋点事件【D
   }
 });
 
+/* ==================== 语音录入 + 主色/同名（PRD §5.2 F2.7 / §16.2 #13 #16 / DoD 71–78）==================== */
+const PRD_R16 = fs.readFileSync(path.join(__dirname, "..", "docs", "PRD.md"), "utf8");
+const CSS_R16 = html.slice(0, html.indexOf("<script>"));
+
+check("主色与状态色是已决值：令牌 = 压暗后取值，§16.2 #13 已标已决【DoD 71】", () => {
+  // ① 原型令牌必须是**压暗后**的值
+  assert(/--primary:\s*#3F8265/.test(CSS_R16), "原型 --primary 必须是 #3F8265（压暗后的已决值）");
+  assert(!/#4F9A76/i.test(CSS_R16), "原型里不得再出现参考图原色 #4F9A76（白字对比度会静默降到 3.38:1）");
+  assert(/--ok:\s*#2E6B4E/.test(CSS_R16), "--ok 必须是 #2E6B4E");
+  assert(/--warn:\s*#96601C/.test(CSS_R16), "--warn 必须是 #96601C");
+  assert(/--danger:\s*#C0392B/.test(CSS_R16), "--danger 必须是 #C0392B");
+  // ② 分类标签必须是中性灰绿（绿底绿字会让「分类」和「时间充足」抢同一个颜色通道）
+  assert(/--label-bg:\s*#EFF3F0/.test(CSS_R16) && /--label-fg:\s*#4E5F57/.test(CSS_R16),
+         "分类标签必须是中性灰绿 #EFF3F0 / #4E5F57");
+  // ③ PRD 侧：令牌写死 + §16.2 #13 标为已决
+  const t81 = PRD_R16.slice(PRD_R16.indexOf("### 8.1"), PRD_R16.indexOf("### 8.2"));
+  assert(/`#3F8265`/.test(t81), "PRD §8.1 必须写明主色 #3F8265");
+  const sec162 = PRD_R16.slice(PRD_R16.indexOf("### 16.2"));
+  const l13 = (sec162.match(/^13\..*$/m) || [""])[0];
+  assert(/已决/.test(l13), "§16.2 #13 必须标记为已决：" + l13.slice(0, 40));
+  assert(/3F8265/.test(l13), "§16.2 #13 的裁决必须写明保留 #3F8265");
+});
+
+check("同名物品各录一条：允许同名共存、id 唯一、删一条不影响另一条【DoD 72】", () => {
+  const saved = g.DB.items.slice();
+  const cat = (g.DB.categories[0] || {}).id || "c_food";
+  const mk = (id, prod) => ({ id:id, name:"纯牛奶", cat:cat, prod:prod, shelfVal:6, shelfUnit:"m",
+                              openDate:"", openVal:"", openUnit:"m", note:"", alerted:"", ackAt:null,
+                              handledAt:null, demo:false, status:"normal",
+                              createdAt:Date.now(), updatedAt:Date.now() });
+  try{
+    g.DB.items = [mk("dup-a","2026-01-05"), mk("dup-b","2026-02-05")];
+    // ① 同名允许共存（不合并、不加数量字段）
+    assert(g.DB.items.filter(x => x.name === "纯牛奶").length === 2, "同名物品必须能同时存在（不合并）");
+    // ② 唯一性只由 id 保证
+    const ids = g.DB.items.map(x => x.id);
+    assert(new Set(ids).size === ids.length, "items 的 id 必须唯一，实际：" + ids.join(","));
+    // ③ 删除一条**不得**波及另一条（删除按 id 过滤，**不得**按 name）
+    g.handleAction("confirm-del", { dataset:{ id:"dup-a" } }, {});
+    assert(g.DB.items.length === 1, "删一条后应剩一条，实际剩 " + g.DB.items.length + " 条");
+    assert(g.DB.items[0] && g.DB.items[0].id === "dup-b", "剩下的是被误删的那条（删除疑似按 name 过滤）");
+    assert(g.DB.items[0].name === "纯牛奶", "剩余物品名称异常");
+  } finally{
+    g.DB.items = saved;
+  }
+  // ④ PRD 侧：§7.1 明写 name 不唯一 + §16.2 #16 已决
+  const t71 = PRD_R16.slice(PRD_R16.indexOf("### 7.1"), PRD_R16.indexOf("### 7.2"));
+  assert(/不唯一/.test(t71), "PRD §7.1 必须写明 name 不唯一");
+  const sec162b = PRD_R16.slice(PRD_R16.indexOf("### 16.2"));
+  const l16 = (sec162b.match(/^16\..*$/m) || [""])[0];
+  assert(/已决/.test(l16), "§16.2 #16 必须标记为已决");
+  assert(/不做合并|不合并/.test(l16), "§16.2 #16 必须写明不做合并");
+});
+
+check("录音前必须先展示示例：入口只能到示例浮层，录音态有结构闸门【DoD 73】", () => {
+  // ① 添加页必须渲染出语音入口
+  g.UI.page = "add"; g.UI.editingId = null; g.UI.form = null;
+  g.renderAdd();
+  assert(visibleHTML().indexOf('data-act="voice-open"') >= 0, "添加页必须有语音录入入口");
+  // ② 点入口 → **只能**到示例浮层（不得直接进录音态）
+  // ⚠️ **必须走真实动作分发路径**（handleAction），不能直接调 `voiceOpenExample()` ——
+  //   直接调函数等于绕过了「用户点入口」这件事，变异 M104（入口直接进录音态）就抓不到
+  //   （实测踩过：M104 漏网 = 一条活着的假绿）。
+  g.UI.voice = null;
+  g.handleAction("voice-open", { dataset:{} }, {});
+  assert(g.UI.voice && g.UI.voice.stage === "example",
+         "点语音入口后必须停在示例浮层，实际 stage=" + (g.UI.voice && g.UI.voice.stage));
+  // ③ 示例浮层内容齐备（示例句 + 语法要点 + 播放 + 两个出口）
+  const modal = doc.getElementById("modal").innerHTML;
+  assert(modal.indexOf("纯牛奶") >= 0, "示例浮层必须有示例句");
+  assert(modal.indexOf("播放示例") >= 0, "示例浮层必须有「▶ 播放示例」");
+  assert(modal.indexOf("开始录音") >= 0, "示例浮层必须有「开始录音」");
+  assert(modal.indexOf("跳过示例") >= 0, "示例浮层必须有「跳过示例，直接录」");
+  assert(modal.indexOf("<li>") >= 0, "示例浮层必须有语法要点列表");
+  // ④ **结构闸门**：没展示过示例就不许进录音态（任何代码路径都绕不过）
+  g.UI.voice = { stage:"example", exampleShown:false, skippedExample:false, text:"", parsed:null, filled:0, seconds:0, startedAt:0 };
+  const blocked = g.voiceStartRecording(false);
+  assert(blocked === false, "未展示示例时 voiceStartRecording 必须被拒绝");
+  assert(g.UI.voice.stage === "example", "未展示示例时不得进入录音态");
+  // ⑤ 从示例浮层的出口进入录音态
+  g.UI.voice = null;
+  g.voiceOpenExample();
+  const ok = g.voiceStartRecording(false);
+  assert(ok === true, "展示过示例后应能进入录音态");
+  assert(g.UI.voice.stage === "recording", "进入录音态失败，实际 stage=" + g.UI.voice.stage);
+  g.voiceReset();
+});
+
+check("语音只填空字段：不覆盖已手填内容、不猜值、只切渲染分组【DoD 74】", () => {
+  const base = () => ({ cat:"", name:"", prod:"", shelfVal:"", shelfUnit:"m", openDate:"", openVal:"",
+                        openUnit:"m", note:"", mode:"shelf", errors:{}, fromVoice:{} });
+  // ① 已手填的字段不得被覆盖
+  const form = base();
+  form.name = "我手写的名字"; form.prod = "2026-05-05"; form.shelfVal = 3; form.shelfUnit = "d";
+  const parsed = g.parseVoiceText(g.VOICE_SAMPLE_ASR);
+  g.applyVoiceToForm(form, parsed);
+  assert(form.name === "我手写的名字", "语音不得覆盖已手填的名称");
+  assert(form.prod === "2026-05-05", "语音不得覆盖已手填的生产日期");
+  assert(String(form.shelfVal) === "3" && form.shelfUnit === "d", "语音不得覆盖已手填的保质期");
+  // ② 空识别结果 → 一个字段都不填
+  const f2 = base();
+  const filled2 = g.applyVoiceToForm(f2, g.parseVoiceText(""));
+  assert(filled2.length === 0, "空识别结果不得填任何字段");
+  assert(f2.prod === "" && f2.shelfVal === "" && f2.openDate === "" && f2.openVal === "",
+         "空识别结果不得留下任何猜测值");
+  // ③ **不猜值**：相对日期（v1.0 不解析）不得被推算成日期或保质期
+  const f3 = base();
+  g.applyVoiceToForm(f3, g.parseVoiceText("纯牛奶，还有三天到期"));
+  assert(f3.prod === "", "相对日期不得被推算成生产日期（不猜）");
+  assert(f3.shelfVal === "", "相对日期不得被推算成保质期（不猜）");
+  assert(f3.name === "纯牛奶", "名称仍应被识别出来");
+  // ④ 识别到开封组 → 切到「按开封日期」，且**另一组的值保留**（F2.4 切换零破坏）
+  const f4 = base();
+  f4.prod = "2026-01-01"; f4.shelfVal = 2; f4.shelfUnit = "m";
+  g.applyVoiceToForm(f4, g.parseVoiceText("面霜，开封日期是二零二六年十月一日，开封后能放六个月。"));
+  assert(f4.mode === "open", "识别到开封组必须切到「按开封日期」，实际 mode=" + f4.mode);
+  assert(f4.prod === "2026-01-01" && String(f4.shelfVal) === "2", "切换分组不得清空另一组的值");
+  assert(f4.openDate === "2026-10-01" && String(f4.openVal) === "6", "开封组字段应被填入");
+  // ⑤ **「识别成功但没填进去」≠「没听清」**：表单相应字段已填过 → 提示**不得**谎报失败
+  //   （浏览器走查抓到的真缺陷：第二次录音时明明识别成功，只因表单已填满就弹了「没听清，请手填」）
+  const f5 = base();
+  f5.name = "手写"; f5.prod = "2026-10-01"; f5.shelfVal = 6; f5.shelfUnit = "m";
+  g.UI.form = f5;
+  g.UI.voice = { stage:"recognizing", exampleShown:true, skippedExample:false, text:"", parsed:null,
+                 filled:0, seconds:1, startedAt:Date.now(), result:"" };
+  const r5 = g.voiceApplyRecognition(g.VOICE_SAMPLE_ASR);
+  assert(r5.result === "no_field", "识别成功但无可填字段时 result 应为 no_field，实际 " + r5.result);
+  assert(r5.filled.length === 0, "不得重复填已经填过的字段");
+  assert(f5.name === "手写" && f5.prod === "2026-10-01", "不得覆盖已手填内容");
+  g.renderVoiceSheet();
+  const modal5 = doc.getElementById("modal").innerHTML;
+  assert(modal5.indexOf("没听清") < 0, "结果弹层不得在识别成功时说「没听清」（谎报失败）");
+  assert(modal5.indexOf("已经有了") >= 0, "结果弹层提示语应为「识别到的内容表单里已经有了」，实际：" + modal5.slice(0, 200));
+  clearToasts();
+  g.handleAction("voice-done", { dataset:{} }, {});
+  const t5 = lastToast();
+  assert(t5.indexOf("没听清") < 0, "识别成功却提示「没听清」= 谎报失败：" + t5);
+  assert(t5.indexOf("已经有了") >= 0, "提示语应为「识别到的内容表单里已经有了」，实际：" + t5);
+  g.UI.form = null;
+});
+
+check("语音解析必须支持中文数字：二零二六年十月一日 → 2026-10-01【DoD 75】", () => {
+  assert(g.cnToNum("二零二六") === 2026, "「二零二六」应解析为 2026，实际 " + g.cnToNum("二零二六"));
+  assert(g.cnToNum("二六") === 26, "「二六」应解析为 26，实际 " + g.cnToNum("二六"));
+  assert(g.cnToNum("十") === 10, "「十」应解析为 10");
+  assert(g.cnToNum("十二") === 12, "「十二」应解析为 12，实际 " + g.cnToNum("十二"));
+  assert(g.cnToNum("二十六") === 26, "「二十六」应解析为 26，实际 " + g.cnToNum("二十六"));
+  assert(g.cnToNum("六") === 6, "「六」应解析为 6");
+  assert(g.cnToNum("两") === 2, "「两」应解析为 2");
+  // 整句：用 §14.6 实测拿到的**真实 ASR 转写**跑一遍
+  const p = g.parseVoiceText(g.VOICE_SAMPLE_ASR);
+  assert(p.prod === "2026-10-01", "中文数字日期应解析成 2026-10-01，实际 " + JSON.stringify(p.prod));
+  assert(p.shelfVal === 6 && p.shelfUnit === "m", "「保质期六个月」应解析成 6 个月，实际 " + p.shelfVal + "/" + p.shelfUnit);
+  assert(p.name === "纯牛奶", "名称应解析成「纯牛奶」，实际 " + JSON.stringify(p.name));
+  // 纯函数：同样输入永远同样输出
+  const p2 = g.parseVoiceText(g.VOICE_SAMPLE_ASR);
+  assert(JSON.stringify(p) === JSON.stringify(p2), "解析器必须是纯函数（同样输入 → 同样输出）");
+});
+
+check("语音失败不阻塞手填：识别失败/取消都不丢已填内容，保存不被禁用【DoD 76】", () => {
+  // ① 保存按钮**不得**因为语音不可用而禁用（语音是可选通道，不是主流程的守门人）
+  g.UI.page = "add"; g.UI.editingId = null; g.UI.form = null;
+  g.renderAdd();
+  const addHtml = visibleHTML();
+  assert(addHtml.indexOf('data-act="save"') >= 0, "添加页必须有保存入口");
+  assert(!/data-act="save"[^>]*\sdisabled/.test(addHtml), "保存按钮不得被禁用（语音不可用也不该阻塞保存）");
+  // ② 识别失败（空文本）→ 已手填内容一律保留
+  const form = { cat:"c_food", name:"我写的", prod:"2026-03-03", shelfVal:5, shelfUnit:"m",
+                 openDate:"", openVal:"", openUnit:"m", note:"", mode:"shelf", errors:{}, fromVoice:{} };
+  g.UI.form = form;
+  g.UI.voice = { stage:"recognizing", exampleShown:true, skippedExample:false, text:"", parsed:null,
+                 filled:0, seconds:1, startedAt:Date.now() };
+  g.voiceApplyRecognition("");
+  assert(form.name === "我写的" && form.prod === "2026-03-03" && String(form.shelfVal) === "5",
+         "识别失败不得清空已手填内容");
+  // ③ 「识别成功但没抽到字段」也不得改动表单
+  const filled3 = g.applyVoiceToForm(form, g.parseVoiceText("嗯这个"));
+  assert(filled3.length === 0, "没抽出字段时不得填写任何字段");
+  assert(form.name === "我写的", "没抽出字段时不得改动已手填内容");
+  // ④ 取消语音（不识别）也不得动表单
+  g.voiceReset();
+  assert(form.name === "我写的", "取消语音不得改动表单");
+  g.UI.form = null;
+});
+
+check("密钥不得进仓库：源码里没有真实密钥，本地私有配置被 .gitignore 显式排除【DoD 77】", () => {
+  const KEY_RE = /sk-[A-Za-z0-9_-]{32,}/;
+  const root = path.join(__dirname, "..");
+  const skipDirs = new Set([".git", "node_modules", "__pycache__", "miniprogram_npm"]);
+  const TEXT_EXT = [".js", ".md", ".html", ".json", ".txt", ".py", ".css", ".yml", ".yaml", ".sh"];
+  const allowed = path.join("config", "minimax.local.json");   // 唯一允许含真密钥的文件
+  const hits = [];
+  (function walk(dir){
+    for (const e of fs.readdirSync(dir, { withFileTypes:true })){
+      if (e.isDirectory()){
+        if (skipDirs.has(e.name)) continue;
+        walk(path.join(dir, e.name));
+        continue;
+      }
+      const full = path.join(dir, e.name);
+      const rel = path.relative(root, full);
+      if (!TEXT_EXT.includes(path.extname(e.name))) continue;
+      if (fs.statSync(full).size > 2 * 1024 * 1024) continue;
+      if (KEY_RE.test(fs.readFileSync(full, "utf8")) && rel !== allowed) hits.push(rel);
+    }
+  })(root);
+  assert(hits.length === 0, "这些文件里出现了疑似真实密钥：" + hits.join(","));
+  // 模板必须存在且**不含**真密钥（它是格式契约，要进仓库）
+  const tpl = path.join(root, "config", "minimax.example.json");
+  assert(fs.existsSync(tpl), "缺少 config/minimax.example.json（无密钥的格式模板要进仓库）");
+  const tplTxt = fs.readFileSync(tpl, "utf8");
+  assert(!KEY_RE.test(tplTxt), "模板文件里不得含真实密钥");
+  assert(tplTxt.indexOf("apiKey") >= 0, "模板必须写明 apiKey 字段（格式契约）");
+  // .gitignore 必须**显式**排除本地私有配置（`*.local` 匹配不到以 .json 结尾的文件）
+  const gi = path.join(root, ".gitignore");
+  assert(fs.existsSync(gi), "缺少 .gitignore");
+  const giTxt = fs.readFileSync(gi, "utf8");
+  assert(/config\/\*\.local\.json/.test(giTxt),
+         ".gitignore 必须显式排除 config/*.local.json（`*.local` 匹配不到 .json 结尾的文件）");
+});
+
+check("识别文本与录音不得外传：导出无语音字段、埋点只报长度与枚举【DoD 78】", () => {
+  // ① 导出产物顶层不得有语音相关字段
+  const topKeys = Object.keys(JSON.parse(g.exportPayload()));
+  for (const k of topKeys){
+    assert(!/voice|audio|record|asr|recogn|transcript/i.test(k), "导出顶层不得出现语音相关字段：" + k);
+  }
+  // ② 物品记录里不得有语音/录音字段（结构层面）
+  for (const it of g.DB.items){
+    for (const k of Object.keys(it)){
+      assert(!/voice|audio|record|asr|transcript/i.test(k), "物品记录里不得有语音/录音字段：" + k);
+    }
+  }
+  // ③ 跑一次完整语音流程，核对上报字段
+  // ⚠️ **埋点有两道闸门**（§12）：「使用数据」开关关闭 → 不上报；`device_id` 未就绪 → 不上报。
+  //   前面的开关用例会把 `analytics` 留在 false → 这里必须**显式打开**再复原，
+  //   否则这条断言测的是「闸门关着」而不是「上报内容对不对」。
+  const oldAnalytics = g.DB.analytics, oldDev = g.DB.deviceId;
+  g.DB.analytics = true;
+  if (!g.DB.deviceId) g.DB.deviceId = "d-selftest";
+  try{
+  const before = g.EVENT_LOG.length;
+  g.UI.form = { cat:"c_food", name:"", prod:"", shelfVal:"", shelfUnit:"m", openDate:"", openVal:"",
+                openUnit:"m", note:"", mode:"shelf", errors:{}, fromVoice:{} };
+  g.UI.voice = null;
+  g.handleAction("voice-open", { dataset:{} }, {});      // 走真实动作路径
+  g.handleAction("voice-start", { dataset:{} }, {});
+  g.handleAction("voice-stop", { dataset:{} }, {});
+  const evs = g.EVENT_LOG.slice(before);
+  const vr = evs.find(e => e.name === "voice_result");
+  assert(!!vr, "语音流程必须上报 voice_result");
+  assert(["filled","no_field","empty","error"].indexOf(vr.result) >= 0,
+         "result 必须落在四个枚举内，实际 " + vr.result);
+  assert(vr.result === "filled", "本用例应识别出字段，result 应为 filled，实际 " + vr.result);
+  assert(typeof vr.text_len === "number", "必须上报 text_len（长度）");
+  assert(typeof vr.filled === "number", "必须上报 filled（填入字段数）");
+  // ⚠️ **只报长度，绝不报文本**
+  for (const k of ["text","voice_text","content","audio","audio_url","transcript","heard","said"]){
+    assert(!(k in vr), "voice_result 不得上报识别文本字段：" + k);
+  }
+  // ④ 识别原文不得出现在**任何**上报事件的任何字段里
+  const heard = g.VOICE_SAMPLE_ASR;
+  for (const ev of g.EVENT_LOG){
+    for (const k of Object.keys(ev)){
+      const v = ev[k];
+      if (typeof v !== "string") continue;
+      assert(v.indexOf(heard) < 0, "识别原文不得进埋点字段（事件 " + ev.name + " 的 " + k + "）");
+      assert(v.indexOf("二零二六年十月一日") < 0, "识别文本里的日期不得进埋点字段（事件 " + ev.name + "）");
+    }
+  }
+  g.UI.form = null;
+  g.voiceReset();
+  } finally {
+    g.DB.analytics = oldAnalytics;
+    g.DB.deviceId = oldDev;
+  }
+});
+
 console.log("\n【DoD → 断言 对账（防止「规则写了、验收没跟上」）】");
 
 check("DoD 逐条对账（**运行时登记 + 上界从 PRD 解析**）：每条都已登记，且至少有一条成功断言", () => {

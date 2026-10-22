@@ -30,3 +30,15 @@ __pycache__/
 .env
 .env.local
 *.local
+
+# ===== 密钥与本地私有配置（PRD §14.6）=====
+# 语音录入用的 MiniMax 密钥**只允许**落在被忽略的本地文件里：
+#   - config/minimax.local.json   ← 真实密钥（已忽略）
+#   - config/minimax.example.json ← 无密钥的模板（**要提交**，作为格式契约）
+# ⚠️ `*.local` 匹配不到 `minimax.local.json`（后者以 .json 结尾）→ 必须显式写规则。
+config/*.local.json
+config/minimax.local.json
+*.secret.json
+# 兜底：任何疑似密钥文件都不入库（配合 tools/selfcheck.js 的密钥扫描断言双保险）
+*key*.json
+*secret*.json

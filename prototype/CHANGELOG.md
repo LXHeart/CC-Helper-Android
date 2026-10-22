@@ -5,6 +5,43 @@
 
 ---
 
+## v1.2（2026-10-22）· 语音录入（示例 → 录音 → 识别 → 回填）
+
+> 对应需求：[PRD §5.2 F2.7 / DoD 71–78](../docs/PRD.md)、[ADR-002](../docs/decisions/ADR-002-语音录入的服务端边界.md)
+
+### 新增
+
+| 项 | 说明 |
+|---|---|
+| **语音入口**（添加页） | 「🎤 语音录入（可选）」次级入口（`.voiceentry`，热区 44px） |
+| **示例浮层** | **硬前置**：进入录音态前必须先展示「示例句 + 三条语法要点 + ▶ 播放示例 + 开始录音 + 跳过示例」 |
+| **录音态 / 识别态 / 结果态** | 计时 + 波形动效（30 秒上限）→ 「识别中…」→ 「听到：……」+ 填入结果 |
+| `parseVoiceText(text)` | **纯函数**规则解析器：名称 / 生产日期 / 保质期 / 开封日期 / 开封后期限；**抽不准就留空，不猜** |
+| `cnToNum(s)` / `isoFromCn(y,m,d)` | **中文数字**解析（ASR 实测会把「2026-10-01」转成「二零二六年十月一日」→ 不支持就永远解析不出日期） |
+| `applyVoiceToForm(f, parsed)` | **只填空字段**回填；已手填的不覆盖；填入的标「来自语音」 |
+| `voiceApplyRecognition(text)` | 识别完成后的「解析 → 回填 → 上报」独立函数（自检可**同步**调用） |
+| 状态机与闸门 | `UI.voice.stage`（example / recording / recognizing / done）；`voiceStartRecording()` 里有**结构闸门**：没展示过示例就不许录音 |
+| 3 个埋点事件 | `voice_example_view` / `voice_record`（带 `skipped_example`）/ `voice_result`（只报 `text_len` 长度 + `result` 枚举） |
+| 样式 | `.voiceentry` / `.voicecard` / `.voicepts` / `.voiceheard` / `.fromvoice` / `.voicetimer` / `.voicehint` / `.wave` / `.m-play` |
+| `ICON.mic` | 麦克风图标 |
+
+### 修改
+
+| 项 | 说明 |
+|---|---|
+| `blankForm()` | 新增 `fromVoice:{}`（记录哪些字段是语音填的 → 界面标「来自语音」） |
+| `renderAdd()` | 加语音入口 + 5 处「来自语音」标记 |
+| `go()` | 离开添加页时清掉语音状态（`voiceReset()`） |
+| `window.__APP__` | 导出 `parseVoiceText` / `cnToNum` / `isoFromCn` / `applyVoiceToForm` / 语音状态机函数 |
+
+### 说明
+
+- 原型里是**模拟识别**：用的是 §14.6 实测拿到的**真实 ASR 转写**样本（含中文数字）。
+  小程序端换成「录音 → 云函数 → MiniMax ASR」，**示例句与解析规则不变**（PRD §14.4）。
+- 原型**不含任何密钥**（DoD 77 的扫描断言守着）；真密钥只在本机 `config/minimax.local.json`（已 gitignore）。
+
+---
+
 ## v1.1（2026-10-22）· 工具箱页 + 默认工具 + 冷启动落点
 
 > 对应需求：[PRD §4.4 / §5.8 / DoD 66–70](../docs/PRD.md)、[ADR-001](../docs/decisions/ADR-001-工具箱导航层级.md)
