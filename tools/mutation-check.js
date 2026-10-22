@@ -299,7 +299,7 @@ const MUTATIONS = [
     id: "M40",
     desc: "影子键恢复 threshold 不做闭集校验（脏值固化进主键 → 统计卡与台账对不上，DoD 60）",
     file: "prototype/index.html",
-    from: "    threshold: [3,7,15,30].indexOf(prefs.threshold) >= 0 ? prefs.threshold : DEFAULTS.threshold,",
+    from: "    threshold: THRESHOLD_SET.indexOf(prefs.threshold) >= 0 ? prefs.threshold : DEFAULTS.threshold,",
     to:   "    threshold: prefs.threshold !== undefined ? prefs.threshold : DEFAULTS.threshold,"
   },
   {
@@ -820,8 +820,78 @@ const MUTATIONS = [
     id: "M113",
     desc: "识别成功但没填进去时谎报「没听清」（用户以为要重录一遍，DoD 74⑤）",
     file: "prototype/index.html",
-    from: '               : ((v.result === "no_field") ? "识别到的内容表单里已经有了，请核对后手填剩下的字段。"',
-    to:   '               : ((v.result === "no_field") ? "没听清，请手填。"'
+    from: '         : ((v.result === "no_field") ? "识别到的内容表单里已经有了，请核对后手填剩下的字段。"',
+    to:   '         : ((v.result === "no_field") ? "没听清，请手填。"'
+  },
+  {
+    id: "M114",
+    desc: "临期阈值默认值 7 → 3（一夜之间所有物品变「即将到期」，DoD 79①）",
+    file: "prototype/index.html",
+    from: "  threshold: 7,",
+    to:   "  threshold: 3,"
+  },
+  {
+    id: "M115",
+    desc: "阈值闭集少了 30（可选值不再恰为 {3,7,15,30}，DoD 79②③）",
+    file: "prototype/index.html",
+    from: "const THRESHOLD_SET = [3,7,15,30];",
+    to:   "const THRESHOLD_SET = [3,7,15];"
+  },
+  {
+    id: "M116",
+    desc: "导出文件改成 .csv（v1.0 只做 JSON，DoD 80①）",
+    file: "prototype/index.html",
+    from: 'a.download = "shelf-life-export-" + toISO(today()) + ".json";',
+    to:   'a.download = "shelf-life-export-" + toISO(today()) + ".csv";'
+  },
+  {
+    id: "M117",
+    desc: "保存时把台账再写一份分片 key（存储分片，DoD 81）",
+    file: "prototype/index.html",
+    from: '  try{ localStorage.setItem(LS_KEY, JSON.stringify(db)); }\n  catch(e){',
+    to:   '  try{ localStorage.setItem(LS_KEY, JSON.stringify(db)); localStorage.setItem(LS_KEY + "_part1", JSON.stringify(db)); }\n  catch(e){'
+  },
+  {
+    id: "M118",
+    desc: "物品记录被塞进数量字段（模型前提「一件=一个到期日」被改掉，DoD 82①）",
+    file: "prototype/index.html",
+    from: "DB.items = [Object.assign({ id, createdAt:Date.now() }, payload)].concat(prevItems);",
+    to:   "DB.items = [Object.assign({ id, createdAt:Date.now(), qty:1 }, payload)].concat(prevItems);"
+  },
+  {
+    id: "M119",
+    desc: "组合期限不再检测（「保质期两年三个月」又只取首段 → 到期日少算 3 个月，DoD 83②）",
+    file: "prototype/index.html",
+    from: '  return /^\\s*[零〇一二三四五六七八九十两0-9]{1,4}\\s*个?\\s*(年|月|天|日)/.test(tail);',
+    to:   '  return false;'
+  },
+  {
+    id: "M120",
+    desc: "组合期限留空时谎报「没听清」（识别其实是成功的，DoD 84②）",
+    file: "prototype/index.html",
+    from: '"检测到组合期限（如「两年三个月」）：v1.0 不自动换算 → 已留空，请手填。"',
+    to:   '"没听清，请手填。"'
+  },
+  {
+    id: "M121",
+    desc: "首页「其中 N 件按开封后期限计算」恒不显示（解释消失，DoD 85①）",
+    file: "prototype/index.html",
+    from: '    .filter(it => !it.handledAt && (UI.catFilter === "all" || it.cat === UI.catFilter) && it.openBased).length;',
+    to:   '    .filter(it => false).length;'
+  },
+  {
+    id: "M122",
+    desc: "首页「其中 N 件」的 N 与列表实际数量对不上（DoD 85②）",
+    file: "prototype/index.html",
+    from: 'const openBasedCount = DB.items.map(decorate)\n    .filter(it => !it.handledAt && (UI.catFilter === "all" || it.cat === UI.catFilter) && it.openBased).length;',
+    to:   'const openBasedCount = DB.items.map(decorate)\n    .filter(it => !it.handledAt && (UI.catFilter === "all" || it.cat === UI.catFilter) && it.openBased).length + 1;'
+  },
+  {
+    id: "M123",
+    desc: "首页排序去掉状态分组（退化成全局按天数混排 → 「日期无效」插进有效物品中间，DoD 86①③）",
+    file: "prototype/index.html",
+    from: "      const rank = { expired:0, expiring:1, normal:2, invalid:3 };\n      if (rank[a.status] !== rank[b.status]) return rank[a.status] - rank[b.status];\n",
+    to:   ""
   }
 ];
 

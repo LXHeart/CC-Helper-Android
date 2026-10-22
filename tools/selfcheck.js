@@ -3779,6 +3779,236 @@ check("识别文本与录音不得外传：导出无语音字段、埋点只报�
   }
 });
 
+
+/* ==================== r17 批次：§16.2 落决 → DoD 79-86 ==================== */
+
+check("临期阈值：默认 7 天、可选闭集 {3,7,15,30}、闭集外的旧值回退【DoD 79】", () => {
+  const MAIN = "shelf-life-manager-v1", PREFS = MAIN + "_prefs";
+  const savedMain = sandbox.localStorage.getItem(MAIN);
+  const savedPrefs = sandbox.localStorage.getItem(PREFS);
+  const savedEver = g.everAdded;
+  const savedPage = g.UI.page;
+  try{
+    // ① 默认值：全新用户（无主键、无影子键）→ 7 天
+    sandbox.localStorage.removeItem(MAIN);
+    sandbox.localStorage.removeItem(PREFS);
+    const fresh = g.load();
+    assert(fresh.threshold === 7, "全新用户的默认阈值必须是 7，实际 " + fresh.threshold);
+    // ② 可选闭集：设置页的阈值按钮必须恰好是 3/7/15/30
+    g.UI.page = "settings"; g.renderSettings();
+    const vs = (visibleHTML().match(/data-act="threshold" data-v="(\d+)"/g) || []).map(x => x.replace(/\D/g, ""));
+    assert(vs.join(",") === "3,7,15,30", "阈值可选集合必须恰为 3,7,15,30，实际 " + vs.join(","));
+    // ③ 闭集外的旧值 → **两条读路径都要回退到 7**
+    //    （偏好影子键 / 主键 —— 少一条就等于给脏值留了一条路）
+    sandbox.localStorage.setItem(PREFS, JSON.stringify({ threshold:14, notify:true, analytics:false, continuousMode:true, dnd:false }));
+    const fromPrefs = g.load();
+    assert(fromPrefs.threshold === 7, "影子键里的闭集外阈值 14 必须回退到 7，实际 " + fromPrefs.threshold);
+    sandbox.localStorage.setItem(MAIN, JSON.stringify({
+      schemaVersion:2, threshold:14, notify:true, dnd:false, analytics:true, continuousMode:true,
+      categories:g.DB.categories, items:[], deviceId:"t_dev", lastCategory:null, lastShelfByCat:{}, defaultTool:null
+    }));
+    const fromMain = g.load();
+    assert(fromMain.threshold === 7, "主键里的闭集外阈值 14 必须回退到 7，实际 " + fromMain.threshold);
+  } finally{
+    if (savedMain !== null) sandbox.localStorage.setItem(MAIN, savedMain); else sandbox.localStorage.removeItem(MAIN);
+    if (savedPrefs !== null) sandbox.localStorage.setItem(PREFS, savedPrefs); else sandbox.localStorage.removeItem(PREFS);
+    g.everAdded = savedEver;
+    g.UI.page = savedPage;
+  }
+});
+
+check("导出只能是 JSON：文件名 .json、产物合法且与存储同构、界面无 CSV 入口【DoD 80】", () => {
+  const origCreate = doc.createElement;
+  let anchor = null;
+  doc.createElement = function(t){ const el = origCreate(t); if (t === "a") anchor = el; return el; };
+  try{
+    g.handleAction("export", { dataset:{} });
+  } finally{
+    doc.createElement = origCreate;
+  }
+  assert(anchor, "导出动作没有创建下载链接");
+  assert(/\.json$/.test(anchor.download || ""), "导出文件扩展名必须是 .json，实际 " + anchor.download);
+  assert(!/\.csv$/i.test(anchor.download || ""), "导出不得是 CSV：" + anchor.download);
+  const parsed = JSON.parse(g.exportPayload());
+  const top = Object.keys(parsed).sort().join(",");
+  assert(top === "analytics,categories,dnd,exportedAt,items,notify,schemaVersion,threshold",
+         "导出产物顶层键集合不对：" + top);
+  g.UI.page = "settings"; g.renderSettings();
+  assert(!/CSV/i.test(visibleHTML()), "设置页不得出现 CSV 导出入口");
+});
+
+check("存储不得分片：台账只存一份、不得出现分片 key【DoD 81】", () => {
+  const before = g.DB.items.length;
+  g.UI.form = { cat:"c_food", name:"分片探测件", prod: g.toISO(g.addDays(g.today(), -1)),
+                shelfVal:"10", shelfUnit:"d", openDate:"", openVal:"", openUnit:"m", note:"", expanded:false, errors:{} };
+  g.doSave();
+  assert(g.DB.items.length === before + 1, "探测件未保存成功（后面会测错对象）");
+  const shelfKeys = Object.keys(store).filter(k => k.indexOf("shelf-life") === 0);
+  // ① 台账必须只存一份
+  const ledgers = shelfKeys.filter(k => {
+    try { const v = JSON.parse(store[k]); return v && Array.isArray(v.items); } catch(e){ return false; }
+  });
+  assert(ledgers.length === 1, "台账必须只存一份（不得分片），实际 " + ledgers.length + " 份：" + ledgers.join(","));
+  // ② 只允许「主键 + 偏好影子键」(+ 损坏诊断副本)
+  const unexpected = shelfKeys.filter(k => k !== "shelf-life-manager-v1"
+    && k !== "shelf-life-manager-v1_prefs" && !/_corrupted$/.test(k));
+  assert(unexpected.length === 0, "存储出现了分片/多余 key：" + unexpected.join(","));
+  g.DB.items = g.DB.items.filter(x => x.name !== "分片探测件");
+  g.save(g.DB);
+});
+
+check("物品表不得有数量 / 库存字段；同名物品各录一条【DoD 82】", () => {
+  const before = g.DB.items.length;
+  const mk = (name, prod) => ({ cat:"c_food", name, prod: g.toISO(g.addDays(g.today(), prod)),
+                shelfVal:"30", shelfUnit:"d", openDate:"", openVal:"", openUnit:"m", note:"", expanded:false, errors:{} });
+  g.UI.form = mk("同款牛奶", -1); g.doSave();
+  g.UI.form = mk("同款牛奶", -2); g.doSave();
+  assert(g.DB.items.length === before + 2, "同名两件应各录一条（数量用条数表达，不用字段）");
+  const banned = ["qty","quantity","count","stock","num","amount","库存","数量"];
+  for (const it of g.DB.items){
+    for (const b of banned) assert(!(b in it), "物品记录出现了数量/库存字段 " + b + "：" + it.name);
+  }
+  const saved = JSON.parse(sandbox.localStorage.getItem("shelf-life-manager-v1") || "{}");
+  for (const it of (saved.items || [])){
+    for (const b of banned) assert(!(b in it), "落盘物品出现了数量/库存字段 " + b);
+  }
+  g.DB.items = g.DB.items.filter(x => x.name !== "同款牛奶");
+  g.save(g.DB);
+});
+
+check("语音组合期限整组留空：不取首段、不擅自换算、不误判日期【DoD 83】", () => {
+  const blank = v => v === "" || v === null || v === undefined;
+  // ① 「保质期两年三个月」→ 保质期留空（**不是 2 年**）
+  const p1 = g.parseVoiceText("牛奶 保质期两年三个月");
+  assert(blank(p1.shelfVal), "组合期限的保质期必须留空，实际 " + JSON.stringify(p1.shelfVal) + p1.shelfUnit);
+  assert(p1.compoundShelf === true, "必须标记出这是组合期限（留空得有原因）");
+  // ② 「有效期两年三个月」同样留空
+  const p2 = g.parseVoiceText("牛奶 有效期两年三个月");
+  assert(blank(p2.shelfVal), "「有效期」开头的组合期限同样必须留空");
+  // ③ 「开封后能放六个月三天」→ 开封后期限留空
+  const p3 = g.parseVoiceText("面霜 开封后能放六个月三天");
+  assert(blank(p3.openVal), "组合期限的开封后期限必须留空，实际 " + JSON.stringify(p3.openVal));
+  assert(p3.compoundOpen === true, "必须标记出开封组是组合期限");
+  // ④ 不得擅自换算成总月数
+  assert(Number(p1.shelfVal) !== 27, "不得把「两年三个月」换算成 27 个月");
+  // ⑤ 正常单单位不受影响
+  const p4 = g.parseVoiceText("牛奶 保质期六个月");
+  assert(Number(p4.shelfVal) === 6 && p4.shelfUnit === "m", "正常保质期应被正确解析");
+  const p5 = g.parseVoiceText("牛奶 保质期两年");
+  assert(Number(p5.shelfVal) === 2 && p5.shelfUnit === "y", "正常「两年」应被正确解析");
+  // ⑥ **后面的日期不得被误判成组合期限**
+  const p6 = g.parseVoiceText("牛奶 保质期两年，2026年10月1日到期");
+  assert(Number(p6.shelfVal) === 2 && p6.shelfUnit === "y",
+         "后面的日期不得让保质期被误判留空，实际 " + JSON.stringify(p6.shelfVal));
+  assert(p6.compoundShelf !== true, "日期不是组合期限");
+  // ⑦ 官方示例句不受影响
+  const p7 = g.parseVoiceText(g.VOICE_SAMPLE_ASR);
+  assert(Number(p7.shelfVal) === 6 && p7.shelfUnit === "m", "官方示例句必须照常解析");
+  // ⑧ 纯函数
+  assert(JSON.stringify(g.parseVoiceText("牛奶 保质期两年三个月")) === JSON.stringify(p1), "解析器必须纯函数");
+});
+
+check("组合期限的留空原因必须如实说明：说「组合期限」，不得说「没听清」或「表单里已经有了」【DoD 84】", () => {
+  const savedForm = g.UI.form;
+  try{
+    g.UI.form = { cat:"", name:"", prod:"", shelfVal:"", shelfUnit:"m", openDate:"", openVal:"", openUnit:"m",
+                  note:"", mode:"shelf", errors:{}, fromVoice:{} };
+    g.voiceOpenExample();
+    g.voiceApplyRecognition("牛奶 保质期两年三个月");
+    g.renderVoiceSheet();
+    const html = modalEl.innerHTML || "";
+    assert(html.indexOf("组合期限") >= 0, "结果浮层必须说明这是组合期限");
+    assert(html.indexOf("留空") >= 0, "结果浮层必须说明已留空");
+    assert(html.indexOf("没听清") < 0, "识别是成功的，不得说成「没听清」：" + html);
+    assert(html.indexOf("表单里已经有了") < 0, "表单可能就是空的，不得说成「表单里已经有了」：" + html);
+  } finally{
+    g.UI.form = savedForm;
+    g.voiceReset();
+  }
+});
+
+check("首页必须说明「按开封后期限计算」的件数，且与列表口径一致【DoD 85】", () => {
+  const savedItems = g.DB.items, savedCat = g.UI.catFilter, savedStatus = g.UI.statusFilter;
+  try{
+    // A：开封组更早 → 算开封后倒计时；B：保质期更早 → 不算；C：没有期限 → 日期无效
+    g.DB.items = [
+      { id:"ob1", name:"面霜A", cat:"c_cos", prod:g.toISO(g.addDays(g.today(), -700)), shelfVal:3, shelfUnit:"y",
+        openDate:g.toISO(g.addDays(g.today(), -30)), openVal:6, openUnit:"m", note:"", createdAt:Date.now() },
+      { id:"ob2", name:"牛奶B", cat:"c_food", prod:g.toISO(g.addDays(g.today(), -1)), shelfVal:30, shelfUnit:"d",
+        openDate:g.toISO(g.addDays(g.today(), -1)), openVal:6, openUnit:"m", note:"", createdAt:Date.now() },
+      { id:"ob3", name:"惰性C", cat:"c_food", prod:"", shelfVal:"", shelfUnit:"m", openDate:"", openVal:"", openUnit:"m",
+        note:"", createdAt:Date.now() }
+    ];
+    g.UI.catFilter = "all"; g.UI.statusFilter = "all"; g.UI.page = "home";
+    g.renderHome();
+    const html = visibleHTML();
+    // ⚠️ **先剥标签再比可见文本**：渲染出来是「按<b>开封后期限</b>计算」——
+    //   直接拿「开封后期限计算」去搜原始 HTML 会被标签隔断 → 断言恒假（假红）。
+    const text = html.replace(/<[^>]*>/g, "");
+    assert(text.indexOf("其中") >= 0 && text.indexOf("开封后期限计算") >= 0,
+           "首页必须出现「其中 N 件按开封后期限计算」");
+    const cards = (html.match(/开封后倒计时/g) || []).length;
+    assert(cards === 1, "本用例应只有 1 件按开封后期限计算，实际卡片数 " + cards);
+    const m = html.match(/其中\s*<b[^>]*>(\d+)<\/b>\s*件按/);
+    assert(m, "「其中 N 件」里的 N 必须是渲染出来的数字");
+    assert(Number(m[1]) === cards, "N(" + m[1] + ") 必须等于列表里「开封后倒计时」的卡片数(" + cards + ")");
+    // 分类筛选联动：切到食品（没有按开封后算的）→ 这行必须消失
+    g.UI.catFilter = "c_food"; g.renderHome();
+    assert(visibleHTML().replace(/<[^>]*>/g, "").indexOf("开封后期限计算") < 0, "切到食品分类后不应再显示这行");
+    g.UI.catFilter = "all"; g.renderHome();
+    // N=0 时不得出现这行
+    g.DB.items = [g.DB.items[1], g.DB.items[2]];
+    g.renderHome();
+    assert(visibleHTML().replace(/<[^>]*>/g, "").indexOf("开封后期限计算") < 0,
+           "N=0 时不得出现「其中 N 件按开封后期限计算」");
+  } finally{
+    g.DB.items = savedItems;
+    g.UI.catFilter = savedCat; g.UI.statusFilter = savedStatus; g.UI.page = "home";
+  }
+});
+
+check("首页列表排序：状态分组（已到期→即将到期→时间充足→日期无效）+ 组内剩余天数升序【DoD 86】", () => {
+  const savedItems = g.DB.items, savedCat = g.UI.catFilter, savedStatus = g.UI.statusFilter, savedHandled = g.UI.showHandled;
+  try{
+    const mk = (id, name, prod) => ({ id, name, cat:"c_food", prod: g.toISO(g.addDays(g.today(), prod)), shelfVal:10,
+      shelfUnit:"d", openDate:"", openVal:"", openUnit:"m", note:"", createdAt:1 });
+    g.DB.items = [
+      mk("so1", "充足", 200), mk("so2", "临期晚", -5), mk("so3", "临期早", -8),
+      mk("so4", "过期", -20),
+      { id:"so5", name:"无效", cat:"c_food", prod:"", shelfVal:"", shelfUnit:"m", openDate:"", openVal:"", openUnit:"m",
+        note:"", createdAt:1 }
+    ];
+    g.UI.catFilter = "all"; g.UI.statusFilter = "all"; g.UI.showHandled = false;
+    const list = g.visibleItems();
+    const rank = { expired:0, expiring:1, normal:2, invalid:3 };
+    for (let i = 1; i < list.length; i++){
+      assert(rank[list[i-1].status] <= rank[list[i].status],
+             "状态分组顺序错误：" + list[i-1].status + " → " + list[i].status);
+      if (rank[list[i-1].status] === rank[list[i].status]
+          && list[i-1].days !== null && list[i].days !== null){
+        assert(list[i-1].days <= list[i].days, "组内未按剩余天数升序：" + list[i-1].days + " → " + list[i].days);
+      }
+    }
+    assert(list[0].name === "过期", "已过期的应排最前，实际 " + list[0].name);
+    assert(list[list.length-1].name === "无效", "日期无效的必须排在全部有效物品之后，实际最后是 " + list[list.length-1].name);
+    // ⚠️ **渲染层也要核**（对账器 R7：标题承诺「首页列表排序」→ 就必须真的渲染首页）：
+    //   数据层顺序对、渲染层顺序错（模板另排了一遍）是完全可能的 —— 两者要各自为证。
+    g.renderHome();
+    const ids = (visibleHTML().match(/data-act="detail" data-id="([^"]+)"/g) || [])
+      .map(x => x.match(/data-id="([^"]+)"/)[1]);
+    assert(ids.join(",") === "so4,so3,so2,so1,so5",
+           "首页渲染出来的卡片顺序必须是 已到期→临期早→临期晚→充足→无效，实际 " + ids.join(","));
+    // ⚠️ **「不得退化成全局混排」在这里才真正可判**：
+    //   全局按天数排时 `null - (-20)` = 20 → 「日期无效」会被当成 0 天 → 插进有效物品中间。
+    const naive = list.slice().sort((a,b) => a.days - b.days);
+    assert(naive[naive.length-1].status !== "invalid" || list[list.length-1].status !== "invalid",
+           "本用例无法区分分组排序与全局混排（数据设计失效）");
+  } finally{
+    g.DB.items = savedItems;
+    g.UI.catFilter = savedCat; g.UI.statusFilter = savedStatus; g.UI.showHandled = savedHandled;
+  }
+});
+
 console.log("\n【DoD → 断言 对账（防止「规则写了、验收没跟上」）】");
 
 check("DoD 逐条对账（**运行时登记 + 上界从 PRD 解析**）：每条都已登记，且至少有一条成功断言", () => {

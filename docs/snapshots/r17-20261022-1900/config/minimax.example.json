@@ -1,0 +1,20 @@
+{
+  "_comment": "配置模板——复制成 minimax.local.json 后填入真实密钥。minimax.local.json 已被 .gitignore 覆盖。",
+  "_doc": "PRD §14.6「语音录入的密钥管理与服务端边界」。小程序前端包内不得出现 apiKey。",
+  "provider": "minimax",
+  "baseUrl": "https://api.minimaxi.com/v1",
+  "apiKey": "<在此填入你的 MiniMax API Key，例如 sk-cp-xxxx>",
+  "models": {
+    "asr": "asr-1.0",
+    "chat": "MiniMax-M2.1"
+  },
+  "usage": {
+    "asr": "语音识别：小程序端录音 → 云函数代理 → POST /v1/speech_to_text（multipart/form-data）",
+    "chat": "预留：语音文本结构化抽取，v1.1 评估（§16.2 #23），v1.0 用确定性规则解析"
+  },
+  "limits": {
+    "asrMaxDurationSec": 500,
+    "asrFormats": ["wav", "aiff", "flac", "m4a", "mp3", "aac", "opus", "ogg"],
+    "voiceEntryMaxDurationSec": 30
+  }
+}

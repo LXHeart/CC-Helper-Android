@@ -157,6 +157,11 @@ body{
 .stat.on{border-color:currentColor}
 .stat .n{font-size:32px;font-weight:700;line-height:1.1}
 .stat .t{font-size:12.5px;margin-top:5px;font-weight:500}
+/* 「其中 N 件按开封后期限计算」（PRD §16.2 #18 / §8.3）：
+   回答的是「为什么这瓶面霜只剩 20 天，包装上却写着保质期 3 年」——
+   这是**统计口径问题**，不是卡片样式问题（所以没做成胶囊徽章）。
+   ⚠️ 12.5px 灰字复用 --text-sub（与 .item .cap 同一组合，已在 §11 对比度表内）。 */
+.statnote{font-size:12.5px;color:var(--text-sub);padding:0 20px;margin:-12px 0 0}
 /* ⚠️ 0 值数字**不要用 opacity 降透明** —— opacity 作用在「已与卡底混合」的元素上，
    4.7:1 会被打到 1.9:1（PRD §11 要求正文 ≥ 4.5:1）。改为中性灰换色：
    #5E6E65 在三种卡底上的对比度 = 4.68 / 4.87 / 4.74，全部达标。 */
@@ -742,6 +747,14 @@ function track(name, data, opts){
   // 这个 try/catch 只挡得住「接口不存在 / 基础库过低」，**挡不住真实上报失败**（§12）
   try{ if (typeof wx !== "undefined" && wx && wx.reportEvent) wx.reportEvent(name, payload); }catch(e){}
 }
+/**
+ * 临期阈值的**可选闭集**（§6.2 / §16.2 #1 / DoD 79）：只有这四个值合法。
+ * ⚠️ **两条读路径都要归一**：主键（`parsed.threshold`）与偏好影子键（`prefs.threshold`）——
+ *   闭集外的脏值（14 / "abc" / -5）若原样放行 → 统计卡按 14 天判「即将到期」（范围悄悄变大）、
+ *   提醒档位写成 `T14`（不在闭集内）→ **设置页四个按钮全部未选中**。
+ *   → 统一回退到默认 7 天。
+ */
+const THRESHOLD_SET = [3,7,15,30];
 const DEFAULTS = {
   schemaVersion: 2,
   threshold: 7,
@@ -856,7 +869,7 @@ function load(){
     //   任何按主键键集做判断的迁移/校验实现，都会在导出回读这条路上踩空。
     const db = {
       schemaVersion: parsed.schemaVersion !== undefined ? parsed.schemaVersion : DEFAULTS.schemaVersion,
-      threshold: parsed.threshold !== undefined ? parsed.threshold : DEFAULTS.threshold,
+      threshold: THRESHOLD_SET.indexOf(parsed.threshold) >= 0 ? parsed.threshold : DEFAULTS.threshold,
       notify: parsed.notify !== undefined ? parsed.notify : DEFAULTS.notify,
       dnd: !!parsed.dnd,
       analytics: parsed.analytics !== undefined ? parsed.analytics : DEFAULTS.analytics,
@@ -886,7 +899,7 @@ function load(){
     // ⚠️ `threshold` 是影子键里**唯一的闭集字段**（3/7/15/30）——
     //   不校验的话，脏值（"abc" / -5 / 60）会被写回主键并**固化**：
     //   "abc" → 统计卡合计 1 ≠ 台账 3 件（物品凭空消失）；60 → 设置页四个按钮**全部未选中**。
-    threshold: [3,7,15,30].indexOf(prefs.threshold) >= 0 ? prefs.threshold : DEFAULTS.threshold,
+    threshold: THRESHOLD_SET.indexOf(prefs.threshold) >= 0 ? prefs.threshold : DEFAULTS.threshold,
     notify: prefs.notify !== undefined ? prefs.notify : DEFAULTS.notify,
     dnd: prefs.dnd !== undefined ? prefs.dnd : DEFAULTS.dnd,
     analytics: prefs.analytics !== undefined ? prefs.analytics : DEFAULTS.analytics,
@@ -1323,6 +1336,15 @@ function enterExpiryTool(){
 function renderHome(){
   const total = DB.items.length;
   const nE = statCount(UI.catFilter,"expired"), nX = statCount(UI.catFilter,"expiring"), nN = statCount(UI.catFilter,"normal");
+  /**
+   * 「其中 N 件按开封后期限计算」（PRD §16.2 #18 / DoD 85）
+   * ⚠️ **口径必须与三张统计卡一致**：当前分类筛选 + 剔除已处理（`statCount` 同款过滤）→
+   *   否则卡片说 6 件、这行说 8 件，用户立刻不信这个数字。
+   * ⚠️ `openBased` 来自 `decorate()` 的 `effectiveExpiry().source === "open"` ——
+   *   与卡片上「开封后倒计时」那行字**同源**，所以 N 必然等于显示「开封后倒计时」的卡片数（DoD 85②）。
+   */
+  const openBasedCount = DB.items.map(decorate)
+    .filter(it => !it.handledAt && (UI.catFilter === "all" || it.cat === UI.catFilter) && it.openBased).length;
   const list = visibleItems();
   const un = unreadAlerts().length;
   const curName = UI.catFilter === "all" ? "全部" : (DB.categories.find(c=>c.id===UI.catFilter)||{name:"全部"}).name;
@@ -1391,6 +1413,7 @@ function renderHome(){
       <div class="stat normal ${UI.statusFilter==="normal"?"on":""}" data-act="filter-status" data-status="normal">
         <div class="n num ${nN?"":"zero"}">${nN}</div><div class="t">时间充足</div></div>
     </div>
+    ${openBasedCount ? `<p class="statnote">其中 <b>${openBasedCount}</b> 件按<b>开封后期限</b>计算</p>` : ""}
     <div class="sec">
       <div class="sechead"><h2>物品分类</h2><span class="hint">点击分类可筛选</span></div>
       <div class="chips">${chips}</div>
@@ -1538,11 +1561,32 @@ function isoFromCn(ys, ms, ds){
   return y + "-" + pad(mo) + "-" + pad(da);
 }
 /**
+ * **组合期限检测**（PRD §5.2 F2.7.4 / §16.2 #4 / DoD 83）
+ *
+ * 「保质期**两年三个月**」「开封后能放**六个月三天**」= 两个单位连说 = **组合期限**。
+ * v1.0 只支持单一单位（年/月/天）→ 命中组合时**整组留空**，**不许只取首段**：
+ * 「两年三个月」取「两年」→ 到期日**静默少算 3 个月**，不报错、不提示 ——
+ * 正是「到期日算错比不录入更糟」（§16.1）那条底线被违反。
+ *
+ * ⚠️ **只看紧邻的下一段**：后面跟的是**日期**（如「2026 年 10 月 1 日」）时**不算**组合期限 →
+ * 否则「保质期 6 个月，生产日期 2026 年 10 月 1 日」会被白白留空。
+ */
+function compoundTail(text, m){
+  if (!m) return false;
+  const tail = text.slice(m.index + m[0].length);
+  // 「2026年10月1日」是**日期**不是组合期限 → 先排除
+  if (/^\s*[零〇一二三四五六七八九十两0-9]{1,4}\s*个?\s*年\s*[零〇一二三四五六七八九十两0-9]{1,3}\s*个?\s*月/.test(tail)) return false;
+  return /^\s*[零〇一二三四五六七八九十两0-9]{1,4}\s*个?\s*(年|月|天|日)/.test(tail);
+}
+
+/**
  * 语音文本 → 结构化字段（**纯函数**，PRD §5.2 F2.7.4 / DoD 75）。
  * ⚠️ 返回的每个字段都可能是空串 —— 空串表示「没识别出来」，**不是**「填了默认值」。
+ * ⚠️ `compoundShelf` / `compoundOpen` = **留空的原因**（组合期限），不是「没听懂」。
  */
 function parseVoiceText(raw){
-  const out = { name:"", prod:"", shelfVal:"", shelfUnit:"m", openDate:"", openVal:"", openUnit:"m" };
+  const out = { name:"", prod:"", shelfVal:"", shelfUnit:"m", openDate:"", openVal:"", openUnit:"m",
+                compoundShelf:false, compoundOpen:false };
   if (!raw) return out;
   const t = String(raw)
     .replace(/[！-～]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0))   // 全角 → 半角
@@ -1566,18 +1610,25 @@ function parseVoiceText(raw){
   const shelfRe = /(保质期|保质|有效期)\s*(是|为|有)?\s*([零〇一二三四五六七八九十两0-9]{1,4})\s*个?\s*(年|月|天|日)/;
   const sm = shelfRe.exec(t);
   if (sm){
-    const v = cnToNum(sm[3]);
-    const u = sm[4] === "年" ? "y" : (sm[4] === "月" ? "m" : "d");
-    if (v && v > 0 && v <= 9999){ out.shelfVal = v; out.shelfUnit = u; }
+    // ⚠️ **组合期限整组留空**（§5.2 F2.7.4 / §16.2 #4 / DoD 83）：不取首段、不擅自换算
+    if (compoundTail(t, sm)){ out.compoundShelf = true; }
+    else{
+      const v = cnToNum(sm[3]);
+      const u = sm[4] === "年" ? "y" : (sm[4] === "月" ? "m" : "d");
+      if (v && v > 0 && v <= 9999){ out.shelfVal = v; out.shelfUnit = u; }
+    }
   }
 
   // ③ 开封后期限（⚠️ `openUnit` 只允许 m/d —— 说「开封后能放一年」**不填**，不擅自换算）
   const openRe = /(开封后|开封以后|开封之后|开封)\s*(期限)?\s*(能放|可放|可以放|还能用|能使用)?\s*(是|为|有)?\s*([零〇一二三四五六七八九十两0-9]{1,4})\s*个?\s*(年|月|天|日)/;
   const om = openRe.exec(t);
   if (om){
-    const v = cnToNum(om[5]);
-    const u = om[6] === "年" ? "y" : (om[6] === "月" ? "m" : "d");
-    if (v && v > 0 && v <= 9999 && u !== "y"){ out.openVal = v; out.openUnit = u; }
+    if (compoundTail(t, om)){ out.compoundOpen = true; }     // ← 同上：组合期限整组留空
+    else{
+      const v = cnToNum(om[5]);
+      const u = om[6] === "年" ? "y" : (om[6] === "月" ? "m" : "d");
+      if (v && v > 0 && v <= 9999 && u !== "y"){ out.openVal = v; out.openUnit = u; }
+    }
   }
 
   // ④ 名称 = 第一个「不是关键词、也不是纯数字」的片段
@@ -1721,10 +1772,16 @@ function renderVoiceSheet(){
   }
   if (v.stage === "done"){
     const n = v.filled;
-    // ⚠️ **三种结果三套话术**（PRD §5.2 F2.7.4 ④）：「识别成功但没填进去」≠「没听清」
-    const msg = (v.result === "filled") ? ("已填入 " + n + " 项，未识别到的字段请手填。")
-               : ((v.result === "no_field") ? "识别到的内容表单里已经有了，请核对后手填剩下的字段。"
-                                           : "没听清，请手填。");
+    // ⚠️ **组合期限要单独说**（PRD §5.2 F2.7.4 / §16.2 #4 / DoD 84）：
+    //   留空**不是**「没听清」（识别是成功的），也**不是**「表单里已经有了」（表单可能就是空的）
+    //   → 是「v1.0 不支持多单位组合」。说错原因 → 用户要么白重录一遍，要么以为系统抽到了什么。
+    const compound = !!(v.parsed && (v.parsed.compoundShelf || v.parsed.compoundOpen));
+    const msg = compound
+      ? ((v.result === "filled" ? ("已填入 " + n + " 项。") : "")
+         + "检测到组合期限（如「两年三个月」）：v1.0 不自动换算 → 已留空，请手填。")
+      : ((v.result === "filled") ? ("已填入 " + n + " 项，未识别到的字段请手填。")
+         : ((v.result === "no_field") ? "识别到的内容表单里已经有了，请核对后手填剩下的字段。"
+                                     : "没听清，请手填。"));
     openModal(`<h3>${(v.result === "empty") ? "没听清" : "识别完成"}</h3>
       <div class="voiceheard">听到：${escapeHTML(v.text || "（没听清）")}</div>
       <p>${msg}</p>
@@ -1875,7 +1932,7 @@ function renderSettings(){
       <div class="setrow stack">
         <div class="t"><div class="n">提醒阈值</div><div class="d">剩余 ≤ 阈值时判为即将到期</div></div>
         <div class="seg" data-seg="threshold">
-          ${[3,7,15,30].map(v=>`<button class="${DB.threshold===v?"on":""}" data-act="threshold" data-v="${v}">${v}天</button>`).join("")}
+          ${THRESHOLD_SET.map(v=>`<button class="${DB.threshold===v?"on":""}" data-act="threshold" data-v="${v}">${v}天</button>`).join("")}
         </div>
       </div>
       <div class="setrow">
