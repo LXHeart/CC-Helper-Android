@@ -1,0 +1,122 @@
+/* P1 首页（PRD §5.1 / §8.1） */
+.page{ padding-bottom:200rpx; }
+
+/* —— 品牌区 —— */
+.brandhead{ display:flex; align-items:center; padding:8rpx 0 24rpx; }
+.iconbtn{
+  width:88rpx; height:88rpx;                 /* 热区 ≥ 44×44 */
+  display:flex; align-items:center; justify-content:center;
+  border-radius:44rpx;
+}
+.iconbtn-hover{ background:#E8F2EC; }
+.ico{ width:40rpx; height:40rpx; }
+.ico-s{ width:28rpx; height:28rpx; }
+.brandlogo{
+  width:88rpx; height:88rpx; border-radius:44rpx; background:#E8F2EC;
+  display:flex; align-items:center; justify-content:center;
+}
+.logo{ width:48rpx; height:48rpx; }
+.title{ flex:1; font-size:52rpx; font-weight:700; color:#1F2D26; margin-left:20rpx; }
+.bell{ position:relative; }
+.badge{
+  position:absolute; top:8rpx; right:4rpx;
+  min-width:32rpx; height:32rpx; padding:0 8rpx;
+  border-radius:16rpx; background:#C0392B; color:#FFFFFF;
+  font-size:20rpx; line-height:32rpx; text-align:center;
+}
+
+/* —— 回访引导条 —— */
+.favbar{
+  display:flex; align-items:center;
+  background:#E8F2EC; border-radius:12rpx; padding:16rpx 16rpx 16rpx 24rpx; margin-bottom:24rpx;
+}
+.fav-txt{ flex:1; font-size:26rpx; color:#2F7350; }
+.fav-close{
+  width:88rpx; height:88rpx;                /* 热区 ≥ 44×44 */
+  display:flex; align-items:center; justify-content:center; margin:-16rpx -8rpx -16rpx 0;
+}
+
+/* —— 三态统计卡 —— */
+.stats{ display:flex; flex-direction:row; margin-top:8rpx; }
+.stat{
+  /* ⚠️ **r34**：此前 padding 36rpx 28rpx（=18pt 14pt）、圆角 20rpx（=10pt）→
+   *   与 PRD §8.2「统计卡」（圆角 18px、内边距 16px 10px，原型实测）**成体系偏离** → 已拉齐。 */
+  flex:1; margin-right:24rpx; padding:32rpx 20rpx; border-radius:36rpx;
+}
+.stat:last-child{ margin-right:0; }
+.stat.expired{ background:#FDEBE8; }
+.stat.expiring{ background:#FDF2E2; }
+.stat.normal{ background:#E8F3EC; }
+.stat .n{ font-size:64rpx; font-weight:700; line-height:1.1; }
+.stat.expired .n{ color:#C0392B; }
+.stat.expiring .n{ color:#96601C; }
+.stat.normal .n{ color:#2E6B4E; }
+/* ⚠️ 0 值改用**中性灰换色**，不用 opacity（opacity 会把对比度打到 1.9:1，§8.1） */
+.stat.zero .n{ color:#5E6E65; }
+.stat .t{ font-size:26rpx; color:#4E5F57; margin-top:8rpx; }
+
+/* —— 「其中 N 件按开封后期限计算」（PRD DoD 85 / §16.2 #18）——
+ *   回答的是「为什么这瓶面霜只剩 20 天，包装上却写着保质期 3 年」——
+ *   这是**统计口径问题**，不是卡片样式问题（所以原型也没做成胶囊徽章）。
+ *   ⚠️ 12.5px 灰字（原型 `.statnote` 同尺寸同色）→ 小程序端 25rpx。 */
+.statnote{ font-size:25rpx; color:#5E6E65; margin:-24rpx 0 0; padding:0 40rpx; }
+
+/* —— 分类 chip（横向滚动用 scroll-view，§14.4） —— */
+.chips-scroll{ white-space:nowrap; margin-top:20rpx; }
+.chips{ display:inline-flex; flex-wrap:nowrap; padding-bottom:8rpx; }
+/** ⚠️ **热区 ≥ 44×44**（PRD DoD 39 点名 `.chip` 分类筛选）→ 88rpx = 44px。
+ *    此前 72rpx（36px）＝ 迁移时把原型的 44px 热区**缩**了一档。 */
+.chip{
+  display:inline-flex; align-items:center; justify-content:center;
+  min-height:88rpx; padding:18rpx 34rpx; margin-right:20rpx;
+  /* ⚠️ **r34**：圆角此前写 **12rpx**（= **6px**，只有原型 12px 的一半）——
+   *   「px / rpx 混用」让同一个量在两端差了一倍；且与全局 `.chip` 的 `12px` 自相矛盾 → 统一为 24rpx。 */
+  border-radius:24rpx; border:2rpx solid #E6ECE8; background:#FFFFFF;
+  color:#1F2D26; font-size:28rpx; white-space:nowrap;
+}
+
+/* —— 列表头 —— */
+.listhead{ display:flex; align-items:baseline; justify-content:space-between; }
+
+/* —— 物品卡片 —— */
+.items{ margin-top:20rpx; }
+.item{
+  display:flex; align-items:center;
+  /* ⚠️ **r34**：圆角此前写 **20rpx**（= **10px**，只有原型 20px 的一半）→ 已拉齐为 40rpx。 */
+  background:#FFFFFF; border-radius:40rpx; padding:36rpx 40rpx; margin-bottom:28rpx;
+  box-shadow:0 4px 18rpx rgba(31,58,45,.06);
+}
+.left{ flex:1; padding-right:24rpx; }
+.n-row{ display:flex; align-items:center; }
+.name{
+  font-size:38rpx; font-weight:700; color:#1F2D26;
+  max-width:440rpx; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+}
+.left .pill{ margin-top:12rpx; }
+.left .tag{ margin-top:12rpx; }
+.src{ font-size:26rpx; color:#5E6E65; margin-top:10rpx; }
+.right{ display:flex; flex-direction:column; align-items:flex-end; }
+.num{ font-size:60rpx; font-weight:700; line-height:1.1; }
+.unit{ font-size:26rpx; color:#5E6E65; margin-bottom:8rpx; }
+.num.expired{ color:#C0392B; }
+.num.expiring{ color:#96601C; }
+.num.normal{ color:#2E6B4E; }
+.num.invalid{ color:#5E6E65; }
+/* ⚠️ **已停止提醒的数字 = 中性色**（DoD 38：标记类信息与状态色分开，不靠颜色单独表意） */
+.num.muted{ color:#5E6E65; }
+.unit.muted{ color:#5E6E65; }
+.right .pill{ margin-top:8rpx; }
+.handled-pill{ background:#EFF3F0; color:#5E6E65; }
+.item.handled{ opacity:.72; }
+
+/* —— 空态 —— */
+.empty{ padding:96rpx 40rpx 64rpx; text-align:center; }
+.empty-ico{ width:140rpx; height:140rpx; margin-bottom:28rpx; }
+.empty .t1{ font-size:38rpx; font-weight:700; color:#1F2D26; }
+.empty .t2{ font-size:28rpx; color:#5E6E65; margin-top:16rpx; line-height:1.7; white-space:pre-line; }
+.empty .go{ margin-top:40rpx; display:inline-block; padding:0 72rpx; }
+
+/* —— 已处理开关 —— */
+/** ⚠️ **热区 ≥ 44×44**（PRD DoD 39 点名的「建议链接」类 `.hintlink` 的等价物）→
+ *    此前只有 padding 撑出 ≈74rpx（37px）→ **靠 padding 不算数**（PRD §8.2 明写）。 */
+.handled-toggle{ min-height:88rpx; padding:24rpx 0 8rpx; text-align:center; }

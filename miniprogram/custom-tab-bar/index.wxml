@@ -1,0 +1,19 @@
+<!-- 自定义 TabBar：首页 · 中央悬浮「+」· 设置 -->
+<view class="tabbar" wx:if="{{!hidden}}">
+  <view class="slot {{selected === 'home' ? 'on' : ''}}" bindtap="onTapHome" hover-class="slot-hover">
+    <image class="ico {{selected === 'home' ? 'ico-on' : ''}}" src="/assets/icons/home.png" mode="aspectFit" />
+    <text class="lbl {{selected === 'home' ? 'lbl-on' : ''}}">{{L.home}}</text>
+  </view>
+
+  <!-- 中央悬浮按钮：**不是 tab**，点它 navigateTo 进添加页 -->
+  <view class="fab-slot">
+    <view class="fab" bindtap="onTapAdd" hover-class="fab-hover">
+      <image class="fab-ico" src="/assets/icons/plus.png" mode="aspectFit" />
+    </view>
+  </view>
+
+  <view class="slot {{selected === 'settings' ? 'on' : ''}}" bindtap="onTapSettings" hover-class="slot-hover">
+    <image class="ico {{selected === 'settings' ? 'ico-on' : ''}}" src="/assets/icons/sliders.png" mode="aspectFit" />
+    <text class="lbl {{selected === 'settings' ? 'lbl-on' : ''}}">{{L.settings}}</text>
+  </view>
+</view>

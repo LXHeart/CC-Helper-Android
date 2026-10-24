@@ -65,19 +65,26 @@ function addYears(d, y){
 /** 按保质期单位计算到期日（月末对齐） */
 function calcExpiry(prodISO, value, unit){
   const d = fromISO(prodISO);
-  if (!value || value <= 0) return null;
+  // ⚠️ **r36 防御：`value` 可能是字符串**（语音抽取路径把期限值归一成字符串）。
+  //   旧写法 `value <= 0` 对字符串 `"1"` 判 false → 放行 → `addMonths(d, "1")` 里
+  //   `getMonth() + "1"` 变成**字符串拼接**（`"10" + "1" = "101"`）→ 算出 2033 年（实测）→ **到期日静默算错**。
+  //   → **一律先转数字再算**（`Number("1")` = 1；非数字 → NaN → 下面 `isFinite` 拦掉）。
+  const n = Number(value);
+  if (!isFinite(n) || n <= 0) return null;
   let r = null;
-  if (unit === "y") r = addYears(d, value);
-  else if (unit === "m") r = addMonths(d, value);
-  else r = addDays(d, value);
+  if (unit === "y") r = addYears(d, n);
+  else if (unit === "m") r = addMonths(d, n);
+  else r = addDays(d, n);
   // 防御：超大值会越界成 Invalid Date，进而 toISO 出 "NaN-NaN-NaN" 并被持久化
   if (!r || isNaN(r.getTime())) return null;
   return r;
 }
 /** 开封后可用至 */
 function calcOpenExpiry(openISO, months){
-  if (!openISO || !months || months <= 0) return null;
-  return addMonths(fromISO(openISO), months);
+  // ⚠️ **r36 防御：同 `calcExpiry`** —— `months` 传字符串会触发 `getMonth() + "12"` 的**字符串拼接**。
+  const n = Number(months);
+  if (!openISO || !isFinite(n) || n <= 0) return null;
+  return addMonths(fromISO(openISO), n);
 }
 /** 统一取开封后可用至（支持"月"与"天"两种单位） */
 function openExpiryOf(item){
@@ -496,13 +503,40 @@ function compoundTail(text, m){
   return /^\s*[零〇一二三四五六七八九十两0-9]{1,4}\s*个?\s*(年|月|天|日)/.test(tail);
 }
 /**
+ * **数「抽到了几个可用字段」**（PRD §5.2 F2.7.3 / F2.7.4 / DoD 106④）。
+ *
+ * ⚠️ **必须是唯一的一份实现**（r36 踩坑）：`parseVoiceText`（规则兜底）、
+ *   `normalizeExtracted`（大模型归一）、`mergeExtracted`（合并）三个产出者
+ *   **各数各的** → 同一个结果在不同路径上得到不同的数 → 五类判定开始漂。
+ *   → 三处**全调这一个**。
+ *
+ * ⚠️ **数的是「可用字段」，不是「听到的字段」**：组合期限那一组**整组留空**
+ *   （`shelfVal` / `openVal` 都是空串）→ **不计数** —— 它没被采纳，不能算「抽到了」。
+ * ⚠️ **相对日期被拒的字段同样不计数**（留空 = 没抽到）。
+ */
+function countExtracted(o){
+  if (!o || typeof o !== "object") return 0;
+  let n = 0;
+  if (o.name) n++;
+  if (o.prod) n++;
+  if (o.shelfVal) n++;
+  if (o.openDate) n++;
+  if (o.openVal) n++;
+  if (o.direct) n++;
+  return n;
+}
+/**
  * 语音文本 → 结构化字段（**纯函数**，PRD §5.2 F2.7.4 / DoD 75）。
  * ⚠️ 返回的每个字段都可能是空串 —— 空串表示「没识别出来」，**不是**「填了默认值」。
  * ⚠️ `compoundShelf` / `compoundOpen` = **留空的原因**（组合期限），不是「没听懂」。
+ * ⚠️ **`extracted` = 抽到了几个可用字段**（`countExtracted`）——
+ *   五类判定（`classifyVoiceResult`）**靠它区分 `no_field` 与 `not_extracted`**：
+ *   规则兜底路径若不产出这个计数 → 「抽到了但表单里已有值」会被误判成
+ *   「一个都没抽到」→ 谎报「没听出物品信息」（r36 实测真 bug）。
  */
 function parseVoiceText(raw){
   const out = { name:"", prod:"", shelfVal:"", shelfUnit:"m", openDate:"", openVal:"", openUnit:"m",
-                compoundShelf:false, compoundOpen:false };
+                compoundShelf:false, compoundOpen:false, extracted:0 };
   if (!raw) return out;
   const t = String(raw)
     .replace(/[！-～]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0))   // 全角 → 半角
@@ -549,15 +583,34 @@ function parseVoiceText(raw){
     }
   }
 
-  // ④ 名称 = 第一个「不是关键词、也不是纯数字」的片段
+  // ④ 名称 = 第一个「不是关键词、也不是纯数字、也不是规格词」的片段
+  //    ⚠️ **r27 修正（实测抓到的真实现缺口）**：
+  //    MiniMax ASR 的真实转写是「纯牛奶**生产日期是**二千零二十六年十月一日，保质期六个月。」
+  //    —— 名称与「生产日期」之间**没有标点** → 整段命中关键字 → **旧规则把整段跳过 → 名称抽不出来**
+  //    → 而**名称是保存的必填项** → 语音通道等于白录（用户还得手打名字）。
+  //    → 新规则：**片段命中关键字时，取「首个关键字之前」的部分**作为候选（可能为空 → 跳过该片段）。
   const KEYWORDS = /生产日期|生产日|开封日期|开封日|开封后|开封|保质期|保质|有效期|日期|期限|到期|个月|年|天/;
+  // ⚠️ **规格类词**：包装上印的规格行**不是物品名**（「净含量：250mL」不是「纯牛奶」）—— OCR 通道尤其容易踩。
+  const SPEC_WORDS = /净含量|净重|毛重|规格|容量|重量|体积|产地|储存|贮存|配料|营养|条形码|许可证|执行标准/;
   for (const seg of t.split(/\s+/)){
     if (!seg) continue;
-    if (KEYWORDS.test(seg)) continue;
-    if (/^[零〇一二三四五六七八九十两0-9年月日天个]+$/.test(seg)) continue;
-    out.name = seg.replace(/^(是|有)/, "").replace(/(的|了)$/, "").slice(0, 30);
-    break;
+    // ① 命中关键字 → 取**首个关键字之前**的部分（r27）
+    let cand = seg;
+    const km = seg.match(KEYWORDS);
+    if (km) cand = seg.slice(0, km.index);
+    if (!cand) continue;
+    // ② 纯数字 / 纯数字单位（2026、6、2026年10月1日）→ 不是名称
+    if (/^[零〇一二三四五六七八九十两0-9年月日天个]+$/.test(cand)) continue;
+    // ③ **必须含至少一个汉字** → 排除 "m" / "L" / "250mL" 这类片段（r27）
+    if (!/[一-龥]/.test(cand)) continue;
+    // ④ 规格类片段 → 不是名称（r27）
+    if (SPEC_WORDS.test(cand)) continue;
+    out.name = cand.replace(/^(是|有)/, "").replace(/(的|了)$/, "").slice(0, 30);
+    if (out.name) break;
   }
+  // ⚠️ **产出「抽到了几个」**（`countExtracted`）—— 五类判定靠它区分
+  //   「抽到了但表单里已有值」（`no_field`）与「一个都没抽到」（`not_extracted`）。
+  out.extracted = countExtracted(out);
   return out;
 }
 /**
@@ -574,13 +627,240 @@ function applyVoiceToForm(f, parsed){
   if (!f.shelfVal && parsed.shelfVal){ f.shelfVal = String(parsed.shelfVal); f.shelfUnit = parsed.shelfUnit; filled.push("shelf"); }
   if (!f.openDate && parsed.openDate){ f.openDate = parsed.openDate; filled.push("openDate"); }
   if (!f.openVal && parsed.openVal){ f.openVal = String(parsed.openVal); f.openUnit = parsed.openUnit; filled.push("openVal"); }
+  // ⚠️ **r36：直填到期日组**（§5.2 F2.7.4 / §6.1.6）——
+  //   「有效期到 2027 年 3 月 31 号」必须能进**直填组**（旧规则解析器不支持，只有大模型抽得出）。
+  //   ⚠️ **直填组是单字段成组**（无半组形态）→ 只填 `directExpiry` 一个字段。
+  if (!f.directExpiry && parsed.direct){ f.directExpiry = parsed.direct; filled.push("directExpiry"); }
   filled.forEach(k => { f.fromVoice[k] = true; });
   // 录入方式分组随识别结果切换（§5.2 F2.7.4 ③）—— **只控制渲染哪一组**，另一组的值保留
-  if (parsed.openDate || parsed.openVal) f.mode = "open";
-  else if (parsed.prod || parsed.shelfVal) f.mode = "shelf";
+  // ⚠️ **r36：按 F2.7.8 ③ 的规格决定切哪一组**：
+  //   - 只识别到开封组 → `open`；只识别到生产组 → `shelf`；只识别到直填组 → `direct`；
+  //   - **两组都识别到 → 切到「到期更早」的那一组**（§6.1.6「多组同填取最早者」）。
+  //   ⚠️ **只切渲染、不动值**（§6.4「切换不清空另一组」）→ 用户仍能看到两组都被填上了。
+  //   ⚠️ **到期日算不出来时**（如只有生产日期、还没填保质期）→ **退回优先级**（开封 > 生产 > 直填）。
+  const shelfDate = (parsed.prod && parsed.shelfVal)
+    ? (calcExpiry(parsed.prod, Number(parsed.shelfVal), parsed.shelfUnit) ? toISO(calcExpiry(parsed.prod, Number(parsed.shelfVal), parsed.shelfUnit)) : "")
+    : "";
+  const openDate = (parsed.openDate && parsed.openVal)
+    ? (calcExpiry(parsed.openDate, Number(parsed.openVal), parsed.openUnit) ? toISO(calcExpiry(parsed.openDate, Number(parsed.openVal), parsed.openUnit)) : "")
+    : "";
+  const directDate = parsed.direct || "";
+  const hasShelf = !!(parsed.prod || parsed.shelfVal);
+  const hasOpen  = !!(parsed.openDate || parsed.openVal);
+  const hasDirect = !!directDate;
+  if (hasShelf && hasOpen && shelfDate && openDate){
+    f.mode = (openDate <= shelfDate) ? "open" : "shelf";     // 取**更早**者
+  } else if (hasShelf && hasDirect && shelfDate && directDate){
+    f.mode = (directDate <= shelfDate) ? "direct" : "shelf";
+  } else if (hasOpen && hasDirect && openDate && directDate){
+    f.mode = (directDate <= openDate) ? "direct" : "open";
+  } else if (hasOpen){
+    f.mode = "open";
+  } else if (hasShelf){
+    f.mode = "shelf";
+  } else if (hasDirect){
+    f.mode = "direct";
+  }
   return filled;
 }
+/**
+ * **大模型语义抽取结果的校验与归一**（PRD §5.2 F2.7.4 / §16.2 #23 已决 A / DoD 106）。
+ *
+ * ⚠️ **为什么模型输出必须在这里再校验一遍**（F2.7.4 三条底线）：
+ *   模型说「二零二六年」也得自己判年份区间；模型说「保质期两年三个月」也得自己判组合期限；
+ *   模型说「还有 3 天」**必须被拒**（基准是设备本地日期 → 不许交给模型算）。
+ *   → **模型说什么都不能直接填进表单**（§16.1：错值比空值危险）。
+ *
+ * @param {Object} raw 大模型返回的结构化对象（字段名见下）
+ * @returns {Object} 与 `parseVoiceText` **同构**的结果对象（空串 = 没抽出来）
+ */
+function normalizeExtracted(raw){
+  const out = { name:"", prod:"", shelfVal:"", shelfUnit:"m", openDate:"", openVal:"", openUnit:"m",
+                direct:"", compoundShelf:false, compoundOpen:false, extracted:0 };
+  if (!raw || typeof raw !== "object") return out;
+
+  // ① 名称：必须是字符串、去空白、限长；**必须含汉字**（排除 "m" / "250mL"）
+  if (typeof raw.name === "string"){
+    const nm = raw.name.replace(/^\s+|\s+$/g, "").slice(0, 30);
+    if (nm && /[一-龥]/.test(nm)) out.name = nm;
+  }
+
+  // ② 日期：模型给 ISO 串（`YYYY-MM-DD`）或中文年月日 → **一律过客户端校验**
+  //    ⚠️ 年份区间用 `isoFromCn` 同款（1900–2100；到期日年上界 9999 由 §6.4 另管）
+  function normDate(v){
+    if (typeof v !== "string") return "";
+    const s = v.trim();
+    if (!s) return "";
+    let m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+    if (m){
+      const y = Number(m[1]), mo = Number(m[2]), da = Number(m[3]);
+      // ⚠️ **年份区间必须与 `isoFromCn` 同源（1900–2100）** —— 口径不一致 = 模型可绕过上限
+      //   （r36 实测：写成 9999 时 `3026-10-24` 被放行 → 底线① 漏了 → 已修）
+      if (y < 1900 || y > 2100 || mo < 1 || mo > 12 || da < 1 || da > 31) return "";
+      return y + "-" + pad(mo) + "-" + pad(da);
+    }
+    // 中文年月日 → 走 `isoFromCn`（自带 1900–2100 与「不合法返回空串」）
+    m = s.match(/([零〇一二三四五六七八九十两百千万0-9]{2,8})年\s*([零〇一二三四五六七八九十两百千万0-9]{1,3})月\s*([零〇一二三四五六七八九十两百千万0-9]{1,3})[日号]/);
+    if (m) return isoFromCn(m[1], m[2], m[3]);
+    return "";
+  }
+  out.prod = normDate(raw.prodDate || raw.prod);
+  out.openDate = normDate(raw.openDate);
+  out.direct = normDate(raw.directDate || raw.direct);
+
+  // ③ 期限：数字 + 单位；**组合期限整组留空**（DoD 83-84 不变）
+  //    ⚠️ 「有效期至 X」是**一个**到期日（年+月是完整写法）→ **不是**组合期限
+  function normDur(v, u){
+    if (v == null || v === "") return "";
+    const n = Number(v);
+    if (!isFinite(n) || n <= 0 || n > 9999) return "";
+    if (u === "y" || u === "m" || u === "d") return String(n);
+    return "";
+  }
+  if (raw.compoundShelf === true || raw.shelfCompound === true){ out.compoundShelf = true; }
+  else{
+    const sv = normDur(raw.shelfVal, raw.shelfUnit);
+    if (sv){ out.shelfVal = sv; out.shelfUnit = raw.shelfUnit; }
+  }
+  if (raw.compoundOpen === true || raw.openCompound === true){ out.compoundOpen = true; }
+  else{
+    const ov = normDur(raw.openVal, raw.openUnit);
+    // ⚠️ 开封后期限**只允许 m/d**（与规则解析器同口径；「开封后能放一年」不擅自换算）
+    if (ov && raw.openUnit !== "y"){ out.openVal = ov; out.openUnit = raw.openUnit; }
+  }
+
+  // ④ **相对日期必须被拒**（F2.7.4 底线②）：模型若给了「还有 3 天 / 下周三」之类 → **留空**
+  if (typeof raw.relative === "string" && raw.relative.trim()){
+    // 显式带相对语义的字段 → 一律丢弃（不猜基准）
+    out.prod = ""; out.openDate = ""; out.direct = "";
+  }
+
+  // ⑤ **抽出计数**（`extracted`）—— ⚠️ **这是 `not_extracted` 判定的依据**
+  //    （判「抽到了几个」，**不是**判「填进去了几个」—— 判据方向错了会把成功当成失败）
+  //    ⚠️ **计数只有一份实现**（`countExtracted`）—— 三个产出者各数各的必然漂（r36）。
+  out.extracted = countExtracted(out);
+  return out;
+}
+/**
+ * **合并大模型抽取结果与规则解析器兜底结果**（PRD §5.2 F2.7.4 / §16.2 #23 / DoD 106）。
+ *
+ * ⚠️ **主路径优先、兜底补空**：
+ *   大模型抽到的字段**优先**；它没抽到的字段 → 用规则解析器的结果**补上**
+ *   → 自由表达在主路径成功，句式表达在兜底路径也能成 → **两者都不浪费**。
+ * ⚠️ **绝不用兜底结果覆盖主路径**（主路径更准）。
+ *
+ * @param {Object} llm      `normalizeExtracted` 的产物（可能为 null = 大模型不可用）
+ * @param {Object} fallback `parseVoiceText` 的产物（规则兜底）
+ * @returns {Object} 合并后的同构结果
+ */
+function mergeExtracted(llm, fallback){
+  const a = llm && typeof llm === "object" ? llm : null;
+  const b = fallback && typeof fallback === "object" ? fallback : null;
+  const out = { name:"", prod:"", shelfVal:"", shelfUnit:"m", openDate:"", openVal:"", openUnit:"m",
+                direct:"", compoundShelf:false, compoundOpen:false, extracted:0,
+                usedFallback:false, usedLlm:false };
+  // ① 逐字段：主路径优先，兜底补空
+  // ⚠️ **期限的「值 + 单位」必须成对取** —— 只取值不取单位会把「6 个月」变成「6 年」
+  // ⚠️ **值一律归一成字符串** —— 规则解析器给数字、归一器给字符串，类型不一致会让
+  //   下游的 `if (!f.shelfVal)` 在 `0` 与 `"0"` 上判断不同（r36 实测）
+  const pick = (k, fbKey)=>{
+    if (a && a[k]) { out[k] = a[k]; return true; }
+    if (b && b[fbKey || k]) { out[k] = b[fbKey || k]; out.usedFallback = true; return true; }
+    return false;
+  };
+  pick("name"); pick("prod"); pick("openDate");
+  if (a && a.shelfVal){ out.shelfVal = String(a.shelfVal); out.shelfUnit = a.shelfUnit; out.usedLlm = true; }
+  else if (b && b.shelfVal){ out.shelfVal = String(b.shelfVal); out.shelfUnit = b.shelfUnit; out.usedFallback = true; }
+  if (a && a.openVal){ out.openVal = String(a.openVal); out.openUnit = a.openUnit; out.usedLlm = true; }
+  else if (b && b.openVal){ out.openVal = String(b.openVal); out.openUnit = b.openUnit; out.usedFallback = true; }
+  // 直填到期日：只有大模型会给（规则解析器 v1.0 不支持）
+  if (a && a.direct){ out.direct = a.direct; out.usedLlm = true; }
+  // 组合期限：任一路标了 → 整组留空（**不得**被另一路覆盖掉）
+  out.compoundShelf = !!(a && a.compoundShelf) || !!(b && b.compoundShelf);
+  out.compoundOpen  = !!(a && a.compoundOpen)  || !!(b && b.compoundOpen);
+  if (out.compoundShelf){ out.shelfVal = ""; }
+  if (out.compoundOpen){ out.openVal = ""; }
+  // 抽出计数（合并后的实际抽出数）—— ⚠️ **同一个 `countExtracted`**（不另数一遍）
+  out.extracted = countExtracted(out);
+  return out;
+}
+/**
+ * **识别结果分类（五类）**（PRD §5.2 F2.7.3 / §12 / DoD 106）。
+ *
+ * ⚠️ **`no_field` 与 `not_extracted` 必须分开**（r36）：
+ *   - `no_field`      = **抽到了**字段，但表单里那些字段**已有值** → 一个都没填进去；
+ *   - `not_extracted` = **一个字段都没抽到** → 必须告诉用户「换个说法或手填」。
+ *   旧写法把两者混成 `no_field` 且文案固定「识别到的内容表单里已经有了」→ 对后者是**谎报**。
+ *
+ * ⚠️ **判定顺序不可颠倒**：
+ *   先看「抽到了几个」→ 再看「填进去几个」。
+ *   **绝不能**用「填进去几个」倒推「抽到了几个」（表单已填满时，抽取可能完全成功）。
+ *
+ * @param {Object} parsed 抽取结果（**必须**带 `extracted` 计数 —— 三个产出者都有）
+ * @param {Array}  filled 实际填入的字段名数组
+ * @param {boolean} hasText 上游是否返回了非空文本
+ * @returns {string} `filled` / `no_field` / `not_extracted` / `empty`
+ */
+function classifyVoiceResult(parsed, filled, hasText){
+  if (!hasText) return "empty";
+  // ⚠️ **只认 `parsed.extracted`** —— 抽取结果的**契约**：
+  //   每个产出者（`parseVoiceText` / `normalizeExtracted` / `mergeExtracted`）
+  //   **必须**带这个计数，且都用**同一个** `countExtracted` 产出它。
+  // ⚠️ **不得在此处现数**（r36 踩坑）：那会是**第二份计数实现** → 两处必然漂；
+  //   也**不得**把「缺计数」当成 0（= 一个都没抽到）→ 谎报「没听出物品信息」。
+  const extracted = (parsed && typeof parsed.extracted === "number") ? parsed.extracted : 0;
+  const n = filled && filled.length ? filled.length : 0;
+  if (n > 0) return "filled";
+  // ⚠️ **先判「抽到了没」** —— 一个都没抽到 → `not_extracted`（不是「表单里已经有了」）
+  if (extracted <= 0) return "not_extracted";
+  // 抽到了、但一个都没填进去 → 表单里那些字段**已有值**
+  return "no_field";
+}
 function escapeHTML(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+
+/* ============================================================================
+ * 识别通道的错误分类（PRD §5.2 F2.7.3 / F2.8.4 · r33 · DoD 104）
+ * ----------------------------------------------------------------------------
+ * ⚠️ **为什么要有这一层**：识别失败的原因**必须能被区分**，
+ *   否则用户只会看到「识别失败，请手填」——
+ *   他不知道该重录、该查网络、还是该查密钥，
+ *   **更不知道自己是撞上了「后台没配 request 合法域名」的那个版本**（§14.5 L3 #15）。
+ *   → 后台看到的失败率是**同一个数字**，定位不了问题；用户看到的是**同一句话**，解决不了问题。
+ *
+ * ⚠️ **必须是纯函数、且两端共用这一份**（物理同源的 `core.js`）——
+ *   两端各写一份 = 两套映射 = 迟早分叉（r30 白名单下沉共享层踩过同一个坑）。
+ *
+ * ⚠️ **闭集就是 §12 `err` 字段的枚举来源**（`AI_ERROR_KINDS`）——
+ *   白名单里 `err` 的取值闭集**直接引用这个常量**，
+ *   → 「分类函数能返回的值」与「埋点允许上报的值」**结构上不可能分叉**。
+ * ============================================================================ */
+const AI_ERROR_KINDS = ["no_key","domain_blocked","network","auth","rate_limit","server","client","bad_response","upstream","no_image","unknown"];
+
+/**
+ * 底层错误码 → 用户可诊断的分类（r33 · DoD 104③）。
+ *
+ * @param {string} code 底层错误码（`no_key` / `domain_blocked` / `network` / `http_<status>` /
+ *                       `bad_json` / `bad_shape` / `upstream_<code>` / `no_image` …）
+ * @returns {string} `AI_ERROR_KINDS` 里的一个分类（**永远**是闭集内的值 → 不会产出白名单外的枚举）
+ */
+function classifyAiError(code){
+  const c = (typeof code === "string") ? code : "";
+  if (!c) return "unknown";
+  if (c === "no_key") return "no_key";
+  if (c === "domain_blocked") return "domain_blocked";
+  if (c === "network") return "network";
+  if (c === "no_image") return "no_image";
+  if (c === "bad_json" || c === "bad_shape") return "bad_response";
+  if (c.indexOf("upstream_") === 0) return "upstream";
+  if (c.indexOf("http_") === 0){
+    const st = parseInt(c.slice(5), 10);
+    if (st === 401 || st === 403) return "auth";      // 密钥无效 / 无权限
+    if (st === 429) return "rate_limit";              // 被限流
+    if (st >= 500) return "server";                   // 上游服务异常
+    if (st >= 400) return "client";                   // 其余 4xx：请求被拒绝
+  }
+  return "unknown";
+}
 
 /* ============================================================================
  * 导出：给 Node 侧（jest / uvu / tools/*）用
@@ -588,6 +868,65 @@ function escapeHTML(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, c 
  * 浏览器里不需要这一段（函数已经是全局的）；Node 里 `require` 进来才有意义。
  * ⚠️ 导出清单由**实际成员自动生成** —— 少一个名字都会在 §14.5 L1 的对账断言里报出来。
  * ============================================================================ */
+/* ============================================================================
+ * 埋点上报白名单（PRD §12 / DoD 102 · r30）
+ * ----------------------------------------------------------------------------
+ * ⚠️ **这份表是「共享层」的单一事实源 —— 两端必须共用同一份**：
+ *   原型（`prototype/index.html` 的 `track()`）与小程序端（`miniprogram/utils/track.js`）
+ *   **都从本文件取**，**不得**各写一份。
+ *   → 两份表 = 两套真相 → 改 §12 时漏改一端 → 两端上报字段**悄悄分叉**（r29 修的正是这一类病）。
+ *   → **物理同源**（同一份 `core.js`，两端逐字节一致）才是根治。
+ * ⚠️ **它只回答「什么能报」** —— **上报动作本身留在页面层**（见文件头「边界」一节）。
+ *   本文件**只放纯数据**，不得出现任何宿主 API（文件头已逐条列明）。
+ * ⚠️ **落点是数据、不是纪律**：不在白名单里的字段**直接丢弃**，而不是「应该没人传错」。
+ * ============================================================================ */
+const TRACK_ALLOWED = {
+  home_view:          ["item_count", "filter", "expired", "expiring", "normal", "unread_count"],
+  filter_tap:        ["filter_type", "filter_value"],
+  filter_clear:      ["from_filter"],
+  bell_click:        ["unread_count"],
+  alert_center_view: ["unread_count", "expired", "expiring"],
+  ack_item:          ["item_id", "bucket"],
+  ack_all:           ["count"],
+  add_start:         ["from", "last_category"],
+  add_success:       ["category", "has_open_date", "has_direct_expiry", "shelf_unit", "is_expiring", "editing"],
+  add_fail:          ["fail_field"],
+  voice_example_view:[],
+  voice_record:      ["skipped_example"],
+  voice_result:      ["result", "text_len", "duration_ms", "filled", "err"],
+  // ⚠️ **r27：图片识别事件**（§12）——
+  //   与 `voice_result` 同构，但**少一个字段**：图片识别**没有音频时长**
+  //   → **不得**补一个 `duration_ms: 0`（那是**假字段**，后台会读成「时长 0 毫秒」）。
+  //   **绝不报图片本身，也绝不报识别文本**（只报长度与枚举）。
+  // ⚠️ **r33：新增 `err`**（失败原因分类）—— **只报分类**，不报上游返回体 / 错误堆栈 / 密钥。
+  ocr_result:        ["result", "text_len", "filled", "err"],
+  detail_view:       ["item_id", "remaining_days", "status"],
+  item_delete:       ["item_id", "status", "age_days"],
+  category_create:   ["name_len"],
+  threshold_change:  ["from", "to"],
+  notify_toggle:     ["enabled"],
+  analytics_toggle:  ["enabled"],
+  data_export:       ["count"],
+  data_clear:        ["count"]
+};
+
+const TRACK_ENUMS = {
+  "filter_tap.filter_type": ["cat", "status"],
+  "filter_clear.from_filter": ["cat", "status"],
+  "add_start.from": ["fab", "edit"],
+  "add_success.shelf_unit": ["y", "m", "d"],
+  "add_fail.fail_field": ["cat", "name", "prod", "shelf", "open", "form"],
+  "voice_result.result": ["filled", "no_field", "not_extracted", "empty", "error"],
+  "ocr_result.result":   ["filled", "no_field", "not_extracted", "empty", "error"],
+  // ⚠️ **r33：`err` 的闭集直接引用 `AI_ERROR_KINDS`**（不是另抄一份）——
+  //   → 「分类函数能返回的值」与「埋点允许上报的值」**结构上不可能分叉**（DoD 104③⑥）。
+  "voice_result.err": AI_ERROR_KINDS,
+  "ocr_result.err":   AI_ERROR_KINDS,
+  "ack_item.bucket": ["T3", "T7", "T15", "T30", "3", "1", "0", "E"],
+  "detail_view.status": ["expired", "expiring", "normal", "invalid"],
+  "item_delete.status": ["expired", "expiring", "normal", "invalid"]
+};
+
 if (typeof module !== "undefined" && module.exports){
   module.exports = {
     // —— 数据（台账本体）——
@@ -596,19 +935,23 @@ if (typeof module !== "undefined" && module.exports){
     // —— 纯逻辑成员 ——
     addBit, addDays, addMonths, addYears, alertBucket,
     applyBatchDefaults, applySeedDemo, applyVoiceToForm, blankForm, buildSeed,
-    calcExpiry, calcOpenExpiry, canDeleteCategory, cdClass, cnToNum,
+    calcExpiry, calcOpenExpiry, canDeleteCategory, cdClass, classifyAiError, classifyVoiceResult, cnToNum,
     compoundTail, daysBetween, daysParts, decorate, effectiveExpiry,
     escapeHTML, exportPayload, findTool, fmtRemain, fmtShelf,
     fromISO, groupComplete, groupHasValue, hasBit, inDND,
-    isHalfGroup, isoFromCn, lastShelfOf, openExpiryOf, pad,
+    isHalfGroup, isoFromCn, lastShelfOf, mergeExtracted, normalizeExtracted, openExpiryOf, pad,
     parseVoiceText, reachedBuckets, relDays, resolveDefaultTool, solveBack,
     solveProd, statCount, statusOf, toISO, today,
     unreadAlerts, validDirectExpiry,
     // —— 随附常量 ——
+    AI_ERROR_KINDS: AI_ERROR_KINDS,
     CN_DIGIT: CN_DIGIT,
     DAY_MS: DAY_MS,
     DEFAULTS: DEFAULTS,
     SUGGEST_MAX_AGE: SUGGEST_MAX_AGE,
     TOOLS: TOOLS,
+    // —— 上报字段白名单（§12 · r30 · **两端共用同一份**）——
+    TRACK_ALLOWED: TRACK_ALLOWED,
+    TRACK_ENUMS: TRACK_ENUMS,
   };
 }

@@ -1,0 +1,189 @@
+/**
+ * P3 物品详情（PRD §5.3）
+ * ============================================================================
+ * **环形进度用 `<canvas type="2d">`**（§14.4「内联 <svg> → base64 PNG / iconfont」行：
+ *   环形进度**只能用 canvas** 绘制）。
+ * ⚠️ 环形语义 = **剩余保质期占一年保质期的比例**：`pct = clamp(remainingDays / 365, 0, 1)`。
+ *   - 已过期 = **0% 空环**（靠**环形色（红）+ 中心文案**区分，**不靠弧长**）；
+ *   - 剩余 ≥ 365 天 = **一律满环**（1 年与 5 年在环上无法区分 —— v1.0 已知取舍，§16.2 #11）。
+ *
+ * ⚠️ **删除必须二次确认**；删除成功后 toast「已删除 1 件物品」并回首页。
+ *   ⚠️ **写盘失败不跳页、不谎报「已删除」**（DoD 60）。
+ */
+const core = require("../../utils/core.js");
+const storage = require("../../utils/storage.js");
+const track = require("../../utils/track.js");
+const fmt = require("../../utils/format.js");
+const i18n = require("../../i18n/index.js");
+
+Page({
+  data: {
+    loading: true,
+    L: {},
+    /** 详情条目（装饰后）。 */
+    item: null,
+    /** 环形进度：0–1。 */
+    pct: 0,
+    /** 环形色（随状态）。 */
+    ringColor: "#3F8265",
+    /** 剩余天数（拆成 数字 + 单位）。 */
+    num: "",
+    unit: "",
+    /** 剩余天数的**副标题**（PRD DoD 25②：过期 →「已过期 N 天」）。 */
+    sub: "",
+    /** 状态胶囊文案。 */
+    statusLabel: "",
+    /** 到期日全称。 */
+    expiryText: "",
+    /** 信息行（标签 + 值）。 */
+    rows: [],
+    /** 开封组胜出提示 / 直填胜出提示。 */
+    openWins: false,
+    directWins: false,
+    /** 找不到物品。 */
+    notFound: false
+  },
+
+  onLoad(query){
+    this.setData({ L: i18n.ns("detail") });
+    this.itemId = (query && query.id) || "";
+    getApp().globalData.ready.then(() => this.render());
+  },
+
+  onShow(){
+    fmt.setNavTitle("detail.title");
+    const tb = this.getTabBar && this.getTabBar();
+    if (tb && tb.hide) tb.hide();
+    if (!getApp().globalData.ready) return;
+    getApp().globalData.ready.then(() => this.render());
+  },
+
+  render(){
+    const db = core.getDB();
+    const raw = db.items.filter(function(x){ return x.id === this.itemId; }, this)[0];
+    if (!raw){
+      this.setData({ loading: false, notFound: true });
+      return;
+    }
+    const it = core.decorate(raw);
+    const L = i18n.ns("detail");
+    const U = i18n.ns("unit");
+    const dp = fmt.remainParts(it.days, U);
+
+    const rows = [];
+    rows.push({ k: L.catLabel, v: fmt.catName({ id: it.cat, name: it.catName }) });
+    if (it.prod) rows.push({ k: L.prodLabel, v: it.prod });
+    if (core.groupComplete(it.prod, it.shelfVal)) rows.push({ k: L.shelfLabel, v: fmt.shelfText(it.shelfVal, it.shelfUnit, U) });
+    if (it.expiryISO) rows.push({ k: L.expiryLabel, v: it.expiryISO });
+    if (it.openDate) rows.push({ k: L.openDateLabel, v: it.openDate });
+    if (core.groupComplete(it.openDate, it.openVal)) rows.push({ k: L.openShelfLabel, v: fmt.shelfText(it.openVal, it.openUnit, U) });
+    if (it.directExpiry) rows.push({ k: L.directLabel, v: it.directExpiry });
+    rows.push({ k: L.createdLabel, v: core.relDays(it.createdAt) });
+
+    // 环形：pct = clamp(days / 365, 0, 1)
+    const days = (it.days === null || it.days === undefined) ? 0 : it.days;
+    const pct = Math.max(0, Math.min(1, days / 365));
+    let color = "#2E6B4E";
+    if (it.status === "expired") color = "#C0392B";
+    else if (it.status === "expiring") color = "#96601C";
+    else if (it.status === "invalid") color = "#5E6E65";
+
+    this.setData({
+      loading: false,
+      notFound: false,
+      item: { id: it.id, name: it.name, demo: it.demo === true, handled: !!it.handledAt, muted: !!it.ackAt },
+      pct: pct,
+      ringColor: color,
+      num: dp.num,
+      unit: dp.unit,
+      // ⚠️ **副标题**（PRD DoD 25② / §5.3）：过期 → 「已过期 N 天」；今天到期 → 「今天到期」；
+      //   日期无效 → 「日期无效」。原型用 L1 的 `fmtRemain` 出这句，小程序端走 i18n 重建（口径逐条一致）。
+      sub: fmt.remainSub(it.days, U),
+      statusLabel: i18n.ns("home")[fmt.statusKey(it.status)],
+      expiryText: it.expiryISO || "",
+      rows: rows,
+      // ⚠️ **仅在胜出时标注**（§5.3：开封组更早 / 直填更早才显示；其余不显示）
+      openWins: !!it.openBased,
+      directWins: !!it.directBased
+    });
+    this.drawRing(pct, color);
+    // ⚠️ **字段无值时不上报该字段**（§12 总则：禁上报 null）——
+    //   「日期无效」没有剩余天数 → **不上报 `remaining_days`**（上报 0 会被读成「剩余 0 天」）。
+    //   原型侧一直是这么做的（r29 对齐两端）。
+    //   ⚠️ 变量名**不能叫 `dp`** —— 本函数上方已有 `const dp = fmt.remainParts(...)`
+    //     → 同作用域重复声明 = SyntaxError → **整个详情页打不开**（r29 实测）。
+    const dpayload = { item_id: it.id, status: it.status };
+    if (it.days !== null && it.days !== undefined) dpayload.remaining_days = it.days;
+    track.track("detail_view", dpayload);
+  },
+
+  /** 画环形进度（`<canvas type="2d">`，§14.4）。 */
+  drawRing(pct, color){
+    const self = this;
+    wx.createSelectorQuery().in(this).select("#ring").fields({ node: true, size: true }).exec(function(res){
+      const box = res && res[0];
+      if (!box || !box.node) return;
+      const canvas = box.node;
+      const ctx = canvas.getContext("2d");
+      const dpr = wx.getWindowInfo ? wx.getWindowInfo().pixelRatio : 2;
+      canvas.width = box.width * dpr;
+      canvas.height = box.height * dpr;
+      ctx.scale(dpr, dpr);
+      const cx = box.width / 2, cy = box.height / 2, r = Math.min(cx, cy) - 8;
+      // 轨道
+      ctx.beginPath();
+      ctx.lineWidth = 12;
+      ctx.strokeStyle = "#EEF2EF";
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.stroke();
+      // 弧
+      ctx.beginPath();
+      ctx.lineWidth = 12;
+      ctx.lineCap = "round";
+      ctx.strokeStyle = color;
+      ctx.arc(cx, cy, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * pct);
+      ctx.stroke();
+      self.setData({ ringReady: true });
+    });
+  },
+
+  /** 编辑 → 复用添加页（编辑态）。 */
+  onEdit(){
+    wx.navigateTo({ url: "/pages/add/index?id=" + this.itemId + "&from=edit" });
+  },
+
+  /** 删除（**二次确认** → 落盘 → 成功才提示并回首页）。 */
+  onDelete(){
+    const self = this;
+    const L = i18n.ns("detail");
+    wx.showModal({
+      title: i18n.ns("common").confirmDeleteTitle,
+      content: i18n.ns("common").confirmDeleteBody,
+      confirmColor: "#C0392B",
+      success: function(res){
+        if (!res.confirm) return;
+        const db = core.getDB();
+        const raw = db.items.filter(function(x){ return x.id === self.itemId; }, this)[0];
+        const dec = raw ? core.decorate(raw) : null;
+        storage.commit(function(){
+          const d = core.getDB();
+          d.items = d.items.filter(function(x){ return x.id !== self.itemId; });
+          return storage.save(d);
+        }, function(){ return i18n.fmt(i18n.t("toast.deleted"), { n: 1 }); })
+          .then(function(ok){
+            if (!ok) return;      // ⚠️ 失败：不跳页、不谎报「已删除」
+            track.track("item_delete", {
+              item_id: self.itemId,
+              status: dec ? dec.status : "normal",
+              age_days: raw ? Math.max(0, Math.floor((Date.now() - (raw.createdAt || Date.now())) / 86400000)) : 0
+            });
+            wx.switchTab({ url: "/pages/home/index" });
+          });
+      }.bind(this)
+    });
+  },
+
+  onBack(){
+    wx.navigateBack({ delta: 1 });
+  }
+});

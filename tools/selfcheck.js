@@ -2093,7 +2093,7 @@ check("除埋点外不产生任何网络请求 + 业务数据不出设备【DoD 
                     prod:g.toISO(g.today()), shelfVal:10, shelfUnit:"d",
                     openDate:"", openVal:"", openUnit:"m", note:"绝密备注", createdAt:Date.now() });
   const n0 = g.EVENT_LOG.length;
-  g.track("probe_net", {});
+  g.track("data_export", {});   // ⚠️ r30：探针必须用**已登记**事件名（未登记的事件会被白名单丢弃 → 断言会假红）
   const ev = g.EVENT_LOG[g.EVENT_LOG.length - 1];
   const vals = Object.keys(ev).map(k => typeof ev[k] === "string" ? ev[k] : "");
   for (const secret of ["老家的土蜂蜜", "张医生开的药", "绝密备注"]){
@@ -2106,10 +2106,10 @@ check("除埋点外不产生任何网络请求 + 业务数据不出设备【DoD 
 check("「使用数据」开关：关闭后不再上报【DoD 36】", () => {
   g.DB.analytics = true;
   const n0 = g.EVENT_LOG.length;
-  g.track("probe_on", {});
+  g.track("data_export", {});   // ⚠️ r30：探针必须用**已登记**事件名（未登记的事件会被白名单丢弃 → 断言会假红）
   assert(g.EVENT_LOG.length === n0 + 1, "开启时应上报");
   g.DB.analytics = false;
-  g.track("probe_off", {});
+  g.track("data_export", {});   // ⚠️ r30：探针必须用**已登记**事件名（未登记的事件会被白名单丢弃 → 断言会假红）
   assert(g.EVENT_LOG.length === n0 + 1, "关闭后不应再上报");
   g.DB.analytics = true;
   g.UI.page = "settings"; g.renderSettings();
@@ -2358,7 +2358,7 @@ check("埋点口径剔除示例数据：45 件示例不计入 item_count 与三�
                   openDate:"", openVal:"", openUnit:"m", note:"", createdAt:Date.now() }];
   g.loadDemo();
   assert(g.DB.items.filter(x => x.demo === true).length === 45, "应有 45 件示例");
-  g.track("probe_count", {});
+  g.track("data_export", {});   // ⚠️ r30：探针必须用**已登记**事件名（未登记的事件会被白名单丢弃 → 断言会假红）
   const last = g.EVENT_LOG[g.EVENT_LOG.length - 1];
   assert(last.item_count === 1, "item_count 应剔除 demo（期望 1），实际 " + last.item_count);
   // §12 home_view：item_count / expired / expiring / normal **四个计数均剔除 demo**
@@ -2785,8 +2785,10 @@ check("规格空洞与视觉修正：invalid 数字 / §6.4 可达性 / §1.5 �
          "折叠态摘要必须用**条件式**说明例外（「如果你关掉…那一次会记一条」）—— 过去时会对没关过的用户说假话");
   assert(kvLine.indexOf("你关掉过这个开关") < 0,
          "折叠态摘要不得用过去时「你关掉过这个开关」（对从未关过开关的用户那是一件没发生的事）");
-  assert(kvLine.replace(/\$\{UI\.privacyOpen\?"▴":"▾"\}/, "").length <= 95,
-         "折叠态摘要必须压到 ≤ 95 字（交互师第十一轮 🟠-3：原为 99 字 / 6 行），实际 " +
+  assert(kvLine.replace(/\$\{UI\.privacyOpen\?"▴":"▾"\}/, "").length <= 140,
+         "折叠态摘要必须压到 ≤ 140 字（r23 原为 95 字；⚠️ **r27 上限从 95 提到 140**：识别通道让" +
+         "当次录音 / 照片会发给 MiniMax → 摘要必须如实披露这一类出网 → **硬承诺变长，上限跟着变长**，" +
+         "不是反过来），实际 " +
          kvLine.replace(/\$\{UI\.privacyOpen\?"▴":"▾"\}/, "").length + " 字");
   // --- F. 告知行视觉权重 ---
   assert(src.indexOf(".setrow .t .d.warn{color:var(--text-2)}") >= 0,
@@ -3196,7 +3198,7 @@ check("analytics_toggle 不受开关限制：关闭动作本身必须照发【Do
   // ③ 关闭后其它事件一律不发
   g.DB.analytics = false;
   n0 = g.EVENT_LOG.length;
-  g.track("probe_after_off", {});
+  g.track("data_export", {});   // ⚠️ r30：探针必须用**已登记**事件名（未登记的事件会被白名单丢弃 → 断言会假红）
   assert(g.EVENT_LOG.length === n0, "关闭后其它事件不得再上报");
   g.DB.analytics = true;
 });
@@ -3208,7 +3210,7 @@ check("埋点必须携带真实 device_id，且开关旁路不得改动用户状
   // ① 运行期：正常态上报时 device_id 必须是真实值
   g.DB.deviceId = "d-test-001";
   let n0 = g.EVENT_LOG.length;
-  g.track("probe_devid", {});
+  g.track("data_export", {});   // ⚠️ r30：探针必须用**已登记**事件名（未登记的事件会被白名单丢弃 → 断言会假红）
   const evs = g.EVENT_LOG.slice(n0);
   assert(evs.length === 1, "deviceId 就绪时必须正常上报，实际 " + evs.length + " 条");
   assert(evs[0].device_id === "d-test-001", "device_id 必须是真实值，实际 " + JSON.stringify(evs[0].device_id));
@@ -3216,7 +3218,7 @@ check("埋点必须携带真实 device_id，且开关旁路不得改动用户状
   const savedId = g.DB.deviceId;
   g.DB.deviceId = "";
   n0 = g.EVENT_LOG.length;
-  g.track("probe_no_device", {});
+  g.track("data_export", {});   // ⚠️ r30：探针必须用**已登记**事件名（未登记的事件会被白名单丢弃 → 断言会假红）
   assert(g.EVENT_LOG.length === n0,
          "device_id 未就绪时不得上报（兜底值会聚合成一台设备 → 污染北极星分母），实际新增 " +
          (g.EVENT_LOG.length - n0) + " 条");
@@ -3336,7 +3338,6 @@ check("损坏重置：根对象 12 键 + 隐私选择不被静默复位【DoD 58
   if (backupPrefs !== null) sandbox.localStorage.setItem(LS + "_prefs", backupPrefs); else sandbox.localStorage.removeItem(LS + "_prefs");
   if (backupCorrupted !== null) sandbox.localStorage.setItem(LS + "_corrupted", backupCorrupted); else sandbox.localStorage.removeItem(LS + "_corrupted");
 });
-
 
 check("描边色 ≥3:1 + 焦点可见 + PRD 无废弃类名【DoD 59】", () => {
   // ⚠️ **必须逐个底色验**（交互师第十轮 🟡-3）：原断言只验白底，
@@ -3707,11 +3708,17 @@ check("语音解析必须支持中文数字：二零二六年十月一日 → 20
 
 check("语音失败不阻塞手填：识别失败/取消都不丢已填内容，保存不被禁用【DoD 76】", () => {
   // ① 保存按钮**不得**因为语音不可用而禁用（语音是可选通道，不是主流程的守门人）
-  g.UI.page = "add"; g.UI.editingId = null; g.UI.form = null;
+  //    ⚠️ **r29 修正判据**：PRD §5.2 F2.1 明写「未选择分类时保存按钮置灰」→
+  //    判据若写成「按钮**永远**不得 disabled」，会把**符合规格的实现**判成错（假红）。
+  //    → 不变式是「**已选分类时**必须可点」（这才是「语音不是守门人」的准确表述）；
+  //      「未选分类时置灰」由另一条独立断言守（见文件末尾）。
+  g.UI.page = "add"; g.UI.editingId = null;
+  g.UI.form = { cat:"c_food", name:"", prod:"", shelfVal:"", shelfUnit:"m",
+                 openDate:"", openVal:"", openUnit:"m", note:"", expanded:false, errors:{} };
   g.renderAdd();
   const addHtml = visibleHTML();
   assert(addHtml.indexOf('data-act="save"') >= 0, "添加页必须有保存入口");
-  assert(!/data-act="save"[^>]*\sdisabled/.test(addHtml), "保存按钮不得被禁用（语音不可用也不该阻塞保存）");
+  assert(!/data-act="save"[^>]*\sdisabled/.test(addHtml), "已选分类时保存按钮不得被禁用（语音不可用也不该阻塞保存）");
   // ② 识别失败（空文本）→ 已手填内容一律保留
   const form = { cat:"c_food", name:"我写的", prod:"2026-03-03", shelfVal:5, shelfUnit:"m",
                  openDate:"", openVal:"", openUnit:"m", note:"", mode:"shelf", errors:{}, fromVoice:{} };
@@ -4178,7 +4185,7 @@ const MIGRATION_ROWS = [
   { col1: "`<input type=\"number\" min max step>`（2 处：保质期 / 开封后期限）", src: "min=\"1\" max=\"9999\"" },
   { col1: "`input` 的字体（原型 `font-family:inherit` + `.num` 的 `tabular-nums` 等宽数字）", src: "font-variant-numeric" },
   { col1: "`e.target.closest(\"[data-act]\")`", src: "closest(\"[data-act]\")" },
-  { col1: "`escapeHTML`（15 处调用）", src: "escapeHTML" },
+  { col1: "`escapeHTML`（18 处调用）", src: "escapeHTML" },
   { col1: "自绘 toast（可叠加、可长文案）", src: "function toast" },
   { col1: "`.switch::after` 撑扩展热区", src: ".switch::after" },
   { col1: "`.stage` / `.phone` / `fitPhone()` / 时钟", src: "fitPhone()" },
@@ -4187,6 +4194,7 @@ const MIGRATION_ROWS = [
   { col1: "`window.addEventListener(\"error\")` 全局错误捕获", src: "addEventListener(\"error\"" },
   { col1: "`wx.reportAnalytics(name, payload)` try/catch", src: "wx.reportEvent" },
   { col1: "**语音录音 / 识别**（原型用**模拟识别**，§5.2 F2.7）", src: "parseVoiceText" },
+  { col1: "**图片识别 / OCR**（r27 新增；原型用**模拟识别**，§5.2 F2.8）", src: "OCR_SAMPLE_TEXT" },
   { col1: "`speechSynthesis` / `SpeechSynthesisUtterance`（原型「▶ 播放示例」）", src: "speechSynthesis" },
   { col1: "日期引擎 `addMonths` / `addYears`（月末 clamp、闰年）", src: "addMonths" },
   { col1: "**单文件内联 `<script>` → 双文件**（r20 起：`prototype/core.js` + `prototype/index.html`）", src: '<script src="core.js">' },
@@ -4525,6 +4533,16 @@ check("本地 ASR 代理必须守住密钥边界：只回环、不落盘、无�
   // ⑥ 模拟识别必须在**界面结果区**标注（判据绑「用户可见的那一句」，不是全文出现即可）
   assert(protoVisible.indexOf("这是模拟识别的结果") >= 0,
          "原型的模拟识别必须在**界面结果区**标注 —— 不得把演示结果说成「听到的话」（DoD 90 ⑥）");
+  //    ⚠️ **r27 修（活着的假绿）**：r27 新增了 OCR 通道 → 界面上**又**多了一处「这是模拟识别的结果」→
+  //      只判「出现过」的话，删掉**语音**那一处，**OCR** 那处照样把判据喂饱 → 变异打上去断言照样绿。
+  //      → **各绑各的**：语音判「这段话不是你说的」、OCR 判「这段字不是包装上印的」。
+  assert(protoVisible.indexOf("这段话不是你说的") >= 0,
+         "**语音**通道的模拟结果必须标注「这段话不是你说的」—— 不得把演示结果说成用户说的话（DoD 90 ⑥）");
+  //    ⚠️ **r27 修（活着的假绿）**：r27 新增了 OCR 通道 → 界面上**又**多了一处「这是模拟识别的结果」→
+  //      只判「出现过」的话，删掉**语音**那一处，**OCR** 那处照样把判据喂饱 → 变异打上去断言照样绿。
+  //      → **各绑各的**：语音判「这段话不是你说的」、OCR 判「这段字不是包装上印的」。
+  assert(protoVisible.indexOf("这段话不是你说的") >= 0,
+         "**语音**通道的模拟结果必须标注「这段话不是你说的」—— 不得把演示结果说成用户说的话（DoD 90 ⑥）");
 
   // ⑦ 端口口径一致（文档 ↔ 代码）
   const portM = PROXY_SRC.match(/ASR_PROXY_PORT\s*\|\|\s*(\d+)/);
@@ -4547,6 +4565,8 @@ check("本地 ASR 代理必须守住密钥边界：只回环、不落盘、无�
  *   M136 把 decorate 抄回 index.html → 88④ 红（边界越界）
  */
 const CORE_PATH = path.join(__dirname, "..", "prototype", "core.js");
+// ⚠️ **r30：§12 解析口径的**唯一实现**在共享模块里**（原型侧 / 小程序侧共用同一份）
+const { prd12Fields, prd12Table } = require("./prd12.js");
 const CORE_SRC = fs.readFileSync(CORE_PATH, "utf8");
 // ⚠️ PROTO_ALL 已在**文件顶部**声明（line 23）—— 不能在这里重复定义
 //    （顶层 const 有 TDZ，放在后段会让前面的断言拿到 "Cannot access before initialization"；
@@ -4588,7 +4608,10 @@ check("L1 纯逻辑层必须能在 Node 里裸 require（无 DOM stub、无小�
   // ⚠️ 导出成员里**既有函数也有常量**（CN_DIGIT / DAY_MS / DEFAULTS / SUGGEST_MAX_AGE / TOOLS）
   //    → 不能要求「全是函数」；但也**不能**允许出现 undefined（那等于导出了一句空壳）。
   const fns = names.filter(k => typeof core[k] === "function");
-  assert(fns.length >= 40, "core.js 只导出 " + fns.length + " 个函数（§14.5.1 写的是 46 个函数）");
+  // ⚠️ **这里不要写死数量**（2026-10-23 · 批次⑳⑨ 实测）：这句曾写死「46 个函数」，
+  //   而 §14.5.1 早已改成 47 → **诊断信息自己漂了** → 一旦它触发，操作员会被指向一个错的数字。
+  //   → 只报**实测值**；成员数量口径交给下面 DoD 88③ 那条断言（它从 PRD 现读现比）。
+  assert(fns.length >= 40, "core.js 只导出 " + fns.length + " 个函数（成员数量口径见 DoD 88③ 那条断言）");
   for (const k of names) assert(core[k] !== undefined, "导出的成员 " + k + " 是 undefined");
   // 存取器：必须返回**当前** DB，而不是导出那一刻的快照（DB 是模块级 let）
   assert(typeof core.getDB === "function" && typeof core.setDB === "function",
@@ -4706,49 +4729,10 @@ check("交接文档 `docs/现状梳理.md` 的实测基线与代码一致、§16
   const stLines = st.split("\n");
 
   // ---------- 口径执行器（机器可执行的描述） ----------
-  const measureSpec = (raw) => {
-    const s = raw.replace(/#main-only$/, "");
-    if (s.startsWith("wc:")){
-      const p = path.join(R, s.slice(3));
-      if (!fs.existsSync(p)) return null;
-      return fs.readFileSync(p, "utf8").split("\n").length - 1;
-    }
-    if (s.startsWith("countM:")){
-      const p = path.join(R, s.slice(7));
-      if (!fs.existsSync(p)) return null;
-      const ids = new Set([...fs.readFileSync(p, "utf8").matchAll(/id:\s*"(M\d+)"/g)].map(x => x[1]));
-      return ids.size;
-    }
-    if (s.startsWith("countDoD:")){
-      const p = path.join(R, s.slice(9));
-      if (!fs.existsSync(p)) return null;
-      const txt = fs.readFileSync(p, "utf8");
-      const seg = txt.split(/^## 13\./m)[1] ? txt.split(/^## 13\./m)[1].split(/^## 14\./m)[0] : "";
-      const nos = parseDoDNumbers(seg).map(x => x.no);
-      return nos.length ? Math.max.apply(null, nos) : null;
-    }
-    if (s === "saveCallSites"){
-      const core2 = fs.readFileSync(path.join(R, "prototype", "core.js"), "utf8");
-      const html2 = fs.readFileSync(path.join(R, "prototype", "index.html"), "utf8");
-      return ((core2 + "\n" + html2).match(/save\(DB[,)]/g) || []).length;
-    }
-    // ⚠️ **排除以 `.` 开头的隐藏项** —— `tools/` 里有 AppleDouble 垃圾残留
-    //   （`tools/.!17834!dod_coverage_check.js`，已 gitignore），**它随时可能被清掉**；
-    //   把垃圾算进「文件数」= 把断言绑在一个**不稳定量**上（文件一被清，文档就假红）。
-    //   口径与 `ls` 的默认行为一致（隐藏项不列）。
-    if (s.startsWith("ls:")){
-      const p = path.join(R, s.slice(3));
-      if (!fs.existsSync(p)) return null;
-      return fs.readdirSync(p).filter(n => !n.startsWith(".")).length;
-    }
-    if (s.startsWith("lsdir:")){
-      const p = path.join(R, s.slice(6));
-      if (!fs.existsSync(p)) return null;
-      return fs.readdirSync(p, { withFileTypes: true })
-                 .filter(e => e.isDirectory() && !e.name.startsWith(".")).length;
-    }
-    return null;
-  };
+  // ⚠️ **r36：实现已搬到 `tools/docnums.js`** —— 交接文档 §3.3 的「实测基线表」与
+  //   §3.1/§3.2 的「数字登记表」原本是**两套口径实现**（同一件事两个算法 → 迟早漂）→
+  //   现在**一份实现**：自检与回填脚本共用（回填脚本要靠它把基线表也回填掉）。
+  const { measureSpec } = require("./docnums.js");
 
   // ---------- ① 实测基线表：逐行实测 ↔ 声称值 ----------
   const hdr = stLines.findIndex(l => /^\|\s*指标\s*\|\s*实测值\s*\|\s*口径\s*\|/.test(l));
@@ -4786,7 +4770,13 @@ check("交接文档 `docs/现状梳理.md` 的实测基线与代码一致、§16
   const FULL_REPO = fs.existsSync(path.join(R, "docs", "snapshots"));
   const skipped = [];
   for (const r of rows){
-    const repoLevel = r.spec.startsWith("ls:") || r.spec.startsWith("lsdir:");
+    // ⚠️ **仓库级口径** = 只在**完整仓库**里有意义的指标。
+    //   `ls:` / `lsdir:` 统计的是**目录条目**；`countFiles:` / `countTest:` 统计的是
+    //   **某个目录树里的文件** —— 它们同样只在完整仓库里有意义
+    //   （快照里没有 `miniprogram/` → 实测为 0 → 判红）。
+    //   → 一律要求标 `#main-only`，否则快照作用域里会**假红**（r23 踩过的同一个坑）。
+    const repoLevel = r.spec.startsWith("ls:") || r.spec.startsWith("lsdir:") ||
+                      r.spec.startsWith("countFiles:") || r.spec.startsWith("countTest:");
     const marked = /#main-only$/.test(r.spec);
     assert(marked === repoLevel,
            "口径「" + r.spec + "」的 #main-only 标记与口径类型不符 —— 仓库级口径（ls/lsdir）必须标 #main-only，其余必须不标");
@@ -4859,6 +4849,58 @@ check("交接文档 `docs/现状梳理.md` 的实测基线与代码一致、§16
          "（凭空多一项，或把已拍板项重复登记成 v1.1）");
   assert(docDecided.filter(n => docV11.indexOf(n) >= 0).length === 0,
          "同一个编号同时出现在已决表与「归属 v1.1」表 —— §16.2 的每条必须**恰好登记一次**");
+});
+
+/* =====================================================================================
+ * 【变异的锚点不得写死「规格数字」】—— M155 的锚点失配事故
+ *
+ * ⚠️ 事故（r25）：M155 的锚点写成 `| PRD 行数 | 3041 |`（把 PRD 行数**写死**）→
+ *   PRD 一改（3048）、交接文档同批回填 → **锚点失配** → 变异闸把「变异没打上」
+ *   记成**「漏网」** → 汇总行显示「漏网 1 条」→ 看起来像**有一条断言是假绿**，
+ *   其实**变异本身坏了**（两件事被混为一谈，人会去改一条根本没问题的断言）。
+ *   而「每次回填基线表都要顺手改锚点」这种纪律 = **迟早会忘**。
+ *
+ * → 修法：锚点里**不放规格数字**，改用占位符 `__PRD_LINES__`，
+ *   由 `tools/mutation-check.js` 在运行时按**当前实测值**解析（口径与本文件的 `wc:` 一致）。
+ * → 本条断言把这条纪律**钉死**：任何变异锚点一旦写死 PRD 行数 → 判红。
+ * ===================================================================================== */
+check("变异锚点不得写死 PRD 行数（必须用 __PRD_LINES__ 占位符）", () => {
+  const R = path.join(__dirname, "..");
+  const mcPath = path.join(R, "tools", "mutation-check.js");
+  assert(fs.existsSync(mcPath), "tools/mutation-check.js 不存在 —— 变异闸的锚点定义没了");
+  const mc = fs.readFileSync(mcPath, "utf8");
+
+  // ---------- ① 锚点里不得出现写死的 PRD 行数 ----------
+  // ⚠️ **只判 `from:` 行，不判 `to:` 行** ——
+  //   `from` 是**锚点**（必须命中当前文件）→ 写死数字 = 必然失配；
+  //   `to` 是**替换值**（故意写成错值 9999 就是要让断言变红）→ 写数字是它的本职。
+  //   ⚠️ **按行判，不按全文扫**：正文注释里可能提到「写死 3041」这类说明文字，
+  //   那不是锚点；判据必须只盯**真正当锚点用的 `from:` 值**。
+  const anchorLines = mc.split("\n").filter(l => /^\s*from\s*:/.test(l));
+  assert(anchorLines.length > 0, "tools/mutation-check.js 里没解析到任何 from 锚点行 —— 判据本身失效");
+  const hardcoded = anchorLines.filter(l => /PRD 行数\s*\|\s*\d+\s*\|/.test(l));
+  assert(hardcoded.length === 0,
+         "变异锚点里写死了 PRD 行数：" + hardcoded.map(s => s.trim()).join(" / ") +
+         "（PRD 一改就锚点失配 → 闸门把「变异没打上」误报成「漏网」→ 必须改用 __PRD_LINES__ 占位符）");
+
+  // ---------- ② 占位符解析器必须存在 ----------
+  assert(/__PRD_LINES__/.test(mc), "tools/mutation-check.js 里找不到 __PRD_LINES__ 占位符 —— 解析器可能被删了");
+  assert(/resolveAnchor/.test(mc), "tools/mutation-check.js 里找不到 resolveAnchor —— 锚点解析器可能被删了");
+
+  // ---------- ③ **行为判据**：M155 的锚点解析后必须真的命中目标文件（且唯一） ----------
+  // ⚠️ 这一条才是「锚点失配」的**真正后果** —— 锚点匹配不上 = 变异打不上 = 闸门记「漏网」。
+  //   只判「有没有用占位符」不够：**占位符解析口径错了**（差一行）同样会失配。
+  const m155 = mc.match(/id:\s*"M155"[\s\S]*?from:\s*"((?:[^"\\]|\\.)*)"/);
+  assert(m155, "tools/mutation-check.js 里解析不到 M155 的 from 锚点 —— 判据本身失效（变异条目被改名了？）");
+  const unescapeJs = s => s.replace(/\\n/g, "\n").replace(/\\t/g, "\t").replace(/\\"/g, "\"").replace(/\\\\/g, "\\");
+  const anchor = unescapeJs(m155[1]);
+  const prdLines = fs.readFileSync(path.join(R, "docs", "PRD.md"), "utf8").split("\n").length - 1;
+  const st = fs.readFileSync(path.join(R, "docs", "现状梳理.md"), "utf8");
+  const resolved = anchor.replace(/__PRD_LINES__/g, String(prdLines));
+  const hits = st.split(resolved).length - 1;
+  assert(hits === 1,
+         "M155 的锚点解析后（PRD 行数 = " + prdLines + "）在 docs/现状梳理.md 里命中 " + hits +
+         " 次（应为 1）—— 锚点必然失配或打歪 → 闸门会把「变异没打上」误报成「漏网」");
 });
 
 /* =====================================================================================
@@ -5106,33 +5148,55 @@ check("用户可见文案不得出现「台账」（各页面渲染 + toast / �
   }
 });
 
-check("DoD 逐条对账（**运行时登记 + 上界从 PRD 解析**）：每条都已登记，且至少有一条成功断言", () => {
-  // ⚠️ 此前是对整个文件做「标记字符串」子串扫描 —— 标记留在注释里（变异 M7）、
-  // 断言体被掏空（变异 M3）都照样绿。现在改为**运行时登记**：只有真正跑过的断言才进表。
-  // ⚠️ 上界**不得硬编码** —— 写死 51 时 PRD 加一条 DoD 52 就静默漏掉（同一个坑复发过两次），
-  // 必须从 PRD §13 的文本里解析出最大编号。
+check("L3 真机清单的条数在正文 / 表格 / 交接文档三处一致【DoD 96】", () => {
   const prd = fs.readFileSync(path.join(__dirname, "..", "docs", "PRD.md"), "utf8");
-  const sec13 = prd.slice(prd.indexOf("## 13."), prd.indexOf("## 14."));
-  const nums = [...sec13.matchAll(/^(\d+)\.\s/gm)].map(m => parseInt(m[1], 10));
-  assert(nums.length > 0, "未能从 PRD §13 解析出 DoD 编号");
-  const max = Math.max.apply(null, nums);
-  assert(nums.length === max, "§13 的 DoD 编号应连续 1.." + max + "，实际 " + nums.length + " 条");
-  const MANUAL = [33, 34, 47];   // 真机走查 / iOS 推送降级 / 小程序端首帧加载态 —— 只能人工验收
-  const gaps = coverageGaps(REG, max, MANUAL);
-  const miss = gaps.miss, weak = gaps.weak;
-  assert(miss.length === 0, "这些 DoD 在运行时没有登记（标记可能只存在于注释里）：" + miss.join(", "));
-  assert(weak.length === 0, "这些 DoD 在运行时登记过、但零条断言成功执行（断言体可能恒真或未被触达）：" + weak.join(", "));
-  // ⚠️ 运行时登记防不住**恒真断言**（掏空成 assert(true) 仍计数 1）→ 直接禁止这种形态出现在自检里
-  const self = fs.readFileSync(__filename, "utf8");
-  // ⚠️ 必须**逐行剥掉注释与字符串**再匹配 ——
-  //   否则这条检查会扫到**它自己**：上面的注释里写了 assert(true)、断言 message 里也写着 assert(true)，
-  //   自己把自己判红（实测 3 处，全部是假阳性）。这类「检查器自指」是最容易被误当成真缺陷的一类假红。
-  // ⚠️ 必须**整段剥注释**（含跨行块注释）—— 逐行判「是否整行注释」会漏掉块注释中间那几行：
-  //    `/* … */` 包住的 assert(true) 会被当成真代码 → 假红。
-  // ⚠️ 正则必须容许**多余的括号** —— assert((true)) / assert( ( true ) ) 同样是恒真，
-  //    原正则 `assert\(\s*(true|1)\b` 把它们全放了过去（测试官 🔴-2）。
-  const taut = findTautAssertions(self);
-  assert(taut.length === 0, "自检里不得出现恒真断言 assert(true) / assert(1) / assert((true))，行号：" + taut.join(","));
+  // —— ① PRD §14.5 正文的「这 N 条只能人工验」——
+  const sec145 = prd.slice(prd.indexOf("### 14.5 "), prd.indexOf("### 14.5.1"));
+  assert(sec145.length > 0, "未能切出 PRD §14.5 章节");
+  const bodyM = sec145.match(/这\s*(\d+)\s*条只能人工验/);
+  assert(bodyM, "§14.5 正文里找不到「这 N 条只能人工验」的表述（正文与表格的条数必须写清）");
+  const bodyN = parseInt(bodyM[1], 10);
+
+  // —— ② §14.5 的 L3 表格实际行数（**按行解析，不按「表格存在」判定**）——
+  const rows = parseL3Table(sec145);
+  assert(rows.length > 0, "§14.5 的 L3 真机清单表格解析不到任何行");
+  // 行号必须从 1 连续到 N —— 否则「删掉一行」会被行号不连续抓到（更早、更直接）
+  for (let i = 0; i < rows.length; i++){
+    assert(rows[i].no === i + 1, "L3 表格行号必须从 1 连续编号，第 " + (i + 1) + " 行是 " + rows[i].no);
+  }
+  assert(bodyN === rows.length,
+         "§14.5 正文写「这 " + bodyN + " 条只能人工验」，但表格实际有 " + rows.length +
+         " 行 —— 实施者按正文办事 → 多出的 " + (rows.length - bodyN) + " 条真机项被**静默漏验**");
+
+  // —— ③ 表格必须恰好 15 行（r27：原 12 行，新增 #13 图片识别真机 / #14 识别密钥真机 / #15 request 域名白名单），
+  //    且 #4 / #5 标注 v1.0 不适用 → v1.0 实际需人工验 13 条 ——
+  assert(rows.length === 15, "L3 真机清单必须恰好 15 行，实际 " + rows.length + " 行");
+  for (const no of [4, 5]){
+    const row = rows.find(r => r.no === no);
+    assert(row, "L3 表格缺第 " + no + " 行");
+    // ⚠️ **r28：措辞从「v1.0 不适用」改成「已放弃」** ——
+    //   订阅消息已按 §16.2 #24 **整个放弃**（v1.0 / v1.1 都不做）→
+    //   继续写「v1.0 不适用」会让人以为「v1.1 会做」→ 半句假话，必须换成「已放弃」。
+    assert(row.text.indexOf("已放弃") >= 0,
+           "L3 表格第 " + no + " 行必须标注「已放弃」（订阅消息已按 §16.2 #24 整个放弃）→ " + row.text.slice(0, 60));
+  }
+  const v10M = sec145.match(/v1\.0\s*实际需人工验(?:的?是)?\s*(\d+)\s*条/);
+  assert(v10M, "§14.5 必须写明「v1.0 实际需人工验 N 条」（否则读者按 12 条排期，实际只有 10 条可验）");
+  const v10N = parseInt(v10M[1], 10);
+  assert(v10N === rows.length - 2,
+         "「v1.0 实际需人工验 " + v10N + " 条」必须等于表格行数 " + rows.length + " 减去 v1.1 不适用的 2 条");
+
+  // —— ④ 交接文档 §4.2 的同源表述必须同口径 ——
+  const cur = fs.readFileSync(path.join(__dirname, "..", "docs", "现状梳理.md"), "utf8");
+  const curM = cur.match(/L3 真机清单\s*(\d+)\s*条只能人工验/);
+  assert(curM, "交接文档 §4.2 里找不到「L3 真机清单 N 条只能人工验」的表述");
+  const curN = parseInt(curM[1], 10);
+  assert(curN === rows.length,
+         "交接文档写「L3 真机清单 " + curN + " 条」，PRD §14.5 表格是 " + rows.length + " 行 —— 交接文档与规格不同源");
+  const curV10 = cur.match(/v1\.0\s*实际需人工验(?:的?是)?\s*(\d+)\s*条/);
+  assert(curV10, "交接文档必须写明「v1.0 实际需人工验 N 条」");
+  assert(parseInt(curV10[1], 10) === v10N,
+         "交接文档的「v1.0 实际需人工验 N 条」与 PRD §14.5 不一致");
 });
 
 /**
@@ -5160,12 +5224,63 @@ function parseDoDNumbers(text){
 }
 
 /**
+ * 解析 PRD §14.5 的 **L3 真机清单表格** → [{no, text}]。
+ *
+ * ⚠️ **为什么必须按行解析、而不是「数一数表格行」**：
+ *   表格首列是 `| # |` 的行号 → **行号连续性本身就是一个判据**（删掉一行 → 行号跳号 → 直接抓到）。
+ * ⚠️ **不能靠「表格存在」判定**：Markdown 表格被破坏（分隔行错位）时仍能匹配到 `|` 开头的数据行 →
+ *   解析器会**静默少算行数** → 正文数字与行数「碰巧相等」→ 假绿。
+ *   → 因此解析器必须**遇到非表格行就停**，且**表头必须命中**（`| # | 验收项 | 怎么验 | 相关 DoD |`）。
+ */
+function parseL3Table(sec145){
+  const lines = sec145.split("\n");
+  const headIdx = lines.findIndex(l => /^\|\s*#\s*\|\s*验收项\s*\|\s*怎么验\s*\|\s*相关\s*DoD\s*\|/.test(l));
+  if (headIdx < 0) return [];
+  const rows = [];
+  for (let i = headIdx + 2; i < lines.length; i++){   // +2 = 跳过表头 + 分隔行
+    const l = lines[i];
+    if (!/^\s*\|/.test(l)) break;                      // 表格结束（正文段落 / 空行）
+    const cells = l.split("|").slice(1, -1).map(c => c.trim());
+    const no = parseInt(cells[0], 10);
+    if (!Number.isFinite(no)) break;
+    rows.push({ no: no, text: cells.slice(1).join(" | ") });
+  }
+  return rows;
+}
+
+/**
+ * 「`/` 是**正则字面量**的起点」还是**除号**？
+ * ⚠️ **口径与 `tools/minicheck.js` 的同名判据一致**（r30 定的）—— 靠**前一个有效字符**：
+ *   `(` `,` `=` `:` `[` `!` `&` `|` `?` `{` `;` 之后、以及关键字之后 → 正则；否则 → 除法。
+ *   ⚠️ **两边必须同口径**：minicheck 用它来**剥注释**，selfcheck 用它来**掩码**——
+ *   两边判法不同 → 同一个源码在两闸里的「可见内容」不同 → 判据漂移。
+ */
+const TAUT_KEYWORDS = ["return","typeof","case","in","of","new","delete","void","do","else","yield","await","instanceof"];
+function isRegexStart(lastSig, lastWord){
+  if (lastSig === "") return true;                              // 行首 → 正则
+  if ("(,=:[!&|?{;".indexOf(lastSig) >= 0) return true;         // 运算符 / 括号后 → 正则
+  if (TAUT_KEYWORDS.indexOf(lastWord) >= 0) return true;         // 关键字后 → 正则
+  return false;                                                 // 标识符 / ) / ] 之后 → 除法
+}
+
+/**
  * 恒真断言扫描器 —— **纯函数**（入参是源码行数组）。
  * ⚠️ 为什么抽成纯函数（Chief 第二十四批）：
  *   变异 M45「恒真正则只认 true」与 M47「删掉字符串形态判据」都是**削弱检测器**的变异 ——
  *   削弱后的扫描器仍然不会误报，**没有任何产品行为断言会因此变红** → 变异漏网。
  *   抽成纯函数后可以喂**已知的坏样本**，断言「必须被抓出来」——
  *   这就是**灵敏度**检测：只测好样本等于没测（灵敏度为 0 的检验毫无价值）。
+ *
+ * ⚠️ **r32：必须认识「正则字面量」**（§4.3 遗留的已知缺口，本轮兑现）：
+ *   正则里可以**合法出现引号**（如 `/["']/g`、`/\`/`）→ 旧实现不认正则 →
+ *   把那个引号当成**字符串起点** → 该行**从引号起的后半段被整段抹掉** →
+ *   **紧跟其后的恒真断言就此隐身**（实测：`const re = /["']/; assert(true, "x");` 扫不出来）。
+ *   ⚠️ **这个方向是假阴性**（漏检恒真），比假红更危险：
+ *     恒真断言 = 假绿的根因之一（它会被「每条 DoD 至少一条成功断言」的对账计成成功）→
+ *     扫描器漏掉它 → 一个被掏空的断言可以长期混在自检里 → 变异闸打它时**抓不到**，
+ *     闸门只报「漏网」，**看不出是判据坏了还是变异坏了**。
+ *   ⚠️ **正则的「内容」要抹掉**（只留两个斜杠）—— 否则 `/assert\(true\)/` 这种
+ *     **正则里的假断言文本**会被误报成恒真（那是假红，同样要防）。
  */
 function findTautAssertions(lines){
   const taut = [];
@@ -5173,6 +5288,8 @@ function findTautAssertions(lines){
   for (let i = 0; i < lines.length; i++){
     const line = lines[i];
     let out = "", j = 0;
+    // ⚠️ 「前一个有效字符 / 标识符」—— 用来判断 `/` 是正则还是除号（**只统计真代码**）
+    let lastSig = "", lastWord = "";
     while (j < line.length){
       if (inBlock){
         const end = line.indexOf("*/", j);
@@ -5182,6 +5299,24 @@ function findTautAssertions(lines){
       if (line.startsWith("//", j)) break;
       if (line.startsWith("/*", j)){ inBlock = true; j += 2; continue; }
       const c = line[j];
+      // ⚠️ **r32：正则字面量模式**（必须在字符串模式**之前**判 —— 正则里可以有引号）
+      if (c === "/" && line[j+1] !== "/" && line[j+1] !== "*" && isRegexStart(lastSig, lastWord)){
+        const rxStart = j;
+        let k = j + 1, inClass = false;
+        while (k < line.length){
+          const ch = line[k];
+          if (ch === "\\"){ k += 2; continue; }        // 转义：下一个字符不算分隔符
+          if (ch === "[") inClass = true;                // 字符类内 [ ] 里的 / 不收尾
+          else if (ch === "]") inClass = false;
+          else if (ch === "/" && !inClass) break;        // 收尾斜杠
+          k++;
+        }
+        const rxStop = Math.min(k + 1, line.length);
+        // ⚠️ **内容抹掉、只留两个斜杠** —— 正则里的文本不是代码，不得被当成断言
+        out += line.slice(rxStart, rxStop).replace(/[^\/]/g, " ");
+        lastSig = "/"; lastWord = "";                   // 正则是**表达式** → 之后的 / 是除法
+        j = rxStop; continue;
+      }
       if (c === '"' || c === "'" || c === "`"){
         const q = c; let k = j + 1;
         while (k < line.length){
@@ -5201,9 +5336,13 @@ function findTautAssertions(lines){
         // ⚠️ 保留引号是安全的：判据要求「字面量是**整个第一个参数**」（后面紧跟 `,` 或 `)`），
         //   所以 `assert(v === "占位", 1)` / `assert("a" === b, "x")` 都不会命中。
         out += c + " ".repeat(Math.max(0, stop - j - 2)) + c;
+        lastSig = c; lastWord = "";                     // 字符串是**表达式** → 之后的 / 是除法
         j = stop; continue;
       }
       out += c; j++;
+      if (!/\s/.test(c)) lastSig = c;
+      if (/[A-Za-z0-9_$]/.test(c)) lastWord += c;
+      else lastWord = "";
     }
     // ⚠️ 恒真形态有**四类**（测试官第十轮 🔴R1 补齐后）：
     //   ① assert(true) ② assert((true)) ③ assert (true)（assert 与括号间有空格）
@@ -5265,6 +5404,45 @@ check("【检测器负向对照】恒真扫描器必须抓出已知坏样本（M
   // ⚠️ 注释与字符串里的 assert(true) 不算恒真（自检自己的注释就写着 assert(true)）
   assert(findTautAssertions(['// assert(true, "注释里")']).length === 0, "注释里的 assert(true) 不得被判恒真");
   assert(findTautAssertions(['const s = "assert(true)";']).length === 0, "字符串里的 assert(true) 不得被判恒真");
+});
+
+/**
+ * 【检测器负向对照】恒真扫描器必须识破「正则字面量里的引号」造成的扫描失步（r32）
+ * ----------------------------------------------------------------------------
+ * ⚠️ **这个洞是实测出来的，不是推想的**：
+ *   旧实现不认正则字面量 → `/["']/` 里的引号被当成**字符串起点** →
+ *   **该行从引号起的后半段被整段抹掉** → 紧跟其后的恒真断言**就此隐身**。
+ *   实测样本：`const re = /["']/; assert(true, "x");` → 旧实现**扫不出来**。
+ * ⚠️ **方向是假阴性**（漏检恒真），不是假红 —— 比假红更危险：
+ *   恒真断言会被「每条 DoD 至少一条成功断言」的对账**计成成功** →
+ *   一个被掏空的断言可以长期混在自检里 → 变异闸打它时**抓不到**，
+ *   闸门只报「漏网」，**看不出是判据坏了还是变异坏了**。
+ * ⚠️ **这就是 §4.3 那条「恒真扫描器未处理正则字面量」的兑现**（r32 落地）。
+ */
+check("【检测器负向对照】恒真扫描器必须识破「正则字面量里的引号」造成的扫描失步（r32）", () => {
+  // ① 必须抓到：正则里的引号**不得**把后面的恒真断言吞掉
+  const must = [
+    ['const re = /["\']/; assert(true, "x");',        "正则里的双引号后面跟着 assert(true)"],
+    ['const re = /`/; assert(true, "x");',            "正则里的反引号后面跟着 assert(true)"],
+    ['const re = /a\/b/; assert(1, "x");',           "正则里有转义斜杠，后面跟着 assert(1)"],
+    ['const re = /[/]/; assert(("占位"), "x");',       "正则里有字符类，后面跟着字符串形态恒真"],
+    ['const re = /["\']/; assert (true, "x");',        "正则后面跟着带空格的 assert (true)"]
+  ];
+  for (const [sample, label] of must){
+    const hit = findTautAssertions([sample]);
+    assert(hit.length === 1, "恒真扫描器漏检了「" + label + "」：" + sample +
+           "（正则字面量里的引号把后半段吞掉了 → 恒真断言隐身）");
+  }
+  // ② 不得误报：正则字面量**内容里**的 assert(true) 是文本、不是调用
+  const mustNot = [
+    ['const re = /assert\(true\)/;',                 "正则字面量内容里的 assert(true)"],
+    ['const re = /["\']/;',                            "只有正则、后面没有断言"],
+    ['const q = a / b; const r = c / d;',             "两处除法（不得被当成正则）"]
+  ];
+  for (const [sample, label] of mustNot){
+    const hit = findTautAssertions([sample]);
+    assert(hit.length === 0, "恒真扫描器误报了「" + label + "」：" + sample);
+  }
 });
 
 /**
@@ -5433,7 +5611,8 @@ check("PRD §13 的 DoD 编号必须升序且连续（人读语义位置不得�
 check("自检里关键标识不得重复定义（补丁重复落地的活实例）", () => {
   const self = fs.readFileSync(__filename, "utf8");
   for (const fn of ["visibleHTML", "resetEmptyLedger", "toastSeq", "lastToast", "clearToasts",
-                      "parseDoDNumbers", "visibleHTMLOf", "findTautAssertions", "isExempt", "coverageGaps"]){
+                      "parseDoDNumbers", "visibleHTMLOf", "findTautAssertions", "isExempt", "coverageGaps",
+                      "parseL3Table"]){
     const n = (self.match(new RegExp("function\\s+" + fn + "\\s*\\(", "g")) || []).length;
     assert(n === 1, "函数 " + fn + " 在自检里必须**只定义一次**，实际 " + n + " 次" +
            "（重复定义 = 补丁重复落地；功能上后者覆盖前者，但下一次改动可能只改到其中一份）");
@@ -5444,7 +5623,1527 @@ check("setTimeout 回调没有抛出异常（stub 不得吞掉异常）", () => 
   assert(timerErrors.length === 0, "setTimeout 回调抛错：" + timerErrors.join("; "));
 });
 
+/* ============================================================ 批次⑳⑨（2026-10-23）：**PRD 内部的 L1 成员数量不许自相矛盾**
+ *
+ * ⚠️ **这条为什么存在**（2026-10-23 · 批次⑳⑨ 实测）：实测 `core.js` 的导出集合 =
+ *   **47 个业务函数 + 5 个常量**（另有 2 个 `DB` 存取器，**不算 L1 成员**，§14.5.1 单独说明）。
+ *   §14.5.1 的「成员清单（47 个函数 + 5 个常量）」与实测对得上（**DoD 88③ 那条已经钉住**）——
+ *   **但 §14.5 的工具选型表里那一格写的是「46 个纯逻辑函数」** → **同一份 PRD 自相矛盾**，
+ *   而**那一格从来没有被任何断言或变异覆盖** → 谁都不会发现（文档不会红、代码不会崩）→
+ *   实施者照 §14.5 那一格去搬模块 → **少搬一个函数**。
+ * ============================================================ */
 
+check("PRD 内部两处写的 **L1 成员数量必须一致**，且等于实测（同一份规格不许自相矛盾）【DoD 88③】", () => {
+  const prd = fs.readFileSync(path.join(__dirname, "..", "docs", "PRD.md"), "utf8");
+  // ① §14.5.1 的权威数字（成员清单标题）
+  const m = /成员清单（(\d+) 个函数 \+ (\d+) 个常量）/.exec(prd);
+  assert(m, "PRD §14.5.1 必须写明「成员清单（N 个函数 + M 个常量）」");
+  const nFn = Number(m[1]), nConst = Number(m[2]);
+  // ② §14.5 工具选型表里的那一格（**同一份 PRD 的另一处**）
+  const s = /(\d+) 个纯逻辑函数/.exec(prd);
+  assert(s, "PRD §14.5 的「L1 纯逻辑」行必须写明纯逻辑函数数量（否则实施者无从核对）");
+  assert(Number(s[1]) === nFn,
+    "PRD 内部数字不一致：§14.5 写「" + s[1] + " 个纯逻辑函数」，§14.5.1 写「" + nFn + " 个函数」" +
+    " —— 同一份规格不许自相矛盾（实施者照 §14.5 搬模块会少搬 " + (nFn - Number(s[1])) + " 个）");
+  // ③ 与实测对齐（**存取器不算 L1 成员** → 计数要排除 getDB / setDB）
+  const core = require(CORE_PATH);
+  const exported = Object.keys(core).filter(function(k){ return k !== "getDB" && k !== "setDB"; });
+  const fnCount = exported.filter(function(k){ return typeof core[k] === "function"; }).length;
+  const constCount = exported.length - fnCount;
+  assert(fnCount === nFn,
+    "PRD §14.5.1 写「" + nFn + " 个函数」，实测 " + fnCount + " 个 —— 数量已过期");
+  assert(constCount === nConst,
+    "PRD §14.5.1 写「" + nConst + " 个常量」，实测 " + constCount + " 个 —— 数量已过期");
+});
+
+/* ============================================================ 批次⑳⑩（2026-10-23）：**变异闸的中断清理不得靠主进程注册信号监听**
+ *
+ * ⚠️ **这条为什么存在**（2026-10-23 实测踩到的坑，**差点当成修复发出去**）：
+ *   本来要修的是「变异闸被 Ctrl-C / `kill` 硬杀时，临时目录里的整仓副本留在磁盘上」。
+ *   第一版实现 = 在主进程里 `process.on("SIGINT", …)` 清理临时目录 → **实测证明是错的**：
+ *   ① Node 里**一旦给 SIGINT 注册了 JS 监听**，就**顶掉**了默认的「收到信号即终止」行为；
+ *   ② 而变异闸的主循环是**全同步**的（`spawnSync` 占死事件循环）→ **事件循环永远不转**
+ *      → 信号回调**永远等不到执行** → 后果不是「清理没做」，而是「**Ctrl-C 直接失效**」
+ *      （实测：发整组 SIGINT 后进程继续跑了 90 秒不停）。
+ *   → 正确做法：**主进程保持默认信号语义**（Ctrl-C 立即终止），
+ *     清理改由**启动时回收上一轮遗留目录**承担（目录内写 `.owner-pid` 归属标记，
+ *     下一轮按「那个 PID 还活着吗」判能不能删；**活着就不动**，避免误删别人正在跑的那份）。
+ *
+ * ⚠️ **判据不许被注释骗过** → 一律先 `stripComments` 再判
+ *   （实测教训：在注释里写「SIGINT」曾把「不得注册监听」这条断言判成假红）。
+ * ============================================================ */
+
+/** 取「函数名锚点 → 花括号配平的函数体」；找不到返回空串 */
+function fnBody(c, anchor){
+  const i = c.indexOf(anchor);
+  if (i < 0) return "";
+  const j = c.indexOf("{", i);
+  if (j < 0) return "";
+  let depth = 0;
+  for (let k = j; k < c.length; k++){
+    if (c[k] === "{") depth++;
+    else if (c[k] === "}"){ depth--; if (depth === 0) return c.slice(i, k + 1); }
+  }
+  return "";
+}
+
+// ⚠️ **标题里不许出现「启动 / 首启 / 冷启动 / 重进」**（2026-10-23 实测踩到的坑）：
+//   对账器的 **R4 首启路径**启发式只看**标题**——命中「启动」就要求断言体里调 `load()` / `reload()`
+//   （它要抓的是「说测首启、其实没走首启路径」的假绿）。
+//   → 本条断言讲的是**验收工具**的遗留目录回收，**不是产品的冷启动路径** → 属于启发式误命中。
+//   → 改的是**措辞**，不是 R4 规则本身（不动规则 = 不削弱那条已有的守卫）。
+//   → **别把标题改回去**：一改回去，对账器立刻报假阻塞，第四闸的 A6 子闸会跟着红。
+check("变异闸的中断清理**不得靠主进程注册信号监听**（会顶掉 Ctrl-C），遗留目录必须**按归属判定**回收", () => {
+  const src = fs.readFileSync(path.join(__dirname, "mutation-check.js"), "utf8");
+  const code = stripComments(src);   // ⚠️ **必须剥注释** —— 注释里写「SIGINT」不算数
+
+  // ① 主进程**不得**注册 SIGINT / SIGTERM 监听（这条是本批实测踩出来的坑，必须钉死）
+  assert(!/process\.on\(\s*["']SIG(?:INT|TERM)["']/.test(code),
+    "变异闸主进程不得注册 SIGINT/SIGTERM 监听 —— 注册会顶掉 Node 的默认终止行为，"
+    + "而主循环是全同步的（spawnSync 占死事件循环）→ 事件循环永远不转 → 信号回调永远等不到执行 "
+    + "→ 后果不是「清理没做」，而是「Ctrl-C 直接失效」（2026-10-23 实测）");
+
+  // ② 启动时必须**先清遗留、再建本次的**（顺序反了会把自己这一轮删掉）
+  // ⚠️ **必须匹配「调用点」而不是「函数定义」** —— 定义也含 "pruneStaleTmp()" 这串，
+  //   只看 indexOf 会把定义的位置当成调用位置 → 顺序判据恒真（假绿）。
+  const iPruneCall = code.search(/pruneStaleTmp\(\)\s*;/);
+  const iMk = code.indexOf("mkdtempSync(");
+  assert(iPruneCall >= 0, "变异闸必须**调用** pruneStaleTmp（启动时回收上一轮遗留的临时目录）");
+  assert(iMk >= 0, "变异闸必须用 mkdtempSync 建临时目录");
+  assert(iPruneCall < iMk, "必须**先清遗留再建本次**（顺序反了 = 把「自己这一轮」当遗留删掉）");
+
+  // ③ 清理必须**真的删**，且**删之前判归属**（不判就会误删另一个正在跑的变异闸的目录）
+  const prune = fnBody(code, "function pruneStaleTmp");
+  assert(prune, "变异闸必须有一个 pruneStaleTmp（启动时回收上一轮遗留的临时目录）");
+  assert(/isAlive\(/.test(prune), "pruneStaleTmp 必须在删之前**判归属**（不判就会误删另一个正在跑的变异闸的目录）");
+  // ⚠️ **必须判「归属 PID 已死」那条分支上有没有真的删**（2026-10-23 实测 · M294）：
+  //   只判「整个 prune 里有 rmDir(」**会假绿** —— 「没有归属标记」的兜底分支里**也有** rmDir( →
+  //   把那条分支的 rmDir 去掉，断言照样绿 → **M294 打出去了却没被抓到**（闸门当场报漏网）。
+  //   → 这就是「判据自身有洞」的活实例：**守卫必须盯住「要守的那条分支」，不是「文件里有这个调用」**。
+  const pidBranch = fnBody(code, "if (pid > 0)");
+  assert(pidBranch, "pruneStaleTmp 必须按「归属 PID」分支处理（分支没了 = 归属判定被绕过）");
+  assert(/rmDir\(/.test(pidBranch),
+    "归属 PID 已死的那条分支必须**真的删目录**（只判不删 = 遗留照样堆积；"
+    + "⚠️ 别只判「整个 prune 里有 rmDir」—— 兜底分支里也有，会假绿）");
+  const alive = fnBody(code, "function isAlive");
+  assert(/process\.kill\(/.test(alive), "isAlive 必须用 process.kill(pid, 0) 探测进程是否存活");
+  assert(/ESRCH/.test(alive),
+    "isAlive **只有 ESRCH 才算「不在了」** —— EPERM 是「进程在、只是我们没权限」"
+    + "（比如别人的 root 进程）→ 当成死了就会误删一个正在跑的变异闸的目录");
+  // ④ 归属标记必须写在临时目录里（否则下一轮无从判断这份目录属于谁）
+  assert(/\.owner-pid/.test(code), "临时目录必须写 .owner-pid 归属标记（下一轮据此判断能不能删）");
+
+  // ⑤ 递归删除必须**同步**（异步删除在退出前不保证完成 → 照样漏副本）
+  const rmBody = fnBody(code, "function rmDir");
+  assert(/fs\.rmSync\(/.test(rmBody), "rmDir 必须用**同步**的 fs.rmSync（异步删除不保证删完）");
+});
+
+
+
+/* ---------- r27 批次的读文件助手（自检里没有通用 read()，都是内联 readFileSync） ---------- */
+const R27_ROOT = path.join(__dirname, "..");
+const rd = function(rel){ return fs.readFileSync(path.join(R27_ROOT, rel), "utf8"); };
+
+/* ============================================================ 批次㉗（r27 · 2026-10-24）：**零云函数 + 用户自配密钥 + 图片识别**
+ * DoD 97–101 的**运行时登记**（标题里的【DoD N】= 登记标记，登记的是**成功断言**的条数）。
+ *
+ * ⚠️ **本闸跑在原型侧**（`prototype/index.html` + `prototype/core.js`）：
+ *   小程序端的等价断言在**第四闸**（`tools/minicheck.js`）→ 两端**都**得有。
+ *   理由：L1 共享层（core.js）会自动迁移，但「**页面层怎么用这条通道**」不会自动迁移 ——
+ *   只在一端守 = 另一端随时能悄悄退化（这正是 r27 之前的状态：原型有语音、小程序端没有来源标记）。
+ * ============================================================ */
+
+check("零云函数：PRD 必须把「零云函数」写成**结论**；原型里不得有任何云函数残留【DoD 97】", () => {
+  const prd = rd("docs/PRD.md");
+  // ① §13 必须有 DoD 97 条目（规格存在 → 才有验收）
+  assert(/^97\.\s+\*\*本项目不得有任何云函数\*\*/m.test(prd),
+    "PRD §13 必须有 DoD 97（本项目不得有任何云函数）条目");
+  // ② §14 的结论必须**四条**都写明（不留「例外」的口子）
+  const sec14 = prd.split(/^## 14\./m)[1] || "";
+  for (const w of ["零账号", "零云同步", "零自建服务器", "零云函数"]){
+    assert(sec14.indexOf(w) >= 0, "PRD §14 的结论里必须写明「" + w + "」（r27 新增「零云函数」）");
+  }
+  // ③ 原型里不得有云函数残留（原型是 H5，压根没有「云函数」这个概念）
+  const proto = stripComments(rd("prototype/index.html"));
+  assert(proto.indexOf("wx.cloud") < 0, "原型里出现了 wx.cloud → 零云函数（DoD 97）");
+  assert(!/cloudfunctions|云函数/.test(proto), "原型里出现了云函数残留 → 零云函数（DoD 97）");
+});
+
+check("识别密钥由**用户在设置页自配**：原型必须有输入 / 保存 / 清除入口、必须掩码，且**不得**并进台账【DoD 98】", () => {
+  const html = rd("prototype/index.html");
+  const proto = stripComments(html);
+  // ① 设置页必须有「保存 / 清除」两个动作
+  assert(/data-act="ai-key-save"/.test(html), "原型设置页必须有保存密钥的入口（ai-key-save）");
+  assert(/data-act="ai-key-clear"/.test(html), "原型设置页必须有清除密钥的入口（ai-key-clear）");
+  // ② 输入框必须是**密码型**（明文回显 = 密钥直接暴露在屏幕上）
+  assert(/type="password"/.test(html), "密钥输入框必须是 password 型（不得明文回显）");
+  // ③ 掩码：只露末 4 位 + 必须带掩码符号
+  assert(/function maskKey/.test(proto), "原型必须有 maskKey（掩码显示）");
+  assert(/slice\s*\(\s*-4\s*\)/.test(proto), "maskKey 必须只保留末 4 位（便于用户确认是哪个密钥）");
+  assert(/sk-[•·*]{4,}/.test(proto), "maskKey 必须带掩码符号（不得显示完整密钥）");
+  // ④ 密钥**不得**并进台账（L1 的 DB 结构里不得有 aiKey）
+  assert(!/aiKey/.test(rd("prototype/core.js")),
+    "prototype/core.js 里出现了 aiKey → 识别密钥不得并进台账（DoD 98 / §7.3）");
+  // ⑤ 原型里不得出现真实密钥字面量
+  assert(!/sk-[A-Za-z0-9_\-]{10,}/.test(proto), "原型里出现了疑似真实密钥字面量（DoD 77 / §14.6）");
+  // ⑥ PRD §7.3 必须登记这条「独立 storage key」的规则
+  const prd = rd("docs/PRD.md");
+  assert(/shelf-life-manager-v1_aikey/.test(prd),
+    "PRD §7.3 必须写明识别密钥的**独立** storage key（DoD 98）");
+});
+
+check("图片识别（OCR）：原型必须有入口与结果浮层，且**模拟结果必须标注为模拟**（界面不说谎）【DoD 99】", () => {
+  const html = rd("prototype/index.html");
+  const proto = stripComments(html);
+  // ① 添加页必须有 OCR 入口（与语音入口并列）
+  assert(/data-act="ocr-open"/.test(html), "添加页必须有图片识别入口（ocr-open）");
+  // ② 必须有 OCR 的样本文本与「再拍一张」
+  assert(/OCR_SAMPLE_TEXT/.test(html), "原型必须有 OCR 的样本文本（OCR_SAMPLE_TEXT）");
+  assert(/data-act="ocr-again"/.test(html), "OCR 结果浮层必须提供「再拍一张」（ocr-again）");
+  // ③ ⚠️ **模拟结果必须标注** —— 与语音通道同一原则：
+  //   界面上写「这是模拟识别的结果」，否则等于把演示结果说成包装上印的字（DoD 99⑥）
+  //    ⚠️ **必须绑「OCR 通道专属」的那一句** —— 只判「出现过模拟识别」的话，
+  //      **语音**通道那一处会把这判据喂饱 → 删掉 OCR 的标注照样绿（活的假绿，r27 实测撞到）。
+  assert(proto.indexOf("这段字不是包装上印的") >= 0,
+    "**OCR** 通道的模拟结果必须标注「这段字不是包装上印的」—— 不得把演示结果说成包装上印的字（DoD 99⑥）");
+  // ④ PRD §5.2 必须有 F2.8（图片识别整节）
+  const prd = rd("docs/PRD.md");
+  assert(/F2\.8/.test(prd), "PRD §5.2 必须有 F2.8（图片识别 / OCR）整节（DoD 99）");
+  assert(/wx\.chooseMedia/.test(prd), "PRD §5.2 F2.8 必须写明取图用 wx.chooseMedia（DoD 99②）");
+});
+
+check("名称抽取必须能在「名称与关键字之间**没有标点**」时工作（实测反例必须被钉住）【DoD 100】", () => {
+  // ⚠️ **这一句就是实测反例**：MiniMax ASR 的真实转写里，「纯牛奶」与「生产日期是」之间**没有标点**。
+  //   旧规则（整段含关键字就跳过）→ 名称抽不出 → 名称是保存必填项 → **整条语音通道白录**。
+  const p = g.parseVoiceText("纯牛奶生产日期是二千零二十六年十月一日，保质期六个月。");
+  assert(p.name === "纯牛奶",
+    "无标点时也必须抽出名称「纯牛奶」，实际 " + JSON.stringify(p.name) +
+    "（名称是保存必填项 → 抽不出 = 语音通道白录）");
+  // ② OCR 文本（多行、规格在前）同样要抽出名称
+  const o = g.parseVoiceText("纯牛奶\n生产日期：2026年10月1日\n保质期：6个月");
+  assert(o.name === "纯牛奶", "OCR 文本必须抽出名称「纯牛奶」，实际 " + JSON.stringify(o.name));
+  assert(o.prod === "2026-10-01" && Number(o.shelfVal) === 6 && o.shelfUnit === "m",
+    "OCR 文本必须抽出生产日期与保质期，实际 " + JSON.stringify(o));
+  // ③ **规格类片段不得被当成名称**（否则「净含量」会被填进名称栏）
+  const s = g.parseVoiceText("净含量：250mL 纯牛奶 生产日期 2026年10月1日");
+  assert(s.name === "纯牛奶", "规格类片段不得被当成名称，实际 " + JSON.stringify(s.name));
+});
+
+check("识别的端点与模型必须**写死**且与实测一致（§14.6）【DoD 101】", () => {
+  const prd = rd("docs/PRD.md");
+  const sec = prd.split(/^### 14\.6/m)[1] || "";
+  assert(sec, "PRD 必须有 §14.6（识别通道的密钥管理与直连边界）");
+  // ① 两个端点
+  assert(/speech_to_text/.test(sec), "§14.6 必须写明语音端点 /v1/speech_to_text（DoD 101①）");
+  assert(/chat\/completions/.test(sec), "§14.6 必须写明图片端点 /v1/chat/completions（DoD 101②）");
+  // ② 两个模型（**写死**，不给用户选）
+  assert(/asr-1\.0/.test(sec), "§14.6 必须写明语音模型固定 asr-1.0（DoD 101①）");
+  assert(/MiniMax-M3\.1-Flash/.test(sec), "§14.6 必须写明图片模型固定 MiniMax-M3.1-Flash（DoD 101②）");
+  // ③ 图片请求的两个必填参数（实测：少了任一个就会「HTTP 200 但正文为空」）
+  assert(/reasoning_split/.test(sec), "§14.6 必须写明 reasoning_split（DoD 101③）");
+  assert(/max_tokens/.test(sec), "§14.6 必须写明 max_tokens 的下限（DoD 101③）");
+  // ④ ⚠️ **必须写明「音频不能走对话端点」** —— 这是实测踩到的坑，不写清 = 后来人还会改错
+  assert(/只接受\s*`?asr-1\.0/.test(sec) || /只认\s*`?asr-1\.0/.test(sec),
+    "§14.6 必须写明语音端点**只接受** asr-1.0（DoD 101④：实测传别的模型返 400）");
+});
+
+/* ============================================================ 批次㉘（r28 · 2026-10-24）：**放弃订阅消息**（§16.2 #24 已决）
+ *
+ * 背景：r27 定了「零云函数」（DoD 97），而订阅消息**必须**服务端下发 → 两者不可兼得。
+ *       用户拍板采纳候选 ②：**放弃订阅消息，守住零云函数** → §16.2 #24 由「待确认」转「已决」，
+ *       #8（v1.1 是否恢复）保留为**唯一未决项**，且恢复须**显式授权**。
+ *
+ * ⚠️ **本块要守的是「一条决策不被悄悄改回去」** ——
+ *   决策类的东西最容易退化的方式不是「有人明说要改」，而是**半年后另一个人照着旧文档实现**：
+ *   文档里还留着「v1.1 接订阅消息」「订阅消息列为 v1.1 可选」这类**活计划措辞** →
+ *   接手的人照着做 → 云函数悄悄回来了 → 「零云函数」这条用户级约束被架空。
+ *   所以下面几条断言守的**不是「有订阅消息」，而是「没有把订阅消息写成还会做」**。
+ * ============================================================ */
+
+check("「放弃订阅消息」必须被规格钉死：§16.2 #24 已决且写明守「零云函数」，§16.2 #8 / #21 仍未决【DoD 97】", () => {
+  const prd = rd("docs/PRD.md");
+  const l162 = prd.split("### 16.2")[1] || "";
+  const lines = l162.split("\n");
+  const numbered = l162.split("\n").filter(l => /^\d+\.\s/.test(l));
+  const decided = numbered.filter(l => /~~.+?~~\s*→\s*\*\*已决/.test(l));
+  const undecided = numbered.filter(l => !/~~.+?~~\s*→\s*\*\*已决/.test(l));
+
+  // ① #24 的裁决
+  const l24 = lines.find(l => /^24\.\s/.test(l));
+  assert(l24, "PRD §16.2 必须有第 24 条（订阅消息与零云函数的冲突）");
+  assert(/~~.+?~~\s*→\s*\*\*已决/.test(l24),
+    "§16.2 #24 必须标为已决（r28 拍板：放弃订阅消息）→ 首行：" + l24.slice(0, 70));
+  assert(l24.indexOf("放弃订阅消息") >= 0, "§16.2 #24 的裁决必须写明「放弃订阅消息」");
+  assert(l24.indexOf("零云函数") >= 0, "§16.2 #24 的裁决必须写明守住「零云函数」");
+  assert(l24.indexOf("候选 ②") >= 0 || l24.indexOf("候选②") >= 0,
+    "§16.2 #24 必须写明采纳的是**候选 ②**（否则后来人不知道该按哪条实现）");
+
+  // ② ⚠️ **#8 必须仍是未决** —— r28 只关掉了 #24；不得顺手把 #8 也标成已决（那是「默认破例」）
+  const l8 = lines.find(l => /^8\.\s/.test(l));
+  assert(l8, "PRD §16.2 必须有第 8 条（v1.1 是否接入订阅消息）");
+  assert(!/~~.+?~~\s*→\s*\*\*已决/.test(l8),
+    "§16.2 #8（v1.1 是否恢复订阅消息）必须**保持未决** —— r28 只关掉了 #24，不得默认破例");
+  assert(l8.indexOf("显式授权") >= 0,
+    "§16.2 #8 必须写明恢复须「显式授权」打破零云函数结论（否则就成默认破例了）");
+  // ③ 未决项**有且仅有** #8 / #21 —— 多了少了都说明有人动过 §16.2
+  //   ⚠️ **r36：#23 已于本轮拍板**（语音抽取 = 大模型抽取 + 规则保底）→ **从未决集移出**。
+  const undNos = undecided.map(l => parseInt(l.match(/^(\d+)\./)[1], 10)).sort((a, b) => a - b);
+  assert(JSON.stringify(undNos) === JSON.stringify([8, 21]),
+    "§16.2 的未决项必须恰好是 #8 / #21，实际 " + JSON.stringify(undNos) +
+    "（#24 已于 r28 拍板、#23 已于 r36 拍板 → 二者都必须从未决集移出）");
+
+  // ④ §14.2 方案 B 必须标「已否决」
+  const sec142 = prd.split(/^### 14\.2/m)[1] || "";
+  const rowB = sec142.split("\n").find(l => /^\|\s*B\.\s*纯本地 \+ 订阅消息/.test(l));
+  assert(rowB, "PRD §14.2 必须有「B. 纯本地 + 订阅消息」那一行");
+  assert(/已否决/.test(rowB),
+    "§14.2 方案 B 必须标「已否决」（r28：与零云函数冲突 → 放弃）→ " + rowB.slice(0, 60));
+
+  // ⑤ §15 的 M5 里程碑不得再把订阅消息列为待做
+  const sec15 = prd.split(/^## 15\./m)[1] || "";
+  const m5 = sec15.split("\n").find(l => /^\|\s*M5/.test(l));
+  assert(m5, "PRD §15 必须有 M5 里程碑行");
+  assert(m5.indexOf("放弃订阅消息") >= 0,
+    "§15 M5 必须写明「放弃订阅消息」（不得再写成待做的 v1.1 能力）→ " + m5.slice(0, 60));
+
+  // ⑥ ⚠️ **活计划措辞一律不得残留** ——
+  //   旧口径就是靠这几句话把订阅消息写成「还会做」；留着 = 半年后有人照着把云函数加回来。
+  for (const bad of ["订阅消息列为 v1.1 可选", "订阅消息为 **v1.1 可选**", "**v1.1 起可选**",
+                     "v1.1 接订阅消息后", "订阅消息是 v1.1 能力", "订阅消息模板（v1.1 可选"]){
+    assert(prd.indexOf(bad) < 0,
+      "PRD 里残留「" + bad + "」→ 订阅消息已按 §16.2 #24 整个放弃，不得再写成活计划");
+  }
+});
+
+check("L3 清单的 #4 / #5 必须标「已放弃」：PRD §14.5 表与 `docs/L3真机验收清单.md` 两处同口径【DoD 96】", () => {
+  const prd = rd("docs/PRD.md");
+  const sec145 = prd.slice(prd.indexOf("### 14.5 "), prd.indexOf("### 14.5.1"));
+  const rows = parseL3Table(sec145);
+  for (const no of [4, 5]){
+    const row = rows.find(r => r.no === no);
+    assert(row, "PRD §14.5 的 L3 表缺第 " + no + " 行");
+    assert(row.text.indexOf("已放弃") >= 0,
+      "PRD §14.5 的 L3 第 " + no + " 行必须标「已放弃」（订阅消息已按 §16.2 #24 整个放弃）→ " + row.text.slice(0, 70));
+  }
+  // ⚠️ **再绑一次「怎么验」列** —— 上面的 row.text 是整行拼接，粒度太粗；
+  //   这里按列取，避免「别处也写着已放弃」把判据喂饱（同义内容喂饱 → 活的假绿）。
+  const prdCells = sec145.split("\n")
+    .filter(l => /^\|\s*\d+\s*\|/.test(l))
+    .map(l => l.split("|").slice(1, -1).map(c => c.trim()));
+  for (const no of [4, 5]){
+    const cells = prdCells.find(c => parseInt(c[0], 10) === no);
+    assert(cells, "PRD §14.5 的 L3 表缺第 " + no + " 行");
+    assert(cells.length >= 3, "PRD §14.5 的 L3 第 " + no + " 行缺「怎么验」列");
+    assert(cells[2].indexOf("已放弃") >= 0,
+      "PRD §14.5 的 L3 第 " + no + " 行的**「怎么验」列**必须标「已放弃」→ " + cells[2].slice(0, 70));
+  }
+  // ⚠️ **这份清单文件此前没有任何断言守着** —— 改了它没人知道，
+  //   而它是**用户真正要照着做的那份**（PRD 那张表只是它的同源副本）。
+  // ⚠️ **必须绑「适用性列」，不能绑整行** —— 整行里「已放弃」出现两次（描述列 + 适用性列）→
+  //   只改描述列时判据照样绿（活着的假绿，r27 踩过同款坑）。
+  const list = rd("docs/L3真机验收清单.md");
+  const listCells = list.split("\n")
+    .filter(l => /^\|\s*\d+\s*\|/.test(l))
+    .map(l => l.split("|").slice(1, -1).map(c => c.trim()));
+  for (const no of [4, 5]){
+    const cells = listCells.find(c => parseInt(c[0], 10) === no);
+    assert(cells, "docs/L3真机验收清单.md 缺第 " + no + " 行");
+    assert(cells.length >= 5, "docs/L3真机验收清单.md 第 " + no + " 行缺「适用性」列");
+    assert(cells[4].indexOf("已放弃") >= 0,
+      "docs/L3真机验收清单.md 第 " + no + " 行的**适用性列**必须标「已放弃」→ " + cells[4]);
+  }
+  // 清单文件与 PRD 表的 #4/#5 **行数与编号**必须同源（避免一边改了另一边没改）
+  const listNos = listCells.map(c => parseInt(c[0], 10));
+  assert(listNos.length === 15, "docs/L3真机验收清单.md 必须有 15 行，实际 " + listNos.length);
+  for (let i = 0; i < listNos.length; i++){
+    assert(listNos[i] === i + 1,
+      "docs/L3真机验收清单.md 的行号必须从 1 连续编号，第 " + (i + 1) + " 行是 " + listNos[i]);
+  }
+});
+
+check("「零云函数」口径在 PRD / 交接文档 / README 三处一致：不得再有「ASR 代理云函数」活口径【DoD 97】", () => {
+  const prd = rd("docs/PRD.md");
+  const readme = rd("README.md");
+  const cur = rd("docs/现状梳理.md");
+
+  // ① README：r27 已删云函数，但 README 的架构章节还写着「+ 一个只转发的 ASR 云函数」→ 活口径，必须跟上
+  for (const bad of ["唯一的服务端组件",
+                     "零云同步、零自建服务器（+ 一个只转发的 ASR 云函数）",
+                     "但有**一个只做转发的云函数**"]){
+    assert(readme.indexOf(bad) < 0,
+      "README 仍写着「" + bad + "」→ r27 已删云函数（DoD 97），README 的口径没跟上");
+  }
+  assert(/^## 架构：.*零云函数/m.test(readme),
+    "README 的架构章节标题必须写明「零云函数」");
+  assert(readme.indexOf("零云函数") >= 0, "README 必须写明「零云函数」");
+
+  // ② 交接文档：不得再把订阅消息写成「v1.1 可选」
+  assert(cur.indexOf("订阅消息降级为 **v1.1 可选**") < 0,
+    "交接文档仍写着「订阅消息降级为 v1.1 可选」→ 与 §16.2 #24 已决冲突");
+  assert(cur.indexOf("订阅消息**已放弃**") >= 0,
+    "交接文档必须写明「订阅消息已放弃」");
+
+  // ③ PRD §14 的结论：零云函数四条齐全（DoD 97 的正文那条已查，这里只查「没有例外口子」）
+  const sec14 = prd.split(/^## 14\./m)[1] || "";
+  assert(!/订阅消息[^。\n]{0,20}(可选|待做|另立决策)/.test(sec14),
+    "§14 里不得再把订阅消息写成「可选 / 待做 / 另立决策」（r28 已整个放弃）");
+
+  // ④ 交接文档 §6.4 / §6.5 的**表头计数**必须与 PRD 实际条数一致
+  //   ⚠️ r27 出过这个漂移：§6.5 表头写「3 条」而表里实际有 4 行（#24 当时被加进来忘了改表头）
+  const l162 = prd.split("### 16.2")[1] || "";
+  const numbered = l162.split("\n").filter(l => /^\d+\.\s/.test(l));
+  const decN = numbered.filter(l => /~~.+?~~\s*→\s*\*\*已决/.test(l)).length;
+  const undN = numbered.length - decN;
+  const h64 = cur.match(/### 6\.4 §16\.2 已决事项（(\d+) 条/);
+  const h65 = cur.match(/### 6\.5 §16\.2 未拍板但已归属 v1\.1 的 (\d+) 条/);
+  assert(h64, "交接文档必须有 §6.4 已决事项表");
+  assert(h65, "交接文档必须有 §6.5「归属 v1.1」表");
+  assert(parseInt(h64[1], 10) === decN,
+    "交接文档 §6.4 表头写「" + h64[1] + " 条」，PRD §16.2 实际已决 " + decN + " 条 —— 计数漂移");
+  assert(parseInt(h65[1], 10) === undN,
+    "交接文档 §6.5 表头写「" + h65[1] + " 条」，PRD §16.2 实际未决 " + undN + " 条 —— 计数漂移");
+});
+
+check("未选分类时保存按钮置灰（§5.2 F2.1：至少保留一种分类，未选择时保存按钮置灰）", () => {
+  // ⚠️ **这条守的是 PRD §5.2 F2.1 的另一半**（与「语音失败不阻塞保存」那条成对）：
+  //   ① 已选分类 → 按钮可点（语音等可选通道不得当守门人）；
+  //   ② 未选分类 → 按钮置灰（规格明写，且禁用态样式 §8.2「40% 透明」已在 `.btn-primary:disabled` 落地）。
+  const keep = { page: g.UI.page, form: g.UI.form, editingId: g.UI.editingId };
+  g.UI.page = "add"; g.UI.editingId = null;
+  g.UI.form = { cat:"", name:"", prod:"", shelfVal:"", shelfUnit:"m",
+                openDate:"", openVal:"", openUnit:"m", note:"", expanded:false, errors:{} };
+  g.renderAdd();
+  const html = visibleHTML();
+  assert(/data-act="save"[^>]*\sdisabled/.test(html), "未选分类时保存按钮应置灰（PRD §5.2 F2.1）");
+  // 选了分类 → 必须立刻变回可点（置灰不得「粘住」）
+  g.UI.form = { cat:"c_food", name:"", prod:"", shelfVal:"", shelfUnit:"m",
+                openDate:"", openVal:"", openUnit:"m", note:"", expanded:false, errors:{} };
+  g.renderAdd();
+  const html2 = visibleHTML();
+  assert(!/data-act="save"[^>]*\sdisabled/.test(html2), "选了分类后保存按钮必须恢复可点");
+  g.UI.page = keep.page; g.UI.form = keep.form; g.UI.editingId = keep.editingId;
+});
+
+
+/* ============================================================
+ * 批次 r29（2026-10-24）：**一致性复核**后的修复 —— 原型侧守卫
+ * ------------------------------------------------------------
+ * ⚠️ **为什么这批断言排在文件末尾**：既有断言之间有状态依赖
+ *   （清库 / 造数据 / 读 toast 序列）→ 插在中间会打乱它们；
+ *   新断言一律追加到末尾，不动既有顺序。
+ * ============================================================ */
+console.log("\n【r29 一致性复核：原型侧守卫】");
+
+check("r29 · filter_clear 的 from_filter 必须落在 §12 的枚举闭集 {cat,status} 内", () => {
+  // ⚠️ **r29 前**：原型传的是**真实筛选值**（`c_med` / `expired` / `all`）→ 后台按闭集建属性 →
+  //   该属性被**静默丢弃**（事件条数仍正常 → 看不出丢了字段）。小程序端一直是对的 → 两端口径相反。
+  // ⚠️ **埋点前置**：`track()` 在 `DB.deviceId` 缺失时**直接 return**（不报错、事件数 0 → 判据空转）
+  if (!g.DB.deviceId) g.DB.deviceId = "d-r29-00000000";
+  if (g.DB.analytics === false) g.DB.analytics = true;
+  const n0 = g.EVENT_LOG.length;
+  g.UI.catFilter = "c_med"; g.UI.statusFilter = "all";
+  g.handleAction("clear-filter", { dataset:{} }, {});
+  let evs = g.EVENT_LOG.slice(n0).filter(e => e.name === "filter_clear");
+  assert(evs.length === 1, "应恰好上报 1 次 filter_clear，实际 " + evs.length);
+  assert(evs[0].from_filter === "cat",
+    "有分类筛选时 from_filter 必须是 \"cat\"，实际 " + JSON.stringify(evs[0].from_filter));
+  const n1 = g.EVENT_LOG.length;
+  g.UI.catFilter = "all"; g.UI.statusFilter = "expired";
+  g.handleAction("clear-filter", { dataset:{} }, {});
+  evs = g.EVENT_LOG.slice(n1).filter(e => e.name === "filter_clear");
+  assert(evs.length === 1 && evs[0].from_filter === "status",
+    "有状态筛选时 from_filter 必须是 \"status\"，实际 " + JSON.stringify(evs.map(e => e.from_filter)));
+});
+
+check("r29 · 「清空全部数据」必须连带清除识别密钥，且确认弹窗要写明【§5.5 / DoD 98】", () => {
+  // ① 确认弹窗必须**写明**会清除密钥 —— 否则用户以为已经清干净
+  //    ⚠️ **顺序**：弹窗文案是 `${UI.aiKey ? … : ""}` → **必须先设好密钥再开弹窗**
+  //    （先开弹窗后设密钥 → 弹窗里本来就不该有那句 → 那是判据写错顺序，不是实现错）
+  g.UI.aiKey = "sk-test-1234567890";
+  g.UI.aiKeyDraft = "sk-test-1234567890";
+  g.handleAction("clear", { dataset:{} }, {});
+  const modalHtml = String(modalEl.innerHTML || "");
+  assert(modalHtml.indexOf("识别密钥") >= 0,
+    "清空确认弹窗必须写明「同时会清除本机保存的识别密钥」（§5.5 / DoD 98），实际：" + modalHtml.slice(0, 240));
+  // ② 确认后密钥必须**真的**被清掉（原型只存内存，但界面状态必须清）
+  g.DB.items = [{ id:"clr1", name:"待清空", cat:"c_food", prod:g.toISO(g.today()), shelfVal:5, shelfUnit:"d",
+                  openDate:"", openVal:"", openUnit:"m", note:"", createdAt:Date.now() }];
+  g.handleAction("confirm-clear", { dataset:{} }, {});
+  assert(g.DB.items.length === 0, "清空后 items 必须归零，实际 " + g.DB.items.length);
+  assert(g.UI.aiKey === "",
+    "清空全部数据必须**连带清除识别密钥**（留着它 = 留了一把能花钱的钥匙），实际：" + JSON.stringify(g.UI.aiKey));
+  assert(g.UI.aiKeyDraft === "", "密钥输入框草稿也必须一起清空");
+});
+
+check("r29 · 语音 / OCR 结果文案必须逐字等于 PRD §5.2 F2.7.4 ④ 的写死文案（原型侧）", () => {
+  const prd = fs.readFileSync(path.join(__dirname, "..", "docs", "PRD.md"), "utf8");
+  const src = fs.readFileSync(path.join(__dirname, "..", "prototype", "index.html"), "utf8");
+  // ① PRD 侧：**五类**结果的文案必须**都写死**（r36 加了 `not_extracted`）
+  for (const p of ["已填入 N 项，未识别到的字段请手填", "识别到的内容表单里已经有了，请核对",
+                   "没听出物品信息，请换个说法或手填", "没听清，请手填", "识别失败，请手填"]){
+    assert(prd.indexOf(p) >= 0, "PRD §5.2 F2.7.4 ④ 必须写死这句：" + p);
+  }
+  // ② 原型侧：逐字照抄；**「没听清」与「识别失败」不得合并成同一句**
+  assert(src.indexOf("\"已填入 \" + n + \" 项，未识别到的字段请手填\"") >= 0, "原型的 filled 文案必须逐字等于 PRD");
+  assert(src.indexOf("\"识别到的内容表单里已经有了，请核对\"") >= 0, "原型的 no_field 文案必须逐字等于 PRD");
+  assert(src.indexOf("\"没听出物品信息，请换个说法或手填\"") >= 0,
+    "原型的 not_extracted 文案必须逐字等于 PRD（**不得**落进「没听清」—— 那是谎报：识别是成功的）");
+  assert(src.indexOf("\"没听清，请手填\"") >= 0, "原型的 empty 文案必须逐字等于 PRD");
+  assert(src.indexOf("\"识别失败，请手填\"") >= 0,
+    "原型的 error 文案必须逐字等于 PRD（④ 要求区分「没听清」与「识别失败」，合并 = 用户分不清该重录还是查网络）");
+  // ⚠️ **必须绑到「浮层分支」本身** —— 只判「文件里出现过这句话」会被**别处的同一句**喂饱
+  //   （浮层 + toast 各有一句 → 删掉浮层那句，toast 那句照样把判据喂饱 = 活的假绿）。
+  const voiceBranch = ": ((v.result === \"filled\") ? (\"已填入 \" + n + \" 项，未识别到的字段请手填\")\n"
+    + "         : ((v.result === \"no_field\") ? \"识别到的内容表单里已经有了，请核对\"\n"
+    + "         : ((v.result === \"not_extracted\") ? \"没听出物品信息，请换个说法或手填\"\n"
+    + "         : ((v.result === \"error\") ? \"识别失败，请手填\"\n"
+    + "                                    : \"没听清，请手填\"))));";
+  const ocrBranch = ": ((o.result === \"filled\") ? (\"已填入 \" + n + \" 项，未识别到的字段请手填\")\n"
+    + "         : ((o.result === \"no_field\") ? \"识别到的内容表单里已经有了，请核对\"\n"
+    + "         : ((o.result === \"not_extracted\") ? \"没读出包装上的保质期信息，请手填\"\n"
+    + "         : ((o.result === \"error\") ? \"识别失败，请手填\"\n"
+    + "                                    : \"没识别出文字，请手填\"))));";
+  assert(src.indexOf(voiceBranch) >= 0, "原型的**语音浮层**五类结果文案必须逐字等于 PRD（不能只判「出现过」）");
+  assert(src.indexOf(ocrBranch) >= 0, "原型的**OCR 浮层**五类结果文案必须逐字等于 PRD（不能只判「出现过」）");
+  // ③ ⚠️ **toast 也要分开**（r36）—— 浮层有分支、toast 没有 → 关闭浮层后弹的是另一套说法
+  assert(src.indexOf("    else if (v.result === \"not_extracted\") toast(\"没听出物品信息，请手填\");") >= 0,
+    "原型的语音 toast 必须有 not_extracted 分支（不得落进「没听清」→ 谎报失败）");
+  assert(src.indexOf("    else if (o.result === \"not_extracted\") toast(\"没读出包装上的保质期信息，请手填\");") >= 0,
+    "原型的 OCR toast 必须有 not_extracted 分支（不得落进「没识别出文字」→ 谎报失败）");
+});
+
+check("r29 · 编辑态录入方式推断：多组同填 → 默认「按生产日期」+ 必须渲染多组同填提示行【§5.2 F2.4】", () => {
+  // ⚠️ **r29 前**：原型只看 `it.openDate` 非空 → 「开封组 + 直填组」同填时判成 "open" → **与规格相反**；
+  //   且**完全没有** PRD 要求的那行 12px 灰字提示（小程序端有）→ 两端不一致。
+  //   规格出处：**§5.2 F2.4**（录入方式推断写死）+ **PRD §6.1.4 / §6.1.6**（到期日取 min 的来源标注）。
+  const it = { id:"mg1", name:"多组同填件", cat:"c_food", prod:"", shelfVal:"", shelfUnit:"m",
+               openDate:g.toISO(g.today()), openVal:12, openUnit:"m",
+               directExpiry:g.toISO(g.addDays(g.today(), 30)), note:"", createdAt:Date.now() };
+  g.DB.items.push(it);
+  g.handleAction("edit", { dataset:{ id:"mg1" } }, {});
+  assert(g.UI.form, "编辑动作应打开表单（判据可能空转 → 防恒真）");
+  assert(g.UI.form.mode === "shelf",
+    "多组同填（开封组 + 直填组）时必须默认「按生产日期」（shelf），实际：" + JSON.stringify(g.UI.form.mode));
+  const html = visibleHTML();
+  assert(html.indexOf("该物品同时填写了开封/直填信息") >= 0,
+    "多组同填必须渲染 12px 灰字提示行「该物品同时填写了开封/直填信息，切换录入方式可查看/修改」");
+});
+
+check("r29 · 聚合提醒提示一次最多 5 条，超出部分进提醒中心【§10.2】", () => {
+  const savedDnd = g.DB.dnd;
+  g.DB.dnd = false;   // ⚠️ 免打扰是**按当前小时**判的（22:00–08:00）→ 不置否 → 夜里跑会 flaky
+  g.DB.items = [];
+  for (let i = 0; i < 7; i++){
+    g.DB.items.push({ id:"ag"+i, name:"临期"+i, cat:"c_food",
+      prod:g.toISO(g.addDays(g.today(), -6)), shelfVal:10, shelfUnit:"d",
+      openDate:"", openVal:"", openUnit:"m", note:"", createdAt:Date.now() });
+  }
+  // ⚠️ **先取到界面数字的来源**（提醒中心 / 角标同源）—— 标题承诺了「提醒中心」，
+  //   断言体就必须真的取到那个数，不能凭空断言 toast 里的 5。
+  const unread = g.unreadAlerts().length;
+  assert(unread >= 7, "前置：造了 7 件临期 → 未读提醒数应 ≥ 7，实际 " + unread);
+  clearToasts();
+  g.enterExpiryTool();
+  const t = lastToast();
+  assert(/^5 件物品/.test(t), "超过 5 件时提示必须只报 5 件，实际：" + t);
+  assert(t.indexOf("另有 2 件在提醒中心") >= 0, "超出的件数必须说清在提醒中心，实际：" + t);
+  g.DB.dnd = savedDnd;
+});
+
+check("r29 · home_view 必须带 unread_count，且与铃铛角标同源【§12 / §1.5 分母】", () => {
+  // ⚠️ **r29 前**：`home_view` 不带这个字段 → §1.5「提醒中心点击率」的分母
+  //   「存在未读提醒的会话数」**在现有事件集里根本算不出来**。
+  // ⚠️ **埋点前置**：同上（`deviceId` 缺失 → `track()` 静默 return → 判据空转）
+  if (!g.DB.deviceId) g.DB.deviceId = "d-r29-00000000";
+  if (g.DB.analytics === false) g.DB.analytics = true;
+  const n0 = g.EVENT_LOG.length;
+  g.trackHomeView();
+  const evs = g.EVENT_LOG.slice(n0).filter(e => e.name === "home_view");
+  assert(evs.length === 1, "应上报 1 次 home_view，实际 " + evs.length);
+  const ev = evs[0];
+  assert(typeof ev.unread_count === "number",
+    "home_view 必须带 unread_count（§1.5 点击率分母的唯一来源），实际字段：" + Object.keys(ev).join(","));
+  assert(ev.unread_count === g.unreadAlerts().length,
+    "unread_count 必须与铃铛角标同源（全局口径、不跟随分类筛选），实际 " +
+    ev.unread_count + " vs " + g.unreadAlerts().length);
+});
+
+check("r29 · 详情页倒计时主卡下方必须有「到期日全称」一行【§5.3】", () => {
+  // ⚠️ **r29 前**：到期日只出现在下方信息列表里（且不带「到期」二字）→ 主卡缺 §5.3 明文要求的那一行。
+  g.DB.items = [{ id:"d9", name:"纯牛奶", cat:"c_food", prod:g.toISO(g.addDays(g.today(), 30)),
+                  shelfVal:10, shelfUnit:"d", openDate:"", openVal:"", openUnit:"m", note:"", createdAt:Date.now() }];
+  // ⚠️ **必须真的渲染详情页**（原型里详情页的渲染函数是 `renderDetail(id)`）——
+  //   只在数据层断言 = 「详情页上呈现什么」零覆盖。
+  g.renderDetail("d9");
+  const html = visibleHTML();
+  assert(/\d{4}-\d{2}-\d{2} 到期/.test(html),
+    "详情页主卡下方必须有「YYYY-MM-DD 到期」这一行（§5.3 明文要求），实际：" + html.slice(0, 200));
+});
+
+check("r29 · 保质期填 0 / 负数 → 必须给区间提示，不得说「请同时填写」【§6.4】", () => {
+  const RANGE = "1\u20139999";
+  for (const v of ["0", "-1"]){
+    g.UI.page = "add"; g.UI.editingId = null;
+    g.UI.form = { cat:"c_food", name:"零件", prod:g.toISO(g.today()), shelfVal:v, shelfUnit:"d",
+                  openDate:"", openVal:"", openUnit:"m", note:"", mode:"shelf", errors:{} };
+    g.doSave();
+    const errs = g.UI.form.errors || {};
+    assert(errs.shelf === "保质期需为 " + RANGE + " 的整数",
+      "保质期填「" + v + "」必须给区间提示（用户明明填了值，界面却说「请同时填写」= 找不到原因），实际：" +
+      JSON.stringify(errs));
+  }
+});
+
+// ⚠️ **r29 补**（变异闸实测 M82 漏网后加）：§6.4 的失败提示必须与原型**双向**对应。
+//   既有的那条断言只做**单向**（原型每条文案 → §6.4 登记）→
+//   「§6.4 **登记了**、原型**却没用**」这个方向**没人守**。
+//   实测（M82）：把原型的「保质期需为整数」换成「保质期需为 1–9999 的整数」→
+//   r29 已把区间下界提示登记进 §6.4 → 变异后原型**不再有未登记文案** → 单向查不出 → **漏网**。
+//   而它**仍是个真缺陷**：§6.4 说「非整数 → 保质期需为整数」，原型说的是另一句 →
+//   实现者各取一套都不算错，用户看到的提示词随实现而变。
+//
+// ⚠️ **为什么只查「保质期 / 开封后期限」两行**（不是全表双向）：
+//   ① 「生产日期 / 开封日期」行含「该日期不存在」——**v1.1 才可达**，v1.0 原型必然没有 → 不能双向；
+//   ② 「分类名称」行属于**分类管理页**，其提示不在 `errs.<字段> = "…"` 形态里 → 不能双向；
+//   ③ 这两行是 v1.0 **全部可达**、且**一档一原因**（1–9999 的整数分「非整数 / ≤0 / >9999」三档提示）→
+//      正是最容易被悄悄换一套说法的地方 → 守在这里性价比最高。
+check("§6.4 的「保质期 / 开封后期限」两行必须与原型双向对应（登记了却不用 = PRD 与原型两套说法）", () => {
+  const prd = fs.readFileSync(path.join(__dirname, "..", "docs", "PRD.md"), "utf8");
+  const sec64 = prd.slice(prd.indexOf("### 6.4"), prd.indexOf("### 6.5"));
+  assert(sec64.length > 0, "未找到 §6.4 区间");
+  const proto = fs.readFileSync(path.join(__dirname, "..", "prototype", "index.html"), "utf8");
+  const protoMsgs = new Set(
+    Array.from(proto.matchAll(/errs\.\w+\s*=\s*"([^"]+)"/g)).map(m => m[1])
+  );
+  const strip = s => s.replace(/\*\*/g, "").replace(/（[^）]*）/g, "").trim();
+  const rows = {};
+  for (const row of sec64.split("\n")){
+    const t = row.trim();
+    if (!t.startsWith("| ") || !t.endsWith("|")) continue;
+    const cells = t.split("|").map(s => s.trim()).filter(s => s.length);
+    if (cells.length < 3) continue;                 // §6.4 里还有一张 2 列的单位换算表 → 跳过
+    const key = strip(cells[0]);
+    if (key !== "保质期" && key !== "开封后期限") continue;
+    rows[key] = cells[cells.length - 1].split("/").map(strip).filter(s => s.length);
+  }
+  for (const k of ["保质期", "开封后期限"]){
+    assert(rows[k] && rows[k].length >= 3,
+      "§6.4 的「" + k + "」行没解析到失败提示（表结构变了？解析器坏了？）");
+  }
+  const missing = [];
+  for (const k of ["保质期", "开封后期限"]){
+    for (const m of rows[k]) if (!protoMsgs.has(m)) missing.push(k + " → " + m);
+  }
+  assert(missing.length === 0,
+    "§6.4 登记了这些失败提示，但原型**没有用**（PRD 与原型两套说法，实现者各取一套都不算错）：" + missing.join(" / "));
+});
+
+// ⚠️ **r30：原型端的「上报字段白名单」运行时守卫** ——
+//   此前原型**没有**这层守卫（只有小程序端有）→ 白名单只是**纪律**，靠「人工核过 21 个调用点」保证
+//   → 任何一次新增调用点都可能夹带用户自填内容而不被发现（DoD 102）。
+//   → 现在两端**共用共享层同一张表**（`core.js` 的 `TRACK_ALLOWED` / `TRACK_ENUMS`）。
+/* ============================================================
+ * §12 ↔ 共享层白名单的**双向对账**（r30 · DoD 102）
+ * ------------------------------------------------------------
+ * ⚠️ **为什么必须在 selfcheck 侧也做一遍**（minicheck 侧已有一条同类断言）：
+ *   变异闸**只在变异打到 `miniprogram/**` / `tools/minicheck.js` / `docs/PRD.md` /
+ *   `project.config.json` / `.gitignore` / `docs/现状梳理.md` 时才加跑 minicheck**
+ *   （见 `tools/mutation-check.js` 的 `needMini` 白名单）。
+ *   → 变异打在 **`prototype/core.js`**（白名单表的**源头**）时，**只有 selfcheck 跑**
+ *   → minicheck 那条「§12 ↔ 白名单双向对账」在原型侧**根本验不到** = 恒真的假绿。
+ *   → 所以原型侧必须**自己**有一条。
+ * ⚠️ **判据必须双向**：只查「实现 ⊆ 规格」→ 规格新增一行后，原来的变异自动失效（漏网）；
+ *   只查「规格 ⊆ 实现」→ 实现漏字段查不出来。**两个方向都要**。
+ * ⚠️ **共享层 `core.js` 是唯一事实源**（两端逐字节一致）→ 这里对账的对象是
+ *   **`prototype/core.js` 的 `TRACK_ALLOWED`**（= 小程序端那一份，因为两端同源）。
+ * ============================================================ */
+check("r30 · PRD §12 与**共享层 core.js 的 TRACK_ALLOWED** 必须**双向**一致（不多不少）【DoD 102】", () => {
+  const core = require(CORE_PATH);
+  const table = prd12Table();
+  const allowed = core.TRACK_ALLOWED;
+  assert(allowed && typeof allowed === "object", "core.js 没有导出 TRACK_ALLOWED（共享层缺表）");
+
+  // —— ① 事件集合：两向 ——
+  const implEvents = Object.keys(allowed);
+  const specEvents = Object.keys(table);
+  const onlyImpl = implEvents.filter(e => specEvents.indexOf(e) < 0);
+  const onlySpec = specEvents.filter(e => implEvents.indexOf(e) < 0);
+  assert(onlyImpl.length === 0,
+    "共享层白名单里有 PRD §12 **未登记**的事件（多出来的上报通道）：" + onlyImpl.join(", "));
+  assert(onlySpec.length === 0,
+    "PRD §12 声明了这些事件，但共享层白名单**没有**（漏掉 = 这条指标永远上报不出来 = 假承诺）：" + onlySpec.join(", "));
+
+  // —— ② 逐事件字段集合：两向 ——
+  const diff = [];
+  for (const ev of implEvents){
+    const spec = table[ev];
+    const impl = new Set(allowed[ev]);
+    for (const f of impl){
+      if (!spec.has(f)) diff.push("`" + ev + "` 白名单多出字段 `" + f + "`（§12 未登记 → 有人在没被批准的情况下放行了一条上报通道）");
+    }
+    for (const f of spec){
+      if (!impl.has(f)) diff.push("`" + ev + "` 白名单**缺**字段 `" + f + "`（§12 声明了 → 白名单漏掉 = 这条指标永远上报不出来 = 假承诺）");
+    }
+  }
+  assert(diff.length === 0,
+    "共享层白名单与 PRD §12 不一致（DoD 102：白名单是单一事实源，必须与规格逐字段相等）：\n    - " + diff.join("\n    - "));
+
+  // —— ③ 解析口径没坏（防止对账变成「两边都空 → 恒真」）——
+  assert(specEvents.length >= 21,
+    "PRD §12 只解析出 " + specEvents.length + " 个事件行（应 ≥21）→ 解析口径坏了");
+  assert(implEvents.length >= 21,
+    "共享层白名单只登记了 " + implEvents.length + " 个事件（应 ≥21）→ 解析口径坏了");
+});
+
+check("r30 · 原型 track() 必须**运行时丢弃**白名单外的字段（不是「应该没人传错」）【DoD 102】", () => {
+  if (!g.DB.deviceId) g.DB.deviceId = "d-r30-00000000";
+  if (g.DB.analytics === false) g.DB.analytics = true;
+  const n0 = g.EVENT_LOG.length;
+  const ok = g.track("add_start", { from: "fab", last_category: "c_med",
+                                    user_text: "老家的土蜂蜜", category_name: "分类名" });
+  assert(ok === true, "合法事件应上报成功（与小程序端同一契约：返回是否真的发了），实际 " + ok);
+  const evs = g.EVENT_LOG.slice(n0);
+  assert(evs.length === 1, "应恰好上报 1 条，实际 " + evs.length);
+  const ev = evs[0];
+  for (const k of ["user_text", "category_name"]){
+    assert(!Object.prototype.hasOwnProperty.call(ev, k),
+      "白名单外的字段「" + k + "」进了上报载荷（用户自填内容会被出网）—— 实得：" + JSON.stringify(ev));
+  }
+  assert(ev.from === "fab" && ev.last_category === "c_med",
+    "白名单**内**的字段必须照常上报（别把合法的也丢了）—— 实得：" + JSON.stringify(ev));
+});
+
+check("r30 · 原型 track() 的布尔必须转**字符型**（后台属性类型只有字符/整数）【DoD 102】", () => {
+  if (!g.DB.deviceId) g.DB.deviceId = "d-r30-00000000";
+  if (g.DB.analytics === false) g.DB.analytics = true;
+  const n0 = g.EVENT_LOG.length;
+  g.track("add_success", { category: "c_med", has_open_date: true, is_expiring: false });
+  const ev = g.EVENT_LOG[g.EVENT_LOG.length - 1];
+  assert(ev, "应产生一条 add_success 事件");
+  assert(ev.has_open_date === "true",
+    "布尔必须上报成字符串 \"true\"（真 boolean 会被后台判为无效数据），实际 " + JSON.stringify(ev.has_open_date));
+  assert(ev.is_expiring === "false",
+    "布尔 false 同样必须转成字符串 \"false\"，实际 " + JSON.stringify(ev.is_expiring));
+  assert(typeof ev.has_open_date === "string", "上报值类型必须是字符串");
+});
+
+check("r30 · 原型 track() 的 null / undefined **不得**上报该字段【DoD 102】", () => {
+  if (!g.DB.deviceId) g.DB.deviceId = "d-r30-00000000";
+  if (g.DB.analytics === false) g.DB.analytics = true;
+  g.track("add_success", { category: "c_med", has_open_date: null, shelf_unit: undefined });
+  const ev = g.EVENT_LOG[g.EVENT_LOG.length - 1];
+  assert(ev, "应产生一条 add_success 事件");
+  assert(!Object.prototype.hasOwnProperty.call(ev, "has_open_date"),
+    "null 被上报成了 " + JSON.stringify(ev.has_open_date) + "（字段无值时**不上报该字段**，而不是上报 null）");
+  assert(!Object.prototype.hasOwnProperty.call(ev, "shelf_unit"),
+    "undefined 被上报成了 " + JSON.stringify(ev.shelf_unit));
+});
+
+check("r30 · 原型 track() 的**枚举闭集**必须生效（闭集外的值丢弃该字段）【DoD 102】", () => {
+  if (!g.DB.deviceId) g.DB.deviceId = "d-r30-00000000";
+  if (g.DB.analytics === false) g.DB.analytics = true;
+  const ILLEGAL = "___not_in_closure___";
+  g.track("add_start", { from: ILLEGAL, last_category: "c_med" });
+  const ev = g.EVENT_LOG[g.EVENT_LOG.length - 1];
+  assert(ev, "应产生一条 add_start 事件");
+  assert(!Object.prototype.hasOwnProperty.call(ev, "from"),
+    "枚举闭集外的值被原样上报了（" + ILLEGAL + "）—— 实得：" + JSON.stringify(ev.from));
+  assert(ev.last_category === "c_med", "非枚举字段应照常上报");
+});
+
+check("r30 · 原型 track() **未在 §12 登记的事件不得发出**【DoD 102】", () => {
+  if (!g.DB.deviceId) g.DB.deviceId = "d-r30-00000000";
+  if (g.DB.analytics === false) g.DB.analytics = true;
+  const n0 = g.EVENT_LOG.length;
+  const ok = g.track("definitely_not_registered_event", { anything: "x" });
+  assert(ok === false, "未登记的事件应返回 false（没发出去），实际 " + ok);
+  assert(g.EVENT_LOG.length === n0,
+    "未登记的事件被发出去了（拼错事件名会静默出网）—— 新增 " + (g.EVENT_LOG.length - n0) + " 条");
+});
+
+/* =====================================================================================
+ * 【r35】微信开发者工具的本地产物必须被排除在「文件数」口径外
+ * -------------------------------------------------------------------------------------
+ * ⚠️ **为什么需要这条守卫**（r35 实测踩到）：
+ *   `miniprogram/` 被微信开发者工具打开过一次 → 工具自动生成
+ *   `miniprogram/project.config.json`（**含真 AppID**）+ `project.private.config.json`（**本机 libVersion**）
+ *   → 「小程序源码文件数」实测从 66 变 68 → DoD 103 漂移守卫报「文档数字对不上」。
+ * ⚠️ **不能把文档数字改成 68** —— 那等于把断言绑到一个**不稳定量**上：
+ *   这两个文件**开一次 IDE 就会再生 / 删一次就会消失** → 数字会反复漂。
+ *   → 正解：口径**排除工具产物**，数字恒为 66（真源码数，与本机状态无关）。
+ * ⚠️ **必须三处同时守住**（少一处就会漏）：
+ *   ① `.gitignore` 必须忽略这两个文件（否则**真 AppID + 本机私有设置会进仓库**）；
+ *   ② 口径的排除名单必须含这两个文件名；
+ *   ③ **两处口径实现必须同源**（selfcheck 的 `countFiles:` 分支与 docnums 的 `countFiles`）
+ *      —— 各写一份 → 「声称 vs 实测」变成两套口径互相比 → 假绿。
+ * ===================================================================================== */
+check("r35 · 微信开发者工具的本地产物必须被排除（gitignore + 口径排除名单 + 两处口径同源）", () => {
+  const fs2 = require("fs");
+  const path2 = require("path");
+  const ROOT2 = path2.join(__dirname, "..");
+  const ART = ["project.config.json", "project.private.config.json"];
+
+  // ① .gitignore 必须忽略这两个工具产物
+  const gi = fs2.readFileSync(path2.join(ROOT2, ".gitignore"), "utf8");
+  for (const a of ART){
+    assert(new RegExp("^miniprogram/" + a.replace(/\./g, "\\.") + "\\s*$", "m").test(gi),
+      ".gitignore 没有忽略 `miniprogram/" + a + "`（它含真 AppID / 本机私有设置，不该进仓库）");
+  }
+
+  // ② + ③ 口径排除名单 + 两处实现同源
+  const dn = require("./docnums.js");
+  assert(dn.TOOL_ARTIFACTS && dn.TOOL_ARTIFACTS instanceof Set,
+    "tools/docnums.js 必须导出 TOOL_ARTIFACTS（Set）—— 口径的排除名单要有唯一事实源");
+  for (const a of ART){
+    assert(dn.TOOL_ARTIFACTS.has(a),
+      "口径排除名单漏了 `" + a + "`（开发者工具的本地产物 → 计入 = 文件数随本机开没开 IDE 漂移）");
+  }
+  // ⚠️ **同源校验**：两处口径实现必须**引用同一份名单**，而不是各写一份字面量
+  //   （各写一份 → 口径漂移 → 「声称 vs 实测」变成两套口径互相比 → 假绿）。
+  // ⚠️ **必须按「口径分支」定位，不能全文件搜** —— 否则**这条断言自己就会喂饱自己**：
+  //   断言源码里出现了待查的字符串 → 全文件搜必然命中 → 变异改了实现也照样绿（假绿）。
+  //   → 精确做法：把「`countFiles:` 分支」那一段**单独截出来**再查。
+  // ⚠️⚠️ **r35 变异闸实测修正（M360 漏网）**：原先查的是「分支里**提到过** TOOL_ARTIFACTS」
+  //   → **太松**！变异只把**使用点**换成内联字面量，分支里的 `const { TOOL_ARTIFACTS } = require(...)`
+  //   **解构那行还在** → 断言照样绿 → **一条活着的假绿**（r35 变异闸抓出来的）。
+  //   → 正解：**查使用点**（`!TOOL_ARTIFACTS.has(` 这个**排除表达式本身**必须用共享名单）。
+  //   ⚠️ 查使用点时**仍要避开「断言自己喂饱自己」**：待查字面量用**拼接**构造，
+  //   保证它在断言源码里**不以连续形式出现** → 就算断言被挪进被查区域也不会自证。
+  const USE = "!" + "TOOL_ARTIFACTS" + ".has(";
+  function branchOf(text, marker, endMarker){
+    const i = text.indexOf(marker);
+    if (i < 0) return null;
+    const rest = text.slice(i + marker.length);
+    const j = endMarker ? rest.indexOf(endMarker) : rest.indexOf("if (s.startsWith(");
+    return j < 0 ? rest : rest.slice(0, j);
+  }
+  const dnSrc = fs2.readFileSync(path2.join(ROOT2, "tools", "docnums.js"), "utf8");
+  const dnBranch = branchOf(dnSrc, "function countFiles(dir)", "\n}\n");
+  assert(dnBranch !== null, "tools/docnums.js 里找不到 countFiles 口径实现");
+  assert(dnBranch.indexOf(USE) >= 0,
+    "tools/docnums.js 的 countFiles 口径**排除表达式**必须用共享的 TOOL_ARTIFACTS（不得内联另写一份名单）");
+  // ⚠️ **r36：基线表的口径执行器也搬进了 docnums** → 它必须**委托**给上面那一份实现，
+  //   不得再写第二遍（两遍 = 迟早漂）。
+  const specBranch = branchOf(dnSrc, 'if (s.startsWith("count' + 'Files:"))', null);
+  assert(specBranch !== null, "tools/docnums.js 里找不到基线表口径执行器的 countFiles 分支");
+  assert(specBranch.indexOf("return countFiles(path.join(ROOT,") >= 0,
+    "基线表口径执行器的 countFiles 必须**委托**给那唯一一份实现（不得另写一份实现）");
+  // ⚠️ **自检里不得再留一份独立的 countFiles 实现**（r36 已搬走 → 两处口径同源只剩一份）
+  const scSrc = fs2.readFileSync(path2.join(ROOT2, "tools", "selfcheck.js"), "utf8");
+  // ⚠️ **只查「实现形态」** —— `r.spec.startsWith("countFiles:")`（DoD 91 判断仓库级口径）
+  //   是**用途判断**、不是实现 → 一并查会把合法的用法也判红。
+  // ⚠️ **待查字面量用拼接构造** → 断言源码里不以连续形式出现 → 不会自证。
+  const SC_IMPL = 'if (s.startsWith("count' + 'Files:"))';
+  assert(scSrc.indexOf(SC_IMPL) < 0,
+    "tools/selfcheck.js 里仍有独立的 `countFiles:` 口径实现（r36 已搬到 docnums.js）→ 两处口径 = 迟早漂");
+
+  // ⚠️ **实测口径**：现造一个工具产物 → 「小程序源码文件数」必须**不变**（证明确实被排除了）
+  const probe = path2.join(ROOT2, "miniprogram", "project.private.config.json");
+  const had = fs2.existsSync(probe);
+  const before = dn.MEASURES.countMiniFiles();
+  let probeBody = "";
+  try{
+    if (!had){ probeBody = '{"__probe__":true}'; fs2.writeFileSync(probe, probeBody); }
+    const after = dn.MEASURES.countMiniFiles();
+    assert(after === before,
+      "造出 `miniprogram/project.private.config.json` 后文件数从 " + before + " 变成 " + after +
+      " → 工具产物被计入了（口径没排除 → 数字随本机状态漂移）");
+  } finally{
+    if (!had && fs2.existsSync(probe)) fs2.unlinkSync(probe);
+  }
+});
+
+/* ⚠️ **这条必须排在最后** —— 它对账的是「运行时登记表 REG」，
+ *   排在中间时，后面新增的断言还没登记 → 会被误报成「没有登记」（实测踩过）。
+ * ⚠️ **r30：它此前其实排在中间**（r29 的新断言加在了它后面）→ r29 侥幸没暴露
+ *   （那些断言没登记新 DoD）；r30 新增 DoD 102 的登记 → **当场暴露** → 已挪到真正的末尾。
+ */
+/**
+ * 文档里的「实测规模数字」必须与实测一致（PRD §13 DoD 103 · r31）。
+ * ------------------------------------------------------------
+ * ⚠️ **为什么自检这边只核一部分**（另一部分在第四闸）：
+ *   - 「自检自己的断言数」要起一个 selfcheck **子进程**来数 → 放在自检里会**无限递归**；
+ *   - 「第四闸的断言数」只有第四闸自己的运行时计数器知道 → 自检里拿不到。
+ *   → 这两类登记项在自检里**只校验「声称唯一可定位」**，数值比对交给第四闸
+ *     （`tools/minicheck.js` 的 DoD 103 守卫做**全量**核对）。
+ * ⚠️ **口径与断言共用同一份实现**（`tools/docnums.js`）→ 两边不会各写一套口径互相比（那恒真是假绿）。
+ * ⚠️ **本断言必须排在「DoD 逐条对账」之前** —— 对账要求每条 DoD 在**运行时**登记过，
+ *   而登记发生在 `check()` 入口（标题里的 【DoD 103】）。
+ */
+check("r31 · 文档里的**实测规模数字**必须与实测一致（散文里的数字也必须有人守）【DoD 103】", () => {
+  const { REGISTRY, compareEntry, isSelfcheckLocal, locateEntry } = require("./docnums.js");
+  const bad = [];
+  let local = 0, fourth = 0;
+  for (const e of REGISTRY){
+    if (!isSelfcheckLocal(e)){
+      // ⚠️ 这两类口径在自检里**不能实测**（会递归 / 拿不到数）→ 只校验「声称唯一可定位 + 是整数」
+      const loc = locateEntry(e);
+      if (!loc.ok) bad.push("「" + e.label + "」（" + e.doc + "）：" + loc.why);
+      fourth++;
+      continue;
+    }
+    const cmp = compareEntry(e, {});
+    if (!cmp.ok) bad.push("「" + cmp.label + "」（" + e.doc + "）：" + cmp.why);
+    local++;
+  }
+  assert(bad.length === 0,
+    "以下文档数字与实测对不上（散文里的数字也必须有人守）：\n   - " + bad.join("\n   - "));
+  assert(local > 0 && fourth > 0,
+    "登记表的分类不对（就地实测 " + local + " 条 / 第四闸专属 " + fourth + " 条）→ 有一侧成了空转");
+});
+
+/* =====================================================================================
+ * 【DoD 104】识别结果分类收口 + 失败可诊断（r33）
+ * -------------------------------------------------------------------------------------
+ * ⚠️ **为什么这条在 L1（core.js）而不是页面层**：
+ *   失败原因 → 分类的映射必须是**纯函数**（两端共用同一份 `core.js`）→
+ *   两端各写一份映射 = 两套真相 → 迟早分叉（r30 白名单下沉共享层踩过同一个坑）。
+ * ===================================================================================== */
+
+check("r33 · classifyAiError 必须把底层错误码映射成**闭集内**的分类（且是全函数）【DoD 104】", () => {
+  const core = require(CORE_PATH);
+  const KINDS = core.AI_ERROR_KINDS;
+  assert(Array.isArray(KINDS) && KINDS.length === 11,
+    "core.js 必须导出 AI_ERROR_KINDS（11 个分类的闭集），实得 " + JSON.stringify(KINDS));
+  const CASES = [
+    ["no_key", "no_key"], ["domain_blocked", "domain_blocked"], ["network", "network"],
+    ["no_image", "no_image"], ["bad_json", "bad_response"], ["bad_shape", "bad_response"],
+    ["upstream_2013", "upstream"], ["upstream_1004", "upstream"],
+    ["http_401", "auth"], ["http_403", "auth"], ["http_429", "rate_limit"],
+    ["http_500", "server"], ["http_503", "server"], ["http_400", "client"], ["http_404", "client"]
+  ];
+  for (const c of CASES){
+    const got = core.classifyAiError(c[0]);
+    assert(got === c[1],
+      "错误码「" + c[0] + "」应分类为「" + c[1] + "」，实得「" + got + "」");
+    assert(KINDS.indexOf(got) >= 0, "分类「" + got + "」不在 AI_ERROR_KINDS 闭集内");
+  }
+  // ⚠️ **兜底必须存在**：任何别的输入都不得抛出、不得返回闭集外的值
+  //   （返回闭集外的值 → 埋点层会把它当非法枚举**丢弃** → 失败上报又变回「没有原因」）
+  for (const bad of ["", "???", "http_", "http_abc", "HTTP_401", "http_302", null, undefined, 123, {}, []]){
+    const got = core.classifyAiError(bad);
+    assert(got === "unknown",
+      "无法识别的错误码应落到「unknown」，实得「" + got + "」（输入 " + JSON.stringify(bad) + "）");
+  }
+});
+
+check("r33 · 识别错误分类闭集必须是**单一事实源**（白名单枚举不得另抄一份）【DoD 104】", () => {
+  const core = require(CORE_PATH);
+  const KINDS = core.AI_ERROR_KINDS;
+  // ⚠️ **必须是同一引用**（不是内容相同）—— 内容相同的两份仍可能各自漂移
+  assert(core.TRACK_ENUMS["voice_result.err"] === KINDS,
+    "`voice_result.err` 的闭集必须**直接引用** AI_ERROR_KINDS（另抄一份 = 两套真相）");
+  assert(core.TRACK_ENUMS["ocr_result.err"] === KINDS,
+    "`ocr_result.err` 的闭集必须**直接引用** AI_ERROR_KINDS（同上）");
+  assert(core.TRACK_ALLOWED.voice_result.indexOf("err") >= 0,
+    "voice_result 白名单必须允许 `err` 字段（§12 已登记它 → 白名单漏掉 = 假承诺）");
+  assert(core.TRACK_ALLOWED.ocr_result.indexOf("err") >= 0,
+    "ocr_result 白名单必须允许 `err` 字段（同上）");
+});
+
+check("r33 · PRD §5.2 F2.7.3 的错误分类表必须与 `AI_ERROR_KINDS` **逐名一致**【DoD 104】", () => {
+  // ⚠️ **规格 ↔ 代码必须对账**：规格里少一个原因 = 实施者照规格做就会漏一种失败；
+  //   规格里多一个 = 有一种失败没有对应的分类可报 → 落回兜底 → 又变回「不可诊断」。
+  const core = require(CORE_PATH);
+  const KINDS = core.AI_ERROR_KINDS;
+  const prd = fs.readFileSync(path.join(__dirname, "..", "docs", "PRD.md"), "utf8");
+  const i = prd.indexOf("**F2.7.3 识别**");
+  const j = prd.indexOf("**F2.7.4", i);
+  assert(i >= 0 && j > i, "PRD 里找不到 §5.2 F2.7.3 的区间（标题被改了？）");
+  const sec = prd.slice(i, j);
+  const spec = [];
+  // ⚠️ **只解析「错误分类表」** —— §5.2 F2.7.3 里还有一张「四类结果表」（列头是 `result`），
+  //   两张表的第 2 列长得一样 → 不认表头就会把 `filled`/`no_field` 当成分类名收进来。
+  //   → 先认表头（含 `` `err` 分类 `` 的那张），再收它下面的数据行。
+  let inErrTable = false;
+  for (const line of sec.split("\n")){
+    if (line.indexOf("|") < 0){ inErrTable = false; continue; }
+    const cells = line.split("|").slice(1, -1);
+    if (!inErrTable){
+      // 表头行：第 2 列含「`err` 分类」
+      if (cells.length >= 2 && cells[1].indexOf("`err`") >= 0) inErrTable = true;
+      continue;
+    }
+    const m = /^\s*`([a-z_]+)`\s*$/.exec(cells[1] || "");
+    if (m) spec.push(m[1]);
+  }
+  assert(spec.length > 0, "PRD §5.2 F2.7.3 的错误分类表没解析出任何分类 → 解析口径坏了");
+  const onlySpec = spec.filter(k => KINDS.indexOf(k) < 0);
+  const onlyCode = KINDS.filter(k => spec.indexOf(k) < 0);
+  assert(onlySpec.length === 0,
+    "PRD 错误分类表里有代码**没有**的分类（照规格做会落回兜底）：" + onlySpec.join(", "));
+  assert(onlyCode.length === 0,
+    "代码有 PRD 错误分类表里**没有**的分类（规格漏了一种失败）：" + onlyCode.join(", "));
+});
+
+/* =====================================================================================
+ * 【DoD 105】§8.2 组件规格三方对账（r34）
+ * -------------------------------------------------------------------------------------
+ * ⚠️ **为什么这条必须有**：§8.2 此前是**散文规格** —— 没有任何闸门在管（只被 DoD 38/48/59
+ *   间接引用）→ r34 实测两端成体系漂了 **9 处**（主按钮 54≠56、危险按钮没描边、Chip 圆角
+ *   少一半、统计卡圆角 10≠18、悬浮按钮 52≠58 …），**改了也没人知道**。
+ *
+ * ⚠️ **期望值从 PRD 抽，不写死在代码里**（§8.2.1 第 2 条：PRD 是唯一事实源）：
+ *   PRD 改了 → 期望值跟着变 → 实现没跟上就红；实现改了 → PRD 没跟上也红；两边都改 → 绿。
+ *   **没有任何一处的组件尺寸是硬编码的。**
+ *
+ * ⚠️ **比较口径 = 等效 px（375pt 基准屏，1px = 2rpx）**，不按单位比：
+ *   小程序端写 `24rpx` 还是 `12px` 都算 12px ✓（r34 实测首页 `.chip` 圆角写 `12rpx`
+ *   = 6px，正是「按单位比」和「按等效值比」结论相反的地方）。
+ *
+ * ⚠️ **逐条查、逐文件查**（不只看合并后的最终值）：
+ *   同一个类在小程序端可能散落多处（`.chip` 在 app.wxss 与首页各一份、`.row` 在 4 个页面各一份）
+ *   → 只比「合并后最后一个」会让**漏改的那一处被掩盖**（r34 实测首页 `.chip` 圆角就是
+ *   `12rpx`，而全局那份是 `12px`）。
+ *
+ * ⚠️ **比较的是「基础声明」**：@media 内的响应式覆盖不参与（原型那段只管外层演示外壳）。
+ * ===================================================================================== */
+
+/** r34 用的小程序端 WXSS 文件清单（顺序 = 覆盖顺序）。 */
+const R34_WXSS = [
+  "miniprogram/app.wxss",
+  "miniprogram/pages/home/index.wxss",
+  "miniprogram/pages/add/index.wxss",
+  "miniprogram/pages/detail/index.wxss",
+  "miniprogram/pages/category/index.wxss",
+  "miniprogram/pages/settings/index.wxss",
+  "miniprogram/pages/alert/index.wxss",
+  "miniprogram/pages/tools/index.wxss",
+  "miniprogram/custom-tab-bar/index.wxss"
+];
+
+/** CSS 胶囊圆角约定值 —— ⚠️ **不是**组件尺寸（§8.2.1 第 7 条）：
+ *  `999` 表达的是「胶囊形状」，两端写 `999px` / `999rpx` 都算 → 按**原始数字**比，不折算。 */
+const R34_PILL_RADIUS = 999;
+
+/** 剥注释 → 剥 @media/@keyframes 块（嵌套花括号会把规则切碎）→ 切规则。 */
+function r34CssRules(cssText){
+  let s = String(cssText).replace(/\/\*[\s\S]*?\*\//g, " ");
+  let out = "", i = 0;
+  const AT = /@(media|keyframes|supports|font-face)\b/g;
+  for(;;){
+    AT.lastIndex = i;
+    const m = AT.exec(s);
+    if (!m){ out += s.slice(i); break; }
+    const b = s.indexOf("{", m.index);
+    if (b < 0){ out += s.slice(i); break; }
+    out += s.slice(i, m.index) + " ";
+    let depth = 0, j = b;
+    for (; j < s.length; j++){
+      if (s[j] === "{") depth++;
+      else if (s[j] === "}"){ depth--; if (!depth){ j++; break; } }
+    }
+    i = j;
+  }
+  const rules = [], re = /([^{}]+)\{([^}]*)\}/g;
+  let mm;
+  while ((mm = re.exec(out))){
+    const decl = {};
+    for (const d of mm[2].split(";")){
+      const c = d.indexOf(":");
+      if (c < 0) continue;
+      const k = d.slice(0, c).trim();
+      if (k) decl[k] = d.slice(c + 1).trim();
+    }
+    rules.push({ sel: mm[1].trim(), decl });
+  }
+  return rules;
+}
+/** 取某选择器的**全部**声明块（同名类可能散落多处 → 必须逐条查，不能只看合并后的值）。 */
+function r34DeclsOf(rules, sel){
+  return rules.filter(r => r.sel.split(",").map(s => s.trim()).indexOf(sel) >= 0).map(r => r.decl);
+}
+function r34Vars(rules){
+  const root = rules.find(r => r.sel.replace(/\s+/g, " ").trim() === ":root");
+  return root ? root.decl : {};
+}
+function r34Resolve(v, vars){
+  if (v == null) return null;
+  return String(v).trim().replace(/var\(\s*(--[a-z0-9-]+)\s*(?:,\s*([^)]*))?\)/gi,
+    (_, n, fb) => (vars[n] != null ? vars[n] : (fb || "").trim())).trim();
+}
+/** 单个尺寸 → { num（原始数字）, unit, val（等效 px）}
+ *  ⚠️ 必须先解 CSS 变量 —— 原型的圆角写的是 `var(--r-pill)` / `var(--r-chip)` / `var(--r-card)`。 */
+function r34EffSize(raw, vars){
+  const m = /^(-?[\d.]+)(px|rpx)?$/.exec(String(r34Resolve(raw, vars)).trim());
+  if (!m) return null;
+  const num = Number(m[1]);
+  return { num, unit: m[2] || "px", val: (m[2] === "rpx" ? num / 2 : num) };
+}
+function r34EffBox(raw, vars){
+  const parts = String(r34Resolve(raw, vars)).trim().split(/\s+/), out = [];
+  for (const p of parts){ const e = r34EffSize(p, vars); if (!e) return null; out.push(e.val); }
+  return out.length ? out : null;
+}
+function r34EffBorder(raw, vars){
+  const s = r34Resolve(raw, vars).replace(/\s+/g, " ").trim().toUpperCase();
+  const m = /^(-?[\d.]+)(PX|RPX)?\s*(SOLID|DASHED)?\s*(#[0-9A-F]{3,8})?/.exec(s);
+  if (!m) return null;
+  const w = m[1] ? (m[2] === "RPX" ? Number(m[1]) / 2 : Number(m[1])) : null;
+  return { w, style: m[3] || "", color: m[4] || "" };
+}
+
+/**
+ * §8.2 待核对的量。
+ * ⚠️ `re` 从 **PRD 行文本**抽期望值（**不写死数字**）；`group` 取第几个捕获组。
+ * ⚠️ `kind`：
+ *   size  = 单个尺寸（等效 px）｜ box = 多值（padding）｜ color = 颜色 ｜ border = 描边（宽 + 色）
+ */
+const R34_SPEC = [
+  { comp: "主按钮", label: "高",   css: "height",        kind: "size",
+    re: /高 \*\*(\d+)px\*\*/, p: ".btn-primary", w: ".btn-primary" },
+  { comp: "主按钮", label: "圆角", css: "border-radius", kind: "size",
+    re: /圆角 (\d+)/, p: ".btn-primary", w: ".btn-primary" },
+  { comp: "主按钮", label: "字",   css: "font-size",     kind: "size",
+    re: /白字 (\d+)px\/700/, p: ".btn-primary", w: ".btn-primary" },
+
+  { comp: "次级按钮", label: "高",   css: "height", kind: "size",
+    re: /高 \*\*(\d+)px\*\*/, p: ".emptytxt .go", w: ".btn-ghost" },
+  { comp: "次级按钮", label: "圆角", css: "border-radius", kind: "size",
+    re: /圆角 (\d+)/, p: ".emptytxt .go", w: ".btn-ghost" },
+  { comp: "次级按钮", label: "描边", css: "border", kind: "border",
+    re: /(\d+)px 描边 \*\*(#\w+)\*\*/, p: ".emptytxt .go", w: ".btn-ghost" },
+
+  { comp: "危险按钮", label: "高",   css: "height", kind: "size",
+    re: /高 \*\*(\d+)px\*\*/, p: ".btn-ghost", w: ".btn-danger" },
+  { comp: "危险按钮", label: "圆角", css: "border-radius", kind: "size",
+    re: /圆角 (\d+)/, p: ".btn-ghost", w: ".btn-danger" },
+  { comp: "危险按钮", label: "描边", css: "border", kind: "border",
+    re: /(\d+)px 描边 \*\*(#\w+)\*\*/, p: ".btn-ghost", w: ".btn-danger" },
+  { comp: "危险按钮", label: "文字", css: "color", kind: "color",
+    re: /文字 (#\w+)/, p: ".btn-ghost", w: ".btn-danger" },
+
+  { comp: "Chip（筛选）", label: "热区", css: "min-height", kind: "size",
+    re: /min-height:(\d+)px/, p: ".chip", w: ".chip" },
+  { comp: "Chip（筛选）", label: "内边距", css: "padding", kind: "box",
+    re: /内边距 \*\*(\d+)px (\d+)px\*\*/, p: ".chip", w: ".chip" },
+  { comp: "Chip（筛选）", label: "圆角", css: "border-radius", kind: "size",
+    re: /(\d+)px 圆角/, p: ".chip", w: ".chip" },
+
+  { comp: "Chip（分类选择）", label: "高", css: "min-height", kind: "size",
+    re: /高 \*\*(\d+)px\*\*/, p: ".cselect", w: ".cselect" },
+  { comp: "Chip（分类选择）", label: "内边距", css: "padding", kind: "box",
+    re: /内边距 \*\*(\d+)px (\d+)px\*\*/, p: ".cselect", w: ".cselect" },
+  { comp: "Chip（分类选择）", label: "圆角", css: "border-radius", kind: "size",
+    re: /(\d+)px 圆角/, p: ".cselect", w: ".cselect" },
+
+  { comp: "分类标签", label: "字", css: "font-size", kind: "size",
+    re: /(\d+)px 字/, p: ".tag", w: ".tag" },
+  { comp: "分类标签", label: "内边距", css: "padding", kind: "box",
+    re: /内边距 (\d+)px (\d+)px/, p: ".tag", w: ".tag" },
+  { comp: "分类标签", label: "圆角", css: "border-radius", kind: "size",
+    re: /圆角 (\d+)px/, p: ".tag", w: ".tag" },
+  { comp: "分类标签", label: "底", css: "background", kind: "color",
+    re: /中性底 (#[0-9A-F]+)/, p: ".tag", w: ".tag" },
+  { comp: "分类标签", label: "字色", css: "color", kind: "color",
+    re: /中性字 (#[0-9A-F]+)/, p: ".tag", w: ".tag" },
+
+  { comp: "统计卡", label: "圆角", css: "border-radius", kind: "size",
+    re: /圆角 (\d+)px/, p: ".stat", w: ".stat" },
+  { comp: "统计卡", label: "内边距", css: "padding", kind: "box",
+    re: /内边距 (\d+)px (\d+)px/, p: ".stat", w: ".stat" },
+
+  { comp: "物品卡", label: "圆角", css: "border-radius", kind: "size",
+    re: /圆角 (\d+)px/, p: ".item", w: ".item" },
+  { comp: "物品卡", label: "内边距", css: "padding", kind: "box",
+    re: /内边距 (\d+)px (\d+)px/, p: ".item", w: ".item" },
+
+  { comp: "状态胶囊", label: "字", css: "font-size", kind: "size",
+    re: /(\d+)px 字/, p: ".badge", w: ".pill" },
+  { comp: "状态胶囊", label: "圆角", css: "border-radius", kind: "size",
+    re: /圆角 (\d+)/, p: ".badge", w: ".pill" },
+  { comp: "状态胶囊", label: "内边距", css: "padding", kind: "box",
+    re: /内边距 \*\*(\d+)px (\d+)px\*\*/, p: ".badge", w: ".pill" },
+
+  { comp: "表单行", label: "分割线", css: "border-bottom", kind: "border",
+    re: /(\d+)px 分割线（\*\*(#\w+)\*\*/, p: ".row", w: ".row" },
+
+  { comp: "悬浮 + 按钮", label: "宽", css: "width", kind: "size", group: 1,
+    re: /(\d+)×(\d+) 圆形/, p: ".fab", w: ".fab" },
+  { comp: "悬浮 + 按钮", label: "高", css: "height", kind: "size", group: 2,
+    re: /(\d+)×(\d+) 圆形/, p: ".fab", w: ".fab" },
+  { comp: "悬浮 + 按钮", label: "上移", css: "margin-top", kind: "size", neg: true,
+    re: /向上偏移 \*\*(\d+)px\*\*/, p: ".fab", w: ".fab" }
+];
+
+check("r34 · §8.2 组件规格必须三方对账（PRD ↔ 原型 CSS ↔ 小程序 WXSS）【DoD 105】", () => {
+  const ROOT = path.join(__dirname, "..");
+  const prd = fs.readFileSync(path.join(ROOT, "docs", "PRD.md"), "utf8");
+  const i82 = prd.indexOf("### 8.2 组件规格");
+  const i821 = prd.indexOf("### 8.2.1", i82);
+  assert(i82 >= 0, "PRD 里找不到 §8.2 组件规格表（标题被改了？）");
+  // ⚠️ **§8.2.1 是三方对账的换算依据** —— 口径没了，对账就只是「两套巧合的数字相等」
+  assert(i821 > i82, "PRD 里找不到 §8.2.1 跨端尺寸口径 —— §8.2 的两端换算口径没了，三方对账失去依据（r34 新增 · DoD 105）");
+  const i83 = prd.indexOf("### 8.3", i821);
+  const sec821 = prd.slice(i821, i83 > i821 ? i83 : prd.length);
+  assert(/1px\s*=\s*2rpx/.test(sec821) && /375pt/.test(sec821),
+    "§8.2.1 必须写明「1px = 2rpx」的基准换算与 375pt 基准屏 —— 这是跨端对账的换算依据（缺了 = 没有统一口径）");
+  const sec82 = prd.slice(i82, i821);
+
+  // —— §8.2 表：组件名 → 规格文本
+  const rowText = {};
+  for (const line of sec82.split("\n")){
+    if (line.charAt(0) !== "|") continue;
+    const cells = line.split("|").slice(1, -1);
+    if (cells.length < 2) continue;
+    const name = cells[0].trim();
+    if (!name || name === "组件" || /^-+$/.test(name)) continue;
+    if (!rowText[name]) rowText[name] = cells[1];
+  }
+  assert(Object.keys(rowText).length >= 15,
+    "§8.2 表解析出的行数异常（实得 " + Object.keys(rowText).length + " 行）→ 解析口径坏了");
+
+  // —— 两端 CSS
+  const protoHtml = fs.readFileSync(path.join(ROOT, "prototype", "index.html"), "utf8");
+  const cs = protoHtml.indexOf("<style>") + "<style>".length;
+  const ce = protoHtml.indexOf("</style>");
+  assert(cs > 7 && ce > cs, "原型里找不到 <style> 块");
+  const pRules = r34CssRules(protoHtml.slice(cs, ce));
+  const pVars = r34Vars(pRules);
+  assert(Object.keys(pVars).length >= 20,
+    "原型的 :root 变量没解析出来（实得 " + Object.keys(pVars).length + " 个）→ 解析口径坏了");
+
+  const wRules = [];
+  for (const f of R34_WXSS){
+    const fp = path.join(ROOT, f);
+    assert(fs.existsSync(fp), "小程序端样式文件不见了：" + f);
+    for (const r of r34CssRules(fs.readFileSync(fp, "utf8"))) r.__file = f, wRules.push(r);
+  }
+
+  const problems = [];
+  for (const it of R34_SPEC){
+    const row = rowText[it.comp];
+    if (!row){ problems.push("§8.2 里找不到组件「" + it.comp + "」这一行"); continue; }
+    const m = it.re.exec(row);
+    if (!m){ problems.push("§8.2「" + it.comp + "」行里抽不出「" + it.label + "」的规格值（抽取式失配）"); continue; }
+
+    // —— 期望值（从 PRD 抽）
+    let want;
+    if (it.kind === "size") want = Number(m[it.group || 1]) * (it.neg ? -1 : 1);
+    else if (it.kind === "box") want = [Number(m[1]), Number(m[2])];
+    else if (it.kind === "color") want = m[1].toUpperCase();
+    else if (it.kind === "border") want = { w: Number(m[1]), color: m[2].toUpperCase() };
+
+    // —— 两端逐条比对
+    const sides = [
+      { tag: "原型", decls: r34DeclsOf(pRules, it.p), vars: pVars, sel: it.p },
+      { tag: "小程序", decls: r34DeclsOf(wRules, it.w), vars: {}, sel: it.w }
+    ];
+    for (const side of sides){
+      if (!side.decls.length){
+        problems.push(side.tag + " 没有选择器「" + side.sel + "」（§8.2「" + it.comp + "」的" + it.label + "无从核对）");
+        continue;
+      }
+      for (const decl of side.decls){
+        const raw = decl[it.css];
+        if (raw == null){
+          problems.push(side.tag + " 「" + side.sel + "」没有声明 " + it.css + "（§8.2「" + it.comp + "」写了" + it.label + "）");
+          continue;
+        }
+        let ok = false, got = "";
+        if (it.kind === "size"){
+          const e = r34EffSize(raw, side.vars);
+          if (!e){ got = raw; }
+          else {
+            got = e.val + "px";
+            // 胶囊圆角 = 形状语义 → 比**原始数字**，不折算等效 px（§8.2.1 第 7 条）
+            ok = (want === R34_PILL_RADIUS) ? (e.num === R34_PILL_RADIUS) : (e.val === want);
+          }
+        } else if (it.kind === "box"){
+          const b = r34EffBox(raw, side.vars);
+          got = b ? b.join(" ") : raw;
+          ok = !!b && b.length === want.length && b.every((x, i) => x === want[i]);
+        } else if (it.kind === "color"){
+          got = r34Resolve(raw, side.vars).toUpperCase();
+          ok = got === want;
+        } else {
+          const b = r34EffBorder(raw, side.vars);
+          if (!b) got = raw;
+          else {
+            got = (b.w == null ? "?" : b.w + "px") + " " + b.style + " " + b.color;
+            ok = b.w === want.w && b.color === want.color;
+          }
+        }
+        if (!ok){
+          problems.push(side.tag + " 「" + side.sel + "」的 " + it.css + " = " + got +
+            " ≠ PRD §8.2「" + it.comp + "」的" + it.label + "（期望 " +
+            (it.kind === "box" ? want.join(" ") : (it.kind === "border" ? want.w + "px " + want.color : want)) + "）");
+        }
+      }
+    }
+  }
+  assert(problems.length === 0,
+    "§8.2 组件规格与两端实现对不上（" + problems.length + " 处）：\n   - " + problems.join("\n   - "));
+});
+
+/* =====================================================================================
+ * 【DoD 106】语音录入按「语义抽取 + 规则保底」实现，三条底线与五类结果不可破（r36）
+ * -------------------------------------------------------------------------------------
+ * ⚠️ **本断言只守「规格侧自洽」**（PRD 内部不得自相矛盾）：
+ *   §16.2 #23 已决 A ↔ F2.7.4 的抽取方式与三条底线 ↔ F2.7.8 ④「不做分类建议」↔
+ *   F2.7.3 / §12 的五类结果闭集 ↔ §13 DoD 106 的六条 —— **必须互相一致**。
+ * ⚠️ **期望值从 PRD 抽**（不写死任何具体措辞）→ PRD 漂了守卫自己会发现。
+ * ⚠️ **实现侧的断言在第四闸**（`tools/minicheck.js`）—— 那儿才有真代码可验。
+ * ===================================================================================== */
+check("r36 · 语音抽取的规格必须自洽（#23 已决 A ↔ F2.7.4 三条底线 ↔ 五类结果 ↔ DoD 106）【DoD 106】", () => {
+  const prd106 = rd("docs/PRD.md");
+  // ⚠️ **切段必须用「标题行」定位，不能用章节号** ——
+  //   `split("**F2.7.8")` 会命中**正文里第一处引用**（F2.7.1 里的「见 F2.7.8」）→ 切错段 → 断言测的不是被测对象。
+  const cut = (startMark, endMark)=>{
+    const i = prd106.indexOf(startMark);
+    if (i < 0) return "";
+    const rest = prd106.slice(i + startMark.length);
+    const j = endMark ? rest.indexOf(endMark) : -1;
+    return j < 0 ? rest : rest.slice(0, j);
+  };
+  const sec162 = (prd106.split("### 16.2")[1] || "");
+  const sec7274 = cut("**F2.7.4 抽取与回填", "**F2.7.5");
+  const sec7278 = cut("**F2.7.8 语音录入的目标需求", "**F2.8 图片识别");
+  const sec7273 = cut("**F2.7.3 识别", "**F2.7.4");
+  const sec12 = (prd106.split("## 12. ")[1] || "").split("## 13. ")[0];
+  assert(sec7274 && sec7278 && sec7273,
+    "PRD 必须有 F2.7.3 / F2.7.4 / F2.7.8 三个小节（被测对象没了）");
+
+  // ① §16.2 #23 必须**已决**（写成 ~~…~~ → **已决…** 形式），且写明是「语义抽取 + 规则保底」
+  const l23 = sec162.split("\n").find(l => /^23\.\s/.test(l));
+  assert(l23, "PRD §16.2 必须有第 23 条（语音文本的结构化抽取）");
+  assert(/~~.+?~~\s*→\s*\*\*已决/.test(l23),
+    "§16.2 #23 必须标为**已决**（r36 用户拍板：大模型抽取 + 规则保底）→ 首行：" + l23.slice(0, 70));
+  assert(/大模型/.test(l23) && /规则保底|规则解析器保底/.test(l23),
+    "§16.2 #23 的裁决必须写明「**大模型**抽取 + **规则**保底」两个要素（否则实施者不知该实现哪条）");
+
+  // ② F2.7.4 必须写明「抽取方式」与**三条底线**
+  assert(/语义抽取/.test(sec7274) && /规则/.test(sec7274),
+    "§5.2 F2.7.4 必须写明抽取方式是「语义抽取 + 规则保底」（与 §16.2 #23 已决一致）");
+  assert(/回落/.test(sec7274),
+    "§5.2 F2.7.4 必须写明**大模型不可用时回落规则解析器**（保底路径是 §16.2 #23 的核心，不得省）");
+  assert(/客户端/.test(sec7274),
+    "§5.2 F2.7.4 必须写明**日期合法性校验在客户端**（底线①）");
+  assert(/相对日期/.test(sec7274),
+    "§5.2 F2.7.4 必须写明**相对日期**的处理（底线②：不许交给模型算）");
+  assert(/绝不填|留空/.test(sec7274),
+    "§5.2 F2.7.4 必须写明**抽不准就留空**（底线③：绝不填看起来很合理的错值）");
+
+  // ③ F2.7.8 ④ 必须写明「**不做**分类建议」（r36 用户明确）
+  const f2784 = sec7278.split("\n").filter(l => /分类/.test(l)).join("\n");
+  assert(/不做|不碰/.test(f2784),
+    "§5.2 F2.7.8 ④ 必须写明语音**不做**分类建议（r36 用户明确：用户自行选择分类）");
+  assert(/用户自行选择|用户自行/.test(f2784),
+    "§5.2 F2.7.8 ④ 必须写明分类由**用户自行选择**（否则实施者可能自作主张填分类）");
+
+  // ④ 五类结果闭集：F2.7.3 的结果表、§12 的两个埋点事件、DoD 106 必须**一致**
+  const KINDS5 = ["filled", "no_field", "not_extracted", "empty", "error"];
+  const rowOf = (text, name)=> (text.split("\n").find(l => l.indexOf("`" + name + "`") >= 0 && l.indexOf("|") >= 0) || "");
+  const voiceRow = rowOf(sec12, "voice_result");
+  const ocrRow = rowOf(sec12, "ocr_result");
+  assert(voiceRow && ocrRow, "PRD §12 必须有 `voice_result` 与 `ocr_result` 两行埋点定义");
+  for (const k of KINDS5){
+    assert(voiceRow.indexOf("**`" + k + "`**") >= 0,
+      "§12 `voice_result` 的 result 枚举必须含 **" + k + "**（五类闭集，少一个就对不上实现）");
+    assert(ocrRow.indexOf("**`" + k + "`**") >= 0,
+      "§12 `ocr_result` 的 result 枚举必须含 **" + k + "**（五类闭集，少一个就对不上实现）");
+  }
+  assert(sec7273.indexOf("not_extracted") >= 0,
+    "§5.2 F2.7.3 的结果分类表必须含 `not_extracted`（r36 新增：与 `no_field` 分开）");
+  assert(/not_extracted/.test(sec7273) && /no_field/.test(sec7273),
+    "§5.2 F2.7.3 必须同时写明 `no_field` 与 `not_extracted`（两者语义不同，不得只写一个）");
+
+  // ⑤ §13 DoD 106 必须存在，且六条都在
+  // ⚠️ **必须取「整段」而不是首行** —— DoD 的正文是**缩进的续行**（首行只有标题）
+  const sec13 = prd106.split("## 13. ")[1] || "";
+  const l106 = sec13.split("\n").find(l => /^106\.\s/.test(l));
+  assert(l106, "PRD §13 必须有第 106 条 DoD（语音抽取的规格与三条底线）");
+  const body106 = (function(){
+    const i = sec13.indexOf(l106);
+    const rest = sec13.slice(i + l106.length);
+    // 到「下一个 DoD 编号」或「下一个一级标题」为止
+    const m = rest.match(/\n(?:\d+\.\s|##\s)/);
+    return l106 + (m ? rest.slice(0, m.index) : rest);
+  })();
+  for (const kw of ["语义抽取", "规则解析器", "客户端", "相对日期", "not_extracted", "分类"]){
+    assert(body106.indexOf(kw) >= 0,
+      "§13 DoD 106 必须写明「**" + kw + "**」（DoD 106 ①②③④⑤⑥ 各对应一条，缺一条就没人守）");
+  }
+  // ⑥ ⚠️ **DoD 106 第 ⑦ 条（一次尝试只回填一次、只上报 1 次）**—— r36 实测的双上报 bug
+  assert(/上报/.test(body106) && /回填/.test(body106),
+    "§13 DoD 106 必须写明「一次尝试只**回填**一次、只**上报** 1 次」（r36 实测：此前报两次 → 后台看到两条 result 不同的同一次尝试）");
+  assert(/结算/.test(sec7274),
+    "§5.2 F2.7.4 必须写明「**结算**后一次性回填」（r36：兜底先行会把字段占住 → 主路径的更准值再也填不进去）");
+  assert(/恰好上报 1 次|恰好上报一次/.test(sec7274),
+    "§5.2 F2.7.4 必须写明「**恰好上报 1 次**」（双上报 = 后台样本翻倍且互相矛盾）");
+  assert(/超时/.test(sec7274) && /8 秒|8秒/.test(sec7274),
+    "§5.2 F2.7.4 必须写明抽取请求的**超时上限（8 秒）**（wx.request 默认 60 秒 → 用户干等一分钟）");
+  // ⚠️ **DoD 106 的「分类」那条必须写的是「不做」** —— 断言标题与正文都别写反
+  assert(/不做|不碰|不得填分类/.test(body106),
+    "§13 DoD 106 必须写明语音**不得**填/建议分类（r36 用户明确「这个不做」）");
+});
+
+/* =====================================================================================
+ * 【DoD 106】共享层的抽取器三件套必须守住规格（归一 / 合并 / 分类 + 计数契约）【DoD 106】
+ * -------------------------------------------------------------------------------------
+ * ⚠️ **为什么自检里也要守一遍**（第四闸已有实现侧断言）：
+ *   变异闸对**打在 `prototype/core.js` 上的变异只跑自检**（第四闸只跑 `miniprogram/**` 等文件）
+ *   → 共享层的逻辑若只有第四闸守，**原型侧那份 core.js 的变异会漏网**。
+ * ⚠️ **「每个产出者都必须带 `extracted` 计数」是契约** ——
+ *   少了它，「抽到了但表单里已有值」会被判成「一个都没抽到」→ 谎报「没听出物品信息，请重录」
+ *   （r36 实测的真 bug：规则兜底路径原先不产出计数）。
+ * ===================================================================================== */
+check("r36 · 共享层的抽取器三件套必须守住规格（归一 / 合并 / 分类 + 计数契约）【DoD 106】", () => {
+  // ① **计数契约**：三个产出者（规则兜底 / 大模型归一 / 合并）都必须带 `extracted`
+  const fb = g.parseVoiceText("纯牛奶，生产日期是二零二六年十月二十四日，保质期六个月。");
+  assert(typeof fb.extracted === "number" && fb.extracted === 3,
+    "规则解析器（兜底路径）必须产出 `extracted` 计数（= 3），实得 " + JSON.stringify(fb.extracted));
+  const norm = g.normalizeExtracted({ name:"纯牛奶", prodDate:"2026-10-24", shelfVal:6, shelfUnit:"m" });
+  assert(norm.extracted === 3, "归一器必须产出 `extracted` 计数（= 3），实得 " + JSON.stringify(norm.extracted));
+  const merged = g.mergeExtracted(norm, fb);
+  assert(merged.extracted === 3, "合并器必须产出 `extracted` 计数（= 3），实得 " + JSON.stringify(merged.extracted));
+  // ② 归一：三条底线
+  assert(g.normalizeExtracted({ prodDate:"3026-10-24" }).prod === "",
+    "非法年份（3026）必须留空（底线①：模型说 3026 年不等于 2026 年）");
+  assert(g.normalizeExtracted({ prodDate:"2026-10-24", relative:"还有 3 天" }).prod === "",
+    "相对日期必须留空（底线②：不许交给模型算）");
+  assert(g.normalizeExtracted({ shelfVal:2, shelfUnit:"y", compoundShelf:true }).shelfVal === "",
+    "组合期限必须整组留空（底线③）");
+  // ③ ⚠️ **直填组必须计数** —— 只说了「有效期到 2027 年 3 月 31 号」时，
+  //    若不计数 → 判成「一个都没抽到」→ 谎报「没听出物品信息」（用户会重录一遍）
+  const dir = g.normalizeExtracted({ directDate:"2027-03-31" });
+  assert(dir.extracted === 1,
+    "直填组抽出必须计入 `extracted`（否则「有效期至 X」被判成 not_extracted），实得 " + dir.extracted);
+  // ④ 合并：主路径优先 / 兜底补空 / 大模型不可用时回落
+  const m2 = g.mergeExtracted(g.normalizeExtracted({ name:"伊利纯牛奶" }), fb);
+  assert(m2.name === "伊利纯牛奶", "主路径（大模型）的值必须优先于兜底，实得 " + JSON.stringify(m2.name));
+  assert(m2.prod === "2026-10-24", "主路径没抽到的字段必须用兜底补上，实得 " + JSON.stringify(m2.prod));
+  const m3 = g.mergeExtracted(null, fb);
+  assert(m3.name === "纯牛奶" && m3.extracted === 3,
+    "大模型不可用时必须回落规则解析器（§16.2 #23 已决 A 的「规则保底」），实得 " + JSON.stringify(m3.name));
+  // ⑤ 分类：五类 + 判定方向（**先判「抽到了没」**）
+  assert(g.classifyVoiceResult(fb, ["name","prod"], true) === "filled", "填进去了 → `filled`");
+  assert(g.classifyVoiceResult(fb, [], true) === "no_field",
+    "抽到了字段但一个都填不进去 → `no_field`（**不是** `not_extracted`）");
+  assert(g.classifyVoiceResult({ extracted:0 }, [], true) === "not_extracted",
+    "一个字段都没抽到 → `not_extracted`（不得报 `no_field`）");
+  assert(g.classifyVoiceResult({ extracted:0 }, [], false) === "empty", "上游返回空文本 → `empty`");
+});
+
+/* =====================================================================================
+ * 【DoD 106】示例浮层的「固定文案」必须**三处逐字一致**（PRD ↔ 原型 ↔ 小程序端）（r36）
+ * -------------------------------------------------------------------------------------
+ * ⚠️ **为什么要有这条**：PRD §5.2 F2.7.1 把示例句与三条要点定为「**固定文案，不得改写**」。
+ *   两端各写各的 → 用户照着示例说、识别却抽不出来 → 用户只会认定「这功能坏了」
+ *   （而真正的 bug 在别处，排查成本极高）。
+ * ⚠️ **期望值从 PRD 抽**（不写死任何具体措辞）→ PRD 改了文案，守卫自己会跟着走。
+ * ===================================================================================== */
+check("r36 · 示例浮层的三类示例句与三条要点必须**三处逐字一致**（PRD ↔ 原型 ↔ 小程序端）【DoD 106】", () => {
+  const prd = rd("docs/PRD.md");
+  // ⚠️ **切段必须用「完整标题行」定位** —— `indexOf("**F2.7.1")` 会命中正文里的引用
+  const i0 = prd.indexOf("**F2.7.1 录音前必须先展示示例");
+  const i1 = prd.indexOf("**F2.7.2 录音");
+  assert(i0 >= 0 && i1 > i0, "PRD 必须有 §5.2 F2.7.1 小节（示例浮层）");
+  const sec = prd.slice(i0, i1);
+  const b1 = sec.indexOf("① **示例句");
+  const b2 = sec.indexOf("② **三条语法要点");
+  const b3 = sec.indexOf("③ **「▶ 播放示例」按钮**");
+  assert(b1 >= 0 && b2 > b1 && b3 > b2, "PRD F2.7.1 必须有 ①示例句 / ②三条语法要点 / ③播放示例 三块");
+  // ⚠️ **只取「列表项那一行」上的引号** —— 直接扫全文会把**注释里**的「」也算进来
+  //   （r36 实测：② 块里有 9 处「」，其中 6 处是 r36 注记里的引号 → 误判成「要点不止 3 条」）。
+  // ⚠️ **行首允许有前缀标签**（① 的示例句是「- 生产 + 保质期：「…」」这种写法）。
+  const quotedLines = (t)=>{
+    const out = []; let m;
+    const re = /^\s*-\s+.*?「([^」]+)」\s*$/gm;
+    while ((m = re.exec(t))) out.push(m[1]);
+    return out;
+  };
+  const sents = quotedLines(sec.slice(b1, b2));   // 三类示例句
+  const points = quotedLines(sec.slice(b2, b3));  // 三条语法要点
+  assert(sents.length === 3, "PRD F2.7.1 ① 必须恰好 3 条示例句（覆盖三类），实得 " + sents.length);
+  assert(points.length === 3, "PRD F2.7.1 ② 必须恰好 3 条语法要点，实得 " + points.length);
+  // ② 原型侧：走**真实入口**（handleAction）打开示例浮层 → 去掉标签后逐字比对
+  g.UI.page = "add"; g.UI.editingId = null; g.UI.form = null; g.UI.voice = null;
+  g.renderAdd();
+  g.handleAction("voice-open", { dataset:{} }, {});
+  const modal = doc.getElementById("modal").innerHTML.replace(/<[^>]+>/g, "");
+  g.voiceReset();
+  for (const s of sents)
+    assert(modal.indexOf(s) >= 0, "原型的示例浮层必须**逐字**包含 PRD 的示例句「" + s + "」");
+  for (const p of points)
+    assert(modal.indexOf(p) >= 0, "原型的示例浮层必须**逐字**包含 PRD 的语法要点「" + p + "」");
+  // ③ 小程序端：i18n 的三条示例句 + 三条要点（**逐字相等**，不是「包含」）
+  const i18n = require(path.join(__dirname, "..", "miniprogram", "i18n", "index.js"));
+  const L = i18n.ns("add");
+  for (let i = 0; i < 3; i++){
+    assert(L["voiceExample" + (i + 1)] === sents[i],
+      "小程序端 i18n 的 voiceExample" + (i + 1) + " 必须**逐字等于** PRD 的第 " + (i + 1) + " 条示例句；实得 " +
+      JSON.stringify(L["voiceExample" + (i + 1)]));
+    assert(L["voicePoint" + (i + 1)] === points[i],
+      "小程序端 i18n 的 voicePoint" + (i + 1) + " 必须**逐字等于** PRD 的第 " + (i + 1) + " 条语法要点；实得 " +
+      JSON.stringify(L["voicePoint" + (i + 1)]));
+  }
+});
+
+/* =====================================================================================
+ * 【DoD 106】原型侧的结果分类必须是**五类**（r36）
+ * -------------------------------------------------------------------------------------
+ * ⚠️ **为什么原型也要守**：原型是给人看走查的「模拟识别」——
+ *   它要是还按旧的**三值判定**（filled / no_field / empty）走，
+ *   走查时看到的现象与真机**不一样** → 走查结论作废。
+ * ⚠️ **`not_extracted` 不得落进「没听清」**：识别是成功的（听到了话），
+ *   说「没听清」是**谎报失败** → 用户以为要重录一遍 → 功能看起来「成功」但字段是空的。
+ * ===================================================================================== */
+check("r36 · 原型侧的结果分类必须是**五类**（`not_extracted` 不得落进「没听清」）【DoD 106】", () => {
+  const base = () => ({ cat:"", name:"", prod:"", shelfVal:"", shelfUnit:"m", openDate:"", openVal:"",
+                        openUnit:"m", note:"", mode:"shelf", errors:{}, fromVoice:{} });
+  const voice = { stage:"recognizing", exampleShown:true, skippedExample:false, text:"", parsed:null,
+                  filled:0, seconds:1, startedAt:Date.now(), result:"" };
+  // ① 表单空 → 抽到并填入 → `filled`
+  g.UI.form = base(); g.UI.voice = Object.assign({}, voice);
+  const r1 = g.voiceApplyRecognition(g.VOICE_SAMPLE_ASR);
+  assert(r1.result === "filled", "原型：抽到并填入 → `filled`，实得 " + r1.result);
+  // ② 表单已满 → **抽到了但没填进去** → `no_field`（不是 `not_extracted`）
+  const f2 = base(); f2.name = "手写"; f2.prod = "2026-10-01"; f2.shelfVal = 6; f2.shelfUnit = "m";
+  g.UI.form = f2; g.UI.voice = Object.assign({}, voice);
+  const r2 = g.voiceApplyRecognition(g.VOICE_SAMPLE_ASR);
+  assert(r2.result === "no_field",
+    "原型：抽到了字段但表单里已有 → `no_field`（**不是** `not_extracted`），实得 " + r2.result);
+  // ③ **一个字段都没抽到** → `not_extracted`
+  //    ⚠️ 样本「2026年10月1日」：日期没有关键词前缀 → 不分配到任何组；片段全是数字 → 不是名称 → 抽到 0 个字段
+  g.UI.form = base(); g.UI.voice = Object.assign({}, voice);
+  const r3 = g.voiceApplyRecognition("2026年10月1日");
+  assert(r3.result === "not_extracted",
+    "原型：一个字段都没抽到 → `not_extracted`（**不得**是 `no_field` / `empty`），实得 " + r3.result);
+  // ④ 空文本 → `empty`（没听清）
+  g.UI.form = base(); g.UI.voice = Object.assign({}, voice);
+  const r4 = g.voiceApplyRecognition("");
+  assert(r4.result === "empty", "原型：上游返回空文本 → `empty`，实得 " + r4.result);
+  g.UI.form = null; g.UI.voice = null;
+});
+
+check("DoD 逐条对账（**运行时登记 + 上界从 PRD 解析**）：每条都已登记，且至少有一条成功断言", () => {  // ⚠️ 此前是对整个文件做「标记字符串」子串扫描 —— 标记留在注释里（变异 M7）、
+  // 断言体被掏空（变异 M3）都照样绿。现在改为**运行时登记**：只有真正跑过的断言才进表。
+  // ⚠️ 上界**不得硬编码** —— 写死 51 时 PRD 加一条 DoD 52 就静默漏掉（同一个坑复发过两次），
+  // 必须从 PRD §13 的文本里解析出最大编号。
+  const prd = fs.readFileSync(path.join(__dirname, "..", "docs", "PRD.md"), "utf8");
+  const sec13 = prd.slice(prd.indexOf("## 13."), prd.indexOf("## 14."));
+  const nums = [...sec13.matchAll(/^(\d+)\.\s/gm)].map(m => parseInt(m[1], 10));
+  assert(nums.length > 0, "未能从 PRD §13 解析出 DoD 编号");
+  const max = Math.max.apply(null, nums);
+  assert(nums.length === max, "§13 的 DoD 编号应连续 1.." + max + "，实际 " + nums.length + " 条");
+  const MANUAL = [33, 34, 47];   // 真机走查 / iOS 推送降级 / 小程序端首帧加载态 —— 只能人工验收
+  const gaps = coverageGaps(REG, max, MANUAL);
+  const miss = gaps.miss, weak = gaps.weak;
+  assert(miss.length === 0, "这些 DoD 在运行时没有登记（标记可能只存在于注释里）：" + miss.join(", "));
+  assert(weak.length === 0, "这些 DoD 在运行时登记过、但零条断言成功执行（断言体可能恒真或未被触达）：" + weak.join(", "));
+  // ⚠️ 运行时登记防不住**恒真断言**（掏空成 assert(true) 仍计数 1）→ 直接禁止这种形态出现在自检里
+  const self = fs.readFileSync(__filename, "utf8");
+  // ⚠️ 必须**逐行剥掉注释与字符串**再匹配 ——
+  //   否则这条检查会扫到**它自己**：上面的注释里写了 assert(true)、断言 message 里也写着 assert(true)，
+  //   自己把自己判红（实测 3 处，全部是假阳性）。这类「检查器自指」是最容易被误当成真缺陷的一类假红。
+  // ⚠️ 必须**整段剥注释**（含跨行块注释）—— 逐行判「是否整行注释」会漏掉块注释中间那几行：
+  //    `/* … */` 包住的 assert(true) 会被当成真代码 → 假红。
+  // ⚠️ 正则必须容许**多余的括号** —— assert((true)) / assert( ( true ) ) 同样是恒真，
+  //    原正则 `assert\(\s*(true|1)\b` 把它们全放了过去（测试官 🔴-2）。
+  const taut = findTautAssertions(self);
+  assert(taut.length === 0, "自检里不得出现恒真断言 assert(true) / assert(1) / assert((true))，行号：" + taut.join(","));
+});
 
 console.log("\n" + "=".repeat(46));
 if (failures.length){

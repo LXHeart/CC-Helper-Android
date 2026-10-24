@@ -1,0 +1,21 @@
+{
+  "name": "cc-helper",
+  "version": "1.0.0",
+  "private": true,
+  "description": "CC Helper —— 工具箱 + 保质期管家（微信小程序）",
+  "scripts": {
+    "test": "node --test \"miniprogram/tests/*.test.js\"",
+    "test:l1": "node --test \"miniprogram/tests/*.test.js\"",
+    "check": "node tools/selfcheck.js && node tools/mutation-check.js && node tools/dod_coverage_check.js && node tools/minicheck.js",
+    "check:miniprogram": "node tools/minicheck.js",
+    "check:mutation": "node tools/mutation-check.js",
+    "check:l2": "node tools/l2-smoke.js",
+    "check:l2:env": "node tools/l2-smoke.js --check-only"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "devDependencies": {
+    "miniprogram-automator": "^0.13.0"
+  }
+}

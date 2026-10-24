@@ -258,6 +258,11 @@ body{
 
 /* ---------- 表单 ---------- */
 .formcard{background:var(--surface);border-radius:18px;overflow:hidden;box-shadow:var(--shadow);margin:0 20px 16px}
+/* ⚠️ **这里必须用 `--line-input`（不是 `--line`）**（§8.1 受管描边表）：
+   「表单输入框下划线」= **必须 ≥ 3:1** 的受管项（原值 #EEF2EF = 1.13 → 改 #7D9B8B = 3.03）；
+   `.row` 的下边框就是这条下划线（表单里唯一的横向分隔线）→ 属受管项。
+   ⚠️ r29 曾一度改成 `--line`（把「行分割线」误当成装饰性分隔线）→ 被描边闸当场判红 → 已撤回。
+   **别把 §8.1 里「装饰性行分割线用 --line」那句套到 `.row` 上**：装饰性分割线另有其物（列表分隔线等）。 */
 .row{padding:15px 18px;border-bottom:1px solid var(--line-input);display:flex;align-items:center;gap:12px}
 .row:last-child{border-bottom:none}
 .row .lab{font-size:15.5px;font-weight:600;flex:0 0 auto;min-width:76px}
@@ -368,6 +373,7 @@ body{
 }
 
 /* ---------- 详情 ---------- */
+.expiryfull{font-size:13px;color:var(--text-sub);margin:6px 0 0}
 .detailcard{
   background:var(--surface);border-radius:24px;margin:0 20px 18px;padding:26px 20px 22px;text-align:center;
   box-shadow:var(--shadow);
@@ -560,7 +566,8 @@ const ICON = {
   checkBig:'<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8.2 12.2 2.6 2.6 5-5.2"/></svg>',
   wallet:'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7.6A2.6 2.6 0 0 1 5.6 5H18a2 2 0 0 1 2 2v.8"/><path d="M3 7.6V17a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-2.6"/><path d="M21 9.6h-4.2a2.4 2.4 0 0 0 0 4.8H21a1 1 0 0 0 1-1v-2.8a1 1 0 0 0-1-1Z"/></svg>',
   hourglass:'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 3h11M6.5 21h11"/><path d="M7.6 3v3c0 2 4.4 4.4 4.4 5.8 0-1.4 4.4-3.8 4.4-5.8V3"/><path d="M7.6 21v-3c0-2 4.4-4.4 4.4-5.8 0 1.4 4.4 3.8 4.4 5.8v3"/></svg>',
-  mic:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>'
+  mic:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>',
+  cam:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5A1.5 1.5 0 0 1 4.5 7h2.2l1.2-2h8.2l1.2 2h2.2A1.5 1.5 0 0 1 21 8.5v9A1.5 1.5 0 0 1 19.5 19h-15A1.5 1.5 0 0 1 3 17.5Z"/><circle cx="12" cy="13" r="3.4"/></svg>'
 };
 
 /* ==================== 工具注册表（PRD §4.4.1）====================
@@ -625,21 +632,50 @@ function track(name, data, opts){
   //   「临时放开开关再改回来」的旁路实现，会让上报瞬间 `DB.analytics === true`，
   //   而上报结束后的最终值是用户刚选的那个 → **两者必须相等**。
   //   这条观测**与对象身份无关**（每次都读当前 DB）→ 整体替换 DB 也抓得住。
+  // ⚠️ **r30：白名单是共享层的单一事实源**（`core.js` 的 `TRACK_ALLOWED` / `TRACK_ENUMS`）——
+  //   原型此前**没有**这层运行时守卫，只靠人工核过 21 个调用点 → 新增调用点可能夹带用户自填内容而不被发现。
+  //   → 现在与小程序端**同一张表、同一套规则**（DoD 102）：
+  //     ① 未在 §12 登记的**事件** → 不发（防止拼错事件名静默出网）；
+  //     ② 字段名不在白名单 → **丢弃**；③ 布尔 → 字符型；④ `null`/`undefined` → 不报该字段；
+  //     ⑤ 枚举字段的值不在闭集内 → **丢弃该字段**。
+  const allow = TRACK_ALLOWED[name];
+  if (!allow) return false;              // 未登记的事件 → 不发
+  // ⚠️ `TRACK_OBS` 记录的是「**实际发出**的上报」→ 必须在「未登记事件不发」这道门**之后**才记，
+  //   否则未登记事件也会留一条观测 → 判据会读到一条根本没发出去的上报。
   TRACK_OBS.push({ name: name, analytics: DB ? DB.analytics : undefined });
-  const payload = Object.assign({
+  const payload = {
     session_id: SESSION_ID,
     device_id: devId,   // ⚠️ 禁上报 null（后台属性类型只有字符/整数，§12）
     item_count: DB ? DB.items.filter(x => x.demo !== true).length : 0   // 剔除 demo（§1.5 北极星口径）
-  }, data || {});
+  };
+  const src = data || {};
+  for (const key in src){
+    if (!Object.prototype.hasOwnProperty.call(src, key)) continue;
+    if (key === "session_id" || key === "device_id" || key === "item_count") continue;  // meta 字段不被调用方覆盖
+    if (allow.indexOf(key) < 0) continue;            // ⚠️ 不在白名单 → 丢弃
+    const v = src[key];
+    if (v === null || v === undefined) continue;       // ⚠️ 禁止上报 null → 不报该字段
+    if (typeof v === "boolean"){ payload[key] = v ? "true" : "false"; continue; }   // 布尔 → 字符型
+    const enumKey = name + "." + key;
+    if (TRACK_ENUMS[enumKey]){
+      if (TRACK_ENUMS[enumKey].indexOf(v) < 0) continue;   // ⚠️ 枚举闭集外 → 丢弃该字段
+      payload[key] = String(v);
+      continue;
+    }
+    if (typeof v === "number"){ payload[key] = v; continue; }
+    payload[key] = String(v);        // 分类 ID / 物品 ID（系统生成、不含用户自填内容）
+  }
   // ⚠️ `analytics_toggle`（「我关掉了」这条）**不得带台账件数** ——
   //   否则「关闭后不再上报台账件数」这句对外承诺是**假的**：
   //   **关闭这一次恰恰报了台账件数**。
   //   排除一台设备只需要 `device_id`（§12 的事件表里 analytics_toggle 也只列了 enabled）。
   if (opts && opts.omitItemCount) delete payload.item_count;
   EVENT_LOG.push(Object.assign({ name:name, ts:Date.now() }, payload));
+  // ⚠️ **r30：返回值与小程序端一致**（是否真的发了）—— 两端 `track()` 的契约必须一样。
   // ⚠️ `wx.reportEvent` 无 success/fail/complete 回调（fire-and-forget，失败零通知）——
   // 这个 try/catch 只挡得住「接口不存在 / 基础库过低」，**挡不住真实上报失败**（§12）
   try{ if (typeof wx !== "undefined" && wx && wx.reportEvent) wx.reportEvent(name, payload); }catch(e){}
+  return true;      // ⚠️ r30：与小程序端一致 —— 返回「是否真的发了」
 }
 /**
  * 临期阈值的**可选闭集**（§6.2 / §16.2 #1 / DoD 79）：只有这四个值合法。
@@ -931,7 +967,20 @@ const UI = { page:"home", catFilter:"all", statusFilter:"all", editingId:null, f
              /* 语音录入状态机（PRD §5.2 F2.7）：
                 stage: null | "example"(示例浮层) | "recording"(录音) | "recognizing"(识别中) | "done"(结果)
                 exampleShown: **只有真的把示例画出来过**才为 true —— 录音态的前置闸门（DoD 73）。 */
-             voice:null };
+             voice:null,
+             /* 图片识别状态机（PRD §5.2 F2.8 · r27）：
+                stage: null | "recognizing"(识别中) | "done"(结果)
+                ⚠️ **不设「先展示示例」硬前置**（与语音刻意不同）：语音的示例是**句式说明书**，
+                   图片识别的失败是「没拍到 / 拍糊」→ 一句示例浮层**不增加任何信息量**。 */
+             ocr:null,
+             /* 当前自动填入的来源："voice" | "ocr" | ""（PRD §5.2 F2.8.3）
+                ⚠️ **来源是「这一次动作」的属性，不是字段的属性** → 由页面层记录，
+                   **不进 L1 解析器**（`applyVoiceToForm` 不管来源，只管「只填空字段」）。 */
+             recogSource:"",
+             /* 识别密钥（设置页自配，PRD §5.5 / §14.6）——
+                ⚠️ 原型**只存内存**：不落盘、不联网、**不存真密钥**（评审包里绝不能有密钥）。
+                `aiKey` = 已保存的 key（**只显示掩码**）；`aiKeyDraft` = 输入框里正在敲的（**未保存**）。 */
+             aiKey:"", aiKeyDraft:"" };
 
 const VP = document.getElementById("viewport");
 const TAB = document.getElementById("tabbar-slot");
@@ -1028,7 +1077,12 @@ function enterExpiryTool(){
     toast("「" + f0.name + "」已过期" + (freshFinals.length > 1 ? "，另有 " + (freshFinals.length - 1) + " 件也已过期" : ""));
   } else if (freshAlerts.length && DB.notify && !inDND()){
     const hasExpired = freshAlerts.some(f=>f.status === "expired");
-    toast(freshAlerts.length + " 件物品" + (hasExpired ? "已过期或即将到期" : "即将到期") + "，点右上角铃铛查看");
+    // ⚠️ **一次最多聚合 5 条**（§10.2）—— 载入 45 件示例数据后会一次弹「22 件物品…」→
+    //   用户只看到一个吓人的大数字、不知道要点哪里；**超出的部分进提醒中心**（那里本来就全量渲染）。
+    const shownAlerts = Math.min(freshAlerts.length, 5);
+    const moreAlerts = freshAlerts.length - shownAlerts;
+    toast(shownAlerts + " 件物品" + (hasExpired ? "已过期或即将到期" : "即将到期")
+          + (moreAlerts > 0 ? ("，另有 " + moreAlerts + " 件在提醒中心") : "") + "，点右上角铃铛查看");
   }
 }
 
@@ -1180,7 +1234,9 @@ function toggleCalendar(target){
  * ⚠️ **只填能确定的字段**：解析不出就留空，**不猜**（§16.1「到期日算错比不录入更糟」）。
  * ⚠️ **无关键词的裸日期不分配**：说了日期但没说「生产日期 / 开封日期」→ 两个组都不填（不猜）。
  */
-const VOICE_EXAMPLE_TEXT = "纯牛奶，生产日期是 2026 年 10 月 1 日，保质期 6 个月";
+const VOICE_EXAMPLE_TEXT = "纯牛奶，生产日期是 2026 年 10 月 1 日，保质期 6 个月。"
+  + "这瓶面霜，10 月 1 号开封的，开封后还能用 12 个月。"
+  + "牛奶，有效期到 2027 年 3 月 31 号。";
 /** 原型的「模拟识别结果」= §14.6 实测拿到的**真实 ASR 转写**（含中文数字，与真机行为一致） */
 const VOICE_SAMPLE_ASR   = "纯牛奶，生产日期是二零二六年十月一日，保质期六个月。";
 
@@ -1232,13 +1288,19 @@ function voiceStartRecording(skipped){
  */
 function voiceApplyRecognition(text){
   const s = UI.voice;
+  // ⚠️ **原型是模拟识别（不联网）** → 只走**规则兜底**那条路径（§16.2 #23 已决 A 的兜底侧）；
+  //   真机的主路径是大模型语义抽取（`miniprogram/utils/ai.js` 的 `extract`）。
   const parsed = parseVoiceText(text);
   const filled = applyVoiceToForm(UI.form, parsed);
-  // ⚠️ **三种结果必须分清**（PRD §5.2 F2.7.4 ④）：
-  //   `filled`（填了 ≥1 项）/ `no_field`（识别成功但表单相应字段已有值）/ `empty`（没听清）
-  //   → 「识别成功但没填进去」**不等于**「没听清」：谎报失败会让用户以为要重录一遍。
-  const result = filled.length ? "filled" : (text ? "no_field" : "empty");
+  // ⚠️ **五类结果必须分清**（PRD §5.2 F2.7.3 · r36）：
+  //   `filled`（填了 ≥1 项）/ `no_field`（**抽到了**但表单相应字段已有值）/
+  //   `not_extracted`（**一个都没抽到**）/ `empty`（没听清）/ `error`（失败）。
+  //   → 「识别成功但没填进去」**不等于**「没听清」，也**不等于**「没抽到」：
+  //   谎报失败会让用户以为要重录一遍；对没抽到的说「表单里已经有了」同样是谎报。
+  //   ⚠️ **分类由共享层判定**（`classifyVoiceResult`）→ 原型与小程序端**同一份实现**。
+  const result = classifyVoiceResult(parsed, filled, !!text);
   if (s){ s.stage = "done"; s.text = text; s.parsed = parsed; s.filled = filled.length; s.result = result; }
+  UI.recogSource = "voice";                        // ← 字段旁标「来自语音」
   track("voice_result", {
     result: result,
     text_len: (text || "").length,                  // ⚠️ **只报长度，绝不报文本**（§12 白名单）
@@ -1256,7 +1318,8 @@ function voiceStopRecording(){
   v.source = "simulate";
   renderVoiceSheet();
   // ⚠️ 原型是**模拟识别**：用的是 §14.6 实测的真实 ASR 转写样本；
-  //   小程序端换成「音频 → 云函数 → MiniMax ASR」，**示例句与解析规则不变**（§14.4）。
+  //   小程序端是「**设备直连 MiniMax ASR**」（r27 零云函数）+「**大模型语义抽取**」（r36 已决 A），
+  //   **示例句与抽取规则不变**（§14.4）。
   setTimeout(()=>{
     if (!UI.voice || UI.voice.stage !== "recognizing") return;
     voiceApplyRecognition(VOICE_SAMPLE_ASR);
@@ -1269,13 +1332,17 @@ function renderVoiceSheet(){
   if (v.stage === "example"){
     // ⚠️ **只有真的把示例画出来**，才认为「用户看过示例」
     v.exampleShown = true;
-    openModal(`<h3>录之前，先看一句示例</h3>
-      <p>照着这句话说，识别最准；说不全也没关系，只说名称就行。</p>
-      <div class="voicecard"><div class="said">「纯牛奶，<b>生产日期</b>是 2026 年 10 月 1 日，<b>保质期</b> 6 个月」</div></div>
+    openModal(`<h3>录之前，先看几句示例</h3>
+      <p><b>可以照着说，也可以用自己的话说</b> —— 说清是什么东西、怎么算到期就行。</p>
+      <div class="voicecard">
+        <div class="said">「纯牛奶，<b>生产日期</b>是 2026 年 10 月 1 日，<b>保质期</b> 6 个月」</div>
+        <div class="said">「这瓶面霜，10 月 1 号<b>开封</b>的，<b>开封后</b>还能用 12 个月」</div>
+        <div class="said">「牛奶，<b>有效期到</b> 2027 年 3 月 31 号」</div>
+      </div>
       <ul class="voicepts">
-        <li>名称 + <b>生产日期</b> + <b>保质期</b>（数字 + 年 / 月 / 天）</li>
-        <li>也可以说 <b>开封日期</b> + <b>开封后期限</b>（化妆品、护肤品）</li>
-        <li>说不全没关系：<b>只说名称也行</b>，日期和保质期可以之后手填</li>
+        <li><b>说清是什么东西</b> + 怎么算到期（生产 / 开封 / 有效期至，说法不限）</li>
+        <li><b>可以照着说，也可以用自己的话说</b> —— 不用逐字照念</li>
+        <li>说不全没关系：<b>只说名称也行</b>，日期和期限可以之后手填</li>
       </ul>
       <button class="m-play" data-act="voice-play">▶ 播放示例</button>
       <div class="acts"><button class="m-cancel" data-act="voice-skip">跳过示例，直接录</button><button class="m-ok" data-act="voice-start">开始录音</button></div>`);
@@ -1303,18 +1370,111 @@ function renderVoiceSheet(){
     const msg = compound
       ? ((v.result === "filled" ? ("已填入 " + n + " 项。") : "")
          + "检测到组合期限（如「两年三个月」）：v1.0 不自动换算 → 已留空，请手填。")
-      : ((v.result === "filled") ? ("已填入 " + n + " 项，未识别到的字段请手填。")
-         : ((v.result === "no_field") ? "识别到的内容表单里已经有了，请核对后手填剩下的字段。"
-                                     : "没听清，请手填。"));
-    openModal(`<h3>${(v.result === "empty") ? "没听清" : "识别完成"}</h3>
+      // ⚠️ **三种结果的提示语逐字照抄 PRD §5.2 F2.7.4 ④**（写死的规格，不是各端自拟）：
+      //   filled  → 「已填入 N 项，未识别到的字段请手填」
+      //   no_field→ 「识别到的内容表单里已经有了，请核对」（**识别是成功的**，不得说成「没听清」）
+      //   empty   → 「没听清，请手填」
+      //   error   → 「识别失败，请手填」（PRD 要求区分「没听清」与「识别失败」，此前都落到同一句）
+      : ((v.result === "filled") ? ("已填入 " + n + " 项，未识别到的字段请手填")
+         : ((v.result === "no_field") ? "识别到的内容表单里已经有了，请核对"
+         : ((v.result === "not_extracted") ? "没听出物品信息，请换个说法或手填"
+         : ((v.result === "error") ? "识别失败，请手填"
+                                    : "没听清，请手填"))));
+    openModal(`<h3>${(v.result === "empty") ? "没听清" : (v.result === "error") ? "识别失败" : "识别完成"}</h3>
       <div class="voiceheard">听到：${escapeHTML(v.text || "（没听清）")}</div>
       <p>${msg}</p>
-      ${(v.source === "simulate") ? '<p class="voicehint">⚠️ 这是**模拟识别**的结果 —— 原型**不录音、不联网**（真机端由云函数转发 ASR，见 §14.6）；这段话不是你说的。</p>' : ""}
+      ${(v.source === "simulate") ? '<p class="voicehint">⚠️ 这是**模拟识别**的结果 —— 原型**不录音、不联网**（真机端由设备直连 MiniMax ASR，见 §14.6）；这段话不是你说的。</p>' : ""}
       <div class="acts"><button class="m-cancel" data-act="voice-again">再录一次</button><button class="m-ok" data-act="voice-done">知道了</button></div>`);
     return;
   }
   closeModal();
 }
+/* ==================== 图片识别 / OCR（PRD §5.2 F2.8 · r27）====================
+ * ⚠️ **原型不联网** → 图片识别是**模拟**的：用 §14.6 实测拿到的**真实 M3.1-Flash 识别输出**当样本。
+ * ⚠️ **与语音的两处刻意差异**（别照抄语音）：
+ *   ① **不设「先展示示例」硬前置浮层** —— 语音的示例是**句式说明书**（用户照着念才抽得出字段），
+ *      图片识别的失败模式是「**没拍到 / 拍糊**」→ 一句示例浮层**不增加任何信息量**
+ *      → 改为添加页入口下方**常驻一行说明**。
+ *   ② **文字来源是「包装上印的字」** → 文本里混着规格、产地、配料等无关行
+ *      → 名称抽取必须排除规格类片段（`core.js` §5.2 F2.8.3 ④）。
+ * ⚠️ **抽取器与语音共用**（§5.2 F2.8.3 / §16.2 #23 已决 A · r36）——
+ *   图片只负责「图 → 文字」，**字段抽取走同一个入口**（大模型语义抽取 + 规则解析器保底）；
+ *   原型不联网 → 这里只演示**规则兜底**那条路径。
+ */
+const OCR_SAMPLE_TEXT = "纯牛奶\n生产日期：2026年10月1日\n保质期：6个月\n净含量：250mL";
+function ocrReset(){ UI.ocr = null; }
+/** 打开图片识别（原型：直接进「识别中」；真机端是「选图 → 压缩 → 直连 M3.1-Flash」）。 */
+function ocrOpen(){
+  UI.ocr = { stage:"recognizing", text:"", parsed:null, filled:0, result:"", source:"simulate" };
+  renderOcrSheet();
+  // ⚠️ 原型是**模拟识别**：用的是 §14.6 实测的真实识别输出样本；
+  //   小程序端换成「设备直连 MiniMax M3.1-Flash」，**示例与解析规则不变**（§14.4）。
+  setTimeout(()=>{
+    if(!UI.ocr || UI.ocr.stage !== "recognizing") return;
+    ocrApplyRecognition(OCR_SAMPLE_TEXT);
+    renderOcrSheet();
+  }, 700);
+}
+/**
+ * 识别完成后的处理：**解析 → 回填 → 上报**（与语音同构，只是来源标记不同）。
+ * ⚠️ 抽成独立函数（不写在 setTimeout 回调里）—— 自检要能**同步**调用它验「只填空字段」「只报长度与枚举」（DoD 99）。
+ */
+function ocrApplyRecognition(text){
+  // ⚠️ **五类判定**（r36）—— 与语音**同一份实现**（共享层 `classifyVoiceResult`）
+  const parsed = parseVoiceText(text);
+  const filled = applyVoiceToForm(UI.form, parsed);
+  const result = classifyVoiceResult(parsed, filled, !!text);
+  if(UI.ocr){ UI.ocr.stage="done"; UI.ocr.text=text; UI.ocr.parsed=parsed; UI.ocr.filled=filled.length; UI.ocr.result=result; }
+  UI.recogSource = "ocr";                       // ← 字段旁改标「来自图片」
+  track("ocr_result", {
+    result: result,
+    text_len: (text || "").length,               // ⚠️ **只报长度，绝不报文本**（§12 白名单）
+    filled: filled.length
+  });
+  return { parsed: parsed, filled: filled, result: result };
+}
+function renderOcrSheet(){
+  const o = UI.ocr;
+  if(!o){ closeModal(); return; }
+  if(o.stage === "recognizing"){
+    openModal(`<h3>识别中…</h3><div class="wave"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <p class="voicehint">正在把包装上的字转成文字</p>`);
+    return;
+  }
+  if(o.stage === "done"){
+    const n = o.filled;
+    // ⚠️ **组合期限要单独说**（同 §5.2 F2.7.4）：留空**不是**「没识别出」，也不是「表单里已经有了」
+    const compound = !!(o.parsed && (o.parsed.compoundShelf || o.parsed.compoundOpen));
+    const msg = compound
+      ? ((o.result === "filled" ? ("已填入 " + n + " 项。") : "")
+         + "检测到组合期限（如「两年三个月」）：v1.0 不自动换算 → 已留空，请手填。")
+      : ((o.result === "filled") ? ("已填入 " + n + " 项，未识别到的字段请手填")
+         : ((o.result === "no_field") ? "识别到的内容表单里已经有了，请核对"
+         : ((o.result === "not_extracted") ? "没读出包装上的保质期信息，请手填"
+         : ((o.result === "error") ? "识别失败，请手填"
+                                    : "没识别出文字，请手填"))));
+    openModal(`<h3>${(o.result === "empty") ? "没识别出文字" : (o.result === "error") ? "识别失败" : "识别完成"}</h3>
+      <div class="voiceheard">读到：${escapeHTML((o.text || "").replace(/\n/g, "<br>"))}</div>
+      <p>${msg}</p>
+      ${(o.source === "simulate") ? '<p class="voicehint">⚠️ 这是**模拟识别**的结果 —— 原型**不联网**（真机端由设备直连 MiniMax M3.1-Flash，见 §14.6）；这段字不是包装上印的。</p>' : ""}
+      <div class="acts"><button class="m-cancel" data-act="ocr-again">再拍一张</button><button class="m-ok" data-act="ocr-done">知道了</button></div>`);
+    return;
+  }
+  closeModal();
+}
+
+/** 密钥掩码（PRD §5.5 / §14.6）—— **只显示末尾 4 位，绝不明文回显**（DoD 98）。 */
+function maskKey(k){
+  if(!k) return "";
+  const tail = k.slice(-4);
+  return "sk-••••••" + tail;
+}
+/** 自动填入的来源标记（PRD §5.2 F2.8.3）—— 语音填的标「来自语音」，图片填的标「来自图片」。 */
+function fromTag(f, key){
+  if(!(f && f.fromVoice && f.fromVoice[key])) return "";
+  return `<span class="fromvoice">${UI.recogSource === "ocr" ? "来自图片" : "来自语音"}</span>`;
+}
+
 function renderAdd(){
   const f = UI.form || (UI.form = blankForm());
   const editing = !!UI.editingId;
@@ -1331,7 +1491,7 @@ function renderAdd(){
         <div class="val">
           <button class="datebtn ${f.prod?"":"placeholder"}" data-act="prod-cal">${f.prod ? f.prod : "请选择生产日期"}</button>
           ${ICON.cal}
-          ${f.fromVoice && f.fromVoice.prod ? `<span class="fromvoice">来自语音</span>` : ""}
+          ${fromTag(f, "prod")}
         </div>
       </div>
       ${UI.calOpen === "prod" ? calendarHTML("prod", f.prod) : ""}
@@ -1341,7 +1501,7 @@ function renderAdd(){
         <div class="val">
           <input type="number" id="shelfInput" placeholder="请输入" value="${f.shelfVal}" min="1" max="9999" step="1" style="width:70px">
           <div class="seg">${unitSeg}</div>
-          ${f.fromVoice && f.fromVoice.shelf ? `<span class="fromvoice">来自语音</span>` : ""}
+          ${fromTag(f, "shelf")}
         </div>
       </div>
       ${f.lastShelfText && !f.shelfVal ? `<button class="hintlink" data-act="use-last-shelf">${f.lastShelfText}</button>` : ""}
@@ -1352,7 +1512,7 @@ function renderAdd(){
         <div class="val">
           <button class="datebtn ${f.openDate?"":"placeholder"}" data-act="open-cal">${f.openDate ? f.openDate : "请选择开封日期"}</button>
           ${ICON.cal}
-          ${f.fromVoice && f.fromVoice.openDate ? `<span class="fromvoice">来自语音</span>` : ""}
+          ${fromTag(f, "openDate")}
         </div>
       </div>
       ${UI.calOpen === "openDate" ? calendarHTML("openDate", f.openDate) : ""}
@@ -1362,7 +1522,7 @@ function renderAdd(){
           <div class="seg">
             <button class="${f.openUnit==="m"?"on":""}" data-act="open-unit" data-u="m">月</button>
             <button class="${f.openUnit==="d"?"on":""}" data-act="open-unit" data-u="d">天</button>
-            ${f.fromVoice && f.fromVoice.openVal ? `<span class="fromvoice">来自语音</span>` : ""}
+            ${fromTag(f, "openVal")}
           </div>
         </div></div>
       ${f.errors.open ? `<div class="err show">${f.errors.open}</div>` : ""}`;
@@ -1394,16 +1554,23 @@ function renderAdd(){
         <button class="${f.mode==="open"?"on":""}" data-act="form-mode" data-mode="open">按开封日期</button>
         <button class="${f.mode==="direct"?"on":""}" data-act="form-mode" data-mode="direct">直填到期日</button>
       </div>
+      <!-- ⚠️ **多组同填提示行**（§5.2 F2.4 写死：多组同填时默认落在「按生产日期」→
+           用户看不到自己填过的开封/直填组 → 必须有一行 12px 灰字告诉他「切换录入方式可查看/修改」）。
+           此前原型**完全没有这一行**（小程序端有）→ 两端不一致。r29 补上。 -->
+      ${UI.multiGroup ? `<div style="font-size:12px;color:var(--text-sub);padding:0 18px 8px">该物品同时填写了开封/直填信息，切换录入方式可查看/修改</div>` : ""}
       <div class="row ${f.errors.name?"active":""}">
         <div class="lab">物品名称<span class="req">*</span></div>
         <div class="val"><input type="text" id="nameInput" placeholder="例如：纯牛奶、保湿面霜" value="${escapeHTML(f.name)}" maxlength="30">
-          ${f.fromVoice && f.fromVoice.name ? `<span class="fromvoice">来自语音</span>` : ""}</div>
+          ${fromTag(f, "name")}</div>
       </div>
       ${f.errors.name ? `<div class="err show">${f.errors.name}</div>` : ""}
       ${f.mode === "open" ? openRows : f.mode === "direct" ? directRows : shelfRows}
     </div>
     ${(!editing) ? `<button class="voiceentry" data-act="voice-open">${ICON.mic}<span>语音录入（可选）</span><span class="vs">说一句话填好名称和日期</span></button>` : ""}
-    <button class="btn-primary" data-act="save">${editing?"保存修改":"保存物品"}</button>
+    ${(!editing) ? `<button class="voiceentry" data-act="ocr-open">${ICON.cam}<span>图片识别（可选）</span><span class="vs">拍包装上的生产日期和保质期</span></button>` : ""}
+    <!-- ⚠️ **未选分类时置灰**（§5.2 F2.2）—— 此前从不置灰，点了才弹「请选择物品分类」；
+         校验仍保留在 doSave() 里（防导入 / 其他调用路径绕过）。r29 修正。 -->
+    <button class="btn-primary" data-act="save" ${f.cat?"":"disabled"}>${editing?"保存修改":"保存物品"}</button>
     ${(!editing && DB.continuousMode !== false) ? `<button class="btn-wide" data-act="finish-batch">完成并返回首页</button>` : ""}`;
   // 添加/编辑页不渲染 TabBar：中央 FAB 与已填表单同屏时会静默清空表单，
   // 且 PRD §8.3 的添加页布局图本就没有 TabBar。
@@ -1433,6 +1600,9 @@ function renderDetail(id){
         </div>
       </div>
       ${statusBadge(it.status)}
+      <!-- ⚠️ **到期日全称**（§5.3：「再下方一行到期日全称（例：2027-04-18 到期）」）——
+           此前只在下方信息列表里出现日期（且不带「到期」二字）→ 主卡缺这一行。r29 补上。 -->
+      <p class="expiryfull">${it.expiryISO ? escapeHTML(it.expiryISO) + " 到期" : "日期无效"}</p>
       <p style="font-size:19px;font-weight:700;margin:14px 0 4px">${escapeHTML(it.name)}</p>
       <p style="font-size:13px;color:var(--text-sub);margin:0">${escapeHTML(it.catName)}</p>
       <div class="metaline">
@@ -1484,6 +1654,15 @@ function renderSettings(){
       <div class="setrow"><div class="t"><div class="n">连续录入模式</div><div class="d">${DB.continuousMode!==false?"开启：保存后停留在添加页，直接录下一件":"关闭：保存后回到首页"}</div></div>
         <button class="switch ${DB.continuousMode!==false?"on":""}" data-act="toggle-continuous"><i></i></button></div>
     </div>
+    <div class="sectitle">AI 能力</div>
+    <div class="setgroup">
+      <div class="setrow stack">
+        <div class="t"><div class="n">识别密钥（语音 + 图片识别共用）</div><div class="d">${UI.aiKey ? "已配置（" + maskKey(UI.aiKey) + "）· 语音与图片识别可用" : "未配置 · 语音与图片识别不可用，请手动填写"}<br>⚠️ 密钥<b>明文存在这台设备上</b>：设备丢失或手机被人拿到就可能泄露并被用来消耗你的额度 → 建议单独申请一个 key 专用于本应用</div></div>
+        <input type="password" id="aiKeyInput" placeholder="粘贴 MiniMax API Key（sk- 开头）" autocomplete="off" value="${escapeHTML(UI.aiKeyDraft || "")}">
+        <div class="acts"><button class="m-cancel" data-act="ai-key-clear">清除</button><button class="m-ok" data-act="ai-key-save">保存</button></div>
+      </div>
+      <div class="setrow"><div class="t"><div class="n">识别通道状态</div><div class="d">${UI.aiKey ? "语音识别与图片识别均已启用（只在你主动使用时才发出请求）" : "未启用（请先配置密钥）· 未配置时不会发请求，语音也不会申请麦克风"}</div></div></div>
+    </div>
     <div class="sectitle">数据</div>
     <div class="setgroup">
       <div class="setrow"><div class="t"><div class="n">分类管理</div><div class="d">共 ${DB.categories.length} 个分类</div></div>
@@ -1501,12 +1680,12 @@ function renderSettings(){
     <div class="setgroup">
       <div class="kv"><span class="k">版本</span><span class="v num">v1.0.0</span></div>
       <div class="kv" data-act="toggle-privacy-detail" style="cursor:pointer">
-        <span class="k">隐私</span><span class="v left">物品名称 / 日期 / 备注只存在本机，不会上传；我们会上报使用次数、你的物品件数和随机设备内标识。如果你关掉「使用数据」开关，那一次会记一条（只记设备标识，不记物品件数和物品内容）。 ${UI.privacyOpen?"▴":"▾"}</span>
+        <span class="k">隐私</span><span class="v left">物品名称 / 日期 / 备注只存在本机；只有你主动用语音或图片识别时，才会把当次录音或照片发给识别服务商。我们会上报使用次数、你的物品件数和随机设备内标识。如果你关掉「使用数据」开关，那一次会记一条（只记设备标识，不记物品件数和物品内容）。 ${UI.privacyOpen?"▴":"▾"}</span>
       </div>
       ${UI.privacyOpen ? `<div class="privacy-detail">
-        <div class="pd"><div class="pd-t">我们会上报什么</div><div class="pd-b">功能使用次数（打开、点击、保存各一次）、你的物品当前件数、一个本地随机生成的设备内标识（用来把你这台设备的多次使用记在一起，不关联你的任何个人信息）。<b>不含</b>物品名称、日期、备注、分类名。<br>另外，关掉「使用数据」这个动作本身也会被记录一次 —— 详见「怎么关」。</div></div>
-        <div class="pd"><div class="pd-t">我们不会上报什么</div><div class="pd-b">不采集位置、通讯录、相册；不需要注册登录；物品名称、日期、备注只存在你手机上。我们没有服务器，也没有账号体系。</div></div>
-        <div class="pd"><div class="pd-t">怎么关</div><div class="pd-b">关掉下方「使用数据」开关后，以上统计全部不再上报，其他功能不受影响。<br><b>唯一的例外</b>：你这次「关闭」这个动作本身会被记录一次（<b>仅含设备内标识</b>，用于把你的设备从统计里排除出去），<b>不含</b>物品件数与物品内容。</div></div>
+        <div class="pd"><div class="pd-t">我们会上报什么</div><div class="pd-b">功能使用次数（打开、点击、保存各一次）、你的物品当前件数、一个本地随机生成的设备内标识（用来把你这台设备的多次使用记在一起，不关联你的任何个人信息）。<b>不含</b>物品名称、日期、备注、分类名。<br>另外，关掉「使用数据」这个动作本身也会被记录一次 —— 详见「怎么关」。<br><b>只有你主动用语音或图片识别时</b>，当次的录音或照片才会发给识别服务商做识别，识别完立即丢弃。</div></div>
+        <div class="pd"><div class="pd-t">我们不会上报什么</div><div class="pd-b">不采集位置、通讯录；不需要注册登录；物品名称、日期、备注只存在你手机上。我们没有服务器，也没有账号体系。<br>平时不读取相册 —— <b>只有你主动用图片识别时</b>，才读取你选中的那一张图，识别完立即丢弃。</div></div>
+        <div class="pd"><div class="pd-t">怎么关</div><div class="pd-b">关掉下方「使用数据」开关后，以上统计全部不再上报，其他功能不受影响。<br><b>唯一的例外</b>：你这次「关闭」这个动作本身会被记录一次（<b>仅含设备内标识</b>，用于把你的设备从统计里排除出去），<b>不含</b>物品件数与物品内容。<br><b>关掉统计不影响语音和图片识别</b> —— 不想用识别，就在上面「AI 能力」里清掉识别密钥。</div></div>
       </div>` : ""}
       <div class="setrow"><div class="t"><div class="n">使用数据</div><div class="d">关闭后不再上报任何使用统计；唯一例外：关闭这一次会记录一条（仅含设备内标识，用于把你从统计里排除），不含物品件数与物品内容</div></div>
         <button class="switch ${DB.analytics!==false?"on":""}" data-act="toggle-analytics"><i></i></button></div>
@@ -1619,7 +1798,11 @@ function trackHomeView(){
     // ⚠️ 四个计数均剔除 demo:true（§12 home_view 事件表写死，评审包不能被 45 件示例虚高）
     expired: statCount(UI.catFilter,"expired",true),
     expiring: statCount(UI.catFilter,"expiring",true),
-    normal: statCount(UI.catFilter,"normal",true)
+    normal: statCount(UI.catFilter,"normal",true),
+    // ⚠️ **未读提醒数**（§1.5「提醒中心点击率」的分母 = 「存在未读提醒的会话数」）——
+    //   此前 `home_view` 不带这个字段 → **该分母在现有事件集里算不出来**（r29 补上）。
+    //   ⚠️ 口径 = **全局**未读数（不跟随分类筛选），与铃铛角标同源。
+    unread_count: unreadAlerts().length
   });
 }
 function render(){
@@ -1725,7 +1908,10 @@ function handleAction(act, t, e){
   if (act === "toggle-handled"){ UI.showHandled = !UI.showHandled; render(); return; }
   if (act === "filter-cat"){ UI.catFilter = t.dataset.id; track("filter_tap", { filter_type:"cat", filter_value:t.dataset.id }); render(); return; }
   if (act === "clear-filter"){
-    const from = UI.statusFilter !== "all" ? UI.statusFilter : UI.catFilter;
+    // ⚠️ **枚举闭集**（§12）：`from_filter` 只能是 "cat" / "status" —— **不是筛选值本身**。
+    //   此前传 `c_med` / `expired` / `all` → 后台按闭集建属性 → 该属性被**静默丢弃**
+    //   （事件条数仍正常 → 看不出丢了字段）。r29 修正。
+    const from = UI.statusFilter !== "all" ? "status" : "cat";
     UI.catFilter = "all"; UI.statusFilter = "all";
     track("filter_clear", { from_filter: from });
     render(); return;
@@ -1747,11 +1933,19 @@ function handleAction(act, t, e){
   if (act === "edit"){
     const it = DB.items.find(x=>x.id===t.dataset.id); if(!it) return;
     UI.editingId = it.id;
-    // 编辑态的录入方式推断（§5.2 F2.4 写死）：只填开封组 → open；只填直填组 → direct；其余（含多组同填）→ shelf
+    // 编辑态的录入方式推断（§5.2 F2.4 写死）：只填直填组 → direct；只填开封组 → open；**其余（含多组同填）→ shelf**
+    // ⚠️ **判据必须是「组是否完整」**（`groupComplete`）而不是「字段是否非空」——
+    //   此前只看 `it.openDate` 非空 → 「开封组 + 直填组」同填时判成 "open" → **与规格相反**（r29 修正）。
+    //   ⚠️ 与小程序端**同一判据、同一顺序**（两端不能各判各的）。
+    const hasShelfG = groupComplete(it.prod, it.shelfVal);
+    const hasOpenG = groupComplete(it.openDate, it.openVal);
+    const hasDirectG = !!validDirectExpiry(it.directExpiry);
+    UI.multiGroup = (hasShelfG && (hasOpenG || hasDirectG)) || (hasOpenG && hasDirectG);
     UI.form = { cat:it.cat, name:it.name, prod:it.prod, shelfVal:it.shelfVal, shelfUnit:it.shelfUnit,
                 openDate:it.openDate||"", openVal: it.openVal===0?"":(it.openVal||""), openUnit: it.openUnit||"m",
                 directExpiry:it.directExpiry||"", note:it.note||"",
-                mode: (it.openDate && !it.prod) ? "open" : (!it.prod && !it.openDate && it.directExpiry) ? "direct" : "shelf",
+                mode: (hasDirectG && !hasShelfG && !hasOpenG) ? "direct"
+                    : (hasOpenG && !hasShelfG && !hasDirectG) ? "open" : "shelf",
                 errors:{} };
     go("add"); return;
   }
@@ -1779,6 +1973,33 @@ function handleAction(act, t, e){
   if (act === "cancel"){ closeModal(); return; }
   /* ---------- 语音录入（PRD §5.2 F2.7）---------- */
   if (act === "voice-open"){ voiceOpenExample(); return; }
+  /* ---------- 图片识别 / OCR（PRD §5.2 F2.8 · r27）---------- */
+  if (act === "ocr-open"){ ocrOpen(); return; }
+  if (act === "ocr-again"){ ocrOpen(); return; }
+  if (act === "ocr-done"){
+    const o = UI.ocr;
+    ocrReset(); closeModal(); render();
+    if (!o) toast("请手填");
+    else if (o.result === "filled") toast("已填入 " + o.filled + " 项，请核对后再保存");
+    else if (o.result === "no_field") toast("识别到的内容表单里已经有了");
+    else if (o.result === "not_extracted") toast("没读出包装上的保质期信息，请手填");
+    else if (o.result === "error") toast("识别失败，请手填");
+    else toast("没识别出文字，请手填");
+    return;
+  }
+  /* ---------- 识别密钥（PRD §5.5 / §14.6）---------- */
+  if (act === "ai-key-save"){
+    const k = (UI.aiKeyDraft || "").trim();
+    if (!k) toast("请先粘贴 API Key");
+    else if (!/^sk-/.test(k)) toast("密钥格式不对（应以 sk- 开头）");
+    else { UI.aiKey = k; UI.aiKeyDraft = ""; toast("已保存识别密钥"); render(); }
+    return;
+  }
+  if (act === "ai-key-clear"){
+    if (!UI.aiKey) toast("还没有配置密钥");
+    else { UI.aiKey = ""; UI.aiKeyDraft = ""; toast("已清除识别密钥"); render(); }
+    return;
+  }
   if (act === "voice-play"){
     // ⚠️ **示例必须以文字呈现**（F2.7.1）→ 播放只是锦上添花；小程序端无 Web Speech API（§14.4）
     try{
@@ -1800,6 +2021,8 @@ function handleAction(act, t, e){
     if (!v) toast("请手填");
     else if (v.result === "filled") toast("已填入 " + v.filled + " 项，请核对后再保存");
     else if (v.result === "no_field") toast("识别到的内容表单里已经有了");
+    else if (v.result === "not_extracted") toast("没听出物品信息，请手填");
+    else if (v.result === "error") toast("识别失败，请手填");
     else toast("没听清，请手填");
     return;
   }
@@ -1974,7 +2197,7 @@ function handleAction(act, t, e){
     toast("已导出 JSON 文件"); return;
   }
   if (act === "clear"){
-    openModal(`<h3>清空全部数据</h3><p>将删除全部 ${DB.items.length} 件物品与自定义分类，操作<b>不可恢复</b>，也<b>暂时无法从导出的文件找回</b>（v1.0 不支持导入）。<b>建议先复制导出留一份</b>再清空。确认继续？</p>
+    openModal(`<h3>清空全部数据</h3><p>将删除全部 ${DB.items.length} 件物品与自定义分类，操作<b>不可恢复</b>，也<b>暂时无法从导出的文件找回</b>（v1.0 不支持导入）。<b>建议先复制导出留一份</b>再清空。${UI.aiKey ? "<b>同时会清除本机保存的识别密钥</b>（留着它 = 留了一把能花钱的钥匙）。" : ""}确认继续？</p>
       <div class="acts"><button class="m-cancel" data-act="cancel">取消</button><button class="m-ok dg" data-act="confirm-clear">确认清空</button></div>`);
     return;
   }
@@ -1983,6 +2206,9 @@ function handleAction(act, t, e){
     // ⚠️ **不可逆**操作：落盘失败时**绝不能**说「已清空全部数据」（用户会以为清完了）
     const ok = commit(() => { DB.items = []; DB.categories = DB.categories.filter(c=>c.def); return save(DB); },
                       "已清空全部数据");
+    // ⚠️ **识别密钥必须一起清**（§5.5 / DoD 98）——
+    //   「清了台账却留了一把能花钱的钥匙」= 用户以为已经清干净 → 设备被人拿到时密钥仍可用。
+    if (ok){ UI.aiKey = ""; UI.aiKeyDraft = ""; }
     // ⚠️ **落盘成功后**才删损坏副本（技术官第十一轮 🟠-1 / DoD 63）——
     //   `_corrupted` 里是主键原文（物品名称 / 日期 / 备注）→ 用户以为清空了，
     //   设备上还留着完整台账副本 → **隐私承诺的漏洞**。
@@ -2055,6 +2281,7 @@ function handleAction(act, t, e){
 document.addEventListener("input", e => {
   const id = e.target.id;
   if (!UI.form) return;
+  if (id === "aiKeyInput") UI.aiKeyDraft = e.target.value;   // ⚠️ **只进草稿**，要按「保存」才生效
   if (id === "nameInput") UI.form.name = e.target.value;
   if (id === "shelfInput") UI.form.shelfVal = e.target.value;
   if (id === "openValInput") UI.form.openVal = e.target.value;
@@ -2076,23 +2303,32 @@ function doSave(){
   else if (name.length > 30) errs.name = "物品名称最多 30 字";
   // 三组至少填一组：「生产日期 + 保质期」「开封日期 + 开封后期限」「直填到期日」（PRD §6.1.4 / §6.1.6）
   const sv = Number(f.shelfVal);
-  const hasShelfVal = f.shelfVal !== "" && f.shelfVal !== null && Number.isFinite(sv) && sv > 0;
+  // ⚠️ **「有输入」与「值合法」必须分开**（r29）——
+  //   此前 `hasShelfVal` 把 `0` / 负数一并判成「没填」→ 用户明明填了保质期，界面却说
+  //   「已选生产日期，请同时填写保质期」→ 用户反复点输入框也找不到原因（§6.4 要求 1–9999）。
+  //   ⚠️ `hasShelfVal` 的**语义不变**（仍 = 「值合法且为正」→ 组完整性判据照旧）；
+  //     只是**另立 `shelfRaw`** 用来区分「没填」与「填了但非法」。
+  const shelfRaw = f.shelfVal !== "" && f.shelfVal !== null && f.shelfVal !== undefined;
+  const hasShelfVal = shelfRaw && Number.isFinite(sv) && sv > 0;
   const ov = Number(f.openVal);
-  const hasOpenVal = f.openVal !== "" && f.openVal !== null && Number.isFinite(ov) && ov > 0;
+  const openRaw = f.openVal !== "" && f.openVal !== null && f.openVal !== undefined;
+  const hasOpenVal = openRaw && Number.isFinite(ov) && ov > 0;
   // 直填组：单字段成组、无半组形态；值只能来自有界自绘日历 → 合法性由 L1 的 validDirectExpiry 兜底（防导入脏值路径）
   const hasDirect = !!(f.directExpiry && validDirectExpiry(f.directExpiry));
   // 组一：生产日期 + 保质期（同生共死）
   if (f.prod && fromISO(f.prod) > today()) errs.prod = "生产日期不能晚于今天";
   else if (f.prod && !hasShelfVal) errs.shelf = "已选生产日期，请同时填写保质期";
   else if (!f.prod && hasShelfVal) errs.prod = "已填写保质期，请同时选择生产日期";
-  if (hasShelfVal && !Number.isInteger(sv)) errs.shelf = "保质期需为整数";
-  else if (hasShelfVal && sv > 9999) errs.shelf = "保质期不能超过 9999";
+  if (shelfRaw && !Number.isInteger(sv)) errs.shelf = "保质期需为整数";
+  else if (shelfRaw && sv <= 0) errs.shelf = "保质期需为 1–9999 的整数";
+  else if (shelfRaw && sv > 9999) errs.shelf = "保质期不能超过 9999";
   // 组二：开封日期 + 开封后期限（同生共死；错误挂自己的行，不复用保质期的错误键）
   if (f.openDate && fromISO(f.openDate) > today()) errs.open = "开封日期不能晚于今天";
   else if (f.openDate && !hasOpenVal) errs.open = "已选开封日期，请同时填写开封后期限";
   else if (!f.openDate && hasOpenVal) errs.open = "已填写开封后期限，请同时选择开封日期";
-  if (hasOpenVal && !Number.isInteger(ov)) errs.open = "开封后期限需为整数";
-  else if (hasOpenVal && ov > 9999) errs.open = "开封后期限不能超过 9999";
+  if (openRaw && !Number.isInteger(ov)) errs.open = "开封后期限需为整数";
+  else if (openRaw && ov <= 0) errs.open = "开封后期限需为 1–9999 的整数";
+  else if (openRaw && ov > 9999) errs.open = "开封后期限不能超过 9999";
   // 至少填一组（三组皆空拦截，§6.4「录入组合」行）
   const hasShelfGroup = !!f.prod && hasShelfVal;
   const hasOpenGroup = !!f.openDate && hasOpenVal;
@@ -2117,9 +2353,18 @@ function doSave(){
     if (i >= 0){
       old = DB.items[i];
       // 到期日相关字段变了 → 清空提醒去重位，让新档位能重新触发
-      const expiryChanged = old.prod !== f.prod || old.shelfVal !== sv || old.shelfUnit !== f.shelfUnit
-        || (old.openDate||"") !== (f.openDate||"") || Number(old.openVal||0) !== (hasOpenVal ? ov : 0)
-        || (old.directExpiry||"") !== (payload.directExpiry||"");
+      // ⚠️ **判定口径 = 「最终到期日是否真的变了」**（§7.4：因为到期日变了，档位与状态都需要重新走）。
+      //   ⚠️ **不能逐个比原始字段** —— 旧值落盘形态是「空串」、表单值是 `Number("")` = 0 →
+      //     `"" !== 0` **恒真** → 「只填开封组 / 只填直填组」的物品**任何一次编辑**都被判成「改了到期日」
+      //     → 「先别提醒」与「已处理」被静默重置（r29 实测）。
+      //   → 改用**共享层** `effectiveExpiry()` 比**最终到期日**（两端同一实现 → 不会漂移）。
+      const oldExp = effectiveExpiry(old);
+      const newExp = effectiveExpiry(payload);
+      //   ⚠️ **必须比 ISO 字符串，不能比 Date 引用** —— `effectiveExpiry()` 返回的 `date` 是
+      //     **Date 对象** → `old.date !== new.date` 比的是引用 → **恒为不相等** → 判据恒真。
+      const oldDate = oldExp ? toISO(oldExp.date) : "";
+      const newDate = newExp ? toISO(newExp.date) : "";
+      const expiryChanged = oldDate !== newDate;
       DB.items[i] = Object.assign({}, old, payload, {
         updatedAt: Date.now(),
         // 到期日变了 → 提醒档位需要重走，去重位与已知晓位一起清空
@@ -2129,7 +2374,14 @@ function doSave(){
       });
     }
     // 写盘失败 → 回滚内存、保留表单、停留在编辑页，**不得出现「已保存」**（PRD §11 / §6.5）
-    if (!save(DB)){ if (i >= 0) DB.items[i] = old; return; }
+    if (!save(DB)){
+      if (i >= 0) DB.items[i] = old;
+      // ⚠️ **写盘失败也要上报**（§12：`add_fail` = 「保存失败」）——
+      //   此前原型只在**校验失败**时报、小程序只在**写盘失败**时报 → 两端各缺一半，
+      //   「保存失败」这个事件在两端都只能看到一半来源。r29 两端对齐。
+      track("add_fail", { fail_field: "form" });
+      return;
+    }
     UI.editingId = null; UI.form = blankForm();
     UI.page="home"; UI.catFilter="all"; UI.statusFilter="all"; render();
     track("add_success", { category: payload.cat, has_open_date: String(!!payload.openDate), has_direct_expiry: String(hasDirect), shelf_unit: payload.shelfUnit, is_expiring: "false", editing: "true" });
@@ -2143,6 +2395,8 @@ function doSave(){
   if (!save(DB)){
     DB.items = prevItems;      // 回滚：列表里不出现实际没存进去的物品
     EVER_ADDED -= 1;
+    // ⚠️ **写盘失败也要上报**（§12：`add_fail` = 「保存失败」）—— 见编辑路径同一说明。
+    track("add_fail", { fail_field: "form" });
     return;                    // 表单保留、停留添加页、无「已保存」提示
   }
   const d = decorate(DB.items[0]);
@@ -2233,6 +2487,11 @@ if (typeof window !== "undefined"){
     escapeHTML, doSave, save, load, toast, handleAction, syncState, commit,
     /** 语音录入（PRD §5.2 F2.7）：解析器 + 状态机，供自检直接调用验证 */
     parseVoiceText, cnToNum, isoFromCn, applyVoiceToForm,
+    /** 语义抽取三件套（PRD §5.2 F2.7.4 / §16.2 #23 已决 A · r36）——
+     *  ⚠️ **必须导出**：自检要能直接验「归一 / 合并 / 分类」——
+     *    变异闸对**打在 `prototype/core.js` 上的变异只跑自检**（第四闸只跑 miniprogram/**）
+     *    → 不导出 = 自检验不到 = 那批变异会漏网。 */
+    normalizeExtracted, mergeExtracted, classifyVoiceResult,
     voiceOpenExample, voiceStartRecording, voiceStopRecording, voiceReset, renderVoiceSheet, voiceApplyRecognition,
     VOICE_EXAMPLE_TEXT, VOICE_SAMPLE_ASR,
   };

@@ -1,0 +1,13 @@
+/* P7 工具箱 */
+.page{ padding-bottom:48rpx; }
+.head{ padding:16rpx 8rpx 32rpx; }
+.h1{ font-size:52rpx; font-weight:700; color:#1F2D26; }
+.sub{ font-size:28rpx; color:#5E6E65; margin-top:12rpx; }
+
+.tool{ margin-bottom:24rpx; }
+.tool-main{ flex:1; }
+.tool-name{ font-size:36rpx; font-weight:700; color:#1F2D26; }
+.tool-desc{ font-size:26rpx; color:#5E6E65; margin-top:10rpx; line-height:1.6; }
+.badges{ margin-top:16rpx; display:flex; flex-wrap:wrap; }
+.tool-ops{ margin-top:28rpx; }
+.tool-ops .op{ margin-top:20rpx; }

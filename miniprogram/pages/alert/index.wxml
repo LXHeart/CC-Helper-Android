@@ -1,0 +1,78 @@
+<!-- P6 提醒中心（PRD §5.6） -->
+<view class="page">
+  <view class="loading" wx:if="{{loading}}">{{L.title}}</view>
+
+  <block wx:else>
+    <!-- 终局提示（被「先别提醒」的物品真的过期了 —— §5.6） -->
+    <view class="card final-card" wx:for="{{finals}}" wx:key="name">
+      <view class="final-t">{{L.finalTitle}}</view>
+      <view class="final-b">{{item.text}}</view>
+    </view>
+
+    <!-- 即将到期 -->
+    <view class="sec-title" wx:if="{{expiring.length}}">{{L.expiringTitle}}</view>
+    <view class="card" wx:for="{{expiring}}" wx:key="id">
+      <view class="alertrow tap" bindtap="onTapItem" data-id="{{item.id}}">
+        <view class="left">
+          <view class="name">{{item.name}}</view>
+          <view class="sub">{{item.catName}}</view>
+        </view>
+        <view class="right">
+          <view class="num expiring">{{item.num}}</view>
+          <view class="unit">{{item.unit}}</view>
+        </view>
+      </view>
+      <view class="ack-row">
+        <view class="ack-btn" catchtap="onAck" data-id="{{item.id}}">{{item.ackBtn}}</view>
+      </view>
+    </view>
+
+    <!-- 已过期 -->
+    <view class="sec-title" wx:if="{{expired.length}}">{{L.expiredTitle}}</view>
+    <view class="card" wx:for="{{expired}}" wx:key="id">
+      <view class="alertrow tap" bindtap="onTapItem" data-id="{{item.id}}">
+        <view class="left">
+          <view class="name">{{item.name}}</view>
+          <view class="sub">{{item.catName}}</view>
+        </view>
+        <view class="right">
+          <view class="num expired">{{item.num}}</view>
+          <view class="unit">{{item.unit}}</view>
+        </view>
+      </view>
+      <view class="ack-row">
+        <view class="ack-btn" catchtap="onAck" data-id="{{item.id}}">{{item.ackBtn}}</view>
+      </view>
+    </view>
+
+    <!-- 全部停止提醒 -->
+    <view class="btn-ghost ack-all" wx:if="{{expiring.length || expired.length}}" bindtap="onAckAll">{{L.ackAllBtn}}</view>
+
+    <!-- 空态（按原因分叉） -->
+    <view class="empty" wx:if="{{!expiring.length && !expired.length}}">
+      <image class="empty-ico" src="/assets/icons/list.png" mode="aspectFit" />
+      <view class="t2">{{emptyText}}</view>
+    </view>
+
+    <!-- 已停止提醒（可撤销） -->
+    <block wx:if="{{muted.length}}">
+      <view class="sec-title">{{mutedTitle}}</view>
+      <view class="hint">{{L.mutedDesc}}</view>
+      <view class="card" wx:for="{{muted}}" wx:key="id">
+        <view class="alertrow tap" bindtap="onTapItem" data-id="{{item.id}}">
+          <view class="left">
+            <view class="name">{{item.name}}</view>
+            <view class="sub">{{item.catName}}</view>
+          </view>
+          <view class="right">
+            <view class="num muted">{{item.num}}</view>
+            <view class="unit">{{item.unit}}</view>
+          </view>
+        </view>
+        <view class="ack-row">
+          <view class="ack-btn" catchtap="onRestore" data-id="{{item.id}}">{{item.restoreBtn}}</view>
+        </view>
+      </view>
+    </block>
+  </block>
+</view>

@@ -1,0 +1,36 @@
+<!-- P7 工具箱（外层壳：没有底部导航） -->
+<view class="page">
+  <view class="loading" wx:if="{{loading}}">{{L.empty}}</view>
+
+  <block wx:else>
+    <!-- 页头：恒含「设为默认」引导文案（DoD 94：设与未设默认两种状态都显示） -->
+    <view class="head">
+      <view class="h1">{{L.title}}</view>
+      <view class="sub">{{L.hint}}</view>
+    </view>
+
+    <!-- 工具卡片 -->
+    <view class="card tool" wx:for="{{cards}}" wx:key="id">
+      <view class="tool-main">
+        <view class="tool-name">{{item.name}}</view>
+        <view class="tool-desc">{{item.planned ? item.plannedDesc : item.desc}}</view>
+        <view class="badges">
+          <text class="pill label" wx:if="{{item.planned}}">{{item.plannedLabel}}</text>
+          <text class="pill expiring" wx:if="{{item.isDefault}}">{{item.defaultLabel}}</text>
+        </view>
+      </view>
+
+      <view class="tool-ops">
+        <!-- 占位工具不可点、也不提供「设为默认」（§4.4.3） -->
+        <block wx:if="{{item.planned}}">
+          <view class="btn-primary disabled">{{item.enterLabel}}</view>
+        </block>
+        <block wx:else>
+          <view class="btn-primary" bindtap="onEnter" data-id="{{item.id}}">{{item.enterLabel}}</view>
+          <view class="btn-ghost op" wx:if="{{!item.isDefault}}" bindtap="onSetDefault" data-id="{{item.id}}">{{item.setLabel}}</view>
+          <view class="btn-ghost op" wx:else bindtap="onCancelDefault" data-id="{{item.id}}">{{item.cancelLabel}}</view>
+        </block>
+      </view>
+    </view>
+  </block>
+</view>

@@ -1,0 +1,54 @@
+/* P4 设置（PRD §5.5 / §8.1） */
+.page{ padding-bottom:200rpx; }
+.sec-title{ font-size:32rpx; font-weight:700; color:#1F2D26; margin:32rpx 0 16rpx; }
+.card{ margin-bottom:8rpx; }
+
+.row{
+  display:flex; align-items:center; justify-content:space-between;
+  min-height:104rpx; border-bottom:2rpx solid #789686;
+}
+.row:last-child{ border-bottom:none; }
+.row.tap{ min-height:104rpx; }
+.lbl{ font-size:30rpx; color:#1F2D26; flex:1; }
+.lbl.danger, .row.danger .val{ color:#C0392B; }
+.val{ font-size:28rpx; color:#5E6E65; }
+/* ⚠️ **导出按钮用的是 `<button>`**（`open-type` 只在 `<button>` 上生效，DoD 52 v1.0 方案 A）→
+   必须**清掉 `<button>` 的默认样式**（灰底 + 边框 + 默认字号 + 居中），
+   否则它跟旁边那些 `<view>` 行长得不一样（用户一眼就看出「这个不一样」）。 */
+.export-row{
+  background:transparent; border:none; margin:0; padding:0;
+  width:100%; font-size:inherit; line-height:normal; text-align:left; color:inherit;
+}
+.export-row::after{ border:none; }
+
+/* ⚠️ **外层 padding 撑出 44×44 热区**（§14.4：WXSS 伪元素撑热区是否真机生效需实测 → 不依赖它） */
+.switch-wrap{
+  min-width:104rpx; min-height:88rpx;
+  display:flex; align-items:center; justify-content:flex-end;
+}
+
+/* 阈值分段 */
+.unit-seg{ display:flex; background:#EFF3F0; border-radius:12rpx; padding:4rpx; }
+/** ⚠️ **热区 ≥ 44×44**（PRD DoD 39 的「分段控件」——阈值 3/7/15/30）→ 88rpx。此前 72rpx（36px）。 */
+.unit{ min-width:88rpx; height:88rpx; line-height:88rpx; text-align:center; border-radius:10rpx; font-size:28rpx; color:#5E6E65; }
+.unit.on{ background:#FFFFFF; color:#2F7350; font-weight:700; box-shadow:0 2rpx 6rpx rgba(31,58,45,.08); }
+
+.hint{ font-size:24rpx; color:#5E6E65; line-height:1.7; padding:8rpx 0 20rpx; }
+/* ⚠️ **识别密钥输入框**（PRD §5.5 / §14.6）——
+   `type="password"` 只做**掩码显示**；⚠️ **不得**给「查看明文」入口（DoD 98）。 */
+.ai-key-input{
+  width:100%; min-height:88rpx; box-sizing:border-box;
+  border:2rpx solid #E2EAE5; border-radius:12rpx; padding:0 20rpx;
+  font-size:28rpx; color:#1F2D26; background:#FFFFFF; margin:8rpx 0 4rpx;
+}
+/* ⚠️ **热区 ≥ 44×44**（§14.4 / DoD 39）→ 88rpx。 */
+.key-btn{
+  min-width:140rpx; min-height:88rpx; line-height:88rpx; text-align:center;
+  font-size:28rpx; color:#2E6B4E; background:#E8F3EC; border:none; border-radius:12rpx;
+  margin:0; padding:0 24rpx;
+}
+.key-btn::after{ border:none; }
+.privacy-summary{ font-size:24rpx; color:#5E6E65; line-height:1.7; padding:12rpx 0 8rpx; }
+.pd{ padding:12rpx 0; }
+.pd-t{ font-size:26rpx; font-weight:700; color:#2F7350; }
+.pd-b{ font-size:24rpx; color:#5E6E65; line-height:1.7; }

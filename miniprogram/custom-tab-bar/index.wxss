@@ -1,0 +1,47 @@
+/* 自定义 TabBar 样式（PRD §4.3 / §8.1） */
+.tabbar{
+  position:fixed;
+  left:0; right:0; bottom:0;
+  height:112rpx;
+  padding-bottom:env(safe-area-inset-bottom);
+  display:flex;
+  align-items:center;
+  background:#FFFFFF;
+  box-shadow:0 -2rpx 16rpx rgba(31,58,45,.06);
+  z-index:100;
+}
+
+/* 每个槽位：热区 ≥ 44×44（88rpx） */
+.slot{
+  flex:1;
+  height:112rpx;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+}
+.slot-hover{ background:#F4F8F5; }
+.ico{ width:44rpx; height:44rpx; opacity:.55; }
+.ico-on{ opacity:1; }
+.lbl{ font-size:22rpx; color:#5E6E65; margin-top:6rpx; }
+.lbl-on{ color:#3F8265; font-weight:700; }
+
+/* 中央悬浮按钮：视觉上浮出 TabBar（PRD §4.3） */
+.fab-slot{
+  width:140rpx;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+}
+.fab{
+  /* ⚠️ **r34**：此前 104rpx（=52pt）、圆角 52rpx、上移 36rpx（=18pt）→
+   *   与 PRD §8.2「悬浮 + 按钮」（58×58、圆形、上移 26px，原型实测）不符 → 已拉齐。 */
+  width:116rpx; height:116rpx;
+  margin-top:-52rpx;
+  border-radius:58rpx;
+  background:linear-gradient(135deg,#3F8265,#2F7350);
+  box-shadow:0 8rpx 20rpx rgba(47,115,80,.28);
+  display:flex; align-items:center; justify-content:center;
+}
+.fab-hover{ opacity:.85; }
+.fab-ico{ width:44rpx; height:44rpx; }

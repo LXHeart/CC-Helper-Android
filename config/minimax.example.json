@@ -1,16 +1,24 @@
 {
   "_comment": "配置模板——复制成 minimax.local.json 后填入真实密钥。minimax.local.json 已被 .gitignore 覆盖。",
-  "_doc": "PRD §14.6「语音录入的密钥管理与服务端边界」。小程序前端包内不得出现 apiKey。",
+  "_doc": "PRD §14.6「识别通道的密钥管理与直连边界」（r27 重写）。⚠️ r27 起**零云函数**（DoD 97）：线上形态是**用户设备直连** MiniMax，密钥由**用户自己在设置页填**、只落在设备本地；本文件只服务**开发期本机自测**（tools/asr-proxy.js / tools/asr-selftest.js）。小程序前端包内不得出现 apiKey。",
   "provider": "minimax",
   "baseUrl": "https://api.minimaxi.com/v1",
   "apiKey": "<在此填入你的 MiniMax API Key，例如 sk-cp-xxxx>",
   "models": {
     "asr": "asr-1.0",
-    "chat": "MiniMax-M2.1"
+    "chat": "MiniMax-M3.1-Flash"
   },
   "usage": {
-    "asr": "语音识别：小程序端录音 → 云函数代理 → POST /v1/speech_to_text（multipart/form-data）",
-    "chat": "预留：语音文本结构化抽取，v1.1 评估（§16.2 #23），v1.0 用确定性规则解析"
+    "asr": "语音识别：小程序端录音 → **设备直连** POST /v1/speech_to_text（multipart/form-data）。⚠️ 该端点**只接受** asr-1.0（传别的模型返回 400 invalid model）—— 这是端点契约，不是偏好。",
+    "chat": "图片识别（OCR）：小程序端选图 → 压缩 → **设备直连** POST /v1/chat/completions（JSON，图片走 **data URL**）。⚠️ 必须带 reasoning_split=true 且 max_tokens≥1024，否则思维链吃光预算 → HTTP 200 但正文为空（静默失败）。",
+    "chatNote": "⚠️ 对话端点**不收音频**（实测音频块被静默忽略）→ 音频只能走 asr-1.0 那条通道。"
+  },
+  "ocr": {
+    "model": "MiniMax-M3.1-Flash",
+    "endpoint": "/v1/chat/completions",
+    "reasoningSplit": true,
+    "maxTokens": 2048,
+    "prompt": "只输出图片里印刷的文字，逐行输出，不要解释、不要总结、不要改写。"
   },
   "limits": {
     "asrMaxDurationSec": 500,

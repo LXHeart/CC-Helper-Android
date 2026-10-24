@@ -1,0 +1,558 @@
+/**
+ * i18n 文案层（PRD §8.4 文案纪律 / A5「用户可见文案全走 i18n 字典」）
+ * ============================================================================
+ * **为什么要有这一层**：
+ *   小程序端没有「模板字符串自动转义」这回事之前，H5 原型把中文文案散落在
+ *   `render*` 的模板串里 —— 想统计「用户可见文案」只能靠正则扒 HTML，**扒不全**。
+ *   这里把**所有用户可见文案**收进一个字典：
+ *   - 页面层（WXML）→ `ns("home")` 拿命名空间对象 → WXML 里 `{{L.title}}`；
+ *   - 逻辑层（toast / 提示）→ `t("toast.saveFailed")`。
+ *
+ * ⚠️ **WXML 不支持在表达式里调用函数**（`{{t('x')}}` 是语法错误）→
+ *   所以页面必须在 `setData` 之前把命名空间**整体注入 data**，WXML 只做属性取值。
+ *
+ * ⚠️ **纪律**：本文件之外**不允许出现中文字面量**（`tools/minicheck.js` 的 A5 断言会扫）→
+ *   注释里的中文不算（断言剥注释后再扫）。
+ *
+ * ⚠️ **术语纪律（DoD 95）**：用户可见文案里**不得出现「台账」** → 统一用「物品 / 物品列表」。
+ *
+ * 字典结构：命名空间 → 键 → 文案。键名用英文（代码可读），值用中文（用户可读）。
+ * 未来要多语言时，只需在这里加 `en` 平行结构，不动任何页面代码。
+ */
+"use strict";
+
+/** 文案字典（中文）。**加文案只改这里** —— 页面层不写中文字面量。 */
+var DICT = {
+  /* ---------------- 内置名称（**内置常量不在 L1 层 → 展示名一律走这里**） ----------------
+   * ⚠️ `core.TOOLS` / `core.DEFAULTS.categories` 里也有一份中文（那是 **L1 纯逻辑层**，
+   *   被 A2 钉死为「零改动的副本」，不能改）→ **页面层渲染时用这里的版本**，
+   *   保证「用户可见文案全走 i18n 字典」这条纪律不被 L1 层破掉。
+   *   → `miniprogram/tests/` 有一条断言守着：这里的文案与 L1 里的**逐字一致**（防漂移）。 */
+  builtin: {
+    toolExpiry: { name: "保质期管家", desc: "记下家里东西的到期日，之后自动帮你倒计时" },
+    toolLedger: { name: "记账", desc: "随手记一笔，月底知道钱都去哪了" },
+    toolCountdown: { name: "倒计时", desc: "给重要的日子倒数" },
+    catCos: "化妆品",
+    catFood: "食品",
+    catMed: "药品",
+    unclassified: "未分类"
+  },
+
+  /* ---------------- 单位 / 剩余天数文案 ---------------- */
+  unit: {
+    day: "天",
+    year: "年",
+    month: "月",
+    daysAgo: "天前",
+    dueToday: "到期",
+    today: "今天",
+    invalid: "日期无效",
+    dash: "—",
+    /**
+     * 详情页**副标题**（对应 L1 的 `fmtRemain`；PRD DoD 25② / §5.3）。
+     * ⚠️ **必须与 L1 `fmtRemain` 逐字一致（含空格）**：
+     *   过期 →「已过期 N 天」；今天到期 →「今天到期」；
+     *   ≥365 天 →「N 年 M 天」/（整年）「N 年」；否则 →「N 天」。
+     *   ⚠️ **空格是规格的一部分**（原型 `fmtRemain` = `"已过期 " + n + " 天"`）——
+     *   少一个空格就是「第四种措辞」（DoD 25：出现第四种措辞即判不通过）。
+     *   （PRD §5.3 写的是「中心文案『已过期 N 天』」，原型把它放在**环形下方那行**——
+     *   DoD 25 更精确：**副标题 = 已过期 N 天 / 大数字 = N 天前**，两边都以原型为准。）
+     */
+    subExpired: "已过期 {n} 天",
+    subToday: "今天到期",
+    subDays: "{n} 天",
+    subYears: "{y} 年 {d} 天",
+    subYearsOnly: "{y} 年"
+  },
+
+  /* ---------------- 全局 / 通用 ---------------- */
+  common: {
+    confirm: "确定",
+    cancel: "取消",
+    save: "保存",
+    saving: "保存中…",
+    back: "返回",
+    edit: "编辑",
+    delete: "删除",
+    loading: "加载中…",
+    retry: "重试",
+    more: "查看更多",
+    days: "天",
+    today: "今天",
+    all: "全部",
+    none: "无",
+    close: "关闭",
+    confirmDeleteTitle: "确认删除",
+    confirmDeleteBody: "删除后不可恢复，也暂时无法从导出的文件找回（v1.0 不支持导入）。确定要删除吗？",
+    confirmClearTitle: "确认清空全部数据",
+    confirmClearBody: "清空后不可恢复，也暂时无法从导出的文件找回（v1.0 不支持导入）。建议先复制导出留一份再清空。你的识别密钥也会一起被清掉。确定要清空吗？",
+    weekdays: "日,一,二,三,四,五,六"
+  },
+
+  /* ---------------- 工具箱（P7） ---------------- */
+  tools: {
+    title: "工具箱",
+    hint: "挑一个开始用。设为默认后，下次打开就直接进它。",
+    enter: "进入",
+    setDefault: "设为默认",
+    cancelDefault: "取消默认",
+    defaultBadge: "默认",
+    plannedBadge: "开发中",
+    plannedDesc: "这个工具还在开发，先用别的吧",
+    empty: "暂时没有可用工具"
+  },
+
+  /* ---------------- 首页（P1） ---------------- */
+  home: {
+    title: "保质期管家",
+    backToTools: "返回工具箱",
+    bell: "提醒中心",
+    statsTitle: "",
+    statExpired: "已到期",
+    statExpiring: "即将到期",
+    statNormal: "时间充足",
+    /**
+     * 「其中 N 件按开封后期限计算」（PRD DoD 85 / §16.2 #18 / §8.3）。
+     * ⚠️ **N 的口径**：当前分类筛选 + 剔除已处理（与三张统计卡一致），
+     *    且 N **必须等于**列表里显示「开封后倒计时」的卡片数（DoD 85②）→ N=0 时**不得**出现这行。
+     */
+    statNoteOpen: "其中 {n} 件按开封后期限计算",
+    catTitle: "物品分类",
+    catHint: "点击分类可筛选",
+    listTitle: "物品倒计时",
+    /** 「全部」分类 chip 的标签 **兼** 筛选说明里的分类名（原型：`chips = [{id:"all",name:"全部"}]`）。 */
+    all: "全部",
+    filterAll: "当前筛选：全部",
+    filterPrefix: "当前筛选：",
+    addItem: "添加物品",
+    favHint: "添加到「我的小程序」，下次回来查看更方便",
+    favClose: "关闭提示",
+    emptyTitle: "还没有物品",
+    emptyDesc: "记下家里东西的到期日，之后自动帮你倒计时",
+    emptyHint: "点下方 + 添加第一件",
+    emptyDeletedTitle: "你删掉物品了",
+    emptyDeletedDesc: "要不要记点新的？",
+    emptyDeletedHint: "删掉的物品无法恢复",
+    emptyHandledTitle: "你已经处理掉 {n} 件物品了",
+    emptyHandledDesc: "要不要记点新的？",
+    emptyFilteredTitle: "该筛选下暂无物品",
+    emptyFilteredDesc: "当前筛选：{x}",
+    clearFilter: "清除筛选",
+    showHandled: "显示已处理（{n}）",
+    hideHandled: "收起已处理",
+    handledBadge: "已处理",
+    demoBadge: "示例",
+    /**
+     * 「已停止提醒」标记（DoD 38 / §5.6）：用户点过「先别提醒」的物品
+     * **必须看得见**（否则用户只会以为提醒没弹）→ 标记类信息 = **虚线描边**（与分类标签形状不同）。
+     */
+    mutedBadge: "已停止提醒",
+    sourceShelf: "保质期倒计时",
+    sourceOpen: "开封后倒计时",
+    sourceDirect: "到期日直填",
+    statusExpired: "已过期",
+    statusExpiring: "即将到期",
+    statusNormal: "时间充足",
+    statusInvalid: "日期无效"
+  },
+
+  /* ---------------- 添加物品（P2） ---------------- */
+  add: {
+    title: "添加物品",
+    titleEdit: "编辑物品",
+    /**
+     * **保质期 / 开封后期限的单位选择器**（年 / 月 / 天）。
+     * ⚠️ 这三个键**曾经缺席** → 添加页的单位选择器**整排渲染成空白** →
+     *    用户**看不到「年/月/天」**，也就无法选择单位 → 录入主流程不可用。
+     *    （L2 的 C4 用 `setData` 灌字段、不点单位选择器 → **测不到**；只有真机与
+     *    「WXML 键归属」那条守卫能抓到。）
+     */
+    unitYear: "年",
+    unitMonth: "月",
+    unitDay: "天",
+    basicTitle: "基础信息",
+    catTitle: "物品分类",
+    addCat: "+ 添加分类",
+    newCatPlaceholder: "分类名称",
+    createBtn: "创建",
+    cancelBtn: "取消",
+    closeBtn: "关闭",
+    saveBtn: "保存物品",
+    saveBtnEdit: "保存修改",
+    finishBtn: "完成并返回首页",
+    numPlaceholder: "请输入",
+    pickDirect: "请选择到期日（有效期至）",
+    voiceResultTitle: "语音识别结果",
+    voicePoint1: "说清是什么东西 + 怎么算到期（生产 / 开封 / 有效期至，说法不限）",
+    voicePoint2: "可以照着说，也可以用自己的话说 —— 不用逐字照念",
+    voicePoint3: "说不全没关系：只说名称也行，日期和期限可以之后手填",
+    nameLabel: "物品名称",
+    namePlaceholder: "例如：纯牛奶",
+    modeTitle: "到期日怎么算",
+    modeShelf: "按生产日期",
+    modeOpen: "按开封日期",
+    modeDirect: "直填到期日",
+    modeSwitchHint: "其他组已填内容会保留",
+    prodLabel: "生产日期",
+    shelfLabel: "保质期",
+    openLabel: "开封日期",
+    openShelfLabel: "开封后期限",
+    directLabel: "到期日",
+    pickDate: "请选择生产日期",
+    pickOpenDate: "请选择开封日期",
+    clearDate: "清除",
+    voiceEntry: "说一句话",
+    voiceSheetTitle: "这样说话",
+    voiceSheetDesc: "先看一眼示例句，再开始说",
+    voiceExample1: "纯牛奶，生产日期是 2026 年 10 月 1 日，保质期 6 个月",
+    voiceExample2: "这瓶面霜，10 月 1 号开封的，开封后还能用 12 个月",
+    voiceExample3: "牛奶，有效期到 2027 年 3 月 31 号",
+    voiceSkip: "跳过示例",
+    voiceStart: "开始录音",
+    voiceStop: "结束录音",
+    voiceListening: "识别中…",
+    voicePermissionDenied: "没有麦克风权限",
+    voicePermissionGuide: "可以继续手动填写；如需语音录入，请在设置里允许使用麦克风。",
+    goSetting: "去设置",
+    voiceResultEmptyTitle: "没听清",
+    voiceResultErrorTitle: "识别失败",
+    voiceAgain: "再录一次",
+    voiceResultFilled: "已填入 {n} 项，未识别到的字段请手填",
+    voiceResultNoField: "识别到的内容表单里已经有了，请核对",
+    // ⚠️ **r36 新增**（PRD §5.2 F2.7.3 / DoD 106）：「听到了但一个字段都没抽到」
+    //   → **必须与 `no_field` 分开**：对这一类说「表单里已经有了」是**谎报**（用户会以为重复录入 → 不重录）
+    voiceResultNotExtracted: "没听出物品信息，请换个说法或手填",
+    voiceResultEmpty: "没听清，请手填",
+    voiceResultError: "识别失败，请手填",
+    voiceResultDisabled: "语音识别未启用，请手动填写",
+    /* ---------------- 识别失败的可诊断文案（r33 · PRD §5.2 F2.7.3 · DoD 104）----------------
+     * ⚠️ **按失败原因分类给因 + 给下一步动作** ——
+     *   此前一律「识别失败，请手填」→ 用户**分不清该重录、该查网络、还是该查密钥**。
+     * ⚠️ **键名必须与 `core.AI_ERROR_KINDS` 逐名一致**（11 个）——
+     *   少一个 → 该原因落回兜底文案（= 又变回「不可诊断」）；多一个 → 死条目。
+     *   （第四闸有一条断言守着「两处键集合必须一致」。）
+     * ⚠️ **每条都带「手填一直可用」** —— 识别是**可选通道**，
+     *   它的失败永远不该让人以为「这个功能用不了了」（§5.2 F2.7.6）。
+     */
+    aiErrTitle: {
+      no_key: "还没配置识别密钥",
+      domain_blocked: "请求被小程序拦下了",
+      network: "网络不通",
+      auth: "密钥不可用",
+      rate_limit: "请求太频繁",
+      server: "识别服务暂时不可用",
+      client: "请求被拒绝",
+      bad_response: "识别服务返回异常",
+      upstream: "识别失败",
+      no_image: "没读到图片",
+      unknown: "识别失败"
+    },
+    aiErrHint: {
+      no_key: "请到设置页填写 MiniMax 密钥后再试；在那之前手填一直可用。",
+      domain_blocked: "这是应用侧的域名白名单没配好（后台需要把 api.minimaxi.com 加进 request 合法域名），请把这条反馈给开发者；手填一直可用。",
+      network: "检查一下手机网络后重试；手填一直可用。",
+      auth: "请到设置页检查密钥是否填对或已过期；手填一直可用。",
+      rate_limit: "等一会儿再试，别连着点；手填一直可用。",
+      server: "识别服务暂时不可用，过一会儿再试；手填一直可用。",
+      client: "这次请求被上游拒绝了，过一会儿再试；手填一直可用。",
+      bad_response: "识别服务返回了看不懂的内容，过一会儿再试；手填一直可用。",
+      upstream: "识别服务返回了错误，过一会儿再试；手填一直可用。",
+      no_image: "重新拍一张试试；手填一直可用。",
+      unknown: "再试一次；手填一直可用。"
+    },
+    /** 需要把用户**带到设置页**去处理的原因（其余原因留在原地重试即可）。 */
+    aiErrNeedSetting: ["no_key", "auth"],
+    /* ---------------- 图片识别 / OCR（PRD §5.2 F2.8 · r27）---------------- */
+    ocrEntry: "拍一张包装",
+    ocrEntryHint: "拍包装上的生产日期和保质期",
+    ocrSheetTitle: "这样拍",
+    ocrSheetDesc: "把包装正面拍清楚，识别后仍需你核对",
+    ocrRecognizing: "识别中…",
+    ocrResultTitle: "图片识别结果",
+    ocrResultEmptyTitle: "没识别出文字",
+    ocrResultErrorTitle: "识别失败",
+    ocrAgain: "再拍一张",
+    ocrResultFilled: "已填入 {n} 项，未识别到的字段请手填",
+    ocrResultNoField: "识别到的内容表单里已经有了，请核对",
+    // ⚠️ **r36 新增**（与语音同一口径）：「识别到文字但一个字段都没抽到」
+    ocrResultNotExtracted: "没读出包装上的保质期信息，请手填",
+    ocrResultEmpty: "没识别出文字，请手填",
+    ocrResultError: "识别失败，请手填",
+    ocrResultDisabled: "图片识别未启用，请手动填写",
+    ocrCompound: "组合期限（两年三个月）无法自动换算，该字段已留空，请手填",
+    voiceCompound: "组合期限（两年三个月）无法自动换算，该字段已留空，请手填",
+    fromVoice: "来自语音",
+    /** ⚠️ **识别原文必须展示给用户核对**（§5.2 F2.7.4 ⑤ / F2.8.3）。 */
+    voiceHeardLabel: "听到",
+    ocrReadLabel: "读到",
+    /** ⚠️ **来源是「这一次动作」的属性**（PRD §5.2 F2.8.3）—— 图片识别填的字段标这个。 */
+    fromImage: "来自图片",
+    suggestTemplate: "上次用（{item}）：{shelf} · {rel}（点击采用）",
+    multiGroupHint: "该物品同时填写了开封/直填信息，切换录入方式可查看/修改",
+    directMonthHint: "包装只印到月？选该月最后一天（如「有效期至 2027.03」→ 2027-03-31）",
+    errCat: "请选择物品分类",
+    errName: "请填写物品名称",
+    errShelfHalf: "已选生产日期，请同时填写保质期",
+    errShelfHalf2: "已填写保质期，请同时选择生产日期",
+    errOpenHalf: "已选开封日期，请同时填写开封后期限",
+    errOpenHalf2: "已填写开封后期限，请同时选择开封日期",
+    errAllEmpty: "请至少填写「生产日期 + 保质期」「开封日期 + 开封后期限」或「直填到期日」其中一组",
+    errShelfRange: "保质期不能超过 9999",
+    errShelfRangeLow: "保质期需为 1–9999 的整数",
+    errOpenRange: "开封后期限不能超过 9999",
+    errOpenRangeLow: "开封后期限需为 1–9999 的整数",
+    errShelfInt: "保质期需为整数",
+    errOpenInt: "开封后期限需为整数",
+    /** 生产日期 / 开封日期**各有一条**（PRD §6.4 表：两者不得共用一条文案）。 */
+    errProdFuture: "生产日期不能晚于今天",
+    errOpenFuture: "开封日期不能晚于今天",
+    /** 直填到期日：只能是「日期不存在」这一种（未来日期是允许的，§6.1.6）。 */
+    errDirectInvalid: "该日期不存在",
+    errNameLong: "物品名称最多 30 字"
+  },
+
+  /* ---------------- 物品详情（P3） ---------------- */
+  detail: {
+    title: "物品详情",
+    catLabel: "分类",
+    prodLabel: "生产日期",
+    shelfLabel: "保质期",
+    expiryLabel: "到期日",
+    openDateLabel: "开封日期",
+    openShelfLabel: "开封后期限",
+    directLabel: "直填到期日",
+    createdLabel: "创建时间",
+    openWins: "当前以开封后期限为准",
+    directWins: "到期日为直接填写",
+    editBtn: "编辑",
+    deleteBtn: "删除物品",
+    notFound: "找不到这件物品",
+    /**
+     * 标记类信息（示例 / 已停止提醒）—— DoD 38：**用虚线描边**，
+     * 与「实体内容」（分类标签）语义相反 → 形状必须不同。
+     * ⚠️ 这两个键**曾经缺席** → 详情页的「示例」「已处理」标记**渲染成空白**。
+     */
+    demoBadge: "示例",
+    handledBadge: "已处理",
+    mutedBadge: "已停止提醒"
+  },
+
+  /* ---------------- 设置（P4） ---------------- */
+  settings: {
+    title: "设置",
+    groupAlert: "提醒",
+    notifyLabel: "即将到期提醒",
+    notifyOffHint: "已关闭到期提醒，角标与提醒中心都不再提示",
+    thresholdLabel: "提醒阈值",
+    thresholdUnit: "天",
+    dndLabel: "免打扰时段",
+    dndHint: "22:00–08:00 打开应用不弹提示，只静默计入角标",
+    groupData: "数据",
+    categoryEntry: "分类管理",
+    exportBtn: "导出数据",
+    // ⚠️ **DoD 61①：必须写明「导不出」** —— 用户对「数据在本地」的唯一安全感来源是导出，
+    //   而「导出不等于能导回」这个事实从没出现在用户可见文案里 → 用户以为「换手机能用」。
+    exportHint: "导出为 JSON，含物品 / 分类 / 设置。目前只能导出，暂不支持导回本应用（v1.1 计划支持）—— 建议先复制一份留档。复制后请存到备忘录或收藏，不要发到聊天里",
+    exportDone: "已复制到剪贴板",
+    exportFail: "导出失败，请重试",
+    // ⚠️ **DoD 52①'：隐私授权被拒时必须给「可读提示」，不得静默失败**。
+    //   ⚠️ **不得写「请重试」** —— 真实原因是后台《小程序用户隐私保护指引》**未声明「剪切板」**
+    //   （`wx.setClipboardData` fail，errno 112，§14.3）→ **重试没有用**，写「请重试」是骗用户。
+    privacyRejected: "未获得剪切板授权，无法导出",
+    clearBtn: "清空全部数据",
+    // ⚠️ **DoD 61② + ③**：①「清除缓存」不会删数据（否则用户以为清了其实没清）；
+    //   ③ 删除是**单向门**（不可恢复，也暂时无法从导出的文件找回）→ 两句都要在。
+    clearHint: "不可恢复，也暂时无法从导出的文件找回（v1.0 不支持导入）。微信的「清除缓存」不会删除这里的数据，只有清空本小程序或删除小程序才会",
+    demoLoadBtn: "载入示例数据",
+    demoRemoveBtn: "移除示例数据",
+    demoConfirm: "示例数据会**追加**到现有物品之后，不会删除你已有的数据。确定载入吗？",
+    demoRemoveConfirm: "只会移除示例物品，你自己录入的物品不受影响。确定移除吗？",
+    demoLoaded: "已追加 {n} 件示例数据",
+    demoRemoved: "已移除 {n} 件示例数据",
+    demoNone: "没有可移除的示例数据",
+    groupInput: "录入",
+    continuousLabel: "连续录入模式",
+    continuousHint: "保存后停留在添加页，方便连续录入",
+    /* ---------------- AI 能力（PRD §5.5 / §14.6 · r27）---------------- */
+    groupAi: "AI 能力",
+    aiKeyLabel: "识别密钥（语音 + 图片识别共用）",
+    aiKeyHint: "由你自己填写 MiniMax API Key，存在这台设备上。⚠️ 明文存本机：设备丢失或手机被人拿到就可能泄露，并被用来消耗你的额度 —— 建议单独申请一个 key 专用于本应用。",
+    aiKeyPlaceholder: "粘贴 MiniMax API Key（sk- 开头）",
+    aiKeySave: "保存",
+    aiKeyClear: "清除",
+    aiKeyConfigured: "已配置（{mask}）· 语音与图片识别可用",
+    aiKeyNotConfigured: "未配置 · 语音与图片识别不可用，请手动填写",
+    aiChannelLabel: "识别通道状态",
+    aiChannelOn: "语音识别与图片识别均已启用（只在你主动使用时才发出请求）",
+    aiChannelOff: "未启用（请先配置密钥）· 未配置时不会发请求，语音也不会申请麦克风",
+    groupPrivacy: "隐私",
+    analyticsLabel: "使用数据",
+    analyticsHint: "关掉后不再上报功能使用统计；唯独「关掉」这一次会记一条（只带设备内标识，不记物品件数和物品内容）",
+    groupAbout: "关于",
+    versionLabel: "版本",
+    versionValue: "v1.0",
+    privacyLabel: "隐私说明",
+    privacySummary: "数据只存在这台设备上。只有你主动用语音或图片识别时，才会把当次录音或照片发给识别服务商。我们会上报功能使用次数、物品件数和一个设备内标识，不会上报物品名称、日期和备注。如果你关掉「使用数据」开关，那一次会记一条（只记设备标识，不记物品件数和物品内容）。",
+    privacyMore: "查看详情",
+    privacyDetailTitle: "我们会上报什么",
+    privacyDetail1: "功能使用次数、当前物品件数、一个设备内随机标识",
+    privacyDetailTitle2: "我们不会上报什么",
+    privacyDetail2: "物品名称、分类名、日期、备注、语音文本、识别出的文字。平时不读取相册 —— 只有你主动用图片识别时，才读取你选中的那一张图，识别完立即丢弃。",
+    privacyDetailTitle3: "怎么关",
+    privacyDetail3: "在「使用数据」里关掉；关掉这一次本身会记一条（只带设备内标识）。关掉统计不影响语音和图片识别 —— 不想用识别，就在上面「AI 能力」里清掉识别密钥。"
+  },
+
+  /* ---------------- 分类管理（P5） ---------------- */
+  category: {
+    title: "分类管理",
+    countSuffix: "{n} 件",
+    defBadge: "默认",
+    newBtn: "+ 新建分类",
+    inputPlaceholder: "分类名称",
+    cancelBtn: "取消",
+    confirmBtn: "确定",
+    renameBtn: "重命名",
+    deleteBtn: "删除",
+    defCannotDelete: "默认分类不可删除",
+    defCannotRename: "默认分类名称不可修改",
+    hasItems: "该分类下还有 {n} 件物品，无法删除",
+    created: "已创建分类：{name}",
+    renamed: "已重命名为「{name}」",
+    deleted: "已删除分类「{name}」",
+    nameEmpty: "请输入分类名称",
+    nameTooLong: "分类名称不能超过 10 个字",
+    nameDup: "分类名称已存在"
+  },
+
+  /* ---------------- 提醒中心（P6） ---------------- */
+  alert: {
+    title: "提醒中心",
+    expiringTitle: "即将到期",
+    expiredTitle: "已过期",
+    ackBtn: "先别提醒",
+    ackAllBtn: "全部停止提醒",
+    ackDone: "已停止提醒 {n} 件",
+    restoreBtn: "恢复提醒",
+    restoreDone: "已恢复提醒",
+    mutedTitle: "已停止提醒（{n} 件）",
+    mutedDesc: "这些物品在到期前不会再打扰你",
+    emptyNormal: "所有物品都在保质期内，安心",
+    emptyMuted: "没有需要提醒的物品（{n} 件已停止提醒，可在下方恢复）",
+    emptyNotifyOff: "已关闭到期提醒",
+    finalTitle: "终局提示",
+    finalBody: "你 {days} 天前停止提醒的「{name}」已过期",
+    handledBadge: "已处理",
+    dayUnit: "天前"
+  },
+
+  /* ---------------- 自定义 TabBar ---------------- */
+  tab: {
+    home: "首页",
+    settings: "设置",
+    add: "添加"
+  },
+
+  /* ---------------- Toast（唯一一条动作一条提示，§8.4） ---------------- */
+  toast: {
+    saveFailed: "保存失败，请重试",
+    saved: "已保存",
+    savedContinue: "已保存，继续录入下一件",
+    deleted: "已删除 {n} 件物品",
+    cleared: "已清空全部数据",
+    notifyOn: "已开启到期提醒",
+    notifyOff: "已关闭到期提醒",
+    analyticsOn: "已开启使用数据统计",
+    analyticsOff: "已关闭使用数据统计",
+    dndOn: "已开启免打扰时段",
+    dndOff: "已关闭免打扰时段",
+    continuousOn: "已开启连续录入模式",
+    continuousOff: "已关闭连续录入模式",
+    thresholdChanged: "提醒阈值已改为 {n} 天",
+    setDefault: "已设为默认工具",
+    cancelDefault: "已取消默认工具",
+    dataCorrupted: "数据读取异常，已重置",
+    ackItem: "已停止提醒这件物品",
+    restored: "已恢复提醒",
+    finalExpired: "「{name}」已过期",
+    finalExpiredMore: "「{name}」已过期，另有 {n} 件也已过期",
+    alertsN: "{n} 件物品即将到期，点右上角铃铛查看",
+    alertsExpiredN: "{n} 件物品已过期或即将到期，点右上角铃铛查看",
+    /** ⚠️ **一次最多聚合 5 条**（§10.2）—— 超出部分进提醒中心，文案必须说清「还有多少件在提醒中心」。 */
+    alertsNMore: "{n} 件物品即将到期，另有 {m} 件在提醒中心，点右上角铃铛查看",
+    alertsExpiredNMore: "{n} 件物品已过期或即将到期，另有 {m} 件在提醒中心，点右上角铃铛查看",
+    /* ---------------- 识别密钥（r27 · DoD 98）---------------- */
+    /* ---------------- 识别结果浮层关闭后的反馈（与原型逐字一致）---------------- */
+    voiceFilledToast: "已填入 {n} 项，请核对后再保存",
+    voiceNoFieldToast: "识别到的内容表单里已经有了",
+    voiceNotExtractedToast: "没听出物品信息，请手填",
+    voiceEmptyToast: "没听清，请手填",
+    voiceErrorToast: "识别失败，请手填",
+    ocrFilledToast: "已填入 {n} 项，请核对后再保存",
+    ocrNoFieldToast: "识别到的内容表单里已经有了",
+    ocrNotExtractedToast: "没读出包装上的保质期信息，请手填",
+    ocrEmptyToast: "没识别出文字，请手填",
+    ocrErrorToast: "识别失败，请手填",
+    /* ---------------- 识别密钥（r27 · DoD 98）---------------- */
+    aiKeySaved: "已保存识别密钥",
+    aiKeyCleared: "已清除识别密钥",
+    aiKeyNone: "还没有配置密钥",
+    aiKeyEmpty: "请先粘贴 API Key",
+    aiKeyInvalid: "密钥格式不对（应以 sk- 开头）",
+    aiKeyWriteFailed: "密钥保存失败，请重试"
+  }
+};
+
+/** 展平：把命名空间字典摊成 "ns.key" → 文案（`t()` 用）。 */
+var FLAT = {};
+(function flatten(ns, prefix){
+  for (var k in ns){
+    if (!Object.prototype.hasOwnProperty.call(ns, k)) continue;
+    var v = ns[k];
+    var key = prefix ? prefix + "." + k : k;
+    if (v && typeof v === "object") flatten(v, key);
+    else FLAT[key] = v;
+  }
+})(DICT, "");
+
+/**
+ * 取文案（点号路径）。
+ * @param {string} key  如 "toast.saveFailed" / "home.title"
+ * @param {string} [fallback] 取不到时的兜底（**不要用它兜业务文案** —— 兜底会让缺失静默）
+ */
+function t(key, fallback){
+  if (Object.prototype.hasOwnProperty.call(FLAT, key)) return FLAT[key];
+  if (typeof fallback === "string") return fallback;
+  return key;
+}
+
+/**
+ * 取命名空间（给 WXML 用）。
+ * ⚠️ 返回的是**深拷贝** —— 页面把它塞进 `data` 后若被误改，会污染全局字典。
+ */
+function ns(name){
+  var src = DICT[name];
+  if (!src) return {};
+  return JSON.parse(JSON.stringify(src));
+}
+
+/**
+ * 把文案里的 `{n}` / `{name}` 之类占位符替换掉。
+ * ⚠️ **占位符缺失不报错**（返回原串）—— 但**校验**在 `tools/minicheck.js` 里做
+ *   （每个占位符必须至少有一个文案用到它，且用到的文案必须都提供该键）。
+ */
+function fmt(str, vars){
+  if (typeof str !== "string") return str;
+  if (!vars) return str;
+  return str.replace(/\{(\w+)\}/g, function(m, k){
+    return Object.prototype.hasOwnProperty.call(vars, k) ? String(vars[k]) : m;
+  });
+}
+
+module.exports = {
+  t: t,
+  ns: ns,
+  fmt: fmt,
+  DICT: DICT,
+  KEYS: Object.keys(FLAT),
+  FLAT: FLAT
+};

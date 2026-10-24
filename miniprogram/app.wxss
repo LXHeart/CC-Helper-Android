@@ -1,0 +1,156 @@
+/* ============================================================================
+ * app.wxss —— 全局样式 + 设计令牌
+ * ----------------------------------------------------------------------------
+ * ⚠️ **`:root` → `page{}`**（PRD §14.4 迁移清单「CSS 自定义属性」行）：
+ *   小程序**没有 `:root`**（根选择器是 `page`），且官方 WXSS 文档**未对 `var()` 能否展开作承诺**
+ *   —— 有的基础库版本整条 `--x` 声明被**静默跳过**、**不报错**。
+ *   → 27 个令牌**全部落在 `page{}`**（不多不少，与原型 `:root` 的 27 个逐名一致）。
+ *   → **不得运行时降级**：小程序没有 `document.documentElement`、没有 `style.setProperty`，
+ *     所以「运行时兜底」这条路**不存在**，只能靠「令牌落地 + 真机实测展开」。
+ *   → 真机验证责任见 §14.5 L3 清单第 11 行（WXSS 变量与伪类 · 真机）。
+ *
+ * ⚠️ **`:nth-child(n)` 一律不用**（官方明确「不支持带参数的伪类和伪元素选择器」）——
+ *   语音「识别中…」的 6 个波纹改成 `wx:for` + `animation-delay`（见 add 页）。
+ *
+ * ⚠️ **不写 `overflow:auto` 造滚动层**：小程序是页面级滚动（`page` 容器），
+ *   没有 H5 那种内部滚动层 → 横向滚动用 `<scroll-view scroll-x>`。
+ *
+ * ⚠️ **安全区**：`env(safe-area-inset-bottom)` 逐机型实测（L3 清单第 6 行）。
+ * ========================================================================== */
+
+page{
+  /* —— 背景 —— */
+  --bg:#F4F8F5; --bg2:#EDF3EF;
+  /* —— 卡片 —— */
+  --surface:#FFFFFF;
+  /* —— 主色 —— */
+  --primary:#3F8265; --primary-deep:#2F7350; --primary-grad:linear-gradient(135deg,#3F8265,#2F7350);
+  /* —— 品牌浅绿底 / 分类标签底字 —— */
+  --tag-bg:#E8F2EC; --label-bg:#EFF3F0; --label-fg:#4E5F57;
+  /* —— 文字 —— */
+  --text:#1F2D26; --text-2:#3E5148; --text-sub:#5E6E65; --hint:#4C7561;
+  /* —— 危险 / 警告 / 正常 —— */
+  --danger:#C0392B; --danger-bg:#FDEBE8;
+  --warn:#96601C; --warn-bg:#FDF2E2;
+  --ok:#2E6B4E; --ok-bg:#E8F3EC;
+  /* —— 分割线 / 描边 —— */
+  --line:#EEF2EF; --line-2:#E6ECE8;
+  /* ⚠️ 输入控件边界专用（白底 3.03:1，WCAG 1.4.11 ≥3:1） */
+  --line-input:#789686;
+  /* —— 圆角 / 阴影 —— */
+  --r-card:20px; --r-chip:12px; --r-pill:999px;
+  --shadow:0 4px 18px rgba(31,58,45,.06);
+  --shadow-lg:0 18px 44px rgba(24,48,38,.16);
+
+  background: linear-gradient(180deg, #F4F8F5 0%, #EDF3EF 100%);
+  background-color: #F4F8F5;
+  color: #1F2D26;
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif;
+  font-size: 28rpx;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+view, text, button, input, scroll-view, image, canvas { box-sizing: border-box; }
+
+/* 按钮：去掉小程序默认样式，统一成设计令牌里的胶囊按钮 */
+button { margin: 0; padding: 0; background: transparent; line-height: normal; }
+button::after { border: none; }
+
+/* ---------- 通用零件 ---------- */
+.page{ padding: 24rpx 32rpx 160rpx; }
+
+/** 卡片 */
+.card{
+  /* ⚠️ **r34**：圆角此前写 `20px`，而 `.item` 写 `20rpx`（=10px）→ 两个卡片类差了一倍 → 统一 40rpx。 */
+  background:#FFFFFF; border-radius:40rpx; padding:32rpx 36rpx;
+  box-shadow:0 4px 18px rgba(31,58,45,.06);
+}
+
+/** 主按钮（高 56px = 112rpx，圆角 999，白字 17px=34rpx/700 · PRD §8.2「主按钮」行） */
+.btn-primary{
+  height:112rpx; line-height:112rpx; border-radius:999rpx;
+  background:linear-gradient(135deg,#3F8265,#2F7350); color:#FFFFFF;
+  font-size:34rpx; font-weight:700; text-align:center;
+}
+.btn-primary.disabled{ opacity:.4; }
+
+/** 次级按钮（高 44px = 88rpx，描边 #7D9B8B，白底 3.03:1 · PRD §8.2「次级按钮」行）
+ *  ⚠️ **r34**：原型的中性次级按钮是**空态 CTA** `.emptytxt .go`（实测 44px）；
+ *  原型 `.btn-ghost`（50px）是**危险按钮**，不是次级 —— 别再把两者当同一个东西。 */
+.btn-ghost{
+  height:88rpx; line-height:88rpx; border-radius:999rpx;
+  background:#FFFFFF; border:2rpx solid #7D9B8B; color:#2F7350;
+  font-size:30rpx; font-weight:600; text-align:center;
+}
+
+/** 危险按钮（高 50px = 100rpx，1px 红边 #D4786B（白底 3.14:1），文字 #C0392B · PRD §8.2「危险按钮」行）
+ *  ⚠️ **r34 修**：此前**只有红色文字、既无高度也无描边** →
+ *  「危险操作」在视觉上完全不像危险操作，且 §8.1 的 **3.14:1** 对比度要求整条落空。 */
+.btn-danger{
+  height:100rpx; line-height:100rpx; border-radius:999rpx;
+  background:#FFFFFF; border:2rpx solid #D4786B;
+  color:#C0392B; font-size:30rpx; font-weight:600; text-align:center;
+}
+
+/** 分类 chip */
+/** ⚠️ **热区 ≥ 44×44**（PRD DoD 39 明确点名 `.chip` 分类筛选）→
+ *    88rpx = 44px（750rpx = 375px 基准，与本文件 `.btn-ghost{height:88rpx}` 同一口径）。
+ *    ⚠️ 此前写的是 **72rpx（=36px）** —— 迁移时把原型 44px 的热区**缩到了 36px**，
+ *    而小程序端**没有任何热区守卫** → 没人发现。 */
+.chip{
+  display:inline-flex; align-items:center; justify-content:center;
+  min-height:88rpx; padding:18rpx 34rpx; margin:0 20rpx 20rpx 0;
+  /* ⚠️ **r34**：圆角此前写 `12px`，而首页 `.chip` 写 `12rpx`（=6px）→ 同一个类两套值。
+   *   统一为 **24rpx**（= 12px，与 PRD §8.2「Chip（筛选）12px 圆角」等效）。 */
+  border-radius:24rpx; border:2rpx solid #E6ECE8; background:#FFFFFF;
+  color:#1F2D26; font-size:28rpx;
+}
+.chip.on{ background:#3F8265; border-color:#3F8265; color:#FFFFFF; }
+.chip.dashed{ border-style:dashed; border-color:#7E9A8C; color:#2F7350; }
+
+/** 分类标签（原型 `.tag` · PRD §8.2「分类标签」行）
+ *  ⚠️ **r34 新增**：小程序端此前**没有分类标签这个类**，分类名沿用了 `.pill.label`（胶囊形状）——
+ *  而 `.pill.label` 同时被「计划提醒 / 默认」两个**标记类**复用 → 一个类干三件事、形状全错。
+ *  → 分类标签独立成 `.tag`：**实心 + 8px 小圆角**（与状态胶囊的 999px 胶囊形状**不同**）。 */
+.tag{
+  display:inline-block; background:#EFF3F0; color:#4E5F57;
+  font-size:24rpx; padding:6rpx 20rpx; border-radius:16rpx; font-weight:500;
+}
+
+/** 胶囊标签（状态胶囊 / 标记类） */
+.pill{
+  display:inline-block; padding:8rpx 22rpx; border-radius:999rpx;
+  font-size:24rpx; line-height:1.5;
+}
+.pill.normal{ background:#E8F3EC; color:#2E6B4E; }
+.pill.expiring{ background:#FDF2E2; color:#96601C; }
+.pill.expired{ background:#FDEBE8; color:#C0392B; }
+.pill.invalid{ background:#EFF3F0; color:#4E5F57; }
+.pill.label{ background:#EFF3F0; color:#4E5F57; }
+.pill.demo{ background:#EFF3F0; color:#5E6E65; }
+
+/**
+ * 标记类信息（示例 / 已停止提醒）—— PRD DoD 38 / §8.2：
+ *   与「实体内容」（分类标签）语义相反 → **用虚线描边区分形状**，
+ *   **不新增色值**（描边色沿用原型的 #7E9A8C，对白底 3.05:1，图形元素 ≥3:1 · DoD 59）。
+ *   ⚠️ **标记类不能做成实心胶囊** —— 那就和分类标签同形状了，「形状不同」等于没有。
+ */
+.tagmark{
+  display:inline-block; background:transparent; border:2rpx dashed #7E9A8C;
+  color:#5E6E65; font-size:24rpx; line-height:1.5; padding:6rpx 20rpx;
+  border-radius:16rpx; font-weight:500;
+}
+
+/** 行内错误提示（§6.4 的逐字提示） */
+.err{ color:#C0392B; font-size:26rpx; margin-top:10rpx; }
+
+/** 分组标题 */
+.sec-title{ font-size:34rpx; font-weight:700; color:#1F2D26; margin:32rpx 0 20rpx; }
+.sec-sub{ font-size:26rpx; color:#5E6E65; }
+
+/** 加载态（**不是**空态 —— §14.5：数据未就绪不得显示空态） */
+.loading{ padding:120rpx 0; text-align:center; color:#5E6E65; font-size:28rpx; }
+
+/** 屏幕阅读器专用 */
+.sr-only{ position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); }

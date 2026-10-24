@@ -1,0 +1,751 @@
+/**
+ * tools/l2-smoke.js —— **L2 页面级冒烟**（PRD §14.5「L2 页面级」/ 验收依据 A7）
+ * ============================================================================
+ *
+ * **它验什么**：小程序端的 **7 个页面**能不能打开、渲染、交互，以及几条**跨页面的业务链路**
+ *   （添加 → 首页出现 + 统计卡 +1 / 删除 → 统计卡 −1 / 写盘失败 → 提示 + 不跳页 /
+ *    空态三叉 / 加载态 ≠ 空态 / 冷启动落点三态）。
+ *
+ * **它怎么跑**：微信开发者工具 CLI（`cli auto`）+ `miniprogram-automator`。
+ *   ⚠️ **不能用官方那个 `Contents/MacOS/cli` 包装脚本** —— 它内部用 heredoc 拼 bootstrap，
+ *   在沙箱环境里会报 `cannot create temp file for here document`。
+ *   → 本文件**内联了同一段 bootstrap 逻辑**（`BOOTSTRAP`），直接调 Electron：
+ *     `ELECTRON_RUN_AS_NODE=1 <Electron> -e "<bootstrap>" <cli/index.js> auto --project … --auto-port …`
+ *
+ * **AppID 是必需的**：开发者工具在**自动化模式**下会拿项目里的 AppID 去服务端查，
+ *   游客占位 `touristappid` 会被拒（`formatProject reject tourist/empty appid`）。
+ *   → 本脚本**不改仓库里的 `project.config.json`**，而是把工程复制到临时目录再注入真实 AppID。
+ *   → AppID 来源优先级：`--appid` > 环境变量 `WECHAT_APPID` > 从开发者工具的已登录项目列表里
+ *     自动挑一个「测试号」（**不碰用户的正式小程序**）。
+ *
+ * **用法**：
+ *   node tools/l2-smoke.js                 # 自管：备工程 → 起 CLI → 跑 → 收尾
+ *   node tools/l2-smoke.js --appid wxXXXX  # 指定 AppID
+ *   node tools/l2-smoke.js --keep          # 跑完不清理（留现场）
+ *   node tools/l2-smoke.js --check-only    # 只做环境体检（CLI / AppID / 端口）
+ *
+ * ⚠️ **诚实边界**（写在这里，也写进 docs/L3真机验收清单.md）：
+ *   ① 「冷启动落点」用 **onLaunch 重放** 口径验（同一进程内改存储 → 重放 `App.onLaunch()`），
+ *      **不是**进程级冷启动：模拟器的 wx 存储在「关窗口再开」时不保证留存，
+ *      开发者工具 CLI 也没有「重启小程序但不关窗口」的口子。
+ *      → **进程级冷启动落点留在 L3 人工清单里**，本脚本**不**声称已验。
+ *   ② 语音录入、订阅消息、麦克风、真机剪贴板等**依赖真机**的项不在本脚本范围（L3）。
+ *
+ * **退出码**：0 = 全绿；1 = 有检查项失败；2 = 环境不可用（会打印「L2 未验」的原因）。
+ */
+"use strict";
+
+const fs = require("fs");
+const path = require("path");
+const os = require("os");
+const { spawnSync } = require("child_process");
+
+const ROOT = path.join(__dirname, "..");
+const LS_KEY = "shelf-life-manager-v1";
+const PREFS_KEY = LS_KEY + "_prefs";
+const TOAST_LOG = "__l2_toasts__";
+
+const DEVTOOLS_APP = process.env.WECHAT_DEVTOOLS || "/Applications/wechatwebdevtools.app";
+const AUTO_PORT = Number(process.env.L2_PORT || 19119);
+const WS_ENDPOINT = "ws://127.0.0.1:" + AUTO_PORT;
+
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+/* ------------------------------------------------------------------ 参数 */
+const argv = process.argv.slice(2);
+function arg(name){
+  const i = argv.indexOf(name);
+  return (i >= 0 && argv[i + 1] && argv[i + 1][0] !== "-") ? argv[i + 1] : "";
+}
+const OPT = {
+  appid: arg("--appid") || process.env.WECHAT_APPID || "",
+  keep: argv.indexOf("--keep") >= 0,
+  checkOnly: argv.indexOf("--check-only") >= 0,
+  only: arg("--only")          // 只跑名字里含这个关键字的检查项（调试用）
+};
+
+/* ------------------------------------------------------------ 开发者工具 CLI */
+const ELECTRON = path.join(DEVTOOLS_APP, "Contents/MacOS/Electron");
+const CLI_ENTRY = path.join(DEVTOOLS_APP, "Contents/Resources/app.asar.unpacked/js/common/cli/index.js");
+const CLI_CWD = path.join(DEVTOOLS_APP, "Contents/Resources/app.asar.unpacked");
+
+/**
+ * **官方 `cli` 包装脚本的 bootstrap 内联版**（避开它的 heredoc）。
+ * 与 `Contents/MacOS/cli` 里的 BOOTSTRAP_JS 等价：
+ *   ① 取真实 CLI 入口（`process.argv[1]`）
+ *   ② 丢掉 mac 下 Electron CLI 会自己塞进来的 `--electron`
+ *   ③ 把 `process.argv` 重排成 CLI 期望的形状（mac 下它从 `slice(3)` 取真实参数）
+ */
+const BOOTSTRAP = [
+  "const cliEntry = process.argv[1];",
+  "const cliArgs = process.argv.slice(2).filter(function(a){ return a !== '--electron'; });",
+  "process.env.cwd = process.cwd();",
+  "process.argv = [process.execPath, cliEntry, '--electron'].concat(cliArgs);",
+  "require(cliEntry);"
+].join("\n");
+
+/**
+ * 调开发者工具 CLI。
+ *
+ * ⚠️ **输出必须走临时文件，不能走管道** —— CLI 在 IDE 没起来时会把 IDE **拉成自己的子进程**，
+ *   而 IDE **继承父进程的 stdout** → 管道一直被 IDE 持有 →
+ *   `spawnSync` 即使**超时杀掉了 CLI 自己也返回不了**（它还在等管道 EOF）
+ *   → 实测：L2 脚本整段卡死在 `cli close` 上，没有任何报错。
+ *   → 改成写文件：`spawnSync` 只等直接子进程；IDE 拿着文件句柄也不影响它返回。
+ *   （文件句柄本身也别关太早：IDE 可能还在往里写，先读再关。）
+ */
+function devtoolsCli(args, opts){
+  opts = opts || {};
+  const logPath = path.join(os.tmpdir(), "cc-helper-l2-cli-" + process.pid + ".log");
+  let fd = null;
+  try{
+    fd = fs.openSync(logPath, "w");
+    const res = spawnSync(ELECTRON, ["-e", BOOTSTRAP, CLI_ENTRY].concat(args), {
+      cwd: CLI_CWD,
+      timeout: opts.timeout || 180000,
+      stdio: ["ignore", fd, fd],
+      env: Object.assign({}, process.env, { ELECTRON_RUN_AS_NODE: "1" })
+    });
+    var out = "";
+    try{ out = fs.readFileSync(logPath, "utf8"); }catch(e){ out = ""; }
+    return { ok: res.status === 0, status: res.status, out: out };
+  }catch(e){
+    return { ok: false, status: -1, out: "（CLI 调用异常：" + e.message + "）" };
+  }finally{
+    if (fd !== null){ try{ fs.closeSync(fd); }catch(e){} }
+    try{ fs.rmSync(logPath, { force: true }); }catch(e){}   // 删不掉就留着（沙箱对 /tmp 的 unlink 有 EPERM）
+  }
+}
+
+function devtoolsAvailable(){
+  if (!fs.existsSync(ELECTRON)) return false;
+  if (!fs.existsSync(CLI_ENTRY)) return false;
+  const r = devtoolsCli(["--help"], { timeout: 60000 });
+  return /cli\s+open|Commands:/.test(r.out) || r.ok;
+}
+
+/* -------------------------------------------------------------- AppID 解析 */
+function devtoolsDataDirs(){
+  const base = path.join(os.homedir(), "Library/Application Support/微信开发者工具");
+  if (!fs.existsSync(base)) return [];
+  return fs.readdirSync(base)
+    .map(d => path.join(base, d, "WeappLocalData"))
+    .filter(p => fs.existsSync(p));
+}
+
+/**
+ * 从开发者工具的**已登录项目列表**里挑一个「测试号」。
+ * ⚠️ **只挑 appName 含「测试号」的** —— 绝不拿用户的正式小程序 AppID 去跑自动化。
+ * @returns {{appid:string, appName:string, projectPath:string}|null}
+ */
+function detectTestAppid(){
+  for (const dir of devtoolsDataDirs()){
+    let files;
+    try{ files = fs.readdirSync(dir).filter(f => /^localstorage_.*\.json$/.test(f)); }
+    catch(e){ continue; }
+    for (const f of files){
+      let j;
+      try{ j = JSON.parse(fs.readFileSync(path.join(dir, f), "utf8")); }
+      catch(e){ continue; }
+      const hit = findAppidEntry(j);
+      if (hit) return hit;
+    }
+  }
+  return null;
+}
+
+/**
+ * 在任意嵌套结构里找「项目登记条目」。
+ * ⚠️ 项目列表的实际形状是 `{ "<工程路径>": { appId, appName, compileType, … } }` ——
+ *   候选对象在**第二层**，只扫一层会漏掉（踩过一次）。
+ */
+function findAppidEntry(node, depth){
+  depth = depth || 0;
+  if (!node || typeof node !== "object" || depth > 6) return null;
+  if (Array.isArray(node)){
+    for (const v of node){
+      const r = findAppidEntry(v, depth + 1);
+      if (r) return r;
+    }
+    return null;
+  }
+  if (node.appId && node.appName){
+    if (!/测试号/.test(node.appName)) return null;              // ⚠️ 只用测试号
+    if (node.compileType && node.compileType !== "weapp") return null;
+    return { appid: node.appId, appName: node.appName, projectPath: node.projectPath || "" };
+  }
+  for (const v of Object.values(node)){
+    const r = findAppidEntry(v, depth + 1);
+    if (r) return r;
+  }
+  return null;
+}
+
+/* --------------------------------------------------------------- 临时工程 */
+/**
+ * ⚠️ **备工程的目录必须是固定的**（不是 mkdtemp 随机名）——
+ *   实测事故（r25）：开发者工具**同一时刻只能挂一个自动化工程**。
+ *   第二次 `cli auto` 去打开**另一个路径**的工程时，IDE 的自动化桥接会错乱：
+ *   `wx.reLaunch` 立刻失败（`Uncaught [object Object]`）、`Page.getData` 直接超时
+ *   → **7 项检查全红，但一条业务代码都没错**（纯环境假红，最容易把人带去改正确代码）。
+ * → 固定目录 + 每次先 `cli close` 同一个路径 → IDE 里**永远只有一个**自动化工程。
+ * ⚠️ **随机目录还有一个副作用**：跑完 `cleanup()` 把目录删了，IDE 里却还留着一条
+ *   指向已删路径的「幽灵工程」→ 下一轮又开一个新路径 → 幽灵越积越多 → 迟早撞上上面的问题。
+ */
+const L2_PROJECT_DIR = path.join(os.tmpdir(), "cc-helper-l2-project");
+
+function prepareProject(appid){
+  const tmp = L2_PROJECT_DIR;
+  try{ fs.rmSync(tmp, { recursive: true, force: true }); }
+  catch(e){ console.log("  （旧临时目录清理失败，将直接覆盖：" + e.message + "）"); }
+  fs.mkdirSync(tmp, { recursive: true });
+  fs.cpSync(path.join(ROOT, "miniprogram"), path.join(tmp, "miniprogram"), { recursive: true });
+  const cfg = JSON.parse(fs.readFileSync(path.join(ROOT, "project.config.json"), "utf8"));
+  cfg.appid = appid;
+  fs.writeFileSync(path.join(tmp, "project.config.json"), JSON.stringify(cfg, null, 2));
+  return tmp;
+}
+
+/**
+ * 关掉该工程在 IDE 里的自动化会话（释放端口 + 避免与新会话桥接打架）。
+ * ⚠️ **必须用同一个路径** —— IDE 是按工程路径记账的。
+ */
+function closeProject(dir){
+  const r = devtoolsCli(["close", "--project", dir], { timeout: 60000 });
+  return r;
+}
+
+function cleanup(dir){
+  try{ fs.rmSync(dir, { recursive: true, force: true }); }
+  catch(e){ console.log("  （临时目录清理失败，可手动删：" + dir + "）"); }
+}
+
+/* --------------------------------------------------------------- 检查框架 */
+const results = [];
+/** 小程序运行时的 console / 未捕获异常（失败时附在消息后面，否则只能靠猜）。 */
+const APP_LOGS = [];
+async function check(name, fn){
+  if (OPT.only && name.indexOf(OPT.only) < 0){ console.log("  · " + name + "（按 --only 跳过）"); return; }
+  try{
+    await fn();
+    results.push({ name, ok: true });
+    console.log("  ✓ " + name);
+  }catch(e){
+    const tail = APP_LOGS.slice(-4).map(l => " | " + l).join("");
+    results.push({ name, ok: false, msg: e.message + tail });
+    console.log("  ✗ " + name + " → " + e.message + tail);
+  }
+}
+function assert(cond, msg){ if (!cond) throw new Error(msg || "断言失败"); }
+function assertEq(actual, expected, what){
+  if (actual !== expected) throw new Error((what || "值") + " 期望 " + JSON.stringify(expected) + "，实际 " + JSON.stringify(actual));
+}
+
+/* ----------------------------------------------------------------- 主流程 */
+(async function main(){
+  console.log("========================================================");
+  console.log("L2 页面级冒烟（PRD §14.5 / 验收依据 A7）");
+  console.log("========================================================");
+
+  /* ---- 环境体检 ---- */
+  console.log("\n【环境体检】");
+  if (!devtoolsAvailable()){
+    console.log("  ✗ 微信开发者工具 CLI 不可用：" + DEVTOOLS_APP);
+    console.log("\n❌ 环境不可用 → **L2 未验**（不得把降级说成已验）");
+    process.exit(2);
+  }
+  console.log("  ✓ 开发者工具 CLI 可用：" + DEVTOOLS_APP);
+
+  let appid = OPT.appid;
+  let appName = "（命令行指定）";
+  if (!appid){
+    const found = detectTestAppid();
+    if (!found){
+      console.log("  ✗ 找不到可用的测试号 AppID");
+      console.log("      自动化模式不接受游客占位 AppID（touristappid）。");
+      console.log("      请用 --appid <你的测试号 AppID> 或设置环境变量 WECHAT_APPID。");
+      console.log("\n❌ 环境不可用 → **L2 未验**");
+      process.exit(2);
+    }
+    appid = found.appid;
+    appName = found.appName + "（自动挑选）";
+  }
+  console.log("  ✓ AppID：" + appid + "  " + appName);
+
+  if (OPT.checkOnly){
+    console.log("\n✅ 环境体检通过（--check-only，未跑检查项）");
+    process.exit(0);
+  }
+
+  /* ---- 备工程 + 起 CLI ---- */
+  console.log("\n【准备】");
+  // ⚠️ **先把同一个路径的旧自动化会话关掉**（见 L2_PROJECT_DIR 的说明）
+  console.log("  关掉旧的自动化会话…");
+  closeProject(L2_PROJECT_DIR);
+  const projDir = prepareProject(appid);
+  console.log("  临时工程：" + projDir);
+  console.log("  起开发者工具自动化（端口 " + AUTO_PORT + "）…");
+  // ⚠️ **IDE 的 HTTP 服务端口**：开发者工具没被用户手动拉起时，CLI 要靠 `--port`
+  //   才能把它拉起来（实测：IDE 是 CLI 自己启动的 → 必须显式给 `--port`，
+  //   否则 `cli auto` 会报「wait IDE port timeout」）。
+  //   → 允许用环境变量 `L2_IDE_PORT` 指定；不指定就沿用 CLI 的自动发现。
+  const idePort = process.env.L2_IDE_PORT;
+  const autoArgs = ["auto"];
+  if (idePort) autoArgs.push("--port", String(idePort));
+  autoArgs.push("--project", projDir, "--auto-port", String(AUTO_PORT), "--trust-project");
+  // ⚠️ **给足超时 + 允许重试一次** ——
+  //   IDE 刚被 `cli close` 关掉工程时，下一次 `cli auto` 可能要**冷启动整个 IDE**
+  //   （实测：冷启动 + 编译工程 > 5 分钟）→ 原来的 300s 超时会**把 CLI 杀掉**，
+  //   结果是「没能起自动化端口」——**看起来像环境不可用，其实只是慢**。
+  let cli = devtoolsCli(autoArgs, { timeout: 600000 });
+  if (!/autoPort/.test(cli.out)){
+    console.log("  （第一次没起来，等 10 秒重试一次）…");
+    await sleep(10000);
+    cli = devtoolsCli(autoArgs, { timeout: 600000 });
+  }
+  if (!/autoPort/.test(cli.out)){
+    // ⚠️ **第三级兜底：整体退出 IDE 再来一次** ——
+    //   实测：连续多次「关工程 → 开工程」会让 IDE 的自动化桥接卡住
+    //   （`cli auto` 停在「Using AppID」之后不动 → 端口永远不开）。
+    //   → `cli quit` 是唯一能把它清回干净状态的手段（**会关掉用户的 IDE 窗口**，可重开）。
+    console.log("  （两次都没起来 → 退出 IDE 重来一次）…");
+    devtoolsCli(["quit"], { timeout: 120000 });
+    await sleep(15000);
+    cli = devtoolsCli(autoArgs, { timeout: 600000 });
+  }
+  if (!/autoPort/.test(cli.out)){
+    console.log("  ✗ CLI 没能起自动化端口：");
+    console.log(cli.out.split("\n").slice(-12).map(l => "      " + l).join("\n"));
+    console.log("\n❌ 环境不可用 → **L2 未验**");
+    if (!OPT.keep) cleanup(projDir);
+    process.exit(2);
+  }
+  console.log("  ✓ 自动化端口已开：" + AUTO_PORT);
+
+  const automator = require("miniprogram-automator");
+  let mp;
+  try{
+    mp = await automator.connect({ wsEndpoint: WS_ENDPOINT });
+  }catch(e){
+    console.log("  ✗ 连不上自动化端口：" + e.message);
+    console.log("\n❌ 环境不可用 → **L2 未验**");
+    if (!OPT.keep) cleanup(projDir);
+    process.exit(2);
+  }
+  console.log("  ✓ 已连接小程序运行时\n");
+
+  // 抓小程序运行时的 console / 未捕获异常（页面卡在加载态时，异常就在这里）
+  try{
+    mp.on("console", function(log){
+      let s;
+      try{
+        if (typeof log === "string") s = log;
+        else if (log && Array.isArray(log.args)) s = log.args.map(a => typeof a === "string" ? a : JSON.stringify(a)).join(" ");
+        else if (log && log.message) s = log.message;
+        else s = JSON.stringify(log);
+      }catch(e){ s = String(log); }
+      APP_LOGS.push(String(s).slice(0, 300));
+      if (APP_LOGS.length > 60) APP_LOGS.shift();
+    });
+    mp.on("exception", function(e){
+      let s = "";
+      try{ s = (e && (e.message || e.errMsg)) || JSON.stringify(e); }catch(_){ s = String(e); }
+      APP_LOGS.push("[exception] " + String(s).slice(0, 300));
+      if (APP_LOGS.length > 60) APP_LOGS.shift();
+    });
+  }catch(e){ /* 老版本 automator 可能没有这两个事件 —— 不影响主流程 */ }
+
+  /* ---- 工具函数（闭包里的 mp） ---- */
+  const TOASTS = [];
+  async function seedDb(db, prefs){
+    await mp.callWxMethod("setStorageSync", LS_KEY, JSON.stringify(db));
+    await mp.callWxMethod("setStorageSync", PREFS_KEY, JSON.stringify(prefs || {}));
+  }
+  async function readDb(){
+    const raw = await mp.callWxMethod("getStorageSync", LS_KEY);
+    if (!raw) return null;
+    try{ return JSON.parse(raw); }catch(e){ return null; }
+  }
+  function baseDb(over){
+    return Object.assign({
+      schemaVersion: 2, threshold: 7, notify: true, dnd: false, analytics: true,
+      continuousMode: false,          // 关掉连续录入 → 保存后回首页（§5.2）
+      defaultTool: null, lastCategory: null, lastShelfByCat: {},
+      deviceId: "d-l2-smoke", categories: [], items: []
+    }, over || {});
+  }
+  /** 重放冷启动的落点判定：`App.onLaunch()` 会重跑「读盘 → 落点决策 → reLaunch」。 */
+  async function replayColdStart(){
+    await mp.evaluate(function(){ getApp().onLaunch(); });
+    await sleep(1200);
+  }
+  async function tap(page, selector){
+    const el = await page.$(selector);
+    assert(el, "找不到元素 " + selector);
+    await el.tap();
+  }
+  async function waitFor(fn, timeout, what){
+    const t0 = Date.now();
+    for (;;){
+      if (await fn()) return true;
+      if (Date.now() - t0 > (timeout || 8000)) throw new Error((what || "条件") + " 超时未满足");
+      await sleep(250);
+    }
+  }
+  /** 统计卡三张的合计（§5.1 F1.2：「日期无效」「已处理」不计入任何一张卡）。 */
+  function statTotal(d){
+    return (d.stats || []).reduce((s, x) => s + (Number(x.n) || 0), 0);
+  }
+  async function statSnapshot(){
+    const page = await mp.reLaunch("/pages/home/index");
+    await waitFor(async () => (await page.data()).loading === false, 8000, "首页渲染");
+    const d = await page.data();
+    return { page, d, total: statTotal(d) };
+  }
+  async function toastTexts(){
+    const raw = await mp.callWxMethod("getStorageSync", TOAST_LOG);
+    if (!raw) return [];
+    try{ const a = JSON.parse(raw); return Array.isArray(a) ? a.map(x => x.title) : []; }
+    catch(e){ return []; }
+  }
+  /**
+   * 装 toast 捕获（模拟器里 toast 是一闪而过的 UI，抓不到 → 只能拦 `wx.showToast`）。
+   * ⚠️ **必须按需重装**：开发者工具的 unmock（`restoreWxMethod`）会把**同一个方法**的桩撤掉，
+   *   而 `App.mockWxMethod` 的「无参数」形态是否只撤一个方法，行为随版本而异 →
+   *   实测「先 restore 别的方法 → 后面 showToast 的桩就没了」→ **toast 永远抓不到**。
+   * → 所以**每个要用 toast 的检查项都自己重装一次**，不依赖别的检查项留下的状态。
+   *
+   * ⚠️⚠️ **拦截函数的 key 必须是「函数体里的字面量」** ——
+   *   automator 是把 `fn.toString()` 的**源码文本**丢进小程序运行时执行的
+   *   （`App.mockWxMethod` → `{method, functionDeclaration: e.toString()}`）
+   *   → **外层 Node 作用域的常量在运行时那边根本不存在**
+   *   → `ReferenceError: TOAST_LOG is not defined` → 被自己的 catch 吞掉 → **一个 toast 都记不下来**
+   *   → 症状是检查项报「保存后的 toast 超时未满足」，**看着像应用没弹提示，其实是没抓到**（实测踩过）。
+   * → 修法：用 `new Function` 把 key **拼进函数体**（单一事实源，不会两处写死而漂移）。
+   */
+  function makeToastMock(){
+    const body = [
+      "var KEY = " + JSON.stringify(TOAST_LOG) + ";",
+      "var arr = wx.getStorageSync(KEY);",
+      "if (typeof arr === 'string') arr = JSON.parse(arr || '[]');",
+      "if (!Array.isArray(arr)) arr = [];",
+      "arr.push({ title: options.title, icon: options.icon });",
+      "wx.setStorageSync(KEY, JSON.stringify(arr));",
+      "if (options.success) options.success({});",
+      "return true;"
+    ].join("\n");
+    return new Function("options", body);
+  }
+  async function startToastCapture(){
+    await mp.mockWxMethod("showToast", makeToastMock());
+  }
+  async function clearToasts(){
+    await mp.callWxMethod("setStorageSync", TOAST_LOG, "[]");
+  }
+
+  try{
+    await startToastCapture();
+    await clearToasts();
+
+    /* =============================================================== 检查项 */
+
+    await check("C1 七页都能打开并渲染出关键节点", async () => {
+      const now = new Date();
+      const iso = now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0") + "-" + String(now.getDate()).padStart(2, "0");
+      const itemId = "i_l2_detail";
+      await seedDb(baseDb({
+        items: [{ id: itemId, name: "L2 详情用物品", cat: "c_food", prod: iso,
+          shelfVal: 30, shelfUnit: "d", openDate: "", openVal: "", openUnit: "m",
+          directExpiry: "", note: "", createdAt: Date.now(), alerted: "", ackAt: null,
+          handledAt: null, demo: false }]
+      }));
+      await replayColdStart();
+      const routes = [
+        ["/pages/tools/index", ".tool"],
+        ["/pages/home/index", ".brandhead"],
+        ["/pages/add/index", ".seg"],
+        ["/pages/detail/index?id=" + itemId, ".ring"],
+        ["/pages/settings/index", ".page"],
+        ["/pages/category/index", ".page"],
+        ["/pages/alert/index", ".page"]
+      ];
+      for (const [route, sel] of routes){
+        const page = await mp.reLaunch(route);
+        assert(page, "打不开 " + route);
+        assert(!/\?/.test(page.path) || page.path.indexOf("detail") >= 0, "落点路由与预期不符：" + page.path + "（期望 " + route + "）");
+        const d = await page.data();
+        assert(d && typeof d === "object", route + " 渲染不出 data");
+        await waitFor(async () => (await page.data()).loading === false, 8000, route + " 的加载态没结束");
+        // ⚠️ **必须等节点出现，不能只查一次**（r27 实测踩到）：
+        //   `lazyCodeLoading: "requiredComponents"` 下，页面刚 `loading === false` 时，
+        //   组件**可能还没注入完** → `page.$()` 返回 null → 报「缺少关键节点」→ **假红**
+        //   （实测：同一个 C1，单跑绿、全量跑红过一次 → 这种抖动会让验收闸不可信）。
+        //   → 轮询等它出现；超时仍没有 = 真缺 → 照样判红（**不是**把判据改松）。
+        let el = null;
+        await waitFor(async () => {
+          // ⚠️ **瞬时的自动化通道错误不算「节点缺失」** —— 开发者工具偶发
+          //   「timeout waiting for automator response」（实测：同一批里 C1、C6 各挂过一次，
+          //   挂的项每次都不同 → 是**通道抖动**，不是页面缺节点）→ 这里吞掉它、继续等。
+          try { el = await page.$(sel); } catch(e){ el = null; }
+          return !!el;
+        }, 8000, route + " 缺少关键节点 " + sel);
+        assert(el, route + " 缺少关键节点 " + sel);
+      }
+    });
+
+    await check("C2 加载态 ≠ 空态（数据未就绪不得显示「还没有物品」）", async () => {
+      // ⚠️ **不要 mock `wx.getStorage`** —— 模拟器会把 mock 的**返回值**当作 success 回灌，
+      //   读盘照样「成功」→ 页面照样渲染 → 测不到「未就绪」。（实测踩过：mock 返回 true，
+      //   于是 load() 拿到一个布尔值、判定为损坏并重置成空库，页面照常显示空态。）
+      // → 直接把 `app.globalData.ready` 换成**永不 settle 的 Promise**：
+      //   这正是 app 表达「数据还没到」的方式（onLaunch 里它就是这么来的），
+      //   页面只认这个信号 → 应当只停在加载态。
+      await mp.evaluate(function(){
+        getApp().globalData.ready = new Promise(function(){ /* 永不 settle = 数据未就绪 */ });
+      });
+      const page = await mp.reLaunch("/pages/home/index");
+      await sleep(1800);
+      const d = await page.data();
+      assertEq(d.loading, true, "数据未就绪时的 loading");
+      assert(!d.emptyKind, "数据未就绪时出现了空态分叉：" + d.emptyKind);
+      assert(!d.emptyTitle, "数据未就绪时出现了空态标题：" + d.emptyTitle);
+      assertEq((d.list || []).length, 0, "数据未就绪时的列表长度");
+    });
+
+    await check("C3 空态三叉分叉正确（none / deleted / filtered）", async () => {
+      // —— 叉 1：从来没有过物品 → none
+      await seedDb(baseDb(), { everAdded: 0 });
+      await replayColdStart();
+      let page = await mp.reLaunch("/pages/home/index");
+      await waitFor(async () => (await page.data()).loading === false, 8000, "首页渲染");
+      let d = await page.data();
+      assertEq(d.emptyKind, "none", "空态分叉（从未录入过）");
+      assertEq(d.emptyTitle, "还没有物品", "空态标题（从未录入过）");
+
+      // —— 叉 2：有过、后来删光了 → deleted（曾录入件数只增不减）
+      await seedDb(baseDb(), { everAdded: 3 });
+      await replayColdStart();
+      page = await mp.reLaunch("/pages/home/index");
+      await waitFor(async () => (await page.data()).loading === false, 8000, "首页渲染");
+      d = await page.data();
+      assertEq(d.emptyKind, "deleted", "空态分叉（曾录入后删光）");
+
+      // —— 叉 3：筛选后为空 → filtered
+      await tap(page, ".stat.expired");
+      await sleep(600);
+      d = await page.data();
+      assertEq(d.emptyKind, "filtered", "空态分叉（筛选后为空）");
+    });
+
+    await check("C4 添加物品成功 → 首页出现该件且统计卡 +1", async () => {
+      await seedDb(baseDb(), { everAdded: 0 });
+      await replayColdStart();
+      const before = await statSnapshot();
+      assertEq(before.total, 0, "添加前的统计卡合计");
+
+      const page = await mp.reLaunch("/pages/add/index");
+      await waitFor(async () => (await page.data()).loading === false, 8000, "添加页渲染");
+      const d0 = await page.data();
+      const today = new Date();
+      const iso = today.getFullYear() + "-" + String(today.getMonth() + 1).padStart(2, "0") + "-" + String(today.getDate()).padStart(2, "0");
+      // 表单字段用 setData 灌（自绘日历的逐格点击属 L3 人工项），**保存按钮是真点**
+      await page.setData({ form: Object.assign({}, d0.form, {
+        name: "L2 新物品", cat: "c_food", prod: iso, shelfVal: "30", shelfUnit: "d"
+      })});
+      await startToastCapture();
+      await clearToasts();
+      await tap(page, ".btn-primary.save");
+      await waitFor(async () => (await toastTexts()).length > 0, 8000, "保存后的 toast");
+      const toasts = await toastTexts();
+      assert(toasts.indexOf("已保存") >= 0, "保存成功的 toast 不对：" + JSON.stringify(toasts));
+      assert(toasts.indexOf("保存失败，请重试") < 0, "保存居然失败了：" + JSON.stringify(toasts));
+
+      // —— 首页出现该件
+      const after = await statSnapshot();
+      assertEq(after.total, before.total + 1, "保存后的统计卡合计");
+      const names = (after.d.list || []).map(x => x.name);
+      assert(names.indexOf("L2 新物品") >= 0, "首页列表里没有新物品：" + JSON.stringify(names));
+    });
+
+    await check("C5 删除一件 → 统计卡 −1 且 toast 与实际条数一致", async () => {
+      let before = await statSnapshot();
+      // ⚠️ **必须能独立跑**（`node tools/l2-smoke.js --only C5`）——
+      //   单独跑时库里没有东西可删 → 报「前置不对」= 把「只跑一项」这条路堵死了。
+      //   → 库里空就先造一件（造完**重新取快照**，前置才准）。
+      if (!before.total){
+        const now = new Date();
+        const iso0 = now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0") + "-" + String(now.getDate()).padStart(2, "0");
+        await seedDb(baseDb({
+          items: [{ id: "i_l2_delete", name: "L2 待删物品", cat: "c_food", prod: iso0,
+            shelfVal: 30, shelfUnit: "d", openDate: "", openVal: "", openUnit: "m",
+            directExpiry: "", note: "", createdAt: Date.now(), alerted: "", ackAt: null,
+            handledAt: null, demo: false }]
+        }), { everAdded: 1 });
+        await replayColdStart();
+        before = await statSnapshot();
+      }
+      assert(before.total >= 1, "没有可删除的物品（前置不对）");
+      const target = (before.d.list || [])[0];
+
+      const detail = await mp.reLaunch("/pages/detail/index?id=" + target.id);
+      await waitFor(async () => (await detail.data()).loading === false, 8000, "详情页渲染");
+      await startToastCapture();
+      await clearToasts();
+      // ⚠️ **二次确认弹窗用 mock 自动「确定」** —— 驱动模拟器的原生弹窗（`mp.native().confirmModal()`）
+      //   在当前开发者工具版本上会**超时**（等不到弹窗响应）→ 整条检查项假红。
+      //   → 改成 mock `wx.showModal` 直接**返回** `{confirm:true}`：
+      //   **mock 函数的返回值就是 success 回灌的内容**（实测：`return {confirm:true}`
+      //   → 应用的 success 回调收到 `{confirm:true,cancel:false}`）。
+      //   → 确认弹窗本身是 UI 细节；这里要验的是「删除 → 统计卡 −1 + toast 与实际条数一致」。
+      await mp.mockWxMethod("showModal", function(){ return { confirm: true, cancel: false }; });
+      try{
+        await tap(detail, ".btn-danger.op");
+        await waitFor(async () => (await toastTexts()).length > 0, 10000, "删除后的 toast");
+        const toasts = await toastTexts();
+        assert(toasts.indexOf("已删除 1 件物品") >= 0, "删除的 toast 与实际条数不一致：" + JSON.stringify(toasts));
+        assert(toasts.indexOf("保存失败，请重试") < 0, "删除居然失败了：" + JSON.stringify(toasts));
+      }finally{
+        await mp.restoreWxMethod("showModal");
+      }
+
+      const after = await statSnapshot();
+      assertEq(after.total, before.total - 1, "删除后的统计卡合计");
+      const names = (after.d.list || []).map(x => x.name);
+      assert(names.indexOf(target.name) < 0, "删掉的东西还在列表里：" + JSON.stringify(names));
+    });
+
+    await check("C6 写盘失败 → 提示「保存失败，请重试」且停留当前页、不谎报成功", async () => {
+      await seedDb(baseDb(), { everAdded: 0 });
+      await replayColdStart();
+      const page = await mp.reLaunch("/pages/add/index");
+      await waitFor(async () => (await page.data()).loading === false, 8000, "添加页渲染");
+      const d0 = await page.data();
+      await page.setData({ form: Object.assign({}, d0.form, {
+        name: "L2 写盘失败用例", cat: "c_food", prod: "2026-01-01", shelfVal: "30", shelfUnit: "d"
+      })});
+
+      // 桩：主键写盘一律失败（§14.4 ①：失败在 fail 回调里）
+      // ⚠️ **失败必须用「返回值」表达** —— 开发者工具的 mock 桥接是
+      //   「拿 mock 函数的返回值当 success 回灌；返回值带 `errMsg` 才走 fail」
+      //   （实测：调 `options.fail({...})` **会被忽略** → 应用收到的是**成功** →
+      //   保存竟然成功了 → 出现「写盘失败了却提示『已保存』」这种**假绿**）。
+      await mp.mockWxMethod("setStorage", function(){ return { errMsg: "setStorage:fail l2-mocked" }; });
+      try{
+        await startToastCapture();
+        await clearToasts();
+        const before = (await mp.pageStack()).map(p => p.path);
+        await tap(page, ".btn-primary.save");
+        await waitFor(async () => (await toastTexts()).length > 0, 8000, "写盘失败后的 toast");
+        const toasts = await toastTexts();
+        assert(toasts.indexOf("保存失败，请重试") >= 0, "没有提示「保存失败，请重试」：" + JSON.stringify(toasts));
+        assert(toasts.indexOf("已保存") < 0, "写盘失败了却提示「已保存」：" + JSON.stringify(toasts));
+        assert(toasts.indexOf("已保存，继续录入下一件") < 0, "写盘失败了却提示「已保存，继续录入下一件」：" + JSON.stringify(toasts));
+        // —— **恰好一条** toast（PRD DoD 19：「同一保存动作只允许一条 toast，失败后不得再弹任何其他提示」）
+        //   `wx.showToast` 是**单实例**（后一条覆盖前一条）→ 多弹的那条会把「保存失败，请重试」**顶掉**
+        //   → 用户看到的是另一句话，**根本看不出保存失败**。
+        //   ⚠️ 静态闸（minicheck）只挡得住「失败分支里再弹」；
+        //   「写盘之前先弹了一条 + 写盘又失败」这种**顺序性**重复只有这里能抓 → 两边互补。
+        assertEq(toasts.length, 1, "写盘失败后的 toast 条数（PRD DoD 19：同一保存动作只允许一条 toast）");
+        // —— 停留当前页，不跳页
+        const after = (await mp.pageStack()).map(p => p.path);
+        assertEq(after.join(">"), before.join(">"), "写盘失败后的页面栈");
+        // —— 表单不清空（用户不用重填）
+        const d = await page.data();
+        assertEq(d.form.name, "L2 写盘失败用例", "写盘失败后表单里的物品名");
+      }finally{
+        await mp.restoreWxMethod("setStorage");
+      }
+    });
+
+    await check("C7 冷启动落点三态（已设默认→首页 / 未设→工具箱 / 脏值→工具箱且清空脏值）", async () => {
+      // —— 态 1：已设默认工具（上线工具 expiry）→ 直达首页
+      await seedDb(baseDb({ defaultTool: "expiry" }));
+      await replayColdStart();
+      let landing = await mp.evaluate(() => getApp().globalData.landing);
+      assertEq(landing, "/pages/home/index", "已设默认工具时的落点");
+      let stack = await mp.evaluate(() => getCurrentPages().map(p => p.route).join(">"));
+      assert(stack.indexOf("pages/home/index") >= 0, "已设默认工具时没有真跳到首页，页面栈：" + stack);
+
+      // —— 态 2：未设默认工具 → 工具箱页
+      await seedDb(baseDb({ defaultTool: null }));
+      await replayColdStart();
+      landing = await mp.evaluate(() => getApp().globalData.landing);
+      assertEq(landing, "/pages/tools/index", "未设默认工具时的落点");
+
+      // —— 态 3：脏值（指向占位工具 ledger，§4.4.2 末行）→ 工具箱页，且脏值被清空
+      await seedDb(baseDb({ defaultTool: "ledger" }));
+      await replayColdStart();
+      landing = await mp.evaluate(() => getApp().globalData.landing);
+      assertEq(landing, "/pages/tools/index", "defaultTool 是脏值时的落点");
+      const db = await readDb();
+      assert(db, "读不到落盘后的库");
+      assertEq(db.defaultTool, null, "落盘后 defaultTool（脏值应被清空）");
+    });
+
+    await check("C8 连续录入模式开启 → 保存后**停留添加页** + 清空「这一件」的字段 + 预填上次分类（DoD 41 / §3.1）", async () => {
+      // ⚠️ **基准 DB 写死 `continuousMode: false`** → C4 跑的只是「关闭」那条路，
+      //   **连续录入这条分支从来没被 L2 跑过** → 静态闸守得住、真实页面这条路却是空的 → 这里补上。
+      await seedDb(baseDb({ continuousMode: true }), { everAdded: 0 });
+      await replayColdStart();
+      const page = await mp.reLaunch("/pages/add/index");
+      await waitFor(async () => (await page.data()).loading === false, 8000, "添加页渲染");
+      const d0 = await page.data();
+      const now = new Date();
+      const iso = now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0") + "-" + String(now.getDate()).padStart(2, "0");
+      await page.setData({ form: Object.assign({}, d0.form, {
+        name: "L2 连续录入件", cat: "c_food", prod: iso, shelfVal: "30", shelfUnit: "d"
+      })});
+      await startToastCapture();
+      await clearToasts();
+      await tap(page, ".btn-primary.save");
+      await waitFor(async () => (await toastTexts()).length > 0, 8000, "保存后的 toast");
+      const toasts = await toastTexts();
+      assert(toasts.indexOf("已保存，继续录入下一件") >= 0, "连续录入的成功 toast 不对：" + JSON.stringify(toasts));
+      // ⚠️ **必须精确相等** —— 「已保存，继续录入下一件」**包含**「已保存」→ 用 indexOf 会误判
+      assert(toasts.filter(function(t){ return t === "已保存"; }).length === 0,
+        "连续录入模式**不得**弹普通「已保存」（那是回首页那条路的提示）：" + JSON.stringify(toasts));
+
+      // —— 仍停留在添加页（没有跳回首页）
+      // ⚠️ `pageStack()` 的 `path` **没有前导斜杠**（`pages/add/index`）→ 不能写成 `/pages/add/index`
+      const stack = (await mp.pageStack()).map(p => p.path);
+      assert(stack.some(function(p){ return /(^|\/)pages\/add\/index$/.test(p); }),
+        "连续录入保存后应当仍停留在添加页，页面栈：" + stack.join(">"));
+      // —— 「这一件」的字段已清空、分类已预填（§3.1）
+      const d1 = await page.data();
+      assertEq(d1.form.name, "", "连续录入保存后名称必须清空");
+      assertEq(d1.form.prod, "", "连续录入保存后生产日期必须清空");
+      assertEq(d1.form.shelfVal, "", "连续录入保存后保质期必须清空（只给建议，不自动填）");
+      assertEq(d1.form.cat, "c_food", "连续录入保存后必须预填上次的分类");
+    });
+
+  }finally{
+    try{ await mp.disconnect(); }catch(e){}
+    try{ await mp.close(); }catch(e){}
+    // ⚠️ **必须显式关掉 IDE 里的这个工程** —— `mp.close()` 只关小程序运行时，
+    //   **自动化端口会一直占着**（实测：跑完端口仍在 LISTEN，下一轮再 `cli auto`
+    //   就成了「第二个自动化工程」→ 桥接错乱 → 全部检查假红）。
+    closeProject(projDir);
+    if (!OPT.keep) cleanup(projDir);
+  }
+
+  /* ---- 汇总 ---- */
+  const bad = results.filter(r => !r.ok);
+  console.log("\n========================================================");
+  console.log("L2 结果：" + (results.length - bad.length) + " / " + results.length + " 项通过");
+  if (bad.length){
+    console.log("失败项：");
+    bad.forEach(b => console.log("  ✗ " + b.name + " → " + b.msg));
+  }
+  console.log("========================================================");
+  if (bad.length){
+    console.log("\n❌ L2 有失败项 → **L2 未通过**");
+    process.exit(1);
+  }
+  console.log("\n✅ L2 已验（页面级冒烟）。");
+  console.log("⚠️ **进程级冷启动落点**不在本次口径内（模拟器存储不跨窗口关闭留存）→ 留在 L3 人工清单。");
+  process.exit(0);
+})().catch(e => {
+  console.error("\n💥 L2 冒烟脚本自身异常：" + (e && e.stack || e));
+  console.log("❌ 环境不可用 → **L2 未验**");
+  process.exit(2);
+});

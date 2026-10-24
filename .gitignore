@@ -4,6 +4,21 @@
 miniprogram_npm/
 node_modules/
 
+# ===== 微信开发者工具的本地产物（r35）=====
+# ⚠️ **这两个文件不是源码，是开发者工具在 `miniprogram/` 目录被当作工程打开时自动吐出来的**：
+#   - `miniprogram/project.config.json`      ← 工具按工程根重写的一份配置（**含真 AppID**）
+#   - `miniprogram/project.private.config.json` ← 本机私有设置（含本机 libVersion）
+# ⚠️ **为什么要忽略**：
+#   ① **本机私有**：`project.private.config.json` 是每台机器各自的设置 → 进仓库必然冲突；
+#   ② **含真 AppID**：仓库根的 `project.config.json` 用的是 `touristappid`（游客），
+#      工具生成的那份带**真 AppID** → 不该由仓库里的一个「副产物」携带；
+#   ③ **会再生**：只要有人在 `miniprogram/` 上打开开发者工具就会重新生成 →
+#      若把它算进「小程序源码文件数」，那个数字**每次开 IDE 都会变** → 文档数字变成不稳定量。
+# → 因此「小程序源码文件数」的口径（`countFiles:miniprogram`）**必须排除这两个工具产物**，
+#   排除名单见 `tools/docnums.js` 的 `TOOL_ARTIFACTS`（两处实现同源，见 r35 说明）。
+miniprogram/project.config.json
+miniprogram/project.private.config.json
+
 # ===== 本地与系统 =====
 .DS_Store
 Thumbs.db

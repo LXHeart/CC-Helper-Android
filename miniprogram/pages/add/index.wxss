@@ -1,0 +1,151 @@
+/* P2 添加物品（PRD §5.2 / §8.1） */
+.page{ padding-bottom:200rpx; }
+.sec-title.sm{ font-size:32rpx; margin:0 0 20rpx; }
+.card{ margin-bottom:28rpx; }
+
+/* —— 分类选择（选中态：绿描边 + 浅绿底 + 右上角对勾徽标） —— */
+.cselect{
+  position:relative; display:inline-flex; align-items:center; justify-content:center;
+  /* ⚠️ **热区 ≥ 44×44**（PRD DoD 39 点名 `.cselect` 分类选择）→ 88rpx。此前 80rpx（40px）。 */
+  /* ⚠️ **r34**：此前 padding 0 32rpx（=0 16pt）、圆角 16rpx（=8pt）→
+   *   与 PRD §8.2「Chip（分类选择）」（内边距 11px 20px、圆角 14px，原型实测）不符 → 已拉齐。 */
+  min-height:88rpx; padding:22rpx 40rpx; margin:0 20rpx 20rpx 0;
+  border-radius:28rpx; border:2rpx solid #E6ECE8; background:#FFFFFF;
+  font-size:28rpx; color:#1F2D26;
+}
+.cselect.on{ border-color:#3F8265; background:#E8F2EC; color:#2F7350; font-weight:600; }
+.cselect.dashed{ border-style:dashed; border-color:#7E9A8C; color:#2F7350; }
+.tick{
+  position:absolute; top:-14rpx; right:-14rpx;
+  width:36rpx; height:36rpx; border-radius:18rpx; background:#3F8265;
+  display:flex; align-items:center; justify-content:center;
+}
+.tick-ico{ width:22rpx; height:22rpx; }
+
+/* —— 行（标签列固定宽 + 值列右对齐） —— */
+.row{
+  display:flex; align-items:center; justify-content:space-between;
+  min-height:96rpx; padding:16rpx 0; border-bottom:2rpx solid #789686;
+}
+.row:last-of-type{ border-bottom:none; }
+.lbl{ width:192rpx; font-size:30rpx; font-weight:700; color:#1F2D26; flex-shrink:0; }
+.val{ flex:1; text-align:right; font-size:28rpx; color:#5E6E65; }
+.val .ph{ color:#5E6E65; }
+.name-in{ text-align:right; font-size:30rpx; color:#1F2D26; }
+.num-row{ display:flex; align-items:center; justify-content:flex-end; }
+.num-in{
+  width:160rpx; height:88rpx; text-align:right; font-size:30rpx; color:#1F2D26;
+  border-bottom:2rpx solid #789686;                 /* ⚠️ 输入控件边界 ≥3:1（§8.1） */
+}
+/** ⚠️ **热区 ≥ 44×44**（PRD DoD 39 点名 `.datebtn` 日期按钮 → 本页等价物 `.date`）：
+ *    此前 `.date` 没有高度声明 → 实际热区 = 里面的 32rpx 图标（16px）→ 移动端点不中。
+ *    88rpx = 44px。 */
+.date{ display:flex; align-items:center; justify-content:flex-end; min-height:88rpx; }
+.cal-ico{ width:32rpx; height:32rpx; margin-left:12rpx; }
+
+/* —— 单位分段 —— */
+.unit-seg{ display:flex; background:#EFF3F0; border-radius:12rpx; padding:4rpx; margin-left:16rpx; }
+.unit{ min-width:72rpx; height:88rpx; line-height:88rpx; text-align:center; border-radius:10rpx; font-size:26rpx; color:#5E6E65; }
+.unit.on{ background:#FFFFFF; color:#2F7350; font-weight:700; box-shadow:0 2rpx 6rpx rgba(31,58,45,.08); }
+
+/* —— 录入方式分段 —— */
+.seg{ display:flex; background:#EFF3F0; border-radius:12rpx; padding:6rpx; margin:24rpx 0 12rpx; }
+.seg-item{
+  flex:1; height:88rpx; line-height:88rpx; text-align:center; border-radius:10rpx;
+  font-size:26rpx; color:#5E6E65;
+}
+.seg-item.on{ background:#FFFFFF; color:#2F7350; font-weight:700; box-shadow:0 2rpx 6rpx rgba(31,58,45,.08); }
+/* ⚠️ **来源标记**（PRD §5.2 F2.7.4 ③ / F2.8.3）——
+   「来自语音」/「来自图片」**一行 12px 灰字** → 24rpx（≈12px）。
+   ⚠️ **小程序端此前完全没有这个标记**（原型有）→ 用户看不出哪个字段是自动填的。 */
+.from-src{ font-size:24rpx; color:#5E6E65; line-height:1.6; padding:4rpx 0 0; }
+.hint{ font-size:24rpx; color:#5E6E65; line-height:1.6; margin-bottom:8rpx; }
+/** ⚠️ **热区 ≥ 44×44**（PRD DoD 39 点名 `.hintlink` 建议链接 → 本页等价物 `.suggest`）：
+ *    此前只有 padding 撑出 ≈60rpx（30px）。 */
+.suggest{ min-height:88rpx; margin-top:16rpx; padding:16rpx 20rpx; background:#E8F2EC; border-radius:12rpx; font-size:24rpx; color:#2F7350; }
+
+/* —— 语音入口 —— */
+.voice-entry{ display:flex; align-items:center; justify-content:center; padding:32rpx; }
+.voice-hover{ background:#E8F2EC; }
+.voice-ico{ width:40rpx; height:40rpx; margin-right:16rpx; }
+.voice-txt{ font-size:30rpx; color:#2F7350; font-weight:600; }
+
+/* —— 底部 CTA —— */
+.save{ margin-top:32rpx; }
+.finish{ margin-top:20rpx; }
+
+/* —— 浮层（底部弹出） —— */
+.mask{ position:fixed; left:0; right:0; top:0; bottom:0; background:rgba(24,48,38,.42); z-index:200; }
+.sheet{
+  position:absolute; left:0; right:0; bottom:0;
+  background:#FFFFFF; border-radius:28rpx 28rpx 0 0;
+  padding:32rpx 32rpx calc(32rpx + env(safe-area-inset-bottom));
+  max-height:86vh;
+}
+
+/* —— 自绘日历（flex 逐格，类名 .cd-cell） —— */
+.cal-head{ display:flex; align-items:center; justify-content:space-between; margin-bottom:16rpx; }
+.cal-title{ font-size:32rpx; font-weight:700; color:#1F2D26; }
+.cal-nav{
+  width:88rpx; height:88rpx;                 /* 热区 ≥ 44×44 */
+  display:flex; align-items:center; justify-content:center; border-radius:44rpx;
+}
+.cal-nav.off{ opacity:.3; }
+.cal-ico-s{ width:32rpx; height:32rpx; }
+.cal-ico-s.flip{ transform:rotate(180deg); }
+.cd-grid{ display:flex; flex-wrap:wrap; }
+.cd-wd{
+  width:14.2857%; height:56rpx; line-height:56rpx; text-align:center;
+  font-size:24rpx; color:#5E6E65;
+}
+.cd-cell{
+  width:14.2857%; height:88rpx; line-height:88rpx; text-align:center;   /* ⚠️ 格高 44×44（§11） */
+  font-size:28rpx; color:#1F2D26;
+}
+.cd-cell.out{ color:#5E6E65; opacity:.45; }
+.cd-cell.disabled{ color:#5E6E65; opacity:.28; }
+.cd-cell.on{ background:#3F8265; color:#FFFFFF; border-radius:12rpx; }
+.cal-ok{ margin-top:24rpx; }
+
+/* —— 语音「识别中…」波纹（**6 个，逐个延迟**）——
+   ⚠️ 原型用 `.wave i:nth-child(2)…(7)` 做延迟 → **WXSS 不支持带参数的伪类**（§14.4）→
+   改成 `wx:for` 生成 6 个元素 + 行内 `animation-delay`（逐个错开 → 依次起伏）。 */
+.wave{ display:flex; justify-content:center; align-items:flex-end; height:120rpx; margin:32rpx 0 8rpx; }
+.wave-i{
+  width:16rpx; height:40rpx; margin:0 10rpx; border-radius:8rpx; background:#3F8265;
+  animation:wave 1s ease-in-out infinite alternate;
+}
+@keyframes wave{
+  from{ height:32rpx; opacity:.6; }
+  to{ height:96rpx; opacity:1; }
+}
+
+/* —— 语音浮层 —— */
+.v-title{ font-size:36rpx; font-weight:700; color:#1F2D26; margin-bottom:12rpx; }
+.v-desc{ font-size:26rpx; color:#5E6E65; line-height:1.6; margin-bottom:12rpx; }
+.v-example{
+  background:#E8F2EC; border-radius:12rpx; padding:24rpx; margin:12rpx 0 20rpx;
+  font-size:30rpx; color:#2F7350; font-weight:600; line-height:1.6;
+}
+.v-point{ font-size:26rpx; color:#5E6E65; line-height:1.7; }
+.v-point.warn{ color:#96601C; margin-top:16rpx; }
+.v-btn{ margin-top:24rpx; }
+/* ⚠️ **重试入口**（r29 · 与原型「再录一次 / 再拍一张」同一口径）——
+   识别结果不对时的**唯一出路**是重来一次，不能让用户退出页面再进来。
+   视觉上刻意做弱（次文字色 + 下划线），不与主按钮抢注意力。 */
+.v-retry{
+  margin-top:20rpx; font-size:26rpx; color:#2F7350; text-decoration:underline;
+  /* ⚠️ 热区按 §11 取 **88rpx**（750rpx = 375px → 88rpx = 44px）—— 44rpx 只有 22px，够不到。 */
+  text-align:center; min-height:88rpx; line-height:88rpx;
+}
+
+/* —— 新建分类内联输入 —— */
+.input{
+  height:88rpx; border-bottom:2rpx solid #789686; font-size:30rpx; color:#1F2D26;
+}
+.row-btns{ display:flex; margin-top:28rpx; }
+.row-btns .btn-ghost{ flex:1; margin-right:20rpx; }
+.row-btns .btn-primary{ flex:1; }
+/** ⚠️ **热区 ≥ 44×44**（PRD §8.2 次级 44px / 主按钮 56px）→ 88rpx = 44px。
+ *    此前 `.sm` 变体写 80rpx（40px）→ **比标准按钮矮一档，热区不达标**。 */
+.btn-ghost.sm, .btn-primary.sm{ height:88rpx; line-height:88rpx; font-size:28rpx; }

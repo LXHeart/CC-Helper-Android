@@ -1,0 +1,49 @@
+<!-- P3 物品详情（PRD §5.3） -->
+<view class="page">
+  <view class="loading" wx:if="{{loading}}">{{L.title}}</view>
+  <view class="loading" wx:elif="{{notFound}}">{{L.notFound}}</view>
+
+  <block wx:else>
+    <!-- 倒计时主卡（环形进度 = canvas） -->
+    <view class="card main">
+      <view class="name-row">
+        <text class="name">{{item.name}}</text>
+        <!-- ⚠️ **标记类信息 = 虚线描边**（DoD 38：与分类标签形状不同）；「已停止提醒」必须**看得见** -->
+        <text class="tagmark" wx:if="{{item.demo}}">{{L.demoBadge}}</text>
+        <text class="tagmark" wx:if="{{item.muted}}">{{L.mutedBadge}}</text>
+        <text class="pill handled-pill" wx:if="{{item.handled}}">{{L.handledBadge}}</text>
+      </view>
+
+      <view class="ring-wrap">
+        <!-- ⚠️ **环形进度只能用 `<canvas type="2d">`**（§14.4） -->
+        <canvas type="2d" id="ring" class="ring"></canvas>
+        <view class="ring-center">
+          <view class="ring-num">{{num}}</view>
+          <view class="ring-unit">{{unit}}</view>
+          <!-- ⚠️ **副标题**（PRD DoD 25② / §5.3）：过期 →「已过期 N 天」；今天到期 →「今天到期」。
+               原型把它放在环形下方那行（`.in .cap`），小程序端同位置。 -->
+          <view class="ring-sub">{{sub}}</view>
+        </view>
+      </view>
+
+      <view class="status-line">
+        <text class="pill {{item.handled ? 'handled-pill' : ''}}">{{statusLabel}}</text>
+      </view>
+      <view class="expiry" wx:if="{{expiryText}}">{{L.expiryLabel}}：{{expiryText}}</view>
+      <view class="hint" wx:if="{{openWins}}">{{L.openWins}}</view>
+      <view class="hint" wx:if="{{directWins}}">{{L.directWins}}</view>
+    </view>
+
+    <!-- 信息列表 -->
+    <view class="card">
+      <view class="row" wx:for="{{rows}}" wx:key="k">
+        <view class="lbl">{{item.k}}</view>
+        <view class="val">{{item.v}}</view>
+      </view>
+    </view>
+
+    <!-- 操作区 -->
+    <view class="btn-primary op" bindtap="onEdit">{{L.editBtn}}</view>
+    <view class="btn-danger op" bindtap="onDelete">{{L.deleteBtn}}</view>
+  </block>
+</view>

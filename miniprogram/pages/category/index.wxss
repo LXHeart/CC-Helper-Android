@@ -1,0 +1,26 @@
+/* P5 分类管理（PRD §5.4） */
+.page{ padding-bottom:160rpx; }
+.row{
+  display:flex; align-items:center; justify-content:space-between;
+  min-height:112rpx; border-bottom:2rpx solid #789686;
+}
+.row:last-child{ border-bottom:none; }
+.left{ flex:1; }
+.n-row{ display:flex; align-items:center; }
+.name{ font-size:32rpx; font-weight:600; color:#1F2D26; margin-right:16rpx; }
+.count{ font-size:24rpx; color:#5E6E65; margin-top:6rpx; }
+.ops{ display:flex; }
+.op-btn{
+  min-width:112rpx; height:88rpx; line-height:88rpx; text-align:center;
+  font-size:28rpx; color:#2F7350; margin-left:8rpx;
+}
+.op-btn.danger{ color:#C0392B; }
+
+.input{ height:88rpx; border-bottom:2rpx solid #789686; font-size:30rpx; color:#1F2D26; }
+.row-btns{ display:flex; margin-top:28rpx; }
+.row-btns .btn-ghost{ flex:1; margin-right:20rpx; }
+.row-btns .btn-primary{ flex:1; }
+/** ⚠️ **热区 ≥ 44×44**（PRD §8.2 次级/主按钮 44px / 54px）→ 88rpx = 44px。
+ *    此前 `.sm` 变体写 80rpx（40px）→ **比标准按钮矮一档，热区不达标**。 */
+.btn-ghost.sm, .btn-primary.sm{ height:88rpx; line-height:88rpx; font-size:28rpx; }
+.new{ margin-top:32rpx; }
