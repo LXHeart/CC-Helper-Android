@@ -1,0 +1,1499 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CC Helper · 瘦了么工具高保真原型 v0.1</title>
+<!--
+  需求依据：docs/requirements/weight/prd.md v0.1（草稿）
+  原型版本：v0.1
+  更新日期：2026-10-25
+  评审状态：待评审
+
+  ⚠️ **这是「瘦了么」工具的独立原型**，只覆盖本次需求涉及的端（小程序端）。
+     完整工具箱页以 prototype/index.html 为准；本文件里的工具箱视图**只**演示
+     「瘦了么」从占位卡转正为已上线这一处变化。
+
+  ⚠️ **语音是模拟的**：界面已标注「模拟识别」，**不连接任何真实接口**。
+     走查只验证交互与业务表达，**不证明**真实 ASR / 语义抽取 / 存储正确。
+
+  ⚠️ **算法是真的**：单位换算（kg/斤/lb → 克）、MA7、BMI、Δ、区间变化
+     都是本文件里的真实实现 → 可被 tools/unit-assert.js 抽取后独立断言。
+-->
+<style>
+:root{
+  --bg:#F3F6FA; --bg2:#E9EFF6;
+  --surface:#FFFFFF;
+  --primary:#3F8265; --primary-deep:#2F7350; --primary-grad:linear-gradient(135deg,#3F8265,#2F7350);
+  --tag-bg:#E8F2EC; --label-bg:#EFF3F0; --label-fg:#4E5F57;
+  --text:#1F2D26; --text-2:#3E5148; --text-sub:#5E6E65; --hint:#4C7561;
+  --danger:#C0392B; --danger-bg:#FDEBE8;
+  --warn:#96601C; --warn-bg:#FDF2E2;
+  --ok:#2E6B4E; --ok-bg:#E8F3EC;
+  --line:#EEF2EF; --line-2:#E6ECE8;
+  --line-input:#789686;
+  --r-card:20px; --r-chip:12px; --r-pill:999px;
+  --shadow:0 4px 18px rgba(31,58,45,.06);
+  --shadow-lg:0 18px 44px rgba(24,48,38,.16);
+
+  /* ---- 瘦了么工具**模块内**令牌 ---- */
+  /* ⚠️ **这 3 个不是 App 级令牌**（App 级仍是 27 个，见 miniprogram/app.wxss）——
+     它们只属于瘦了么工具 → 小程序端落地时需在**模块作用域**落，
+     且**不得**直接加进 `page{}`（会把「27 个令牌」那条断言打红 → 实现期要同步改口径）。 */
+  --wt-accent:#2F7D74; --wt-accent-bg:#E4F1EF; --wt-accent-deep:#245F58;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",-apple-system,"Segoe UI",sans-serif;
+  background:#E7ECF2;color:var(--text);height:100vh;overflow:hidden;
+  display:flex;align-items:center;justify-content:center;padding:24px;
+  -webkit-font-smoothing:antialiased;
+}
+.num{font-family:"SF Mono",ui-monospace,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums}
+
+/* ---------- 舞台 ---------- */
+.stage{display:flex;align-items:center;justify-content:center;gap:36px;max-width:100%}
+.stage-info{max-width:360px;flex:0 0 auto;padding-top:8px}
+.stage-info h1{font-size:19px;margin:0 0 6px;letter-spacing:-.01em}
+.stage-info .sub{font-size:13px;color:#68707a;line-height:1.6;margin:0 0 18px}
+.legend{background:#fff;border-radius:14px;padding:14px 16px;box-shadow:0 6px 22px rgba(40,55,70,.07);font-size:12.5px;color:#5c6670;line-height:1.8;margin-bottom:12px}
+.legend b{display:block;color:#33404d;font-size:12.5px;margin-bottom:8px;letter-spacing:.02em}
+.legend .grp{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
+.legend .grp button{
+  border:1px solid #DFE5EC;background:#F7F9FB;border-radius:8px;padding:5px 9px;font-size:12px;
+  cursor:pointer;color:#4d5763;font-family:inherit;min-height:28px;
+}
+.legend .grp button.on{background:#2F7D74;border-color:#2F7D74;color:#fff;font-weight:600}
+.legend hr{border:0;border-top:1px solid #EDF1F5;margin:11px 0}
+.legend select{
+  width:100%;border:1px solid #DFE5EC;border-radius:8px;padding:6px;font-size:12px;font-family:inherit;color:#4d5763;background:#fff;
+}
+.legend .k{color:#98a2ae}
+@media (max-width:1000px){
+  body{height:auto;overflow:auto;align-items:flex-start;display:block;padding:16px 0}
+  .stage{flex-direction:column;gap:16px;justify-content:flex-start;overflow:visible;height:auto;width:100%}
+  .stage-info{order:2;max-width:390px;margin:0 auto;padding:0 16px}
+  .phone{order:1;margin:0 auto}
+}
+
+/* ---------- 手机 ---------- */
+.phone{
+  width:390px;height:844px;background:#0d1512;border-radius:52px;padding:12px;
+  box-shadow:0 34px 70px rgba(20,35,28,.35),0 0 0 2px rgba(255,255,255,.06) inset;
+  position:relative;flex:0 0 auto;
+  zoom:var(--scale,1);
+}
+.screen{
+  width:100%;height:100%;border-radius:41px;overflow:hidden;position:relative;
+  background:linear-gradient(180deg,var(--bg) 0%,var(--bg2) 100%);
+  display:flex;flex-direction:column;
+}
+.notch{position:absolute;top:0;left:50%;transform:translateX(-50%);width:150px;height:28px;background:#0d1512;border-radius:0 0 18px 18px;z-index:20}
+.statusbar{
+  height:44px;flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;
+  padding:0 22px;font-size:13px;color:#1F2D26;z-index:10;
+}
+.statusbar .right{display:flex;gap:6px;font-size:11px;color:#3E5148}
+.viewport{flex:1 1 auto;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;position:relative}
+.viewport::-webkit-scrollbar{width:0}
+
+/* ---------- 通用 ---------- */
+.nav{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:6px 16px 10px;flex:0 0 auto;
+}
+.nav .title{font-size:17px;font-weight:600}
+.nav .act{font-size:13px;color:var(--wt-accent);cursor:pointer;padding:6px 2px}
+.nav .back{font-size:15px;color:var(--text-2);cursor:pointer;width:44px}
+.scroll{padding:0 16px 24px}
+.card{background:var(--surface);border-radius:var(--r-card);padding:16px;box-shadow:var(--shadow);margin-bottom:12px}
+.muted{color:var(--text-sub)}
+.tiny{font-size:12px}
+.small{font-size:13px}
+.center{text-align:center}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.row.wrap{flex-wrap:wrap}
+.grow{flex:1 1 auto;min-width:0}
+.btn{
+  display:block;width:100%;border:0;border-radius:14px;padding:14px;font-size:16px;font-weight:600;
+  background:var(--wt-accent);color:#fff;cursor:pointer;font-family:inherit;
+}
+.btn.ghost{background:#fff;color:var(--wt-accent);border:1px solid var(--wt-accent)}
+.btn.gray{background:#E9EDF1;color:#5c6670}
+.btn.danger{background:var(--danger)}
+.btn.sm{padding:10px;font-size:14px;border-radius:11px}
+.chip{
+  display:inline-block;padding:3px 10px;border-radius:var(--r-pill);
+  background:var(--wt-accent-bg);color:var(--wt-accent-deep);font-size:12px;margin-right:6px;
+}
+.chip.gray{background:var(--label-bg);color:var(--label-fg)}
+.chip.warn{background:var(--warn-bg);color:var(--warn)}
+.field{margin-bottom:14px}
+.field .lab{font-size:13px;color:var(--text-sub);margin-bottom:6px;display:flex;justify-content:space-between;align-items:center}
+.input{
+  width:100%;border:1px solid var(--line-2);border-radius:12px;padding:12px 14px;font-size:15px;
+  background:#fff;color:var(--text);font-family:inherit;
+}
+.input:focus{outline:none;border-color:var(--line-input)}
+.select{
+  width:100%;border:1px solid var(--line-2);border-radius:12px;padding:12px 14px;font-size:15px;
+  background:#fff;color:var(--text);font-family:inherit;
+}
+.seg{display:flex;background:var(--label-bg);border-radius:12px;padding:3px;gap:3px}
+.seg button{
+  flex:1;border:0;background:transparent;border-radius:9px;padding:8px 4px;font-size:13px;
+  color:var(--label-fg);cursor:pointer;font-family:inherit;
+}
+.seg button.on{background:#fff;color:var(--wt-accent-deep);font-weight:600;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.err{color:var(--danger);font-size:12.5px;margin-top:6px}
+.hintline{font-size:12px;color:var(--text-sub);line-height:1.7;margin-top:8px}
+
+/* ---------- 首页 ---------- */
+.hero{
+  background:linear-gradient(160deg,var(--wt-accent) 0%,var(--wt-accent-deep) 100%);
+  border-radius:var(--r-card);padding:20px;color:#fff;box-shadow:0 12px 30px rgba(47,125,116,.28);margin-bottom:12px;
+}
+.hero .lab{font-size:13px;opacity:.85}
+.hero .big{font-size:56px;font-weight:700;line-height:1.1;letter-spacing:-.02em;margin:6px 0 2px}
+.hero .big .u{font-size:20px;font-weight:500;opacity:.9;margin-left:6px}
+.hero .sub{font-size:13px;opacity:.9;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.hero .delta{background:rgba(255,255,255,.18);border-radius:999px;padding:3px 10px;font-size:12.5px}
+.emptyhero{
+  background:#fff;border-radius:var(--r-card);padding:28px 20px;text-align:center;box-shadow:var(--shadow);margin-bottom:12px;
+}
+.emptyhero .ic{font-size:40px;margin-bottom:8px}
+.emptyhero .t{font-size:16px;font-weight:600;margin-bottom:6px}
+.emptyhero .s{font-size:13px;color:var(--text-sub);margin-bottom:16px}
+.spark{margin-top:10px}
+.mini-list{margin-top:4px}
+.mini-row{display:flex;align-items:center;justify-content:space-between;padding:11px 0;border-bottom:1px solid var(--line)}
+.mini-row:last-child{border-bottom:0}
+.progress{height:10px;border-radius:999px;background:var(--line);overflow:hidden;margin:10px 0 6px}
+.progress i{display:block;height:100%;background:var(--wt-accent);border-radius:999px}
+
+/* ---------- 数字键盘 ---------- */
+.kb{
+  position:sticky;bottom:0;background:#fff;border-top:1px solid var(--line-2);
+  padding:8px 8px calc(8px + env(safe-area-inset-bottom));
+}
+.kb .keys{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-bottom:8px}
+.kb button{
+  border:0;background:#F4F7FA;border-radius:12px;padding:13px 0;font-size:20px;color:var(--text);
+  cursor:pointer;font-family:inherit;min-height:48px;
+}
+.kb button:active{background:#E9EFF6}
+.kb .save{background:var(--wt-accent);color:#fff;font-weight:600;font-size:16px}
+.bignum{
+  font-size:46px;font-weight:700;text-align:center;padding:10px 0 4px;color:var(--text);letter-spacing:-.02em;
+}
+.bignum .u{font-size:18px;font-weight:500;color:var(--text-sub);margin-left:6px}
+.bignum.empty{color:#B9C4CE}
+
+/* ---------- 浮层 ---------- */
+.mask{position:absolute;inset:0;background:rgba(15,25,22,.42);z-index:40;display:flex;align-items:flex-end}
+.sheet{
+  background:#fff;width:100%;border-radius:22px 22px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));
+  max-height:88%;overflow-y:auto;box-shadow:var(--shadow-lg);
+}
+.sheet .handle{width:38px;height:4px;border-radius:999px;background:#DCE3E9;margin:0 auto 14px}
+.sheet h3{margin:0 0 4px;font-size:17px}
+.toast{
+  position:absolute;left:50%;bottom:92px;transform:translateX(-50%);
+  background:rgba(28,40,35,.92);color:#fff;font-size:13px;padding:9px 16px;border-radius:999px;
+  z-index:60;white-space:nowrap;max-width:88%;overflow:hidden;text-overflow:ellipsis;
+}
+.dialog{
+  position:absolute;inset:0;background:rgba(15,25,22,.42);z-index:50;display:flex;align-items:center;justify-content:center;padding:36px;
+}
+.dialog .box{background:#fff;border-radius:16px;padding:20px;width:100%;box-shadow:var(--shadow-lg)}
+.dialog .box p{margin:0 0 16px;font-size:14.5px;line-height:1.6;color:var(--text-2)}
+.dialog .btns{display:flex;gap:10px}
+.dialog .btns .btn{flex:1}
+
+/* ---------- 语音 ---------- */
+.mic{width:96px;height:96px;border-radius:50%;background:var(--wt-accent);margin:24px auto 16px;display:flex;align-items:center;justify-content:center;font-size:38px;box-shadow:0 10px 26px rgba(47,125,116,.3)}
+.mic.rec{animation:pulse 1.1s infinite}
+@keyframes pulse{0%{transform:scale(1)}50%{transform:scale(1.06)}100%{transform:scale(1)}}
+.timer{text-align:center;font-size:28px;font-weight:600;margin-bottom:6px}
+.example{
+  background:var(--wt-accent-bg);border-radius:14px;padding:14px;margin:12px 0;
+}
+.example .s1{font-size:15px;color:var(--wt-accent-deep);font-weight:600;margin-bottom:8px}
+.example ul{margin:0;padding-left:18px;font-size:13px;color:#3D5651;line-height:1.85}
+.heard{background:#F5F8FA;border-radius:12px;padding:12px 14px;margin:10px 0;font-size:14px;line-height:1.6}
+.heard .lb{font-size:12px;color:var(--text-sub);margin-bottom:4px}
+.vfield{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}
+.vfield:last-of-type{border-bottom:0}
+.vfield .k{font-size:13px;color:var(--text-sub)}
+.vfield .v{font-size:16px;font-weight:600;color:var(--text)}
+.vfield .v.empty{color:#B9C4CE;font-weight:400}
+.conv{font-size:12.5px;color:var(--wt-accent-deep);background:var(--wt-accent-bg);border-radius:9px;padding:8px 10px;margin-top:6px;line-height:1.6}
+.simbadge{display:inline-block;background:var(--warn-bg);color:var(--warn);font-size:11px;border-radius:999px;padding:2px 9px;margin-left:6px;vertical-align:middle}
+
+/* ---------- 列表 ---------- */
+.grp{font-size:12.5px;color:var(--text-sub);margin:16px 0 6px;padding-left:4px}
+.entry{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 14px;background:#fff;border-bottom:1px solid var(--line);cursor:pointer}
+.entry:last-child{border-bottom:0}
+.entry .w{font-size:19px;font-weight:700}
+.entry .alt{font-size:12px;color:var(--text-sub);font-weight:400;margin-left:6px}
+.entry .meta{text-align:right;font-size:12px;color:var(--text-sub)}
+.entry .src{display:block;margin-top:3px;font-size:11px}
+.src.v{color:var(--wt-accent)}
+.src.e{color:var(--warn)}
+
+/* ---------- 趋势 ---------- */
+.chart{width:100%;height:210px;display:block;margin:6px 0 2px}
+.legendline{display:flex;gap:14px;font-size:11.5px;color:var(--text-sub);margin-bottom:6px}
+.legendline i{display:inline-block;width:14px;height:2px;vertical-align:middle;margin-right:4px}
+.stat{display:flex;gap:10px;margin-bottom:12px}
+.stat .box{flex:1;background:#fff;border-radius:14px;padding:12px;box-shadow:var(--shadow);text-align:center}
+.stat .box .v{font-size:19px;font-weight:700;margin:3px 0 1px}
+.stat .box .l{font-size:11.5px;color:var(--text-sub)}
+.bmibar{height:8px;border-radius:999px;background:linear-gradient(90deg,#DCE6F2,#E8F1E9,#F2EBDC);margin:10px 0 6px;position:relative}
+.bmibar i{position:absolute;top:-4px;width:3px;height:16px;background:var(--wt-accent-deep);border-radius:2px}
+
+/* ---------- 底部导航 ---------- */
+.tabbar{
+  flex:0 0 auto;display:flex;background:rgba(255,255,255,.96);border-top:1px solid var(--line-2);
+  padding:8px 0 calc(8px + env(safe-area-inset-bottom));
+}
+.tabbar button{flex:1;border:0;background:transparent;font-size:11px;color:var(--text-sub);cursor:pointer;font-family:inherit;padding:4px 0}
+.tabbar button.on{color:var(--wt-accent);font-weight:600}
+.tabbar button .ic{font-size:19px;display:block;line-height:1.4}
+
+/* ---------- 工具箱 ---------- */
+.tcard{display:flex;align-items:center;gap:12px;background:#fff;border-radius:16px;padding:14px;box-shadow:var(--shadow);margin-bottom:10px}
+.tcard .ic{width:46px;height:46px;border-radius:13px;background:var(--wt-accent-bg);display:flex;align-items:center;justify-content:center;font-size:22px}
+.tcard.planned .ic{background:#EFF2F5}
+.tcard .nm{font-size:15.5px;font-weight:600}
+.tcard .ds{font-size:12.5px;color:var(--text-sub);margin-top:2px}
+.tcard .go{font-size:13px;color:var(--wt-accent);border:1px solid var(--wt-accent);border-radius:999px;padding:5px 12px;white-space:nowrap}
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="stage-info">
+    <h1>瘦了么工具 · 高保真原型 v0.1</h1>
+    <p class="sub">CC Helper 里的第 3 个工具（工具箱内）。需求依据：<code>docs/requirements/weight/prd.md</code> v0.1（待评审）。<br>
+      本原型<b>不连接任何真实接口</b>：语音识别、存储、导出均为前端模拟，只验证交互与业务表达是否自洽。</p>
+    <div class="legend">
+      <b>评审入口</b>
+      <div class="grp">
+        <button data-go="toolbox">工具箱</button>
+        <button data-go="home">首页</button>
+        <button data-go="empty">空态</button>
+        <button data-go="add">手动录入</button>
+        <button data-go="voice">语音示例页</button>
+        <button data-go="list">记录列表</button>
+        <button data-go="detail">记录详情</button>
+        <button data-go="stats">趋势</button>
+        <button data-go="settings">设置</button>
+      </div>
+      <hr>
+      <b>语音场景（切换后走「说一句话」流程）</b>
+      <div><select id="scen">
+        <option value="std">标准：今天早上称了 67.5 公斤</option>
+        <option value="jin">单位换算：昨天 135 斤</option>
+        <option value="noDate">无日期：135 斤（只说数字）</option>
+        <option value="future">未来日期：明天 135 斤（应被丢弃）</option>
+        <option value="outOfRange">越界：六百公斤（应被丢弃）</option>
+        <option value="empty">没听清（空结果）</option>
+        <option value="fail">识别失败（网络不通）</option>
+      </select></div>
+      <hr>
+      <b>数据</b>
+      <div class="grp">
+        <button id="btn-reset">重置为示例数据</button>
+        <button id="btn-clear">清空全部记录</button>
+        <button id="btn-fault">模拟存储读取失败</button>
+      </div>
+      <hr>
+      <span class="k">视图 ID：</span>mp-toolbox / mp-weight-home / mp-weight-empty / mp-weight-add / mp-weight-unit-picker / mp-weight-voice / mp-weight-voice-review / mp-weight-list / mp-weight-entry-detail / mp-weight-stats / mp-weight-settings / mp-weight-target
+    </div>
+  </div>
+
+  <div class="phone">
+    <div class="screen">
+      <div class="notch"></div>
+      <div class="statusbar">
+        <span class="num">9:41</span>
+        <span class="right"><span class="num">●●●</span><span class="num">WiFi</span><span class="num">100%</span></span>
+      </div>
+      <div class="viewport" id="viewport"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============================================================================
+ * 状态
+ * ========================================================================== */
+const S = {
+  view: "home",
+  tab: "home",
+  records: [],
+  draft: { text: "", unit: null, date: null, note: "" },
+  addText: "",
+  addUnit: null,
+  addDate: null,
+  addNote: "",
+  addNoteOpen: false,
+  editingId: null,
+  voice: { step: "idle", transcript: "", fields: {}, overrides: {}, editing: null, msg: "" },
+  scenario: "std",
+  unitPicker: false,
+  datePicker: false,
+  overlay: null,
+  toast: null,
+  confirmDelete: null,
+  fault: false,
+  settings: { heightCm: null, displayUnit: "kg", targetWeightG: null, targetDate: null },
+  aiKeyReady: false,
+  statsRange: 30
+};
+
+/* ============================================================================
+ * 单位换算与统计（**真实实现** —— 可被 tools/unit-assert.js 抽取断言）
+ * ========================================================================== */
+const UNIT_TO_G = { kg: 1000, jin: 500, lb: 453.59237 };
+const UNIT_LABEL = { kg: "公斤", jin: "斤", lb: "磅" };
+const UNIT_SHORT = { kg: "kg", jin: "斤", lb: "lb" };
+const MIN_G = 10000;
+const MAX_G = 500000;
+
+/**
+ * 单位显示文本。
+ * ⚠️ **「斤」的标签与简称是同一个字** → 直接拼会得到「斤（斤）」这种废话。
+ * → 相同就只显示一次（**唯一权威**，别处直接引用本函数）。
+ */
+function unitText(u){
+  return UNIT_LABEL[u] === UNIT_SHORT[u] ? UNIT_LABEL[u] : (UNIT_LABEL[u] + "（" + UNIT_SHORT[u] + "）");
+}
+
+/** 数值 + 单位 → 整数克（**唯一权威换算入口**）。 */
+function toGrams(value, unit){
+  return Math.round(value * UNIT_TO_G[unit]);
+}
+/** 整数克 → 按单位换算的数值（展示用，保留 1 位小数）。 */
+function fromGrams(g, unit){
+  return Math.round((g / UNIT_TO_G[unit]) * 10) / 10;
+}
+/** 公斤值按 0.1 kg 取整（四舍五入）。 */
+function roundToTenth(kg){
+  return Math.round(kg * 10) / 10;
+}
+/** 区间校验（**先换算再判区间**）。 */
+function inRange(g){
+  return g >= MIN_G && g <= MAX_G;
+}
+/**
+ * MA：最近 n 条记录的均值（不足 n 条按实际条数；不足 2 条返回 null）。
+ * ⚠️ **n 必须有默认值**：漏传时 `list.slice(-undefined)` 会退化成 `slice(0)`
+ *    → **静默变成「全部记录的均值」**（口径悄悄变了，且不报错）→ 默认写死 7（主文档 B5.4）。
+ */
+function calcMa(list, n = 7){
+  const take = list.slice(-n);
+  if (take.length < 2) return null;
+  const sum = take.reduce((a, r) => a + r.weightG, 0);
+  return Math.round(sum / take.length);
+}
+/** Δ：最近一条 − 上一条（没有上一条返回 null）。 */
+function calcDelta(list){
+  if (list.length < 2) return null;
+  return list[list.length - 1].weightG - list[list.length - 2].weightG;
+}
+/** 区间变化：区间内**最晚 − 最早**（与「较上次」同向：变轻为负；只有 1 条返回 null）。 */
+function calcIntervalChange(list){
+  if (list.length < 2) return null;
+  return list[list.length - 1].weightG - list[0].weightG;
+}
+/** BMI：体重(kg) ÷ 身高(m)²；未设身高返回 null。 */
+function calcBmi(weightG, heightCm){
+  if (!heightCm) return null;
+  const m = heightCm / 100;
+  return Math.round((weightG / 1000) / (m * m) * 10) / 10;
+}
+/** BMI 色阶位置（0~1），仅用于画中性刻度条的位置。 */
+function bmiScalePos(bmi){
+  if (!bmi) return 0;
+  return Math.max(0, Math.min(1, (bmi - 15) / 20));
+}
+
+/* ============================================================================
+ * 日期工具（设备本地）
+ * ========================================================================== */
+const pad2 = n => String(n).padStart(2, "0");
+function toISO(d){ return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate()); }
+function today(){ const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
+function fromISO(s){ if(!s) return T0; const [y, m, d] = String(s).split("-").map(Number); return new Date(y, m - 1, d); }
+function addDays(d, n){ const r = new Date(d.getFullYear(), d.getMonth(), d.getDate()); r.setDate(r.getDate() + n); return r; }
+function diffDays(a, b){ return Math.round((fromISO(a) - fromISO(b)) / 86400000); }
+const T0 = today();
+
+function dateLabel(iso){
+  if (iso === toISO(T0)) return "今天";
+  if (iso === toISO(addDays(T0, -1))) return "昨天";
+  if (iso === toISO(addDays(T0, -2))) return "前天";
+  const d = fromISO(iso);
+  const sameYear = d.getFullYear() === T0.getFullYear();
+  /* ⚠️ **跨年必须带年份** —— 否则 2026-12-31 与 2027-12-31 长得一模一样 */
+  return sameYear ? (d.getMonth() + 1) + "月" + d.getDate() + "日"
+                   : d.getFullYear() + "年" + (d.getMonth() + 1) + "月" + d.getDate() + "日";
+}
+function shortDate(iso){
+  const d = fromISO(iso);
+  return (d.getMonth() + 1) + "/" + d.getDate();
+}
+
+/* ============================================================================
+ * 示例数据
+ * ========================================================================== */
+function seed(){
+  const d = n => toISO(addDays(T0, n));
+  const mk = (n, kg, unit, source, note, rawText) => ({
+    id: "w" + (n + 100),
+    weightG: toGrams(kg, unit || "kg"),
+    unit: unit || "kg",
+    date: d(n),
+    note: note || "",
+    source: source || "manual",
+    edited: false,
+    rawText: rawText || null,
+    createdAt: new Date(addDays(T0, n).getTime() + 8 * 3600e3).toISOString()
+  });
+  return [
+    mk(-24, 70.2), mk(-20, 70.0), mk(-16, 69.8), mk(-12, 69.9),
+    mk(-9, 69.5), mk(-6, 69.4), mk(-3, 69.2), mk(-1, 69.3),
+    mk(0, 138, "jin", "voice", "", "今天早上称了 138 斤")
+  ];
+}
+function resetAll(){
+  S.records = seed();
+  S.settings = { heightCm: 170, displayUnit: "kg", targetWeightG: toGrams(65, "kg"), targetDate: null };
+  S.aiKeyReady = false;
+  S.view = "home";
+  S.fault = false;
+  S.records.sort(cmpRecord);
+}
+
+/* ============================================================================
+ * 派生
+ * ========================================================================== */
+function cmpRecord(a, b){
+  if (a.date !== b.date) return a.date < b.date ? 1 : -1;
+  return new Date(b.createdAt) - new Date(a.createdAt);
+}
+const sorted = () => S.records.slice().sort((a, b) => {
+  if (a.date !== b.date) return a.date < b.date ? -1 : 1;
+  return new Date(a.createdAt) - new Date(b.createdAt);
+});
+const todayRecords = () => S.records.filter(r => r.date === toISO(T0)).sort(cmpRecord);
+const latest = () => { const l = sorted(); return l.length ? l[l.length - 1] : null; };
+const latestToday = () => { const t = todayRecords(); return t.length ? t[0] : null; };
+
+/* --- 展示用换算 --- */
+function disp(g, unit){ return fromGrams(g, unit); }
+function dispUnit(){ return S.settings.displayUnit; }
+function dualText(g){
+  /* ⚠️ **双单位**：主单位 + 括号里的另一个单位（单位搞错时用户能一眼看出） */
+  const u = dispUnit();
+  const main = disp(g, u) + " " + UNIT_SHORT[u];
+  if (u === "kg") return main + "（" + disp(g, "jin") + " 斤）";
+  return main + "（" + disp(g, "kg") + " 公斤）";
+}
+function deltaText(dg){
+  if (dg === null) return "";
+  const u = dispUnit();
+  const v = Math.round(dg / UNIT_TO_G[u] * 10) / 10;
+  const sign = v > 0 ? "+" : (v < 0 ? "−" : "");
+  return sign + Math.abs(v) + " " + UNIT_SHORT[u];
+}
+
+/* --- 趋势数据 --- */
+function statsData(){
+  const all = sorted();
+  const cutoff = toISO(addDays(T0, -(S.statsRange - 1)));
+  const list = S.statsRange === 0 ? all : all.filter(r => r.date >= cutoff);
+  return { list, ma: calcMa(list, 7), delta: calcDelta(list), interval: calcIntervalChange(list) };
+}
+
+/* --- 目标进度 --- */
+function targetProgress(){
+  const t = S.settings.targetWeightG;
+  if (!t) return null;
+  const all = sorted();
+  if (!all.length) return null;
+  const start = all[0].weightG;
+  const cur = all[all.length - 1].weightG;
+  let pct;
+  if (start === t) pct = 100;
+  else pct = Math.max(0, Math.min(100, Math.round((start - cur) * 100 / (start - t))));
+  return { target: t, cur, start, pct, done: cur <= t, gap: Math.max(0, cur - t) };
+}
+
+/* ============================================================================
+ * 工具
+ * ========================================================================== */
+function esc(s){
+  return String(s === null || s === undefined ? "" : s)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+function toast(text){
+  S.toast = text;
+  render();
+  setTimeout(() => { if (S.toast === text){ S.toast = null; render(); } }, 2600);
+}
+function voiceExampleState(){
+  return { step: "example", transcript: "", fields: {}, overrides: {}, editing: null, msg: "" };
+}
+function go(v){
+  /* ⚠️ **「记一次」「详情」「语音」必须先备好状态**：直接切 view 会让
+     dateLabel(null) 抛错 → render 中断 → **屏幕停留在上一个视图**（看起来像「点了没反应」）；
+     语音页若 step 不是 "example"，viewVoice() 会返回空串 → **整屏空白**。 */
+  if (v === "add"){ openAdd(); return; }
+  if (v === "voice"){ S.voice = voiceExampleState(); S.view = "voice"; render(); return; }
+  if (v === "detail" && !S.detailId){
+    const last = latest();
+    S.detailId = last ? last.id : null;
+  }
+  S.view = v; S.unitPicker = false; S.datePicker = false; render();
+}
+function goTab(t){ S.tab = t; S.view = t === "stats" ? "stats" : "home"; render(); }
+
+/* ============================================================================
+ * 视图：工具箱
+ * ========================================================================== */
+function viewToolbox(){
+  const cards = [
+    { id: "expiry", ic: "📦", nm: "保质期管家", ds: "记下家里东西的到期日，之后自动帮你倒计时", live: true },
+    { id: "weight", ic: "⚖️", nm: "瘦了么", ds: "记下体重，看见变化", live: true },
+    { id: "ledger", ic: "💰", nm: "记账", ds: "随手记一笔，月底知道钱都去哪了", live: false },
+    { id: "countdown", ic: "⏳", nm: "倒计时", ds: "给重要的日子倒数", live: false }
+  ];
+  return `
+  <div class="nav"><span class="title">工具箱</span><span class="act"></span></div>
+  <div class="scroll">
+    <p class="small muted" style="margin:0 0 14px">挑一个开始用。设为默认后，下次打开就直接进它。</p>
+    ${cards.map(c => `
+      <div class="tcard ${c.live ? "" : "planned"}" ${c.live ? 'onclick="go(\'home\')"' : ""}>
+        <div class="ic">${c.ic}</div>
+        <div class="grow">
+          <div class="nm">${esc(c.nm)}</div>
+          <div class="ds">${esc(c.ds)}</div>
+        </div>
+        ${c.live
+          ? '<div class="go">进入</div>'
+          : '<div class="chip gray">开发中</div>'}
+      </div>`).join("")}
+  </div>`;
+}
+
+/* ============================================================================
+ * 视图：首页
+ * ========================================================================== */
+function viewHome(){
+  if (S.fault){
+    return `
+    <div class="nav"><span class="title">瘦了么</span><span class="act" onclick="go('settings')">设置</span></div>
+    <div class="scroll">
+      <div class="emptyhero">
+        <div class="ic">⚠️</div>
+        <div class="t">读取失败</div>
+        <div class="s">没能读到本机数据，请重试。</div>
+        <button class="btn" onclick="S.fault=false;render()">重试</button>
+      </div>
+    </div>`;
+  }
+  const all = sorted();
+  if (!all.length) return viewHomeEmpty();
+
+  const t = todayRecords();
+  const cur = t.length ? t[0] : null;
+  const last = latest();
+  const d = calcDelta(sorted());
+  const tp = targetProgress();
+  const u = dispUnit();
+
+  const hero = cur
+    ? `<div class="hero">
+         <div class="lab">今日体重</div>
+         <div class="big num">${disp(cur.weightG, u)}<span class="u">${UNIT_SHORT[u]}</span></div>
+         <div class="sub">
+           <span>${dateLabel(cur.date)}${t.length > 1 ? " · 今天第 " + t.length + " 次" : ""}</span>
+           ${d !== null ? `<span class="delta num">较上次 ${deltaText(d)}</span>` : ""}
+         </div>
+       </div>`
+    : `<div class="hero">
+         <div class="lab">今日体重</div>
+         <div class="big" style="font-size:30px;line-height:1.4">今天还没记</div>
+         <div class="sub"><span>上次记录 · ${dateLabel(last.date)} · ${disp(last.weightG, u)} ${UNIT_SHORT[u]}</span></div>
+       </div>`;
+
+  const tpBlock = tp ? `
+    <div class="card">
+      <div class="row"><span class="small">目标</span><span class="small num">${disp(tp.target, u)} → ${disp(tp.cur, u)} ${UNIT_SHORT[u]}</span></div>
+      <div class="progress"><i style="width:${tp.pct}%"></i></div>
+      <div class="small muted">${tp.done ? "已达成目标" : "还差 " + disp(tp.gap, u) + " " + UNIT_SHORT[u]}</div>
+    </div>` : "";
+
+  const spark = all.length >= 2 ? sparkSVG(all.slice(-30)) : `<div class="small muted center" style="padding:14px 0">记 2 条就能看到趋势</div>`;
+
+  const recent = all.slice(-3).reverse().map(r => `
+    <div class="mini-row">
+      <div><span class="num" style="font-size:16px;font-weight:600">${disp(r.weightG, u)} ${UNIT_SHORT[u]}</span></div>
+      <div class="tiny muted">${dateLabel(r.date)}</div>
+    </div>`).join("");
+
+  return `
+  <div class="nav"><span class="title">瘦了么</span><span class="act" onclick="go('settings')">设置</span></div>
+  <div class="scroll">
+    ${hero}
+    <button class="btn" style="margin-bottom:10px" onclick="openAdd()">记一笔</button>
+    <button class="btn ghost" style="margin-bottom:12px" onclick="openVoice()">${S.aiKeyReady ? "🎙️ 说一句" : "🎙️ 说一句（需密钥）"}</button>
+    ${tpBlock}
+    <div class="card" onclick="go('stats')" style="cursor:pointer">
+      <div class="row"><span class="small">最近趋势</span><span class="small" style="color:var(--wt-accent)">查看趋势 ›</span></div>
+      ${spark}
+    </div>
+    <div class="card">
+      <div class="row" style="margin-bottom:2px"><span class="small">最近记录</span><span class="small" style="color:var(--wt-accent)" onclick="go('list')">全部 ›</span></div>
+      <div class="mini-list">${recent}</div>
+    </div>
+  </div>
+  ${tabbar()}`;
+}
+
+function viewHomeEmpty(){
+  return `
+  <div class="nav"><span class="title">瘦了么</span><span class="act" onclick="go('settings')">设置</span></div>
+  <div class="scroll">
+    <div class="emptyhero">
+      <div class="ic">⚖️</div>
+      <div class="t">记下第一次体重，开始看到变化</div>
+      <div class="s">数据只存在这台设备上。</div>
+      <button class="btn" onclick="openAdd()">记一笔</button>
+    </div>
+    <button class="btn ghost" onclick="openVoice()">${S.aiKeyReady ? "🎙️ 说一句" : "🎙️ 说一句（需密钥）"}</button>
+  </div>
+  ${tabbar()}`;
+}
+
+/* --- 迷你曲线（首页缩略） --- */
+function sparkSVG(list){
+  if (!list.length) return "";
+  const W = 320, H = 64, PAD = 6;
+  const gs = list.map(r => r.weightG);
+  const min = Math.min.apply(null, gs), max = Math.max.apply(null, gs);
+  const span = (max - min) || 1;
+  const pts = list.map((r, i) => {
+    const x = PAD + (list.length === 1 ? (W - PAD * 2) / 2 : i * (W - PAD * 2) / (list.length - 1));
+    const y = H - PAD - (r.weightG - min) / span * (H - PAD * 2);
+    return x.toFixed(1) + "," + y.toFixed(1);
+  }).join(" ");
+  return `<svg class="spark" viewBox="0 0 ${W} ${H}" width="100%" height="64" preserveAspectRatio="none">
+    <polyline points="${pts}" fill="none" stroke="#2F7D74" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+  </svg>`;
+}
+
+/* ============================================================================
+ * 视图：手动录入
+ * ========================================================================== */
+function openAdd(){
+  S.addText = ""; S.addUnit = dispUnit(); S.addDate = toISO(T0); S.addNoteOpen = false;
+  S.view = "add"; render();
+}
+function openEdit(id){
+  const r = S.records.find(x => x.id === id);
+  if (!r){ toast("该记录已不存在"); go("list"); return; }
+  S.editingId = id;
+  S.addText = String(disp(r.weightG, r.unit));
+  S.addUnit = r.unit;
+  S.addDate = r.date;
+  S.addNoteOpen = !!r.note;
+  S.addNote = r.note || "";
+  S.view = "add"; render();
+}
+function viewAdd(){
+  const isEdit = !!S.editingId;
+  const val = S.addText;
+  const u = S.addUnit;
+  const parsed = parseNum(val);
+  const g = parsed === null ? null : toGrams(parsed, u);
+  const oor = g !== null && !inRange(g);
+  const oorText = parsed !== null && oor ? (g < MIN_G ? "低于可记录范围（10 公斤起）" : "超出可记录范围（500 公斤封顶）") : "";
+  const canSave = g !== null && !oor && parsed > 0;
+
+  return `
+  <div class="nav"><span class="back" onclick="go('${isEdit ? "detail" : "home"}')">‹ 返回</span><span class="title">${isEdit ? "编辑记录" : "记一次"}</span><span class="act"></span></div>
+  <div class="scroll" style="padding-bottom:0">
+    <div class="bignum ${val ? "" : "empty"}">
+      ${val ? esc(val) : "0.0"}<span class="u">${unitText(u)}</span>
+    </div>
+    <div style="text-align:center;margin-bottom:12px">
+      <span class="chip" onclick="S.unitPicker=true;render()">${UNIT_LABEL[u]} ▾</span>
+      ${oorText ? `<span class="chip warn">${esc(oorText)}</span>` : ""}
+    </div>
+    <div class="card" style="padding:4px 14px">
+      <div class="vfield" onclick="S.datePicker=true;render()">
+        <span class="k">日期</span><span class="v">${dateLabel(S.addDate)} <span class="tiny muted">${S.addDate}</span> ▾</span>
+      </div>
+      <div class="vfield" onclick="S.addNoteOpen=!S.addNoteOpen;render()">
+        <span class="k">备注</span><span class="v ${S.addNote ? "" : "empty"}">${esc(S.addNote || "加备注（可选）")}</span>
+      </div>
+      ${S.addNoteOpen ? `<input class="input" style="margin:10px 0 12px" placeholder="补充说明" value="${esc(S.addNote || "")}" oninput="S.addNote=this.value">` : ""}
+    </div>
+    <div class="hintline">记录只存在这台设备上。</div>
+  </div>
+  ${keypad(canSave, isEdit)}
+  ${S.unitPicker ? unitPickerSheet() : ""}
+  ${S.datePicker ? datePickerSheet() : ""}`;
+}
+
+function parseNum(t){
+  const s = String(t || "").trim();
+  if (!s) return null;
+  if (!/^\d*(\.\d{0,2})?$/.test(s)) return null;
+  const n = parseFloat(s);
+  return isNaN(n) ? null : n;
+}
+function keypad(canSave, isEdit){
+  const keys = ["1","2","3","4","5","6","7","8","9",".","0","del"];
+  return `
+  <div class="kb">
+    <div class="keys">
+      ${keys.map(k => `<button onclick="key('${k}')">${k === "del" ? "⌫" : k}</button>`).join("")}
+    </div>
+    <button class="btn ${canSave ? "" : "gray"}" onclick="saveRecord()">${isEdit ? "保存修改" : "保存"}</button>
+  </div>`;
+}
+function key(k){
+  if (k === "del"){ S.addText = S.addText.slice(0, -1); render(); return; }
+  if (k === "."){
+    if (S.addText.indexOf(".") >= 0) return;
+    S.addText = (S.addText || "0") + ".";
+    render(); return;
+  }
+  let t = S.addText || "";
+  /* ⚠️ 最多 1 位小数（超出部分提示，不静默丢弃） */
+  const dot = t.indexOf(".");
+  if (dot >= 0 && t.length - dot > 1){
+    toast("最多保留 1 位小数");
+    return;
+  }
+  if (t === "0") t = "";
+  t += k;
+  S.addText = t;
+  render();
+}
+function unitPickerSheet(){
+  return `
+  <div class="mask" onclick="S.unitPicker=false;render()">
+    <div class="sheet" onclick="event.stopPropagation()">
+      <div class="handle"></div>
+      <h3>选择单位</h3>
+      <p class="small muted" style="margin:0 0 10px">存储统一用公斤（整数克），这里只影响输入与显示。</p>
+      ${Object.keys(UNIT_TO_G).map(k => `
+        <div class="vfield" onclick="pickUnit('${k}')">
+          <span class="k">${unitText(k)}</span>
+          <span class="v ${S.addUnit === k ? "" : "empty"}">${S.addUnit === k ? "✓" : ""}</span>
+        </div>`).join("")}
+      <div class="hintline">1 斤 = 0.5 公斤；1 磅 ≈ 0.4536 公斤</div>
+    </div>
+  </div>`;
+}
+function pickUnit(k){
+  if (S.addUnit === k){ S.unitPicker = false; render(); return; }
+  const hasVal = !!S.addText;
+  const old = S.addUnit;
+  S.addUnit = k;
+  S.unitPicker = false;
+  if (hasVal){
+    /* ⚠️ **切换单位后数值按新单位重新解释 —— 必须二次确认，不得静默改数** */
+    S.overlay = { type: "unitConfirm", old: old, next: k };
+  }
+  render();
+}
+function confirmUnitChange(){
+  S.overlay = null; render();
+}
+function cancelUnitChange(){
+  S.addUnit = S.overlay.old; S.overlay = null; render();
+}
+function datePickerSheet(){
+  const today = toISO(T0);
+  const quick = [0, -1, -2].map(n => {
+    const iso = toISO(addDays(T0, n));
+    return `<div class="vfield" onclick="pickDate('${iso}')"><span class="k">${dateLabel(iso)}</span><span class="v ${S.addDate === iso ? "" : "empty"}">${S.addDate === iso ? "✓" : ""}</span></div>`;
+  }).join("");
+  return `
+  <div class="mask" onclick="S.datePicker=false;render()">
+    <div class="sheet" onclick="event.stopPropagation()">
+      <div class="handle"></div>
+      <h3>选择日期</h3>
+      <p class="small muted" style="margin:0 0 10px">可以补记历史，但不能记录未来的体重。</p>
+      ${quick}
+      <div class="field" style="margin-top:12px">
+        <div class="lab">其他日期</div>
+        <input class="input" type="date" value="${esc(S.addDate)}" max="${today}" onchange="pickDate(this.value)">
+      </div>
+    </div>
+  </div>`;
+}
+function pickDate(iso){
+  if (!iso){ return; }
+  if (iso > toISO(T0)){ toast("不能记录未来的体重"); return; }
+  S.addDate = iso; S.datePicker = false; render();
+}
+function saveRecord(){
+  const parsed = parseNum(S.addText);
+  if (parsed === null || parsed <= 0){ toast("请输入有效的体重"); return; }
+  const g = toGrams(parsed, S.addUnit);
+  if (!inRange(g)){ toast("超出可记录范围"); return; }
+  const roundedG = toGrams(roundToTenth(parsed), S.addUnit);
+  if (S.editingId){
+    const r = S.records.find(x => x.id === S.editingId);
+    if (!r){ toast("该记录已不存在"); S.editingId = null; go("list"); return; }
+    r.weightG = roundedG; r.unit = S.addUnit; r.date = S.addDate;
+    if (S.addNoteOpen) r.note = (S.addNote || "").slice(0, 50);
+    r.edited = true;
+    toast("已保存");
+    S.editingId = null;
+    go("detail");
+    return;
+  }
+  S.records.push({
+    id: "w" + Date.now(),
+    weightG: roundedG,
+    unit: S.addUnit,
+    date: S.addDate,
+    note: S.addNoteOpen ? (S.addNote || "").slice(0, 50) : "",
+    source: "manual",
+    edited: false,
+    rawText: null,
+    createdAt: new Date().toISOString()
+  });
+  toast("已记录");
+  go("home");
+}
+
+/* ============================================================================
+ * 视图：语音
+ * ========================================================================== */
+const SCENARIOS = {
+  std: {
+    transcript: "今天早上称了 67.5 公斤",
+    fields: { weight: 67.5, unit: "kg", date: toISO(T0), note: "" }
+  },
+  jin: {
+    transcript: "昨天 135 斤",
+    fields: { weight: 135, unit: "jin", date: toISO(addDays(T0, -1)), note: "" }
+  },
+  noDate: {
+    transcript: "135 斤",
+    fields: { weight: 135, unit: "jin", date: null, note: "" }
+  },
+  future: {
+    transcript: "明天 135 斤",
+    fields: { weight: 135, unit: "jin", date: toISO(addDays(T0, 1)), note: "" }
+  },
+  outOfRange: {
+    transcript: "六百公斤",
+    fields: { weight: 600, unit: "kg", date: toISO(T0), note: "" }
+  },
+  empty: { transcript: "啊那个…就是…", fields: {} },
+  fail: { transcript: "", fields: {}, error: true }
+};
+
+function openVoice(){
+  /* ⚠️ **未配密钥 = 通道不启动**（不申请麦克风）→ 诚实降级为手填 */
+  if (!S.aiKeyReady){ toast("未配置 AI 密钥，无法语音记录"); return; }
+  S.voice = voiceExampleState();
+  S.view = "voice"; render();
+}
+function viewVoice(){
+  const sc = SCENARIOS[S.scenario] || SCENARIOS.std;
+  if (S.voice.step === "example"){
+    return `
+    <div class="nav"><span class="back" onclick="go('home')">‹ 返回</span><span class="title">说一句</span><span class="act"></span></div>
+    <div class="scroll">
+      <h3 style="margin:6px 0 4px">这样说更容易被听懂</h3>
+      <p class="small muted" style="margin:0">不用照着说 —— 你的原话就行，说不准的地方会留给你自己填。</p>
+      <div class="example">
+        <div class="s1">「今天早上称了 67.5 公斤」</div>
+        <div class="s1" style="font-weight:500">「昨天 135 斤」</div>
+        <ul>
+          <li>可以说 <b>公斤 / 斤 / 磅</b>（说「斤」会自动换算成公斤存起来）</li>
+          <li>可以说 <b>今天 / 昨天 / 前天</b></li>
+          <li>也可以只说数字（默认按「${UNIT_LABEL[dispUnit()]}」理解）</li>
+        </ul>
+      </div>
+      <div class="hintline">只会把你说的这一句话发给识别服务；体重数据本身只存在这台设备上。</div>
+    </div>
+    <div class="kb"><button class="btn" onclick="startRec()">开始录音</button></div>`;
+  }
+  if (S.voice.step === "recording"){
+    return `
+    <div class="nav"><span class="back" onclick="cancelVoice()">‹ 取消</span><span class="title">录音中</span><span class="act"></span></div>
+    <div class="scroll center">
+      <div class="timer num" id="rec-timer">0.0s</div>
+      <div class="mic rec">🎙️</div>
+      <p class="small muted">最长 30 秒，说完点「说完了」</p>
+    </div>
+    <div class="kb"><button class="btn" onclick="stopRec()">说完了</button></div>`;
+  }
+  if (S.voice.step === "extracting"){
+    return `
+    <div class="nav"><span class="back" onclick="cancelVoice()">‹ 取消</span><span class="title">识别中</span><span class="act"></span></div>
+    <div class="scroll center">
+      <div class="mic">⏳</div>
+      <p class="small muted">正在理解…</p>
+    </div>`;
+  }
+  return "";
+}
+
+/* --- 录音流程 --- */
+function startRec(){ S.voice.step = "recording"; render(); }
+function cancelVoice(){
+  S.voice = { step: "idle", transcript: "", fields: {}, overrides: {}, editing: null, msg: "" };
+  go("home");
+}
+function stopRec(){
+  const sc = SCENARIOS[S.scenario] || SCENARIOS.std;
+  S.voice.step = "extracting";
+  render();
+  setTimeout(() => {
+    if (sc.error){
+      S.voice.step = "review";
+      S.voice.msg = "识别失败，请重试";
+      S.voice.transcript = "";
+      render();
+      return;
+    }
+    const fields = {};
+    let msg = "";
+    /* ⚠️ **客户端归一**：单位换算在客户端做，不依赖模型算换算 */
+    if (sc.fields.weight !== undefined){
+      const g = toGrams(sc.fields.weight, sc.fields.unit);
+      if (inRange(g)) fields.weight = sc.fields.weight, fields.unit = sc.fields.unit, fields.weightG = g;
+      else msg = "听到的数值超出可记录范围，该项已留空";
+    }
+    if (sc.fields.date){
+      if (sc.fields.date > toISO(T0)) msg = "听到的日期在未来，该项已留空";
+      else fields.date = sc.fields.date;
+    }
+    if (sc.fields.note !== undefined) fields.note = sc.fields.note;
+
+    const any = Object.keys(fields).length > 0;
+    S.voice = {
+      step: "review",
+      transcript: sc.transcript,
+      fields: fields,
+      overrides: {},
+      editing: null,
+      msg: any ? msg : "没听清要记什么，换个说法？"
+    };
+    render();
+  }, 700);
+}
+
+/* --- 核对浮层 --- */
+function viewVoiceReview(){
+  const sc = SCENARIOS[S.scenario] || SCENARIOS.std;
+  const v = S.voice;
+  if (v.step !== "review") return "";
+  const f = Object.assign({}, v.fields, v.overrides);
+  const u = dispUnit();
+
+  /* ⚠️ **「斤」的标签与简称相同** → 不能写成「135 斤（斤）」 */
+  const wVal = f.weight !== undefined ? (f.weight + " " + unitText(f.unit)) : "";
+  const wG = f.weight !== undefined ? toGrams(f.weight, f.unit) : null;
+  const convText = f.weight !== undefined
+    ? "听到「" + f.weight + " " + UNIT_LABEL[f.unit] + "」 → 记为 " + fromGrams(wG, "kg") + " 公斤"
+    : "";
+
+  const body = v.msg && !f.weight && !f.date
+    ? `<div class="heard"><div class="lb">没听清</div>${esc(v.msg)}</div>`
+    : `
+      <div class="heard">
+        <div class="lb">听到 <span class="simbadge">模拟识别</span></div>
+        ${esc(v.transcript)}
+      </div>
+      ${v.msg ? `<div class="hintline" style="color:var(--warn)">${esc(v.msg)}</div>` : ""}
+      <div class="card" style="box-shadow:none;border:1px solid var(--line-2);padding:4px 14px;margin-bottom:10px">
+        <div class="vfield" onclick="editVoiceField('weight')">
+          <span class="k">体重</span>
+          <span class="v ${wVal ? "" : "empty"}">${wVal || "（没抽到）"}</span>
+        </div>
+        ${convText ? `<div class="conv">${esc(convText)}</div>` : ""}
+        <div class="vfield" onclick="editVoiceField('date')">
+          <span class="k">日期</span>
+          <span class="v ${f.date ? "" : "empty"}">${f.date ? dateLabel(f.date) + "（" + f.date + "）" : "（没抽到）"}</span>
+        </div>
+        <div class="vfield" onclick="editVoiceField('note')">
+          <span class="k">备注</span>
+          <span class="v ${f.note ? "" : "empty"}">${esc(f.note || "（没抽到）")}</span>
+        </div>
+      </div>`;
+
+  const canSave = f.weight !== undefined;
+
+  return `
+  <div class="mask">
+    <div class="sheet">
+      <div class="handle"></div>
+      <h3>核对一下</h3>
+      <p class="small muted" style="margin:0 0 4px">看看系统理解成了什么 —— 每条都能改。</p>
+      ${body}
+      <div style="display:flex;gap:10px;margin-top:6px">
+        <button class="btn ghost" style="flex:1" onclick="restartVoice()">重新说</button>
+        <button class="btn ${canSave ? "" : "gray"}" style="flex:1.4" onclick="applyVoice()">确认并保存</button>
+      </div>
+    </div>
+  </div>
+  ${S.voice.editing ? voiceFieldEditor() : ""}`;
+}
+
+function voiceFieldEditor(){
+  const f = Object.assign({}, S.voice.fields, S.voice.overrides);
+  const k = S.voice.editing;
+  let inner = "";
+  if (k === "weight"){
+    inner = `<input class="input" type="number" step="0.1" value="${f.weight !== undefined ? f.weight : ""}" oninput="setVoiceField('weight', this.value)">
+             <div class="hintline">当前单位：${UNIT_LABEL[f.unit || dispUnit()]}（${UNIT_SHORT[f.unit || dispUnit()]}）</div>`;
+  }else if (k === "date"){
+    inner = `<input class="input" type="date" value="${f.date || toISO(T0)}" max="${toISO(T0)}" onchange="setVoiceField('date', this.value)">`;
+  }else{
+    inner = `<input class="input" value="${esc(f.note || "")}" oninput="setVoiceField('note', this.value)" placeholder="补充说明">`;
+  }
+  return `
+  <div class="mask" style="z-index:55" onclick="closeVoiceEdit()">
+    <div class="sheet" onclick="event.stopPropagation()">
+      <div class="handle"></div>
+      <h3>改一下</h3>
+      <div class="field" style="margin-top:10px">${inner}</div>
+      <button class="btn" onclick="closeVoiceEdit()">好了</button>
+    </div>
+  </div>`;
+}
+function editVoiceField(k){ S.voice.editing = k; render(); }
+function closeVoiceEdit(){ S.voice.editing = null; render(); }
+function setVoiceField(k, v){
+  S.voice.overrides[k] = v;
+  if (k === "weight" && v !== "") S.voice.overrides.weight = parseFloat(v);
+  render();
+}
+function restartVoice(){
+  S.voice = voiceExampleState();
+  render();
+}
+function applyVoice(){
+  const f = Object.assign({}, S.voice.fields, S.voice.overrides);
+  if (f.weight === undefined || f.weight === null || isNaN(f.weight)){ toast("没有可保存的体重数值"); return; }
+  const g = toGrams(f.weight, f.unit || dispUnit());
+  if (!inRange(g)){ toast("超出可记录范围"); return; }
+  S.records.push({
+    id: "w" + Date.now(),
+    weightG: toGrams(roundToTenth(f.weight), f.unit || dispUnit()),
+    unit: f.unit || dispUnit(),
+    date: f.date || toISO(T0),
+    note: (f.note || "").slice(0, 50),
+    source: "voice",
+    edited: false,
+    rawText: S.voice.transcript || null,
+    createdAt: new Date().toISOString()
+  });
+  S.voice = { step: "idle", transcript: "", fields: {}, overrides: {}, editing: null, msg: "" };
+  toast("已记录");
+  go("home");
+}
+
+/* ============================================================================
+ * 视图：记录列表
+ * ========================================================================== */
+function viewList(){
+  const all = sorted().reverse();
+  const u = dispUnit();
+  if (!all.length){
+    return `
+    <div class="nav"><span class="back" onclick="go('home')">‹ 返回</span><span class="title">记录</span><span class="act"></span></div>
+    <div class="scroll">
+      <div class="emptyhero"><div class="ic">📋</div><div class="t">还没有记录</div>
+      <div class="s">记一条就能看到趋势。</div>
+      <button class="btn" onclick="openAdd()">记一笔</button></div>
+    </div>`;
+  }
+  const groups = [];
+  all.forEach(r => {
+    let g = groups.find(x => x.iso === r.date);
+    if (!g){ g = { iso: r.date, items: [] }; groups.push(g); }
+    g.items.push(r);
+  });
+  const body = groups.map(g => `
+    <div class="grp">${dateLabel(g.iso)}</div>
+    <div class="card" style="padding:0;overflow:hidden">
+      ${g.items.map(r => {
+        const time = new Date(r.createdAt);
+        const hh = pad2(time.getHours()) + ":" + pad2(time.getMinutes());
+        const srcTag = r.edited ? '<span class="src e">已修改</span>'
+                      : (r.source === "voice" ? '<span class="src v">来自语音</span>' : "");
+        return `<div class="entry" onclick="openDetail('${r.id}')">
+          <div class="grow">
+            <div class="w num">${disp(r.weightG, u)} ${UNIT_SHORT[u]}<span class="alt num">（${disp(r.weightG, u === "kg" ? "jin" : "kg")} ${u === "kg" ? "斤" : "公斤"}）</span></div>
+            ${r.note ? `<div class="tiny muted" style="margin-top:2px">${esc(r.note)}</div>` : ""}
+            ${srcTag}
+          </div>
+          <div class="meta">${g.items.length > 1 ? `<span class="num">${hh}</span>` : ""}</div>
+        </div>`;
+      }).join("")}
+    </div>`).join("");
+
+  return `
+  <div class="nav"><span class="back" onclick="go('home')">‹ 返回</span><span class="title">记录</span><span class="act" onclick="openAdd()">＋</span></div>
+  <div class="scroll">${body}<div class="center tiny muted" style="padding:14px 0">没有更多了</div></div>`;
+}
+
+/* ============================================================================
+ * 视图：记录详情
+ * ========================================================================== */
+function viewDetail(){
+  const r = S.records.find(x => x.id === S.detailId);
+  if (!r){
+    return `
+    <div class="nav"><span class="back" onclick="go('list')">‹ 返回</span><span class="title">记录</span><span class="act"></span></div>
+    <div class="scroll"><div class="emptyhero"><div class="t">该记录已不存在</div></div></div>`;
+  }
+  const u = dispUnit();
+  const srcTag = r.edited ? '<span class="chip warn">已修改</span>'
+                : (r.source === "voice" ? '<span class="chip">来自语音</span>' : '<span class="chip gray">手动记录</span>');
+  return `
+  <div class="nav"><span class="back" onclick="go('list')">‹ 返回</span><span class="title">记录详情</span><span class="act" onclick="openEdit('${r.id}')">编辑</span></div>
+  <div class="scroll">
+    <div class="card">
+      <div class="center">
+        <div class="num" style="font-size:44px;font-weight:700">${disp(r.weightG, u)} <span style="font-size:18px;color:var(--text-sub)">${UNIT_SHORT[u]}</span></div>
+        <div class="tiny muted num">（${disp(r.weightG, u === "kg" ? "jin" : "kg")} ${u === "kg" ? "斤" : "公斤"}）</div>
+        <div style="margin-top:8px">${srcTag}</div>
+      </div>
+    </div>
+    <div class="card" style="padding:4px 14px">
+      <div class="vfield"><span class="k">日期</span><span class="v">${dateLabel(r.date)}</span></div>
+      <div class="vfield"><span class="k">备注</span><span class="v ${r.note ? "" : "empty"}">${esc(r.note || "（无）")}</span></div>
+    </div>
+    ${r.rawText ? `
+    <div class="card">
+      <div class="small" style="margin-bottom:6px">语音原文</div>
+      <div class="heard">${esc(r.rawText)}</div>
+      <div class="hintline">仅本机保存，用于核对。</div>
+    </div>` : ""}
+    <button class="btn danger" onclick="askDelete('${r.id}')">删除这条记录</button>
+    <div class="hintline center">删除后不可恢复。</div>
+  </div>
+  ${S.confirmDelete === r.id ? confirmDialog(r.id) : ""}`;
+}
+function openDetail(id){ S.detailId = id; go("detail"); }
+function askDelete(id){ S.confirmDelete = id; render(); }
+function confirmDialog(id){
+  return `
+  <div class="dialog">
+    <div class="box">
+      <p>删除这条体重记录？<br><b>删除后不可恢复。</b></p>
+      <div class="btns">
+        <button class="btn gray" onclick="S.confirmDelete=null;render()">取消</button>
+        <button class="btn danger" onclick="doDelete('${id}')">删除</button>
+      </div>
+    </div>
+  </div>`;
+}
+function doDelete(id){
+  S.records = S.records.filter(r => r.id !== id);
+  S.confirmDelete = null;
+  toast("已删除");
+  go("list");
+}
+
+/* ============================================================================
+ * 视图：趋势
+ * ========================================================================== */
+function viewStats(){
+  const u = dispUnit();
+  const d = statsData();
+  const list = d.list;
+  const body = list.length ? `
+    <div class="card">
+      <div class="legendline">
+        <span><i style="background:var(--wt-accent)"></i>每次记录</span>
+        ${d.ma !== null ? `<span><i style="background:#9AA7B4"></i>MA7</span>` : ""}
+      </div>
+      ${chartSVG(list, d.ma, u)}
+    </div>
+    <div class="stat">
+      <div class="box"><div class="l">当前</div><div class="v num">${disp(list[list.length - 1].weightG, u)}</div><div class="l">${UNIT_SHORT[u]}</div></div>
+      <div class="box"><div class="l">较上次</div><div class="v num">${d.delta !== null ? deltaText(d.delta) : "—"}</div><div class="l">${d.delta !== null ? "" : "无上一条"}</div></div>
+      <div class="box"><div class="l">区间变化</div><div class="v num">${d.interval !== null ? deltaText(d.interval) : "—"}</div><div class="l">${d.interval !== null ? "" : "只有一条"}</div></div>
+    </div>
+    ${d.ma !== null ? `<div class="card"><div class="row"><span class="small">MA7（最近 7 次均值）</span><span class="num" style="font-weight:700">${disp(d.ma, u)} ${UNIT_SHORT[u]}</span></div></div>` : ""}
+    ${bmiBlock(list[list.length - 1].weightG, u)}
+    <div class="card"><div class="row"><span class="small">近 30 天记了</span><span class="num" style="font-weight:700">${S.records.filter(r => r.date >= toISO(addDays(T0, -29))).length} 次</span></div></div>
+  ` : `
+    <div class="card center"><div class="tiny muted" style="padding:12px 0">还没有记录</div>
+    <button class="btn" onclick="openAdd()">记一笔</button></div>`;
+
+  return `
+  <div class="nav"><span class="back" onclick="goTab('home')">‹ 返回</span><span class="title">趋势</span><span class="act"></span></div>
+  <div class="scroll">
+    <div class="seg" style="margin-bottom:12px">
+      ${[[30, "30 天"], [90, "90 天"], [0, "全部"]].map(([v, t]) =>
+        `<button class="${S.statsRange === v ? "on" : ""}" onclick="S.statsRange=${v};render()">${t}</button>`).join("")}
+    </div>
+    ${body}
+  </div>
+  ${tabbar()}`;
+}
+
+function bmiBlock(weightG, u){
+  const b = calcBmi(weightG, S.settings.heightCm);
+  /* ⚠️ **未设身高 → 整块不显示**（不显示「—」、不显示「请去设置」） */
+  if (b === null) return "";
+  return `
+  <div class="card">
+    <div class="row"><span class="small">BMI</span><span class="num" style="font-weight:700">${b}</span></div>
+    <div class="bmibar"><i style="left:${(bmiScalePos(b) * 100).toFixed(1)}%"></i></div>
+    <div class="tiny muted">按身高 ${S.settings.heightCm} cm 计算。BMI 是筛查指标，不是诊断结论。</div>
+  </div>`;
+}
+
+function chartSVG(list, ma, u){
+  const W = 330, H = 210, PL = 42, PR = 12, PT = 12, PB = 26;
+  const innerW = W - PL - PR, innerH = H - PT - PB;
+  if (!list.length) return "";
+  const gs = list.map(r => r.weightG);
+  const maVals = ma !== null ? [ma] : [];
+  let min = Math.min.apply(null, gs.concat(maVals));
+  let max = Math.max.apply(null, gs.concat(maVals));
+  const padV = (max - min) * 0.15 || 1;
+  min -= padV; max += padV;
+  const span = (max - min) || 1;
+
+  const xOf = i => PL + (list.length === 1 ? innerW / 2 : i * innerW / (list.length - 1));
+  const yOf = g => PT + innerH - (g - min) / span * innerH;
+
+  /* ⚠️ **缺测不补零、不插值**：只画有记录的日期 */
+  const pts = list.map((r, i) => xOf(i).toFixed(1) + "," + yOf(r.weightG).toFixed(1)).join(" ");
+
+  const ticks = [];
+  for (let i = 0; i <= 4; i++){
+    const g = min + span * i / 4;
+    const y = yOf(g);
+    ticks.push(`<line x1="${PL}" y1="${y.toFixed(1)}" x2="${W - PR}" y2="${y.toFixed(1)}" stroke="#EEF2EF" stroke-width="1"/>
+      <text x="${PL - 6}" y="${(y + 3.5).toFixed(1)}" font-size="9" fill="#8A97A3" text-anchor="end">${disp(g, u).toFixed(1)}</text>`);
+  }
+  const xLabels = list.map((r, i) => {
+    if (list.length > 5 && i % Math.ceil(list.length / 5) !== 0 && i !== list.length - 1) return "";
+    return `<text x="${xOf(i).toFixed(1)}" y="${H - 8}" font-size="9" fill="#8A97A3" text-anchor="middle">${shortDate(r.date)}</text>`;
+  }).join("");
+
+  const dots = list.map((r, i) => `<circle cx="${xOf(i).toFixed(1)}" cy="${yOf(r.weightG).toFixed(1)}" r="3.2" fill="#2F7D74"/>`).join("");
+
+  let maLine = "";
+  if (ma !== null && list.length >= 2){
+    const mpts = list.map((r, i) => xOf(i).toFixed(1) + "," + yOf(ma).toFixed(1)).join(" ");
+    maLine = `<polyline points="${mpts}" fill="none" stroke="#9AA7B4" stroke-width="1.6" stroke-dasharray="4 3"/>`;
+  }
+  const unitLab = `<text x="${PL - 6}" y="${PT - 1}" font-size="9" fill="#8A97A3" text-anchor="end">${UNIT_SHORT[u]}</text>`;
+
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}">
+    ${ticks.join("")}${unitLab}
+    <polyline points="${pts}" fill="none" stroke="#2F7D74" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+    ${maLine}${dots}${xLabels}
+  </svg>`;
+}
+
+/* ============================================================================
+ * 视图：设置
+ * ========================================================================== */
+function viewSettings(){
+  const u = dispUnit();
+  const tp = targetProgress();
+  return `
+  <div class="nav"><span class="back" onclick="go('home')">‹ 返回</span><span class="title">瘦了么 · 设置</span><span class="act"></span></div>
+  <div class="scroll">
+    <div class="grp">身体数据</div>
+    <div class="card" style="padding:14px">
+      <div class="field" style="margin-bottom:0">
+        <div class="lab"><span>身高</span><span class="tiny muted">只用于算 BMI，可留空</span></div>
+        <div style="display:flex;gap:10px;align-items:center">
+          <input class="input" type="number" value="${S.settings.heightCm === null ? "" : S.settings.heightCm}" placeholder="例如 170" oninput="setHeight(this.value)">
+          <span class="small muted">cm</span>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="lab" style="font-size:13px;color:var(--text-sub);margin-bottom:6px">显示单位</div>
+      <div class="seg">
+        ${[["kg", "公斤 kg"], ["jin", "斤"], ["lb", "磅 lb"]].map(([k, t]) =>
+          `<button class="${u === k ? "on" : ""}" onclick="setUnit('${k}')">${t}</button>`).join("")}
+      </div>
+      <div class="hintline">只影响显示，历史数据不变。</div>
+    </div>
+    <div class="grp">目标</div>
+    <div class="card">
+      <div class="row"><span class="small">目标体重</span><span class="small num">${tp ? disp(tp.target, u) + " " + UNIT_SHORT[u] : "未设置"}</span></div>
+      ${tp ? `<div class="row" style="margin-top:6px"><span class="small muted">当前进度</span><span class="small num">${tp.pct}%</span></div>` : ""}
+      <button class="btn ghost sm" style="margin-top:12px" onclick="go('target')">设置目标</button>
+      ${tp ? `<button class="btn gray sm" style="margin-top:8px" onclick="clearTarget()">清除目标</button>` : ""}
+    </div>
+    <div class="grp">识别与隐私</div>
+    <div class="card">
+      <div class="row"><span class="small">AI 识别密钥</span><span class="small ${S.aiKeyReady ? "" : "muted"}">${S.aiKeyReady ? "已配置 ····1234" : "未配置"}</span></div>
+      <button class="btn ghost sm" style="margin-top:12px" onclick="toggleKey()">${S.aiKeyReady ? "清除密钥（演示）" : "配置密钥（演示）"}</button>
+      <div class="hintline">数据只存在这台设备上；只有语音识别时，你说的那句话会发给识别服务。</div>
+    </div>
+    <div class="grp">数据</div>
+    <div class="card">
+      <button class="btn ghost sm" onclick="toast('体重记录会随现有导出备份一起带走')">导出备份（含体重记录）</button>
+      <button class="btn gray sm" style="margin-top:8px" onclick="clearAll()">清空体重数据</button>
+      <div class="hintline">导出会多一个体重数据区；默认工具是设备状态，不进导出。</div>
+    </div>
+  </div>`;
+}
+function setHeight(v){
+  const n = parseInt(v, 10);
+  if (v === ""){ S.settings.heightCm = null; render(); return; }
+  if (isNaN(n) || n < 50 || n > 250){ return; }
+  S.settings.heightCm = n; render();
+}
+function setUnit(k){ S.settings.displayUnit = k; render(); }
+function clearTarget(){ S.settings.targetWeightG = null; S.settings.targetDate = null; toast("已清除目标"); render(); }
+function toggleKey(){
+  S.aiKeyReady = !S.aiKeyReady;
+  toast(S.aiKeyReady ? "已配置密钥（演示）" : "已清除密钥（演示）");
+  render();
+}
+function clearAll(){
+  S.records = [];
+  S.settings.targetWeightG = null;
+  S.settings.targetDate = null;
+  toast("已清空体重数据");
+  go("home");
+}
+
+/* --- 目标设置 --- */
+function viewTarget(){
+  const u = dispUnit();
+  const cur = S.settings.targetWeightG;
+  return `
+  <div class="nav"><span class="back" onclick="go('settings')">‹ 返回</span><span class="title">目标</span><span class="act"></span></div>
+  <div class="scroll">
+    <div class="card">
+      <div class="field">
+        <div class="lab"><span>目标体重</span><span class="tiny muted">${UNIT_LABEL[u]}</span></div>
+        <input class="input" id="tg-w" type="number" step="0.1" value="${cur ? disp(cur, u) : ""}" placeholder="例如 ${u === "jin" ? "130" : "65"}" oninput="setTargetW(this.value)">
+        <div class="hintline">目标不套记录区间（10–500 公斤），但要大于 0、不超过 500 公斤。</div>
+      </div>
+      <div class="field" style="margin-bottom:0">
+        <div class="lab"><span>目标日期（可选）</span><span class="tiny muted">可以填未来</span></div>
+        <input class="input" id="tg-d" type="date" value="${S.settings.targetDate || ""}" onchange="setTargetD(this.value)">
+      </div>
+      <button class="btn" style="margin-top:14px" onclick="saveTarget()">保存目标</button>
+    </div>
+  </div>`;
+}
+function setTargetW(v){ S.tmpTargetW = v; }
+function setTargetD(v){ S.tmpTargetD = v || null; }
+function saveTarget(){
+  const raw = S.tmpTargetW !== undefined ? S.tmpTargetW : (S.settings.targetWeightG ? disp(S.settings.targetWeightG, dispUnit()) : "");
+  if (raw === "" || raw === undefined){ toast("请填写目标体重"); return; }
+  const n = parseFloat(raw);
+  if (isNaN(n) || n <= 0){ toast("目标体重要大于 0"); return; }
+  const g = toGrams(n, dispUnit());
+  if (g > MAX_G){ toast("目标不能超过 500 公斤"); return; }
+  S.settings.targetWeightG = g;
+  S.settings.targetDate = S.tmpTargetD !== undefined ? S.tmpTargetD : S.settings.targetDate;
+  S.tmpTargetW = undefined; S.tmpTargetD = undefined;
+  toast("已保存目标");
+  go("settings");
+}
+
+/* ============================================================================
+ * 底部导航 / 浮层
+ * ========================================================================== */
+function tabbar(){
+  return `
+  <div class="tabbar">
+    <button class="${S.tab === "home" ? "on" : ""}" onclick="goTab('home')"><span class="ic">⚖️</span>首页</button>
+    <button class="${S.tab === "stats" ? "on" : ""}" onclick="goTab('stats')"><span class="ic">📈</span>趋势</button>
+  </div>`;
+}
+
+/* ============================================================================
+ * 渲染
+ * ========================================================================== */
+function render(){
+  const v = document.getElementById("viewport");
+  let html = "";
+  switch (S.view){
+    case "toolbox": html = viewToolbox(); break;
+    case "home": html = viewHome(); break;
+    case "add": html = viewAdd(); break;
+    case "voice": html = viewVoice(); break;
+    case "list": html = viewList(); break;
+    case "detail": html = viewDetail(); break;
+    case "stats": html = viewStats(); break;
+    case "settings": html = viewSettings(); break;
+    case "target": html = viewTarget(); break;
+    default: html = viewHome();
+  }
+  if (S.view === "voice" && S.voice.step === "review") html += viewVoiceReview();
+  if (S.overlay && S.overlay.type === "unitConfirm"){
+    html += `
+    <div class="dialog">
+      <div class="box">
+        <p>切换到「${UNIT_LABEL[S.overlay.next]}」后，<b>${esc(S.addText)}</b> 将表示 <b>${esc(S.addText)} ${UNIT_LABEL[S.overlay.next]}</b>。</p>
+        <div class="btns">
+          <button class="btn gray" onclick="cancelUnitChange()">取消</button>
+          <button class="btn" onclick="confirmUnitChange()">确定</button>
+        </div>
+      </div>
+    </div>`;
+  }
+  if (S.toast) html += `<div class="toast">${esc(S.toast)}</div>`;
+  v.innerHTML = html;
+}
+
+/* --- 自适应缩放 --- */
+function fit(){
+  const phone = document.querySelector(".phone");
+  if (!phone) return;
+  const h = window.innerHeight - 48;
+  const scale = Math.min(1, h / 868);
+  phone.style.setProperty("--scale", scale);
+}
+window.addEventListener("resize", fit);
+
+/* --- 面板交互 --- */
+document.addEventListener("click", function(e){
+  const b = e.target.closest("[data-go]");
+  if (b){ go(b.getAttribute("data-go")); return; }
+});
+document.getElementById("scen").addEventListener("change", function(e){
+  S.scenario = e.target.value;
+  if (S.voice.step === "review" || S.voice.step === "idle"){
+    S.voice = { step: "idle", transcript: "", fields: {}, overrides: {}, editing: null, msg: "" };
+  }
+});
+document.getElementById("btn-reset").addEventListener("click", function(){ resetAll(); toast("已重置为示例数据"); });
+document.getElementById("btn-clear").addEventListener("click", function(){ S.records = []; go("home"); toast("已清空全部记录"); });
+document.getElementById("btn-fault").addEventListener("click", function(){
+  S.fault = !S.fault; toast(S.fault ? "已开启「存储读取失败」" : "已关闭故障注入");
+});
+
+/* --- 启动 --- */
+resetAll();
+fit();
+render();
+</script>
+</body>
+</html>
