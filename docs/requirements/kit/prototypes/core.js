@@ -67,7 +67,9 @@ const KIT_ITEMS = [
   { id:"cron",      name:"Cron 解析",    cat:"dev", desc:"看懂 crontab 表达式",   kw:["cron","crontab","定时","表达式","下次运行","分钟"], route:"devtool", mode:"cron",   status:"live" },
   { id:"colorconv", name:"颜色转换",     cat:"dev", desc:"HEX / RGB / HSL 互转", kw:["颜色","色值","hex","rgb","hsl","取色","对比色"], route:"devtool", mode:"color",  status:"live" },
   // —— 二期第五批（r46）：二维码生成（**独立页面**，只生成不解码）——
-  { id:"qr",        name:"二维码生成", cat:"other",   desc:"文本一键生成二维码",  kw:["二维码","qr","条码","链接"], route:"qrcode", mode:"qr", status:"live" }
+  { id:"qr",        name:"二维码生成", cat:"other",   desc:"文本一键生成二维码",  kw:["二维码","qr","条码","链接"], route:"qrcode", mode:"qr", status:"live" },
+  // —— 二期第六批（r47）：亲戚关系计算器（**独立页面**，纯计算 / 零存储）——
+  { id:"kinship",   name:"亲戚关系", cat:"other",   desc:"算清楚该叫什么",      kw:["亲戚","称呼","关系","辈分","伯父","叔叔","姑姑","舅舅","姨妈","堂","表","七大姑八大姨"], route:"kinship", mode:"kin", status:"live" }
 ];
 
 function findItem(id){
@@ -2234,6 +2236,672 @@ function devQrEncode(text, opts){
   return { ok: true, size: size, version: version, ecc: ecc, mask: best, modules: modules };
 }
 
+/* ==========================================================================
+ * 11. 亲戚关系计算器（二期第六批 · r47）：关系链 → 亲属称谓（+ 反向）
+ * ============================================================================
+ * 目标：把「爸爸的哥哥的儿子」这种**关系链**翻译成中文亲属称谓，
+ *      并能反查「他该叫我什么」。
+ *
+ * ⚠️ **与实现侧的关系**：`miniprogram/utils/kit.js` 第 8 节是**另一份实现**
+ *    （不跨目录 require）→ 两边各算各的，由 `tools/kit-cross-check.js` 对拍盯着漂移。
+ *    期望值在 `tools/kit-assert.js` 里**写死**（不抄任何一边的输出）。
+ *
+ * ⚠️ **原型侧 L1 允许中文**（与实现侧不同）：
+ *    实现侧 L1 必须**零中文字面量**（称谓词表在 `miniprogram/i18n/kinship-data.js`）；
+ *    而原型侧 L1 本来就带中文表（`UNITS` / `PHOTO_SIZES` / `bmiLevel` 的 label）→
+ *    所以称谓词表 `KIN_TERMS` **直接放在本节**（原型是给人看的评审物）。
+ *    ⚠️ **页面层仍然不许自己算称谓**：一律调 `kinshipResolve` + 查 `KIN_TERMS`。
+ *
+ * ⚠️ **口径（照抄实现侧已冻结的契约，不自行改设计）**：
+ *    - **通称优先**（母亲的哥哥 → 「舅舅」，不是「大舅」）；
+ *    - **「外」标记挂在母系环节上**（`f,m,f` = 曾外祖父、`m,f,f` = 外曾祖父）；
+ *    - **归并**：同一父母的兄弟姐妹共享父母（`f,ob,m` = 奶奶，不是「伯奶奶」）；
+ *    - **家族假设**（写进界面文案，不藏着）：继亲 / 重组家庭不在本工具的假设内。
+ *
+ * ⚠️ **算法是「生成式」的，不是查表式的**：
+ *    ① 先把关系链**归并**成一条**规范链**；
+ *    ② 再判**角色**（辈分差 / 血缘线 / 性别 / 长幼）；
+ *    ③ 最后按角色查**词条 id**。
+ *    ⚠️ **为什么不用「链 → 词」的平铺表**：平铺表把「外」字挂在哪一环、
+ *       「伯/叔」和「大/小」怎么分，全部塞进数据里 → 数据一大就自相矛盾
+ *       （实测：两份独立实现对「外曾外祖父」的反向叫法**互相打架**）。
+ *
+ * ⚠️ **反向（对方叫我什么）本轮只做一部分**：
+ *    - **曾祖辈的反向本轮明确不做** → `reverseOk=false` / `reverseIds=[]`
+ *      （两份独立实现对「外」挂在「曾」前还是后互相矛盾 → **不猜**，如实留空）；
+ *    - **长幼未知时，两种读法的反向都要算**（`xb` 的反向 = 弟弟 + 哥哥）。
+ * ========================================================================== */
+
+/* ---------- 原子表（12 个）---------- */
+
+/**
+ * 原子：性别 / 辈分差 / 长幼 / 是否配偶。
+ * ⚠️ **键必须与词表 `KIN_ATOM_LABELS` 一一对应**（守卫钉死在断言里）。
+ */
+const KIN_ATOMS = {
+  f:  { sex:1, gen: 1, ord:null },            // 父
+  m:  { sex:0, gen: 1, ord:null },            // 母
+  s:  { sex:1, gen:-1, ord:null },            // 子
+  d:  { sex:0, gen:-1, ord:null },            // 女
+  h:  { sex:1, gen: 0, ord:null, spouse:1 }, // 夫
+  w:  { sex:0, gen: 0, ord:null, spouse:1 }, // 妻
+  ob: { sex:1, gen: 0, ord:"e" },             // 兄（年长）
+  lb: { sex:1, gen: 0, ord:"y" },             // 弟（年幼）
+  os: { sex:0, gen: 0, ord:"e" },             // 姐（年长）
+  ls: { sex:0, gen: 0, ord:"y" },             // 妹（年幼）
+  xb: { sex:1, gen: 0, ord:null },            // 兄弟（长幼未知）
+  xs: { sex:0, gen: 0, ord:null }             // 姐妹（长幼未知）
+};
+
+/** 原子分类（判定用；**页面不碰这一层**）。 */
+const KIN_UP     = { f:1, m:1 };               // 直系长辈
+const KIN_DOWN   = { s:1, d:1 };               // 直系晚辈
+const KIN_SIB    = { ob:1, lb:1, os:1, ls:1, xb:1, xs:1 };  // 兄弟姐妹
+const KIN_SPOUSE = { h:1, w:1 };               // 配偶
+
+/** 原子 → 中文（拼「关系链」用：爸爸的哥哥）。 */
+const KIN_ATOM_LABELS = {
+  f:"爸爸", m:"妈妈",
+  ob:"哥哥", lb:"弟弟", os:"姐姐", ls:"妹妹",
+  xb:"兄弟", xs:"姐妹",
+  h:"老公", w:"老婆",
+  s:"儿子", d:"女儿"
+};
+
+/** 关系链的连接词（「爸爸**的**哥哥」）。 */
+const KIN_CHAIN_JOIN = "的";
+
+/* ---------- 词表（75 条）---------- */
+
+/**
+ * 词条 id → 中文称谓。
+ * ⚠️ **与实现侧 `miniprogram/i18n/kinship-data.js` 的 `terms` 一一对应**（75 条）：
+ *   少一条 → 那一项渲染成空白；多一条 → L1 根本不会返回它（死数据）。
+ *   两端都有守卫钉死（断言 + 对拍）。
+ */
+const KIN_TERMS = {
+  // —— 自己 / 父母 ——
+  "K.SELF": "自己",
+  "K.FATHER": "爸爸",
+  "K.MOTHER": "妈妈",
+  // —— 祖辈（**「外」标记挂在母系环节上**：f→m 的那一环是母系 → 挂一个「外」）——
+  "K.ANC_FF": "爷爷",
+  "K.ANC_FM": "奶奶",
+  "K.ANC_MF": "外公",
+  "K.ANC_MM": "外婆",
+  "K.ANC_FFF": "曾祖父",
+  "K.ANC_FFM": "曾祖母",
+  "K.ANC_FMF": "曾外祖父",
+  "K.ANC_FMM": "曾外祖母",
+  "K.ANC_MFF": "外曾祖父",
+  "K.ANC_MFM": "外曾祖母",
+  "K.ANC_MMF": "外曾外祖父",
+  "K.ANC_MMM": "外曾外祖母",
+  // —— 旁系长辈 ——
+  "K.PAT_UNCLE_E": "伯父",
+  "K.PAT_UNCLE_Y": "叔叔",
+  "K.PAT_AUNT": "姑姑",
+  "K.JIU_UNCLE": "舅舅",
+  "K.YI_AUNT": "姨妈",
+  "K.PAT_UNCLE_W_E": "伯母",
+  "K.PAT_UNCLE_W_Y": "婶婶",
+  "K.GU_AUNT_H": "姑父",
+  "K.JIU_UNCLE_W": "舅妈",
+  "K.YI_AUNT_H": "姨父",
+  // —— 平辈 ——
+  "K.SIB_M_E": "哥哥",
+  "K.SIB_M_Y": "弟弟",
+  "K.SIB_F_E": "姐姐",
+  "K.SIB_F_Y": "妹妹",
+  "K.C_PAT_M_E": "堂哥",
+  "K.C_PAT_M_Y": "堂弟",
+  "K.C_PAT_F_E": "堂姐",
+  "K.C_PAT_F_Y": "堂妹",
+  "K.C_GU_M_E": "姑表哥",
+  "K.C_GU_M_Y": "姑表弟",
+  "K.C_GU_F_E": "姑表姐",
+  "K.C_GU_F_Y": "姑表妹",
+  "K.C_JIU_M_E": "舅表哥",
+  "K.C_JIU_M_Y": "舅表弟",
+  "K.C_JIU_F_E": "舅表姐",
+  "K.C_JIU_F_Y": "舅表妹",
+  "K.C_YI_M_E": "姨表哥",
+  "K.C_YI_M_Y": "姨表弟",
+  "K.C_YI_F_E": "姨表姐",
+  "K.C_YI_F_Y": "姨表妹",
+  // —— 晚辈 ——
+  "K.SON": "儿子",
+  "K.DAUGHTER": "女儿",
+  "K.NEPHEW": "侄子",
+  "K.NIECE": "侄女",
+  "K.MAT_NEPHEW": "外甥",
+  "K.MAT_NIECE": "外甥女",
+  "K.GRANDSON": "孙子",
+  "K.GRANDDAUGHTER": "孙女",
+  "K.MAT_GRANDSON": "外孙",
+  "K.MAT_GRANDDAUGHTER": "外孙女",
+  // —— 姻亲 ——
+  "K.HUSBAND": "老公",
+  "K.WIFE": "老婆",
+  "K.FATHER_IN_LAW": "公公",
+  "K.MOTHER_IN_LAW": "婆婆",
+  "K.FATHER_IN_LAW_W": "岳父",
+  "K.MOTHER_IN_LAW_W": "岳母",
+  "K.SIB_M_W_E": "嫂子",
+  "K.SIB_M_W_Y": "弟媳",
+  "K.SIB_F_H_E": "姐夫",
+  "K.SIB_F_H_Y": "妹夫",
+  "K.DAUGHTER_IN_LAW": "儿媳",
+  "K.SON_IN_LAW": "女婿",
+  // —— 反向用词（对方叫我：小叔子 / 大伯子 / 小舅子 / 大舅子 …）——
+  "K.IW_SIB_M_E": "小叔子",
+  "K.IW_SIB_M_Y": "大伯子",
+  "K.IW_SIB_F_E": "小舅子",
+  "K.IW_SIB_F_Y": "大舅子",
+  "K.IW_SIB_M_E_F": "小姑子",
+  "K.IW_SIB_M_Y_F": "大姑子",
+  "K.IW_SIB_F_E_F": "小姨子",
+  "K.IW_SIB_F_Y_F": "大姨子"
+};
+
+/**
+ * 词条 id → 规范关系链（供「关系链」展示；中文由 `KIN_ATOM_LABELS` 拼）。
+ * ⚠️ **键必须与 `KIN_TERMS` 一一对应**（75 条，守卫钉死）。
+ */
+const KIN_ROLE_CHAINS = {
+  "K.SELF":"",
+  "K.FATHER":"f", "K.MOTHER":"m",
+  "K.ANC_FF":"f,f", "K.ANC_FM":"f,m", "K.ANC_MF":"m,f", "K.ANC_MM":"m,m",
+  "K.ANC_FFF":"f,f,f", "K.ANC_FFM":"f,f,m", "K.ANC_FMF":"f,m,f", "K.ANC_FMM":"f,m,m",
+  "K.ANC_MFF":"m,f,f", "K.ANC_MFM":"m,f,m", "K.ANC_MMF":"m,m,f", "K.ANC_MMM":"m,m,m",
+  "K.PAT_UNCLE_E":"f,ob", "K.PAT_UNCLE_Y":"f,lb", "K.PAT_AUNT":"f,xs",
+  "K.JIU_UNCLE":"m,xb", "K.YI_AUNT":"m,xs",
+  "K.PAT_UNCLE_W_E":"f,ob,w", "K.PAT_UNCLE_W_Y":"f,lb,w", "K.GU_AUNT_H":"f,os,h",
+  "K.JIU_UNCLE_W":"m,xb,w", "K.YI_AUNT_H":"m,xs,h",
+  "K.SIB_M_E":"ob", "K.SIB_M_Y":"lb", "K.SIB_F_E":"os", "K.SIB_F_Y":"ls",
+  "K.C_PAT_M_E":"f,xb,s", "K.C_PAT_M_Y":"f,xb,s", "K.C_PAT_F_E":"f,xb,d", "K.C_PAT_F_Y":"f,xb,d",
+  "K.C_GU_M_E":"f,xs,s", "K.C_GU_M_Y":"f,xs,s", "K.C_GU_F_E":"f,xs,d", "K.C_GU_F_Y":"f,xs,d",
+  "K.C_JIU_M_E":"m,xb,s", "K.C_JIU_M_Y":"m,xb,s", "K.C_JIU_F_E":"m,xb,d", "K.C_JIU_F_Y":"m,xb,d",
+  "K.C_YI_M_E":"m,xs,s", "K.C_YI_M_Y":"m,xs,s", "K.C_YI_F_E":"m,xs,d", "K.C_YI_F_Y":"m,xs,d",
+  "K.SON":"s", "K.DAUGHTER":"d",
+  "K.NEPHEW":"xb,s", "K.NIECE":"xb,d", "K.MAT_NEPHEW":"xs,s", "K.MAT_NIECE":"xs,d",
+  "K.GRANDSON":"s,s", "K.GRANDDAUGHTER":"s,d", "K.MAT_GRANDSON":"d,s", "K.MAT_GRANDDAUGHTER":"d,d",
+  "K.HUSBAND":"h", "K.WIFE":"w",
+  "K.FATHER_IN_LAW":"h,f", "K.MOTHER_IN_LAW":"h,m", "K.FATHER_IN_LAW_W":"w,f", "K.MOTHER_IN_LAW_W":"w,m",
+  "K.SIB_M_W_E":"xb,w", "K.SIB_M_W_Y":"xb,w", "K.SIB_F_H_E":"xs,h", "K.SIB_F_H_Y":"xs,h",
+  "K.DAUGHTER_IN_LAW":"s,w", "K.SON_IN_LAW":"d,h",
+  "K.IW_SIB_M_E":"xb,w", "K.IW_SIB_M_Y":"lb,w", "K.IW_SIB_F_E":"xs,h", "K.IW_SIB_F_Y":"ls,h",
+  "K.IW_SIB_M_E_F":"xb,w", "K.IW_SIB_M_Y_F":"lb,w", "K.IW_SIB_F_E_F":"xs,h", "K.IW_SIB_F_Y_F":"ls,h"
+};
+
+/** 错误码（**只有这 4 个**；与实现侧同名同值 → 对拍时比值不比名）。 */
+const KIN_ERR = {
+  E_KIN_CHAIN: "E_KIN_CHAIN",          // 入参不是字符串 / 数组
+  E_KIN_ATOM: "E_KIN_ATOM",            // 关系里有不认识的部分
+  E_KIN_DEPTH: "E_KIN_DEPTH",          // 层数超过上限
+  E_KIN_UNSUPPORTED: "E_KIN_UNSUPPORTED" // 形态算不了（如「老公的儿子」）
+};
+
+/**
+ * 错误码 → 中文原因（**页面不许显示机器码** → 原型侧把中文放在 L1，页面只查表）。
+ */
+const KIN_ERR_TEXT = {
+  E_KIN_CHAIN: "关系格式不对",
+  E_KIN_ATOM: "关系里有不认识的部分",
+  E_KIN_DEPTH: "层数太深了",
+  E_KIN_UNSUPPORTED: "这种关系算不了"
+};
+
+/** 关系链的最大层数（超过就算不了，如实报错）。 */
+const KIN_MAX_DEPTH = 4;
+
+/* ---------- 第一步：把链归并成「规范链」 ---------- */
+
+/**
+ * 归并：**同一父母的兄弟姐妹共享父母** → `[长辈, 兄弟姐妹, 长辈…]` 折成 `[长辈, 长辈…]`。
+ * 例：`f,ob,m`（爸爸的哥哥的妈妈）→ `f,m`（奶奶）；`f,ob,f` → `f,f`（爷爷）。
+ * ⚠️ **折完后面必须全是直系长辈** —— 否则这个形态算不了（如实报错，不猜）。
+ * @returns {string[]|null} 规范链；null = 形态不支持
+ */
+function kinFold(chain){
+  if (chain.length < 3) return chain;
+  if (!KIN_UP[chain[0]] || !KIN_SIB[chain[1]] || !KIN_UP[chain[2]]) return chain;
+  const rest = chain.slice(3);
+  for (let i = 0; i < rest.length; i++) if (!KIN_UP[rest[i]]) return null;
+  return [chain[0], chain[2]].concat(rest);
+}
+
+/* ---------- 第二步：判角色 ---------- */
+
+/**
+ * 角色描述。
+ * ⚠️ **「链必须被完整消费」铁律（r47 实测踩到的最严重缺陷）**：
+ *   每个分支只认**固定段数**（2 段或 3 段）→ 链更长时**必须返回 null（算不了）**，
+ *   **不许只答前缀**（那等于给了一个不对应的称呼 = **界面说谎**，
+ *   违反 DoD 113⑥「算不了就如实说算不了」）。
+ *   例：`ob,s,f`（哥哥→儿子→父亲）曾被答成「侄子」—— 那是 2 段链的答案；
+ *        `h,f,f`（丈夫→父亲→父亲）曾被答成「公公」—— 那是 2 段链的答案。
+ *   ⚠️ **不受此限的两条**（它们**本来就消费整条链**）：
+ *     · **直系祖先**（全是 up 的链）· **归并**（`(up, sibling, up…)`）。
+ * @typedef {Object} KinRole
+ * @property {string} kind   角色名（self/parent/ancestor/uncle/uncleSpouse/cousin/
+ *                            sibling/sibAmb/sibSpouse/nephew/child/grandchild/spouse/
+ *                            inlawParent/childInlaw/inlawSib）
+ * @property {number} gen    辈分差（正 = 长辈 / 0 = 平辈 / 负 = 晚辈）
+ * @property {string} line   血缘线（pat 父系 / gu 姑系 / jiu 舅系 / yi 姨系 / mat 母系直系 / self 本支）
+ * @property {number} sex    对方性别（1 男 / 0 女 / -1 未知）
+ * @property {string|null} ord 长幼（"e" 年长 / "y" 年幼 / null 未知）
+ */
+function kinClassify(c){
+  if (!c.length) return { kind:"self", gen:0, line:"self", sex:-1, ord:null };
+
+  const a0 = c[0];
+
+  /* —— ① 直系长辈（父母 / 祖辈 / 曾祖辈）—— */
+  if (KIN_UP[a0]){
+    if (c.length === 1) return { kind:"parent", gen:1, line:a0 === "f" ? "pat" : "mat", sex:a0 === "f" ? 1 : 0, ord:null };
+    const a1 = c[1];
+    if (KIN_UP[a1]){
+      for (let i = 1; i < c.length; i++) if (!KIN_UP[c[i]]) return null;   // 后面必须全是长辈
+      return { kind:"ancestor", gen:c.length, line:a0 === "f" ? "pat" : "mat",
+               ups:c.slice(), sex:c[c.length - 1] === "f" ? 1 : 0, ord:null };
+    }
+    if (KIN_SIB[a1]){
+      const sib = KIN_ATOMS[a1];
+      /* 血缘线：父系的男 → 伯/叔线；父系的女 → 姑线；母系的男 → 舅线；母系的女 → 姨线。 */
+      const line = a0 === "f" ? (sib.sex === 1 ? "pat" : "gu") : (sib.sex === 1 ? "jiu" : "yi");
+      if (c.length === 2) return { kind:"uncle", gen:1, line:line, sex:sib.sex, ord:sib.ord };
+      const a2 = c[2];
+      if (KIN_SPOUSE[a2]){
+        /* 旁系长辈的配偶：伯/叔+妻 → 伯母/婶婶；姑+夫 → 姑父；舅+妻 → 舅妈；姨+夫 → 姨父
+         * ⚠️ 本分支只认 **3 段**（up, sibling, spouse）→ 更长的链**不许只答前缀** → 算不了。 */
+        if (c.length > 3) return null;
+        const sp = KIN_ATOMS[a2];
+        if (line === "pat" && sp.sex === 0) return { kind:"uncleSpouse", gen:1, line:line, base:"pat", sex:0, ord:sib.ord };
+        if (line === "gu"  && sp.sex === 1) return { kind:"uncleSpouse", gen:1, line:line, base:"gu",  sex:1, ord:sib.ord };
+        if (line === "jiu" && sp.sex === 0) return { kind:"uncleSpouse", gen:1, line:line, base:"jiu", sex:0, ord:sib.ord };
+        if (line === "yi"  && sp.sex === 1) return { kind:"uncleSpouse", gen:1, line:line, base:"yi",  sex:1, ord:sib.ord };
+        return null;
+      }
+      if (KIN_DOWN[a2]){
+        /* 表兄弟姐妹 —— ⚠️ 本分支只认 **3 段**（up, sibling, down）→ 更长的链**不许只答前缀** → 算不了。 */
+        if (c.length > 3) return null;
+        return { kind:"cousin", gen:0, line:line, sex:KIN_ATOMS[a2].sex, ord:null };
+      }
+      return null;
+    }
+    return null;
+  }
+
+  /* —— ② 同辈血亲（兄弟姐妹）—— */
+  if (KIN_SIB[a0]){
+    const sib = KIN_ATOMS[a0];
+    if (c.length === 1) return { kind:"sibling", gen:0, line:"self", sex:sib.sex, ord:sib.ord };
+    const a1 = c[1];
+    if (KIN_DOWN[a1]){
+      /* 侄 / 外甥：**是不是外甥看兄弟姐妹的性别**（姐妹的子女 = 外甥）
+       * ⚠️ `baseOrd`：**中间那代**（哥哥 / 弟弟）的长幼 → 反向称呼要用它定「伯父 / 叔叔」
+       *   （哥哥的儿子叫我叔叔、弟弟的儿子叫我伯父）→ 不带这个信息就只能两个都列。
+       * ⚠️ 本分支只认 **2 段**（sibling, down）→ 更长的链**不许只答前缀** → 算不了。 */
+      if (c.length > 2) return null;
+      return { kind:"nephew", gen:-1, line:"self", sex:KIN_ATOMS[a1].sex, ord:null,
+               mat:sib.sex === 0, baseOrd:sib.ord };
+    }
+    if (KIN_SPOUSE[a1]){
+      /* 兄弟姐妹的配偶（嫂子 / 姐夫 …）—— ⚠️ 本分支只认 **2 段** → 更长的链算不了。 */
+      if (c.length > 2) return null;
+      return { kind:"sibSpouse", gen:0, line:"self", sex:KIN_ATOMS[a1].sex, ord:sib.ord, baseSex:sib.sex };
+    }
+    if (KIN_SIB[a1]){
+      /* 兄弟姐妹的兄弟姐妹 → 可能是自己，也可能是兄弟姐妹（长幼未知）
+       * ⚠️ 本分支只认 **2 段** → 更长的链算不了。 */
+      if (c.length > 2) return null;
+      return { kind:"sibAmb", gen:0, line:"self", sex:sib.sex, ord:null };
+    }
+    return null;
+  }
+
+  /* —— ③ 子女 —— */
+  if (KIN_DOWN[a0]){
+    if (c.length === 1) return { kind:"child", gen:-1, line:"self", sex:KIN_ATOMS[a0].sex, ord:null };
+    const a1 = c[1];
+    if (KIN_DOWN[a1]){
+      /* 孙子 / 孙女 —— ⚠️ 本分支只认 **2 段**（down, down）→ 更长的链算不了。 */
+      if (c.length > 2) return null;
+      return { kind:"grandchild", gen:-2, line:"self", sex:KIN_ATOMS[a1].sex, ord:null, base:a0 };
+    }
+    if (KIN_SPOUSE[a1]){
+      /* 儿媳 / 女婿 —— ⚠️ 本分支只认 **2 段**（down, spouse）→ 更长的链算不了。 */
+      if (c.length > 2) return null;
+      return { kind:"childInlaw", gen:-1, line:"self", sex:KIN_ATOMS[a1].sex, ord:null, base:a0 };
+    }
+    return null;
+  }
+
+  /* —— ④ 配偶 —— */
+  if (KIN_SPOUSE[a0]){
+    if (c.length === 1) return { kind:"spouse", gen:0, line:"self", sex:KIN_ATOMS[a0].sex, ord:null };
+    const a1 = c[1];
+    if (KIN_UP[a1]){
+      /* 公公 / 婆婆 / 岳父 / 岳母 —— ⚠️ 本分支只认 **2 段**（spouse, up）→ 更长的链算不了。 */
+      if (c.length > 2) return null;
+      return { kind:"inlawParent", gen:1, line:"self", sex:KIN_ATOMS[a1].sex, ord:null, base:a0 };
+    }
+    return null;
+  }
+
+  return null;
+}
+
+/* ---------- 第三步：角色 → 词条 id ---------- */
+
+/** 旁系长辈：line + 性别 + 长幼 → 词条 id。 */
+function kinUncleIds(line, sex, ord){
+  if (line === "pat"){
+    if (sex === 1){
+      if (ord === "e") return ["K.PAT_UNCLE_E"];
+      if (ord === "y") return ["K.PAT_UNCLE_Y"];
+      return ["K.PAT_UNCLE_E","K.PAT_UNCLE_Y"];       // 长幼未知 → 两种都列
+    }
+    return ["K.PAT_AUNT"];
+  }
+  if (line === "gu")  return ["K.PAT_AUNT"];
+  if (line === "jiu") return ["K.JIU_UNCLE"];
+  if (line === "yi")  return ["K.YI_AUNT"];
+  return [];
+}
+
+/** 旁系长辈的配偶：base + 长幼 → 词条 id。 */
+function kinUncleSpouseIds(base, ord){
+  if (base === "pat"){
+    if (ord === "e") return ["K.PAT_UNCLE_W_E"];
+    if (ord === "y") return ["K.PAT_UNCLE_W_Y"];
+    return ["K.PAT_UNCLE_W_E","K.PAT_UNCLE_W_Y"];
+  }
+  if (base === "jiu") return ["K.JIU_UNCLE_W"];
+  if (base === "gu")  return ["K.GU_AUNT_H"];
+  if (base === "yi")  return ["K.YI_AUNT_H"];
+  return [];
+}
+
+/**
+ * 同辈兄弟姐妹：性别 + 长幼 → 词条 id。
+ * ⚠️ **性别未知（sex=-1）→ 男女两档都列**（只列一档 = 漏解；
+ *   裁判 `relationship.js` 实测：「兄弟」的反向在性别未知时给「弟弟、妹妹、哥哥、姐姐」四档）。
+ */
+function kinSiblingIds(sex, ord){
+  const male = ord === "e" ? ["K.SIB_M_E"] : ord === "y" ? ["K.SIB_M_Y"] : ["K.SIB_M_E","K.SIB_M_Y"];
+  if (sex === 1) return male;
+  const female = ord === "e" ? ["K.SIB_F_E"] : ord === "y" ? ["K.SIB_F_Y"] : ["K.SIB_F_E","K.SIB_F_Y"];
+  if (sex === 0) return female;
+  return male.concat(female);
+}
+
+/**
+ * 表兄弟姐妹：line + 性别 + 长幼 → 词条 id（堂 / 姑表 / 舅表 / 姨表**必须分清**）。
+ * ⚠️ **性别未知（sex=-1）→ 男女两档都列**（裁判实测：「爸爸的兄弟的儿子」在性别未知时
+ *   给「堂哥、堂弟、堂姐、堂妹」四档）。
+ */
+function kinCousinIds(line, sex, ord){
+  const pre = line === "pat" ? "K.C_PAT" : line === "gu" ? "K.C_GU" : line === "jiu" ? "K.C_JIU" : line === "yi" ? "K.C_YI" : "";
+  if (!pre) return [];
+  const one = function(s){
+    return ord === "e" ? [pre + "_" + s + "_E"] : ord === "y" ? [pre + "_" + s + "_Y"] : [pre + "_" + s + "_E", pre + "_" + s + "_Y"];
+  };
+  if (sex === 1) return one("M");
+  if (sex === 0) return one("F");
+  return one("M").concat(one("F"));
+}
+
+/** 兄弟姐妹的配偶：兄弟姐妹的性别 + 长幼 → 词条 id（嫂子 / 弟媳 / 姐夫 / 妹夫）。 */
+function kinSibSpouseIds(baseSex, ord){
+  if (baseSex === 1){
+    if (ord === "e") return ["K.SIB_M_W_E"];
+    if (ord === "y") return ["K.SIB_M_W_Y"];
+    return ["K.SIB_M_W_E","K.SIB_M_W_Y"];
+  }
+  if (ord === "e") return ["K.SIB_F_H_E"];
+  if (ord === "y") return ["K.SIB_F_H_Y"];
+  return ["K.SIB_F_H_E","K.SIB_F_H_Y"];
+}
+
+/**
+ * 对方的「小叔子 / 大伯子 / 小舅子 / 大舅子」（我方性别决定「叔/姑」还是「舅/姨」）。
+ * ⚠️ **性别未知（sex=-1）→ 男女两套都列**（只列一套 = 漏解）。
+ * @param {number} sex 我方性别（1 男 / 0 女 / -1 未知）
+ */
+function kinInlawSibIds(baseSex, ord, sex){
+  const fem = (sex === 0);
+  const unk = (sex === -1);
+  const pick = function(m, f){ return fem ? f : (unk ? m.concat(f) : m); };
+  if (baseSex === 1){
+    if (ord === "e") return pick(["K.IW_SIB_M_E"], ["K.IW_SIB_M_E_F"]);
+    if (ord === "y") return pick(["K.IW_SIB_M_Y"], ["K.IW_SIB_M_Y_F"]);
+    return pick(["K.IW_SIB_M_E","K.IW_SIB_M_Y"], ["K.IW_SIB_M_E_F","K.IW_SIB_M_Y_F"]);
+  }
+  if (ord === "e") return pick(["K.IW_SIB_F_E"], ["K.IW_SIB_F_E_F"]);
+  if (ord === "y") return pick(["K.IW_SIB_F_Y"], ["K.IW_SIB_F_Y_F"]);
+  return pick(["K.IW_SIB_F_E","K.IW_SIB_F_Y"], ["K.IW_SIB_F_E_F","K.IW_SIB_F_Y_F"]);
+}
+
+/** 角色 → 词条 id 列表。 */
+function kinTermsOf(d){
+  if (!d) return null;
+  switch (d.kind){
+    case "self":   return ["K.SELF"];
+    case "parent": return d.sex === 1 ? ["K.FATHER"] : d.sex === 0 ? ["K.MOTHER"] : ["K.FATHER","K.MOTHER"];
+    case "ancestor": return ["K.ANC_" + d.ups.join("").toUpperCase()];
+    case "uncle":  return kinUncleIds(d.line, d.sex, d.ord);
+    case "uncleSpouse": return kinUncleSpouseIds(d.base, d.ord);
+    case "cousin": return kinCousinIds(d.line, d.sex, d.ord);
+    case "sibling": return kinSiblingIds(d.sex, d.ord);
+    case "sibAmb": return kinSiblingIds(d.sex, null).concat(["K.SELF"]);
+    case "sibSpouse": return kinSibSpouseIds(d.baseSex, d.ord);
+    case "nephew":
+      if (d.mat) return d.sex === 1 ? ["K.MAT_NEPHEW"] : d.sex === 0 ? ["K.MAT_NIECE"] : ["K.MAT_NEPHEW","K.MAT_NIECE"];
+      return d.sex === 1 ? ["K.NEPHEW"] : d.sex === 0 ? ["K.NIECE"] : ["K.NEPHEW","K.NIECE"];
+    case "child":
+      return d.sex === 1 ? ["K.SON"] : d.sex === 0 ? ["K.DAUGHTER"] : ["K.SON","K.DAUGHTER"];
+    case "grandchild":
+      if (d.base === "s") return d.sex === 1 ? ["K.GRANDSON"] : d.sex === 0 ? ["K.GRANDDAUGHTER"] : ["K.GRANDSON","K.GRANDDAUGHTER"];
+      return d.sex === 1 ? ["K.MAT_GRANDSON"] : d.sex === 0 ? ["K.MAT_GRANDDAUGHTER"] : ["K.MAT_GRANDSON","K.MAT_GRANDDAUGHTER"];
+    case "spouse":
+      return d.sex === 1 ? ["K.HUSBAND"] : d.sex === 0 ? ["K.WIFE"] : ["K.HUSBAND","K.WIFE"];
+    case "inlawParent":
+      if (d.base === "h") return d.sex === 1 ? ["K.FATHER_IN_LAW"] : d.sex === 0 ? ["K.MOTHER_IN_LAW"] : ["K.FATHER_IN_LAW","K.MOTHER_IN_LAW"];
+      return d.sex === 1 ? ["K.FATHER_IN_LAW_W"] : d.sex === 0 ? ["K.MOTHER_IN_LAW_W"] : ["K.FATHER_IN_LAW_W","K.MOTHER_IN_LAW_W"];
+    case "childInlaw":
+      return d.sex === 1 ? ["K.SON_IN_LAW"] : d.sex === 0 ? ["K.DAUGHTER_IN_LAW"] : ["K.SON_IN_LAW","K.DAUGHTER_IN_LAW"];
+    case "inlawSib":
+      return kinInlawSibIds(d.baseSex, d.ord, d.sex);
+    default: return null;
+  }
+}
+
+/* ---------- 第四步：反向（对方叫我什么）---------- */
+
+/**
+ * 反向：角色 → 角色列表（**结构对偶**）。
+ * ⚠️ **可能返回 2 个**：长幼未知时（「兄弟」「堂哥」都可能是年长或年幼）
+ *   → 反向要把**两种读法的反向都算上**（否则会漏掉「哥哥」那一档）。
+ * @param {number} mySex 我方性别（1 男 / 0 女 / -1 未知）
+ * @returns {Array|null} null = 这一层**不支持反查**（如实留空，不猜）
+ */
+function kinReverse(d, mySex){
+  if (!d) return null;
+  const me = (mySex === 0 || mySex === 1) ? mySex : -1;
+  switch (d.kind){
+    case "parent":
+      // 父母叫我 → 儿子 / 女儿
+      return [{ kind:"child", gen:-1, line:"self", sex:me, ord:null }];
+    case "ancestor":
+      if (d.gen === 1) return [{ kind:"child", gen:-1, line:"self", sex:me, ord:null }];
+      if (d.gen === 2) return [{ kind:"grandchild", gen:-2, line:"self", sex:me, ord:null,
+                                base: d.line === "mat" ? "d" : "s" }];
+      /* 曾祖辈：反向**本轮不支持**（两份独立实现对「外」挂在「曾」前还是后互相矛盾 → 如实留空，不猜） */
+      return null;
+    case "uncle":
+      // 伯叔姑叫我 → 侄子 / 侄女；舅舅姨妈叫我 → 外甥 / 外甥女
+      return [{ kind:"nephew", gen:-1, line:"self", sex:me, ord:null,
+                mat: (d.line === "jiu" || d.line === "yi") }];
+    case "uncleSpouse":
+      return [{ kind:"nephew", gen:-1, line:"self", sex:me, ord:null,
+                mat: (d.base === "jiu" || d.base === "yi") }];
+    case "cousin":
+      // 表兄弟姐妹叫我 → 同一条血缘线、年龄反过来、性别换成我方
+      if (d.ord === null){
+        return [{ kind:"cousin", gen:0, line:d.line, sex:me, ord:"y" },
+                { kind:"cousin", gen:0, line:d.line, sex:me, ord:"e" }];
+      }
+      return [{ kind:"cousin", gen:0, line:d.line, sex:me, ord: d.ord === "y" ? "e" : "y" }];
+    case "sibling":
+      // 兄弟姐妹叫我 → 同辈反过来、性别换成我方
+      if (d.ord === null){
+        return [{ kind:"sibling", gen:0, line:"self", sex:me, ord:"y" },
+                { kind:"sibling", gen:0, line:"self", sex:me, ord:"e" }];
+      }
+      return [{ kind:"sibling", gen:0, line:"self", sex:me, ord: d.ord === "y" ? "e" : "y" }];
+    case "nephew":
+      /* **侄子辈**叫我：
+       *   我是男 → 伯父 / 叔叔（**按中间那代的长幼取反**：哥哥的儿子叫我叔叔、弟弟的儿子叫我伯父）；
+       *   我是女 → 姑姑（哥哥的儿子管我叫姑姑）；
+       *   性别未知 → 两种都列。 */
+      if (d.mat){
+        /* **外甥辈**叫我：我是男 → 舅舅；我是女 → 姨妈；性别未知 → 两个都列。 */
+        if (me === 0) return [{ kind:"uncle", gen:1, line:"yi", sex:0, ord:null }];
+        if (me === -1) return [{ kind:"uncle", gen:1, line:"jiu", sex:1, ord:null },
+                               { kind:"uncle", gen:1, line:"yi",  sex:0, ord:null }];
+        return [{ kind:"uncle", gen:1, line:"jiu", sex:1, ord:null }];
+      }
+      {
+        const patOrd = d.baseOrd ? (d.baseOrd === "y" ? "e" : "y") : null;
+        if (me === 0) return [{ kind:"uncle", gen:1, line:"pat", sex:0, ord:null }];
+        if (me === -1) return [{ kind:"uncle", gen:1, line:"pat", sex:1, ord:patOrd },
+                               { kind:"uncle", gen:1, line:"pat", sex:0, ord:null }];
+        return [{ kind:"uncle", gen:1, line:"pat", sex:1, ord:patOrd }];
+      }
+    case "child":
+      // 我是他的孩子 → 他叫我 爸爸 / 妈妈
+      return [{ kind:"parent", gen:1, line: me === 0 ? "mat" : "pat", sex:me, ord:null }];
+    case "grandchild":
+      // 孙辈叫我 → 爷爷 / 外公
+      return [{ kind:"ancestor", gen:2, line: d.base === "s" ? "pat" : "mat",
+                ups: d.base === "s" ? ["f","f"] : ["m","f"], sex:me, ord:null }];
+    case "spouse":
+      // 配偶互相 → 老公 ↔ 老婆
+      return [{ kind:"spouse", gen:0, line:"self",
+                sex: d.sex === 1 ? 0 : d.sex === 0 ? 1 : -1, ord:null }];
+    case "inlawParent":
+      // 公公 / 婆婆 → 他们叫我 儿媳；岳父 / 岳母 → 他们叫我 女婿（我是男）或 儿媳（我是女）
+      if (d.base === "h") return [{ kind:"childInlaw", gen:-1, line:"self", sex:0, ord:null, base:"s" }];
+      return [{ kind:"childInlaw", gen:-1, line:"self", sex:me, ord:null, base: me === 0 ? "d" : "s" }];
+    case "sibSpouse":
+      // 嫂子 / 姐夫 …… → 对方叫我 小叔子 / 大伯子 / 小舅子 / 大舅子
+      return [{ kind:"inlawSib", gen:0, line:"self", sex:me, ord:d.ord, baseSex:d.baseSex }];
+    case "childInlaw":
+      // 儿媳（我儿子的妻子）→ 她叫我 公公 / 婆婆；女婿（我女儿的丈夫）→ 他叫我 岳父 / 岳母
+      return [{ kind:"inlawParent", gen:1, line:"self", sex:me, ord:null, base: d.base === "s" ? "h" : "w" }];
+    default: return null;   // 自己 / 「兄弟姐妹的兄弟姐妹」→ 反向不支持
+  }
+}
+
+/* ---------- 对外 API ---------- */
+
+/**
+ * 解析关系链 → 称谓（**词条 id**；中文查 `KIN_TERMS`）。
+ * @param {string|string[]} chainInput "f,xb" 或 ["f","xb"]
+ * @param {{mySex?:number}} [opts] mySex: 1 男 / 0 女 / -1 未知（默认 -1）
+ * @returns {{ok:boolean, err?:string, gen?:number, line?:string, kind?:string,
+ *            sex?:number, ord?:string|null, termIds?:string[], reverseIds?:string[],
+ *            reverseOk?:boolean, chain?:string, mySex?:number}}
+ */
+function kinshipResolve(chainInput, opts){
+  const o = opts || {};
+  const mySex = (o.mySex === 0 || o.mySex === 1) ? o.mySex : -1;
+
+  let chain;
+  if (Array.isArray(chainInput)) chain = chainInput.slice();
+  else if (typeof chainInput === "string") chain = chainInput.split(",").map(function(s){ return s.trim(); }).filter(Boolean);
+  else return { ok:false, err:KIN_ERR.E_KIN_CHAIN };
+
+  for (let i = 0; i < chain.length; i++){
+    if (!KIN_ATOMS[chain[i]]) return { ok:false, err:KIN_ERR.E_KIN_ATOM };
+  }
+  if (chain.length > KIN_MAX_DEPTH) return { ok:false, err:KIN_ERR.E_KIN_DEPTH };
+
+  const folded = kinFold(chain);
+  if (!folded) return { ok:false, err:KIN_ERR.E_KIN_UNSUPPORTED };
+
+  const role = kinClassify(folded);
+  if (!role) return { ok:false, err:KIN_ERR.E_KIN_UNSUPPORTED };
+
+  const termIds = kinTermsOf(role);
+  if (!termIds || !termIds.length) return { ok:false, err:KIN_ERR.E_KIN_UNSUPPORTED };
+
+  /* ⚠️ **算得出 id ≠ 算得出称呼** → 以词表为准：
+   *   词表只到**曾祖辈**（3 层），而深度上限是 4 → 「爸爸的爸爸的爸爸的爸爸」算得出 id
+   *   `K.ANC_FFFF`，但**词表里没有这一条** → 界面会渲染成**一片空白**（比报错更糟：用户以为坏了）。
+   *   → **如实报错**，不补词条（两份独立实现在这一层**没有共识**：原子模型直接没有，
+   *   平铺表给「外曾外曾外祖母」这类极不统一的方言名 → 补上去就是再赌一次「外」的位置）。 */
+  for (let i = 0; i < termIds.length; i++){
+    /* ⚠️ **必须判「键不存在」，不能判「值为假」** —— 「自己」（`K.SELF`）的规范链是**空串**
+     *   → 用 falsy 判断会把**自己**误判成「词表里没有」→ 空链 /「兄弟姐妹的兄弟姐妹」被误报算不了
+     *   （r47 实测踩过：两侧一起错 → 对拍照样绿）。 */
+    if (KIN_ROLE_CHAINS[termIds[i]] === undefined) return { ok:false, err:KIN_ERR.E_KIN_UNSUPPORTED };
+  }
+
+  /* 反向：把反向角色也过一遍词条表 → 词条 id（**去重、保持顺序**）。 */
+  const rroles = kinReverse(role, mySex);
+  const reverseIds = [];
+  if (rroles){
+    for (let i = 0; i < rroles.length; i++){
+      const ids = kinTermsOf(rroles[i]) || [];
+      for (let k = 0; k < ids.length; k++){
+        /* ⚠️ 同上：反向的词条也必须在词表里 → 不在就**跳过**（宁可少一档，也不给空白）。 */
+        if (KIN_ROLE_CHAINS[ids[k]] === undefined) continue;
+        if (reverseIds.indexOf(ids[k]) < 0) reverseIds.push(ids[k]);
+      }
+    }
+  }
+
+  /* 关系链：取第一个词条 id 的规范链（归并后的链 → 用户看得懂为什么是「奶奶」）。 */
+  const roleChain = KIN_ROLE_CHAINS[termIds[0]];
+
+  return {
+    ok: true,
+    gen: role.gen,
+    line: role.line,
+    kind: role.kind,
+    sex: role.sex,
+    ord: role.ord,
+    termIds: termIds,
+    reverseIds: reverseIds,
+    reverseOk: !!rroles,
+    chain: roleChain,
+    mySex: mySex
+  };
+}
+
+/**
+ * 词条 id → 规范关系链（取不到给空串）。
+ * @param {string} termId 如 "K.PAT_UNCLE_E"
+ */
+function kinshipChainOfTerm(termId){
+  const v = KIN_ROLE_CHAINS[termId];
+  return typeof v === "string" ? v : "";
+}
+
+/**
+ * 规范链 → 中文（「爸爸的哥哥」）。
+ * ⚠️ 页面**不许自己拼**关系链 → 一律走这里。
+ * @param {string} chainStr 如 "f,ob"
+ */
+function kinshipChainText(chainStr){
+  const s = String(chainStr == null ? "" : chainStr).trim();
+  if (!s) return "";
+  return s.split(",").map(function(k){ return KIN_ATOM_LABELS[k] || k; }).join(KIN_CHAIN_JOIN);
+}
+
 return {
   CATS: CATS,
   KIT_ITEMS: KIT_ITEMS,
@@ -2349,6 +3017,18 @@ return {
   devQrLayout: devQrLayout,
   devQrEncode: devQrEncode,
   OUTPUT_FORMATS: OUTPUT_FORMATS,
-  isOutputFormat: isOutputFormat
+  isOutputFormat: isOutputFormat,
+  // —— 亲戚关系计算器（二期第六批 · r47）——
+  KIN_ATOMS: KIN_ATOMS,
+  KIN_ATOM_LABELS: KIN_ATOM_LABELS,
+  KIN_CHAIN_JOIN: KIN_CHAIN_JOIN,
+  KIN_TERMS: KIN_TERMS,
+  KIN_ROLE_CHAINS: KIN_ROLE_CHAINS,
+  KIN_ERR: KIN_ERR,
+  KIN_ERR_TEXT: KIN_ERR_TEXT,
+  KIN_MAX_DEPTH: KIN_MAX_DEPTH,
+  kinshipResolve: kinshipResolve,
+  kinshipChainOfTerm: kinshipChainOfTerm,
+  kinshipChainText: kinshipChainText
   };
 });

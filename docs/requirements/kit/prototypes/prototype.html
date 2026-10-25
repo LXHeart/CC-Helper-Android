@@ -123,7 +123,8 @@ const ICONS = {
   mortgage:"🏠", invest:"📈",
   photo:"👤", printsheet:"🖨",
   beads:"🧩",
-  jsonfmt:"{}", base64:"64", urlcode:"🔗", timestamp:"⏱", cron:"🕐", colorconv:"🎨"
+  jsonfmt:"{}", base64:"64", urlcode:"🔗", timestamp:"⏱", cron:"🕐", colorconv:"🎨",
+  kinship:"👪"
 };
 const esc = s => String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]));
 const todayYMD = () => K.ymd(new Date());
@@ -162,7 +163,10 @@ const S = {
     color:{ text:"#3F8265", out:"", err:"", bead:null, delta:null, ran:false }
   },
   /* —— 二期第五批（r46）：二维码生成（**独立页面**）—— */
-  qr:{ text:"https://example.com", ecc:"L", out:null, err:"", bytes:0, ran:false }
+  qr:{ text:"https://example.com", ecc:"L", out:null, err:"", bytes:0, ran:false },
+  /* —— 二期第六批（r47）：亲戚关系计算器（**独立页面**，纯计算 / 零存储）——
+     ⚠️ 链与性别是**输入**，称谓一律走 L1（`K.kinshipResolve`）+ 词表（`K.KIN_TERMS`）→ 页面不自己算。 */
+  kin:{ chain:[], sexIdx:0, res:null, err:"" }
 };
 
 /* ---------- 小工具 ---------- */
@@ -240,6 +244,11 @@ function renderHome(){
         v0.5（r45）新增：<b>开发者工具</b>（JSON 格式化 / Base64 / URL / 时间戳 / Cron / 颜色，<b>六个子工具同页 tab 切换</b>；
         目录项 <b>21</b> 个，新增「开发」分类）—— 失败时<b>直接显示错误码原文</b>（E_JSON / E_B64_UTF8 …），
         Cron 页写明<b>日/周取「或」</b>与<b>只支持 5 段、最多向后找 4 年</b>，时间戳页<b>显式展示时区偏移</b>。<br>
+        v0.6（r46）新增：<b>二维码生成</b>（文本 → 二维码矩阵；**只生成不解码**，纠错等级**不偷升**，
+        装不下就<b>如实报错不截断</b>）。<br>
+        v0.7（r47）新增：<b>亲戚关系</b>（一层层叠关系 → <b>我该叫他/她什么</b> / <b>他/她该叫我什么</b> / 关系链；
+        目录项 <b>22</b> 个）—— 失败时<b>只给中文原因</b>（不显示机器码），<b>按通称给</b>（舅舅，不是「大舅」），
+        并把<b>家族假设</b>写在结果下面（同一父母的兄弟姐妹共享父母）。<br>
         走查明细见同目录 CHANGELOG.md。</div>`;
   h += `</div>`;
   return h;
@@ -1268,6 +1277,117 @@ function paintQr(){
 }
 
 /* ==========================================================================
+ * 页面：亲戚关系（二期第六批 · r47）
+ * ============================================================================
+ * ⚠️ **页面层零称谓逻辑**：不自己判伯/叔/堂/表、不自己翻长幼、不自己拼称谓
+ *    → 一律调 L1 的 `K.kinshipResolve`，再拿**词条 id** 去 `K.KIN_TERMS` 查中文。
+ *    （与真机同一套口径 → 走查结论对真机成立）
+ * ⚠️ **不显示机器码**：错误只显示中文原因（`K.KIN_ERR_TEXT`）→ 用户看到的是
+ *    「这种关系算不了」，不是 `E_KIN_UNSUPPORTED`。
+ * ⚠️ **归并要看得见**：关系链显示的是 **L1 归一化后的规范链**
+ *    （「爸爸的哥哥的妈妈」→ 归并成「爸爸的妈妈」→ 奶奶）→ 用户看得懂为什么是奶奶。
+ */
+const KIN_SEX_NAMES = ["不限", "男", "女"];        // 与真机同一套：0 不限 / 1 男 / 2 女
+const KIN_SEX_VALUES = [-1, 1, 0];                 // ← L1 的 mySex 取值
+const KIN_STEPS = ["f","m","ob","lb","os","ls","xb","xs","h","w","s","d"];   // 12 个原子
+const KIN_NOTE = "按「同一父母的兄弟姐妹共享父母」的常见家庭情况归并";
+
+/** 重算一次（**一切都走 L1**）。 */
+function computeKin(){
+  const d = S.kin;
+  if (!d.chain.length){ d.res = null; d.err = ""; return; }
+  const res = K.kinshipResolve(d.chain, { mySex: KIN_SEX_VALUES[d.sexIdx] });
+  if (!res.ok){
+    d.res = null;
+    d.err = K.KIN_ERR_TEXT[res.err] || K.KIN_ERR_TEXT[K.KIN_ERR.E_KIN_UNSUPPORTED];
+    return;
+  }
+  d.res = res;
+  d.err = "";
+}
+
+/** 词条 id 数组 → 中文（查 L1 词表；查不到就是「没有对应的称呼」→ 如实说，不留空白）。 */
+function kinText(ids){
+  const list = (ids || []).map(id => K.KIN_TERMS[id]).filter(Boolean);
+  if (!list.length) return "";
+  return list.join("或");
+}
+
+function renderKinship(){
+  const it = K.findItem(S.item.id);
+  const d = S.kin;
+  let h = nav(it.name) + `<div class="body">`;
+
+  /* —— 性别三选（影响「他该叫我」的措辞）—— */
+  h += `<div class="card">
+    <div class="row"><label>我是</label>
+      <div class="seg">${KIN_SEX_NAMES.map((name, i) =>
+        `<button class="${d.sexIdx===i?"on":""}" data-act="kinsex" data-i="${i}">${name}</button>`).join("")}
+      </div>
+    </div>
+    <div class="hint">选「男 / 女」后，<b>「他该叫我」</b>那一行会按你的性别换说法（不选 = 两种都列）。</div>
+  </div>`;
+
+  /* —— 关系选择：点一下叠一层 —— */
+  h += `<div class="card">
+    <div class="row"><label>先选关系</label></div>
+    <div class="hint">点一下就叠一层（最多 ${K.KIN_MAX_DEPTH} 层）。</div>
+    <div class="chips big">${KIN_STEPS.map(a =>
+      `<div class="chip" data-act="kinadd" data-v="${a}">${esc(K.KIN_ATOM_LABELS[a])}</div>`).join("")}
+    </div>
+  </div>`;
+
+  /* —— 已叠的关系链（点一项删掉它）—— */
+  h += `<div class="card">
+    <div class="row"><label>现在叠到</label>
+      <span style="flex:1"></span>
+      <button class="btn ghost" style="flex:0 0 auto;height:32px;padding:0 12px;font-size:13px"
+              data-act="kinundo" ${d.chain.length?"":"disabled"}>撤销</button>
+      <button class="btn ghost" style="flex:0 0 auto;height:32px;padding:0 12px;font-size:13px"
+              data-act="kinreset" ${d.chain.length?"":"disabled"}>清空</button>
+    </div>
+    ${d.chain.length
+      ? `<div class="chips">${d.chain.map((a, i) =>
+          `<div class="chip" data-act="kindel" data-i="${i}">${esc(K.KIN_ATOM_LABELS[a])} ✕</div>`).join("")}</div>`
+      : `<div class="hint">还没选关系</div>`}
+  </div>`;
+
+  /* —— 结果（**错误位只放「真的失败」**；机器码不显示，只给中文原因）—— */
+  h += `<div class="card">`;
+  if (d.err){
+    h += `<div class="bad" style="margin:0">${esc(d.err)}</div>`;
+  } else if (d.res){
+    const fem = d.res.sex === 0;
+    const call = kinText(d.res.termIds);
+    const rev  = kinText(d.res.reverseIds);
+    const chainText = K.kinshipChainText(d.res.chain);
+    h += `<div class="res" style="margin-top:0">
+      <div class="res-k">${fem ? "我该叫她" : "我该叫他"}</div>
+      <div class="res-v">${call ? esc(call) : "—"}</div>
+    </div>`;
+    h += `<div class="res">
+      <div class="res-k">${fem ? "她该叫我" : "他该叫我"}</div>
+      <div class="res-v">${rev ? esc(rev) : "这一层暂时不支持反查"}</div>
+    </div>`;
+    h += `<div class="res">
+      <div class="res-k">关系链</div>
+      <div class="res-v">${chainText ? esc(chainText) : "—"}</div>
+    </div>`;
+    h += `<div class="hint" style="margin-top:10px">${esc(KIN_NOTE)}</div>`;
+  } else {
+    h += `<div class="hint" style="margin:0">先选一个关系再算（结果、关系链、写法全都在这里）。</div>`;
+  }
+  h += `</div>`;
+
+  h += `<div class="card"><div class="meta" style="margin:0">
+    <b>${esc(it.name)}</b>：${esc(it.desc)}<br>
+    全程本地计算，<b>不联网、不上传、不落盘</b>；称谓按<b>通称</b>给（母亲的哥哥叫「舅舅」，不是「大舅」）。</div></div>`;
+
+  h += `</div>`;
+  return h;
+}
+
+/* ==========================================================================
  * 渲染与后处理（画布）
  * ========================================================================== */
 /* --------------------------------------------------------------------------
@@ -1318,6 +1438,7 @@ function render(){
   else if (S.page === "beads") h = renderBeads();
   else if (S.page === "devtool") h = renderDevtool();
   else if (S.page === "qrcode") h = renderQr();
+  else if (S.page === "kinship") h = renderKinship();
   VP.innerHTML = h;
   VP.scrollTop = scrollTop;
   if (S.page === "img" || S.page === "collage") paint();
@@ -1761,6 +1882,8 @@ document.addEventListener("click", async e=>{
     S.imgs = []; S.lastBlob = null; S.compress.actualKB = null;
     S.photo.bg = null; S.photo.rep = null; S.photo.out = null;
     S.beads.src = null; S.beads.pattern = null; S.beads.grid = null; S.beads.avg = null;
+    /* 亲戚关系页：每次进页从空链开始（与真机 onLoad 一致） */
+    if (it.route === "kinship"){ S.kin.chain = []; S.kin.res = null; S.kin.err = ""; }
     /* 开发工具页：打开哪个子工具，就落在哪个 tab（六个子工具同页切换） */
     if (it.route === "devtool") S.dev.tab = it.mode;
     render(); return;
@@ -1802,6 +1925,36 @@ document.addEventListener("click", async e=>{
   /* —— 二维码生成（r46）—— */
   if (act === "qrecc"){ S.qr.ecc = (v === "M") ? "M" : "L"; S.qr.ran = false; S.qr.out = null; render(); return; }
   if (act === "doqr"){ doQr(); return; }
+  /* —— 亲戚关系（二期第六批 · r47）—— */
+  if (act === "kinadd"){
+    const d = S.kin;
+    if (d.chain.length >= K.KIN_MAX_DEPTH){          // 超深 → 如实报错（不给「第 5 层」）
+      d.res = null; d.err = K.KIN_ERR_TEXT[K.KIN_ERR.E_KIN_DEPTH]; render(); return;
+    }
+    d.chain = d.chain.concat([v]);
+    computeKin(); render(); return;
+  }
+  if (act === "kindel"){
+    const d = S.kin;
+    const idx = Number(i);
+    if (isNaN(idx) || idx < 0 || idx >= d.chain.length) return;
+    d.chain = d.chain.slice(0, idx).concat(d.chain.slice(idx + 1));
+    computeKin(); render(); return;
+  }
+  if (act === "kinundo"){
+    if (!S.kin.chain.length) return;
+    S.kin.chain = S.kin.chain.slice(0, S.kin.chain.length - 1);
+    computeKin(); render(); return;
+  }
+  if (act === "kinreset"){
+    S.kin.chain = []; S.kin.res = null; S.kin.err = ""; render(); return;
+  }
+  if (act === "kinsex"){
+    const idx = Number(i);
+    if (isNaN(idx) || idx < 0 || idx >= KIN_SEX_NAMES.length) return;
+    S.kin.sexIdx = idx;
+    computeKin(); render(); return;
+  }
   if (act === "devjspace"){ S.dev.json.spaces = Number(v); render(); return; }
   if (act === "devbmode"){ S.dev.b64.mode = v; S.dev.b64.ran = false; render(); return; }
   if (act === "devburl"){ S.dev.b64.urlSafe = (v === "1"); S.dev.b64.ran = false; render(); return; }
@@ -1877,6 +2030,9 @@ function mountSticky(){
     /* 二维码页：返回目录 + 生成（真机是「生成 → 保存到相册」） */
     html += `<button class="btn ghost" data-act="back">返回目录</button>`;
     html += `<button class="btn" data-act="doqr">生成二维码</button>`;
+  } else if (S.page === "kinship"){
+    /* 亲戚关系页：**结果实时算**（没有「生成」按钮）→ 底部只留「返回目录」 */
+    html += `<button class="btn" data-act="back">返回目录</button>`;
   } else if (S.page === "devtool"){
     /* 开发者工具页：六个子工具同页 tab 切换 → 底部一个「执行」就够 */
     html += `<button class="btn ghost" data-act="back">返回目录</button>`;

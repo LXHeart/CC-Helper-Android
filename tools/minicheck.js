@@ -220,7 +220,7 @@ console.log("仓库根     " + ROOT + "\n");
 
 console.log("【A1 骨架齐全】");
 
-check("app.json 存在，且 pages 数组逐条等于 PRD §4.1 的 15 条路由（顺序按导航层级）", () => {
+check("app.json 存在，且 pages 数组逐条等于 PRD §4.1 的 16 条路由（顺序按导航层级）", () => {
   assert(exists("miniprogram/app.json"), "缺少 miniprogram/app.json");
   const app = JSON.parse(read("miniprogram/app.json"));
   const expected = [
@@ -239,7 +239,8 @@ check("app.json 存在，且 pages 数组逐条等于 PRD §4.1 的 15 条路由
     "pages/kit/photo",       // P12 百宝箱 · 证件照（r42 新增）
     "pages/kit/beads",       // P13 百宝箱 · 拼豆（r43 新增）
     "pages/kit/devtool",     // P14 百宝箱 · 开发者工具（r45 新增）
-    "pages/kit/qrcode"       // P15 百宝箱 · 二维码（r46 新增）
+    "pages/kit/qrcode",      // P15 百宝箱 · 二维码（r46 新增）
+    "pages/kit/kinship"      // P16 百宝箱 · 亲戚关系（r47 新增）
   ];
   assert(Array.isArray(app.pages), "app.json 缺 pages 数组");
   assert(app.pages.length === expected.length,
@@ -264,7 +265,7 @@ check("app.json 的路由必须与 PRD §4.1 的表格逐条一致（文档 ↔ 
     const m = line.match(/^\|\s*\*{0,2}P\d+\*{0,2}\s*\|[^|]*\|\s*`([^`]+)`/);
     if (m) routes.push(m[1]);
   }
-  assert(routes.length === 15, "PRD §4.1 解析到 " + routes.length + " 条路由（应 15 条）");
+  assert(routes.length === 16, "PRD §4.1 解析到 " + routes.length + " 条路由（应 16 条）");
   const app = JSON.parse(read("miniprogram/app.json"));
   for (let i = 0; i < routes.length; i++){
     // ⚠️ **PRD 的路由带前导 `/`，app.json 的不带** → 比较时统一去掉前导斜杠
@@ -3708,7 +3709,9 @@ check("WXML 里的每个 `{{L.xxx}}` 必须存在于**该页面的 L 命名空�
     // —— 百宝箱第 6 页（r43 · 拼豆族）—— ⚠️ **必须列进来**：
     //   这一页的文案键是**两层**（`L.beads.pickOne`）→ 不列 → 两层扫描**扫不到它**
     //   → 键名写错时**没有任何断言会报错** → 那一处**渲染成空白**（同 ② 的 r41 教训）。
-    ["pages/kit/beads.js", "kit"]
+    ["pages/kit/beads.js", "kit"],
+    // —— 百宝箱第 8 页（r47 · 亲戚关系族）——
+    ["pages/kit/kinship.js", "kit"]
   ];
   const bad = [];
   let checked = 0;
@@ -5323,8 +5326,8 @@ check("r39 · 百宝箱：目录项与工具注册表分离 + 不可设为默认
   const toolIds = core.TOOLS.map(function(t){ return t.id; });
   assert(toolIds.indexOf("kit") < 0,
     "百宝箱不得进 core.TOOLS（A2 钉死 core.js 是 prototype/core.js 的逐字节副本）→ 工具箱页只能合并渲染一张卡；实得：" + toolIds.join(","));
-  assert(kit.KIT_ITEMS.length === 21,
-    "目录项应为 21 个（v1.0 的 10 个 —— 含占位「二维码」，r46 已转上线 + 二期增量 11 个，见 DoD 108~112），实得 " + kit.KIT_ITEMS.length);
+  assert(kit.KIT_ITEMS.length === 22,
+    "目录项应为 22 个（v1.0 的 10 个 —— 含占位「二维码」，r46 已转上线 + 二期增量 12 个，见 DoD 108~113），实得 " + kit.KIT_ITEMS.length);
   for (const it of kit.KIT_ITEMS){
     assert(toolIds.indexOf(it.id) < 0,
       "目录项「" + it.id + "」不得进 core.TOOLS（会多出一张点了没反应的死卡片）");
@@ -5875,6 +5878,114 @@ check("r46 · 二期第五批（二维码生成）：只生成 / 可扫 / 不截
   // ⑫ **不得引入识别 / 模型依赖**（零后端铁律 DoD 97）
   assert(!/ai\.js/.test(qrCode),
     "二维码页不得引入识别/模型模块（与零后端铁律 DoD 97 冲突）");
+});
+
+/* ============================================================================
+ * 【DoD 113】二期第六批（亲戚关系计算器）：生成式 / 零中文 / 通称优先 / 不猜（r47）
+ * ============================================================================
+ * ⚠️ 本闸守的是**「两套真相」与「自己编称谓」**那一类：
+ *   ① 页面自己判伯/叔/堂/表 → 与 L1 不一致 → 两个页两个答案；
+ *   ② 页面硬编码词条 id → 绕过 L1 → 改 L1 时那一条不跟着变；
+ *   ③ 页面自己编错误原因 → 说得跟 L1 不一样；
+ *   ④ **词表散落到页面** → 中文跑到 L1 之外 → A5 断言的豁免范围被撑大。
+ * ========================================================================== */
+check("r47 · 二期第六批（亲戚关系）：判据走 L1 / 词表在 i18n / 不猜【DoD 113】", () => {
+  const kit = require(path.join(MINI, "utils", "kit.js"));
+  const i18n = require(path.join(MINI, "i18n", "index.js"));
+  const kinJs = read("miniprogram/pages/kit/kinship.js");
+  const kinWxml = read("miniprogram/pages/kit/kinship.wxml");
+  const kinWxss = read("miniprogram/pages/kit/kinship.wxss");
+  // ⚠️ **判「代码形态」一律剥注释后**（注释会满足「字符串出现过」→ 恒真的假绿）
+  const kinCode = stripComments(kinJs);
+
+  // ① **目录项必须挂在亲戚关系页上**
+  const kinItem = kit.findItem("kinship");
+  assert(kinItem && kinItem.route === "kinship" && kinItem.mode === "kin" && kinItem.status === "live",
+    "目录项「kinship」（亲戚关系）必须挂在 kinship 页（route=kinship / mode=kin / status=live），实得 " +
+    JSON.stringify(kinItem));
+
+  // ② **判据一律走 L1**（页面自己算称谓 = 两套真相）
+  assert(/kit\.kinshipResolve\s*\(/.test(kinCode),
+    "亲戚关系页必须调 L1 的 kinshipResolve（归并 / 辈分 / 血缘线 / 角色 → 词条 id 都在 L1）");
+  // ⚠️ **反向判据**：页面**不得硬编码任何词条 id**（如 "K.FATHER"）——
+  //   硬编码 = 绕过 L1 → 改 L1 的词表时那一条不跟着变 → 界面说谎。
+  const hardIds = kinCode.match(/["']K\.[A-Z0-9_]+["']/g) || [];
+  assert(hardIds.length === 0,
+    "亲戚关系页不得硬编码词条 id（发现 " + JSON.stringify(hardIds) +
+    "）—— 词条 id 必须**从 L1 的返回值里来**（硬编码 = 绕过 L1 = 两套真相）");
+
+  // ③ **词表必须住在 i18n**（中文只能落在 `miniprogram/i18n/` 目录里）
+  assert(exists("miniprogram/i18n/kinship-data.js"),
+    "亲属称谓词表必须在 miniprogram/i18n/kinship-data.js（A5 的豁免目录；词表散落 → 中文跑到 L1 之外）");
+  const kinData = require(path.join(MINI, "i18n", "kinship-data.js"));
+  assert(kinData && kinData.terms && Object.keys(kinData.terms).length >= 60,
+    "词表条目不足 60 条（实得 " + (kinData && kinData.terms ? Object.keys(kinData.terms).length : 0) +
+    "）—— 亲属称谓少一条就有一层关系渲染成空白");
+  const L = i18n.ns("kit");
+  assert(L.kinship && L.kinship.terms && L.kinship.atoms && L.kinship.aliases && L.kinship.err,
+    "i18n 的 kit 命名空间缺少 kinship 的 terms / atoms / aliases / err（页面会整片空白）");
+
+  // ③' **别名不得与正式词条撞名**（F10-AC13「别名不与词条撞名」在第四闸的落点）
+  // ⚠️ **r47 变异闸实测修掉的「恒真的假绿」**：判据必须是「别名键 ∈ 词条的**中文**」，
+  //   **不能**写成「别名键 ∈ `terms` 的**键**」—— `terms` 是**以词条 id 为键**的表，
+  //   拿中文别名去查它**必然查不到** → 恒真 → 谁也抓不到（M482 实测漏网）。
+  const kin47TermTexts = new Set(Object.values(L.kinship.terms));
+  for (const alias of Object.keys(L.kinship.aliases)){
+    assert(!kin47TermTexts.has(alias),
+      "别名「" + alias + "」与正式词条撞名了（反查会命中两个 id → 结果打架）");
+    assert(L.kinship.terms[L.kinship.aliases[alias]],
+      "别名「" + alias + "」指向的词条 id 不在词表里（指向了不存在的词条 = 反查会拿到空链）");
+  }
+
+  // ④ **错误必须走 L1 的错误码**（页面自己编错误原因 = 说得跟 L1 不一样）
+  assert(/kinship\.err\[/.test(kinCode) || /\.err\[res\.err\]/.test(kinCode),
+    "亲戚关系页必须用 i18n 的 kinship.err[错误码] 翻文案（自己编错误原因 = 说得跟 L1 不一样）");
+  assert(/\.err\b/.test(kinCode),
+    "亲戚关系页必须处理 L1 返回的错误码（res.err 不处理 → 算不了时界面一片空白）");
+
+  // ⑤ **反查必须走 L1 的规范链**（页面自己编链 = 两套真相）
+  assert(/kit\.kinshipChainOfTerm\s*\(/.test(kinCode),
+    "按称呼反查必须走 L1 的 kinshipChainOfTerm（词条 id → 关系链的映射只有 L1 有一份）");
+
+  // ⑥ **页面不得出网 / 落盘**（零后端铁律 DoD 97 + 本轮「零存储」）
+  for (const bad of ["wx.request", "wx.uploadFile", "wx.downloadFile", "wx.setStorage", "wx.setStorageSync", "wx.getStorage"]){
+    assert(kinCode.indexOf(bad) < 0,
+      "亲戚关系页不得调用 " + bad + "（本工具纯计算 / 零出网 / 零存储）");
+  }
+
+  // ⑦ **WXML 必须真的接上**（WXML 里找不到 → 点进去是半残页面）
+  for (const id of ["onStep", "onDel", "onUndo", "onReset", "onSex", "onSearch"]){
+    assert(kinWxml.indexOf(id) >= 0,
+      "亲戚关系页的 WXML 必须真的接上「" + id + "」（WXML 里找不到 → 点进去是半残页面）");
+  }
+  for (const key of ["{{terms}}", "{{reverseTerms}}", "{{chainText}}", "{{err}}"]){
+    assert(kinWxml.indexOf(key) >= 0,
+      "亲戚关系页必须渲染 " + key + "（不渲染 = 用户看不到结果）");
+  }
+  // ⚠️ **反向称呼必须有「不支持」的出口**（曾祖辈那层本轮明确不做 → 不给出口 = 空白 = 界面说谎）
+  assert(kinWxml.indexOf("reverseNone") >= 0,
+    "亲戚关系页必须处理「反向不支持」的情形（reverseNone）—— 否则曾祖辈那层是空白 = 界面说谎");
+
+  // ⑧ **WXSS：热区 + 禁 gap: + 禁 overflow:auto**
+  const kinWxssCode = stripComments(kinWxss);
+  for (const cls of [".chip", ".chain-item"]){
+    const rule = (kinWxssCode.match(new RegExp(cls.replace(".", "\\.") + "\\s*\\{[^}]*\\}")) || [""])[0];
+    assert(/(?:^|[;{\s])height:88rpx/.test(rule),
+      "亲戚关系页的 " + cls + " 必须显式声明 height:88rpx（热区 ≥44px；min-height 不算）");
+  }
+  assert(!/gap:/.test(kinWxssCode),
+    "亲戚关系页的 WXSS 不得出现 gap:（H5 专属写法，小程序不认）");
+  assert(!/overflow\s*:\s*auto/.test(kinWxssCode),
+    "小程序端不得写 overflow:auto（PRD §14.4）");
+
+  // ⑨ **路由表必须有这一页**（PRD §4.1 与 app.json 由 A1 逐条对账）
+  const app = JSON.parse(read("miniprogram/app.json"));
+  assert(app.pages.indexOf("pages/kit/kinship") >= 0,
+    "app.json 里必须有 pages/kit/kinship（缺了 → 目录项点进去就是「页面不存在」）");
+
+  // ⑩ **家族假设必须写在界面上**（DoD 113④：不许藏着）
+  assert(/noteAssumption/.test(kinWxml),
+    "亲戚关系页必须把「同一父母的兄弟姐妹共享父母」这个假设写出来（noteAssumption）—— 藏着 = 算错了还不知道");
 });
 
 check("r31 · 文档里的**实测规模数字**必须与实测一致（含第四闸自己的断言数）【DoD 103】", () => {

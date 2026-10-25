@@ -7138,8 +7138,8 @@ check("r39 · 百宝箱【DoD 107】：目录项 ≠ 工具注册表、不可设
   const toolIds39 = core39.TOOLS.map(function(t){ return t.id; });
   assert(toolIds39.indexOf("kit") < 0,
     "百宝箱不得进 core.TOOLS（A2 钉死 core.js 是 prototype/core.js 的逐字节副本）；实得：" + toolIds39.join(","));
-  assert(kit39.KIT_ITEMS.length === 21,
-    "目录项应为 21 个（v1.0 的 10 个 + 二期第一批 2 个，见 DoD 108 + 二期第二批 2 个，见 DoD 109 + 二期第三批 1 个，见 DoD 110 + 二期第四批 6 个，见 DoD 111），实得 " + kit39.KIT_ITEMS.length);
+  assert(kit39.KIT_ITEMS.length === 22,
+    "目录项应为 22 个（v1.0 的 10 个 + 二期第一批 2 个，见 DoD 108 + 二期第二批 2 个，见 DoD 109 + 二期第三批 1 个，见 DoD 110 + 二期第四批 6 个，见 DoD 111 + 二期第六批 1 个，见 DoD 113），实得 " + kit39.KIT_ITEMS.length);
 
   // ② 不可设为默认（DoD 107③）
   assert(kit39.TOOL.defaultable === false,
@@ -7440,8 +7440,8 @@ check("r42 · 二期第二批【DoD 109】（证件照族）：cover 不拉伸 /
       "目录项「" + it42.id + "」不得进 core.TOOLS（会多出一张点了没反应的死卡片）");
   }
   // ⑫ **目录项数量**（v1.0 的 10 + 二期第一批 2 + 二期第二批 2 + 二期第三批 1 = 15）
-  assert(kit42.KIT_ITEMS.length === 21,
-    "百宝箱目录应为 21 项（v1.0 的 10 + 二期第一批 2 + 二期第二批 2 + 二期第三批 1 + 二期第四批 6），实得 " + kit42.KIT_ITEMS.length);
+  assert(kit42.KIT_ITEMS.length === 22,
+    "百宝箱目录应为 22 项（v1.0 的 10 + 二期第一批 2 + 二期第二批 2 + 二期第三批 1 + 二期第四批 6 + 二期第六批 1），实得 " + kit42.KIT_ITEMS.length);
 });
 
 /* ============================================================================
@@ -7543,8 +7543,8 @@ check("r43 · 二期第三批【DoD 110】（拼豆图纸）：色号真实 / �
   const it43 = kit43.findItem("beads");
   assert(it43 && it43.route === "beads" && it43.mode === "pattern" && it43.status === "live",
     "目录项「beads」必须存在且 route=beads / mode=pattern / status=live，实得 " + JSON.stringify(it43));
-  assert(kit43.KIT_ITEMS.length === 21,
-    "百宝箱目录应为 21 项（v1.0 的 10 + 二期第一批 2 + 二期第二批 2 + 二期第三批 1 + 二期第四批 6），实得 " + kit43.KIT_ITEMS.length);
+  assert(kit43.KIT_ITEMS.length === 22,
+    "百宝箱目录应为 22 项（v1.0 的 10 + 二期第一批 2 + 二期第二批 2 + 二期第三批 1 + 二期第四批 6 + 二期第六批 1），实得 " + kit43.KIT_ITEMS.length);
   const ids43 = core43.TOOLS.map(function(t43){ return t43.id; });
   assert(ids43.indexOf("beads") < 0,
     "目录项「beads」不得进 core.TOOLS（会多出一张点了没反应的死卡片；DoD 107①）");
@@ -7915,6 +7915,259 @@ check("r46 · 二期第五批【DoD 112】（二维码生成）：只生成 / �
       "错误码「" + code46 + "」必须在 i18n 的 kit.qrcode.err 里有文案（漏了 → 界面显示空白）");
   }
 });
+
+/* ============================================================================
+ * r47 · 二期第六批：亲戚关系计算器（DoD 113）
+ * -----------------------------------------------------------------------------
+ * ⚠️ **期望值的来源（参照物原则）**：本轮的期望值**不是抄实现输出** ——
+ *   正向用 **web-chao/relationship（MIT，「链 → 词」的平铺表算法）**当裁判，
+ *   再用 **cunyu1943/ToolBox（MIT，原子模型）**当**第二独立源**做三方交叉；
+ *   两者与我方的**生成式**算法不同源 → 交叉一致才说明**结构**对，不只是「自己算自己」。
+ *   ⚠️ **方言差异逐条登记**（底账 R-19）：本工具取**通称**（舅舅 / 姑姑 / 姨妈），
+ *     裁判取**排行式**（大舅 / 大姑 / 大姨）→ 那几处**刻意不同**，不是缺陷。
+ * ========================================================================== */
+check("r47 · 二期第六批【DoD 113】（亲戚关系）：生成式 / 零中文 / 通称优先 / 算不了就说算不了", () => {
+  const kit47 = require(path.join(R27_ROOT, "miniprogram", "utils", "kit.js"));
+  const i18n47 = require(path.join(R27_ROOT, "miniprogram", "i18n", "index.js"));
+  const app47 = JSON.parse(fs.readFileSync(path.join(R27_ROOT, "miniprogram", "app.json"), "utf8"));
+  const L47 = i18n47.ns("kit");
+
+  // ① **目录项已上线 + 路由存在**
+  const it47 = kit47.findItem("kinship");
+  assert(it47 && it47.route === "kinship" && it47.mode === "kin" && it47.status === "live",
+    "目录项「kinship」（亲戚关系）必须已上线并挂在 kinship 页（route=kinship / mode=kin / status=live），实得 " +
+    JSON.stringify(it47));
+  assert(app47.pages.indexOf("pages/kit/kinship") >= 0,
+    "app.json 里必须有 pages/kit/kinship（缺了 → 目录项点进去就是「页面不存在」）");
+
+  // ② **「外」标记挂在母系环节上**（生成式的核心规则 —— 8 个曾祖辈组合逐个钉死）
+  //    ⚠️ 这条若被改成「平铺查表」，这 8 条会一起红 → **它就是「是不是生成式」的判据**。
+  const ANC47 = [
+    [["f"],       ["K.FATHER"],  ["爸爸"]],
+    [["m"],       ["K.MOTHER"],  ["妈妈"]],
+    [["f","f"],   ["K.ANC_FF"], ["爷爷"]],
+    [["f","m"],   ["K.ANC_FM"], ["奶奶"]],
+    [["m","f"],   ["K.ANC_MF"], ["外公"]],
+    [["m","m"],   ["K.ANC_MM"], ["外婆"]],
+    [["f","f","f"], ["K.ANC_FFF"], ["曾祖父"]],
+    [["f","f","m"], ["K.ANC_FFM"], ["曾祖母"]],
+    [["f","m","f"], ["K.ANC_FMF"], ["曾外祖父"]],
+    [["f","m","m"], ["K.ANC_FMM"], ["曾外祖母"]],
+    [["m","f","f"], ["K.ANC_MFF"], ["外曾祖父"]],
+    [["m","f","m"], ["K.ANC_MFM"], ["外曾祖母"]],
+    [["m","m","f"], ["K.ANC_MMF"], ["外曾外祖父"]],
+    [["m","m","m"], ["K.ANC_MMM"], ["外曾外祖母"]]
+  ];
+  for (const a of ANC47){
+    const r = kit47.kinshipResolve(a[0], { mySex: 1 });
+    assert(r.ok && r.termIds.join(",") === a[1].join(","),
+      "直系祖先链「" + a[0].join("的") + "」必须得词条 " + a[1].join("/") + "，实得 " +
+      (r.ok ? r.termIds.join("/") : "err:" + r.err) +
+      "（「外」挂在母系环节上：f,f,f=曾祖父 · f,m,f=曾外祖父 · m,f,f=外曾祖父 · m,m,f=外曾外祖父）");
+    assert(r.ok && L47.kinship.terms[a[1][0]] === a[2][0],
+      "词条 " + a[1][0] + " 的中文必须逐字为「" + a[2][0] + "」，实得 " + JSON.stringify(L47.kinship.terms[a[1][0]]));
+  }
+
+  // ③ **归并规则**：同一父母的兄弟姐妹共享父母 → 「爸爸的哥哥的妈妈」= 奶奶（不是「伯奶奶」）
+  const MERGE47 = [
+    [["f","ob","m"], "K.ANC_FM", "奶奶"],
+    [["f","ob","f"], "K.ANC_FF", "爷爷"],
+    [["m","ob","m"], "K.ANC_MM", "外婆"],
+    [["m","ob","f"], "K.ANC_MF", "外公"]
+  ];
+  for (const mg of MERGE47){
+    const r = kit47.kinshipResolve(mg[0], { mySex: 1 });
+    assert(r.ok && r.termIds[0] === mg[1] && L47.kinship.terms[mg[1]] === mg[2],
+      "关系链「" + mg[0].join("的") + "」必须归并成「" + mg[2] + "」（同一父母的兄弟姐妹共享父母），实得 " +
+      (r.ok ? r.termIds.map(function(x){ return L47.kinship.terms[x]; }).join("/") : "err:" + r.err));
+  }
+
+  // ④ **正向的裁判期望值**（表 = 三方交叉确认过的链 → 词条 id + 中文）
+  const REF47 = [
+    // 旁系长辈（通称优先：**不是**大姑 / 大舅 / 大姨）
+    [["f","ob"],   ["K.PAT_UNCLE_E"],  ["伯父"]],
+    [["f","lb"],   ["K.PAT_UNCLE_Y"],  ["叔叔"]],
+    [["f","xb"],   ["K.PAT_UNCLE_E","K.PAT_UNCLE_Y"], ["伯父","叔叔"]],
+    [["f","os"],   ["K.PAT_AUNT"],     ["姑姑"]],
+    [["m","xb"],   ["K.JIU_UNCLE"],    ["舅舅"]],
+    [["m","xs"],   ["K.YI_AUNT"],      ["姨妈"]],
+    [["f","ob","w"], ["K.PAT_UNCLE_W_E"], ["伯母"]],
+    [["f","lb","w"], ["K.PAT_UNCLE_W_Y"], ["婶婶"]],
+    [["f","os","h"], ["K.GU_AUNT_H"],   ["姑父"]],
+    [["m","ob","w"], ["K.JIU_UNCLE_W"], ["舅妈"]],
+    [["m","os","h"], ["K.YI_AUNT_H"],   ["姨父"]],
+    // 平辈
+    [["ob"],   ["K.SIB_M_E"], ["哥哥"]],
+    [["lb"],   ["K.SIB_M_Y"], ["弟弟"]],
+    [["os"],   ["K.SIB_F_E"], ["姐姐"]],
+    [["ls"],   ["K.SIB_F_Y"], ["妹妹"]],
+    [["xb"],   ["K.SIB_M_E","K.SIB_M_Y"], ["哥哥","弟弟"]],
+    [["xs"],   ["K.SIB_F_E","K.SIB_F_Y"], ["姐姐","妹妹"]],
+    // 表兄弟姐妹（**堂 / 姑表 / 舅表 / 姨表必须分清**）
+    [["f","xb","s"], ["K.C_PAT_M_E","K.C_PAT_M_Y"], ["堂哥","堂弟"]],
+    [["f","xb","d"], ["K.C_PAT_F_E","K.C_PAT_F_Y"], ["堂姐","堂妹"]],
+    [["f","xs","s"], ["K.C_GU_M_E","K.C_GU_M_Y"],  ["姑表哥","姑表弟"]],
+    [["f","xs","d"], ["K.C_GU_F_E","K.C_GU_F_Y"],  ["姑表姐","姑表妹"]],
+    [["m","xb","s"], ["K.C_JIU_M_E","K.C_JIU_M_Y"], ["舅表哥","舅表弟"]],
+    [["m","xb","d"], ["K.C_JIU_F_E","K.C_JIU_F_Y"], ["舅表姐","舅表妹"]],
+    [["m","xs","s"], ["K.C_YI_M_E","K.C_YI_M_Y"],  ["姨表哥","姨表弟"]],
+    [["m","xs","d"], ["K.C_YI_F_E","K.C_YI_F_Y"],  ["姨表姐","姨表妹"]],
+    // 晚辈
+    [["s"],   ["K.SON"],  ["儿子"]],
+    [["d"],   ["K.DAUGHTER"], ["女儿"]],
+    [["xb","s"], ["K.NEPHEW"],  ["侄子"]],
+    [["xb","d"], ["K.NIECE"],   ["侄女"]],
+    [["xs","s"], ["K.MAT_NEPHEW"], ["外甥"]],
+    [["xs","d"], ["K.MAT_NIECE"],  ["外甥女"]],
+    [["s","s"], ["K.GRANDSON"], ["孙子"]],
+    [["s","d"], ["K.GRANDDAUGHTER"], ["孙女"]],
+    [["d","s"], ["K.MAT_GRANDSON"], ["外孙"]],
+    [["d","d"], ["K.MAT_GRANDDAUGHTER"], ["外孙女"]],
+    // 姻亲
+    [["h"],   ["K.HUSBAND"], ["老公"]],
+    [["w"],   ["K.WIFE"],    ["老婆"]],
+    [["h","f"], ["K.FATHER_IN_LAW"],   ["公公"]],
+    [["h","m"], ["K.MOTHER_IN_LAW"],   ["婆婆"]],
+    [["w","f"], ["K.FATHER_IN_LAW_W"], ["岳父"]],
+    [["w","m"], ["K.MOTHER_IN_LAW_W"], ["岳母"]],
+    [["xb","w"], ["K.SIB_M_W_E","K.SIB_M_W_Y"], ["嫂子","弟媳"]],
+    [["xs","h"], ["K.SIB_F_H_E","K.SIB_F_H_Y"], ["姐夫","妹夫"]],
+    [["s","w"], ["K.DAUGHTER_IN_LAW"], ["儿媳"]],
+    [["d","h"], ["K.SON_IN_LAW"],      ["女婿"]]
+  ];
+  for (const rf of REF47){
+    const r = kit47.kinshipResolve(rf[0], { mySex: 1 });
+    assert(r.ok && r.termIds.join(",") === rf[1].join(","),
+      "关系链「" + rf[0].join("的") + "」必须得词条 " + rf[1].join("/") + "，实得 " +
+      (r.ok ? r.termIds.join("/") : "err:" + r.err));
+    assert(r.ok && r.termIds.map(function(x){ return L47.kinship.terms[x]; }).join("/") === rf[2].join("/"),
+      "关系链「" + rf[0].join("的") + "」的中文必须逐字为「" + rf[2].join("/") + "」，实得 " +
+      (r.ok ? r.termIds.map(function(x){ return L47.kinship.terms[x]; }).join("/") : "err"));
+  }
+
+  // ⑤ **反向（对方叫我什么）** —— 多解要**列全**（只算主答案那一档 = 漏解）
+  //    ⚠️ **「列全」指的是「长幼未知」那一维**；「性别未知」是另一维（mySex=-1 时两种都列）。
+  const REV47 = [
+    [["f","ob"],   1, ["K.NEPHEW"],                     ["侄子"]],
+    [["f","ob"],  -1, ["K.NEPHEW","K.NIECE"],            ["侄子","侄女"]],
+    [["m","xb"],   1, ["K.MAT_NEPHEW"],                 ["外甥"]],
+    [["f","f"],    1, ["K.GRANDSON"],                     ["孙子"]],
+    [["f","f"],   -1, ["K.GRANDSON","K.GRANDDAUGHTER"],   ["孙子","孙女"]],
+    [["m","f"],    1, ["K.MAT_GRANDSON"],                 ["外孙"]],
+    [["m","f"],   -1, ["K.MAT_GRANDSON","K.MAT_GRANDDAUGHTER"], ["外孙","外孙女"]],
+    [["ob"],       1, ["K.SIB_M_Y"],                  ["弟弟"]],
+    [["os"],       1, ["K.SIB_M_Y"],                  ["弟弟"]],
+    [["os"],       0, ["K.SIB_F_Y"],                  ["妹妹"]],
+    [["xb"],       1, ["K.SIB_M_Y","K.SIB_M_E"],       ["弟弟","哥哥"]],
+    [["xs"],       1, ["K.SIB_M_Y","K.SIB_M_E"],       ["弟弟","哥哥"]],
+    [["f","xb","s"], 1, ["K.C_PAT_M_Y","K.C_PAT_M_E"],  ["堂弟","堂哥"]],
+    [["f","xs","s"], 1, ["K.C_GU_M_Y","K.C_GU_M_E"],    ["姑表弟","姑表哥"]],
+    [["s"],        1, ["K.FATHER"],                     ["爸爸"]],
+    [["d"],        0, ["K.MOTHER"],                      ["妈妈"]],
+    [["h","f"],    1, ["K.DAUGHTER_IN_LAW"],            ["儿媳"]],
+    [["w","f"],    1, ["K.SON_IN_LAW"],                 ["女婿"]],
+    [["xb","w"],   1, ["K.IW_SIB_M_E","K.IW_SIB_M_Y"],  ["小叔子","大伯子"]]
+  ];
+  for (const rv of REV47){
+    const r = kit47.kinshipResolve(rv[0], { mySex: rv[1] });
+    assert(r.ok && r.reverseIds.join(",") === rv[2].join(","),
+      "关系链「" + rv[0].join("的") + "」的反向称呼必须列全为 " + rv[3].join("/") + "，实得 " +
+      (r.ok && r.reverseIds.length ? r.reverseIds.join("/") : "（空）") +
+      "（长幼未知 → **两种读法的反向都要算**，只算主答案那一档 = 漏解）");
+    assert(r.ok && r.reverseIds.map(function(x){ return L47.kinship.terms[x]; }).join("/") === rv[3].join("/"),
+      "反向称呼的中文必须逐字为「" + rv[3].join("/") + "」，实得 " +
+      (r.ok && r.reverseIds.length ? r.reverseIds.map(function(x){ return L47.kinship.terms[x]; }).join("/") : "（空）"));
+  }
+
+  // ⑥ **词条 id 两端必须一一对应**（L1 的 KIN_ROLE_CHAINS ↔ i18n 的 terms）
+  //    ⚠️ 少一条 → 那一项渲染成空白；多一条 → L1 根本不返回它（死数据）。
+  const ids47 = Object.keys(kit47.KIN_ROLE_CHAINS);
+  for (const id of ids47){
+    assert(L47.kinship && L47.kinship.terms && L47.kinship.terms[id],
+      "L1 的词条 id「" + id + "」在 i18n 的 kit.kinship.terms 里必须有中文（漏了 → 那一项渲染成空白）");
+  }
+  for (const id of Object.keys(L47.kinship.terms)){
+    assert(ids47.indexOf(id) >= 0,
+      "i18n 的词条「" + id + "」在 L1 的 KIN_ROLE_CHAINS 里必须存在（多出来 = 死数据 → 永远不显示）");
+  }
+  // ⚠️ **原子表也要对齐**（关系链文字靠它拼）
+  for (const k of Object.keys(kit47.KIN_ATOMS)){
+    assert(L47.kinship.atoms && L47.kinship.atoms[k],
+      "原子「" + k + "」在 i18n 的 kit.kinship.atoms 里必须有中文（漏了 → 关系链拼出空白）");
+  }
+  for (const k of Object.keys(L47.kinship.atoms)){
+    assert(kit47.KIN_ATOMS[k], "i18n 的原子「" + k + "」在 L1 的 KIN_ATOMS 里必须存在（多出来 = 死数据）");
+  }
+  // ⚠️ **别名不得与正式词条撞名**（撞了 → 反查会命中两个 id → 结果打架）
+  // ⚠️ **r47 变异闸实测修掉的「恒真的假绿」**：原判据是 `!L47.kinship.terms[alias]` ——
+  //   而 `terms` 是**以词条 id 为键**的表（`{"K.PAT_UNCLE_E":"伯父"}`），
+  //   拿**中文别名**去查它**必然查不到** → **恒真 → 什么都抓不到**（M482 实测漏网）。
+  //   → 口径改成：拿别名键去比 `terms` 的**中文**（`Object.values(terms)`）——
+  //   这才是「撞名」的真实含义；**同一条守卫因此从恒真变成有区分力**。
+  const kin47TermTexts = new Set(Object.values(L47.kinship.terms));
+  for (const alias of Object.keys(L47.kinship.aliases)){
+    assert(!kin47TermTexts.has(alias),
+      "别名「" + alias + "」与正式词条撞名了（反查会命中两个 id → 结果打架）");
+    assert(kit47.KIN_ROLE_CHAINS[L47.kinship.aliases[alias]],
+      "别名「" + alias + "」指向的词条 id 在 L1 里不存在");
+  }
+
+  // ⑦ **错误码守恒 + 算不了就说算不了**
+  for (const code47 of ["E_KIN_CHAIN","E_KIN_ATOM","E_KIN_DEPTH","E_KIN_UNSUPPORTED"]){
+    assert(L47.kinship && L47.kinship.err && L47.kinship.err[code47],
+      "错误码「" + code47 + "」必须在 i18n 的 kit.kinship.err 里有文案（漏了 → 界面显示空白）");
+  }
+  assert(kit47.kinshipResolve(["f","x"], { mySex: 1 }).err === "E_KIN_ATOM",
+    "不认识的关系必须报 E_KIN_ATOM（实得 " + JSON.stringify(kit47.kinshipResolve(["f","x"], { mySex: 1 })) + "）");
+  assert(kit47.kinshipResolve(["f","f","f","f","f"], { mySex: 1 }).err === "E_KIN_DEPTH",
+    "超过 " + kit47.KIN_MAX_DEPTH + " 层必须报 E_KIN_DEPTH（实得 " +
+    JSON.stringify(kit47.kinshipResolve(["f","f","f","f","f"], { mySex: 1 })) + "）");
+  assert(kit47.kinshipResolve(["h","s"], { mySex: 1 }).err === "E_KIN_UNSUPPORTED",
+    "算不了的形态必须报 E_KIN_UNSUPPORTED（**不许猜**，实得 " +
+    JSON.stringify(kit47.kinshipResolve(["h","s"], { mySex: 1 })) + "）");
+
+  // ⑧ **曾祖辈的反向必须留空**（两份独立实现在「外」挂在「曾」前还是后互相矛盾 → 如实不猜）
+  const g47 = kit47.kinshipResolve(["f","f","f"], { mySex: 1 });
+  assert(g47.ok && g47.reverseOk === false && g47.reverseIds.length === 0,
+    "曾祖辈的反向称呼本轮明确**不做** → 必须如实留空（reverseOk=false / reverseIds=[]），实得 " +
+    JSON.stringify({ ok: g47.ok, reverseOk: g47.reverseOk, reverseIds: g47.reverseIds }));
+
+  // ⑨ **深度上限是 4**（规格的一部分，不许偷偷放宽）
+  assert(kit47.KIN_MAX_DEPTH === 4, "关系链深度上限必须是 4，实得 " + kit47.KIN_MAX_DEPTH);
+
+  // ⑩ **反向不许多列、也不许漏列**（r47 实测踩到：丢了中间那代的长幼 + 丢了性别维度）
+  //    ⚠️ 期望值来自**独立裁判**（relationship.js，MIT）的实测输出，**不是**实现输出。
+  const REV47B = [
+    [["ob","s"],  1, ["K.PAT_UNCLE_Y"],                 ["叔叔"]],          // 哥哥的儿子叫我叔叔
+    [["lb","s"],  1, ["K.PAT_UNCLE_E"],                 ["伯父"]],          // 弟弟的儿子叫我伯父
+    [["ob","s"],  0, ["K.PAT_AUNT"],                    ["姑姑"]],          // 我是女的 → 姑姑
+    [["os","s"],  0, ["K.YI_AUNT"],                     ["姨妈"]],          // 我是女的 → 姨妈
+    [["ob","s"], -1, ["K.PAT_UNCLE_Y","K.PAT_AUNT"],    ["叔叔","姑姑"]],   // 性别未知 → 两档都列
+    [["os","s"], -1, ["K.JIU_UNCLE","K.YI_AUNT"],      ["舅舅","姨妈"]],   // 性别未知 → 两档都列
+    [["xb"],    -1, ["K.SIB_M_Y","K.SIB_F_Y","K.SIB_M_E","K.SIB_F_E"], ["弟弟","妹妹","哥哥","姐姐"]],
+    [["ob"],    -1, ["K.SIB_M_Y","K.SIB_F_Y"],          ["弟弟","妹妹"]],
+    [["f","xb","s"], -1, ["K.C_PAT_M_Y","K.C_PAT_F_Y","K.C_PAT_M_E","K.C_PAT_F_E"], ["堂弟","堂妹","堂哥","堂姐"]],
+    [["xb","w"],-1, ["K.IW_SIB_M_E","K.IW_SIB_M_Y","K.IW_SIB_M_E_F","K.IW_SIB_M_Y_F"], ["小叔子","大伯子","小姑子","大姑子"]]
+  ];
+  for (const rv of REV47B){
+    const r = kit47.kinshipResolve(rv[0], { mySex: rv[1] });
+    assert(r.ok && r.reverseIds.join(",") === rv[2].join(","),
+      "关系链「" + rv[0].join("的") + "」（性别 " + rv[1] + "）的反向称呼必须恰为 " + rv[3].join("/") +
+      "（**不多列一个不可能的那个，也不许漏列一档**），实得 " +
+      (r.ok && r.reverseIds.length ? r.reverseIds.join("/") : "（空）"));
+    assert(r.ok && r.reverseIds.map(function(x){ return L47.kinship.terms[x]; }).join("/") === rv[3].join("/"),
+      "关系链「" + rv[0].join("的") + "」的反向称呼中文必须逐字为「" + rv[3].join("/") + "」");
+  }
+
+  // ⑪ **算得出 id ≠ 算得出称呼**（r47 实测踩到：4 层直系祖先算得出 id，但词表里没这个词 → 页面渲染成空白）
+  assert(kit47.kinshipResolve(["f","f","f","f"], { mySex: 1 }).err === "E_KIN_UNSUPPORTED",
+    "4 层直系祖先（词表只到曾祖辈）**必须如实报错 E_KIN_UNSUPPORTED**，不许算出一个没有中文的 id（实得 " +
+    JSON.stringify(kit47.kinshipResolve(["f","f","f","f"], { mySex: 1 })) + "）");
+  const four47 = kit47.kinshipResolve(["f","ob","m","f"], { mySex: 1 });
+  assert(four47.ok && four47.termIds.join(",") === "K.ANC_FMF",
+    "4 段链（归并后 3 段直系）必须算得出 K.ANC_FMF，实得 " + JSON.stringify(four47.termIds));
+});
+
 
 check("DoD 逐条对账（**运行时登记 + 上界从 PRD 解析**）：每条都已登记，且至少有一条成功断言", () => {  // ⚠️ 此前是对整个文件做「标记字符串」子串扫描 —— 标记留在注释里（变异 M7）、
   // 断言体被掏空（变异 M3）都照样绿。现在改为**运行时登记**：只有真正跑过的断言才进表。

@@ -1,0 +1,90 @@
+<!-- P8 百宝箱 · 亲戚关系计算器页（只算称呼，不出网、不落盘） -->
+<view class="page">
+
+  <!-- 性别：影响「他该叫我」的措辞 -->
+  <view class="card">
+    <view class="row">
+      <view class="label">{{L.kinship.sexTitle}}</view>
+      <view class="sex-row">
+        <view wx:for="{{sexNames}}" wx:key="*this"
+              class="chip {{sexIdx === index ? 'chip-on' : ''}}"
+              data-idx="{{index}}" bindtap="onSex">{{item}}</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 关系选择：点一下叠一层 -->
+  <view class="card">
+    <view class="row">
+      <view class="label">{{L.kinship.buildTitle}}</view>
+    </view>
+    <view class="hint">{{L.kinship.stepHint}}</view>
+    <view class="steps">
+      <view wx:for="{{steps}}" wx:key="id"
+            class="chip" data-id="{{item.id}}" bindtap="onStep">{{item.label}}</view>
+    </view>
+  </view>
+
+  <!-- 已叠的关系链（点一项删掉它） -->
+  <view class="card">
+    <view class="row">
+      <view class="label">{{L.kinship.chainTitle}}</view>
+      <view class="ops">
+        <button class="btn-ghost mini" bindtap="onUndo">{{L.kinship.undo}}</button>
+        <button class="btn-ghost mini" bindtap="onReset">{{L.kinship.reset}}</button>
+      </view>
+    </view>
+    <view wx:if="{{chainItems.length}}" class="chain">
+      <view wx:for="{{chainItems}}" wx:key="index"
+            class="chain-item" data-i="{{index}}" bindtap="onDel">
+        <text class="chain-label">{{item.label}}</text>
+        <text class="chain-x">×</text>
+      </view>
+    </view>
+    <view wx:else class="hint">{{L.kinship.chainEmpty}}</view>
+  </view>
+
+  <!-- 结果 -->
+  <view class="card">
+    <!-- 错误位（走 L1 的错误码 → i18n 文案） -->
+    <view wx:if="{{err}}" class="err-box"><view class="err-t">{{err}}</view></view>
+
+    <view wx:if="{{hasResult}}">
+      <view class="res-row">
+        <view class="res-k">{{callLabel}}</view>
+        <view class="term-list">
+          <view wx:for="{{terms}}" wx:key="*this" class="term">{{item}}</view>
+        </view>
+      </view>
+      <view class="res-row">
+        <view class="res-k">{{reverseLabel}}</view>
+        <view wx:if="{{reverseNone}}" class="hint">{{L.kinship.reverseNone}}</view>
+        <view wx:else class="term-list">
+          <view wx:for="{{reverseTerms}}" wx:key="*this" class="term">{{item}}</view>
+        </view>
+      </view>
+      <view class="res-row">
+        <view class="res-k">{{L.kinship.chainLabel}}</view>
+        <view class="res-v">{{chainText}}</view>
+      </view>
+      <view class="hint">{{L.kinship.noteAssumption}}</view>
+    </view>
+  </view>
+
+  <!-- 按称呼反查 -->
+  <view class="card">
+    <view class="row">
+      <view class="label">{{L.kinship.searchTitle}}</view>
+    </view>
+    <view class="row">
+      <input class="ipt" value="{{searchText}}" bindinput="onSearchInput"
+             placeholder="{{L.kinship.searchPlaceholder}}" />
+      <button class="btn-ghost mini search-btn" bindtap="onSearch">{{L.kinship.searchBtn}}</button>
+    </view>
+    <view wx:if="{{searchHit}}" class="res-row">
+      <view class="res-k">{{L.kinship.searchHit}}</view>
+      <view class="res-v">{{searchHit}}</view>
+    </view>
+  </view>
+
+</view>

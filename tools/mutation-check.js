@@ -3333,10 +3333,10 @@ const MUTATIONS = [
     //   **不是**靠 A1 / DoD 110⑨ 守卫抓到的 → 目标守卫被删掉或写坏时，这条变异照样「被抓到」
     //   → 闸门照样绿 = **对该守卫没有区分力的假绿**（实测：r43 权威轮就是这样混进去的）。
     //   → 改成「删 beads + 删 photo 的尾逗号」→ JSON 仍然合法 → 只剩守卫能抓到它。
-    // ⚠️ **r45 更新锚点**：后面新增了 `pages/kit/devtool` → 尾项变了
-    //   → from 必须带上 devtool 那一行，to 也要把 devtool 留在末尾（JSON 仍合法）。
-    from: "    \"pages/kit/photo\",\n    \"pages/kit/beads\",\n    \"pages/kit/devtool\",\n    \"pages/kit/qrcode\"\n",
-    to:   "    \"pages/kit/photo\",\n    \"pages/kit/devtool\",\n    \"pages/kit/qrcode\"\n"
+    // ⚠️ **r47 更新锚点**：后面新增了 `pages/kit/kinship` → 尾项又变了
+    //   → from 必须带上 kinship 那一行，to 也要把 kinship 留在末尾（JSON 仍合法）。
+    from: "    \"pages/kit/photo\",\n    \"pages/kit/beads\",\n    \"pages/kit/devtool\",\n    \"pages/kit/qrcode\",\n    \"pages/kit/kinship\"\n",
+    to:   "    \"pages/kit/photo\",\n    \"pages/kit/devtool\",\n    \"pages/kit/qrcode\",\n    \"pages/kit/kinship\"\n"
   },
   {
     id: "M413",
@@ -3619,8 +3619,9 @@ const MUTATIONS = [
     // ⚠️ **归属核对**：自检 DoD 111① + 第四闸 DoD 111⑨（A1 也会红）
     // ⚠️ **必须连前一项的尾逗号一起删** —— 否则 JSON 非法 → 闸门靠**崩溃**抓到
     //   → 对目标守卫零区分力 = 假绿（r44 已把这类单列成「变异坏了」账）
-    from: "    \"pages/kit/beads\",\n    \"pages/kit/devtool\",\n    \"pages/kit/qrcode\"\n",
-    to:   "    \"pages/kit/beads\",\n    \"pages/kit/qrcode\"\n"
+    // ⚠️ **r47 更新锚点**：后面新增了 `pages/kit/kinship` → 尾项变了（JSON 仍合法）
+    from: "    \"pages/kit/beads\",\n    \"pages/kit/devtool\",\n    \"pages/kit/qrcode\",\n    \"pages/kit/kinship\"\n",
+    to:   "    \"pages/kit/beads\",\n    \"pages/kit/qrcode\",\n    \"pages/kit/kinship\"\n"
   },
   {
     id: "M444",
@@ -3764,8 +3765,8 @@ const MUTATIONS = [
     id: "M462",
     desc: "app.json **删掉二维码页路由** → 目录项点进去就是「页面不存在」",
     file: "miniprogram/app.json",
-    from: "    \"pages/kit/devtool\",\n    \"pages/kit/qrcode\"\n",
-    to:   "    \"pages/kit/devtool\"\n"
+    from: "    \"pages/kit/devtool\",\n    \"pages/kit/qrcode\",\n    \"pages/kit/kinship\"\n",
+    to:   "    \"pages/kit/devtool\",\n    \"pages/kit/kinship\"\n"
   },
   {
     id: "M463",
@@ -3822,6 +3823,316 @@ const MUTATIONS = [
     file: "miniprogram/pages/kit/qrcode.js",
     from: "      this.setData({ hasQr: false, err: this.errText(r.err), info: \"\" });",
     to:   "      this.setData({ hasQr: false, err: r.err, info: \"\" });   // 变异：直接显示错误码"
+  },
+  {
+    id: "M471",
+    desc: "L1 的「外」标记规则被改坏（直系祖先只取前两环）→ 曾祖父/曾外祖父/外曾祖父/外曾外祖父**全都塌成祖辈**（曾祖辈算错 = 界面说谎）",
+    file: "miniprogram/utils/kit.js",
+    // ⚠️ **归属核对**：见 desc 后半句 → 对应的那条守卫会红
+    from: "  return \"K.ANC_\" + ups.join(\"\").toUpperCase();",
+    to:   "  return \"K.ANC_\" + ups.slice(0, 2).join(\"\").toUpperCase();   // 变异：曾祖辈塌成祖辈"
+  },
+  {
+    id: "M472",
+    desc: "L1 的**归并规则**被改坏（[长辈, 兄弟姐妹, 长辈] 不再归并成直系祖辈）→ 「爸爸的哥哥的妈妈」算成「伯奶奶」而不是「奶奶」",
+    file: "miniprogram/utils/kit.js",
+    // ⚠️ **归属核对**：见 desc 后半句 → 对应的那条守卫会红
+    from: "        const ups = [a0, a2];",
+    to:   "        const ups = [a0, a1, a2];   // 变异：不再归并（兄弟姐妹这一环留着）"
+  },
+  {
+    id: "M473",
+    desc: "L1 把**姑系**（父亲的姐妹）算成了舅系 → 父亲的姐姐被叫成「舅舅」（叫错人 = 界面说谎）",
+    file: "miniprogram/utils/kit.js",
+    // ⚠️ **归属核对**：见 desc 后半句 → 对应的那条守卫会红
+    from: "  if (line === \"gu\") return [\"K.PAT_AUNT\"];",
+    to:   "  if (line === \"gu\") return [\"K.JIU_UNCLE\"];   // 变异：姑系当成舅系"
+  },
+  {
+    id: "M474",
+    desc: "L1 把**姑表**当成**堂表** → 父亲的姐妹的孩子被叫成「堂哥」（堂 = 父亲的兄弟的孩子；叫错 = 界面说谎）",
+    file: "miniprogram/utils/kit.js",
+    // ⚠️ **归属核对**：见 desc 后半句 → 对应的那条守卫会红
+    from: "  const pre = line === \"pat\" ? \"K.C_PAT\" : line === \"gu\" ? \"K.C_GU\" : line === \"jiu\" ? \"K.C_JIU\" : \"K.C_YI\";",
+    to:   "  const pre = line === \"pat\" ? \"K.C_PAT\" : line === \"gu\" ? \"K.C_PAT\" : line === \"jiu\" ? \"K.C_JIU\" : \"K.C_YI\";   // 变异：姑表当成堂表"
+  },
+  {
+    id: "M475",
+    desc: "L1 的**反向称呼**没把性别换成我方 → 「我的姐姐」的反向答成「姐姐/妹妹」而不是「弟弟/妹妹」（叫错人 = 界面说谎）",
+    file: "miniprogram/utils/kit.js",
+    // ⚠️ **归属核对**：见 desc 后半句 → 对应的那条守卫会红
+    from: "        : [{ gen:0, line:\"self\", sub:\"sib\", sex: me, ord: invOrd(desc.ord) }];",
+    to:   "        : [{ gen:0, line:\"self\", sub:\"sib\", sex: desc.sex, ord: invOrd(desc.ord) }];   // 变异：性别没换成我方"
+  },
+  {
+    id: "M476",
+    desc: "L1 的**反向称呼**只算主答案那一档（长幼未知时不列全）→ 「兄弟」的反向只答「弟弟」，漏掉「哥哥」（漏解 = 界面说谎）",
+    file: "miniprogram/utils/kit.js",
+    // ⚠️ **归属核对**：见 desc 后半句 → 对应的那条守卫会红
+    from: "      return desc.ord === null\n        ? [{ gen:0, line:\"self\", sub:\"sib\", sex: me, ord:\"y\" },\n           { gen:0, line:\"self\", sub:\"sib\", sex: me, ord:\"e\" }]\n        : [{ gen:0, line:\"self\", sub:\"sib\", sex: me, ord: invOrd(desc.ord) }];",
+    to:   "      return desc.ord === null\n        ? [{ gen:0, line:\"self\", sub:\"sib\", sex: me, ord:\"y\" }]\n        : [{ gen:0, line:\"self\", sub:\"sib\", sex: me, ord: invOrd(desc.ord) }];   // 变异：只算主答案那一档"
+  },
+  {
+    id: "M477",
+    desc: "L1 给**曾祖辈的反向**编了一个答案（两份独立实现在「外」挂「曾」前还是后互相矛盾 → 本轮明确不猜）→ 编一个就是界面说谎",
+    file: "miniprogram/utils/kit.js",
+    // ⚠️ **归属核对**：见 desc 后半句 → 对应的那条守卫会红
+    from: "      return null; // 曾祖辈：反向**本轮不支持**（两份独立实现对「外」挂在「曾」前还是后互相矛盾 → 如实留空，不猜）",
+    to:   "      return [{ gen:-1, line:\"self\", sub:\"child\", sex: me, ord:null }];   // 变异：给曾祖辈编了一个反向答案"
+  },
+  {
+    id: "M478",
+    desc: "L1 把**关系链深度上限**从 4 放宽到 6 → 算不出来的关系链不再报错（超深度硬算 = 算出来的名字是错的）",
+    file: "miniprogram/utils/kit.js",
+    // ⚠️ **归属核对**：见 desc 后半句 → 对应的那条守卫会红
+    from: "const KIN_MAX_DEPTH = 4;",
+    to:   "const KIN_MAX_DEPTH = 6;   // 变异：偷偷放宽深度上限"
+  },
+  {
+    id: "M479",
+    desc: "L1 把**不认识的关系**错报成「关系格式不对」→ 用户看到的原因跟真实原因不符（诊断失真）",
+    file: "miniprogram/utils/kit.js",
+    // ⚠️ **归属核对**：见 desc 后半句 → 对应的那条守卫会红
+    from: "    if (!KIN_ATOMS[chain[i]]) return { ok:false, err:KIN_ERR.E_KIN_ATOM };",
+    to:   "    if (!KIN_ATOMS[chain[i]]) return { ok:false, err:KIN_ERR.E_KIN_CHAIN };   // 变异：错误码错报"
+  },
+  {
+    id: "M480",
+    desc: "词表把「伯父」改成「伯伯」→ 界面显示的称呼与词条 id 不符（同一个 id 两套中文 = 两套真相）",
+    file: "miniprogram/i18n/kinship-data.js",
+    // ⚠️ **归属核对**：见 desc 后半句 → 对应的那条守卫会红
+    from: "  \"K.PAT_UNCLE_E\": \"伯父\",",
+    to:   "  \"K.PAT_UNCLE_E\": \"伯伯\",   // 变异：改了词条的中文"
+  },
+  {
+    id: "M481",
+    desc: "词表**少一条**词条（K.PAT_AUNT）→ 那个称谓渲染成空白（L1 明明算得出来，界面却什么都没有）",
+    file: "miniprogram/i18n/kinship-data.js",
+    // ⚠️ **归属核对**：见 desc 后半句 → 对应的那条守卫会红
+    from: "  \"K.PAT_AUNT\": \"姑姑\",\n",
+    to:   ""
+  },
+  {
+    id: "M482",
+    desc: "别名**撞上正式词条**（别名「伯父」= 正式词条「伯父」）→ 反查会命中两个 id → 结果打架",
+    file: "miniprogram/i18n/kinship-data.js",
+    // ⚠️ **归属核对**：见 desc 后半句 → 对应的那条守卫会红
+    // ⚠️ **r47 变异闸首跑漏网的就是它**（504/505 抓到）→ 查出**守卫本身恒真**：
+    //   守卫原写成「拿别名键去查 `terms`（它以**词条 id** 为键）」→ 必然查不到 → 恒真。
+    //   → 守卫已改成同口径（比 `Object.values(terms)`）→ **这条变异现在能把它打红**。
+    from: "  \"伯伯\": \"K.PAT_UNCLE_E\", \"伯\": \"K.PAT_UNCLE_E\",",
+    to:   "  \"伯父\": \"K.PAT_UNCLE_E\", \"伯\": \"K.PAT_UNCLE_E\",   // 变异：别名撞名"
+  },
+  {
+    id: "M483",
+    desc: "亲戚关系页把**错误码直接当文案显示**（不翻成 i18n）→ 用户看到 E_KIN_UNSUPPORTED 这种机器码",
+    file: "miniprogram/pages/kit/kinship.js",
+    // ⚠️ **归属核对**：见 desc 后半句 → 对应的那条守卫会红
+    from: "        err: L.kinship.err[res.err] || L.kinship.errUnsupported,",
+    to:   "        err: res.err,   // 变异：直接显示错误码"
+  },
+  {
+    id: "M484",
+    desc: "亲戚关系页**硬编码词条 id**（绕过 L1）→ 改 L1 的词表时这一条不跟着变 → 界面说谎",
+    file: "miniprogram/pages/kit/kinship.js",
+    // ⚠️ **归属核对**：见 desc 后半句 → 对应的那条守卫会红
+    from: "    const terms = res.termIds.map(function(id){ return L.kinship.terms[id]; }).filter(Boolean);",
+    to:   "    const terms = [\"K.FATHER\"];   // 变异：硬编码词条 id"
+  },
+  {
+    id: "M485",
+    desc: "按称呼反查**不走 L1 的规范链**（页面自己编）→ 反查出来的链与 L1 的口径不一致 → 两套真相",
+    file: "miniprogram/pages/kit/kinship.js",
+    // ⚠️ **归属核对**：见 desc 后半句 → 对应的那条守卫会红
+    from: "    const chainStr = kit.kinshipChainOfTerm(termId);",
+    to:   "    const chainStr = \"f,ob\";   // 变异：页面自己编链"
+  },
+  {
+    id: "M486",
+    desc: "亲戚关系页**删掉了「反向不支持」的出口** → 曾祖辈那层的反向是空白（空白 = 界面说谎）",
+    file: "miniprogram/pages/kit/kinship.wxml",
+    // ⚠️ **归属核对**：见 desc 后半句 → 对应的那条守卫会红
+    from: "        <view wx:if=\"{{reverseNone}}\" class=\"hint\">{{L.kinship.reverseNone}}</view>\n",
+    to:   ""
+  },
+  {
+    id: "M487",
+    desc: "目录项「亲戚关系」的 **mode 写错**（kin → kins）→ 目录页点进去落到错误的子工具",
+    file: "miniprogram/utils/kit.js",
+    // ⚠️ **归属核对**：见 desc 后半句 → 对应的那条守卫会红
+    from: "  { id:\"kinship\",   cat:\"other\",   route:\"kinship\", mode:\"kin\",       status:\"live\" }",
+    to:   "  { id:\"kinship\",   cat:\"other\",   route:\"kinship\", mode:\"kins\",      status:\"live\" }"
+  },
+  {
+    id: "M488",
+    desc: "app.json **删掉亲戚关系页路由** → 目录项点进去就是「页面不存在」",
+    file: "miniprogram/app.json",
+    // ⚠️ **归属核对**：自检 DoD 113① + 第四闸 DoD 113⑨（A1 也会红）
+    from: "    \"pages/kit/qrcode\",\n    \"pages/kit/kinship\"\n",
+    to:   "    \"pages/kit/qrcode\"\n"
+  },
+  {
+    id: "M489",
+    desc: "L1 的反向**丢掉了中间那代的长幼**（baseOrd 不带）→ 「哥哥的儿子」的反向退回「伯父+叔叔」两个都列 → **多列了一个不可能的那个**（r47 实测踩到：裁判给的是「叔叔」）",
+    file: "miniprogram/utils/kit.js",
+    // ⚠️ **归属核对**：L1「反向**不许多列一个不可能的那个**」→ 那条专测会红
+    from: "               sex: KIN_ATOMS[a1].sex, ord:null, baseOrd: sib.ord };",
+    to:   "               sex: KIN_ATOMS[a1].sex, ord:null };   // 变异：丢掉了中间那代的长幼"
+  },
+  {
+    id: "M490",
+    desc: "L1 的反向**性别维度没收拢**（我是女的时，侄子仍叫我「叔叔」）→ 叫错辈分 = 界面说谎（正确是「姑姑」）",
+    file: "miniprogram/utils/kit.js",
+    // ⚠️ **归属核对**：L1「反向**不许多列一个不可能的那个**」→ 「我是女的 → 侄子叫我姑姑」那行会红
+    from: "        if (me === 0) return [{ gen:1, line:\"pat\", sub:\"collateral\", sex:0, ord:null }];",
+    to:   "        if (me === 0) return [{ gen:1, line:\"pat\", sub:\"collateral\", sex:1, ord:null }];   // 变异：性别维度没收拢"
+  },
+  {
+    id: "M491",
+    desc: "L1 的反向**外甥辈的性别维度没收拢**（我是女的时，外甥仍叫我「舅舅」）→ 叫错辈分 = 界面说谎（正确是「姨妈」）",
+    file: "miniprogram/utils/kit.js",
+    // ⚠️ **归属核对**：L1「反向**不许多列一个不可能的那个**」→ 「我是女的 → 外甥叫我姨妈」那行会红
+    from: "      if (me === 0) return [{ gen:1, line:\"yi\", sub:\"collateral\", sex:0, ord:null }];",
+    to:   "      if (me === 0) return [{ gen:1, line:\"jiu\", sub:\"collateral\", sex:1, ord:null }];   // 变异：性别维度没收拢"
+  },
+  {
+    id: "M492",
+    desc: "L1 的反向**性别未知时只列一档** → 漏解（我可能是女的 → 「姑姑」这一档没了）",
+    file: "miniprogram/utils/kit.js",
+    // ⚠️ **归属核对**：L1 反向表 `["ob","s"], -1` 那条用例会红
+    from: "          { gen:1, line:\"pat\", sub:\"collateral\", sex:0, ord:null }\n        ];",
+    to:   "        ];   // 变异：性别未知时漏掉了一档"
+  },
+  {
+    id: "M493",
+    desc: "L1 的反向**长幼没取反**（哥哥的儿子被叫成「伯父」）→ 长幼取反是规格的一部分（中间那代是哥哥 → 我是小的 → 叔叔）",
+    file: "miniprogram/utils/kit.js",
+    // ⚠️ **归属核对**：L1「反向**不许多列一个不可能的那个**」→ 「哥哥的儿子只可能叫我叔叔」那行会红
+    from: "        const patOrd = desc.baseOrd ? invOrd(desc.baseOrd) : null;",
+    to:   "        const patOrd = desc.baseOrd ? desc.baseOrd : null;   // 变异：长幼没取反"
+  },
+  {
+    id: "M494",
+    desc: "L1 的**兄弟姐妹反向**在「性别未知」时塌回女性那一档 → 只给「妹妹+姐姐」，漏掉「弟弟+哥哥」= 漏解（裁判实测：应给四档）",
+    file: "miniprogram/utils/kit.js",
+    // ⚠️ **归属核对**：L1 反向表 `["xb"], -1` 那条用例会红
+    from: "  if (sex === 0) return female;\n  return male.concat(female);",
+    to:   "  if (sex === 0) return female;\n  return female;   // 变异：性别未知塌回女性档"
+  },
+  {
+    id: "M495",
+    desc: "L1 的**表兄弟姐妹反向**在「性别未知」时塌回女性那一档 → 漏掉男性那一档 = 漏解",
+    file: "miniprogram/utils/kit.js",
+    // ⚠️ **归属核对**：L1 反向表 `[\"f\",\"xb\",\"s\"], -1` 那条用例会红
+    from: "  if (sex === 0) return one(\"F\");\n  return one(\"M\").concat(one(\"F\"));",
+    to:   "  if (sex === 0) return one(\"F\");\n  return one(\"F\");   // 变异：性别未知塌回女性档"
+  },
+  {
+    id: "M496",
+    desc: "L1 的**姻亲兄弟姐妹反向**在「性别未知」时只给一套 → 漏掉「小姑子/大姑子」那一套 = 漏解",
+    file: "miniprogram/utils/kit.js",
+    // ⚠️ **归属核对**：L1 反向表 `[\"xb\",\"w\"], -1` 那条用例会红
+    from: "      const pick = function(m, f){ return fem ? f : (unk ? m.concat(f) : m); };",
+    to:   "      const pick = function(m, f){ return fem ? f : m; };   // 变异：性别未知只给一套"
+  },
+  {
+    id: "M497",
+    desc: "L1 **去掉了「词表里没有这个称呼 → 如实报错」的守卫** → 「爸爸的爸爸的爸爸的爸爸」算得出 id `K.ANC_FFFF` 但词表里没有 → **页面渲染成一片空白**（比报错更糟）",
+    file: "miniprogram/utils/kit.js",
+    // ⚠️ **归属核对**：L1「**算得出 id ≠ 算得出称呼**」那条**穷举不变量**测试会红
+    from: "    if (KIN_ROLE_CHAINS[termIds[i]] === undefined) return { ok:false, err:KIN_ERR.E_KIN_UNSUPPORTED };",
+    to:   "    if (false) return { ok:false, err:KIN_ERR.E_KIN_UNSUPPORTED };   // 变异：去掉「词表缺 → 报错」守卫"
+  },
+  {
+    id: "M498",
+    desc: "L1 的「词表缺 → 报错」判据**用 falsy 代替「键不存在」** → 「自己」（`K.SELF`）的规范链是**空串** → 空链与「兄弟姐妹的兄弟姐妹」被**误报成算不了**（r47 实测踩过：原型侧跟着一起错 → 对拍照样绿）",
+    file: "miniprogram/utils/kit.js",
+    // ⚠️ **归属核对**：L1 单测「空链必须仍算得出自己」那行会红
+    from: "    // ⚠️ **必须判「键不存在」，不能判「值为假」** —— 「自己」（`K.SELF`）的规范链是**空串**\n    //   → 用 falsy 判断会把**自己**误判成「词表里没有」→ 空链 /「兄弟姐妹的兄弟姐妹」被误报算不了。\n    if (KIN_ROLE_CHAINS[termIds[i]] === undefined) return { ok:false, err:KIN_ERR.E_KIN_UNSUPPORTED };",
+    to:   "    // 变异：用 falsy 代替「键不存在」\n    if (!KIN_ROLE_CHAINS[termIds[i]]) return { ok:false, err:KIN_ERR.E_KIN_UNSUPPORTED };"
+  },
+  {
+    id: "M499",
+    desc: "L1 的**「链必须被完整消费」检查被删**（旁系长辈的配偶分支）→ 「爸爸的哥哥的老婆的父亲」这种长链**只答前缀** → 用户叠了 4 层，拿到的是 3 层的称呼 = **界面说谎**",
+    file: "miniprogram/utils/kit.js",
+    // ⚠️ **归属核对**：L1「**长链不许被静默截断**」→ 那条专测会红
+    from: "        //   链更长时**不许只答前缀**（那等于给了一个不对应的称呼 = 界面说谎）→ 如实算不了。\n        if (c.length > 3) return null;",
+    to:   "        // 变异：删掉了「链必须被完整消费」的检查 → 长链只答前缀"
+  },
+  {
+    id: "M500",
+    desc: "L1 的**「链必须被完整消费」检查被删**（表兄弟姐妹分支）→ 「爸爸的哥哥的儿子的父亲」**只答前缀**（答成「堂哥」而不是「伯父」）= 界面说谎",
+    file: "miniprogram/utils/kit.js",
+    // ⚠️ **归属核对**：L1「长链不许被静默截断」→ 那条专测会红
+    from: "        // ⚠️ **链必须被完整消费**（同上）：本分支只认 3 段（up, sibling, down）\n        if (c.length > 3) return null;",
+    to:   "        // 变异：删掉了「链必须被完整消费」的检查"
+  },
+  {
+    id: "M501",
+    desc: "L1 的**「链必须被完整消费」检查被删**（侄 / 外甥分支）→ 「哥哥→儿子→父亲」**只答前缀**（答成「侄子」）= 界面说谎（r47 实测：修复前 864/932 条长度 3 的链都这样）",
+    file: "miniprogram/utils/kit.js",
+    // ⚠️ **归属核对**：L1「长链不许被静默截断」→ 那条专测会红
+    from: "      //   更长的链**不许只答前缀**（「哥哥→儿子→父亲」答成「侄子」= 给了一个不对应的称呼 = 界面说谎）。\n      if (rest.length > 1) return null;",
+    to:   "      // 变异：删掉了「链必须被完整消费」的检查 → 长链只答前缀"
+  },
+  {
+    id: "M502",
+    desc: "L1 的**「链必须被完整消费」检查被删**（兄弟姐妹的配偶分支）→「哥哥的老婆的父亲」**只答前缀**（答成「嫂子」）= 界面说谎",
+    file: "miniprogram/utils/kit.js",
+    // ⚠️ **归属核对**：L1「长链不许被静默截断」→ 那条专测会红
+    from: "      // ⚠️ **链必须被完整消费**（同上）：本分支只认 2 段（sibling, spouse）\n      if (rest.length > 1) return null;",
+    to:   "      // 变异：删掉了「链必须被完整消费」的检查"
+  },
+  {
+    id: "M503",
+    desc: "L1 的**「链必须被完整消费」检查被删**（兄弟姐妹的兄弟姐妹分支）→「哥哥的哥哥的爸爸」**只答前缀** = 界面说谎",
+    file: "miniprogram/utils/kit.js",
+    // ⚠️ **归属核对**：L1「长链不许被静默截断」→ 那条专测会红
+    from: "      // ⚠️ **链必须被完整消费**（同上）：本分支只认 2 段（sibling, sibling）\n      if (rest.length > 1) return null;",
+    to:   "      // 变异：删掉了「链必须被完整消费」的检查"
+  },
+  {
+    id: "M504",
+    desc: "L1 的**「链必须被完整消费」检查被删**（孙子 / 孙女分支）→「儿子→儿子→父亲」**只答前缀**（答成「孙子」）= 界面说谎",
+    file: "miniprogram/utils/kit.js",
+    // ⚠️ **归属核对**：L1「长链不许被静默截断」→ 那条专测会红
+    from: "      // ⚠️ **链必须被完整消费**（r47 实测踩到）：本分支只认 2 段（down, down）\n      if (rest.length > 1) return null;",
+    to:   "      // 变异：删掉了「链必须被完整消费」的检查"
+  },
+  {
+    id: "M505",
+    desc: "L1 的**「链必须被完整消费」检查被删**（儿媳 / 女婿分支）→「儿子→儿媳→父亲」**只答前缀** = 界面说谎",
+    file: "miniprogram/utils/kit.js",
+    // ⚠️ **归属核对**：L1「长链不许被静默截断」→ 那条专测会红
+    from: "      // ⚠️ **链必须被完整消费**（同上）：本分支只认 2 段（down, spouse）\n      if (rest.length > 1) return null;",
+    to:   "      // 变异：删掉了「链必须被完整消费」的检查"
+  },
+  {
+    id: "M506",
+    desc: "L1 的**「链必须被完整消费」检查被删**（公公 / 岳父分支）→「丈夫→父亲→父亲」**只答前缀**（答成「公公」而不是「爷爷」）= 界面说谎",
+    file: "miniprogram/utils/kit.js",
+    // ⚠️ **归属核对**：L1「长链不许被静默截断」→ 那条专测会红
+    from: "      // ⚠️ **链必须被完整消费**（同上）：本分支只认 2 段（spouse, up）\n      if (rest.length > 1) return null;",
+    to:   "      // 变异：删掉了「链必须被完整消费」的检查"
+  },
+  {
+    id: "M507",
+    desc: "别名**撞上正式词条**且**指向另一个 id**（别名「伯母」→ K.PAT_UNCLE_E，而正式词条「伯母」= K.PAT_UNCLE_W_E）→ 反查「伯母」时**别名先命中** → 给出**伯父**的关系 = **界面说谎**（这条比 M482 更危险：M482 撞的是同一个 id，只是冗余）",
+    file: "miniprogram/i18n/kinship-data.js",
+    // ⚠️ **归属核对**：L1 单测 + 第四闸的「别名不得与正式词条撞名」→ 那两条会红
+    // ⚠️ **口径**：判据必须是「别名键 ∈ 词条的**中文**」——
+    //   写成「别名键 ∈ `terms` 的**键**」就恒真（terms 以词条 id 为键）→ M482 首跑就是这么漏网的。
+    from: "  \"伯伯\": \"K.PAT_UNCLE_E\", \"伯\": \"K.PAT_UNCLE_E\",",
+    to:   "  \"伯母\": \"K.PAT_UNCLE_E\", \"伯\": \"K.PAT_UNCLE_E\",   // 变异：别名撞名且指向另一个 id"
+  },
+  {
+    id: "M508",
+    desc: "别名**指向一个不存在的词条 id**（「伯伯」→ K.PAT_UNCLE_X）→ 反查「伯伯」拿到空链 → 界面**查不出结果**",
+    file: "miniprogram/i18n/kinship-data.js",
+    // ⚠️ **归属核对**：L1 单测 + 第四闸的「别名指向的词条 id 必须存在」→ 那两条会红
+    // ⚠️ **这条守卫生来就没有专属变异**（r47 新写的守卫却没被钉住）→ 本轮补上。
+    from: "  \"伯伯\": \"K.PAT_UNCLE_E\", \"伯\": \"K.PAT_UNCLE_E\",",
+    to:   "  \"伯伯\": \"K.PAT_UNCLE_X\", \"伯\": \"K.PAT_UNCLE_E\",   // 变异：别名指向不存在的 id"
   }
 ];
 

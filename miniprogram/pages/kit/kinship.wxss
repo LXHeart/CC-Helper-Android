@@ -1,0 +1,54 @@
+/* P8 百宝箱 · 亲戚关系计算器页 */
+
+/* 性别 / 关系选项的 chip */
+.chip{
+  /* ⚠️ **热区 ≥ 44×44**（PRD DoD 39 / §8.2）：**显式声明** `height:88rpx` ——
+   *    不声明的话渲染高度只有「字号 + 内边距」≈29px，而闸门只查**声明值**（查不到 → 假绿）。 */
+  height:88rpx; line-height:88rpx;
+  padding:0 24rpx; margin:0 16rpx 16rpx 0;
+  border:2rpx solid #789686; border-radius:16rpx; background:#FFFFFF;
+  font-size:28rpx; color:#1F2D26;
+}
+.chip-on{ background:#E8F1EA; border-color:#4E7A63; font-weight:600; }
+
+.sex-row{ display:flex; flex-wrap:wrap; flex:1; justify-content:flex-end; }
+.steps{ display:flex; flex-wrap:wrap; margin-top:8rpx; }
+
+/* 已叠的关系链（点一项删掉） */
+.chain{ display:flex; flex-wrap:wrap; margin-top:8rpx; }
+.chain-item{
+  height:88rpx; line-height:88rpx;
+  padding:0 20rpx; margin:0 16rpx 16rpx 0;
+  border-radius:16rpx; background:#E8F1EA;
+  display:flex; align-items:center;
+}
+.chain-label{ font-size:28rpx; color:#1F2D26; }
+.chain-x{ font-size:30rpx; color:#5E6E65; margin-left:12rpx; }
+
+.row{ display:flex; align-items:center; justify-content:space-between; padding:20rpx 0; }
+.label{ font-size:28rpx; color:#3E5148; flex:0 0 auto; margin-right:24rpx; }
+.hint{ font-size:24rpx; color:#5E6E65; margin-top:16rpx; }
+
+.ops{ display:flex; }
+.ops .mini{ margin-left:16rpx; }
+
+/* 结果行 */
+.res-row{ padding:16rpx 0; border-top:2rpx solid #EEF2EF; }
+.res-k{ font-size:26rpx; color:#5E6E65; margin-bottom:8rpx; }
+.res-v{ font-size:32rpx; color:#1F2D26; }
+.term-list{ display:flex; flex-wrap:wrap; }
+.term{
+  font-size:34rpx; color:#1F2D26; font-weight:600;
+  margin:0 24rpx 8rpx 0;
+}
+
+.err-box{ margin-top:8rpx; padding:20rpx 24rpx; border-radius:16rpx; background:#FDECEA; }
+.err-t{ font-size:26rpx; color:#B3261E; }
+
+/* 反查输入框 */
+.ipt{
+  flex:1; height:88rpx; box-sizing:border-box;
+  font-size:28rpx; color:#1F2D26;
+  padding:0 20rpx; border:2rpx solid #789686; border-radius:16rpx; background:#FFFFFF;
+}
+.search-btn{ margin-left:16rpx; flex:0 0 auto; }

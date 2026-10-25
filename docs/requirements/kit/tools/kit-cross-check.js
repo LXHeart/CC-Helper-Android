@@ -663,9 +663,165 @@ for (let i = 0; i < 40; i++){
   qrCompare("随机 " + i + "（" + len + " 字节）/ M", s, "M");
 }
 
+// —— ⑬ 亲戚关系（二期第六批 · r47）——
+// ⚠️ **对拍必须真的 require 小程序端那份**（仓库既定做法：原型侧断言脚本跨目录读小程序端 L1 做对账）。
+// ⚠️ **逐条列出不一致的链**（不只给个数）→ 让人能直接照着改。
+// ⚠️ **失败也要比**（只比成功路径 = 漏掉一半判据）：不认识的关系 / 超深 / 算不了 → **比 err**。
+const KIN_DATA = require(path.join(ROOT, "miniprogram", "i18n", "kinship-data.js"));
+
+const kinDiffs = [];
+let kinGroups = 0, kinSame = 0;
+const kinSexText = (s) => (s === 1 ? "男" : s === 0 ? "女" : "不限");
+/** 比一条链：**成功与否 + 错误码 + 词条 + 反向词条** 四项都要一样。 */
+function kinCmp(chain, mySex){
+  const a = P.kinshipResolve(chain, { mySex: mySex });
+  const b = K.kinshipResolve(chain, { mySex: mySex });
+  const pick = (r) => JSON.stringify({
+    ok: r.ok, err: r.err || null,
+    termIds: r.termIds || null, reverseIds: r.reverseIds || null,
+    reverseOk: !!r.reverseOk
+  });
+  kinGroups++;
+  const sa = pick(a), sb = pick(b);
+  if (sa === sb){ kinSame++; return; }
+  kinDiffs.push("「" + chain + "」（我" + kinSexText(mySex) + "）：原型 " + sa + " ≠ 实现 " + sb);
+  eq("kinshipResolve 「" + chain + "」（我" + kinSexText(mySex) + "）", sa, sb);
+}
+// —— ⑬-1 词表 / 常量（**中文措辞也要一致** → 词表漂了当场抓出来）——
+eq("亲戚词条表（id → 中文，75 条）", P.KIN_TERMS, KIN_DATA.terms);
+eq("原子标签表（原子 → 中文，12 条）", P.KIN_ATOM_LABELS, KIN_DATA.atoms);
+eq("词条 id → 规范链（75 条）", P.KIN_ROLE_CHAINS, K.KIN_ROLE_CHAINS);
+eq("原子表（12 条）", P.KIN_ATOMS, K.KIN_ATOMS);
+eq("亲戚错误码（比值不比名）", P.KIN_ERR, K.KIN_ERR);
+eq("亲戚深度上限", P.KIN_MAX_DEPTH, K.KIN_MAX_DEPTH);
+// —— ⑬-2 词条 id **两端一一对应**（少一条 → 渲染成空白；多一条 → 死数据）——
+eq("词条 id 集合一致", Object.keys(P.KIN_TERMS).sort(), Object.keys(KIN_DATA.terms).sort());
+eq("规范链 id 集合一致", Object.keys(P.KIN_ROLE_CHAINS).sort(), Object.keys(K.KIN_ROLE_CHAINS).sort());
+// —— ⑬-3 全量短链（**长度 1~3 的全部链** × 三种性别）——
+// ⚠️ 12³ = 1728 条 3 层链全跑 → 不抽样（抽样的对拍 = 漏检）。
+const KIN_ATOM_KEYS = Object.keys(P.KIN_ATOMS);
+const kinChains = [];
+for (const a of KIN_ATOM_KEYS){
+  kinChains.push([a]);
+  for (const b of KIN_ATOM_KEYS){
+    kinChains.push([a, b]);
+    for (const c of KIN_ATOM_KEYS) kinChains.push([a, b, c]);
+  }
+}
+for (const ch of kinChains){
+  for (const mySex of [-1, 1, 0]) kinCmp(ch.join(","), mySex);
+}
+// —— ⑬-4 四层链（曾祖辈那一层 + 归并后的祖辈）——
+const KIN_DEEP4 = [];
+for (const a of KIN_ATOM_KEYS) for (const b of KIN_ATOM_KEYS) for (const c of KIN_ATOM_KEYS){
+  KIN_DEEP4.push([a, b, c, "f"], [a, b, c, "m"], [a, b, c, "s"], [a, b, c, "d"]);
+}
+for (const ch of KIN_DEEP4) for (const mySex of [-1, 1, 0]) kinCmp(ch.join(","), mySex);
+// —— ⑬-5 错误路径（**失败也要比错误码**）——
+for (const bad of ["f,zz", "zz", "f,,f", "f,f,f,f,f", "f,f,f,f,f,f", "h,s", "f,xs,w", "ob,zz", "", " , "]){
+  for (const mySex of [-1, 1, 0]) kinCmp(bad, mySex);
+}
+for (const bad of [123, null, undefined, {}, true, ["f", 123], ["f", ""]]){
+  kinGroups++;
+  const a = P.kinshipResolve(bad, { mySex: -1 });
+  const b = K.kinshipResolve(bad, { mySex: -1 });
+  const sa = JSON.stringify({ ok: a.ok, err: a.err || null });
+  const sb = JSON.stringify({ ok: b.ok, err: b.err || null });
+  if (sa === sb) kinSame++;
+  else {
+    kinDiffs.push("入参 " + JSON.stringify(bad) + "：原型 " + sa + " ≠ 实现 " + sb);
+    eq("kinshipResolve 入参 " + JSON.stringify(bad), sa, sb);
+  }
+}
+// —— ⑬-6 词条 → 规范链（两端同一条词条必须给出同一条链）——
+for (const id of Object.keys(P.KIN_ROLE_CHAINS)){
+  eq("kinshipChainOfTerm " + id, P.kinshipChainOfTerm(id), K.kinshipChainOfTerm(id));
+}
+// —— ⑬-7 本轮补丁的**关键用例**（**期望值写死**，不抄任何一边的输出）——
+// ⚠️ 补丁 A：性别未知 → 男女两档都列。期望值来自**独立裁判 `relationship.js`（MIT）的实测输出**。
+const KIN_PATCH_A = [
+  ["xb",       -1, ["K.SIB_M_Y","K.SIB_F_Y","K.SIB_M_E","K.SIB_F_E"]],
+  ["ob",       -1, ["K.SIB_M_Y","K.SIB_F_Y"]],
+  ["f,xb,s",   -1, ["K.C_PAT_M_Y","K.C_PAT_F_Y","K.C_PAT_M_E","K.C_PAT_F_E"]],
+  ["xb,w",     -1, ["K.IW_SIB_M_E","K.IW_SIB_M_Y","K.IW_SIB_M_E_F","K.IW_SIB_M_Y_F"]],
+  ["os,s",     -1, ["K.JIU_UNCLE","K.YI_AUNT"]]
+];
+KIN_PATCH_A.forEach(([chain, mySex, want]) => {
+  eq("补丁 A（性别未知两档都列）「" + chain + "」· 原型", P.kinshipResolve(chain, { mySex: mySex }).reverseIds, want);
+  eq("补丁 A（性别未知两档都列）「" + chain + "」· 实现", K.kinshipResolve(chain, { mySex: mySex }).reverseIds, want);
+});
+// ⚠️ 补丁 B：4 层直系祖先 → **如实报错**（不是「算得出 id 但没词」→ 界面一片空白）。
+eq("补丁 B（4 层直系祖先）· 原型", P.kinshipResolve("f,f,f,f").err, "E_KIN_UNSUPPORTED");
+eq("补丁 B（4 层直系祖先）· 实现", K.kinshipResolve("f,f,f,f").err, "E_KIN_UNSUPPORTED");
+eq("补丁 B（4 层直系祖先）· 原型 ok=false", P.kinshipResolve("f,f,f,f").ok, false);
+eq("补丁 B（4 层直系祖先）· 实现 ok=false", K.kinshipResolve("f,f,f,f").ok, false);
+// ⚠️ **归并后 ≤3 层直系的必须照常算得出**（别把「层数多」和「层数深」搞混）——
+eq("补丁 B（归并后 3 层直系）· 原型", P.kinshipResolve("f,ob,m,f").termIds, ["K.ANC_FMF"]);
+eq("补丁 B（归并后 3 层直系）· 实现", K.kinshipResolve("f,ob,m,f").termIds, ["K.ANC_FMF"]);
+eq("5 层 → 两侧都 E_KIN_DEPTH · 原型", P.kinshipResolve("f,f,f,f,f").err, "E_KIN_DEPTH");
+eq("5 层 → 两侧都 E_KIN_DEPTH · 实现", K.kinshipResolve("f,f,f,f,f").err, "E_KIN_DEPTH");
+// —— ⑬-9 **补丁 4：长链不许被静默截断**（r47 实测抓到的最严重缺陷）——
+// ⚠️ 缺陷本体：只认固定段数的分支**没检查链是否被完整消费** → 链更长时**只答前缀**
+//   → 用户叠了三层，拿到的是两层的称呼 = **界面说谎**。
+// ⚠️ **期望值写死**（不抄任何一边的输出）；两侧都要给同样的结果。
+const KIN_TRUNC_CASES = [
+  "ob,s,f", "f,ob,s,f", "s,s,f", "h,f,f", "ob,s,m", "s,s,m", "f,ob,s,m",
+  "ob,s,s", "xb,w,f", "ob,xb,f", "f,ob,w,f", "f,xb,s,f", "s,w,f"
+];
+KIN_TRUNC_CASES.forEach((chain) => {
+  eq("补丁 4（长链如实报错）「" + chain + "」· 原型", P.kinshipResolve(chain, { mySex: 1 }).err, "E_KIN_UNSUPPORTED");
+  eq("补丁 4（长链如实报错）「" + chain + "」· 实现", K.kinshipResolve(chain, { mySex: 1 }).err, "E_KIN_UNSUPPORTED");
+});
+// ⚠️ **不受此限的两条必须照常算得出**（直系祖先 / 归并 —— 它们本来就消费整条链）——
+eq("补丁 4（3 段表兄弟姐妹仍算得出）· 原型", P.kinshipResolve("f,ob,s").termIds, ["K.C_PAT_M_E","K.C_PAT_M_Y"]);
+eq("补丁 4（3 段表兄弟姐妹仍算得出）· 实现", K.kinshipResolve("f,ob,s").termIds, ["K.C_PAT_M_E","K.C_PAT_M_Y"]);
+eq("补丁 4（归并成 3 层直系仍算得出）· 原型", P.kinshipResolve("f,ob,m,f").termIds, ["K.ANC_FMF"]);
+eq("补丁 4（归并成 3 层直系仍算得出）· 实现", K.kinshipResolve("f,ob,m,f").termIds, ["K.ANC_FMF"]);
+eq("补丁 4（3 层直系祖先仍算得出）· 原型", P.kinshipResolve("f,f,f").termIds, ["K.ANC_FFF"]);
+eq("补丁 4（3 层直系祖先仍算得出）· 实现", K.kinshipResolve("f,f,f").termIds, ["K.ANC_FFF"]);
+// —— ⑬-10 **不变量（两侧各查一遍）**：可算的链的结果不得等于某个真前缀的结果 ——
+// ⚠️ **穷举长度 2~4 的全部链**（22,608 条）→ 逐条与其每个真前缀比。
+{
+  const atoms = Object.keys(P.KIN_ATOMS);
+  const all = [];
+  for (const a of atoms){
+    for (const b of atoms){
+      all.push([a, b]);
+      for (const c of atoms){
+        all.push([a, b, c]);
+        for (const d of atoms) all.push([a, b, c, d]);
+      }
+    }
+  }
+  const trunc = (fn) => {
+    const out = [];
+    for (const ch of all){
+      const full = fn(ch);
+      if (!full.ok) continue;
+      for (let k = 1; k < ch.length; k++){
+        const pre = fn(ch.slice(0, k));
+        if (!pre.ok) continue;
+        if (pre.termIds.join(",") === full.termIds.join(",")) out.push(ch.join(","));
+      }
+    }
+    return out;
+  };
+  const pv = trunc((ch) => P.kinshipResolve(ch, { mySex: 1 }));
+  const kv = trunc((ch) => K.kinshipResolve(ch, { mySex: 1 }));
+  eq("不变量：原型侧没有「结果 == 真前缀结果」的链", pv.slice(0, 5), []);
+  eq("不变量：实现侧没有「结果 == 真前缀结果」的链", kv.slice(0, 5), []);
+  eq("不变量：穷举链数 = 12²+12³+12⁴", all.length, 22608);
+}
+// —— ⑬-11 报告（**不一致逐条列出来**，不只给个数）——
+console.log("亲戚关系对拍：" + kinSame + " 组一致 / " + kinDiffs.length + " 组不一致（共 " + kinGroups + " 组）");
+if (kinDiffs.length){
+  console.log("—— 不一致的链（逐条）——");
+  kinDiffs.forEach((d) => console.log("✗ " + d));
+}
+
 console.log("对拍了 " + n + " 组");
 if (bad === 0){
-  console.log("✅ 原型与实现逐项一致（换算 / BMI / 日期 / 随机 / 图像几何 / 压缩 / 目录结构 / 证件照族 / 拼豆族 / 开发者工具族 / 二维码生成）");
+  console.log("✅ 原型与实现逐项一致（换算 / BMI / 日期 / 随机 / 图像几何 / 压缩 / 目录结构 / 证件照族 / 拼豆族 / 开发者工具族 / 二维码生成 / 亲戚关系）");
   process.exit(0);
 }
 console.log("❌ " + bad + " 处不一致 —— **两边一起改**，别只改一边");

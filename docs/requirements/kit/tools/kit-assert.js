@@ -28,21 +28,26 @@ function eq(name, got, want){
 function truthy(name, v){ if (v) pass++; else { fail++; console.log(`✗ ${name}: 期望真值，实得 ${JSON.stringify(v)}`); } }
 
 // ---- 目录表 ----
-eq("目录项 21 条（v1.0 的 10（含二维码占位）+ 二期第一批 2 + 二期第二批 2 + 二期第三批 1 + 二期第四批 6；r46 二维码由占位转上线 → 总数不变）", K.KIT_ITEMS.length, 21);
+eq("目录项 22 条（v1.0 的 10（含二维码占位）+ 二期第一批 2 + 二期第二批 2 + 二期第三批 1 + 二期第四批 6；r46 二维码由占位转上线 → 21；r47 新增亲戚关系 → 22）", K.KIT_ITEMS.length, 22);
 eq("二维码已上线（r46：占位 → live）", K.findItem("qr").status, "live");
 eq("二维码目录项的分类/路由/模式", [K.findItem("qr").cat, K.findItem("qr").route, K.findItem("qr").mode], ["other", "qrcode", "qr"]);
+eq("亲戚关系已上线（r47）", K.findItem("kinship").status, "live");
+eq("亲戚关系目录项的分类/路由/模式", [K.findItem("kinship").cat, K.findItem("kinship").route, K.findItem("kinship").mode], ["other", "kinship", "kin"]);
 eq("搜索『压缩』命中 1（**唯一指向图片压缩** —— jsonfmt 的关键词里刻意不放「压缩」）", K.searchItems("压缩").length, 1);
 eq("搜索『压缩』第一命中 = compress", K.searchItems("压缩")[0].id, "compress");
 eq("搜索『水印』命中 1", K.searchItems("水印")[0].id, "watermark");
 eq("搜索『房贷』命中 1", K.searchItems("房贷")[0].id, "mortgage");
 eq("搜索『定投』命中 1", K.searchItems("定投")[0].id, "invest");
+eq("搜索『亲戚』命中 1", K.searchItems("亲戚").length, 1);
+eq("搜索『称呼』命中 1（亲戚关系）", K.searchItems("称呼")[0].id, "kinship");
 eq("搜索无命中", K.searchItems("zzzz").length, 0);
 eq("分类 calc 共 6 项", K.searchItems("", "calc").length, 6);
 eq("分类 image 共 6 项（压缩/尺寸/水印 + 证件照 2 + 拼豆 1）", K.searchItems("", "image").length, 6);
+eq("分类 other 共 2 项（二维码 + 亲戚关系）", K.searchItems("", "other").length, 2);
 eq("推荐区 6 项", K.recommendedItems("all", 6).length, 6);
 eq("推荐区不占 planned", K.recommendedItems("all", 6).filter(i => i.status !== "live").length, 0);
 eq("每项都有关键词", K.KIT_ITEMS.filter(i => !(i.kw && i.kw.length)).length, 0);
-eq("id 唯一", new Set(K.KIT_ITEMS.map(i => i.id)).size, 21);
+eq("id 唯一", new Set(K.KIT_ITEMS.map(i => i.id)).size, 22);
 
 // ---- 单位换算（独立手算）----
 eq("1m → 100cm", K.convert(1, "length", "m", "cm"), 100);
@@ -1602,6 +1607,401 @@ eq("容量表 M（v1..v10）", K.DEV_QR_CAPACITY.M.slice(1), [14, 26, 42, 62, 84
 // —— 台面太小 → 老实返回 cell=0（画不出就别画半张）——
 eq("台面小于一个模块 → cell=0", K.devQrLayout(57, { stage: 10 }).cell, 0);
 eq("size 非法 → 全 0", K.devQrLayout(0, { stage: 300 }).span, 0);
+
+// ---- 亲戚关系（二期第六批 · r47）----
+// ⚠️ **期望值一律写死**（来自 r47 口径表 + 本轮手算）——**不抄任何一边的输出**
+//    （抄输出 = 恒真的假绿；实现错了断言也跟着错）。
+// ⚠️ 前向与反向**分开写**：反向的措辞依赖**我方性别**（1 男 / 0 女 / -1 不限）。
+/** [链, 期望词条 id 数组, 期望中文（顿号分隔，顺带钉住措辞）] */
+const KIN_FORWARD = [
+  // —— 自己 / 父母 ——
+  ["f",       ["K.FATHER"],                  "爸爸"],
+  ["m",       ["K.MOTHER"],                  "妈妈"],
+  // —— 直系祖先：**「外」标记挂在母系环节上** ——
+  ["f,f",     ["K.ANC_FF"],                  "爷爷"],
+  ["f,m",     ["K.ANC_FM"],                  "奶奶"],
+  ["m,f",     ["K.ANC_MF"],                  "外公"],
+  ["m,m",     ["K.ANC_MM"],                  "外婆"],
+  ["f,f,f",   ["K.ANC_FFF"],                 "曾祖父"],
+  ["f,f,m",   ["K.ANC_FFM"],                 "曾祖母"],
+  ["f,m,f",   ["K.ANC_FMF"],                 "曾外祖父"],
+  ["f,m,m",   ["K.ANC_FMM"],                 "曾外祖母"],
+  ["m,f,f",   ["K.ANC_MFF"],                 "外曾祖父"],
+  ["m,f,m",   ["K.ANC_MFM"],                 "外曾祖母"],
+  ["m,m,f",   ["K.ANC_MMF"],                 "外曾外祖父"],
+  ["m,m,m",   ["K.ANC_MMM"],                 "外曾外祖母"],
+  // —— 归并：同一父母的兄弟姐妹**共享父母** ——
+  ["f,ob,m",  ["K.ANC_FM"],                  "奶奶"],
+  ["f,ob,f",  ["K.ANC_FF"],                  "爷爷"],
+  ["m,ob,m",  ["K.ANC_MM"],                  "外婆"],
+  ["m,ob,f",  ["K.ANC_MF"],                  "外公"],
+  ["f,ob,m,f",["K.ANC_FMF"],                 "曾外祖父"],
+  // —— 旁系长辈（**通称优先**，不是「大舅」那种排行式方言）——
+  ["f,ob",    ["K.PAT_UNCLE_E"],             "伯父"],
+  ["f,lb",    ["K.PAT_UNCLE_Y"],             "叔叔"],
+  ["f,xb",    ["K.PAT_UNCLE_E","K.PAT_UNCLE_Y"], "伯父、叔叔"],
+  ["f,os",    ["K.PAT_AUNT"],                "姑姑"],
+  ["f,ls",    ["K.PAT_AUNT"],                "姑姑"],
+  ["f,xs",    ["K.PAT_AUNT"],                "姑姑"],
+  ["m,ob",    ["K.JIU_UNCLE"],               "舅舅"],
+  ["m,lb",    ["K.JIU_UNCLE"],               "舅舅"],
+  ["m,xb",    ["K.JIU_UNCLE"],               "舅舅"],
+  ["m,os",    ["K.YI_AUNT"],                 "姨妈"],
+  ["m,ls",    ["K.YI_AUNT"],                 "姨妈"],
+  ["m,xs",    ["K.YI_AUNT"],                 "姨妈"],
+  // —— 旁系长辈的配偶 ——
+  ["f,ob,w",  ["K.PAT_UNCLE_W_E"],           "伯母"],
+  ["f,lb,w",  ["K.PAT_UNCLE_W_Y"],           "婶婶"],
+  ["f,os,h",  ["K.GU_AUNT_H"],               "姑父"],
+  ["m,ob,w",  ["K.JIU_UNCLE_W"],             "舅妈"],
+  ["m,os,h",  ["K.YI_AUNT_H"],               "姨父"],
+  // —— 平辈 ——
+  ["ob",      ["K.SIB_M_E"],                 "哥哥"],
+  ["lb",      ["K.SIB_M_Y"],                 "弟弟"],
+  ["os",      ["K.SIB_F_E"],                 "姐姐"],
+  ["ls",      ["K.SIB_F_Y"],                 "妹妹"],
+  ["xb",      ["K.SIB_M_E","K.SIB_M_Y"],     "哥哥、弟弟"],
+  ["xs",      ["K.SIB_F_E","K.SIB_F_Y"],     "姐姐、妹妹"],
+  // —— 表兄弟姐妹（**堂 / 姑表 / 舅表 / 姨表必须分清**）——
+  ["f,xb,s",  ["K.C_PAT_M_E","K.C_PAT_M_Y"], "堂哥、堂弟"],
+  ["f,xb,d",  ["K.C_PAT_F_E","K.C_PAT_F_Y"], "堂姐、堂妹"],
+  ["f,xs,s",  ["K.C_GU_M_E","K.C_GU_M_Y"],   "姑表哥、姑表弟"],
+  ["f,xs,d",  ["K.C_GU_F_E","K.C_GU_F_Y"],   "姑表姐、姑表妹"],
+  ["m,xb,s",  ["K.C_JIU_M_E","K.C_JIU_M_Y"], "舅表哥、舅表弟"],
+  ["m,xb,d",  ["K.C_JIU_F_E","K.C_JIU_F_Y"], "舅表姐、舅表妹"],
+  ["m,xs,s",  ["K.C_YI_M_E","K.C_YI_M_Y"],   "姨表哥、姨表弟"],
+  ["m,xs,d",  ["K.C_YI_F_E","K.C_YI_F_Y"],   "姨表姐、姨表妹"],
+  // —— 晚辈 ——
+  ["s",       ["K.SON"],                     "儿子"],
+  ["d",       ["K.DAUGHTER"],                "女儿"],
+  ["xb,s",    ["K.NEPHEW"],                  "侄子"],
+  ["xb,d",    ["K.NIECE"],                   "侄女"],
+  ["xs,s",    ["K.MAT_NEPHEW"],              "外甥"],
+  ["xs,d",    ["K.MAT_NIECE"],               "外甥女"],
+  ["s,s",     ["K.GRANDSON"],                "孙子"],
+  ["s,d",     ["K.GRANDDAUGHTER"],           "孙女"],
+  ["d,s",     ["K.MAT_GRANDSON"],            "外孙"],
+  ["d,d",     ["K.MAT_GRANDDAUGHTER"],       "外孙女"],
+  // —— 姻亲 ——
+  ["h",       ["K.HUSBAND"],                 "老公"],
+  ["w",       ["K.WIFE"],                    "老婆"],
+  ["h,f",     ["K.FATHER_IN_LAW"],           "公公"],
+  ["h,m",     ["K.MOTHER_IN_LAW"],           "婆婆"],
+  ["w,f",     ["K.FATHER_IN_LAW_W"],         "岳父"],
+  ["w,m",     ["K.MOTHER_IN_LAW_W"],         "岳母"],
+  ["xb,w",    ["K.SIB_M_W_E","K.SIB_M_W_Y"], "嫂子、弟媳"],
+  ["xs,h",    ["K.SIB_F_H_E","K.SIB_F_H_Y"], "姐夫、妹夫"],
+  ["s,w",     ["K.DAUGHTER_IN_LAW"],         "儿媳"],
+  ["d,h",     ["K.SON_IN_LAW"],              "女婿"]
+];
+KIN_FORWARD.forEach(([chain, want, wantText]) => {
+  const r = K.kinshipResolve(chain, { mySex: -1 });
+  truthy("亲戚「" + chain + "」算得出", r.ok === true);
+  if (!r.ok) return;
+  eq("亲戚「" + chain + "」的词条", r.termIds, want);
+  eq("亲戚「" + chain + "」的中文",
+     r.termIds.map(id => K.KIN_TERMS[id]).filter(Boolean).join("、"), wantText);
+});
+// —— 关系链（**归并后的规范链**，页面用它拼「爸爸的哥哥」）——
+eq("关系链 f,ob,m 归并成 f,m", K.kinshipResolve("f,ob,m").chain, "f,m");
+eq("关系链 f,f 的中文", K.kinshipChainText("f,f"), "爸爸的爸爸");
+eq("关系链 f,ob 的中文", K.kinshipChainText("f,ob"), "爸爸的哥哥");
+eq("关系链 f,xb,s 的中文", K.kinshipChainText("f,xb,s"), "爸爸的兄弟的儿子");
+eq("关系链空串 → 空", K.kinshipChainText(""), "");
+eq("kinshipChainOfTerm 取得到", K.kinshipChainOfTerm("K.PAT_UNCLE_E"), "f,ob");
+eq("kinshipChainOfTerm 取不到 → 空串", K.kinshipChainOfTerm("K.NOPE"), "");
+
+/** [链, 我方性别, 期望反向词条 id 数组, 期望中文] */
+const KIN_REVERSE = [
+  // —— 我是男的（mySex=1）——
+  ["f,ob",    1, ["K.NEPHEW"],              "侄子"],
+  ["m,xb",    1, ["K.MAT_NEPHEW"],          "外甥"],
+  ["f,f",     1, ["K.GRANDSON"],            "孙子"],
+  ["m,f",     1, ["K.MAT_GRANDSON"],        "外孙"],
+  ["ob",      1, ["K.SIB_M_Y"],             "弟弟"],
+  ["f,xb,s",  1, ["K.C_PAT_M_Y","K.C_PAT_M_E"], "堂弟、堂哥"],
+  ["f,xs,s",  1, ["K.C_GU_M_Y","K.C_GU_M_E"],   "姑表弟、姑表哥"],
+  ["s",       1, ["K.FATHER"],              "爸爸"],
+  ["d",       1, ["K.FATHER"],              "爸爸"],
+  ["f",       1, ["K.SON"],                 "儿子"],
+  ["m",       1, ["K.SON"],                 "儿子"],
+  ["h,f",     1, ["K.DAUGHTER_IN_LAW"],     "儿媳"],
+  ["w,f",     1, ["K.SON_IN_LAW"],          "女婿"],
+  ["xb,w",    1, ["K.IW_SIB_M_E","K.IW_SIB_M_Y"], "小叔子、大伯子"],
+  ["xs,s",    1, ["K.JIU_UNCLE"],           "舅舅"],
+  ["os,s",    1, ["K.JIU_UNCLE"],           "舅舅"],
+  // —— **侄 / 外甥辈的反向**：按「中间那代」的长幼与**我方性别**定 ——
+  //    哥哥的儿子叫我叔叔、弟弟的儿子叫我伯父；我是女 → 姑姑；外甥辈 → 舅舅 / 姨妈。
+  ["ob,s",    1, ["K.PAT_UNCLE_Y"],         "叔叔"],
+  ["lb,s",    1, ["K.PAT_UNCLE_E"],         "伯父"],
+  ["xb,s",    1, ["K.PAT_UNCLE_E","K.PAT_UNCLE_Y"], "伯父、叔叔"],
+  ["ob,s",    0, ["K.PAT_AUNT"],            "姑姑"],
+  ["lb,s",    0, ["K.PAT_AUNT"],            "姑姑"],
+  ["xb,s",    0, ["K.PAT_AUNT"],            "姑姑"],
+  ["xb,s",   -1, ["K.PAT_UNCLE_E","K.PAT_UNCLE_Y","K.PAT_AUNT"], "伯父、叔叔、姑姑"],
+  ["xs,s",    0, ["K.YI_AUNT"],             "姨妈"],
+  ["xs,s",   -1, ["K.JIU_UNCLE","K.YI_AUNT"], "舅舅、姨妈"],
+  ["s,s",     1, ["K.ANC_FF"],              "爷爷"],
+  ["d,s",     1, ["K.ANC_MF"],              "外公"],
+  ["s,w",     1, ["K.FATHER_IN_LAW"],       "公公"],
+  ["d,h",     1, ["K.FATHER_IN_LAW_W"],     "岳父"],
+  ["h",       1, ["K.WIFE"],                "老婆"],
+  ["w",       1, ["K.HUSBAND"],             "老公"],
+  // —— 我是女的（mySex=0）——
+  ["f,ob",    0, ["K.NIECE"],               "侄女"],
+  ["m,xb",    0, ["K.MAT_NIECE"],           "外甥女"],
+  ["f,f",     0, ["K.GRANDDAUGHTER"],       "孙女"],
+  ["m,f",     0, ["K.MAT_GRANDDAUGHTER"],   "外孙女"],
+  ["ob",      0, ["K.SIB_F_Y"],             "妹妹"],
+  ["f,xb,s",  0, ["K.C_PAT_F_Y","K.C_PAT_F_E"], "堂妹、堂姐"],
+  ["s",       0, ["K.MOTHER"],              "妈妈"],
+  ["d",       0, ["K.MOTHER"],              "妈妈"],
+  ["f",       0, ["K.DAUGHTER"],            "女儿"],
+  ["w,f",     0, ["K.DAUGHTER_IN_LAW"],     "儿媳"],
+  ["s,w",     0, ["K.MOTHER_IN_LAW"],       "婆婆"],
+  ["d,h",     0, ["K.MOTHER_IN_LAW_W"],     "岳母"],
+  ["xb,w",    0, ["K.IW_SIB_M_E_F","K.IW_SIB_M_Y_F"], "小姑子、大姑子"],
+  // —— 性别不限（mySex=-1）：**男女两种都列** ——
+  ["f",      -1, ["K.SON","K.DAUGHTER"],              "儿子、女儿"],
+  ["f,ob",   -1, ["K.NEPHEW","K.NIECE"],              "侄子、侄女"],
+  ["m,xb",   -1, ["K.MAT_NEPHEW","K.MAT_NIECE"],      "外甥、外甥女"],
+  ["s",      -1, ["K.FATHER","K.MOTHER"],              "爸爸、妈妈"],
+  ["w,f",    -1, ["K.SON_IN_LAW","K.DAUGHTER_IN_LAW"], "女婿、儿媳"],
+  ["h,f",    -1, ["K.DAUGHTER_IN_LAW"],               "儿媳"]
+];
+KIN_REVERSE.forEach(([chain, mySex, want, wantText]) => {
+  const sexText = mySex === 1 ? "男" : mySex === 0 ? "女" : "不限";
+  const r = K.kinshipResolve(chain, { mySex: mySex });
+  truthy("亲戚反向「" + chain + "」（我" + sexText + "）算得出", r.ok === true);
+  if (!r.ok) return;
+  eq("亲戚反向「" + chain + "」（我" + sexText + "）", r.reverseIds, want);
+  eq("亲戚反向「" + chain + "」的中文",
+     r.reverseIds.map(id => K.KIN_TERMS[id]).filter(Boolean).join("、"), wantText);
+});
+// ⚠️ **口径分歧（已登记）**：r47 口径表第 9 条把 `s`→爸爸、`d`→妈妈并列写成两条，
+//    但**实现侧**（已定稿）的反向措辞只取决于**我方性别**，与对方性别无关
+//    → 「我的儿子」和「我的女儿」的反向**完全一样**（我是男 → 爸爸；我是女 → 妈妈）。
+//    本断言按**实现侧**（= 小程序端已定稿的真相源）钉死；口径表那句是简写，不逐条照抄。
+eq("「d」的反向与「s」相同（我是男）", K.kinshipResolve("d", { mySex: 1 }).reverseIds, K.kinshipResolve("s", { mySex: 1 }).reverseIds);
+eq("「d」的反向与「s」相同（我是女）", K.kinshipResolve("d", { mySex: 0 }).reverseIds, K.kinshipResolve("s", { mySex: 0 }).reverseIds);
+// —— **长幼未知 → 两种读法的反向都要算**（「xb」既可能是哥哥也可能是弟弟）——
+eq("xb 的反向 = 弟弟 + 哥哥（我是男）", K.kinshipResolve("xb", { mySex: 1 }).reverseIds, ["K.SIB_M_Y","K.SIB_M_E"]);
+eq("xs 的反向 = 妹妹 + 姐姐（我是女）", K.kinshipResolve("xs", { mySex: 0 }).reverseIds, ["K.SIB_F_Y","K.SIB_F_E"]);
+// —— **补丁 A：性别未知（mySex=-1）→ 男女两档都列**（不再只给一档）——
+// ⚠️ **期望值来自独立裁判 `relationship.js`（MIT）的实测输出**，不是抄任何一边的实现输出：
+//   「兄弟」的反向在性别未知时给「弟弟、妹妹、哥哥、姐姐」四档；「哥哥」给「弟弟、妹妹」；
+//   「爸爸的兄弟的儿子」给「堂哥、堂弟、堂姐、堂妹」四档。
+eq("xb 的反向（性别不限）= 弟弟 + 妹妹 + 哥哥 + 姐姐", K.kinshipResolve("xb", { mySex: -1 }).reverseIds,
+   ["K.SIB_M_Y","K.SIB_F_Y","K.SIB_M_E","K.SIB_F_E"]);
+eq("ob 的反向（性别不限）= 弟弟 + 妹妹", K.kinshipResolve("ob", { mySex: -1 }).reverseIds, ["K.SIB_M_Y","K.SIB_F_Y"]);
+eq("f,xb,s 的反向（性别不限）= 堂弟 + 堂妹 + 堂哥 + 堂姐", K.kinshipResolve("f,xb,s", { mySex: -1 }).reverseIds,
+   ["K.C_PAT_M_Y","K.C_PAT_F_Y","K.C_PAT_M_E","K.C_PAT_F_E"]);
+eq("xb,w 的反向（性别不限）= 小叔子 + 大伯子 + 小姑子 + 大姑子", K.kinshipResolve("xb,w", { mySex: -1 }).reverseIds,
+   ["K.IW_SIB_M_E","K.IW_SIB_M_Y","K.IW_SIB_M_E_F","K.IW_SIB_M_Y_F"]);
+eq("os,s 的反向（性别不限）= 舅舅 + 姨妈", K.kinshipResolve("os,s", { mySex: -1 }).reverseIds, ["K.JIU_UNCLE","K.YI_AUNT"]);
+// —— **补丁 A 的中文措辞也要钉住**（不只是 id）——
+eq("xb 的反向（性别不限）的中文", K.kinshipResolve("xb", { mySex: -1 }).reverseIds.map(id => K.KIN_TERMS[id]).join("、"),
+   "弟弟、妹妹、哥哥、姐姐");
+eq("xb,w 的反向（性别不限）的中文", K.kinshipResolve("xb,w", { mySex: -1 }).reverseIds.map(id => K.KIN_TERMS[id]).join("、"),
+   "小叔子、大伯子、小姑子、大姑子");
+// —— **性别未知时不得漏档**：男女两档都必须出现（逐条查，不靠「整体看起来对」）——
+// ⚠️ 兄弟姐妹 / 表兄弟姐妹：id 里的 `_M_` = 男性那档、`_F_` = 女性那档。
+["xb","ob","f,xb,s","m,xb,s","f,xs,s","m,xs,s"].forEach((chain) => {
+  const ids = K.kinshipResolve(chain, { mySex: -1 }).reverseIds || [];
+  const male = ids.filter(id => id.indexOf("_M_") >= 0);
+  const female = ids.filter(id => id.indexOf("_F_") >= 0);
+  truthy("性别未知「" + chain + "」男女两档都列（男性档 " + male.length + " 条 / 女性档 " + female.length + " 条）",
+         male.length > 0 && female.length > 0);
+});
+// ⚠️ 姻亲兄弟姐妹的 id 命名**不按男女分**（IW_SIB_M_* = 叔/姑那套，IW_SIB_F_* = 舅/姨那套）→ 另判：
+//   「两套都要出现」= 既有不带 `_F` 尾的，也有带 `_F` 尾的。
+["xb,w","xs,h"].forEach((chain) => {
+  const ids = K.kinshipResolve(chain, { mySex: -1 }).reverseIds || [];
+  truthy("性别未知「" + chain + "」两套都列（" + ids.length + " 条：含「叔/姑」套与「舅/姨」套）",
+         ids.length === 4 && ids.some(id => /_F$/.test(id)) && ids.some(id => !/_F$/.test(id)));
+});
+// —— **曾祖辈的反向本轮明确不做** → reverseOk=false / reverseIds=[] ——
+["f,f,f","f,m,f","m,f,f","m,m,f"].forEach((chain) => {
+  const r = K.kinshipResolve(chain, { mySex: -1 });
+  truthy("曾祖辈「" + chain + "」算得出", r.ok === true);
+  eq("曾祖辈「" + chain + "」反向留空", r.reverseIds, []);
+  eq("曾祖辈「" + chain + "」reverseOk=false", r.reverseOk, false);
+});
+// —— 错误码守恒（**只有这 4 个**）——
+eq("不认识的关系 → E_KIN_ATOM", K.kinshipResolve("f,zz").err, "E_KIN_ATOM");
+eq("不认识的关系 → ok=false", K.kinshipResolve("f,zz").ok, false);
+eq("超过 4 层 → E_KIN_DEPTH", K.kinshipResolve("f,f,f,f,f").err, "E_KIN_DEPTH");
+eq("算不了的形态（老公的儿子）→ E_KIN_UNSUPPORTED", K.kinshipResolve("h,s").err, "E_KIN_UNSUPPORTED");
+eq("算不了的形态（姑姑的姐妹的老婆）→ E_KIN_UNSUPPORTED", K.kinshipResolve("f,xs,w").err, "E_KIN_UNSUPPORTED");
+[123, null, undefined, {}, true].forEach((bad) => {
+  eq("入参不是字符串/数组（" + String(bad) + "）→ E_KIN_CHAIN", K.kinshipResolve(bad).err, "E_KIN_CHAIN");
+});
+eq("四个错误码互不相同", new Set(Object.keys(K.KIN_ERR)).size, 4);
+eq("错误码表就是这 4 个", Object.keys(K.KIN_ERR).sort(), ["E_KIN_ATOM","E_KIN_CHAIN","E_KIN_DEPTH","E_KIN_UNSUPPORTED"]);
+// —— 深度上限 ——
+eq("深度上限 = 4", K.KIN_MAX_DEPTH, 4);
+// —— **补丁 B：4 层直系祖先 → 如实报错**（不是「算得出 id 但没词」）——
+// ⚠️ 依据：词表只到**曾祖辈**（3 层）→ `K.ANC_FFFF` 这类 id **词表里没有**
+//   → 真机会渲染成**一片空白**（比报错更糟：用户以为坏了）→ **不补词条，如实报错**。
+//   两份独立实现在这一层**没有共识**（原子模型直接没有；平铺表给「外曾外曾外祖母」这类
+//   极不统一的方言名）→ 补上去就是再赌一次「外」的位置。
+eq("4 层直系祖先 → E_KIN_UNSUPPORTED", K.kinshipResolve("f,f,f,f").err, "E_KIN_UNSUPPORTED");
+eq("4 层直系祖先 → ok=false", K.kinshipResolve("f,f,f,f").ok, false);
+eq("4 层母系直系祖先 → E_KIN_UNSUPPORTED", K.kinshipResolve("m,f,f,f").err, "E_KIN_UNSUPPORTED");
+eq("4 层父系母系混合 → E_KIN_UNSUPPORTED", K.kinshipResolve("f,m,f,f").err, "E_KIN_UNSUPPORTED");
+truthy("5 层报错", K.kinshipResolve("f,f,f,f,f").ok === false);
+eq("5 层仍是 E_KIN_DEPTH（不是 UNSUPPORTED）", K.kinshipResolve("f,f,f,f,f").err, "E_KIN_DEPTH");
+// ⚠️ **归并后 ≤3 层直系的必须照常算得出**（别把「层数多」和「层数深」搞混）——
+eq("归并后 3 层直系照常算得出（f,ob,m,f）", K.kinshipResolve("f,ob,m,f").termIds, ["K.ANC_FMF"]);
+eq("归并后 3 层直系的关系链", K.kinshipResolve("f,ob,m,f").chain, "f,m,f");
+eq("归并后 3 层直系的中文", K.KIN_TERMS[K.kinshipResolve("f,ob,m,f").termIds[0]], "曾外祖父");
+eq("归并后 3 层直系（m,ob,f,f）", K.kinshipResolve("m,ob,f,f").termIds, ["K.ANC_MFF"]);
+// —— **补丁 4：长链不许被静默截断**（r47 实测抓到的最严重缺陷）——
+// ⚠️ **缺陷本体**：L1 的分支只认**固定段数**，却**没检查链是否被完整消费**
+//   → 链更长时**只答前缀**，把多出来的段**静默丢掉** → **用户叠了三层，拿到的是两层的称呼**
+//   = **界面说谎**（违反 DoD 113⑥「算不了就如实说算不了」）。
+// ⚠️ **修法**：只认固定段数的分支加「链必须被完整消费」检查 → 段数对不上就**如实报错**。
+//   ⚠️ **不受此限的两条**（本来就消费整条链）：**直系祖先**（全是 up）· **归并**（up, sibling, up…）。
+// —— 逐条钉死（**期望值写死**，不抄任一边的输出）——
+eq("哥哥→儿子→父亲 → E_KIN_UNSUPPORTED", K.kinshipResolve("ob,s,f").err, "E_KIN_UNSUPPORTED");
+eq("爸爸→哥哥→儿子→父亲 → E_KIN_UNSUPPORTED", K.kinshipResolve("f,ob,s,f").err, "E_KIN_UNSUPPORTED");
+eq("儿子→儿子→父亲 → E_KIN_UNSUPPORTED", K.kinshipResolve("s,s,f").err, "E_KIN_UNSUPPORTED");
+eq("丈夫→父亲→父亲 → E_KIN_UNSUPPORTED", K.kinshipResolve("h,f,f").err, "E_KIN_UNSUPPORTED");
+eq("哥哥→儿子→母亲 → E_KIN_UNSUPPORTED", K.kinshipResolve("ob,s,m").err, "E_KIN_UNSUPPORTED");
+eq("儿子→儿子→母亲 → E_KIN_UNSUPPORTED", K.kinshipResolve("s,s,m").err, "E_KIN_UNSUPPORTED");
+eq("爸爸→哥哥→儿子→母亲 → E_KIN_UNSUPPORTED", K.kinshipResolve("f,ob,s,m").err, "E_KIN_UNSUPPORTED");
+eq("哥哥→儿子→儿子 → E_KIN_UNSUPPORTED", K.kinshipResolve("ob,s,s").err, "E_KIN_UNSUPPORTED");
+eq("嫂子再多一段 → E_KIN_UNSUPPORTED（兄弟姐妹的配偶只认 2 段）", K.kinshipResolve("xb,w,f").err, "E_KIN_UNSUPPORTED");
+eq("兄弟再多一段 → E_KIN_UNSUPPORTED（兄弟姐妹的兄弟姐妹只认 2 段）", K.kinshipResolve("ob,xb,f").err, "E_KIN_UNSUPPORTED");
+eq("伯母再多一段 → E_KIN_UNSUPPORTED（旁系长辈的配偶只认 3 段）", K.kinshipResolve("f,ob,w,f").err, "E_KIN_UNSUPPORTED");
+eq("堂哥再多一段 → E_KIN_UNSUPPORTED（表兄弟姐妹只认 3 段）", K.kinshipResolve("f,xb,s,f").err, "E_KIN_UNSUPPORTED");
+eq("儿媳再多一段 → E_KIN_UNSUPPORTED（儿媳/女婿只认 2 段）", K.kinshipResolve("s,w,f").err, "E_KIN_UNSUPPORTED");
+eq("公公再多一段 → E_KIN_UNSUPPORTED（公公/岳父只认 2 段）", K.kinshipResolve("h,f,f").err, "E_KIN_UNSUPPORTED");
+// —— **不受此限的两条必须照常算得出** ——
+eq("爸爸→哥哥→儿子（3 段·表兄弟姐妹）仍算得出", K.kinshipResolve("f,ob,s").termIds, ["K.C_PAT_M_E","K.C_PAT_M_Y"]);
+eq("爸爸→哥哥→儿子的中文", K.kinshipResolve("f,ob,s").termIds.map(id => K.KIN_TERMS[id]).join("、"), "堂哥、堂弟");
+eq("爸爸→哥哥→妈妈→父亲（归并成 3 层）仍算得出", K.kinshipResolve("f,ob,m,f").termIds, ["K.ANC_FMF"]);
+eq("爸爸→爸爸→爸爸（3 层·直系祖先）仍算得出", K.kinshipResolve("f,f,f").termIds, ["K.ANC_FFF"]);
+eq("爸爸→爸爸→爸爸的中文", K.KIN_TERMS[K.kinshipResolve("f,f,f").termIds[0]], "曾祖父");
+eq("爸爸→哥哥→妈妈（归并成 2 层）仍算得出", K.kinshipResolve("f,ob,m").termIds, ["K.ANC_FM"]);
+// —— **不变量：任何可算的链，其结果都不得等于某个真前缀的结果** ——
+// ⚠️ **穷举长度 2~4 的全部链**（12² + 12³ + 12⁴ = 22,608 条）→ 不是抽样。
+// ⚠️ 判据：**称谓（termIds）**相同 = 界面在说谎 → 违反即红。
+{
+  const KIN_ATOMS_ALL = Object.keys(K.KIN_ATOMS);
+  const KIN_ALL = [];
+  for (const a of KIN_ATOMS_ALL){
+    for (const b of KIN_ATOMS_ALL){
+      KIN_ALL.push([a, b]);
+      for (const c of KIN_ATOMS_ALL){
+        KIN_ALL.push([a, b, c]);
+        for (const d of KIN_ATOMS_ALL) KIN_ALL.push([a, b, c, d]);
+      }
+    }
+  }
+  let truncViolations = [], computable = 0, compared = 0;
+  KIN_ALL.forEach((ch) => {
+    const full = K.kinshipResolve(ch, { mySex: 1 });
+    if (!full.ok) return;
+    computable++;
+    for (let k = 1; k < ch.length; k++){
+      const pre = K.kinshipResolve(ch.slice(0, k), { mySex: 1 });
+      if (!pre.ok) continue;
+      compared++;
+      if (pre.termIds.join(",") === full.termIds.join(",")){
+        truncViolations.push(ch.join(",") + "（与前缀 " + ch.slice(0, k).join(",") + " 同答案：" + full.termIds.join("/") + "）");
+      }
+    }
+  });
+  eq("穷举链数 = 12²+12³+12⁴", KIN_ALL.length, 22608);
+  truthy("不变量检查真的跑了（可算的链 > 0）", computable > 0);
+  truthy("不变量检查真的比了前缀（比对次数 > 0）", compared > 0);
+  eq("可算的链里没有一条等于某个真前缀的结果（不许静默截断）", truncViolations.slice(0, 5), []);
+}
+// —— 词条 id **两端一一对应**（原型侧词表 ↔ 自己的 KIN_ROLE_CHAINS）——
+const KIN_TERM_IDS = Object.keys(K.KIN_TERMS);
+const KIN_CHAIN_IDS = Object.keys(K.KIN_ROLE_CHAINS);
+eq("词条 75 条", KIN_TERM_IDS.length, 75);
+eq("规范链 75 条", KIN_CHAIN_IDS.length, 75);
+eq("词表里没有多余的 id", KIN_TERM_IDS.filter(id => KIN_CHAIN_IDS.indexOf(id) < 0), []);
+eq("规范链表里没有多余的 id", KIN_CHAIN_IDS.filter(id => KIN_TERM_IDS.indexOf(id) < 0), []);
+eq("每个词条都有中文", KIN_TERM_IDS.filter(id => !K.KIN_TERMS[id]).length, 0);
+eq("每个词条的规范链都是合法链", KIN_CHAIN_IDS.filter(id => {
+  const ch = K.KIN_ROLE_CHAINS[id];
+  return ch !== "" && !ch.split(",").every(a => K.KIN_ATOMS[a]);
+}).length, 0);
+eq("规范链里的原子都有中文标签", KIN_CHAIN_IDS.filter(id => {
+  const ch = K.KIN_ROLE_CHAINS[id];
+  if (ch === "") return id !== "K.SELF";        // 只有「自己」是空链
+  return !ch.split(",").every(a => K.KIN_ATOM_LABELS[a]);
+}).length, 0);
+// —— **往返一致**：正向词条（67 条）的规范链折回去必须还能解析出这个 id ——
+//    （反向专用的 8 条「小叔子 / 大伯子 / 小姑子 …」不参与：它们只作为反向结果出现）
+const KIN_FWD_IDS = KIN_TERM_IDS.filter(id => id.indexOf("K.IW_SIB_") !== 0);
+eq("正向词条 67 条", KIN_FWD_IDS.length, 67);
+KIN_FWD_IDS.forEach((id) => {
+  const chain = K.KIN_ROLE_CHAINS[id];
+  const r = K.kinshipResolve(chain, { mySex: -1 });
+  if (id === "K.SELF"){
+    /* ⚠️ 「自己」的规范链是**空链** → 判据必须判「**键不存在**」而不是「值为假」
+     *   （r47 实测踩过：用 falsy 判断会把「自己」误判成「词表里没有」→ 空链与
+     *   「兄弟姐妹的兄弟姐妹」被误报成算不了，且**两侧一起错 → 对拍照样绿**）。 */
+    truthy("「自己」的空链必须仍算得出自己（判据不许把空串误判成「没有」）",
+           r.ok === true && r.termIds.indexOf("K.SELF") >= 0);
+    return;
+  }
+  truthy("往返：词条 " + id + " 的规范链「" + chain + "」折回去仍含该 id",
+         r.ok === true && r.termIds.indexOf(id) >= 0);
+});
+// —— **不变量：算得出的词条 id 一定在词表里**（否则界面会渲染成空白）——
+// ⚠️ **枚举长度 1~3 的全部链**（12 + 144 + 1728 条）→ 不是抽样。
+{
+  const KIN_ALL_ATOMS = Object.keys(K.KIN_ATOMS);
+  const KIN_SHORT = [];
+  for (const a of KIN_ALL_ATOMS){
+    KIN_SHORT.push([a]);
+    for (const b of KIN_ALL_ATOMS){
+      KIN_SHORT.push([a, b]);
+      for (const c of KIN_ALL_ATOMS) KIN_SHORT.push([a, b, c]);
+    }
+  }
+  let badTerms = [], badChain = [];
+  KIN_SHORT.forEach((ch) => {
+    const r = K.kinshipResolve(ch.join(","), { mySex: -1 });
+    if (!r.ok) return;
+    (r.termIds || []).forEach((id) => {
+      if (!K.KIN_TERMS[id]) badTerms.push(ch.join(",") + "→" + id);
+      // ⚠️ **判「键存在」，不能判「值为真」** —— 「自己」（`K.SELF`）的规范链是**空串**
+      //   （「自己」= 空链，本来就合理）→ 用 falsy 判断会把它误判成「没有规范链」。
+      if (K.KIN_ROLE_CHAINS[id] === undefined) badChain.push(ch.join(",") + "→" + id);
+    });
+  });
+  eq("短链里算得出的词条都有中文（不得出现空白）", badTerms, []);
+  eq("短链里算得出的词条都有规范链（不得出现空白）", badChain, []);
+}
+// —— 原子表：12 个，且与标签表一一对应 ——
+eq("原子 12 个", Object.keys(K.KIN_ATOMS).length, 12);
+eq("原子标签 12 个", Object.keys(K.KIN_ATOM_LABELS).length, 12);
+eq("原子与标签一一对应", Object.keys(K.KIN_ATOMS).filter(a => !K.KIN_ATOM_LABELS[a]), []);
+eq("原子键就是约定的 12 个", Object.keys(K.KIN_ATOMS).sort(),
+   ["d","f","h","lb","ls","m","ob","os","s","w","xb","xs"]);
+// —— 错误码都要有中文原因（页面不许显示机器码）——
+eq("每个错误码都有中文原因", Object.keys(K.KIN_ERR).filter(k => !K.KIN_ERR_TEXT[k]).length, 0);
+eq("中文原因表就是这 4 个", Object.keys(K.KIN_ERR_TEXT).sort(), ["E_KIN_ATOM","E_KIN_CHAIN","E_KIN_DEPTH","E_KIN_UNSUPPORTED"]);
+// —— 空链 / 「兄弟姐妹的兄弟姐妹」：必须**仍算得出自己** ——
+// ⚠️ r47 实测踩过：判据写成「词条 id 在 `KIN_ROLE_CHAINS` 里**值为假**就算不了」，
+//   而「自己」的规范链是**空串** → 空串被判成「没有」→ 空链与「兄弟姐妹的兄弟姐妹」
+//   一并落到 E_KIN_UNSUPPORTED（**且两侧一起错 → 对拍照样绿**）。
+// → 判据必须是「**键不存在**」（`=== undefined`），不是 falsy。
+truthy("空链 → 算得出「自己」", K.kinshipResolve("").ok === true &&
+       K.kinshipResolve("").termIds.indexOf("K.SELF") >= 0);
+truthy("空链（数组入参）→ 算得出「自己」", K.kinshipResolve([]).ok === true &&
+       K.kinshipResolve([]).termIds.indexOf("K.SELF") >= 0);
+truthy("兄弟姐妹的兄弟姐妹 → 算得出（含「自己」）", K.kinshipResolve("ob,xb").ok === true &&
+       K.kinshipResolve("ob,xb").termIds.indexOf("K.SELF") >= 0);
+// —— 入参形态：数组与逗号串等价 ——
+eq("数组入参与逗号串等价", K.kinshipResolve(["f","xb","s"]).termIds, K.kinshipResolve("f,xb,s").termIds);
+eq("逗号串容许空格", K.kinshipResolve(" f , xb , s ").termIds, K.kinshipResolve("f,xb,s").termIds);
 
 // ---- L1 纪律：不得碰 DOM / wx / 定时器 ----
 // ⚠️ **必须先剥掉注释**再扫：否则「❌ 不用 setTimeout」这类说明文字会把自己判成违规（假红）。

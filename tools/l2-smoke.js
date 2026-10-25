@@ -481,7 +481,10 @@ function assertEq(actual, expected, what){
         ["/pages/kit/devtool", ".tabs"],
         // —— 二维码页（r46）—— 落点选 `.stage-wrap`（画布台面，**永远在**，
         //   不用等任何数据；出码与「扫得出」靠 L3 真机项验 R7 / R11）
-        ["/pages/kit/qrcode", ".stage-wrap"]
+        ["/pages/kit/qrcode", ".stage-wrap"],
+        // —— 亲戚关系页（r47）—— 落点选 `.steps`（12 个关系原子的 chip 容器，**永远在**，
+        //   不用等任何数据；多层叠加 / 「算不了」的报错 / 空白防护靠 L3 真机项验）
+        ["/pages/kit/kinship", ".steps"]
       ];
       for (const [route, sel] of routes){
         const page = await mp.reLaunch(route);
