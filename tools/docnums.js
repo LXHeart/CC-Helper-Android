@@ -95,6 +95,21 @@ function countFiles(dir){
   return n;
 }
 
+/**
+ * 数「某目录**顶层**的**文件**」（不含 `.` 开头的隐藏项，**不把目录算成文件**）。
+ * ⚠️ **为什么必须排除目录**（r39 实测）：本机跑过 `tools/_chief_*.py` 会留下 `__pycache__/`
+ *   （**已 gitignore，但留在磁盘上**）→ 旧口径 `readdirSync().length` 把**目录也数成文件**
+ *   → 同一个仓库在「主工作区」数出 **162**、在「干净检出」数出 **161**
+ *   → 文档数字**取决于本机状态**（换个环境就假红）。
+ * ⚠️ **本函数是「顶层文件数」的唯一实现** —— 登记表（`countToolsFiles`）与基线表口径
+ *   （`measureSpec` 的 `ls:` 分支）都调它 → 两处不会各写一份算法而漂。
+ */
+function countTopFiles(dir){
+  if (!fs.existsSync(dir)) return null;
+  return fs.readdirSync(dir, { withFileTypes: true })
+             .filter(e => e.isFile() && !e.name.startsWith(".")).length;
+}
+
 const MEASURES = {
   /**
    * 自检断言数 —— ⚠️ **必须数运行时输出**，不能数源码里的 `check(` 调用点：
@@ -310,7 +325,7 @@ const MEASURES = {
   countToolsFiles(){
     const p = path.join(ROOT, "tools");
     if (!fs.existsSync(p)) return null;
-    return fs.readdirSync(p).filter(n => !n.startsWith(".")).length;
+    return countTopFiles(p);
   },
 };
 
@@ -660,7 +675,9 @@ function measureSpec(raw){
   if (s.startsWith("ls:")){
     const p = path.join(ROOT, s.slice(3));
     if (!fs.existsSync(p)) return null;
-    return fs.readdirSync(p).filter(n => !n.startsWith(".")).length;
+    // ⚠️ **只数文件、不数目录**（见 `countTopFiles` 的注释）：
+    //   本机的 `tools/__pycache__/` 会把数字顶高 1 → 数字取决于本机状态 → 假红。
+    return countTopFiles(p);
   }
   if (s.startsWith("lsdir:")){
     const p = path.join(ROOT, s.slice(6));
