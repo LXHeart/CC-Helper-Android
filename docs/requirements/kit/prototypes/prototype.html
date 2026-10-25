@@ -1,0 +1,818 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>百宝箱 · 交互原型 v0.1（CC Helper）</title>
+<style>
+  :root{
+    --bg:#F4F8F5; --card:#FFFFFF; --primary:#3F8265; --primary-soft:#E7F1EB;
+    --text:#22312A; --muted:#5E6E65; --line:#E3EBE6; --danger:#C4553D; --warn:#B7791F;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;background:#E9EFEB;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue",Arial,sans-serif;color:var(--text)}
+  .phone{width:375px;height:812px;margin:24px auto;background:var(--bg);border-radius:28px;overflow:hidden;box-shadow:0 12px 40px rgba(0,0,0,.18);position:relative;display:flex;flex-direction:column}
+  .statusbar{height:26px;flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;padding:0 18px;font-size:11px;color:var(--muted);background:var(--bg)}
+  .vp{flex:1 1 auto;overflow-y:auto;overflow-x:hidden;position:relative}
+  .vp::-webkit-scrollbar{width:0}
+  .body{padding:0 16px 110px}
+  .navbar{height:46px;display:flex;align-items:center;gap:10px;padding:0 12px;position:sticky;top:0;background:var(--bg);z-index:5}
+  .navback{width:30px;height:30px;border-radius:50%;background:var(--card);display:flex;align-items:center;justify-content:center;border:1px solid var(--line);font-size:16px;color:var(--muted);cursor:pointer}
+  .navtitle{font-size:16px;font-weight:600}
+  .sticky{position:absolute;left:0;right:0;bottom:0;background:rgba(255,255,255,.97);border-top:1px solid var(--line);padding:10px 16px 16px;display:flex;gap:10px;align-items:center;z-index:6}
+  .btn{flex:1;height:44px;border-radius:12px;border:none;font-size:15px;font-weight:600;cursor:pointer;background:var(--primary);color:#fff}
+  .btn.ghost{background:var(--card);color:var(--muted);border:1px solid var(--line);flex:0 0 auto;padding:0 16px}
+  .btn[disabled]{background:#C9D6CF;color:#F2F6F4;cursor:not-allowed}
+  .card{background:var(--card);border-radius:14px;border:1px solid var(--line);padding:14px;margin-bottom:12px}
+  .search{display:flex;align-items:center;gap:8px;height:40px;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:0 14px;margin-bottom:12px}
+  .search input{flex:1;border:none;outline:none;font-size:14px;background:transparent;color:var(--text)}
+  .chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px;margin-bottom:12px}
+  .chips::-webkit-scrollbar{height:0}
+  .chip{flex:0 0 auto;padding:6px 14px;border-radius:16px;background:var(--card);border:1px solid var(--line);font-size:13px;color:var(--muted);cursor:pointer}
+  .chip.on{background:var(--primary);color:#fff;border-color:var(--primary)}
+  .rec{display:flex;gap:10px;overflow-x:auto;padding-bottom:4px;margin-bottom:6px}
+  .rec::-webkit-scrollbar{height:0}
+  .rec-item{flex:0 0 auto;width:94px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 6px;text-align:center;cursor:pointer}
+  .rec-ico{width:36px;height:36px;border-radius:10px;background:var(--primary-soft);margin:0 auto 8px;display:flex;align-items:center;justify-content:center;font-size:18px}
+  .rec-name{font-size:12px;font-weight:600;line-height:1.3}
+  .list-item{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);cursor:pointer}
+  .list-item:last-child{border-bottom:none}
+  .li-ico{width:40px;height:40px;flex:0 0 auto;border-radius:11px;background:var(--primary-soft);display:flex;align-items:center;justify-content:center;font-size:19px}
+  .li-main{flex:1;min-width:0}
+  .li-name{font-size:15px;font-weight:600;display:flex;align-items:center;gap:6px;align-items:center}
+  .li-desc{font-size:12px;color:var(--muted);margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .tag{font-size:10px;padding:2px 6px;border-radius:5px;background:#F1EDE4;color:var(--warn);border:1px solid #E7DFC9}
+  .empty{text-align:center;padding:36px 20px;color:var(--muted)}
+  .empty .big{font-size:32px;margin-bottom:10px}
+  .row{display:flex;gap:10px;align-items:center;margin-bottom:10px}
+  .row label{flex:0 0 78px;font-size:13px;color:var(--muted)}
+  .row input[type=number],.row input[type=text],.row input[type=date]{flex:1;height:38px;border:1px solid var(--line);border-radius:9px;padding:0 10px;font-size:14px;background:#fff;color:var(--text);min-width:0}
+  .row select{flex:1;height:38px;border:1px solid var(--line);border-radius:9px;padding:0 8px;font-size:14px;background:#fff;color:var(--text);min-width:0}
+  .seg{display:flex;gap:6px;flex-wrap:wrap}
+  .seg button{flex:1;min-width:52px;height:34px;border-radius:9px;border:1px solid var(--line);background:#fff;color:var(--muted);font-size:13px;cursor:pointer}
+  .seg button.on{background:var(--primary-soft);border-color:var(--primary);color:var(--primary);font-weight:600}
+  .drop{border:1.5px dashed #B9CCC2;border-radius:12px;background:#FAFCFB;padding:24px;text-align:center;color:var(--muted);font-size:13px;cursor:pointer}
+  .drop .big{font-size:30px;margin-bottom:8px}
+  .preview{margin-top:12px;background:#F7FAF8;border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center}
+  .preview canvas{max-width:100%;border-radius:8px;background:#fff}
+  .meta{margin-top:10px;font-size:12px;color:var(--muted);line-height:1.7}
+  .meta b{color:var(--text)}
+  .ok{color:var(--primary);font-weight:600}
+  .bad{color:var(--danger);font-weight:600}
+  .hint{font-size:11px;color:var(--muted);margin-top:5px;line-height:1.6}
+  .res{background:var(--primary-soft);border-radius:12px;padding:12px 14px;margin-top:10px}
+  .res-v{font-size:22px;font-weight:700;color:var(--primary);word-break:break-all}
+  .res-k{font-size:12px;color:var(--muted);margin-top:4px}
+  .thumbs{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+  .thumb{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px}
+  .thumb img{width:44px;height:44px;object-fit:cover;border-radius:6px;background:#eee}
+  .thumb .tinfo{flex:1;min-width:0;font-size:12px;color:var(--muted)}
+  .thumb .tact{display:flex;gap:6px}
+  .mini{width:28px;height:28px;border-radius:7px;border:1px solid var(--line);background:#fff;color:var(--muted);font-size:13px;cursor:pointer;line-height:1}
+  .toast{position:absolute;left:50%;bottom:96px;transform:translateX(-50%);background:rgba(34,49,42,.93);color:#fff;font-size:13px;padding:9px 16px;border-radius:10px;opacity:0;transition:opacity .18s;pointer-events:none;max-width:84%;text-align:center;z-index:20}
+  .toast.show{opacity:1}
+  .walk{margin:16px 0 4px;font-size:11px;color:#93A49B;line-height:1.7;border-top:1px dashed var(--line);padding-top:10px}
+  .pill{display:inline-block;font-size:11px;padding:2px 8px;border-radius:10px;background:#F1EDE4;color:var(--warn);margin-left:6px}
+  .sub{font-size:12px;color:var(--muted);margin:-6px 0 10px}
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="statusbar"><span>9:41</span><span>CC Helper · 百宝箱</span><span>▮▮▮</span></div>
+  <div class="vp" id="VP"></div>
+  <div class="toast" id="TOAST"></div>
+</div>
+
+<script src="core.js"></script>
+<script>
+/* ==========================================================================
+ * 页面层：只做「渲染 + 交互」；**所有算数都调 K.*（core.js）**
+ * ⚠️ 不得在这里另写一份换算表 / BMI 阈值 / 切图算法（两份 = 两套真相）。
+ * ========================================================================== */
+(function(){
+"use strict";
+const VP   = document.getElementById("VP");
+const TOAST= document.getElementById("TOAST");
+/* 文件输入**按页渲染**（可见控件）：原型里就是「本机选文件」，
+   真机走 `wx.chooseMedia`（系统选择器，不申请相册读取权限）。 */
+let FILE = null;
+
+const ICONS = {
+  compress:"⇩", resize:"⤢", watermark:"◈", grid:"⊞", stitch:"⇕",
+  unit:"⇄", datediff:"📅", choose:"🎲", bmi:"⚖", qr:"▩"
+};
+const esc = s => String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]));
+const todayYMD = () => K.ymd(new Date());
+
+const S = {
+  page:"home", cat:"all", q:"",
+  item:null, mode:null,
+  imgs:[],                 // {name, url, img, w, h}
+  target:null,             // 当前预览 canvas
+  blobUrl:null, lastBlob:null,
+  compress:{ targetKB:200, actualKB:null, ok:null, tries:0 },
+  resize:{ w:0, h:0, fmt:"jpg", keep:true, preset:"p1" },
+  water:{ text:"仅供办理使用", pos:"br", opacity:0.35, size:0.05 },
+  grid:{ cols:3 },
+  stitch:{ gap:0, bg:"#FFFFFF", width:0 },
+  unit:{ cat:"length", from:"m", to:"cm", v:1 },
+  datediff:{ start:todayYMD(), end:todayYMD(), birthday:"" },
+  choose:{ text:"", seed:1, picked:null },
+  bmi:{ kg:70, cm:175 }
+};
+
+/* ---------- 小工具 ---------- */
+let toastT=null;
+function toast(msg){
+  TOAST.textContent = msg; TOAST.classList.add("show");
+  clearTimeout(toastT); toastT = setTimeout(()=>TOAST.classList.remove("show"), 1900);
+}
+function nav(title, back){
+  return `<div class="navbar">
+    <div class="navback" data-act="back">‹</div>
+    <div class="navtitle">${esc(title)}</div>
+  </div>`;
+}
+
+/* ==========================================================================
+ * 页面 1：目录页
+ * ========================================================================== */
+function renderHome(){
+  const q = S.q, cat = S.cat;
+  const list = K.searchItems(q, cat);
+  const recs = K.recommendedItems(cat, 6);
+  const showRec = (cat === "all" && !q.trim());
+
+  let h = `<div class="navbar"><div class="navtitle">百宝箱</div></div><div class="body">`;
+  h += `<div class="search"><span>🔍</span>
+        <input id="Q" placeholder="搜工具，如：压缩 / 换算 / 切图" value="${esc(q)}">
+        ${q ? `<span data-act="clearQ" style="cursor:pointer;color:var(--muted)">✕</span>` : ""}
+      </div>`;
+  h += `<div class="chips">`;
+  [["all","全部"]].concat(K.CATS.map(c=>[c.id,c.name])).forEach(([id,name])=>{
+    h += `<div class="chip ${cat===id?"on":""}" data-act="cat" data-id="${id}">${name}</div>`;
+  });
+  h += `</div>`;
+
+  if (showRec){
+    h += `<div class="sec-title" style="font-size:13px;color:var(--muted);margin:2px 2px 8px;font-weight:600">推荐</div><div class="rec">`;
+    recs.forEach(i=>{
+      h += `<div class="rec-item" data-act="open" data-id="${i.id}">
+              <div class="rec-ico">${ICONS[i.id]||"•"}</div>
+              <div class="rec-name">${esc(i.name)}</div>
+            </div>`;
+    });
+    h += `</div>`;
+  }
+
+  h += `<div class="card" style="padding:4px 14px">`;
+  if (!list.length){
+    h += `<div class="empty"><div class="big">🔍</div>
+            <div>没找到「${esc(q)}」</div>
+            <div class="hint" style="margin-top:10px">
+              <span data-act="clearQ" style="color:var(--primary);cursor:pointer">清空搜索</span>
+              · 或 <span data-act="cat" data-id="all" style="color:var(--primary);cursor:pointer">看全部工具</span>
+            </div></div>`;
+  } else {
+    list.forEach(i=>{
+      h += `<div class="list-item" data-act="open" data-id="${i.id}">
+              <div class="li-ico">${ICONS[i.id]||"•"}</div>
+              <div class="li-main">
+                <div class="li-name">${esc(i.name)}${i.status==="planned"?'<span class="tag">开发中</span>':""}</div>
+                <div class="li-desc">${esc(i.desc)}</div>
+              </div>
+              <div style="color:var(--muted);font-size:18px">›</div>
+            </div>`;
+    });
+  }
+  h += `</div>`;
+  h += `<div class="walk">原型 v0.1 · 百宝箱（CC Helper 第三个工具）<br>
+        v0.1 走查结论：目录项 <b>10</b> 个 · 推荐区 <b>6</b> 条 · 搜「压缩」命中 <b>1</b>（且推荐区隐藏）
+        · 无结果态给「清空搜索 / 看全部工具」兜底 · 「开发中」占位项点击只提示、<b>不进详情</b>。<br>
+        走查明细见同目录 CHANGELOG.md。</div>`;
+  h += `</div>`;
+  return h;
+}
+
+/* ==========================================================================
+ * 页面 2：图片工具（压缩 / 尺寸格式 / 水印）
+ * ========================================================================== */
+function renderImg(){
+  const it = K.findItem(S.item.id);
+  let h = nav(it.name) + `<div class="body">`;
+
+  if (!S.imgs.length){
+    h += `<div class="drop"><div class="big">🖼</div>
+            选择图片<br><span class="hint">原型里选本机图片；真机走系统选择器（不申请相册读取权限）</span>
+            <div style="margin-top:12px;text-align:left"><input type="file" accept="image/*" data-multi="0" style="width:100%;font-size:12px"></div>
+          </div>`;
+    h += `<div class="card" style="margin-top:14px"><div class="meta" style="margin:0">
+            <b>${esc(it.name)}</b>：${esc(it.desc)}<br>图片全程在本地处理，不上传、不出网。</div></div>`;
+  } else {
+    const im = S.imgs[0];
+    h += `<div class="preview"><canvas id="CV"></canvas></div>`;
+    h += `<div class="meta">原图：${esc(im.w)} × ${esc(im.h)} px${im.w> K.MAX_SIDE||im.h> K.MAX_SIDE
+            ? ` <span class="bad">（长边超 ${K.MAX_SIDE}，已按比例降采样）</span>` : ""}</div>`;
+
+    if (S.mode === "compress"){
+      h += `<div class="card" style="margin-top:12px">
+        <div class="row"><label>目标大小</label>
+          <input type="text" inputmode="numeric" id="TKB" value="${S.compress.targetKB}" min="10" max="5000"> <span style="font-size:12px;color:var(--muted)">KB</span></div>
+        <div class="seg">
+          ${[100,200,500,1000].map(v=>`<button class="${S.compress.targetKB===v?"on":""}" data-act="tkb" data-v="${v}">${v}KB</button>`).join("")}
+        </div>
+        <div class="hint">最多迭代 ${K.squeezePlan(200).maxTries} 次；压不到就如实告诉你最接近多少。</div>
+      </div>`;
+      const c = S.compress;
+      if (c.actualKB != null){
+        h += `<div class="card" id="CRES" style="margin-top:12px">
+          <div class="meta" style="margin:0 0 6px">实测：<b>${c.actualKB} KB</b> / 目标 ${c.targetKB} KB</div>`;
+        h += c.ok
+          ? `<div class="ok">✓ 已压到目标以内</div>`
+          : `<div class="bad">✗ 压不到 ${c.targetKB} KB</div>
+             <div class="hint">最接近 ${c.actualKB} KB。建议：把长边从 ${im.w} 调到 ${Math.round(im.w*0.7)} px 左右，或裁掉多余画面。</div>`;
+        h += `<div class="hint">迭代 ${c.tries} 次（已按 JPG 输出，降画质也压不动了）。</div></div>`;
+      }
+    }
+
+    if (S.mode === "resize"){
+      h += `<div class="card" style="margin-top:12px">
+        <div class="row"><label>宽(px)</label><input type="text" inputmode="numeric" id="RW" value="${S.resize.w||im.w}"></div>
+        <div class="row"><label>高(px)</label><input type="text" inputmode="numeric" id="RH" value="${S.resize.h||im.h}"></div>
+        <div class="row"><label>输出格式</label>
+          <select id="RFMT">${K.OUTPUT_FORMATS.map(f=>`<option value="${f}" ${S.resize.fmt===f?"selected":""}>${f.toUpperCase()}</option>`).join("")}</select></div>
+        <div class="row"><label>常用尺寸</label><div class="seg" style="flex:1">
+          ${K.SIZE_PRESETS.map(p=>`<button class="${S.resize.preset===p.id?"on":""}" data-act="preset" data-id="${p.id}">${p.name}</button>`).join("")}
+        </div></div>
+        <div class="row"><label>保持比例</label><div class="seg" style="flex:1">
+          <button class="${S.resize.keep?"on":""}" data-act="keep" data-v="1">开</button>
+          <button class="${!S.resize.keep?"on":""}" data-act="keep" data-v="0">关</button>
+        </div></div>
+        <div class="hint">输出为 JPG 时透明区域会自动填白（否则会变黑）。</div>
+      </div>`;
+    }
+
+    if (S.mode === "watermark"){
+      const P = ["tl","tc","tr","ml","mc","mr","bl","bc","br"];
+      h += `<div class="card" style="margin-top:12px">
+        <div class="row"><label>水印文字</label><input type="text" id="WT" maxlength="20" value="${esc(S.water.text)}"></div>
+        <div class="row"><label>位置</label><div class="seg" style="flex:1">
+          ${P.map(p=>`<button style="min-width:30px;flex:0 0 30px" class="${S.water.pos===p?"on":""}" data-act="wpos" data-v="${p}">${p.toUpperCase()}</button>`).join("")}
+        </div></div>
+        <div class="row"><label>透明度</label><input type="text" inputmode="numeric" id="WO" min="10" max="100" value="${Math.round(S.water.opacity*100)}"><span style="font-size:12px;color:var(--muted)">%</span></div>
+        <div class="row"><label>字号</label><input type="text" inputmode="numeric" id="WS" min="2" max="20" value="${Math.round(S.water.size*100)}"><span style="font-size:12px;color:var(--muted)">%（相对图宽）</span></div>
+        <div class="hint">位置选「平铺」时会错位排布，不呆板对齐。</div>
+      </div>`;
+    }
+    h += `<div class="card" style="margin-top:12px"><div class="meta" style="margin:0">
+      处理链路：选图 → 解码（必要时降采样）→ 变换 → 体积控制 → 预览 → 导出。<br>
+      <b>不调用任何识别通道</b>，图片不出网。</div></div>`;
+  }
+  h += `</div>`;
+  return h;
+}
+
+/* ==========================================================================
+ * 页面 3：拼图（九宫格 / 长图拼接）
+ * ========================================================================== */
+function renderCollage(){
+  const it = K.findItem(S.item.id);
+  let h = nav(it.name) + `<div class="body">`;
+  if (S.mode === "grid"){
+    if (!S.imgs.length){
+      h += `<div class="drop"><div class="big">⊞</div>选择一张图片
+            <div style="margin-top:12px;text-align:left"><input type="file" accept="image/*" data-multi="0" style="width:100%;font-size:12px"></div></div>`;
+    } else {
+      h += `<div class="preview"><canvas id="CV"></canvas></div>`;
+      h += `<div class="card" style="margin-top:12px">
+        <div class="row"><label>切分</label><div class="seg" style="flex:1">
+          ${[2,3,4].map(c=>`<button class="${S.grid.cols===c?"on":""}" data-act="cols" data-v="${c}">${c}×${c}</button>`).join("")}
+        </div></div>
+        <div class="hint">等分切分，余数像素分给靠前的格子；预览里能看到序号。</div>
+      </div>`;
+    }
+  } else {
+    if (!S.imgs.length){
+      h += `<div class="drop"><div class="big">⇕</div>选择多张图片（最多 20 张）<br>
+            <span class="hint">典型场景：把聊天记录、订单截图拼成一张长图</span>
+            <div style="margin-top:12px;text-align:left"><input type="file" accept="image/*" multiple data-multi="1" style="width:100%;font-size:12px"></div></div>`;
+    } else {
+      h += `<div class="preview"><canvas id="CV"></canvas></div>`;
+      h += `<div class="meta">共 ${S.imgs.length} 张${S.imgs.length>20?' <span class="bad">（超过 20 张上限）</span>':""}</div>`;
+      h += `<div class="thumbs">`;
+      S.imgs.forEach((im,i)=>{
+        h += `<div class="thumb"><img src="${im.url}">
+          <div class="tinfo">${i+1}. ${esc(im.name)}<br>${im.w}×${im.h}</div>
+          <div class="tact">
+            <button class="mini" data-act="up" data-i="${i}" ${i===0?"disabled":""}>↑</button>
+            <button class="mini" data-act="down" data-i="${i}" ${i===S.imgs.length-1?"disabled":""}>↓</button>
+            <button class="mini" data-act="del" data-i="${i}">✕</button>
+          </div></div>`;
+      });
+      h += `</div>`;
+      h += `<div class="card" style="margin-top:12px">
+        <div class="row"><label>间距</label><div class="seg" style="flex:1">
+          ${[0,10,20,40].map(g=>`<button class="${S.stitch.gap===g?"on":""}" data-act="gap" data-v="${g}">${g}px</button>`).join("")}
+        </div></div>
+        <div class="row"><label>统一宽度</label><input type="text" inputmode="numeric" id="SW" value="${S.stitch.width||S.imgs[0].w}"></div>
+        <div class="hint">等比缩放到统一宽度，不裁切、不变形。</div>
+      </div>`;
+    }
+  }
+  h += `</div>`;
+  return h;
+}
+
+/* ==========================================================================
+ * 页面 4：计算工具
+ * ========================================================================== */
+function renderCalc(){
+  const it = K.findItem(S.item.id);
+  let h = nav(it.name) + `<div class="body"><div class="card">`;
+
+  if (S.mode === "unit"){
+    const cat = S.unit.cat;
+    const g = K.UNITS[cat];
+    h += `<div class="row"><label>类别</label><select id="UCAT">
+            ${K.unitCats().map(c=>`<option value="${c}" ${c===cat?"selected":""}>${K.UNITS[c].name}</option>`).join("")}
+          </select></div>`;
+    h += `<div class="row"><label>数值</label><input type="text" inputmode="numeric" id="UV" value="${S.unit.v}"></div>`;
+    h += `<div class="row"><label>从</label><select id="UF">${g.items.map(u=>`<option value="${u.id}" ${u.id===S.unit.from?"selected":""}>${u.name}</option>`).join("")}</select></div>`;
+    h += `<div class="row"><label>到</label><select id="UT">${g.items.map(u=>`<option value="${u.id}" ${u.id===S.unit.to?"selected":""}>${u.name}</option>`).join("")}</select></div>`;
+    const r = K.convert(S.unit.v, cat, S.unit.from, S.unit.to);
+    h += `<div class="res"><div class="res-v">${r==null?"—":K.fmtNum(r)}</div>
+          <div class="res-k">${g.items.filter(u=>u.id===S.unit.to).map(u=>u.name).join("")}</div></div>
+          <div class="hint">换算表在 core.js 的常量表里；一期不含汇率（汇率要联网）。</div>`;
+  }
+
+  if (S.mode === "datediff"){
+    h += `<div class="row"><label>开始</label><input type="date" id="DS" value="${S.datediff.start}"></div>`;
+    h += `<div class="row"><label>结束</label><input type="date" id="DE" value="${S.datediff.end}"></div>`;
+    const d = K.dateDiff(S.datediff.start, S.datediff.end);
+    if (!d){
+      h += `<div class="hint bad">日期不合法。</div>`;
+    } else {
+      h += `<div class="res"><div class="res-v">${d.days} 天</div>
+        <div class="res-k">相差自然日（结束日 − 开始日，不含开始日、含结束日）</div></div>`;
+      h += `<div class="res" style="background:#fff;border:1px solid var(--line)">
+        <div class="res-v" style="color:var(--text);font-size:18px">${d.workdays} 个工作日</div>
+        <div class="res-k">只算周一~周五，<b>不含法定节假日</b></div></div>`;
+      h += `<div class="row" style="margin-top:12px"><label>生日</label><input type="date" id="DB" value="${S.datediff.birthday}"></div>`;
+      if (S.datediff.birthday){
+        const bd = K.daysToBirthday(todayYMD(), S.datediff.birthday);
+        h += `<div class="res"><div class="res-v">${bd} 天</div><div class="res-k">距离生日还有 ${bd} 天</div></div>`;
+      }
+    }
+  }
+
+  if (S.mode === "choose"){
+    h += `<div class="row"><label>候选项</label>
+      <input type="text" id="CT" placeholder="用空格或逗号分开" value="${esc(S.choose.text)}"></div>`;
+    const cands = S.choose.text.split(/[\s,，、;；]+/).filter(Boolean);
+    const p = K.pickBySeed(cands, S.choose.seed);
+    if (!p){
+      h += `<div class="hint">先加几个选项吧（最多 20 个）。</div>`;
+    } else {
+      h += `<div class="res"><div class="res-v">${esc(p.item)}</div>
+        <div class="res-k">${p.index+1} / ${p.total} · 种子 ${p.seed}（同种子同结果）</div></div>`;
+      h += `<div class="seg" style="margin-top:10px">
+        <button data-act="repick">换一个</button>
+        <button data-act="copy">复制结果</button></div>`;
+    }
+  }
+
+  if (S.mode === "bmi"){
+    h += `<div class="row"><label>体重(kg)</label><input type="text" inputmode="numeric" id="BKG" value="${S.bmi.kg}"></div>`;
+    h += `<div class="row"><label>身高(cm)</label><input type="text" inputmode="numeric" id="BCM" value="${S.bmi.cm}"></div>`;
+    const b = K.calcBMI(S.bmi.kg, S.bmi.cm);
+    if (b == null){
+      h += `<div class="hint bad">身高需在 ${K.BMI_MIN_CM}–${K.BMI_MAX_CM} cm 之间。</div>`;
+    } else {
+      const lv = K.bmiLevel(b);
+      h += `<div class="res"><div class="res-v">${b.toFixed(1)}</div>
+            <div class="res-k">BMI 体重指数</div></div>`;
+      h += `<div class="res" style="background:#fff;border:1px solid var(--line)">
+        <div class="res-v" style="color:var(--text);font-size:18px">${lv.label}</div>
+        <div class="res-k">${lv.range}（中国成人标准 WS/T 428-2013）</div></div>`;
+      h += `<div class="hint">腰围标准（男 ≥ 90cm / 女 ≥ 85cm 为中心型肥胖）一期未做。</div>`;
+    }
+  }
+  h += `</div></div>`;
+  return h;
+}
+
+/* ==========================================================================
+ * 渲染与后处理（画布）
+ * ========================================================================== */
+/* --------------------------------------------------------------------------
+ * ⚠️ **重渲染会整体替换 DOM** → 必须自己保住「焦点 + 光标 + 滚动位置」。
+ *   浏览器实走证实：不保的话，用户在输入框里逐字输入时
+ *   ①光标跳回开头（"火锅" 会打成 "锅火"）
+ *   ②按一次键后原元素就失效（真实用户表现为"打不下去"）
+ *   → 真机小程序 setData 不会这样，但**原型必须如实模拟**，否则走查结论是假的。
+ * ------------------------------------------------------------------------ */
+const _caretTypes = { text:1, search:1, url:1, tel:1, password:1, email:1 };
+function captureFocus(){
+  const el = document.activeElement;
+  if (!el || !el.id || !VP.contains(el)) return null;
+  const tag = (el.tagName||"").toLowerCase();
+  if (tag !== "input" && tag !== "textarea") return null;
+  const type = (el.type||"").toLowerCase();
+  let sel = null;
+  if (tag === "textarea" || _caretTypes[type]){
+    try { sel = [el.selectionStart, el.selectionEnd]; } catch(e){ sel = null; }
+  }
+  return { id: el.id, sel: sel };
+}
+function restoreFocus(f){
+  if (!f) return;
+  const el = document.getElementById(f.id);
+  if (!el) return;
+  try { el.focus({ preventScroll:true }); } catch(e){ try { el.focus(); } catch(e2){} }
+  if (f.sel){
+    try { el.setSelectionRange(f.sel[0], f.sel[1]); } catch(e){}
+  }
+}
+/** 视图键：页面 + 模式 + 目录项 → 变了就回到顶部，没变就保住滚动位置。 */
+let _viewKey = null;
+
+function render(){
+  const f = captureFocus();
+  const key = S.page + "/" + (S.mode||"") + "/" + (S.item ? S.item.id : "");
+  const keepScroll = (_viewKey === key);
+  const scrollTop = keepScroll ? VP.scrollTop : 0;
+  _viewKey = key;
+
+  let h = "";
+  if (S.page === "home") h = renderHome();
+  else if (S.page === "img") h = renderImg();
+  else if (S.page === "collage") h = renderCollage();
+  else if (S.page === "calc") h = renderCalc();
+  VP.innerHTML = h;
+  VP.scrollTop = scrollTop;
+  if (S.page === "img" || S.page === "collage") paint();
+  if (S.page === "home"){
+    const q = document.getElementById("Q");
+    if (q) q.addEventListener("input", e=>{ S.q = e.target.value; render(); const n=document.getElementById("Q"); if(n){n.focus(); n.setSelectionRange(n.value.length,n.value.length);} });
+  }
+  bindInputs();
+  restoreFocus(f);
+}
+/* ---------- 数值输入 ----------
+ * ⚠️ 数值框用 `type="text" inputmode="numeric"`，**不用** `type="number"`：
+ *   HTML 的 number 输入框**读写不了光标位置**（selectionStart / setSelectionRange
+ *   直接抛 InvalidStateError）→ 重渲染后光标只能回到开头，逐字输入会变乱序。
+ *   真机小程序用 type=number 没问题（setData 不重建节点），原型要自己兜住。
+ *   代价是要自己过滤非数字字符 —— 见 bindNum。 */
+function numVal(v){ const n = parseFloat(v); return isFinite(n) ? n : 0; }
+function bindNum(id, apply){
+  const el = document.getElementById(id); if (!el) return;
+  el.addEventListener("input", e=>{
+    const raw = e.target.value;
+    const cleaned = raw.replace(/[^0-9.\-]/g, "");
+    if (cleaned !== raw){
+      const pos = e.target.selectionStart;
+      e.target.value = cleaned;
+      try { e.target.setSelectionRange(pos, pos); } catch(err){}
+    }
+    apply(numVal(cleaned));
+    render();
+  });
+}
+function bindInputs(){
+  const on = (id, ev, fn)=>{ const el=document.getElementById(id); if(el) el.addEventListener(ev, fn); };
+  bindNum("TKB", v=>{ S.compress.targetKB = v; S.compress.actualKB=null; });
+  bindNum("RW",  v=>{ S.resize.w = v; if(S.resize.keep && S.imgs[0]){ S.resize.h = Math.round(S.resize.w * S.imgs[0].h / S.imgs[0].w);} });
+  bindNum("RH",  v=>{ S.resize.h = v; if(S.resize.keep && S.imgs[0]){ S.resize.w = Math.round(S.resize.h * S.imgs[0].w / S.imgs[0].h);} });
+  bindNum("WO",  v=>{ S.water.opacity = v/100; });
+  bindNum("WS",  v=>{ S.water.size = v/100; });
+  bindNum("SW",  v=>{ S.stitch.width = v; });
+  bindNum("UV",  v=>{ S.unit.v = v; });
+  bindNum("BKG", v=>{ S.bmi.kg = v; });
+  bindNum("BCM", v=>{ S.bmi.cm = v; });
+  on("RFMT","change",e=>{ S.resize.fmt = e.target.value; render(); });
+  /* 水印文字/透明度/字号 → **必须重渲染**，否则预览停留在旧值（浏览器实走发现）。 */
+  on("WT","input",e=>{ S.water.text = e.target.value; render(); });
+  on("UCAT","change",e=>{ S.unit.cat = e.target.value; const g=K.UNITS[S.unit.cat]; S.unit.from=g.items[0].id; S.unit.to=g.items[1]?g.items[1].id:g.items[0].id; render(); });
+  on("UF","change",e=>{ S.unit.from = e.target.value; render(); });
+  on("UT","change",e=>{ S.unit.to = e.target.value; render(); });
+  on("DS","change",e=>{ S.datediff.start = e.target.value; render(); });
+  on("DE","change",e=>{ S.datediff.end = e.target.value; render(); });
+  on("DB","change",e=>{ S.datediff.birthday = e.target.value; render(); });
+  on("CT","input",e=>{ S.choose.text = e.target.value; render(); });
+}
+
+function mkCanvas(w,h){
+  const c = document.createElement("canvas");
+  c.width = Math.max(1,Math.round(w)); c.height = Math.max(1,Math.round(h));
+  return c;
+}
+function fitCanvas(cv, maxW){
+  const scale = Math.min(1, (maxW||320) / cv.width);
+  cv.style.width = Math.round(cv.width*scale) + "px";
+  cv.style.height = Math.round(cv.height*scale) + "px";
+}
+/** 画到预览 canvas 上（真实处理，不是占位图）。 */
+function paint(){
+  const cv = document.getElementById("CV");
+  if (!cv) return;
+  if (S.page === "img") paintImg(cv);
+  else if (S.page === "collage") paintCollage(cv);
+}
+function paintImg(cv){
+  const im = S.imgs[0]; if (!im) return;
+  if (S.mode === "compress"){
+    const fit = K.fitWithin(im.w, im.h, K.MAX_SIDE);
+    cv.width = fit.w; cv.height = fit.h;
+    const ctx = cv.getContext("2d");
+    ctx.fillStyle = "#fff"; ctx.fillRect(0,0,cv.width,cv.height);
+    ctx.drawImage(im.img, 0,0, cv.width, cv.height);
+    fitCanvas(cv);
+    return;
+  }
+  if (S.mode === "resize"){
+    const w = S.resize.w || im.w, h = S.resize.h || im.h;
+    cv.width = w; cv.height = h;
+    const ctx = cv.getContext("2d");
+    if (S.resize.fmt === "jpg"){ ctx.fillStyle="#fff"; ctx.fillRect(0,0,w,h); }
+    ctx.drawImage(im.img, 0,0, w, h);
+    fitCanvas(cv);
+    return;
+  }
+  if (S.mode === "watermark"){
+    const fit = K.fitWithin(im.w, im.h, K.MAX_SIDE);
+    cv.width = fit.w; cv.height = fit.h;
+    const ctx = cv.getContext("2d");
+    ctx.drawImage(im.img, 0,0, cv.width, cv.height);
+    drawWatermark(ctx, cv.width, cv.height);
+    fitCanvas(cv);
+  }
+}
+function drawWatermark(ctx, w, h){
+  const text = S.water.text;
+  if (!text) return;
+  const size = Math.max(12, Math.round(w * S.water.size));
+  ctx.save();
+  ctx.globalAlpha = S.water.opacity;
+  ctx.fillStyle = "#ffffff";
+  ctx.strokeStyle = "rgba(0,0,0,.35)";
+  ctx.lineWidth = Math.max(1, size/18);
+  ctx.font = "bold " + size + "px sans-serif";
+  ctx.textBaseline = "middle";
+  if (S.water.pos === "tile"){
+    const stepX = ctx.measureText(text).width + size*2;
+    const stepY = size*3;
+    ctx.translate(-w*0.2, 0);
+    ctx.rotate(-Math.PI/6);
+    for (let y=0; y<h*1.6; y+=stepY){
+      for (let x=0; x<w*1.6; x+=stepX){
+        ctx.strokeText(text, x, y); ctx.fillText(text, x, y);
+      }
+    }
+  } else {
+    const m = size;
+    const tw = ctx.measureText(text).width;
+    const pos = S.water.pos || "br";
+    /* ⚠️ 位置码是「行 + 列」两字母（tl/tc/tr/ml/mc/mr/bl/bc/br）。
+     *   **不能**用 `pos.indexOf("r")===0` 判断右列 —— "br"/"tr"/"mr" 的 r 在下标 1，
+     *   判否 → x 留在左边 → 9 个位置里 4 个（tr/mr/br/bc）画到左边。
+     *   浏览器实走发现：选 TR 画在左上角。→ 必须按 charAt(0)/charAt(1) 拆。 */
+    const row = pos.charAt(0), col = pos.charAt(1);
+    let x = m, y = h - m - size/2;
+    if (row === "t") y = m + size/2;
+    else if (row === "m") y = (h - size)/2;
+    if (col === "c") x = (w - tw)/2;
+    else if (col === "r") x = w - m - tw;
+    ctx.strokeText(text, x, y); ctx.fillText(text, x, y);
+  }
+  ctx.restore();
+}
+function paintCollage(cv){
+  if (S.mode === "grid"){
+    const im = S.imgs[0]; if (!im) return;
+    const fit = K.fitWithin(im.w, im.h, 320);
+    cv.width = fit.w; cv.height = fit.h;
+    const ctx = cv.getContext("2d");
+    ctx.drawImage(im.img, 0,0, cv.width, cv.height);
+    const cells = K.splitGrid(cv.width, cv.height, S.grid.cols);
+    ctx.strokeStyle = "rgba(255,255,255,.95)"; ctx.lineWidth = 2;
+    ctx.fillStyle = "rgba(0,0,0,.55)";
+    cells.forEach(c=>{
+      ctx.strokeRect(c.x+1, c.y+1, c.w-2, c.h-2);
+      ctx.font = "bold 14px sans-serif";
+      ctx.fillText(String(c.index), c.x+8, c.y+22);
+    });
+    fitCanvas(cv);
+  } else {
+    if (!S.imgs.length) return;
+    const plan = K.stitchPlan(S.imgs.map(i=>({w:i.w,h:i.h})), { gap:S.stitch.gap, width:S.stitch.width||S.imgs[0].w });
+    if (!plan) return;
+    const scale = Math.min(1, 320/plan.width);
+    cv.width = Math.max(1,Math.round(plan.width*scale));
+    cv.height = Math.max(1,Math.round(plan.totalHeight*scale));
+    const ctx = cv.getContext("2d");
+    ctx.fillStyle = S.stitch.bg; ctx.fillRect(0,0,cv.width,cv.height);
+    plan.parts.forEach((p,i)=>{
+      const im = S.imgs[i];
+      ctx.drawImage(im.img, 0, Math.round(p.top*scale), Math.round(p.w*scale), Math.round(p.h*scale));
+    });
+    fitCanvas(cv);
+  }
+}
+
+/* ==========================================================================
+ * 导出（原型用「下载」代替真机「保存到相册」）
+ * ========================================================================== */
+function toBlob(canvas, fmt, quality){
+  return new Promise(res=>{
+    canvas.toBlob(b=>res(b), "image/"+fmt, quality);
+  });
+}
+function download(blob, name){
+  if (!blob) { toast("还没有可导出的结果"); return; }
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  toast("原型已下载（真机为保存到相册）");
+}
+async function doCompress(){
+  const im = S.imgs[0]; if (!im) return;
+  const plan = K.squeezePlan(S.compress.targetKB);
+  if (!plan){ toast("目标大小要填个数字"); return; }
+  const fit = K.fitWithin(im.w, im.h, K.MAX_SIDE);
+  const cv = mkCanvas(fit.w, fit.h);
+  const ctx = cv.getContext("2d");
+  ctx.fillStyle="#fff"; ctx.fillRect(0,0,cv.width,cv.height);
+  ctx.drawImage(im.img, 0,0, cv.width, cv.height);
+  let last = null, tries = 0, actual = null, ok = false;
+  for (const q of plan.steps){
+    const blob = await toBlob(cv, "jpg", q);
+    if (!blob) break;
+    tries++;
+    last = blob;
+    actual = blob.size/1024;
+    if (actual <= plan.targetKB){ ok = true; break; }
+  }
+  S.compress.actualKB = Math.round(actual*10)/10;
+  S.compress.ok = ok;
+  S.compress.tries = tries;
+  S.compress.targetKB = plan.targetKB;
+  S.lastBlob = last;
+  render();
+  /* 结果卡片要**看得见** —— 否则用户点了「试压一次」却什么都没变。 */
+  const box = document.getElementById("CRES");
+  if (box) box.scrollIntoView({ block:"nearest" });
+}
+async function doExport(){
+  if (S.page === "img"){
+    if (!S.imgs.length){ toast("先选一张图片"); return; }
+    if (S.mode === "compress"){
+      if (!S.lastBlob){ await doCompress(); return; }
+      download(S.lastBlob, "kit-compressed.jpg");
+      return;
+    }
+    const im = S.imgs[0];
+    let w, h;
+    if (S.mode === "resize"){ w = S.resize.w||im.w; h = S.resize.h||im.h; }
+    else { const fit = K.fitWithin(im.w, im.h, K.MAX_SIDE); w = fit.w; h = fit.h; }
+    const cv = mkCanvas(w,h);
+    const ctx = cv.getContext("2d");
+    if (S.mode === "watermark"){
+      ctx.drawImage(im.img, 0,0,w,h);
+      drawWatermark(ctx, w, h);
+    } else {
+      if (S.resize.fmt === "jpg"){ ctx.fillStyle="#fff"; ctx.fillRect(0,0,w,h); }
+      ctx.drawImage(im.img, 0,0,w,h);
+    }
+    const blob = await toBlob(cv, S.mode==="resize" ? S.resize.fmt : "jpg", 0.92);
+    download(blob, "kit-"+S.mode+"."+(S.mode==="resize"?S.resize.fmt:"jpg"));
+    return;
+  }
+  if (S.page === "collage"){
+    if (S.mode === "grid"){
+      const im = S.imgs[0]; if (!im){ toast("先选一张图片"); return; }
+      const cells = K.splitGrid(im.w, im.h, S.grid.cols);
+      // 原型：导出第 1 格（真机是逐张保存 9 张）
+      const c = cells[0];
+      const cv = mkCanvas(c.w, c.h);
+      cv.getContext("2d").drawImage(im.img, c.x, c.y, c.w, c.h, 0,0, c.w, c.h);
+      const blob = await toBlob(cv, "png");
+      download(blob, "kit-grid-1.png");
+      toast("原型只导出第 1 格；真机会逐张保存 9 张");
+      return;
+    }
+    if (!S.imgs.length){ toast("先选图片"); return; }
+    const plan = K.stitchPlan(S.imgs.map(i=>({w:i.w,h:i.h})), { gap:S.stitch.gap, width:S.stitch.width||S.imgs[0].w });
+    if (!plan) return;
+    if (plan.overflow){ toast("图太长了，请分批拼接"); return; }
+    const cv = mkCanvas(plan.width, plan.totalHeight);
+    const ctx = cv.getContext("2d");
+    ctx.fillStyle = S.stitch.bg; ctx.fillRect(0,0,cv.width,cv.height);
+    plan.parts.forEach((p,i)=> ctx.drawImage(S.imgs[i].img, 0, p.top, p.w, p.h));
+    const blob = await toBlob(cv, "png");
+    download(blob, "kit-stitch.png");
+  }
+}
+
+/* ==========================================================================
+ * 交互（事件委托）
+ * ========================================================================== */
+/* ⚠️ **事件委托必须绑在 document 上，不能只绑 VP** ——
+   吸底操作栏（.sticky）是挂在 .phone 上的，**不在 VP 里面** →
+   只绑 VP 的话，吸底按钮点了**完全没反应**（浏览器实走才发现的缺陷）。 */
+document.addEventListener("click", async e=>{
+  const t = e.target.closest("[data-act]");
+  if (!t) return;
+  const act = t.getAttribute("data-act");
+  const id  = t.getAttribute("data-id");
+  const v   = t.getAttribute("data-v");
+  const i   = Number(t.getAttribute("data-i"));
+
+  if (act === "back"){ S.page="home"; S.item=null; S.mode=null; render(); return; }
+  if (act === "cat"){ S.cat = id; render(); return; }
+  if (act === "clearQ"){ S.q=""; render(); return; }
+  if (act === "open"){
+    const it = K.findItem(id);
+    if (!it) return;
+    if (it.status === "planned"){ toast(it.name + " 正在开发中"); return; }
+    S.item = it; S.mode = it.mode; S.page = it.route;
+    S.imgs = []; S.lastBlob = null; S.compress.actualKB = null;
+    render(); return;
+  }
+  if (act === "pick"){ const f = VP.querySelector('input[type=file]'); if (f) f.click(); return; }
+  if (act === "tkb"){ S.compress.targetKB = Number(v); S.compress.actualKB=null; render(); return; }
+  if (act === "preset"){ const p = K.findPreset(id); if(p){ S.resize.w=p.w; S.resize.h=p.h; S.resize.keep=false; S.resize.preset=id; render(); } return; }
+  if (act === "keep"){ S.resize.keep = v==="1"; render(); return; }
+  if (act === "wpos"){ S.water.pos = v; render(); return; }
+  if (act === "cols"){ S.grid.cols = Number(v); render(); return; }
+  if (act === "gap"){ S.stitch.gap = Number(v); render(); return; }
+  if (act === "up"){ if(i>0){ const t2=S.imgs[i-1]; S.imgs[i-1]=S.imgs[i]; S.imgs[i]=t2; render(); } return; }
+  if (act === "down"){ if(i<S.imgs.length-1){ const t2=S.imgs[i+1]; S.imgs[i+1]=S.imgs[i]; S.imgs[i]=t2; render(); } return; }
+  if (act === "del"){ S.imgs.splice(i,1); render(); return; }
+  if (act === "repick"){ S.choose.seed = K.nextSeed(S.choose.seed); render(); return; }
+  if (act === "copy"){
+    const p = K.pickBySeed(S.choose.text.split(/[\s,，、;；]+/).filter(Boolean), S.choose.seed);
+    if (p && navigator.clipboard) { navigator.clipboard.writeText(p.item).then(()=>toast("已复制"), ()=>toast("复制失败")); }
+    else toast("原型环境不支持剪贴板");
+    return;
+  }
+  if (act === "compress"){ await doCompress(); return; }
+  if (act === "export"){ await doExport(); return; }
+});
+
+/* 选图（输入控件按页渲染 → 用事件委托） */
+VP.addEventListener("change", ev=>{
+  const inp = ev.target;
+  if (!inp || inp.type !== "file") return;
+  const files = Array.from(inp.files || []);
+  if (!files.length) return;
+  const multi = inp.getAttribute("data-multi") === "1";
+  Promise.all(files.slice(0,20).map(f=>new Promise(res=>{
+    const url = URL.createObjectURL(f);
+    const img = new Image();
+    img.onload = ()=>res({ name:f.name, url:url, img:img, w:img.naturalWidth, h:img.naturalHeight });
+    img.onerror = ()=>res(null);
+    img.src = url;
+  }))).then(list=>{
+    const ok = list.filter(Boolean);
+    if (!ok.length){ toast("这张图片读不出来"); return; }
+    if (multi) S.imgs = S.imgs.concat(ok).slice(0,20);
+    else { S.imgs = [ok[0]]; S.resize.w = ok[0].w; S.resize.h = ok[0].h; S.resize.keep = true; }
+    render();
+  });
+});
+
+/* 底部吸底操作区（每个工具页统一） */
+function mountSticky(){
+  let bar = document.querySelector(".sticky");
+  if (bar) bar.remove();
+  if (S.page === "home") return;
+  const isImg = S.page === "img" || S.page === "collage";
+  const needImg = isImg && S.imgs.length > 0;
+  let html = "";
+  if (S.page === "img" && S.mode === "compress"){
+    html += `<button class="btn ghost" data-act="compress" ${needImg?"":"disabled"}>试压一次</button>`;
+  }
+  if (S.page === "calc"){
+    html += `<button class="btn ghost" data-act="back">返回目录</button>`;
+  } else {
+    html += `<button class="btn" data-act="export" ${needImg?"":"disabled"}>${S.page==="collage" ? "导出图片" : "保存到相册"}</button>`;
+  }
+  const d = document.createElement("div");
+  d.className = "sticky";
+  d.innerHTML = html;
+  document.querySelector(".phone").appendChild(d);
+}
+
+/* 渲染后挂吸底条 */
+const _render = render;
+render = function(){
+  _render();
+  mountSticky();
+};
+render();
+})();
+</script>
+</body>
+</html>

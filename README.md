@@ -35,6 +35,8 @@ CC Helper/
 │   │       ├── prd.md          # 百宝箱 PRD（v0.1 草稿 · 目录项≠工具注册项）
 │   │       ├── requirements/   # F-01 ~ F-06 子需求文档（含验收标准）
 │   │       ├── 调研底账.md       # K-01 ~ K-05 · 本模块证据（含 BMI 官方口径 K-04）
+│   │       ├── prototypes/     # 百宝箱可交互原型（core.js 逻辑层 + prototype.html 页面层 + 走查 CHANGELOG）
+│   │       ├── tools/         # L1 断言（node docs/requirements/kit/tools/kit-assert.js · 79 条）
 │   │       └── CHANGELOG.md    # 模块需求文档变更记录
 │   ├── decisions/          # 决策记录（ADR-001 工具箱导航层级 / ADR-002 语音录入的服务端边界 / ADR-003 记账工具的一期范围与识别通道复用）
 │   └── snapshots/          # 每轮评审的只读基线快照（r10 起为嵌套布局，工具可在快照内直接跑）
