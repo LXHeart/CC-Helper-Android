@@ -10,7 +10,8 @@
     "pages/kit/index",
     "pages/kit/calc",
     "pages/kit/img",
-    "pages/kit/collage"
+    "pages/kit/collage",
+    "pages/kit/photo"
   ],
   "window": {
     "backgroundTextStyle": "dark",

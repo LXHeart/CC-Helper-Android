@@ -7,10 +7,65 @@
 > **未经用户逐条确认**（见 prd.md §7.2 Q-01 ~ Q-03）。定稿基线（v1.0）待用户评审后记。
 >
 > ℹ️ **原型已出**：`prototypes/`（v0.1，已完成首轮走查并修掉 5 个真缺陷）→ 走查明细见
-> `prototypes/CHANGELOG.md`；L1 断言 `tools/kit-assert.js`（79 条全绿）。
+> `prototypes/CHANGELOG.md`；L1 断言 `tools/kit-assert.js`（r42 实测 **400 项全绿**）。
 >
 > ℹ️ **实现轮已落地**（2026-10-25）：小程序端代码已进 `miniprogram/`（L1 逻辑层 + 4 个页面 + 24 条单测），
 > 四闸里新增 **DoD 107**（自检侧断言 + 第四闸守卫）。**未在微信开发者工具里跑过**（L3 真机项未做）。
+
+## 2026-10-25 · 二期第二批 v0.3（证件照族：换底色 + 相纸排版）
+
+> ℹ️ **本条只记「原型侧同步」** —— 实现侧（`miniprogram/utils/kit.js` + 页面层）由另一条工作线落地。
+> 原型 ↔ 实现**对拍 704 组全一致**（r41 的 476 组 → **+228 组**），L1 断言 **400 项全绿**（r41 的 101 项 → **+299 项**）。
+
+- **新增** 原型 L1（`prototypes/core.js`）证件照族 4 组常量 + 9 个函数，**函数体与实现侧同源**（刻意照抄 →
+  由对拍器守着，不靠「记得同时改」）：
+  - `PHOTO_DPI = 300`（单张证件照导出分辨率）/ **`PHOTO_SHEET_DPI = 150`（相纸排版导出分辨率）**
+  - `mmToPxAt(mm, dpi)` —— mm → px（按指定 dpi）；`mmToPx(mm)` = `mmToPxAt(mm, 300)`
+  - `PHOTO_SIZES`（7 种：p1 / p15 / p2 / p25 / idcard / visa / dl，**只存 mm**，像素现算）
+    · `PHOTO_PAPERS`（3 种：p5 / p6 / a4）· `PHOTO_COLORS`（4 种：white / blue / red / gray）
+  - `photoSizePx(id)` / `photoPaperPx(id)` / `photoColor(id)` —— 查表取像素 / 取色，找不到返回 `null`
+  - `estimateBackground(data, w, h)` —— 取**四条边的中位色**（人像一般居中 → 边缘多为背景）
+  - `replaceBackground(data, w, h, o)` —— **纯色背景 → 目标色**；d ≤ 容差 → 直接替换，落在羽化带 → 线性混合；
+    返回 `ratio = (replaced + blended/2) / total`（⚠️ **原地修改** `data`）
+  - `coverRect(srcW, srcH, dstW, dstH)` —— cover 裁切（**不拉伸** —— 拉伸 = 人变形 = 证件照作废）
+  - `layoutPhotoSheet(o)` —— 纯几何排版（参数是像素）
+  - `photoSheetPlan(o)` —— **排版方案一次算清**：`{cols, rows, count, items, cuts, sheetW, sheetH, dpi,
+    photoW, photoH, paperMmW, paperMmH, photoMmW, photoMmH}`
+    ⚠️ `items[].w/h` 与 `sheetW/sheetH` 是 **150dpi 导出像素**；`photoW/photoH` 是 **300dpi 单张尺寸**（两档别混）
+- **新增** 目录项 2 个（**目录项共 14 个**）：**证件照换底色**（`route:photo` / `mode:bgcolor`）、
+  **相纸排版**（`route:photo` / `mode:print`）→ 两者同在证件照页，靠 mode 切换（**不新增路由**）。
+- **修改** 原型 `prototypes/prototype.html` —— 新增**证件照页**（两个 mode）：
+  - `bgcolor`：选尺寸 / 选底色 / **估算背景色** / 执行换底色（容差 + 羽化带可调）/ 显示替换比例；
+    ⚠️ **替换比例过低时如实提示「背景可能不是纯色」**，不假装成功。
+  - `print`：选相纸 / 显示可排张数（rows × cols）/ **画裁切线示意**；界面**如实显示导出 dpi（150）**
+    与「单张 300dpi / 相纸 150dpi」两档尺寸。
+  - 附**示例图**（纯色墙 / 渐变背景两张）→ 评审时没有照片也能走完主路径，且能分别演示成功与「比例过低」两条路径。
+- **修改** 测试三件套（原型侧两份）：
+  - `tools/kit-assert.js`（**101 → 400 项**）：新增证件照族断言 —— mm→px 两档 dpi 全部尺寸、
+    **21 组相纸排版张数手算表**（7 尺寸 × 3 相纸 × 2 档 dpi）、coverRect 不拉伸自洽性、
+    estimateBackground 纯色取色、replaceBackground 全替换 / **超出容差不误改** / 羽化带混合值、
+    非法输入返回 `null`（含 `photoSheetPlan` / `layoutPhotoSheet` / `coverRect`）。
+  - `tools/kit-cross-check.js`（**476 → 704 组**）：新增证件照族对拍段 —— 常量表（剥展示名）、
+    mm→px（含非法输入）、查表、相纸排版（21 组 + gap 变体）、coverRect、layoutPhotoSheet（含 gap>0）、
+    estimateBackground（7 张构造图）、replaceBackground（9 组像素，**统计 + 像素都比** —— 只比统计会漏掉「像素被改错」）。
+- **修改** 本文件（`CHANGELOG.md`）。
+
+### 关键决定
+
+- ⚠️ **只做「纯色背景 → 目标色」，不做人像抠图** —— 抠图要模型（拖后端 = 破坏零后端铁律；塞进小程序包 = 包体爆）→
+  「用户在纯色墙前拍 → 换底色」是**纯像素计算**，本地就能做完。
+- ⚠️ **相纸导出用 150dpi、单张用 300dpi** —— A4 按 300dpi 是 2480×3508（≈870 万像素）→ 画布 + ImageData
+  副本 ≈ 70MB → 小程序端容易白屏；**物理尺寸完全不受影响**，只是打印 dpi 从 300 降到 150（冲印常规档位）。
+- ⚠️ **尺寸只存 mm，像素按 dpi 现算** —— 单一事实源（改 dpi 不会与像素值打架）。
+- ⚠️ **原型与实现各有一份算法** → 继续用**对拍**防漂（不是靠「记得同时改」）。
+
+### ⚠️ 观察（**未改实现侧**，留给实现侧判断）
+
+- **「张数与 dpi 无关」并非对所有尺寸成立**：**A4 + 二寸(p2, 35mm)** 在 **150dpi 下是 5×6 = 30 张**，
+  而按 300dpi 算是 6×6 = 36 张。原因是 35mm@150dpi 四舍五入成 **207px**，6×207 = 1242 > 相纸宽 1240 →
+  **差 2px 放不下第 6 列**（物理上 210mm 正好放 6 张 35mm）。
+  → 6 种尺寸在两档 dpi 下张数一致，**只有「二寸 + A4」这一格不一致**；断言里已把两档张数**分别钉死**，
+  改实现时要同步改断言（`tools/kit-assert.js` 的 `SHEET_150` / `SHEET_300` 手算表）。
 
 ## 2026-10-25 · 二期第一批 v0.2（房贷计算 + 复利定投）
 

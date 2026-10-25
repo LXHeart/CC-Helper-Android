@@ -19,7 +19,7 @@ function eq(name, got, want){
 function truthy(name, v){ if (v) pass++; else { fail++; console.log(`✗ ${name}: 期望真值，实得 ${JSON.stringify(v)}`); } }
 
 // ---- 目录表 ----
-eq("目录项 12 条（v1.0 的 10 + 二期第一批 2）", K.KIT_ITEMS.length, 12);
+eq("目录项 14 条（v1.0 的 10 + 二期第一批 2 + 二期第二批 2）", K.KIT_ITEMS.length, 14);
 eq("二维码是占位", K.findItem("qr").status, "planned");
 eq("搜索『压缩』命中 1", K.searchItems("压缩").length, 1);
 eq("搜索『压缩』= compress", K.searchItems("压缩")[0].id, "compress");
@@ -28,10 +28,11 @@ eq("搜索『房贷』命中 1", K.searchItems("房贷")[0].id, "mortgage");
 eq("搜索『定投』命中 1", K.searchItems("定投")[0].id, "invest");
 eq("搜索无命中", K.searchItems("zzzz").length, 0);
 eq("分类 calc 共 6 项", K.searchItems("", "calc").length, 6);
+eq("分类 image 共 5 项（压缩/尺寸/水印 + 证件照 2）", K.searchItems("", "image").length, 5);
 eq("推荐区 6 项", K.recommendedItems("all", 6).length, 6);
 eq("推荐区不占 planned", K.recommendedItems("all", 6).filter(i => i.status !== "live").length, 0);
 eq("每项都有关键词", K.KIT_ITEMS.filter(i => !(i.kw && i.kw.length)).length, 0);
-eq("id 唯一", new Set(K.KIT_ITEMS.map(i => i.id)).size, 12);
+eq("id 唯一", new Set(K.KIT_ITEMS.map(i => i.id)).size, 14);
 
 // ---- 单位换算（独立手算）----
 eq("1m → 100cm", K.convert(1, "length", "m", "cm"), 100);
@@ -155,6 +156,234 @@ truthy("定投目标倒推是反函数", Math.abs(K.investPlan({monthly:ivt.mont
 eq("定投月投 −1 → null", K.investPlan({monthly:-1, years:10, annualRate:5}), null);
 eq("定投年限 61 → null", K.investPlan({monthly:100, years:61, annualRate:5}), null);
 eq("定投目标 0 → null", K.investTarget({target:0, years:10, annualRate:5}), null);
+
+// ---- 证件照族（二期第二批 · r42）----
+// ⚠️ 期望值一律**独立手算**（mm/25.4×dpi 后四舍五入），不抄实现输出。
+
+// —— 目录项 ——
+eq("证件照目录项 route=photo", K.findItem("photo").route, "photo");
+eq("证件照目录项 mode=bgcolor", K.findItem("photo").mode, "bgcolor");
+eq("相纸排版目录项 mode=print", K.findItem("printsheet").mode, "print");
+eq("相纸排版目录项 cat=image", K.findItem("printsheet").cat, "image");
+eq("搜『换底色』= photo", K.searchItems("换底色")[0].id, "photo");
+eq("搜『蓝底』= photo", K.searchItems("蓝底")[0].id, "photo");
+eq("搜『相纸』= printsheet", K.searchItems("相纸")[0].id, "printsheet");
+eq("搜『裁切线』= printsheet", K.searchItems("裁切线")[0].id, "printsheet");
+eq("搜『A4』= printsheet", K.searchItems("A4")[0].id, "printsheet");
+
+// —— mm → px（300dpi；手算 mm/25.4×300 后四舍五入）——
+// 25→295.276 / 35→413.386 / 22→259.843 / 32→377.953 / 49→578.740
+// 33→389.764 / 48→566.929 / 26→307.087
+eq("mmToPx 25mm", K.mmToPx(25), 295);
+eq("mmToPx 35mm", K.mmToPx(35), 413);
+eq("mmToPx 22mm", K.mmToPx(22), 260);
+eq("mmToPx 32mm", K.mmToPx(32), 378);
+eq("mmToPx 49mm", K.mmToPx(49), 579);
+eq("mmToPx 33mm", K.mmToPx(33), 390);
+eq("mmToPx 48mm", K.mmToPx(48), 567);
+eq("mmToPx 26mm", K.mmToPx(26), 307);
+// 相纸：127→1500.000 / 89→1051.181 / 152→1795.276 / 102→1204.724 / 210→2480.315 / 297→3507.874
+eq("mmToPx 127mm（五寸宽）", K.mmToPx(127), 1500);
+eq("mmToPx 89mm（五寸高）", K.mmToPx(89), 1051);
+eq("mmToPx 152mm（六寸宽）", K.mmToPx(152), 1795);
+eq("mmToPx 102mm（六寸高）", K.mmToPx(102), 1205);
+eq("mmToPx 210mm（A4 宽）", K.mmToPx(210), 2480);
+eq("mmToPx 297mm（A4 高）", K.mmToPx(297), 3508);
+
+// —— mmToPxAt（任意 dpi）——
+// 150dpi：25→147.638 / 35→206.693 / 127→750.000 / 89→**525.591→526** / 152→897.638
+//        102→602.362 / 210→1240.157 / 297→1753.937
+eq("mmToPxAt 25mm@150", K.mmToPxAt(25, 150), 148);
+eq("mmToPxAt 35mm@150", K.mmToPxAt(35, 150), 207);
+eq("mmToPxAt 127mm@150", K.mmToPxAt(127, 150), 750);
+eq("mmToPxAt 89mm@150", K.mmToPxAt(89, 150), 526);   // 525.5906 → 526（不是 525）
+eq("mmToPxAt 152mm@150", K.mmToPxAt(152, 150), 898);
+eq("mmToPxAt 102mm@150", K.mmToPxAt(102, 150), 602);
+eq("mmToPxAt 210mm@150", K.mmToPxAt(210, 150), 1240);
+eq("mmToPxAt 297mm@150", K.mmToPxAt(297, 150), 1754);
+eq("mmToPxAt 25mm@300", K.mmToPxAt(25, 300), 295);
+eq("mmToPxAt 35mm@300", K.mmToPxAt(35, 300), 413);
+eq("mmToPxAt 89mm@300", K.mmToPxAt(89, 300), 1051);
+eq("mmToPxAt 210mm@300", K.mmToPxAt(210, 300), 2480);
+eq("mmToPxAt 297mm@300", K.mmToPxAt(297, 300), 3508);
+eq("mmToPx 等价于 mmToPxAt(300)", K.mmToPx(25), K.mmToPxAt(25, 300));
+eq("导出 dpi 常量 150", K.PHOTO_SHEET_DPI, 150);
+eq("单张 dpi 常量 300", K.PHOTO_DPI, 300);
+eq("mmToPx 非法 0", K.mmToPx(0), 0);
+eq("mmToPx 非法负数", K.mmToPx(-5), 0);
+eq("mmToPx 非法非数", K.mmToPx("abc"), 0);
+eq("mmToPxAt dpi=0 → 0", K.mmToPxAt(25, 0), 0);
+eq("mmToPxAt dpi<0 → 0", K.mmToPxAt(25, -300), 0);
+eq("mmToPxAt mm 非法 → 0", K.mmToPxAt(0, 150), 0);
+
+// —— 尺寸表取像素 ——
+eq("photoSizePx 一寸宽", K.photoSizePx("p1").w, 295);
+eq("photoSizePx 一寸高", K.photoSizePx("p1").h, 413);
+eq("photoSizePx 二寸宽", K.photoSizePx("p2").w, 413);
+eq("photoSizePx 二寸高", K.photoSizePx("p2").h, 579);
+eq("photoPaperPx 五寸宽", K.photoPaperPx("p5").w, 1500);
+eq("photoPaperPx 五寸高", K.photoPaperPx("p5").h, 1051);
+eq("photoPaperPx A4 宽", K.photoPaperPx("a4").w, 2480);
+eq("photoPaperPx A4 高", K.photoPaperPx("a4").h, 3508);
+eq("photoColor 蓝底 R", K.photoColor("blue").r, 67);
+eq("photoColor 蓝底 G", K.photoColor("blue").g, 142);
+eq("photoColor 蓝底 B", K.photoColor("blue").b, 219);
+eq("photoColor 白底 R", K.photoColor("white").r, 255);
+eq("photoColor 红底 G", K.photoColor("red").g, 0);
+eq("photoColor 灰底 R", K.photoColor("gray").r, 192);
+eq("photoSizePx 未知 id → null", K.photoSizePx("nope"), null);
+eq("photoPaperPx 未知 id → null", K.photoPaperPx("nope"), null);
+eq("photoColor 未知 id → null", K.photoColor("nope"), null);
+
+// —— 排版张数（手算表）——
+// ⚠️ 表由 **mm 换算成像素后再取 floor** 手算得到，不是抄实现输出。
+//    300dpi 格子：p1=295×413 p15=260×378 p2=413×579 p25=390×567 idcard=307×378 visa=390×567 dl=260×378
+//    300dpi 相纸：p5=1500×1051 p6=1795×1205 a4=2480×3508
+//    150dpi 格子：p1=148×207 p15=130×189 p2=207×289 p25=195×283 idcard=154×189 visa=195×283 dl=130×189
+//    150dpi 相纸：p5=750×526 p6=898×602 a4=1240×1754
+const SHEET_300 = {           // [paperId, photoId, cols, rows]
+  p5:  [["p1",5,2],["p15",5,2],["p2",3,1],["p25",3,1],["idcard",4,2],["visa",3,1],["dl",5,2]],
+  p6:  [["p1",6,2],["p15",6,3],["p2",4,2],["p25",4,2],["idcard",5,3],["visa",4,2],["dl",6,3]],
+  a4:  [["p1",8,8],["p15",9,9],["p2",6,6],["p25",6,6],["idcard",8,9],["visa",6,6],["dl",9,9]]
+};
+const SHEET_150 = {           // [paperId, photoId, cols, rows]（150dpi 换算后）
+  p5:  [["p1",5,2],["p15",5,2],["p2",3,1],["p25",3,1],["idcard",4,2],["visa",3,1],["dl",5,2]],
+  p6:  [["p1",6,2],["p15",6,3],["p2",4,2],["p25",4,2],["idcard",5,3],["visa",4,2],["dl",6,3]],
+  a4:  [["p1",8,8],["p15",9,9],["p2",5,6],["p25",6,6],["idcard",8,9],["visa",6,6],["dl",9,9]]
+};
+for (const pid of Object.keys(SHEET_300)){
+  const paper = K.photoPaperPx(pid);
+  for (const [sId, cols, rows] of SHEET_300[pid]){
+    const size = K.photoSizePx(sId);
+    const lay = K.layoutPhotoSheet({ photoW:size.w, photoH:size.h, paperW:paper.w, paperH:paper.h });
+    eq(`排版@300dpi ${pid}/${sId} 列数`, lay.cols, cols);
+    eq(`排版@300dpi ${pid}/${sId} 行数`, lay.rows, rows);
+    eq(`排版@300dpi ${pid}/${sId} 张数`, lay.count, cols * rows);
+    eq(`排版@300dpi ${pid}/${sId} items 数 = 张数`, lay.items.length, cols * rows);
+    eq(`排版@300dpi ${pid}/${sId} cuts 数 = 张数`, lay.cuts.length, cols * rows);
+  }
+}
+for (const pid of Object.keys(SHEET_150)){
+  for (const [sId, cols, rows] of SHEET_150[pid]){
+    const plan = K.photoSheetPlan({ paperId:pid, photoId:sId });
+    eq(`排版@150dpi ${pid}/${sId} 列数`, plan.cols, cols);
+    eq(`排版@150dpi ${pid}/${sId} 行数`, plan.rows, rows);
+    eq(`排版@150dpi ${pid}/${sId} 张数`, plan.count, cols * rows);
+  }
+}
+// —— 三张相纸排一寸（题面已核对值）——
+{
+  const p5 = K.photoSheetPlan({ paperId:"p5", photoId:"p1" });
+  eq("五寸排一寸 5×2=10 张", p5.count, 10);
+  eq("五寸排一寸 列", p5.cols, 5);
+  eq("五寸排一寸 行", p5.rows, 2);
+  eq("五寸相纸导出宽（150dpi）", p5.sheetW, 750);
+  eq("五寸相纸导出高（150dpi）", p5.sheetH, 526);
+  const p6 = K.photoSheetPlan({ paperId:"p6", photoId:"p1" });
+  eq("六寸排一寸 6×2=12 张", p6.count, 12);
+  eq("六寸排一寸 列", p6.cols, 6);
+  eq("六寸排一寸 行", p6.rows, 2);
+  eq("六寸相纸导出宽（150dpi）", p6.sheetW, 898);
+  eq("六寸相纸导出高（150dpi）", p6.sheetH, 602);
+  const a4 = K.photoSheetPlan({ paperId:"a4", photoId:"p1" });
+  eq("A4 排一寸 8×8=64 张", a4.count, 64);
+  eq("A4 排一寸 列", a4.cols, 8);
+  eq("A4 排一寸 行", a4.rows, 8);
+  eq("A4 相纸导出宽（150dpi）", a4.sheetW, 1240);
+  eq("A4 相纸导出高（150dpi）", a4.sheetH, 1754);
+  eq("A4 排一寸导出 dpi", a4.dpi, 150);
+  eq("A4 排一寸 单张宽（300dpi）", a4.photoW, 295);
+  eq("A4 排一寸 单张高（300dpi）", a4.photoH, 413);
+  eq("A4 相纸物理宽 mm", a4.paperMmW, 210);
+  eq("A4 相纸物理高 mm", a4.paperMmH, 297);
+  eq("一寸物理宽 mm", a4.photoMmW, 25);
+  eq("一寸物理高 mm", a4.photoMmH, 35);
+  eq("A4 排一寸 首格位置", JSON.stringify(a4.items[0]), JSON.stringify({row:0,col:0,x:0,y:0,w:148,h:207}));
+  eq("A4 排一寸 首条裁切线", JSON.stringify(a4.cuts[0]), JSON.stringify({x1:0,y1:0,x2:148,y2:207}));
+  eq("A4 排一寸 items 数 = 张数", a4.items.length, 64);
+  eq("A4 排一寸 cuts 数 = 张数", a4.cuts.length, 64);
+}
+// —— 非法输入 ——
+eq("photoSheetPlan 未知相纸 → null", K.photoSheetPlan({paperId:"nope", photoId:"p1"}), null);
+eq("photoSheetPlan 未知尺寸 → null", K.photoSheetPlan({paperId:"p5", photoId:"nope"}), null);
+eq("photoSheetPlan 负 gap → null", K.photoSheetPlan({paperId:"p5", photoId:"p1", gap:-1}), null);
+eq("photoSheetPlan 空参 → null", K.photoSheetPlan(null), null);
+eq("layoutPhotoSheet 空参 → null", K.layoutPhotoSheet(null), null);
+eq("layoutPhotoSheet 缺参 → null", K.layoutPhotoSheet({photoW:295}), null);
+eq("layoutPhotoSheet 负 gap → null", K.layoutPhotoSheet({photoW:295,photoH:413,paperW:1500,paperH:1051,gap:-5}), null);
+eq("coverRect 源宽 0 → null", K.coverRect(0, 1000, 295, 413), null);
+eq("coverRect 目标高 0 → null", K.coverRect(1000, 1000, 295, 0), null);
+eq("coverRect 非数 → null", K.coverRect("a", 1000, 295, 413), null);
+
+// —— coverRect（cover 裁切，**不拉伸**）——
+// 手算：scale = max(295/1000, 413/1000) = 0.413；sw = 295/0.413 = 714.2857…；sh = 413/0.413 = 1000
+//       sx = (1000 − 714.2857…)/2 = 142.8571…；sy = (1000 − 1000)/2 = 0
+{
+  const cr = K.coverRect(1000, 1000, 295, 413);
+  truthy("coverRect 裁切宽 sw = 目标宽/scale", Math.abs(cr.sw - 295/0.413) < 1e-9);
+  truthy("coverRect 裁切高 sh = 目标高/scale", Math.abs(cr.sh - 1000) < 1e-9);
+  truthy("coverRect 居中 sx = (源宽−裁切宽)/2", Math.abs(cr.sx - (1000 - 295/0.413)/2) < 1e-9);
+  truthy("coverRect 居中 sy = 0", Math.abs(cr.sy) < 1e-12);
+  truthy("coverRect sx ≈ 142.857", cr.sx > 142.8571 && cr.sx < 142.8572);
+  // **不拉伸**：裁切区宽高比必须等于目标宽高比（295/413 = 5/7）
+  truthy("coverRect 不拉伸：sw/sh = 目标宽高比", Math.abs(cr.sw/cr.sh - 295/413) < 1e-12);
+  truthy("coverRect 源图不被拉伸变形", Math.abs(cr.sw/cr.sh - 1) > 1e-6);
+  truthy("coverRect 裁切区不溢出源图", cr.sx >= -1e-9 && cr.sy >= -1e-9 && cr.sx + cr.sw <= 1000 + 1e-9 && cr.sy + cr.sh <= 1000 + 1e-9);
+}
+
+// —— estimateBackground（8×8 纯色 → 取到该色）——
+{
+  const d = new Uint8ClampedArray(8 * 8 * 4);
+  for (let i = 0; i < 8 * 8; i++){ d[i*4] = 67; d[i*4+1] = 142; d[i*4+2] = 219; d[i*4+3] = 255; }
+  const bg = K.estimateBackground(d, 8, 8);
+  eq("estimateBackground 纯蓝取到 R", bg.r, 67);
+  eq("estimateBackground 纯蓝取到 G", bg.g, 142);
+  eq("estimateBackground 纯蓝取到 B", bg.b, 219);
+  eq("estimateBackground 空数据 → null", K.estimateBackground(null, 8, 8), null);
+  eq("estimateBackground 宽 0 → null", K.estimateBackground(d, 0, 8), null);
+}
+
+// —— replaceBackground ——
+// 手算：8×8 纯蓝 (67,142,219) → 红 (255,0,0)，tol=32 → 每个像素 d = 0 ≤ 32 → 全替换
+{
+  const d = new Uint8ClampedArray(8 * 8 * 4);
+  for (let i = 0; i < 8 * 8; i++){ d[i*4] = 67; d[i*4+1] = 142; d[i*4+2] = 219; d[i*4+3] = 255; }
+  const rep = K.replaceBackground(d, 8, 8, { from:{r:67,g:142,b:219}, to:{r:255,g:0,b:0}, tolerance:32 });
+  eq("replaceBackground 全替换 replaced", rep.replaced, 64);
+  eq("replaceBackground 全替换 blended", rep.blended, 0);
+  eq("replaceBackground 全替换 total", rep.total, 64);
+  eq("replaceBackground 全替换 ratio", rep.ratio, 1);
+  eq("replaceBackground 像素确实变红", JSON.stringify([d[0], d[1], d[2]]), JSON.stringify([255, 0, 0]));
+}
+// ⚠️ **超出容差的像素不得被误改**（d = max(|dr|,|dg|,|db|) = max(133,58,19) = 133 > tol+feather = 56）
+{
+  const d = new Uint8ClampedArray(4 * 4 * 4);
+  for (let i = 0; i < 16; i++){ d[i*4] = 200; d[i*4+1] = 200; d[i*4+2] = 200; d[i*4+3] = 255; }
+  const rep = K.replaceBackground(d, 4, 4, { from:{r:67,g:142,b:219}, to:{r:255,g:0,b:0}, tolerance:32 });
+  eq("不匹配色 replaced", rep.replaced, 0);
+  eq("不匹配色 blended", rep.blended, 0);
+  eq("不匹配色 total", rep.total, 16);
+  eq("不匹配色 ratio", rep.ratio, 0);
+  eq("不匹配色像素未被改动", JSON.stringify([d[0], d[1], d[2]]), JSON.stringify([200, 200, 200]));
+}
+// 羽化带：d = 40（32 < 40 ≤ 56）→ 混合；k = 1 − (40−32)/24 = 2/3
+//   R = round(107 + (255−107)×2/3) = round(205.667) = 206
+//   G = round(142 + (0−142)×2/3)   = round(47.333)  = 47
+//   B = round(219 + (0−219)×2/3)   = round(73)     = 73
+{
+  const d = new Uint8ClampedArray(4);
+  d[0] = 107; d[1] = 142; d[2] = 219; d[3] = 255;
+  const rep = K.replaceBackground(d, 1, 1, { from:{r:67,g:142,b:219}, to:{r:255,g:0,b:0}, tolerance:32, feather:24 });
+  eq("羽化带像素 blended", rep.blended, 1);
+  eq("羽化带像素 replaced", rep.replaced, 0);
+  eq("羽化带 ratio = 0.5", rep.ratio, 0.5);
+  eq("羽化带混合后 R", d[0], 206);
+  eq("羽化带混合后 G", d[1], 47);
+  eq("羽化带混合后 B", d[2], 73);
+}
+eq("replaceBackground 缺参 → null", K.replaceBackground(null, 8, 8, {from:{r:0,g:0,b:0},to:{r:0,g:0,b:0}}), null);
+eq("replaceBackground 负容差 → null", K.replaceBackground(new Uint8ClampedArray(4), 1, 1, {from:{r:0,g:0,b:0},to:{r:0,g:0,b:0},tolerance:-1}), null);
+eq("replaceBackground 负羽化 → null", K.replaceBackground(new Uint8ClampedArray(4), 1, 1, {from:{r:0,g:0,b:0},to:{r:0,g:0,b:0},feather:-1}), null);
 
 // ---- L1 纪律：不得碰 DOM / wx / 定时器 ----
 // ⚠️ **必须先剥掉注释**再扫：否则「❌ 不用 setTimeout」这类说明文字会把自己判成违规（假红）。

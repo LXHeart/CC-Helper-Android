@@ -53,6 +53,9 @@ const KIT_ITEMS = [
   // —— 二期第一批（r41）：两个纯公式计算器（同在计算页，靠 mode 切换）——
   { id:"mortgage",  name:"房贷计算",  cat:"calc",    desc:"月供多少 · 总利息多少", kw:["房贷","月供","贷款","利息","还款","等额本息","等额本金"], route:"calc", mode:"mortgage", status:"live" },
   { id:"invest",    name:"复利定投",  cat:"calc",    desc:"每月投多少能到目标",   kw:["定投","复利","理财","储蓄","目标","每月投"], route:"calc", mode:"invest", status:"live" },
+  // —— 二期第二批（r42）：证件照族（换底色 / 相纸排版，同在证件照页，靠 mode 切换）——
+  { id:"photo",     name:"证件照换底色", cat:"image", desc:"纯色背景换成证件底色", kw:["证件照","底色","换底色","蓝底","白底","红底","背景"], route:"photo", mode:"bgcolor", status:"live" },
+  { id:"printsheet",name:"相纸排版",     cat:"image", desc:"排到相纸上打印",     kw:["排版","相纸","打印","五寸","六寸","A4","裁切线","证件照"], route:"photo", mode:"print", status:"live" },
   { id:"qr",        name:"二维码生成", cat:"other",   desc:"文本一键生成二维码",  kw:["二维码","qr","条码","链接"], route:"", mode:"qr", status:"planned" }
 ];
 
@@ -547,6 +550,258 @@ function squeezePlan(targetKB){
 const OUTPUT_FORMATS = ["jpg", "png", "webp"];
 function isOutputFormat(f){ return OUTPUT_FORMATS.indexOf(f) >= 0; }
 
+/* ==========================================================================
+ * 7. 证件照族（标准尺寸 / 底色替换 / 相纸排版）—— 二期第二批（r42）
+ * ============================================================================
+ * ⚠️ **只做「纯色背景 → 目标色」的替换，不做人像抠图**：
+ *   人像分割需要模型（要么拖后端，要么把大模型塞进小程序包）→ 与零后端铁律冲突；
+ *   而「用户在纯色墙/布前拍 → 把那片底色换成证件底色」是**纯像素计算**，本地就能做完。
+ * ⚠️ **尺寸只存 mm，像素按 300dpi 现算** → 单一事实源（改 dpi 不会与像素值打架）。
+ * ⚠️ **本文件的函数体与 `miniprogram/utils/kit.js` 同源**（刻意的）→ 由
+ *    `tools/kit-cross-check.js` 对拍守着，两边不会各自漂移。
+ *    与实现侧的唯一差别：这里的常量表**带中文 name**（原型是给人看的评审物）。
+ * ========================================================================== */
+
+/** 打印分辨率：证件照**单张**导出按 300dpi（行业标准）。 */
+const PHOTO_DPI = 300;
+
+/**
+ * 相纸排版的**导出分辨率**：150dpi。
+ * ⚠️ **为什么不是 300dpi**：整张 A4 按 300dpi 是 2480×3508 px（≈870 万像素）→
+ *   画布后备存储 + ImageData 副本 ≈ 70MB → 小程序端容易内存吃紧甚至白屏。
+ *   → 相纸按 150dpi（A4 = 1240×1754 ≈ 217 万像素）导出；
+ *   ⚠️ **物理尺寸不受影响**（相纸还是那张相纸，照片还是那个 mm 尺寸），
+ *   只是打印 dpi 从 300 降到 150 —— 照片冲印的常规档位。
+ *   ⚠️ **张数由 mm 决定，但 px 是四舍五入出来的** → 两档 dpi 算出的张数**大多数一致、
+ *   个别会差一列**（例：A4 + 二寸 35mm，150dpi 是 207px/张 → 6×207 = 1242 > 相纸宽 1240
+ *   → 只排得下 5 列 = 30 张；300dpi 是 413px/张 → 6×413 = 2478 ≤ 2480 → 6 列 = 36 张）。
+ *   → 断言里**两档张数分别钉死**，改 dpi 要同步改断言。
+ */
+const PHOTO_SHEET_DPI = 150;
+
+/** 毫米 → 像素（按指定 dpi 换算并四舍五入）；非法输入返回 0。 */
+function mmToPxAt(mm, dpi){
+  const v = Number(mm), d = Number(dpi);
+  if (!isFinite(v) || v <= 0) return 0;
+  if (!isFinite(d) || d <= 0) return 0;
+  return Math.round(v / 25.4 * d);
+}
+
+/** 毫米 → 像素（按 PHOTO_DPI = 300 换算并四舍五入）。 */
+function mmToPx(mm){
+  return mmToPxAt(mm, PHOTO_DPI);
+}
+
+/** 证件照标准尺寸（**只存 mm**；像素按 300dpi 现算）。 */
+const PHOTO_SIZES = [
+  { id:"p1",     name:"一寸照", mmW:25, mmH:35 },
+  { id:"p15",    name:"小一寸", mmW:22, mmH:32 },
+  { id:"p2",     name:"二寸照", mmW:35, mmH:49 },
+  { id:"p25",    name:"小二寸", mmW:33, mmH:48 },
+  { id:"idcard", name:"身份证", mmW:26, mmH:32 },
+  { id:"visa",   name:"签证照", mmW:33, mmH:48 },
+  { id:"dl",     name:"驾照照", mmW:22, mmH:32 }
+];
+
+/** 相纸尺寸（**只存 mm**；像素按 300dpi 现算）。 */
+const PHOTO_PAPERS = [
+  { id:"p5",  name:"五寸", mmW:127, mmH:89 },
+  { id:"p6",  name:"六寸", mmW:152, mmH:102 },
+  { id:"a4",  name:"A4",   mmW:210, mmH:297 }
+];
+
+/** 底色目标色板（**只存 RGB**）。 */
+const PHOTO_COLORS = [
+  { id:"white", name:"白底", r:255, g:255, b:255 },
+  { id:"blue",  name:"蓝底", r:67,  g:142, b:219 },
+  { id:"red",   name:"红底", r:255, g:0,   b:0 },
+  { id:"gray",  name:"灰底", r:192, g:192, b:192 }
+];
+
+/** 证件照尺寸（像素）；找不到返回 null。 */
+function photoSizePx(id){
+  const s = PHOTO_SIZES.filter(function(x){ return x.id === id; })[0];
+  if (!s) return null;
+  return { id: s.id, mmW: s.mmW, mmH: s.mmH, w: mmToPx(s.mmW), h: mmToPx(s.mmH) };
+}
+
+/** 相纸尺寸（像素）；找不到返回 null。 */
+function photoPaperPx(id){
+  const p = PHOTO_PAPERS.filter(function(x){ return x.id === id; })[0];
+  if (!p) return null;
+  return { id: p.id, mmW: p.mmW, mmH: p.mmH, w: mmToPx(p.mmW), h: mmToPx(p.mmH) };
+}
+
+/** 目标底色；找不到返回 null。 */
+function photoColor(id){
+  const c = PHOTO_COLORS.filter(function(x){ return x.id === id; })[0];
+  return c ? { id: c.id, r: c.r, g: c.g, b: c.b } : null;
+}
+
+/**
+ * 估计背景色：取**四条边**上的中位色（人像一般居中 → 边缘多为背景）。
+ * @param {Uint8ClampedArray} data RGBA 像素（行优先）
+ * @param {number} w @param {number} h
+ * @returns {?{r:number,g:number,b:number}} 采不到样点返回 null
+ */
+function estimateBackground(data, w, h){
+  if (!data || !w || !h) return null;
+  const rs = [], gs = [], bs = [];
+  const push = function(x, y){
+    const i = (y * w + x) * 4;
+    rs.push(data[i]); gs.push(data[i + 1]); bs.push(data[i + 2]);
+  };
+  const n = Math.min(32, Math.max(4, Math.round(Math.min(w, h) / 8)));
+  for (let k = 0; k < n; k++){
+    const t = n === 1 ? 0 : k / (n - 1);
+    const x = Math.round(t * (w - 1));
+    const y = Math.round(t * (h - 1));
+    push(x, 0); push(x, h - 1); push(0, y); push(w - 1, y);
+  }
+  if (!rs.length) return null;
+  const med = function(arr){
+    const s = arr.slice().sort(function(a, b){ return a - b; });
+    return s[Math.floor(s.length / 2)];
+  };
+  return { r: med(rs), g: med(gs), b: med(bs) };
+}
+
+/**
+ * 底色替换（**纯色背景 → 目标色**）：与原背景色的**最坏通道差** ≤ 容差 → 直接替换；
+ * 落在羽化带内 → 按比例混合（避免人像边缘出现硬锯齿）。
+ * ⚠️ **原地修改** `data`（逐像素 12 万级 → 毫秒级；证件照尺寸下完全够快）。
+ * @param {Uint8ClampedArray} data RGBA
+ * @param {number} w @param {number} h
+ * @param {{from:{r,g,b}, to:{r,g,b}, tolerance:number, feather:number}} o
+ * @returns {?{replaced:number, blended:number, total:number, ratio:number}} 比例 = (replaced + blended/2) / total
+ */
+function replaceBackground(data, w, h, o){
+  if (!data || !w || !h || !o || !o.from || !o.to) return null;
+  const from = o.from, to = o.to;
+  const tol = o.tolerance == null ? 32 : Number(o.tolerance);
+  const feather = o.feather == null ? 24 : Number(o.feather);
+  if (!isFinite(tol) || tol < 0) return null;
+  if (!isFinite(feather) || feather < 0) return null;
+  const total = w * h;
+  let replaced = 0, blended = 0;
+  for (let i = 0; i < total; i++){
+    const p = i * 4;
+    const dr = Math.abs(data[p] - from.r);
+    const dg = Math.abs(data[p + 1] - from.g);
+    const db = Math.abs(data[p + 2] - from.b);
+    const d = Math.max(dr, dg, db);
+    if (d <= tol){
+      data[p] = to.r; data[p + 1] = to.g; data[p + 2] = to.b;
+      replaced++;
+    } else if (d <= tol + feather){
+      const t = (d - tol) / feather;      // 0 = 刚出容差带（混一半）… 1 = 羽化带边缘（不动）
+      const k = 1 - t;
+      // ⚠️ **k = 0 的像素其实一点没动**（正好落在羽化带边缘）→ **不得计入 blended**
+      //   （计了分却没改 → 报出来的替换比例被高估 = 界面说谎）。
+      if (k <= 0) continue;
+      data[p] = Math.round(data[p] + (to.r - data[p]) * k);
+      data[p + 1] = Math.round(data[p + 1] + (to.g - data[p + 1]) * k);
+      data[p + 2] = Math.round(data[p + 2] + (to.b - data[p + 2]) * k);
+      blended++;
+    }
+  }
+  return { replaced: replaced, blended: blended, total: total, ratio: (replaced + blended / 2) / total };
+}
+
+/**
+ * 居中裁切矩形（cover）：把 `srcW×srcH` 的图**不拉伸**地填满 `dstW×dstH`。
+ * ⚠️ 证件照**必须**裁切而不是拉伸（拉伸 = 人变形 = 证件照作废）。
+ * @param {number} srcW @param {number} srcH @param {number} dstW @param {number} dstH
+ * @returns {?{sx:number, sy:number, sw:number, sh:number}} 源图上的裁切区
+ */
+function coverRect(srcW, srcH, dstW, dstH){
+  const sw = Number(srcW), sh = Number(srcH);
+  const dw = Number(dstW), dh = Number(dstH);
+  if (!isFinite(sw) || !isFinite(sh) || !isFinite(dw) || !isFinite(dh)) return null;
+  if (sw <= 0 || sh <= 0 || dw <= 0 || dh <= 0) return null;
+  const scale = Math.max(dw / sw, dh / sh);
+  const cw = dw / scale, ch = dh / scale;     // 裁切区在源图上的尺寸
+  return { sx: (sw - cw) / 2, sy: (sh - ch) / 2, sw: cw, sh: ch };
+}
+
+/**
+ * 相纸排版几何：把**同一张底片**按行列排到相纸上。
+ * @param {{photoW:number, photoH:number, paperW:number, paperH:number, gap:number}} o
+ * @returns {?{cols:number, rows:number, count:number, items:Array, cuts:Array, paperW:number, paperH:number}}
+ *          `items` 每项 {row,col,x,y,w,h}；`cuts` 每项 {x1,y1,x2,y2}（格子边框 → 打印裁切线）
+ */
+function layoutPhotoSheet(o){
+  if (!o) return null;
+  const pw = Number(o.photoW), ph = Number(o.photoH);
+  const W = Number(o.paperW), H = Number(o.paperH);
+  const gap = o.gap == null ? 0 : Number(o.gap);
+  if (!isFinite(pw) || !isFinite(ph) || !isFinite(W) || !isFinite(H)) return null;
+  if (pw <= 0 || ph <= 0 || W <= 0 || H <= 0) return null;
+  if (!isFinite(gap) || gap < 0) return null;
+  const cols = Math.max(0, Math.floor((W + gap) / (pw + gap)));
+  const rows = Math.max(0, Math.floor((H + gap) / (ph + gap)));
+  const items = [], cuts = [];
+  for (let r = 0; r < rows; r++){
+    for (let c = 0; c < cols; c++){
+      const x = c * (pw + gap), y = r * (ph + gap);
+      items.push({ row: r, col: c, x: x, y: y, w: pw, h: ph });
+      cuts.push({ x1: x, y1: y, x2: x + pw, y2: y + ph });
+    }
+  }
+  return { cols: cols, rows: rows, count: items.length, items: items, cuts: cuts, paperW: W, paperH: H };
+}
+
+/**
+ * 相纸排版方案：**把一张底片排到某张相纸上**（几何 + 导出分辨率一次算清）。
+ * ⚠️ **张数由 mm 决定**（rows×cols），但 px 是**四舍五入**出来的 → 两档 dpi 的张数
+ *   大多数一致、个别差一列（A4 + 二寸：150dpi 30 张 / 300dpi 36 张）→ 断言两档分别钉死。
+ * ⚠️ **导出按 PHOTO_SHEET_DPI（150dpi）**，避免 A4 在 300dpi 下把画布内存撑爆。
+ * @param {{paperId:string, photoId:string, gap?:number}} o
+ *        gap 单位是**导出像素**（默认 0 = 照片铺满相纸，裁切线正好切出每张）
+ * @returns {?Object} {
+ *   cols, rows, count,                 // 排版张数
+ *   items:[{row,col,x,y,w,h}],         // 每张的位置与尺寸（导出像素）
+ *   cuts:[{x1,y1,x2,y2}],              // 裁切线（导出像素）
+ *   sheetW, sheetH,                    // 相纸画布尺寸（导出像素）
+ *   dpi,                               // 导出分辨率
+ *   photoW, photoH,                    // 单张证件照尺寸（**300dpi**，与单张导出一致）
+ *   paperMmW, paperMmH, photoMmW, photoMmH   // 物理尺寸（mm）
+ * }
+ */
+function photoSheetPlan(o){
+  if (!o) return null;
+  const photo = photoSizePx(o.photoId);
+  const paper = photoPaperPx(o.paperId);
+  if (!photo || !paper) return null;
+  const gap = o.gap == null ? 0 : Number(o.gap);
+  if (!isFinite(gap) || gap < 0) return null;
+  // 相纸与格子都按**导出 dpi** 换算（物理 mm 不变 → 打印出来还是那个尺寸）
+  const sheetW = mmToPxAt(paper.mmW, PHOTO_SHEET_DPI);
+  const sheetH = mmToPxAt(paper.mmH, PHOTO_SHEET_DPI);
+  const tileW = mmToPxAt(photo.mmW, PHOTO_SHEET_DPI);
+  const tileH = mmToPxAt(photo.mmH, PHOTO_SHEET_DPI);
+  const geo = layoutPhotoSheet({
+    photoW: tileW, photoH: tileH, paperW: sheetW, paperH: sheetH, gap: gap
+  });
+  if (!geo || !geo.count) return null;
+  return {
+    cols: geo.cols,
+    rows: geo.rows,
+    count: geo.count,
+    items: geo.items,
+    cuts: geo.cuts,
+    sheetW: sheetW,
+    sheetH: sheetH,
+    dpi: PHOTO_SHEET_DPI,
+    photoW: photo.w,
+    photoH: photo.h,
+    paperMmW: paper.mmW,
+    paperMmH: paper.mmH,
+    photoMmW: photo.mmW,
+    photoMmH: photo.mmH
+  };
+}
+
 return {
   CATS: CATS,
   KIT_ITEMS: KIT_ITEMS,
@@ -590,6 +845,21 @@ return {
   INVEST_MAX_RATE: INVEST_MAX_RATE,
   investPlan: investPlan,
   investTarget: investTarget,
+  PHOTO_DPI: PHOTO_DPI,
+  PHOTO_SHEET_DPI: PHOTO_SHEET_DPI,
+  mmToPx: mmToPx,
+  mmToPxAt: mmToPxAt,
+  PHOTO_SIZES: PHOTO_SIZES,
+  PHOTO_PAPERS: PHOTO_PAPERS,
+  PHOTO_COLORS: PHOTO_COLORS,
+  photoSizePx: photoSizePx,
+  photoPaperPx: photoPaperPx,
+  photoColor: photoColor,
+  estimateBackground: estimateBackground,
+  replaceBackground: replaceBackground,
+  coverRect: coverRect,
+  layoutPhotoSheet: layoutPhotoSheet,
+  photoSheetPlan: photoSheetPlan,
   OUTPUT_FORMATS: OUTPUT_FORMATS,
   isOutputFormat: isOutputFormat
   };

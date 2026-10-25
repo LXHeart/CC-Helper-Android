@@ -3034,6 +3034,110 @@ const MUTATIONS = [
     // ⚠️ **归属核对**：第四闸 DoD 108③ + 自检侧 DoD 108③（提示必须由 **L1 的边界常量**拼）
     from: "          min: kit.MORTGAGE_MIN_YEARS, max: kit.MORTGAGE_MAX_YEARS, rate: kit.MORTGAGE_MAX_RATE",
     to:   "          min: 1, max: 50, rate: 30   // 变异：写死另一套边界数"
+  },
+  /* ---------- r42 · 二期第二批（证件照族） ----------
+   * ⚠️ **为什么这批必须有**：证件照族的判据（像素换算 / 裁切 / 替换 / 排版）全在 L1，
+   *   而**变异闸不跑 `node --test`** → 只有 L1 单测能抓的缺陷它一条都抓不到
+   *   → **关键公式 / 边界必须在自检或第四闸里也有断言** → 下面每条都写了「谁会抓到它」。 */
+  {
+    id: "M380",
+    desc: "证件照 mm→px **偷偷用 150dpi 冒充 300dpi** → 尺寸表算出的像素全错（25mm 变 148px）",
+    file: "miniprogram/utils/kit.js",
+    // ⚠️ **归属核对**：自检侧 DoD 109②（mmToPx(25) 必须精确等于 295）
+    from: "  return mmToPxAt(mm, PHOTO_DPI);",
+    to:   "  return mmToPxAt(mm, PHOTO_SHEET_DPI);   // 变异：偷偷换成 150dpi"
+  },
+  {
+    id: "M381",
+    desc: "cover 裁切**退化成拉伸**（直接返回整张源图）→ 人被拉变形 = 证件照作废",
+    file: "miniprogram/utils/kit.js",
+    // ⚠️ **归属核对**：自检侧 DoD 109①（裁切区宽必须精确等于 714.2857142857143，且 ≠ 源宽 1000）
+    from: "  const cw = dw / scale, ch = dh / scale;     // 裁切区在源图上的尺寸",
+    to:   "  const cw = sw, ch = sh;   // 变异：退化成拉伸（不裁切）"
+  },
+  {
+    id: "M382",
+    desc: "底色替换**去掉容差判定**（无条件全替换）→ 连人像一起换掉 = 证件照报废",
+    file: "miniprogram/utils/kit.js",
+    // ⚠️ **归属核对**：自检侧 DoD 109③（与背景色相差过大的像素不得被误改：replaced 必须为 0）
+    from: "    if (d <= tol){",
+    to:   "    if (d <= 9999){   // 变异：去掉容差判定，全替换"
+  },
+  {
+    id: "M383",
+    desc: "底色替换**去掉羽化带**（混合分支永不执行）→ 人像边缘出现硬锯齿",
+    file: "miniprogram/utils/kit.js",
+    // ⚠️ **归属核对**：自检侧 DoD 109④（羽化带必须线性过渡：像素 12 → 134，blended = 1）
+    from: "    } else if (d <= tol + feather){",
+    to:   "    } else if (false){   // 变异：去掉羽化带"
+  },
+  {
+    id: "M384",
+    desc: "背景色估计**从「中位色」改成「均值」** → 边缘压着人像时把背景估偏 → 换底色换不干净",
+    file: "miniprogram/utils/kit.js",
+    // ⚠️ **归属核对**：自检侧 DoD 109⑤（左边一整列压深色时，估出来必须精确等于 200；
+    //   均值会得 (6×20+10×200)/16 = 133）
+    from: "  const med = function(arr){\n    const s = arr.slice().sort(function(a, b){ return a - b; });\n    return s[Math.floor(s.length / 2)];\n  };",
+    to:   "  const med = function(arr){\n    let t = 0; for (const v of arr) t += v;\n    return Math.round(t / arr.length);   // 变异：均值代替中位色\n  };"
+  },
+  {
+    id: "M385",
+    desc: "相纸排版**用 300dpi 算相纸**（A4 → 2480×3508）→ 画布内存 ≈70MB → 小程序端白屏",
+    file: "miniprogram/utils/kit.js",
+    // ⚠️ **归属核对**：自检侧 DoD 109⑥（A4 导出画布必须精确 1240×1754；300dpi 会得 2480×3508）
+    from: "  const sheetW = mmToPxAt(paper.mmW, PHOTO_SHEET_DPI);",
+    to:   "  const sheetW = mmToPxAt(paper.mmW, PHOTO_DPI);   // 变异：相纸用 300dpi"
+  },
+  {
+    id: "M386",
+    desc: "相纸排版的列数**用 ceil 代替 floor**（多排一列）→ 张数算错 → 白跑一趟打印",
+    file: "miniprogram/utils/kit.js",
+    // ⚠️ **归属核对**：自检侧 DoD 109⑥（五寸排一寸必须 5×2 = 10 张；ceil 会得 6 列 = 12 张）
+    from: "  const cols = Math.max(0, Math.floor((W + gap) / (pw + gap)));",
+    to:   "  const cols = Math.max(0, Math.ceil((W + gap) / (pw + gap)));   // 变异：ceil 代替 floor"
+  },
+  {
+    id: "M387",
+    desc: "证件照目录项的 **mode 指错**（指向 print）→ 点「证件照换底色」进去是排版界面 = 界面说谎",
+    file: "miniprogram/utils/kit.js",
+    // ⚠️ **归属核对**：第四闸 DoD 109①（两个目录项的 mode 必须是 bgcolor / print）
+    from: "  { id:\"photo\",     cat:\"image\",   route:\"photo\",   mode:\"bgcolor\",   status:\"live\" },",
+    to:   "  { id:\"photo\",     cat:\"image\",   route:\"photo\",   mode:\"print\",     status:\"live\" },   // 变异：mode 指错"
+  },
+  {
+    id: "M388",
+    desc: "证件照页把「背景可能不是纯色」的判据**写死 0.3**（不用 L1 常量）→ L1 改阈值页面没改 → 提示与实际对不上",
+    file: "miniprogram/pages/kit/photo.js",
+    // ⚠️ **归属核对**：第四闸 DoD 109④（必须用 L1 的 PHOTO_BG_MIN_RATIO 判「比例过低」）
+    from: "    const low = res.ratio < kit.PHOTO_BG_MIN_RATIO;",
+    to:   "    const low = res.ratio < 0.3;   // 变异：写死另一个阈值"
+  },
+  {
+    id: "M389",
+    desc: "羽化带边缘（k=0）的像素**计了分却没改** → 报出来的替换比例被高估 = 界面说谎",
+    file: "miniprogram/utils/kit.js",
+    // ⚠️ **归属核对**：自检侧 DoD 109④（羽化带边缘 k=0 → blended 必须为 0、ratio 必须为 0）
+    from: "      if (k <= 0) continue;\n      data[p] = Math.round(data[p] + (to.r - data[p]) * k);",
+    to:   "      data[p] = Math.round(data[p] + (to.r - data[p]) * k);   // 变异：k=0 也计分"
+  },
+  {
+    id: "M390",
+    desc: "图片页**回到「initCanvas 后直接 return」** → 首次选图时解码不执行 → **预览一片空白**",
+    file: "miniprogram/pages/kit/img.js",
+    // ⚠️ **归属核对**：第四闸 DoD 109⑨（三张图片页都不得用这个写法；必须把解码放进 initCanvas 的回调）
+    from: "      this.initCanvas(function(ok){\n        if (ok) decode();\n        else wx.showToast({ title: i18n.ns(\"kit\").toast.pickFailed, icon:\"none\" });\n      });\n      return;",
+    to:   "      this.initCanvas();   // 变异：initCanvas 是异步的 → return 之后解码根本不执行\n      return;"
+  },
+  {
+    id: "M391",
+    desc: "证件照页的输入框**删掉热区声明**（`height:88rpx` 只剩注释里那一句）→ 渲染只有 ≈29px → 点不中",
+    file: "miniprogram/pages/kit/photo.wxss",
+    // ⚠️ **归属核对**：第四闸 DoD 109⑦（`.input` 规则里必须显式声明 height:88rpx）
+    //   ⚠️ **这条专治「整份 WXSS 里搜 height:88rpx」** —— 同一份 WXSS 里 `.chip.sm` 写着
+    //   `min-height:88rpx`（**子串命中**）→ 旧判据下把 `.input` 的热区声明删掉**照样绿**
+    //   （恒真的假绿）→ 现在判据限定在 `.input` 规则内、且 `min-` 前缀不算数。
+    from: "  flex:1; height:88rpx; text-align:right; font-size:30rpx; color:#1F2D26;",
+    to:   "  flex:1; text-align:right; font-size:30rpx; color:#1F2D26;   // 变异：删掉热区声明（注释里还留着）"
   }
 ];
 

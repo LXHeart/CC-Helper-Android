@@ -2,6 +2,28 @@
 
 prototype.html 只保留当前最新版本；变更记录在此，最新在上。
 
+## 2026-10-25 · prototype v0.3（二期第二批：证件照族 —— 换底色 + 相纸排版）
+
+- **需求依据**：`docs/requirements/kit/requirements/F-07-证件照族.md` 的 F07-B1 ~ B15 与 AC-01 ~ AC-10
+- **类型**：在 v0.2 基础上**加两个证件照工具**（目录项 12 → 14），**新增一张页面**
+  （`pages/kit/photo`，两个 mode 靠 `S.mode` 切换：`bgcolor` / `print`）→ **路由 11 → 12**
+- **新增** L1：`mmToPxAt` / `PHOTO_SHEET_DPI`（150）/ `PHOTO_SIZES`（7）/ `PHOTO_PAPERS`（3）/ `PHOTO_COLORS`（4）/
+  `photoSizePx` / `photoPaperPx` / `photoColor` / `estimateBackground`（四边**中位色**）/
+  `replaceBackground`（容差带 + **羽化带**）/ `coverRect`（**不拉伸**）/ `layoutPhotoSheet` / `photoSheetPlan`
+- **新增** 原型界面：证件照页
+  - **换底色**：选尺寸 → 选底色 → **显示自动估计的背景色** → 换底色（容差可调）→ **显示替换比例**；
+    ⚠️ 比例低时**明确提示「背景可能不是纯色」**（不假装成功）
+  - **相纸排版**：选相纸 → 显示 **rows × cols = N 张**（**当前导出 dpi 下**的张数）→ 画**裁切线** →
+    显示导出画布尺寸与 dpi（相纸按 **150dpi**，避免 A4@300dpi 把画布内存撑爆）
+- **走查方式**：**L1 断言 400 项**（`tools/kit-assert.js`）+ **对拍 704 组**（`tools/kit-cross-check.js`）
+  + **真实加载并驱动** `prototype.html`（jsdom + canvas 桩：目录 → 换底色 → 排版主路径、**console 报错 0**、
+  像素回读自洽：替换后的蓝底像素数 == 报告的 replaced 数）
+- ⚠️ **真实浏览器渲染未能核验** —— 本机 Chrome/Edge 无头启动即崩（`Operation not permitted`）→
+  **本轮只做了 DOM/事件层实走 + 像素回读，视觉版式未经真实渲染核对**
+  （新增界面沿用 v0.1/v0.2 已验过的 `.row` / `.res` 样式类）
+- ⚠️ **未走通的路径**：本机选文件（`<input type=file>` → 解码 → ImageData）用内置示例图代替；
+  **导出下载按钮**未点（导出几何与预览共用同一个 `photoSheetPlan`）
+
 ## 2026-10-25 · prototype v0.2（二期第一批：房贷计算 + 复利定投）
 
 - **需求依据**：`docs/requirements/kit/requirements/F-05-计算工具集.md` 的 F05-B14 ~ B20 与 AC-07 ~ AC-11

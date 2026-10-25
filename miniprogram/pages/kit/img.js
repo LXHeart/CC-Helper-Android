@@ -66,14 +66,21 @@ Page({
     fmt.setNavTitle("kit.items." + (this.data.mode || "compress") + ".name");
   },
 
-  /** 取 2d canvas 节点（**不用**废弃的 createCanvasContext）。 */
-  initCanvas(){
+  /**
+   * 取 2d canvas 节点（**不用**废弃的 createCanvasContext）。
+   * ⚠️ **画布在「已选图」分支里** —— 空态时页面里**根本没有 `#cv`** →
+   *   首次选图时画布是**后来才出现**的，而 `createSelectorQuery` 是**异步**的 →
+   *   `after` 回调用来把「解码」推迟到画布就绪之后（**旧写法会漏掉解码 → 预览一片空白**）。
+   * @param {?function(boolean)} after 画布就绪后的回调（参数 = 是否就绪）
+   */
+  initCanvas(after){
     const self = this;
     wx.createSelectorQuery().in(this).select("#cv").fields({ node:true, size:true }).exec(function(res){
-      if (!res || !res[0] || !res[0].node) return;
+      if (!res || !res[0] || !res[0].node){ if (after) after(false); return; }
       self.canvas = res[0].node;
       self.ctx = self.canvas.getContext("2d");
       if (self.img) self.draw();
+      if (after) after(true);
     });
   },
 
@@ -109,13 +116,25 @@ Page({
 
   decodeAndDraw(){
     const self = this;
-    if (!this.canvas){ this.initCanvas(); return; }
-    kitimg.decode(this.canvas, this.img.path).then(function(d){
-      self.img.img = d.img;
-      self.draw();
-    }).catch(function(){
-      wx.showToast({ title: i18n.ns("kit").toast.pickFailed, icon:"none" });
-    });
+    const decode = function(){
+      kitimg.decode(self.canvas, self.img.path).then(function(d){
+        self.img.img = d.img;
+        self.draw();
+      }).catch(function(){
+        wx.showToast({ title: i18n.ns("kit").toast.pickFailed, icon:"none" });
+      });
+    };
+    // ⚠️ **首次选图时画布还不存在**（它在 `wx:else` 分支里）→ 必须**等画布就绪后再解码**。
+    //   旧写法 `if (!this.canvas){ this.initCanvas(); return; }` → initCanvas 是异步的，
+    //   `return` 之后**解码根本没执行** → 用户选完图看到**一片空白**（第二次选才正常）。
+    if (!this.canvas){
+      this.initCanvas(function(ok){
+        if (ok) decode();
+        else wx.showToast({ title: i18n.ns("kit").toast.pickFailed, icon:"none" });
+      });
+      return;
+    }
+    decode();
   },
 
   /* ---------------- 绘制 ---------------- */

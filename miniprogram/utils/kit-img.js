@@ -140,6 +140,55 @@ function openSetting(){
   try{ wx.openSetting({}); }catch(e){}
 }
 
+/**
+ * 读像素（RGBA，行优先）。
+ * ⚠️ **只在证件照目标尺寸（≈12 万像素）上读** —— 原图动辄 1200 万像素，
+ *   纯 JS 逐像素处理会卡住界面（→ 先缩放到目标尺寸再换底色）。
+ * @param {Object} ctx 2d canvas 的 context
+ * @param {number} w @param {number} h
+ * @returns {?{data:Uint8ClampedArray,w:number,h:number}} 读失败返回 null
+ */
+function readPixels(ctx, w, h){
+  if (!ctx || !ctx.getImageData || !w || !h) return null;
+  try{
+    const d = ctx.getImageData(0, 0, w, h);
+    if (!d || !d.data) return null;
+    return { data: d.data, w: w, h: h };
+  }catch(e){ return null; }
+}
+
+/**
+ * 写像素（把 L1 算好的 RGBA 写回画布）。
+ * @returns {boolean} 是否写成功
+ */
+function writePixels(ctx, data, w, h){
+  if (!ctx || !ctx.putImageData || !data || !w || !h) return false;
+  try{
+    ctx.putImageData(new ImageData(data, w, h), 0, 0);
+    return true;
+  }catch(e){
+    // ⚠️ 部分基础库没有全局 ImageData → 退回 ctx.createImageData 填值。
+    try{
+      const id = ctx.createImageData(w, h);
+      id.data.set(data);
+      ctx.putImageData(id, 0, 0);
+      return true;
+    }catch(e2){ return false; }
+  }
+}
+
+/**
+ * 把图片**裁切**绘制到画布的指定矩形（不拉伸 —— 证件照不能变形）。
+ * @param {Object} ctx @param {Object} img 已解码的 image
+ * @param {number} dx @param {number} dy @param {number} dw @param {number} dh
+ * @param {{sx:number,sy:number,sw:number,sh:number}} rect 源图上的裁切区
+ */
+function drawCropped(ctx, img, dx, dy, dw, dh, rect){
+  if (!ctx || !img || !rect) return false;
+  ctx.drawImage(img, rect.sx, rect.sy, rect.sw, rect.sh, dx, dy, dw, dh);
+  return true;
+}
+
 module.exports = {
   ERR: ERR,
   pickImages: pickImages,
@@ -147,5 +196,8 @@ module.exports = {
   decode: decode,
   exportCanvas: exportCanvas,
   saveToAlbum: saveToAlbum,
-  openSetting: openSetting
+  openSetting: openSetting,
+  readPixels: readPixels,
+  writePixels: writePixels,
+  drawCropped: drawCropped
 };

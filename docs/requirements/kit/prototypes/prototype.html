@@ -51,6 +51,10 @@
   .seg{display:flex;gap:6px;flex-wrap:wrap}
   .seg button{flex:1;min-width:52px;height:34px;border-radius:9px;border:1px solid var(--line);background:#fff;color:var(--muted);font-size:13px;cursor:pointer}
   .seg button.on{background:var(--primary-soft);border-color:var(--primary);color:var(--primary);font-weight:600}
+  /* 多按钮一行放不下时用 wrap：改成「按内容宽度排」 */
+  .seg.wrap button{flex:0 0 auto;min-width:0;height:auto;padding:6px 10px;line-height:1.35;text-align:center}
+  .swatch{display:inline-block;width:11px;height:11px;border-radius:3px;border:1px solid var(--line);vertical-align:-1px}
+  .swatch.big{width:16px;height:16px;border-radius:4px;vertical-align:-3px}
   .drop{border:1.5px dashed #B9CCC2;border-radius:12px;background:#FAFCFB;padding:24px;text-align:center;color:var(--muted);font-size:13px;cursor:pointer}
   .drop .big{font-size:30px;margin-bottom:8px}
   .preview{margin-top:12px;background:#F7FAF8;border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center}
@@ -100,7 +104,8 @@ let FILE = null;
 const ICONS = {
   compress:"⇩", resize:"⤢", watermark:"◈", grid:"⊞", stitch:"⇕",
   unit:"⇄", datediff:"📅", choose:"🎲", bmi:"⚖", qr:"▩",
-  mortgage:"🏠", invest:"📈"
+  mortgage:"🏠", invest:"📈",
+  photo:"👤", printsheet:"🖨"
 };
 const esc = s => String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]));
 const todayYMD = () => K.ymd(new Date());
@@ -122,7 +127,9 @@ const S = {
   bmi:{ kg:70, cm:175 },
   /* —— 二期第一批（r41）：两个纯公式计算器 —— */
   mortgage:{ principal:1000000, years:30, rate:3.5, method:"equal" },
-  invest:{ monthly:1000, years:20, rate:5, target:1000000 }
+  invest:{ monthly:1000, years:20, rate:5, target:1000000 },
+  /* —— 二期第二批（r42）：证件照族（换底色 / 相纸排版）—— */
+  photo:{ sizeId:"p1", colorId:"blue", paperId:"p5", gap:0, tol:32, feather:24, bg:null, rep:null, out:null }
 };
 
 /* ---------- 小工具 ---------- */
@@ -191,8 +198,10 @@ function renderHome(){
   }
   h += `</div>`;
   h += `<div class="walk">原型 v0.1 · 百宝箱（CC Helper 第三个工具）<br>
-        v0.2 走查结论：目录项 <b>12</b> 个（v0.1 的 10 + 二期第一批 2）· 推荐区 <b>6</b> 条 · 搜「压缩」命中 <b>1</b>（且推荐区隐藏）
+        v0.2 走查结论：目录项 <b>14</b> 个（v0.1 的 10 + 二期第一批 2 + 二期第二批 2）· 推荐区 <b>6</b> 条 · 搜「压缩」命中 <b>1</b>（且推荐区隐藏）
         · 无结果态给「清空搜索 / 看全部工具」兜底 · 「开发中」占位项点击只提示、<b>不进详情</b>。<br>
+        v0.3（r42）新增：<b>证件照换底色</b>（估背景色 → 按容差替换 → 给出替换比例，比例低<b>如实提示背景可能不是纯色</b>）
+        · <b>相纸排版</b>（150dpi 导出，张数/几何与真机一致，裁切线画在预览里）。<br>
         走查明细见同目录 CHANGELOG.md。</div>`;
   h += `</div>`;
   return h;
@@ -467,6 +476,130 @@ function renderCalc(){
 }
 
 /* ==========================================================================
+ * 页面 5：证件照（换底色 / 相纸排版）—— 二期第二批（r42）
+ * ============================================================================
+ * ⚠️ **所有几何与数字都来自 core.js 的 L1**（coverRect / estimateBackground /
+ *    replaceBackground / photoSheetPlan）→ 页面层只做渲染，**不另写一份算法**。
+ * ⚠️ 原型用 canvas 演示（真机走小程序 canvas 2d 接口）；**像素不必与真机一致**，
+ *    但**排版张数 / 尺寸 px / 替换比例必须与 L1 对得上**。
+ */
+function photoColorMeta(id){
+  return K.PHOTO_COLORS.filter(c=>c.id===id)[0] || null;
+}
+/** 证件照「底片」：按目标尺寸把原图 cover 裁切（**不拉伸**）后画到一张离屏 canvas。 */
+function buildPhotoCanvas(){
+  const im = S.imgs[0]; if (!im) return null;
+  const t = K.photoSizePx(S.photo.sizeId); if (!t) return null;
+  const cr = K.coverRect(im.w, im.h, t.w, t.h); if (!cr) return null;
+  const cv = mkCanvas(t.w, t.h);
+  const ctx = cv.getContext("2d");
+  ctx.drawImage(im.img, cr.sx, cr.sy, cr.sw, cr.sh, 0, 0, t.w, t.h);
+  return cv;
+}
+function renderPhoto(){
+  const it = K.findItem(S.item.id);
+  const sz = K.photoSizePx(S.photo.sizeId);
+  const pap = K.photoPaperPx(S.photo.paperId);
+  const cm = photoColorMeta(S.photo.colorId);
+  let h = nav(it.name) + `<div class="body">`;
+
+  /* —— 还没选图 —— */
+  if (!S.imgs.length){
+    h += `<div class="drop"><div class="big">${S.mode==="bgcolor" ? "👤" : "🖨"}</div>
+            ${S.mode==="bgcolor" ? "选一张证件照<br><span class=\"hint\">建议在纯色墙 / 布前拍</span>"
+                                 : "选一张证件照<br><span class=\"hint\">真机流程：选图 → 排版 → 打印</span>"}
+            <div style="margin-top:12px;text-align:left"><input type="file" accept="image/*" data-multi="0" style="width:100%;font-size:12px"></div>
+          </div>`;
+    h += `<div class="card" style="margin-top:12px"><div class="meta" style="margin:0 0 8px">没有照片？用示例图走一遍：</div>
+            <div class="seg">
+              <button data-act="pdemo" data-v="solid">示例：纯色墙前</button>
+              <button data-act="pdemo" data-v="grad">示例：渐变背景</button>
+            </div>
+            <div class="hint">纯色背景 → 替换比例高；渐变背景 → 比例低，页面会<b>如实提示「背景可能不是纯色」</b>。</div>
+          </div>`;
+  } else {
+    h += `<div class="preview"><canvas id="PVC"></canvas></div>`;
+    h += `<div class="meta">原图：${S.imgs[0].w} × ${S.imgs[0].h} px${S.mode==="bgcolor" ? " → 已按证件照比例 cover 裁切（<b>不拉伸</b>）" : ""}</div>`;
+  }
+
+  /* —— 尺寸（两个模式都要；**没选图也能选** → 张数 / 尺寸先看得见）—— */
+  h += `<div class="card" style="margin-top:12px">
+    <div class="meta" style="margin:0 0 8px">证件照尺寸（像素按 ${K.PHOTO_DPI} dpi 换算）</div>
+    <div class="seg wrap">${K.PHOTO_SIZES.map(s=>`<button class="${S.photo.sizeId===s.id?"on":""}" data-act="psize" data-id="${s.id}">
+        ${s.name}<br><span style="font-size:10px">${s.mmW}×${s.mmH} mm</span></button>`).join("")}</div>
+    <div class="meta">当前：<b>${sz.name}</b> ${sz.mmW}×${sz.mmH} mm → <b>${sz.w}×${sz.h} px</b></div>
+  </div>`;
+
+  /* —— 换底色 —— */
+  if (S.mode === "bgcolor"){
+    h += `<div class="card" style="margin-top:12px">
+      <div class="meta" style="margin:0 0 8px">目标底色</div>
+      <div class="seg wrap">${K.PHOTO_COLORS.map(c=>`<button class="${S.photo.colorId===c.id?"on":""}" data-act="pcolor" data-id="${c.id}">
+          <span class="swatch" style="background:rgb(${c.r},${c.g},${c.b})"></span> ${c.name}</button>`).join("")}</div>
+      <div class="row" style="margin-top:12px"><label>容差</label>
+        <input type="text" inputmode="numeric" id="PTOL" value="${S.photo.tol}"><span style="font-size:12px;color:var(--muted)">/255</span></div>
+      <div class="row"><label>羽化带</label>
+        <input type="text" inputmode="numeric" id="PFEAT" value="${S.photo.feather}"><span style="font-size:12px;color:var(--muted)">px</span></div>
+      <div class="hint">容差 = 与估算背景色的通道差多大算「同一块底」；羽化带 = 边缘过渡宽度（避免人像出现硬锯齿）。</div>
+    </div>`;
+
+    const rep = S.photo.rep, bg = S.photo.bg;
+    if (rep && bg){
+      const pct = Math.round(rep.ratio * 1000) / 10;
+      const good = rep.ratio >= 0.5;
+      h += `<div class="card" id="PRES" style="margin-top:12px">
+        <div class="meta" style="margin:0 0 6px">估算背景色
+          <span class="swatch big" style="background:rgb(${bg.r},${bg.g},${bg.b})"></span>
+          <b>rgb(${bg.r}, ${bg.g}, ${bg.b})</b>（取四条边的中位色）</div>
+        <div class="res"><div class="res-v">${pct}%</div>
+          <div class="res-k">替换比例 · 直接替换 ${rep.replaced} px · 羽化混合 ${rep.blended} px / 共 ${rep.total} px</div></div>
+        ${good
+          ? `<div class="ok" style="margin-top:10px">✓ 背景已换成${esc(cm.name)}</div>
+             <div class="hint">比例够高 → 大概率就是一块纯色底。</div>`
+          : `<div class="bad" style="margin-top:10px">⚠ 替换比例只有 ${pct}% —— 背景可能不是纯色</div>
+             <div class="hint">多半是渐变、光照不均，或背景里有杂物。建议换到纯色墙前重拍，或调大容差再试。<br>
+             也可能是人占了画面大半 —— 但比例低时<b>不能假装成功</b>，所以这里如实说。</div>`}
+      </div>`;
+    } else {
+      h += `<div class="card" style="margin-top:12px"><div class="hint" style="margin:0">
+        ${S.imgs.length ? "选好底色后点底部「换底色」：先估算背景色，再按容差替换 → 给出替换比例。"
+                        : "选好照片后点底部「换底色」：先估算背景色，再按容差替换 → 给出替换比例。"}</div></div>`;
+    }
+  }
+
+  /* —— 相纸排版 —— */
+  if (S.mode === "print"){
+    const lay = K.photoSheetPlan({ paperId:S.photo.paperId, photoId:S.photo.sizeId, gap:S.photo.gap });
+    h += `<div class="card" style="margin-top:12px">
+      <div class="meta" style="margin:0 0 8px">相纸</div>
+      <div class="seg wrap">${K.PHOTO_PAPERS.map(p=>`<button class="${S.photo.paperId===p.id?"on":""}" data-act="ppaper" data-id="${p.id}">
+          ${p.name}<br><span style="font-size:10px">${p.mmW}×${p.mmH} mm</span></button>`).join("")}</div>
+      <div class="row" style="margin-top:12px"><label>间距</label><div class="seg" style="flex:1">
+        ${[[0,"无"],[2,"2 mm"],[5,"5 mm"]].map(g=>`<button class="${S.photo.gap===K.mmToPxAt(g[0],K.PHOTO_SHEET_DPI)?"on":""}" data-act="pgap" data-v="${K.mmToPxAt(g[0],K.PHOTO_SHEET_DPI)}">${g[1]}</button>`).join("")}
+      </div></div>
+      <div class="hint">当前相纸：<b>${pap.name}</b> ${pap.mmW}×${pap.mmH} mm；间距 ${S.photo.gap} px（导出像素）。</div>
+    </div>`;
+    if (lay){
+      h += `<div class="res"><div class="res-v">${lay.rows} × ${lay.cols} = ${lay.count} 张</div>
+        <div class="res-k">${pap.name}相纸排${esc(sz.name)} · 共 ${lay.cuts.length} 个裁切框</div></div>`;
+      h += `<div class="card" style="margin-top:12px"><div class="meta" style="margin:0">
+        单张证件照（<b>${lay.photoW}×${lay.photoH} px @300dpi</b> = ${lay.photoMmW}×${lay.photoMmH} mm）<br>
+        相纸导出画布 <b>${lay.sheetW}×${lay.sheetH} px @${lay.dpi}dpi</b>（= ${lay.paperMmW}×${lay.paperMmH} mm，物理尺寸不变，只是打印 dpi 从 300 降到 ${lay.dpi}）<br>
+        预览里已画出裁切线（红框 = 一张一张裁）。<b>张数与几何跟真机一致</b>。</div></div>`;
+    }
+  }
+
+  h += `<div class="card" style="margin-top:12px"><div class="meta" style="margin:0">
+    <b>${esc(it.name)}</b>：${esc(it.desc)}<br>
+    ${S.mode==="bgcolor"
+      ? "只替换<b>纯色背景</b>，不做人像抠图（抠图要模型 → 与零后端铁律冲突）。"
+      : `按 <b>${K.PHOTO_SHEET_DPI} dpi</b> 换算像素 → 排到相纸上并画裁切线。`}
+    <br>全程本地计算，不联网、不上传。</div></div>`;
+  h += `</div>`;
+  return h;
+}
+
+/* ==========================================================================
  * 渲染与后处理（画布）
  * ========================================================================== */
 /* --------------------------------------------------------------------------
@@ -513,9 +646,11 @@ function render(){
   else if (S.page === "img") h = renderImg();
   else if (S.page === "collage") h = renderCollage();
   else if (S.page === "calc") h = renderCalc();
+  else if (S.page === "photo") h = renderPhoto();
   VP.innerHTML = h;
   VP.scrollTop = scrollTop;
   if (S.page === "img" || S.page === "collage") paint();
+  if (S.page === "photo") paintPhoto();
   if (S.page === "home"){
     const q = document.getElementById("Q");
     if (q) q.addEventListener("input", e=>{ S.q = e.target.value; render(); const n=document.getElementById("Q"); if(n){n.focus(); n.setSelectionRange(n.value.length,n.value.length);} });
@@ -562,6 +697,8 @@ function bindInputs(){
   bindNum("IY",  v=>{ S.invest.years = v; });
   bindNum("IR",  v=>{ S.invest.rate = v; });
   bindNum("IT",  v=>{ S.invest.target = v; });
+  bindNum("PTOL",  v=>{ S.photo.tol = v; S.photo.rep = null; S.photo.out = null; });
+  bindNum("PFEAT",v=>{ S.photo.feather = v; S.photo.rep = null; S.photo.out = null; });
   on("RFMT","change",e=>{ S.resize.fmt = e.target.value; render(); });
   /* 水印文字/透明度/字号 → **必须重渲染**，否则预览停留在旧值（浏览器实走发现）。 */
   on("WT","input",e=>{ S.water.text = e.target.value; render(); });
@@ -694,9 +831,131 @@ function paintCollage(cv){
 }
 
 /* ==========================================================================
- * 导出（原型用「下载」代替真机「保存到相册」）
+ * 证件照族（二期第二批 · r42）：画布演示 + 示例图 + 动作
  * ========================================================================== */
-function toBlob(canvas, fmt, quality){
+/** 预览画布按「盒子里放得下」缩放（不改变内部像素 → 几何仍是 L1 算出来的）。 */
+function fitPhoto(cv, maxW, maxH){
+  const s = Math.min(1, (maxW||300)/cv.width, (maxH||380)/cv.height);
+  cv.style.width = Math.round(cv.width*s) + "px";
+  cv.style.height = Math.round(cv.height*s) + "px";
+}
+function paintPhoto(){
+  const cv = document.getElementById("PVC"); if (!cv) return;
+  const im = S.imgs[0]; if (!im) return;
+  if (S.mode === "bgcolor"){
+    const t = K.photoSizePx(S.photo.sizeId); if (!t) return;
+    const out = S.photo.out || buildPhotoCanvas();
+    if (!out) return;
+    cv.width = out.width; cv.height = out.height;
+    cv.getContext("2d").drawImage(out, 0, 0);
+    fitPhoto(cv, 300, 360);
+    return;
+  }
+  if (S.mode === "print"){
+    /* ⚠️ **几何全部来自 photoSheetPlan（150dpi 导出像素）** → 与真机一致。 */
+    const lay = K.photoSheetPlan({ paperId:S.photo.paperId, photoId:S.photo.sizeId, gap:S.photo.gap });
+    if (!lay) return;
+    const scale = Math.min(1, 300/lay.sheetW, 380/lay.sheetH);
+    cv.width = Math.max(1, Math.round(lay.sheetW*scale));
+    cv.height = Math.max(1, Math.round(lay.sheetH*scale));
+    const ctx = cv.getContext("2d");
+    ctx.fillStyle = "#fff"; ctx.fillRect(0,0,cv.width,cv.height);
+    const src = buildPhotoCanvas();
+    if (src){
+      lay.items.forEach(it=>{
+        ctx.drawImage(src, 0, 0, src.width, src.height,
+          Math.round(it.x*scale), Math.round(it.y*scale),
+          Math.max(1, Math.round(it.w*scale)), Math.max(1, Math.round(it.h*scale)));
+      });
+    }
+    ctx.strokeStyle = "rgba(214,58,38,.9)"; ctx.lineWidth = 1;
+    lay.cuts.forEach(c=>{
+      ctx.strokeRect(Math.round(c.x1*scale)+0.5, Math.round(c.y1*scale)+0.5,
+                     Math.round((c.x2-c.x1)*scale), Math.round((c.y2-c.y1)*scale));
+    });
+    fitPhoto(cv, 300, 380);
+  }
+}
+/** 生成示例照片（纯色墙 / 渐变背景）—— 评审时没照片也能走一遍主路径。 */
+function makeDemoPhoto(kind){
+  const w = 600, h = 800;
+  const cv = document.createElement("canvas"); cv.width = w; cv.height = h;
+  const ctx = cv.getContext("2d");
+  if (kind === "grad"){
+    /* ⚠️ **横向渐变 = 侧光打墙**（真实照片里最常见的「背景不是纯色」）→ 替换比例会明显偏低 */
+    const g = ctx.createLinearGradient(0, 0, w, 0);
+    g.addColorStop(0, "#F6F8FA"); g.addColorStop(1, "#5F6B79");
+    ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+  } else {
+    ctx.fillStyle = "#C9D2DA"; ctx.fillRect(0, 0, w, h);
+  }
+  /* 简化人像（头 + 肩 + 头发）→ 人像像素与背景色差很大 → 不会被误替换。 */
+  ctx.fillStyle = "#E7C3A5";
+  ctx.beginPath(); ctx.arc(w/2, h*0.36, w*0.16, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle = "#39476A";
+  ctx.beginPath(); ctx.ellipse(w/2, h*1.06, w*0.36, h*0.38, 0, Math.PI, Math.PI*2); ctx.fill();
+  ctx.fillStyle = "#2B2118";
+  ctx.beginPath(); ctx.arc(w/2, h*0.36, w*0.165, Math.PI, Math.PI*2); ctx.fill();
+  return cv;
+}
+function loadDemo(kind){
+  const cv = makeDemoPhoto(kind);
+  const url = cv.toDataURL("image/png");
+  const img = new Image();
+  img.onload = ()=>{
+    S.imgs = [{ name:"示例照片（" + (kind==="grad" ? "渐变背景" : "纯色墙") + "）",
+                url:url, img:img, w:img.naturalWidth, h:img.naturalHeight }];
+    S.photo.bg = null; S.photo.rep = null; S.photo.out = null;
+    render();
+  };
+  img.src = url;
+}
+/** 换底色：估算背景色 → 按容差替换 → 给出替换比例（**比例低就如实说**）。 */
+async function doBg(){
+  const im = S.imgs[0]; if (!im){ toast("先选一张图片"); return; }
+  const cv = buildPhotoCanvas(); if (!cv){ toast("这张图处理不了"); return; }
+  const ctx = cv.getContext("2d");
+  let id;
+  try {
+    id = ctx.getImageData(0, 0, cv.width, cv.height);
+  } catch(err){
+    toast("浏览器不让读像素（画布跨源限制）—— 请用示例图，或用本地服务器打开本原型");
+    return;
+  }
+  const bg = K.estimateBackground(id.data, cv.width, cv.height);
+  const to = K.photoColor(S.photo.colorId);
+  if (!bg || !to){ toast("背景色或目标底色取不到"); return; }
+  const rep = K.replaceBackground(id.data, cv.width, cv.height, {
+    from: bg, to: { r:to.r, g:to.g, b:to.b }, tolerance: S.photo.tol, feather: S.photo.feather
+  });
+  if (!rep){ toast("参数不合法（容差 / 羽化带不能为负）"); return; }
+  ctx.putImageData(id, 0, 0);
+  S.photo.bg = bg; S.photo.rep = rep; S.photo.out = cv;
+  render();
+  const box = document.getElementById("PRES");
+  if (box && box.scrollIntoView) box.scrollIntoView({ block:"nearest" });
+}
+/** 导出相纸排版图（150dpi，与真机同一套几何）。 */
+async function doExportPhoto(){
+  const im = S.imgs[0]; if (!im){ toast("先选一张图片"); return; }
+  const lay = K.photoSheetPlan({ paperId:S.photo.paperId, photoId:S.photo.sizeId, gap:S.photo.gap });
+  if (!lay){ toast("这个尺寸排不下"); return; }
+  const src = buildPhotoCanvas();
+  const cv = mkCanvas(lay.sheetW, lay.sheetH);
+  const ctx = cv.getContext("2d");
+  ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, cv.width, cv.height);
+  if (src){
+    lay.items.forEach(it=> ctx.drawImage(src, 0, 0, src.width, src.height, it.x, it.y, it.w, it.h));
+  }
+  ctx.strokeStyle = "#D63A26"; ctx.lineWidth = 2;
+  lay.cuts.forEach(c=> ctx.strokeRect(c.x1, c.y1, c.x2-c.x1, c.y2-c.y1));
+  const blob = await toBlob(cv, "png");
+  download(blob, "kit-sheet-" + S.photo.paperId + "-" + lay.dpi + "dpi.png");
+}
+
+/* ==========================================================================
+ * 导出（原型用「下载」代替真机「保存到相册」）
+ * ========================================================================== */function toBlob(canvas, fmt, quality){
   return new Promise(res=>{
     canvas.toBlob(b=>res(b), "image/"+fmt, quality);
   });
@@ -811,6 +1070,7 @@ document.addEventListener("click", async e=>{
     if (it.status === "planned"){ toast(it.name + " 正在开发中"); return; }
     S.item = it; S.mode = it.mode; S.page = it.route;
     S.imgs = []; S.lastBlob = null; S.compress.actualKB = null;
+    S.photo.bg = null; S.photo.rep = null; S.photo.out = null;
     render(); return;
   }
   if (act === "pick"){ const f = VP.querySelector('input[type=file]'); if (f) f.click(); return; }
@@ -832,6 +1092,14 @@ document.addEventListener("click", async e=>{
   }
   if (act === "compress"){ await doCompress(); return; }
   if (act === "export"){ await doExport(); return; }
+  /* —— 证件照族（r42）—— */
+  if (act === "psize"){ S.photo.sizeId = id; S.photo.rep = null; S.photo.out = null; render(); return; }
+  if (act === "pcolor"){ S.photo.colorId = id; S.photo.rep = null; S.photo.out = null; render(); return; }
+  if (act === "ppaper"){ S.photo.paperId = id; render(); return; }
+  if (act === "pgap"){ S.photo.gap = Number(v); render(); return; }
+  if (act === "pdemo"){ loadDemo(v); return; }
+  if (act === "dobg"){ await doBg(); return; }
+  if (act === "doexport"){ await doExportPhoto(); return; }
 });
 
 /* 选图（输入控件按页渲染 → 用事件委托） */
@@ -852,6 +1120,7 @@ VP.addEventListener("change", ev=>{
     if (!ok.length){ toast("这张图片读不出来"); return; }
     if (multi) S.imgs = S.imgs.concat(ok).slice(0,20);
     else { S.imgs = [ok[0]]; S.resize.w = ok[0].w; S.resize.h = ok[0].h; S.resize.keep = true; }
+    S.photo.bg = null; S.photo.rep = null; S.photo.out = null;
     render();
   });
 });
@@ -869,6 +1138,11 @@ function mountSticky(){
   }
   if (S.page === "calc"){
     html += `<button class="btn ghost" data-act="back">返回目录</button>`;
+  } else if (S.page === "photo"){
+    /* 证件照页：换底色 / 导出排版图（真机是「保存到相册」） */
+    html += S.mode === "bgcolor"
+      ? `<button class="btn" data-act="dobg" ${S.imgs.length?"":"disabled"}>换底色</button>`
+      : `<button class="btn" data-act="doexport" ${S.imgs.length?"":"disabled"}>导出排版图（${K.PHOTO_SHEET_DPI}dpi）</button>`;
   } else {
     html += `<button class="btn" data-act="export" ${needImg?"":"disabled"}>${S.page==="collage" ? "导出图片" : "保存到相册"}</button>`;
   }

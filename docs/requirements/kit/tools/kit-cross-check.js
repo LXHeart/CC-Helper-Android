@@ -8,7 +8,7 @@
  *   - `docs/requirements/kit/prototypes/core.js`（H5 原型，评审时给人看）
  *   - `miniprogram/utils/kit.js`（小程序端，真机跑的）
  *   两份各写一遍 → **迟早漂**（改了一边、忘了另一边 → 评审通过的规格与交付的实现不一致）。
- *   → 这里用**大批量输入对拍**把漂移当场抓出来（r39 实测：463 组全一致）。
+ *   → 这里用**大批量输入对拍**把漂移当场抓出来（r42 实测：704 组全一致）。
  *
  * ⚠️ **对拍口径：表里的「展示名」不算差异** —— 原型侧表里带中文名（`name` / `label`），
  *   而小程序 L1 层**必须零中文**（名字在 `miniprogram/i18n/index.js` 字典里）→
@@ -124,9 +124,143 @@ for (const [tgt, yrs, rt] of [[1000000, 10, 5], [500000, 20, 4]]){
 eq("两个计算器的输入边界常量", [P.MORTGAGE_MIN_YEARS, P.MORTGAGE_MAX_YEARS, P.MORTGAGE_MAX_RATE, P.INVEST_MAX_YEARS, P.INVEST_MAX_RATE],
                             [K.MORTGAGE_MIN_YEARS, K.MORTGAGE_MAX_YEARS, K.MORTGAGE_MAX_RATE, K.INVEST_MAX_YEARS, K.INVEST_MAX_RATE]);
 
+// —— ⑨ 证件照族（二期第二批 · r42）——
+// ⚠️ **同一批输入喂两边**，比结构与数值（展示名不算差异 → stripName）。
+/** 构造 RGBA 像素（行优先）→ 两边吃完全一样的输入。 */
+function rgba(w, h, fn){
+  const d = new Uint8ClampedArray(w * h * 4);
+  for (let y = 0; y < h; y++){
+    for (let x = 0; x < w; x++){
+      const p = (y * w + x) * 4;
+      const c = fn(x, y);
+      d[p] = c[0]; d[p + 1] = c[1]; d[p + 2] = c[2]; d[p + 3] = (c.length > 3 ? c[3] : 255);
+    }
+  }
+  return d;
+}
+// —— ⑨-1 尺寸表 / 色板（剥展示名）——
+eq("PHOTO_SIZES（剥展示名）", stripName(P.PHOTO_SIZES), K.PHOTO_SIZES);
+eq("PHOTO_PAPERS（剥展示名）", stripName(P.PHOTO_PAPERS), K.PHOTO_PAPERS);
+eq("PHOTO_COLORS（剥展示名）", stripName(P.PHOTO_COLORS), K.PHOTO_COLORS);
+eq("证件照 dpi 常量", [P.PHOTO_DPI, P.PHOTO_SHEET_DPI], [K.PHOTO_DPI, K.PHOTO_SHEET_DPI]);
+// —— ⑨-2 mm → px（两种 dpi + 非法输入）——
+for (const mm of [1, 5, 10, 22, 25, 26, 32, 33, 35, 48, 49, 89, 102, 127, 152, 210, 297]){
+  eq("mmToPx " + mm, P.mmToPx(mm), K.mmToPx(mm));
+  for (const dpi of [72, 150, 300, 600]){
+    eq("mmToPxAt " + mm + "@" + dpi, P.mmToPxAt(mm, dpi), K.mmToPxAt(mm, dpi));
+  }
+}
+for (const bad of [0, -1, "abc", null, undefined, NaN]){
+  eq("mmToPx 非法 " + String(bad), P.mmToPx(bad), K.mmToPx(bad));
+  eq("mmToPxAt 非法 dpi " + String(bad), P.mmToPxAt(25, bad), K.mmToPxAt(25, bad));
+}
+// —— ⑨-3 尺寸查表（每个 id + 未知 id）——
+for (const s of P.PHOTO_SIZES){
+  eq("photoSizePx " + s.id, P.photoSizePx(s.id), K.photoSizePx(s.id));
+}
+for (const p of P.PHOTO_PAPERS){
+  eq("photoPaperPx " + p.id, P.photoPaperPx(p.id), K.photoPaperPx(p.id));
+}
+for (const c of P.PHOTO_COLORS){
+  eq("photoColor " + c.id, P.photoColor(c.id), K.photoColor(c.id));
+}
+for (const bogus of ["nope", "", null, undefined]){
+  eq("photoSizePx 未知 " + String(bogus), P.photoSizePx(bogus), K.photoSizePx(bogus));
+  eq("photoPaperPx 未知 " + String(bogus), P.photoPaperPx(bogus), K.photoPaperPx(bogus));
+  eq("photoColor 未知 " + String(bogus), P.photoColor(bogus), K.photoColor(bogus));
+}
+// —— ⑨-4 相纸排版方案：全部 7 尺寸 × 全部 3 相纸 + 若干 gap ——
+for (const pid of P.PHOTO_PAPERS.map(x => x.id)){
+  for (const sid of P.PHOTO_SIZES.map(x => x.id)){
+    eq("photoSheetPlan " + pid + "/" + sid, P.photoSheetPlan({ paperId:pid, photoId:sid }),
+                                          K.photoSheetPlan({ paperId:pid, photoId:sid }));
+  }
+  for (const gap of [0, 12, 30, 100]){
+    eq("photoSheetPlan " + pid + "/p1 gap=" + gap, P.photoSheetPlan({ paperId:pid, photoId:"p1", gap:gap }),
+                                                   K.photoSheetPlan({ paperId:pid, photoId:"p1", gap:gap }));
+  }
+}
+for (const bad of [
+  { paperId:"nope", photoId:"p1" }, { paperId:"p5", photoId:"nope" },
+  { paperId:"p5", photoId:"p1", gap:-1 }, { paperId:"p5", photoId:"p1", gap:"x" }, null, {}
+]){
+  eq("photoSheetPlan 非法 " + JSON.stringify(bad), P.photoSheetPlan(bad), K.photoSheetPlan(bad));
+}
+// —— ⑨-5 coverRect（cover 裁切，不拉伸）——
+for (const [sw, sh, dw, dh] of [
+  [1000, 1000, 295, 413], [4032, 3024, 295, 413], [800, 1200, 295, 413],
+  [295, 413, 295, 413], [100, 1, 50, 60], [1000, 1000, 1000, 1000], [640, 480, 413, 579]
+]){
+  eq("coverRect " + sw + "x" + sh + "→" + dw + "x" + dh, P.coverRect(sw, sh, dw, dh), K.coverRect(sw, sh, dw, dh));
+}
+for (const bad of [[0, 1000, 295, 413], [1000, 0, 295, 413], [1000, 1000, 0, 413], [1000, 1000, 295, 0], ["a", 1, 2, 3]]){
+  eq("coverRect 非法 " + JSON.stringify(bad), P.coverRect(...bad), K.coverRect(...bad));
+}
+// —— ⑨-6 layoutPhotoSheet（含 gap>0 与非法输入）——
+for (const [pw, ph, W, H, gap] of [
+  [295, 413, 1500, 1051, 0], [295, 413, 1795, 1205, 0], [295, 413, 2480, 3508, 0],
+  [295, 413, 1500, 1051, 30], [295, 413, 2480, 3508, 24], [413, 579, 2480, 3508, 10],
+  [260, 378, 750, 526, 12], [100, 100, 100, 100, 0], [500, 500, 100, 100, 0]
+]){
+  eq("layoutPhotoSheet " + pw + "x" + ph + "→" + W + "x" + H + " gap=" + gap,
+     P.layoutPhotoSheet({ photoW:pw, photoH:ph, paperW:W, paperH:H, gap:gap }),
+     K.layoutPhotoSheet({ photoW:pw, photoH:ph, paperW:W, paperH:H, gap:gap }));
+}
+for (const bad of [null, {}, { photoW:295 }, { photoW:295, photoH:413, paperW:1500 }, { photoW:0, photoH:413, paperW:1500, paperH:1051 }]){
+  eq("layoutPhotoSheet 非法 " + JSON.stringify(bad), P.layoutPhotoSheet(bad), K.layoutPhotoSheet(bad));
+}
+// —— ⑨-7 estimateBackground（若干构造图）——
+const EST_CASES = [
+  ["纯蓝 8×8", 8, 8, () => rgba(8, 8, () => [67, 142, 219, 255])],
+  ["纯白 16×16", 16, 16, () => rgba(16, 16, () => [255, 255, 255, 255])],
+  ["上下渐变 16×24", 16, 24, () => rgba(16, 24, (x, y) => [40 + y * 8, 100 + y * 4, 200 - y * 5, 255])],
+  ["四边异色 10×10", 10, 10, (x, y) => (y === 0 ? [255, 0, 0, 255] : (y === 9 ? [0, 255, 0, 255] : (x === 0 ? [0, 0, 255, 255] : [10, 20, 30, 255])))],
+  ["噪点 12×12", 12, 12, (x, y) => [(x * 37 + y * 11) % 256, (x * 53) % 256, (y * 71) % 256, 255]],
+  ["单像素 1×1", 1, 1, () => rgba(1, 1, () => [12, 34, 56, 255])],
+  ["细高 2×40", 2, 40, () => rgba(2, 40, (x, y) => [y * 6, 255 - y * 6, 128, 255])]
+];
+for (const [name, w, h, mk] of EST_CASES){
+  eq("estimateBackground " + name, P.estimateBackground(mk(), w, h), K.estimateBackground(mk(), w, h));
+}
+for (const bad of [[null, 8, 8], [new Uint8ClampedArray(16), 0, 8], [new Uint8ClampedArray(16), 8, 0]]){
+  eq("estimateBackground 非法 " + JSON.stringify(bad), P.estimateBackground(...bad), K.estimateBackground(...bad));
+}
+// —— ⑨-8 replaceBackground（**原地改** → 两边各拿一份新副本；统计 + 像素都比）——
+const BG_CASES = [
+  ["纯蓝 8×8", 8, 8, () => rgba(8, 8, () => [67, 142, 219, 255]), { from:{r:67,g:142,b:219}, to:{r:255,g:0,b:0}, tolerance:32 }],
+  ["纯蓝 8×8 白底", 8, 8, () => rgba(8, 8, () => [67, 142, 219, 255]), { from:{r:67,g:142,b:219}, to:{r:255,g:255,b:255}, tolerance:32 }],
+  ["不匹配灰 4×4", 4, 4, () => rgba(4, 4, () => [200, 200, 200, 255]), { from:{r:67,g:142,b:219}, to:{r:255,g:0,b:0}, tolerance:32 }],
+  ["上下两色 8×8", 8, 8, () => rgba(8, 8, (x, y) => (y < 4 ? [67, 142, 219, 255] : [90, 160, 240, 255])), { from:{r:67,g:142,b:219}, to:{r:255,g:0,b:0}, tolerance:32 }],
+  ["容差 0", 8, 8, () => rgba(8, 8, () => [67, 142, 219, 255]), { from:{r:67,g:142,b:219}, to:{r:255,g:0,b:0}, tolerance:0 }],
+  ["容差 100 大面积命中", 8, 8, () => rgba(8, 8, () => [67, 142, 219, 255]), { from:{r:67,g:142,b:219}, to:{r:192,g:192,b:192}, tolerance:100 }],
+  ["羽化 0（不混合）", 8, 8, () => rgba(8, 8, (x, y) => [67 + (x % 2) * 40, 142, 219, 255]), { from:{r:67,g:142,b:219}, to:{r:255,g:0,b:0}, tolerance:32, feather:0 }],
+  ["羽化 24", 8, 8, () => rgba(8, 8, (x, y) => [67 + (x % 2) * 40, 142, 219, 255]), { from:{r:67,g:142,b:219}, to:{r:255,g:0,b:0}, tolerance:32, feather:24 }],
+  ["默认容差/羽化（不给参数）", 8, 8, () => rgba(8, 8, (x, y) => [67 + (x % 3) * 30, 142, 219, 255]), { from:{r:67,g:142,b:219}, to:{r:255,g:0,b:0} }]
+];
+for (const [name, w, h, mk, o] of BG_CASES){
+  const pa = mk(), ka = mk();
+  eq("replaceBackground 统计 " + name, P.replaceBackground(pa, w, h, o), K.replaceBackground(ka, w, h, o));
+  eq("replaceBackground 像素 " + name, Array.from(pa), Array.from(ka));
+}
+for (const bad of [
+  [null, 8, 8, { from:{r:0,g:0,b:0}, to:{r:0,g:0,b:0} }],
+  [new Uint8ClampedArray(16), 0, 8, { from:{r:0,g:0,b:0}, to:{r:0,g:0,b:0} }],
+  [new Uint8ClampedArray(16), 4, 4, null],
+  [new Uint8ClampedArray(16), 4, 4, { to:{r:0,g:0,b:0} }],
+  [new Uint8ClampedArray(16), 4, 4, { from:{r:0,g:0,b:0} }],
+  [new Uint8ClampedArray(16), 4, 4, { from:{r:0,g:0,b:0}, to:{r:0,g:0,b:0}, tolerance:-1 }],
+  [new Uint8ClampedArray(16), 4, 4, { from:{r:0,g:0,b:0}, to:{r:0,g:0,b:0}, feather:-1 }]
+]){
+  eq("replaceBackground 非法 " + JSON.stringify(bad[3]), P.replaceBackground(...bad), K.replaceBackground(...bad));
+}
+// —— ⑨-9 目录表新增两项的键名 ——
+eq("photo/printsheet 目录项键名",
+   P.KIT_ITEMS.filter(x => x.id === "photo" || x.id === "printsheet").map(x => [x.id, x.cat, x.route, x.mode, x.status]),
+   K.KIT_ITEMS.filter(x => x.id === "photo" || x.id === "printsheet").map(x => [x.id, x.cat, x.route, x.mode, x.status]));
+
 console.log("对拍了 " + n + " 组");
 if (bad === 0){
-  console.log("✅ 原型与实现逐项一致（换算 / BMI / 日期 / 随机 / 图像几何 / 压缩 / 目录结构）");
+  console.log("✅ 原型与实现逐项一致（换算 / BMI / 日期 / 随机 / 图像几何 / 压缩 / 目录结构 / 证件照族）");
   process.exit(0);
 }
 console.log("❌ " + bad + " 处不一致 —— **两边一起改**，别只改一边");

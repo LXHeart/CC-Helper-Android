@@ -1,0 +1,35 @@
+/* P8 百宝箱 · 证件照页 */
+.cv{ display:block; margin:0 auto; border-radius:16rpx; }
+.meta{ font-size:26rpx; color:#5E6E65; margin-top:16rpx; }
+
+.row{ display:flex; align-items:center; justify-content:space-between; padding:16rpx 0; }
+.label{ font-size:28rpx; color:#3E5148; flex:0 0 auto; margin-right:20rpx; }
+/* ⚠️ **热区 ≥ 44×44**（PRD DoD 39 / §8.2）：显式声明 `height:88rpx`（不声明 → 渲染只有 ≈29px）。 */
+.input{
+  flex:1; height:88rpx; text-align:right; font-size:30rpx; color:#1F2D26;
+  padding:0 20rpx; border:2rpx solid #789686; border-radius:16rpx; background:#FFFFFF;
+}
+.unit{ font-size:24rpx; color:#5E6E65; margin-left:12rpx; flex:0 0 auto; }
+
+.chips{ flex:1; white-space:nowrap; }
+/* ⚠️ 此前写 `min-height:64rpx`（=32px）→ **小于 44px 热区下限** → 改成 88rpx。 */
+.chip.sm{ min-height:88rpx; padding:0 20rpx; font-size:26rpx; margin-right:12rpx; }
+
+/* 底色色块（颜色值来自 L1 色板 → 直接拼 rgb()，不做 hex 转换）。 */
+.chip.sw{ display:flex; align-items:center; }
+.dot{
+  width:28rpx; height:28rpx; border-radius:8rpx; margin-right:10rpx;
+  border:2rpx solid #E6ECE8; flex:0 0 auto;
+}
+.sw-t{ font-size:26rpx; color:#3E5148; }
+
+.res{ margin-top:24rpx; padding:24rpx; border-radius:24rpx; background:#FFFFFF; border:2rpx solid #EEF2EF; }
+.res-v2{ font-size:30rpx; font-weight:600; color:#1F2D26; }
+.ok{ font-size:30rpx; font-weight:600; color:#2E6B4E; margin-top:12rpx; }
+.bad{ font-size:30rpx; font-weight:600; color:#C0392B; margin-top:12rpx; }
+
+.hint{ font-size:24rpx; color:#5E6E65; margin-top:16rpx; }
+.hint.center{ text-align:center; }
+.empty{ padding:40rpx 0; text-align:center; }
+.empty-big{ font-size:72rpx; }
+.empty-title{ font-size:30rpx; color:#3E5148; margin-top:16rpx; }

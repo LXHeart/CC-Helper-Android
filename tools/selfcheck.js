@@ -7138,8 +7138,8 @@ check("r39 · 百宝箱【DoD 107】：目录项 ≠ 工具注册表、不可设
   const toolIds39 = core39.TOOLS.map(function(t){ return t.id; });
   assert(toolIds39.indexOf("kit") < 0,
     "百宝箱不得进 core.TOOLS（A2 钉死 core.js 是 prototype/core.js 的逐字节副本）；实得：" + toolIds39.join(","));
-  assert(kit39.KIT_ITEMS.length === 12,
-    "目录项应为 12 个（v1.0 的 10 个 + 二期第一批 2 个，见 DoD 108），实得 " + kit39.KIT_ITEMS.length);
+  assert(kit39.KIT_ITEMS.length === 14,
+    "目录项应为 14 个（v1.0 的 10 个 + 二期第一批 2 个，见 DoD 108 + 二期第二批 2 个，见 DoD 109），实得 " + kit39.KIT_ITEMS.length);
 
   // ② 不可设为默认（DoD 107③）
   assert(kit39.TOOL.defaultable === false,
@@ -7240,9 +7240,14 @@ check("r41 · 二期第一批【DoD 108】（房贷 / 复利定投）：纯公�
     "个税的税率表与起征点是**会变的政策** → 本轮不得做「工资到手」；i18n 里出现了：" + hit41.join(","));
 
   // ⑤ **不得新增路由**（两个计算器共用既有计算页 → PRD §4.1 的路由表不动）
+  //   ⚠️ **不能写死 pages.length**（r42 起百宝箱新增了 `pages/kit/photo` → 总数会变）
+  //   → 改判「**r41 这两个计算器没有自己的页面**」＝ 本条判据的真正意图；
+  //     路由总数由第四闸的 A1（app.json ↔ PRD §4.1 逐条对账）守着。
   const app41 = JSON.parse(fs.readFileSync(path.join(R27_ROOT, "miniprogram", "app.json"), "utf8"));
-  assert(app41.pages.length === 11,
-    "两个计算器必须共用既有计算页（不新增路由），app.json 的 pages 应为 11 条，实得 " + app41.pages.length);
+  for (const p41 of app41.pages){
+    assert(!/mortgage|invest/.test(p41),
+      "两个计算器必须共用既有计算页（不新增路由），app.json 里出现了 " + p41);
+  }
 
   // ⑥ **原型 ↔ 实现必须对拍**（两份实现各写一遍 → 不对拍迟早漂）
   const cc41 = fs.readFileSync(path.join(R27_ROOT, "docs", "requirements", "kit", "tools", "kit-cross-check.js"), "utf8");
@@ -7255,6 +7260,188 @@ check("r41 · 二期第一批【DoD 108】（房贷 / 复利定投）：纯公�
     assert(ids41.indexOf(it41.id) < 0,
       "目录项「" + it41.id + "」不得进 core.TOOLS（会多出一张点了没反应的死卡片）");
   }
+});
+
+/* ============================================================================
+ * r42 · 二期第二批：证件照族（换底色 / 相纸排版）（DoD 109）
+ * ============================================================================
+ * 背景：证件照看着简单，但有四个**容易悄悄做错**的地方 ——
+ *   ① **拉伸 vs 裁切**：把照片拉到证件照尺寸 = 人变形 = 证件照作废 → 必须 cover 裁切；
+ *   ② **底色替换**：只换「估出来的背景色」→ 背景不是纯色时换不干净 →
+ *      而**假装成功**（只说「已换底色」而不报换了多少）= **界面说谎**；
+ *   ③ **羽化带**：人像边缘硬替换会出现锯齿 → 必须有线性过渡带；
+ *   ④ **相纸张数**：算错 = 白跑一趟打印 → 几何必须与物理尺寸一致。
+ * ⚠️ **不做人像抠图**（抠图要模型 → 与零后端铁律 DoD 97 冲突；做了就是偷偷引入后端依赖）。
+ * ⚠️ 本条在自检侧（第一闸）：它跨「L1 算法 ↔ i18n 字典 ↔ 页面实现 ↔ 路由表 ↔ 对拍器」多方对账；
+ *   第四闸另有实现侧守卫（页面两个 mode 的分支是否存在、判据是否走 L1 常量）。
+ *
+ * ⚠️ **判据必须能区分两种实现**（本仓教训）：阈值要比「两种实现的差」严 ≥2 个数量级，
+ *   并且每条断言都要能说清「**谁会抓到它**」。
+ * ===================================================================================== */
+check("r42 · 二期第二批【DoD 109】（证件照族）：cover 不拉伸 / 替换比例如实 / 羽化带 / 相纸张数与物理尺寸一致", () => {
+  const kit42 = require(path.join(R27_ROOT, "miniprogram", "utils", "kit.js"));
+  const core42 = require(path.join(R27_ROOT, "miniprogram", "utils", "core.js"));
+  const i18n42 = require(path.join(R27_ROOT, "miniprogram", "i18n", "index.js"));
+  const photo42 = fs.readFileSync(path.join(R27_ROOT, "miniprogram", "pages", "kit", "photo.js"), "utf8");
+
+  // ① **cover 裁切不得拉伸**（拉伸 = 人变形 = 证件照作废）
+  //   独立手算：scale = max(295/1000, 413/1000) = 0.413；
+  //   sw = 295/0.413 = 714.2857142857143，sh = 413/0.413 = 1000；
+  //   sx = (1000 − 714.2857…) / 2 = 142.85714285714283，sy = 0。
+  const cr42 = kit42.coverRect(1000, 1000, 295, 413);
+  assert(cr42, "coverRect 合法输入不得返回 null");
+  assert(Math.abs(cr42.sw - 714.2857142857143) < 1e-9 && Math.abs(cr42.sh - 1000) < 1e-9,
+    "cover 裁切必须保持源图比例（源 1000×1000 → 目标 295×413 → 裁切区应为 714.2857…×1000），实得 " +
+    JSON.stringify(cr42));
+  assert(cr42.sx >= -1e-9 && cr42.sy >= -1e-9 &&
+         cr42.sx + cr42.sw <= 1000 + 1e-9 && cr42.sy + cr42.sh <= 1000 + 1e-9,
+    "cover 裁切区不得越出源图（越界 = 画到黑边）");
+  // ⚠️ **「裁切」与「拉伸」必须分得开**：拉伸实现会返回 sw=srcW、sh=srcH。
+  assert(Math.abs(cr42.sw - 1000) > 1e-6,
+    "coverRect 若返回整张源图就等于「没裁切」（= 拉伸）—— 断言抓不到拉伸实现 = 假绿");
+  // 非正数尺寸必须返回 null（不返回垃圾几何）
+  assert(kit42.coverRect(0, 100, 10, 10) === null && kit42.coverRect(100, 0, 10, 10) === null,
+    "coverRect 的非法尺寸必须返回 null");
+
+  // ② **mm → px**：证件照单张按 300dpi（25mm → 295px、35mm → 413px）
+  assert(kit42.mmToPx(25) === 295 && kit42.mmToPx(35) === 413,
+    "证件照尺寸必须按 300dpi 换算（25mm → 295px、35mm → 413px），实得 " +
+    kit42.mmToPx(25) + " / " + kit42.mmToPx(35));
+  // ⚠️ **「用 150dpi 冒充」的实现必须被这条抓到** → 两个 dpi 的结果必须不同。
+  assert(kit42.mmToPxAt(25, 150) === 148 && kit42.mmToPxAt(25, 300) === 295,
+    "mmToPxAt 必须按传入的 dpi 换算（25mm@150dpi → 148px，25mm@300dpi → 295px）");
+  assert(kit42.PHOTO_DPI === 300 && kit42.PHOTO_SHEET_DPI === 150,
+    "证件照 300dpi / 相纸 150dpi 两个分辨率常量必须存在且写死（A4@300dpi 会撑爆小程序画布）");
+
+  // ③ **底色替换必须如实上报比例**，且**不得误改**不相干的像素
+  //   独立手算：8×8 纯色 (67,142,219)，from 同色、to (255,0,0)、tol=32 → 全部命中容差带
+  //   → replaced = 64、blended = 0、total = 64、ratio = 1。
+  const mk42 = function(v){ const a = new Uint8ClampedArray(8 * 8 * 4); for (let i = 0; i < 64; i++){ a[i*4]=v[0]; a[i*4+1]=v[1]; a[i*4+2]=v[2]; a[i*4+3]=255; } return a; };
+  const d42 = mk42([67, 142, 219]);
+  const r42 = kit42.replaceBackground(d42, 8, 8, { from:{r:67,g:142,b:219}, to:{r:255,g:0,b:0}, tolerance:32 });
+  assert(r42 && r42.replaced === 64 && r42.blended === 0 && r42.total === 64 && r42.ratio === 1,
+    "纯色背景被换成目标色时，替换比例必须是 1（实得 " + JSON.stringify(r42) + "）");
+  assert(d42[0] === 255 && d42[1] === 0 && d42[2] === 0, "替换必须真的改到像素上");
+  // ⚠️ **不相干的像素不得被误改**（没有容差判定的实现会把它也换掉）
+  const d42b = mk42([200, 200, 200]);
+  const r42b = kit42.replaceBackground(d42b, 8, 8, { from:{r:67,g:142,b:219}, to:{r:255,g:0,b:0}, tolerance:32 });
+  assert(r42b && r42b.replaced === 0 && r42b.ratio === 0 && d42b[0] === 200 && d42b[1] === 200 && d42b[2] === 200,
+    "与背景色相差过大的像素**不得被误改**（实得 " + JSON.stringify(r42b) + "，像素 " + [d42b[0],d42b[1],d42b[2]] + "）");
+
+  // ④ **羽化带必须存在且是线性过渡**（没有羽化 = 人像边缘硬锯齿）
+  //   独立手算：from=(0,0,0) to=(255,255,255) tol=0 feather=24；
+  //   像素值 12 → d=12 ≤ 24 → t=12/24=0.5 → k=0.5 → 12+(255−12)×0.5 = 133.5 → 134。
+  const d42c = new Uint8ClampedArray(4);
+  d42c[0] = 12; d42c[1] = 12; d42c[2] = 12; d42c[3] = 255;
+  const r42c = kit42.replaceBackground(d42c, 1, 1, { from:{r:0,g:0,b:0}, to:{r:255,g:255,b:255}, tolerance:0, feather:24 });
+  assert(r42c && r42c.blended === 1 && r42c.replaced === 0 && d42c[0] === 134,
+    "羽化带必须线性过渡（像素 12 → 134），实得 blended=" + (r42c ? r42c.blended : "null") + "、像素 " + d42c[0]);
+  // ⚠️ **羽化带边缘不得越界改动**：d=24 → k=0 → 像素保持 24。
+  const d42d = new Uint8ClampedArray(4);
+  d42d[0] = 24; d42d[1] = 24; d42d[2] = 24; d42d[3] = 255;
+  const r42d = kit42.replaceBackground(d42d, 1, 1, { from:{r:0,g:0,b:0}, to:{r:255,g:255,b:255}, tolerance:0, feather:24 });
+  assert(d42d[0] === 24, "羽化带边缘（d=24）不得再改动像素（实得 " + d42d[0] + "）");
+  // ⚠️ **k = 0 的像素一点没动 → 不得计入 blended**（计了分却没改 → 报出来的替换比例被高估）
+  assert(r42d && r42d.blended === 0 && r42d.ratio === 0,
+    "羽化带边缘（k=0）不得计入 blended（计了分却没改 → 报出来的比例被高估 = 界面说谎），实得 " +
+    JSON.stringify(r42d && {b:r42d.blended, r:r42d.ratio}));
+
+  // ⑤ **背景色估计**：纯色图估出来的就是那个色（四边中位色）
+  const bg42 = kit42.estimateBackground(mk42([67, 142, 219]), 8, 8);
+  assert(bg42 && bg42.r === 67 && bg42.g === 142 && bg42.b === 219,
+    "纯色图的估计背景色必须就是那个色（实得 " + JSON.stringify(bg42) + "）");
+  // ⚠️ **必须能区分「中位色」与「均值」** —— 8×8 图、4×4 采样 → 16 个边缘样点；
+  //   把**左边一整列**涂深（人像压在边缘）→ 样点里 6 个深色 20、10 个背景 200 →
+  //   **中位色 = 200**（排序第 8 个）；**均值 = (6×20 + 10×200)/16 = 132.5 → 133**。
+  //   → 断言精确等于 200 → 均值实现（133）就红（这条断言是变异 M384 的唯一抓手）。
+  const px42 = mk42([200, 200, 200]);
+  for (let i42 = 0; i42 < 8; i42++){
+    px42[(i42 * 8) * 4] = 20; px42[(i42 * 8) * 4 + 1] = 20; px42[(i42 * 8) * 4 + 2] = 20;
+  }
+  const bg42b = kit42.estimateBackground(px42, 8, 8);
+  assert(bg42b && bg42b.r === 200 && bg42b.g === 200 && bg42b.b === 200,
+    "背景色估计必须用**中位色**（边缘压着人像时仍应估到 200；用均值会得 133），实得 " + JSON.stringify(bg42b));
+
+  // ⑥ **相纸张数必须与物理尺寸一致**
+  //   ⚠️ **张数是「按导出 dpi 四舍五入后的 px」算出来的** → **会随 dpi 变**（不是纯物理 mm）：
+  //   **A4 排二寸（35×49mm）在 150dpi 下是 5×6 = 30 张，按 300dpi 算是 6×6 = 36 张**
+  //   （35mm@150dpi → 207px；6 张 = 1242px > 相纸宽 1240px → 放不下第 6 列）。
+  //   → 界面必须显示**当前导出 dpi 下的张数** → 这条断言把 150dpi 那一档钉死。
+  //   独立手算（150dpi）：五寸 127×89mm → 750×526px；一寸 25×35mm → 148×207px
+  //   → cols = floor(750/148) = 5、rows = floor(526/207) = 2 → 10 张。
+  //   六寸 152×102mm → 898×602 → 6×2 = 12 张；A4 210×297mm → 1240×1754 → 8×8 = 64 张。
+  const sheet42 = kit42.photoSheetPlan({ paperId:"p5", photoId:"p1" });
+  assert(sheet42 && sheet42.cols === 5 && sheet42.rows === 2 && sheet42.count === 10,
+    "五寸相纸排一寸必须 5×2 = 10 张（实得 " + JSON.stringify(sheet42 && {c:sheet42.cols,r:sheet42.rows,n:sheet42.count}) + "）");
+  assert(sheet42.sheetW === 750 && sheet42.sheetH === 526 && sheet42.dpi === 150,
+    "五寸相纸导出画布必须是 750×526（150dpi），实得 " + sheet42.sheetW + "×" + sheet42.sheetH + " @ " + sheet42.dpi);
+  const sheet42b = kit42.photoSheetPlan({ paperId:"p6", photoId:"p1" });
+  assert(sheet42b && sheet42b.count === 12, "六寸相纸排一寸必须 12 张（实得 " + (sheet42b ? sheet42b.count : "null") + "）");
+  const sheet42c = kit42.photoSheetPlan({ paperId:"a4", photoId:"p1" });
+  assert(sheet42c && sheet42c.cols === 8 && sheet42c.rows === 8 && sheet42c.count === 64,
+    "A4 相纸排一寸必须 8×8 = 64 张（实得 " + JSON.stringify(sheet42c && {c:sheet42c.cols,r:sheet42c.rows,n:sheet42c.count}) + "）");
+  // 格子不得越出相纸（越界 = 画到纸外）
+  for (const pl42 of [sheet42, sheet42b, sheet42c]){
+    for (const it42 of pl42.items){
+      assert(it42.x >= 0 && it42.y >= 0 && it42.x + it42.w <= pl42.sheetW + 1e-6 &&
+             it42.y + it42.h <= pl42.sheetH + 1e-6,
+        "排版格子不得越出相纸（" + JSON.stringify(it42) + " 超出 " + pl42.sheetW + "×" + pl42.sheetH + "）");
+    }
+    assert(pl42.items.length === pl42.count && pl42.cuts.length === pl42.count,
+      "排版必须为每张照片都画一条裁切线（items " + pl42.items.length + " / cuts " + pl42.cuts.length + "）");
+  }
+  // ⚠️ **A4 在 300dpi 下不可接受**（870 万像素 → 画布内存吃紧）→ 相纸必须走 150dpi
+  assert(sheet42c.sheetW === 1240 && sheet42c.sheetH === 1754,
+    "A4 导出必须是 1240×1754（150dpi），实得 " + sheet42c.sheetW + "×" + sheet42c.sheetH);
+  // ⚠️ **张数随 dpi 变**（四舍五入差一列）—— 这条把「150dpi 那一档」钉死：
+  //   独立手算（150dpi）：二寸 35×49mm → 207×289px；A4 1240×1754px →
+  //   cols = floor(1240/207) = 5（6 张 = 1242px > 1240px → 放不下）、rows = floor(1754/289) = 6 → **30 张**。
+  const sheet42d = kit42.photoSheetPlan({ paperId:"a4", photoId:"p2" });
+  assert(sheet42d && sheet42d.cols === 5 && sheet42d.rows === 6 && sheet42d.count === 30,
+    "A4 排二寸在 **150dpi** 下必须 5×6 = 30 张（300dpi 会得 36 张 → 界面必须显示当前 dpi 下的张数），实得 " +
+    JSON.stringify(sheet42d && {c:sheet42d.cols,r:sheet42d.rows,n:sheet42d.count}));
+
+  // ⑦ **替换比例下限必须写进 L1 常量**，页面**不得写死另一个数**
+  assert(typeof kit42.PHOTO_BG_MIN_RATIO === "number" && kit42.PHOTO_BG_MIN_RATIO > 0 && kit42.PHOTO_BG_MIN_RATIO < 1,
+    "背景替换比例下限必须是 L1 导出的常量（页面写死 = 改了一边另一边对不上）");
+  assert(/PHOTO_BG_MIN_RATIO/.test(photo42),
+    "证件照页必须用 L1 的 PHOTO_BG_MIN_RATIO 判断「背景可能不是纯色」（不得写死另一个数）");
+
+  // ⑧ **i18n 必须给全名字**（漏一个 id → 目录页那一项渲染成空白）
+  const L42 = i18n42.ns("kit");
+  assert(L42 && L42.photo, "i18n 的 kit 命名空间缺少 photo（证件照页的文案会整片空白）");
+  for (const s42 of kit42.PHOTO_SIZES){
+    assert(L42.photo.sizes && L42.photo.sizes[s42.id],
+      "kit.photo.sizes." + s42.id + " 缺失（尺寸名会渲染成空白）");
+  }
+  for (const p42 of kit42.PHOTO_PAPERS){
+    assert(L42.photo.papers && L42.photo.papers[p42.id],
+      "kit.photo.papers." + p42.id + " 缺失（相纸名会渲染成空白）");
+  }
+  for (const c42 of kit42.PHOTO_COLORS){
+    assert(L42.photo.colors && L42.photo.colors[c42.id],
+      "kit.photo.colors." + c42.id + " 缺失（底色名会渲染成空白）");
+  }
+
+  // ⑨ **不得引入抠图 / 模型依赖**（抠图要模型 → 与零后端铁律冲突）
+  assert(!/ai\.js/.test(photo42),
+    "证件照页不得引入识别/模型模块（人像抠图要模型 → 与零后端铁律 DoD 97 冲突）");
+
+  // ⑩ **原型 ↔ 实现必须对拍**（两份实现各写一遍 → 不对拍迟早漂）
+  const cc42 = fs.readFileSync(path.join(R27_ROOT, "docs", "requirements", "kit", "tools", "kit-cross-check.js"), "utf8");
+  assert(/photoSheetPlan/.test(cc42) && /coverRect/.test(cc42) && /replaceBackground/.test(cc42) &&
+         /estimateBackground/.test(cc42),
+    "对拍器必须覆盖证件照族的四个核心函数（原型与实现各有一份 → 不对拍迟早漂）");
+
+  // ⑪ **目录项仍不进 core.TOOLS**（DoD 107① 不因二期而破）
+  const ids42 = core42.TOOLS.map(function(t){ return t.id; });
+  for (const it42 of kit42.KIT_ITEMS){
+    assert(ids42.indexOf(it42.id) < 0,
+      "目录项「" + it42.id + "」不得进 core.TOOLS（会多出一张点了没反应的死卡片）");
+  }
+  // ⑫ **目录项数量**（v1.0 的 10 + 二期第一批 2 + 二期第二批 2 = 14）
+  assert(kit42.KIT_ITEMS.length === 14,
+    "百宝箱目录应为 14 项（v1.0 的 10 + 二期第一批 2 + 二期第二批 2），实得 " + kit42.KIT_ITEMS.length);
 });
 
 check("DoD 逐条对账（**运行时登记 + 上界从 PRD 解析**）：每条都已登记，且至少有一条成功断言", () => {  // ⚠️ 此前是对整个文件做「标记字符串」子串扫描 —— 标记留在注释里（变异 M7）、

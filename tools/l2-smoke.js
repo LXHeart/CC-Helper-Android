@@ -449,7 +449,7 @@ function assertEq(actual, expected, what){
 
     /* =============================================================== 检查项 */
 
-    await check("C1 十一页都能打开并渲染出关键节点", async () => {
+    await check("C1 十二页都能打开并渲染出关键节点", async () => {
       const now = new Date();
       const iso = now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0") + "-" + String(now.getDate()).padStart(2, "0");
       const itemId = "i_l2_detail";
@@ -473,7 +473,8 @@ function assertEq(actual, expected, what){
         ["/pages/kit/index", ".item"],
         ["/pages/kit/calc", ".res"],
         ["/pages/kit/img", ".empty"],
-        ["/pages/kit/collage", ".empty"]
+        ["/pages/kit/collage", ".empty"],
+        ["/pages/kit/photo", ".empty"]
       ];
       for (const [route, sel] of routes){
         const page = await mp.reLaunch(route);
@@ -754,7 +755,7 @@ function assertEq(actual, expected, what){
       const itemEls = await kitPage.$$(".item");
       assert(itemEls.length > 0, "目录页没有渲染出目录项");
       await itemEls[0].tap();
-      await waitFor(async () => (await mp.pageStack()).some(p => /pages\/kit\/(img|calc|collage)$/.test(p.path)),
+      await waitFor(async () => (await mp.pageStack()).some(p => /pages\/kit\/(img|calc|collage|photo)$/.test(p.path)),
                     8000, "进入百宝箱工具页");
       stack = (await mp.pageStack()).map(p => p.path);
       assert(stack.some(p => /pages\/kit\/index$/.test(p)),
@@ -762,7 +763,7 @@ function assertEq(actual, expected, what){
 
       // —— 逐层返回：工具页 → 目录页 → 工具箱页
       await mp.navigateBack();
-      await waitFor(async () => !(await mp.pageStack()).some(p => /pages\/kit\/(img|calc|collage)$/.test(p.path)),
+      await waitFor(async () => !(await mp.pageStack()).some(p => /pages\/kit\/(img|calc|collage|photo)$/.test(p.path)),
                     8000, "从工具页返回目录页");
       stack = (await mp.pageStack()).map(p => p.path);
       assert(stack.some(p => /pages\/kit\/index$/.test(p)), "返回后必须落在目录页；实际栈：" + stack.join(">"));

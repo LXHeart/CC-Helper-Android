@@ -177,7 +177,7 @@ console.log("仓库根     " + ROOT + "\n");
 
 console.log("【A1 骨架齐全】");
 
-check("app.json 存在，且 pages 数组逐条等于 PRD §4.1 的 11 条路由（顺序按导航层级）", () => {
+check("app.json 存在，且 pages 数组逐条等于 PRD §4.1 的 12 条路由（顺序按导航层级）", () => {
   assert(exists("miniprogram/app.json"), "缺少 miniprogram/app.json");
   const app = JSON.parse(read("miniprogram/app.json"));
   const expected = [
@@ -192,7 +192,8 @@ check("app.json 存在，且 pages 数组逐条等于 PRD §4.1 的 11 条路由
     "pages/kit/index",       // P8 百宝箱 · 目录
     "pages/kit/calc",        // P9 百宝箱 · 计算
     "pages/kit/img",         // P10 百宝箱 · 图片
-    "pages/kit/collage"      // P11 百宝箱 · 拼图
+    "pages/kit/collage",     // P11 百宝箱 · 拼图
+    "pages/kit/photo"        // P12 百宝箱 · 证件照（r42 新增）
   ];
   assert(Array.isArray(app.pages), "app.json 缺 pages 数组");
   assert(app.pages.length === expected.length,
@@ -217,7 +218,7 @@ check("app.json 的路由必须与 PRD §4.1 的表格逐条一致（文档 ↔ 
     const m = line.match(/^\|\s*\*{0,2}P\d+\*{0,2}\s*\|[^|]*\|\s*`([^`]+)`/);
     if (m) routes.push(m[1]);
   }
-  assert(routes.length === 11, "PRD §4.1 解析到 " + routes.length + " 条路由（应 11 条）");
+  assert(routes.length === 12, "PRD §4.1 解析到 " + routes.length + " 条路由（应 12 条）");
   const app = JSON.parse(read("miniprogram/app.json"));
   for (let i = 0; i < routes.length; i++){
     // ⚠️ **PRD 的路由带前导 `/`，app.json 的不带** → 比较时统一去掉前导斜杠
@@ -3645,7 +3646,9 @@ check("WXML 里的每个 `{{L.xxx}}` 必须存在于**该页面的 L 命名空�
     // ⚠️ **百宝箱的页面不是「目录/页面名」结构**（没有 `pages/kit/calc/calc.js`，
     //   而是 `pages/kit/calc.js`）→ 下面按「带 .js 后缀 = 直接给文件基名」处理。
     ["pages/kit/index.js", "kit"], ["pages/kit/calc.js", "kit"],
-    ["pages/kit/img.js", "kit"], ["pages/kit/collage.js", "kit"]
+    ["pages/kit/img.js", "kit"], ["pages/kit/collage.js", "kit"],
+    // —— 百宝箱第 5 页（r42 · 证件照族）——
+    ["pages/kit/photo.js", "kit"]
   ];
   const bad = [];
   let checked = 0;
@@ -5260,8 +5263,8 @@ check("r39 · 百宝箱：目录项与工具注册表分离 + 不可设为默认
   const toolIds = core.TOOLS.map(function(t){ return t.id; });
   assert(toolIds.indexOf("kit") < 0,
     "百宝箱不得进 core.TOOLS（A2 钉死 core.js 是 prototype/core.js 的逐字节副本）→ 工具箱页只能合并渲染一张卡；实得：" + toolIds.join(","));
-  assert(kit.KIT_ITEMS.length === 12,
-    "目录项应为 12 个（v1.0 的 10 个 + 二期第一批 2 个，见 DoD 108），实得 " + kit.KIT_ITEMS.length);
+  assert(kit.KIT_ITEMS.length === 14,
+    "目录项应为 14 个（v1.0 的 10 个 + 二期第一批 2 个，见 DoD 108 + 二期第二批 2 个，见 DoD 109），实得 " + kit.KIT_ITEMS.length);
   for (const it of kit.KIT_ITEMS){
     assert(toolIds.indexOf(it.id) < 0,
       "目录项「" + it.id + "」不得进 core.TOOLS（会多出一张点了没反应的死卡片）");
@@ -5324,9 +5327,117 @@ check("r41 · 二期第一批（房贷 / 复利定投）：两个模式挂在既
       "kit.items." + id + " 必须有搜索关键词 kw（漏了 → 搜不到）");
   }
   // ⑤ **不得新增路由**（PRD §4.1 的路由表不动）
+  //   ⚠️ **不能写死 pages.length**（r42 起百宝箱新增了 `pages/kit/photo` → 总数会变）
+  //   → 改判「**r41 这两个计算器没有自己的页面**」＝ 本条判据的真正意图；
+  //     路由总数由 A1 那两条（app.json ↔ PRD §4.1 逐条对账）守着。
   const app = JSON.parse(read("miniprogram/app.json"));
-  assert(app.pages.length === 11,
-    "两个计算器共用既有计算页 → app.json 的 pages 应为 11 条，实得 " + app.pages.length);
+  for (const p of app.pages){
+    assert(!/mortgage|invest/.test(p),
+      "两个计算器共用既有计算页 → 不得为它们单开页面（app.json 里出现了 " + p + "）");
+  }
+});
+
+/* =====================================================================================
+ * 【DoD 109】二期第二批（证件照族：换底色 / 相纸排版）：页面两个 mode 真的接上了 + 判据走 L1（r42）
+ * -------------------------------------------------------------------------------------
+ * ⚠️ **为什么这些要单独守**：它们都是**「页面看起来有了、其实没接上」**那一类 ——
+ *   ① 目录项指向了 `mode=bgcolor`，但证件照页**没有这个分支** → 点进去是**空白页**；
+ *   ② 页面**自己写了一套**毫米换算 / 排版公式 → 与 L1 两份真相 → 迟早不一致；
+ *   ③ 替换比例的判据写死在页面里 → L1 改了阈值页面没改 → 提示与实际对不上；
+ *   ④ **不许引入抠图/模型**（人像分割要模型 → 与零后端铁律 DoD 97 冲突）。
+ * ===================================================================================== */
+check("r42 · 二期第二批（证件照族）：页面两个 mode 真的接上了 + 判据一律走 L1 + 不引入模型【DoD 109】", () => {
+  const kit = require(path.join(MINI, "utils", "kit.js"));
+  const i18n = require(path.join(MINI, "i18n", "index.js"));
+  const photoJs = read("miniprogram/pages/kit/photo.js");
+  const photoWxml = read("miniprogram/pages/kit/photo.wxml");
+  const photoWxss = read("miniprogram/pages/kit/photo.wxss");
+  // ⚠️ **r42 实测：下面所有「代码形态」判据都必须剥注释后判** ——
+  //   「字符串出现过就算通过」是**恒真的假绿**：修复说明的注释里恰好写着
+  //   `PHOTO_BG_MIN_RATIO`（实测 **M388 漏网**：把判据改成 `res.ratio < 0.3`，
+  //   页面里仍然「出现过」这个常量 → 断言照样绿 → 一条活着的假绿）。
+  //   → 统一用**剥掉注释的代码**判形态。
+  const photoCode = stripComments(photoJs);
+  const photoWxssCode = stripComments(photoWxss);
+
+  // ① 两个目录项都挂在**同一张证件照页**的两个 mode（不新增第二个页面）
+  for (const id of ["photo", "printsheet"]){
+    const it = kit.findItem(id);
+    assert(it && it.route === "photo",
+      "目录项「" + id + "」必须挂在证件照页（route=photo）");
+    assert(it.status === "live", "目录项「" + id + "」应为已上线（live）");
+  }
+  assert(kit.findItem("photo").mode === "bgcolor" && kit.findItem("printsheet").mode === "print",
+    "两个目录项的 mode 必须是 bgcolor / print");
+  // ② 页面**真的实现了**这两个 mode（WXML 有分支 + JS 有渲染函数）
+  assert(/mode === 'bgcolor'/.test(photoWxml) && /mode === 'print'/.test(photoWxml),
+    "证件照页的 WXML 必须有 bgcolor / print 两个分支（没有分支 → 点进去是空白页）");
+  assert(/renderPhoto/.test(photoJs) && /renderSheet/.test(photoJs),
+    "证件照页必须有 renderPhoto / renderSheet（判据在 L1，页面只负责渲染）");
+  // ③ **页面不得自己算判据**：换算 / 排版 / 背景色 / 替换一律走 L1
+  //   ⚠️ **mm→px 走 `kit.photoSizePx`**（它内部就是 mmToPx）→ 页面直接调 `kit.mmToPx` 反而是
+  //   **绕过尺寸表**（拿不到「这个尺寸是几毫米」）→ 判据查 `photoSizePx`。
+  for (const fn of ["photoSizePx", "coverRect", "replaceBackground", "estimateBackground", "photoSheetPlan"]){
+    assert(new RegExp("kit\\." + fn + "\\s*\\(").test(photoCode),
+      "证件照页的 " + fn + " 必须走 L1（页面自己写一份 = 两套真相 → 迟早不一致）");
+  }
+  // ⚠️ **页面不得自带毫米换算公式**（写死 300/25.4 = 另一份真相）
+  assert(!/25\.4/.test(photoCode),
+    "证件照页**不得**自己写 mm→px 换算公式（25.4 = 另一份真相 → 页面只负责渲染）");
+  assert(!/PHOTO_SIZES\s*=\s*\[/.test(photoCode) && !/PHOTO_PAPERS\s*=\s*\[/.test(photoCode) && !/PHOTO_COLORS\s*=\s*\[/.test(photoCode),
+    "证件照页**不得**自带尺寸/相纸/色板表（表在 L1 → 页面复制一份 = 两套真相）");
+  // ④ 替换比例的判据必须用 L1 常量（写死另一个数 → 提示与实际对不上）
+  //   ⚠️ **两条断言缺一不可**（r42 实测 M388 漏网）：只判「出现过 PHOTO_BG_MIN_RATIO」
+  //   会被**注释**满足 → 恒真的假绿；所以额外判「**不得写死数字阈值**」。
+  assert(/kit\.PHOTO_BG_MIN_RATIO/.test(photoCode),
+    "证件照页判断「背景可能不是纯色」必须用 L1 的 PHOTO_BG_MIN_RATIO（不得写死另一个数）");
+  assert(!/ratio\s*<\s*0?\.\d+/.test(photoCode),
+    "证件照页**不得**把「背景可能不是纯色」的阈值写死成数字（必须用 L1 的 PHOTO_BG_MIN_RATIO）");
+  // ⑤ **不得引入抠图 / 模型依赖**（人像分割要模型 → 与零后端铁律 DoD 97 冲突）
+  assert(!/ai\.js/.test(photoCode) && !/require\([^)]*ai\.js/.test(photoCode),
+    "证件照页不得引入识别/模型模块（人像抠图要模型 → 与零后端铁律 DoD 97 冲突）");
+  // ⑥ **i18n 必须给全名字**（漏一个 id → 那一项渲染成空白）
+  const L = i18n.ns("kit");
+  assert(L.photo, "i18n 的 kit 命名空间缺少 photo（证件照页的文案会整片空白）");
+  for (const s of kit.PHOTO_SIZES){
+    assert(L.photo.sizes && L.photo.sizes[s.id], "kit.photo.sizes." + s.id + " 缺失（尺寸名会渲染成空白）");
+  }
+  for (const p of kit.PHOTO_PAPERS){
+    assert(L.photo.papers && L.photo.papers[p.id], "kit.photo.papers." + p.id + " 缺失（相纸名会渲染成空白）");
+  }
+  for (const c of kit.PHOTO_COLORS){
+    assert(L.photo.colors && L.photo.colors[c.id], "kit.photo.colors." + c.id + " 缺失（底色名会渲染成空白）");
+  }
+  // ⑦ **输入框必须显式声明热区**（不声明 → 渲染 ≈29px；闸门只查声明值 → 假绿）
+  //   ⚠️ **这里有两个坑（r42 实测）**：
+  //     ① **必须剥注释** —— WXSS 的说明注释里就写着 `height:88rpx`；
+  //     ② **必须限定在 `.input` 规则里、且不能是 `min-height`** ——
+  //        整份 WXSS 里 `.chip.sm` 写着 `min-height:88rpx`（**子串命中**）→
+  //        拿「整份文件里有没有 height:88rpx」当判据 → **把输入框的热区声明删了也照样绿**。
+  const inputRule = (photoWxssCode.match(/\.input\s*\{[^}]*\}/) || [""])[0];
+  assert(/(?:^|[;{\s])height:88rpx/.test(inputRule),
+    "证件照页的 .input 必须显式声明 height:88rpx（PRD DoD 39 热区 ≥44px；min-height 不算）");
+  assert(!/gap:/.test(photoWxssCode),
+    "证件照页的 WXSS 不得出现 gap:（H5 专属写法，小程序不认）");
+  assert(!/overflow\s*:\s*auto/.test(photoWxssCode),
+    "小程序端不得写 overflow:auto（PRD §14.4）");
+  // ⑧ 路由表必须多出且只多出这一页（PRD §4.1 与 app.json 由 A1 逐条对账）
+  const app = JSON.parse(read("miniprogram/app.json"));
+  assert(app.pages.indexOf("pages/kit/photo") >= 0,
+    "app.json 里必须有 pages/kit/photo（缺了 → 目录项点进去就是「页面不存在」）");
+  // ⑨ ⚠️ **画布在条件分支里 → 首次选图时解码不执行 → 预览一片空白**（r42 实测发现）
+  //   旧写法 `if (!this.canvas){ this.initCanvas(); return; }` —— `createSelectorQuery` 是**异步**的，
+  //   `return` 之后**解码根本没跑** → 用户选完图看到**一片空白**（第二次选才正常）。
+  //   ⚠️ **三张图片页同构**（img / collage / photo）→ 一条断言一起守。
+  for (const f of ["miniprogram/pages/kit/img.js", "miniprogram/pages/kit/collage.js",
+                   "miniprogram/pages/kit/photo.js"]){
+    // ⚠️ **必须先剥注释** —— 修复说明的注释里**写着旧写法**（r42 实测：直接扫会把注释当成代码 → 假红）
+    const src = stripComments(read(f));
+    assert(!/if\s*\(\s*!this\.canvas\s*\)\s*\{\s*this\.initCanvas\(\s*\)\s*;\s*return\s*;\s*\}/.test(src),
+      f + " 仍用「initCanvas 后直接 return」的旧写法 → **首次选图时解码不执行 → 预览一片空白**（r42 实测）");
+    assert(/initCanvas\s*\(\s*function\s*\(/.test(src),
+      f + " 必须把解码放进 initCanvas 的回调里（画布就绪后再解码），不能 initCanvas 完就返回");
+  }
 });
 
 check("r31 · 文档里的**实测规模数字**必须与实测一致（含第四闸自己的断言数）【DoD 103】", () => {

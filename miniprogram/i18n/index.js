@@ -73,6 +73,9 @@ var DICT = {
       /* —— 二期第一批（r41）：两个纯公式计算器 —— */
       mortgage:  { name: "房贷计算",   desc: "月供多少 · 总利息多少", kw: ["房贷", "月供", "贷款", "利息", "还款", "等额本息", "等额本金"] },
       invest:    { name: "复利定投",   desc: "每月投多少能到目标",   kw: ["定投", "复利", "理财", "储蓄", "目标", "每月投"] },
+      /* —— 二期第二批（r42）：证件照族（**独立页面**，靠 mode 切换）—— */
+      photo:     { name: "证件照换底色", desc: "纯色背景换成证件底色", kw: ["证件照", "换底色", "底色", "蓝底", "白底", "红底", "换背景"] },
+      printsheet:{ name: "相纸排版",   desc: "排到相纸上打印",       kw: ["排版", "相纸", "打印", "五寸", "六寸", "a4", "裁切线", "冲印"] },
       qr:        { name: "二维码生成", desc: "文本一键生成二维码", kw: ["二维码", "qr", "条码", "链接"] }
     },
     /* 单位名（逻辑层只有倍率） */
@@ -214,6 +217,41 @@ var DICT = {
       moveDown: "下移",
       remove: "删除",
       tile: "平铺"
+    },
+
+    /* —— 证件照族（二期第二批 · r42）—— */
+    photo: {
+      pickOne: "选择一张照片",
+      pickHint: "在纯色墙或布前拍，背景越干净越好换；照片全程留在本机。",
+      pickAgain: "换一张",
+      sizeLabel: "证件照尺寸",
+      colorLabel: "底色",
+      paperLabel: "相纸",
+      toleranceLabel: "容差",
+      toleranceUnit: "/255",
+      toleranceHint: "容差越大越容易把人像也换掉；背景不干净时调小。",
+      bgLabel: "自动估计的背景色",
+      bgText: "估算背景色：RGB({r}, {g}, {b})",
+      outText: "输出 {mmw} × {mmh} mm（{w} × {h} px，{dpi} dpi）",
+      runLabel: "换底色",
+      ratioText: "已换掉 {pct}% 的画面（{replaced} / {total} 像素）",
+      okText: "背景已换成 {color}。",
+      lowRatio: "换上的比例偏低 —— 背景可能不是纯色，换出来的效果可能不干净。",
+      paperText: "{paper} 可排 {cols} × {rows} = {count} 张",
+      dpiText: "相纸导出按 {dpi} dpi（照片尺寸仍按标准毫米换算）。",
+      cutNote: "已画好裁切线，打印后沿线裁开即可。",
+      needImg: "先选一张照片",
+      save: "保存到相册",
+      noOutNote: "不调用任何识别通道，照片不出网。",
+      /* —— 证件照标准尺寸名（**只放名字**，毫米数在 L1 的 PHOTO_SIZES）—— */
+      sizes: {
+        p1: "一寸照", p15: "小一寸", p2: "二寸照", p25: "小二寸",
+        idcard: "身份证", visa: "签证照", dl: "驾照照"
+      },
+      /* —— 相纸名 —— */
+      papers: { p5: "五寸", p6: "六寸", a4: "A4" },
+      /* —— 底色名 —— */
+      colors: { white: "白底", blue: "蓝底", red: "红底", gray: "灰底" }
     },
 
     /* —— 通用提示 —— */

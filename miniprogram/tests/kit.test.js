@@ -13,12 +13,12 @@ const kit = require("../utils/kit.js");
 
 /* ---------------- 目录表 ---------------- */
 
-test("目录项 12 个（v1.0 的 10 个 + 二期第一批 2 个），二维码是占位（visible but not clickable）", () => {
-  assert.equal(kit.KIT_ITEMS.length, 12);
+test("目录项 14 个（v1.0 的 10 个 + 二期第一批 2 个 + 二期第二批 2 个），二维码是占位（visible but not clickable）", () => {
+  assert.equal(kit.KIT_ITEMS.length, 14);
   assert.equal(kit.findItem("qr").status, "planned");
   assert.equal(kit.findItem("qr").route, "");
   assert.equal(kit.findItem("nope"), null);
-  assert.equal(new Set(kit.KIT_ITEMS.map(function(i){ return i.id; })).size, 12);
+  assert.equal(new Set(kit.KIT_ITEMS.map(function(i){ return i.id; })).size, 14);
 });
 
 test("目录项 ≠ 工具注册项：百宝箱的工具描述独立导出，且**不可设为默认**", () => {
@@ -32,8 +32,8 @@ test("目录项 ≠ 工具注册项：百宝箱的工具描述独立导出，且
   assert.equal(core.findTool("kit"), null);
 });
 
-test("分类：图片 3 项 / 拼图 2 项 / 计算 6 项 / 其他 1 项", () => {
-  assert.equal(kit.itemsOfCat("image").length, 3);
+test("分类：图片 5 项 / 拼图 2 项 / 计算 6 项 / 其他 1 项", () => {
+  assert.equal(kit.itemsOfCat("image").length, 5);
   assert.equal(kit.itemsOfCat("collage").length, 2);
   assert.equal(kit.itemsOfCat("calc").length, 6);
   assert.equal(kit.itemsOfCat("other").length, 1);
@@ -55,7 +55,7 @@ test("搜索：名称 / 说明 / 关键词三处命中即算命中；不区分�
   assert.equal(kit.searchItems(list, "COMPRESS", "all").length, 1);
   assert.equal(kit.searchItems(list, "kw_grid", "all").length, 1);
   assert.equal(kit.searchItems(list, "zzz", "all").length, 0);
-  assert.equal(kit.searchItems(list, "", "all").length, 12);
+  assert.equal(kit.searchItems(list, "", "all").length, 14);
   assert.equal(kit.searchItems(list, "", "calc").length, 6);
 });
 
@@ -376,6 +376,172 @@ test("输入边界常量已导出（页面要拿它们拼提示文案，不能�
   assert.equal(kit.MORTGAGE_MAX_RATE, 30);
   assert.equal(kit.INVEST_MAX_YEARS, 60);
   assert.equal(kit.INVEST_MAX_RATE, 50);
+});
+
+/* ---------------- 证件照族（二期第二批 · r42） ---------------- */
+
+/** 造一张纯色 RGBA 图（w×h）。 */
+function solidPx(w, h, c){
+  const a = new Uint8ClampedArray(w * h * 4);
+  for (let i = 0; i < w * h; i++){
+    a[i*4] = c[0]; a[i*4+1] = c[1]; a[i*4+2] = c[2]; a[i*4+3] = 255;
+  }
+  return a;
+}
+
+test("证件照：mm→px 按 300dpi 换算（25mm→295px、35mm→413px；非法输入返回 0）", () => {
+  // 手算：25 / 25.4 × 300 = 295.2755… → 295；35 / 25.4 × 300 = 413.3858… → 413
+  assert.equal(kit.PHOTO_DPI, 300);
+  assert.equal(kit.mmToPx(25), 295);
+  assert.equal(kit.mmToPx(35), 413);
+  assert.equal(kit.mmToPx(22), 260);
+  assert.equal(kit.mmToPx(32), 378);
+  assert.equal(kit.mmToPx(49), 579);
+  // ⚠️ **两档 dpi 必须算得出不同结果**（否则「相纸走 150dpi」这条就形同虚设）
+  assert.equal(kit.PHOTO_SHEET_DPI, 150);
+  assert.equal(kit.mmToPxAt(25, 150), 148);
+  assert.equal(kit.mmToPxAt(25, 300), 295);
+  assert.equal(kit.mmToPxAt(89, 150), 526);   // 89/25.4×150 = 525.5905… → 526
+  assert.equal(kit.mmToPx(0), 0);
+  assert.equal(kit.mmToPx(-5), 0);
+  assert.equal(kit.mmToPx("x"), 0);
+});
+
+test("证件照：标准尺寸表只存 mm，取像素时现算（7 个尺寸 / 3 种相纸 / 4 个底色）", () => {
+  assert.equal(kit.PHOTO_SIZES.length, 7);
+  assert.equal(kit.PHOTO_PAPERS.length, 3);
+  assert.equal(kit.PHOTO_COLORS.length, 4);
+  const p1 = kit.photoSizePx("p1");
+  assert.deepEqual([p1.mmW, p1.mmH, p1.w, p1.h], [25, 35, 295, 413]);
+  const idc = kit.photoSizePx("idcard");
+  assert.deepEqual([idc.mmW, idc.mmH], [26, 32]);
+  const p5 = kit.photoPaperPx("p5");
+  assert.deepEqual([p5.mmW, p5.mmH, p5.w, p5.h], [127, 89, 1500, 1051]);
+  const blue = kit.photoColor("blue");
+  assert.deepEqual([blue.r, blue.g, blue.b], [67, 142, 219]);
+  assert.equal(kit.photoSizePx("nope"), null);
+  assert.equal(kit.photoPaperPx("nope"), null);
+  assert.equal(kit.photoColor("nope"), null);
+});
+
+test("证件照：cover 裁切**保持源图比例**（不得拉伸 = 人变形 = 证件照作废）", () => {
+  // 手算：scale = max(295/1000, 413/1000) = 0.413；
+  //       sw = 295/0.413 = 714.2857142857143，sh = 413/0.413 = 1000；
+  //       sx = (1000 − 714.2857…)/2 = 142.85714285714283，sy = 0。
+  const r = kit.coverRect(1000, 1000, 295, 413);
+  assert.ok(Math.abs(r.sw - 714.2857142857143) < 1e-9, "裁切区宽应保留源图比例，实得 " + r.sw);
+  assert.ok(Math.abs(r.sh - 1000) < 1e-9);
+  assert.ok(Math.abs(r.sx - 142.85714285714283) < 1e-9);
+  assert.equal(r.sy, 0);
+  // ⚠️ **「拉伸」与「裁切」必须分得开**：拉伸会返回整张源图
+  assert.ok(Math.abs(r.sw - 1000) > 1e-6, "coverRect 若返回整张源图就等于没裁切");
+  // 裁切区不得越出源图
+  assert.ok(r.sx >= -1e-9 && r.sy >= -1e-9 && r.sx + r.sw <= 1000 + 1e-9 && r.sy + r.sh <= 1000 + 1e-9);
+  // 非法尺寸返回 null
+  assert.equal(kit.coverRect(0, 100, 10, 10), null);
+  assert.equal(kit.coverRect(100, 0, 10, 10), null);
+  assert.equal(kit.coverRect(100, 100, 0, 10), null);
+});
+
+test("证件照：背景色估计取**四边中位色**（纯色图估出来就是那个色）", () => {
+  const bg = kit.estimateBackground(solidPx(8, 8, [67, 142, 219]), 8, 8);
+  assert.deepEqual(bg, { r: 67, g: 142, b: 219 });
+  // ⚠️ **必须能区分「中位色」与「均值」** —— 8×8 图、4×4 采样（n = min(32, max(4, round(8/8))) = 4）
+  //   → 共 16 个边缘样点。把**左边一整列**涂深（人像压在边缘）：
+  //   样点里 6 个是深色 20、10 个是背景 200 →
+  //   **中位色 = 200**（排序后第 8 个）；**均值 = (6×20 + 10×200) / 16 = 132.5 → 133**。
+  //   → 断言写成**精确等于 200**，均值实现（132/133）就红。
+  const px = solidPx(8, 8, [200, 200, 200]);
+  for (let i = 0; i < 8; i++){
+    px[(i * 8 + 0) * 4] = 20; px[(i * 8 + 0) * 4 + 1] = 20; px[(i * 8 + 0) * 4 + 2] = 20;
+  }
+  const bg2 = kit.estimateBackground(px, 8, 8);
+  assert.deepEqual(bg2, { r: 200, g: 200, b: 200 });
+  assert.equal(kit.estimateBackground(null, 8, 8), null);
+});
+
+test("证件照：底色替换只换**容差带内**的像素，比例必须如实上报", () => {
+  const px = solidPx(8, 8, [67, 142, 219]);
+  const r = kit.replaceBackground(px, 8, 8, { from:{r:67,g:142,b:219}, to:{r:255,g:0,b:0}, tolerance:32 });
+  assert.deepEqual(r, { replaced: 64, blended: 0, total: 64, ratio: 1 });
+  assert.deepEqual([px[0], px[1], px[2]], [255, 0, 0]);
+  // ⚠️ **不相干的像素不得被误改**（没有容差判定的实现会把它也换掉）
+  const px2 = solidPx(8, 8, [200, 200, 200]);
+  const r2 = kit.replaceBackground(px2, 8, 8, { from:{r:67,g:142,b:219}, to:{r:255,g:0,b:0}, tolerance:32 });
+  assert.equal(r2.replaced, 0);
+  assert.equal(r2.ratio, 0);
+  assert.deepEqual([px2[0], px2[1], px2[2]], [200, 200, 200]);
+  // 非法参数返回 null
+  assert.equal(kit.replaceBackground(null, 8, 8, { from:{r:0,g:0,b:0}, to:{r:1,g:1,b:1} }), null);
+  assert.equal(kit.replaceBackground(px, 8, 8, { from:{r:0,g:0,b:0} }), null);
+});
+
+test("证件照：羽化带是**线性过渡**（人像边缘不该出现硬锯齿）", () => {
+  // 手算：from=(0,0,0) to=(255,255,255) tol=0 feather=24；
+  //       像素 12 → d=12 ≤ 24 → t=12/24=0.5 → k=0.5 → 12+(255−12)×0.5 = 133.5 → 134
+  const px = new Uint8ClampedArray(4);
+  px[0] = 12; px[1] = 12; px[2] = 12; px[3] = 255;
+  const r = kit.replaceBackground(px, 1, 1, { from:{r:0,g:0,b:0}, to:{r:255,g:255,b:255}, tolerance:0, feather:24 });
+  assert.equal(r.blended, 1);
+  assert.equal(r.replaced, 0);
+  assert.equal(px[0], 134);
+  // 羽化带边缘（d=24）不得再改动
+  const px2 = new Uint8ClampedArray(4);
+  px2[0] = 24; px2[1] = 24; px2[2] = 24; px2[3] = 255;
+  const r2 = kit.replaceBackground(px2, 1, 1, { from:{r:0,g:0,b:0}, to:{r:255,g:255,b:255}, tolerance:0, feather:24 });
+  assert.equal(px2[0], 24);
+  // ⚠️ **k = 0 的像素一点没动 → 不得计入 blended**（计了分却没改 = 报出来的比例被高估）
+  assert.equal(r2.blended, 0, "羽化带边缘（k=0）不该计入 blended，实得 " + r2.blended);
+  assert.equal(r2.ratio, 0, "羽化带边缘不该计入替换比例，实得 " + r2.ratio);
+});
+
+test("证件照：相纸排版的**张数只跟物理尺寸有关**（五寸 10 张 / 六寸 12 张 / A4 64 张）", () => {
+  // 手算（150dpi）：五寸 127×89mm → 750×526px；一寸 25×35mm → 148×207px
+  //       → cols = floor(750/148) = 5、rows = floor(526/207) = 2 → 10 张
+  //       六寸 152×102mm → 898×602 → 6×2 = 12 张
+  //       A4  210×297mm → 1240×1754 → 8×8 = 64 张
+  const s5 = kit.photoSheetPlan({ paperId:"p5", photoId:"p1" });
+  assert.deepEqual([s5.cols, s5.rows, s5.count], [5, 2, 10]);
+  assert.deepEqual([s5.sheetW, s5.sheetH, s5.dpi], [750, 526, 150]);
+  const s6 = kit.photoSheetPlan({ paperId:"p6", photoId:"p1" });
+  assert.deepEqual([s6.cols, s6.rows, s6.count], [6, 2, 12]);
+  const sa = kit.photoSheetPlan({ paperId:"a4", photoId:"p1" });
+  assert.deepEqual([sa.cols, sa.rows, sa.count], [8, 8, 64]);
+  assert.deepEqual([sa.sheetW, sa.sheetH], [1240, 1754]);
+  // ⚠️ **单张证件照仍按 300dpi**（排版降的是相纸导出分辨率，不是照片本身）
+  assert.deepEqual([sa.photoW, sa.photoH], [295, 413]);
+  // 每张照片都要有位置与裁切线，且不得越出相纸
+  assert.equal(sa.items.length, 64);
+  assert.equal(sa.cuts.length, 64);
+  for (const it of sa.items){
+    assert.ok(it.x >= 0 && it.y >= 0 && it.x + it.w <= sa.sheetW + 1e-6 && it.y + it.h <= sa.sheetH + 1e-6);
+  }
+  assert.deepEqual(sa.items[0], { row:0, col:0, x:0, y:0, w:148, h:207 });
+  // ⚠️ **张数会随 dpi 变**（四舍五入差一列）—— 手算（150dpi）：二寸 35×49mm → 207×289px；
+  //   A4 1240×1754px → cols = floor(1240/207) = 5（6 张 = 1242 > 1240 → 放不下）、rows = 6 → **30 张**
+  //   （同一尺寸按 300dpi 算是 6×6 = 36 张 → 界面必须显示**当前 dpi 下**的张数）
+  const sa2 = kit.photoSheetPlan({ paperId:"a4", photoId:"p2" });
+  assert.deepEqual([sa2.cols, sa2.rows, sa2.count], [5, 6, 30]);
+  // 非法参数返回 null
+  assert.equal(kit.photoSheetPlan({ paperId:"nope", photoId:"p1" }), null);
+  assert.equal(kit.photoSheetPlan({ paperId:"p5", photoId:"nope" }), null);
+  assert.equal(kit.photoSheetPlan(null), null);
+});
+
+test("证件照：背景替换比例下限是 **L1 常量**（页面写死 = 改了一边另一边对不上）", () => {
+  assert.equal(typeof kit.PHOTO_BG_MIN_RATIO, "number");
+  assert.ok(kit.PHOTO_BG_MIN_RATIO > 0 && kit.PHOTO_BG_MIN_RATIO < 1);
+});
+
+test("证件照：目录项 photo / printsheet 挂在同一张证件照页，且**仍不进 core.TOOLS**", () => {
+  assert.equal(kit.findItem("photo").route, "photo");
+  assert.equal(kit.findItem("photo").mode, "bgcolor");
+  assert.equal(kit.findItem("printsheet").route, "photo");
+  assert.equal(kit.findItem("printsheet").mode, "print");
+  assert.equal(kit.findItem("photo").status, "live");
+  const core = require("../utils/core.js");
+  assert.equal(core.TOOLS.length, 3);
+  assert.equal(core.findTool("kit"), null);
 });
 
 /* ---------------- L1 纪律 ---------------- */
