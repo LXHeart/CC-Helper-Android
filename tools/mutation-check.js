@@ -3335,8 +3335,8 @@ const MUTATIONS = [
     //   → 改成「删 beads + 删 photo 的尾逗号」→ JSON 仍然合法 → 只剩守卫能抓到它。
     // ⚠️ **r45 更新锚点**：后面新增了 `pages/kit/devtool` → 尾项变了
     //   → from 必须带上 devtool 那一行，to 也要把 devtool 留在末尾（JSON 仍合法）。
-    from: "    \"pages/kit/photo\",\n    \"pages/kit/beads\",\n    \"pages/kit/devtool\"\n",
-    to:   "    \"pages/kit/photo\",\n    \"pages/kit/devtool\"\n"
+    from: "    \"pages/kit/photo\",\n    \"pages/kit/beads\",\n    \"pages/kit/devtool\",\n    \"pages/kit/qrcode\"\n",
+    to:   "    \"pages/kit/photo\",\n    \"pages/kit/devtool\",\n    \"pages/kit/qrcode\"\n"
   },
   {
     id: "M413",
@@ -3619,8 +3619,8 @@ const MUTATIONS = [
     // ⚠️ **归属核对**：自检 DoD 111① + 第四闸 DoD 111⑨（A1 也会红）
     // ⚠️ **必须连前一项的尾逗号一起删** —— 否则 JSON 非法 → 闸门靠**崩溃**抓到
     //   → 对目标守卫零区分力 = 假绿（r44 已把这类单列成「变异坏了」账）
-    from: "    \"pages/kit/beads\",\n    \"pages/kit/devtool\"\n",
-    to:   "    \"pages/kit/beads\"\n"
+    from: "    \"pages/kit/beads\",\n    \"pages/kit/devtool\",\n    \"pages/kit/qrcode\"\n",
+    to:   "    \"pages/kit/beads\",\n    \"pages/kit/qrcode\"\n"
   },
   {
     id: "M444",
@@ -3682,6 +3682,146 @@ const MUTATIONS = [
     //   → 下游判据若用正则 `[^;]*` 取调用边界，会一路跨到**后面语句**（取错边界 → 假绿）。
     //   → `to` 带上 `;`，让变异后的语句结构与原文一致。
     to:   "kit.devCronNext(this.data.cronExpr, Date.now(), this.data.cronCount, {});   // 变异：时区选项换成空对象"
+  },
+  {
+    id: "M451",
+    desc: "L1 的**静默区从 4 改成 2** → 二维码四周的空白只剩一半 → 画得出来但**扫不出**（比没有更糟）",
+    file: "miniprogram/utils/kit.js",
+    from: "const DEV_QR_QUIET = 4;",
+    to:   "const DEV_QR_QUIET = 2;   // 变异：静默区写小了"
+  },
+  {
+    id: "M452",
+    desc: "L1 的**导出模块宽从 10 改成 4** → 导出的图分辨率太低 → 打印出来扫不出",
+    file: "miniprogram/utils/kit.js",
+    from: "const DEV_QR_EXPORT_CELL = 10;",
+    to:   "const DEV_QR_EXPORT_CELL = 4;   // 变异：导出模块宽太小"
+  },
+  {
+    id: "M453",
+    desc: "布局的模块宽**向上取整**（ceil）→ 矩阵装不下台面 → 边缘被裁 → 扫不出",
+    file: "miniprogram/utils/kit.js",
+    from: "  const cell = Math.floor(g / total);                   // 预览：**取整**",
+    to:   "  const cell = Math.ceil(g / total);                    // 变异：向上取整（装不下台面）"
+  },
+  {
+    id: "M454",
+    desc: "布局的模块宽**四舍五入**（round）→ 有时取到**非最大**的整数（v10: round(300/65)=5 → 装不下）",
+    file: "miniprogram/utils/kit.js",
+    from: "  const cell = Math.floor(g / total);                   // 预览：**取整**",
+    to:   "  const cell = Math.round(g / total);                   // 变异：四舍五入（取到非最大整数）"
+  },
+  {
+    id: "M455",
+    desc: "二维码**偷偷升纠错等级**（选 L 出来的码标成 M）→ 界面显示的等级与码里用的不是一回事",
+    file: "miniprogram/utils/kit.js",
+    from: "  const ecc = (o.ecc === \"M\") ? \"M\" : \"L\";",
+    to:   "  const ecc = (o.ecc === \"M\") ? \"M\" : \"M\";   // 变异：把 L 偷偷升成 M"
+  },
+  {
+    id: "M456",
+    desc: "版本选择**不 break** → 总是挑最后一个能装下的版本（v10）→ 明明一行字却画出一张 57×57 的巨码",
+    file: "miniprogram/utils/kit.js",
+    from: "      version = v; ccbits = bits; break;",
+    to:   "      version = v; ccbits = bits;   // 变异：不 break（总是挑最后一个版本）"
+  },
+  {
+    id: "M457",
+    desc: "**容量判断恒真** → 超长内容被硬塞进去 → 返回「成功」但码是**坏的**（界面说谎；扫出来是乱码）",
+    file: "miniprogram/utils/kit.js",
+    from: "    if (4 + bits + bytes.length * 8 <= qrDataCodewords(v, ecc) * 8){",
+    to:   "    if (true){   // 变异：容量判断恒真（超长内容硬塞 → 码坏但说成功）"
+  },
+  {
+    id: "M458",
+    desc: "掩模**只试第 0 种** → 不选惩罚分最低的 → 某些内容会选错掩模 → 码变难扫（也过不了裁判比对）",
+    file: "miniprogram/utils/kit.js",
+    from: "  for (let i3 = 0; i3 < 8; i3++){",
+    to:   "  for (let i3 = 0; i3 < 1; i3++){   // 变异：只试掩模 0（不选最优）"
+  },
+  {
+    id: "M459",
+    desc: "二维码页**把口径说明塞进错误位** → 一句说明渲染成红色报错（说明不是报错）",
+    file: "miniprogram/pages/kit/qrcode.js",
+    from: "      info: i18n.fmt(this.data.L.qrcode.infoText, {",
+    to:   "      err: i18n.fmt(this.data.L.qrcode.infoText, {   // 变异：说明塞进错误位"
+  },
+  {
+    id: "M460",
+    desc: "二维码页**不喂掩模这个占位符** → 界面显示出 `{mask}` 这种花括号 = 界面说谎",
+    file: "miniprogram/pages/kit/qrcode.js",
+    from: "        version: r.version, size: r.size, mask: r.mask, bytes: bytes, cap: cap",
+    to:   "        version: r.version, size: r.size, bytes: bytes, cap: cap   // 变异：不喂 mask"
+  },
+  {
+    id: "M461",
+    desc: "二维码页 **.pick 删掉热区声明**（height:88rpx）→ 纠错等级选择器渲染只有 ≈29px → 点不中",
+    file: "miniprogram/pages/kit/qrcode.wxss",
+    from: "  flex:1; height:88rpx; text-align:right; font-size:30rpx; color:#1F2D26;",
+    to:   "  flex:1; text-align:right; font-size:30rpx; color:#1F2D26;   // 变异：删掉热区声明"
+  },
+  {
+    id: "M462",
+    desc: "app.json **删掉二维码页路由** → 目录项点进去就是「页面不存在」",
+    file: "miniprogram/app.json",
+    from: "    \"pages/kit/devtool\",\n    \"pages/kit/qrcode\"\n",
+    to:   "    \"pages/kit/devtool\"\n"
+  },
+  {
+    id: "M463",
+    desc: "i18n **少一个二维码错误码文案**（E_QR_TOO_LONG）→ 那个错误显示成空白（用户什么也看不懂）",
+    file: "miniprogram/i18n/index.js",
+    from: "        E_QR_TOO_LONG: \"内容太长，这一版放不下\"\n",
+    to:   ""
+  },
+  {
+    id: "M464",
+    desc: "目录项 `qr` **退回占位**（status=planned / route 空）→ 目录页点进去只提示「开发中」→ 功能形同没做",
+    file: "miniprogram/utils/kit.js",
+    from: "  { id:\"qr\",        cat:\"other\",   route:\"qrcode\",  mode:\"qr\",        status:\"live\" }",
+    to:   "  { id:\"qr\",        cat:\"other\",   route:\"\",        mode:\"qr\",        status:\"planned\" }"
+  },
+  {
+    id: "M465",
+    desc: "二维码页**不再走 L1 的 devQrEncode**（自己编一个返回值）→ 判据分裂成两套真相",
+    file: "miniprogram/pages/kit/qrcode.js",
+    from: "    const r = kit.devQrEncode(text, { ecc: ecc });",
+    to:   "    const r = { ok:false, err:\"E_QR_EMPTY\" };   // 变异：不再走 L1（页面自己编判据）"
+  },
+  {
+    id: "M466",
+    desc: "二维码页**自己定义一份静默区**（还写小了）→ 规格被页面悄悄改掉 → 扫不出",
+    file: "miniprogram/pages/kit/qrcode.js",
+    from: "const STAGE = 300;",
+    to:   "const STAGE = 300;\nconst QUIET = 2;   // 变异：页面自己写静默区（还写小了）"
+  },
+  {
+    id: "M467",
+    desc: "RS 纠错的**生成多项式的根写错**（0x02 → 0x03）→ 纠错码字全错 → 码扫出来是乱码",
+    file: "miniprogram/utils/kit.js",
+    from: "    root = qrMul(root, 0x02);",
+    to:   "    root = qrMul(root, 0x03);   // 变异：RS 生成多项式的根写错"
+  },
+  {
+    id: "M468",
+    desc: "**格式信息的掩码写错**（0x5412 → 0x5413）→ 扫码器读不出纠错等级 → 整张码扫不出",
+    file: "miniprogram/utils/kit.js",
+    from: "  return ((data << 10) | rem) ^ 0x5412;",
+    to:   "  return ((data << 10) | rem) ^ 0x5413;   // 变异：格式信息的掩码写错"
+  },
+  {
+    id: "M469",
+    desc: "字节模式的**模式指示符写错**（0100 → 0001）→ 扫码器按别的模式解 → 解出乱码",
+    file: "miniprogram/utils/kit.js",
+    from: "  push(0x4, 4);",
+    to:   "  push(0x1, 4);   // 变异：字节模式的模式指示符写错"
+  },
+  {
+    id: "M470",
+    desc: "二维码页**把错误码直接当文案显示**（不翻成 i18n）→ 用户看到 `E_QR_TOO_LONG` 这种机器码",
+    file: "miniprogram/pages/kit/qrcode.js",
+    from: "      this.setData({ hasQr: false, err: this.errText(r.err), info: \"\" });",
+    to:   "      this.setData({ hasQr: false, err: r.err, info: \"\" });   // 变异：直接显示错误码"
   }
 ];
 

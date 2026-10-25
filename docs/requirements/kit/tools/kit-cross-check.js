@@ -590,9 +590,82 @@ for (const c of P.BEAD_PALETTE){
   eq("devColorNearestBead 色卡 " + c.id, P.devColorNearestBead(c.hex), K.devColorNearestBead(c.hex));
 }
 
+// —— ⑫ 二维码生成（二期第五批 · r46）——
+// ⚠️ **失败也要比**（只比成功路径 = 漏掉一半判据）：空内容 / 超容量 → **比 err**。
+// ⚠️ **矩阵逐格比**：version/size/mask 对上了但矩阵错了的情况是真实存在的 → 必须比 modules。
+// —— ⑫-1 目录项键名 + 规格常量（**名字与值都要一致**）——
+eq("qr 目录项键名",
+   P.KIT_ITEMS.filter(x => x.id === "qr").map(x => [x.id, x.cat, x.route, x.mode, x.status]),
+   K.KIT_ITEMS.filter(x => x.id === "qr").map(x => [x.id, x.cat, x.route, x.mode, x.status]));
+eq("二维码规格常量（版本上限 / 容量表 / 静默区 / 导出模块宽）",
+   [P.DEV_QR_MAX_VERSION, P.DEV_QR_CAPACITY, P.DEV_QR_QUIET, P.DEV_QR_EXPORT_CELL],
+   [K.DEV_QR_MAX_VERSION, K.DEV_QR_CAPACITY, K.DEV_QR_QUIET, K.DEV_QR_EXPORT_CELL]);
+// ⚠️ 实现侧**没有导出** DEV_QR_ERR / DEV_QR_EMPTY_ERR（只在模块内可见）→ 不能比常量。
+//    改成比「原型导出的常量」与「实现**实际返回**的错误码」→ 判据等价，且不依赖实现侧的导出面。
+eq("二维码错误码值（原型常量 vs 实现实际返回的错误码）",
+   [P.E_QR_EMPTY, P.E_QR_TOO_LONG, P.DEV_QR_EMPTY_ERR, P.DEV_QR_ERR],
+   [K.devQrEncode("", { ecc: "L" }).err, K.devQrEncode("y".repeat(272), { ecc: "L" }).err,
+    K.devQrEncode("", { ecc: "L" }).err, K.devQrEncode("y".repeat(272), { ecc: "L" }).err]);
+// —— ⑫-2 布局几何（各版本尺寸 × 各台面边长 × 各导出模块宽）——
+for (const size of [21, 25, 29, 33, 37, 41, 45, 49, 53, 57]){
+  for (const stage of [80, 100, 200, 240, 300, 320, 375, 414, 600, 800, 1000]){
+    eq("devQrLayout " + size + " stage=" + stage, P.devQrLayout(size, { stage: stage }), K.devQrLayout(size, { stage: stage }));
+  }
+  for (const cell of [1, 2, 4, 8, 10, 12, 20]){
+    eq("devQrLayout " + size + " cell=" + cell, P.devQrLayout(size, { cell: cell }), K.devQrLayout(size, { cell: cell }));
+  }
+  eq("devQrLayout " + size + " 无参数", P.devQrLayout(size), K.devQrLayout(size));
+  eq("devQrLayout " + size + " 非法 size", P.devQrLayout(0, { stage: 300 }), K.devQrLayout(0, { stage: 300 }));
+}
+// —— ⑫-3 编码结果（大批量；**成功比矩阵、失败比错误码**）——
+const qrCompare = (label, text, ecc) => {
+  const a = P.devQrEncode(text, { ecc: ecc });
+  const b = K.devQrEncode(text, { ecc: ecc });
+  eq("devQrEncode " + label + " · 成功与否 + 错误码", [a.ok, a.err || null], [b.ok, b.err || null]);
+  if (!a.ok || !b.ok) return;                    // 失败侧**没有矩阵可比** → 比错误码就够
+  eq("devQrEncode " + label + " · version", a.version, b.version);
+  eq("devQrEncode " + label + " · size", a.size, b.size);
+  eq("devQrEncode " + label + " · ecc", a.ecc, b.ecc);
+  eq("devQrEncode " + label + " · mask", a.mask, b.mask);
+  eq("devQrEncode " + label + " · 整幅矩阵（逐格）", a.modules, b.modules);
+};
+// —— 长度阶梯（**每个容量边界都踩一脚**：1/16/17/18/52/53/84/106/133/134/229/230/270/271/272 字节）——
+const QR_LENGTHS = [1, 16, 17, 18, 52, 53, 84, 106, 133, 134, 229, 230, 270, 271, 272];
+for (const len of QR_LENGTHS){
+  for (const ecc of ["L", "M"]){
+    qrCompare(len + " 字节 / " + ecc, "x".repeat(len), ecc);
+  }
+}
+// —— 空内容（两种失败之一）——
+for (const ecc of ["L", "M"]) qrCompare("空串 / " + ecc, "", ecc);
+qrCompare("null / L", null, "L");
+qrCompare("undefined / M", undefined, "M");
+// —— 内容形态：中英混排 / emoji（4 字节 UTF-8）/ URL / 纯数字 / 空白字符 ——
+const QR_TEXTS = [
+  "A", "1", "HELLO WORLD", "hello world", "中文测试", "中英mixed混排123",
+  "😀", "😀 emoji 混排", "👨‍👩‍👧‍👦 家族 emoji", "\u{10FFFF}", "\uD800", "\uDC00",
+  "https://example.com/a?b=1&c=2#frag", "http://a.cn/x", "www.example.com",
+  "0123456789012345678901234567890123456789", "  空格  ", "\n换行\n",
+  "tab\t制表", "混合 mixed 123 😀 https://a.b/c?d=e"
+];
+for (const t of QR_TEXTS){
+  for (const ecc of ["L", "M"]) qrCompare(JSON.stringify(t).slice(0, 22) + " / " + ecc, t, ecc);
+}
+// —— 随机串（固定种子 → 可复现；两边必须给出同一张码）——
+let qrSeed = 20261025;
+const qrRnd = () => { qrSeed = (qrSeed * 1103515245 + 12345) % 2147483648; return qrSeed / 2147483648; };
+const QR_ALPHA = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_./:?=&%#";
+for (let i = 0; i < 40; i++){
+  const len = 1 + Math.floor(qrRnd() * 200);
+  let s = "";
+  for (let j = 0; j < len; j++) s += QR_ALPHA[Math.floor(qrRnd() * QR_ALPHA.length)];
+  qrCompare("随机 " + i + "（" + len + " 字节）/ L", s, "L");
+  qrCompare("随机 " + i + "（" + len + " 字节）/ M", s, "M");
+}
+
 console.log("对拍了 " + n + " 组");
 if (bad === 0){
-  console.log("✅ 原型与实现逐项一致（换算 / BMI / 日期 / 随机 / 图像几何 / 压缩 / 目录结构 / 证件照族 / 拼豆族 / 开发者工具族）");
+  console.log("✅ 原型与实现逐项一致（换算 / BMI / 日期 / 随机 / 图像几何 / 压缩 / 目录结构 / 证件照族 / 拼豆族 / 开发者工具族 / 二维码生成）");
   process.exit(0);
 }
 console.log("❌ " + bad + " 处不一致 —— **两边一起改**，别只改一边");

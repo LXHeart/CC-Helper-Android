@@ -13,7 +13,8 @@
     "pages/kit/collage",
     "pages/kit/photo",
     "pages/kit/beads",
-    "pages/kit/devtool"
+    "pages/kit/devtool",
+    "pages/kit/qrcode"
   ],
   "window": {
     "backgroundTextStyle": "dark",

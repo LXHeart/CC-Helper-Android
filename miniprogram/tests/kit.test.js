@@ -13,10 +13,14 @@ const kit = require("../utils/kit.js");
 
 /* ---------------- 目录表 ---------------- */
 
-test("目录项 21 个（v1.0 的 10 个 + 二期第一批 2 个 + 二期第二批 2 个 + 二期第三批 1 个 + 二期第四批 6 个），二维码是占位（visible but not clickable）", () => {
+test("目录项 21 个（v1.0 的 10 个 + 二期增量 11 个），二维码 r46 起**已转上线**（不再占位）", () => {
   assert.equal(kit.KIT_ITEMS.length, 21);
-  assert.equal(kit.findItem("qr").status, "planned");
-  assert.equal(kit.findItem("qr").route, "");
+  // ⚠️ **r46：二维码由占位转上线**（r39 留的占位 → DoD 112 的独立页）
+  assert.equal(kit.findItem("qr").status, "live");
+  assert.equal(kit.findItem("qr").route, "qrcode");
+  assert.equal(kit.findItem("qr").mode, "qr");
+  // ⚠️ **占位项必须清零**（再有占位 → 目录页会出现「点了没反应」的条目）
+  assert.equal(kit.KIT_ITEMS.filter(function(i){ return i.status !== "live"; }).length, 0);
   assert.equal(kit.findItem("nope"), null);
   assert.equal(new Set(kit.KIT_ITEMS.map(function(i){ return i.id; })).size, 21);
   // ⚠️ **二期第四批的六个开发者工具目录项必须都在册**（目录项丢了 → 目录页点不到）
@@ -1186,4 +1190,235 @@ test("颜色 → Mard 色号：221 色**逐色匹配回自己**，delta 是真�
   assert.ok(dA.delta > 0, "色差写死 0 了（#123456 → " + dA.delta + "）");
   assert.ok(dB.delta > 0, "色差写死 0 了（#654321 → " + dB.delta + "）");
   assert.notEqual(dA.delta, dB.delta, "两个不同的颜色算出了同一个 ΔE76（= 色差没真算）");
+});
+
+/* ---------------- 二维码生成（二期第五批 · r46）---------------- */
+
+/**
+ * ⚠️ **期望值一律来自独立裁判**（nayuki/QR-Code-generator，MIT；裁判的 `boostecl` 已关掉
+ *    —— 它默认会**偷偷升纠错等级**，与我方口径「选 L 就是 L」不一致），
+ *    **不是本实现的输出** → 实现错了断言也跟着错 = 恒真的假绿。
+ *
+ * ⚠️ 裁判之外还有**两重独立确认**：
+ *    ① **ISO/IEC 18004 官方容量表**（逐版容量 → 与编码器互相锁死）；
+ *    ② **jsQR 端到端解码**（生成 → 扫出原文；开发期验，不进仓库）。
+ */
+const QR_REF = [
+  { text: "A", label: "single-letter", ecc: "L", version: 1, size: 21, mask: 0 },
+  { text: "HELLO WORLD", label: "ascii-11", ecc: "L", version: 1, size: 21, mask: 0 },
+  { text: "中文测试", label: "cjk-12bytes", ecc: "L", version: 1, size: 21, mask: 6 },
+  { text: "😀", label: "emoji-4bytes", ecc: "L", version: 1, size: 21, mask: 1 },
+  { text: "j8", label: "ecc-M", ecc: "M", version: 1, size: 21, mask: 0 },
+  { text: "A", label: "ecc-M-same-text", ecc: "M", version: 1, size: 21, mask: 4 },
+  { text: "https://example.com/a?b=c", label: "url-25bytes", ecc: "L", version: 2, size: 25, mask: 6 },
+  { text: "xxxxxxxxxxxxxxxxx", label: "cap-v1-L", ecc: "L", version: 1, size: 21, mask: 0 },
+  { text: "xxxxxxxxxxxxxxxxxx", label: "cap-v2-L", ecc: "L", version: 2, size: 25, mask: 0 },
+  { text: "xxxxxxxxxxxxxxxxxxxxxxxxxxxxx", label: "url-29bytes", ecc: "L", version: 2, size: 25, mask: 7 },
+  { text: "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", label: "cap-v6-M", ecc: "M", version: 6, size: 41, mask: 3 },
+  { text: "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", label: "cap-v10-L", ecc: "L", version: 10, size: 57, mask: 0 }
+];
+
+/** **整幅矩阵**（3 组 · 逐格比 —— 只比 version/size/mask 判据偏弱）。 */
+const QR_MATRIX = [
+  { text: "A", ecc: "L", rows: [
+    "111111100101101111111",
+    "100000100111001000001",
+    "101110101101101011101",
+    "101110100101001011101",
+    "101110100010101011101",
+    "100000100000101000001",
+    "111111101010101111111",
+    "000000001101100000000",
+    "111011111111011000100",
+    "101100001000001000110",
+    "010111100110100010001",
+    "010110001100001000100",
+    "001101101000101010101",
+    "000000001001010101010",
+    "111111101011011101111",
+    "100000101111110111000",
+    "101110101101011101101",
+    "101110100110001000110",
+    "101110101100100010001",
+    "100000101000001000110",
+    "111111101110101010111"
+  ] },
+  { text: "中文测试", ecc: "L", rows: [
+    "111111101111101111111",
+    "100000100101001000001",
+    "101110100110001011101",
+    "101110100111001011101",
+    "101110100010101011101",
+    "100000100001101000001",
+    "111111101010101111111",
+    "000000001111100000000",
+    "110110100110101000001",
+    "111011011110111100010",
+    "100001111010011111100",
+    "000110001001001001000",
+    "001001101010011011001",
+    "000000001000110011010",
+    "111111100000101001101",
+    "100000100001110101001",
+    "101110101000100001010",
+    "101110101010101010100",
+    "101110100101011101011",
+    "100000101011010010011",
+    "111111101001011011100"
+  ] },
+  { text: "😀", ecc: "L", rows: [
+    "111111101111101111111",
+    "100000101101101000001",
+    "101110100111001011101",
+    "101110100101101011101",
+    "101110101000101011101",
+    "100000101010001000001",
+    "111111101010101111111",
+    "000000001111000000000",
+    "111001101111111110011",
+    "110110010000000001110",
+    "111111101010001000010",
+    "110100000010100010100",
+    "100001100000001000111",
+    "000000001101011100111",
+    "111111100001110111100",
+    "100000101111011100100",
+    "101110100011111111101",
+    "101110100100000000000",
+    "101110101010001001111",
+    "100000101100100010000",
+    "111111101010001001101"
+  ] }
+];
+
+test("二维码：与独立裁判逐格一致（" + QR_REF.length + " 组元数据 + " + QR_MATRIX.length + " 组整幅矩阵）", () => {
+  for (const r of QR_REF){
+    const q = kit.devQrEncode(r.text, { ecc: r.ecc });
+    assert.equal(q.ok, true, r.label + " 编码失败：" + q.err);
+    assert.equal(q.version, r.version, r.label + " 版本不符（裁判期望 " + r.version + "）");
+    assert.equal(q.size, r.size, r.label + " 尺寸不符（裁判期望 " + r.size + "）");
+    assert.equal(q.mask, r.mask, r.label + " 掩模不符（裁判期望 " + r.mask + "）");
+    assert.equal(q.ecc, r.ecc, r.label + " 纠错等级被改动了");
+    assert.equal(q.size, q.version * 4 + 17, r.label + " 尺寸公式 size = 版本×4+17 不成立");
+  }
+  for (const m of QR_MATRIX){
+    const q = kit.devQrEncode(m.text, { ecc: m.ecc });
+    assert.equal(q.ok, true, m.text.slice(0, 12) + " 编码失败");
+    assert.equal(m.rows.length, q.size, m.text.slice(0, 12) + " 期望矩阵行数与尺寸不符");
+    for (let y = 0; y < q.size; y++){
+      assert.equal(m.rows[y].length, q.size, m.text.slice(0, 12) + " 第 " + y + " 行长度不符");
+      for (let x = 0; x < q.size; x++){
+        assert.equal(q.modules[y][x] ? 1 : 0, m.rows[y][x] === "1" ? 1 : 0,
+          m.text.slice(0, 12) + " 第 " + y + " 行第 " + x + " 列与裁判不符");
+      }
+    }
+  }
+});
+
+test("二维码：错误码守恒（空内容 / 超容量），且**不截断不偷换内容**", () => {
+  const e1 = kit.devQrEncode("", { ecc: "L" });
+  assert.equal(e1.ok, false, "空内容必须报错（返回半成品 = 界面说谎）");
+  assert.equal(e1.err, "E_QR_EMPTY");
+  const e2 = kit.devQrEncode(null, { ecc: "L" });
+  assert.equal(e2.ok, false);
+  assert.equal(e2.err, "E_QR_EMPTY", "null 也算空内容");
+  // ⚠️ **超容量必须如实报错，绝不截断**（截断 = 扫出来是另一段话 = 界面说谎）
+  const e3 = kit.devQrEncode("x".repeat(272), { ecc: "L" });
+  assert.equal(e3.ok, false, "272 字节必须报错");
+  assert.equal(e3.err, "E_QR_TOO_LONG");
+  assert.equal(e3.modules, undefined, "失败时不得返回矩阵（界面会画出一张残缺的码）");
+  // ⚠️ **两个等级的上限不同** → M 级更早报错（这张能区分「上限写死成一个数」）
+  assert.equal(kit.devQrEncode("x".repeat(214), { ecc: "M" }).err, "E_QR_TOO_LONG",
+    "M 级上限是 213 字节 → 214 字节必须报错（若与 L 同上限 → 上限表没生效）");
+  assert.equal(kit.devQrEncode("x".repeat(213), { ecc: "M" }).ok, true, "M 级 213 字节应当成功");
+});
+
+test("二维码：**不偷偷升纠错等级**（选 L 就是 L；参考实现默认会升）", () => {
+  const a = kit.devQrEncode("A", { ecc: "L" });
+  const b = kit.devQrEncode("A", { ecc: "M" });
+  assert.equal(a.ecc, "L", "选 L 出来的码必须是 L");
+  assert.equal(b.ecc, "M", "选 M 出来的码必须是 M");
+  assert.equal(kit.devQrEncode("A", {}).ecc, "L", "未指定等级时默认 L（口径固定）");
+  assert.equal(kit.devQrEncode("A", { ecc: "Q" }).ecc, "L", "不支持的等级归一到 L（不许悄悄变 M）");
+  // ⚠️ **判据必须能区分两种实现**：L 与 M 的码**内容不同**（掩模/格式位都变）
+  assert.notDeepEqual(a.modules, b.modules, "L 与 M 算出了同一个矩阵（纠错等级没生效）");
+});
+
+test("二维码：容量登记表与编码器**互相锁死**（ISO/IEC 18004 官方表，逐版 20 组）", () => {
+  for (const ecc of ["L", "M"]){
+    const caps = kit.DEV_QR_CAPACITY[ecc];
+    assert.ok(Array.isArray(caps), "容量表 " + ecc + " 必须存在");
+    assert.equal(caps.length, kit.DEV_QR_MAX_VERSION + 1, "容量表必须登记到 v" + kit.DEV_QR_MAX_VERSION);
+    for (let v = 1; v <= kit.DEV_QR_MAX_VERSION; v++){
+      const cap = caps[v];
+      const q = kit.devQrEncode("x".repeat(cap), { ecc: ecc });
+      assert.equal(q.ok, true, ecc + " 第 " + v + " 版装 " + cap + " 字节应当成功");
+      assert.equal(q.version, v,
+        ecc + " 第 " + v + " 版登记 " + cap + " 字节 → 实得版本 " + q.version + "（容量表漂了 = 界面显示的上限是假的）");
+      if (v < kit.DEV_QR_MAX_VERSION){
+        const q2 = kit.devQrEncode("x".repeat(cap + 1), { ecc: ecc });
+        assert.equal(q2.ok, true, ecc + " 第 " + v + " 版装 " + (cap + 1) + " 字节应当成功");
+        assert.equal(q2.version, v + 1,
+          ecc + " 容量边界必须卡在下一版：" + (cap + 1) + " 字节应落 v" + (v + 1) + "，实得 v" + q2.version);
+      }
+    }
+  }
+});
+
+test("二维码：ISO/IEC 18004 的**结构规定**（定位图形 / 定时图形 / 固定深色模块）", () => {
+  const q = kit.devQrEncode("A", { ecc: "L" });
+  const m = q.modules;
+  const at = (x, y) => (m[y][x] ? 1 : 0);
+  // —— 定位图形：7×7（深色外环 + 浅色隔环 + 3×3 深色中心）——
+  const finder = (ox, oy) => {
+    for (let dy = 0; dy < 7; dy++){
+      for (let dx = 0; dx < 7; dx++){
+        const d = Math.max(Math.abs(dx - 3), Math.abs(dy - 3));
+        const want = (d === 2) ? 0 : 1;
+        if (at(ox + dx, oy + dy) !== want) return false;
+      }
+    }
+    return true;
+  };
+  assert.ok(finder(0, 0), "左上定位图形结构不符");
+  assert.ok(finder(q.size - 7, 0), "右上定位图形结构不符");
+  assert.ok(finder(0, q.size - 7), "左下定位图形结构不符");
+  // —— 定时图形：第 6 行 / 第 6 列黑白交替（两端被定位图形占掉，不在其中）——
+  for (let i = 8; i <= q.size - 9; i++){
+    assert.equal(at(i, 6), (i % 2 === 0 ? 1 : 0), "第 6 行第 " + i + " 列的定时图形不符");
+    assert.equal(at(6, i), (i % 2 === 0 ? 1 : 0), "第 6 列第 " + i + " 行的定时图形不符");
+  }
+  // —— 固定深色模块 ——
+  assert.equal(at(8, q.size - 8), 1, "固定深色模块 (8, size-8) 必须是深色");
+});
+
+test("二维码：布局几何 —— 模块宽**整数**、**装得下**、且是**能装下的最大整数**", () => {
+  // ⚠️ **「最大整数」这条能同时抓住 ceil 与 round 的退化写法**：
+  //   ceil → 装不下（span > stage）；round → 有时取到非最大整数（v10: round(300/65)=5 → 装不下）。
+  for (let v = 1; v <= kit.DEV_QR_MAX_VERSION; v++){
+    const size = v * 4 + 17;
+    for (const stage of [300, 512, 640, 1024]){
+      const lay = kit.devQrLayout(size, { stage: stage });
+      assert.ok(lay.cell > 0, size + " 在 " + stage + " 上放不下");
+      assert.ok(Number.isInteger(lay.cell), "模块宽必须是整数（缩成小数倍 → 边缘被插值 → 可能扫不出）：" + lay.cell);
+      assert.ok(lay.span <= stage, "矩阵必须装得下台面：span=" + lay.span + " > stage=" + stage);
+      assert.ok((lay.cell + 1) * lay.total > stage,
+        "模块宽必须是能装下的最大整数：cell=" + lay.cell + "，但 " + lay.total + " × " + (lay.cell + 1) + " 装得下");
+      assert.equal(lay.quiet, kit.DEV_QR_QUIET);
+      assert.equal(lay.total, size + 2 * lay.quiet, "total 必须含两侧静默区");
+      assert.ok(lay.off >= 0 && lay.off * 2 + lay.span <= stage, "居中余量算错了");
+    }
+  }
+  // —— 导出布局：固定模块宽、不居中 ——
+  const le = kit.devQrLayout(21, { cell: kit.DEV_QR_EXPORT_CELL });
+  assert.equal(le.cell, kit.DEV_QR_EXPORT_CELL);
+  assert.equal(le.off, 0, "导出布局不该有居中余量");
+  assert.equal(le.span, (21 + 2 * kit.DEV_QR_QUIET) * kit.DEV_QR_EXPORT_CELL);
+  // —— 静默区与导出模块宽的规格底线 ——
+  assert.ok(kit.DEV_QR_QUIET >= 4, "静默区必须 ≥ 4 个模块（ISO/IEC 18004）：" + kit.DEV_QR_QUIET);
+  assert.ok(kit.DEV_QR_EXPORT_CELL >= 10, "导出模块宽必须 ≥ 10px（印出来也扫得出）：" + kit.DEV_QR_EXPORT_CELL);
+  // —— 边界：非法入参不得返回一个「看起来能用」的宽 ——
+  assert.equal(kit.devQrLayout(0, { stage: 300 }).cell, 0);
+  assert.equal(kit.devQrLayout(21, { stage: 0 }).cell, 0);
+  assert.equal(kit.devQrLayout(21, { stage: 5 }).cell, 0, "台面太小 → 装不下 → 必须报 0（不能返回 1 然后画出台面）");
 });

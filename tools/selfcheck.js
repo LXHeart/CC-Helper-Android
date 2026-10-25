@@ -7775,6 +7775,147 @@ check("r45 · 二期第四批【DoD 111】（开发者工具族）：不猜 / �
   }
 });
 
+/* =============================================================================
+ * 【DoD 112】二期第五批（二维码生成）：只生成 / 可扫 / 不截断 / 判据走 L1（r46）
+ * -----------------------------------------------------------------------------
+ * ⚠️ **期望值的来源必须分清**（本轮实测踩到的坑）：
+ *   - **版本 / 尺寸 / 掩模** → 来自**独立裁判**（nayuki/QR-Code-generator，MIT；
+ *     裁判的 `boostecl` 必须关掉 —— 它默认会升纠错等级，与我方口径不一致）；
+ *   - **定位图形 / 定时图形 / 固定深色模块** → 来自 **ISO/IEC 18004 的结构规定**
+ *     （不是裁判的输出 → 是**另一条独立依据**）；
+ *   - **容量边界** → 来自 **ISO/IEC 18004 官方容量表**（已一手核对）。
+ *   ⚠️ **一律不抄本实现的输出**（抄输出 = 实现错了断言也跟着错 = 恒真的假绿）。
+ * ========================================================================== */
+check("r46 · 二期第五批【DoD 112】（二维码生成）：只生成 / 可扫 / 不截断 / 判据走 L1", () => {
+  const kit46 = require(path.join(R27_ROOT, "miniprogram", "utils", "kit.js"));
+  const i18n46 = require(path.join(R27_ROOT, "miniprogram", "i18n", "index.js"));
+  const app46 = JSON.parse(fs.readFileSync(path.join(R27_ROOT, "miniprogram", "app.json"), "utf8"));
+  const L46 = i18n46.ns("kit");
+
+  // ① **目录项已上线 + 路由存在**
+  const it46 = kit46.findItem("qr");
+  assert(it46 && it46.route === "qrcode" && it46.mode === "qr" && it46.status === "live",
+    "目录项「qr」（二维码）必须已上线并挂在 qrcode 页（route=qrcode / mode=qr / status=live），实得 " +
+    JSON.stringify(it46));
+  assert(app46.pages.indexOf("pages/kit/qrcode") >= 0,
+    "app.json 里必须有 pages/kit/qrcode（缺了 → 目录项点进去就是「页面不存在」）");
+
+  // ② **版本 / 尺寸 / 掩模**（期望值来自独立裁判 nayuki/QR-Code-generator）
+  const REF46 = [
+    { text: "A",           ecc: "L", version: 1, size: 21, mask: 0 },
+    { text: "HELLO WORLD", ecc: "L", version: 1, size: 21, mask: 0 },
+    { text: "中文测试",     ecc: "L", version: 1, size: 21, mask: 6 },
+    { text: "😀",          ecc: "L", version: 1, size: 21, mask: 1 },
+    { text: "j8",          ecc: "M", version: 1, size: 21, mask: 0 },
+    { text: "A",           ecc: "M", version: 1, size: 21, mask: 4 },
+    { text: "https://example.com/a?b=c", ecc: "L", version: 2, size: 25, mask: 6 },
+    { text: "x".repeat(29), ecc: "L", version: 2, size: 25, mask: 7 }
+  ];
+  for (const r of REF46){
+    const q = kit46.devQrEncode(r.text, { ecc: r.ecc });
+    assert(q.ok && q.version === r.version && q.size === r.size && q.mask === r.mask && q.ecc === r.ecc,
+      "二维码「" + r.text + "」@" + r.ecc + "：裁判期望 v" + r.version + " / " + r.size + "×" + r.size +
+      " / 掩模 " + r.mask + "，实得 " +
+      JSON.stringify({ ok: q.ok, v: q.version, size: q.size, mask: q.mask, ecc: q.ecc }));
+    // ⚠️ **尺寸公式**（ISO/IEC 18004：边长 = 4×版本 + 17）
+    assert(q.size === q.version * 4 + 17,
+      "二维码尺寸必须 = 版本 × 4 + 17，实得 " + q.version + " → " + q.size);
+  }
+
+  // ③ **不偷偷升纠错等级**（参考实现默认会升 `boostecl` → 我方不许升）
+  assert(kit46.devQrEncode("A", { ecc: "L" }).ecc === "L",
+    "选 L 就必须是 L（偷偷升等级 = 界面显示的等级与码里用的不是一回事）");
+  assert(kit46.devQrEncode("A", { ecc: "M" }).ecc === "M", "选 M 就必须是 M（同上）");
+  assert(kit46.devQrEncode("A", {}).ecc === "L", "未指定纠错等级时默认 L（口径固定，不随环境变）");
+
+  // ④ **错误码守恒**（只有两个：空内容 / 超容量）
+  assert(kit46.devQrEncode("", { ecc: "L" }).err === "E_QR_EMPTY",
+    "空内容必须报 E_QR_EMPTY（实得 " + JSON.stringify(kit46.devQrEncode("", { ecc: "L" })) + "）");
+  assert(kit46.devQrEncode("x".repeat(272), { ecc: "L" }).err === "E_QR_TOO_LONG",
+    "272 字节必须报 E_QR_TOO_LONG（截断 = 扫出来是另一段话 = 界面说谎；实得 " +
+    JSON.stringify(kit46.devQrEncode("x".repeat(272), { ecc: "L" }).err) + "）");
+
+  // ⑤ **容量登记表必须与编码器互相锁死**（ISO/IEC 18004 官方表）
+  //    「正好 cap 字节 → 落在这一版；cap+1 字节 → 落到下一版」→ 表不许漂。
+  for (const ecc of ["L", "M"]){
+    const caps = kit46.DEV_QR_CAPACITY[ecc];
+    assert(Array.isArray(caps) && caps.length === kit46.DEV_QR_MAX_VERSION + 1,
+      "容量表 " + ecc + " 必须登记到 v" + kit46.DEV_QR_MAX_VERSION + "，实得长度 " + (caps ? caps.length : "无"));
+    for (let v = 1; v <= kit46.DEV_QR_MAX_VERSION; v++){
+      const cap = caps[v];
+      const q = kit46.devQrEncode("x".repeat(cap), { ecc: ecc });
+      assert(q.ok && q.version === v,
+        "容量表与编码器必须一致：" + ecc + " 第 " + v + " 版登记 " + cap + " 字节 → 实得版本 " +
+        (q.ok ? q.version : "err:" + q.err) + "（表漂了 = 界面显示的上限是假的）");
+      if (v < kit46.DEV_QR_MAX_VERSION){
+        const q2 = kit46.devQrEncode("x".repeat(cap + 1), { ecc: ecc });
+        assert(q2.ok && q2.version === v + 1,
+          "容量边界必须卡在下一版：" + ecc + " 第 " + v + " 版装 " + (cap + 1) + " 字节 → 应落 v" + (v + 1) +
+          "，实得 " + (q2.ok ? q2.version : "err:" + q2.err));
+      }
+    }
+  }
+
+  // ⑥ **ISO/IEC 18004 的结构规定**（另一条独立依据，不是裁判的输出）
+  const qa46 = kit46.devQrEncode("A", { ecc: "L" });
+  const mm46 = qa46.modules;
+  const at46 = (x, y) => mm46[y][x];
+  const finder46 = (ox, oy) => {
+    for (let dy = 0; dy < 7; dy++){
+      for (let dx = 0; dx < 7; dx++){
+        const d = Math.max(Math.abs(dx - 3), Math.abs(dy - 3));
+        const want = (d === 2) ? 0 : 1;                 // 7×7：深色外环 + 浅色隔环 + 3×3 深色中心
+        if (at46(ox + dx, oy + dy) !== want) return false;
+      }
+    }
+    return true;
+  };
+  assert(finder46(0, 0) && finder46(qa46.size - 7, 0) && finder46(0, qa46.size - 7),
+    "三个定位图形必须符合 ISO/IEC 18004 的 7×7 结构（深色外环 / 浅色隔环 / 3×3 深色中心）");
+  let timing46 = true;
+  for (let i = 8; i <= qa46.size - 9; i++){
+    if (at46(i, 6) !== (i % 2 === 0 ? 1 : 0)) timing46 = false;
+    if (at46(6, i) !== (i % 2 === 0 ? 1 : 0)) timing46 = false;
+  }
+  assert(timing46, "定时图形（第 6 行 / 第 6 列）必须黑白交替（ISO/IEC 18004）");
+  assert(at46(8, qa46.size - 8) === 1,
+    "固定深色模块 (8, size-8) 必须是深色（ISO/IEC 18004）");
+
+  // ⑦ **静默区与导出模块宽**（DoD 112②：画得出来但扫不出 = 比没有更糟）
+  assert(kit46.DEV_QR_QUIET >= 4,
+    "静默区必须 ≥ 4 个模块（ISO/IEC 18004）—— 少了会显著掉识别率，实得 " + kit46.DEV_QR_QUIET);
+  assert(kit46.DEV_QR_EXPORT_CELL >= 10,
+    "导出模块宽必须 ≥ 10px —— 印出来也要扫得出，实得 " + kit46.DEV_QR_EXPORT_CELL);
+
+  // ⑧ **布局几何**（模块宽必须是整数、必须装得下、且是**能装下的最大整数**）
+  //    ⚠️ **「是最大整数」这条能同时抓住 ceil 与 round 的退化写法**：
+  //      ceil → 装不下（span > stage）；round → 有时取到非最大整数（v10: round(300/65)=5 → 装不下）。
+  for (let v = 1; v <= kit46.DEV_QR_MAX_VERSION; v++){
+    const size = v * 4 + 17;
+    for (const stage of [300, 512, 640, 1024]){
+      const lay = kit46.devQrLayout(size, { stage: stage });
+      assert(lay.cell > 0 && Number.isInteger(lay.cell),
+        "模块宽必须是**整数**（缩成小数倍 → 边缘被插值 → 可能扫不出），实得 " + lay.cell);
+      assert(lay.span <= stage,
+        "矩阵必须装得下台面（span ≤ stage），实得 span=" + lay.span + " > stage=" + stage);
+      assert((lay.cell + 1) * lay.total > stage,
+        "模块宽必须是**能装下的最大整数**（取小了 → 白边过多；取大了 → 装不下），实得 cell=" + lay.cell +
+        "（" + lay.total + " 模块 × " + (lay.cell + 1) + " 应 > " + stage + "）");
+      assert(lay.quiet === kit46.DEV_QR_QUIET && lay.total === size + 2 * lay.quiet,
+        "布局必须含两侧静默区（total = 边长 + 2 × quiet），实得 total=" + lay.total + " / quiet=" + lay.quiet);
+    }
+  }
+  const layE46 = kit46.devQrLayout(21, { cell: kit46.DEV_QR_EXPORT_CELL });
+  assert(layE46.cell === kit46.DEV_QR_EXPORT_CELL && layE46.off === 0 && layE46.span === 29 * kit46.DEV_QR_EXPORT_CELL,
+    "导出布局必须按固定模块宽铺开且不居中，实得 " + JSON.stringify(layE46));
+
+  // ⑨ **文案必须走 i18n**（错误码要有对应文案；页面不得自己编错误原因）
+  for (const code46 of ["E_QR_EMPTY", "E_QR_TOO_LONG"]){
+    assert(L46.qrcode && L46.qrcode.err && L46.qrcode.err[code46],
+      "错误码「" + code46 + "」必须在 i18n 的 kit.qrcode.err 里有文案（漏了 → 界面显示空白）");
+  }
+});
+
 check("DoD 逐条对账（**运行时登记 + 上界从 PRD 解析**）：每条都已登记，且至少有一条成功断言", () => {  // ⚠️ 此前是对整个文件做「标记字符串」子串扫描 —— 标记留在注释里（变异 M7）、
   // 断言体被掏空（变异 M3）都照样绿。现在改为**运行时登记**：只有真正跑过的断言才进表。
   // ⚠️ 上界**不得硬编码** —— 写死 51 时 PRD 加一条 DoD 52 就静默漏掉（同一个坑复发过两次），

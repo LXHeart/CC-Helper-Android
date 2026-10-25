@@ -220,7 +220,7 @@ console.log("仓库根     " + ROOT + "\n");
 
 console.log("【A1 骨架齐全】");
 
-check("app.json 存在，且 pages 数组逐条等于 PRD §4.1 的 14 条路由（顺序按导航层级）", () => {
+check("app.json 存在，且 pages 数组逐条等于 PRD §4.1 的 15 条路由（顺序按导航层级）", () => {
   assert(exists("miniprogram/app.json"), "缺少 miniprogram/app.json");
   const app = JSON.parse(read("miniprogram/app.json"));
   const expected = [
@@ -238,7 +238,8 @@ check("app.json 存在，且 pages 数组逐条等于 PRD §4.1 的 14 条路由
     "pages/kit/collage",     // P11 百宝箱 · 拼图
     "pages/kit/photo",       // P12 百宝箱 · 证件照（r42 新增）
     "pages/kit/beads",       // P13 百宝箱 · 拼豆（r43 新增）
-    "pages/kit/devtool"      // P14 百宝箱 · 开发者工具（r45 新增）
+    "pages/kit/devtool",     // P14 百宝箱 · 开发者工具（r45 新增）
+    "pages/kit/qrcode"       // P15 百宝箱 · 二维码（r46 新增）
   ];
   assert(Array.isArray(app.pages), "app.json 缺 pages 数组");
   assert(app.pages.length === expected.length,
@@ -263,7 +264,7 @@ check("app.json 的路由必须与 PRD §4.1 的表格逐条一致（文档 ↔ 
     const m = line.match(/^\|\s*\*{0,2}P\d+\*{0,2}\s*\|[^|]*\|\s*`([^`]+)`/);
     if (m) routes.push(m[1]);
   }
-  assert(routes.length === 14, "PRD §4.1 解析到 " + routes.length + " 条路由（应 14 条）");
+  assert(routes.length === 15, "PRD §4.1 解析到 " + routes.length + " 条路由（应 15 条）");
   const app = JSON.parse(read("miniprogram/app.json"));
   for (let i = 0; i < routes.length; i++){
     // ⚠️ **PRD 的路由带前导 `/`，app.json 的不带** → 比较时统一去掉前导斜杠
@@ -5323,7 +5324,7 @@ check("r39 · 百宝箱：目录项与工具注册表分离 + 不可设为默认
   assert(toolIds.indexOf("kit") < 0,
     "百宝箱不得进 core.TOOLS（A2 钉死 core.js 是 prototype/core.js 的逐字节副本）→ 工具箱页只能合并渲染一张卡；实得：" + toolIds.join(","));
   assert(kit.KIT_ITEMS.length === 21,
-    "目录项应为 21 个（v1.0 的 10 个 + 二期第一批 2 个，见 DoD 108 + 二期第二批 2 个，见 DoD 109 + 二期第三批 1 个，见 DoD 110 + 二期第四批 6 个，见 DoD 111），实得 " + kit.KIT_ITEMS.length);
+    "目录项应为 21 个（v1.0 的 10 个 —— 含占位「二维码」，r46 已转上线 + 二期增量 11 个，见 DoD 108~112），实得 " + kit.KIT_ITEMS.length);
   for (const it of kit.KIT_ITEMS){
     assert(toolIds.indexOf(it.id) < 0,
       "目录项「" + it.id + "」不得进 core.TOOLS（会多出一张点了没反应的死卡片）");
@@ -5334,12 +5335,22 @@ check("r39 · 百宝箱：目录项与工具注册表分离 + 不可设为默认
   const toolsWxml = read("miniprogram/pages/tools/index.wxml");
   assert(/item\.defaultable/.test(toolsWxml),
     "工具箱页的「设为默认 / 取消默认」按钮必须受 defaultable 门控（否则百宝箱会给出一个点了没反应的按钮）");
-  // ③ 占位项只提示、不跳页（Q-03：二维码本期不做，留占位）
+  // ③ 占位项只提示、不跳页（r46 更新：二维码占位**已转上线** → 当前占位项 0 个；
+  //   **机制本身保留** → 任何占位项都不得带 route）
   const planned = kit.KIT_ITEMS.filter(function(i){ return i.status !== "live"; });
-  assert(planned.length === 1 && planned[0].id === "qr",
-    "占位项应恰好只有「二维码」一个（Q-03 已决：本期不做，留占位），实得 " + planned.map(function(p){ return p.id; }).join(","));
-  assert(!planned[0].route,
-    "占位项**不得**带 route（带了就可能跳到一个不存在的页面 = 界面说谎）");
+  assert(planned.length === 0,
+    "r46 起目录项**全部上线**（二维码占位已转 DoD 112 的二维码页），实得占位项 " +
+    planned.map(function(p){ return p.id; }).join(","));
+  // ⚠️ **正向判据**（不能只靠「占位项 0 个」这种近乎恒真的断言）：
+  //   二维码条目**必须**已上线并挂到 qrcode 页 —— 否则「占位转上线」这件事没人守。
+  const qrItem = kit.findItem("qr");
+  assert(qrItem && qrItem.status === "live" && qrItem.route === "qrcode" && qrItem.mode === "qr",
+    "目录项「qr」（二维码）r46 起必须已上线并挂在 qrcode 页（route=qrcode / mode=qr / status=live），实得 " +
+    JSON.stringify(qrItem));
+  for (const p of planned){
+    assert(!p.route,
+      "占位项「" + p.id + "」**不得**带 route（带了就可能跳到一个不存在的页面 = 界面说谎）");
+  }
   const kitIndexJs = read("miniprogram/pages/kit/index.js");
   assert(/status\s*!==\s*"live"/.test(kitIndexJs),
     "目录页必须按 status 拦掉占位项（只提示、不跳页）");
@@ -5721,6 +5732,149 @@ check("r45 · 二期第四批（开发者工具族）：不猜 / 判据走 L1 / 
   // ⑩ **不得引入识别 / 模型依赖**（零后端铁律 DoD 97）
   assert(!/ai\.js/.test(devCode),
     "开发者工具页不得引入识别/模型模块（与零后端铁律 DoD 97 冲突）");
+});
+
+/* ============================================================================
+ * 【DoD 112】二期第五批（二维码生成）：只生成 / 可扫 / 不截断 / 判据走 L1（r46）
+ * ============================================================================
+ * ⚠️ 本闸守的是**「界面说谎」那一类**：
+ *   ① 把 QR 算法抄到页面里 → 两套真相（且抄错就扫不出）；
+ *   ② 静默区写小 / 模块宽缩成小数倍 → **画得出来但扫不出**（比没有更糟）；
+ *   ③ 超容量悄悄截断 → 扫出来是**另一段话**；
+ *   ④ 偷偷升纠错等级 → 界面显示的等级与码里用的不是一回事。
+ */
+check("r46 · 二期第五批（二维码生成）：只生成 / 可扫 / 不截断 / 判据走 L1【DoD 112】", () => {
+  const kit = require(path.join(MINI, "utils", "kit.js"));
+  const i18n = require(path.join(MINI, "i18n", "index.js"));
+  const qrJs = read("miniprogram/pages/kit/qrcode.js");
+  const qrWxml = read("miniprogram/pages/kit/qrcode.wxml");
+  const qrWxss = read("miniprogram/pages/kit/qrcode.wxss");
+  // ⚠️ **判「代码形态」一律剥注释后**（注释会满足「字符串出现过」→ 恒真的假绿）
+  const qrCode = stripComments(qrJs);
+
+  // ① **目录项必须挂在二维码页上**
+  const qrItem = kit.findItem("qr");
+  assert(qrItem && qrItem.route === "qrcode" && qrItem.mode === "qr" && qrItem.status === "live",
+    "目录项「qr」（二维码）必须挂在二维码页（route=qrcode / mode=qr / status=live），实得 " + JSON.stringify(qrItem));
+
+  // ② **判据一律走 L1**（页面自己算矩阵 = 两套真相）
+  assert(/kit\.devQrEncode\s*\(/.test(qrCode),
+    "二维码页必须调 L1 的 devQrEncode（编码 / 版本 / 掩模 / 错误判定都在 L1）");
+  assert(/kit\.devQrLayout\s*\(/.test(qrCode),
+    "二维码页的绘制几何必须走 L1 的 devQrLayout（模块宽 / 静默区 / 居中余量 —— 自己算就可能缩成小数倍 → 扫不出）");
+
+  // ③ ⚠️ **反向判据：QR 专属常量只许出现在 L1**（页面抄一份算法 = 两套真相，且抄错就扫不出）
+  const QR_CONSTS = ["0x11D", "0x537", "0x5412", "0x1F25"];
+  for (const f of MINI_SRC.filter(function(x){ return /\.js$/.test(x); })){
+    if (f === "miniprogram/utils/kit.js") continue;      // L1 本体：唯一允许出现的地方
+    const c = stripComments(read(f));
+    for (const k of QR_CONSTS){
+      assert(c.indexOf(k) < 0,
+        f + " 出现 QR 专属常量 " + k + "（RS 纠错 / 格式信息 / 版本信息的常量只许在 L1 的 utils/kit.js 里）");
+    }
+  }
+
+  // ④ **静默区与导出模块宽必须达标**（ISO/IEC 18004：四周 ≥ 4 个模块）
+  assert(kit.DEV_QR_QUIET >= 4,
+    "L1 的静默区 DEV_QR_QUIET 必须 ≥ 4 个模块（ISO/IEC 18004）—— 少了会显著掉识别率，实得 " + kit.DEV_QR_QUIET);
+  assert(kit.DEV_QR_EXPORT_CELL >= 10,
+    "L1 的导出模块宽 DEV_QR_EXPORT_CELL 必须 ≥ 10px —— 印出来也要扫得出，实得 " + kit.DEV_QR_EXPORT_CELL);
+  // ⚠️ **页面不得自己定义一份静默区 / 模块宽**（写小了没人知道）
+  assert(!/\bQUIET\s*=/.test(qrCode),
+    "二维码页**不得自己定义静默区**（必须用 L1 的 DEV_QR_QUIET —— 页面写小了就静默扫不出）");
+  assert(!/\bEXPORT_CELL\s*=/.test(qrCode),
+    "二维码页**不得自己定义导出模块宽**（必须用 L1 的 DEV_QR_EXPORT_CELL）");
+
+  // ⑤ **错误必须走错误位，且文案来自 L1 的错误码**
+  const L = i18n.ns("kit");
+  assert(L.qrcode && L.qrcode.err, "i18n 的 kit 命名空间缺少 qrcode.err（错误提示会整片空白）");
+  for (const code of ["E_QR_EMPTY", "E_QR_TOO_LONG"]){
+    assert(L.qrcode.err[code], "错误码「" + code + "」必须在 i18n 的 kit.qrcode.err 里有文案（漏了 → 界面显示空白）");
+  }
+  assert(/errText\s*\(/.test(qrCode),
+    "二维码页必须用统一的 errText() 把错误码翻成文案（自己编错误原因 = 说得跟 L1 不一样）");
+  // ⚠️ **说明位与错误位必须分开**（r45 教训：只看「标识符出现过」= 恒真的假绿 → 必须看「绑的是谁」）
+  const qrErrVals  = (qrCode.match(/\berr:\s*([^,\n}]+)/g)  || []).map(function(s){ return s.replace(/^err:\s*/, ""); });
+  const qrInfoVals = (qrCode.match(/\binfo:\s*([^,\n}]+)/g) || []).map(function(s){ return s.replace(/^info:\s*/, ""); });
+  assert(qrInfoVals.some(function(v){ return /infoText/.test(v); }),
+    "二维码的口径说明必须挂在**说明位** info 上（info: … infoText …）—— 说明不是报错");
+  assert(!qrErrVals.some(function(v){ return /infoText/.test(v); }),
+    "二维码的口径说明**不得**挂在错误位 err 上（说明被渲染成红色报错 = 界面说谎）");
+  assert(qrErrVals.some(function(v){ return /errText/.test(v); }),
+    "错误位 err 必须接到 errText(...)（直接把错误码当文案显示 → 用户看到 E_QR_TOO_LONG 这种机器码）");
+
+  // ⑥ ⚠️ **口径说明的每个占位符都必须真的被喂上**
+  //    （字典里有占位符、页面没喂 → 界面显示 {mask} 这种花括号 = 界面说谎）
+  const infoText = (L.qrcode && L.qrcode.infoText) || "";
+  const infoPhs = (infoText.match(/\{(\w+)\}/g) || []).map(function(s){ return s.slice(1, -1); });
+  assert(infoPhs.length >= 5,
+    "二维码的口径说明至少要写清版本 / 尺寸 / 掩模 / 已用字节 / 该版上限（DoD 112④），实得占位符 " + JSON.stringify(infoPhs));
+  // ⚠️ **取实参按括号配平**（r45 教训：不能用正则 `[^;]*` —— 变异把 `;` 写进注释就会取错边界）
+  //    ⚠️ **配平起点是那次 `i18n.fmt(` 的左括号**，不是「文案后面的第一个 (」——
+  //    文案是**第一个实参**（已经在括号里了）→ 往后找 `(` 会找到**收尾那个**右括号。
+  const infoAt = qrCode.indexOf("qrcode.infoText");
+  assert(infoAt >= 0, "二维码页必须用 i18n 的 qrcode.infoText 渲染口径说明");
+  const fmtAt = qrCode.lastIndexOf("i18n.fmt(", infoAt);
+  let infoArgs = null;
+  if (fmtAt >= 0){
+    const open = fmtAt + "i18n.fmt".length;
+    let depth = 0;
+    for (let j = open; j < qrCode.length; j++){
+      if (qrCode[j] === "(") depth++;
+      else if (qrCode[j] === ")"){ depth--; if (depth === 0){ infoArgs = splitTopArgs(qrCode.slice(open + 1, j)); break; } }
+    }
+  }
+  assert(infoArgs && infoArgs.length >= 2,
+    "二维码页的口径说明必须走 i18n.fmt(文案, 实参) —— 实参取不到 = 口径说明渲染不出来");
+  const infoKeys = (infoArgs[1].match(/([A-Za-z_$][\w$]*)\s*:/g) || []).map(function(s){ return s.replace(/\s*:$/, ""); });
+  for (const p of infoPhs){
+    assert(infoKeys.indexOf(p) >= 0,
+      "口径说明的占位符 {" + p + "} 必须真的被喂上（实参里没有它 → 界面显示 {p} 这种花括号 = 界面说谎）");
+  }
+
+  // ⑦ **L1 行为：不升等级 / 不截断 / 空内容报错**
+  const qL = kit.devQrEncode("A", { ecc: "L" });
+  assert(qL.ok && qL.ecc === "L",
+    "选 L 就必须是 L（参考实现默认会升 boostecl → 我方不许升；界面显示的等级必须就是码里用的等级）");
+  const qM = kit.devQrEncode("A", { ecc: "M" });
+  assert(qM.ok && qM.ecc === "M", "选 M 就必须是 M（同上）");
+  const qEmpty = kit.devQrEncode("", { ecc: "L" });
+  assert(!qEmpty.ok && qEmpty.err === "E_QR_EMPTY",
+    "空内容必须报 E_QR_EMPTY（实得 " + JSON.stringify(qEmpty) + "）");
+  const qLong = kit.devQrEncode(new Array(273).join("x"), { ecc: "L" });
+  assert(!qLong.ok && qLong.err === "E_QR_TOO_LONG",
+    "272 字节必须报 E_QR_TOO_LONG（截断 = 扫出来是另一段话 = 界面说谎；实得 " + JSON.stringify(qLong) + "）");
+
+  // ⑧ **容量登记表必须在**（页面要显示「这一版最多能放多少字节」）
+  assert(kit.DEV_QR_CAPACITY && kit.DEV_QR_CAPACITY.L && kit.DEV_QR_CAPACITY.M,
+    "L1 必须导出 DEV_QR_CAPACITY（容量登记表；页面要显示该版上限）");
+
+  // ⑨ **WXML 必须真的接上**
+  for (const id of ["onText", "onEcc", "onSave"]){
+    assert(qrWxml.indexOf(id) >= 0,
+      "二维码页的 WXML 必须真的接上「" + id + "」（WXML 里找不到 → 点进去是半残页面）");
+  }
+  assert(qrWxml.indexOf("{{info}}") >= 0,
+    "二维码页必须把口径说明渲染出来（{{info}}）—— 不显示 = 用户无从判断这个码对不对");
+
+  // ⑩ **WXSS：选择器热区 + 禁 gap: + 禁 overflow:auto**
+  const wxssCode = stripComments(qrWxss);
+  const pickRule = (wxssCode.match(/\.pick\s*\{[^}]*\}/) || [""])[0];
+  assert(/(?:^|[;{\s])height:88rpx/.test(pickRule),
+    "二维码页的 .pick（纠错等级选择器）必须显式声明 height:88rpx（热区 ≥44px；min-height 不算）");
+  assert(!/gap:/.test(wxssCode),
+    "二维码页的 WXSS 不得出现 gap:（H5 专属写法，小程序不认）");
+  assert(!/overflow\s*:\s*auto/.test(wxssCode),
+    "小程序端不得写 overflow:auto（PRD §14.4）");
+
+  // ⑪ **路由表必须有这一页**（PRD §4.1 与 app.json 由 A1 逐条对账）
+  const app = JSON.parse(read("miniprogram/app.json"));
+  assert(app.pages.indexOf("pages/kit/qrcode") >= 0,
+    "app.json 里必须有 pages/kit/qrcode（缺了 → 目录项点进去就是「页面不存在」）");
+
+  // ⑫ **不得引入识别 / 模型依赖**（零后端铁律 DoD 97）
+  assert(!/ai\.js/.test(qrCode),
+    "二维码页不得引入识别/模型模块（与零后端铁律 DoD 97 冲突）");
 });
 
 check("r31 · 文档里的**实测规模数字**必须与实测一致（含第四闸自己的断言数）【DoD 103】", () => {

@@ -160,7 +160,9 @@ const S = {
     time:{ ts:"1767225600", dt:"2026-01-01 00:00:00", tz:480, useTz:true, out:"", out2:"", rel:"", err:"", ran:false },
     cron:{ expr:"0 0 13 * 5", n:3, tz:480, out:"", err:"", times:null, ran:false },
     color:{ text:"#3F8265", out:"", err:"", bead:null, delta:null, ran:false }
-  }
+  },
+  /* —— 二期第五批（r46）：二维码生成（**独立页面**）—— */
+  qr:{ text:"https://example.com", ecc:"L", out:null, err:"", bytes:0, ran:false }
 };
 
 /* ---------- 小工具 ---------- */
@@ -1152,6 +1154,120 @@ function doDev(){
 }
 
 /* ==========================================================================
+ * 二维码生成（二期第五批 · r46）：**独立页面**（route = qrcode）
+ * ============================================================================
+ * ⚠️ **只生成，不解码**（r46 口径）：解码要相机 + 图像识别 → 真机不可验 → 本轮明确不做。
+ * ⚠️ **矩阵一律走 L1**（`K.devQrEncode`）：页面层**不自己排模块、不自己挑掩模、不自己算版本**。
+ * ⚠️ **画法一律走 L1**（`K.devQrLayout`）：静默区宽度、模块宽、居中余量都是**规格的一部分**
+ *   → 页面自己算就可能写小静默区（写了但扫不出，比没有更糟）。
+ * ⚠️ **错误位与说明位严格分开**：
+ *   - **错误位（红）只放「真的失败」**：空内容（`E_QR_EMPTY`）/ 超容量（`E_QR_TOO_LONG`）；
+ *   - **容量表、版本口径、掩模口径 → 普通说明位**（灰）→ 塞进错误位 = 界面说谎。
+ */
+const QR_ECC_DESC = { L: "L（约 7% 可恢复）", M: "M（约 15% 可恢复）" };
+
+function renderQr(){
+  const it = K.findItem(S.item.id);
+  const d = S.qr;
+  const cap = K.DEV_QR_CAPACITY[d.ecc][K.DEV_QR_MAX_VERSION];
+  let h = nav(it.name) + `<div class="body">`;
+
+  /* —— 输入区 —— */
+  h += `<div class="card">
+    <div class="row"><label>纠错等级</label>
+      <div class="seg"><button class="${d.ecc==="L"?"on":""}" data-act="qrecc" data-v="L">L</button>
+      <button class="${d.ecc==="M"?"on":""}" data-act="qrecc" data-v="M">M</button></div>
+    </div>
+    <textarea id="QRTXT" class="ta" spellcheck="false" placeholder="输入要变成二维码的文字 / 链接">${esc(d.text)}</textarea>
+    <div class="hint">内容按 <b>UTF-8 字节</b>算（一个汉字 = 3 字节，一个表情 = 4 字节）→ 本级上限 <b>${cap} 字节</b>。<br>
+      只<b>生成</b>二维码（不解码）；<b>不偷偷升纠错等级</b> —— 你选 L 就是 L。</div>
+  </div>`;
+
+  /* —— 错误位：只放「真的失败」，两种失败给**不同**文案 —— */
+  if (d.ran && d.err){
+    const detail = (d.err === K.E_QR_EMPTY)
+      ? "内容是空的 —— 先写点要变成二维码的文字（空内容不会给你一张白码）。"
+      : "内容超过本级上限（v" + K.DEV_QR_MAX_VERSION + " / " + d.ecc + " = " + cap + " 字节）→ " +
+        "<b>如实报错，不截断</b>（截断 = 扫出来是另一段内容 = 界面说谎）。";
+    h += devErrCard(d.err, detail);
+  }
+
+  /* —— 结果 —— */
+  if (d.ran && !d.err && d.out){
+    const o = d.out;
+    h += `<div class="card" style="margin-top:12px">
+      <div class="preview" style="margin-top:0"><canvas id="QRCV"></canvas></div>
+      <div style="margin-top:10px">
+        ${devKv("版本", "v" + o.version + "（最小能装下的那个）")}
+        ${devKv("尺寸", o.size + " × " + o.size + " 模块")}
+        ${devKv("纠错等级", o.ecc + " · " + QR_ECC_DESC[o.ecc])}
+        ${devKv("掩模", "方案 " + o.mask + "（8 种全试，惩罚分最低者）")}
+        ${devKv("内容长度", d.bytes + " 字节")}
+        ${devKv("静默区", K.DEV_QR_QUIET + " 个模块（四边留白，扫码必需）")}
+      </div>
+    </div>`;
+  }
+
+  /* —— 说明位（**不是错误位**）：容量表 + 口径 —— */
+  h += `<div class="card" style="margin-top:12px">
+    <div class="meta" style="margin:0 0 6px"><b>容量表</b>（UTF-8 字节；本轮只做 v1–v${K.DEV_QR_MAX_VERSION}）</div>
+    <table style="width:100%;border-collapse:collapse;font-size:11px;color:var(--muted)">
+      <tr style="text-align:left"><td style="padding:2px 0">版本</td><td style="padding:2px 0">L</td><td style="padding:2px 0">M</td></tr>
+      ${K.DEV_QR_CAPACITY.L.map((v, i) => {
+        const cur = d.out && d.out.version === i + 1;
+        const st = cur ? ' style="font-weight:700;color:var(--primary)"' : "";
+        return `<tr${st}><td style="padding:2px 0">v${i + 1}</td><td style="padding:2px 0">${v}</td><td style="padding:2px 0">${K.DEV_QR_CAPACITY.M[i]}</td></tr>`;
+      }).join("")}
+    </table>
+    <div class="hint" style="margin-top:8px">
+      · <b>版本自动选「最小能装下」的那个</b>（不挑大版本 → 扫起来更快）；<br>
+      · <b>掩模 8 种全试</b>，取惩罚分最低的（连续同色 / 类定位图形 / 2×2 同色 / 明暗平衡）；<br>
+      · <b>装不下就报错，不截断</b> —— 宁可报错，也不给你一张扫出来是错内容的码；<br>
+      · <b>纠错等级不偷升</b> —— 选 L 就是 L（自动升等级 = 你以为的容错和实际的不一样）。</div>
+  </div>`;
+
+  h += `<div class="card" style="margin-top:12px"><div class="meta" style="margin:0">
+    <b>${esc(it.name)}</b>：${esc(it.desc)}<br>
+    全程本地计算，<b>不联网、不上传、不读相册</b>；只生成，不解码（解码要相机 + 图像识别 → 真机不可验）。</div></div>`;
+
+  h += `</div>`;
+  return h;
+}
+
+/** 生成二维码：矩阵走 L1，页面层只负责画。 */
+function doQr(){
+  const d = S.qr;
+  const r = K.devQrEncode(d.text, { ecc: d.ecc });
+  d.ran = true;
+  d.err = r.ok ? "" : r.err;
+  d.out = r.ok ? r : null;
+  if (r.ok) d.bytes = K.devUtf8Bytes(String(d.text == null ? "" : d.text)).length;   // ← 字节数另存，不改 L1 的返回对象
+  else d.bytes = 0;
+  render();
+}
+
+/** 画二维码：几何走 `devQrLayout`（静默区 / 模块宽 / 居中余量都归 L1 管）。 */
+function paintQr(){
+  const cv = document.getElementById("QRCV"); if (!cv) return;
+  const o = S.qr.out; if (!o || !o.ok) return;
+  const stage = 300;
+  const lay = K.devQrLayout(o.size, { stage: stage });   // ← 布局走 L1（cell 取整 + 居中余量）
+  if (!lay.cell) return;
+  cv.width = stage; cv.height = stage;                  // 台面（= stage）；码居中放在台面上
+  const ctx = cv.getContext("2d");
+  ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, cv.width, cv.height);
+  ctx.fillStyle = "#000000";
+  for (let y = 0; y < o.size; y++){
+    for (let x = 0; x < o.size; x++){
+      if (o.modules[y][x]) ctx.fillRect(lay.off + (x + lay.quiet) * lay.cell,
+                                         lay.off + (y + lay.quiet) * lay.cell,
+                                         lay.cell, lay.cell);
+    }
+  }
+  fitCanvas(cv, 320);
+}
+
+/* ==========================================================================
  * 渲染与后处理（画布）
  * ========================================================================== */
 /* --------------------------------------------------------------------------
@@ -1201,11 +1317,13 @@ function render(){
   else if (S.page === "photo") h = renderPhoto();
   else if (S.page === "beads") h = renderBeads();
   else if (S.page === "devtool") h = renderDevtool();
+  else if (S.page === "qrcode") h = renderQr();
   VP.innerHTML = h;
   VP.scrollTop = scrollTop;
   if (S.page === "img" || S.page === "collage") paint();
   if (S.page === "photo") paintPhoto();
   if (S.page === "beads") paintBeads();
+  if (S.page === "qrcode") paintQr();
   if (S.page === "home"){
     const q = document.getElementById("Q");
     if (q) q.addEventListener("input", e=>{ S.q = e.target.value; render(); const n=document.getElementById("Q"); if(n){n.focus(); n.setSelectionRange(n.value.length,n.value.length);} });
@@ -1280,6 +1398,7 @@ function bindInputs(){
   devBind("DECN",   v=>{ S.dev.cron.n = v;    S.dev.cron.ran = false; });
   devBind("DECTZ",  v=>{ S.dev.cron.tz = v;   S.dev.cron.ran = false; });
   devBind("DECOL",  v=>{ S.dev.color.text = v; S.dev.color.ran = false; });
+  devBind("QRTXT",  v=>{ S.qr.text = v; S.qr.ran = false; S.qr.out = null; });
 }
 
 function mkCanvas(w,h){
@@ -1680,6 +1799,9 @@ document.addEventListener("click", async e=>{
   /* —— 开发者工具族（r45）—— */
   if (act === "devtab"){ S.dev.tab = id; S.mode = id; render(); return; }   // 同页切换 tab
   if (act === "devexec"){ doDev(); return; }
+  /* —— 二维码生成（r46）—— */
+  if (act === "qrecc"){ S.qr.ecc = (v === "M") ? "M" : "L"; S.qr.ran = false; S.qr.out = null; render(); return; }
+  if (act === "doqr"){ doQr(); return; }
   if (act === "devjspace"){ S.dev.json.spaces = Number(v); render(); return; }
   if (act === "devbmode"){ S.dev.b64.mode = v; S.dev.b64.ran = false; render(); return; }
   if (act === "devburl"){ S.dev.b64.urlSafe = (v === "1"); S.dev.b64.ran = false; render(); return; }
@@ -1751,6 +1873,10 @@ function mountSticky(){
   } else if (S.page === "beads"){
     /* 拼豆页：生成图纸（真机是「生成图纸 → 保存到相册」） */
     html += `<button class="btn" data-act="dobeads" ${S.beads.src?"":"disabled"}>生成图纸</button>`;
+  } else if (S.page === "qrcode"){
+    /* 二维码页：返回目录 + 生成（真机是「生成 → 保存到相册」） */
+    html += `<button class="btn ghost" data-act="back">返回目录</button>`;
+    html += `<button class="btn" data-act="doqr">生成二维码</button>`;
   } else if (S.page === "devtool"){
     /* 开发者工具页：六个子工具同页 tab 切换 → 底部一个「执行」就够 */
     html += `<button class="btn ghost" data-act="back">返回目录</button>`;

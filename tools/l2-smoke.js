@@ -468,7 +468,7 @@ function assertEq(actual, expected, what){
         ["/pages/settings/index", ".page"],
         ["/pages/category/index", ".page"],
         ["/pages/alert/index", ".page"],
-        // —— 百宝箱 4 页（r39）—— ⚠️ **不带 `?mode=`**：`mp.reLaunch` 带查询串时
+        // —— 百宝箱各页（r39 起）—— ⚠️ **不带 `?mode=`**：`mp.reLaunch` 带查询串时
         //   `page.path` 会含 `?` → 上面的落点断言会误判 → 各页都有默认模式（unit/compress/grid）✓
         ["/pages/kit/index", ".item"],
         ["/pages/kit/calc", ".res"],
@@ -478,7 +478,10 @@ function assertEq(actual, expected, what){
         ["/pages/kit/beads", ".empty"],
         // —— 开发者工具页（r45）—— 落点选 `.tabs`（六个切换 tab，**永远在**，
         //   不用等任何数据；其余子工具的内容靠 L3 真机项验）
-        ["/pages/kit/devtool", ".tabs"]
+        ["/pages/kit/devtool", ".tabs"],
+        // —— 二维码页（r46）—— 落点选 `.stage-wrap`（画布台面，**永远在**，
+        //   不用等任何数据；出码与「扫得出」靠 L3 真机项验 R7 / R11）
+        ["/pages/kit/qrcode", ".stage-wrap"]
       ];
       for (const [route, sel] of routes){
         const page = await mp.reLaunch(route);

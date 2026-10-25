@@ -1,0 +1,32 @@
+/* P8 百宝箱 · 二维码生成页（只生成，不解码） */
+
+/* 多行输入（链接 / 短句都可能挺长 → 单行输入框装不下） */
+.area{
+  width:100%; height:240rpx; box-sizing:border-box; margin-top:8rpx;
+  font-size:26rpx; color:#1F2D26; line-height:1.5;
+  padding:20rpx; border:2rpx solid #789686; border-radius:16rpx; background:#FFFFFF;
+}
+
+.row{ display:flex; align-items:center; justify-content:space-between; padding:20rpx 0; }
+.label{ font-size:28rpx; color:#3E5148; flex:0 0 auto; margin-right:24rpx; }
+/* ⚠️ **热区 ≥ 44×44**（PRD DoD 39 / §8.2）：选择器**显式声明** `height:88rpx` ——
+ *    不声明的话渲染高度只有「字号 + 内边距」≈29px，而闸门只查**声明值**（查不到 → 假绿）。 */
+.pick{
+  flex:1; height:88rpx; text-align:right; font-size:30rpx; color:#1F2D26;
+  padding:0 20rpx; border:2rpx solid #789686; border-radius:16rpx; background:#FFFFFF;
+}
+
+/* 画布台面（白底方块；矩阵按**整数倍**缩放后居中）——
+ * ⚠️ **边框用 box-shadow 而不是 border**：border 会占掉盒子的内边距 →
+ *   画布的 CSS 尺寸就会被压成非整数倍 → 矩阵边缘被插值 → 可能扫不出。 */
+.stage-wrap{ position:relative; margin:0 auto; border-radius:16rpx; box-shadow:0 0 0 2rpx #EEF2EF; }
+.cv{ display:block; }
+.stage-empty{ position:absolute; left:0; right:0; top:46%; text-align:center; font-size:24rpx; color:#5E6E65; }
+
+.info{ font-size:24rpx; color:#5E6E65; margin-top:20rpx; text-align:center; }
+.ops{ display:flex; margin-top:24rpx; }
+.ops .btn-ghost{ flex:1; }
+.hint{ font-size:24rpx; color:#5E6E65; margin-top:20rpx; }
+
+.err{ margin-top:20rpx; padding:20rpx 24rpx; border-radius:16rpx; background:#FDECEA; }
+.err-t{ font-size:26rpx; color:#B3261E; }

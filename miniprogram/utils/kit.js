@@ -72,7 +72,8 @@ const KIT_ITEMS = [
   { id:"timestamp", cat:"dev",     route:"devtool", mode:"time",      status:"live" },
   { id:"cron",      cat:"dev",     route:"devtool", mode:"cron",      status:"live" },
   { id:"colorconv", cat:"dev",     route:"devtool", mode:"color",     status:"live" },
-  { id:"qr",        cat:"other",   route:"",        mode:"qr",        status:"planned" }
+  // —— 二期第五批（r46）：二维码生成（**独立页面**，只生成不解码）——
+  { id:"qr",        cat:"other",   route:"qrcode",  mode:"qr",        status:"live" }
 ];
 
 function findItem(id){
@@ -1645,6 +1646,436 @@ function devColorNearestBead(input){
   return { ok: true, bead: { id: p.id, s: p.s, hex: p.hex }, delta: delta, index: idx };
 }
 
+/* ==========================================================================
+ * 第 7 节 · 二维码生成（r46 · 底账候选 A6）
+ * ========================================================================== */
+/**
+ * ⚠️ **只做生成，不做解码**（r46 的口径决策，写进了 PRD DoD 112）：
+ *   - **生成** = 纯计算（位流 → RS 纠错 → 掩模 → 矩阵）→ **零出网 / 零权限 / 零存储**；
+ *   - **解码** = 要**相机 + 图像识别** → 真机不可验（与 A10 取色器同类）→ **明确不做**。
+ *
+ * ⚠️ **只做字节模式**（不自动切数字 / 字母模式）：
+ *   字节模式对**任意 UTF-8 文本**都成立 → 行为可预测、可测；
+ *   自动分段虽更省容量，但「同一段文字在不同模式下码不同」→ 用户对不上号。
+ *   → 口径：**内容一律按 UTF-8 字节编码**（模式指示符 0100）。
+ *
+ * ⚠️ **期望值不得抄本实现的输出**（r45 确立的「参照物原则」）：
+ *   本实现已与 **nayuki/QR-Code-generator（MIT）** 的参考实现**逐格比对**，
+ *   并用 **jsQR** 做过**端到端解码**（生成 → 扫出原文）→ 判据来自**独立参照物**。
+ *   → 单测里硬编码的期望值也来自那个参照物，**不是**本实现的输出。
+ */
+
+/** 二维码错误码（2 个；原型侧必须一致，见 r45 的「两侧错误码集合一致」教训） */
+const DEV_QR_ERR = "E_QR_TOO_LONG";
+const DEV_QR_EMPTY_ERR = "E_QR_EMPTY";
+
+/** 版本上限（本轮只做 1..10；超出 → 如实报错，不截断） */
+const DEV_QR_MAX_VERSION = 10;
+
+/**
+ * **容量登记表**（ISO/IEC 18004；单位：**字节**，字节模式 UTF-8）。
+ * 索引 0 是占位（版本从 1 起）。
+ * ⚠️ **这份表是「登记值」**（一手核对过官方表）→ 页面用来显示「这一版最多能放多少字节」。
+ * ⚠️ **不许让它漂**：L1 单测对**每一版**验「正好 cap 字节 → 落在这一版；
+ *   cap+1 字节 → 落到下一版（v10 则报 E_QR_TOO_LONG）」→ 表与编码器**互相锁死**。
+ */
+const DEV_QR_CAPACITY = {
+  L: [0, 17, 32, 53, 78, 106, 134, 154, 192, 230, 271],
+  M: [0, 14, 26, 42, 62, 84, 106, 122, 152, 180, 213]
+};
+
+/**
+ * **静默区**（quiet zone）：二维码四周必须留的空白模块数。
+ * ⚠️ **ISO/IEC 18004 要求至少 4 个模块** —— 少了会显著降低识别率（有的扫码器直接扫不出）。
+ * ⚠️ **放在 L1 而不是页面层**：它是**规格的一部分**（DoD 112②）→ 页面自己写就可能写小。
+ */
+const DEV_QR_QUIET = 4;
+
+/** 导出时每个模块的像素边长（px）—— 印出来也扫得出（DoD 112②）。 */
+const DEV_QR_EXPORT_CELL = 10;
+
+/**
+ * 二维码在画布上的**布局**（几何一律在 L1，页面不得自己算）。
+ * ⚠️ **模块宽必须取整**：缩成小数倍 → 边缘被插值 → 部分扫码器扫不出（DoD 112②）。
+ * ⚠️ **必须装得下**：`span`（含静默区的实际占边长）**不得**超过 `stage`
+ *   （超了 → 矩阵画出台面 → 边缘被裁 → 扫不出）。
+ * @param {number} size 矩阵边长（模块数）
+ * @param {{stage?:number, cell?:number}} [opts]
+ *        - 给 `stage`（台面边长 px）→ 模块宽**取整**缩放并**居中**（预览用）；
+ *        - 给 `cell`（固定模块宽 px）→ 按它铺开、**不居中**（导出用）。
+ * @returns {{cell:number,total:number,quiet:number,off:number,span:number}}
+ */
+function devQrLayout(size, opts){
+  const o = opts || {};
+  const s = Math.floor(Number(size));
+  const zero = { cell:0, total:0, quiet:DEV_QR_QUIET, off:0, span:0 };
+  if (!isFinite(s) || s <= 0) return zero;
+  const total = s + 2 * DEV_QR_QUIET;
+  if (o.cell != null && Number(o.cell) > 0){
+    const cell = Math.floor(Number(o.cell));            // 导出：固定模块宽
+    if (!isFinite(cell) || cell <= 0) return { cell:0, total:total, quiet:DEV_QR_QUIET, off:0, span:0 };
+    return { cell: cell, total: total, quiet: DEV_QR_QUIET, off: 0, span: total * cell };
+  }
+  const g = Math.floor(Number(o.stage));
+  if (!isFinite(g) || g <= 0) return { cell:0, total:total, quiet:DEV_QR_QUIET, off:0, span:0 };
+  const cell = Math.floor(g / total);                   // 预览：**取整**
+  if (cell <= 0) return { cell:0, total:total, quiet:DEV_QR_QUIET, off:0, span:0 };
+  return { cell: cell, total: total, quiet: DEV_QR_QUIET,
+           off: Math.floor((g - total * cell) / 2), span: total * cell };
+}
+
+/** 纠错等级 → 格式信息里的 2 bit + 规格表行号 */
+const DEV_QR_ECC = {
+  L: { fmt: 1, row: 0 },
+  M: { fmt: 0, row: 1 }
+};
+
+/** 每版「每块纠错码字数」与「块数」（ISO/IEC 18004 表；索引 0 为占位） */
+const QR_ECC_PER_BLOCK = [
+  [-1, 7, 10, 15, 20, 26, 18, 20, 24, 30, 18],   // L：v1..v10
+  [-1, 10, 16, 26, 18, 24, 16, 18, 22, 22, 26]    // M：v1..v10
+];
+const QR_NUM_BLOCKS = [
+  [-1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 4],             // L：v1..v10
+  [-1, 1, 1, 1, 2, 2, 4, 4, 4, 5, 5]              // M：v1..v10
+];
+
+/** GF(2^8/0x11D) 上的乘法（俄罗斯农夫法） */
+function qrMul(x, y){
+  let z = 0;
+  for (let i = 7; i >= 0; i--){
+    z = (z << 1) ^ ((z >> 7) * 0x11D);
+    z ^= ((y >> i) & 1) * x;
+  }
+  return z & 0xFF;
+}
+
+/** Reed-Solomon 生成多项式（不含最高项 1） */
+function qrRsDivisor(degree){
+  const result = new Array(degree - 1).fill(0);
+  result.push(1);
+  let root = 1;
+  for (let i = 0; i < degree; i++){
+    for (let j = 0; j < degree; j++){
+      result[j] = qrMul(result[j], root);
+      if (j + 1 < degree) result[j] ^= result[j + 1];
+    }
+    root = qrMul(root, 0x02);
+  }
+  return result;
+}
+
+/** Reed-Solomon 纠错码字（多项式除法的余数） */
+function qrRsRemainder(data, divisor){
+  const result = new Array(divisor.length).fill(0);
+  for (let i = 0; i < data.length; i++){
+    const factor = data[i] ^ result.shift();
+    result.push(0);
+    for (let j = 0; j < divisor.length; j++) result[j] ^= qrMul(divisor[j], factor);
+  }
+  return result;
+}
+
+/** 该版本的「原始数据模块数」（含余数位） */
+function qrRawDataModules(ver){
+  let result = (16 * ver + 128) * ver + 64;
+  if (ver >= 2){
+    const numalign = Math.floor(ver / 7) + 2;
+    result -= (25 * numalign - 10) * numalign - 55;
+    if (ver >= 7) result -= 36;
+  }
+  return result;
+}
+
+/** 该版本 + 该纠错等级的数据码字数 */
+function qrDataCodewords(ver, ecc){
+  const row = DEV_QR_ECC[ecc].row;
+  return Math.floor(qrRawDataModules(ver) / 8)
+       - QR_ECC_PER_BLOCK[row][ver] * QR_NUM_BLOCKS[row][ver];
+}
+
+/** 校正图形中心坐标（升序） */
+function qrAlignPositions(ver){
+  if (ver === 1) return [];
+  const numalign = Math.floor(ver / 7) + 2;
+  const step = Math.floor((ver * 8 + numalign * 3 + 5) / (numalign * 4 - 4)) * 2;
+  const result = [];
+  for (let i = 0; i < numalign - 1; i++) result.push(ver * 4 + 17 - 7 - i * step);
+  result.push(6);
+  result.reverse();
+  return result;
+}
+
+/** 该掩模下 (x,y) 是否被翻转（8 种掩模，ISO/IEC 18004 表 9） */
+function qrMaskBit(mask, x, y){
+  switch (mask){
+    case 0: return (x + y) % 2 === 0;
+    case 1: return y % 2 === 0;
+    case 2: return x % 3 === 0;
+    case 3: return (x + y) % 3 === 0;
+    case 4: return (Math.floor(x / 3) + Math.floor(y / 2)) % 2 === 0;
+    case 5: return (x * y) % 2 + (x * y) % 3 === 0;
+    case 6: return ((x * y) % 2 + (x * y) % 3) % 2 === 0;
+    default: return ((x + y) % 2 + (x * y) % 3) % 2 === 0;
+  }
+}
+
+/** 格式信息（15 bit：2 bit 等级 + 3 bit 掩模 + BCH(15,5) + 掩码 0x5412） */
+function qrFormatBits(ecc, mask){
+  const data = (DEV_QR_ECC[ecc].fmt << 3) | mask;
+  let rem = data;
+  for (let i = 0; i < 10; i++) rem = (rem << 1) ^ ((rem >> 9) * 0x537);
+  return ((data << 10) | rem) ^ 0x5412;
+}
+
+/** 版本信息（18 bit：6 bit 版本 + BCH(18,6) + 掩码 0x1F25；仅 v7+ 用） */
+function qrVersionBits(ver){
+  let rem = ver;
+  for (let i = 0; i < 12; i++) rem = (rem << 1) ^ ((rem >> 11) * 0x1F25);
+  return (ver << 12) | rem;
+}
+
+/** 取某数的第 i 位（0 = 最低位） */
+function qrBit(x, i){
+  return ((x >> i) & 1) !== 0;
+}
+
+/** 惩罚分：记录最近 7 段同色连续段的长度（0 号为最新） */
+function qrFinderAddHistory(runLength, hist, size){
+  if (hist[0] === 0) runLength += size;      // 行首补一段浅色边框
+  hist.unshift(runLength);
+  if (hist.length > 7) hist.pop();
+}
+
+/** 惩罚分：数 1:1:3:1:1 的「类定位图形」模式（0~2 个） */
+function qrFinderCountPatterns(hist){
+  const n = hist[1];
+  const core = n > 0 && hist[2] === n && hist[4] === n && hist[5] === n && hist[3] === n * 3;
+  return (core && hist[0] >= n * 4 && hist[6] >= n ? 1 : 0)
+       + (core && hist[6] >= n * 4 && hist[0] >= n ? 1 : 0);
+}
+
+/** 惩罚分：行/列结束时结算（末段补浅色边框） */
+function qrFinderTerminateAndCount(curColor, curLen, hist, size){
+  let len = curLen;
+  if (curColor){                                  // 末段是深色 → 先记一段
+    qrFinderAddHistory(len, hist, size);
+    len = 0;
+  }
+  len += size;                                    // 行尾补一段浅色边框
+  qrFinderAddHistory(len, hist, size);
+  return qrFinderCountPatterns(hist);
+}
+
+/** 惩罚分（N1 连续同色 / N3 类定位图形 / N2 2×2 / N4 明暗平衡） */
+function qrPenaltyScore(m, size){
+  let result = 0;
+  for (let y = 0; y < size; y++){                // 行
+    let runColor = false, runLen = 0;
+    const hist = [0, 0, 0, 0, 0, 0, 0];
+    for (let x = 0; x < size; x++){
+      if (m[y][x] === runColor){
+        runLen++;
+        if (runLen === 5) result += 3;
+        else if (runLen > 5) result += 1;
+      } else {
+        qrFinderAddHistory(runLen, hist, size);
+        if (!runColor) result += qrFinderCountPatterns(hist) * 40;
+        runColor = m[y][x];
+        runLen = 1;
+      }
+    }
+    result += qrFinderTerminateAndCount(runColor, runLen, hist, size) * 40;
+  }
+  for (let x = 0; x < size; x++){                // 列
+    let runColor = false, runLen = 0;
+    const hist = [0, 0, 0, 0, 0, 0, 0];
+    for (let y = 0; y < size; y++){
+      if (m[y][x] === runColor){
+        runLen++;
+        if (runLen === 5) result += 3;
+        else if (runLen > 5) result += 1;
+      } else {
+        qrFinderAddHistory(runLen, hist, size);
+        if (!runColor) result += qrFinderCountPatterns(hist) * 40;
+        runColor = m[y][x];
+        runLen = 1;
+      }
+    }
+    result += qrFinderTerminateAndCount(runColor, runLen, hist, size) * 40;
+  }
+  for (let y = 0; y < size - 1; y++){             // 2×2 同色块
+    for (let x = 0; x < size - 1; x++){
+      if (m[y][x] === m[y][x + 1] && m[y][x] === m[y + 1][x] && m[y][x] === m[y + 1][x + 1]) result += 3;
+    }
+  }
+  let dark = 0;                                   // 明暗平衡
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) if (m[y][x]) dark++;
+  const total = size * size;
+  const k = Math.ceil(Math.abs(dark * 20 - total * 10) / total) - 1;
+  result += k * 10;
+  return result;
+}
+
+/** 文本 → 二维码矩阵（字节模式 / UTF-8）。
+ *  opts: { ecc: "L"|"M" }（默认 L）
+ *  返回: { ok:true, size, version, ecc, mask, modules:[[0|1],…] } / { ok:false, err } */
+function devQrEncode(text, opts){
+  const o = opts || {};
+  const ecc = (o.ecc === "M") ? "M" : "L";
+  const s = String(text == null ? "" : text);
+  if (s.length === 0) return { ok: false, err: DEV_QR_EMPTY_ERR };
+  const bytes = devUtf8Bytes(s);
+  if (!bytes.length) return { ok: false, err: DEV_QR_EMPTY_ERR };
+  // —— 选版本（最小能装下的那个；装不下 → 如实报错，不截断）
+  let version = 0, ccbits = 8;
+  for (let v = 1; v <= DEV_QR_MAX_VERSION; v++){
+    const bits = (v <= 9) ? 8 : 16;            // 字节模式的字符计数位宽
+    if (bytes.length >= (1 << bits)) continue;  // 字符数装不下长度字段
+    if (4 + bits + bytes.length * 8 <= qrDataCodewords(v, ecc) * 8){
+      version = v; ccbits = bits; break;
+    }
+  }
+  if (!version) return { ok: false, err: DEV_QR_ERR };
+  // —— 位流：模式(0100) + 字符计数 + 数据字节
+  const bb = [];
+  const push = (val, n) => { for (let i = n - 1; i >= 0; i--) bb.push((val >> i) & 1); };
+  push(0x4, 4);
+  push(bytes.length, ccbits);
+  for (let i = 0; i < bytes.length; i++) push(bytes[i], 8);
+  const capBits = qrDataCodewords(version, ecc) * 8;
+  push(0, Math.min(4, capBits - bb.length));   // 终止符
+  while (bb.length % 8 !== 0) bb.push(0);       // 补齐到字节
+  for (let i = 0; bb.length < capBits; i++) push(i % 2 === 0 ? 0xEC : 0x11, 8);
+  const data = new Array(bb.length / 8).fill(0);
+  for (let i = 0; i < bb.length; i++) data[i >> 3] |= bb[i] << (7 - (i & 7));
+  // —— 分块 + RS 纠错 + 交错
+  const row = DEV_QR_ECC[ecc].row;
+  const numBlocks = QR_NUM_BLOCKS[row][version];
+  const blockEccLen = QR_ECC_PER_BLOCK[row][version];
+  const rawCodewords = Math.floor(qrRawDataModules(version) / 8);
+  const numShortBlocks = numBlocks - rawCodewords % numBlocks;
+  const shortBlockLen = Math.floor(rawCodewords / numBlocks);
+  const rsdiv = qrRsDivisor(blockEccLen);
+  const blocks = [];
+  let k = 0;
+  for (let i = 0; i < numBlocks; i++){
+    const datLen = shortBlockLen - blockEccLen + (i < numShortBlocks ? 0 : 1);
+    const dat = data.slice(k, k + datLen);
+    k += dat.length;
+    const eccBytes = qrRsRemainder(dat, rsdiv);
+    if (i < numShortBlocks) dat.push(0);        // 短块的占位字节
+    blocks.push(dat.concat(eccBytes));
+  }
+  const all = [];
+  for (let i = 0; i < blocks[0].length; i++){
+    for (let j = 0; j < blocks.length; j++){
+      if (i !== shortBlockLen - blockEccLen || j >= numShortBlocks) all.push(blocks[j][i]);
+    }
+  }
+  // —— 画模块
+  const size = version * 4 + 17;
+  const m = [], fn = [];
+  for (let y = 0; y < size; y++){
+    m.push(new Array(size).fill(false));
+    fn.push(new Array(size).fill(false));
+  }
+  const setFn = (x, y, dark) => {
+    if (x < 0 || y < 0 || x >= size || y >= size) return;
+    m[y][x] = dark; fn[y][x] = true;
+  };
+  const drawFormat = (mask) => {
+    const bits = qrFormatBits(ecc, mask);
+    for (let i = 0; i < 6; i++) setFn(8, i, qrBit(bits, i));
+    setFn(8, 7, qrBit(bits, 6));
+    setFn(8, 8, qrBit(bits, 7));
+    setFn(7, 8, qrBit(bits, 8));
+    for (let i = 9; i < 15; i++) setFn(14 - i, 8, qrBit(bits, i));
+    for (let i = 0; i < 8; i++) setFn(size - 1 - i, 8, qrBit(bits, i));
+    for (let i = 8; i < 15; i++) setFn(8, size - 15 + i, qrBit(bits, i));
+    setFn(8, size - 8, true);                   // 恒为深色的固定模块
+  };
+  for (let i = 0; i < size; i++){               // 定时图形
+    setFn(6, i, i % 2 === 0);
+    setFn(i, 6, i % 2 === 0);
+  }
+  const finder = (x, y) => {                    // 定位图形（含分隔符）
+    for (let dy = -4; dy <= 4; dy++){
+      for (let dx = -4; dx <= 4; dx++){
+        const xx = x + dx, yy = y + dy;
+        if (xx >= 0 && yy >= 0 && xx < size && yy < size){
+          const d = Math.max(Math.abs(dx), Math.abs(dy));
+          setFn(xx, yy, d !== 2 && d !== 4);
+        }
+      }
+    }
+  };
+  finder(3, 3); finder(size - 4, 3); finder(3, size - 4);
+  const apos = qrAlignPositions(version);       // 校正图形
+  const na = apos.length;
+  for (let i = 0; i < na; i++){
+    for (let j = 0; j < na; j++){
+      if ((i === 0 && j === 0) || (i === 0 && j === na - 1) || (i === na - 1 && j === 0)) continue;
+      for (let dy = -2; dy <= 2; dy++){
+        for (let dx = -2; dx <= 2; dx++){
+          const d = Math.max(Math.abs(dx), Math.abs(dy));
+          setFn(apos[i] + dx, apos[j] + dy, d !== 1);
+        }
+      }
+    }
+  }
+  drawFormat(0);                                // 占位（数据区要避开）
+  if (version >= 7){                            // 版本信息
+    const bits = qrVersionBits(version);
+    for (let i = 0; i < 18; i++){
+      const bit = qrBit(bits, i);
+      const a = size - 11 + i % 3, b = Math.floor(i / 3);
+      setFn(a, b, bit);
+      setFn(b, a, bit);
+    }
+  }
+  let i2 = 0;                                   // 数据码字（之字形）
+  for (let r = size - 1; r > 0; r -= 2){
+    let right = r;
+    if (right <= 6) right -= 1;
+    for (let vert = 0; vert < size; vert++){
+      for (let j = 0; j < 2; j++){
+        const x = right - j;
+        const upward = ((right + 1) & 2) === 0;
+        const y = upward ? (size - 1 - vert) : vert;
+        if (!fn[y][x] && i2 < all.length * 8){
+          m[y][x] = qrBit(all[i2 >> 3], 7 - (i2 & 7));
+          i2++;
+        }
+      }
+    }
+  }
+  const applyMask = (mask) => {
+    for (let y = 0; y < size; y++){
+      for (let x = 0; x < size; x++){
+        if (!fn[y][x] && qrMaskBit(mask, x, y)) m[y][x] = !m[y][x];
+      }
+    }
+  };
+  let best = 0, bestScore = Infinity;           // 8 种掩模全试，选惩罚分最低
+  for (let i3 = 0; i3 < 8; i3++){
+    applyMask(i3);
+    drawFormat(i3);
+    const sc = qrPenaltyScore(m, size);
+    if (sc < bestScore){ bestScore = sc; best = i3; }
+    applyMask(i3);                              // 撤销（异或两次 = 还原）
+  }
+  applyMask(best);
+  drawFormat(best);
+  const modules = [];
+  for (let y = 0; y < size; y++){
+    const rowOut = new Array(size);
+    for (let x = 0; x < size; x++) rowOut[x] = m[y][x] ? 1 : 0;
+    modules.push(rowOut);
+  }
+  return { ok: true, size: size, version: version, ecc: ecc, mask: best, modules: modules };
+}
+
 module.exports = {
   TOOL: TOOL,
   CATS: CATS,
@@ -1756,5 +2187,11 @@ module.exports = {
   devHslToRgb: devHslToRgb,
   devColorParse: devColorParse,
   devColorComplement: devColorComplement,
-  devColorNearestBead: devColorNearestBead
+  devColorNearestBead: devColorNearestBead,
+  DEV_QR_MAX_VERSION: DEV_QR_MAX_VERSION,
+  DEV_QR_CAPACITY: DEV_QR_CAPACITY,
+  DEV_QR_QUIET: DEV_QR_QUIET,
+  DEV_QR_EXPORT_CELL: DEV_QR_EXPORT_CELL,
+  devQrLayout: devQrLayout,
+  devQrEncode: devQrEncode
 };
