@@ -1,0 +1,72 @@
+<!-- P8 百宝箱 · 拼图页（九宫格切图 / 长图拼接） -->
+<view class="page">
+  <!-- 空态 -->
+  <view class="card" wx:if="{{mode === 'grid' && !hasImg}}">
+    <view class="empty">
+      <view class="empty-big">⊞</view>
+      <view class="empty-title">{{L.img.pickOne}}</view>
+      <view class="btn-primary" bindtap="onPick">{{L.img.pickOne}}</view>
+    </view>
+  </view>
+
+  <view class="card" wx:if="{{mode === 'stitch' && !imgs.length}}">
+    <view class="empty">
+      <view class="empty-big">⇕</view>
+      <view class="empty-title">{{L.img.pickMany}}</view>
+      <view class="hint center">{{L.img.manyHint}}</view>
+      <view class="btn-primary" bindtap="onPick">{{L.img.pickMany}}</view>
+    </view>
+  </view>
+
+  <block wx:if="{{mode === 'grid' && hasImg}}">
+    <view class="card">
+      <canvas type="2d" id="cv" class="cv" style="width:{{canvasW}}px;height:{{canvasH}}px;"></canvas>
+    </view>
+    <view class="card">
+      <view class="row">
+        <view class="label">{{L.collage.splitLabel}}</view>
+        <view class="seg">
+          <view class="seg-item {{cols === v ? 'on' : ''}}" wx:for="{{colOpts}}" wx:key="*this"
+                data-v="{{item}}" bindtap="onCols">{{item}}×{{item}}</view>
+        </view>
+      </view>
+      <view class="hint">{{L.collage.splitHint}}</view>
+      <view class="btn-primary" bindtap="onExport">{{L.img.export}}</view>
+    </view>
+  </block>
+
+  <block wx:if="{{mode === 'stitch' && imgs.length}}">
+    <view class="card">
+      <canvas type="2d" id="cv" class="cv" style="width:{{canvasW}}px;height:{{canvasH}}px;"></canvas>
+    </view>
+    <view class="meta">{{countText}}</view>
+    <view class="card">
+      <view class="thumb" wx:for="{{imgs}}" wx:key="path">
+        <view class="thumb-main">
+          <view class="thumb-name">{{index + 1}}. {{item.path}}</view>
+          <view class="thumb-sub">{{item.w}}×{{item.h}}</view>
+        </view>
+        <view class="ops">
+          <view class="op-btn" data-i="{{index}}" data-dir="up" bindtap="onMove">↑</view>
+          <view class="op-btn" data-i="{{index}}" data-dir="down" bindtap="onMove">↓</view>
+          <view class="op-btn danger" data-i="{{index}}" bindtap="onRemove">✕</view>
+        </view>
+      </view>
+    </view>
+    <view class="card">
+      <view class="row">
+        <view class="label">{{L.collage.gapLabel}}</view>
+        <view class="seg">
+          <view class="seg-item {{gapPx === v ? 'on' : ''}}" wx:for="{{gapOpts}}" wx:key="*this"
+                data-v="{{item}}" bindtap="onGap">{{item}}px</view>
+        </view>
+      </view>
+      <view class="row">
+        <view class="label">{{L.collage.widthLabel}}</view>
+        <input class="input" type="number" value="{{stitchWidth}}" bindinput="onStitchWidth" />
+      </view>
+      <view class="hint">{{L.collage.widthHint}}</view>
+      <view class="btn-primary" bindtap="onExport">{{L.img.export}}</view>
+    </view>
+  </block>
+</view>

@@ -16,6 +16,7 @@ const core = require("../../utils/core.js");
 const storage = require("../../utils/storage.js");
 const fmt = require("../../utils/format.js");
 const i18n = require("../../i18n/index.js");
+const kit = require("../../utils/kit.js");
 
 Page({
   data: {
@@ -56,6 +57,8 @@ Page({
         desc: txt.desc,
         planned: planned,
         isDefault: !planned && t.id === def,
+        /** 是否可设为默认工具（百宝箱不可 → 见下方注释）。 */
+        defaultable: true,
         enterLabel: L.enter,
         setLabel: L.setDefault,
         cancelLabel: L.cancelDefault,
@@ -64,12 +67,47 @@ Page({
         plannedDesc: L.plannedDesc
       };
     });
+    // —— 百宝箱（第三个工具）——
+    // ⚠️ **不进 `core.TOOLS`**：A2 断言钉死 `utils/core.js` 是 `prototype/core.js` 的**逐字节副本**
+    //   （老 H5 原型与另一会话并发改动中 → 动 L1 就要连老原型一起动 → 冲突）。
+    //   → 百宝箱的工具描述由 `utils/kit.js` 导出，工具箱页**合并渲染**这一张卡。
+    // ⚠️ **不可设为默认**（`kit.TOOL.defaultable === false`）：
+    //   默认工具 = 冷启动直达某个工具；百宝箱是**目录**，而落点规则在 `app.js` 里
+    //   （硬编码「已设默认 → /pages/home/index」）→ 让它当默认会**落到别的工具** = 界面说谎。
+    {
+      const kt = kit.TOOL;
+      // ⚠️ **取值写法要跟 `utils/format.js` 的 `B.toolExpiry.name` 同一形状**：
+      //   先 `B = i18n.ns("builtin")` 绑命名空间，再 `B.toolKit.name` 取**对象键 → 叶子键**。
+      //   若写成 `const kTxt = i18n.ns("builtin").toolKit;` 再 `kTxt.name`，
+      //   i18n 作用域断言会把 `kTxt` 当成「绑在 builtin 上的变量」→ 查 `builtin.name` → 假红。
+      const B = i18n.ns("builtin");
+      cards.push({
+        id: kt.id,
+        name: B.toolKit.name,
+        desc: B.toolKit.desc,
+        planned: false,
+        isDefault: false,
+        defaultable: !!kt.defaultable,
+        enterLabel: L.enter,
+        setLabel: L.setDefault,
+        cancelLabel: L.cancelDefault,
+        defaultLabel: L.defaultBadge,
+        plannedLabel: L.plannedBadge,
+        plannedDesc: L.plannedDesc
+      });
+    }
     this.setData({ loading: false, cards: cards, defaultId: def || "" });
   },
 
   /** 进入工具（`reLaunch` —— 不是 `switchTab`）。 */
   onEnter(e){
     const id = e.currentTarget.dataset.id;
+    // ⚠️ **百宝箱单独走 `navigateTo`**：它有自己的页面栈（目录 → 工具页），
+    //   `reLaunch` 会把栈清掉 → 从工具页返回时回不到目录页。
+    if (id === kit.TOOL.id){
+      wx.navigateTo({ url: kit.TOOL.page });
+      return;
+    }
     const t = core.findTool(id);
     if (!t || t.status !== "live") return;         // 占位工具不可点
     wx.reLaunch({ url: "/pages/home/index" });
@@ -78,6 +116,7 @@ Page({
   /** 设为默认工具（落盘；成功才提示）。 */
   onSetDefault(e){
     const id = e.currentTarget.dataset.id;
+    if (id === kit.TOOL.id) return;                 // 百宝箱不可设为默认
     const t = core.findTool(id);
     if (!t || t.status !== "live") return;
     const self = this;

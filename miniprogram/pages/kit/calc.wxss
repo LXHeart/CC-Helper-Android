@@ -1,0 +1,25 @@
+/* P8 百宝箱 · 计算页 */
+.row{ display:flex; align-items:center; justify-content:space-between; padding:20rpx 0; }
+.label{ font-size:28rpx; color:#3E5148; flex:0 0 auto; margin-right:24rpx; }
+/* ⚠️ **热区 ≥ 44×44**（PRD DoD 39 / §8.2）：输入框**显式声明** `height:88rpx` ——
+ *    不声明的话渲染高度只有「字号 + 内边距」≈29px，而闸门只查**声明值**（查不到 → 假绿）。
+ *    与录入页 `.num-in{height:88rpx}`（pages/add/index.wxss）同一口径。 */
+.input{
+  flex:1; height:88rpx; text-align:right; font-size:30rpx; color:#1F2D26;
+  padding:0 20rpx; border:2rpx solid #789686; border-radius:16rpx; background:#FFFFFF;
+}
+.pick{
+  flex:1; height:88rpx; text-align:right; font-size:30rpx; color:#1F2D26;
+  padding:0 20rpx; border:2rpx solid #789686; border-radius:16rpx; background:#FFFFFF;
+}
+
+.res{ margin-top:24rpx; padding:32rpx; border-radius:24rpx; background:#E8F2EC; text-align:center; }
+.res.flat{ background:#FFFFFF; border:2rpx solid #EEF2EF; }
+.res-v{ font-size:64rpx; font-weight:700; color:#2F7350; line-height:1.2; }
+.res-v2{ font-size:36rpx; font-weight:600; color:#1F2D26; }
+.res-k{ font-size:24rpx; color:#5E6E65; margin-top:10rpx; }
+
+.hint{ font-size:24rpx; color:#5E6E65; margin-top:20rpx; }
+.empty{ padding:48rpx 0; text-align:center; font-size:28rpx; color:#5E6E65; }
+.ops{ display:flex; margin-top:24rpx; }
+.ops .btn-ghost{ flex:1; margin-left:20rpx; }

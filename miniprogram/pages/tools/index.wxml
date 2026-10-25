@@ -27,8 +27,9 @@
         </block>
         <block wx:else>
           <view class="btn-primary" bindtap="onEnter" data-id="{{item.id}}">{{item.enterLabel}}</view>
-          <view class="btn-ghost op" wx:if="{{!item.isDefault}}" bindtap="onSetDefault" data-id="{{item.id}}">{{item.setLabel}}</view>
-          <view class="btn-ghost op" wx:else bindtap="onCancelDefault" data-id="{{item.id}}">{{item.cancelLabel}}</view>
+          <!-- ⚠️ 百宝箱**不可设为默认**（落点规则不支持）→ 不给这个按钮（一个点了没反应的按钮 = 用户眼中的故障） -->
+          <view class="btn-ghost op" wx:if="{{item.defaultable && !item.isDefault}}" bindtap="onSetDefault" data-id="{{item.id}}">{{item.setLabel}}</view>
+          <view class="btn-ghost op" wx:elif="{{item.defaultable}}" bindtap="onCancelDefault" data-id="{{item.id}}">{{item.cancelLabel}}</view>
         </block>
       </view>
     </view>

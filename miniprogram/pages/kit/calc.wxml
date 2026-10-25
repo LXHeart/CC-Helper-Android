@@ -1,0 +1,108 @@
+<!-- P8 百宝箱 · 计算页（单位换算 / 日期间隔 / 选择困难 / BMI） -->
+<view class="page">
+
+  <!-- ============ 单位换算 ============ -->
+  <block wx:if="{{mode === 'unit'}}">
+    <view class="card">
+      <view class="row">
+        <view class="label">{{L.calc.catLabel}}</view>
+        <picker class="pick" mode="selector" range="{{unitCatNames}}" value="{{unitCatIdx}}"
+                bindchange="onUnitCat">{{unitCatNames[unitCatIdx]}}</picker>
+      </view>
+      <view class="row">
+        <view class="label">{{L.calc.valueLabel}}</view>
+        <input class="input" type="digit" value="{{unitValue}}" bindinput="onUnitValue" />
+      </view>
+      <view class="row">
+        <view class="label">{{L.calc.fromLabel}}</view>
+        <picker class="pick" mode="selector" range="{{fromList}}" value="{{fromIdx}}"
+                bindchange="onFrom">{{fromList[fromIdx]}}</picker>
+      </view>
+      <view class="row">
+        <view class="label">{{L.calc.toLabel}}</view>
+        <picker class="pick" mode="selector" range="{{toList}}" value="{{toIdx}}"
+                bindchange="onTo">{{toList[toIdx]}}</picker>
+      </view>
+      <view class="res">
+        <view class="res-v">{{unitResult}}</view>
+        <view class="res-k">{{unitResultName}}</view>
+      </view>
+      <view class="hint">{{L.calc.noFxNote}}</view>
+    </view>
+  </block>
+
+  <!-- ============ 日期间隔 ============ -->
+  <block wx:if="{{mode === 'datediff'}}">
+    <view class="card">
+      <view class="row">
+        <view class="label">{{L.calc.startLabel}}</view>
+        <picker class="pick" mode="date" value="{{start}}" bindchange="onStart">{{start}}</picker>
+      </view>
+      <view class="row">
+        <view class="label">{{L.calc.endLabel}}</view>
+        <picker class="pick" mode="date" value="{{end}}" bindchange="onEnd">{{end}}</picker>
+      </view>
+      <view class="res">
+        <view class="res-v">{{days}} {{L.calc.daysUnit}}</view>
+        <view class="res-k">{{L.calc.daysCaption}}</view>
+      </view>
+      <view class="res flat">
+        <view class="res-v2">{{workdays}} {{L.calc.workdaysUnit}}</view>
+        <view class="res-k">{{L.calc.workdaysCaption}}</view>
+      </view>
+    </view>
+    <view class="card">
+      <view class="row">
+        <view class="label">{{L.calc.birthdayLabel}}</view>
+        <picker class="pick" mode="date" value="{{birthday}}" bindchange="onBirthday">{{birthday}}</picker>
+      </view>
+      <view class="hint" wx:if="{{daysToBday}}">{{bdayCaption}}</view>
+    </view>
+  </block>
+
+  <!-- ============ 选择困难 ============ -->
+  <block wx:if="{{mode === 'choose'}}">
+    <view class="card">
+      <view class="label">{{L.calc.candidatesLabel}}</view>
+      <input class="input" placeholder="{{L.calc.candidatesPlaceholder}}" value="{{candText}}"
+             bindinput="onCandText" maxlength="200" />
+      <view class="empty" wx:if="{{!picked}}">{{L.calc.candidatesEmpty}}</view>
+      <block wx:else>
+        <view class="res">
+          <view class="res-v">{{picked}}</view>
+          <view class="res-k">{{pickIndex}}</view>
+        </view>
+        <view class="ops">
+          <view class="btn-ghost" bindtap="onRepick">{{L.calc.repick}}</view>
+          <view class="btn-ghost" bindtap="onCopy">{{L.calc.copy}}</view>
+        </view>
+      </block>
+    </view>
+  </block>
+
+  <!-- ============ BMI ============ -->
+  <block wx:if="{{mode === 'bmi'}}">
+    <view class="card">
+      <view class="row">
+        <view class="label">{{L.calc.kgLabel}}</view>
+        <input class="input" type="digit" value="{{kg}}" bindinput="onKg" />
+      </view>
+      <view class="row">
+        <view class="label">{{L.calc.cmLabel}}</view>
+        <input class="input" type="digit" value="{{cm}}" bindinput="onCm" />
+      </view>
+      <view class="err" wx:if="{{bmiInvalid}}">{{bmiInvalid}}</view>
+      <block wx:else>
+        <view class="res">
+          <view class="res-v">{{bmi}}</view>
+          <view class="res-k">{{L.calc.bmiTitle}}</view>
+        </view>
+        <view class="res flat">
+          <view class="res-v2">{{levelName}}</view>
+          <view class="res-k">{{levelRange}}（{{L.bmiStandard}}）</view>
+        </view>
+        <view class="hint">{{L.bmiWaistNote}}</view>
+      </block>
+    </view>
+  </block>
+</view>

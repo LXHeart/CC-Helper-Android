@@ -35,7 +35,168 @@ var DICT = {
     catCos: "化妆品",
     catFood: "食品",
     catMed: "药品",
-    unclassified: "未分类"
+    unclassified: "未分类",
+    /* ⚠️ **百宝箱的工具名不进 `core.TOOLS`**（KIT-B1：目录项 ≠ 工具注册项）→ 展示名放这里。 */
+    toolKit: { name: "百宝箱", desc: "一堆用得上的小工具，搜一下就能找到" }
+  },
+
+  /* ---------------- 百宝箱 · 目录页 ---------------- */
+  kit: {
+    title: "百宝箱",
+    hint: "搜一下，或者按分类挑",
+    searchPlaceholder: "搜工具，如：压缩 / 换算 / 切图",
+    catAll: "全部",
+    cats: {
+      image: "图片",
+      collage: "拼图",
+      calc: "计算",
+      other: "其他"
+    },
+    recommendTitle: "推荐",
+    listTitle: "全部工具",
+    emptyTitle: "没找到",
+    emptyAction: "清空搜索",
+    emptyAll: "看全部工具",
+    plannedBadge: "开发中",
+    plannedToast: "{name} 正在开发中",
+    /** 目录项：`kw` = 搜索关键词（也走 i18n → 逻辑层零中文）。 */
+    items: {
+      compress:  { name: "图片压缩",   desc: "压到你要的大小",   kw: ["压缩", "压", "体积", "大小"] },
+      resize:    { name: "尺寸格式",   desc: "改宽高与输出格式", kw: ["尺寸", "宽高", "格式", "证件照", "一寸", "二寸"] },
+      watermark: { name: "加水印",     desc: "给证件和材料加用途水印", kw: ["水印", "文字水印", "证件", "用途"] },
+      grid:      { name: "九宫格切图", desc: "一键切朋友圈九宫格", kw: ["切图", "九宫格", "切分", "朋友圈"] },
+      stitch:    { name: "长图拼接",   desc: "聊天记录拼成一张长图", kw: ["拼接", "长图", "合并", "截图", "聊天记录"] },
+      unit:      { name: "单位换算",   desc: "长度面积体积温度",   kw: ["换算", "单位", "米", "厘米", "斤", "公斤"] },
+      datediff:  { name: "日期间隔",   desc: "差多少天 / 工作日",  kw: ["日期", "间隔", "天数", "工作日", "倒计时", "差多少"] },
+      choose:    { name: "选择困难",   desc: "纠结就让它替您选",   kw: ["选择", "纠结", "决定", "随机", "帮我选"] },
+      bmi:       { name: "BMI",        desc: "体重指数与中国标准分级", kw: ["bmi", "体重", "身高", "肥胖", "超重", "胖瘦"] },
+      qr:        { name: "二维码生成", desc: "文本一键生成二维码", kw: ["二维码", "qr", "条码", "链接"] }
+    },
+    /* 单位名（逻辑层只有倍率） */
+    unitCats: {
+      length: "长度",
+      weight: "重量",
+      area: "面积",
+      volume: "体积",
+      storage: "存储",
+      time: "时间"
+    },
+    units: {
+      length:  { mm: "毫米", cm: "厘米", m: "米", km: "千米", in: "英寸", ft: "英尺", li: "市尺", chi: "市寸" },
+      weight:  { g: "克", kg: "千克", t: "吨", jin: "斤", liang: "两", lb: "磅", oz: "盎司" },
+      area:    { mm2: "平方毫米", cm2: "平方厘米", m2: "平方米", km2: "平方千米", mu: "亩", ft2: "平方英尺" },
+      volume:  { ml: "毫升", l: "升", m3: "立方米", gal: "加仑", cup: "杯" },
+      storage: { b: "字节", kb: "KB", mb: "MB", gb: "GB", tb: "TB" },
+      time:    { ms: "毫秒", s: "秒", min: "分钟", h: "小时", d: "天", wk: "周" }
+    },
+    /* 常用尺寸预设名 */
+    sizePresets: {
+      p1: "一寸照", p2: "二寸照", av: "头像", wall: "手机壁纸"
+    },
+    /* BMI 分级（WS/T 428-2013 中国成人标准） */
+    bmiLevels: {
+      light: "体重过轻",
+      normal: "正常",
+      heavy: "超重",
+      obese: "肥胖"
+    },
+    bmiStandard: "中国成人标准 WS/T 428-2013",
+    bmiWaistNote: "腰围标准（男 ≥ 90cm / 女 ≥ 85cm 为中心型肥胖）一期未做。",
+
+    /* —— 计算类 —— */
+    calc: {
+      catLabel: "类别",
+      valueLabel: "数值",
+      fromLabel: "从",
+      toLabel: "到",
+      noFxNote: "换算表在本地常量表里；一期不含汇率（汇率要联网）。",
+      startLabel: "开始",
+      endLabel: "结束",
+      daysUnit: "天",
+      daysCaption: "相差自然日（结束日 − 开始日，不含开始日、含结束日）",
+      workdaysUnit: "个工作日",
+      workdaysCaption: "只算周一~周五，不含法定节假日",
+      birthdayLabel: "生日",
+      birthdayCaption: "距离生日还有 {n} 天",
+      invalidDate: "日期不合法。",
+      candidatesLabel: "候选项",
+      candidatesPlaceholder: "用空格或逗号分开",
+      candidatesEmpty: "先加几个选项吧（最多 20 个）。",
+      pickIndex: "{i} / {n} · 种子 {seed}（同种子同结果）",
+      repick: "换一个",
+      copy: "复制结果",
+      copied: "已复制",
+      copyFailed: "复制失败",
+      copyUnsupported: "当前环境不支持剪贴板",
+      kgLabel: "体重(kg)",
+      cmLabel: "身高(cm)",
+      bmiTitle: "BMI 体重指数",
+      bmiInvalid: "身高需在 {min}–{max} cm 之间。"
+    },
+
+    /* —— 图片类 —— */
+    img: {
+      pickOne: "选择一张图片",
+      pickMany: "选择多张图片（最多 20 张）",
+      pickHint: "原型里选本机图片；真机走系统选择器（不申请相册读取权限）",
+      manyHint: "典型场景：把聊天记录、订单截图拼成一张长图",
+      original: "原图：{w} × {h} px",
+      shrunk: "（长边超 {max}，已按比例降采样）",
+      targetLabel: "目标大小",
+      kbUnit: "KB",
+      tryCompress: "试压一次",
+      compressHint: "最多迭代 {n} 次；压不到就如实告诉你最接近多少。",
+      compressActual: "实测：{actual} KB / 目标 {target} KB",
+      compressOk: "✓ 已压到目标以内",
+      compressFail: "✗ 压不到 {target} KB",
+      compressClosest: "最接近 {actual} KB。建议：把长边从 {w} 调到 {w2} px 左右，或裁掉多余画面。",
+      compressTries: "迭代 {n} 次（已按 JPG 输出，降画质也压不动了）。",
+      widthLabel: "宽(px)",
+      heightLabel: "高(px)",
+      fmtLabel: "输出格式",
+      presetsLabel: "常用尺寸",
+      keepLabel: "保持比例",
+      keepOn: "开",
+      keepOff: "关",
+      jpgAlphaNote: "输出为 JPG 时透明区域会自动填白（否则会变黑）。",
+      watermarkText: "水印文字",
+      posLabel: "位置",
+      opacityLabel: "透明度",
+      sizeLabel: "字号",
+      opacityUnit: "%",
+      sizeUnit: "%（相对图宽）",
+      tileNote: "位置选「平铺」时会错位排布，不呆板对齐。",
+      save: "保存到相册",
+      export: "导出图片",
+      chainNote: "处理链路：选图 → 解码（必要时降采样）→ 变换 → 体积控制 → 预览 → 导出。",
+      noOutNote: "不调用任何识别通道，图片不出网。"
+    },
+
+    /* —— 拼图类 —— */
+    collage: {
+      splitLabel: "切分",
+      splitHint: "等分切分，余数像素分给靠前的格子；预览里能看到序号。",
+      gapLabel: "间距",
+      widthLabel: "统一宽度",
+      widthHint: "等比缩放到统一宽度，不裁切、不变形。",
+      count: "共 {n} 张",
+      overflow: "图太长了，请分批拼接。",
+      moveUp: "上移",
+      moveDown: "下移",
+      remove: "删除",
+      tile: "平铺"
+    },
+
+    /* —— 通用提示 —— */
+    toast: {
+      pickFailed: "这张图片读不出来",
+      unsupported: "暂不支持这种格式",
+      saveFailed: "保存失败，请重试",
+      noPermission: "未授权相册",
+      goSetting: "去设置",
+      exportFailed: "导出失败，请重试",
+      nothingToSave: "还没有可导出的结果"
+    }
   },
 
   /* ---------------- 单位 / 剩余天数文案 ---------------- */

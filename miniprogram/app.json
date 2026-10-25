@@ -6,7 +6,11 @@
     "pages/detail/index",
     "pages/settings/index",
     "pages/category/index",
-    "pages/alert/index"
+    "pages/alert/index",
+    "pages/kit/index",
+    "pages/kit/calc",
+    "pages/kit/img",
+    "pages/kit/collage"
   ],
   "window": {
     "backgroundTextStyle": "dark",

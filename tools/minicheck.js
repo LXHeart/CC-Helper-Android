@@ -177,7 +177,7 @@ console.log("仓库根     " + ROOT + "\n");
 
 console.log("【A1 骨架齐全】");
 
-check("app.json 存在，且 pages 数组逐条等于 PRD §4.1 的 7 条路由（顺序按导航层级）", () => {
+check("app.json 存在，且 pages 数组逐条等于 PRD §4.1 的 11 条路由（顺序按导航层级）", () => {
   assert(exists("miniprogram/app.json"), "缺少 miniprogram/app.json");
   const app = JSON.parse(read("miniprogram/app.json"));
   const expected = [
@@ -187,7 +187,12 @@ check("app.json 存在，且 pages 数组逐条等于 PRD §4.1 的 7 条路由�
     "pages/detail/index",    // P3 物品详情
     "pages/settings/index",  // P4 设置
     "pages/category/index",  // P5 分类管理
-    "pages/alert/index"      // P6 提醒中心
+    "pages/alert/index",     // P6 提醒中心
+    // —— 百宝箱（第三个工具 · 不进 core.TOOLS，见 PRD §4.1 注）——
+    "pages/kit/index",       // P8 百宝箱 · 目录
+    "pages/kit/calc",        // P9 百宝箱 · 计算
+    "pages/kit/img",         // P10 百宝箱 · 图片
+    "pages/kit/collage"      // P11 百宝箱 · 拼图
   ];
   assert(Array.isArray(app.pages), "app.json 缺 pages 数组");
   assert(app.pages.length === expected.length,
@@ -195,7 +200,7 @@ check("app.json 存在，且 pages 数组逐条等于 PRD §4.1 的 7 条路由�
   for (let i = 0; i < expected.length; i++){
     assert(app.pages[i] === expected[i],
            "pages[" + i + "] 应为 " + expected[i] + "，实际 " + app.pages[i] +
-           "（顺序按导航层级：tools → home → add → detail → settings → category → alert）");
+           "（顺序按导航层级：tools → home → add → detail → settings → category → alert → kit）");
   }
 });
 
@@ -207,10 +212,12 @@ check("app.json 的路由必须与 PRD §4.1 的表格逐条一致（文档 ↔ 
   const routes = [];
   for (const line of sec.split("\n")){
     // ⚠️ **行首的 P 编号可能带粗体也可能不带**（`**P7**` / `P1`）→ 粗体标记要可选
-    const m = line.match(/^\|\s*\*{0,2}P\d\*{0,2}\s*\|[^|]*\|\s*`([^`]+)`/);
+    // ⚠️ **页号可能有两位数**（P10 / P11 —— 百宝箱的 4 个页面）→ `\d+`，不是 `\d`
+    //    （用 `\d` 时 P10 会被解析成 "P1" + 多出来的 "0" → 整行解析失败 → 路由少算）
+    const m = line.match(/^\|\s*\*{0,2}P\d+\*{0,2}\s*\|[^|]*\|\s*`([^`]+)`/);
     if (m) routes.push(m[1]);
   }
-  assert(routes.length === 7, "PRD §4.1 解析到 " + routes.length + " 条路由（应 7 条）");
+  assert(routes.length === 11, "PRD §4.1 解析到 " + routes.length + " 条路由（应 11 条）");
   const app = JSON.parse(read("miniprogram/app.json"));
   for (let i = 0; i < routes.length; i++){
     // ⚠️ **PRD 的路由带前导 `/`，app.json 的不带** → 比较时统一去掉前导斜杠
@@ -243,11 +250,12 @@ check("根 project.config.json 的 miniprogramRoot === \"miniprogram/\"", () => 
          "miniprogramRoot 应为 \"miniprogram/\"，实际 " + JSON.stringify(cfg.miniprogramRoot));
 });
 
-check("7 个页面目录 + custom-tab-bar/ 的 .js/.json/.wxml/.wxss 四件套齐全", () => {
+check("页面目录 + custom-tab-bar/ 的 .js/.json/.wxml/.wxss 四件套齐全", () => {
   const dirs = [
     "miniprogram/pages/tools", "miniprogram/pages/home", "miniprogram/pages/add",
     "miniprogram/pages/detail", "miniprogram/pages/settings", "miniprogram/pages/category",
-    "miniprogram/pages/alert", "miniprogram/custom-tab-bar"
+    "miniprogram/pages/alert", "miniprogram/pages/kit",
+    "miniprogram/custom-tab-bar"
   ];
   for (const d of dirs){
     for (const ext of ["js", "json", "wxml", "wxss"]){
@@ -875,7 +883,7 @@ check("i18n 字典覆盖：页面里引用的每个文案键都必须在字典�
       if (ns[k] && typeof ns[k] === "object"){ objKeys.add(key); walk(ns[k], key); }
     }
   })(i18n.DICT, "");
-  const NS = ["home", "add", "settings", "category", "alert", "detail", "tools", "tab", "common", "unit", "builtin"];
+  const NS = ["home", "add", "settings", "category", "alert", "detail", "tools", "tab", "common", "unit", "builtin", "kit"];
   // ⚠️ **真实命名空间清单取自 DICT 顶层键**（而不是上面那份手写 NS）：
   //   字典里还有 `toast` 等命名空间，手写清单会漏 → 判据必须按**实际字典**来认键。
   const NS_ALL = Object.keys(i18n.DICT);
@@ -1454,7 +1462,7 @@ check("可点元素热区 ≥ 44×44（=88rpx）：声明了更小高度的可�
       if (v >= HOTZONE_MIN_RPX) continue;
       for (const cls of selectorClasses(sel)){
         if (taps.has(cls)){
-          bad.add(f + " 的 ." + cls + " 声明 " + hm[3] + "rpx（= " + (v / 2) + "px）");
+          bad.add(f + " 的 ." + cls + " 声明 " + (hm[1] ? "min-height:" : "height:") + hm[2] + "rpx（= " + (v / 2) + "px）");
         }
       }
     }
@@ -3622,7 +3630,7 @@ check("语音回填：**只填空字段**不覆盖手填内容；组合期限**�
   } finally { am.dispose(); }
 });
 
-check("WXML 里的每个 `{{L.xxx}}` 必须存在于**该页面的 L 命名空间**（一次覆盖 8 个页面）", () => {
+check("WXML 里的每个 `{{L.xxx}}` 必须存在于**该页面的 L 命名空间**（一次覆盖 12 个页面）", () => {
   // ⚠️ **为什么必须是「按页面命名空间」判**，而不是「键在任意命名空间里存在」（2026-10-23 · 批次㉖）：
   //   旧口径是 `NS.some(ns => keys.has(ns + "." + key))` → **只看键在不在**，
   //   **不看这个页面用的是哪个 ns** → 详情页用 `{{L.demoBadge}}`，而 `demoBadge` 只在 **home** ns 里
@@ -3632,14 +3640,20 @@ check("WXML 里的每个 `{{L.xxx}}` 必须存在于**该页面的 L 命名空�
   const PAGES = [
     ["pages/add", "add"], ["pages/alert", "alert"], ["pages/category", "category"],
     ["pages/detail", "detail"], ["pages/home", "home"], ["pages/settings", "settings"],
-    ["pages/tools", "tools"], ["custom-tab-bar", "tab"]
+    ["pages/tools", "tools"], ["custom-tab-bar", "tab"],
+    // —— 百宝箱 4 页（r39）—— 全部绑 `kit` 命名空间。
+    // ⚠️ **百宝箱的页面不是「目录/页面名」结构**（没有 `pages/kit/calc/calc.js`，
+    //   而是 `pages/kit/calc.js`）→ 下面按「带 .js 后缀 = 直接给文件基名」处理。
+    ["pages/kit/index.js", "kit"], ["pages/kit/calc.js", "kit"],
+    ["pages/kit/img.js", "kit"], ["pages/kit/collage.js", "kit"]
   ];
   const bad = [];
   let checked = 0;
   for (const p of PAGES){
     const dir = p[0], fallback = p[1];
-    const js = read("miniprogram/" + dir + "/index.js");
-    const wxml = read("miniprogram/" + dir + "/index.wxml");
+    const base = /\.js$/.test(dir) ? dir.slice(0, -3) : dir + "/index";
+    const js = read("miniprogram/" + base + ".js");
+    const wxml = read("miniprogram/" + base + ".wxml");
     const m = /L:\s*i18n\.ns\("([^"]+)"\)/.exec(js) || /const L = i18n\.ns\("([^"]+)"\)/.exec(js);
     const ns = m ? m[1] : fallback;
     const dict = i18n.ns(ns);
@@ -5194,6 +5208,45 @@ check("r36 · 语音通道**不得填、也不得建议**分类（r36 用户明�
   const add = read("miniprogram/pages/add/index.js");
   assert(!/catSuggest|suggestCategory|categorySuggest/.test(add),
     "小程序端**不得**有「建议分类」的实现（r36 用户明确不做）");
+});
+
+/* =====================================================================================
+ * 【DoD 107】百宝箱（第三个工具）：目录项 ≠ 工具注册项 + 不可设为默认 + 占位项只提示（r39）
+ * -------------------------------------------------------------------------------------
+ * ⚠️ **为什么这三条要单独守**：它们是**结构性**约束 —— **功能跑通了也测不出来**：
+ *   ① 进 `core.TOOLS` → 工具箱页多出 10 张「点了没反应」的死卡片（目录项 ≠ 工具注册项）；
+ *   ② 当默认工具 → 冷启动**落到别的工具**（落点规则硬编码在 `app.js`）→ 界面说谎；
+ *   ③ 占位项跳页 → 点了没反应 → 用户眼中的故障。
+ * ⚠️ **热区 / i18n / 路由**那几条由本闸的通用断言覆盖（DoD 39 / A1 / A5 / 每页命名空间）。
+ * ===================================================================================== */
+check("r39 · 百宝箱：目录项与工具注册表分离 + 不可设为默认 + 占位项只提示不跳页【DoD 107】", () => {
+  const kit = require(path.join(MINI, "utils", "kit.js"));
+  const core = require(path.join(MINI, "utils", "core.js"));
+  // ① 目录项 ≠ 工具注册项：百宝箱与 10 个目录项都不得出现在 `core.TOOLS`
+  const toolIds = core.TOOLS.map(function(t){ return t.id; });
+  assert(toolIds.indexOf("kit") < 0,
+    "百宝箱不得进 core.TOOLS（A2 钉死 core.js 是 prototype/core.js 的逐字节副本）→ 工具箱页只能合并渲染一张卡；实得：" + toolIds.join(","));
+  assert(kit.KIT_ITEMS.length === 10,
+    "目录项应为 10 个（KIT-B2），实得 " + kit.KIT_ITEMS.length);
+  for (const it of kit.KIT_ITEMS){
+    assert(toolIds.indexOf(it.id) < 0,
+      "目录项「" + it.id + "」不得进 core.TOOLS（会多出一张点了没反应的死卡片）");
+  }
+  // ② 不可设为默认（默认工具 = 冷启动直达某工具，而落点规则只认 /pages/home/index）
+  assert(kit.TOOL.defaultable === false,
+    "百宝箱必须**不可**设为默认工具（落点规则硬编码在 app.js：已设默认 → /pages/home/index）");
+  const toolsWxml = read("miniprogram/pages/tools/index.wxml");
+  assert(/item\.defaultable/.test(toolsWxml),
+    "工具箱页的「设为默认 / 取消默认」按钮必须受 defaultable 门控（否则百宝箱会给出一个点了没反应的按钮）");
+  // ③ 占位项只提示、不跳页（Q-03：二维码本期不做，留占位）
+  const planned = kit.KIT_ITEMS.filter(function(i){ return i.status !== "live"; });
+  assert(planned.length === 1 && planned[0].id === "qr",
+    "占位项应恰好只有「二维码」一个（Q-03 已决：本期不做，留占位），实得 " + planned.map(function(p){ return p.id; }).join(","));
+  assert(!planned[0].route,
+    "占位项**不得**带 route（带了就可能跳到一个不存在的页面 = 界面说谎）");
+  const kitIndexJs = read("miniprogram/pages/kit/index.js");
+  assert(/status\s*!==\s*"live"/.test(kitIndexJs),
+    "目录页必须按 status 拦掉占位项（只提示、不跳页）");
 });
 
 check("r31 · 文档里的**实测规模数字**必须与实测一致（含第四闸自己的断言数）【DoD 103】", () => {

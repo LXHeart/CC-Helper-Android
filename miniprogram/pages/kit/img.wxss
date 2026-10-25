@@ -1,0 +1,40 @@
+/* P8 百宝箱 · 图片工具页 */
+.cv{ display:block; margin:0 auto; border-radius:16rpx; }
+.meta{ font-size:26rpx; color:#5E6E65; margin-top:16rpx; }
+
+.row{ display:flex; align-items:center; justify-content:space-between; padding:16rpx 0; }
+.label{ font-size:28rpx; color:#3E5148; flex:0 0 auto; margin-right:20rpx; }
+/* ⚠️ **热区 ≥ 44×44**（PRD DoD 39 / §8.2）：显式声明 `height:88rpx`（不声明 → 渲染只有 ≈29px）。 */
+.input{
+  flex:1; height:88rpx; text-align:right; font-size:30rpx; color:#1F2D26;
+  padding:0 20rpx; border:2rpx solid #789686; border-radius:16rpx; background:#FFFFFF;
+}
+.pick{
+  flex:1; height:88rpx; text-align:right; font-size:30rpx; color:#1F2D26;
+  padding:0 20rpx; border:2rpx solid #789686; border-radius:16rpx; background:#FFFFFF;
+}
+.unit{ font-size:24rpx; color:#5E6E65; margin-left:12rpx; flex:0 0 auto; }
+
+.chips{ flex:1; white-space:nowrap; }
+/* ⚠️ 此前写 `min-height:64rpx`（=32px）→ **小于 44px 热区下限**，且会覆盖全局 `.chip{min-height:88rpx}`。 */
+.chip.sm{ min-height:88rpx; padding:0 20rpx; font-size:26rpx; margin-right:12rpx; }
+
+.seg{ display:flex; flex:1; flex-wrap:nowrap; }
+.seg.wrap{ flex-wrap:wrap; }
+.seg-item{
+  min-width:88rpx; height:88rpx; line-height:88rpx; text-align:center; margin:0 8rpx;
+  border:2rpx solid #E6ECE8; border-radius:16rpx; font-size:26rpx; color:#5E6E65;
+}
+.seg-item.on{ background:#3F8265; border-color:#3F8265; color:#FFFFFF; }
+
+.res{ margin-top:24rpx; padding:24rpx; border-radius:24rpx; background:#FFFFFF; border:2rpx solid #EEF2EF; }
+.res-v2{ font-size:30rpx; font-weight:600; color:#1F2D26; }
+.ok{ font-size:30rpx; font-weight:600; color:#2E6B4E; margin-top:12rpx; }
+.bad{ font-size:30rpx; font-weight:600; color:#C0392B; margin-top:12rpx; }
+
+.hint{ font-size:24rpx; color:#5E6E65; margin-top:16rpx; }
+.hint.center{ text-align:center; }
+.empty{ padding:40rpx 0; text-align:center; }
+.empty-big{ font-size:72rpx; }
+.empty-title{ font-size:30rpx; color:#3E5148; margin-top:16rpx; }
+.err{ color:#C0392B; font-size:26rpx; margin-top:10rpx; }

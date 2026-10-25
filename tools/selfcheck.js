@@ -7117,6 +7117,50 @@ check("r36 · 原型侧的结果分类必须是**五类**（`not_extracted` 不�
   g.UI.form = null; g.UI.voice = null;
 });
 
+/* ============================================================================
+ * r39 · 百宝箱（DoD 107）
+ * ============================================================================
+ * 背景：百宝箱是**第三个工具**，但它同时踩到三条**结构性**约束 ——
+ *   ① A2 钉死 `miniprogram/utils/core.js` 是 `prototype/core.js` 的**逐字节副本**
+ *      → 百宝箱**不能**进 `core.TOOLS`（进不去 → 工具箱页只能「合并渲染」一张卡）；
+ *   ② 「默认工具」= 冷启动直达某工具，而落点规则硬编码在 `app.js`
+ *      （已设默认 → `/pages/home/index`）→ 百宝箱当默认会**落到别的工具** = 界面说谎；
+ *   ③ 目录项（10 个）≠ 工具注册项 → 进注册表会多出 10 张「点了没反应」的死卡片。
+ * ⚠️ **本条在自检侧（第一闸）**：它跨「注册表 ↔ i18n 字典 ↔ 逻辑层源码」三方对账；
+ *   第四闸另有实现侧守卫（热区 / 每页命名空间 / 占位项不跳页）。
+ * ===================================================================================== */
+check("r39 · 百宝箱【DoD 107】：目录项 ≠ 工具注册表、不可设为默认、每个目录项都得有 i18n 文案", () => {
+  const kit39 = require(path.join(R27_ROOT, "miniprogram", "utils", "kit.js"));
+  const core39 = require(path.join(R27_ROOT, "miniprogram", "utils", "core.js"));
+  const i18n39 = require(path.join(R27_ROOT, "miniprogram", "i18n", "index.js"));
+
+  // ① 目录项 ≠ 工具注册项（KIT-B1 / DoD 107①）
+  const toolIds39 = core39.TOOLS.map(function(t){ return t.id; });
+  assert(toolIds39.indexOf("kit") < 0,
+    "百宝箱不得进 core.TOOLS（A2 钉死 core.js 是 prototype/core.js 的逐字节副本）；实得：" + toolIds39.join(","));
+  assert(kit39.KIT_ITEMS.length === 10, "目录项应为 10 个（KIT-B2），实得 " + kit39.KIT_ITEMS.length);
+
+  // ② 不可设为默认（DoD 107③）
+  assert(kit39.TOOL.defaultable === false,
+    "百宝箱必须**不可**设为默认工具（落点规则硬编码在 app.js：已设默认 → /pages/home/index）");
+
+  // ③ **每个目录项都必须在 i18n 字典里有 name + desc + kw**（DoD 107⑤）
+  //    ⚠️ 漏 name → 目录页那一行**渲染成空白**（用户看到的是一个没有名字的入口）；
+  //    漏 kw → 该工具**搜不到**（目录页的主路径就废了）。
+  const items39 = i18n39.ns("kit").items || {};
+  for (const it of kit39.KIT_ITEMS){
+    const t = items39[it.id];
+    assert(t && t.name && t.desc,
+      "目录项「" + it.id + "」必须在 i18n 的 kit.items 里有 name 与 desc（漏了 → 目录页渲染空白）");
+    assert(Array.isArray(t.kw) && t.kw.length > 0,
+      "目录项「" + it.id + "」必须有搜索关键词 kw（漏了 → 搜不到）");
+  }
+  // ④ **L1 逻辑层零中文字面量**（DoD 107⑤）：文案只能在 i18n 字典里
+  const kitCode39 = stripComments(rd("miniprogram/utils/kit.js"));
+  assert(!/[\u4e00-\u9fa5]/.test(kitCode39),
+    "utils/kit.js 的 L1 逻辑层不得出现中文字面量（目录项文案 / 单位名 / BMI 分级名全在 i18n 字典里）");
+});
+
 check("DoD 逐条对账（**运行时登记 + 上界从 PRD 解析**）：每条都已登记，且至少有一条成功断言", () => {  // ⚠️ 此前是对整个文件做「标记字符串」子串扫描 —— 标记留在注释里（变异 M7）、
   // 断言体被掏空（变异 M3）都照样绿。现在改为**运行时登记**：只有真正跑过的断言才进表。
   // ⚠️ 上界**不得硬编码** —— 写死 51 时 PRD 加一条 DoD 52 就静默漏掉（同一个坑复发过两次），

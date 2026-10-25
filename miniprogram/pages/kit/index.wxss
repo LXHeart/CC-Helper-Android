@@ -1,0 +1,32 @@
+/* P8 百宝箱 · 目录页 */
+.search{
+  display:flex; align-items:center;
+  height:88rpx; padding:0 28rpx; margin-bottom:24rpx;
+  background:#FFFFFF; border:2rpx solid #E6ECE8; border-radius:999rpx;
+}
+.search-input{ flex:1; font-size:28rpx; color:#1F2D26; }
+.search-clear{ font-size:28rpx; color:#5E6E65; padding:0 8rpx; margin-left:16rpx; }
+
+.chips{ white-space:nowrap; margin-bottom:8rpx; }
+.chips .chip{ margin-right:16rpx; }
+
+.recs{ white-space:nowrap; }
+.rec{
+  display:inline-block; width:260rpx; margin-right:16rpx; padding:24rpx;
+  background:#FFFFFF; border-radius:24rpx; border:2rpx solid #EEF2EF;
+}
+.rec-name{ font-size:28rpx; font-weight:600; color:#1F2D26; }
+.rec-desc{ font-size:24rpx; color:#5E6E65; margin-top:8rpx; }
+
+.item{ display:flex; align-items:center; }
+.item-main{ flex:1; min-width:0; }
+.item-name{ font-size:32rpx; font-weight:600; color:#1F2D26; display:flex; align-items:center; }
+.item-name .pill{ margin-left:12rpx; }
+.item-desc{ font-size:26rpx; color:#5E6E65; margin-top:8rpx; }
+.item-arrow{ font-size:40rpx; color:#5E6E65; padding-left:16rpx; }
+
+.empty{ padding:64rpx 24rpx; text-align:center; }
+.empty-title{ font-size:30rpx; color:#5E6E65; }
+.empty-ops{ margin-top:20rpx; font-size:28rpx; }
+.link{ color:#3F8265; }
+.dot{ color:#5E6E65; margin:0 12rpx; }
