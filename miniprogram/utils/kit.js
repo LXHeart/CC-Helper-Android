@@ -57,6 +57,9 @@ const KIT_ITEMS = [
   { id:"datediff",  cat:"calc",    route:"calc",    mode:"datediff",  status:"live" },
   { id:"choose",    cat:"calc",    route:"calc",    mode:"choose",    status:"live" },
   { id:"bmi",       cat:"calc",    route:"calc",    mode:"bmi",       status:"live" },
+  // —— 二期第一批（r41）：两个纯公式计算器（同在计算页，靠 mode 切换）——
+  { id:"mortgage",  cat:"calc",    route:"calc",    mode:"mortgage",  status:"live" },
+  { id:"invest",    cat:"calc",    route:"calc",    mode:"invest",    status:"live" },
   { id:"qr",        cat:"other",   route:"",        mode:"qr",        status:"planned" }
 ];
 
@@ -438,6 +441,124 @@ function squeezePlan(targetKB){
 const OUTPUT_FORMATS = ["jpg", "png", "webp"];
 function isOutputFormat(f){ return OUTPUT_FORMATS.indexOf(f) >= 0; }
 
+/* ==========================================================================
+ * 3. 日常计算器（房贷 / 复利定投）—— 二期第一批（r41）
+ * ============================================================================
+ * ⚠️ **两个都是纯公式、零出网、零权限、零存储**：
+ *   - 房贷：等额本息 / 等额本金（**没有任何政策依赖** → 不会因政策变动而说谎）；
+ *   - 复利定投：终值 + 逐年曲线 + **目标倒推**（每月要存多少）。
+ * ⚠️ **「工资到手」没做**（二期第二批）：个税是**会变的政策**（超额累进税率表 + 起征点）→
+ *   把政策表写进代码 = 某天政策变了而数字没变 → **界面说谎** → 先不进。
+ * ========================================================================== */
+
+/** 输入防呆边界（超出即返回 null，由页面给提示文案）。 */
+const MORTGAGE_MIN_YEARS = 1;
+const MORTGAGE_MAX_YEARS = 50;
+const MORTGAGE_MAX_RATE = 30;      // 年化 %（> 30% 视为输入错误）
+const INVEST_MAX_YEARS = 60;
+const INVEST_MAX_RATE = 50;
+
+/**
+ * 房贷方案。
+ * @param {{principal:number, years:number, annualRate:number, method:string}} o
+ *        method: "equal" 等额本息 / "principal" 等额本金
+ * @returns {?Object} {months, method, first, last, totalPay, totalInterest, schedule}
+ */
+function mortgagePlan(o){
+  const P = Number(o && o.principal);
+  const y = Number(o && o.years);
+  const rate = Number(o && o.annualRate);
+  if (!isFinite(P) || !isFinite(y) || !isFinite(rate)) return null;
+  if (P <= 0 || y < MORTGAGE_MIN_YEARS || y > MORTGAGE_MAX_YEARS) return null;
+  if (rate < 0 || rate > MORTGAGE_MAX_RATE) return null;
+  const n = Math.round(y * 12);
+  const i = rate / 100 / 12;                 // 月利率
+  const method = (o.method === "principal") ? "principal" : "equal";
+  const schedule = [];
+  if (method === "equal"){
+    // 等额本息：M = P·i·(1+i)^n / ((1+i)^n − 1)；**i = 0 时退化成 P/n**（不除零）
+    const monthly = (i === 0) ? P / n : P * i * Math.pow(1 + i, n) / (Math.pow(1 + i, n) - 1);
+    let remain = P;
+    for (let k = 1; k <= n; k++){
+      const interest = remain * i;
+      // ⚠️ **末期把尾差一次结清** —— 逐期四舍五入会攒出几毛的差 → 用户看到「最后一期不一样」而困惑
+      const pay = (k === n) ? (remain + interest) : monthly;
+      const principalPay = pay - interest;
+      remain -= principalPay;
+      schedule.push({ m:k, pay:pay, principal:principalPay, interest:interest });
+    }
+  } else {
+    // 等额本金：每月本金固定 P/n，利息按**剩余本金**算 → 逐月递减
+    const base = P / n;
+    let remain = P;
+    for (let k = 1; k <= n; k++){
+      const interest = remain * i;
+      const pay = base + interest;
+      remain -= base;
+      schedule.push({ m:k, pay:pay, principal:base, interest:interest });
+    }
+  }
+  let totalPay = 0, totalInterest = 0;
+  for (const s of schedule){ totalPay += s.pay; totalInterest += s.interest; }
+  return {
+    months: n,
+    method: method,
+    first: schedule[0].pay,
+    last: schedule[schedule.length - 1].pay,
+    totalPay: totalPay,
+    totalInterest: totalInterest,
+    schedule: schedule
+  };
+}
+
+/**
+ * 复利定投：每月固定投入，按年化收益率复利（**期末投入**口径）。
+ * @param {{monthly:number, years:number, annualRate:number}} o
+ * @returns {?Object} {months, future, principal, interest, yearly:[{year,value,contributed}]}
+ */
+function investPlan(o){
+  const m = Number(o && o.monthly);
+  const y = Number(o && o.years);
+  const r = Number(o && o.annualRate);
+  if (!isFinite(m) || !isFinite(y) || !isFinite(r)) return null;
+  if (m < 0 || y <= 0 || y > INVEST_MAX_YEARS || r < 0 || r > INVEST_MAX_RATE) return null;
+  const n = Math.round(y * 12);
+  // ⚠️ **几何月率**（(1+r)^(1/12) − 1），不是 r/12 的线性近似 —— 后者会系统性高估收益
+  const i = Math.pow(1 + r / 100, 1 / 12) - 1;
+  let value = 0, contributed = 0;
+  const yearly = [];
+  for (let k = 1; k <= n; k++){
+    value = value * (1 + i) + m;             // 先计息、后投入
+    contributed += m;
+    if (k % 12 === 0) yearly.push({ year: k / 12, value: value, contributed: contributed });
+  }
+  return {
+    months: n,
+    future: value,
+    principal: contributed,
+    interest: value - contributed,
+    yearly: yearly
+  };
+}
+
+/**
+ * 目标倒推：想在 N 年后有 X 元，每月要存多少（**定投的反函数**）。
+ * @param {{target:number, years:number, annualRate:number}} o
+ * @returns {?Object} {months, monthly, target}
+ */
+function investTarget(o){
+  const target = Number(o && o.target);
+  const y = Number(o && o.years);
+  const r = Number(o && o.annualRate);
+  if (!isFinite(target) || !isFinite(y) || !isFinite(r)) return null;
+  if (target <= 0 || y <= 0 || y > INVEST_MAX_YEARS || r < 0 || r > INVEST_MAX_RATE) return null;
+  const n = Math.round(y * 12);
+  const i = Math.pow(1 + r / 100, 1 / 12) - 1;
+  const factor = (i === 0) ? n : (Math.pow(1 + i, n) - 1) / i;   // 累计投入系数
+  if (factor <= 0) return null;
+  return { months: n, monthly: target / factor, target: target };
+}
+
 module.exports = {
   TOOL: TOOL,
   CATS: CATS,
@@ -476,6 +597,14 @@ module.exports = {
   SIZE_PRESETS: SIZE_PRESETS,
   findPreset: findPreset,
   squeezePlan: squeezePlan,
+  MORTGAGE_MIN_YEARS: MORTGAGE_MIN_YEARS,
+  MORTGAGE_MAX_YEARS: MORTGAGE_MAX_YEARS,
+  MORTGAGE_MAX_RATE: MORTGAGE_MAX_RATE,
+  mortgagePlan: mortgagePlan,
+  INVEST_MAX_YEARS: INVEST_MAX_YEARS,
+  INVEST_MAX_RATE: INVEST_MAX_RATE,
+  investPlan: investPlan,
+  investTarget: investTarget,
   OUTPUT_FORMATS: OUTPUT_FORMATS,
   isOutputFormat: isOutputFormat
 };

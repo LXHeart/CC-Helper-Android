@@ -70,6 +70,9 @@ var DICT = {
       datediff:  { name: "日期间隔",   desc: "差多少天 / 工作日",  kw: ["日期", "间隔", "天数", "工作日", "倒计时", "差多少"] },
       choose:    { name: "选择困难",   desc: "纠结就让它替您选",   kw: ["选择", "纠结", "决定", "随机", "帮我选"] },
       bmi:       { name: "BMI",        desc: "体重指数与中国标准分级", kw: ["bmi", "体重", "身高", "肥胖", "超重", "胖瘦"] },
+      /* —— 二期第一批（r41）：两个纯公式计算器 —— */
+      mortgage:  { name: "房贷计算",   desc: "月供多少 · 总利息多少", kw: ["房贷", "月供", "贷款", "利息", "还款", "等额本息", "等额本金"] },
+      invest:    { name: "复利定投",   desc: "每月投多少能到目标",   kw: ["定投", "复利", "理财", "储蓄", "目标", "每月投"] },
       qr:        { name: "二维码生成", desc: "文本一键生成二维码", kw: ["二维码", "qr", "条码", "链接"] }
     },
     /* 单位名（逻辑层只有倍率） */
@@ -131,7 +134,33 @@ var DICT = {
       kgLabel: "体重(kg)",
       cmLabel: "身高(cm)",
       bmiTitle: "BMI 体重指数",
-      bmiInvalid: "身高需在 {min}–{max} cm 之间。"
+      bmiInvalid: "身高需在 {min}–{max} cm 之间。",
+      /* —— 房贷（二期第一批 · r41）—— */
+      principalLabel: "贷款总额(元)",
+      yearsLabel: "年限(年)",
+      rateLabel: "年利率(%)",
+      methodLabel: "还款方式",
+      methodEqual: "等额本息",
+      methodPrincipal: "等额本金",
+      monthlyPayLabel: "每月还款",
+      firstPayLabel: "首月还款",
+      lastPayLabel: "末月还款",
+      totalPayLabel: "总还款",
+      totalInterestLabel: "总利息",
+      equalNote: "每月还款固定；最后一期一次性结清尾差。",
+      principalNote: "每月本金固定，利息逐月递减。",
+      mortgageInvalid: "贷款额需大于 0，年限 {min}–{max} 年，年利率 0–{rate}%。",
+      /* —— 复利定投（二期第一批 · r41）—— */
+      investMonthlyLabel: "每月投入(元)",
+      investRateLabel: "年化收益率(%)",
+      futureLabel: "期末总额",
+      contributedLabel: "累计投入",
+      gainLabel: "累计收益",
+      targetLabel: "目标金额(元)",
+      targetMonthlyLabel: "每月需存",
+      yearlyTitle: "逐年余额",
+      investInvalid: "年限需 1–{max} 年，年化 0–{rate}%。",
+      targetInvalid: "目标金额需大于 0。"
     },
 
     /* —— 图片类 —— */

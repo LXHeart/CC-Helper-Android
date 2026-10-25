@@ -2923,11 +2923,12 @@ flowchart TD
     > **钉住**：`tools/selfcheck.js` 的规格自洽断言 + `tools/minicheck.js` 的实现守卫 + 变异（r36）。
 
 107. **百宝箱（第三个工具）必须守住「一个工具 + 一张目录」的边界**（KIT-B1~B3，r39 新增）：
-    ① **目录项 ≠ 工具注册项** —— 10 个目录项只进 `miniprogram/utils/kit.js` 的 `KIT_ITEMS`，
+    ① **目录项 ≠ 工具注册项** —— 12 个目录项（v1.0 的 10 个 + **二期第一批 2 个**，见 DoD 108）
+       只进 `miniprogram/utils/kit.js` 的 `KIT_ITEMS`，
        **不得**进 `core.TOOLS`（进了就会多出 10 张「点了没反应」的死卡片）；
     ② ⚠️ **百宝箱本身也不进 `core.TOOLS`** —— A2 钉死 `miniprogram/utils/core.js` 是
        `prototype/core.js` 的**逐字节副本** → 工具箱页**合并渲染**百宝箱这一张卡（`kit.TOOL`），
-       目录项（10 个）**更不进注册表**；
+       目录项（12 个）**更不进注册表**；
     ③ ⚠️ **不可设为默认工具** —— 默认工具 = 冷启动直达某工具，而落点规则硬编码在 `app.js`
        （已设默认 → `/pages/home/index`）→ 让百宝箱当默认会**落到别的工具** = 界面说谎 →
        工具箱页**不渲染**「设为默认 / 取消默认」按钮；
@@ -2944,10 +2945,34 @@ flowchart TD
        （跳到一个不存在的页面 = 界面说谎）；
     ⑧ ⚠️ **图片管线的失败必须分类** —— 未授权相册（`ERR.NO_PERMISSION`，要给「去设置」入口）
        与保存失败（`SAVE_FAILED`）**必须分开说**，不得塌缩成一句「操作失败」。
-    > **钉住**：`miniprogram/tests/kit.test.js`（24 条 L1 单测）+ `tools/selfcheck.js` 的 DoD 107 断言
+    > **钉住**：`miniprogram/tests/kit.test.js`（38 条 L1 单测）+ `tools/selfcheck.js` 的 DoD 107 断言
     > + `tools/minicheck.js` 的 DoD 107 守卫 + 每页 i18n 命名空间断言（12 页全覆盖）。
     > ⚠️ **L3 真机项**：图片管线的 canvas 2d / 相册权限 / 真机行为**仍需真机验收**
     > （`docs/L3真机验收清单.md`），**agent 不得代填「已验」**。
+
+108. **二期第一批（房贷 / 复利定投）必须守住「纯公式、零政策、零出网」三条底线**（r41 新增）：
+    ① ⚠️ **只能是纯公式** —— 房贷（等额本息 / 等额本金）与复利定投都是**闭式公式**，
+       **不含任何政策参数**；⚠️ **「工资到手」本轮不做** —— 个税的**超额累进税率表 + 起征点
+       是会变的政策** → 把政策表写进代码 = 某天政策变了而数字没变 → **界面说谎**
+       → 记入**二期第二批**，**不得悄悄塞进来**；
+    ② ⚠️ **复利必须用几何月率**（`(1+r)^(1/12) − 1`），**不得**用 `r/12` 的线性近似 ——
+       后者会**系统性高估收益**（实测 12% / 1 年：12646.50 vs 线性近似 12682.50，差 36 元）；
+    ③ ⚠️ **房贷末期必须一次结清尾差** —— 逐期四舍五入会攒出几毛的差 → 用户看到
+       「最后一期不一样」而困惑；等额本息**前 n−1 期月供必须逐字固定**；
+    ④ ⚠️ **输入越界必须返回 `null`**（不返回 NaN、不静默算错）—— 边界常量在 L1
+       （`MORTGAGE_MIN_YEARS` / `MORTGAGE_MAX_YEARS` / `MORTGAGE_MAX_RATE` /
+       `INVEST_MAX_YEARS` / `INVEST_MAX_RATE`），
+       **页面提示文案必须用这组常量拼**（不得写死另一套数 → 提示与实际校验对不上）；
+    ⑤ ⚠️ **两个计算器共用既有计算页**（`?mode=mortgage|invest`）—— **不新增路由**
+       （PRD §4.1 的路由表**不得变动**）；目录项**仍不进 `core.TOOLS`**（DoD 107① 不变）；
+    ⑥ ⚠️ **原型 ↔ 实现必须对拍** —— 原型侧 `docs/requirements/kit/prototypes/core.js`
+       与实现侧 `miniprogram/utils/kit.js` **各有一份实现** → 必须靠
+       `docs/requirements/kit/tools/kit-cross-check.js` 对拍，且**逐期 `schedule` 一起比**
+       （只比汇总字段 → 逐期金额漂了也抓不到）；
+    > **钉住**：`miniprogram/tests/kit.test.js`（38 条 L1 单测）+
+    > `docs/requirements/kit/tools/kit-assert.js`（原型侧独立手算 100 项）+
+    > `docs/requirements/kit/tools/kit-cross-check.js`（476 组对拍）+
+    > `tools/selfcheck.js` 的 DoD 108 断言 + `tools/minicheck.js` 的 DoD 108 守卫。
 
 ---
 

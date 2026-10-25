@@ -102,6 +102,27 @@ eq("BMI 阈值", [P.BMI_MIN_CM, P.BMI_MAX_CM, P.BMI_MIN_KG, P.BMI_MAX_KG],
 eq("MAX_SIDE/MAX_STITCH_H", [P.MAX_SIDE, P.MAX_STITCH_H], [K.MAX_SIDE, K.MAX_STITCH_H]);
 eq("SIZE_PRESETS（剥展示名）", stripName(P.SIZE_PRESETS), K.SIZE_PRESETS);
 eq("OUTPUT_FORMATS", P.OUTPUT_FORMATS, K.OUTPUT_FORMATS);
+// —— ⑧ 房贷 / 复利定投（二期第一批 · r41）——
+// ⚠️ **整份 schedule 也一起比**（不只是汇总字段）→ 逐期金额、逐期利息必须逐字相同。
+for (const [prin, yrs, rt] of [[1000000, 30, 3.5], [500000, 20, 4.9], [1200, 1, 12], [120000, 10, 0]]){
+  for (const method of ["equal", "principal"]){
+    eq("mortgagePlan " + prin + "/" + yrs + "/" + rt + "/" + method,
+       P.mortgagePlan({ principal: prin, years: yrs, annualRate: rt, method: method }),
+       K.mortgagePlan({ principal: prin, years: yrs, annualRate: rt, method: method }));
+  }
+}
+for (const [mon, yrs, rt] of [[1000, 20, 5], [500, 10, 3], [2000, 30, 8]]){
+  eq("investPlan " + mon + "/" + yrs + "/" + rt,
+     P.investPlan({ monthly: mon, years: yrs, annualRate: rt }),
+     K.investPlan({ monthly: mon, years: yrs, annualRate: rt }));
+}
+for (const [tgt, yrs, rt] of [[1000000, 10, 5], [500000, 20, 4]]){
+  eq("investTarget " + tgt + "/" + yrs + "/" + rt,
+     P.investTarget({ target: tgt, years: yrs, annualRate: rt }),
+     K.investTarget({ target: tgt, years: yrs, annualRate: rt }));
+}
+eq("两个计算器的输入边界常量", [P.MORTGAGE_MIN_YEARS, P.MORTGAGE_MAX_YEARS, P.MORTGAGE_MAX_RATE, P.INVEST_MAX_YEARS, P.INVEST_MAX_RATE],
+                            [K.MORTGAGE_MIN_YEARS, K.MORTGAGE_MAX_YEARS, K.MORTGAGE_MAX_RATE, K.INVEST_MAX_YEARS, K.INVEST_MAX_RATE]);
 
 console.log("对拍了 " + n + " 组");
 if (bad === 0){

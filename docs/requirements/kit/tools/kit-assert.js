@@ -19,17 +19,19 @@ function eq(name, got, want){
 function truthy(name, v){ if (v) pass++; else { fail++; console.log(`✗ ${name}: 期望真值，实得 ${JSON.stringify(v)}`); } }
 
 // ---- 目录表 ----
-eq("目录项 10 条", K.KIT_ITEMS.length, 10);
+eq("目录项 12 条（v1.0 的 10 + 二期第一批 2）", K.KIT_ITEMS.length, 12);
 eq("二维码是占位", K.findItem("qr").status, "planned");
 eq("搜索『压缩』命中 1", K.searchItems("压缩").length, 1);
 eq("搜索『压缩』= compress", K.searchItems("压缩")[0].id, "compress");
 eq("搜索『水印』命中 1", K.searchItems("水印")[0].id, "watermark");
+eq("搜索『房贷』命中 1", K.searchItems("房贷")[0].id, "mortgage");
+eq("搜索『定投』命中 1", K.searchItems("定投")[0].id, "invest");
 eq("搜索无命中", K.searchItems("zzzz").length, 0);
-eq("分类 calc 共 4 项", K.searchItems("", "calc").length, 4);
+eq("分类 calc 共 6 项", K.searchItems("", "calc").length, 6);
 eq("推荐区 6 项", K.recommendedItems("all", 6).length, 6);
 eq("推荐区不占 planned", K.recommendedItems("all", 6).filter(i => i.status !== "live").length, 0);
 eq("每项都有关键词", K.KIT_ITEMS.filter(i => !(i.kw && i.kw.length)).length, 0);
-eq("id 唯一", new Set(K.KIT_ITEMS.map(i => i.id)).size, 10);
+eq("id 唯一", new Set(K.KIT_ITEMS.map(i => i.id)).size, 12);
 
 // ---- 单位换算（独立手算）----
 eq("1m → 100cm", K.convert(1, "length", "m", "cm"), 100);
@@ -112,6 +114,47 @@ eq("预设一寸照宽", K.findPreset("p1").w, 295);
 eq("压缩策略 5 次", K.squeezePlan(200).maxTries, 5);
 eq("输出格式闭集", K.isOutputFormat("jpg"), true);
 eq("非法格式", K.isOutputFormat("gif"), false);
+
+// ---- 房贷（二期第一批 · r41）----
+// ⚠️ 期望值**独立手算**，不抄实现输出。
+const mg0 = K.mortgagePlan({ principal: 120000, years: 10, annualRate: 0, method: "equal" });
+eq("房贷 0% 月供 = P/n", mg0.first, 1000);
+eq("房贷 0% 总还款 = 本金", mg0.totalPay, 120000);
+eq("房贷 0% 总利息 = 0", mg0.totalInterest, 0);
+// 手算：M = 1000 × 0.01 × 1.12682503013 / 0.12682503013 = 88.84878868
+truthy("房贷等额本息月供 88.8487887", Math.abs(K.mortgagePlan({principal:1000, years:1, annualRate:12, method:"equal"}).first - 88.8487887) < 1e-6);
+// 手算：每月本金 100；第 k 期利息 = (1200 − 100(k−1)) × 1% = 13−k → 12,…,1（和 78）
+const mgp = K.mortgagePlan({ principal: 1200, years: 1, annualRate: 12, method: "principal" });
+eq("房贷等额本金首月 112", mgp.first, 112);
+eq("房贷等额本金末期 101", mgp.last, 101);
+eq("房贷等额本金总利息 78", mgp.totalInterest, 78);
+eq("房贷等额本金总还款 1278", mgp.totalPay, 1278);
+eq("房贷本金 ≤ 0 → null", K.mortgagePlan({principal:0, years:30, annualRate:3.5}), null);
+eq("房贷年限 51 → null", K.mortgagePlan({principal:100, years:51, annualRate:3.5}), null);
+eq("房贷利率 31% → null", K.mortgagePlan({principal:100, years:30, annualRate:31}), null);
+// 末期结清：期末剩余本金必须**精确为 0**
+// ⚠️ **阈值必须严格（1e-12）** —— 实测：末期不结清时残差是 1e-9~1e-8 量级
+//   → 用 1e-6 的松阈值照样绿 → 判据不具区分力（假绿）。
+{
+  const pl = K.mortgagePlan({ principal: 1000000, years: 30, annualRate: 4.9, method: "equal" });
+  let rem = 1000000;
+  for (const s of pl.schedule){ rem -= s.principal; }
+  truthy("房贷末期结清（期末剩余本金 = 0）", Math.abs(rem) < 1e-12);
+}
+
+// ---- 复利定投（二期第一批 · r41）----
+const iv0 = K.investPlan({ monthly: 1000, years: 10, annualRate: 0 });
+eq("定投 0% 终值 = 月投×期数", iv0.future, 120000);
+eq("定投 0% 累计投入", iv0.principal, 120000);
+// 手算：(1.12)^(1/12) − 1 = 0.0094887929 → 系数 = 0.12 ÷ 0.0094887929 = 12.6464979
+truthy("定投几何月率终值 12646.4979", Math.abs(K.investPlan({monthly:1000, years:1, annualRate:12}).future - 12646.4979) < 0.05);
+// 手算：i = 0.0040741238；(1+i)^120 = 1.05^10 = 1.6288946268；系数 154.3631613 → 每月 ≈ 6478.23
+const ivt = K.investTarget({ target: 1000000, years: 10, annualRate: 5 });
+truthy("定投目标倒推 ≈ 6478/月", ivt.monthly > 6400 && ivt.monthly < 6600);
+truthy("定投目标倒推是反函数", Math.abs(K.investPlan({monthly:ivt.monthly, years:10, annualRate:5}).future - 1000000) < 1e-6);
+eq("定投月投 −1 → null", K.investPlan({monthly:-1, years:10, annualRate:5}), null);
+eq("定投年限 61 → null", K.investPlan({monthly:100, years:61, annualRate:5}), null);
+eq("定投目标 0 → null", K.investTarget({target:0, years:10, annualRate:5}), null);
 
 // ---- L1 纪律：不得碰 DOM / wx / 定时器 ----
 // ⚠️ **必须先剥掉注释**再扫：否则「❌ 不用 setTimeout」这类说明文字会把自己判成违规（假红）。

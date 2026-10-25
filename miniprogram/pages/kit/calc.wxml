@@ -105,4 +105,98 @@
       </block>
     </view>
   </block>
+
+  <!-- ============ 房贷（二期第一批） ============ -->
+  <block wx:if="{{mode === 'mortgage'}}">
+    <view class="card">
+      <view class="row">
+        <view class="label">{{L.calc.principalLabel}}</view>
+        <input class="input" type="digit" value="{{mPrincipal}}" bindinput="onMPrincipal" />
+      </view>
+      <view class="row">
+        <view class="label">{{L.calc.yearsLabel}}</view>
+        <input class="input" type="digit" value="{{mYears}}" bindinput="onMYears" />
+      </view>
+      <view class="row">
+        <view class="label">{{L.calc.rateLabel}}</view>
+        <input class="input" type="digit" value="{{mRate}}" bindinput="onMRate" />
+      </view>
+      <view class="row">
+        <view class="label">{{L.calc.methodLabel}}</view>
+        <picker class="pick" mode="selector" range="{{mMethodNames}}" value="{{mMethodIdx}}"
+                bindchange="onMMethod">{{mMethodNames[mMethodIdx]}}</picker>
+      </view>
+      <view class="err" wx:if="{{mInvalid}}">{{mInvalid}}</view>
+      <block wx:else>
+        <view class="res">
+          <view class="res-v">{{mMonthly}}</view>
+          <view class="res-k">{{mMonthlyCaption}}</view>
+        </view>
+        <view class="res flat">
+          <view class="res-v2">{{mLast}}</view>
+          <view class="res-k">{{L.calc.lastPayLabel}}</view>
+        </view>
+        <view class="res flat">
+          <view class="res-v2">{{mTotalPay}}</view>
+          <view class="res-k">{{L.calc.totalPayLabel}}</view>
+        </view>
+        <view class="res flat">
+          <view class="res-v2">{{mTotalInterest}}</view>
+          <view class="res-k">{{L.calc.totalInterestLabel}}</view>
+        </view>
+        <view class="hint">{{mNote}}</view>
+      </block>
+    </view>
+  </block>
+
+  <!-- ============ 复利定投（二期第一批） ============ -->
+  <block wx:if="{{mode === 'invest'}}">
+    <view class="card">
+      <view class="row">
+        <view class="label">{{L.calc.investMonthlyLabel}}</view>
+        <input class="input" type="digit" value="{{iMonthly}}" bindinput="onIMonthly" />
+      </view>
+      <view class="row">
+        <view class="label">{{L.calc.yearsLabel}}</view>
+        <input class="input" type="digit" value="{{iYears}}" bindinput="onIYears" />
+      </view>
+      <view class="row">
+        <view class="label">{{L.calc.investRateLabel}}</view>
+        <input class="input" type="digit" value="{{iRate}}" bindinput="onIRate" />
+      </view>
+      <view class="err" wx:if="{{iInvalid}}">{{iInvalid}}</view>
+      <block wx:else>
+        <view class="res">
+          <view class="res-v">{{iFuture}}</view>
+          <view class="res-k">{{L.calc.futureLabel}}</view>
+        </view>
+        <view class="res flat">
+          <view class="res-v2">{{iContributed}}</view>
+          <view class="res-k">{{L.calc.contributedLabel}}</view>
+        </view>
+        <view class="res flat">
+          <view class="res-v2">{{iGain}}</view>
+          <view class="res-k">{{L.calc.gainLabel}}</view>
+        </view>
+        <view class="sec-title">{{L.calc.yearlyTitle}}</view>
+        <view class="yr" wx:for="{{iYearly}}" wx:key="year">
+          <view>{{item.year}}</view>
+          <view>{{item.value}}</view>
+        </view>
+      </block>
+    </view>
+    <view class="card">
+      <view class="row">
+        <view class="label">{{L.calc.targetLabel}}</view>
+        <input class="input" type="digit" value="{{iTarget}}" bindinput="onITarget" />
+      </view>
+      <!-- ⚠️ **目标的错误单独显示**（不复用主结果的 iInvalid）——
+           共用一个字段 → 目标填错会连**整个结果区**一起藏掉（用户连终值都看不到）。 -->
+      <view class="err" wx:if="{{iTargetInvalid}}">{{iTargetInvalid}}</view>
+      <view class="res" wx:if="{{iTargetMonthly}}">
+        <view class="res-v">{{iTargetMonthly}}</view>
+        <view class="res-k">{{L.calc.targetMonthlyLabel}}</view>
+      </view>
+    </view>
+  </block>
 </view>

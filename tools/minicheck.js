@@ -3649,6 +3649,7 @@ check("WXML 里的每个 `{{L.xxx}}` 必须存在于**该页面的 L 命名空�
   ];
   const bad = [];
   let checked = 0;
+  const nsByDir = {};
   for (const p of PAGES){
     const dir = p[0], fallback = p[1];
     const base = /\.js$/.test(dir) ? dir.slice(0, -3) : dir + "/index";
@@ -3656,6 +3657,7 @@ check("WXML 里的每个 `{{L.xxx}}` 必须存在于**该页面的 L 命名空�
     const wxml = read("miniprogram/" + base + ".wxml");
     const m = /L:\s*i18n\.ns\("([^"]+)"\)/.exec(js) || /const L = i18n\.ns\("([^"]+)"\)/.exec(js);
     const ns = m ? m[1] : fallback;
+    nsByDir[dir] = ns;
     const dict = i18n.ns(ns);
     assert(dict, "命名空间 " + ns + " 不存在（" + dir + "）");
     const keys = new Set();
@@ -3669,6 +3671,38 @@ check("WXML 里的每个 `{{L.xxx}}` 必须存在于**该页面的 L 命名空�
   assert(checked >= 50, "扫到的键太少（" + checked + "），判据可能已空转（防恒真）");
   assert(bad.length === 0,
     "WXML 引用了**本页面命名空间**里不存在的文案键（会渲染成空白）：\n      - " + bad.join("\n      - "));
+
+  // ② ⚠️ **两层键**（`L.xxx.yyy`）也必须在该页面的 ns 里存在 ——
+  //   **为什么单层不够**：上面只扫 `L.calc`（存在）→ **查不到叶子** → 键名写错时
+  //   **没有任何断言会报错**，而那一处**渲染成空白**（或 toast 标题是 `undefined`）。
+  //   **实测抓到**（r41）：r39 遗留的 `L.collage.export` —— 字典里没有 `collage.export`
+  //   → 拼图页导出后弹的 toast 标题是 `undefined` → **用户看到空 toast**，
+  //   而单层扫描**全绿**（`L.collage` 确实存在）。
+  //   → 这里补一次**两层**扫描（每个页面的 .js + .wxml 一起扫）。
+  const deepBad = [];
+  let deepChecked = 0;
+  for (const dir in nsByDir){
+    const ns = nsByDir[dir];
+    const d = i18n.ns(ns);
+    const base = /\.js$/.test(dir) ? dir.slice(0, -3) : dir + "/index";
+    for (const ext of [".js", ".wxml"]){
+      const f = "miniprogram/" + base + ext;
+      if (!exists(f)) continue;
+      // ⚠️ **必须先剥注释** —— 否则「注释里写的 `L.collage.export`」会被当成真调用点
+      //   → **假红**（r41 实测：修复说明的注释里写了旧键名 → 扫描把它算成缺失）。
+      const src = stripComments(read(f));
+      for (const m of src.matchAll(/\bL\.([A-Za-z0-9_]+)\.([A-Za-z0-9_]+)/g)){
+        deepChecked++;
+        const mid = d ? d[m[1]] : undefined;
+        if (!mid || typeof mid !== "object" || !(m[2] in mid)){
+          deepBad.push(f + " → ns(" + ns + ")." + m[1] + "." + m[2] + "（字典里没有 → **那一处渲染成空白**）");
+        }
+      }
+    }
+  }
+  assert(deepChecked >= 80, "两层键扫得太少（" + deepChecked + "），判据可能已空转（防恒真）");
+  assert(deepBad.length === 0,
+    "页面引用的两层文案键（L.xxx.yyy）必须存在于该页面的 L 命名空间：\n      - " + deepBad.join("\n      - "));
 
   // ② **保质期 / 开封后期限的单位选择器**：三个键必须在、文案逐字为「年 / 月 / 天」
   //   ⚠️ 这三个键曾经**整组缺席** → 单位选择器**整排空白** → 用户无法选择单位 → 录入主流程不可用。
@@ -5226,8 +5260,8 @@ check("r39 · 百宝箱：目录项与工具注册表分离 + 不可设为默认
   const toolIds = core.TOOLS.map(function(t){ return t.id; });
   assert(toolIds.indexOf("kit") < 0,
     "百宝箱不得进 core.TOOLS（A2 钉死 core.js 是 prototype/core.js 的逐字节副本）→ 工具箱页只能合并渲染一张卡；实得：" + toolIds.join(","));
-  assert(kit.KIT_ITEMS.length === 10,
-    "目录项应为 10 个（KIT-B2），实得 " + kit.KIT_ITEMS.length);
+  assert(kit.KIT_ITEMS.length === 12,
+    "目录项应为 12 个（v1.0 的 10 个 + 二期第一批 2 个，见 DoD 108），实得 " + kit.KIT_ITEMS.length);
   for (const it of kit.KIT_ITEMS){
     assert(toolIds.indexOf(it.id) < 0,
       "目录项「" + it.id + "」不得进 core.TOOLS（会多出一张点了没反应的死卡片）");
@@ -5247,6 +5281,52 @@ check("r39 · 百宝箱：目录项与工具注册表分离 + 不可设为默认
   const kitIndexJs = read("miniprogram/pages/kit/index.js");
   assert(/status\s*!==\s*"live"/.test(kitIndexJs),
     "目录页必须按 status 拦掉占位项（只提示、不跳页）");
+});
+
+/* =====================================================================================
+ * 【DoD 108】二期第一批（房贷 / 复利定投）：两个模式挂在既有计算页 + 提示用 L1 常量 + 不新增路由（r41）
+ * -------------------------------------------------------------------------------------
+ * ⚠️ **为什么这些要单独守**：它们都是**「页面看起来有了、其实没接上」**那一类 ——
+ *   ① 目录项指向了 `mode=mortgage`，但计算页**没有这个分支** → 点进去是**空白页**；
+ *   ② 越界提示在页面里**写死了一套边界数**，L1 那边改了 → 提示与实际校验**对不上**；
+ *   ③ 顺手给两个计算器**各开了一个新页面** → PRD §4.1 的路由表被动过 → 规格与实现漂移。
+ * ===================================================================================== */
+check("r41 · 二期第一批（房贷 / 复利定投）：两个模式挂在既有计算页 + 越界提示用 L1 常量 + 不新增路由【DoD 108】", () => {
+  const kit = require(path.join(MINI, "utils", "kit.js"));
+  const i18n = require(path.join(MINI, "i18n", "index.js"));
+  const calcJs = read("miniprogram/pages/kit/calc.js");
+  const calcWxml = read("miniprogram/pages/kit/calc.wxml");
+
+  // ① 两个目录项都挂在**既有计算页**的两个 mode（不新增路由 → 不新增页面文件）
+  for (const id of ["mortgage", "invest"]){
+    const it = kit.findItem(id);
+    assert(it && it.route === "calc" && it.mode === id,
+      "目录项「" + id + "」必须挂在既有计算页（route=calc, mode=" + id + "）");
+    assert(it.status === "live", "目录项「" + id + "」应为已上线（live）");
+  }
+  // ② 计算页**真的实现了**这两个 mode（JS 有渲染函数 + WXML 有分支）
+  assert(/mode === 'mortgage'/.test(calcWxml) && /mode === 'invest'/.test(calcWxml),
+    "计算页的 WXML 必须有 mortgage / invest 两个分支（没有分支 → 点进去是空白页）");
+  assert(/renderMortgage/.test(calcJs) && /renderInvest/.test(calcJs),
+    "计算页必须有 renderMortgage / renderInvest（判据在 L1，页面只负责渲染）");
+  // ⚠️ 页面**不得**自己另算一遍公式（两份真相 → 迟早不一致）
+  assert(!/Math\.pow\(1\s*\+\s*rate/.test(calcJs) && !/Math\.pow\(1\s*\+\s*r\s*\//.test(calcJs),
+    "计算页**不得**自己写复利/房贷公式（判据一律走 L1 的 utils/kit.js → 两份 = 两套真相）");
+  // ③ 越界提示必须用 L1 的边界常量拼（写死另一套数 → 提示与实际校验对不上）
+  assert(/MORTGAGE_MAX_RATE/.test(calcJs) && /INVEST_MAX_RATE/.test(calcJs),
+    "越界提示必须用 L1 的边界常量拼（写死另一套数 → 用户照着提示改还是被拒）");
+  // ④ i18n 字典必须有这两个目录项的 name / desc / kw（漏了 → 目录页空白或搜不到）
+  const L = i18n.ns("kit");
+  for (const id of ["mortgage", "invest"]){
+    assert(L.items && L.items[id] && L.items[id].name && L.items[id].desc,
+      "kit.items." + id + " 必须有 name 与 desc（漏了 → 目录页渲染空白）");
+    assert(Array.isArray(L.items[id].kw) && L.items[id].kw.length > 0,
+      "kit.items." + id + " 必须有搜索关键词 kw（漏了 → 搜不到）");
+  }
+  // ⑤ **不得新增路由**（PRD §4.1 的路由表不动）
+  const app = JSON.parse(read("miniprogram/app.json"));
+  assert(app.pages.length === 11,
+    "两个计算器共用既有计算页 → app.json 的 pages 应为 11 条，实得 " + app.pages.length);
 });
 
 check("r31 · 文档里的**实测规模数字**必须与实测一致（含第四闸自己的断言数）【DoD 103】", () => {

@@ -1,10 +1,10 @@
 /**
- * P8 百宝箱 · 计算页（`pages/kit/calc`）—— 单位换算 / 日期间隔 / 选择困难 / BMI
+ * P8 百宝箱 · 计算页（`pages/kit/calc`）—— 单位换算 / 日期间隔 / 选择困难 / BMI / 房贷 / 复利定投
  * ============================================================================
- * - 四个工具**共用一个页面**，靠 `mode` 切换（`?mode=unit|datediff|choose|bmi`）。
+ * - 六个工具**共用一个页面**，靠 `mode` 切换（`?mode=unit|datediff|choose|bmi|mortgage|invest`）。
  * - **全部纯本地计算**（零出网、零权限、零存储）。
- * - 判据一律走 L1（`utils/kit.js`）：换算表 / BMI 阈值 / 工作日口径 / 种子随机
- *   **页面层不得另写一份**（两份 = 两套真相）。
+ * - 判据一律走 L1（`utils/kit.js`）：换算表 / BMI 阈值 / 工作日口径 / 种子随机 /
+ *   **房贷与定投的公式与输入边界**（页面层不得另写一份 → 两份 = 两套真相）。
  *
  * ⚠️ **文案全部走 i18n**（A5 断言：页面层零中文字面量）。
  */
@@ -29,7 +29,16 @@ Page({
     /** —— 选择困难 —— */
     candText: "", picked: "", pickIndex: "", candCount: 0, seed: 1,
     /** —— BMI —— */
-    kg: "70", cm: "175", bmi: "", levelName: "", levelRange: "", bmiInvalid: ""
+    kg: "70", cm: "175", bmi: "", levelName: "", levelRange: "", bmiInvalid: "",
+    /** —— 房贷（二期第一批 · r41）—— */
+    mPrincipal: "1000000", mYears: "30", mRate: "3.5",
+    mMethodIdx: 0, mMethodNames: [],
+    mMonthly: "", mMonthlyCaption: "", mLast: "", mTotalPay: "", mTotalInterest: "",
+    mNote: "", mInvalid: "",
+    /** —— 复利定投（二期第一批 · r41）—— */
+    iMonthly: "1000", iYears: "20", iRate: "5",
+    iFuture: "", iContributed: "", iGain: "", iYearly: [],
+    iTarget: "1000000", iTargetMonthly: "", iInvalid: "", iTargetInvalid: ""
   },
 
   onLoad(options){
@@ -43,6 +52,8 @@ Page({
     if (this.data.mode === "datediff") this.renderDate();
     if (this.data.mode === "choose") this.renderPick();
     if (this.data.mode === "bmi") this.renderBMI();
+    if (this.data.mode === "mortgage") this.renderMortgage();
+    if (this.data.mode === "invest") this.renderInvest();
   },
 
   /* ---------------- 单位换算 ---------------- */
@@ -182,5 +193,91 @@ Page({
   },
 
   onKg(e){ this.setData({ kg: e.detail.value }); this.renderBMI(); },
-  onCm(e){ this.setData({ cm: e.detail.value }); this.renderBMI(); }
+  onCm(e){ this.setData({ cm: e.detail.value }); this.renderBMI(); },
+
+  /* ---------------- 房贷（二期第一批 · r41） ---------------- */
+
+  renderMortgage(){
+    const L = i18n.ns("kit");
+    const methodNames = [L.calc.methodEqual, L.calc.methodPrincipal];
+    const idx = this.data.mMethodIdx === 1 ? 1 : 0;
+    const method = idx === 1 ? "principal" : "equal";
+    // ⚠️ 判据一律走 L1（公式 + 输入边界都在 `utils/kit.js`）→ 页面层不另写一份。
+    const plan = kit.mortgagePlan({
+      principal: this.data.mPrincipal,
+      years: this.data.mYears,
+      annualRate: this.data.mRate,
+      method: method
+    });
+    if (!plan){
+      this.setData({
+        mMethodNames: methodNames, mMethodIdx: idx,
+        mMonthly: "", mMonthlyCaption: "", mLast: "", mTotalPay: "", mTotalInterest: "",
+        mNote: "",
+        mInvalid: i18n.fmt(L.calc.mortgageInvalid, {
+          min: kit.MORTGAGE_MIN_YEARS, max: kit.MORTGAGE_MAX_YEARS, rate: kit.MORTGAGE_MAX_RATE
+        })
+      });
+      return;
+    }
+    // ⚠️ **大数字的口径随还款方式变**：等额本息 = 每月固定还款；等额本金 = 首月（最高，逐月递减）。
+    //   两者都取 `plan.first`，但**标题不同** → 否则等额本息的用户会以为「每月还款」也在递减。
+    this.setData({
+      mMethodNames: methodNames, mMethodIdx: idx,
+      mMonthly: kit.fmtNum(plan.first, 2),
+      mMonthlyCaption: idx === 1 ? L.calc.firstPayLabel : L.calc.monthlyPayLabel,
+      mLast: kit.fmtNum(plan.last, 2),
+      mTotalPay: kit.fmtNum(plan.totalPay, 2),
+      mTotalInterest: kit.fmtNum(plan.totalInterest, 2),
+      mNote: idx === 1 ? L.calc.principalNote : L.calc.equalNote,
+      mInvalid: ""
+    });
+  },
+
+  onMPrincipal(e){ this.setData({ mPrincipal: e.detail.value }); this.renderMortgage(); },
+  onMYears(e){ this.setData({ mYears: e.detail.value }); this.renderMortgage(); },
+  onMRate(e){ this.setData({ mRate: e.detail.value }); this.renderMortgage(); },
+  onMMethod(e){ this.setData({ mMethodIdx: Number(e.detail.value) }); this.renderMortgage(); },
+
+  /* ---------------- 复利定投（二期第一批 · r41） ---------------- */
+
+  renderInvest(){
+    const L = i18n.ns("kit");
+    const plan = kit.investPlan({
+      monthly: this.data.iMonthly,
+      years: this.data.iYears,
+      annualRate: this.data.iRate
+    });
+    if (!plan){
+      this.setData({
+        iFuture: "", iContributed: "", iGain: "", iYearly: [], iTargetMonthly: "",
+        iInvalid: i18n.fmt(L.calc.investInvalid, { max: kit.INVEST_MAX_YEARS, rate: kit.INVEST_MAX_RATE }),
+        iTargetInvalid: ""
+      });
+      return;
+    }
+    // ⚠️ **目标倒推是独立的输入**（目标金额可能留空）→ 留空就**不算**、也不报错（不该逼用户填）。
+    // ⚠️ **目标的错误必须与主结果分开**（`iTargetInvalid` 而不是 `iInvalid`）——
+    //   共用一个字段 → 目标填错会把**整个结果区**一起藏掉（用户连终值都看不到）→ 白填。
+    const rawTarget = String(this.data.iTarget == null ? "" : this.data.iTarget).trim();
+    const tgt = rawTarget === "" ? null : kit.investTarget({
+      target: rawTarget, years: this.data.iYears, annualRate: this.data.iRate
+    });
+    this.setData({
+      iFuture: kit.fmtNum(plan.future, 2),
+      iContributed: kit.fmtNum(plan.principal, 2),
+      iGain: kit.fmtNum(plan.interest, 2),
+      iYearly: plan.yearly.map(function(y){
+        return { year: String(y.year), value: kit.fmtNum(y.value, 2) };
+      }),
+      iTargetMonthly: tgt ? kit.fmtNum(tgt.monthly, 2) : "",
+      iInvalid: "",
+      iTargetInvalid: (rawTarget !== "" && !tgt) ? L.calc.targetInvalid : ""
+    });
+  },
+
+  onIMonthly(e){ this.setData({ iMonthly: e.detail.value }); this.renderInvest(); },
+  onIYears(e){ this.setData({ iYears: e.detail.value }); this.renderInvest(); },
+  onIRate(e){ this.setData({ iRate: e.detail.value }); this.renderInvest(); },
+  onITarget(e){ this.setData({ iTarget: e.detail.value }); this.renderInvest(); }
 });

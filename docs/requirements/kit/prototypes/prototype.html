@@ -99,7 +99,8 @@ let FILE = null;
 
 const ICONS = {
   compress:"⇩", resize:"⤢", watermark:"◈", grid:"⊞", stitch:"⇕",
-  unit:"⇄", datediff:"📅", choose:"🎲", bmi:"⚖", qr:"▩"
+  unit:"⇄", datediff:"📅", choose:"🎲", bmi:"⚖", qr:"▩",
+  mortgage:"🏠", invest:"📈"
 };
 const esc = s => String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]));
 const todayYMD = () => K.ymd(new Date());
@@ -118,7 +119,10 @@ const S = {
   unit:{ cat:"length", from:"m", to:"cm", v:1 },
   datediff:{ start:todayYMD(), end:todayYMD(), birthday:"" },
   choose:{ text:"", seed:1, picked:null },
-  bmi:{ kg:70, cm:175 }
+  bmi:{ kg:70, cm:175 },
+  /* —— 二期第一批（r41）：两个纯公式计算器 —— */
+  mortgage:{ principal:1000000, years:30, rate:3.5, method:"equal" },
+  invest:{ monthly:1000, years:20, rate:5, target:1000000 }
 };
 
 /* ---------- 小工具 ---------- */
@@ -187,7 +191,7 @@ function renderHome(){
   }
   h += `</div>`;
   h += `<div class="walk">原型 v0.1 · 百宝箱（CC Helper 第三个工具）<br>
-        v0.1 走查结论：目录项 <b>10</b> 个 · 推荐区 <b>6</b> 条 · 搜「压缩」命中 <b>1</b>（且推荐区隐藏）
+        v0.2 走查结论：目录项 <b>12</b> 个（v0.1 的 10 + 二期第一批 2）· 推荐区 <b>6</b> 条 · 搜「压缩」命中 <b>1</b>（且推荐区隐藏）
         · 无结果态给「清空搜索 / 看全部工具」兜底 · 「开发中」占位项点击只提示、<b>不进详情</b>。<br>
         走查明细见同目录 CHANGELOG.md。</div>`;
   h += `</div>`;
@@ -397,6 +401,67 @@ function renderCalc(){
       h += `<div class="hint">腰围标准（男 ≥ 90cm / 女 ≥ 85cm 为中心型肥胖）一期未做。</div>`;
     }
   }
+
+  /* —— 二期第一批（r41）：房贷 / 复利定投 —— */
+  if (S.mode === "mortgage"){
+    const m = S.mortgage;
+    h += `<div class="row"><label>贷款总额(元)</label><input type="text" inputmode="numeric" id="MP" value="${m.principal}"></div>`;
+    h += `<div class="row"><label>年限(年)</label><input type="text" inputmode="numeric" id="MY" value="${m.years}"></div>`;
+    h += `<div class="row"><label>年利率(%)</label><input type="text" inputmode="numeric" id="MR" value="${m.rate}"></div>`;
+    h += `<div class="row"><label>还款方式</label><select id="MM">
+            <option value="equal" ${m.method==="equal"?"selected":""}>等额本息</option>
+            <option value="principal" ${m.method==="principal"?"selected":""}>等额本金</option>
+          </select></div>`;
+    const plan = K.mortgagePlan({ principal:m.principal, years:m.years, annualRate:m.rate, method:m.method });
+    if (!plan){
+      h += `<div class="hint bad">贷款额需大于 0，年限 ${K.MORTGAGE_MIN_YEARS}–${K.MORTGAGE_MAX_YEARS} 年，年利率 0–${K.MORTGAGE_MAX_RATE}%。</div>`;
+    } else {
+      const flat = `style="background:#fff;border:1px solid var(--line)"`;
+      h += `<div class="res"><div class="res-v">${K.fmtNum(plan.first,2)}</div>
+            <div class="res-k">${plan.method==="principal" ? "首月还款" : "每月还款"}</div></div>`;
+      h += `<div class="res" ${flat}><div class="res-v" style="color:var(--text);font-size:18px">${K.fmtNum(plan.last,2)}</div>
+            <div class="res-k">末月还款</div></div>`;
+      h += `<div class="res" ${flat}><div class="res-v" style="color:var(--text);font-size:18px">${K.fmtNum(plan.totalPay,2)}</div>
+            <div class="res-k">总还款</div></div>`;
+      h += `<div class="res" ${flat}><div class="res-v" style="color:var(--text);font-size:18px">${K.fmtNum(plan.totalInterest,2)}</div>
+            <div class="res-k">总利息</div></div>`;
+      h += `<div class="hint">${plan.method==="principal"
+            ? "每月本金固定，利息逐月递减。"
+            : "每月还款固定；最后一期一次性结清尾差。"}</div>`;
+    }
+  }
+
+  if (S.mode === "invest"){
+    const v = S.invest;
+    const flat = `style="background:#fff;border:1px solid var(--line)"`;
+    h += `<div class="row"><label>每月投入(元)</label><input type="text" inputmode="numeric" id="IM" value="${v.monthly}"></div>`;
+    h += `<div class="row"><label>年限(年)</label><input type="text" inputmode="numeric" id="IY" value="${v.years}"></div>`;
+    h += `<div class="row"><label>年化收益率(%)</label><input type="text" inputmode="numeric" id="IR" value="${v.rate}"></div>`;
+    const plan = K.investPlan({ monthly:v.monthly, years:v.years, annualRate:v.rate });
+    if (!plan){
+      h += `<div class="hint bad">年限需 1–${K.INVEST_MAX_YEARS} 年，年化 0–${K.INVEST_MAX_RATE}%。</div>`;
+    } else {
+      h += `<div class="res"><div class="res-v">${K.fmtNum(plan.future,2)}</div>
+            <div class="res-k">期末总额</div></div>`;
+      h += `<div class="res" ${flat}><div class="res-v" style="color:var(--text);font-size:18px">${K.fmtNum(plan.principal,2)}</div>
+            <div class="res-k">累计投入</div></div>`;
+      h += `<div class="res" ${flat}><div class="res-v" style="color:var(--text);font-size:18px">${K.fmtNum(plan.interest,2)}</div>
+            <div class="res-k">累计收益</div></div>`;
+      h += `<div class="hint">按几何月率复利（(1+r)^(1/12)−1），期末投入口径。</div>`;
+      h += `<div class="row" style="margin-top:12px"><label>目标金额(元)</label><input type="text" inputmode="numeric" id="IT" value="${v.target}"></div>`;
+      const t = K.investTarget({ target:v.target, years:v.years, annualRate:v.rate });
+      if (t){
+        h += `<div class="res"><div class="res-v">${K.fmtNum(t.monthly,2)}</div>
+              <div class="res-k">每月需存</div></div>`;
+      } else {
+        h += `<div class="hint bad">目标金额需大于 0。</div>`;
+      }
+      h += `<div class="hint">逐年余额</div>`;
+      h += `<div style="font-size:12px;color:var(--muted);line-height:1.8">` +
+        plan.yearly.map(y=>`<div style="display:flex;justify-content:space-between"><span>${y.year} 年</span><span>${K.fmtNum(y.value,2)}</span></div>`).join("") +
+        `</div>`;
+    }
+  }
   h += `</div></div>`;
   return h;
 }
@@ -490,6 +555,13 @@ function bindInputs(){
   bindNum("UV",  v=>{ S.unit.v = v; });
   bindNum("BKG", v=>{ S.bmi.kg = v; });
   bindNum("BCM", v=>{ S.bmi.cm = v; });
+  bindNum("MP",  v=>{ S.mortgage.principal = v; });
+  bindNum("MY",  v=>{ S.mortgage.years = v; });
+  bindNum("MR",  v=>{ S.mortgage.rate = v; });
+  bindNum("IM",  v=>{ S.invest.monthly = v; });
+  bindNum("IY",  v=>{ S.invest.years = v; });
+  bindNum("IR",  v=>{ S.invest.rate = v; });
+  bindNum("IT",  v=>{ S.invest.target = v; });
   on("RFMT","change",e=>{ S.resize.fmt = e.target.value; render(); });
   /* 水印文字/透明度/字号 → **必须重渲染**，否则预览停留在旧值（浏览器实走发现）。 */
   on("WT","input",e=>{ S.water.text = e.target.value; render(); });
@@ -500,6 +572,7 @@ function bindInputs(){
   on("DE","change",e=>{ S.datediff.end = e.target.value; render(); });
   on("DB","change",e=>{ S.datediff.birthday = e.target.value; render(); });
   on("CT","input",e=>{ S.choose.text = e.target.value; render(); });
+  on("MM","change",e=>{ S.mortgage.method = e.target.value; render(); });
 }
 
 function mkCanvas(w,h){

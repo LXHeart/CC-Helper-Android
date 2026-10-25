@@ -23,3 +23,10 @@
 .empty{ padding:48rpx 0; text-align:center; font-size:28rpx; color:#5E6E65; }
 .ops{ display:flex; margin-top:24rpx; }
 .ops .btn-ghost{ flex:1; margin-left:20rpx; }
+
+/* 逐年余额的一行（**不可点** → 不受热区 ≥88rpx 约束；A4：不写 `gap:`，用 border 分隔） */
+.yr{
+  display:flex; justify-content:space-between; align-items:center;
+  padding:14rpx 0; font-size:26rpx; color:#3E5148;
+  border-bottom:2rpx solid #EEF2EF;
+}

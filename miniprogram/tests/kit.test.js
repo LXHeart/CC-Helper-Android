@@ -13,12 +13,12 @@ const kit = require("../utils/kit.js");
 
 /* ---------------- 目录表 ---------------- */
 
-test("目录项 10 个，二维码是占位（visible but not clickable）", () => {
-  assert.equal(kit.KIT_ITEMS.length, 10);
+test("目录项 12 个（v1.0 的 10 个 + 二期第一批 2 个），二维码是占位（visible but not clickable）", () => {
+  assert.equal(kit.KIT_ITEMS.length, 12);
   assert.equal(kit.findItem("qr").status, "planned");
   assert.equal(kit.findItem("qr").route, "");
   assert.equal(kit.findItem("nope"), null);
-  assert.equal(new Set(kit.KIT_ITEMS.map(function(i){ return i.id; })).size, 10);
+  assert.equal(new Set(kit.KIT_ITEMS.map(function(i){ return i.id; })).size, 12);
 });
 
 test("目录项 ≠ 工具注册项：百宝箱的工具描述独立导出，且**不可设为默认**", () => {
@@ -32,10 +32,10 @@ test("目录项 ≠ 工具注册项：百宝箱的工具描述独立导出，且
   assert.equal(core.findTool("kit"), null);
 });
 
-test("分类：图片 3 项 / 拼图 2 项 / 计算 4 项 / 其他 1 项", () => {
+test("分类：图片 3 项 / 拼图 2 项 / 计算 6 项 / 其他 1 项", () => {
   assert.equal(kit.itemsOfCat("image").length, 3);
   assert.equal(kit.itemsOfCat("collage").length, 2);
-  assert.equal(kit.itemsOfCat("calc").length, 4);
+  assert.equal(kit.itemsOfCat("calc").length, 6);
   assert.equal(kit.itemsOfCat("other").length, 1);
   assert.deepEqual(kit.CATS, ["image", "collage", "calc", "other"]);
 });
@@ -55,8 +55,8 @@ test("搜索：名称 / 说明 / 关键词三处命中即算命中；不区分�
   assert.equal(kit.searchItems(list, "COMPRESS", "all").length, 1);
   assert.equal(kit.searchItems(list, "kw_grid", "all").length, 1);
   assert.equal(kit.searchItems(list, "zzz", "all").length, 0);
-  assert.equal(kit.searchItems(list, "", "all").length, 10);
-  assert.equal(kit.searchItems(list, "", "calc").length, 4);
+  assert.equal(kit.searchItems(list, "", "all").length, 12);
+  assert.equal(kit.searchItems(list, "", "calc").length, 6);
 });
 
 test("推荐区：只推已上线的（占位项不该出现在推荐位），最多 n 条", () => {
@@ -220,6 +220,162 @@ test("输出格式闭集：jpg / png / webp", () => {
   assert.equal(kit.isOutputFormat("jpg"), true);
   assert.equal(kit.isOutputFormat("webp"), true);
   assert.equal(kit.isOutputFormat("gif"), false);
+});
+
+/* ---------------- 房贷（二期第一批 · r41） ----------------
+ * ⚠️ 期望值一律**独立手算**，不抄实现输出：
+ *   - 等额本息：M = P·i·(1+i)^n / ((1+i)^n − 1)，(1.01)^12 = 1.1268250301319698（可查表）
+ *   - 等额本金：每月本金 = P/n，利息按剩余本金算 → 逐月递减
+ */
+
+test("房贷：0% 利率退化成 P/n（等额本息不除零、不出 NaN）", () => {
+  const p = kit.mortgagePlan({ principal: 120000, years: 10, annualRate: 0, method: "equal" });
+  assert.equal(p.months, 120);
+  assert.equal(p.first, 1000);        // 120000 ÷ 120
+  assert.equal(p.last, 1000);
+  assert.equal(p.totalPay, 120000);
+  assert.equal(p.totalInterest, 0);
+});
+
+test("房贷：等额本息的封闭解（手算 P=1000、i=1%、n=12 → 月供 88.8487887）", () => {
+  // 手算：M = 1000 × 0.01 × 1.12682503013 / 0.12682503013 = 88.84878868
+  const p = kit.mortgagePlan({ principal: 1000, years: 1, annualRate: 12, method: "equal" });
+  assert.equal(p.months, 12);
+  assert.ok(Math.abs(p.first - 88.8487887) < 1e-6, "月供实得 " + p.first);
+});
+
+test("房贷：等额本金逐月递减，总利息可手算（1200/1年/12% → 总利息 78 元）", () => {
+  // 手算：每月本金 100；第 k 期利息 = (1200 − 100(k−1)) × 1% = 13−k
+  //       → 12,11,…,1（和 = 78）；末期剩 100 → 利息 1 → 还款 101
+  const p = kit.mortgagePlan({ principal: 1200, years: 1, annualRate: 12, method: "principal" });
+  assert.equal(p.months, 12);
+  assert.equal(p.first, 112);         // 100 + 12
+  assert.equal(p.last, 101);          // 100 + 1
+  assert.equal(p.totalInterest, 78);
+  assert.equal(p.totalPay, 1278);     // 1200 + 78
+  // 逐月递减
+  for (let k = 1; k < p.schedule.length; k++){
+    assert.ok(p.schedule[k].pay < p.schedule[k - 1].pay, "第 " + (k + 1) + " 期应低于上一期");
+  }
+});
+
+test("房贷：末期一次结清尾差 → **期末剩余本金精确为 0**", () => {
+  const p = kit.mortgagePlan({ principal: 1000000, years: 30, annualRate: 4.9, method: "equal" });
+  assert.equal(p.months, 360);
+  // ⚠️ **阈值必须严格（1e-12）** —— 实测：末期不结清时残差是 1e-9~1e-8 量级
+  //   （4.77e-8 / 3.51e-9 / 6.80e-9）→ 用 1e-6 的松阈值**照样绿** → 判据不具区分力。
+  let remain = 1000000;
+  for (const s of p.schedule){ remain -= s.principal; }
+  assert.ok(Math.abs(remain) < 1e-12, "期末剩余本金应精确为 0（末期一次结清），实得 " + remain);
+  assert.ok(Math.abs(p.totalPay - p.totalInterest - 1000000) < 1e-6, "总还款 − 总利息 应等于本金");
+  // 末期与固定月供的差极小（不该让用户看到「最后一期差一大截」）
+  assert.ok(Math.abs(p.last - p.first) < 0.01, "末期与固定月供的差应极小，实得 " + (p.last - p.first));
+  // 等额本息：前 n−1 期月供**逐字相等**
+  for (let k = 1; k < p.schedule.length - 1; k++){
+    assert.equal(p.schedule[k].pay, p.schedule[0].pay, "等额本息前 n−1 期月供应固定");
+  }
+});
+
+test("房贷：同样条件下，等额本金的总利息**小于**等额本息", () => {
+  const o = { principal: 1000000, years: 30, annualRate: 4.9 };
+  const eq = kit.mortgagePlan(Object.assign({}, o, { method: "equal" }));
+  const pr = kit.mortgagePlan(Object.assign({}, o, { method: "principal" }));
+  assert.ok(pr.totalInterest < eq.totalInterest,
+    "等额本金提前还本金 → 总利息应更少：" + pr.totalInterest + " vs " + eq.totalInterest);
+});
+
+test("房贷：还款方式认默认值（未知值当等额本息）", () => {
+  assert.equal(kit.mortgagePlan({ principal: 1000000, years: 30, annualRate: 3.5 }).method, "equal");
+  assert.equal(kit.mortgagePlan({ principal: 1000000, years: 30, annualRate: 3.5, method: "乱填" }).method, "equal");
+});
+
+/* ---------------- 复利定投（二期第一批 · r41） ---------------- */
+
+test("定投：0 利率终值 = 月投 × 期数（无收益也无损耗）", () => {
+  const p = kit.investPlan({ monthly: 1000, years: 10, annualRate: 0 });
+  assert.equal(p.months, 120);
+  assert.equal(p.future, 120000);
+  assert.equal(p.principal, 120000);
+  assert.equal(p.interest, 0);
+  assert.equal(p.yearly.length, 10);
+  assert.equal(p.yearly[9].value, 120000);
+  assert.equal(p.yearly[9].contributed, 120000);
+});
+
+test("定投：用**几何月率**而不是 r/12 线性近似（12%/1年 → 12646.4979）", () => {
+  // 手算：(1.12)^(1/12) − 1 = 0.0094887929 → 系数 = 0.12 ÷ 0.0094887929 = 12.6464979
+  const p = kit.investPlan({ monthly: 1000, years: 1, annualRate: 12 });
+  assert.ok(Math.abs(p.future - 12646.4979) < 0.05, "终值实得 " + p.future);
+  // 线性近似会系统性高估：((1.01)^12 − 1)/0.01 × 1000 = 12682.5030（高出约 36 元）
+  const lin = 1000 * (Math.pow(1.01, 12) - 1) / 0.01;
+  assert.ok(p.future < lin - 30, "几何月率的终值应明显低于线性近似，实得 " + p.future + " vs " + lin);
+});
+
+test("定投：逐年曲线的分桶正确（累计投入 = 12×月投×年数）", () => {
+  const p = kit.investPlan({ monthly: 1000, years: 3, annualRate: 12 });
+  assert.equal(p.yearly.length, 3);
+  assert.equal(p.yearly[0].contributed, 12000);
+  assert.equal(p.yearly[1].contributed, 24000);
+  assert.equal(p.yearly[2].contributed, 36000);
+  assert.equal(p.yearly[2].value, p.future);     // 最后一年末 = 期末总额
+  assert.ok(p.yearly[2].value > p.yearly[1].value, "逐年余额必须递增");
+});
+
+test("定投：目标倒推是定投的**反函数**（100万/10年/5% → 约 6478/月）", () => {
+  // 手算：i = 1.05^(1/12) − 1 = 0.0040741238
+  //   n = 120 个月 → (1+i)^120 = 1.05^10 = 1.6288946268
+  //   系数 = (1.6288946268 − 1) ÷ 0.0040741238 = 154.3631613
+  //   → 每月需存 = 1,000,000 ÷ 154.3631613 ≈ 6478.23
+  const t = kit.investTarget({ target: 1000000, years: 10, annualRate: 5 });
+  assert.equal(t.months, 120);
+  assert.ok(t.monthly > 6400 && t.monthly < 6600, "每月需存实得 " + t.monthly);
+  // 反函数自洽：按这个月投回去，终值应回到 100 万
+  const back = kit.investPlan({ monthly: t.monthly, years: 10, annualRate: 5 });
+  assert.ok(Math.abs(back.future - 1000000) < 1e-6, "倒推后再算，终值实得 " + back.future);
+});
+
+/* ---------------- 两个计算器的共同边界 ---------------- */
+
+test("房贷 / 定投：输入越界一律返回 null（不返回 NaN、不静默算错）", () => {
+  assert.equal(kit.mortgagePlan({ principal: 0, years: 30, annualRate: 3.5 }), null);
+  assert.equal(kit.mortgagePlan({ principal: -1, years: 30, annualRate: 3.5 }), null);
+  assert.equal(kit.mortgagePlan({ principal: 100, years: 0, annualRate: 3.5 }), null);
+  assert.equal(kit.mortgagePlan({ principal: 100, years: 51, annualRate: 3.5 }), null);
+  assert.equal(kit.mortgagePlan({ principal: 100, years: 30, annualRate: -1 }), null);
+  assert.equal(kit.mortgagePlan({ principal: 100, years: 30, annualRate: 31 }), null);
+  assert.equal(kit.mortgagePlan({ principal: 100, years: 30, annualRate: "不是数字" }), null);
+  assert.equal(kit.mortgagePlan(), null);
+  assert.equal(kit.investPlan({ monthly: -1, years: 10, annualRate: 5 }), null);
+  assert.equal(kit.investPlan({ monthly: 100, years: 0, annualRate: 5 }), null);
+  assert.equal(kit.investPlan({ monthly: 100, years: 61, annualRate: 5 }), null);
+  assert.equal(kit.investPlan({ monthly: 100, years: 10, annualRate: 51 }), null);
+  assert.equal(kit.investTarget({ target: 0, years: 10, annualRate: 5 }), null);
+  assert.equal(kit.investTarget({ target: -1, years: 10, annualRate: 5 }), null);
+  assert.equal(kit.investTarget({ target: 100, years: 61, annualRate: 5 }), null);
+});
+
+test("房贷 / 定投：输入框来的是**字符串**也要能算（数字串 = 同值数字）", () => {
+  assert.deepEqual(
+    kit.mortgagePlan({ principal: "1000000", years: "30", annualRate: "3.5", method: "equal" }),
+    kit.mortgagePlan({ principal: 1000000, years: 30, annualRate: 3.5, method: "equal" }));
+  assert.deepEqual(
+    kit.investPlan({ monthly: "1000", years: "20", annualRate: "5" }),
+    kit.investPlan({ monthly: 1000, years: 20, annualRate: 5 }));
+});
+
+test("定投：每月投 0 块是合法的（结果全 0，不是错）", () => {
+  const p = kit.investPlan({ monthly: 0, years: 5, annualRate: 5 });
+  assert.ok(p, "投 0 块不该被判非法");
+  assert.equal(p.future, 0);
+  assert.equal(p.interest, 0);
+});
+
+test("输入边界常量已导出（页面要拿它们拼提示文案，不能写死另一套数）", () => {
+  assert.equal(kit.MORTGAGE_MIN_YEARS, 1);
+  assert.equal(kit.MORTGAGE_MAX_YEARS, 50);
+  assert.equal(kit.MORTGAGE_MAX_RATE, 30);
+  assert.equal(kit.INVEST_MAX_YEARS, 60);
+  assert.equal(kit.INVEST_MAX_RATE, 50);
 });
 
 /* ---------------- L1 纪律 ---------------- */

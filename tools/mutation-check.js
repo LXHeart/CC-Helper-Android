@@ -2969,6 +2969,71 @@ const MUTATIONS = [
     // ⚠️ **变异前后行数不变** ✓
     from: "  const result = classifyVoiceResult(parsed, filled, !!text);\n  if (s){ s.stage = \"done\"; s.text = text; s.parsed = parsed; s.filled = filled.length; s.result = result; }",
     to:   "  const result = filled.length ? \"filled\" : (text ? \"no_field\" : \"empty\");   // 变异：退回旧三值判定\n  if (s){ s.stage = \"done\"; s.text = text; s.parsed = parsed; s.filled = filled.length; s.result = result; }"
+  },
+  /* =====================================================================================
+   * r41 · **百宝箱模块的第一批变异覆盖**（此前 kit 模块**一条变异都没有** ——
+   *   r39 把百宝箱落地时只加了 L1 单测 + 对拍，**没进变异清单** →
+   *   变异闸是本项目**专治假绿**的主机制，模块不在清单里 = 该模块的「假绿」没人抓。
+   *   ⚠️ **每条都必须有明确的「谁会抓到它」**（否则就是一条自己都抓不到自己的变异 = 恒真）。
+   *   ⚠️ **变异前后行数不变** ✓（kit.js / calc.js / calc.wxml 的行数都不是登记项，
+   *      但改行数会让「文档数字对账」那条**因错误的理由**变红 → 归属会被抢占）。
+   * ===================================================================================== */
+  {
+    id: "M373",
+    desc: "定投**退回 r/12 的线性近似**（不用几何月率）→ 系统性高估收益（12%/1 年：12682.50 vs 12646.50）",
+    file: "miniprogram/utils/kit.js",
+    // ⚠️ **归属核对**：自检侧 DoD 108①（几何月率的终值必须**明显低于**线性近似，差 > 30 元）
+    from: "  // ⚠️ **几何月率**（(1+r)^(1/12) − 1），不是 r/12 的线性近似 —— 后者会系统性高估收益\n  const i = Math.pow(1 + r / 100, 1 / 12) - 1;",
+    to:   "  // 变异：退回 r/12 的线性近似（系统性高估收益）\n  const i = (r / 100) / 12;"
+  },
+  {
+    id: "M374",
+    desc: "房贷**末期不再一次结清尾差**（每期都还固定月供）→ 期末剩余本金不为 0（实测残差 1e-9~1e-8）",
+    file: "miniprogram/utils/kit.js",
+    // ⚠️ **归属核对**：自检侧 DoD 108②（期末剩余本金必须**精确为 0**，阈值 1e-12）
+    //   ⚠️ **松阈值抓不到它** —— 残差是 1e-9~1e-8 量级，用 1e-6 照样绿 → 判据必须够严。
+    from: "      const pay = (k === n) ? (remain + interest) : monthly;",
+    to:   "      const pay = monthly;   // 变异：末期不结清尾差"
+  },
+  {
+    id: "M375",
+    desc: "房贷**越界不拦**（贷款额 ≤ 0 也出方案）→ 界面给出一份「0 元贷款」的月供 = 用户以为是自己的错",
+    file: "miniprogram/utils/kit.js",
+    // ⚠️ **归属核对**：自检侧 DoD 108②c（越界必须返回 null）
+    from: "  if (P <= 0 || y < MORTGAGE_MIN_YEARS || y > MORTGAGE_MAX_YEARS) return null;",
+    to:   "  if (y < MORTGAGE_MIN_YEARS || y > MORTGAGE_MAX_YEARS) return null;   // 变异：贷款额 ≤ 0 不拦"
+  },
+  {
+    id: "M376",
+    desc: "房贷目录项的 **mode 指错**（指向 bmi）→ 点「房贷计算」进去是 BMI 界面 = 界面说谎",
+    file: "miniprogram/utils/kit.js",
+    // ⚠️ **归属核对**：第四闸 DoD 108①（目录项必须 route=calc 且 mode=自身 id）
+    from: "  { id:\"mortgage\",  cat:\"calc\",    route:\"calc\",    mode:\"mortgage\",  status:\"live\" },",
+    to:   "  { id:\"mortgage\",  cat:\"calc\",    route:\"calc\",    mode:\"bmi\",       status:\"live\" },   // 变异：mode 指错"
+  },
+  {
+    id: "M377",
+    desc: "房贷**去掉 0% 利率的退化分支**（i=0 不再退化成 P/n）→ 除零 → 月供变成 NaN",
+    file: "miniprogram/utils/kit.js",
+    // ⚠️ **归属核对**：自检侧 DoD 108②b（0% 利率必须退化成 P/n，总利息 0）
+    from: "    const monthly = (i === 0) ? P / n : P * i * Math.pow(1 + i, n) / (Math.pow(1 + i, n) - 1);",
+    to:   "    const monthly = P * i * Math.pow(1 + i, n) / (Math.pow(1 + i, n) - 1);   // 变异：去掉 0% 退化分支"
+  },
+  {
+    id: "M378",
+    desc: "计算页**房贷分支的条件写错** → 目录里点「房贷计算」进去是**空白页**（页面看起来有了、其实没接上）",
+    file: "miniprogram/pages/kit/calc.wxml",
+    // ⚠️ **归属核对**：第四闸 DoD 108②（WXML 必须有 mortgage / invest 两个分支）
+    from: "  <block wx:if=\"{{mode === 'mortgage'}}\">",
+    to:   "  <block wx:if=\"{{mode === 'mortgageXYZ'}}\">   <!-- 变异：分支条件写错 → 点进去是空白页 -->"
+  },
+  {
+    id: "M379",
+    desc: "计算页的越界提示**写死另一套边界数**（30）→ L1 改了边界，提示与实际校验对不上 → 用户照着提示改还是被拒",
+    file: "miniprogram/pages/kit/calc.js",
+    // ⚠️ **归属核对**：第四闸 DoD 108③ + 自检侧 DoD 108③（提示必须由 **L1 的边界常量**拼）
+    from: "          min: kit.MORTGAGE_MIN_YEARS, max: kit.MORTGAGE_MAX_YEARS, rate: kit.MORTGAGE_MAX_RATE",
+    to:   "          min: 1, max: 50, rate: 30   // 变异：写死另一套边界数"
   }
 ];
 

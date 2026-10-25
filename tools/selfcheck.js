@@ -7138,7 +7138,8 @@ check("r39 · 百宝箱【DoD 107】：目录项 ≠ 工具注册表、不可设
   const toolIds39 = core39.TOOLS.map(function(t){ return t.id; });
   assert(toolIds39.indexOf("kit") < 0,
     "百宝箱不得进 core.TOOLS（A2 钉死 core.js 是 prototype/core.js 的逐字节副本）；实得：" + toolIds39.join(","));
-  assert(kit39.KIT_ITEMS.length === 10, "目录项应为 10 个（KIT-B2），实得 " + kit39.KIT_ITEMS.length);
+  assert(kit39.KIT_ITEMS.length === 12,
+    "目录项应为 12 个（v1.0 的 10 个 + 二期第一批 2 个，见 DoD 108），实得 " + kit39.KIT_ITEMS.length);
 
   // ② 不可设为默认（DoD 107③）
   assert(kit39.TOOL.defaultable === false,
@@ -7159,6 +7160,101 @@ check("r39 · 百宝箱【DoD 107】：目录项 ≠ 工具注册表、不可设
   const kitCode39 = stripComments(rd("miniprogram/utils/kit.js"));
   assert(!/[\u4e00-\u9fa5]/.test(kitCode39),
     "utils/kit.js 的 L1 逻辑层不得出现中文字面量（目录项文案 / 单位名 / BMI 分级名全在 i18n 字典里）");
+});
+
+/* ============================================================================
+ * r41 · 二期第一批：房贷 / 复利定投（DoD 108）
+ * ============================================================================
+ * 背景：这两个计算器**看着简单**，但有三个**容易被悄悄做错**的地方 ——
+ *   ① 复利口径：用 `r/12` 的线性近似 → **系统性高估收益**（数字看着对，其实错了）；
+ *   ② 房贷末期：逐期四舍五入 → 攒出尾差 → 用户看到「最后一期不一样」而困惑；
+ *   ③ 输入越界：返回 NaN 或静默算错 → 界面显示一个天文数字，用户分不清是自己的错还是程序的错。
+ * ⚠️ 另有一条**更贵的**底线：**「工资到手」不许做** ——
+ *   个税的税率表与起征点是**会变的政策** → 写进代码 = 某天政策变了而数字没变 = **界面说谎**。
+ * ⚠️ 本条在自检侧（第一闸）：它跨「L1 算法 ↔ i18n 字典 ↔ 页面实现 ↔ 路由表 ↔ 对拍器」多方对账；
+ *   第四闸另有实现侧守卫（两个 mode 的分支是否存在、提示文案是否用 L1 常量）。
+ * ===================================================================================== */
+check("r41 · 二期第一批【DoD 108】（房贷 / 复利定投）：纯公式、几何月率、末期结清、边界常量共用、不新增路由", () => {
+  const kit41 = require(path.join(R27_ROOT, "miniprogram", "utils", "kit.js"));
+  const core41 = require(path.join(R27_ROOT, "miniprogram", "utils", "core.js"));
+  const i18n41 = require(path.join(R27_ROOT, "miniprogram", "i18n", "index.js"));
+  const calc41 = fs.readFileSync(path.join(R27_ROOT, "miniprogram", "pages", "kit", "calc.js"), "utf8");
+
+  // ① **几何月率**，不是 r/12 的线性近似（实测 12% / 1 年：12646.4979 vs 线性近似 12682.5030）
+  const geo41 = kit41.investPlan({ monthly: 1000, years: 1, annualRate: 12 });
+  const lin41 = 1000 * (Math.pow(1.01, 12) - 1) / 0.01;
+  assert(geo41 && geo41.future < lin41 - 30,
+    "定投必须用**几何月率** (1+r)^(1/12)−1，而不是 r/12 的线性近似（后者系统性高估）；实得 " +
+    (geo41 ? geo41.future : "null") + " vs 线性近似 " + lin41);
+
+  // ② **末期一次结清尾差** → 期末剩余本金必须**精确为 0**
+  //   ⚠️ **判据必须用严格阈值（1e-12），不能用「接近 0」（1e-6）** ——
+  //   实测：把末期改成「也还 monthly」时，残差是 **1e-9 ~ 1e-8** 量级
+  //   （4.77e-8 / 3.51e-9 / 6.80e-9）→ 松阈值**照样绿** → 断言**不具区分力**（假绿）。
+  //   → 只有「结清」才会让期末剩余本金**精确等于 0**（实测 4 组输入全为 0.000e+0）。
+  const plan41 = kit41.mortgagePlan({ principal: 1000000, years: 30, annualRate: 4.9, method: "equal" });
+  assert(plan41, "房贷方案不应为 null（合法输入）");
+  let remain41 = 1000000;
+  for (const s41 of plan41.schedule){ remain41 -= s41.principal; }
+  assert(Math.abs(remain41) < 1e-12,
+    "房贷末期必须一次结清尾差（期末剩余本金应精确为 0），实得 " + remain41);
+  // 等额本息：前 n−1 期月供**逐字固定**
+  for (let k41 = 1; k41 < plan41.schedule.length - 1; k41++){
+    assert(plan41.schedule[k41].pay === plan41.schedule[0].pay,
+      "等额本息前 n−1 期月供必须逐字固定（第 " + (k41 + 1) + " 期不固定）");
+  }
+
+  // ②b **0% 利率必须退化成 P/n**（不除零、不出 NaN）
+  const zero41 = kit41.mortgagePlan({ principal: 120000, years: 10, annualRate: 0, method: "equal" });
+  assert(zero41 && zero41.first === 1000 && zero41.totalInterest === 0,
+    "0% 利率必须退化成 P/n（月供 1000、总利息 0），实得 " +
+    (zero41 ? JSON.stringify([zero41.first, zero41.totalInterest]) : "null"));
+
+  // ②c **输入越界必须返回 null**（不返回 NaN、不静默算错）
+  assert(kit41.mortgagePlan({ principal: 0, years: 30, annualRate: 3.5 }) === null,
+    "贷款额 ≤ 0 必须返回 null（不得静默算出一份方案）");
+  assert(kit41.mortgagePlan({ principal: 100, years: 51, annualRate: 3.5 }) === null,
+    "年限越界必须返回 null");
+  assert(kit41.mortgagePlan({ principal: 100, years: 30, annualRate: 31 }) === null,
+    "利率越界必须返回 null");
+  assert(kit41.investPlan({ monthly: -1, years: 10, annualRate: 5 }) === null,
+    "定投月投为负必须返回 null");
+  assert(kit41.investPlan({ monthly: 100, years: 61, annualRate: 5 }) === null,
+    "定投年限越界必须返回 null");
+  assert(kit41.investTarget({ target: 0, years: 10, annualRate: 5 }) === null,
+    "目标金额 ≤ 0 必须返回 null");
+
+  // ③ **输入边界常量必须在 L1 导出**（页面拼提示文案要用它们）
+  for (const k41 of ["MORTGAGE_MIN_YEARS", "MORTGAGE_MAX_YEARS", "MORTGAGE_MAX_RATE",
+                     "INVEST_MAX_YEARS", "INVEST_MAX_RATE"]){
+    assert(typeof kit41[k41] === "number", "L1 必须导出输入边界常量 " + k41);
+  }
+  // ⚠️ 页面不得写死另一套边界数（提示与实际校验对不上 → 用户照着提示改还是被拒）
+  assert(/MORTGAGE_MAX_RATE/.test(calc41) && /INVEST_MAX_RATE/.test(calc41),
+    "计算页拼越界提示时必须用 L1 的边界常量（写死另一套数 → 提示与实际校验对不上）");
+
+  // ④ **「工资到手」不许出现** —— 个税是会变的政策，写进代码 = 界面说谎
+  const flat41 = i18n41.FLAT || {};
+  const hit41 = Object.keys(flat41).filter(function(k){ return /工资到手|个税|起征点|专项附加/.test(String(flat41[k])); });
+  assert(hit41.length === 0,
+    "个税的税率表与起征点是**会变的政策** → 本轮不得做「工资到手」；i18n 里出现了：" + hit41.join(","));
+
+  // ⑤ **不得新增路由**（两个计算器共用既有计算页 → PRD §4.1 的路由表不动）
+  const app41 = JSON.parse(fs.readFileSync(path.join(R27_ROOT, "miniprogram", "app.json"), "utf8"));
+  assert(app41.pages.length === 11,
+    "两个计算器必须共用既有计算页（不新增路由），app.json 的 pages 应为 11 条，实得 " + app41.pages.length);
+
+  // ⑥ **原型 ↔ 实现必须对拍**（两份实现各写一遍 → 不对拍迟早漂）
+  const cc41 = fs.readFileSync(path.join(R27_ROOT, "docs", "requirements", "kit", "tools", "kit-cross-check.js"), "utf8");
+  assert(/mortgagePlan/.test(cc41) && /investPlan/.test(cc41) && /investTarget/.test(cc41),
+    "对拍器必须覆盖房贷 / 定投的三个函数（原型与实现各有一份 → 不对拍迟早漂）");
+
+  // ⑦ 目录项（12 个）**仍不进** `core.TOOLS`（DoD 107① 不因二期而破）
+  const ids41 = core41.TOOLS.map(function(t){ return t.id; });
+  for (const it41 of kit41.KIT_ITEMS){
+    assert(ids41.indexOf(it41.id) < 0,
+      "目录项「" + it41.id + "」不得进 core.TOOLS（会多出一张点了没反应的死卡片）");
+  }
 });
 
 check("DoD 逐条对账（**运行时登记 + 上界从 PRD 解析**）：每条都已登记，且至少有一条成功断言", () => {  // ⚠️ 此前是对整个文件做「标记字符串」子串扫描 —— 标记留在注释里（变异 M7）、

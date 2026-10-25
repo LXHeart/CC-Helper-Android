@@ -237,7 +237,9 @@ Page({
     const self = this;
     const L = i18n.ns("kit");
     if (idx >= cells.length){
-      wx.showToast({ title: L.collage.export, icon:"none" });
+      // ⚠️ **r41 修**：此前写的是 `L.collage.export` —— **字典里没有这个键** → 标题是 `undefined`
+      //   → 用户看到**空 toast**（还以为没导出成功）。按语义应说「没有可导出的内容」。
+      wx.showToast({ title: L.toast.nothingToSave, icon:"none" });
       return;
     }
     const c = cells[idx];
@@ -285,7 +287,9 @@ Page({
     kitimg.exportCanvas(cv, "png", 1).then(function(path){
       return kitimg.saveToAlbum(path);
     }).then(function(){
-      wx.showToast({ title: L.collage.export, icon:"none" });
+      // ⚠️ **r41 修**：同上，此前是 `L.collage.export`（字典里没有）→ 空 toast。
+      //   存相册成功 → 与图片页同一口径（`L.img.save` = 「保存到相册」）。
+      wx.showToast({ title: L.img.save, icon:"none" });
     }).catch(function(err){
       const code = (err && err.message) || "";
       if (code === kitimg.ERR.NO_PERMISSION){
