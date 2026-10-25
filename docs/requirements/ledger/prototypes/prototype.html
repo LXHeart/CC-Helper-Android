@@ -1,0 +1,1485 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CC Helper · 记账工具高保真原型 v0.1</title>
+<!--
+  需求依据：docs/requirements/ledger/prd.md v0.1（草稿）
+  原型版本：v0.1
+  更新日期：2026-10-25
+  评审状态：待评审
+
+  ⚠️ **这是「记账」工具的独立原型**，只覆盖本次需求涉及的端（小程序端）。
+     完整工具箱页以 prototype/index.html 为准；本文件里的工具箱视图**只**演示
+     「记账」从占位卡转正为已上线、而「倒计时」仍是占位卡这一处变化。
+
+  ⚠️ **语音与识图是模拟的**：界面已标注「模拟识别」，**不连接任何真实接口**。
+     走查只验证交互与业务表达，**不证明**真实 ASR / 多模态 / 存储正确。
+-->
+<style>
+:root{
+  --bg:#F4F8F5; --bg2:#EDF3EF;
+  --surface:#FFFFFF;
+  --primary:#3F8265; --primary-deep:#2F7350; --primary-grad:linear-gradient(135deg,#3F8265,#2F7350);
+  --tag-bg:#E8F2EC; --label-bg:#EFF3F0; --label-fg:#4E5F57;
+  --text:#1F2D26; --text-2:#3E5148; --text-sub:#5E6E65; --hint:#4C7561;
+  --danger:#C0392B; --danger-bg:#FDEBE8;
+  --warn:#96601C; --warn-bg:#FDF2E2;
+  --ok:#2E6B4E; --ok-bg:#E8F3EC;
+  --line:#EEF2EF; --line-2:#E6ECE8;
+  --line-input:#789686;
+  --r-card:20px; --r-chip:12px; --r-pill:999px;
+  --shadow:0 4px 18px rgba(31,58,45,.06);
+  --shadow-lg:0 18px 44px rgba(24,48,38,.16);
+
+  /* ---- 记账工具**模块内**令牌 ---- */
+  /* ⚠️ **这 4 个不是 App 级令牌**（App 级仍是 27 个，见 miniprogram/app.wxss）——
+     它们只属于记账工具 → 小程序端落地时需在**模块作用域**落，
+     且**不得**直接加进 `page{}`（会把「27 个令牌」那条断言打红 → 实现期要同步改口径）。 */
+  --led-expense:#C4453B; --led-expense-bg:#FBEDEB;
+  --led-income:#2E7D5B; --led-income-bg:#E8F3EC;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",-apple-system,"Segoe UI",sans-serif;
+  background:#EDE9E2;color:var(--text);height:100vh;overflow:hidden;
+  display:flex;align-items:center;justify-content:center;padding:24px;
+  -webkit-font-smoothing:antialiased;
+}
+.num{font-family:"SF Mono",ui-monospace,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums}
+
+/* ---------- 舞台 ---------- */
+.stage{display:flex;align-items:center;justify-content:center;gap:36px;max-width:100%}
+.stage-info{max-width:360px;flex:0 0 auto;padding-top:8px}
+.stage-info h1{font-size:19px;margin:0 0 6px;letter-spacing:-.01em}
+.stage-info .sub{font-size:13px;color:#7a6f60;line-height:1.6;margin:0 0 18px}
+.panel{background:#fff;border-radius:14px;padding:14px 16px;box-shadow:0 6px 22px rgba(60,50,30,.07);font-size:12.5px;color:#6b6255;line-height:1.8;margin-bottom:12px}
+.panel b{display:block;color:#3a342b;font-size:12.5px;margin-bottom:8px;letter-spacing:.02em}
+.panel .grp{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
+.panel .grp button{
+  border:1px solid #E3DDD2;background:#FAF8F4;border-radius:8px;padding:5px 9px;font-size:12px;
+  cursor:pointer;color:#5b5346;font-family:inherit;min-height:28px;
+}
+.panel .grp button.on{background:#3F8265;border-color:#3F8265;color:#fff;font-weight:600}
+.panel hr{border:0;border-top:1px solid #EFE9DF;margin:11px 0}
+.panel .k{color:#9a9184}
+@media (max-width:1000px){
+  /* ⚠️ **窄屏（FilePanel 等窄视口）**：改为**纵向排列 + 整页滚动** ——
+     手机框放上面（先看产品），说明面板放下面；
+     页面**不再被裁切**（body 高度放开、允许滚动）。 */
+  body{height:auto;overflow:auto;align-items:flex-start;display:block;padding:16px 0}
+  .stage{flex-direction:column;gap:16px;justify-content:flex-start;overflow:visible;height:auto;width:100%}
+  .stage-info{order:2;max-width:390px;margin:0 auto;padding:0 16px}
+  .phone{order:1;margin:0 auto}
+}
+
+/* ---------- 手机 ---------- */
+.phone{
+  width:390px;height:844px;background:#0d1512;border-radius:52px;padding:12px;
+  box-shadow:0 34px 70px rgba(20,35,28,.35),0 0 0 2px rgba(255,255,255,.06) inset;
+  position:relative;flex:0 0 auto;
+  /* ⚠️ **自适应缩放**：手机高 868px（844 + 上下 12px 内边距），
+     视口不够高时整框缩放，保证**手机框完整可见**、不被裁切（与 prototype/index.html 同款做法）。 */
+  zoom:var(--scale,1);
+}
+.screen{
+  width:100%;height:100%;border-radius:41px;overflow:hidden;position:relative;
+  background:linear-gradient(180deg,var(--bg) 0%,var(--bg2) 100%);
+  display:flex;flex-direction:column;
+}
+.notch{position:absolute;top:0;left:50%;transform:translateX(-50%);width:150px;height:30px;background:#0d1512;border-radius:0 0 20px 20px;z-index:60;pointer-events:none}
+.statusbar{height:52px;flex:0 0 52px;display:flex;align-items:center;justify-content:space-between;padding:0 26px;font-size:14px;font-weight:600;color:var(--text);z-index:50;position:relative}
+.statusbar .right{display:flex;gap:6px;align-items:center;opacity:.85}
+.viewport{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding-bottom:8px;position:relative}
+
+/* ---------- 顶栏 ---------- */
+.appbar{display:flex;align-items:center;gap:12px;padding:6px 20px 14px;position:sticky;top:0;background:linear-gradient(180deg,var(--bg) 72%,rgba(244,248,245,0));z-index:20}
+.appbar .title{flex:1;text-align:center;font-size:19px;font-weight:700;letter-spacing:.01em}
+.iconbtn{width:44px;height:44px;border-radius:50%;border:none;background:rgba(255,255,255,.75);display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--text);flex:0 0 auto;box-shadow:0 2px 8px rgba(31,58,45,.05)}
+.iconbtn.plain{background:transparent;box-shadow:none}
+.textbtn{border:none;background:transparent;color:var(--primary-deep);font-size:16px;font-weight:600;cursor:pointer;padding:12px 8px;font-family:inherit;min-height:44px}
+
+/* ---------- 底部导航 ---------- */
+.tabbar{flex:0 0 84px;display:flex;align-items:center;background:rgba(255,255,255,.94);backdrop-filter:blur(14px);border-top:1px solid var(--line-2);position:relative}
+.tab{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;border:none;background:none;color:var(--text-sub);font-size:11.5px;cursor:pointer;font-family:inherit;padding:8px 0;height:66px}
+.tab.on{color:var(--primary-deep);font-weight:600}
+.fabslot{flex:0 0 78px;display:flex;justify-content:center}
+.fab{width:58px;height:58px;border-radius:50%;border:none;background:var(--primary-grad);color:#fff;margin-top:-26px;cursor:pointer;box-shadow:0 10px 22px rgba(79,154,118,.42);display:flex;align-items:center;justify-content:center;transition:transform .16s ease}
+.fab:active{transform:scale(.92)}
+
+/* ---------- 通用零件 ---------- */
+.page{padding:0 20px 20px}
+.card{background:var(--surface);border-radius:18px;box-shadow:var(--shadow);padding:18px}
+.stack{display:flex;flex-direction:column;gap:14px}
+.muted{color:var(--text-sub)}
+.tiny{font-size:12px}
+.sec-title{font-size:13px;font-weight:700;color:var(--text-sub);margin:18px 0 8px;letter-spacing:.04em}
+.sec-title:first-child{margin-top:6px}
+
+/* ---------- 工具箱 ---------- */
+.toolshead{padding:14px 20px 4px}
+.toolshead h1{font-size:24px;margin:0 0 6px;letter-spacing:-.01em}
+.toolshead .sub{font-size:13px;color:var(--text-sub);margin:0 0 16px;line-height:1.6}
+.toollist{display:flex;flex-direction:column;gap:12px;padding:0 20px 20px}
+.toolcard{background:var(--surface);border-radius:18px;box-shadow:var(--shadow);padding:16px;display:flex;align-items:center;gap:14px}
+.toolcard.clickable{cursor:pointer}
+.toolcard.planned{opacity:.72}
+.toolicon{width:52px;height:52px;border-radius:15px;display:flex;align-items:center;justify-content:center;font-size:24px;flex:0 0 auto;background:var(--tag-bg)}
+.toolbody{flex:1;min-width:0}
+.toolname{font-size:16px;font-weight:700;display:flex;align-items:center;gap:8px}
+.toolbadge{font-size:11px;font-weight:600;color:var(--warn);background:var(--warn-bg);padding:2px 7px;border-radius:6px}
+.tooldesc{font-size:12.5px;color:var(--text-sub);margin-top:3px;line-height:1.5}
+.toolactions{display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex:0 0 auto}
+.tooldf{border:1px solid var(--line-input);background:transparent;color:var(--primary-deep);font-size:12px;font-weight:600;border-radius:9px;padding:7px 11px;cursor:pointer;font-family:inherit;min-height:34px}
+.tooldf.isdef{background:var(--tag-bg);border-color:transparent;color:var(--primary-deep)}
+
+/* ---------- 汇总卡 ---------- */
+.sumcard{background:var(--primary-grad);color:#fff;border-radius:20px;padding:20px 20px 16px;box-shadow:0 12px 28px rgba(47,115,80,.22)}
+.sumcard .lab{font-size:12.5px;opacity:.85;display:flex;align-items:center;gap:6px}
+.sumcard .big{font-size:38px;font-weight:700;letter-spacing:-.02em;margin:6px 0 2px;line-height:1.1}
+.sumcard .sub{font-size:12.5px;opacity:.9;display:flex;gap:12px;flex-wrap:wrap}
+.sumcard .cmp{font-size:12px;opacity:.82;margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,.2)}
+.sumcard .cmp b{font-weight:600}
+
+/* ---------- 快捷录入 ---------- */
+.quick{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.qbtn{background:var(--surface);border:none;border-radius:15px;box-shadow:var(--shadow);padding:14px 6px;display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;font-family:inherit;color:var(--text)}
+.qbtn .ic{font-size:21px;line-height:1}
+.qbtn .tt{font-size:12.5px;font-weight:600}
+.qbtn:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
+.qbtn .need{font-size:10px;color:var(--warn);line-height:1.3;text-align:center}
+
+/* ---------- 列表 ---------- */
+.group{margin-top:14px}
+.grouphead{display:flex;align-items:baseline;gap:8px;padding:0 4px 7px}
+.grouphead .d{font-size:13px;font-weight:700;color:var(--text-2)}
+.grouphead .s{font-size:11.5px;color:var(--text-sub);margin-left:auto}
+.eitem{display:flex;align-items:center;gap:12px;padding:12px 14px;background:var(--surface);border-radius:14px;margin-bottom:8px;cursor:pointer;box-shadow:var(--shadow)}
+.eitem .cic{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:19px;flex:0 0 auto}
+.eitem .mid{flex:1;min-width:0}
+.eitem .cn{font-size:14.5px;font-weight:600;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.eitem .note{font-size:12px;color:var(--text-sub);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.eitem .amt{font-size:16px;font-weight:700;flex:0 0 auto}
+.amt.exp{color:var(--led-expense)} .amt.inc{color:var(--led-income)}
+.src{font-size:10.5px;font-weight:600;padding:1px 6px;border-radius:5px;background:var(--label-bg);color:var(--label-fg)}
+.src.edited{background:var(--warn-bg);color:var(--warn)}
+
+/* ---------- 空态 ---------- */
+.empty{text-align:center;padding:56px 24px}
+.empty .eic{font-size:46px;margin-bottom:14px}
+.empty h3{font-size:17px;margin:0 0 8px}
+.empty p{font-size:13px;color:var(--text-sub);margin:0 0 20px;line-height:1.6}
+
+/* ---------- 表单 ---------- */
+.seg{display:flex;background:var(--label-bg);border-radius:12px;padding:3px;gap:3px}
+.seg button{flex:1;border:none;background:transparent;border-radius:9px;padding:9px 0;font-size:14.5px;font-weight:600;color:var(--text-sub);cursor:pointer;font-family:inherit;min-height:40px}
+.seg button.on{background:var(--surface);color:var(--primary-deep);box-shadow:0 2px 6px rgba(31,58,45,.08)}
+.seg button.on.inc{color:var(--led-income)}
+
+.amountbox{text-align:center;padding:6px 0 2px}
+.amountbox .val{font-size:44px;font-weight:700;letter-spacing:-.03em;line-height:1.15;color:var(--text)}
+.amountbox .val.empty{color:#B9C4BE}
+.amountbox .cur{font-size:22px;color:var(--text-sub);margin-right:2px}
+
+.formcard{background:var(--surface);border-radius:18px;overflow:hidden;box-shadow:var(--shadow)}
+.row{padding:14px 16px;border-bottom:1px solid var(--line-input);display:flex;align-items:center;gap:12px}
+.row:last-child{border-bottom:none}
+.row .lab{font-size:14.5px;font-weight:600;flex:0 0 auto;min-width:56px}
+.row .val{margin-left:auto;color:var(--text-sub);font-size:14.5px;text-align:right;display:flex;align-items:center;gap:8px}
+.row .val input{border:none;background:transparent;text-align:right;font-size:14.5px;color:var(--text);font-family:inherit;outline:none;width:180px;padding:4px 0}
+.row .val input::placeholder{color:#8A968F}
+.row .val.sel{color:var(--text);font-weight:600}
+
+.channrow{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.chanbtn{border:1px solid var(--line-input);background:var(--surface);border-radius:13px;padding:11px 8px;display:flex;align-items:center;justify-content:center;gap:7px;font-size:13.5px;font-weight:600;color:var(--primary-deep);cursor:pointer;font-family:inherit;min-height:44px}
+.chanbtn:disabled{color:#8A968F;border-color:var(--line-2);cursor:not-allowed}
+
+/* ---------- 数字键盘 ---------- */
+.keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:10px}
+.keypad button{border:1px solid var(--line-2);background:var(--surface);border-radius:13px;padding:12px 0;font-size:20px;font-weight:600;color:var(--text);cursor:pointer;font-family:inherit;min-height:46px}
+.keypad button:active{background:var(--label-bg)}
+.keypad button.fn{color:var(--text-sub);font-size:18px}
+.savebtn{width:100%;margin-top:10px;border:none;background:var(--primary-grad);color:#fff;border-radius:14px;padding:14px 0;font-size:16px;font-weight:700;cursor:pointer;font-family:inherit;min-height:48px}
+.savebtn:disabled{background:#C9D4CE;cursor:not-allowed}
+.savebtn.inc{background:linear-gradient(135deg,#3B8A66,#2E7D5B)}
+
+/* ⚠️ **吸底保存区**（走查发现并修复）：
+   记一笔页的内容（顶栏 + 快捷通道 + 收支切换 + 金额 + 表单 3 行 + 提示 + 键盘）
+   在 375×812 的真机上**放不下** → 「保存」按钮被推到折叠线以下 →
+   用户（和自动化）点不到它，表现为「保存没反应」。
+   → 键盘 + 保存按钮整体**吸底**（sticky），保证任何时候都可见可点。 */
+.addfoot{position:sticky;bottom:0;z-index:10;margin-top:10px;padding:10px 0 14px;
+  background:linear-gradient(180deg,rgba(244,248,245,.72) 0%,var(--bg) 26%)}
+
+.hintbar{font-size:12px;color:var(--warn);background:var(--warn-bg);border-radius:9px;padding:8px 11px;margin-top:9px;line-height:1.5}
+
+/* ---------- 浮层 ---------- */
+.overlay{position:absolute;inset:0;background:rgba(16,30,24,.42);z-index:70;display:none;align-items:flex-end;justify-content:center}
+.overlay.on{display:flex}
+.sheet{background:var(--bg);width:100%;border-radius:22px 22px 0 0;padding:8px 20px 22px;max-height:88%;overflow-y:auto;box-shadow:0 -10px 30px rgba(20,35,28,.2)}
+.sheet .grab{width:38px;height:4px;border-radius:2px;background:#C9D4CE;margin:6px auto 14px}
+.sheet h3{margin:0 0 4px;font-size:17px}
+.sheet .sub{font-size:12.5px;color:var(--text-sub);margin:0 0 14px;line-height:1.55}
+.sheetbtns{display:flex;gap:10px;margin-top:16px}
+.sheetbtns button{flex:1;border:none;border-radius:13px;padding:13px 0;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit;min-height:48px}
+.btn-primary{background:var(--primary-grad);color:#fff}
+.btn-ghost{background:var(--surface);color:var(--text-2);border:1px solid var(--line-2)}
+.btn-danger{background:var(--danger);color:#fff}
+
+/* 示例句 */
+.exlist{display:flex;flex-direction:column;gap:8px;margin:4px 0 14px}
+.exitem{background:var(--surface);border-radius:12px;padding:11px 14px;font-size:14px;color:var(--text);box-shadow:var(--shadow)}
+.exitem .k{font-size:11px;color:var(--text-sub);display:block;margin-top:3px}
+
+/* 录音态 */
+.rec{text-align:center;padding:14px 0 6px}
+.recwave{display:flex;align-items:center;justify-content:center;gap:4px;height:56px;margin-bottom:12px}
+.recwave i{display:block;width:4px;border-radius:2px;background:var(--primary);animation:wv .9s ease-in-out infinite}
+@keyframes wv{0%,100%{height:10px}50%{height:38px}}
+.rec .tm{font-size:30px;font-weight:700}
+.rec .tip{font-size:12.5px;color:var(--text-sub);margin-top:6px}
+.recbtns{display:flex;gap:12px;margin-top:14px}
+.recbtns button{flex:1;border:none;border-radius:14px;padding:14px 0;font-size:15.5px;font-weight:700;cursor:pointer;font-family:inherit;min-height:50px}
+
+/* 核对浮层 */
+.rawbox{background:var(--surface);border-radius:13px;padding:13px 15px;box-shadow:var(--shadow);margin-bottom:14px}
+.rawbox .k{font-size:11.5px;color:var(--text-sub);margin-bottom:5px}
+.rawbox .v{font-size:15px;color:var(--text);line-height:1.55}
+.fld{background:var(--surface);border-radius:13px;overflow:hidden;box-shadow:var(--shadow)}
+.fldrow{display:flex;align-items:center;gap:10px;padding:12px 15px;border-bottom:1px solid var(--line)}
+.fldrow:last-child{border-bottom:none}
+.fldrow .k{font-size:13.5px;color:var(--text-sub);flex:0 0 62px}
+.fldrow .v{flex:1;text-align:right;font-size:15px;font-weight:600;color:var(--text);display:flex;align-items:center;justify-content:flex-end;gap:6px;cursor:pointer}
+.fldrow .v.empty{color:#9AA8A0;font-weight:400;font-size:13px}
+.fldrow .v input{border:none;background:transparent;text-align:right;font-size:15px;font-weight:600;color:var(--text);font-family:inherit;outline:none;width:150px;padding:2px 0}
+.fldrow .why{font-size:11.5px;color:var(--warn);background:var(--warn-bg);border-radius:8px;padding:7px 10px;margin:0 15px 10px;line-height:1.5}
+.fldrow .chg{font-size:11px;color:var(--primary-deep);flex:0 0 auto}
+
+/* 图片缩略（模拟） */
+.thumb{border-radius:13px;overflow:hidden;box-shadow:var(--shadow);margin-bottom:14px;background:#fff;border:1px solid var(--line-2)}
+.receipt{padding:14px 16px;font-size:11.5px;color:#5B5346;line-height:1.7;background:#fff}
+.receipt .rt{text-align:center;font-weight:700;font-size:13px;margin-bottom:3px}
+.receipt .rc{text-align:center;color:#8A8172;margin-bottom:9px;border-bottom:1px dashed #DDD6C9;padding-bottom:8px}
+.receipt .rl{display:flex;justify-content:space-between}
+.receipt .rtot{display:flex;justify-content:space-between;border-top:1px dashed #DDD6C9;margin-top:7px;padding-top:7px;font-weight:700;font-size:13px}
+.scr{padding:16px;background:#fff}
+.scr .st{font-size:13px;font-weight:700;color:#2C3B33;margin-bottom:3px}
+.scr .sm{font-size:10.5px;color:#8A968F;margin-bottom:12px}
+.scr .sl{display:flex;justify-content:space-between;font-size:12.5px;color:#3E5148;padding:6px 0;border-bottom:1px solid #F0F3F1}
+.scr .stot{display:flex;justify-content:space-between;font-size:14px;font-weight:700;color:#2C3B33;padding-top:10px}
+
+/* ---------- 统计 ---------- */
+.monthnav{display:flex;align-items:center;justify-content:center;gap:18px;padding:2px 0 14px}
+.monthnav button{border:none;background:rgba(255,255,255,.8);width:34px;height:34px;border-radius:50%;cursor:pointer;font-size:16px;color:var(--text);box-shadow:0 2px 8px rgba(31,58,45,.06)}
+.monthnav button:disabled{opacity:.3;cursor:not-allowed}
+.monthnav .m{font-size:15.5px;font-weight:700}
+.donutwrap{display:flex;flex-direction:column;align-items:center;padding:6px 0 2px}
+.donut{position:relative;width:172px;height:172px}
+.donut .c{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.donut .c .t{font-size:11.5px;color:var(--text-sub)}
+.donut .c .n{font-size:19px;font-weight:700;margin-top:2px}
+.rank{display:flex;flex-direction:column;gap:2px;margin-top:14px}
+.rankrow{display:flex;align-items:center;gap:10px;padding:9px 2px;cursor:pointer;border-bottom:1px solid var(--line)}
+.rankrow:last-child{border-bottom:none}
+.rankrow .dot{width:10px;height:10px;border-radius:3px;flex:0 0 auto}
+.rankrow .nm{font-size:14px;font-weight:600;flex:0 0 auto;min-width:72px}
+.rankrow .bar{flex:1;height:7px;border-radius:4px;background:var(--line);overflow:hidden}
+.rankrow .bar i{display:block;height:100%;border-radius:4px}
+.rankrow .pc{font-size:12.5px;color:var(--text-sub);flex:0 0 46px;text-align:right}
+.rankrow .am{font-size:13.5px;font-weight:700;flex:0 0 auto;min-width:74px;text-align:right}
+/* r37：环形图「其他」合并桶的说明行 —— 让排行榜能解释环形图的每一个扇区 */
+.donutnote{display:flex;align-items:flex-start;gap:8px;margin-top:12px;padding:9px 11px;background:var(--label-bg);border-radius:10px;font-size:11.5px;line-height:1.65;color:var(--text-sub)}
+.donutnote .dot{width:9px;height:9px;border-radius:3px;flex:0 0 auto;margin-top:3px}
+.donutnote .tx b{color:var(--text);font-weight:700}
+.bars{display:flex;align-items:flex-end;gap:10px;height:132px;padding:8px 2px 0}
+.barcol{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end}
+.barcol .b{width:100%;max-width:34px;border-radius:7px 7px 3px 3px;background:var(--tag-bg);min-height:3px}
+.barcol.cur .b{background:var(--primary-grad)}
+.barcol .l{font-size:10.5px;color:var(--text-sub)}
+.barcol .v{font-size:10.5px;color:var(--text-sub)}
+.notebox{font-size:12px;color:var(--text-sub);background:var(--label-bg);border-radius:10px;padding:9px 12px;margin-top:12px;line-height:1.55;cursor:pointer}
+.switchline{display:flex;gap:6px;background:var(--label-bg);border-radius:10px;padding:3px;margin-bottom:12px}
+.switchline button{flex:1;border:none;background:transparent;border-radius:8px;padding:7px 0;font-size:13px;font-weight:600;color:var(--text-sub);cursor:pointer;font-family:inherit}
+.switchline button.on{background:var(--surface);color:var(--primary-deep)}
+
+/* ---------- 详情 ---------- */
+.dcard{background:var(--surface);border-radius:18px;box-shadow:var(--shadow);overflow:hidden}
+.drow{display:flex;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid var(--line)}
+.drow:last-child{border-bottom:none}
+.drow .k{font-size:13.5px;color:var(--text-sub);flex:0 0 72px}
+.drow .v{flex:1;text-align:right;font-size:14.5px;font-weight:600;word-break:break-all}
+.drow .v.big{font-size:26px}
+.drow .v.exp{color:var(--led-expense)} .drow .v.inc{color:var(--led-income)}
+
+/* ---------- 设置 ---------- */
+.setcard{background:var(--surface);border-radius:18px;box-shadow:var(--shadow);overflow:hidden;margin-bottom:14px}
+.setcard .hd{padding:14px 16px 8px;font-size:12px;font-weight:700;color:var(--text-sub);letter-spacing:.04em}
+.setrow{display:flex;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid var(--line);cursor:pointer}
+.setrow:last-child{border-bottom:none}
+.setrow .ic{font-size:17px;width:24px;text-align:center;flex:0 0 auto}
+.setrow .mid{flex:1;min-width:0}
+.setrow .t{font-size:14.5px;font-weight:600}
+.setrow .d{font-size:11.5px;color:var(--text-sub);margin-top:3px;line-height:1.5}
+.setrow .r{font-size:13px;color:var(--text-sub);flex:0 0 auto}
+.switch{width:46px;height:27px;border-radius:999px;background:#D3DCD7;position:relative;flex:0 0 auto;border:none;cursor:pointer}
+.switch i{position:absolute;top:3px;left:3px;width:21px;height:21px;border-radius:50%;background:#fff;transition:.18s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.switch.on{background:var(--primary)}
+.switch.on i{left:22px}
+
+/* ---------- 分类选择器 ---------- */
+.catgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.catcell{background:var(--surface);border-radius:13px;padding:11px 4px;display:flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer;box-shadow:var(--shadow);border:2px solid transparent;font-family:inherit}
+.catcell .ic{font-size:21px}
+.catcell .nm{font-size:11.5px;color:var(--text-2)}
+.catcell.on{border-color:var(--primary)}
+.catcell.on .nm{color:var(--primary-deep);font-weight:700}
+.seclabel{font-size:11.5px;color:var(--text-sub);margin:4px 0 8px}
+
+/* ---------- 提示 ---------- */
+/* ⚠️ **`pointer-events:none` 是必须的**：Toast 绝对定位在底部（bottom:110px），
+   正好压在「保存」按钮上 → 不加这一句，**提示出现期间保存按钮点不动**
+   （表现为「点了没反应」，而不是「保存失败」——极难定位）。 */
+.toast{position:absolute;left:50%;bottom:110px;transform:translateX(-50%);background:rgba(24,44,34,.93);color:#fff;font-size:13px;padding:11px 16px;border-radius:11px;z-index:90;max-width:84%;text-align:center;line-height:1.5;display:none;pointer-events:none}
+.toast.on{display:block}
+.simbadge{display:inline-flex;align-items:center;gap:4px;font-size:10.5px;font-weight:600;color:var(--warn);background:var(--warn-bg);border-radius:6px;padding:2px 7px}
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="stage-info">
+    <h1>CC Helper · 记账工具原型 v0.1</h1>
+    <p class="sub">需求依据：<code>docs/requirements/ledger/prd.md</code> v0.1（草稿 · 待评审）。<br>
+      只覆盖<b>小程序端</b>；语音与识图是<b>模拟</b>的，界面已标注。</p>
+
+    <div class="panel">
+      <b>视图跳转（评审用）</b>
+      <div class="grp" id="viewNav"></div>
+      <hr>
+      <span class="k">核心路径仍可从界面内真实入口走通 —— 切换器只是评审便利。</span>
+    </div>
+
+    <div class="panel">
+      <b>模拟场景（语音）</b>
+      <div class="grp" id="scnNav"></div>
+      <hr>
+      <b>模拟场景（识图）</b>
+      <div class="grp" id="scnNav2"></div>
+    </div>
+
+    <div class="panel">
+      <b>本轮走查记录</b>
+      <div class="k" id="walkNote">（走查后由实现方回填）</div>
+    </div>
+  </div>
+
+  <div class="phone">
+    <div class="screen">
+      <div class="notch"></div>
+      <div class="statusbar">
+        <span>9:41</span>
+        <span class="right">
+          <svg width="17" height="11" viewBox="0 0 17 11" fill="currentColor"><rect x="0" y="7" width="3" height="4" rx="1"/><rect x="4.5" y="5" width="3" height="6" rx="1"/><rect x="9" y="2.5" width="3" height="8.5" rx="1"/><rect x="13.5" y="0" width="3" height="11" rx="1"/></svg>
+          <svg width="16" height="11" viewBox="0 0 16 11" fill="currentColor"><path d="M8 9.5 5.6 7a3.4 3.4 0 0 1 4.8 0L8 9.5Z"/><path d="M3.6 4.9a6.5 6.5 0 0 1 8.8 0l-1.3 1.4a4.7 4.7 0 0 0-6.2 0L3.6 4.9Z"/></svg>
+          <svg width="25" height="12" viewBox="0 0 25 12" fill="none"><rect x=".5" y=".5" width="21" height="11" rx="3" stroke="currentColor" opacity=".4"/><rect x="2" y="2" width="16" height="8" rx="1.6" fill="currentColor"/><path d="M23 4v4a2 2 0 0 0 0-4Z" fill="currentColor" opacity=".4"/></svg>
+        </span>
+      </div>
+      <div class="viewport" id="VP"></div>
+      <div class="tabbar" id="TAB"></div>
+      <div class="overlay" id="OV"></div>
+      <div class="toast" id="TOAST"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ============================================================================
+ * 记账工具原型 —— 状态与渲染
+ * ⚠️ **本文件是原型，不是实现**：不连接任何真实接口、不写任何真实存储。
+ *    语音与识图的结果是**预置的模拟数据**，界面已标注「模拟识别」。
+ * ========================================================================== */
+
+/* ---------- 分类固定集（F-07 · 与 F-02 子文档逐字一致） ---------- */
+const CATS = [
+  {id:"c_food",      name:"餐饮",     icon:"🍜", type:"expense", color:"#E07A5F"},
+  {id:"c_transit",  name:"交通",     icon:"🚇", type:"expense", color:"#3D8BCD"},
+  {id:"c_shopping", name:"购物",     icon:"🛍️", type:"expense", color:"#9B7EDE"},
+  {id:"c_daily",    name:"日用",     icon:"🧴", type:"expense", color:"#6FBF9B"},
+  {id:"c_home",     name:"居家",     icon:"🏠", type:"expense", color:"#D9A441"},
+  {id:"c_medical",  name:"医疗",     icon:"💊", type:"expense", color:"#E06C75"},
+  {id:"c_fun",      name:"娱乐",     icon:"🎬", type:"expense", color:"#4FB0C6"},
+  {id:"c_comm",     name:"通信",     icon:"📱", type:"expense", color:"#7E8CB8"},
+  {id:"c_study",    name:"学习",     icon:"📚", type:"expense", color:"#A3B86C"},
+  {id:"c_social",   name:"人情",     icon:"🎁", type:"expense", color:"#D9779B"},
+  {id:"c_other_exp",name:"其他支出", icon:"📦", type:"expense", color:"#9AA8A0"},
+  {id:"c_salary",   name:"工资",     icon:"💼", type:"income",  color:"#3B8A66"},
+  {id:"c_bonus",    name:"奖金",     icon:"🏆", type:"income",  color:"#5AA85F"},
+  {id:"c_parttime", name:"兼职",     icon:"🧰", type:"income",  color:"#2E9AA8"},
+  {id:"c_invest",   name:"理财",     icon:"📈", type:"income",  color:"#B08A3E"},
+  {id:"c_other_inc",name:"其他收入", icon:"💰", type:"income",  color:"#8AA39A"}
+];
+const catOf = id => CATS.find(c => c.id === id) || null;
+const catsOfType = t => CATS.filter(c => c.type === t);
+
+/* ---------- 日期工具 ---------- */
+function pad(n){ return n < 10 ? ("0" + n) : String(n); }
+function ymd(d){ return d.getFullYear() + "-" + pad(d.getMonth()+1) + "-" + pad(d.getDate()); }
+function ym(d){ return d.getFullYear() + "-" + pad(d.getMonth()+1); }
+function daysAgo(n){ const d = new Date(); d.setDate(d.getDate() - n); return ymd(d); }
+function addMonths(mKey, delta){
+  const p = mKey.split("-"); const d = new Date(Number(p[0]), Number(p[1]) - 1 + delta, 1);
+  return ym(d);
+}
+const TODAY = ymd(new Date());
+const THIS_MONTH = ym(new Date());
+
+/* ---------- 金额工具 ---------- */
+function yuanToFen(s){
+  const t = String(s || "");
+  if(!t) return 0;
+  const v = Number(t);
+  if(!isFinite(v)) return 0;
+  return Math.round(v * 100);
+}
+function fenToYuan(fen){ return (Math.abs(fen) / 100).toFixed(2); }
+/** 金额显示：**负号在 ¥ 之前**（不是「¥-640.70」），并加千分位。 */
+function fmtMoney(fen){
+  const neg = fen < 0;
+  const s = fenToYuan(fen).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  return (neg ? "-¥" : "¥") + s;
+}
+
+/* ---------- 示例数据 ---------- */
+function seed(){
+  const E = [];
+  const push = (d, type, fen, cat, note, source, edited) =>
+    E.push({id:"e" + (E.length+1), date:d, type:type, amountFen:fen, categoryId:cat,
+             note:note||"", source:source||"manual", edited:!!edited,
+             rawText:"", createdAt:Date.now() - E.length * 1000});
+  push(daysAgo(0), "expense", 1250, "c_food",   "早餐", "manual");
+  push(daysAgo(0), "expense",  600, "c_transit","地铁", "voice");
+  push(daysAgo(0), "expense", 3850, "c_daily",  "盒马鲜生", "image");
+  push(daysAgo(1), "expense", 2800, "c_food",   "午餐", "manual");
+  push(daysAgo(1), "expense", 2200, "c_food",   "咖啡", "voice");
+  push(daysAgo(1), "expense", 2350, "c_transit","打车", "manual", true);
+  push(daysAgo(2), "expense",15620, "c_shopping","超市采购", "image");
+  push(daysAgo(2), "expense", 5000, "c_comm",  "话费", "manual");
+  push(daysAgo(3), "expense", 6800, "c_fun",    "电影票", "manual");
+  push(daysAgo(4), "expense", 12000,"c_medical","感冒药", "manual");
+  push(daysAgo(4), "expense", 3600, "c_study",  "专业书", "manual");
+  push(daysAgo(6), "expense", 8000, "c_social", "同事随礼", "manual");
+  /* 上个月与更早 —— 给趋势图留数据 */
+  push(addMonths(THIS_MONTH,-1) + "-05", "expense", 320000, "c_home",   "房租", "manual");
+  push(addMonths(THIS_MONTH,-1) + "-05", "income",  800000, "c_salary", "工资", "manual");
+  push(addMonths(THIS_MONTH,-1) + "-12", "expense", 21040,  "c_home",   "水电燃气", "manual");
+  push(addMonths(THIS_MONTH,-1) + "-18", "expense", 64000,  "c_food",   "吃饭合计", "manual");
+  push(addMonths(THIS_MONTH,-2) + "-05", "expense", 320000, "c_home",   "房租", "manual");
+  push(addMonths(THIS_MONTH,-2) + "-05", "income",  800000, "c_salary", "工资", "manual");
+  push(addMonths(THIS_MONTH,-2) + "-14", "expense", 52000,  "c_food",   "吃饭合计", "manual");
+  push(addMonths(THIS_MONTH,-2) + "-22", "expense", 46000,  "c_shopping","日用采购", "manual");
+  push(addMonths(THIS_MONTH,-3) + "-05", "expense", 320000, "c_home",   "房租", "manual");
+  push(addMonths(THIS_MONTH,-3) + "-05", "income",  800000, "c_salary", "工资", "manual");
+  push(addMonths(THIS_MONTH,-3) + "-20", "expense", 58000,  "c_food",   "吃饭合计", "manual");
+  push(addMonths(THIS_MONTH,-4) + "-05", "expense", 320000, "c_home",   "房租", "manual");
+  push(addMonths(THIS_MONTH,-4) + "-05", "income",  800000, "c_salary", "工资", "manual");
+  push(addMonths(THIS_MONTH,-4) + "-16", "expense", 49500,  "c_food",   "吃饭合计", "manual");
+  push(addMonths(THIS_MONTH,-5) + "-05", "expense", 320000, "c_home",   "房租", "manual");
+  push(addMonths(THIS_MONTH,-5) + "-05", "income",  800000, "c_salary", "工资", "manual");
+  push(addMonths(THIS_MONTH,-5) + "-19", "expense", 61000,  "c_food",   "吃饭合计", "manual");
+  return E;
+}
+
+/* ---------- 状态 ---------- */
+const S = {
+  page: "toolbox",          /* toolbox | home | add | stats | settings | detail | catDetail */
+  overlay: null,            /* null | voiceExample | voiceRecord | voiceReview | imagePick | imageReview | catPicker | confirm */
+  entries: seed(),
+  form: {type:"expense", amount:"", cat:"", date:TODAY, note:"", source:"manual", fromImage:false},
+  editingId: null,
+  aiKey: true,
+  statsMonth: THIS_MONTH,
+  statsType: "expense",
+  drill: null,
+  sel: null,                /* 详情页当前条目 id */
+  voice: {raw:"", fields:null, sec:0, timer:null},
+  image: {kind:"screenshot", fields:null},
+  scnVoice: "normal",
+  scnImage: "normal",
+  catPickerFor: "form",     /* form | voice | image */
+  lastToast: ""
+};
+const VP = document.getElementById("VP");
+const TAB = document.getElementById("TAB");
+const OV  = document.getElementById("OV");
+const TOAST = document.getElementById("TOAST");
+
+/* ---------- 工具 ---------- */
+function money(v){ return v; }
+function esc(s){ return String(s == null ? "" : s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c])); }
+function toast(msg){
+  TOAST.textContent = msg; TOAST.classList.add("on");
+  clearTimeout(S.lastToast);
+  S.lastToast = setTimeout(() => TOAST.classList.remove("on"), 2600);
+}
+function fmtDateCN(dstr){
+  if(dstr === TODAY) return "今天";
+  const t = new Date(); t.setDate(t.getDate() - 1);
+  if(dstr === ymd(t)) return "昨天";
+  const p = dstr.split("-");
+  const y = Number(p[0]);
+  const label = (y === new Date().getFullYear() ? "" : (y + " 年 ")) + (Number(p[1])) + " 月 " + (Number(p[2])) + " 日";
+  return label;
+}
+function monthLabel(mk){
+  const p = mk.split("-");
+  return p[0] + " 年 " + Number(p[1]) + " 月";
+}
+function entriesOfMonth(mk){ return S.entries.filter(e => e.date.slice(0,7) === mk); }
+function sumOf(list, type){ return list.filter(e => e.type === type).reduce((a,e) => a + e.amountFen, 0); }
+
+/* ---------- 渲染：工具箱（入口视图） ---------- */
+function renderToolbox(){
+  const def = "ledger";
+  const tools = [
+    {id:"expiry",    name:"保质期管家", desc:"记下家里东西的到期日，之后自动帮你倒计时", icon:"📦", live:true},
+    {id:"ledger",    name:"记账",       desc:"随手记一笔，月底知道钱都去哪了",             icon:"👛", live:true},
+    {id:"countdown", name:"倒计时",     desc:"给重要的日子倒数",                           icon:"⏳", live:false}
+  ];
+  const cards = tools.map(t => {
+    const isDefault = t.live && t.id === def;
+    const actions = !t.live ? "" : (isDefault
+      ? `<span class="tooldf isdef">当前默认</span>`
+      : `<button class="tooldf" data-act="set-default" data-tool="${t.id}">设为默认</button>`);
+    return `<div class="toolcard ${t.live ? "clickable" : "planned"}"${t.live ? ` data-act="open-tool" data-tool="${t.id}"` : ""}>
+      <div class="toolicon">${t.icon}</div>
+      <div class="toolbody">
+        <div class="toolname">${t.name}${t.live ? "" : `<span class="toolbadge">开发中</span>`}</div>
+        <div class="tooldesc">${t.desc}</div>
+      </div>
+      <div class="toolactions">${actions}</div>
+    </div>`;
+  }).join("");
+  VP.innerHTML = `
+    <div class="toolshead">
+      <h1>全部工具</h1>
+      <p class="sub">挑一个开始用。设为默认后，下次打开就直接进它。</p>
+    </div>
+    <div class="toollist">${cards}</div>
+    <div class="page">
+      <div class="card" style="border-left:3px solid var(--primary)">
+        <div class="tiny muted" style="line-height:1.65">
+          <b style="color:var(--text)">本视图是「记账」工具的入口演示</b><br>
+          「记账」已从占位卡转正为<b>已上线</b>（可点、可设为默认）；
+          「倒计时」<b>仍是占位卡</b>（标注「开发中」、不可点）。
+          完整工具箱页以 <code>prototype/index.html</code> 为准。
+        </div>
+      </div>
+    </div>`;
+  TAB.innerHTML = "";
+}
+
+/* ---------- 渲染：首页 ---------- */
+function renderHome(){
+  const list = entriesOfMonth(THIS_MONTH);
+  const exp = sumOf(list, "expense"), inc = sumOf(list, "income");
+  const prev = entriesOfMonth(addMonths(THIS_MONTH, -1));
+  const prevExp = sumOf(prev, "expense");
+  const cmp = prevExp > 0
+    ? `<div class="cmp">上月支出 <b>${fmtMoney(prevExp)}</b>${exp > 0 ? " · 本月" + (exp >= prevExp ? "略高" : "少一些") : ""}</div>`
+    : "";
+  const sorted = entriesOfMonth(THIS_MONTH).slice().sort((a,b) => a.date < b.date ? 1 : (a.date > b.date ? -1 : b.createdAt - a.createdAt));
+  const groups = [];
+  sorted.forEach(e => {
+    let g = groups.find(x => x.date === e.date);
+    if(!g){ g = {date:e.date, items:[]}; groups.push(g); }
+    g.items.push(e);
+  });
+  const listHtml = groups.map(g => {
+    const dayExp = sumOf(g.items, "expense"), dayInc = sumOf(g.items, "income");
+    const rows = g.items.map(e => entryRow(e)).join("");
+    const totals = dayExp > 0 ? `支出 ${fmtMoney(dayExp)}` : (dayInc > 0 ? `收入 ${fmtMoney(dayInc)}` : "");
+    return `<div class="group">
+      <div class="grouphead"><span class="d">${fmtDateCN(g.date)}</span><span class="s">${totals} · ${g.items.length} 笔</span></div>
+      ${rows}
+    </div>`;
+  }).join("");
+
+  const body = S.entries.length === 0 ? `
+    <div class="empty">
+      <div class="eic">🧾</div>
+      <h3>还没有账目</h3>
+      <p>记第一笔，看看钱都去哪了</p>
+      <div class="channrow" style="max-width:320px;margin:0 auto">
+        <button class="chanbtn" data-act="go-add">✍️ 手动记一笔</button>
+        <button class="chanbtn" data-act="go-add">＋ 记一笔</button>
+      </div>
+    </div>` : `
+    <div class="sumcard" data-act="go-stats" style="cursor:pointer">
+      <div class="lab">本月支出 <span class="tiny" style="opacity:.7">${monthLabel(THIS_MONTH)}</span></div>
+      <div class="big num">${fmtMoney(exp)}</div>
+      <div class="sub"><span>收入 ${fmtMoney(inc)}</span><span>结余 ${fmtMoney(inc - exp)}</span><span>${list.length} 笔</span></div>
+      ${cmp}
+    </div>
+    <div class="sec-title">快捷录入</div>
+    <div class="quick">
+      <button class="qbtn" data-act="go-add"><span class="ic">✍️</span><span class="tt">手动记一笔</span></button>
+      <button class="qbtn" data-act="go-voice" ${S.aiKey ? "" : "disabled"}>
+        <span class="ic">🎙️</span><span class="tt">说一句</span>
+        ${S.aiKey ? "" : `<span class="need">需先配置 AI 密钥</span>`}
+      </button>
+      <button class="qbtn" data-act="go-image" ${S.aiKey ? "" : "disabled"}>
+        <span class="ic">📷</span><span class="tt">拍一张</span>
+        ${S.aiKey ? "" : `<span class="need">需先配置 AI 密钥</span>`}
+      </button>
+    </div>
+    <div class="sec-title">账目</div>
+    ${list.length === 0 ? `<div class="notebox" style="cursor:default">这个月还没有账目 —— 往月账目在<b>统计</b>里看，或现在记一笔。</div>` : listHtml}
+    ${S.entries.length > list.length ? `<div class="notebox" data-act="go-stats" style="cursor:pointer">本月共 ${list.length} 笔 · 往月账目在<b>统计</b>里看（可切月份、点分类看明细）›</div>` : ""}`;
+
+  VP.innerHTML = `<div class="page">${body}</div>`;
+  TAB.innerHTML = tabbar("home");
+}
+function entryRow(e){
+  const c = catOf(e.categoryId) || {icon:"📦", name:"其他支出", color:"#9AA8A0"};
+  const srcTag = e.edited ? `<span class="src edited">已修改</span>`
+              : (e.source === "voice" ? `<span class="src">来自语音</span>`
+              : (e.source === "image" ? `<span class="src">来自图片</span>` : ""));
+  return `<div class="eitem" data-act="open-entry" data-id="${e.id}">
+    <div class="cic" style="background:${c.color}22">${c.icon}</div>
+    <div class="mid">
+      <div class="cn">${esc(c.name)} ${srcTag}</div>
+      ${e.note ? `<div class="note">${esc(e.note)}</div>` : ""}
+    </div>
+    <div class="amt ${e.type === "expense" ? "exp" : "inc"} num">${e.type === "expense" ? "-" : "+"}${fmtMoney(e.amountFen)}</div>
+  </div>`;
+}
+function tabbar(active){
+  const t = (id, label, ic) => `<button class="tab ${active===id?"on":""}" data-act="tab" data-tab="${id}">
+      <span style="font-size:19px;line-height:1">${ic}</span><span>${label}</span></button>`;
+  return t("home","首页","🏠") +
+    `<div class="fabslot"><button class="fab" data-act="go-add" aria-label="记一笔">＋</button></div>` +
+    t("stats","统计","📊") + t("settings","设置","⚙️");
+}
+
+/* ---------- 渲染：记一笔 ---------- */
+function renderAdd(){
+  const f = S.form;
+  const c = f.cat ? catOf(f.cat) : null;
+  const amountNum = Number(f.amount || 0);
+  const canSave = amountNum > 0 && !!f.cat && amountNum <= 9999999.99;
+  const keys = ["1","2","3","4","5","6","7","8","9",".","0","⌫"];
+  VP.innerHTML = `
+    <div class="appbar">
+      <button class="iconbtn" data-act="back">←</button>
+      <div class="title">${S.editingId ? "编辑账目" : "记一笔"}</div>
+      <span style="width:44px"></span>
+    </div>
+    <div class="page">
+      <div class="channrow">
+        <button class="chanbtn" data-act="go-voice" ${S.aiKey ? "" : "disabled"}>🎙️ 说一句${S.aiKey?"":"（需密钥）"}</button>
+        <button class="chanbtn" data-act="go-image" ${S.aiKey ? "" : "disabled"}>📷 拍一张${S.aiKey?"":"（需密钥）"}</button>
+      </div>
+      <div class="seg">
+        <button class="${f.type==="expense"?"on":""}" data-act="type" data-type="expense">支出</button>
+        <button class="${f.type==="income"?"on inc":""}" data-act="type" data-type="income">收入</button>
+      </div>
+      <div class="amountbox">
+        <div class="val num ${f.amount ? "" : "empty"}">${f.amount ? "<span class='cur'>¥</span>" + f.amount : "0.00"}</div>
+      </div>
+      <div class="formcard">
+        <div class="row" data-act="pick-cat">
+          <span class="lab">分类</span>
+          <span class="val sel">${c ? c.icon + " " + c.name : "<span style='color:#9AA8A0'>请选择</span>"} ›</span>
+        </div>
+        <div class="row" data-act="pick-date">
+          <span class="lab">日期</span>
+          <span class="val sel">${fmtDateCN(f.date)} <span class="tiny muted">${f.date}</span> ›</span>
+        </div>
+        <div class="row">
+          <span class="lab">备注</span>
+          <span class="val"><input type="text" placeholder="可跳过，最多 50 字" maxlength="50" value="${esc(f.note)}" data-act="note"></span>
+        </div>
+      </div>
+      ${f.source !== "manual" && !S.editingId ? `<div class="hintbar">这条账目由<b>${f.source === "voice" ? "语音" : "图片"}</b>识别填入，可在上面逐项修改后保存。</div>` : ""}
+      <div class="addfoot">
+        <div class="keypad">
+          ${keys.map(k => `<button class="${k==="⌫"?"fn":""}" data-act="key" data-key="${k}">${k}</button>`).join("")}
+        </div>
+        <button class="savebtn ${f.type==="income"?"inc":""}" data-act="save" ${canSave ? "" : "disabled"}>
+          ${canSave ? "保存" : (f.cat ? "请输入金额" : "请选择分类")}
+        </button>
+      </div>
+      <div style="height:8px"></div>
+    </div>`;
+  TAB.innerHTML = "";
+}
+
+/* ---------- 渲染：统计 ---------- */
+function renderStats(){
+  const mk = S.statsMonth;
+  const list = entriesOfMonth(mk);
+  const exp = sumOf(list,"expense"), inc = sumOf(list,"income");
+  const type = S.statsType;
+  const byCat = {};
+  list.filter(e => e.type === type).forEach(e => { byCat[e.categoryId] = (byCat[e.categoryId]||0) + e.amountFen; });
+  let rows = Object.keys(byCat).map(id => ({id:id, amt:byCat[id]})).sort((a,b) => b.amt - a.amt);
+  const total = rows.reduce((a,r) => a + r.amt, 0);
+  const others = rows.slice(5);
+  const otherSum = others.reduce((a,r) => a + r.amt, 0);
+  const top = rows.slice(0,5);
+  const otherCat = type === "expense" ? "c_other_exp" : "c_other_inc";
+  if(otherSum > 0) top.push({id:"__other", amt:otherSum});
+  const donut = top.length ? top : [];
+  /* ⚠️ r37 走查修复（视觉层才暴露出来的两个缺陷，原型截图核对时发现）：
+     ① 合并桶「其他」在**排行榜里没有对应行** → 环形图那个灰扇区（本月 24.0%）用户**无法归属**；
+        排行榜里那 4 个成员是拆开显示的（通信 7.8 / 日用 6.0 / 学习 5.6 / 交通 4.6），加起来才是 24%。
+     ② 合并桶的灰色与内置分类「其他支出」的色值 **完全相同**（都是 #9AA8A0）→ 即便加了说明也分不清。
+     修法：① 合并桶换成 #4A5550（深墨绿灰，与「其他支出」的浅灰明显不同，且不与任何 16 类色板撞色）
+           ② 环形图正下方加一行**合并说明**（色点 + 被合并的类目名 + 合计 + 占比），该行**不可下钻**
+              （合并桶不是一个真实分类，下钻没有语义）。 */
+  const MERGE_COLOR = "#4A5550";
+  const mergeNames = others.map(r => (catOf(r.id) || {name:"其他支出"}).name).join(" / ");
+  const mergePct = total > 0 ? otherSum / total * 100 : 0;
+  const mergeNote = (others.length > 0 && otherSum > 0) ? `<div class="donutnote">
+          <span class="dot" style="background:${MERGE_COLOR}"></span>
+          <span class="tx">「其他（合并）」= 排行榜里的 <b>${mergeNames}</b> 共 ${others.length} 类，合计 ${fmtMoney(otherSum)}（${mergePct.toFixed(1)}%）</span>
+        </div>` : "";
+  const circ = 2 * Math.PI * 54;
+  let acc = 0;
+  const segs = donut.map((r, i) => {
+    const frac = total > 0 ? r.amt / total : 0;
+    const len = frac * circ;
+    const seg = `<circle cx="86" cy="86" r="54" fill="none" stroke="${r.id==="__other" ? MERGE_COLOR : catOf(r.id).color}" stroke-width="26"
+      stroke-dasharray="${len.toFixed(2)} ${(circ-len).toFixed(2)}" stroke-dashoffset="${(-acc).toFixed(2)}" transform="rotate(-90 86 86)"></circle>`;
+    acc += len;
+    return seg;
+  }).join("");
+
+  const months = [];
+  for(let i=5;i>=0;i--) months.push(addMonths(mk,-i));
+  const maxM = Math.max(1, ...months.map(m => sumOf(entriesOfMonth(m), type)));
+  const bars = months.map(m => {
+    const amt = sumOf(entriesOfMonth(m), type);
+    const h = Math.max(3, Math.round(amt / maxM * 96));
+    const cur = m === mk ? "cur" : "";
+    return `<div class="barcol ${cur}">
+      <div class="v num">${amt>0 ? (amt/10000).toFixed(amt>=100000?0:1)+"k" : ""}</div>
+      <div class="b" style="height:${h}px"></div>
+      <div class="l">${Number(m.split("-")[1])}月</div>
+    </div>`;
+  }).join("");
+  const trendTotal = months.reduce((a,m) => a + sumOf(entriesOfMonth(m), type), 0);
+
+  const rankRows = rows.map(r => {
+    const c = catOf(r.id) || {name:"其他支出", color:"#9AA8A0", icon:"📦"};
+    const pct = total>0 ? r.amt/total*100 : 0;
+    return `<div class="rankrow" data-act="drill" data-cat="${r.id}">
+      <span class="dot" style="background:${c.color}"></span>
+      <span class="nm">${c.icon} ${c.name}</span>
+      <span class="bar"><i style="width:${pct.toFixed(1)}%;background:${c.color}"></i></span>
+      <span class="pc num">${pct.toFixed(1)}%</span>
+      <span class="am num">${fmtMoney(r.amt)}</span>
+    </div>`;
+  }).join("");
+
+  const otherCount = list.filter(e => e.type === type && e.categoryId === otherCat).length;
+  const otherPct = total>0 ? byCat[otherCat]/total*100 : 0;
+
+  const emptyBody = S.entries.length === 0
+    ? `<div class="empty"><div class="eic">📊</div><h3>还没有账目</h3><p>记一笔之后，这里会显示你的收支情况</p>
+       <button class="savebtn" style="max-width:200px" data-act="go-add">去记第一笔</button></div>`
+    : (list.length === 0
+      ? `<div class="empty"><div class="eic">🗓️</div><h3>这个月还没有账目</h3><p>换个月份看看，或现在记一笔</p>
+         <button class="savebtn" style="max-width:200px" data-act="go-add">记一笔</button></div>` : "");
+
+  VP.innerHTML = `<div class="page">
+    <div class="appbar" style="margin:0 -20px">
+      <button class="iconbtn" data-act="back">←</button>
+      <div class="title">统计</div>
+      <span style="width:44px"></span>
+    </div>
+    <div class="monthnav">
+      <button data-act="month" data-d="-1">‹</button>
+      <span class="m">${monthLabel(mk)}</span>
+      <button data-act="month" data-d="1" ${mk >= THIS_MONTH ? "disabled" : ""}>›</button>
+    </div>
+    ${S.entries.length === 0 || list.length === 0 ? emptyBody : `
+      <div class="sumcard">
+        <div class="lab">本月${type==="expense"?"支出":"收入"}</div>
+        <div class="big num">${fmtMoney(type==="expense"?exp:inc)}</div>
+        <div class="sub"><span>收入 ${fmtMoney(inc)}</span><span>结余 ${fmtMoney(inc-exp)}</span><span>${list.length} 笔</span></div>
+      </div>
+      <div class="switchline" style="margin-top:14px">
+        <button class="${type==="expense"?"on":""}" data-act="stype" data-type="expense">支出</button>
+        <button class="${type==="income"?"on":""}" data-act="stype" data-type="income">收入</button>
+      </div>
+      <div class="card">
+        <div class="donutwrap">
+          <div class="donut">
+            <svg viewBox="0 0 172 172" width="172" height="172">
+              <circle cx="86" cy="86" r="54" fill="none" stroke="#EFF3F0" stroke-width="26"></circle>
+              ${segs}
+            </svg>
+            <div class="c"><div class="t">${type==="expense"?"本月支出":"本月收入"}</div><div class="n num">${fmtMoney(type==="expense"?exp:inc)}</div></div>
+          </div>
+        </div>
+        ${mergeNote}
+        <div class="rank">${rankRows || "<div class='tiny muted' style='padding:12px 0'>本月没有这一类的账目</div>"}</div>
+        ${otherCount > 0 && otherPct > 30 ? `<div class="notebox">有 ${otherCount} 笔归在「${catOf(otherCat).name}」——可以逐笔打开改成更准确的分类。</div>` : ""}
+      </div>
+      <div class="sec-title">近 6 个月</div>
+      <div class="card">
+        <div class="bars">${bars}</div>
+        <div class="tiny muted" style="text-align:center;margin-top:8px">近 6 个月${type==="expense"?"支出":"收入"}共 ${fmtMoney(trendTotal)}</div>
+      </div>`}
+    <div style="height:12px"></div>
+  </div>`;
+  TAB.innerHTML = tabbar("stats");
+}
+
+/* ---------- 渲染：分类下钻 ---------- */
+function renderCatDetail(){
+  const cat = catOf(S.drill);
+  const list = S.entries.filter(e => e.categoryId === S.drill && e.date.slice(0,7) === S.statsMonth)
+                        .sort((a,b) => a.date < b.date ? 1 : -1);
+  const total = list.reduce((a,e) => a + e.amountFen, 0);
+  VP.innerHTML = `<div class="page">
+    <div class="appbar" style="margin:0 -20px">
+      <button class="iconbtn" data-act="back-stats">←</button>
+      <div class="title">${cat ? cat.icon + " " + cat.name : "分类明细"}</div>
+      <span style="width:44px"></span>
+    </div>
+    <div class="card" style="margin-bottom:14px">
+      <div class="lab muted tiny">${monthLabel(S.statsMonth)} 合计</div>
+      <div class="big num" style="font-size:30px;font-weight:700;margin-top:4px">${fmtMoney(total)}</div>
+      <div class="tiny muted" style="margin-top:4px">${list.length} 笔</div>
+    </div>
+    ${list.map(e => entryRow(e)).join("")}
+    <div style="height:12px"></div>
+  </div>`;
+  TAB.innerHTML = tabbar("stats");
+}
+
+/* ---------- 渲染：详情 ---------- */
+function renderDetail(){
+  const e = S.entries.find(x => x.id === S.sel);
+  if(!e){ S.page = "home"; return render(); }
+  const c = catOf(e.categoryId) || {icon:"📦", name:"其他支出", color:"#9AA8A0"};
+  const srcText = {manual:"手动录入", voice:"来自语音", image:"来自图片"}[e.source] || "手动录入";
+  VP.innerHTML = `<div class="page">
+    <div class="appbar" style="margin:0 -20px">
+      <button class="iconbtn" data-act="back">←</button>
+      <div class="title">账目详情</div>
+      <span style="width:44px"></span>
+    </div>
+    <div class="dcard" style="margin-bottom:14px">
+      <div class="drow"><span class="k">金额</span><span class="v big ${e.type==="expense"?"exp":"inc"} num">${e.type==="expense"?"-":"+"}${fmtMoney(e.amountFen)}</span></div>
+      <div class="drow"><span class="k">收支</span><span class="v">${e.type==="expense"?"支出":"收入"}</span></div>
+      <div class="drow"><span class="k">分类</span><span class="v">${c.icon} ${c.name}</span></div>
+      <div class="drow"><span class="k">日期</span><span class="v">${fmtDateCN(e.date)} <span class="tiny muted">${e.date}</span></span></div>
+      <div class="drow"><span class="k">备注</span><span class="v">${e.note ? esc(e.note) : "<span class='muted tiny'>（无）</span>"}</span></div>
+      <div class="drow"><span class="k">来源</span><span class="v">${srcText}${e.edited ? " · 已修改" : ""}</span></div>
+      ${e.rawText ? `<div class="drow"><span class="k">识别原文</span><span class="v" style="font-weight:400;font-size:13px">${esc(e.rawText)}</span></div>` : ""}
+    </div>
+    <div style="display:flex;gap:10px">
+      <button class="savebtn" style="flex:1;background:var(--surface);color:var(--primary-deep);border:1px solid var(--line-input)" data-act="edit-entry" data-id="${e.id}">编辑</button>
+      <button class="savebtn" style="flex:1;background:var(--danger-bg);color:var(--danger)" data-act="del-entry" data-id="${e.id}">删除</button>
+    </div>
+    <div style="height:12px"></div>
+  </div>`;
+  TAB.innerHTML = "";
+}
+
+/* ---------- 渲染：设置 ---------- */
+function renderSettings(){
+  VP.innerHTML = `<div class="page">
+    <div class="appbar" style="margin:0 -20px">
+      <button class="iconbtn" data-act="back">←</button>
+      <div class="title">设置</div>
+      <span style="width:44px"></span>
+    </div>
+    <div class="setcard">
+      <div class="hd">AI 识别</div>
+      <div class="setrow" data-act="toggle-key">
+        <span class="ic">🔑</span>
+        <span class="mid"><span class="t">AI 识别密钥</span>
+          <span class="d">${S.aiKey ? "已配置 · sk-****" + "a91c" : "未配置 —— 语音与识图不可用"}</span>
+          <span class="d">App 级设置，保质期管家与记账工具共用同一个密钥</span></span>
+        <span class="r">${S.aiKey ? "重新配置" : "去配置"} ›</span>
+      </div>
+    </div>
+    <div class="setcard">
+      <div class="hd">数据</div>
+      <div class="setrow"><span class="ic">📦</span><span class="mid"><span class="t">备份与导出</span><span class="d">账目已包含在备份里，AI 密钥不会被导出</span></span><span class="r">前往 ›</span></div>
+      <div class="setrow" data-act="clear-ledger" ${S.entries.length ? "" : "style='opacity:.45'"}><span class="ic">🧹</span><span class="mid"><span class="t">清空账目</span><span class="d">只清记账数据，不影响保质期管家的台账</span></span><span class="r">›</span></div>
+    </div>
+    <div class="setcard">
+      <div class="hd">通用</div>
+      <div class="setrow"><span class="ic">📊</span><span class="mid"><span class="t">使用数据</span><span class="d">只上报笔数与分类，不上报金额</span></span><button class="switch on" data-act="toggle-analytics"><i></i></button></div>
+      <div class="setrow"><span class="ic">ℹ️</span><span class="mid"><span class="t">关于记账工具</span><span class="d">账目只存在本机；语音与图片识别会把音频 / 图片发往 MiniMax，业务数据不出设备</span></span><span class="r">›</span></div>
+    </div>
+    <div style="height:12px"></div>
+  </div>`;
+  TAB.innerHTML = tabbar("settings");
+}
+
+/* ---------- 浮层：语音示例 ---------- */
+function overlayVoiceExample(){
+  OV.className = "overlay on";
+  OV.innerHTML = `<div class="sheet">
+    <div class="grab"></div>
+    <h3>说一句就能记一笔</h3>
+    <p class="sub">先看一眼会听到什么 —— <b>不用照着念</b>，正常说话就行。</p>
+    <div class="exlist">
+      <div class="exitem">昨天买花五十块<span class="k">金额 + 时间 + 是什么 → 自动归类</span></div>
+      <div class="exitem">打车二十三块五<span class="k">小数金额也能说</span></div>
+      <div class="exitem">今天发工资八千<span class="k">收入也能记</span></div>
+    </div>
+    <div class="tiny muted" style="background:var(--label-bg);border-radius:10px;padding:10px 12px;line-height:1.6">
+      <b style="color:var(--warn)"><span class="simbadge">模拟识别</span></b><br>
+      本原型<b>不连接真实识别服务</b>，录音与识别结果都是预设的演示数据。
+    </div>
+    <div class="sheetbtns">
+      <button class="btn-ghost" data-act="close-ov">取消</button>
+      <button class="btn-primary" data-act="start-record">开始说话</button>
+    </div>
+  </div>`;
+}
+
+/* ---------- 浮层：录音态 ---------- */
+function overlayVoiceRecord(){
+  OV.className = "overlay on";
+  const waves = Array.from({length:11}, (_,i) =>
+    `<i style="animation-delay:${(i*0.09).toFixed(2)}s"></i>`).join("");
+  OV.innerHTML = `<div class="sheet">
+    <div class="grab"></div>
+    <div class="rec">
+      <div class="recwave">${waves}</div>
+      <div class="tm num" id="recTm">00</div>
+      <div class="tip">正在听…… 说完了点「说完了」</div>
+    </div>
+    <div class="recbtns">
+      <button class="btn-ghost" data-act="close-ov">取消</button>
+      <button class="btn-primary" data-act="stop-record">说完了</button>
+    </div>
+  </div>`;
+  let s = 0;
+  S.voice.timer = setInterval(() => {
+    s++;
+    const el = document.getElementById("recTm");
+    if(el) el.textContent = pad(Math.floor(s/60)) + ":" + pad(s%60);
+    if(s >= 30){ clearInterval(S.voice.timer); toast("已到 30 秒上限"); finishVoice(); }
+  }, 1000);
+}
+
+/* ---------- 模拟识别结果 ---------- */
+function voiceScenario(){
+  switch(S.scnVoice){
+    case "partial": return {
+      raw:"嗯那个 昨天晚上 好像花了五十块吧",
+      fields:{amountFen:5000, type:"expense", categoryId:"", date:"", note:"",
+              why:{categoryId:"没听出是什么，已留空，请手选分类", date:"没听清具体哪天，已留空，请手选日期"}}
+    };
+    case "multi": return {
+      raw:"中午吃饭二十八块，然后打车十块回家",
+      fields:{amountFen:2800, type:"expense", categoryId:"c_food", date:TODAY, note:"吃饭"},
+      extra:"这次只记了第一笔（吃饭 ¥28.00）。后面的「打车 ¥10.00」请分开说，或手动补记。"
+    };
+    case "extcat": return {
+      raw:"昨天给猫买了个猫粮一百二十八",
+      fields:{amountFen:12800, type:"expense", categoryId:"c_other_exp", date:daysAgo(1), note:"猫粮"},
+      why:{categoryId:"没识别到固定分类里的任何一项，已归到「其他支出」，可以改"}
+    };
+    default: return {
+      raw:"昨天买花五十块",
+      fields:{amountFen:5000, type:"expense", categoryId:"c_shopping", date:daysAgo(1), note:"买花"}
+    };
+  }
+}
+function finishVoice(){
+  const scn = voiceScenario();
+  S.voice.raw = scn.raw;
+  S.voice.fields = scn.fields;
+  S.voice.extra = scn.extra || "";
+  setTimeout(() => overlayVoiceReview(), 650);
+}
+
+/* ---------- 浮层：语音核对 ---------- */
+function overlayVoiceReview(){
+  const f = S.voice.fields, why = f.why || {};
+  const c = f.categoryId ? catOf(f.categoryId) : null;
+  OV.className = "overlay on";
+  OV.innerHTML = `<div class="sheet">
+    <div class="grab"></div>
+    <h3>听对了吗？</h3>
+    <p class="sub">这是模拟识别结果。<b>每一项都能改</b>，改完再保存。</p>
+    <div class="rawbox">
+      <div class="k">听到 <span class="simbadge">模拟识别</span></div>
+      <div class="v">${esc(S.voice.raw)}</div>
+    </div>
+    ${S.voice.extra ? `<div class="why" style="margin:0 0 12px">${esc(S.voice.extra)}</div>` : ""}
+    <div class="fld">
+      <div class="fldrow"><span class="k">金额</span><span class="v"><span class="num" data-act="edit-field" data-f="amount">${f.amountFen ? fmtMoney(f.amountFen) : "未识别"}</span><span class="chg">改</span></span></div>
+      ${why.amount ? `<div class="why">${esc(why.amount)}</div>` : ""}
+      <div class="fldrow"><span class="k">收支</span><span class="v" data-act="toggle-voice-type">${f.type==="expense"?"支出":"收入"}<span class="chg">改</span></span></div>
+      <div class="fldrow"><span class="k">分类</span><span class="v ${f.categoryId?"":"empty"}" data-act="pick-cat" data-src="voice">${c ? c.icon+" "+c.name : "未识别，请手选"}<span class="chg">改</span></span></div>
+      ${why.categoryId ? `<div class="why">${esc(why.categoryId)}</div>` : ""}
+      <div class="fldrow"><span class="k">日期</span><span class="v ${f.date?"":"empty"}" data-act="pick-date" data-src="voice">${f.date ? fmtDateCN(f.date)+" "+f.date : "未识别，请手选"}<span class="chg">改</span></span></div>
+      ${why.date ? `<div class="why">${esc(why.date)}</div>` : ""}
+      <div class="fldrow"><span class="k">备注</span><span class="v ${f.note?"":"empty"}" data-act="edit-field" data-f="note">${f.note ? esc(f.note) : "（无）"}<span class="chg">改</span></span></div>
+    </div>
+    <div class="sheetbtns">
+      <button class="btn-ghost" data-act="close-ov">取消</button>
+      <button class="btn-ghost" data-act="retry-voice">重说一次</button>
+      <button class="btn-primary" data-act="apply-voice">确认</button>
+    </div>
+  </div>`;
+}
+
+/* ---------- 浮层：选图（模拟系统选择器） ---------- */
+function overlayImagePick(){
+  OV.className = "overlay on";
+  OV.innerHTML = `<div class="sheet">
+    <div class="grab"></div>
+    <h3>选一张图</h3>
+    <p class="sub">本原型<b>不调用真实相册</b>，下面是两张模拟素材。</p>
+    <div style="display:flex;gap:12px;margin-bottom:6px">
+      <div style="flex:1" data-act="pick-image" data-kind="screenshot">
+        <div class="thumb" style="margin:0"><div class="scr">
+          <div class="st">微信支付</div><div class="sm">账单详情</div>
+          <div class="sl"><span>商户</span><span>盒马鲜生</span></div>
+          <div class="sl"><span>支付方式</span><span>零钱</span></div>
+          <div class="sl"><span>支付时间</span><span>2026-10-25 18:42</span></div>
+          <div class="stot"><span>金额</span><span>¥38.50</span></div>
+        </div></div>
+        <div class="tiny muted" style="text-align:center;margin-top:6px">账单截图</div>
+      </div>
+      <div style="flex:1" data-act="pick-image" data-kind="receipt">
+        <div class="thumb" style="margin:0"><div class="receipt">
+          <div class="rt">盒马鲜生</div><div class="rc">No. A2026102501</div>
+          <div class="rl"><span>牛奶</span><span>12.00</span></div>
+          <div class="rl"><span>鸡蛋</span><span>18.90</span></div>
+          <div class="rl"><span>洗衣液</span><span>39.90</span></div>
+          <div class="rl"><span>优惠券</span><span>-12.30</span></div>
+          <div class="rtot"><span>合计</span><span>58.50</span></div>
+        </div></div>
+        <div class="tiny muted" style="text-align:center;margin-top:6px">纸质小票</div>
+      </div>
+    </div>
+    <div class="sheetbtns"><button class="btn-ghost" data-act="close-ov">取消</button></div>
+  </div>`;
+}
+
+/* ---------- 模拟识图结果 ---------- */
+/* ⚠️ **素材类型只有一个真相源 = `S.image.kind`**（用户实际选的那张）。
+   早先这里让 `imageScenario()` 自己带一个 `kind`，于是「用户选了纸质小票、
+   缩略图却画成账单截图」——**两个真相源必然对不上**。
+   → 场景函数**只产出字段**，素材类型一律从 `S.image.kind` 取。 */
+function imageScenario(){
+  switch(S.scnImage){
+    case "fail": return {fields:null, fail:"识别服务返回了空结果。可能是模型只输出了思考过程、没有给出结果 —— 请重试，或直接手动填写。"};
+    case "nocontent": return {fields:null, fail:"这张图里没找到账单信息。请拍清楚消费记录，或直接手动填写。"};
+    case "partial": return {fields:{amountFen:3850, type:"expense", categoryId:"", date:"", merchant:"盒马鲜生", note:"盒马鲜生"},
+      why:{categoryId:"没识别出分类，已留空，请手选", date:"没读出支付时间，已按今天记录"}};
+    default:
+      /* 小票取「合计 58.50」（明细行 12.00 + 18.90 + 39.90 − 12.30 券 = 58.50）；
+         截图取单笔 38.50 —— **两张图的金额不同，正是为了验证「取合计、不取行求和」**。 */
+      return S.image.kind === "receipt"
+        ? {fields:{amountFen:5850, type:"expense", categoryId:"c_daily", date:TODAY, merchant:"盒马鲜生", note:"盒马鲜生"}}
+        : {fields:{amountFen:3850, type:"expense", categoryId:"c_daily", date:TODAY, merchant:"盒马鲜生", note:"盒马鲜生"}};
+  }
+}
+function overlayImageReview(){
+  /* ⚠️ **只读 `S.image.fields`（实时状态）**，不要在这里重新调 `imageScenario()` ——
+     那会把用户刚刚改过的分类 / 日期**冲回初始值**（识别结果被用户的编辑覆盖）。 */
+  if(S.image.fail){
+    OV.className = "overlay on";
+    OV.innerHTML = `<div class="sheet">
+      <div class="grab"></div>
+      <h3>没认出来</h3>
+      <p class="sub">${esc(S.image.fail)}</p>
+      <div class="sheetbtns">
+        <button class="btn-ghost" data-act="close-ov">取消</button>
+        <button class="btn-primary" data-act="retry-image">换一张</button>
+      </div>
+    </div>`;
+    return;
+  }
+  const f = S.image.fields || {};
+  const why = f.why || {};
+  const c = f.categoryId ? catOf(f.categoryId) : null;
+  OV.className = "overlay on";
+  OV.innerHTML = `<div class="sheet">
+    <div class="grab"></div>
+    <h3>认对了吗？</h3>
+    <p class="sub">这是模拟识别结果。<b>每一项都能改</b>，改完再保存。</p>
+    ${S.image.kind === "receipt" ? `<div class="thumb"><div class="receipt">
+        <div class="rt">盒马鲜生</div><div class="rc">No. A2026102501</div>
+        <div class="rl"><span>牛奶</span><span>12.00</span></div>
+        <div class="rl"><span>鸡蛋</span><span>18.90</span></div>
+        <div class="rl"><span>洗衣液</span><span>39.90</span></div>
+        <div class="rl"><span>优惠券</span><span>-12.30</span></div>
+        <div class="rtot"><span>合计</span><span>58.50</span></div>
+      </div></div>` : `<div class="thumb"><div class="scr">
+        <div class="st">微信支付</div><div class="sm">账单详情</div>
+        <div class="sl"><span>商户</span><span>盒马鲜生</span></div>
+        <div class="sl"><span>支付时间</span><span>2026-10-25 18:42</span></div>
+        <div class="stot"><span>金额</span><span>¥38.50</span></div>
+      </div></div>`}
+    <div class="fld">
+      <div class="fldrow"><span class="k">金额</span><span class="v"><span class="num" data-act="edit-field" data-f="amount" data-src="image">${f.amountFen ? fmtMoney(f.amountFen) : "未识别"}</span><span class="chg">改</span></span></div>
+      ${why.amount ? `<div class="why">${esc(why.amount)}</div>` : ""}
+      <div class="fldrow"><span class="k">收支</span><span class="v" data-act="toggle-image-type">${f.type==="expense"?"支出":"收入"}<span class="chg">改</span></span></div>
+      <div class="fldrow"><span class="k">商户</span><span class="v ${f.merchant?"":"empty"}" data-act="edit-field" data-f="merchant" data-src="image">${f.merchant ? esc(f.merchant) : "未识别"}<span class="chg">改</span></span></div>
+      <div class="fldrow"><span class="k">分类</span><span class="v ${f.categoryId?"":"empty"}" data-act="pick-cat" data-src="image">${c ? c.icon+" "+c.name : "未识别，请手选"}<span class="chg">改</span></span></div>
+      ${why.categoryId ? `<div class="why">${esc(why.categoryId)}</div>` : ""}
+      <div class="fldrow"><span class="k">日期</span><span class="v ${f.date?"":"empty"}" data-act="pick-date" data-src="image">${f.date ? fmtDateCN(f.date)+" "+f.date : "未识别，请手选"}<span class="chg">改</span></span></div>
+      ${why.date ? `<div class="why">${esc(why.date)}</div>` : ""}
+    </div>
+    <div class="sheetbtns">
+      <button class="btn-ghost" data-act="close-ov">取消</button>
+      <button class="btn-ghost" data-act="retry-image">换一张</button>
+      <button class="btn-primary" data-act="apply-image">确认</button>
+    </div>
+  </div>`;
+}
+
+/* ---------- 浮层：分类选择器 ---------- */
+function overlayCatPicker(src){
+  const type = src === "voice" ? (S.voice.fields.type) : (src === "image" ? (S.image.fields ? S.image.fields.type : "expense") : S.form.type);
+  const list = catsOfType(type);
+  const cur = src === "voice" ? S.voice.fields.categoryId : (src === "image" ? (S.image.fields ? S.image.fields.categoryId : "") : S.form.cat);
+  OV.className = "overlay on";
+  OV.innerHTML = `<div class="sheet">
+    <div class="grab"></div>
+    <h3>选分类</h3>
+    <p class="sub">当前是<b>${type === "expense" ? "支出" : "收入"}</b>，只能选对应的分类。</p>
+    <div class="catgrid">
+      ${list.map(c => `<button class="catcell ${c.id===cur?"on":""}" data-act="pick-cat-val" data-cat="${c.id}" data-src="${src}">
+        <span class="ic">${c.icon}</span><span class="nm">${c.name}</span></button>`).join("")}
+    </div>
+    <div class="sheetbtns"><button class="btn-ghost" data-act="close-ov">取消</button></div>
+  </div>`;
+}
+
+/* ---------- 浮层：日期选择 ---------- */
+function overlayDatePicker(src){
+  const cur = src === "voice" ? S.voice.fields.date : (src === "image" ? (S.image.fields ? S.image.fields.date : "") : S.form.date);
+  const t = new Date(); t.setDate(t.getDate() - 1); const y = ymd(t);
+  const t2 = new Date(); t2.setDate(t2.getDate() - 2); const y2 = ymd(t2);
+  const opts = [{v:TODAY, l:"今天"}, {v:y, l:"昨天"}, {v:y2, l:"前天"}];
+  OV.className = "overlay on";
+  OV.innerHTML = `<div class="sheet">
+    <div class="grab"></div>
+    <h3>选日期</h3>
+    <p class="sub">不能记未来的账 —— 一期也没有周期记账。</p>
+    <div class="fld">
+      ${opts.map(o => `<div class="fldrow" data-act="pick-date-val" data-d="${o.v}" data-src="${src}">
+        <span class="k">${o.l}</span><span class="v">${o.v} ${cur===o.v?"✓":""}</span></div>`).join("")}
+      <div class="fldrow" style="opacity:.6"><span class="k">未来</span><span class="v">不可选</span></div>
+    </div>
+    <div class="sheetbtns"><button class="btn-ghost" data-act="close-ov">取消</button></div>
+  </div>`;
+}
+
+/* ---------- 浮层：确认删除 ---------- */
+function overlayConfirm(title, msg, act){
+  OV.className = "overlay on";
+  OV.innerHTML = `<div class="sheet">
+    <div class="grab"></div>
+    <h3>${esc(title)}</h3>
+    <p class="sub">${esc(msg)}</p>
+    <div class="sheetbtns">
+      <button class="btn-ghost" data-act="close-ov">取消</button>
+      <button class="btn-danger" data-act="${act}">确定</button>
+    </div>
+  </div>`;
+}
+
+/* ---------- 渲染主入口 ---------- */
+function render(){
+  OV.className = "overlay";
+  OV.innerHTML = "";
+  if(S.page === "toolbox") renderToolbox();
+  else if(S.page === "home") renderHome();
+  else if(S.page === "add") renderAdd();
+  else if(S.page === "stats") renderStats();
+  else if(S.page === "catDetail") renderCatDetail();
+  else if(S.page === "detail") renderDetail();
+  else if(S.page === "settings") renderSettings();
+  VP.scrollTop = 0;
+}
+
+/* ---------- 动作 ---------- */
+function blankForm(){ return {type:"expense", amount:"", cat:"", date:TODAY, note:"", source:"manual"}; }
+function go(page){ S.page = page; render(); }
+
+function saveEntry(){
+  const f = S.form;
+  const fen = yuanToFen(f.amount);
+  if(!(fen > 0)) { toast("请输入金额"); return; }
+  if(!f.cat){ toast("请选择分类"); return; }
+  if(fen > 999999999){ toast("金额超出上限"); return; }
+  if(f.date > TODAY){ toast("不能记未来的账"); return; }
+  if(S.editingId){
+    const e = S.entries.find(x => x.id === S.editingId);
+    if(e){
+      e.type = f.type; e.amountFen = fen; e.categoryId = f.cat; e.date = f.date; e.note = f.note;
+      e.edited = true;                 /* source 保留，edited 置真（B5.3） */
+      toast("已保存");
+    }
+    S.editingId = null;
+  } else {
+    S.entries.unshift({id:"e" + Date.now(), date:f.date, type:f.type, amountFen:fen, categoryId:f.cat,
+      note:f.note, source:f.source, edited:false, rawText:f.rawText || "", createdAt:Date.now()});
+    toast("已记一笔");
+  }
+  S.form = blankForm();
+  go("home");
+}
+
+const ACTS = {
+  "go-add": () => { S.form = blankForm(); S.editingId = null; go("add"); },
+  "go-stats": () => go("stats"),
+  "back": () => { if(S.page === "detail") go("home"); else if(S.page === "add") go("home"); else if(S.page === "stats") go("home"); else go("home"); },
+  "back-stats": () => go("stats"),
+  "tab": (el) => go(el.getAttribute("data-tab")),
+  "open-tool": (el) => {
+    const id = el.getAttribute("data-tool");
+    if(id === "ledger"){ S.page = "home"; render(); }
+    else if(id === "expiry"){ toast("保质期管家在另一个原型里（prototype/index.html）"); }
+    else { toast("「倒计时」开发中"); }
+  },
+  "set-default": () => toast("已设为默认工具（下次打开直接进记账）"),
+
+  "type": (el) => { S.form.type = el.getAttribute("data-type"); S.form.cat = ""; render(); },
+  "key": (el) => {
+    const k = el.getAttribute("data-key");
+    let a = S.form.amount || "";
+    if(k === "⌫"){ a = a.slice(0, -1); }
+    else if(k === "."){ if(a.indexOf(".") >= 0) { toast("只能有一个小数点"); } else { a = (a || "0") + "."; } }
+    else {
+      if(a.indexOf(".") >= 0){
+        const dec = a.split(".")[1];
+        if(dec.length >= 2){ toast("最多两位小数"); return; }
+      }
+      if(a === "0") a = k; else a = a + k;
+      if(Number(a) > 9999999.99){ toast("金额超出上限"); return; }
+    }
+    S.form.amount = a.replace(/^0\./, "0.").replace(/^0+(?=\d)/, "");
+    render();
+  },
+  "pick-cat": (el) => overlayCatPicker(el.getAttribute("data-src") || "form"),
+  "pick-date": (el) => overlayDatePicker(el.getAttribute("data-src") || "form"),
+  "pick-cat-val": (el) => {
+    const id = el.getAttribute("data-cat"), src = el.getAttribute("data-src");
+    /* ⚠️ 只清掉**这一项**的「没识别到」说明 —— 不能把整个 why 对象删掉，
+       否则用户改了分类之后，日期的说明也一起消失了。 */
+    if(src === "voice"){
+      S.voice.fields.categoryId = id;
+      if(S.voice.fields.why) delete S.voice.fields.why.categoryId;
+    }
+    else if(src === "image"){
+      S.image.fields = S.image.fields || {};
+      S.image.fields.categoryId = id;
+      if(S.image.fields.why) delete S.image.fields.why.categoryId;
+    }
+    else S.form.cat = id;
+    OV.className = "overlay"; OV.innerHTML = "";
+    if(src === "voice") overlayVoiceReview();
+    else if(src === "image") overlayImageReview();
+    else render();
+  },
+  "pick-date-val": (el) => {
+    const d = el.getAttribute("data-d"), src = el.getAttribute("data-src");
+    if(src === "voice"){
+      S.voice.fields.date = d;
+      if(S.voice.fields.why) delete S.voice.fields.why.date;
+    }
+    else if(src === "image"){
+      S.image.fields = S.image.fields || {};
+      S.image.fields.date = d;
+      if(S.image.fields.why) delete S.image.fields.why.date;
+    }
+    else S.form.date = d;
+    OV.className = "overlay"; OV.innerHTML = "";
+    if(src === "voice") overlayVoiceReview();
+    else if(src === "image") overlayImageReview();
+    else render();
+  },
+  "save": () => saveEntry(),
+
+  "open-entry": (el) => { S.sel = el.getAttribute("data-id"); go("detail"); },
+  "edit-entry": (el) => {
+    const e = S.entries.find(x => x.id === el.getAttribute("data-id"));
+    if(!e) return;
+    S.editingId = e.id;
+    S.form = {type:e.type, amount:fenToYuan(e.amountFen), cat:e.categoryId, date:e.date, note:e.note, source:e.source};
+    go("add");
+  },
+  "del-entry": (el) => { S.sel = el.getAttribute("data-id"); overlayConfirm("删除这笔账目？", "删除后<b>无法恢复</b>，也没有回收站。", "do-del"); },
+  "do-del": () => {
+    S.entries = S.entries.filter(x => x.id !== S.sel);
+    OV.className = "overlay"; OV.innerHTML = "";
+    toast("已删除"); go("home");
+  },
+
+  "go-voice": () => { if(!S.aiKey){ toast("需先在设置里配置 AI 密钥"); return; } overlayVoiceExample(); },
+  "start-record": () => overlayVoiceRecord(),
+  "stop-record": () => { clearInterval(S.voice.timer); finishVoice(); },
+  "retry-voice": () => overlayVoiceRecord(),
+  "close-ov": () => { clearInterval(S.voice.timer); OV.className = "overlay"; OV.innerHTML = ""; },
+  "toggle-voice-type": () => { S.voice.fields.type = S.voice.fields.type === "expense" ? "income" : "expense"; overlayVoiceReview(); },
+  "toggle-image-type": () => { S.image.fields.type = S.image.fields.type === "expense" ? "income" : "expense"; overlayImageReview(); },
+  "edit-field": (el) => {
+    const f = el.getAttribute("data-f"), src = el.getAttribute("data-src") || "voice";
+    const holder = src === "image" ? S.image.fields : S.voice.fields;
+    if(!holder) return;
+    const cur = f === "amount" ? (holder.amountFen ? fenToYuan(holder.amountFen) : "") : (holder[f] || "");
+    const v = prompt("修改" + (f === "amount" ? "金额（数字）" : (f === "merchant" ? "商户" : "备注")), cur);
+    if(v === null) return;
+    if(f === "amount"){
+      const clean = String(v).replace(/[^\d.]/g, "");
+      if(clean && !isFinite(Number(clean))){ toast("只能输入数字"); return; }
+      holder.amountFen = clean ? yuanToFen(clean) : 0;
+    } else {
+      holder[f] = String(v).slice(0, 50);
+    }
+    if(src === "image") overlayImageReview(); else overlayVoiceReview();
+  },
+  "apply-voice": () => {
+    const f = S.voice.fields;
+    if(!f.amountFen){ toast("没识别到金额，请手填"); }
+    S.form.type = f.type;
+    S.form.amount = f.amountFen ? fenToYuan(f.amountFen) : "";
+    S.form.cat = f.categoryId || "";
+    S.form.date = f.date || TODAY;
+    S.form.note = f.note || "";
+    S.form.source = "voice";
+    S.form.rawText = S.voice.raw;
+    OV.className = "overlay"; OV.innerHTML = "";
+    go("add");
+    toast("已回填，可逐项修改");
+  },
+
+  "go-image": () => { if(!S.aiKey){ toast("需先在设置里配置 AI 密钥"); return; } overlayImagePick(); },
+  "pick-image": (el) => {
+    const kind = el.getAttribute("data-kind");
+    S.image.kind = kind;                       /* ← 素材类型的唯一真相源 */
+    const scn = imageScenario();
+    S.image.fields = scn.fields;
+    S.image.fail = scn.fail || "";
+    setTimeout(() => overlayImageReview(), 500);
+  },
+  "retry-image": () => overlayImagePick(),
+  "apply-image": () => {
+    const f = S.image.fields;
+    if(!f){ toast("没识别到信息，请手填"); OV.className = "overlay"; OV.innerHTML = ""; go("add"); return; }
+    if(!f.amountFen){ toast("没识别到金额，请手填"); }
+    S.form.type = f.type;
+    S.form.amount = f.amountFen ? fenToYuan(f.amountFen) : "";
+    S.form.cat = f.categoryId || "";
+    S.form.date = f.date || TODAY;
+    S.form.note = f.note || "";
+    S.form.source = "image";
+    OV.className = "overlay"; OV.innerHTML = "";
+    go("add");
+    toast("已回填，可逐项修改");
+  },
+
+  "month": (el) => {
+    const d = Number(el.getAttribute("data-d"));
+    const next = addMonths(S.statsMonth, d);
+    if(next > THIS_MONTH) return;
+    S.statsMonth = next; render();
+  },
+  "stype": (el) => { S.statsType = el.getAttribute("data-type"); render(); },
+  "drill": (el) => { S.drill = el.getAttribute("data-cat"); go("catDetail"); },
+
+  "toggle-key": () => { S.aiKey = !S.aiKey; render(); toast(S.aiKey ? "已配置 AI 密钥" : "已清除 AI 密钥 · 语音与识图已关闭"); },
+  "toggle-analytics": () => toast("使用数据开关（原型中固定为开）"),
+  "clear-ledger": () => {
+    if(!S.entries.length){ toast("没有账目可清"); return; }
+    overlayConfirm("清空全部账目？", "只清记账数据，<b>不影响保质期管家的台账</b>，但账目无法恢复。", "do-clear");
+  },
+  "do-clear": () => {
+    S.entries = []; OV.className = "overlay"; OV.innerHTML = ""; toast("账目已清空"); go("home");
+  }
+};
+
+document.addEventListener("click", function(ev){
+  const el = ev.target.closest("[data-act]");
+  if(!el) return;
+  const act = el.getAttribute("data-act");
+  if(ACTS[act]){ ev.preventDefault(); ACTS[act](el); }
+});
+document.addEventListener("input", function(ev){
+  const el = ev.target.closest("[data-act='note']");
+  if(el){ S.form.note = el.value; }
+});
+
+/* ---------- 评审用：视图跳转 / 场景切换 ---------- */
+const VIEWS = [
+  {id:"toolbox",  label:"工具箱入口"},
+  {id:"home",     label:"记账首页"},
+  {id:"add",      label:"记一笔"},
+  {id:"stats",    label:"统计"},
+  {id:"settings", label:"设置"}
+];
+const VIEW_NAV = document.getElementById("viewNav");
+VIEW_NAV.innerHTML = VIEWS.map(v => `<button data-v="${v.id}">${v.label}</button>`).join("");
+VIEW_NAV.addEventListener("click", function(e){
+  const b = e.target.closest("button[data-v]"); if(!b) return;
+  const id = b.getAttribute("data-v");
+  if(id === "add"){ S.form = blankForm(); S.editingId = null; }
+  S.page = id; render(); markView();
+});
+function markView(){
+  VIEW_NAV.querySelectorAll("button").forEach(b => b.classList.toggle("on", b.getAttribute("data-v") === S.page));
+}
+
+const SCN_VOICE = [
+  {id:"normal",  label:"正常识别"},
+  {id:"partial", label:"抽不准（留空）"},
+  {id:"multi",   label:"一次多笔"},
+  {id:"extcat",  label:"集外分类"}
+];
+const SCN_IMAGE = [
+  {id:"normal",    label:"正常识别"},
+  {id:"partial",   label:"部分识别不到"},
+  {id:"fail",      label:"返回空结果"},
+  {id:"nocontent", label:"非账单图片"}
+];
+function fillScn(container, list, key){
+  container.innerHTML = list.map(s => `<button data-s="${s.id}"${s.id === S[key] ? ' class="on"' : ""}>${s.label}</button>`).join("");
+  container.addEventListener("click", function(e){
+    const b = e.target.closest("button[data-s]"); if(!b) return;
+    S[key] = b.getAttribute("data-s");
+    fillScn(container, list, key);
+  });
+}
+fillScn(document.getElementById("scnNav"), SCN_VOICE, "scnVoice");
+fillScn(document.getElementById("scnNav2"), SCN_IMAGE, "scnImage");
+
+markView();
+render();
+
+/* ---------- 手机框自适应缩放（保证整框可见、不被视口裁切） ---------- */
+function fitPhone(){
+  const PHONE_H = 868;                 /* 844 + 上下各 12px 内边距 */
+  const PHONE_W = 414;                 /* 390 + 左右各 12px 内边距 */
+  /* ⚠️ **始终按「高度 + 宽度」双向约束**：
+     只按宽度缩放时，手机框会比视口高 → **浮层底部的按钮落到屏幕外**，
+     点击会被浮层自己挡住（看起来像「点了没反应」）。 */
+  const s = Math.min(1,
+    (window.innerHeight - 40) / PHONE_H,
+    (window.innerWidth - 24) / PHONE_W);
+  document.documentElement.style.setProperty("--scale", s.toFixed(3));
+}
+window.addEventListener("resize", fitPhone);
+fitPhone();
+</script>
+</body>
+</html>
