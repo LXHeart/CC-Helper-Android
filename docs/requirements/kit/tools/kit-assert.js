@@ -98,7 +98,6 @@ eq("同种子同结果", a.item, b.item);
 eq("同种子同序号", a.index, b.index);
 truthy("候选去重", K.pickBySeed(["甲", "甲", "乙"], "s").total === 2);
 eq("空候选 null", K.pickBySeed([], "s"), null);
-truthy("换一个 = 种子+1", K.nextSeed(5) === 6);
 truthy("序号落在候选范围内", (()=>{
   const p = K.pickBySeed(["甲","乙","丙"], "seed-1");
   return p.index >= 0 && p.index < 3 && p.item === ["甲","乙","丙"][p.index];
@@ -110,6 +109,53 @@ truthy("换种子能换出不同结果（100 个种子 ≥ 2 种结果）", (()=
   for (let s = 1; s <= 100; s++) set.add(K.pickBySeed(["甲","乙","丙","丁","戊","己","庚","辛","壬","癸"], "seed-"+s).item);
   return set.size >= 2;
 })());
+// ---- r49：「换一个」必须**换得掉**（F05-AC-04）----
+truthy("「换一个」保证换得掉（n=2..20 各 2000 次，零例外）", (()=>{
+  for (const n of [2,3,5,10,20]){
+    const items = Array.from({length:n}, (_, i) => "opt"+i);
+    for (let t = 0; t < 2000; t++){
+      const p = K.pickBySeed(items, K.seedOf("s"+t));
+      const nx = K.pickNext(items, p.seed, p.index);
+      if (!nx || nx.index === p.index) return false;
+    }
+  }
+  return true;
+})());
+truthy("「换一个」的新种子填回去能复现同一项", (()=>{
+  const items = ["甲","乙","丙","丁","戊"];
+  let p = K.pickBySeed(items, 2024);
+  for (let k = 0; k < 30; k++){
+    const nx = K.pickNext(items, p.seed, p.index);
+    if (!nx) return false;
+    const back = K.pickBySeed(items, nx.seed);
+    if (back.index !== nx.index) return false;
+    p = nx;
+  }
+  return true;
+})());
+truthy("连点无可见周期（n≥3，前 200 项内不得有周期 ≤ 40）", (()=>{
+  for (const n of [3,4,5,10]){
+    const items = Array.from({length:n}, (_, i) => "opt"+i);
+    let p = K.pickBySeed(items, 31337);
+    const seq = [p.index];
+    for (let k = 0; k < 200; k++){ p = K.pickNext(items, p.seed, p.index); seq.push(p.index); }
+    for (let per = 1; per <= 40; per++){
+      let ok = true;
+      for (let k = 0; k + per < seq.length; k++){ if (seq[k] !== seq[k+per]){ ok = false; break; } }
+      if (ok) return false;
+    }
+  }
+  return true;
+})());
+eq("候选上限 20", K.MAX_PICK_CANDIDATES, 20);
+eq("超上限只取前 20 个", K.prepareCandidates(Array.from({length:25},(_, i)=>"opt"+i)).items.length, 20);
+eq("超上限如实上报总数", K.prepareCandidates(Array.from({length:25},(_, i)=>"opt"+i)).total, 25);
+eq("未超上限不标记", K.prepareCandidates(["a","b"]).capped, false);
+eq("去重先于上限", K.prepareCandidates(["a","a","a","b","b"]).total, 2);
+eq("种子输入：空 = 随机", K.parseSeed("").empty, true);
+eq("种子输入：合法数字", K.parseSeed("4294967295").seed, 4294967295);
+eq("种子输入：越界非法", K.parseSeed("4294967296").ok, false);
+eq("种子输入：非数字非法", K.parseSeed("abc").ok, false);
 
 // ---- 图片几何 ----
 eq("降采样 8000×6000", K.fitWithin(8000, 6000, 4096).w, 4096);

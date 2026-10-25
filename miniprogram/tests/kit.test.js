@@ -174,15 +174,121 @@ test("距今天数 / 生日倒计时：跨年自动处理", () => {
 
 /* ---------------- 选择困难 ---------------- */
 
-test("选择困难：同种子同结果；候选去重；换一个 = 种子+1", () => {
+test("选择困难：同种子同结果；候选去重（保序）", () => {
   const a = kit.pickBySeed(["甲", "乙", "丙"], "seed-1");
   const b = kit.pickBySeed(["甲", "乙", "丙"], "seed-1");
   assert.equal(a.item, b.item);
   assert.equal(a.index, b.index);
   assert.equal(kit.pickBySeed(["甲", "甲", "乙"], "s").total, 2);
+  // 去重后候选序列一致 → 落点也必须一致（否则「去重」只是改了个 total）
+  assert.equal(kit.pickBySeed(["甲", "甲", "乙"], "s").item, kit.pickBySeed(["甲", "乙"], "s").item);
   assert.equal(kit.pickBySeed([], "s"), null);
-  assert.equal(kit.nextSeed(5), 6);
   assert.ok(a.index >= 0 && a.index < 3 && a.item === ["甲", "乙", "丙"][a.index]);
+});
+
+test("【F05-AC-04】点「换一个」→ 结果**必须**变化（旧实现 n=2 时 48.71% 的概率换不掉）", () => {
+  for (const n of [2, 3, 5, 10, 20]){
+    const items = Array.from({ length: n }, (_, i) => "opt" + i);
+    for (let t = 0; t < 5000; t++){
+      const seed = kit.seedOf("s" + t);
+      const p = kit.pickBySeed(items, seed);
+      const nx = kit.pickNext(items, p.seed, p.index);
+      assert.ok(nx, "n=" + n + "：候选 ≥ 2 却没给出下一个");
+      assert.notEqual(nx.index, p.index, "n=" + n + " 种子=" + p.seed + "：点「换一个」没换掉");
+    }
+  }
+});
+
+test("【F05-AC-04】同种子连点两次 → 结果相同（可复现）；同一起点连点整条链也一致", () => {
+  const items = ["甲", "乙", "丙", "丁"];
+  const p1 = kit.pickBySeed(items, 12345);
+  const p2 = kit.pickBySeed(items, 12345);
+  assert.equal(p1.item, p2.item);
+  function chain(){
+    let p = kit.pickBySeed(items, 777);
+    const out = [p.item];
+    for (let k = 0; k < 5; k++){
+      p = kit.pickNext(items, p.seed, p.index);
+      out.push(p.item);
+    }
+    return out.join(",");
+  }
+  assert.equal(chain(), chain());
+});
+
+test("【r49】把界面显示的种子填回去 → 必须复现同一项（否则「可复现」只是一句空话）", () => {
+  const items = ["甲", "乙", "丙", "丁", "戊"];
+  let p = kit.pickBySeed(items, 2024);
+  for (let k = 0; k < 30; k++){
+    const nx = kit.pickNext(items, p.seed, p.index);
+    assert.ok(nx, "第 " + k + " 步没有给出下一个");
+    const back = kit.pickBySeed(items, nx.seed);
+    assert.equal(back.index, nx.index, "第 " + k + " 步：种子填回去复现的是第 " + back.index + " 项，不是第 " + nx.index + " 项");
+    assert.equal(back.item, nx.item);
+    p = nx;
+  }
+});
+
+test("【r49】连点不得出现可见周期（旧实现 n=3 是 0 1 2 0 1 2 的完美周期 3）", () => {
+  // ⚠️ **n=2 不在此列**：只有两个选项又禁止重复 → 序列必然是 0 1 0 1…（数学上强制，不是缺陷）
+  for (const n of [3, 4, 5, 10]){
+    const items = Array.from({ length: n }, (_, i) => "opt" + i);
+    let p = kit.pickBySeed(items, 31337);
+    const seq = [p.index];
+    for (let k = 0; k < 200; k++){
+      p = kit.pickNext(items, p.seed, p.index);
+      seq.push(p.index);
+    }
+    for (let per = 1; per <= 40; per++){
+      let ok = true;
+      for (let k = 0; k + per < seq.length; k++){
+        if (seq[k] !== seq[k + per]){ ok = false; break; }
+      }
+      assert.ok(!ok, "n=" + n + "：落点序列存在周期 " + per + "（" + seq.slice(0, 12).join(" ") + "…）");
+    }
+  }
+});
+
+test("【r49】「换一个」的落点分布仍均匀（不能因为「保证换得掉」而偏置）", () => {
+  const n = 4;
+  const items = Array.from({ length: n }, (_, i) => "opt" + i);
+  const cnt = [0, 0, 0, 0];
+  const T = 20000;
+  for (let t = 0; t < T; t++){
+    const seed = kit.seedOf("u" + t);
+    const p = kit.pickBySeed(items, seed);
+    cnt[kit.pickNext(items, p.seed, p.index).index]++;
+  }
+  const exp = T / n;
+  let chi = 0;
+  cnt.forEach(function(c){ chi += (c - exp) * (c - exp) / exp; });
+  assert.ok(chi < 13.8, "χ²=" + chi.toFixed(2) + " 偏得太厉害：" + cnt.join("/"));
+});
+
+test("【r49】候选上限 20：超出部分不参与抽取，且总数如实上报（界面据此明说）", () => {
+  const items = Array.from({ length: 25 }, (_, i) => "opt" + i);
+  const c = kit.prepareCandidates(items);
+  assert.equal(c.items.length, 20);
+  assert.equal(c.total, 25);
+  assert.equal(c.capped, true);
+  assert.equal(kit.prepareCandidates(items.slice(0, 20)).capped, false);
+  assert.equal(kit.prepareCandidates([]).items.length, 0);
+  assert.equal(kit.MAX_PICK_CANDIDATES, 20);
+  // ⚠️ **去重先于上限**（F05-B8：去重后再抽）→ 3 个重复项只算 1 个，不占名额
+  const dup = kit.prepareCandidates(["a", "a", "a", "b", "b"]);
+  assert.equal(dup.total, 2);
+  assert.equal(dup.items.length, 2);
+});
+
+test("【r49】种子输入解析：空 = 随机；非数字 / 越界 = 非法（界面要提示并保留上一次的种子）", () => {
+  assert.deepEqual(kit.parseSeed(""), { ok: true, empty: true, seed: 0 });
+  assert.deepEqual(kit.parseSeed("   "), { ok: true, empty: true, seed: 0 });
+  assert.deepEqual(kit.parseSeed("0"), { ok: true, empty: false, seed: 0 });
+  assert.deepEqual(kit.parseSeed("4294967295"), { ok: true, empty: false, seed: 4294967295 });
+  assert.equal(kit.parseSeed("4294967296").ok, false);
+  assert.equal(kit.parseSeed("abc").ok, false);
+  assert.equal(kit.parseSeed("-1").ok, false);
+  assert.equal(kit.parseSeed("1.5").ok, false);
 });
 
 test("换种子必须换得出不同结果（退化哈希会挂；这条**不能**写成恒真）", () => {

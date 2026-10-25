@@ -27,7 +27,9 @@ Page({
     start: "", end: "", birthday: "",
     days: "", workdays: "", daysToBday: "", bdayCaption: "",
     /** —— 选择困难 —— */
-    candText: "", picked: "", pickIndex: "", candCount: 0, seed: 1,
+    candText: "", picked: "", pickIndex: "", candCount: 0,
+    seed: 1, seedText: "", seedInvalid: "",
+    candCappedText: "", canRepick: false,
     /** —— BMI —— */
     kg: "70", cm: "175", bmi: "", levelName: "", levelRange: "", bmiInvalid: "",
     /** —— 房贷（二期第一批 · r41）—— */
@@ -44,6 +46,11 @@ Page({
   onLoad(options){
     const mode = (options && options.mode) || "unit";
     this.setData({ L: i18n.ns("kit"), mode: mode });
+    // ⚠️ 选择困难：首屏给一个**定下来的**随机种子（同步）→ 界面不会「自己变一次」
+    if (mode === "choose"){
+      const seed = this.randomSeed();
+      this.setData({ seed: seed, seedText: String(seed) });
+    }
   },
 
   onShow(){
@@ -137,16 +144,29 @@ Page({
 
   /* ---------------- 选择困难 ---------------- */
 
+  /**
+   * 候选项管线（**口径一律走 L1**）：拆分（页面做）→ 去重 + 上限（L1 做）。
+   * ⚠️ **拆分留在页面**：分隔符含中文标点，而 L1 层必须零中文（A5 断言）。
+   * ⚠️ **上限 20 是 PRD 的输入约定**（F05 输入表「候选列表（≤ 20 个）」）→ 超出部分
+   *    **不参与抽取**，但界面**必须明说**（默默丢掉用户写的候选 = 界面说谎）。
+   */
+  pickCandidates(){
+    const raw = String(this.data.candText || "")
+      .split(/[\s,，、;；]+/).filter(function(x){ return !!x; });
+    return kit.prepareCandidates(raw);
+  },
+
   renderPick(){
     const L = i18n.ns("kit");
-    const items = String(this.data.candText || "")
-      .split(/[\s,，、;；]+/).filter(function(x){ return !!x; });
-    const seed = this.data.seed || 1;
-    const p = kit.pickBySeed(items, seed);
+    const prep = this.pickCandidates();
+    const items = prep.items;
+    const p = kit.pickBySeed(items, this.data.seed >>> 0);
     this.setData({
       picked: p ? p.item : "",
       pickIndex: p ? i18n.fmt(L.calc.pickIndex, { i: p.index + 1, n: p.total, seed: p.seed }) : "",
-      candCount: items.length
+      candCount: items.length,
+      candCappedText: prep.capped ? i18n.fmt(L.calc.pickCapped, { n: prep.total }) : "",
+      canRepick: items.length >= 2
     });
   },
 
@@ -155,9 +175,87 @@ Page({
     this.renderPick();
   },
 
-  onRepick(){
-    this.setData({ seed: kit.nextSeed(this.data.seed || 1) });
+  /**
+   * 种子输入：**合法 → 立刻换种子重算**；非法 → 就地提示、**保留上一次的种子**
+   * （不许静默改成别的数 → 界面说谎）。
+   * ⚠️ 输入为空**不在这里回填随机数**（每敲一个键就回填会把人打字打断）→ 交给 onSeedBlur。
+   */
+  onSeedText(e){
+    const L = i18n.ns("kit");
+    const text = e.detail.value;
+    const parsed = kit.parseSeed(text);
+    if (!parsed.ok){
+      this.setData({ seedText: text, seedInvalid: L.calc.seedInvalid });
+      return;
+    }
+    this.setData({ seedText: text, seedInvalid: "" });
+    if (!parsed.empty){
+      this.setData({ seed: parsed.seed });
+      this.renderPick();
+    }
+  },
+
+  /** 种子输入框失焦：**留空 = 随机**（PRD 输入表「种子（可留空）」）→ 补一个随机种子并回填。 */
+  onSeedBlur(e){
+    const parsed = kit.parseSeed(e.detail.value);
+    if (parsed.ok && !parsed.empty) return;      // 合法且非空 → onSeedText 已经处理过了
+    const seed = this.randomSeed();
+    this.setData({ seed: seed, seedText: String(seed), seedInvalid: "" });
     this.renderPick();
+  },
+
+  /**
+   * 「换一个」：**保证换得掉**（L1 的 `pickNext` 是构造保证，不是概率）。
+   * ⚠️ 旧实现（种子 +1）在 n = 2 时有 **48.71%** 的概率换不掉 → 直接违反 F05-AC-04。
+   * ⚠️ 候选不足 2 个时**如实说换不了**（PRD 异常表：候选只有一个 → 直接返回它，不随机）。
+   */
+  onRepick(){
+    const items = this.pickCandidates().items;
+    if (items.length < 2) return;
+    const p = kit.pickBySeed(items, this.data.seed >>> 0);
+    if (!p) return;
+    const nx = kit.pickNext(items, p.seed, p.index);
+    if (!nx) return;
+    this.setData({ seed: nx.seed, seedText: String(nx.seed) });
+    this.renderPick();
+  },
+
+  /**
+   * 「随机种子」：用平台的**密码学安全**随机数（`wx.getRandomValues`，基础库 ≥ 2.15.0；
+   * 本项目兼容线 ≥ 2.32.3）→ 不可用时回落 `Math.random()`。
+   * ⚠️ **失败必须回落**：接口不可用不能变成「按钮点了没反应」。
+   */
+  onRandomSeed(){
+    const self = this;
+    const apply = function(seed){
+      self.setData({ seed: seed >>> 0, seedText: String(seed >>> 0), seedInvalid: "" });
+      self.renderPick();
+    };
+    if (typeof wx !== "undefined" && typeof wx.getRandomValues === "function"){
+      try{
+        wx.getRandomValues({
+          length: 4,
+          success: function(res){
+            try{
+              const u8 = new Uint8Array(res && res.randomValues);
+              apply((((u8[0] << 24) | (u8[1] << 16) | (u8[2] << 8) | u8[3]) >>> 0) || 1);
+            }catch(e){ apply(self.randomSeed()); }
+          },
+          fail: function(){ apply(self.randomSeed()); }
+        });
+        return;
+      }catch(e){ /* 落到下面的同步兜底 */ }
+    }
+    apply(this.randomSeed());
+  },
+
+  /**
+   * 同步随机种子（**首次进入**用）。
+   * ⚠️ **为什么首次不用 `wx.getRandomValues`**：它是**异步**的 → 页面会先渲染一个
+   *   「马上要变的」结果（用户以为界面在抽风）。首屏要**立刻给一个定下来的结果**。
+   */
+  randomSeed(){
+    return ((Math.random() * 4294967296) >>> 0) || 1;
   },
 
   onCopy(){

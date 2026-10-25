@@ -150,7 +150,7 @@ const S = {
   stitch:{ gap:0, bg:"#FFFFFF", width:0 },
   unit:{ cat:"length", from:"m", to:"cm", v:1 },
   datediff:{ start:todayYMD(), end:todayYMD(), birthday:"" },
-  choose:{ text:"", seed:1, picked:null },
+  choose:{ text:"", seed:1, seedText:"", picked:null },
   bmi:{ kg:70, cm:175 },
   /* —— 二期第一批（r41）：两个纯公式计算器 —— */
   mortgage:{ principal:1000000, years:30, rate:3.5, method:"equal" },
@@ -179,6 +179,22 @@ const S = {
      ⚠️ 日期是**输入**，农历 / 干支 / 生肖 / 星座 / 节气一律走 L1（`K.lunarView`）→ 页面不自己算。 */
   lunar:{ date:todayYMD(), res:null, err:"" }
 };
+
+/** 随机种子（r49）：H5 有 `crypto.getRandomValues` → 优先用它，catch 后退回 `Math.random`
+ *  （与小程序端 `wx.getRandomValues` → 回落 `Math.random` **同一套口径**）。 */
+function randomSeedFor(){
+  let s = 0;
+  try{
+    if (typeof crypto !== "undefined" && crypto.getRandomValues){
+      const a = new Uint32Array(1); crypto.getRandomValues(a); s = a[0] >>> 0;
+    }
+  }catch(e){ s = 0; }
+  if (!s) s = (Math.random() * 4294967296) >>> 0;
+  return s || 1;
+}
+/* ⚠️ 选择困难的首屏种子**也是随机的**（与小程序端一致）→ 所有人第一次拿到的不是同一项 */
+S.choose.seed = randomSeedFor();
+S.choose.seedText = String(S.choose.seed);
 
 /* ---------- 小工具 ---------- */
 let toastT=null;
@@ -439,17 +455,29 @@ function renderCalc(){
   if (S.mode === "choose"){
     h += `<div class="row"><label>候选项</label>
       <input type="text" id="CT" placeholder="用空格或逗号分开" value="${esc(S.choose.text)}"></div>`;
-    const cands = S.choose.text.split(/[\s,，、;；]+/).filter(Boolean);
+    const raw = S.choose.text.split(/[\s,，、;；]+/).filter(Boolean);
+    const prep = K.prepareCandidates(raw);          // 去重 + 上限 20（口径在 L1）
+    const cands = prep.items;
     const p = K.pickBySeed(cands, S.choose.seed);
+    if (prep.capped){
+      h += `<div class="hint">超过 ${K.MAX_PICK_CANDIDATES} 个，已按前 ${K.MAX_PICK_CANDIDATES} 个抽取（去重后共 ${prep.total} 个）。</div>`;
+    }
+    h += `<div class="row"><label>种子</label>
+      <input type="text" inputmode="numeric" id="SD" value="${esc(S.choose.seedText)}" placeholder="留空 = 随机">
+      <button data-act="randseed">随机种子</button></div>`;
     if (!p){
       h += `<div class="hint">先加几个选项吧（最多 20 个）。</div>`;
     } else {
       h += `<div class="res"><div class="res-v">${esc(p.item)}</div>
         <div class="res-k">${p.index+1} / ${p.total} · 种子 ${p.seed}（同种子同结果）</div></div>`;
       h += `<div class="seg" style="margin-top:10px">
-        <button data-act="repick">换一个</button>
+        <button data-act="repick"${cands.length < 2 ? " disabled" : ""}>换一个</button>
         <button data-act="copy">复制结果</button></div>`;
+      if (cands.length < 2) h += `<div class="hint">只有一个选项，换不了。</div>`;
     }
+    h += `<div class="hint" style="margin-top:12px">同种子 + 同一批候选 → 同一个结果（可复现）。<br>
+      候选 ≥ 2 时，「换一个」保证换得掉。<br>
+      可复现 ≠ 防作弊：种子就写在上面，谁都能算出同一个结果。</div>`;
   }
 
   if (S.mode === "bmi"){
@@ -1635,6 +1663,13 @@ function bindInputs(){
   on("DE","change",e=>{ S.datediff.end = e.target.value; render(); });
   on("DB","change",e=>{ S.datediff.birthday = e.target.value; render(); });
   on("CT","input",e=>{ S.choose.text = e.target.value; render(); });
+  // 种子输入（r49）：合法 → 立刻换种子重算；非法 → 保留上一次的种子（不静默改写）
+  on("SD","input",e=>{
+    const parsed = K.parseSeed(e.target.value);
+    S.choose.seedText = e.target.value;
+    if (parsed.ok && !parsed.empty) S.choose.seed = parsed.seed;
+    render();
+  });
   on("MM","change",e=>{ S.mortgage.method = e.target.value; render(); });
   /* —— 开发者工具族（r45）：输入框改动 → 只更新状态，**结果由「执行」算** ——
      ⚠️ 改了输入就把上一次的**结果作废**（ran=false）→ 界面不会挂着「过期的结果」骗人。 */
@@ -2032,9 +2067,26 @@ document.addEventListener("click", async e=>{
   if (act === "up"){ if(i>0){ const t2=S.imgs[i-1]; S.imgs[i-1]=S.imgs[i]; S.imgs[i]=t2; render(); } return; }
   if (act === "down"){ if(i<S.imgs.length-1){ const t2=S.imgs[i+1]; S.imgs[i+1]=S.imgs[i]; S.imgs[i]=t2; render(); } return; }
   if (act === "del"){ S.imgs.splice(i,1); render(); return; }
-  if (act === "repick"){ S.choose.seed = K.nextSeed(S.choose.seed); render(); return; }
+  // 「换一个」（r49）：**保证换得掉**（L1 的 pickNext 是构造保证，不是概率）
+  if (act === "repick"){
+    const raw = S.choose.text.split(/[\s,，、;；]+/).filter(Boolean);
+    const prep = K.prepareCandidates(raw);
+    if (prep.items.length < 2) return;
+    const p = K.pickBySeed(prep.items, S.choose.seed);
+    if (!p) return;
+    const nx = K.pickNext(prep.items, p.seed, p.index);
+    if (!nx) return;
+    S.choose.seed = nx.seed; S.choose.seedText = String(nx.seed);
+    render(); return;
+  }
+  // 「随机种子」：与首屏同一个随机源（`randomSeedFor`）
+  if (act === "randseed"){
+    const s = randomSeedFor();
+    S.choose.seed = s; S.choose.seedText = String(s);
+    render(); return;
+  }
   if (act === "copy"){
-    const p = K.pickBySeed(S.choose.text.split(/[\s,，、;；]+/).filter(Boolean), S.choose.seed);
+    const p = K.pickBySeed(K.prepareCandidates(S.choose.text.split(/[\s,，、;；]+/).filter(Boolean)).items, S.choose.seed);
     if (p && navigator.clipboard) { navigator.clipboard.writeText(p.item).then(()=>toast("已复制"), ()=>toast("复制失败")); }
     else toast("原型环境不支持剪贴板");
     return;

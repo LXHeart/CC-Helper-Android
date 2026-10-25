@@ -66,6 +66,18 @@
       <view class="label">{{L.calc.candidatesLabel}}</view>
       <input class="input" placeholder="{{L.calc.candidatesPlaceholder}}" value="{{candText}}"
              bindinput="onCandText" maxlength="200" />
+      <view class="hint" wx:if="{{candCappedText}}">{{candCappedText}}</view>
+
+      <!-- 种子（r49）：PRD 输入表写明「种子（可留空）」→ 必须**能填回去**，
+           否则「同种子同结果」对用户只是一句空话 -->
+      <view class="label seed-label">{{L.calc.seedLabel}}</view>
+      <view class="seed-row">
+        <input class="input seed-input" type="number" placeholder="{{L.calc.seedPlaceholder}}"
+               value="{{seedText}}" bindinput="onSeedText" bindblur="onSeedBlur" maxlength="10" />
+        <view class="btn-ghost seed-btn" bindtap="onRandomSeed">{{L.calc.randomSeed}}</view>
+      </view>
+      <view class="err" wx:if="{{seedInvalid}}">{{seedInvalid}}</view>
+
       <view class="empty" wx:if="{{!picked}}">{{L.calc.candidatesEmpty}}</view>
       <block wx:else>
         <view class="res">
@@ -73,10 +85,18 @@
           <view class="res-k">{{pickIndex}}</view>
         </view>
         <view class="ops">
-          <view class="btn-ghost" bindtap="onRepick">{{L.calc.repick}}</view>
+          <view class="btn-ghost {{canRepick ? '' : 'off'}}" bindtap="onRepick">{{L.calc.repick}}</view>
           <view class="btn-ghost" bindtap="onCopy">{{L.calc.copy}}</view>
         </view>
+        <view class="hint" wx:if="{{!canRepick}}">{{L.calc.pickOnlyOne}}</view>
       </block>
+
+      <!-- 三条口径（r49）：不写清楚 = 用户把「可复现」当成「防作弊」 -->
+      <view class="notes">
+        <view class="note">{{L.calc.pickNote1}}</view>
+        <view class="note">{{L.calc.pickNote2}}</view>
+        <view class="note">{{L.calc.pickNote3}}</view>
+      </view>
     </view>
   </block>
 

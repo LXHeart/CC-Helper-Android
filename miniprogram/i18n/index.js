@@ -150,6 +150,17 @@ var DICT = {
       candidatesEmpty: "先加几个选项吧（最多 20 个）。",
       pickIndex: "{i} / {n} · 种子 {seed}（同种子同结果）",
       repick: "换一个",
+      /* —— r49：种子可输入 + 三条口径（DoD 115）——
+       * ⚠️ **种子必须能填回去** —— v1.0 只有显示、没有输入框 → 「同种子同结果」对用户不可达。 */
+      seedLabel: "种子（可留空 · 同样的数字 → 同样的结果）",
+      seedPlaceholder: "留空 = 随机",
+      seedInvalid: "种子得是 0 ~ 4294967295 的数字。",
+      randomSeed: "随机种子",
+      pickOnlyOne: "只有一个选项，换不了。",
+      pickCapped: "超过 20 个，已按前 20 个抽取（去重后共 {n} 个）。",
+      pickNote1: "同种子 + 同一批候选 → 同一个结果（可复现）。",
+      pickNote2: "候选 ≥ 2 时，「换一个」保证换得掉。",
+      pickNote3: "可复现 ≠ 防作弊：种子就写在上面，谁都能算出同一个结果。",
       copy: "复制结果",
       copied: "已复制",
       copyFailed: "复制失败",

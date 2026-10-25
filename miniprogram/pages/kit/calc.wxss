@@ -30,3 +30,15 @@
   padding:14rpx 0; font-size:26rpx; color:#3E5148;
   border-bottom:2rpx solid #EEF2EF;
 }
+
+/* ---------- 选择困难（r49）---------- */
+/* 种子输入行：输入框 + 「随机种子」按钮（A4：不写 `gap:`，用 margin 分开） */
+.seed-label{ margin-top:24rpx; }
+.seed-row{ display:flex; align-items:center; }
+.seed-row .seed-input{ flex:1; height:88rpx; text-align:left; }
+.seed-row .seed-btn{ flex:0 0 auto; margin-left:20rpx; padding:0 28rpx; }
+/* 候选不足 2 个时的「换一个」：**看起来不可点**（但热区仍 ≥88rpx，不许缩） */
+.btn-ghost.off{ color:#9AA8A1; border-color:#C6D2CB; }
+/* 三条口径说明（不写清楚 = 用户把「可复现」当成「防作弊」） */
+.notes{ margin-top:28rpx; padding-top:20rpx; border-top:2rpx solid #EEF2EF; }
+.note{ font-size:24rpx; color:#5E6E65; line-height:1.6; margin-top:8rpx; }

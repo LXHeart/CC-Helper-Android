@@ -8337,6 +8337,112 @@ check("r48 · 二期第七批【DoD 114】（农历干支）：查表不自己�
   assert(n48 === 73049, "穷举天数应为 73049，实得 " + n48);
 });
 
+check("r49 · 二期第八批【DoD 115】（选择困难做实）：必换得掉 / 种子可填回 / 口径写明 / 上限如实", () => {
+  const kit49 = require(path.join(R27_ROOT, "miniprogram", "utils", "kit.js"));
+  const i18n49 = require(path.join(R27_ROOT, "miniprogram", "i18n", "index.js"));
+  const calc49 = fs.readFileSync(path.join(R27_ROOT, "miniprogram", "pages", "kit", "calc.js"), "utf8");
+  const calcWxml49 = fs.readFileSync(path.join(R27_ROOT, "miniprogram", "pages", "kit", "calc.wxml"), "utf8");
+  const L49 = i18n49.ns("kit").calc;
+
+  // ① **旧的错误实现必须已经删掉** —— `nextSeed`（种子 +1）就是缺陷本身
+  //   ⚠️ **留着它 = 留着第二套真相** → 以后有人又会拿它去实现「换一个」。
+  assert(kit49.nextSeed === undefined,
+    "L1 里的 nextSeed（种子 +1）必须删掉 —— 它就是「换不掉」的根源（n=2 时 48.71% 换不掉）→ 留着等于留第二套真相");
+  assert(typeof kit49.pickNext === "function", "L1 必须导出 pickNext（保证换得掉的「换一个」）");
+  assert(typeof kit49.prepareCandidates === "function", "L1 必须导出 prepareCandidates（去重 + ≤20 上限）");
+  assert(typeof kit49.parseSeed === "function", "L1 必须导出 parseSeed（种子输入解析）");
+  assert(kit49.MAX_PICK_CANDIDATES === 20, "候选上限必须是 20（F05 输入表），实得 " + kit49.MAX_PICK_CANDIDATES);
+
+  // ② **「换一个」必须换得掉**（F05-AC-04）—— n = 2/3/5/10/20 各 5000 次，**零例外**
+  for (const n of [2, 3, 5, 10, 20]){
+    const items49 = Array.from({ length: n }, (_, i) => "opt" + i);
+    for (let t = 0; t < 5000; t++){
+      const seed49 = kit49.seedOf("s" + t);
+      const p49 = kit49.pickBySeed(items49, seed49);
+      const nx49 = kit49.pickNext(items49, p49.seed, p49.index);
+      assert(nx49, "n=" + n + "：候选 ≥ 2 却没给出下一个");
+      assert(nx49.index !== p49.index, "n=" + n + " 种子=" + p49.seed + "：点「换一个」没换掉（AC-04）");
+    }
+  }
+  // ③ **「显示的种子填回去必然复现同一项」** —— 连点 30 步，每一步都查
+  const items49b = ["甲", "乙", "丙", "丁", "戊"];
+  let p49b = kit49.pickBySeed(items49b, 2024);
+  for (let k = 0; k < 30; k++){
+    const nx49b = kit49.pickNext(items49b, p49b.seed, p49b.index);
+    assert(nx49b, "第 " + k + " 步没有给出下一个");
+    const back49 = kit49.pickBySeed(items49b, nx49b.seed);
+    assert(back49.index === nx49b.index,
+      "第 " + k + " 步：种子填回去复现的是第 " + back49.index + " 项，不是第 " + nx49b.index + " 项");
+    p49b = nx49b;
+  }
+  // ④ **候选不足 2 个 → 如实返回 null**（不假装换一个）
+  assert(kit49.pickNext(["只有一项"], 7, 0) === null, "候选只有一个时 pickNext 必须返回 null（不得假装换一个）");
+  assert(kit49.pickNext([], 7, 0) === null, "空候选时 pickNext 必须返回 null");
+
+  // ⑤ **连点不得出现可见周期**（n = 3/4/5/10；⚠️ n = 2 不查 —— 两个选项又禁止重复 → 必然交替）
+  for (const n of [3, 4, 5, 10]){
+    const items49c = Array.from({ length: n }, (_, i) => "opt" + i);
+    let p49c = kit49.pickBySeed(items49c, 31337);
+    const seq49 = [p49c.index];
+    for (let k = 0; k < 200; k++){
+      p49c = kit49.pickNext(items49c, p49c.seed, p49c.index);
+      seq49.push(p49c.index);
+    }
+    for (let per = 1; per <= 40; per++){
+      let ok49 = true;
+      for (let k = 0; k + per < seq49.length; k++){
+        if (seq49[k] !== seq49[k + per]){ ok49 = false; break; }
+      }
+      assert(!ok49, "n=" + n + "：落点序列存在周期 " + per + "（旧实现 n=3 是完美周期 3）");
+    }
+  }
+
+  // ⑥ **上限与去重**（去重先于上限；超出的部分不参与抽取但如实上报）
+  const cap49 = kit49.prepareCandidates(Array.from({ length: 25 }, (_, i) => "opt" + i));
+  assert(cap49.items.length === 20 && cap49.total === 25 && cap49.capped === true,
+    "25 个候选必须只取前 20 个、总数如实上报 25、capped=true，实得 " + JSON.stringify(cap49));
+  const dup49 = kit49.prepareCandidates(["a", "a", "a", "b", "b"]);
+  assert(dup49.total === 2 && dup49.items.length === 2, "去重必须先于上限（3 个重复项只算 1 个，不占名额）");
+
+  // ⑦ **种子输入解析**
+  assert(kit49.parseSeed("").ok === true && kit49.parseSeed("").empty === true, "空种子 = 随机（可留空）");
+  assert(kit49.parseSeed("4294967295").seed === 4294967295, "合法种子必须原样接受");
+  assert(kit49.parseSeed("4294967296").ok === false, "越界种子必须判非法");
+  assert(kit49.parseSeed("abc").ok === false, "非数字种子必须判非法");
+  assert(kit49.parseSeed("-1").ok === false, "负数种子必须判非法");
+
+  // ⑧ **页面必须真的用上 pickNext**（不许页面自己另写一份「换一个」）
+  assert(/kit\.pickNext\s*\(/.test(calc49), "计算页的「换一个」必须走 L1 的 pickNext（页面不得另写一份公式，DoD 108）");
+  assert(!/kit\.nextSeed\s*\(/.test(calc49), "计算页不得再调用 nextSeed（那是旧的错误实现）");
+  assert(/kit\.prepareCandidates\s*\(/.test(calc49), "计算页的候选项管线必须走 L1 的 prepareCandidates（去重 + 上限口径只有一处）");
+  assert(calc49.indexOf("nx.seed") >= 0,
+    "「换一个」必须把 L1 返回的**新种子**写回状态（用了 nx.seed）—— 不写 → 点「换一个」种子不变 → 用户看到的结果也不变");
+
+  // ⑨ **界面必须真的有种子输入框 + 三条口径**（WXML 没接上 = 用户根本没法复现）
+  assert(/class="input seed-input"/.test(calcWxml49), "计算页必须有种子输入框（PRD 输入表：「种子（可留空）」）");
+  assert(calcWxml49.indexOf("bindinput=\"onSeedText\"") >= 0 && calcWxml49.indexOf("bindblur=\"onSeedBlur\"") >= 0,
+    "种子输入框必须真的接上 onSeedText / onSeedBlur（WXML 没接上 = 半残页面）");
+  assert(calcWxml49.indexOf('bindtap="onRandomSeed"') >= 0, "必须有一个「随机种子」按钮");
+  const noteCount = (calcWxml49.match(/\{\{L\.calc\.pickNote\d\}\}/g) || []).length;
+  assert(noteCount === 3, "必须渲染三条口径说明（可复现 / 换得掉 / 可复现≠防作弊），实得 " + noteCount + " 条");
+  for (const k of ["seedLabel", "seedPlaceholder", "seedInvalid", "randomSeed", "pickOnlyOne", "pickCapped",
+                   "pickNote1", "pickNote2", "pickNote3"]){
+    assert(typeof L49[k] === "string" && L49[k].length > 0,
+      "i18n 的 kit.calc." + k + " 缺失（漏了 → 界面渲染成空白）");
+  }
+  assert(/可复现/.test(L49.pickNote1) && /换得掉/.test(L49.pickNote2) && /防作弊/.test(L49.pickNote3),
+    "三条口径必须分别说清「可复现」「换得掉」「可复现 ≠ 防作弊」，实得：" +
+    [L49.pickNote1, L49.pickNote2, L49.pickNote3].join(" | "));
+
+  // ⑩ **原型侧必须同步**（原型是评审物；两边算法必须一致 → 对拍器也在跑）
+  const proto49 = require(path.join(R27_ROOT, "docs", "requirements", "kit", "prototypes", "core.js"));
+  assert(typeof proto49.pickNext === "function", "原型侧 core.js 也必须导出 pickNext（否则原型与实现会漂）");
+  assert(proto49.nextSeed === undefined, "原型侧 core.js 的 nextSeed 也必须删掉");
+  const protoHtml49 = fs.readFileSync(path.join(R27_ROOT, "docs", "requirements", "kit", "prototypes", "prototype.html"), "utf8");
+  assert(protoHtml49.indexOf('data-act="repick"') >= 0 && protoHtml49.indexOf('data-act="randseed"') >= 0,
+    "原型页面必须接上「换一个」与「随机种子」");
+});
+
 check("DoD 逐条对账（**运行时登记 + 上界从 PRD 解析**）：每条都已登记，且至少有一条成功断言", () => {  // ⚠️ 此前是对整个文件做「标记字符串」子串扫描 —— 标记留在注释里（变异 M7）、
   // 断言体被掏空（变异 M3）都照样绿。现在改为**运行时登记**：只有真正跑过的断言才进表。
   // ⚠️ 上界**不得硬编码** —— 写死 51 时 PRD 加一条 DoD 52 就静默漏掉（同一个坑复发过两次），

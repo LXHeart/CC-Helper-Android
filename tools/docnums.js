@@ -182,6 +182,22 @@ const MEASURES = {
     return (fs.readFileSync(p, "utf8").match(/await check\(/g) || []).length;
   },
 
+  /** 原型侧 L1 断言的**运行时条数**（`kit-assert.js` 输出里的「通过 N 项」）。
+   *  ⚠️ **r49 新增**：这个数字此前**只写在 README 里、没人守**（r48 只是把 79 改成实测值，
+   *    **没登记** → 下一轮照样会漂）→ 本轮补上登记表。
+   *  ⚠️ 量的是**运行时断言条数**（与 README 声称的是同一个量），**不是**静态 `eq(` 调用点数
+   *    （后者与运行时不等 → 绑进去必然假红，§3.3 基线表拒收静态 `check(` 点数就是这个原因）。 */
+  countKitAsserts(){
+    let out = "";
+    try{
+      out = execFileSync(process.execPath,
+        [path.join(ROOT, "docs", "requirements", "kit", "tools", "kit-assert.js")],
+        { cwd: ROOT, encoding: "utf8", timeout: 120000, maxBuffer: 64 * 1024 * 1024 });
+    }catch(e){ out = e.stdout || ""; }
+    const m = out.match(/通过 (\d+) 项/);
+    return m ? Number(m[1]) : null;
+  },
+
   /** `prototype/core.js` 的**导出成员数**（= 术语表说的「导出集合共 N 个成员」）。 */
   countCoreExports(){
     try{
@@ -414,6 +430,9 @@ const REGISTRY = [
     re:/├── tests\/               (\d+) 个 L1 单测/, measure:"countMiniTestFiles" },
   { doc:"README.md", label:"L1 单测条数（目录树）",
     re:/零依赖 · (\d+) 条断言）/, measure:"countL1Tests" },
+  // ⚠️ **r49 新增**：L1 断言条数此前**只写文本、没登记**（r48 只把 79 改成实测值）→ 本轮补登记
+  { doc:"README.md", label:"L1 断言条数（目录树）",
+    re:/kit-assert\.js · (\d+) 条/, measure:"countKitAsserts" },
   { doc:"README.md", label:"`tools/_chief_*` 总数（目录树）",
     re:/现共 (\d+) 个 = \d+ \.py \+ \d+ \.js/, measure:"countChief", pick:"total" },
   { doc:"README.md", label:"`tools/_chief_*` 的 .py 数（目录树）",

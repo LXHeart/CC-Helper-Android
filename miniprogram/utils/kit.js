@@ -336,6 +336,9 @@ function daysToBirthday(todayStr, bmdStr){
  * 4. 选择困难（**同种子同结果**，可复现）
  * ========================================================================== */
 
+/** 候选上限（F05 输入表：候选列表 ≤ 20 个）。 */
+const MAX_PICK_CANDIDATES = 20;
+
 /** 字符串 → 32 位种子（FNV-1a 变体）。 */
 function seedOf(str){
   let h = 2166136261 >>> 0;
@@ -353,22 +356,144 @@ function rand01(seed){
   return x / 4294967296;
 }
 /**
- * 从候选项里挑一个：**同候选序列 + 同种子 → 同结果**。候选先去重（保序）。
+ * 候选去重（**保序**）—— 「同一个候选只算一次」（F05-B8）。
+ * ⚠️ 去重只在这里做一处 → `pickBySeed` 与 `pickNext` 的候选序列**必然一致**
+ *    （两处各写一遍 = 两套真相，DoD 108）。
  */
-function pickBySeed(items, seed){
+function uniqItems(items){
   const uniq = [];
   const seen = {};
   (items || []).forEach(function(x){
     const k = String(x);
     if (!seen[k]){ seen[k] = 1; uniq.push(x); }
   });
+  return uniq;
+}
+/**
+ * 从候选项里挑一个：**同候选序列 + 同种子 → 同结果**。候选先去重（保序）。
+ */
+function pickBySeed(items, seed){
+  const uniq = uniqItems(items);
   if (!uniq.length) return null;
   const s = typeof seed === "number" ? seed >>> 0 : seedOf(seed);
   const idx = Math.floor(rand01(s) * uniq.length) % uniq.length;
   return { item: uniq[idx], index: idx, total: uniq.length, seed: s };
 }
-/** 「换一个」= 换种子（种子 +1 → 另一个结果）。 */
-function nextSeed(seed){ return ((seed >>> 0) + 1) >>> 0; }
+
+/* --------------------------------------------------------------------------
+ * r49：「换一个」必须**换得掉**（F05-AC-04）
+ *
+ * ⚠️ **旧实现（种子 +1）是错的**：n = 2 时实测 **48.71%** 的概率换不掉
+ *   （种子 +1 与种子是两个相邻的 LCG 输入 → 落点常常落进同一格）
+ *   → **直接违反 PRD 写死的 AC-04**；而 AC-04 从来没被写成自动断言 → 缺陷一直藏着。
+ *   另一面：种子 +1 让相邻落点强相关 → n = 3 连点 20 次 = `0 1 2 0 1 2…`（完美周期 3）。
+ *
+ * 修法：三条性质**全部由构造保证**，不是概率：
+ *   ① **保证换得掉**：`next = (cur + 1 + off) % n`，`off ∈ [0, n−2]` → `next ≠ cur` 恒成立。
+ *   ② **可复现，且「把显示的种子填回去」能复现同一项**：新种子取自第 `next` 个桶内的值，
+ *      经 **LCG 反解**得到（LCG 在 [0, 2³²) 上是双射 → 常数 a 有模逆 → 可精确反解）
+ *      → `pickBySeed(items, 新种子).index === next` 恒成立
+ *      → 否则「同种子同结果」对用户只是一句空话（种子显示出来却填不回去）。
+ *   ③ **无可见周期**：新种子在桶内**带新熵**（由 fmix32 混合当前种子得到）
+ *      → 下一跳不只取决于当前落点 → 落点序列不是「落点的函数」→ 没有短周期。
+ * -------------------------------------------------------------------------- */
+
+/** LCG 参数（与 `rand01` 一致；单列出来是为了「反解」能引用同一组常数）。 */
+const LCG_M = 4294967296;    // 2^32
+const LCG_A = 1103515245;
+const LCG_C = 12345;
+/** `LCG_A` 的模逆（a 为奇数 → 在 [0, 2³²) 上可逆）。Newton 迭代 x ← x·(2 − a·x)。 */
+const LCG_A_INV = (function(){
+  let x = 1;
+  for (let i = 0; i < 6; i++) x = Math.imul(x, (2 - Math.imul(LCG_A, x))) >>> 0;
+  return x >>> 0;
+})();
+/** LCG 前进一步（x → a·x + c mod 2³²）。 */
+function lcgNext(x){ return (Math.imul(x, LCG_A) + LCG_C) >>> 0; }
+/** LCG 的逆（y → 唯一的 x 使 LCG(x) === y）。 */
+function lcgInv(y){ return Math.imul((y - LCG_C) >>> 0, LCG_A_INV) >>> 0; }
+/** MurmurHash3 finalizer —— 作种子混合器（与 LCG **不同源**，避免两处同构）。 */
+function fmix32(h){
+  h = h >>> 0;
+  h ^= h >>> 16; h = Math.imul(h, 0x85ebca6b);
+  h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35);
+  h ^= h >>> 16;
+  return h >>> 0;
+}
+/**
+ * 造一个「落在第 j 桶」的种子。
+ * 桶 j = [floor(j·M/n), floor((j+1)·M/n)) —— 与 `pickBySeed` 的取桶方式**逐位对齐**。
+ */
+function seedForIndex(n, j, mix){
+  const start = Math.floor(j * LCG_M / n);
+  const end = Math.floor((j + 1) * LCG_M / n);
+  const width = end - start;
+  if (width <= 0) return null;
+  const v0 = (start + Math.floor(rand01(mix) * width)) >>> 0;
+  for (let k = 0; k < 64; k++){
+    const v = (v0 + k) >>> 0;
+    if (v < start || v >= end) break;      // 出了桶 → 停（桶内顺移找下一个）
+    const s = lcgInv(v);
+    if (s !== 0) return s;                 // 双射 → LCG(s) === v 恒成立
+  }
+  // ⚠️ **兜底**：从桶首再顺扫一遍。
+  //   **为什么需要**：整个桶里**只有 v = LCG_C 的反解是 0**（而 `rand01` 把种子 0 当成 1）→
+  //   桶宽 ≥ M/n，n ≥ 2 时 ≥ 2³¹ → 顺移一格必然命中 → **n ≥ 2 时本函数必有非零返回**。
+  for (let v = start; v < end && v < start + 64; v++){
+    const s = lcgInv(v);
+    if (s !== 0) return s;
+  }
+  return null;
+}
+/**
+ * 「换一个」：**保证换得掉**，且新种子填回去能复现同一项。
+ * @param {Array} items 候选（内部去重）
+ * @param {number} seed 当前种子
+ * @param {number} index 当前落点（去重后的索引）
+ * @returns {?{item:*,index:number,total:number,seed:number}} 候选 < 2 → null（如实说只有一个）
+ */
+function pickNext(items, seed, index){
+  const uniq = uniqItems(items);
+  const n = uniq.length;
+  if (n < 2) return null;                  // 只有一个候选 → 不假装换一个
+  const s = typeof seed === "number" ? (seed >>> 0) : seedOf(seed);
+  const cur = (typeof index === "number" && index >= 0 && index < n)
+    ? index
+    : pickBySeed(uniq, s).index;
+  const off = Math.floor(rand01(fmix32(s)) * (n - 1));   // 0 .. n-2
+  const next = (cur + 1 + off) % n;                     // 恒 ≠ cur
+  const s2 = seedForIndex(n, next, fmix32((s ^ 0x9E3779B9) >>> 0));
+  return { item: uniq[next], index: next, total: n, seed: s2 };
+}
+/**
+ * 候选项管线：**去重 → 上限裁剪**（F05-B8「去重后再抽」+ F05 输入表「候选列表 ≤ 20 个」）。
+ * ⚠️ **超出的部分不参与抽取，但界面必须明说** —— 默默丢掉用户写的候选 = 界面说谎。
+ * @param {Array} raw 页面拆好的候选项（**拆分不在这里**：分隔符含中文标点，L1 层零中文）
+ * @returns {{items:Array, total:number, capped:boolean}}
+ *   `items` = 真正参与抽取的；`total` = 去重后的总数；`capped` = 是否触到 20 个上限
+ */
+function prepareCandidates(raw){
+  const uniq = uniqItems(raw);
+  const capped = uniq.length > MAX_PICK_CANDIDATES;
+  return {
+    items: capped ? uniq.slice(0, MAX_PICK_CANDIDATES) : uniq,
+    total: uniq.length,
+    capped: capped
+  };
+}
+/**
+ * 种子输入框的解析（界面输入的是**十进制无符号 32 位整数**）。
+ * @returns {{ok:boolean, empty:boolean, seed:number}}
+ *   `empty` = 输入框是空的（→ 界面用随机种子）；`ok=false` = 非法（→ 界面提示并保留上一次的种子）
+ */
+function parseSeed(text){
+  const s = String(text == null ? "" : text).trim();
+  if (!s) return { ok: true, empty: true, seed: 0 };
+  if (!/^[0-9]+$/.test(s)) return { ok: false, empty: false, seed: 0 };
+  const n = Number(s);
+  if (!(n >= 0) || n % 1 !== 0 || n > 4294967295) return { ok: false, empty: false, seed: 0 };
+  return { ok: true, empty: false, seed: n };
+}
 
 /* ==========================================================================
  * 5. 图片几何（降采样 / 切图 / 拼接）—— **纯计算**，不碰 canvas
@@ -2611,7 +2736,10 @@ module.exports = {
   seedOf: seedOf,
   rand01: rand01,
   pickBySeed: pickBySeed,
-  nextSeed: nextSeed,
+  pickNext: pickNext,
+  prepareCandidates: prepareCandidates,
+  parseSeed: parseSeed,
+  MAX_PICK_CANDIDATES: MAX_PICK_CANDIDATES,
   MAX_SIDE: MAX_SIDE,
   MAX_STITCH_H: MAX_STITCH_H,
   fitWithin: fitWithin,

@@ -4313,6 +4313,109 @@ const MUTATIONS = [
     // ⚠️ **归属核对**：第四闸的「生肖逐位比对」→ 那条会红
     from: "var ZODIAC = [\"鼠\",\"牛\",\"虎\",\"兔\",\"龙\",\"蛇\",\"马\",\"羊\",\"猴\",\"鸡\",\"狗\",\"猪\"];",
     to:   "var ZODIAC = [\"鼠\",\"牛\",\"虎\",\"兔\",\"蛇\",\"蛇\",\"马\",\"羊\",\"猴\",\"鸡\",\"狗\",\"猪\"];   // 变异：龙写成蛇"
+  },
+
+  /* ---- r49 · 二期第八批（选择困难做实 · DoD 115）----
+   * ⚠️ **每条新守卫都得有专属变异** —— 没有专属变异的守卫 = 没人验证过它能红。
+   * ⚠️ **归属核对**：每条都写明「哪条断言会红」，免得被别的断言抢走归属。 */
+  {
+    id: "M529",
+    desc: "L1 的「换一个」不再保证换得掉（next 直接取 cur）→ n=2 时有一半概率换不掉（违反 F05-AC-04）",
+    file: "miniprogram/utils/kit.js",
+    // ⚠️ **归属核对**：自检 DoD 115②（换不掉）+ 第四闸 DoD 115③ → 那两条会红
+    from: "  const next = (cur + 1 + off) % n;                     // 恒 ≠ cur",
+    to:   "  const next = cur;                                    // 变异：不再保证换得掉"
+  },
+  {
+    id: "M530",
+    desc: "「换一个」的新种子**不按落点反解**（随便取）→ 用户把界面显示的种子填回去，复现的不是同一项",
+    file: "miniprogram/utils/kit.js",
+    // ⚠️ **归属核对**：自检 DoD 115④（种子回填复现同一项）+ 第四闸 DoD 115④ → 那两条会红
+    // ⚠️ **锚点必须唯一**：`const s = lcgInv(v);` 在 `seedForIndex` 里**出现两次**
+    //   （主路径 + 桶首兜底扫描）→ 单行锚点会被判「锚点不唯一」→ 闸门拒收
+    //   → 锚点带上**下一行的注释**（「双射 → …」只有主路径有）→ 唯一。
+    from: "    const s = lcgInv(v);\n    if (s !== 0) return s;                 // 双射 → LCG(s) === v 恒成立",
+    to:   "    const s = v;                                       // 变异：不反解了\n    if (s !== 0) return s;                 // 双射 → LCG(s) === v 恒成立"
+  },
+  {
+    id: "M531",
+    desc: "计算页的「换一个」**不走 L1 的 pickNext**（自己拿同一个种子重抽）→ 两套真相 + 点了不起换",
+    file: "miniprogram/pages/kit/calc.js",
+    // ⚠️ **归属核对**：自检 DoD 115⑧（页面必须走 L1）+ 第四闸 DoD 115⑥ → 那两条会红
+    from: "    const nx = kit.pickNext(items, p.seed, p.index);",
+    to:   "    const nx = kit.pickBySeed(items, p.seed);          // 变异：不用 pickNext 了"
+  },
+  {
+    id: "M532",
+    desc: "计算页的「换一个」**不把新种子写回状态** → 点「换一个」种子不变 → 用户看到的结果也不变",
+    file: "miniprogram/pages/kit/calc.js",
+    // ⚠️ **归属核对**：自检 DoD 115⑧（必须用 nx.seed）+ 第四闸 DoD 115⑥ → 那两条会红
+    from: "    this.setData({ seed: nx.seed, seedText: String(nx.seed) });",
+    to:   "    this.setData({ seed: this.data.seed, seedText: String(this.data.seed) });  // 变异：不更新种子"
+  },
+  {
+    id: "M533",
+    desc: "**删掉种子输入框** → PRD 输入表写明的「种子（可留空）」没了 → 「同种子同结果」对用户不可达",
+    file: "miniprogram/pages/kit/calc.wxml",
+    // ⚠️ **归属核对**：第四闸 DoD 115⑦（WXML 必须接上）+ 自检 DoD 115⑨ → 那两条会红
+    from: "        <input class=\"input seed-input\" type=\"number\" placeholder=\"{{L.calc.seedPlaceholder}}\"",
+    to:   "        <input class=\"input\" type=\"number\" placeholder=\"{{L.calc.seedPlaceholder}}\""
+  },
+  {
+    id: "M534",
+    desc: "**候选上限 20 不强制** → 默默丢掉用户写的候选（界面说谎）",
+    file: "miniprogram/utils/kit.js",
+    // ⚠️ **归属核对**：自检 DoD 115⑥（上限与去重）→ 那条会红
+    from: "  const capped = uniq.length > MAX_PICK_CANDIDATES;",
+    to:   "  const capped = false;                                // 变异：上限不强制了"
+  },
+  {
+    id: "M535",
+    desc: "候选**不去重**（去重先于上限的口径被破坏）→ 重复项占名额、落点分布也变了",
+    file: "miniprogram/utils/kit.js",
+    // ⚠️ **归属核对**：自检 DoD 115⑥（去重先于上限）→ 那条会红
+    from: "  const uniq = uniqItems(raw);",
+    to:   "  const uniq = (raw || []).slice();                     // 变异：不去重了"
+  },
+  {
+    id: "M536",
+    desc: "种子输入**不判越界** → 填一个越界种子会被当成合法（用户拿到一个说不清的结果）",
+    file: "miniprogram/utils/kit.js",
+    // ⚠️ **归属核对**：自检 DoD 115⑦（种子解析）→ 那条会红
+    from: "  if (!(n >= 0) || n % 1 !== 0 || n > 4294967295) return { ok: false, empty: false, seed: 0 };",
+    to:   "  if (!(n >= 0) || n % 1 !== 0) return { ok: false, empty: false, seed: 0 };   // 变异：不判越界"
+  },
+  {
+    id: "M537",
+    desc: "把**旧的错误实现 nextSeed 复活**（种子 +1）→ n=2 时 48.71% 的概率换不掉，且留着第二套真相",
+    file: "miniprogram/utils/kit.js",
+    // ⚠️ **归属核对**：自检 DoD 115②（nextSeed 必须已删）+ 第四闸 DoD 115② → 那两条会红
+    from: "  pickNext: pickNext,",
+    to:   "  nextSeed: function(seed){ return ((seed >>> 0) + 1) >>> 0; },\n  pickNext: pickNext,"
+  },
+  {
+    id: "M538",
+    desc: "i18n 的第三条口径**去掉「防作弊」** → 用户把「可复现」当成「防作弊」（该说清的话没说清）",
+    file: "miniprogram/i18n/index.js",
+    // ⚠️ **归属核对**：自检 DoD 115⑨（三条口径关键词）+ 第四闸 DoD 115⑧ → 那两条会红
+    from: "      pickNote3: \"可复现 ≠ 防作弊：种子就写在上面，谁都能算出同一个结果。\",",
+    to:   "      pickNote3: \"同种子 + 同一批候选 → 同一个结果。\","
+  },
+  {
+    id: "M539",
+    desc: "i18n 的**种子非法提示清空** → 用户填错种子时界面什么都不说（不知道该怎么改）",
+    file: "miniprogram/i18n/index.js",
+    // ⚠️ **归属核对**：自检 DoD 115⑨（i18n 文案必须齐全）+ 第四闸 DoD 115⑧ → 那两条会红
+    from: "      seedInvalid: \"种子得是 0 ~ 4294967295 的数字。\",",
+    to:   "      seedInvalid: \"\","
+  },
+  {
+    id: "M540",
+    desc: "候选上限从 20 改成 30 → 与 PRD 输入表写死的「≤ 20 个」脱节（规格漂移）",
+    file: "miniprogram/utils/kit.js",
+    // ⚠️ **归属核对**：自检 DoD 115② + 第四闸 DoD 115② → 那两条会红
+    from: "const MAX_PICK_CANDIDATES = 20;",
+    to:   "const MAX_PICK_CANDIDATES = 30;                        // 变异：上限漂了"
   }
 ];
 

@@ -6133,6 +6133,111 @@ check("r48 · 二期第七批（农历干支）：判据走 L1 / 中文表在 i1
   assert(lunar.lunarFromDate(2026, 2, 30).err === "E_LUNAR_DATE", "2026-02-30 必须报 E_LUNAR_DATE");
 });
 
+/* ============================================================================
+ * 【DoD 115】二期第八批（选择困难助手「做实」）：必换得掉 / 种子可填回 / 口径写明 / 上限如实（r49）
+ * ============================================================================
+ * ⚠️ 本闸守的是**「自己另写一份」与「旧缺陷复活」**那一类：
+ *   ① **旧的错误实现 `nextSeed`（种子 +1）复活** → n=2 时 48.71% 的概率「换一个」换不掉
+ *      → **直接违反 F05-AC-04**（这条欠账从 v1.0 就有，而 AC-04 从来没被写成自动断言）；
+ *   ② **页面自己写「换一个」**（不走 L1 的 pickNext）→ 两套真相 → 换个入口看到不同结果；
+ *   ③ **种子只有显示、没有输入框** → 「同种子同结果」对用户**不可达**（种子看得见、填不回去）；
+ *   ④ **三条口径不写在界面上** → 用户把「可复现」当成「防作弊」；
+ *   ⑤ **「≤ 20 个」不强制** → 默默丢掉用户写的候选 = 界面说谎。
+ * ========================================================================== */
+check("r49 · 二期第八批（选择困难做实）：换一个必换得掉 / 种子可填回 / 口径写明 / 上限如实【DoD 115】", () => {
+  const kit = require(path.join(MINI, "utils", "kit.js"));
+  const i18n = require(path.join(MINI, "i18n", "index.js"));
+  const calcJs = read("miniprogram/pages/kit/calc.js");
+  const calcWxml = read("miniprogram/pages/kit/calc.wxml");
+  const calcWxss = read("miniprogram/pages/kit/calc.wxss");
+  const calcCode = stripComments(calcJs);
+  const calcWxmlCode = stripComments(calcWxml);
+  const L = i18n.ns("kit");
+
+  // ① **目录项不得变**（r49 不是新工具）
+  const chooseItem = kit.findItem("choose");
+  assert(chooseItem && chooseItem.route === "calc" && chooseItem.mode === "choose" && chooseItem.status === "live",
+    "目录项「choose」（选择困难）必须仍在计算页上（route=calc / mode=choose / status=live），实得 " +
+    JSON.stringify(chooseItem));
+
+  // ② **旧的错误实现必须已经删掉**（留着 = 留着第二套真相 → 以后有人又会拿它实现「换一个」）
+  assert(kit.nextSeed === undefined,
+    "L1 里的 nextSeed（种子 +1）必须删掉 —— 它就是「换不掉」的根源（n=2 时 48.71% 换不掉）");
+  assert(typeof kit.pickNext === "function", "L1 必须导出 pickNext（保证换得掉的「换一个」）");
+  assert(typeof kit.prepareCandidates === "function", "L1 必须导出 prepareCandidates（去重 + ≤20 上限）");
+  assert(typeof kit.parseSeed === "function", "L1 必须导出 parseSeed（种子输入解析）");
+  assert(kit.MAX_PICK_CANDIDATES === 20, "候选上限必须是 20（F05 输入表），实得 " + kit.MAX_PICK_CANDIDATES);
+
+  // ③ **「换一个」必须换得掉**（F05-AC-04）—— n = 2/3/5/10/20 各 2000 次，**零例外**
+  for (const n of [2, 3, 5, 10, 20]){
+    const items = Array.from({ length: n }, (_, i) => "opt" + i);
+    for (let t = 0; t < 2000; t++){
+      const p = kit.pickBySeed(items, kit.seedOf("s" + t));
+      const nx = kit.pickNext(items, p.seed, p.index);
+      assert(nx, "n=" + n + "：候选 ≥ 2 却没给出下一个");
+      assert(nx.index !== p.index, "n=" + n + "：点「换一个」没换掉（F05-AC-04）");
+    }
+  }
+  // ④ **「显示的种子填回去必然复现同一项」**（否则「可复现」只是一句空话）
+  const itemsB = ["甲", "乙", "丙", "丁", "戊"];
+  let pB = kit.pickBySeed(itemsB, 2024);
+  for (let k = 0; k < 20; k++){
+    const nx = kit.pickNext(itemsB, pB.seed, pB.index);
+    assert(nx, "第 " + k + " 步没有给出下一个");
+    assert(kit.pickBySeed(itemsB, nx.seed).index === nx.index,
+      "第 " + k + " 步：种子填回去复现的不是同一项");
+    pB = nx;
+  }
+  // ⑤ **候选不足 2 个 → 如实返回 null**（不假装换一个）
+  assert(kit.pickNext(["只有一项"], 7, 0) === null, "候选只有一个时 pickNext 必须返回 null");
+
+  // ⑥ **页面必须走 L1**（DoD 108：页面不得另写一份公式）
+  assert(/kit\.pickNext\s*\(/.test(calcCode), "计算页的「换一个」必须走 L1 的 pickNext");
+  assert(/kit\.prepareCandidates\s*\(/.test(calcCode), "计算页的候选项管线必须走 L1 的 prepareCandidates");
+  assert(/kit\.parseSeed\s*\(/.test(calcCode), "计算页的种子输入解析必须走 L1 的 parseSeed");
+  // ⚠️ **反向判据**：页面**不得**再调 nextSeed（旧缺陷复活）
+  assert(!/kit\.nextSeed\s*\(/.test(calcCode), "计算页不得再调用 nextSeed（那是旧的错误实现）");
+  // ⚠️ **必须把 L1 返回的新种子写回状态** —— 不写 → 点「换一个」种子不变 → 用户看到的结果也不变
+  assert(calcCode.indexOf("nx.seed") >= 0,
+    "计算页的「换一个」必须把 L1 返回的新种子写回状态（用了 nx.seed）");
+
+  // ⑦ **WXML 必须真的接上**（WXML 里找不到 → 点进去是半残页面）
+  for (const id of ["onSeedText", "onSeedBlur", "onRandomSeed", "onRepick"]){
+    assert(calcWxml.indexOf(id) >= 0,
+      "计算页的 WXML 必须真的接上「" + id + "」（WXML 里找不到 → 用户点不动 = 半残页面）");
+  }
+  assert(/class="input seed-input"/.test(calcWxmlCode),
+    "计算页必须有种子输入框（PRD 输入表：「候选列表（≤ 20 个）+ 种子（可留空）」→ 没有输入框 = 「可复现」对用户不可达）");
+  // ⚠️ **三条口径必须在界面上写明**（缺任何一条都不算过）
+  const noteKeys = (calcWxmlCode.match(/\{\{L\.calc\.pickNote\d\}\}/g) || []);
+  assert(noteKeys.length === 3, "必须渲染三条口径说明（可复现 / 换得掉 / 可复现 ≠ 防作弊），实得 " + noteKeys.length + " 条");
+
+  // ⑧ **i18n 文案必须齐全**（漏一个 → 界面渲染成空白）
+  for (const k of ["seedLabel", "seedPlaceholder", "seedInvalid", "randomSeed", "pickOnlyOne", "pickCapped",
+                   "pickNote1", "pickNote2", "pickNote3"]){
+    assert(L.calc && typeof L.calc[k] === "string" && L.calc[k].length > 0,
+      "i18n 的 kit.calc." + k + " 缺失（漏了 → 界面渲染成空白）");
+  }
+  assert(/可复现/.test(L.calc.pickNote1) && /换得掉/.test(L.calc.pickNote2) && /防作弊/.test(L.calc.pickNote3),
+    "三条口径必须分别说清「可复现」「换得掉」「可复现 ≠ 防作弊」，实得：" +
+    [L.calc.pickNote1, L.calc.pickNote2, L.calc.pickNote3].join(" | "));
+  assert(/\{n\}/.test(L.calc.pickCapped),
+    "「已按前 20 个抽取」的文案必须带 {n}（去重后共几个）—— 不带 = 用户不知道自己写丢了几项");
+
+  // ⑨ **WXSS：热区 + 禁 gap: + 禁 overflow:auto**
+  const calcWxssCode = stripComments(calcWxss);
+  const seedRule = (calcWxssCode.match(/\.seed-input\s*\{[^}]*\}/) || [""])[0];
+  assert(/(?:^|[;{\s])height:88rpx/.test(seedRule),
+    "计算页的 .seed-input（种子输入框）必须显式声明 height:88rpx（热区 ≥44px；min-height 不算）");
+  assert(!/gap:/.test(calcWxssCode), "计算页的 WXSS 不得出现 gap:（H5 专属写法，小程序不认）");
+  assert(!/overflow\s*:\s*auto/.test(calcWxssCode), "小程序端不得写 overflow:auto（PRD §14.4）");
+
+  // ⑩ **不得出网 / 落盘**（零后端铁律 DoD 97 + 本工具零存储）
+  for (const bad of ["wx.request", "wx.uploadFile", "wx.downloadFile", "wx.setStorage", "wx.setStorageSync", "wx.getStorage"]){
+    assert(calcCode.indexOf(bad) < 0, "计算页不得调用 " + bad + "（本工具纯本地计算 / 零出网 / 零存储）");
+  }
+});
+
 check("r31 · 文档里的**实测规模数字**必须与实测一致（含第四闸自己的断言数）【DoD 103】", () => {
   const { REGISTRY, compareEntry, isOutsideGatesOnly, locateEntry } = require("./docnums.js");
   const bad = [];

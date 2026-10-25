@@ -70,10 +70,24 @@ for (const a of dates){
 // —— ④ 种子随机（选择困难靠它出题）——
 for (const s of [1, 2, 42, 999, 123456]){
   eq("rand01 " + s, P.rand01(s), K.rand01(s));
-  eq("nextSeed " + s, P.nextSeed(s), K.nextSeed(s));
   eq("seedOf " + s, P.seedOf("测试串" + s), K.seedOf("测试串" + s));
 }
 eq("pickBySeed", P.pickBySeed(["a","b","c","d"], 7), K.pickBySeed(["a","b","c","d"], 7));
+// —— ④-b r49：「换一个」逐字段对拍（**保证换得掉**的那条路径）——
+for (const n of [2, 3, 5, 10, 20]){
+  const items = Array.from({length:n}, (_, i) => "opt"+i);
+  for (let t = 0; t < 200; t++){
+    const seed = (Math.imul(t + 1, 2654435761)) >>> 0;
+    const p0 = P.pickBySeed(items, seed);
+    eq("pickNext " + n + "/" + t, P.pickNext(items, p0.seed, p0.index), K.pickNext(items, p0.seed, p0.index));
+  }
+}
+eq("prepareCandidates 超上限", P.prepareCandidates(Array.from({length:25},(_, i)=>"opt"+i)), K.prepareCandidates(Array.from({length:25},(_, i)=>"opt"+i)));
+eq("prepareCandidates 未超上限", P.prepareCandidates(["a","b","c"]), K.prepareCandidates(["a","b","c"]));
+eq("prepareCandidates 去重先于上限", P.prepareCandidates(["a","a","b"]), K.prepareCandidates(["a","a","b"]));
+for (const t of ["", "  ", "0", "123", "4294967295", "4294967296", "abc", "-1", "1.5"]){
+  eq("parseSeed " + JSON.stringify(t), P.parseSeed(t), K.parseSeed(t));
+}
 // —— ⑤ 图片几何（切图 / 拼接 / 压缩）——
 for (const [w, h] of [[1200,800],[800,1200],[640,640],[4032,3024],[100,1]]){
   eq("fitWithin " + w + "x" + h, P.fitWithin(w, h, 1200), K.fitWithin(w, h, 1200));

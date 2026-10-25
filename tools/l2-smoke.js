@@ -912,6 +912,86 @@ function assertEq(actual, expected, what){
       assertEq(d4.lunarDayText, "闰六月初一", "闰六月初一渲染不对");
     });
 
+    // ⚠️ **r49 新增**：C10 / C11 验的是农历页；「选择困难」这一族的致命风险是三条，**各立一条断言**：
+    //   ① **「换一个」换不掉**（v1.0 起就有的欠账：n=2 时 48.71% 的概率换不掉 → **直接违反 F05-AC-04**）；
+    //   ② **种子看得见、填不回去** → 「同种子同结果」对用户**不可达**；
+    //   ③ **三条口径没上界面** → 用户把「可复现」当成「防作弊」。
+    await check("C12 选择困难：种子输入框在 + 「换一个」连点 10 次**每次都换得掉** + 显示的种子**能复现同一项** + 三条口径真的在界面上", async () => {
+      const KIT = require(path.join(ROOT, "miniprogram", "utils", "kit.js"));
+      const I18N = require(path.join(ROOT, "miniprogram", "i18n", "index.js"));
+      const L = I18N.ns("kit").calc;
+      const page = await mp.reLaunch("/pages/kit/calc?mode=choose");
+      assert(page, "打不开 /pages/kit/calc?mode=choose");
+      await waitFor(async () => !!(await page.data()).L && !!(await page.data()).L.calc, 8000, "计算页没加载出 kit 文案");
+
+      // —— ① 种子输入框 + 「随机种子」按钮**必须真的在**（WXML 没接上 = 用户根本没法复现）——
+      const seedInputs = await page.$$(".seed-input");
+      assert(seedInputs.length === 1, "选择困难页应有 1 个种子输入框，实际 " + seedInputs.length + " 个");
+      // ⚠️ 「随机种子」按钮在种子行里（**常驻**，不受「有没有出结果」影响）→ 用**专属类**定位
+      const seedBtns = await page.$$(".seed-btn");
+      assert(seedBtns.length === 1, "选择困难页应有 1 个「随机种子」按钮，实际 " + seedBtns.length + " 个");
+      assert(String(await seedBtns[0].text()).trim() === L.randomSeed,
+        "「随机种子」按钮渲染出来的文案不是词表里登记的那句");
+
+      // —— ② 先**出结果**，再找「换一个」按钮 ——
+      // ⚠️ **顺序是硬要求**：「换一个」在 `wx:if="{{!picked}}"` 的 else 分支里
+      //    → **没出结果时它压根不在 DOM 里**（第一版 C12 就栽在这儿：先查按钮 → 报「WXML 没接上」，
+      //    其实是**断言写错了**，不是页面没接上）。
+      await mp.evaluate(function(){
+        var pages = getCurrentPages();
+        var p = pages[pages.length - 1];
+        p.setData({ candText: "甲 乙" });
+        p.renderPick();
+      });
+      await waitFor(async () => !!(await page.data()).picked, 8000, "选择困难没有算出结果");
+      assert(!!String((await page.data()).seedText),
+        "选择困难没有把种子显示出来（用户看不到种子 = 无法复现 = KIT-B18 白写了）");
+
+      // ⚠️ **每次点都要重新查元素**：setData 会重渲染 → 旧的元素句柄可能失效
+      //    （用旧句柄点 → 报「点了没反应」= 测试假象，不是产品缺陷）。
+      const findGhostBtn = async (label) => {
+        const els = await page.$$(".btn-ghost");
+        for (const b of els){ if (String(await b.text()).trim() === label) return b; }
+        return null;
+      };
+      const repickBtn = await findGhostBtn(L.repick);
+      assert(repickBtn, "选择困难页找不到「换一个」按钮（WXML 没接上）");
+
+      // —— ③ 两个候选 → 连点「换一个」10 次：**每一次都必须换得掉**（AC-04）——
+      let prev = String((await page.data()).picked);
+      let prevSeed = Number((await page.data()).seed);
+      for (let i = 0; i < 10; i++){
+        const btn = await findGhostBtn(L.repick);
+        assert(btn, "第 " + (i + 1) + " 次点「换一个」前，按钮不见了（重渲染后没接上）");
+        await btn.tap();
+        await waitFor(async () => String((await page.data()).picked) !== prev, 8000,
+          "点第 " + (i + 1) + " 次「换一个」后结果没变（F05-AC-04 要求必须变）");
+        const d = await page.data();
+        assert(Number(d.seed) !== prevSeed, "点「换一个」后种子没变（换种子 = 换一个）");
+        // —— ④ **显示的种子必须能复现同一项**（用户把种子填回去要得到同一个结果）——
+        const p = KIT.pickBySeed(["甲", "乙"], Number(d.seed));
+        assert(p && p.item === d.picked,
+          "把界面显示的种子填回去复现的是「" + (p ? p.item : "null") + "」，不是界面显示的「" + d.picked + "」");
+        prev = String(d.picked);
+        prevSeed = Number(d.seed);
+      }
+
+      // —— ④ 三条口径**必须真的渲染出来**（缺任何一条都不算过）——
+      const notes = await page.$$(".note");
+      assert(notes.length === 3, "选择困难页必须渲染三条口径说明，实际 " + notes.length + " 条");
+      const texts = [];
+      for (const n of notes){
+        const t = String(await n.text()).trim();
+        assert(t.length > 0, "选择困难页有一条口径说明是空的（用户看到空白 = 等于没写）");
+        texts.push(t);
+      }
+      const all = texts.join("\n");
+      for (const kw of ["可复现", "换得掉", "防作弊"]){
+        assert(all.indexOf(kw) >= 0,
+          "选择困难页的口径说明里没有「" + kw + "」（实测：" + all.slice(0, 80) + "…）");
+      }
+    });
+
   }finally{
     try{ await mp.disconnect(); }catch(e){}
     try{ await mp.close(); }catch(e){}
