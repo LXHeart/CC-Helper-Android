@@ -75,7 +75,9 @@ const KIT_ITEMS = [
   // —— 二期第五批（r46）：二维码生成（**独立页面**，只生成不解码）——
   { id:"qr",        cat:"other",   route:"qrcode",  mode:"qr",        status:"live" },
   // —— 二期第六批（r47）：亲戚关系计算器（**独立页面**，纯计算 / 零存储）——
-  { id:"kinship",   cat:"other",   route:"kinship", mode:"kin",       status:"live" }
+  { id:"kinship",   cat:"other",   route:"kinship", mode:"kin",       status:"live" },
+  // —— 二期第七批（r48）：农历 / 干支生肖 / 节气 / 星座（**独立页面**，查表 / 零存储）——
+  { id:"lunar",     cat:"other",   route:"lunar",   mode:"lunar",     status:"live" }
 ];
 
 function findItem(id){

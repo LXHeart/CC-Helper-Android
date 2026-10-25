@@ -449,7 +449,7 @@ function assertEq(actual, expected, what){
 
     /* =============================================================== 检查项 */
 
-    await check("C1 十二页都能打开并渲染出关键节点", async () => {
+    await check("C1 十三页都能打开并渲染出关键节点", async () => {
       const now = new Date();
       const iso = now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0") + "-" + String(now.getDate()).padStart(2, "0");
       const itemId = "i_l2_detail";
@@ -484,7 +484,10 @@ function assertEq(actual, expected, what){
         ["/pages/kit/qrcode", ".stage-wrap"],
         // —— 亲戚关系页（r47）—— 落点选 `.steps`（12 个关系原子的 chip 容器，**永远在**，
         //   不用等任何数据；多层叠加 / 「算不了」的报错 / 空白防护靠 L3 真机项验）
-        ["/pages/kit/kinship", ".steps"]
+        ["/pages/kit/kinship", ".steps"],
+        // —— 农历页（r48）—— 落点选 `.date-btn`（日期选择器的按钮，**永远在**，
+        //   不用等任何数据；农历 / 干支 / 节气的**值对不对**靠 C10 端到端对账验）
+        ["/pages/kit/lunar", ".date-btn"]
       ];
       for (const [route, sel] of routes){
         const page = await mp.reLaunch(route);
@@ -786,6 +789,127 @@ function assertEq(actual, expected, what){
       await mp.navigateBack();
       stack = (await mp.pageStack()).map(p => p.path);
       assert(stack.some(p => /pages\/tools\/index$/.test(p)), "再返回必须落在工具箱页；实际栈：" + stack.join(">"));
+    });
+
+    // ⚠️ **r48 新增**：C1 只证「页面打得开、节点渲染出来了」，
+    //   **证不了「渲染出来的值是对的」** —— 而农历这一族的致命风险恰恰是
+    //   「**算错了还说得像模像样**」（错 1 天比报错更糟）。
+    //   → 这条把**页面 data 里真正渲染出来的字**与
+    //     **Node 侧直接 require L1 + i18n 算出来的字**逐字段对账：
+    //     链路 = 「四裁判 → L1 → i18n 词表 → 页面渲染」，端到端闭合。
+    //   → 静态闸门查的是「页面调了 L1」；**本条查的是「页面拿到的就是 L1 算的那个值」**。
+    await check("C10 农历页：页面渲染出来的字必须与 L1 引擎 + i18n 词表逐字段一致（端到端对账）", async () => {
+      const LUNAR = require(path.join(ROOT, "miniprogram", "utils", "lunar.js"));
+      const I18N = require(path.join(ROOT, "miniprogram", "i18n", "index.js"));
+      const page = await mp.reLaunch("/pages/kit/lunar");
+      assert(page, "打不开 /pages/kit/lunar");
+      await waitFor(async () => !!(await page.data()).hasResult, 8000, "农历页没有算出结果");
+      const d = await page.data();
+      const p = String(d.dateStr).split("-").map(Number);
+      assert(p.length === 3 && p[0] > 1900 && p[0] <= 2100, "农历页的 dateStr 不对：" + d.dateStr);
+      const res = LUNAR.lunarFromDate(p[0], p[1], p[2]);
+      assert(res.ok, "L1 对页面自己的日期算不出来（页面与 L1 脱节）：" + d.dateStr);
+      const D = I18N.ns("kit").lunar;
+      const monthName = D.monthNames[res.lunarMonth];
+      const dayName = D.dayNames[res.lunarDay];
+      const lunarDayText = (res.isLeapMonth ? D.leapPrefix : "") + monthName + dayName;
+      const wd = ((LUNAR.daysFromUnix(p[0], p[1], p[2]) + 4) % 7 + 7) % 7;
+
+      const eq = (what, got, want) => assertEq(got, want, "农历页的 " + what + " 与 L1 算出来的不一致");
+      eq("gregText", d.gregText, I18N.fmt(D.gregFormat, { y: p[0], m: p[1], d: p[2] }));
+      eq("weekday", d.weekday, D.weekdays[wd]);
+      eq("lunarText", d.lunarText, I18N.fmt(D.lunarYearFormat, { y: res.lunarYear, lunar: lunarDayText }));
+      eq("lunarDayText", d.lunarDayText, lunarDayText);
+      eq("ganzhiYear", d.ganzhiYear, D.ganzhi[res.ganzhiYear]);
+      eq("ganzhiMonth", d.ganzhiMonth, D.ganzhi[res.ganzhiMonth]);
+      eq("ganzhiDay", d.ganzhiDay, D.ganzhi[res.ganzhiDay]);
+      eq("zodiac", d.zodiac, D.zodiac[res.zodiac]);
+      eq("constellation", d.constellation, D.constellations[res.constellation]);
+      eq("termToday", d.termToday, res.termIndex >= 0 ? D.terms[res.termIndex] : "");
+      eq("nextTermText", d.nextTermText, res.nextTermIndex >= 0
+        ? I18N.fmt(D.termInDays, { term: D.terms[res.nextTermIndex], n: res.nextTermDays }) : "");
+      eq("prevTermText", d.prevTermText, res.prevTermIndex >= 0
+        ? I18N.fmt(D.termAgoDays, { term: D.terms[res.prevTermIndex], n: res.prevTermDays }) : "");
+
+      // —— 三条口径说明**必须真的渲染出来**（L48-2 的核心：缺任何一条都不算过）——
+      //   ⚠️ **只查「非空」不够** —— 一句废话也算非空 → 必须**查关键词在不在**：
+      //   「年界按正月初一」「月柱按节气」「星座按主流口径」「不做宜忌」四件事
+      //   **缺任何一件，用户拿别家 App 的结果来对 → 会判定本工具「算错了」**。
+      const hints = await page.$$(".hint");
+      assert(hints.length >= 3, "农历页必须渲染三条口径说明，实际只渲染了 " + hints.length + " 条");
+      const hintTexts = [];
+      for (const h of hints){
+        const t = String(await h.text()).trim();
+        assert(t.length > 0, "农历页有一条口径说明是空的（用户看到空白 = 等于没写）");
+        hintTexts.push(t);
+      }
+      const all = hintTexts.join("\n");
+      for (const kw of ["正月初一", "节气", "星座", "不做"]){
+        assert(all.indexOf(kw) >= 0, "农历页的口径说明里没有「" + kw + "」→ 用户无从判断该拿什么口径来对（实测：" + all.slice(0, 60) + "…）");
+      }
+    });
+
+    // ⚠️ **r48 新增**：C10 验的是「今天」这一天的值对不对；
+    //   但**闰月**与**按钮交互**是另一类风险（闰月漏了「闰」前缀 = 用户看不出是闰月；
+    //   按钮点不动 = 整个页面用不了）→ 单列一条，各自独立报错，不互相掩盖。
+    await check("C11 农历页：前一天/今天/后一天三个按钮真点得中 + 闰月必须显示「闰」前缀", async () => {
+      const LUNAR = require(path.join(ROOT, "miniprogram", "utils", "lunar.js"));
+      const D = require(path.join(ROOT, "miniprogram", "i18n", "index.js")).ns("kit").lunar;
+      const page = await mp.reLaunch("/pages/kit/lunar");
+      assert(page, "打不开 /pages/kit/lunar");
+      await waitFor(async () => !!(await page.data()).hasResult, 8000, "农历页没有算出结果");
+      const d0 = await page.data();
+
+      // ⚠️ automator 的**复合类选择器不保证支持** → 只用单类（`.mini` 在本页**只有**这三个按钮）
+      const btns = await page.$$(".mini");
+      assert(btns.length === 3, "农历页应有三个日期按钮（前一天 / 今天 / 后一天），实际 " + btns.length + " 个");
+
+      // —— 「前一天」：真点一下，日期必须真的退一天，且结果仍与 L1 一致 ——
+      await btns[0].tap();
+      await waitFor(async () => (await page.data()).dateStr !== d0.dateStr, 8000, "点「前一天」后日期没变");
+      const d1 = await page.data();
+      const p1 = String(d1.dateStr).split("-").map(Number);
+      const t0 = new Date(d0.dateStr + "T00:00:00");
+      const want = new Date(t0.getTime() - 86400000);
+      assertEq(d1.dateStr,
+        want.getFullYear() + "-" + String(want.getMonth() + 1).padStart(2, "0") + "-" + String(want.getDate()).padStart(2, "0"),
+        "点「前一天」后的日期不对");
+      const r1 = LUNAR.lunarFromDate(p1[0], p1[1], p1[2]);
+      assert(r1.ok && r1.lunarDay > 0, "点「前一天」后 L1 算不出来");
+      assertEq(d1.lunarDayText,
+        (r1.isLeapMonth ? D.leapPrefix : "") + D.monthNames[r1.lunarMonth] + D.dayNames[r1.lunarDay],
+        "点「前一天」后的农历日与 L1 不一致");
+
+      // —— 「后一天」：点回来 ——
+      await btns[2].tap();
+      await waitFor(async () => (await page.data()).dateStr === d0.dateStr, 8000, "点「后一天」后没回到原来的日期");
+      const d2 = await page.data();
+      assertEq(d2.dateStr, d0.dateStr, "点「后一天」后日期没回到原来的日期");
+
+      // —— 「今天」：再点一下，日期必须是本机今天 ——
+      await btns[1].tap();
+      await waitFor(async () => !!(await page.data()).hasResult, 8000, "点「今天」后没有结果");
+      const d3 = await page.data();
+      const now = new Date();
+      const todayStr = now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0") + "-" + String(now.getDate());
+      assertEq(d3.dateStr, todayStr, "点「今天」后没回到本机今天");
+
+      // —— **闰月**：2025-07-25 = 闰六月初一 → 必须带「闰」前缀 ——
+      //   ⚠️ **不能用 `page.callMethod("show", …)`** —— automator 的 callMethod 在页面实例上
+      //   找不到业务方法（实测报「this.show is not a function」）→ 改走
+      //   **`mp.evaluate` + `getCurrentPages()`**（app-service 上下文里能拿到真正的页面实例）。
+      await mp.evaluate(function(y, m, d){
+        var pages = getCurrentPages();
+        pages[pages.length - 1].show(y, m, d);
+      }, 2025, 7, 25);
+      await waitFor(async () => (await page.data()).dateStr === "2025-07-25", 8000, "切到 2025-07-25 没生效");
+      const d4 = await page.data();
+      const r4 = LUNAR.lunarFromDate(2025, 7, 25);
+      assert(r4.ok && r4.isLeapMonth === true,
+        "L1 说 2025-07-25 不是闰月（引擎与裁判对不上）：" + JSON.stringify({ m: r4.lunarMonth, leap: r4.isLeapMonth }));
+      assert(String(d4.lunarDayText).indexOf("闰") === 0,
+        "闰月的农历日必须带「闰」前缀，实际渲染成「" + d4.lunarDayText + "」（用户看不出这是闰月）");
+      assertEq(d4.lunarDayText, "闰六月初一", "闰六月初一渲染不对");
     });
 
   }finally{

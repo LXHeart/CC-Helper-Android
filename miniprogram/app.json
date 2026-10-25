@@ -15,7 +15,8 @@
     "pages/kit/beads",
     "pages/kit/devtool",
     "pages/kit/qrcode",
-    "pages/kit/kinship"
+    "pages/kit/kinship",
+    "pages/kit/lunar"
   ],
   "window": {
     "backgroundTextStyle": "dark",

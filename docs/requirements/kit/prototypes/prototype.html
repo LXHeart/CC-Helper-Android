@@ -94,6 +94,14 @@
   .qcell>div{background:#F7FAF8;border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-size:12px;word-break:break-all}
   .qcell .k{color:var(--muted)}
   .qcell .v{font-weight:600}
+  /* —— 农历页（r48）——
+     ⚠️ **不写 gap**（用 margin）→ 兼容旧基础库。
+     ⚠️ **热区 ≥ 44px**：日期输入框与三个日期按钮都是 44px。
+     ⚠️ **不新增 overflow:auto**（不制造横向滚动条）。 */
+  .row input.date{height:44px;font-size:15px}
+  .lunar-ops{display:flex;margin:10px -4px 0}
+  .lunar-ops button{flex:1;height:44px;margin:0 4px;border-radius:11px;border:1px solid var(--line);background:#fff;color:var(--muted);font-size:14px;cursor:pointer}
+  .lunar-ops button:active{background:var(--primary-soft)}
 </style>
 </head>
 <body>
@@ -124,7 +132,7 @@ const ICONS = {
   photo:"👤", printsheet:"🖨",
   beads:"🧩",
   jsonfmt:"{}", base64:"64", urlcode:"🔗", timestamp:"⏱", cron:"🕐", colorconv:"🎨",
-  kinship:"👪"
+  kinship:"👪", lunar:"🌙"
 };
 const esc = s => String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]));
 const todayYMD = () => K.ymd(new Date());
@@ -166,7 +174,10 @@ const S = {
   qr:{ text:"https://example.com", ecc:"L", out:null, err:"", bytes:0, ran:false },
   /* —— 二期第六批（r47）：亲戚关系计算器（**独立页面**，纯计算 / 零存储）——
      ⚠️ 链与性别是**输入**，称谓一律走 L1（`K.kinshipResolve`）+ 词表（`K.KIN_TERMS`）→ 页面不自己算。 */
-  kin:{ chain:[], sexIdx:0, res:null, err:"" }
+  kin:{ chain:[], sexIdx:0, res:null, err:"" },
+  /* —— 二期第七批（r48）：农历 / 干支生肖 / 节气 / 星座（**独立页面**，纯查表 / 零存储）——
+     ⚠️ 日期是**输入**，农历 / 干支 / 生肖 / 星座 / 节气一律走 L1（`K.lunarView`）→ 页面不自己算。 */
+  lunar:{ date:todayYMD(), res:null, err:"" }
 };
 
 /* ---------- 小工具 ---------- */
@@ -1388,6 +1399,124 @@ function renderKinship(){
 }
 
 /* ==========================================================================
+ * 页面：农历 / 干支生肖 / 节气 / 星座（二期第七批 · r48）
+ * ============================================================================
+ * ⚠️ **页面层零农历逻辑**：不自己推月首、不自己排干支、不自己判节气、不自己算星座
+ *    → 一律调 L1 的 `K.lunarView`（内部走 `K.lunarFromDate` + 中文表）。
+ *    （与真机同一套口径 → 走查结论对真机成立）
+ * ⚠️ **错误位只显示中文原因**（`K.LUNAR_ERR_TEXT`）→ 用户看到的是
+ *    「这一天不存在，换个日期看看」，不是 `E_LUNAR_DATE`。
+ * ⚠️ **口径说明必须写出来**（年界 / 月柱口径 / 星座分界 / 覆盖范围 / 不做宜忌八字）
+ *    → 用户才知道该拿什么口径来对；不说 = 用户拿别的 App 的结果来质疑。
+ */
+
+/** 当前日期（'YYYY-MM-DD'）挪一天（**纯公历日期挪动**，不碰农历算法）。 */
+function lunarShiftDate(dateStr, delta){
+  const p = String(dateStr == null ? "" : dateStr).split("-");
+  if (p.length !== 3) return dateStr;
+  const d = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]) + delta);
+  return K.ymd(d);
+}
+
+/** 算一遍（**一切都走 L1**）：失败 → 错误位；成功 → 结果位。 */
+function computeLunar(){
+  const d = S.lunar;
+  const dt = K.parseYMD(d.date);
+  if (!dt){ d.res = null; d.err = K.LUNAR_ERR_TEXT.E_LUNAR_DATE; return; }
+  const v = K.lunarView(dt.getFullYear(), dt.getMonth() + 1, dt.getDate());
+  if (!v.ok){ d.res = null; d.err = v.errText || K.LUNAR_ERR_TEXT_UNKNOWN; return; }
+  d.res = v;
+  d.err = "";
+}
+
+function renderLunar(){
+  const it = K.findItem(S.item.id);
+  const d = S.lunar;
+  if (!d.res && !d.err) computeLunar();
+  let h = nav(it.name) + `<div class="body">`;
+
+  /* —— 选日期 —— */
+  h += `<div class="card">
+    <div class="row"><label>查哪一天</label>
+      <input type="date" class="date" id="LUNARDATE" value="${esc(d.date)}" min="1900-01-31" max="2100-12-31">
+    </div>
+    <div class="lunar-ops">
+      <button data-act="lunartoday">今天</button>
+      <button data-act="lunarprev">前一天</button>
+      <button data-act="lunarnext">后一天</button>
+    </div>
+    <div class="hint">可选范围 <b>1900-01-31 ~ 2100-12-31</b>（数据表就覆盖到这儿；超出会如实说「不支持」，不外推、不猜）。</div>
+  </div>`;
+
+  /* —— 结果（**错误位只放「真的失败」**；机器码不显示，只给中文原因）—— */
+  h += `<div class="card">`;
+  if (d.err){
+    h += `<div class="bad" style="margin:0">${esc(d.err)}</div>`;
+  } else if (d.res){
+    const v = d.res;
+    h += `<div class="res" style="margin-top:0">
+      <div class="res-k">公历</div>
+      <div class="res-v" style="font-size:17px">${esc(v.gregText)} · ${esc(v.weekday)}</div>
+    </div>`;
+    h += `<div class="res">
+      <div class="res-k">农历</div>
+      <div class="res-v">${esc(v.lunarText)}</div>
+    </div>`;
+    h += `<div class="res">
+      <div class="res-k">干支（年 / 月 / 日）</div>
+      <div class="res-v" style="font-size:19px">${esc(v.ganzhiYear)} · ${esc(v.ganzhiMonth)} · ${esc(v.ganzhiDay)}</div>
+    </div>`;
+    h += `<div class="res" style="background:#fff">
+      <div class="res-k">生肖</div>
+      <div class="res-v" style="font-size:19px;color:var(--text)">${esc(v.zodiac)}</div>
+    </div>`;
+    h += `<div class="res" style="background:#fff">
+      <div class="res-k">星座</div>
+      <div class="res-v" style="font-size:19px;color:var(--text)">${esc(v.constellation)}</div>
+    </div>`;
+  } else {
+    h += `<div class="hint" style="margin:0">选一个日期就能看（农历 / 干支 / 生肖 / 星座 / 节气全都在下面）。</div>`;
+  }
+  h += `</div>`;
+
+  /* —— 节气 —— */
+  h += `<div class="card">
+    <div class="row"><label>节气</label></div>`;
+  if (!d.err && d.res){
+    const v = d.res;
+    h += `<div class="res" style="margin-top:0">
+      <div class="res-k">今天是不是节气</div>
+      <div class="res-v" style="font-size:17px">${v.termToday ? esc(v.termToday) : "今天不是节气"}</div>
+    </div>`;
+    h += `<div class="res" style="background:#fff">
+      <div class="res-k">上一个节气</div>
+      <div class="res-v" style="font-size:16px;color:var(--text)">${v.prevTermText ? esc(v.prevTermText) : "—"}</div>
+    </div>`;
+    h += `<div class="res" style="background:#fff">
+      <div class="res-k">下一个节气</div>
+      <div class="res-v" style="font-size:16px;color:var(--text)">${v.nextTermText ? esc(v.nextTermText) : "—"}</div>
+    </div>`;
+  } else {
+    h += `<div class="hint" style="margin:0">选一个有效日期后显示。</div>`;
+  }
+  h += `</div>`;
+
+  /* —— 口径说明（**必须写明** → 用户才知道该拿什么口径来对）—— */
+  h += `<div class="card"><div class="meta" style="margin:0">
+    <b>口径</b><br>
+    · ${esc(K.LUNAR_NOTES.scope)}<br>
+    · ${esc(K.LUNAR_NOTES.source)}<br>
+    · ${esc(K.LUNAR_NOTES.noYiJi)}</div></div>`;
+
+  h += `<div class="card"><div class="meta" style="margin:0">
+    <b>${esc(it.name)}</b>：${esc(it.desc)}<br>
+    全程本地查表，<b>不联网、不上传、不落盘</b>。</div></div>`;
+
+  h += `</div>`;
+  return h;
+}
+
+/* ==========================================================================
  * 渲染与后处理（画布）
  * ========================================================================== */
 /* --------------------------------------------------------------------------
@@ -1439,6 +1568,7 @@ function render(){
   else if (S.page === "devtool") h = renderDevtool();
   else if (S.page === "qrcode") h = renderQr();
   else if (S.page === "kinship") h = renderKinship();
+  else if (S.page === "lunar") h = renderLunar();
   VP.innerHTML = h;
   VP.scrollTop = scrollTop;
   if (S.page === "img" || S.page === "collage") paint();
@@ -1520,6 +1650,8 @@ function bindInputs(){
   devBind("DECTZ",  v=>{ S.dev.cron.tz = v;   S.dev.cron.ran = false; });
   devBind("DECOL",  v=>{ S.dev.color.text = v; S.dev.color.ran = false; });
   devBind("QRTXT",  v=>{ S.qr.text = v; S.qr.ran = false; S.qr.out = null; });
+  /* —— 农历页（r48）：日期一变就重算（**结果实时算**，没有「生成」按钮）—— */
+  on("LUNARDATE","change",e=>{ S.lunar.date = e.target.value; S.lunar.res = null; S.lunar.err = ""; computeLunar(); render(); });
 }
 
 function mkCanvas(w,h){
@@ -1884,6 +2016,8 @@ document.addEventListener("click", async e=>{
     S.beads.src = null; S.beads.pattern = null; S.beads.grid = null; S.beads.avg = null;
     /* 亲戚关系页：每次进页从空链开始（与真机 onLoad 一致） */
     if (it.route === "kinship"){ S.kin.chain = []; S.kin.res = null; S.kin.err = ""; }
+    /* 农历页：每次进页回到今天（与真机 onLoad 一致） */
+    if (it.route === "lunar"){ S.lunar.date = todayYMD(); S.lunar.res = null; S.lunar.err = ""; }
     /* 开发工具页：打开哪个子工具，就落在哪个 tab（六个子工具同页切换） */
     if (it.route === "devtool") S.dev.tab = it.mode;
     render(); return;
@@ -1954,6 +2088,20 @@ document.addEventListener("click", async e=>{
     if (isNaN(idx) || idx < 0 || idx >= KIN_SEX_NAMES.length) return;
     S.kin.sexIdx = idx;
     computeKin(); render(); return;
+  }
+  /* —— 农历 / 干支生肖 / 节气 / 星座（二期第七批 · r48）——
+     ⚠️ 页面只挪**公历日期**（前后一天 / 回今天）→ 农历一律交给 L1 重算。 */
+  if (act === "lunartoday"){
+    S.lunar.date = todayYMD(); S.lunar.res = null; S.lunar.err = "";
+    computeLunar(); render(); return;
+  }
+  if (act === "lunarprev"){
+    S.lunar.date = lunarShiftDate(S.lunar.date, -1); S.lunar.res = null; S.lunar.err = "";
+    computeLunar(); render(); return;
+  }
+  if (act === "lunarnext"){
+    S.lunar.date = lunarShiftDate(S.lunar.date, 1); S.lunar.res = null; S.lunar.err = "";
+    computeLunar(); render(); return;
   }
   if (act === "devjspace"){ S.dev.json.spaces = Number(v); render(); return; }
   if (act === "devbmode"){ S.dev.b64.mode = v; S.dev.b64.ran = false; render(); return; }
@@ -2032,6 +2180,9 @@ function mountSticky(){
     html += `<button class="btn" data-act="doqr">生成二维码</button>`;
   } else if (S.page === "kinship"){
     /* 亲戚关系页：**结果实时算**（没有「生成」按钮）→ 底部只留「返回目录」 */
+    html += `<button class="btn" data-act="back">返回目录</button>`;
+  } else if (S.page === "lunar"){
+    /* 农历页：**结果实时算**（没有「生成」按钮）→ 底部只留「返回目录」 */
     html += `<button class="btn" data-act="back">返回目录</button>`;
   } else if (S.page === "devtool"){
     /* 开发者工具页：六个子工具同页 tab 切换 → 底部一个「执行」就够 */

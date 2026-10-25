@@ -819,9 +819,99 @@ if (kinDiffs.length){
   kinDiffs.forEach((d) => console.log("✗ " + d));
 }
 
-console.log("对拍了 " + n + " 组");
+// —— ⑭ 农历 / 干支生肖 / 节气 / 星座（二期第七批 · r48）——
+// ⚠️ **对拍必须真的 require 小程序端那份**：`miniprogram/utils/lunar.js` 是纯 CommonJS → 可直接 require。
+// ⚠️ **全量逐日，不抽样**：1901-01-01 ~ 2100-12-31 共 73049 天 × 13 个字段。
+//    （抽样的对拍 = 漏检；这张表 200 年 × 24 节气，抽样根本看不出错位。）
+// ⚠️ **对拍只能证明「两边一致」，证明不了「两边都对」** → 另附 ⑭-2 的**外部已知答案**兜底。
+const LUNAR_IMPL = require(path.join(ROOT, "miniprogram", "utils", "lunar.js"));
+const LUNAR_I18N = require(path.join(ROOT, "miniprogram", "i18n", "lunar-data.js"));
+
+/** 逐日要比的字段（**结构 + 数值全比**；表里的展示名在 ⑭-1 单独比表）。 */
+const LUNAR_FIELDS = [
+  "lunarYear", "lunarMonth", "lunarDay", "isLeapMonth",
+  "ganzhiYear", "ganzhiMonth", "ganzhiDay", "zodiac",
+  "termIndex", "nextTermIndex", "nextTermDays", "prevTermIndex", "prevTermDays",
+  "constellation"
+];
+const lunarDiffs = [];
+let lunarDays = 0, lunarFieldCmp = 0, lunarSame = 0;
+/** 比一天：13 个字段逐个比；不一致的**逐条列出来**（不只给个数）。 */
+function lunarCmp(y, m, d){
+  const a = P.lunarFromDate(y, m, d);
+  const b = LUNAR_IMPL.lunarFromDate(y, m, d);
+  lunarDays++;
+  const bad = [];
+  LUNAR_FIELDS.forEach((f) => {
+    lunarFieldCmp++;
+    const sa = JSON.stringify(a[f]), sb = JSON.stringify(b[f]);
+    if (sa !== sb) bad.push(f + "：原型 " + sa + " ≠ 实现 " + sb);
+  });
+  if (!bad.length){ lunarSame++; return; }
+  lunarDiffs.push(y + "-" + m + "-" + d + " → " + bad.join("；"));
+  eq("lunarFromDate " + y + "-" + m + "-" + d, a, b);
+}
+// —— ⑭-1 全量逐日对拍（73049 天 × 13 字段）——
+for (let y = 1901; y <= 2100; y++){
+  const leapY = (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+  const md = [31, leapY ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  for (let m = 1; m <= 12; m++){
+    for (let d = 1; d <= md[m - 1]; d++) lunarCmp(y, m, d);
+  }
+}
+// —— ⑭-2 **外部已知答案**（独立手算 / 第三方口径：ICU 中国历 = 国标 GB/T 33661-2017）——
+//    ⚠️ **不是抄任何一边的输出**：这 5 个是与本仓库两份实现**无关**的第三方答案
+//    （2026-10-25 = 九月十六；2025-07-25 = 闰六月初一；2033-12-22 = 闰十一月初一；
+//      1900-01-31 = 正月初一；1901-01-01 = 十一月十一）。
+const LUNAR_KNOWN = [
+  // [公历年, 公历月, 公历日, 期望农历年, 期望月号, 期望日号, 是否闰月, 期望干支年, 期望生肖, 期望星座]
+  [2026, 10, 25, 2026, 9, 16, false, "丙午", "马", "天蝎"],
+  [2025, 7, 25,  2025, 6, 1,  true,  "乙巳", "蛇", "狮子"],
+  [2033, 12, 22, 2033, 11, 1, true,  "癸丑", "牛", "摩羯"],
+  [1900, 1, 31,  1900, 1, 1,  false, "庚子", "鼠", "水瓶"],
+  [1901, 1, 1,   1900, 11, 11, false, "庚子", "鼠", "摩羯"]
+];
+LUNAR_KNOWN.forEach(([y, m, d, ly, lm, ld, leap, gz, zo, cs]) => {
+  const a = P.lunarView(y, m, d);
+  const b = LUNAR_IMPL.lunarFromDate(y, m, d);
+  eq("已知答案 " + y + "-" + m + "-" + d + " 的农历年月日（原型）", [a.lunarYear, a.lunarMonth, a.lunarDay], [ly, lm, ld]);
+  eq("已知答案 " + y + "-" + m + "-" + d + " 的农历年月日（实现）", [b.lunarYear, b.lunarMonth, b.lunarDay], [ly, lm, ld]);
+  eq("已知答案 " + y + "-" + m + "-" + d + " 是否闰月（两端）", [a.isLeapMonth, b.isLeapMonth], [leap, leap]);
+  eq("已知答案 " + y + "-" + m + "-" + d + " 的干支年（两端）", [a.ganzhiYear, LUNAR_I18N.ganzhi[b.ganzhiYear]], [gz, gz]);
+  eq("已知答案 " + y + "-" + m + "-" + d + " 的生肖（两端）", [a.zodiac, LUNAR_I18N.zodiac[b.zodiac]], [zo, zo]);
+  eq("已知答案 " + y + "-" + m + "-" + d + " 的星座（两端）", [a.constellation, LUNAR_I18N.constellations[b.constellation]], [cs, cs]);
+});
+// —— ⑭-3 **中文表也要一致**（原型侧带中文表，实现侧在 i18n 里 → 词表漂了当场抓出来）——
+eq("干支 60 表（原型 ↔ 实现 i18n）", P.LUNAR_GANZHI, LUNAR_I18N.ganzhi);
+eq("生肖 12 表（原型 ↔ 实现 i18n）", P.LUNAR_ZODIAC, LUNAR_I18N.zodiac);
+eq("节气 24 表（原型 ↔ 实现 i18n）", P.LUNAR_TERM_NAMES, LUNAR_I18N.terms);
+eq("农历月名（原型 ↔ 实现 i18n）", P.LUNAR_MONTH_NAMES, LUNAR_I18N.monthNames);
+eq("农历日名（原型 ↔ 实现 i18n）", P.LUNAR_DAY_NAMES, LUNAR_I18N.dayNames);
+eq("星座 12 表（原型 ↔ 实现 i18n）", P.LUNAR_CONSTELLATIONS, LUNAR_I18N.constellations);
+eq("星期 7 表（原型 ↔ 实现 i18n）", P.LUNAR_WEEKDAYS, LUNAR_I18N.weekdays);
+eq("口径说明三条（原型 ↔ 实现 i18n：文案漂了也要抓出来）",
+   [P.LUNAR_NOTES.scope, P.LUNAR_NOTES.source, P.LUNAR_NOTES.noYiJi],
+   [LUNAR_I18N.ui.noteScope, LUNAR_I18N.ui.noteSource, LUNAR_I18N.ui.noteNoYiJi]);
+eq("农历错误码（原型 ↔ 实现）", P.LUNAR_ERR, LUNAR_IMPL.LUNAR_ERR);
+eq("农历表覆盖范围（原型 ↔ 实现）", [P.LUNAR_Y0, P.LUNAR_Y1], [LUNAR_IMPL.LUNAR_Y0, LUNAR_IMPL.LUNAR_Y1]);
+// —— ⑭-4 **错误路径也要比**（只比成功路径 = 漏掉一半判据）——
+[[1900, 1, 30], [1900, 1, 31], [2100, 12, 31], [2101, 1, 1],
+ [2026, 2, 30], [2026, 13, 1], [2026, 0, 5], [2026, 1, 0],
+ [1900, 2, 29], [2000, 2, 29], [2024, 2, 29], [2024, 2, 30]].forEach(([y, m, d]) => {
+  const a = P.lunarFromDate(y, m, d), b = LUNAR_IMPL.lunarFromDate(y, m, d);
+  eq("农历错误路径 " + y + "-" + m + "-" + d + "（原型 ↔ 实现）", [a.ok, a.err || null], [b.ok, b.err || null]);
+});
+// —— ⑭-5 报告（**不一致逐条列出来**，不只给个数）——
+console.log("农历对拍：" + lunarDays + " 天（1901-01-01 ~ 2100-12-31）× " + LUNAR_FIELDS.length +
+            " 字段 = " + lunarFieldCmp + " 次比较 → " + lunarSame + " 天全一致 / " + lunarDiffs.length + " 天不一致");
+if (lunarDiffs.length){
+  console.log("—— 不一致的日期（逐条，最多列 20 条）——");
+  lunarDiffs.slice(0, 20).forEach((d) => console.log("✗ " + d));
+}
+
+console.log("对拍了 " + n + " 组（农历的 " + lunarFieldCmp + " 次逐字段比较另计，见上一行）");
 if (bad === 0){
-  console.log("✅ 原型与实现逐项一致（换算 / BMI / 日期 / 随机 / 图像几何 / 压缩 / 目录结构 / 证件照族 / 拼豆族 / 开发者工具族 / 二维码生成 / 亲戚关系）");
+  console.log("✅ 原型与实现逐项一致（换算 / BMI / 日期 / 随机 / 图像几何 / 压缩 / 目录结构 / 证件照族 / 拼豆族 / 开发者工具族 / 二维码生成 / 亲戚关系 / 农历干支）");
   process.exit(0);
 }
 console.log("❌ " + bad + " 处不一致 —— **两边一起改**，别只改一边");

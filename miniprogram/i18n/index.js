@@ -24,6 +24,9 @@
 /** r47 · 亲戚关系词表（**单独文件** → 见下方 `DICT.kit.kinship` 的合并处）。 */
 var KIN_DATA = require("./kinship-data.js");
 
+/** r48 · 农历 / 干支 / 节气 词表（**单独文件** → 见下方 `DICT.kit.lunar` 的合并处）。 */
+var LUNAR_DATA = require("./lunar-data.js");
+
 /** 文案字典（中文）。**加文案只改这里** —— 页面层不写中文字面量。 */
 var DICT = {
   /* ---------------- 内置名称（**内置常量不在 L1 层 → 展示名一律走这里**） ----------------
@@ -91,7 +94,9 @@ var DICT = {
       colorconv: { name: "颜色转换",   desc: "HEX / RGB / HSL 与拼豆色号", kw: ["颜色", "色值", "hex", "rgb", "hsl", "取色", "调色", "色号", "对比色", "配色"] },
       qr:        { name: "二维码生成", desc: "文本一键生成二维码", kw: ["二维码", "qr", "条码", "链接"] },
       /* —— 二期第六批（r47）：亲戚关系计算器 —— */
-      kinship:   { name: "亲戚关系", desc: "算清楚该叫什么", kw: ["亲戚", "称呼", "关系", "辈分", "伯父", "叔叔", "姑姑", "舅舅", "姨妈", "堂", "表", "七大姑八大姨"] }
+      kinship:   { name: "亲戚关系", desc: "算清楚该叫什么", kw: ["亲戚", "称呼", "关系", "辈分", "伯父", "叔叔", "姑姑", "舅舅", "姨妈", "堂", "表", "七大姑八大姨"] },
+      /* —— 二期第七批（r48）：农历 / 干支生肖 / 节气 / 星座 —— */
+      lunar:     { name: "农历干支", desc: "查农历、干支、节气与星座", kw: ["农历", "干支", "生肖", "属相", "节气", "星座", "阴历", "黄历", "立春", "八字", "属马", "属狗"] }
     },
     /* 单位名（逻辑层只有倍率） */
     unitCats: {
@@ -883,6 +888,23 @@ DICT.kit.kinship = KIN_DATA.ui;
 DICT.kit.kinship.terms = KIN_DATA.terms;
 DICT.kit.kinship.aliases = KIN_DATA.aliases;
 DICT.kit.kinship.atoms = KIN_DATA.atoms;
+
+/* ---------------------------------------------------------------------------
+ * r48 · 农历 / 干支生肖 / 节气 / 星座：**词表单独成文件**（`./lunar-data.js`）
+ * ---------------------------------------------------------------------------
+ * ⚠️ 与 r47 同理：`miniprogram/i18n/` 是 A5 的**豁免目录** → 干支 60 / 生肖 12 /
+ *   节气 24 / 月名 12 / 日名 30 / 星座 12 这些中文只能放那儿；
+ *   塞进本文件会让这个**共享文件**撑大、每次改动都要跟并发工作区做 hunk 级暂存。
+ * ⚠️ **合并时机**：同样必须在下面 `FLAT` 展平**之前**。
+ */
+DICT.kit.lunar = LUNAR_DATA.ui;
+DICT.kit.lunar.ganzhi = LUNAR_DATA.ganzhi;
+DICT.kit.lunar.zodiac = LUNAR_DATA.zodiac;
+DICT.kit.lunar.terms = LUNAR_DATA.terms;
+DICT.kit.lunar.monthNames = LUNAR_DATA.monthNames;
+DICT.kit.lunar.dayNames = LUNAR_DATA.dayNames;
+DICT.kit.lunar.constellations = LUNAR_DATA.constellations;
+DICT.kit.lunar.weekdays = LUNAR_DATA.weekdays;
 
 /** 展平：把命名空间字典摊成 "ns.key" → 文案（`t()` 用）。 */
 var FLAT = {};

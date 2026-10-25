@@ -220,7 +220,7 @@ console.log("仓库根     " + ROOT + "\n");
 
 console.log("【A1 骨架齐全】");
 
-check("app.json 存在，且 pages 数组逐条等于 PRD §4.1 的 16 条路由（顺序按导航层级）", () => {
+check("app.json 存在，且 pages 数组逐条等于 PRD §4.1 的 17 条路由（顺序按导航层级）", () => {
   assert(exists("miniprogram/app.json"), "缺少 miniprogram/app.json");
   const app = JSON.parse(read("miniprogram/app.json"));
   const expected = [
@@ -240,7 +240,8 @@ check("app.json 存在，且 pages 数组逐条等于 PRD §4.1 的 16 条路由
     "pages/kit/beads",       // P13 百宝箱 · 拼豆（r43 新增）
     "pages/kit/devtool",     // P14 百宝箱 · 开发者工具（r45 新增）
     "pages/kit/qrcode",      // P15 百宝箱 · 二维码（r46 新增）
-    "pages/kit/kinship"      // P16 百宝箱 · 亲戚关系（r47 新增）
+    "pages/kit/kinship",     // P16 百宝箱 · 亲戚关系（r47 新增）
+    "pages/kit/lunar"        // P17 百宝箱 · 农历干支（r48 新增）
   ];
   assert(Array.isArray(app.pages), "app.json 缺 pages 数组");
   assert(app.pages.length === expected.length,
@@ -265,7 +266,7 @@ check("app.json 的路由必须与 PRD §4.1 的表格逐条一致（文档 ↔ 
     const m = line.match(/^\|\s*\*{0,2}P\d+\*{0,2}\s*\|[^|]*\|\s*`([^`]+)`/);
     if (m) routes.push(m[1]);
   }
-  assert(routes.length === 16, "PRD §4.1 解析到 " + routes.length + " 条路由（应 16 条）");
+  assert(routes.length === 17, "PRD §4.1 解析到 " + routes.length + " 条路由（应 17 条）");
   const app = JSON.parse(read("miniprogram/app.json"));
   for (let i = 0; i < routes.length; i++){
     // ⚠️ **PRD 的路由带前导 `/`，app.json 的不带** → 比较时统一去掉前导斜杠
@@ -5326,8 +5327,8 @@ check("r39 · 百宝箱：目录项与工具注册表分离 + 不可设为默认
   const toolIds = core.TOOLS.map(function(t){ return t.id; });
   assert(toolIds.indexOf("kit") < 0,
     "百宝箱不得进 core.TOOLS（A2 钉死 core.js 是 prototype/core.js 的逐字节副本）→ 工具箱页只能合并渲染一张卡；实得：" + toolIds.join(","));
-  assert(kit.KIT_ITEMS.length === 22,
-    "目录项应为 22 个（v1.0 的 10 个 —— 含占位「二维码」，r46 已转上线 + 二期增量 12 个，见 DoD 108~113），实得 " + kit.KIT_ITEMS.length);
+  assert(kit.KIT_ITEMS.length === 23,
+    "目录项应为 23 个（v1.0 的 10 个 —— 含占位「二维码」，r46 已转上线 + 二期增量 13 个，见 DoD 108~114），实得 " + kit.KIT_ITEMS.length);
   for (const it of kit.KIT_ITEMS){
     assert(toolIds.indexOf(it.id) < 0,
       "目录项「" + it.id + "」不得进 core.TOOLS（会多出一张点了没反应的死卡片）");
@@ -5986,6 +5987,150 @@ check("r47 · 二期第六批（亲戚关系）：判据走 L1 / 词表在 i18n 
   // ⑩ **家族假设必须写在界面上**（DoD 113④：不许藏着）
   assert(/noteAssumption/.test(kinWxml),
     "亲戚关系页必须把「同一父母的兄弟姐妹共享父母」这个假设写出来（noteAssumption）—— 藏着 = 算错了还不知道");
+});
+
+/* ============================================================================
+ * 【DoD 114】二期第七批（农历 / 干支生肖 / 节气 / 星座）：查表不自己算天文 / 零中文 / 口径写明（r48）
+ * ============================================================================
+ * ⚠️ 本闸守的是**「两套真相」与「自己算天文」**那一类：
+ *   ① 页面自己推月首 / 排干支 / 判节气 → 与 L1 不一致 → 用户换个入口就看到不同答案；
+ *   ② **农历的「数据源」与「裁判」是同一个实现** → 系统性错误一起传给两边 → 对拍再绿也不代表对
+ *      （r48 实际踩过：lunar-javascript 既是数据源又是第一裁判 → 它的 12 处偏差会被自己判绿）；
+ *   ③ **索引与中文表错位** → 干支/节气整表串位（差一位 = 全错）；
+ *   ④ **口径不写在界面上** → 用户拿别家 App 的结果来对 → 判定本工具「算错了」。
+ * ========================================================================== */
+check("r48 · 二期第七批（农历干支）：判据走 L1 / 中文表在 i18n / 口径写明【DoD 114】", () => {
+  const kit = require(path.join(MINI, "utils", "kit.js"));
+  const i18n = require(path.join(MINI, "i18n", "index.js"));
+  const lunar = require(path.join(MINI, "utils", "lunar.js"));
+  const lunJs = read("miniprogram/pages/kit/lunar.js");
+  const lunWxml = read("miniprogram/pages/kit/lunar.wxml");
+  const lunWxss = read("miniprogram/pages/kit/lunar.wxss");
+  // ⚠️ **判「代码形态」一律剥注释后**（注释会满足「字符串出现过」→ 恒真的假绿）
+  const lunCode = stripComments(lunJs);
+  const lunWxmlCode = stripComments(lunWxml);
+
+  // ① **目录项必须挂在农历页上**
+  const lunItem = kit.findItem("lunar");
+  assert(lunItem && lunItem.route === "lunar" && lunItem.mode === "lunar" && lunItem.status === "live",
+    "目录项「lunar」（农历干支）必须挂在 lunar 页（route=lunar / mode=lunar / status=live），实得 " +
+    JSON.stringify(lunItem));
+
+  // ② **判据一律走 L1**（页面自己算农历 = 两套真相）
+  assert(/lunar\.lunarFromDate\s*\(/.test(lunCode),
+    "农历页必须调 L1 的 lunarFromDate（农历日期 / 干支 / 生肖 / 节气 / 星座全在 L1）");
+  // ⚠️ **反向判据**：页面**不得自己算星期**（自己写 Date 算星期 = 与 L1 的算法各算各的 → 时区一偏就错）
+  assert(!/getDay\s*\(/.test(lunCode),
+    "农历页不得自己调 getDay() 算星期（必须走 L1 的 daysFromUnix + 1970-01-01=星期四 的纯算术）");
+  // ⚠️ **反向判据**：页面**不得硬编码表下标**（如 `ganzhi[0]` / `terms[5]`）——
+  //   硬编码 = 绕开 L1 的索引口径 → L1 改了索引而页面没改 → 整列串位。
+  //   ⚠️ 判据只查「**数字下标**」——按 L1 返回值查表（`D.ganzhi[res.ganzhiYear]`）是**必须**的写法。
+  for (const tbl of ["ganzhi", "zodiac", "terms", "monthNames", "dayNames", "constellations", "weekdays"]){
+    const hard = lunCode.match(new RegExp("\\b" + tbl + "\\s*\\[\\s*\\d", "g")) || [];
+    assert(hard.length === 0,
+      "农历页不得硬编码 " + tbl + " 的数字下标（发现 " + JSON.stringify(hard) +
+      "）—— 必须用 L1 返回的索引去查（硬编码 = 绕过 L1 = 两套真相）");
+  }
+  // ⚠️ **正向判据**：必须真的用 L1 返回的**索引**去查表（少了 → 页面显示空白）
+  for (const f of ["res.ganzhiYear", "res.ganzhiMonth", "res.ganzhiDay", "res.zodiac",
+                   "res.constellation", "res.termIndex", "res.lunarMonth", "res.lunarDay"]){
+    assert(lunCode.indexOf(f) >= 0,
+      "农历页必须用 L1 返回的「" + f + "」这个索引去查表（不用 = 显示空白或串位）");
+  }
+
+  // ③ **中文表必须住在 i18n**（中文只能落在 `miniprogram/i18n/` 目录里）
+  assert(exists("miniprogram/i18n/lunar-data.js"),
+    "农历中文表必须在 miniprogram/i18n/lunar-data.js（A5 的豁免目录；词表散落 → 中文跑到 L1 之外）");
+  const lunData = require(path.join(MINI, "i18n", "lunar-data.js"));
+  assert(lunData && lunData.ganzhi && lunData.zodiac && lunData.terms &&
+         lunData.monthNames && lunData.dayNames && lunData.constellations && lunData.weekdays,
+    "农历中文表缺了字段（干支/生肖/节气/月名/日名/星座/星期）—— 缺一项就有一处渲染成空白");
+  assert(lunData.ganzhi.length === 60 && lunData.zodiac.length === 12 && lunData.terms.length === 24 &&
+         lunData.monthNames.length === 13 && lunData.dayNames.length === 31 &&
+         lunData.constellations.length === 12 && lunData.weekdays.length === 7,
+    "农历中文表的长度必须逐项对齐（干支 60 / 生肖 12 / 节气 24 / 月名 13 / 日名 31 / 星座 12 / 星期 7）");
+  const L = i18n.ns("kit");
+  assert(L.lunar && L.lunar.ganzhi && L.lunar.err && L.lunar.terms,
+    "i18n 的 kit 命名空间缺少 lunar 的 ganzhi / err / terms（页面会整片空白）");
+
+  // ③' **索引与中文表必须逐位对齐**（差一位 = 整表串位）
+  //    ⚠️ 判据是「**逐位比对**」而不是「某个字符串出现过」→ 后者恒真。
+  const GAN = "甲乙丙丁戊己庚辛壬癸", ZHI = "子丑寅卯辰巳午未申酉戌亥";
+  for (let n = 0; n < 60; n++){
+    assert(L.lunar.ganzhi[n] === GAN[n % 10] + ZHI[n % 12],
+      "干支第 " + n + " 位必须是 " + GAN[n % 10] + ZHI[n % 12] + "，实得 " + L.lunar.ganzhi[n]);
+  }
+  const SX = ["鼠","牛","虎","兔","龙","蛇","马","羊","猴","鸡","狗","猪"];
+  for (let n = 0; n < 12; n++){
+    assert(L.lunar.zodiac[n] === SX[n], "生肖第 " + n + " 位必须是 " + SX[n] + "，实得 " + L.lunar.zodiac[n]);
+  }
+  const TERM_ORDER = ["小寒","大寒","立春","雨水","惊蛰","春分","清明","谷雨","立夏","小满","芒种","夏至",
+                      "小暑","大暑","立秋","处暑","白露","秋分","寒露","霜降","立冬","小雪","大雪","冬至"];
+  for (let n = 0; n < 24; n++){
+    assert(L.lunar.terms[n] === TERM_ORDER[n],
+      "节气第 " + n + " 位必须是 " + TERM_ORDER[n] + "（公历年内时间序），实得 " + L.lunar.terms[n]);
+  }
+
+  // ④ **错误必须走 L1 的错误码**（页面自己编错误原因 = 说得跟 L1 不一样）
+  assert(/L\.lunar\.err\[/.test(lunCode) || /\.err\[res\.err\]/.test(lunCode),
+    "农历页必须用 i18n 的 lunar.err[错误码] 翻文案（自己编错误原因 = 说得跟 L1 不一样）");
+  assert(/\.err\b/.test(lunCode),
+    "农历页必须处理 L1 返回的错误码（res.err 不处理 → 超范围时界面一片空白）");
+
+  // ⑤ **页面不得出网 / 落盘**（零后端铁律 DoD 97 + 本轮「零存储」）
+  for (const bad of ["wx.request", "wx.uploadFile", "wx.downloadFile", "wx.setStorage", "wx.setStorageSync", "wx.getStorage"]){
+    assert(lunCode.indexOf(bad) < 0,
+      "农历页不得调用 " + bad + "（本工具纯查表 / 零出网 / 零存储）");
+  }
+
+  // ⑥ **WXML 必须真的接上**（WXML 里找不到 → 点进去是半残页面）
+  for (const id of ["onPick", "onPrev", "onNext", "onToday"]){
+    assert(lunWxml.indexOf(id) >= 0,
+      "农历页的 WXML 必须真的接上「" + id + "」（WXML 里找不到 → 点进去是半残页面）");
+  }
+  for (const key of ["{{lunarText}}", "{{ganzhiYear}}", "{{ganzhiMonth}}", "{{ganzhiDay}}",
+                     "{{zodiac}}", "{{constellation}}", "{{termToday}}", "{{nextTermText}}", "{{err}}"]){
+    assert(lunWxml.indexOf(key) >= 0,
+      "农历页必须渲染 " + key + "（不渲染 = 用户看不到结果）");
+  }
+  // ⚠️ **三处口径必须在界面上写明**（不写明 → 用户拿别家 App 的结果来对 → 判定本工具算错了）
+  for (const key of ["{{L.lunar.noteScope}}", "{{L.lunar.noteSource}}", "{{L.lunar.noteNoYiJi}}"]){
+    assert(lunWxml.indexOf(key) >= 0,
+      "农历页必须渲染 " + key + "（口径不写明 = 用户无从判断对错）");
+  }
+  // ⚠️ **口径文案必须真的写清三件事**（年界 / 月柱 / 不做宜忌）
+  assert(/正月初一/.test(L.lunar.noteScope) && /节气/.test(L.lunar.noteScope),
+    "口径说明必须写明「年界按正月初一」与「月柱按节气」两件事");
+  assert(/宜忌/.test(L.lunar.noteNoYiJi),
+    "必须写明「不做宜忌 / 八字 / 择日」（民俗内容没有权威依据）");
+
+  // ⑦ **WXSS：热区 + 禁 gap: + 禁 overflow:auto**
+  const lunWxssCode = stripComments(lunWxss);
+  for (const cls of [".date-btn"]){
+    const rule = (lunWxssCode.match(new RegExp(cls.replace(".", "\\.") + "\\s*\\{[^}]*\\}")) || [""])[0];
+    assert(/(?:^|[;{\s])height:88rpx/.test(rule),
+      "农历页的 " + cls + " 必须显式声明 height:88rpx（热区 ≥44px；min-height 不算）");
+  }
+  assert(!/gap:/.test(lunWxssCode),
+    "农历页的 WXSS 不得出现 gap:（H5 专属写法，小程序不认）");
+  assert(!/overflow\s*:\s*auto/.test(lunWxssCode),
+    "小程序端不得写 overflow:auto（PRD §14.4）");
+
+  // ⑧ **路由表必须有这一页**（PRD §4.1 与 app.json 由 A1 逐条对账）
+  const app = JSON.parse(read("miniprogram/app.json"));
+  assert(app.pages.indexOf("pages/kit/lunar") >= 0,
+    "app.json 里必须有 pages/kit/lunar（缺了 → 目录项点进去就是「页面不存在」）");
+
+  // ⑨ **L1 层零中文**（A5 的兜底：i18n 豁免目录之外的模块一律零中文）
+  const lunSrc = read("miniprogram/utils/lunar.js");
+  const lunStripped = stripComments(lunSrc);
+  assert(!/[\u4e00-\u9fff]/.test(lunStripped),
+    "L1 层（utils/lunar.js）不得出现中文字面量（干支/生肖/节气的中文在 i18n/lunar-data.js）");
+
+  // ⑩ **覆盖范围如实报错**（表外不外推、不猜）
+  assert(lunar.lunarFromDate(1900, 1, 30).err === "E_LUNAR_RANGE", "1900-01-30 必须报 E_LUNAR_RANGE");
+  assert(lunar.lunarFromDate(2101, 1, 1).err === "E_LUNAR_RANGE", "2101-01-01 必须报 E_LUNAR_RANGE");
+  assert(lunar.lunarFromDate(2026, 2, 30).err === "E_LUNAR_DATE", "2026-02-30 必须报 E_LUNAR_DATE");
 });
 
 check("r31 · 文档里的**实测规模数字**必须与实测一致（含第四闸自己的断言数）【DoD 103】", () => {

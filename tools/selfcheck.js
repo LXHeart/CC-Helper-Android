@@ -7138,8 +7138,8 @@ check("r39 · 百宝箱【DoD 107】：目录项 ≠ 工具注册表、不可设
   const toolIds39 = core39.TOOLS.map(function(t){ return t.id; });
   assert(toolIds39.indexOf("kit") < 0,
     "百宝箱不得进 core.TOOLS（A2 钉死 core.js 是 prototype/core.js 的逐字节副本）；实得：" + toolIds39.join(","));
-  assert(kit39.KIT_ITEMS.length === 22,
-    "目录项应为 22 个（v1.0 的 10 个 + 二期第一批 2 个，见 DoD 108 + 二期第二批 2 个，见 DoD 109 + 二期第三批 1 个，见 DoD 110 + 二期第四批 6 个，见 DoD 111 + 二期第六批 1 个，见 DoD 113），实得 " + kit39.KIT_ITEMS.length);
+  assert(kit39.KIT_ITEMS.length === 23,
+    "目录项应为 23 个（v1.0 的 10 个 + 二期第一批 2 个，见 DoD 108 + 二期第二批 2 个，见 DoD 109 + 二期第三批 1 个，见 DoD 110 + 二期第四批 6 个，见 DoD 111 + 二期第六批 1 个，见 DoD 113 + 二期第七批 1 个，见 DoD 114），实得 " + kit39.KIT_ITEMS.length);
 
   // ② 不可设为默认（DoD 107③）
   assert(kit39.TOOL.defaultable === false,
@@ -7440,8 +7440,8 @@ check("r42 · 二期第二批【DoD 109】（证件照族）：cover 不拉伸 /
       "目录项「" + it42.id + "」不得进 core.TOOLS（会多出一张点了没反应的死卡片）");
   }
   // ⑫ **目录项数量**（v1.0 的 10 + 二期第一批 2 + 二期第二批 2 + 二期第三批 1 = 15）
-  assert(kit42.KIT_ITEMS.length === 22,
-    "百宝箱目录应为 22 项（v1.0 的 10 + 二期第一批 2 + 二期第二批 2 + 二期第三批 1 + 二期第四批 6 + 二期第六批 1），实得 " + kit42.KIT_ITEMS.length);
+  assert(kit42.KIT_ITEMS.length === 23,
+    "百宝箱目录应为 23 项（v1.0 的 10 + 二期第一批 2 + 二期第二批 2 + 二期第三批 1 + 二期第四批 6 + 二期第六批 1 + 二期第七批 1），实得 " + kit42.KIT_ITEMS.length);
 });
 
 /* ============================================================================
@@ -7543,8 +7543,8 @@ check("r43 · 二期第三批【DoD 110】（拼豆图纸）：色号真实 / �
   const it43 = kit43.findItem("beads");
   assert(it43 && it43.route === "beads" && it43.mode === "pattern" && it43.status === "live",
     "目录项「beads」必须存在且 route=beads / mode=pattern / status=live，实得 " + JSON.stringify(it43));
-  assert(kit43.KIT_ITEMS.length === 22,
-    "百宝箱目录应为 22 项（v1.0 的 10 + 二期第一批 2 + 二期第二批 2 + 二期第三批 1 + 二期第四批 6 + 二期第六批 1），实得 " + kit43.KIT_ITEMS.length);
+  assert(kit43.KIT_ITEMS.length === 23,
+    "百宝箱目录应为 23 项（v1.0 的 10 + 二期第一批 2 + 二期第二批 2 + 二期第三批 1 + 二期第四批 6 + 二期第六批 1 + 二期第七批 1），实得 " + kit43.KIT_ITEMS.length);
   const ids43 = core43.TOOLS.map(function(t43){ return t43.id; });
   assert(ids43.indexOf("beads") < 0,
     "目录项「beads」不得进 core.TOOLS（会多出一张点了没反应的死卡片；DoD 107①）");
@@ -8168,6 +8168,174 @@ check("r47 · 二期第六批【DoD 113】（亲戚关系）：生成式 / 零�
     "4 段链（归并后 3 段直系）必须算得出 K.ANC_FMF，实得 " + JSON.stringify(four47.termIds));
 });
 
+
+/* ============================================================================
+ * r48 · 二期第七批：农历 / 干支生肖 / 节气 / 星座（DoD 114）
+ * -----------------------------------------------------------------------------
+ * ⚠️ **期望值的来源（参照物原则）**：本轮农历的「数据源」与「裁判」**不是同一个实现** ——
+ *   数据源 = `6tail/lunar-javascript`（MIT）；
+ *   裁判 = ① **香港天文台**「公历与农历日期对照表」（官方逐年表，1901–2100）
+ *         ② **ICU 中国历**（`Intl` `en-u-ca-chinese`，国标 GB/T 33661-2017 的**独立**实现）
+ *         ③ **太阳视黄经天文直算**（Meeus 低精度 + 二分求根，误差 ≤7 分钟）
+ *   → **三方交叉**：每处分歧逐条归因（73049 天里共 42 行不一致，全部归因到具体机制，
+ *     见 `docs/验证记录/农历族三方对拍.md`），**不许用「反正差不多」蒙混**。
+ * ⚠️ **三处口径必须与界面一致**：年界（正月初一）/ 月柱（节气）/ 星座分界（主流口径）。
+ * ========================================================================== */
+check("r48 · 二期第七批【DoD 114】（农历干支）：查表不自己算天文 / 零中文 / 口径写明 / 三方交叉", () => {
+  const lunar48 = require(path.join(R27_ROOT, "miniprogram", "utils", "lunar.js"));
+  const i18n48 = require(path.join(R27_ROOT, "miniprogram", "i18n", "index.js"));
+  const app48 = JSON.parse(fs.readFileSync(path.join(R27_ROOT, "miniprogram", "app.json"), "utf8"));
+  const kit48 = require(path.join(R27_ROOT, "miniprogram", "utils", "kit.js"));
+  const L48 = i18n48.ns("kit");
+  const GAN48 = "甲乙丙丁戊己庚辛壬癸";
+  const ZHI48 = "子丑寅卯辰巳午未申酉戌亥";
+  const SX48 = ["鼠","牛","虎","兔","龙","蛇","马","羊","猴","鸡","狗","猪"];
+
+  // ① **目录项已上线 + 路由存在**
+  const it48 = kit48.findItem("lunar");
+  assert(it48 && it48.route === "lunar" && it48.mode === "lunar" && it48.status === "live",
+    "目录项「lunar」（农历干支）必须已上线并挂在 lunar 页（route=lunar / mode=lunar / status=live），实得 " +
+    JSON.stringify(it48));
+  assert(app48.pages.indexOf("pages/kit/lunar") >= 0,
+    "app.json 里必须有 pages/kit/lunar（缺了 → 目录项点进去就是「页面不存在」）");
+
+  // ② **L1 层零中文**（DoD 107⑤）—— 剥掉注释后不得残留中文字面量
+  const src48 = fs.readFileSync(path.join(R27_ROOT, "miniprogram", "utils", "lunar.js"), "utf8");
+  const stripped48 = src48.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, "");
+  const cn48 = stripped48.match(/[\u4e00-\u9fff]/g);
+  assert(!cn48, "L1 层（utils/lunar.js）不得出现中文字面量，实得 " + (cn48 ? cn48.slice(0, 8).join("") : "无"));
+
+  // ③ **中文表与 L1 的索引口径逐位对齐**（差一位就整表错位）
+  assert(L48.lunar.ganzhi.length === 60, "干支表必须 60 条，实得 " + L48.lunar.ganzhi.length);
+  assert(L48.lunar.zodiac.length === 12, "生肖表必须 12 条，实得 " + L48.lunar.zodiac.length);
+  assert(L48.lunar.terms.length === 24, "节气表必须 24 条，实得 " + L48.lunar.terms.length);
+  assert(L48.lunar.monthNames.length === 13, "月名表必须 13 条（下标 = 月号 1..12），实得 " + L48.lunar.monthNames.length);
+  assert(L48.lunar.dayNames.length === 31, "日名表必须 31 条（下标 = 日号 1..30），实得 " + L48.lunar.dayNames.length);
+  assert(L48.lunar.constellations.length === 12, "星座表必须 12 条，实得 " + L48.lunar.constellations.length);
+  assert(L48.lunar.weekdays.length === 7, "星期表必须 7 条，实得 " + L48.lunar.weekdays.length);
+  // 干支 60：第 n 条必须是「第 n%10 个天干 + 第 n%12 个地支」（顺序错了 = 整表错位）
+  for (let n = 0; n < 60; n++){
+    assert(L48.lunar.ganzhi[n] === GAN48[n % 10] + ZHI48[n % 12],
+      "干支第 " + n + " 条必须是 " + GAN48[n % 10] + ZHI48[n % 12] + "，实得 " + L48.lunar.ganzhi[n]);
+  }
+  // 生肖 12：第 n 个必须是「干支序号 % 12」对应的生肖
+  for (let n = 0; n < 12; n++){
+    assert(L48.lunar.zodiac[n] === SX48[n], "生肖第 " + n + " 个必须是 " + SX48[n] + "，实得 " + L48.lunar.zodiac[n]);
+  }
+  // 节气 24：**公历年内时间序**（0 小寒 … 23 冬至）—— 不是「立春起」的顺序
+  const TERM48 = ["小寒","大寒","立春","雨水","惊蛰","春分","清明","谷雨","立夏","小满","芒种","夏至",
+                  "小暑","大暑","立秋","处暑","白露","秋分","寒露","霜降","立冬","小雪","大雪","冬至"];
+  for (let n = 0; n < 24; n++){
+    assert(L48.lunar.terms[n] === TERM48[n],
+      "节气第 " + n + " 个必须是 " + TERM48[n] + "（公历年内时间序），实得 " + L48.lunar.terms[n]);
+  }
+  assert(L48.lunar.monthNames[1] === "正月" && L48.lunar.monthNames[10] === "十月" &&
+         L48.lunar.monthNames[11] === "冬月" && L48.lunar.monthNames[12] === "腊月",
+    "月名表必须是 正月…十月 / 冬月 / 腊月");
+  assert(L48.lunar.dayNames[1] === "初一" && L48.lunar.dayNames[10] === "初十" &&
+         L48.lunar.dayNames[20] === "二十" && L48.lunar.dayNames[21] === "廿一" &&
+         L48.lunar.dayNames[30] === "三十",
+    "日名表必须是 初一…初十 / 十一…十九 / 二十 / 廿一…廿九 / 三十");
+  assert(L48.lunar.constellations[0] === "白羊" && L48.lunar.constellations[9] === "摩羯" &&
+         L48.lunar.constellations[10] === "水瓶" && L48.lunar.constellations[11] === "双鱼",
+    "星座表必须是 黄道顺序（0 白羊 … 11 双鱼）");
+
+  // ④ **覆盖范围如实报错**（不外推、不猜）
+  assert(lunar48.lunarFromDate(1900, 1, 30).err === "E_LUNAR_RANGE", "1900-01-30 必须报 E_LUNAR_RANGE");
+  assert(lunar48.lunarFromDate(1900, 1, 31).ok === true, "1900-01-31 必须在表内");
+  assert(lunar48.lunarFromDate(2100, 12, 31).ok === true, "2100-12-31 必须在表内");
+  assert(lunar48.lunarFromDate(2101, 1, 1).err === "E_LUNAR_RANGE", "2101-01-01 必须报 E_LUNAR_RANGE");
+  assert(lunar48.lunarFromDate(2026, 2, 30).err === "E_LUNAR_DATE", "2026-02-30 必须报 E_LUNAR_DATE");
+  assert(L48.lunar.err && L48.lunar.err.E_LUNAR_DATE && L48.lunar.err.E_LUNAR_RANGE,
+    "i18n 的 kit.lunar.err 必须给两个错误码都有文案（漏了 → 界面显示空白）");
+
+  // ⑤ **干支公式**（独立手算）
+  for (let n = 0; n < 60; n++){
+    assert(lunar48.ganzhiIndex(n % 10, n % 12) === n, "干支序号反查不对：" + n);
+  }
+  assert(lunar48.ganzhiYearIndex(1984) === 0, "1984 必须是甲子年");
+  assert(lunar48.ganzhiYearIndex(2024) === 40, "2024 必须是甲辰年");
+  assert(lunar48.ganzhiDayIndex(lunar48.daysFromEpoch(1900, 1, 1)) === 10, "1900-01-01 必须日柱甲戌");
+  // ⚠️ **回归**：五虎遁的映射是「年干 % 5」，不是 floor(年干/2)（后者在 乙丁己辛癸 时全错）
+  assert(lunar48.firstMonthGan(1) === 4, "年干乙 → 寅月天干戊（%5 映射），实得 " + lunar48.firstMonthGan(1));
+  assert(lunar48.firstMonthGan(9) === 0, "年干癸 → 寅月天干甲（%5 映射），实得 " + lunar48.firstMonthGan(9));
+
+  // ⑥ **星座分界在闰年不许错位**（回归：旧实现按年内第几天算 → 闰年整体提前一天）
+  assert(lunar48.constellationIndex(2024, 3, 20) === lunar48.constellationIndex(2023, 3, 20),
+    "2024-03-20 与 2023-03-20 必须是同一个星座（分界按月/日，不按年内第几天）");
+  assert(lunar48.constellationIndex(2024, 3, 21) === (lunar48.constellationIndex(2024, 3, 20) + 1) % 12,
+    "3/21 必须是 3/20 的下一个星座");
+  assert(lunar48.constellationIndex(2024, 4, 19) === lunar48.constellationIndex(2024, 3, 21),
+    "2024-04-19 仍是白羊（闰年 3/21 才进金牛）");
+
+  // ⑦ **官方表核对过的已知答案**（香港天文台逐年表 + 国标历）
+  const KNOWN48 = [
+    [2026, 10, 25, 2026, 9, 16, false],
+    [2025, 7, 25, 2025, 6, 1, true],
+    [2033, 12, 22, 2033, 11, 1, true],
+    [1900, 1, 31, 1900, 1, 1, false],
+    [1901, 1, 1, 1900, 11, 11, false],     // 官方表：1901/01/01 = 十一月十一
+    [1901, 1, 20, 1900, 12, 1, false],     // 官方表：1901/01/20 = 12th Lunar month
+    [2024, 2, 10, 2024, 1, 1, false],      // 2024 春节
+    [2023, 3, 22, 2023, 2, 1, true]        // 2023 闰二月初一
+  ];
+  for (const c of KNOWN48){
+    const r = lunar48.lunarFromDate(c[0], c[1], c[2]);
+    assert(r.ok && r.lunarYear === c[3] && r.lunarMonth === c[4] && r.lunarDay === c[5] && r.isLeapMonth === c[6],
+      c[0] + "-" + c[1] + "-" + c[2] + " 应是 " + c[3] + "/" + c[4] + (c[6] ? "闰" : "") + "/" + c[5] +
+      "，实得 " + (r.ok ? r.lunarYear + "/" + r.lunarMonth + (r.isLeapMonth ? "闰" : "") + "/" + r.lunarDay : "err"));
+  }
+  // 年界：立春到正月初一之间，年柱仍是**农历年**（癸卯），正月初一才换（甲辰）
+  const gz48a = lunar48.lunarFromDate(2024, 2, 5);
+  const gz48b = lunar48.lunarFromDate(2024, 2, 10);
+  assert(GAN48[gz48a.ganzhiYear % 10] + ZHI48[gz48a.ganzhiYear % 12] === "癸卯", "2024-02-05 年柱应是癸卯");
+  assert(GAN48[gz48b.ganzhiYear % 10] + ZHI48[gz48b.ganzhiYear % 12] === "甲辰", "2024-02-10 年柱应是甲辰");
+  assert(SX48[gz48a.zodiac] === "兔" && SX48[gz48b.zodiac] === "龙", "生肖必须跟着农历年换");
+  // ⚠️ **五虎遁必须起于「立春年」**（不是农历年）—— 2025-01-30 落在「正月初一之后、立春之前」
+  const gz48c = lunar48.lunarFromDate(2025, 1, 30);
+  assert(gz48c.lunarYear === 2025, "2025-01-30 的农历年应是 2025");
+  assert(GAN48[gz48c.ganzhiMonth % 10] + ZHI48[gz48c.ganzhiMonth % 12] === "丁丑",
+    "2025-01-30 的月柱必须是丁丑（按**立春年**甲辰起五虎遁；误用农历年乙巳会算成己丑）");
+
+  // ⑧ **节气表**（2024 年公认节气日，独立手算）
+  const t48 = lunar48.gregYearTerms(2024);
+  assert(JSON.stringify(t48) === JSON.stringify([6,20,35,50,65,80,95,110,126,141,157,173,188,204,220,235,251,266,282,297,312,327,341,356]),
+    "2024 年 24 个节气日不对：" + JSON.stringify(t48));
+
+  // ⑨ **穷举 1901–2100 全部 73049 天**：日号 / 月号 / 闰月 / 逐日连续性
+  let n48 = 0, prev48 = null;
+  for (let y = 1901; y <= 2100; y++){
+    const slots48 = lunar48.lunarYearSlots(y).filter(function(s){ return s.start >= 0; });
+    assert(slots48.length === 12 || slots48.length === 13, y + " 年月首数量异常：" + slots48.length);
+    for (let i = 1; i < slots48.length; i++){
+      assert(slots48[i].start > slots48[i-1].start, y + " 年月首必须严格递增");
+    }
+    const leap48 = lunar48.lunarYearLeap(y);
+    assert(leap48 >= 0 && leap48 <= 12, y + " 闰月月号越界");
+    const map48 = lunar48.lunarYearMonthMap(y);
+    const leapSlots48 = map48.filter(function(x){ return x.isLeap; });
+    assert(leapSlots48.length === (leap48 > 0 ? 1 : 0), y + " 闰槽位数与 leap 字段不符");
+    if (leap48 > 0) assert(leapSlots48[0].month === leap48, y + " 闰槽的月号与 leap 字段不符");
+    for (let m = 1; m <= 12; m++){
+      const dim48 = lunar48.daysInMonth(y, m);
+      for (let d = 1; d <= dim48; d++){
+        const r = lunar48.lunarFromDate(y, m, d);
+        assert(r.ok, y + "-" + m + "-" + d + " 应在表内");
+        assert(r.lunarDay >= 1 && r.lunarDay <= 30, y + "-" + m + "-" + d + " 农历日越界");
+        assert(r.lunarMonth >= 1 && r.lunarMonth <= 12, y + "-" + m + "-" + d + " 月号越界");
+        if (prev48){
+          const same48 = prev48.lunarYear === r.lunarYear && prev48.lunarMonth === r.lunarMonth &&
+                         prev48.isLeapMonth === r.isLeapMonth;
+          if (same48) assert(r.lunarDay === prev48.lunarDay + 1, y + "-" + m + "-" + d + " 农历日必须逐日 +1");
+          else assert(r.lunarDay === 1, y + "-" + m + "-" + d + " 跨月后农历日必须回到 1");
+        }
+        prev48 = r;
+        n48++;
+      }
+    }
+  }
+  assert(n48 === 73049, "穷举天数应为 73049，实得 " + n48);
+});
 
 check("DoD 逐条对账（**运行时登记 + 上界从 PRD 解析**）：每条都已登记，且至少有一条成功断言", () => {  // ⚠️ 此前是对整个文件做「标记字符串」子串扫描 —— 标记留在注释里（变异 M7）、
   // 断言体被掏空（变异 M3）都照样绿。现在改为**运行时登记**：只有真正跑过的断言才进表。

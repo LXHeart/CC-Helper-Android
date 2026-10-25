@@ -3335,8 +3335,8 @@ const MUTATIONS = [
     //   → 改成「删 beads + 删 photo 的尾逗号」→ JSON 仍然合法 → 只剩守卫能抓到它。
     // ⚠️ **r47 更新锚点**：后面新增了 `pages/kit/kinship` → 尾项又变了
     //   → from 必须带上 kinship 那一行，to 也要把 kinship 留在末尾（JSON 仍合法）。
-    from: "    \"pages/kit/photo\",\n    \"pages/kit/beads\",\n    \"pages/kit/devtool\",\n    \"pages/kit/qrcode\",\n    \"pages/kit/kinship\"\n",
-    to:   "    \"pages/kit/photo\",\n    \"pages/kit/devtool\",\n    \"pages/kit/qrcode\",\n    \"pages/kit/kinship\"\n"
+    from: "    \"pages/kit/photo\",\n    \"pages/kit/beads\",\n    \"pages/kit/devtool\",\n    \"pages/kit/qrcode\",\n    \"pages/kit/kinship\",\n    \"pages/kit/lunar\"\n",
+    to:   "    \"pages/kit/photo\",\n    \"pages/kit/devtool\",\n    \"pages/kit/qrcode\",\n    \"pages/kit/kinship\",\n    \"pages/kit/lunar\"\n"
   },
   {
     id: "M413",
@@ -3620,8 +3620,8 @@ const MUTATIONS = [
     // ⚠️ **必须连前一项的尾逗号一起删** —— 否则 JSON 非法 → 闸门靠**崩溃**抓到
     //   → 对目标守卫零区分力 = 假绿（r44 已把这类单列成「变异坏了」账）
     // ⚠️ **r47 更新锚点**：后面新增了 `pages/kit/kinship` → 尾项变了（JSON 仍合法）
-    from: "    \"pages/kit/beads\",\n    \"pages/kit/devtool\",\n    \"pages/kit/qrcode\",\n    \"pages/kit/kinship\"\n",
-    to:   "    \"pages/kit/beads\",\n    \"pages/kit/qrcode\",\n    \"pages/kit/kinship\"\n"
+    from: "    \"pages/kit/beads\",\n    \"pages/kit/devtool\",\n    \"pages/kit/qrcode\",\n    \"pages/kit/kinship\",\n    \"pages/kit/lunar\"\n",
+    to:   "    \"pages/kit/beads\",\n    \"pages/kit/qrcode\",\n    \"pages/kit/kinship\",\n    \"pages/kit/lunar\"\n"
   },
   {
     id: "M444",
@@ -3765,8 +3765,8 @@ const MUTATIONS = [
     id: "M462",
     desc: "app.json **删掉二维码页路由** → 目录项点进去就是「页面不存在」",
     file: "miniprogram/app.json",
-    from: "    \"pages/kit/devtool\",\n    \"pages/kit/qrcode\",\n    \"pages/kit/kinship\"\n",
-    to:   "    \"pages/kit/devtool\",\n    \"pages/kit/kinship\"\n"
+    from: "    \"pages/kit/devtool\",\n    \"pages/kit/qrcode\",\n    \"pages/kit/kinship\",\n    \"pages/kit/lunar\"\n",
+    to:   "    \"pages/kit/devtool\",\n    \"pages/kit/kinship\",\n    \"pages/kit/lunar\"\n"
   },
   {
     id: "M463",
@@ -3968,8 +3968,8 @@ const MUTATIONS = [
     desc: "app.json **删掉亲戚关系页路由** → 目录项点进去就是「页面不存在」",
     file: "miniprogram/app.json",
     // ⚠️ **归属核对**：自检 DoD 113① + 第四闸 DoD 113⑨（A1 也会红）
-    from: "    \"pages/kit/qrcode\",\n    \"pages/kit/kinship\"\n",
-    to:   "    \"pages/kit/qrcode\"\n"
+    from: "    \"pages/kit/qrcode\",\n    \"pages/kit/kinship\",\n    \"pages/kit/lunar\"\n",
+    to:   "    \"pages/kit/qrcode\",\n    \"pages/kit/kinship\"\n"
   },
   {
     id: "M489",
@@ -4133,6 +4133,186 @@ const MUTATIONS = [
     // ⚠️ **这条守卫生来就没有专属变异**（r47 新写的守卫却没被钉住）→ 本轮补上。
     from: "  \"伯伯\": \"K.PAT_UNCLE_E\", \"伯\": \"K.PAT_UNCLE_E\",",
     to:   "  \"伯伯\": \"K.PAT_UNCLE_X\", \"伯\": \"K.PAT_UNCLE_E\",   // 变异：别名指向不存在的 id"
+  },
+  /* ======================================================================================
+   * r48 · 二期第七批：农历 / 干支生肖 / 节气 / 星座（DoD 114）
+   * --------------------------------------------------------------------------------------
+   * ⚠️ **每条都要有专属变异**（r47 的教训：新写的守卫若没被钉住，就等于没人验证过它能红）。
+   * ⚠️ **变异产物必须仍是合法语法**（r44 的教训：产物解析不了 → 闸门靠 SyntaxError 变红
+   *   → 那是「崩溃式抓到」，对目标守卫**零区分力**）。
+   * ⚠️ **锚点必须唯一且精确**（r45 的教训：锚点失配会被混进「漏网」，看起来像假绿，
+   *   其实��变异坏了）。
+   * ====================================================================================== */
+  {
+    id: "M509",
+    desc: "星座分界的比较**差一位**（`d >= b[1]` 改成 `d > b[1]`）→ 分界当天还挂在**上一个**星座（3/21 不是白羊）→ 用户查星座日查错",
+    file: "miniprogram/utils/lunar.js",
+    // ⚠️ **归属核对**：L1 单测「星座分界」+ 第四闸的「3/21 必须是 3/20 的下一个星座」→ 那两条会红
+    from: "    if (m > b[0] || (m === b[0] && d >= b[1])) res = b[2];",
+    to:   "    if (m > b[0] || (m === b[0] && d > b[1])) res = b[2];   // 变异：分界差一位"
+  },
+  {
+    id: "M510",
+    desc: "五虎遁的映射从「年干 % 5」改成「floor(年干 / 2)」→ **年干为乙丁己辛癸的 5 年全错**（甲年该起丙却起了戊）→ 月柱整体错",
+    file: "miniprogram/utils/lunar.js",
+    // ⚠️ **归属核对**：L1 单测「五虎遁映射是年干 % 5」+ 第四闸的 firstMonthGan 断言 → 那两条会红
+    // ⚠️ **这条是 r48 实测踩到的真 bug**（原型化阶段才发现引擎里写的是 floor(g/2)）
+    from: "function firstMonthGan(yearGan){ return [2, 4, 6, 8, 0][yearGan % 5]; }",
+    to:   "function firstMonthGan(yearGan){ return [2, 4, 6, 8, 0][Math.floor(yearGan / 2) % 5]; }"
+  },
+  {
+    id: "M511",
+    desc: "年干支公式 `(LY - 4) mod 60` 改成 `(LY + 4) mod 60` → 年干支整体错 8 位（1984 不再是甲子年）→ 生肖跟着错",
+    file: "miniprogram/utils/lunar.js",
+    // ⚠️ **归属核对**：L1 单测「年干支」+ 第四闸的 1984/2024 断言 → 那两条会红
+    from: "function ganzhiYearIndex(lunarYear){ return (((lunarYear - 4) % 60) + 60) % 60; }",
+    to:   "function ganzhiYearIndex(lunarYear){ return (((lunarYear + 4) % 60) + 60) % 60; }"
+  },
+  {
+    id: "M512",
+    desc: "日干支的基准从「1900-01-01 = 甲戌(10)」改成 0 → 日干支整体错 → 每天的日柱都是错的",
+    file: "miniprogram/utils/lunar.js",
+    // ⚠️ **归属核对**：L1 单测「日干支基准」+ 第四闸的 1900-01-01 断言 → 那两条会红
+    from: "function ganzhiDayIndex(days){ return (((days + 10) % 60) + 60) % 60; }",
+    to:   "function ganzhiDayIndex(days){ return (((days + 0) % 60) + 60) % 60; }"
+  },
+  {
+    id: "M513",
+    desc: "干支序号公式 `(g - z) * 6 + z` 改成 `g * 6 + z` → 序号与天干地支**脱钩** → 干支全表串位",
+    file: "miniprogram/utils/lunar.js",
+    // ⚠️ **归属核对**：L1 单测「60 干支必须与序号一一对应」+ 第四闸的逐位反查 → 那两条会红
+    from: "  return (((g - z) * 6 + z) % 60 + 60) % 60;",
+    to:   "  return (((g * 6 + z) % 60 + 60) % 60);"
+  },
+  {
+    id: "M514",
+    desc: "闰月槽位的 `isLeap` 被改成 false → 闰月被当成平月 → 闰月那个月的月号错位（闰六月变成七月）",
+    file: "miniprogram/utils/lunar.js",
+    // ⚠️ **归属核对**：L1 单测的穷举「闰槽位数与 leap 字段不符」+ 已知答案（2025-07-25 闰六月初一）→ 那两条会红
+    from: "      map.push({ month: month, isLeap: true });   // 闰 M 月（月号与 M 相同）",
+    to:   "      map.push({ month: month, isLeap: false });  // 变异：闰月被当成平月"
+  },
+  {
+    id: "M515",
+    desc: "i18n 的**节气表顺序**从「公历年内时间序」改成「立春起」（小寒/大寒被挪到中间）→ **整表串位** → 界面显示的节气与实际差好几个月",
+    file: "miniprogram/i18n/lunar-data.js",
+    // ⚠️ **归属核对**：第四闸的「节气逐位比对（公历年内时间序）」→ 那条会红
+    // ⚠️ **口径**：L1 的表序是**公历年内时间序**（0 小寒 · 2 立春 … 23 冬至），差一位就全错
+    from: "  \"小寒\",\"大寒\",\"立春\",\"雨水\",\"惊蛰\",\"春分\",",
+    to:   "  \"立春\",\"雨水\",\"惊蛰\",\"春分\",\"小寒\",\"大寒\",   // 变异：改成立春起"
+  },
+  {
+    id: "M516",
+    desc: "i18n 的**干支表**第 20 位错一个字（癸未 → 癸申）→ 那一年的干支显示错（干支是 60 甲子循环里的位置）",
+    file: "miniprogram/i18n/lunar-data.js",
+    // ⚠️ **归属核对**：第四闸的「干支逐位比对」→ 那条会红
+    from: "  \"甲申\",\"乙酉\",\"丙戌\",\"丁亥\",\"戊子\",\"己丑\",\"庚寅\",\"辛卯\",\"壬辰\",\"癸巳\",",
+    to:   "  \"甲申\",\"乙酉\",\"丙戌\",\"丁亥\",\"戊子\",\"己丑\",\"庚寅\",\"辛卯\",\"壬辰\",\"癸亥\",   // 变异：癸巳写错"
+  },
+  {
+    id: "M517",
+    desc: "覆盖范围的**上界**从 2100-12-31 放到 9999-12-31 → 表外**不再报不支持** → 越界日期会返回**乱算**的农历（表里没有 → 静默错）",
+    file: "miniprogram/utils/lunar.js",
+    // ⚠️ **归属核对**：L1 单测「覆盖范围」+ 第四闸的 2101-01-01 断言 → 那两条会红
+    from: "  if (days < daysFromEpoch(1900, 1, 31) || days > daysFromEpoch(2100, 12, 31)){",
+    to:   "  if (days < daysFromEpoch(1900, 1, 31) || days > daysFromEpoch(9999, 12, 31)){"
+  },
+  {
+    id: "M518",
+    desc: "公历日期合法性校验被废掉（`d <= daysInMonth` 恒真）→ **2026-02-30 这种不存在的日期**不再报错 → 界面显示一个编出来的农历",
+    file: "miniprogram/utils/lunar.js",
+    // ⚠️ **归属核对**：L1 单测「非法公历日期」+ 第四闸的 2026-02-30 断言 → 那两条会红
+    from: "  return d <= daysInMonth(y, m);",
+    to:   "  return true;   // 变异：不再校验日期是否真实存在"
+  },
+  {
+    id: "M519",
+    desc: "五虎遁的起年从**立春年**改成**农历年** → 每年立春~正月初一之间的月柱错（2025-01-30：丁丑 → 己丑）",
+    file: "miniprogram/utils/lunar.js",
+    // ⚠️ **归属核对**：L1 单测「五虎遁必须起于立春年」+ 第四闸的 2025-01-30 断言 → 那两条会红
+    from: "  var lichunYear = today >= terms[2] ? gy : gy - 1; // 立春为界（五虎遁用立春年）",
+    to:   "  var lichunYear = gy;   // 变异：误用农历年起五虎遁"
+  },
+  {
+    id: "M520",
+    desc: "星座索引**整体错一位**（白羊的索引改成金牛）→ 界面显示的星座全错一位（白羊变金牛）",
+    file: "miniprogram/utils/lunar.js",
+    // ⚠️ **归属核对**：L1 单测「星座分界」（用独立的一份星座名表逐个对）→ 那条会红
+    from: "  [3, 21, 0],    // 3/21 白羊",
+    to:   "  [3, 21, 1],    // 变异：白羊的索引错成金牛"
+  },
+  {
+    id: "M521",
+    desc: "节气日从 **2 字节**改成只读 1 字节 → 年内第几天最大 366 被截断（366 % 256 = 110）→ 冬至等节气**静默错位**",
+    file: "miniprogram/utils/lunar.js",
+    // ⚠️ **归属核对**：L1 单测「2024 年 24 个节气日」+ 第四闸的同款断言 → 那两条会红
+    // ⚠️ **这条是 r48 实测踩到的真 bug**（最初写成 1 字节 → 366 被截断成 110）
+    from: "    out.push(LUNAR_TERMS[off + 1 + i * 2] | (LUNAR_TERMS[off + 2 + i * 2] << 8));",
+    to:   "    out.push(LUNAR_TERMS[off + 1 + i * 2]);   // 变异：只读 1 字节 → 节气日被截断"
+  },
+  {
+    id: "M522",
+    desc: "纯 JS 的 Base64 解码**取字节的位窗口算错**（`(buf >> bits)` 改成 `(buf >> (bits + 8))`）→ 第一个字节之后全错 → 整张农历表变成垃圾（引擎仍然「有输出」，全是错的）",
+    file: "miniprogram/utils/lunar.js",
+    // ⚠️ **归属核对**：L1 单测的已知答案 + 穷举不变量 → 那几条会红
+    // ⚠️ **r48 复核实测（这条变异自己被返工过一次）**：
+    //   上一版打的是「清位」那行 `buf &= (1 << bits) - 1;` → 但那行**实测不是承重件**
+    //   （本实现是**窗口式读取**：`bits` 只记未消费位数，取字节靠 `(buf >> bits) & 0xFF`，
+    //     而 push 时 bits ∈ {0,2,4} → 窗口上沿 ≤ 11 → 陈旧位永远进不了窗口；
+    //     3 张表逐字节相同 + 4000 组随机样本 0 组不一致）→ **变异打上去什么都不改**
+    //     → 被闸门报成「漏网」，看起来像「守卫没区分力」，其实是**这条变异本身是惰性的**。
+    //   → 教训：**「变异没打上」/「变异打了但没改行为」/「守卫真没区分力」是三件事，必须分开看。**
+    //   → 现在打的是**真正承重**的那一行（取字节的位窗口）。
+    from: "      out.push((buf >> bits) & 0xFF);",
+    to:   "      out.push((buf >> (bits + 8)) & 0xFF);   // 变异：位窗口算错 → 取到的字节全错"
+  },
+  {
+    id: "M523",
+    desc: "农历日号少加 1（`+ 1` 被删）→ 每天的农历日都差一天（初一变成三十）",
+    file: "miniprogram/utils/lunar.js",
+    // ⚠️ **归属核对**：L1 单测的已知答案 + 穷举的「农历日必须逐日 +1 / 跨月回到 1」→ 那几条会红
+    from: "    lunarDay: days - slots[idx].start + 1,",
+    to:   "    lunarDay: days - slots[idx].start,   // 变异：日号少 1"
+  },
+  {
+    id: "M524",
+    desc: "星座的兜底（1/1 ~ 1/19 属摩羯）被改成白羊 → 元旦到小寒这段时间的星座全错",
+    file: "miniprogram/utils/lunar.js",
+    // ⚠️ **归属核对**：L1 单测「星座分界」（12 个分界日 + 前一天）→ 那条会红
+    from: "  var res = 9;                       // 1/1 ~ 1/19 → 摩羯",
+    to:   "  var res = 0;                       // 变异：1/1 ~ 1/19 兜底改成白羊"
+  },
+  {
+    id: "M525",
+    desc: "页面**不再走 L1**（自己编一个结果）→ 页面与 L1 两套真相 → 改 L1 时页面不跟着变 → 用户看到的是编出来的农历",
+    file: "miniprogram/pages/kit/lunar.js",
+    // ⚠️ **归属核对**：第四闸的「农历页必须调 L1 的 lunarFromDate」→ 那条会红
+    from: "    const res = lunar.lunarFromDate(y, m, d);",
+    to:   "    const res = { ok:false, err:\"E_LUNAR_DATE\" };   // 变异：页面不再走 L1"
+  },
+  {
+    id: "M526",
+    desc: "i18n 的**月名**把「冬月」写成「十一月」→ 农历十一月显示成「十一月」（口径与界面说明不符）",
+    file: "miniprogram/i18n/lunar-data.js",
+    // ⚠️ **归属核对**：第四闸的「月名表必须是 正月…十月 / 冬月 / 腊月」→ 那条会红
+    from: "  \"七月\",\"八月\",\"九月\",\"十月\",\"冬月\",\"腊月\"",
+    to:   "  \"七月\",\"八月\",\"九月\",\"十月\",\"十一月\",\"腊月\"   // 变异：冬月写成十一月"
+  },
+  {
+    id: "M527",
+    desc: "i18n 的**日名表**把「廿一」写成「廿二」→ 农历廿一显示成廿二（而且与廿二撞名 → 两天显示同一个）",
+    file: "miniprogram/i18n/lunar-data.js",
+    // ⚠️ **归属核对**：第四闸的「日名表必须是 初一…三十」→ 那条会红
+    from: "  \"廿一\",\"廿二\",\"廿三\",\"廿四\",\"廿五\",\"廿六\",\"廿七\",\"廿八\",\"廿九\",\"三十\"",
+    to:   "  \"廿二\",\"廿二\",\"廿三\",\"廿四\",\"廿五\",\"廿六\",\"廿七\",\"廿八\",\"廿九\",\"三十\"   // 变异：廿一写成廿二"
+  },
+  {
+    id: "M528",
+    desc: "i18n 的**生肖表**把「龙」写成「蛇」→ 龙年的用户看到自己是蛇（生肖整列串位）",
+    file: "miniprogram/i18n/lunar-data.js",
+    // ⚠️ **归属核对**：第四闸的「生肖逐位比对」→ 那条会红
+    from: "var ZODIAC = [\"鼠\",\"牛\",\"虎\",\"兔\",\"龙\",\"蛇\",\"马\",\"羊\",\"猴\",\"鸡\",\"狗\",\"猪\"];",
+    to:   "var ZODIAC = [\"鼠\",\"牛\",\"虎\",\"兔\",\"蛇\",\"蛇\",\"马\",\"羊\",\"猴\",\"鸡\",\"狗\",\"猪\"];   // 变异：龙写成蛇"
   }
 ];
 

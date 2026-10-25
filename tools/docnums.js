@@ -203,6 +203,43 @@ const MEASURES = {
               .filter(e => e.isDirectory() && !e.name.startsWith(".")).length;
   },
 
+  /* ⚠️ **r48 新增三个口径** —— 起因是「文档里的页数**早就漂了**，却没人发现」：
+   *   - README 写「路由 **15** 页」，实测早已 17 页（r47 加了 1 页、r48 又加 1 页）；
+   *   - 现状梳理写「百宝箱 **8** 页」，实测 10 页（r47 / r48 各加 1 页）。
+   *   → 根因：登记表的正则用的是 `路由 \d+ 页`（**通配**）→ **页数根本没被守**；
+   *     守卫只守了同一行的「设计令牌数」→ **同一条断言只守了一半**。
+   *   → 修法：**把页数也变成实测口径**（不是放宽断言，是把漏守的另一半补上）。 */
+
+  /** 小程序端的**路由数**（`app.json` 的 `pages` 数组长度 = PRD §4.1 的路由条数）。 */
+  countRoutes(){
+    const p = path.join(ROOT, "miniprogram", "app.json");
+    if (!fs.existsSync(p)) return null;
+    try { return JSON.parse(fs.readFileSync(p, "utf8")).pages.length; }
+    catch(e){ return null; }
+  },
+
+  /** 百宝箱（`pages/kit/`）的**页面数**。
+   *  ⚠️ **口径**：百宝箱的每页是**四个平铺文件**（`x.js/.json/.wxml/.wxss`），**不是目录**
+   *    → 必须数**去扩展名后的唯一页名**（数目录会得 0 → 守卫变恒真假绿）。 */
+  countKitPages(){
+    const p = path.join(ROOT, "miniprogram", "pages", "kit");
+    if (!fs.existsSync(p)) return null;
+    const names = new Set();
+    for (const n of fs.readdirSync(p)){
+      if (n.startsWith(".")) continue;
+      names.add(n.replace(/\.[^.]+$/, ""));
+    }
+    return names.size;
+  },
+
+  /** L2 的 C1 **纳入了几个百宝箱页**（数 `tools/l2-smoke.js` 里 `["/pages/kit/` 的数组字面量）。
+   *  ⚠️ 只认**数组字面量**形式 → C9 里那些 `mp.reLaunch("/pages/kit/…")` **不算**（它们不是 C1 的路由表）。 */
+  countKitRoutesInC1(){
+    const p = path.join(ROOT, "tools", "l2-smoke.js");
+    if (!fs.existsSync(p)) return null;
+    return (fs.readFileSync(p, "utf8").match(/\["\/pages\/kit\//g) || []).length;
+  },
+
   /** 小程序 L1 单测**文件数**（同源：DoD 91 的 `countTest:` 口径）。 */
   countMiniTestFiles(){
     const p = path.join(ROOT, "miniprogram", "tests");
@@ -389,6 +426,10 @@ const REGISTRY = [
     re:/\*\*真机人工验收清单\*\*（(\d+) 行；/, measure:"countL3Rows" },
   { doc:"README.md", label:"小程序设计令牌数（目录树）",
     re:/路由 \d+ 页 \/ (\d+) 个设计令牌/, measure:"countTokens" },
+  { doc:"README.md", label:"小程序路由页数（目录树）",
+    re:/路由 (\d+) 页/, measure:"countRoutes" },
+  { doc:"README.md", label:"百宝箱页数（目录树）",
+    re:/百宝箱 \*\*(\d+) 页\*\*/, measure:"countKitPages" },
 
   /* ---------- README：命令说明 ---------- */
   { doc:"README.md", label:"自检断言数（命令说明）",
@@ -468,6 +509,10 @@ const REGISTRY = [
     re:/├── pages\/\s+(\d+) 个页面目录/, measure:"countMiniPages" },
   { doc:"docs/现状梳理.md", label:"§3.1 设计令牌数",
     re:/路由 \d+ 页 \/ (\d+) 个设计令牌/, measure:"countTokens" },
+  { doc:"docs/现状梳理.md", label:"§3.1 路由页数",
+    re:/路由 (\d+) 页/, measure:"countRoutes" },
+  { doc:"docs/现状梳理.md", label:"§3.1 百宝箱页数",
+    re:/百宝箱 \*\*(\d+) 页\*\*/, measure:"countKitPages" },
   { doc:"docs/现状梳理.md", label:"§3.1 埋点事件数",
     re:/track\.js（(\d+) 事件/, measure:"countTrackEvents" },
   { doc:"docs/现状梳理.md", label:"§3.1 L1 单测文件数",
@@ -532,6 +577,20 @@ const REGISTRY = [
     re:/L1 单测 (\d+) 条全绿/, measure:"countL1Tests" },
   { doc:"docs/现状梳理.md", label:"§七 DoD 条数（交接状态清单）",
     re:/DoD (\d+) 条零阻塞/, measure:"countDoD" },
+  // ⚠️ **r48 补**：这 6 个数字**原先没人守** → 同一份事实散落在多处时，每一处都要登记。
+  //   起因是实测发现它们**早就漂了**：README 写「路由 15 页」（实测 17）、现状梳理写「百宝箱 8 页」（实测 10）。
+  { doc:"docs/现状梳理.md", label:"§一 百宝箱页数（源码行）",
+    re:/含\*\*百宝箱 (\d+) 页\*\*/, measure:"countKitPages" },
+  { doc:"docs/现状梳理.md", label:"§七 百宝箱页数（L2 行）",
+    re:/含百宝箱 (\d+) 页的可达性/, measure:"countKitPages" },
+  { doc:"docs/现状梳理.md", label:"§七 C1 纳入的百宝箱页数",
+    re:/C1 纳入 (\d+) 页/, measure:"countKitRoutesInC1" },
+  { doc:"docs/现状梳理.md", label:"§一 L2 检查项数（消解行）",
+    re:/automator，(\d+) 项检查/, measure:"countL2Checks" },
+  { doc:"docs/现状梳理.md", label:"§一 L2 检查项数（落地表）",
+    re:/跑 \*\*(\d+) 项\*\*页面级检查/, measure:"countL2Checks" },
+  { doc:"docs/现状梳理.md", label:"§七 L2 检查项数",
+    re:/跑 (\d+) 项页面级检查/, measure:"countL2Checks" },
 ];
 
 /* ============================================================

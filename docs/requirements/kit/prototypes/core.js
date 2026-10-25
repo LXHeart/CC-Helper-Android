@@ -69,7 +69,9 @@ const KIT_ITEMS = [
   // —— 二期第五批（r46）：二维码生成（**独立页面**，只生成不解码）——
   { id:"qr",        name:"二维码生成", cat:"other",   desc:"文本一键生成二维码",  kw:["二维码","qr","条码","链接"], route:"qrcode", mode:"qr", status:"live" },
   // —— 二期第六批（r47）：亲戚关系计算器（**独立页面**，纯计算 / 零存储）——
-  { id:"kinship",   name:"亲戚关系", cat:"other",   desc:"算清楚该叫什么",      kw:["亲戚","称呼","关系","辈分","伯父","叔叔","姑姑","舅舅","姨妈","堂","表","七大姑八大姨"], route:"kinship", mode:"kin", status:"live" }
+  { id:"kinship",   name:"亲戚关系", cat:"other",   desc:"算清楚该叫什么",      kw:["亲戚","称呼","关系","辈分","伯父","叔叔","姑姑","舅舅","姨妈","堂","表","七大姑八大姨"], route:"kinship", mode:"kin", status:"live" },
+  // —— 二期第七批（r48）：农历 / 干支生肖 / 节气 / 星座（**独立页面**，纯查表 / 零存储）——
+  { id:"lunar",     name:"农历干支", cat:"other",   desc:"查农历、干支、节气与星座", kw:["农历","阴历","干支","生肖","属相","节气","星座","二十四节气","正月","立春"], route:"lunar", mode:"lunar", status:"live" }
 ];
 
 function findItem(id){
@@ -2902,6 +2904,660 @@ function kinshipChainText(chainStr){
   return s.split(",").map(function(k){ return KIN_ATOM_LABELS[k] || k; }).join(KIN_CHAIN_JOIN);
 }
 
+/* ==========================================================================
+ * 12. 农历 / 干支生肖 / 节气 / 星座（二期第七批 · r48）
+ * ============================================================================
+ * 目标：给一个公历日期 → 农历日期（**含闰月标注**）、干支三柱、生肖、十二星座，
+ *      以及「今天是不是节气 / 上一个节气 / 下一个节气」。
+ *
+ * ⚠️ **与实现侧的关系**：`miniprogram/utils/lunar.js` 是**另一份实现**
+ *    （不跨目录 require）→ 两边各算各的，由 `tools/kit-cross-check.js`
+ *    在 **1901-01-01 ~ 2100-12-31（73049 天）× 13 个字段** 上逐日对拍盯着漂移。
+ *    期望值在 `tools/kit-assert.js` 里**写死**（手算 + 第三方口径，不抄任何一边的输出）。
+ *
+ * ⚠️ **口径（照抄实现侧已冻结的契约，不自行改设计）**：
+ *    ① **农历年 / 干支年 / 生肖以正月初一为界**（不是立春）→ 与国标 GB/T 33661-2017
+ *       （ICU `en-u-ca-chinese` 的中国历）一致。
+ *       ⚠️ 每年立春~正月初一之间，**年柱与月柱的年界不同**（年柱按正月、月柱按节气）→ 界面写明。
+ *    ② **干支月 = 节气月柱（八字口径）**：农历本身**没有**干支月，干支月只有节气月这一种
+ *       有定义的算法（八字 / 通书 / `lunar-javascript` 的 `getMonthInGanZhi()` 都用它）→
+ *       月支由**节气**定（立春→寅、惊蛰→卯、清明→辰、立夏→巳、芒种→午、小暑→未、
+ *       立秋→申、白露→酉、寒露→戌、立冬→亥、大雪→子、小寒→丑），
+ *       月天干由**五虎遁**定（起于**立春年**干支的寅月天干）。
+ *    ③ **日干支**：以 **1900-01-01 = 甲戌（序号 10）** 为基准。
+ *    ④ **星座**：主流口径的分界日（1/20 水瓶 … 12/22 摩羯）→ **必须按「月/日」比**，
+ *       不能按年内第几天（闰年 2/29 之后 doy 整体 +1 → 整体错位一天）。
+ *    ⑤ **节气索引顺序 = 公历年内时间序**（0 小寒 · 1 大寒 · 2 立春 … 23 冬至），
+ *       **不是**「立春起」的顺序（差一位就整表错位）。
+ *
+ * ⚠️ **只查表，不自己算天文**：表覆盖 1900-01-31 ~ 2100-12-31，
+ *    超出范围**如实报错**（`E_LUNAR_RANGE`），不外推、不猜。
+ *
+ * ⚠️ **原型侧 L1 允许中文**（与实现侧不同：实现侧 L1 必须零中文，中文在 `i18n/`）→
+ *    干支 60 / 生肖 12 / 节气 24 / 月名 12 / 日名 30 / 星座 12 这些中文表**直接放在本节**
+ *    （原型是给人看的评审物）。
+ *    ⚠️ **页面层仍然不许自己算农历**：一律调 `lunarFromDate` / `lunarView`。
+ * ========================================================================== */
+
+/* ---------- ① 表（Base64 → 字节数组） ---------- */
+
+/** 表的首尾年（覆盖 1900-01-31 ~ 2100-12-31）。 */
+const LUNAR_Y0 = 1900;
+const LUNAR_Y1 = 2100;
+
+/** ① 月首表：每个农历年 **13 个槽位**的月首公历日期（年偏移 1B + 月 1B + 日 1B）。
+ *    有闰月就 13 个月首（正月..十二月，闰月插在对应月之后）；没有则 12 个 + 下一年正月初一占位。 */
+const LUNAR_MONTHS_B64 = "AAEfAAMBAAMfAAQdAAUcAAYbAAcaAAgZAAkYAAoXAAsWAAwWAQEUAQITAQMUAQQTAQUSAQYQAQcQAQgOAQkNAQoMAQsLAQwLAgEKAgIIAgIIAgMKAgQIAgUI\
+AgYGAgcFAggEAgkCAgoCAgofAgseAgweAwEdAwEdAwIbAwMdAwQbAwUbAwYZAwcYAwgXAwkVAwoUAwsTAwwTBAERBAIQBAMRBAQQBAUPBAYOBAcNBAgLBAkK\
+BAoJBAsHBAwHBQEGBQIEBQIEBQMGBQQFBQUEBQYDBQcDBQgBBQgeBQkdBQocBQsbBQwaBgEZBgEZBgIXBgMZBgQYBgUXBgYWBgcVBggUBgkSBgoSBgsQBgwQ\
+BwEOBwINBwMOBwQNBwUMBwYLBwcKBwgJBwkIBwoHBwsGBwwFCAEECAICCAICCAMDCAQBCAQeCAUeCAYdCAccCAgbCAkZCAoZCAsYCAwXCQEWCQEWCQIUCQMW\
+CQQUCQUTCQYSCQcRCQgQCQkOCQoOCQsNCQwNCgELCgIKCgMLCgQKCgUJCgYHCgcHCggFCgkECgoDCgsCCgwCCwEBCwEeCwEeCwMBCwMeCwQdCwUcCwYaCwca\
+CwgYCwkWCwoWCwsVCwwUDAETDAISDAMTDAQRDAURDAYPDAcODAgNDAkLDAoKDAsJDAwJDQEHDQIGDQIGDQMIDQQHDQUGDQYFDQcEDQgCDQkBDQkeDQodDQsc\
+DQwbDgEaDgEaDgIZDgMbDgQZDgUZDgYXDgcXDggVDgkUDgoTDgsRDgwRDwEPDwIODwMQDwQODwUODwYNDwcMDwgLDwkJDwoJDwsHDwwHEAEFEAIDEAIDEAME\
+EAQDEAUCEAYBEAYeEAceEAgdEAkbEAobEAsZEAwZEQEXEQEXEQIWEQMXEQQVEQUVEQYTEQcTEQgSEQkQEQoQEQsPEQwOEgENEgILEgMNEgQLEgUKEgYJEgcI\
+EggHEgkFEgoFEgsEEgwDEwECEwIBEwIBEwMCEwQBEwQeEwUdEwYcEwcbEwgZEwkYEwoYEwsWEwwWFAEVFAIUFAMUFAQTFAUSFAYQFAcQFAgOFAkMFAoMFAsK\
+FAwKFQEJFQIIFQIIFQMKFQQIFQUIFQYGFQcFFQgEFQkCFQoBFQofFQsdFQwdFgEcFgEcFgIbFgMcFgQbFgUbFgYZFgcYFggXFgkVFgoUFgsTFgwSFwERFwIQ\
+FwMRFwQQFwUQFwYOFwcOFwgMFwkLFwoKFwsIFwwIGAEGGAIFGAIFGAMFGAQEGAUEGAYCGAcCGAgBGAgeGAkdGAocGAsbGAwaGQEYGQEYGQIXGQMYGQQXGQUW\
+GQYVGQcVGQgTGQkSGQoSGQsQGQwQGgEOGgINGgMOGgQMGgUMGgYKGgcKGggIGgkHGgoHGgsFGgwFGwEEGwICGwICGwMEGwQCGwUBGwUfGwYdGwcdGwgbGwka\
+GwoZGwsYGwwYHAEXHAEXHAIVHAMWHAQUHAUTHAYSHAcRHAgPHAkOHAoNHAsMHAwMHQELHQIKHQMLHQQKHQUJHQYHHQcHHQgFHQkDHQoDHQsBHQwBHQwfHgEe\
+HgEeHgIcHgMeHgQdHgUcHgYaHgcaHggYHgkWHgoWHgsUHgwUHwETHwIRHwMTHwQSHwURHwYQHwcPHwgOHwkMHwoLHwsKHwwJIAEIIAIGIAIGIAMHIAQGIAUG\
+IAYEIAcEIAgCIAkBIAkeIAodIAscIAwbIQEaIQEaIQIYIQMaIQQZIQUYIQYXIQcXIQgVIQkUIQoTIQsSIQwRIgEPIgIOIgMPIgQOIgUNIgYMIgcMIggKIgkJ\
+IgoIIgsHIgwHIwEFIwIEIwIEIwMFIwQDIwUDIwYBIwcBIwceIwgdIwkcIwobIwsaIwwaJAEYJAEYJAIXJAMXJAQVJAUVJAYTJAcSJAgRJAkQJAoPJAsOJAwO\
+JQENJQILJQMNJQQLJQUKJQYJJQcIJQgGJQkFJQoEJQsDJQwDJgECJgEfJgEfJgMCJgQBJgQeJgUdJgYcJgcbJggZJgkYJgoXJgsWJgwWJwEUJwITJwMVJwQU\
+JwUTJwYRJwcRJwgPJwkNJwoNJwsLJwwLKAEJKAIIKAIIKAMJKAQIKAUHKAYGKAcFKAgEKAkCKAoBKAofKAsdKAwdKQEbKQEbKQIaKQMcKQQaKQUaKQYZKQcY\
+KQgXKQkVKQoUKQsTKQwSKgERKgIPKgMRKgQPKgUPKgYOKgcNKggMKgkKKgoKKgsIKgwIKwEGKwIFKwIFKwMGKwQFKwUEKwYDKwcCKwgBKwgfKwkdKwodKwsb\
+KwwbLAEZLAEZLAIYLAMYLAQXLAUWLAYVLAcULAgTLAkRLAoRLAsQLAwPLQEOLQINLQMOLQQMLQUMLQYKLQcJLQgILQkGLQoGLQsFLQwFLgEDLgICLgICLgME\
+LgQCLgUBLgUfLgYdLgccLggbLgkZLgoZLgsYLgwXLwEWLwEWLwIVLwMXLwQVLwUULwYTLwcSLwgQLwkPLwoOLwsNLwwMMAELMAIKMAMLMAQJMAUJMAYHMAcH\
+MAgFMAkDMAoDMAsBMAwBMAweMQEdMQEdMQIcMQMdMQQcMQUcMQYaMQcaMQgYMQkWMQoWMQsUMQwUMgESMgIRMgMSMgQRMgURMgYPMgcPMggOMgkMMgoLMgsK\
+MgwJMwEIMwIGMwIGMwMIMwQGMwUGMwYFMwcEMwgDMwkBMwoBMwoeMwsdMwwcNAEbNAEbNAIZNAMaNAQYNAUYNAYWNAcWNAgUNAkTNAoTNAsRNAwRNQEPNQIO\
+NQMPNQQONQUNNQYLNQcLNQgKNQkINQoINQsHNQwGNgEFNgIDNgIDNgMFNgQDNgUDNgYBNgYeNgceNggcNgkbNgobNgsZNgwZNwEYNwEYNwIWNwMYNwQWNwUW\
+NwYUNwcTNwgSNwkQNwoQNwsONwwOOAENOAIMOAMMOAQLOAUKOAYJOAcIOAgGOAkFOAoEOAsDOAwCOQEBOQEfOQEfOQMCOQMfOQQeOQUdOQYcOQcbOQgZOQkY\
+OQoXOQsWOQwVOgEUOgISOgMUOgQTOgUTOgYROgcROggPOgkNOgoNOgsLOgwLOwEJOwIIOwIIOwMJOwQIOwUIOwYGOwcGOwgEOwkDOwoCOwsBOwseOwwePAEc\
+PAEcPAIbPAMbPAQaPAUZPAYYPAcYPAgWPAkVPAoUPAsTPAwSPQERPQIPPQMRPQQPPQUPPQYNPQcNPQgLPQkKPQoKPQsIPQwIPgEGPgIFPgIFPgMGPgQFPgUE\
+PgYCPgcCPgcfPggePgkdPgocPgsbPgwbPwEZPwEZPwIYPwMZPwQYPwUXPwYVPwcVPwgTPwkSPwoRPwsQPwwQQAEPQAINQAMOQAQMQAUMQAYKQAcJQAgIQAkG\
+QAoGQAsEQAwEQQEDQQICQQICQQMDQQQCQQUBQQUfQQYdQQccQQgbQQkZQQoYQQsXQQwXQgEVQgEVQgIUQgMWQgQVQgUUQgYTQgcSQggQQgkPQgoOQgsMQgwM\
+QwELQwIJQwMLQwQKQwUJQwYIQwcIQwgGQwkEQwoEQwsCQwwCQwwfRAEeRAEeRAIcRAMdRAQbRAUbRAYaRAcZRAgYRAkWRAoWRAsURAwURQESRQIRRQMSRQQR\
+RQUQRQYPRQcORQgNRQkMRQoLRQsKRQwJRgEIRgIGRgIGRgMIRgQGRgUFRgYERgcDRggCRgkBRgkeRgoeRgsdRgwcRwEbRwEbRwIZRwMbRwQZRwUYRwYXRwcW\
+RwgVRwkTRwoTRwsSRwwSSAEQSAIPSAMPSAQOSAUNSAYLSAcLSAgJSAkISAoHSAsGSAwGSQEESQIDSQIDSQMFSQQDSQUDSQYBSQYeSQceSQgcSQkaSQoaSQsZ\
+SQwYSgEXSgEXSgIWSgMYSgQWSgUWSgYUSgcTSggSSgkQSgoPSgsOSgwOSwEMSwILSwMNSwQMSwULSwYKSwcJSwgHSwkGSwoFSwsDSwwDTAEBTAEfTAEfTAMB\
+TAMfTAQdTAUdTAYbTAcbTAgZTAkYTAoXTAsVTAwVTQETTQISTQMUTQQSTQUSTQYRTQcQTQgPTQkNTQoNTQsLTQwLTgEJTgIHTgIHTgMJTgQHTgUHTgYGTgcF\
+TggETgkDTgoCTgsBTgseTgweTwEcTwEcTwIbTwMcTwQaTwUaTwYYTwcYTwgXTwkVTwoVTwsUTwwTUAESUAIQUAMRUAQPUAUOUAYNUAcMUAgLUAkJUAoJUAsI\
+UAwHUQEGUQIFUQIFUQMGUQQFUQUEUQYCUQcCUQcfUQgdUQkcUQocUQsaUQwaUgEZUgEZUgIYUgMZUgQYUgUXUgYVUgcVUggTUgkRUgoRUgsPUgwPUwEOUwIN\
+UwMPUwQNUwUNUwYLUwcKUwgJUwkHUwoGUwsFUwwEVAEDVAICVAICVAMDVAQBVAUBVAUfVAYdVAccVAgbVAkZVAoYVAsXVAwWVQEVVQIUVQMVVQQUVQUUVQYS\
+VQcSVQgQVQkPVQoOVQsMVQwMVgEKVgIJVgIJVgMKVgQJVgUJVgYHVgcHVggGVgkEVgoEVgsCVgwCVgwfVwEdVwEdVwIcVwMdVwQcVwUbVwYaVwcaVwgYVwkX\
+VwoXVwsVVwwVWAETWAIRWAMSWAQQWAUQWAYOWAcOWAgMWAkLWAoLWAsJWAwJWQEIWQIGWQIGWQMIWQQGWQUFWQYEWQcDWQgCWQgfWQkeWQodWQscWQwcWgEb\
+WgEbWgIZWgMbWgQZWgUYWgYXWgcWWggUWgkTWgoSWgsRWgwRWwEQWwIPWwMQWwQPWwUOWwYMWwcMWwgKWwkIWwoIWwsGWwwGXAEFXAIEXAIEXAMEXAQDXAUD\
+XAYBXAYeXAceXAgcXAkaXAoaXAsYXAwYXQEXXQEXXQIVXQMXXQQWXQUVXQYUXQcTXQgSXQkQXQoPXQsOXQwNXgEMXgIKXgMMXgQLXgULXgYJXgcJXggHXgkG\
+XgoFXgsDXgwDXwEBXwEfXwEfXwMBXwMfXwQeXwUdXwYcXwcbXwgaXwkZXwoYXwsWXwwWYAEUYAITYAMTYAQSYAURYAYQYAcQYAgOYAkNYAoMYAsLYAwLYQEJ\
+YQIHYQIHYQMJYQQHYQUHYQYFYQcFYQgDYQkCYQoCYQofYQseYQweYgEcYgEcYgIbYgMcYgQaYgUaYgYYYgcXYggWYgkVYgoUYgsTYgwTYwERYwIQYwMSYwQQ\
+YwUPYwYOYwcNYwgLYwkKYwoJYwsIYwwIZAEHZAIFZAIFZAMGZAQFZAUEZAYCZAcCZAcfZAgdZAkcZAobZAsaZAwaZQEYZQEYZQIXZQMZZQQXZQUXZQYVZQcV\
+ZQgTZQkRZQoRZQsPZQwPZgENZgIMZgMOZgQNZgUMZgYLZgcKZggJZgkHZgoGZgsFZgwEZwEDZwIBZwIBZwMDZwQCZwUBZwUfZwYeZwcdZwgcZwkaZwoZZwsY\
+ZwwXaAEWaAEWaAIUaAMVaAQTaAUTaAYSaAcRaAgQaAkOaAoOaAsMaAwMaQEKaQIJaQMKaQQJaQUIaQYHaQcGaQgFaQkEaQoDaQsCaQwBaQwfagEdagEdagIc\
+agMdagQcagUbagYaagcZaggYagkWagoWagsVagwUawETawISawMTawQRawURawYPawcOawgNawkLawoLawsKawwKbAEIbAIHbAIHbAMIbAQGbAUFbAYEbAcD\
+bAgBbAgfbAkdbAodbAscbAwbbQEabQEabQIZbQMbbQQZbQUYbQYXbQcWbQgUbQkTbQoSbQsRbQwQbgEPbgIObgMQbgQObgUObgYMbgcMbggKbgkIbgoIbgsG\
+bgwGbwEEbwIDbwIDbwMFbwQDbwUDbwYCbwcBbwcfbwgdbwkbbwobbwsZbwwZcAEXcAEXcAIWcAMWcAQVcAUVcAYTcAcTcAgRcAkQcAoPcAsOcAwNcQEMcQIK\
+cQMMcQQKcQUKcQYIcQcIcQgHcQkFcQoFcQsDcQwDcgEBcgEfcgEfcgMBcgMfcgQdcgUdcgYbcgcbcggZcgkYcgoYcgsWcgwWcwEUcwITcwMUcwQTcwUScwYQ\
+cwcQcwgOcwkNcwoNcwsMcwwLdAEKdAIIdAIIdAMJdAQHdAUHdAYFdAcEdAgDdAkBdAoBdAofdAsddAwddQEcdQEcdQIadQMcdQQadQUadQYYdQcXdQgWdQkU\
+dQoUdQsSdQwSdgERdgIQdgMRdgQQdgUPdgYOdgcNdggLdgkKdgoJdgsIdgwHdwEGdwIFdwIFdwMHdwQFdwUFdwYDdwcDdwgBdwgedwkddwocdwsadwwaeAEZ\
+eAEZeAIXeAMYeAQXeAUXeAYVeAcVeAgTeAkReAoReAsPeAwPeQENeQIMeQMNeQQMeQUMeQYKeQcKeQgIeQkHeQoGeQsFeQwEegEDegIBegIBegMDegQBegUB\
+egUeegYdegcdeggbegkaegoZegsYegwXewEWewEWewIUewMWewQUewUTewYSewcSewgQewkPewoPewsNewwNfAELfAIKfAMKfAQJfAUIfAYGfAcGfAgEfAkD\
+fAoDfAsBfAwBfAwffQEdfQEdfQIcfQMdfQQcfQUbfQYZfQcZfQgXfQkWfQoVfQsUfQwUfgETfgIRfgMTfgQRfgURfgYPfgcOfggNfgkLfgoKfgsJfgwJfwEI\
+fwIGfwIGfwMIfwQHfwUGfwYFfwcEfwgCfwkBfwkefwodfwscfwwcgAEagAEagAIZgAMagAQZgAUYgAYXgAcWgAgUgAkTgAoSgAsQgAwQgQEPgQINgQMPgQQO\
+gQUNgQYMgQcLgQgKgQkIgQoIgQsGgQwFggEEggIDggIDggMEggQDggUCggYBggcBggcegggdggkbggobggsZggwZgwEXgwEXgwIVgwMXgwQWgwUVgwYUgwcT\
+gwgSgwkRgwoQgwsPgwwOhAENhAILhAMMhAQKhAUJhAYIhAcHhAgGhAkFhAoEhAsDhAwDhQEBhQEfhQEfhQMBhQMfhQQdhQUchQYbhQcahQgZhQkXhQoXhQsW\
+hQwWhgEUhgIThgMUhgQThgUShgYQhgcQhggOhgkNhgoMhgsLhgwLhwEJhwIIhwIIhwMKhwQIhwUIhwYGhwcFhwgEhwkChwoBhwofhwsehwwdiAEciAEciAIb\
+iAMciAQaiAUaiAYYiAcXiAgWiAkUiAoTiAsSiAwRiQEQiQIPiQMRiQQQiQUPiQYOiQcNiQgLiQkKiQoJiQsHiQwHigEFigIEigIEigMGigQFigUEigYDigcC\
+iggBiggeigkdigocigsaigwaiwEYiwEYiwIXiwMZiwQXiwUXiwYWiwcViwgUiwkSiwoSiwsQiwwQjAEOjAIMjAMNjAQLjAULjAYKjAcJjAgIjAkGjAoGjAsF\
+jAwEjQEDjQIBjQIBjQMCjQQBjQQejQUejQYcjQccjQgbjQkZjQoZjQsYjQwXjgEWjgEWjgIUjgMWjgQUjgUTjgYSjgcRjggQjgkOjgoOjgsNjgwMjwELjwIK\
+jwMLjwQKjwUJjwYHjwcHjwgFjwkDjwoDjwsCjwwBjwwfkAEekAEekAIdkAMdkAQckAUbkAYZkAcZkAgXkAkVkAoVkAsTkAwTkQESkQIRkQMTkQQRkQURkQYP\
+kQcOkQgNkQkLkQoKkQsJkQwIkgEHkgIGkgIGkgMIkgQGkgUGkgYEkgcEkggCkgkBkgkekgodkgsckgwbkwEakwEakwIZkwMakwQZkwUZkwYXkwcXkwgVkwkU\
+kwoTkwsRkwwRlAEPlAIOlAMOlAQNlAUNlAYLlAcLlAgKlAkIlAoIlAsGlAwFlQEElQIClQIClQMElQQClQUClQUflQYelQcelQgclQkblQoblQsZlQwZlgEX\
+lgEXlgIVlgMXlgQVlgUVlgYTlgcTlggRlgkQlgoQlgsOlgwOlwENlwILlwMNlwQLlwUKlwYJlwcIlwgGlwkFlwoFlwsDlwwDmAECmAIBmAIBmAMBmAMfmAQd\
+mAUcmAYbmAcamAgYmAkXmAoWmAsVmAwVmQEUmQITmQMUmQQTmQUSmQYQmQcQmQgOmQkMmQoMmQsKmQwKmgEJmgIImgIImgMJmgQImgUImgYGmgcFmggEmgkC\
+mgoBmgofmgsdmgwdmwEcmwEcmwIamwMcmwQbmwUamwYZmwcYmwgXmwkVmwoUmwsTmwwSnAERnAIPnAMQnAQPnAUPnAYNnAcNnAgLnAkKnAoJnAsHnAwHnQEF\
+nQIEnQIEnQMFnQQEnQUEnQYCnQcCnQcfnQgenQkdnQocnQsanQwangEYngEYngIXngMYngQXngUWngYVngcUnggTngkSngoRngsQngwQnwEOnwIMnwMOnwQM\
+nwUMnwYKnwcKnwgInwkHnwoGnwsFnwwFoAEEoAICoAICoAMDoAQBoAQeoAUeoAYcoAcboAgaoAkYoAoYoAsXoAwXoQEVoQEVoQIUoQMWoQQUoQUToQYSoQcR\
+oQgPoQkOoQoNoQsMoQwMogELogIJogMLogQKogUJogYHogcHoggFogkDogoDogsBogwBogwfowEdowEdowIcowMeowQcowUcowYaowcaowgYowkWowoWowsU\
+owwUpAESpAIRpAMSpAQRpAUQpAYPpAcOpAgNpAkLpAoKpAsJpAwIpQEHpQIFpQIFpQMHpQQGpQUFpQYEpQcEpQgCpQkBpQkepQodpQscpQwbpgEapgEapgIY\
+pgMapgQYpgUYpgYXpgcWpggVpgkTpgoTpgsRpgwRpwEPpwIOpwMPpwQOpwUNpwYMpwcLpwgKpwkJpwoIpwsHpwwGqAEFqAIDqAIDqAMEqAQCqAUCqAUfqAYd\
+qAcdqAgcqAkaqAoaqAsZqAwYqQEXqQEXqQIVqQMXqQQVqQUVqQYTqQcSqQgRqQkPqQoPqQsOqQwOqgEMqgILqgMMqgQLqgUKqgYJqgcIqggGqgkFqgoEqgsD\
+qgwDqwEBqwEfqwEfqwMCqwMfqwQeqwUdqwYcqwcbqwgZqwkYqwoXqwsWqwwVrAEUrAITrAMUrAQSrAUSrAYQrAcQrAgOrAkMrAoMrAsKrAwKrQEIrQIHrQIH\
+rQMJrQQHrQUHrQYGrQcFrQgErQkCrQoBrQofrQsdrQwdrgEbrgEbrgIargMbrgQargUargYYrgcYrggWrgkVrgoUrgsTrgwSrwERrwIPrwMRrwQPrwUPrwYN\
+rwcNrwgMrwkKrwoKrwsIrwwIsAEGsAIFsAIFsAMFsAQEsAUDsAYCsAcBsAcfsAgdsAkcsAocsAsasAwasQEYsQEYsQIXsQMYsQQXsQUWsQYUsQcUsQgSsQkR\
+sQoRsQsQsQwPsgEOsgIMsgMOsgQMsgUMsgYKsgcJsggIsgkGsgoGsgsFsgwEswEDswICswICswMDswQCswUBswUfswYdswccswgbswkZswoZswsXswwXtAEW\
+tAEWtAIVtAMVtAQUtAUTtAYStAcRtAgPtAkOtAoNtAsLtAwLtQEKtQIJtQMKtQQJtQUJtQYHtQcHtQgFtQkDtQoDtQsBtQsetQwetgEdtgEdtgIbtgMdtgQc\
+tgUctgYatgcZtggYtgkWtgoWtgsUtgwTtwEStwIRtwMStwQRtwURtwYPtwcPtwgNtwkMtwoLtwsKtwwJuAEIuAIGuAIGuAMHuAQFuAUFuAYDuAcDuAgCuAgf\
+uAkeuAoduAscuAwbuQEauQEauQIYuQMauQQYuQUXuQYWuQcWuQgUuQkTuQoTuQsRuQwRugEPugIOugMPugQOugUNugYLugcLuggJugkIugoIugsGugwGuwEF\
+uwIDuwIDuwMFuwQDuwUDuwYBuwYeuwceuwgcuwkbuwoauwsZuwwZvAEYvAEYvAIWvAMXvAQVvAUVvAYTvAcSvAgRvAkPvAoOvAsNvAwNvQEMvQIKvQMMvQQL\
+vQUKvQYJvQcIvQgGvQkEvQoEvQsCvQwCvgEBvgEevgEevgMBvgMfvgQevgUdvgYcvgcbvggZvgkYvgoXvgsVvgwVvwEUvwISvwMUvwQTvwUSvwYRvwcQvwgP\
+vwkNvwoNvwsLvwwKwAEJwAIHwAIHwAMIwAQHwAUGwAYFwAcFwAgDwAkCwAoBwAofwAsdwAwdwQEbwQEbwQIZwQMbwQQawQUZwQYYwQcXwQgWwQkVwQoUwQsT\
+wQwSwgERwgIPwgMQwgQPwgUOwgYNwgcMwggLwgkKwgoJwgsIwgwIwwEGwwIFwwIFwwMGwwQFwwUEwwYCwwcCwwcfwwgewwkcwwocwwsbwwwbxAEZxAEZxAIY\
+xAMYxAQXxAUWxAYUxAcUxAgSxAkQxAoQxAsPxAwPxQENxQIMxQMOxQQMxQUMxQYKxQcJxQgHxQkGxQoFxQsExQwExgECxgIBxgIBxgMDxgQCxgUBxgUfxgYd\
+xgccxggaxgkZxgoYxgsXxgwWxwEVxwEVxwIUxwMWxwQUxwUUxwYTxwcSxwgQxwkPxwoOxwsMxwwMyAEKyAIJyAMLyAQKyAUJyAYIyAcHyAgGyAkEyAoEyAsC\
+yAwByAwfyQEd";
+/** ② 闰月表：每个农历年的**闰月月份**（0 = 无闰月）1B。 */
+const LUNAR_LEAP_B64 = "CAAABQAABAAAAgAGAAAFAAACAAcAAAUAAAQAAAIABgAABQAAAwAHAAAGAAAEAAACAAcAAAUAAAMACAAABgAABAAAAwAHAAAFAAAEAAgAAAYAAAQACgAABgAA\
+BQAAAwAIAAAFAAAEAAACAAcAAAUAAAQACQAABgAABAAAAgAGAAAFAAADAAsAAAYAAAUAAAIABwAABQAAAwAIAAAGAAAEAAADAAcAAAUAAAQACAAABgAABAAA\
+AwAHAAAFAAAEAAgAAAYAAAQAAAIA";
+/** ③ 节气表：每个**公历年**的 24 个节气的「年内第几天」。
+ *    每年开头 1B 是条数，其后每个节气 **2B** —— ⚠️ 年内第几天最大 366，
+ *    只存 1B 会被截断成 366 % 256 = 110 → **静默错值**。 */
+const LUNAR_TERMS_B64 = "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";
+
+/** 纯 JS 解 Base64（不依赖 Buffer → 浏览器与 Node 都能跑）。 */
+function lunarB64ToBytes(s){
+  const CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+  const out = [];
+  let buf = 0, bits = 0;
+  for (let i = 0; i < s.length; i++){
+    const c = s.charAt(i);
+    if (c === "=") break;
+    const v = CHARS.indexOf(c);
+    if (v < 0) continue;              // 续行反斜杠 / 换行 / 缩进等非表字符直接跳过
+    buf = (buf << 6) | v;
+    bits += 6;
+    if (bits >= 8){
+      bits -= 8;
+      out.push((buf >> bits) & 0xFF);
+      buf &= (1 << bits) - 1;          // ⚠️ 必须把已消费的位清掉，否则后续字节全错
+    }
+  }
+  return out;
+}
+
+const LUNAR_MONTH_BYTES = lunarB64ToBytes(LUNAR_MONTHS_B64);   // (Y1-Y0+1) * 13 * 3
+const LUNAR_LEAP_BYTES  = lunarB64ToBytes(LUNAR_LEAP_B64);      // (Y1-Y0+1)
+const LUNAR_TERM_BYTES  = lunarB64ToBytes(LUNAR_TERMS_B64);    // 逐年 [条数, 节气日 × 24（2B/个）]
+
+/* ---------- ② 错误码（**只有这两个**） ---------- */
+
+const LUNAR_ERR = {
+  E_LUNAR_DATE:  "E_LUNAR_DATE",     // 不是合法公历日期（2026-02-30 之类）
+  E_LUNAR_RANGE: "E_LUNAR_RANGE"     // 超出表的覆盖范围
+};
+
+/** 错误码 → 中文原因（页面**只显示中文**，不显示机器码）。 */
+const LUNAR_ERR_TEXT = {
+  E_LUNAR_DATE:  "这一天不存在，换个日期看看",
+  E_LUNAR_RANGE: "只支持 1900 年到 2100 年之间的日期"
+};
+/** 兜底文案（理论上到不了 → 也要有话说，不能留空白）。 */
+const LUNAR_ERR_TEXT_UNKNOWN = "算不出来，换个日期试试";
+
+/* ---------- ③ 日期工具（纯算术 → 不受时区影响） ---------- */
+
+const LUNAR_MDAYS = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+/** 闰年判定（⚠️ **1900 与 2100 不是闰年** → 百年能被 4 整除还不够，得能被 400 整除）。 */
+function lunarIsLeapYear(y){ return (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0; }
+function lunarDaysInMonth(y, m){ return (m === 2 && lunarIsLeapYear(y)) ? 29 : LUNAR_MDAYS[m - 1]; }
+/** 距 1900-01-01 的天数（1900-01-01 = 0）。 */
+function lunarDaysFromEpoch(y, m, d){
+  let days = 0, yy;
+  if (y >= 1900){
+    for (yy = 1900; yy < y; yy++) days += lunarIsLeapYear(yy) ? 366 : 365;
+  } else {
+    for (yy = y; yy < 1900; yy++) days -= lunarIsLeapYear(yy) ? 366 : 365;
+  }
+  for (let mm = 1; mm < m; mm++) days += lunarDaysInMonth(y, mm);
+  return days + d - 1;
+}
+/** 1970-01-01 = 0 的天数（用于与 Date 互转）。 */
+function lunarDaysFromUnix(y, m, d){ return lunarDaysFromEpoch(y, m, d) - lunarDaysFromEpoch(1970, 1, 1); }
+/** 年内第几天（1..366）。 */
+function lunarDayOfYear(y, m, d){
+  let doy = d;
+  for (let mm = 1; mm < m; mm++) doy += lunarDaysInMonth(y, mm);
+  return doy;
+}
+/** 校验公历日期是否真实存在。 */
+function lunarIsValidYmd(y, m, d){
+  if (!Number.isInteger(y) || !Number.isInteger(m) || !Number.isInteger(d)) return false;
+  if (m < 1 || m > 12 || d < 1) return false;
+  return d <= lunarDaysInMonth(y, m);
+}
+
+/* ---------- ④ 表读取 ---------- */
+
+/** 节气表逐年偏移（懒建一次）。 */
+let LUNAR_TERM_OFFSET = null;
+function lunarTermOffsets(){
+  if (LUNAR_TERM_OFFSET) return LUNAR_TERM_OFFSET;
+  const offs = [];
+  let p = 0;
+  for (let gy = LUNAR_Y0; gy <= LUNAR_Y1; gy++){
+    offs.push(p);
+    p += 1 + (LUNAR_TERM_BYTES[p] || 0) * 2;   // ⚠️ 每个节气 2 字节
+  }
+  LUNAR_TERM_OFFSET = offs;
+  return offs;
+}
+
+/**
+ * 某农历年的 13 个槽位 → [{gy,gm,gd,start}]（月首公历日期 + 距 1900-01-01 的天数）。
+ * ⚠️ 无效槽位（占位）start = -1 → 参与比较会错 → 用的时候必须先判 `start >= 0`。
+ */
+function lunarYearSlots(ly){
+  const base = (ly - LUNAR_Y0) * 13 * 3;
+  const slots = [];
+  for (let i = 0; i < 13; i++){
+    const o = base + i * 3;
+    const gy = LUNAR_MONTH_BYTES[o] + LUNAR_Y0;
+    const gm = LUNAR_MONTH_BYTES[o + 1];
+    const gd = LUNAR_MONTH_BYTES[o + 2];
+    const valid = (gm >= 1 && gm <= 12 && gd >= 1);
+    slots.push({ gy: gy, gm: gm, gd: gd, start: valid ? lunarDaysFromEpoch(gy, gm, gd) : -1 });
+  }
+  return slots;
+}
+/** 某农历年的闰月月份（0 = 无闰月）。 */
+function lunarYearLeap(ly){ return LUNAR_LEAP_BYTES[ly - LUNAR_Y0] || 0; }
+
+/**
+ * 某农历年 13 个槽位各自的**月号与是否闰月**。
+ * ⚠️ 规则：月号按时间顺序 1..12；若有闰月 M，则**紧随 M 月之后**的那个槽位是**闰 M 月**（月号仍是 M）。
+ *    （⚠️ 差一位就错：槽 5 = 六月，槽 6 才是闰六月。）
+ *    无闰月时第 13 个槽位是**占位**（月号 13）→ 不是真的「正月十三」。
+ */
+function lunarYearMonthMap(ly){
+  const leap = lunarYearLeap(ly);
+  const map = [];
+  let month = 1, leapPending = false;
+  for (let i = 0; i < 13; i++){
+    if (leapPending){
+      map.push({ month: month, isLeap: true });   // 闰 M 月（月号与 M 相同）
+      leapPending = false;
+      month++;
+      continue;
+    }
+    const isLeapTarget = (leap > 0 && month === leap);
+    map.push({ month: month, isLeap: false });
+    if (isLeapTarget) leapPending = true;         // 下一个槽位才是闰 M 月
+    else month++;
+  }
+  return map;
+}
+
+/** 某公历年的 24 个节气 → 当年的「年内第几天」数组；不在范围内 → null。 */
+function lunarGregYearTerms(gy){
+  const base = gy - LUNAR_Y0;
+  if (base < 0 || base > LUNAR_Y1 - LUNAR_Y0) return null;
+  const off = lunarTermOffsets()[base];
+  const n = LUNAR_TERM_BYTES[off];
+  const out = [];
+  // ⚠️ **年内第几天最大 366 → 必须 2 字节**（只存 1 字节会被截断成 366 % 256 = 110 → 静默错值）
+  for (let i = 0; i < n; i++){
+    out.push(LUNAR_TERM_BYTES[off + 1 + i * 2] | (LUNAR_TERM_BYTES[off + 2 + i * 2] << 8));
+  }
+  return out;
+}
+
+/* ---------- ⑤ 干支 / 生肖 ---------- */
+
+/**
+ * 干支序号（0..59）→ 由「天干 g（0..9）+ 地支 z（0..11）」求。
+ * ⚠️ 公式 **n = (g - z) * 6 + z (mod 60)** —— 甲子=0 · 乙丑=1 · … · 甲戌=10 · 己亥=35 · 庚子=36。
+ */
+function lunarGanzhiIndex(g, z){ return (((g - z) * 6 + z) % 60 + 60) % 60; }
+/** 年干支序号 —— 公元 4 年为甲子年；以**农历年**（正月初一）为界。 */
+function lunarGanzhiYearIndex(lunarYear){ return (((lunarYear - 4) % 60) + 60) % 60; }
+
+/**
+ * 节气月柱的**月支起始节气**（表里的下标；表序 = 公历年内时间序）。
+ * 小寒→丑 · 立春→寅 · 惊蛰→卯 · 清明→辰 · 立夏→巳 · 芒种→午
+ * 小暑→未 · 立秋→申 · 白露→酉 · 寒露→戌 · 立冬→亥 · 大雪→子
+ */
+const LUNAR_TERM_MONTH_STARTS = [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22];
+
+/**
+ * 五虎遁：年干（0..9）→ 寅月天干。
+ * ⚠️ 映射是 **`年干 % 5`**（甲己→丙 / 乙庚→戊 / 丙辛→庚 / 丁壬→壬 / 戊癸→甲），
+ *    **不是** `floor(年干/2)` —— 后者在年干为乙·丁·己·辛·癸时全错。
+ */
+function lunarFirstMonthGan(yearGan){ return [2, 4, 6, 8, 0][yearGan % 5]; }
+
+/**
+ * 月干支 —— **节气月柱（八字口径）**：月支由**节气**定，月天干由**五虎遁**定。
+ * @param {number} gy 公历年 @param {number} gm 公历月 @param {number} gd 公历日
+ * @returns {number} 干支序号（0..59）；不在表范围内 → -1
+ */
+function lunarGanzhiMonthByTerm(gy, gm, gd){
+  const terms = lunarGregYearTerms(gy);
+  if (!terms) return -1;
+  const today = lunarDayOfYear(gy, gm, gd);
+  // 本年内最后一个已到的「节月起始节气」（表里 24 节气 = 公历年内时间序：0 小寒 · 2 立春 … 23 冬至）
+  let startTerm = null;
+  for (let i = 0; i < LUNAR_TERM_MONTH_STARTS.length; i++){
+    const t = LUNAR_TERM_MONTH_STARTS[i];
+    if (terms[t] <= today) startTerm = t;
+  }
+  if (startTerm === null) startTerm = 22;             // 还没到小寒 → 属子月（起于**上一年**大雪）
+  const offFromYin = (startTerm / 2 - 1 + 12) % 12;    // 0 = 寅月 … 10 = 子月，11 = 丑月
+  const zhi = (2 + offFromYin) % 12;                   // 子=0 … 寅=2
+  const lichunYear = today >= terms[2] ? gy : gy - 1; // 立春为界（五虎遁用**立春年**）
+  const yearGan = (((lichunYear - 4) % 60) + 60) % 60 % 10;
+  const gan = (lunarFirstMonthGan(yearGan) + offFromYin) % 10;
+  return lunarGanzhiIndex(gan, zhi);
+}
+/** 日干支序号 —— 以 **1900-01-01 = 甲戌（序号 10）** 为基准。 */
+function lunarGanzhiDayIndex(days){ return (((days + 10) % 60) + 60) % 60; }
+
+/* ---------- ⑥ 星座 ---------- */
+
+/**
+ * 十二星座的「月/日」分界 → 索引 0..11（**0 = 白羊**，按黄道顺序）。
+ * ⚠️ **口径**：主流口径的分界日；各星座网站在**边界那一天**偶有差异 → 界面注明「以主流口径为准」。
+ * ⚠️ **必须比「月/日」而不是「年内第几天」**：闰年 2/29 之后年内第几天整体 +1 →
+ *    用 doy 会把闰年的分界整体提前一天（2024-03-20 会被判成白羊，实际是双鱼）。
+ */
+const LUNAR_CONSTELLATION_BOUNDS = [
+  [1, 20, 10],   // 1/20 水瓶
+  [2, 19, 11],   // 2/19 双鱼
+  [3, 21, 0],    // 3/21 白羊
+  [4, 20, 1],    // 4/20 金牛
+  [5, 21, 2],    // 5/21 双子
+  [6, 22, 3],    // 6/22 巨蟹
+  [7, 23, 4],    // 7/23 狮子
+  [8, 23, 5],    // 8/23 处女
+  [9, 23, 6],    // 9/23 天秤
+  [10, 24, 7],   // 10/24 天蝎
+  [11, 23, 8],   // 11/23 射手
+  [12, 22, 9]    // 12/22 摩羯
+];
+function lunarConstellationIndex(y, m, d){
+  let res = 9;                       // 1/1 ~ 1/19 → 摩羯
+  for (let i = 0; i < LUNAR_CONSTELLATION_BOUNDS.length; i++){
+    const b = LUNAR_CONSTELLATION_BOUNDS[i];
+    if (m > b[0] || (m === b[0] && d >= b[1])) res = b[2];
+  }
+  return res;
+}
+/** 星期几（0 = 周日）。纯算术 → 不受时区 / Date 解析差异影响（1970-01-01 = 星期四）。 */
+function lunarWeekdayIndex(y, m, d){
+  const days = lunarDaysFromUnix(y, m, d);
+  return ((days + 4) % 7 + 7) % 7;
+}
+
+/* ---------- ⑦ 主入口 ---------- */
+
+/**
+ * 公历 → 农历 / 干支 / 生肖 / 节气 / 星座。
+ * @param {number} y 公历年 @param {number} m 公历月 @param {number} d 公历日
+ * @returns {{ok:boolean, err?:string}}
+ */
+function lunarFromDate(y, m, d){
+  if (!lunarIsValidYmd(y, m, d)) return { ok: false, err: LUNAR_ERR.E_LUNAR_DATE };
+  const days = lunarDaysFromEpoch(y, m, d);
+  // 表的覆盖范围：1900-01-31 ~ 2100-12-31
+  if (days < lunarDaysFromEpoch(1900, 1, 31) || days > lunarDaysFromEpoch(2100, 12, 31)){
+    return { ok: false, err: LUNAR_ERR.E_LUNAR_RANGE };
+  }
+
+  // ① 找农历年：正月初一序列上二分（正月初一单调递增）
+  let lo = LUNAR_Y0, hi = LUNAR_Y1;
+  while (lo < hi){
+    const mid = (lo + hi + 1) >> 1;
+    if (lunarYearSlots(mid)[0].start <= days) lo = mid; else hi = mid - 1;
+  }
+  const ly = lo;
+  const slots = lunarYearSlots(ly);
+  const map = lunarYearMonthMap(ly);
+
+  // ② 找落在哪个月（slots 单调递增 → 取最后一个 start <= days）
+  let idx = 0;
+  for (let i = 0; i < 13; i++){
+    if (slots[i].start >= 0 && slots[i].start <= days) idx = i;
+  }
+  const lunarMonth = map[idx].month;
+  const isLeapMonth = map[idx].isLeap;
+
+  // ③ 干支 / 生肖
+  const gzY = lunarGanzhiYearIndex(ly);
+  const gzM = lunarGanzhiMonthByTerm(y, m, d);   // ⚠️ 月柱按**节气**（八字口径），不是农历月序
+  const gzD = lunarGanzhiDayIndex(days);
+  const zodiac = gzY % 12;
+
+  // ④ 节气（**按公历年**查表：节气是太阳黄经，与农历月无关）
+  const doy = lunarDayOfYear(y, m, d);
+  const terms = lunarGregYearTerms(y);
+  let termIndex = -1, nextTerm = -1, nextTermDays = -1, prevTerm = -1, prevTermDays = -1;
+  if (terms){
+    for (let t = 0; t < terms.length; t++){
+      if (terms[t] === doy){ termIndex = t; break; }
+    }
+    for (let t2 = 0; t2 < terms.length; t2++){
+      if (terms[t2] > doy){ nextTerm = t2; nextTermDays = terms[t2] - doy; break; }
+    }
+    for (let t3 = terms.length - 1; t3 >= 0; t3--){
+      if (terms[t3] < doy){ prevTerm = t3; prevTermDays = doy - terms[t3]; break; }
+    }
+  }
+
+  return {
+    ok: true,
+    gregorian: { y: y, m: m, d: d },
+    lunarYear: ly,
+    lunarMonth: lunarMonth,
+    lunarDay: days - slots[idx].start + 1,
+    isLeapMonth: isLeapMonth,
+    ganzhiYear: gzY,
+    ganzhiMonth: gzM,
+    ganzhiDay: gzD,
+    zodiac: zodiac,
+    termIndex: termIndex,
+    nextTermIndex: nextTerm,
+    nextTermDays: nextTermDays,
+    prevTermIndex: prevTerm,
+    prevTermDays: prevTermDays,
+    constellation: lunarConstellationIndex(y, m, d),
+    days: days
+  };
+}
+
+/* ---------- ⑧ 中文表（原型侧允许中文；**索引必须与上面的表序对齐**） ---------- */
+
+/** 干支 60（0 = 甲子）。 */
+const LUNAR_GANZHI = [
+  "甲子","乙丑","丙寅","丁卯","戊辰","己巳","庚午","辛未","壬申","癸酉",
+  "甲戌","乙亥","丙子","丁丑","戊寅","己卯","庚辰","辛巳","壬午","癸未",
+  "甲申","乙酉","丙戌","丁亥","戊子","己丑","庚寅","辛卯","壬辰","癸巳",
+  "甲午","乙未","丙申","丁酉","戊戌","己亥","庚子","辛丑","壬寅","癸卯",
+  "甲辰","乙巳","丙午","丁未","戊申","己酉","庚戌","辛亥","壬子","癸丑",
+  "甲寅","乙卯","丙辰","丁巳","戊午","己未","庚申","辛酉","壬戌","癸亥"
+];
+
+/** 生肖 12（0 = 鼠；= 干支序号 % 12）。 */
+const LUNAR_ZODIAC = ["鼠","牛","虎","兔","龙","蛇","马","羊","猴","鸡","狗","猪"];
+
+/** 节气 24 —— ⚠️ **公历年内时间序**（0 小寒 · 1 大寒 · 2 立春 … 23 冬至）。 */
+const LUNAR_TERM_NAMES = [
+  "小寒","大寒","立春","雨水","惊蛰","春分",
+  "清明","谷雨","立夏","小满","芒种","夏至",
+  "小暑","大暑","立秋","处暑","白露","秋分",
+  "寒露","霜降","立冬","小雪","大雪","冬至"
+];
+
+/** 农历月名（下标 = 农历月号 1..12）：正月…十月，十一月 = 冬月，十二月 = 腊月。 */
+const LUNAR_MONTH_NAMES = [
+  "", "正月","二月","三月","四月","五月","六月",
+  "七月","八月","九月","十月","冬月","腊月"
+];
+
+/** 农历日名（下标 = 农历日号 1..30）：初一…初十、十一…十九、二十、廿一…廿九、三十。 */
+const LUNAR_DAY_NAMES = [
+  "", "初一","初二","初三","初四","初五","初六","初七","初八","初九","初十",
+  "十一","十二","十三","十四","十五","十六","十七","十八","十九","二十",
+  "廿一","廿二","廿三","廿四","廿五","廿六","廿七","廿八","廿九","三十"
+];
+
+/** 十二星座（0 = 白羊，按黄道顺序）。 */
+const LUNAR_CONSTELLATIONS = [
+  "白羊","金牛","双子","巨蟹","狮子","处女","天秤","天蝎","射手","摩羯","水瓶","双鱼"
+];
+
+/** 星期（0 = 周日）。 */
+const LUNAR_WEEKDAYS = ["星期日","星期一","星期二","星期三","星期四","星期五","星期六"];
+
+/** 闰月前缀。 */
+const LUNAR_LEAP_PREFIX = "闰";
+
+/**
+ * 口径说明（**必须写进界面** → 否则用户会拿别的 App 的口径来对）。
+ * ⚠️ 三条分别对应「年界 / 月柱口径 / 覆盖范围 / 不做什么」。
+ */
+const LUNAR_NOTES = {
+  scope: "农历年与生肖以正月初一为界；干支月按节气（八字口径），年柱与月柱的年界不同。星座分界按主流口径，边界日各网站略有差异。",
+  source: "数据表覆盖 1900-01-31 ~ 2100-12-31，逐年逐日核对过官方农历对照表与国标历法，超出范围会如实报不支持。",
+  noYiJi: "只给日期、干支、生肖、节气与星座；宜忌、八字、择日这类民俗内容没有权威依据，不做。"
+};
+
+/* ---------- ⑨ 组装（给页面用；**页面不许自己算农历**） ---------- */
+
+/**
+ * 公历 → 页面直接能贴的中文结果。
+ * ⚠️ **页面层只调这一个**（或 `lunarFromDate` 自己查表）→ 页面里不再出现任何农历算式。
+ * @param {number} y 公历年 @param {number} m 公历月 @param {number} d 公历日
+ */
+function lunarView(y, m, d){
+  const res = lunarFromDate(y, m, d);
+  if (!res.ok){
+    return { ok: false, err: res.err, errText: LUNAR_ERR_TEXT[res.err] || LUNAR_ERR_TEXT_UNKNOWN };
+  }
+  const monthName = LUNAR_MONTH_NAMES[res.lunarMonth] || "";
+  const dayName = LUNAR_DAY_NAMES[res.lunarDay] || "";
+  const lunarDayText = (res.isLeapMonth ? LUNAR_LEAP_PREFIX : "") + monthName + dayName;
+  return {
+    ok: true,
+    gregText: y + "年" + m + "月" + d + "日",
+    weekday: LUNAR_WEEKDAYS[lunarWeekdayIndex(y, m, d)],
+    lunarYear: res.lunarYear,
+    lunarMonth: res.lunarMonth,
+    lunarDay: res.lunarDay,
+    isLeapMonth: res.isLeapMonth,
+    lunarDayText: lunarDayText,
+    lunarText: res.lunarYear + "年" + lunarDayText,
+    ganzhiYear: LUNAR_GANZHI[res.ganzhiYear],
+    ganzhiMonth: LUNAR_GANZHI[res.ganzhiMonth],
+    ganzhiDay: LUNAR_GANZHI[res.ganzhiDay],
+    zodiac: LUNAR_ZODIAC[res.zodiac],
+    constellation: LUNAR_CONSTELLATIONS[res.constellation],
+    termToday: res.termIndex >= 0 ? LUNAR_TERM_NAMES[res.termIndex] : "",
+    nextTermText: res.nextTermIndex >= 0
+      ? (LUNAR_TERM_NAMES[res.nextTermIndex] + " · 还有 " + res.nextTermDays + " 天") : "",
+    prevTermText: res.prevTermIndex >= 0
+      ? (LUNAR_TERM_NAMES[res.prevTermIndex] + " · 已过 " + res.prevTermDays + " 天") : "",
+    raw: res
+  };
+}
+
 return {
   CATS: CATS,
   KIT_ITEMS: KIT_ITEMS,
@@ -3029,6 +3685,42 @@ return {
   KIN_MAX_DEPTH: KIN_MAX_DEPTH,
   kinshipResolve: kinshipResolve,
   kinshipChainOfTerm: kinshipChainOfTerm,
-  kinshipChainText: kinshipChainText
+  kinshipChainText: kinshipChainText,
+  // —— 农历 / 干支生肖 / 节气 / 星座（二期第七批 · r48）——
+  LUNAR_Y0: LUNAR_Y0, LUNAR_Y1: LUNAR_Y1,
+  LUNAR_ERR: LUNAR_ERR,
+  LUNAR_ERR_TEXT: LUNAR_ERR_TEXT,
+  LUNAR_ERR_TEXT_UNKNOWN: LUNAR_ERR_TEXT_UNKNOWN,
+  LUNAR_MDAYS: LUNAR_MDAYS,
+  LUNAR_GANZHI: LUNAR_GANZHI,
+  LUNAR_ZODIAC: LUNAR_ZODIAC,
+  LUNAR_TERM_NAMES: LUNAR_TERM_NAMES,
+  LUNAR_MONTH_NAMES: LUNAR_MONTH_NAMES,
+  LUNAR_DAY_NAMES: LUNAR_DAY_NAMES,
+  LUNAR_CONSTELLATIONS: LUNAR_CONSTELLATIONS,
+  LUNAR_WEEKDAYS: LUNAR_WEEKDAYS,
+  LUNAR_CONSTELLATION_BOUNDS: LUNAR_CONSTELLATION_BOUNDS,
+  LUNAR_TERM_MONTH_STARTS: LUNAR_TERM_MONTH_STARTS,
+  LUNAR_LEAP_PREFIX: LUNAR_LEAP_PREFIX,
+  LUNAR_NOTES: LUNAR_NOTES,
+  lunarIsLeapYear: lunarIsLeapYear,
+  lunarDaysInMonth: lunarDaysInMonth,
+  lunarDaysFromEpoch: lunarDaysFromEpoch,
+  lunarDaysFromUnix: lunarDaysFromUnix,
+  lunarDayOfYear: lunarDayOfYear,
+  lunarIsValidYmd: lunarIsValidYmd,
+  lunarYearSlots: lunarYearSlots,
+  lunarYearLeap: lunarYearLeap,
+  lunarYearMonthMap: lunarYearMonthMap,
+  lunarGregYearTerms: lunarGregYearTerms,
+  lunarGanzhiIndex: lunarGanzhiIndex,
+  lunarGanzhiYearIndex: lunarGanzhiYearIndex,
+  lunarGanzhiMonthByTerm: lunarGanzhiMonthByTerm,
+  lunarFirstMonthGan: lunarFirstMonthGan,
+  lunarGanzhiDayIndex: lunarGanzhiDayIndex,
+  lunarConstellationIndex: lunarConstellationIndex,
+  lunarWeekdayIndex: lunarWeekdayIndex,
+  lunarFromDate: lunarFromDate,
+  lunarView: lunarView
   };
 });

@@ -28,7 +28,7 @@ function eq(name, got, want){
 function truthy(name, v){ if (v) pass++; else { fail++; console.log(`✗ ${name}: 期望真值，实得 ${JSON.stringify(v)}`); } }
 
 // ---- 目录表 ----
-eq("目录项 22 条（v1.0 的 10（含二维码占位）+ 二期第一批 2 + 二期第二批 2 + 二期第三批 1 + 二期第四批 6；r46 二维码由占位转上线 → 21；r47 新增亲戚关系 → 22）", K.KIT_ITEMS.length, 22);
+eq("目录项 23 条（v1.0 的 10（含二维码占位）+ 二期第一批 2 + 二期第二批 2 + 二期第三批 1 + 二期第四批 6；r46 二维码由占位转上线 → 21；r47 新增亲戚关系 → 22；r48 新增农历干支 → 23）", K.KIT_ITEMS.length, 23);
 eq("二维码已上线（r46：占位 → live）", K.findItem("qr").status, "live");
 eq("二维码目录项的分类/路由/模式", [K.findItem("qr").cat, K.findItem("qr").route, K.findItem("qr").mode], ["other", "qrcode", "qr"]);
 eq("亲戚关系已上线（r47）", K.findItem("kinship").status, "live");
@@ -43,11 +43,11 @@ eq("搜索『称呼』命中 1（亲戚关系）", K.searchItems("称呼")[0].id
 eq("搜索无命中", K.searchItems("zzzz").length, 0);
 eq("分类 calc 共 6 项", K.searchItems("", "calc").length, 6);
 eq("分类 image 共 6 项（压缩/尺寸/水印 + 证件照 2 + 拼豆 1）", K.searchItems("", "image").length, 6);
-eq("分类 other 共 2 项（二维码 + 亲戚关系）", K.searchItems("", "other").length, 2);
+eq("分类 other 共 3 项（二维码 + 亲戚关系 + 农历干支）", K.searchItems("", "other").length, 3);
 eq("推荐区 6 项", K.recommendedItems("all", 6).length, 6);
 eq("推荐区不占 planned", K.recommendedItems("all", 6).filter(i => i.status !== "live").length, 0);
 eq("每项都有关键词", K.KIT_ITEMS.filter(i => !(i.kw && i.kw.length)).length, 0);
-eq("id 唯一", new Set(K.KIT_ITEMS.map(i => i.id)).size, 22);
+eq("id 唯一", new Set(K.KIT_ITEMS.map(i => i.id)).size, 23);
 
 // ---- 单位换算（独立手算）----
 eq("1m → 100cm", K.convert(1, "length", "m", "cm"), 100);
@@ -2002,6 +2002,352 @@ truthy("兄弟姐妹的兄弟姐妹 → 算得出（含「自己」）", K.kinsh
 // —— 入参形态：数组与逗号串等价 ——
 eq("数组入参与逗号串等价", K.kinshipResolve(["f","xb","s"]).termIds, K.kinshipResolve("f,xb,s").termIds);
 eq("逗号串容许空格", K.kinshipResolve(" f , xb , s ").termIds, K.kinshipResolve("f,xb,s").termIds);
+
+// ---- 农历 / 干支生肖 / 节气 / 星座（二期第七批 · r48）----
+// ⚠️ **期望值一律独立手算 / 第三方口径**——**不抄任何一边的输出**（抄输出 = 恒真的假绿）：
+//    ① 公式类 → 本文件里现推的公式（干支序号 / 年干支 / 五虎遁 / 日干支基准）；
+//    ② 历法类 → **ICU 中国历**（`en-u-ca-chinese` = 国标 GB/T 33661-2017 的实现）的已知答案
+//       （下面 5 个样例）+ 表结构的**独立不变量**（月首递增 / 闰月唯一 / 日序连续 / 日柱连续）；
+//    ③ 分界类 → **手写常量**（12 个星座分界日 / 24 个节气名与所属月），不从实现里取。
+// ⚠️ **判据必须能区分两种实现**：每个「反例型」断言后面都写了它专治哪种错写法。
+
+// —— 独立算「年内第几天」（**不调 core 的同名函数** → 免得自证）——
+function lunarAssertDoy(y, m, d){
+  const leap = (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+  const md = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  let acc = 0;
+  for (let i = 0; i < m; i++) acc += md[i];
+  return acc + d;
+}
+/** 独立算「年内第几天落在哪个月」（1..12）。 */
+function lunarAssertMonthOfDoy(y, doy){
+  const leap = (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+  const md = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  let acc = 0;
+  for (let i = 0; i < 12; i++){
+    acc += md[i];
+    if (doy <= acc) return i + 1;
+  }
+  return -1;
+}
+/** 独立算「年内第几天 → (月, 日)」。 */
+function lunarAssertYmdOfDoy(y, doy){
+  const leap = (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+  const md = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  let acc = 0;
+  for (let i = 0; i < 12; i++){
+    if (doy <= acc + md[i]) return { m: i + 1, d: doy - acc };
+    acc += md[i];
+  }
+  return null;
+}
+
+// —— ① 目录项 ——
+eq("农历干支已上线（r48）", K.findItem("lunar").status, "live");
+eq("农历目录项的分类/路由/模式", [K.findItem("lunar").cat, K.findItem("lunar").route, K.findItem("lunar").mode], ["other", "lunar", "lunar"]);
+eq("搜索『农历』命中 1", K.searchItems("农历").length, 1);
+eq("搜索『农历』第一命中 = lunar", K.searchItems("农历")[0].id, "lunar");
+eq("搜索『生肖』命中 1", K.searchItems("生肖").length, 1);
+eq("搜索『星座』命中 1", K.searchItems("星座").length, 1);
+eq("搜索『干支』命中 1", K.searchItems("干支").length, 1);
+eq("搜索『节气』命中 1", K.searchItems("节气").length, 1);
+
+// —— ② 表的覆盖范围与错误码 ——
+eq("表的首年 = 1900", K.LUNAR_Y0, 1900);
+eq("表的末年 = 2100", K.LUNAR_Y1, 2100);
+eq("1900-01-30 → E_LUNAR_RANGE（表头前一天）", K.lunarFromDate(1900, 1, 30).err, "E_LUNAR_RANGE");
+eq("1900-01-31 → 算得出（表头当天）", K.lunarFromDate(1900, 1, 31).ok, true);
+eq("2100-12-31 → 算得出（表尾当天）", K.lunarFromDate(2100, 12, 31).ok, true);
+eq("2101-01-01 → E_LUNAR_RANGE（表尾后一天）", K.lunarFromDate(2101, 1, 1).err, "E_LUNAR_RANGE");
+eq("2026-02-30 → E_LUNAR_DATE（2 月没有 30 日）", K.lunarFromDate(2026, 2, 30).err, "E_LUNAR_DATE");
+eq("2026-13-01 → E_LUNAR_DATE（没有 13 月）", K.lunarFromDate(2026, 13, 1).err, "E_LUNAR_DATE");
+eq("2026-00-10 → E_LUNAR_DATE（没有 0 月）", K.lunarFromDate(2026, 0, 10).err, "E_LUNAR_DATE");
+eq("2026-01-00 → E_LUNAR_DATE（没有 0 日）", K.lunarFromDate(2026, 1, 0).err, "E_LUNAR_DATE");
+eq("2026-02-29 → E_LUNAR_DATE（平年 2 月没有 29 日）", K.lunarFromDate(2026, 2, 29).err, "E_LUNAR_DATE");
+eq("2024-02-29 → 算得出（闰年 2 月有 29 日）", K.lunarFromDate(2024, 2, 29).ok, true);
+eq("2024-02-30 → E_LUNAR_DATE（闰年 2 月也只有 29 天）", K.lunarFromDate(2024, 2, 30).err, "E_LUNAR_DATE");
+eq("1900-02-29 → E_LUNAR_DATE（**1900 不是闰年**：能被 100 整除、不能被 400 整除）", K.lunarFromDate(1900, 2, 29).err, "E_LUNAR_DATE");
+eq("2000-02-29 → 算得出（**2000 是闰年**：能被 400 整除）", K.lunarFromDate(2000, 2, 29).ok, true);
+eq("错误码就这 2 个", Object.keys(K.LUNAR_ERR).sort(), ["E_LUNAR_DATE", "E_LUNAR_RANGE"]);
+eq("每个错误码都有中文原因（页面不许显示机器码）", Object.keys(K.LUNAR_ERR).filter(k => !K.LUNAR_ERR_TEXT[k]).length, 0);
+eq("中文原因表就这 2 个", Object.keys(K.LUNAR_ERR_TEXT).sort(), ["E_LUNAR_DATE", "E_LUNAR_RANGE"]);
+
+// —— ③ 干支序号公式 n = (g - z) * 6 + z (mod 60) ——
+//    手推：甲子=0 · 乙丑=1 · 甲戌=10 · 己亥=35 · 庚子=36 · 癸亥=59
+eq("干支 甲子(天干0,地支0) = 0", K.lunarGanzhiIndex(0, 0), 0);
+eq("干支 乙丑(1,1) = 1", K.lunarGanzhiIndex(1, 1), 1);
+eq("干支 丙寅(2,2) = 2", K.lunarGanzhiIndex(2, 2), 2);
+eq("干支 甲戌(0,10) = 10", K.lunarGanzhiIndex(0, 10), 10);
+eq("干支 己亥(5,11) = 35", K.lunarGanzhiIndex(5, 11), 35);
+eq("干支 庚子(6,0) = 36", K.lunarGanzhiIndex(6, 0), 36);
+eq("干支 癸亥(9,11) = 59", K.lunarGanzhiIndex(9, 11), 59);
+eq("干支 60 序号 ↔ (天干 n%10, 地支 n%12) 一一对应（0..59 不重不漏）",
+   Array.from({ length: 60 }, (_, n) => K.lunarGanzhiIndex(n % 10, n % 12)),
+   Array.from({ length: 60 }, (_, n) => n));
+
+// —— ④ 年干支 = (农历年 - 4) mod 60（公元 4 年 = 甲子年）——
+//    手推：1900 = 庚子(36) · 2024 = 甲辰(40) · 2026 = 丙午(42) · 2033 = 癸丑(49) · 2100 = 庚申(56)
+eq("年干支 1900 = 庚子", [K.lunarGanzhiYearIndex(1900), K.LUNAR_GANZHI[K.lunarGanzhiYearIndex(1900)]], [36, "庚子"]);
+eq("年干支 2024 = 甲辰", [K.lunarGanzhiYearIndex(2024), K.LUNAR_GANZHI[K.lunarGanzhiYearIndex(2024)]], [40, "甲辰"]);
+eq("年干支 2026 = 丙午", [K.lunarGanzhiYearIndex(2026), K.LUNAR_GANZHI[K.lunarGanzhiYearIndex(2026)]], [42, "丙午"]);
+eq("年干支 2033 = 癸丑", [K.lunarGanzhiYearIndex(2033), K.LUNAR_GANZHI[K.lunarGanzhiYearIndex(2033)]], [49, "癸丑"]);
+eq("年干支 2100 = 庚申", [K.lunarGanzhiYearIndex(2100), K.LUNAR_GANZHI[K.lunarGanzhiYearIndex(2100)]], [56, "庚申"]);
+eq("年干支只取 0..59（1900..2100 全部落在表内）",
+   Array.from({ length: 201 }, (_, i) => K.lunarGanzhiYearIndex(1900 + i)).filter(v => v < 0 || v > 59).length, 0);
+// —— 生肖 = 干支序号 % 12 ——
+eq("生肖：2026 = 马（丙午年 → 午 → 马）", [K.lunarFromDate(2026, 10, 25).zodiac, K.LUNAR_ZODIAC[K.lunarFromDate(2026, 10, 25).zodiac]], [6, "马"]);
+eq("生肖名 12 个（0 = 鼠）", K.LUNAR_ZODIAC, ["鼠","牛","虎","兔","龙","蛇","马","羊","猴","鸡","狗","猪"]);
+
+// —— ⑤ 五虎遁：寅月天干 = [2,4,6,8,0][年干 % 5] ——
+//    口诀「甲己之年丙作首 · 乙庚之岁戊为头 · 丙辛必定寻庚起 · 丁壬壬位顺行流 · 戊癸何方发，甲寅之上好追求」
+eq("五虎遁 甲年 → 丙寅（年干 0）", K.lunarFirstMonthGan(0), 2);
+eq("五虎遁 乙年 → 戊寅（年干 1）", K.lunarFirstMonthGan(1), 4);
+eq("五虎遁 丙年 → 庚寅（年干 2）", K.lunarFirstMonthGan(2), 6);
+eq("五虎遁 丁年 → 壬寅（年干 3）", K.lunarFirstMonthGan(3), 8);
+eq("五虎遁 戊年 → 甲寅（年干 4）", K.lunarFirstMonthGan(4), 0);
+eq("五虎遁 己年 → 丙寅（年干 5，甲己同）", K.lunarFirstMonthGan(5), 2);
+eq("五虎遁 庚年 → 戊寅（年干 6，乙庚同）", K.lunarFirstMonthGan(6), 4);
+eq("五虎遁 辛年 → 庚寅（年干 7，丙辛同）", K.lunarFirstMonthGan(7), 6);
+eq("五虎遁 壬年 → 壬寅（年干 8，丁壬同）", K.lunarFirstMonthGan(8), 8);
+eq("五虎遁 癸年 → 甲寅（年干 9，戊癸同）", K.lunarFirstMonthGan(9), 0);
+// ⚠️ **专治「floor(年干/2)」那种错写法**：十个年干里**九个**与它不同
+//    （只有己年(5) 恰好相同：五虎遁 2 = floor(5/2) = 2 —— 巧合，不是通用公式）。
+eq("五虎遁 ≠ floor(年干/2)（除己年外九个年干都不同）",
+   [0, 1, 2, 3, 4, 6, 7, 8, 9].filter(g => K.lunarFirstMonthGan(g) === Math.floor(g / 2)).length, 0);
+eq("己年(5) 与 floor(5/2) 恰好相同（写明这是巧合，免得后人以为公式一样）",
+   K.lunarFirstMonthGan(5) === Math.floor(5 / 2), true);
+
+// —— ⑥ 日干支：以 1900-01-01 = 甲戌（序号 10）为基准 ——
+//    手推：距 1900-01-01 的天数 d → 序号 (d + 10) mod 60
+eq("日干支基准：1900-01-01 = 甲戌（序号 10）", K.lunarGanzhiDayIndex(0), 10);
+eq("日干支基准的名字就是甲戌", K.LUNAR_GANZHI[K.lunarGanzhiDayIndex(0)], "甲戌");
+eq("1900-01-31（表头）= 甲辰（(30+10) mod 60 = 40）",
+   [K.lunarFromDate(1900, 1, 31).ganzhiDay, K.LUNAR_GANZHI[K.lunarFromDate(1900, 1, 31).ganzhiDay]], [40, "甲辰"]);
+//    手推：1900-01-01 → 2026-10-25 共 46318 天（126 年 45990 天 + 31 个闰日 + 年内 297 天）→ (46318+10) mod 60 = 8 → 壬申
+eq("2026-10-25 的日柱 = 壬申（手推 46318 天 → 序号 8）",
+   [K.lunarFromDate(2026, 10, 25).ganzhiDay, K.LUNAR_GANZHI[K.lunarFromDate(2026, 10, 25).ganzhiDay]], [8, "壬申"]);
+
+// —— ⑦ 月柱 = 节气月柱（八字口径）——
+//    手推：2026 是丙年 → 五虎遁 → 寅月 = 庚寅（序号 26）；立春 2026 = 2 月 4 日（立春必落在 2/3–2/5）。
+eq("月柱：2026-02-04（立春当天）= 庚寅", K.lunarGanzhiMonthByTerm(2026, 2, 4), 26);
+eq("月柱地支：2026-02-03（立春前一天）= 丑", K.lunarGanzhiMonthByTerm(2026, 2, 3) % 12, 1);
+eq("月柱地支：2026-02-04（立春当天）= 寅", K.lunarGanzhiMonthByTerm(2026, 2, 4) % 12, 2);
+//    手推：2026-10-25 在寒露（10/8）之后、立冬（11/8）之前 → 戌月；丙年五虎遁 → 寅月天干庚 → 戌月天干戊 → 戊戌（序号 34）
+eq("月柱：2026-10-25 = 戊戌", [K.lunarGanzhiMonthByTerm(2026, 10, 25), K.LUNAR_GANZHI[K.lunarGanzhiMonthByTerm(2026, 10, 25)]], [34, "戊戌"]);
+
+// —— ⑧ 星座：主流口径的 12 个分界日（**手写常量**）——
+//    ⚠️ **专治「按年内第几天比」那种写法**：2024 / 2000 是闰年，2/29 之后年内第几天整体 +1
+//    → 按 doy 比的分界会整体提前一天（2024-03-20 会错判成白羊，实际是双鱼）。
+//    ⚠️ 1900 **不是闰年**（能被 100 整除、不能被 400 整除）→ 专治「以为 1900 是闰年」的写法。
+const LUNAR_CONST_EXPECT = [
+  // [月, 日, 当天星座索引, 前一天星座索引]
+  [1, 20, 10, 9],   // 1/20 水瓶（1/19 还是摩羯）
+  [2, 19, 11, 10],  // 2/19 双鱼
+  [3, 21, 0, 11],   // 3/21 白羊
+  [4, 20, 1, 0],    // 4/20 金牛
+  [5, 21, 2, 1],    // 5/21 双子
+  [6, 22, 3, 2],    // 6/22 巨蟹
+  [7, 23, 4, 3],    // 7/23 狮子
+  [8, 23, 5, 4],    // 8/23 处女
+  [9, 23, 6, 5],    // 9/23 天秤
+  [10, 24, 7, 6],   // 10/24 天蝎
+  [11, 23, 8, 7],   // 11/23 射手
+  [12, 22, 9, 8]    // 12/22 摩羯
+];
+[2024, 2000, 1900].forEach((y) => {
+  LUNAR_CONST_EXPECT.forEach(([m, d, now, prev]) => {
+    eq("星座 " + y + "-" + m + "-" + d + " = " + K.LUNAR_CONSTELLATIONS[now],
+       K.lunarConstellationIndex(y, m, d), now);
+    eq("星座 " + y + "-" + m + "-" + (d - 1) + " = " + K.LUNAR_CONSTELLATIONS[prev],
+       K.lunarConstellationIndex(y, m, d - 1), prev);
+  });
+});
+eq("星座名 12 个（0 = 白羊，按黄道顺序）", K.LUNAR_CONSTELLATIONS,
+   ["白羊","金牛","双子","巨蟹","狮子","处女","天秤","天蝎","射手","摩羯","水瓶","双鱼"]);
+eq("闰年 2024-03-20 = 双鱼（不是白羊）", K.LUNAR_CONSTELLATIONS[K.lunarConstellationIndex(2024, 3, 20)], "双鱼");
+eq("闰年 2024-03-21 = 白羊", K.LUNAR_CONSTELLATIONS[K.lunarConstellationIndex(2024, 3, 21)], "白羊");
+eq("闰年 2000-03-20 = 双鱼（不是白羊）", K.LUNAR_CONSTELLATIONS[K.lunarConstellationIndex(2000, 3, 20)], "双鱼");
+eq("平年 2026-03-20 = 双鱼", K.LUNAR_CONSTELLATIONS[K.lunarConstellationIndex(2026, 3, 20)], "双鱼");
+
+// —— ⑨ 节气：索引顺序 = **公历年内时间序**（0 小寒 … 23 冬至）——
+//    ⚠️ 「立春起」的顺序差一位就整表错位 → 名字表必须逐个写死。
+eq("节气名 24 个（0 小寒 … 23 冬至）", K.LUNAR_TERM_NAMES,
+   ["小寒","大寒","立春","雨水","惊蛰","春分","清明","谷雨","立夏","小满","芒种","夏至",
+    "小暑","大暑","立秋","处暑","白露","秋分","寒露","霜降","立冬","小雪","大雪","冬至"]);
+//    每个月两个节气（独立手写：1 月小寒大寒 · 2 月立春雨水 … 12 月大雪冬至）
+const LUNAR_TERM_MONTH = [1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11,11,12,12];
+[1901, 2026, 2100].forEach((y) => {
+  const terms = K.lunarGregYearTerms(y);
+  eq("节气 " + y + " 年 24 个", terms.length, 24);
+  eq("节气 " + y + " 年的日子都在 1..366 内", terms.filter(v => v < 1 || v > 366).length, 0);
+  truthy("节气 " + y + " 年的 24 个日子**严格递增**", terms.every((v, i) => i === 0 || v > terms[i - 1]));
+  terms.forEach((doy, idx) => {
+    eq("节气 " + y + " 年 " + K.LUNAR_TERM_NAMES[idx] + " 落在 " + LUNAR_TERM_MONTH[idx] + " 月",
+       lunarAssertMonthOfDoy(y, doy), LUNAR_TERM_MONTH[idx]);
+  });
+});
+// —— 节气接线：termIndex / 上一个 / 下一个 与表自洽（**差一位就要被抓出来**）——
+{
+  const y = 2026;
+  const terms = K.lunarGregYearTerms(y);
+  terms.forEach((doy, idx) => {
+    const ymd = lunarAssertYmdOfDoy(y, doy);
+    const r = K.lunarFromDate(y, ymd.m, ymd.d);
+    eq("2026-" + ymd.m + "-" + ymd.d + " 是节气 " + K.LUNAR_TERM_NAMES[idx], r.termIndex, idx);
+    if (idx < 23){
+      eq("2026-" + ymd.m + "-" + ymd.d + " 的下一个节气 = " + K.LUNAR_TERM_NAMES[idx + 1],
+         [r.nextTermIndex, r.nextTermDays], [idx + 1, terms[idx + 1] - terms[idx]]);
+    }
+    if (idx > 0){
+      eq("2026-" + ymd.m + "-" + ymd.d + " 的上一个节气 = " + K.LUNAR_TERM_NAMES[idx - 1],
+         [r.prevTermIndex, r.prevTermDays], [idx - 1, terms[idx] - terms[idx - 1]]);
+    }
+  });
+}
+
+// —— ⑩ 农历月 / 闰月映射：闰月是**紧随 M 月之后那一槽**（差一位就错）——
+eq("2025 闰六月", K.lunarYearLeap(2025), 6);
+eq("2025 的 13 个槽位（闰六月紧跟在六月之后）",
+   K.lunarYearMonthMap(2025).map(m => (m.isLeap ? "闰" : "") + m.month).join(","),
+   "1,2,3,4,5,6,闰6,7,8,9,10,11,12");
+eq("2033 闰十一月", K.lunarYearLeap(2033), 11);
+eq("2033 的 13 个槽位（闰十一月紧跟在十一月之后）",
+   K.lunarYearMonthMap(2033).map(m => (m.isLeap ? "闰" : "") + m.month).join(","),
+   "1,2,3,4,5,6,7,8,9,10,11,闰11,12");
+eq("1900 闰八月（表里的第一个闰月）", K.lunarYearLeap(1900), 8);
+eq("1900 的 13 个槽位（闰八月紧跟在八月之后）",
+   K.lunarYearMonthMap(1900).map(m => (m.isLeap ? "闰" : "") + m.month).join(","),
+   "1,2,3,4,5,6,7,8,闰8,9,10,11,12");
+eq("2024 无闰月", K.lunarYearLeap(2024), 0);
+eq("2024 的槽位：12 个月 + 1 个占位（第 13 槽月号 13，不是真的月）",
+   K.lunarYearMonthMap(2024).map(m => (m.isLeap ? "闰" : "") + m.month).join(","),
+   "1,2,3,4,5,6,7,8,9,10,11,12,13");
+// —— 整表：每个农历年**最多一个闰月**，且月份与 lunarYearLeap 一致（1900..2100 共 201 年）——
+{
+  const bad = [];
+  for (let ly = K.LUNAR_Y0; ly <= K.LUNAR_Y1; ly++){
+    const map = K.lunarYearMonthMap(ly);
+    const leaps = map.filter(m => m.isLeap);
+    const leap = K.lunarYearLeap(ly);
+    if (leaps.length !== (leap > 0 ? 1 : 0)) bad.push(ly + ":闰月个数");
+    if (leap > 0 && leaps.length === 1 && leaps[0].month !== leap) bad.push(ly + ":闰月月份");
+  }
+  eq("每个农历年最多一个闰月，且月份与 lunarYearLeap 一致（201 个年）", bad, []);
+}
+// —— 月首公历日期**严格递增** + 槽 0 必为正月 ——
+{
+  const bad = [];
+  for (let ly = K.LUNAR_Y0; ly <= K.LUNAR_Y1; ly++){
+    const slots = K.lunarYearSlots(ly);
+    const map = K.lunarYearMonthMap(ly);
+    let prevStart = -1;
+    for (let i = 0; i < slots.length; i++){
+      const s = slots[i].start;
+      if (s < 0) continue;                       // 表外的占位槽 → 跳过
+      if (s <= prevStart) bad.push(ly + "#槽" + i);
+      prevStart = s;
+    }
+    if (!map[0] || map[0].month !== 1 || map[0].isLeap) bad.push(ly + "#首槽不是正月");
+  }
+  eq("每个农历年的月首公历日期严格递增 + 槽 0 必为正月（201 个年）", bad, []);
+}
+
+// —— ⑪ 已知答案样例（**外部已知答案**：ICU 中国历 = 国标 GB/T 33661-2017 的实现）——
+//    ⚠️ 这 5 个不是「跑一遍再抄回来」，是与本仓库两份实现**无关**的第三方答案。
+const LUNAR_SAMPLES = [
+  // [公历年, 公历月, 公历日, 期望农历年, 期望月号, 期望日号, 是否闰月, 期望干支年, 期望生肖, 期望星座, 期望农历写法]
+  [2026, 10, 25, 2026, 9, 16, false, "丙午", "马", "天蝎", "九月十六"],
+  [2025, 7, 25,  2025, 6, 1,  true,  "乙巳", "蛇", "狮子", "闰六月初一"],
+  [2033, 12, 22, 2033, 11, 1, true,  "癸丑", "牛", "摩羯", "闰冬月初一"],
+  [1900, 1, 31,  1900, 1, 1,  false, "庚子", "鼠", "水瓶", "正月初一"],
+  [1901, 1, 1,   1900, 11, 11, false, "庚子", "鼠", "摩羯", "冬月十一"]
+];
+LUNAR_SAMPLES.forEach(([y, m, d, ly, lm, ld, leap, gz, zo, cs, text]) => {
+  const v = K.lunarView(y, m, d);
+  eq("样例 " + y + "-" + m + "-" + d + " 的农历年月日", [v.lunarYear, v.lunarMonth, v.lunarDay], [ly, lm, ld]);
+  eq("样例 " + y + "-" + m + "-" + d + " 是否闰月", v.isLeapMonth, leap);
+  eq("样例 " + y + "-" + m + "-" + d + " 的干支年", v.ganzhiYear, gz);
+  eq("样例 " + y + "-" + m + "-" + d + " 的生肖", v.zodiac, zo);
+  eq("样例 " + y + "-" + m + "-" + d + " 的星座", v.constellation, cs);
+  eq("样例 " + y + "-" + m + "-" + d + " 的农历写法", v.lunarDayText, text);
+});
+
+// —— ⑫ 中文表（月名 / 日名 / 星期）——
+eq("农历月名（十一月 = 冬月、十二月 = 腊月）", K.LUNAR_MONTH_NAMES.slice(1),
+   ["正月","二月","三月","四月","五月","六月","七月","八月","九月","十月","冬月","腊月"]);
+eq("农历日名 30 个", K.LUNAR_DAY_NAMES.slice(1).length, 30);
+eq("农历日名：初一 / 初十 / 十五 / 二十 / 三十",
+   [K.LUNAR_DAY_NAMES[1], K.LUNAR_DAY_NAMES[10], K.LUNAR_DAY_NAMES[15], K.LUNAR_DAY_NAMES[20], K.LUNAR_DAY_NAMES[30]],
+   ["初一","初十","十五","二十","三十"]);
+eq("星期名 7 个（0 = 星期日）", K.LUNAR_WEEKDAYS,
+   ["星期日","星期一","星期二","星期三","星期四","星期五","星期六"]);
+eq("星期：1900-01-31 = 星期三", K.LUNAR_WEEKDAYS[K.lunarWeekdayIndex(1900, 1, 31)], "星期三");
+eq("闰月前缀 = 闰", K.LUNAR_LEAP_PREFIX, "闰");
+
+// —— ⑬ 穷举不变量：1901-01-01 ~ 2100-12-31 全部 73049 天 ——
+//    ⚠️ **判据必须是「实现错了也过不去」的性质**（不是「跟实现输出一样」）：
+//       农历日/月号有界 · 相邻两天日序连续 · 闰月位置唯一且紧跟同名月 ·
+//       农历年只在正月初一换 · 日干支逐日 +1 · 农历日 = 1 的那天正好是表里的月首。
+{
+  let n = 0;
+  let badDay = 0, badMonth = 0, badStep = 0, badLeapAdj = 0, badYear = 0, badDayGz = 0, badSlot = 0;
+  let prev = null;
+  const slotCache = {};
+  const slotOf = (ly, month, isLeap) => {
+    let c = slotCache[ly];
+    if (!c) c = slotCache[ly] = { slots: K.lunarYearSlots(ly), map: K.lunarYearMonthMap(ly) };
+    for (let i = 0; i < 13; i++){
+      if (c.map[i].month === month && c.map[i].isLeap === isLeap){
+        return c.slots[i].start < 0 ? null : c.slots[i];
+      }
+    }
+    return null;
+  };
+  for (let y = 1901; y <= 2100; y++){
+    const leapY = (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+    const md = [31, leapY ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+    for (let m = 1; m <= 12; m++){
+      for (let d = 1; d <= md[m - 1]; d++){
+        const r = K.lunarFromDate(y, m, d);
+        n++;
+        if (r.lunarDay < 1 || r.lunarDay > 30) badDay++;
+        if (r.lunarMonth < 1 || r.lunarMonth > 12) badMonth++;
+        if (prev){
+          // —— 相邻两天：农历日要么 +1，要么回到 1（跨月）——
+          if (!(r.lunarDay === prev.lunarDay + 1 || r.lunarDay === 1)) badStep++;
+          // 回到 1 却「同年同月且非闰月」= 非法（同名月重复）
+          if (r.lunarDay === 1 && prev.lunarDay !== 1 &&
+              r.lunarYear === prev.lunarYear && r.lunarMonth === prev.lunarMonth && !r.isLeapMonth) badStep++;
+          // 闰月必须**紧跟在同名月之后**；闰月之后必须进下一个月号
+          // ⚠️ 只在**月初**判（农历日 = 1 的那天）—— 闰月整月每天都带闰月标记，
+          //    不限定在初一就会把「闰月里的每一天」全判成违规（自测时真踩过这个坑）。
+          if (r.lunarDay === 1 && r.isLeapMonth &&
+              !(prev.lunarMonth === r.lunarMonth && !prev.isLeapMonth)) badLeapAdj++;
+          if (r.lunarDay === 1 && !r.isLeapMonth && prev.isLeapMonth &&
+              r.lunarMonth !== prev.lunarMonth + 1) badLeapAdj++;
+          // 农历年只能在正月初一换
+          if (r.lunarYear !== prev.lunarYear &&
+              !(r.lunarMonth === 1 && r.lunarDay === 1 && !r.isLeapMonth)) badYear++;
+          // 日干支必须逐日 +1（mod 60）
+          if (r.ganzhiDay !== (prev.ganzhiDay + 1) % 60) badDayGz++;
+        }
+        // —— 农历日 = 1 的那天，必须正好是表里那个月的月首 ——
+        const s = slotOf(r.lunarYear, r.lunarMonth, r.isLeapMonth);
+        if (!s) badSlot++;
+        else if ((s.gy === y && s.gm === m && s.gd === d) !== (r.lunarDay === 1)) badSlot++;
+        prev = r;
+      }
+    }
+  }
+  eq("穷举天数 = 73049（1901-01-01 ~ 2100-12-31）", n, 73049);
+  eq("穷举里没有「农历日越界（∉[1,30]）」", badDay, 0);
+  eq("穷举里没有「月号越界（∉[1,12]）」", badMonth, 0);
+  eq("穷举里没有「相邻两天农历日既不 +1 也不回到 1」", badStep, 0);
+  eq("穷举里没有「闰月位置不对」", badLeapAdj, 0);
+  eq("穷举里没有「农历年不在正月初一换」", badYear, 0);
+  eq("穷举里没有「日干支不连续」", badDayGz, 0);
+  eq("穷举里没有「农历日 = 1 的那天不是表里的月首」", badSlot, 0);
+}
 
 // ---- L1 纪律：不得碰 DOM / wx / 定时器 ----
 // ⚠️ **必须先剥掉注释**再扫：否则「❌ 不用 setTimeout」这类说明文字会把自己判成违规（假红）。

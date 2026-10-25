@@ -13,8 +13,8 @@ const kit = require("../utils/kit.js");
 
 /* ---------------- 目录表 ---------------- */
 
-test("目录项 22 个（v1.0 的 10 个 + 二期增量 12 个），二维码 r46 起**已转上线**（不再占位）", () => {
-  assert.equal(kit.KIT_ITEMS.length, 22);
+test("目录项 23 个（v1.0 的 10 个 + 二期增量 13 个），二维码 r46 起**已转上线**（不再占位）", () => {
+  assert.equal(kit.KIT_ITEMS.length, 23);
   // ⚠️ **r46：二维码由占位转上线**（r39 留的占位 → DoD 112 的独立页）
   assert.equal(kit.findItem("qr").status, "live");
   assert.equal(kit.findItem("qr").route, "qrcode");
@@ -23,10 +23,14 @@ test("目录项 22 个（v1.0 的 10 个 + 二期增量 12 个），二维码 r4
   assert.equal(kit.findItem("kinship").status, "live");
   assert.equal(kit.findItem("kinship").route, "kinship");
   assert.equal(kit.findItem("kinship").mode, "kin");
+  // ⚠️ **r48：农历 / 干支生肖 / 节气 / 星座已上线**（独立页，DoD 114）
+  assert.equal(kit.findItem("lunar").status, "live");
+  assert.equal(kit.findItem("lunar").route, "lunar");
+  assert.equal(kit.findItem("lunar").mode, "lunar");
   // ⚠️ **占位项必须清零**（再有占位 → 目录页会出现「点了没反应」的条目）
   assert.equal(kit.KIT_ITEMS.filter(function(i){ return i.status !== "live"; }).length, 0);
   assert.equal(kit.findItem("nope"), null);
-  assert.equal(new Set(kit.KIT_ITEMS.map(function(i){ return i.id; })).size, 22);
+  assert.equal(new Set(kit.KIT_ITEMS.map(function(i){ return i.id; })).size, 23);
   // ⚠️ **二期第四批的六个开发者工具目录项必须都在册**（目录项丢了 → 目录页点不到）
   for (const d of [["jsonfmt", "json"], ["base64", "base64"], ["urlcode", "url"],
                    ["timestamp", "time"], ["cron", "cron"], ["colorconv", "color"]]){
@@ -50,12 +54,13 @@ test("目录项 ≠ 工具注册项：百宝箱的工具描述独立导出，且
   assert.equal(core.findTool("kit"), null);
 });
 
-test("分类：图片 6 项 / 拼图 2 项 / 计算 6 项 / 其他 2 项 / 开发 6 项", () => {
+test("分类：图片 6 项 / 拼图 2 项 / 计算 6 项 / 其他 3 项 / 开发 6 项", () => {
   assert.equal(kit.itemsOfCat("image").length, 6);
   assert.equal(kit.itemsOfCat("collage").length, 2);
   assert.equal(kit.itemsOfCat("calc").length, 6);
   // ⚠️ **r47：其他类多了一项（亲戚关系）** —— 二维码 + 亲戚关系
-  assert.equal(kit.itemsOfCat("other").length, 2);
+  // ⚠️ **r48：其他类再多项（农历干支）** —— 二维码 + 亲戚关系 + 农历干支
+  assert.equal(kit.itemsOfCat("other").length, 3);
   assert.equal(kit.itemsOfCat("dev").length, 6);
   assert.deepEqual(kit.CATS, ["image", "collage", "calc", "other", "dev"]);
 });
@@ -75,7 +80,7 @@ test("搜索：名称 / 说明 / 关键词三处命中即算命中；不区分�
   assert.equal(kit.searchItems(list, "COMPRESS", "all").length, 1);
   assert.equal(kit.searchItems(list, "kw_grid", "all").length, 1);
   assert.equal(kit.searchItems(list, "zzz", "all").length, 0);
-  assert.equal(kit.searchItems(list, "", "all").length, 22);
+  assert.equal(kit.searchItems(list, "", "all").length, 23);
   assert.equal(kit.searchItems(list, "", "calc").length, 6);
   assert.equal(kit.searchItems(list, "", "dev").length, 6);
 });
