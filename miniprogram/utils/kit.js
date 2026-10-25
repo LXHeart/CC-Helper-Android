@@ -39,7 +39,7 @@ const TOOL = {
 };
 
 /** 分类 id（名字走 i18n `kit.cats.*`）。 */
-const CATS = ["image", "collage", "calc", "other"];
+const CATS = ["image", "collage", "calc", "other", "dev"];
 
 /**
  * 目录项：**只放结构**，不放文案。
@@ -65,6 +65,13 @@ const KIT_ITEMS = [
   { id:"printsheet",cat:"image",   route:"photo",   mode:"print",     status:"live" },
   // —— 二期第三批（r43）：拼豆图纸（**独立页面**，Mard 221 色色号）——
   { id:"beads",     cat:"image",   route:"beads",   mode:"pattern",   status:"live" },
+  // —— 二期第四批（r45）：开发者工具族（**独立页面**，靠 mode 切换；六个纯计算子工具）——
+  { id:"jsonfmt",   cat:"dev",     route:"devtool", mode:"json",      status:"live" },
+  { id:"base64",    cat:"dev",     route:"devtool", mode:"base64",    status:"live" },
+  { id:"urlcode",   cat:"dev",     route:"devtool", mode:"url",       status:"live" },
+  { id:"timestamp", cat:"dev",     route:"devtool", mode:"time",      status:"live" },
+  { id:"cron",      cat:"dev",     route:"devtool", mode:"cron",      status:"live" },
+  { id:"colorconv", cat:"dev",     route:"devtool", mode:"color",     status:"live" },
   { id:"qr",        cat:"other",   route:"",        mode:"qr",        status:"planned" }
 ];
 
@@ -1092,6 +1099,552 @@ function beadPattern(data, w, h, o){
   };
 }
 
+/* ==========================================================================
+ * 6. 开发者工具族（JSON / Base64 / URL / 时间戳 / Cron / 颜色）—— 二期第四批（r45）
+ * ==========================================================================
+ * ⚠️ **六条共同底线**（每条都是「不做就会静默说谎」的那种）：
+ *   ① **纯计算、零宿主 API、零出网、零权限、零存储** —— 本族不持有任何用户数据
+ *      → **不碰存储层**（存储层正被并发会话改动 → 也不该碰）；
+ *   ② **L1 零中文字面量** —— 解析失败一律返回**错误码**（E_XXX），
+ *      文案与单位名全部在 i18n（DoD 107⑤ 的 L1 零中文断言会扫这里）；
+ *   ③ **不解析就如实报错，不猜** —— JSON / Base64 / URL / Cron / 颜色 解析失败
+ *      一律 `ok:false` + 错误码，**绝不返回半成品**（半成品 = 界面显示一个错的数 = 界面说谎）；
+ *   ④ **不依赖运行环境的报错文案** —— V8 的 JSON 报错文案各版本不同
+ *      → 只取其中的 `position N`，行/列自己算 → 小程序基础库 / Node / 浏览器三处一致；
+ *   ⑤ **时间一律带显式时区偏移** —— 不依赖设备默认时区 → 可测、可复现；
+ *   ⑥ **UTF-8 手写** —— 不用 TextEncoder / btoa（小程序端不可靠，Node 端又没有 wx.arrayBufferToBase64）
+ *      → 自己按 code point 走一遍 UTF-8 → 跨端一致。
+ */
+
+/* --------------------------------------------------------------- 6.1 JSON */
+const DEV_JSON_ERR = "E_JSON";
+
+/**
+ * 从引擎的报错文案里取 `position N`。
+ * ⚠️ **只认数字，不解析文案** —— 各引擎文案不同（V8 新版是 `... in JSON at position 8 (line 2 column 3)`，
+ *   旧版是 `Unexpected token } in JSON at position 5`）→ 只取位置，文案由 i18n 渲染。
+ */
+function devJsonPos(msg){
+  const m = /position (\d+)/.exec(String(msg == null ? "" : msg));
+  return m ? parseInt(m[1], 10) : -1;
+}
+
+/** 位置 → 行/列（**1 起**）。位置未知或越界 → `{ line:0, col:0 }`（= 不知道，如实说不知道）。 */
+function devJsonLineCol(src, pos){
+  const s = String(src == null ? "" : src);
+  if (!(pos >= 0) || pos > s.length) return { line: 0, col: 0 };
+  let line = 1, col = 1;
+  for (let i = 0; i < pos; i++){
+    if (s.charAt(i) === "\n"){ line++; col = 1; } else { col++; }
+  }
+  return { line: line, col: col };
+}
+
+/**
+ * JSON 格式化 / 压缩。
+ * @param {string} text
+ * @param {Object} [opts] `spaces`：缩进空格数；**0 = 压成一行**；缺省 2
+ * @returns {Object} `{ ok:true, out, minified, spaces }`
+ *   或 `{ ok:false, err:"E_JSON", pos, line, col }`（`pos` = -1 表示位置未知）
+ */
+function devJsonFormat(text, opts){
+  const src = String(text == null ? "" : text);
+  let val = null;
+  try{ val = JSON.parse(src); }
+  catch(e){
+    const pos = devJsonPos(e && e.message);
+    const lc = devJsonLineCol(src, pos);
+    return { ok: false, err: DEV_JSON_ERR, out: "", pos: pos, line: lc.line, col: lc.col };
+  }
+  const sp = (opts && typeof opts.spaces === "number" && isFinite(opts.spaces) && opts.spaces >= 0)
+    ? Math.floor(opts.spaces) : 2;
+  let out = "";
+  try{
+    out = (sp === 0) ? JSON.stringify(val) : JSON.stringify(val, null, sp);
+  }catch(e){
+    // ⚠️ 输入来自 JSON.parse，理论上 stringify 不会抛；真抛了就是引擎问题 → 如实上报，不给半成品
+    return { ok: false, err: DEV_JSON_ERR, out: "", pos: -1, line: 0, col: 0 };
+  }
+  return { ok: true, out: out, minified: sp === 0, spaces: sp };
+}
+
+/* ------------------------------------------------------------ 6.2 Base64 */
+const DEV_B64_ERR = "E_B64";
+const DEV_B64_UTF8_ERR = "E_B64_UTF8";
+const DEV_B64_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+
+/**
+ * 字符串 → UTF-8 字节数组（手写）。
+ * ⚠️ **孤立代理对按 U+FFFD 处理** —— 直接把孤立代理编码成 3 字节是 CESU-8，**不是合法 UTF-8**
+ *   → 解码端会认不出 → 必须在这里就换掉。
+ */
+function devUtf8Bytes(str){
+  const s = String(str == null ? "" : str);
+  const out = [];
+  for (let i = 0; i < s.length; i++){
+    let cp = s.codePointAt(i);
+    if (cp > 0xFFFF) i++;                                   // 代理对：低位已被合并 → 跳过
+    if (cp >= 0xD800 && cp <= 0xDFFF) cp = 0xFFFD;          // 孤立代理 → 替换字符
+    if (cp < 0x80) out.push(cp);
+    else if (cp < 0x800) out.push(0xC0 | (cp >> 6), 0x80 | (cp & 0x3F));
+    else if (cp < 0x10000) out.push(0xE0 | (cp >> 12), 0x80 | ((cp >> 6) & 0x3F), 0x80 | (cp & 0x3F));
+    else out.push(0xF0 | (cp >> 18), 0x80 | ((cp >> 12) & 0x3F), 0x80 | ((cp >> 6) & 0x3F), 0x80 | (cp & 0x3F));
+  }
+  return out;
+}
+
+/** UTF-8 字节数组 → 字符串；**非法字节序列返回 null**（不产出乱码充数）。 */
+function devUtf8String(bytes){
+  let out = "";
+  let i = 0;
+  while (i < bytes.length){
+    const b = bytes[i];
+    let cp = 0, extra = 0;
+    if (b < 0x80){ cp = b; extra = 0; }
+    else if ((b & 0xE0) === 0xC0){ cp = b & 0x1F; extra = 1; }
+    else if ((b & 0xF0) === 0xE0){ cp = b & 0x0F; extra = 2; }
+    else if ((b & 0xF8) === 0xF0){ cp = b & 0x07; extra = 3; }
+    else return null;                                       // 非法首字节
+    if (i + extra >= bytes.length) return null;              // 续字节被截断
+    for (let k = 1; k <= extra; k++){
+      const c = bytes[i + k];
+      if ((c & 0xC0) !== 0x80) return null;                  // 续字节不是 10xxxxxx
+      cp = (cp << 6) | (c & 0x3F);
+    }
+    if (cp > 0x10FFFF) return null;
+    if (cp >= 0xD800 && cp <= 0xDFFF) return null;           // UTF-8 不编码代理区
+    out += String.fromCodePoint(cp);
+    i += extra + 1;
+  }
+  return out;
+}
+
+/**
+ * Base64 编码（**UTF-8 安全**）。
+ * @param {Object} [opts] `urlSafe`：`+`→`-`、`/`→`_`，并**去掉 `=` 补位**
+ */
+function devBase64Encode(text, opts){
+  const bytes = devUtf8Bytes(text == null ? "" : text);
+  const urlSafe = !!(opts && opts.urlSafe);
+  let out = "";
+  for (let i = 0; i < bytes.length; i += 3){
+    const b0 = bytes[i];
+    const b1 = (i + 1 < bytes.length) ? bytes[i + 1] : -1;
+    const b2 = (i + 2 < bytes.length) ? bytes[i + 2] : -1;
+    const n = (b0 << 16) | ((b1 < 0 ? 0 : b1) << 8) | (b2 < 0 ? 0 : b2);
+    out += DEV_B64_ALPHABET.charAt((n >> 18) & 63) + DEV_B64_ALPHABET.charAt((n >> 12) & 63) +
+           (b1 < 0 ? "=" : DEV_B64_ALPHABET.charAt((n >> 6) & 63)) +
+           (b2 < 0 ? "=" : DEV_B64_ALPHABET.charAt(n & 63));
+  }
+  if (urlSafe) out = out.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  return { ok: true, out: out, urlSafe: urlSafe };
+}
+
+/**
+ * Base64 解码 → 字符串。
+ * ⚠️ **接受 URL-safe 与空白**（用户常从别处复制而来）；非法字符 / 非法 UTF-8 → 如实报错。
+ */
+function devBase64Decode(text){
+  let s = String(text == null ? "" : text).replace(/\s/g, "").replace(/-/g, "+").replace(/_/g, "/");
+  s = s.replace(/=+$/, "");
+  if (!/^[A-Za-z0-9+/]*$/.test(s)) return { ok: false, err: DEV_B64_ERR, out: "" };
+  if (s.length % 4 === 1) return { ok: false, err: DEV_B64_ERR, out: "" };   // 余 1 位 = 不可能的 Base64
+  const bytes = [];
+  for (let i = 0; i < s.length; i += 4){
+    const c0 = DEV_B64_ALPHABET.indexOf(s.charAt(i));
+    const c1 = DEV_B64_ALPHABET.indexOf(s.charAt(i + 1));
+    const c2 = (i + 2 < s.length) ? DEV_B64_ALPHABET.indexOf(s.charAt(i + 2)) : -1;
+    const c3 = (i + 3 < s.length) ? DEV_B64_ALPHABET.indexOf(s.charAt(i + 3)) : -1;
+    const n = (c0 << 18) | (c1 << 12) | ((c2 < 0 ? 0 : c2) << 6) | (c3 < 0 ? 0 : c3);
+    bytes.push((n >> 16) & 255);
+    if (c2 >= 0) bytes.push((n >> 8) & 255);
+    if (c3 >= 0) bytes.push(n & 255);
+  }
+  const out = devUtf8String(bytes);
+  if (out === null) return { ok: false, err: DEV_B64_UTF8_ERR, out: "" };
+  return { ok: true, out: out };
+}
+
+/* ---------------------------------------------------------------- 6.3 URL */
+const DEV_URL_ERR = "E_URL";
+
+/** URL 百分号编码（`encodeURIComponent` 语义）。⚠️ 孤立代理会让它抛 → 如实报错，不给半截串。 */
+function devUrlEncode(text){
+  try{ return { ok: true, out: encodeURIComponent(String(text == null ? "" : text)) }; }
+  catch(e){ return { ok: false, err: DEV_URL_ERR, out: "" }; }
+}
+
+/** URL 解码；**非法百分号序列（如 `%ZZ`）→ 如实报错**。 */
+function devUrlDecode(text){
+  try{ return { ok: true, out: decodeURIComponent(String(text == null ? "" : text)) }; }
+  catch(e){ return { ok: false, err: DEV_URL_ERR, out: "" }; }
+}
+
+/**
+ * 解析 URL 的 query：**保序、保留重复键**；`+` 按表单约定还原成空格。
+ * ⚠️ 某个键值解不开时**不丢弃整条** —— 该条标记 `bad:true` 并保留原文，
+ *   整条结果 `ok:false`（如实告诉用户「有一段解不开」，而不是假装全解开了）。
+ */
+function devUrlQuery(url){
+  const s = String(url == null ? "" : url);
+  const hash = s.indexOf("#");
+  const noHash = (hash >= 0) ? s.slice(0, hash) : s;
+  const q = noHash.indexOf("?");
+  const path = (q >= 0) ? noHash.slice(0, q) : noHash;
+  const qs = (q >= 0) ? noHash.slice(q + 1) : "";
+  const items = [];
+  let bad = false;
+  if (qs){
+    const parts = qs.split("&");
+    for (let i = 0; i < parts.length; i++){
+      const p = parts[i];
+      if (p === "") continue;
+      const eq = p.indexOf("=");
+      const rawK = (eq < 0) ? p : p.slice(0, eq);
+      const rawV = (eq < 0) ? "" : p.slice(eq + 1);
+      const dk = devUrlDecode(rawK.replace(/\+/g, " "));
+      const dv = devUrlDecode(rawV.replace(/\+/g, " "));
+      const itemBad = !(dk.ok && dv.ok);
+      if (itemBad) bad = true;
+      items.push({ k: dk.ok ? dk.out : rawK, v: dv.ok ? dv.out : rawV,
+                   rawK: rawK, rawV: rawV, bad: itemBad });
+    }
+  }
+  return { ok: !bad, err: bad ? DEV_URL_ERR : "", path: path, items: items };
+}
+
+/* ----------------------------------------------------------- 6.4 时间戳 */
+const DEV_TS_ERR = "E_TS";
+
+/**
+ * 时间戳 → 毫秒。
+ * ⚠️ **位数规则写死，不猜**：≤ 10 位按**秒**，> 10 位按**毫秒**
+ *   （Unix 秒 10 位到 2286 年、毫秒 13 位到 2286 年 → 可预见的未来不歧义）。
+ *   也可显式传 `opts.unit`（`"s"` / `"ms"`）覆盖。
+ */
+function devTimestampToMs(input, opts){
+  const s = String(input == null ? "" : input).trim();
+  if (!/^\d+$/.test(s)) return { ok: false, err: DEV_TS_ERR, ms: 0, unit: "" };
+  let unit = "ms";
+  if (opts && opts.unit === "s") unit = "s";
+  else if (opts && opts.unit === "ms") unit = "ms";
+  else unit = (s.length <= 10) ? "s" : "ms";
+  const n = Number(s);
+  if (!isFinite(n)) return { ok: false, err: DEV_TS_ERR, ms: 0, unit: unit };
+  return { ok: true, ms: n * (unit === "s" ? 1000 : 1), unit: unit };
+}
+
+/** 毫秒 → 墙上时间文本（`YYYY-MM-DD HH:mm:ss`），**按给定偏移**（缺省 = 设备当前偏移）。 */
+function devFormatDateTime(ms, opts){
+  const o = opts || {};
+  const tz = (typeof o.tzOffsetMinutes === "number" && isFinite(o.tzOffsetMinutes))
+    ? o.tzOffsetMinutes : (-new Date().getTimezoneOffset());
+  const n = Number(ms);
+  if (!isFinite(n)) return { ok: false, err: DEV_TS_ERR, out: "", tzOffsetMinutes: tz };
+  const wall = new Date(n + tz * 60000);
+  const p2 = function(x){ return (x < 10 ? "0" : "") + x; };
+  const p4 = function(x){ let s = String(x); while (s.length < 4) s = "0" + s; return s; };
+  const out = p4(wall.getUTCFullYear()) + "-" + p2(wall.getUTCMonth() + 1) + "-" + p2(wall.getUTCDate()) +
+              " " + p2(wall.getUTCHours()) + ":" + p2(wall.getUTCMinutes()) + ":" + p2(wall.getUTCSeconds());
+  return { ok: true, out: out, tzOffsetMinutes: tz };
+}
+
+/**
+ * 日期时间 → 毫秒（`YYYY-MM-DD` 或 `YYYY-MM-DD HH:mm:ss`），**按给定偏移**解释墙上时间。
+ * ⚠️ **必须是真实存在的日历日** —— `2026-02-30` 会被 `Date.UTC` 静默滚到 3 月 2 日
+ *   → 用户以为「转对了」，其实拿到的是另一个日子 → **必须校验后如实报错**。
+ * ⚠️ 非法一律 `ok:false`（**不返回 0** —— 0 = 1970 纪元，会被误读成「转成功了」）。
+ */
+function devDateTimeToMs(input, opts){
+  const o = opts || {};
+  const tz = (typeof o.tzOffsetMinutes === "number" && isFinite(o.tzOffsetMinutes))
+    ? o.tzOffsetMinutes : (-new Date().getTimezoneOffset());
+  const s = String(input == null ? "" : input).trim();
+  const m = /^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2})(?::(\d{2}))?)?$/.exec(s);
+  if (!m) return { ok: false, err: DEV_TS_ERR, ms: 0, tzOffsetMinutes: tz };
+  const y = Number(m[1]), mo = Number(m[2]), da = Number(m[3]);
+  const hh = (m[4] === undefined) ? 0 : Number(m[4]);
+  const mi = (m[5] === undefined) ? 0 : Number(m[5]);
+  const ss = (m[6] === undefined) ? 0 : Number(m[6]);
+  if (mo < 1 || mo > 12 || da < 1 || da > 31 || hh > 23 || mi > 59 || ss > 59){
+    return { ok: false, err: DEV_TS_ERR, ms: 0, tzOffsetMinutes: tz };
+  }
+  const wall = Date.UTC(y, mo - 1, da, hh, mi, ss);
+  const probe = new Date(wall);
+  if (probe.getUTCFullYear() !== y || probe.getUTCMonth() + 1 !== mo || probe.getUTCDate() !== da){
+    return { ok: false, err: DEV_TS_ERR, ms: 0, tzOffsetMinutes: tz };   // 2026-02-30 这类
+  }
+  return { ok: true, ms: wall - tz * 60000, tzOffsetMinutes: tz };
+}
+
+/**
+ * 相对时间（**返回结构化结果，文字由 i18n 渲染** → L1 零中文）。
+ * ⚠️ **月/年按墙上日历算**（不是 30 天 / 365 天的近似）→ 不会出现「29 天算 1 个月」的别扭。
+ */
+function devRelativeTime(ms, nowMs, opts){
+  const o = opts || {};
+  const tz = (typeof o.tzOffsetMinutes === "number" && isFinite(o.tzOffsetMinutes))
+    ? o.tzOffsetMinutes : (-new Date().getTimezoneOffset());
+  const diff = Number(ms) - Number(nowMs);
+  if (!isFinite(diff)) return { ok: false, err: DEV_TS_ERR, num: 0, unit: "now", past: false, diffMs: 0 };
+  const abs = Math.abs(diff);
+  const past = diff < 0;
+  if (abs < 60000) return { ok: true, num: 0, unit: "now", past: past, diffMs: diff };
+  if (abs < 3600000) return { ok: true, num: Math.floor(abs / 60000), unit: "minute", past: past, diffMs: diff };
+  if (abs < 86400000) return { ok: true, num: Math.floor(abs / 3600000), unit: "hour", past: past, diffMs: diff };
+  const a = new Date(Number(ms) + tz * 60000);
+  const b = new Date(Number(nowMs) + tz * 60000);
+  // ⚠️ **必须先分出「较早 / 较晚」再算整月差** —— 直接拿 (a − b) 算，
+  //   在「目标时刻**在过去**」时**进位方向是反的**：
+  //   实测 r45：昨天 → 报「1 个月」、29 天前 → 报「1 个月」、40 天前 → 报「2 个月」
+  //   （而未来方向是对的）→ **同一个差值，前后方向给出不同答案 = 界面说谎**。
+  //   → 改成**先排序再算** → 两个方向完全对称。
+  const aFirst = (a.getTime() <= b.getTime());
+  const earlier = aFirst ? a : b;
+  const later = aFirst ? b : a;
+  let months = (later.getUTCFullYear() - earlier.getUTCFullYear()) * 12 + (later.getUTCMonth() - earlier.getUTCMonth());
+  if (later.getUTCDate() < earlier.getUTCDate()) months -= 1;   // 还没到同一个日 → 少算一个月
+  if (months < 0) months = -months;
+  if (months >= 12) return { ok: true, num: Math.floor(months / 12), unit: "year", past: past, diffMs: diff };
+  if (months >= 1) return { ok: true, num: months, unit: "month", past: past, diffMs: diff };
+  return { ok: true, num: Math.floor(abs / 86400000), unit: "day", past: past, diffMs: diff };
+}
+
+/* --------------------------------------------------------------- 6.5 Cron */
+const DEV_CRON_ERR = "E_CRON";
+const DEV_CRON_NONE = "E_CRON_NONE";
+const DEV_CRON_FIELDS = [
+  { name: "minute", min: 0, max: 59 },
+  { name: "hour",   min: 0, max: 23 },
+  { name: "dom",    min: 1, max: 31 },
+  { name: "month",  min: 1, max: 12 },
+  { name: "dow",    min: 0, max: 7 }
+];
+const DEV_CRON_MAX_DAYS = 366 * 4;      // 4 年上限（2 月 29 日最长 4 年才等到一次）
+
+/**
+ * 解析一个 cron 字段。
+ * ⚠️ 支持 `*` / `n` / `a-b` / `a,b,c` / `*&#47;n` / `a-b/n` / `a/n`（`a/n` = a..max 步长 n，Vixie 语义）。
+ * @returns {number[]|null} 合法则返回**去重升序**的取值数组；非法返回 null。
+ */
+function devCronField(spec, def){
+  const parts = String(spec).split(",");
+  const out = [];
+  for (let i = 0; i < parts.length; i++){
+    const part = parts[i];
+    if (part === "") return null;                       // 空段（如 `1,,2`）非法
+    let body = part, step = 1;
+    const slash = part.indexOf("/");
+    if (slash >= 0){
+      body = part.slice(0, slash);
+      const st = part.slice(slash + 1);
+      if (!/^\d+$/.test(st)) return null;
+      step = parseInt(st, 10);
+      if (step < 1) return null;                       // 步长 0 = 非法
+    }
+    let lo, hi;
+    if (body === "*"){ lo = def.min; hi = def.max; }
+    else {
+      const dash = body.indexOf("-");
+      if (dash > 0){
+        const a = body.slice(0, dash), b = body.slice(dash + 1);
+        if (!/^\d+$/.test(a) || !/^\d+$/.test(b)) return null;
+        lo = parseInt(a, 10); hi = parseInt(b, 10);
+      } else {
+        if (!/^\d+$/.test(body)) return null;
+        lo = parseInt(body, 10);
+        hi = (slash >= 0) ? def.max : lo;               // `a/n` = a..max
+      }
+    }
+    if (lo < def.min || hi > def.max || lo > hi) return null;
+    for (let v = lo; v <= hi; v += step) out.push(v);
+  }
+  return out;
+}
+
+/**
+ * 解析 5 段 cron 表达式（分 时 日 月 周）。
+ * ⚠️ **只支持 5 段**（分钟级）—— 6 段（带秒）会让「下次运行」的搜索空间大 60 倍，
+ *   真机上可能卡住界面 → **如实限定范围**，不做半吊子的秒级支持。
+ * @returns {Object} `{ ok:true, sets, expr, domRestricted, dowRestricted }` 或 `{ ok:false, err, field }`
+ */
+function devCronParse(expr){
+  const s = String(expr == null ? "" : expr).trim();
+  if (!s) return { ok: false, err: DEV_CRON_ERR, field: -1 };
+  const parts = s.split(/\s+/);
+  if (parts.length !== 5) return { ok: false, err: DEV_CRON_ERR, field: -1 };
+  const sets = [];
+  for (let i = 0; i < 5; i++){
+    let arr = devCronField(parts[i], DEV_CRON_FIELDS[i]);
+    if (arr === null) return { ok: false, err: DEV_CRON_ERR, field: i };
+    if (i === 4) arr = arr.map(function(v){ return (v === 7) ? 0 : v; });   // 7 = 周日 = 0
+    const uniq = [];
+    for (let k = 0; k < arr.length; k++) if (uniq.indexOf(arr[k]) < 0) uniq.push(arr[k]);
+    uniq.sort(function(a, b){ return a - b; });
+    sets.push(uniq);
+  }
+  return { ok: true, sets: sets, expr: s,
+           domRestricted: parts[2] !== "*", dowRestricted: parts[4] !== "*" };
+}
+
+/**
+ * 下次 N 次运行时间（毫秒时间戳数组）。
+ * ⚠️ **日 / 周同时被限定时取「或」** —— 这是 crontab 的标准语义
+ *   （`0 0 13 * 5` = 每月 13 号 **或** 每个周五），**不是**「且」→ 界面必须写明。
+ * ⚠️ **按固定时区偏移计算**（缺省 = 设备当前偏移）→ 夏令时地区在切换后会偏一小时（如实说明，不假装精确）。
+ * @returns {Object} `{ ok:true, times:[...], tzOffsetMinutes, expr }` 或 `{ ok:false, err, times:[] }`
+ */
+function devCronNext(expr, fromMs, n, opts){
+  const p = devCronParse(expr);
+  if (!p.ok) return { ok: false, err: DEV_CRON_ERR, field: p.field, times: [] };
+  const o = opts || {};
+  const tz = (typeof o.tzOffsetMinutes === "number" && isFinite(o.tzOffsetMinutes))
+    ? o.tzOffsetMinutes : (-new Date().getTimezoneOffset());
+  const want = Math.max(1, Math.min(10, Math.floor(Number(n) || 1)));
+  const from = Number(fromMs);
+  if (!isFinite(from)) return { ok: false, err: DEV_CRON_ERR, field: -1, times: [] };
+  const minuteSet = {}, hourSet = {}, monthSet = {}, domSet = {}, dowSet = {};
+  const put = function(set, arr){ for (let i = 0; i < arr.length; i++) set[arr[i]] = 1; };
+  put(minuteSet, p.sets[0]); put(hourSet, p.sets[1]); put(domSet, p.sets[2]);
+  put(monthSet, p.sets[3]); put(dowSet, p.sets[4]);
+  const times = [];
+  // 起点：从 from 之后的**下一分钟**开始（墙上时间对齐）
+  const wallFrom = from + tz * 60000;
+  const wallMin = Math.floor(wallFrom / 60000) * 60000 + 60000;
+  const startDay = Math.floor(wallMin / 86400000) * 86400000;   // 当日墙上 00:00
+  for (let d = 0; d < DEV_CRON_MAX_DAYS && times.length < want; d++){
+    const dayBase = startDay + d * 86400000;
+    const dd = new Date(dayBase);
+    if (!monthSet[dd.getUTCMonth() + 1]) continue;
+    const domOk = p.domRestricted ? !!domSet[dd.getUTCDate()] : true;
+    const dowOk = p.dowRestricted ? !!dowSet[dd.getUTCDay()] : true;
+    // ⚠️ 标准 cron 语义：两者**都**被限定 → 取「或」；否则取被限定的那一个
+    const dayOk = (p.domRestricted && p.dowRestricted) ? (domOk || dowOk) : (domOk && dowOk);
+    if (!dayOk) continue;
+    for (let hi = 0; hi < 24 && times.length < want; hi++){
+      if (!hourSet[hi]) continue;
+      for (let mi = 0; mi < 60 && times.length < want; mi++){
+        if (!minuteSet[mi]) continue;
+        const wallMs = dayBase + hi * 3600000 + mi * 60000;
+        if (wallMs < wallMin) continue;                       // 本日已过的时刻
+        const utcMs = wallMs - tz * 60000;
+        if (utcMs <= from) continue;
+        times.push(utcMs);
+      }
+    }
+  }
+  if (!times.length) return { ok: false, err: DEV_CRON_NONE, field: -1, times: [] };
+  return { ok: true, times: times, tzOffsetMinutes: tz, expr: p.expr };
+}
+
+/* --------------------------------------------------------------- 6.6 颜色 */
+const DEV_COLOR_ERR = "E_COLOR";
+
+/** RGB(0–255) → `#RRGGBB`（大写）。 */
+function devRgbToHex(r, g, b){
+  const p2 = function(x){ const s = (x < 0 ? 0 : x > 255 ? 255 : x).toString(16).toUpperCase(); return (s.length < 2 ? "0" : "") + s; };
+  return "#" + p2(r) + p2(g) + p2(b);
+}
+
+/** RGB → HSL（`h` 0–360，`s`/`l` 0–100）。 */
+function devRgbToHsl(r, g, b){
+  const R = r / 255, G = g / 255, B = b / 255;
+  const max = Math.max(R, G, B), min = Math.min(R, G, B);
+  const l = (max + min) / 2;
+  let h = 0, s = 0;
+  if (max !== min){
+    const d = max - min;
+    s = (l > 0.5) ? d / (2 - max - min) : d / (max + min);
+    if (max === R) h = ((G - B) / d + (G < B ? 6 : 0));
+    else if (max === G) h = ((B - R) / d + 2);
+    else h = ((R - G) / d + 4);
+    h *= 60;
+  }
+  return [Math.round(h), Math.round(s * 100), Math.round(l * 100)];
+}
+
+/** HSL → RGB（`h` 0–360，`s`/`l` 0–100 → 0–255 取整）。 */
+function devHslToRgb(h, s, l){
+  const H = ((Number(h) % 360) + 360) % 360;
+  const S = Math.max(0, Math.min(100, Number(s))) / 100;
+  const L = Math.max(0, Math.min(100, Number(l))) / 100;
+  const c = (1 - Math.abs(2 * L - 1)) * S;
+  const x = c * (1 - Math.abs(((H / 60) % 2) - 1));
+  const m = L - c / 2;
+  let rgb = [0, 0, 0];
+  if (H < 60) rgb = [c, x, 0];
+  else if (H < 120) rgb = [x, c, 0];
+  else if (H < 180) rgb = [0, c, x];
+  else if (H < 240) rgb = [0, x, c];
+  else if (H < 300) rgb = [x, 0, c];
+  else rgb = [c, 0, x];
+  return [Math.round((rgb[0] + m) * 255), Math.round((rgb[1] + m) * 255), Math.round((rgb[2] + m) * 255)];
+}
+
+/**
+ * 解析颜色字面量 → HEX / RGB / HSL。
+ * ⚠️ 接受 `#RGB` / `RGB` / `#RRGGBB` / `RRGGBB` / `rgb(r,g,b)` / `hsl(h,s%,l%)`；
+ *   非法一律 `ok:false`（**不猜**）。
+ */
+function devColorParse(input){
+  const s = String(input == null ? "" : input).trim();
+  if (!s) return { ok: false, err: DEV_COLOR_ERR, hex: "", rgb: null, hsl: null };
+  let hex = null;
+  const h = /^#?([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.exec(s);
+  if (h){
+    const t = h[1];
+    hex = (t.length === 3)
+      ? ("#" + t.charAt(0) + t.charAt(0) + t.charAt(1) + t.charAt(1) + t.charAt(2) + t.charAt(2))
+      : ("#" + t);
+  } else {
+    const rgb = /^rgb\s*\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*\)$/i.exec(s);
+    const hsl = /^hsl\s*\(\s*(-?\d{1,3})\s*,\s*(\d{1,3})%\s*,\s*(\d{1,3})%\s*\)$/i.exec(s);
+    if (rgb){
+      const r = Number(rgb[1]), g = Number(rgb[2]), b = Number(rgb[3]);
+      if (r > 255 || g > 255 || b > 255) return { ok: false, err: DEV_COLOR_ERR, hex: "", rgb: null, hsl: null };
+      hex = devRgbToHex(r, g, b);
+    } else if (hsl){
+      const hh = Number(hsl[1]), ss = Number(hsl[2]), ll = Number(hsl[3]);
+      if (ss > 100 || ll > 100) return { ok: false, err: DEV_COLOR_ERR, hex: "", rgb: null, hsl: null };
+      const rgb2 = devHslToRgb(hh, ss, ll);
+      hex = devRgbToHex(rgb2[0], rgb2[1], rgb2[2]);
+    } else {
+      return { ok: false, err: DEV_COLOR_ERR, hex: "", rgb: null, hsl: null };
+    }
+  }
+  const rgb3 = hexToRgb(hex);               // ⚠️ 复用拼豆那一份（同一套 hex 口径）
+  if (!rgb3) return { ok: false, err: DEV_COLOR_ERR, hex: "", rgb: null, hsl: null };
+  return { ok: true, hex: hex.toUpperCase(), rgb: rgb3, hsl: devRgbToHsl(rgb3[0], rgb3[1], rgb3[2]) };
+}
+
+/** 对角色（色相 + 180°）。 */
+function devColorComplement(input){
+  const c = devColorParse(input);
+  if (!c.ok) return { ok: false, err: DEV_COLOR_ERR, hex: "", rgb: null, hsl: null };
+  const h = (c.hsl[0] + 180) % 360;
+  const rgb2 = devHslToRgb(h, c.hsl[1], c.hsl[2]);
+  return { ok: true, hex: devRgbToHex(rgb2[0], rgb2[1], rgb2[2]),
+           rgb: rgb2, hsl: devRgbToHsl(rgb2[0], rgb2[1], rgb2[2]) };
+}
+
+/**
+ * 最接近的 **Mard 拼豆色号**（复用 r43 的 Lab 匹配）。
+ * ⚠️ 返回的 `delta` 是 **Lab ΔE76**（与拼豆页同一口径）→ 界面必须写明是哪一个。
+ */
+function devColorNearestBead(input){
+  const c = devColorParse(input);
+  if (!c.ok) return { ok: false, err: DEV_COLOR_ERR, bead: null, delta: -1 };
+  const idx = nearestBead(c.rgb[0], c.rgb[1], c.rgb[2]);
+  if (idx < 0) return { ok: false, err: DEV_COLOR_ERR, bead: null, delta: -1 };
+  const p = BEAD_PALETTE[idx];
+  // ⚠️ **delta 必须是真实的 ΔE76**（输入色 vs 该色号），不是「0」也不是别的口径
+  const L = rgbToLab(c.rgb[0], c.rgb[1], c.rgb[2]);
+  const b = BEAD_LAB[idx];
+  const dl = L[0] - b[0], da = L[1] - b[1], db = L[2] - b[2];
+  const delta = Math.sqrt(dl * dl + da * da + db * db);
+  return { ok: true, bead: { id: p.id, s: p.s, hex: p.hex }, delta: delta, index: idx };
+}
+
 module.exports = {
   TOOL: TOOL,
   CATS: CATS,
@@ -1170,5 +1723,38 @@ module.exports = {
   beadDelta: beadDelta,
   beadPattern: beadPattern,
   OUTPUT_FORMATS: OUTPUT_FORMATS,
-  isOutputFormat: isOutputFormat
+  isOutputFormat: isOutputFormat,
+  DEV_JSON_ERR: DEV_JSON_ERR,
+  DEV_B64_ERR: DEV_B64_ERR,
+  DEV_B64_UTF8_ERR: DEV_B64_UTF8_ERR,
+  DEV_URL_ERR: DEV_URL_ERR,
+  DEV_TS_ERR: DEV_TS_ERR,
+  DEV_CRON_ERR: DEV_CRON_ERR,
+  DEV_CRON_NONE: DEV_CRON_NONE,
+  DEV_COLOR_ERR: DEV_COLOR_ERR,
+  devJsonPos: devJsonPos,
+  devJsonLineCol: devJsonLineCol,
+  devJsonFormat: devJsonFormat,
+  devUtf8Bytes: devUtf8Bytes,
+  devUtf8String: devUtf8String,
+  devBase64Encode: devBase64Encode,
+  devBase64Decode: devBase64Decode,
+  devUrlEncode: devUrlEncode,
+  devUrlDecode: devUrlDecode,
+  devUrlQuery: devUrlQuery,
+  devTimestampToMs: devTimestampToMs,
+  devDateTimeToMs: devDateTimeToMs,
+  devFormatDateTime: devFormatDateTime,
+  devRelativeTime: devRelativeTime,
+  DEV_CRON_FIELDS: DEV_CRON_FIELDS,
+  DEV_CRON_MAX_DAYS: DEV_CRON_MAX_DAYS,
+  devCronField: devCronField,
+  devCronParse: devCronParse,
+  devCronNext: devCronNext,
+  devRgbToHex: devRgbToHex,
+  devRgbToHsl: devRgbToHsl,
+  devHslToRgb: devHslToRgb,
+  devColorParse: devColorParse,
+  devColorComplement: devColorComplement,
+  devColorNearestBead: devColorNearestBead
 };

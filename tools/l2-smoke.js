@@ -475,7 +475,10 @@ function assertEq(actual, expected, what){
         ["/pages/kit/img", ".empty"],
         ["/pages/kit/collage", ".empty"],
         ["/pages/kit/photo", ".empty"],
-        ["/pages/kit/beads", ".empty"]
+        ["/pages/kit/beads", ".empty"],
+        // —— 开发者工具页（r45）—— 落点选 `.tabs`（六个切换 tab，**永远在**，
+        //   不用等任何数据；其余子工具的内容靠 L3 真机项验）
+        ["/pages/kit/devtool", ".tabs"]
       ];
       for (const [route, sel] of routes){
         const page = await mp.reLaunch(route);
@@ -483,7 +486,13 @@ function assertEq(actual, expected, what){
         assert(!/\?/.test(page.path) || page.path.indexOf("detail") >= 0, "落点路由与预期不符：" + page.path + "（期望 " + route + "）");
         const d = await page.data();
         assert(d && typeof d === "object", route + " 渲染不出 data");
-        await waitFor(async () => (await page.data()).loading === false, 8000, route + " 的加载态没结束");
+        // ⚠️ **只在页面**有**布尔 `loading` 字段时**才等它 —— 百宝箱各页**没有** `loading`
+        //   （它们同步渲染，没有加载态）→ 原写法 `loading === false` 对 `undefined` 恒假
+        //   → 白等 8 秒后**误报超时**（r39 加百宝箱页后一直没在有开发者工具的机器上跑过）。
+        //   → 有 `loading` 的页面**照等**（home / add / detail …）→ 判据没有放松。
+        if (typeof d.loading === "boolean"){
+          await waitFor(async () => (await page.data()).loading === false, 8000, route + " 的加载态没结束");
+        }
         // ⚠️ **必须等节点出现，不能只查一次**（r27 实测踩到）：
         //   `lazyCodeLoading: "requiredComponents"` 下，页面刚 `loading === false` 时，
         //   组件**可能还没注入完** → `page.$()` 返回 null → 报「缺少关键节点」→ **假红**
@@ -756,7 +765,7 @@ function assertEq(actual, expected, what){
       const itemEls = await kitPage.$$(".item");
       assert(itemEls.length > 0, "目录页没有渲染出目录项");
       await itemEls[0].tap();
-      await waitFor(async () => (await mp.pageStack()).some(p => /pages\/kit\/(img|calc|collage|photo)$/.test(p.path)),
+      await waitFor(async () => (await mp.pageStack()).some(p => /pages\/kit\/(img|calc|collage|photo|beads|devtool)$/.test(p.path)),
                     8000, "进入百宝箱工具页");
       stack = (await mp.pageStack()).map(p => p.path);
       assert(stack.some(p => /pages\/kit\/index$/.test(p)),
@@ -764,7 +773,7 @@ function assertEq(actual, expected, what){
 
       // —— 逐层返回：工具页 → 目录页 → 工具箱页
       await mp.navigateBack();
-      await waitFor(async () => !(await mp.pageStack()).some(p => /pages\/kit\/(img|calc|collage|photo)$/.test(p.path)),
+      await waitFor(async () => !(await mp.pageStack()).some(p => /pages\/kit\/(img|calc|collage|photo|beads|devtool)$/.test(p.path)),
                     8000, "从工具页返回目录页");
       stack = (await mp.pageStack()).map(p => p.path);
       assert(stack.some(p => /pages\/kit\/index$/.test(p)), "返回后必须落在目录页；实际栈：" + stack.join(">"));

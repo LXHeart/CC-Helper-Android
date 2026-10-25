@@ -78,6 +78,22 @@
   .walk{margin:16px 0 4px;font-size:11px;color:#93A49B;line-height:1.7;border-top:1px dashed var(--line);padding-top:10px}
   .pill{display:inline-block;font-size:11px;padding:2px 8px;border-radius:10px;background:#F1EDE4;color:var(--warn);margin-left:6px}
   .sub{font-size:12px;color:var(--muted);margin:-6px 0 10px}
+  /* —— 开发者工具页（r45）——
+     ⚠️ **不写 gap**（用 margin）→ 兼容旧基础库。
+     ⚠️ **输入框热区 ≥ 44px**：.row input.big 高度 44px；.ta 最小高度 110px。 */
+  .chips.big .chip{padding:12px 14px;min-height:44px;display:flex;align-items:center}
+  .row input.big{height:44px;font-size:15px}
+  .ta{width:100%;min-height:110px;border:1px solid var(--line);border-radius:9px;padding:10px;font-size:13px;background:#fff;color:var(--text);font-family:ui-monospace,Menlo,Consolas,monospace;line-height:1.55;resize:vertical}
+  .code{background:#F7FAF8;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;line-height:1.6;white-space:pre-wrap;word-break:break-all;margin-top:10px;color:var(--text)}
+  .kv{display:flex;justify-content:space-between;align-items:baseline;padding:7px 0;border-bottom:1px solid var(--line);font-size:13px}
+  .kv:last-child{border-bottom:none}
+  .kv b{font-weight:600}
+  .errc{color:var(--danger);font-weight:700;font-family:ui-monospace,Menlo,Consolas,monospace}
+  .qrow{display:flex;flex-wrap:wrap;margin:6px -4px 0}
+  .qcell{width:50%;padding:0 4px;box-sizing:border-box}
+  .qcell>div{background:#F7FAF8;border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-size:12px;word-break:break-all}
+  .qcell .k{color:var(--muted)}
+  .qcell .v{font-weight:600}
 </style>
 </head>
 <body>
@@ -106,7 +122,8 @@ const ICONS = {
   unit:"⇄", datediff:"📅", choose:"🎲", bmi:"⚖", qr:"▩",
   mortgage:"🏠", invest:"📈",
   photo:"👤", printsheet:"🖨",
-  beads:"🧩"
+  beads:"🧩",
+  jsonfmt:"{}", base64:"64", urlcode:"🔗", timestamp:"⏱", cron:"🕐", colorconv:"🎨"
 };
 const esc = s => String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]));
 const todayYMD = () => K.ymd(new Date());
@@ -132,7 +149,18 @@ const S = {
   /* —— 二期第二批（r42）：证件照族（换底色 / 相纸排版）—— */
   photo:{ sizeId:"p1", colorId:"blue", paperId:"p5", gap:0, tol:32, feather:24, bg:null, rep:null, out:null },
   /* —— 二期第三批（r43）：拼豆图纸（Mard 221 色色号）—— */
-  beads:{ boardId:"b29", maxColors:K.BEAD_DEFAULT_MAX_COLORS, src:null, grid:null, pattern:null, avg:null, limit:null }
+  beads:{ boardId:"b29", maxColors:K.BEAD_DEFAULT_MAX_COLORS, src:null, grid:null, pattern:null, avg:null, limit:null },
+  /* —— 二期第四批（r45）：开发者工具族（六个纯计算子工具，**同页 tab 切换**）——
+     ⚠️ 每格存「输入 + 上一次执行的结果」；结果由 L1 的 K.dev* 算，页面不自己算。 */
+  dev:{
+    tab:"json",
+    json:{ text:'{"name":"工具箱","count":6,"tags":["json","base64"]}', spaces:2, out:"", err:"", pos:-1, line:0, col:0, ran:false },
+    b64:{ text:"Hello 世界", mode:"encode", urlSafe:false, out:"", err:"", ran:false },
+    url:{ text:"a=1&b=hello%20world&a=2", mode:"encode", out:"", err:"", items:null, path:"", ran:false },
+    time:{ ts:"1767225600", dt:"2026-01-01 00:00:00", tz:480, useTz:true, out:"", out2:"", rel:"", err:"", ran:false },
+    cron:{ expr:"0 0 13 * 5", n:3, tz:480, out:"", err:"", times:null, ran:false },
+    color:{ text:"#3F8265", out:"", err:"", bead:null, delta:null, ran:false }
+  }
 };
 
 /* ---------- 小工具 ---------- */
@@ -207,6 +235,9 @@ function renderHome(){
         · <b>相纸排版</b>（150dpi 导出，张数/几何与真机一致，裁切线画在预览里）。<br>
         v0.4（r43）新增：<b>拼豆图纸</b>（Mard 221 色色号 → 出图纸 + 色号用量清单；用色超限时
         <b>如实报「超限未合并 N 色」</b>，并写明<b>色号是 Mard 的</b>）。<br>
+        v0.5（r45）新增：<b>开发者工具</b>（JSON 格式化 / Base64 / URL / 时间戳 / Cron / 颜色，<b>六个子工具同页 tab 切换</b>；
+        目录项 <b>21</b> 个，新增「开发」分类）—— 失败时<b>直接显示错误码原文</b>（E_JSON / E_B64_UTF8 …），
+        Cron 页写明<b>日/周取「或」</b>与<b>只支持 5 段、最多向后找 4 年</b>，时间戳页<b>显式展示时区偏移</b>。<br>
         走查明细见同目录 CHANGELOG.md。</div>`;
   h += `</div>`;
   return h;
@@ -782,6 +813,345 @@ function loadBeadsDemo(){
 }
 
 /* ==========================================================================
+ * 页面 7：开发者工具（二期第四批 · r45）
+ * ============================================================================
+ * ⚠️ **六个子工具在同一个页面里用 tab 切换**（同页切换 → 不跳页、状态不丢）。
+ * ⚠️ **所有算数都走 K.dev***（页面层**不自己写**编解码 / 解析 / 换算算法——
+ *    两份算法 = 两套真相；页面自己写一遍 → 原型与真机必然漂）。
+ * ⚠️ **错误码显示原文**（E_JSON / E_B64_UTF8 …）→ 评审时能直接对着规格看。
+ */
+const DEV_TABS = [
+  { id:"json",   name:"JSON" },
+  { id:"base64", name:"Base64" },
+  { id:"url",    name:"URL" },
+  { id:"time",   name:"时间戳" },
+  { id:"cron",   name:"Cron" },
+  { id:"color",  name:"颜色" }
+];
+/** 相对时间的中文单位（页面层负责中文；算法在 L1）。 */
+const DEV_REL_UNIT = { now:"刚刚", minute:"分钟", hour:"小时", day:"天", month:"个月", year:"年" };
+function devRelText(r){
+  if (!r || !r.ok) return "";
+  if (r.unit === "now") return "刚刚";
+  return r.num + " " + (DEV_REL_UNIT[r.unit] || r.unit) + (r.past ? "前" : "后");
+}
+/** 统一的错误卡片：**错误码显示原文**（不翻译成大白话 → 评审能直接对规格）。 */
+function devErrCard(err, detail){
+  if (!err) return "";
+  return `<div class="card" style="margin-top:12px;border-color:#E7C4BC">
+    <div><span class="errc">${esc(err)}</span></div>
+    ${detail ? `<div class="hint" style="margin-top:6px">${detail}</div>` : ""}
+  </div>`;
+}
+/** 一行「键 → 值」。 */
+function devKv(k, v){
+  return `<div class="kv"><span class="k" style="color:var(--muted)">${esc(k)}</span><b>${esc(v)}</b></div>`;
+}
+/** 当前 tab 的结果文本（给「复制」按钮用）。 */
+function devResultText(){
+  const t = S.dev.tab;
+  if (t === "json") return S.dev.json.out || "";
+  if (t === "base64") return S.dev.b64.out || "";
+  if (t === "url"){
+    if (S.dev.url.mode === "query"){
+      return (S.dev.url.items || []).map(it => it.k + "=" + it.v).join("\n");
+    }
+    return S.dev.url.out || "";
+  }
+  if (t === "time") return S.dev.time.out || "";
+  if (t === "cron") return S.dev.cron.out || "";
+  if (t === "color") return S.dev.color.out ? S.dev.color.out.hex : "";
+  return "";
+}
+
+function renderDevtool(){
+  const it = K.findItem(S.item.id);
+  let h = nav(it.name) + `<div class="body">`;
+  /* —— 6 个 tab（同页切换）—— */
+  h += `<div class="chips big">`;
+  DEV_TABS.forEach(t=>{
+    h += `<div class="chip ${S.dev.tab===t.id?"on":""}" data-act="devtab" data-id="${t.id}">${t.name}</div>`;
+  });
+  h += `</div>`;
+  h += renderDevJson() + renderDevB64() + renderDevUrl() + renderDevTime() + renderDevCron() + renderDevColor();
+  h += `</div>`;
+  return h;
+}
+
+/* ---------- JSON ---------- */
+function renderDevJson(){
+  const d = S.dev.json;
+  if (S.dev.tab !== "json") return "";
+  let h = `<div class="card">
+    <div class="row"><label>缩进</label>
+      <div class="seg wrap">${[0,2,4].map(v=>`<button class="${d.spaces===v?"on":""}" data-act="devjspace" data-v="${v}">${v===0?"压缩":v+" 空格"}</button>`).join("")}</div>
+    </div>
+    <textarea id="DEJSON" class="ta" spellcheck="false" placeholder="粘贴一段 JSON">${esc(d.text)}</textarea>
+    <div class="hint">缩进 <b>0</b> = 压成一行。出错时给出<b>位置</b>与<b>行列</b>（错误码 <b>E_JSON</b>）。</div>
+    <button class="btn" style="margin-top:10px" data-act="devexec">执行</button>
+  </div>`;
+  if (d.ran && d.err){
+    h += devErrCard(d.err, `位置 ${d.pos >= 0 ? "<b>" + d.pos + "</b>" : "未知"} · 第 <b>${d.line}</b> 行第 <b>${d.col}</b> 列`);
+  } else if (d.ran && d.out){
+    h += `<div class="card" style="margin-top:12px"><div class="meta" style="margin:0 0 4px">格式化结果（缩进 ${d.spaces}）</div>
+      <div class="code">${esc(d.out)}</div>
+      <button class="btn ghost" style="margin-top:10px" data-act="devcopy">复制</button></div>`;
+  }
+  return h;
+}
+
+/* ---------- Base64 ---------- */
+function renderDevB64(){
+  const d = S.dev.b64;
+  if (S.dev.tab !== "base64") return "";
+  let h = `<div class="card">
+    <div class="row"><label>操作</label>
+      <div class="seg wrap">
+        <button class="${d.mode==="encode"?"on":""}" data-act="devbmode" data-v="encode">编码</button>
+        <button class="${d.mode==="decode"?"on":""}" data-act="devbmode" data-v="decode">解码</button>
+      </div>
+    </div>
+    <div class="row"><label>URL-safe</label>
+      <div class="seg"><button class="${d.urlSafe?"on":""}" data-act="devburl" data-v="${d.urlSafe?"0":"1"}">${d.urlSafe?"开":"关"}</button></div>
+      <span style="font-size:12px;color:var(--muted)">+ → -，/ → _，去掉 = 补位</span>
+    </div>
+    <textarea id="DEB64" class="ta" spellcheck="false" placeholder="${d.mode==="encode"?"要编码的文本":"要解码的 Base64"}">${esc(d.text)}</textarea>
+    <div class="hint">按 <b>UTF-8</b> 处理（中文不会乱码）；解码时接受<b>空白</b>与 <b>URL-safe</b> 字符。
+      非法字符 → <b>E_B64</b>；解出来不是合法 UTF-8 → <b>E_B64_UTF8</b>。</div>
+    <button class="btn" style="margin-top:10px" data-act="devexec">执行</button>
+  </div>`;
+  if (d.ran && d.err){
+    h += devErrCard(d.err, d.err === "E_B64_UTF8" ? "这串解出来的<b>字节不是合法 UTF-8</b>（不是合法文本）。" : "这不是合法的 Base64（字符或长度不对）。");
+  } else if (d.ran){
+    h += `<div class="card" style="margin-top:12px"><div class="meta" style="margin:0 0 4px">结果</div>
+      <div class="code">${esc(d.out)}</div>
+      <button class="btn ghost" style="margin-top:10px" data-act="devcopy">复制</button></div>`;
+  }
+  return h;
+}
+
+/* ---------- URL ---------- */
+function renderDevUrl(){
+  const d = S.dev.url;
+  if (S.dev.tab !== "url") return "";
+  let h = `<div class="card">
+    <div class="row"><label>操作</label>
+      <div class="seg wrap">
+        <button class="${d.mode==="encode"?"on":""}" data-act="devumode" data-v="encode">编码</button>
+        <button class="${d.mode==="decode"?"on":""}" data-act="devumode" data-v="decode">解码</button>
+        <button class="${d.mode==="query"?"on":""}" data-act="devumode" data-v="query">解析 query</button>
+      </div>
+    </div>
+    <textarea id="DEURL" class="ta" spellcheck="false" placeholder="${d.mode==="query"?"整条 URL":"要编码 / 解码的文本"}">${esc(d.text)}</textarea>
+    <div class="hint">「解析 query」：按 <b>?</b> 切分，<b>#</b> 之后不算；<b>+</b> 还原成空格；
+      重复键<b>保留多条</b>；某段解不开就<b>标出来</b>（<b>E_URL</b>）并<b>保留原文</b>，不丢弃整条。</div>
+    <button class="btn" style="margin-top:10px" data-act="devexec">执行</button>
+  </div>`;
+  if (d.ran && d.err){
+    h += devErrCard(d.err, "有一段解不开 → 已标出来并保留原文（下面的列表仍然给全）。");
+  }
+  if (d.ran && d.mode === "query" && d.items){
+    h += `<div class="card" style="margin-top:12px">
+      <div class="meta" style="margin:0 0 4px">路径</div><div class="code" style="margin-top:0">${esc(d.path || "（空）")}</div>
+      <div class="meta" style="margin:10px 0 0">参数（共 ${d.items.length} 条，按出现顺序）</div>
+      <div class="qrow">${d.items.map(it=>`<div class="qcell">
+          <div><span class="k">${esc(it.k || "（空键）")}</span> = <span class="v">${esc(it.v || "（空值）")}</span>
+          ${it.bad ? `<br><span class="errc" style="font-size:11px">解不开 · 原文 ${esc(it.rawK)}=${esc(it.rawV)}</span>` : ""}</div>
+        </div>`).join("")}</div>
+    </div>`;
+  } else if (d.ran && d.out){
+    h += `<div class="card" style="margin-top:12px"><div class="meta" style="margin:0 0 4px">结果</div>
+      <div class="code">${esc(d.out)}</div>
+      <button class="btn ghost" style="margin-top:10px" data-act="devcopy">复制</button></div>`;
+  }
+  return h;
+}
+
+/* ---------- 时间戳 ---------- */
+function renderDevTime(){
+  const d = S.dev.time;
+  if (S.dev.tab !== "time") return "";
+  const devTz = -new Date().getTimezoneOffset();
+  let h = `<div class="card">
+    <div class="row"><label>时区偏移</label>
+      <input type="text" class="big" id="DETZ" value="${d.tz}">
+      <span style="font-size:12px;color:var(--muted)">分钟</span></div>
+    <div class="hint">⚠️ <b>时区是显式的</b>：这里按 <b>${d.tz}</b> 分钟算（东为正，UTC+8 = 480）。
+      本机当前偏移是 <b>${devTz}</b> 分钟${Number(d.tz) === devTz ? "（与本机一致）" : "（<b>与本机不一致 → 结果按你填的算</b>）"}。</div>
+  </div>`;
+  h += `<div class="card" style="margin-top:12px">
+    <div class="meta" style="margin:0 0 6px">时间戳 → 日期时间</div>
+    <div class="row"><label>时间戳</label>
+      <input type="text" class="big" id="DETS" value="${esc(d.ts)}"></div>
+    <div class="hint"><b>≤ 10 位按秒</b>，<b>&gt; 10 位按毫秒</b>（不用自己选单位）。</div>
+  </div>`;
+  h += `<div class="card" style="margin-top:12px">
+    <div class="meta" style="margin:0 0 6px">日期时间 → 时间戳</div>
+    <div class="row"><label>日期时间</label>
+      <input type="text" class="big" id="DEDD" value="${esc(d.dt)}"></div>
+    <div class="hint">格式 <b>YYYY-MM-DD</b> 或 <b>YYYY-MM-DD HH:mm:ss</b>。
+      <b>不存在的日期会报错</b>（如 2026-02-30）—— 不会偷偷滚到 3 月 2 日。</div>
+  </div>`;
+  h += `<button class="btn" style="margin-top:12px" data-act="devexec">执行</button>`;
+  if (d.ran && d.err){
+    h += devErrCard(d.err, "时间戳 / 日期时间不合法（或那个日历日不存在）。");
+  }
+  if (d.ran && !d.err){
+    h += `<div class="card" style="margin-top:12px">
+      ${devKv("时间戳 → 日期时间", d.out)}
+      ${devKv("日期时间 → 毫秒", d.out2)}
+      ${devKv("相对现在", d.rel)}
+      ${devKv("用的时区偏移", d.tz + " 分钟")}
+    </div>`;
+  }
+  return h;
+}
+
+/* ---------- Cron ---------- */
+function renderDevCron(){
+  const d = S.dev.cron;
+  if (S.dev.tab !== "cron") return "";
+  let h = `<div class="card">
+    <div class="row"><label>表达式</label>
+      <input type="text" class="big" id="DECR" value="${esc(d.expr)}"></div>
+    <div class="row"><label>找几个</label>
+      <input type="text" class="big" id="DECN" value="${d.n}"></div>
+    <div class="row"><label>时区偏移</label>
+      <input type="text" class="big" id="DECTZ" value="${d.tz}">
+      <span style="font-size:12px;color:var(--muted)">分钟</span></div>
+    <div class="hint">
+      <b>只支持 5 段</b>：分 时 日 月 周（写 6 段或 4 段 → <b>E_CRON</b>）。<br>
+      ⚠️ <b>日 / 周同时被限定时取「或」</b>（crontab 标准语义）：<b>0 0 13 * 5</b> = 每月 <b>13 号</b> <b>或</b> 每个<b>周五</b>。<br>
+      ⚠️ 最多向后找 <b>4 年</b>；4 年内没有匹配（如 2 月 30 日）→ <b>E_CRON_NONE</b>。<br>
+      ⚠️ 起点是<b>下一分钟</b>（同一分钟内不重复）。</div>
+    <button class="btn" style="margin-top:10px" data-act="devexec">执行</button>
+  </div>`;
+  if (d.ran && d.err){
+    h += devErrCard(d.err, d.err === "E_CRON_NONE"
+      ? "往后 4 年里<b>一次都没匹配上</b>（比如 2 月 30 日这种不存在的日期）。"
+      : "表达式不合法（段数不对，或某一段越界 / 反向 / 步长为 0）。");
+  }
+  if (d.ran && d.times && d.times.length){
+    h += `<div class="card" style="margin-top:12px">
+      <div class="meta" style="margin:0 0 6px">从现在起，接下来 ${d.times.length} 次</div>
+      ${d.times.map((t,i)=>`<div class="kv"><span style="color:var(--muted)">第 ${i+1} 次</span><b>${esc(t)}</b></div>`).join("")}
+    </div>`;
+  }
+  return h;
+}
+
+/* ---------- 颜色 ---------- */
+function renderDevColor(){
+  const d = S.dev.color;
+  if (S.dev.tab !== "color") return "";
+  let h = `<div class="card">
+    <div class="row"><label>颜色</label>
+      <input type="text" class="big" id="DECOL" value="${esc(d.text)}"></div>
+    <div class="hint">支持 <b>#RGB</b> / <b>#RRGGBB</b> / 无 <b>#</b> 的 hex / <b>rgb(r,g,b)</b> / <b>hsl(h,s%,l%)</b>。
+      非法一律报错（<b>E_COLOR</b>）—— <b>不猜</b>。</div>
+    <button class="btn" style="margin-top:10px" data-act="devexec">执行</button>
+  </div>`;
+  if (d.ran && d.err){
+    h += devErrCard(d.err, "这个颜色写法看不懂（或分量越界）。");
+  }
+  if (d.ran && !d.err && d.out){
+    h += `<div class="card" style="margin-top:12px">
+      ${devKv("HEX", d.out.hex)}
+      ${devKv("RGB", "rgb(" + d.out.rgb.join(", ") + ")")}
+      ${devKv("HSL", "hsl(" + d.out.hsl.join(", ") + ")")}
+      ${d.complement ? devKv("对比色（色相 +180°）", d.complement.hex + "（rgb " + d.complement.rgb.join(", ") + "）") : ""}
+      ${d.bead ? devKv("最接近的 Mard 色号", d.bead.id + "（ΔE76 = " + d.delta.toFixed(2) + "）") : ""}
+    </div>`;
+    if (d.bead){
+      h += `<div class="card" style="margin-top:12px"><div style="display:flex;align-items:center;margin-bottom:8px">
+        <span class="swatch big" style="background:#${d.out.hex.replace("#","")};width:34px;height:34px"></span>
+        <span style="margin-left:10px">你的颜色</span>
+        <span class="swatch big" style="background:#${d.bead.hex};width:34px;height:34px;margin-left:22px"></span>
+        <span style="margin-left:10px">色号 ${esc(d.bead.id)}</span>
+      </div>
+      <div class="hint">色差用的是 <b>ΔE76</b>（Lab 欧氏距离）；色号是 <b>Mard</b> 牌的（别的牌子色号不一样）。</div></div>`;
+    }
+  }
+  return h;
+}
+
+/* ---------- 执行（所有子工具共用一个入口）---------- */
+function doDev(){
+  const t = S.dev.tab;
+  if (t === "json"){
+    const d = S.dev.json;
+    const r = K.devJsonFormat(d.text, { spaces: d.spaces });
+    d.ran = true;
+    d.out = r.ok ? r.out : "";
+    d.err = r.ok ? "" : r.err;
+    d.pos = r.ok ? -1 : r.pos;
+    d.line = r.ok ? 0 : r.line;
+    d.col = r.ok ? 0 : r.col;
+  }
+  if (t === "base64"){
+    const d = S.dev.b64;
+    const r = (d.mode === "encode") ? K.devBase64Encode(d.text, { urlSafe: d.urlSafe }) : K.devBase64Decode(d.text);
+    d.ran = true; d.out = r.ok ? r.out : ""; d.err = r.ok ? "" : r.err;
+  }
+  if (t === "url"){
+    const d = S.dev.url;
+    d.ran = true;
+    if (d.mode === "encode"){
+      const r = K.devUrlEncode(d.text);
+      d.out = r.ok ? r.out : ""; d.err = r.ok ? "" : r.err; d.items = null;
+    } else if (d.mode === "decode"){
+      const r = K.devUrlDecode(d.text);
+      d.out = r.ok ? r.out : ""; d.err = r.ok ? "" : r.err; d.items = null;
+    } else {
+      const r = K.devUrlQuery(d.text);
+      d.out = ""; d.err = r.ok ? "" : r.err; d.path = r.path; d.items = r.items;
+    }
+  }
+  if (t === "time"){
+    const d = S.dev.time;
+    const tz = Number(d.tz);
+    d.ran = true; d.err = ""; d.out = ""; d.out2 = ""; d.rel = "";
+    const tsr = K.devTimestampToMs(d.ts);
+    if (!tsr.ok){ d.err = tsr.err; }
+    else {
+      const f = K.devFormatDateTime(tsr.ms, { tzOffsetMinutes: tz });
+      if (!f.ok){ d.err = f.err; }
+      else {
+        d.out = f.out;
+        const rr = K.devRelativeTime(tsr.ms, Date.now(), { tzOffsetMinutes: tz });
+        d.rel = devRelText(rr);
+      }
+    }
+    const dr = K.devDateTimeToMs(d.dt, { tzOffsetMinutes: tz });
+    if (dr.ok) d.out2 = String(dr.ms);
+    else if (!d.err) d.err = dr.err;
+  }
+  if (t === "cron"){
+    const d = S.dev.cron;
+    const tz = Number(d.tz);
+    const r = K.devCronNext(d.expr, Date.now(), Number(d.n), { tzOffsetMinutes: tz });
+    d.ran = true; d.err = r.ok ? "" : r.err; d.times = r.ok ? r.times : [];
+    d.out = r.ok ? r.times.map(x => K.devFormatDateTime(x, { tzOffsetMinutes: tz }).out).join("\n") : "";
+  }
+  if (t === "color"){
+    const d = S.dev.color;
+    const p = K.devColorParse(d.text);
+    d.ran = true;
+    if (!p.ok){ d.out = null; d.err = p.err; d.bead = null; d.delta = null; d.complement = null; }
+    else {
+      const c = K.devColorComplement(d.text);
+      const nb = K.devColorNearestBead(d.text);
+      d.err = "";
+      d.out = { hex:p.hex, rgb:p.rgb, hsl:p.hsl };
+      d.complement = c.ok ? { hex:c.hex, rgb:c.rgb } : null;
+      d.bead = nb.ok ? nb.bead : null;
+      d.delta = nb.ok ? nb.delta : null;
+    }
+  }
+  render();
+}
+
+/* ==========================================================================
  * 渲染与后处理（画布）
  * ========================================================================== */
 /* --------------------------------------------------------------------------
@@ -830,6 +1200,7 @@ function render(){
   else if (S.page === "calc") h = renderCalc();
   else if (S.page === "photo") h = renderPhoto();
   else if (S.page === "beads") h = renderBeads();
+  else if (S.page === "devtool") h = renderDevtool();
   VP.innerHTML = h;
   VP.scrollTop = scrollTop;
   if (S.page === "img" || S.page === "collage") paint();
@@ -896,6 +1267,19 @@ function bindInputs(){
   on("DB","change",e=>{ S.datediff.birthday = e.target.value; render(); });
   on("CT","input",e=>{ S.choose.text = e.target.value; render(); });
   on("MM","change",e=>{ S.mortgage.method = e.target.value; render(); });
+  /* —— 开发者工具族（r45）：输入框改动 → 只更新状态，**结果由「执行」算** ——
+     ⚠️ 改了输入就把上一次的**结果作废**（ran=false）→ 界面不会挂着「过期的结果」骗人。 */
+  const devBind = (id, set)=> on(id, "input", e=>{ set(e.target.value); render(); });
+  devBind("DEJSON", v=>{ S.dev.json.text = v; S.dev.json.ran = false; });
+  devBind("DEB64",  v=>{ S.dev.b64.text = v;  S.dev.b64.ran = false; });
+  devBind("DEURL",  v=>{ S.dev.url.text = v;  S.dev.url.ran = false; });
+  devBind("DETS",   v=>{ S.dev.time.ts = v;   S.dev.time.ran = false; });
+  devBind("DEDD",   v=>{ S.dev.time.dt = v;   S.dev.time.ran = false; });
+  devBind("DETZ",   v=>{ S.dev.time.tz = v;   S.dev.time.ran = false; });
+  devBind("DECR",   v=>{ S.dev.cron.expr = v; S.dev.cron.ran = false; });
+  devBind("DECN",   v=>{ S.dev.cron.n = v;    S.dev.cron.ran = false; });
+  devBind("DECTZ",  v=>{ S.dev.cron.tz = v;   S.dev.cron.ran = false; });
+  devBind("DECOL",  v=>{ S.dev.color.text = v; S.dev.color.ran = false; });
 }
 
 function mkCanvas(w,h){
@@ -1258,6 +1642,8 @@ document.addEventListener("click", async e=>{
     S.imgs = []; S.lastBlob = null; S.compress.actualKB = null;
     S.photo.bg = null; S.photo.rep = null; S.photo.out = null;
     S.beads.src = null; S.beads.pattern = null; S.beads.grid = null; S.beads.avg = null;
+    /* 开发工具页：打开哪个子工具，就落在哪个 tab（六个子工具同页切换） */
+    if (it.route === "devtool") S.dev.tab = it.mode;
     render(); return;
   }
   if (act === "pick"){ const f = VP.querySelector('input[type=file]'); if (f) f.click(); return; }
@@ -1291,6 +1677,20 @@ document.addEventListener("click", async e=>{
   if (act === "bboard"){ S.beads.boardId = id; S.beads.pattern = null; S.beads.grid = null; render(); return; }
   if (act === "bdemo"){ loadBeadsDemo(); return; }
   if (act === "dobeads"){ doBeads(); return; }
+  /* —— 开发者工具族（r45）—— */
+  if (act === "devtab"){ S.dev.tab = id; S.mode = id; render(); return; }   // 同页切换 tab
+  if (act === "devexec"){ doDev(); return; }
+  if (act === "devjspace"){ S.dev.json.spaces = Number(v); render(); return; }
+  if (act === "devbmode"){ S.dev.b64.mode = v; S.dev.b64.ran = false; render(); return; }
+  if (act === "devburl"){ S.dev.b64.urlSafe = (v === "1"); S.dev.b64.ran = false; render(); return; }
+  if (act === "devumode"){ S.dev.url.mode = v; S.dev.url.ran = false; render(); return; }
+  if (act === "devcopy"){
+    const txt = devResultText();
+    if (!txt){ toast("还没有可复制的结果"); return; }
+    if (navigator.clipboard) navigator.clipboard.writeText(txt).then(()=>toast("已复制"), ()=>toast("复制失败"));
+    else toast("原型环境不支持剪贴板");
+    return;
+  }
 });
 
 /* 选图（输入控件按页渲染 → 用事件委托） */
@@ -1351,6 +1751,10 @@ function mountSticky(){
   } else if (S.page === "beads"){
     /* 拼豆页：生成图纸（真机是「生成图纸 → 保存到相册」） */
     html += `<button class="btn" data-act="dobeads" ${S.beads.src?"":"disabled"}>生成图纸</button>`;
+  } else if (S.page === "devtool"){
+    /* 开发者工具页：六个子工具同页 tab 切换 → 底部一个「执行」就够 */
+    html += `<button class="btn ghost" data-act="back">返回目录</button>`;
+    html += `<button class="btn" data-act="devexec">执行</button>`;
   } else {
     html += `<button class="btn" data-act="export" ${needImg?"":"disabled"}>${S.page==="collage" ? "导出图片" : "保存到相册"}</button>`;
   }

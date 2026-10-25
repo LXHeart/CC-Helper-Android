@@ -2596,8 +2596,12 @@ const MUTATIONS = [
     // ⚠️ **归属核对**：谁会先抓到它？——**自检侧**那条红。
     //   ⚠️ **锚点必须与 §3.3 基线表那行区分开**：基线表那行是「| 变异条数 | 331 |」，
     //     这里打的是 §3.2 的「✅ **N 条全抓 / 漏网 0**」→ 两处互不影响 ✓
-    from: "✅ **__M_COUNT__ 条全抓 / 漏网 0**",
-    to:   "✅ **1 条全抓 / 漏网 0**"
+    // ⚠️ **r45 修锚点**：r44 给这行加了「/ 变异坏了 0」的后缀，却没同步本条的锚点
+    //   → 锚点从此失配 → **这条变异自 r44 起就一直是死的**（打不上 = 零区分力 = 一条没人抓的假绿）
+    //   → 闸门把它记成「漏网」，但它其实不是「没抓到」，是「压根没打上」
+    //   → 修法：锚点跟着后缀一起走（数字仍用占位符 → 下轮加变异不会再次失配）。
+    from: "✅ **__M_COUNT__ 条全抓 / 漏网 0 / 变异坏了 0**",
+    to:   "✅ **1 条全抓 / 漏网 0 / 变异坏了 0**"
   },
   {
     id: "M337",
@@ -3329,8 +3333,10 @@ const MUTATIONS = [
     //   **不是**靠 A1 / DoD 110⑨ 守卫抓到的 → 目标守卫被删掉或写坏时，这条变异照样「被抓到」
     //   → 闸门照样绿 = **对该守卫没有区分力的假绿**（实测：r43 权威轮就是这样混进去的）。
     //   → 改成「删 beads + 删 photo 的尾逗号」→ JSON 仍然合法 → 只剩守卫能抓到它。
-    from: "    \"pages/kit/photo\",\n    \"pages/kit/beads\"\n",
-    to:   "    \"pages/kit/photo\"\n"
+    // ⚠️ **r45 更新锚点**：后面新增了 `pages/kit/devtool` → 尾项变了
+    //   → from 必须带上 devtool 那一行，to 也要把 devtool 留在末尾（JSON 仍合法）。
+    from: "    \"pages/kit/photo\",\n    \"pages/kit/beads\",\n    \"pages/kit/devtool\"\n",
+    to:   "    \"pages/kit/photo\",\n    \"pages/kit/devtool\"\n"
   },
   {
     id: "M413",
@@ -3356,6 +3362,326 @@ const MUTATIONS = [
     // ⚠️ **归属核对**：自检 DoD 110⑬（beadColorLimit(0) 必须等于默认上限）+ L1 单测
     from: "  if (!isFinite(n) || n < 1) return BEAD_DEFAULT_MAX_COLORS;",
     to:   "  if (!isFinite(n)) return BEAD_DEFAULT_MAX_COLORS;   // 变异：0 不回落默认"
+  },
+
+  /* ========================================================================
+   * r45 · 二期第四批：开发者工具族（DoD 111）
+   * ========================================================================
+   * ⚠️ **每条都必须写明「谁会抓到它」** —— 写不出这句话 = 这条变异自己都抓不到自己。
+   * ⚠️ **产物必须仍是合法语法 / 合法 JSON** —— 否则闸门是**靠崩溃**抓到的
+   *   （= 对目标守卫零区分力的假绿，r44 已把这类单列成「变异坏了」账）。
+   * ⚠️ **判据必须能区分两种实现** —— 例如 M425（日/周取「或」改成「且」）：
+   *   首命中会从「周五 11-17」变成「13 号」→ 断言必须会红。
+   */
+
+  /* ---------------- L1 语义层（miniprogram/utils/kit.js） ---------------- */
+  {
+    id: "M416",
+    desc: "JSON **压缩失效**（spaces=0 也按 2 空格展开）→ 用户点了「压成一行」却拿到一坨带缩进的文本",
+    file: "miniprogram/utils/kit.js",
+    // ⚠️ **归属核对**：自检 DoD 111②（spaces:0 → 一行）+ L1 单测「JSON 格式化：2 空格（缺省）/ 0 空格（压缩）/ 4 空格」
+    from: "    out = (sp === 0) ? JSON.stringify(val) : JSON.stringify(val, null, sp);",
+    to:   "    out = JSON.stringify(val, null, sp === 0 ? 2 : sp);   // 变异：压缩失效"
+  },
+  {
+    id: "M417",
+    desc: "JSON 解析失败**不给位置**（pos 恒 -1 → 行列恒 0）→ 界面只说「格式有误」，用户自己数行",
+    file: "miniprogram/utils/kit.js",
+    // ⚠️ **归属核对**：自检 DoD 111②（line>0 且 col>0）+ L1 单测「JSON 错误行列 == V8 自己报的」
+    from: "    const pos = devJsonPos(e && e.message);",
+    to:   "    const pos = -1;   // 变异：不给位置"
+  },
+  {
+    id: "M418",
+    desc: "Base64 编码**不把孤立代理换成 U+FFFD** → 产出 CESU-8（非法 UTF-8）→ 解码端认不出 = 跨端不一致",
+    file: "miniprogram/utils/kit.js",
+    // ⚠️ **归属核对**：L1 单测「Base64：孤立代理 → U+FFFD（不能产出 CESU-8）」（== Buffer.from(\"\\uFFFD\")）
+    //   ⚠️ 自检 DoD 111③ **抓不到这条**（它没测孤立代理）→ 只有 L1 单测有区分力
+    from: "    if (cp >= 0xD800 && cp <= 0xDFFF) cp = 0xFFFD;          // 孤立代理 → 替换字符",
+    to:   "    // 变异：孤立代理不替换（→ CESU-8，非法 UTF-8）"
+  },
+  {
+    id: "M419",
+    desc: "Base64 解码**遇到非法 UTF-8 不报错**（返回空串当成功）→ 界面显示「解码成功但结果是空的」= 界面说谎",
+    file: "miniprogram/utils/kit.js",
+    // ⚠️ **归属核对**：自检 DoD 111③（`//79` 必须报 E_B64_UTF8）+ L1 单测
+    from: "  if (out === null) return { ok: false, err: DEV_B64_UTF8_ERR, out: \"\" };",
+    to:   "  if (out === null) return { ok: true, out: \"\" };   // 变异：非法 UTF-8 不报错"
+  },
+  {
+    id: "M420",
+    desc: "URL 解码**遇到非法百分号序列不报错**（原样返回）→ 界面显示「解码成功」，其实根本没解",
+    file: "miniprogram/utils/kit.js",
+    // ⚠️ **归属核对**：自检 DoD 111④（`%ZZ` 必须 ok:false）+ L1 单测
+    from: "  try{ return { ok: true, out: decodeURIComponent(String(text == null ? \"\" : text)) }; }\n  catch(e){ return { ok: false, err: DEV_URL_ERR, out: \"\" }; }",
+    to:   "  try{ return { ok: true, out: decodeURIComponent(String(text == null ? \"\" : text)) }; }\n  catch(e){ return { ok: true, out: String(text == null ? \"\" : text) }; }   // 变异：非法百分号不报错"
+  },
+  {
+    id: "M421",
+    desc: "query 解析**只取第一个参数**（其余的丢了）→ 界面显示的参数不完整 = 界面说谎",
+    file: "miniprogram/utils/kit.js",
+    // ⚠️ **归属核对**：自检 DoD 111④（q45.items.length === 3）+ L1 单测「URL query：保序 + 重复键保留」
+    from: "    const parts = qs.split(\"&\");",
+    to:   "    const parts = qs.split(\"&\").slice(0, 1);   // 变异：只取第一个参数"
+  },
+  {
+    id: "M422",
+    desc: "时间戳**位数规则反了**（≤10 位按毫秒、>10 位按秒）→ 10 位秒戳被当成毫秒 → 显示成 1970 年",
+    file: "miniprogram/utils/kit.js",
+    // ⚠️ **归属核对**：自检 DoD 111⑤（10 位按秒 / 13 位按毫秒）+ L1 单测
+    from: "  else unit = (s.length <= 10) ? \"s\" : \"ms\";",
+    to:   "  else unit = (s.length <= 10) ? \"ms\" : \"s\";   // 变异：位数规则反了"
+  },
+  {
+    id: "M423",
+    desc: "日期时间**不校验是否真实存在的日历日** → 2026-02-30 被静默滚到 3 月 2 日 = 界面说谎",
+    file: "miniprogram/utils/kit.js",
+    // ⚠️ **归属核对**：自检 DoD 111⑤（2026-02-30 必须报错）+ L1 单测「不存在的日历日如实报错」
+    from: "  if (probe.getUTCFullYear() !== y || probe.getUTCMonth() + 1 !== mo || probe.getUTCDate() !== da){\n    return { ok: false, err: DEV_TS_ERR, ms: 0, tzOffsetMinutes: tz };   // 2026-02-30 这类\n  }",
+    to:   "  // 变异：不校验真实日历日（2026-02-30 静默滚到 3 月 2 日）"
+  },
+  {
+    id: "M424",
+    desc: "时间戳 → 墙上时间**忽略时区偏移** → 同一枚时间戳显示成别的时间（而且是不对的那个）",
+    file: "miniprogram/utils/kit.js",
+    // ⚠️ **归属核对**：自检 DoD 111⑤（UTC+8 → 2023-11-15 06:13:20）+ L1 单测
+    from: "  const wall = new Date(n + tz * 60000);",
+    to:   "  const wall = new Date(n);   // 变异：忽略时区偏移"
+  },
+  {
+    id: "M425",
+    desc: "Cron **日/周同时限定时取「且」**（crontab 标准语义是「或」）→ 算出来的下次运行时间不是用户要的那个",
+    file: "miniprogram/utils/kit.js",
+    // ⚠️ **归属核对**：自检 DoD 111⑥（`0 0 13 * 5` → 11-17 周五）+ L1 单测「Cron：日/周同时限定取「或」」
+    //   ⚠️ 这条是**最能区分两种实现**的变异：「或」→「且」→ 首命中从 11-17 变成 12-13 → 断言必红
+    from: "    const dayOk = (p.domRestricted && p.dowRestricted) ? (domOk || dowOk) : (domOk && dowOk);",
+    to:   "    const dayOk = domOk && dowOk;   // 变异：日/周取「且」（crontab 标准语义是「或」）"
+  },
+  {
+    id: "M426",
+    desc: "Cron 字段**越界不拦**（分钟 60 被接受）→ 算出乱七八糟的时间还不报错",
+    file: "miniprogram/utils/kit.js",
+    // ⚠️ **归属核对**：自检 DoD 111⑥（`60 * * * *` 必须报错）+ L1 单测「Cron 解析：只支持 5 段 + 越界…」
+    from: "    if (lo < def.min || hi > def.max || lo > hi) return null;",
+    to:   "    if (lo > hi) return null;   // 变异：越界不拦"
+  },
+  {
+    id: "M427",
+    desc: "Cron **只支持 5 段的限制失效**（6 段也放行）→ 第 6 段被静默忽略 → 用户以为算的是带秒的 cron",
+    file: "miniprogram/utils/kit.js",
+    // ⚠️ **归属核对**：L1 单测「Cron 解析：只支持 5 段 + 越界/反向区间/步长 0 一律报错」
+    from: "  if (parts.length !== 5) return { ok: false, err: DEV_CRON_ERR, field: -1 };",
+    to:   "  if (parts.length < 5) return { ok: false, err: DEV_CRON_ERR, field: -1 };   // 变异：6 段也放行"
+  },
+  {
+    id: "M428",
+    desc: "Cron **周 7 不归一到周日 0** → 写「每周日」永远算不出下次运行",
+    file: "miniprogram/utils/kit.js",
+    // ⚠️ **归属核对**：L1 单测「Cron：取 N 次 + 周 7 == 周日（都归一到 0）」
+    from: "    if (i === 4) arr = arr.map(function(v){ return (v === 7) ? 0 : v; });   // 7 = 周日 = 0",
+    to:   "    // 变异：周 7 不归一（→ 写「周日」永远匹配不上）"
+  },
+  {
+    id: "M429",
+    desc: "颜色 **3 位 hex 不展开成 6 位**（#f00 → #F00）→ 取色器给的短写法定然解析不出来",
+    file: "miniprogram/utils/kit.js",
+    // ⚠️ **归属核对**：自检 DoD 111⑦（`#f00` → `#FF0000`）+ L1 单测
+    from: "    hex = (t.length === 3)\n      ? (\"#\" + t.charAt(0) + t.charAt(0) + t.charAt(1) + t.charAt(1) + t.charAt(2) + t.charAt(2))\n      : (\"#\" + t);",
+    to:   "    hex = \"#\" + t;   // 变异：3 位 hex 不展开"
+  },
+  {
+    id: "M430",
+    desc: "颜色 **hex 不大写**（#ff0000）→ 同色在页面上一会儿大写一会儿小写 = 两套真相",
+    file: "miniprogram/utils/kit.js",
+    // ⚠️ **归属核对**：自检 DoD 111⑦（`#f00` → `#FF0000`）+ L1 单测
+    from: "  return { ok: true, hex: hex.toUpperCase(), rgb: rgb3, hsl: devRgbToHsl(rgb3[0], rgb3[1], rgb3[2]) };",
+    to:   "  return { ok: true, hex: hex, rgb: rgb3, hsl: devRgbToHsl(rgb3[0], rgb3[1], rgb3[2]) };   // 变异：hex 不大写"
+  },
+  {
+    id: "M431",
+    desc: "颜色 → Mard 色号的 **ΔE76 写死 0** → 界面永远显示「色差 0.00」= 说谎（用户以为颜色完全一样）",
+    file: "miniprogram/utils/kit.js",
+    // ⚠️ **归属核对**：自检 DoD 111⑦（delta 必须 **> 0**）+ L1 单测「两个不同的非色卡色 → delta 必须互不相同」
+    //   ⚠️ 判据写成 `delta >= 0` 的话这条会**漏网**（0 也满足）→ 必须用 `> 0`
+    from: "  const delta = Math.sqrt(dl * dl + da * da + db * db);",
+    to:   "  const delta = 0;   // 变异：ΔE76 写死 0"
+  },
+  {
+    id: "M432",
+    desc: "颜色**解析失败时猜一个黑色**（不报错）→ 用户输错却拿到一个「合法」结果 = 界面说谎",
+    file: "miniprogram/utils/kit.js",
+    // ⚠️ **归属核对**：自检 DoD 111⑦（`zzz` 必须 ok:false）+ L1 单测
+    from: "    } else {\n      return { ok: false, err: DEV_COLOR_ERR, hex: \"\", rgb: null, hsl: null };\n    }",
+    to:   "    } else {\n      hex = \"#000000\";   // 变异：非法颜色猜一个黑色\n    }"
+  },
+  {
+    id: "M433",
+    desc: "颜色 → Mard 色号**总是返回第一个色号** → 用户看到的色号和颜色对不上 = 界面说谎",
+    file: "miniprogram/utils/kit.js",
+    // ⚠️ **归属核对**：L1 单测「221 色逐色匹配回自己」（每色都要匹配回自己 → 只有第 1 个色能过）
+    from: "  const idx = nearestBead(c.rgb[0], c.rgb[1], c.rgb[2]);",
+    to:   "  const idx = 0;   // 变异：总是返回第一个色号"
+  },
+  {
+    id: "M445",
+    desc: "目录项 **colorconv 的 mode 写错**（color → colour）→ 目录页点进去落到错误的子工具",
+    file: "miniprogram/utils/kit.js",
+    // ⚠️ **归属核对**：自检 DoD 111① + 第四闸 DoD 111① + L1 单测（目录项 21 个 + 六个 dev 项在册）
+    from: "  { id:\"colorconv\", cat:\"dev\",     route:\"devtool\", mode:\"color\",     status:\"live\" },",
+    to:   "  { id:\"colorconv\", cat:\"dev\",     route:\"devtool\", mode:\"colour\",    status:\"live\" },"
+  },
+
+  /* ---------------- 页面层（miniprogram/pages/kit/devtool.js） ---------------- */
+  {
+    id: "M434",
+    desc: "开发者工具页**自己 JSON.parse** → 页面与 L1 两套解析规则 → 同一份 JSON 两处结论不一致",
+    file: "miniprogram/pages/kit/devtool.js",
+    // ⚠️ **归属核对**：第四闸 DoD 111③（页面不得自己 JSON.parse）+ 自检 DoD 111⑧
+    from: "    const r = kit.devJsonFormat(this.data.jsonText, { spaces: this.data.jsonSpaceValues[this.data.jsonSpaceIdx] });",
+    to:   "    const r = (function(){ try{ var v = JSON.parse(this.data.jsonText); return { ok:true, out: JSON.stringify(v, null, 2) }; }catch(e){ return { ok:false, err:\"E_JSON\", out:\"\", line:1, col:1 }; } }).call(this);   // 变异：页面自己 JSON.parse"
+  },
+  {
+    id: "M435",
+    desc: "开发者工具页**直接用 btoa** → 跨端不一致（基础库 / Node / 浏览器三处给出不同答案）",
+    file: "miniprogram/pages/kit/devtool.js",
+    // ⚠️ **归属核对**：第四闸 DoD 111③（不得用 atob / btoa / TextEncoder）+ 自检 DoD 111⑧
+    from: "    const r = kit.devBase64Encode(this.data.b64Text, { urlSafe: this.data.b64UrlSafe });",
+    to:   "    const r = (function(){ try{ return { ok:true, out: btoa(this.data.b64Text) }; }catch(e){ return { ok:false, err:\"E_B64\", out:\"\" }; } }).call(this);   // 变异：页面自己用 btoa"
+  },
+  {
+    id: "M436",
+    desc: "开发者工具页**自己取设备时区** → 时间不可测、不可复现（换个设备结果就变）",
+    file: "miniprogram/pages/kit/devtool.js",
+    // ⚠️ **归属核对**：第四闸 DoD 111④（页面不得自己取设备时区）
+    // ⚠️ **r45 修锚点**：页面后来把 `tz.opts` 显式传进去了 → 原锚点（`devFormatDateTime(r.ms)`）已不存在
+    //   → 锚点失配 → 这条变异自 r45 起就是**死的**（零区分力）→ 修回真实调用形态。
+    from: "      const f = kit.devFormatDateTime(r.ms, tz.opts);",
+    to:   "      const f = kit.devFormatDateTime(r.ms, { tzOffsetMinutes: -new Date().getTimezoneOffset() });   // 变异：页面自己取设备时区"
+  },
+  {
+    id: "M437",
+    desc: "开发者工具页**不显示 Cron 的「或」语义** → 日与星期同时限定时用户以为算错了",
+    file: "miniprogram/pages/kit/devtool.js",
+    // ⚠️ **归属核对**：第四闸 DoD 111⑥（页面必须**用上** orNote；字典里有不算）
+    // ⚠️ **r45 更新锚点**：说明位与错误位拆开后，这行变成了 `cronErr: "", cronNote: ...`
+    // ⚠️ **r45 再修锚点**：后来这行又续上了 `, tzErr: tz.err,`（setData 拆成两行）
+    //   → 原锚点（含行尾 `});`）已不存在 → **锚点失配 → 这条变异是死的**（零区分力）
+    //   → 改成只锚住「cronNote 绑 orNote」这一小段（与行尾布局解耦 → 下轮再改 setData 也不会失配）
+    from: "cronNote: both ? L.devtool.cron.orNote : \"\",",
+    to:   "cronNote: \"\",   // 变异：不写明「或」语义"
+  },
+  {
+    id: "M438",
+    desc: "开发者工具页**不显示 JSON 出错的行列** → 用户只看到「格式有误」，得自己数行",
+    file: "miniprogram/pages/kit/devtool.js",
+    // ⚠️ **归属核对**：占位符纪律守卫（`errPos` 的 {line}/{col} 占位符会没有调用点 → 守卫自己判红）
+    from: "        jsonErrDetail: (r.line > 0) ? i18n.fmt(this.data.L.devtool.errPos, { line: r.line, col: r.col }) : \"\"",
+    to:   "        jsonErrDetail: \"\"   // 变异：不显示行列"
+  },
+  {
+    id: "M439",
+    desc: "开发者工具页**引入识别/模型模块**（ai.js）→ 破坏「零后端零模型」铁律",
+    file: "miniprogram/pages/kit/devtool.js",
+    // ⚠️ **归属核对**：第四闸 DoD 111⑩（不得引入 ai.js）
+    from: "const fmt = require(\"../../utils/format.js\");",
+    to:   "const fmt = require(\"../../utils/format.js\");\nconst ai = require(\"../../utils/ai.js\");   // 变异：引入模型依赖"
+  },
+
+  /* ---------------- 样式 / 结构 / 路由 / 文案 ---------------- */
+  {
+    id: "M440",
+    desc: "开发者工具页 **.input 删掉热区声明**（height:88rpx）→ 渲染只有 ≈29px → 点不中",
+    file: "miniprogram/pages/kit/devtool.wxss",
+    // ⚠️ **归属核对**：第四闸 DoD 111⑧（.input 规则内必须**显式** height:88rpx；min-height 不算）
+    from: ".input{\n  flex:1; height:88rpx; text-align:right; font-size:30rpx; color:#1F2D26;",
+    to:   ".input{\n  flex:1; text-align:right; font-size:30rpx; color:#1F2D26;   // 变异：删掉热区声明"
+  },
+  {
+    id: "M441",
+    desc: "开发者工具页 **.tab 删掉热区声明**（height:88rpx）→ 六个切换按钮点不中",
+    file: "miniprogram/pages/kit/devtool.wxss",
+    // ⚠️ **归属核对**：第四闸 DoD 111⑧（.tab 规则内必须**显式** height:88rpx）
+    from: "  flex:0 0 auto; height:88rpx; line-height:88rpx; padding:0 24rpx; margin:0 16rpx 16rpx 0;",
+    to:   "  flex:0 0 auto; line-height:88rpx; padding:0 24rpx; margin:0 16rpx 16rpx 0;   // 变异：删掉热区声明"
+  },
+  {
+    id: "M442",
+    desc: "开发者工具页 WXML **删掉 Cron 输入框的 bindinput** → 改了表达式没反应（JS 里的 onCronExpr 还在 → 旧判据照样绿）",
+    file: "miniprogram/pages/kit/devtool.wxml",
+    // ⚠️ **归属核对**：第四闸 DoD 111⑦（WXML 里必须真的接上 onCronExpr）
+    from: "        <input class=\"input\" value=\"{{cronExpr}}\" bindinput=\"onCronExpr\"\n               placeholder=\"{{L.devtool.cron.exprLabel}}\" />",
+    to:   "        <input class=\"input\" value=\"{{cronExpr}}\"\n               placeholder=\"{{L.devtool.cron.exprLabel}}\" />   <!-- 变异：删掉 bindinput -->"
+  },
+  {
+    id: "M443",
+    desc: "app.json **删掉开发者工具页路由** → 目录项点进去就是「页面不存在」",
+    file: "miniprogram/app.json",
+    // ⚠️ **归属核对**：自检 DoD 111① + 第四闸 DoD 111⑨（A1 也会红）
+    // ⚠️ **必须连前一项的尾逗号一起删** —— 否则 JSON 非法 → 闸门靠**崩溃**抓到
+    //   → 对目标守卫零区分力 = 假绿（r44 已把这类单列成「变异坏了」账）
+    from: "    \"pages/kit/beads\",\n    \"pages/kit/devtool\"\n",
+    to:   "    \"pages/kit/beads\"\n"
+  },
+  {
+    id: "M444",
+    desc: "i18n **少一个错误码文案**（E_CRON_NONE）→ 那个错误显示成空白（用户什么也看不懂）",
+    file: "miniprogram/i18n/index.js",
+    // ⚠️ **归属核对**：自检 DoD 111⑨ + 第四闸 DoD 111⑤（8 个错误码必须都有文案）
+    from: "        E_CRON_NONE: \"四年内没有匹配的时间\",\n",
+    to:   ""
+  },
+  {
+    id: "M446",
+    desc: "日期时间转时间戳**失败时把错误文案塞进结果框** → 用户以为那是一个算出来的值 = 界面说谎",
+    file: "miniprogram/pages/kit/devtool.js",
+    // ⚠️ **归属核对**：第四闸 DoD 111⑥-2 的**反向判据**
+    //   （结果位 dtOut 不得接到 errText —— 错误必须走错误位 dtErr）
+    // ⚠️ **r45 补强**：原判据只查「文件里出现过 dtErr」→ 恒真的假绿 → 错误挪进 dtOut 也照样绿
+    from: "      if (d.ok){ dtOut = String(d.ms); } else { dtErr = this.errText(d.err); }",
+    to:   "      dtOut = d.ok ? String(d.ms) : this.errText(d.err);   // 变异：错误塞进结果位"
+  },
+  {
+    id: "M447",
+    desc: "Cron 的「或」语义说明**塞回错误框** → 一句口径说明渲染成红色报错（说明不是报错）",
+    file: "miniprogram/pages/kit/devtool.js",
+    // ⚠️ **归属核对**：第四闸 DoD 111⑥-2（cronNote 必须存在 → 说明走说明位）
+    // ⚠️ **r45 修锚点**：同 M437 —— 原锚点含行尾 `});`，页面把 setData 拆成两行后已失配
+    //   → 这条变异自 r45 起是**死的** → 改成只锚住「cronErr 与 cronNote 绑谁」这一小段
+    from: "cronErr: \"\", cronNote: both ? L.devtool.cron.orNote : \"\",",
+    to:   "cronErr: both ? L.devtool.cron.orNote : \"\", cronNote: \"\",   // 变异：说明塞进错误位"
+  },
+  {
+    id: "M448",
+    desc: "相对时间的整月差**不按时间排序**（进位方向随参数顺序变）→ 「目标在过去」时被夸大（昨天 → 1 个月）",
+    file: "miniprogram/utils/kit.js",
+    // ⚠️ **归属核对**：L1 单测「相对时间：过去方向与未来方向必须对称」+ 原型断言「交换参数结果不变」
+    //   ⚠️ **这条是 r45 真缺陷的回归钉子** —— 实测：旧写法把「昨天」「29 天前」都算成「1 个月」
+    from: "  const aFirst = (a.getTime() <= b.getTime());",
+    to:   "  const aFirst = false;   // 变异：不按时间排序（整月差随参数顺序变）"
+  },
+  {
+    id: "M449",
+    desc: "Cron **不传显式时区偏移** → 悄悄用设备时区算「下次运行」→ 换个设备结果就变（不可测、不可复现）",
+    file: "miniprogram/pages/kit/devtool.js",
+    // ⚠️ **归属核对**：第四闸 DoD 111⑥-3 的**调用点判据**
+    //   （devCronNext 必须收到第 4 个参数，且该参数必须来自页面的时区状态）
+    // ⚠️ **r45 补强**：原判据只查「文件里出现过 tzOffsetMinutes」→ 恒真的假绿 → 页面不传也照样绿
+    from: "    const r = kit.devCronNext(this.data.cronExpr, Date.now(), this.data.cronCount, tz.opts);",
+    to:   "    const r = kit.devCronNext(this.data.cronExpr, Date.now(), this.data.cronCount);   // 变异：不传显式时区"
+  },
+  {
+    id: "M450",
+    desc: "Cron 传给 devCronNext 的时区选项**被换成空对象** → 页面「以为传了」、其实没传 → 用户填的时区被静默忽略（与 M449 同病、不同路）",
+    file: "miniprogram/pages/kit/devtool.js",
+    // ⚠️ **归属核对**：第四闸 DoD 111⑥-3 的**调用点判据**（第 4 个参数必须来自页面的时区状态）
+    // ⚠️ **为什么要有这一条**（M449 只钉住「少传一个参数」那半句）：第 4 个参数**在、但不是时区**
+    //   → L1 照样退回设备时区 → 同一个缺陷、另一条路 → 必须单独钉住
+    from: "kit.devCronNext(this.data.cronExpr, Date.now(), this.data.cronCount, tz.opts)",
+    // ⚠️ **分号必须留在语句里**（r45 实测）：`to` 若写成「...{})  // 注释」，
+    //   原来那行的 `;` 会被**吞进注释** → 语句少一个终止符 → 靠 ASI 续命
+    //   → 下游判据若用正则 `[^;]*` 取调用边界，会一路跨到**后面语句**（取错边界 → 假绿）。
+    //   → `to` 带上 `;`，让变异后的语句结构与原文一致。
+    to:   "kit.devCronNext(this.data.cronExpr, Date.now(), this.data.cronCount, {});   // 变异：时区选项换成空对象"
   }
 ];
 
@@ -3591,7 +3917,14 @@ console.log(base.ok
 if (!base.ok) process.exit(1);
 
 console.log("");
-let caught = 0, missed = [], broken = [];
+// ⚠️ **r45：把「变异质量」与「守卫失效」分成两本账** ——
+//   「漏网」= 变异**打上了**、但目标守卫没红 → **守卫真的没区分力**（要修守卫）；
+//   「锚点失配 / 锚点不唯一」= 变异**压根没打上** → 这条变异是**死的**（零区分力）→ 要修**锚点**。
+//   ⚠️ **两件事混在一起会掩盖真相**（r43 的教训：M155 锚点失配被报成「漏网」，看起来像有一条假绿断言，
+//   其实是自己写的锚点过期了）→ 现在**分桶单列**，且**都必须为 0**。
+//   ⚠️ 实测（r45）：**M336 从 r44 起就一直打不上**（r44 给 §3.2 那行加了「/ 变异坏了 0」却没同步锚点）
+//   → 它在每一轮都被混进「漏网」，而那一轮的现象是「多了一条漏网」，没人往「锚点过期」上想 → **藏了一年**。
+let caught = 0, missed = [], broken = [], mismatch = [];
 
 for (const m of MUTATIONS){
   const dir = path.join(tmp, m.id);
@@ -3607,7 +3940,7 @@ for (const m of MUTATIONS){
     const to = m.raw ? m.to : resolveAnchor(m.to);
     if (src.indexOf(from) < 0){
       console.log("✗ " + m.id + " 变异没打上（源码已变，锚点失配）：" + m.desc);
-      missed.push(m.id + "（锚点失配）");
+      mismatch.push(m.id + "（锚点失配）");
       continue;
     }
     // ⚠️ **锚点必须唯一** —— 同一串在文件里出现两次时，String.replace 只改第一处，
@@ -3616,7 +3949,7 @@ for (const m of MUTATIONS){
     const hits = src.split(from).length - 1;
     if (hits > 1 && !m.all){
       console.log("✗ " + m.id + " 锚点不唯一（出现 " + hits + " 次，变异可能打在了错误位置）：" + m.desc);
-      missed.push(m.id + "（锚点不唯一）");
+      mismatch.push(m.id + "（锚点不唯一）");
       continue;
     }
     fs.writeFileSync(f, m.all ? src.split(from).join(to) : src.replace(from, to));
@@ -3660,6 +3993,16 @@ console.log("变异产物可解析性：坏了 " + broken.length + " 条（崩�
 if (broken.length){
   console.log("变异坏了条目：" + broken.join("、"));
 }
+// ⚠️ **r45 新增第三本账：「锚点失配 / 锚点不唯一」** ——
+//   这类是**变异压根没打上**（死变异 = 零区分力），**不是**「守卫没抓到」。
+//   ⚠️ 混进「漏网」会掩盖真相：现象看起来是「守卫失效」，真因却是「自己写的锚点过期了」→ 修错地方。
+//   ⚠️ 实测（r45）：**M336 从 r44 起就一直打不上**（r44 改了 §3.2 那行却没同步锚点）
+//   → 每一轮都被混进「漏网」，而没人往「锚点过期」上想 → **藏了一年没人发现**。
+//   → 现在单列，**且必须为 0**。
+console.log("锚点质量：失配/不唯一 " + mismatch.length + " 条（变异没打上 = 这条变异是死的，零区分力，必须为 0）");
+if (mismatch.length){
+  console.log("锚点问题条目：" + mismatch.join("、"));
+}
 // ⚠️ **汇总行必须点名漏网的条目** —— 只报「漏网 1 条」等于没报：
 //   191 条的输出流很长，人不可能靠肉眼翻到中间那一条 ✗，
 //   而「哪条漏网」恰恰是唯一要动手修的东西（实测：首跑漏网 1 条，汇总行不说它是哪条）。
@@ -3673,7 +4016,7 @@ rmDir(tmp);
 //   此前**只有基线红才 exit(1)**；漏网（= 一条还活着的假绿）与「变异坏了」（= 崩溃式抓到）
 //   都只是**打印一行** → `npm run check` 在有漏网时**照样绿**。
 //   → 一个不失败的闸门 = 没有闸门：它证明了「能跑完」，没证明「守得住」。
-//   → 现在：漏网 > 0 或变异坏了 > 0 → exit(1)。
-if (missed.length || broken.length){
+//   → 现在：漏网 > 0 或变异坏了 > 0 → exit(1)（r45：锚点失配 > 0 也 exit(1) —— 死变异同样是「守不住」）。
+if (missed.length || broken.length || mismatch.length){
   process.exit(1);
 }

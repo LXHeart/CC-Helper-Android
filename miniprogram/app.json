@@ -12,7 +12,8 @@
     "pages/kit/img",
     "pages/kit/collage",
     "pages/kit/photo",
-    "pages/kit/beads"
+    "pages/kit/beads",
+    "pages/kit/devtool"
   ],
   "window": {
     "backgroundTextStyle": "dark",

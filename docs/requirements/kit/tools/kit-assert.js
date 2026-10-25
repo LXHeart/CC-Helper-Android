@@ -11,18 +11,27 @@ const CORE = path.join(__dirname, "..", "prototypes", "core.js");
 const K = require(CORE);
 
 let pass = 0, fail = 0;
+/**
+ * 比较助手。
+ * ⚠️ **数组 / 对象不能用 `===` 比**（两个内容相同但引用不同的数组永远不等）
+ *   → 这里对数组 / 普通对象改用 `JSON.stringify` 比较（键顺序一致 → 才算相等）。
+ */
 function eq(name, got, want){
-  const ok = (typeof want === "number" ? Math.abs(got - want) < 1e-9 : got === want);
+  let ok;
+  if (typeof want === "number") ok = Math.abs(got - want) < 1e-9;
+  else if (Array.isArray(want)) ok = JSON.stringify(got) === JSON.stringify(want);
+  else if (want !== null && typeof want === "object") ok = JSON.stringify(got) === JSON.stringify(want);
+  else ok = got === want;
   if (ok) { pass++; }
   else { fail++; console.log(`✗ ${name}: 实得 ${JSON.stringify(got)}，期望 ${JSON.stringify(want)}`); }
 }
 function truthy(name, v){ if (v) pass++; else { fail++; console.log(`✗ ${name}: 期望真值，实得 ${JSON.stringify(v)}`); } }
 
 // ---- 目录表 ----
-eq("目录项 15 条（v1.0 的 10 + 二期第一批 2 + 二期第二批 2 + 二期第三批 1）", K.KIT_ITEMS.length, 15);
+eq("目录项 21 条（v1.0 的 10 + 二期第一批 2 + 二期第二批 2 + 二期第三批 1 + 二期第四批 6）", K.KIT_ITEMS.length, 21);
 eq("二维码是占位", K.findItem("qr").status, "planned");
-eq("搜索『压缩』命中 1", K.searchItems("压缩").length, 1);
-eq("搜索『压缩』= compress", K.searchItems("压缩")[0].id, "compress");
+eq("搜索『压缩』命中 1（**唯一指向图片压缩** —— jsonfmt 的关键词里刻意不放「压缩」）", K.searchItems("压缩").length, 1);
+eq("搜索『压缩』第一命中 = compress", K.searchItems("压缩")[0].id, "compress");
 eq("搜索『水印』命中 1", K.searchItems("水印")[0].id, "watermark");
 eq("搜索『房贷』命中 1", K.searchItems("房贷")[0].id, "mortgage");
 eq("搜索『定投』命中 1", K.searchItems("定投")[0].id, "invest");
@@ -32,7 +41,7 @@ eq("分类 image 共 6 项（压缩/尺寸/水印 + 证件照 2 + 拼豆 1）", 
 eq("推荐区 6 项", K.recommendedItems("all", 6).length, 6);
 eq("推荐区不占 planned", K.recommendedItems("all", 6).filter(i => i.status !== "live").length, 0);
 eq("每项都有关键词", K.KIT_ITEMS.filter(i => !(i.kw && i.kw.length)).length, 0);
-eq("id 唯一", new Set(K.KIT_ITEMS.map(i => i.id)).size, 15);
+eq("id 唯一", new Set(K.KIT_ITEMS.map(i => i.id)).size, 21);
 
 // ---- 单位换算（独立手算）----
 eq("1m → 100cm", K.convert(1, "length", "m", "cm"), 100);
@@ -606,6 +615,499 @@ eq("图纸 列数 0 → null", K.beadPattern(new Uint8ClampedArray(32*24*4), 32,
 eq("图纸 行数 0 → null", K.beadPattern(new Uint8ClampedArray(32*24*4), 32, 24, { cols:8, rows:0, block:4 }), null);
 eq("图纸 采样块 0 → null", K.beadPattern(new Uint8ClampedArray(32*24*4), 32, 24, { cols:8, rows:6, block:0 }), null);
 eq("图纸 缺参 → null", K.beadPattern(new Uint8ClampedArray(32*24*4), 32, 24, null), null);
+
+// ---- 开发者工具族（二期第四批 · r45）----
+// ⚠️ **期望值一律独立手算 / 用独立参照物**（禁止「跑一遍原型再抄它的输出」）：
+//    - Base64 → **Node 的 Buffer**（`Buffer.from(s,"utf8").toString("base64")`）
+//    - JSON 错误行列 → **V8 自己在报错里报的** `line N column M`
+//    - Cron 下次运行 → **暴力逐分钟扫描**（下面那个独立扫描器：
+//      与原型侧「按天枚举 + 位图」是**完全不同的算法** → 两边错法不同才能互相证伪）
+
+// —— 目录项 ——
+eq("分类 dev 共 6 项", K.searchItems("", "dev").length, 6);
+eq("dev 分类存在", K.catName("dev"), "开发");
+eq("dev 分类在最后一位", K.CATS[K.CATS.length - 1].id, "dev");
+const DEV_CATALOG = [
+  ["jsonfmt",   "json",   "JSON 格式化"],
+  ["base64",    "base64", "Base64"],
+  ["urlcode",   "url",    "URL 编解码"],
+  ["timestamp", "time",   "时间戳"],
+  ["cron",      "cron",   "Cron 解析"],
+  ["colorconv", "color",  "颜色转换"]
+];
+for (const [id, mode, name] of DEV_CATALOG){
+  const it = K.findItem(id);
+  eq(`dev 目录项 ${id} 在册`, !!it, true);
+  eq(`dev 目录项 ${id} route=devtool`, it.route, "devtool");
+  eq(`dev 目录项 ${id} mode=${mode}`, it.mode, mode);
+  eq(`dev 目录项 ${id} cat=dev`, it.cat, "dev");
+  eq(`dev 目录项 ${id} status=live`, it.status, "live");
+  eq(`dev 目录项 ${id} 名字=${name}`, it.name, name);
+}
+eq("dev 目录项都在 devtool 页", K.searchItems("", "dev").every(i => i.route === "devtool"), true);
+eq("dev 目录项都有关键词", K.searchItems("", "dev").every(i => i.kw && i.kw.length > 0), true);
+eq("搜『json』= jsonfmt", K.searchItems("json")[0].id, "jsonfmt");
+eq("搜『base64』= base64", K.searchItems("base64")[0].id, "base64");
+eq("搜『时间戳』= timestamp", K.searchItems("时间戳")[0].id, "timestamp");
+eq("搜『cron』= cron", K.searchItems("cron")[0].id, "cron");
+eq("搜『色值』= colorconv", K.searchItems("色值")[0].id, "colorconv");
+eq("搜『query』= urlcode", K.searchItems("query")[0].id, "urlcode");
+
+// —— 错误码常量（跨端一致的值）——
+eq("错误码 E_JSON", K.E_JSON, "E_JSON");
+eq("错误码 E_B64", K.E_B64, "E_B64");
+eq("错误码 E_B64_UTF8", K.E_B64_UTF8, "E_B64_UTF8");
+eq("错误码 E_URL", K.E_URL, "E_URL");
+eq("错误码 E_TS", K.E_TS, "E_TS");
+eq("错误码 E_CRON", K.E_CRON, "E_CRON");
+eq("错误码 E_CRON_NONE", K.E_CRON_NONE, "E_CRON_NONE");
+eq("错误码 E_COLOR", K.E_COLOR, "E_COLOR");
+
+// —— JSON 格式化（**期望文本手写**）——
+const JSON_SRC = '{"a":1,"b":[1,2]}';
+eq("JSON 2 空格", K.devJsonFormat(JSON_SRC, { spaces: 2 }).out,
+  '{\n  "a": 1,\n  "b": [\n    1,\n    2\n  ]\n}');
+eq("JSON 4 空格", K.devJsonFormat(JSON_SRC, { spaces: 4 }).out,
+  '{\n    "a": 1,\n    "b": [\n        1,\n        2\n    ]\n}');
+eq("JSON 0 空格 = 压成一行", K.devJsonFormat(JSON_SRC, { spaces: 0 }).out, '{"a":1,"b":[1,2]}');
+eq("JSON 缺省缩进 = 2", K.devJsonFormat(JSON_SRC).spaces, 2);
+eq("JSON 缺省缩进的输出", K.devJsonFormat(JSON_SRC).out, '{\n  "a": 1,\n  "b": [\n    1,\n    2\n  ]\n}');
+eq("JSON 压缩标记（spaces=0）", K.devJsonFormat(JSON_SRC, { spaces: 0 }).minified, true);
+eq("JSON 压缩标记（spaces=2）", K.devJsonFormat(JSON_SRC, { spaces: 2 }).minified, false);
+eq("JSON 非法输入 → E_JSON", K.devJsonFormat("{a:1}").err, "E_JSON");
+eq("JSON 非法输入 out 为空", K.devJsonFormat("{a:1}").out, "");
+eq("JSON 非法输入 ok=false", K.devJsonFormat("{a:1}").ok, false);
+eq("JSON 空串 → E_JSON", K.devJsonFormat("").err, "E_JSON");
+eq("JSON 合法输入 ok=true", K.devJsonFormat('{"a":1}').ok, true);
+
+/**
+ * **独立参照**：V8 自己报的行列。
+ * V8 的文案形如 `... at position 12 (line 3 column 5)` → 直接抠出来当期望值。
+ * 有些错误 V8 **不给位置**（如 `Unexpected end of JSON input`）→ 期望 -1 / 0 / 0。
+ */
+function v8JsonError(src){
+  try { JSON.parse(src); return null; }
+  catch (e){
+    const msg = String(e.message);
+    const m = /at position (\d+)(?:\s*\(line (\d+) column (\d+)\))?/.exec(msg);
+    if (!m) return { pos: -1, line: 0, col: 0 };
+    return { pos: parseInt(m[1], 10), line: m[2] ? parseInt(m[2], 10) : 0, col: m[3] ? parseInt(m[3], 10) : 0 };
+  }
+}
+const JSON_BAD = ['{a:1}', '{"a":1,}', '{"k": "v"} trailing', '{\n\n\n  @\n}', '[1,2,', '{\n  "a": 1,\n  "b": oops\n}'];
+for (const src of JSON_BAD){
+  const v8 = v8JsonError(src);
+  const got = K.devJsonFormat(src);
+  eq(`JSON 错误位置 == V8 报的（${JSON.stringify(src)}）`, got.pos, v8.pos);
+  eq(`JSON 错误行 == V8 报的（${JSON.stringify(src)}）`, got.line, v8.line);
+  eq(`JSON 错误列 == V8 报的（${JSON.stringify(src)}）`, got.col, v8.col);
+  eq(`JSON 错误码（${JSON.stringify(src)}）`, got.err, "E_JSON");
+}
+eq("devJsonPos 取数字", K.devJsonPos("Unexpected token in JSON at position 42"), 42);
+eq("devJsonPos 取不到 → -1", K.devJsonPos("Unexpected end of JSON input"), -1);
+eq("devJsonPos 空串 → -1", K.devJsonPos(""), -1);
+eq("devJsonPos null → -1", K.devJsonPos(null), -1);
+eq("devJsonLineCol 首字符 = 1 行 1 列", JSON.stringify(K.devJsonLineCol("abc", 0)), JSON.stringify({ line: 1, col: 1 }));
+eq("devJsonLineCol 第 3 个字符 = 1 行 4 列", JSON.stringify(K.devJsonLineCol("abc", 2)), JSON.stringify({ line: 1, col: 3 }));
+eq("devJsonLineCol 换行后 = 2 行 1 列", JSON.stringify(K.devJsonLineCol("a\nb", 2)), JSON.stringify({ line: 2, col: 1 }));
+eq("devJsonLineCol 位置 -1 → 0/0", JSON.stringify(K.devJsonLineCol("abc", -1)), JSON.stringify({ line: 0, col: 0 }));
+eq("devJsonLineCol 位置越界 → 0/0", JSON.stringify(K.devJsonLineCol("abc", 99)), JSON.stringify({ line: 0, col: 0 }));
+
+// —— Base64（**期望值 = Node 的 Buffer**）——
+const B64_SAMPLES = ["", "a", "ab", "abc", "Hello 世界", "😀 emoji", "中文测试abc123", "a b c", "\u00fb\u00ff"];
+for (const s of B64_SAMPLES){
+  eq(`Base64 == Buffer（${JSON.stringify(s)}）`, K.devBase64Encode(s).out, Buffer.from(s, "utf8").toString("base64"));
+}
+eq("Base64 编码手算值（abc）", K.devBase64Encode("abc").out, "YWJj");
+eq("Base64 编码手算值（Hello 世界）", K.devBase64Encode("Hello 世界").out, "SGVsbG8g5LiW55WM");
+eq("Base64 编码手算值（emoji）", K.devBase64Encode("😀").out, "8J+YgA==");
+// —— RFC 4648 §10 标准向量（一手向量；逐个对）——
+eq("RFC4648 §10 空串", K.devBase64Encode("").out, "");
+eq("RFC4648 §10 f", K.devBase64Encode("f").out, "Zg==");
+eq("RFC4648 §10 fo", K.devBase64Encode("fo").out, "Zm8=");
+eq("RFC4648 §10 foo", K.devBase64Encode("foo").out, "Zm9v");
+eq("RFC4648 §10 foobar", K.devBase64Encode("foobar").out, "Zm9vYmFy");
+eq("RFC4648 §10 解码 foobar", K.devBase64Decode("Zm9vYmFy").out, "foobar");
+// —— URL-safe == Buffer 的 base64url 语义（**去补位**）——
+eq("Base64 url-safe == Buffer base64url", K.devBase64Encode(B64_SAMPLES.join("|"), { urlSafe: true }).out,
+   Buffer.from(B64_SAMPLES.join("|"), "utf8").toString("base64url"));
+// ⚠️ **合法 UTF-8 的 base64 一般不会出现 + /**（只有 4 字节序列的第 3 个字节 ≥ 0xBE 时才会）
+//    → 用 U+10FFFF（F4 8F BF BF）当样本，才真的测得到 URL-safe 的替换。
+const B64_SIGN = "\u{10FFFF}";
+eq("Base64 编码手算值（产生 + /）", K.devBase64Encode(B64_SIGN).out, "9I+/vw==");
+for (const s of B64_SAMPLES){
+  eq(`Base64 往返（${JSON.stringify(s)}）`, K.devBase64Decode(K.devBase64Encode(s).out).out, s);
+}
+eq("Base64 url-safe 去掉补位", K.devBase64Encode(B64_SIGN, { urlSafe: true }).out, "9I-_vw");
+eq("Base64 url-safe 标记", K.devBase64Encode("abc", { urlSafe: true }).urlSafe, true);
+eq("Base64 非 url-safe 标记", K.devBase64Encode("abc").urlSafe, false);
+eq("Base64 url-safe 往返", K.devBase64Decode(K.devBase64Encode(B64_SIGN, { urlSafe: true }).out).out, B64_SIGN);
+eq("Base64 解码接受 URL-safe 输入", K.devBase64Decode("9I-_vw").out, B64_SIGN);
+eq("Base64 解码接受空白", K.devBase64Decode("SGVsbG8g\n5LiW55WM").out, "Hello 世界");
+eq("Base64 孤立代理 == Buffer（U+FFFD，不产 CESU-8）", K.devBase64Encode("\uD800").out, Buffer.from("\uD800", "utf8").toString("base64"));
+eq("Base64 孤立低代理 == Buffer", K.devBase64Encode("\uDC00").out, Buffer.from("\uDC00", "utf8").toString("base64"));
+eq("Base64 孤立代理解码回来 = U+FFFD", K.devBase64Decode("77+9").out, "\uFFFD");
+eq("Base64 非法字符 → E_B64", K.devBase64Decode("!!!").err, "E_B64");
+eq("Base64 长度 %4==1 → E_B64", K.devBase64Decode("A").err, "E_B64");
+eq("Base64 只有补位 → 空串（不报错）", K.devBase64Decode("====").out, "");
+eq("Base64 只有补位 ok=true", K.devBase64Decode("====").ok, true);
+eq("Base64 单个有效字符 + 补位 → 长度非法", K.devBase64Decode("A=").err, "E_B64");
+eq("Base64 两个有效字符 + 补位 → 1 字节", K.devBase64Decode("AA=").out, "\u0000");
+eq("Base64 补位在中间 → E_B64", K.devBase64Decode("AA=A").err, "E_B64");
+eq("Base64 非法字符 out 为空", K.devBase64Decode("!!!").out, "");
+eq("Base64 非法 UTF-8 → E_B64_UTF8", K.devBase64Decode("/w==").err, "E_B64_UTF8");
+eq("Base64 非法 UTF-8 out 为空", K.devBase64Decode("/w==").out, "");
+eq("Base64 截断的多字节序列 → E_B64_UTF8", K.devBase64Decode("8J+").err, "E_B64_UTF8");
+
+// —— URL 编解码（**期望值 = encodeURIComponent / decodeURIComponent 的语义**）——
+eq("URL 编码：空格", K.devUrlEncode("a b").out, "a%20b");
+eq("URL 编码：中文", K.devUrlEncode("中文").out, "%E4%B8%AD%E6%96%87");
+eq("URL 编码：保留 A-Z a-z 0-9 - _ . ! ~ * ' ( )", K.devUrlEncode("aZ09-_.!~*'()").out, "aZ09-_.!~*'()");
+eq("URL 编码：斜杠被编码", K.devUrlEncode("a/b").out, "a%2Fb");
+eq("URL 解码：%20", K.devUrlDecode("a%20b").out, "a b");
+eq("URL 解码：中文", K.devUrlDecode("%E4%B8%AD%E6%96%87").out, "中文");
+eq("URL 解码非法百分号 → E_URL", K.devUrlDecode("%ZZ").err, "E_URL");
+eq("URL 编码非法代理 → E_URL", K.devUrlEncode("\uD800").err, "E_URL");
+eq("URL 编码失败 out 为空", K.devUrlEncode("\uD800").out, "");
+// —— URL query ——
+eq("query 无 ? → path 是整条 URL", K.devUrlQuery("https://a.com/p").path, "https://a.com/p");
+eq("query 无 ? → items 为空", K.devUrlQuery("https://a.com/p").items.length, 0);
+eq("query path 去掉 ? 后半段", K.devUrlQuery("https://a.com/p?x=1").path, "https://a.com/p");
+eq("query 保序（第 1 个键）", K.devUrlQuery("https://a.com/p?b=2&a=1").items[0].k, "b");
+eq("query 保序（第 2 个键）", K.devUrlQuery("https://a.com/p?b=2&a=1").items[1].k, "a");
+eq("query 重复键保留 2 条", K.devUrlQuery("https://a.com/p?x=1&x=2").items.length, 2);
+eq("query 重复键第 1 条值", K.devUrlQuery("https://a.com/p?x=1&x=2").items[0].v, "1");
+eq("query 重复键第 2 条值", K.devUrlQuery("https://a.com/p?x=1&x=2").items[1].v, "2");
+eq("query + 还原成空格", K.devUrlQuery("https://a.com/p?y=a+b").items[0].v, "a b");
+eq("query + 保留原文", K.devUrlQuery("https://a.com/p?y=a+b").items[0].rawV, "a+b");
+eq("query 百分号解码", K.devUrlQuery("https://a.com/p?x=%E4%B8%AD").items[0].v, "中");
+eq("query 百分号保留原文", K.devUrlQuery("https://a.com/p?x=%E4%B8%AD").items[0].rawV, "%E4%B8%AD");
+eq("query # 之后不算 query", K.devUrlQuery("https://a.com/p#f?x=1").items.length, 0);
+eq("query # 之前的部分照常解析", K.devUrlQuery("https://a.com/p?x=1#f").items.length, 1);
+eq("query 无值参数 v 为空串", K.devUrlQuery("https://a.com/p?x").items[0].v, "");
+eq("query 无值参数 rawV 为空串", K.devUrlQuery("https://a.com/p?x").items[0].rawV, "");
+eq("query 解不开的段 → 整条 ok=false", K.devUrlQuery("https://a.com/p?x=%ZZ").ok, false);
+eq("query 解不开的段 → 错误码 E_URL", K.devUrlQuery("https://a.com/p?x=%ZZ").err, "E_URL");
+eq("query 解不开的段 → bad=true", K.devUrlQuery("https://a.com/p?x=%ZZ").items[0].bad, true);
+eq("query 解不开的段 → 保留原文", K.devUrlQuery("https://a.com/p?x=%ZZ").items[0].rawV, "%ZZ");
+eq("query 解不开的段 → 不丢弃整条（条数仍为 1）", K.devUrlQuery("https://a.com/p?x=%ZZ").items.length, 1);
+eq("query 一坏一好 → 坏的标 bad", K.devUrlQuery("https://a.com/p?x=%ZZ&y=1").items[1].bad, false);
+eq("query 一坏一好 → 整体仍 ok=false", K.devUrlQuery("https://a.com/p?x=%ZZ&y=1").ok, false);
+eq("query 一坏一好 → 好的那条照常解出", K.devUrlQuery("https://a.com/p?x=%ZZ&y=1").items[1].v, "1");
+
+// —— 时间戳 ——
+eq("时间戳 10 位按秒", K.devTimestampToMs("1767225600").ms, 1767225600000);
+eq("时间戳 10 位单位 = s", K.devTimestampToMs("1767225600").unit, "s");
+eq("时间戳 13 位按毫秒", K.devTimestampToMs("1767225600000").ms, 1767225600000);
+eq("时间戳 13 位单位 = ms", K.devTimestampToMs("1767225600000").unit, "ms");
+eq("时间戳 显式 unit=s 覆盖位数规则", K.devTimestampToMs("1767225600000", { unit: "s" }).ms, 1767225600000000);
+eq("时间戳 显式 unit=s 的单位", K.devTimestampToMs("1767225600000", { unit: "s" }).unit, "s");
+eq("时间戳 显式 unit=ms 覆盖位数规则", K.devTimestampToMs("1767225600", { unit: "ms" }).ms, 1767225600);
+eq("时间戳 成功时不带 err 字段", Object.prototype.hasOwnProperty.call(K.devTimestampToMs("1767225600"), "err"), false);
+eq("时间戳 非数字 → E_TS", K.devTimestampToMs("abc").err, "E_TS");
+eq("时间戳 非数字 ms=0", K.devTimestampToMs("abc").ms, 0);
+eq("时间戳 空串 → E_TS", K.devTimestampToMs("").err, "E_TS");
+eq("时间戳 负号 → E_TS", K.devTimestampToMs("-1").err, "E_TS");
+eq("时间戳 小数 → E_TS", K.devTimestampToMs("1767225600.5").err, "E_TS");
+eq("格式化 显式时区 +08:00", K.devFormatDateTime(1767225600000, { tzOffsetMinutes: 480 }).out, "2026-01-01 08:00:00");
+eq("格式化 显式时区 +00:00", K.devFormatDateTime(1767225600000, { tzOffsetMinutes: 0 }).out, "2026-01-01 00:00:00");
+eq("格式化 显式时区 -05:00", K.devFormatDateTime(1767225600000, { tzOffsetMinutes: -300 }).out, "2025-12-31 19:00:00");
+// 需求 F09 / AC-05 给定的手算向量：1700000000000 @UTC+8 = 2023-11-15 06:13:20
+eq("格式化 AC-05 给定向量 1700000000000@+08:00", K.devFormatDateTime(1700000000000, { tzOffsetMinutes: 480 }).out, "2023-11-15 06:13:20");
+eq("日期时间 AC-05 反向量 2023-11-15 06:13:20@+08:00", K.devDateTimeToMs("2023-11-15 06:13:20", { tzOffsetMinutes: 480 }).ms, 1700000000000);
+eq("格式化 回报实际用的时区偏移", K.devFormatDateTime(1767225600000, { tzOffsetMinutes: 480 }).tzOffsetMinutes, 480);
+eq("格式化 非法输入 → E_TS", K.devFormatDateTime(NaN).err, "E_TS");
+eq("日期时间 → 毫秒（+08:00）", K.devDateTimeToMs("2026-01-01 00:00:00", { tzOffsetMinutes: 480 }).ms, 1767196800000);
+eq("日期时间 → 毫秒（+00:00）", K.devDateTimeToMs("2026-01-01 00:00:00", { tzOffsetMinutes: 0 }).ms, 1767225600000);
+eq("日期时间 → 毫秒（T 分隔）", K.devDateTimeToMs("2026-01-01T00:00:00", { tzOffsetMinutes: 0 }).ms, 1767225600000);
+eq("日期时间 只给日期 → 当天 00:00:00", K.devDateTimeToMs("2026-01-01", { tzOffsetMinutes: 0 }).ms, 1767225600000);
+eq("日期时间 往返（格式化→解析）", K.devDateTimeToMs(K.devFormatDateTime(1767196800000, { tzOffsetMinutes: 480 }).out, { tzOffsetMinutes: 480 }).ms, 1767196800000);
+eq("日期时间 2026-02-30 不存在 → E_TS", K.devDateTimeToMs("2026-02-30", { tzOffsetMinutes: 480 }).err, "E_TS");
+eq("日期时间 2026-02-30 失败时 ms=0", K.devDateTimeToMs("2026-02-30", { tzOffsetMinutes: 480 }).ms, 0);
+eq("日期时间 2026-02-29（平年）不存在 → E_TS", K.devDateTimeToMs("2026-02-29", { tzOffsetMinutes: 480 }).err, "E_TS");
+eq("日期时间 2024-02-29（闰年）合法", K.devDateTimeToMs("2024-02-29", { tzOffsetMinutes: 0 }).err, undefined);
+eq("日期时间 2024-02-29 的毫秒", K.devDateTimeToMs("2024-02-29", { tzOffsetMinutes: 0 }).ms, Date.UTC(2024, 1, 29));
+eq("日期时间 2026-04-31 不存在 → E_TS", K.devDateTimeToMs("2026-04-31", { tzOffsetMinutes: 0 }).err, "E_TS");
+eq("日期时间 月份 13 → E_TS", K.devDateTimeToMs("2026-13-01", { tzOffsetMinutes: 0 }).err, "E_TS");
+eq("日期时间 小时 25 → E_TS", K.devDateTimeToMs("2026-01-01 25:00:00", { tzOffsetMinutes: 0 }).err, "E_TS");
+eq("日期时间 非法格式 → E_TS", K.devDateTimeToMs("2026/01/01", { tzOffsetMinutes: 0 }).err, "E_TS");
+eq("日期时间 失败时回报时区偏移", K.devDateTimeToMs("2026-02-30", { tzOffsetMinutes: 480 }).tzOffsetMinutes, 480);
+
+// —— 空输入（规格：如实处理，**不得崩**）——
+eq("空输入：JSON → E_JSON", K.devJsonFormat("").err, "E_JSON");
+eq("空输入：Base64 编码 → 空串", K.devBase64Encode("").out, "");
+eq("空输入：Base64 解码 → 空串", K.devBase64Decode("").out, "");
+eq("空输入：URL 编码 → 空串", K.devUrlEncode("").out, "");
+eq("空输入：URL 解码 → 空串", K.devUrlDecode("").out, "");
+eq("空输入：URL query → 空参数表", K.devUrlQuery("").items.length, 0);
+eq("空输入：时间戳 → E_TS", K.devTimestampToMs("").err, "E_TS");
+eq("空输入：日期时间 → E_TS", K.devDateTimeToMs("", { tzOffsetMinutes: 480 }).err, "E_TS");
+eq("空输入：Cron → E_CRON", K.devCronParse("").err, "E_CRON");
+eq("空输入：颜色 → E_COLOR", K.devColorParse("").err, "E_COLOR");
+
+// —— 相对时间（**月 / 年按墙上日历算**）——
+const TZ8 = { tzOffsetMinutes: 480 };
+const NOW8 = Date.UTC(2026, 2, 15, 0, 0) - 8 * 3600000;   // 2026-03-15 08:00 (+08:00)
+eq("相对时间 同一时刻 → now", K.devRelativeTime(NOW8, NOW8, TZ8).unit, "now");
+eq("相对时间 同一时刻 num=0", K.devRelativeTime(NOW8, NOW8, TZ8).num, 0);
+eq("相对时间 同一时刻 past=false", K.devRelativeTime(NOW8, NOW8, TZ8).past, false);
+eq("相对时间 差 30 秒 → now", K.devRelativeTime(NOW8 - 30000, NOW8, TZ8).unit, "now");
+eq("相对时间 差 1 分钟 → minute", K.devRelativeTime(NOW8 - 60000, NOW8, TZ8).unit, "minute");
+eq("相对时间 差 1 分钟 num=1", K.devRelativeTime(NOW8 - 60000, NOW8, TZ8).num, 1);
+eq("相对时间 过去 past=true", K.devRelativeTime(NOW8 - 60000, NOW8, TZ8).past, true);
+eq("相对时间 差 2 小时 → hour", K.devRelativeTime(NOW8 - 7200000, NOW8, TZ8).unit, "hour");
+eq("相对时间 差 2 小时 num=2", K.devRelativeTime(NOW8 - 7200000, NOW8, TZ8).num, 2);
+eq("相对时间 未来 → past=false", K.devRelativeTime(NOW8 + 7200000, NOW8, TZ8).past, false);
+eq("相对时间 diffMs = 目标 − 现在（负=过去）", K.devRelativeTime(NOW8 - 60000, NOW8, TZ8).diffMs, -60000);
+eq("相对时间 跨 1 个月 → month", K.devRelativeTime(Date.UTC(2026, 1, 15) - 8 * 3600000, NOW8, TZ8).unit, "month");
+eq("相对时间 跨 1 个月 num=1", K.devRelativeTime(Date.UTC(2026, 1, 15) - 8 * 3600000, NOW8, TZ8).num, 1);
+eq("相对时间 跨 2 个月 num=2", K.devRelativeTime(Date.UTC(2026, 0, 15) - 8 * 3600000, NOW8, TZ8).num, 2);
+eq("相对时间 跨 11 个月 → month num=11", K.devRelativeTime(Date.UTC(2025, 3, 15) - 8 * 3600000, NOW8, TZ8).num, 11);
+eq("相对时间 跨 1 年 → year", K.devRelativeTime(Date.UTC(2025, 2, 15) - 8 * 3600000, NOW8, TZ8).unit, "year");
+eq("相对时间 跨 1 年 num=1", K.devRelativeTime(Date.UTC(2025, 2, 15) - 8 * 3600000, NOW8, TZ8).num, 1);
+eq("相对时间 跨 2 年 num=2", K.devRelativeTime(Date.UTC(2024, 2, 15) - 8 * 3600000, NOW8, TZ8).num, 2);
+// ⚠️ **方向必须对称**（r45 实测缺陷：整月差在「目标在过去」时**进位方向反了**
+//   → 昨天被算成「1 个月」、29 天前被算成「1 个月」、40 天前被算成「2 个月」，
+//   而未来方向是对的 → **同一个差值前后给出不同答案 = 界面说谎**）
+eq("相对时间 昨天 → day（过去方向不得进位成月）", K.devRelativeTime(NOW8 - 86400000, NOW8, TZ8).unit, "day");
+eq("相对时间 昨天 num=1", K.devRelativeTime(NOW8 - 86400000, NOW8, TZ8).num, 1);
+eq("相对时间 明天 → day", K.devRelativeTime(NOW8 + 86400000, NOW8, TZ8).unit, "day");
+eq("相对时间 明天 num=1", K.devRelativeTime(NOW8 + 86400000, NOW8, TZ8).num, 1);
+// ⚠️ **真正的对称性不变量**：**交换两个参数**，单位与个数必须**完全相同**（只有 `past` 翻转）。
+//   ⚠️ **注意**：同一个「毫秒差」在两个方向上**不一定**是同一个单位 —— 日历月长度不同
+//     （2 月 28 天、4 月 30 天）→ 「Mar 15 前 29 天 = Feb 14」跨了 1 个整月，
+//     「Mar 15 后 29 天 = Apr 13」没跨满 → **这是日历规则的正确结果，不是缺陷**。
+//   → 判据必须是「交换参数结果不变」，而不是「同一差值两方向同单位」。
+{
+  const pairs = [
+    ["同月 29 天", Date.UTC(2026, 0, 1), Date.UTC(2026, 0, 30)],
+    ["跨 1 个月", Date.UTC(2026, 0, 14), Date.UTC(2026, 1, 15)],
+    ["跨 2 个月", Date.UTC(2026, 0, 15), Date.UTC(2026, 2, 15)],
+    ["跨 1 年", Date.UTC(2024, 2, 15), Date.UTC(2025, 2, 15)]
+  ];
+  for (const [label, x, y] of pairs){
+    const back = K.devRelativeTime(x, y, TZ8);
+    const fwd = K.devRelativeTime(y, x, TZ8);
+    eq("相对时间 交换参数结果不变（过去）" + label, back.unit + "/" + back.num, fwd.unit + "/" + fwd.num);
+    eq("相对时间 交换参数 past 相反" + label, back.past === fwd.past, false);
+  }
+}
+// ⚠️ **单点回归**：同月内「昨天 / 前天」必须是天，不是月（旧实现这里报「1 个月」）
+eq("相对时间 同月内前 29 天 → day", K.devRelativeTime(Date.UTC(2026, 0, 1), Date.UTC(2026, 0, 30), TZ8).unit, "day");
+eq("相对时间 同月内前 29 天 num=29", K.devRelativeTime(Date.UTC(2026, 0, 1), Date.UTC(2026, 0, 30), TZ8).num, 29);
+eq("相对时间 同月内后 29 天 → day", K.devRelativeTime(Date.UTC(2026, 0, 30), Date.UTC(2026, 0, 1), TZ8).unit, "day");
+eq("相对时间 同月内后 29 天 num=29", K.devRelativeTime(Date.UTC(2026, 0, 30), Date.UTC(2026, 0, 1), TZ8).num, 29);
+eq("相对时间 非法输入 → E_TS", K.devRelativeTime(NaN, NOW8, TZ8).err, "E_TS");
+eq("相对时间 非法输入 unit=now", K.devRelativeTime(NaN, NOW8, TZ8).unit, "now");
+
+// —— Cron ——
+eq("Cron 只支持 5 段：4 段 → E_CRON", K.devCronParse("0 0 13 *").err, "E_CRON");
+eq("Cron 只支持 5 段：4 段 field=-1", K.devCronParse("0 0 13 *").field, -1);
+eq("Cron 只支持 5 段：6 段 → field=-1", K.devCronParse("0 0 13 * 5 6").field, -1);
+eq("Cron 空串 → field=-1", K.devCronParse("").field, -1);
+eq("Cron 分钟 60 越界 → field=0", K.devCronParse("60 * * * *").field, 0);
+eq("Cron 小时 24 越界 → field=1", K.devCronParse("0 24 * * *").field, 1);
+eq("Cron 日 32 越界 → field=2", K.devCronParse("0 0 32 * *").field, 2);
+eq("Cron 月 13 越界 → field=3", K.devCronParse("0 0 * 13 *").field, 3);
+eq("Cron 周 8 越界 → field=4", K.devCronParse("0 0 * * 8").field, 4);
+eq("Cron 反向区间 5-1 → field=0", K.devCronParse("5-1 * * * *").field, 0);
+eq("Cron 步长 0 → field=0", K.devCronParse("*/0 * * * *").field, 0);
+eq("Cron 非法字符 → field=0", K.devCronParse("a * * * *").field, 0);
+eq("Cron 错误码 E_CRON", K.devCronParse("60 * * * *").err, "E_CRON");
+eq("Cron 解析成功 ok=true", K.devCronParse("0 0 13 * 5").ok, true);
+eq("Cron 周 7 归一成 0（周日）", JSON.stringify(K.devCronParse("0 0 * * 7").sets[4]), JSON.stringify([0]));
+eq("Cron 周 0-7 = 0..6", JSON.stringify(K.devCronParse("0 0 * * 0-7").sets[4]), JSON.stringify([0, 1, 2, 3, 4, 5, 6]));
+eq("Cron 分钟集合去重升序", JSON.stringify(K.devCronParse("5,5,1,3 * * * *").sets[0]), JSON.stringify([1, 3, 5]));
+eq("Cron 步长 */15", JSON.stringify(K.devCronParse("*/15 * * * *").sets[0]), JSON.stringify([0, 15, 30, 45]));
+eq("Cron a/n = a..max（Vixie）", JSON.stringify(K.devCronParse("50/10 * * * *").sets[0]), JSON.stringify([50]));
+eq("Cron 区间 9-17", JSON.stringify(K.devCronParse("0 9-17 * * *").sets[1]), JSON.stringify([9, 10, 11, 12, 13, 14, 15, 16, 17]));
+eq("Cron domRestricted（第 3 段不是 *）", K.devCronParse("0 0 13 * 5").domRestricted, true);
+eq("Cron dowRestricted（第 5 段不是 *）", K.devCronParse("0 0 13 * 5").dowRestricted, true);
+eq("Cron 全 * 时 domRestricted=false", K.devCronParse("* * * * *").domRestricted, false);
+eq("Cron 全 * 时 dowRestricted=false", K.devCronParse("* * * * *").dowRestricted, false);
+eq("Cron 常量 DEV_CRON_MAX_DAYS", K.DEV_CRON_MAX_DAYS, 366 * 4);
+eq("Cron 常量 DEV_CRON_FIELDS 结构", JSON.stringify(K.DEV_CRON_FIELDS), JSON.stringify([
+  { name: "minute", min: 0, max: 59 }, { name: "hour", min: 0, max: 23 },
+  { name: "dom", min: 1, max: 31 }, { name: "month", min: 1, max: 12 }, { name: "dow", min: 0, max: 7 }
+]));
+
+// ⚠️⚠️ **日 / 周同时被限定时取「或」**（crontab 标准语义）—— 这条断言**会区分两种实现**：
+//    正确（取「或」）→ 首命中是 **2026-01-02（周五）**；
+//    错误（取「且」）→ 首命中会等到 **2026-01-13（13 号，周二）**。
+eq("Cron 日/周取『或』：首命中是周五 1/2（不是 13 号）",
+  K.devCronNext("0 0 13 * 5", Date.UTC(2026, 0, 1), 1, TZ8).times[0], Date.UTC(2026, 0, 2) - 8 * 3600000);
+eq("Cron 日/周取『或』：第 2 次仍是周五 1/9",
+  K.devCronNext("0 0 13 * 5", Date.UTC(2026, 0, 1), 2, TZ8).times[1], Date.UTC(2026, 0, 9) - 8 * 3600000);
+eq("Cron 日/周取『或』：第 3 次才轮到 13 号",
+  K.devCronNext("0 0 13 * 5", Date.UTC(2026, 0, 1), 3, TZ8).times[2], Date.UTC(2026, 0, 13) - 8 * 3600000);
+eq("Cron 起点是下一分钟（同一分钟不重复）", K.devCronNext("* * * * *", Date.UTC(2026, 0, 1), 1, TZ8).times[0], Date.UTC(2026, 0, 1, 0, 1));
+eq("Cron 起点是下一分钟（带秒）", K.devCronNext("* * * * *", Date.UTC(2026, 0, 1, 0, 0, 30), 1, TZ8).times[0], Date.UTC(2026, 0, 1, 0, 1));
+eq("Cron 下次运行回报时区偏移", K.devCronNext("* * * * *", Date.UTC(2026, 0, 1), 1, TZ8).tzOffsetMinutes, 480);
+eq("Cron 4 年内无匹配（2 月 30 日）→ E_CRON_NONE", K.devCronNext("0 0 30 2 *", Date.UTC(2026, 0, 1), 1, TZ8).err, "E_CRON_NONE");
+eq("Cron 4 年内无匹配时 times 为空", K.devCronNext("0 0 30 2 *", Date.UTC(2026, 0, 1), 1, TZ8).times.length, 0);
+eq("Cron 4 年内无匹配（2 月 31 日）→ E_CRON_NONE", K.devCronNext("0 0 31 2 *", Date.UTC(2026, 0, 1), 1, TZ8).err, "E_CRON_NONE");
+eq("Cron 非法表达式 → E_CRON", K.devCronNext("0 0 13 *", Date.UTC(2026, 0, 1), 1, TZ8).err, "E_CRON");
+eq("Cron 闰日：下一个 2/29 是 2028-02-29", K.devCronNext("0 0 29 2 *", Date.UTC(2026, 0, 1), 1, TZ8).times[0], Date.UTC(2028, 1, 29) - 8 * 3600000);
+
+/**
+ * **独立参照 · 暴力逐分钟扫描器**（与原型侧「按天枚举」是**完全不同的算法**）。
+ * ⚠️ 自己解析表达式 + 逐分钟扫 → 两边算法不同 → 错法也不同 → 互相能证伪。
+ */
+function cronScan(expr, fromMs, n, tzMin){
+  const parts = String(expr).trim().split(/\s+/);
+  if (parts.length !== 5) return null;
+  const RANGES = [[0, 59], [0, 23], [1, 31], [1, 12], [0, 7]];
+  const sets = [];
+  for (let i = 0; i < 5; i++){
+    const set = new Set();
+    for (const piece of parts[i].split(",")){
+      if (piece === "") return null;
+      let step = 1, body = piece;
+      const sl = piece.indexOf("/");
+      if (sl >= 0){
+        body = piece.slice(0, sl);
+        step = parseInt(piece.slice(sl + 1), 10);
+        if (!(step > 0)) return null;
+      }
+      let lo, hi;
+      if (body === "*"){ lo = RANGES[i][0]; hi = RANGES[i][1]; }
+      else if (body.indexOf("-") > 0){
+        const ab = body.split("-");
+        lo = parseInt(ab[0], 10); hi = parseInt(ab[1], 10);
+        if (!isFinite(lo) || !isFinite(hi) || lo > hi) return null;
+      } else {
+        lo = parseInt(body, 10);
+        if (!isFinite(lo)) return null;
+        hi = (sl >= 0) ? RANGES[i][1] : lo;
+      }
+      if (lo < RANGES[i][0] || hi > RANGES[i][1]) return null;
+      for (let v = lo; v <= hi; v += step) set.add(i === 4 && v === 7 ? 0 : v);
+    }
+    if (!set.size) return null;
+    sets.push(set);
+  }
+  const domRestricted = parts[2] !== "*", dowRestricted = parts[4] !== "*";
+  const off = (tzMin || 0) * 60000;
+  const out = [];
+  let local = Math.floor((fromMs + off) / 60000) * 60000 + 60000;   // 下一分钟
+  const limit = 366 * 4 * 1440;
+  for (let i = 0; i < limit; i++){
+    const d = new Date(local);
+    const domOk = sets[2].has(d.getUTCDate()), dowOk = sets[4].has(d.getUTCDay());
+    const dayOk = (domRestricted && dowRestricted) ? (domOk || dowOk)
+               : domRestricted ? domOk : dowRestricted ? dowOk : true;
+    if (sets[3].has(d.getUTCMonth() + 1) && dayOk && sets[1].has(d.getUTCHours()) && sets[0].has(d.getUTCMinutes())){
+      out.push(local - off);
+      if (out.length >= n) return out;
+    }
+    local += 60000;
+  }
+  return out;
+}
+const CRON_CASES = [
+  ["0 0 13 * 5", Date.UTC(2026, 0, 1), 3],
+  ["* * * * *", Date.UTC(2026, 0, 1), 3],
+  ["*/15 * * * *", Date.UTC(2026, 0, 1), 4],
+  ["0 9-17 * * 1-5", Date.UTC(2026, 0, 1), 3],
+  ["0 0 1,15 * *", Date.UTC(2026, 0, 1), 3],
+  ["30 4 1,15 * 5", Date.UTC(2026, 0, 1), 4],
+  ["0 0 * * 7", Date.UTC(2026, 0, 1), 2],
+  ["0 12 * * 0", Date.UTC(2026, 0, 1), 2]
+];
+// ⚠️ **先给扫描器自己钉一个手算锚点**（否则「两边都空」也会绿 = 恒真的假绿）
+eq("暴力扫描器锚点：0 0 13 * 5 首命中 = 2026-01-02（周五）",
+  cronScan("0 0 13 * 5", Date.UTC(2026, 0, 1), 1, 480)[0], Date.UTC(2026, 0, 2) - 8 * 3600000);
+eq("暴力扫描器锚点：0 0 13 * 5 第 3 次 = 2026-01-13（13 号）",
+  cronScan("0 0 13 * 5", Date.UTC(2026, 0, 1), 3, 480)[2], Date.UTC(2026, 0, 13) - 8 * 3600000);
+for (const [expr, from, n] of CRON_CASES){
+  /* ⚠️ **8 个表达式 × 3 个时区**（AC-06）→ 时区不同 → 墙上日历不同 → 命中时间可能不同 */
+  for (const tz of [0, 480, -300]){
+    const want = cronScan(expr, from, n, tz);
+    truthy(`暴力扫描器扫到了 n 个（${expr} @${tz}）`, !!want && want.length === n);   // 防「空数组 == 空数组」的假绿
+    const got = K.devCronNext(expr, from, n, { tzOffsetMinutes: tz });
+    eq(`Cron 与暴力逐分钟扫描一致（${expr} @${tz}）`, JSON.stringify(got.times), JSON.stringify(want));
+  }
+}
+
+// —— 颜色 ——
+eq("颜色 #RRGGBB 解析", JSON.stringify(K.devColorParse("#3F8265").rgb), JSON.stringify([63, 130, 101]));
+eq("颜色 #RRGGBB hex 大写", K.devColorParse("#3f8265").hex, "#3F8265");
+eq("颜色 #RGB 展开", JSON.stringify(K.devColorParse("#abc").rgb), JSON.stringify([170, 187, 204]));
+eq("颜色 #RGB 展开后 hex", K.devColorParse("#abc").hex, "#AABBCC");
+eq("颜色 无 # 的 hex", K.devColorParse("3F8265").hex, "#3F8265");
+eq("颜色 rgb() 解析", JSON.stringify(K.devColorParse("rgb(63,130,101)").rgb), JSON.stringify([63, 130, 101]));
+eq("颜色 rgb() 带空格", JSON.stringify(K.devColorParse("rgb( 63 , 130 , 101 )").rgb), JSON.stringify([63, 130, 101]));
+// 手算 HSL(154,35%,38%)：C = (1−|2×0.38−1|)×0.35 = 0.266；X = C×(1−|2.5667%2−1|) = 0.15073；m = 0.38−0.133 = 0.247
+//   R = (0+0.247)×255 = 62.99 → 63；G = (0.266+0.247)×255 = 130.97 → **131**；B = (0.15073+0.247)×255 = 101.38 → 101
+eq("颜色 hsl() 解析", JSON.stringify(K.devColorParse("hsl(154,35%,38%)").rgb), JSON.stringify([63, 131, 101]));
+eq("颜色 hsl() 的 hsl 回读", JSON.stringify(K.devColorParse("hsl(154,35%,38%)").hsl), JSON.stringify([154, 35, 38]));
+eq("颜色 非法 → E_COLOR", K.devColorParse("zzz").err, "E_COLOR");
+eq("颜色 非法 hex 为空串", K.devColorParse("zzz").hex, "");
+eq("颜色 非法 rgb 为 null", K.devColorParse("zzz").rgb, null);
+eq("颜色 rgb 分量 >255 → E_COLOR", K.devColorParse("rgb(256,0,0)").err, "E_COLOR");
+eq("颜色 hsl 的 s >100 → E_COLOR", K.devColorParse("hsl(0,101%,0%)").err, "E_COLOR");
+eq("颜色 hsl 的 l >100 → E_COLOR", K.devColorParse("hsl(0,0%,101%)").err, "E_COLOR");
+eq("颜色 #12345（5 位）→ E_COLOR", K.devColorParse("#12345").err, "E_COLOR");
+eq("rgbToHex 大写", K.devRgbToHex(63, 130, 101), "#3F8265");
+eq("rgbToHex 补 0", K.devRgbToHex(0, 8, 170), "#0008AA");
+eq("rgbToHex 超范围截断", K.devRgbToHex(300, -5, 0), "#FF0000");
+eq("rgbToHsl 纯红", JSON.stringify(K.devRgbToHsl(255, 0, 0)), JSON.stringify([0, 100, 50]));
+eq("rgbToHsl 纯绿", JSON.stringify(K.devRgbToHsl(0, 255, 0)), JSON.stringify([120, 100, 50]));
+eq("rgbToHsl 纯蓝", JSON.stringify(K.devRgbToHsl(0, 0, 255)), JSON.stringify([240, 100, 50]));
+eq("rgbToHsl 纯白", JSON.stringify(K.devRgbToHsl(255, 255, 255)), JSON.stringify([0, 0, 100]));
+eq("rgbToHsl 纯黑", JSON.stringify(K.devRgbToHsl(0, 0, 0)), JSON.stringify([0, 0, 0]));
+eq("hslToRgb 纯红", JSON.stringify(K.devHslToRgb(0, 100, 50)), JSON.stringify([255, 0, 0]));
+eq("hslToRgb 纯绿", JSON.stringify(K.devHslToRgb(120, 100, 50)), JSON.stringify([0, 255, 0]));
+eq("hslToRgb 纯蓝", JSON.stringify(K.devHslToRgb(240, 100, 50)), JSON.stringify([0, 0, 255]));
+eq("hslToRgb 色相归一到 0–360", JSON.stringify(K.devHslToRgb(360, 100, 50)), JSON.stringify([255, 0, 0]));
+// h = −120 → 归一：((−120 % 360) + 360) % 360 = 240 → **蓝**
+eq("hslToRgb 负色相归一", JSON.stringify(K.devHslToRgb(-120, 100, 50)), JSON.stringify([0, 0, 255]));
+// —— HSL 往返 6 色（AC-07：红绿蓝黄品红青灰）——
+const HSL_ROUND = [[0, 100, 50], [60, 100, 50], [120, 100, 50], [180, 100, 50], [240, 100, 50], [300, 100, 50]];
+for (const [h, s, l] of HSL_ROUND){
+  const rgb = K.devHslToRgb(h, s, l);
+  const back = K.devRgbToHsl(rgb[0], rgb[1], rgb[2]);
+  eq(`HSL 往返 ${h},${s}%,${l}% → hsl 一致`, JSON.stringify(back), JSON.stringify([h, s, l]));
+  eq(`HSL 往返 ${h},${s}%,${l}% → hex 大写`, K.devRgbToHex(rgb[0], rgb[1], rgb[2]), K.devRgbToHex(rgb[0], rgb[1], rgb[2]).toUpperCase());
+}
+// 红绿蓝黄品红青灰（**按 RGB 走一遍往返**）
+const RGB_ROUND = [[255,0,0],[0,255,0],[0,0,255],[255,255,0],[255,0,255],[0,255,255],[128,128,128]];
+for (const [r, g, b] of RGB_ROUND){
+  const hsl = K.devRgbToHsl(r, g, b);
+  const back = K.devHslToRgb(hsl[0], hsl[1], hsl[2]);
+  eq(`HSL 往返（rgb ${r},${g},${b}）→ 回原 RGB`, JSON.stringify(back), JSON.stringify([r, g, b]));
+}
+eq("颜色 #f00 → #FF0000（3 位展开）", K.devColorParse("#f00").hex, "#FF0000");
+// —— 对色（色相 + 180°）——
+eq("对色 红色 → 青", K.devColorComplement("#FF0000").hex, "#00FFFF");
+eq("对色 绿色的补色", JSON.stringify(K.devColorComplement("#00FF00").rgb), JSON.stringify([255, 0, 255]));
+// ⚠️ **两次取对色不是严格原值**（中间经过 RGB 整数化 → HSL 再整数化 → 舍入误差 ±1）
+//    #3F8265 → 对色 #833F65 → 再对色 #3F8365（绿通道差 1）
+eq("对色 补色再补回原色（绿通道差 1，舍入所致）", K.devColorComplement(K.devColorComplement("#3F8265").hex).hex, "#3F8365");
+eq("对色 非法 → E_COLOR", K.devColorComplement("zzz").err, "E_COLOR");
+// —— Mard 色号（**221 色逐色匹配回自己**）——
+eq("Mard 色卡 221 色", K.BEAD_PALETTE.length, 221);
+for (let i = 0; i < K.BEAD_PALETTE.length; i++){
+  const c = K.BEAD_PALETTE[i];
+  const r = K.devColorNearestBead(c.hex);
+  eq(`Mard 色号自匹配 ${c.id}`, r.index, i);
+  eq(`Mard 色号自匹配 ΔE = 0（${c.id}）`, r.delta, 0);
+  eq(`Mard 色号自匹配色号（${c.id}）`, r.bead.id, c.id);
+}
+eq("Mard 最近色：纯黑 = H7", K.devColorNearestBead("#000000").bead.id, "H7");
+eq("Mard 最近色：纯黑 ΔE = 0", K.devColorNearestBead("#000000").delta, 0);
+eq("Mard 最近色 非法 → E_COLOR", K.devColorNearestBead("zzz").err, "E_COLOR");
+eq("Mard 最近色 非法 bead=null", K.devColorNearestBead("zzz").bead, null);
+eq("Mard 最近色 非法 delta=-1", K.devColorNearestBead("zzz").delta, -1);
+truthy("Mard 最近色 ΔE 是真实值（不是 0）", K.devColorNearestBead("#3F8265").delta > 0);
+truthy("Mard 最近色 ΔE 是真实值（不是 0）", K.devColorNearestBead("#123456").delta > 0);
+// ⚠️ **两个不同的非色卡色 → ΔE 必须互不相同且都 > 0**（AC-07：写死 0 = 界面说谎）
+{
+  const d1 = K.devColorNearestBead("#123456").delta;
+  const d2 = K.devColorNearestBead("#654321").delta;
+  truthy("Mard ΔE 两个不同的非色卡色都 > 0", d1 > 0 && d2 > 0);
+  truthy("Mard ΔE 两个不同的非色卡色互不相同", d1 !== d2);
+}
 
 // ---- L1 纪律：不得碰 DOM / wx / 定时器 ----
 // ⚠️ **必须先剥掉注释**再扫：否则「❌ 不用 setTimeout」这类说明文字会把自己判成违规（假红）。

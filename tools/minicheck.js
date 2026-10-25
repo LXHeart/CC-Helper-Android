@@ -149,6 +149,49 @@ function stripComments(src){
   return out;
 }
 
+/**
+ * 把一段**调用实参**按顶层逗号切开（括号 / 方括号 / 花括号里的逗号不算）。
+ * ⚠️ **为什么要它**（r45）：判「某个调用有没有传第 4 个参数」时，
+ *   正则 `[^,]*` 会把**嵌套调用里的逗号**也当成顶层逗号
+ *   （如 `f(a, g(b, c))` → 看起来像 4 个参数）→ 判据会数错 → **假绿**。
+ *   → 必须按**括号深度**切（深度 0 的逗号才是顶层逗号）。
+ */
+function splitTopArgs(body){
+  const args = [];
+  let depth = 0, cur = "";
+  for (let i = 0; i < body.length; i++){
+    const ch = body[i];
+    if (ch === "(" || ch === "[" || ch === "{") depth++;
+    else if (ch === ")" || ch === "]" || ch === "}") depth--;
+    if (ch === "," && depth === 0){ args.push(cur); cur = ""; continue; }
+    cur += ch;
+  }
+  args.push(cur);
+  return args;
+}
+
+/**
+ * 取出 `fname(` 调用的**参数列表**（按**括号配平**取边界）。
+ * ⚠️ **为什么不能用正则 `fname\([^;]*\)`**（r45 实测踩过）：
+ *   当**分号被注释吃掉**时（变异把 `;` 写进 `// 注释` 里），`[^;]*` 会一路跨到
+ *   **后面另一个语句的右括号** → 取出来的「调用」根本不是那一句调用
+ *   → 参数个数算错（第 4 个参数里混进了后面语句的文本）→ **判据恒真 = 假绿**。
+ *   → 必须**按括号配平**取到真正的调用边界。
+ */
+function callArgsOf(src, fname){
+  const i = src.indexOf(fname + "(");
+  if (i < 0) return null;
+  const open = i + fname.length;              // 指向 "("
+  let depth = 0, j = open;
+  for (; j < src.length; j++){
+    const ch = src[j];
+    if (ch === "(") depth++;
+    else if (ch === ")"){ depth--; if (depth === 0) break; }
+  }
+  if (depth !== 0) return null;               // 没配平 → 不是完整调用
+  return splitTopArgs(src.slice(open + 1, j));
+}
+
 /** 取出某个函数体的源码（按大括号配平）。 */
 function fnBody(src, name){
   const i = src.indexOf("function " + name);
@@ -177,7 +220,7 @@ console.log("仓库根     " + ROOT + "\n");
 
 console.log("【A1 骨架齐全】");
 
-check("app.json 存在，且 pages 数组逐条等于 PRD §4.1 的 13 条路由（顺序按导航层级）", () => {
+check("app.json 存在，且 pages 数组逐条等于 PRD §4.1 的 14 条路由（顺序按导航层级）", () => {
   assert(exists("miniprogram/app.json"), "缺少 miniprogram/app.json");
   const app = JSON.parse(read("miniprogram/app.json"));
   const expected = [
@@ -194,7 +237,8 @@ check("app.json 存在，且 pages 数组逐条等于 PRD §4.1 的 13 条路由
     "pages/kit/img",         // P10 百宝箱 · 图片
     "pages/kit/collage",     // P11 百宝箱 · 拼图
     "pages/kit/photo",       // P12 百宝箱 · 证件照（r42 新增）
-    "pages/kit/beads"        // P13 百宝箱 · 拼豆（r43 新增）
+    "pages/kit/beads",       // P13 百宝箱 · 拼豆（r43 新增）
+    "pages/kit/devtool"      // P14 百宝箱 · 开发者工具（r45 新增）
   ];
   assert(Array.isArray(app.pages), "app.json 缺 pages 数组");
   assert(app.pages.length === expected.length,
@@ -219,7 +263,7 @@ check("app.json 的路由必须与 PRD §4.1 的表格逐条一致（文档 ↔ 
     const m = line.match(/^\|\s*\*{0,2}P\d+\*{0,2}\s*\|[^|]*\|\s*`([^`]+)`/);
     if (m) routes.push(m[1]);
   }
-  assert(routes.length === 13, "PRD §4.1 解析到 " + routes.length + " 条路由（应 13 条）");
+  assert(routes.length === 14, "PRD §4.1 解析到 " + routes.length + " 条路由（应 14 条）");
   const app = JSON.parse(read("miniprogram/app.json"));
   for (let i = 0; i < routes.length; i++){
     // ⚠️ **PRD 的路由带前导 `/`，app.json 的不带** → 比较时统一去掉前导斜杠
@@ -5278,8 +5322,8 @@ check("r39 · 百宝箱：目录项与工具注册表分离 + 不可设为默认
   const toolIds = core.TOOLS.map(function(t){ return t.id; });
   assert(toolIds.indexOf("kit") < 0,
     "百宝箱不得进 core.TOOLS（A2 钉死 core.js 是 prototype/core.js 的逐字节副本）→ 工具箱页只能合并渲染一张卡；实得：" + toolIds.join(","));
-  assert(kit.KIT_ITEMS.length === 15,
-    "目录项应为 15 个（v1.0 的 10 个 + 二期第一批 2 个，见 DoD 108 + 二期第二批 2 个，见 DoD 109 + 二期第三批 1 个，见 DoD 110），实得 " + kit.KIT_ITEMS.length);
+  assert(kit.KIT_ITEMS.length === 21,
+    "目录项应为 21 个（v1.0 的 10 个 + 二期第一批 2 个，见 DoD 108 + 二期第二批 2 个，见 DoD 109 + 二期第三批 1 个，见 DoD 110 + 二期第四批 6 个，见 DoD 111），实得 " + kit.KIT_ITEMS.length);
   for (const it of kit.KIT_ITEMS){
     assert(toolIds.indexOf(it.id) < 0,
       "目录项「" + it.id + "」不得进 core.TOOLS（会多出一张点了没反应的死卡片）");
@@ -5554,6 +5598,129 @@ check("r43 · 二期第三批（拼豆图纸）：色号真实 / 说清品牌 / 
     "拼豆页的用色上限必须走 L1 的 beadColorLimit（页面自己夹 = 两套真相；清空输入按 0 色跑 → 整张图塌成 1 色）");
   assert(!/BEAD_(MIN|MAX)_COLORS/.test(beadsCode),
     "拼豆页**不得自己写用色上限的区间**（4 / 60 与归一化都在 L1 的 beadColorLimit 里）");
+});
+
+/* ============================================================================
+ * 【DoD 111】二期第四批（开发者工具族）：不猜 / 跨端一致 / 语义写明（r45）
+ * ============================================================================
+ * ⚠️ 本闸守的是**实现侧**（自检守 L1 行为）：页面有没有把判据写在自己那份上、
+ *   有没有把「解析失败」吞掉、有没有把 Cron 的「或」语义漏写给用户。
+ */
+check("r45 · 二期第四批（开发者工具族）：不猜 / 判据走 L1 / 语义写明【DoD 111】", () => {
+  const kit = require(path.join(MINI, "utils", "kit.js"));
+  const i18n = require(path.join(MINI, "i18n", "index.js"));
+  const devJs = read("miniprogram/pages/kit/devtool.js");
+  const devWxml = read("miniprogram/pages/kit/devtool.wxml");
+  const devWxss = read("miniprogram/pages/kit/devtool.wxss");
+  // ⚠️ **判「代码形态」一律剥注释后**（注释会满足「字符串出现过」→ 恒真的假绿）
+  const devCode = stripComments(devJs);
+
+  // ① **六个目录项必须挂在开发者工具页上**
+  const DEV = [["jsonfmt", "json"], ["base64", "base64"], ["urlcode", "url"],
+               ["timestamp", "time"], ["cron", "cron"], ["colorconv", "color"]];
+  for (const d of DEV){
+    const it = kit.findItem(d[0]);
+    assert(it && it.route === "devtool" && it.mode === d[1] && it.status === "live",
+      "目录项「" + d[0] + "」必须挂在开发者工具页（route=devtool / mode=" + d[1] + " / status=live），实得 " +
+      JSON.stringify(it));
+  }
+  // ② **判据一律走 L1**（页面自己写一份 = 两套真相）
+  for (const fn of ["devJsonFormat", "devBase64Encode", "devBase64Decode", "devUrlEncode",
+                    "devUrlDecode", "devUrlQuery", "devTimestampToMs", "devDateTimeToMs",
+                    "devFormatDateTime", "devRelativeTime", "devCronNext", "devCronParse",
+                    "devColorParse", "devColorComplement", "devColorNearestBead"]){
+    assert(new RegExp("kit\\." + fn).test(devCode),
+      "开发者工具页的 " + fn + " 必须走 L1（页面自己写一份 = 两套真相 → 迟早不一致）");
+  }
+  // ③ **页面不得自己解析**（页面自己 JSON.parse / atob / btoa / TextEncoder
+  //   → 跨端不一致：基础库 / Node / 浏览器三处给出不同答案）
+  assert(!/JSON\.parse\s*\(/.test(devCode),
+    "开发者工具页**不得自己 JSON.parse**（解析规则必须走 L1 的 devJsonFormat）");
+  assert(!/atob\s*\(|btoa\s*\(|TextEncoder|TextDecoder/.test(devCode),
+    "开发者工具页**不得直接用 atob / btoa / TextEncoder**（跨端不一致 → 必须走 L1 的手写实现）");
+  // ④ **页面不得自己算时区 / 自己写 Cron 语义**
+  assert(!/getTimezoneOffset/.test(devCode),
+    "开发者工具页**不得自己取设备时区**（时间必须按 L1 的显式偏移算 → 可测、可复现）");
+  // ⚠️ **判据要收得住**：裸正则 `/dom|dow/` 会把 L1 提供的**标志名** `domRestricted` / `dowRestricted`
+  //   也命中 → 那是**读 L1 的结论**（允许），不是「自己算日/星期」→ 误报。
+  //   → 改用**词边界**（`\bdom\b` 不会命中 `domRestricted`）+ **另加真正要拦的日历 API**。
+  assert(!/\bdom\b|\bdow\b/.test(devCode),
+    "开发者工具页**不得自己判断日/星期**（Cron 的「或」语义在 L1；读 L1 给的 domRestricted/dowRestricted 标志是允许的）");
+  assert(!/getDay\s*\(|getDate\s*\(|getUTCDay\s*\(|getUTCDate\s*\(|getMonth\s*\(|getUTCMonth\s*\(/.test(devCode),
+    "开发者工具页**不得自己算日历字段**（日/星期/月一律走 L1 的 devCronNext → 否则跨端不一致）");
+  // ⑤ **错误必须显示 L1 的错误码对应的文案**（不得自己编错误原因）
+  const L = i18n.ns("kit");
+  assert(L.devtool && L.devtool.err, "i18n 的 kit 命名空间缺少 devtool.err（错误提示会整片空白）");
+  for (const code of ["E_JSON", "E_B64", "E_B64_UTF8", "E_URL", "E_TS", "E_CRON", "E_CRON_NONE", "E_COLOR"]){
+    assert(L.devtool.err[code], "错误码「" + code + "」必须在 i18n 的 kit.devtool.err 里有文案（漏了 → 界面显示空白）");
+  }
+  assert(/errText\(/.test(devCode),
+    "开发者工具页必须用统一的 errText() 把错误码翻成文案（自己编错误原因 = 说得跟 L1 不一样）");
+  // ⑥ **Cron 的「或」语义必须写给用户**（不说 → 用户以为算错了）
+  assert(/或/.test((L.devtool.cron && L.devtool.cron.orNote) || ""),
+    "开发者工具页必须写明「日和星期同时限定时按「或」算」（crontab 标准语义；不说 → 用户以为算错了）");
+  // ⚠️ **字典里有还不够 —— 页面必须真的用上它**（否则是「写了但没显示」= 白写）
+  assert(/orNote/.test(devCode),
+    "开发者工具页必须**用上** orNote（字典里有但页面不显示 = 用户还是以为算错了）");
+  // ⑥-2 ⚠️ **说明位与错误位必须分开** —— 把「说明」塞进错误框 → 渲染成红色报错（说明不是报错）；
+  //   把「错误」塞进结果框 → 用户以为那是一个算出来的值 → **两种都是界面说谎**。
+  // ⚠️ **r45 修守卫强度**：原判据只查「文件里出现过 cronNote / dtErr」→
+  //   **恒真的假绿**：把 orNote 挪进 cronErr（M447）、把 errText 挪进 dtOut（M446），
+  //   这两个**标识符仍然出现在文件里** → 守卫照样绿 → 变异闸报「漏网」。
+  //   → 必须看**「这两个位各自绑的是谁」**，而不是「这两个名字在不在」。
+  const cronNoteVals = (devCode.match(/cronNote:\s*([^,\n}]+)/g) || []).map(function(s){ return s.replace(/^cronNote:\s*/, ""); });
+  const cronErrVals  = (devCode.match(/cronErr:\s*([^,\n}]+)/g)  || []).map(function(s){ return s.replace(/^cronErr:\s*/, ""); });
+  assert(cronNoteVals.some(function(v){ return /orNote/.test(v); }),
+    "Cron 的「或」语义说明必须挂在**说明位** cronNote 上（cronNote: … orNote …）—— 说明不是报错");
+  assert(!cronErrVals.some(function(v){ return /orNote/.test(v); }),
+    "Cron 的「或」语义说明**不得**挂在错误位 cronErr 上（说明被渲染成红色报错 = 界面说谎）");
+  assert(/dtErr/.test(devCode) && /dtErr/.test(devWxml),
+    "日期时间转时间戳的失败必须走**错误位**（dtErr），不得把错误文案塞进结果框（界面会把它当成算出来的值）");
+  // ⚠️ **反向判据**（必须能区分两种实现）：结果位**一旦**接到错误文案 → 界面说谎
+  assert(!/dtOut\s*=\s*[^;]*errText/.test(devCode),
+    "结果位 dtOut **不得**接到错误文案（dtOut = … errText(…)）—— 用户会把一句报错当成算出来的值 = 界面说谎");
+  // ⑥-3 ⚠️ **时区必须显式且可见**（DoD 111③ / F09-B8）—— 时间戳与「下次运行时间」都是**墙上时间**
+  assert(/tzOffsetMinutes/.test(devCode),
+    "开发者工具页必须**显式传 tzOffsetMinutes**（时间戳与 Cron 都按显式偏移算 → 可测、可复现；不传 = 悄悄用设备时区）");
+  // ⚠️ **r45 修守卫强度**：光看「文件里出现过 tzOffsetMinutes」不够 ——
+  //   页面在**别处**建了这个对象、却**不把它传给** devCronNext，同样是「悄悄用设备时区」（M449）。
+  //   → 必须盯住 **devCronNext 的调用点**：第 4 个参数必须是页面的时区状态。
+  // ⚠️ **r45 再修（实测踩到）**：取调用边界**不能靠正则 `[^;]*`** ——
+  //   变异把 `;` 写进注释后，正理会一路跨到**后面语句的右括号** → 取出来的「调用」不是那一句
+  //   → 参数个数算错 → 判据恒真（假绿）→ 改用**按括号配平**取参数（callArgsOf）。
+  const cronArgs = callArgsOf(devCode, "kit.devCronNext");
+  assert(cronArgs, "开发者工具页必须调用 kit.devCronNext（不调用 → Cron 页是半残的）");
+  const tzArg = (cronArgs[3] || "").trim();
+  assert(cronArgs.length >= 4 && tzArg !== "" && !/^(\{\s*\}|null|undefined)\s*$/.test(tzArg),
+    "Cron 的 devCronNext 必须**显式传时区选项**（第 4 个参数必须是一个真实的时区状态表达式，" +
+    "不能是空对象 {} / null / undefined）—— 那等于没传 = 悄悄用设备时区算，用户填的时区被静默忽略（不可测、不可复现）");
+  assert(/tzText/.test(devWxml) && /tzUsed/.test(devWxml) && /cronTz/.test(devWxml),
+    "开发者工具页必须**显示实际用的时区偏移**（tzUsed / cronTz）并提供输入（tzText）—— 不显示 = 用户拿别处的答案一对就对不上");
+  // ⑦ **WXML 必须真的接上**（六个模式的输入与输出 + 六个切换 tab）
+  for (const id of ["onMode", "onJsonText", "onB64Text", "onUrlText", "onTsText",
+                    "onCronExpr", "onColorText", "onCopy", "onUrlQuery"]){
+    assert(devWxml.indexOf(id) >= 0,
+      "开发者工具页的 WXML 必须真的接上「" + id + "」（WXML 里找不到 → 点进去是半残页面）");
+  }
+  // ⑧ **WXSS：输入框热区 + 禁 gap: + 禁 overflow:auto**
+  const wxssCode = stripComments(devWxss);
+  const inputRule = (wxssCode.match(/\.input\s*\{[^}]*\}/) || [""])[0];
+  assert(/(?:^|[;{\s])height:88rpx/.test(inputRule),
+    "开发者工具页的 .input 必须显式声明 height:88rpx（PRD DoD 39 热区 ≥44px；min-height 不算）");
+  const tabRule = (wxssCode.match(/\.tab\s*\{[^}]*\}/) || [""])[0];
+  assert(/(?:^|[;{\s])height:88rpx/.test(tabRule),
+    "开发者工具页的 .tab（可点切换）必须显式声明 height:88rpx（热区 ≥44px）");
+  assert(!/gap:/.test(wxssCode),
+    "开发者工具页的 WXSS 不得出现 gap:（H5 专属写法，小程序不认）");
+  assert(!/overflow\s*:\s*auto/.test(wxssCode),
+    "小程序端不得写 overflow:auto（PRD §14.4）");
+  // ⑨ **路由表必须有这一页**（PRD §4.1 与 app.json 由 A1 逐条对账）
+  const app = JSON.parse(read("miniprogram/app.json"));
+  assert(app.pages.indexOf("pages/kit/devtool") >= 0,
+    "app.json 里必须有 pages/kit/devtool（缺了 → 目录项点进去就是「页面不存在」）");
+  // ⑩ **不得引入识别 / 模型依赖**（零后端铁律 DoD 97）
+  assert(!/ai\.js/.test(devCode),
+    "开发者工具页不得引入识别/模型模块（与零后端铁律 DoD 97 冲突）");
 });
 
 check("r31 · 文档里的**实测规模数字**必须与实测一致（含第四闸自己的断言数）【DoD 103】", () => {

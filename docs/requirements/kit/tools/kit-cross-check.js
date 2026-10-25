@@ -401,9 +401,198 @@ eq("beads 目录项键名",
    P.KIT_ITEMS.filter(x => x.id === "beads").map(x => [x.id, x.cat, x.route, x.mode, x.status]),
    K.KIT_ITEMS.filter(x => x.id === "beads").map(x => [x.id, x.cat, x.route, x.mode, x.status]));
 
+// —— ⑪ 开发者工具族（二期第四批 · r45）——
+// ⚠️ **只比结构与数值**：展示名（name / label）不算差异（原型有中文名，实现侧在 i18n 字典里）。
+// ⚠️ **JSON 的错误行列**：两边都跑在 Node 上 → **同一个 V8、同一句报错文案** → pos 与
+//    line/col 可以直接比（换引擎就不一定了，故此段只在 Node 下有意义）。
+// —— ⑪-1 目录表新增项的键名 + 常量 ——
+const DEV_IDS = ["jsonfmt", "base64", "urlcode", "timestamp", "cron", "colorconv"];
+eq("dev 六个目录项键名",
+   P.KIT_ITEMS.filter(x => DEV_IDS.indexOf(x.id) >= 0).map(x => [x.id, x.cat, x.route, x.mode, x.status]),
+   K.KIT_ITEMS.filter(x => DEV_IDS.indexOf(x.id) >= 0).map(x => [x.id, x.cat, x.route, x.mode, x.status]));
+eq("dev 目录项都在 devtool 页",
+   P.KIT_ITEMS.filter(x => DEV_IDS.indexOf(x.id) >= 0).every(x => x.route === "devtool"), true);
+eq("dev 错误码常量（比值不比名）",
+   [P.E_JSON, P.E_B64, P.E_B64_UTF8, P.E_URL, P.E_TS, P.E_CRON, P.E_CRON_NONE, P.E_COLOR],
+   [K.DEV_JSON_ERR, K.DEV_B64_ERR, K.DEV_B64_UTF8_ERR, K.DEV_URL_ERR, K.DEV_TS_ERR, K.DEV_CRON_ERR, K.DEV_CRON_NONE, K.DEV_COLOR_ERR]);
+eq("Cron 常量（最大天数 + 字段表）", [P.DEV_CRON_MAX_DAYS, P.DEV_CRON_FIELDS], [K.DEV_CRON_MAX_DAYS, K.DEV_CRON_FIELDS]);
+// —— ⑪-2 JSON 格式化 / 错误行列 ——
+const JSON_SAMPLES = [
+  '{"a":1}', '{a:1}', '[1,2,3]', '  {"a":[1,2]}  ', '{"a":1,}', '{"k": "v"} trailing',
+  '{\n\n\n  @\n}', '[1,2,', '', 'null', '"s"', '[]', '{"x":{"y":{"z":[1,2,3]}}}', '42'
+];
+for (const t of JSON_SAMPLES){
+  for (const sp of [undefined, 0, 2, 4]){
+    eq("devJsonFormat " + JSON.stringify(t) + " spaces=" + sp,
+       P.devJsonFormat(t, { spaces: sp }), K.devJsonFormat(t, { spaces: sp }));
+  }
+}
+eq("devJsonPos", [P.devJsonPos("at position 12"), P.devJsonPos("no pos here"), P.devJsonPos("")],
+                  [K.devJsonPos("at position 12"), K.devJsonPos("no pos here"), K.devJsonPos("")]);
+eq("devJsonLineCol", JSON.stringify([P.devJsonLineCol("abc", 0), P.devJsonLineCol("a\nb", 2), P.devJsonLineCol("abc", -1)]),
+                    JSON.stringify([K.devJsonLineCol("abc", 0), K.devJsonLineCol("a\nb", 2), K.devJsonLineCol("abc", -1)]));
+// —— ⑪-3 Base64（UTF-8 安全 / URL-safe / 非法输入）——
+const B64_SAMPLES = ["", "a", "ab", "abc", "Hello 世界", "😀 emoji", "中文测试abc123", "a b c", "\u{10FFFF}", "\uD800", "\uDC00", "x".repeat(200)];
+for (const s of B64_SAMPLES){
+  eq("devBase64Encode " + JSON.stringify(s), P.devBase64Encode(s), K.devBase64Encode(s));
+  eq("devBase64Encode urlSafe " + JSON.stringify(s), P.devBase64Encode(s, { urlSafe: true }), K.devBase64Encode(s, { urlSafe: true }));
+  const b64 = P.devBase64Encode(s).out;
+  eq("devBase64Decode 往返 " + JSON.stringify(s), P.devBase64Decode(b64), K.devBase64Decode(b64));
+}
+for (const bad of ["!!!", "A", "A@AA", "AA=A", "=AAA", "/w==", "8J+", "====", "a b", "%%%", "9I-_vw"]){
+  eq("devBase64Decode 非法 " + JSON.stringify(bad), P.devBase64Decode(bad), K.devBase64Decode(bad));
+}
+// —— ⑪-4 URL 编解码 / query ——
+const URL_SAMPLES = ["a b", "中文", "a/b?c=d&e=f", "%E4%B8%AD", "%ZZ", "😀", "", "a+b", "x=1&y=2", "\uD800"];
+for (const s of URL_SAMPLES){
+  eq("devUrlEncode " + JSON.stringify(s), P.devUrlEncode(s), K.devUrlEncode(s));
+  eq("devUrlDecode " + JSON.stringify(s), P.devUrlDecode(s), K.devUrlDecode(s));
+}
+const QUERY_SAMPLES = [
+  "https://a.com/p?x=1&y=2", "https://a.com/p?x=1&x=2&y=a+b", "https://a.com/p#f?x=1",
+  "https://a.com/p?x=%E4%B8%AD&y=", "https://a.com/p?bad=%ZZ&ok=1", "?a=1", "https://a.com/p",
+  "https://a.com/p?a=1&&b=2", "https://a.com/p?x", "https://a.com/p?x=1#frag", "https://a.com/p?k=%E4%B8%AD%E6%96%87"
+];
+for (const u of QUERY_SAMPLES) eq("devUrlQuery " + u, P.devUrlQuery(u), K.devUrlQuery(u));
+// —— ⑪-5 时间戳 / 日期时间 / 相对时间 ——
+const TS_SAMPLES = ["1767225600", "1767225600000", "0", "1", "999999999", "1000000000", "176722560", "abc", "", "-1", "1767225600.5", "01798761600"];
+for (const s of TS_SAMPLES){
+  eq("devTimestampToMs " + JSON.stringify(s), P.devTimestampToMs(s), K.devTimestampToMs(s));
+  eq("devTimestampToMs unit=s " + JSON.stringify(s), P.devTimestampToMs(s, { unit: "s" }), K.devTimestampToMs(s, { unit: "s" }));
+  eq("devTimestampToMs unit=ms " + JSON.stringify(s), P.devTimestampToMs(s, { unit: "ms" }), K.devTimestampToMs(s, { unit: "ms" }));
+}
+for (const ms of [1767225600000, 0, 1767225600123, 1, -1]){
+  for (const tz of [0, 480, -300]){
+    eq("devFormatDateTime " + ms + "@" + tz, P.devFormatDateTime(ms, { tzOffsetMinutes: tz }), K.devFormatDateTime(ms, { tzOffsetMinutes: tz }));
+  }
+}
+const DT_SAMPLES = ["2026-01-01 00:00:00", "2026-01-01", "2026-01-01T00:00:00", "2026-02-30", "2026-02-29", "2024-02-29", "2026-13-01", "2026-04-31", "2026-01-01 25:00:00", "abc", "2026/01/01", "2026-1-1"];
+for (const s of DT_SAMPLES){
+  for (const tz of [0, 480]){
+    eq("devDateTimeToMs " + JSON.stringify(s) + "@" + tz, P.devDateTimeToMs(s, { tzOffsetMinutes: tz }), K.devDateTimeToMs(s, { tzOffsetMinutes: tz }));
+  }
+}
+const REL_BASE = Date.UTC(2026, 2, 15, 0, 0) - 8 * 3600000;
+for (const off of [0, 1000, 59000, 60000, 7200000, 86400000, 2592000000, 5184000000, -60000, -7200000, 31536000000, 63158400000]){
+  eq("devRelativeTime " + off,
+     P.devRelativeTime(REL_BASE + off, REL_BASE, { tzOffsetMinutes: 480 }),
+     K.devRelativeTime(REL_BASE + off, REL_BASE, { tzOffsetMinutes: 480 }));
+}
+// —— ⑪-6 Cron 解析 / 下次运行 ——
+const CRON_EXPRS = [
+  "0 0 13 * 5", "* * * * *", "*/15 * * * *", "0 9-17 * * 1-5", "0 0 1,15 * *", "0 0 29 2 *",
+  "0 0 30 2 *", "30 4 1,15 * 5", "0 0 * * 7", "0 12 * * 0", "5/10 * * * *", "0 0 * * 0-7",
+  "0 0 13 * 7", "60 * * * *", "0 24 * * *", "0 0 32 * *", "0 0 * 13 *", "0 0 * * 8",
+  "0 0 13 *", "0 0 13 * 5 6", "5-1 * * * *", "*/0 * * * *", "a b c d e", "0 0 1- * *"
+];
+for (const e of CRON_EXPRS) eq("devCronParse " + JSON.stringify(e), P.devCronParse(e), K.devCronParse(e));
+const CRON_FROMS = [Date.UTC(2026, 0, 1), Date.UTC(2026, 0, 1, 12, 30), Date.UTC(2026, 11, 31, 23, 59)];
+for (const e of ["0 0 13 * 5", "* * * * *", "*/15 * * * *", "0 0 29 2 *", "0 0 30 2 *", "0 9-17 * * 1-5", "0 0 * * 0"]){
+  for (const f of CRON_FROMS){
+    for (const cnt of [1, 3]){
+      eq("devCronNext " + e + " n=" + cnt,
+         P.devCronNext(e, f, cnt, { tzOffsetMinutes: 480 }),
+         K.devCronNext(e, f, cnt, { tzOffsetMinutes: 480 }));
+    }
+  }
+}
+/**
+ * **独立参照 · 暴力逐分钟扫描**（与两边的「按天枚举」是**不同的算法** → 互相能证伪）。
+ * ⚠️ 自己解析表达式 + 逐分钟扫 → 不依赖任何一边的实现。
+ */
+function cronScan(expr, fromMs, n, tzMin){
+  const parts = String(expr).trim().split(/\s+/);
+  if (parts.length !== 5) return null;
+  const RANGES = [[0, 59], [0, 23], [1, 31], [1, 12], [0, 7]];
+  const sets = [];
+  for (let i = 0; i < 5; i++){
+    const set = new Set();
+    for (const piece of parts[i].split(",")){
+      if (piece === "") return null;
+      let step = 1, body = piece;
+      const sl = piece.indexOf("/");
+      if (sl >= 0){
+        body = piece.slice(0, sl);
+        step = parseInt(piece.slice(sl + 1), 10);
+        if (!(step > 0)) return null;
+      }
+      let lo, hi;
+      if (body === "*"){ lo = RANGES[i][0]; hi = RANGES[i][1]; }
+      else if (body.indexOf("-") > 0){
+        const ab = body.split("-");
+        lo = parseInt(ab[0], 10); hi = parseInt(ab[1], 10);
+        if (!isFinite(lo) || !isFinite(hi) || lo > hi) return null;
+      } else {
+        lo = parseInt(body, 10);
+        if (!isFinite(lo)) return null;
+        hi = (sl >= 0) ? RANGES[i][1] : lo;
+      }
+      if (lo < RANGES[i][0] || hi > RANGES[i][1]) return null;
+      for (let v = lo; v <= hi; v += step) set.add(i === 4 && v === 7 ? 0 : v);
+    }
+    if (!set.size) return null;
+    sets.push(set);
+  }
+  const domRestricted = parts[2] !== "*", dowRestricted = parts[4] !== "*";
+  const off = (tzMin || 0) * 60000;
+  const out = [];
+  let local = Math.floor((fromMs + off) / 60000) * 60000 + 60000;
+  const limit = 366 * 4 * 1440;
+  for (let i = 0; i < limit; i++){
+    const d = new Date(local);
+    const domOk = sets[2].has(d.getUTCDate()), dowOk = sets[4].has(d.getUTCDay());
+    const dayOk = (domRestricted && dowRestricted) ? (domOk || dowOk)
+               : domRestricted ? domOk : dowRestricted ? dowOk : true;
+    if (sets[3].has(d.getUTCMonth() + 1) && dayOk && sets[1].has(d.getUTCHours()) && sets[0].has(d.getUTCMinutes())){
+      out.push(local - off);
+      if (out.length >= n) return out;
+    }
+    local += 60000;
+  }
+  return out;
+}
+const CRON_SCAN_CASES = [
+  ["0 0 13 * 5", Date.UTC(2026, 0, 1), 3],
+  ["* * * * *", Date.UTC(2026, 0, 1), 3],
+  ["*/15 * * * *", Date.UTC(2026, 0, 1), 4],
+  ["0 9-17 * * 1-5", Date.UTC(2026, 0, 1), 3],
+  ["0 0 1,15 * *", Date.UTC(2026, 0, 1), 3],
+  ["30 4 1,15 * 5", Date.UTC(2026, 0, 1), 4],
+  ["0 0 * * 7", Date.UTC(2026, 0, 1), 2],
+  ["0 12 * * 0", Date.UTC(2026, 0, 1), 2],
+  ["0 0 29 2 *", Date.UTC(2026, 0, 1), 1]
+];
+for (const [e, f, cnt] of CRON_SCAN_CASES){
+  const want = cronScan(e, f, cnt, 480);
+  eq("devCronNext == 暴力逐分钟扫描（原型侧） " + e, P.devCronNext(e, f, cnt, { tzOffsetMinutes: 480 }).times, want);
+  eq("devCronNext == 暴力逐分钟扫描（实现侧） " + e, K.devCronNext(e, f, cnt, { tzOffsetMinutes: 480 }).times, want);
+}
+// —— ⑪-7 颜色（解析 / HSL 往返 / 对色 / Mard 色号）——
+const COLOR_SAMPLES = [
+  "#3F8265", "#fff", "#FFF", "3f8265", "rgb(63,130,101)", "rgb( 63 , 130 , 101 )",
+  "hsl(154,35%,38%)", "hsl(154, 35%, 38%)", "#000000", "#ffffff", "rgb(0,0,0)",
+  "hsl(0,0%,100%)", "zzz", "#12345", "rgb(300,0,0)", "hsl(0,101%,0%)", "#abc", "",
+  "rgb(1,2)", "hsl(360,100%,50%)", "hsl(-60,100%,50%)", "rgb(255,255,255)"
+];
+for (const s of COLOR_SAMPLES){
+  eq("devColorParse " + JSON.stringify(s), P.devColorParse(s), K.devColorParse(s));
+  eq("devColorComplement " + JSON.stringify(s), P.devColorComplement(s), K.devColorComplement(s));
+  eq("devColorNearestBead " + JSON.stringify(s), P.devColorNearestBead(s), K.devColorNearestBead(s));
+}
+for (const [h, s, l] of [[0,100,50],[60,100,50],[120,100,50],[180,100,50],[240,100,50],[300,100,50],[154,35,38],[210,50,40],[360,50,50]]){
+  eq("devHslToRgb " + [h,s,l].join(","), P.devHslToRgb(h,s,l), K.devHslToRgb(h,s,l));
+  const rgb = P.devHslToRgb(h,s,l);
+  eq("devRgbToHsl 往返 " + [h,s,l].join(","), P.devRgbToHsl(rgb[0],rgb[1],rgb[2]), K.devRgbToHsl(rgb[0],rgb[1],rgb[2]));
+  eq("devRgbToHex " + [h,s,l].join(","), P.devRgbToHex(rgb[0],rgb[1],rgb[2]), K.devRgbToHex(rgb[0],rgb[1],rgb[2]));
+}
+// Mard 色号：**221 色逐色比**（不能只比长度）
+for (const c of P.BEAD_PALETTE){
+  eq("devColorNearestBead 色卡 " + c.id, P.devColorNearestBead(c.hex), K.devColorNearestBead(c.hex));
+}
+
 console.log("对拍了 " + n + " 组");
 if (bad === 0){
-  console.log("✅ 原型与实现逐项一致（换算 / BMI / 日期 / 随机 / 图像几何 / 压缩 / 目录结构 / 证件照族 / 拼豆族）");
+  console.log("✅ 原型与实现逐项一致（换算 / BMI / 日期 / 随机 / 图像几何 / 压缩 / 目录结构 / 证件照族 / 拼豆族 / 开发者工具族）");
   process.exit(0);
 }
 console.log("❌ " + bad + " 处不一致 —— **两边一起改**，别只改一边");

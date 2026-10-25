@@ -7138,8 +7138,8 @@ check("r39 · 百宝箱【DoD 107】：目录项 ≠ 工具注册表、不可设
   const toolIds39 = core39.TOOLS.map(function(t){ return t.id; });
   assert(toolIds39.indexOf("kit") < 0,
     "百宝箱不得进 core.TOOLS（A2 钉死 core.js 是 prototype/core.js 的逐字节副本）；实得：" + toolIds39.join(","));
-  assert(kit39.KIT_ITEMS.length === 15,
-    "目录项应为 15 个（v1.0 的 10 个 + 二期第一批 2 个，见 DoD 108 + 二期第二批 2 个，见 DoD 109 + 二期第三批 1 个，见 DoD 110），实得 " + kit39.KIT_ITEMS.length);
+  assert(kit39.KIT_ITEMS.length === 21,
+    "目录项应为 21 个（v1.0 的 10 个 + 二期第一批 2 个，见 DoD 108 + 二期第二批 2 个，见 DoD 109 + 二期第三批 1 个，见 DoD 110 + 二期第四批 6 个，见 DoD 111），实得 " + kit39.KIT_ITEMS.length);
 
   // ② 不可设为默认（DoD 107③）
   assert(kit39.TOOL.defaultable === false,
@@ -7440,8 +7440,8 @@ check("r42 · 二期第二批【DoD 109】（证件照族）：cover 不拉伸 /
       "目录项「" + it42.id + "」不得进 core.TOOLS（会多出一张点了没反应的死卡片）");
   }
   // ⑫ **目录项数量**（v1.0 的 10 + 二期第一批 2 + 二期第二批 2 + 二期第三批 1 = 15）
-  assert(kit42.KIT_ITEMS.length === 15,
-    "百宝箱目录应为 15 项（v1.0 的 10 + 二期第一批 2 + 二期第二批 2 + 二期第三批 1），实得 " + kit42.KIT_ITEMS.length);
+  assert(kit42.KIT_ITEMS.length === 21,
+    "百宝箱目录应为 21 项（v1.0 的 10 + 二期第一批 2 + 二期第二批 2 + 二期第三批 1 + 二期第四批 6），实得 " + kit42.KIT_ITEMS.length);
 });
 
 /* ============================================================================
@@ -7543,8 +7543,8 @@ check("r43 · 二期第三批【DoD 110】（拼豆图纸）：色号真实 / �
   const it43 = kit43.findItem("beads");
   assert(it43 && it43.route === "beads" && it43.mode === "pattern" && it43.status === "live",
     "目录项「beads」必须存在且 route=beads / mode=pattern / status=live，实得 " + JSON.stringify(it43));
-  assert(kit43.KIT_ITEMS.length === 15,
-    "百宝箱目录应为 15 项（v1.0 的 10 + 二期第一批 2 + 二期第二批 2 + 二期第三批 1），实得 " + kit43.KIT_ITEMS.length);
+  assert(kit43.KIT_ITEMS.length === 21,
+    "百宝箱目录应为 21 项（v1.0 的 10 + 二期第一批 2 + 二期第二批 2 + 二期第三批 1 + 二期第四批 6），实得 " + kit43.KIT_ITEMS.length);
   const ids43 = core43.TOOLS.map(function(t43){ return t43.id; });
   assert(ids43.indexOf("beads") < 0,
     "目录项「beads」不得进 core.TOOLS（会多出一张点了没反应的死卡片；DoD 107①）");
@@ -7650,6 +7650,129 @@ check("r43 · 二期第三批【DoD 110】（拼豆图纸）：色号真实 / �
   // ⚠️ **页面必须调 L1 的这个判据**（页面自己夹 = 两套真相；注释里写不算 → 剥注释后判）
   assert(/kit\.beadColorLimit\(/.test(stripComments(beads43)),
     "拼豆页的用色上限必须走 L1 的 beadColorLimit（页面自己夹 = 两套真相；且清空输入若按 0 色跑 → 整张图塌成 1 色）");
+});
+
+/* ============================================================================
+ * r45 · 二期第四批：开发者工具族（DoD 111）
+ * ============================================================================
+ * 背景：六个子工具（JSON / Base64 / URL / 时间戳 / Cron / 颜色）都是**纯计算**，
+ *   但**纯计算不等于不会说谎** —— 本轮真正危险的三处：
+ *   ① **解析失败却返回半成品**（Base64 解出乱码、JSON 报错却不告诉你在哪一行）；
+ *   ② **跨端不一致**（同一份代码在基础库 / Node / 浏览器给出不同答案）；
+ *   ③ **Cron 语义不说清**（日与星期同时限定到底取「或」还是「且」→ 用户以为算错了）。
+ * ⚠️ 本块的期望值一律**独立手算**，不抄实现输出（抄输出 = 实现错了断言也跟着错 = 恒真的假绿）。
+ */
+check("r45 · 二期第四批【DoD 111】（开发者工具族）：不猜 / 跨端一致 / 语义写明", () => {
+  const kit45 = require(path.join(R27_ROOT, "miniprogram", "utils", "kit.js"));
+  const i18n45 = require(path.join(R27_ROOT, "miniprogram", "i18n", "index.js"));
+  const devtool45 = fs.readFileSync(path.join(R27_ROOT, "miniprogram", "pages", "kit", "devtool.js"), "utf8");
+  const app45 = JSON.parse(fs.readFileSync(path.join(R27_ROOT, "miniprogram", "app.json"), "utf8"));
+  const L45 = i18n45.ns("kit");
+
+  // ① **六个目录项必须在册**（route/mode/status 一一对应；且都在 "dev" 分类下）
+  const DEV45 = [
+    { id: "jsonfmt",   mode: "json" },
+    { id: "base64",    mode: "base64" },
+    { id: "urlcode",   mode: "url" },
+    { id: "timestamp", mode: "time" },
+    { id: "cron",      mode: "cron" },
+    { id: "colorconv", mode: "color" }
+  ];
+  for (const d45 of DEV45){
+    const it45 = kit45.findItem(d45.id);
+    assert(it45 && it45.route === "devtool" && it45.mode === d45.mode && it45.status === "live" && it45.cat === "dev",
+      "目录项「" + d45.id + "」必须存在且 route=devtool / mode=" + d45.mode + " / cat=dev / status=live，实得 " +
+      JSON.stringify(it45));
+  }
+  assert(app45.pages.indexOf("pages/kit/devtool") >= 0,
+    "app.json 里必须有 pages/kit/devtool（缺了 → 目录项点进去就是「页面不存在」）");
+
+  // ② **JSON：解析失败必须报错，且给出位置**（DoD 111②③）
+  const bad45 = kit45.devJsonFormat('{\n  "a": 1,\n  "b" 2\n}');
+  assert(bad45.ok === false && bad45.err === "E_JSON",
+    "非法 JSON 必须 ok:false 且错误码为 E_JSON（返回半成品 = 界面说谎），实得 " + JSON.stringify(bad45));
+  assert(bad45.line > 0 && bad45.col > 0,
+    "非法 JSON 必须给出行列（位置未知时 line=0 才允许空着），实得 " + bad45.line + ":" + bad45.col);
+  assert(kit45.devJsonFormat('{"a":1}').out === '{\n  "a": 1\n}',
+    "JSON 格式化：2 空格缩进（默认），实得 " + JSON.stringify(kit45.devJsonFormat('{"a":1}').out));
+  assert(kit45.devJsonFormat('{"a":1}', { spaces: 0 }).out === '{"a":1}',
+    "JSON 压缩：spaces=0 → 一行，实得 " + JSON.stringify(kit45.devJsonFormat('{"a":1}', { spaces: 0 }).out));
+
+  // ③ **Base64：UTF-8 安全 + 非法输入如实报错**（DoD 111②③）
+  assert(kit45.devBase64Encode("foobar").out === "Zm9vYmFy",
+    "Base64 编码（RFC 4648 标准向量 foobar），实得 " + kit45.devBase64Encode("foobar").out);
+  assert(kit45.devBase64Encode("中文").out === "5Lit5paH",
+    "Base64 必须按 UTF-8 编码（中文不能变乱码），实得 " + kit45.devBase64Encode("中文").out);
+  assert(kit45.devBase64Decode("5Lit5paH").out === "中文",
+    "Base64 解码必须还原中文，实得 " + JSON.stringify(kit45.devBase64Decode("5Lit5paH").out));
+  assert(kit45.devBase64Decode("A*BC").ok === false && kit45.devBase64Decode("A*BC").err === "E_B64",
+    "非法 Base64 必须报错（不得返回半成品），实得 " + JSON.stringify(kit45.devBase64Decode("A*BC")));
+  assert(kit45.devBase64Decode("//79").err === "E_B64_UTF8",
+    "解出非法 UTF-8 必须报 E_B64_UTF8（塞乱码 = 界面说谎），实得 " + kit45.devBase64Decode("//79").err);
+
+  // ④ **URL：编码 / 解码 / query**（DoD 111②）
+  assert(kit45.devUrlEncode("a b&c=d").out === "a%20b%26c%3Dd",
+    "URL 编码必须转义空格与 & = ，实得 " + kit45.devUrlEncode("a b&c=d").out);
+  assert(kit45.devUrlDecode("%ZZ").ok === false,
+    "非法百分号序列必须报错（不得返回半截串），实得 " + JSON.stringify(kit45.devUrlDecode("%ZZ")));
+  const q45 = kit45.devUrlQuery("https://x.com/p?a=1&b=2&a=3");
+  assert(q45.ok && q45.items.length === 3 && q45.items[0].k === "a" && q45.items[2].k === "a",
+    "query 解析必须保序并保留重复键，实得 " + JSON.stringify(q45.items));
+
+  // ⑤ **时间戳：位数规则 + 时区显式 + 真实日历日**（DoD 111③④）
+  assert(kit45.devTimestampToMs("1700000000").ms === 1700000000000,
+    "10 位时间戳按秒解释，实得 " + kit45.devTimestampToMs("1700000000").ms);
+  assert(kit45.devTimestampToMs("1700000000000").ms === 1700000000000,
+    "13 位时间戳按毫秒解释，实得 " + kit45.devTimestampToMs("1700000000000").ms);
+  assert(kit45.devFormatDateTime(1700000000000, { tzOffsetMinutes: 480 }).out === "2023-11-15 06:13:20",
+    "时间戳 → 本地时间必须按显式偏移（UTC+8），实得 " + kit45.devFormatDateTime(1700000000000, { tzOffsetMinutes: 480 }).out);
+  assert(kit45.devDateTimeToMs("2026-02-30", { tzOffsetMinutes: 0 }).ok === false,
+    "不存在的日历日（2026-02-30）必须报错（静默滚到 3 月 = 界面说谎），实得 " +
+    JSON.stringify(kit45.devDateTimeToMs("2026-02-30", { tzOffsetMinutes: 0 })));
+
+  // ⑥ **Cron：5 段 + 日/周取「或」 + 4 年上限**（DoD 111④）
+  assert(kit45.devCronParse("0 0 * *").ok === false,
+    "只支持 5 段 cron（4 段必须报错），实得 " + JSON.stringify(kit45.devCronParse("0 0 * *")));
+  assert(kit45.devCronParse("60 * * * *").ok === false,
+    "分钟字段 60 必须报错（越界不拦 = 算出乱七八糟的时间），实得 " + JSON.stringify(kit45.devCronParse("60 * * * *")));
+  const c45 = kit45.devCronNext("0 0 * * *", Date.UTC(2023, 10, 15, 10, 7, 0), 1, { tzOffsetMinutes: 0 });
+  assert(c45.ok && c45.times.length === 1 && c45.times[0] === Date.UTC(2023, 10, 16, 0, 0, 0),
+    "cron「每天 0 点」的下次运行必须是次日 0 点（UTC 手算），实得 " + JSON.stringify(c45.times));
+  const c45b = kit45.devCronNext("0 0 13 * 5", Date.UTC(2023, 10, 15, 0, 0, 0), 1, { tzOffsetMinutes: 0 });
+  assert(c45b.ok && c45b.times[0] === Date.UTC(2023, 10, 17, 0, 0, 0),
+    "cron 日与星期同时限定时取「或」（11-13 已过 → 取周五 11-17），实得 " + JSON.stringify(c45b.times));
+  assert(kit45.devCronNext("0 0 30 2 *", Date.UTC(2023, 0, 1), 1, { tzOffsetMinutes: 0 }).ok === false,
+    "2 月 30 日（永不存在）必须如实报错，不得返回空列表装作「没有下次」");
+
+  // ⑦ **颜色：HEX/RGB/HSL 互转 + 拼豆色号联动**（DoD 111①）
+  assert(kit45.devColorParse("#f00").hex === "#FF0000",
+    "3 位 hex 必须展开成 6 位（大写），实得 " + kit45.devColorParse("#f00").hex);
+  assert(kit45.devColorParse("hsl(0, 100%, 50%)").hex === "#FF0000",
+    "hsl 必须能转成 hex，实得 " + kit45.devColorParse("hsl(0, 100%, 50%)").hex);
+  assert(kit45.devColorParse("zzz").ok === false,
+    "非法颜色必须报错（不得猜一个最接近的），实得 " + JSON.stringify(kit45.devColorParse("zzz")));
+  const bead45 = kit45.devColorNearestBead("#FF0000");
+  // ⚠️ **判据必须能区分两种实现** —— `delta >= 0` 会被「delta 写死 0」骗过去
+  //   （实测：`#FF0000` 最近色号 F4 的真实 ΔE76 = 23.83 → 用 `> 0` 才区分得开）
+  assert(bead45.ok && bead45.bead && bead45.bead.id && bead45.delta > 0,
+    "颜色必须能给出最接近的 Mard 色号与**真实 ΔE76**（delta 写死 0 = 界面显示「色差 0.00」= 说谎），实得 " + JSON.stringify(bead45));
+
+  // ⑧ **页面层不得自己编判据**（DoD 111②：解析规则一律走 L1）
+  const devCode45 = stripComments(devtool45);
+  assert(!/JSON\.parse\s*\(/.test(devCode45),
+    "页面层不得自己 JSON.parse（解析规则必须走 L1，否则两套真相）");
+  assert(!/atob\s*\(|btoa\s*\(|TextEncoder|TextDecoder/.test(devCode45),
+    "页面层不得直接用 atob / btoa / TextEncoder（跨端不一致 → 必须走 L1 的手写实现）");
+  assert(/kit\.devCronNext\(/.test(devCode45),
+    "页面层必须调 L1 的 devCronNext（Cron 判据不得自己写一份）");
+  assert(/kit\.devColorParse\(/.test(devCode45),
+    "页面层必须调 L1 的 devColorParse（颜色判据不得自己写一份）");
+
+  // ⑨ **文案必须走 i18n**（页面层零中文字面量 / 错误码要有对应文案）
+  for (const code45 of ["E_JSON", "E_B64", "E_B64_UTF8", "E_URL", "E_TS", "E_CRON", "E_CRON_NONE", "E_COLOR"]){
+    assert(L45.devtool && L45.devtool.err && L45.devtool.err[code45],
+      "错误码「" + code45 + "」必须在 i18n 的 kit.devtool.err 里有文案（漏了 → 界面显示空白）");
+  }
 });
 
 check("DoD 逐条对账（**运行时登记 + 上界从 PRD 解析**）：每条都已登记，且至少有一条成功断言", () => {  // ⚠️ 此前是对整个文件做「标记字符串」子串扫描 —— 标记留在注释里（变异 M7）、

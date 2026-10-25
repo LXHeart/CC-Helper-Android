@@ -50,7 +50,8 @@ var DICT = {
       image: "图片",
       collage: "拼图",
       calc: "计算",
-      other: "其他"
+      other: "其他",
+      dev: "开发"
     },
     recommendTitle: "推荐",
     listTitle: "全部工具",
@@ -78,6 +79,13 @@ var DICT = {
       printsheet:{ name: "相纸排版",   desc: "排到相纸上打印",       kw: ["排版", "相纸", "打印", "五寸", "六寸", "a4", "裁切线", "冲印"] },
       /* —— 二期第三批（r43）：拼豆图纸（**独立页面**，Mard 221 色色号）—— */
       beads:     { name: "拼豆图纸",   desc: "照片转拼豆图纸与用料清单", kw: ["拼豆", "拼豆图纸", "图纸", "色号", "用料", "豆子", "拼图纸", "拼"] },
+      /* —— 二期第四批（r45）：开发者工具族（**独立页面**，靠 mode 切换）—— */
+      jsonfmt:   { name: "JSON 格式化", desc: "排版 JSON 并定位语法错误", kw: ["json", "格式化", "美化", "缩进", "美化工具", "转义", "校验"] },
+      base64:    { name: "Base64",     desc: "文本与 Base64 互转", kw: ["base64", "编码", "解码", "转码", "url safe", "加密", "base64编码"] },
+      urlcode:   { name: "URL 编解码", desc: "转义链接并拆出参数", kw: ["url", "链接", "编码", "解码", "转义", "参数", "query", "百分号"] },
+      timestamp: { name: "时间戳",     desc: "时间戳与日期互转", kw: ["时间戳", "timestamp", "unix", "毫秒", "秒", "时间", "日期转换", "相对时间"] },
+      cron:      { name: "Cron 解析",  desc: "算出下几次运行时间", kw: ["cron", "定时", "计划任务", "调度", "crontab", "表达式", "下次运行"] },
+      colorconv: { name: "颜色转换",   desc: "HEX / RGB / HSL 与拼豆色号", kw: ["颜色", "色值", "hex", "rgb", "hsl", "取色", "调色", "色号", "对比色", "配色"] },
       qr:        { name: "二维码生成", desc: "文本一键生成二维码", kw: ["二维码", "qr", "条码", "链接"] }
     },
     /* 单位名（逻辑层只有倍率） */
@@ -166,6 +174,75 @@ var DICT = {
       yearlyTitle: "逐年余额",
       investInvalid: "年限需 1–{max} 年，年化 0–{rate}%。",
       targetInvalid: "目标金额需大于 0。"
+    },
+
+    /* —— 开发者工具族（二期第四批 · r45）—— */
+    devtool: {
+      copy: "复制",
+      copied: "已复制",
+      copyFailed: "复制失败",
+      errUnknown: "处理失败",
+      errPos: "第 {line} 行第 {col} 列",
+      json: {
+        inputLabel: "粘贴 JSON",
+        spaces2: "2 空格",
+        spaces4: "4 空格",
+        minified: "压成一行",
+        note: "解析不了就告诉你第几行第几列，不会给你半成品。"
+      },
+      base64: {
+        inputLabel: "粘贴文本",
+        urlSafeLabel: "URL 安全（- _ 且不带补位）",
+        note: "按 UTF-8 处理，中文不会乱码；解码遇到非法字符会直接报错。"
+      },
+      url: {
+        inputLabel: "粘贴 URL 或文本",
+        decodeLabel: "解码（否则编码）",
+        queryLabel: "拆出参数",
+        note: "参数按出现顺序列出，同名参数会保留多个。"
+      },
+      time: {
+        tsLabel: "时间戳",
+        dtLabel: "日期时间",
+        tzLabel: "时区偏移",
+        tzHint: "留空 = 用手机当前时区；东为正（480 = UTC+8，-300 = UTC-5）",
+        tzUsed: "按时区 {tz} 计算",
+        now: "就是现在",
+        ago: "{n}{u}前",
+        later: "{n}{u}后",
+        note: "10 位按秒、13 位按毫秒；日期按你手机当前的时区解释。",
+        units: {
+          second: "秒",
+          minute: "分钟",
+          hour: "小时",
+          day: "天",
+          month: "个月",
+          year: "年"
+        }
+      },
+      cron: {
+        exprLabel: "Cron 表达式（分 时 日 月 周）",
+        countLabel: "算几次",
+        note: "只支持 5 段（分钟级）。",
+        orNote: "日和星期同时被限定时按「或」算（crontab 标准语义）。"
+      },
+      color: {
+        inputLabel: "颜色值",
+        compLabel: "对比色",
+        beadLabel: "最接近的拼豆色号",
+        deltaLabel: "色差（Lab ΔE76）",
+        note: "色差用的是拼豆那套 Lab ΔE76，数值越小越接近。"
+      },
+      err: {
+        E_JSON: "JSON 格式有误",
+        E_B64: "不是合法的 Base64",
+        E_B64_UTF8: "解码结果不是合法 UTF-8",
+        E_URL: "URL 编码有误",
+        E_TS: "时间或日期写错了",
+        E_CRON: "Cron 表达式不合法",
+        E_CRON_NONE: "四年内没有匹配的时间",
+        E_COLOR: "颜色值不合法"
+      }
     },
 
     /* —— 图片类 —— */

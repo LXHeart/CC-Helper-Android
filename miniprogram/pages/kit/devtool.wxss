@@ -1,0 +1,58 @@
+/* P8 百宝箱 · 开发者工具页（JSON / Base64 / URL / 时间戳 / Cron / 颜色） */
+
+/* 六个子工具的切换条（**可点区域 ≥ 44×44** → 高度显式 88rpx，PRD DoD 39 / §8.2） */
+.tabs{ display:flex; flex-wrap:wrap; margin-bottom:24rpx; }
+.tab{
+  flex:0 0 auto; height:88rpx; line-height:88rpx; padding:0 24rpx; margin:0 16rpx 16rpx 0;
+  font-size:26rpx; color:#3E5148; background:#FFFFFF;
+  border:2rpx solid #DCE6E0; border-radius:44rpx;
+}
+.tab.on{ color:#FFFFFF; background:#2F7350; border-color:#2F7350; }
+
+.row{ display:flex; align-items:center; justify-content:space-between; padding:20rpx 0; }
+.label{ font-size:28rpx; color:#3E5148; flex:0 0 auto; margin-right:24rpx; }
+/* ⚠️ **热区 ≥ 44×44**（PRD DoD 39 / §8.2）：输入框**显式声明** `height:88rpx` ——
+ *    不声明的话渲染高度只有「字号 + 内边距」≈29px，而闸门只查**声明值**（查不到 → 假绿）。
+ *    与录入页 `.num-in{height:88rpx}`（pages/add/index.wxss）同一口径。 */
+.input{
+  flex:1; height:88rpx; text-align:right; font-size:30rpx; color:#1F2D26;
+  padding:0 20rpx; border:2rpx solid #789686; border-radius:16rpx; background:#FFFFFF;
+}
+.pick{
+  flex:1; height:88rpx; text-align:right; font-size:30rpx; color:#1F2D26;
+  padding:0 20rpx; border:2rpx solid #789686; border-radius:16rpx; background:#FFFFFF;
+}
+.sw{ transform:scale(1.1); }
+
+/* 多行输入（JSON / Base64 / URL 的原文很长 → 单行输入框装不下） */
+.area{
+  width:100%; height:320rpx; box-sizing:border-box; margin-top:8rpx;
+  font-size:26rpx; color:#1F2D26; line-height:1.5;
+  padding:20rpx; border:2rpx solid #789686; border-radius:16rpx; background:#FFFFFF;
+}
+
+.res{ margin-top:24rpx; padding:32rpx; border-radius:24rpx; background:#E8F2EC; text-align:center; }
+.res.flat{ background:#FFFFFF; border:2rpx solid #EEF2EF; text-align:left; }
+.res-v2{ font-size:36rpx; font-weight:600; color:#1F2D26; }
+.res-k{ font-size:24rpx; color:#5E6E65; margin-top:10rpx; }
+.out{ font-size:26rpx; color:#1F2D26; line-height:1.5; word-break:break-all; white-space:pre-wrap; }
+.mono{ font-family:Menlo,Consolas,monospace; }
+
+.err{ margin-top:20rpx; padding:20rpx 24rpx; border-radius:16rpx; background:#FDECEA; }
+.err-t{ font-size:26rpx; color:#B3261E; }
+.err-d{ font-size:24rpx; color:#8C4A45; margin-top:8rpx; }
+
+.list{ margin-top:16rpx; }
+.kv{
+  display:flex; justify-content:space-between; align-items:flex-start;
+  padding:16rpx 0; font-size:26rpx; color:#3E5148;
+  border-bottom:2rpx solid #EEF2EF;   /* ⚠️ A4：不写 `gap:`，用 border 分隔 */
+}
+.kv .k{ flex:0 0 auto; margin-right:24rpx; color:#5E6E65; }
+.kv .v{ flex:1; text-align:right; word-break:break-all; }
+
+.swatch{ width:120rpx; height:120rpx; border-radius:24rpx; margin:0 auto 20rpx; border:2rpx solid #DCE6E0; }
+
+.ops{ display:flex; margin-top:24rpx; }
+.ops .btn-ghost{ flex:1; margin-left:20rpx; }
+.hint{ font-size:24rpx; color:#5E6E65; margin-top:20rpx; }

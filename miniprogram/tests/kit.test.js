@@ -13,12 +13,22 @@ const kit = require("../utils/kit.js");
 
 /* ---------------- 目录表 ---------------- */
 
-test("目录项 15 个（v1.0 的 10 个 + 二期第一批 2 个 + 二期第二批 2 个 + 二期第三批 1 个），二维码是占位（visible but not clickable）", () => {
-  assert.equal(kit.KIT_ITEMS.length, 15);
+test("目录项 21 个（v1.0 的 10 个 + 二期第一批 2 个 + 二期第二批 2 个 + 二期第三批 1 个 + 二期第四批 6 个），二维码是占位（visible but not clickable）", () => {
+  assert.equal(kit.KIT_ITEMS.length, 21);
   assert.equal(kit.findItem("qr").status, "planned");
   assert.equal(kit.findItem("qr").route, "");
   assert.equal(kit.findItem("nope"), null);
-  assert.equal(new Set(kit.KIT_ITEMS.map(function(i){ return i.id; })).size, 15);
+  assert.equal(new Set(kit.KIT_ITEMS.map(function(i){ return i.id; })).size, 21);
+  // ⚠️ **二期第四批的六个开发者工具目录项必须都在册**（目录项丢了 → 目录页点不到）
+  for (const d of [["jsonfmt", "json"], ["base64", "base64"], ["urlcode", "url"],
+                   ["timestamp", "time"], ["cron", "cron"], ["colorconv", "color"]]){
+    const it = kit.findItem(d[0]);
+    assert.ok(it, "目录项「" + d[0] + "」缺失");
+    assert.equal(it.route, "devtool");
+    assert.equal(it.mode, d[1]);
+    assert.equal(it.status, "live");
+    assert.equal(it.cat, "dev");
+  }
 });
 
 test("目录项 ≠ 工具注册项：百宝箱的工具描述独立导出，且**不可设为默认**", () => {
@@ -32,12 +42,13 @@ test("目录项 ≠ 工具注册项：百宝箱的工具描述独立导出，且
   assert.equal(core.findTool("kit"), null);
 });
 
-test("分类：图片 6 项 / 拼图 2 项 / 计算 6 项 / 其他 1 项", () => {
+test("分类：图片 6 项 / 拼图 2 项 / 计算 6 项 / 其他 1 项 / 开发 6 项", () => {
   assert.equal(kit.itemsOfCat("image").length, 6);
   assert.equal(kit.itemsOfCat("collage").length, 2);
   assert.equal(kit.itemsOfCat("calc").length, 6);
   assert.equal(kit.itemsOfCat("other").length, 1);
-  assert.deepEqual(kit.CATS, ["image", "collage", "calc", "other"]);
+  assert.equal(kit.itemsOfCat("dev").length, 6);
+  assert.deepEqual(kit.CATS, ["image", "collage", "calc", "other", "dev"]);
 });
 
 /* ---------------- 搜索 / 推荐 ---------------- */
@@ -55,8 +66,9 @@ test("搜索：名称 / 说明 / 关键词三处命中即算命中；不区分�
   assert.equal(kit.searchItems(list, "COMPRESS", "all").length, 1);
   assert.equal(kit.searchItems(list, "kw_grid", "all").length, 1);
   assert.equal(kit.searchItems(list, "zzz", "all").length, 0);
-  assert.equal(kit.searchItems(list, "", "all").length, 15);
+  assert.equal(kit.searchItems(list, "", "all").length, 21);
   assert.equal(kit.searchItems(list, "", "calc").length, 6);
+  assert.equal(kit.searchItems(list, "", "dev").length, 6);
 });
 
 test("推荐区：只推已上线的（占位项不该出现在推荐位），最多 n 条", () => {
@@ -804,4 +816,374 @@ test("L1 层**零宿主 API**（可裸 require；不碰 document / wx / 定时�
 
 test("L1 层**零中文字面量**（用户可见文案一律走 i18n 字典）", () => {
   assert.ok(!/[一-龥]/.test(kitSource()), "kit.js 里出现了中文（展示文案必须走 i18n）");
+});
+
+/* ==========================================================================
+ * 开发者工具族（二期第四批 · r45）
+ * ============================================================================
+ * ⚠️ **期望值一律独立手算 / 用独立参照物**，不抄实现输出：
+ *   ① Base64 → Node 的 `Buffer`（另一套实现）
+ *   ② JSON 错误行列 → **V8 自己在报错里报的** (line, column)
+ *   ③ Cron 下次运行 → **暴力逐分钟扫描**（与实现的「按天枚举 + 位图」是完全不同的算法）
+ *   ④ 其余 → 手算常量
+ * ⚠️ **断言必须能区分两种实现** —— 例如「日/周同时限定取『或』」那条：
+ *   正确实现首命中 12-08（周五），误实现成「且」会等到 12-13（周三）→ 断言会红。
+ */
+
+/* ---------------- 6.1 JSON ---------------- */
+
+test("JSON 格式化：2 空格（缺省）/ 0 空格（压缩）/ 4 空格", () => {
+  assert.equal(kit.devJsonFormat('{"a":1,"b":[1,2]}').out, '{\n  "a": 1,\n  "b": [\n    1,\n    2\n  ]\n}');
+  const min = kit.devJsonFormat('{"a":1}', { spaces: 0 });
+  assert.equal(min.out, '{"a":1}');
+  assert.equal(min.minified, true);
+  assert.equal(kit.devJsonFormat('{"a":1}', { spaces: 4 }).out, '{\n    "a": 1\n}');
+  assert.equal(kit.devJsonFormat('{"a":1}').minified, false);
+  assert.equal(kit.devJsonFormat('{"a":1}').ok, true);
+});
+
+test("JSON 错误行列 == **V8 自己报的**（跨端一致：只取 position，行列自己算）", () => {
+  const src = '{\n  "a": 1,\n  "b" 2\n}';
+  const bad = kit.devJsonFormat(src);
+  assert.equal(bad.ok, false);
+  assert.equal(bad.err, "E_JSON");
+  assert.equal(bad.out, "", "报错时不得给半成品");
+  // 参照物：V8 自己在报错里报的行列
+  let v8 = null;
+  try{ JSON.parse(src); }catch(e){
+    const m = /line (\d+) column (\d+)/.exec(e.message);
+    if (m) v8 = { line: Number(m[1]), col: Number(m[2]) };
+  }
+  assert.ok(v8 !== null, "V8 报错里应当带行列（前置条件）");
+  assert.equal(bad.line, v8.line);
+  assert.equal(bad.col, v8.col);
+  // 位置越界/未知 → 如实说不知道（0 行 0 列），不瞎编
+  assert.deepEqual(kit.devJsonLineCol("abc", -1), { line: 0, col: 0 });
+  assert.deepEqual(kit.devJsonLineCol("abc", 99), { line: 0, col: 0 });
+});
+
+test("JSON 非法输入一律 ok:false（截断 / 空串 / 尾逗号）", () => {
+  assert.equal(kit.devJsonFormat('{"a":1').ok, false);
+  assert.equal(kit.devJsonFormat("").ok, false);
+  assert.equal(kit.devJsonFormat('{"a":1,}').ok, false);
+  assert.equal(kit.devJsonFormat('{"a":1}').ok, true);
+});
+
+/* ---------------- 6.2 Base64（参照物：Node Buffer） ---------------- */
+
+const B64_SAMPLES = ["", "f", "fo", "foo", "foob", "fooba", "foobar", "中文", "a中b",
+                      "~~~?>", "你好，世界！", "🐱🐶", "line1\nline2"];
+
+test("Base64 编码 == **Node Buffer**（UTF-8 安全）", () => {
+  for (const s of B64_SAMPLES){
+    assert.equal(kit.devBase64Encode(s).out, Buffer.from(s, "utf8").toString("base64"),
+                 "编码不等：" + JSON.stringify(s));
+  }
+});
+
+test("Base64 解码 == Buffer 往返（多字节 / 表情 / 换行）", () => {
+  for (const s of B64_SAMPLES){
+    const b64 = Buffer.from(s, "utf8").toString("base64");
+    const r = kit.devBase64Decode(b64);
+    assert.equal(r.ok, true, "解码失败：" + JSON.stringify(s));
+    assert.equal(r.out, s, "往返不等：" + JSON.stringify(s));
+  }
+});
+
+test("Base64 URL-safe：与 Buffer 的 base64url 语义对齐（+ → -、/ → _、去补位）", () => {
+  for (const s of B64_SAMPLES){
+    const std = Buffer.from(s, "utf8").toString("base64");
+    const url = std.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    assert.equal(kit.devBase64Encode(s, { urlSafe: true }).out, url, "url-safe 不等：" + JSON.stringify(s));
+    const r = kit.devBase64Decode(url);
+    assert.equal(r.ok, true, "url-safe 解码失败：" + JSON.stringify(s));
+    assert.equal(r.out, s);
+  }
+});
+
+test("Base64 非法输入：非法字符 / 长度余 1 → E_B64；非法 UTF-8 → E_B64_UTF8", () => {
+  assert.equal(kit.devBase64Decode("A*BC").ok, false);
+  assert.equal(kit.devBase64Decode("A*BC").err, "E_B64");
+  assert.equal(kit.devBase64Decode("A").err, "E_B64");
+  assert.equal(kit.devBase64Decode("//79").err, "E_B64_UTF8");
+  assert.equal(kit.devBase64Decode("//79").out, "", "报错时不得给乱码");
+});
+
+test("Base64：孤立代理 → U+FFFD（不能产出 CESU-8）", () => {
+  assert.equal(kit.devBase64Encode("\uD800").out, Buffer.from("\uFFFD", "utf8").toString("base64"));
+  assert.equal(kit.devBase64Encode("a\uDC00b").out, Buffer.from("a\uFFFDb", "utf8").toString("base64"));
+});
+
+/* ---------------- 6.3 URL ---------------- */
+
+test("URL 编解码 == encodeURIComponent / decodeURIComponent；非法百分号 → E_URL", () => {
+  assert.equal(kit.devUrlEncode("a b&c=d").out, encodeURIComponent("a b&c=d"));
+  assert.equal(kit.devUrlEncode("中文").out, encodeURIComponent("中文"));
+  assert.equal(kit.devUrlDecode("%E4%B8%AD%E6%96%87").out, "中文");
+  const bad = kit.devUrlDecode("%ZZ");
+  assert.equal(bad.ok, false);
+  assert.equal(bad.err, "E_URL");
+  assert.equal(bad.out, "", "报错时不得给半截串");
+});
+
+test("URL query：保序 + 重复键保留 + `+` 还原成空格 + 不吃 # 之后", () => {
+  const q = kit.devUrlQuery("https://x.com/p?a=1&b=2&a=3&c=");
+  assert.equal(q.ok, true);
+  assert.equal(q.path, "https://x.com/p");
+  assert.deepEqual(q.items.map(function(i){ return i.k + "=" + i.v; }), ["a=1", "b=2", "a=3", "c="]);
+  assert.equal(kit.devUrlQuery("https://x.com/p?k=a+b").items[0].v, "a b");
+  assert.equal(kit.devUrlQuery("https://x.com/p#frag?x=1").items.length, 0);
+  assert.equal(kit.devUrlQuery("https://x.com/p").items.length, 0);
+});
+
+test("URL query 遇到解不开的段：整条 ok:false，但**该段仍保留**（标 bad，不静默丢弃）", () => {
+  const q = kit.devUrlQuery("https://x.com/p?k=%ZZ");
+  assert.equal(q.ok, false);
+  assert.equal(q.err, "E_URL");
+  assert.equal(q.items.length, 1, "坏段不得被丢掉");
+  assert.equal(q.items[0].bad, true);
+  assert.equal(q.items[0].rawV, "%ZZ", "坏段要保留原文");
+});
+
+/* ---------------- 6.4 时间戳 ---------------- */
+
+test("时间戳位数规则写死：≤10 位按秒，>10 位按毫秒（可显式覆盖）", () => {
+  assert.equal(kit.devTimestampToMs("1700000000").ms, 1700000000000);
+  assert.equal(kit.devTimestampToMs("1700000000").unit, "s");
+  assert.equal(kit.devTimestampToMs("1700000000000").ms, 1700000000000);
+  assert.equal(kit.devTimestampToMs("1700000000000").unit, "ms");
+  assert.equal(kit.devTimestampToMs("1700000000", { unit: "ms" }).ms, 1700000000);
+  assert.equal(kit.devTimestampToMs("abc").ok, false);
+  assert.equal(kit.devTimestampToMs("-1").ok, false);
+  assert.equal(kit.devTimestampToMs("1700000000").ok, true);
+  // ⚠️ 成功态**不返回 err 字段**（不是空串）→ 页面层只能靠 ok 判断成败
+  assert.equal("err" in kit.devTimestampToMs("1700000000"), false);
+});
+
+test("时间戳 → 墙上时间：**显式时区**（UTC+8 手算 / UTC 纪元）", () => {
+  assert.equal(kit.devFormatDateTime(1700000000000, { tzOffsetMinutes: 480 }).out, "2023-11-15 06:13:20");
+  assert.equal(kit.devFormatDateTime(0, { tzOffsetMinutes: 0 }).out, "1970-01-01 00:00:00");
+  assert.equal(kit.devFormatDateTime(1700000000000, { tzOffsetMinutes: 480 }).tzOffsetMinutes, 480);
+});
+
+test("日期时间 → 毫秒（显式时区）；**不存在的日历日如实报错**（2026-02-30）", () => {
+  const r = kit.devDateTimeToMs("2023-11-15 06:13:20", { tzOffsetMinutes: 480 });
+  assert.equal(r.ok, true);
+  assert.equal(r.ms, 1700000000000);
+  assert.equal(kit.devDateTimeToMs("2023-11-15", { tzOffsetMinutes: 0 }).ms, Date.UTC(2023, 10, 15));
+  // ⚠️ 2 月 30 日不存在 → Date.UTC 会静默滚到 3 月 2 日 → 必须拦下来
+  const bad = kit.devDateTimeToMs("2026-02-30", { tzOffsetMinutes: 0 });
+  assert.equal(bad.ok, false);
+  assert.equal(bad.err, "E_TS");
+  assert.equal(bad.ms, 0);
+  assert.equal(kit.devDateTimeToMs("2026-13-01", { tzOffsetMinutes: 0 }).ok, false);
+  assert.equal(kit.devDateTimeToMs("2026-01-01 25:00:00", { tzOffsetMinutes: 0 }).ok, false);
+});
+
+test("相对时间：月/年按**墙上日历**算（不是 30/365 天近似）", () => {
+  assert.equal(kit.devRelativeTime(0, 0).unit, "now");
+  assert.equal(kit.devRelativeTime(60000, 0).num, 1);
+  assert.equal(kit.devRelativeTime(60000, 0).unit, "minute");
+  assert.equal(kit.devRelativeTime(3600000, 0).unit, "hour");
+  assert.equal(kit.devRelativeTime(86400000, 0).unit, "day");
+  assert.equal(kit.devRelativeTime(-60000, 0).past, true);
+  assert.equal(kit.devRelativeTime(86400000 * 40, 0, { tzOffsetMinutes: 480 }).unit, "month");
+  assert.equal(kit.devRelativeTime(86400000 * 40, 0, { tzOffsetMinutes: 480 }).num, 1);
+  assert.equal(kit.devRelativeTime(86400000 * 400, 0, { tzOffsetMinutes: 480 }).unit, "year");
+});
+
+test("相对时间：**过去方向与未来方向必须对称**（r45 实测缺陷：昨天曾被算成「1 个月」）", () => {
+  const tz = { tzOffsetMinutes: 480 };
+  const D = 86400000;
+  const A = Date.UTC(2026, 0, 1), B = Date.UTC(2026, 0, 30);
+  // ⚠️ **同一个差值，前后方向必须给出同一个单位与个数** ——
+  //   旧实现只在未来方向算对（过去方向整月差的**进位方向反了**）
+  //   → 「昨天」报「1 个月」、「29 天前」报「1 个月」、「40 天前」报「2 个月」
+  //   → **同一个差值给出不同答案 = 界面说谎**。
+  const pairs = [
+    [A, B, "day", 29],     // 29 天前
+    [B, A, "day", 29],     // 29 天后
+    [A, Date.UTC(2026, 1, 10), "month", 1],   // 40 天前
+    [Date.UTC(2026, 1, 10), A, "month", 1],   // 40 天后
+    [A, Date.UTC(2026, 2, 1), "month", 2],    // 2 个月前
+    [Date.UTC(2026, 2, 1), A, "month", 2]     // 2 个月后
+  ];
+  for (const [ms, now, unit, num] of pairs){
+    const r = kit.devRelativeTime(ms, now, tz);
+    assert.equal(r.unit, unit, "单位不对：" + ms + " vs " + now);
+    assert.equal(r.num, num, "个数不对：" + ms + " vs " + now);
+  }
+  // ⚠️ **「1 天前」必须是 1 天**（旧实现这里报「1 个月」—— 单点回归）
+  assert.equal(kit.devRelativeTime(Date.UTC(2026, 0, 29), Date.UTC(2026, 0, 30), tz).unit, "day");
+  assert.equal(kit.devRelativeTime(Date.UTC(2026, 0, 29), Date.UTC(2026, 0, 30), tz).num, 1);
+  // ⚠️ 400 天前后都要是「1 年」
+  assert.equal(kit.devRelativeTime(Date.UTC(1971, 2, 5), Date.UTC(1970, 0, 1), tz).unit, "year");
+  assert.equal(kit.devRelativeTime(Date.UTC(1970, 0, 1), Date.UTC(1971, 2, 5), tz).unit, "year");
+});
+
+/* ---------------- 6.5 Cron（参照物：暴力逐分钟扫描） ---------------- */
+
+test("Cron 解析：只支持 5 段 + 越界/反向区间/步长 0 一律报错", () => {
+  assert.equal(kit.devCronParse("0 0 * * *").ok, true);
+  assert.equal(kit.devCronParse("0 0 * *").ok, false);
+  assert.equal(kit.devCronParse("0 0 * * * *").ok, false);
+  assert.equal(kit.devCronParse("60 * * * *").ok, false);
+  assert.equal(kit.devCronParse("* * * * 8").ok, false);
+  assert.equal(kit.devCronParse("5-1 * * * *").ok, false);
+  assert.equal(kit.devCronParse("*/0 * * * *").ok, false);
+  assert.equal(kit.devCronParse("").ok, false);
+  assert.equal(kit.devCronParse("0 0 13 * 5").domRestricted, true);
+  assert.equal(kit.devCronParse("0 0 13 * 5").dowRestricted, true);
+  assert.equal(kit.devCronParse("0 0 * * 5").domRestricted, false);
+  assert.equal(kit.devCronParse("0 0 * * 5").dowRestricted, true);
+});
+
+/** 参照物：**暴力逐分钟扫描**（与实现的「按天枚举 + 位图」是完全不同的算法）。 */
+function bruteCron(expr, fromMs, n, tz){
+  const f = expr.split(/\s+/);
+  const nums = function(spec, lo, hi){
+    const out = [];
+    for (const part of spec.split(",")){
+      let body = part, step = 1;
+      const sl = part.indexOf("/");
+      if (sl >= 0){ body = part.slice(0, sl); step = Number(part.slice(sl + 1)); }
+      let a, b;
+      if (body === "*"){ a = lo; b = hi; }
+      else if (body.indexOf("-") > 0){ const t = body.split("-"); a = Number(t[0]); b = Number(t[1]); }
+      else { a = Number(body); b = (sl >= 0) ? hi : a; }
+      for (let v = a; v <= b; v += step) out.push(v);
+    }
+    return out;
+  };
+  const mi = nums(f[0], 0, 59), hh = nums(f[1], 0, 23), dm = nums(f[2], 1, 31), mo = nums(f[3], 1, 12);
+  const dw = nums(f[4], 0, 7).map(function(v){ return v === 7 ? 0 : v; });
+  const domR = f[2] !== "*", dowR = f[4] !== "*";
+  const res = [];
+  const start = Math.floor(fromMs / 60000) * 60000 + 60000;
+  const horizon = 366 * 4 * 86400000;         // 与实现同口径：4 年（2 月 29 日最长 4 年一次）
+  let curDay = -1, M = 0, D = 0, W = 0;
+  for (let t = start; res.length < n && t < start + horizon; t += 60000){
+    const day = Math.floor((t + tz * 60000) / 86400000);    // ⚠️ **墙上日**（不是 UTC 日）
+    if (day !== curDay){
+      curDay = day;
+      const w = new Date(t + tz * 60000);
+      M = w.getUTCMonth() + 1; D = w.getUTCDate(); W = w.getUTCDay();
+    }
+    if (mo.indexOf(M) < 0) continue;
+    const dOk = domR ? dm.indexOf(D) >= 0 : true;
+    const wOk = dowR ? dw.indexOf(W) >= 0 : true;
+    const okDay = (domR && dowR) ? (dOk || wOk) : (dOk && wOk);
+    if (!okDay) continue;
+    const w2 = new Date(t + tz * 60000);
+    if (mi.indexOf(w2.getUTCMinutes()) < 0 || hh.indexOf(w2.getUTCHours()) < 0) continue;
+    res.push(t);
+  }
+  return res;
+}
+
+test("Cron 下次运行 == **暴力逐分钟扫描**（8 个表达式 × 3 个时区）", () => {
+  const crons = [
+    ["0 0 * * *",       Date.UTC(2023, 10, 15, 10, 7, 0)],
+    ["*/15 * * * *",    Date.UTC(2023, 10, 15, 10, 7, 0)],
+    ["0 12 * * 1",      Date.UTC(2023, 10, 15,  0, 0, 0)],
+    ["0 0 13 * 5",      Date.UTC(2023, 10, 15,  0, 0, 0)],
+    ["30 2 1 * *",      Date.UTC(2023, 10, 15,  0, 0, 0)],
+    ["0 9-18/3 * * 1-5", Date.UTC(2023, 10, 15, 0, 0, 0)],
+    ["0 0 1 1 *",       Date.UTC(2023, 10, 15,  0, 0, 0)],
+    ["*/7 */5 * * *",   Date.UTC(2023, 10, 15,  3, 4, 0)]
+  ];
+  for (const c of crons){
+    for (const tz of [0, 480, -300]){
+      const mine = kit.devCronNext(c[0], c[1], 3, { tzOffsetMinutes: tz });
+      const ref = bruteCron(c[0], c[1], 3, tz);
+      assert.deepEqual(mine.ok ? mine.times : [], ref,
+                       "cron 不等于暴力扫描：" + c[0] + " tz=" + tz);
+    }
+  }
+});
+
+test("Cron：**日/周同时限定取「或」**（crontab 标准语义，能区分「或」与「且」两种实现）", () => {
+  // 从 2023-12-01（周五）起：取「或」→ 12-08（周五）先命中；
+  // 若误实现成「且」→ 会一直等到 12-13（周三）→ 这条断言会红。
+  const r = kit.devCronNext("0 0 13 * 5", Date.UTC(2023, 11, 1, 0, 0, 0), 1, { tzOffsetMinutes: 0 });
+  assert.equal(r.ok, true);
+  assert.equal(r.times[0], Date.UTC(2023, 11, 8, 0, 0, 0));
+  // 从 11-15（周三）起：下一个周五 11-17 先于 12-13 → 11-17
+  const r2 = kit.devCronNext("0 0 13 * 5", Date.UTC(2023, 10, 15, 0, 0, 0), 1, { tzOffsetMinutes: 0 });
+  assert.equal(r2.times[0], Date.UTC(2023, 10, 17, 0, 0, 0));
+});
+
+test("Cron：4 年内无匹配 → 如实报错 E_CRON_NONE（不返回空数组充数）", () => {
+  const r = kit.devCronNext("0 0 30 2 *", Date.UTC(2023, 0, 1), 1, { tzOffsetMinutes: 0 });
+  assert.equal(r.ok, false);
+  assert.equal(r.err, "E_CRON_NONE");
+  assert.equal(r.times.length, 0);
+  // 2 月 29 日：4 年内一定有（2024-02-29）→ 不该报错
+  const leap = kit.devCronNext("0 0 29 2 *", Date.UTC(2023, 0, 1), 1, { tzOffsetMinutes: 0 });
+  assert.equal(leap.ok, true);
+  assert.equal(leap.times[0], Date.UTC(2024, 1, 29, 0, 0, 0));
+});
+
+test("Cron：取 N 次 + 周 7 == 周日（都归一到 0）", () => {
+  const r = kit.devCronNext("0 0 * * *", Date.UTC(2023, 10, 15, 0, 0, 0), 5, { tzOffsetMinutes: 0 });
+  assert.equal(r.ok, true);
+  assert.equal(r.times.length, 5);
+  assert.equal(r.times[0], Date.UTC(2023, 10, 16, 0, 0, 0));
+  const sunday = kit.devCronNext("0 0 * * 7", Date.UTC(2023, 10, 15, 0, 0, 0), 1, { tzOffsetMinutes: 0 });
+  const sunday0 = kit.devCronNext("0 0 * * 0", Date.UTC(2023, 10, 15, 0, 0, 0), 1, { tzOffsetMinutes: 0 });
+  assert.deepEqual(sunday.times, sunday0.times);
+  assert.equal(sunday.times[0], Date.UTC(2023, 10, 19, 0, 0, 0));   // 2023-11-19 是周日
+});
+
+/* ---------------- 6.6 颜色 ---------------- */
+
+test("颜色解析：#RGB / #RRGGBB / 无# / rgb() / hsl()；非法一律报错", () => {
+  assert.equal(kit.devColorParse("#ff0000").hex, "#FF0000");
+  assert.equal(kit.devColorParse("#f00").hex, "#FF0000");
+  assert.equal(kit.devColorParse("00ff00").hex, "#00FF00");
+  assert.equal(kit.devColorParse("rgb(255, 0, 0)").hex, "#FF0000");
+  assert.equal(kit.devColorParse("hsl(0, 100%, 50%)").hex, "#FF0000");
+  assert.equal(kit.devColorParse("rgb(0,0,0)").hsl[0], 0);
+  assert.equal(kit.devColorParse("rgb(0,0,0)").hsl[1], 0);
+  assert.equal(kit.devColorParse("rgb(0,0,0)").hsl[2], 0);
+  assert.equal(kit.devColorParse("#ffffff").hsl[2], 100);
+  assert.equal(kit.devColorParse("zzz").ok, false);
+  assert.equal(kit.devColorParse("rgb(300,0,0)").ok, false);
+  assert.equal(kit.devColorParse("hsl(0, 200%, 50%)").ok, false);
+  assert.equal(kit.devColorParse("").ok, false);
+});
+
+test("颜色 HSL 往返（手算 6 色：红/绿/蓝/黄/品红/青/灰）", () => {
+  assert.equal(kit.devColorParse("hsl(120, 100%, 50%)").hex, "#00FF00");
+  assert.equal(kit.devColorParse("hsl(60, 100%, 50%)").hex, "#FFFF00");
+  assert.equal(kit.devColorParse("hsl(300, 100%, 50%)").hex, "#FF00FF");
+  assert.equal(kit.devColorParse("hsl(180, 100%, 50%)").hex, "#00FFFF");
+  assert.equal(kit.devColorParse("hsl(0, 0%, 50%)").hex, "#808080");
+  assert.equal(kit.devColorParse("hsl(240, 100%, 50%)").hex, "#0000FF");
+});
+
+test("颜色对色（色相 + 180°）：红 → 青", () => {
+  assert.equal(kit.devColorComplement("#FF0000").hex, "#00FFFF");
+  assert.equal(kit.devColorComplement("zzz").ok, false);
+});
+
+test("颜色 → Mard 色号：221 色**逐色匹配回自己**，delta 是真实 ΔE76", () => {
+  assert.equal(kit.BEAD_PALETTE.length, 221);
+  for (const p of kit.BEAD_PALETTE){
+    const nb = kit.devColorNearestBead(p.hex);
+    assert.equal(nb.ok, true, "色号匹配失败：" + p.id);
+    assert.equal(nb.bead.id, p.id, "色号没有匹配回自己：" + p.id);
+    assert.ok(nb.delta < 0.5, "ΔE76 偏大：" + p.id + " = " + nb.delta);
+  }
+  assert.equal(kit.devColorNearestBead("zzz").ok, false);
+  // ⚠️ **delta 必须是真实 ΔE76，不是写死的 0** ——
+  //   判据：**两个不同的非色卡色，delta 必须互不相同且都 > 0**
+  //   （若 delta 被写死成 0 → 两个都相等 → 这条断言会红 ✓）
+  const dA = kit.devColorNearestBead("#123456");
+  const dB = kit.devColorNearestBead("#654321");
+  assert.equal(dA.ok, true);
+  assert.equal(dB.ok, true);
+  assert.ok(dA.delta > 0, "色差写死 0 了（#123456 → " + dA.delta + "）");
+  assert.ok(dB.delta > 0, "色差写死 0 了（#654321 → " + dB.delta + "）");
+  assert.notEqual(dA.delta, dB.delta, "两个不同的颜色算出了同一个 ΔE76（= 色差没真算）");
 });
