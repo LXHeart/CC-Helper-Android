@@ -449,7 +449,7 @@ function assertEq(actual, expected, what){
 
     /* =============================================================== 检查项 */
 
-    await check("C1 七页都能打开并渲染出关键节点", async () => {
+    await check("C1 十一页都能打开并渲染出关键节点", async () => {
       const now = new Date();
       const iso = now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0") + "-" + String(now.getDate()).padStart(2, "0");
       const itemId = "i_l2_detail";
@@ -467,7 +467,13 @@ function assertEq(actual, expected, what){
         ["/pages/detail/index?id=" + itemId, ".ring"],
         ["/pages/settings/index", ".page"],
         ["/pages/category/index", ".page"],
-        ["/pages/alert/index", ".page"]
+        ["/pages/alert/index", ".page"],
+        // —— 百宝箱 4 页（r39）—— ⚠️ **不带 `?mode=`**：`mp.reLaunch` 带查询串时
+        //   `page.path` 会含 `?` → 上面的落点断言会误判 → 各页都有默认模式（unit/compress/grid）✓
+        ["/pages/kit/index", ".item"],
+        ["/pages/kit/calc", ".res"],
+        ["/pages/kit/img", ".empty"],
+        ["/pages/kit/collage", ".empty"]
       ];
       for (const [route, sel] of routes){
         const page = await mp.reLaunch(route);
@@ -716,6 +722,53 @@ function assertEq(actual, expected, what){
       assertEq(d1.form.prod, "", "连续录入保存后生产日期必须清空");
       assertEq(d1.form.shelfVal, "", "连续录入保存后保质期必须清空（只给建议，不自动填）");
       assertEq(d1.form.cat, "c_food", "连续录入保存后必须预填上次的分类");
+    });
+
+    await check("C9 百宝箱：工具箱页 → 目录页 → 工具页 → 逐层返回（**必须压栈**：`reLaunch` 会清栈 → 工具页返回不回目录页）", async () => {
+      await seedDb(baseDb({ defaultTool: null }));
+      await replayColdStart();
+      const page = await mp.reLaunch("/pages/tools/index");
+      await waitFor(async () => (await page.data()).loading === false, 8000, "工具箱页渲染");
+
+      // —— 百宝箱那张卡必须在，且**不可设为默认**（DoD 107③）
+      const d = await page.data();
+      const cards = d.cards || [];
+      const kitIdx = cards.map(c => c.id).indexOf("kit");
+      assert(kitIdx >= 0, "工具箱页没有百宝箱这张卡（目录项 ≠ 工具注册项，但百宝箱本身**必须有**一张卡）");
+      assertEq(cards[kitIdx].defaultable, false, "百宝箱的 defaultable 必须是 false（不可设为默认）");
+      assertEq(cards[kitIdx].isDefault, false, "百宝箱不可能是默认工具");
+      // ⚠️ 用 `.tool`（不是 `.card.tool`）—— automator 的复合类选择器不保证支持
+      const cardEls = await page.$$(".tool");
+      assert(cardEls.length > kitIdx, "工具卡片数量对不上（拿不到百宝箱那张）");
+      const enterBtn = await cardEls[kitIdx].$(".btn-primary");
+      assert(enterBtn, "百宝箱卡片上没有「进入」按钮");
+      await enterBtn.tap();
+      await waitFor(async () => (await mp.pageStack()).some(p => /pages\/kit\/index$/.test(p.path)),
+                    8000, "进入百宝箱目录页");
+      let stack = (await mp.pageStack()).map(p => p.path);
+      assert(stack.some(p => /pages\/tools\/index$/.test(p)),
+        "百宝箱必须走 **navigateTo**（工具箱页要留在栈里，返回才回得去）；实际栈：" + stack.join(">"));
+
+      // —— 目录页 → 工具页（点第一个目录项）
+      const kitPage = await mp.currentPage();
+      const itemEls = await kitPage.$$(".item");
+      assert(itemEls.length > 0, "目录页没有渲染出目录项");
+      await itemEls[0].tap();
+      await waitFor(async () => (await mp.pageStack()).some(p => /pages\/kit\/(img|calc|collage)$/.test(p.path)),
+                    8000, "进入百宝箱工具页");
+      stack = (await mp.pageStack()).map(p => p.path);
+      assert(stack.some(p => /pages\/kit\/index$/.test(p)),
+        "工具页必须**压**在目录页之上；实际栈：" + stack.join(">"));
+
+      // —— 逐层返回：工具页 → 目录页 → 工具箱页
+      await mp.navigateBack();
+      await waitFor(async () => !(await mp.pageStack()).some(p => /pages\/kit\/(img|calc|collage)$/.test(p.path)),
+                    8000, "从工具页返回目录页");
+      stack = (await mp.pageStack()).map(p => p.path);
+      assert(stack.some(p => /pages\/kit\/index$/.test(p)), "返回后必须落在目录页；实际栈：" + stack.join(">"));
+      await mp.navigateBack();
+      stack = (await mp.pageStack()).map(p => p.path);
+      assert(stack.some(p => /pages\/tools\/index$/.test(p)), "再返回必须落在工具箱页；实际栈：" + stack.join(">"));
     });
 
   }finally{
