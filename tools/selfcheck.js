@@ -7138,8 +7138,8 @@ check("r39 · 百宝箱【DoD 107】：目录项 ≠ 工具注册表、不可设
   const toolIds39 = core39.TOOLS.map(function(t){ return t.id; });
   assert(toolIds39.indexOf("kit") < 0,
     "百宝箱不得进 core.TOOLS（A2 钉死 core.js 是 prototype/core.js 的逐字节副本）；实得：" + toolIds39.join(","));
-  assert(kit39.KIT_ITEMS.length === 14,
-    "目录项应为 14 个（v1.0 的 10 个 + 二期第一批 2 个，见 DoD 108 + 二期第二批 2 个，见 DoD 109），实得 " + kit39.KIT_ITEMS.length);
+  assert(kit39.KIT_ITEMS.length === 15,
+    "目录项应为 15 个（v1.0 的 10 个 + 二期第一批 2 个，见 DoD 108 + 二期第二批 2 个，见 DoD 109 + 二期第三批 1 个，见 DoD 110），实得 " + kit39.KIT_ITEMS.length);
 
   // ② 不可设为默认（DoD 107③）
   assert(kit39.TOOL.defaultable === false,
@@ -7439,9 +7439,217 @@ check("r42 · 二期第二批【DoD 109】（证件照族）：cover 不拉伸 /
     assert(ids42.indexOf(it42.id) < 0,
       "目录项「" + it42.id + "」不得进 core.TOOLS（会多出一张点了没反应的死卡片）");
   }
-  // ⑫ **目录项数量**（v1.0 的 10 + 二期第一批 2 + 二期第二批 2 = 14）
-  assert(kit42.KIT_ITEMS.length === 14,
-    "百宝箱目录应为 14 项（v1.0 的 10 + 二期第一批 2 + 二期第二批 2），实得 " + kit42.KIT_ITEMS.length);
+  // ⑫ **目录项数量**（v1.0 的 10 + 二期第一批 2 + 二期第二批 2 + 二期第三批 1 = 15）
+  assert(kit42.KIT_ITEMS.length === 15,
+    "百宝箱目录应为 15 项（v1.0 的 10 + 二期第一批 2 + 二期第二批 2 + 二期第三批 1），实得 " + kit42.KIT_ITEMS.length);
+});
+
+/* ============================================================================
+ * r43 · 二期第三批：拼豆图纸（图片 → 图纸 + 色号 + 用量清单）（DoD 110）
+ * ============================================================================
+ * 背景：拼豆看着只是「把图变小再上色」，但有五个**容易悄悄做错**的地方 ——
+ *   ① **色号是真的吗**：色号错 = 用户拼出来对不上 = **界面说谎**（本轮专门做了一手核实）；
+ *   ② **是哪一家的色号**：拼豆色号**跟品牌走** → 不说清 = 用户照着买不到；
+ *   ③ **成品到底多大**：珠径三档且各来源对 Mard 归属说法不一 → **不报 cm 数**，只报格数；
+ *   ④ **色数能不能买齐**：图案用了 80 色 → 用户买不到 / 拼不动 → 图纸「不能用」；
+ *   ⑤ **色差算法是哪一个**：ΔE76 与 CIEDE2000 **会选到不同色号**（实测差异比例**随画面而变**：
+ *     随机极端色 11.7% / 平缓渐变 35.3% / 分层色块 27.7%；CIEDE2000 慢约 76 倍）→ 必须写明。
+ * ⚠️ 本条在自检侧（第一闸）：跨「L1 算法 ↔ 色卡一手数据 ↔ i18n 字典 ↔ 页面实现 ↔ 路由表 ↔ 对拍器」多方对账；
+ *   第四闸另有实现侧守卫（页面是否走 L1、是否自带色卡表、是否如实上报超限）。
+ * ===================================================================================== */
+check("r43 · 二期第三批【DoD 110】（拼豆图纸）：色号真实 / 说清品牌 / 不编尺寸 / 判据走 L1 / 如实上报", () => {
+  const kit43 = require(path.join(R27_ROOT, "miniprogram", "utils", "kit.js"));
+  const core43 = require(path.join(R27_ROOT, "miniprogram", "utils", "core.js"));
+  const i18n43 = require(path.join(R27_ROOT, "miniprogram", "i18n", "index.js"));
+  const beads43 = fs.readFileSync(path.join(R27_ROOT, "miniprogram", "pages", "kit", "beads.js"), "utf8");
+  const app43 = JSON.parse(fs.readFileSync(path.join(R27_ROOT, "miniprogram", "app.json"), "utf8"));
+
+  // ① **色号必须是一手核实的真实色号**（DoD 110①）
+  //   ⚠️ **期望值来自一手来源**（拼豆图鉴 pd.anqstar.com/colors，抓取 2026-10-25），
+  //   **不是**「跑一遍实现再抄它的输出」→ 抄输出 = 实现错了断言也跟着错 = 恒真的假绿。
+  const pal43 = kit43.BEAD_PALETTE;
+  assert(pal43.length === 221,
+    "Mard 221 色色卡应有 221 条（实测官网：A~M 九系 26·32·29·26·24·25·21·23·15），实得 " + pal43.length);
+  const per43 = {};
+  for (const p43 of pal43){ per43[p43.s] = (per43[p43.s] || 0) + 1; }
+  assert(per43.A === 26 && per43.B === 32 && per43.C === 29 && per43.D === 26 && per43.E === 24 &&
+         per43.F === 25 && per43.G === 21 && per43.H === 23 && per43.M === 15,
+    "色卡各系色数必须与官网一致（A26 B32 C29 D26 E24 F25 G21 H23 M15），实得 " + JSON.stringify(per43));
+  // **校验和**：把 221 条「色号+HEX」按自然序拼起来算 FNV-1a
+  //   → **任何一处 hex 转录错（哪怕一个字符）→ 校验和必变 → 断言变红**。
+  const fnv43 = function(s43){
+    let h43 = 0x811c9dc5;
+    for (let i43 = 0; i43 < s43.length; i43++){
+      h43 ^= s43.charCodeAt(i43);
+      h43 = Math.imul(h43, 0x01000193) >>> 0;
+    }
+    return h43 >>> 0;
+  };
+  const join43 = pal43.map(function(p43){ return p43.id + p43.hex; }).join("");
+  assert(fnv43(join43) === 1644299012,
+    "色卡必须与一手来源（拼豆图鉴官网 221 色）逐色一致 —— 校验和应为 1644299012，实得 " + fnv43(join43));
+  // 抽查几个具体色号（官网原文可查：A1 #FAF4C8、H7 #000000、M15 #757D78）
+  const byId43 = {};
+  for (const p43 of pal43){ byId43[p43.id] = p43.hex; }
+  assert(byId43.A1 === "FAF4C8" && byId43.H7 === "000000" && byId43.M15 === "757D78" &&
+         byId43.C5 === "01ACEB" && byId43.F15 === "D30022",
+    "色卡抽查必须与官网一致（A1=FAF4C8 / H7=000000 / M15=757D78 / C5=01ACEB / F15=D30022），实得 " +
+    JSON.stringify({ A1: byId43.A1, H7: byId43.H7, M15: byId43.M15, C5: byId43.C5, F15: byId43.F15 }));
+  // 色号必须**唯一**（重复色号 = 用户对不上是哪一罐）
+  assert(Object.keys(byId43).length === 221, "色号必须唯一（重复色号 = 用户对不上哪一罐），实得 " +
+    Object.keys(byId43).length + " 个");
+
+  // ② **必须说清是哪一家的色号**（DoD 110②）
+  const L43 = i18n43.ns("kit");
+  assert(L43 && L43.beads, "i18n 的 kit 命名空间缺少 beads（拼豆页的文案会整片空白）");
+  assert(/Mard/.test(L43.beads.brandNote || ""),
+    "拼豆页必须说明「色号是 Mard 的」（拼豆色号跟品牌走 → 不说清 = 用户照着买不到）");
+  // ③ **不报「成品物理尺寸」**（DoD 110③）：珠径三档且归属说法不一 → 只报格数与颗数
+  const flat43 = [];
+  (function walk43(v43){
+    if (typeof v43 === "string"){ flat43.push(v43); return; }
+    if (v43 && typeof v43 === "object"){ for (const k43 of Object.keys(v43)){ walk43(v43[k43]); } }
+  })(L43.beads);
+  const mm43 = flat43.filter(function(s43){ return /毫米|厘米|\d\s*mm|\d\s*cm/i.test(s43); });
+  assert(mm43.length === 0,
+    "拼豆页**不得报成品物理尺寸**（珠径有 2.6/5/10mm 三档、各来源对 Mard 归属说法不一 → 只报格数与颗数），实得含尺寸的文案：" +
+    JSON.stringify(mm43));
+  // ④ **判据一律走 L1**（DoD 110④）
+  for (const fn43 of ["beadGridSize", "beadPattern", "BEAD_PALETTE", "BEAD_SAMPLE_BLOCK"]){
+    assert(new RegExp("kit\\." + fn43).test(beads43),
+      "拼豆页的 " + fn43 + " 必须走 L1（页面自己写一份 = 两套真相 → 迟早不一致）");
+  }
+  assert(!/FAF4C8|FFFFD5|FE8B4C/.test(beads43),
+    "拼豆页**不得自带色卡表**（221 色在 L1；页面复制一份 = 两套真相）");
+  assert(!/25\.4/.test(beads43),
+    "拼豆页**不得自己写 mm→px 换算公式**（25.4 = 另一份真相）");
+  // ⑤ **先缩放到采样尺寸再逐像素处理**（DoD 110⑤）
+  assert(/BEAD_SAMPLE_BLOCK/.test(beads43),
+    "拼豆页必须用 L1 的采样块常量缩放后再逐像素处理（原图千万像素 → 不缩放会卡住界面）");
+  // ⑥ **合并不了必须如实上报**（DoD 110⑥）
+  //   ⚠️ 判据限定到「真的读了 L1 的 excess」：用 `/excess/` 会被数据属性名 `excessText`
+  //   顶替（子串命中）→ 把上报逻辑整行删掉**照样绿**（恒真的假绿）。
+  assert(/\.excess\b/.test(beads43) && L43.beads.excessText,
+    "拼豆页必须把「用色超限且合并不了」如实上报（不许假装成功）");
+  // ⑦ **色差算法必须写明是哪一个**（DoD 110⑦）
+  assert(/ΔE76/.test(L43.beads.deltaNote || ""),
+    "拼豆页必须写明配色用的是 **Lab ΔE76**（ΔE76 与 CIEDE2000 会选到不同色号 → 写不清 = 用户不知道拿到的是什么）");
+  // ⑧ **色系名必须给全**（9 个；221 个色名不进字典 → 界面显示色号 + 色块）
+  for (const s43 of ["A", "B", "C", "D", "E", "F", "G", "H", "M"]){
+    assert(L43.beads.series && L43.beads.series[s43],
+      "kit.beads.series." + s43 + " 缺失（色系名会渲染成空白）");
+  }
+  // ⑨ **目录项与路由**（DoD 110）
+  const it43 = kit43.findItem("beads");
+  assert(it43 && it43.route === "beads" && it43.mode === "pattern" && it43.status === "live",
+    "目录项「beads」必须存在且 route=beads / mode=pattern / status=live，实得 " + JSON.stringify(it43));
+  assert(kit43.KIT_ITEMS.length === 15,
+    "百宝箱目录应为 15 项（v1.0 的 10 + 二期第一批 2 + 二期第二批 2 + 二期第三批 1），实得 " + kit43.KIT_ITEMS.length);
+  const ids43 = core43.TOOLS.map(function(t43){ return t43.id; });
+  assert(ids43.indexOf("beads") < 0,
+    "目录项「beads」不得进 core.TOOLS（会多出一张点了没反应的死卡片；DoD 107①）");
+  assert(app43.pages.indexOf("pages/kit/beads") >= 0,
+    "app.json 里必须有 pages/kit/beads（缺了 → 目录项点进去就是「页面不存在」）");
+  // ⑩ **L1 行为抽查**（几何 / 配色 / 图纸）
+  assert(JSON.stringify(kit43.beadGridSize(1000, 500, 29)) === JSON.stringify({ cols:29, rows:15 }),
+    "图纸格数：1000×500 按 29 格上限 → 长边 29、短边 15（长宽可不等 → 成品是长方形），实得 " +
+    JSON.stringify(kit43.beadGridSize(1000, 500, 29)));
+  assert(kit43.beadGridSize(0, 100, 29) === null || kit43.beadGridSize(100, 100, 29) === null,
+    "非法输入必须返回 null（不返回垃圾几何）");
+  // **每个色卡色都必须匹配回自己**（配色判据的自洽性；221 个全跑）
+  let selfHit43 = 0;
+  for (const p43 of pal43){
+    const c43 = kit43.hexToRgb(p43.hex);
+    if (!c43) continue;
+    const idx43 = kit43.nearestBead(c43[0], c43[1], c43[2]);
+    if (idx43 >= 0 && kit43.BEAD_PALETTE[idx43].id === p43.id) selfHit43++;
+  }
+  assert(selfHit43 === 221,
+    "色卡里每个颜色都必须匹配回自己（221/221），实得 " + selfHit43 + "/221");
+  // ⑪ **原型 ↔ 实现必须对拍**（DoD 110⑧）
+  const cc43 = fs.readFileSync(path.join(R27_ROOT, "docs", "requirements", "kit", "tools", "kit-cross-check.js"), "utf8");
+  assert(/beadPattern/.test(cc43) && /nearestBead/.test(cc43) && /BEAD_PALETTE/.test(cc43),
+    "对拍器必须覆盖拼豆族（色卡逐色 + 图纸逐格 → 只比汇总量会漏掉「某几格颜色错了」）");
+
+  // ⑫ **配色行为必须钉死**（DoD 110⑩ 的延伸）
+  //   ⚠️ **为什么还要在这里也写一份**：变异闸**打到小程序端的变异会跑第四闸**，而
+  //   **第四闸里有一条断言会跑 `node --test miniprogram/tests/`**（minicheck.js 第 325 行）
+  //   → L1 单测对那类变异**有效**；但**只打到原型侧**的变异**只跑自检** → 跑不到 L1 单测 →
+  //   **只活在单测里的判据对那类变异无效** → 关键判据在**自检侧也写一份**才保险。
+  //   下面这几条各自对应一类「看起来对了、其实错了」的配色实现。
+  const find43 = function(id43){
+    for (let i43 = 0; i43 < kit43.BEAD_PALETTE.length; i43++){
+      if (kit43.BEAD_PALETTE[i43].id === id43) return i43;
+    }
+    return -1;
+  };
+  const rgb43 = function(id43){
+    const p43 = kit43.BEAD_PALETTE[find43(id43)];
+    return kit43.hexToRgb(p43.hex);
+  };
+  const B43 = 4;                       // 采样块边长（手算用小值 → 格数好核对）
+  const W43 = 8 * B43, H43 = 6 * B43;  // 8 列 × 6 行 = 48 格
+  // —— 纯色图 → 1 色 / 48 颗 / 图例 A1 ——
+  const solid43 = new Uint8ClampedArray(W43 * H43 * 4);
+  const cA43 = rgb43("A1");
+  for (let i43 = 0; i43 < W43 * H43; i43++){
+    solid43[i43*4] = cA43[0]; solid43[i43*4+1] = cA43[1]; solid43[i43*4+2] = cA43[2]; solid43[i43*4+3] = 255;
+  }
+  const patSolid43 = kit43.beadPattern(solid43, W43, H43, { cols:8, rows:6, block:B43 });
+  assert(patSolid43 && patSolid43.colorCount === 1 && patSolid43.total === 48 &&
+         patSolid43.legend[0].id === "A1" && patSolid43.legend[0].count === 48,
+    "纯色图必须出 1 色 / 48 颗 / 图例 A1（采样或匹配坏了都会露馅），实得 " +
+    JSON.stringify(patSolid43 && patSolid43.legend));
+  // —— 两色**明显不同**（A1 浅黄 / H7 黑）+ 用色上限 1 → **合并不了，如实上报 excess** ——
+  const two43 = new Uint8ClampedArray(W43 * H43 * 4);
+  const cH43 = rgb43("H7");
+  for (let y43 = 0; y43 < H43; y43++){
+    for (let x43 = 0; x43 < W43; x43++){
+      const c43 = (x43 < W43/2) ? cA43 : cH43;
+      const q43 = (y43 * W43 + x43) * 4;
+      two43[q43] = c43[0]; two43[q43+1] = c43[1]; two43[q43+2] = c43[2]; two43[q43+3] = 255;
+    }
+  }
+  const patLim43 = kit43.beadPattern(two43, W43, H43, { cols:8, rows:6, block:B43, maxColors:1 });
+  assert(patLim43 && patLim43.colorCount === 2 && patLim43.merged === 0 &&
+         patLim43.excess === 1 && patLim43.total === 48,
+    "用色上限 1 + 两个**明显不同**的色 → 合并不了，必须如实上报 excess=1（不许硬并 = 不许骗人），实得 " +
+    JSON.stringify(patLim43 && { colorCount:patLim43.colorCount, merged:patLim43.merged, excess:patLim43.excess }));
+  // —— 图例排序：用量降序；同用量按**色卡下标升序** → A1 先于 H7（同一张图两次生成顺序必须一致）——
+  assert(patLim43 && patLim43.legend.length === 2 && patLim43.legend[0].id === "A1" &&
+         patLim43.legend[1].id === "H7",
+    "图例必须按用量降序、同用量按色卡下标升序（A1 先于 H7），实得 " +
+    JSON.stringify(patLim43 && patLim43.legend.map(function(l43){ return l43.id; })));
+  // —— 色差**不能退化成只比亮度**（B8 绿 / F2 红：亮度几乎相同，颜色完全不同）——
+  const iB43 = find43("B8"), iF43 = find43("F2");
+  assert(iB43 >= 0 && iF43 >= 0, "色卡里必须有 B8 与 F2");
+  const labB43 = kit43.rgbToLab.apply(null, kit43.hexToRgb(kit43.BEAD_PALETTE[iB43].hex));
+  const labF43 = kit43.rgbToLab.apply(null, kit43.hexToRgb(kit43.BEAD_PALETTE[iF43].hex));
+  assert(Math.abs(labB43[0] - labF43[0]) < 1,
+    "B8 / F2 的亮度必须几乎相同（这条断言的前提；色卡变了就得换一对），实得 ΔL=" +
+    Math.abs(labB43[0] - labF43[0]));
+  assert(kit43.beadDelta(iB43, iF43) > 50,
+    "色差**不能只比亮度**（B8 绿 / F2 红亮度几乎相同但颜色完全不同 → ΔE 必须分得开），实得 " +
+    kit43.beadDelta(iB43, iF43));
+  assert(kit43.beadDelta(iB43, iB43) === 0, "同色的色差必须为 0");
+
+  // ⑬ **用色上限的归一化判据必须在 L1**（页面不得自己夹）
+  //   ⚠️ **为什么这条重要**：输入框被清空 → `Number("")` = 0 → 若按 0 色跑 →
+  //   L1 只能夹到 1 色 → **整张图塌成一个色**（界面说谎）；越界值也必须按区间处理。
+  assert(kit43.beadColorLimit(undefined) === kit43.BEAD_DEFAULT_MAX_COLORS &&
+         kit43.beadColorLimit("") === kit43.BEAD_DEFAULT_MAX_COLORS &&
+         kit43.beadColorLimit(0) === kit43.BEAD_DEFAULT_MAX_COLORS &&
+         kit43.beadColorLimit("abc") === kit43.BEAD_DEFAULT_MAX_COLORS &&
+         kit43.beadColorLimit(3) === kit43.BEAD_MIN_COLORS &&
+         kit43.beadColorLimit(100) === kit43.BEAD_MAX_COLORS &&
+         kit43.beadColorLimit(20) === 20,
+    "用色上限归一化必须落在 L1（清空/非数字/0 → 默认；3 → 下限 4；100 → 上限 60），实得 " +
+    JSON.stringify({ undef: kit43.beadColorLimit(undefined), empty: kit43.beadColorLimit(""),
+                     zero: kit43.beadColorLimit(0), nan: kit43.beadColorLimit("abc"),
+                     three: kit43.beadColorLimit(3), hundred: kit43.beadColorLimit(100) }));
+  // ⚠️ **页面必须调 L1 的这个判据**（页面自己夹 = 两套真相；注释里写不算 → 剥注释后判）
+  assert(/kit\.beadColorLimit\(/.test(stripComments(beads43)),
+    "拼豆页的用色上限必须走 L1 的 beadColorLimit（页面自己夹 = 两套真相；且清空输入若按 0 色跑 → 整张图塌成 1 色）");
 });
 
 check("DoD 逐条对账（**运行时登记 + 上界从 PRD 解析**）：每条都已登记，且至少有一条成功断言", () => {  // ⚠️ 此前是对整个文件做「标记字符串」子串扫描 —— 标记留在注释里（变异 M7）、

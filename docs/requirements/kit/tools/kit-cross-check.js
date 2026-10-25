@@ -8,7 +8,7 @@
  *   - `docs/requirements/kit/prototypes/core.js`（H5 原型，评审时给人看）
  *   - `miniprogram/utils/kit.js`（小程序端，真机跑的）
  *   两份各写一遍 → **迟早漂**（改了一边、忘了另一边 → 评审通过的规格与交付的实现不一致）。
- *   → 这里用**大批量输入对拍**把漂移当场抓出来（r42 实测：704 组全一致）。
+ *   → 这里用**大批量输入对拍**把漂移当场抓出来（r43 实测：1235 组全一致）。
  *
  * ⚠️ **对拍口径：表里的「展示名」不算差异** —— 原型侧表里带中文名（`name` / `label`），
  *   而小程序 L1 层**必须零中文**（名字在 `miniprogram/i18n/index.js` 字典里）→
@@ -258,9 +258,152 @@ eq("photo/printsheet 目录项键名",
    P.KIT_ITEMS.filter(x => x.id === "photo" || x.id === "printsheet").map(x => [x.id, x.cat, x.route, x.mode, x.status]),
    K.KIT_ITEMS.filter(x => x.id === "photo" || x.id === "printsheet").map(x => [x.id, x.cat, x.route, x.mode, x.status]));
 
+// —— ⑩ 拼豆族（二期第三批 · r43）——
+// ⚠️ **cells 必须逐格比** —— 只比汇总字段（用色数 / 颗数 / 图例）是本仓库的既有教训
+//    （「只比汇总字段 → 逐期金额漂了也抓不到」）→ 这里**逐格**比色卡下标。
+/** 固定种子随机（可复现）→ 两边喂完全一样的输入。 */
+let _seed = 20261025;
+const rnd = () => { _seed = (_seed * 1103515245 + 12345) % 2147483648; return _seed / 2147483648; };
+
+/** 构造 RGBA（行优先）：尺寸 = cols×block × rows×block，每格整块同色。 */
+function rgbaCells(cols, rows, block, fn){
+  const w = cols * block, h = rows * block;
+  const d = new Uint8ClampedArray(w * h * 4);
+  for (let cy = 0; cy < rows; cy++){
+    for (let cx = 0; cx < cols; cx++){
+      const c = fn(cx, cy);
+      for (let by = 0; by < block; by++){
+        for (let bx = 0; bx < block; bx++){
+          const p = ((cy * block + by) * w + (cx * block + bx)) * 4;
+          d[p] = c[0]; d[p + 1] = c[1]; d[p + 2] = c[2]; d[p + 3] = 255;
+        }
+      }
+    }
+  }
+  return d;
+}
+/** **逐格**比 cells：第一处不同的格子就报出来（不给「汇总一样就算过」的假绿机会）。 */
+function eqCells(label, a, b, cols){
+  n++;
+  if (!a || !b){ bad++; console.log("✗ " + label + "：有一边是 null"); return; }
+  if (a.length !== b.length){ bad++; console.log("✗ " + label + "：格数不同 " + a.length + " vs " + b.length); return; }
+  for (let i = 0; i < a.length; i++){
+    if (a[i] !== b[i]){
+      bad++;
+      const c = cols || 1;
+      console.log("✗ " + label + "：第 " + i + " 格（x=" + (i % c) + ", y=" + Math.floor(i / c) + "）原型 " + a[i] + " ≠ 实现 " + b[i]);
+      return;
+    }
+  }
+}
+/** 图纸结果逐项比（含逐格 cells）。 */
+function eqPattern(label, pa, kb){
+  eq(label + " cols", pa.cols, kb.cols);
+  eq(label + " rows", pa.rows, kb.rows);
+  eq(label + " block", pa.block, kb.block);
+  eqCells(label + " cells", pa.cells, kb.cells, pa.cols);
+  eq(label + " legend（剥展示名）", stripName(pa.legend), stripName(kb.legend));
+  eq(label + " total", pa.total, kb.total);
+  eq(label + " colorCount", pa.colorCount, kb.colorCount);
+  eq(label + " merged", pa.merged, kb.merged);
+  eq(label + " excess", pa.excess, kb.excess);
+}
+// —— ⑩-1 色卡 / 板型 / 常量（色卡**逐色**比，不能只比长度）——
+eq("BEAD_SERIES", P.BEAD_SERIES, K.BEAD_SERIES);
+eq("BEAD_PALETTE（逐色 221）", P.BEAD_PALETTE, K.BEAD_PALETTE);
+eq("BEAD_BOARDS", P.BEAD_BOARDS, K.BEAD_BOARDS);
+eq("拼豆常量", [P.BEAD_SAMPLE_BLOCK, P.BEAD_MERGE_DELTA, P.BEAD_DEFAULT_MAX_COLORS, P.BEAD_MIN_COLORS, P.BEAD_MAX_COLORS],
+               [K.BEAD_SAMPLE_BLOCK, K.BEAD_MERGE_DELTA, K.BEAD_DEFAULT_MAX_COLORS, K.BEAD_MIN_COLORS, K.BEAD_MAX_COLORS]);
+// —— ⑩-2 hexToRgb / rgbToLab ——
+for (const h of ["FAF4C8", "#FAF4C8", "000000", "ffffff", "FFFFFF", "fff", "gggggg", "#12345", "", null, 123]){
+  eq("hexToRgb " + String(h), P.hexToRgb(h), K.hexToRgb(h));
+}
+for (const [r, g, b] of [[0,0,0],[255,255,255],[250,244,200],[1,172,235],[128,64,32],[255,0,128]]){
+  eq("rgbToLab " + [r,g,b].join(","), P.rgbToLab(r,g,b), K.rgbToLab(r,g,b));
+}
+// —— ⑩-3 图纸格数（含 0 / 负数 / 非整数 / 极端长宽比）——
+for (const [w, h, m] of [
+  [1000,500,29],[500,1000,29],[1000,1000,29],[1000,300,29],[29,29,29],[14,14,14],[15,15,15],
+  [1,1,29],[1,1000,29],[1000,1,29],[4032,3024,29],[4032,3024,57],[600,800,14],[800,600,15],
+  [3000,1000,56],[10000,1,57],[1,10000,57],[2,3,1],[7,7,0.5],[10,10,29.7],[100,100,29.999],
+  [0,100,29],[100,0,29],[-5,100,29],[100,-5,29],[100,100,0],[100,100,-3],["a",100,29],[100,"b",29],[100,100,"c"]
+]){
+  eq("beadGridSize " + JSON.stringify([w,h,m]), P.beadGridSize(w,h,m), K.beadGridSize(w,h,m));
+}
+// —— ⑩-4 最近色：全部 221 个色卡色本身 + 随机 rgb + 边界 rgb + 非法输入 ——
+for (const c of P.BEAD_PALETTE){
+  const rgb = P.hexToRgb(c.hex);
+  eq("nearestBead 色卡 " + c.id, P.nearestBead(rgb[0], rgb[1], rgb[2]), K.nearestBead(rgb[0], rgb[1], rgb[2]));
+}
+for (let k = 0; k < 60; k++){
+  const r = Math.floor(rnd()*256), g = Math.floor(rnd()*256), b = Math.floor(rnd()*256);
+  eq("nearestBead 随机 " + [r,g,b].join(","), P.nearestBead(r,g,b), K.nearestBead(r,g,b));
+}
+for (const [r, g, b] of [[0,0,0],[255,255,255],[255,0,0],[0,255,0],[0,0,255],[128,128,128],[1,1,1],[254,254,254]]){
+  eq("nearestBead 边界 " + [r,g,b].join(","), P.nearestBead(r,g,b), K.nearestBead(r,g,b));
+}
+for (const bad of ["a", NaN, undefined]){
+  eq("nearestBead 非法 " + String(bad), P.nearestBead(bad,0,0), K.nearestBead(bad,0,0));
+}
+// —— ⑩-5 用色上限归一化（原型 ↔ 实现必须一致：同一套区间 + 同一个「清空 → 默认」判据）——
+for (const v of [undefined, null, "", 0, "abc", -5, 3, 4, 20, 60, 100, "12", 20.7]){
+  eq("beadColorLimit " + String(v), P.beadColorLimit(v), K.beadColorLimit(v));
+}
+// —— ⑩-6 色差 ΔE76 ——
+for (const [i, j] of [[0,0],[0,1],[183,184],[189,183],[0,220],[220,0],[42,117],[100,101],[5,189],[60,61]]){
+  eq("beadDelta " + i + "/" + j, P.beadDelta(i,j), K.beadDelta(i,j));
+}
+for (let k = 0; k < 40; k++){
+  const i = Math.floor(rnd()*221), j = Math.floor(rnd()*221);
+  eq("beadDelta 随机 " + i + "/" + j, P.beadDelta(i,j), K.beadDelta(i,j));
+}
+for (const [i, j] of [[-1,0],[0,-1],[0,999],[999,0],[-1,-1]]){
+  eq("beadDelta 越界 " + i + "/" + j, P.beadDelta(i,j), K.beadDelta(i,j));
+}
+// —— ⑩-6 图纸生成（随机图 + 纯色 + 两色 + 渐变；逐格比 cells）——
+const FIVE = [[0,0,0],[253,251,255],[252,61,70],[1,172,235],[247,124,49]];
+const BEAD_CASES = [
+  ["纯色 A1 8×6",        8,  6, 4, { maxColors:20 },        () => [250,244,200]],
+  ["两色 8×6",           8,  6, 4, { maxColors:20 },        (cx) => (cx < 4 ? [250,244,200] : [0,0,0])],
+  ["灰渐变 8×6 上限4",   8,  6, 4, { maxColors:4 },         (cx) => { const v = Math.round(255 - cx*(255/7)); return [v,v,v]; }],
+  ["5 个明显不同 上限4", 10, 6, 4, { maxColors:4 },         (cx) => FIVE[Math.min(4, Math.floor(cx/2))]],
+  ["两近似色 上限1",     8,  6, 4, { maxColors:1 },         (cx) => (cx < 4 ? [253,251,255] : [254,255,255])],
+  ["默认上限 4×3 block8",4,  3, 8, {},                     () => [250,244,200]],
+  ["block 3 6×5",        6,  5, 3, { maxColors:8 },        (cx,cy) => [(cx*37+cy*11)%256, (cx*53)%256, (cy*71)%256]],
+  ["block 5 7×4 上限6",  7,  4, 5, { maxColors:6 },        (cx,cy) => [(cx*53+cy*17)%256, (cx*29)%256, (cy*97)%256]],
+  ["mergeDelta 0",       8,  6, 4, { maxColors:4, mergeDelta:0 },   (cx,cy) => [(cx*40)%256, (cy*40)%256, 128]],
+  ["mergeDelta 60",      8,  6, 4, { maxColors:4, mergeDelta:60 },  (cx,cy) => [(cx*40)%256, (cy*40)%256, 128]],
+  ["上限 60",            6,  6, 4, { maxColors:60 },        (cx,cy) => [(cx*41+cy*7)%256, (cy*33)%256, (cx*13)%256]],
+  ["单列 1×8",           1,  8, 4, { maxColors:20 },        (cy) => [(cy*30)%256, (cy*20)%256, (cy*10)%256]],
+  ["单行 8×1",           8,  1, 4, { maxColors:20 },        (cx) => [(cx*30)%256, (cx*20)%256, (cx*10)%256]],
+  ["大网格 20×18 block2",20,18, 2, { maxColors:12 },        (cx,cy) => [(cx*7+cy*3)%256, (cx*11)%256, (cy*5)%256]]
+];
+for (const [name, cols, rows, block, o, fn] of BEAD_CASES){
+  const w = cols*block, h = rows*block;
+  const pa = P.beadPattern(rgbaCells(cols, rows, block, fn), w, h, Object.assign({ cols, rows, block }, o));
+  const kb = K.beadPattern(rgbaCells(cols, rows, block, fn), w, h, Object.assign({ cols, rows, block }, o));
+  if (!pa || !kb){ eq("beadPattern " + name + " 有一边为 null", !!pa, !!kb); continue; }
+  eqPattern("beadPattern " + name, pa, kb);
+}
+// —— ⑩-7 图纸非法输入 ——
+for (const [data, w, h, o] of [
+  [null, 32, 24, { cols:8, rows:6, block:4 }],
+  [new Uint8ClampedArray(16), 4, 4, { cols:8, rows:6, block:4 }],
+  [new Uint8ClampedArray(32*24*4), 32, 24, { cols:0, rows:6, block:4 }],
+  [new Uint8ClampedArray(32*24*4), 32, 24, { cols:8, rows:0, block:4 }],
+  [new Uint8ClampedArray(32*24*4), 32, 24, { cols:8, rows:6, block:0 }],
+  [new Uint8ClampedArray(32*24*4), 32, 24, null]
+]){
+  eq("beadPattern 非法 " + JSON.stringify(o), P.beadPattern(data, w, h, o), K.beadPattern(data, w, h, o));
+}
+// —— ⑩-8 目录表新增项的键名 ——
+eq("beads 目录项键名",
+   P.KIT_ITEMS.filter(x => x.id === "beads").map(x => [x.id, x.cat, x.route, x.mode, x.status]),
+   K.KIT_ITEMS.filter(x => x.id === "beads").map(x => [x.id, x.cat, x.route, x.mode, x.status]));
+
 console.log("对拍了 " + n + " 组");
 if (bad === 0){
-  console.log("✅ 原型与实现逐项一致（换算 / BMI / 日期 / 随机 / 图像几何 / 压缩 / 目录结构 / 证件照族）");
+  console.log("✅ 原型与实现逐项一致（换算 / BMI / 日期 / 随机 / 图像几何 / 压缩 / 目录结构 / 证件照族 / 拼豆族）");
   process.exit(0);
 }
 console.log("❌ " + bad + " 处不一致 —— **两边一起改**，别只改一边");

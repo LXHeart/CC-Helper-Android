@@ -11,7 +11,8 @@
     "pages/kit/calc",
     "pages/kit/img",
     "pages/kit/collage",
-    "pages/kit/photo"
+    "pages/kit/photo",
+    "pages/kit/beads"
   ],
   "window": {
     "backgroundTextStyle": "dark",

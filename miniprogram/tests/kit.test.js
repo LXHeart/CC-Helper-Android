@@ -13,12 +13,12 @@ const kit = require("../utils/kit.js");
 
 /* ---------------- 目录表 ---------------- */
 
-test("目录项 14 个（v1.0 的 10 个 + 二期第一批 2 个 + 二期第二批 2 个），二维码是占位（visible but not clickable）", () => {
-  assert.equal(kit.KIT_ITEMS.length, 14);
+test("目录项 15 个（v1.0 的 10 个 + 二期第一批 2 个 + 二期第二批 2 个 + 二期第三批 1 个），二维码是占位（visible but not clickable）", () => {
+  assert.equal(kit.KIT_ITEMS.length, 15);
   assert.equal(kit.findItem("qr").status, "planned");
   assert.equal(kit.findItem("qr").route, "");
   assert.equal(kit.findItem("nope"), null);
-  assert.equal(new Set(kit.KIT_ITEMS.map(function(i){ return i.id; })).size, 14);
+  assert.equal(new Set(kit.KIT_ITEMS.map(function(i){ return i.id; })).size, 15);
 });
 
 test("目录项 ≠ 工具注册项：百宝箱的工具描述独立导出，且**不可设为默认**", () => {
@@ -32,8 +32,8 @@ test("目录项 ≠ 工具注册项：百宝箱的工具描述独立导出，且
   assert.equal(core.findTool("kit"), null);
 });
 
-test("分类：图片 5 项 / 拼图 2 项 / 计算 6 项 / 其他 1 项", () => {
-  assert.equal(kit.itemsOfCat("image").length, 5);
+test("分类：图片 6 项 / 拼图 2 项 / 计算 6 项 / 其他 1 项", () => {
+  assert.equal(kit.itemsOfCat("image").length, 6);
   assert.equal(kit.itemsOfCat("collage").length, 2);
   assert.equal(kit.itemsOfCat("calc").length, 6);
   assert.equal(kit.itemsOfCat("other").length, 1);
@@ -55,7 +55,7 @@ test("搜索：名称 / 说明 / 关键词三处命中即算命中；不区分�
   assert.equal(kit.searchItems(list, "COMPRESS", "all").length, 1);
   assert.equal(kit.searchItems(list, "kw_grid", "all").length, 1);
   assert.equal(kit.searchItems(list, "zzz", "all").length, 0);
-  assert.equal(kit.searchItems(list, "", "all").length, 14);
+  assert.equal(kit.searchItems(list, "", "all").length, 15);
   assert.equal(kit.searchItems(list, "", "calc").length, 6);
 });
 
@@ -542,6 +542,221 @@ test("证件照：目录项 photo / printsheet 挂在同一张证件照页，且
   const core = require("../utils/core.js");
   assert.equal(core.TOOLS.length, 3);
   assert.equal(core.findTool("kit"), null);
+});
+
+/* ---------------- 拼豆族（二期第三批） ---------------- */
+
+// 造一张「**已缩放到采样尺寸**」的图（cols×block × rows×block 像素）。
+// ⚠️ L1 的 beadPattern **只吃缩放后的像素**（页面负责先缩放）→ 这里必须按格填色。
+function beadImg(cols, rows, block, fill){
+  const w = cols * block, h = rows * block;
+  const d = new Uint8ClampedArray(w * h * 4);
+  for (let y = 0; y < h; y++){
+    for (let x = 0; x < w; x++){
+      const c = (typeof fill === "function") ? fill(x, y) : fill;
+      const p = (y * w + x) * 4;
+      d[p] = c[0]; d[p + 1] = c[1]; d[p + 2] = c[2]; d[p + 3] = 255;
+    }
+  }
+  return { data: d, w: w, h: h };
+}
+
+// 色号 → 色卡下标（找不到返回 -1）。
+function beadIdx(id){
+  for (let i = 0; i < kit.BEAD_PALETTE.length; i++){
+    if (kit.BEAD_PALETTE[i].id === id) return i;
+  }
+  return -1;
+}
+
+test("拼豆：色卡 221 色 + 各系色数 + 抽查 hex（与一手来源逐色一致）", () => {
+  assert.equal(kit.BEAD_PALETTE.length, 221);
+  const per = {};
+  for (const p of kit.BEAD_PALETTE) per[p.s] = (per[p.s] || 0) + 1;
+  // 官网各系色数：A26 B32 C29 D26 E24 F25 G21 H23 M15 = 221
+  assert.deepEqual(per, { A:26, B:32, C:29, D:26, E:24, F:25, G:21, H:23, M:15 });
+  const byId = {};
+  for (const p of kit.BEAD_PALETTE) byId[p.id] = p.hex;
+  assert.equal(Object.keys(byId).length, 221, "色号必须唯一（重复色号 = 用户对不上是哪一罐）");
+  // 官网原文可查：A1 #FAF4C8、H7 #000000、M15 #757D78、C5 #01ACEB、F15 #D30022
+  assert.equal(byId.A1, "FAF4C8");
+  assert.equal(byId.H7, "000000");
+  assert.equal(byId.M15, "757D78");
+  assert.equal(byId.C5, "01ACEB");
+  assert.equal(byId.F15, "D30022");
+  // 每个色系的色号必须是 **s1..sN 连续编号**（转录时漏一个 / 重复一个都会露馅）
+  for (const s of ["A","B","C","D","E","F","G","H","M"]){
+    const n = per[s];
+    const ids = kit.BEAD_PALETTE.filter(function(p){ return p.s === s; }).map(function(p){ return p.id; });
+    const want = [];
+    for (let i = 1; i <= n; i++) want.push(s + i);
+    assert.deepEqual(ids, want, s + " 系色号必须连续编号");
+  }
+});
+
+test("拼豆：色卡校验和 = 1644299012（任何一处 hex 转录错 → 校验和必变）", () => {
+  const fnv = function(s){
+    let h = 0x811c9dc5;
+    for (let i = 0; i < s.length; i++){
+      h ^= s.charCodeAt(i);
+      h = Math.imul(h, 0x01000193) >>> 0;
+    }
+    return h >>> 0;
+  };
+  // 221 条「色号+HEX」拼接：140 个两位色号 × 3 字符 + 81 个一位色号 × 2 字符 + 221 × 6 字符 = 1908
+  const s = kit.BEAD_PALETTE.map(function(p){ return p.id + p.hex; }).join("");
+  assert.equal(s.length, 1908, "「色号+HEX」拼接长度必须是 1908（位数字符数对不上 = 色号编号被改过）");
+  assert.equal(fnv(s), 1644299012, "色卡必须与一手来源（拼豆图鉴官网 221 色）逐色一致");
+});
+
+test("拼豆：221 个色**各自匹配回自己**（最近色算法没退化成常数）", () => {
+  for (let i = 0; i < kit.BEAD_PALETTE.length; i++){
+    const rgb = kit.hexToRgb(kit.BEAD_PALETTE[i].hex);
+    assert.equal(kit.nearestBead(rgb[0], rgb[1], rgb[2]), i,
+      "色号 " + kit.BEAD_PALETTE[i].id + " 必须匹配回自己");
+  }
+});
+
+test("拼豆：格数几何（长边 = 板型边长，短边按比例四舍五入）+ 非法输入返回 null", () => {
+  // 手算：长边 1000 → 29 格；短边 500 → round(29 × 500/1000) = round(14.5) = 15
+  assert.deepEqual(kit.beadGridSize(1000, 500, 29), { cols:29, rows:15 });
+  assert.deepEqual(kit.beadGridSize(500, 1000, 29), { cols:15, rows:29 });
+  assert.deepEqual(kit.beadGridSize(1000, 1000, 29), { cols:29, rows:29 });
+  assert.deepEqual(kit.beadGridSize(1000, 300, 29), { cols:29, rows:9 });   // round(8.7) = 9
+  assert.deepEqual(kit.beadGridSize(1000, 500, 14), { cols:14, rows:7 });
+  assert.equal(kit.beadGridSize(0, 500, 29), null);
+  assert.equal(kit.beadGridSize(1000, 500, 0), null);
+  assert.equal(kit.beadGridSize(NaN, 500, 29), null);
+});
+
+test("拼豆：色差 ΔE76（同色 = 0；相近色 < 合并上限；明显不同的色 ≫ 上限）", () => {
+  const a1 = beadIdx("A1"), a2 = beadIdx("A2"), h7 = beadIdx("H7");
+  assert.ok(a1 >= 0 && a2 >= 0 && h7 >= 0, "A1 / A2 / H7 必须存在");
+  assert.equal(kit.beadDelta(a1, a1), 0, "同色色差必须为 0");
+  // A1 #FAF4C8 与 A2 #FFFFD5 都是浅黄 → 肉眼几乎看不出 → ΔE 必须小于合并上限
+  const near = kit.beadDelta(a1, a2);
+  assert.ok(near > 0 && near < kit.BEAD_MERGE_DELTA,
+    "A1/A2 是两个相近的浅黄，ΔE 应落在 (0, 合并上限) 内，实得 " + near);
+  // A1 浅黄 vs H7 纯黑 → 明显不同 → ΔE 必须远大于合并上限
+  const far = kit.beadDelta(a1, h7);
+  assert.ok(far > kit.BEAD_MERGE_DELTA * 5,
+    "A1/H7 明显不同，ΔE 应远大于合并上限，实得 " + far);
+  assert.equal(kit.BEAD_MERGE_DELTA, 10, "合并上限 = ΔE76 10（源经验：ΔE≈3 几乎看不出，>10 明显不同）");
+});
+
+test("拼豆：色差**不能退化成只比亮度**（亮度几乎相同、色相完全不同的两个色必须分得开）", () => {
+  // B8 #1C9C4F（深绿）与 F2 #FC3D46（红）：两者**亮度几乎一样**（|ΔL| ≈ 0.11），
+  //   但颜色完全不同 → 若色差算法只看亮度分量的差，这两个色会被当成同一个色 →
+  //   拼出来整片对不上。→ ΔE76 必须仍把它们分得很开。
+  const b8 = beadIdx("B8"), f2 = beadIdx("F2");
+  assert.ok(b8 >= 0 && f2 >= 0, "B8 / F2 必须存在");
+  const lb = kit.rgbToLab.apply(null, kit.hexToRgb(kit.BEAD_PALETTE[b8].hex));
+  const lf = kit.rgbToLab.apply(null, kit.hexToRgb(kit.BEAD_PALETTE[f2].hex));
+  assert.ok(Math.abs(lb[0] - lf[0]) < 1, "B8/F2 的亮度必须几乎相同（否则这条断言失去意义），实得 ΔL=" +
+    Math.abs(lb[0] - lf[0]));
+  const d = kit.beadDelta(b8, f2);
+  assert.ok(d > 50, "亮度相同但色相不同的两个色，ΔE76 必须远大于合并上限，实得 " + d);
+});
+
+test("拼豆：纯色图 → 1 色 / 48 颗 / 图例 = 该色号", () => {
+  const img = beadImg(8, 6, 4, [250, 244, 200]);   // A1 #FAF4C8
+  const p = kit.beadPattern(img.data, img.w, img.h, { cols:8, rows:6, block:4 });
+  assert.equal(p.colorCount, 1);
+  assert.equal(p.total, 48);            // 8 × 6 = 48 颗
+  assert.equal(p.cells.length, 48);
+  assert.equal(p.legend.length, 1);
+  assert.equal(p.legend[0].id, "A1");
+  assert.equal(p.legend[0].count, 48);
+  assert.equal(p.merged, 0);
+  assert.equal(p.excess, 0);
+});
+
+test("拼豆：两色图（左半浅黄 / 右半黑）→ 2 色 / 各 24 颗", () => {
+  const img = beadImg(8, 6, 4, function(x){ return x < 16 ? [250,244,200] : [0,0,0]; });
+  const p = kit.beadPattern(img.data, img.w, img.h, { cols:8, rows:6, block:4 });
+  assert.equal(p.colorCount, 2);
+  assert.equal(p.total, 48);
+  // 图例按用量降序、同用量按色卡下标升序 → A1 在前（H7 下标大）
+  assert.deepEqual(p.legend.map(function(l){ return [l.id, l.count]; }), [["A1",24], ["H7",24]]);
+  assert.equal(p.merged, 0);
+  assert.equal(p.excess, 0);
+});
+
+test("拼豆：用色上限 1 + 两个**相近**色 → 合并成 1 色（merged = 1）", () => {
+  const img = beadImg(8, 6, 4, function(x){ return x < 16 ? [250,244,200] : [255,255,213]; });  // A1 / A2
+  const p = kit.beadPattern(img.data, img.w, img.h, { cols:8, rows:6, block:4, maxColors:1 });
+  assert.equal(p.colorCount, 1, "两个肉眼分不出的色必须能并成一个");
+  assert.equal(p.legend[0].count, 48);
+  assert.equal(p.merged, 1);
+  assert.equal(p.excess, 0);
+  assert.equal(p.total, 48);
+});
+
+test("拼豆：用色上限 1 + 两个**明显不同**的色 → **合并不了就如实上报 excess**（不许硬合）", () => {
+  const img = beadImg(8, 6, 4, function(x){ return x < 16 ? [250,244,200] : [0,0,0]; });
+  const p = kit.beadPattern(img.data, img.w, img.h, { cols:8, rows:6, block:4, maxColors:1 });
+  // ⚠️ **不许硬合**（并了就骗人）→ 色数保持 2，如实上报超限 1 色
+  assert.equal(p.colorCount, 2);
+  assert.equal(p.merged, 0);
+  assert.equal(p.excess, 1, "合并不了必须如实上报超限色数");
+  assert.equal(p.total, 48);
+});
+
+test("拼豆：非法输入 → null（不抛异常）", () => {
+  assert.equal(kit.beadPattern(null, 32, 24, { cols:8, rows:6 }), null);
+  assert.equal(kit.beadPattern(new Uint8ClampedArray(4), 32, 24, { cols:8, rows:6 }), null);  // 像素不够
+  assert.equal(kit.beadPattern(new Uint8ClampedArray(32*24*4), 32, 24, { cols:0, rows:6 }), null);
+  assert.equal(kit.beadPattern(new Uint8ClampedArray(32*24*4), 32, 24, { cols:8, rows:6, block:0 }), null);
+  assert.equal(kit.nearestBead(NaN, 0, 0), -1);
+  assert.equal(kit.hexToRgb("zzz"), null);
+  assert.equal(kit.hexToRgb(123), null);
+});
+
+test("拼豆：板型 5 种（14/15/29/56/57）+ 用色上限区间 4~60（页面输入框按这个校验）", () => {
+  assert.deepEqual(kit.BEAD_BOARDS.map(function(b){ return b.cols; }), [14, 15, 29, 56, 57]);
+  assert.ok(kit.BEAD_MIN_COLORS >= 1 && kit.BEAD_MIN_COLORS < kit.BEAD_MAX_COLORS);
+  assert.ok(kit.BEAD_DEFAULT_MAX_COLORS >= kit.BEAD_MIN_COLORS &&
+            kit.BEAD_DEFAULT_MAX_COLORS <= kit.BEAD_MAX_COLORS);
+  assert.equal(kit.BEAD_SAMPLE_BLOCK, 8);
+});
+
+test("拼豆：用色上限**归一化**（清空/非数字 → 默认 20；越界 → 夹到 4~60）", () => {
+  // ⚠️ **「清空输入」是最容易出事的一种**：输入框被清空 → Number("") = 0
+  //   → 若按 0 色跑 → L1 只能夹到 1 色 → **整张图塌成一个色** = 界面说谎。
+  assert.equal(kit.beadColorLimit(undefined), kit.BEAD_DEFAULT_MAX_COLORS);
+  assert.equal(kit.beadColorLimit(null), kit.BEAD_DEFAULT_MAX_COLORS);
+  assert.equal(kit.beadColorLimit(""), kit.BEAD_DEFAULT_MAX_COLORS);
+  assert.equal(kit.beadColorLimit(0), kit.BEAD_DEFAULT_MAX_COLORS);
+  assert.equal(kit.beadColorLimit("abc"), kit.BEAD_DEFAULT_MAX_COLORS);
+  // 越界 → 夹到区间内（手算：3 → 下限 4；100 → 上限 60）
+  assert.equal(kit.beadColorLimit(3), kit.BEAD_MIN_COLORS);
+  assert.equal(kit.beadColorLimit(100), kit.BEAD_MAX_COLORS);
+  assert.equal(kit.beadColorLimit(-5), kit.BEAD_DEFAULT_MAX_COLORS);
+  // 区间内 → 原样（字符串数字也要认；小数取整）
+  assert.equal(kit.beadColorLimit(20), 20);
+  assert.equal(kit.beadColorLimit("12"), 12);
+  assert.equal(kit.beadColorLimit(20.7), 20);
+});
+
+test("拼豆：目录项 beads 在目录里（图片分类），但**仍不进 core.TOOLS**", () => {
+  const it = kit.findItem("beads");
+  assert.ok(it, "目录里必须有 beads");
+  assert.equal(it.cat, "image");
+  assert.equal(it.route, "beads");
+  assert.equal(it.mode, "pattern");
+  assert.equal(it.status, "live");
+  const core = require("../utils/core.js");
+  assert.equal(core.TOOLS.length, 3);
+  assert.equal(core.findTool("kit"), null);
+});
+
+test("拼豆：搜索「beads」只命中拼豆目录项，且能按分类过滤", () => {
+  const list = kit.KIT_ITEMS.map(function(it){
+    return { id: it.id, cat: it.cat, status: it.status, name: it.id, desc: it.id, kw: ["kw_" + it.id] };
+  });
+  assert.equal(kit.searchItems(list, "beads", "all").length, 1);
+  assert.equal(kit.searchItems(list, "beads", "image").length, 1);
+  assert.equal(kit.searchItems(list, "beads", "calc").length, 0);
 });
 
 /* ---------------- L1 纪律 ---------------- */

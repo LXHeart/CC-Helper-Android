@@ -56,6 +56,8 @@ const KIT_ITEMS = [
   // —— 二期第二批（r42）：证件照族（换底色 / 相纸排版，同在证件照页，靠 mode 切换）——
   { id:"photo",     name:"证件照换底色", cat:"image", desc:"纯色背景换成证件底色", kw:["证件照","底色","换底色","蓝底","白底","红底","背景"], route:"photo", mode:"bgcolor", status:"live" },
   { id:"printsheet",name:"相纸排版",     cat:"image", desc:"排到相纸上打印",     kw:["排版","相纸","打印","五寸","六寸","A4","裁切线","证件照"], route:"photo", mode:"print", status:"live" },
+  // —— 二期第三批（r43）：拼豆图纸（**独立页面**，Mard 221 色色号）——
+  { id:"beads",     name:"拼豆图纸",     cat:"image", desc:"出图纸 + 色号用量清单", kw:["拼豆","豆子","图纸","色号","色卡","Mard","拼图","珠","像素图"], route:"beads", mode:"pattern", status:"live" },
   { id:"qr",        name:"二维码生成", cat:"other",   desc:"文本一键生成二维码",  kw:["二维码","qr","条码","链接"], route:"", mode:"qr", status:"planned" }
 ];
 
@@ -802,6 +804,278 @@ function photoSheetPlan(o){
   };
 }
 
+/* ==========================================================================
+ * 8. 拼豆族（Mard 221 色色号 / 图纸生成 / 用量清单）—— 二期第三批（r43）
+ * ============================================================================
+ * ⚠️ **色号是「Mard」这一套**：拼豆色号**跟品牌走**（Perler 用 P…、Hama 用 H…、
+ *   Mard 用 A/B/C/D/E/F/G/H/M 九系）→ 界面**必须说清是哪家的色号**，
+ *   否则用户拿 Perler 豆子照着 Mard 色号去买 → 买不到 = 界面说谎。
+ * ⚠️ **色卡数据来源**：拼豆图鉴 pd.anqstar.com/colors（2026-10-25 抓取），
+ *   与第三方 MIT 实现（guqiao5757-png/doudou-up-beads）**逐色比对完全一致**
+ *   （221 色；各系 26·32·29·26·24·25·21·23·15）→ 色号可信。
+ * ⚠️ **不报「成品物理尺寸」**：珠径有 2.6 / 5 / 10mm 三档，同一套色号在不同珠径下
+ *   成品大小完全不同（且各来源对 Mard 属哪一档说法不一）→ **只报「格数」与「颗数」**，
+ *   让用户自己对准手里的板子（比给一个可能错的 cm 数字诚实）。
+ * ⚠️ **色差用 ΔE76（Lab 欧氏距离）**，不是 CIEDE2000 —— 后者慢约 76 倍（实测 841 格全量匹配
+ *   ≈84ms vs ≈1.1ms），且**两者会选到不同色号**（实测差异比例**随画面而变**：随机极端色
+ *   11.7% / 平缓渐变 35.3% / 分层色块 27.7%）→ 用哪个都会改变成品观感，
+ *   所以**必须写明用的是哪一个**（不能只说「最接近的颜色」）。
+ * ⚠️ **名称全在 i18n**（实现侧 L1 零中文）：221 个色名不现实 → 界面只展示
+ *   **色号 + 色块**（色号本来就是豆子包装上的标识）。
+ * ⚠️ **本文件的函数体与 `miniprogram/utils/kit.js` 同源**（刻意的）→ 由
+ *    `tools/kit-cross-check.js` 对拍守着，两边不会各自漂移。
+ *    与实现侧的唯一差别：这里的**色卡不带中文色名 / 板型不带中文名**
+ *    （评审物看的是色号与色块，中文名由页面层负责）。
+ * ========================================================================== */
+
+/**
+ * Mard 221 色色卡（**色系 + 逐色 HEX**）。
+ * ⚠️ **本块由脚本从官网数据机械生成** —— 221 个 hex **不得手打**
+ *   （转录错一个 = 用户拼出来对不上 = 界面说谎）。
+ * ⚠️ **不含色名**：221 个色名进 i18n 不现实 → 界面展示**色号 + 色块**。
+ */
+const BEAD_SERIES = [
+  { id:"A", hexes:"FAF4C8,FFFFD5,FEFF8B,FBED56,F4D738,FEAC4C,FE8B4C,FFDA45,FF995B,F77C31,FFDD99,FE9F72,FFC365,FD543D,FFF365,FFFF9F,FFE36E,FEBE7D,FD7C72,FFD568,FFE395,F4F57D,E6C9B7,F7F8A2,FFD67D,FFC830" },
+  { id:"B", hexes:"E6EE31,63F347,9EF780,5DE035,35E352,65E2A6,3DAF80,1C9C4F,27523A,95D3C2,5D722A,166F41,CAEB7B,ADE946,2E5132,C5ED9C,9BB13A,E6EE49,24B88C,C2F0CC,156A6B,0B3C43,303A21,EEFCA5,4E846D,8D7A35,CCE1AF,9EE5B9,C5E254,E2FCB1,B0E792,9CAB5A" },
+  { id:"C", hexes:"E8FFE7,A9F9FC,A0E2FB,41CCFF,01ACEB,50AAF0,3677D2,0F54C0,324BCA,3EBCE2,28DDDE,1C334D,CDE8FF,D5FDFF,22C4C6,1557A8,04D1F6,1D3344,1887A2,176DAF,BEDDFF,67B4BE,C8E2FF,7CC4FF,A9E5E5,3CAED8,D3DFFA,BBCFED,34488E" },
+  { id:"D", hexes:"AEB4F2,858EDD,2F54AF,182A84,B843C5,AC7BDE,8854B3,E2D3FF,D5B9F8,361851,B9BAE1,DE9AD4,B90095,8B279B,2F1F90,E3E1EE,C4D4F6,A45EC7,D8C3D7,9C32B2,9A009B,333A95,EBDAFC,7786E5,494FC7,DFC2F8" },
+  { id:"E", hexes:"FDD3CC,FEC0DF,FFB7E7,E8649E,F551A2,F13D74,C63478,FFDBE9,E970CC,D33793,FCDDD2,F78FC3,B5006D,FFD1BA,F8C7C9,FFF3EB,FFE2EA,FFC7DB,FEBAD5,D8C7D1,BD9DA1,B785A1,937A8D,E1BCE8" },
+  { id:"F", hexes:"FD957B,FC3D46,F74941,FC283C,E7002F,943630,971937,BC0028,E2677A,8A4526,5A2121,FD4E6A,F35744,FFA9AD,D30022,FEC2A6,E69C79,D37C46,C1444A,CD9391,F7B4C6,FDC0D0,F67E66,E698AA,E54B4F" },
+  { id:"G", hexes:"FFE2CE,FFC4AA,F4C3A5,E1B383,EDB045,E99C17,9D5B3E,753832,E6B483,D98C39,E0C593,FFC890,B7714A,8D614C,FCF9E0,F2D9BA,78524B,FFE4CC,E07935,A94023,B88558" },
+  { id:"H", hexes:"FDFBFF,FEFFFF,B6B1BA,89858C,48464E,2F2B2F,000000,E7D6DB,EDEDED,EEE9EA,CECDD5,FFF5ED,F5ECD2,CFD7D3,98A6A8,1D1414,F1EDED,FFFDF0,F6EFE2,949FA3,FFFBE1,CACAD4,9A9D94" },
+  { id:"M", hexes:"BCC6B8,8AA386,697D80,E3D2BC,D0CCAA,B0A782,B4A497,B38281,A58767,C5B2BC,9F7594,644749,D19066,C77362,757D78" }
+];
+
+/** Mard 221 色色卡（由 BEAD_SERIES 展开成 `[{id, s, hex}]`；下标 = 色卡下标）。 */
+const BEAD_PALETTE = (function(){
+  const out = [];
+  for (let i = 0; i < BEAD_SERIES.length; i++){
+    const se = BEAD_SERIES[i];
+    const list = se.hexes.split(",");
+    for (let k = 0; k < list.length; k++){
+      out.push({ id: se.id + (k + 1), s: se.id, hex: list[k] });
+    }
+  }
+  return out;
+})();
+
+/**
+ * 常用拼豆板（**按「豆位格数」**）。
+ * ⚠️ **只说「能摆多少格」，不说物理尺寸**：板孔距跟珠径配套，不同品牌/系列不一定通用。
+ * ⚠️ 板型**只决定「图纸最大能有多大」**，不决定成品厘米数（成品 = 格数 × 珠径，珠径用户自己知道）。
+ */
+const BEAD_BOARDS = [
+  { id:"b14", cols:14, rows:14 },
+  { id:"b15", cols:15, rows:15 },
+  { id:"b29", cols:29, rows:29 },
+  { id:"b56", cols:56, rows:56 },
+  { id:"b57", cols:57, rows:57 }
+];
+
+/** 每个豆位用多少个「缩放后像素」做平均（采样块边长）。 */
+const BEAD_SAMPLE_BLOCK = 8;
+
+/**
+ * 色数收敛的**合并色差上限**（ΔE76）。
+ * ⚠️ **阈值有出处**：色差经验值「ΔE ≈ 3 几乎看不出差别，> 10 已是明显不同的颜色」
+ *   → 上限取 10：**只合并肉眼分不出的两种色**。
+ * ⚠️ **合并不了就如实报告**（宁可色数超限，也不硬把两种明显不同的颜色并成一个）。
+ */
+const BEAD_MERGE_DELTA = 10;
+
+/** 默认用色上限（经验：小件 6–12 色、掌大小摆件 10–20 色；> 30 色拼的时候容易看错格）。 */
+const BEAD_DEFAULT_MAX_COLORS = 20;
+
+/** 用色上限的合法区间（页面输入框按这个范围校验）。 */
+const BEAD_MIN_COLORS = 4;
+const BEAD_MAX_COLORS = 60;
+
+/**
+ * 把「用色上限」归一化到合法区间（**判据在 L1 —— 页面不得自己写死另一套区间**）。
+ * - **未填 / 非数字 / 0** → **回落到默认**（⚠️ `0` = 输入框被清空；
+ *   若按 0 色跑 → L1 只能夹到 1 色 → **整张图塌成一个色** = 界面说谎）；
+ * - 低于下限 → 抬到下限；高于上限 → 压到上限。
+ * @param {?number|string} v 用户输入
+ * @returns {number} 合法区间内的用色上限
+ */
+function beadColorLimit(v){
+  const n = (v == null || v === "") ? NaN : Number(v);
+  if (!isFinite(n) || n < 1) return BEAD_DEFAULT_MAX_COLORS;
+  return Math.min(BEAD_MAX_COLORS, Math.max(BEAD_MIN_COLORS, Math.floor(n)));
+}
+
+/** `#RRGGBB` → `[r, g, b]`；非法返回 null。 */
+function hexToRgb(hex){
+  if (typeof hex !== "string") return null;
+  const h = hex.replace(/^#/, "");
+  if (!/^[0-9A-Fa-f]{6}$/.test(h)) return null;
+  return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
+}
+
+/** sRGB(0–255) → CIE L\*a\*b\*（D65 白点，标准换算；用 Math.pow(1/3) 而非 cbrt → 兼容旧基础库）。 */
+function rgbToLab(r, g, b){
+  const f = function(v){
+    v = v / 255;
+    return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+  };
+  const R = f(r), G = f(g), B = f(b);
+  let x = (R * 0.4124 + G * 0.3576 + B * 0.1805) / 0.95047;
+  let y = (R * 0.2126 + G * 0.7152 + B * 0.0722) / 1.0;
+  let z = (R * 0.0193 + G * 0.1192 + B * 0.9505) / 1.08883;
+  const g2 = function(t){ return t > 0.008856 ? Math.pow(t, 1 / 3) : (7.787 * t) + (16 / 116); };
+  x = g2(x); y = g2(y); z = g2(z);
+  return [116 * y - 16, 500 * (x - y), 200 * (y - z)];
+}
+
+/** 色卡的 Lab 坐标（**只算一次** → 匹配时省掉 221 次 rgbToLab）。 */
+const BEAD_LAB = (function(){
+  const out = [];
+  for (let i = 0; i < BEAD_PALETTE.length; i++){
+    const c = hexToRgb(BEAD_PALETTE[i].hex);
+    out.push(c ? rgbToLab(c[0], c[1], c[2]) : [0, 0, 0]);
+  }
+  return out;
+})();
+
+/**
+ * 图纸格数：把源图 **cover** 到板型上限（**长边 = maxSide**，短边按比例）→
+ * **保证图纸一定装得进一块板**（长宽可以不等 → 成品是长方形，不是方的）。
+ * @param {number} srcW @param {number} srcH 源图尺寸
+ * @param {number} maxSide 板型上限（豆位格数）
+ * @returns {?{cols:number, rows:number}} 非法输入返回 null
+ */
+function beadGridSize(srcW, srcH, maxSide){
+  const w = Number(srcW), h = Number(srcH), m = Number(maxSide);
+  if (!isFinite(w) || !isFinite(h) || w <= 0 || h <= 0) return null;
+  if (!isFinite(m) || m < 1) return null;
+  const mi = Math.max(1, Math.floor(m));
+  if (w >= h) return { cols: mi, rows: Math.max(1, Math.round(mi * h / w)) };
+  return { cols: Math.max(1, Math.round(mi * w / h)), rows: mi };
+}
+
+/**
+ * 找最接近的 Mard 色号（**Lab ΔE76**）。
+ * @returns {number} 色卡下标；非法输入返回 -1
+ */
+function nearestBead(r, g, b){
+  const R = Number(r), G = Number(g), B = Number(b);
+  if (!isFinite(R) || !isFinite(G) || !isFinite(B)) return -1;
+  const L = rgbToLab(R, G, B);
+  let best = -1, bd = Infinity;
+  for (let i = 0; i < BEAD_LAB.length; i++){
+    const p = BEAD_LAB[i];
+    const dl = L[0] - p[0], da = L[1] - p[1], db = L[2] - p[2];
+    const d = dl * dl + da * da + db * db;
+    if (d < bd){ bd = d; best = i; }
+  }
+  return best;
+}
+
+/** 两个色号之间的 **ΔE76**（色差；越小越像；同色 = 0）。 */
+function beadDelta(i, j){
+  if (i === j) return 0;
+  const a = BEAD_LAB[i], b = BEAD_LAB[j];
+  if (!a || !b) return Infinity;
+  const dl = a[0] - b[0], da = a[1] - b[1], db = a[2] - b[2];
+  return Math.sqrt(dl * dl + da * da + db * db);
+}
+
+/**
+ * 生成拼豆图纸。
+ * ⚠️ **入参 data 必须是「已按网格缩放」的像素**（尺寸 = cols×block × rows×block）——
+ *   页面负责先用画布缩放（r42 教训：原图动辄千万像素 → 直接逐像素处理会卡住界面）。
+ * @param {Uint8ClampedArray} data RGBA（行优先）
+ * @param {number} w @param {number} h 缩放后像素尺寸
+ * @param {{cols:number, rows:number, block?:number, maxColors?:number, mergeDelta?:number}} o
+ * @returns {?{cols:number, rows:number, block:number, cells:number[], legend:object[],
+ *                total:number, colorCount:number, merged:number, excess:number}}
+ *          `excess` = 超出用色上限**且色差太大合并不了**的色数（如实上报，不假装成功）
+ */
+function beadPattern(data, w, h, o){
+  if (!data || !w || !h || !o) return null;
+  const cols = Math.floor(Number(o.cols)), rows = Math.floor(Number(o.rows));
+  if (!isFinite(cols) || !isFinite(rows) || cols < 1 || rows < 1) return null;
+  const block = (o.block == null) ? BEAD_SAMPLE_BLOCK : Math.floor(Number(o.block));
+  if (!isFinite(block) || block < 1) return null;
+  if (w < cols * block || h < rows * block) return null;
+  const limit = Math.max(1, Math.floor((o.maxColors == null) ? BEAD_DEFAULT_MAX_COLORS : Number(o.maxColors)));
+  const mergeDelta = (o.mergeDelta == null) ? BEAD_MERGE_DELTA : Number(o.mergeDelta);
+
+  // —— ① 每格取「块内平均色」→ 匹配到最近色号 ——
+  const cells = new Array(cols * rows);
+  for (let cy = 0; cy < rows; cy++){
+    for (let cx = 0; cx < cols; cx++){
+      let sr = 0, sg = 0, sb = 0, n = 0;
+      for (let by = 0; by < block; by++){
+        const y = cy * block + by;
+        if (y >= h) break;
+        for (let bx = 0; bx < block; bx++){
+          const x = cx * block + bx;
+          if (x >= w) break;
+          const p = (y * w + x) * 4;
+          sr += data[p]; sg += data[p + 1]; sb += data[p + 2]; n++;
+        }
+      }
+      cells[cy * cols + cx] = n ? nearestBead(sr / n, sg / n, sb / n) : -1;
+    }
+  }
+
+  // —— ② 色数收敛：把「用量最少且色差够近」的色号并进它最近的色 ——
+  const counts = {};
+  for (let i = 0; i < cells.length; i++){
+    const c = cells[i];
+    if (c < 0) continue;
+    counts[c] = (counts[c] || 0) + 1;
+  }
+  let merged = 0, guard = 0;
+  while (Object.keys(counts).length > limit && guard++ < 400){
+    const used = Object.keys(counts).map(Number).filter(function(i){ return counts[i] > 0; });
+    if (used.length <= limit) break;
+    used.sort(function(a, b){ return (counts[a] - counts[b]) || (a - b); });   // 用量少的优先
+    let did = false;
+    for (let k = 0; k < used.length; k++){
+      const a = used[k];
+      let tgt = -1, bd = Infinity;
+      for (let j = 0; j < used.length; j++){
+        if (used[j] === a) continue;
+        const d = beadDelta(a, used[j]);
+        if (d < bd){ bd = d; tgt = used[j]; }
+      }
+      // ⚠️ **色差太大就不合**（ΔE > 上限 = 肉眼明显不同 → 并了就骗人）
+      if (tgt >= 0 && bd <= mergeDelta){
+        for (let i = 0; i < cells.length; i++){ if (cells[i] === a) cells[i] = tgt; }
+        counts[tgt] += counts[a];
+        delete counts[a];
+        merged++;
+        did = true;
+        break;
+      }
+    }
+    if (!did) break;   // 合并不了 → 如实上报 excess，**不硬合**
+  }
+
+  // —— ③ 图例（用量降序；同用量按色卡下标升序 → **同一张图两次生成顺序一致**）——
+  const legend = Object.keys(counts).map(Number).map(function(i){
+    return { i: i, id: BEAD_PALETTE[i].id, s: BEAD_PALETTE[i].s,
+             hex: BEAD_PALETTE[i].hex, count: counts[i] };
+  });
+  legend.sort(function(x, y){ return (y.count - x.count) || (x.i - y.i); });
+  let total = 0;
+  for (let i = 0; i < legend.length; i++){ total += legend[i].count; }
+
+  return {
+    cols: cols,
+    rows: rows,
+    block: block,
+    cells: cells,
+    legend: legend,
+    total: total,
+    colorCount: legend.length,
+    merged: merged,
+    excess: Math.max(0, legend.length - limit)
+  };
+}
+
 return {
   CATS: CATS,
   KIT_ITEMS: KIT_ITEMS,
@@ -860,6 +1134,21 @@ return {
   coverRect: coverRect,
   layoutPhotoSheet: layoutPhotoSheet,
   photoSheetPlan: photoSheetPlan,
+  BEAD_SERIES: BEAD_SERIES,
+  BEAD_PALETTE: BEAD_PALETTE,
+  BEAD_BOARDS: BEAD_BOARDS,
+  BEAD_SAMPLE_BLOCK: BEAD_SAMPLE_BLOCK,
+  BEAD_MERGE_DELTA: BEAD_MERGE_DELTA,
+  BEAD_DEFAULT_MAX_COLORS: BEAD_DEFAULT_MAX_COLORS,
+  BEAD_MIN_COLORS: BEAD_MIN_COLORS,
+  BEAD_MAX_COLORS: BEAD_MAX_COLORS,
+  beadColorLimit: beadColorLimit,
+  hexToRgb: hexToRgb,
+  rgbToLab: rgbToLab,
+  beadGridSize: beadGridSize,
+  nearestBead: nearestBead,
+  beadDelta: beadDelta,
+  beadPattern: beadPattern,
   OUTPUT_FORMATS: OUTPUT_FORMATS,
   isOutputFormat: isOutputFormat
   };

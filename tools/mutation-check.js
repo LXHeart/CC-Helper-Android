@@ -3036,9 +3036,14 @@ const MUTATIONS = [
     to:   "          min: 1, max: 50, rate: 30   // 变异：写死另一套边界数"
   },
   /* ---------- r42 · 二期第二批（证件照族） ----------
-   * ⚠️ **为什么这批必须有**：证件照族的判据（像素换算 / 裁切 / 替换 / 排版）全在 L1，
-   *   而**变异闸不跑 `node --test`** → 只有 L1 单测能抓的缺陷它一条都抓不到
-   *   → **关键公式 / 边界必须在自检或第四闸里也有断言** → 下面每条都写了「谁会抓到它」。 */
+   * ⚠️ **为什么这批必须有**：证件照族的判据（像素换算 / 裁切 / 替换 / 排版）全在 L1 →
+   *   **关键公式 / 边界要在自检或第四闸里也有一份**，不能只活在单测里。
+   *   ⚠️ **口径要说准（2026-10-25 更正）**：变异闸对**打到小程序端 / PRD / 文档数字类文件**的变异
+   *   会跑**第四闸**，而**第四闸里有一条断言会跑 `node --test miniprogram/tests/`**（minicheck.js 第 325 行）
+   *   → L1 单测对**这类**变异**有效**；
+   *   但对**只打到原型侧**（`prototype/**`、非 PRD 的 `docs/**`）的变异**只跑自检**
+   *   → **跑不到 L1 单测** → 只活在单测里的判据对那类变异**无效**。
+   *   → 所以下面每条都写了「谁会抓到它」，且尽量落在**自检或第四闸**能验到的地方。 */
   {
     id: "M380",
     desc: "证件照 mm→px **偷偷用 150dpi 冒充 300dpi** → 尺寸表算出的像素全错（25mm 变 148px）",
@@ -3138,6 +3143,202 @@ const MUTATIONS = [
     //   （恒真的假绿）→ 现在判据限定在 `.input` 规则内、且 `min-` 前缀不算数。
     from: "  flex:1; height:88rpx; text-align:right; font-size:30rpx; color:#1F2D26;",
     to:   "  flex:1; text-align:right; font-size:30rpx; color:#1F2D26;   // 变异：删掉热区声明（注释里还留着）"
+  },
+  /* ---------------- r43 · 二期第三批（拼豆图纸）---------------- */
+  {
+    id: "M392",
+    desc: "拼豆色卡**少一色**（A 系删掉最后一个 hex）→ 220 色 → 色卡与一手来源对不上",
+    file: "miniprogram/utils/kit.js",
+    // ⚠️ **归属核对**：自检 DoD 110①（色卡必须 221 条 + 各系色数 A26… + 校验和 1644299012）
+    from: "FFE395,F4F57D,E6C9B7,F7F8A2,FFD67D,FFC830",
+    to:   "FFE395,F4F57D,E6C9B7,F7F8A2,FFD67D"
+  },
+  {
+    id: "M393",
+    desc: "色卡里 A1 的 hex **转录错一个字符**（FAF4C8 → FAF4C9）→ 用户拼出来的浅黄对不上色卡",
+    file: "miniprogram/utils/kit.js",
+    // ⚠️ **归属核对**：自检 DoD 110①（FNV-1a 校验和 1644299012 + A1/H7/M15/C5/F15 抽查）
+    from: "FAF4C8,FFFFD5",
+    to:   "FAF4C9,FFFFD5"
+  },
+  {
+    id: "M394",
+    desc: "最近色匹配**退化成「永远返回第一个色」** → 整张图纸只有一个颜色",
+    file: "miniprogram/utils/kit.js",
+    // ⚠️ **归属核对**：自检 DoD 110⑩（221 个色必须各自匹配回自己）
+    from: "if (d < bd){ bd = d; best = i; }",
+    to:   "if (d < bd){ bd = d; best = 0; }   // 变异：永远返回第一个色"
+  },
+  {
+    id: "M395",
+    desc: "色差**退化成只比亮度分量**（ΔE76 → |ΔL|）→ 亮度几乎相同的红与绿被当成同一个色",
+    file: "miniprogram/utils/kit.js",
+    // ⚠️ **归属核对**：自检 DoD 110⑫（B8 绿 / F2 红：|ΔL| ≈ 0.11 但 ΔE 必须 > 50）
+    from: "return Math.sqrt(dl * dl + da * da + db * db);",
+    to:   "return Math.abs(dl);   // 变异：只比亮度"
+  },
+  {
+    id: "M396",
+    desc: "用色收敛的合并上限**放宽到 200** → 明显不同的两种色被硬并成一种 → 拼出来颜色不对",
+    file: "miniprogram/utils/kit.js",
+    // ⚠️ **归属核对**：自检 DoD 110⑫（A1 浅黄 / H7 黑 + 上限 1 → 必须 excess=1，不许硬并）
+    from: "const BEAD_MERGE_DELTA = 10;",
+    to:   "const BEAD_MERGE_DELTA = 200;   // 变异：放宽到什么都并"
+  },
+  {
+    id: "M397",
+    desc: "用色超限且合并不了时**不上报 excess** → 界面说「共 8 色」而实际要 30 色 = 界面说谎",
+    file: "miniprogram/utils/kit.js",
+    // ⚠️ **归属核对**：自检 DoD 110⑫（excess 必须为 1）
+    from: "excess: Math.max(0, legend.length - limit)",
+    to:   "excess: 0   // 变异：超限也不说"
+  },
+  {
+    id: "M398",
+    desc: "图纸短边格数**用 floor 代替 round** → 1000×500 的图从 15 格变成 14 格 → 图纸比例不对",
+    file: "miniprogram/utils/kit.js",
+    // ⚠️ **归属核对**：自检 DoD 110⑩（1000×500@29 → {cols:29, rows:15}）
+    from: "if (w >= h) return { cols: mi, rows: Math.max(1, Math.round(mi * h / w)) };",
+    to:   "if (w >= h) return { cols: mi, rows: Math.max(1, Math.floor(mi * h / w)) };   // 变异：floor 代替 round"
+  },
+  {
+    id: "M399",
+    desc: "sRGB → Lab 的换算**退化成直接返回 RGB** → 算的不是色差 → 配色整体失真",
+    file: "miniprogram/utils/kit.js",
+    // ⚠️ **归属核对**：自检 DoD 110⑩（221 个色必须各自匹配回自己）
+    from: "return [116 * y - 16, 500 * (x - y), 200 * (y - z)];",
+    to:   "return [r, g, b];   // 变异：Lab 退化成原始 RGB"
+  },
+  {
+    id: "M400",
+    desc: "图例**同用量时的排序反了** → 同一张图两次生成的色号顺序不一致 → 用户对不上哪一行",
+    file: "miniprogram/utils/kit.js",
+    // ⚠️ **归属核对**：自检 DoD 110⑫（等用量时 A1 必须先于 H7）
+    from: "legend.sort(function(x, y){ return (y.count - x.count) || (x.i - y.i); });",
+    to:   "legend.sort(function(x, y){ return (y.count - x.count) || (y.i - x.i); });   // 变异：同用量按色卡下标降序"
+  },
+  {
+    id: "M401",
+    desc: "拼豆页**自带一份色卡表**（复制几个 hex 到页面）→ 与 L1 两套真相 → 色号迟早对不上",
+    file: "miniprogram/pages/kit/beads.js",
+    // ⚠️ **归属核对**：第四闸 DoD 110③（页面不得自带色卡表）
+    from: "const PREVIEW_MAX_W = 320;",
+    to:   "const PREVIEW_MAX_W = 320;\n/** 变异：页面自带一份色卡表 */\nconst PAGE_PALETTE = [\"FAF4C8\", \"FFFFD5\"];"
+  },
+  {
+    id: "M402",
+    desc: "拼豆页**不按采样块缩放**（block 写死 1）→ 原图千万像素逐像素处理 → 界面卡死",
+    file: "miniprogram/pages/kit/beads.js",
+    // ⚠️ **归属核对**：第四闸 DoD 110④（必须用 L1 的 BEAD_SAMPLE_BLOCK 缩放）
+    from: "const block = kit.BEAD_SAMPLE_BLOCK;",
+    to:   "const block = 1;   // 变异：不按采样块缩放"
+  },
+  {
+    id: "M403",
+    desc: "拼豆页**不把 L1 的 excess 显示出来** → 超限也不说 = 界面说谎",
+    file: "miniprogram/pages/kit/beads.js",
+    // ⚠️ **归属核对**：第四闸 DoD 110⑤（判据是 `\\.excess\\b` —— 不能被属性名 excessText 顶替）
+    from: "excessText: pat.excess ? i18n.fmt(L.beads.excessText, { n: pat.excess }) : \"\",",
+    to:   "excessText: \"\",   // 变异：超限也不上报"
+  },
+  {
+    id: "M404",
+    desc: "拼豆页文案**不说清是哪一家的色号**（删掉 Mard）→ 用户拿 Perler 豆子照着 Mard 色号去买 → 买不到",
+    file: "miniprogram/i18n/index.js",
+    // ⚠️ **归属核对**：自检 DoD 110② + 第四闸 DoD 110⑥（brandNote 必须含 Mard）
+    from: "brandNote: \"色号是 Mard 的（A~M 九系共 221 色）。Perler / Hama 是另一套色号，别照着这个买。\",",
+    to:   "brandNote: \"色号共 221 色。Perler / Hama 是另一套色号，别照着这个买。\","
+  },
+  {
+    id: "M405",
+    desc: "拼豆页文案**不写明配色用的是 ΔE76** → 用户不知道拿到的是什么（ΔE76 与 CIEDE2000 会选到不同色号）",
+    file: "miniprogram/i18n/index.js",
+    // ⚠️ **归属核对**：自检 DoD 110⑦ + 第四闸 DoD 110⑦（deltaNote 必须含 ΔE76）
+    from: "deltaNote: \"配色按 Lab ΔE76 取最近色（不是 CIEDE2000）—— 两种算法会选到不同色号。\",",
+    to:   "deltaNote: \"配色按最近色取（不是 CIEDE2000）—— 两种算法会选到不同色号。\","
+  },
+  {
+    id: "M406",
+    desc: "拼豆页文案**报出成品物理尺寸**（14.5cm）→ 珠径归属各来源说法不一 → 尺寸可能直接是错的",
+    file: "miniprogram/i18n/index.js",
+    // ⚠️ **归属核对**：自检 DoD 110③ + 第四闸 DoD 110⑧（不得出现毫米/厘米/mm/cm）
+    from: "sizeText: \"图纸 {cols} × {rows} 格 · 共 {total} 颗\",",
+    to:   "sizeText: \"图纸 {cols} × {rows} 格 · 共 {total} 颗（约 14.5cm）\","
+  },
+  {
+    id: "M407",
+    desc: "拼豆目录项的 **mode 指错**（pattern → preview）→ 目录项与页面行为对不上",
+    file: "miniprogram/utils/kit.js",
+    // ⚠️ **归属核对**：自检 DoD 110⑨ + 第四闸 DoD 110①（mode 必须是 pattern）
+    from: "{ id:\"beads\",     cat:\"image\",   route:\"beads\",   mode:\"pattern\",   status:\"live\" },",
+    to:   "{ id:\"beads\",     cat:\"image\",   route:\"beads\",   mode:\"preview\",   status:\"live\" },   // 变异：mode 指错"
+  },
+  {
+    id: "M408",
+    desc: "拼豆页**不用 L1 的色卡**（自己造一个色号对象）→ 色号与色卡对不上 = 界面说谎",
+    file: "miniprogram/pages/kit/beads.js",
+    // ⚠️ **归属核对**：自检 DoD 110④ + 第四闸 DoD 110②（页面必须走 kit.BEAD_PALETTE）
+    //   ⚠️ **两处都要改**（预览图例 + 导出图例）→ 用 `all: true` 一次替换两处。
+    all: true,
+    from: "const p = kit.BEAD_PALETTE[idx];",
+    to:   "const p = { id:\"X\", s:\"X\", hex:\"#FFFFFF\" };   // 变异：页面自建色号"
+  },
+  {
+    id: "M409",
+    desc: "拼豆页 WXML **删掉导出按钮的 bindtap** → 按钮点了没反应（JS 里的 onSave 还在 → 旧判据照样绿）",
+    file: "miniprogram/pages/kit/beads.wxml",
+    // ⚠️ **归属核对**：第四闸 DoD 110⑩（WXML 里必须有 onSave —— 不能只看 JS）
+    from: "<view class=\"btn-primary\" bindtap=\"onSave\">{{L.beads.save}}</view>",
+    to:   "<view class=\"btn-primary\">{{L.beads.save}}</view>   <!-- 变异：删掉 bindtap -->"
+  },
+  {
+    id: "M410",
+    desc: "拼豆页输入框**删掉热区声明**（height:88rpx）→ 渲染只有 ≈29px → 点不中",
+    file: "miniprogram/pages/kit/beads.wxss",
+    // ⚠️ **归属核对**：第四闸 DoD 110⑪（`.input` 规则内必须显式声明 height:88rpx）
+    from: "  flex:1; height:88rpx; text-align:right; font-size:30rpx; color:#1F2D26;",
+    to:   "  flex:1; text-align:right; font-size:30rpx; color:#1F2D26;   /* 变异：删掉热区声明 */"
+  },
+  {
+    id: "M411",
+    desc: "拼豆页**引入识别/模型模块**（ai.js）→ 破坏「零后端零模型」铁律",
+    file: "miniprogram/pages/kit/beads.js",
+    // ⚠️ **归属核对**：第四闸 DoD 110⑬（不得引入 ai.js）
+    from: "const kitimg = require(\"../../utils/kit-img.js\");",
+    to:   "const kitimg = require(\"../../utils/kit-img.js\");\nconst ai = require(\"../../utils/ai.js\");   // 变异：引入模型依赖"
+  },
+  {
+    id: "M412",
+    desc: "app.json **删掉拼豆页路由** → 目录项点进去就是「页面不存在」",
+    file: "miniprogram/app.json",
+    // ⚠️ **归属核对**：自检 DoD 110⑨ + 第四闸 DoD 110⑫（A1 也会红）
+    from: "    \"pages/kit/beads\"\n",
+    to:   ""
+  },
+  {
+    id: "M413",
+    desc: "拼豆页文案**少一个色系名**（大地色没了）→ 那一系的色块没有名字 → 界面缺一块",
+    file: "miniprogram/i18n/index.js",
+    // ⚠️ **归属核对**：自检 DoD 110⑧ + 第四闸 DoD 110⑨（9 个色系名必须给全）
+    from: "        F: \"红\", G: \"棕肤\", H: \"黑白\", M: \"大地\"",
+    to:   "        F: \"红\", G: \"棕肤\", H: \"黑白\""
+  },
+  {
+    id: "M414",
+    desc: "拼豆页**自己写死用色上限区间**（不用 L1 的 beadColorLimit）→ 两套真相；且清空输入按 0 色跑 → 整张图塌成 1 色",
+    file: "miniprogram/pages/kit/beads.js",
+    // ⚠️ **归属核对**：自检 DoD 110⑬ + 第四闸 DoD 110⑭（页面必须走 kit.beadColorLimit，
+    //   且不得自己出现 BEAD_MIN_COLORS / BEAD_MAX_COLORS）
+    from: "    const limit = kit.beadColorLimit(this.data.maxColors);",
+    to:   "    const limit = Math.min(60, Math.max(4, Number(this.data.maxColors) || 20));   // 变异：页面自己写死区间"
+  },
+  {
+    id: "M415",
+    desc: "用色上限归一化**不把 0 当作「清空输入」**（不回落默认）→ 清空后按 4 色跑（而不是默认 20 色）= 界面说的和跑的不是一回事",
+    file: "miniprogram/utils/kit.js",
+    // ⚠️ **归属核对**：自检 DoD 110⑬（beadColorLimit(0) 必须等于默认上限）+ L1 单测
+    from: "  if (!isFinite(n) || n < 1) return BEAD_DEFAULT_MAX_COLORS;",
+    to:   "  if (!isFinite(n)) return BEAD_DEFAULT_MAX_COLORS;   // 变异：0 不回落默认"
   }
 ];
 

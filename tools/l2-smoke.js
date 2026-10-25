@@ -474,7 +474,8 @@ function assertEq(actual, expected, what){
         ["/pages/kit/calc", ".res"],
         ["/pages/kit/img", ".empty"],
         ["/pages/kit/collage", ".empty"],
-        ["/pages/kit/photo", ".empty"]
+        ["/pages/kit/photo", ".empty"],
+        ["/pages/kit/beads", ".empty"]
       ];
       for (const [route, sel] of routes){
         const page = await mp.reLaunch(route);

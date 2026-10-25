@@ -177,7 +177,7 @@ console.log("仓库根     " + ROOT + "\n");
 
 console.log("【A1 骨架齐全】");
 
-check("app.json 存在，且 pages 数组逐条等于 PRD §4.1 的 12 条路由（顺序按导航层级）", () => {
+check("app.json 存在，且 pages 数组逐条等于 PRD §4.1 的 13 条路由（顺序按导航层级）", () => {
   assert(exists("miniprogram/app.json"), "缺少 miniprogram/app.json");
   const app = JSON.parse(read("miniprogram/app.json"));
   const expected = [
@@ -193,7 +193,8 @@ check("app.json 存在，且 pages 数组逐条等于 PRD §4.1 的 12 条路由
     "pages/kit/calc",        // P9 百宝箱 · 计算
     "pages/kit/img",         // P10 百宝箱 · 图片
     "pages/kit/collage",     // P11 百宝箱 · 拼图
-    "pages/kit/photo"        // P12 百宝箱 · 证件照（r42 新增）
+    "pages/kit/photo",       // P12 百宝箱 · 证件照（r42 新增）
+    "pages/kit/beads"        // P13 百宝箱 · 拼豆（r43 新增）
   ];
   assert(Array.isArray(app.pages), "app.json 缺 pages 数组");
   assert(app.pages.length === expected.length,
@@ -218,7 +219,7 @@ check("app.json 的路由必须与 PRD §4.1 的表格逐条一致（文档 ↔ 
     const m = line.match(/^\|\s*\*{0,2}P\d+\*{0,2}\s*\|[^|]*\|\s*`([^`]+)`/);
     if (m) routes.push(m[1]);
   }
-  assert(routes.length === 12, "PRD §4.1 解析到 " + routes.length + " 条路由（应 12 条）");
+  assert(routes.length === 13, "PRD §4.1 解析到 " + routes.length + " 条路由（应 13 条）");
   const app = JSON.parse(read("miniprogram/app.json"));
   for (let i = 0; i < routes.length; i++){
     // ⚠️ **PRD 的路由带前导 `/`，app.json 的不带** → 比较时统一去掉前导斜杠
@@ -3631,7 +3632,7 @@ check("语音回填：**只填空字段**不覆盖手填内容；组合期限**�
   } finally { am.dispose(); }
 });
 
-check("WXML 里的每个 `{{L.xxx}}` 必须存在于**该页面的 L 命名空间**（一次覆盖 12 个页面）", () => {
+check("WXML 里的每个 `{{L.xxx}}` 必须存在于**该页面的 L 命名空间**（一次覆盖 14 个页面）", () => {
   // ⚠️ **为什么必须是「按页面命名空间」判**，而不是「键在任意命名空间里存在」（2026-10-23 · 批次㉖）：
   //   旧口径是 `NS.some(ns => keys.has(ns + "." + key))` → **只看键在不在**，
   //   **不看这个页面用的是哪个 ns** → 详情页用 `{{L.demoBadge}}`，而 `demoBadge` 只在 **home** ns 里
@@ -3648,7 +3649,11 @@ check("WXML 里的每个 `{{L.xxx}}` 必须存在于**该页面的 L 命名空�
     ["pages/kit/index.js", "kit"], ["pages/kit/calc.js", "kit"],
     ["pages/kit/img.js", "kit"], ["pages/kit/collage.js", "kit"],
     // —— 百宝箱第 5 页（r42 · 证件照族）——
-    ["pages/kit/photo.js", "kit"]
+    ["pages/kit/photo.js", "kit"],
+    // —— 百宝箱第 6 页（r43 · 拼豆族）—— ⚠️ **必须列进来**：
+    //   这一页的文案键是**两层**（`L.beads.pickOne`）→ 不列 → 两层扫描**扫不到它**
+    //   → 键名写错时**没有任何断言会报错** → 那一处**渲染成空白**（同 ② 的 r41 教训）。
+    ["pages/kit/beads.js", "kit"]
   ];
   const bad = [];
   let checked = 0;
@@ -5263,8 +5268,8 @@ check("r39 · 百宝箱：目录项与工具注册表分离 + 不可设为默认
   const toolIds = core.TOOLS.map(function(t){ return t.id; });
   assert(toolIds.indexOf("kit") < 0,
     "百宝箱不得进 core.TOOLS（A2 钉死 core.js 是 prototype/core.js 的逐字节副本）→ 工具箱页只能合并渲染一张卡；实得：" + toolIds.join(","));
-  assert(kit.KIT_ITEMS.length === 14,
-    "目录项应为 14 个（v1.0 的 10 个 + 二期第一批 2 个，见 DoD 108 + 二期第二批 2 个，见 DoD 109），实得 " + kit.KIT_ITEMS.length);
+  assert(kit.KIT_ITEMS.length === 15,
+    "目录项应为 15 个（v1.0 的 10 个 + 二期第一批 2 个，见 DoD 108 + 二期第二批 2 个，见 DoD 109 + 二期第三批 1 个，见 DoD 110），实得 " + kit.KIT_ITEMS.length);
   for (const it of kit.KIT_ITEMS){
     assert(toolIds.indexOf(it.id) < 0,
       "目录项「" + it.id + "」不得进 core.TOOLS（会多出一张点了没反应的死卡片）");
@@ -5430,7 +5435,7 @@ check("r42 · 二期第二批（证件照族）：页面两个 mode 真的接上
   //   `return` 之后**解码根本没跑** → 用户选完图看到**一片空白**（第二次选才正常）。
   //   ⚠️ **三张图片页同构**（img / collage / photo）→ 一条断言一起守。
   for (const f of ["miniprogram/pages/kit/img.js", "miniprogram/pages/kit/collage.js",
-                   "miniprogram/pages/kit/photo.js"]){
+                   "miniprogram/pages/kit/photo.js", "miniprogram/pages/kit/beads.js"]){
     // ⚠️ **必须先剥注释** —— 修复说明的注释里**写着旧写法**（r42 实测：直接扫会把注释当成代码 → 假红）
     const src = stripComments(read(f));
     assert(!/if\s*\(\s*!this\.canvas\s*\)\s*\{\s*this\.initCanvas\(\s*\)\s*;\s*return\s*;\s*\}/.test(src),
@@ -5438,6 +5443,107 @@ check("r42 · 二期第二批（证件照族）：页面两个 mode 真的接上
     assert(/initCanvas\s*\(\s*function\s*\(/.test(src),
       f + " 必须把解码放进 initCanvas 的回调里（画布就绪后再解码），不能 initCanvas 完就返回");
   }
+});
+
+/* =====================================================================================
+ * 【DoD 110】二期第三批（拼豆图纸）：色号真实 / 说清品牌 / 不编尺寸 / 判据走 L1 / 如实上报（r43）
+ * -------------------------------------------------------------------------------------
+ * ⚠️ **为什么这些要单独守**：拼豆的失败模式**全是「看起来有了、其实没接上」**——
+ *   ① 目录项指向了 beads 页，但页面没接上 → 点进去是**空白页**；
+ *   ② 页面**自带一份色卡表**（复制 221 个 hex）→ 与 L1 迟早漂 → **色号对不上**；
+ *   ③ 页面**自己算 Lab / 自己匹配颜色** → 与 L1 两套真相；
+ *   ④ 页面**不缩放就逐像素处理原图** → 千万像素卡死界面；
+ *   ⑤ 用色超限且合并不了，却**不说** → 界面说谎（用户以为只要 8 色，结果 30 色）。
+ * ===================================================================================== */
+check("r43 · 二期第三批（拼豆图纸）：色号真实 / 说清品牌 / 判据走 L1 / 如实上报【DoD 110】", () => {
+  const kit = require(path.join(MINI, "utils", "kit.js"));
+  const i18n = require(path.join(MINI, "i18n", "index.js"));
+  const beadsJs = read("miniprogram/pages/kit/beads.js");
+  const beadsWxml = read("miniprogram/pages/kit/beads.wxml");
+  const beadsWxss = read("miniprogram/pages/kit/beads.wxss");
+  // ⚠️ **判「代码形态」一律剥注释后**（r42 实测：注释会满足「字符串出现过」→ 恒真的假绿）
+  const beadsCode = stripComments(beadsJs);
+
+  // ① 目录项真的挂在拼豆页上
+  const it = kit.findItem("beads");
+  assert(it && it.route === "beads",
+    "目录项「beads」必须挂在拼豆页（route=beads）");
+  assert(it && it.mode === "pattern" && it.status === "live",
+    "目录项「beads」应为 mode=pattern / status=live");
+  // ② **判据一律走 L1**（页面自己写一份 = 两套真相）
+  for (const fn of ["beadGridSize", "beadPattern", "BEAD_PALETTE", "BEAD_SAMPLE_BLOCK"]){
+    assert(new RegExp("kit\\." + fn).test(beadsCode),
+      "拼豆页的 " + fn + " 必须走 L1（页面自己写一份 = 两套真相 → 迟早不一致）");
+  }
+  // ③ **页面不得自带色卡表 / 不得自带色差算法**（两处都是「复制一份」的典型）
+  assert(!/FAF4C8|FFFFD5|FE8B4C|01ACEB/.test(beadsCode),
+    "拼豆页**不得自带色卡表**（221 色在 L1；页面复制一份 = 色号迟早对不上）");
+  assert(!/rgbToLab|deltaE|CIEDE/i.test(beadsCode),
+    "拼豆页**不得自带色差算法**（Lab / ΔE 的计算在 L1；页面另算一份 = 配色迟早对不上）");
+  assert(!/25\.4/.test(beadsCode),
+    "拼豆页**不得自己写 mm→px 换算公式**（25.4 = 另一份真相）");
+  // ④ **必须先缩放到采样尺寸再逐像素处理**（r42 教训：原图千万像素 → 会卡住界面）
+  assert(/BEAD_SAMPLE_BLOCK/.test(beadsCode),
+    "拼豆页必须用 L1 的采样块常量缩放后再逐像素处理（不缩放 → 千万像素卡死界面）");
+  // ⑤ **合并不了必须如实上报**（不许假装成功）
+  //   ⚠️ **判据必须限定到「真的读了 L1 的 excess」**：用 `/excess/` 会被数据属性名
+  //   `excessText` 顶替（子串命中）→ 把整行上报逻辑删掉**照样绿**（恒真的假绿）。
+  //   → 用 `\.excess\b`：`.excessText` 里 "excess" 后面跟的是字母 T → **不算命中**。
+  assert(/\.excess\b/.test(beadsCode),
+    "拼豆页必须把「用色超限且合并不了」如实上报（excess → 界面说「还有 N 种没法并」）");
+  // ⑥ **必须说清是哪一家的色号**（拼豆色号跟品牌走）
+  const L = i18n.ns("kit");
+  assert(L.beads, "i18n 的 kit 命名空间缺少 beads（拼豆页的文案会整片空白）");
+  assert(/Mard/.test(L.beads.brandNote || ""),
+    "拼豆页必须说明「色号是 Mard 的」（不说清 → 用户拿 Perler 豆子照着 Mard 色号去买，买不到）");
+  // ⑦ **色差算法必须写明是哪一个**（ΔE76 ≠ CIEDE2000 → 会选到不同色号）
+  assert(/ΔE76/.test(L.beads.deltaNote || ""),
+    "拼豆页必须写明配色用的是 Lab ΔE76（两种算法会选到不同色号 → 写不清 = 用户不知道拿到的是什么）");
+  // ⑧ **不得报成品物理尺寸**（珠径三档且归属说法不一 → 只报格数与颗数）
+  const flat = [];
+  (function walk(v){
+    if (typeof v === "string"){ flat.push(v); return; }
+    if (v && typeof v === "object"){ for (const k of Object.keys(v)){ walk(v[k]); } }
+  })(L.beads);
+  const mm = flat.filter(function(s){ return /毫米|厘米|\d\s*mm|\d\s*cm/i.test(s); });
+  assert(mm.length === 0,
+    "拼豆页**不得报成品物理尺寸**（只报格数与颗数），实得含尺寸的文案：" + JSON.stringify(mm));
+  // ⑨ **色系名必须给全**（9 个；221 个色名不进字典 → 界面显示色号 + 色块）
+  for (const s of ["A", "B", "C", "D", "E", "F", "G", "H", "M"]){
+    assert(L.beads.series && L.beads.series[s],
+      "kit.beads.series." + s + " 缺失（色系名会渲染成空白）");
+  }
+  // ⑩ **WXML 必须真的接上**：画布 + 板型选择 + 图例 + 导出
+  //   ⚠️ **必须在 WXML 里出现**（不能「WXML 或 JS 里有就算」）——
+  //   JS 里保留着 `onSave` 方法、WXML 里把 `bindtap="onSave"` 删掉 →
+  //   按钮**点了没反应**（半残页面），而旧的 `||` 判据照样绿（恒真的假绿）。
+  for (const id of ["cv", "onBoard", "onMaxColors", "onRun", "onSave", "legend"]){
+    assert(beadsWxml.indexOf(id) >= 0,
+      "拼豆页的 WXML 必须真的接上「" + id + "」（WXML 里找不到 → 点进去是半残页面）");
+  }
+  // ⑪ **WXSS：输入框热区 + 禁 gap: + 禁 overflow:auto**
+  const wxssCode = stripComments(beadsWxss);
+  const inputRule = (wxssCode.match(/\.input\s*\{[^}]*\}/) || [""])[0];
+  assert(/(?:^|[;{\s])height:88rpx/.test(inputRule),
+    "拼豆页的 .input 必须显式声明 height:88rpx（PRD DoD 39 热区 ≥44px；min-height 不算）");
+  assert(!/gap:/.test(wxssCode),
+    "拼豆页的 WXSS 不得出现 gap:（H5 专属写法，小程序不认）");
+  assert(!/overflow\s*:\s*auto/.test(wxssCode),
+    "小程序端不得写 overflow:auto（PRD §14.4）");
+  // ⑫ 路由表必须有这一页（PRD §4.1 与 app.json 由 A1 逐条对账）
+  const app = JSON.parse(read("miniprogram/app.json"));
+  assert(app.pages.indexOf("pages/kit/beads") >= 0,
+    "app.json 里必须有 pages/kit/beads（缺了 → 目录项点进去就是「页面不存在」）");
+  // ⑬ **不得引入抠图 / 模型依赖**
+  assert(!/ai\.js/.test(beadsCode),
+    "拼豆页不得引入识别/模型模块（与零后端铁律 DoD 97 冲突）");
+  // ⑭ **用色上限必须走 L1 的归一化判据**（页面自己夹 = 两套真相）
+  //   ⚠️ **为什么这条重要**：输入框被清空 → `Number("")` = 0 → 若按 0 色跑 →
+  //   L1 只能夹到 1 色 → **整张图塌成一个色**（界面说谎）；越界值也必须按区间处理。
+  assert(/kit\.beadColorLimit\(/.test(beadsCode),
+    "拼豆页的用色上限必须走 L1 的 beadColorLimit（页面自己夹 = 两套真相；清空输入按 0 色跑 → 整张图塌成 1 色）");
+  assert(!/BEAD_(MIN|MAX)_COLORS/.test(beadsCode),
+    "拼豆页**不得自己写用色上限的区间**（4 / 60 与归一化都在 L1 的 beadColorLimit 里）");
 });
 
 check("r31 · 文档里的**实测规模数字**必须与实测一致（含第四闸自己的断言数）【DoD 103】", () => {

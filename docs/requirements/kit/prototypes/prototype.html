@@ -105,7 +105,8 @@ const ICONS = {
   compress:"⇩", resize:"⤢", watermark:"◈", grid:"⊞", stitch:"⇕",
   unit:"⇄", datediff:"📅", choose:"🎲", bmi:"⚖", qr:"▩",
   mortgage:"🏠", invest:"📈",
-  photo:"👤", printsheet:"🖨"
+  photo:"👤", printsheet:"🖨",
+  beads:"🧩"
 };
 const esc = s => String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]));
 const todayYMD = () => K.ymd(new Date());
@@ -129,7 +130,9 @@ const S = {
   mortgage:{ principal:1000000, years:30, rate:3.5, method:"equal" },
   invest:{ monthly:1000, years:20, rate:5, target:1000000 },
   /* —— 二期第二批（r42）：证件照族（换底色 / 相纸排版）—— */
-  photo:{ sizeId:"p1", colorId:"blue", paperId:"p5", gap:0, tol:32, feather:24, bg:null, rep:null, out:null }
+  photo:{ sizeId:"p1", colorId:"blue", paperId:"p5", gap:0, tol:32, feather:24, bg:null, rep:null, out:null },
+  /* —— 二期第三批（r43）：拼豆图纸（Mard 221 色色号）—— */
+  beads:{ boardId:"b29", maxColors:K.BEAD_DEFAULT_MAX_COLORS, src:null, grid:null, pattern:null, avg:null, limit:null }
 };
 
 /* ---------- 小工具 ---------- */
@@ -198,10 +201,12 @@ function renderHome(){
   }
   h += `</div>`;
   h += `<div class="walk">原型 v0.1 · 百宝箱（CC Helper 第三个工具）<br>
-        v0.2 走查结论：目录项 <b>14</b> 个（v0.1 的 10 + 二期第一批 2 + 二期第二批 2）· 推荐区 <b>6</b> 条 · 搜「压缩」命中 <b>1</b>（且推荐区隐藏）
+        v0.2 走查结论：目录项 <b>15</b> 个（v0.1 的 10 + 二期第一批 2 + 二期第二批 2 + 二期第三批 1）· 推荐区 <b>6</b> 条 · 搜「压缩」命中 <b>1</b>（且推荐区隐藏）
         · 无结果态给「清空搜索 / 看全部工具」兜底 · 「开发中」占位项点击只提示、<b>不进详情</b>。<br>
         v0.3（r42）新增：<b>证件照换底色</b>（估背景色 → 按容差替换 → 给出替换比例，比例低<b>如实提示背景可能不是纯色</b>）
         · <b>相纸排版</b>（150dpi 导出，张数/几何与真机一致，裁切线画在预览里）。<br>
+        v0.4（r43）新增：<b>拼豆图纸</b>（Mard 221 色色号 → 出图纸 + 色号用量清单；用色超限时
+        <b>如实报「超限未合并 N 色」</b>，并写明<b>色号是 Mard 的</b>）。<br>
         走查明细见同目录 CHANGELOG.md。</div>`;
   h += `</div>`;
   return h;
@@ -600,6 +605,183 @@ function renderPhoto(){
 }
 
 /* ==========================================================================
+ * 页面 6：拼豆图纸（二期第三批 · r43）
+ * ============================================================================
+ * ⚠️ **所有数字都来自 core.js 的 L1**（beadGridSize / beadPattern / nearestBead）→
+ *    页面层**不自己算格数、不自己匹配颜色**（两份算法 = 两套真相）。
+ * ⚠️ **色号是 Mard 的**（拼豆色号跟品牌走：Perler 用 P…、Hama 用 H…）→ 界面必须说清是哪家。
+ * ⚠️ **合并不了就如实说**（「超限未合并 N 色」），不假装压到了上限。
+ * ⚠️ **不报成品厘米数**（珠径有 2.6 / 5 / 10mm 三档 → 报尺寸会骗人）→ 只报格数与颗数。
+ */
+function renderBeads(){
+  const it = K.findItem(S.item.id);
+  const board = K.BEAD_BOARDS.filter(b => b.id === S.beads.boardId)[0] || K.BEAD_BOARDS[2];
+  const pat = S.beads.pattern;
+  let h = nav(it.name) + `<div class="body">`;
+
+  /* —— 还没选图 —— */
+  if (!S.beads.src){
+    h += `<div class="drop"><div class="big">🧩</div>
+            选一张图（照片 / 头像 / 表情包都行）<br>
+            <span class="hint">真机走系统选择器（不申请相册读取权限）</span>
+            <div style="margin-top:12px;text-align:left"><input type="file" accept="image/*" data-multi="0" data-beads="1" style="width:100%;font-size:12px"></div>
+          </div>`;
+    h += `<div class="card" style="margin-top:14px"><div class="meta" style="margin:0 0 8px">没有图？用示例图走一遍：</div>
+            <div class="seg"><button data-act="bdemo">示例：4 块纯色</button></div>
+            <div class="hint">示例图刻意用了几个<b>一眼能分出来</b>的颜色 → 把用色上限调小，就会看到
+            「<b>超限未合并</b>」的如实提示。</div>
+          </div>`;
+  } else {
+    h += `<div class="preview"><canvas id="BVC"></canvas></div>`;
+    h += `<div class="meta">原图：${S.beads.src.w} × ${S.beads.src.h} px${
+            S.beads.grid ? ` → 图纸 <b>${S.beads.grid.cols} × ${S.beads.grid.rows}</b> 格（板型 ${board.cols}×${board.rows}）` : ""}</div>`;
+  }
+
+  /* —— 板型（**没选图也能选** → 先看得见板子有多大）—— */
+  h += `<div class="card" style="margin-top:12px">
+    <div class="meta" style="margin:0 0 8px">板型（按<b>豆位格数</b>；不同品牌的板子不一定通用）</div>
+    <div class="seg wrap">${K.BEAD_BOARDS.map(b => `<button class="${S.beads.boardId===b.id?"on":""}" data-act="bboard" data-id="${b.id}">
+        ${b.cols}×${b.rows}<br><span style="font-size:10px">${b.id}</span></button>`).join("")}</div>
+    <div class="hint">图纸<b>长边 = 板子格数</b>、短边按原图比例 → 一定装得进这块板（成品是长方形，不是方的）。</div>
+  </div>`;
+
+  /* —— 用色上限 —— */
+  h += `<div class="card" style="margin-top:12px">
+    <div class="row"><label>用色上限</label>
+      <input type="text" inputmode="numeric" id="BCOL" value="${S.beads.maxColors}">
+      <span style="font-size:12px;color:var(--muted)">色（${K.BEAD_MIN_COLORS}–${K.BEAD_MAX_COLORS}）</span></div>
+    <div class="hint">色数超上限时，会把<b>色差够近</b>的两种色并成一种（ΔE76 ≤ ${K.BEAD_MERGE_DELTA}）；
+    色差太大的<b>合并不了 → 如实报「超限未合并 N 色」</b>，不硬合。</div>
+  </div>`;
+
+  /* —— 结果 —— */
+  if (pat){
+    h += `<div class="res" style="margin-top:12px"><div class="res-v">${pat.rows} × ${pat.cols} = ${pat.total} 颗</div>
+      <div class="res-k">图纸 ${pat.cols} × ${pat.rows} 格 · 共 ${pat.total} 颗豆子 · 用色 ${pat.colorCount} 色</div></div>`;
+    if (pat.excess > 0){
+      h += `<div class="card" style="margin-top:12px"><div class="bad">⚠ 超限未合并 ${pat.excess} 色</div>
+        <div class="hint">用色 ${pat.colorCount} 色 &gt; 上限 ${S.beads.limit} 色，但剩下的色<b>色差太大</b>（ΔE76 &gt; ${K.BEAD_MERGE_DELTA}）→
+        合并不了 → <b>如实保留</b>（宁可超限，也不把两种一眼能分出来的颜色并成一个）。</div></div>`;
+    } else if (pat.merged > 0){
+      h += `<div class="card" style="margin-top:12px"><div class="ok">✓ 已合并 ${pat.merged} 色到上限内</div>
+        <div class="hint">合并的只是<b>肉眼几乎分不出</b>的色（ΔE76 ≤ ${K.BEAD_MERGE_DELTA}），用色 ${pat.colorCount} 色 ≤ 上限 ${S.beads.limit} 色。</div></div>`;
+    }
+    h += `<div class="card" style="margin-top:12px"><div class="meta" style="margin:0">
+      色号是 <b>Mard</b> 牌的（A/B/C/D/E/F/G/H/M 九系）—— 别的牌子色号不一样，<b>别拿 Perler 的豆子照这个号买</b>。<br>
+      颜色匹配用的是 <b>ΔE76</b>（Lab 欧氏距离），不是 CIEDE2000（后者慢几十倍，且两者会选到不同色号）。<br>
+      ${S.beads.avg ? `原图平均色 rgb(${S.beads.avg.r}, ${S.beads.avg.g}, ${S.beads.avg.b}) → 最接近 Mard 色号 <b>${K.BEAD_PALETTE[S.beads.avg.idx].id}</b>` : ""}
+    </div></div>`;
+
+    /* —— 图例（色号 + 色块 + 颗数）—— */
+    h += `<div class="card" style="margin-top:12px">
+      <div class="meta" style="margin:0 0 8px">图例（色号 + 色块 + 颗数，共 ${pat.legend.length} 色）</div>
+      <div style="display:flex;flex-direction:column;gap:6px">
+        ${pat.legend.map(l => `<div style="display:flex;align-items:center;gap:8px;font-size:12px">
+            <span class="swatch big" style="background:#${l.hex}"></span>
+            <b style="width:36px">${l.id}</b>
+            <span style="color:var(--muted)">${l.hex}</span>
+            <span style="margin-left:auto"><b>${l.count}</b> 颗</span>
+          </div>`).join("")}
+      </div>
+      <div class="hint">预览里每 5 格 / 10 格加了粗线，方便数格。</div>
+    </div>`;
+  } else {
+    h += `<div class="card" style="margin-top:12px"><div class="hint" style="margin:0">
+      选好图和参数后点底部「生成图纸」（改了板型或上限要重新生成）。</div></div>`;
+  }
+  h += `<div class="card" style="margin-top:12px"><div class="meta" style="margin:0">
+    <b>${esc(it.name)}</b>：${esc(it.desc)}<br>
+    只报「<b>格数</b>」与「<b>颗数</b>」，不报成品厘米数（珠径有 2.6 / 5 / 10mm 三档 → 报尺寸会骗人）。<br>
+    全程本地计算，不联网、不上传。</div></div>`;
+  h += `</div>`;
+  return h;
+}
+
+/* ---------- 拼豆：生成 + 画图纸 ---------- */
+/** 原图平均色 → **最接近的 Mard 色号**（匹配走 L1 的 nearestBead）。 */
+function avgNearest(data){
+  let r = 0, g = 0, b = 0, n = 0;
+  for (let i = 0; i < data.length; i += 4){ r += data[i]; g += data[i+1]; b += data[i+2]; n++; }
+  if (!n) return null;
+  const idx = K.nearestBead(r/n, g/n, b/n);
+  if (idx < 0) return null;
+  return { r: Math.round(r/n), g: Math.round(g/n), b: Math.round(b/n), idx: idx };
+}
+/** 生成拼豆图纸：格数走 beadGridSize，配色与用量走 beadPattern。 */
+function doBeads(){
+  const src = S.beads.src; if (!src){ toast("先选一张图"); return; }
+  const board = K.BEAD_BOARDS.filter(b => b.id === S.beads.boardId)[0]; if (!board) return;
+  const grid = K.beadGridSize(src.w, src.h, board.cols);          // ← 格数走 L1
+  if (!grid){ toast("算不出格数（源图尺寸不合法）"); return; }
+  const limit = K.beadColorLimit(S.beads.maxColors);   // ← 上限归一化走 L1（区间 + 清空回落）
+  const block = K.BEAD_SAMPLE_BLOCK;
+  /* ⚠️ **必须先按网格缩放再进 L1**（r42 教训：原图动辄千万像素 → 逐像素处理会卡住界面）。
+     网格比例就是原图比例（长边=板子格数）→ 铺满不拉伸（比例误差 ≤ 1 格）。 */
+  const cv = mkCanvas(grid.cols * block, grid.rows * block);
+  const ctx = cv.getContext("2d");
+  ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, cv.width, cv.height);
+  ctx.drawImage(src.img, 0, 0, cv.width, cv.height);
+  let img;
+  try {
+    img = ctx.getImageData(0, 0, cv.width, cv.height);
+  } catch(err){
+    toast("浏览器不让读像素（画布跨源限制）—— 请用示例图");
+    return;
+  }
+  const pat = K.beadPattern(img.data, cv.width, cv.height, {
+    cols: grid.cols, rows: grid.rows, block: block, maxColors: limit
+  });
+  if (!pat){ toast("图纸生成失败（参数不合法）"); return; }
+  S.beads.grid = grid; S.beads.pattern = pat; S.beads.limit = limit;
+  S.beads.avg = avgNearest(img.data);
+  render();
+}
+/** 画图纸：每格一个色块；每 5 格中线、每 10 格粗线（数格用）。 */
+function paintBeads(){
+  const cv = document.getElementById("BVC"); if (!cv) return;
+  const pat = S.beads.pattern; if (!pat) return;
+  const cell = Math.max(2, Math.min(10, Math.floor(300 / pat.cols)));
+  cv.width = pat.cols * cell;
+  cv.height = pat.rows * cell;
+  const ctx = cv.getContext("2d");
+  ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, cv.width, cv.height);
+  const hexByIdx = {};
+  pat.legend.forEach(l => { hexByIdx[l.i] = l.hex; });
+  for (let k = 0; k < pat.cells.length; k++){
+    const idx = pat.cells[k];
+    ctx.fillStyle = "#" + (hexByIdx[idx] || "FFFFFF");
+    ctx.fillRect((k % pat.cols) * cell, Math.floor(k / pat.cols) * cell, cell, cell);
+  }
+  ctx.lineWidth = 1;
+  for (let x = 0; x <= pat.cols; x++){
+    const major = (x % 10 === 0), mid = (x % 5 === 0);
+    ctx.strokeStyle = major ? "rgba(34,49,42,.85)" : (mid ? "rgba(34,49,42,.45)" : "rgba(34,49,42,.14)");
+    ctx.lineWidth = major ? 2 : 1;
+    ctx.beginPath(); ctx.moveTo(x*cell + 0.5, 0); ctx.lineTo(x*cell + 0.5, cv.height); ctx.stroke();
+  }
+  for (let y = 0; y <= pat.rows; y++){
+    const major = (y % 10 === 0), mid = (y % 5 === 0);
+    ctx.strokeStyle = major ? "rgba(34,49,42,.85)" : (mid ? "rgba(34,49,42,.45)" : "rgba(34,49,42,.14)");
+    ctx.lineWidth = major ? 2 : 1;
+    ctx.beginPath(); ctx.moveTo(0, y*cell + 0.5); ctx.lineTo(cv.width, y*cell + 0.5); ctx.stroke();
+  }
+  fitCanvas(cv, 320);
+}
+/** 示例图（4 块纯色）—— 评审时没图也能走一遍主路径。 */
+function loadBeadsDemo(){
+  const cv = mkCanvas(240, 180);
+  const ctx = cv.getContext("2d");
+  ctx.fillStyle = "#FDFBFF"; ctx.fillRect(0, 0, 240, 180);      // 背景（接近纯白）
+  ctx.fillStyle = "#E8649E"; ctx.fillRect(30, 30, 80, 120);     // 粉
+  ctx.fillStyle = "#01ACEB"; ctx.fillRect(120, 30, 90, 60);     // 蓝
+  ctx.fillStyle = "#F4D738"; ctx.fillRect(120, 100, 90, 50);    // 黄
+  ctx.fillStyle = "#000000"; ctx.fillRect(60, 70, 20, 20);      // 一小块黑
+  S.beads.src = { name:"示例图（4 块纯色）", img: cv, w: 240, h: 180 };
+  S.beads.pattern = null; S.beads.grid = null; S.beads.avg = null;
+  render();
+}
+
+/* ==========================================================================
  * 渲染与后处理（画布）
  * ========================================================================== */
 /* --------------------------------------------------------------------------
@@ -647,10 +829,12 @@ function render(){
   else if (S.page === "collage") h = renderCollage();
   else if (S.page === "calc") h = renderCalc();
   else if (S.page === "photo") h = renderPhoto();
+  else if (S.page === "beads") h = renderBeads();
   VP.innerHTML = h;
   VP.scrollTop = scrollTop;
   if (S.page === "img" || S.page === "collage") paint();
   if (S.page === "photo") paintPhoto();
+  if (S.page === "beads") paintBeads();
   if (S.page === "home"){
     const q = document.getElementById("Q");
     if (q) q.addEventListener("input", e=>{ S.q = e.target.value; render(); const n=document.getElementById("Q"); if(n){n.focus(); n.setSelectionRange(n.value.length,n.value.length);} });
@@ -699,6 +883,8 @@ function bindInputs(){
   bindNum("IT",  v=>{ S.invest.target = v; });
   bindNum("PTOL",  v=>{ S.photo.tol = v; S.photo.rep = null; S.photo.out = null; });
   bindNum("PFEAT",v=>{ S.photo.feather = v; S.photo.rep = null; S.photo.out = null; });
+  /* 拼豆：改上限 → **旧图纸作废**（数字对不上了就不能继续挂着）。 */
+  bindNum("BCOL", v=>{ S.beads.maxColors = v; S.beads.pattern = null; });
   on("RFMT","change",e=>{ S.resize.fmt = e.target.value; render(); });
   /* 水印文字/透明度/字号 → **必须重渲染**，否则预览停留在旧值（浏览器实走发现）。 */
   on("WT","input",e=>{ S.water.text = e.target.value; render(); });
@@ -1071,6 +1257,7 @@ document.addEventListener("click", async e=>{
     S.item = it; S.mode = it.mode; S.page = it.route;
     S.imgs = []; S.lastBlob = null; S.compress.actualKB = null;
     S.photo.bg = null; S.photo.rep = null; S.photo.out = null;
+    S.beads.src = null; S.beads.pattern = null; S.beads.grid = null; S.beads.avg = null;
     render(); return;
   }
   if (act === "pick"){ const f = VP.querySelector('input[type=file]'); if (f) f.click(); return; }
@@ -1100,6 +1287,10 @@ document.addEventListener("click", async e=>{
   if (act === "pdemo"){ loadDemo(v); return; }
   if (act === "dobg"){ await doBg(); return; }
   if (act === "doexport"){ await doExportPhoto(); return; }
+  /* —— 拼豆族（r43）—— */
+  if (act === "bboard"){ S.beads.boardId = id; S.beads.pattern = null; S.beads.grid = null; render(); return; }
+  if (act === "bdemo"){ loadBeadsDemo(); return; }
+  if (act === "dobeads"){ doBeads(); return; }
 });
 
 /* 选图（输入控件按页渲染 → 用事件委托） */
@@ -1108,6 +1299,20 @@ VP.addEventListener("change", ev=>{
   if (!inp || inp.type !== "file") return;
   const files = Array.from(inp.files || []);
   if (!files.length) return;
+  /* —— 拼豆页：单独一份源图（不跟图片工具的 S.imgs 混）—— */
+  if (inp.getAttribute("data-beads") === "1"){
+    const f = files[0];
+    const url = URL.createObjectURL(f);
+    const img = new Image();
+    img.onload = ()=>{
+      S.beads.src = { name:f.name, img:img, w:img.naturalWidth, h:img.naturalHeight };
+      S.beads.pattern = null; S.beads.grid = null; S.beads.avg = null;
+      render();
+    };
+    img.onerror = ()=>toast("这张图片读不出来");
+    img.src = url;
+    return;
+  }
   const multi = inp.getAttribute("data-multi") === "1";
   Promise.all(files.slice(0,20).map(f=>new Promise(res=>{
     const url = URL.createObjectURL(f);
@@ -1143,6 +1348,9 @@ function mountSticky(){
     html += S.mode === "bgcolor"
       ? `<button class="btn" data-act="dobg" ${S.imgs.length?"":"disabled"}>换底色</button>`
       : `<button class="btn" data-act="doexport" ${S.imgs.length?"":"disabled"}>导出排版图（${K.PHOTO_SHEET_DPI}dpi）</button>`;
+  } else if (S.page === "beads"){
+    /* 拼豆页：生成图纸（真机是「生成图纸 → 保存到相册」） */
+    html += `<button class="btn" data-act="dobeads" ${S.beads.src?"":"disabled"}>生成图纸</button>`;
   } else {
     html += `<button class="btn" data-act="export" ${needImg?"":"disabled"}>${S.page==="collage" ? "导出图片" : "保存到相册"}</button>`;
   }

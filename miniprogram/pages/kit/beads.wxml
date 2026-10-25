@@ -1,0 +1,68 @@
+<!-- P8 百宝箱 · 拼豆图纸页（Mard 221 色色号） -->
+<view class="page">
+  <!-- 空态：选图 -->
+  <view class="card" wx:if="{{!hasImg}}">
+    <view class="empty">
+      <view class="empty-big">🧩</view>
+      <view class="empty-title">{{L.beads.pickOne}}</view>
+      <view class="hint center">{{L.beads.pickHint}}</view>
+      <view class="btn-primary" bindtap="onPick">{{L.beads.pickOne}}</view>
+    </view>
+  </view>
+
+  <block wx:else>
+    <!-- 图纸预览 -->
+    <view class="card">
+      <canvas type="2d" id="cv" class="cv"
+              style="width:{{canvasW}}px;height:{{canvasH}}px;"></canvas>
+      <view class="meta">{{origText}}</view>
+    </view>
+
+    <!-- 板型 + 用色上限 -->
+    <view class="card">
+      <view class="row">
+        <view class="label">{{L.beads.boardLabel}}</view>
+        <scroll-view class="chips" scroll-x="{{true}}">
+          <view class="chip sm" wx:for="{{boards}}" wx:key="id" data-idx="{{index}}" bindtap="onBoard">
+            {{item.cols}} × {{item.rows}}
+          </view>
+        </scroll-view>
+      </view>
+      <view class="hint">{{L.beads.boardHint}}</view>
+      <view class="row">
+        <view class="label">{{L.beads.colorsLabel}}</view>
+        <input class="input" type="number" value="{{maxColors}}" bindinput="onMaxColors" />
+        <view class="unit">{{L.beads.colorsUnit}}</view>
+      </view>
+      <view class="hint">{{L.beads.colorsHint}}</view>
+      <view class="btn-ghost" bindtap="onRun">{{L.beads.runLabel}}</view>
+    </view>
+
+    <!-- 结果 -->
+    <view class="res" wx:if="{{hasResult}}">
+      <view class="res-v2">{{sizeText}}</view>
+      <view class="meta">{{colorText}}</view>
+      <view class="ok" wx:if="{{mergedText}}">{{mergedText}}</view>
+      <view class="bad" wx:if="{{excessText}}">{{excessText}}</view>
+    </view>
+
+    <!-- 用料清单 -->
+    <view class="card" wx:if="{{hasResult}}">
+      <view class="label">{{L.beads.legendTitle}}</view>
+      <view class="lg-row" wx:for="{{legend}}" wx:key="code">
+        <view class="lg-dot" style="background:{{item.hex}};"></view>
+        <view class="lg-text">{{item.text}}</view>
+      </view>
+    </view>
+
+    <!-- 链路说明 + 导出 -->
+    <view class="card">
+      <view class="hint">{{L.beads.brandNote}}</view>
+      <view class="hint">{{L.beads.deltaNote}}</view>
+      <view class="hint">{{L.beads.printNote}}</view>
+      <view class="hint">{{L.beads.noOutNote}}</view>
+      <view class="btn-primary" bindtap="onSave">{{L.beads.save}}</view>
+      <view class="btn-ghost" bindtap="onPick">{{L.beads.pickAgain}}</view>
+    </view>
+  </block>
+</view>

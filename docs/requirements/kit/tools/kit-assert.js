@@ -19,7 +19,7 @@ function eq(name, got, want){
 function truthy(name, v){ if (v) pass++; else { fail++; console.log(`✗ ${name}: 期望真值，实得 ${JSON.stringify(v)}`); } }
 
 // ---- 目录表 ----
-eq("目录项 14 条（v1.0 的 10 + 二期第一批 2 + 二期第二批 2）", K.KIT_ITEMS.length, 14);
+eq("目录项 15 条（v1.0 的 10 + 二期第一批 2 + 二期第二批 2 + 二期第三批 1）", K.KIT_ITEMS.length, 15);
 eq("二维码是占位", K.findItem("qr").status, "planned");
 eq("搜索『压缩』命中 1", K.searchItems("压缩").length, 1);
 eq("搜索『压缩』= compress", K.searchItems("压缩")[0].id, "compress");
@@ -28,11 +28,11 @@ eq("搜索『房贷』命中 1", K.searchItems("房贷")[0].id, "mortgage");
 eq("搜索『定投』命中 1", K.searchItems("定投")[0].id, "invest");
 eq("搜索无命中", K.searchItems("zzzz").length, 0);
 eq("分类 calc 共 6 项", K.searchItems("", "calc").length, 6);
-eq("分类 image 共 5 项（压缩/尺寸/水印 + 证件照 2）", K.searchItems("", "image").length, 5);
+eq("分类 image 共 6 项（压缩/尺寸/水印 + 证件照 2 + 拼豆 1）", K.searchItems("", "image").length, 6);
 eq("推荐区 6 项", K.recommendedItems("all", 6).length, 6);
 eq("推荐区不占 planned", K.recommendedItems("all", 6).filter(i => i.status !== "live").length, 0);
 eq("每项都有关键词", K.KIT_ITEMS.filter(i => !(i.kw && i.kw.length)).length, 0);
-eq("id 唯一", new Set(K.KIT_ITEMS.map(i => i.id)).size, 14);
+eq("id 唯一", new Set(K.KIT_ITEMS.map(i => i.id)).size, 15);
 
 // ---- 单位换算（独立手算）----
 eq("1m → 100cm", K.convert(1, "length", "m", "cm"), 100);
@@ -384,6 +384,228 @@ eq("coverRect 非数 → null", K.coverRect("a", 1000, 295, 413), null);
 eq("replaceBackground 缺参 → null", K.replaceBackground(null, 8, 8, {from:{r:0,g:0,b:0},to:{r:0,g:0,b:0}}), null);
 eq("replaceBackground 负容差 → null", K.replaceBackground(new Uint8ClampedArray(4), 1, 1, {from:{r:0,g:0,b:0},to:{r:0,g:0,b:0},tolerance:-1}), null);
 eq("replaceBackground 负羽化 → null", K.replaceBackground(new Uint8ClampedArray(4), 1, 1, {from:{r:0,g:0,b:0},to:{r:0,g:0,b:0},feather:-1}), null);
+
+// ---- 拼豆族（二期第三批 · r43）----
+// ⚠️ 期望值一律**独立手算**：色卡用官网原始数据，格数/色数用手推公式，
+//    **不抄实现输出**（抄了就是恒真的假绿）。
+// —— 目录项 ——
+eq("拼豆目录项 route=beads", K.findItem("beads").route, "beads");
+eq("拼豆目录项 mode=pattern", K.findItem("beads").mode, "pattern");
+eq("拼豆目录项 cat=image", K.findItem("beads").cat, "image");
+eq("搜『拼豆』= beads", K.searchItems("拼豆")[0].id, "beads");
+eq("搜『色号』= beads", K.searchItems("色号")[0].id, "beads");
+
+// —— 色卡（**官网原始数据**：221 色；各系 26·32·29·26·24·25·21·23·15）——
+// 手算：26+32+29+26+24+25+21+23+15 = 221
+eq("色卡共 221 色", K.BEAD_PALETTE.length, 221);
+const SERIES_N = { A:26, B:32, C:29, D:26, E:24, F:25, G:21, H:23, M:15 };
+for (const s of Object.keys(SERIES_N)){
+  eq(`色系 ${s} 共 ${SERIES_N[s]} 色`, K.BEAD_PALETTE.filter(c => c.s === s).length, SERIES_N[s]);
+}
+eq("色号首位 A1", K.BEAD_PALETTE[0].id, "A1");
+eq("色号末位 M15", K.BEAD_PALETTE[220].id, "M15");
+eq("A1 的 hex", K.BEAD_PALETTE[0].hex, "FAF4C8");
+eq("H 系的起始下标 183（H1）", K.BEAD_PALETTE[183].id, "H1");
+eq("H7 的色号", K.BEAD_PALETTE[189].id, "H7");
+eq("H7 的 hex（纯黑）", K.BEAD_PALETTE[189].hex, "000000");
+eq("M 系的起始下标 206（M1）", K.BEAD_PALETTE[206].id, "M1");
+
+// —— 板型（只说格数，不说物理尺寸）——
+eq("板型 5 种", K.BEAD_BOARDS.length, 5);
+eq("板型 b14 = 14×14", JSON.stringify(K.BEAD_BOARDS.find(b => b.id === "b14")), JSON.stringify({ id:"b14", cols:14, rows:14 }));
+eq("板型 b15 = 15×15", JSON.stringify(K.BEAD_BOARDS.find(b => b.id === "b15")), JSON.stringify({ id:"b15", cols:15, rows:15 }));
+eq("板型 b29 = 29×29", JSON.stringify(K.BEAD_BOARDS.find(b => b.id === "b29")), JSON.stringify({ id:"b29", cols:29, rows:29 }));
+eq("板型 b56 = 56×56", JSON.stringify(K.BEAD_BOARDS.find(b => b.id === "b56")), JSON.stringify({ id:"b56", cols:56, rows:56 }));
+eq("板型 b57 = 57×57", JSON.stringify(K.BEAD_BOARDS.find(b => b.id === "b57")), JSON.stringify({ id:"b57", cols:57, rows:57 }));
+// —— 常量 ——
+eq("采样块边长 8", K.BEAD_SAMPLE_BLOCK, 8);
+eq("合并色差上限 10（ΔE76）", K.BEAD_MERGE_DELTA, 10);
+eq("默认用色上限 20", K.BEAD_DEFAULT_MAX_COLORS, 20);
+eq("用色上限下限 4", K.BEAD_MIN_COLORS, 4);
+eq("用色上限上限 60", K.BEAD_MAX_COLORS, 60);
+// —— 用色上限归一化（**判据在 L1**；页面不得自己夹）——
+// ⚠️ **「清空输入」是最容易出事的一种**：输入框被清空 → Number("") = 0
+//   → 若按 0 色跑 → L1 只能夹到 1 色 → **整张图塌成一个色** = 界面说谎。
+eq("上限归一化：未填 → 默认 20", K.beadColorLimit(undefined), 20);
+eq("上限归一化：null → 默认 20", K.beadColorLimit(null), 20);
+eq("上限归一化：清空串 → 默认 20", K.beadColorLimit(""), 20);
+eq("上限归一化：0 → 默认 20", K.beadColorLimit(0), 20);
+eq("上限归一化：非数字 → 默认 20", K.beadColorLimit("abc"), 20);
+eq("上限归一化：负数 → 默认 20", K.beadColorLimit(-5), 20);
+eq("上限归一化：3 → 抬到下限 4", K.beadColorLimit(3), 4);
+eq("上限归一化：100 → 压到上限 60", K.beadColorLimit(100), 60);
+eq("上限归一化：区间内原样 20", K.beadColorLimit(20), 20);
+eq("上限归一化：字符串数字 12", K.beadColorLimit("12"), 12);
+eq("上限归一化：小数取整 20.7 → 20", K.beadColorLimit(20.7), 20);
+
+// —— hexToRgb / rgbToLab ——
+eq("hexToRgb #FAF4C8", JSON.stringify(K.hexToRgb("#FAF4C8")), JSON.stringify([250, 244, 200]));
+eq("hexToRgb 无 # 前缀", JSON.stringify(K.hexToRgb("FAF4C8")), JSON.stringify([250, 244, 200]));
+eq("hexToRgb 小写", JSON.stringify(K.hexToRgb("faf4c8")), JSON.stringify([250, 244, 200]));
+eq("hexToRgb 三位 → null", K.hexToRgb("fff"), null);
+eq("hexToRgb 非字符串 → null", K.hexToRgb(123456), null);
+eq("hexToRgb null → null", K.hexToRgb(null), null);
+// 手算：白 → 各通道线性值 = 1 → X = 0.9505/0.95047 = 1.000032、Y = 1、Z = 1.0890/1.08883 = 1.000156
+//       → f 后 L* = 100、a* = 500×(1.0000105−1) ≈ 0.005、b* = 200×(1−1.000052) ≈ −0.010
+truthy("rgbToLab 纯白 L* = 100", Math.abs(K.rgbToLab(255,255,255)[0] - 100) < 0.01);
+truthy("rgbToLab 纯白 a* ≈ 0", Math.abs(K.rgbToLab(255,255,255)[1]) < 0.01);
+truthy("rgbToLab 纯白 b* ≈ 0", Math.abs(K.rgbToLab(255,255,255)[2]) < 0.02);
+// 手算：纯黑 → 各通道 0 → f(0)=0 → g2(0)=16/116 → L*=0、a*=0、b*=0（**恰好为 0**）
+eq("rgbToLab 纯黑 = [0,0,0]", JSON.stringify(K.rgbToLab(0,0,0)), JSON.stringify([0,0,0]));
+
+// —— 图纸格数（cover：长边 = 上限，短边按比例四舍五入）——
+// 手算：1000×500 @29 → 长边 29，短边 round(29×500/1000) = round(14.5) = **15**
+eq("图纸 1000×500 @29 → 29 列", K.beadGridSize(1000, 500, 29).cols, 29);
+eq("图纸 1000×500 @29 → 15 行", K.beadGridSize(1000, 500, 29).rows, 15);
+eq("图纸 500×1000 @29 → 15 列（竖图）", K.beadGridSize(500, 1000, 29).cols, 15);
+eq("图纸 500×1000 @29 → 29 行（竖图）", K.beadGridSize(500, 1000, 29).rows, 29);
+eq("图纸 1000×1000 @29 → 29×29", JSON.stringify(K.beadGridSize(1000, 1000, 29)), JSON.stringify({ cols:29, rows:29 }));
+eq("图纸 1000×300 @29 → 29 列", K.beadGridSize(1000, 300, 29).cols, 29);
+eq("图纸 1000×300 @29 → 9 行（round(8.7)）", K.beadGridSize(1000, 300, 29).rows, 9);
+eq("图纸 非法 宽 0 → null", K.beadGridSize(0, 100, 29), null);
+eq("图纸 非法 高 0 → null", K.beadGridSize(100, 0, 29), null);
+eq("图纸 非法 负宽 → null", K.beadGridSize(-5, 100, 29), null);
+eq("图纸 非法 上限 0 → null", K.beadGridSize(100, 100, 0), null);
+eq("图纸 非法 上限负数 → null", K.beadGridSize(100, 100, -3), null);
+eq("图纸 非法 非数 → null", K.beadGridSize("a", 100, 29), null);
+
+// —— 最近色（Lab ΔE76）——
+// 每个色卡色**匹配回自己**（同色 ΔE = 0 → 必然是最近的）→ 221 色全跑一遍
+for (let i = 0; i < K.BEAD_PALETTE.length; i++){
+  const c = K.BEAD_PALETTE[i];
+  const rgb = K.hexToRgb(c.hex);
+  eq(`色卡自匹配 ${c.id}`, K.nearestBead(rgb[0], rgb[1], rgb[2]), i);
+}
+eq("最近色 rgb(250,244,200) = A1", K.nearestBead(250, 244, 200), 0);
+eq("最近色 rgb(0,0,0) = H7", K.nearestBead(0, 0, 0), 189);
+eq("最近色 rgb(254,172,76) = A6", K.nearestBead(254, 172, 76), 5);
+eq("最近色非法 'a' → -1", K.nearestBead("a", 0, 0), -1);
+eq("最近色非法 NaN → -1", K.nearestBead(NaN, 0, 0), -1);
+eq("最近色非法 undefined → -1", K.nearestBead(undefined, 0, 0), -1);
+
+// —— 色差 ΔE76 ——
+// 同色 = 0（221 色全跑一遍）
+for (let i = 0; i < K.BEAD_PALETTE.length; i++){
+  eq(`同色色差 ΔE(${K.BEAD_PALETTE[i].id}, 同色) = 0`, K.beadDelta(i, i), 0);
+}
+// 手算：H1(FDFBFF) 与 H2(FEFFFF) 只差 1~4 个色阶 → ΔE76 ≈ 2.5 → **肉眼无差 → 可合并**
+truthy("H1 与 H2 色差 < 10（肉眼几乎无差 → 允许合并）", K.beadDelta(183, 184) < 10);
+// 手算：纯黑 L*=0 与 纯白 L*≈99 → ΔE ≈ 99 → 一眼可辨 → **绝不可合并**
+truthy("纯黑与纯白色差 > 90（一眼可辨 → 不允许合并）", K.beadDelta(189, 183) > 90);
+
+// —— 图纸生成 ——
+// ⚠️ 造图自己造：尺寸 = cols×block × rows×block，每格整块同色。
+function mkImg(cols, rows, block, fn){
+  const w = cols * block, h = rows * block;
+  const d = new Uint8ClampedArray(w * h * 4);
+  for (let cy = 0; cy < rows; cy++){
+    for (let cx = 0; cx < cols; cx++){
+      const c = fn(cx, cy);
+      for (let by = 0; by < block; by++){
+        for (let bx = 0; bx < block; bx++){
+          const p = ((cy * block + by) * w + (cx * block + bx)) * 4;
+          d[p] = c[0]; d[p + 1] = c[1]; d[p + 2] = c[2]; d[p + 3] = 255;
+        }
+      }
+    }
+  }
+  return { w: w, h: h, data: d };
+}
+/** 独立复算「合并前用色数」：每格平均色 → nearestBead（该函数另有断言）→ 去重计数。 */
+function preDistinct(img, cols, rows, block){
+  const set = new Set();
+  for (let cy = 0; cy < rows; cy++){
+    for (let cx = 0; cx < cols; cx++){
+      let sr = 0, sg = 0, sb = 0, n = 0;
+      for (let by = 0; by < block; by++){
+        for (let bx = 0; bx < block; bx++){
+          const p = ((cy * block + by) * img.w + (cx * block + bx)) * 4;
+          sr += img.data[p]; sg += img.data[p + 1]; sb += img.data[p + 2]; n++;
+        }
+      }
+      set.add(K.nearestBead(sr / n, sg / n, sb / n));
+    }
+  }
+  return set.size;
+}
+// —— 纯色图（8×6 格，block=4，纯 A1）——
+{
+  const img = mkImg(8, 6, 4, () => [250, 244, 200]);
+  const pat = K.beadPattern(img.data, img.w, img.h, { cols:8, rows:6, block:4 });
+  eq("纯色图 用色数 = 1", pat.colorCount, 1);
+  eq("纯色图 总颗数 = 48（8×6 格）", pat.total, 48);
+  eq("纯色图 图例只有一项", pat.legend.length, 1);
+  eq("纯色图 图例色号 A1", pat.legend[0].id, "A1");
+  eq("纯色图 图例颗数 48", pat.legend[0].count, 48);
+  eq("纯色图 没有合并", pat.merged, 0);
+  eq("纯色图 没有超限", pat.excess, 0);
+  eq("纯色图 格数 8×6", JSON.stringify([pat.cols, pat.rows]), JSON.stringify([8, 6]));
+  eq("纯色图 采样块 = 4", pat.block, 4);
+}
+// —— 两色图（左半 A1 / 右半 H7）——
+{
+  const img = mkImg(8, 6, 4, (cx) => (cx < 4 ? [250, 244, 200] : [0, 0, 0]));
+  const pat = K.beadPattern(img.data, img.w, img.h, { cols:8, rows:6, block:4 });
+  eq("两色图 用色数 = 2", pat.colorCount, 2);
+  eq("两色图 总颗数 = 48", pat.total, 48);
+  eq("两色图 A1 用 24 颗", pat.legend.filter(c => c.id === "A1")[0].count, 24);
+  eq("两色图 H7 用 24 颗", pat.legend.filter(c => c.id === "H7")[0].count, 24);
+  eq("两色图 同用量按色卡下标升序 → A1 在前", pat.legend[0].id, "A1");
+  eq("两色图 没有合并", pat.merged, 0);
+}
+// —— 渐变图（8 级灰，maxColors=4）——
+// ⚠️ 合并结果取决于具体色差 → 这里断言**恒真性质**，不钉死具体色号。
+{
+  const img = mkImg(8, 6, 4, (cx) => { const v = Math.round(255 - cx * (255 / 7)); return [v, v, v]; });
+  const pat = K.beadPattern(img.data, img.w, img.h, { cols:8, rows:6, block:4, maxColors:4 });
+  truthy("渐变图 用色数 ≥ 上限 4（收敛到上限或合并不了）", pat.colorCount >= 4);
+  eq("渐变图 超限数 = max(0, 用色数 − 上限)", pat.excess, Math.max(0, pat.colorCount - 4));
+  eq("渐变图 合并次数 = 合并前用色数 − 合并后用色数", pat.merged, preDistinct(img, 8, 6, 4) - pat.colorCount);
+  eq("渐变图 总颗数 = 48（颗数守恒）", pat.total, 48);
+  eq("渐变图 图例颗数之和 = 总颗数", pat.legend.reduce((s, c) => s + c.count, 0), pat.total);
+  truthy("渐变图 图例每项颗数 > 0", pat.legend.every(c => c.count > 0));
+  truthy("渐变图 图例按用量降序、同用量按色卡下标升序",
+    pat.legend.every((c, i) => i === 0 ||
+      pat.legend[i-1].count > c.count ||
+      (pat.legend[i-1].count === c.count && pat.legend[i-1].i < c.i)));
+}
+// —— 5 个一眼可辨的颜色（黑/白/红/蓝/橙）：两两 ΔE 都远大于 10 → 合并不了 → 如实报超限 ——
+{
+  const five = [ [0,0,0], [253,251,255], [252,61,70], [1,172,235], [247,124,49] ];
+  const img = mkImg(10, 6, 4, (cx) => five[Math.min(4, Math.floor(cx / 2))]);
+  const pat = K.beadPattern(img.data, img.w, img.h, { cols:10, rows:6, block:4, maxColors:4 });
+  eq("5 个明显不同的色 用色数 = 5", pat.colorCount, 5);
+  eq("5 个明显不同的色 合并不了 → 合并 0 次", pat.merged, 0);
+  eq("5 个明显不同的色 如实报超限 1 色", pat.excess, 1);
+  eq("5 个明显不同的色 总颗数 = 60", pat.total, 60);
+}
+// —— 两个几乎同色的色（H1 / H2）+ 上限 1 → 必须合并成 1 色 ——
+// 手算：H1(253,251,255) 与 H2(254,255,255) 的 ΔE76 ≈ 2.5 < 10 → 可合并；
+//       用量相同（24/24）→ 先并**色卡下标小**的 H1 → 并进 H2。
+{
+  const img = mkImg(8, 6, 4, (cx) => (cx < 4 ? [253,251,255] : [254,255,255]));
+  const pat = K.beadPattern(img.data, img.w, img.h, { cols:8, rows:6, block:4, maxColors:1 });
+  eq("两近似色 上限 1 → 合并 1 次", pat.merged, 1);
+  eq("两近似色 上限 1 → 用色数 1", pat.colorCount, 1);
+  eq("两近似色 上限 1 → 不超限", pat.excess, 0);
+  eq("两近似色 合并后是 H2（下标小的 H1 并入 H2）", pat.legend[0].id, "H2");
+  eq("两近似色 合并后颗数 48", pat.legend[0].count, 48);
+}
+// —— 默认参数：不传 maxColors → 上限 20；不传 block → 采样块 8 ——
+{
+  const img = mkImg(4, 3, 8, () => [250, 244, 200]);
+  const pat = K.beadPattern(img.data, img.w, img.h, { cols:4, rows:3 });
+  eq("默认采样块 = 8", pat.block, 8);
+  eq("默认上限 20 时纯色图不超限", pat.excess, 0);
+  eq("默认上限 20 时纯色图用色数 1", pat.colorCount, 1);
+}
+// —— 非法输入 ——
+eq("图纸 像素尺寸不足 → null", K.beadPattern(new Uint8ClampedArray(16), 4, 4, { cols:8, rows:6, block:4 }), null);
+eq("图纸 空数据 → null", K.beadPattern(null, 32, 24, { cols:8, rows:6, block:4 }), null);
+eq("图纸 列数 0 → null", K.beadPattern(new Uint8ClampedArray(32*24*4), 32, 24, { cols:0, rows:6, block:4 }), null);
+eq("图纸 行数 0 → null", K.beadPattern(new Uint8ClampedArray(32*24*4), 32, 24, { cols:8, rows:0, block:4 }), null);
+eq("图纸 采样块 0 → null", K.beadPattern(new Uint8ClampedArray(32*24*4), 32, 24, { cols:8, rows:6, block:0 }), null);
+eq("图纸 缺参 → null", K.beadPattern(new Uint8ClampedArray(32*24*4), 32, 24, null), null);
 
 // ---- L1 纪律：不得碰 DOM / wx / 定时器 ----
 // ⚠️ **必须先剥掉注释**再扫：否则「❌ 不用 setTimeout」这类说明文字会把自己判成违规（假红）。
