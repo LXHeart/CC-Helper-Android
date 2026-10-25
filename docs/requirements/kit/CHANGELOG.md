@@ -25,6 +25,10 @@
 - **新增** `miniprogram/pages/kit/`（4 页 × 四件套）：`index`（目录 / 搜索 / 分类 / 推荐 / 空态）、
   `calc`（单位换算 / 日期间隔 / 选择困难 / BMI）、`img`（压缩 / 尺寸格式 / 水印）、`collage`（九宫格 / 长图拼接）。
 - **新增** `miniprogram/tests/kit.test.js` —— **24 条 L1 单测全绿**（期望值一律独立手算）。
+- **新增** `tools/kit-cross-check.js` —— **原型 ↔ 实现 对拍器**（`node docs/requirements/kit/tools/kit-cross-check.js`）：
+  本模块有**两份算法实现**（H5 原型的 `prototypes/core.js` + 小程序端的 `utils/kit.js`）→
+  两份各写一遍迟早漂 → **462 组输入对拍**（换算 / BMI / 日期 / 随机 / 图像几何 / 压缩 / 目录结构），
+  r39 实测**逐项一致**；对拍时**剥掉展示名**（原型表带中文名、小程序 L1 层零中文 → 名字在 i18n 字典里）。
 - **修改** `miniprogram/pages/tools/index.js` + `index.wxml` —— 工具箱页**合并渲染**百宝箱这一张卡。
 - **修改** `miniprogram/i18n/index.js` —— 新增 `kit` 命名空间（约 120 键）+ `builtin.toolKit`。
 - **修改** `miniprogram/app.json` —— 新增 4 条 kit 路由。
@@ -66,6 +70,9 @@
 1. 用户逐条确认 §7.2 的 Q-01 ~ Q-03 → 文档定稿 v1.0。
 2. 在微信开发者工具里跑 L2 冒烟 + 真机验收。
 3. 二维码（F-06）转正。
+4. **改算法后必须复跑** `node docs/requirements/kit/tools/kit-assert.js`（L1 断言）
+   **和** `node docs/requirements/kit/tools/kit-cross-check.js`（原型 ↔ 实现对拍）——
+   后者专治「改了一边、忘了另一边」。
 
 ## 2026-10-25 · 原型 v0.1 + 首轮走查（prototypes/）
 
