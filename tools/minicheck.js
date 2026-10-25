@@ -454,6 +454,16 @@ check("主键用 wx.setStorage（异步）、影子键用 wx.setStorageSync（�
   const syncIdx = code.indexOf("wx.setStorageSync");
   const succIdx = code.indexOf("success: function");
   assert(syncIdx > succIdx, "影子键写入不在主键的 success 分支里 → 「主键成功 → 影子键写入」不成立");
+  // ⚠️ **反向断言**（r44 加）：影子键**不得**用异步 wx.setStorage 写（§14.4 ③「禁止两个都异步」）。
+  //   **为什么上面三条正向断言抓不到它**（实测 M169 就是这么混过去的）：
+  //   storage.js 里**另有一处** `wx.setStorageSync(PREFS_KEY, ...)`（writePrefs 里的独立影子键写）
+  //   → 影子键改成异步之后，那一处**仍在**
+  //   → 「出现过 wx.setStorageSync」照样过，「第一次 setStorageSync 在 success 分支之后」也照样过
+  //   → **三条正向断言对「影子键改成异步」完全没有区分力**（= 假绿）。
+  //   → 必须**反向**断言：影子键**没有**异步写。
+  //   ⚠️ **只认 setStorage，不认 getStorage**：读影子键本来就该用异步读（readPrefs）→ 不能误伤。
+  assert(!/wx\.setStorage\s*\(\s*\{\s*key\s*:\s*PREFS_KEY/.test(code),
+    "影子键用了异步 wx.setStorage 写 → 与主键并发发起 → 「主键落盘成功 → 影子键写入」不再可保证（§14.4 ③）");
   // 且整个存储层**不得**用 wx.getStorageSync 全量读
   // ⚠️ **r27 精确豁免**：`miniprogram/utils/ai.js` 要读**一个标量**（识别密钥）→ 允许**同步**读那一个键。
   //   但**只允许**读那一个键 —— 读 DB / 读别的键 = 违反 A5「零全量读」，照样判红。

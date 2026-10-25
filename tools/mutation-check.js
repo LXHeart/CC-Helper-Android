@@ -1248,8 +1248,20 @@ const MUTATIONS = [
     id: "M169",
     desc: "影子键改成异步 wx.setStorage（两个都异步 → 「主键落盘成功 → 影子键写入」变成竞态，§14.4 ③）",
     file: "miniprogram/utils/storage.js",
-    from: "          wx.setStorageSync(PREFS_KEY, JSON.stringify({",
-    to:   "          wx.setStorage({ key: PREFS_KEY, data: JSON.stringify({"
+    // ⚠️ **锚点换到 writePrefs 里的独立影子键写**（不是 success 分支里那次）：
+    //   ① 那个调用点的文本**跨版本逐字节稳定** —— success 分支那次跟着「统一写队列」重构在缩进，
+    //      锚点就得跟着漂（r38 已漂过一次）；
+    //   ② writePrefs 的注释原文就是「写影子键（**同步**）：只在主键成功之后调用」
+    //      → 把它改成异步，正是本条要表达的语义。
+    // ⚠️ **产物必须仍是合法 JS** —— 原来的写法（把 setStorageSync 换成 setStorage({ ... })
+    //   却不动收尾的 `}));`）会让 options 对象的花括号**闭合不上**
+    //   → 闸门是**靠 SyntaxError 崩溃**抓到的，不是靠第四闸那条守卫
+    //   → 守卫坏了这条变异照样「被抓到」= 对该守卫没有区分力的假绿。
+    //   → 这里的写法**自带完整闭合** → 产物合法 → 只能靠守卫抓到它。
+    // ⚠️ **归属核对**：第四闸「主键用 wx.setStorage（异步）、影子键用 wx.setStorageSync（同步）」
+    //   里的**反向断言**（影子键不得用异步 wx.setStorage 写）→ 这条就是它的靶。
+    from: "  try{ wx.setStorageSync(PREFS_KEY, JSON.stringify(payload)); }",
+    to:   "  try{ wx.setStorage({ key: PREFS_KEY, data: JSON.stringify(payload) }); }"
   },
   {
     id: "M170",
@@ -3312,8 +3324,13 @@ const MUTATIONS = [
     desc: "app.json **删掉拼豆页路由** → 目录项点进去就是「页面不存在」",
     file: "miniprogram/app.json",
     // ⚠️ **归属核对**：自检 DoD 110⑨ + 第四闸 DoD 110⑫（A1 也会红）
-    from: "    \"pages/kit/beads\"\n",
-    to:   ""
+    // ⚠️ **必须连前一项的尾逗号一起删** —— 只删 beads 那一行 → photo 变成数组末项却还留着逗号
+    //   → app.json 直接**不是合法 JSON** → 闸门是**靠 JSON.parse 崩溃**抓到的，
+    //   **不是**靠 A1 / DoD 110⑨ 守卫抓到的 → 目标守卫被删掉或写坏时，这条变异照样「被抓到」
+    //   → 闸门照样绿 = **对该守卫没有区分力的假绿**（实测：r43 权威轮就是这样混进去的）。
+    //   → 改成「删 beads + 删 photo 的尾逗号」→ JSON 仍然合法 → 只剩守卫能抓到它。
+    from: "    \"pages/kit/photo\",\n    \"pages/kit/beads\"\n",
+    to:   "    \"pages/kit/photo\"\n"
   },
   {
     id: "M413",
@@ -3545,6 +3562,26 @@ function resolveAnchor(s){
   });
 }
 
+/**
+ * ⚠️ **变异产物可解析性体检**（r44 加）——
+ *   变异必须**只改语义**，不能把源文件改成语法 / JSON 非法。
+ *   非法产物的后果：闸门是**靠崩溃**抓到的（JSON.parse 抛错 / require 抛 SyntaxError），
+ *   **不是**靠目标守卫的断言抓到的
+ *   → 目标守卫被删掉或写坏时，这条变异照样「被抓到」→ 闸门照样绿
+ *   → **对目标守卫没有区分力 = 假绿**（实测：M169「影子键改异步」与 M412「删 app.json 路由」两条）。
+ *   → 这类变异必须被**单独报出来**，不能混进「抓到」里充数。
+ * @returns {string|null} 解析不了时返回原因；能解析返回 null
+ */
+function syntaxBroken(file, code){
+  if (/\.json$/.test(file)){
+    try { JSON.parse(code); } catch(e){ return "JSON 非法（" + String(e.message).slice(0, 60) + "）"; }
+  } else if (/\.js$/.test(file)){
+    try { new (require("vm").Script)(code, { filename: file }); }
+    catch(e){ return "JS 语法错误（" + String(e.message).slice(0, 60) + "）"; }
+  }
+  return null;   // html / md / wxml / wxss：没有解析器概念，不判
+}
+
 // 0. 基线：未变异时必须全绿（否则下面的「变异后变红」没有意义）
 copyTree(ROOT, path.join(tmp, "base"));
 const base = runGates(path.join(tmp, "base"), { file: "*" });
@@ -3554,7 +3591,7 @@ console.log(base.ok
 if (!base.ok) process.exit(1);
 
 console.log("");
-let caught = 0, missed = [];
+let caught = 0, missed = [], broken = [];
 
 for (const m of MUTATIONS){
   const dir = path.join(tmp, m.id);
@@ -3583,12 +3620,24 @@ for (const m of MUTATIONS){
       continue;
     }
     fs.writeFileSync(f, m.all ? src.split(from).join(to) : src.replace(from, to));
+    // ⚠️ **产物可解析性体检**（r44）—— 变异只该改语义，不该把文件改成语法 / JSON 非法。
+    //   非法产物的后果：闸门是**靠崩溃**抓到的（JSON.parse 抛错 / require 抛 SyntaxError），
+    //   **不是**靠目标守卫的断言抓到的 → 目标守卫被删掉或写坏时，这条变异照样「被抓到」
+    //   → 闸门照样绿 = **对目标守卫没有区分力的假绿**。
+    //   → 这类条目**单独统计**（"变异坏了"），不进「抓到」里充数。
+    const brokenWhy = syntaxBroken(m.file, fs.readFileSync(f, "utf8"));
     const r = runGates(dir, m);
     if (!r.ok){
       caught++;
       const line = (r.out.split("\n").filter(l => l.trim().startsWith("✗"))[0] || "").trim();
-      console.log("✓ " + m.id + " 变异被抓到：" + m.desc);
-      if (line) console.log("    " + line.replace(/^✗\s*/, "").slice(0, 110));
+      if (brokenWhy){
+        broken.push(m.id + "（" + brokenWhy + "）");
+        console.log("⚠ " + m.id + " 变异被抓到，但**产物无法解析**（" + brokenWhy +
+          "）→ 是**崩溃式抓到**，不是目标守卫抓到（对该守卫没有区分力 = 假绿）: " + m.desc);
+      } else {
+        console.log("✓ " + m.id + " 变异被抓到：" + m.desc);
+        if (line) console.log("    " + line.replace(/^✗\s*/, "").slice(0, 110));
+      }
     } else {
       console.log("✗ " + m.id + " 变异**没被抓到**（= 一条还活着的假绿）：" + m.desc);
       missed.push(m.id);
@@ -3603,6 +3652,14 @@ for (const m of MUTATIONS){
 
 console.log("\n" + "=".repeat(56));
 console.log("变异 " + MUTATIONS.length + " 条 | 抓到 " + caught + " 条 | 漏网 " + missed.length + " 条");
+// ⚠️ **「变异坏了」必须单列，且必须是 0**（r44 加）——
+//   「抓到」里混着**崩溃式抓到**的条目时，汇总行是**好看但没用**的：
+//   它只说明「文件坏了闸门会红」，不说明「目标守卫还活着」。
+//   → 目标守卫被写坏时，这批变异照样全绿 → 闸门对守卫失效**完全看不见**。
+console.log("变异产物可解析性：坏了 " + broken.length + " 条（崩溃式抓到 = 对目标守卫没有区分力，必须为 0）");
+if (broken.length){
+  console.log("变异坏了条目：" + broken.join("、"));
+}
 // ⚠️ **汇总行必须点名漏网的条目** —— 只报「漏网 1 条」等于没报：
 //   191 条的输出流很长，人不可能靠肉眼翻到中间那一条 ✗，
 //   而「哪条漏网」恰恰是唯一要动手修的东西（实测：首跑漏网 1 条，汇总行不说它是哪条）。
@@ -3612,3 +3669,11 @@ if (missed.length){
 // ⚠️ **跑完把整个临时目录删掉** —— 否则每次跑都留下 ≈17MB 的整仓副本，
 //   跑几次就把机器的临时盘塞满（实测踩过 ENOSPC，闸门跑到一半崩掉）。
 rmDir(tmp);
+// ⚠️ **退出码必须反映闸门结论**（r44 加）——
+//   此前**只有基线红才 exit(1)**；漏网（= 一条还活着的假绿）与「变异坏了」（= 崩溃式抓到）
+//   都只是**打印一行** → `npm run check` 在有漏网时**照样绿**。
+//   → 一个不失败的闸门 = 没有闸门：它证明了「能跑完」，没证明「守得住」。
+//   → 现在：漏网 > 0 或变异坏了 > 0 → exit(1)。
+if (missed.length || broken.length){
+  process.exit(1);
+}
