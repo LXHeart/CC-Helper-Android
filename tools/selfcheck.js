@@ -7154,8 +7154,8 @@ check("r39 · 百宝箱【DoD 107】：目录项 ≠ 工具注册表、不可设
   const toolIds39 = core39.TOOLS.map(function(t){ return t.id; });
   assert(toolIds39.indexOf("kit") < 0,
     "百宝箱不得进 core.TOOLS（A2 钉死 core.js 是 prototype/core.js 的逐字节副本）；实得：" + toolIds39.join(","));
-  assert(kit39.KIT_ITEMS.length === 26,
-    "目录项应为 26 个（v1.0 的 10 个 + 二期第一批 2 个，见 DoD 108 + 二期第二批 2 个，见 DoD 109 + 二期第三批 1 个，见 DoD 110 + 二期第四批 6 个，见 DoD 111 + 二期第六批 1 个，见 DoD 113 + 二期第七批 1 个，见 DoD 114 + 二期第九批 3 个，见 DoD 116），实得 " + kit39.KIT_ITEMS.length);
+  assert(kit39.KIT_ITEMS.length === 29,
+    "目录项应为 29 个（v1.0 的 10 个 + 二期第一批 2 个，见 DoD 108 + 二期第二批 2 个，见 DoD 109 + 二期第三批 1 个，见 DoD 110 + 二期第四批 6 个，见 DoD 111 + 二期第六批 1 个，见 DoD 113 + 二期第七批 1 个，见 DoD 114 + 二期第九批 3 个，见 DoD 116 + 二期第十批 3 个，见 DoD 118），实得 " + kit39.KIT_ITEMS.length);
 
   // ② 不可设为默认（DoD 107③）
   assert(kit39.TOOL.defaultable === false,
@@ -7456,8 +7456,8 @@ check("r42 · 二期第二批【DoD 109】（证件照族）：cover 不拉伸 /
       "目录项「" + it42.id + "」不得进 core.TOOLS（会多出一张点了没反应的死卡片）");
   }
   // ⑫ **目录项数量**（v1.0 的 10 + 二期第一批 2 + 二期第二批 2 + 二期第三批 1 = 15）
-  assert(kit42.KIT_ITEMS.length === 26,
-    "百宝箱目录应为 26 项（v1.0 的 10 + 二期第一批 2 + 二期第二批 2 + 二期第三批 1 + 二期第四批 6 + 二期第六批 1 + 二期第七批 1 + 二期第九批 3），实得 " + kit42.KIT_ITEMS.length);
+  assert(kit42.KIT_ITEMS.length === 29,
+    "百宝箱目录应为 29 项（v1.0 的 10 + 二期第一批 2 + 二期第二批 2 + 二期第三批 1 + 二期第四批 6 + 二期第六批 1 + 二期第七批 1 + 二期第九批 3 + 二期第十批 3），实得 " + kit42.KIT_ITEMS.length);
 });
 
 /* ============================================================================
@@ -7559,8 +7559,8 @@ check("r43 · 二期第三批【DoD 110】（拼豆图纸）：色号真实 / �
   const it43 = kit43.findItem("beads");
   assert(it43 && it43.route === "beads" && it43.mode === "pattern" && it43.status === "live",
     "目录项「beads」必须存在且 route=beads / mode=pattern / status=live，实得 " + JSON.stringify(it43));
-  assert(kit43.KIT_ITEMS.length === 26,
-    "百宝箱目录应为 26 项（v1.0 的 10 + 二期第一批 2 + 二期第二批 2 + 二期第三批 1 + 二期第四批 6 + 二期第六批 1 + 二期第七批 1 + 二期第九批 3），实得 " + kit43.KIT_ITEMS.length);
+  assert(kit43.KIT_ITEMS.length === 29,
+    "百宝箱目录应为 29 项（v1.0 的 10 + 二期第一批 2 + 二期第二批 2 + 二期第三批 1 + 二期第四批 6 + 二期第六批 1 + 二期第七批 1 + 二期第九批 3 + 二期第十批 3），实得 " + kit43.KIT_ITEMS.length);
   const ids43 = core43.TOOLS.map(function(t43){ return t43.id; });
   assert(ids43.indexOf("beads") < 0,
     "目录项「beads」不得进 core.TOOLS（会多出一张点了没反应的死卡片；DoD 107①）");
@@ -8584,8 +8584,8 @@ check("r50 · 二期第九批【DoD 116】（开发者工具族扩容）：参�
     assert(typeof L50.items[id] === "object" && L50.items[id].name && L50.items[id].kw,
       "目录项「" + id + "」在 i18n 里必须有 name 与 kw（漏了 → 目录页渲染空白）");
   }
-  assert(kit50.KIT_ITEMS.length === 26, "目录项应为 26 条（23 + r50 的 3），实得 " + kit50.KIT_ITEMS.length);
-  assert(kit50.itemsOfCat("dev").length === 9, "dev 分类应为 9 项，实得 " + kit50.itemsOfCat("dev").length);
+  assert(kit50.KIT_ITEMS.length === 29, "目录项应为 29 条（23 + r50 的 3 + r51 的 3），实得 " + kit50.KIT_ITEMS.length);
+  assert(kit50.itemsOfCat("dev").length === 12, "dev 分类应为 12 项，实得 " + kit50.itemsOfCat("dev").length);
   //   ⚠️ **页面必须真的走 L1**（页面另写一份 = 两套真相）
   assert(/kit\.devHashAll\s*\(/.test(devJs50), "开发者工具页的哈希必须走 L1 的 devHashAll");
   assert(/kit\.devUuidV4\s*\(/.test(devJs50), "开发者工具页的 UUID 必须走 L1 的 devUuidV4");
@@ -8637,7 +8637,7 @@ check("r50 · 二期第九批补加【DoD 117】（页面层子模式分发 / �
   const list51 = modes51.split(",")
     .map(function(s){ return s.trim().replace(/^["']/, "").replace(/["']$/, ""); })
     .filter(Boolean);
-  assert(list51.length === 9, "页面的 MODES 表应有 9 个子模式（r45 的 6 个 + r50 的 3 个），实得 " + list51.length);
+  assert(list51.length === 12, "页面的 MODES 表应有 12 个子模式（r45 的 6 个 + r50 的 3 个 + r51 的 3 个），实得 " + list51.length);
   for (const m of list51){
     const fn = "render" + m.charAt(0).toUpperCase() + m.slice(1);
     assert(new RegExp("^\\s*" + fn + "\\s*\\(", "m").test(code51),
@@ -8648,6 +8648,191 @@ check("r50 · 二期第九批补加【DoD 117】（页面层子模式分发 / �
     "i18n 必须有 kit.devtool.uuid.sourcePending（「还没生成」那一态的文案）");
   assert(/uuidRan/.test(code51), "页面必须有 uuidRan（有没有真的生成过 → 决定随机源说明怎么说）");
   assert(/uuidSourceHint/.test(devWxml51), "WXML 必须摆 uuidSourceHint（随机源说明由页面算好再摆上去）");
+});
+
+/**
+ * 【DoD 118】r51 · 文本工具族（全角半角 / 去重排序 / 字数统计）
+ * ⚠️ **判据必须引入与本仓完全不同源的裁判**（本仓原型侧与实现侧是两份实现 → **可能同时错**）：
+ *   - 全角→半角 → **Unicode NFKC 标准算法**（Node / ICU，与本实现完全不同源）
+ *   - 码位序排序 → **UTF-8 字节序**（Node `Buffer.compare`；Unicode 的既定不变式：
+ *     **UTF-8 的字节序 == 码位序**）→ 与本实现的「码位数组比较器」是两套不同机制
+ *   - 字数统计 → **Node 运行时**（`[...s].length` / `s.length` / `Buffer.byteLength`）
+ *     + **Unicode 官方 `PropList-18.0.0.txt`**（汉字区间表**逐段抄录** → 抄错一个字当场被抓）
+ */
+check("r51 · 二期第十批【DoD 118】（文本工具族）：映射表逐条钉死 / 排序按码位序 / 多口径字数 / 独立裁判", () => {
+  const kit51 = require(path.join(R27_ROOT, "miniprogram", "utils", "kit.js"));
+  const i18n52 = require(path.join(R27_ROOT, "miniprogram", "i18n", "index.js"));
+  const devJs52 = fs.readFileSync(path.join(R27_ROOT, "miniprogram", "pages", "kit", "devtool.js"), "utf8");
+  const proto51 = require(path.join(R27_ROOT, "docs", "requirements", "kit", "prototypes", "core.js"));
+  const L52 = i18n52.ns("kit");
+  const code52 = stripComments(devJs52);
+
+  // ① **落点**：3 个新目录项（同 dev 分类 / 同一路由 devtool / 三个 mode / 已上线 / 有 i18n 文案）
+  for (const [id, mode] of [["fullwidth", "fullwidth"], ["dedupe", "dedupe"], ["charcount", "charcount"]]){
+    const it = kit51.findItem(id);
+    assert(!!it, "目录项「" + id + "」必须存在");
+    assert(it.cat === "dev", "目录项「" + id + "」必须在 dev 分类，实得 " + (it && it.cat));
+    assert(it.route === "devtool", "目录项「" + id + "」必须走 devtool 路由，实得 " + (it && it.route));
+    assert(it.mode === mode, "目录项「" + id + "」的 mode 必须是 " + mode + "，实得 " + (it && it.mode));
+    assert(it.status === "live", "目录项「" + id + "」必须已上线");
+    assert(L52.items && L52.items[id] && L52.items[id].name && L52.items[id].desc && L52.items[id].kw,
+      "目录项「" + id + "」必须有 i18n 文案（name + desc + kw）");
+  }
+  assert(kit51.KIT_ITEMS.length === 29, "目录项应为 29 条（23 + r50 的 3 + r51 的 3），实得 " + kit51.KIT_ITEMS.length);
+  assert(kit51.itemsOfCat("dev").length === 12, "dev 分类应为 12 项，实得 " + kit51.itemsOfCat("dev").length);
+
+  // ② **汉字区间表 = Unicode 18.0.0 官方 `PropList.txt`**（**逐段抄录**，抄错一个字当场被抓）
+  const UNICODE18_HAN_RANGES = [
+    [0x3400, 0x4DBF], [0x4E00, 0x9FFF], [0xF900, 0xFA6D], [0xFA70, 0xFAD9],
+    [0x20000, 0x2A6DF], [0x2A700, 0x2B81E], [0x2B820, 0x2CEAD], [0x2CEB0, 0x2EBE0],
+    [0x2EBF0, 0x2EE5D], [0x2F800, 0x2FA1D], [0x30000, 0x3134A], [0x31350, 0x33479]
+  ];
+  assert(JSON.stringify(kit51.DEV_HAN_RANGES) === JSON.stringify(UNICODE18_HAN_RANGES),
+    "汉字区间表必须与 Unicode 18.0.0 官方 PropList 逐段一致，实得 " + JSON.stringify(kit51.DEV_HAN_RANGES));
+  // ⚠️ **反例**：部首 / 々 / 〇 / 杭州数字 **不算汉字**（「部首」是部件，不是表意文字）
+  for (const cp of [0x2E80, 0x2EF3, 0x2F00, 0x2FD5, 0x3005, 0x3007, 0x3021, 0x3038, 0x16FE2, 0x16FF0]){
+    assert(kit51.devCharCount(String.fromCodePoint(cp)).han === 0,
+      "U+" + cp.toString(16).toUpperCase() + " 不该算汉字");
+  }
+  // ⚠️ **已知版本边界**：U+2B81E（Unicode 18 新增、Python 16.0 未收录）**算汉字** → 边界钉死
+  assert(kit51.devCharCount(String.fromCodePoint(0x2B81E)).han === 1, "U+2B81E 应算汉字（Unicode 18 的已知边界）");
+
+  // ③ **空白码位表 = JavaScript `\s`**（逐码位核对 0x0000–0xFFFF）
+  {
+    const ws = new Set(kit51.DEV_WS_CP);
+    let bad = 0, first = "";
+    for (let cp = 0; cp <= 0xFFFF; cp++){
+      if (ws.has(cp) !== /\s/.test(String.fromCodePoint(cp))){
+        bad++;
+        if (!first) first = "U+" + cp.toString(16).toUpperCase();
+      }
+    }
+    assert(bad === 0, "空白码位表必须与 JavaScript `\\s` 一致，实得 " + bad + " 处不一致（首个 " + first + "）");
+    assert(ws.size === kit51.DEV_WS_CP.length, "空白表里有重复项");
+  }
+
+  // ④ **全角→半角：NFKC 逐码位裁判**（94 个全角码位 + 表意空格）
+  {
+    let bad = 0, first = "";
+    for (let cp = 0xFF01; cp <= 0xFF5E; cp++){
+      const ch = String.fromCodePoint(cp);
+      if (kit51.devFullToHalf(ch).text !== ch.normalize("NFKC")){
+        bad++;
+        if (!first) first = "U+" + cp.toString(16).toUpperCase();
+      }
+    }
+    assert(bad === 0, "全角→半角必须逐码位等于 NFKC，实得 " + bad + " 处不一致（首个 " + first + "）");
+    const ideo = String.fromCodePoint(0x3000);
+    assert(kit51.devFullToHalf(ideo).text === ideo.normalize("NFKC"), "表意空格的 NFKC 口径不一致");
+    // ⚠️ **表意空格必须单独一条规则**（不在区间内 + 统一偏移会下溢）
+    assert(0x3000 < 0xFF01, "前提变了：表意空格跑进全角区间了");
+    assert(0x3000 - 0xFEE0 < 0, "前提变了：U+3000−0xFEE0 不再是负数");
+    assert(kit51.devFullToHalf("　").text === " ", "表意空格必须变成半角空格");
+    // ⚠️ **明确不覆盖的码位**（逐条钉死，不许「看着像就转」）
+    for (const cp of [0x3041, 0x30A2, 0x3001, 0x3002, 0xFF61, 0xFF5F, 0xFF60,
+                      0xFFE0, 0xFFE5, 0x2103, 0x33A1, 0x00B0, 0xF900, 0x2E80, 0x3005, 0x3007]){
+      const ch = String.fromCodePoint(cp);
+      assert(kit51.devFullToHalf(ch).text === ch && kit51.devHalfToFull(ch).text === ch,
+        "U+" + cp.toString(16).toUpperCase() + " 是明确不覆盖的码位，不许动");
+    }
+    // ⚠️ **半角→全角会把 ASCII 字母数字也转成全角**（与中文输入法一致）→ 这是**口径不是 bug** → 钉死
+    assert(kit51.devHalfToFull("abc123").text === "ａｂｃ１２３", "半角→全角的 ASCII 口径变了");
+    assert(kit51.devHalfToFull(kit51.devFullToHalf("ＡＢＣ１２３！？（）～　").text).text === "ＡＢＣ１２３！？（）～　",
+      "纯全角样本的往返必须恒等");
+  }
+
+  // ⑤ **去重排序：UTF-8 字节序裁判**（== 码位序；与 JS 默认 sort 的码元序**不同** → 有区分力）
+  {
+    const byBytes = (a, b) => Buffer.compare(Buffer.from(a, "utf8"), Buffer.from(b, "utf8"));
+    const SAMPLES = ["b\nA\na\nZ", "  Apple\nbanana\napple\n\n  Cherry  \nbanana",
+                     "😀\n\uFFFD\n𠀀", "1\n10\n2\n20\n3", "a\r\nb\rc",
+                     "__proto__\nconstructor\ntoString\n__proto__", "中文\n中文\n英文"];
+    let bad = 0;
+    for (const s of SAMPLES){
+      for (const ignoreCase of [true, false]){
+        for (const trim of [true, false]){
+          const r = kit51.devDedupeSort(s, { ignoreCase, trim });
+          const keys = r.lines.map(l => (ignoreCase ? l.toLowerCase() : l));
+          for (let i = 1; i < keys.length; i++) if (byBytes(keys[i - 1], keys[i]) > 0) bad++;
+        }
+      }
+    }
+    assert(bad === 0, "去重结果必须按 UTF-8 字节序（== 码位序）递增，实得 " + bad + " 处逆序");
+    // ⚠️ **码元序反例**：emoji 的位置与 JS 默认 sort 不同 → 证明这条判据**有区分力**
+    assert(JSON.stringify(kit51.devDedupeSort("😀\n\uFFFD\n𠀀").lines) === JSON.stringify(["\uFFFD", "😀", "𠀀"]),
+      "码位序：U+FFFD 必须排在 emoji 之前");
+    assert(JSON.stringify(["😀", "\uFFFD", "𠀀"].sort()) === JSON.stringify(["😀", "𠀀", "\uFFFD"]),
+      "前提变了：JS 默认 sort 的顺序变了");
+  }
+
+  // ⑥ **字数统计：Node 运行时裁判**（码点数 / UTF-16 / UTF-8 字节数）
+  {
+    const SAMPLES = ["", "a", "中文", "中文abc 123 ！", "a😀b", "😀😀", "👍🏽",
+                     "a\nb\r\nc", "   ", "\u3000\u3000", "ẞß", "𝕬𝖑𝖕𝖍𝖆", "\uD800"];
+    let bad = 0;
+    for (const s of SAMPLES){
+      const r = kit51.devCharCount(s);
+      if (r.codePoints !== [...s].length) bad++;
+      if (r.utf16 !== s.length) bad++;
+      if (r.bytes !== Buffer.byteLength(s, "utf8")) bad++;
+    }
+    assert(bad === 0, "码点数 / UTF-16 长度 / UTF-8 字节数必须与 Node 运行时一致，实得 " + bad + " 处不符");
+    assert(kit51.devCharCount("😀").codePoints === 1, "emoji 算 1 个码点");
+    assert(kit51.devCharCount("😀").utf16 === 2, "emoji 在 UTF-16 里算 2");
+    // ⚠️ **行数口径**：换行符个数 + 1（空串 = 0 行）
+    assert(kit51.devCharCount("").lines === 0, "空串应是 0 行");
+    assert(kit51.devCharCount("a\r\nb").lines === 2, "\\r\\n 只能算一个换行");
+    assert(kit51.devCharCount("a\rb").lines === 2, "单独的 \\r 也算换行");
+  }
+
+  // ⑦ **页面层不得自己写判据**（DoD 111② 的同一条纪律，本族照抄）
+  // ⚠️⚠️ **「页面上出现过 kit.devXxx(」是不够的** —— 变异可以把 L1 的结果**丢弃**、
+  //   页面另造一份假的（实测 M576：`const r = {ok:true, lines:[], ...}; const _x = kit.devDedupeSort(...)`
+  //   → **调用还在** → 粗判据照样绿 → 那条变异**根本没在测「页面用不用 L1」**）。
+  //   → 判据必须是「**L1 的返回值被赋给了一个变量，且该变量真被读取**」。
+  //   ⚠️ `code52` 已 stripComments → `[^;]*` 不会跨到下一条语句。
+  for (const fn of ["devFullToHalf", "devHalfToFull", "devDedupeSort", "devCharCount"]){
+    // 赋值形态容许三元：`const r = (dir === "toFull") ? kit.devHalfToFull(...) : ...`
+    const m = code52.match(new RegExp("const\\s+(\\w+)\\s*=\\s*[^;]*?kit\\." + fn + "\\("));
+    assert(m, "页面必须把 L1 的 " + fn + " 返回值赋给变量（全角半角/排序/字数的判据不得自己写）");
+    assert(new RegExp("\\b" + m[1] + "\\s*\\.").test(code52),
+      "L1 的 " + fn + " 返回值必须真被读取（变量 " + m[1] + " 不得被丢弃后另造一份）");
+  }
+  assert(!/localeCompare/.test(code52), "页面层不得用 localeCompare（按本地化规则排 → 依赖 locale → 跨端不一致）");
+  assert(!/\.sort\(\s*\)/.test(code52), "页面层不得用无比较器的 sort()（那是 UTF-16 码元序 → 跨端漂）");
+  // ⚠️ **方向语义必须取自 L1**（不许按「0 就是转半角」硬编码 → i18n 顺序一改界面就反了）
+  assert(/DEV_FW_DIRS/.test(code52), "页面的全角半角方向必须取自 L1 的 DEV_FW_DIRS");
+  assert(kit51.DEV_FW_DIRS.length === 2, "L1 的方向表应有 2 项");
+  assert(L52.devtool.fullwidth && L52.devtool.fullwidth.dirs &&
+         L52.devtool.fullwidth.dirs.length === kit51.DEV_FW_DIRS.length,
+    "i18n 的方向名数组必须与 L1 的 DEV_FW_DIRS 同长（顺序反了界面就反了）");
+
+  // ⑧ **边界如实**：超长输入 → E_TEXT，且 i18n 里有文案（漏了 → 界面显示空白）
+  // ⚠️ **长度必须写死成字面量** —— 写成 `kit51.DEV_TEXT_MAX_INPUT + 1` 就是**拿被测常量自己当期望值**：
+  //   变异把上限从 10 万放大到 1000 万 → 这里构造的输入也跟着变长 → 相对关系不变 → 断言照样绿
+  //   → **对上限值完全没有区分力**（实测 M574 漏网）。
+  assert(kit51.devFullToHalf("a".repeat(100001)).err === "E_TEXT", "超长输入应报 E_TEXT");
+  assert(kit51.devDedupeSort("a\n".repeat(100000)).err === "E_TEXT", "超长输入应报 E_TEXT");
+  assert(kit51.devCharCount("a".repeat(100001)).err === "E_TEXT", "超长输入应报 E_TEXT");
+  // ⚠️ **上限值本身要钉死**（PRD 写死是 10 万码元）
+  assert(kit51.DEV_TEXT_MAX_INPUT === 100000,
+    "输入上限必须是 10 万码元（实测 " + kit51.DEV_TEXT_MAX_INPUT + "）");
+  assert(L52.devtool && L52.devtool.err && L52.devtool.err.E_TEXT,
+    "错误码「E_TEXT」必须在 i18n 的 kit.devtool.err 里有文案（漏了 → 界面显示空白）");
+
+  // ⑨ **原型侧必须同步**（两份实现 → 少改一边 = 对拍当场判红）
+  for (const [id, mode] of [["fullwidth", "fullwidth"], ["dedupe", "dedupe"], ["charcount", "charcount"]]){
+    const it = proto51.findItem(id);
+    assert(!!it, "原型侧也必须有目录项「" + id + "」");
+    assert(it.cat === "dev" && it.route === "devtool" && it.mode === mode,
+      "原型侧目录项「" + id + "」的分类/路由/模式必须与实现侧一致");
+  }
+  for (const fn of ["devFullToHalf", "devHalfToFull", "devDedupeSort", "devCharCount"]){
+    assert(typeof proto51[fn] === "function", "原型侧必须有 " + fn);
+    assert(typeof kit51[fn] === "function", "实现侧必须有 " + fn);
+  }
+  assert(JSON.stringify(proto51.DEV_HAN_RANGES) === JSON.stringify(kit51.DEV_HAN_RANGES),
+    "原型侧与实现侧的汉字区间表必须一致（不一致 → 对拍当场判红）");
 });
 
 check("DoD 逐条对账（**运行时登记 + 上界从 PRD 解析**）：每条都已登记，且至少有一条成功断言", () => {  // ⚠️ 此前是对整个文件做「标记字符串」子串扫描 —— 标记留在注释里（变异 M7）、

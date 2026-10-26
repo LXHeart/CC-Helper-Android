@@ -1,7 +1,7 @@
 /**
- * P8 百宝箱 · 开发者工具页（`pages/kit/devtool`）—— JSON / Base64 / URL / 时间戳 / Cron / 颜色 / 哈希 / UUID / 进制
+ * P8 百宝箱 · 开发者工具页（`pages/kit/devtool`）—— JSON / Base64 / URL / 时间戳 / Cron / 颜色 / 哈希 / UUID / 进制 / 全角半角 / 去重排序 / 字数统计
  * ============================================================================
- * - 九个工具**共用一个页面**，靠 `mode` 切换（`?mode=json|base64|url|time|cron|color|hash|uuid|radix`）。
+ * - 十二个工具**共用一个页面**，靠 `mode` 切换（`?mode=json|base64|url|time|cron|color|hash|uuid|radix|fullwidth|dedupe|charcount`）。
  * - **全部纯本地计算**（零出网、零权限、零存储）。
  * - 判据一律走 L1（`utils/kit.js`）：解析规则 / 边界 / 错误判定全在 L1
  *   → 页面层**不另写一份**（两份 = 两套真相）。
@@ -12,8 +12,9 @@ const kit = require("../../utils/kit.js");
 const i18n = require("../../i18n/index.js");
 const fmt = require("../../utils/format.js");
 
-/** 九个子模式（**仅用于页面内切换**；与目录项的对应关系由 `kit.KIT_ITEMS` 的 `mode` 字段决定 → 单一事实源）。 */
-const MODES = ["json", "base64", "url", "time", "cron", "color", "hash", "uuid", "radix"];
+/** 十二个子模式（**仅用于页面内切换**；与目录项的对应关系由 `kit.KIT_ITEMS` 的 `mode` 字段决定 → 单一事实源）。 */
+const MODES = ["json", "base64", "url", "time", "cron", "color", "hash", "uuid", "radix",
+               "fullwidth", "dedupe", "charcount"];
 
 /** UUID 一次生成几个（**与 i18n 的 `uuid.countNames` 同序** → 下标即个数）。 */
 const UUID_COUNTS = [1, 5, 10];
@@ -60,7 +61,13 @@ Page({
     uuidSourceHint: "",
     /** —— 进制（r50）—— */
     radixText: "", radixFromIdx: 2, radixBaseNames: [], radixOut: [], radixErr: "", radixDigits: 0,
-    radixDigitsLabel: ""
+    radixDigitsLabel: "",
+    /** —— 全角半角（r51）—— */
+    fwText: "", fwDirIdx: 0, fwDirNames: [], fwOut: "", fwChangedLabel: "", fwErr: "",
+    /** —— 去重排序（r51）—— */
+    ddText: "", ddIgnoreCase: true, ddTrim: true, ddLines: [], ddStatLabel: "", ddErr: "",
+    /** —— 字数统计（r51）—— */
+    ccText: "", ccStats: [], ccErr: ""
   },
 
   onLoad(options){
@@ -89,7 +96,9 @@ Page({
       jsonSpaceValues: [2, 4, 0],
       // ⚠️ **进制名与进制表必须同序**（`kit.DEV_RADIX_BASES` 的下标 = L1 返回的 `idx`）
       radixBaseNames: (L.devtool.radix.bases || []),
-      uuidCountNames: (L.devtool.uuid.countNames || [])
+      uuidCountNames: (L.devtool.uuid.countNames || []),
+      // ⚠️ **方向名与 `kit.DEV_FW_DIRS` 必须同序**（页面靠下标取方向语义 → 顺序反了界面就反了）
+      fwDirNames: (L.devtool.fullwidth.dirs || [])
     });
     this.render();
   },
@@ -133,6 +142,9 @@ Page({
     if (this.data.mode === "hash") this.renderHash();
     if (this.data.mode === "uuid") this.renderUuid();
     if (this.data.mode === "radix") this.renderRadix();
+    if (this.data.mode === "fullwidth") this.renderFullwidth();
+    if (this.data.mode === "dedupe") this.renderDedupe();
+    if (this.data.mode === "charcount") this.renderCharcount();
   },
 
   /* ---------------- JSON ---------------- */
@@ -432,5 +444,92 @@ Page({
   },
 
   onRadixText(e){ this.setData({ radixText: e.detail.value }); this.renderRadix(); },
-  onRadixFrom(e){ this.setData({ radixFromIdx: Number(e.detail.value) }); this.renderRadix(); }
+  onRadixFrom(e){ this.setData({ radixFromIdx: Number(e.detail.value) }); this.renderRadix(); },
+
+  /* ---------------- 全角半角（r51） ---------------- */
+
+  /**
+   * 全角 / 半角互转。
+   * ⚠️ **方向语义取自 L1 的 `kit.DEV_FW_DIRS`**（页面**不**按「0 就是转半角」硬编码）
+   *   → i18n 的方向名数组一改顺序，界面不会跟着反。
+   * ⚠️ **判据全在 L1**（`kit.devFullToHalf` / `kit.devHalfToFull`）→ 页面不自己改码位。
+   */
+  renderFullwidth(){
+    const dir = kit.DEV_FW_DIRS[this.data.fwDirIdx] || kit.DEV_FW_DIRS[0];
+    const r = (dir === "toFull")
+      ? kit.devHalfToFull(this.data.fwText)
+      : kit.devFullToHalf(this.data.fwText);
+    if (!r.ok){
+      this.setData({ fwOut: "", fwChangedLabel: "", fwErr: this.errText(r.err) });
+      return;
+    }
+    this.setData({
+      fwOut: r.text,
+      fwChangedLabel: i18n.fmt(this.data.L.devtool.fullwidth.changedLabel, { n: r.changed }),
+      fwErr: ""
+    });
+  },
+
+  onFwText(e){ this.setData({ fwText: e.detail.value }); this.renderFullwidth(); },
+  onFwDir(e){ this.setData({ fwDirIdx: Number(e.detail.value) }); this.renderFullwidth(); },
+
+  /* ---------------- 去重排序（r51） ---------------- */
+
+  /**
+   * 去重 + 排序（**按行**）。
+   * ⚠️ **判据全在 L1**（`kit.devDedupeSort`）→ 页面不自己写比较器
+   *   （页面自己写 = 排序口径会跟 L1 漂 → 界面显示的和实际口径不是一回事）。
+   * ⚠️ **两个开关原样传给 L1** → 口径只在 L1 里有一份。
+   */
+  renderDedupe(){
+    const r = kit.devDedupeSort(this.data.ddText, {
+      ignoreCase: this.data.ddIgnoreCase,
+      trim: this.data.ddTrim
+    });
+    if (!r.ok){
+      this.setData({ ddLines: [], ddStatLabel: "", ddErr: this.errText(r.err) });
+      return;
+    }
+    this.setData({
+      ddLines: r.lines,
+      ddStatLabel: i18n.fmt(this.data.L.devtool.dedupe.statLabel, {
+        total: r.total, unique: r.unique, dup: r.dup, blank: r.blank
+      }),
+      ddErr: ""
+    });
+  },
+
+  onDdText(e){ this.setData({ ddText: e.detail.value }); this.renderDedupe(); },
+  onDdIgnoreCase(e){ this.setData({ ddIgnoreCase: e.detail.value }); this.renderDedupe(); },
+  onDdTrim(e){ this.setData({ ddTrim: e.detail.value }); this.renderDedupe(); },
+
+  /* ---------------- 字数统计（r51） ---------------- */
+
+  /**
+   * 字数统计（**一次给八个口径**）。
+   * ⚠️ **判据全在 L1**（`kit.devCharCount`）→ 页面不自己数（自己数 = 两套真相）。
+   * ⚠️ **标签按名字取**（不按下标）→ i18n 的顺序变了也不会张冠李戴。
+   */
+  renderCharcount(){
+    const r = kit.devCharCount(this.data.ccText);
+    if (!r.ok){
+      this.setData({ ccStats: [], ccErr: this.errText(r.err) });
+      return;
+    }
+    // ⚠️ **不要把 `L` 重新绑成「非命名空间的对象」**（`L` 在本文件里是 `ns("kit")` 的约定名）
+    //   → 第四闸的 i18n 键守卫按「`L.` 开头 = 命名空间键」来判 → 遮蔽它会让 8 个标签键**判不出来**。
+    const CC = this.data.L.devtool.charcount;
+    const rows = [
+      [CC.codePoints, r.codePoints], [CC.utf16, r.utf16],
+      [CC.chars, r.chars], [CC.spaces, r.spaces],
+      [CC.words, r.words], [CC.han, r.han],
+      [CC.lines, r.lines], [CC.bytes, r.bytes]
+    ];
+    this.setData({
+      ccStats: rows.map(function(x){ return { k: x[0], v: String(x[1]) }; }),
+      ccErr: ""
+    });
+  },
+
+  onCcText(e){ this.setData({ ccText: e.detail.value }); this.renderCharcount(); }
 });

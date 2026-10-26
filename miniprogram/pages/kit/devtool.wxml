@@ -241,6 +241,68 @@
     </view>
   </block>
 
+  <!-- ============ 全角半角（r51） ============ -->
+  <block wx:if="{{mode === 'fullwidth'}}">
+    <view class="card">
+      <view class="row">
+        <view class="label">{{L.devtool.fullwidth.dirLabel}}</view>
+        <picker class="pick" mode="selector" range="{{fwDirNames}}" value="{{fwDirIdx}}"
+                bindchange="onFwDir">{{fwDirNames[fwDirIdx]}}</picker>
+      </view>
+      <textarea class="area" value="{{fwText}}" bindinput="onFwText"
+                placeholder="{{L.devtool.fullwidth.inputLabel}}" />
+      <view wx:if="{{fwErr}}" class="err"><view class="err-t">{{fwErr}}</view></view>
+      <view wx:if="{{fwOut}}" class="res flat">
+        <view class="out">{{fwOut}}</view>
+        <view class="ops">
+          <button class="btn-ghost" size="mini" data-text="{{fwOut}}" bindtap="onCopy">{{L.devtool.copy}}</button>
+        </view>
+      </view>
+      <view class="res-k">{{fwChangedLabel}}</view>
+      <view class="hint">{{L.devtool.fullwidth.note}}</view>
+    </view>
+  </block>
+
+  <!-- ============ 去重排序（r51） ============ -->
+  <block wx:if="{{mode === 'dedupe'}}">
+    <view class="card">
+      <view class="row">
+        <view class="label">{{L.devtool.dedupe.ignoreCaseLabel}}</view>
+        <switch class="sw" checked="{{ddIgnoreCase}}" bindchange="onDdIgnoreCase" />
+      </view>
+      <view class="row">
+        <view class="label">{{L.devtool.dedupe.trimLabel}}</view>
+        <switch class="sw" checked="{{ddTrim}}" bindchange="onDdTrim" />
+      </view>
+      <textarea class="area" value="{{ddText}}" bindinput="onDdText"
+                placeholder="{{L.devtool.dedupe.inputLabel}}" />
+      <view wx:if="{{ddErr}}" class="err"><view class="err-t">{{ddErr}}</view></view>
+      <view wx:if="{{ddStatLabel}}" class="res-k">{{ddStatLabel}}</view>
+      <view wx:if="{{ddLines.length}}" class="list">
+        <view wx:for="{{ddLines}}" wx:key="*this" class="kv">
+          <view class="v mono">{{item}}</view>
+        </view>
+      </view>
+      <view class="hint">{{L.devtool.dedupe.note}}</view>
+    </view>
+  </block>
+
+  <!-- ============ 字数统计（r51） ============ -->
+  <block wx:if="{{mode === 'charcount'}}">
+    <view class="card">
+      <textarea class="area" value="{{ccText}}" bindinput="onCcText"
+                placeholder="{{L.devtool.charcount.inputLabel}}" />
+      <view wx:if="{{ccErr}}" class="err"><view class="err-t">{{ccErr}}</view></view>
+      <view wx:if="{{ccStats.length}}" class="list">
+        <view wx:for="{{ccStats}}" wx:key="k" class="kv">
+          <view class="k">{{item.k}}</view>
+          <view class="v mono">{{item.v}}</view>
+        </view>
+      </view>
+      <view class="hint">{{L.devtool.charcount.note}}</view>
+    </view>
+  </block>
+
   <!-- ============ 时区（**时间页与 Cron 页共用**） ============ -->
   <!-- ⚠️ **时区偏移必须显式且可见**（DoD 111③ / F09-B8）——
        时间戳与「下次运行时间」都是**墙上时间** → 不显示用的偏移 = 用户拿别处的答案一对就对不上；

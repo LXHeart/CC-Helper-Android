@@ -1007,7 +1007,7 @@ function assertEq(actual, expected, what){
 
       // —— ① 三个新 tab 必须真的在（tab 条从 6 个变 9 个）——
       const tabs = await page.$$(".tab");
-      assert(tabs.length === 9, "开发者工具页应有 9 个 tab（r45 的 6 个 + r50 的 3 个），实际 " + tabs.length + " 个");
+      assert(tabs.length === 12, "开发者工具页应有 12 个 tab（r45 的 6 个 + r50 的 3 个 + r51 的 3 个），实际 " + tabs.length + " 个");
       const tabTexts = [];
       for (const t of tabs){ tabTexts.push(String(await t.text()).trim()); }
       for (const id of ["hash", "uuid", "radix"]){
@@ -1099,6 +1099,199 @@ function assertEq(actual, expected, what){
       assert(allHints.indexOf(L.uuid.sourceStrong) >= 0 || allHints.indexOf(L.uuid.sourceWeak) >= 0,
         "UUID 的随机源说明没有渲染出来（实测：" + allHints.slice(0, 120) + "…）");
       assert(allHints.indexOf(L.uuid.note) >= 0, "UUID 的口径说明没有渲染出来");
+    });
+
+    await check("C14 开发者工具页文本工具族三件：全角半角逐码位 / 去重排序按码位序 / 字数统计八口径（emoji 算 1 个字）", async () => {
+      const I18N = require(path.join(ROOT, "miniprogram", "i18n", "index.js"));
+      const Lkit = I18N.ns("kit");
+      const L = Lkit.devtool;
+      const page = await mp.reLaunch("/pages/kit/devtool?mode=fullwidth");
+      assert(page, "打不开 /pages/kit/devtool?mode=fullwidth");
+      await waitFor(async () => !!(await page.data()).L && !!(await page.data()).L.devtool, 8000, "开发者工具页没加载出 kit 文案");
+
+      // —— ① tab 条必须从 9 个变 12 个（三个新子工具都在）——
+      const tabs = await page.$$(".tab");
+      assert(tabs.length === 12, "开发者工具页应有 12 个 tab（r45 的 6 + r50 的 3 + r51 的 3），实际 " + tabs.length + " 个");
+      const tabTexts = [];
+      for (const t of tabs){ tabTexts.push(String(await t.text()).trim()); }
+      for (const id of ["fullwidth", "dedupe", "charcount"]){
+        assert(tabTexts.indexOf(Lkit.items[id].name) >= 0,
+          "开发者工具页的 tab 条里没有「" + Lkit.items[id].name + "」（实测：" + tabTexts.join(" / ") + "）");
+      }
+
+      // —— ② 全角半角：输入全角文本 → 输出必须是半角；改动处数必须如实 ——
+      await mp.evaluate(function(){
+        var pages = getCurrentPages();
+        var p = pages[pages.length - 1];
+        p.onFwText({ detail: { value: "ＡＢＣ！　xyz" } });
+      });
+      await waitFor(async () => !!(await page.data()).fwOut, 8000, "全角半角页没有算出结果");
+      const df = await page.data();
+      assert(df.fwOut === "ABC! xyz",
+        "全角→半角的结果不对（实测「" + df.fwOut + "」，应为「ABC! xyz」）");
+      assert(String(df.fwChangedLabel).indexOf("{n}") < 0 && String(df.fwChangedLabel).indexOf("5") >= 0,
+        "全角半角的「改了 N 处」必须已经填上数字（不得残留 {n}），实得「" + df.fwChangedLabel + "」");
+      // ⚠️ **明确不覆盖的码位不许动**（全角假名 / 中文标点 / ℃）
+      await mp.evaluate(function(){
+        var pages = getCurrentPages();
+        var p = pages[pages.length - 1];
+        p.onFwText({ detail: { value: "ぁ、℃" } });
+      });
+      // ⚠️ **等「具体内容」而不是等「非空」**（上一步的结果也是非空 → 会读到旧数据）
+      await waitFor(async () => (await page.data()).fwOut === "ぁ、℃", 8000, "全角半角页没有重算");
+      const df2 = await page.data();
+      assert(df2.fwOut === "ぁ、℃",
+        "全角假名 / 中文标点 / ℃ 都不许被转（实测「" + df2.fwOut + "」）");
+      // —— 切方向（半角 → 全角）：方向语义必须跟着 L1 的 DEV_FW_DIRS 走 ——
+      await mp.evaluate(function(){
+        var pages = getCurrentPages();
+        var p = pages[pages.length - 1];
+        p.onFwDir({ detail: { value: 1 } });
+      });
+      await waitFor(async () => (await page.data()).fwDirIdx === 1, 8000, "切不到「半角 → 全角」这个方向");
+      // ⚠️ **先切方向，再喂文本**（顺序反了会拿旧文本去等新结果 → 等不到 → 假红）
+      await mp.evaluate(function(){
+        var pages = getCurrentPages();
+        var p = pages[pages.length - 1];
+        p.onFwText({ detail: { value: "abc123" } });
+      });
+      await waitFor(async () => (await page.data()).fwOut === "ａｂｃ１２３", 8000, "切到「半角→全角」后没有重算");
+      const df3 = await page.data();
+      assert(df3.fwOut === "ａｂｃ１２３",
+        "半角→全角的结果不对（实测「" + df3.fwOut + "」，应为「ａｂｃ１２３」）");
+      // ⚠️ **切方向不得改坏上一次的结果**（方向只影响「往哪个方向转」）
+      assert(df3.fwChangedLabel.indexOf("{n}") < 0,
+        "「改了 N 处」必须已经 fmt（不得残留 {n}），实得「" + df3.fwChangedLabel + "」");
+
+      // —— ③ 去重排序：保留 3 行 + 统计必须如实 ——
+      await mp.evaluate(function(){
+        var pages = getCurrentPages();
+        var p = pages[pages.length - 1];
+        p.onMode({ currentTarget: { dataset: { mode: "dedupe" } } });
+      });
+      await waitFor(async () => (await page.data()).mode === "dedupe", 8000, "切不到去重排序子模式");
+      await mp.evaluate(function(){
+        var pages = getCurrentPages();
+        var p = pages[pages.length - 1];
+        p.onDdText({ detail: { value: "  Apple\nbanana\napple\n\n  Cherry  \nbanana" } });
+      });
+      await waitFor(async () => (await page.data()).ddLines.length > 0, 8000, "去重排序页没有算出结果");
+      const dd = await page.data();
+      assert(dd.ddLines.length === 3, "去重后应保留 3 行，实得 " + dd.ddLines.length + " 行");
+      assert(dd.ddLines[0] === "Apple" && dd.ddLines[1] === "banana" && dd.ddLines[2] === "Cherry",
+        "去重排序的结果不对（保留第一次出现的那一行），实得 " + JSON.stringify(dd.ddLines));
+      assert(String(dd.ddStatLabel).indexOf("{total}") < 0 && String(dd.ddStatLabel).indexOf("3") >= 0,
+        "去重排序的统计必须已经 fmt（不得残留 {total}），实得「" + dd.ddStatLabel + "」");
+      // ⚠️ **排序按码位序**（emoji 必须在 U+FFFD 之后 → 不是码元序）
+      // ⚠️ **等「内容」而不是等「条数」**（上一次也是 3 行 → 等条数会立刻通过 → 读到旧数据）
+      await mp.evaluate(function(){
+        var pages = getCurrentPages();
+        var p = pages[pages.length - 1];
+        p.onDdText({ detail: { value: "😀\n\uFFFD\n𠀀" } });
+      });
+      await waitFor(async () => {
+        const d = await page.data();
+        return !!(d.ddLines && d.ddLines.length === 3 && d.ddLines[0] === "\uFFFD");
+      }, 8000, "去重排序页没有重算（排序按码位序时 U+FFFD 必须在最前）");
+      const dd2 = await page.data();
+      assert(dd2.ddLines[0] === "\uFFFD" && dd2.ddLines[1] === "😀" && dd2.ddLines[2] === "𠀀",
+        "排序必须按 Unicode 码位序（U+FFFD 在 emoji 之前），实得 " + JSON.stringify(dd2.ddLines));
+
+      // —— ④ 字数统计：八个口径都在 + emoji 算 1 个字 ——
+      await mp.evaluate(function(){
+        var pages = getCurrentPages();
+        var p = pages[pages.length - 1];
+        p.onMode({ currentTarget: { dataset: { mode: "charcount" } } });
+      });
+      await waitFor(async () => (await page.data()).mode === "charcount", 8000, "切不到字数统计子模式");
+      await mp.evaluate(function(){
+        var pages = getCurrentPages();
+        var p = pages[pages.length - 1];
+        p.onCcText({ detail: { value: "中文 abc 123 ！😀" } });
+      });
+      // ⚠️ **等「具体数值」而不是等「条数」**（空串也会给出 8 行 0 值 → 等条数会读到旧数据）
+      await waitFor(async () => {
+        const d = await page.data();
+        if (!d.ccStats || d.ccStats.length !== 8) return false;
+        for (const s of d.ccStats){ if (s.k === L.charcount.codePoints && s.v === "13") return true; }
+        return false;
+      }, 8000, "字数统计页没有算出结果");
+      const dc = await page.data();
+      assert(dc.ccStats.length === 8, "字数统计必须一次给出 8 个口径，实得 " + dc.ccStats.length + " 个");
+      const statMap = {};
+      for (const s of dc.ccStats){ statMap[s.k] = s.v; }
+      for (const k of [L.charcount.codePoints, L.charcount.utf16, L.charcount.chars,
+                       L.charcount.spaces, L.charcount.words, L.charcount.han,
+                       L.charcount.lines, L.charcount.bytes]){
+        assert(String(statMap[k] || "") !== "", "字数统计里少了「" + k + "」这一行");
+      }
+      // 「中文 abc 123 ！😀」= 13 个码点（emoji 算 1）· UTF-16 14 · 空白 4 · 词 3 · 汉字 2 · 行 1
+      assert(statMap[L.charcount.codePoints] === "13",
+        "字数（码点）必须是 13（emoji 算 1 个），实得「" + statMap[L.charcount.codePoints] + "」");
+      assert(statMap[L.charcount.utf16] === "14",
+        "UTF-16 长度必须是 14（emoji 算 2），实得「" + statMap[L.charcount.utf16] + "」");
+      assert(statMap[L.charcount.han] === "2",
+        "汉字数必须是 2，实得「" + statMap[L.charcount.han] + "」");
+      assert(statMap[L.charcount.words] === "4",
+        "词数必须是 4（按空白切段：中文 / abc / 123 / 「！😀」），实得「" + statMap[L.charcount.words] + "」");
+      assert(statMap[L.charcount.lines] === "1",
+        "行数必须是 1，实得「" + statMap[L.charcount.lines] + "」");
+      // ⚠️ **口径说明必须真的渲染出来**（缺一条用户就会误用）
+      const hints2 = await page.$$(".hint");
+      const hintTexts2 = [];
+      for (const h of hints2){ hintTexts2.push(String(await h.text()).trim()); }
+      const allHints2 = hintTexts2.join("\n");
+      assert(allHints2.indexOf(L.charcount.note) >= 0, "字数统计的口径说明没有渲染出来");
+    });
+
+    // ⚠️ **r51 新增**：C14 是**直接 reLaunch 到 `?mode=xxx`** → 它证明「页面在这个 mode 下是对的」，
+    //   但**没证明「从百宝箱目录页点进去会落到这个 mode」** —— 而那正是用户唯一的真实路径
+    //   （目录项点错了 / 路由写错 / mode 传丢 → 用户点了「字数统计」却落在「哈希」tab 上，
+    //    **页面能开、看起来没报错 → 但功能全错**）。
+    //   → 本条走**真实用户路径**：目录页 → 点目录项 → 工具页 → 校验 mode。
+    //   ⚠️ **连 r50 的三项一起收口**（L50-1~4 的「待 L2 覆盖」是上一批留下的验收债；
+    //   这三个与本轮三项**同属 dev 分类、同一路由、同一组 tab** → 一次验完最划算）。
+    await check("C15 百宝箱目录页 → 点六个新目录项 → 必须落在对应的 tab（目录点击路径不许只靠 reLaunch 验）", async () => {
+      const I18N = require(path.join(ROOT, "miniprogram", "i18n", "index.js"));
+      const Lkit = I18N.ns("kit");
+      const CASES = [
+        { id: "hash", mode: "hash" },            // r50
+        { id: "uuid", mode: "uuid" },            // r50
+        { id: "radix", mode: "radix" },          // r50
+        { id: "fullwidth", mode: "fullwidth" },  // r51
+        { id: "dedupe", mode: "dedupe" },        // r51
+        { id: "charcount", mode: "charcount" }   // r51
+      ];
+      for (const c of CASES){
+        const name = Lkit.items[c.id].name;
+        await mp.reLaunch("/pages/kit/index");
+        await waitFor(async () => {
+          const p = await mp.currentPage();
+          if (!p) return false;
+          const d = await p.data();
+          return !!(d && d.items && d.items.length);
+        }, 8000, "百宝箱目录页没渲染出目录项");
+        const kitPage = await mp.currentPage();
+        const itemEls = await kitPage.$$(".item");
+        assert(itemEls.length > 0, "目录页没渲染出目录项");
+        let hit = null;
+        for (const el of itemEls){
+          // ⚠️ **用 i18n 词表的目录名匹配**（不硬编码文案）→ 改名后测试会跟着走
+          const txt = String(await el.text() || "");
+          if (txt.indexOf(name) >= 0){ hit = el; break; }
+        }
+        assert(hit, "目录页里找不到目录项「" + name + "」（共 " + itemEls.length + " 个目录项）");
+        await hit.tap();
+        await waitFor(async () => (await mp.pageStack()).some(p => /pages\/kit\/devtool$/.test(p.path)),
+                      8000, "点目录项「" + name + "」没进开发者工具页");
+        const devPage = await mp.currentPage();
+        const md = await devPage.data();
+        assertEq(md.mode, c.mode,
+          "点目录项「" + name + "」必须落在 " + c.mode + " 子模式，实得「" + md.mode + "」");
+        // tab 条必须还是 12 个（点进去之后 tab 条不许塌）
+        const tabs = await devPage.$$(".tab");
+        assert(tabs.length === 12, "从目录点进去后开发者工具页应有 12 个 tab，实际 " + tabs.length + " 个");
+      }
     });
 
   }finally{

@@ -102,7 +102,13 @@ var DICT = {
        *   → 这里只放**本族独有**的词，避免搜索「随机」被 UUID 抢走。 */
       hash:      { name: "哈希校验", desc: "算 MD5 / SHA-1 / SHA-256", kw: ["哈希", "hash", "md5", "sha1", "sha256", "sha-256", "摘要", "指纹", "散列", "checksum"] },
       uuid:      { name: "UUID",     desc: "生成随机唯一标识", kw: ["uuid", "guid", "唯一标识", "唯一id", "标识符", "v4"] },
-      radix:     { name: "进制转换", desc: "二进制 / 八进制 / 十六进制互转", kw: ["进制", "进制转换", "二进制", "八进制", "十进制", "十六进制", "hex", "binary", "octal", "radix", "整型"] }
+      radix:     { name: "进制转换", desc: "二进制 / 八进制 / 十六进制互转", kw: ["进制", "进制转换", "二进制", "八进制", "十进制", "十六进制", "hex", "binary", "octal", "radix", "整型"] },
+      /* —— 二期第十批（r51）：文本工具族（**并入开发者工具页**，靠 mode 切换）——
+       * ⚠️ **关键词不许与既有项撞车** —— 「字符」「统计」这类通用词不放在这里，
+       *   免得抢走 jsonfmt / choose 的搜索结果；只放本族独有的说法。 */
+      fullwidth: { name: "全角半角", desc: "全角与半角互转", kw: ["全角", "半角", "全角半角", "全角转半角", "半角转全角", "全角空格", "fullwidth", "halfwidth"] },
+      dedupe:    { name: "去重排序", desc: "按行去重并排序", kw: ["去重", "去重排序", "重复行", "行去重", "dedupe", "去重复"] },
+      charcount: { name: "字数统计", desc: "字、词、行、字节一次数清", kw: ["字数", "字数统计", "字符数", "字符统计", "词数", "字数计算", "charcount"] }
     },
     /* 单位名（逻辑层只有倍率） */
     unitCats: {
@@ -288,6 +294,36 @@ var DICT = {
         digitsLabel: "共 {n} 位十进制",
         note: "只做整数；超过 2^53 也一位不差（内部按十进制字符串算，不走 Number）。字母一律大写。"
       },
+      /* —— r51：全角 / 半角 —— */
+      fullwidth: {
+        inputLabel: "粘贴文本",
+        dirLabel: "转换方向",
+        /* ⚠️ **下标必须与 `kit.DEV_FW_DIRS` 同序**（0 = 转半角，1 = 转全角）→ 顺序反了界面就反了 */
+        dirs: ["全角 → 半角", "半角 → 全角"],
+        changedLabel: "改了 {n} 处",
+        note: "只转 U+FF01–FF5E（！～）和表意空格（　→ 空格）；全角假名、中文标点、℃ ㎡ 这类一律不动。转全角时 ASCII 字母数字也会变成全角（跟中文输入法一个习惯）。"
+      },
+      /* —— r51：去重排序 —— */
+      dedupe: {
+        inputLabel: "粘贴多行文本（一行一条）",
+        ignoreCaseLabel: "忽略大小写",
+        trimLabel: "去首尾空白",
+        statLabel: "共 {total} 行 → 保留 {unique} 行（去掉重复 {dup} 条、空行 {blank} 条）",
+        note: "按 Unicode 码位序排，不是本地化排序（中文不按拼音排）；去重保留第一次出现的那一行，空行会被丢掉。"
+      },
+      /* —— r51：字数统计 —— */
+      charcount: {
+        inputLabel: "粘贴文本",
+        codePoints: "字数（Unicode 码点）",
+        utf16: "UTF-16 长度",
+        chars: "不含空白的字数",
+        spaces: "空白字符数",
+        words: "词数",
+        han: "汉字数",
+        lines: "行数",
+        bytes: "UTF-8 字节数",
+        note: "「字数」按 Unicode 码点算：emoji 算 1 个；UTF-16 长度里 emoji 算 2。「汉字」只算表意文字，不算部首、々、〇。中文没有空格，所以「词数」按空格分段算，不是按词。"
+      },
       err: {
         E_JSON: "JSON 格式有误",
         E_B64: "不是合法的 Base64",
@@ -299,7 +335,8 @@ var DICT = {
         E_COLOR: "颜色值不合法",
         E_HASH_ALG: "不认识这个哈希算法",
         E_UUID: "随机字节不合法，生成不了 UUID",
-        E_RADIX: "这个数不合法（只做整数，且不能带小数点）"
+        E_RADIX: "这个数不合法（只做整数，且不能带小数点）",
+        E_TEXT: "文本太长，处理不了"
       }
     },
 

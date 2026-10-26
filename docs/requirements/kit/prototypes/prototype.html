@@ -173,7 +173,13 @@ const S = {
        ⚠️ 哈希与进制是**纯函数**（输入 → 结果）；UUID 需要随机源（H5 用 `crypto.getRandomValues`）。 */
     hash:{ text:"abc", out:null, err:"", ran:false },
     uuid:{ n:1, list:[], err:"", ran:false, weak:false },
-    radix:{ text:"255", from:10, out:null, err:"", ran:false }
+    radix:{ text:"255", from:10, out:null, err:"", ran:false },
+    /* —— 二期第十批（r51）：文本工具族（**同页再开三个 tab**）——
+       ⚠️ **三个都是纯函数**（输入 → 结果）；判据一律走 L1（`K.devFullToHalf` / `K.devDedupeSort` /
+       `K.devCharCount`）→ 页面不自己改码位、不自己写比较器、不自己数。 */
+    fullwidth:{ text:"ＡＢＣ！　xyz", dir:0, out:null, err:"", ran:false },
+    dedupe:{ text:"  Apple\nbanana\napple\n\n  Cherry  \nbanana", ignoreCase:true, trim:true, out:null, err:"", ran:false },
+    charcount:{ text:"中文 abc 123 ！", out:null, err:"", ran:false }
   },
   /* —— 二期第五批（r46）：二维码生成（**独立页面**）—— */
   qr:{ text:"https://example.com", ecc:"L", out:null, err:"", bytes:0, ran:false },
@@ -885,7 +891,11 @@ const DEV_TABS = [
   /* —— 二期第九批（r50）：三个新子工具（**同页 tab 切换**）—— */
   { id:"hash",   name:"哈希" },
   { id:"uuid",   name:"UUID" },
-  { id:"radix",  name:"进制" }
+  { id:"radix",  name:"进制" },
+  /* —— 二期第十批（r51）：文本工具族三个新子工具（**同页 tab 切换**）—— */
+  { id:"fullwidth", name:"全角半角" },
+  { id:"dedupe",    name:"去重排序" },
+  { id:"charcount", name:"字数统计" }
 ];
 /** 相对时间的中文单位（页面层负责中文；算法在 L1）。 */
 const DEV_REL_UNIT = { now:"刚刚", minute:"分钟", hour:"小时", day:"天", month:"个月", year:"年" };
@@ -929,6 +939,20 @@ function devResultText(){
     const o = S.dev.radix.out;
     return o ? o.list.map(x => x.base + ": " + x.value).join("\n") : "";
   }
+  if (t === "fullwidth"){
+    const o = S.dev.fullwidth.out;
+    return o ? o.text : "";
+  }
+  if (t === "dedupe"){
+    const o = S.dev.dedupe.out;
+    return o ? o.lines.join("\n") : "";
+  }
+  if (t === "charcount"){
+    const o = S.dev.charcount.out;
+    if (!o) return "";
+    return ["codePoints","utf16","chars","spaces","words","han","lines","bytes"]
+      .map(k => k + ": " + o[k]).join("\n");
+  }
   return "";
 }
 
@@ -942,7 +966,8 @@ function renderDevtool(){
   });
   h += `</div>`;
   h += renderDevJson() + renderDevB64() + renderDevUrl() + renderDevTime() + renderDevCron() + renderDevColor()
-     + renderDevHash() + renderDevUuid() + renderDevRadix();
+     + renderDevHash() + renderDevUuid() + renderDevRadix()
+     + renderDevFullwidth() + renderDevDedupe() + renderDevCharCount();
   h += `</div>`;
   return h;
 }
@@ -1215,6 +1240,88 @@ function renderDevRadix(){
   return h;
 }
 
+/* ---------- 全角半角（r51） ---------- */
+function renderDevFullwidth(){
+  const d = S.dev.fullwidth;
+  if (S.dev.tab !== "fullwidth") return "";
+  let h = `<div class="card">
+    <div class="row"><label>转换方向</label>
+      <div class="seg wrap">${K.DEV_FW_DIRS.map((dir,i)=>`<button class="${d.dir===i?"on":""}" data-act="devfw-dir" data-v="${i}">${i===0?"全角 → 半角":"半角 → 全角"}</button>`).join("")}</div>
+    </div>
+    <textarea id="DEFW" class="ta" spellcheck="false" placeholder="粘贴文本">${esc(d.text)}</textarea>
+    <div class="hint">只转 <b>U+FF01–FF5E</b>（！～）和<b>表意空格</b>（　→ 空格）；全角假名、中文标点、℃ ㎡ 这类<b>一律不动</b>。
+      转全角时 ASCII 字母数字也会变成全角（跟中文输入法一个习惯）。</div>
+    <button class="btn" style="margin-top:10px" data-act="devexec">执行</button>
+  </div>`;
+  if (d.ran && d.err){ h += devErrCard(d.err, "文本太长了，处理不了。"); }
+  if (d.ran && !d.err && d.out){
+    h += `<div class="card" style="margin-top:12px">
+      <div class="meta" style="margin:0 0 4px">改了 ${d.out.changed} 处</div>
+      <div style="white-space:pre-wrap;word-break:break-all">${esc(d.out.text)}</div>
+      <button class="btn ghost" style="margin-top:10px" data-act="devcopy">复制</button>
+    </div>`;
+  }
+  return h;
+}
+
+/* ---------- 去重排序（r51） ---------- */
+function renderDevDedupe(){
+  const d = S.dev.dedupe;
+  if (S.dev.tab !== "dedupe") return "";
+  let h = `<div class="card">
+    <div class="row"><label>忽略大小写</label>
+      <div class="seg wrap">
+        <button class="${d.ignoreCase?"on":""}" data-act="devdd-ic" data-v="1">开</button>
+        <button class="${!d.ignoreCase?"on":""}" data-act="devdd-ic" data-v="0">关</button></div>
+    </div>
+    <div class="row"><label>去首尾空白</label>
+      <div class="seg wrap">
+        <button class="${d.trim?"on":""}" data-act="devdd-trim" data-v="1">开</button>
+        <button class="${!d.trim?"on":""}" data-act="devdd-trim" data-v="0">关</button></div>
+    </div>
+    <textarea id="DEDD2" class="ta" spellcheck="false" placeholder="粘贴多行文本（一行一条）">${esc(d.text)}</textarea>
+    <div class="hint">按 <b>Unicode 码位序</b>排，<b>不是本地化排序</b>（中文不按拼音排）；去重保留<b>第一次出现</b>的那一行，空行会被丢掉。</div>
+    <button class="btn" style="margin-top:10px" data-act="devexec">执行</button>
+  </div>`;
+  if (d.ran && d.err){ h += devErrCard(d.err, "文本太长了，处理不了。"); }
+  if (d.ran && !d.err && d.out){
+    const o = d.out;
+    h += `<div class="card" style="margin-top:12px">
+      <div class="meta" style="margin:0 0 4px">共 ${o.total} 行 → 保留 ${o.unique} 行（去掉重复 ${o.dup} 条、空行 ${o.blank} 条）</div>
+      ${o.lines.length
+        ? o.lines.map(x=>`<div class="kv"><b style="font-family:Menlo,Consolas,monospace;word-break:break-all">${esc(x)}</b></div>`).join("")
+        : `<div class="hint">没有可保留的行</div>`}
+      <button class="btn ghost" style="margin-top:10px" data-act="devcopy">复制</button>
+    </div>`;
+  }
+  return h;
+}
+
+/* ---------- 字数统计（r51） ---------- */
+function renderDevCharCount(){
+  const d = S.dev.charcount;
+  if (S.dev.tab !== "charcount") return "";
+  let h = `<div class="card">
+    <textarea id="DECC" class="ta" spellcheck="false" placeholder="粘贴文本">${esc(d.text)}</textarea>
+    <div class="hint">「字数」按 <b>Unicode 码点</b>算：emoji 算 1 个；UTF-16 长度里 emoji 算 2。
+      「汉字」只算<b>表意文字</b>，不算部首、々、〇。中文没有空格，所以「词数」按空格分段算，不是按词。</div>
+    <button class="btn" style="margin-top:10px" data-act="devexec">执行</button>
+  </div>`;
+  if (d.ran && d.err){ h += devErrCard(d.err, "文本太长了，处理不了。"); }
+  if (d.ran && !d.err && d.out){
+    const o = d.out;
+    const rows = [
+      ["字数（Unicode 码点）", o.codePoints], ["UTF-16 长度", o.utf16],
+      ["不含空白的字数", o.chars], ["空白字符数", o.spaces],
+      ["词数", o.words], ["汉字数", o.han], ["行数", o.lines], ["UTF-8 字节数", o.bytes]
+    ];
+    h += `<div class="card" style="margin-top:12px">
+      ${rows.map(x=>`<div class="kv"><span class="k" style="color:var(--muted)">${esc(x[0])}</span><b>${x[1]}</b></div>`).join("")}
+    </div>`;
+  }
+  return h;
+}
+
 /** 生成 UUID（r50）：H5 有 `crypto.getRandomValues` → 与小程序端 `wx.getRandomValues` 同一套口径；
  *  不可用时回落 `Math.random()`（**不是密码学强度**）。 */
 function doDevUuid(){
@@ -1319,6 +1426,23 @@ function doDev(){
   if (t === "radix"){
     const d = S.dev.radix;
     const r = K.devRadixConvert(d.text, d.from);
+    d.ran = true; d.err = r.ok ? "" : r.err; d.out = r.ok ? r : null;
+  }
+  if (t === "fullwidth"){
+    const d = S.dev.fullwidth;
+    // ⚠️ **方向语义取自 L1 的 `K.DEV_FW_DIRS`**（不按「0 就是转半角」硬编码）
+    const dir = K.DEV_FW_DIRS[d.dir] || K.DEV_FW_DIRS[0];
+    const r = (dir === "toFull") ? K.devHalfToFull(d.text) : K.devFullToHalf(d.text);
+    d.ran = true; d.err = r.ok ? "" : r.err; d.out = r.ok ? r : null;
+  }
+  if (t === "dedupe"){
+    const d = S.dev.dedupe;
+    const r = K.devDedupeSort(d.text, { ignoreCase: d.ignoreCase, trim: d.trim });
+    d.ran = true; d.err = r.ok ? "" : r.err; d.out = r.ok ? r : null;
+  }
+  if (t === "charcount"){
+    const d = S.dev.charcount;
+    const r = K.devCharCount(d.text);
     d.ran = true; d.err = r.ok ? "" : r.err; d.out = r.ok ? r : null;
   }
   render();
@@ -1810,6 +1934,10 @@ function bindInputs(){
   /* —— r50：哈希 / 进制 的输入（UUID 没有文本输入，只有「生成几个」与「生成」）—— */
   devBind("DEHASH",  v=>{ S.dev.hash.text = v;  S.dev.hash.ran = false; });
   devBind("DERADIX", v=>{ S.dev.radix.text = v; S.dev.radix.ran = false; });
+  /* —— r51：文本工具族三个子工具的输入（改了就作废上一次结果）—— */
+  devBind("DEFW",    v=>{ S.dev.fullwidth.text = v; S.dev.fullwidth.ran = false; });
+  devBind("DEDD2",  v=>{ S.dev.dedupe.text = v;    S.dev.dedupe.ran = false; });
+  devBind("DECC",    v=>{ S.dev.charcount.text = v; S.dev.charcount.ran = false; });
   devBind("QRTXT",  v=>{ S.qr.text = v; S.qr.ran = false; S.qr.out = null; });
   /* —— 农历页（r48）：日期一变就重算（**结果实时算**，没有「生成」按钮）—— */
   on("LUNARDATE","change",e=>{ S.lunar.date = e.target.value; S.lunar.res = null; S.lunar.err = ""; computeLunar(); render(); });
@@ -2287,6 +2415,10 @@ document.addEventListener("click", async e=>{
   if (act === "devuuid"){ doDevUuid(); render(); return; }
   if (act === "devuuid-n"){ S.dev.uuid.n = Number(v) || 1; render(); return; }
   if (act === "devradix-from"){ S.dev.radix.from = Number(v) || 10; S.dev.radix.ran = false; render(); return; }
+  /* —— r51：文本工具族三个子工具的专属动作 —— */
+  if (act === "devfw-dir"){ S.dev.fullwidth.dir = Number(v) || 0; S.dev.fullwidth.ran = false; render(); return; }
+  if (act === "devdd-ic"){ S.dev.dedupe.ignoreCase = (v === "1"); S.dev.dedupe.ran = false; render(); return; }
+  if (act === "devdd-trim"){ S.dev.dedupe.trim = (v === "1"); S.dev.dedupe.ran = false; render(); return; }
   if (act === "devburl"){ S.dev.b64.urlSafe = (v === "1"); S.dev.b64.ran = false; render(); return; }
   if (act === "devumode"){ S.dev.url.mode = v; S.dev.url.ran = false; render(); return; }
   if (act === "devcopy"){

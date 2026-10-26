@@ -681,6 +681,88 @@ for (const [input, from] of RADIX_SAMPLES){
   eq("随机大整数往返 1500 组（BigInt 裁判）必须全对", badRadix, 0);
 }
 
+// —— ⑪-9 文本工具族：全角半角 / 去重排序 / 字数统计（二期第十批 · r51）——
+// ⚠️ **两边是两份独立实现**（不是抄）→ 这里对拍才有意义。
+// ⚠️ **失败路径也要比**（只比成功路径 = 漏掉一半判据）。
+// —— ⑪-9-1 规格常量（**表抄错一个字当场被抓**）——
+eq("汉字区间表一致", P.DEV_HAN_RANGES, K.DEV_HAN_RANGES);
+eq("空白码位表一致", P.DEV_WS_CP, K.DEV_WS_CP);
+eq("全角半角方向表一致", P.DEV_FW_DIRS, K.DEV_FW_DIRS);
+eq("全角偏移量一致", P.DEV_FULL_OFFSET, K.DEV_FULL_OFFSET);
+eq("文本输入上限一致", P.DEV_TEXT_MAX_INPUT, K.DEV_TEXT_MAX_INPUT);
+// —— ⑪-9-2 全角 / 半角：大批量文本 × 两个方向 ——
+const TEXT_SAMPLES = [
+  "", "a", "abc", "ＡＢＣ", "Ａ！～　xyz", "a　b", "全角ＡＢＣ和半角abc",
+  "！＂＃＄％＆＇（）＊＋，－．／０１２３４５６７８９：；＜＝＞？＠",
+  "中文abc 123 ！", "a😀b", "👍🏽", "\u{20000}", "ẞß", "\uD800", "a\uD800b",
+  "ぁ、ｦ℃°豈々〇⺀", "①②③", "　　", "﻿", "﻿abc",
+  "ＡＢＣ".repeat(200), "x".repeat(1000)
+];
+for (const s of TEXT_SAMPLES){
+  eq("devFullToHalf " + JSON.stringify(s.slice(0, 16)), P.devFullToHalf(s), K.devFullToHalf(s));
+  eq("devHalfToFull " + JSON.stringify(s.slice(0, 16)), P.devHalfToFull(s), K.devHalfToFull(s));
+}
+// ⚠️ **第三个裁判**：Unicode 的 **NFKC 标准算法**（Node / ICU，与两边都不同源）
+//   → 两边的「全角→半角」在 **U+FF01–U+FF5E + U+3000** 上必须与 NFKC 逐码位一致。
+{
+  let nfkcBad = 0;
+  for (let cp = 0xFF01; cp <= 0xFF5E; cp++){
+    const ch = String.fromCodePoint(cp);
+    const want = ch.normalize("NFKC");
+    if (P.devFullToHalf(ch).text !== want || K.devFullToHalf(ch).text !== want) nfkcBad++;
+  }
+  const ideo = String.fromCodePoint(0x3000);
+  if (P.devFullToHalf(ideo).text !== ideo.normalize("NFKC")) nfkcBad++;
+  if (K.devFullToHalf(ideo).text !== ideo.normalize("NFKC")) nfkcBad++;
+  eq("全角→半角 必须逐码位等于 NFKC（94 个全角码位 + 表意空格）", nfkcBad, 0);
+}
+// —— ⑪-9-3 去重排序：大批量文本 × **四组开关**（两个开关都要比）——
+const DEDUPE_SAMPLES = TEXT_SAMPLES.concat([
+  "  Apple\nbanana\napple\n\n  Cherry  \nbanana",
+  "b\nA\na\nZ", "😀\n\uFFFD\n𠀀", "1\n10\n2\n20\n3",
+  "a\r\nb\rc\nd", "__proto__\nconstructor\ntoString\n__proto__",
+  "Ω\nω\nΣ\nσ", "中文\n中文\n英文\n英文", "\n\n\n", "a\n", "单行"
+]);
+for (const s of DEDUPE_SAMPLES){
+  for (const ignoreCase of [true, false]){
+    for (const trim of [true, false]){
+      eq(`devDedupeSort ${JSON.stringify(s.slice(0, 16))} ${ignoreCase}/${trim}`,
+         P.devDedupeSort(s, { ignoreCase, trim }), K.devDedupeSort(s, { ignoreCase, trim }));
+    }
+  }
+}
+// ⚠️ **第四个裁判**：**UTF-8 字节序**（Node `Buffer.compare`）—— Unicode 的既定不变式：
+//   **UTF-8 的字节序 == 码位序** → 两边的去重结果都必须按字节序递增
+//   → 「谁偷偷用了 JS 默认 sort（UTF-16 码元序）」当场被抓。
+{
+  const byBytes = (a, b) => Buffer.compare(Buffer.from(a, "utf8"), Buffer.from(b, "utf8"));
+  let orderBad = 0;
+  for (const s of DEDUPE_SAMPLES){
+    for (const ignoreCase of [true, false]){
+      for (const trim of [true, false]){
+        for (const side of [P, K]){
+          const lines = side.devDedupeSort(s, { ignoreCase, trim }).lines;
+          const keys = lines.map(l => (ignoreCase ? l.toLowerCase() : l));
+          for (let i = 1; i < keys.length; i++){
+            if (byBytes(keys[i - 1], keys[i]) > 0) orderBad++;
+          }
+        }
+      }
+    }
+  }
+  eq("去重结果必须按 UTF-8 字节序（== 码位序）递增", orderBad, 0);
+}
+// —— ⑪-9-4 字数统计：大批量文本 ——
+for (const s of TEXT_SAMPLES){
+  eq("devCharCount " + JSON.stringify(s.slice(0, 16)), P.devCharCount(s), K.devCharCount(s));
+}
+// —— ⑪-9-5 目录项键名（**名字与结构都要一致**）——
+eq("r51 三个目录项键名",
+   P.KIT_ITEMS.filter(x => ["fullwidth", "dedupe", "charcount"].indexOf(x.id) >= 0)
+              .map(x => [x.id, x.cat, x.route, x.mode, x.status]),
+   K.KIT_ITEMS.filter(x => ["fullwidth", "dedupe", "charcount"].indexOf(x.id) >= 0)
+              .map(x => [x.id, x.cat, x.route, x.mode, x.status]));
+
 // —— ⑫ 二维码生成（二期第五批 · r46）——
 // ⚠️ **失败也要比**（只比成功路径 = 漏掉一半判据）：空内容 / 超容量 → **比 err**。
 // ⚠️ **矩阵逐格比**：version/size/mask 对上了但矩阵错了的情况是真实存在的 → 必须比 modules。

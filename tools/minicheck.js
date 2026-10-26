@@ -989,8 +989,13 @@ check("i18n 键完整性（**按作用域**绑定命名空间：L 到底指哪�
     //   `Object.prototype.hasOwnProperty.call(...)` 里的 `hasOwnProperty.call` 当成
     //   「用了字典键 call」→ **假红**。这是判据自身的坑，不是实现的问题。
     let bind = Object.create(null);                 // 变量 → 命名空间（**当前作用域**）
-    const DEF = /^\s*(?:function\s+[A-Za-z_$][\w$]*\s*\(|async\s+function\s+[A-Za-z_$][\w$]*\s*\()/
-             || /^\s{2}[A-Za-z_$][\w$]*\s*\([^)]*\)\s*\{/;   // Page/Component 的方法（2 空格缩进）
+    // ⚠️ **r51 修正**：`const DEF = A || B` 是**错的** —— `A` 是正则字面量（恒真）→
+    //   `DEF` 只会等于 `A`，**第二条（Page/Component 方法，2 空格缩进）整条是死代码** →
+    //   方法开头**不会重置作用域** → 上一方法里绑的命名空间会**漏到**下一个方法。
+    //   （r51 实测：页面在方法内把 `L` 重新绑成「非命名空间的对象」→ 被误判成 `ns(kit).xxx` 缺键。）
+    //   → 改成**一个正则字面量、两条分支都生效**。
+    //   ⚠️ 改前实测过影响面：全仓**零新增**红项（只有修好后才暴露的那一处）。
+    const DEF = /^\s*(?:function\s+[A-Za-z_$][\w$]*\s*\(|async\s+function\s+[A-Za-z_$][\w$]*\s*\()|^\s{2}[A-Za-z_$][\w$]*\s*\([^)]*\)\s*\{/;
     // ⚠️ **绑定式样必须能吃下 `const u = L || i18n.ns("unit")`**（2026-10-23 · 批次⑲ 实测）：
     //   `utils/format.js` 里的模板键（`u.subExpired` 等）是**可注入命名空间**的局部变量 →
     //   旧正则只认 `= i18n.ns(...)` → `u` **绑不上** → 这些键**谁都不管**（活的假绿）。
@@ -5327,8 +5332,8 @@ check("r39 · 百宝箱：目录项与工具注册表分离 + 不可设为默认
   const toolIds = core.TOOLS.map(function(t){ return t.id; });
   assert(toolIds.indexOf("kit") < 0,
     "百宝箱不得进 core.TOOLS（A2 钉死 core.js 是 prototype/core.js 的逐字节副本）→ 工具箱页只能合并渲染一张卡；实得：" + toolIds.join(","));
-  assert(kit.KIT_ITEMS.length === 26,
-    "目录项应为 26 个（v1.0 的 10 个 —— 含占位「二维码」，r46 已转上线 + 二期增量 16 个，见 DoD 108~116），实得 " + kit.KIT_ITEMS.length);
+  assert(kit.KIT_ITEMS.length === 29,
+    "目录项应为 29 个（v1.0 的 10 个 —— 含占位「二维码」，r46 已转上线 + 二期增量 19 个，见 DoD 108~118），实得 " + kit.KIT_ITEMS.length);
   for (const it of kit.KIT_ITEMS){
     assert(toolIds.indexOf(it.id) < 0,
       "目录项「" + it.id + "」不得进 core.TOOLS（会多出一张点了没反应的死卡片）");
@@ -6259,8 +6264,8 @@ check("r50 · 二期第九批（开发者工具族扩容）：参照物是一手
     assert(it.cat === "dev", "目录项「" + id + "」必须在 dev 分类，实得 " + it.cat);
     assert(it.status === "live", "目录项「" + id + "」必须已上线（status=live）");
   }
-  assert(kit.KIT_ITEMS.length === 26, "目录项应为 26 条（23 + r50 的 3），实得 " + kit.KIT_ITEMS.length);
-  assert(kit.itemsOfCat("dev").length === 9, "dev 分类应为 9 项（6 + r50 的 3），实得 " + kit.itemsOfCat("dev").length);
+  assert(kit.KIT_ITEMS.length === 29, "目录项应为 29 条（23 + r50 的 3 + r51 的 3），实得 " + kit.KIT_ITEMS.length);
+  assert(kit.itemsOfCat("dev").length === 12, "dev 分类应为 12 项（6 + r50 的 3 + r51 的 3），实得 " + kit.itemsOfCat("dev").length);
   //   ⚠️ **不得新增路由**（app.json 逐条等于 PRD §4.1 → 加路由会与 PRD 打架）
   const appJson = JSON.parse(read("miniprogram/app.json"));
   assert(appJson.pages.indexOf("pages/kit/devtool") >= 0, "开发者工具页必须在 app.json 里");
@@ -6467,7 +6472,7 @@ check("r50 · 页面层子模式分发 / 界面不提前宣称【DoD 117】", ()
   const modeList = modesSrc.split(",")
     .map(function(s){ return s.trim().replace(/^["']/, "").replace(/["']$/, ""); })
     .filter(Boolean);
-  assert(modeList.length === 9, "页面的 MODES 表应有 9 个子模式（r45 的 6 个 + r50 的 3 个），实得 " + modeList.length);
+  assert(modeList.length === 12, "页面的 MODES 表应有 12 个子模式（r45 的 6 个 + r50 的 3 个 + r51 的 3 个），实得 " + modeList.length);
   for (const m of modeList){
     const fn = "render" + m.charAt(0).toUpperCase() + m.slice(1);
     // ①-1 render() 必须分发到它
@@ -6503,6 +6508,140 @@ check("r50 · 页面层子模式分发 / 界面不提前宣称【DoD 117】", ()
   assert(!/sourceWeak\s*\?/.test(devWxmlCode),
     "WXML 不得内联选随机源文案（内联 = 还没生成时也会宣称用了强随机源 = 界面说谎）");
   assert(/uuidRan/.test(devCode), "页面必须有 uuidRan（有没有真的生成过 → 决定随机源说明怎么说）");
+});
+
+/**
+ * 【DoD 118】r51 · 文本工具族（全角半角 / 去重排序 / 字数统计）
+ * ============================================================================
+ * ⚠️ **判据必须与「独立裁判」对拍，不许只跟原型对拍**（本仓原型侧与实现侧是两份实现，
+ *   可能同时错）→ 本闸用 **Unicode NFKC / UTF-8 字节序 / Node 运行时 / Unicode 官方区间表**。
+ * ⚠️ **本闸守的是「小程序端的结构与纪律」**：判据的实现细节由 L1 单测 + 原型断言器守，
+ *   本闸盯的是**页面层不许自己写一份判据**、**WXML 真的接上了**、**文案齐全**。
+ */
+check("r51 · 文本工具族（映射表钉死 / 码位序 / 多口径字数 / 独立裁判）【DoD 118】", () => {
+  const kit = require(path.join(MINI, "utils", "kit.js"));
+  const i18n = require(path.join(MINI, "i18n", "index.js"));
+  const devJs = read("miniprogram/pages/kit/devtool.js");
+  const devWxml = read("miniprogram/pages/kit/devtool.wxml");
+  const devCode = stripComments(devJs);
+  const devWxmlCode = stripComments(devWxml);
+  const L = i18n.ns("kit");
+
+  // ① **三个新目录项**（同 dev 分类 / 同一路由 devtool / 三个 mode / 已上线）
+  for (const [id, mode] of [["fullwidth", "fullwidth"], ["dedupe", "dedupe"], ["charcount", "charcount"]]){
+    const it = kit.findItem(id);
+    assert(!!it, "目录项「" + id + "」必须存在");
+    assert(it.cat === "dev", "目录项「" + id + "」必须在 dev 分类，实得 " + (it && it.cat));
+    assert(it.route === "devtool", "目录项「" + id + "」必须仍在开发者工具页上（route=devtool），实得 " + (it && it.route));
+    assert(it.mode === mode, "目录项「" + id + "」的 mode 必须是 " + mode + "，实得 " + (it && it.mode));
+    assert(it.status === "live", "目录项「" + id + "」必须已上线（status=live）");
+  }
+  // ② **WXML 必须真的有这三个子模式的块**（只在 JS 里定义 = 界面切过去是空白）
+  for (const mode of ["fullwidth", "dedupe", "charcount"]){
+    assert(new RegExp("mode === '" + mode + "'").test(devWxmlCode),
+      "WXML 必须真的有「" + mode + "」子模式的块（只定义不渲染 = 切过去一片空白）");
+  }
+  assert(/fwOut/.test(devWxmlCode) && /ddLines/.test(devWxmlCode) && /ccStats/.test(devWxmlCode),
+    "WXML 必须摆全角半角的结果、去重后的行、字数统计的八行结果");
+
+  // ③ **页面层不得自己写判据**（DoD 111② 的同一条纪律，本族照抄）
+  // ⚠️⚠️ **「页面上出现过 kit.devXxx(」是不够的** —— 变异可以把 L1 的结果**丢弃**、
+  //   页面另造一份假的（实测 M576：`const r = {ok:true, lines:[], ...}; const _x = kit.devDedupeSort(...)`
+  //   → **调用还在** → 粗判据照样绿 → 那条变异**根本没在测「页面用不用 L1」**）。
+  //   → 判据必须是「**L1 的返回值被赋给了一个变量，且该变量真被读取**」。
+  //   ⚠️ `devCode` 已 stripComments → `[^;]*` 不会跨到下一条语句（语句里没有真 `;` 可跨）。
+  for (const fn of ["devFullToHalf", "devHalfToFull", "devDedupeSort", "devCharCount"]){
+    // 赋值形态容许三元：`const r = (dir === "toFull") ? kit.devHalfToFull(...) : ...`
+    const m = devCode.match(new RegExp("const\\s+(\\w+)\\s*=\\s*[^;]*?kit\\." + fn + "\\("));
+    assert(m, "页面必须把 L1 的 " + fn + " 返回值赋给变量（不许丢弃后另造一份假的）");
+    assert(new RegExp("\\b" + m[1] + "\\s*\\.").test(devCode),
+      "L1 的 " + fn + " 返回值必须真被读取（变量 " + m[1] + " 不得被丢弃后另造一份）");
+  }
+  // ⚠️ **排序不许用 localeCompare**（依赖 locale → 跨端跨语言不一致）
+  assert(!/localeCompare/.test(devCode),
+    "页面层不得用 localeCompare（按本地化规则排 → 依赖运行环境的 locale → 跨端不一致）");
+  // ⚠️ **排序不许用无比较器的 sort()**（那是 UTF-16 码元序 → 非 BMP 字符位置与码位序不同 = 跨端漂）
+  assert(!/\.sort\(\s*\)/.test(devCode),
+    "页面层不得用无比较器的 sort()（那是 UTF-16 码元序 → 跨端漂）");
+  // ⚠️ **方向语义必须取自 L1**（不许按「0 就是转半角」硬编码）
+  assert(/DEV_FW_DIRS/.test(devCode), "页面的全角半角方向必须取自 L1 的 DEV_FW_DIRS（不许按下标硬编码）");
+  assert(Array.isArray(kit.DEV_FW_DIRS) && kit.DEV_FW_DIRS.length === 2, "L1 的方向表应有 2 项");
+  assert(L.devtool.fullwidth && Array.isArray(L.devtool.fullwidth.dirs) &&
+         L.devtool.fullwidth.dirs.length === 2,
+    "i18n 的方向名数组必须有 2 项（顺序反了界面就反了）");
+
+  // ④ **i18n 文案必须齐全**（漏一个 → 界面显示空白）
+  for (const k of ["codePoints", "utf16", "chars", "spaces", "words", "han", "lines", "bytes"]){
+    assert(typeof L.devtool.charcount[k] === "string" && L.devtool.charcount[k].length > 0,
+      "i18n 的 kit.devtool.charcount." + k + " 缺失（字数统计的八个口径必须都有标签）");
+  }
+  assert(typeof L.devtool.dedupe.statLabel === "string" && L.devtool.dedupe.statLabel.length > 0,
+    "i18n 的 kit.devtool.dedupe.statLabel 缺失");
+  assert(typeof L.devtool.fullwidth.changedLabel === "string" && L.devtool.fullwidth.changedLabel.length > 0,
+    "i18n 的 kit.devtool.fullwidth.changedLabel 缺失");
+  assert(L.devtool.err && L.devtool.err.E_TEXT, "错误码「E_TEXT」必须有文案（漏了 → 界面显示空白）");
+  // ⚠️ **口径说明必须写在界面上**（缺一条用户就会误用）
+  for (const p of ["fullwidth", "dedupe", "charcount"]){
+    assert(typeof L.devtool[p].note === "string" && L.devtool[p].note.length > 0,
+      "i18n 的 kit.devtool." + p + ".note 缺失（口径必须写在界面上）");
+  }
+
+  // ⑤ **两张表必须与官方一致**（Unicode 18.0.0 官方区间 / JavaScript `\s`）
+  assert(JSON.stringify(kit.DEV_HAN_RANGES) === JSON.stringify([
+    [0x3400, 0x4DBF], [0x4E00, 0x9FFF], [0xF900, 0xFA6D], [0xFA70, 0xFAD9],
+    [0x20000, 0x2A6DF], [0x2A700, 0x2B81E], [0x2B820, 0x2CEAD], [0x2CEB0, 0x2EBE0],
+    [0x2EBF0, 0x2EE5D], [0x2F800, 0x2FA1D], [0x30000, 0x3134A], [0x31350, 0x33479]
+  ]), "汉字区间表必须与 Unicode 18.0.0 官方 PropList 逐段一致");
+  {
+    const ws = new Set(kit.DEV_WS_CP);
+    let bad = 0;
+    for (let cp = 0; cp <= 0xFFFF; cp++){
+      if (ws.has(cp) !== /\s/.test(String.fromCodePoint(cp))) bad++;
+    }
+    assert(bad === 0, "空白码位表必须与 JavaScript `\\s` 一致，实得 " + bad + " 处不一致");
+  }
+
+  // ⑥ **独立裁判**（与本仓完全不同源）：NFKC 逐码位 + UTF-8 字节序 + Node 运行时
+  {
+    let bad = 0;
+    for (let cp = 0xFF01; cp <= 0xFF5E; cp++){
+      const ch = String.fromCodePoint(cp);
+      if (kit.devFullToHalf(ch).text !== ch.normalize("NFKC")) bad++;
+    }
+    assert(bad === 0, "全角→半角必须逐码位等于 NFKC（94 个全角码位），实得 " + bad + " 处不一致");
+    const byBytes = (a, b) => Buffer.compare(Buffer.from(a, "utf8"), Buffer.from(b, "utf8"));
+    let bad2 = 0;
+    for (const s of ["b\nA\na\nZ", "😀\n\uFFFD\n𠀀", "  Apple\nbanana\napple\n\n  Cherry  \nbanana"]){
+      for (const ignoreCase of [true, false]){
+        for (const trim of [true, false]){
+          const r = kit.devDedupeSort(s, { ignoreCase, trim });
+          const keys = r.lines.map(l => (ignoreCase ? l.toLowerCase() : l));
+          for (let i = 1; i < keys.length; i++) if (byBytes(keys[i - 1], keys[i]) > 0) bad2++;
+        }
+      }
+    }
+    assert(bad2 === 0, "去重结果必须按 UTF-8 字节序（== 码位序）递增，实得 " + bad2 + " 处逆序");
+    let bad3 = 0;
+    for (const s of ["", "中文", "中文abc 123 ！", "a😀b", "a\nb\r\nc"]){
+      const r = kit.devCharCount(s);
+      if (r.codePoints !== [...s].length) bad3++;
+      if (r.utf16 !== s.length) bad3++;
+      if (r.bytes !== Buffer.byteLength(s, "utf8")) bad3++;
+    }
+    assert(bad3 === 0, "字数统计的码点数 / UTF-16 / UTF-8 字节数必须与 Node 运行时一致");
+  }
+
+  // ⑦ **边界如实**（超限报 E_TEXT，不截断）
+  // ⚠️ **长度必须写死成字面量** —— 写成 `kit.DEV_TEXT_MAX_INPUT + 1` 就是**拿被测常量自己当期望值**：
+  //   变异把上限从 10 万放大到 1000 万 → 这里构造的输入也跟着变长 → 相对关系不变 → 断言照样绿
+  //   → **对上限值完全没有区分力**（实测 M574 漏网）。
+  assert(kit.devFullToHalf("a".repeat(100001)).err === "E_TEXT", "超长输入应报 E_TEXT");
+  assert(kit.devDedupeSort("a\n".repeat(100000)).err === "E_TEXT", "超长输入应报 E_TEXT");
+  assert(kit.devCharCount("a".repeat(100001)).err === "E_TEXT", "超长输入应报 E_TEXT");
+  // ⚠️ **上限值本身要钉死**（PRD 写死是 10 万码元）—— 上面三条只保证「超长会报错」，
+  //   上限被改成 20 万时它们仍绿 → 必须有一条直接钉住规格值的断言。
+  assert(kit.DEV_TEXT_MAX_INPUT === 100000,
+    "输入上限必须是 10 万码元（实测 " + kit.DEV_TEXT_MAX_INPUT + "）");
 });
 
 check("r31 · 文档里的**实测规模数字**必须与实测一致（含第四闸自己的断言数）【DoD 103】", () => {

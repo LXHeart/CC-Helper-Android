@@ -4597,6 +4597,198 @@ const MUTATIONS = [
     //   本条**故意不带字面量** → **只有「逐条路径」那条判据能红** → 证明它自己有区分力。
     from: "      const r = kit.devUuidV4(bytes.slice(i * 16, i * 16 + 16));",
     to:   "      const r = makeUuidLocally(bytes.slice(i * 16, i * 16 + 16));   // 变异：不走 L1"
+  },
+  /* ================================================================================
+   * r51 · 二期第十批：文本工具族（全角半角 / 去重排序 / 字数统计）
+   * ----------------------------------------------------------------------------
+   * ⚠️ **每条守卫都得有专属变异**（否则那条守卫是「恒真的假绿」）。
+   * ⚠️ **判据来自「与本仓完全不同源」的裁判** → 所以变异也打在这些**判据能区分**的地方：
+   *   - 全角半角 → **Unicode NFKC**（94 个码位逐个比）
+   *   - 排序 → **UTF-8 字节序**（== 码位序；与 JS 默认 sort 的**码元序**不同 → 有区分力）
+   *   - 字数统计 → **Node 运行时**（`[...s].length` / `s.length` / `Buffer.byteLength`）
+   *     + **Unicode 官方 PropList-18.0.0** 的汉字区间表（逐段抄录）
+   * ================================================================================ */
+  {
+    id: "M561",
+    desc: "全角→半角的偏移量写错（0xFEE0 → 0xFEE1）→ 全角标点全变成「差一位」的怪字符",
+    file: "miniprogram/utils/kit.js",
+    // ⚠️ **归属核对**：自检 DoD 118④ + 第四闸 DoD 118⑥（**NFKC 逐码位 94 个**）+
+    //   `miniprogram/tests/fullwidth.test.js`（算术不变量 + NFKC 逐码位）→ 会红
+    from: "    if (cp >= DEV_FULL_START && cp <= DEV_FULL_END){ cp -= DEV_FULL_OFFSET; changed++; }",
+    to:   "    if (cp >= DEV_FULL_START && cp <= DEV_FULL_END){ cp -= DEV_FULL_OFFSET + 1; changed++; }   // 变异：偏移量写错"
+  },
+  {
+    id: "M562",
+    desc: "**表意空格那条规则被删掉**（只剩区间判断）→ 全角空格压根不会被转（中文里最常见的那个字符）",
+    file: "miniprogram/utils/kit.js",
+    // ⚠️ **归属核对**：`miniprogram/tests/fullwidth.test.js`（NFKC 逐码位含 U+3000）+
+    //   自检 DoD 118④ → 会红
+    //   ⚠️ **这条专打「表意空格必须单独一条」那个坑**（U+3000 不在 U+FF01–U+FF5E 区间内）。
+    from: "    else if (cp === DEV_IDEO_SPACE){ cp = DEV_ASCII_SPACE; changed++; }",
+    to:   "    // 变异：表意空格这条规则被删掉了（U+3000 不在区间内 → 压根不会被转）"
+  },
+  {
+    id: "M563",
+    desc: "半角→全角的偏移**方向写反**（+0xFEE0 → −0xFEE0）→ 半角字母变成负码位（乱码）",
+    file: "miniprogram/utils/kit.js",
+    // ⚠️ **归属核对**：`miniprogram/tests/fullwidth.test.js`（算术不变量 + 往返恒等）→ 会红
+    from: "    if (cp >= DEV_HALF_START && cp <= DEV_HALF_END){ cp += DEV_FULL_OFFSET; changed++; }",
+    to:   "    if (cp >= DEV_HALF_START && cp <= DEV_HALF_END){ cp -= DEV_FULL_OFFSET; changed++; }   // 变异：方向写反"
+  },
+  {
+    id: "M564",
+    desc: "**汉字区间表抄错一段**（基本区上界 0x9FFF → 0x9FEF）→ 表与 Unicode 18.0.0 官方数据不一致",
+    file: "miniprogram/utils/kit.js",
+    // ⚠️ **归属核对**：自检 DoD 118② + 第四闸 DoD 118⑤（**逐段比对官方区间表**）+
+    //   `miniprogram/tests/charcount.test.js` → 会红
+    from: "  [0x3400, 0x4DBF], [0x4E00, 0x9FFF], [0xF900, 0xFA6D], [0xFA70, 0xFAD9],",
+    to:   "  [0x3400, 0x4DBF], [0x4E00, 0x9FEF], [0xF900, 0xFA6D], [0xFA70, 0xFAD9],   // 变异：抄错一段"
+  },
+  {
+    id: "M565",
+    desc: "**CJK 部首被算成汉字**（区间表多出 0x2E80–0x2EF3）→ 「部首」被当成「汉字」计数",
+    file: "miniprogram/utils/kit.js",
+    // ⚠️ **归属核对**：`miniprogram/tests/charcount.test.js`（**反例**：部首不算汉字）+
+    //   自检 DoD 118② → 会红
+    //   ⚠️ **这条专打「部首是部件、不是表意文字」那个口径**（Node 的 `\p{Script=Han}` **会**算它 → 不能拿它当裁判）。
+    from: "const DEV_HAN_RANGES = [\n  [0x3400, 0x4DBF],",
+    to:   "const DEV_HAN_RANGES = [\n  [0x2E80, 0x2EF3],   // 变异：把 CJK 部首也算成汉字\n  [0x3400, 0x4DBF],"
+  },
+  {
+    id: "M566",
+    desc: "**空白码位表漏掉全角空格**（U+3000）→ 「空行」判定与「空格数」统计对不上",
+    file: "miniprogram/utils/kit.js",
+    // ⚠️ **归属核对**：自检 DoD 118③ + 第四闸 DoD 118⑤（**空白表逐码位核对 `\s`**）+
+    //   `miniprogram/tests/charcount.test.js` → 会红
+    from: "  0x2028, 0x2029, 0x202F, 0x205F, 0x3000, 0xFEFF",
+    to:   "  0x2028, 0x2029, 0x202F, 0x205F, 0xFEFF   // 变异：漏掉了全角空格 U+3000"
+  },
+  {
+    id: "M567",
+    desc: "去重排序**改成 UTF-16 码元序**（用字符串 `<` 比较）→ emoji 的位置与码位序不同（跨端漂）",
+    file: "miniprogram/utils/kit.js",
+    // ⚠️ **归属核对**：自检 DoD 118⑤（**UTF-8 字节序裁判**）+ 第四闸 DoD 118⑥ +
+    //   `miniprogram/tests/dedupe.test.js`（**码元序反例**：emoji 必须在 U+FFFD 之后）→ 会红
+    from: "  order.sort(function(a, b){ return devCmpCodePoints(keys[a], keys[b]); });",
+    to:   "  order.sort(function(a, b){ return (kept[a] < kept[b]) ? -1 : ((kept[a] > kept[b]) ? 1 : 0); });   // 变异：码元序"
+  },
+  {
+    id: "M568",
+    desc: "去重排序**忽略大小写失效**（比较键不用小写化）→ 「Apple」与「apple」不再被去重",
+    file: "miniprogram/utils/kit.js",
+    // ⚠️ **归属核对**：`miniprogram/tests/dedupe.test.js`（开关行为 + 保留第一次出现）→ 会红
+    from: "    const key = ignoreCase ? devToLower(line) : line;",
+    to:   "    const key = line;   // 变异：忽略大小写失效"
+  },
+  {
+    id: "M569",
+    desc: "**空行不再丢弃**（trim 后为空的行也算内容）→ 「共 N 行」的 N 与用户看到的对不上",
+    file: "miniprogram/utils/kit.js",
+    // ⚠️ **归属核对**：`miniprogram/tests/dedupe.test.js`（空行数 + 保留行数）→ 会红
+    from: "    if (line === \"\"){ blank++; continue; }           // 空行不算内容",
+    to:   "    // 变异：空行不再丢弃"
+  },
+  {
+    id: "M570",
+    desc: "字数统计的「字数」**改成 UTF-16 长度** → emoji 算 2 个字（与界面上写的口径不符）",
+    file: "miniprogram/utils/kit.js",
+    // ⚠️ **归属核对**：自检 DoD 118⑥ + 第四闸 DoD 118⑥（**Node 运行时裁判**：`[...s].length`）+
+    //   `miniprogram/tests/charcount.test.js` → 会红
+    from: "    codePoints: cps.length,",
+    to:   "    codePoints: s.length,   // 变异：字数改成 UTF-16 长度"
+  },
+  {
+    id: "M571",
+    desc: "字数统计的 **UTF-8 字节数**改成码点数 → 中文文本的字节数少报一半",
+    file: "miniprogram/utils/kit.js",
+    // ⚠️ **归属核对**：`miniprogram/tests/charcount.test.js`（**`Buffer.byteLength` 裁判**）→ 会红
+    from: "    bytes: devUtf8Bytes(s).length",
+    to:   "    bytes: cps.length   // 变异：字节数改成码点数"
+  },
+  {
+    id: "M572",
+    desc: "字数统计的**行数口径**写错（空串算 1 行）→ 空文本也报「1 行」",
+    file: "miniprogram/utils/kit.js",
+    // ⚠️ **归属核对**：`miniprogram/tests/charcount.test.js`（行数口径）+ 自检 DoD 118⑥ → 会红
+    from: "  const lines = (s.length === 0) ? 0 : norm.split(\"\\n\").length;",
+    to:   "  const lines = norm.split(\"\\n\").length;   // 变异：空串也算 1 行"
+  },
+  {
+    id: "M573",
+    desc: "**码位比较器改用 localeCompare** → 按本地化规则排（中文按拼音）→ 跨端跨语言不一致",
+    file: "miniprogram/utils/kit.js",
+    // ⚠️ **归属核对**：自检 DoD 118⑤（**UTF-8 字节序裁判**）+
+    //   `miniprogram/tests/dedupe.test.js`（码元序反例）→ 会红
+    //   ⚠️ **这条专打「不许用 localeCompare」那个口径**（页面层那条守卫扫不到 L1 → 必须靠判据抓）。
+    from: "function devCmpCodePoints(a, b){\n  const n = (a.length < b.length) ? a.length : b.length;",
+    to:   "function devCmpCodePoints(a, b){\n  const sa = String.fromCodePoint.apply(null, a);\n  const sb = String.fromCodePoint.apply(null, b);\n  return sa.localeCompare(sb);   // 变异：本地化排序\n  const n = (a.length < b.length) ? a.length : b.length;"
+  },
+  {
+    id: "M574",
+    desc: "**输入上限被放大**（10 万 → 1000 万码元）→ 超长输入不再报错 → 页面被撑住",
+    file: "miniprogram/utils/kit.js",
+    // ⚠️ **归属核对**：`miniprogram/tests/fullwidth.test.js` / `dedupe.test.js` / `charcount.test.js`
+    //   （超长输入 → E_TEXT）+ 自检 DoD 118⑧ + 第四闸 DoD 118⑦ → 会红
+    //   ⚠️ **r51 修过的关键点**：超长输入的构造长度**必须写死成字面量**（100001 / 100000），
+    //   **不许写成 `kit.DEV_TEXT_MAX_INPUT + 1`** —— 那样就是**拿被测常量自己当期望值**：
+    //   本条把上限从 10 万放大到 1000 万 → 构造的输入也跟着变长 → 相对关系不变 → 断言照样绿
+    //   → **对上限值零区分力**（首轮 579 条里它就是这么漏过去的）。
+    //   → 现在额外有一条「上限值本身必须 === 100000」→ 本条必红。
+    from: "const DEV_TEXT_MAX_INPUT = 100000;",
+    to:   "const DEV_TEXT_MAX_INPUT = 10000000;   // 变异：上限被放大"
+  },
+  {
+    id: "M575",
+    desc: "**汉字区间表用 Python 16.0 的旧上界**（扩展 H 0x33479 → 0x323AF）→ 与 Unicode 18.0.0 不一致",
+    file: "miniprogram/utils/kit.js",
+    // ⚠️ **归属核对**：自检 DoD 118② + 第四闸 DoD 118⑤（逐段比对官方区间表）→ 会红
+    //   ⚠️ **这条专打「版本边界」那条口径**（Unicode 18 比 Python 16.0 多出一段扩展 H）。
+    from: "  [0x2EBF0, 0x2EE5D], [0x2F800, 0x2FA1D], [0x30000, 0x3134A], [0x31350, 0x33479]",
+    to:   "  [0x2EBF0, 0x2EE5D], [0x2F800, 0x2FA1D], [0x30000, 0x3134A], [0x31350, 0x323AF]   // 变异：用了旧版上界"
+  },
+  {
+    id: "M576",
+    desc: "页面层**自己写判据**（去重排序不走 L1）→ 两套真相（页面显示的和 L1 算的不是一回事）",
+    file: "miniprogram/pages/kit/devtool.js",
+    // ⚠️ **归属核对**：自检 DoD 118⑦ + 第四闸 DoD 118③（页面必须**真正使用** L1 的 devDedupeSort）→ 会红
+    //   ⚠️ **r51 修过的关键点**：判据**不能**只是「页面上出现过 `kit.devDedupeSort(`」——
+    //   那样本条变异（**把 L1 的结果丢弃、页面另造一份假的**）**照样绿** → 对该守卫零区分力
+    //   （首轮 579 条里它就是这么漏过去的）。
+    //   → 现在判据是「**返回值被赋给了一个变量，且该变量真被读取**」→ 本条把结果丢给 `_x` → 必红。
+    from: "    const r = kit.devDedupeSort(this.data.ddText, {",
+    to:   "    const r = { ok:true, lines:[], total:0, blank:0, dup:0, unique:0 };   // 变异：页面自己写判据\n    const _x = kit.devDedupeSort(this.data.ddText, {"
+  },
+  {
+    id: "M577",
+    desc: "页面的**全角半角方向语义硬编码**（不用 L1 的 DEV_FW_DIRS）→ i18n 的顺序一改，界面就反了",
+    file: "miniprogram/pages/kit/devtool.js",
+    // ⚠️ **归属核对**：自检 DoD 118⑦ + 第四闸 DoD 118③（方向必须取自 L1 的 DEV_FW_DIRS）→ 会红
+    from: "    const dir = kit.DEV_FW_DIRS[this.data.fwDirIdx] || kit.DEV_FW_DIRS[0];",
+    to:   "    const dir = (this.data.fwDirIdx === 1) ? \"toFull\" : \"toHalf\";   // 变异：方向语义硬编码"
+  },
+  {
+    id: "M578",
+    desc: "WXML **删掉「去重排序」这个子模式块** → 目录里点「去重排序」进去是半残页面",
+    file: "miniprogram/pages/kit/devtool.wxml",
+    // ⚠️ **归属核对**：第四闸 DoD 118②（WXML 必须真的有这三个子模式的块）→ 会红
+    from: "  <block wx:if=\"{{mode === 'dedupe'}}\">",
+    to:   "  <block wx:if=\"{{mode === 'dedupeX'}}\">"
+  },
+  {
+    id: "M579",
+    desc: "i18n 的**「汉字数」标签被清空** → 界面上那一行是空的（用户看不懂那是什么口径）",
+    file: "miniprogram/i18n/index.js",
+    // ⚠️ **归属核对**：第四闸 DoD 118④（八个口径标签必须都有）→ 会红
+    from: "        han: \"汉字数\",",
+    to:   "        han: \"\","
+  },
+  {
+    id: "M580",
+    desc: "i18n 的 **E_TEXT 文案被删掉** → 超长输入时报错但界面显示空白",
+    file: "miniprogram/i18n/index.js",
+    // ⚠️ **归属核对**：自检 DoD 118⑧ + 第四闸 DoD 118④（错误码必须有文案）→ 会红
+    from: "        E_TEXT: \"文本太长，处理不了\"",
+    to:   "        // 变异：E_TEXT 的文案被删掉了"
   }
 ];
 

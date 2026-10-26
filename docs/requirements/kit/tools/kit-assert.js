@@ -29,7 +29,7 @@ function eq(name, got, want){
 function truthy(name, v){ if (v) pass++; else { fail++; console.log(`✗ ${name}: 期望真值，实得 ${JSON.stringify(v)}`); } }
 
 // ---- 目录表 ----
-eq("目录项 26 条（v1.0 的 10（含二维码占位）+ 二期第一批 2 + 二期第二批 2 + 二期第三批 1 + 二期第四批 6；r46 二维码由占位转上线 → 21；r47 新增亲戚关系 → 22；r48 新增农历干支 → 23；r50 开发者工具族扩容 3 → 26）", K.KIT_ITEMS.length, 26);
+eq("目录项 29 条（v1.0 的 10（含二维码占位）+ 二期第一批 2 + 二期第二批 2 + 二期第三批 1 + 二期第四批 6；r46 二维码由占位转上线 → 21；r47 新增亲戚关系 → 22；r48 新增农历干支 → 23；r50 开发者工具族扩容 3 → 26；r51 文本工具族 3 → 29）", K.KIT_ITEMS.length, 29);
 eq("二维码已上线（r46：占位 → live）", K.findItem("qr").status, "live");
 eq("二维码目录项的分类/路由/模式", [K.findItem("qr").cat, K.findItem("qr").route, K.findItem("qr").mode], ["other", "qrcode", "qr"]);
 eq("亲戚关系已上线（r47）", K.findItem("kinship").status, "live");
@@ -48,7 +48,7 @@ eq("分类 other 共 3 项（二维码 + 亲戚关系 + 农历干支）", K.sear
 eq("推荐区 6 项", K.recommendedItems("all", 6).length, 6);
 eq("推荐区不占 planned", K.recommendedItems("all", 6).filter(i => i.status !== "live").length, 0);
 eq("每项都有关键词", K.KIT_ITEMS.filter(i => !(i.kw && i.kw.length)).length, 0);
-eq("id 唯一", new Set(K.KIT_ITEMS.map(i => i.id)).size, 26);
+eq("id 唯一", new Set(K.KIT_ITEMS.map(i => i.id)).size, 29);
 
 // ---- 单位换算（独立手算）----
 eq("1m → 100cm", K.convert(1, "length", "m", "cm"), 100);
@@ -677,7 +677,7 @@ eq("图纸 缺参 → null", K.beadPattern(new Uint8ClampedArray(32*24*4), 32, 2
 //      与原型侧「按天枚举 + 位图」是**完全不同的算法** → 两边错法不同才能互相证伪）
 
 // —— 目录项 ——
-eq("分类 dev 共 9 项", K.searchItems("", "dev").length, 9);
+eq("分类 dev 共 12 项", K.searchItems("", "dev").length, 12);
 eq("dev 分类存在", K.catName("dev"), "开发");
 eq("dev 分类在最后一位", K.CATS[K.CATS.length - 1].id, "dev");
 const DEV_CATALOG = [
@@ -2594,6 +2594,128 @@ const crypto50 = crypto;
   eq("255 的二进制", all.list[0].value, "11111111");
   eq("255 的 36 进制", all.list[5].value, "73");
   eq("负数的十进制位数为 3（不含符号）", K.devRadixConvert("-255", 10).digits, 3);
+}
+
+/* ================================================================================
+ * r51 · 文本工具族（全角半角 / 去重排序 / 字数统计）
+ * ----------------------------------------------------------------------------
+ * ⚠️ **期望值来源必须是独立参照物，不许抄本实现的输出**：
+ *   - 全角/半角 → **Unicode NFKC 标准算法**（Node / ICU，与本实现完全不同源）
+ *     + **算术不变量**（偏移量恒为 0xFEE0；表意空格单独一条）
+ *   - 去重排序 → **UTF-8 字节序**（Node `Buffer.compare`；Unicode 的既定不变式：
+ *     **UTF-8 的字节序 == 码位序**）→ 与本实现的「码位数组比较器」是两套机制
+ *   - 字数统计 → **Node 运行时**（`[...s].length` / `s.length` / `Buffer.byteLength`）
+ *     + **Unicode 18.0.0 官方 `PropList.txt`**（汉字区间表逐段抄录）
+ * ================================================================================ */
+
+// —— ① 全角 / 半角：NFKC 逐码位 + 算术不变量 ——
+{
+  // ⚠️ **94 个全角码位逐个比 NFKC**（不能只比一两个「碰巧没覆盖到」的）
+  let bad = 0;
+  for (let cp = 0xFF01; cp <= 0xFF5E; cp++){
+    const ch = String.fromCodePoint(cp);
+    if (K.devFullToHalf(ch).text !== ch.normalize("NFKC")) bad++;
+  }
+  eq("全角→半角：94 个全角码位必须逐个等于 NFKC", bad, 0);
+  eq("表意空格 → 半角空格（NFKC 同口径）",
+     K.devFullToHalf("　").text, "　".normalize("NFKC"));
+  // 算术不变量
+  let bad2 = 0;
+  for (let cp = 0xFF01; cp <= 0xFF5E; cp++){
+    if (K.devFullToHalf(String.fromCodePoint(cp)).text.codePointAt(0) !== cp - 0xFEE0) bad2++;
+    if (K.devHalfToFull(String.fromCodePoint(cp - 0xFEE0)).text.codePointAt(0) !== cp) bad2++;
+  }
+  eq("全角半角的偏移量必须恒为 0xFEE0", bad2, 0);
+  // ⚠️ **明确不覆盖的码位**（逐条钉死，不许「看着像就转」）
+  const NOT_COVERED = [0x3041, 0x30A2, 0x3001, 0x3002, 0xFF61, 0xFF5F, 0xFF60,
+                       0xFFE0, 0xFFE5, 0x2103, 0x33A1, 0x00B0, 0xF900, 0x2E80, 0x3005, 0x3007];
+  let bad3 = 0;
+  for (const cp of NOT_COVERED){
+    const ch = String.fromCodePoint(cp);
+    if (K.devFullToHalf(ch).text !== ch || K.devHalfToFull(ch).text !== ch) bad3++;
+  }
+  eq("明确不覆盖的码位必须原样不动（16 个）", bad3, 0);
+  eq("表意空格单独一条：不在 U+FF01–U+FF5E 区间内", 0x3000 < 0xFF01, true);
+  eq("半角→全角：ASCII 字母也会变（与中文输入法一致，**这是口径不是 bug**）",
+     K.devHalfToFull("abc123").text, "ａｂｃ１２３");
+  eq("纯全角样本往返恒等",
+     K.devHalfToFull(K.devFullToHalf("ＡＢＣ１２３！？（）～　").text).text, "ＡＢＣ１２３！？（）～　");
+  eq("纯半角样本往返恒等",
+     K.devFullToHalf(K.devHalfToFull("ABC123!?()~ ").text).text, "ABC123!?()~ ");
+  eq("超长输入 → E_TEXT", K.devFullToHalf("a".repeat(K.DEV_TEXT_MAX_INPUT + 1)).err, "E_TEXT");
+}
+
+// —— ② 去重排序：UTF-8 字节序裁判（**== 码位序**）+ 口径 ——
+{
+  const byBytes = (a, b) => Buffer.compare(Buffer.from(a, "utf8"), Buffer.from(b, "utf8"));
+  const SAMPLES = ["b\nA\na\nZ", "  Apple\nbanana\napple\n\n  Cherry  \nbanana",
+                   "😀\n\uFFFD\n𠀀", "1\n10\n2\n20\n3", "a\r\nb\rc",
+                   "__proto__\nconstructor\ntoString\n__proto__", "中文\n中文\n英文"];
+  let bad = 0;
+  for (const s of SAMPLES){
+    for (const ignoreCase of [true, false]){
+      for (const trim of [true, false]){
+        const r = K.devDedupeSort(s, { ignoreCase, trim });
+        const keys = r.lines.map(l => (ignoreCase ? l.toLowerCase() : l));
+        for (let i = 1; i < keys.length; i++) if (byBytes(keys[i - 1], keys[i]) > 0) bad++;
+      }
+    }
+  }
+  eq("去重结果必须按 UTF-8 字节序（== 码位序）递增", bad, 0);
+  // ⚠️ **码元序反例**：emoji 的位置与 JS 默认 sort 不同 → 判据有区分力
+  eq("码位序：U+FFFD 在 emoji 之前", K.devDedupeSort("😀\n\uFFFD\n𠀀").lines, ["\uFFFD", "😀", "𠀀"]);
+  eq("（对照）JS 默认 sort 是码元序 → 顺序不同", ["😀", "\uFFFD", "𠀀"].sort(), ["😀", "𠀀", "\uFFFD"]);
+  const r = K.devDedupeSort("  Apple\nbanana\napple\n\n  Cherry  \nbanana");
+  eq("去重保留第一次出现的那一行", r.lines, ["Apple", "banana", "Cherry"]);
+  eq("原始行数", r.total, 6);
+  eq("空行数", r.blank, 1);
+  eq("重复行数", r.dup, 2);
+  eq("保留行数", r.unique, 3);
+  eq("忽略大小写关掉 → 不去重", K.devDedupeSort("Apple\napple", { ignoreCase: false }).unique, 2);
+  eq("去首尾空白关掉 → 不去重", K.devDedupeSort("  a  \n  a", { trim: false }).unique, 2);
+  eq("超长输入 → E_TEXT", K.devDedupeSort("a\n".repeat(K.DEV_TEXT_MAX_INPUT)).err, "E_TEXT");
+}
+
+// —— ③ 字数统计：Node 运行时裁判 + Unicode 18.0.0 官方区间表 ——
+{
+  const SAMPLES = ["", "a", "中文", "中文abc 123 ！", "a😀b", "😀😀", "👍🏽",
+                   "a\nb\r\nc", "   ", "\u3000\u3000", "ẞß", "𝕬𝖑𝖕𝖍𝖆", "\uD800"];
+  let bad = 0;
+  for (const s of SAMPLES){
+    const r = K.devCharCount(s);
+    if (r.codePoints !== [...s].length) bad++;
+    if (r.utf16 !== s.length) bad++;
+    if (r.bytes !== Buffer.byteLength(s, "utf8")) bad++;
+  }
+  eq("码点数 / UTF-16 长度 / UTF-8 字节数必须与 Node 运行时一致", bad, 0);
+  eq("emoji 算 1 个码点", K.devCharCount("😀").codePoints, 1);
+  eq("emoji 在 UTF-16 里算 2", K.devCharCount("😀").utf16, 2);
+  eq("emoji 的 UTF-8 是 4 字节", K.devCharCount("😀").bytes, 4);
+  // ⚠️ **汉字区间表 = Unicode 18.0.0 官方 `PropList.txt`**（逐段抄录 → 抄错一个字当场被抓）
+  eq("汉字区间表必须是 12 段（Unicode 18.0.0 官方区间）",
+     K.DEV_HAN_RANGES,
+     [[0x3400, 0x4DBF], [0x4E00, 0x9FFF], [0xF900, 0xFA6D], [0xFA70, 0xFAD9],
+      [0x20000, 0x2A6DF], [0x2A700, 0x2B81E], [0x2B820, 0x2CEAD], [0x2CEB0, 0x2EBE0],
+      [0x2EBF0, 0x2EE5D], [0x2F800, 0x2FA1D], [0x30000, 0x3134A], [0x31350, 0x33479]]);
+  // ⚠️ **反例**：部首 / 々 / 〇 / 杭州数字 **不算汉字**
+  const NOT_HAN = [0x2E80, 0x2EF3, 0x2F00, 0x2FD5, 0x3005, 0x3007, 0x3021, 0x3029, 0x3038, 0x303B];
+  let bad2 = 0;
+  for (const cp of NOT_HAN) if (K.devCharCount(String.fromCodePoint(cp)).han !== 0) bad2++;
+  eq("部首 / 々 / 〇 / 杭州数字不算汉字（10 个反例）", bad2, 0);
+  // ⚠️ **已知版本边界**：U+2B81E（Unicode 18 新增、Python 16.0 未收录）**算汉字**
+  eq("U+2B81E 算汉字（Unicode 18 新增的已知边界）", K.devCharCount(String.fromCodePoint(0x2B81E)).han, 1);
+  eq("未分配码位 U+3134B 不算汉字", K.devCharCount(String.fromCodePoint(0x3134B)).han, 0);
+  // 空白集合 = JS `\s`（逐码位核对 0x0000–0xFFFF）
+  const ws = new Set(K.DEV_WS_CP);
+  let bad3 = 0;
+  for (let cp = 0; cp <= 0xFFFF; cp++){
+    if (ws.has(cp) !== /\s/.test(String.fromCodePoint(cp))) bad3++;
+  }
+  eq("空白码位表必须与 JavaScript `\\s` 一致（逐码位）", bad3, 0);
+  eq("行数：空串 = 0 行", K.devCharCount("").lines, 0);
+  eq("行数：\\r\\n 算一个换行", K.devCharCount("a\r\nb").lines, 2);
+  eq("行数：单独的 \\r 也算换行", K.devCharCount("a\rb").lines, 2);
+  eq("超长输入 → E_TEXT", K.devCharCount("a".repeat(K.DEV_TEXT_MAX_INPUT + 1)).err, "E_TEXT");
 }
 
 // ---- L1 纪律：不得碰 DOM / wx / 定时器 ----

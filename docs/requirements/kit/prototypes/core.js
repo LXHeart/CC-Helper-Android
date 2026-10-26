@@ -75,7 +75,11 @@ const KIT_ITEMS = [
   // —— 二期第九批（r50）：开发者工具族扩容（**并入开发者工具页**，靠 mode 切换）——
   { id:"hash",      name:"哈希校验", cat:"dev", desc:"算 MD5 / SHA-1 / SHA-256", kw:["哈希","hash","md5","sha1","sha256","摘要","指纹","散列"], route:"devtool", mode:"hash", status:"live" },
   { id:"uuid",      name:"UUID",     cat:"dev", desc:"生成随机唯一标识", kw:["uuid","guid","唯一标识","唯一id","标识符"], route:"devtool", mode:"uuid", status:"live" },
-  { id:"radix",     name:"进制转换", cat:"dev", desc:"二进制 / 八进制 / 十六进制互转", kw:["进制","二进制","八进制","十进制","十六进制","hex","binary","octal"], route:"devtool", mode:"radix", status:"live" }
+  { id:"radix",     name:"进制转换", cat:"dev", desc:"二进制 / 八进制 / 十六进制互转", kw:["进制","二进制","八进制","十进制","十六进制","hex","binary","octal"], route:"devtool", mode:"radix", status:"live" },
+  // —— 二期第十批（r51）：文本工具族（**并入开发者工具页**，靠 mode 切换）——
+  { id:"fullwidth", name:"全角半角", cat:"dev", desc:"全角与半角互转", kw:["全角","半角","全角半角","全角转半角","半角转全角","全角空格"], route:"devtool", mode:"fullwidth", status:"live" },
+  { id:"dedupe",    name:"去重排序", cat:"dev", desc:"按行去重并排序", kw:["去重","去重排序","重复行","行去重"], route:"devtool", mode:"dedupe", status:"live" },
+  { id:"charcount", name:"字数统计", cat:"dev", desc:"字、词、行、字节一次数清", kw:["字数","字数统计","字符数","字符统计","词数"], route:"devtool", mode:"charcount", status:"live" }
 ];
 
 function findItem(id){
@@ -4093,6 +4097,198 @@ function lunarView(y, m, d){
   };
 }
 
+/* ==========================================================================
+ * 9.6 文本工具族：全角半角 / 去重排序 / 字数统计（二期第十批 · r51 · 底账 R-22 的第 4、5、6 项）
+ * ============================================================================
+ * ⚠️ **与 `miniprogram/utils/kit.js` 是两份独立实现**（不是抄）→ 两边由
+ *   `docs/requirements/kit/tools/kit-cross-check.js` 大批量对拍，漂了就当场判红。
+ * ⚠️ **写法刻意与小程序端不同**（否则对拍只是「同一份代码抄两遍」）：
+ *   - 码位展开用 `Array.from`（小程序端是手写循环）；
+ *   - 码位还原用 `String.fromCodePoint`（小程序端是手写 `fromCharCode`）；
+ *   - 汉字区间用**二分查找**（小程序端是线性扫描）；
+ *   - 空白集合用 `Set`（小程序端是显式码位表 + 查找表）。
+ *   → 「同一个错」两边都犯的概率低 → 对拍才有区分力。
+ * ⚠️ **口径（与小程序端必须一字不差）**：
+ *   ① 全角/半角只认 **U+FF01–U+FF5E** 与 **U+3000** 两组映射（逐条钉死）；
+ *   ② 去重排序按 **Unicode 码位序**（不是本地化排序，也不是 UTF-16 码元序）；
+ *   ③ 字数统计一次给八个口径，「字数」= **Unicode 码点数**。
+ */
+
+/** 文本工具族错误码（**输入太长**）。 */
+const E_TEXT = "E_TEXT";
+/** 输入上限（UTF-16 码元数）。 */
+const DEV_TEXT_MAX_INPUT = 100000;
+/** 全角半角的两个方向（**下标 = 方向语义**；页面与 i18n 的名字数组必须同序）。 */
+const DEV_FW_DIRS = ["toHalf", "toFull"];
+/** 全角区间的偏移量。 */
+const DEV_FULL_OFFSET = 0xFEE0;
+/** 空白码位集合（= JavaScript `\s` 的全集）。 */
+const DEV_WS_CP = new Set([
+  0x09, 0x0A, 0x0B, 0x0C, 0x0D, 0x20, 0xA0, 0x1680,
+  0x2000, 0x2001, 0x2002, 0x2003, 0x2004, 0x2005, 0x2006, 0x2007, 0x2008, 0x2009, 0x200A,
+  0x2028, 0x2029, 0x202F, 0x205F, 0x3000, 0xFEFF
+]);
+/**
+ * 汉字（**CJK 表意文字**）区间 —— 12 段。
+ * ⚠️ **来源 = Unicode 官方 `PropList-18.0.0.txt`** 的 `Ideographic` 属性里属于 CJK 的部分
+ *   （统一表意文字基本区 + 扩展 A/B/C/D/E/F/G/H/I + 兼容表意文字 + 兼容表意文字补充）。
+ * ⚠️ **不含**部首、々、〇、杭州数字、唐古特 / 女书 / 女真 / 西夏 / 小篆。
+ */
+const DEV_HAN_RANGES = [
+  [0x3400, 0x4DBF], [0x4E00, 0x9FFF], [0xF900, 0xFA6D], [0xFA70, 0xFAD9],
+  [0x20000, 0x2A6DF], [0x2A700, 0x2B81E], [0x2B820, 0x2CEAD], [0x2CEB0, 0x2EBE0],
+  [0x2EBF0, 0x2EE5D], [0x2F800, 0x2FA1D], [0x30000, 0x3134A], [0x31350, 0x33479]
+];
+
+/** 码位是不是汉字（**二分查找** —— 与小程序端的线性扫描是两种写法）。 */
+function devIsHanCp(cp){
+  let lo = 0, hi = DEV_HAN_RANGES.length - 1;
+  while (lo <= hi){
+    const mid = (lo + hi) >> 1;
+    const r = DEV_HAN_RANGES[mid];
+    if (cp < r[0]) hi = mid - 1;
+    else if (cp > r[1]) lo = mid + 1;
+    else return true;
+  }
+  return false;
+}
+
+/** 码位序比较（比较两个**码位数组**；不是 UTF-16 码元序，也不是本地化排序）。 */
+function devCmpCp(a, b){
+  const len = Math.min(a.length, b.length);
+  for (let i = 0; i < len; i++){
+    if (a[i] === b[i]) continue;
+    return a[i] < b[i] ? -1 : 1;
+  }
+  if (a.length === b.length) return 0;
+  return a.length < b.length ? -1 : 1;
+}
+
+/** 去首尾空白（用上面那套码位集合）。 */
+function devTrimWs(s){
+  const cps = Array.from(String(s == null ? "" : s));
+  let a = 0, b = cps.length;
+  while (a < b && DEV_WS_CP.has(cps[a].codePointAt(0))) a++;
+  while (b > a && DEV_WS_CP.has(cps[b - 1].codePointAt(0))) b--;
+  return cps.slice(a, b).join("");
+}
+
+/**
+ * 全角 → 半角（**只认 U+FF01–U+FF5E 与 U+3000 两组映射**）。
+ * ⚠️ **表意空格单独一条**：它**不在**区间内（区间判断覆盖不到），且减去偏移量会**下溢**。
+ */
+function devFullToHalf(text){
+  const src = String(text == null ? "" : text);
+  if (src.length > DEV_TEXT_MAX_INPUT){
+    return { ok:false, err:E_TEXT, text:"", changed:0, count:0 };
+  }
+  const cps = Array.from(src);
+  let changed = 0;
+  const out = cps.map(function(ch){
+    let cp = ch.codePointAt(0);
+    if (cp >= 0xFF01 && cp <= 0xFF5E){ cp -= DEV_FULL_OFFSET; changed++; }
+    else if (cp === 0x3000){ cp = 0x0020; changed++; }
+    return String.fromCodePoint(cp);
+  });
+  return { ok:true, text:out.join(""), changed:changed, count:cps.length };
+}
+
+/** 半角 → 全角（反向映射；ASCII 字母数字也会变 —— 与中文输入法一致）。 */
+function devHalfToFull(text){
+  const src = String(text == null ? "" : text);
+  if (src.length > DEV_TEXT_MAX_INPUT){
+    return { ok:false, err:E_TEXT, text:"", changed:0, count:0 };
+  }
+  const cps = Array.from(src);
+  let changed = 0;
+  const out = cps.map(function(ch){
+    let cp = ch.codePointAt(0);
+    if (cp >= 0x0021 && cp <= 0x007E){ cp += DEV_FULL_OFFSET; changed++; }
+    else if (cp === 0x0020){ cp = 0x3000; changed++; }
+    return String.fromCodePoint(cp);
+  });
+  return { ok:true, text:out.join(""), changed:changed, count:cps.length };
+}
+
+/**
+ * 去重 + 排序（**按行**）。
+ * ⚠️ **口径**：行尾先规范化（`\r\n` / `\r` → `\n`）→ 去首尾空白（默认开）→ 丢空行
+ *   → 忽略大小写去重（默认开，保留第一次出现的）→ **按码位序**排（排序键 = 去重键）。
+ */
+function devDedupeSort(text, opts){
+  const o = opts || {};
+  const ignoreCase = (o.ignoreCase === undefined) ? true : !!o.ignoreCase;
+  const doTrim = (o.trim === undefined) ? true : !!o.trim;
+  const src = String(text == null ? "" : text);
+  if (src.length > DEV_TEXT_MAX_INPUT){
+    return { ok:false, err:E_TEXT, lines:[], total:0, blank:0, dup:0, unique:0 };
+  }
+  const raw = src.replace(/\r\n/g, "\n").replace(/\r/g, "\n").split("\n");
+  const kept = [], keys = [], seen = new Set();
+  let blank = 0, dup = 0;
+  for (let i = 0; i < raw.length; i++){
+    const line = doTrim ? devTrimWs(raw[i]) : raw[i];
+    if (line === ""){ blank++; continue; }
+    const key = ignoreCase ? line.toLowerCase() : line;
+    if (seen.has(key)){ dup++; continue; }
+    seen.add(key);
+    kept.push(line);
+    keys.push(Array.from(key).map(function(c){ return c.codePointAt(0); }));
+  }
+  const order = kept.map(function(_, i){ return i; });
+  order.sort(function(a, b){ return devCmpCp(keys[a], keys[b]); });
+  return {
+    ok:true,
+    lines: order.map(function(i){ return kept[i]; }),
+    total: raw.length, blank: blank, dup: dup, unique: kept.length
+  };
+}
+
+/**
+ * 字数统计（**八个口径**）。
+ * ⚠️ 「字数」= **Unicode 码点数**（emoji 算 1）；UTF-16 长度里 emoji 算 2；
+ *   「汉字」只算表意文字；行数 = 换行符个数 + 1（空串 = 0 行）。
+ */
+function devCharCount(text){
+  const src = String(text == null ? "" : text);
+  if (src.length > DEV_TEXT_MAX_INPUT){
+    return { ok:false, err:E_TEXT, codePoints:0, utf16:0, chars:0,
+             spaces:0, words:0, han:0, lines:0, bytes:0 };
+  }
+  const cps = Array.from(src);
+  let spaces = 0, han = 0, words = 0, inWord = false;
+  for (let i = 0; i < cps.length; i++){
+    const cp = cps[i].codePointAt(0);
+    if (DEV_WS_CP.has(cp)){ spaces++; inWord = false; continue; }
+    if (!inWord){ inWord = true; words++; }
+    if (devIsHanCp(cp)) han++;
+  }
+  const norm = src.replace(/\r\n/g, "\n").replace(/\r/g, "\n");
+  // UTF-8 字节数（**手写**：小程序端没有 TextEncoder → 自己算）
+  // ⚠️ **孤立代理对按 U+FFFD 的 3 字节算** —— 与 `miniprogram/utils/kit.js` 的 `devUtf8Bytes`
+  //   以及 Node 的 `Buffer.byteLength` **同一口径**（把孤立代理编码成 3 字节是 CESU-8，不是合法 UTF-8）
+  let bytes = 0;
+  for (let i = 0; i < cps.length; i++){
+    let cp = cps[i].codePointAt(0);
+    if (cp >= 0xD800 && cp <= 0xDFFF) cp = 0xFFFD;
+    if (cp < 0x80) bytes += 1;
+    else if (cp < 0x800) bytes += 2;
+    else if (cp < 0x10000) bytes += 3;
+    else bytes += 4;
+  }
+  return {
+    ok:true,
+    codePoints: cps.length,
+    utf16: src.length,
+    chars: cps.length - spaces,
+    spaces: spaces,
+    words: words,
+    han: han,
+    lines: (src.length === 0) ? 0 : norm.split("\n").length,
+    bytes: bytes
+  };
+}
+
 return {
   CATS: CATS,
   KIT_ITEMS: KIT_ITEMS,
@@ -4193,6 +4389,17 @@ return {
   DEV_RADIX_MAX_INPUT: DEV_RADIX_MAX_INPUT,
   devRadixConvert: devRadixConvert,
   devRadixConvertTo: devRadixConvertTo,
+  // —— 文本工具族（二期第十批 · r51）——
+  E_TEXT: E_TEXT,
+  DEV_TEXT_MAX_INPUT: DEV_TEXT_MAX_INPUT,
+  DEV_FW_DIRS: DEV_FW_DIRS,
+  DEV_FULL_OFFSET: DEV_FULL_OFFSET,
+  DEV_WS_CP: Array.from(DEV_WS_CP),
+  DEV_HAN_RANGES: DEV_HAN_RANGES,
+  devFullToHalf: devFullToHalf,
+  devHalfToFull: devHalfToFull,
+  devDedupeSort: devDedupeSort,
+  devCharCount: devCharCount,
   devJsonPos: devJsonPos,
   devJsonLineCol: devJsonLineCol,
   devJsonFormat: devJsonFormat,

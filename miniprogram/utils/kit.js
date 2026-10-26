@@ -81,7 +81,11 @@ const KIT_ITEMS = [
   // —— 二期第九批（r50）：开发者工具族扩容（**并入开发者工具页**，靠 mode 切换；三个纯计算子工具）——
   { id:"hash",      cat:"dev",     route:"devtool", mode:"hash",      status:"live" },
   { id:"uuid",      cat:"dev",     route:"devtool", mode:"uuid",      status:"live" },
-  { id:"radix",     cat:"dev",     route:"devtool", mode:"radix",     status:"live" }
+  { id:"radix",     cat:"dev",     route:"devtool", mode:"radix",     status:"live" },
+  // —— 二期第十批（r51）：文本工具族（**并入开发者工具页**，靠 mode 切换；三个纯计算子工具）——
+  { id:"fullwidth", cat:"dev",     route:"devtool", mode:"fullwidth", status:"live" },
+  { id:"dedupe",    cat:"dev",     route:"devtool", mode:"dedupe",    status:"live" },
+  { id:"charcount", cat:"dev",     route:"devtool", mode:"charcount", status:"live" }
 ];
 
 function findItem(id){
@@ -2219,6 +2223,280 @@ function devRadixConvertTo(text, fromBase, toBase){
 }
 
 /* ==========================================================================
+ * 6.10 二期第十批（r51）· 文本工具族（全角半角 · 去重排序 · 字数统计）
+ * ========================================================================== */
+/**
+ * ⚠️ **底账 R-22 第 4、5、6 项**（一手来源：口袋百宝集 v2ex 帖 2026-10-10 的「文本工具箱 11 项」清单）。
+ *
+ * ⚠️ **本段的每个口径都写死了，界面必须照着说**（底账明确要求「口径要写明」）：
+ *   ① **全角/半角**：只认 **U+FF01–U+FF5E** 与 **U+3000** 两组映射（**逐条钉死**）→
+ *      全角假名（U+3041–U+30FF）、中文标点（U+3001–U+303F）、兼容字符（℃ ㎡ 豈）**一律不动**
+ *      → 「看着像就转」= 改了不该改的字 = 用户对不上原文。
+ *   ② **去重排序**：**按行**；去首尾空白（默认开）、忽略大小写去重（默认开）、
+ *      排序按 **Unicode 码位序**（**不是**本地化排序，也**不是** JS 默认的 UTF-16 码元序）。
+ *   ③ **字数统计**：**一次给多个口径**（「字数」本身有争议 → 与其挑一个不说，不如全给出来并写明每个怎么算）。
+ *
+ * ⚠️ **排序为什么必须自己写比较器**：`Array.prototype.sort()` 的默认比较是 **UTF-16 码元序**
+ *   → 非 BMP 字符（emoji）的位置与**码位序**不同 → 页面若直接用默认 `sort()`，
+ *   同一份文本在不同引擎上顺序可能不一致 → **跨端漂**。
+ */
+
+/** 文本工具族错误码（**输入太长**；其余输入都不会失败 → 不给近似值、不截断）。 */
+const DEV_TEXT_ERR = "E_TEXT";
+
+/** 输入上限（UTF-16 码元数）—— 超过就如实报错，**不做截断**（截断 = 结果是错的 = 界面说谎）。 */
+const DEV_TEXT_MAX_INPUT = 100000;
+
+/**
+ * 字符串 → **码位数组**（一个 Unicode 码位一个数；孤立代理对按它自己算）。
+ * ⚠️ **显式实现**（不用 `Array.from(s)`）→ 让「码位」这个口径在代码里看得见，评审能直接核对。
+ */
+function devCodePoints(s){
+  const str = String(s == null ? "" : s);
+  const out = [];
+  for (let i = 0; i < str.length; i++){
+    const cp = str.codePointAt(i);
+    out.push(cp);
+    if (cp > 0xFFFF) i++;                    // 代理对：低位已被合并 → 跳过
+  }
+  return out;
+}
+
+/** 码位 → 字符串（**不依赖 `String.fromCodePoint`**；孤立代理对也能原样还原）。 */
+function devCpToStr(cp){
+  if (cp <= 0xFFFF) return String.fromCharCode(cp);
+  const v = cp - 0x10000;
+  return String.fromCharCode(0xD800 + (v >> 10), 0xDC00 + (v & 0x3FF));
+}
+
+/**
+ * **码位序**比较两个码位数组（Unicode code point order）。
+ * ⚠️ **不是 UTF-16 码元序** —— 代理对（emoji 等非 BMP）在码元序里排的位置与码位序不同
+ *   → 用码元序 = 同一份文本在不同引擎上顺序可能不同 = 跨端漂。
+ * ⚠️ **不用 `localeCompare`** —— 它按本地化规则排（中文按拼音 / 英文按字典序），
+ *   结果**依赖运行环境的 locale** → 跨端跨语言不一致。
+ */
+function devCmpCodePoints(a, b){
+  const n = (a.length < b.length) ? a.length : b.length;
+  for (let i = 0; i < n; i++){
+    if (a[i] !== b[i]) return (a[i] < b[i]) ? -1 : 1;
+  }
+  if (a.length === b.length) return 0;
+  return (a.length < b.length) ? -1 : 1;
+}
+
+/**
+ * 空白码位集合（= JavaScript `\s` 的全集，**逐条列明**而不是用正则 → 口径可被单测钉死）。
+ * ⚠️ **含 U+FEFF**（零宽不换行空格 / BOM）—— 它在 `\s` 里，且**肉眼看不见**
+ *   → 「这行到底空不空」必须有个明确答案，否则「空行」与「非空行」会打架。
+ */
+const DEV_WS_CP = [
+  0x09, 0x0A, 0x0B, 0x0C, 0x0D, 0x20, 0xA0, 0x1680,
+  0x2000, 0x2001, 0x2002, 0x2003, 0x2004, 0x2005, 0x2006, 0x2007, 0x2008, 0x2009, 0x200A,
+  0x2028, 0x2029, 0x202F, 0x205F, 0x3000, 0xFEFF
+];
+
+/** 空白码位查找表（数值键 → 不可能撞上 `Object.prototype` 上的任何名字）。 */
+const DEV_WS_SET = (function(){
+  const m = Object.create(null);
+  for (let i = 0; i < DEV_WS_CP.length; i++) m[DEV_WS_CP[i]] = true;
+  return m;
+})();
+
+/** 码位是不是空白。 */
+function devIsWsCp(cp){ return DEV_WS_SET[cp] === true; }
+
+/** 去首尾空白（用 `DEV_WS_CP` 那套码位；**不用 `String.prototype.trim()`** —— 那依赖运行时的 `\s` 实现）。 */
+function devTrimWs(s){
+  const cps = devCodePoints(s);
+  let a = 0, b = cps.length;
+  while (a < b && devIsWsCp(cps[a])) a++;
+  while (b > a && devIsWsCp(cps[b - 1])) b--;
+  let out = "";
+  for (let i = a; i < b; i++) out += devCpToStr(cps[i]);
+  return out;
+}
+
+/** 比较键用的小写化（**Unicode 默认大小写映射**，**不依赖 locale** → 跨端一致）。 */
+function devToLower(s){ return String(s == null ? "" : s).toLowerCase(); }
+
+/**
+ * 汉字（**CJK 表意文字**）码位区间 —— 12 段。
+ * ⚠️ **口径 = Unicode `Ideographic` 属性中属于 CJK 的那些码位**
+ *   （统一表意文字基本区 + 扩展 A/B/C/D/E/F/G/H/I + 兼容表意文字 + 兼容表意文字补充）。
+ * ⚠️ **来源 = Unicode 官方 `PropList-18.0.0.txt`**（一手标准文本，2026-08-07）→ 逐段抄录。
+ * ⚠️ **不含**：CJK 部首（U+2E80–U+2EF3）、康熙部首（U+2F00–U+2FD5）、々（U+3005）、
+ *   〇（U+3007）、杭州数字（U+3021–U+3029 / U+3038–U+303B）、唐古特 / 女书 / 女真 / 西夏 / 小篆。
+ *   → **「部首」不是「汉字」**（它是部件）；「々」是迭代记号；「〇」是表意数字。
+ *   ⚠️ **已知版本边界**：本表比 Python 的 `unicodedata`（16.0.0）**多 1 个码位**（U+2B81E，
+ *   Unicode 18 新增、Python 16 未收录）→ 单测里**显式钉死**这个边界，不含糊过去。
+ */
+const DEV_HAN_RANGES = [
+  [0x3400, 0x4DBF], [0x4E00, 0x9FFF], [0xF900, 0xFA6D], [0xFA70, 0xFAD9],
+  [0x20000, 0x2A6DF], [0x2A700, 0x2B81E], [0x2B820, 0x2CEAD], [0x2CEB0, 0x2EBE0],
+  [0x2EBF0, 0x2EE5D], [0x2F800, 0x2FA1D], [0x30000, 0x3134A], [0x31350, 0x33479]
+];
+
+/** 码位是不是汉字（按 `DEV_HAN_RANGES` 那套口径）。 */
+function devIsHanCp(cp){
+  for (let i = 0; i < DEV_HAN_RANGES.length; i++){
+    const r = DEV_HAN_RANGES[i];
+    if (cp >= r[0] && cp <= r[1]) return true;
+  }
+  return false;
+}
+
+/**
+ * 全角 ↔ 半角的**唯一**映射（**逐条钉死**，不许「看着像就转」）。
+ * - U+FF01–U+FF5E（！ ～）↔ U+0021–U+007E（! ~）→ 偏移量恒为 `0xFEE0`
+ * - U+3000（表意空格）↔ U+0020（半角空格）→ **单独一条**（偏移量不是 `0xFEE0`）
+ *
+ * ⚠️ **表意空格为什么要单独钉（两个坑）**：
+ *   ① `U+3000 − 0xFEE0 = U+2120`（℠）→ **完全不是空格**！
+ *      「按同一条规则统一偏移」会把全角空格变成一个**冷僻符号** → 用户看不出发生了什么。
+ *   ② U+3000 **不在** U+FF01–U+FF5E 区间内 → 只写区间判断的话，表意空格**压根不会被转**
+ *      → 「全角转半角」漏掉最常见的那个字符。
+ */
+const DEV_FULL_OFFSET = 0xFEE0;
+const DEV_FULL_START = 0xFF01, DEV_FULL_END = 0xFF5E;
+const DEV_HALF_START = 0x0021, DEV_HALF_END = 0x007E;
+const DEV_IDEO_SPACE = 0x3000, DEV_ASCII_SPACE = 0x0020;
+
+/**
+ * 全角半角的两个方向（**下标 = 方向语义**）。
+ * ⚠️ **页面与 i18n 的名字数组必须与本表同序** → 页面**不许**自己按「0 就是转半角」硬编码，
+ *   否则 i18n 的顺序一改、界面就反了（**界面说谎**）。
+ */
+const DEV_FW_DIRS = ["toHalf", "toFull"];
+
+/**
+ * 全角 → 半角（**只认上面那两组映射**）。
+ * @returns {Object} `{ ok:true, text, changed, count }` 或 `{ ok:false, err:"E_TEXT", … }`
+ *   `changed` = 被转换的**码位**个数（不是「有几行变了」）。
+ */
+function devFullToHalf(text){
+  const s = String(text == null ? "" : text);
+  if (s.length > DEV_TEXT_MAX_INPUT){
+    return { ok: false, err: DEV_TEXT_ERR, text: "", changed: 0, count: 0 };
+  }
+  const cps = devCodePoints(s);
+  let changed = 0, out = "";
+  for (let i = 0; i < cps.length; i++){
+    let cp = cps[i];
+    if (cp >= DEV_FULL_START && cp <= DEV_FULL_END){ cp -= DEV_FULL_OFFSET; changed++; }
+    else if (cp === DEV_IDEO_SPACE){ cp = DEV_ASCII_SPACE; changed++; }
+    out += devCpToStr(cp);
+  }
+  return { ok: true, text: out, changed: changed, count: cps.length };
+}
+
+/**
+ * 半角 → 全角（**只认上面那两组映射**；反向映射同样逐条钉死）。
+ * ⚠️ **半角空格 → 表意空格**：与全角→半角是**互逆**的一对（往返必须能回到原样）。
+ */
+function devHalfToFull(text){
+  const s = String(text == null ? "" : text);
+  if (s.length > DEV_TEXT_MAX_INPUT){
+    return { ok: false, err: DEV_TEXT_ERR, text: "", changed: 0, count: 0 };
+  }
+  const cps = devCodePoints(s);
+  let changed = 0, out = "";
+  for (let i = 0; i < cps.length; i++){
+    let cp = cps[i];
+    if (cp >= DEV_HALF_START && cp <= DEV_HALF_END){ cp += DEV_FULL_OFFSET; changed++; }
+    else if (cp === DEV_ASCII_SPACE){ cp = DEV_IDEO_SPACE; changed++; }
+    out += devCpToStr(cp);
+  }
+  return { ok: true, text: out, changed: changed, count: cps.length };
+}
+
+/**
+ * 去重 + 排序（**按行**）。
+ * ⚠️ **口径（每一条都写死）**：
+ *   - **行尾先规范化**：`\r\n` 与单独的 `\r` 都算换行（→ 先统一成 `\n`）。
+ *   - **去首尾空白**（默认开）：用与「字数统计」**同一套空白码位表** → 两处口径不会打架。
+ *   - **空行丢弃**：去空白后为空的行**不算内容** → 丢掉。
+ *   - **忽略大小写去重**（默认开）：比较键 = 逐码位 `toLowerCase` 后的码位序列；
+ *     **保留第一次出现的**那一行（原样保留，**不**替换成后来的写法）。
+ *   - **排序 = 码位序**（`devCmpCodePoints`）；**排序键 = 去重用的那个键**
+ *     → 开了「忽略大小写」时 `Apple` 与 `apple` 会挨在一起，且谁先出现谁在前。
+ * @param {string} text
+ * @param {{ignoreCase?:boolean, trim?:boolean}} [opts]
+ * @returns {Object} `{ ok:true, lines:[], total, blank, dup, unique }`
+ *   `total` = 原始行数 · `blank` = 丢弃的空行数 · `dup` = 去重丢弃的重复行数 · `unique` = 保留行数
+ */
+function devDedupeSort(text, opts){
+  const o = opts || {};
+  const ignoreCase = (o.ignoreCase === undefined) ? true : !!o.ignoreCase;
+  const doTrim = (o.trim === undefined) ? true : !!o.trim;
+  const s = String(text == null ? "" : text);
+  if (s.length > DEV_TEXT_MAX_INPUT){
+    return { ok: false, err: DEV_TEXT_ERR, lines: [], total: 0, blank: 0, dup: 0, unique: 0 };
+  }
+  const norm = s.replace(/\r\n/g, "\n").replace(/\r/g, "\n");
+  const raw = norm.split("\n");
+  const kept = [];                                  // 保留下来的行（原样）
+  const keys = [];                                  // 每行的比较键（码位数组）
+  const seen = Object.create(null);                 // ⚠️ **无原型**（键可能是 "__proto__"）
+  let blank = 0, dup = 0;
+  for (let i = 0; i < raw.length; i++){
+    let line = raw[i];
+    if (doTrim) line = devTrimWs(line);
+    if (line === ""){ blank++; continue; }           // 空行不算内容
+    const key = ignoreCase ? devToLower(line) : line;
+    if (seen[key] === true){ dup++; continue; }      // 保留**第一次**出现的
+    seen[key] = true;
+    kept.push(line);
+    keys.push(devCodePoints(key));
+  }
+  const order = kept.map(function(_, i){ return i; });
+  order.sort(function(a, b){ return devCmpCodePoints(keys[a], keys[b]); });
+  const lines = order.map(function(i){ return kept[i]; });
+  return { ok: true, lines: lines, total: raw.length, blank: blank, dup: dup, unique: lines.length };
+}
+
+/**
+ * 字数统计（**一次给多个口径** —— 「字数」本身有争议 → 与其挑一个不说，不如全给出来并写明每个怎么算）。
+ * ⚠️ **口径**：
+ *   - `codePoints` **码点数** = Unicode 码位个数 → **「字数」的主口径**（emoji 算 **1** 个）
+ *   - `utf16` **UTF-16 长度** = `s.length` → 代理对算 **2**（这是「按 JS 字符串长度」的答案）
+ *   - `chars` **不含空白的码点数**
+ *   - `spaces` **空白码点数**（用 `DEV_WS_CP` 那套）
+ *   - `words` **词数** = 按空白切出的非空段数（中文没有空格 → 中文按「段」≈ 句子，不是词）
+ *   - `han` **汉字数**（`DEV_HAN_RANGES` 那套口径）
+ *   - `lines` **行数** = 换行符个数 + 1（`\r\n` / `\r` 都算换行；**空串 = 0 行**）
+ *   - `bytes` **UTF-8 字节数**（孤立代理对按 U+FFFD 的 3 字节算 → 与 `devUtf8Bytes` 一致）
+ */
+function devCharCount(text){
+  const s = String(text == null ? "" : text);
+  if (s.length > DEV_TEXT_MAX_INPUT){
+    return { ok: false, err: DEV_TEXT_ERR, codePoints: 0, utf16: 0, chars: 0,
+             spaces: 0, words: 0, han: 0, lines: 0, bytes: 0 };
+  }
+  const cps = devCodePoints(s);
+  let spaces = 0, han = 0, words = 0, inWord = false;
+  for (let i = 0; i < cps.length; i++){
+    const cp = cps[i];
+    if (devIsWsCp(cp)){ spaces++; inWord = false; continue; }
+    if (!inWord){ inWord = true; words++; }
+    if (devIsHanCp(cp)) han++;
+  }
+  const norm = s.replace(/\r\n/g, "\n").replace(/\r/g, "\n");
+  const lines = (s.length === 0) ? 0 : norm.split("\n").length;
+  return {
+    ok: true,
+    codePoints: cps.length,
+    utf16: s.length,
+    chars: cps.length - spaces,
+    spaces: spaces,
+    words: words,
+    han: han,
+    lines: lines,
+    bytes: devUtf8Bytes(s).length
+  };
+}
+
+/* ==========================================================================
  * 第 7 节 · 二维码生成（r46 · 底账候选 A6）
  * ========================================================================== */
 /**
@@ -3255,6 +3533,16 @@ module.exports = {
   DEV_RADIX_MAX_INPUT: DEV_RADIX_MAX_INPUT,
   devRadixConvert: devRadixConvert,
   devRadixConvertTo: devRadixConvertTo,
+  DEV_TEXT_ERR: DEV_TEXT_ERR,
+  DEV_TEXT_MAX_INPUT: DEV_TEXT_MAX_INPUT,
+  DEV_WS_CP: DEV_WS_CP,
+  DEV_HAN_RANGES: DEV_HAN_RANGES,
+  DEV_FULL_OFFSET: DEV_FULL_OFFSET,
+  DEV_FW_DIRS: DEV_FW_DIRS,
+  devFullToHalf: devFullToHalf,
+  devHalfToFull: devHalfToFull,
+  devDedupeSort: devDedupeSort,
+  devCharCount: devCharCount,
   devJsonPos: devJsonPos,
   devJsonLineCol: devJsonLineCol,
   devJsonFormat: devJsonFormat,
