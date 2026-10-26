@@ -44,7 +44,7 @@ CC Helper/
 │   ├── index.html          # **页面层**高保真原型（7 个页面：工具箱 + 6 个工具内页面，真实逻辑）
 │   ├── core.js             # **L1 纯逻辑层**（51 个纯逻辑函数 + 8 个常量（+ 2 个 DB 存取器）· **导出集合共 61 个成员**；**无 DOM / 无 `wx` / 无定时器** → 可裸 `require`）
 │   └── CHANGELOG.md        # 原型变更记录
-├── miniprogram/            # **小程序工程**（r25 落地 · 119 个源码文件）
+├── miniprogram/            # **小程序工程**（r25 落地 · 121 个源码文件）
 │   ├── app.js / app.json / app.wxss / sitemap.json
 │   │                        入口（onLaunch 判 defaultTool → reLaunch）/ 路由 17 页 / 27 个设计令牌
 │   ├── pages/               8 个页面目录：tools · home · add · detail · settings · category · alert · kit
@@ -54,7 +54,7 @@ CC Helper/
 │   │                        track.js（22 事件 · **白名单表在共享层 core.js**）/ format.js / calendar.js / alerts.js /
 │   │                        kit.js（**百宝箱 L1 纯逻辑层** · 零中文）/ kit-img.js（**百宝箱图片管线**）
 │   ├── i18n/index.js        唯一文案源（t / ns / fmt）
-│   ├── tests/               16 个 L1 单测（Node 内置 node:test · 零依赖 · 282 条断言）
+│   ├── tests/               17 个 L1 单测（Node 内置 node:test · 零依赖 · 312 条断言）
 │   ├── assets/icons/        12 枚真实 PNG 图标
 ├── config/
 │   ├── minimax.example.json # MiniMax 配置**模板**（无密钥 · 进仓库 · 格式契约）
@@ -63,7 +63,7 @@ CC Helper/
 ├── package.json             # 脚本入口（test / check / check:miniprogram / check:l2）
 └── tools/
     ├── selfcheck.js        # 自动化自检脚本（264 项断言）
-    ├── mutation-check.js   # 变异检查器：把原型改坏，断言必须变红（579 条变异）
+    ├── mutation-check.js   # 变异检查器：把原型改坏，断言必须变红（600 条变异）
     ├── minicheck.js        # **第四闸**：小程序端结构与合规守卫（133 项断言）
     ├── prd12.js            # PRD §12 事件表的**唯一解析口径**（自检与第四闸共用同一份）
     ├── docnums.js          # **文档数字登记表 + 口径执行器**（PRD §13 DoD 103 的唯一事实源）
@@ -108,8 +108,8 @@ node tools/selfcheck.js
 node tools/selfcheck.js                 # ① 自检：264 项断言（原型 + 规格 + 交接文档）
 node tools/minicheck.js                 # ② 第四闸：133 项小程序端结构与合规守卫
 node tools/dod_coverage_check.js        # ③ 对账：DoD ↔ 断言双向，0 阻塞
-node tools/mutation-check.js            # ④ 变异：579 条改坏 → 必须全部变红（耗时数十分钟）
-node --test "miniprogram/tests/*.test.js"   # L1 纯逻辑层单测：282 条（Node 内置 node:test · 零依赖）
+node tools/mutation-check.js            # ④ 变异：600 条改坏 → 必须全部变红（耗时数十分钟）
+node --test "miniprogram/tests/*.test.js"   # L1 纯逻辑层单测：312 条（Node 内置 node:test · 零依赖）
 node tools/l2-smoke.js                  # L2 页面级冒烟：开发者工具 CLI + miniprogram-automator（15 项）
 node tools/l2-smoke.js --check-only     # 只做环境体检（CLI + AppID）
 node tools/l2-smoke.js --only C5        # 只跑指定检查项（每项都能独立跑）
@@ -218,7 +218,7 @@ node tools/asr-proxy.js           # 常驻代理（默认 127.0.0.1:18788，ASR_
 node tools/mutation-check.js
 ```
 
-它把项目复制到临时目录，逐一注入 579 个已知变异（统计卡数字 +1、日历类名脱钩、档位判读改回子串匹配、
+它把项目复制到临时目录，逐一注入 600 个已知变异（统计卡数字 +1、日历类名脱钩、档位判读改回子串匹配、
 角标 +1、上报通道改回废弃接口、PRD 分母少写「观察窗内关闭过埋点的设备」、§14.3 隐私回调只写 agree、
 PRD 出网口径漏掉「台账件数」、失败线 15%→5%、空态第三态改回「还没有物品」……），
 然后要求**每个变异都必须让自检变红**。

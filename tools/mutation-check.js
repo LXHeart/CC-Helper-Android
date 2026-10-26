@@ -4789,6 +4789,188 @@ const MUTATIONS = [
     // ⚠️ **归属核对**：自检 DoD 118⑧ + 第四闸 DoD 118④（错误码必须有文案）→ 会红
     from: "        E_TEXT: \"文本太长，处理不了\"",
     to:   "        // 变异：E_TEXT 的文案被删掉了"
+  },
+
+  /* ============================================================
+   * r52 · 二期第十一批（瘦了么 = 体重记录）：L1 纯逻辑层 `utils/weight.js`
+   * ------------------------------------------------------------
+   * ⚠️ **每条都对应一个已写死的口径**（PRD §6.1 / §6.2 / §6.3 / §6.5 / F03 / F05 / F06）
+   *    → 变异打上去 → 对应断言必须变红；**不变红 = 那条断言没有区分力**。
+   * ⚠️ **归属核对**：全部落在 `miniprogram/tests/weight.test.js`（30 条断言）
+   *    （第四闸会跑 `node --test` → 这些断言就是本组变异的**归属判据**）。
+   * ⚠️ **期望值一律独立手算**（不抄实现输出）→ 否则变异改了实现，断言跟着改 → 一起绿。
+   */
+  {
+    id: "M581",
+    desc: "**磅→克的系数被改错**（453.59237 → 453.6）→ 148 磅落库值不是 67132",
+    file: "miniprogram/utils/weight.js",
+    // ⚠️ **归属核对**：`weight.test.js`「磅按 B1.3 四舍五入到克（F-02-AC-05 = 67132）」→ 会红
+    from: "const WT_G_PER_LB_NUM = 45359237;",
+    to:   "const WT_G_PER_LB_NUM = 45360000;   // 变异：磅的系数被改错"
+  },
+  {
+    id: "M582",
+    desc: "**斤→克的系数被改错**（500 → 501）→ 135 斤不再等于 67.5 kg（差 100 g）",
+    file: "miniprogram/utils/weight.js",
+    // ⚠️ **归属核对**：`weight.test.js`「换算：公斤 / 斤 / 磅 → 整数克」→ 会红
+    from: "const WT_G_PER_JIN = 500;",
+    to:   "const WT_G_PER_JIN = 501;   // 变异：斤的系数被改错"
+  },
+  {
+    id: "M583",
+    desc: "**记录区间下界被放宽**（10.0 kg → 1.0 kg）→ 9 kg 不再被拒（越界值落库）",
+    file: "miniprogram/utils/weight.js",
+    // ⚠️ **归属核对**：`weight.test.js`「区间：10.0 ~ 500.0 kg 含端点，越界拒绝」→ 会红
+    from: "const WT_MIN_G = 10000;",
+    to:   "const WT_MIN_G = 1000;   // 变异：下界被放宽"
+  },
+  {
+    id: "M584",
+    desc: "**记录区间上界被放宽**（500.0 kg → 5000 kg）→ 600 kg 不再被拒",
+    file: "miniprogram/utils/weight.js",
+    // ⚠️ **归属核对**：`weight.test.js`「区间：… 越界拒绝（F-02-AC-07）」→ 会红
+    from: "const WT_MAX_G = 500000;",
+    to:   "const WT_MAX_G = 5000000;   // 变异：上界被放宽"
+  },
+  {
+    id: "M585",
+    desc: "**精度取整从「截断」改成「四舍五入」** → 67.55 kg 变成 67.6（与 F-02-AC-08 的 67.5 不符）",
+    file: "miniprogram/utils/weight.js",
+    // ⚠️ **归属核对**：`weight.test.js`「精度取整：**截断**到 0.1 kg（67.55 → 67.5）」→ 会红
+    // ⚠️ **这条专打 r52 钉死的歧义**：规格只写「取整」，四舍五入与截断都能自圆其说 → 必须有专属变异钉住。
+    from: "if (rounded) grams = Math.floor(grams / WT_PRECISION_G) * WT_PRECISION_G;",
+    to:   "if (rounded) grams = Math.round(grams / WT_PRECISION_G) * WT_PRECISION_G;   // 变异：改成四舍五入"
+  },
+  {
+    id: "M586",
+    desc: "**精度取整无条件生效**（无小数输入也截断）→ 148 磅落库 67100 而不是 67132",
+    file: "miniprogram/utils/weight.js",
+    // ⚠️ **归属核对**：`weight.test.js`「磅按 B1.3 四舍五入到克」+「无小数输入不触发取整」→ 会红
+    from: "const rounded = p.decimals > 1;",
+    to:   "const rounded = true;   // 变异：无小数也取整"
+  },
+  {
+    id: "M587",
+    desc: "**未来日期不再被拒** → 可以记录明天的体重（界面却写着「不能记录未来的体重」）",
+    file: "miniprogram/utils/weight.js",
+    // ⚠️ **归属核对**：`weight.test.js`「日期校验：未来拒绝（B2.3 / F-02-AC-13）」→ 会红
+    from: "if (todayISO && s > String(todayISO)) return { ok:false, code:WT_ERR.FUTURE };",
+    to:   "if (false && todayISO && s > String(todayISO)) return { ok:false, code:WT_ERR.FUTURE };   // 变异：未来日期放行"
+  },
+  {
+    id: "M588",
+    desc: "**非法日历日不再被拒**（2 月 30 日放行）→ 落库一个不存在的日期",
+    file: "miniprogram/utils/weight.js",
+    // ⚠️ **归属核对**：`weight.test.js`「日期校验：非法日历日拒绝」→ 会红
+    from: "if (!isRealDate(y, mo, d)) return { ok:false, code:WT_ERR.DATE };",
+    to:   "if (false) return { ok:false, code:WT_ERR.DATE };   // 变异：非法日历日放行"
+  },
+  {
+    id: "M589",
+    desc: "**编辑记录时把来源抹成 manual** → 语音记录被改成手填的（来源标记说谎）",
+    file: "miniprogram/utils/weight.js",
+    // ⚠️ **归属核对**：`weight.test.js`「编辑：source 保留、edited 置真（B3.4 / F-06-AC-05）」→ 会红
+    from: "  out.edited = true;",
+    to:   "  out.source = \"manual\";   // 变异：编辑后把来源抹掉\n  out.edited = true;"
+  },
+  {
+    id: "M590",
+    desc: "**MA7 改成「全部记录的平均」** → 只看最近 7 条的口径被破坏（趋势的\"近 7 条均值\"名不副实）",
+    file: "miniprogram/utils/weight.js",
+    // ⚠️ **归属核对**：`weight.test.js`「MA7 = 最近 7 条均值（B5.4 / F-04-AC-04）」→ 会红
+    from: "const tail = ord.slice(-7);",
+    to:   "const tail = ord;   // 变异：不是最近 7 条，是全部"
+  },
+  {
+    id: "M591",
+    desc: "**变化量 Δ 拿「第一条」当基准**（而不是上一条）→ 界面上的「较上次」变成「较第一次」",
+    file: "miniprogram/utils/weight.js",
+    // ⚠️ **归属核对**：`weight.test.js`「变化量 Δ = 最近一条 − 上一条（B5.3）」→ 会红
+    from: "const to = ord[ord.length - 1], from = ord[ord.length - 2];",
+    to:   "const to = ord[ord.length - 1], from = ord[0];   // 变异：基准取第一条"
+  },
+  {
+    id: "M592",
+    desc: "**区间内只有 1 条时返回 0 而不是 null** → 界面显示「区间变化 0」（规格要求**整块不显示**）",
+    file: "miniprogram/utils/weight.js",
+    // ⚠️ **归属核对**：`weight.test.js`「区间变化：只含 1 条时整块不显示（B5.5 / F-04-AC-05）」→ 会红
+    from: "if (inr.length < 2) return null;",
+    to:   "if (inr.length < 2) return { grams:0, first:null, last:null, count:inr.length };   // 变异：返回 0 而不是 null"
+  },
+  {
+    id: "M593",
+    desc: "**未设身高时 BMI 返回 0** → 界面出现「BMI 0」这个假值（规格要求**整块不出现**）",
+    file: "miniprogram/utils/weight.js",
+    // ⚠️ **归属核对**：`weight.test.js`「BMI：未设身高整块不出现（B5.6 / F-04-AC-06）」→ 会红
+    from: "  if (heightCm == null) return null;",
+    to:   "  if (heightCm == null) return { value:0, band:0 };   // 变异：返回一个假值"
+  },
+  {
+    id: "M594",
+    desc: "**目标进度不封顶** → 达到目标后显示 120%（规格要求**达 100% 即止**，不显示「超出 2 kg」）",
+    file: "miniprogram/utils/weight.js",
+    // ⚠️ **归属核对**：`weight.test.js`「目标进度：达 100% 即止（F-05-AC-04）」→ 会红
+    from: "  if (pct > 100) pct = 100;",
+    to:   "  if (false) pct = 100;   // 变异：不封顶"
+  },
+  {
+    id: "M595",
+    desc: "**双单位展示的括注单位写死成「公斤」** → 显示单位是「斤」时括注也是公斤（用户看到两个一样的数）",
+    file: "miniprogram/utils/weight.js",
+    // ⚠️ **归属核对**：`weight.test.js`「双单位显示（F06-B3 / F-06-AC-02）」→ 会红
+    // ⚠️ **这条是 r52 实测真缺陷的复现**（三元写错 → 恒等于 kg）→ 证明那条断言真的有区分力。
+    from: "const other = u === WT_UNIT_KG ? WT_UNIT_JIN : WT_UNIT_KG;",
+    to:   "const other = WT_UNIT_KG;   // 变异：括注单位写死"
+  },
+  {
+    id: "M596",
+    desc: "**「磅」字的 Unicode 转义打错一个码位**（U+78C5 → U+78D5 = 「磕」）→ 语音说「磅」永远抽不出来",
+    file: "miniprogram/utils/weight.js",
+    // ⚠️ **归属核对**：`weight.test.js`「L1 的中文转义必须与仓库既有字典逐字相同」→ 会红
+    // ⚠️ **这条是 r52 实测真缺陷的复现**：手写 `\uXXXX` 抄错一个码位，
+    //    而**两边都写错时单测会一起绿** → 只能用**第三方参照**（既有 i18n 字典）钉死。
+    from: "{ key: WT_UNIT_LB, word: \"\\u78c5\" },",
+    to:   "{ key: WT_UNIT_LB, word: \"\\u78d5\" },   // 变异：磅 → 磕（码位错）"
+  },
+  {
+    id: "M597",
+    desc: "**趋势补零**（在没记录的日期补一个 0 点）→ 曲线造出不存在的趋势",
+    file: "miniprogram/utils/weight.js",
+    // ⚠️ **归属核对**：`weight.test.js`「趋势点：**缺测不补零**（B5.2 / F-04-AC-03）」→ 会红
+    from: "  return inRange(records, days, todayISO).map(function(r){",
+    to:   "  const __pts = inRange(records, days, todayISO); if (__pts.length === 2) __pts.push({ id:\"__gap\", date:\"2026-10-15\", createdAt:0, grams:0 });   // 变异：缺测补零\n  return __pts.map(function(r){"
+  },
+  {
+    id: "M598",
+    desc: "**今日体重取当日最早一条**（而不是最新一条）→ 今天记了两次时首页显示的是第一次",
+    file: "miniprogram/utils/weight.js",
+    // ⚠️ **归属核对**：`weight.test.js`「今日卡片：今日体重 = 当日最新一条（F01-B1 / F-01-AC-03）」→ 会红
+    from: "  return { latest: sorted.length ? sorted[0] : null, countToday: sorted.length };",
+    to:   "  return { latest: sorted.length ? sorted[sorted.length - 1] : null, countToday: sorted.length };   // 变异：取当日最早一条"
+  },
+  {
+    id: "M599",
+    desc: "**列表排序方向反了**（按记录时间升序）→ 列表里最新的一条排在最下面",
+    file: "miniprogram/utils/weight.js",
+    // ⚠️ **归属核对**：`weight.test.js`「排序：列表口径 = 记录时间倒序（B3.1 / F06-B1）」→ 会红
+    from: "    if ((b.createdAt || 0) !== (a.createdAt || 0)) return (b.createdAt || 0) - (a.createdAt || 0);",
+    to:   "    if ((b.createdAt || 0) !== (a.createdAt || 0)) return (a.createdAt || 0) - (b.createdAt || 0);   // 变异：方向反了"
+  },
+  {
+    id: "M600",
+    desc: "**跨年的分组不再带年份** → 2026-12-31 与 2027-12-31 两组长得一模一样",
+    file: "miniprogram/utils/weight.js",
+    // ⚠️ **归属核对**：`weight.test.js`「分组：跨年的组必须用带年份的键（F06-B2 / F-06-AC-03）」→ 会红
+    from: "    else if (thisYear && date.slice(0, 4) !== thisYear) key = \"dateWithYear\";",
+    to:   "    else if (false) key = \"dateWithYear\";   // 变异：跨年不带年份"
+  },
+  {
+    id: "M601",
+    desc: "**目标体重的上界不校验**（只查 > 0）→ 目标填 600 kg 也被接受（规格上限 500 kg）",
+    file: "miniprogram/utils/weight.js",
+    // ⚠️ **归属核对**：`weight.test.js`「目标体重：> 0 且 ≤ 500 kg（F-05-AC-09）」→ 会红
+    from: "  if (t <= 0 || t > WT_TARGET_MAX_G) return { ok:false, code:WT_ERR.TARGET };",
+    to:   "  if (t <= 0) return { ok:false, code:WT_ERR.TARGET };   // 变异：上界不校验"
   }
 ];
 
