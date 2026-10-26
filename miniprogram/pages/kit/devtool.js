@@ -1,7 +1,7 @@
 /**
- * P8 百宝箱 · 开发者工具页（`pages/kit/devtool`）—— JSON / Base64 / URL / 时间戳 / Cron / 颜色
+ * P8 百宝箱 · 开发者工具页（`pages/kit/devtool`）—— JSON / Base64 / URL / 时间戳 / Cron / 颜色 / 哈希 / UUID / 进制
  * ============================================================================
- * - 六个工具**共用一个页面**，靠 `mode` 切换（`?mode=json|base64|url|time|cron|color`）。
+ * - 九个工具**共用一个页面**，靠 `mode` 切换（`?mode=json|base64|url|time|cron|color|hash|uuid|radix`）。
  * - **全部纯本地计算**（零出网、零权限、零存储）。
  * - 判据一律走 L1（`utils/kit.js`）：解析规则 / 边界 / 错误判定全在 L1
  *   → 页面层**不另写一份**（两份 = 两套真相）。
@@ -12,8 +12,11 @@ const kit = require("../../utils/kit.js");
 const i18n = require("../../i18n/index.js");
 const fmt = require("../../utils/format.js");
 
-/** 六个子模式（**仅用于页面内切换**；与目录项的对应关系由 `kit.KIT_ITEMS` 的 `mode` 字段决定 → 单一事实源）。 */
-const MODES = ["json", "base64", "url", "time", "cron", "color"];
+/** 九个子模式（**仅用于页面内切换**；与目录项的对应关系由 `kit.KIT_ITEMS` 的 `mode` 字段决定 → 单一事实源）。 */
+const MODES = ["json", "base64", "url", "time", "cron", "color", "hash", "uuid", "radix"];
+
+/** UUID 一次生成几个（**与 i18n 的 `uuid.countNames` 同序** → 下标即个数）。 */
+const UUID_COUNTS = [1, 5, 10];
 
 /** 时区偏移（分钟）→ 显示文本（**纯显示格式**，不是判据 → 允许留在页面层）。 */
 function tzLabel(min){
@@ -46,7 +49,18 @@ Page({
     cronExpr: "0 0 * * *", cronOut: [], cronErr: "", cronNote: "", cronTz: "", cronCount: 3,
     /** —— 颜色 —— */
     colorText: "", colorHex: "", colorRgb: "", colorHsl: "",
-    colorComp: "", colorBead: "", colorDelta: "", colorErr: ""
+    colorComp: "", colorBead: "", colorDelta: "", colorErr: "",
+    /** —— 哈希（r50）—— */
+    hashText: "", hashMd5: "", hashSha1: "", hashSha256: "", hashBytes: 0, hashBytesLabel: "",
+    /** —— UUID（r50）—— */
+    uuidList: [], uuidCountIdx: 0, uuidCountNames: [], uuidErr: "", uuidWeak: false,
+    /** ⚠️ **有没有真的生成过**（成功或失败都算）→ 决定随机源说明怎么说（还没生成过就不许报源名）。 */
+    uuidRan: false,
+    /** 随机源说明（**页面算好再摆上去** → 界面不许出现「还没生成却宣称用了强随机源」）。 */
+    uuidSourceHint: "",
+    /** —— 进制（r50）—— */
+    radixText: "", radixFromIdx: 2, radixBaseNames: [], radixOut: [], radixErr: "", radixDigits: 0,
+    radixDigitsLabel: ""
   },
 
   onLoad(options){
@@ -72,7 +86,10 @@ Page({
         return { mode: m, name: t.name || m };
       }),
       jsonSpaceNames: [L.devtool.json.spaces2, L.devtool.json.spaces4, L.devtool.json.minified],
-      jsonSpaceValues: [2, 4, 0]
+      jsonSpaceValues: [2, 4, 0],
+      // ⚠️ **进制名与进制表必须同序**（`kit.DEV_RADIX_BASES` 的下标 = L1 返回的 `idx`）
+      radixBaseNames: (L.devtool.radix.bases || []),
+      uuidCountNames: (L.devtool.uuid.countNames || [])
     });
     this.render();
   },
@@ -113,6 +130,9 @@ Page({
     if (this.data.mode === "time") this.renderTime();
     if (this.data.mode === "cron") this.renderCron();
     if (this.data.mode === "color") this.renderColor();
+    if (this.data.mode === "hash") this.renderHash();
+    if (this.data.mode === "uuid") this.renderUuid();
+    if (this.data.mode === "radix") this.renderRadix();
   },
 
   /* ---------------- JSON ---------------- */
@@ -279,5 +299,138 @@ Page({
     });
   },
 
-  onColorText(e){ this.setData({ colorText: e.detail.value }); this.renderColor(); }
+  onColorText(e){ this.setData({ colorText: e.detail.value }); this.renderColor(); },
+
+  /* ---------------- 哈希（r50） ---------------- */
+
+  /**
+   * 哈希：**一次算三个算法**（MD5 / SHA-1 / SHA-256）。
+   * ⚠️ **判据全在 L1**（`kit.devHashAll`）→ 页面只负责把结果摆上去。
+   * ⚠️ **空输入也给结果** —— 空串的摘要是个有意义的值（`d41d8cd9…`），不是「没输入」。
+   */
+  renderHash(){
+    const r = kit.devHashAll(this.data.hashText);
+    this.setData({
+      hashMd5: r.md5, hashSha1: r.sha1, hashSha256: r.sha256, hashBytes: r.bytes,
+      // ⚠️ **带占位符的文案必须在页面里 fmt 好**（WXML 不能调 fmt）→ 不然界面上会显示「{n}」
+      hashBytesLabel: i18n.fmt(this.data.L.devtool.hash.bytesLabel, { n: r.bytes })
+    });
+  },
+
+  onHashText(e){ this.setData({ hashText: e.detail.value }); this.renderHash(); },
+
+  /* ---------------- UUID（r50） ---------------- */
+
+  /**
+   * UUID：**只渲染当前结果，绝不生成**（生成是明确的用户动作 → `onUuidGenerate`）。
+   * ⚠️ **切到本模式时凭空生成一批随机值 = 用户分辨不出「刚生成」还是「上次的残留」**
+   *   （随机值没法逐字节对拍）→ 不做。
+   * ⚠️ 与原型侧 `renderDevUuid()` 同口径：**渲染不生成**。
+   * ⚠️ **随机源说明必须跟着「有没有真的生成过」走**（`uuidRan`）：
+   *   还没生成过就先写「随机源：平台的密码学安全随机」= **界面说谎**
+   *   （在**没有** `wx.getRandomValues` 的环境里，它会先说「密码学安全」，生成后才翻成「已回落」）。
+   */
+  renderUuid(){
+    this.setData({
+      uuidSourceHint: this.uuidSourceText(this.data.uuidRan, this.data.uuidWeak)
+    });
+  },
+
+  /**
+   * 随机源说明文案（**三态**：还没生成 / 用了强随机源 / 回落了弱随机源）。
+   * ⚠️ **判据在页面，但文案在 i18n** → 页面层零中文字面量（A5）。
+   */
+  uuidSourceText(ran, weak){
+    const L = i18n.ns("kit");
+    const U = ((L.devtool || {}).uuid) || {};
+    if (!ran) return U.sourcePending || "";
+    return weak ? (U.sourceWeak || "") : (U.sourceStrong || "");
+  },
+
+  /**
+   * 生成 UUID v4。
+   * ⚠️ **随机源要如实上报**：优先用平台的密码学安全随机（`wx.getRandomValues`，基础库 ≥ 2.15.0），
+   *   不可用时回落 `Math.random()` —— **回落的那一路不是密码学强度** → 必须在界面上说清，
+   *   否则用户会拿它当密钥（= 界面说谎）。
+   * ⚠️ **版本位 / 变体位由 L1 钉死**（`kit.devUuidV4`）→ 页面不许自己拼 UUID 字符串。
+   */
+  onUuidGenerate(){
+    const self = this;
+    const n = UUID_COUNTS[this.data.uuidCountIdx] || 1;
+    const apply = function(bytes, strong){
+      const list = [];
+      for (let i = 0; i < n; i++){
+        const r = kit.devUuidV4(Array.prototype.slice.call(bytes, i * 16, i * 16 + 16));
+        if (r.ok) list.push(r.uuid);
+      }
+      self.setData({
+        uuidList: list,
+        uuidErr: (list.length === n) ? "" : self.errText("E_UUID"),
+        uuidWeak: !strong,
+        // ⚠️ **生成过了 → 随机源说明必须改成「实际用了哪个」**（不是「打算用哪个」）。
+        uuidRan: true,
+        uuidSourceHint: self.uuidSourceText(true, !strong)
+      });
+    };
+    if (typeof wx !== "undefined" && typeof wx.getRandomValues === "function"){
+      try{
+        wx.getRandomValues({
+          length: 16 * n,
+          success: function(res){
+            try{
+              const u8 = new Uint8Array(res && res.randomValues);
+              if (!u8 || u8.length < 16 * n){ self.uuidFallback(n); return; }
+              apply(u8, true);
+            }catch(e){ self.uuidFallback(n); }
+          },
+          fail: function(){ self.uuidFallback(n); }
+        });
+        return;
+      }catch(e){ /* 落到下面的同步兜底 */ }
+    }
+    this.uuidFallback(n);
+  },
+
+  /** 兜底随机源（`Math.random()` —— **不是密码学强度**，界面上会如实写明）。 */
+  uuidFallback(n){
+    const bytes = [];
+    for (let i = 0; i < 16 * n; i++) bytes.push(Math.floor(Math.random() * 256));
+    const list = [];
+    for (let i = 0; i < n; i++){
+      const r = kit.devUuidV4(bytes.slice(i * 16, i * 16 + 16));
+      if (r.ok) list.push(r.uuid);
+    }
+    this.setData({
+      uuidList: list,
+      uuidErr: (list.length === n) ? "" : this.errText("E_UUID"),
+      uuidWeak: true,
+      uuidRan: true,
+      uuidSourceHint: this.uuidSourceText(true, true)
+    });
+  },
+
+  onUuidCount(e){ this.setData({ uuidCountIdx: Number(e.detail.value) || 0 }); },
+
+  /* ---------------- 进制（r50） ---------------- */
+
+  /**
+   * 进制转换：**一次给出全部支持进制的表示**。
+   * ⚠️ **判据全在 L1**（`kit.devRadixConvert`）→ 页面不自己算。
+   * ⚠️ **「它是」这个下标必须与 L1 的进制表同序**（`kit.DEV_RADIX_BASES`）→ 进制名由 i18n 按同序给。
+   */
+  renderRadix(){
+    const fromBase = kit.DEV_RADIX_BASES[this.data.radixFromIdx];
+    const r = kit.devRadixConvert(this.data.radixText, fromBase);
+    if (!r.ok){
+      this.setData({ radixOut: [], radixErr: this.errText(r.err), radixDigits: 0 });
+      return;
+    }
+    this.setData({
+      radixOut: r.list, radixErr: "", radixDigits: r.digits,
+      radixDigitsLabel: i18n.fmt(this.data.L.devtool.radix.digitsLabel, { n: r.digits })
+    });
+  },
+
+  onRadixText(e){ this.setData({ radixText: e.detail.value }); this.renderRadix(); },
+  onRadixFrom(e){ this.setData({ radixFromIdx: Number(e.detail.value) }); this.renderRadix(); }
 });

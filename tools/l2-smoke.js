@@ -992,6 +992,115 @@ function assertEq(actual, expected, what){
       }
     });
 
+    // ⚠️ **r50 新增**：本批三个子工具**共用开发者工具页**（同一路由、三个新 mode）→
+    //   验「① 三个新 tab 真的在 ② 哈希逐字 == Node crypto ③ 进制超 2^53 不丢精度、小数报错
+    //   ④ UUID 版本位/变体位 + 随机源说明真的在界面上」。
+    // ⚠️ **裁判用 Node `crypto`**（与本仓两份实现完全不同源）→ 页面算出别的值就是页面错了。
+    await check("C13 开发者工具页新三件：哈希 == Node crypto / 进制超 2^53 不丢精度 / UUID 版本位变体位 + 随机源说明在界面上", async () => {
+      const crypto = require("crypto");
+      const I18N = require(path.join(ROOT, "miniprogram", "i18n", "index.js"));
+      const Lkit = I18N.ns("kit");
+      const L = Lkit.devtool;
+      const page = await mp.reLaunch("/pages/kit/devtool?mode=hash");
+      assert(page, "打不开 /pages/kit/devtool?mode=hash");
+      await waitFor(async () => !!(await page.data()).L && !!(await page.data()).L.devtool, 8000, "开发者工具页没加载出 kit 文案");
+
+      // —— ① 三个新 tab 必须真的在（tab 条从 6 个变 9 个）——
+      const tabs = await page.$$(".tab");
+      assert(tabs.length === 9, "开发者工具页应有 9 个 tab（r45 的 6 个 + r50 的 3 个），实际 " + tabs.length + " 个");
+      const tabTexts = [];
+      for (const t of tabs){ tabTexts.push(String(await t.text()).trim()); }
+      for (const id of ["hash", "uuid", "radix"]){
+        assert(tabTexts.indexOf(Lkit.items[id].name) >= 0,
+          "开发者工具页的 tab 条里没有「" + Lkit.items[id].name + "」（实测：" + tabTexts.join(" / ") + "）");
+      }
+
+      // —— ② 哈希：输入 `abc` → 三个摘要必须与 **Node crypto** 逐字相同（独立裁判）——
+      await mp.evaluate(function(){
+        var pages = getCurrentPages();
+        var p = pages[pages.length - 1];
+        p.onHashText({ detail: { value: "abc" } });
+      });
+      await waitFor(async () => !!(await page.data()).hashMd5, 8000, "哈希页没有算出摘要");
+      const dh = await page.data();
+      assert(dh.hashMd5 === crypto.createHash("md5").update("abc", "utf8").digest("hex"),
+        "MD5(abc) 与 Node crypto 不符（页面 " + dh.hashMd5 + "）");
+      assert(dh.hashSha1 === crypto.createHash("sha1").update("abc", "utf8").digest("hex"),
+        "SHA-1(abc) 与 Node crypto 不符（页面 " + dh.hashSha1 + "）");
+      assert(dh.hashSha256 === crypto.createHash("sha256").update("abc", "utf8").digest("hex"),
+        "SHA-256(abc) 与 Node crypto 不符（页面 " + dh.hashSha256 + "）");
+      // ⚠️ **字节数说明必须已 fmt**（界面上出现 `{n}` = 界面说谎）
+      assert(String(dh.hashBytesLabel).indexOf("{n}") < 0 && String(dh.hashBytesLabel).indexOf("3") >= 0,
+        "哈希的字节数说明必须已经填上数字（不得残留 {n}），实得「" + dh.hashBytesLabel + "」");
+
+      // —— ③ 进制：2^53+1 必须**一位不差**；小数必须报错（不许给近似值）——
+      await mp.evaluate(function(){
+        var pages = getCurrentPages();
+        var p = pages[pages.length - 1];
+        p.onMode({ currentTarget: { dataset: { mode: "radix" } } });
+      });
+      await waitFor(async () => (await page.data()).mode === "radix", 8000, "切不到进制子模式");
+      await mp.evaluate(function(){
+        var pages = getCurrentPages();
+        var p = pages[pages.length - 1];
+        p.onRadixText({ detail: { value: "9007199254740993" } });
+      });
+      await waitFor(async () => (await page.data()).radixOut.length > 0, 8000, "进制页没有算出结果");
+      const dr = await page.data();
+      const dec = dr.radixOut.filter(x => x.base === 10)[0];
+      assert(dec && dec.value === "9007199254740993",
+        "2^53+1 在十进制那一行必须原样显示（Number 会把它变成 …992），实得「" + (dec ? dec.value : "null") + "」");
+      const hex = dr.radixOut.filter(x => x.base === 16)[0];
+      assert(hex && hex.value === "20000000000001", "2^53+1 的十六进制必须是 20000000000001，实得「" + (hex ? hex.value : "null") + "」");
+      await mp.evaluate(function(){
+        var pages = getCurrentPages();
+        var p = pages[pages.length - 1];
+        p.onRadixText({ detail: { value: "12.5" } });
+      });
+      await waitFor(async () => !!(await page.data()).radixErr, 8000, "填「12.5」没有报错（本工具只做整数）");
+
+      // —— ④ UUID：生成 → 版本位 / 变体位必须对 + 随机源说明必须在界面上 ——
+      await mp.evaluate(function(){
+        var pages = getCurrentPages();
+        var p = pages[pages.length - 1];
+        p.onMode({ currentTarget: { dataset: { mode: "uuid" } } });
+      });
+      await waitFor(async () => (await page.data()).mode === "uuid", 8000, "切不到 UUID 子模式");
+      // ⚠️ **切到 UUID 子模式不得自动生成一批**（随机值没法逐字节对拍 → 用户分辨不出「刚生成」还是「残留」）
+      const dpre = await page.data();
+      assert(dpre.uuidList.length === 0,
+        "切到 UUID 子模式就自动生成了 " + dpre.uuidList.length + " 个（切 tab 不得凭空产出随机值）");
+      // ⚠️ **还没生成过就不许宣称用了强随机源**（界面说谎）
+      assert(String(dpre.uuidSourceHint || "").indexOf(L.uuid.sourceStrong) < 0,
+        "还没生成过 UUID 就宣称「随机源：平台的密码学安全随机」= 界面说谎（实测：" + dpre.uuidSourceHint + "）");
+      assert(String(dpre.uuidSourceHint || "").indexOf(L.uuid.sourcePending) >= 0,
+        "还没生成过 UUID 时，随机源说明必须是「还没生成」那句（实测：" + dpre.uuidSourceHint + "）");
+      let genBtn = null;
+      for (const b of await page.$$(".btn-ghost")){
+        if (String(await b.text()).trim() === L.uuid.generateLabel){ genBtn = b; break; }
+      }
+      assert(genBtn, "UUID 子模式里找不到「生成 UUID」按钮（WXML 没接上）");
+      await genBtn.tap();
+      await waitFor(async () => (await page.data()).uuidList.length > 0, 8000, "点了「生成 UUID」但没有生成出结果");
+      const du = await page.data();
+      assert(du.uuidList.length >= 1, "UUID 列表是空的");
+      // ⚠️ **生成过之后必须报「实际用了哪个源」**（不能再停在「还没生成」那句）
+      assert(String(du.uuidSourceHint || "").indexOf(L.uuid.sourcePending) < 0,
+        "生成过 UUID 之后，随机源说明还停在「还没生成」= 界面没如实反映（实测：" + du.uuidSourceHint + "）");
+      for (const u of du.uuidList){
+        assert(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(u),
+          "生成的 UUID 结构不合法（版本位/变体位没被钉死）：" + u);
+      }
+      // ⚠️ **随机源说明必须真的渲染出来**（不写 → 用户会拿它当密钥）
+      const hints = await page.$$(".hint");
+      const hintTexts = [];
+      for (const h of hints){ hintTexts.push(String(await h.text()).trim()); }
+      const allHints = hintTexts.join("\n");
+      assert(allHints.indexOf(L.uuid.sourceStrong) >= 0 || allHints.indexOf(L.uuid.sourceWeak) >= 0,
+        "UUID 的随机源说明没有渲染出来（实测：" + allHints.slice(0, 120) + "…）");
+      assert(allHints.indexOf(L.uuid.note) >= 0, "UUID 的口径说明没有渲染出来");
+    });
+
   }finally{
     try{ await mp.disconnect(); }catch(e){}
     try{ await mp.close(); }catch(e){}

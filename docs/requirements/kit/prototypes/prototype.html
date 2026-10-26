@@ -168,7 +168,12 @@ const S = {
     url:{ text:"a=1&b=hello%20world&a=2", mode:"encode", out:"", err:"", items:null, path:"", ran:false },
     time:{ ts:"1767225600", dt:"2026-01-01 00:00:00", tz:480, useTz:true, out:"", out2:"", rel:"", err:"", ran:false },
     cron:{ expr:"0 0 13 * 5", n:3, tz:480, out:"", err:"", times:null, ran:false },
-    color:{ text:"#3F8265", out:"", err:"", bead:null, delta:null, ran:false }
+    color:{ text:"#3F8265", out:"", err:"", bead:null, delta:null, ran:false },
+    /* —— 二期第九批（r50）：哈希族 / UUID / 进制转换（**同页再开三个 tab**）——
+       ⚠️ 哈希与进制是**纯函数**（输入 → 结果）；UUID 需要随机源（H5 用 `crypto.getRandomValues`）。 */
+    hash:{ text:"abc", out:null, err:"", ran:false },
+    uuid:{ n:1, list:[], err:"", ran:false, weak:false },
+    radix:{ text:"255", from:10, out:null, err:"", ran:false }
   },
   /* —— 二期第五批（r46）：二维码生成（**独立页面**）—— */
   qr:{ text:"https://example.com", ecc:"L", out:null, err:"", bytes:0, ran:false },
@@ -876,7 +881,11 @@ const DEV_TABS = [
   { id:"url",    name:"URL" },
   { id:"time",   name:"时间戳" },
   { id:"cron",   name:"Cron" },
-  { id:"color",  name:"颜色" }
+  { id:"color",  name:"颜色" },
+  /* —— 二期第九批（r50）：三个新子工具（**同页 tab 切换**）—— */
+  { id:"hash",   name:"哈希" },
+  { id:"uuid",   name:"UUID" },
+  { id:"radix",  name:"进制" }
 ];
 /** 相对时间的中文单位（页面层负责中文；算法在 L1）。 */
 const DEV_REL_UNIT = { now:"刚刚", minute:"分钟", hour:"小时", day:"天", month:"个月", year:"年" };
@@ -911,6 +920,15 @@ function devResultText(){
   if (t === "time") return S.dev.time.out || "";
   if (t === "cron") return S.dev.cron.out || "";
   if (t === "color") return S.dev.color.out ? S.dev.color.out.hex : "";
+  if (t === "hash"){
+    const o = S.dev.hash.out;
+    return o ? [o.md5, o.sha1, o.sha256].join("\n") : "";
+  }
+  if (t === "uuid") return (S.dev.uuid.list || []).join("\n");
+  if (t === "radix"){
+    const o = S.dev.radix.out;
+    return o ? o.list.map(x => x.base + ": " + x.value).join("\n") : "";
+  }
   return "";
 }
 
@@ -923,7 +941,8 @@ function renderDevtool(){
     h += `<div class="chip ${S.dev.tab===t.id?"on":""}" data-act="devtab" data-id="${t.id}">${t.name}</div>`;
   });
   h += `</div>`;
-  h += renderDevJson() + renderDevB64() + renderDevUrl() + renderDevTime() + renderDevCron() + renderDevColor();
+  h += renderDevJson() + renderDevB64() + renderDevUrl() + renderDevTime() + renderDevCron() + renderDevColor()
+     + renderDevHash() + renderDevUuid() + renderDevRadix();
   h += `</div>`;
   return h;
 }
@@ -1125,6 +1144,101 @@ function renderDevColor(){
   return h;
 }
 
+/* ---------- 哈希（r50）：MD5 / SHA-1 / SHA-256 ---------- */
+function renderDevHash(){
+  const d = S.dev.hash;
+  if (S.dev.tab !== "hash") return "";
+  let h = `<div class="card">
+    <textarea id="DEHASH" class="ta" spellcheck="false" placeholder="粘贴文本">${esc(d.text)}</textarea>
+    <div class="hint">只做<b>校验</b>和内容指纹，<b>不做安全用途</b>：MD5 / SHA-1 都能被造出碰撞，别拿来当签名。</div>
+    <button class="btn" style="margin-top:10px" data-act="devexec">执行</button>
+  </div>`;
+  if (d.ran && d.out){
+    h += `<div class="card" style="margin-top:12px">
+      <div class="meta" style="margin:0 0 4px">按 UTF-8 编码，共 ${d.out.bytes} 字节</div>
+      ${devKv("MD5", d.out.md5)}
+      ${devKv("SHA-1", d.out.sha1)}
+      ${devKv("SHA-256", d.out.sha256)}
+      <button class="btn ghost" style="margin-top:10px" data-act="devcopy">复制</button>
+    </div>`;
+  }
+  return h;
+}
+
+/* ---------- UUID（r50）：v4 ---------- */
+function renderDevUuid(){
+  const d = S.dev.uuid;
+  if (S.dev.tab !== "uuid") return "";
+  let h = `<div class="card">
+    <div class="row"><label>生成几个</label>
+      <div class="seg wrap">${[1,5,10].map(v=>`<button class="${d.n===v?"on":""}" data-act="devuuid-n" data-v="${v}">${v} 个</button>`).join("")}</div>
+    </div>
+    <div class="hint">版本位与变体位按 <b>RFC 9562</b> 钉死；随机值没法逐字节对拍，只能验结构。</div>
+    <div class="hint">${d.ran
+      ? (d.weak
+        ? "⚠️ 当前环境没有 crypto.getRandomValues，已回落到 Math.random —— 那不是密码学强度，别拿它当密钥。"
+        : "随机源：浏览器的密码学安全随机（crypto.getRandomValues）。")
+      : "还没生成：生成时会优先用浏览器的 crypto.getRandomValues；当前环境没有它时会回落到 Math.random —— 那不是密码学强度。"}</div>
+    <button class="btn" style="margin-top:10px" data-act="devuuid">生成 UUID</button>
+  </div>`;
+  if (d.ran && d.err){ h += devErrCard(d.err); }
+  if (d.ran && !d.err && d.list && d.list.length){
+    h += `<div class="card" style="margin-top:12px">
+      ${d.list.map(u=>`<div class="kv"><b style="font-family:Menlo,Consolas,monospace;word-break:break-all">${esc(u)}</b></div>`).join("")}
+      <button class="btn ghost" style="margin-top:10px" data-act="devcopy">复制</button>
+    </div>`;
+  }
+  return h;
+}
+
+/* ---------- 进制（r50）：整数任意精度转换 ---------- */
+function renderDevRadix(){
+  const d = S.dev.radix;
+  if (S.dev.tab !== "radix") return "";
+  let h = `<div class="card">
+    <div class="row"><label>它是</label>
+      <div class="seg wrap">${[2,8,10,16,32,36].map(b=>`<button class="${d.from===b?"on":""}" data-act="devradix-from" data-v="${b}">${b} 进制</button>`).join("")}</div>
+    </div>
+    <input type="text" id="DERADIX" value="${esc(d.text)}" placeholder="要转换的数">
+    <div class="hint">只做<b>整数</b>；超过 2^53 也<b>一位不差</b>（内部按十进制字符串算，不走 Number）。字母一律大写。</div>
+    <button class="btn" style="margin-top:10px" data-act="devexec">执行</button>
+  </div>`;
+  if (d.ran && d.err){
+    h += devErrCard(d.err, "只做整数，且不能带小数点。");
+  }
+  if (d.ran && !d.err && d.out){
+    h += `<div class="card" style="margin-top:12px">
+      <div class="meta" style="margin:0 0 4px">共 ${d.out.digits} 位十进制</div>
+      ${d.out.list.map(x=>`<div class="kv"><span class="k" style="color:var(--muted)">${x.base} 进制</span><b style="font-family:Menlo,Consolas,monospace;word-break:break-all">${esc(x.value)}</b></div>`).join("")}
+    </div>`;
+  }
+  return h;
+}
+
+/** 生成 UUID（r50）：H5 有 `crypto.getRandomValues` → 与小程序端 `wx.getRandomValues` 同一套口径；
+ *  不可用时回落 `Math.random()`（**不是密码学强度**）。 */
+function doDevUuid(){
+  const d = S.dev.uuid;
+  const n = d.n;
+  const bytes = new Uint8Array(16 * n);
+  // ⚠️ **随机源必须如实记账**（强 / 弱）—— 弱的那一路**不是密码学强度** → 界面要直说
+  let strong = false;
+  try{
+    if (typeof crypto !== "undefined" && crypto.getRandomValues){ crypto.getRandomValues(bytes); strong = true; }
+    else for (let i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
+  }catch(e){
+    for (let i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
+    strong = false;
+  }
+  const list = [];
+  for (let i = 0; i < n; i++){
+    const r = K.devUuidV4(Array.prototype.slice.call(bytes, i * 16, i * 16 + 16));
+    if (r.ok) list.push(r.uuid);
+  }
+  d.ran = true; d.list = list; d.err = (list.length === n) ? "" : "E_UUID";
+  d.weak = !strong;
+}
+
 /* ---------- 执行（所有子工具共用一个入口）---------- */
 function doDev(){
   const t = S.dev.tab;
@@ -1185,8 +1299,7 @@ function doDev(){
   }
   if (t === "color"){
     const d = S.dev.color;
-    const p = K.devColorParse(d.text);
-    d.ran = true;
+    const p = K.devColorParse(d.text);    d.ran = true;
     if (!p.ok){ d.out = null; d.err = p.err; d.bead = null; d.delta = null; d.complement = null; }
     else {
       const c = K.devColorComplement(d.text);
@@ -1197,6 +1310,16 @@ function doDev(){
       d.bead = nb.ok ? nb.bead : null;
       d.delta = nb.ok ? nb.delta : null;
     }
+  }
+  if (t === "hash"){
+    const d = S.dev.hash;
+    d.ran = true; d.err = "";
+    d.out = K.devHashAll(d.text);
+  }
+  if (t === "radix"){
+    const d = S.dev.radix;
+    const r = K.devRadixConvert(d.text, d.from);
+    d.ran = true; d.err = r.ok ? "" : r.err; d.out = r.ok ? r : null;
   }
   render();
 }
@@ -1684,6 +1807,9 @@ function bindInputs(){
   devBind("DECN",   v=>{ S.dev.cron.n = v;    S.dev.cron.ran = false; });
   devBind("DECTZ",  v=>{ S.dev.cron.tz = v;   S.dev.cron.ran = false; });
   devBind("DECOL",  v=>{ S.dev.color.text = v; S.dev.color.ran = false; });
+  /* —— r50：哈希 / 进制 的输入（UUID 没有文本输入，只有「生成几个」与「生成」）—— */
+  devBind("DEHASH",  v=>{ S.dev.hash.text = v;  S.dev.hash.ran = false; });
+  devBind("DERADIX", v=>{ S.dev.radix.text = v; S.dev.radix.ran = false; });
   devBind("QRTXT",  v=>{ S.qr.text = v; S.qr.ran = false; S.qr.out = null; });
   /* —— 农历页（r48）：日期一变就重算（**结果实时算**，没有「生成」按钮）—— */
   on("LUNARDATE","change",e=>{ S.lunar.date = e.target.value; S.lunar.res = null; S.lunar.err = ""; computeLunar(); render(); });
@@ -2157,6 +2283,10 @@ document.addEventListener("click", async e=>{
   }
   if (act === "devjspace"){ S.dev.json.spaces = Number(v); render(); return; }
   if (act === "devbmode"){ S.dev.b64.mode = v; S.dev.b64.ran = false; render(); return; }
+  /* —— r50：UUID / 进制 的专属动作 —— */
+  if (act === "devuuid"){ doDevUuid(); render(); return; }
+  if (act === "devuuid-n"){ S.dev.uuid.n = Number(v) || 1; render(); return; }
+  if (act === "devradix-from"){ S.dev.radix.from = Number(v) || 10; S.dev.radix.ran = false; render(); return; }
   if (act === "devburl"){ S.dev.b64.urlSafe = (v === "1"); S.dev.b64.ran = false; render(); return; }
   if (act === "devumode"){ S.dev.url.mode = v; S.dev.url.ran = false; render(); return; }
   if (act === "devcopy"){

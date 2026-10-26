@@ -420,15 +420,19 @@ eq("beads 目录项键名",
 // ⚠️ **JSON 的错误行列**：两边都跑在 Node 上 → **同一个 V8、同一句报错文案** → pos 与
 //    line/col 可以直接比（换引擎就不一定了，故此段只在 Node 下有意义）。
 // —— ⑪-1 目录表新增项的键名 + 常量 ——
-const DEV_IDS = ["jsonfmt", "base64", "urlcode", "timestamp", "cron", "colorconv"];
-eq("dev 六个目录项键名",
+const DEV_IDS = ["jsonfmt", "base64", "urlcode", "timestamp", "cron", "colorconv",
+                 // —— 二期第九批（r50）：并入开发者工具页的三个子工具 ——
+                 "hash", "uuid", "radix"];
+eq("dev 九个目录项键名",
    P.KIT_ITEMS.filter(x => DEV_IDS.indexOf(x.id) >= 0).map(x => [x.id, x.cat, x.route, x.mode, x.status]),
    K.KIT_ITEMS.filter(x => DEV_IDS.indexOf(x.id) >= 0).map(x => [x.id, x.cat, x.route, x.mode, x.status]));
 eq("dev 目录项都在 devtool 页",
    P.KIT_ITEMS.filter(x => DEV_IDS.indexOf(x.id) >= 0).every(x => x.route === "devtool"), true);
 eq("dev 错误码常量（比值不比名）",
-   [P.E_JSON, P.E_B64, P.E_B64_UTF8, P.E_URL, P.E_TS, P.E_CRON, P.E_CRON_NONE, P.E_COLOR],
-   [K.DEV_JSON_ERR, K.DEV_B64_ERR, K.DEV_B64_UTF8_ERR, K.DEV_URL_ERR, K.DEV_TS_ERR, K.DEV_CRON_ERR, K.DEV_CRON_NONE, K.DEV_COLOR_ERR]);
+   [P.E_JSON, P.E_B64, P.E_B64_UTF8, P.E_URL, P.E_TS, P.E_CRON, P.E_CRON_NONE, P.E_COLOR,
+    P.E_HASH_ALG, P.E_UUID, P.E_RADIX],
+   [K.DEV_JSON_ERR, K.DEV_B64_ERR, K.DEV_B64_UTF8_ERR, K.DEV_URL_ERR, K.DEV_TS_ERR, K.DEV_CRON_ERR,
+    K.DEV_CRON_NONE, K.DEV_COLOR_ERR, K.DEV_HASH_ERR, K.DEV_UUID_ERR, K.DEV_RADIX_ERR]);
 eq("Cron 常量（最大天数 + 字段表）", [P.DEV_CRON_MAX_DAYS, P.DEV_CRON_FIELDS], [K.DEV_CRON_MAX_DAYS, K.DEV_CRON_FIELDS]);
 // —— ⑪-2 JSON 格式化 / 错误行列 ——
 const JSON_SAMPLES = [
@@ -602,6 +606,79 @@ for (const [h, s, l] of [[0,100,50],[60,100,50],[120,100,50],[180,100,50],[240,1
 // Mard 色号：**221 色逐色比**（不能只比长度）
 for (const c of P.BEAD_PALETTE){
   eq("devColorNearestBead 色卡 " + c.id, P.devColorNearestBead(c.hex), K.devColorNearestBead(c.hex));
+}
+
+// —— ⑪-8 哈希族 / UUID / 进制转换（二期第九批 · r50）——
+// ⚠️ **两边是两份独立实现**（不是抄）→ 这里对拍才有意义。
+// ⚠️ **失败路径也要比**（只比成功路径 = 漏掉一半判据）。
+// —— ⑪-8-1 规格常量 ——
+eq("哈希算法表一致", P.DEV_HASH_ALGS, K.DEV_HASH_ALGS);
+eq("进制表一致", P.DEV_RADIX_BASES, K.DEV_RADIX_BASES);
+eq("进制输入上限一致", P.DEV_RADIX_MAX_INPUT, K.DEV_RADIX_MAX_INPUT);
+// —— ⑪-8-2 哈希：三个算法 × 大批量文本（**含 UTF-8 / emoji / 边界长度**）——
+const HASH_SAMPLES = [
+  "", "a", "abc", "message digest", "abcdefghijklmnopqrstuvwxyz",
+  "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789",
+  "12345678901234567890123456789012345678901234567890123456789012345678901234567890",
+  "abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq",
+  "中文测试 · emoji 😀 · 换行\n第二行", " ",
+  "x".repeat(55), "x".repeat(56), "x".repeat(57), "x".repeat(63),
+  "x".repeat(64), "x".repeat(65), "x".repeat(119), "x".repeat(120), "x".repeat(127), "x".repeat(128)
+];
+for (const s of HASH_SAMPLES){
+  eq("devHashAll " + JSON.stringify(s.slice(0, 16)), P.devHashAll(s), K.devHashAll(s));
+  for (const alg of ["md5", "sha1", "sha256"]){
+    eq(`devHash ${alg} ` + JSON.stringify(s.slice(0, 16)), P.devHash(s, alg), K.devHash(s, alg));
+  }
+}
+// —— ⑪-8-3 UUID：同一批随机字节 → 两边必须给出同一个 UUID（**含版本位 / 变体位**）——
+const UUID_BYTE_SETS = [
+  new Array(16).fill(0), new Array(16).fill(255), new Array(16).fill(0x0f),
+  new Array(16).fill(0x3f), new Array(16).fill(0x40), new Array(16).fill(0x80), new Array(16).fill(0xbf),
+  [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16], [255,254,253,252,251,250,249,248,0,0,0,0,0,0,0,0]
+];
+for (const b of UUID_BYTE_SETS){
+  eq("devUuidV4 " + JSON.stringify(b), P.devUuidV4(b), K.devUuidV4(b));
+}
+for (const bad of [[], [1], new Array(15).fill(0), new Array(17).fill(0), new Array(16).fill(256), new Array(16).fill(-1), new Array(16).fill(1.5)]){
+  eq("devUuidV4 非法 " + JSON.stringify(bad), P.devUuidV4(bad), K.devUuidV4(bad));
+}
+eq("devUuidV4 非数组", P.devUuidV4("x"), K.devUuidV4("x"));
+for (const s of ["", "not-a-uuid", "00000000-0000-1000-8000-000000000000",
+                 "00000000-0000-4000-c000-000000000000", "00000000-0000-4000-8000-00000000000",
+                 "zzzzzzzz-zzzz-4zzz-8zzz-zzzzzzzzzzzz", "00000000-0000-4000-8000-000000000000"]){
+  eq("devUuidIsV4 " + JSON.stringify(s), P.devUuidIsV4(s), K.devUuidIsV4(s));
+}
+// —— ⑪-8-4 进制：手算样例 + **随机大整数往返**（比值，不比抄来的输出）——
+const RADIX_SAMPLES = [
+  ["0", 10], ["1", 10], ["255", 10], ["-255", 10], ["0xFF", 16], ["0b1010", 2], ["0o17", 8],
+  ["ZZ", 36], ["zz", 36], ["-0", 10], ["+42", 10], ["007", 10], ["1 000", 10],
+  ["2147483647", 10], ["9007199254740993", 10], ["-9007199254740993", 10],
+  ["18446744073709551616", 10], ["340282366920938463463374607431768211456", 10],
+  ["11111111", 2], ["377", 8], ["12.5", 10], ["abc", 10], ["9", 8], ["", 10], ["-", 10], ["0x", 16]
+];
+for (const [input, from] of RADIX_SAMPLES){
+  eq("devRadixConvert " + JSON.stringify(input) + " @" + from, P.devRadixConvert(input, from), K.devRadixConvert(input, from));
+  for (const to of P.DEV_RADIX_BASES){
+    eq(`devRadixConvertTo ${JSON.stringify(input)} ${from}→${to}`, P.devRadixConvertTo(input, from, to), K.devRadixConvertTo(input, from, to));
+  }
+}
+// ⚠️ **随机大整数往返**：用 **BigInt 当裁判**生成输入 → 两边必须解回同一个十进制值
+{
+  let badRadix = 0;
+  for (let t = 0; t < 1500; t++){
+    const bits = 1 + Math.floor(Math.random() * 300);
+    const x = BigInt("0x" + require("crypto").randomBytes(Math.ceil(bits / 4)).toString("hex")) % (1n << BigInt(bits));
+    const neg = Math.random() < 0.5;
+    const v = neg ? -x : x;
+    const from = P.DEV_RADIX_BASES[t % P.DEV_RADIX_BASES.length];
+    const inFrom = v.toString(from).toUpperCase();
+    const rp = P.devRadixConvertTo(inFrom, from, 10);
+    const rk = K.devRadixConvertTo(inFrom, from, 10);
+    const want = (neg && x !== 0n) ? "-" + x.toString(10) : x.toString(10);
+    if (!rp.ok || !rk.ok || rp.value !== want || rk.value !== want) badRadix++;
+  }
+  eq("随机大整数往返 1500 组（BigInt 裁判）必须全对", badRadix, 0);
 }
 
 // —— ⑫ 二维码生成（二期第五批 · r46）——

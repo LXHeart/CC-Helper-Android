@@ -96,7 +96,13 @@ var DICT = {
       /* —— 二期第六批（r47）：亲戚关系计算器 —— */
       kinship:   { name: "亲戚关系", desc: "算清楚该叫什么", kw: ["亲戚", "称呼", "关系", "辈分", "伯父", "叔叔", "姑姑", "舅舅", "姨妈", "堂", "表", "七大姑八大姨"] },
       /* —— 二期第七批（r48）：农历 / 干支生肖 / 节气 / 星座 —— */
-      lunar:     { name: "农历干支", desc: "查农历、干支、节气与星座", kw: ["农历", "干支", "生肖", "属相", "节气", "星座", "阴历", "黄历", "立春", "八字", "属马", "属狗"] }
+      lunar:     { name: "农历干支", desc: "查农历、干支、节气与星座", kw: ["农历", "干支", "生肖", "属相", "节气", "星座", "阴历", "黄历", "立春", "八字", "属马", "属狗"] },
+      /* —— 二期第九批（r50）：开发者工具族扩容（**并入开发者工具页**，靠 mode 切换）——
+       * ⚠️ **关键词不许与既有项撞车** —— 「校验」归 jsonfmt、「随机」归 choose（选择困难）
+       *   → 这里只放**本族独有**的词，避免搜索「随机」被 UUID 抢走。 */
+      hash:      { name: "哈希校验", desc: "算 MD5 / SHA-1 / SHA-256", kw: ["哈希", "hash", "md5", "sha1", "sha256", "sha-256", "摘要", "指纹", "散列", "checksum"] },
+      uuid:      { name: "UUID",     desc: "生成随机唯一标识", kw: ["uuid", "guid", "唯一标识", "唯一id", "标识符", "v4"] },
+      radix:     { name: "进制转换", desc: "二进制 / 八进制 / 十六进制互转", kw: ["进制", "进制转换", "二进制", "八进制", "十进制", "十六进制", "hex", "binary", "octal", "radix", "整型"] }
     },
     /* 单位名（逻辑层只有倍率） */
     unitCats: {
@@ -254,6 +260,34 @@ var DICT = {
         deltaLabel: "色差（Lab ΔE76）",
         note: "色差用的是拼豆那套 Lab ΔE76，数值越小越接近。"
       },
+      /* —— r50：哈希族（MD5 / SHA-1 / SHA-256）—— */
+      hash: {
+        inputLabel: "粘贴文本",
+        md5Label: "MD5",
+        sha1Label: "SHA-1",
+        sha256Label: "SHA-256",
+        bytesLabel: "按 UTF-8 编码，共 {n} 字节",
+        note: "只做校验和内容指纹，不做安全用途：MD5 / SHA-1 都能被造出碰撞，别拿来当签名。"
+      },
+      /* —— r50：UUID v4 —— */
+      uuid: {
+        countLabel: "生成几个",
+        countNames: ["1 个", "5 个", "10 个"],
+        generateLabel: "生成 UUID",
+        copyLabel: "复制",
+        sourcePending: "还没生成：生成时会优先用平台的密码学安全随机（wx.getRandomValues）；当前环境没有它时会回落到 Math.random —— 那不是密码学强度。",
+        sourceStrong: "随机源：平台的密码学安全随机（wx.getRandomValues）。",
+        sourceWeak: "当前环境没有 wx.getRandomValues，已回落到 Math.random —— 那不是密码学强度，别拿它当密钥。",
+        note: "UUID v4 的版本位与变体位已按 RFC 9562 钉死；随机值没法逐字节对拍，只能验结构。"
+      },
+      /* —— r50：进制转换 —— */
+      radix: {
+        inputLabel: "要转换的数",
+        fromLabel: "它是",
+        bases: ["二进制", "八进制", "十进制", "十六进制", "三十二进制", "三十六进制"],
+        digitsLabel: "共 {n} 位十进制",
+        note: "只做整数；超过 2^53 也一位不差（内部按十进制字符串算，不走 Number）。字母一律大写。"
+      },
       err: {
         E_JSON: "JSON 格式有误",
         E_B64: "不是合法的 Base64",
@@ -262,7 +296,10 @@ var DICT = {
         E_TS: "时间或日期写错了",
         E_CRON: "Cron 表达式不合法",
         E_CRON_NONE: "四年内没有匹配的时间",
-        E_COLOR: "颜色值不合法"
+        E_COLOR: "颜色值不合法",
+        E_HASH_ALG: "不认识这个哈希算法",
+        E_UUID: "随机字节不合法，生成不了 UUID",
+        E_RADIX: "这个数不合法（只做整数，且不能带小数点）"
       }
     },
 

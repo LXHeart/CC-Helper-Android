@@ -50,6 +50,8 @@
 }
 .kv .k{ flex:0 0 auto; margin-right:24rpx; color:#5E6E65; }
 .kv .v{ flex:1; text-align:right; word-break:break-all; }
+/* 行内的复制按钮（哈希 / UUID 的每一行）—— 不加 `flex:0 0 auto` 会被 `.v` 挤扁 */
+.kv .btn-ghost{ flex:0 0 auto; margin-left:20rpx; padding:0 24rpx; font-size:24rpx; }
 
 .swatch{ width:120rpx; height:120rpx; border-radius:24rpx; margin:0 auto 20rpx; border:2rpx solid #DCE6E0; }
 

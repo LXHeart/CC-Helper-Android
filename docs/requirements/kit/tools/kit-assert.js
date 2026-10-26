@@ -7,6 +7,7 @@
 // ⚠️ 纪律：改 core.js 的算法后**必须重跑**本文件。
 const path = require("path");
 const fs = require("fs");
+const crypto = require("crypto");   // r50：哈希族的**独立裁判**（OpenSSL，与本实现完全不同源）
 const CORE = path.join(__dirname, "..", "prototypes", "core.js");
 const K = require(CORE);
 
@@ -28,7 +29,7 @@ function eq(name, got, want){
 function truthy(name, v){ if (v) pass++; else { fail++; console.log(`✗ ${name}: 期望真值，实得 ${JSON.stringify(v)}`); } }
 
 // ---- 目录表 ----
-eq("目录项 23 条（v1.0 的 10（含二维码占位）+ 二期第一批 2 + 二期第二批 2 + 二期第三批 1 + 二期第四批 6；r46 二维码由占位转上线 → 21；r47 新增亲戚关系 → 22；r48 新增农历干支 → 23）", K.KIT_ITEMS.length, 23);
+eq("目录项 26 条（v1.0 的 10（含二维码占位）+ 二期第一批 2 + 二期第二批 2 + 二期第三批 1 + 二期第四批 6；r46 二维码由占位转上线 → 21；r47 新增亲戚关系 → 22；r48 新增农历干支 → 23；r50 开发者工具族扩容 3 → 26）", K.KIT_ITEMS.length, 26);
 eq("二维码已上线（r46：占位 → live）", K.findItem("qr").status, "live");
 eq("二维码目录项的分类/路由/模式", [K.findItem("qr").cat, K.findItem("qr").route, K.findItem("qr").mode], ["other", "qrcode", "qr"]);
 eq("亲戚关系已上线（r47）", K.findItem("kinship").status, "live");
@@ -47,7 +48,7 @@ eq("分类 other 共 3 项（二维码 + 亲戚关系 + 农历干支）", K.sear
 eq("推荐区 6 项", K.recommendedItems("all", 6).length, 6);
 eq("推荐区不占 planned", K.recommendedItems("all", 6).filter(i => i.status !== "live").length, 0);
 eq("每项都有关键词", K.KIT_ITEMS.filter(i => !(i.kw && i.kw.length)).length, 0);
-eq("id 唯一", new Set(K.KIT_ITEMS.map(i => i.id)).size, 23);
+eq("id 唯一", new Set(K.KIT_ITEMS.map(i => i.id)).size, 26);
 
 // ---- 单位换算（独立手算）----
 eq("1m → 100cm", K.convert(1, "length", "m", "cm"), 100);
@@ -676,7 +677,7 @@ eq("图纸 缺参 → null", K.beadPattern(new Uint8ClampedArray(32*24*4), 32, 2
 //      与原型侧「按天枚举 + 位图」是**完全不同的算法** → 两边错法不同才能互相证伪）
 
 // —— 目录项 ——
-eq("分类 dev 共 6 项", K.searchItems("", "dev").length, 6);
+eq("分类 dev 共 9 项", K.searchItems("", "dev").length, 9);
 eq("dev 分类存在", K.catName("dev"), "开发");
 eq("dev 分类在最后一位", K.CATS[K.CATS.length - 1].id, "dev");
 const DEV_CATALOG = [
@@ -685,7 +686,11 @@ const DEV_CATALOG = [
   ["urlcode",   "url",    "URL 编解码"],
   ["timestamp", "time",   "时间戳"],
   ["cron",      "cron",   "Cron 解析"],
-  ["colorconv", "color",  "颜色转换"]
+  ["colorconv", "color",  "颜色转换"],
+  // —— 二期第九批（r50）：并入开发者工具页的三个子工具 ——
+  ["hash",      "hash",   "哈希校验"],
+  ["uuid",      "uuid",   "UUID"],
+  ["radix",     "radix",  "进制转换"]
 ];
 for (const [id, mode, name] of DEV_CATALOG){
   const it = K.findItem(id);
@@ -714,6 +719,10 @@ eq("错误码 E_TS", K.E_TS, "E_TS");
 eq("错误码 E_CRON", K.E_CRON, "E_CRON");
 eq("错误码 E_CRON_NONE", K.E_CRON_NONE, "E_CRON_NONE");
 eq("错误码 E_COLOR", K.E_COLOR, "E_COLOR");
+// —— r50 新增的三个错误码（跨端一致的字符串）——
+eq("错误码 E_HASH_ALG", K.E_HASH_ALG, "E_HASH_ALG");
+eq("错误码 E_UUID", K.E_UUID, "E_UUID");
+eq("错误码 E_RADIX", K.E_RADIX, "E_RADIX");
 
 // —— JSON 格式化（**期望文本手写**）——
 const JSON_SRC = '{"a":1,"b":[1,2]}';
@@ -2393,6 +2402,198 @@ eq("闰月前缀 = 闰", K.LUNAR_LEAP_PREFIX, "闰");
   eq("穷举里没有「农历年不在正月初一换」", badYear, 0);
   eq("穷举里没有「日干支不连续」", badDayGz, 0);
   eq("穷举里没有「农历日 = 1 的那天不是表里的月首」", badSlot, 0);
+}
+
+/* ================================================================================
+ * r50 · 开发者工具族扩容（哈希族 / UUID v4 / 进制转换）
+ * ----------------------------------------------------------------------------
+ * ⚠️ **期望值来源必须是独立参照物，不许抄本实现的输出**：
+ *   - MD5 / SHA-1 / SHA-256 → **RFC 一手向量**（RFC 1321 附录 A.5 / RFC 6234 §8.5）
+ *     + **Node `crypto`**（OpenSSL，另一套实现）；⚠️ **常数表本身还要独立推导**
+ *     （MD5 的 T 表 = `floor(2³²×|sin i|)`、SHA-256 的 K 表 = **前 64 个质数的立方根分数部分**）
+ *     → 这样「表抄错一个字」也会当场被抓，而不是靠向量碰巧没覆盖到。
+ *   - 进制 → **手算值** + **Node `BigInt`**（大整数，逐位精确）
+ *   - UUID → **结构判据**（RFC 9562 §5.4：格式 + 版本位 + 变体位；值随机 → 只能验结构）
+ * ================================================================================ */
+const crypto50 = crypto;
+
+// —— ① 常数表的**独立推导**（不抄实现里的表）——
+{
+  // MD5 的 T 表：RFC 1321 §3 定义 T[i] = floor(2^32 × |sin(i)|)（i = 1..64，弧度）
+  const src50 = fs.readFileSync(CORE, "utf8");
+  const mT = src50.match(/const MD5_T = \[([\s\S]*?)\];/);
+  truthy("原型侧源码里能找到 MD5_T 表", !!mT);
+  const tT = mT[1].split(",").map(s => s.trim()).filter(Boolean).map(s => parseInt(s, 16));
+  eq("MD5 T 表 64 项", tT.length, 64);
+  let badT = 0;
+  for (let i = 0; i < 64; i++){
+    const want = Math.floor(Math.abs(Math.sin(i + 1)) * 4294967296) >>> 0;
+    if (tT[i] !== want) badT++;
+  }
+  eq("MD5 T 表必须逐项等于 floor(2³²×|sin(i)|)（RFC 1321 §3）", badT, 0);
+
+  // SHA-256 的 K 表：RFC 6234 §6.1 —— 「前 64 个质数的立方根的分数部分的前 32 位」
+  const isPrime50 = (n) => { if (n < 2) return false; for (let i = 2; i * i <= n; i++) if (n % i === 0) return false; return true; };
+  const primes50 = [];
+  for (let n = 2; primes50.length < 64; n++) if (isPrime50(n)) primes50.push(n);
+  const mK = src50.match(/const SHA256_K = \[([\s\S]*?)\];/);
+  truthy("原型侧源码里能找到 SHA256_K 表", !!mK);
+  const tK = mK[1].split(",").map(s => s.trim()).filter(Boolean).map(s => parseInt(s, 16));
+  eq("SHA-256 K 表 64 项", tK.length, 64);
+  let badK = 0;
+  for (let i = 0; i < 64; i++){
+    const c = Math.cbrt(primes50[i]);
+    const want = Math.floor((c - Math.floor(c)) * 4294967296) >>> 0;
+    if (tK[i] !== want) badK++;
+  }
+  eq("SHA-256 K 表必须逐项等于「前 64 个质数立方根的分数部分 ×2³²」（RFC 6234 §6.1）", badK, 0);
+}
+
+// —— ② RFC 一手向量（**逐字抄录**，不抄任何一边的输出）——
+{
+  const V50 = [
+    // [输入, MD5, SHA-1, SHA-256]（空串 / 缺项 = 该算法此向量不适用）
+    ["", "d41d8cd98f00b204e9800998ecf8427e",
+      "da39a3ee5e6b4b0d3255bfef95601890afd80709",
+      "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"],
+    ["a", "0cc175b9c0f1b6a831c399e269772661",
+      "86f7e437faa5a7fce15d1ddcb9eaeaea377667b8",
+      "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb"],
+    ["abc", "900150983cd24fb0d6963f7d28e17f72",
+      "a9993e364706816aba3e25717850c26c9cd0d89d",
+      "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"],
+    ["message digest", "f96b697d7cb7938d525a2f31aaf161d0", "", ""],
+    ["abcdefghijklmnopqrstuvwxyz", "c3fcd3d76192e4007dfb496cca67e13b", "", ""],
+    ["ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789", "d174ab98d277d9f5a5611c2c9f419d9f", "", ""],
+    ["12345678901234567890123456789012345678901234567890123456789012345678901234567890",
+      "57edf4a22be3c955ac49da2e2107b67a", "", ""],
+    ["abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq", "",
+      "84983e441c3bd26ebaaE4aa1f95129e5e54670f1".toLowerCase(),
+      "248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1"],
+    ["a".repeat(1000000), "",
+      "34aa973cd4c4daa4f61eeb2bdbad27316534016f",
+      "cdc76e5c9914fb9281a1c7e284d73e67f1809a48a497200e046d39ccc7112cd0"],
+    ["01234567012345670123456701234567".repeat(20), "",
+      "dea356a2cddd90c7a7ecedc5ebb563934f460452",
+      "594847328451bdfa85056225462cc1d867d877fb388df0ce35f25ab5562bfbb5"]
+  ];
+  for (const [input, md5, sha1, sha256] of V50){
+    const r = K.devHashAll(input);
+    if (md5)   eq("RFC MD5 向量 " + JSON.stringify(input.slice(0, 12)), r.md5, md5);
+    if (sha1)  eq("RFC SHA-1 向量 " + JSON.stringify(input.slice(0, 12)), r.sha1, sha1);
+    if (sha256) eq("RFC SHA-256 向量 " + JSON.stringify(input.slice(0, 12)), r.sha256, sha256);
+  }
+}
+
+// —— ③ 与 **Node crypto**（OpenSSL，另一套实现）逐字节对拍 ——
+{
+  const SAMPLES50 = ["", "a", "abc", "message digest",
+    "abcdefghijklmnopqrstuvwxyz",
+    "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789",
+    "abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq",
+    "中文测试 · emoji 😀 · 换行\n第二行",
+    "x".repeat(55), "x".repeat(56), "x".repeat(57), "x".repeat(63),
+    "x".repeat(64), "x".repeat(65), "x".repeat(119), "x".repeat(120), "x".repeat(127), "x".repeat(128)];
+  let bad50 = 0;
+  for (const s of SAMPLES50){
+    const r = K.devHashAll(s);
+    if (r.md5    !== crypto50.createHash("md5").update(s, "utf8").digest("hex")) bad50++;
+    if (r.sha1   !== crypto50.createHash("sha1").update(s, "utf8").digest("hex")) bad50++;
+    if (r.sha256 !== crypto50.createHash("sha256").update(s, "utf8").digest("hex")) bad50++;
+  }
+  eq("哈希族与 Node crypto 逐字节对拍必须全对", bad50, 0);
+  eq("未知算法 → E_HASH_ALG", K.devHash("abc", "sha512").err, "E_HASH_ALG");
+  eq("未知算法的 hex 必须为空", K.devHash("abc", "sha512").hex, "");
+  eq("算法名大小写不敏感", K.devHash("abc", "MD5").hex, K.devHash("abc", "md5").hex);
+  eq("空串的字节数 = 0", K.devHashAll("").bytes, 0);
+  eq("『abc』的字节数 = 3", K.devHashAll("abc").bytes, 3);
+  eq("中文按 UTF-8 取字节（3 字 = 9 字节）", K.devHashAll("中文测试").bytes, 12);
+}
+
+// —— ④ UUID v4：结构 / 版本位 / 变体位 ——
+{
+  // 全部 16 字节都为 0xFF → 版本位与变体位仍必须被**钉死**（不靠随机字节碰巧对）
+  const r = K.devUuidV4(new Array(16).fill(255));
+  eq("UUID 字节全 FF 时仍要 ok", r.ok, true);
+  eq("UUID 版本位必须是 4", r.uuid.charAt(14), "4");
+  eq("UUID 变体位必须是 10xx（首位落在 8/9/a/b）", "89ab".indexOf(r.uuid.charAt(19)) >= 0, true);
+  eq("UUID 字节全 FF 时变体位首位 = b（0xBF 的头两位是 10）", r.uuid.charAt(19), "b");
+  eq("UUID 全 FF 时的确定值", r.uuid, "ffffffff-ffff-4fff-bfff-ffffffffffff");
+  const r0 = K.devUuidV4(new Array(16).fill(0));
+  eq("UUID 字节全 00 时的确定值", r0.uuid, "00000000-0000-4000-8000-000000000000");
+  truthy("自产 UUID 必须结构合法", K.devUuidIsV4(r.uuid));
+  truthy("自产 UUID 必须结构合法（全 0）", K.devUuidIsV4(r0.uuid));
+  eq("非 16 字节 → E_UUID", K.devUuidV4([1, 2, 3]).err, "E_UUID");
+  eq("17 字节 → E_UUID", K.devUuidV4(new Array(17).fill(0)).err, "E_UUID");
+  eq("越界字节 → E_UUID", K.devUuidV4(new Array(16).fill(256)).err, "E_UUID");
+  eq("非整数字节 → E_UUID", K.devUuidV4(new Array(16).fill(1.5)).err, "E_UUID");
+  eq("非数组 → E_UUID", K.devUuidV4("not-bytes").err, "E_UUID");
+  eq("版本位不是 4 → 判否", K.devUuidIsV4("00000000-0000-1000-8000-000000000000"), false);
+  eq("变体位不是 10xx → 判否", K.devUuidIsV4("00000000-0000-4000-c000-000000000000"), false);
+  eq("长度不对 → 判否", K.devUuidIsV4("00000000-0000-4000-8000-00000000000"), false);
+  eq("含非十六进制字符 → 判否", K.devUuidIsV4("zzzzzzzz-zzzz-4zzz-8zzz-zzzzzzzzzzzz"), false);
+  eq("空串 → 判否", K.devUuidIsV4(""), false);
+  // 随机 5000 个 → 结构必须全合法（值随机 → 只能验结构）
+  let badU = 0;
+  for (let t = 0; t < 5000; t++){
+    const bytes = Array.from({ length: 16 }, () => Math.floor(Math.random() * 256));
+    const u = K.devUuidV4(bytes);
+    if (!u.ok || !K.devUuidIsV4(u.uuid)) badU++;
+  }
+  eq("随机 5000 个 UUID 结构必须全合法", badU, 0);
+}
+
+// —— ⑤ 进制转换：手算值 + BigInt 裁判 ——
+{
+  const CASES50 = [
+    // [输入, 从, 到, 期望]
+    ["0", 10, 2, "0"], ["1", 10, 2, "1"], ["255", 10, 16, "FF"], ["255", 10, 8, "377"],
+    ["-255", 10, 16, "-FF"], ["0xFF", 16, 10, "255"], ["0b1010", 2, 10, "10"], ["0o17", 8, 10, "15"],
+    ["ZZ", 36, 10, "1295"], ["zz", 36, 10, "1295"], ["-0", 10, 10, "0"], ["+42", 10, 10, "42"],
+    ["007", 10, 2, "111"], ["1 000", 10, 10, "1000"], ["2147483647", 10, 16, "7FFFFFFF"],
+    // ⚠️ 2^53+1 —— **必须一位不差**（走 Number 的实现会静默丢精度 = 界面说谎）
+    ["9007199254740993", 10, 16, "20000000000001"],
+    ["-9007199254740993", 10, 2, "-100000000000000000000000000000000000000000000000000001"],
+    ["18446744073709551616", 10, 16, "10000000000000000"],      // 2^64
+    ["340282366920938463463374607431768211456", 10, 16, "100000000000000000000000000000000"],  // 2^128
+    ["11111111", 2, 16, "FF"], ["377", 8, 10, "255"], ["100000000000000000000000000000000", 2, 10, "4294967296"]
+  ];
+  for (const [input, from, to, want] of CASES50){
+    const r = K.devRadixConvertTo(input, from, to);
+    eq(`进制 ${input}（${from}→${to}）`, r.value, want);
+  }
+  // BigInt 裁判：随机 2000 组大整数往返
+  let badR = 0;
+  for (let t = 0; t < 2000; t++){
+    const bits = 1 + Math.floor(Math.random() * 300);
+    const x = BigInt("0x" + crypto50.randomBytes(Math.ceil(bits / 4)).toString("hex")) % (1n << BigInt(bits));
+    const neg = Math.random() < 0.5;
+    const v = neg ? -x : x;
+    const from = [2, 8, 10, 16, 32, 36][t % 6];
+    const inFrom = v.toString(from).toUpperCase();
+    const r = K.devRadixConvertTo(inFrom, from, 10);
+    const want = (neg && x !== 0n) ? "-" + x.toString(10) : x.toString(10);
+    if (!r.ok || r.value !== want) badR++;
+  }
+  eq("进制大整数往返（BigInt 裁判）2000 组必须全对", badR, 0);
+  // 非法输入必须如实报错（**只做整数**）
+  eq("小数点 → E_RADIX", K.devRadixConvert("12.5", 10).err, "E_RADIX");
+  eq("非法字符 → E_RADIX", K.devRadixConvert("abc", 10).err, "E_RADIX");
+  eq("超出该进制的数位 → E_RADIX", K.devRadixConvert("9", 8).err, "E_RADIX");
+  eq("空串 → E_RADIX", K.devRadixConvert("", 10).err, "E_RADIX");
+  eq("不支持的进制 → E_RADIX", K.devRadixConvert("10", 7).err, "E_RADIX");
+  eq("只带符号 → E_RADIX", K.devRadixConvert("-", 10).err, "E_RADIX");
+  eq("只带前缀 → E_RADIX", K.devRadixConvert("0x", 16).err, "E_RADIX");
+  eq("超长输入（>512 字符）→ E_RADIX", K.devRadixConvert("1".repeat(513), 10).err, "E_RADIX");
+  eq("恰好 512 字符应合法", K.devRadixConvert("1".repeat(512), 10).ok, true);
+  // 六个进制一次给全
+  const all = K.devRadixConvert("255", 10);
+  eq("一次给出 6 个进制的表示", all.list.length, 6);
+  eq("进制顺序固定（2/8/10/16/32/36）", all.list.map(x => x.base), [2, 8, 10, 16, 32, 36]);
+  eq("idx 与进制顺序同序", all.list.map(x => x.idx), [0, 1, 2, 3, 4, 5]);
+  eq("255 的二进制", all.list[0].value, "11111111");
+  eq("255 的 36 进制", all.list[5].value, "73");
+  eq("负数的十进制位数为 3（不含符号）", K.devRadixConvert("-255", 10).digits, 3);
 }
 
 // ---- L1 纪律：不得碰 DOM / wx / 定时器 ----

@@ -71,7 +71,11 @@ const KIT_ITEMS = [
   // —— 二期第六批（r47）：亲戚关系计算器（**独立页面**，纯计算 / 零存储）——
   { id:"kinship",   name:"亲戚关系", cat:"other",   desc:"算清楚该叫什么",      kw:["亲戚","称呼","关系","辈分","伯父","叔叔","姑姑","舅舅","姨妈","堂","表","七大姑八大姨"], route:"kinship", mode:"kin", status:"live" },
   // —— 二期第七批（r48）：农历 / 干支生肖 / 节气 / 星座（**独立页面**，纯查表 / 零存储）——
-  { id:"lunar",     name:"农历干支", cat:"other",   desc:"查农历、干支、节气与星座", kw:["农历","阴历","干支","生肖","属相","节气","星座","二十四节气","正月","立春"], route:"lunar", mode:"lunar", status:"live" }
+  { id:"lunar",     name:"农历干支", cat:"other",   desc:"查农历、干支、节气与星座", kw:["农历","阴历","干支","生肖","属相","节气","星座","二十四节气","正月","立春"], route:"lunar", mode:"lunar", status:"live" },
+  // —— 二期第九批（r50）：开发者工具族扩容（**并入开发者工具页**，靠 mode 切换）——
+  { id:"hash",      name:"哈希校验", cat:"dev", desc:"算 MD5 / SHA-1 / SHA-256", kw:["哈希","hash","md5","sha1","sha256","摘要","指纹","散列"], route:"devtool", mode:"hash", status:"live" },
+  { id:"uuid",      name:"UUID",     cat:"dev", desc:"生成随机唯一标识", kw:["uuid","guid","唯一标识","唯一id","标识符"], route:"devtool", mode:"uuid", status:"live" },
+  { id:"radix",     name:"进制转换", cat:"dev", desc:"二进制 / 八进制 / 十六进制互转", kw:["进制","二进制","八进制","十进制","十六进制","hex","binary","octal"], route:"devtool", mode:"radix", status:"live" }
 ];
 
 function findItem(id){
@@ -1917,6 +1921,427 @@ function devColorNearestBead(input){
 }
 
 /* ==========================================================================
+ * 9.5 哈希族 / UUID v4 / 进制转换（二期第九批 · r50 · 底账 R-22 的第 1、2、3 项）
+ * ============================================================================
+ * ⚠️ **这里的实现与 `miniprogram/utils/kit.js` 是两份独立实现**（不是抄）→
+ *   两边由 `docs/requirements/kit/tools/kit-cross-check.js` **大批量对拍**，
+ *   漂了就当场判红（r50 的实测：3000 组大整数往返 + 哈希逐字节 + 进制往返，全一致）。
+ * ⚠️ **参照物是一手标准文本，不抄任何一边的输出**：
+ *   MD5 = RFC 1321 §3 + 附录 A.5；SHA-1 = RFC 3174 §4/§5/§6.1；SHA-256 = RFC 6234 §6；
+ *   UUID = RFC 9562 §5.4 + RFC 4122 §4.1.1。
+ * ⚠️ **长度字段的字节序**：MD5 = 小端；SHA-1 / SHA-256 = **大端**（RFC 3174 §4.c 的例子
+ *   `00000000 00000028`）→ 三个算法共用一套填充时**必须分别传**，写死一种 = 三个全错。
+ */
+
+/** 哈希族错误码 / UUID 族错误码 / 进制族错误码（**跨端一致的字符串**）。 */
+const E_HASH_ALG = "E_HASH_ALG";
+const E_UUID = "E_UUID";
+const E_RADIX = "E_RADIX";
+
+/** 支持的哈希算法（**顺序即界面展示顺序**）。 */
+const DEV_HASH_ALGS = ["md5", "sha1", "sha256"];
+/** 支持的进制（**顺序 = 界面展示顺序**）。 */
+const DEV_RADIX_BASES = [2, 8, 10, 16, 32, 36];
+/** 十六进制数字表（**小写** —— 与 RFC 1321 附录 A.5 的向量写法一致）。 */
+const HEX_LOWER = "0123456789abcdef";
+/** 大于 10 的进制用字母表示（**大写** —— 经典数位写法，如 `0xFF`）。 */
+const RADIX_ALPHABET = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+/** 输入字符数上限（**防大数把界面卡住**）。 */
+const DEV_RADIX_MAX_INPUT = 512;
+/** 中间十进制数字数组的位数上限。 */
+const DEV_RADIX_MAX_DEC = 1024;
+/** 输出位数上限。 */
+const DEV_RADIX_MAX_OUT = 4096;
+
+/**
+ * MD5 的 T 表（RFC 1321 §3：`T[i] = floor(2^32 × |sin(i)|)`，i = 1..64，单位弧度）。
+ * ⚠️ **硬编码，不在运行时算 sin** —— 运行时 `Math.sin` 的舍入在不同 JS 引擎上未必逐位一致。
+ */
+const MD5_T = [
+  0xd76aa478, 0xe8c7b756, 0x242070db, 0xc1bdceee,
+  0xf57c0faf, 0x4787c62a, 0xa8304613, 0xfd469501,
+  0x698098d8, 0x8b44f7af, 0xffff5bb1, 0x895cd7be,
+  0x6b901122, 0xfd987193, 0xa679438e, 0x49b40821,
+  0xf61e2562, 0xc040b340, 0x265e5a51, 0xe9b6c7aa,
+  0xd62f105d, 0x02441453, 0xd8a1e681, 0xe7d3fbc8,
+  0x21e1cde6, 0xc33707d6, 0xf4d50d87, 0x455a14ed,
+  0xa9e3e905, 0xfcefa3f8, 0x676f02d9, 0x8d2a4c8a,
+  0xfffa3942, 0x8771f681, 0x6d9d6122, 0xfde5380c,
+  0xa4beea44, 0x4bdecfa9, 0xf6bb4b60, 0xbebfbc70,
+  0x289b7ec6, 0xeaa127fa, 0xd4ef3085, 0x04881d05,
+  0xd9d4d039, 0xe6db99e5, 0x1fa27cf8, 0xc4ac5665,
+  0xf4292244, 0x432aff97, 0xab9423a7, 0xfc93a039,
+  0x655b59c3, 0x8f0ccc92, 0xffeff47d, 0x85845dd1,
+  0x6fa87e4f, 0xfe2ce6e0, 0xa3014314, 0x4e0811a1,
+  0xf7537e82, 0xbd3af235, 0x2ad7d2bb, 0xeb86d391
+];
+
+/** MD5 每步的循环左移位数（RFC 1321 §3）。 */
+const MD5_S = [
+  7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22,
+  5, 9, 14, 20, 5, 9, 14, 20, 5, 9, 14, 20, 5, 9, 14, 20,
+  4, 11, 16, 23, 4, 11, 16, 23, 4, 11, 16, 23, 4, 11, 16, 23,
+  6, 10, 15, 21, 6, 10, 15, 21, 6, 10, 15, 21, 6, 10, 15, 21
+];
+
+/** SHA-256 的 64 个 K 常数（RFC 6234 §6.1）。 */
+const SHA256_K = [
+  0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5,
+  0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+  0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3,
+  0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+  0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc,
+  0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+  0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7,
+  0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+  0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13,
+  0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+  0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3,
+  0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+  0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5,
+  0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+  0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208,
+  0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2
+];
+
+/** 32 位循环左移。 */
+function devRotl32(x, n){ return (((x << n) | (x >>> (32 - n))) >>> 0); }
+/** 32 位循环右移。 */
+function devRotr32(x, n){ return (((x >>> n) | (x << (32 - n))) >>> 0); }
+
+/** 字节数组 → 小写十六进制。 */
+function devBytesToHex(bytes){
+  let s = "";
+  for (let i = 0; i < bytes.length; i++){
+    const b = bytes[i] & 255;
+    s += HEX_LOWER.charAt(b >> 4) + HEX_LOWER.charAt(b & 15);
+  }
+  return s;
+}
+
+/** 32 位字数组 → 字节数组（**小端**，MD5 用）。 */
+function devWordsToBytesLE(words){
+  const out = [];
+  for (let i = 0; i < words.length; i++){
+    const w = words[i] >>> 0;
+    out.push(w & 255, (w >>> 8) & 255, (w >>> 16) & 255, (w >>> 24) & 255);
+  }
+  return out;
+}
+
+/** 32 位字数组 → 字节数组（**大端**，SHA-1 / SHA-256 用）。 */
+function devWordsToBytesBE(words){
+  const out = [];
+  for (let i = 0; i < words.length; i++){
+    const w = words[i] >>> 0;
+    out.push((w >>> 24) & 255, (w >>> 16) & 255, (w >>> 8) & 255, w & 255);
+  }
+  return out;
+}
+
+/**
+ * Merkle–Damgård 填充：`0x80` + 若干 `0x00`（补到 **56 mod 64**）+ **64 位原长**。
+ * @param {number[]} bytes 原始字节
+ * @param {boolean} bigEndianLen **长度字段是否大端**（MD5 = 小端；SHA-1 / SHA-256 = 大端）
+ */
+function devHashPad(bytes, bigEndianLen){
+  const len = bytes.length;
+  const lo = (len << 3) >>> 0;
+  const hi = Math.floor(len / 536870912) >>> 0;
+  const zeros = (56 - ((len + 1) % 64) + 64) % 64;
+  const out = bytes.slice();
+  out.push(0x80);
+  for (let i = 0; i < zeros; i++) out.push(0);
+  if (bigEndianLen){
+    out.push((hi >>> 24) & 255, (hi >>> 16) & 255, (hi >>> 8) & 255, hi & 255);
+    out.push((lo >>> 24) & 255, (lo >>> 16) & 255, (lo >>> 8) & 255, lo & 255);
+  } else {
+    out.push(lo & 255, (lo >>> 8) & 255, (lo >>> 16) & 255, (lo >>> 24) & 255);
+    out.push(hi & 255, (hi >>> 8) & 255, (hi >>> 16) & 255, (hi >>> 24) & 255);
+  }
+  return out;
+}
+
+/** MD5（RFC 1321 §3）→ 16 字节。 */
+function devMd5Bytes(input){
+  const msg = devHashPad(input, false);
+  let a0 = 0x67452301, b0 = 0xefcdab89, c0 = 0x98badcfe, d0 = 0x10325476;
+  for (let off = 0; off < msg.length; off += 64){
+    const M = [];
+    for (let i = 0; i < 16; i++){
+      const j = off + i * 4;
+      M.push((msg[j] | (msg[j + 1] << 8) | (msg[j + 2] << 16) | (msg[j + 3] << 24)) >>> 0);
+    }
+    let A = a0, B = b0, C = c0, D = d0;
+    for (let i = 0; i < 64; i++){
+      let F, g;
+      if (i < 16){ F = (B & C) | (~B & D); g = i; }
+      else if (i < 32){ F = (D & B) | (~D & C); g = (5 * i + 1) % 16; }
+      else if (i < 48){ F = B ^ C ^ D; g = (3 * i + 5) % 16; }
+      else { F = C ^ (B | ~D); g = (7 * i) % 16; }
+      const t = (F + A + MD5_T[i] + M[g]) >>> 0;
+      A = D; D = C; C = B;
+      B = (B + devRotl32(t, MD5_S[i])) >>> 0;
+    }
+    a0 = (a0 + A) >>> 0; b0 = (b0 + B) >>> 0; c0 = (c0 + C) >>> 0; d0 = (d0 + D) >>> 0;
+  }
+  return devWordsToBytesLE([a0, b0, c0, d0]);
+}
+
+/** SHA-1（RFC 3174 §6.1）→ 20 字节。 */
+function devSha1Bytes(input){
+  const msg = devHashPad(input, true);
+  let h0 = 0x67452301, h1 = 0xefcdab89, h2 = 0x98badcfe, h3 = 0x10325476, h4 = 0xc3d2e1f0;
+  for (let off = 0; off < msg.length; off += 64){
+    const W = [];
+    for (let i = 0; i < 16; i++){
+      const j = off + i * 4;
+      W.push(((msg[j] << 24) | (msg[j + 1] << 16) | (msg[j + 2] << 8) | msg[j + 3]) >>> 0);
+    }
+    for (let i = 16; i < 80; i++){
+      W.push(devRotl32(W[i - 3] ^ W[i - 8] ^ W[i - 14] ^ W[i - 16], 1));
+    }
+    let a = h0, b = h1, c = h2, d = h3, e = h4;
+    for (let i = 0; i < 80; i++){
+      let f, k;
+      if (i < 20){ f = (b & c) | (~b & d); k = 0x5a827999; }
+      else if (i < 40){ f = b ^ c ^ d; k = 0x6ed9eba1; }
+      else if (i < 60){ f = (b & c) | (b & d) | (c & d); k = 0x8f1bbcdc; }
+      else { f = b ^ c ^ d; k = 0xca62c1d6; }
+      const t = (devRotl32(a, 5) + f + e + k + W[i]) >>> 0;
+      e = d; d = c; c = devRotl32(b, 30); b = a; a = t;
+    }
+    h0 = (h0 + a) >>> 0; h1 = (h1 + b) >>> 0; h2 = (h2 + c) >>> 0;
+    h3 = (h3 + d) >>> 0; h4 = (h4 + e) >>> 0;
+  }
+  return devWordsToBytesBE([h0, h1, h2, h3, h4]);
+}
+
+/** SHA-256（RFC 6234 §6.2）→ 32 字节。 */
+function devSha256Bytes(input){
+  const msg = devHashPad(input, true);
+  let H = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a,
+           0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19];
+  for (let off = 0; off < msg.length; off += 64){
+    const W = [];
+    for (let i = 0; i < 16; i++){
+      const j = off + i * 4;
+      W.push(((msg[j] << 24) | (msg[j + 1] << 16) | (msg[j + 2] << 8) | msg[j + 3]) >>> 0);
+    }
+    for (let i = 16; i < 64; i++){
+      const x = W[i - 15], y = W[i - 2];
+      const s0 = (devRotr32(x, 7) ^ devRotr32(x, 18) ^ (x >>> 3)) >>> 0;
+      const s1 = (devRotr32(y, 17) ^ devRotr32(y, 19) ^ (y >>> 10)) >>> 0;
+      W.push((s1 + W[i - 7] + s0 + W[i - 16]) >>> 0);
+    }
+    let a = H[0], b = H[1], c = H[2], d = H[3], e = H[4], f = H[5], g = H[6], h = H[7];
+    for (let i = 0; i < 64; i++){
+      const S1 = (devRotr32(e, 6) ^ devRotr32(e, 11) ^ devRotr32(e, 25)) >>> 0;
+      const ch = ((e & f) ^ (~e & g)) >>> 0;
+      const t1 = (h + S1 + ch + SHA256_K[i] + W[i]) >>> 0;
+      const S0 = (devRotr32(a, 2) ^ devRotr32(a, 13) ^ devRotr32(a, 22)) >>> 0;
+      const mj = ((a & b) ^ (a & c) ^ (b & c)) >>> 0;
+      const t2 = (S0 + mj) >>> 0;
+      h = g; g = f; f = e; e = (d + t1) >>> 0; d = c; c = b; b = a; a = (t1 + t2) >>> 0;
+    }
+    H = [(H[0] + a) >>> 0, (H[1] + b) >>> 0, (H[2] + c) >>> 0, (H[3] + d) >>> 0,
+         (H[4] + e) >>> 0, (H[5] + f) >>> 0, (H[6] + g) >>> 0, (H[7] + h) >>> 0];
+  }
+  return devWordsToBytesBE(H);
+}
+
+/**
+ * 哈希：文本 → 摘要（**HEX 小写**）。
+ * @param {string} text 输入（按 **UTF-8** 取字节）
+ * @param {string} alg `"md5"` / `"sha1"` / `"sha256"`
+ * @returns {{ok:boolean, alg:string, hex:string, bytes:number, digest:?number[], err?:string}}
+ */
+function devHash(text, alg){
+  const a = String(alg == null ? "" : alg).toLowerCase();
+  if (DEV_HASH_ALGS.indexOf(a) < 0) return { ok:false, err:E_HASH_ALG, alg:a, hex:"", bytes:0 };
+  const bytes = devUtf8Bytes(text == null ? "" : text);
+  let digest;
+  if (a === "md5") digest = devMd5Bytes(bytes);
+  else if (a === "sha1") digest = devSha1Bytes(bytes);
+  else digest = devSha256Bytes(bytes);
+  return { ok:true, alg:a, hex:devBytesToHex(digest), bytes:bytes.length, digest:digest };
+}
+
+/**
+ * 三个算法一次算完（页面一次调用 → 三行结果）。
+ * ⚠️ **不会失败**：任何文本都能算（空串也有摘要）→ 返回值里没有 `ok`。
+ */
+function devHashAll(text){
+  const bytes = devUtf8Bytes(text == null ? "" : text);
+  return {
+    bytes: bytes.length,
+    md5: devBytesToHex(devMd5Bytes(bytes)),
+    sha1: devBytesToHex(devSha1Bytes(bytes)),
+    sha256: devBytesToHex(devSha256Bytes(bytes))
+  };
+}
+
+/**
+ * UUID v4：16 字节随机 → `8-4-4-4-12`（RFC 9562 §5.4）。
+ * ⚠️ **版本位与变体位由本函数钉死**（第 7 字节高 4 位 = 4；第 9 字节高 2 位 = `10`）。
+ * @param {number[]} bytes **恰好 16 个** 0~255 的整数
+ * @returns {{ok:boolean, uuid:string, version:number, variant:string, err?:string}}
+ */
+function devUuidV4(bytes){
+  if (!Array.isArray(bytes) || bytes.length !== 16) return { ok:false, err:E_UUID, uuid:"" };
+  const b = [];
+  for (let i = 0; i < 16; i++){
+    const v = bytes[i];
+    if (typeof v !== "number" || !isFinite(v) || Math.floor(v) !== v || v < 0 || v > 255){
+      return { ok:false, err:E_UUID, uuid:"" };
+    }
+    b.push(v);
+  }
+  b[6] = (b[6] & 0x0f) | 0x40;
+  b[8] = (b[8] & 0x3f) | 0x80;
+  const hex = devBytesToHex(b);
+  return {
+    ok:true,
+    uuid: hex.slice(0, 8) + "-" + hex.slice(8, 12) + "-" + hex.slice(12, 16) +
+          "-" + hex.slice(16, 20) + "-" + hex.slice(20, 32),
+    version: 4,
+    variant: "10"
+  };
+}
+
+/**
+ * 校验一个字符串**结构上**是不是 UUID v4（格式 + 版本位 + 变体位）。
+ * ⚠️ **判不了「值对不对」** —— UUID 的值是随机的 → 只能验结构。
+ */
+function devUuidIsV4(str){
+  const t = String(str == null ? "" : str).trim().toLowerCase();
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(t)) return false;
+  if (t.charAt(14) !== "4") return false;
+  if ("89ab".indexOf(t.charAt(19)) < 0) return false;
+  return true;
+}
+
+/** 一个字符在给定进制下的数值；非法 → -1。 */
+function devRadixDigitValue(ch, base){
+  const c = String(ch == null ? "" : ch);
+  let v = -1;
+  if (c >= "0" && c <= "9") v = c.charCodeAt(0) - 48;
+  else if (c >= "A" && c <= "Z") v = c.charCodeAt(0) - 55;
+  else if (c >= "a" && c <= "z") v = c.charCodeAt(0) - 87;
+  return (v >= 0 && v < base) ? v : -1;
+}
+
+/**
+ * 十进制数字数组（**低位在前**）去掉**高位**的 0。
+ * ⚠️ **数组是「低位在前」** → 高位的 0 在**数组末尾**，必须从末尾往前剪。
+ *   （剪反了 = 把**最低几位**剪掉 → 数值直接错，且小数值看不出错 → **最阴的一类假绿**。）
+ */
+function devDecTrim(d){
+  let n = d.length;
+  while (n > 1 && d[n - 1] === 0) n--;
+  return d.slice(0, n);
+}
+
+/** 十进制数字数组 × 小整数 `m`，再加 `a`。 */
+function devDecMulAdd(d, m, a){
+  const out = [];
+  let carry = a;
+  for (let i = 0; i < d.length; i++){
+    const v = d[i] * m + carry;
+    out.push(v % 10);
+    carry = Math.floor(v / 10);
+  }
+  while (carry > 0){ out.push(carry % 10); carry = Math.floor(carry / 10); }
+  return out;
+}
+
+/** 十进制数字数组 ÷ 小整数 `dv` → `{ q, r }`（`q` 仍是低位在前）。 */
+function devDecDivSmall(d, dv){
+  const out = [];
+  let rem = 0;
+  for (let i = d.length - 1; i >= 0; i--){
+    const cur = rem * 10 + d[i];
+    out.push(Math.floor(cur / dv));
+    rem = cur % dv;
+  }
+  out.reverse();
+  return { q:devDecTrim(out), r:rem };
+}
+
+/**
+ * 字符串（`base` 进制，可带正负号与 `0x` / `0b` / `0o` 前缀）→ `{ digits, neg }`；非法 → `null`。
+ * ⚠️ **只接受整数**：出现小数点、非法字符、或超过长度上限 → `null`（**不给近似值**）。
+ */
+function devRadixParse(str, base){
+  let s = String(str == null ? "" : str).replace(/\s/g, "");
+  if (!s) return null;
+  let neg = false;
+  if (s.charAt(0) === "-"){ neg = true; s = s.slice(1); }
+  else if (s.charAt(0) === "+"){ s = s.slice(1); }
+  const p2 = s.slice(0, 2);
+  if (base === 16 && (p2 === "0x" || p2 === "0X")) s = s.slice(2);
+  else if (base === 2 && (p2 === "0b" || p2 === "0B")) s = s.slice(2);
+  else if (base === 8 && (p2 === "0o" || p2 === "0O")) s = s.slice(2);
+  if (!s) return null;
+  if (s.length > DEV_RADIX_MAX_INPUT) return null;
+  let d = [0];
+  for (let i = 0; i < s.length; i++){
+    const v = devRadixDigitValue(s.charAt(i), base);
+    if (v < 0) return null;
+    d = devDecMulAdd(d, base, v);
+    if (d.length > DEV_RADIX_MAX_DEC) return null;
+  }
+  return { digits:devDecTrim(d), neg:neg };
+}
+
+/** 十进制数字数组 → `base` 进制字符串（**不含符号**）；位数超限 → `null`。 */
+function devRadixFormat(digits, base){
+  if (digits.length === 1 && digits[0] === 0) return "0";
+  const out = [];
+  let d = digits;
+  while (true){
+    const r = devDecDivSmall(d, base);
+    out.push(RADIX_ALPHABET.charAt(r.r));
+    d = r.q;
+    if (d.length === 1 && d[0] === 0) break;
+    if (out.length > DEV_RADIX_MAX_OUT) return null;
+  }
+  return out.reverse().join("");
+}
+
+/**
+ * 进制转换：字符串（`fromBase` 进制）→ **全部支持进制**的表示。
+ * ⚠️ **只做整数**；⚠️ **任意精度**（内部用**十进制数字数组**算，不经过 `Number`）。
+ * @returns {{ok:boolean, from:number, negative:boolean, digits:number, list:{base:number, idx:number, value:string}[], err?:string}}
+ */
+function devRadixConvert(text, fromBase){
+  const base = Number(fromBase);
+  if (DEV_RADIX_BASES.indexOf(base) < 0) return { ok:false, err:E_RADIX, list:[] };
+  const parsed = devRadixParse(text, base);
+  if (!parsed) return { ok:false, err:E_RADIX, list:[] };
+  const isZero = (parsed.digits.length === 1 && parsed.digits[0] === 0);
+  const list = [];
+  for (let i = 0; i < DEV_RADIX_BASES.length; i++){
+    const b = DEV_RADIX_BASES[i];
+    const s = devRadixFormat(parsed.digits, b);
+    if (s === null) return { ok:false, err:E_RADIX, list:[] };
+    list.push({ base:b, idx:i, value:(parsed.neg && !isZero) ? ("-" + s) : s });
+  }
+  return { ok:true, from:base, negative:parsed.neg, digits:parsed.digits.length, list:list };
+}
+
+/** 进制转换（只取一个目标进制）。 */
+function devRadixConvertTo(text, fromBase, toBase){
+  const r = devRadixConvert(text, fromBase);
+  if (!r.ok) return { ok:false, err:E_RADIX, value:"" };
+  const t = Number(toBase);
+  for (let i = 0; i < r.list.length; i++){
+    if (r.list[i].base === t) return { ok:true, value:r.list[i].value };
+  }
+  return { ok:false, err:E_RADIX, value:"" };
+}
+
+/* ==========================================================================
  * 10. 二维码生成（二期第五批 · r46）：文本 → 二维码矩阵（**只生成，不解码**）
  * ============================================================================
  * ⚠️ **只做生成，不做解码**（r46 的口径决策）：
@@ -3750,6 +4175,24 @@ return {
   DEV_JSON_ERR: DEV_JSON_ERR, DEV_B64_ERR: DEV_B64_ERR, DEV_B64_UTF8_ERR: DEV_B64_UTF8_ERR,
   DEV_URL_ERR: DEV_URL_ERR, DEV_TS_ERR: DEV_TS_ERR, DEV_CRON_ERR: DEV_CRON_ERR,
   DEV_COLOR_ERR: DEV_COLOR_ERR,
+  DEV_HASH_ALGS: DEV_HASH_ALGS,
+  DEV_HASH_ERR: E_HASH_ALG,
+  E_HASH_ALG: E_HASH_ALG,
+  E_UUID: E_UUID,
+  E_RADIX: E_RADIX,
+  devHash: devHash,
+  devHashAll: devHashAll,
+  devMd5Bytes: devMd5Bytes,
+  devSha1Bytes: devSha1Bytes,
+  devSha256Bytes: devSha256Bytes,
+  DEV_UUID_ERR: E_UUID,
+  devUuidV4: devUuidV4,
+  devUuidIsV4: devUuidIsV4,
+  DEV_RADIX_BASES: DEV_RADIX_BASES,
+  DEV_RADIX_ERR: E_RADIX,
+  DEV_RADIX_MAX_INPUT: DEV_RADIX_MAX_INPUT,
+  devRadixConvert: devRadixConvert,
+  devRadixConvertTo: devRadixConvertTo,
   devJsonPos: devJsonPos,
   devJsonLineCol: devJsonLineCol,
   devJsonFormat: devJsonFormat,

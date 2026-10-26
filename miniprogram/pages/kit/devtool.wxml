@@ -166,6 +166,81 @@
     </view>
   </block>
 
+  <!-- ============ 哈希（r50） ============ -->
+  <block wx:if="{{mode === 'hash'}}">
+    <view class="card">
+      <view class="label">{{L.devtool.hash.inputLabel}}</view>
+      <textarea class="area" value="{{hashText}}" bindinput="onHashText"
+                placeholder="{{L.devtool.hash.inputLabel}}" />
+      <view class="list">
+        <view class="kv">
+          <view class="k">{{L.devtool.hash.md5Label}}</view>
+          <view class="v mono">{{hashMd5}}</view>
+          <button class="btn-ghost" size="mini" data-text="{{hashMd5}}" bindtap="onCopy">{{L.devtool.copy}}</button>
+        </view>
+        <view class="kv">
+          <view class="k">{{L.devtool.hash.sha1Label}}</view>
+          <view class="v mono">{{hashSha1}}</view>
+          <button class="btn-ghost" size="mini" data-text="{{hashSha1}}" bindtap="onCopy">{{L.devtool.copy}}</button>
+        </view>
+        <view class="kv">
+          <view class="k">{{L.devtool.hash.sha256Label}}</view>
+          <view class="v mono">{{hashSha256}}</view>
+          <button class="btn-ghost" size="mini" data-text="{{hashSha256}}" bindtap="onCopy">{{L.devtool.copy}}</button>
+        </view>
+      </view>
+      <view class="res-k">{{hashBytesLabel}}</view>
+      <view class="hint">{{L.devtool.hash.note}}</view>
+    </view>
+  </block>
+
+  <!-- ============ UUID（r50） ============ -->
+  <block wx:if="{{mode === 'uuid'}}">
+    <view class="card">
+      <view class="row">
+        <view class="label">{{L.devtool.uuid.countLabel}}</view>
+        <picker class="pick" mode="selector" range="{{uuidCountNames}}" value="{{uuidCountIdx}}"
+                bindchange="onUuidCount">{{uuidCountNames[uuidCountIdx]}}</picker>
+      </view>
+      <view class="ops">
+        <button class="btn-ghost" size="mini" bindtap="onUuidGenerate">{{L.devtool.uuid.generateLabel}}</button>
+      </view>
+      <view wx:if="{{uuidErr}}" class="err"><view class="err-t">{{uuidErr}}</view></view>
+      <view wx:if="{{uuidList.length}}" class="list">
+        <view wx:for="{{uuidList}}" wx:key="*this" class="kv">
+          <view class="v mono">{{item}}</view>
+          <button class="btn-ghost" size="mini" data-text="{{item}}" bindtap="onCopy">{{L.devtool.uuid.copyLabel}}</button>
+        </view>
+      </view>
+      <!-- ⚠️ **随机源必须如实写明**：回落 Math.random 时界面要直说「那不是密码学强度」；
+           ⚠️ **还没生成过就不许先报源名**（`uuidSourceHint` 由页面算好 → 界面不许说谎） -->
+      <view class="hint">{{uuidSourceHint}}</view>
+      <view class="hint">{{L.devtool.uuid.note}}</view>
+    </view>
+  </block>
+
+  <!-- ============ 进制（r50） ============ -->
+  <block wx:if="{{mode === 'radix'}}">
+    <view class="card">
+      <view class="row">
+        <view class="label">{{L.devtool.radix.fromLabel}}</view>
+        <picker class="pick" mode="selector" range="{{radixBaseNames}}" value="{{radixFromIdx}}"
+                bindchange="onRadixFrom">{{radixBaseNames[radixFromIdx]}}</picker>
+      </view>
+      <input class="input" value="{{radixText}}" bindinput="onRadixText"
+             placeholder="{{L.devtool.radix.inputLabel}}" />
+      <view wx:if="{{radixErr}}" class="err"><view class="err-t">{{radixErr}}</view></view>
+      <view wx:if="{{radixOut.length}}" class="list">
+        <view wx:for="{{radixOut}}" wx:key="base" class="kv">
+          <view class="k">{{L.devtool.radix.bases[item.idx]}}</view>
+          <view class="v mono">{{item.value}}</view>
+        </view>
+      </view>
+      <view class="res-k">{{radixDigitsLabel}}</view>
+      <view class="hint">{{L.devtool.radix.note}}</view>
+    </view>
+  </block>
+
   <!-- ============ 时区（**时间页与 Cron 页共用**） ============ -->
   <!-- ⚠️ **时区偏移必须显式且可见**（DoD 111③ / F09-B8）——
        时间戳与「下次运行时间」都是**墙上时间** → 不显示用的偏移 = 用户拿别处的答案一对就对不上；

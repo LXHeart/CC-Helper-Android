@@ -4416,6 +4416,187 @@ const MUTATIONS = [
     // ⚠️ **归属核对**：自检 DoD 115② + 第四闸 DoD 115② → 那两条会红
     from: "const MAX_PICK_CANDIDATES = 20;",
     to:   "const MAX_PICK_CANDIDATES = 30;                        // 变异：上限漂了"
+  },
+  /* ========================================================================
+   * r50 · 二期第九批（开发者工具族扩容：哈希族 / UUID v4 / 进制转换）
+   * ⚠️ **每条变异都必须有「专属断言」守着**（否则没人验证过它能红）——
+   *   本批的断言来自三处：① 自检 DoD 116（常数表独立推导 + RFC 向量 + Node crypto / BigInt 裁判）
+   *   ② 第四闸 DoD 116（页面必须走 L1 / WXML 必须接上 / i18n 必须齐全 / 边界必须如实）
+   *   ③ `miniprogram/tests/{hash,uuid,radix}.test.js`（RFC 向量 + 独立裁判 + 边界）
+   * ======================================================================== */
+  {
+    id: "M541",
+    desc: "MD5 的 T 表**抄错一个常量**（T[0]）→ MD5 对任何输入都错（**RFC 向量与 Node crypto 立刻抓到**）",
+    file: "miniprogram/utils/kit.js",
+    // ⚠️ **归属核对**：自检 DoD 116①（T 表必须逐项等于 floor(2³²×|sin(i+1)|)）+ 第四闸 DoD 116⑤ + RFC 向量 → 会红
+    // ⚠️ **为什么这条重要**：MD5 的 T 表**没有抄错的机会** —— RFC 1321 §3 给的是**定义**
+    //   （T[i] = floor(2³²×|sin i|)）→ 断言可以**现场推导**出来逐项比 → 抄错一个字当场被抓。
+    from: "  0xd76aa478, 0xe8c7b756, 0x242070db, 0xc1bdceee,",
+    to:   "  0xd76aa479, 0xe8c7b756, 0x242070db, 0xc1bdceee,        // 变异：T 表抄错一个字"
+  },
+  {
+    id: "M542",
+    desc: "SHA-256 的 K 表**抄错一个常量**（K[0]）→ SHA-256 对任何输入都错",
+    file: "miniprogram/utils/kit.js",
+    // ⚠️ **归属核对**：自检 DoD 116①（K 表必须逐项等于「第 n 个质数立方根的分数部分 ×2³²」）+ 第四闸 DoD 116⑤ + RFC 向量 → 会红
+    from: "  0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5,",
+    to:   "  0x428a2f99, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5,        // 变异：K 表抄错一个字"
+  },
+  {
+    id: "M543",
+    desc: "MD5 第二轮的轮函数写错（`~D` 写成 `D`）→ MD5 错（**只有 RFC 向量 / Node crypto 能抓**）",
+    file: "miniprogram/utils/kit.js",
+    // ⚠️ **归属核对**：RFC MD5 向量 + Node crypto 对拍 → 会红
+    from: "      else if (i < 32){ F = (D & B) | (~D & C); g = (5 * i + 1) % 16; }",
+    to:   "      else if (i < 32){ F = (D & B) | (D & C);  g = (5 * i + 1) % 16; }   // 变异：轮函数写错"
+  },
+  {
+    id: "M544",
+    desc: "SHA-1 的 K 常数写错（0x5A827999 → 0x5A827998）→ SHA-1 错",
+    file: "miniprogram/utils/kit.js",
+    // ⚠️ **归属核对**：RFC SHA-1 向量 + Node crypto 对拍 → 会红
+    from: "      if (i < 20){ f = (b & c) | (~b & d); k = 0x5a827999; }",
+    to:   "      if (i < 20){ f = (b & c) | (~b & d); k = 0x5a827998; }   // 变异：K 常数写错"
+  },
+  {
+    id: "M545",
+    desc: "SHA-256 的 CH 函数写错（`~e & g` 写成 `e & g`）→ SHA-256 错",
+    file: "miniprogram/utils/kit.js",
+    // ⚠️ **归属核对**：RFC SHA-256 向量 + Node crypto 对拍 → 会红
+    from: "      const ch = ((e & f) ^ (~e & g)) >>> 0;",
+    to:   "      const ch = ((e & f) ^ (e & g)) >>> 0;             // 变异：CH 函数写错"
+  },
+  {
+    id: "M546",
+    desc: "填充里的**长度字段字节序写反**（MD5 应小端 / SHA 应大端）→ MD5 全错",
+    file: "miniprogram/utils/kit.js",
+    // ⚠️ **归属核对**：RFC MD5 向量 + Node crypto 对拍 → 会红
+    // ⚠️ **这条专打「三个算法共用一套填充」的坑**：长度字节序 MD5=小端、**SHA-1/SHA-256=大端**
+    //   （RFC 3174 §4.c 的例子 `00000000 00000028`）→ 写死成一种 = 三个里错两个。
+    from: "    out.push(lo & 255, (lo >>> 8) & 255, (lo >>> 16) & 255, (lo >>> 24) & 255);",
+    to:   "    out.push((lo >>> 24) & 255, (lo >>> 16) & 255, (lo >>> 8) & 255, lo & 255);  // 变异：长度字节序写反"
+  },
+  {
+    id: "M547",
+    desc: "UUID 的**版本位**写成 5（`0x40` → `0x50`）→ 生成的不是 v4（结构校验立刻抓到）",
+    file: "miniprogram/utils/kit.js",
+    // ⚠️ **归属核对**：第四闸 DoD 116⑥（版本位 / 变体位必须被钉死）+ `uuid.test.js` → 会红
+    from: "  b[6] = (b[6] & 0x0f) | 0x40;      // version = 4",
+    to:   "  b[6] = (b[6] & 0x0f) | 0x50;      // 变异：版本位写成 5"
+  },
+  {
+    id: "M548",
+    desc: "UUID 的**变体位**不钉死（`0x80` → `0x00`）→ 变体位不是 10xx（结构校验立刻抓到）",
+    file: "miniprogram/utils/kit.js",
+    // ⚠️ **归属核对**：第四闸 DoD 116⑥ + `uuid.test.js` → 会红
+    from: "  b[8] = (b[8] & 0x3f) | 0x80;      // variant = 10xx（RFC 4122 §4.1.1）",
+    to:   "  b[8] = (b[8] & 0x3f) | 0x00;      // 变异：变体位不钉死"
+  },
+  {
+    id: "M549",
+    desc: "十进制数组的**去零剪错方向**（低位优先数组却从低位往前剪）→ 数值静默错（**r50 实测真缺陷的复现**）",
+    file: "miniprogram/utils/kit.js",
+    // ⚠️ **归属核对**：第四闸 DoD 116④（BigInt 裁判 500 组往返）+ `radix.test.js`（2000 组）→ 会红
+    // ⚠️ **这条是本轮抓到的那条真缺陷**：初版 `devDecTrim` 剪的是**数组开头**（= 最低几位）→
+    //   数值直接错，而**小数值完全看不出错** → 最阴的一类假绿。
+    from: "  while (n > 1 && d[n - 1] === 0) n--;",
+    to:   "  while (n > 1 && d[0] === 0) { d = d.slice(1); n--; }    // 变异：剪错方向（剪掉最低几位）"
+  },
+  {
+    id: "M550",
+    desc: "十进制乘加的**进位没跟着乘**（`d[i]*m + carry` → `d[i] + carry`）→ 进制换算全错",
+    file: "miniprogram/utils/kit.js",
+    // ⚠️ **归属核对**：第四闸 DoD 116④（BigInt 裁判）+ `radix.test.js` → 会红
+    from: "    const v = d[i] * m + carry;",
+    to:   "    const v = d[i] + carry;                              // 变异：进位没跟着乘"
+  },
+  {
+    id: "M551",
+    desc: "进制解析**不剥离 0x / 0b / 0o 前缀** → `0xFF` 认不出来（用户最常见的输入）",
+    file: "miniprogram/utils/kit.js",
+    // ⚠️ **归属核对**：第四闸 DoD 116④ + `radix.test.js`（"0xFF" → 255）→ 会红
+    from: "  if (base === 16 && (p2 === \"0x\" || p2 === \"0X\")) s = s.slice(2);",
+    to:   "  if (false) s = s.slice(2);                             // 变异：不剥前缀"
+  },
+  {
+    id: "M552",
+    desc: "进制的**非法数位当成 0**（而不是报错）→ `12.5` 被悄悄当成 `1205`（界面说谎）",
+    file: "miniprogram/utils/kit.js",
+    // ⚠️ **归属核对**：第四闸 DoD 116⑦（边界必须如实）+ `radix.test.js` → 会红
+    from: "  return (v >= 0 && v < base) ? v : -1;",
+    to:   "  return (v >= 0 && v < base) ? v : 0;                   // 变异：非法数位当 0"
+  },
+  {
+    id: "M553",
+    desc: "进制的**输入长度上限形同虚设**（上限 + 1000）→ 超长输入不再报错（会卡住界面）",
+    file: "miniprogram/utils/kit.js",
+    // ⚠️ **归属核对**：第四闸 DoD 116⑦（>512 字符必须报 E_RADIX）+ `radix.test.js` → 会红
+    from: "  if (s.length > DEV_RADIX_MAX_INPUT) return null;",
+    to:   "  if (s.length > DEV_RADIX_MAX_INPUT + 1000) return null;   // 变异：上限放宽"
+  },
+  {
+    id: "M554",
+    desc: "开发者工具页的哈希**不走 L1**（自己摆个空结果）→ 页面与真机两套真相",
+    file: "miniprogram/pages/kit/devtool.js",
+    // ⚠️ **归属核对**：自检 DoD 116④ + 第四闸 DoD 116⑧（页面必须走 L1）→ 会红
+    from: "    const r = kit.devHashAll(this.data.hashText);",
+    to:   "    const r = { md5:\"\", sha1:\"\", sha256:\"\", bytes:0 };   // 变异：不走 L1"
+  },
+  {
+    id: "M555",
+    desc: "开发者工具页的 UUID **不走 L1**（自己返回固定串）→ 版本位 / 变体位不再被钉死",
+    file: "miniprogram/pages/kit/devtool.js",
+    // ⚠️ **归属核对**：自检 DoD 116④ + 第四闸 DoD 116⑧ → 会红
+    //   ⚠️ **r50 首跑时这条「漏网」了** → 查出来是**判据太粗**：
+    //   「页面上出现过 kit.devUuidV4」在**只改 apply() 那条路径**时照样成立
+    //   （uuidFallback 里对 L1 的调用还在）→ **一条活着的假绿**。
+    //   → 已补两条判据：**禁止任何 UUID 字面量** + **逐条生成路径都要走 L1**。
+    from: "        const r = kit.devUuidV4(Array.prototype.slice.call(bytes, i * 16, i * 16 + 16));",
+    to:   "        const r = { ok:true, uuid:\"00000000-0000-4000-8000-000000000000\" };   // 变异：不走 L1"
+  },
+  {
+    id: "M556",
+    desc: "i18n 的**进制口径说明被清空** → 界面不再告诉用户「只做整数 / 超过 2^53 也一位不差」",
+    file: "miniprogram/i18n/index.js",
+    // ⚠️ **归属核对**：自检 DoD 116② + 第四闸 DoD 116⑨（三条口径必须写在文案里）→ 会红
+    from: "        note: \"只做整数；超过 2^53 也一位不差（内部按十进制字符串算，不走 Number）。字母一律大写。\"",
+    to:   "        note: \"\""
+  },
+  {
+    id: "M557",
+    desc: "WXML **删掉哈希这个子模式** → 目录里点「哈希校验」进的是半残页面",
+    file: "miniprogram/pages/kit/devtool.wxml",
+    // ⚠️ **归属核对**：第四闸 DoD 116⑧（WXML 必须真的有 hash 这个子模式）→ 会红
+    from: "  <block wx:if=\"{{mode === 'hash'}}\">",
+    to:   "  <block wx:if=\"{{mode === 'hashx'}}\">"
+  },
+  {
+    id: "M558",
+    desc: "**删掉 renderUuid 的定义**（只留 render() 里的调用）→ 切到 UUID 子模式就抛 TypeError",
+    file: "miniprogram/pages/kit/devtool.js",
+    // ⚠️ **归属核对**：第四闸 DoD 116⑫②（每个 mode 必须有**真实存在**的方法）→ 会红
+    //   ⚠️ **这条变异就是 r50 的真缺陷原样**（L2 C13 实测：切到 UUID 子模式 → TypeError）
+    from: "  renderUuid(){\n    this.setData({\n      uuidSourceHint: this.uuidSourceText(this.data.uuidRan, this.data.uuidWeak)\n    });\n  },\n",
+    to:   "  /* 变异：renderUuid 的定义被删掉了 —— 只剩 render() 里的调用 */\n"
+  },
+  {
+    id: "M559",
+    desc: "renderUuid 里顺手生成一批 UUID → 切一下 tab 就凭空产出随机值",
+    file: "miniprogram/pages/kit/devtool.js",
+    // ⚠️ **归属核对**：第四闸 DoD 116⑫③（切到 UUID 子模式不得自动生成）→ 会红
+    from: "  renderUuid(){\n    this.setData({",
+    to:   "  renderUuid(){\n    this.onUuidGenerate();\n    this.setData({"
+  },
+  {
+    id: "M560",
+    desc: "**uuidFallback 这条生成路径**不走 L1（改成调一个本地函数）→ 弱随机源那一路**版本位/变体位不再被钉死**",
+    file: "miniprogram/pages/kit/devtool.js",
+    // ⚠️ **归属核对**：第四闸 DoD 116⑧「**每条生成路径都要走 L1**」→ 会红
+    //   ⚠️ **这条是 M555 的「专属补充」**：M555 顺手带了一个 UUID 字面量 →
+    //   「禁止 UUID 字面量」那条判据就能抓到它；
+    //   本条**故意不带字面量** → **只有「逐条路径」那条判据能红** → 证明它自己有区分力。
+    from: "      const r = kit.devUuidV4(bytes.slice(i * 16, i * 16 + 16));",
+    to:   "      const r = makeUuidLocally(bytes.slice(i * 16, i * 16 + 16));   // 变异：不走 L1"
   }
 ];
 

@@ -4587,6 +4587,22 @@ function stripComments(src){
   }
   return out;
 }
+/**
+ * 取出「方法简写」形式的函数体（`onXxx(e){ … }`）—— 页面层用的是这种写法，不是 `function name`。
+ * ⚠️ **为什么要它**：只判「文件里出现过 `kit.xxx(`」**太粗** ——
+ *   同一个函数有**多条**生成路径时，只改其中一条 → 粗判据照样成立 → **一条活着的假绿**
+ *   （r50 的变异闸实测：M555 就这么漏网了）→ 必须**逐条方法**取体来判。
+ */
+function methodBodyOf(src, name){
+  const m = new RegExp("(^|\\n)[ \\t]*" + name + "\\s*\\([^)]*\\)\\s*\\{").exec(src);
+  if (!m) return "";
+  let depth = 0, started = false;
+  for (let k = m.index + m[0].length - 1; k < src.length; k++){
+    if (src[k] === "{"){ depth++; started = true; }
+    else if (src[k] === "}"){ depth--; if (started && depth === 0) return src.slice(m.index + m[0].length - 1, k + 1); }
+  }
+  return "";
+}
 /** 定义名（function 声明 / let-var-const 声明） */
 function definedNames(src){
   const s = new Set();
@@ -7138,8 +7154,8 @@ check("r39 · 百宝箱【DoD 107】：目录项 ≠ 工具注册表、不可设
   const toolIds39 = core39.TOOLS.map(function(t){ return t.id; });
   assert(toolIds39.indexOf("kit") < 0,
     "百宝箱不得进 core.TOOLS（A2 钉死 core.js 是 prototype/core.js 的逐字节副本）；实得：" + toolIds39.join(","));
-  assert(kit39.KIT_ITEMS.length === 23,
-    "目录项应为 23 个（v1.0 的 10 个 + 二期第一批 2 个，见 DoD 108 + 二期第二批 2 个，见 DoD 109 + 二期第三批 1 个，见 DoD 110 + 二期第四批 6 个，见 DoD 111 + 二期第六批 1 个，见 DoD 113 + 二期第七批 1 个，见 DoD 114），实得 " + kit39.KIT_ITEMS.length);
+  assert(kit39.KIT_ITEMS.length === 26,
+    "目录项应为 26 个（v1.0 的 10 个 + 二期第一批 2 个，见 DoD 108 + 二期第二批 2 个，见 DoD 109 + 二期第三批 1 个，见 DoD 110 + 二期第四批 6 个，见 DoD 111 + 二期第六批 1 个，见 DoD 113 + 二期第七批 1 个，见 DoD 114 + 二期第九批 3 个，见 DoD 116），实得 " + kit39.KIT_ITEMS.length);
 
   // ② 不可设为默认（DoD 107③）
   assert(kit39.TOOL.defaultable === false,
@@ -7440,8 +7456,8 @@ check("r42 · 二期第二批【DoD 109】（证件照族）：cover 不拉伸 /
       "目录项「" + it42.id + "」不得进 core.TOOLS（会多出一张点了没反应的死卡片）");
   }
   // ⑫ **目录项数量**（v1.0 的 10 + 二期第一批 2 + 二期第二批 2 + 二期第三批 1 = 15）
-  assert(kit42.KIT_ITEMS.length === 23,
-    "百宝箱目录应为 23 项（v1.0 的 10 + 二期第一批 2 + 二期第二批 2 + 二期第三批 1 + 二期第四批 6 + 二期第六批 1 + 二期第七批 1），实得 " + kit42.KIT_ITEMS.length);
+  assert(kit42.KIT_ITEMS.length === 26,
+    "百宝箱目录应为 26 项（v1.0 的 10 + 二期第一批 2 + 二期第二批 2 + 二期第三批 1 + 二期第四批 6 + 二期第六批 1 + 二期第七批 1 + 二期第九批 3），实得 " + kit42.KIT_ITEMS.length);
 });
 
 /* ============================================================================
@@ -7543,8 +7559,8 @@ check("r43 · 二期第三批【DoD 110】（拼豆图纸）：色号真实 / �
   const it43 = kit43.findItem("beads");
   assert(it43 && it43.route === "beads" && it43.mode === "pattern" && it43.status === "live",
     "目录项「beads」必须存在且 route=beads / mode=pattern / status=live，实得 " + JSON.stringify(it43));
-  assert(kit43.KIT_ITEMS.length === 23,
-    "百宝箱目录应为 23 项（v1.0 的 10 + 二期第一批 2 + 二期第二批 2 + 二期第三批 1 + 二期第四批 6 + 二期第六批 1 + 二期第七批 1），实得 " + kit43.KIT_ITEMS.length);
+  assert(kit43.KIT_ITEMS.length === 26,
+    "百宝箱目录应为 26 项（v1.0 的 10 + 二期第一批 2 + 二期第二批 2 + 二期第三批 1 + 二期第四批 6 + 二期第六批 1 + 二期第七批 1 + 二期第九批 3），实得 " + kit43.KIT_ITEMS.length);
   const ids43 = core43.TOOLS.map(function(t43){ return t43.id; });
   assert(ids43.indexOf("beads") < 0,
     "目录项「beads」不得进 core.TOOLS（会多出一张点了没反应的死卡片；DoD 107①）");
@@ -8441,6 +8457,197 @@ check("r49 · 二期第八批【DoD 115】（选择困难做实）：必换得�
   const protoHtml49 = fs.readFileSync(path.join(R27_ROOT, "docs", "requirements", "kit", "prototypes", "prototype.html"), "utf8");
   assert(protoHtml49.indexOf('data-act="repick"') >= 0 && protoHtml49.indexOf('data-act="randseed"') >= 0,
     "原型页面必须接上「换一个」与「随机种子」");
+});
+
+check("r50 · 二期第九批【DoD 116】（开发者工具族扩容）：参照物是一手标准文本 / 与独立裁判对拍 / 口径写明 / 边界如实", () => {
+  const kit50 = require(path.join(R27_ROOT, "miniprogram", "utils", "kit.js"));
+  const i18n50 = require(path.join(R27_ROOT, "miniprogram", "i18n", "index.js"));
+  const devJs50 = fs.readFileSync(path.join(R27_ROOT, "miniprogram", "pages", "kit", "devtool.js"), "utf8");
+  const devWxml50 = fs.readFileSync(path.join(R27_ROOT, "miniprogram", "pages", "kit", "devtool.wxml"), "utf8");
+  const kitJs50 = fs.readFileSync(path.join(R27_ROOT, "miniprogram", "utils", "kit.js"), "utf8");
+  const L50 = i18n50.ns("kit");
+  const crypto50 = require("crypto");
+
+  // ① **参照物是一手标准文本** —— 且**常数表本身要能独立推导**（不靠「跑一遍看像不像」）
+  //   ⚠️ MD5 的 T 表 = floor(2^32 × |sin i|)（RFC 1321 §3）
+  {
+    const mT = kitJs50.match(/const MD5_T = \[([\s\S]*?)\];/);
+    assert(!!mT, "实现侧源码里应能找到 MD5_T 表");
+    const tT = mT[1].split(",").map(s => s.trim()).filter(Boolean).map(s => parseInt(s, 16));
+    assert(tT.length === 64, "MD5 T 表必须 64 项，实得 " + tT.length);
+    for (let i = 0; i < 64; i++){
+      const want = Math.floor(Math.abs(Math.sin(i + 1)) * 4294967296) >>> 0;
+      assert(tT[i] === want, "MD5_T[" + i + "] 必须等于 floor(2³²×|sin(i+1)|)（RFC 1321 §3），实得 0x" +
+        tT[i].toString(16) + " ≠ 0x" + want.toString(16));
+    }
+  }
+  //   ⚠️ SHA-256 的 K 表 = 前 64 个质数的立方根分数部分 × 2³²（RFC 6234 §6.1）
+  {
+    const isPrime = (n) => { if (n < 2) return false; for (let i = 2; i * i <= n; i++) if (n % i === 0) return false; return true; };
+    const primes = [];
+    for (let n = 2; primes.length < 64; n++) if (isPrime(n)) primes.push(n);
+    const mK = kitJs50.match(/const SHA256_K = \[([\s\S]*?)\];/);
+    assert(!!mK, "实现侧源码里应能找到 SHA256_K 表");
+    const tK = mK[1].split(",").map(s => s.trim()).filter(Boolean).map(s => parseInt(s, 16));
+    assert(tK.length === 64, "SHA-256 K 表必须 64 项，实得 " + tK.length);
+    for (let i = 0; i < 64; i++){
+      const c = Math.cbrt(primes[i]);
+      const want = Math.floor((c - Math.floor(c)) * 4294967296) >>> 0;
+      assert(tK[i] === want, "SHA256_K[" + i + "] 必须等于「第 " + (i + 1) + " 个质数立方根的分数部分 ×2³²」（RFC 6234 §6.1）");
+    }
+  }
+  //   RFC 一手向量（**逐字抄录**）+ **Node crypto 独立裁判**
+  {
+    const V = [
+      ["", "d41d8cd98f00b204e9800998ecf8427e", "da39a3ee5e6b4b0d3255bfef95601890afd80709",
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"],
+      ["abc", "900150983cd24fb0d6963f7d28e17f72", "a9993e364706816aba3e25717850c26c9cd0d89d",
+        "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"],
+      ["message digest", "f96b697d7cb7938d525a2f31aaf161d0", "", ""]
+    ];
+    for (const [input, md5, sha1, sha256] of V){
+      const r = kit50.devHashAll(input);
+      if (md5)    assert(r.md5 === md5, "RFC MD5 向量（" + JSON.stringify(input) + "）不符");
+      if (sha1)   assert(r.sha1 === sha1, "RFC SHA-1 向量（" + JSON.stringify(input) + "）不符");
+      if (sha256) assert(r.sha256 === sha256, "RFC SHA-256 向量（" + JSON.stringify(input) + "）不符");
+    }
+    // 独立裁判 = Node crypto（OpenSSL，与本仓两份实现都不同源）
+    for (const s of ["", "abc", "中文测试😀", "x".repeat(64), "x".repeat(65), "x".repeat(119)]){
+      const r = kit50.devHashAll(s);
+      assert(r.md5 === crypto50.createHash("md5").update(s, "utf8").digest("hex"), "MD5 与 Node crypto 不符");
+      assert(r.sha1 === crypto50.createHash("sha1").update(s, "utf8").digest("hex"), "SHA-1 与 Node crypto 不符");
+      assert(r.sha256 === crypto50.createHash("sha256").update(s, "utf8").digest("hex"), "SHA-256 与 Node crypto 不符");
+    }
+  }
+  //   UUID：只验**结构**（RFC 9562 §5.4：格式 + 版本位 + 变体位）
+  {
+    const u = kit50.devUuidV4(new Array(16).fill(255));
+    assert(u.uuid === "ffffffff-ffff-4fff-bfff-ffffffffffff", "UUID 的版本位/变体位必须被钉死，实得 " + u.uuid);
+    const u0 = kit50.devUuidV4(new Array(16).fill(0));
+    assert(u0.uuid === "00000000-0000-4000-8000-000000000000", "UUID 全 0 时的确定值不对，实得 " + u0.uuid);
+    assert(kit50.devUuidIsV4(u.uuid) === true, "自产 UUID 必须结构合法");
+    assert(kit50.devUuidV4([1, 2, 3]).err === "E_UUID", "随机字节不合法必须报 E_UUID");
+  }
+  //   进制：**BigInt 独立裁判**（大整数逐位精确）+ 2^53 以上一位不差
+  {
+    const big = kit50.devRadixConvertTo("9007199254740993", 10, 16).value;
+    assert(big === "20000000000001", "2^53+1 必须一位不差（走 Number 会丢精度），实得 " + big);
+    let bad = 0;
+    for (let t = 0; t < 500; t++){
+      const bits = 1 + Math.floor(Math.random() * 200);
+      const x = BigInt("0x" + crypto50.randomBytes(Math.ceil(bits / 4)).toString("hex")) % (1n << BigInt(bits));
+      const from = [2, 8, 10, 16, 32, 36][t % 6];
+      const r = kit50.devRadixConvertTo(x.toString(from).toUpperCase(), from, 10);
+      if (!r.ok || r.value !== x.toString(10)) bad++;
+    }
+    assert(bad === 0, "进制大整数往返（BigInt 裁判）500 组必须全对，不符 " + bad + " 组");
+  }
+
+  // ② **口径必须写在界面上**（三条，缺一条用户就会误用）
+  assert(/碰撞/.test(L50.devtool.hash.note), "哈希的说明必须写明「可被造出碰撞」（否则用户会拿它当签名）");
+  assert(/只做整数/.test(L50.devtool.radix.note), "进制的说明必须写明「只做整数」");
+  assert(/2\^53|2⁵³/.test(L50.devtool.radix.note), "进制的说明必须写明「超过 2^53 也一位不差」");
+  assert(/大写/.test(L50.devtool.radix.note), "进制的说明必须写明「字母一律大写」");
+  assert(/密码学/.test(L50.devtool.uuid.sourceStrong) && /密码学/.test(L50.devtool.uuid.sourceWeak),
+    "UUID 的两条随机源说明都必须写明「密码学强度」（回落那一路不是 → 必须直说）");
+  assert(/结构/.test(L50.devtool.uuid.note), "UUID 的说明必须写明「只能验结构」");
+  //   ⚠️ **界面必须真的渲染出这三条**（字典里有 ≠ 界面上有）
+  assert(devWxml50.indexOf("L.devtool.hash.note") >= 0, "哈希说明必须渲染在 WXML 上");
+  assert(devWxml50.indexOf("L.devtool.radix.note") >= 0, "进制说明必须渲染在 WXML 上");
+  //   ⚠️ **r50 补正（DoD 117）**：随机源说明改成**三态**（还没生成 / 强 / 弱）→
+  //   由**页面算好** `uuidSourceHint` 再摆上去 → WXML 上摆的不再是 i18n 键，而是算好的文案。
+  assert(devWxml50.indexOf("uuidSourceHint") >= 0,
+    "UUID 的随机源说明必须渲染在 WXML 上（页面算好三态文案再摆上去 → 还没生成时不许宣称强随机源）");
+
+  // ③ **边界必须如实**（不许近似、不许假装覆盖）
+  assert(kit50.devRadixConvert("12.5", 10).err === "E_RADIX", "小数必须报 E_RADIX（不许给近似值）");
+  assert(kit50.devRadixConvert("abc", 10).err === "E_RADIX", "非法字符必须报 E_RADIX");
+  assert(kit50.devRadixConvert("9", 8).err === "E_RADIX", "超出该进制的数位必须报 E_RADIX");
+  assert(kit50.devRadixConvert("1".repeat(513), 10).err === "E_RADIX", "超长输入必须报 E_RADIX");
+  assert(kit50.devRadixConvert("1".repeat(512), 10).ok === true, "恰好 512 字符应合法（上限是 >512）");
+  assert(kit50.devHash("abc", "sha512").err === "E_HASH_ALG", "不认识的算法必须报 E_HASH_ALG");
+  assert(kit50.devHash("abc", "sha512").hex === "", "不认识算法时不得给出半个摘要");
+  //   ⚠️ **错误码必须有 i18n 文案**（漏了 → 界面显示空白）
+  for (const code of ["E_HASH_ALG", "E_UUID", "E_RADIX"]){
+    assert(typeof L50.devtool.err[code] === "string" && L50.devtool.err[code].length > 0,
+      "错误码「" + code + "」必须在 i18n 的 kit.devtool.err 里有文案（漏了 → 界面显示空白）");
+  }
+
+  // ④ **落点**：3 个新目录项（同在 dev 分类 / 同一路由 / 三个 mode）+ 页面真的接上了
+  for (const [id, mode] of [["hash", "hash"], ["uuid", "uuid"], ["radix", "radix"]]){
+    const it = kit50.findItem(id);
+    assert(it, "目录项「" + id + "」缺失");
+    assert(it.route === "devtool", "目录项「" + id + "」必须在开发者工具页上");
+    assert(it.mode === mode, "目录项「" + id + "」的 mode 必须是 " + mode);
+    assert(it.cat === "dev", "目录项「" + id + "」必须在 dev 分类");
+    assert(it.status === "live", "目录项「" + id + "」必须已上线");
+    assert(typeof L50.items[id] === "object" && L50.items[id].name && L50.items[id].kw,
+      "目录项「" + id + "」在 i18n 里必须有 name 与 kw（漏了 → 目录页渲染空白）");
+  }
+  assert(kit50.KIT_ITEMS.length === 26, "目录项应为 26 条（23 + r50 的 3），实得 " + kit50.KIT_ITEMS.length);
+  assert(kit50.itemsOfCat("dev").length === 9, "dev 分类应为 9 项，实得 " + kit50.itemsOfCat("dev").length);
+  //   ⚠️ **页面必须真的走 L1**（页面另写一份 = 两套真相）
+  assert(/kit\.devHashAll\s*\(/.test(devJs50), "开发者工具页的哈希必须走 L1 的 devHashAll");
+  assert(/kit\.devUuidV4\s*\(/.test(devJs50), "开发者工具页的 UUID 必须走 L1 的 devUuidV4");
+  //   ⚠️ **r50 变异闸实测（M555 漏网）**：上面那条判据**太粗** ——
+  //   页面有**两条** UUID 生成路径（`onUuidGenerate` 里的 `apply` / `uuidFallback`），
+  //   只改其中一条 → 「文件里出现过 kit.devUuidV4」照样成立 → **一条活着的假绿**。
+  //   → 所以必须**逐条路径**判，并且**禁止任何 UUID 字面量**。
+  assert(!/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}/.test(stripComments(devJs50)),
+    "开发者工具页不得出现 UUID 字面量（自己写死一个 UUID = 版本位 / 变体位没被 L1 钉死）");
+  for (const gen of ["onUuidGenerate", "uuidFallback"]){
+    const gb = methodBodyOf(stripComments(devJs50), gen);
+    assert(gb && gb.indexOf("kit.devUuidV4(") >= 0,
+      "开发者工具页的 " + gen + " 必须走 L1 的 devUuidV4（**每条生成路径都要走**，不能只走一条）");
+  }
+  assert(/kit\.devRadixConvert\s*\(/.test(devJs50), "开发者工具页的进制必须走 L1 的 devRadixConvert");
+  //   ⚠️ **页面不得自己拼 UUID 字符串**（版本位/变体位必须由 L1 钉）
+  assert(!/getRandomValues[\s\S]{0,400}uuid\s*=/.test(devJs50), "页面不得自己拼 UUID 字符串（版本位/变体位由 L1 钉）");
+  //   ⚠️ **零出网 / 零存储**（本工具族纯本地）
+  for (const bad of ["wx.request", "wx.uploadFile", "wx.downloadFile", "wx.setStorage", "wx.setStorageSync", "wx.getStorage"]){
+    assert(devJs50.indexOf(bad) < 0, "开发者工具页不得调用 " + bad + "（本工具族纯本地计算 / 零出网 / 零存储）");
+  }
+  //   ⚠️ **原型侧必须同步**（原型是评审物；两边算法必须一致 → 对拍器也在跑）
+  const proto50 = require(path.join(R27_ROOT, "docs", "requirements", "kit", "prototypes", "core.js"));
+  for (const fn of ["devHashAll", "devHash", "devUuidV4", "devUuidIsV4", "devRadixConvert", "devRadixConvertTo"]){
+    assert(typeof proto50[fn] === "function", "原型侧 core.js 也必须导出 " + fn + "（否则原型与实现会漂）");
+  }
+  const protoHtml50 = fs.readFileSync(path.join(R27_ROOT, "docs", "requirements", "kit", "prototypes", "prototype.html"), "utf8");
+  assert(protoHtml50.indexOf('data-act="devuuid"') >= 0, "原型页面必须接上「生成 UUID」");
+  assert(protoHtml50.indexOf('data-act="devradix-from"') >= 0, "原型页面必须接上「进制选择」");
+  assert(protoHtml50.indexOf('id="DEHASH"') >= 0 && protoHtml50.indexOf('id="DERADIX"') >= 0,
+    "原型页面必须真的有哈希与进制的输入框");
+});
+
+/**
+ * 【DoD 117】r50 的 L2 实测补加：**页面层的子模式分发** + **界面不许提前宣称**
+ * ⚠️ **这条是被 L2 逼出来的**：四闸 / L1 单测 / 原型对拍当时全绿，
+ *   但 L2 一进「UUID」子模式就崩（`render()` 调了 `this.renderUuid()`，**而它没被定义**）。
+ *   → 根因：**四闸 / L1 单测 / 对拍器都不跑页面层** → 这类缺陷天然逃逸。
+ */
+check("r50 · 二期第九批补加【DoD 117】（页面层子模式分发 / 界面不提前宣称）：每个 mode 都有真实存在的方法 / 随机源三态", () => {
+  const devJs51 = fs.readFileSync(path.join(R27_ROOT, "miniprogram", "pages", "kit", "devtool.js"), "utf8");
+  const devWxml51 = fs.readFileSync(path.join(R27_ROOT, "miniprogram", "pages", "kit", "devtool.wxml"), "utf8");
+  const i18n51 = require(path.join(R27_ROOT, "miniprogram", "i18n", "index.js"));
+  const L51 = i18n51.ns("kit");
+  const code51 = stripComments(devJs51);
+
+  // ① **每个 mode 都要有「真实存在」的方法**（只调用不定义 = 切到该子模式就抛 TypeError → 页面半残）
+  const modes51 = (code51.match(/const MODES = \[([^\]]*)\]/) || [])[1] || "";
+  const list51 = modes51.split(",")
+    .map(function(s){ return s.trim().replace(/^["']/, "").replace(/["']$/, ""); })
+    .filter(Boolean);
+  assert(list51.length === 9, "页面的 MODES 表应有 9 个子模式（r45 的 6 个 + r50 的 3 个），实得 " + list51.length);
+  for (const m of list51){
+    const fn = "render" + m.charAt(0).toUpperCase() + m.slice(1);
+    assert(new RegExp("^\\s*" + fn + "\\s*\\(", "m").test(code51),
+      "开发者工具页的 " + fn + " 必须真的被定义（只调用不定义 = 切到「" + m + "」子模式就抛 TypeError）");
+  }
+  // ② **随机源说明必须三态**（还没生成 / 用了强随机源 / 回落了弱随机源）
+  assert(typeof L51.devtool.uuid.sourcePending === "string" && L51.devtool.uuid.sourcePending.length > 0,
+    "i18n 必须有 kit.devtool.uuid.sourcePending（「还没生成」那一态的文案）");
+  assert(/uuidRan/.test(code51), "页面必须有 uuidRan（有没有真的生成过 → 决定随机源说明怎么说）");
+  assert(/uuidSourceHint/.test(devWxml51), "WXML 必须摆 uuidSourceHint（随机源说明由页面算好再摆上去）");
 });
 
 check("DoD 逐条对账（**运行时登记 + 上界从 PRD 解析**）：每条都已登记，且至少有一条成功断言", () => {  // ⚠️ 此前是对整个文件做「标记字符串」子串扫描 —— 标记留在注释里（变异 M7）、
