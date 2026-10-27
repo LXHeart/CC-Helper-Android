@@ -27,6 +27,9 @@ var KIN_DATA = require("./kinship-data.js");
 /** r48 · 农历 / 干支 / 节气 词表（**单独文件** → 见下方 `DICT.kit.lunar` 的合并处）。 */
 var LUNAR_DATA = require("./lunar-data.js");
 
+/** r55 · 瘦了么（体重记录）文案（**单独文件** → 见下方 `DICT.weight` 的合并处）。 */
+var WEIGHT_DATA = require("./weight-data.js");
+
 /** 文案字典（中文）。**加文案只改这里** —— 页面层不写中文字面量。 */
 var DICT = {
   /* ---------------- 内置名称（**内置常量不在 L1 层 → 展示名一律走这里**） ----------------
@@ -990,6 +993,16 @@ DICT.kit.lunar.monthNames = LUNAR_DATA.monthNames;
 DICT.kit.lunar.dayNames = LUNAR_DATA.dayNames;
 DICT.kit.lunar.constellations = LUNAR_DATA.constellations;
 DICT.kit.lunar.weekdays = LUNAR_DATA.weekdays;
+
+/* ---------------------------------------------------------------------------
+ * r55 · 瘦了么（体重记录）：**文案单独成文件**（`./weight-data.js`）
+ * ---------------------------------------------------------------------------
+ * ⚠️ 与 r47 / r48 同理：`miniprogram/i18n/` 是 A5「零中文字面量」断言的**豁免目录**
+ *   → 瘦了么的 200+ 条中文只能放那儿；塞进本文件会让这个**共享文件**撑大、
+ *   每次改动都要跟并发工作区做 hunk 级暂存 → 独立成文件 = 零冲突面。
+ * ⚠️ **合并时机**：必须在下面 `FLAT` 展平**之前** → 否则 `t("weight.…")` 取不到。
+ */
+DICT.weight = WEIGHT_DATA;
 
 /** 展平：把命名空间字典摊成 "ns.key" → 文案（`t()` 用）。 */
 var FLAT = {};

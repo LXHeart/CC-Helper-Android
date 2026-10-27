@@ -718,6 +718,17 @@ function migrate(db){
     }
     db.schemaVersion = 2;
   }
+  // ⚠️ **r55 · v2 → v3：新增 `weights` 顶层数组**（瘦了么体重记录 · DoD 27）——
+  //   ⚠️ **迁移脚本的触发条件就是版本号变化** → 不 bump `schemaVersion`，这一段就是死代码。
+  if (v < 3){
+    db.weights = Array.isArray(db.weights) ? db.weights : [];
+    // ⚠️ **工具设置也要补齐**（F05-B3 / F07-B7）—— 与小程序端 `storage.js` 的 migrate 同口径：
+    //   漏了 → 老库（v2）经迁移后**拿不到 `weightSettings` 键** → 根对象键集合按路径而异（伪不变量）。
+    //   ⚠️ **原型侧不做归一化**（裸加载 core.js、不能 require 小程序端 `utils/weight.js`）→ 只做兜底。
+    db.weightSettings = (db.weightSettings && typeof db.weightSettings === "object" && !Array.isArray(db.weightSettings))
+      ? db.weightSettings : Object.assign({}, DEFAULTS.weightSettings);
+    db.schemaVersion = 3;
+  }
   if (!db.deviceId) db.deviceId = newDeviceId();
   return db;
 }
@@ -746,8 +757,8 @@ function load(){
     // ⚠️ **白名单合并**，不是整体搬 parsed ——
     //   导出产物比存储多一个 `exportedAt`（§7.5：导出不进存储、存储也不进导出），
     //   而 DoD 22 要求「导出产物可被本应用原样读回」→ 回读时 parsed 里带着 exportedAt。
-    //   若用 `Object.assign({}, DEFAULTS, parsed, …)` 整体搬，根对象就变成 **12 键**，
-    //   「恒为 11 键」这条不变量变成**按路径而异**的伪不变量：
+    //   若用 `Object.assign({}, DEFAULTS, parsed, …)` 整体搬，根对象就变成 **15 键**，
+    //   「恒为 14 键」这条不变量变成**按路径而异**的伪不变量：
     //   任何按主键键集做判断的迁移/校验实现，都会在导出回读这条路上踩空。
     const db = {
       schemaVersion: parsed.schemaVersion !== undefined ? parsed.schemaVersion : DEFAULTS.schemaVersion,
@@ -758,7 +769,15 @@ function load(){
       continuousMode: parsed.continuousMode !== undefined ? parsed.continuousMode : DEFAULTS.continuousMode,
       categories: parsed.categories && parsed.categories.length ? parsed.categories : DEFAULTS.categories.map(c=>Object.assign({},c)),
       items: parsed.items,
-      // ⚠️ 这三个是**设备状态**、不在 DEFAULTS 里 → 不显式补齐就会缺键（§7.5 要求根对象恒为 12 键）
+      // ⚠️ **r55 · 瘦了么体重记录**：白名单合并必须**显式带出** `weights`
+      //   （漏了 → 体重记录在冷启动后凭空消失）。
+      weights: Array.isArray(parsed.weights) ? parsed.weights : [],
+      // ⚠ **r55 · 瘦了么的工具设置**（F07-B8：目标/身高/单位随备份导出 → 必须在根对象里）。
+      //   ⚠ **原型侧不做归一化**：它裸加载 core.js、**不能 require** 小程序端的 `utils/weight.js`，
+      //   且**原型没有瘦了么界面** → 这里只做「有就用、没有就用默认值」的兜底。
+      weightSettings: (parsed.weightSettings && typeof parsed.weightSettings === "object" && !Array.isArray(parsed.weightSettings))
+        ? parsed.weightSettings : Object.assign({}, DEFAULTS.weightSettings),
+      // ⚠️ 这三个是**设备状态**、不在 DEFAULTS 里 → 不显式补齐就会缺键（§7.5 要求根对象恒为 14 键）
       deviceId: parsed.deviceId || newDeviceId(),
       lastCategory: parsed.lastCategory !== undefined ? parsed.lastCategory : null,
       lastShelfByCat: (parsed.lastShelfByCat && typeof parsed.lastShelfByCat === "object") ? parsed.lastShelfByCat : {},
@@ -798,7 +817,11 @@ function load(){
     //   换新 ID = 同一台物理设备在后台变成「新设备」→ 北极星分母虚高 + D+7 分子丢失。
     deviceId: prefs.deviceId || newDeviceId(),
     categories: DEFAULTS.categories.map(c=>Object.assign({},c)),
-    items: []
+    items: [],
+    // ⚠️ **r55 · 瘦了么体重记录**：损坏重置的新库也必须带 `weights` 与 `weightSettings` 键
+    //   → 否则根对象键集合**按路径而异**（正常读盘 14 键 / 损坏重置 14 键）→ 伪不变量（DoD 58）。
+    weights: [],
+    weightSettings: Object.assign({}, DEFAULTS.weightSettings)
   };
   // 读取失败或结构不合法：损坏内容另存一份供事后诊断，再重置为空白，**且必须让用户知道**（PRD §6.5 / §11）
   if (corrupted){

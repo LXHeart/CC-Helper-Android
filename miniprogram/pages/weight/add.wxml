@@ -1,0 +1,78 @@
+<!-- P19 瘦了么 · 记一笔（新增 / 编辑共用一套表单） -->
+<view class="page wt-page add-page">
+
+  <!-- 记录已不存在（编辑时那条被删了 · F-06 异常表） -->
+  <view wx:if="{{notFound}}" class="card err-card">
+    <view class="err-t">{{L.detail.notFound}}</view>
+    <button class="btn-ghost back-btn" bindtap="goList">{{L.detail.backToList}}</button>
+  </view>
+
+  <block wx:else>
+    <!-- 数值区（视觉主体） -->
+    <view class="card value-card">
+      <view class="value-label">{{L.add.valueLabel}}</view>
+      <view class="value-row">
+        <input class="value-input" type="digit" value="{{form.text}}" placeholder="0" bindinput="onValueInput" />
+        <view class="value-unit" bindtap="onOpenUnit">{{form.unitShort}}</view>
+      </view>
+      <view class="value-hint">{{L.add.rangeHint}}</view>
+      <!-- ⚠️ **精度取整要提示**，不静默改数（B1.5） -->
+      <view wx:if="{{form.notice}}" class="value-notice">{{form.notice}}</view>
+    </view>
+
+    <!-- 单位（**单击即选中即关闭**） -->
+    <view class="card">
+      <view class="row">
+        <view class="label">{{L.add.unitLabel}}</view>
+        <view class="unit-pick" bindtap="onOpenUnit">
+          <view class="unit-pick-t">{{form.unitName}}</view>
+          <view class="unit-arrow"></view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 日期（**禁未来** → 选择器上界就是今天） -->
+    <view class="card">
+      <view class="row">
+        <view class="label">{{L.add.dateLabel}}</view>
+        <picker class="field-pick" mode="date" value="{{form.date}}" start="{{minDate}}" end="{{today}}" bindchange="onPickDate">
+          <view class="field-val">{{form.date}}</view>
+        </picker>
+      </view>
+      <view class="quick-dates">
+        <view class="qdate" wx:for="{{dateOptions}}" wx:key="key" data-iso="{{item.iso}}" bindtap="onQuickDate">{{item.label}}</view>
+      </view>
+    </view>
+
+    <!-- 备注（≤ 50 字；**超长报错，不静默截断**） -->
+    <view class="card">
+      <view class="row">
+        <view class="label">{{L.add.noteLabel}}</view>
+        <view class="note-toggle" bindtap="onToggleNote">{{noteToggleText}}</view>
+      </view>
+      <view wx:if="{{noteOpen}}" class="note-box">
+        <input class="field-input" value="{{form.note}}" placeholder="{{L.add.notePlaceholder}}" bindinput="onNoteInput" />
+        <view class="note-count">{{noteMaxText}}</view>
+      </view>
+    </view>
+
+    <!-- 错误位（**就地报错**，不静默过滤 · B1.6） -->
+    <view wx:if="{{form.err}}" class="err form-err">{{form.err}}</view>
+  </block>
+
+  <!-- ⚠️ **吸底保存区**：任何时候都可见可点（F-02-AC-20） -->
+  <view wx:if="{{!notFound}}" class="save-bar">
+    <button class="btn-primary save-btn {{canSave ? '' : 'disabled'}}" disabled="{{!canSave}}" bindtap="onSave">{{saving ? L.add.saving : L.add.save}}</button>
+  </view>
+
+  <!-- 单位选择浮层（**单击即选中即关闭**） -->
+  <view wx:if="{{unitOpen}}" class="sheet-mask" bindtap="onCloseUnit"></view>
+  <view wx:if="{{unitOpen}}" class="sheet">
+    <view class="sheet-t">{{L.add.unitLabel}}</view>
+    <view class="unit-opt" wx:for="{{unitOptions}}" wx:key="key" data-key="{{item.key}}" bindtap="onPickUnit">
+      <view class="unit-opt-n">{{item.name}}</view>
+      <view class="unit-opt-h">{{item.hint}}</view>
+    </view>
+    <view class="sheet-cancel" bindtap="onCloseUnit">{{L.add.cancel}}</view>
+  </view>
+</view>

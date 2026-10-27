@@ -17,6 +17,7 @@ const storage = require("../../utils/storage.js");
 const fmt = require("../../utils/format.js");
 const i18n = require("../../i18n/index.js");
 const kit = require("../../utils/kit.js");
+const weight = require("../../utils/weight.js");
 
 Page({
   data: {
@@ -96,6 +97,30 @@ Page({
         plannedDesc: L.plannedDesc
       });
     }
+    // —— 瘦了么（体重记录 · r55）——
+    // ⚠️ **同样不进 `core.TOOLS`**（同百宝箱）→ 工具箱页**合并渲染**这一张卡。
+    // ⚠️ **不可设为默认**（`weight.WT_TOOL.defaultable === false`）：落点规则在 `app.js`
+    //   里是硬编码的（已设默认 → `/pages/home/index`）→ 让瘦了么当默认会落到别的工具 = 界面说谎。
+    {
+      const wt = weight.WT_TOOL;
+      // ⚠️ **取值写法跟上面的百宝箱同一形状**：先绑命名空间再取叶子键
+      //   （写成 `i18n.ns("weight").title` 再 `.title` 会被 i18n 作用域断言误判）。
+      const W = i18n.ns("weight");
+      cards.push({
+        id: wt.id,
+        name: W.title,
+        desc: W.subTitle,
+        planned: false,
+        isDefault: false,
+        defaultable: !!wt.defaultable,
+        enterLabel: L.enter,
+        setLabel: L.setDefault,
+        cancelLabel: L.cancelDefault,
+        defaultLabel: L.defaultBadge,
+        plannedLabel: L.plannedBadge,
+        plannedDesc: L.plannedDesc
+      });
+    }
     this.setData({ loading: false, cards: cards, defaultId: def || "" });
   },
 
@@ -108,6 +133,12 @@ Page({
       wx.navigateTo({ url: kit.TOOL.page });
       return;
     }
+    // ⚠️ **瘦了么也走 `navigateTo`**：它有 6 个页面（首页 / 记一笔 / 趋势 / 列表 / 详情 / 设置），
+    //   `reLaunch` 会把栈清掉 → 从「记一笔」返回时回不到「瘦了么首页」。
+    if (id === weight.WT_TOOL.id){
+      wx.navigateTo({ url: weight.WT_TOOL.page });
+      return;
+    }
     const t = core.findTool(id);
     if (!t || t.status !== "live") return;         // 占位工具不可点
     wx.reLaunch({ url: "/pages/home/index" });
@@ -117,6 +148,7 @@ Page({
   onSetDefault(e){
     const id = e.currentTarget.dataset.id;
     if (id === kit.TOOL.id) return;                 // 百宝箱不可设为默认
+    if (id === weight.WT_TOOL.id) return;             // 瘦了么不可设为默认（落点规则不支持）
     const t = core.findTool(id);
     if (!t || t.status !== "live") return;
     const self = this;

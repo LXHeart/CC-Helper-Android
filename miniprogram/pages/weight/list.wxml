@@ -1,0 +1,33 @@
+<!-- P21 瘦了么 · 记录管理列表（**按日期分组** · 跨年带年份） -->
+<view class="page wt-page">
+
+  <!-- 加载态（**不是空态**） -->
+  <view wx:if="{{loading}}" class="loading">{{L.common.loading}}</view>
+
+  <!-- 空态 -->
+  <view wx:elif="{{empty}}" class="card empty-card">
+    <view class="empty-t">{{L.list.emptyTitle}}</view>
+    <button class="btn-primary empty-btn" bindtap="onAdd">{{L.list.addEntry}}</button>
+  </view>
+
+  <block wx:else>
+    <view class="group" wx:for="{{groups}}" wx:key="key">
+      <view class="group-h">{{item.header}}</view>
+      <view class="card group-card">
+        <view class="row" wx:for="{{item.items}}" wx:for-item="rec" wx:key="id" data-id="{{rec.id}}" bindtap="onDetail">
+          <view class="row-l">
+            <view class="row-v">{{rec.valueText}}</view>
+            <view wx:if="{{rec.tag}}" class="row-tag">{{rec.tag}}</view>
+          </view>
+          <view class="row-r">
+            <view wx:if="{{rec.timeText}}" class="row-time">{{rec.timeText}}</view>
+          </view>
+          <view wx:if="{{rec.note}}" class="row-note">{{rec.note}}</view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 数据全在本机：**没有更多了**，不显示「加载更多」 -->
+    <view class="no-more">{{L.list.noMore}}</view>
+  </block>
+</view>

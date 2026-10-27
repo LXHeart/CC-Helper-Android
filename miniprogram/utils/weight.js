@@ -70,6 +70,23 @@ const WT_SOURCE_MANUAL = "manual";
 const WT_SOURCE_VOICE = "voice";
 
 /** 错误码（页面层拿它去 i18n 取文案；**不在这里写中文**）。 */
+/**
+ * 瘦了么的工具描述（**工具箱页渲染第 5 张卡用**）。
+ * ⚠️ **不进 `core.TOOLS`**（同百宝箱）：A2 断言钉死 `utils/core.js` 是 `prototype/core.js`
+ *   的**逐字节副本** → 动它就得连老原型一起动 → 瘦了么的工具描述由本模块自己导出。
+ * ⚠️ **不可设为「默认工具」**（`defaultable: false`）：默认工具 = 冷启动直达某个工具，
+ *   而落点规则在 `app.js` 里是硬编码的（已设默认 → `/pages/home/index`）→
+ *   让瘦了么当默认会**落到别的工具** = 界面说谎（§4.4.2 / DoD 68）。
+ * ⚠️ **本对象零中文字面量**（L1 纪律）：展示名与描述走 i18n 命名空间 `weight`。
+ */
+const WT_TOOL = {
+  id: "weight",
+  page: "/pages/weight/index",
+  status: "live",
+  /** 是否可设为「默认工具」→ 否（见上方说明）。 */
+  defaultable: false
+};
+
 const WT_ERR = {
   EMPTY: "E_WT_EMPTY",        // 空输入
   CHARS: "E_WT_CHARS",        // 非法字符 / 多个小数点 / 负号
@@ -592,7 +609,58 @@ function extractWeightFallback(text, cnToNum){
 }
 
 /* ==========================================================================
- * 9. 导出
+ * 9. 工具设置：归一化（§6.6 · F-05 / F-07）
+ * ========================================================================== */
+
+/**
+ * 工具设置归一化（§6.6 · F05-B3 / F07-B5 / F07-B6 / F07-B7）。
+ * @param {Object} raw 原始设置（可能来自本机存储 → **可能已被改坏**）
+ * @returns {{unit:string, heightCm:number|null, targetWeightG:number|null,
+ *            targetDate:string, onboarded:boolean}}
+ *   - `unit`：显示单位 → 非法 → `"kg"`（F07-B5：只改展示，不重算历史数据）
+ *   - `heightCm`：身高 → 越界/非数 → `null`（= 未设 → **不显示 BMI 区块**，F07-B6）
+ *   - `targetWeightG`：目标体重（**整数克**）→ 非法 → `null`
+ *     ⚠️ **不套记录区间**（F05-B3：60 kg 合法；只要求 > 0 且 ≤ 500 kg）
+ *   - `targetDate`：`YYYY-MM-DD` → 非**真实日历日** → `""`（F05：允许过去，不校验未来）
+ *   - `onboarded`：首启引导是否已看过 → 非 `true` → `false`
+ *
+ * ⚠️ **脏值一律收敛，不抛错**：设置项来自本机存储（可能被外部改坏）
+ *   → 读盘时归一化 → **页面层拿到的永远是合法设置**。
+ * ⚠️ **每次都返回新对象** → 落库时不会污染任何共享默认值。
+ */
+function normSettings(raw){
+  const s = (raw && typeof raw === "object" && !Array.isArray(raw)) ? raw : {};
+  const unit = WT_UNITS.indexOf(s.unit) >= 0 ? s.unit : WT_UNIT_KG;
+
+  let heightCm = null;
+  if (s.heightCm !== null && s.heightCm !== undefined && s.heightCm !== ""){
+    const h = Number(s.heightCm);
+    if (isFinite(h) && h >= WT_HEIGHT_MIN_CM && h <= WT_HEIGHT_MAX_CM) heightCm = h;
+  }
+
+  let targetWeightG = null;
+  if (s.targetWeightG !== null && s.targetWeightG !== undefined && s.targetWeightG !== ""){
+    const t = Number(s.targetWeightG);
+    if (isFinite(t) && t > 0 && t <= WT_TARGET_MAX_G) targetWeightG = Math.round(t);
+  }
+
+  let targetDate = "";
+  if (/^\d{4}-\d{2}-\d{2}$/.test(String(s.targetDate || ""))){
+    const y = parseInt(s.targetDate.slice(0, 4), 10);
+    const mo = parseInt(s.targetDate.slice(5, 7), 10);
+    const d = parseInt(s.targetDate.slice(8, 10), 10);
+    // ⚠️ **必须是真实存在的日历日**（2 月 30 日 → 留空）：否则剩余天数会算出一个不存在的日子
+    if (isRealDate(y, mo, d)) targetDate = String(s.targetDate);
+  }
+
+  return {
+    unit: unit, heightCm: heightCm, targetWeightG: targetWeightG,
+    targetDate: targetDate, onboarded: s.onboarded === true
+  };
+}
+
+/* ==========================================================================
+ * 10. 导出
  * ========================================================================== */
 
 module.exports = {
@@ -615,6 +683,7 @@ module.exports = {
   WT_SOURCE_MANUAL: WT_SOURCE_MANUAL,
   WT_SOURCE_VOICE: WT_SOURCE_VOICE,
   WT_ERR: WT_ERR,
+  WT_TOOL: WT_TOOL,
 
   parseNumber: parseNumber,
   toGrams: toGrams,
@@ -642,5 +711,6 @@ module.exports = {
   goalProgress: goalProgress,
   daysToTarget: daysToTarget,
   formatPair: formatPair,
-  extractWeightFallback: extractWeightFallback
+  extractWeightFallback: extractWeightFallback,
+  normSettings: normSettings
 };

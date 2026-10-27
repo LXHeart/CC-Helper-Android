@@ -1,0 +1,36 @@
+/* P21 瘦了么 · 记录管理列表 */
+
+/* ⚠️ **热区纪律**：列表行（可点）热区 ≥ 88rpx，空态按钮走 `.btn-primary`（112rpx）。 */
+
+/* —— 分组 —— */
+.group{ margin-bottom:24rpx; }
+.group-h{ font-size:28rpx; font-weight:600; color:#3E5148; margin:0 8rpx 12rpx; }
+.group-card{ padding:8rpx 32rpx; }
+
+/* —— 行 —— */
+.row{
+  min-height:88rpx; padding:18rpx 0;
+  border-bottom:2rpx solid #EFF4F0;
+}
+.row:last-child{ border-bottom:none; }
+.row-l{ display:flex; align-items:center; justify-content:space-between; }
+.row-v{ font-size:32rpx; font-weight:600; color:#1F2D26; }
+.row-tag{
+  font-size:22rpx; color:#4E5F57; background:#EFF3F0;
+  padding:4rpx 16rpx; border-radius:999rpx; margin-left:16rpx;
+}
+.row-r{ display:flex; align-items:center; justify-content:flex-end; margin-top:6rpx; }
+.row-time{ font-size:24rpx; color:#5E6E65; }
+/* ⚠️ 备注**只显示一行**，超出省略（F06-B11） */
+.row-note{
+  font-size:24rpx; color:#5E6E65; margin-top:6rpx;
+  overflow:hidden; white-space:nowrap; text-overflow:ellipsis;
+}
+
+/* —— 底部 —— */
+.no-more{ text-align:center; font-size:24rpx; color:#8C9A93; padding:16rpx 0 8rpx; }
+
+/* —— 空态 —— */
+.empty-card{ text-align:center; padding:56rpx 40rpx; }
+.empty-t{ font-size:34rpx; color:#1F2D26; font-weight:600; }
+.empty-btn{ margin-top:36rpx; }

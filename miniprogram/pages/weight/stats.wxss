@@ -1,0 +1,63 @@
+/* P20 瘦了么 · 趋势与统计 */
+
+/* ⚠️ **热区纪律**：可点元素（区间切换 / 空态按钮）热区 ≥ 88rpx。 */
+
+/* —— 区间切换 —— */
+.ranges{ display:flex; margin-bottom:20rpx; }
+.range{
+  height:88rpx; line-height:88rpx; flex:1; text-align:center;
+  background:#FFFFFF; border:2rpx solid #E6ECE8; border-radius:999rpx;
+  color:#5E6E65; font-size:28rpx; margin-right:16rpx;
+}
+.range:last-child{ margin-right:0; }
+.range.on{ background:#3F8265; border-color:#3F8265; color:#FFFFFF; }
+
+/* —— 趋势图 —— */
+.chart-card{ padding:28rpx 24rpx 20rpx; }
+.chart-row{ display:flex; }
+/* Y 轴刻度列（**上下对齐画布** → 刻度与曲线一一对应） */
+.chart-y{
+  width:110rpx; flex:0 0 auto; height:320rpx;
+  display:flex; flex-direction:column; justify-content:space-between;
+  padding:12rpx 12rpx 12rpx 0;
+}
+.chart-y-tick{ font-size:22rpx; color:#5E6E65; text-align:right; }
+.chart-plot{ flex:1; min-width:0; position:relative; }
+.chart-cv{ width:100%; height:320rpx; display:block; }
+.chart-unit{ font-size:22rpx; color:#5E6E65; margin-top:8rpx; }
+/* 无数据的区间：**空白**，不画 0 线、不画占位文案 */
+.chart-blank{ height:320rpx; }
+.chart-x{ display:flex; justify-content:space-between; margin-top:10rpx; padding-left:110rpx; }
+.chart-x-t{ font-size:22rpx; color:#5E6E65; }
+/* 触摸气泡 */
+.chart-bubble{
+  position:absolute; top:6rpx; transform:translateX(-50%);
+  background:#1F2D26; border-radius:16rpx; padding:10rpx 18rpx; min-width:200rpx;
+}
+.chart-bubble-t{ font-size:24rpx; color:#FFFFFF; }
+.chart-bubble-s{ font-size:22rpx; color:#C6D3CB; margin-top:4rpx; }
+
+/* —— 数字卡 —— */
+.stat-card{ margin-top:20rpx; }
+.stat-k{ font-size:26rpx; color:#5E6E65; }
+.stat-v{ font-size:44rpx; font-weight:700; color:#1F2D26; margin-top:8rpx; }
+.stat-v.small{ font-size:30rpx; font-weight:600; }
+.stat-sub{ font-size:24rpx; color:#5E6E65; margin-top:8rpx; }
+
+/* —— BMI（**只给色阶序号 + 数值区间**，不给评价标签） —— */
+.bmi-row{ display:flex; align-items:center; margin-top:8rpx; }
+.bmi-v{ font-size:44rpx; font-weight:700; color:#1F2D26; }
+.bmi-band{
+  width:28rpx; height:28rpx; border-radius:8rpx; margin-left:20rpx;
+}
+/* 中性色阶（**只有深浅，没有好 / 坏** · B5.7） */
+.band-0{ background:#E8F3EC; }
+.band-1{ background:#CFE6DA; }
+.band-2{ background:#FDF2E2; }
+.band-3{ background:#F6DFC7; }
+.band-4{ background:#FDEBE8; }
+
+/* —— 空态 —— */
+.empty-card{ text-align:center; padding:56rpx 40rpx; }
+.empty-t{ font-size:34rpx; color:#1F2D26; font-weight:600; }
+.empty-btn{ margin-top:36rpx; }

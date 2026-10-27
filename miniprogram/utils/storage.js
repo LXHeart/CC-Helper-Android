@@ -28,6 +28,13 @@
 "use strict";
 
 const core = require("./core.js");
+/**
+ * ⚠️ **r55 · 瘦了么（体重记录）的工具设置归一化**（模块 PRD §6.6 · F-05 / F-07）——
+ *   归一化的**唯一一份**在瘦了么自己的 L1（`utils/weight.js` 的 `normSettings`）。
+ *   ⚠️ **原型侧（`prototype/index.html`）不做归一化**：它裸加载 `core.js`、**不能 require** 小程序端模块，
+ *   且**原型没有瘦了么界面** → 那边的设置项只做「有就用、没有就用默认值」的兜底。
+ */
+const weight = require("./weight.js");
 const i18n = require("../i18n/index.js");
 /* ⚠️ **识别密钥的 storage key 只有一个定义处**（§7.3 / DoD 98）——
    `ai.js` 是唯一权威；这里直接引它，**不复制字符串常量**（复制 = 迟早漂移）。 */
@@ -139,6 +146,12 @@ function load(){
           ? parsed.categories
           : core.DEFAULTS.categories.map(function(c){ return Object.assign({}, c); }),
         items: parsed.items,
+        // ⚠️ **r55 · 瘦了么体重记录**（模块 PRD B6.1）：体重与台账**同一个存储根对象**
+        //   → 白名单合并时**必须显式带出**（漏了 → 用户记的体重在冷启动后**凭空消失**）。
+        weights: Array.isArray(parsed.weights) ? parsed.weights : [],
+        // ⚠️ **r55 · 瘦了么的工具设置**（F07-B8：目标/身高/单位随备份导出 → 必须在根对象里）
+        //   → 白名单合并时同样**必须显式带出**，且**要归一化**（脏值不得进库）。
+        weightSettings: weight.normSettings(parsed.weightSettings),
         // ⚠️ 这三个是**设备状态**、不在 DEFAULTS 里 → 不显式补齐就会缺键（§7.5）
         deviceId: parsed.deviceId || newDeviceId(),
         lastCategory: parsed.lastCategory !== undefined ? parsed.lastCategory : null,
@@ -169,7 +182,12 @@ function load(){
       // ⚠️ **沿用旧 `deviceId`，不得重新生成**（DoD 64）
       deviceId: prefs.deviceId || newDeviceId(),
       categories: core.DEFAULTS.categories.map(function(c){ return Object.assign({}, c); }),
-      items: []
+      items: [],
+      // ⚠️ **r55 · 瘦了么体重记录**：损坏重置的**新库**也必须带 `weights` 与 `weightSettings`
+      //   → 否则存储根对象键集合**按路径而异**（正常读盘 14 键 / 损坏重置 14 键）→
+      //   §7.5「恒为 14 键」这条不变量就退化成伪不变量（DoD 58）。
+      weights: [],
+      weightSettings: weight.normSettings(null)
     };
     return { db: fresh, corrupted: corrupted, raw: raw, rawDefaultTool: null };
   });
@@ -219,6 +237,17 @@ function migrate(db){
       if (!it.openUnit) it.openUnit = "m";
     }
     db.schemaVersion = 2;
+  }
+  // ⚠️ **r55 · v2 → v3：新增 `weights` 顶层数组**（模块 PRD B6.1~B6.3 · DoD 27）——
+  //   ⚠️ **迁移脚本的触发条件就是版本号变化** → 不 bump `schemaVersion`，这一段就是死代码，
+  //   老用户（v2 库）永远拿不到 `weights` 键 → 第一次记体重就炸。
+  //   ⚠️ **用 `Array.isArray` 兜底**：脏值（`weights` 不是数组）不能被直接带进 DB。
+  if (v < 3){
+    db.weights = Array.isArray(db.weights) ? db.weights : [];
+    // ⚠️ **工具设置也要归一化**（F05-B3 / F07-B7）：脏值（目标 0 / 身高 999 / 非法日期）
+    //   必须在**进库前**收敛 → 页面层拿到的永远是合法设置。
+    db.weightSettings = weight.normSettings(db.weightSettings);
+    db.schemaVersion = 3;
   }
   if (!db.deviceId) db.deviceId = newDeviceId();
   return db;
@@ -330,7 +359,13 @@ function clearAll(){
     lastShelfByCat: {},
     deviceId: (core.getDB() && core.getDB().deviceId) || newDeviceId(),
     categories: core.DEFAULTS.categories.map(function(c){ return Object.assign({}, c); }),
-    items: []
+    items: [],
+    // ⚠️ **r55 · 瘦了么体重记录**（模块 PRD B6.3）：清空数据时，
+    //   体重记录与保质期管家台账**一并清空**（同一存储根对象的语义）→
+    //   漏了 → 用户以为「清空了全部数据」，设备上还留着体重记录 = **隐私承诺的漏洞**（同 DoD 63 的口径）。
+    weights: [],
+    // ⚠️ 工具设置（目标 / 身高 / 显示单位）**一并清空** → 清空后回到「未设目标」的出厂态
+    weightSettings: weight.normSettings(null)
   });
   EVER_ADDED = 0;
   FAV_HINT_OFF = false;

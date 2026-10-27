@@ -1,5 +1,5 @@
 /**
- * 埋点层（PRD §12 —— 21 个元事件）
+ * 埋点层（PRD §12 —— 28 个元事件）
  * ============================================================================
  * **只用 `wx.reportEvent`，不用 `wx.reportAnalytics`**（§14.4 / 官方口径 OF-13）：
  *   官方原文「从基础库 2.31.1 开始，本接口停止维护，请使用 wx.reportEvent 代替」。
@@ -45,7 +45,7 @@ const SESSION_ID = "s-" + Math.random().toString(16).slice(2, 10);
  */
 const ALLOWED = core.TRACK_ALLOWED;
 
-/** 22 个事件 id（与 §12 的表逐名一致；`tools/minicheck.js` 会核对数量与名称）。 */
+/** 28 个事件 id（与 §12 的表逐名一致；`tools/minicheck.js` 会核对数量与名称）。 */
 const EVENT_IDS = Object.keys(ALLOWED);
 
 /** 只允许这些枚举值出现在对应字段上（防止「分类名」被塞进 `filter`）。** —— 同在共享层（r30）。 */

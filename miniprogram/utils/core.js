@@ -161,7 +161,7 @@ function fmtRemain(days){
 }
 function fmtShelf(v, u){ return v + (u === "y" ? " 年" : u === "m" ? " 月" : " 天"); }
 const DEFAULTS = {
-  schemaVersion: 2,
+  schemaVersion: 3,
   threshold: 7,
   notify: true,
   dnd: false,
@@ -174,7 +174,35 @@ const DEFAULTS = {
     { id:"c_food",name:"食品",   def:true,  order:2 },
     { id:"c_med", name:"药品",   def:true,  order:3 }
   ],
-  items: []
+  items: [],
+  /**
+   * ⚠️ **r55 · 瘦了么（体重记录）**（PRD §5.7 / §7.5 · 模块 PRD B6.1~B6.3）：
+   *   `weights` 是**新增的顶层数组** → 存储根对象由 **12 键变 14 键**，
+   *   导出产物顶层由 **8 键变 10 键**（DoD 21 / DoD 22 同步改）。
+   *   ⚠️ **`schemaVersion` 必须一起 bump（2 → 3）** —— 两条理由，缺一不可：
+   *     ① **迁移脚本的触发条件就是版本号变化**（见下方注释）→ 不 bump 它就是死代码，
+   *        老用户（v2 库）永远拿不到 `weights` 键；
+   *     ② **导出产物的形状变了**（8 键 → 10 键）→ 版本号是导入方判断形状的唯一依据 →
+   *        形状变了而版本号不变 = **版本号在说谎**（导入方无法分辨 8 键 / 10 键）。
+   *   ⚠️ **这里只是声明**：真正落库时**必须新建数组**（字面量 `[]` / `slice()`），
+   *     **不得**把本字段直接交给调用方去 push（共享引用 → 改一处污染全局）。
+   */
+  weights: [],
+  /**
+   * ⚠️ **r55 · 瘦了么（体重记录）的「工具设置」默认形状**（模块 PRD §6.6 / F-05 / F-07）：
+   *   `{unit, heightCm, targetWeightG, targetDate, onboarded}`。
+   *   - `unit`：显示单位（kg / jin / lb）—— **显示层偏好**，切换**不重算历史数据**（B1.7 / F07-B5）
+   *   - `heightCm`：身高（cm，**可空**）—— 只用于算 BMI（F07-B6）
+   *   - `targetWeightG`：目标体重（**整数克**，可空）—— F05-B3：> 0 且 ≤ 500 kg，**不套记录区间**
+   *   - `targetDate`：目标日期（`YYYY-MM-DD`，可空）—— F05：**允许过去**
+   *   - `onboarded`：首启引导是否已看过（布尔）
+   *   ⚠️ **目标/身高/单位必须随备份导出**（F07-B8）→ 所以它们**在存储根对象里**、
+   *     **不是**藏在某个别的存储键里（藏起来 = 备份恢复后静默清空 = 用户白设了一次）。
+   *   ⚠️ **这是共享对象引用** —— 落库时**必须克隆**（`Object.assign({}, DEFAULTS.weightSettings)`），
+   *     **不得**把它直接交给写入路径去改（改了就是污染全局默认值）。
+   *     归一化（脏值收敛）由 `utils/weight.js` 的 `normSettings()` 负责（**唯一一份**）。
+   */
+  weightSettings: { unit: "kg", heightCm: null, targetWeightG: null, targetDate: "", onboarded: false }
 };
 let DB = null;
 /**
@@ -215,9 +243,15 @@ function isHalfGroup(it){
   return shelfHalf || openHalf;
 }
 /**
- * 导出产物（PRD §5.7 / §7.3）：顶层键集合**恰好**是 8 键
- * {schemaVersion, exportedAt, threshold, notify, dnd, analytics, categories, items}，与本地存储同构 → 可直接回导。
+ * 导出产物（PRD §5.7 / §7.3）：顶层键集合**恰好**是 10 键
+ * {schemaVersion, exportedAt, threshold, notify, dnd, analytics, categories, items, weights, weightSettings}，与本地存储同构 → 可直接回导。
  * ⚠️ 别把 `analytics` 漏掉（DoD 43）：漏了 → 备份恢复会把用户关闭的「使用数据」静默复位为开启。
+ * ⚠️ **别把 `weights` 漏掉**（r55 · DoD 21/22 同款口径）：漏了 → 瘦了么的体重记录
+ *   **不会被备份带走**（模块 PRD B6.2「体重随现有导出备份一起带走」落空 = 静默失败）。
+ *   ⚠️ `DB.weights || []`：`weights` 缺失时**也要有这个键** ——
+ *   `JSON.stringify` 会**丢掉值为 undefined 的键** → 顶层就变成 9 键 → 「恰好 10 键」这条不变量按路径而异。
+ * ⚠️ **别把 `weightSettings` 漏掉**（r55 · F07-B8）：目标体重 / 身高 / 显示单位**属于工具设置**，
+ *   **随备份导出**（漏了 → 备份恢复后目标与身高静默清空 = 用户白设了一次）。
  * 紧凑 JSON（不加缩进）：剪贴板方案下体积直接可感知。
  */
 function exportPayload(){
@@ -226,7 +260,10 @@ function exportPayload(){
     exportedAt: new Date().toISOString(),
     threshold: DB.threshold, notify: DB.notify, dnd: DB.dnd,
     analytics: DB.analytics !== false,   // 必须导出：否则备份恢复会把用户的「关闭埋点」静默复位
-    categories: DB.categories, items: DB.items
+    categories: DB.categories, items: DB.items,
+    weights: DB.weights || [],            // 体重记录随备份一起带走（B6.2）
+    // ⚠️ **必须克隆**（DEFAULTS.weightSettings 是共享引用）→ 直接写出去会把全局默认值改掉
+    weightSettings: DB.weightSettings || Object.assign({}, DEFAULTS.weightSettings)
   });
 }
 /* ---------- 种子数据：与参考图对齐（22 药品 / 10 化妆品，剩余天数精确） ---------- */
@@ -907,7 +944,18 @@ const TRACK_ALLOWED = {
   notify_toggle:     ["enabled"],
   analytics_toggle:  ["enabled"],
   data_export:       ["count"],
-  data_clear:        ["count"]
+  data_clear:        ["count"],
+  // ⚠️ **r55 · 瘦了么（体重记录）事件**（§12 · 模块 PRD §6.7）——
+  //   ⚠️ **绝不报体重数值**：体重是**敏感个人信息**（§5.8 隐私 / 模块 PRD B6.4）
+  //   → 一期只报**笔数、单位枚举与来源枚举**。
+  //   ⚠️ **语音三事件（`weight_voice_*`）不在本表**：语音通道属**阶段三**（模块 PRD §9.1.1）→
+  //   **不提前登记没实现的通道**（登记了却没人调 = 后台建了事件却永远没数据）。
+  weight_home_view:      ["entry_count"],
+  weight_record_create:  ["source", "unit"],
+  weight_record_edit:    ["source"],
+  weight_record_delete:  ["source"],
+  weight_stats_view:     [],
+  weight_target_set:     []
 };
 
 const TRACK_ENUMS = {
@@ -924,7 +972,16 @@ const TRACK_ENUMS = {
   "ocr_result.err":   AI_ERROR_KINDS,
   "ack_item.bucket": ["T3", "T7", "T15", "T30", "3", "1", "0", "E"],
   "detail_view.status": ["expired", "expiring", "normal", "invalid"],
-  "item_delete.status": ["expired", "expiring", "normal", "invalid"]
+  "item_delete.status": ["expired", "expiring", "normal", "invalid"],
+  // ⚠️ **r55 · 瘦了么的枚举闭集**（模块 PRD §6.7）——
+  //   ⚠️ **这里是字面量，不是引用 `utils/weight.js`**：本文件是**两端共享层**，
+  //     `prototype/core.js` 在浏览器里裸加载，**不能 require** 小程序端的模块。
+  //   → 代价是「两处字面量可能漂移」→ 补偿：**`miniprogram/tests/weight.test.js` 有一条
+  //     第三方参照断言**，把本表与 `weight.js` 的 `WT_UNITS` / `WT_SOURCE_*` **逐项对账**。
+  "weight_record_create.source": ["manual", "voice"],
+  "weight_record_create.unit":   ["kg", "jin", "lb"],
+  "weight_record_edit.source":   ["manual", "voice"],
+  "weight_record_delete.source": ["manual", "voice"]
 };
 
 if (typeof module !== "undefined" && module.exports){

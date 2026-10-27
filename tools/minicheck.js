@@ -220,7 +220,7 @@ console.log("仓库根     " + ROOT + "\n");
 
 console.log("【A1 骨架齐全】");
 
-check("app.json 存在，且 pages 数组逐条等于 PRD §4.1 的 17 条路由（顺序按导航层级）", () => {
+check("app.json 存在，且 pages 数组逐条等于 PRD §4.1 的 23 条路由（顺序按导航层级）", () => {
   assert(exists("miniprogram/app.json"), "缺少 miniprogram/app.json");
   const app = JSON.parse(read("miniprogram/app.json"));
   const expected = [
@@ -241,7 +241,14 @@ check("app.json 存在，且 pages 数组逐条等于 PRD §4.1 的 17 条路由
     "pages/kit/devtool",     // P14 百宝箱 · 开发者工具（r45 新增）
     "pages/kit/qrcode",      // P15 百宝箱 · 二维码（r46 新增）
     "pages/kit/kinship",     // P16 百宝箱 · 亲戚关系（r47 新增）
-    "pages/kit/lunar"        // P17 百宝箱 · 农历干支（r48 新增）
+    "pages/kit/lunar",       // P17 百宝箱 · 农历干支（r48 新增）
+    // —— 瘦了么（r55 · 第 4 个工具 · 不进 core.TOOLS，见 PRD §4.1 注）——
+    "pages/weight/index",   // P18 瘦了么 · 首页
+    "pages/weight/add",     // P19 瘦了么 · 记一笔
+    "pages/weight/stats",   // P20 瘦了么 · 趋势
+    "pages/weight/list",    // P21 瘦了么 · 全部记录
+    "pages/weight/detail",  // P22 瘦了么 · 详情
+    "pages/weight/settings" // P23 瘦了么 · 设置
   ];
   assert(Array.isArray(app.pages), "app.json 缺 pages 数组");
   assert(app.pages.length === expected.length,
@@ -266,7 +273,7 @@ check("app.json 的路由必须与 PRD §4.1 的表格逐条一致（文档 ↔ 
     const m = line.match(/^\|\s*\*{0,2}P\d+\*{0,2}\s*\|[^|]*\|\s*`([^`]+)`/);
     if (m) routes.push(m[1]);
   }
-  assert(routes.length === 17, "PRD §4.1 解析到 " + routes.length + " 条路由（应 17 条）");
+  assert(routes.length === 23, "PRD §4.1 解析到 " + routes.length + " 条路由（应 23 条）");
   const app = JSON.parse(read("miniprogram/app.json"));
   for (let i = 0; i < routes.length; i++){
     // ⚠️ **PRD 的路由带前导 `/`，app.json 的不带** → 比较时统一去掉前导斜杠
@@ -532,6 +539,56 @@ check("主键用 wx.setStorage（异步）、影子键用 wx.setStorageSync（�
   }
 });
 
+/* ⚠️ **r58 新增**：小程序端 storage.js 的 migrate **真跑**（v2 → v3）。
+ *
+ *   ⚠️ **为什么必须有这条**（r57 的 M605 / M606 **漏网**实测）：
+ *     本仓库有**两份** migrate —— 原型的在 `prototype/index.html`（页面层），
+ *     小程序端的在 `miniprogram/utils/storage.js`（L1）。
+ *     r57 的 DoD 119 断言只守了**原型那一侧**（`g.migrate` 跑在原型沙箱里），
+ *     而本闸**零条**断言真的 require 小程序端 storage.js 并跑它的 migrate
+ *     → 小程序端那份 migrate **改了没人知道** = **一条活着的假绿**。
+ *     → 「同一件事的两份实现，只守一份」是最隐蔽的一类覆盖缺口。
+ *
+ *   ⚠️ **判据必须「真跑」而不是「扫源码」**：扫源码只能证明「那行字还在」，
+ *     证明不了「跑起来对不对」。M605 把补齐那行换成注释、M606 把版本号改成 2，
+ *     两者**源码文本都还在文件里**（M605 那行变成了注释）→ 静态扫法照样绿。
+ *
+ *   ⚠️ **为什么能在 Node 里 require**：storage.js 顶层**只 require 本地模块**、
+ *     **不碰 wx**（wx 只在函数体内用）→ 顶层安全；`migrate()` 是**同步纯函数**
+ *     （只改传入的 db 对象，不读写存储）→ 可直接调。
+ */
+check("小程序端 storage.js 的 migrate 真跑：v2 库必须升到 v3（补 weights / weightSettings + bump 版本号）【DoD 27 / 119】", () => {
+  const storage = require(path.join(MINI, "utils", "storage.js"));
+  const v2 = {
+    schemaVersion: 2, threshold: 7, notify: true, dnd: false, analytics: true,
+    continuousMode: false, defaultTool: null, deviceId: "d-mini-mig-00000",
+    categories: [{ id: "c_food", name: "食品", def: true, order: 1 }], items: [],
+    lastCategory: null, lastShelfByCat: {}
+  };
+  const db = storage.migrate(JSON.parse(JSON.stringify(v2)));
+
+  // ① **必须 bump 到 3**（迁移脚本的触发条件就是版本号变化 → 不 bump 这段就是死代码）
+  assert(db.schemaVersion === 3,
+    "小程序端 migrate 后 schemaVersion 必须是 3（不 bump → 迁移脚本是死代码，老用户永远拿不到 weights 键），实得 " + db.schemaVersion);
+  // ② **必须补 weights 数组**（老用户第一次记体重就靠它）
+  assert(Array.isArray(db.weights),
+    "小程序端 migrate 后必须有 weights 数组（老用户第一次记体重就靠它），实得 " + JSON.stringify(db.weights));
+  assert(db.weights.length === 0,
+    "v2 库没有历史体重 → migrate 后 weights 必须是空数组，实得 " + db.weights.length + " 条");
+  // ③ **必须补 weightSettings 且是归一化后的对象**（不补 → 页面层拿到的永远是脏设置）
+  assert(db.weightSettings && typeof db.weightSettings === "object" && !Array.isArray(db.weightSettings),
+    "小程序端 migrate 后必须有 weightSettings 对象（不补 → 页面层拿到的永远是脏设置），实得 " + JSON.stringify(db.weightSettings));
+  const wantKeys = ["heightCm", "onboarded", "targetDate", "targetWeightG", "unit"];
+  const gotKeys = Object.keys(db.weightSettings).sort();
+  assert(gotKeys.join(",") === wantKeys.join(","),
+    "小程序端 migrate 后 weightSettings 的键集合必须是 " + wantKeys.join(",") + "（DoD 119），实得 " + gotKeys.join(","));
+  assert(db.weightSettings.unit === "kg",
+    "小程序端 migrate 后 weightSettings.unit 必须是 kg（归一化的默认单位），实得 " + JSON.stringify(db.weightSettings.unit));
+  // ④ **根对象恒为 14 键**（原型侧那条在 selfcheck 的 DoD 119③ 里 → 这里守**小程序端**那一份）
+  assert(Object.keys(db).length === 14,
+    "小程序端 migrate 后根对象必须恒为 14 键（PRD §7.5），实得 " + Object.keys(db).length + " 键：" + Object.keys(db).sort().join(","));
+});
+
 check("「清空全部数据」**同时删除 _corrupted 副本**（DoD 63 / §14.4 ④）", () => {
   const code = stripComments(read("miniprogram/utils/storage.js"));
   assert(/CORRUPTED_KEY/.test(code), "storage.js 里没有 _corrupted 副本的常量");
@@ -706,7 +763,7 @@ check("escapeHTML 的调用零残留（WXML {{}} 自带转义，§14.4）", () =
   }
 });
 
-check("wx.reportAnalytics 零残留；埋点走 wx.reportEvent，**布尔转字符型**，22 事件口径不变", () => {
+check("wx.reportAnalytics 零残留；埋点走 wx.reportEvent，**布尔转字符型**，28 事件口径不变", () => {
   for (const f of MINI_SRC){
     const c = stripComments(read(f));
     assert(c.indexOf("wx.reportAnalytics") < 0, f + " 出现 wx.reportAnalytics（官方已停止维护）");
@@ -718,10 +775,10 @@ check("wx.reportAnalytics 零残留；埋点走 wx.reportEvent，**布尔转字�
   const sec = prd.slice(prd.indexOf("## 12. 埋点与数据指标"), prd.indexOf("### 12.1"));
   const prdEvents = new Set();
   for (const m of sec.matchAll(/^\|\s*`([a-z_]+)`\s*\|/gm)) prdEvents.add(m[1]);
-  assert(prdEvents.size === 22, "PRD §12 解析到 " + prdEvents.size + " 个事件（应 22 个）");
+  assert(prdEvents.size === 28, "PRD §12 解析到 " + prdEvents.size + " 个事件（应 28 个）");
   const mini = require(path.join(MINI, "utils", "track.js"));
   const miniEvents = new Set(mini.EVENT_IDS);
-  assert(miniEvents.size === 22, "小程序端埋点有 " + miniEvents.size + " 个事件（应 22 个）");
+  assert(miniEvents.size === 28, "小程序端埋点有 " + miniEvents.size + " 个事件（应 28 个）");
   for (const e of prdEvents) assert(miniEvents.has(e), "小程序端缺埋点事件：" + e);
   for (const e of miniEvents) assert(prdEvents.has(e), "小程序端多了 PRD 没登记的埋点事件：" + e);
 });
@@ -942,7 +999,7 @@ check("i18n 字典覆盖：页面里引用的每个文案键都必须在字典�
       if (ns[k] && typeof ns[k] === "object"){ objKeys.add(key); walk(ns[k], key); }
     }
   })(i18n.DICT, "");
-  const NS = ["home", "add", "settings", "category", "alert", "detail", "tools", "tab", "common", "unit", "builtin", "kit"];
+  const NS = ["home", "add", "settings", "category", "alert", "detail", "tools", "tab", "common", "unit", "builtin", "kit", "weight"];
   // ⚠️ **真实命名空间清单取自 DICT 顶层键**（而不是上面那份手写 NS）：
   //   字典里还有 `toast` 等命名空间，手写清单会漏 → 判据必须按**实际字典**来认键。
   const NS_ALL = Object.keys(i18n.DICT);
@@ -3717,7 +3774,12 @@ check("WXML 里的每个 `{{L.xxx}}` 必须存在于**该页面的 L 命名空�
     //   → 键名写错时**没有任何断言会报错** → 那一处**渲染成空白**（同 ② 的 r41 教训）。
     ["pages/kit/beads.js", "kit"],
     // —— 百宝箱第 8 页（r47 · 亲戚关系族）——
-    ["pages/kit/kinship.js", "kit"]
+    ["pages/kit/kinship.js", "kit"],
+    // —— 瘦了么 6 页（r55）—— 全部绑 `weight` 命名空间。
+    // ⚠️ **必须逐页列进来**：键名写错时**没有任何断言会报错** → 那一处渲染成空白。
+    ["pages/weight/index.js", "weight"], ["pages/weight/add.js", "weight"],
+    ["pages/weight/stats.js", "weight"], ["pages/weight/list.js", "weight"],
+    ["pages/weight/detail.js", "weight"], ["pages/weight/settings.js", "weight"]
   ];
   const bad = [];
   let checked = 0;
@@ -6518,6 +6580,149 @@ check("r50 · 页面层子模式分发 / 界面不提前宣称【DoD 117】", ()
  * ⚠️ **本闸守的是「小程序端的结构与纪律」**：判据的实现细节由 L1 单测 + 原型断言器守，
  *   本闸盯的是**页面层不许自己写一份判据**、**WXML 真的接上了**、**文案齐全**。
  */
+/**
+ * 【DoD 119】r57 · 瘦了么阶段二（体重记录 · 手动闭环）
+ * ⚠️ **这里守的是「页面层做没做、页面层有没有自己算」** —— 存储层归 `tools/selfcheck.js` 守。
+ */
+check("r57 · 瘦了么阶段二（六个页面齐备 / 一切走 L1 / 语音恒置灰 / 埋点不报体重 / BMI 不给标签）【DoD 119】", () => {
+  const MINI_SRC = listFiles("miniprogram");
+  const read = function(rel){ return fs.readFileSync(path.join(ROOT, rel), "utf8"); };
+
+  // ① **六个页面齐备**（缺一个 → 那条路进不去）
+  const PAGES = ["index", "add", "stats", "list", "detail", "settings"];
+  for (const p of PAGES){
+    for (const ext of [".js", ".wxml", ".wxss", ".json"]){
+      const rel = "miniprogram/pages/weight/" + p + ext;
+      assert(MINI_SRC.indexOf(rel) >= 0, "缺页面文件：" + rel + "（六个页面各 4 件，一个都不能少）");
+    }
+  }
+
+  // ② **页面层的判定 / 换算 / 统计一律走 L1** —— 页面层**不自己算**
+  {
+    const weight55 = require(path.join(MINI, "utils", "weight.js"));
+    const MUST = ["parseNumber", "toGrams", "fromGrams", "normalizeWeightInput", "validateDate",
+                 "validateNote", "validateTarget", "validateHeight", "makeRecord", "editRecord",
+                 "listOrder", "groupByDate", "todayCard", "delta", "rangeChange", "trendPoints",
+                 "bmi", "goalProgress", "normSettings"];
+    for (const fn of MUST){
+      assert(typeof weight55[fn] === "function", "L1 必须导出 " + fn + "（页面层不自己算 → 口径只有一份）");
+    }
+    // ⚠️ **页面层不得出现第二套换算**：出现「* 1000」「/ 1000」这类自己写的换算 → 口径漂了
+    for (const p of PAGES){
+      const code = stripComments(read("miniprogram/pages/weight/" + p + ".js"));
+      assert(!/\*\s*1000|\/\s*1000|\*\s*2\.20462|\/\s*2\.20462/.test(code),
+        p + ".js 里出现自己写的换算（×1000 / ÷1000 / 磅换算）→ 换算口径必须走 L1 的 toGrams / fromGrams");
+    }
+  }
+
+  // ③ **语音入口恒置灰**（阶段三未实现 → 不给会动的按钮）
+  {
+    const home = stripComments(read("miniprogram/pages/weight/index.js"));
+    assert(!/getRecorderManager|wx\.authorize/.test(home),
+      "瘦了么首页不得申请麦克风 / 授权（语音属阶段三；一个点了没反应的按钮 = 用户眼中的故障）");
+    const wxml = read("miniprogram/pages/weight/index.wxml");
+    assert(/voiceEntry/.test(wxml), "首页必须有「语音入口」元素（阶段三的占位入口要看得见，但恒置灰）");
+    // ⚠️ **置灰要按语义判，不能押一个具体类名**（`disabled` / `quick-off` / `grayed` 都可能）→
+    //   ① 找到承载语音文案的**可点元素** → ② 它必须带一个置灰类名 →
+    //   ③ 该类名必须在 WXSS 里有定义（**否则「置灰」只是类名、界面根本没变化**）。
+    // ⚠️ **判据要抓「可点元素」，不是「最近的标签」** —— 语音文案在**内层文字节点**里，
+    //   从文案往前找最近的 `<view` 找到的是那个内层节点（class="quick-t"）→ **抓错对象**。
+    //   → 改成：在**所有带 bindtap 的可点元素**里找「内容包含语音文案」的那一个。
+    let clickTag = null;
+    const tagRe = /<view\b[^>]*>/g;
+    let tm = null;
+    while ((tm = tagRe.exec(wxml))){
+      if (!/bindtap=/.test(tm[0])) continue;
+      const seg = wxml.slice(tm.index, tm.index + 400);
+      if (seg.indexOf("{{L.home.voiceEntry}}") >= 0){ clickTag = tm[0]; break; }
+    }
+    assert(!!clickTag, "语音入口必须挂在一个**可点元素**上（找不到带 bindtap 且含语音文案的元素）");
+    const cls = (clickTag.match(/class="([^"]*)"/) || ["", ""])[1];
+    const offCls = cls.split(/\s+/).filter(function(c){ return /(off|disabled|grey|gray)/i.test(c); });
+    assert(offCls.length > 0,
+      "语音入口所在的元素必须带置灰 class（实得 class=\"" + cls + "\"）—— 阶段三未实现 → 置灰不是可选的");
+    const wxss55 = read("miniprogram/pages/weight/index.wxss");
+    for (const c of offCls){
+      const re = new RegExp("\\." + c.replace(/-/g, "\\-") + "\\s*\\{[^}]*\\}");
+      assert(re.test(wxss55),
+        "置灰 class「" + c + "」必须在 WXSS 里有定义（否则只是类名、界面没变化 → 用户看不出它点不了）");
+    }
+    // ③ 点它**只弹一句说明**：不得申请麦克风、不得跳页（跳页 = 进了不存在的页面）
+    const home55 = read("miniprogram/pages/weight/index.js");
+    const h = home55.match(/onVoice\(\)\s*\{([\s\S]*?)\n  \}/);
+    assert(!!h, "首页必须有 onVoice 处理函数（语音入口要有个能接住的处理）");
+    assert(!/navigateTo|reLaunch|redirectTo/.test(h[1]),
+      "语音入口**不得跳页**（阶段三没有那个页面 → 跳过去是「页面不存在」）");
+    assert(!/getRecorderManager|authorize|record/.test(h[1]),
+      "语音入口**不得申请麦克风 / 录音**（阶段三未实现 → 连权限框都不该弹）");
+  }
+
+  // ④ **埋点绝不报体重数值**
+  {
+    const core55 = require(path.join(MINI, "utils", "core.js"));
+    for (const ev of ["weight_home_view", "weight_record_create", "weight_record_edit",
+                     "weight_record_delete", "weight_stats_view", "weight_target_set"]){
+      assert(core55.TRACK_ALLOWED[ev], "埋点白名单必须登记 " + ev + "（§12）");
+    }
+    for (const ev of Object.keys(core55.TRACK_ALLOWED)){
+      if (ev.indexOf("weight_") !== 0) continue;
+      const fields = core55.TRACK_ALLOWED[ev];
+      for (const f of fields){
+        assert(!/^(weight|grams|value|target|g)$/i.test(f),
+          "埋点事件 " + ev + " 不得携带体重数值字段（体重是敏感个人信息）→ 字段 " + f + " 非法");
+      }
+    }
+    // ⚠️ **语音三事件不得提前登记**（登记了却没人调 = 后台建了事件却永远没数据）
+    for (const ev of Object.keys(core55.TRACK_ALLOWED)){
+      assert(ev.indexOf("weight_voice_") !== 0,
+        "语音三事件属阶段三 → 不得提前登记（" + ev + "）");
+    }
+  }
+
+  // ⑤ **BMI 只给色阶，不给评价标签；全站中性**
+  {
+    // ⚠️ **只扫「实际文案值」**，不扫文件全文：文件里的**注释**在解释这条规则
+    //   （注释里就写着「超重 / 肥胖…」）→ 扫全文 = 自己抓自己。
+    const data55 = require(path.join(MINI, "i18n", "weight-data.js"));
+    const vals55 = [];
+    (function walk55(o){
+      for (const k in o){
+        const v = o[k];
+        if (typeof v === "string") vals55.push(v);
+        else if (v && typeof v === "object") walk55(v);
+      }
+    })(data55);
+    for (const bad of ["超重", "肥胖", "反弹", "变胖", "减掉"]){
+      for (const v of vals55){
+        assert(v.indexOf(bad) < 0,
+          "瘦了么文案「" + v + "」含评价性结论「" + bad + "」（全站中性：只给数值 + 方向，不下评价）");
+      }
+    }
+    // ⚠️ **BMI 标签另有一组禁词**（这组只禁在**色阶标签**上 ——
+    //   「中国成人标准 WS/T 428-2013」里的「标准」是**国标**，不是评价标签 → 不能一刀切禁）
+    const band55 = data55.stats || {};
+    for (let i = 0; i <= 4; i++){
+      const label = band55["bmiBand" + i];
+      assert(typeof label === "string" && label.length > 0, "BMI 色阶标签 bmiBand" + i + " 必须存在");
+      for (const bad of ["偏瘦", "标准", "超重", "肥胖", "消瘦", "偏胖", "理想"]){
+        assert(label.indexOf(bad) < 0,
+          "BMI 色阶标签 bmiBand" + i + " 不得含评价标签「" + bad + "」（B5.7：只给色阶 + 数值区间）");
+      }
+    }
+  }
+
+  // ⑥ **不可设为默认工具**
+  {
+    const weight55 = require(path.join(MINI, "utils", "weight.js"));
+    assert(weight55.WT_TOOL && weight55.WT_TOOL.defaultable === false,
+      "瘦了么不可设为默认工具（落点规则在 app.js 里是硬编码的 → 让它当默认会落到别的工具 = 界面说谎）");
+    const tools55 = read("miniprogram/pages/tools/index.js");
+    assert(tools55.indexOf("WT_TOOL.defaultable === false") >= 0 ||
+           tools55.indexOf("!!wt.defaultable") >= 0,
+      "工具箱页渲染瘦了么卡片时必须读 WT_TOOL.defaultable（不可写死）");
+  }
+});
+
 check("r51 · 文本工具族（映射表钉死 / 码位序 / 多口径字数 / 独立裁判）【DoD 118】", () => {
   const kit = require(path.join(MINI, "utils", "kit.js"));
   const i18n = require(path.join(MINI, "i18n", "index.js"));

@@ -449,7 +449,7 @@ function assertEq(actual, expected, what){
 
     /* =============================================================== 检查项 */
 
-    await check("C1 十三页都能打开并渲染出关键节点", async () => {
+    await check("C1 十九页都能打开并渲染出关键节点", async () => {
       const now = new Date();
       const iso = now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0") + "-" + String(now.getDate()).padStart(2, "0");
       const itemId = "i_l2_detail";
@@ -487,7 +487,18 @@ function assertEq(actual, expected, what){
         ["/pages/kit/kinship", ".steps"],
         // —— 农历页（r48）—— 落点选 `.date-btn`（日期选择器的按钮，**永远在**，
         //   不用等任何数据；农历 / 干支 / 节气的**值对不对**靠 C10 端到端对账验）
-        ["/pages/kit/lunar", ".date-btn"]
+        ["/pages/kit/lunar", ".date-btn"],
+        // —— 瘦了么 6 页（r57）—— 落点选 `.wt-page`（**六个页面的根容器**，
+        //   在加载态 / 空态 / 错误态 / 正常态下**都在** → 不用等任何数据、不用造记录）。
+        //   ⚠️ **详情页不带 `?id=`**：id 不对时它显示「记录已不存在」错误态，
+        //   但根容器 `.wt-page` **仍然在** → C1 验的是「打得开、渲染得出来」，
+        //   **「id 对不对、记录在不在」由 C16 之外的 L3 真机项验**。
+        ["/pages/weight/index", ".wt-page"],
+        ["/pages/weight/add", ".wt-page"],
+        ["/pages/weight/stats", ".wt-page"],
+        ["/pages/weight/list", ".wt-page"],
+        ["/pages/weight/detail", ".wt-page"],
+        ["/pages/weight/settings", ".wt-page"]
       ];
       for (const [route, sel] of routes){
         const page = await mp.reLaunch(route);
@@ -789,6 +800,33 @@ function assertEq(actual, expected, what){
       await mp.navigateBack();
       stack = (await mp.pageStack()).map(p => p.path);
       assert(stack.some(p => /pages\/tools\/index$/.test(p)), "再返回必须落在工具箱页；实际栈：" + stack.join(">"));
+    });
+
+    // ⚠️ **r57 新增**：瘦了么是**工具箱页合并渲染的第 5 张卡**（不进 `core.TOOLS`、不可设为默认）→
+    //   这一条验两件事：① **那张卡在**、且**不可设为默认**（DoD 119⑦）；
+    //   ② 点「进入」**必须落在瘦了么首页**，且**工具箱页留在栈里**（走 `navigateTo`）。
+    //   ⚠️ **为什么必须留在栈里**：瘦了么有 6 个页面（首页 / 记一笔 / 趋势 / 列表 / 详情 / 设置），
+    //   `reLaunch` 会把栈清掉 → 从「记一笔」返回时回不到「瘦了么首页」（同 C9 百宝箱的教训）。
+    await check("C16 瘦了么：工具箱页的第 5 张卡在、不可设为默认、点进去落在首页且工具箱页留在栈里", async () => {
+      await seedDb(baseDb({ defaultTool: null }));
+      await replayColdStart();
+      const page = await mp.reLaunch("/pages/tools/index");
+      await waitFor(async () => (await page.data()).loading === false, 8000, "工具箱页渲染");
+      const cards = (await page.data()).cards || [];
+      const wtIdx = cards.map(c => c.id).indexOf("weight");
+      assert(wtIdx >= 0, "工具箱页没有瘦了么这张卡（工具箱页合并渲染第 5 张卡 → 少一张 = 工具进不去）");
+      assertEq(cards[wtIdx].defaultable, false, "瘦了么的 defaultable 必须是 false（落点规则在 app.js 里是硬编码的 → 让它当默认会落到别的工具 = 界面说谎）");
+      assertEq(cards[wtIdx].isDefault, false, "瘦了么不可能是默认工具");
+      const cardEls = await page.$$(".tool");
+      assert(cardEls.length > wtIdx, "工具卡片数量对不上（拿不到瘦了么那张）");
+      const enterBtn = await cardEls[wtIdx].$(".btn-primary");
+      assert(enterBtn, "瘦了么卡片上没有「进入」按钮");
+      await enterBtn.tap();
+      await waitFor(async () => (await mp.pageStack()).some(p => /pages\/weight\/index$/.test(p.path)),
+                    8000, "进入瘦了么首页");
+      const stack = (await mp.pageStack()).map(p => p.path);
+      assert(stack.some(p => /pages\/tools\/index$/.test(p)),
+        "瘦了么必须走 **navigateTo**（工具箱页要留在栈里，返回才回得去）；实际栈：" + stack.join(">"));
     });
 
     // ⚠️ **r48 新增**：C1 只证「页面打得开、节点渲染出来了」，

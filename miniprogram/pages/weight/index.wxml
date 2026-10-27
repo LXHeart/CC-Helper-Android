@@ -1,0 +1,109 @@
+<!-- P18 瘦了么 · 首页（体重记录） -->
+<view class="page wt-page">
+
+  <!-- 首启引导（**只出现一次**：看完即写 `onboarded`） -->
+  <view wx:if="{{onboard}}" class="card onboard">
+    <view class="onboard-t">{{L.home.onboardTitle}}</view>
+    <view class="onboard-li">{{L.home.onboard1}}</view>
+    <view class="onboard-li">{{L.home.onboard2}}</view>
+    <view class="onboard-li">{{L.home.onboard3}}</view>
+    <button class="btn-ghost onboard-btn" bindtap="onSkipOnboard">{{L.home.onboardSkip}}</button>
+  </view>
+
+  <!-- ⚠️ **加载态 ≠ 空态**：读盘未就绪只显示加载态；读盘失败是**错误态**（F-01-AC-14） -->
+  <view wx:if="{{loading}}" class="loading">{{L.common.loading}}</view>
+
+  <view wx:elif="{{loadError}}" class="card err-card">
+    <view class="err-t">{{L.home.loadError}}</view>
+    <button class="btn-ghost retry-btn" bindtap="onRetry">{{L.home.retry}}</button>
+  </view>
+
+  <!-- 空态（**不展示任何示例数据** · F-01-AC-01） -->
+  <view wx:elif="{{empty}}" class="card empty-card">
+    <view class="empty-t">{{L.home.emptyTitle}}</view>
+    <view class="empty-hint">{{L.home.emptyHint}}</view>
+    <button class="btn-primary empty-btn" bindtap="onAdd">{{L.home.addEntry}}</button>
+  </view>
+
+  <block wx:else>
+    <!-- 顶部：工具名 + 设置入口 -->
+    <view class="topbar">
+      <view class="topbar-l">
+        <view class="topbar-t">{{L.title}}</view>
+        <view class="topbar-s">{{L.subTitle}}</view>
+      </view>
+      <view class="topbar-btn" bindtap="onSettings">{{L.home.settingsEntry}}</view>
+    </view>
+
+    <!-- 今日 / 上次 卡片（**最近一条 ≠ 今天时标题换成「上次记录」**） -->
+    <view class="card main-card">
+      <view class="card-head">
+        <view class="card-title">{{card.title}}</view>
+        <view wx:if="{{card.countText}}" class="card-tag">{{card.countText}}</view>
+      </view>
+      <view class="big">
+        <text class="big-num">{{card.value}}</text>
+        <text class="big-unit">{{card.unit}}</text>
+      </view>
+      <view class="card-sub">{{card.dateText}}</view>
+      <view wx:if="{{card.notToday}}" class="card-sub">{{card.notToday}}</view>
+      <!-- 较上次：**没有上一条就整行不显示**（F01-B2） -->
+      <view wx:if="{{deltaText}}" class="card-delta">{{deltaText}}</view>
+    </view>
+
+    <!-- 主行动（**全页唯一的强主行动**） -->
+    <button class="btn-primary add-btn" bindtap="onAdd">{{L.home.addEntry}}</button>
+
+    <!-- 快捷行：语音（本批置灰）+ 趋势 -->
+    <view class="quick">
+      <view class="quick-item quick-off" bindtap="onVoice">
+        <view class="quick-t">{{L.home.voiceEntry}}</view>
+        <view class="quick-tag">{{L.home.voiceNeedKey}}</view>
+      </view>
+      <view class="quick-item" bindtap="onStats">
+        <view class="quick-t">{{L.home.viewTrend}}</view>
+        <view class="quick-arrow"></view>
+      </view>
+    </view>
+
+    <!-- 趋势缩略（次级；< 2 个点 → 空态，**不画折线与坐标轴**） -->
+    <view class="card trend-card">
+      <view class="card-head">
+        <view class="card-title">{{L.home.trendTitle}}</view>
+        <view class="card-more" bindtap="onStats">{{L.home.viewTrend}}</view>
+      </view>
+      <view wx:if="{{trendHas}}" class="trend-box">
+        <canvas type="2d" id="trendCv" class="trend-cv"></canvas>
+      </view>
+      <view wx:else class="trend-empty">
+        <view class="trend-art"></view>
+        <view class="trend-empty-t">{{L.home.trendEmpty}}</view>
+      </view>
+    </view>
+
+    <!-- 目标进度（**未设目标整块不显示**，不留空白占位） -->
+    <view wx:if="{{goal}}" class="card goal-card">
+      <view class="card-title">{{L.home.goalTitle}}</view>
+      <view class="goal-line">{{goal.currentText}} · {{goal.targetText}}</view>
+      <view class="goal-bar">
+        <view class="goal-bar-in" style="width:{{goal.percent}}%"></view>
+      </view>
+      <view class="goal-foot">
+        <view class="goal-remain">{{goal.remainText}}</view>
+        <view wx:if="{{goal.daysText}}" class="goal-days">{{goal.daysText}}</view>
+      </view>
+    </view>
+
+    <!-- 最近 3 条（次级） -->
+    <view wx:if="{{recent.length}}" class="card recent-card">
+      <view class="card-head">
+        <view class="card-title">{{L.home.recentTitle}}</view>
+        <view class="card-more" bindtap="onList">{{L.home.seeAll}}</view>
+      </view>
+      <view class="recent-row" wx:for="{{recent}}" wx:key="id" data-id="{{item.id}}" bindtap="onDetail">
+        <view class="recent-l">{{item.valueText}}</view>
+        <view class="recent-r">{{item.dateText}}</view>
+      </view>
+    </view>
+  </block>
+</view>

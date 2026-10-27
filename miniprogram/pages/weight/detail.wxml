@@ -1,0 +1,43 @@
+<!-- P22 瘦了么 · 记录详情（看 / 改 / 删） -->
+<view class="page wt-page">
+
+  <!-- 加载态（**不是空态**） -->
+  <view wx:if="{{loading}}" class="loading">{{L.common.loading}}</view>
+
+  <!-- 记录已不存在（被删了 / id 不对） -->
+  <view wx:elif="{{notFound}}" class="card err-card">
+    <view class="err-t">{{L.detail.notFound}}</view>
+    <button class="btn-ghost back-btn" bindtap="goList">{{L.detail.backToList}}</button>
+  </view>
+
+  <block wx:else>
+    <view class="card detail-card">
+      <view class="detail-v">{{rec.valueText}}</view>
+      <view class="detail-row">
+        <view class="detail-k">{{L.detail.dateLabel}}</view>
+        <view class="detail-val">{{rec.dateText}}</view>
+      </view>
+      <view class="detail-row">
+        <view class="detail-k">{{L.detail.noteLabel}}</view>
+        <view class="detail-val">{{rec.note || L.detail.noteEmpty}}</view>
+      </view>
+      <view wx:if="{{rec.tag}}" class="detail-row">
+        <view class="detail-k">{{L.list.sourceLabel}}</view>
+        <view class="detail-val">{{rec.tag}}</view>
+      </view>
+    </view>
+
+    <!-- 语音原文（**仅本机保存，用于核对**；本批没有语音记录 → 整块不显示） -->
+    <view wx:if="{{hasRaw}}" class="card">
+      <view class="raw-t">{{L.detail.rawTitle}}</view>
+      <view class="raw-b">{{rawText}}</view>
+      <view class="raw-h">{{L.detail.rawHint}}</view>
+    </view>
+
+    <!-- 两个动作：编辑 / 删除（**删除走二次确认**） -->
+    <view class="ops">
+      <button class="btn-ghost op-btn" bindtap="onEdit">{{L.detail.edit}}</button>
+      <button class="btn-danger op-btn" bindtap="onDelete">{{L.detail.delete}}</button>
+    </view>
+  </block>
+</view>

@@ -367,3 +367,77 @@ test("L1 的中文转义必须与仓库既有字典**逐字相同**（防手写 
   // ④ 中文数字与 core.js 的 CN_DIGIT 同口径 → 兜底能抽「一百三十五斤」
   assert.deepEqual(weight.extractWeightFallback("一百三十五斤", core.cnToNum), { value:135, unit:"jin" });
 });
+
+/* ---------------- 工具设置归一化（r55 · 模块 PRD §6.6 / F-05 / F-07） ---------------- */
+
+test("normSettings：合法设置原样保留（单位/身高/目标/目标日期/首启标记）", () => {
+  const s = weight.normSettings({
+    unit: "jin", heightCm: 172, targetWeightG: 60000, targetDate: "2026-12-31", onboarded: true
+  });
+  assert.deepEqual(s, {
+    unit: "jin", heightCm: 172, targetWeightG: 60000, targetDate: "2026-12-31", onboarded: true
+  });
+});
+
+test("normSettings：脏值一律收敛（单位非法 → kg；身高越界 → null；目标非法 → null；日期不真实 → 空）", () => {
+  const s = weight.normSettings({
+    unit: "g", heightCm: 999, targetWeightG: 0, targetDate: "2026-02-30", onboarded: "yes"
+  });
+  assert.equal(s.unit, "kg");
+  assert.equal(s.heightCm, null);
+  assert.equal(s.targetWeightG, null);
+  assert.equal(s.targetDate, "");
+  assert.equal(s.onboarded, false);
+});
+
+test("normSettings：目标体重**不套记录区间**（F05-B3：60 kg 合法；0 与 600 kg 非法）", () => {
+  assert.equal(weight.normSettings({ targetWeightG: 60000 }).targetWeightG, 60000);
+  assert.equal(weight.normSettings({ targetWeightG: 0 }).targetWeightG, null);
+  assert.equal(weight.normSettings({ targetWeightG: 600000 }).targetWeightG, null);
+  assert.equal(weight.normSettings({ targetWeightG: 500000 }).targetWeightG, 500000);
+});
+
+test("normSettings：目标日期**允许过去**，但必须是**真实日历日**", () => {
+  assert.equal(weight.normSettings({ targetDate: "2020-01-01" }).targetDate, "2020-01-01");
+  assert.equal(weight.normSettings({ targetDate: "2024-02-29" }).targetDate, "2024-02-29");
+  assert.equal(weight.normSettings({ targetDate: "2026-02-29" }).targetDate, "");   // 平年
+  assert.equal(weight.normSettings({ targetDate: "2026-13-01" }).targetDate, "");
+  assert.equal(weight.normSettings({ targetDate: "不是日期" }).targetDate, "");
+});
+
+test("normSettings：空/脏输入 → 出厂设置（**不得抛错**）", () => {
+  const empty = weight.normSettings(null);
+  assert.deepEqual(empty, {
+    unit: "kg", heightCm: null, targetWeightG: null, targetDate: "", onboarded: false
+  });
+  assert.deepEqual(weight.normSettings(undefined), empty);
+  assert.deepEqual(weight.normSettings("脏值"), empty);
+  assert.deepEqual(weight.normSettings([]), empty);
+});
+
+test("normSettings：每次都返回**新对象**（不得返回共享引用 → 否则改一处污染全局）", () => {
+  const a = weight.normSettings({ unit: "lb" });
+  const b = weight.normSettings({ unit: "lb" });
+  assert.notEqual(a, b);
+  a.unit = "kg";
+  assert.equal(b.unit, "lb");
+});
+
+test("**跨源对账**：L1 的常量与共享层 `core.DEFAULTS.weightSettings` 必须逐项一致（防两份真相漂移）", () => {
+  // ⚠️ **为什么必须有这条**：归一化在瘦了么的 L1（`weight.js`），默认形状在共享层（`core.DEFAULTS`）——
+  //   两处**各写各的** → 一旦漂移，「出厂设置」与「归一化后的空设置」形状不一致 →
+  //   损坏重置的库与正常读盘的库形状不同 → 「恒为 14 键」这条不变量按路径而异。
+  const def = core.DEFAULTS.weightSettings;
+  assert.ok(def, "core.DEFAULTS 必须有 weightSettings（工具设置的出厂形状）");
+  assert.equal(def.unit, weight.WT_UNIT_KG);
+  assert.equal(def.heightCm, null);
+  assert.equal(def.targetWeightG, null);
+  assert.equal(def.targetDate, "");
+  assert.equal(def.onboarded, false);
+  // 出厂形状必须与「归一化空设置」**逐字相同**
+  assert.deepEqual(weight.normSettings(null), JSON.parse(JSON.stringify(def)));
+  // 高度/目标的边界常量也必须同源
+  assert.equal(weight.WT_HEIGHT_MIN_CM, 50);
+  assert.equal(weight.WT_HEIGHT_MAX_CM, 250);
+  assert.equal(weight.WT_TARGET_MAX_G, 500000);
+});

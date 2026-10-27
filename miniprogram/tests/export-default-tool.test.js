@@ -1,8 +1,8 @@
 /**
  * L1 单测 · 导出/回导往返 + 默认工具容错（DoD 22 / §4.4.2 / §7.3）
  * ============================================================================
- * - **导出产物顶层恰好 8 键**（§5.7 / §7.3）；
- * - **往返不变**（导出的 JSON 回读后，物品 / 分类 / 设置**逐字一致**）；
+ * - **导出产物顶层恰好 10 键**（§5.7 / §7.3 · r55 起含 `weights` / `weightSettings`）；
+ * - **往返不变**（导出的 JSON 回读后，物品 / 分类 / 设置 / 体重记录**逐字一致**）；
  * - **默认工具容错**：脏值（不存在 / 指向占位工具）→ 一律按「未设默认」处理。
  */
 "use strict";
@@ -13,14 +13,18 @@ const core = require("../utils/core.js");
 
 function baseDB(items){
   return {
-    schemaVersion: 2, threshold: 15, notify: false, dnd: true, analytics: false,
+    schemaVersion: 3, threshold: 15, notify: false, dnd: true, analytics: false,
     continuousMode: false, defaultTool: null,
     categories: [
       { id: "c_cos", name: "化妆品", def: true, order: 1 },
       { id: "c_x", name: "老家的土蜂蜜", def: false, order: 2 }
     ],
     lastCategory: null, lastShelfByCat: {}, deviceId: "d-test",
-    items: items || []
+    items: items || [],
+    // ⚠️ **r55 · 瘦了么体重记录**：与台账**同一个存储根对象**（模块 PRD B6.1）
+    weights: [{ id: "w_1", weightG: 67500, unit: "kg", date: "2026-10-25", note: "", source: "manual", edited: false, rawText: "", createdAt: 1 }],
+    // ⚠️ **r55 · 瘦了么工具设置**：目标 / 身高 / 单位**必须随导出带走**（F07-B8 → 备份恢复后不得静默清空）
+    weightSettings: { unit: "kg", heightCm: 170, targetWeightG: 65000, targetDate: "2026-12-31", onboarded: true }
   };
 }
 
@@ -41,13 +45,47 @@ const SAMPLE = [
 
 /* ---------------- 导出 / 回导 ---------------- */
 
-test("导出产物顶层恰好 8 键（§5.7 / DoD 43）", () => {
+test("导出产物顶层恰好 10 键（§5.7 / DoD 43）", () => {
   core.setDB(baseDB(SAMPLE));
   const parsed = JSON.parse(core.exportPayload());
   assert.deepEqual(
     Object.keys(parsed).sort(),
-    ["analytics", "categories", "dnd", "exportedAt", "items", "notify", "schemaVersion", "threshold"]
+    ["analytics", "categories", "dnd", "exportedAt", "items", "notify", "schemaVersion", "threshold", "weightSettings", "weights"]
   );
+});
+
+test("导出**必须**带 weights（否则备份恢复时体重记录不会被带走 = 静默失败 · 模块 PRD B6.2）", () => {
+  core.setDB(baseDB(SAMPLE));
+  const parsed = JSON.parse(core.exportPayload());
+  assert.equal(parsed.weights.length, 1);
+  assert.equal(parsed.weights[0].weightG, 67500);
+});
+
+test("导出**必须**带 weightSettings（否则备份恢复后目标 / 身高 / 单位静默清空 = 用户白设了一次 · F07-B8）", () => {
+  core.setDB(baseDB(SAMPLE));
+  const parsed = JSON.parse(core.exportPayload());
+  assert.equal("weightSettings" in parsed, true, "weightSettings 键缺失 → 顶层键变成 9 键");
+  assert.equal(parsed.weightSettings.unit, "kg");
+  assert.equal(parsed.weightSettings.heightCm, 170);
+  assert.equal(parsed.weightSettings.targetWeightG, 65000);
+});
+
+test("导出在 `DB.weightSettings` **缺失**时也必须带这个键（否则顶层键集合按路径而异）", () => {
+  const db = baseDB(SAMPLE);
+  delete db.weightSettings;
+  core.setDB(db);
+  const parsed = JSON.parse(core.exportPayload());
+  assert.equal("weightSettings" in parsed, true, "weightSettings 键缺失 → 顶层键变成 9 键");
+  assert.equal(parsed.weightSettings.unit, "kg");
+});
+
+test("导出在 `DB.weights` **缺失**时也必须带这个键（否则顶层键集合按路径而异）", () => {
+  const db = baseDB(SAMPLE);
+  delete db.weights;
+  core.setDB(db);
+  const parsed = JSON.parse(core.exportPayload());
+  assert.equal("weights" in parsed, true, "weights 键缺失 → 顶层键变成 9 键");
+  assert.deepEqual(parsed.weights, []);
 });
 
 test("导出**必须**带 analytics（否则回导会把「关闭埋点」静默复位为开启）", () => {
@@ -70,6 +108,9 @@ test("导出 / 回导往返：物品、分类、设置逐字一致（DoD 22）",
     continuousMode: true,
     categories: parsed.categories,
     items: parsed.items,
+    // ⚠️ **r55**：白名单合并必须**显式带出** `weights` 与 `weightSettings`（漏了 → 体重记录 / 目标设置读回后凭空消失）
+    weights: parsed.weights,
+    weightSettings: parsed.weightSettings,
     deviceId: "d-test",
     lastCategory: null,
     lastShelfByCat: {},
@@ -77,6 +118,8 @@ test("导出 / 回导往返：物品、分类、设置逐字一致（DoD 22）",
   };
   assert.deepEqual(back.items, parsed.items);
   assert.deepEqual(back.categories, parsed.categories);
+  assert.deepEqual(back.weights, parsed.weights);
+  assert.deepEqual(back.weightSettings, parsed.weightSettings);
   assert.equal(back.threshold, parsed.threshold);
   assert.equal(back.notify, parsed.notify);
   assert.equal(back.dnd, parsed.dnd);

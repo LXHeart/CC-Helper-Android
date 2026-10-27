@@ -16,7 +16,13 @@
     "pages/kit/devtool",
     "pages/kit/qrcode",
     "pages/kit/kinship",
-    "pages/kit/lunar"
+    "pages/kit/lunar",
+    "pages/weight/index",
+    "pages/weight/add",
+    "pages/weight/stats",
+    "pages/weight/list",
+    "pages/weight/detail",
+    "pages/weight/settings"
   ],
   "window": {
     "backgroundTextStyle": "dark",
