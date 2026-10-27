@@ -7422,6 +7422,69 @@ check("r51 · 文本工具族（映射表钉死 / 码位序 / 多口径字数 / 
     "输入上限必须是 10 万码元（实测 " + kit.DEV_TEXT_MAX_INPUT + "）");
 });
 
+/**
+ * L3 真机清单的「实需人工验 N 条」声称必须与**清单实际条目数**一致（r61）
+ * ----------------------------------------------------------------------------
+ * ⚠️ **为什么要有这条**：r60 把这个数写成 **51 条** → **是错的** → 真值 **74 条**。
+ *   错因：数条目时用「ID 前缀正则」→ 只认 `1-15` / `L\d+-\d+` / `P\d+` 三种格式
+ *   → **§5~§8 的 Q1–Q6 与 R1–R12 共 23 条被静默丢弃** → 少算了 23 条。
+ *   ⚠️ **教训**：清单类文档的条数**不能靠 ID 格式猜** → 必须**逐节穷举 + 按列位解析**。
+ * ⚠️ **口径**（本条就是唯一那份口径）：
+ *   验收项总数 = `docs/L3真机验收清单.md` 里**全部 7 列「验收项」表**的行数
+ *              （表头 = `# | 验收项 | 怎么验 | 相关 DoD | 状态 | 结论 | 证据`；
+ *                §1「验收前的前置条件」是 **4 列表** → **不是验收项** → 不计）
+ *   实需人工真机验 = 验收项总数 − 状态列标「不适用（已放弃）」的行数
+ * ⚠️ **「合计声称」≠「基线声称」**：正文里还有「v1.0 实际需人工验 **13** 条」（§0 基线表的范围，
+ *   合法值就是 13）→ **不能**拿它跟 74 比 → 所以匹配必须带「合计 / 全部」限定词。
+ */
+check("L3 真机清单的「实需人工验 N 条」声称必须与清单实际条目数一致（r61 · 防再漏数）", () => {
+  // —— ① 实测：逐节穷举 7 列验收项表 ——
+  const l3 = read("docs/L3真机验收清单.md");
+  assert(l3.length > 0, "docs/L3真机验收清单.md 不存在或读不到");
+  let items = 0, abandoned = 0, inTable = false, cols = 0;
+  for (const ln of l3.split("\n")){
+    if (!ln.trim().startsWith("|")){ inTable = false; cols = 0; continue; }
+    const body = ln.split("|").map(function(x){ return x.trim(); }).slice(1, -1);
+    if (body.length < 3) continue;
+    if (body[0] === "#" || body[0] === "编号"){
+      // ⚠️ **只认 7 列且第 2 列是「验收项」的表** → §1 的 4 列前置条件表不算
+      cols = (body.length === 7 && body[1] === "验收项") ? 7 : 0;
+      inTable = cols > 0;
+      continue;
+    }
+    if (/^[-: ]+$/.test(body[0])) continue;
+    if (!inTable) continue;
+    items++;
+    if (body[4] && /不适用（已放弃）/.test(body[4])) abandoned++;
+  }
+  assert(items > 0, "L3 真机验收清单里一条「验收项」表行都没解析到 —— 解析口径坏了");
+  const real = items - abandoned;
+  // —— ② 四份正文里的「合计 N 条」声称必须逐处等于实测 ——
+  // ⚠️ **必须先剥掉 markdown 强调符**（r61 负向测试实测：不剥 → README 那两处 `**74**` 看不见
+  //   → 守卫对 r60 的原始错误**零区分力** → 假绿守卫）。
+  // ⚠️ **数字前允许 ≤12 个非数字字符**（容忍「合计 74 条」「合计：74」「合计**74**」）。
+  // ⚠️ **不能放宽到「实需人工验」裸词** —— 那是**基线 13 条**的声称（合法值 13）→ 会误判。
+  const CLAIM = /(?:实需人工验合计|全部实需人工验)[^\d]{0,12}(\d+)/g;
+  const norm = function(t){ return t.replace(/[*`]/g, ""); };
+  const files = ["README.md", "docs/现状梳理.md", "docs/PRD.md", "docs/L3真机验收清单.md"];
+  let seen = 0;
+  for (const f of files){
+    const raw = read(f);
+    assert(raw.length > 0, "读不到 " + f);
+    const txt = norm(raw);
+    let m; CLAIM.lastIndex = 0;
+    while ((m = CLAIM.exec(txt)) !== null){
+      seen++;
+      const n = parseInt(m[1], 10);
+      assert(n === real,
+        f + " 声称「实需人工验 " + n + " 条」，但 L3 清单实际是 " + real +
+        " 条（验收项 " + items + " − 已放弃 " + abandoned + "）—— 声称与清单脱节");
+    }
+  }
+  // ⚠️ **不许「零声称」时恒真**：声称被删光 → 检查会空跑 → 必须仍红
+  assert(seen >= 8, "只找到 " + seen + " 处「实需人工验 N 条」合计声称（至少应有 8 处）—— 声称被删光或写法变了");
+});
+
 check("r31 · 文档里的**实测规模数字**必须与实测一致（含第四闸自己的断言数）【DoD 103】", () => {
   const { REGISTRY, compareEntry, isOutsideGatesOnly, locateEntry } = require("./docnums.js");
   const bad = [];
