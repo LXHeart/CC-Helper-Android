@@ -64,6 +64,13 @@
 /* —— 错误位 —— */
 .form-err{ margin-top:20rpx; }
 
+/* —— 语音入口（阶段三 S3 · 沿用本页的次级按钮视觉语言） —— */
+.voice-entry{ margin-top:8rpx; }
+.voice-btn{ width:100%; }
+/* ⚠️ **置灰**（未配置识别密钥 · F03-B1）：颜色淡掉，但**热区不变** */
+.voice-off{ color:#8C9A93; border-color:#EEF2EF; background:#FAFCFB; }
+.voice-hint{ font-size:24rpx; color:#5E6E65; margin-top:8rpx; text-align:center; }
+
 /* —— 吸底保存条 —— */
 /* ⚠️ 小程序没有 sticky 定位（§14.4 明令禁）→ 用 fixed + 页面留白代替 */
 .save-bar{

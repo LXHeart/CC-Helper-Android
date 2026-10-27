@@ -21,6 +21,12 @@
  *
  * ⚠️ **输入过程中不回写 input 的 value**（沿用添加页的纪律）：
  *   回写会让中文输入法组合态光标跳到末尾 → 草稿放在页面实例上，保存时才读。
+ *
+ * ⚠️ **语音回填只填空字段**（阶段三 S3 · F03-B9 / F-03-AC-10）：
+ *   用户**已经手填**的内容（体重 / 备注）**一条都不覆盖**；
+ *   日期的「已手填」判定与数值不同 —— 日期默认是「今天」（**不是用户填的**）→
+ *   只有用户**自己动过**日期才算已手填 → 否则语音说的「昨天」会被默认值挡住。
+ *   语音回填过的记录 → 落库时 `source` = `weight.WT_SOURCE_VOICE`。
  */
 const core = require("../../utils/core.js");
 const storage = require("../../utils/storage.js");
@@ -28,6 +34,8 @@ const track = require("../../utils/track.js");
 const fmt = require("../../utils/format.js");
 const i18n = require("../../i18n/index.js");
 const weight = require("../../utils/weight.js");
+const ai = require("../../utils/ai.js");
+const handoff = require("../../utils/weight-handoff.js");
 
 /** 补零。 */
 function pad(n){ return n < 10 ? "0" + n : "" + n; }
@@ -94,7 +102,9 @@ Page({
     /** 单位选择浮层是否展开。 */
     unitOpen: false,
     /** 记录已不存在（编辑时那条被删了）。 */
-    notFound: false
+    notFound: false,
+    /** 语音入口是否置灰（**未配置识别密钥** · F03-B1）。 */
+    voiceOff: true
   },
 
   onLoad(query){
@@ -103,6 +113,13 @@ Page({
     this.editingId = (query && query.id) || "";
     /** ⚠️ **输入草稿不放 data**：回写 value 会让输入法光标跳到末尾。 */
     this.valueDraft = "";
+    /** ⚠️ **用户动过日期**（默认的「今天」不算已手填 · F03-B9）。 */
+    this.dateTouched = false;
+    /** ⚠️ **这条记录来自语音**（落库时 `source` 记 voice）。 */
+    this.voiceSource = "";
+    /** 待回填的语音结果（`from=add` 路径）。 */
+    this.pendingVoice = null;
+    this.refreshVoiceEntry();
     const self = this;
     const app = getApp();
     if (!app.globalData.ready) return;
@@ -111,12 +128,81 @@ Page({
   },
 
   onShow(){
+    // ⚠️ **语音结果的回填**（`from=add` 路径）：**只填空字段**（F03-B9 / F-03-AC-10）。
+    const p = handoff.takePending();
+    if (p) this.pendingVoice = p;
+    if (this.data.loaded) this.applyPendingVoice();
+    // ⚠️ **密钥可能在设置页被配好 / 取消** → 每次回页面都要重算置灰状态。
+    this.refreshVoiceEntry();
     // ⚠️ **从详情页返回时刷新单位偏好**（设置里换了显示单位 → 默认录入单位跟着变 · B1.7）。
     const self = this;
     const app = getApp();
     if (!app.globalData.ready) return;
     app.globalData.ready.then(function(){ if (self.data.loaded) self.reloadUnit(); })
       .catch(function(){ /* 读盘失败：保持当前表单，不清空 */ });
+  },
+
+  /* ---------------- 语音入口（阶段三 S3 · F-03） ---------------- */
+
+  /**
+   * 语音入口的置灰状态（**唯一判据 = 有没有识别密钥** · §9.2.1）。
+   * ⚠️ **瘦了么不新增密钥设置项** —— 与保质期管家**共用同一份**（`ai.hasKey()`）。
+   */
+  refreshVoiceEntry(){
+    this.setData({ voiceOff: !ai.hasKey() });
+  },
+
+  /**
+   * 语音入口：**未配密钥 → 不跳转、不申请麦克风、不发请求**（F03-B1）；
+   * 已配 → 进语音示例页（**示例前置是硬前置** → 进页面先看示例，不直接开录）。
+   */
+  onVoice(){
+    if (!ai.hasKey()){
+      this.setData({ voiceOff: true });
+      wx.showToast({ title: i18n.ns("weight").add.voiceNeedKeyHint, icon: "none", duration: 2000 });
+      return;
+    }
+    wx.navigateTo({ url: "/pages/weight/voice?from=add" });
+  },
+
+  /**
+   * 回填语音抽到的字段（**只填空字段，不覆盖已手填** · F03-B9 / F-03-AC-10）。
+   * ⚠️ **没抽到的字段留空**（不填「看起来很合理的错值」）。
+   */
+  applyPendingVoice(){
+    const p = this.pendingVoice;
+    if (!p) return;
+    this.pendingVoice = null;
+    const L = i18n.ns("weight");
+    const form = Object.assign({}, this.data.form);
+    let changed = false;
+
+    // —— 体重（**空着才填**；已手填的不覆盖）——
+    if (!String(this.valueDraft || "").trim() && p.text){
+      this.valueDraft = String(p.text);
+      form.text = String(p.text);
+      form.unit = p.unit || "kg";
+      form.unitShort = L.unit[form.unit];
+      form.unitName = unitNameOf(L, form.unit);
+      changed = true;
+    }
+    // —— 日期（**用户没自己动过**才用语音的；默认的「今天」不算已手填）——
+    if (p.date && !this.dateTouched){
+      form.date = String(p.date);
+      changed = true;
+    }
+    // —— 备注（**空着才填**；已手填的备注一条都不动）——
+    if (!String(form.note || "").trim() && p.note){
+      form.note = String(p.note);
+      changed = true;
+    }
+    // ⚠️ **来源标记成语音**（落库时 `source` 必须是 `weight.WT_SOURCE_VOICE`）：
+    //   只要**接过一次语音结果**，这条记录就算语音记的 —— 即使用户把体重手填过了
+    //   （语音至少贡献了日期 / 备注里的某一项）。
+    this.voiceSource = weight.WT_SOURCE_VOICE;
+    if (!changed) return;
+    this.setData({ form: form });
+    this.refresh();
   },
 
   /* ---------------- 初始化 ---------------- */
@@ -179,6 +265,8 @@ Page({
       return;
     }
     this.refresh();
+    // ⚠️ **语音结果可能比表单先到**（`onShow` 先于读盘就绪）→ 表单就绪后再回填。
+    if (this.pendingVoice) this.applyPendingVoice();
   },
 
   /** 只刷新默认单位（设置里换了显示单位时用）。 */
@@ -252,6 +340,8 @@ Page({
       this.setData({ "form.err": L.err[dv.code] || L.err.E_WT_DATE });
       return;
     }
+    // ⚠️ **用户自己动过日期** → 语音回填**不得**覆盖它（F03-B9）。
+    this.dateTouched = true;
     this.setData({ "form.date": iso, "form.err": "" });
     this.refresh();
   },
@@ -260,6 +350,8 @@ Page({
   onQuickDate(e){
     const iso = e.currentTarget.dataset.iso;
     if (!iso) return;
+    // ⚠️ **用户自己动过日期** → 语音回填**不得**覆盖它（F03-B9）。
+    this.dateTouched = true;
     this.setData({ "form.date": iso, "form.err": "" });
     this.refresh();
   },
@@ -318,7 +410,10 @@ Page({
 
     const editId = this.editingId;
     let record = null;
-    let source = weight.WT_SOURCE_MANUAL;
+    // ⚠️ **来源**：语音回填过的记录 → `voice`；否则 `manual`（编辑时另按原记录保留）。
+    let source = (this.voiceSource === weight.WT_SOURCE_VOICE)
+      ? weight.WT_SOURCE_VOICE
+      : weight.WT_SOURCE_MANUAL;
 
     if (editId){
       const old = findRecord(core.getDB().weights || [], editId);
@@ -335,7 +430,7 @@ Page({
     } else {
       const mr = weight.makeRecord({
         text: text, unit: form.unit, date: form.date, today: today,
-        source: weight.WT_SOURCE_MANUAL, note: form.note,
+        source: source, note: form.note,
         createdAt: Date.now(), id: newId()
       });
       if (!mr.ok){ this.setData({ "form.err": L.err[mr.code] || L.err.E_WT_EMPTY }); return; }

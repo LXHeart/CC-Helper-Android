@@ -948,14 +948,21 @@ const TRACK_ALLOWED = {
   // ⚠️ **r55 · 瘦了么（体重记录）事件**（§12 · 模块 PRD §6.7）——
   //   ⚠️ **绝不报体重数值**：体重是**敏感个人信息**（§5.8 隐私 / 模块 PRD B6.4）
   //   → 一期只报**笔数、单位枚举与来源枚举**。
-  //   ⚠️ **语音三事件（`weight_voice_*`）不在本表**：语音通道属**阶段三**（模块 PRD §9.1.1）→
-  //   **不提前登记没实现的通道**（登记了却没人调 = 后台建了事件却永远没数据）。
   weight_home_view:      ["entry_count"],
   weight_record_create:  ["source", "unit"],
   weight_record_edit:    ["source"],
   weight_record_delete:  ["source"],
   weight_stats_view:     [],
-  weight_target_set:     []
+  weight_target_set:     [],
+  // ⚠️ **r59 · 瘦了么语音三事件**（阶段三 S3 · 模块 PRD §6.7 / §9.2.6）——
+  //   ⚠️ **登记了 = 必须真的有人调**：阶段二**故意不登记**（登记了却没人调 = 后台建了事件却永远没数据），
+  //     阶段三**通道真的实现了**才补上。
+  //   ⚠️ **`weight_voice_record` 没有字段**：示例是否被跳过由 `weight_voice_example_view` 单独表达，
+  //     **不再抄保质期管家的 `skipped_example`**（本模块没有「跳过示例」这个动作）。
+  //   ⚠️ **只报长度与枚举**：识别原文与体重数值**一律不上报**（F03-B15 / §5.8 隐私）。
+  weight_voice_example_view: [],
+  weight_voice_record:      [],
+  weight_voice_result:      ["result", "text_len"]
 };
 
 const TRACK_ENUMS = {
@@ -981,7 +988,13 @@ const TRACK_ENUMS = {
   "weight_record_create.source": ["manual", "voice"],
   "weight_record_create.unit":   ["kg", "jin", "lb"],
   "weight_record_edit.source":   ["manual", "voice"],
-  "weight_record_delete.source": ["manual", "voice"]
+  "weight_record_delete.source": ["manual", "voice"],
+  // ⚠️ **r59 · 瘦了么语音的结果闭集**（阶段三 S3 · 模块 PRD §9.2.6）——
+  //   ⚠️ **`fallback` 不是失败**（F03-B12）：大模型抽不出、**规则兜底抽出来了** →
+  //     识别是成功的 → **不得**报 `error`。
+  //   ⚠️ `error` **只**表示「识别通道本身失败」（ASR 失败）。
+  //   ⚠️ 与保质期管家的 `voice_result.result`（5 值）**故意不同** → 单开一条闭集。
+  "weight_voice_result.result": ["ok", "fallback", "empty", "error"]
 };
 
 if (typeof module !== "undefined" && module.exports){

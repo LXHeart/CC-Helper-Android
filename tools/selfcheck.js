@@ -8933,6 +8933,52 @@ check("r57 · 瘦了么阶段二【DoD 119】（存储层 / 工具边界）：�
   else sandbox.localStorage.removeItem(LS);
 });
 
+/**
+ * 【DoD 120】r59 · 瘦了么阶段三（体重记录 · 语音记一次 S3）
+ * ⚠️ **这里守的是「共享层」**：埋点白名单与结果闭集（`core.js` 是**两端共享层**，
+ *   `prototype/core.js` 与 `miniprogram/utils/core.js` **逐字节一致** → A2）。
+ *   **页面层的语音流程**由第四闸（`tools/minicheck.js`）守。
+ *
+ * ⚠️ **为什么这条住在自检**：语音三事件与结果闭集是**共享层数据**，
+ *   而**白名单外的字段会被直接丢弃**（不报错）→
+ *   「页面上报了 `result: "fallback"` 但白名单里没这个词」= **后台永远收不到**，
+ *   而界面**看起来一切正常**（这是典型的**活着的假绿**）。
+ */
+check("r59 · 瘦了么阶段三【DoD 120】（语音记一次）：语音三事件与结果闭集必须登记在共享层（且不碰敏感数据）", () => {
+  const coreR59 = require(CORE_PATH);
+
+  // ① **三个事件必须都在白名单里**（§12 · 模块 PRD §6.7）
+  const EVS = ["weight_voice_example_view", "weight_voice_record", "weight_voice_result"];
+  for (const ev of EVS){
+    assert(coreR59.TRACK_ALLOWED[ev] !== undefined,
+      "埋点白名单必须登记 " + ev + "（§12）—— 不登记 = 页面上报了也被丢弃（静默丢数据）");
+  }
+
+  // ② **结果事件的字段必须恰好是「枚举 + 长度」**（F03-B15）
+  assert(JSON.stringify(coreR59.TRACK_ALLOWED.weight_voice_result) === JSON.stringify(["result", "text_len"]),
+    "weight_voice_result 的允许字段必须恰好是 result / text_len，实得 " +
+    JSON.stringify(coreR59.TRACK_ALLOWED.weight_voice_result));
+  // ⚠️ **绝不报识别原文与体重数值**（体重是敏感个人信息 · §5.8 隐私）
+  for (const bad of ["text", "raw", "weight", "weightG", "value", "note", "heard"]){
+    assert(coreR59.TRACK_ALLOWED.weight_voice_result.indexOf(bad) < 0,
+      "weight_voice_result 不得允许上报字段 " + bad + "（识别原文与体重数值一律不上报，F03-B15）");
+  }
+
+  // ③ **结果闭集必须恰好四个取值**（模块 PRD §9.2.6）
+  assert(JSON.stringify(coreR59.TRACK_ENUMS["weight_voice_result.result"]) ===
+         JSON.stringify(["ok", "fallback", "empty", "error"]),
+    "weight_voice_result.result 的闭集必须是 ok / fallback / empty / error（fallback 不是失败，F03-B12），实得 " +
+    JSON.stringify(coreR59.TRACK_ENUMS["weight_voice_result.result"]));
+
+  // ④ **示例与录音事件不带业务字段**（纯 UI 事件）
+  assert(coreR59.TRACK_ALLOWED.weight_voice_example_view.length === 0,
+    "weight_voice_example_view 是纯 UI 事件 → 不允许带任何字段，实得 " +
+    JSON.stringify(coreR59.TRACK_ALLOWED.weight_voice_example_view));
+  assert(coreR59.TRACK_ALLOWED.weight_voice_record.length === 0,
+    "weight_voice_record 不允许带字段（瘦了么没有「跳过示例」这个动作 → 不抄保质期管家的 skipped_example），实得 " +
+    JSON.stringify(coreR59.TRACK_ALLOWED.weight_voice_record));
+});
+
 check("DoD 逐条对账（**运行时登记 + 上界从 PRD 解析**）：每条都已登记，且至少有一条成功断言", () => {  // ⚠️ 此前是对整个文件做「标记字符串」子串扫描 —— 标记留在注释里（变异 M7）、
   // 断言体被掏空（变异 M3）都照样绿。现在改为**运行时登记**：只有真正跑过的断言才进表。
   // ⚠️ 上界**不得硬编码** —— 写死 51 时 PRD 加一条 DoD 52 就静默漏掉（同一个坑复发过两次），

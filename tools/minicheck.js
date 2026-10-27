@@ -248,7 +248,8 @@ check("app.json 存在，且 pages 数组逐条等于 PRD §4.1 的 23 条路由
     "pages/weight/stats",   // P20 瘦了么 · 趋势
     "pages/weight/list",    // P21 瘦了么 · 全部记录
     "pages/weight/detail",  // P22 瘦了么 · 详情
-    "pages/weight/settings" // P23 瘦了么 · 设置
+    "pages/weight/settings", // P23 瘦了么 · 设置
+    "pages/weight/voice"    // P24 瘦了么 · 语音记一次（r59 · 阶段三 S3）
   ];
   assert(Array.isArray(app.pages), "app.json 缺 pages 数组");
   assert(app.pages.length === expected.length,
@@ -273,7 +274,7 @@ check("app.json 的路由必须与 PRD §4.1 的表格逐条一致（文档 ↔ 
     const m = line.match(/^\|\s*\*{0,2}P\d+\*{0,2}\s*\|[^|]*\|\s*`([^`]+)`/);
     if (m) routes.push(m[1]);
   }
-  assert(routes.length === 23, "PRD §4.1 解析到 " + routes.length + " 条路由（应 23 条）");
+  assert(routes.length === 24, "PRD §4.1 解析到 " + routes.length + " 条路由（应 24 条 · r59 瘦了么语音页 P24）");
   const app = JSON.parse(read("miniprogram/app.json"));
   for (let i = 0; i < routes.length; i++){
     // ⚠️ **PRD 的路由带前导 `/`，app.json 的不带** → 比较时统一去掉前导斜杠
@@ -775,10 +776,10 @@ check("wx.reportAnalytics 零残留；埋点走 wx.reportEvent，**布尔转字�
   const sec = prd.slice(prd.indexOf("## 12. 埋点与数据指标"), prd.indexOf("### 12.1"));
   const prdEvents = new Set();
   for (const m of sec.matchAll(/^\|\s*`([a-z_]+)`\s*\|/gm)) prdEvents.add(m[1]);
-  assert(prdEvents.size === 28, "PRD §12 解析到 " + prdEvents.size + " 个事件（应 28 个）");
+  assert(prdEvents.size === 31, "PRD §12 解析到 " + prdEvents.size + " 个事件（应 31 个 · r59 瘦了么语音三事件）");
   const mini = require(path.join(MINI, "utils", "track.js"));
   const miniEvents = new Set(mini.EVENT_IDS);
-  assert(miniEvents.size === 28, "小程序端埋点有 " + miniEvents.size + " 个事件（应 28 个）");
+  assert(miniEvents.size === 31, "小程序端埋点有 " + miniEvents.size + " 个事件（应 31 个 · r59 瘦了么语音三事件）");
   for (const e of prdEvents) assert(miniEvents.has(e), "小程序端缺埋点事件：" + e);
   for (const e of miniEvents) assert(prdEvents.has(e), "小程序端多了 PRD 没登记的埋点事件：" + e);
 });
@@ -906,6 +907,10 @@ check("用户可见文案全走 i18n 字典（页面层零中文字面量），�
     // ⚠️ **r27 精确豁免**：`miniprogram/utils/ai.js` 里**唯一**那条中文是 `OCR_PROMPT`
     //   （**发给模型的机器指令**，不是用户可见文案）→ 由下面那条**配套断言**单独守。
     if (f === "miniprogram/utils/ai.js") return false;
+    // ⚠️ **r59 精确豁免**：`miniprogram/utils/weight-ai.js` 里唯一那几条中文是**瘦了么的抽取提示词**
+    //   （**发给模型的机器指令**，不是用户可见文案）→ 由下面那条**配套断言**单独守。
+    //   ⚠️ **豁免必须精确到内容**：任何**别的**中文（= 用户可见文案漏进实现层）照样判红。
+    if (f === "miniprogram/utils/weight-ai.js") return false;
     // ⚠️ **平台清单豁免**（`app.json` 与各页 `.json`）：静态 JSON **调不了函数** →
     //   里面的 `navigationBarTitleText` / tabBar `text` 只能是硬编码**默认值**，
     //   运行时由页面用 i18n 覆盖（**由下一条断言守着**：每个页面都必须设 i18n 标题）。
@@ -947,6 +952,19 @@ check("用户可见文案全走 i18n 字典（页面层零中文字面量），�
     "utils/ai.js 的中文必须**只有**那两条机器指令（OCR_PROMPT / EXTRACT_PROMPT），实得 " + aiCjk.length + " 条：" + aiCjk.join(" | "));
   assert(!/识别|失败|请手填|没听清/.test(aiJoined),
     "utils/ai.js 里出现了**用户可见文案**（如「请手填」「没听清」）→ 必须走 i18n 字典，不得埋在实现层");
+  // ⚠️ **r59 配套断言**：瘦了么的抽取提示词同样豁免，但**豁免必须精确到内容**。
+  //   → 只允许那**一段**抽取提示词里的中文；任何别的中文照样判红。
+  {
+    const waiSrc = stripComments(read("miniprogram/utils/weight-ai.js"));
+    const waiCjk = [];
+    for (const m of waiSrc.matchAll(/"([^"\\]*)"/g)){ if (CJK.test(m[1])) waiCjk.push(m[1]); }
+    for (const m of waiSrc.matchAll(/'([^'\\]*)'/g)){ if (CJK.test(m[1])) waiCjk.push(m[1]); }
+    const waiJoined = waiCjk.join("");
+    assert(waiCjk.length > 0 && /你从一段中文口语里抽取体重记录信息/.test(waiJoined),
+      "utils/weight-ai.js 的中文必须**只有**瘦了么那段抽取提示词（机器指令），实得 " + waiCjk.length + " 条：" + waiCjk.join(" | "));
+    assert(!/请手填|没听清|保存失败|语音识别还没上线/.test(waiJoined),
+      "utils/weight-ai.js 里出现了**用户可见文案** → 必须走 i18n 字典，不得埋在实现层");
+  }
   // WXML 的文本节点也要查（排除注释与属性值里的中文注释）
   for (const f of MINI_SRC.filter(function(x){ return /\.wxml$/.test(x); })){
     const c = read(f).replace(/<!--[\s\S]*?-->/g, "");
@@ -1969,13 +1987,21 @@ check("埋点的**「使用数据」开关 / 数据未就绪**必须真的不上
  */
 function loadMiniPage(rel, opts){
   const saved = { wx: global.wx, Page: global.Page, getApp: global.getApp,
+                  getCurrentPages: global.getCurrentPages,
                   warn: console.warn, error: console.error };
   const actions = [];          // 动作序列（setData / report / toast / modal）→ 用来判「先后顺序」
   const store = {};            // 桩里的同步存储（r27：写/删必须**真的**生效，否则密钥链路验不到）
   const touched = {};          // 「这个键被写过」→ 写过又被删 → 读成空，而不是回落默认假密钥
   let captured = null;
   let readyCb = null, readyDone = false;
-  const ready = { then: function(fn){ if (readyDone) fn(); else readyCb = fn; } };
+  // ⚠️ **r59：`then` 必须返回自身 + 必须有 `catch`** —— 真 Promise 两者都有，
+  //   页面层的「读盘失败也不白屏」写法就是 `ready.then(...).catch(...)`（瘦了么语音页 onLoad）。
+  //   旧桩的 `then` 返回 undefined → 页面一链 `.catch` 就抛「reading 'catch'」→
+  //   **整条守卫在 onLoad 就炸了**（看起来像页面有 bug，其实是桩没建模 Promise 语义）。
+  const ready = {
+    then: function(fn){ if (readyDone) fn(); else readyCb = fn; return ready; },
+    catch: function(){ return ready; }
+  };
   // ⚠️ **r27：识别通道「可用」现在取决于「用户有没有配密钥」**（零云函数 → 没有云环境了）
   //   → 桩默认给一个**假密钥**，让「走识别流程」的守卫（如 DoD 73/76）能跑起来；
   //   `opts.noKey = true` = 模拟「用户还没配密钥」→ 走**未配置**分支（不申请麦克风、不发请求）。
@@ -2001,6 +2027,7 @@ function loadMiniPage(rel, opts){
   let aiMod = null, origExtract = null;
   const restore = function(){
     global.wx = saved.wx; global.Page = saved.Page; global.getApp = saved.getApp;
+    global.getCurrentPages = saved.getCurrentPages;
     console.warn = saved.warn; console.error = saved.error;
     if (aiMod && origExtract) aiMod.extract = origExtract;
   };
@@ -2135,6 +2162,8 @@ function loadMiniPage(rel, opts){
       if (k === "switchTab") return function(o){ actions.push({ kind: "switchTab", url: o && o.url }); };
       if (k === "reLaunch") return function(o){ actions.push({ kind: "reLaunch", url: o && o.url }); };
       if (k === "navigateTo") return function(o){ actions.push({ kind: "navigateTo", url: o && o.url }); };
+      // ⚠️ **r59**：返回上一页也必须记下来（语音页「确认并保存」后回录入页 / 回首页）
+      if (k === "navigateBack") return function(o){ actions.push({ kind: "navigateBack", delta: o && o.delta }); };
       // ⚠️ **详情页要画环形进度**（`wx.createSelectorQuery().in(this).select("#ring").fields().exec()`）
       //   → 不给桩的话，默认的「返回空函数」会在 `.in(...)` 上抛 TypeError → 整个渲染断掉。
       // ⚠️ **桩必须真的把 canvas 画一遍、并记下画了什么**（批次⑳ · 2026-10-23）：
@@ -2170,6 +2199,17 @@ function loadMiniPage(rel, opts){
     }});
     global.Page = function(o){ captured = o; };
     global.getApp = function(){ return app; };
+    // ⚠️ **r59：补 `getCurrentPages` 全局** —— 页面层用它判断「能不能 `navigateBack`」
+    //   （瘦了么语音页 `backHome()`、瘦了么录入页/详情页的返回都这么写）。
+    // ⚠️ **不补会怎样**：桩里没有这个全局 → 页面一调就抛 `ReferenceError` →
+    //   第四闸**所有断言都跑完了**却在最后**崩溃退出（退出码非 0）→
+    //   **变异闸会把每一次变异都判成「被抓到」**（其实是被崩溃抓的）→ **全线假归属**。
+    //   → 桩必须把页面用到的宿主全局**建模齐**，不能只建模 `wx.*`。
+    global.getCurrentPages = function(){
+      // ⚠️ **返回两层**：让 `getCurrentPages().length > 1` 成立 → 页面走 `wx.navigateBack()`
+      //   （这才是「从语音页回来源页」的真实路径）。
+      return [{ route: rel }, { route: "pages/weight/index" }];
+    };
     for (const k of Object.keys(require.cache)){
       if (k.indexOf(MINI) === 0) delete require.cache[k];
     }
@@ -2334,6 +2374,41 @@ check("添加页与工具箱页**不渲染 TabBar**（DoD 29 / §4.3）+ TabBar 
   assert(!/switchTab\(\{\s*url:\s*"\/pages\/add\/index/.test(bar),
     "中央「+」用了 `switchTab` 进添加页 → 添加页不是 tab 页，`switchTab` 会失败（§4.3 / §14.4）");
 });
+/* ============================================================ tabBar 跳转纪律（r59 补）
+ *
+ * ⚠️ **为什么补这一条**：瘦了么设置页（`pages/weight/settings.js`）里两个「去设置页」的按钮
+ *   写的是 `wx.navigateTo({ url: "/pages/settings/index" })` ——
+ *   而 `/pages/settings/index` **是 tabBar 页**（app.json 的 `tabBar.list`）→
+ *   **微信平台规定 `navigateTo` / `redirectTo` 不能跳 tabBar 页**（必失败、不报错、就是不动）
+ *   → 用户点「去设置页」**毫无反应**（典型的用户眼中的故障）。
+ *   ⚠️ 这类缺陷**没有任何既有断言会报红**（语法合法、路由存在、URL 正确）→
+ *   → 必须**显式立一条守卫**：跳 tabBar 页**只能用 `wx.switchTab`**。
+ * ============================================================ */
+check("跳 tabBar 页**必须用 `wx.switchTab`**（`navigateTo` / `redirectTo` 跳 tabBar 页必失败 · 微信平台限制）", () => {
+  const app = JSON.parse(read("miniprogram/app.json"));
+  const list = ((app.tabBar && app.tabBar.list) || []).map(function(x){ return x.pagePath; });
+  // ⚠️ **防空转**：一条 tab 页都没解析到 → 下面的循环一次都不跑 → 断言恒绿（活着的假绿）。
+  assert(list.length > 0, "app.json 的 tabBar.list 解析到 0 条 → 本条断言会空转（判据恒真）");
+  const hits = [];
+  for (const f of MINI_SRC.filter(function(x){ return /\.js$/.test(x); })){
+    const c = stripComments(read(f));
+    // ⚠️ **抓 url 的真实取值**：不能只搜字符串字面量（拼出来的 url 会漏）→ 取到值再比路径。
+    const re = /wx\.(navigateTo|redirectTo)\s*\(\s*\{[^}]*?url\s*:\s*["']([^"']+)["']/g;
+    let m;
+    while ((m = re.exec(c))){
+      const u = m[2];
+      const p = u.split("?")[0].split("#")[0];
+      for (const t of list){
+        if (p === "/" + t) hits.push(f + " → " + u + "（用 " + m[1] + "）");
+      }
+    }
+  }
+  assert(hits.length === 0,
+    "用 `wx.navigateTo` / `wx.redirectTo` 跳 tabBar 页（tabBar 页**只能用 `wx.switchTab`**）：\n        - " +
+    hits.join("\n        - "));
+});
+
+
 
 /* ============================================================ 页面渲染契约（r26 续 ②）
  *
@@ -3779,7 +3854,9 @@ check("WXML 里的每个 `{{L.xxx}}` 必须存在于**该页面的 L 命名空�
     // ⚠️ **必须逐页列进来**：键名写错时**没有任何断言会报错** → 那一处渲染成空白。
     ["pages/weight/index.js", "weight"], ["pages/weight/add.js", "weight"],
     ["pages/weight/stats.js", "weight"], ["pages/weight/list.js", "weight"],
-    ["pages/weight/detail.js", "weight"], ["pages/weight/settings.js", "weight"]
+    ["pages/weight/detail.js", "weight"], ["pages/weight/settings.js", "weight"],
+    // —— 瘦了么语音页（r59 · 阶段三 S3）—— 同样绑 `weight` 命名空间。
+    ["pages/weight/voice.js", "weight"]
   ];
   const bad = [];
   let checked = 0;
@@ -6647,14 +6724,26 @@ check("r57 · 瘦了么阶段二（六个页面齐备 / 一切走 L1 / 语音恒
       assert(re.test(wxss55),
         "置灰 class「" + c + "」必须在 WXSS 里有定义（否则只是类名、界面没变化 → 用户看不出它点不了）");
     }
-    // ③ 点它**只弹一句说明**：不得申请麦克风、不得跳页（跳页 = 进了不存在的页面）
+    // ③ **r59 改判**：阶段三语音已落地 → 入口**按密钥状态分叉**：
+    //   ① 未配置密钥 → **不得跳页**（通道不启动，F03-B1）；
+    //   ② 已配置密钥 → **必须跳到语音页**（否则配了密钥也点不动 = 功能没上线）；
+    //   ③ **两种状态都不得申请麦克风**（首页只负责跳转，申请麦克风是语音页的事 · F03-B2）。
     const home55 = read("miniprogram/pages/weight/index.js");
     const h = home55.match(/onVoice\(\)\s*\{([\s\S]*?)\n  \}/);
     assert(!!h, "首页必须有 onVoice 处理函数（语音入口要有个能接住的处理）");
-    assert(!/navigateTo|reLaunch|redirectTo/.test(h[1]),
-      "语音入口**不得跳页**（阶段三没有那个页面 → 跳过去是「页面不存在」）");
-    assert(!/getRecorderManager|authorize|record/.test(h[1]),
-      "语音入口**不得申请麦克风 / 录音**（阶段三未实现 → 连权限框都不该弹）");
+    assert(/hasKey/.test(h[1]),
+      "语音入口必须**先判密钥状态**（未配密钥 = 通道不启动，F03-B1）");
+    const keyIdx = h[1].indexOf("hasKey");
+    const navIdx = h[1].search(/navigateTo|reLaunch|redirectTo/);
+    assert(navIdx > keyIdx,
+      "密钥判定必须**排在跳页之前**（否则没配密钥也会跳进语音页 = 用户白走一趟）");
+    assert(!/getRecorderManager|wx\.authorize/.test(h[1]),
+      "语音入口**不得申请麦克风 / 录音**（首页只负责跳转 · F03-B2）");
+    // ④ **置灰必须由密钥状态驱动**（写死的置灰 = 配了密钥也点不动）
+    assert(/voiceOff|hasKey/.test(wxml),
+      "语音入口的置灰必须**由密钥状态驱动**（WXML 里要有对应的条件绑定；写死 = 配了密钥也点不动）");
+    assert(/voiceOff|hasKey/.test(home55),
+      "瘦了么首页必须有「按密钥状态切换置灰」的字段（由 `ai.hasKey()` 驱动）");
   }
 
   // ④ **埋点绝不报体重数值**
@@ -6672,10 +6761,19 @@ check("r57 · 瘦了么阶段二（六个页面齐备 / 一切走 L1 / 语音恒
           "埋点事件 " + ev + " 不得携带体重数值字段（体重是敏感个人信息）→ 字段 " + f + " 非法");
       }
     }
-    // ⚠️ **语音三事件不得提前登记**（登记了却没人调 = 后台建了事件却永远没数据）
+    // ⚠️ **r59 改判**：阶段三语音已落地 → 语音三事件**必须登记**（不登记 = 页面上报了被白名单**静默丢弃**）。
+    //   旧判据是「不得提前登记」（阶段二时通道还没实现，登记了后台永远没数据）→ 现在**恰好相反**。
+    const VOICE_EVS = ["weight_voice_example_view", "weight_voice_record", "weight_voice_result"];
     for (const ev of Object.keys(core55.TRACK_ALLOWED)){
-      assert(ev.indexOf("weight_voice_") !== 0,
-        "语音三事件属阶段三 → 不得提前登记（" + ev + "）");
+      // ⚠️ **只查语音事件**（否则 `home_view` 这类非语音事件会被误判成「多出来的」）
+      if (ev.indexOf("weight_voice_") !== 0) continue;
+      assert(VOICE_EVS.indexOf(ev) >= 0,
+        "语音事件**恰好只能是**这三个（" + VOICE_EVS.join(" / ") + "），实得多出：" + ev +
+        "（多登记一个没人调的事件 = 后台建了却永远没数据）");
+    }
+    for (const ev of VOICE_EVS){
+      assert(core55.TRACK_ALLOWED[ev] !== undefined,
+        "语音事件 " + ev + " 必须登记在白名单里（阶段三已落地 → 不登记 = 上报被静默丢弃）");
     }
   }
 
@@ -6721,6 +6819,481 @@ check("r57 · 瘦了么阶段二（六个页面齐备 / 一切走 L1 / 语音恒
            tools55.indexOf("!!wt.defaultable") >= 0,
       "工具箱页渲染瘦了么卡片时必须读 WT_TOOL.defaultable（不可写死）");
   }
+});
+
+/* =============================================================================
+ * 【DoD 120】r59 · 瘦了么阶段三（体重记录 · 语音记一次 S3）
+ * -----------------------------------------------------------------------------
+ * ⚠️ **为什么这一整条住在第四闸（`tools/minicheck.js`）而不是自检**：
+ *   ① **变异闸不跑 L1 单测**（`node --test` 不在变异闸的执行清单里）
+ *      → 打在 `miniprogram/utils/*` 的变异**必须有第四闸的守卫**才抓得住；
+ *      → 否则「L1 单测全绿」对变异闸**毫无意义**（单测根本没跑）。
+ *   ② 本条守的是**小程序端**（页面层 / L1 / 通道 / 交接）；**共享层**（埋点白名单与结果闭集）
+ *      由 `tools/selfcheck.js` 的 DoD 120 断言守。
+ *
+ * ⚠️ **期望值一律独立手算**（135 斤 = 135 × 500 g = 67500 g），不抄实现输出。
+ * ========================================================================== */
+
+check("r59 · 瘦了么语音（DoD 120）：**换算 / 相对日期 / 区间 / 未来日期在客户端**（L1 唯一一份）", () => {
+  const w = require(path.join(MINI, "utils", "weight.js"));
+  const core = require(path.join(MINI, "utils", "core.js"));
+  const O = { todayISO: "2026-10-26", cnToNum: core.cnToNum, defaultUnit: "kg" };
+
+  // ① **单位换算在客户端**（F03-B6 · F-03-AC-05）：135 斤 = 135 × 500 = 67500 g = 67.5 kg
+  {
+    const r = w.settleWeightVoice("今天早上称了 135 斤", Object.assign({}, O, {
+      model: { value: 135, unit: "斤", relDate: "今天" }
+    }));
+    assert(r.result === "ok", "模型主路径抽到字段 → result 必须是 ok，实得 " + r.result);
+    assert(r.weightG === 67500, "135 斤必须在**客户端**换算成 67500 克（模型算换算 = 差 2 倍），实得 " + r.weightG);
+    assert(r.storeValue === 67.5, "换算后按公斤展示必须是 67.5，实得 " + r.storeValue);
+    assert(r.heardUnit === "jin", "听到的单位必须原样保留（核对浮层要显示「听到 135 斤」），实得 " + r.heardUnit);
+  }
+
+  // ② **兜底 ≠ 识别失败**（F03-B12）：模型失败 → 规则兜底 → **fallback**，**不得 error**
+  {
+    const r = w.settleWeightVoice("今天早上称了 135 斤", O);
+    assert(r.result === "fallback",
+      "模型不可用时规则兜底抽到了体重 → result 必须是 fallback（**不得**是 error：ASR 已成功，识别没失败），实得 " + r.result);
+    assert(r.weightG === 67500, "兜底路径也必须换算成 67500 克，实得 " + r.weightG);
+  }
+
+  // ③ **兜底按文本先后找单位词**：「135 斤，2 公斤」取 135 斤（按固定顺序会抽成 2 公斤 → 差 2 倍）
+  {
+    const r = w.settleWeightVoice("135 斤，2 公斤", O);
+    assert(r.weightG === 67500, "「135 斤，2 公斤」必须取**先说的** 135 斤（67500 克），实得 " + r.weightG);
+  }
+
+  // ④ **越界丢弃并说明**（F03-B13 · F-03-AC-07）：600 kg = 600000 g > 500000 g
+  {
+    const r = w.settleWeightVoice("六百公斤", O);
+    assert(r.weightG === null, "越界的体重必须**丢弃留空**（不填看起来很合理的错值），实得 " + r.weightG);
+    assert(r.dropped.length === 1 && r.dropped[0].field === "weight" && r.dropped[0].code === "E_WT_RANGE",
+      "越界必须给出可说明的原因（E_WT_RANGE），实得 " + JSON.stringify(r.dropped));
+  }
+
+  // ⑤ **区间含端点**（B1.4）：500.0 kg = 500000 g 是**合法上界**
+  {
+    const r = w.settleWeightVoice("五百公斤", O);
+    assert(r.weightG === 500000, "500.0 kg 是合法上界（含端点），实得 " + r.weightG);
+  }
+
+  // ⑥ **相对日期在客户端**（F03-B8 · F-03-AC-06）：今天 = 2026-10-26 → 昨天 = 2026-10-25
+  {
+    const r = w.settleWeightVoice("昨天 135 斤", O);
+    assert(r.dateISO === "2026-10-25",
+      "「昨天」必须按**设备本地日期**在客户端解析成 2026-10-25（交给模型算 = 静默算错），实得 " + r.dateISO);
+    assert(r.dateToken === "昨天", "相对日期词必须原样保留（核对浮层要显示「昨天」），实得 " + r.dateToken);
+    // ⚠️ **相对日期词压过模型换算出来的 ISO 日期**（模型算错了也不采信）
+    const r2 = w.settleWeightVoice("昨天 135 斤", Object.assign({}, O, {
+      model: { value: 135, unit: "斤", date: "2026-10-26" }
+    }));
+    assert(r2.dateISO === "2026-10-25",
+      "原文里的相对日期词必须压过模型自己换算出来的 ISO 日期（客户端读到的才算数），实得 " + r2.dateISO);
+  }
+
+  // ⑦ **未来日期丢弃并说明**（F03-B14 · F-03-AC-08）：明天 = 2026-10-27 > 今天
+  {
+    const r = w.settleWeightVoice("明天 135 斤", O);
+    assert(r.dateISO === null, "未来日期必须**丢弃留空**，实得 " + r.dateISO);
+    assert(r.dropped.length === 1 && r.dropped[0].field === "date" && r.dropped[0].code === "E_WT_FUTURE",
+      "未来日期必须给出可说明的原因（E_WT_FUTURE），实得 " + JSON.stringify(r.dropped));
+    assert(r.weightG === 67500, "**只丢日期字段**，体重仍要保留（丢整条 = 白录一次），实得 " + r.weightG);
+  }
+
+  // ⑧ **克不是录入单位但允许被听到**
+  {
+    const r = w.settleWeightVoice("67500 克", O);
+    assert(r.weightG === 67500, "67500 克必须换算成 67500 克，实得 " + r.weightG);
+  }
+
+  // ⑨ **什么都没抽到 → empty**（不是 error）
+  {
+    const r = w.settleWeightVoice("今天天气不错", O);
+    assert(r.result === "empty", "一个字段都没抽到 → result 必须是 empty，实得 " + r.result);
+  }
+
+  // ⑩ **录音上限 30 秒**（F03-B3 · ADR-002 成本闸门）
+  {
+    assert(w.WT_VOICE_MAX_MS === 30000, "录音上限必须是 30000 毫秒（30 秒），实得 " + w.WT_VOICE_MAX_MS);
+  }
+
+  // ⑪ **枚举闭集与埋点白名单逐字一致**（跨源对账：两份真相漂了 = 上报被静默丢弃）
+  {
+    const core59 = require(path.join(MINI, "utils", "core.js"));
+    assert(JSON.stringify(core59.TRACK_ENUMS["weight_voice_result.result"]) ===
+           JSON.stringify(w.WT_VOICE_RESULT_VALUES),
+      "语音结果闭集必须与埋点白名单逐字一致（漂了 = 页面上报的值被**静默丢弃**，后台永远没数据）");
+  }
+});
+
+check("r59 · 瘦了么语音（DoD 120）：**通道提示词三硬要求** + `ai.extract` 的可选提示词必须真的进请求体", () => {
+  // ① **提示词必须含三条硬要求**（缺一条就出现一类静默错误）
+  const wa = require(path.join(MINI, "utils", "weight-ai.js"));
+  const P = String(wa.WEIGHT_EXTRACT_PROMPT || "");
+  assert(P.length > 0, "瘦了么必须有**自己的**抽取提示词（不能复用保质期管家的那份 —— 字段完全不同）");
+  for (const [need, why] of [["单位不要换算", "模型算换算 = 差 2 倍（F03-B6）"],
+                             ["相对日期不要换算", "模型算日期 = 静默算错（F03-B8）"],
+                             ["一律留空", "抽不到就留空，不要猜（F03-B9）"]]){
+    assert(P.indexOf(need) >= 0,
+      "瘦了么的抽取提示词必须写明「" + need + "」—— " + why + "；实得提示词：" + P);
+  }
+  for (const field of ["value", "unit", "relDate", "note"]){
+    assert(P.indexOf(field) >= 0,
+      "瘦了么的抽取提示词必须声明字段 " + field + "（少一个字段 = 那一项永远抽不到）；实得提示词：" + P);
+  }
+
+  // ② **`ai.extract(text, prompt)` 的第二参必须真的进到请求体**
+  //   ⚠️ **不能只看函数签名**：签名收了参数却不用它 → 瘦了么抽的是保质期字段（体重永远抽不出来），
+  //     而**界面看起来一切正常**（这是典型的活着的假绿）。
+  const savedWx = global.wx;
+  let captured = null;
+  global.wx = {
+    getStorageSync: function(){ return "sk-stubkey00000000"; },
+    request: function(o){ captured = o; if (o && o.success) o.success({ statusCode: 200, data: { choices: [{ message: { content: "{}" } }] } }); }
+  };
+  try{
+    const ai = require(path.join(MINI, "utils", "ai.js"));
+    ai.extract("今天 135 斤", "CUSTOM_PROMPT_MARKER");
+    assert(captured && captured.data && captured.data.messages && captured.data.messages[0],
+      "自定义提示词必须进到请求体里（`ai.extract` 的第二参被收了却不用 = 瘦了么永远抽不出体重）");
+    const content = String(captured.data.messages[0].content || "");
+    assert(content.indexOf("CUSTOM_PROMPT_MARKER") >= 0,
+      "自定义提示词必须真的被发出去（请求体里没有它 → 模型收到的是保质期管家的提示词）；实得请求体：" + content.slice(0, 120));
+    // ⚠️ **缺省行为必须逐字不变**（保质期管家已实测的抽取口径不能被动到）
+    captured = null;
+    ai.extract("纯牛奶 保质期 6 个月");
+    assert(captured && captured.data.messages[0].content.indexOf(ai.EXTRACT_PROMPT) >= 0,
+      "`ai.extract` **不传第二参**时必须用保质期管家的原提示词（缺省行为逐字不变 → 老口径零变化）");
+    // ③ **瘦了么的通道必须把设备当前日期带进提示词**
+    //   （模型不知道今天是几号 → 「10 月 25 日」补不出年份 → 日期字段白抽）
+    captured = null;
+    wa.extractWeight("10月25日称的 67 公斤", "2026-10-26");
+    assert(captured && captured.data.messages[0].content.indexOf("2026-10-26") >= 0,
+      "瘦了么的抽取请求必须带上**设备当前日期**（模型不知道今天几号 → 补不出年份）；实得请求体：" +
+      String(captured && captured.data.messages[0].content).slice(0, 160));
+  } finally {
+    global.wx = savedWx;
+  }
+});
+
+check("r59 · 瘦了么语音（DoD 120）：**跨页交接只在进程内内存**（未保存的体重绝不落盘）", () => {
+  const handoff = require(path.join(MINI, "utils", "weight-handoff.js"));
+  // ① **存取成对**
+  handoff.setPending({ text: "67.5", unit: "kg", date: "2026-10-26", note: "" });
+  const got = handoff.takePending();
+  assert(got && got.text === "67.5", "交接必须能传出结果（传不出 = 语音确认后录入页收不到东西），实得 " + JSON.stringify(got));
+  // ② **取出即消费**（同一条结果不会被回填两次）
+  const again = handoff.takePending();
+  assert(again === null, "交接结果取出后必须清空（不消费 = 同一条语音会被回填两次），实得 " + JSON.stringify(again));
+
+  // ③ **绝不落盘**（用户还没确认的体重写进持久化存储 → 导出备份里带出一条用户没确认过的记录）
+  const savedWx = global.wx;
+  const writes = [];
+  global.wx = {
+    setStorageSync: function(k, v){ writes.push([k, v]); },
+    getStorageSync: function(){ return ""; }
+  };
+  try{
+    handoff.setPending({ text: "70", unit: "kg", date: "2026-10-26", note: "" });
+  } finally {
+    global.wx = savedWx;
+  }
+  assert(writes.length === 0,
+    "语音交接结果**绝不能写进持久化存储**（用户还没保存的体重会被导出备份带走）：实得写入 " + JSON.stringify(writes));
+});
+
+/* =============================================================================
+ * 【DoD 120】r59 · 瘦了么阶段三 · **页面层**（语音记一次）
+ * -----------------------------------------------------------------------------
+ * ⚠️ **这一条守的是「页面层做没做、有没有自己算」** —— L1 判定与通道守卫在前面两条。
+ * ⚠️ **期望值独立手算**（135 斤 = 135 × 500 g = 67500 g = 67.5 kg）。
+ * ========================================================================== */
+
+check("r59 · 瘦了么语音页面（DoD 120）：**示例前置是硬前置** + **未配密钥 = 通道不启动**", () => {
+  // ① **首页入口：有密钥才解灰、才跳页；没密钥不跳页**
+  {
+    const h = loadMiniPage("pages/weight/index.js", { noKey: true });
+    try{
+      h.page.onVoice();
+      assert(!h.actions.some(function(a){ return a.kind === "navigateTo"; }),
+        "未配置密钥时点语音入口**不得跳页**（F03-B1：通道不启动）");
+      assert(h.actions.some(function(a){ return a.kind === "toast"; }),
+        "未配置密钥时点语音入口必须给一句可读说明（不能毫无反应）");
+      // ⚠️ **首页绝不申请麦克风**（申请麦克风是语音页的事）
+      assert(!h.actions.some(function(a){ return a.kind === "authorize" || a.kind === "recorder"; }),
+        "瘦了么首页**不得**申请麦克风 / 开始录音（首页只负责跳转）");
+    } finally { h.dispose(); }
+  }
+  {
+    const h = loadMiniPage("pages/weight/index.js");   // 默认给假密钥 = 已配置
+    try{
+      h.page.onVoice();
+      const nav = h.actions.filter(function(a){ return a.kind === "navigateTo"; });
+      assert(nav.length === 1, "已配置密钥时点语音入口必须跳到语音页一次，实得 " + nav.length + " 次");
+      assert(/pages\/weight\/voice\?from=home/.test(nav[0].url),
+        "语音入口必须跳到 /pages/weight/voice?from=home（from 决定「确认并保存」是落库还是回填），实得 " + nav[0].url);
+    } finally { h.dispose(); }
+  }
+
+  // ② **语音页：进页面先展示示例，绝不直接开录**（F03-B2）
+  {
+    const v = loadMiniPage("pages/weight/voice.js", { noKey: true });
+    try{
+      v.core.setDB({ schemaVersion: 3, analytics: true, deviceId: "d-probe-00000000", items: [], weights: [], weightSettings: null });
+      v.page.onLoad({ from: "home" });
+      assert(v.page.data.stage === "example",
+        "语音页进页面必须是**示例态**（示例前置是硬前置，F03-B2），实得 " + v.page.data.stage);
+      assert(!v.actions.some(function(a){ return a.kind === "recorder"; }),
+        "语音页进页面**不得**已经开始录音（用户还没看过示例）");
+      assert(!v.actions.some(function(a){ return a.kind === "authorize"; }),
+        "语音页进页面**不得**申请麦克风权限（要申请也得等用户点「开始录音」）");
+      // 示例曝光事件**恰好 1 次**
+      const ev = v.trackLog().filter(function(e){ return e.name === "weight_voice_example_view"; });
+      assert(ev.length === 1, "展示示例时必须上报 weight_voice_example_view 恰好 1 次，实得 " + ev.length + " 次");
+      // ③ **未配密钥 → 点「开始录音」也不申请麦克风、不录音**（F03-B1）
+      v.page.onStart();
+      assert(!v.actions.some(function(a){ return a.kind === "authorize"; }),
+        "未配置密钥时点「开始录音」**不得申请麦克风**（F03-B1：用户白授权了一次却用不了）");
+      assert(!v.actions.some(function(a){ return a.kind === "recorder"; }),
+        "未配置密钥时点「开始录音」**不得开始录音**（F03-B1）");
+    } finally { v.dispose(); }
+  }
+
+  // ④ **麦克风权限被拒 → 提示 + 不开始录音**（F03-B11 / 异常表）
+  {
+    const v = loadMiniPage("pages/weight/voice.js", { authorize: "deny" });
+    try{
+      v.core.setDB({ schemaVersion: 3, analytics: true, deviceId: "d-probe-00000000", items: [], weights: [], weightSettings: null });
+      v.page.onLoad({ from: "home" });
+      v.page.onStart();
+      assert(v.actions.some(function(a){ return a.kind === "authorize"; }), "点「开始录音」必须申请麦克风权限");
+      assert(v.actions.some(function(a){ return a.kind === "modal"; }),
+        "麦克风被拒必须弹一个说明 + 给「改用手动填」的出口（不能毫无反馈）");
+      assert(!v.actions.some(function(a){ return a.kind === "recorder"; }),
+        "麦克风被拒**不得**开始录音（没权限录不出东西）");
+    } finally { v.dispose(); }
+  }
+});
+
+check("r59 · 瘦了么语音页面（DoD 120）：**核对浮层同时给「听到的」与「理解成的」** + **恰好上报 1 次**", () => {
+  const TEXT = "今天早上称了 135 斤";
+
+  // ① **模型主路径**：浮层必须同时有原文与字段清单；换算说明必须显示
+  {
+    const v = loadMiniPage("pages/weight/voice.js", {
+      asrText: TEXT,
+      extractRaw: { value: 135, unit: "斤", relDate: "今天", date: "", note: "" }
+    });
+    try{
+      v.core.setDB({ schemaVersion: 3, analytics: true, deviceId: "d-probe-00000000", items: [], weights: [], weightSettings: null });
+      v.page.onLoad({ from: "home" });
+      v.page.extractAndSettle(TEXT, v.page.stampRecog());
+      const rv = v.page.data.review;
+      assert(v.page.data.stage === "review", "抽取成功必须进核对浮层，实得 stage=" + v.page.data.stage);
+      assert(rv && rv.heard === TEXT,
+        "核对浮层必须显示**识别原文**（只显示字段 = 证明不了「理解成了什么」），实得 " + JSON.stringify(rv && rv.heard));
+      assert(rv && rv.weightText === "67.5",
+        "核对浮层的体重必须是**换算后**的公斤值 67.5（135 斤 = 67500 g = 67.5 kg），实得 " + JSON.stringify(rv && rv.weightText));
+      assert(rv && rv.convText && rv.convText.indexOf("135") >= 0 && rv.convText.indexOf("67.5") >= 0,
+        "听到的单位不是公斤时**必须显示换算说明**（听到 135 斤 → 记为 67.5 公斤 · F03-B7），实得 " + JSON.stringify(rv && rv.convText));
+      assert(rv && rv.canSave === true, "抽到体重时「确认并保存」必须可用");
+      // ② **恰好上报 1 次**，且只报枚举与长度
+      const ev = v.trackLog().filter(function(e){ return e.name === "weight_voice_result"; });
+      assert(ev.length === 1, "一次语音尝试必须**恰好上报 1 次** weight_voice_result，实得 " + ev.length + " 次");
+      assert(ev[0] && ev[0].result === "ok",
+        "模型主路径抽到字段 → result 必须是 ok，实得 " + JSON.stringify(ev[0]));
+      assert(ev[0] && ev[0].text_len === TEXT.length,
+        "只报识别原文的**长度**（绝不报原文），实得 text_len=" + JSON.stringify(ev[0] && ev[0].text_len));
+      assert(!("text" in (ev[0] || {})) && !("heard" in (ev[0] || {})),
+        "上报里**绝不允许**出现识别原文（F03-B15）");
+    } finally { v.dispose(); }
+  }
+
+  // ③ **模型失败 → 规则兜底 → result = fallback（**不是 error**）**（F03-B12）
+  {
+    const v = loadMiniPage("pages/weight/voice.js", { asrText: TEXT, extractFail: true });
+    try{
+      v.core.setDB({ schemaVersion: 3, analytics: true, deviceId: "d-probe-00000000", items: [], weights: [], weightSettings: null });
+      v.page.onLoad({ from: "home" });
+      v.page.extractAndSettle(TEXT, v.page.stampRecog());
+      const ev = v.trackLog().filter(function(e){ return e.name === "weight_voice_result"; });
+      assert(ev.length === 1, "兜底路径也必须恰好上报 1 次，实得 " + ev.length + " 次");
+      assert(ev[0] && ev[0].result === "fallback",
+        "模型失败但规则兜底抽到了 → result 必须是 fallback（**不得**是 error：ASR 已成功，识别没失败 · F03-B12），实得 " +
+        JSON.stringify(ev[0]));
+      assert(v.page.data.stage === "review",
+        "兜底抽到字段后仍要进核对浮层（用户照样得看见「理解成了什么」），实得 " + v.page.data.stage);
+    } finally { v.dispose(); }
+  }
+
+  // ④ **识别通道失败（ASR 失败）→ result = error**（这是**唯一**报 error 的地方）
+  {
+    const v = loadMiniPage("pages/weight/voice.js", { asrText: TEXT });
+    try{
+      v.core.setDB({ schemaVersion: 3, analytics: true, deviceId: "d-probe-00000000", items: [], weights: [], weightSettings: null });
+      v.page.onLoad({ from: "home" });
+      v.page.finishError("network");
+      assert(v.page.data.stage === "error", "识别失败必须进失败态（给可读原因 + 重试），实得 " + v.page.data.stage);
+      const ev = v.trackLog().filter(function(e){ return e.name === "weight_voice_result"; });
+      assert(ev.length === 1, "识别失败也必须上报 1 次（否则后台看不到失败率），实得 " + ev.length + " 次");
+      assert(ev[0] && ev[0].result === "error",
+        "识别通道失败 → result 必须是 error，实得 " + JSON.stringify(ev[0]));
+    } finally { v.dispose(); }
+  }
+
+  // ⑤ **越界 / 未来日期：丢弃该字段并说明原因**（F03-B13 / B14）
+  {
+    const v = loadMiniPage("pages/weight/voice.js", {
+      asrText: "六百公斤",
+      extractRaw: { value: 600, unit: "公斤", relDate: "", date: "", note: "" }
+    });
+    try{
+      v.core.setDB({ schemaVersion: 3, analytics: true, deviceId: "d-probe-00000000", items: [], weights: [], weightSettings: null });
+      v.page.onLoad({ from: "home" });
+      v.page.extractAndSettle("六百公斤", v.page.stampRecog());
+      const rv = v.page.data.review;
+      assert(rv && !rv.weightText,
+        "越界的体重必须**丢弃留空**（不填看起来很合理的错值），实得 " + JSON.stringify(rv && rv.weightText));
+      assert(rv && rv.dropWeight,
+        "越界必须**说明原因**（用户要知道为什么不填），实得 " + JSON.stringify(rv && rv.dropWeight));
+      assert(rv && rv.canSave === false, "没有体重时「确认并保存」必须不可用");
+    } finally { v.dispose(); }
+  }
+});
+
+check("r59 · 瘦了么语音页面（DoD 120）：**两个入口两种保存** + **录入页只填空字段** + **录音上限走 L1**", () => {
+  // ① **from=add → 只交接、不落库**（F03-B9 / F-03-AC-10）
+  {
+    const v = loadMiniPage("pages/weight/voice.js", {
+      asrText: "今天 67 公斤",
+      extractRaw: { value: 67, unit: "公斤", relDate: "今天", date: "", note: "" }
+    });
+    try{
+      v.core.setDB({ schemaVersion: 3, analytics: true, deviceId: "d-probe-00000000", items: [], weights: [], weightSettings: null });
+      v.page.onLoad({ from: "add" });
+      v.page.extractAndSettle("今天 67 公斤", v.page.stampRecog());
+      v.page.onConfirm();
+      const handoff = require(path.join(MINI, "utils", "weight-handoff.js"));
+      const p = handoff.takePending();
+      assert(p && p.text === "67",
+        "from=add 时「确认并保存」必须把结果**交回录入页**（text 用公斤值 67），实得 " + JSON.stringify(p));
+      assert(p && p.unit === "kg", "回填的体重单位必须是公斤（页面层一律以 kg 编辑），实得 " + JSON.stringify(p));
+      assert(v.actions.some(function(a){ return a.kind === "navigateBack"; }),
+        "from=add 确认后必须**返回录入页**（不是直接落库）");
+      const w = v.core.getDB();
+      assert(!Array.isArray(w.weights) || w.weights.length === 0,
+        "from=add 时语音页**不得直接落库**（保存权在录入页，否则会记两条）");
+    } finally { v.dispose(); }
+  }
+
+  // ② **from=home → 不走交接，且记录的来源是 voice**
+  {
+    const v = loadMiniPage("pages/weight/voice.js", {
+      asrText: "今天 67 公斤",
+      extractRaw: { value: 67, unit: "公斤", relDate: "今天", date: "", note: "" }
+    });
+    const weightMod = require(path.join(MINI, "utils", "weight.js"));
+    const origMake = weightMod.makeRecord;
+    let made = null;
+    weightMod.makeRecord = function(p){ made = p; return origMake(p); };
+    try{
+      v.core.setDB({ schemaVersion: 3, analytics: true, deviceId: "d-probe-00000000", items: [], weights: [], weightSettings: null });
+      v.page.onLoad({ from: "home" });
+      v.page.extractAndSettle("今天 67 公斤", v.page.stampRecog());
+      v.page.onConfirm();
+      assert(made, "确认并保存时必须构造记录（走 L1 的 makeRecord）");
+      assert(made.source === "voice",
+        "语音记的记录来源必须是 voice（否则「哪些是语音记的」这条数据丢了），实得 " + made.source);
+      assert(made.unit === "kg",
+        "语音记录的录入单位必须记 kg（核对浮层以公斤编辑），实得 " + made.unit);
+      assert(made.text === "67",
+        "落库值必须是换算后的公斤值 67（67 公斤 = 67000 克），实得 " + made.text);
+      const handoff = require(path.join(MINI, "utils", "weight-handoff.js"));
+      assert(handoff.takePending() === null,
+        "from=home 必须**直接落库**，不得走跨页交接（那是 from=add 的路）");
+    } finally {
+      weightMod.makeRecord = origMake;
+      v.dispose();
+    }
+  }
+
+  // ③ **录入页：只填空字段，不覆盖已手填**（F03-B9 · F-03-AC-10）
+  {
+    const a = loadMiniPage("pages/weight/add.js");
+    try{
+      a.core.setDB({ schemaVersion: 3, analytics: true, deviceId: "d-probe-00000000", items: [], weights: [], weightSettings: null });
+      a.page.onLoad({});
+      a.resolveReady();
+      // 手填：体重 + 备注（**不得被语音回填覆盖**）
+      a.page.setData({ "form.text": "70", "form.note": "早餐后" });
+      a.page.valueDraft = "70";
+      const handoff = require(path.join(MINI, "utils", "weight-handoff.js"));
+      handoff.setPending({ text: "67", unit: "kg", date: "2026-10-26", note: "模型抽的备注" });
+      a.page.onShow();
+      assert(a.page.data.form.text === "70",
+        "语音回填**不得覆盖已手填的体重**，实得 " + JSON.stringify(a.page.data.form.text));
+      assert(a.page.data.form.note === "早餐后",
+        "语音抽到的备注**不得覆盖已手填的备注**，实得 " + JSON.stringify(a.page.data.form.note));
+      assert(a.page.voiceSource === "voice",
+        "语音回填过的记录落库来源必须是 voice，实得 " + a.page.voiceSource);
+    } finally { a.dispose(); }
+  }
+
+  // ④ **录音上限必须走 L1 的常量**（页面层不自己写死秒数）
+  {
+    const src = read("miniprogram/pages/weight/voice.js");
+    assert(src.indexOf("weight.WT_VOICE_MAX_MS") >= 0,
+      "录音上限必须用 L1 的常量 weight.WT_VOICE_MAX_MS（页面层写死秒数 = 第二份真相）");
+    assert(!/duration:\s*60000/.test(src), "录音时长不得写死成 60000（上限是 30 秒 · F03-B3）");
+  }
+});
+
+/**
+ * 【DoD 120】r59 · 瘦了么阶段三 · **取消路径**（语音记一次）
+ * -----------------------------------------------------------------------------
+ * ⚠️ **为什么单独一条**：DoD 120⑧ 明文承诺「**取消不产生记录、不上报**」——
+ *   但前面三条守卫都只覆盖「正常路径」，**取消这一条路当时没人守**。
+ *   → 这类「DoD 里写了、但没有断言兜住」的子句 = **零有效覆盖**（看着全绿，实际没人验）。
+ *
+ * ⚠️ **取消不是一次「语音尝试」**：所以**不得**报 `weight_voice_result`
+ *   （那会让后台的失败率被用户的「随手取消」拉高 → 指标失真）；
+ *   也没录成 → **不得**报 `weight_voice_record`（用户根本没录音）。
+ * ========================================================================== */
+check("r59 · 瘦了么语音页面（DoD 120）：**取消不产生记录、不上报**（取消不是一次语音尝试）", () => {
+  const v = loadMiniPage("pages/weight/voice.js", { asrText: "今天 67 公斤" });
+  try{
+    v.core.setDB({ schemaVersion: 3, analytics: true, deviceId: "d-probe-00000000", items: [], weights: [], weightSettings: null });
+    v.page.onLoad({ from: "home" });
+    v.page.onCancel();
+
+    // ① **回到示例态 + 回上一屏**（不能停在录音态）
+    assert(v.page.data.stage === "example",
+      "取消后必须回到示例态（不能停在录音态等用户），实得 " + v.page.data.stage);
+    assert(v.actions.some(function(a){ return a.kind === "navigateBack"; }),
+      "取消必须回上一屏（留在语音页 = 用户被卡住）");
+
+    // ② **取消后即使录音器的回调回来 → 也不得发起识别**（取消先置标志 → onStop 不发请求）
+    v.page.recognize({ tempFilePath: "/tmp/stub-voice.aac" });
+
+    // ③ **不得报结果类事件**（`weight_voice_example_view` 是示例曝光，与取消无关，不在此列）
+    const evs = v.trackLog().filter(function(e){ return e.name.indexOf("weight_voice_") === 0; });
+    const results = evs.filter(function(e){ return e.name === "weight_voice_result"; });
+    assert(results.length === 0,
+      "取消后不得上报 weight_voice_result（取消不是一次语音尝试 → 会把失败率拉高），实得 " + results.length + " 次");
+    const recs = evs.filter(function(e){ return e.name === "weight_voice_record"; });
+    assert(recs.length === 0,
+      "取消后不得上报 weight_voice_record（用户根本没录成），实得 " + recs.length + " 次");
+
+    // ④ **不得落库**
+    const w = v.core.getDB();
+    assert(!Array.isArray(w.weights) || w.weights.length === 0,
+      "取消后不得产生任何体重记录（用户没确认的东西不许进台账）");
+
+    // ⑤ **不得弹任何提示**（用户是自己主动取消的 → 不需要「已取消」这类噪音）
+    assert(!v.actions.some(function(a){ return a.kind === "toast" || a.kind === "modal"; }),
+      "取消不得弹任何提示（用户自己取消的，不需要额外告知）");
+  } finally { v.dispose(); }
 });
 
 check("r51 · 文本工具族（映射表钉死 / 码位序 / 多口径字数 / 独立裁判）【DoD 118】", () => {

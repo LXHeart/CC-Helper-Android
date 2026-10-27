@@ -20,9 +20,10 @@
  * ⚠️ **首启引导只出现一次**：看完（或跳过）把 `settings.onboarded` 落盘
  *   —— 标记写在**设置**里（不是单独的键），跟工具设置同一个存储位。
  *
- * ⚠️ **语音入口本批置灰**（F-01-B8 / F-01-AC-10）：
- *   语音通道属**阶段三**（模块 PRD §9.1.1）→ 入口**置灰并注明「需密钥」**，
- *   点击**不申请麦克风、不跳转**（点了没反应但也不弹权限框 = 诚实降级）。
+ * ⚠️ **语音入口按密钥解灰**（阶段三 · §9.2.1 / F03-B1）：
+ *   **已配置识别密钥** → 入口可点 → 进语音示例页；
+ *   **未配置** → 入口**置灰**，点击**不跳转、不申请麦克风、不发请求**，只给一句实话。
+ *   ⚠️ **解灰 ≠ 自动开始录音**：进后仍必须先过**示例前置**（F03-B2）。
  */
 const core = require("../../utils/core.js");
 const storage = require("../../utils/storage.js");
@@ -30,6 +31,7 @@ const track = require("../../utils/track.js");
 const fmt = require("../../utils/format.js");
 const i18n = require("../../i18n/index.js");
 const weight = require("../../utils/weight.js");
+const ai = require("../../utils/ai.js");
 
 /** 补零。 */
 function pad(n){ return n < 10 ? "0" + n : "" + n; }
@@ -116,6 +118,12 @@ Page({
     trendHas: false,
     /** 趋势缩略的点（画布用）。 */
     trendPts: [],
+    /**
+     * ⚠️ **语音入口是否置灰**（**由布尔字段驱动** · 阶段三 · §9.2.1）：
+     *   `true` = 没配识别密钥 → 置灰 + 点不动；
+     *   `false` = 配了 → 可点 → 进语音示例页。
+     */
+    voiceOff: true,
     /** 目标进度（**未设目标 → null → 整块不显示**）。 */
     goal: null,
     /** 最近 3 条。 */
@@ -125,6 +133,7 @@ Page({
   onLoad(){
     this.setData({ L: i18n.ns("weight") });
     fmt.setNavTitle("weight.title");
+    this.refreshVoiceEntry();
     const self = this;
     const app = getApp();
     if (!app.globalData.ready) return;
@@ -134,6 +143,8 @@ Page({
 
   onShow(){
     fmt.setNavTitle("weight.title");
+    // ⚠️ **密钥可能在设置页被配好 / 取消** → 每次回页面都要重算置灰状态。
+    this.refreshVoiceEntry();
     const self = this;
     const app = getApp();
     if (!app.globalData.ready) return;
@@ -145,6 +156,14 @@ Page({
   },
 
   /* ---------------- 渲染 ---------------- */
+
+  /**
+   * 语音入口的置灰状态（**唯一判据 = 有没有识别密钥** · §9.2.1）。
+   * ⚠️ **瘦了么不新增密钥设置项** —— 与保质期管家**共用同一份**（`ai.hasKey()`）。
+   */
+  refreshVoiceEntry(){
+    this.setData({ voiceOff: !ai.hasKey() });
+  },
 
   render(){
     const L = i18n.ns("weight");
@@ -299,11 +318,17 @@ Page({
   },
 
   /**
-   * 语音入口（**本批置灰**）：只给一句说明，
-   * ⚠️ **不申请麦克风、不跳转**（F-01-AC-10：未配密钥时连权限框都不该弹）。
+   * 语音入口（阶段三 · §9.2.1）：
+   *   **已配密钥** → 进语音示例页（**示例前置是硬前置** → 进页面先看示例，不直接开录）；
+   *   **未配密钥** → **不跳转、不申请麦克风、不发请求**，只给一句实话（F03-B1）。
    */
   onVoice(){
-    wx.showToast({ title: i18n.ns("weight").home.voiceUnavailable, icon: "none", duration: 2000 });
+    if (!ai.hasKey()){
+      this.setData({ voiceOff: true });
+      wx.showToast({ title: i18n.ns("weight").home.voiceUnavailable, icon: "none", duration: 2000 });
+      return;
+    }
+    wx.navigateTo({ url: "/pages/weight/voice?from=home" });
   },
 
   /** 重试（读盘失败 → 重新读一遍，**不许显示空态**）。 */

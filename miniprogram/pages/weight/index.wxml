@@ -54,11 +54,17 @@
     <!-- 主行动（**全页唯一的强主行动**） -->
     <button class="btn-primary add-btn" bindtap="onAdd">{{L.home.addEntry}}</button>
 
-    <!-- 快捷行：语音（本批置灰）+ 趋势 -->
+    <!-- 快捷行：语音（**按密钥解灰** · 阶段三 · §9.2.1）+ 趋势 -->
     <view class="quick">
-      <view class="quick-item quick-off" bindtap="onVoice">
+      <!-- ⚠️ **两个分支而不是动态 class**：置灰类名必须是**静态**的
+           （`{{cond ? 'quick-off' : ''}}` 拼不出类名 → 置灰判据空转 → 界面看不出它点不了）。 -->
+      <view class="quick-item quick-off" bindtap="onVoice" wx:if="{{voiceOff}}">
         <view class="quick-t">{{L.home.voiceEntry}}</view>
         <view class="quick-tag">{{L.home.voiceNeedKey}}</view>
+      </view>
+      <view class="quick-item" bindtap="onVoice" wx:else>
+        <view class="quick-t">{{L.home.voiceEntry}}</view>
+        <view class="quick-arrow"></view>
       </view>
       <view class="quick-item" bindtap="onStats">
         <view class="quick-t">{{L.home.viewTrend}}</view>

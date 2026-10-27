@@ -22,7 +22,8 @@
     "pages/weight/stats",
     "pages/weight/list",
     "pages/weight/detail",
-    "pages/weight/settings"
+    "pages/weight/settings",
+    "pages/weight/voice"
   ],
   "window": {
     "backgroundTextStyle": "dark",

@@ -250,9 +250,13 @@ function ocr(imageBase64, mime){
  *   **绝不能**在这里偷偷兜一个假结果 —— 那等于给用户一句他没说过的话（§16.1）。
  *
  * @param {string} text 转写文本
+ * @param {string} [prompt] **可选**：本次抽取用的提示词。
+ *   ⚠️ **缺省 = 保质期管家的 `EXTRACT_PROMPT`**（调用点逐字不变 → 老行为零变化）。
+ *   → 瘦了么（S3）传自己的提示词（字段完全不同，**不能共用**）→ **不改这份提示词**，
+ *     避免动到保质期管家已实测的抽取口径。
  * @returns {Promise<{raw:Object}>} `raw` = 模型返回的**原始对象**（未校验）
  */
-function extract(text){
+function extract(text, prompt){
   return new Promise(function(resolve, reject){
     const key = getKey();
     if (!key){ reject(new Error("no_key")); return; }
@@ -268,7 +272,7 @@ function extract(text){
       },
       data: {
         model: EXTRACT_MODEL,
-        messages: [{ role: "user", content: EXTRACT_PROMPT + "\n\n用户说的原话：" + String(text) }],
+        messages: [{ role: "user", content: (prompt || EXTRACT_PROMPT) + "\n\n用户说的原话：" + String(text) }],
         max_tokens: EXTRACT_MAX_TOKENS,
         reasoning_split: EXTRACT_REASONING_SPLIT
       },

@@ -56,6 +56,13 @@
       </view>
     </view>
 
+    <!-- 语音入口（**次级按钮** · 阶段三 S3 · F-03-AC-10 / AC-13）
+         ⚠️ **编辑态不给语音入口**：编辑不改来源（B3.4），语音只用于新记录。 -->
+    <view class="voice-entry" wx:if="{{!editing}}">
+      <button class="btn-ghost voice-btn {{voiceOff ? 'voice-off' : ''}}" bindtap="onVoice">{{L.add.voiceEntry}}</button>
+      <view class="voice-hint" wx:if="{{voiceOff}}">{{L.add.voiceNeedKey}}</view>
+    </view>
+
     <!-- 错误位（**就地报错**，不静默过滤 · B1.6） -->
     <view wx:if="{{form.err}}" class="err form-err">{{form.err}}</view>
   </block>

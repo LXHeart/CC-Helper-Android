@@ -441,3 +441,180 @@ test("**跨源对账**：L1 的常量与共享层 `core.DEFAULTS.weightSettings`
   assert.equal(weight.WT_HEIGHT_MAX_CM, 250);
   assert.equal(weight.WT_TARGET_MAX_G, 500000);
 });
+/* =============================================================================
+ * 语音记一次体重 · L1 结算（r59 · 阶段三 S3 · F03-B4 ~ B14）
+ * -----------------------------------------------------------------------------
+ * ⚠️ **期望值一律独立手算**（135 斤 = 135 × 500 g = 67500 g = 67.5 kg），
+ *    不「跑一遍实现再抄它的输出」—— 那样实现错了断言也跟着错（r51 的 M574 教训）。
+ *
+ * ⚠️ **每条断言都标了它钉的是哪条业务规则**：规则改了 → 逐条对账，而不是整体重写。
+ * ========================================================================== */
+
+/** 结算用的默认入参（设备本地今天固定成 2026-10-26，与文件头的 TODAY 同源）。 */
+function VOICE_OPTS(extra){
+  return Object.assign({
+    todayISO: TODAY,
+    cnToNum: core.cnToNum,
+    defaultUnit: "kg"
+  }, extra || {});
+}
+
+/* ---------------- 单位归一在客户端（F03-B6 · AC-05） ---------------- */
+
+test("语音结算：**单位换算在客户端**（135 斤 → 67500 克 → 记为 67.5 公斤）", () => {
+  // 135 斤 × 500 g/斤 = 67500 g = 67.5 kg（F-03-AC-05 的期望值）
+  const r = weight.settleWeightVoice("今天早上称了 135 斤", VOICE_OPTS({
+    model: { value: 135, unit: "斤", relDate: "今天" }
+  }));
+  assert.equal(r.result, "ok");
+  assert.equal(r.weightG, 67500);
+  assert.equal(r.storeValue, 67.5);
+  assert.equal(r.storeUnit, "kg");
+  assert.equal(r.heardValue, 135);
+  assert.equal(r.heardUnit, "jin");
+});
+
+test("语音结算：**磅也走客户端换算**（148 磅 → 148 × 453.59237 = 67131.67 → 67132 克）", () => {
+  // ⚠️ 期望值取自 B1.3 的整数化公式（放大 10 倍再乘整数系数），不是四舍五入到 67131
+  const r = weight.settleWeightVoice("148 磅", VOICE_OPTS({
+    model: { value: 148, unit: "磅" }
+  }));
+  assert.equal(r.weightG, 67132);
+  assert.equal(r.heardUnit, "lb");
+});
+
+test("语音结算：**克不是录入单位但允许被听到**（67500 克 → 67500 克）", () => {
+  const r = weight.settleWeightVoice("67500 克", VOICE_OPTS());
+  assert.equal(r.weightG, 67500);
+  assert.equal(r.heardUnit, "g");
+});
+
+test("语音结算：**没听到单位就用设置里的显示单位**，且 `heardUnit` 为 null（页面据此不显示换算说明）", () => {
+  const r = weight.settleWeightVoice("今天称了 135", VOICE_OPTS({ defaultUnit: "jin" }));
+  // 135 斤 × 500 = 67500 g（**用的是设置里的单位**，不是默认的 kg）
+  assert.equal(r.weightG, 67500);
+  assert.equal(r.heardUnit, null, "没听到单位 → heardUnit 必须是 null（否则界面会谎称用户说了「斤」）");
+  assert.equal(r.usedUnit, "jin");
+});
+
+/* ---------------- 相对日期在客户端（F03-B8 · AC-06） ---------------- */
+
+test("语音结算：**相对日期在客户端按设备本地日期解析**（昨天 → 2026-10-25）", () => {
+  // TODAY = 2026-10-26 → 昨天 = 2026-10-25（F-03-AC-06）
+  const r = weight.settleWeightVoice("昨天 135 斤", VOICE_OPTS());
+  assert.equal(r.dateISO, "2026-10-25");
+  assert.equal(r.dateToken, "昨天");
+  assert.equal(r.weightG, 67500);
+});
+
+test("语音结算：**模型的相对日期词优先于模型自己算出来的日期**（客户端从原文读到的才算数）", () => {
+  // 模型把「昨天」换算成了 2026-10-26（= 今天，错的）→ 客户端必须用原文里的「昨天」
+  const r = weight.settleWeightVoice("昨天 135 斤", VOICE_OPTS({
+    model: { value: 135, unit: "斤", date: "2026-10-26" }
+  }));
+  assert.equal(r.dateISO, "2026-10-25", "相对日期词必须压过模型换算出来的 ISO 日期");
+});
+
+test("语音结算：原文里的「M 月 D 日」**补当前年份**（10 月 25 日 → 2026-10-25）", () => {
+  const r = weight.settleWeightVoice("10月25日称的 67 公斤", VOICE_OPTS({
+    model: { value: 67, unit: "公斤", date: "10月25日" }
+  }));
+  assert.equal(r.dateISO, "2026-10-25");
+  assert.equal(r.weightG, 67000);
+});
+
+/* ---------------- 越界与未来日期（F03-B13 / B14 · AC-07 / AC-08） ---------------- */
+
+test("语音结算：**越界的体重被丢弃并留空**，并说明原因（600 公斤 → 不落一个看起来合理的错值）", () => {
+  // 600 kg × 1000 = 600000 g > 500000 g → 越界（F-03-AC-07）
+  const r = weight.settleWeightVoice("六百公斤", VOICE_OPTS());
+  assert.equal(r.weightG, null, "越界的体重必须丢弃留空");
+  assert.equal(r.result, "empty");
+  assert.deepEqual(r.dropped, [{ field: "weight", code: "E_WT_RANGE" }]);
+});
+
+test("语音结算：**区间含端点**（500 公斤 = 500000 克 → 在边界内，接受）", () => {
+  const r = weight.settleWeightVoice("五百公斤", VOICE_OPTS());
+  assert.equal(r.weightG, 500000, "500.0 kg 是合法上界（含端点）");
+  assert.equal(r.dropped.length, 0);
+});
+
+test("语音结算：**未来的日期被丢弃并留空**，并说明原因（明天 → 未来日期不可记录）", () => {
+  // 明天 = 2026-10-27 > TODAY = 2026-10-26 → 丢弃（F-03-AC-08）
+  const r = weight.settleWeightVoice("明天 135 斤", VOICE_OPTS());
+  assert.equal(r.dateISO, null, "未来日期必须丢弃留空");
+  assert.equal(r.weightG, 67500, "**只丢日期字段**，体重仍然保留");
+  assert.deepEqual(r.dropped, [{ field: "date", code: "E_WT_FUTURE" }]);
+});
+
+/* ---------------- 兜底 ≠ 识别失败（F03-B12） ---------------- */
+
+test("语音结算：**模型失败 → 规则兜底**（result = fallback，**不是 error**）", () => {
+  // F03-B12：ASR 已成功（话听到了）→ 抽取失败只是退回规则解析 → **不得**报 error
+  const r = weight.settleWeightVoice("今天早上称了 135 斤", VOICE_OPTS({ model: null }));
+  assert.equal(r.result, "fallback");
+  assert.equal(r.weightG, 67500);
+});
+
+test("语音结算：**什么都没抽到 → empty**（不是 error；只抽到一个日期也不算「记到了什么」）", () => {
+  const r = weight.settleWeightVoice("今天天气不错", VOICE_OPTS());
+  assert.equal(r.result, "empty");
+  assert.equal(r.weightG, null);
+});
+
+test("语音结算：**模型给了值却没给单位 → 改用原文那一对**（值与单位必须自洽）", () => {
+  // 模型只回 135 不回单位 → 若拿 135 去配 kg 就是 135000 g（**差 2 倍**）
+  const r = weight.settleWeightVoice("135 斤", VOICE_OPTS({ model: { value: 135, unit: "" } }));
+  assert.equal(r.weightG, 67500, "必须用原文的「135 斤」这一对");
+  assert.equal(r.heardUnit, "jin");
+});
+
+test("语音结算：**规则兜底按文本先后找单位词**（「135 斤，2 公斤」取 135 斤，不是 2 公斤）", () => {
+  // 按固定顺序找会先撞上「公斤」→ 抽成 2 公斤 → 差 2 倍
+  const r = weight.settleWeightVoice("135 斤，2 公斤", VOICE_OPTS());
+  assert.equal(r.weightG, 67500);
+  assert.equal(r.heardUnit, "jin");
+});
+
+/* ---------------- 备注（F03-B5 / B9） ---------------- */
+
+test("语音结算：**备注抽不准就留空**（模型没给 → 空串）", () => {
+  const r = weight.settleWeightVoice("135 斤", VOICE_OPTS({ model: { value: 135, unit: "斤" } }));
+  assert.equal(r.note, "");
+});
+
+test("语音结算：**超长的备注被丢弃留空**（超过 50 字 → 不截断、不硬塞）", () => {
+  const long = "x".repeat(weight.WT_NOTE_MAX + 1);
+  const r = weight.settleWeightVoice("135 斤", VOICE_OPTS({ model: { value: 135, unit: "斤", note: long } }));
+  assert.equal(r.note, "", "超长备注必须留空（F03-B9：不填看起来很合理的错值）");
+});
+
+/* ---------------- 跨源对账（枚举闭集 · 防两份真相漂移） ---------------- */
+
+test("**跨源对账**：语音结果枚举必须与埋点白名单 `core.TRACK_ENUMS` 逐字一致", () => {
+  // ⚠️ **为什么必须有这条**：`core.TRACK_ENUMS` 是**两端共享层**的字面量（`prototype/core.js`
+  //   在浏览器里裸加载，**不能 require** 小程序端模块）→ 两处字面量可能漂 →
+  //   漂了的后果 = 页面上报 `result: "fallback"` 时**被白名单直接丢弃** →
+  //   后台永远看不到「兜底占比」这个数（**后台看到的是「没有数据」，不是「没有兜底」**）。
+  const allowed = core.TRACK_ENUMS["weight_voice_result.result"];
+  assert.ok(allowed, "core.TRACK_ENUMS 必须登记 weight_voice_result.result");
+  assert.deepEqual(allowed, weight.WT_VOICE_RESULT_VALUES);
+  // 白名单侧也要能发出这些值
+  const allowedFields = core.TRACK_ALLOWED["weight_voice_result"];
+  assert.ok(allowedFields, "core.TRACK_ALLOWED 必须登记 weight_voice_result");
+  assert.deepEqual(allowedFields, ["result", "text_len"]);
+  // **只报长度与枚举**：原文与体重数值一律不在白名单里
+  assert.equal(allowedFields.indexOf("text"), -1, "识别原文绝不允许上报");
+  assert.equal(allowedFields.indexOf("weight"), -1, "体重数值绝不允许上报");
+});
+
+test("语音：**录音上限是 30 秒**（F03-B3 / ADR-002 成本闸门）", () => {
+  assert.equal(weight.WT_VOICE_MAX_MS, 30000);
+});
+
+test("语音：**结果枚举只有四个取值**，且 `error` 不由 L1 产生（它表示「识别通道失败」）", () => {
+  assert.deepEqual(weight.WT_VOICE_RESULT_VALUES, ["ok", "fallback", "empty", "error"]);
+  // L1 结算**永远不返回 error** —— 识别失败不在这一层判定
+  const r = weight.settleWeightVoice("今天天气不错", VOICE_OPTS());
+  assert.notEqual(r.result, "error");
+});

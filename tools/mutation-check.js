@@ -3345,8 +3345,8 @@ const MUTATIONS = [
     // ⚠️ **r47 / r56 更新锚点**：后面新增了 `pages/kit/kinship` → 尾项又变了；
     //   r56 再新增 6 条瘦了么路由 → 尾项变成 `pages/weight/settings` → 锚点再变一次。
     //   → from 必须带上 kinship 那一行，to 也要把 kinship 留在末尾（JSON 仍合法）。
-    from: "    \"pages/kit/photo\",\n    \"pages/kit/beads\",\n    \"pages/kit/devtool\",\n    \"pages/kit/qrcode\",\n    \"pages/kit/kinship\",\n    \"pages/kit/lunar\",\n    \"pages/weight/index\",\n    \"pages/weight/add\",\n    \"pages/weight/stats\",\n    \"pages/weight/list\",\n    \"pages/weight/detail\",\n    \"pages/weight/settings\"\n",
-    to:   "    \"pages/kit/photo\",\n    \"pages/kit/devtool\",\n    \"pages/kit/qrcode\",\n    \"pages/kit/kinship\",\n    \"pages/kit/lunar\",\n    \"pages/weight/index\",\n    \"pages/weight/add\",\n    \"pages/weight/stats\",\n    \"pages/weight/list\",\n    \"pages/weight/detail\",\n    \"pages/weight/settings\"\n"
+    from: "    \"pages/kit/photo\",\n    \"pages/kit/beads\",\n    \"pages/kit/devtool\",\n    \"pages/kit/qrcode\",\n    \"pages/kit/kinship\",\n    \"pages/kit/lunar\",\n    \"pages/weight/index\",\n    \"pages/weight/add\",\n    \"pages/weight/stats\",\n    \"pages/weight/list\",\n    \"pages/weight/detail\",\n    \"pages/weight/settings\",\n    \"pages/weight/voice\"\n",
+    to:   "    \"pages/kit/photo\",\n    \"pages/kit/devtool\",\n    \"pages/kit/qrcode\",\n    \"pages/kit/kinship\",\n    \"pages/kit/lunar\",\n    \"pages/weight/index\",\n    \"pages/weight/add\",\n    \"pages/weight/stats\",\n    \"pages/weight/list\",\n    \"pages/weight/detail\",\n    \"pages/weight/settings\",\n    \"pages/weight/voice\"\n"
   },
   {
     id: "M413",
@@ -3631,8 +3631,8 @@ const MUTATIONS = [
     //   → 对目标守卫零区分力 = 假绿（r44 已把这类单列成「变异坏了」账）
     // ⚠️ **r47 / r56 更新锚点**：后面新增了 `pages/kit/kinship` → 尾项变了（JSON 仍合法）；
     //   r56 再新增 6 条瘦了么路由 → 尾项变成 `pages/weight/settings` → 锚点再变一次。
-    from: "    \"pages/kit/beads\",\n    \"pages/kit/devtool\",\n    \"pages/kit/qrcode\",\n    \"pages/kit/kinship\",\n    \"pages/kit/lunar\",\n    \"pages/weight/index\",\n    \"pages/weight/add\",\n    \"pages/weight/stats\",\n    \"pages/weight/list\",\n    \"pages/weight/detail\",\n    \"pages/weight/settings\"\n",
-    to:   "    \"pages/kit/beads\",\n    \"pages/kit/qrcode\",\n    \"pages/kit/kinship\",\n    \"pages/kit/lunar\",\n    \"pages/weight/index\",\n    \"pages/weight/add\",\n    \"pages/weight/stats\",\n    \"pages/weight/list\",\n    \"pages/weight/detail\",\n    \"pages/weight/settings\"\n"
+    from: "    \"pages/kit/beads\",\n    \"pages/kit/devtool\",\n    \"pages/kit/qrcode\",\n    \"pages/kit/kinship\",\n    \"pages/kit/lunar\",\n    \"pages/weight/index\",\n    \"pages/weight/add\",\n    \"pages/weight/stats\",\n    \"pages/weight/list\",\n    \"pages/weight/detail\",\n    \"pages/weight/settings\",\n    \"pages/weight/voice\"\n",
+    to:   "    \"pages/kit/beads\",\n    \"pages/kit/qrcode\",\n    \"pages/kit/kinship\",\n    \"pages/kit/lunar\",\n    \"pages/weight/index\",\n    \"pages/weight/add\",\n    \"pages/weight/stats\",\n    \"pages/weight/list\",\n    \"pages/weight/detail\",\n    \"pages/weight/settings\",\n    \"pages/weight/voice\"\n"
   },
   {
     id: "M444",
@@ -3776,8 +3776,8 @@ const MUTATIONS = [
     id: "M462",
     desc: "app.json **删掉二维码页路由** → 目录项点进去就是「页面不存在」",
     file: "miniprogram/app.json",
-    from: "    \"pages/kit/devtool\",\n    \"pages/kit/qrcode\",\n    \"pages/kit/kinship\",\n    \"pages/kit/lunar\",\n    \"pages/weight/index\",\n    \"pages/weight/add\",\n    \"pages/weight/stats\",\n    \"pages/weight/list\",\n    \"pages/weight/detail\",\n    \"pages/weight/settings\"\n",
-    to:   "    \"pages/kit/devtool\",\n    \"pages/kit/kinship\",\n    \"pages/kit/lunar\",\n    \"pages/weight/index\",\n    \"pages/weight/add\",\n    \"pages/weight/stats\",\n    \"pages/weight/list\",\n    \"pages/weight/detail\",\n    \"pages/weight/settings\"\n"
+    from: "    \"pages/kit/devtool\",\n    \"pages/kit/qrcode\",\n    \"pages/kit/kinship\",\n    \"pages/kit/lunar\",\n    \"pages/weight/index\",\n    \"pages/weight/add\",\n    \"pages/weight/stats\",\n    \"pages/weight/list\",\n    \"pages/weight/detail\",\n    \"pages/weight/settings\",\n    \"pages/weight/voice\"\n",
+    to:   "    \"pages/kit/devtool\",\n    \"pages/kit/kinship\",\n    \"pages/kit/lunar\",\n    \"pages/weight/index\",\n    \"pages/weight/add\",\n    \"pages/weight/stats\",\n    \"pages/weight/list\",\n    \"pages/weight/detail\",\n    \"pages/weight/settings\",\n    \"pages/weight/voice\"\n"
   },
   {
     id: "M463",
@@ -3982,8 +3982,8 @@ const MUTATIONS = [
     // ⚠️ **r56 修正**：r48 加 `pages/kit/lunar` 时**只补了 `from`、没改 `to`** →
     //   这条变异**实际删掉的是农历**、与 desc 说的「亲戚关系」不符（描述与行为不一致）。
     //   → r56 改对：`to` 现在**真的删 kinship** → desc 与行为一致。
-    from: "    \"pages/kit/qrcode\",\n    \"pages/kit/kinship\",\n    \"pages/kit/lunar\",\n    \"pages/weight/index\",\n    \"pages/weight/add\",\n    \"pages/weight/stats\",\n    \"pages/weight/list\",\n    \"pages/weight/detail\",\n    \"pages/weight/settings\"\n",
-    to:   "    \"pages/kit/qrcode\",\n    \"pages/kit/lunar\",\n    \"pages/weight/index\",\n    \"pages/weight/add\",\n    \"pages/weight/stats\",\n    \"pages/weight/list\",\n    \"pages/weight/detail\",\n    \"pages/weight/settings\"\n"
+    from: "    \"pages/kit/qrcode\",\n    \"pages/kit/kinship\",\n    \"pages/kit/lunar\",\n    \"pages/weight/index\",\n    \"pages/weight/add\",\n    \"pages/weight/stats\",\n    \"pages/weight/list\",\n    \"pages/weight/detail\",\n    \"pages/weight/settings\",\n    \"pages/weight/voice\"\n",
+    to:   "    \"pages/kit/qrcode\",\n    \"pages/kit/lunar\",\n    \"pages/weight/index\",\n    \"pages/weight/add\",\n    \"pages/weight/stats\",\n    \"pages/weight/list\",\n    \"pages/weight/detail\",\n    \"pages/weight/settings\",\n    \"pages/weight/voice\"\n"
   },
   {
     id: "M489",
@@ -5071,25 +5071,30 @@ const MUTATIONS = [
     // ⚠️ **r58 改靶**：同 M607（core.js 的变异打在源头 → 归属不被 A2 抢占）。
     //   ⚠️ 捕获断言 = 自检 6276 行「PRD §12 ↔ 共享层 TRACK_ALLOWED 双向一致」的「不多」那侧
     //   （白名单里多出 §12 未登记的语音事件 → 正是「提前登记」这件事本身）。
-    desc: "埋点表里提前登记语音事件（语音属阶段三 → 登记了却没人调 = 后台建了事件却永远没数据）",
+    // ⚠️ **r59 改锚点**：阶段三落地后 `weight_target_set` **不再是最后一项**
+    //   （后面接了三个语音事件，它自己多了一个逗号）→ 旧锚点 `weight_target_set:     []\n`
+    //   **再也打不上**（锚点失配 = 闸门把「变异没打上」误报成「漏网」）。
+    //   → 改锚到 `weight_voice_record` 那一行：**同一行内**多登记一个没人调的事件 →
+    //     行数不变 → 归属不被「行数漂移」守卫抢走。
+    desc: "埋点表里**多登记一个没人调的语音事件**（后台建了事件却永远收不到数据 = 阶段三的核心链路在后台是瞎的）",
     file: "prototype/core.js",
     // ⚠️ **r58 改锚点**：**等行数替换**（1 行 → 1 行）——
     //   原先新增一行事件 → prototype/core.js 行数 +1 → **DoD 91 的行数对账先红**
     //   → 归属被「行数漂移」抢占（那条断言与本条要验的「有没有提前登记语音事件」无关）。
     //   → 现在在**同一行内**多登记一个事件 → 行数不变 → 归属回到「§12 ↔ TRACK_ALLOWED 双向一致」那条。
-    from: "  weight_target_set:     []\n",
-    to:   "  weight_target_set:     [], weight_voice_record:    [\"source\"]\n"
+    from: "  weight_voice_record:      [],",
+    to:   "  weight_voice_record:      [], weight_voice_extra:       [],"
   },
   {
     id: "M612",
     desc: "语音入口的置灰 class 被摘掉（阶段三未实现 → 置灰不是可选的；点了没反应 = 用户眼中的故障）",
     file: "miniprogram/pages/weight/index.wxml",
-    from: "      <view class=\"quick-item quick-off\" bindtap=\"onVoice\">",
-    to:   "      <view class=\"quick-item\" bindtap=\"onVoice\">"
+    from: "      <view class=\"quick-item quick-off\" bindtap=\"onVoice\" wx:if=\"{{voiceOff}}\">",
+    to:   "      <view class=\"quick-item\" bindtap=\"onVoice\" wx:if=\"{{voiceOff}}\">"
   },
   {
     id: "M613",
-    desc: "语音入口改成跳页（阶段三没有那个页面 → 跳过去是「页面不存在」）",
+    desc: "未配密钥时语音入口**照样跳页**（F03-B1：通道不启动 → 没配密钥也把人带进语音页 = 用户白走一趟）",
     file: "miniprogram/pages/weight/index.js",
     from: "    wx.showToast({ title: i18n.ns(\"weight\").home.voiceUnavailable, icon: \"none\", duration: 2000 });",
     to:   "    wx.navigateTo({ url: \"/pages/weight/add\" });"
@@ -5121,6 +5126,213 @@ const MUTATIONS = [
     file: "miniprogram/app.json",
     from: "    \"pages/weight/stats\",\n",
     to:   ""
+  },
+  {
+    id: "M618",
+    desc: "埋点白名单**不登记**瘦了么语音的示例事件（后台建了事件却永远收不到 → 阶段三的核心链路在后台是瞎的）",
+    file: "prototype/core.js",
+    from: "  weight_voice_example_view: [],",
+    to:   "  weight_voice_example_view_X: [],"
+  },
+  {
+    id: "M619",
+    desc: "语音结果事件**允许上报识别原文**（`text`）→ 体重是敏感个人信息，原文里可能还有别的内容（§5.8 隐私 / F03-B15）",
+    file: "prototype/core.js",
+    from: "  weight_voice_result:      [\"result\", \"text_len\"]",
+    to:   "  weight_voice_result:      [\"result\", \"text_len\", \"text\"]"
+  },
+  {
+    id: "M620",
+    desc: "语音结果闭集**删掉 `fallback`** → 页面报 `result: \"fallback\"` 时**被白名单直接丢弃**（后台永远看不到兜底占比，且不报错）",
+    file: "prototype/core.js",
+    from: "  \"weight_voice_result.result\": [\"ok\", \"fallback\", \"empty\", \"error\"]",
+    to:   "  \"weight_voice_result.result\": [\"ok\", \"empty\", \"error\"]"
+  },
+  {
+    id: "M621",
+    desc: "语音录音事件**带上 `skipped_example`** → 抄了保质期管家的字段，但瘦了么**没有「跳过示例」这个动作** → 后台多出一个永远为假的维度",
+    file: "prototype/core.js",
+    from: "  weight_voice_record:      [],",
+    to:   "  weight_voice_record:      [\"skipped_example\"],"
+  },
+  {
+    id: "M622",
+    desc: "语音体重**不校验上界**（只查下界）→ 说「六百公斤」会被当成合法体重记下来（F03-B13：越界必须丢弃）",
+    file: "miniprogram/utils/weight.js",
+    from: "    } else if (grams < WT_MIN_G || grams > WT_MAX_G){",
+    to:   "    } else if (grams < WT_MIN_G){"
+  },
+  {
+    id: "M623",
+    desc: "相对日期词表里「昨天」的**码位打错一个** → 语音说「昨天」永远解析不出来（日期字段留空 = 静默错）",
+    file: "miniprogram/utils/weight.js",
+    from: "  \"\\u6628\\u5929\",   // 昨天",
+    to:   "  \"\\u6628\\u5928\",   // 变异：码位打错"
+  },
+  {
+    id: "M624",
+    desc: "语音里「克」不再按克换算 → 说「67500 克」抽不出体重（克不是录入单位，但**允许被听到**）",
+    file: "miniprogram/utils/weight.js",
+    from: "  if (u === \"g\") return Math.round(n);",
+    to:   "  if (u === \"g\") return null;"
+  },
+  {
+    id: "M625",
+    desc: "兜底抽取**取最后一个单位词**（而不是第一个）→ 「135 斤，2 公斤」抽成 2 公斤（**差 2 倍**）",
+    file: "miniprogram/utils/weight.js",
+    from: "  for (let i = 0; i < s.length && !hit; i++){",
+    to:   "  for (let i = 0; i < s.length; i++){"
+  },
+  {
+    id: "M626",
+    desc: "语音录音上限从 30 秒放宽到 60 秒（ADR-002 成本闸门 + F03-B3）",
+    file: "miniprogram/utils/weight.js",
+    from: "const WT_VOICE_MAX_MS = 30000;",
+    to:   "const WT_VOICE_MAX_MS = 60000;"
+  },
+  {
+    id: "M627",
+    desc: "语义抽取**忽略调用方传入的提示词**（永远用保质期管家那份）→ 瘦了么抽的是保质期字段（体重永远抽不出来）",
+    file: "miniprogram/utils/ai.js",
+    from: "        messages: [{ role: \"user\", content: (prompt || EXTRACT_PROMPT) + \"\\n\\n用户说的原话：\" + String(text) }],",
+    to:   "        messages: [{ role: \"user\", content: EXTRACT_PROMPT + \"\\n\\n用户说的原话：\" + String(text) }],"
+  },
+  {
+    id: "M628",
+    desc: "瘦了么的抽取提示词**删掉「相对日期不要换算」那条** → 模型开始自己算「昨天」→ 日期静默算错（F03-B8）",
+    file: "miniprogram/utils/weight-ai.js",
+    from: "  \"相对日期不要换算成具体日期，原样写进 relDate；\",",
+    to:   "  \"相对日期请换算成具体日期；\","
+  },
+  {
+    id: "M629",
+    desc: "瘦了么的抽取提示词**不带设备当前日期** → 模型不知道今天是几号 → 「10 月 25 日」补不出年份 → 日期字段白抽",
+    file: "miniprogram/utils/weight-ai.js",
+    from: "  const ctx = WEIGHT_EXTRACT_PROMPT + \"\\n\\n当前日期：\" + String(todayISO || \"\");",
+    to:   "  const ctx = WEIGHT_EXTRACT_PROMPT;"
+  },
+  {
+    id: "M630",
+    desc: "跨页交接**取出后不清空** → 同一条语音结果会被回填两次（F03-B10：一次性回填）",
+    file: "miniprogram/utils/weight-handoff.js",
+    from: "  pending = null;",
+    to:   "  pending = pending;"
+  },
+  {
+    id: "M631",
+    desc: "跨页交接**不存结果** → 语音确认后录入页收不到任何东西（回填永远不发生）",
+    file: "miniprogram/utils/weight-handoff.js",
+    from: "  pending = (payload && typeof payload === \"object\") ? payload : null;",
+    to:   "  pending = null;"
+  },
+  {
+    id: "M632",
+    desc: "跨页交接**把还没保存的体重写进持久化存储** → 用户取消录入后那条体重还躺在库里 → 导出备份里带出一条**用户没确认过的记录**",
+    file: "miniprogram/utils/weight-handoff.js",
+    from: "  pending = (payload && typeof payload === \"object\") ? payload : null;",
+    to:   "  pending = (payload && typeof payload === \"object\") ? payload : null; if (typeof wx !== \"undefined\" && wx && wx.setStorageSync) wx.setStorageSync(\"__wt_voice_handoff\", pending);"
+  },
+  {
+    id: "M633",
+    desc: "语音页**不判密钥**（没配密钥也申请麦克风）→ 用户白授权一次却用不了（F03-B1：通道不启动）",
+    file: "miniprogram/pages/weight/voice.js",
+    from: "    if (!ai.hasKey()){",
+    to:   "    if (false){"
+  },
+  {
+    id: "M634",
+    desc: "语音结算**上报两次** `weight_voice_result` → 后台看到同一次尝试的两条记录（F03-B10：恰好 1 次）",
+    file: "miniprogram/pages/weight/voice.js",
+    from: "      text_len: String(text || \"\").length\n    });",
+    to:   "      text_len: String(text || \"\").length\n    }); track.track(\"weight_voice_result\", { result: r.result, text_len: 0 });"
+  },
+  {
+    id: "M635",
+    desc: "核对浮层**不显示识别原文** → 用户只看到「理解成」，证明不了「听到了什么」（F-03-AC-04）",
+    file: "miniprogram/pages/weight/voice.js",
+    from: "        heard: text || \"\",",
+    to:   "        heard: \"\","
+  },
+  {
+    id: "M636",
+    desc: "核对浮层**永远不显示换算说明** → 用户只看到 67.5 公斤，不知道「135 斤」被换算过（F03-B7）",
+    file: "miniprogram/pages/weight/voice.js",
+    from: "    if (r.heardUnit && r.heardUnit !== \"kg\" && r.heardValue != null && r.weightG != null){",
+    to:   "    if (false && r.heardUnit){"
+  },
+  {
+    id: "M637",
+    desc: "录音时长**写死 60 秒**（不用 L1 的常量）→ 成本闸门被架空（F03-B3 / ADR-002）",
+    file: "miniprogram/pages/weight/voice.js",
+    from: "      duration: weight.WT_VOICE_MAX_MS,",
+    to:   "      duration: 60000,"
+  },
+  {
+    id: "M638",
+    // ⚠️ **r59 改锚点**：原锚点打在 `data` 的**初始值**上 → 那一行会被 `onLoad` 的 setData
+    //   **整个覆盖** → 变异**什么都不会变**（零区分力）→ 闸门如实报「没被抓到」（漏网）。
+    //   → 改锚到**真正决定首屏的那个 setData**（`showExample(true)` 的首个分支）：
+    //     `onLoad` 先设 stage，再调 showExample → **后者才是生效值** → 改它首屏就变。
+    desc: "语音页**首屏直接进录音态**（示例前置是硬前置 → 用户没看过示例就能开始录音 · F03-B2）",
+    file: "miniprogram/pages/weight/voice.js",
+    from: "      this.setData({ stage: \"example\" });",
+    to:   "      this.setData({ stage: \"recording\" });"
+  },
+  {
+    id: "M639",
+    desc: "识别通道失败时**不报 error**（报成 empty）→ 后台看不到失败率（`error` 是死枚举）",
+    file: "miniprogram/pages/weight/voice.js",
+    from: "    track.track(\"weight_voice_result\", { result: weight.WT_VOICE_RESULT.ERROR, text_len: 0 });",
+    to:   "    track.track(\"weight_voice_result\", { result: weight.WT_VOICE_RESULT.EMPTY, text_len: 0 });"
+  },
+  {
+    id: "M640",
+    desc: "语音页**不把结果交回录入页** → from=add 时录入页收不到任何东西（回填永远不发生）",
+    file: "miniprogram/pages/weight/voice.js",
+    from: "      handoff.setPending({ text: text, unit: \"kg\", date: review.dateISO || \"\", note: note });",
+    to:   "      handoff.setPending(null);"
+  },
+  {
+    id: "M641",
+    desc: "语音记的记录**来源被写成 manual** → 「哪些是语音记的」这条数据丢了（B3.3）",
+    file: "miniprogram/pages/weight/voice.js",
+    from: "      source: weight.WT_SOURCE_VOICE, note: note,",
+    to:   "      source: weight.WT_SOURCE_MANUAL, note: note,"
+  },
+  {
+    id: "M642",
+    desc: "瘦了么首页的语音入口**不判密钥就跳页** → 没配密钥也跳进语音页（通道不启动却把人带进去）",
+    file: "miniprogram/pages/weight/index.js",
+    from: "    if (!ai.hasKey()){",
+    to:   "    if (false){"
+  },
+  {
+    id: "M643",
+    desc: "录入页**不消费语音交接结果** → 语音确认后录入页永远收不到回填（F-03-AC-10）",
+    file: "miniprogram/pages/weight/add.js",
+    from: "    const p = handoff.takePending();",
+    to:   "    const p = null;"
+  },
+  {
+    id: "M644",
+    desc: "录入页的语音回填**覆盖已手填的备注** → 用户写的东西被悄悄换掉（F03-B9：只填空字段）",
+    file: "miniprogram/pages/weight/add.js",
+    from: "    if (!String(form.note || \"\").trim() && p.note){",
+    to:   "    if (p.note){"
+  },
+  {
+    id: "M645",
+    desc: "瘦了么设置页用 `navigateTo` 跳 tabBar 页（微信规定 `navigateTo` 不能跳 tabBar 页 → 必失败、用户点了毫无反应）",
+    file: "miniprogram/pages/weight/settings.js",
+    from: "  onGoKeySettings(){ wx.switchTab({ url: \"/pages/settings/index\" }); },",
+    to:   "  onGoKeySettings(){ wx.navigateTo({ url: \"/pages/settings/index\" }); },"
+  },
+  {
+    id: "M646",
+    desc: "瘦了么设置页「导出 / 清空」入口用 `navigateTo` 跳 tabBar 页（同上 → 必失败）",
+    file: "miniprogram/pages/weight/settings.js",
+    from: "  onGoDataSettings(){ wx.switchTab({ url: \"/pages/settings/index\" }); }",
+    to:   "  onGoDataSettings(){ wx.navigateTo({ url: \"/pages/settings/index\" }); }"
   }
 ];
 

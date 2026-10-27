@@ -498,7 +498,11 @@ function assertEq(actual, expected, what){
         ["/pages/weight/stats", ".wt-page"],
         ["/pages/weight/list", ".wt-page"],
         ["/pages/weight/detail", ".wt-page"],
-        ["/pages/weight/settings", ".wt-page"]
+        ["/pages/weight/settings", ".wt-page"],
+        // —— 瘦了么语音页（r59 · 阶段三 S3）—— 同样落点 `.wt-page`。
+        //   ⚠️ **未配密钥时它必须照样渲染出根容器**（诚实降级 = 展示「需密钥」说明），
+        //   **不能白屏** —— 否则 L2 这一项会误报成「页面打不开」。
+        ["/pages/weight/voice", ".wt-page"]
       ];
       for (const [route, sel] of routes){
         const page = await mp.reLaunch(route);

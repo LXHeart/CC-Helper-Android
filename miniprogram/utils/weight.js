@@ -578,34 +578,347 @@ function formatPair(grams, displayUnit){
  * ⚠️ **只抽数值与单位，不猜**（F03-B9：抽不准就留空，不填「看起来很合理的错值」）。
  *   - 中文单位词一律用 **Unicode 转义**写（源码里不出现中文字面量 → A5 不误伤）。
  *   - 中文数字（如「六百」）走 `core.cnToNum`（与保质期管家同款口径）。
+ * ⚠️ **按文本先后找第一个单位词**（不是按固定顺序）：
+ *   「135 斤，2 公斤」按固定顺序会先撞上「公斤」→ 抽成「2 公斤」→ **差 2 倍**。
+ *   → 必须**从左往右扫**，且**同一位置先长后短**（「公斤」含「斤」→ 位置相同时先匹「公斤」）。
  * @returns {{value:number, unit:string}|null}
  */
 function extractWeightFallback(text, cnToNum){
   if (text == null) return null;
   const s = String(text);
-  // 单位词：公斤（先匹配，否则「公斤」会被「斤」抢走）/ 斤 / 磅 / 克
   const units = [
     { key: WT_UNIT_KG, word: "\u516c\u65a4" },   // 公斤
     { key: WT_UNIT_JIN, word: "\u65a4" },        // 斤
     { key: WT_UNIT_LB, word: "\u78c5" },         // 磅（码位取自 i18n 既有字典，勿手抄）
     { key: "g", word: "\u514b" }                // 克
   ];
-  for (let i = 0; i < units.length; i++){
-    const idx = s.indexOf(units[i].word);
-    if (idx < 0) continue;
-    // 取单位词**前面**最近的一段数字（阿拉伯数字或中文数字）。
-    const head = s.slice(0, idx);
-    const m = head.match(/(\d+(?:\.\d+)?)\s*$/);
-    let value = null;
-    if (m) value = parseFloat(m[1]);
-    else {
-      const cm = head.match(/([\u96f6\u3007\u4e00\u4e8c\u4e24\u4e09\u56db\u4e94\u516d\u4e03\u516b\u4e5d\u5341\u767e\u5343\u4e07]+)\s*$/);
-      if (cm && typeof cnToNum === "function") value = cnToNum(cm[1]);
+  let hit = null;
+  for (let i = 0; i < s.length && !hit; i++){
+    for (let u = 0; u < units.length; u++){
+      const w = units[u].word;
+      if (s.slice(i, i + w.length) === w){ hit = { idx: i, unit: units[u] }; break; }
     }
-    if (value == null || !isFinite(value)) return null;
-    return { value: value, unit: units[i].key };
+  }
+  if (!hit) return null;
+  // 取单位词**前面**最近的一段数字（阿拉伯数字或中文数字）。
+  const head = s.slice(0, hit.idx);
+  const m = head.match(/(\d+(?:\.\d+)?)\s*$/);
+  let value = null;
+  if (m) value = parseFloat(m[1]);
+  else {
+    const cm = head.match(/([\u96f6\u3007\u4e00\u4e8c\u4e24\u4e09\u56db\u4e94\u516d\u4e03\u516b\u4e5d\u5341\u767e\u5343\u4e07]+)\s*$/);
+    if (cm && typeof cnToNum === "function") value = cnToNum(cm[1]);
+  }
+  if (value == null || !isFinite(value)) return null;
+  return { value: value, unit: hit.unit.key };
+}
+
+/* ==========================================================================
+ * 8.1 语音结算（F03-B4 ~ B14 · 模块 PRD §9.2.5）
+ * --------------------------------------------------------------------------
+ * ⚠️ **为什么单独一节**：语音的**换算、相对日期、区间、未来日期**四件事
+ *   **全部在客户端做**（F03-B6 / F03-B8 / F03-B13 / F03-B14）——
+ *   交给模型算就是「差 2 倍」和「静默算错」两种事故。
+ *   → 本节是**唯一一份**实现，页面层只调它，不自己算。
+ * ========================================================================== */
+
+/** 语音结算结果枚举（**与埋点白名单 `weight_voice_result.result` 逐字一致** → 跨源对账断言钉住）。 */
+const WT_VOICE_RESULT = {
+  OK: "ok",          // 模型主路径抽出字段
+  FALLBACK: "fallback", // 模型失败 → 规则兜底抽出字段（**≠ 识别失败**）
+  EMPTY: "empty",    // 识别成功但一个字段都没抽到（**不报 error**）
+  ERROR: "error"     // **识别通道本身失败**（ASR 失败）—— 由页面层上报
+};
+
+/** 结果枚举的**有序取值**（跨源对账用这个数组）。 */
+const WT_VOICE_RESULT_VALUES = ["ok", "fallback", "empty", "error"];
+
+/** 录音时长上限（毫秒）（F03-B3 / B4.3：30 秒 · ADR-002 成本闸门）。 */
+const WT_VOICE_MAX_MS = 30000;
+
+/**
+ * 可识别的单位词 → 规范单位（F03-B6：模型**只转述**单位，换算在客户端）。
+ * ⚠️ 模型可能回英文或中文，**两边都要认**；克不是录入单位（B1.2），
+ *   但**允许被听到**（→ 客户端直接当克换算）。
+ */
+const VOICE_UNIT_MAP = {
+  "kg": WT_UNIT_KG, "kgs": WT_UNIT_KG, "kilogram": WT_UNIT_KG, "kilograms": WT_UNIT_KG,
+  "\u516c\u65a4": WT_UNIT_KG, "\u5343\u514b": WT_UNIT_KG,                 // 公斤 / 千克
+  "jin": WT_UNIT_JIN, "\u65a4": WT_UNIT_JIN,                             // 斤
+  "lb": WT_UNIT_LB, "lbs": WT_UNIT_LB, "pound": WT_UNIT_LB, "pounds": WT_UNIT_LB,
+  "\u78c5": WT_UNIT_LB,                                                 // 磅
+  "g": "g", "gram": "g", "grams": "g", "\u514b": "g"                     // 克
+};
+
+/**
+ * 相对日期词表（**与 `relativeDate` 的词表逐字一致** → 不能各写一份）。
+ * ⚠️ 「明天」也在这里 —— 它会被 `validateDate` 判成未来 → **字段丢弃留空**（F03-B14 / AC-08）。
+ */
+const VOICE_REL_TOKENS = [
+  "\u4eca\u5929",   // 今天
+  "\u6628\u5929",   // 昨天
+  "\u524d\u5929",   // 前天
+  "\u660e\u5929"    // 明天
+];
+
+/**
+ * 归一化语音里的单位（F03-B6 的第一道：先把「听到的单位」认准，再谈换算）。
+ * @param {*} u 模型或原文里的单位
+ * @returns {string|null} `"kg"` / `"jin"` / `"lb"` / `"g"`；不认识 → null
+ */
+function normalizeVoiceUnit(u){
+  if (u == null) return null;
+  const s = String(u).trim().toLowerCase();
+  if (!s) return null;
+  if (Object.prototype.hasOwnProperty.call(VOICE_UNIT_MAP, s)) return VOICE_UNIT_MAP[s];
+  return null;
+}
+
+/**
+ * 原文里扫相对日期词（F03-B8：**客户端按设备本地日期解析**）。
+ * ⚠️ 取**出现位置最靠前**的那个（多个词时以先说的为准）。
+ * @returns {string|null} 今天 / 昨天 / 前天 / 明天；没有 → null
+ */
+function extractWeightRelativeToken(text){
+  if (text == null) return null;
+  const s = String(text);
+  let best = null, bestIdx = -1;
+  for (let i = 0; i < VOICE_REL_TOKENS.length; i++){
+    const idx = s.indexOf(VOICE_REL_TOKENS[i]);
+    if (idx >= 0 && (bestIdx < 0 || idx < bestIdx)){ best = VOICE_REL_TOKENS[i]; bestIdx = idx; }
+  }
+  return best;
+}
+
+/**
+ * 原文里的**明确日期**（`YYYY-MM-DD` / `YYYY/MM/DD` / `M 月 D 日`）。
+ * ⚠️ `M 月 D 日` **补当前年份**（`todayISO` 的年份）—— 补完若落在未来 → 由 `validateDate` 判成未来 →
+ *   **字段丢弃留空**（宁可留空也不静默算错 · B9）。
+ * @param {string} text 原文
+ * @param {string} [todayISO] 设备本地今天（**用于取年份**）
+ * @returns {string|null}
+ */
+function extractWeightISODate(text, todayISO){
+  if (text == null) return null;
+  const s = String(text);
+  let m = s.match(/(\d{4})\s*[-/]\s*(\d{1,2})\s*[-/]\s*(\d{1,2})/);
+  if (m) return normalizeVoiceISODate(m[1] + "-" + m[2] + "-" + m[3], todayISO);
+  m = s.match(/(\d{1,2})\s*[\u6708]\s*(\d{1,2})\s*[\u65e5\u53f7]/);   // M月D日 / M月D号
+  if (m) return normalizeVoiceISODate(m[1] + "\u6708" + m[2] + "\u65e5", todayISO);
+  return null;
+}
+
+/**
+ * 模型给的日期 → 合法 ISO（**客户端只做归一与校验，不做换算**）。
+ * ⚠️ 「M 月 D 日」**补当前年份**（模型拿得到设备日期 → 它省略年份是格式问题，不是缺信息）；
+ *   补完若落在未来 → 由 `validateDate` 判成未来 → **字段丢弃留空**。
+ * @param {*} raw 模型给的日期
+ * @param {string} todayISO 设备本地今天（**用于取年份**）
+ */
+function normalizeVoiceISODate(raw, todayISO){
+  if (raw == null) return null;
+  const s = String(raw).trim();
+  if (!s) return null;
+  let m = s.match(/^(\d{4})\s*[-/]\s*(\d{1,2})\s*[-/]\s*(\d{1,2})$/);
+  if (m){
+    const y = Number(m[1]), mo = Number(m[2]), d = Number(m[3]);
+    if (!isRealDate(y, mo, d)) return null;
+    const p = n => (n < 10 ? "0" + n : String(n));
+    return y + "-" + p(mo) + "-" + p(d);
+  }
+  m = s.match(/^(\d{1,2})\s*[\u6708]\s*(\d{1,2})\s*[\u65e5\u53f7]$/);   // M月D日 / M月D号
+  if (m && todayISO){
+    const y = Number(String(todayISO).slice(0, 4));
+    const mo = Number(m[1]), d = Number(m[2]);
+    if (!isRealDate(y, mo, d)) return null;
+    const p = n => (n < 10 ? "0" + n : String(n));
+    return y + "-" + p(mo) + "-" + p(d);
   }
   return null;
+}
+
+/**
+ * 只说数字、没带单位时，从原文里抽那个数字（**用设置里的显示单位**）。
+ * ⚠️ **先把日期片段剥掉** —— 否则「10 月 25 日称的」里的「10」会被当成体重。
+ * @returns {number|null}
+ */
+function extractWeightBareNumber(text, cnToNum){
+  if (text == null) return null;
+  let s = String(text);
+  s = s.replace(/\d{4}\s*[-/]\s*\d{1,2}\s*[-/]\s*\d{1,2}/g, " ");              // 2026-10-25
+  s = s.replace(/\d{1,2}\s*[\u6708]\s*\d{1,2}\s*[\u65e5\u53f7]/g, " ");          // 10月25日 / 10月25号
+  s = s.replace(/\d{1,2}\s*[\u6708\u5e74]/g, " ");                              // 10月 / 2026年
+  const m = s.match(/(\d+(?:\.\d+)?)/);
+  if (m) return parseFloat(m[1]);
+  const cm = s.match(/([\u96f6\u3007\u4e00\u4e8c\u4e24\u4e09\u56db\u4e94\u516d\u4e03\u516b\u4e5d\u5341\u767e\u5343\u4e07]+)/);
+  if (cm && typeof cnToNum === "function"){
+    const v = cnToNum(cm[1]);
+    if (v != null && isFinite(v)) return v;
+  }
+  return null;
+}
+
+/**
+ * 语音体重值 → 整数克（**客户端换算** · F03-B6）。
+ * ⚠️ 克（`g`）**不在录入单位里**（B1.2），但**允许被听到** → 直接当克算。
+ * @returns {number|null} 整数克；单位不认识 / 值非法 → null
+ */
+function voiceGrams(value, unit){
+  const u = normalizeVoiceUnit(unit);
+  if (!u) return null;
+  const n = Number(value);
+  if (!isFinite(n)) return null;
+  if (u === "g") return Math.round(n);
+  return toGrams(n, u);
+}
+
+/**
+ * ⚠️ **语音抽取的结算入口**（F03-B4 ~ B14 · 模块 PRD §9.2.5）。
+ *
+ * **职责**：把「模型抽的 + 规则兜底的」合并成一份**可落库**的结果，
+ * 并在客户端做**换算 / 区间 / 未来日期**三件事（模型不做）。
+ *
+ * @param {string} text 识别原文（**仅本机、绝不上报** · F03-B15）
+ * @param {Object} o
+ * @param {Object|null} o.model 模型抽取的**原始**对象（主路径）；null / 坏结构 → 全走规则兜底
+ * @param {string} o.todayISO 设备本地今天（`YYYY-MM-DD`）
+ * @param {function} o.cnToNum 中文数字 → 数字（`core.cnToNum`）
+ * @param {string} [o.defaultUnit] 设置里的显示单位（**只说数字时用**；缺省 → kg）
+ * @returns {{
+ *   result:string, heard:string,
+ *   heardValue:number|null, heardUnit:string|null, usedUnit:string|null,
+ *   weightG:number|null, storeValue:number|null, storeUnit:string,
+ *   dateISO:string|null, dateToken:string|null, note:string,
+ *   dropped:Array<{field:string, code:string}>
+ * }}
+ *   - `result`：`ok`（模型主路径） / `fallback`（规则兜底） / `empty`（**没抽到体重**）
+ *   - `heardUnit`：**真正听到的单位**（没听到 → null → 页面不显示换算说明）；
+ *     `usedUnit` = 听到的单位 → 设置里的显示单位（**换算实际用它**）
+ *   - `dropped`：被**丢弃**的字段与原因（越界 / 未来 / 单位不识别）→ 页面照实说明
+ */
+function settleWeightVoice(text, o){
+  const opts = o || {};
+  const src = text == null ? "" : String(text);
+  const todayISO = String(opts.todayISO || "");
+  const cnToNum = typeof opts.cnToNum === "function" ? opts.cnToNum : null;
+  const model = (opts.model && typeof opts.model === "object" && !Array.isArray(opts.model)) ? opts.model : null;
+
+  const du = normalizeVoiceUnit(opts.defaultUnit);
+  const defaultUnit = (du === WT_UNIT_KG || du === WT_UNIT_JIN || du === WT_UNIT_LB) ? du : WT_UNIT_KG;
+
+  const out = {
+    result: WT_VOICE_RESULT.EMPTY,
+    heard: src,
+    heardValue: null,
+    heardUnit: null,
+    usedUnit: null,
+    weightG: null,
+    storeValue: null,
+    storeUnit: WT_UNIT_KG,
+    dateISO: null,
+    dateToken: null,
+    note: "",
+    dropped: []
+  };
+
+  /* ---- ① 体重：模型主路径优先 → 规则兜底补空（**换算在客户端**） ---- */
+  const textPair = extractWeightFallback(src, cnToNum);   // **只认带单位词的说法**
+  let value = null, heardUnit = null, fromModel = false;
+
+  if (model){
+    const mv = pickModelNumber(model.value);
+    if (mv != null){
+      const mu = normalizeVoiceUnit(model.unit);
+      if (mu){
+        // 模型把「值 + 单位」成对给全了 → **以模型为准**（它理解的是整句话）。
+        value = mv; heardUnit = mu; fromModel = true;
+      } else if (textPair){
+        // ⚠️ **模型给了值却没给单位** → 改用原文那一对（**值与单位必须自洽**）：
+        //   拿模型的单个值去配原文的单位，可能把「135 斤」算成 135 公斤（**差 2 倍**）。
+        value = textPair.value; heardUnit = textPair.unit;
+      } else {
+        value = mv; fromModel = true;      // 原文也没有单位 → 用设置里的显示单位
+      }
+    }
+  }
+  if (value == null && textPair){
+    value = textPair.value; heardUnit = textPair.unit;
+  }
+  if (value == null){
+    const bare = extractWeightBareNumber(src, cnToNum);  // 只说数字
+    if (bare != null) value = bare;
+  }
+  // **用的单位** = 听到的单位 → 设置里的显示单位（**没听到单位就不显示换算说明**）。
+  const usedUnit = heardUnit || defaultUnit;
+
+  if (value != null){
+    const grams = voiceGrams(value, usedUnit);
+    if (grams == null){
+      out.dropped.push({ field: "weight", code: WT_ERR.UNIT });
+    } else if (grams < WT_MIN_G || grams > WT_MAX_G){
+      // ⚠️ **越界 → 丢弃该字段并留空**（F03-B13 / AC-07）：填一个「看起来很合理的错值」更糟。
+      out.dropped.push({ field: "weight", code: WT_ERR.RANGE });
+    } else {
+      out.heardValue = value;
+      out.heardUnit = heardUnit;
+      out.usedUnit = usedUnit;
+      out.weightG = grams;
+      out.storeValue = fromGrams(grams, WT_UNIT_KG);
+      out.storeUnit = WT_UNIT_KG;
+    }
+  }
+
+  /* ---- ② 日期：客户端解析（F03-B8 · 模块 PRD §9.2.5 的四级优先序） ---- */
+  let dateToken = null;
+  if (model && model.relDate != null){
+    const t = String(model.relDate).trim();
+    if (VOICE_REL_TOKENS.indexOf(t) >= 0) dateToken = t;
+  }
+  if (!dateToken) dateToken = extractWeightRelativeToken(src);
+  if (dateToken){
+    out.dateToken = dateToken;
+    out.dateISO = relativeDate(dateToken, todayISO);
+  } else if (model && model.date != null){
+    out.dateISO = normalizeVoiceISODate(model.date, todayISO);
+  } else {
+    out.dateISO = extractWeightISODate(src, todayISO);
+  }
+  if (out.dateISO){
+    const dv = validateDate(out.dateISO, todayISO);
+    if (!dv.ok){
+      // ⚠️ **未来日期 → 丢弃该字段并留空**（F03-B14 / AC-08）。
+      out.dropped.push({ field: "date", code: dv.code });
+      out.dateISO = null;
+    }
+  }
+
+  /* ---- ③ 备注：模型抽的，抽不准 / 超长就留空（F03-B5 / B9） ---- */
+  if (model && model.note != null){
+    const n = String(model.note).trim();
+    if (n && n.length <= WT_NOTE_MAX) out.note = n;
+  }
+
+  /* ---- ④ 结算：报什么结果（F03-B12：兜底 ≠ 识别失败 → **不报 error**） ---- */
+  if (out.weightG == null){
+    // ⚠️ **体重没抽到就是「没听清要记什么」** —— 只抽到一个日期不算「记到了什么」。
+    out.result = WT_VOICE_RESULT.EMPTY;
+  } else {
+    // 「ok」= 模型主路径**至少贡献了一个字段**；否则 = 规则兜底顶上。
+    const modelHelped = fromModel || (out.dateISO != null && model != null) || (out.note != "");
+    out.result = modelHelped ? WT_VOICE_RESULT.OK : WT_VOICE_RESULT.FALLBACK;
+  }
+  return out;
+}
+
+/**
+ * 模型给的数值 → 数字（**只收合法数值**；抽不出 → null）。
+ * ⚠️ 模型可能回字符串（「135.0」）→ 走 `parseNumber` 同一份判读。
+ */
+function pickModelNumber(raw){
+  if (raw == null) return null;
+  if (typeof raw === "number") return isFinite(raw) ? raw : null;
+  const p = parseNumber(String(raw));
+  return p.ok ? p.value : null;
 }
 
 /* ==========================================================================
@@ -712,5 +1025,15 @@ module.exports = {
   daysToTarget: daysToTarget,
   formatPair: formatPair,
   extractWeightFallback: extractWeightFallback,
+  WT_VOICE_RESULT: WT_VOICE_RESULT,
+  WT_VOICE_RESULT_VALUES: WT_VOICE_RESULT_VALUES,
+  WT_VOICE_MAX_MS: WT_VOICE_MAX_MS,
+  normalizeVoiceUnit: normalizeVoiceUnit,
+  extractWeightRelativeToken: extractWeightRelativeToken,
+  extractWeightISODate: extractWeightISODate,
+  normalizeVoiceISODate: normalizeVoiceISODate,
+  extractWeightBareNumber: extractWeightBareNumber,
+  voiceGrams: voiceGrams,
+  settleWeightVoice: settleWeightVoice,
   normSettings: normSettings
 };
