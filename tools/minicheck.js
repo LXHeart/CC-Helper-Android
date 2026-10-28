@@ -7609,6 +7609,51 @@ check("r62 · 待办读盘必须区分「空 / 损坏 / 版本不认识」（F-0
   }
 });
 
+/**
+ * r63 · 待办四态的**消费端**不许把「空」塌回「错误」
+ * ============================================================================
+ * ⚠️ **为什么要有这条守卫**（r63 用 L2 页面级冒烟实测抓到的 **P0 缺陷**）：
+ *   r62 把存储层改成四态（`empty` / `ok` / `corrupted` / `badVersion`），
+ *   **但消费端又用 `state !== READ_OK` 把它塌回了两态** →
+ *   `empty`（本机没有待办 = 新设备首访的**正常态**）被当成「读取失败」→
+ *   ① 列表页 / 导出页显示的是**错误态**而不是空态；
+ *   ② `mutate()` **一律不写** → **新用户一条待办都存不进去**；
+ *   ③ 录入页弹「读取失败」并**把用户弹回上一页** → **新建入口根本走不通**
+ *      （L2 实测：打开 `/pages/todo/add` 会让 automator 通道卡死 —— 页面自己在 onLoad 里导航走了）。
+ *
+ * ⚠️ **为什么静态闸之前没抓到**：r62 的 L1 只测了**存储层**的四态，**没测消费端**，
+ *   也没测**空库能不能写**（最要命的那条路径恰好没人守）→
+ *   → 这条守卫 + L1 行为级单测 + 三条专属变异（M658 / M659 / M660）三件套一起钉死。
+ */
+check("r63 · 待办四态的消费端不许把「空」塌回「错误」（DoD 122⑪）", () => {
+  const store = read("miniprogram/utils/todo-store.js");
+  assert(/function\s+isReadError\s*\(/.test(store),
+    "utils/todo-store.js 必须提供 isReadError()（判「读不出来」的**唯一口径**）");
+  assert(/isReadError\s*:\s*isReadError/.test(store),
+    "utils/todo-store.js 必须把 isReadError 导出（页面层不许自己写判据）");
+
+  const pages = ["miniprogram/pages/todo/index.js", "miniprogram/pages/todo/add.js",
+                 "miniprogram/pages/todo/detail.js", "miniprogram/pages/todo/export.js"];
+  for (const p of pages){
+    // ⚠️ **必须剥注释** —— 注释里会写「不许写 `state !== READ_OK`」这句话本身（那是**说明**不是**代码**）
+    const c = stripComments(read(p));
+    assert(!/!==\s*todoStore\.READ_OK/.test(c),
+      p + " 不许用 `state !== READ_OK` 判「读不出来」" +
+      "（那会把 `READ_EMPTY`（本机没有待办）当错误 → 新用户看到「读取失败」、写路径一律拒绝 → 待办整个不可用）");
+    assert(!/!==\s*todoStore\.READ_OK/.test(stripComments(read("miniprogram/utils/todo-store.js"))),
+      "utils/todo-store.js 里也不许用 `state !== READ_OK`（mutate 必须走 isReadError()）");
+    if (/todoStore\.loadState\s*\(/.test(c)){
+      assert(/todoStore\.isReadError\s*\(/.test(c),
+        p + " 调了 todoStore.loadState() 就**必须**用 todoStore.isReadError() 判「读不出来」（唯一口径）");
+    }
+  }
+  // ⚠️ **`mutate()` 的判据必须允许 `empty`**：空库里没有任何东西可覆盖 → 必须能写
+  //   （r63 P0：旧判据让新用户一条待办都存不进去）
+  const storeCode = stripComments(store);
+  assert(/isReadError\s*\(\s*res\.state\s*\)/.test(storeCode),
+    "utils/todo-store.js 的 mutate() 必须用 isReadError(res.state) 判（不许用 `state !== READ_OK`）");
+});
+
 check("r62 · 记账首页必须在**主库损坏**时显示错误态，不许显示成「还没有账目」（F-01-AC-09）", () => {
   // ⚠️ **这条守的是「可达性」**：主库损坏时 `app.js` 会留副本并把库**重置成空白**（DoD 20）→
   //   `core.getDB()` 拿到的那份空库**结构完全合法** → 只看结构的错误态**永远不可达** →

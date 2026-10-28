@@ -213,10 +213,22 @@ Page({
     const self = this;
     // ⚠️ **用四态那一版**（r62 自审修的真缺陷）：宽容版 `load()` 在读不出来时返回 `[]`
     //   → 编辑态会以为「那条被删了」→ **说谎**（数据可能还在设备上，只是读不出来）。
+    // ⚠️ **r63 更正（本页曾是 P0 缺陷）**：判据必须用 `isReadError()`，**不是** `state !== READ_OK` ——
+    //   `READ_EMPTY`（本机没有待办 = **新设备首访的正常态**）被旧写法当成「读取失败」→
+    //   **弹 toast + 把用户弹回上一页** → **新建待办的入口根本走不通**（L2 冒烟实测：
+    //   打开 `/pages/todo/add` 会让 automator 通道卡死 —— 页面在 onLoad 里自己导航走了）。
     todoStore.loadState().then(function(res){
-      if (res.state !== todoStore.READ_OK){
-        // ⚠️ **读不出来 ≠ 那条被删了** → 如实说「读取失败」，别把用户的待办说成没了。
+      if (todoStore.isReadError(res.state)){
+        // ⚠️ **真的读不出来** → 如实说「读取失败」，回列表页（那边有**错误态 + 重试 / 清空出口**）。
         wx.showToast({ title: i18n.ns("todo").toast.loadFailed, icon: "none", duration: 2000 });
+        self.setData({ loading: false });
+        self.goBack();
+        return;
+      }
+      // ⚠️ **`READ_EMPTY` 不是错误**：本机没有待办 → **空表单就是正确的样子**。
+      //   新建态 → 直接显示空表单（不弹 toast、不导航）；编辑态 → 那条确实不存在 → 如实说「已不存在」。
+      if (res.state === todoStore.READ_EMPTY && self.editingId){
+        wx.showToast({ title: i18n.ns("todo").detail.notFound, icon: "none", duration: 2000 });
         self.setData({ loading: false });
         self.goBack();
         return;

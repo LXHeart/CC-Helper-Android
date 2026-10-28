@@ -147,13 +147,16 @@ Page({
    * 读盘 + 渲染（**四态分流** · F-07 异常表 / F-08 异常表）。
    * ⚠️ **「读不出来」与「没有待办」必须分开**：
    *   读不出来却显示空态 → 用户以为待办没了 → **界面说谎**（PRD：「不静默清空」）。
-   *   → 读盘状态不是 `ok` 时给**错误态 + 重试 / 清空出口**，**不显示空态**。
+   *   → 读盘状态**真的读不出来**时给**错误态 + 重试 / 清空出口**，**不显示空态**。
+   * ⚠️ **r63 更正**：判据改成 `todoStore.isReadError(st)`，**不是** `st !== READ_OK` ——
+   *   `READ_EMPTY`（本机没有待办 = 新设备首访的**正常态**）**不是错误** →
+   *   旧写法让新用户第一次进待办看到「读取失败」（还把空列表写成错误态）。
    */
   reload(){
     const self = this;
     todoStore.loadState().then(function(res){
       const st = res.state;
-      if (st !== todoStore.READ_OK){
+      if (todoStore.isReadError(st)){
         self.tasks = [];
         self.setData({
           loading: false,
@@ -419,7 +422,7 @@ Page({
       //   ⚠️ **重读也用 `loadState`**：读出来是「坏了」→ 走**错误态**，
       //   不能因为重读拿到空数组就显示成「没有待办」（那还是在说谎）。
       todoStore.loadState().then(function(res){
-        if (res.state !== todoStore.READ_OK){
+        if (todoStore.isReadError(res.state)){
           self.setData({ loadError: true, empty: false, sections: [] });
           return;
         }

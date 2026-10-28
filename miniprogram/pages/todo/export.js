@@ -56,14 +56,17 @@ Page({
 
   /**
    * 读盘 → 算条数（**已完成条数单独数** —— 列表页只看最近 7 天，这里数全部）。
-   * ⚠️ **四态分流**（F-07 异常表）：读盘状态不是 `ok` → **错误态 + 重试**，
+   * ⚠️ **四态分流**（F-07 异常表）：读盘状态**真的读不出来**（corrupted / badVersion）→ **错误态 + 重试**，
    *   **不显示「本机有 0 条待办」**（那是在说谎：数据可能还在，只是读不出来）。
+   * ⚠️ **r63 更正**：判据用 `todoStore.isReadError(res.state)`，**不是** `res.state !== READ_OK` ——
+   *   `READ_EMPTY`（本机没有待办）是**正常态** → 导出页该显示「本机有 0 条待办」，
+   *   而不是「读取失败」（旧写法让新设备上导出页一进去就是错误态）。
    */
   load(){
     const L = i18n.ns("todo");
     const self = this;
     todoStore.loadState().then(function(res){
-      if (res.state !== todoStore.READ_OK){
+      if (todoStore.isReadError(res.state)){
         self.setData({
           loading: false,
           loadError: true,
@@ -144,8 +147,10 @@ Page({
   copyExport(){
     const L = i18n.ns("todo");
     // ⚠️ **用四态那一版**：读不出来时**不导出**（导出空 JSON + 弹「已复制」= 骗用户「导出了 0 条」）。
+    // ⚠️ **r63 更正**：`READ_EMPTY`（本机没有待办）**不是**读不出来 → **允许导出 0 条**
+    //   （导出空数组是**如实**的；旧写法会让新设备上导出永远失败）。
     todoStore.loadState().then(function(res){
-      if (res.state !== todoStore.READ_OK){
+      if (todoStore.isReadError(res.state)){
         wx.showToast({ title: L.toast.loadFailed, icon: "none", duration: 2000 });
         return;
       }

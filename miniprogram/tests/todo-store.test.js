@@ -288,3 +288,54 @@ test("`mutate`：写盘失败 → `ok=false` / `reason='saveFailed'`（界面据
     assert.equal(out.reason, "saveFailed");
   });
 });
+
+/* ---------- 「读不出来」的**唯一判据**（r63 实测抓到的 P0 缺陷守卫） ---------- */
+
+/**
+ * ⚠️ **r63 实测的 P0 缺陷**：四态在**存储层**定对了，但**消费端**用 `state !== READ_OK`
+ *   **塌回两态** → `READ_EMPTY`（本机没有待办 = 新设备首访的**正常态**）被当成「读取失败」→
+ *   ① 列表页 / 导出页给的是**错误态**而不是空态；
+ *   ② `mutate()` **一律不写** → **新用户一条待办都存不进去**；
+ *   ③ 录入页弹「读取失败」并**把用户弹回上一页** → **新建入口根本走不通**
+ *      （L2 页面级冒烟实测：打开 `/pages/todo/add` 会让 automator 通道卡死）。
+ *
+ * ⚠️ **为什么上面那些测试没抓到**：它们覆盖了 ok / corrupted / badVersion，
+ *   **唯独漏了 empty** → 「空库能不能写」这条**最要命的路径**没人守。
+ */
+test("`isReadError()`：**只有 corrupted / badVersion 算「读不出来」**（empty / ok 都不算）", () => {
+  assert.equal(todoStore.isReadError(todoStore.READ_EMPTY), false, "空 = 本机没有待办 = 正常态，不是错误");
+  assert.equal(todoStore.isReadError(todoStore.READ_OK), false, "正常读到 = 不是错误");
+  assert.equal(todoStore.isReadError(todoStore.READ_CORRUPTED), true, "内容坏了 = 读不出来");
+  assert.equal(todoStore.isReadError(todoStore.READ_BAD_VERSION), true, "版本不认识 = 读不出来");
+  assert.equal(todoStore.isReadError(""), true, "不认识的状态一律当「读不出来」（**不猜**）");
+});
+
+test("⚠️ **`mutate`：空库（键不存在）→ 必须能写**（r63 P0：否则新用户一条待办都存不进去）", async () => {
+  const wx = makeWx();
+  // ⚠️ **键不存在** = 新设备第一次用 = 最常见的路径
+  assert.equal(wx.store[todoStore.TODO_KEY], undefined);
+  await withWx(wx, async function(){
+    const out = await todoStore.mutate(function(tasks){
+      assert.deepEqual(tasks, [], "空库读到的是空数组");
+      tasks.push(oneTask("t1"));
+      return tasks;
+    });
+    assert.equal(out.ok, true, "空库必须允许写（空库里**没有任何东西可覆盖**）");
+    assert.equal(out.reason, "");
+    assert.equal(wx.calls.writes.length, 1, "必须真的写了一次");
+    const res = await todoStore.loadState();
+    assert.equal(res.state, todoStore.READ_OK);
+    assert.equal(res.tasks.length, 1, "写进去的那条必须能读回来");
+    assert.equal(res.tasks[0].title, "买菜");
+  });
+});
+
+test("⚠️ **`mutate`：空库时改写函数**必须被调用**（不许被「读不出来」的分支提前挡掉）", async () => {
+  const wx = makeWx();
+  await withWx(wx, async function(){
+    let called = false;
+    const out = await todoStore.mutate(function(tasks){ called = true; return tasks; });
+    assert.equal(called, true, "空库不是读不出来 → 改写函数必须跑");
+    assert.equal(out.ok, true);
+  });
+});

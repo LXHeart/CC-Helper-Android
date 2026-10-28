@@ -156,23 +156,48 @@ function countPending(){
 }
 
 /**
+ * **「读不出来」的唯一定义**（页面层不许自己写 `state !== READ_OK`）。
+ * ⚠️ **r63 实测踩到的真缺陷**：四态定下来了，但消费者又用 `!== READ_OK` **塌回两态** →
+ *   **`READ_EMPTY`（本机没有待办 = 新设备首访的正常态）被当成「读取失败」** →
+ *   ① 列表页给的是**错误态**而不是空态 → 新用户第一次进待办看到「读取失败」；
+ *   ② `mutate()` **一律不写** → **新用户一条待办都存不进去**（空库 = 没有东西可覆盖 → 允许写）；
+ *   ③ 录入页弹「读取失败」并**把用户弹回上一页** → **新建入口根本走不通**。
+ *   → 根因不在存储层（四态是对的），在**消费端把四态当两态用** →
+ *     所以判据必须**只有一份**：`isReadError()`。
+ * @param {string} state 读盘状态
+ * @returns {boolean} true = 读不出来
+ *   ⚠️ **只有 `ok` 与 `empty` 不算**；**不认识的状态一律算「读不出来」**（**不猜**）——
+ *   与本层 `.catch()` 兜底成 `corrupted` 的哲学一致：宁可让用户看到「读取失败 + 重试 / 清空」，
+ *   也不要在一个不认识的状态上**显示空态**（那是在说谎）或**照写**（那可能覆盖掉数据）。
+ */
+function isReadError(state){
+  return !(state === READ_OK || state === READ_EMPTY);
+}
+
+/**
  * **读 → 改 → 写** 的安全封装（**写路径唯一入口**）。
  * ⚠️ **为什么必须有它**（r62 自审实测抓到的真缺陷）：
  *   写路径若用宽容版 `load()` → **读不出来时拿到 `[]`** → 再 `save()` 回去
  *   = **把用户原有的待办整份覆盖掉**（删一条 → 其余全部消失；
  *     版本不认识时旧数据其实还在，只是形状变了 → 这一下**真的删没了**）
  *   → 违反 PRD 原文「**不静默清空**」。
- *   → 所以：**读盘状态不是 `ok` 时一律不写**（宁可什么都不做，也不覆盖用户的数据）。
+ *   → 所以：**读不出来时一律不写**（宁可什么都不做，也不覆盖用户的数据）。
+ * ⚠️ **r63 更正**：判据是 **`isReadError()`**，**不是** `state !== READ_OK` ——
+ *   `READ_EMPTY`（本机没有待办）**必须允许写**：空库里**没有任何东西可覆盖** →
+ *   拒绝写 = **新用户永远存不进第一条待办**（r63 实测：L2 冒烟开 `/pages/todo/add` 时卡死，
+ *   根因就是这一条把「空」当成了「读不出来」）。
  * @param {Function} fn (tasks) => Array|null（返回要写回的数组；**返回 `null` = 不写**）
  * @returns {Promise<{ok:boolean, reason:string, tasks:Array}>}
  *   `reason`：`""`（成功）/ `"readFailed"`（读不出来 → **没写**）/ `"notFound"`（`fn` 返回 `null`）/ `"saveFailed"`（写失败）
  */
 function mutate(fn){
   return loadState().then(function(res){
-    if (res.state !== READ_OK){
+    if (isReadError(res.state)){
       // ⚠️ **读不出来 → 一律不写**（宁可什么都不做，也不覆盖用户的数据）
       return { ok:false, reason:"readFailed", tasks:[] };
     }
+    // ⚠️ **`READ_EMPTY` 走这里**：本机没有待办 → `res.tasks` 是空数组 → 直接写新数据
+    //   （空库没有「用户原有数据」可丢 → 写是安全的，也是**必须的**）。
     const next = fn(res.tasks);
     if (next === null || next === undefined) return { ok:false, reason:"notFound", tasks:[] };
     return save(next).then(function(written){
@@ -236,6 +261,10 @@ module.exports = {
   READ_OK: READ_OK,
   READ_CORRUPTED: READ_CORRUPTED,
   READ_BAD_VERSION: READ_BAD_VERSION,
+  // ⚠️ **页面层判「读不出来」只能用这一个函数**（不许自己写 `state !== READ_OK` ——
+  //   那样会把 `READ_EMPTY`（本机没有待办 = 正常态）当成错误 → 新用户看到「读取失败」，
+  //   且写路径一律拒绝 → **新设备上待办整个不可用**。r63 实测的 P0 缺陷。
+  isReadError: isReadError,
   load: load,
   loadState: loadState,
   mutate: mutate,

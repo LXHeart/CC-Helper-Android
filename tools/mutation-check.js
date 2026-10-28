@@ -5458,8 +5458,30 @@ const MUTATIONS = [
     //   「存储坏了 → 一条都不许写」那条：断言「改写函数根本不该被调用」+「一次写入都不许发生」）。
     //   ⚠️ 第四闸那条文本守卫**咬不住它**（`mutate()` 还在、页面也还在用它 → 文本匹配照样绿）
     //   → **必须有这条行为级单测**，否则「读不出来也照写」就是一条活的假绿。
-    from: "    if (res.state !== READ_OK){",
+    from: "    if (isReadError(res.state)){",
     to:   "    if (false){"
+  },
+  {
+    id: "M659",
+    desc: "「读不出来」的判据**恒为真** → `empty`（本机没有待办）也被当成「读取失败」→ 新用户看到「读取失败」、**且写路径一律拒绝 → 一条待办都存不进去**（r63 实测的 P0）",
+    file: "miniprogram/utils/todo-store.js",
+    // ⚠️ **归属核对**：**L1 单测侧**（`miniprogram/tests/todo-store.test.js`
+    //   「`isReadError()`：只有 corrupted / badVersion 算「读不出来」」+
+    //   「`mutate`：空库（键不存在）→ 必须能写」两条）。
+    // ⚠️ 第四闸那条文本守卫**咬不住它**（`isReadError` 函数还在、页面也还在用它 → 文本匹配照样绿）
+    // → **必须有行为级单测**，否则「空态塌回错误态」就是一条活的假绿。
+    from: "  return !(state === READ_OK || state === READ_EMPTY);",
+    to:   "  return true;"
+  },
+  {
+    id: "M660",
+    desc: "「读不出来」的判据**恒为假** → 损坏 / 版本不认识被当成「没坏」→ 写路径**照写** → 静默覆盖掉用户其余待办（r63 的另一侧）",
+    file: "miniprogram/utils/todo-store.js",
+    // ⚠️ **归属核对**：**L1 单测侧**（`miniprogram/tests/todo-store.test.js`
+    //   「存储坏了 → 一条都不许写」+「版本不认识 → 一条都不许写」两条：
+    //   断言「改写函数根本不该被调用」+「一次写入都不许发生」）。
+    from: "  return !(state === READ_OK || state === READ_EMPTY);",
+    to:   "  return false;"
   }
 ];
 

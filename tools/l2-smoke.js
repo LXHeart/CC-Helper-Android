@@ -2,9 +2,11 @@
  * tools/l2-smoke.js —— **L2 页面级冒烟**（PRD §14.5「L2 页面级」/ 验收依据 A7）
  * ============================================================================
  *
- * **它验什么**：小程序端的 **7 个页面**能不能打开、渲染、交互，以及几条**跨页面的业务链路**
+ * **它验什么**：小程序端的**全部 35 个注册页**能不能打开、渲染、交互，以及几条**跨页面的业务链路**
  *   （添加 → 首页出现 + 统计卡 +1 / 删除 → 统计卡 −1 / 写盘失败 → 提示 + 不跳页 /
  *    空态三叉 / 加载态 ≠ 空态 / 冷启动落点三态）。
+ *   ⚠️ **r63**：C1 的路由表原先只覆盖到 r59（24 页）→ **r62 新增的 11 个页面（记账 6 + 待办 5）
+ *   从没在真实运行时被打开过** → 现已全部纳入（各页用**自己的根容器类**作判据）。
  *
  * **它怎么跑**：微信开发者工具 CLI（`cli auto`）+ `miniprogram-automator`。
  *   ⚠️ **不能用官方那个 `Contents/MacOS/cli` 包装脚本** —— 它内部用 heredoc 拼 bootstrap，
@@ -449,7 +451,9 @@ function assertEq(actual, expected, what){
 
     /* =============================================================== 检查项 */
 
-    await check("C1 十九页都能打开并渲染出关键节点", async () => {
+    // ⚠️ **名字里不写页数**：这一条先后写成「七页」「十九页」，每次加页都要手改 → 已漂过两次
+    //   → 改成「全部注册页」，页数只由下面的 `routes` 表决定 → 不会再漂。
+    await check("C1 全部注册页都能打开并渲染出关键节点", async () => {
       const now = new Date();
       const iso = now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0") + "-" + String(now.getDate()).padStart(2, "0");
       const itemId = "i_l2_detail";
@@ -502,14 +506,45 @@ function assertEq(actual, expected, what){
         // —— 瘦了么语音页（r59 · 阶段三 S3）—— 同样落点 `.wt-page`。
         //   ⚠️ **未配密钥时它必须照样渲染出根容器**（诚实降级 = 展示「需密钥」说明），
         //   **不能白屏** —— 否则 L2 这一项会误报成「页面打不开」。
-        ["/pages/weight/voice", ".wt-page"]
+        ["/pages/weight/voice", ".wt-page"],
+        // —— 记账 6 页（r62）—— 落点选**各页自己的根容器**（在加载态 / 空态 / 错误态下都在
+        //   → 不用等任何数据、不用造记录）→ 验的是「打得开、渲染得出来」。
+        //   ⚠️ **详情页不带 `?id=`**：id 不对时它显示「记录已不存在」错误态，但根容器仍在。
+        ["/pages/ledger/index", ".lg-page"],
+        ["/pages/ledger/add", ".lg-page"],
+        ["/pages/ledger/capture", ".ledger-page"],
+        ["/pages/ledger/stats", ".ledger-page"],
+        ["/pages/ledger/detail", ".ledger-detail-page"],
+        ["/pages/ledger/settings", ".ledger-settings-page"],
+        // —— 待办 5 页（r62）—— 同样只验「打得开、渲染得出来」。
+        ["/pages/todo/index", ".todo-page"],
+        ["/pages/todo/add", ".todo-add-page"],
+        ["/pages/todo/capture", ".td-page"],
+        ["/pages/todo/detail", ".td-page"],
+        ["/pages/todo/export", ".td-page"]
       ];
       for (const [route, sel] of routes){
-        const page = await mp.reLaunch(route);
-        assert(page, "打不开 " + route);
+        // ⚠️ **通道抖动容错（r63）**：`mp.reLaunch()` 与 `page.data()` 也可能撞上开发者工具偶发的
+        //   「timeout waiting for automator response」—— 下面 `page.$()` 那段早就为同一类抖动做了容错，
+        //   但**打开页面**这一步没有 → 一次抖动就让整条 C1 判红 → **闸门不可信**。
+        //   → 这里同样重试；**重试用尽仍失败 = 真失败**，且错误里**必须带路由名**。
+        let page = null, lastErr = null;
+        for (let attempt = 0; attempt < 3 && !page; attempt++){
+          try { page = await mp.reLaunch(route); lastErr = null; }
+          catch(e){ lastErr = e; page = null; await sleep(900); }
+        }
+        if (!page){
+          throw new Error("打不开 " + route + "（重试 3 次仍失败）：" +
+            ((lastErr && lastErr.message) || String(lastErr)));
+        }
+        if (process.env.CCH_L2_TRACE) console.log("      · " + route);
         assert(!/\?/.test(page.path) || page.path.indexOf("detail") >= 0, "落点路由与预期不符：" + page.path + "（期望 " + route + "）");
-        const d = await page.data();
-        assert(d && typeof d === "object", route + " 渲染不出 data");
+        let d = null;
+        for (let attempt = 0; attempt < 3 && !d; attempt++){
+          try { d = await page.data(); } catch(e){ lastErr = e; d = null; await sleep(900); }
+        }
+        assert(d && typeof d === "object", route + " 渲染不出 data" +
+          (d === null ? "（重试 3 次仍超时：" + ((lastErr && lastErr.message) || "") + "）" : ""));
         // ⚠️ **只在页面**有**布尔 `loading` 字段时**才等它 —— 百宝箱各页**没有** `loading`
         //   （它们同步渲染，没有加载态）→ 原写法 `loading === false` 对 `undefined` 恒假
         //   → 白等 8 秒后**误报超时**（r39 加百宝箱页后一直没在有开发者工具的机器上跑过）。
@@ -713,8 +748,12 @@ function assertEq(actual, expected, what){
       landing = await mp.evaluate(() => getApp().globalData.landing);
       assertEq(landing, "/pages/tools/index", "未设默认工具时的落点");
 
-      // —— 态 3：脏值（指向占位工具 ledger，§4.4.2 末行）→ 工具箱页，且脏值被清空
-      await seedDb(baseDb({ defaultTool: "ledger" }));
+      // —— 态 3：脏值（指向**占位工具** countdown，§4.4.2 末行）→ 工具箱页，且脏值被清空
+      //   ⚠️ **r62 更正**：这条用例原先用 `ledger` 当脏值 —— 那时记账还是**占位工具**（planned），
+      //   指向它 = 脏值 → 落工具箱页。**r62 把记账转正成 live 工具** → 指向它现在是**合法默认**
+      //   → 落点理应是 `/pages/ledger/index` → **旧夹具会把「正确行为」判成失败**。
+      //   → 脏值必须换成**仍然是占位**的工具：`countdown`（本轮明确不做，仍是 planned）。
+      await seedDb(baseDb({ defaultTool: "countdown" }));
       await replayColdStart();
       landing = await mp.evaluate(() => getApp().globalData.landing);
       assertEq(landing, "/pages/tools/index", "defaultTool 是脏值时的落点");

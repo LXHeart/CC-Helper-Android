@@ -3555,12 +3555,31 @@ flowchart TD
        也**不得**显示「本机有 0 条待办」（数据可能还在设备上，只是**读不出来**）；
        ⚠️ **错误态不得给底部「+」**（那会把坏数据直接覆盖掉）；「清空待办」**只清待办那一个键**
        （不动其他工具的数据与识别密钥）。
+    ⑪ **「空」与「读不出来」必须**双向**分开**（r63 实测补 · **L2 页面级冒烟抓到的 P0 缺陷**）：
+       存储层的四态 `empty`/`ok`/`corrupted`/`badVersion` **在消费端不许塌回两态** ——
+       ① **`empty`（本机没有待办 = 新设备首访的正常态）不许显示成「读取失败」**，
+          也**不许让写路径一律拒绝**：空库里**没有任何东西可覆盖** → **必须能写入**，
+          否则**新用户一条待办都存不进去**（写路径的「读不出来就不写」只适用于
+          `corrupted` / `badVersion`）；
+       ② 判「读不出来」**只能用 `todoStore.isReadError()` 这一份口径**
+          （页面层**不许**自己写 `state !== READ_OK` —— 那会把 `empty` 当成错误）；
+       ③ 录入页在 `empty` 状态下**必须能正常打开**（**不许**弹「读取失败」并把用户弹回上一页 ——
+          那等于**新建入口根本走不通**）。
+       > ⚠️ **r63 的教训**：⑩ 只规定了「读不出来不许显示成空态」，**没规定反向的那一句** →
+       >   修复 ⑩ 时顺手把 `empty` 也判成错误 → **新设备上待办整个不可用**（列表页显示「读取失败」、
+       >   导出页显示「读取失败」、录入页一进去就被弹回、**保存永远失败**）。
+       >   → **四态是存储层的契约；消费端必须逐态对应**（空 → 空态 / 坏 → 错误态），
+       >     且**判据只有一份**（`isReadError()`），不许在页面里各写各的。
     > **落点**：`miniprogram/pages/todo/*`（新建 5 页 × 4 件）· `miniprogram/utils/todo.js`（L1 · 唯一一份）·
     > `miniprogram/utils/todo-ai.js`（抽取提示词 + 归一化 + 规则兜底）· `miniprogram/utils/todo-store.js`（**独立存储键**的宿主层 · **四态读盘** `empty`/`ok`/`corrupted`/`badVersion`）·
     > `miniprogram/tests/todo-store.test.js`（**四态读盘**的行为级单测 · r62 自审补）·
     > `miniprogram/i18n/todo-data.js`（文案）· `miniprogram/utils/core.js` + `prototype/core.js`（**A2 逐字节副本**）·
     > `miniprogram/pages/tools/index.js`（卡片 + 角标）· `miniprogram/app.json` + §4.1 + §12 +
     > `tools/minicheck.js` + `tools/selfcheck.js` 的 DoD 122 守卫 + `tools/dod_coverage_check.js` 的登记。
+    > ⚠️ **r63 补**：⑪ 的守卫在 **第四闸**（`todo-store.isReadError` 的唯一口径 + 四个待办页不许写
+    >   `state !== READ_OK`）+ **L1 行为级单测**（`miniprogram/tests/todo-store.test.js`：
+    >   「空库必须能写」+「损坏 / 版本不认识一律不写」）+ **专属变异**（`tools/mutation-check.js`
+    >   M658 / M659 / M660）。
     > ⚠️ **真机项本环境不可验**：录音 / 麦克风权限 / 真实 ASR 必须真机 → 相关项**如实留「待验」**，**不得代填「已验」**。
 
 ---

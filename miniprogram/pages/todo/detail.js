@@ -93,9 +93,12 @@ Page({
     const self = this;
     // ⚠️ **用四态那一版**（r62 自审修的真缺陷）：宽容版 `load()` 在读不出来时返回 `[]`
     //   → 详情页会显示「该待办已被删除」→ **说谎**（数据可能还在设备上，只是读不出来）。
+    // ⚠️ **r63 更正**：判据用 `todoStore.isReadError(res.state)`，**不是** `state !== READ_OK` ——
+    //   `READ_EMPTY`（本机没有待办）→ 那条**确实不存在** → 如实显示「已不在」，
+    //   而不是谎称「读取失败」（旧写法把「没有」当成「读不出来」）。
     todoStore.loadState().then(function(res){
-      if (res.state !== todoStore.READ_OK){
-        // ⚠️ **读不出来 ≠ 那条被删了** → 如实说「读取失败」并回列表
+      if (todoStore.isReadError(res.state)){
+        // ⚠️ **真的读不出来 ≠ 那条被删了** → 如实说「读取失败」并回列表
         //   （列表页有**错误态 + 重试 / 清空出口** → 用户在那儿有路走）。
         wx.showToast({ title: i18n.ns("todo").toast.loadFailed, icon: "none", duration: 2000 });
         self.setData({ loading: false });

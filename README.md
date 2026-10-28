@@ -60,7 +60,7 @@ CC Helper/
 │   │                        kit.js（**百宝箱 L1 纯逻辑层** · 零中文）/ kit-img.js（**百宝箱图片管线**）/
 │   │                        **ledger.js + ledger-ai.js**（记账 L1 + 抽取）/ **todo.js + todo-ai.js + todo-store.js**（待办 L1 + 抽取 + 独立存储）
 │   ├── i18n/index.js        唯一文案源（t / ns / fmt）+ **ledger-data.js / todo-data.js**
-│   ├── tests/               20 个 L1 单测（Node 内置 node:test · 零依赖 · 465 条断言）
+│   ├── tests/               20 个 L1 单测（Node 内置 node:test · 零依赖 · 468 条断言）
 │   ├── assets/icons/        13 枚真实 PNG 图标
 ├── config/
 │   ├── minimax.example.json # MiniMax 配置**模板**（无密钥 · 进仓库 · 格式契约）
@@ -69,8 +69,8 @@ CC Helper/
 ├── package.json             # 脚本入口（test / check / check:miniprogram / check:l2）
 └── tools/
     ├── selfcheck.js        # 自动化自检脚本（271 项断言）
-    ├── mutation-check.js   # 变异检查器：把原型改坏，断言必须变红（657 条变异）
-    ├── minicheck.js        # **第四闸**：小程序端结构与合规守卫（146 项断言）
+    ├── mutation-check.js   # 变异检查器：把原型改坏，断言必须变红（659 条变异）
+    ├── minicheck.js        # **第四闸**：小程序端结构与合规守卫（147 项断言）
     ├── prd12.js            # PRD §12 事件表的**唯一解析口径**（自检与第四闸共用同一份）
     ├── docnums.js          # **文档数字登记表 + 口径执行器**（PRD §13 DoD 103 的唯一事实源）
     ├── l2-smoke.js         # **L2 页面级冒烟**（开发者工具 CLI + miniprogram-automator · 16 项检查）
@@ -112,10 +112,10 @@ node tools/selfcheck.js
 
 ```bash
 node tools/selfcheck.js                 # ① 自检：271 项断言（原型 + 规格 + 交接文档）
-node tools/minicheck.js                 # ② 第四闸：146 项小程序端结构与合规守卫
+node tools/minicheck.js                 # ② 第四闸：147 项小程序端结构与合规守卫
 node tools/dod_coverage_check.js        # ③ 对账：DoD ↔ 断言双向，0 阻塞
-node tools/mutation-check.js            # ④ 变异：657 条改坏 → 必须全部变红（耗时数十分钟）
-node --test "miniprogram/tests/*.test.js"   # L1 纯逻辑层单测：465 条（Node 内置 node:test · 零依赖）
+node tools/mutation-check.js            # ④ 变异：659 条改坏 → 必须全部变红（耗时数十分钟）
+node --test "miniprogram/tests/*.test.js"   # L1 纯逻辑层单测：468 条（Node 内置 node:test · 零依赖）
 node tools/l2-smoke.js                  # L2 页面级冒烟：开发者工具 CLI + miniprogram-automator（16 项）
 node tools/l2-smoke.js --check-only     # 只做环境体检（CLI + AppID）
 node tools/l2-smoke.js --only C5        # 只跑指定检查项（每项都能独立跑）
@@ -224,7 +224,7 @@ node tools/asr-proxy.js           # 常驻代理（默认 127.0.0.1:18788，ASR_
 node tools/mutation-check.js
 ```
 
-它把项目复制到临时目录，逐一注入 657 个已知变异（统计卡数字 +1、日历类名脱钩、档位判读改回子串匹配、
+它把项目复制到临时目录，逐一注入 659 个已知变异（统计卡数字 +1、日历类名脱钩、档位判读改回子串匹配、
 角标 +1、上报通道改回废弃接口、PRD 分母少写「观察窗内关闭过埋点的设备」、§14.3 隐私回调只写 agree、
 PRD 出网口径漏掉「台账件数」、失败线 15%→5%、空态第三态改回「还没有物品」……），
 然后要求**每个变异都必须让自检变红**。
