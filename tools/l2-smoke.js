@@ -368,6 +368,22 @@ function assertEq(actual, expected, what){
     if (!raw) return null;
     try{ return JSON.parse(raw); }catch(e){ return null; }
   }
+  /**
+   * 读 storage 里的一个值（**兼容「对象」与「JSON 字符串」两种回值**）。
+   * ⚠ `callWxMethod` 的回值走 websocket 序列化：`wx.setStorage` 存的是**对象**时，
+   *   `getStorageSync` 回的可能是**对象**；而桩里自己写进去的可能是**字符串**（见 `toastTexts`）。
+   *   → 两种都要认，否则同一条断言在两种写法下结论不同（假红 / 假绿）。
+   * @param {*} raw 回值
+   * @returns {*} 解析后的值；解析不出来返回 null
+   */
+  function parseStored(raw){
+    if (raw === null || raw === undefined) return null;
+    if (typeof raw === "object") return raw;
+    if (typeof raw !== "string") return null;
+    const s = raw.trim();
+    if (!s) return null;
+    try{ return JSON.parse(s); }catch(e){ return null; }
+  }
   function baseDb(over){
     return Object.assign({
       schemaVersion: 2, threshold: 7, notify: true, dnd: false, analytics: true,
@@ -385,6 +401,71 @@ function assertEq(actual, expected, what){
     const el = await page.$(selector);
     assert(el, "找不到元素 " + selector);
     await el.tap();
+  }
+  /**
+   * 页面路径比较（**automator 回的 `path` 没有前导斜杠**：`pages/todo/index`，不是 `/pages/todo/index`）。
+   * ⚠️ 写成 `p.path === "/pages/xxx"` → **永远不成立** → 检查项假红，且报错信息看不出是「路径写错」。
+   * @param {Object} p 页面对象（`mp.currentPage()` / `mp.pageStack()` 的一项）
+   * @param {string} route 路由（带不带前导斜杠都行）
+   * @returns {boolean}
+   */
+  function isRoute(p, route){
+    if (!p || !p.path) return false;
+    return String(p.path).replace(/^\//, "") === String(route || "").replace(/^\//, "");
+  }
+  /** 当前页的路由（**取不到就返回空串**，不抛 —— 页面被销毁时它会抛）。 */
+  async function currentRoute(){
+    try{ const p = await mp.currentPage(); return (p && p.path) || ""; }
+    catch(e){ return ""; }
+  }
+  /** 当前页是不是某个路由（取不到当前页一律算「不是」）。 */
+  async function isCurrent(route){
+    try{ return isRoute(await mp.currentPage(), route); }
+    catch(e){ return false; }
+  }
+  /**
+   * 给一步操作标上名字。
+   * ⚠️ **为什么必须标**：automator 的报错（`No context found for objectId N`）
+   *   **不告诉你是哪一步炸的** → 排查时只能反复二分试错（实测为此连跑 5 轮 L2）。
+   * @param {string} name 步骤名
+   * @param {Function} fn 这一步要做的事
+   */
+  async function step(name, fn){
+    try{ return await fn(); }
+    catch(e){ throw new Error("【" + name + "】" + ((e && e.message) || e)); }
+  }
+  /**
+   * 等「冷启动落点」那一跳走完。
+   *
+   * ⚠️ **为什么必须等**：`app.js` 的 `onLaunch` 在读盘兑现后会 `wx.reLaunch(落点)` ——
+   *   那是**异步**的（等 `globalData.ready`）→ 在 L2 里它可能在检查项**正开着某个页面**的时候
+   *   才落地 → **把整栈换掉**（页面句柄随之失效 → 后续调用报
+   *   「No context found for objectId N」，看不出真相）。
+   *   → 这里等 `globalData.ready` 兑现（读盘完了）**再**多等一拍，让那一次 reLaunch 落地。
+   *
+   * @returns {string} 当前的落地路由
+   */
+  async function waitColdStartSettled(){
+    await mp.evaluate(function(){
+      var app = getApp();
+      if (!app || !app.globalData){ return; }
+      app.globalData.__l2Ready = false;
+      var r = app.globalData.ready;
+      if (r && r.then){
+        r.then(function(){ app.globalData.__l2Ready = true; }, function(){ app.globalData.__l2Ready = true; });
+      }else{
+        app.globalData.__l2Ready = true;
+      }
+    });
+    await waitFor(async () => {
+      const done = await mp.evaluate(function(){
+        var app = getApp();
+        return !!(app && app.globalData && app.globalData.__l2Ready);
+      });
+      return !!done;
+    }, 10000, "等冷启动读盘兑现超时");
+    await sleep(1200);          // 让那一次 reLaunch 落地
+    return await currentRoute();
   }
   async function waitFor(fn, timeout, what){
     const t0 = Date.now();
@@ -1372,6 +1453,303 @@ function assertEq(actual, expected, what){
         // tab 条必须还是 12 个（点进去之后 tab 条不许塌）
         const tabs = await devPage.$$(".tab");
         assert(tabs.length === 12, "从目录点进去后开发者工具页应有 12 个 tab，实际 " + tabs.length + " 个");
+      }
+    });
+
+    // ⚠️ **r64 新增**：记账 / 待办两个新工具**至今没有任何页面级流程验证** ——
+    //   C1 只证「页面能打开 + 渲染得出来」，**不证「用得起来」**
+    //   （页面能开 ≠ 点得动 ≠ 存得进去 ≠ 存完看得见）→ 这两个工具的业务链路**一次都没跑过**。
+    //   → 本条走**真实用户路径**：空库 → 录入一条 → 落盘 → 列表页出现 → **不是错误态**。
+    //
+    // ⚠️ **它同时是 r63 那个 P0 缺陷的回归守卫**（三个症状这条全都能抓到）：
+    //   r63 的 P0 = 消费端把四态塌回两态 → `READ_EMPTY`（本机没有待办 = **新设备首访的正常态**）
+    //   被当成「读取失败」→
+    //   ① 列表页给的是**错误态**而不是空态           → 本条第 ① 步断言
+    //   ② `mutate()` 一律不写 → **新用户一条都存不进去** → 本条第 ⑥ 步断言（落盘条数）
+    //   ③ 录入页弹「读取失败」并**把用户弹回上一页**   → 本条第 ② 步断言（进得去录入页）
+    await check("C17 待办核心闭环：空库 → 录入一条 → 落盘 → 列表页出现（且不是错误态）", async () => {
+      // ⚠️ **待办键从模块里取，不手抄**（单一事实源 → 存储键改名时这里不会漂）。
+      const todoStore = require(path.join(ROOT, "miniprogram", "utils", "todo-store.js"));
+      const TODO_KEY = todoStore.TODO_KEY;
+      const TITLE = "L2 待办闭环用例";
+      await startToastCapture();
+      try{
+        // —— ⓪ **等冷启动落点那一跳走完**（`app.onLaunch` 读完盘会异步 `wx.reLaunch`）——
+        //   不等它 → 它可能在检查项正开着录入页的时候落地 → **把页面换掉**（后面全是「句柄失效」的假报错）。
+        await step("⓪ 等冷启动落点", async () => { await waitColdStartSettled(); });
+
+        // ⚠ **探一下 `wx.getStorage` 对「键不存在」到底回什么** ——
+        //   这是「读不出来」与「没有」的分岔口：`fail` / `data:""` / `data:undefined`
+        //   在开发者工具上的表现**不一定一样** → 存储层必须对三种都收敛成「空」。
+        const probe = await mp.evaluate(function(key){
+          return new Promise(function(resolve){
+            wx.getStorage({
+              key: key,
+              success: function(r){
+                resolve({ ok: true, data: (r && r.data === undefined) ? "<undefined>" : (r && r.data) });
+              },
+              fail: function(e){ resolve({ ok: false, msg: (e && e.errMsg) || "?" }); }
+            });
+          });
+        }, TODO_KEY);
+
+        let list = null, addPage = null, list2 = null;
+
+        await step("① 空库 → 列表页是空态（不是错误态）", async () => {
+          await mp.callWxMethod("removeStorageSync", TODO_KEY);
+          // ⚠️ **前提本身要验**：键清空后还读得出数据 → 后面测的根本不是「空库」这一态。
+          const raw0 = parseStored(await mp.callWxMethod("getStorageSync", TODO_KEY));
+          assert(raw0 === null || raw0 === "" ||
+            (Array.isArray(raw0) && raw0.length === 0) ||
+            (raw0 && Array.isArray(raw0.tasks) && raw0.tasks.length === 0),
+            "待办键清空后还读得出数据（空库前提不成立）：" + JSON.stringify(raw0));
+          list = await mp.reLaunch("/pages/todo/index");
+          await waitFor(async () => (await list.data()).loading === false, 8000, "待办列表页渲染");
+          const d0 = await list.data();
+          assertEq(d0.loadError, false, "空库时待办列表页不该是错误态（「读不出来」≠「没有待办」）");
+          assertEq(d0.empty, true, "空库时待办列表页应是空态");
+        });
+
+        await step("② 点「手动添加」→ 进得去录入页，且它待得住", async () => {
+          // ⚠️ **元素定位一律用 `$$`（复数）不用 `$`（单数）** ——
+          //   开发者工具那边 `Page.getElement` 与 `Page.getElements` 是**两条通道**：
+          //   实测 `$(".td-input")` 在 `<input>` 上**永远返回 null**，而 `$$(".td-input")` 正常
+          //   （C12 找 `.seed-input` 用的就是 `$$`）→ 单数那条会让人以为「页面没渲染出来」。
+          const addBtns = await list.$$(".empty-btn2");
+          assertEq(addBtns.length, 1, "空态里的「手动添加」入口数（用户一条待办都记不了）");
+          await addBtns[0].tap();
+          await waitFor(async () => await isCurrent("/pages/todo/add"), 10000, "点「手动添加」没进待办录入页");
+          addPage = await mp.currentPage();
+          // ⚠️ **「进得去」不等于「待得住」** —— r63 的 P0 症状正是**录入页自己跳回列表**
+          //   （空库被当成「读不出来」→ 弹 toast + `goBack()`）。
+          try{
+            await waitFor(async () => await isCurrent("/pages/todo/add"), 8000, "待办录入页自己跳走了");
+          }catch(e){
+            throw new Error(e.message +
+              "（当前页：" + (await currentRoute()) +
+              "；页面栈：" + JSON.stringify((await mp.pageStack()).map(p => p.path)) +
+              "；toast：" + JSON.stringify(await toastTexts()) + "）→ " +
+              "若栈里已经没有录入页 = 它**自己跳回去了** → r63 的 P0 症状：**空库被当成「读不出来」**。" +
+              "｜wx.getStorage 探针：" + JSON.stringify(probe));
+          }
+          await waitFor(async () => (await addPage.$$(".td-input")).length > 0, 8000, "待办录入页没渲染出标题输入框");
+          // ⚠️ **页面还在栈上吗**（被弹掉 → 页面句柄随即失效 → 后面全是「No context found」这种看不出真相的错）
+          const stackNow = (await mp.pageStack()).map(p => p.path);
+          assert(stackNow.some(p => isRoute({ path: p }, "/pages/todo/add")),
+            "待办录入页已被弹离页面栈（当前栈：" + JSON.stringify(stackNow) +
+            "；toast：" + JSON.stringify(await toastTexts()) + "）");
+          const d1 = await addPage.data();
+          assertEq(d1.loading, false, "待办录入页渲染完了却还在加载态");
+          assertEq(d1.formErr, "", "待办录入页一进来就报错：" + d1.formErr);
+        });
+
+        await step("③ 真输入标题（真实 input 事件 → 页面草稿）", async () => {
+          // ⚠️ **不能用 setData 灌**：草稿在页面实例 `this.draft` 上，setData 灌不进去。
+          const inputEls = await addPage.$$(".td-input");
+          assertEq(inputEls.length, 1, "待办录入页的标题输入框数");
+          /** 读页面实例上的草稿（**借页面自己的 `syncForm()`** 把实例草稿同步进 data 再读）。 */
+          const draftTitle = async () => {
+            await mp.evaluate(function(){
+              var pages = getCurrentPages();
+              var p = pages[pages.length - 1];
+              if (!p) throw new Error("取不到当前页面实例");
+              p.syncForm();
+            });
+            const d = await addPage.data();
+            return String((d.form && d.form.title) || "");
+          };
+          // ⚠️ **当前开发者工具版本上 `InputElement.input()` 不可用** ——
+          //   实测报「No context found for objectId N」：**元素找得到，但 IDE 侧没有它的执行上下文**
+          //   （仓库里此前**从没有任何检查项用过 `.input()`** → 这是第一次踩）。
+          //   → 改用 automator 的 `Element.trigger("input", {value})`：**在元素上派发 input 事件**，
+          //   WXML 的 `bindinput` 收到的正是 `e.detail.value` → 走的是**应用自己的那条路**。
+          await inputEls[0].trigger("input", { value: TITLE }).catch(function(){ /* 通道不支持 → 走兜底 */ });
+          let got = await draftTitle();
+          if (got !== TITLE){
+            // —— 兜底：直接调页面**自己的** handler ——
+            // ⚠️ **`page.callMethod` 在页面实例上找不到业务方法**（C11 实测「this.show is not a function」）
+            //   → 只能用 `mp.evaluate` + `getCurrentPages()`（app-service 上下文里能拿到真正的页面实例）。
+            await mp.evaluate(function(text){
+              var pages = getCurrentPages();
+              var p = pages[pages.length - 1];
+              if (!p) throw new Error("取不到当前页面实例");
+              p.onTitleInput({ detail: { value: text } });
+            }, TITLE);
+            got = await draftTitle();
+          }
+          // ⚠️ **输入不回写 `data.form.title`**（中文输入法光标会跳到末尾 · 页面层纪律）→
+          //   → 这里**不**拿 `data.form.title` 当输入是否生效的证据；
+          //   读到的仍是**实例上的草稿** → 输入没真正触发 `onTitleInput` 时这里就是空 → 立刻暴露。
+          assertEq(got, TITLE, "标题输入框里的文本没进到页面草稿（输入事件没触发？）");
+        });
+
+        await step("④ 点保存 → 落盘 → 回列表", async () => {
+          await clearToasts();
+          const saveBtns = await addPage.$$(".td-save");
+          assertEq(saveBtns.length, 1, "待办录入页的保存按钮数");
+          await saveBtns[0].tap();
+          try{
+            await waitFor(async () => await isCurrent("/pages/todo/index"), 12000, "保存后没回到待办列表页");
+          }catch(e){
+            throw new Error(e.message + "；页面上的提示：" + JSON.stringify(await toastTexts()));
+          }
+        });
+
+        await step("⑤ 列表页出现这条（且不是错误态）", async () => {
+          list2 = await mp.currentPage();
+          await waitFor(async () => {
+            const d = await list2.data();
+            return d.loading === false && d.empty === false && (d.sections || []).length > 0;
+          }, 8000, "待办列表页没出现刚保存的那条");
+          const d3 = await list2.data();
+          assertEq(d3.loadError, false, "保存后待办列表页成了错误态");
+          assertEq(d3.empty, false, "保存后待办列表页仍是空态（保存没生效）");
+          const titles = [];
+          for (const s of (d3.sections || [])) for (const r of (s.items || [])) titles.push(r.title);
+          assert(titles.indexOf(TITLE) >= 0, "待办列表里没有刚录入的那条：" + JSON.stringify(titles));
+          const taskEls = await list2.$$(".task");
+          assertEq(taskEls.length, 1, "待办列表里渲染出来的条目数");
+        });
+
+        await step("⑥ 真落盘（不是只在内存里）", async () => {
+          const raw = await mp.callWxMethod("getStorageSync", TODO_KEY);
+          const parsed = parseStored(raw);
+          const list3 = (parsed && Array.isArray(parsed.tasks)) ? parsed.tasks : (Array.isArray(parsed) ? parsed : null);
+          assert(list3, "待办没有落到 storage 里（读出来不是待办数据）：" + JSON.stringify(raw));
+          assertEq(list3.length, 1, "落盘的待办条数");
+          assertEq(list3[0].title, TITLE, "落盘那条的标题");
+        });
+      }finally{
+        // 清理（**别把这一轮造出来的待办留给后面的检查项**）。
+        try{ await mp.callWxMethod("removeStorageSync", TODO_KEY); }catch(e){}
+      }
+    });
+
+    // ⚠️ **r64 新增**：记账侧的核心闭环（与 C17 同族的另一个工具）。
+    // ⚠️ **记账与待办的宿主不一样**（记账模块 PRD B5.6 / §6.1）：
+    //   账目**与保质期台账共用根对象**（走 `storage.commit()` 写主库），
+    //   待办**用独立键**（`shelf-life-manager-v1_todo`）→ 两边的落盘口径、清理口径**都不同**
+    //   （「清空待办」不影响账目；「清空全部数据」会**连账目一起清掉**）。
+    //   → 所以**必须各有一条闭环检查**：一条绿不代表另一条绿。
+    await check("C18 记账核心闭环：空账本 → 录入一条 → 落盘到主库 → 列表页出现（且不是错误态）", async () => {
+      const I18N = require(path.join(ROOT, "miniprogram", "i18n", "index.js"));
+      const L = I18N.ns("ledger");
+      const LEDGER = require(path.join(ROOT, "miniprogram", "utils", "ledger.js"));
+      const AMOUNT = "12.34";
+      const FEN = 1234;
+      await startToastCapture();
+      try{
+        await step("⓪ 等冷启动落点", async () => { await waitColdStartSettled(); });
+
+        await step("① 空账本 → 记账列表页是空态（不是错误态）", async () => {
+          await seedDb(baseDb(), { everAdded: 0 });
+          await replayColdStart();
+          await waitColdStartSettled();          // ⚠️ 重放冷启动会再触发一次落点 reLaunch → 必须等它走完
+          const list = await mp.reLaunch("/pages/ledger/index");
+          await waitFor(async () => (await list.data()).loading === false, 8000, "记账列表页渲染");
+          const d = await list.data();
+          assertEq(d.loadError, false, "空账本时记账列表页不该是错误态");
+          assertEq(d.empty, true, "空账本时记账列表页应是空态");
+        });
+
+        let addPage = null, listPage = null;
+        await step("② 列表页「手动记一笔」→ 进得去录入页，且它待得住", async () => {
+          const list = await mp.currentPage();
+          // ⚠️ **按 i18n 文案找入口**（不硬编码、也不靠类名顺序）→ 改名后测试会跟着走。
+          const quickEls = await list.$$(".quick-item");
+          let hit = null;
+          for (const el of quickEls){
+            if (String(await el.text() || "").indexOf(L.home.addManual) >= 0){ hit = el; break; }
+          }
+          assert(hit, "记账列表页找不到「" + L.home.addManual + "」入口（用户一条账都记不了）");
+          await hit.tap();
+          await waitFor(async () => await isCurrent("/pages/ledger/add"), 10000, "点「手动记一笔」没进记账录入页");
+          addPage = await mp.currentPage();
+          try{
+            await waitFor(async () => await isCurrent("/pages/ledger/add"), 8000, "记账录入页自己跳走了");
+          }catch(e){
+            throw new Error(e.message + "（当前页：" + (await currentRoute()) +
+              "；页面栈：" + JSON.stringify((await mp.pageStack()).map(p => p.path)) + "）");
+          }
+          await waitFor(async () => (await addPage.$$(".value-input")).length > 0, 8000, "记账录入页没渲染出金额输入框");
+          const d1 = await addPage.data();
+          assertEq(d1.loaded, true, "记账录入页没加载完");
+          assertEq(d1.notFound, false, "记账录入页误判成「记录已不存在」");
+        });
+
+        let catId = "";
+        await step("③ 填金额 + 选分类 → 保存键可点", async () => {
+          // —— 金额：`<input>` → **派发 input 事件**（`InputElement.input()` 在当前开发者工具版本上不可用）——
+          const amtEls = await addPage.$$(".value-input");
+          assertEq(amtEls.length, 1, "记账录入页的金额输入框数");
+          await amtEls[0].trigger("input", { value: AMOUNT });
+          await waitFor(async () => String((await addPage.data()).form.amount) === AMOUNT,
+            8000, "金额输入没进表单（输入事件没触发？）");
+          const d2 = await addPage.data();
+          assertEq(d2.form.reject, "", "金额被拒了：" + d2.form.reject);
+          // ⚠️ **此时错误位**「有内容」是**对的**：金额填了但还没选分类 → 应用就该就地提示「请选一个分类」
+          //   （PRD：缺分类不许静默放过）→ 这里只确认它是**分类**那一条，不是别的问题。
+          assertEq(d2.form.err, L.err.category_invalid, "金额填完、还没选分类时的错误位");
+
+          // —— 分类：**真点**弹层里的第一项（`data-id` + `bindtap` → 走应用自己的那条路）——
+          const catPick = await addPage.$$(".cat-pick");
+          assertEq(catPick.length, 1, "记账录入页的分类选择器数");
+          await catPick[0].tap();
+          await waitFor(async () => (await addPage.$$(".cat-opt")).length > 0, 8000, "分类弹层没打开");
+          const opts = await addPage.$$(".cat-opt");
+          assert(opts.length > 0, "分类弹层里一项都没有（用户没法选分类）");
+          await opts[0].tap();
+          await waitFor(async () => !!String((await addPage.data()).form.categoryId || ""),
+            8000, "点分类没选中（form.categoryId 还是空）");
+          const d3 = await addPage.data();
+          catId = String(d3.form.categoryId);
+          // ⚠️ **选完分类，错误位必须清空**（就地报错要跟着输入一起收，别留着一句过期的话）。
+          assertEq(d3.form.err, "", "选完分类后错误位没收干净：" + d3.form.err);
+          assertEq(d3.canSave, true, "金额与分类都齐了但保存键还点不了（canSave 判定不对）");
+        });
+
+        await step("④ 点保存 → 落盘到主库 → 回列表", async () => {
+          await clearToasts();
+          const saveEls = await addPage.$$(".save-btn");
+          assertEq(saveEls.length, 1, "记账录入页的保存按钮数");
+          await saveEls[0].tap();
+          await waitFor(async () => (await toastTexts()).length > 0, 12000, "保存后的 toast");
+          const toasts = await toastTexts();
+          assert(toasts.indexOf(I18N.t("toast.saved")) >= 0, "保存成功的提示不对：" + JSON.stringify(toasts));
+          assert(toasts.indexOf(I18N.t("toast.saveFailed")) < 0, "保存居然失败了：" + JSON.stringify(toasts));
+          await waitFor(async () => await isCurrent("/pages/ledger/index"), 12000, "保存后没回到记账列表页");
+        });
+
+        await step("⑤ 列表页出现这条（且不是错误态）", async () => {
+          listPage = await mp.currentPage();
+          await waitFor(async () => {
+            const d = await listPage.data();
+            return d.loading === false && d.empty === false;
+          }, 8000, "记账列表页没出现刚保存的那条");
+          const d4 = await listPage.data();
+          assertEq(d4.loadError, false, "保存后记账列表页成了错误态");
+          assertEq(d4.empty, false, "保存后记账列表页仍是空态（保存没生效）");
+          const amounts = [];
+          for (const g of (d4.groups || [])) for (const e of (g.items || [])) amounts.push(e.amountText);
+          assert(amounts.indexOf(LEDGER.formatFen(FEN)) >= 0,
+            "记账列表里没有刚录入的那条：" + JSON.stringify(amounts));
+          const rowEls = await listPage.$$(".row");
+          assertEq(rowEls.length, 1, "记账列表里渲染出来的条目数");
+        });
+
+        await step("⑥ 真落盘到主库（不是只在内存里）", async () => {
+          const db = await readDb();
+          assert(db && Array.isArray(db.ledgerEntries), "账目没有落到主库里：" + JSON.stringify(db && db.ledgerEntries));
+          assertEq(db.ledgerEntries.length, 1, "落盘的账目条数");
+          const e = db.ledgerEntries[0];
+          assertEq(Number(e.amountFen), FEN, "落盘那条的金额（分）");
+          assertEq(String(e.categoryId), catId, "落盘那条的分类");
+          assertEq(String(e.type), LEDGER.LEDGER_TYPE_EXPENSE, "落盘那条的收支类型");
+          assertEq(String(e.source), LEDGER.LEDGER_SOURCE_MANUAL, "落盘那条的来源");
+        });
+      }finally{
+        // 清理（**账目在主库里 → 把它抹掉**，别留给后面的检查项）。
+        try{ await seedDb(baseDb(), { everAdded: 0 }); await replayColdStart(); }catch(e){}
       }
     });
 

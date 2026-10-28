@@ -70,10 +70,10 @@ CC Helper/
 └── tools/
     ├── selfcheck.js        # 自动化自检脚本（271 项断言）
     ├── mutation-check.js   # 变异检查器：把原型改坏，断言必须变红（659 条变异）
-    ├── minicheck.js        # **第四闸**：小程序端结构与合规守卫（147 项断言）
+    ├── minicheck.js        # **第四闸**：小程序端结构与合规守卫（148 项断言）
     ├── prd12.js            # PRD §12 事件表的**唯一解析口径**（自检与第四闸共用同一份）
     ├── docnums.js          # **文档数字登记表 + 口径执行器**（PRD §13 DoD 103 的唯一事实源）
-    ├── l2-smoke.js         # **L2 页面级冒烟**（开发者工具 CLI + miniprogram-automator · 16 项检查）
+    ├── l2-smoke.js         # **L2 页面级冒烟**（开发者工具 CLI + miniprogram-automator · 18 项检查）
     ├── asr-proxy.js        # 本地 ASR 代理（只听 127.0.0.1 · 读本地私有配置 · 不落盘 · 只回纯文本）
     ├── asr-selftest.js     # 语音端到端自测（TTS 合成 → 代理 → 真 ASR → 既有规则解析）
     ├── chief_patch.py      # 统一补丁应用器（幂等判据 + 顺序依赖自动合并 + 后处理归一化）
@@ -112,11 +112,11 @@ node tools/selfcheck.js
 
 ```bash
 node tools/selfcheck.js                 # ① 自检：271 项断言（原型 + 规格 + 交接文档）
-node tools/minicheck.js                 # ② 第四闸：147 项小程序端结构与合规守卫
+node tools/minicheck.js                 # ② 第四闸：148 项小程序端结构与合规守卫
 node tools/dod_coverage_check.js        # ③ 对账：DoD ↔ 断言双向，0 阻塞
 node tools/mutation-check.js            # ④ 变异：659 条改坏 → 必须全部变红（耗时数十分钟）
 node --test "miniprogram/tests/*.test.js"   # L1 纯逻辑层单测：468 条（Node 内置 node:test · 零依赖）
-node tools/l2-smoke.js                  # L2 页面级冒烟：开发者工具 CLI + miniprogram-automator（16 项）
+node tools/l2-smoke.js                  # L2 页面级冒烟：开发者工具 CLI + miniprogram-automator（18 项）
 node tools/l2-smoke.js --check-only     # 只做环境体检（CLI + AppID）
 node tools/l2-smoke.js --only C5        # 只跑指定检查项（每项都能独立跑）
 ```
