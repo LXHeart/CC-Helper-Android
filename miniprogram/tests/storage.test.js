@@ -276,7 +276,7 @@ test("load：主键缺 `defaultTool` → 按未设默认（null），不报错",
 
 test("load：主键的 `defaultTool` 是**脏值** → 归一化为 null（§4.4.2 末行）", async () => {
   const wx = makeWx();
-  wx.store[storage.LS_KEY] = JSON.stringify({ schemaVersion: 2, items: [], defaultTool: "ledger" });
+  wx.store[storage.LS_KEY] = JSON.stringify({ schemaVersion: 2, items: [], defaultTool: "countdown" });
   wx.store[storage.PREFS_KEY] = JSON.stringify({});
   await withWx(wx, async function(){
     const res = await storage.load();

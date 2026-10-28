@@ -1,0 +1,116 @@
+/* P28 记账 · 统计 */
+
+/* ⚠️ **热区纪律**：所有可点元素热区 ≥ 88rpx（= 44px），声明高度时不得小于 88rpx。 */
+/* ⚠️ **禁 `gap:`**（flex gap 支持度不明 → 改 margin）· **禁 `overflow:auto`**（不造滚动层）。 */
+
+.ledger-page{ padding-bottom:200rpx; }
+
+/* —— 空态 —— */
+.st-empty{ text-align:center; padding:48rpx 40rpx; }
+.st-empty-t{ font-size:32rpx; font-weight:700; color:#1F2D26; }
+.st-empty-d{ font-size:26rpx; color:#5E6E65; line-height:1.6; margin-top:12rpx; }
+.st-empty-btn{ margin-top:28rpx; }
+
+/* —— 月份切换器 —— */
+.st-monthbar{
+  display:flex; align-items:center; justify-content:center;
+  margin:8rpx 0 24rpx;
+}
+.st-nav{
+  min-width:88rpx; min-height:88rpx; line-height:88rpx; text-align:center;
+  font-size:40rpx; color:#2F7350;
+}
+.st-nav.off{ color:#B8C4BD; }
+.st-month{ font-size:32rpx; font-weight:700; color:#1F2D26; margin:0 24rpx; }
+
+/* —— 汇总卡 —— */
+.st-sum{ padding:32rpx 36rpx; }
+.st-sum-k{ font-size:26rpx; color:#5E6E65; }
+.st-sum-v{ font-size:56rpx; font-weight:700; color:#1F2D26; margin-top:8rpx; }
+.st-sum-s{ font-size:26rpx; color:#3E5148; margin-top:10rpx; }
+
+/* —— 支出 / 收入 切换 —— */
+.st-types{ display:flex; margin:0 0 20rpx; }
+.st-type{
+  flex:1; min-height:88rpx; line-height:88rpx; text-align:center;
+  border-radius:24rpx; background:#FFFFFF; border:2rpx solid #E6ECE8;
+  font-size:28rpx; color:#5E6E65; margin-right:16rpx;
+}
+.st-type:last-child{ margin-right:0; }
+.st-type.on{ background:#E8F2EC; border-color:#3F8265; color:#2F7350; font-weight:600; }
+
+/* —— 卡片 —— */
+.st-card{ margin-bottom:24rpx; }
+.st-card-t{ font-size:30rpx; font-weight:700; color:#1F2D26; margin-bottom:20rpx; }
+
+/* —— 环形图 —— */
+.st-ring-row{ position:relative; margin:0 0 24rpx; }
+.st-ring{ display:block; width:440rpx; height:440rpx; margin:0 auto; }
+.st-ring-center{
+  position:absolute; left:0; right:0; top:0; bottom:0;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+}
+.st-ring-c-k{ font-size:24rpx; color:#5E6E65; }
+.st-ring-c-v{ font-size:34rpx; font-weight:700; color:#1F2D26; margin-top:4rpx; }
+
+/* —— 排行榜 —— */
+.st-rank{ margin-bottom:20rpx; }
+.st-rank-row{
+  display:flex; align-items:center; min-height:88rpx;
+}
+.st-dot{ width:20rpx; height:20rpx; border-radius:10rpx; flex-shrink:0; margin-right:16rpx; }
+.st-rank-n{ flex:1; min-width:0; font-size:28rpx; color:#1F2D26; }
+.st-rank-a{ font-size:26rpx; color:#3E5148; margin-right:20rpx; }
+.st-rank-p{ font-size:26rpx; color:#5E6E65; width:110rpx; text-align:right; }
+.st-bar{ height:12rpx; background:#F1F5F2; border-radius:6rpx; margin-top:4rpx; }
+.st-bar-in{ height:12rpx; border-radius:6rpx; background:#3F8265; }
+
+/* —— 合并说明行（**与兜底分类刻意不同名不同色** · F-05-AC-15） —— */
+.st-merge{
+  margin-top:24rpx; padding:24rpx; border:2rpx dashed #C7BFB2; border-radius:24rpx;
+  background:#FAF8F4;
+}
+.st-merge-h{ display:flex; align-items:center; }
+.st-merge-n{ flex:1; min-width:0; font-size:27rpx; font-weight:600; color:#3E5148; }
+.st-merge-p{ font-size:26rpx; color:#5E6E65; }
+.st-merge-a{ font-size:26rpx; color:#1F2D26; margin-top:10rpx; }
+.st-merge-l{ font-size:24rpx; color:#5E6E65; margin-top:12rpx; }
+.st-merge-names{ display:flex; flex-wrap:wrap; margin-top:8rpx; }
+.st-chip{
+  font-size:24rpx; color:#3E5148; background:#FFFFFF;
+  border:2rpx solid #E6ECE8; border-radius:12rpx;
+  padding:6rpx 18rpx; margin:0 12rpx 12rpx 0;
+}
+
+/* —— 「其他支出」中性提示行 —— */
+.st-otherhint{
+  margin-top:20rpx; padding:18rpx 24rpx; background:#F7FAF8; border-radius:16rpx;
+  font-size:24rpx; color:#5E6E65; line-height:1.6;
+}
+
+/* —— 分类下钻 —— */
+.st-drill-h{ display:flex; align-items:center; margin-bottom:12rpx; }
+.st-drill-t{ flex:1; min-width:0; font-size:30rpx; font-weight:700; color:#1F2D26; }
+.st-drill-c{
+  min-height:88rpx; line-height:88rpx; padding-left:24rpx;
+  font-size:26rpx; color:#2F7350; text-decoration:underline;
+}
+.st-di{
+  display:flex; align-items:center; min-height:88rpx;
+  border-top:2rpx solid #EEF2EF;
+}
+.st-di-l{ width:180rpx; flex-shrink:0; font-size:24rpx; color:#5E6E65; }
+.st-di-n{ flex:1; min-width:0; font-size:26rpx; color:#3E5148; margin-right:16rpx; }
+.st-di-a{ font-size:27rpx; color:#1F2D26; font-weight:600; }
+
+/* —— 趋势柱状图 —— */
+.st-trend{ display:flex; align-items:flex-end; margin-top:8rpx; }
+.st-tcol{ flex:1; margin:0 8rpx; }
+.st-twrap{ height:200rpx; display:flex; align-items:flex-end; }
+.st-tbar{
+  width:100%; min-height:6rpx; border-radius:12rpx; background:#DDE7E1;
+}
+.st-tbar.on{ background:#3F8265; }
+.st-tlab{ font-size:22rpx; color:#5E6E65; text-align:center; margin-top:10rpx; }
+.st-tlab.on{ color:#2F7350; font-weight:600; }
+.st-trend-total{ font-size:24rpx; color:#5E6E65; margin-top:18rpx; }

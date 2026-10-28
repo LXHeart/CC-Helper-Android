@@ -1,0 +1,114 @@
+<!-- P28 记账 · 统计（**只给数据，不给结论** · F-05） -->
+<view class="page ledger-page">
+
+  <!-- 加载态（**不是空态**） -->
+  <view wx:if="{{loading}}" class="loading">{{L.stats.loading}}</view>
+
+  <!-- 全空（**从未记过账** → 不显示 0 值图表 · F-05-AC-11） -->
+  <view wx:elif="{{neverUsed}}" class="card st-empty">
+    <view class="st-empty-t">{{L.stats.emptyTitle}}</view>
+    <view class="st-empty-d">{{L.stats.emptyHint}}</view>
+    <button class="btn-primary st-empty-btn" bindtap="onAdd">{{L.stats.addEntry}}</button>
+  </view>
+
+  <block wx:else>
+    <!-- 月份切换器（**`›` 不可翻到未来月**） -->
+    <view class="st-monthbar">
+      <view class="st-nav" bindtap="onPrevMonth">{{L.stats.prevMonth}}</view>
+      <view class="st-month">{{monthTitle}}</view>
+      <view class="st-nav {{canNext ? '' : 'off'}}" bindtap="onNextMonth">{{L.stats.nextMonth}}</view>
+    </view>
+
+    <!-- 月度汇总卡（**与首页汇总卡同源同口径** · F-05-AC-01） -->
+    <view class="card st-sum" wx:if="{{summary}}">
+      <view class="st-sum-k">{{L.stats.monthExpense}}</view>
+      <view class="st-sum-v">{{summary.expenseText}}</view>
+      <view class="st-sum-s">{{summary.incomeText}} · {{summary.balanceText}}</view>
+      <view class="st-sum-s">{{summary.countText}}</view>
+    </view>
+
+    <!-- 当前月无账目（**不显示全 0 的环形图** · F-05-AC-10） -->
+    <view wx:elif="{{monthEmpty}}" class="card st-empty">
+      <view class="st-empty-t">{{L.stats.shareEmpty}}</view>
+      <view class="st-empty-d">{{L.stats.emptyHint}}</view>
+      <button class="btn-primary st-empty-btn" bindtap="onAdd">{{L.stats.addEntry}}</button>
+    </view>
+
+    <block wx:else>
+      <!-- 支出 / 收入 切换 -->
+      <view class="st-types">
+        <view class="st-type {{item.on ? 'on' : ''}}" wx:for="{{typeOptions}}" wx:key="key" data-key="{{item.key}}" bindtap="onType">{{item.label}}</view>
+      </view>
+
+      <!-- 分类占比区（**环形图 + 排行榜 + 合并说明**） -->
+      <view class="card st-card">
+        <view class="st-card-t">{{L.stats.shareTitle}}</view>
+
+        <view class="st-ring-row" wx:if="{{hasRing}}">
+          <canvas type="2d" id="ringCv" class="st-ring" bindtouchstart="onRingTouch"></canvas>
+          <view class="st-ring-center">
+            <view class="st-ring-c-k">{{ringLabel}}</view>
+            <view class="st-ring-c-v">{{ringAmountText}}</view>
+          </view>
+        </view>
+
+        <!-- 排行榜（**本月有数据的全部类目**；按金额降序） -->
+        <view class="st-rank" wx:for="{{shares}}" wx:key="id">
+          <view class="st-rank-row" data-id="{{item.id}}" bindtap="onDrill">
+            <view class="st-dot" style="background:{{item.color}}"></view>
+            <view class="st-rank-n">{{item.name}}</view>
+            <view class="st-rank-a">{{item.amountText}}</view>
+            <view class="st-rank-p">{{item.percentText}}</view>
+          </view>
+          <view class="st-bar">
+            <view class="st-bar-in" style="width:{{item.pctWidth}}%"></view>
+          </view>
+        </view>
+
+        <!-- 合并说明行（**不可点**；环形图的合并扇区在这里能找到对应说明 · F-05-AC-14） -->
+        <view class="st-merge" wx:if="{{merged}}">
+          <view class="st-merge-h">
+            <view class="st-dot" style="background:{{merged.color}}"></view>
+            <view class="st-merge-n">{{merged.label}}</view>
+            <view class="st-merge-p">{{merged.percentText}}</view>
+          </view>
+          <view class="st-merge-a">{{merged.amountText}}</view>
+          <view class="st-merge-l">{{L.stats.mergedNamesLabel}}</view>
+          <view class="st-merge-names">
+            <view class="st-chip" wx:for="{{merged.names}}" wx:key="*this">{{item}}</view>
+          </view>
+        </view>
+
+        <!-- 「其他支出」中性提示行（**不指责用户** · F-05-AC-09） -->
+        <view class="st-otherhint" wx:if="{{otherHint}}">{{otherHint}}</view>
+      </view>
+
+      <!-- 分类下钻（**在本页内展开**，不新开路由） -->
+      <view class="card st-card st-drill" wx:if="{{drill}}">
+        <view class="st-drill-h">
+          <view class="st-drill-t">{{drill.title}}</view>
+          <view class="st-drill-c" bindtap="onCloseDrill">{{L.stats.drillClose}}</view>
+        </view>
+        <view class="st-di" wx:for="{{drill.items}}" wx:key="id">
+          <view class="st-di-l">{{item.dateText}}</view>
+          <view class="st-di-n">{{item.noteText}}</view>
+          <view class="st-di-a">{{item.amountText}}</view>
+        </view>
+      </view>
+    </block>
+
+    <!-- 近 6 个月趋势（**月内无数据时仍显示**；无数据月 = 空柱） -->
+    <view class="card st-card">
+      <view class="st-card-t">{{L.stats.trendTitle}}</view>
+      <view class="st-trend">
+        <view class="st-tcol" wx:for="{{trend}}" wx:key="key">
+          <view class="st-twrap">
+            <view class="st-tbar {{item.on ? 'on' : ''}}" style="height:{{item.height}}%"></view>
+          </view>
+          <view class="st-tlab {{item.on ? 'on' : ''}}">{{item.label}}</view>
+        </view>
+      </view>
+      <view class="st-trend-total">{{trendTotal}}</view>
+    </view>
+  </block>
+</view>

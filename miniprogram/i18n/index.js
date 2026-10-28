@@ -30,6 +30,12 @@ var LUNAR_DATA = require("./lunar-data.js");
 /** r55 · 瘦了么（体重记录）文案（**单独文件** → 见下方 `DICT.weight` 的合并处）。 */
 var WEIGHT_DATA = require("./weight-data.js");
 
+/** r62 · 记账（ledger）文案（**单独文件** → 见下方 `DICT.ledger` 的合并处）。 */
+var LEDGER_DATA = require("./ledger-data.js");
+
+/** r62 · 待办（todo）文案（**单独文件** → 见下方 `DICT.todo` 的合并处）。 */
+var TODO_DATA = require("./todo-data.js");
+
 /** 文案字典（中文）。**加文案只改这里** —— 页面层不写中文字面量。 */
 var DICT = {
   /* ---------------- 内置名称（**内置常量不在 L1 层 → 展示名一律走这里**） ----------------
@@ -40,6 +46,8 @@ var DICT = {
   builtin: {
     toolExpiry: { name: "保质期管家", desc: "记下家里东西的到期日，之后自动帮你倒计时" },
     toolLedger: { name: "记账", desc: "随手记一笔，月底知道钱都去哪了" },
+    /* ⚠️ **r62 · 待办**（待办模块 PRD F-08）：进 `core.TOOLS` → 工具箱卡片走注册表 → 展示名放这里。 */
+    toolTodo: { name: "待办", desc: "记下要做的事，打开就知道今天该做什么" },
     toolCountdown: { name: "倒计时", desc: "给重要的日子倒数" },
     catCos: "化妆品",
     catFood: "食品",
@@ -1003,6 +1011,18 @@ DICT.kit.lunar.weekdays = LUNAR_DATA.weekdays;
  * ⚠️ **合并时机**：必须在下面 `FLAT` 展平**之前** → 否则 `t("weight.…")` 取不到。
  */
 DICT.weight = WEIGHT_DATA;
+
+/* ---------------------------------------------------------------------------
+ * r62 · 记账（ledger）与待办（todo）：**文案各自单独成文件**
+ *   （`./ledger-data.js` / `./todo-data.js`）
+ * ---------------------------------------------------------------------------
+ * ⚠️ 与 r47 / r48 / r55 同理：`miniprogram/i18n/` 是 A5「零中文字面量」断言的**豁免目录**
+ *   → 记账 / 待办的几百条中文只能放那儿；塞进本文件会让这个**共享文件**撑大、
+ *   每次改动都要跟并发工作区做 hunk 级暂存 → 独立成文件 = 零冲突面。
+ * ⚠️ **合并时机**：必须在下面 `FLAT` 展平**之前** → 否则 `t("ledger.…")` 取不到。
+ */
+DICT.ledger = LEDGER_DATA;
+DICT.todo = TODO_DATA;
 
 /** 展平：把命名空间字典摊成 "ns.key" → 文案（`t()` 用）。 */
 var FLAT = {};

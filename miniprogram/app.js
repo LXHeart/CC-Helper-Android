@@ -76,16 +76,21 @@ App({
       }
 
       // —— 冷启动落点 ——
-      const landing = db.defaultTool ? "/pages/home/index" : "/pages/tools/index";
+      // ⚠️ **r62 · 落点不再硬编码成 `/pages/home/index`**（§4.4.2 / DoD 67②）：
+      //   默认工具 = 冷启动**直达那个工具的首页** → 落点由**注册表条目的 `page`** 决定。
+      //   记账（`/pages/ledger/index`）与待办（`/pages/todo/index`）都是 live 工具 → 各自有落点。
+      //   ⚠️ **兜底仍是工具箱页**：`defaultTool` 为空 / 指向占位工具 / 指向不存在的工具
+      //   → `core.resolveDefaultTool` 已把脏值归一化为 null → 走工具箱页。
+      const defTool = db.defaultTool ? core.findTool(db.defaultTool) : null;
+      const landing = (defTool && defTool.page) ? defTool.page : "/pages/tools/index";
       self.globalData.landing = landing;
       return { db: db, landing: landing, corrupted: res.corrupted };
     });
 
     // ⚠️ **已设默认工具 → 直接进它的首页，不经过工具箱页**（reLaunch，不是 switchTab）。
     this.globalData.ready.then(function(r){
-      if (r.landing === "/pages/home/index"){
-        wx.reLaunch({ url: "/pages/home/index" });
-      }
+      if (r.landing === "/pages/tools/index") return;      // 未设默认 → 工具箱页是 tabBar 流程，不在这里跳
+      wx.reLaunch({ url: r.landing });
     });
   },
 

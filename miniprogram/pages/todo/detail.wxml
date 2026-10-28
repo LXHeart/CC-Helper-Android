@@ -1,0 +1,58 @@
+<!-- P34 待办 · 详情（看 / 改 / 完 / 删） -->
+<view class="page td-page">
+
+  <!-- 加载态（**不是空态**） -->
+  <view wx:if="{{loading}}" class="loading">{{L.common.loading}}</view>
+
+  <!-- 条目已不存在（被删了 / id 不对） -->
+  <view wx:elif="{{notFound}}" class="card td-err-card">
+    <view class="td-err-t">{{L.detail.notFound}}</view>
+    <button class="btn-ghost td-back-btn" bindtap="goList">{{L.detail.backToList}}</button>
+  </view>
+
+  <block wx:else>
+    <!-- —— 条目内容 —— -->
+    <view class="card td-card">
+      <view class="td-title">{{task.title}}</view>
+
+      <view class="td-row">
+        <view class="td-k">{{L.detail.fieldDue}}</view>
+        <view class="td-v">{{task.dueText}}</view>
+      </view>
+      <view class="td-row">
+        <view class="td-k">{{L.detail.fieldRepeat}}</view>
+        <view class="td-v">{{task.repeatText}}</view>
+      </view>
+      <view class="td-row" wx:if="{{task.note}}">
+        <view class="td-k">{{L.detail.fieldNote}}</view>
+        <view class="td-v">{{task.note}}</view>
+      </view>
+
+      <!-- ⚠️ **来源行**（来源没消失，只是换了位置 · F-02-AC-12） -->
+      <view class="td-row">
+        <view class="td-k">{{L.detail.fieldSource}}</view>
+        <view class="td-v">{{task.sourceText}}</view>
+      </view>
+
+      <view class="td-row" wx:if="{{task.doneAtText}}">
+        <view class="td-k">{{L.detail.fieldDoneAt}}</view>
+        <view class="td-v">{{task.doneAtText}}</view>
+      </view>
+      <view class="td-row" wx:if="{{task.createdAtText}}">
+        <view class="td-k">{{L.detail.fieldCreatedAt}}</view>
+        <view class="td-v">{{task.createdAtText}}</view>
+      </view>
+    </view>
+
+    <!-- —— 动作 —— -->
+    <view class="td-ops">
+      <!-- ⚠️ **完成是 1 步**（不弹确认框 · F-03-AC-07）；已完成 → 走「取消完成」。 -->
+      <button wx:if="{{!task.done}}" class="btn-primary td-op" bindtap="onComplete">{{L.detail.complete}}</button>
+      <button wx:else class="btn-ghost td-op" bindtap="onUncomplete">{{L.detail.uncomplete}}</button>
+    </view>
+    <view class="td-ops">
+      <button class="btn-ghost td-op" bindtap="onEdit">{{L.detail.edit}}</button>
+      <button class="btn-danger td-op" bindtap="onDelete">{{L.detail.delete}}</button>
+    </view>
+  </block>
+</view>

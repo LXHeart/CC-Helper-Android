@@ -220,7 +220,7 @@ console.log("仓库根     " + ROOT + "\n");
 
 console.log("【A1 骨架齐全】");
 
-check("app.json 存在，且 pages 数组逐条等于 PRD §4.1 的 23 条路由（顺序按导航层级）", () => {
+check("app.json 存在，且 pages 数组逐条等于 PRD §4.1 的 35 条路由（顺序按导航层级）", () => {
   assert(exists("miniprogram/app.json"), "缺少 miniprogram/app.json");
   const app = JSON.parse(read("miniprogram/app.json"));
   const expected = [
@@ -249,7 +249,20 @@ check("app.json 存在，且 pages 数组逐条等于 PRD §4.1 的 23 条路由
     "pages/weight/list",    // P21 瘦了么 · 全部记录
     "pages/weight/detail",  // P22 瘦了么 · 详情
     "pages/weight/settings", // P23 瘦了么 · 设置
-    "pages/weight/voice"    // P24 瘦了么 · 语音记一次（r59 · 阶段三 S3）
+    "pages/weight/voice",   // P24 瘦了么 · 语音记一次（r59 · 阶段三 S3）
+    // —— 记账（r62 · 第 5 个工具 · **进 core.TOOLS** → 有冷启动落点、可设为默认）——
+    "pages/ledger/index",    // P25 记账 · 首页
+    "pages/ledger/add",      // P26 记账 · 记一笔
+    "pages/ledger/capture",  // P27 记账 · 采集（语音 / 识图共用）
+    "pages/ledger/stats",    // P28 记账 · 统计
+    "pages/ledger/detail",   // P29 记账 · 详情
+    "pages/ledger/settings", // P30 记账 · 设置
+    // —— 待办（r62 · 第 6 个工具 · **进 core.TOOLS** → 有冷启动落点、可设为默认）——
+    "pages/todo/index",      // P31 待办 · 列表
+    "pages/todo/add",        // P32 待办 · 录入
+    "pages/todo/capture",    // P33 待办 · 语音抽取与核对
+    "pages/todo/detail",     // P34 待办 · 详情
+    "pages/todo/export"      // P35 待办 · 导出与清理
   ];
   assert(Array.isArray(app.pages), "app.json 缺 pages 数组");
   assert(app.pages.length === expected.length,
@@ -274,7 +287,7 @@ check("app.json 的路由必须与 PRD §4.1 的表格逐条一致（文档 ↔ 
     const m = line.match(/^\|\s*\*{0,2}P\d+\*{0,2}\s*\|[^|]*\|\s*`([^`]+)`/);
     if (m) routes.push(m[1]);
   }
-  assert(routes.length === 24, "PRD §4.1 解析到 " + routes.length + " 条路由（应 24 条 · r59 瘦了么语音页 P24）");
+  assert(routes.length === 35, "PRD §4.1 解析到 " + routes.length + " 条路由（应 35 条 · r62 记账 6 页 + 待办 5 页）");
   const app = JSON.parse(read("miniprogram/app.json"));
   for (let i = 0; i < routes.length; i++){
     // ⚠️ **PRD 的路由带前导 `/`，app.json 的不带** → 比较时统一去掉前导斜杠
@@ -558,7 +571,7 @@ check("主键用 wx.setStorage（异步）、影子键用 wx.setStorageSync（�
  *     **不碰 wx**（wx 只在函数体内用）→ 顶层安全；`migrate()` 是**同步纯函数**
  *     （只改传入的 db 对象，不读写存储）→ 可直接调。
  */
-check("小程序端 storage.js 的 migrate 真跑：v2 库必须升到 v3（补 weights / weightSettings + bump 版本号）【DoD 27 / 119】", () => {
+check("小程序端 storage.js 的 migrate 真跑：v2 库必须升到 v4（补 weights / weightSettings / ledgerEntries + bump 版本号）【DoD 27 / 119】", () => {
   const storage = require(path.join(MINI, "utils", "storage.js"));
   const v2 = {
     schemaVersion: 2, threshold: 7, notify: true, dnd: false, analytics: true,
@@ -568,9 +581,10 @@ check("小程序端 storage.js 的 migrate 真跑：v2 库必须升到 v3（补 
   };
   const db = storage.migrate(JSON.parse(JSON.stringify(v2)));
 
-  // ① **必须 bump 到 3**（迁移脚本的触发条件就是版本号变化 → 不 bump 这段就是死代码）
-  assert(db.schemaVersion === 3,
-    "小程序端 migrate 后 schemaVersion 必须是 3（不 bump → 迁移脚本是死代码，老用户永远拿不到 weights 键），实得 " + db.schemaVersion);
+  // ① **必须 bump 到 4**（迁移脚本的触发条件就是版本号变化 → 不 bump 这段就是死代码）
+  //    ⚠️ **r62 · 迁移链现在到 v4**（v2 → v3 加 weights → v4 加 ledgerEntries）
+  assert(db.schemaVersion === 4,
+    "小程序端 migrate 后 schemaVersion 必须是 4（不 bump → 迁移脚本是死代码，老用户永远拿不到 weights / ledgerEntries 键），实得 " + db.schemaVersion);
   // ② **必须补 weights 数组**（老用户第一次记体重就靠它）
   assert(Array.isArray(db.weights),
     "小程序端 migrate 后必须有 weights 数组（老用户第一次记体重就靠它），实得 " + JSON.stringify(db.weights));
@@ -585,9 +599,14 @@ check("小程序端 storage.js 的 migrate 真跑：v2 库必须升到 v3（补 
     "小程序端 migrate 后 weightSettings 的键集合必须是 " + wantKeys.join(",") + "（DoD 119），实得 " + gotKeys.join(","));
   assert(db.weightSettings.unit === "kg",
     "小程序端 migrate 后 weightSettings.unit 必须是 kg（归一化的默认单位），实得 " + JSON.stringify(db.weightSettings.unit));
-  // ④ **根对象恒为 14 键**（原型侧那条在 selfcheck 的 DoD 119③ 里 → 这里守**小程序端**那一份）
-  assert(Object.keys(db).length === 14,
-    "小程序端 migrate 后根对象必须恒为 14 键（PRD §7.5），实得 " + Object.keys(db).length + " 键：" + Object.keys(db).sort().join(","));
+  // ③ **必须补 ledgerEntries**（r62 · 记账模块 PRD B5.1~B5.6：老用户第一次记账就靠它）
+  assert(Array.isArray(db.ledgerEntries),
+    "小程序端 migrate 后必须有 ledgerEntries 数组（老用户第一次记账就靠它），实得 " + JSON.stringify(db.ledgerEntries));
+  assert(db.ledgerEntries.length === 0,
+    "v2 库没有历史账目 → migrate 后 ledgerEntries 必须是空数组，实得 " + db.ledgerEntries.length + " 条");
+  // ④ **根对象恒为 15 键**（原型侧那条在 selfcheck 的 DoD 119③ 里 → 这里守**小程序端**那一份）
+  assert(Object.keys(db).length === 15,
+    "小程序端 migrate 后根对象必须恒为 15 键（PRD §7.5），实得 " + Object.keys(db).length + " 键：" + Object.keys(db).sort().join(","));
 });
 
 check("「清空全部数据」**同时删除 _corrupted 副本**（DoD 63 / §14.4 ④）", () => {
@@ -715,19 +734,35 @@ check("冷启动落点由 defaultTool 决定，不得用启动路径（entryPage
   }
   assert(urls.length > 0, "找不到 wx.reLaunch 的 url 参数");
   for (const u of urls){
-    assert(/^["'`]\/pages\/[a-z-]+\/index(\?[^"'`]*)?["'`]$/.test(u),
-      "reLaunch 的 url 不是字面量页面路径，而是 " + u +
-      "（落点必须是 /pages/home/index 或 /pages/tools/index，由 defaultTool 决定）");
+    // ⚠️ **r62 · 落点不再硬编码**：多页工具（记账 / 待办）各有自己的首页 →
+    //   落点由**注册表条目的 `page`** 决定 → reLaunch 的 url 允许是**落点变量**。
+    //   但**只允许两种形态**：① 字面量页面路径 ② 名为 `landing` 的变量。
+    //   其它动态写法（拼字符串 / 调函数）一律红 —— 那正是「冷启动弹进某个详情页」的老坑。
+    const isLiteral = /^["'`]\/pages\/[a-z-]+\/index(\?[^"'`]*)?["'`]$/.test(u);
+    const isLanding = /^(r\.)?landing$/.test(u);
+    assert(isLiteral || isLanding,
+      "reLaunch 的 url 既不是字面量页面路径、也不是落点变量，而是 " + u +
+      "（落点必须是注册表 `page` 或 /pages/tools/index，由 defaultTool 决定）");
   }
 
   // —— ③ 落点必须**由 defaultTool 二选一**（同一条语句里三者同时出现）——
   //    ⚠️ 绑定「决策语句」而不是「全文出现过 defaultTool」：
   //    全文出现过 defaultTool（读盘、脏值归零都要读）**不代表**落点由它决定。
-  const stmtOK = /[^;]*defaultTool[^;]*\/pages\/home\/index[^;]*\/pages\/tools\/index/.test(app)
-              || /[^;]*defaultTool[^;]*\/pages\/tools\/index[^;]*\/pages\/home\/index/.test(app);
-  assert(stmtOK,
-    "找不到「由 defaultTool 二选一得出落点」的语句 → 落点可能被别的东西（物品数、启动参数）决定，" +
+  // ⚠️ **r62 · 落点由「注册表条目的 `page`」决定**（不再二选一硬编码路径）：
+  //   默认工具 = 冷启动直达那个工具的首页 → 落点取 `core.findTool(defaultTool).page`，
+  //   兜底才是工具箱页 → 判据拆成两半，各管一件事：
+  //   ③a `defaultTool` 必须**喂给注册表查表**（`findTool`）—— 否则落点与默认工具脱钩；
+  //   ③b 落点语句必须**同时**出现 `.page`（工具自己的首页）与 `/pages/tools/index`（兜底工具箱页）。
+  //   ⚠️ **为什么拆成两半**：r62 起「查表」与「取落点」是**两条语句**（`defTool` 是中间变量）→
+  //   早先那种「一条语句里同时出现三个关键词」的判据会**永远失配**（= 假绿）。
+  const foundLookup = /defaultTool[^;]*findTool|findTool[^;]*defaultTool/.test(app);
+  assert(foundLookup,
+    "找不到「用 defaultTool 查注册表」的语句 → 落点可能被别的东西（物品数、启动参数）决定，" +
     "「设为默认」会失效（PRD §4.4.2 / DoD 68）");
+  const landingStmt = /const\s+landing\s*=[^;]*;/.exec(app);
+  assert(landingStmt && /\.page/.test(landingStmt[0]) && /\/pages\/tools\/index/.test(landingStmt[0]),
+    "落点语句必须同时出现注册表的 `.page`（工具自己的首页）与 `/pages/tools/index`（兜底工具箱页），实得：" +
+    (landingStmt ? landingStmt[0] : "（找不到落点语句）"));
 });
 
 check("内联 <svg> 零残留；图标走 PNG 资源；环形进度用 <canvas type=\"2d\">", () => {
@@ -776,10 +811,10 @@ check("wx.reportAnalytics 零残留；埋点走 wx.reportEvent，**布尔转字�
   const sec = prd.slice(prd.indexOf("## 12. 埋点与数据指标"), prd.indexOf("### 12.1"));
   const prdEvents = new Set();
   for (const m of sec.matchAll(/^\|\s*`([a-z_]+)`\s*\|/gm)) prdEvents.add(m[1]);
-  assert(prdEvents.size === 31, "PRD §12 解析到 " + prdEvents.size + " 个事件（应 31 个 · r59 瘦了么语音三事件）");
+  assert(prdEvents.size === 50, "PRD §12 解析到 " + prdEvents.size + " 个事件（应 50 个 · r62 记账 13 + 待办 6 新增）");
   const mini = require(path.join(MINI, "utils", "track.js"));
   const miniEvents = new Set(mini.EVENT_IDS);
-  assert(miniEvents.size === 31, "小程序端埋点有 " + miniEvents.size + " 个事件（应 31 个 · r59 瘦了么语音三事件）");
+  assert(miniEvents.size === 50, "小程序端埋点有 " + miniEvents.size + " 个事件（应 50 个 · r62 记账 13 + 待办 6 新增）");
   for (const e of prdEvents) assert(miniEvents.has(e), "小程序端缺埋点事件：" + e);
   for (const e of miniEvents) assert(prdEvents.has(e), "小程序端多了 PRD 没登记的埋点事件：" + e);
 });
@@ -911,6 +946,11 @@ check("用户可见文案全走 i18n 字典（页面层零中文字面量），�
     //   （**发给模型的机器指令**，不是用户可见文案）→ 由下面那条**配套断言**单独守。
     //   ⚠️ **豁免必须精确到内容**：任何**别的**中文（= 用户可见文案漏进实现层）照样判红。
     if (f === "miniprogram/utils/weight-ai.js") return false;
+    // ⚠️ **r62 精确豁免**：`utils/ledger-ai.js` 与 `utils/todo-ai.js` 里唯一那几条中文是
+    //   **记账 / 待办的抽取提示词**（**发给模型的机器指令**，不是用户可见文案）
+    //   → 由下面那两条**配套断言**单独守（豁免必须精确到内容）。
+    if (f === "miniprogram/utils/ledger-ai.js") return false;
+    if (f === "miniprogram/utils/todo-ai.js") return false;
     // ⚠️ **平台清单豁免**（`app.json` 与各页 `.json`）：静态 JSON **调不了函数** →
     //   里面的 `navigationBarTitleText` / tabBar `text` 只能是硬编码**默认值**，
     //   运行时由页面用 i18n 覆盖（**由下一条断言守着**：每个页面都必须设 i18n 标题）。
@@ -965,6 +1005,30 @@ check("用户可见文案全走 i18n 字典（页面层零中文字面量），�
     assert(!/请手填|没听清|保存失败|语音识别还没上线/.test(waiJoined),
       "utils/weight-ai.js 里出现了**用户可见文案** → 必须走 i18n 字典，不得埋在实现层");
   }
+  // ⚠️ **r62 配套断言**：记账 / 待办的抽取提示词同样豁免，但**豁免必须精确到内容**。
+  //   → 只允许那**几段**抽取提示词里的中文；任何别的中文照样判红。
+  {
+    const laiSrc = stripComments(read("miniprogram/utils/ledger-ai.js"));
+    const laiCjk = [];
+    for (const m of laiSrc.matchAll(/"([^"\\]*)"/g)){ if (CJK.test(m[1])) laiCjk.push(m[1]); }
+    for (const m of laiSrc.matchAll(/'([^'\\]*)'/g)){ if (CJK.test(m[1])) laiCjk.push(m[1]); }
+    const laiJoined = laiCjk.join("");
+    assert(laiCjk.length > 0 && /你从一段中文口语里抽取记账信息/.test(laiJoined) && /你从一张账单图片里抽取记账信息/.test(laiJoined),
+      "utils/ledger-ai.js 的中文必须**只有**记账那两段抽取提示词（机器指令），实得 " + laiCjk.length + " 条：" + laiCjk.join(" | "));
+    assert(!/请手填|没听清|保存失败|请重试|请输入|未识别/.test(laiJoined),
+      "utils/ledger-ai.js 里出现了**用户可见文案** → 必须走 i18n 字典，不得埋在实现层");
+  }
+  {
+    const taiSrc = stripComments(read("miniprogram/utils/todo-ai.js"));
+    const taiCjk = [];
+    for (const m of taiSrc.matchAll(/"([^"\\]*)"/g)){ if (CJK.test(m[1])) taiCjk.push(m[1]); }
+    for (const m of taiSrc.matchAll(/'([^'\\]*)'/g)){ if (CJK.test(m[1])) taiCjk.push(m[1]); }
+    const taiJoined = taiCjk.join("");
+    assert(taiCjk.length > 0 && /你从一段中文口语里抽取待办信息/.test(taiJoined),
+      "utils/todo-ai.js 的中文必须**只有**待办那段抽取提示词（机器指令），实得 " + taiCjk.length + " 条：" + taiCjk.join(" | "));
+    assert(!/请手填|没听清|保存失败|请重试|请输入|未识别/.test(taiJoined),
+      "utils/todo-ai.js 里出现了**用户可见文案** → 必须走 i18n 字典，不得埋在实现层");
+  }
   // WXML 的文本节点也要查（排除注释与属性值里的中文注释）
   for (const f of MINI_SRC.filter(function(x){ return /\.wxml$/.test(x); })){
     const c = read(f).replace(/<!--[\s\S]*?-->/g, "");
@@ -1017,7 +1081,10 @@ check("i18n 字典覆盖：页面里引用的每个文案键都必须在字典�
       if (ns[k] && typeof ns[k] === "object"){ objKeys.add(key); walk(ns[k], key); }
     }
   })(i18n.DICT, "");
-  const NS = ["home", "add", "settings", "category", "alert", "detail", "tools", "tab", "common", "unit", "builtin", "kit", "weight"];
+  // ⚠️ **r62 · 记账与待办的命名空间也在这份手写清单里**：
+  //   不加 → 页面层写 `{{L.cat.food}}`（记账）与 `{{L.list.banner}}`（待办）
+  //   → 这些键**在字典里真实存在**，但因为前缀没进 NS 清单 → 判红 = **假红**。
+  const NS = ["home", "add", "settings", "category", "alert", "detail", "tools", "tab", "common", "unit", "builtin", "kit", "weight", "ledger", "todo"];
   // ⚠️ **真实命名空间清单取自 DICT 顶层键**（而不是上面那份手写 NS）：
   //   字典里还有 `toast` 等命名空间，手写清单会漏 → 判据必须按**实际字典**来认键。
   const NS_ALL = Object.keys(i18n.DICT);
@@ -3856,7 +3923,16 @@ check("WXML 里的每个 `{{L.xxx}}` 必须存在于**该页面的 L 命名空�
     ["pages/weight/stats.js", "weight"], ["pages/weight/list.js", "weight"],
     ["pages/weight/detail.js", "weight"], ["pages/weight/settings.js", "weight"],
     // —— 瘦了么语音页（r59 · 阶段三 S3）—— 同样绑 `weight` 命名空间。
-    ["pages/weight/voice.js", "weight"]
+    ["pages/weight/voice.js", "weight"],
+    // —— 记账 6 页（r62）—— 全部绑 `ledger` 命名空间。
+    // ⚠️ **必须逐页列进来**：键名写错时**没有任何断言会报错** → 那一处渲染成空白（空白 = 界面说谎）。
+    ["pages/ledger/index.js", "ledger"], ["pages/ledger/add.js", "ledger"],
+    ["pages/ledger/capture.js", "ledger"], ["pages/ledger/stats.js", "ledger"],
+    ["pages/ledger/detail.js", "ledger"], ["pages/ledger/settings.js", "ledger"],
+    // —— 待办 5 页（r62）—— 全部绑 `todo` 命名空间。
+    ["pages/todo/index.js", "todo"], ["pages/todo/add.js", "todo"],
+    ["pages/todo/capture.js", "todo"], ["pages/todo/detail.js", "todo"],
+    ["pages/todo/export.js", "todo"]
   ];
   const bad = [];
   let checked = 0;
@@ -7483,6 +7559,69 @@ check("L3 真机清单的「实需人工验 N 条」声称必须与清单实际�
   }
   // ⚠️ **不许「零声称」时恒真**：声称被删光 → 检查会空跑 → 必须仍红
   assert(seen >= 8, "只找到 " + seen + " 处「实需人工验 N 条」合计声称（至少应有 8 处）—— 声称被删光或写法变了");
+});
+
+check("r62 · 待办读盘必须区分「空 / 损坏 / 版本不认识」（F-07 异常表 / F-08 异常表：**不静默清空**）", () => {
+  // ⚠️ **为什么必须有这条守卫**（r62 自审实测抓到的真缺陷）：
+  //   原实现只有一个 `load()`，**读失败**与**读出来是空**都返回 `[]` →
+  //   页面据此显示「还没有待办」→ 用户的待办其实还在设备上 → **界面说谎**
+  //   （PRD 原文：「存储损坏 / 版本不认识 → 提示「数据读取失败」并给「重试 / 清空」出口；**不静默清空**」）。
+  const store = read("miniprogram/utils/todo-store.js");
+  assert(/function\s+loadState\s*\(/.test(store),
+    "utils/todo-store.js 必须提供 loadState()（四态读盘：空 / 正常 / 损坏 / 版本不认识）");
+  assert(/READ_CORRUPTED/.test(store) && /READ_BAD_VERSION/.test(store),
+    "todo-store 必须有「损坏」与「版本不认识」两个状态（只有「空 / 非空」= 分不出来）");
+  // ⚠️ **页面必须真的用四态那一版**（用宽容版 `load()` = 又把两者混回去了）
+  for (const p of ["miniprogram/pages/todo/index.js", "miniprogram/pages/todo/export.js"]){
+    const c = read(p);
+    assert(/todoStore\.loadState\s*\(/.test(c),
+      p + " 必须用 todoStore.loadState() 读盘（用 load() 会把「读不出来」显示成「没有待办」）");
+  }
+  // ⚠️ **列表页一条都不许用宽容版**（它只有「列表」这一件事 → 没有任何需要「不区分」的场合）
+  const listPage = read("miniprogram/pages/todo/index.js");
+  assert(!/todoStore\.load\s*\(/.test(listPage),
+    "pages/todo/index.js 不许用宽容版 todoStore.load() 读盘（列表页必须能区分「读不出来」）");
+  // ⚠️ **待办的四个页面一律不许用宽容版**：宽容版把「读不出来」吞成 `[]` →
+  //   写路径会把它**原样写回去**（= 覆盖掉用户其余待办），读路径会显示成「没有」。
+  for (const p of ["miniprogram/pages/todo/index.js", "miniprogram/pages/todo/add.js",
+                   "miniprogram/pages/todo/detail.js", "miniprogram/pages/todo/export.js"]){
+    const c = read(p);
+    assert(!/todoStore\.load\s*\(/.test(c),
+      p + " 不许用宽容版 todoStore.load()（读不出来会被吞成空数组 → 写回去就覆盖掉用户其余待办）");
+  }
+  // ⚠️ **错误态必须真的渲染出来**（有判据、没出口 = 用户照样没路走）
+  for (const p of ["miniprogram/pages/todo/index.wxml", "miniprogram/pages/todo/export.wxml"]){
+    const c = read(p);
+    assert(/loadError/.test(c), p + " 必须渲染错误态（loadError）—— 读不出来不许显示成空态");
+  }
+  const idx = listPage;
+  assert(/onRetry/.test(idx) && /onClearBroken/.test(idx),
+    "待办列表页必须有「重试」与「清空待办」两个出口（F-07 异常表明写「重试 / 清空」）");
+  // ⚠️ **写路径必须走 `mutate()`**（r62 自审抓到的**数据丢失**缺陷）：
+  //   宽容版 `load()` 在读不出来时返回 `[]` → 再 `save()` 回去
+  //   = **把用户其余的待办整份覆盖掉**（用户只是删了**一条** → 结果全没了）。
+  assert(/function\s+mutate\s*\(/.test(store),
+    "utils/todo-store.js 必须提供 mutate()（读不出来时**一律不写**）");
+  for (const p of ["miniprogram/pages/todo/add.js", "miniprogram/pages/todo/detail.js", "miniprogram/pages/todo/export.js"]){
+    const c = read(p);
+    assert(/todoStore\.mutate\s*\(/.test(c),
+      p + " 的写路径必须走 todoStore.mutate()（宽容版 load() + save() 会覆盖掉用户其余待办）");
+  }
+});
+
+check("r62 · 记账首页必须在**主库损坏**时显示错误态，不许显示成「还没有账目」（F-01-AC-09）", () => {
+  // ⚠️ **这条守的是「可达性」**：主库损坏时 `app.js` 会留副本并把库**重置成空白**（DoD 20）→
+  //   `core.getDB()` 拿到的那份空库**结构完全合法** → 只看结构的错误态**永远不可达** →
+  //   「读坏了」被显示成「还没有账目」= **界面说谎**（用户以为账没了）。
+  // ⚠️ **判据必须落在 `dbBroken()` 这一处函数体里** —— 满文件搜 `globalData.corrupted`
+  //   会被「重试时写回标志」那行骗过去（文件里还有这个词 → 断言照样绿 → 守卫是空的）。
+  const c = read("miniprogram/pages/ledger/index.js");
+  const m = /function\s+dbBroken\s*\(\)\s*\{([\s\S]*?)\n\}/.exec(c);
+  assert(m, "记账首页必须有 dbBroken()（主库损坏判据的唯一出口）");
+  assert(/globalData\.corrupted/.test(m[1]),
+    "dbBroken() 必须读 app.globalData.corrupted（否则「读坏了」会被显示成「还没有账目」）");
+  assert(/storage\.load\s*\(/.test(c),
+    "记账首页的「重试」必须真的重新读盘（storage.load()）—— 重渲染内存里那份不算重试");
 });
 
 check("r31 · 文档里的**实测规模数字**必须与实测一致（含第四闸自己的断言数）【DoD 103】", () => {

@@ -12,7 +12,7 @@
     <!-- 工具卡片 -->
     <view class="card tool" wx:for="{{cards}}" wx:key="id">
       <view class="tool-main">
-        <view class="tool-name">{{item.name}}</view>
+        <view class="tool-name">{{item.name}}<text class="count" wx:if="{{item.badge > 0}}">{{item.badge}}</text></view>
         <view class="tool-desc">{{item.planned ? item.plannedDesc : item.desc}}</view>
         <view class="badges">
           <text class="pill label" wx:if="{{item.planned}}">{{item.plannedLabel}}</text>

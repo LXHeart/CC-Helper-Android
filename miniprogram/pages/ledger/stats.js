@@ -1,0 +1,417 @@
+/**
+ * P28 记账 · 统计（**月度汇总 + 分类占比 + 近半年趋势 + 分类下钻** · F-05）
+ * ============================================================================
+ * **只给数据，不给结论**（F05-B8）：页面**不出现**「超支」「花费过多」这类评价性表述。
+ *
+ * ⚠️ **统计口径永远从账目列表现算**（F05-B1）：所有数字都来自 `utils/ledger.js`
+ *   （`monthSummary` / `categoryShare` / `mergeCategoryShare` / `trendMonths`）→
+ *   **页面层不自己算金额、占比、月份**（判据只有一份）。
+ *   → 汇总卡与首页汇总卡**同源同口径**（F-05-AC-01）。
+ *
+ * ⚠️ **两个「其他」是不同层级**（F05-B4 / F-05-AC-15）：
+ *   - 「其他支出」= 16 类里的**兜底分类**（真实分类 · 参与占比 · **可下钻**）；
+ *   - 「其他（合并 N 类）」= 图表的**汇总桶**（第 6 名之后之和 · **不可下钻**）。
+ *   → 二者**文案不同、配色也不同**（合并桶用一个**不在 16 类色板里**的暖灰）。
+ *
+ * ⚠️ **环形图的每一个扇区都能在附近找到对应说明**（F-05-AC-14）：
+ *   前 5 类在**排行榜**里，合并桶在**合并说明行**里（该行**不可点**）。
+ *
+ * ⚠️ **中性措辞**（F-05-AC-12）：不写「超支」「花费过多」「花太多」。
+ */
+const core = require("../../utils/core.js");
+const track = require("../../utils/track.js");
+const fmt = require("../../utils/format.js");
+const i18n = require("../../i18n/index.js");
+const ledger = require("../../utils/ledger.js");
+
+/**
+ * 16 类固定色板（**每类一色**；色值互不相同 → 排行榜的色点能一一对上）。
+ * ⚠️ **合并桶的色不在这个表里**（F-05-AC-15：合并扇区与「其他支出」必须肉眼可区分）。
+ */
+const PALETTE = [
+  "#2E7D5B", "#2C6E9B", "#C1662F", "#8A8A2E",
+  "#6A4C9C", "#B3383C", "#D9A227", "#58B0A8",
+  "#4F9E3E", "#B04C86", "#6B7A88", "#175E43",
+  "#E08A2E", "#9A6BC4", "#1F7A8C", "#96A3AA"
+];
+
+/** 合并桶的配色（**暖灰**；刻意不同于色板里的任何一个分类色）。 */
+const MERGED_COLOR = "#C7BFB2";
+
+/** 分类 id → 配色（**按 `LEDGER_CATEGORIES` 的固定顺序**，颜色稳定不随排序漂移）。 */
+const CAT_COLOR = (function(){
+  const m = {};
+  ledger.LEDGER_CATEGORIES.forEach(function(c, i){
+    m[c.id] = PALETTE[i % PALETTE.length];
+  });
+  return m;
+})();
+
+/** 画布像素比。 */
+function pixelRatio(){
+  try{
+    const info = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync();
+    return (info && info.pixelRatio) || 1;
+  }catch(e){ return 1; }
+}
+
+/** 金额 → 展示文本（**¥ + 两位小数**；格式化走 L1）。 */
+function money(fen, L){
+  return L.currency + ledger.formatFen(Number(fen) || 0);
+}
+
+Page({
+  data: {
+    /** i18n 文案。 */
+    L: {},
+    /** 加载态（**不是空态**）。 */
+    loading: true,
+    /** 从未记过账（**全空** → 不显示 0 值图表）。 */
+    neverUsed: false,
+    /** 当前月没有账目（**月内无数据**）。 */
+    monthEmpty: false,
+    /** 当前查看的月份（`YYYY-MM`）。 */
+    monthKey: "",
+    /** 月份标题（`{y} 年 {m} 月`）。 */
+    monthTitle: "",
+    /** 能否翻到下一个月（**不可翻到未来月** · F-05-AC-08）。 */
+    canNext: false,
+    /** 月度汇总卡。 */
+    summary: null,
+    /** 图表类型：expense / income。 */
+    type: "expense",
+    /** 类型切换项。 */
+    typeOptions: [],
+    /** 环形图有没有数据。 */
+    hasRing: false,
+    /** 环形图扇区（**画环 + 命中判定**）。 */
+    sectors: [],
+    /** 环心的标签与金额。 */
+    ringLabel: "",
+    ringAmountText: "",
+    /** 排行榜（**本月有数据的全部类目**，按金额降序）。 */
+    shares: [],
+    /** 合并桶说明（**不可点**）。 */
+    merged: null,
+    /** 「其他支出」中性提示行。 */
+    otherHint: "",
+    /** 近 6 个月趋势。 */
+    trend: [],
+    /** 趋势合计说明。 */
+    trendTotal: "",
+    /** 分类下钻明细（**在本页内展开**，不新开路由）。 */
+    drill: null
+  },
+
+  onLoad(){
+    this.setData({ L: i18n.ns("ledger") });
+    fmt.setNavTitle("ledger.stats.title");
+    this.setData({ monthKey: ledger.monthKey(ledger.todayISO()) });
+    const self = this;
+    const app = getApp();
+    if (!app.globalData.ready){ self.render(); return; }
+    app.globalData.ready.then(function(){ self.render(); })
+      .catch(function(){ self.setData({ loading: false, neverUsed: true }); });
+  },
+
+  onShow(){
+    fmt.setNavTitle("ledger.stats.title");
+    const self = this;
+    const app = getApp();
+    if (!app.globalData.ready){ self.render(); return; }
+    app.globalData.ready.then(function(){
+      self.render();
+      // ⚠️ 埋点：**只报「进入统计页」这件事**，不带任何金额。
+      track.track("ledger_stats_view");
+    }).catch(function(){ self.setData({ loading: false, neverUsed: true }); });
+  },
+
+  /* ---------------- 渲染 ---------------- */
+
+  render(){
+    const L = i18n.ns("ledger");
+    let db = null;
+    try{ db = core.getDB(); }catch(e){ db = null; }
+    const entries = (db && Array.isArray(db.ledgerEntries)) ? db.ledgerEntries : [];
+    this.entries = entries;
+    const today = ledger.todayISO();
+    const curKey = ledger.monthKey(today);
+    let mKey = this.data.monthKey || curKey;
+    if (!mKey) mKey = curKey;
+
+    const type = this.data.type === ledger.LEDGER_TYPE_INCOME
+      ? ledger.LEDGER_TYPE_INCOME : ledger.LEDGER_TYPE_EXPENSE;
+
+    // —— 月份切换器（**不能翻到未来月** · F-05-AC-08）——
+    const nextKey = ledger.monthKey(ledger.addMonthsISO(mKey + "-01", 1));
+    const canNext = !!nextKey && nextKey <= curKey;
+    const monthTitle = i18n.fmt(L.monthLabel, { y: Number(mKey.slice(0, 4)), m: Number(mKey.slice(5, 7)) });
+
+    // —— 汇总（**一律走 L1**）——
+    const sum = ledger.monthSummary(entries, mKey);
+    const monthEmpty = sum.count === 0;
+    const summary = monthEmpty ? null : {
+      expenseText: money(sum.expenseFen, L),
+      incomeText: i18n.fmt(L.stats.monthIncome, { v: money(sum.incomeFen, L) }),
+      balanceText: i18n.fmt(L.stats.monthBalance, { v: money(sum.balanceFen, L) }),
+      countText: i18n.fmt(L.stats.monthCount, { n: sum.count })
+    };
+
+    // —— 分类占比（**默认只看支出**；切到收入才看收入占比）——
+    const shares = ledger.categoryShare(entries, mKey, type);
+    const split = ledger.mergeCategoryShare(shares);
+
+    // —— 排行榜（**本月有数据的全部类目**；按金额降序 · F05-B5）——
+    const rankRows = shares.map(function(r){
+      return {
+        id: r.categoryId,
+        name: L.cat[r.categoryId] || r.categoryId,
+        amountFen: r.amountFen,
+        amountText: money(r.amountFen, L),
+        percentText: (Number(r.percent) || 0).toFixed(1) + "%",
+        pctWidth: String(Number(r.percent) || 0),
+        color: CAT_COLOR[r.categoryId] || MERGED_COLOR
+      };
+    });
+
+    // —— 环形图扇区（前 5 类 + 合并桶）——
+    const sectors = split.top.map(function(r){
+      return {
+        id: r.categoryId,
+        merged: false,
+        percent: Number(r.percent) || 0,
+        color: CAT_COLOR[r.categoryId] || MERGED_COLOR
+      };
+    });
+    if (split.merged.count > 0){
+      sectors.push({
+        id: "",
+        merged: true,
+        percent: Number(split.merged.percent) || 0,
+        color: MERGED_COLOR
+      });
+    }
+
+    // —— 合并说明行（**占比 + 金额 + 被合并的类目名**；**不可点** · F-05-AC-14）——
+    let merged = null;
+    if (split.merged.count > 0){
+      merged = {
+        label: i18n.fmt(L.stats.mergedLabel, { n: split.merged.names.length }),
+        percentText: (Number(split.merged.percent) || 0).toFixed(1) + "%",
+        amountText: money(split.merged.amountFen, L),
+        color: MERGED_COLOR,
+        names: split.merged.names.map(function(id){ return L.cat[id] || id; })
+      };
+    }
+
+    // —— 「其他支出」参与占比；**有 N 笔归在兜底类** → 中性提示行（F-05-AC-09）——
+    const fallbackId = ledger.defaultCategoryId(type);
+    let otherHint = "";
+    shares.forEach(function(r){
+      if (r.categoryId === fallbackId && r.count > 0){
+        otherHint = i18n.fmt(L.stats.otherExpenseHint, { n: r.count, name: L.cat[fallbackId] || fallbackId });
+      }
+    });
+
+    // —— 趋势（**近 6 个月**，含当月；**无数据月 = 空柱**）——
+    const trendRaw = ledger.trendMonths(entries, today);
+    let maxFen = 0;
+    trendRaw.forEach(function(t){
+      const v = type === ledger.LEDGER_TYPE_INCOME ? t.incomeFen : t.expenseFen;
+      if (v > maxFen) maxFen = v;
+    });
+    let trendSum = 0;
+    const trend = trendRaw.map(function(t){
+      const v = type === ledger.LEDGER_TYPE_INCOME ? t.incomeFen : t.expenseFen;
+      trendSum += v;
+      return {
+        key: t.monthKey,
+        label: i18n.fmt(L.stats.monthShort, { m: Number(t.monthKey.slice(5, 7)) }),
+        height: maxFen > 0 ? String(Math.round(v * 100 / maxFen)) : "0",
+        on: t.monthKey === curKey,
+        amountText: money(v, L)
+      };
+    });
+
+    this.setData({
+      loading: false,
+      neverUsed: entries.length === 0,
+      monthEmpty: monthEmpty,
+      monthKey: mKey,
+      monthTitle: monthTitle,
+      canNext: canNext,
+      summary: summary,
+      type: type,
+      typeOptions: [
+        { key: "expense", label: L.stats.switchExpense, on: type === ledger.LEDGER_TYPE_EXPENSE },
+        { key: "income", label: L.stats.switchIncome, on: type === ledger.LEDGER_TYPE_INCOME }
+      ],
+      hasRing: sectors.length > 0,
+      sectors: sectors,
+      ringLabel: type === ledger.LEDGER_TYPE_INCOME ? L.type.income : L.type.expense,
+      ringAmountText: money(type === ledger.LEDGER_TYPE_INCOME ? sum.incomeFen : sum.expenseFen, L),
+      shares: rankRows,
+      merged: merged,
+      otherHint: otherHint,
+      trend: trend,
+      trendTotal: i18n.fmt(L.stats.trendTotal, { n: trendRaw.length, v: money(trendSum, L) }),
+      drill: null
+    });
+
+    // ⚠️ **画布要等视图层更新完再取节点**（`wx:if` 刚翻成真时节点还没建好）→ nextTick。
+    const self = this;
+    if (sectors.length){
+      if (typeof wx.nextTick === "function") wx.nextTick(function(){ self.drawRing(); });
+      else this.drawRing();
+    }
+    else this.ringGeom = null;
+  },
+
+  /** 画环形图（**扇区角度由 L1 给的百分比换算** → 与显示的占比一致）。 */
+  drawRing(){
+    const sectors = this.data.sectors;
+    if (!sectors || !sectors.length){ this.ringGeom = null; return; }
+    const self = this;
+    wx.createSelectorQuery().in(this).select("#ringCv").fields({ node: true, size: true }).exec(function(res){
+      const item = res && res[0];
+      if (!item || !item.node) return;
+      const w = item.width || 240, h = item.height || 240;
+      const dpr = pixelRatio();
+      const cv = item.node;
+      cv.width = Math.round(w * dpr);
+      cv.height = Math.round(h * dpr);
+      const ctx = cv.getContext("2d");
+      ctx.scale(dpr, dpr);
+      ctx.clearRect(0, 0, w, h);
+      const cx = w / 2, cy = h / 2;
+      const r = Math.max(20, Math.min(w, h) / 2 - 16);
+      const lw = Math.max(10, Math.round(r * 0.3));
+      const geom = [];
+      let cum = 0;
+      sectors.forEach(function(s){
+        const sweep = (Number(s.percent) || 0) / 100 * Math.PI * 2;
+        const a0 = cum - Math.PI / 2;
+        const a1 = cum + sweep - Math.PI / 2;
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, a0, a1);
+        ctx.strokeStyle = s.color;
+        ctx.lineWidth = lw;
+        ctx.stroke();
+        geom.push({ id: s.id, merged: s.merged, start: cum, end: cum + sweep });
+        cum += sweep;
+      });
+      self.ringGeom = { cx: cx, cy: cy, r: r, lw: lw, sectors: geom };
+    });
+  },
+
+  /* ---------------- 交互 ---------------- */
+
+  /** 切换图表类型（**支出 / 收入**）。 */
+  onType(e){
+    const key = String(e.currentTarget.dataset.key || "");
+    if (key !== ledger.LEDGER_TYPE_EXPENSE && key !== ledger.LEDGER_TYPE_INCOME) return;
+    if (key === this.data.type) return;
+    this.setData({ type: key });
+    this.render();
+  },
+
+  /** 往月（**`‹`**）。 */
+  onPrevMonth(){
+    const base = String(this.data.monthKey || "") + "-01";
+    const prev = ledger.addMonthsISO(base, -1);
+    const key = ledger.monthKey(prev);
+    if (!key) return;
+    this.setData({ monthKey: key });
+    this.render();
+  },
+
+  /** 往月（**`›`**；**不可翻到未来月** · F-05-AC-08）。 */
+  onNextMonth(){
+    if (!this.data.canNext){
+      const L = i18n.ns("ledger");
+      wx.showToast({ title: L.stats.noNextMonth, icon: "none", duration: 1500 });
+      return;
+    }
+    const base = String(this.data.monthKey || "") + "-01";
+    const next = ledger.addMonthsISO(base, 1);
+    const key = ledger.monthKey(next);
+    if (!key) return;
+    this.setData({ monthKey: key });
+    this.render();
+  },
+
+  /** 点排行榜某项 → **在本页内展开**该分类本月全部账目（F-05-AC-05）。 */
+  onDrill(e){
+    const id = String(e.currentTarget.dataset.id || "");
+    if (!id) return;
+    this.openDrill(id);
+  },
+
+  /** 点环形图扇区 → 下钻（**合并桶不可下钻**）。 */
+  onRingTouch(e){
+    const g = this.ringGeom;
+    if (!g || !g.sectors || !g.sectors.length) return;
+    const t = (e.touches && e.touches[0]) || (e.changedTouches && e.changedTouches[0]);
+    if (!t) return;
+    const dx = t.x - g.cx, dy = t.y - g.cy;
+    const dist = Math.sqrt(dx * dx + dy * dy);
+    // ⚠️ **只在环带上才算命中**（点中心 / 点环外都不算）。
+    if (Math.abs(dist - g.r) > g.lw) return;
+    let rel = Math.atan2(dy, dx) + Math.PI / 2;
+    if (rel < 0) rel += Math.PI * 2;
+    for (let i = 0; i < g.sectors.length; i++){
+      const s = g.sectors[i];
+      if (rel < s.start || rel >= s.end) continue;
+      // ⚠️ **合并桶不是分类 → 不可下钻**（F05-B5）。
+      if (s.merged || !s.id) return;
+      this.openDrill(s.id);
+      return;
+    }
+  },
+
+  /** 展开某个分类本月全部账目（**在本页内**，不新开路由 · F-05-AC-04）。 */
+  openDrill(categoryId){
+    const L = i18n.ns("ledger");
+    const entries = this.entries || [];
+    const items = ledger.entryListOrder(
+      ledger.monthEntries(entries, this.data.monthKey).filter(function(e){
+        return e && e.categoryId === categoryId;
+      })
+    );
+    // ⚠️ **金额一律取 L1 的口径**：合计用占比表里那一行的 `amountFen`（不自己求和）。
+    let amountFen = 0;
+    (this.data.shares || []).forEach(function(r){
+      if (r.id === categoryId) amountFen = r.amountFen || 0;
+    });
+    const rows = items.map(function(e){
+      return {
+        id: e.id,
+        dateText: dateText(e.date, L),
+        noteText: e.note || "",
+        amountText: money(e.amountFen, L)
+      };
+    });
+    this.setData({
+      drill: {
+        title: i18n.fmt(L.stats.drillTitle, { name: L.cat[categoryId] || categoryId, v: money(amountFen, L) }),
+        items: rows
+      }
+    });
+  },
+
+  /** 收起下钻明细。 */
+  onCloseDrill(){ this.setData({ drill: null }); },
+
+  /** 空态的「记一笔」。 */
+  onAdd(){ wx.navigateTo({ url: "/pages/ledger/add" }); }
+});
+
+/** 日期 → 「{m} 月 {d} 日」/ 跨年时带年份（**走 i18n**）。 */
+function dateText(iso, L){
+  const s = String(iso || "");
+  if (!ledger.isRealDate(s)) return "";
+  const y = Number(s.slice(0, 4)), m = Number(s.slice(5, 7)), d = Number(s.slice(8, 10));
+  const thisYear = String(ledger.todayISO()).slice(0, 4);
+  if (String(y) !== thisYear) return i18n.fmt(L.dateLabel.dateWithYear, { y: y, m: m, d: d });
+  return i18n.fmt(L.dateLabel.date, { m: m, d: d });
+}

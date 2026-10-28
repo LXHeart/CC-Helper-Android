@@ -18,6 +18,13 @@ const fmt = require("../../utils/format.js");
 const i18n = require("../../i18n/index.js");
 const kit = require("../../utils/kit.js");
 const weight = require("../../utils/weight.js");
+const todoStore = require("../../utils/todo-store.js");
+
+/**
+ * ⚠️ **r62 · 带未完成数角标的工具 id**（待办模块 PRD F-04-AC-06）：
+ *   工具箱卡片右上角显示未完成条数。角标是**设备本地数据** → 必须异步读盘。
+ */
+const TODO_BADGE_TOOL_ID = "todo";
 
 Page({
   data: {
@@ -122,6 +129,17 @@ Page({
       });
     }
     this.setData({ loading: false, cards: cards, defaultId: def || "" });
+    // ⚠️ **r62 · 待办角标**（待办模块 PRD F-04-AC-06）：
+    //   卡片右上角显示未完成数 → 数据在**独立的存储键**里 → **必须异步读盘**，
+    //   不能在 `render()` 里同步取（阻塞渲染 = 启动变慢）。
+    //   ⚠️ 读盘失败**不得**让整页失败 → 角标按「无」处理。
+    const self = this;
+    todoStore.countPending().then(function(n){
+      const list = self.data.cards.map(function(c){
+        return c.id === TODO_BADGE_TOOL_ID ? Object.assign({}, c, { badge: n > 0 ? n : 0 }) : c;
+      });
+      self.setData({ cards: list });
+    }).catch(function(){ /* 角标读不到就不显示角标，不影响工具箱本身 */ });
   },
 
   /** 进入工具（`reLaunch` —— 不是 `switchTab`）。 */
@@ -141,7 +159,14 @@ Page({
     }
     const t = core.findTool(id);
     if (!t || t.status !== "live") return;         // 占位工具不可点
-    wx.reLaunch({ url: "/pages/home/index" });
+    // ⚠️ **r62 · 多页工具（记账 / 待办）走 `navigateTo`**（同瘦了么）：
+    //   它们各有 5~6 个页面 → `reLaunch` 会把栈清掉 → 用户在「记一笔」里返回时回不到工具箱页。
+    //   ⚠️ 落点取**注册表条目的 `page`**（`core.TOOLS` 是唯一一份，别处不许再抄一份路由）。
+    if (t.multi){
+      wx.navigateTo({ url: t.page });
+      return;
+    }
+    wx.reLaunch({ url: t.page || "/pages/home/index" });
   },
 
   /** 设为默认工具（落盘；成功才提示）。 */

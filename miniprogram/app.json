@@ -23,7 +23,18 @@
     "pages/weight/list",
     "pages/weight/detail",
     "pages/weight/settings",
-    "pages/weight/voice"
+    "pages/weight/voice",
+    "pages/ledger/index",
+    "pages/ledger/add",
+    "pages/ledger/capture",
+    "pages/ledger/stats",
+    "pages/ledger/detail",
+    "pages/ledger/settings",
+    "pages/todo/index",
+    "pages/todo/add",
+    "pages/todo/capture",
+    "pages/todo/detail",
+    "pages/todo/export"
   ],
   "window": {
     "backgroundTextStyle": "dark",

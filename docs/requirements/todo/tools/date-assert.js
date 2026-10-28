@@ -5,8 +5,17 @@
  *   ② addMonths 的月末对齐（31 号 → 短月取月末）。
  */
 const fs = require("fs");
+const path = require("path");
 
-const FILE = "/Users/LXH/claude/CC-Helper-todo/docs/requirements/todo/prototypes/prototype.html";
+/**
+ * ⚠️ **r62 · 路径改成仓库内相对路径**：
+ *   此前这里写死的是**已不存在的 worktree 绝对路径**
+ *   （`/Users/LXH/claude/CC-Helper-todo/…` —— 那是当初「单开 worktree 做待办模块」时的路径，
+ *   worktree 早已不存在 → 这个工具**跑不起来** → 「改日期算法后必须重跑」这条纪律**形同虚设**）。
+ *   → 改成 `__dirname` 相对定位 → **谁在哪个检出里跑都指向同一份原型**。
+ *   ⚠️ **它是原型的回归基准**：小程序端的 `utils/todo.js` 必须与它**逐条一致**（见 `miniprogram/tests/todo.test.js`）。
+ */
+const FILE = path.join(__dirname, "..", "prototypes", "prototype.html");
 const src = fs.readFileSync(FILE, "utf8");
 
 function grab(re, name) {

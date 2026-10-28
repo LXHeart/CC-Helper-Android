@@ -1,0 +1,128 @@
+/* P31 待办 · 列表 */
+
+/* ⚠️ **热区纪律**：本页所有可点元素（`.topbar-btn` / `.banner` / `.tab` / `.tick` /
+   `.body` / `.act-btn` / `.empty-btn` / `.clear-btn` / `.fab` / `.undo-btn`）
+   **热区都 ≥ 88rpx（= 44px）** —— 声明高度时不得小于 88rpx。 */
+
+/* —— 顶栏 —— */
+.topbar{ display:flex; align-items:center; justify-content:space-between; margin-bottom:20rpx; }
+.topbar-l{ flex:1; min-width:0; }
+.topbar-t{ font-size:40rpx; font-weight:700; color:#1F2D26; }
+.topbar-s{ font-size:24rpx; color:#5E6E65; margin-top:4rpx; }
+.topbar-btn{
+  height:88rpx; line-height:88rpx; padding:0 28rpx; margin-left:24rpx;
+  border:2rpx solid #7D9B8B; border-radius:999rpx; background:#FFFFFF;
+  color:#2F7350; font-size:28rpx; flex:0 0 auto;
+}
+
+/* —— 聚合提示条（N = 0 时整条不渲染 · 不留空位） —— */
+.banner{
+  min-height:88rpx; display:flex; align-items:center; justify-content:space-between;
+  background:#FDF2E2; border:2rpx solid #EFDCBE; border-radius:24rpx;
+  padding:0 28rpx; margin-bottom:20rpx;
+}
+.banner-t{ font-size:28rpx; color:#96601C; flex:1; min-width:0; }
+.banner-go{ font-size:26rpx; color:#96601C; flex:0 0 auto; margin-left:16rpx; }
+
+/* —— 「已生成下一条」的一次性提示 —— */
+.notice{
+  min-height:72rpx; line-height:1.5; padding:16rpx 24rpx; margin-bottom:20rpx;
+  background:#E8F2EC; border-radius:24rpx; font-size:26rpx; color:#2F7350;
+}
+
+/* —— 三个 tab —— */
+.tabs{ display:flex; border-bottom:2rpx solid #E6ECE8; margin-bottom:8rpx; }
+.tab{
+  flex:1; min-height:88rpx; line-height:88rpx; text-align:center;
+  font-size:30rpx; color:#5E6E65; border-bottom:4rpx solid transparent;
+}
+.tab-on{ color:#2F7350; font-weight:700; border-bottom-color:#3F8265; }
+
+/* —— 分段 —— */
+.sect{ margin-top:24rpx; }
+.sect-head{ font-size:28rpx; font-weight:600; color:#3E5148; padding:12rpx 4rpx 16rpx; }
+/* ⚠️ 「已逾期」段被高亮（从聚合提示条跳过来 · F-04-AC-02） */
+.sect-flash .sect-head{
+  color:#96601C; background:#FDF2E2; border-radius:16rpx; padding-left:16rpx;
+}
+
+/* —— 条目行 —— */
+.task-wrap{ border-bottom:2rpx solid #EEF2EF; }
+.task-wrap:last-child{ border-bottom:none; }
+.task{ min-height:112rpx; display:flex; align-items:flex-start; padding:20rpx 0; }
+/* 勾选框（**热区 88rpx**；已完成段里它无效果 · F-03-AC-08）
+   ⚠️ **类名带前缀**：`.tick` 与保质期管家录入页的同名类撞车 → 第四闸的
+   「热区 ≥88rpx」判据按**类名**跨页汇总 → 会把那一页的老 `.tick{height:36rpx}` 一起判红。 */
+.task-tick{
+  width:88rpx; height:88rpx; flex:0 0 auto; margin-right:12rpx;
+  border:2rpx solid #B9C9C0; border-radius:50%; background:#FFFFFF;
+  display:flex; align-items:center; justify-content:center;
+}
+.task-tick-done{ background:#3F8265; border-color:#3F8265; }
+.task-tick-mark{
+  width:24rpx; height:44rpx; border-right:5rpx solid #FFFFFF; border-bottom:5rpx solid #FFFFFF;
+  transform:rotate(45deg); margin-top:-10rpx;
+}
+.body{ flex:1; min-width:0; min-height:88rpx; padding:6rpx 0; }
+.t{
+  font-size:30rpx; color:#1F2D26; line-height:1.4;
+  /* ⚠️ **标题超长单行省略**（不折行 · F-02 §条目行） */
+  overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+}
+.task-done .t{ color:#8C9A93; text-decoration:line-through; }
+.meta{ display:flex; align-items:center; margin-top:8rpx; }
+.due{ font-size:24rpx; color:#5E6E65; }
+/* ⚠️ **逾期用中性琥珀色**（#96601C），**不是危险红**（F-02-AC-05 / F-04-AC-08） */
+.due.overdue{ color:#96601C; }
+.due.today{ color:#4C7561; }
+.rep{
+  font-size:22rpx; color:#4E5F57; background:#EFF3F0;
+  padding:4rpx 16rpx; border-radius:16rpx; margin-left:14rpx;
+}
+
+/* —— 已完成段展开后的「取消完成」 —— */
+.row-actions{ padding:0 0 20rpx 100rpx; }
+.act-btn{ height:88rpx; line-height:88rpx; padding:0 32rpx; font-size:26rpx; }
+
+/* —— tab 内一条都没有 —— */
+.empty-seg{ padding:80rpx 0; text-align:center; font-size:28rpx; color:#5E6E65; }
+
+/* —— 清除已完成 —— */
+.clear-wrap{ margin-top:32rpx; }
+.clear-btn{ height:88rpx; line-height:88rpx; font-size:28rpx; }
+
+/* —— 空态 —— */
+.empty-card{ text-align:center; padding:56rpx 40rpx; }
+.empty-t{ font-size:34rpx; color:#1F2D26; font-weight:600; }
+.empty-hint{ font-size:26rpx; color:#5E6E65; margin-top:14rpx; }
+.empty-btn{ margin-top:32rpx; }
+.empty-btn2{ margin-top:20rpx; }
+
+/* —— 底部「+」（**固定在右下角** · 原型同口径） —— */
+.fab{
+  position:fixed; right:32rpx; bottom:48rpx;
+  width:104rpx; height:104rpx; line-height:104rpx; border-radius:52rpx;
+  background:linear-gradient(135deg,#3F8265,#2F7350); color:#FFFFFF;
+  font-size:52rpx; text-align:center; box-shadow:0 8rpx 24rpx rgba(24,48,38,.22);
+}
+/* ⚠️ 撤销条出现时**把「+」顶上去**（两层不叠在一起） */
+.fab-up{ bottom:180rpx; }
+
+/* —— 撤销条（**底部 5 秒** · F-03-AC-02） —— */
+.undo-bar{
+  position:fixed; left:24rpx; right:24rpx; bottom:32rpx;
+  min-height:112rpx; display:flex; align-items:center; justify-content:space-between;
+  background:#1F2D26; border-radius:24rpx; padding:0 16rpx 0 28rpx;
+}
+.undo-t{ font-size:26rpx; color:#FFFFFF; flex:1; min-width:0; }
+.undo-btn{
+  height:88rpx; line-height:88rpx; padding:0 32rpx; margin-left:16rpx;
+  border:2rpx solid #FFFFFF; border-radius:999rpx;
+  color:#FFFFFF; font-size:28rpx; font-weight:600; flex:0 0 auto;
+}
+
+/* ⚠️ **读盘失败态**（F-07 异常表 / F-08 异常表）：错误态**不是空态** → 独立样式，
+   不复用空态的类（否则两件事长得一模一样 = 用户分不出「没数据」和「读不出来」）。 */
+.td-err-card{ text-align:center; padding:48rpx 40rpx; }
+.td-err-t{ font-size:30rpx; color:#C0392B; font-weight:600; }
+.td-err-h{ font-size:26rpx; color:#5E6E65; margin-top:14rpx; }

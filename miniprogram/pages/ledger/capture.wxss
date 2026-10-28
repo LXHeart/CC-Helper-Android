@@ -1,0 +1,138 @@
+/* P27 记账 · 采集页（**语音 / 识图共用一页**） */
+
+/* ⚠️ **热区纪律**：所有可点元素热区 ≥ 88rpx（= 44px），声明高度时不得小于 88rpx。 */
+/* ⚠️ **禁 `gap:`**（flex gap 支持度不明 → 改 margin）· **禁 `overflow:auto`**（不造滚动层）。 */
+
+.ledger-page{ padding-bottom:200rpx; }
+
+/* —— 示例 / 选图卡 —— */
+.cap-example{ padding:32rpx 36rpx; }
+.cap-ex-t{ font-size:36rpx; font-weight:700; color:#1F2D26; }
+.cap-ex-d{ font-size:26rpx; color:#5E6E65; line-height:1.6; margin-top:10rpx; }
+.cap-ex-s{
+  background:#E8F2EC; border-radius:12rpx; padding:24rpx; margin:20rpx 0 0;
+  font-size:30rpx; color:#2F7350; font-weight:600; line-height:1.6;
+}
+.cap-ex-p{ font-size:26rpx; color:#3E5148; line-height:1.7; margin-top:16rpx; }
+.cap-ex-hint{
+  font-size:24rpx; color:#5E6E65; line-height:1.6; margin-top:24rpx;
+  padding-top:20rpx; border-top:2rpx solid #EEF2EF;
+}
+
+/* —— 未配密钥（**通道不启动**） —— */
+.cap-needkey{ margin-top:20rpx; }
+.cap-nk-t{ font-size:30rpx; font-weight:600; color:#1F2D26; }
+.cap-nk-d{ font-size:26rpx; color:#5E6E65; line-height:1.6; margin-top:10rpx; }
+.cap-nk-btn{ margin-top:24rpx; }
+
+/* —— 主按钮 —— */
+.cap-main-btn{ margin-top:28rpx; }
+
+/* —— 取消（**次文字色 + 下划线**，刻意做弱） —— */
+.cap-cancel{
+  margin-top:20rpx; min-height:88rpx; line-height:88rpx; text-align:center;
+  font-size:26rpx; color:#2F7350; text-decoration:underline;
+}
+
+/* —— 录音态 —— */
+.cap-rec{ text-align:center; padding:60rpx 0 20rpx; }
+.cap-rec-title{ font-size:32rpx; font-weight:700; color:#1F2D26; }
+.cap-rec-timer{ font-size:72rpx; font-weight:700; color:#1F2D26; margin-top:12rpx; }
+.cap-rec-hint{ font-size:26rpx; color:#5E6E65; margin-top:20rpx; }
+
+/* ⚠️ **麦克风动效 = 装饰性动画**（一期不做真实实时波形） */
+.cap-mic{
+  width:200rpx; height:200rpx; border-radius:100rpx; margin:40rpx auto 0;
+  background:#E8F2EC; display:flex; align-items:center; justify-content:center;
+  animation:capPulse 1.6s ease-in-out infinite;
+}
+.cap-mic-in{ width:96rpx; height:96rpx; border-radius:48rpx; background:#3F8265; }
+.cap-mic-wait{ animation-duration:2.2s; }
+@keyframes capPulse{
+  0%{ transform:scale(.92); opacity:.75; }
+  50%{ transform:scale(1.04); opacity:1; }
+  100%{ transform:scale(.92); opacity:.75; }
+}
+
+/* —— 抽取态 —— */
+.cap-ext{ text-align:center; padding:60rpx 0 20rpx; }
+.cap-ext-t{ font-size:32rpx; font-weight:700; color:#1F2D26; margin-top:30rpx; }
+.cap-ext-d{ font-size:26rpx; color:#5E6E65; margin-top:12rpx; }
+
+/* —— 失败态 / 空结果态 —— */
+.cap-err{ text-align:center; padding:48rpx 40rpx; }
+.cap-err-t{ font-size:32rpx; font-weight:700; color:#1F2D26; }
+.cap-err-d{ font-size:26rpx; color:#5E6E65; line-height:1.6; margin-top:14rpx; }
+
+/* —— 核对浮层 —— */
+.sheet-mask{ position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,.35); z-index:30; }
+.cap-sheet{
+  position:fixed; left:0; right:0; bottom:0; z-index:31;
+  background:#FFFFFF; border-radius:40rpx 40rpx 0 0; padding:32rpx 32rpx 40rpx;
+}
+.cap-sheet-t{ font-size:36rpx; font-weight:700; color:#1F2D26; }
+.cap-sheet-d{ font-size:26rpx; color:#5E6E65; line-height:1.6; margin-top:8rpx; }
+
+/* —— 图片缩略（识图通道：用户要能对照原图核对） —— */
+.cap-thumb{
+  display:block; width:220rpx; height:220rpx; border-radius:20rpx;
+  margin:20rpx auto 8rpx; background:#F7FAF8;
+}
+
+/* ⚠️ **识别原文必须展示给用户核对** */
+.cap-heard{ margin:20rpx 0 8rpx; padding:20rpx 24rpx; background:#F7FAF8; border-radius:12rpx; }
+.cap-heard-l{ font-size:22rpx; color:#5E6E65; }
+.cap-heard-t{ font-size:28rpx; color:#1F2D26; line-height:1.6; margin-top:6rpx; word-break:break-all; }
+
+/* —— 「理解成」清单（**每一行都可点** → 热区 ≥ 88rpx） —— */
+.vr-row{
+  display:flex; align-items:center; min-height:88rpx; padding:8rpx 0;
+  border-bottom:2rpx solid #E6ECE8;
+}
+.vr-lbl{ width:150rpx; flex-shrink:0; font-size:26rpx; color:#1F2D26; font-weight:600; }
+.vr-main{ flex:1; min-width:0; display:flex; flex-direction:column; align-items:flex-end; }
+.vr-val{ font-size:28rpx; color:#1F2D26; text-align:right; word-break:break-all; }
+.vr-reason{ font-size:22rpx; color:#96601C; line-height:1.6; margin-top:4rpx; text-align:right; }
+
+/* —— 改字段 —— */
+.vr-editor{ margin-top:20rpx; }
+.vr-editor-t{ font-size:26rpx; color:#3E5148; }
+.vr-input{
+  height:88rpx; line-height:88rpx; width:100%; margin-top:8rpx;
+  border-bottom:2rpx solid #789686; background:#FFFFFF;
+  font-size:30rpx; color:#1F2D26;
+}
+.vr-pick{ min-height:88rpx; display:flex; align-items:center; }
+
+/* —— 收支二选一 —— */
+.vr-opts{ display:flex; margin-top:8rpx; }
+.vr-opt{
+  flex:1; min-height:88rpx; line-height:88rpx; text-align:center;
+  border:2rpx solid #E6ECE8; border-radius:16rpx; margin-right:16rpx;
+  font-size:28rpx; color:#3E5148;
+}
+.vr-opt:last-child{ margin-right:0; }
+.vr-opt.on{ background:#E8F2EC; border-color:#3F8265; color:#2F7350; font-weight:600; }
+
+/* —— 分类选择器 —— */
+.vr-cats{ display:flex; flex-wrap:wrap; margin-top:8rpx; }
+.vr-cat{
+  min-height:88rpx; line-height:88rpx; padding:0 28rpx; margin:0 16rpx 16rpx 0;
+  border:2rpx solid #E6ECE8; border-radius:16rpx; background:#FFFFFF;
+  font-size:28rpx; color:#1F2D26;
+}
+
+/* ⚠️ **收起编辑器**（热区 ≥ 88rpx） */
+.vr-done{
+  margin-top:8rpx; min-height:88rpx; line-height:88rpx; text-align:center;
+  font-size:26rpx; color:#2F7350; text-decoration:underline;
+}
+
+/* —— 底部动作 —— */
+.vr-actions{ display:flex; align-items:center; margin-top:28rpx; }
+.vr-link{
+  min-height:88rpx; line-height:88rpx; margin-right:16rpx;
+  font-size:26rpx; color:#2F7350; text-decoration:underline;
+}
+.vr-btn{ flex:1; }
+.vr-btn:first-of-type{ margin-right:16rpx; }

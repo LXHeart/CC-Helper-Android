@@ -1,0 +1,76 @@
+<!-- P32 待办 · 录入（新建 / 编辑共用一套表单 · F-01 / F-05） -->
+<!-- ⚠️ **A5：页面层零中文字面量** —— 所有用户可见文案都走 i18n 命名空间 `todo`）。 -->
+<!-- ⚠️ **类名一律带 `td-` 前缀** —— 第四闸的「热区 ≥88rpx」判据按**类名跨页汇总**，
+     不加前缀会与保质期管家 / 瘦了么页面的同名类撞车 → 把别页的老样式一起判红。 -->
+<view class="page todo-add-page">
+
+  <!-- ⚠️ **加载态 ≠ 空态**：读盘未就绪只显示加载态（DoD 47） -->
+  <view wx:if="{{loading}}" class="loading">{{L.common.loading}}</view>
+
+  <block wx:else>
+    <!-- —— 标题（**必填**） —— -->
+    <view class="td-field">
+      <view class="td-label">
+        <text class="td-label-t">{{L.add.fieldTitle}}</text>
+        <!-- ⚠️ **「来自语音」只在录入页字段标签旁**（列表页不显示来源标记 · F-02-AC-11） -->
+        <text wx:if="{{fromVoice.title}}" class="td-from">{{L.add.fromVoice}}</text>
+      </view>
+      <input class="td-input" value="{{form.title}}" maxlength="{{titleMax}}"
+             placeholder="{{L.add.titlePlaceholder}}" bindinput="onTitleInput" />
+      <view class="td-hint">{{L.add.titleMaxHint}}</view>
+    </view>
+
+    <!-- —— 到期日（**只有日期选择器 + 「不设日期」**；不提供「今天/明天/下周」快捷项 · F-01-AC-11） —— -->
+    <view class="td-field">
+      <view class="td-label">
+        <text class="td-label-t">{{L.add.fieldDue}}</text>
+        <text wx:if="{{fromVoice.due}}" class="td-from">{{L.add.fromVoice}}</text>
+      </view>
+      <view class="td-row">
+        <picker class="td-picker" mode="date" value="{{form.dueISO}}" bindchange="onPickDate">
+          <view class="td-picker-in">{{dueDisplay}}</view>
+        </picker>
+        <button class="btn-ghost td-clear" bindtap="onClearDue">{{L.add.dueNone}}</button>
+      </view>
+    </view>
+
+    <!-- —— 重复（四档 + 不重复 · A-04） —— -->
+    <view class="td-field">
+      <view class="td-label">
+        <text class="td-label-t">{{L.add.fieldRepeat}}</text>
+        <text wx:if="{{fromVoice.repeat}}" class="td-from">{{L.add.fromVoice}}</text>
+      </view>
+      <view class="td-chips">
+        <view class="td-chip {{form.repeat === item.key ? 'td-chip-on' : ''}}"
+              wx:for="{{repeatOptions}}" wx:key="key"
+              data-key="{{item.key}}" bindtap="onPickRepeat">{{item.name}}</view>
+      </view>
+    </view>
+
+    <!-- —— 备注 —— -->
+    <view class="td-field">
+      <view class="td-label">
+        <text class="td-label-t">{{L.add.fieldNote}}</text>
+        <text wx:if="{{fromVoice.note}}" class="td-from">{{L.add.fromVoice}}</text>
+      </view>
+      <textarea class="td-textarea" value="{{form.note}}" maxlength="{{noteMax}}"
+                placeholder="{{L.add.notePlaceholder}}" bindinput="onNoteInput"></textarea>
+      <view class="td-hint">{{L.add.noteMaxHint}}</view>
+    </view>
+
+    <!-- —— 就地报错（**不静默过滤**） —— -->
+    <view wx:if="{{formErr}}" class="td-err">{{formErr}}</view>
+
+    <!-- —— 语音入口（**可选通道，不是主流程**；未配密钥则置灰 · F-06） —— -->
+    <button class="btn-ghost td-voice {{voiceOff ? 'td-off' : ''}}" bindtap="onVoice">{{L.add.voiceEntry}}</button>
+    <view wx:if="{{voiceOff}}" class="td-hint">{{L.add.voiceNeedKeyHint}}</view>
+
+    <!-- —— 保存（**吸底**：375×812 上内容放不下，跟随内容流的保存键会落到折叠线以下 → 用户点不到） —— -->
+    <view class="td-actions">
+      <button class="btn-ghost td-cancel" bindtap="goBack">{{L.add.cancel}}</button>
+      <button class="btn-primary td-save" bindtap="onSave" disabled="{{saving}}">
+        {{saving ? L.add.saving : L.add.save}}
+      </button>
+    </view>
+  </block>
+</view>

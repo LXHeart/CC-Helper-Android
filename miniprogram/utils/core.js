@@ -25,9 +25,21 @@
  * ============================================================================ */
 
 const DAY_MS = 86400000;
+/**
+ * ⚠️ **r62 · 记账与待办转正**（模块 PRD §9.6 · ADR-003）：
+ *   - `ledger` 由占位转 **live**；`todo` 新增为 **live**（工具箱页可进入、可设为默认）。
+ *   - ⚠️ **`page` 字段是「冷启动落点」**（§4.4.2 / DoD 67②）：
+ *     默认工具 = 冷启动**直达该工具的首页** → 每条 live 工具都必须声明自己的首页路由，
+ *     `app.js` 读它来算落点。⚠️ **占位工具不得有 `page`**（它不可进入 → 没有落点）。
+ *   - ⚠️ **`multi: true` = 多页工具**（记账 6 页 / 待办 5 页）：
+ *     工具箱页进入它必须走 **`navigateTo`** 而不是 `reLaunch` ——
+ *     `reLaunch` 会把页面栈清掉 → 用户在「记一笔」里返回时**回不到工具箱页**（同「瘦了么」）。
+ *   - ⚠️ **`countdown` 仍是占位**（本轮不做）→ 一旦它转正，DoD 66① 的「至少两个占位工具」要同步改。
+ */
 const TOOLS = [
-  { id:"expiry",    name:"保质期管家", desc:"记下家里东西的到期日，之后自动帮你倒计时", status:"live" },
-  { id:"ledger",    name:"记账",       desc:"随手记一笔，月底知道钱都去哪了",             status:"planned" },
+  { id:"expiry",    name:"保质期管家", desc:"记下家里东西的到期日，之后自动帮你倒计时", status:"live", page:"/pages/home/index" },
+  { id:"ledger",    name:"记账",       desc:"随手记一笔，月底知道钱都去哪了",             status:"live", page:"/pages/ledger/index", multi:true },
+  { id:"todo",      name:"待办",       desc:"记下要做的事，打开就知道今天该做什么",       status:"live", page:"/pages/todo/index", multi:true },
   { id:"countdown", name:"倒计时",     desc:"给重要的日子倒数",                            status:"planned" }
 ];
 function findTool(id){ return TOOLS.find(t => t.id === id) || null; }
@@ -161,7 +173,7 @@ function fmtRemain(days){
 }
 function fmtShelf(v, u){ return v + (u === "y" ? " 年" : u === "m" ? " 月" : " 天"); }
 const DEFAULTS = {
-  schemaVersion: 3,
+  schemaVersion: 4,
   threshold: 7,
   notify: true,
   dnd: false,
@@ -202,7 +214,24 @@ const DEFAULTS = {
    *     **不得**把它直接交给写入路径去改（改了就是污染全局默认值）。
    *     归一化（脏值收敛）由 `utils/weight.js` 的 `normSettings()` 负责（**唯一一份**）。
    */
-  weightSettings: { unit: "kg", heightCm: null, targetWeightG: null, targetDate: "", onboarded: false }
+  weightSettings: { unit: "kg", heightCm: null, targetWeightG: null, targetDate: "", onboarded: false },
+  /**
+   * ⚠️ **r62 · 记账（ledger）的账目**（模块 PRD B5.1~B5.6 · F-01 / F-02 / F-05）：
+   *   `ledgerEntries` 是**新增的顶层数组** → 存储根对象由 **14 键变 15 键**，
+   *   导出产物顶层由 **10 键变 11 键**（DoD 21 / DoD 22 / DoD 43 同步改）。
+   *   ⚠️ **`schemaVersion` 必须一起 bump（3 → 4）** —— 两条理由，缺一不可：
+   *     ① **迁移脚本的触发条件就是版本号变化**（见 `storage.js` 的 `migrate()`）→ 不 bump 它就是死代码，
+   *        老用户（v3 库）永远拿不到 `ledgerEntries` 键；
+   *     ② **导出产物的形状变了**（10 键 → 11 键）→ 版本号是导入方判断形状的唯一依据 →
+   *        形状变了而版本号不变 = **版本号在说谎**。
+   *   ⚠️ **记账与保质期台账共用同一个存储根对象**（B5.6：清空全部数据时一并清空）→
+   *     但**记账设置页的「清空账目」只清账目**，台账不受影响（F-06-AC-07）。
+   *   ⚠️ **待办（todo）不在这个根对象里** —— 它用**独立存储键**
+   *     （模块 PRD §6.1：不同 storage key、不并进保质期管家导出）。
+   *   ⚠️ **这里只是声明**：真正落库时**必须新建数组**（字面量 `[]` / `slice()`），
+   *     **不得**把本字段直接交给调用方去 push（共享引用 → 改一处污染全局）。
+   */
+  ledgerEntries: []
 };
 let DB = null;
 /**
@@ -263,7 +292,12 @@ function exportPayload(){
     categories: DB.categories, items: DB.items,
     weights: DB.weights || [],            // 体重记录随备份一起带走（B6.2）
     // ⚠️ **必须克隆**（DEFAULTS.weightSettings 是共享引用）→ 直接写出去会把全局默认值改掉
-    weightSettings: DB.weightSettings || Object.assign({}, DEFAULTS.weightSettings)
+    weightSettings: DB.weightSettings || Object.assign({}, DEFAULTS.weightSettings),
+    // ⚠️ **r62 · 账目随备份一起带走**（记账模块 PRD B5.5 / S8）：
+    //   漏了 → 用户备份恢复后**账目全部消失**（用户以为备份了，其实没带走）= 静默失败。
+    //   ⚠️ `DB.ledgerEntries || []`：`ledgerEntries` 缺失时**也要有这个键** ——
+    //   `JSON.stringify` 会**丢掉值为 undefined 的键** → 顶层就变成 10 键 → 「恰好 11 键」这条不变量按路径而异。
+    ledgerEntries: DB.ledgerEntries || []
   });
 }
 /* ---------- 种子数据：与参考图对齐（22 药品 / 10 化妆品，剩余天数精确） ---------- */
@@ -962,7 +996,34 @@ const TRACK_ALLOWED = {
   //   ⚠️ **只报长度与枚举**：识别原文与体重数值**一律不上报**（F03-B15 / §5.8 隐私）。
   weight_voice_example_view: [],
   weight_voice_record:      [],
-  weight_voice_result:      ["result", "text_len"]
+  weight_voice_result:      ["result", "text_len"],
+  // ⚠️ **r62 · 记账（ledger）事件**（记账模块 PRD §6.7）——
+  //   ⚠️ **绝不报金额**：金额是财务明细，与项目「业务数据不出设备」的口径不合
+  //     → 一期只报**笔数、分类 ID 与来源枚举**。
+  //   ⚠️ **绝不报 `rawText` / `note`**（识别原文与用户自填字符串一律不上报）。
+  ledger_home_view:         ["entry_count"],
+  ledger_entry_create:      ["type", "category_id", "source"],
+  ledger_entry_edit:        ["category_id", "source"],
+  ledger_entry_delete:      ["source"],
+  ledger_voice_example_view:[],
+  ledger_voice_record:      [],
+  ledger_voice_result:      ["result", "text_len"],
+  ledger_image_result:      ["result", "kind"],
+  ledger_stats_view:        [],
+  // ⚠️ **r62 · 待办（todo）事件**（待办模块 PRD §2.1 / §5.2）——
+  //   ⚠️ **绝不报标题 / 备注 / 到期日**（业务数据不出设备）。
+  //   ⚠️ **`repeat` 报的是「重复规则」**：无重复时页面报 `"none"`
+  //     （数据模型里是空字符串 → 直接上报 `""` 会不在枚举闭集里 → 被**直接丢弃**）。
+  todo_home_view:        ["task_count"],
+  todo_task_create:      ["source", "repeat"],
+  todo_task_edit:        ["repeat"],
+  todo_task_delete:      [],
+  todo_task_complete:    ["repeat"],
+  todo_task_undo:        ["repeat"],
+  todo_voice_example_view:[],
+  todo_voice_record:      [],
+  todo_voice_result:      ["result", "text_len"],
+  todo_export:           ["count"]
 };
 
 const TRACK_ENUMS = {
@@ -994,7 +1055,27 @@ const TRACK_ENUMS = {
   //     识别是成功的 → **不得**报 `error`。
   //   ⚠️ `error` **只**表示「识别通道本身失败」（ASR 失败）。
   //   ⚠️ 与保质期管家的 `voice_result.result`（5 值）**故意不同** → 单开一条闭集。
-  "weight_voice_result.result": ["ok", "fallback", "empty", "error"]
+  "weight_voice_result.result": ["ok", "fallback", "empty", "error"],
+  // ⚠️ **r62 · 记账（ledger）的枚举闭集**（记账模块 PRD §6.7）——
+  //   ⚠️ **`fallback` 不是失败**：大模型抽不出、**规则兜底抽出来了** → 识别是成功的
+  //     → **不得**报 `error`；`error` **只**表示「识别通道本身失败」。
+  //   ⚠️ `kind` 是**素材类型**：账单截图 / 纸质小票 / 分不清（三值闭集）。
+  //   ⚠️ **绝不报金额** → 金额压根不在白名单里（白名单外的字段会被**直接丢弃**）。
+  "ledger_entry_create.type":   ["expense", "income"],
+  "ledger_entry_create.source": ["manual", "voice", "image"],
+  "ledger_entry_edit.source":   ["manual", "voice", "image"],
+  "ledger_entry_delete.source": ["manual", "voice", "image"],
+  "ledger_voice_result.result": ["ok", "fallback", "empty", "error"],
+  "ledger_image_result.result": ["ok", "fallback", "empty", "error"],
+  "ledger_image_result.kind":   ["screenshot", "receipt", "unknown"],
+  // ⚠️ **r62 · 待办（todo）的枚举闭集**（待办模块 PRD §2.1 / §5.2）——
+  //   ⚠️ **`repeat` 无重复时上报 `"none"`**（数据模型里是空字符串 → 上报 `""` 会落在闭集外 → 被丢弃）。
+  "todo_task_create.source":   ["manual", "voice", "repeat"],
+  "todo_task_create.repeat":   ["none", "daily", "weekly", "monthly", "yearly"],
+  "todo_task_edit.repeat":     ["none", "daily", "weekly", "monthly", "yearly"],
+  "todo_task_complete.repeat": ["none", "daily", "weekly", "monthly", "yearly"],
+  "todo_task_undo.repeat":     ["none", "daily", "weekly", "monthly", "yearly"],
+  "todo_voice_result.result":  ["ok", "fallback", "empty", "error"]
 };
 
 if (typeof module !== "undefined" && module.exports){

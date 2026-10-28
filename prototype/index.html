@@ -729,6 +729,14 @@ function migrate(db){
       ? db.weightSettings : Object.assign({}, DEFAULTS.weightSettings);
     db.schemaVersion = 3;
   }
+  // ⚠️ **r62 · v3 → v4：新增 `ledgerEntries` 顶层数组**（记账模块 PRD B5.1~B5.6 · DoD 21/22）——
+  //   ⚠️ **迁移脚本的触发条件就是版本号变化** → 不 bump `schemaVersion`，这一段就是死代码，
+  //     老用户（v3 库）永远拿不到 `ledgerEntries` 键 → 第一次记账就炸。
+  //   ⚠️ **用 `Array.isArray` 兜底**：脏值（`ledgerEntries` 不是数组）不能被直接带进 DB。
+  if (v < 4){
+    db.ledgerEntries = Array.isArray(db.ledgerEntries) ? db.ledgerEntries : [];
+    db.schemaVersion = 4;
+  }
   if (!db.deviceId) db.deviceId = newDeviceId();
   return db;
 }
@@ -757,8 +765,8 @@ function load(){
     // ⚠️ **白名单合并**，不是整体搬 parsed ——
     //   导出产物比存储多一个 `exportedAt`（§7.5：导出不进存储、存储也不进导出），
     //   而 DoD 22 要求「导出产物可被本应用原样读回」→ 回读时 parsed 里带着 exportedAt。
-    //   若用 `Object.assign({}, DEFAULTS, parsed, …)` 整体搬，根对象就变成 **15 键**，
-    //   「恒为 14 键」这条不变量变成**按路径而异**的伪不变量：
+    //   若用 `Object.assign({}, DEFAULTS, parsed, …)` 整体搬，根对象就变成 **16 键**，
+    //   「恒为 15 键」这条不变量变成**按路径而异**的伪不变量：
     //   任何按主键键集做判断的迁移/校验实现，都会在导出回读这条路上踩空。
     const db = {
       schemaVersion: parsed.schemaVersion !== undefined ? parsed.schemaVersion : DEFAULTS.schemaVersion,
@@ -777,7 +785,12 @@ function load(){
       //   且**原型没有瘦了么界面** → 这里只做「有就用、没有就用默认值」的兜底。
       weightSettings: (parsed.weightSettings && typeof parsed.weightSettings === "object" && !Array.isArray(parsed.weightSettings))
         ? parsed.weightSettings : Object.assign({}, DEFAULTS.weightSettings),
-      // ⚠️ 这三个是**设备状态**、不在 DEFAULTS 里 → 不显式补齐就会缺键（§7.5 要求根对象恒为 14 键）
+      // ⚠️ **r62 · 记账（ledger）账目**：白名单合并必须**显式带出** `ledgerEntries`
+      //   （漏了 → 账目在冷启动后凭空消失 = 静默失败）。
+      //   ⚠️ **原型侧只做「有就用、没有就用空数组」的兜底**：它裸加载 core.js、**不能 require**
+      //     小程序端的 `utils/ledger.js`，且**原型没有记账界面** → 归一化由小程序端负责。
+      ledgerEntries: Array.isArray(parsed.ledgerEntries) ? parsed.ledgerEntries : [],
+      // ⚠️ 这三个是**设备状态**、不在 DEFAULTS 里 → 不显式补齐就会缺键（§7.5 要求根对象恒为 15 键）
       deviceId: parsed.deviceId || newDeviceId(),
       lastCategory: parsed.lastCategory !== undefined ? parsed.lastCategory : null,
       lastShelfByCat: (parsed.lastShelfByCat && typeof parsed.lastShelfByCat === "object") ? parsed.lastShelfByCat : {},
@@ -819,9 +832,12 @@ function load(){
     categories: DEFAULTS.categories.map(c=>Object.assign({},c)),
     items: [],
     // ⚠️ **r55 · 瘦了么体重记录**：损坏重置的新库也必须带 `weights` 与 `weightSettings` 键
-    //   → 否则根对象键集合**按路径而异**（正常读盘 14 键 / 损坏重置 14 键）→ 伪不变量（DoD 58）。
+    //   → 否则根对象键集合**按路径而异**（正常读盘 15 键 / 损坏重置 15 键）→ 伪不变量（DoD 58）。
     weights: [],
-    weightSettings: Object.assign({}, DEFAULTS.weightSettings)
+    weightSettings: Object.assign({}, DEFAULTS.weightSettings),
+    // ⚠️ **r62 · 记账账目**：损坏重置的新库也必须带 `ledgerEntries` 键
+    //   → 否则根对象键集合**按路径而异**（正常读盘 15 键 / 损坏重置 15 键）→ 伪不变量（DoD 58）。
+    ledgerEntries: []
   };
   // 读取失败或结构不合法：损坏内容另存一份供事后诊断，再重置为空白，**且必须让用户知道**（PRD §6.5 / §11）
   if (corrupted){
@@ -1052,14 +1068,21 @@ function renderTools(){
   const def = resolveDefaultTool(DB.defaultTool);
   const cards = TOOLS.map(t => {
     const planned = t.status !== "live";
-    const isDefault = !planned && t.id === def;
-    const actions = planned ? "" : (isDefault
+    // ⚠️ **r62 · 「仅小程序端」**：H5 原型**没有**记账 / 待办的页面（`TOOL_PAGE` 里没有它们的落点）
+    //   → 卡片**不可点**、**也不给「设为默认」**（默认工具 = 冷启动直达 → 原型里没有落点 = 界面说谎）。
+    //   ⚠️ **标「开发中」是说谎**（它们已上线）→ 标「仅小程序端」。
+    const miniOnly = !planned && !TOOL_PAGE[t.id];
+    const enterable = !planned && !miniOnly;
+    const isDefault = enterable && t.id === def;
+    const actions = !enterable ? "" : (isDefault
       ? `<span class="tooldf isdef">当前默认</span><button class="toolclear" data-act="clear-default">取消默认</button>`
       : `<button class="tooldf" data-act="set-default" data-tool="${t.id}">设为默认</button>`);
-    return `<div class="toolcard ${planned ? "planned" : "clickable"}"${planned ? "" : ` data-act="open-tool" data-tool="${t.id}"`}>
+    const badge = planned ? `<span class="toolbadge">开发中</span>`
+      : (miniOnly ? `<span class="toolbadge">仅小程序端</span>` : "");
+    return `<div class="toolcard ${enterable ? "clickable" : "planned"}"${enterable ? ` data-act="open-tool" data-tool="${t.id}"` : ""}>
       <div class="toolicon">${toolIcon(t.id)}</div>
       <div class="toolbody">
-        <div class="toolname">${t.name}${planned ? `<span class="toolbadge">开发中</span>` : ""}</div>
+        <div class="toolname">${t.name}${badge}</div>
         <div class="tooldesc">${t.desc}</div>
       </div>
       <div class="toolactions">${actions}</div>
@@ -1907,6 +1930,9 @@ function handleAction(act, t, e){
     const tool = findTool(t.dataset.tool);
     // ⚠️ **占位工具不可进入**（DoD 66②）：防御性判断 —— 卡片的 data-act 本来就不该渲染在占位工具上
     if (!tool || tool.status !== "live") return;
+    // ⚠️ **r62 · H5 原型里没有这个工具的页面**（记账 / 待办只在小程序端）→
+    //   防御性判断：真进了它也**不能**落到保质期管家首页（那是界面说谎）。
+    if (!TOOL_PAGE[tool.id]){ toast("该工具仅在小程序端提供"); return; }
     enterExpiryTool();
     return;
   }
@@ -1914,6 +1940,8 @@ function handleAction(act, t, e){
     // ⚠️ **占位工具不得被设为默认**（DoD 66③）：resolveDefaultTool 对占位工具返回 null
     const id = resolveDefaultTool(t.dataset.tool);
     if (!id) return;
+    // ⚠️ **r62 · H5 原型里没有这个工具的页面** → 设了默认，冷启动会落到工具箱页 = 界面说谎
+    if (!TOOL_PAGE[id]){ toast("该工具仅在小程序端提供"); return; }
     DB.defaultTool = id;
     if (!save(DB)) return;          // 写盘失败已由 save() 提示「保存失败，请重试」
     render();

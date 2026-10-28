@@ -7,6 +7,10 @@
 .tool{ margin-bottom:24rpx; }
 .tool-main{ flex:1; }
 .tool-name{ font-size:36rpx; font-weight:700; color:#1F2D26; }
+/* ⚠️ **r62 · 未完成数角标**（待办模块 PRD F-04-AC-06）：贴在工具名右侧。
+ *   配色沿用既有 `.pill.normal`（#E8F3EC 底 + #2E6B4E 字）→ 对比度与既有胶囊同一档，不另造一套。 */
+.count{ display:inline-block; margin-left:12rpx; padding:2rpx 16rpx; border-radius:999rpx;
+        background:#E8F3EC; color:#2E6B4E; font-size:24rpx; font-weight:700; line-height:1.5; }
 .tool-desc{ font-size:26rpx; color:#5E6E65; margin-top:10rpx; line-height:1.6; }
 .badges{ margin-top:16rpx; display:flex; flex-wrap:wrap; }
 .tool-ops{ margin-top:28rpx; }

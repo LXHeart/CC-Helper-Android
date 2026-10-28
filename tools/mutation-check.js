@@ -311,8 +311,8 @@ const MUTATIONS = [
     //   ⚠️ 闸门的「变异坏了」计数**查不出**这种坏法：它只查 JSON / .js 的语法，查不出 **HTML 内嵌 JS**。
     //   → 现在 from / to 覆盖**整个对象字面量**，`to` 补上收尾 → 语法合法 ✓ 语义不变 ✓（等行数）。
     //   → 归属回到 DoD 58 的「导出回读路径也必须是 14 键」那条断言。
-    from: "    const db = {\n      schemaVersion: parsed.schemaVersion !== undefined ? parsed.schemaVersion : DEFAULTS.schemaVersion,\n      threshold: THRESHOLD_SET.indexOf(parsed.threshold) >= 0 ? parsed.threshold : DEFAULTS.threshold,\n      notify: parsed.notify !== undefined ? parsed.notify : DEFAULTS.notify,\n      dnd: !!parsed.dnd,\n      analytics: parsed.analytics !== undefined ? parsed.analytics : DEFAULTS.analytics,\n      continuousMode: parsed.continuousMode !== undefined ? parsed.continuousMode : DEFAULTS.continuousMode,\n      categories: parsed.categories && parsed.categories.length ? parsed.categories : DEFAULTS.categories.map(c=>Object.assign({},c)),\n      items: parsed.items,\n      // ⚠️ **r55 · 瘦了么体重记录**：白名单合并必须**显式带出** `weights`\n      //   （漏了 → 体重记录在冷启动后凭空消失）。\n      weights: Array.isArray(parsed.weights) ? parsed.weights : [],\n      // ⚠ **r55 · 瘦了么的工具设置**（F07-B8：目标/身高/单位随备份导出 → 必须在根对象里）。\n      //   ⚠ **原型侧不做归一化**：它裸加载 core.js、**不能 require** 小程序端的 `utils/weight.js`，\n      //   且**原型没有瘦了么界面** → 这里只做「有就用、没有就用默认值」的兜底。\n      weightSettings: (parsed.weightSettings && typeof parsed.weightSettings === \"object\" && !Array.isArray(parsed.weightSettings))\n        ? parsed.weightSettings : Object.assign({}, DEFAULTS.weightSettings),\n      // ⚠️ 这三个是**设备状态**、不在 DEFAULTS 里 → 不显式补齐就会缺键（§7.5 要求根对象恒为 14 键）\n      deviceId: parsed.deviceId || newDeviceId(),\n      lastCategory: parsed.lastCategory !== undefined ? parsed.lastCategory : null,\n      lastShelfByCat: (parsed.lastShelfByCat && typeof parsed.lastShelfByCat === \"object\") ? parsed.lastShelfByCat : {},\n      // ⚠️ `defaultTool` 必须**过容错解析**（PRD §4.4.2 末行 / DoD 68②）：\n      //   脏值（不存在 / 指向占位工具）→ 归一化为 null，**不得**被当成有效默认。\n      //   归一化后写回存储即等于**顺手清掉脏值** —— 这是好事，不是副作用。\n      defaultTool: resolveDefaultTool(parsed.defaultTool)\n    };\n",
-    to:   "    const db = Object.assign({}, DEFAULTS, parsed, {\n      schemaVersion: parsed.schemaVersion !== undefined ? parsed.schemaVersion : DEFAULTS.schemaVersion,\n      threshold: THRESHOLD_SET.indexOf(parsed.threshold) >= 0 ? parsed.threshold : DEFAULTS.threshold,\n      notify: parsed.notify !== undefined ? parsed.notify : DEFAULTS.notify,\n      dnd: !!parsed.dnd,\n      analytics: parsed.analytics !== undefined ? parsed.analytics : DEFAULTS.analytics,\n      continuousMode: parsed.continuousMode !== undefined ? parsed.continuousMode : DEFAULTS.continuousMode,\n      categories: parsed.categories && parsed.categories.length ? parsed.categories : DEFAULTS.categories.map(c=>Object.assign({},c)),\n      items: parsed.items,\n      // ⚠️ **r55 · 瘦了么体重记录**：白名单合并必须**显式带出** `weights`\n      //   （漏了 → 体重记录在冷启动后凭空消失）。\n      weights: Array.isArray(parsed.weights) ? parsed.weights : [],\n      // ⚠ **r55 · 瘦了么的工具设置**（F07-B8：目标/身高/单位随备份导出 → 必须在根对象里）。\n      //   ⚠ **原型侧不做归一化**：它裸加载 core.js、**不能 require** 小程序端的 `utils/weight.js`，\n      //   且**原型没有瘦了么界面** → 这里只做「有就用、没有就用默认值」的兜底。\n      weightSettings: (parsed.weightSettings && typeof parsed.weightSettings === \"object\" && !Array.isArray(parsed.weightSettings))\n        ? parsed.weightSettings : Object.assign({}, DEFAULTS.weightSettings),\n      // ⚠️ 这三个是**设备状态**、不在 DEFAULTS 里 → 不显式补齐就会缺键（§7.5 要求根对象恒为 14 键）\n      deviceId: parsed.deviceId || newDeviceId(),\n      lastCategory: parsed.lastCategory !== undefined ? parsed.lastCategory : null,\n      lastShelfByCat: (parsed.lastShelfByCat && typeof parsed.lastShelfByCat === \"object\") ? parsed.lastShelfByCat : {},\n      // ⚠️ `defaultTool` 必须**过容错解析**（PRD §4.4.2 末行 / DoD 68②）：\n      //   脏值（不存在 / 指向占位工具）→ 归一化为 null，**不得**被当成有效默认。\n      //   归一化后写回存储即等于**顺手清掉脏值** —— 这是好事，不是副作用。\n      defaultTool: resolveDefaultTool(parsed.defaultTool)\n    });\n"
+    from: "    const db = {\n      schemaVersion: parsed.schemaVersion !== undefined ? parsed.schemaVersion : DEFAULTS.schemaVersion,\n      threshold: THRESHOLD_SET.indexOf(parsed.threshold) >= 0 ? parsed.threshold : DEFAULTS.threshold,\n      notify: parsed.notify !== undefined ? parsed.notify : DEFAULTS.notify,\n      dnd: !!parsed.dnd,\n      analytics: parsed.analytics !== undefined ? parsed.analytics : DEFAULTS.analytics,\n      continuousMode: parsed.continuousMode !== undefined ? parsed.continuousMode : DEFAULTS.continuousMode,\n      categories: parsed.categories && parsed.categories.length ? parsed.categories : DEFAULTS.categories.map(c=>Object.assign({},c)),\n      items: parsed.items,\n      // ⚠️ **r55 · 瘦了么体重记录**：白名单合并必须**显式带出** `weights`\n      //   （漏了 → 体重记录在冷启动后凭空消失）。\n      weights: Array.isArray(parsed.weights) ? parsed.weights : [],\n      // ⚠ **r55 · 瘦了么的工具设置**（F07-B8：目标/身高/单位随备份导出 → 必须在根对象里）。\n      //   ⚠ **原型侧不做归一化**：它裸加载 core.js、**不能 require** 小程序端的 `utils/weight.js`，\n      //   且**原型没有瘦了么界面** → 这里只做「有就用、没有就用默认值」的兜底。\n      weightSettings: (parsed.weightSettings && typeof parsed.weightSettings === \"object\" && !Array.isArray(parsed.weightSettings))\n        ? parsed.weightSettings : Object.assign({}, DEFAULTS.weightSettings),\n      // ⚠️ **r62 · 记账（ledger）账目**：白名单合并必须**显式带出** `ledgerEntries`\n      //   （漏了 → 账目在冷启动后凭空消失 = 静默失败）。\n      //   ⚠️ **原型侧只做「有就用、没有就用空数组」的兜底**：它裸加载 core.js、**不能 require**\n      //     小程序端的 `utils/ledger.js`，且**原型没有记账界面** → 归一化由小程序端负责。\n      ledgerEntries: Array.isArray(parsed.ledgerEntries) ? parsed.ledgerEntries : [],\n      // ⚠️ 这三个是**设备状态**、不在 DEFAULTS 里 → 不显式补齐就会缺键（§7.5 要求根对象恒为 15 键）\n      deviceId: parsed.deviceId || newDeviceId(),\n      lastCategory: parsed.lastCategory !== undefined ? parsed.lastCategory : null,\n      lastShelfByCat: (parsed.lastShelfByCat && typeof parsed.lastShelfByCat === \"object\") ? parsed.lastShelfByCat : {},\n      // ⚠️ `defaultTool` 必须**过容错解析**（PRD §4.4.2 末行 / DoD 68②）：\n      //   脏值（不存在 / 指向占位工具）→ 归一化为 null，**不得**被当成有效默认。\n      //   归一化后写回存储即等于**顺手清掉脏值** —— 这是好事，不是副作用。\n      defaultTool: resolveDefaultTool(parsed.defaultTool)\n    };",
+    to:   "    const db = Object.assign({}, DEFAULTS, parsed, {\n      schemaVersion: parsed.schemaVersion !== undefined ? parsed.schemaVersion : DEFAULTS.schemaVersion,\n      threshold: THRESHOLD_SET.indexOf(parsed.threshold) >= 0 ? parsed.threshold : DEFAULTS.threshold,\n      notify: parsed.notify !== undefined ? parsed.notify : DEFAULTS.notify,\n      dnd: !!parsed.dnd,\n      analytics: parsed.analytics !== undefined ? parsed.analytics : DEFAULTS.analytics,\n      continuousMode: parsed.continuousMode !== undefined ? parsed.continuousMode : DEFAULTS.continuousMode,\n      categories: parsed.categories && parsed.categories.length ? parsed.categories : DEFAULTS.categories.map(c=>Object.assign({},c)),\n      items: parsed.items,\n      // ⚠️ **r55 · 瘦了么体重记录**：白名单合并必须**显式带出** `weights`\n      //   （漏了 → 体重记录在冷启动后凭空消失）。\n      weights: Array.isArray(parsed.weights) ? parsed.weights : [],\n      // ⚠ **r55 · 瘦了么的工具设置**（F07-B8：目标/身高/单位随备份导出 → 必须在根对象里）。\n      //   ⚠ **原型侧不做归一化**：它裸加载 core.js、**不能 require** 小程序端的 `utils/weight.js`，\n      //   且**原型没有瘦了么界面** → 这里只做「有就用、没有就用默认值」的兜底。\n      weightSettings: (parsed.weightSettings && typeof parsed.weightSettings === \"object\" && !Array.isArray(parsed.weightSettings))\n        ? parsed.weightSettings : Object.assign({}, DEFAULTS.weightSettings),\n      // ⚠️ **r62 · 记账（ledger）账目**：白名单合并必须**显式带出** `ledgerEntries`\n      //   （漏了 → 账目在冷启动后凭空消失 = 静默失败）。\n      //   ⚠️ **原型侧只做「有就用、没有就用空数组」的兜底**：它裸加载 core.js、**不能 require**\n      //     小程序端的 `utils/ledger.js`，且**原型没有记账界面** → 归一化由小程序端负责。\n      ledgerEntries: Array.isArray(parsed.ledgerEntries) ? parsed.ledgerEntries : [],\n      // ⚠️ 这三个是**设备状态**、不在 DEFAULTS 里 → 不显式补齐就会缺键（§7.5 要求根对象恒为 15 键）\n      deviceId: parsed.deviceId || newDeviceId(),\n      lastCategory: parsed.lastCategory !== undefined ? parsed.lastCategory : null,\n      lastShelfByCat: (parsed.lastShelfByCat && typeof parsed.lastShelfByCat === \"object\") ? parsed.lastShelfByCat : {},\n      // ⚠️ `defaultTool` 必须**过容错解析**（PRD §4.4.2 末行 / DoD 68②）：\n      //   脏值（不存在 / 指向占位工具）→ 归一化为 null，**不得**被当成有效默认。\n      //   归一化后写回存储即等于**顺手清掉脏值** —— 这是好事，不是副作用。\n      defaultTool: resolveDefaultTool(parsed.defaultTool)\n    });"
   },
   {
     id: "M40",
@@ -943,15 +943,15 @@ const MUTATIONS = [
     id: "M126",
     desc: "PRD §7.5 的根对象键名列表漏掉 weights（r55 新增的瘦了么顶层键 → 照抄会漏存体重记录）",
     file: "docs/PRD.md",
-    from: "  `{schemaVersion, threshold, notify, dnd, analytics, continuousMode, categories, items, deviceId, lastCategory, lastShelfByCat, defaultTool, weights, weightSettings}`，\n  与 §7.3 / §5.7 的导入导出结构",
-    to:   "  `{schemaVersion, threshold, notify, dnd, analytics, continuousMode, categories, items, deviceId, lastCategory, lastShelfByCat, defaultTool, weightSettings}`，\n  与 §7.3 / §5.7 的导入导出结构"
+    from: "  `{schemaVersion, threshold, notify, dnd, analytics, continuousMode, categories, items, deviceId, lastCategory, lastShelfByCat, defaultTool, weights, weightSettings, ledgerEntries}`，\n  与 §7.3 / §5.7 的导入导出结构",
+    to:   "  `{schemaVersion, threshold, notify, dnd, analytics, continuousMode, categories, items, deviceId, lastCategory, lastShelfByCat, defaultTool, weightSettings, ledgerEntries}`，\n  与 §7.3 / §5.7 的导入导出结构"
   },
   {
     id: "M127",
     desc: "PRD §7.5 的根对象键数写成 13（r55 之前的旧数 → 缺键 = 开关被静默复位）",
     file: "docs/PRD.md",
-    from: "根对象键集合必须恒为 14 键",
-    to:   "根对象键集合必须恒为 13 键"
+    from: "根对象键集合必须恒为 15 键",
+    to:   "根对象键集合必须恒为 14 键"
   },
   {
     id: "M128",
@@ -1328,15 +1328,15 @@ const MUTATIONS = [
     id: "M178",
     desc: "冷启动落点改用 entryPagePath（那是页面路径、不是工具路由 → 「设为默认」这个机制形同虚设，且不报错）",
     file: "miniprogram/app.js",
-    from: "        wx.reLaunch({ url: \"/pages/home/index\" });",
-    to:   "        wx.reLaunch({ url: wx.getLaunchOptionsSync().path || \"/pages/home/index\" });"
+    from: "      wx.reLaunch({ url: r.landing });",
+    to:   "      wx.reLaunch({ url: wx.getLaunchOptionsSync().path || r.landing });"
   },
   {
     id: "M179",
     desc: "跨工具切换改成 wx.switchTab（工具箱页不是 tabBar 页面 → 切不过去；§14.4 明令 reLaunch）",
     file: "miniprogram/pages/tools/index.js",
-    from: "    wx.reLaunch({ url: \"/pages/home/index\" });",
-    to:   "    wx.switchTab({ url: \"/pages/home/index\" });"
+    from: "    wx.reLaunch({ url: t.page || \"/pages/home/index\" });",
+    to:   "    wx.switchTab({ url: t.page || \"/pages/home/index\" });"
   },
   {
     id: "M180",
@@ -1377,15 +1377,15 @@ const MUTATIONS = [
     id: "M185",
     desc: "冷启动落点改由「库里有没有物品」决定（不是由 defaultTool 决定 → 用户没设默认工具却被直接塞进首页，工具箱页永远看不到，「设为默认」这个机制等于没有；PRD §4.4.2 / DoD 68）",
     file: "miniprogram/app.js",
-    from: "      const landing = db.defaultTool ? \"/pages/home/index\" : \"/pages/tools/index\";",
+    from: "      const landing = (defTool && defTool.page) ? defTool.page : \"/pages/tools/index\";",
     to:   "      const landing = (db.items && db.items.length) ? \"/pages/home/index\" : \"/pages/tools/index\";"
   },
   {
     id: "M186",
     desc: "冷启动 reLaunch 的 url 改成动态拼出来的详情页路径（落点必须是首页或工具箱两个字面量 → 冷启动直接弹进某件物品的详情页，用户既看不到工具箱、也看不到自己的物品列表）",
     file: "miniprogram/app.js",
-    from: "        wx.reLaunch({ url: \"/pages/home/index\" });",
-    to:   "        wx.reLaunch({ url: \"/pages/detail/index?id=\" + (r.db.items[0] && r.db.items[0].id) });"
+    from: "      wx.reLaunch({ url: r.landing });",
+    to:   "      wx.reLaunch({ url: \"/pages/detail/index?id=\" + (r.db.items[0] && r.db.items[0].id) });"
   },
   {
     id: "M187",
@@ -3345,8 +3345,8 @@ const MUTATIONS = [
     // ⚠️ **r47 / r56 更新锚点**：后面新增了 `pages/kit/kinship` → 尾项又变了；
     //   r56 再新增 6 条瘦了么路由 → 尾项变成 `pages/weight/settings` → 锚点再变一次。
     //   → from 必须带上 kinship 那一行，to 也要把 kinship 留在末尾（JSON 仍合法）。
-    from: "    \"pages/kit/photo\",\n    \"pages/kit/beads\",\n    \"pages/kit/devtool\",\n    \"pages/kit/qrcode\",\n    \"pages/kit/kinship\",\n    \"pages/kit/lunar\",\n    \"pages/weight/index\",\n    \"pages/weight/add\",\n    \"pages/weight/stats\",\n    \"pages/weight/list\",\n    \"pages/weight/detail\",\n    \"pages/weight/settings\",\n    \"pages/weight/voice\"\n",
-    to:   "    \"pages/kit/photo\",\n    \"pages/kit/devtool\",\n    \"pages/kit/qrcode\",\n    \"pages/kit/kinship\",\n    \"pages/kit/lunar\",\n    \"pages/weight/index\",\n    \"pages/weight/add\",\n    \"pages/weight/stats\",\n    \"pages/weight/list\",\n    \"pages/weight/detail\",\n    \"pages/weight/settings\",\n    \"pages/weight/voice\"\n"
+    from: "    \"pages/kit/photo\",\n    \"pages/kit/beads\",\n    \"pages/kit/devtool\",\n    \"pages/kit/qrcode\",\n    \"pages/kit/kinship\",\n    \"pages/kit/lunar\",\n    \"pages/weight/index\",\n    \"pages/weight/add\",\n    \"pages/weight/stats\",\n    \"pages/weight/list\",\n    \"pages/weight/detail\",\n    \"pages/weight/settings\",\n    \"pages/weight/voice\",\n",
+    to:   "    \"pages/kit/photo\",\n    \"pages/kit/devtool\",\n    \"pages/kit/qrcode\",\n    \"pages/kit/kinship\",\n    \"pages/kit/lunar\",\n    \"pages/weight/index\",\n    \"pages/weight/add\",\n    \"pages/weight/stats\",\n    \"pages/weight/list\",\n    \"pages/weight/detail\",\n    \"pages/weight/settings\",\n    \"pages/weight/voice\",\n"
   },
   {
     id: "M413",
@@ -3631,8 +3631,8 @@ const MUTATIONS = [
     //   → 对目标守卫零区分力 = 假绿（r44 已把这类单列成「变异坏了」账）
     // ⚠️ **r47 / r56 更新锚点**：后面新增了 `pages/kit/kinship` → 尾项变了（JSON 仍合法）；
     //   r56 再新增 6 条瘦了么路由 → 尾项变成 `pages/weight/settings` → 锚点再变一次。
-    from: "    \"pages/kit/beads\",\n    \"pages/kit/devtool\",\n    \"pages/kit/qrcode\",\n    \"pages/kit/kinship\",\n    \"pages/kit/lunar\",\n    \"pages/weight/index\",\n    \"pages/weight/add\",\n    \"pages/weight/stats\",\n    \"pages/weight/list\",\n    \"pages/weight/detail\",\n    \"pages/weight/settings\",\n    \"pages/weight/voice\"\n",
-    to:   "    \"pages/kit/beads\",\n    \"pages/kit/qrcode\",\n    \"pages/kit/kinship\",\n    \"pages/kit/lunar\",\n    \"pages/weight/index\",\n    \"pages/weight/add\",\n    \"pages/weight/stats\",\n    \"pages/weight/list\",\n    \"pages/weight/detail\",\n    \"pages/weight/settings\",\n    \"pages/weight/voice\"\n"
+    from: "    \"pages/kit/beads\",\n    \"pages/kit/devtool\",\n    \"pages/kit/qrcode\",\n    \"pages/kit/kinship\",\n    \"pages/kit/lunar\",\n    \"pages/weight/index\",\n    \"pages/weight/add\",\n    \"pages/weight/stats\",\n    \"pages/weight/list\",\n    \"pages/weight/detail\",\n    \"pages/weight/settings\",\n    \"pages/weight/voice\",\n",
+    to:   "    \"pages/kit/beads\",\n    \"pages/kit/qrcode\",\n    \"pages/kit/kinship\",\n    \"pages/kit/lunar\",\n    \"pages/weight/index\",\n    \"pages/weight/add\",\n    \"pages/weight/stats\",\n    \"pages/weight/list\",\n    \"pages/weight/detail\",\n    \"pages/weight/settings\",\n    \"pages/weight/voice\",\n"
   },
   {
     id: "M444",
@@ -3776,8 +3776,8 @@ const MUTATIONS = [
     id: "M462",
     desc: "app.json **删掉二维码页路由** → 目录项点进去就是「页面不存在」",
     file: "miniprogram/app.json",
-    from: "    \"pages/kit/devtool\",\n    \"pages/kit/qrcode\",\n    \"pages/kit/kinship\",\n    \"pages/kit/lunar\",\n    \"pages/weight/index\",\n    \"pages/weight/add\",\n    \"pages/weight/stats\",\n    \"pages/weight/list\",\n    \"pages/weight/detail\",\n    \"pages/weight/settings\",\n    \"pages/weight/voice\"\n",
-    to:   "    \"pages/kit/devtool\",\n    \"pages/kit/kinship\",\n    \"pages/kit/lunar\",\n    \"pages/weight/index\",\n    \"pages/weight/add\",\n    \"pages/weight/stats\",\n    \"pages/weight/list\",\n    \"pages/weight/detail\",\n    \"pages/weight/settings\",\n    \"pages/weight/voice\"\n"
+    from: "    \"pages/kit/devtool\",\n    \"pages/kit/qrcode\",\n    \"pages/kit/kinship\",\n    \"pages/kit/lunar\",\n    \"pages/weight/index\",\n    \"pages/weight/add\",\n    \"pages/weight/stats\",\n    \"pages/weight/list\",\n    \"pages/weight/detail\",\n    \"pages/weight/settings\",\n    \"pages/weight/voice\",\n",
+    to:   "    \"pages/kit/devtool\",\n    \"pages/kit/kinship\",\n    \"pages/kit/lunar\",\n    \"pages/weight/index\",\n    \"pages/weight/add\",\n    \"pages/weight/stats\",\n    \"pages/weight/list\",\n    \"pages/weight/detail\",\n    \"pages/weight/settings\",\n    \"pages/weight/voice\",\n"
   },
   {
     id: "M463",
@@ -3982,8 +3982,8 @@ const MUTATIONS = [
     // ⚠️ **r56 修正**：r48 加 `pages/kit/lunar` 时**只补了 `from`、没改 `to`** →
     //   这条变异**实际删掉的是农历**、与 desc 说的「亲戚关系」不符（描述与行为不一致）。
     //   → r56 改对：`to` 现在**真的删 kinship** → desc 与行为一致。
-    from: "    \"pages/kit/qrcode\",\n    \"pages/kit/kinship\",\n    \"pages/kit/lunar\",\n    \"pages/weight/index\",\n    \"pages/weight/add\",\n    \"pages/weight/stats\",\n    \"pages/weight/list\",\n    \"pages/weight/detail\",\n    \"pages/weight/settings\",\n    \"pages/weight/voice\"\n",
-    to:   "    \"pages/kit/qrcode\",\n    \"pages/kit/lunar\",\n    \"pages/weight/index\",\n    \"pages/weight/add\",\n    \"pages/weight/stats\",\n    \"pages/weight/list\",\n    \"pages/weight/detail\",\n    \"pages/weight/settings\",\n    \"pages/weight/voice\"\n"
+    from: "    \"pages/kit/qrcode\",\n    \"pages/kit/kinship\",\n    \"pages/kit/lunar\",\n    \"pages/weight/index\",\n    \"pages/weight/add\",\n    \"pages/weight/stats\",\n    \"pages/weight/list\",\n    \"pages/weight/detail\",\n    \"pages/weight/settings\",\n    \"pages/weight/voice\",\n",
+    to:   "    \"pages/kit/qrcode\",\n    \"pages/kit/lunar\",\n    \"pages/weight/index\",\n    \"pages/weight/add\",\n    \"pages/weight/stats\",\n    \"pages/weight/list\",\n    \"pages/weight/detail\",\n    \"pages/weight/settings\",\n    \"pages/weight/voice\",\n"
   },
   {
     id: "M489",
@@ -4990,8 +4990,8 @@ const MUTATIONS = [
     id: "M602",
     desc: "PRD §7.5 的根对象键名列表漏掉 weightSettings（瘦了么的工具设置 → 照抄会漏存目标 / 身高 / 单位）",
     file: "docs/PRD.md",
-    from: "  `{schemaVersion, threshold, notify, dnd, analytics, continuousMode, categories, items, deviceId, lastCategory, lastShelfByCat, defaultTool, weights, weightSettings}`，\n  与 §7.3 / §5.7 的导入导出结构",
-    to:   "  `{schemaVersion, threshold, notify, dnd, analytics, continuousMode, categories, items, deviceId, lastCategory, lastShelfByCat, defaultTool, weights}`，\n  与 §7.3 / §5.7 的导入导出结构"
+    from: "  `{schemaVersion, threshold, notify, dnd, analytics, continuousMode, categories, items, deviceId, lastCategory, lastShelfByCat, defaultTool, weights, weightSettings, ledgerEntries}`，\n  与 §7.3 / §5.7 的导入导出结构",
+    to:   "  `{schemaVersion, threshold, notify, dnd, analytics, continuousMode, categories, items, deviceId, lastCategory, lastShelfByCat, defaultTool, weights, ledgerEntries}`，\n  与 §7.3 / §5.7 的导入导出结构"
   },
   {
     id: "M603",
@@ -5006,10 +5006,15 @@ const MUTATIONS = [
   },
   {
     id: "M604",
-    desc: "原型的 migrate 不把 schemaVersion bump 到 3（迁移脚本的触发条件就是版本号变化 → 不 bump 这段就是死代码）",
+    desc: "原型的 migrate 不把 schemaVersion bump 到 **4**（当前版本）→ v3 库永远拿不到 ledgerEntries 键",
     file: "prototype/index.html",
-    from: "    db.schemaVersion = 3;\n",
-    to:   "    db.schemaVersion = 2;\n"
+    // ⚠️ **r62 修正锚点**（变异闸实测报的**漏网** → 自审发现）：
+    //   原锚点打的是 **v<3 那一步**（`= 3` → `= 2`）→ **r62 加了 v→4 迁移步骤**，
+    //   而 v<4 分支在最后又写回 `= 4` → **这条变异变得没有任何可观测效果**（死变异）
+    //   → 任何断言都抓不到它 → 闸门如实报「漏网 2 条」（M604 / M606）。
+    //   → 改打**最后那一跳**（v4）→「迁移后版本号停在 3」→ 断言「必须是 4」立刻变红 ✓。
+    from: "    db.schemaVersion = 4;\n",
+    to:   "    db.schemaVersion = 3;\n"
   },
   {
     id: "M605",
@@ -5020,10 +5025,12 @@ const MUTATIONS = [
   },
   {
     id: "M606",
-    desc: "小程序端 migrate 不把 schemaVersion bump 到 3（老用户永远拿不到 weights 键 → 第一次记体重就炸）",
+    desc: "小程序端 migrate 不把 schemaVersion bump 到 **4**（当前版本）→ v3 库永远拿不到 ledgerEntries 键",
     file: "miniprogram/utils/storage.js",
-    from: "    db.schemaVersion = 3;\n",
-    to:   "    db.schemaVersion = 2;\n"
+    // ⚠️ **r62 修正锚点**（变异闸实测报的**漏网** → 自审发现）：同 M604 的理由 ——
+    //   原锚点打 v<3 那一步，而 **r62 加的 v<4 分支最后又写回 `= 4`** → 变异变成死变异（零可观测效果）。
+    from: "    db.schemaVersion = 4;\n",
+    to:   "    db.schemaVersion = 3;\n"
   },
   {
     id: "M607",
@@ -5037,7 +5044,7 @@ const MUTATIONS = [
     //   原先 3 行换 1 行 → prototype/core.js 行数 -2 → **DoD 91 的行数对账先红**
     //   → 归属被「行数漂移」抢占（那条断言与本条要验的「导出带不带 weightSettings」无关）。
     //   → 现在只换 weightSettings 那一行 → 行数不变 → 归属回到「导出结构与存储同构」那条。
-    from: "    weightSettings: DB.weightSettings || Object.assign({}, DEFAULTS.weightSettings)\n",
+    from: "    weightSettings: DB.weightSettings || Object.assign({}, DEFAULTS.weightSettings),\n",
     to:   "    // ⚠️ 变异：导出产物不带 weightSettings（目标 / 身高 / 单位不随备份走 = 用户白设了一次）\n"
   },
   {
@@ -5054,7 +5061,7 @@ const MUTATIONS = [
     //   ⚠️ 捕获断言 = r58 新增的自检守卫「DEFAULTS.weightSettings 的默认形状必须钉死」。
     desc: "DEFAULTS 里没有 weightSettings（工具设置的默认形状缺失 → 页面层拿到 undefined）",
     file: "prototype/core.js",
-    from: "  weightSettings: { unit: \"kg\", heightCm: null, targetWeightG: null, targetDate: \"\", onboarded: false }\n",
+    from: "  weightSettings: { unit: \"kg\", heightCm: null, targetWeightG: null, targetDate: \"\", onboarded: false },\n",
     to:   "  // ⚠️ 变异：DEFAULTS 里没有 weightSettings\n"
   },
   {
@@ -5333,6 +5340,126 @@ const MUTATIONS = [
     file: "miniprogram/pages/weight/settings.js",
     from: "  onGoDataSettings(){ wx.switchTab({ url: \"/pages/settings/index\" }); }",
     to:   "  onGoDataSettings(){ wx.navigateTo({ url: \"/pages/settings/index\" }); }"
+  },
+  /* ==================================================================================
+   * r62 · 记账（ledger）与待办（todo）落地（DoD 121 / 122）
+   * ----------------------------------------------------------------------------------
+   * ⚠️ **归属纪律**：每条都注明「谁会先抓到它」——
+   *   **被别的守卫抓到不是错**（闸门照样红），但**归属错位**会让「这条变异证明了什么」说不清。
+   *   → 下面每条的归属都对着**本轮新增/修改的那条断言**写。
+   * ================================================================================== */
+  {
+    id: "M647",
+    desc: "app.json 删掉记账首页路由 → 点「记账」进不去（目录项点进去就是「页面不存在」）",
+    file: "miniprogram/app.json",
+    // ⚠️ **归属核对**：**第四闸侧**（A1：app.json 的 pages 逐条等于主 PRD §4.1 → 少一条即红）。
+    from: "    \"pages/ledger/index\",\n",
+    to:   ""
+  },
+  {
+    id: "M648",
+    desc: "app.json 删掉待办首页路由 → 点「待办」进不去（目录项点进去就是「页面不存在」）",
+    file: "miniprogram/app.json",
+    // ⚠️ **归属核对**：**第四闸侧**（A1）。
+    from: "    \"pages/todo/index\",\n",
+    to:   ""
+  },
+  {
+    id: "M649",
+    desc: "i18n 不再合并记账命名空间 → 记账全部页面文案渲染成空白（「记账」/「餐饮」/金额等全空）",
+    file: "miniprogram/i18n/index.js",
+    // ⚠️ **归属核对**：**第四闸侧**（i18n 字典覆盖 + 每页 `{{L.xxx}}` 必须在该页命名空间里）。
+    //   ⚠️ **必须一起删掉「待办那行」** → 否则 `DICT.todo = TODO_DATA;` 会被孤零零留下（语法仍合法，不影响判读）。
+    from: "DICT.ledger = LEDGER_DATA;\nDICT.todo = TODO_DATA;",
+    to:   "DICT.todo = TODO_DATA;"
+  },
+  {
+    id: "M650",
+    desc: "i18n 不再合并待办命名空间 → 待办全部页面文案渲染成空白（「今天 / 逾期 / 重复」等全空）",
+    file: "miniprogram/i18n/index.js",
+    // ⚠️ **归属核对**：**第四闸侧**（同 M649）。
+    from: "DICT.ledger = LEDGER_DATA;\nDICT.todo = TODO_DATA;",
+    to:   "DICT.ledger = LEDGER_DATA;"
+  },
+  {
+    id: "M651",
+    desc: "存储层不做 v3 → v4 迁移（不补 `ledgerEntries` 键）→ 老用户升级后第一次记账就炸",
+    file: "miniprogram/utils/storage.js",
+    // ⚠️ **归属核对**：**自检侧**（DoD 119①：v2 库迁移后 `schemaVersion` 必须是 4；
+    //   顺带 DoD 58「根对象恒为 15 键」也会红 → 归属落在 DoD 119 那条）。
+    //   ⚠️ **整块删**（不是只删一行）→ 剩下的 `if (v < 4){…}` 壳子会变成语法错 → 那就是「靠崩溃抓到」，零区分力。
+    from: "  if (v < 4){\n    db.ledgerEntries = Array.isArray(db.ledgerEntries) ? db.ledgerEntries : [];\n    db.schemaVersion = 4;\n  }\n",
+    to:   ""
+  },
+  {
+    id: "M652",
+    desc: "待办改用台账主键存（不再用独立键）→ 待办混进台账：导出备份会带走它、清空全部数据会连带清掉它",
+    file: "miniprogram/utils/todo-store.js",
+    // ⚠️ **归属核对**：**自检侧**（r62 新守卫「待办用独立存储键」：键必须与台账主键不同、
+    //   且不得出现在台账根对象 / 导出产物里）。
+    from: "const TODO_KEY = \"shelf-life-manager-v1_todo\";",
+    to:   "const TODO_KEY = \"shelf-life-manager-v1\";"
+  },
+  {
+    id: "M653",
+    desc: "H5 原型把记账 / 待办当成可进入的工具（不再标「仅小程序端」）→ 点进去是空的 = 用户眼中的故障",
+    file: "prototype/index.html",
+    // ⚠️ **归属核对**：**自检侧**（r62「H5 原型里记账 / 待办不可点、不可设为默认」）。
+    //   ⚠️ **只改这一行**（不改渲染结构）→ 产物仍是合法 JS → **不是靠崩溃抓到**。
+    from: "    const miniOnly = !planned && !TOOL_PAGE[t.id];",
+    to:   "    const miniOnly = false;"
+  },
+  {
+    id: "M654",
+    desc: "工具注册表里「记账」不再是 live 工具 → 记账不可设为默认、冷启动落点失效",
+    file: "miniprogram/utils/core.js",
+    // ⚠️ **归属核对**：**A2 先红**（`miniprogram/utils/core.js` 与 `prototype/core.js` 必须逐字节一致
+    //   → 只改一份 → A2 立刻判红）→ **这条归属给 A2**，不归 r62 的注册表守卫。
+    //   → 诚实记录：r62 的「注册表里两个工具都是 live」那条断言**由 M178 / M185 / M186**（落点三条）间接钉住，
+    //   本条只额外证明「**注册表被改动时副本一致性也立刻断**」。
+    from: "  { id:\"ledger\",    name:\"记账\",       desc:\"随手记一笔，月底知道钱都去哪了\",             status:\"live\", page:\"/pages/ledger/index\", multi:true },",
+    to:   "  { id:\"ledger\",    name:\"记账\",       desc:\"随手记一笔，月底知道钱都去哪了\",             status:\"planned\", page:\"/pages/ledger/index\", multi:true },"
+  },
+  {
+    id: "M655",
+    desc: "待办存储层把「读坏了」当成「没有待办」→ 用户的数据还在设备上，界面却显示「还没有待办」（F-07 异常表：不静默清空）",
+    file: "miniprogram/utils/todo-store.js",
+    // ⚠️ **归属核对**：**L1 单测侧**（`miniprogram/tests/todo-store.test.js`
+    //   「JSON 解析失败 → corrupted（绝不能落到 empty）」那条）。
+    //   ⚠️ 第四闸那条文本守卫**咬不住它**（`READ_CORRUPTED` 常量还在文件里 → 文本匹配照样绿）
+    //   → 所以**必须有这条行为级单测**，否则「损坏被当成空」就是一条活的假绿。
+    from: "    if (broken) return { state: READ_CORRUPTED, tasks: [] };",
+    to:   "    if (broken) return { state: READ_EMPTY, tasks: [] };"
+  },
+  {
+    id: "M656",
+    desc: "待办列表页改用宽容版 `load()` 读盘 → 「读不出来」被吞成空数组 → 显示成「还没有待办」（F-07 异常表 / F-08 异常表）",
+    file: "miniprogram/pages/todo/index.js",
+    // ⚠️ **归属核对**：**第四闸侧**（r62 新守卫「列表页不许用宽容版 todoStore.load() 读盘」）。
+    //   ⚠️ 语义要对准：不是「页面永远报错」，而是**读不出来被当成没有**。
+    from: "    todoStore.loadState().then(function(res){\n      const st = res.state;",
+    to:   "    todoStore.load().then(function(res){\n      const st = todoStore.READ_OK;"
+  },
+  {
+    id: "M657",
+    desc: "记账首页的「主库损坏」判据写成恒假 → 读坏了的账目被显示成「还没有账目」（F-01-AC-09：不许显示空态）",
+    file: "miniprogram/pages/ledger/index.js",
+    // ⚠️ **归属核对**：**第四闸侧**（r62 新守卫「dbBroken() 必须读 app.globalData.corrupted」）。
+    //   ⚠️ **锚点只打这一行**：满文件搜 `globalData.corrupted` 会被「重试时写回标志」那行骗过去
+    //   → 守卫必须盯住**函数体**（守卫里就是这么写的）。
+    from: "  return !!(app && app.globalData && app.globalData.corrupted);",
+    to:   "  return false;"
+  },
+  {
+    id: "M658",
+    desc: "待办写路径在「读不出来」时**仍然写盘** → 用户只是删了**一条**待办，结果**其余全被覆盖掉**（静默数据丢失）",
+    file: "miniprogram/utils/todo-store.js",
+    // ⚠️ **归属核对**：**L1 单测侧**（`miniprogram/tests/todo-store.test.js`
+    //   「存储坏了 → 一条都不许写」那条：断言「改写函数根本不该被调用」+「一次写入都不许发生」）。
+    //   ⚠️ 第四闸那条文本守卫**咬不住它**（`mutate()` 还在、页面也还在用它 → 文本匹配照样绿）
+    //   → **必须有这条行为级单测**，否则「读不出来也照写」就是一条活的假绿。
+    from: "    if (res.state !== READ_OK){",
+    to:   "    if (false){"
   }
 ];
 

@@ -901,7 +901,7 @@ check("导出结构与存储同构（含 threshold/notify/dnd/items/categories�
   for (const k of ["schemaVersion","threshold","notify","dnd","categories","items","weights","weightSettings"]){
     assert(k in saved, "存储根对象缺字段 " + k);
   }
-  assert(saved.schemaVersion === 3, "schemaVersion 应为 3（结构变了必须 bump，否则迁移脚本是死代码）【DoD 27】");
+  assert(saved.schemaVersion === 4, "schemaVersion 应为 4（结构变了必须 bump，否则迁移脚本是死代码）【DoD 27】");
   assert(typeof saved.notify === "boolean" && typeof saved.dnd === "boolean", "开关字段应为布尔");
   // ⚠️ 标题承诺「导出结构与存储同构」→ 必须**真的调导出逻辑**，
   //    否则这条验的是存储结构、不是导出结果（标题在吹牛）。
@@ -1670,11 +1670,11 @@ check("导出产物：顶层键集合恰好等于约定集合，且为紧凑 JSO
   const raw = g.exportPayload();
   const obj = JSON.parse(raw);
   const keys = Object.keys(obj).sort();
-  const want = ["analytics","categories","dnd","exportedAt","items","notify","schemaVersion","threshold","weights","weightSettings"].sort();
+  const want = ["analytics","categories","dnd","exportedAt","items","ledgerEntries","notify","schemaVersion","threshold","weights","weightSettings"].sort();
   assert(JSON.stringify(keys) === JSON.stringify(want), "导出顶层键不符：" + keys.join(","));
   assert(raw.indexOf("\n") < 0, "导出必须是紧凑 JSON（不含换行）");
   assert(!/\n\s{2}/.test(raw), "导出不得含 2 空格缩进");
-  assert(obj.schemaVersion === 3, "导出 schemaVersion 应为 3");
+  assert(obj.schemaVersion === 4, "导出 schemaVersion 应为 4");
 });
 
 check("§7.1 组判据唯一且正确：正整数才算完整的一组，半组才判非法【DoD 22】", () => {
@@ -1728,7 +1728,7 @@ check("v1 → v2 迁移：裸 T → T{阈值}、ack → ackAt、demo 缺省 fals
     ]
   };
   const db = g.migrate(JSON.parse(JSON.stringify(old)));
-  assert(db.schemaVersion === 3, "schemaVersion 应迁移到 3，实际 " + db.schemaVersion);
+  assert(db.schemaVersion === 4, "schemaVersion 应迁移到 4，实际 " + db.schemaVersion);
   assert(db.items[0].alerted === "T7", "裸 T 应迁移为 T{当前阈值}，实际 " + db.items[0].alerted);
   assert(db.items[1].alerted === "3|1", "其余 token 应原样保留，实际 " + db.items[1].alerted);
   assert(db.items[0].ackAt, "旧 ack 非空 → ackAt 应写入");
@@ -1752,7 +1752,7 @@ check("冷启动后老「已知晓」件不计入角标，无 ack 的老件正�
   const backup = sandbox.localStorage.getItem("shelf-life-manager-v1");
   sandbox.localStorage.setItem("shelf-life-manager-v1", JSON.stringify(old));
   g.reload();
-  assert(g.DB.schemaVersion === 3, "冷启动后 schemaVersion 应为 3");
+  assert(g.DB.schemaVersion === 4, "冷启动后 schemaVersion 应为 4");
   assert(g.DB.items.length === 2, "迁移后物品数应为 2");
   assert(g.DB.items[0].ackAt, "老 ack 件应已确认");
   assert(!g.DB.items[1].ackAt, "无 ack 件不应被标记为已确认");
@@ -2277,7 +2277,7 @@ check("示例数据双向门：「移除示例数据」只删示例件【DoD 26�
 
 console.log("\n【冷启动空态】");
 
-check("冷启动（load）首次打开为空态：0 件、3 个默认分类、schemaVersion=3、有 deviceId【DoD 11】【DoD 26】", () => {
+check("冷启动（load）首次打开为空态：0 件、3 个默认分类、schemaVersion=4、有 deviceId【DoD 11】【DoD 26】", () => {
   const backup = sandbox.localStorage.getItem("shelf-life-manager-v1");
   const backupPrefs = sandbox.localStorage.getItem("shelf-life-manager-v1_prefs");
   sandbox.localStorage.removeItem("shelf-life-manager-v1");
@@ -2288,7 +2288,7 @@ check("冷启动（load）首次打开为空态：0 件、3 个默认分类、sc
   const db = g.load();
   assert(db.items.length === 0, "首启应 0 件物品");
   assert(db.categories.length === 3, "应保留 3 个默认分类，实际 " + db.categories.length);
-  assert(db.schemaVersion === 3, "schemaVersion 应为 3");
+  assert(db.schemaVersion === 4, "schemaVersion 应为 4");
   assert(db.deviceId && db.deviceId.indexOf("d-") === 0, "首启应生成本地随机设备内标识");
   g.reload();
   // ⚠️ **首启没有默认工具 → 冷启动落点是工具箱页**（PRD §4.4.2 / DoD 68①）。
@@ -3300,7 +3300,7 @@ check("invalid 件在列表中排在末位（不是被剔除出列表）【DoD 2
   g.DB.items = [];
 });
 
-check("损坏重置：根对象 14 键 + 隐私选择不被静默复位【DoD 58】", () => {
+check("损坏重置：根对象 15 键 + 隐私选择不被静默复位【DoD 58】", () => {
   const LS = "shelf-life-manager-v1";
   const backup = sandbox.localStorage.getItem(LS);
   const backupPrefs = sandbox.localStorage.getItem(LS + "_prefs");
@@ -3314,21 +3314,21 @@ check("损坏重置：根对象 14 键 + 隐私选择不被静默复位【DoD 58
   sandbox.localStorage.setItem(LS, "{坏掉的 JSON");
   const db = g.load();
   const KEYS = ["schemaVersion","threshold","notify","dnd","analytics","continuousMode",
-                "categories","items","deviceId","lastCategory","lastShelfByCat","defaultTool","weights","weightSettings"];
+                "categories","items","deviceId","lastCategory","lastShelfByCat","defaultTool","weights","weightSettings","ledgerEntries"];
   assert(JSON.stringify(Object.keys(db).sort()) === JSON.stringify(KEYS.slice().sort()),
-         "损坏重置后根对象键集合应恰好是 §7.5 的 14 键，实际：" + Object.keys(db).sort().join(","));
+         "损坏重置后根对象键集合应恰好是 §7.5 的 15 键，实际：" + Object.keys(db).sort().join(","));
   // ⚠️ 这是**隐私问题**不是体验问题：analytics 缺键 → undefined → track() 的门 `=== false` 不成立 → 继续上报
   assert(db.analytics === false, "损坏重置后不得把用户「关闭埋点」静默复位为开启（隐私问题）");
   assert(db.continuousMode === false, "损坏重置后不得把连续录入模式静默关掉");
-  // ⚠️ **导出回读路径也必须是 14 键** —— 导出产物比存储多一个 `exportedAt`，
-  //   若读取路径整体搬 parsed，回读后根对象就变成 15 键 → 「恒为 14 键」变成按路径而异的伪不变量。
+  // ⚠️ **导出回读路径也必须是 15 键** —— 导出产物比存储多一个 `exportedAt`，
+  //   若读取路径整体搬 parsed，回读后根对象就变成 16 键 → 「恒为 15 键」变成按路径而异的伪不变量。
   {
     const rawExport = g.exportPayload();
     const prevMain = sandbox.localStorage.getItem(LS);
     sandbox.localStorage.setItem(LS, rawExport);
     const db2 = g.load();
-    assert(Object.keys(db2).length === 14,
-           "导出产物读回后根对象应恰好 14 键，实际 " + Object.keys(db2).length + "：" + Object.keys(db2).sort().join(","));
+    assert(Object.keys(db2).length === 15,
+           "导出产物读回后根对象应恰好 15 键，实际 " + Object.keys(db2).length + "：" + Object.keys(db2).sort().join(","));
     assert(db2.exportedAt === undefined, "导出用的 exportedAt 不得进存储根对象");
     if (prevMain !== null) sandbox.localStorage.setItem(LS, prevMain); else sandbox.localStorage.removeItem(LS);
   }
@@ -3420,7 +3420,8 @@ check("工具箱页：列出全部内置工具；占位工具不可点、不可�
     assert(html.indexOf(t.name) >= 0, "工具箱页缺少工具：" + t.name);
   }
   const planned = g.TOOLS.filter(t => t.status !== "live");
-  assert(planned.length >= 2, "注册表里应至少有两个占位工具（记账 / 倒计时），实际 " + planned.length);
+  // ⚠️ **r62 · 记账与待办已转正**（记账 PRD §9.6 / 待办 PRD F-08）→ 注册表里只剩「倒计时」一个占位工具
+  assert(planned.length >= 1, "注册表里应至少有一个占位工具（倒计时），实际 " + planned.length);
   // ② 占位工具：**没有任何可点入口**，且必须标注「开发中」
   //    ⚠️ 一个点了没反应的按钮 = 用户眼中的故障；完全不显示又违背需求 → 可见 + 标注 + 不可点
   for (const t of planned){
@@ -3430,9 +3431,14 @@ check("工具箱页：列出全部内置工具；占位工具不可点、不可�
   assert((html.match(/开发中/g) || []).length >= planned.length,
          "每个占位工具都必须标注「开发中」，实际 " + (html.match(/开发中/g) || []).length + " 处");
   // ③ **任何路径**都不得把占位工具设为默认（防的是「绕过界面直接调接口」）
+  //    ⚠️ **r62 · 记账已转正** → 占位工具换成「倒计时」（`ledger` 现在是 live 工具）。
   const before = g.DB.defaultTool;
-  g.handleAction("set-default", { dataset:{ tool:"ledger" } });
+  g.handleAction("set-default", { dataset:{ tool:"countdown" } });
   assert(g.DB.defaultTool === before, "占位工具不得被设为默认工具，实际：" + g.DB.defaultTool);
+  // ⚠️ **r62 · 「仅小程序端」的工具在 H5 原型里也不得被设为默认**：
+  //   H5 原型**没有**记账 / 待办的页面 → 设了默认，冷启动会落到工具箱页 = **界面说谎**。
+  g.handleAction("set-default", { dataset:{ tool:"ledger" } });
+  assert(g.DB.defaultTool === before, "H5 原型没有该工具的页面时不得把它设为默认（落点会说谎），实际：" + g.DB.defaultTool);
   g.UI.page = "home";
 });
 
@@ -3470,7 +3476,8 @@ check("未设默认工具：冷启动进工具箱页；脏值按未设默认处�
     g.reload();
     assert(g.UI.page === "tools", "未设默认工具时冷启动应进工具箱页，实际：" + g.UI.page);
     // ② 脏值①：指向**占位工具** → 按未设默认处理
-    g.DB.defaultTool = "ledger"; g.save(g.DB);
+    //    ⚠️ **r62 · 记账已转正** → 脏值样本换成「倒计时」（`ledger` 现在是 live 工具，不再是脏值）。
+    g.DB.defaultTool = "countdown"; g.save(g.DB);
     g.reload();
     assert(g.UI.page === "tools", "defaultTool 指向占位工具时冷启动应进工具箱页，实际：" + g.UI.page);
     assert(g.DB.defaultTool === null, "指向占位工具的脏值应归一化为 null，实际：" + g.DB.defaultTool);
@@ -3883,7 +3890,7 @@ check("导出只能是 JSON：文件名 .json、产物合法且与存储同构�
   assert(!/\.csv$/i.test(anchor.download || ""), "导出不得是 CSV：" + anchor.download);
   const parsed = JSON.parse(g.exportPayload());
   const top = Object.keys(parsed).sort().join(",");
-  assert(top === "analytics,categories,dnd,exportedAt,items,notify,schemaVersion,threshold,weightSettings,weights",
+  assert(top === "analytics,categories,dnd,exportedAt,items,ledgerEntries,notify,schemaVersion,threshold,weightSettings,weights",
          "导出产物顶层键集合不对：" + top);
   g.UI.page = "settings"; g.renderSettings();
   assert(!/CSV/i.test(visibleHTML()), "设置页不得出现 CSV 导出入口");
@@ -8870,7 +8877,7 @@ check("r58 · 共享层 DEFAULTS.weightSettings 的默认形状必须钉死（5 
   assert(ws.onboarded === false, "DEFAULTS.weightSettings.onboarded 默认必须是 false（未设置），实得 " + JSON.stringify(ws.onboarded));
 });
 
-check("r57 · 瘦了么阶段二【DoD 119】（存储层 / 工具边界）：根对象 14 键 / v2→v3 迁移 / 导出 10 键 / 不进 core.TOOLS", () => {
+check("r57 · 瘦了么阶段二【DoD 119】（存储层 / 工具边界）：根对象 15 键 / v2→v3 迁移 / 导出 11 键 / 不进 core.TOOLS", () => {
   const LS = "shelf-life-manager-v1";
   const backup = sandbox.localStorage.getItem(LS);
   const oldDB = g.DB;
@@ -8882,10 +8889,16 @@ check("r57 · 瘦了么阶段二【DoD 119】（存储层 / 工具边界）：�
       categories: [{ id: "c_food", name: "食品", def: true, order: 1 }], items: [],
       lastCategory: null, lastShelfByCat: {} };
     const db = g.migrate(JSON.parse(JSON.stringify(old)));
-    assert(db.schemaVersion === 3, "v2 库迁移后 schemaVersion 必须是 3（不 bump → 迁移脚本是死代码），实得 " + db.schemaVersion);
+    // ⚠️ **r62 · 迁移链现在到 v4**（v2 → v3 加 weights → v4 加 ledgerEntries）→
+    //   断言必须跟到**最新**版本号，否则「迁移跑到一半」也会被判绿。
+    assert(db.schemaVersion === 4, "v2 库迁移后 schemaVersion 必须是 4（不 bump → 迁移脚本是死代码），实得 " + db.schemaVersion);
     assert(Array.isArray(db.weights), "v2 库迁移后必须有 weights 数组（老用户第一次记体重就靠它），实得 " + JSON.stringify(db.weights));
     assert(db.weights.length === 0, "v2 库没有历史体重 → 迁移后 weights 必须是空数组，实得 " + db.weights.length + " 条");
     assert(db.weightSettings && typeof db.weightSettings === "object", "v2 库迁移后必须有 weightSettings 对象");
+    // ⚠️ **r62 · 账目键也要补上**：v2/v3 老库迁移后必须拿到 `ledgerEntries`
+    //   （漏了 → 老用户第一次记账就炸，或白名单合并把它丢掉）。
+    assert(Array.isArray(db.ledgerEntries), "v2 库迁移后必须有 ledgerEntries 数组，实得 " + JSON.stringify(db.ledgerEntries));
+    assert(db.ledgerEntries.length === 0, "v2 库没有历史账目 → 迁移后 ledgerEntries 必须是空数组，实得 " + db.ledgerEntries.length + " 条");
   }
 
   // ② **脏值收敛**：weights 不是数组 → 归一化为 []（脏值不得带进 DB）
@@ -8899,23 +8912,25 @@ check("r57 · 瘦了么阶段二【DoD 119】（存储层 / 工具边界）：�
       "weights 是脏值（非数组）时必须归一化为 []，实得 " + JSON.stringify(db.weights));
   }
 
-  // ③ **根对象恒为 14 键**（含 weights 与 weightSettings）—— 缺键不是「少存了点东西」
+  // ③ **根对象恒为 15 键**（含 weights / weightSettings / ledgerEntries）—— 缺键不是「少存了点东西」
   {
     const db = g.load();
     const keys = Object.keys(db).sort();
     assert(keys.indexOf("weights") >= 0, "存储根对象缺 weights 键（体重记录读回后凭空消失）");
     assert(keys.indexOf("weightSettings") >= 0, "存储根对象缺 weightSettings 键（目标 / 身高 / 单位静默清空 = 用户白设了一次）");
-    assert(keys.length === 14, "存储根对象必须恒为 14 键（§7.5），实得 " + keys.length + " 键：" + keys.join(","));
+    assert(keys.length === 15, "存储根对象必须恒为 15 键（§7.5），实得 " + keys.length + " 键：" + keys.join(","));
   }
 
-  // ④ **导出产物顶层恒为 10 键**，且**必须含 weights 与 weightSettings**
+  // ④ **导出产物顶层恒为 11 键**，且**必须含 weights 与 weightSettings**
   {
     const parsed = JSON.parse(g.exportPayload());
     const keys = Object.keys(parsed).sort();
-    assert(keys.length === 10, "导出产物顶层必须恒为 10 键（§5.7 / §7.3），实得 " + keys.length + " 键：" + keys.join(","));
+    assert(keys.length === 11, "导出产物顶层必须恒为 11 键（§5.7 / §7.3），实得 " + keys.length + " 键：" + keys.join(","));
     assert(keys.indexOf("weights") >= 0, "导出必须带 weights（体重不随备份走 = 静默失败）");
     assert(keys.indexOf("weightSettings") >= 0, "导出必须带 weightSettings（目标 / 身高 / 单位不随备份走 = 静默失败）");
-    assert(parsed.schemaVersion === 3, "导出产物的 schemaVersion 必须是 3（形状变了版本号不能还说谎），实得 " + parsed.schemaVersion);
+    // ⚠️ **r62 · 账目随备份带走**（记账模块 PRD B5.5 / S8）
+    assert(keys.indexOf("ledgerEntries") >= 0, "导出必须带 ledgerEntries（账目不随备份走 = 备份恢复后账目全没了）");
+    assert(parsed.schemaVersion === 4, "导出产物的 schemaVersion 必须是 4（形状变了版本号不能还说谎），实得 " + parsed.schemaVersion);
   }
 
   // ⑤ **瘦了么不进 `core.TOOLS`**（进注册表 = 核心 L1 要连老原型一起动 → 与 A2 冲突；
@@ -8977,6 +8992,108 @@ check("r59 · 瘦了么阶段三【DoD 120】（语音记一次）：语音三�
   assert(coreR59.TRACK_ALLOWED.weight_voice_record.length === 0,
     "weight_voice_record 不允许带字段（瘦了么没有「跳过示例」这个动作 → 不抄保质期管家的 skipped_example），实得 " +
     JSON.stringify(coreR59.TRACK_ALLOWED.weight_voice_record));
+});
+
+/* =====================================================================================
+ * r62 · 记账与待办落地（DoD 121 / 122）
+ * -------------------------------------------------------------------------------------
+ * ⚠️ **为什么这一批断言守在原型侧**：
+ *   ① `core.TOOLS` 是**两端共用**的（`miniprogram/utils/core.js` ≡ `prototype/core.js`）→
+ *      工具注册表与埋点白名单的真相**在原型沙箱里也能实测**（`g.TOOLS` / `g.TRACK_ALLOWED`）。
+ *   ② 「H5 原型里记账 / 待办不可点」是**原型侧的诚实性**（原型没有这两个工具的页面 →
+ *      标「开发中」是说谎，标「仅小程序端」才是实话）→ 只有原型沙箱能验。
+ *   ③ 待办的 L1 与存储层是**小程序端专属** → 那部分断言在**第四闸**（`tools/minicheck.js`）。
+ * ===================================================================================== */
+console.log("\n【r62 · 记账与待办落地：工具注册表 / 原型诚实性 / 账目随备份往返】");
+
+check("r62 · 记账与待办转正：注册表里两个工具都是 live、各有落点、且可设为默认【DoD 121】【DoD 122】", () => {
+  const ids = g.TOOLS.map(function(t){ return t.id; });
+  assert(ids.indexOf("ledger") >= 0, "工具注册表里没有 ledger（记账工具缺失）");
+  assert(ids.indexOf("todo") >= 0, "工具注册表里没有 todo（待办工具缺失）");
+  for (const id of ["ledger", "todo"]){
+    const t = g.findTool(id);
+    assert(t && t.status === "live",
+      id + " 必须标记为已上线（占位工具不可进入 → 转正后还标占位 = 界面说谎）");
+    assert(typeof t.page === "string" && t.page.indexOf("/pages/") === 0,
+      id + " 必须声明冷启动落点 page（默认工具 = 冷启动直达该工具的首页，落点必须知道）");
+    assert(g.resolveDefaultTool(id) === id,
+      id + " 必须能被 resolveDefaultTool 认出来（认不出 = 设了默认每次冷启动都被归一化成 null = 界面说谎）");
+  }
+  // ⚠️ **倒计时仍是占位** → 不得可设为默认（DoD 66③）
+  assert(g.resolveDefaultTool("countdown") === null,
+    "占位工具（倒计时）不得被 resolveDefaultTool 认成有效默认");
+});
+
+check("r62 · H5 原型里记账 / 待办不可点、不可设为默认，且不标「开发中」【DoD 121】【DoD 122】", () => {
+  g.UI.page = "tools";
+  g.renderTools();
+  const html = visibleHTML();
+  assert(html.indexOf("记账") >= 0, "工具箱页缺少「记账」");
+  assert(html.indexOf("待办") >= 0, "工具箱页缺少「待办」");
+  for (const id of ["ledger", "todo"]){
+    assert(html.indexOf('data-act="open-tool" data-tool="' + id + '"') < 0,
+      id + " 在 H5 原型里不得有可点入口（原型没有它的页面 → 点进去是空的 = 用户眼中的故障）");
+    assert(html.indexOf('data-act="set-default" data-tool="' + id + '"') < 0,
+      id + " 在 H5 原型里不得提供「设为默认」（原型没有它的落点 → 冷启动会落到别的工具 = 界面说谎）");
+  }
+  assert(html.indexOf("仅小程序端") >= 0,
+    "H5 原型里记账 / 待办必须标注「仅小程序端」（标「开发中」是说谎：它们已上线）");
+  // ⚠️ **占位工具仍必须标「开发中」**（DoD 66②）—— 顺带确认这条没被上面那套改坏
+  assert(html.indexOf("开发中") >= 0, "占位工具（倒计时）必须标注「开发中」（DoD 66②）");
+});
+
+check("r62 · 账目随现有导出备份一起带走（导出 → 读回 → 账目仍在，且键数恒定）【DoD 121】", () => {
+  const LS = "shelf-life-manager-v1";
+  const backup = sandbox.localStorage.getItem(LS);
+  try{
+    const db = g.load();
+    db.ledgerEntries = [{ id:"e_1", type:"expense", amountFen:3850, categoryId:"food",
+                           date:"2026-10-27", note:"", source:"manual", edited:false,
+                           rawText:"", createdAt:1 }];
+    g.save(db);
+    const raw = g.exportPayload();
+    const parsed = JSON.parse(raw);
+    // ① **导出必须带账目**（漏了 → 备份恢复后账目全没了 = 静默失败）
+    assert(Array.isArray(parsed.ledgerEntries) && parsed.ledgerEntries.length === 1,
+      "导出产物必须带 ledgerEntries（账目不随备份走 = 备份恢复后账目全部消失），实得 " +
+      JSON.stringify(parsed.ledgerEntries));
+    // ② **顶层恒为 11 键**（形状变了版本号不能还说谎）
+    assert(Object.keys(parsed).length === 11,
+      "导出产物顶层必须恒为 11 键，实得 " + Object.keys(parsed).length + "：" + Object.keys(parsed).sort().join(","));
+    assert(parsed.schemaVersion === 4,
+      "导出产物的 schemaVersion 必须是 4（形状变了版本号不能还说谎），实得 " + parsed.schemaVersion);
+    // ③ **导出产物读回后账目仍在**（白名单合并漏了它 → 读回即丢）
+    sandbox.localStorage.setItem(LS, raw);
+    const db2 = g.load();
+    assert(Array.isArray(db2.ledgerEntries) && db2.ledgerEntries.length === 1,
+      "导出产物读回后账目必须在（白名单合并漏了它 → 读回即丢），实得 " + JSON.stringify(db2.ledgerEntries));
+    assert(Object.keys(db2).length === 15,
+      "导出产物读回后根对象必须恒为 15 键，实得 " + Object.keys(db2).length + "：" + Object.keys(db2).sort().join(","));
+  } finally{
+    if (backup !== null) sandbox.localStorage.setItem(LS, backup); else sandbox.localStorage.removeItem(LS);
+    g.reload();
+  }
+});
+
+check("r62 · 待办用**独立存储键**（不进台账 / 不进导出 / 不含密钥与默认工具）【DoD 122】", () => {
+  const store = require(path.join(R27_ROOT, "miniprogram", "utils", "todo-store.js"));
+  const storage = require(path.join(R27_ROOT, "miniprogram", "utils", "storage.js"));
+  const key = String(store.TODO_KEY || "");
+  // ① **必须与台账主键不同**（相同 → 待办混进台账：导出 / 清空全部数据都会连带它）
+  assert(key && key !== storage.LS_KEY,
+    "待办的存储键与台账主键相同（待办会混进台账 → 导出 / 清空全部数据都会连带它），实得 " + key);
+  assert(key.indexOf(storage.LS_KEY) === 0 && key !== storage.LS_KEY,
+    "待办的存储键必须是台账主键的**独立派生键**（约定：台账主键 + 后缀），实得 " + key);
+  // ② **待办数据不得进台账根对象**（台账根对象恒为 15 键，键名已钉死）
+  const db = g.load();
+  assert(Object.keys(db).indexOf("todos") < 0 && Object.keys(db).indexOf("todoTasks") < 0,
+    "台账根对象里出现了待办数据键（待办必须用独立存储键，不进台账），实得键集合：" + Object.keys(db).sort().join(","));
+  // ③ **导出产物里不得有待办**（待办不随台账备份走 —— 那是**另一个工具的数据**）
+  const parsed = JSON.parse(g.exportPayload());
+  assert(Object.keys(parsed).indexOf("todos") < 0 && Object.keys(parsed).indexOf("todoTasks") < 0,
+    "导出产物里出现了待办数据键（待办不进台账备份），实得键集合：" + Object.keys(parsed).sort().join(","));
+  assert(Object.keys(parsed).length === 11,
+    "导出产物顶层必须恒为 11 键（待办不在其中），实得 " + Object.keys(parsed).length);
 });
 
 check("DoD 逐条对账（**运行时登记 + 上界从 PRD 解析**）：每条都已登记，且至少有一条成功断言", () => {  // ⚠️ 此前是对整个文件做「标记字符串」子串扫描 —— 标记留在注释里（变异 M7）、

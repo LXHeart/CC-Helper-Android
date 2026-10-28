@@ -1,0 +1,239 @@
+<!-- P27 记账 · 采集页（**语音 / 识图共用一页** · F-03 / F-04） -->
+<!-- ⚠️ **根容器必须有 `ledger-page`**（与 `app.wxss` 的 `.page` 一起构成页面底板）。 -->
+<view class="page ledger-page">
+
+  <!-- ==================== 语音通道（F-03） ==================== -->
+  <block wx:if="{{mode === 'voice'}}">
+
+    <!-- ---------- 示例态（**硬前置**：没看过示例到不了录音态） ---------- -->
+    <block wx:if="{{stage === 'example'}}">
+      <view class="card cap-example">
+        <view class="cap-ex-t">{{L.voice.exampleTitle}}</view>
+        <view class="cap-ex-d">{{L.voice.exampleHint}}</view>
+        <view class="cap-ex-s">{{L.voice.example1}}</view>
+        <view class="cap-ex-s">{{L.voice.example2}}</view>
+        <view class="cap-ex-s">{{L.voice.example3}}</view>
+        <view class="cap-ex-p">{{L.voice.point1}}</view>
+        <view class="cap-ex-p">{{L.voice.point2}}</view>
+        <view class="cap-ex-p">{{L.voice.point3}}</view>
+        <view class="cap-ex-hint">{{L.voice.privacyHint}}</view>
+      </view>
+
+      <!-- ⚠️ **未配密钥 = 通道不启动**：说清楚，**不申请麦克风、不发请求** -->
+      <view class="card cap-needkey" wx:if="{{!hasKey}}">
+        <view class="cap-nk-t">{{L.voice.needKeyTitle}}</view>
+        <view class="cap-nk-d">{{L.voice.needKeyHint}}</view>
+        <button class="btn-ghost cap-nk-btn" bindtap="onGoSetting">{{L.voice.goSetting}}</button>
+      </view>
+
+      <button class="btn-primary cap-main-btn" bindtap="onStart">{{L.voice.start}}</button>
+      <view class="cap-cancel" bindtap="onCancel">{{L.voice.cancel}}</view>
+    </block>
+
+    <!-- ---------- 录音态（**满 30 秒自动停止**） ---------- -->
+    <block wx:elif="{{stage === 'recording'}}">
+      <view class="cap-rec">
+        <view class="cap-rec-title">{{L.voice.recordingTitle}}</view>
+        <view class="cap-rec-timer">{{timerText}}</view>
+        <view class="cap-mic"><view class="cap-mic-in"></view></view>
+        <view class="cap-rec-hint">{{L.voice.recordingHint}}</view>
+      </view>
+      <button class="btn-primary cap-main-btn" bindtap="onStopRecord">{{L.voice.stop}}</button>
+      <!-- ⚠️ **录音中取消 = 停止录音 + 不提交任何数据** -->
+      <view class="cap-cancel" bindtap="onCancel">{{L.voice.cancel}}</view>
+    </block>
+
+    <!-- ---------- 抽取态 ---------- -->
+    <block wx:elif="{{stage === 'extracting'}}">
+      <view class="cap-ext">
+        <view class="cap-mic cap-mic-wait"><view class="cap-mic-in"></view></view>
+        <view class="cap-ext-t">{{L.voice.extractingTitle}}</view>
+        <view class="cap-ext-d">{{L.voice.extractingHint}}</view>
+      </view>
+      <view class="cap-cancel" bindtap="onCancel">{{L.voice.cancel}}</view>
+    </block>
+
+    <!-- ---------- 失败态（**不写「识别失败」**） ---------- -->
+    <block wx:elif="{{stage === 'error'}}">
+      <view class="card cap-err">
+        <view class="cap-err-t">{{errTitle}}</view>
+        <view class="cap-err-d">{{errHint}}</view>
+        <button class="btn-primary cap-main-btn" bindtap="onAgain">{{L.voice.again}}</button>
+        <button class="btn-ghost cap-main-btn" bindtap="onManual">{{L.voice.manual}}</button>
+      </view>
+    </block>
+
+    <!-- ---------- 空结果态（**识别成功但没抽到字段** → 不是失败） ---------- -->
+    <block wx:elif="{{stage === 'empty'}}">
+      <view class="card cap-err">
+        <view class="cap-err-t">{{emptyTitle}}</view>
+        <button class="btn-primary cap-main-btn" bindtap="onAgain">{{L.voice.again}}</button>
+        <button class="btn-ghost cap-main-btn" bindtap="onManual">{{L.voice.manual}}</button>
+      </view>
+    </block>
+  </block>
+
+  <!-- ==================== 识图通道（F-04） ==================== -->
+  <block wx:else>
+
+    <!-- ---------- 选图态 ---------- -->
+    <block wx:if="{{stage === 'pick'}}">
+      <view class="card cap-example">
+        <view class="cap-ex-t">{{L.image.pick}}</view>
+        <view class="cap-ex-d">{{L.image.pickHint}}</view>
+      </view>
+
+      <view class="card cap-needkey" wx:if="{{!hasKey}}">
+        <view class="cap-nk-t">{{L.image.needKeyTitle}}</view>
+        <view class="cap-nk-d">{{L.image.needKeyHint}}</view>
+        <button class="btn-ghost cap-nk-btn" bindtap="onGoSetting">{{L.image.goSetting}}</button>
+      </view>
+
+      <button class="btn-primary cap-main-btn" bindtap="onPick">{{L.image.pick}}</button>
+      <view class="cap-cancel" bindtap="onCancel">{{L.image.cancel}}</view>
+    </block>
+
+    <!-- ---------- 抽取态（**带图片预览**） ---------- -->
+    <block wx:elif="{{stage === 'extracting'}}">
+      <view class="cap-ext">
+        <image wx:if="{{imgPath}}" class="cap-thumb" src="{{imgPath}}" mode="aspectFill"></image>
+        <view class="cap-ext-t">{{L.image.extractingTitle}}</view>
+        <view class="cap-ext-d">{{L.image.extractingHint}}</view>
+      </view>
+      <view class="cap-cancel" bindtap="onCancel">{{L.image.cancel}}</view>
+    </block>
+
+    <!-- ---------- 失败态（**HTTP 200 但正文为空也走这里**） ---------- -->
+    <block wx:elif="{{stage === 'error'}}">
+      <view class="card cap-err">
+        <view class="cap-err-t">{{errTitle}}</view>
+        <view class="cap-err-d">{{errHint}}</view>
+        <button class="btn-primary cap-main-btn" bindtap="onAgainImage">{{L.image.again}}</button>
+        <button class="btn-ghost cap-main-btn" bindtap="onManual">{{L.image.manual}}</button>
+      </view>
+    </block>
+
+    <!-- ---------- 空结果态（**不是账单 → 不编造金额**） ---------- -->
+    <block wx:elif="{{stage === 'empty'}}">
+      <view class="card cap-err">
+        <view class="cap-err-t">{{emptyTitle}}</view>
+        <button class="btn-primary cap-main-btn" bindtap="onAgainImage">{{L.image.again}}</button>
+        <button class="btn-ghost cap-main-btn" bindtap="onManual">{{L.image.manual}}</button>
+      </view>
+    </block>
+  </block>
+
+  <!-- ==================== 核对浮层（**两个通道共用** · B4.7） ==================== -->
+  <!-- ⚠️ **必须同时显示「原文 / 图片」与「理解成」字段清单**，且每条可改。 -->
+  <block wx:if="{{stage === 'review'}}">
+    <view class="sheet-mask"></view>
+    <view class="sheet cap-sheet">
+      <view class="cap-sheet-t">{{review.title}}</view>
+      <view class="cap-sheet-d">{{review.hint}}</view>
+
+      <!-- ① 图片缩略（识图通道：用户要能对照原图核对） -->
+      <image wx:if="{{review.imgPath}}" class="cap-thumb" src="{{review.imgPath}}" mode="aspectFill"></image>
+
+      <!-- ② 识别原文（语音通道：只显示原文不够 → 还得有字段清单） -->
+      <view class="cap-heard" wx:if="{{review.heard}}">
+        <view class="cap-heard-l">{{L.voice.heardLabel}}</view>
+        <view class="cap-heard-t">{{review.heard}}</view>
+      </view>
+
+      <!-- ③ 素材类型（识图通道；**只读**） -->
+      <view class="vr-row" wx:if="{{review.kindText}}">
+        <view class="vr-lbl">{{L.image.fieldKind}}</view>
+        <view class="vr-main">
+          <view class="vr-val">{{review.kindText}}</view>
+        </view>
+      </view>
+
+      <!-- ④ 「理解成」结构化字段清单（**每条可改**） -->
+      <view class="vr-row" bindtap="onEditAmount">
+        <view class="vr-lbl">{{L.voice.fieldAmount}}</view>
+        <view class="vr-main">
+          <view class="vr-val">{{review.amountText}}</view>
+          <view class="vr-reason" wx:if="{{review.reasonAmount}}">{{review.reasonAmount}}</view>
+        </view>
+      </view>
+
+      <view class="vr-row" bindtap="onEditType">
+        <view class="vr-lbl">{{L.voice.fieldType}}</view>
+        <view class="vr-main">
+          <view class="vr-val">{{review.typeLabel}}</view>
+        </view>
+      </view>
+
+      <view class="vr-row" bindtap="onEditCategory">
+        <view class="vr-lbl">{{L.voice.fieldCategory}}</view>
+        <view class="vr-main">
+          <view class="vr-val">{{review.categoryName}}</view>
+          <view class="vr-reason" wx:if="{{review.reasonCategory}}">{{review.reasonCategory}}</view>
+        </view>
+      </view>
+
+      <view class="vr-row" bindtap="onEditDate">
+        <view class="vr-lbl">{{L.voice.fieldDate}}</view>
+        <view class="vr-main">
+          <view class="vr-val">{{review.dateText}}</view>
+          <view class="vr-reason" wx:if="{{review.reasonDate}}">{{review.reasonDate}}</view>
+        </view>
+      </view>
+
+      <view class="vr-row" bindtap="onEditNote">
+        <view class="vr-lbl">{{L.voice.fieldNote}}</view>
+        <view class="vr-main">
+          <view class="vr-val">{{review.noteText}}</view>
+          <view class="vr-reason" wx:if="{{review.reasonNote}}">{{review.reasonNote}}</view>
+        </view>
+      </view>
+
+      <!-- 改字段（**就地改，改完立即回显在上面的清单里**） -->
+      <view class="vr-editor" wx:if="{{editing === 'amount'}}">
+        <view class="vr-editor-t">{{review.editTitle}}</view>
+        <input class="vr-input" type="digit" value="{{editValue}}" placeholder="{{L.add.amountPlaceholder}}" bindinput="onAmountInput" />
+      </view>
+
+      <view class="vr-editor" wx:if="{{editing === 'type'}}">
+        <view class="vr-editor-t">{{review.editTitle}}</view>
+        <view class="vr-opts">
+          <view class="vr-opt {{review.typeKey === 'expense' ? 'on' : ''}}" data-key="expense" bindtap="onSetType">{{L.type.expense}}</view>
+          <view class="vr-opt {{review.typeKey === 'income' ? 'on' : ''}}" data-key="income" bindtap="onSetType">{{L.type.income}}</view>
+        </view>
+      </view>
+
+      <view class="vr-editor" wx:if="{{catPickerOpen}}">
+        <view class="vr-editor-t">{{L.add.categoryPickerTitle}}</view>
+        <view class="vr-cats">
+          <view class="vr-cat" wx:for="{{catOptions}}" wx:key="id" data-id="{{item.id}}" bindtap="onPickCategory">{{item.name}}</view>
+        </view>
+      </view>
+
+      <view class="vr-editor" wx:if="{{editing === 'date'}}">
+        <view class="vr-editor-t">{{review.editTitle}}</view>
+        <picker class="vr-pick" mode="date" value="{{pickDate}}" start="{{minDate}}" end="{{today}}" bindchange="onDateChange">
+          <view class="vr-input">{{pickDate}}</view>
+        </picker>
+      </view>
+
+      <view class="vr-editor" wx:if="{{editing === 'note'}}">
+        <view class="vr-editor-t">{{review.editTitle}}</view>
+        <input class="vr-input" value="{{editValue}}" maxlength="50" placeholder="{{L.add.notePlaceholder}}" bindinput="onNoteInput" />
+      </view>
+
+      <view class="vr-done" wx:if="{{editing || catPickerOpen}}" bindtap="onCloseEdit">{{review.editDone}}</view>
+
+      <!-- 底部动作 -->
+      <view class="vr-actions" wx:if="{{mode === 'voice'}}">
+        <view class="vr-link" bindtap="onCancel">{{L.voice.cancel}}</view>
+        <button class="btn-ghost vr-btn" bindtap="onAgain">{{L.voice.again}}</button>
+        <button class="btn-primary vr-btn" bindtap="onConfirm">{{L.voice.confirm}}</button>
+      </view>
+      <view class="vr-actions" wx:else>
+        <view class="vr-link" bindtap="onCancel">{{L.image.cancel}}</view>
+        <button class="btn-ghost vr-btn" bindtap="onAgainImage">{{L.image.again}}</button>
+        <button class="btn-primary vr-btn" bindtap="onConfirm">{{L.image.confirm}}</button>
+      </view>
+    </view>
+  </block>
+</view>

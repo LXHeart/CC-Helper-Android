@@ -149,6 +149,10 @@ function load(){
         // ⚠️ **r55 · 瘦了么体重记录**（模块 PRD B6.1）：体重与台账**同一个存储根对象**
         //   → 白名单合并时**必须显式带出**（漏了 → 用户记的体重在冷启动后**凭空消失**）。
         weights: Array.isArray(parsed.weights) ? parsed.weights : [],
+        // ⚠️ **r62 · 记账（ledger）账目**（记账模块 PRD B5.1~B5.6）：
+        //   账目与台账**同一个存储根对象** → 白名单合并时**必须显式带出**
+        //   （漏了 → 用户记的账在冷启动后**凭空消失** = 静默失败）。
+        ledgerEntries: Array.isArray(parsed.ledgerEntries) ? parsed.ledgerEntries : [],
         // ⚠️ **r55 · 瘦了么的工具设置**（F07-B8：目标/身高/单位随备份导出 → 必须在根对象里）
         //   → 白名单合并时同样**必须显式带出**，且**要归一化**（脏值不得进库）。
         weightSettings: weight.normSettings(parsed.weightSettings),
@@ -184,10 +188,14 @@ function load(){
       categories: core.DEFAULTS.categories.map(function(c){ return Object.assign({}, c); }),
       items: [],
       // ⚠️ **r55 · 瘦了么体重记录**：损坏重置的**新库**也必须带 `weights` 与 `weightSettings`
-      //   → 否则存储根对象键集合**按路径而异**（正常读盘 14 键 / 损坏重置 14 键）→
-      //   §7.5「恒为 14 键」这条不变量就退化成伪不变量（DoD 58）。
+      //   → 否则存储根对象键集合**按路径而异**（正常读盘 15 键 / 损坏重置 15 键）→
+      //   §7.5「恒为 15 键」这条不变量就退化成伪不变量（DoD 58）。
       weights: [],
-      weightSettings: weight.normSettings(null)
+      weightSettings: weight.normSettings(null),
+      // ⚠️ **r62 · 记账账目**：损坏重置的**新库**也必须带 `ledgerEntries` 键
+      //   → 否则存储根对象键集合**按路径而异**（正常读盘 15 键 / 损坏重置 15 键）→
+      //   §7.5「恒为 15 键」这条不变量就退化成伪不变量（DoD 58）。
+      ledgerEntries: []
     };
     return { db: fresh, corrupted: corrupted, raw: raw, rawDefaultTool: null };
   });
@@ -248,6 +256,14 @@ function migrate(db){
     //   必须在**进库前**收敛 → 页面层拿到的永远是合法设置。
     db.weightSettings = weight.normSettings(db.weightSettings);
     db.schemaVersion = 3;
+  }
+  // ⚠️ **r62 · v3 → v4：新增 `ledgerEntries` 顶层数组**（记账模块 PRD B5.1~B5.6 · DoD 21/22）——
+  //   ⚠️ **迁移脚本的触发条件就是版本号变化** → 不 bump `schemaVersion`，这一段就是死代码，
+  //     老用户（v3 库）永远拿不到 `ledgerEntries` 键 → 第一次记账就炸。
+  //   ⚠️ **用 `Array.isArray` 兜底**：脏值（`ledgerEntries` 不是数组）不能被直接带进 DB。
+  if (v < 4){
+    db.ledgerEntries = Array.isArray(db.ledgerEntries) ? db.ledgerEntries : [];
+    db.schemaVersion = 4;
   }
   if (!db.deviceId) db.deviceId = newDeviceId();
   return db;

@@ -1,0 +1,70 @@
+/* P32 待办 · 录入 */
+
+/* ⚠️ **热区纪律**：本页所有可点元素（`.td-input` / `.td-picker` / `.td-clear` /
+   `.td-chip` / `.td-textarea` / `.td-voice` / `.td-cancel` / `.td-save`）
+   **热区都 ≥ 88rpx（= 44px）** —— 声明高度时不得小于 88rpx（第四闸按类名跨页汇总）。
+   ⚠️ **类名一律带 `td-` 前缀**：不加前缀会与别的页面的同名类撞车 → 把别页的老样式一起判红。 */
+
+/* —— 字段块 —— */
+.td-field{ margin-bottom:32rpx; }
+.td-label{ display:flex; align-items:center; margin-bottom:12rpx; }
+.td-label-t{ font-size:28rpx; font-weight:600; color:#3E5148; }
+/* ⚠️ **「来自语音」只在录入页字段标签旁**（列表页不显示来源标记 · F-02-AC-11） */
+.td-from{
+  font-size:22rpx; color:#2F7350; background:#E8F2EC;
+  padding:4rpx 16rpx; border-radius:16rpx; margin-left:16rpx;
+}
+.td-hint{ font-size:22rpx; color:#7C8A83; margin-top:8rpx; }
+
+/* —— 文本输入（**热区 88rpx**） —— */
+.td-input{
+  height:88rpx; line-height:88rpx; padding:0 24rpx;
+  background:#FFFFFF; border:2rpx solid #DCE5E0; border-radius:20rpx;
+  font-size:30rpx; color:#1F2D26;
+}
+
+/* —— 备注（**textarea 也算热区** → 高度同样 ≥88rpx） —— */
+.td-textarea{
+  width:100%; height:200rpx; padding:20rpx 24rpx; box-sizing:border-box;
+  background:#FFFFFF; border:2rpx solid #DCE5E0; border-radius:20rpx;
+  font-size:28rpx; color:#1F2D26;
+}
+
+/* —— 到期日行 —— */
+.td-row{ display:flex; align-items:center; }
+.td-picker{ min-height:88rpx; flex:1; min-width:0; }
+.td-picker-in{
+  min-height:88rpx; line-height:88rpx; padding:0 24rpx; box-sizing:border-box;
+  background:#FFFFFF; border:2rpx solid #DCE5E0; border-radius:20rpx;
+  font-size:30rpx; color:#1F2D26;
+}
+.td-clear{ height:88rpx; line-height:88rpx; padding:0 28rpx; margin-left:16rpx; font-size:26rpx; flex:0 0 auto; }
+
+/* —— 重复档（**四档 + 不重复**） —— */
+.td-chips{ display:flex; flex-wrap:wrap; }
+.td-chip{
+  min-height:88rpx; line-height:88rpx; padding:0 32rpx; margin:0 16rpx 16rpx 0;
+  background:#F4F7F5; border:2rpx solid #DCE5E0; border-radius:999rpx;
+  font-size:26rpx; color:#3E5148;
+}
+.td-chip-on{ background:#E8F3EC; border-color:#3F8265; color:#2E6B4E; font-weight:600; }
+
+/* —— 就地报错（**中性琥珀色**，不用危险红） —— */
+.td-err{
+  min-height:72rpx; line-height:1.5; padding:16rpx 24rpx; margin-bottom:24rpx;
+  background:#FDF2E2; border:2rpx solid #EFDCBE; border-radius:20rpx;
+  font-size:26rpx; color:#96601C;
+}
+
+/* —— 语音入口（**可选通道**；未配密钥置灰） —— */
+.td-voice{ height:88rpx; line-height:88rpx; font-size:28rpx; }
+.td-off{ color:#9AA8A1; border-color:#DCE5E0; }
+
+/* —— 底部动作区（**保存吸底**） —— */
+.td-actions{
+  position:fixed; left:0; right:0; bottom:0; display:flex;
+  padding:16rpx 24rpx calc(16rpx + env(safe-area-inset-bottom));
+  background:#FFFFFF; border-top:2rpx solid #EEF2EF;
+}
+.td-cancel{ height:88rpx; line-height:88rpx; flex:0 0 30%; font-size:28rpx; }
+.td-save{ height:88rpx; line-height:88rpx; flex:1; margin-left:20rpx; font-size:30rpx; }

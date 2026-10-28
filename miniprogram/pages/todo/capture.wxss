@@ -1,0 +1,102 @@
+/* P33 待办 · 语音抽取与核对（F-06） */
+
+/* ⚠️ **热区纪律**：所有可点元素热区 ≥ 88rpx（= 44px），声明高度时不得小于 88rpx。 */
+/* ⚠️ **禁 `gap:`**（§14.4：flex gap 支持度不明 → 改 margin）· **禁 `overflow:auto`**（不造滚动层）。 */
+
+/* —— 示例页 —— */
+.td-example{ padding:32rpx 36rpx; }
+.td-ex-t{ font-size:36rpx; font-weight:700; color:#1F2D26; }
+.td-ex-s{
+  background:#E8F2EC; border-radius:12rpx; padding:24rpx; margin:20rpx 0 0;
+  font-size:30rpx; color:#2F7350; font-weight:600; line-height:1.6;
+}
+.td-ex-f{ font-size:26rpx; color:#3E5148; line-height:1.7; margin-top:16rpx; }
+
+/* —— 未配密钥（**通道不启动**） —— */
+.td-needkey{ margin-top:20rpx; }
+.td-nk-t{ font-size:30rpx; font-weight:600; color:#1F2D26; line-height:1.6; }
+.td-nk-btn{ margin-top:24rpx; }
+
+/* —— 主按钮 —— */
+.td-main-btn{ margin-top:28rpx; }
+
+/* —— 录音态 —— */
+.td-rec{ text-align:center; padding:60rpx 0 20rpx; }
+.td-rec-title{ font-size:32rpx; font-weight:700; color:#1F2D26; }
+.td-rec-timer{ font-size:72rpx; font-weight:700; color:#1F2D26; margin-top:12rpx; }
+
+/* ⚠️ **麦克风动效 = 装饰性动画**（一期不做真实实时波形） */
+.td-mic{
+  width:200rpx; height:200rpx; border-radius:100rpx; margin:40rpx auto 0;
+  background:#E8F2EC; display:flex; align-items:center; justify-content:center;
+  animation:tdMicPulse 1.6s ease-in-out infinite;
+}
+.td-mic-in{ width:96rpx; height:96rpx; border-radius:48rpx; background:#3F8265; }
+.td-mic-wait{ animation-duration:2.2s; }
+@keyframes tdMicPulse{
+  0%{ transform:scale(.92); opacity:.75; }
+  50%{ transform:scale(1.04); opacity:1; }
+  100%{ transform:scale(.92); opacity:.75; }
+}
+
+/* —— 取消（**次文字色 + 下划线**，刻意做弱） —— */
+.td-cancel{
+  margin-top:20rpx; min-height:88rpx; line-height:88rpx; text-align:center;
+  font-size:26rpx; color:#2F7350; text-decoration:underline;
+}
+
+/* —— 识别态 —— */
+.td-ext{ text-align:center; padding:80rpx 0 20rpx; }
+.td-ext-t{ font-size:32rpx; font-weight:700; color:#1F2D26; margin-top:40rpx; }
+.td-ext-d{ font-size:26rpx; color:#5E6E65; margin-top:12rpx; }
+
+/* —— 失败态 / 空结果态 —— */
+.td-err{ text-align:center; padding:48rpx 40rpx; }
+.td-err-t{ font-size:32rpx; font-weight:700; color:#1F2D26; line-height:1.6; }
+
+/* —— 核对浮层 —— */
+.td-mask{ position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,.35); z-index:30; }
+.td-sheet{
+  position:fixed; left:0; right:0; bottom:0; z-index:31;
+  background:#FFFFFF; border-radius:40rpx 40rpx 0 0; padding:32rpx 32rpx 40rpx;
+}
+.td-sheet-t{ font-size:36rpx; font-weight:700; color:#1F2D26; }
+
+/* ⚠️ **兜底说明行**（走了规则兜底才出现） */
+.td-fallback{ font-size:24rpx; color:#96601C; line-height:1.6; margin-top:10rpx; }
+
+/* ⚠️ **识别原文必须展示给用户核对** */
+.td-heard{
+  margin:20rpx 0 8rpx; padding:20rpx 24rpx; background:#F7FAF8; border-radius:12rpx;
+}
+.td-heard-l{ font-size:22rpx; color:#5E6E65; }
+.td-heard-t{ font-size:28rpx; color:#1F2D26; line-height:1.6; margin-top:6rpx; word-break:break-all; }
+
+/* —— 「理解成」清单（**每一行都可点** → 热区 ≥ 88rpx） —— */
+.td-row{
+  display:flex; align-items:center; min-height:88rpx; padding:8rpx 0;
+  border-bottom:2rpx solid #E6ECE8;
+}
+.td-lbl{ width:160rpx; flex-shrink:0; font-size:26rpx; color:#1F2D26; font-weight:600; }
+.td-main{ flex:1; min-width:0; display:flex; flex-direction:column; align-items:flex-end; }
+.td-val{ font-size:28rpx; color:#1F2D26; text-align:right; word-break:break-all; }
+
+/* —— 改字段 —— */
+.td-editor{ margin-top:20rpx; }
+.td-input{
+  height:88rpx; line-height:88rpx; width:100%; margin-top:8rpx;
+  border-bottom:2rpx solid #789686; background:#FFFFFF;
+  font-size:30rpx; color:#1F2D26;
+}
+.td-pick{ min-height:88rpx; display:flex; align-items:center; }
+.td-pick-val{ margin-top:0; border-bottom:2rpx solid #789686; }
+/* ⚠️ **收起编辑器 / 清掉日期**（热区 ≥ 88rpx） */
+.td-done{
+  margin-top:16rpx; min-height:88rpx; line-height:88rpx; text-align:center;
+  font-size:26rpx; color:#2F7350; text-decoration:underline;
+}
+
+/* —— 底部两个按钮 —— */
+.td-actions{ display:flex; margin-top:28rpx; }
+.td-btn{ flex:1; }
+.td-btn:first-child{ margin-right:16rpx; }

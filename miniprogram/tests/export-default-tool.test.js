@@ -13,7 +13,7 @@ const core = require("../utils/core.js");
 
 function baseDB(items){
   return {
-    schemaVersion: 3, threshold: 15, notify: false, dnd: true, analytics: false,
+    schemaVersion: 4, threshold: 15, notify: false, dnd: true, analytics: false,
     continuousMode: false, defaultTool: null,
     categories: [
       { id: "c_cos", name: "化妆品", def: true, order: 1 },
@@ -24,7 +24,9 @@ function baseDB(items){
     // ⚠️ **r55 · 瘦了么体重记录**：与台账**同一个存储根对象**（模块 PRD B6.1）
     weights: [{ id: "w_1", weightG: 67500, unit: "kg", date: "2026-10-25", note: "", source: "manual", edited: false, rawText: "", createdAt: 1 }],
     // ⚠️ **r55 · 瘦了么工具设置**：目标 / 身高 / 单位**必须随导出带走**（F07-B8 → 备份恢复后不得静默清空）
-    weightSettings: { unit: "kg", heightCm: 170, targetWeightG: 65000, targetDate: "2026-12-31", onboarded: true }
+    weightSettings: { unit: "kg", heightCm: 170, targetWeightG: 65000, targetDate: "2026-12-31", onboarded: true },
+    // ⚠️ **r62 · 记账账目**：与台账**同一个存储根对象**（记账 PRD B5.6）→ 随导出一起带走
+    ledgerEntries: [{ id: "e_1", type: "expense", amountFen: 3850, categoryId: "food", date: "2026-10-27", note: "", source: "manual", edited: false, rawText: "", createdAt: 1 }]
   };
 }
 
@@ -45,13 +47,21 @@ const SAMPLE = [
 
 /* ---------------- 导出 / 回导 ---------------- */
 
-test("导出产物顶层恰好 10 键（§5.7 / DoD 43）", () => {
+test("导出产物顶层恰好 11 键（§5.7 / DoD 43 · r62 起含 ledgerEntries）", () => {
   core.setDB(baseDB(SAMPLE));
   const parsed = JSON.parse(core.exportPayload());
   assert.deepEqual(
     Object.keys(parsed).sort(),
-    ["analytics", "categories", "dnd", "exportedAt", "items", "notify", "schemaVersion", "threshold", "weightSettings", "weights"]
+    ["analytics", "categories", "dnd", "exportedAt", "items", "ledgerEntries", "notify", "schemaVersion", "threshold", "weightSettings", "weights"]
   );
+});
+
+test("导出**必须**带 ledgerEntries（否则账目不随备份走 = 备份恢复后账目全没了 · 记账 PRD B5.5）", () => {
+  core.setDB(baseDB(SAMPLE));
+  const parsed = JSON.parse(core.exportPayload());
+  assert.equal("ledgerEntries" in parsed, true, "ledgerEntries 键缺失 → 顶层键变成 10 键");
+  assert.equal(parsed.ledgerEntries.length, 1);
+  assert.equal(parsed.ledgerEntries[0].amountFen, 3850);
 });
 
 test("导出**必须**带 weights（否则备份恢复时体重记录不会被带走 = 静默失败 · 模块 PRD B6.2）", () => {
@@ -153,8 +163,21 @@ test("resolveDefaultTool：不存在的工具 → null（按未设默认）", ()
 });
 
 test("resolveDefaultTool：**占位工具** → null（不能被设为默认）", () => {
-  assert.equal(core.resolveDefaultTool("ledger"), null);
+  // ⚠️ **r62 · 记账与待办已转正** → 占位工具只剩「倒计时」（`ledger` / `todo` 现在是 live 工具）
   assert.equal(core.resolveDefaultTool("countdown"), null);
+});
+
+test("resolveDefaultTool：**已上线的多页工具**（记账 / 待办）→ 原样返回（r62）", () => {
+  // ⚠️ **r62**：这两个工具**要**支持「设为默认 + 冷启动直达自己的首页」
+  //   → 不进注册表 = 设了默认每次冷启动都被归一化成 null = 界面说谎（DoD 121 / 122）
+  assert.equal(core.resolveDefaultTool("ledger"), "ledger");
+  assert.equal(core.resolveDefaultTool("todo"), "todo");
+  // ⚠️ **落点路由必须声明**（默认工具 = 冷启动直达该工具的首页）
+  assert.equal(core.findTool("ledger").page, "/pages/ledger/index");
+  assert.equal(core.findTool("todo").page, "/pages/todo/index");
+  // ⚠️ **多页工具必须标 `multi`** → 工具箱进入它走 `navigateTo`（否则从子页返回时回不到工具箱页）
+  assert.equal(core.findTool("ledger").multi, true);
+  assert.equal(core.findTool("todo").multi, true);
 });
 
 test("resolveDefaultTool：空值 / 未定义 / 脏值 → null", () => {
@@ -164,11 +187,14 @@ test("resolveDefaultTool：空值 / 未定义 / 脏值 → null", () => {
   assert.equal(core.resolveDefaultTool(123), null);
 });
 
-test("findTool：找不到返回 null；工具注册表是**代码内置常量**（3 个工具）", () => {
+test("findTool：找不到返回 null；工具注册表是**代码内置常量**（4 个工具 · r62 起）", () => {
   assert.equal(core.findTool("expiry").id, "expiry");
   assert.equal(core.findTool("nope"), null);
-  assert.equal(core.TOOLS.length, 3);
-  assert.equal(core.TOOLS.filter(function(t){ return t.status === "live"; }).length, 1);
+  // ⚠️ **r62 · 记账与待办转正** → 注册表从 3 个变 4 个（expiry / ledger / todo / countdown）
+  assert.equal(core.TOOLS.length, 4);
+  assert.equal(core.TOOLS.filter(function(t){ return t.status === "live"; }).length, 3);
+  // ⚠️ **占位工具不得有落点路由**（它不可进入 → 没有落点 → 设了默认会落到别的工具 = 界面说谎）
+  assert.equal(core.findTool("countdown").page, undefined);
 });
 
 test("工具注册表**不进导出**（它不是用户数据，§4.4.1）", () => {

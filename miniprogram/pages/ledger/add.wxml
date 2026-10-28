@@ -1,0 +1,103 @@
+<!-- P26 记账 · 记一笔（新增 / 编辑共用一套表单 · F-02） -->
+<view class="page lg-page add-page">
+
+  <!-- 记录已不存在（编辑时那条被删了 · F-02 异常表） -->
+  <view wx:if="{{notFound}}" class="card err-card">
+    <view class="err-t">{{L.add.notFound}}</view>
+    <button class="btn-ghost back-btn" bindtap="goBack">{{L.add.cancel}}</button>
+  </view>
+
+  <block wx:else>
+    <!-- 收支切换（**默认支出** · F-02-AC-01；**切到收入 → 清空分类** · F-02-AC-02） -->
+    <view class="card">
+      <view class="row">
+        <view class="label">{{L.add.typeLabel}}</view>
+        <view class="seg">
+          <view class="seg-item {{form.type === 'expense' ? 'seg-on' : ''}}"
+                data-type="expense" bindtap="onType">{{L.type.expense}}</view>
+          <view class="seg-item {{form.type === 'income' ? 'seg-on' : ''}}"
+                data-type="income" bindtap="onType">{{L.type.income}}</view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 金额区（视觉主体） -->
+    <view class="card value-card">
+      <view class="value-label">{{L.add.amountLabel}}</view>
+      <view class="value-row">
+        <text class="value-yuan">{{L.yuan}}</text>
+        <input class="value-input" type="digit" value="{{form.amount}}"
+               placeholder="{{L.add.amountPlaceholder}}" bindinput="onAmountInput" />
+      </view>
+      <view class="value-hint">{{L.add.amountMaxHint}}</view>
+      <!-- ⚠️ **展示金额一律 2 位小数**（F-02-AC-03） -->
+      <view wx:if="{{amountPreview}}" class="value-preview">{{amountPreview}}</view>
+    </view>
+
+    <!-- 分类（**必填** · F02-B5：未选时保存按钮禁用，不自动落到「其他」） -->
+    <view class="card">
+      <view class="row">
+        <view class="label">{{L.add.categoryLabel}}</view>
+        <view class="cat-pick" bindtap="onOpenCategory">
+          <view class="cat-pick-t">{{form.categoryName || L.add.categoryEmpty}}</view>
+          <view class="cat-arrow"></view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 日期（**禁未来** → 选择器上界就是今天 · F-02-AC-08） -->
+    <view class="card">
+      <view class="row">
+        <view class="label">{{L.add.dateLabel}}</view>
+        <picker class="field-pick" mode="date" value="{{form.date}}" start="{{minDate}}" end="{{today}}" bindchange="onPickDate">
+          <view class="field-val">{{form.date}}</view>
+        </picker>
+      </view>
+      <view class="quick-dates">
+        <view class="qdate" wx:for="{{dateOptions}}" wx:for-item="opt" wx:key="key"
+              data-iso="{{opt.iso}}" bindtap="onQuickDate">{{opt.label}}</view>
+      </view>
+    </view>
+
+    <!-- 备注（≤ 50 字；**超长截断并提示** · F-02-AC-14） -->
+    <view class="card">
+      <view class="row">
+        <view class="label">{{L.add.noteLabel}}</view>
+        <view class="note-toggle" bindtap="onToggleNote">{{noteToggleText}}</view>
+      </view>
+      <view wx:if="{{noteOpen}}" class="note-box">
+        <input class="field-input" value="{{form.note}}" maxlength="-1"
+               placeholder="{{L.add.notePlaceholder}}" bindinput="onNoteInput" />
+        <view class="note-count">{{noteMaxText}}</view>
+      </view>
+    </view>
+
+    <!-- 识别通道入口（**次级**；**编辑态不给** —— 编辑不改来源 · B5.3） -->
+    <view class="quick" wx:if="{{!editing}}">
+      <view class="quick-item {{voiceOff ? 'quick-off' : ''}}" bindtap="onVoice">{{L.add.voiceEntry}}</view>
+      <view class="quick-item {{imageOff ? 'quick-off' : ''}}" bindtap="onImage">{{L.add.imageEntry}}</view>
+    </view>
+    <view wx:if="{{voiceOff && !editing}}" class="quick-note">{{L.add.needKey}}</view>
+
+    <!-- 错误位（**就地报错**，不静默过滤 · B1.4） -->
+    <view wx:if="{{form.err}}" class="err form-err">{{form.err}}</view>
+  </block>
+
+  <!-- ⚠️ **吸底保存区**：任何时候都可见可点（F-02-AC-15） -->
+  <view wx:if="{{!notFound}}" class="save-bar">
+    <button class="btn-primary save-btn {{canSave ? '' : 'disabled'}}" disabled="{{!canSave}}" bindtap="onSave">{{saving ? L.add.saving : L.add.save}}</button>
+  </view>
+
+  <!-- 分类选择器（**单击即选中即关闭** · F-02-AC-09；**只列当前收支类型**） -->
+  <view wx:if="{{categoryOpen}}" class="sheet-mask" bindtap="onCloseCategory"></view>
+  <view wx:if="{{categoryOpen}}" class="sheet">
+    <view class="sheet-t">{{L.add.categoryPickerTitle}}</view>
+    <view class="cat-list">
+      <view class="cat-opt" wx:for="{{categories}}" wx:for-item="cat" wx:key="id"
+            data-id="{{cat.id}}" bindtap="onPickCategory">
+        <view class="cat-opt-n">{{cat.name}}</view>
+      </view>
+    </view>
+    <view class="sheet-cancel" bindtap="onCloseCategory">{{L.add.cancel}}</view>
+  </view>
+</view>

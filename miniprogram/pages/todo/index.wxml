@@ -1,0 +1,94 @@
+<!-- P31 待办 · 列表（今天 / 以后 / 已完成） -->
+<view class="page todo-page">
+
+  <!-- 顶栏：工具名 + 语音快捷入口 -->
+  <view class="topbar">
+    <view class="topbar-l">
+      <view class="topbar-t">{{L.title}}</view>
+      <view class="topbar-s">{{L.subTitle}}</view>
+    </view>
+    <view class="topbar-btn" bindtap="onVoice">{{L.list.voiceEntry}}</view>
+  </view>
+
+  <!-- ⚠️ **加载态 ≠ 空态**：读盘未就绪只显示加载态 -->
+  <view wx:if="{{loading}}" class="loading">{{L.list.loading}}</view>
+
+  <!-- ⚠️ **读盘失败 ≠ 空态**（F-07 异常表 / F-08 异常表）：数据坏了 / 版本不认识 →
+       给「重试 / 清空」两个出口，**绝不显示成「还没有待办」**（那是在说谎） -->
+  <view wx:elif="{{loadError}}" class="card td-err-card">
+    <view class="td-err-t">{{L.list.loadError}}</view>
+    <view class="td-err-h">{{L.list.loadErrorHint}}</view>
+    <button class="btn-primary empty-btn" bindtap="onRetry">{{L.list.retry}}</button>
+    <button class="btn-ghost empty-btn empty-btn2" bindtap="onClearBroken">{{L.list.clearBroken}}</button>
+  </view>
+
+  <!-- 空态（**一条待办都没有** · 不塞示例数据 · F-02-AC-04） -->
+  <view wx:elif="{{empty}}" class="card empty-card">
+    <view class="empty-t">{{L.list.emptyTitle}}</view>
+    <view class="empty-hint">{{L.list.emptyHint}}</view>
+    <button class="btn-primary empty-btn" bindtap="onVoice">{{L.list.emptyVoice}}</button>
+    <button class="btn-ghost empty-btn empty-btn2" bindtap="onAdd">{{L.list.emptyManual}}</button>
+  </view>
+
+  <block wx:else>
+    <!-- ⚠️ **聚合提示条只有一条路径**：N = 0 时**整条不显示**（不留空位 · F-04-AC-03） -->
+    <view wx:if="{{banner}}" class="banner" bindtap="onBanner">
+      <view class="banner-t">{{banner.text}}</view>
+      <view class="banner-go">{{L.list.bannerView}}</view>
+    </view>
+
+    <!-- 「已生成下一条」的一次性提示（重复任务完成时 · F-03-AC-04） -->
+    <view wx:if="{{notice}}" class="notice">{{notice}}</view>
+
+    <!-- 三个 tab -->
+    <view class="tabs">
+      <view class="tab {{tab === 'today' ? 'tab-on' : ''}}" data-key="today" bindtap="onTab">{{L.list.tabToday}}</view>
+      <view class="tab {{tab === 'later' ? 'tab-on' : ''}}" data-key="later" bindtap="onTab">{{L.list.tabLater}}</view>
+      <view class="tab {{tab === 'done' ? 'tab-on' : ''}}" data-key="done" bindtap="onTab">{{L.list.tabDone}}</view>
+    </view>
+
+    <!-- 分段（**数量为 0 的段整段不显示**） -->
+    <view class="sect {{item.flash ? 'sect-flash' : ''}}" wx:for="{{sections}}" wx:key="key">
+      <view class="sect-head">{{item.title}}</view>
+      <view class="tasklist">
+        <view class="task-wrap" wx:for="{{item.items}}" wx:for-item="row" wx:key="id">
+          <view class="task {{row.done ? 'task-done' : ''}}">
+            <!-- 勾选框（**完成是 1 步** · 无确认弹窗） -->
+            <view class="task-tick {{row.done ? 'task-tick-done' : ''}}" data-id="{{row.id}}" catchtap="onToggle">
+              <view wx:if="{{row.done}}" class="task-tick-mark"></view>
+            </view>
+            <!-- 条目主体（**不显示任何来源标记** · F-02-AC-10/AC-11） -->
+            <view class="body" data-id="{{row.id}}" bindtap="onRow">
+              <view class="t">{{row.title}}</view>
+              <view wx:if="{{row.dueText || row.repeatText}}" class="meta">
+                <text wx:if="{{row.dueText}}" class="due {{row.dueCls}}">{{row.dueText}}</text>
+                <text wx:if="{{row.repeatText}}" class="rep">{{row.repeatText}}</text>
+              </view>
+            </view>
+          </view>
+          <!-- 已完成段：点条目展开 → 「取消完成」（F-03-AC-05） -->
+          <view wx:if="{{row.expanded}}" class="row-actions">
+            <button class="btn-ghost act-btn" data-id="{{row.id}}" catchtap="onUncomplete">{{L.list.uncomplete}}</button>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 当前 tab 一条都没有（**不是空态**：空态是「一条待办都没有」） -->
+    <view wx:if="{{sections.length === 0}}" class="empty-seg">{{segEmpty}}</view>
+
+    <!-- 「清除已完成」（**只删已完成** · 未完成条目不受影响） -->
+    <view wx:if="{{tab === 'done' && doneCount > 0}}" class="clear-wrap">
+      <button class="btn-ghost clear-btn" bindtap="onClearDone">{{L.list.clearDone}}</button>
+    </view>
+  </block>
+
+  <!-- 底部「+」（录入入口 · ⚠️ **读盘失败时不给**：那会把坏数据直接覆盖掉） -->
+  <button wx:if="{{!loading && !empty && !loadError}}" class="fab {{undo ? 'fab-up' : ''}}" bindtap="onAdd">+</button>
+
+  <!-- 撤销条（**5 秒** · 完成后可撤销） -->
+  <view wx:if="{{undo}}" class="undo-bar">
+    <view class="undo-t">{{undo.text}}</view>
+    <button class="undo-btn" bindtap="onUndo">{{L.list.undoAction}}</button>
+  </view>
+</view>

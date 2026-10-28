@@ -1,0 +1,105 @@
+<!-- P25 记账 · 首页（账目列表 · F-01） -->
+<view class="page lg-page">
+
+  <!-- ⚠️ **加载态 ≠ 空态**：读盘未就绪只显示加载态；读盘失败是**错误态**（F-01-AC-09） -->
+  <view wx:if="{{loading}}" class="loading">{{L.common.loading}}</view>
+
+  <view wx:elif="{{loadError}}" class="card err-card">
+    <view class="err-t">{{L.home.loadError}}</view>
+    <button class="btn-ghost retry-btn" bindtap="onRetry">{{L.home.retry}}</button>
+  </view>
+
+  <block wx:else>
+    <!-- 顶部栏 -->
+    <view class="topbar">
+      <view class="topbar-l">
+        <view class="topbar-t">{{L.title}}</view>
+        <view class="topbar-s">{{L.subTitle}}</view>
+      </view>
+      <view class="topbar-btn" bindtap="onSettings">{{L.home.settingsEntry}}</view>
+    </view>
+
+    <!-- 三个录入入口（**语音 / 识图未配密钥 → 置灰** · F-01-AC-06） -->
+    <view class="quick">
+      <view class="quick-item" bindtap="onAddManual">
+        <view class="quick-t">{{L.home.addManual}}</view>
+      </view>
+      <view class="quick-item {{voiceOff ? 'quick-off' : ''}}" bindtap="onVoice">
+        <view class="quick-t">{{L.home.addVoice}}</view>
+      </view>
+      <view class="quick-item {{imageOff ? 'quick-off' : ''}}" bindtap="onImage">
+        <view class="quick-t">{{L.home.addImage}}</view>
+      </view>
+    </view>
+    <!-- ⚠️ **置灰时给一句实话**（用户得知道为什么点不动） -->
+    <view wx:if="{{voiceOff}}" class="quick-note">{{L.home.needKey}}</view>
+
+    <!-- 月度汇总卡（**当月没有任何账目时整块不显示** · F-01-AC-02） -->
+    <view wx:if="{{summary}}" class="card sum-card" bindtap="onSummary">
+      <view class="card-head">
+        <view class="card-title">{{L.home.summaryTitle}}</view>
+        <view class="card-more">{{L.home.statsEntry}}</view>
+      </view>
+      <view class="sum-label">{{L.home.expenseLabel}}</view>
+      <view class="big">
+        <text class="big-num">{{L.yuan}}{{summary.expenseText}}</text>
+      </view>
+      <!-- 副行：收入 · 结余 · 笔数（**三样都是当月口径** · F-01-AC-01） -->
+      <view class="sum-sub">
+        <text class="sum-sub-i">{{L.home.incomeLabel}} {{L.yuan}}{{summary.incomeText}}</text>
+        <text class="sum-sub-i">{{L.home.balanceLabel}} {{summary.balanceSign}}{{L.yuan}}{{summary.balanceText}}</text>
+        <text class="sum-sub-i">{{summary.countText}}</text>
+      </view>
+      <!-- ⚠️ **上月对比是中性表述**；上月没数据 → 整行不显示（F01-B1） -->
+      <view wx:if="{{summary.prevText}}" class="sum-prev">{{summary.prevText}}</view>
+    </view>
+
+    <!-- 列表区（**只显示当月**） -->
+    <block wx:if="{{monthEmpty}}">
+      <!-- ⚠️ **「月内无数据」不是空态**（F-01-AC-03b）：有账目，只是这个月没记 -->
+      <view class="card month-empty">
+        <view class="empty-t">{{L.home.monthEmptyTitle}}</view>
+        <view class="empty-hint">{{L.home.monthEmptyHint}}</view>
+      </view>
+    </block>
+
+    <block wx:elif="{{!empty}}">
+      <view class="card list-card">
+        <view class="card-head">
+          <view class="card-title">{{L.home.listTitle}}</view>
+        </view>
+        <view class="grp" wx:for="{{groups}}" wx:for-item="group" wx:key="date">
+          <view class="grp-head">
+            <view class="grp-date">{{group.label}}</view>
+            <view class="grp-sum">{{group.expenseText}}</view>
+            <view class="grp-count">{{group.countText}}</view>
+          </view>
+          <view class="row" wx:for="{{group.items}}" wx:for-item="entry" wx:key="id"
+                data-id="{{entry.id}}" bindtap="onEntry">
+            <view class="row-l">
+              <view class="row-cat">{{entry.catName}}</view>
+              <view class="row-sub">
+                <text wx:if="{{entry.note}}" class="row-note">{{entry.note}}</text>
+                <text wx:if="{{entry.badge}}" class="row-badge">{{entry.badge}}</text>
+                <text wx:if="{{entry.catInvalid}}" class="row-badge row-warn">{{entry.catInvalid}}</text>
+              </view>
+            </view>
+            <view class="row-r {{entry.income ? 'row-income' : ''}}">{{entry.sign}}{{L.yuan}}{{entry.amountText}}</view>
+          </view>
+        </view>
+      </view>
+    </block>
+
+    <!-- 空态（**从不展示示例数据** · F-01-AC-01；**无汇总卡** · F-01-AC-02） -->
+    <view wx:if="{{empty}}" class="card empty-card">
+      <view class="empty-t">{{L.home.emptyTitle}}</view>
+      <view class="empty-hint">{{L.home.emptyHint}}</view>
+    </view>
+
+    <!-- 往月入口（**当月之外还有账目**才给 · F-01-AC-03） -->
+    <view wx:if="{{pastCount}}" class="past-row" bindtap="onToStats">
+      <view class="past-t">{{pastText}}</view>
+      <view class="past-btn">{{L.home.toStats}}</view>
+    </view>
+  </block>
+</view>
