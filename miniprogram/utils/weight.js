@@ -15,10 +15,10 @@
  *   （主文档 B1.x / B2.x / B3.x / B5.x / B6.x 逐条落成函数，注释里标注对应编号）。
  *
  * ⚠️ **本轮钉死的两处口径歧义**（规格自己要求「写死」）：
- *   ① **精度取整 = 截断到 0.1 kg**（不是四舍五入）：
- *      主文档 B1.5 说「按 0.1 kg 取整」，F-02-AC-08 的期望值是 `67.55 → 67.5`
- *      （四舍五入会给 67.6）→ 取**截断**（向下取整到 100 g 的整数倍）。
- *      ⚠️ **只对「输入超过 1 位小数」生效**：无小数输入**不截断**
+ *   ① **精度取整 = 四舍五入到 0.1 kg**（2026-11-03 用户拍板，D-164，取代 r52 的截断口径）：
+ *      主文档 B1.5 说「按 0.1 kg 取整」，F-02-AC-08 的期望值是 `67.55 → 67.6`
+ *      （截断会给 67.5）→ 取**四舍五入**到 100 g 的整数倍（与原型 roundToTenth 一致）。
+ *      ⚠️ **只对「输入超过 1 位小数」生效**：无小数输入**不取整**
  *      （F-02-AC-05：148 磅 → 67132 g，不是 67100 g）。
  *   ② **磅 → 克四舍五入到克**（B1.3）：148 × 453.59237 = 67131.67 → **67132**。
  *      → 换算用**整数化公式**（放大 10 倍再乘整数系数），避免浮点误差在边界上抖。
@@ -172,9 +172,9 @@ function normalizeWeightInput(text, unit){
   let grams = toGrams(p.value, unit);
   if (grams == null) return { ok:false, code:WT_ERR.UNIT };
 
-  // ① 精度取整：**只在输入超过 1 位小数时**发生，截断到 0.1 kg（100 g 的整数倍）。
+  // ① 精度取整：**只在输入超过 1 位小数时**发生，四舍五入到 0.1 kg（100 g 的整数倍；D-164）。
   const rounded = p.decimals > 1;
-  if (rounded) grams = Math.floor(grams / WT_PRECISION_G) * WT_PRECISION_G;
+  if (rounded) grams = Math.round(grams / WT_PRECISION_G) * WT_PRECISION_G;
 
   // ② 区间校验查的是**真正要落库的那个值**（取整之后再查）。
   if (grams < WT_MIN_G || grams > WT_MAX_G) return { ok:false, code:WT_ERR.RANGE };

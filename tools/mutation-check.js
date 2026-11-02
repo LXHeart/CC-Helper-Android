@@ -4858,12 +4858,13 @@ const MUTATIONS = [
   },
   {
     id: "M585",
-    desc: "**精度取整从「截断」改成「四舍五入」** → 67.55 kg 变成 67.6（与 F-02-AC-08 的 67.5 不符）",
+    desc: "**精度取整从「四舍五入」改成「截断」** → 67.55 kg 变成 67.5（与 F-02-AC-08 的 67.6 不符 · D-164）",
     file: "miniprogram/utils/weight.js",
-    // ⚠️ **归属核对**：`weight.test.js`「精度取整：**截断**到 0.1 kg（67.55 → 67.5）」→ 会红
-    // ⚠️ **这条专打 r52 钉死的歧义**：规格只写「取整」，四舍五入与截断都能自圆其说 → 必须有专属变异钉住。
-    from: "if (rounded) grams = Math.floor(grams / WT_PRECISION_G) * WT_PRECISION_G;",
-    to:   "if (rounded) grams = Math.round(grams / WT_PRECISION_G) * WT_PRECISION_G;   // 变异：改成四舍五入"
+    // ⚠️ **归属核对**：`weight.test.js`「精度取整：**四舍五入**到 0.1 kg（67.55 → 67.6）」→ 会红
+    // ⚠️ **这条专打取整口径的歧义**：规格只写「取整」，四舍五入与截断都能自圆其说 → 必须有专属变异钉住
+    //   （r52 曾定截断，2026-11-03 用户拍板改四舍五入，D-164）。
+    from: "if (rounded) grams = Math.round(grams / WT_PRECISION_G) * WT_PRECISION_G;",
+    to:   "if (rounded) grams = Math.floor(grams / WT_PRECISION_G) * WT_PRECISION_G;   // 变异：改成截断"
   },
   {
     id: "M586",

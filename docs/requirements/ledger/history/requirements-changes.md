@@ -6,6 +6,13 @@
 > ⚠️ 本模块**尚未定稿**：文档状态为 **v0.1 草稿**，范围三项由问卷**自动选中的推荐项**起草，
 > **未经用户逐条确认**（见 prd.md §7.2 Q-01 / §9.1）。定稿基线（v1.0）待用户评审后记。
 
+## 2026-11-03 · 状态：LP-02 识图权限拒绝路径实现对齐规格（D-165）
+
+- **状态**：F-04 异常表「用户拒绝相册/相机权限 → 提示 + 去设置；手填仍可用」**规格不变**，实现从「fail 一律静默」改为按失败原因分三类提示（取消静默 / 权限被拒 / 其他失败）。
+- **原因**：用户 2026-11-03 选 (a)「改代码，按失败原因给提示」。
+- **连带**：`miniprogram/utils/ledger.js` 新增 `classifyPickFail` 与三个常量；`pages/ledger/capture.js` 新增 `onPickFail`；`i18n/ledger-data.js` image 段补 4 条文案；`tests/ledger.test.js` 补分类单测；handoff / platform-risks LP-02 / WORKING-CONTEXT 同步。
+- **验证**：L1 单测；真机未验。
+
 ## 2026-11-02 · 文档迁移批 B（迁移整理轮，非需求变更轮）
 
 > 执行席位：fused-mp-req-analyst。依据 `.zcode/doc-migration/迁移方案.md` #24~#28 与 T17 / T18 / T31 / T32 / T33。

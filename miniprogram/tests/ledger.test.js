@@ -601,6 +601,19 @@ test("L1 纪律守卫：`utils/ledger.js` **零中文、零 wx、零 require**�
   assert.equal(/\brequire\s*\(/.test(stripped), false);
 });
 
+test("选图失败分类：取消静默 / 权限被拒给去设置 / 其他失败给原因（F-04 异常表 · LP-02 · D-165）", () => {
+  // 期望值按 F-04 异常表「用户拒绝相册/相机权限 → 提示 + 去设置」与「取消 = 什么都不做」手写
+  assert.equal(ledger.classifyPickFail({ errMsg: "chooseMedia:fail cancel" }), "cancel");
+  assert.equal(ledger.classifyPickFail({ errMsg: "chooseMedia:fail auth deny" }), "denied");
+  assert.equal(ledger.classifyPickFail({ errMsg: "chooseMedia:fail auth denied" }), "denied");
+  assert.equal(ledger.classifyPickFail({ errMsg: "chooseMedia:fail system permission denied" }), "denied");
+  assert.equal(ledger.classifyPickFail({ errMsg: "chooseMedia:fail privacy permission is not authorized" }), "denied");
+  assert.equal(ledger.classifyPickFail({ errMsg: "chooseMedia:fail internal error" }), "other");
+  // 拿不到 errMsg → 按取消处理（不误报）
+  assert.equal(ledger.classifyPickFail(undefined), "cancel");
+  assert.equal(ledger.classifyPickFail({}), "cancel");
+});
+
 test("AI 层纪律守卫：`utils/ledger-ai.js` 的中文**只有抽取提示词**，且**不发网络请求**（契约 §0.2.2）", () => {
   const src = fs.readFileSync(path.join(__dirname, "..", "utils", "ledger-ai.js"), "utf8");
   const stripped = src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, "");

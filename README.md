@@ -47,7 +47,7 @@ CC Helper/
 │   │                        kit.js（**百宝箱 L1 纯逻辑层** · 零中文）/ kit-img.js（**百宝箱图片管线**）/
 │   │                        **ledger.js + ledger-ai.js**（记账 L1 + 抽取）/ **todo.js + todo-ai.js + todo-store.js**（待办 L1 + 抽取 + 独立存储）
 │   ├── i18n/index.js        唯一文案源（t / ns / fmt）+ **ledger-data.js / todo-data.js**
-│   ├── tests/               35 个 L1 单测（Node 内置 node:test · 零依赖 · 572 条断言）
+│   ├── tests/               35 个 L1 单测（Node 内置 node:test · 零依赖 · 573 条断言）
 │   ├── assets/icons/        23 枚真实 PNG 图标
 ├── config/
 │   ├── minimax.example.json # MiniMax 配置**模板**（无密钥 · 进仓库 · 格式契约）
@@ -102,7 +102,7 @@ node tools/selfcheck.js                 # ① 自检：272 项断言（原型 + 
 node tools/minicheck.js                 # ② 第四闸：184 项小程序端结构与合规守卫
 node tools/dod_coverage_check.js        # ③ 对账：DoD ↔ 断言双向，0 阻塞
 node tools/mutation-check.js            # ④ 变异：661 条改坏 → 必须全部变红（耗时数十分钟）
-node --test "miniprogram/tests/*.test.js"   # L1 纯逻辑层单测：572 条（Node 内置 node:test · 零依赖）
+node --test "miniprogram/tests/*.test.js"   # L1 纯逻辑层单测：573 条（Node 内置 node:test · 零依赖）
 node tools/l2-smoke.js                  # L2 页面级冒烟：开发者工具 CLI + miniprogram-automator（18 项）
 node tools/l2-smoke.js --check-only     # 只做环境体检（CLI + AppID）
 node tools/l2-smoke.js --only C5        # 只跑指定检查项（每项都能独立跑）

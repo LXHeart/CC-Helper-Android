@@ -574,8 +574,36 @@ Page({
         if (!f || !f.tempFilePath) return;
         self.recognizeImage(f.tempFilePath);
       },
-      fail: function(){ /* ⚠️ **用户取消 = 什么都不做**：不报错、不弹 toast */ }
+      fail: function(err){ self.onPickFail(err); }
     });
+  },
+
+  /**
+   * 选图失败：**按失败原因给提示**（F-04 异常表 · LP-02 · D-165）。
+   *   - 用户取消 → 什么都不做（不报错、不弹 toast）；
+   *   - 权限被拒 → 说明原因 +「去设置」，另一个出口是「改用手动填」（**手填不受影响**）；
+   *   - 其他失败 → 一句可读原因，提示重试。
+   * ⚠️ `wx.openSetting` 需由用户点击触发：放在弹窗「去设置」的确认回调里（真机行为待 L3 验 · LP-02）。
+   */
+  onPickFail(err){
+    const self = this;
+    const L = i18n.ns("ledger");
+    const kind = ledger.classifyPickFail(err);
+    if (kind === ledger.LEDGER_PICK_FAIL_CANCEL) return;
+    if (kind === ledger.LEDGER_PICK_FAIL_DENIED){
+      wx.showModal({
+        title: L.image.permissionDenied,
+        content: L.image.permissionGuide,
+        confirmText: L.image.goSetting,
+        cancelText: L.image.manual,
+        success: function(res){
+          if (res.confirm) wx.openSetting({});
+          else if (res.cancel) self.onManual();
+        }
+      });
+      return;
+    }
+    wx.showToast({ title: L.image.pickFailed, icon: "none", duration: 2000 });
   },
 
   /**

@@ -89,12 +89,15 @@ test("录入归一化：磅按 B1.3 四舍五入到克（F-02-AC-05 = 67132）",
   assert.equal(r.rounded, false);               // 无小数输入 → **不触发**取整
 });
 
-test("精度取整：**截断**到 0.1 kg（F-02-AC-08：67.55 → 67.5，不是四舍五入的 67.6）", () => {
+test("精度取整：**四舍五入**到 0.1 kg（F-02-AC-08：67.55 → 67.6，不是截断的 67.5 · D-164）", () => {
   const r = weight.normalizeWeightInput("67.55", "kg");
   assert.equal(r.ok, true);
-  assert.equal(r.grams, 67500);
-  assert.equal(r.value, 67.5);
+  assert.equal(r.grams, 67600);
+  assert.equal(r.value, 67.6);
   assert.equal(r.rounded, true);                // 页面据此提示「已取整」，不静默改写
+  const down = weight.normalizeWeightInput("67.54", "kg");
+  assert.equal(down.grams, 67500);              // 不到一半 → 舍
+  assert.equal(down.value, 67.5);
 });
 
 test("区间：10.0 ~ 500.0 kg 含端点，越界拒绝（B1.4 / F-02-AC-06 / AC-07）", () => {

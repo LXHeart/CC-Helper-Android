@@ -78,7 +78,7 @@
 | D-027 | 工具箱导航层级与默认工具规则（ADR-001） | project | ADR 映射表 |
 | D-076 | 扩品终局收口：13 项不做，重开须用户点名 | kit/全项目 | 台账 D-076；kit/prd §2.2（批 B T16 已登记） |
 | D-077 | 记账/待办重开并已落地（「继续把记账和待办做完」） | ledger/todo | 台账 D-077 |
-| D-129 | weight 取整=截断（67.55→67.5）；原型/断言侧旧口径**待拍板** | weight F-02 | 台账 D-129；本文件未决表 MIG-Q3 |
+| D-164 | weight 取整=**四舍五入**（67.55→67.6），用户 2026-11-03 拍板，取代 D-129 截断；代码/单测/变异/原型/断言五处一致 | weight F-02 | 台账 D-164 |
 
 ## 当前未决与依赖
 
@@ -93,14 +93,14 @@
 | TODO-Q04 | 工具箱排序规格-实现不一致：F-08「待办排第 2」vs `core.js:59-62` 实测 保质期管家→记账→待办→倒计时（D-121 补证） | 用户/主理人拍板以哪侧为准 | todo F-08、project/prd 工具箱顺序；不阻塞 | 拍板（台账 D-121 ⚠️ 待复核） |
 | B-001 | 「先别提醒→到期自动归档」产品决策（现按现状验收 D-141） | 用户产品决策 | expiry 提醒链路；不阻塞 | 用户拍板 |
 | Q-A23 | B2 模块头部条（navigationStyle:"custom" 自绘 56px）：**规格未落地、现状冲突，待用户拍板**（批 C 平台席实测 6 页 index.json 均无、app.json 全局 #f5f0e8；`project/platform-risks.md:157-160` H7；D-070/D-148） | 用户在「维持现状/按 B2 实施」间拍板 | project 视觉（含各模块头部观感）；不阻塞 | 用户拍板；拍板前「每模块一个头部色」不得当已实现事实引用 |
-| MIG-Q3 | 瘦了么取整口径：原型 roundToTenth+unit-assert（现状四舍五入，53 条全绿不覆盖 B1.5）与 PRD B1.5 截断（D-129）矛盾——**本迁移不改，待用户拍板**（D-005；专节登记 weight/handoff.md:19） | 用户在「改原型+断言为截断并重算重跑」/「改 PRD 判据」间拍板 | weight 原型/断言侧；不阻塞生产实现（weight.js:177 已是 Math.floor） | 用户拍板（方案推荐前者） |
+| MIG-Q3（已关闭） | 已关闭：用户 2026-11-03 拍板四舍五入（D-164），已落地 | —— | —— | 已关闭 |
 | VIS-01 | **四模块原型未随 r65 暖纸换色**：kit（r51 绿系）/ ledger（r62 绿）/ todo（v1.1 绿）/ weight（r52 冷绿）四原型 `:root` 均旧绿系，实现端已全暖纸字面量——批 B 四位设计席分别实测登记（conversations :160/:205-206/:233/:251）；weight 另含 `--wt-*` 3 令牌去留与 BMI 条换 `--band-*`、todo 另含 `.num` Outfit 外链 | 用户/主理人拍板是否补绘（迁移方案无此安排） | 四模块原型与全站观感分裂、handoff 走查口径；不阻塞生产 | 拍板（四席建议并案处理） |
 | VIS-02 | 两端不一致 ⏳ 子项（D-154/D-156 生效决定的遗留）：①工具名 小程序 `tools/index.wxss:177` 36rpx 无衬线栈 vs 规格 衬线 17px；②原型 `.fab`/`.btn-primary` 仍 plum 阴影（`prototype/index.html:543/:654`）vs V5 仅暖棕 | 各自改实现或改规格 | project 视觉一致性；不阻塞 | 随视觉走查轮处理（design-tokens §5.5/§2.5） |
 | TERM-01 | 权威关系措辞：PRD §8.1「唯一规格来源」是否改（现口径 design-tokens=设计源、PRD §8.1/§8.2=闸门对账锚，D-154 组同轮登记）；另批 E 前端席登记**约 60 处纯称谓引用**（「体验规范 §x」「视觉定稿 §1.6.1」「调研底账 K-04」等）是否统一改称谓/节号——**勿在批 F 前当作漏改** | 主理人拍板（PRD 归分析师、miniprogram 注释归 §5.3） | 文档措辞一致性；不阻塞 | 拍板后一次性处理 |
 | L3-UX01 | ux-spec §6.3 的 8 条 L3 建议仅 L3-28 入清单（#16/L65-1~3），余 7 条未收录——是否补进清单 | 用户决定（清单归用户执行） | L3 清单覆盖面；不阻塞 | 用户拍板（ux-spec.md:1513） |
 | KIT-Q04 | F-04 拼图切图比例：等分 vs 保持原比例（原悬在 F-04 结论状态，批 B 移入 prd §7.2 Q-04，kit/prd.md:245） | 用户评审时定 | kit F-04；不阻塞已交付实现 | 待评审 |
 | KIT-Q05 | kit 埋点 4 事件去留（kit_open/kit_tool_open/kit_export/kit_fail，prd §6.6；全仓 grep 零命中、台账无「不做」记录） | 用户二选一：补实现 / 定为不做 | kit 埋点；不阻塞 | 用户拍板（handoff「非阻塞遗留」已登记） |
-| LP-02 | ledger 识图权限拒绝路径规格-实现差异：F-04:109 承诺「拒绝→提示+去设置」vs 实现 `capture.js:568-577` fail 一律静默（不区分取消/拒绝）、i18n 仅语音权限文案 | 主理人转分析师裁定：(a) 实现解析 fail.errMsg 区分 cancel/auth deny / (b) F-04 改「拒绝等同取消、静默返回」 | ledger F-04 真机体验；不阻塞 | 裁定后二改一 + 真机回填（platform-risks.md LP-02） |
+| LP-02 | ledger 识图权限拒绝路径：用户 2026-11-03 选 (a)，实现已按失败原因分类提示（D-165） | 真机实测拒绝路径与 wx.openSetting | ledger F-04 | L3 真机 |
 | PRD-DIR01 | expiry/prd.md:329 注释「目录项合计 16 个」与实测 `KIT_ITEMS` 29 分叉（原文保留，无断言锚） | 主理人拍板改注释或保留时点说明 | expiry prd 注释；不阻塞 | 拍板（conversations :405） |
 | ADR-F01 | ADR-003 头部「影响范围 F-01~F-07」与 README/现状梳理「F-01~F-06」F 数口径差异（ledger 实有 6 份 F 文档） | 主理人核对后统一表述（ADR 正文未改） | ADR-003 措辞；不阻塞 | 拍板（conversations :105） |
 | PRJ-HIST01 | project/history/prototype-changes.md 建立后，需求摘要时点附录是否从 requirements-changes.md 移归（#50 剥离物现落 requirements-changes.md「二、」节） | 主理人定（两个 history 文件所有权分属分析师/req-designer） | project history 组织；不阻塞 | 拍板（conversations :403） |

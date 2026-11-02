@@ -649,6 +649,35 @@ function trendMonths(entries, todayISO){
   return out;
 }
 
+/* ==========================================================================
+ * 选图失败分类（F-04 异常表 · LP-02 · D-165）
+ * ========================================================================== */
+
+/** 用户自己取消选图。 */
+const LEDGER_PICK_FAIL_CANCEL = "cancel";
+/** 相册 / 相机权限被拒（含系统级权限关闭）。 */
+const LEDGER_PICK_FAIL_DENIED = "denied";
+/** 其余失败（系统错误、存储不足等）。 */
+const LEDGER_PICK_FAIL_OTHER = "other";
+
+/**
+ * 把 `wx.chooseMedia` 的 fail 回调归成三类，页面按类给不同提示：
+ *   - `cancel` → 什么都不做（用户自己点了取消，不打扰）；
+ *   - `denied` → 提示「需要相册权限」+「去设置」，**手填仍可用**（F-04 异常表）；
+ *   - `other`  → 给一句可读原因，提示重试。
+ * ⚠️ 只看 `errMsg` 关键词；**拿不到 errMsg 时按 cancel 处理**（保持原有的静默行为，不误报）。
+ * ⚠️ 先判 cancel 再判权限：「fail cancel」里没有权限关键词，但反过来的顺序更不易误伤。
+ *
+ * @param {{errMsg?:string}} [err]
+ * @returns {"cancel"|"denied"|"other"}
+ */
+function classifyPickFail(err){
+  const msg = (err && typeof err.errMsg === "string") ? err.errMsg.toLowerCase() : "";
+  if (!msg || /cancel/.test(msg)) return LEDGER_PICK_FAIL_CANCEL;
+  if (/auth|permission|privacy|deny|denied|scope/.test(msg)) return LEDGER_PICK_FAIL_DENIED;
+  return LEDGER_PICK_FAIL_OTHER;
+}
+
 module.exports = {
   // 常量
   LEDGER_TYPE_EXPENSE: LEDGER_TYPE_EXPENSE,
@@ -689,5 +718,10 @@ module.exports = {
   monthSummary: monthSummary,
   categoryShare: categoryShare,
   mergeCategoryShare: mergeCategoryShare,
-  trendMonths: trendMonths
+  trendMonths: trendMonths,
+  // 选图失败分类（LP-02）
+  LEDGER_PICK_FAIL_CANCEL: LEDGER_PICK_FAIL_CANCEL,
+  LEDGER_PICK_FAIL_DENIED: LEDGER_PICK_FAIL_DENIED,
+  LEDGER_PICK_FAIL_OTHER: LEDGER_PICK_FAIL_OTHER,
+  classifyPickFail: classifyPickFail
 };
