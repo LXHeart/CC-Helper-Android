@@ -6,34 +6,34 @@
 /* —— 顶部栏 —— */
 .topbar{ display:flex; align-items:center; justify-content:space-between; margin-bottom:20rpx; }
 .topbar-l{ flex:1; min-width:0; }
-.topbar-t{ font-size:40rpx; font-weight:700; color:#1F2D26; }
-.topbar-s{ font-size:24rpx; color:#5E6E65; margin-top:4rpx; }
+.topbar-t{ font-size:40rpx; font-weight:700; color:#29251f; }
+.topbar-s{ font-size:24rpx; color:#6a635a; margin-top:4rpx; }
 .topbar-btn{
-  height:88rpx; line-height:88rpx; padding:0 28rpx; margin-left:24rpx;
-  border:2rpx solid #7D9B8B; border-radius:999rpx; background:#FFFFFF;
-  color:#2F7350; font-size:28rpx; flex:0 0 auto;
+  height:44px; line-height:44px; padding:0 28rpx; margin-left:24rpx;
+  border:2rpx solid #917d6d; border-radius:999rpx; background:#fffdfa;
+  color:#3d2537; font-size:28rpx; flex:0 0 auto;
 }
 
 /* —— 卡片通用头 —— */
 .card-head{ display:flex; align-items:center; justify-content:space-between; }
-.card-title{ font-size:30rpx; font-weight:600; color:#3E5148; }
+.card-title{ font-size:30rpx; font-weight:600; color:#4a443c; }
 .card-tag{
-  font-size:24rpx; color:#4E5F57; background:#EFF3F0;
+  font-size:24rpx; color:#6b6157; background:#efe9e0;
   padding:6rpx 20rpx; border-radius:999rpx;
 }
 .card-more{
-  min-height:88rpx; line-height:88rpx; padding:0 8rpx;
-  color:#2F7350; font-size:26rpx; flex:0 0 auto;
+  min-height:44px; line-height:44px; padding:0 8rpx;
+  color:#3d2537; font-size:26rpx; flex:0 0 auto;
 }
 
 /* —— 今日 / 上次 卡片 —— */
 .main-card{ padding:36rpx; }
 .big{ display:flex; align-items:baseline; margin-top:12rpx; }
-.big-num{ font-size:96rpx; font-weight:700; line-height:1.1; color:#1F2D26; }
-.big-unit{ font-size:32rpx; color:#3E5148; margin-left:12rpx; }
-.card-sub{ font-size:26rpx; color:#5E6E65; margin-top:10rpx; }
+.big-num{ font-size:96rpx; font-weight:700; line-height:1.1; color:#29251f; }
+.big-unit{ font-size:32rpx; color:#4a443c; margin-left:12rpx; }
+.card-sub{ font-size:26rpx; color:#6a635a; margin-top:10rpx; }
 /* ⚠️ 变化量：**只写数值与方向**，不写评价词；颜色也保持中性 */
-.card-delta{ font-size:28rpx; color:#3E5148; margin-top:10rpx; }
+.card-delta{ font-size:28rpx; color:#4a443c; margin-top:10rpx; }
 
 /* —— 主行动 —— */
 .add-btn{ margin-top:28rpx; }
@@ -41,21 +41,21 @@
 /* —— 快捷行 —— */
 .quick{ display:flex; margin-top:20rpx; }
 .quick-item{
-  height:88rpx; line-height:88rpx; flex:1;
+  height:44px; line-height:44px; flex:1; min-width:0;
   display:flex; align-items:center; justify-content:center;
-  background:#FFFFFF; border:2rpx solid #E6ECE8; border-radius:24rpx;
-  color:#1F2D26; font-size:28rpx; margin-right:16rpx;
+  background:#fffdfa; border:2rpx solid #e8dfd1; border-radius:24rpx;
+  color:#29251f; font-size:28rpx; margin-right:16rpx;
 }
 .quick-item:last-child{ margin-right:0; }
 /* ⚠️ **置灰**（F-01-B8）：颜色淡掉，但**热区不变** */
-.quick-off{ color:#8C9A93; border-color:#EEF2EF; background:#FAFCFB; }
+.quick-off{ color:#6a635b; border-color:#ded5c8; background:#faf7f2; }
 .quick-t{ flex:0 0 auto; }
 .quick-tag{
-  font-size:22rpx; color:#5E6E65; background:#EFF3F0;
+  font-size:22rpx; color:#6a635a; background:#efe9e0;
   padding:2rpx 14rpx; border-radius:999rpx; margin-left:12rpx;
 }
 .quick-arrow{
-  width:14rpx; height:14rpx; border-right:3rpx solid #2F7350; border-bottom:3rpx solid #2F7350;
+  width:14rpx; height:14rpx; border-right:3rpx solid #3d2537; border-bottom:3rpx solid #3d2537;
   transform:rotate(-45deg); margin-left:12rpx;
 }
 
@@ -67,62 +67,61 @@
 /* 空态插画位（**纯形状，不放示例数据** · F-01-AC-01） */
 .trend-art{
   width:120rpx; height:80rpx; margin-right:24rpx; flex:0 0 auto;
-  border-bottom:3rpx solid #C6D3CB; position:relative;
+  border-bottom:3rpx solid #cdc2b4; position:relative;
 }
 .trend-art::before{
   content:""; position:absolute; left:12rpx; bottom:0;
   width:0; height:0; border-left:22rpx solid transparent; border-right:22rpx solid transparent;
-  border-bottom:34rpx solid #C6D3CB;
+  border-bottom:34rpx solid #cdc2b4;
 }
 .trend-art::after{
   content:""; position:absolute; right:14rpx; bottom:0;
   width:0; height:0; border-left:22rpx solid transparent; border-right:22rpx solid transparent;
-  border-bottom:52rpx solid #DCE6DF;
+  border-bottom:52rpx solid #cdc2b4;
 }
-.trend-empty-t{ font-size:26rpx; color:#5E6E65; }
+.trend-empty-t{ font-size:26rpx; color:#6a635a; }
 
 /* —— 目标进度 —— */
 .goal-card{ margin-top:20rpx; }
-.goal-line{ font-size:28rpx; color:#3E5148; margin-top:12rpx; }
+.goal-line{ font-size:28rpx; color:#4a443c; margin-top:12rpx; }
 .goal-bar{
-  height:20rpx; border-radius:999rpx; background:#E8F2EC; margin-top:18rpx; overflow:hidden;
+  height:20rpx; border-radius:999rpx; background:#e8dfe5; margin-top:18rpx; overflow:hidden;
 }
 /* ⚠️ 进度条**只有一条**（不画红色溢出段）· F05-B8 */
-.goal-bar-in{ height:20rpx; border-radius:999rpx; background:#3F8265; }
+.goal-bar-in{ height:20rpx; border-radius:999rpx; background:#4d3045; }
 .goal-foot{ display:flex; align-items:center; justify-content:space-between; margin-top:14rpx; }
-.goal-remain{ font-size:26rpx; color:#3E5148; }
-.goal-days{ font-size:24rpx; color:#5E6E65; }
+.goal-remain{ font-size:26rpx; color:#4a443c; }
+.goal-days{ font-size:24rpx; color:#6a635a; }
 
 /* —— 最近记录 —— */
 .recent-card{ margin-top:20rpx; }
 .recent-row{
-  min-height:88rpx; display:flex; align-items:center; justify-content:space-between;
-  border-bottom:2rpx solid #EFF4F0;
+  min-height:44px; display:flex; align-items:center; justify-content:space-between;
+  border-bottom:2rpx solid #ded5c8;
 }
 .recent-row:last-child{ border-bottom:none; }
-.recent-l{ font-size:30rpx; color:#1F2D26; font-weight:600; }
-.recent-r{ font-size:26rpx; color:#5E6E65; }
+.recent-l{ font-size:30rpx; color:#29251f; font-weight:600; }
+.recent-r{ font-size:26rpx; color:#6a635a; }
 
 /* —— 空态 —— */
 .empty-card{ text-align:center; padding:56rpx 40rpx; }
-.empty-t{ font-size:34rpx; color:#1F2D26; font-weight:600; }
-.empty-hint{ font-size:26rpx; color:#5E6E65; margin-top:14rpx; }
+.empty-t{ font-size:34rpx; color:#29251f; font-weight:600; }
+.empty-hint{ font-size:26rpx; color:#6a635a; margin-top:14rpx; }
 .empty-btn{ margin-top:36rpx; }
 
 /* —— 错误态 —— */
 .err-card{ text-align:center; padding:48rpx 40rpx; }
-.err-t{ font-size:30rpx; color:#C0392B; }
 .retry-btn{ margin-top:28rpx; }
 
 /* —— 首启引导 —— */
 .onboard{ margin-bottom:20rpx; }
-.onboard-t{ font-size:30rpx; font-weight:700; color:#1F2D26; margin-bottom:16rpx; }
+.onboard-t{ font-size:30rpx; font-weight:700; color:#29251f; margin-bottom:16rpx; }
 .onboard-li{
-  font-size:26rpx; color:#3E5148; line-height:1.6;
+  font-size:26rpx; color:#4a443c; line-height:1.6;
   padding-left:28rpx; position:relative; margin-bottom:10rpx;
 }
 .onboard-li::before{
   content:""; position:absolute; left:0; top:14rpx;
-  width:12rpx; height:12rpx; border-radius:50%; background:#3F8265;
+  width:12rpx; height:12rpx; border-radius:50%; background:#4d3045;
 }
 .onboard-btn{ margin-top:20rpx; }

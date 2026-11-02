@@ -31,6 +31,12 @@ const CHUNK = 20;
 Page({
   data: {
     loading: true,
+    /**
+     * ⚠️ **r39 · 读盘失败态**（体验规范 §2.5 改法 2 / 判据 D-1 D-4 D-6）：
+     *   读盘失败**必须**显示独立错误态，**不许**落进任何空态分支
+     *   （对用户说「还没有」= 谎报 = 用户以为是自己没记过）。
+     */
+    loadError: false,
     L: {},
     /** 三张统计卡。 */
     stats: [],
@@ -43,6 +49,12 @@ Page({
     /** 总条数 / 是否还有更多。 */
     total: 0,
     hasMore: false,
+    /**
+     * ⚠️ **r70 · 分片提示的文案**（§14.4 · UX-A-10）：
+     *   字典里的 `{n}` **不会被 WXML 替换** → 必须在这里用 `i18n.fmt()` 算好
+     *   → 作为**普通 data 字段**传下去（与 `bellAria` 同一套路）。
+     */
+    moreHint: "",
     /** 空态类型：""（有数据）/ none / deleted / handled / filtered。 */
     emptyKind: "",
     emptyTitle: "",
@@ -50,13 +62,25 @@ Page({
     emptyHint: "",
     /** 铃铛角标（全局口径）。 */
     badge: 0,
+    /** 铃铛的可访问名称（含角标件数 · 无障碍 §3.3.1 #2）。 */
+    bellAria: "",
     /** 「添加到我的小程序」引导条。 */
     showFav: false,
     /** 已归档（已处理）件数 + 展开开关。 */
     handledCount: 0,
     showHandled: false,
     /** 「显示已处理（N）」开关的文案。 */
-    handledToggleText: ""
+    handledToggleText: "",
+    /**
+     * **7 日日历条**（PRD §5.9 F9.2 块④ · 与原型 `weekStripHTML()` 同口径）。
+     * ⚠️ **口径与原型逐字对齐**（原型端 `prototype/index.html` 的 `weekStripHTML()`）：
+     *   - **前后各 3 天 + 今天（共 7 天）**，offset = -3…+3 → **今天在正中间**；
+     *   - 件数 = **`decorate()` 后按 `expiryISO` 分桶的实际件数**
+     *     （⚠️ 含已过期未处理的件；**不剔除 handledAt** —— 原型是全量 `DB.items`）；
+     *   - 状态类：`today` / `past` / `future`；
+     *   - 每列三行：星期几 / 日期数字 / 计数行。
+     */
+    week: []
   },
 
   onLoad(){
@@ -94,17 +118,21 @@ Page({
         unread_count: core.unreadAlerts().length
       });
       this.showScanTips(scan);
-    });
+    }).catch(() => this.setData({ loading: false, loadError: true }));
   },
 
   /**
    * 扫描后的提示（§5.6）：
    * - **终局提示优先**（用户曾「先别提醒」的物品真的过期了 —— 这是产品存在的理由）；
-   * - 其次是新提醒提示（**免打扰时段内不弹**，只静默计入角标）。
+   * - 其次是新提醒提示；**免打扰时段内两者都不弹**，只静默计入角标（§5.5）。
+   *
+   * ⚠️ **统一免打扰调度**（CR-008）：普通提示一直查 `inDND()`；终局提示现在同样查 ——
+   *   扫描层（`scanFinals`）在免打扰期间本就不会返回 finals（且不提前写 `handledAt`），
+   *   这里再查一次是**调度兜底**：任何 toast 出口都走同一个免打扰闸门。
    */
   showScanTips(scan){
     const L = i18n.ns("home");
-    if (scan.finals.length){
+    if (scan.finals.length && !core.inDND()){
       const f0 = scan.finals[0];
       const msg = scan.finals.length > 1
         ? i18n.fmt(i18n.t("toast.finalExpiredMore"), { name: f0.name, n: scan.finals.length - 1 })
@@ -131,6 +159,18 @@ Page({
   },
 
   /** 重算 + 重渲染（§5.1 F1.7：onShow 时重算剩余天数，跨天场景）。 */
+  /** ⚠️ **r39 · 重试**（判据 D-4：读盘失败态必须有可点的「重试」元素）。 */
+  onRetry(){
+    this.setData({ loading: true, loadError: false });
+    const app = getApp();
+    if (!app.globalData.ready){
+      this.setData({ loading: false, loadError: true });
+      return;
+    }
+    app.globalData.ready.then(() => this.render())
+      .catch(() => this.setData({ loading: false, loadError: true }));
+  },
+
   render(){
     const db = core.getDB();
     const L = i18n.ns("home");
@@ -205,6 +245,11 @@ Page({
       emptyDesc: emptyDesc,
       emptyHint: emptyHint,
       badge: badge > 99 ? "99+" : badge,
+      // ⚠️ **无障碍（UX-A-03 · 体验规范 §3.3.1 #2）**：铃铛的 `aria-label` 必须**含角标件数**
+      //   （角标对读屏无效 → 用户不知道有几条待处理）。
+      //   ⚠️ **字典里的 `{n}` 不会被 WXML 替换** → 必须在这里用 `i18n.fmt()` 算好
+      //     → 作为**普通 data 字段**传下去。
+      bellAria: i18n.fmt(L.bellLabel, { n: badge }),
       showFav: storage.getEverAdded() >= 1 && !storage.getFavHintOff(),
       handledCount: handledCount,
       showHandled: this.showHandled,
@@ -213,11 +258,91 @@ Page({
         : i18n.fmt(L.showHandled, { n: handledCount }),
       // ⚠️ **DoD 85③：N=0 时不得出现这行** → 空串（不是 "0 件…"）
       openNote: openBasedCount ? i18n.fmt(L.statNoteOpen, { n: openBasedCount }) : "",
+      // —— 7 日日历条（PRD §5.9 F9.2 块④）——
+      week: this.weekStrip(L),
       total: visible.length,
       hasMore: visible.length > CHUNK
     });
 
     this.appendChunk(true);
+  },
+
+  /**
+   * **7 日日历条**（PRD §5.9 F9.2 块④ · 与原型 `weekStripHTML()` 同口径）。
+   * ============================================================================
+   * **口径必须与原型逐字对齐**（`prototype/index.html` 的 `weekStripHTML()`）：
+   *   ① **前后各 3 天 + 今天（共 7 天）**，offset = -3,-2,-1,0,+1,+2,+3
+   *      → **今天在正中间**（第 4 列）。
+   *      ⚠️ **r66 · 质量审查 P0-2 修复**：此前是「过去 6 天 + 今天」
+   *        （`for (i=6; i>=0; i--)`）→ **未来日期一格都不出现** →
+   *        为 future 写的「实线描边」线索**永远是死代码**，规格与实现永久分叉。
+   *        → 改为前后各 3 天：future 的非颜色线索真正生效。
+   *   ② 件数 = **`decorate()` 后按 `expiryISO` 分桶的实际件数**
+   *      ⚠️ **是 `expiryISO`（`decorate()` 算出的最终到期日），不是原始到期字段**
+   *      ⚠️ **不剔除 `handledAt`** —— 原型是全量 `DB.items`（含已过期未处理的件）；
+   *   ③ 状态类：`today` / `past` / `future`（**今天唯一反白**）。
+   *
+   * **非颜色线索（DoD 38 / UX-A-28）** —— 三重，与原型一致：
+   *   ① **过去** = 虚线描边 + 数字**删除线**；
+   *   ② **未来** = 实线描边（**虚/实是纯形状差异**，不依赖颜色）；
+   *   ③ **计数行的文字**：过去 0 件显示「已过」（不是「—」）、未来 0 件显示「—」。
+   * ⚠️ **虚线 / 删除线对读屏完全无效** → 状态词（「今天」/「已过」/「将至」）**必须进 `aria-label`**。
+   *
+   * ⚠️ **零中文硬编码**：星期几、状态词、计数行写法全部走 i18n（`home` 命名空间）。
+   */
+  weekStrip(L){
+    const t0 = core.today();
+    const items = core.getDB().items.map(core.decorate);
+    const days = [];
+    // ⚠️ **前后各 3 天**（原型同款循环）：offset = -3 … +3，0 = 今天
+    for (let off = -3; off <= 3; off++){
+      const d = core.addDays(t0, off);
+      const iso = core.toISO(d);
+      const isPast = d < t0;
+      const isToday = off === 0;
+      const count = items.filter(function(it){ return it.expiryISO === iso; }).length;
+      // —— 状态词（进 aria-label；也是过去日期的第三条非颜色线索）——
+      const hint = isToday ? L.weekHintToday : (isPast ? L.weekHintPast : L.weekHintFuture);
+      // —— 计数行：**优先显示件数**；没有件数时才用状态词（否则「已过」会占掉件数的位置）——
+      const cnt = count
+        ? i18n.fmt(L.weekCount, { n: count })
+        : (isPast ? L.weekPastEmpty : (isToday ? L.weekTodayEmpty : L.weekFutureEmpty));
+      days.push({
+        iso: iso,
+        day: d.getDate(),
+        wd: L.weekDays[d.getDay()],
+        cnt: cnt,
+        cls: isToday ? "today" : (isPast ? "past" : "future"),
+        isToday: isToday,
+        aria: i18n.fmt(L.weekAria, {
+          m: d.getMonth() + 1,
+          d: d.getDate(),
+          hint: hint,
+          cnt: count ? i18n.fmt(L.weekAriaCount, { n: count }) : L.weekAriaNone
+        })
+      });
+    }
+    return days;
+  },
+
+  /**
+   * 点 7 日条的一格 —— **只有今天可以筛选**（与原型 `pick-weekday` 同口径）。
+   * ⚠️ **过去的日期**：物品已过期 / 已归档 → 筛选它们没有意义；
+   * ⚠️ **未来的日期**：还没到期 → 同理。
+   * → 过去与未来都给 toast（**不静默失败**）。
+   */
+  onTapWeekday(e){
+    const iso = e.currentTarget.dataset.iso;
+    if (!iso) return;
+    const isoToday = core.toISO(core.today());
+    if (iso !== isoToday){
+      wx.showToast({ title: i18n.t("home.weekOnlyToday"), icon: "none", duration: 2000 });
+      return;
+    }
+    // —— 点今天 = 回到「全部」视图（原型：重置 cat/status 筛选）——
+    this.catFilter = "all";
+    this.statusFilter = "all";
+    this.render();
   },
 
   /** 筛选说明文案。 */
@@ -259,9 +384,15 @@ Page({
       };
     }, this);
     this.chunkAt = to;
+    // ⚠️ **r70 · 分片提示（§14.4 · UX-A-10）**：`hasMore` 算出来了**必须渲染出来**
+    //   —— 否则用户以为列表就这么长（翻不到底 = 以为东西丢了）。
+    //   ⚠️ **剩余件数 = 总数 - 已渲染到哪**（`to` 是已渲染的末尾下标）。
+    //   ⚠️ **`{n}` 在这里用 `i18n.fmt()` 算好**（字典里的 `{n}` 不会被 WXML 替换）。
+    const remaining = Math.max(0, this.allItems.length - to);
     this.setData({
       list: reset ? slice : this.data.list.concat(slice),
-      hasMore: to < this.allItems.length
+      hasMore: to < this.allItems.length,
+      moreHint: to < this.allItems.length ? i18n.fmt(L.moreHint, { n: remaining }) : ""
     });
   },
 

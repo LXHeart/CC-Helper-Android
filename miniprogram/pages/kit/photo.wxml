@@ -3,7 +3,10 @@
   <!-- 空态：选图 -->
   <view class="card" wx:if="{{!hasImg}}">
     <view class="empty">
-      <view class="empty-big">📷</view>
+      <!-- ⚠️ **无障碍（UX-A-04 · 体验规范 §3.3.2）**：空态插画是**装饰图**
+           *   → 小程序**不支持 `aria-hidden`** → **躲不掉** → 自己带名称。 -->
+      <image class="empty-big" src="/assets/icons/photo.png" mode="aspectFit"
+             aria-role="img" aria-label="{{L.emptyImgLabel}}" />
       <view class="empty-title">{{L.photo.pickOne}}</view>
       <view class="hint center">{{L.photo.pickHint}}</view>
       <view class="btn-primary" bindtap="onPick">{{L.photo.pickOne}}</view>
@@ -44,7 +47,7 @@
       </view>
       <view class="row">
         <view class="label">{{L.photo.toleranceLabel}}</view>
-        <input class="input" type="number" value="{{tolerance}}" bindinput="onTolerance" />
+        <input class="input" type="number" value="{{tolerance}}" bindinput="onTolerance" focus-class="input-focus" />
         <view class="unit">{{L.photo.toleranceUnit}}</view>
       </view>
       <view class="hint">{{L.photo.toleranceHint}}</view>

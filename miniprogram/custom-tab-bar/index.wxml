@@ -1,19 +1,33 @@
 <!-- 自定义 TabBar：首页 · 中央悬浮「+」· 设置 -->
 <view class="tabbar" wx:if="{{!hidden}}">
-  <view class="slot {{selected === 'home' ? 'on' : ''}}" bindtap="onTapHome" hover-class="slot-hover">
-    <image class="ico {{selected === 'home' ? 'ico-on' : ''}}" src="/assets/icons/home.png" mode="aspectFit" />
-    <text class="lbl {{selected === 'home' ? 'lbl-on' : ''}}">{{L.home}}</text>
+  <!-- ⚠️ **r69 · 首项**（PRD §4.3）：
+   *   标签随 `firstLabel` 切换 —— 总览页把它设成「总览」（首项是总览本身，不是首页）。
+   *   ⚠️ **图标不换**（仍用首页图标）→ 与原型端 `tabbar("overview", {firstLabel:"总览"})` 同款。
+   *   ⚠️ **`onTapFirst` 内部判断**：已在总览页时**不动**（跳回自己会清页面栈）。 -->
+  <!-- ⚠️ **无障碍（UX-A-04 · 体验规范 §3.3.2）**：
+   *   `.slot` 是**有可见文字**的 tab（§3.3.4：文字本身就是名称）→ **不给它加 aria-label**（避免过度标注）
+   *   → 但它里面的 `<image>` 不在任何带 `aria-label` 的祖先内 → **`<image>` 自己带名称**。 -->
+  <view class="slot {{selected === 'home' || selected === 'overview' ? 'on' : ''}}" bindtap="onTapFirst" hover-class="slot-hover">
+    <image class="ico {{selected === 'home' || selected === 'overview' ? 'ico-on' : ''}}" src="/assets/icons/home.png" mode="aspectFit"
+           aria-role="img" aria-label="{{firstLabel || L.home}}" />
+    <text class="lbl {{selected === 'home' || selected === 'overview' ? 'lbl-on' : ''}}">{{firstLabel || L.home}}</text>
   </view>
 
   <!-- 中央悬浮按钮：**不是 tab**，点它 navigateTo 进添加页 -->
   <view class="fab-slot">
-    <view class="fab" bindtap="onTapAdd" hover-class="fab-hover">
+    <!-- ⚠️ **无障碍（UX-A-03 / UX-A-04 · 体验规范 §3.3.1 #24 / §3.3.2）**：
+     *   这个「+」是**纯图标**（只有 `<image>`，没有可见文字）→ 读屏只会读到「图片」。
+     *   → 父级挂 `aria-label`（「添加物品」）→ **子级 `<image>` 不再重复标注**
+     *     （§3.3.2 的规则：`<image>` 的可访问名称由父级可点元素承担）。 -->
+    <view class="fab" bindtap="onTapAdd" hover-class="fab-hover" aria-label="{{L.addLabel}}">
       <image class="fab-ico" src="/assets/icons/plus.png" mode="aspectFit" />
     </view>
   </view>
 
+  <!-- ⚠️ **无障碍（UX-A-04）**：同首项 —— `.slot` 的可见文字已是名称 → `<image>` 自己带名称。 -->
   <view class="slot {{selected === 'settings' ? 'on' : ''}}" bindtap="onTapSettings" hover-class="slot-hover">
-    <image class="ico {{selected === 'settings' ? 'ico-on' : ''}}" src="/assets/icons/sliders.png" mode="aspectFit" />
+    <image class="ico {{selected === 'settings' ? 'ico-on' : ''}}" src="/assets/icons/sliders.png" mode="aspectFit"
+           aria-role="img" aria-label="{{L.settings}}" />
     <text class="lbl {{selected === 'settings' ? 'lbl-on' : ''}}">{{L.settings}}</text>
   </view>
 </view>

@@ -6,9 +6,9 @@
 
   <!-- ⚠️ **读盘失败 ≠ 「0 条」**（F-07 异常表 / F-08 异常表）：
        数据坏了 / 版本不认识 → 错误态 + 重试，**不显示条数、不给导出与清理出口** -->
-  <view wx:elif="{{loadError}}" class="card td-err-card">
-    <view class="td-err-t">{{L.export.loadError}}</view>
-    <view class="td-err-h">{{L.export.loadErrorHint}}</view>
+  <view wx:elif="{{loadError}}" class="card err-card">
+    <view class="err-t">{{L.export.loadError}}</view>
+    <view class="err-h">{{L.export.loadErrorHint}}</view>
     <button class="btn-primary td-btn-full" bindtap="onRetry">{{L.export.retry}}</button>
   </view>
 

@@ -12,7 +12,7 @@
       <view class="row">
         <view class="label">{{L.settings.heightLabel}}</view>
         <view class="row-in">
-          <input class="num-input" type="number" value="{{heightText}}" bindinput="onHeightInput" />
+          <input class="num-input" type="number" value="{{heightText}}" bindinput="onHeightInput" focus-class="input-focus" />
           <view class="unit-txt">{{L.settings.heightUnit}}</view>
         </view>
       </view>
@@ -23,8 +23,11 @@
         <view class="label">{{L.settings.unitLabel}}</view>
       </view>
       <!-- 显示单位分段控件（**单击即切换并落盘**） -->
-      <view class="seg">
-        <view class="seg-i {{item.on ? 'on' : ''}}" wx:for="{{unitOptions}}" wx:key="key" data-key="{{item.key}}" bindtap="onUnit">{{item.label}}</view>
+      <!-- ⚠️ **无障碍（UX-A-18 · 体验规范 §3.3.5 #12）**：这是**可切换控件**
+           *   → 容器 `aria-role="tablist"`、每项 `aria-role="tab"`。
+           *   ⚠️ **不用 `aria-selected`**（小程序不支持）→ 选中态靠**加粗**（`.seg-i.on`）。 -->
+      <view class="seg" aria-role="tablist">
+        <view class="seg-i {{item.on ? 'on' : ''}}" aria-role="tab" wx:for="{{unitOptions}}" wx:key="key" data-key="{{item.key}}" bindtap="onUnit">{{item.label}}</view>
       </view>
       <view class="hint">{{L.settings.unitHint}}</view>
     </view>
@@ -36,7 +39,7 @@
       <view class="row">
         <view class="label">{{L.settings.targetWeightLabel}}</view>
         <view class="row-in">
-          <input class="num-input" type="digit" value="{{targetText}}" bindinput="onTargetInput" />
+          <input class="num-input" type="digit" value="{{targetText}}" bindinput="onTargetInput" focus-class="input-focus" />
         </view>
       </view>
       <view class="row">

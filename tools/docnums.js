@@ -2,9 +2,10 @@
  * 「文档里的实测规模数字 ↔ 实测」的**唯一登记表 + 口径执行器**（r31 新增）。
  * ============================================================================
  * ⚠️ **为什么要有这个模块**（r29 审计出的已知缺口，本轮兑现）：
- *   `tools/selfcheck.js` 的 **DoD 91** 只守 `docs/现状梳理.md` §3.3 那张
- *   「| 指标 | 实测值 | 口径 |」**基线表**（11 行）+ §16.2 归属。
- *   → **散文里的数字无人守**（README 的目录树注释 / 命令说明 / 术语表 / 现状梳理 §3.1-§3.2）：
+ *   `tools/selfcheck.js` 的 **DoD 91** 只守 `docs/requirements/handoff.md` §3.3 那张
+ *   「| 指标 | 实测值 | 口径 |」**基线表**（2026-11-02 迁移：原 `docs/现状梳理.md`；
+ *   11 行 → 快照行拆 expiry / 开发档案两行，共 12 行）+ §16.2 归属。
+ *   → **散文里的数字无人守**（README 的目录树注释 / 命令说明 / 术语表 / handoff §3.1-§3.2）：
  *     实测（r29）同一份 README 里漂了 9 处；实测（r30）又手工回填了十几处 —— **全靠人工，下一轮还会漂**。
  *   → 本模块把这些「会随代码变化的规模数字」**逐个登记**，每条都带一个**可执行的实测口径**。
  *
@@ -56,7 +57,12 @@ const _cache = {};
 function runNode(script, args, env){
   try{
     const out = execFileSync(process.execPath, [path.join(ROOT, "tools", script)].concat(args || []),
-      { cwd: ROOT, encoding: "utf8", timeout: 120000, maxBuffer: 64 * 1024 * 1024,
+      // ⚠️ **timeout 必须 ≥ 第四闸的实测耗时**（r70 实测）——
+      //   `tools/minicheck.js` 实测要 **214 秒**（本机 IO 慢）→ 原来的 **120 秒**必然超时
+      //   → `countMinicheckSubprocess()` **永远返回 null** → 文档里那 4 个「第四闸断言数 / 自检断言数」
+      //   **永远无法自动同步**（`sync_docnums` 会一直报「口径不可用」→ 数字只能手工回填 → 迟早漂）。
+      //   → timeout 提到 **600 秒**（给慢机器留足余量；超时是失败，不该把「慢」当成「没有」）。
+      { cwd: ROOT, encoding: "utf8", timeout: 600000, maxBuffer: 64 * 1024 * 1024,
         env: Object.assign({}, process.env, env || {}) });
     return { out: out, ok: true };
   }catch(e){
@@ -118,8 +124,29 @@ const MEASURES = {
    * ⚠️ **数「✓ + ✗」而不是只数「✓」** —— 只数通过数的话，**别的断言一红，这个数就跟着变小**
    *   → 守卫会把「别处红了」误报成「文档数字对不上」，还会**抢占**那条变异的归属。
    *   总数与通过数在「全绿时」相等，所以历史标定值（r24 = 213）不受影响。
+   *
+   * 🔴 **r71 · 性能优化：允许调用方传入「已经跑出来的实测值」**
+   *   起因（实测）：第四闸的 DoD 103 断言本身要 **55 秒**（占第四闸 87 秒里的 63%），
+   *   因为 `countSelfcheck()` 要**起一个完整 selfcheck 子进程**去数断言数。
+   *   → 变异闸里每条变异都会因此多花 ~35 秒 → 659 条要多花 ~6.4 小时。
+   *   → 而 `tools/mutation-worker.js` **本来就已经跑过一遍 selfcheck**（闸门判定需要它）
+   *     → 那次的输出里就含断言数 → **不必再跑第二遍**。
+   *
+   * ⚠️ **为什么这不是「缓存」，因此不会造成假绿**：
+   *   - 传进来的是**本次同一次运行、同一个副本目录**里 selfcheck 的**实际输出**里数出来的；
+   *   - 不是「上一次的结果」→ 源码变了、断言变了 → 这个值**当场就会变**；
+   *   - 拿不到（没传 / 传的不是数字）→ **回退到起子进程现场算**（原路径，行为不变）。
+   *   → 语义与原实现**完全一致**，只是省掉一次重复计算。
+   *
+   * ⚠️ **环境变量名要带项目前缀**（避免与别的工具撞名）：`DOCNUMS_SELFCHECK_COUNT`。
    */
   countSelfcheck(){
+    // —— ① 调用方已算好（变异闸场景：同一次运行里已经跑过 selfcheck）——
+    const passed = process.env.DOCNUMS_SELFCHECK_COUNT;
+    if (passed !== undefined && passed !== "" && /^\d+$/.test(passed)){
+      return Number(passed);
+    }
+    // —— ② 现场起子进程（原路径）——
     const r = runNode("selfcheck.js");
     if (!r.out) return null;          // ⚠️ **只看有没有输出** —— 退出码非 0 也算数（详见 runNode 的说明）
     // ⚠️ **口径不可用 vs 数字对不上，必须分清**：
@@ -294,7 +321,8 @@ const MEASURES = {
 
   /** 官方口径台账的**条目数**（同源：`tools/selfcheck.js` 的 `parseOfficialLedger` —— 数 `### OF-xx` / `### U-xx` 小节）。 */
   countLedger(){
-    const p = path.join(ROOT, "docs", "官方口径台账.md");
+    // 2026-11-02 迁移：docs/官方口径台账.md → docs/requirements/expiry/platform-risks.md
+    const p = path.join(ROOT, "docs", "requirements", "expiry", "platform-risks.md");
     if (!fs.existsSync(p)) return null;
     const src = fs.readFileSync(p, "utf8");
     return (src.match(/^###\s+(?:OF|U)-\d+/gm) || []).length;
@@ -302,7 +330,8 @@ const MEASURES = {
 
   /** L3 真机清单的**行数**（同源：DoD 96 那条断言 —— 数清单的数据行）。 */
   countL3Rows(){
-    const p = path.join(ROOT, "docs", "L3真机验收清单.md");
+    // 2026-11-02 迁移：docs/L3真机验收清单.md → docs/testing/L3真机验收清单.md
+    const p = path.join(ROOT, "docs", "testing", "L3真机验收清单.md");
     if (!fs.existsSync(p)) return null;
     const src = fs.readFileSync(p, "utf8");
     const nos = new Set();
@@ -315,7 +344,8 @@ const MEASURES = {
 
   /** PRD 的**章数**（`## N.` 标题个数）。 */
   countChapters(){
-    const p = path.join(ROOT, "docs", "PRD.md");
+    // 2026-11-02 迁移：docs/PRD.md → docs/requirements/expiry/prd.md（16 章骨架保留）
+    const p = path.join(ROOT, "docs", "requirements", "expiry", "prd.md");
     if (!fs.existsSync(p)) return null;
     const src = fs.readFileSync(p, "utf8");
     return (src.match(/^## \d+\./gm) || []).length;
@@ -338,7 +368,8 @@ const MEASURES = {
 
   /** PRD §13 的 **DoD 条数**（同源：DoD 91 的 `countDoD:` 口径 —— 取解析出的**最大编号**）。 */
   countDoD(){
-    const p = path.join(ROOT, "docs", "PRD.md");
+    // 2026-11-02 迁移：docs/PRD.md → docs/requirements/expiry/prd.md（§13 逐字保留，编号不变）
+    const p = path.join(ROOT, "docs", "requirements", "expiry", "prd.md");
     if (!fs.existsSync(p)) return null;
     const txt = fs.readFileSync(p, "utf8");
     const seg = txt.split(/^## 13\./m)[1] ? txt.split(/^## 13\./m)[1].split(/^## 14\./m)[0] : "";
@@ -469,27 +500,27 @@ const REGISTRY = [
     re:/逐一注入 (\d+) 个已知变异/, measure:"countM" },
 
   /* ---------- 术语表 ---------- */
-  { doc:"docs/GLOSSARY.md", label:"core.js 导出集合成员数",
+  { doc:"docs/requirements/GLOSSARY.md", label:"core.js 导出集合成员数",
     re:/\*\*导出集合共 (\d+) 个成员\*\*/, measure:"countCoreExports" },
 
   /* ---------- 现状梳理 §3.2 四闸表 ---------- */
-  { doc:"docs/现状梳理.md", label:"§3.2 自检断言数",
+  { doc:"docs/requirements/handoff.md", label:"§3.2 自检断言数",
     re:/\| \*\*自检\*\* \| `node tools\/selfcheck\.js` \| ✅ \*\*(\d+) \/ \d+\*\*/, measure:"countSelfcheck" },
-  { doc:"docs/现状梳理.md", label:"§3.2 第四闸断言数",
+  { doc:"docs/requirements/handoff.md", label:"§3.2 第四闸断言数",
     re:/\| \*\*第四闸\*\* \| `node tools\/minicheck\.js` \| ✅ \*\*(\d+) \/ \d+\*\*/, measure:"countMinicheck" },
-  { doc:"docs/现状梳理.md", label:"§3.2 变异条数",
+  { doc:"docs/requirements/handoff.md", label:"§3.2 变异条数",
     re:/\| \*\*变异\*\* \| `node tools\/mutation-check\.js` \| ✅ \*\*(\d+) 条全抓/, measure:"countM" },
   // ⚠️ **r34 新增**：§3.2 四闸表的**第二个数字**此前**没人守** ——
   //   登记表的正则只抓第一个（`(\d+) / \d+`），于是第二个数字从 r29 起一路带着旧值
   //   （实测 r33 时写的是「246 / 241」「109 / 101」，而 CHANGELOG 同轮写的是「246 / 246」「109 / 109」）
   //   → **两处说法不一致，且都没人报错**。现在把第二个数字也登记进来。
-  { doc:"docs/现状梳理.md", label:"§3.2 自检断言数（第二个数）",
+  { doc:"docs/requirements/handoff.md", label:"§3.2 自检断言数（第二个数）",
     re:/\| \*\*自检\*\* \| `node tools\/selfcheck\.js` \| ✅ \*\*\d+ \/ (\d+)\*\*/, measure:"countSelfcheck" },
-  { doc:"docs/现状梳理.md", label:"§3.2 第四闸断言数（第二个数）",
+  { doc:"docs/requirements/handoff.md", label:"§3.2 第四闸断言数（第二个数）",
     re:/\| \*\*第四闸\*\* \| `node tools\/minicheck\.js` \| ✅ \*\*\d+ \/ (\d+)\*\*/, measure:"countMinicheck" },
   // ⚠️ **r34 新增**：§3.2 导语里的「README 那张假绿表有 N 行」——
   //   实测 r33 时写「45 行」，真实是 **44** 条数据行（差 1，且无人守）→ 改用登记表的同一口径。
-  { doc:"docs/现状梳理.md", label:"§3.2 导语「专治假绿的断言」表行数",
+  { doc:"docs/requirements/handoff.md", label:"§3.2 导语「专治假绿的断言」表行数",
     re:/README 里那 \*\*(\d+) 条数据行\*\*的「专治假绿的断言」表/, measure:"countFalseGreenRows" },
 
   /* ---------- 现状梳理 §3.1 仓库清单（实测规模数字） ----------
@@ -502,113 +533,113 @@ const REGISTRY = [
    *   已由 **DoD 88③**（PRD §14.5.1 成员清单 ↔ 导出集合逐名双向对账）守着 → 再登记就是噪声。
    * ⚠️ **快照数不登记**：§3.3 基线表已有「只读快照数」一行，且它带 `#main-only` 作用域限定。
    */
-  { doc:"docs/现状梳理.md", label:"§3.1 PRD.md 行数",
-    re:/├── PRD\.md\s+(\d+) 行/, measure:"wc:docs/PRD.md" },
-  { doc:"docs/现状梳理.md", label:"§3.1 PRD.md 章数",
-    re:/├── PRD\.md\s+\d+ 行 \/ (\d+) 章/, measure:"countChapters" },
-  { doc:"docs/现状梳理.md", label:"§3.1 PRD.md 的 DoD 条数",
-    re:/├── PRD\.md\s+\d+ 行 \/ \d+ 章 \/ (\d+) 条 DoD/, measure:"countDoD" },
-  { doc:"docs/现状梳理.md", label:"§3.1 GLOSSARY.md 行数",
-    re:/├── GLOSSARY\.md\s+(\d+) 行/, measure:"wc:docs/GLOSSARY.md" },
-  { doc:"docs/现状梳理.md", label:"§3.1 官方口径台账行数",
-    re:/├── 官方口径台账\.md\s+(\d+) 行/, measure:"wc:docs/官方口径台账.md" },
-  { doc:"docs/现状梳理.md", label:"§3.1 官方口径台账条数",
-    re:/├── 官方口径台账\.md\s+\d+ 行 \/ .*核实底账（(\d+) 条）/, measure:"countLedger" },
-  { doc:"docs/现状梳理.md", label:"§3.1 L3 真机清单行数",
-    re:/├── L3真机验收清单\.md\s+(\d+) 行/, measure:"wc:docs/L3真机验收清单.md" },
-  { doc:"docs/现状梳理.md", label:"§3.1 L3 真机清单条数",
-    re:/├── L3真机验收清单\.md\s+\d+ 行 \/ 真机人工验收（\*\*(\d+) 条\*\*/, measure:"countL3Rows" },
-  { doc:"docs/现状梳理.md", label:"§3.1 index.html 行数",
+  { doc:"docs/requirements/handoff.md", label:"§3.1 PRD.md 行数",
+    re:/├── requirements\/expiry\/prd\.md\s+(\d+) 行/, measure:"wc:docs/requirements/expiry/prd.md" },
+  { doc:"docs/requirements/handoff.md", label:"§3.1 PRD.md 章数",
+    re:/├── requirements\/expiry\/prd\.md\s+\d+ 行 \/ (\d+) 章/, measure:"countChapters" },
+  { doc:"docs/requirements/handoff.md", label:"§3.1 PRD.md 的 DoD 条数",
+    re:/├── requirements\/expiry\/prd\.md\s+\d+ 行 \/ \d+ 章 \/ (\d+) 条 DoD/, measure:"countDoD" },
+  { doc:"docs/requirements/handoff.md", label:"§3.1 GLOSSARY.md 行数",
+    re:/├── requirements\/GLOSSARY\.md\s+(\d+) 行/, measure:"wc:docs/requirements/GLOSSARY.md" },
+  { doc:"docs/requirements/handoff.md", label:"§3.1 官方口径台账行数",
+    re:/├── requirements\/expiry\/platform-risks\.md\s+(\d+) 行/, measure:"wc:docs/requirements/expiry/platform-risks.md" },
+  { doc:"docs/requirements/handoff.md", label:"§3.1 官方口径台账条数",
+    re:/├── requirements\/expiry\/platform-risks\.md\s+\d+ 行 \/ .*核实底账（(\d+) 条）/, measure:"countLedger" },
+  { doc:"docs/requirements/handoff.md", label:"§3.1 L3 真机清单行数",
+    re:/├── testing\/L3真机验收清单\.md\s+(\d+) 行/, measure:"wc:docs/testing/L3真机验收清单.md" },
+  { doc:"docs/requirements/handoff.md", label:"§3.1 L3 真机清单条数",
+    re:/├── testing\/L3真机验收清单\.md\s+\d+ 行 \/ 真机人工验收（\*\*(\d+) 条\*\*/, measure:"countL3Rows" },
+  { doc:"docs/requirements/handoff.md", label:"§3.1 index.html 行数",
     re:/├── index\.html\s+(\d+) 行/, measure:"wc:prototype/index.html" },
-  { doc:"docs/现状梳理.md", label:"§3.1 core.js 行数",
+  { doc:"docs/requirements/handoff.md", label:"§3.1 core.js 行数",
     re:/├── core\.js\s+(\d+) 行/, measure:"wc:prototype/core.js" },
-  { doc:"docs/现状梳理.md", label:"§3.1 小程序源码文件数",
+  { doc:"docs/requirements/handoff.md", label:"§3.1 小程序源码文件数",
     re:/├── miniprogram\/\s+\*\*小程序工程（r25 起落地 · (\d+) 个源码文件）\*\*/, measure:"countMiniFiles" },
-  { doc:"docs/现状梳理.md", label:"§3.1 页面目录数",
+  { doc:"docs/requirements/handoff.md", label:"§3.1 页面目录数",
     re:/├── pages\/\s+(\d+) 个页面目录/, measure:"countMiniPages" },
-  { doc:"docs/现状梳理.md", label:"§3.1 设计令牌数",
+  { doc:"docs/requirements/handoff.md", label:"§3.1 设计令牌数",
     re:/路由 \d+ 页 \/ (\d+) 个设计令牌/, measure:"countTokens" },
-  { doc:"docs/现状梳理.md", label:"§3.1 路由页数",
+  { doc:"docs/requirements/handoff.md", label:"§3.1 路由页数",
     re:/路由 (\d+) 页/, measure:"countRoutes" },
-  { doc:"docs/现状梳理.md", label:"§3.1 百宝箱页数",
+  { doc:"docs/requirements/handoff.md", label:"§3.1 百宝箱页数",
     re:/百宝箱 \*\*(\d+) 页\*\*/, measure:"countKitPages" },
-  { doc:"docs/现状梳理.md", label:"§3.1 埋点事件数",
+  { doc:"docs/requirements/handoff.md", label:"§3.1 埋点事件数",
     re:/track\.js（(\d+) 事件/, measure:"countTrackEvents" },
-  { doc:"docs/现状梳理.md", label:"§3.1 L1 单测文件数",
+  { doc:"docs/requirements/handoff.md", label:"§3.1 L1 单测文件数",
     re:/├── tests\/\s+(\d+) 个 L1 单测/, measure:"countMiniTestFiles" },
-  { doc:"docs/现状梳理.md", label:"§3.1 L1 单测条数",
+  { doc:"docs/requirements/handoff.md", label:"§3.1 L1 单测条数",
     re:/├── tests\/\s+\d+ 个 L1 单测（[^）]*· (\d+) 条断言）/, measure:"countL1Tests" },
-  { doc:"docs/现状梳理.md", label:"§3.1 PNG 图标数",
+  { doc:"docs/requirements/handoff.md", label:"§3.1 PNG 图标数",
     re:/assets\/icons\/\s+(\d+) 枚真实 PNG 图标/, measure:"countIcons" },
-  { doc:"docs/现状梳理.md", label:"§3.1 minimax.example.json 行数",
+  { doc:"docs/requirements/handoff.md", label:"§3.1 minimax.example.json 行数",
     re:/minimax\.example\.json\s+(\d+) 行/, measure:"wc:config/minimax.example.json" },
-  { doc:"docs/现状梳理.md", label:"§3.1 tools 文件数",
+  { doc:"docs/requirements/handoff.md", label:"§3.1 tools 文件数",
     re:/└── tools\/\s+(\d+) 个文件/, measure:"countToolsFiles" },
-  { doc:"docs/现状梳理.md", label:"§3.1 selfcheck.js 行数",
+  { doc:"docs/requirements/handoff.md", label:"§3.1 selfcheck.js 行数",
     re:/├── selfcheck\.js\s+(\d+) 行/, measure:"wc:tools/selfcheck.js" },
-  { doc:"docs/现状梳理.md", label:"§3.1 selfcheck.js 断言数",
+  { doc:"docs/requirements/handoff.md", label:"§3.1 selfcheck.js 断言数",
     re:/├── selfcheck\.js\s+\d+ 行 \/ (\d+) 项断言/, measure:"countSelfcheck" },
-  { doc:"docs/现状梳理.md", label:"§3.1 mutation-check.js 行数",
+  { doc:"docs/requirements/handoff.md", label:"§3.1 mutation-check.js 行数",
     re:/├── mutation-check\.js\s+(\d+) 行/, measure:"wc:tools/mutation-check.js" },
-  { doc:"docs/现状梳理.md", label:"§3.1 mutation-check.js 变异条数",
+  { doc:"docs/requirements/handoff.md", label:"§3.1 mutation-check.js 变异条数",
     re:/├── mutation-check\.js\s+\d+ 行 \/ (\d+) 条变异/, measure:"countM" },
-  { doc:"docs/现状梳理.md", label:"§3.1 minicheck.js 行数",
+  { doc:"docs/requirements/handoff.md", label:"§3.1 minicheck.js 行数",
     re:/├── minicheck\.js\s+(\d+) 行/, measure:"wc:tools/minicheck.js" },
-  { doc:"docs/现状梳理.md", label:"§3.1 minicheck.js 断言数",
+  { doc:"docs/requirements/handoff.md", label:"§3.1 minicheck.js 断言数",
     re:/├── minicheck\.js\s+\d+ 行 \/ \*\*第四闸\*\* \/ (\d+) 项断言/, measure:"countMinicheck" },
-  { doc:"docs/现状梳理.md", label:"§3.1 prd12.js 行数",
+  { doc:"docs/requirements/handoff.md", label:"§3.1 prd12.js 行数",
     re:/├── prd12\.js\s+(\d+) 行/, measure:"wc:tools/prd12.js" },
-  { doc:"docs/现状梳理.md", label:"§3.1 docnums.js 行数",
+  { doc:"docs/requirements/handoff.md", label:"§3.1 docnums.js 行数",
     re:/├── docnums\.js\s+(\d+) 行/, measure:"wc:tools/docnums.js" },
-  { doc:"docs/现状梳理.md", label:"§3.1 dod_coverage_check.js 行数",
+  { doc:"docs/requirements/handoff.md", label:"§3.1 dod_coverage_check.js 行数",
     re:/├── dod_coverage_check\.js\s+(\d+) 行/, measure:"wc:tools/dod_coverage_check.js" },
-  { doc:"docs/现状梳理.md", label:"§3.1 asr-proxy.js 行数",
+  { doc:"docs/requirements/handoff.md", label:"§3.1 asr-proxy.js 行数",
     re:/├── asr-proxy\.js\s+(\d+) 行/, measure:"wc:tools/asr-proxy.js" },
-  { doc:"docs/现状梳理.md", label:"§3.1 asr-selftest.js 行数",
+  { doc:"docs/requirements/handoff.md", label:"§3.1 asr-selftest.js 行数",
     re:/├── asr-selftest\.js\s+(\d+) 行/, measure:"wc:tools/asr-selftest.js" },
-  { doc:"docs/现状梳理.md", label:"§3.1 L2 检查项数",
+  { doc:"docs/requirements/handoff.md", label:"§3.1 L2 检查项数",
     re:/miniprogram-automator · (\d+) 项/, measure:"countL2Checks" },
-  { doc:"docs/现状梳理.md", label:"§3.1 _chief_*.py 数",
+  { doc:"docs/requirements/handoff.md", label:"§3.1 _chief_*.py 数",
     re:/└── _chief_\*\.py (\d+) 个/, measure:"countChief", pick:"py" },
-  { doc:"docs/现状梳理.md", label:"§3.1 _chief_*.js 数",
+  { doc:"docs/requirements/handoff.md", label:"§3.1 _chief_*.js 数",
     re:/另有 _chief_\*\.js (\d+) 个/, measure:"countChief", pick:"js" },
 
   /* ---------- 现状梳理 §一 / §七：散文里的同款数字（同一事实出现在多处 → 都要登记） ---------- */
-  { doc:"docs/现状梳理.md", label:"§一 变异条数",
+  { doc:"docs/requirements/handoff.md", label:"§一 变异条数",
     re:/(\d+) 条变异 100% 抓/, measure:"countM" },
-  { doc:"docs/现状梳理.md", label:"§一 DoD 条数",
+  { doc:"docs/requirements/handoff.md", label:"§一 DoD 条数",
     re:/(\d+) 条 DoD 零阻塞/, measure:"countDoD" },
-  { doc:"docs/现状梳理.md", label:"§七 自检断言数",
+  { doc:"docs/requirements/handoff.md", label:"§七 自检断言数",
     re:/自检 (\d+) \/ 第四闸/, measure:"countSelfcheck" },
-  { doc:"docs/现状梳理.md", label:"§七 第四闸断言数",
+  { doc:"docs/requirements/handoff.md", label:"§七 第四闸断言数",
     re:/第四闸 (\d+) \/ 变异/, measure:"countMinicheck" },
-  { doc:"docs/现状梳理.md", label:"§七 变异条数",
+  { doc:"docs/requirements/handoff.md", label:"§七 变异条数",
     re:/变异 (\d+) 全抓/, measure:"countM" },
-  { doc:"docs/现状梳理.md", label:"§七 假绿防护机制表的数据行数",
+  { doc:"docs/requirements/handoff.md", label:"§七 假绿防护机制表的数据行数",
     re:/「专治假绿的断言」表，\*\*(\d+) 条数据行\*\*/, measure:"countFalseGreenRows" },
   // ⚠️ **r33 补**：§七「交接状态清单」那张表里的 4 个数字**原先没人守** →
   //   同一份事实散落在多处时，**每一处都要登记**（否则改了一处、漏了另一处 → 文档自己跟自己矛盾）。
-  { doc:"docs/现状梳理.md", label:"§七 小程序源码文件数",
+  { doc:"docs/requirements/handoff.md", label:"§七 小程序源码文件数",
     re:/r25 · (\d+) 个源码文件/, measure:"countMiniFiles" },
-  { doc:"docs/现状梳理.md", label:"§七 第四闸断言数（交接状态清单）",
+  { doc:"docs/requirements/handoff.md", label:"§七 第四闸断言数（交接状态清单）",
     re:/第四闸 `tools\/minicheck\.js` (\d+) 项断言/, measure:"countMinicheck" },
-  { doc:"docs/现状梳理.md", label:"§七 L1 单测条数",
+  { doc:"docs/requirements/handoff.md", label:"§七 L1 单测条数",
     re:/L1 单测 (\d+) 条全绿/, measure:"countL1Tests" },
-  { doc:"docs/现状梳理.md", label:"§七 DoD 条数（交接状态清单）",
+  { doc:"docs/requirements/handoff.md", label:"§七 DoD 条数（交接状态清单）",
     re:/DoD (\d+) 条零阻塞/, measure:"countDoD" },
   // ⚠️ **r48 补**：这 6 个数字**原先没人守** → 同一份事实散落在多处时，每一处都要登记。
   //   起因是实测发现它们**早就漂了**：README 写「路由 15 页」（实测 17）、现状梳理写「百宝箱 8 页」（实测 10）。
-  { doc:"docs/现状梳理.md", label:"§一 百宝箱页数（源码行）",
+  { doc:"docs/requirements/handoff.md", label:"§一 百宝箱页数（源码行）",
     re:/含\*\*百宝箱 (\d+) 页\*\*/, measure:"countKitPages" },
-  { doc:"docs/现状梳理.md", label:"§七 百宝箱页数（L2 行）",
+  { doc:"docs/requirements/handoff.md", label:"§七 百宝箱页数（L2 行）",
     re:/含百宝箱 (\d+) 页的可达性/, measure:"countKitPages" },
-  { doc:"docs/现状梳理.md", label:"§七 C1 纳入的百宝箱页数",
+  { doc:"docs/requirements/handoff.md", label:"§七 C1 纳入的百宝箱页数",
     re:/C1 纳入 (\d+) 页/, measure:"countKitRoutesInC1" },
-  { doc:"docs/现状梳理.md", label:"§一 L2 检查项数（消解行）",
+  { doc:"docs/requirements/handoff.md", label:"§一 L2 检查项数（消解行）",
     re:/automator，(\d+) 项检查/, measure:"countL2Checks" },
-  { doc:"docs/现状梳理.md", label:"§一 L2 检查项数（落地表）",
+  { doc:"docs/requirements/handoff.md", label:"§一 L2 检查项数（落地表）",
     re:/跑 \*\*(\d+) 项\*\*页面级检查/, measure:"countL2Checks" },
-  { doc:"docs/现状梳理.md", label:"§七 L2 检查项数",
+  { doc:"docs/requirements/handoff.md", label:"§七 L2 检查项数",
     re:/跑 (\d+) 项页面级检查/, measure:"countL2Checks" },
 ];
 

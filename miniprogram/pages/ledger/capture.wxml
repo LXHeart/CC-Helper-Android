@@ -2,6 +2,15 @@
 <!-- ⚠️ **根容器必须有 `ledger-page`**（与 `app.wxss` 的 `.page` 一起构成页面底板）。 -->
 <view class="page ledger-page">
 
+  <!-- ⚠️ **无障碍（UX-A-16 · 体验规范 §2.4 C-01 · §3.3.3）**：状态播报元素。
+       *   → **值随 `stage` 更新**（`stage ? stageNames[stage] : ''` → 表达式引用了状态字段）。
+       *   → 读屏聚焦到这一行时能听到「现在是哪个态」（示例 / 选图 / 录音 / 识别 / 核对 / 失败 / 空）。
+       *   ⚠️ **不用 `aria-live`**（小程序不支持 · §3.6）→ 状态名挂在**随状态更新的元素**上。
+       *   ⚠️ **用 `.sr-only` 而不是给可见标题挂 `aria-label`** → `aria-label` 会**覆盖**
+       *     可见文本作为可访问名称 → 读屏就听不到「正在识别…」这类标题了（**少读比多读更糟**）。
+       *   ⚠️ **`.sr-only` 的视觉隐藏样式已在 `app.wxss` 定义（复用，不新建）。** -->
+  <view class="sr-only" aria-label="{{stage ? stageNames[stage] : ''}}"></view>
+
   <!-- ==================== 语音通道（F-03） ==================== -->
   <block wx:if="{{mode === 'voice'}}">
 
@@ -55,9 +64,9 @@
 
     <!-- ---------- 失败态（**不写「识别失败」**） ---------- -->
     <block wx:elif="{{stage === 'error'}}">
-      <view class="card cap-err">
-        <view class="cap-err-t">{{errTitle}}</view>
-        <view class="cap-err-d">{{errHint}}</view>
+      <view class="card err-card">
+        <view class="err-t">{{errTitle}}</view>
+        <view class="err-h">{{errHint}}</view>
         <button class="btn-primary cap-main-btn" bindtap="onAgain">{{L.voice.again}}</button>
         <button class="btn-ghost cap-main-btn" bindtap="onManual">{{L.voice.manual}}</button>
       </view>
@@ -65,8 +74,8 @@
 
     <!-- ---------- 空结果态（**识别成功但没抽到字段** → 不是失败） ---------- -->
     <block wx:elif="{{stage === 'empty'}}">
-      <view class="card cap-err">
-        <view class="cap-err-t">{{emptyTitle}}</view>
+      <view class="card err-card">
+        <view class="err-t-muted">{{emptyTitle}}</view>
         <button class="btn-primary cap-main-btn" bindtap="onAgain">{{L.voice.again}}</button>
         <button class="btn-ghost cap-main-btn" bindtap="onManual">{{L.voice.manual}}</button>
       </view>
@@ -96,7 +105,10 @@
     <!-- ---------- 抽取态（**带图片预览**） ---------- -->
     <block wx:elif="{{stage === 'extracting'}}">
       <view class="cap-ext">
-        <image wx:if="{{imgPath}}" class="cap-thumb" src="{{imgPath}}" mode="aspectFill"></image>
+        <!-- ⚠️ **无障碍（UX-A-04 · 体验规范 §3.3.2）**：识别中的原图缩略图是**功能图**
+             *   （用户要对照它核对识别结果）→ 自己带名称。 -->
+        <image wx:if="{{imgPath}}" class="cap-thumb" src="{{imgPath}}" mode="aspectFill"
+               aria-role="img" aria-label="{{L.image.capThumbLabel}}"></image>
         <view class="cap-ext-t">{{L.image.extractingTitle}}</view>
         <view class="cap-ext-d">{{L.image.extractingHint}}</view>
       </view>
@@ -105,9 +117,9 @@
 
     <!-- ---------- 失败态（**HTTP 200 但正文为空也走这里**） ---------- -->
     <block wx:elif="{{stage === 'error'}}">
-      <view class="card cap-err">
-        <view class="cap-err-t">{{errTitle}}</view>
-        <view class="cap-err-d">{{errHint}}</view>
+      <view class="card err-card">
+        <view class="err-t">{{errTitle}}</view>
+        <view class="err-h">{{errHint}}</view>
         <button class="btn-primary cap-main-btn" bindtap="onAgainImage">{{L.image.again}}</button>
         <button class="btn-ghost cap-main-btn" bindtap="onManual">{{L.image.manual}}</button>
       </view>
@@ -115,8 +127,8 @@
 
     <!-- ---------- 空结果态（**不是账单 → 不编造金额**） ---------- -->
     <block wx:elif="{{stage === 'empty'}}">
-      <view class="card cap-err">
-        <view class="cap-err-t">{{emptyTitle}}</view>
+      <view class="card err-card">
+        <view class="err-t-muted">{{emptyTitle}}</view>
         <button class="btn-primary cap-main-btn" bindtap="onAgainImage">{{L.image.again}}</button>
         <button class="btn-ghost cap-main-btn" bindtap="onManual">{{L.image.manual}}</button>
       </view>
@@ -131,8 +143,15 @@
       <view class="cap-sheet-t">{{review.title}}</view>
       <view class="cap-sheet-d">{{review.hint}}</view>
 
+      <!-- ⚠️ **r35 · SA-02**：内容区包一层（`flex:1;min-height:0`）
+           → 浮层 `display:flex` 时，内容与底部按钮分属两段 → **按钮始终可见**（§4.3） -->
+      <view class="cap-sheet-body">
+
       <!-- ① 图片缩略（识图通道：用户要能对照原图核对） -->
-      <image wx:if="{{review.imgPath}}" class="cap-thumb" src="{{review.imgPath}}" mode="aspectFill"></image>
+      <!-- ⚠️ **无障碍（UX-A-04 · 体验规范 §3.3.2）**：核对浮层里的原图缩略图是**功能图**
+           *   （用户要对照它核对识别结果）→ 自己带名称。 -->
+      <image wx:if="{{review.imgPath}}" class="cap-thumb" src="{{review.imgPath}}" mode="aspectFill"
+             aria-role="img" aria-label="{{L.image.capThumbLabel}}"></image>
 
       <!-- ② 识别原文（语音通道：只显示原文不够 → 还得有字段清单） -->
       <view class="cap-heard" wx:if="{{review.heard}}">
@@ -191,7 +210,7 @@
       <!-- 改字段（**就地改，改完立即回显在上面的清单里**） -->
       <view class="vr-editor" wx:if="{{editing === 'amount'}}">
         <view class="vr-editor-t">{{review.editTitle}}</view>
-        <input class="vr-input" type="digit" value="{{editValue}}" placeholder="{{L.add.amountPlaceholder}}" bindinput="onAmountInput" />
+        <input class="vr-input" type="digit" value="{{editValue}}" placeholder="{{L.add.amountPlaceholder}}" bindinput="onAmountInput" focus-class="input-focus" />
       </view>
 
       <view class="vr-editor" wx:if="{{editing === 'type'}}">
@@ -218,7 +237,7 @@
 
       <view class="vr-editor" wx:if="{{editing === 'note'}}">
         <view class="vr-editor-t">{{review.editTitle}}</view>
-        <input class="vr-input" value="{{editValue}}" maxlength="50" placeholder="{{L.add.notePlaceholder}}" bindinput="onNoteInput" />
+        <input class="vr-input" value="{{editValue}}" maxlength="50" placeholder="{{L.add.notePlaceholder}}" bindinput="onNoteInput" focus-class="input-focus" />
       </view>
 
       <view class="vr-done" wx:if="{{editing || catPickerOpen}}" bindtap="onCloseEdit">{{review.editDone}}</view>
@@ -233,6 +252,7 @@
         <view class="vr-link" bindtap="onCancel">{{L.image.cancel}}</view>
         <button class="btn-ghost vr-btn" bindtap="onAgainImage">{{L.image.again}}</button>
         <button class="btn-primary vr-btn" bindtap="onConfirm">{{L.image.confirm}}</button>
+      </view>
       </view>
     </view>
   </block>

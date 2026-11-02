@@ -1,17 +1,187 @@
 /* P7 工具箱 */
+/* ⚠️ **r67 · 4 段结构**（PRD §5.8 F8.1 r66 · 需求摘要 B-1）：
+ *   段① 品牌头 → 段② 今日总览入口卡 → 段③ 分组导航 → 段④ 底部引导文案。
+ *   4 段**全部恒显**（不因数据为空而消失）。
+ * ⚠️ **颜色一律取令牌**（A7 闸门：不得出现裸色值）—— 本文件里的字面值都来自
+ *   `app.wxss` 的 `page{}` 令牌表（`--primary` / `--surface-note` / `--text` / `--text-sub` / `--warn`）。
+ */
 .page{ padding-bottom:48rpx; }
-.head{ padding:16rpx 8rpx 32rpx; }
-.h1{ font-size:52rpx; font-weight:700; color:#1F2D26; }
-.sub{ font-size:28rpx; color:#5E6E65; margin-top:12rpx; }
 
-.tool{ margin-bottom:24rpx; }
-.tool-main{ flex:1; }
-.tool-name{ font-size:36rpx; font-weight:700; color:#1F2D26; }
+/* ── 段① · 品牌头 ─────────────────────────────────────────────────────
+ * ⚠️ **它不是某个工具的标题**（是「项目身份」）→ 无返回按钮（DoD 69③）。
+ *   品牌标记 = 梅子紫圆角方块 + 白字「CC」（原型 `.brandbox .mark`）。
+ * ⚠️ **深底上的文字必须是 `#FFFFFF`**（§5.1.4 / J3：主色实底上的文字只能白字）→ 11.51:1 ✅ */
+.brandbox{
+  display:flex; align-items:center;
+  padding:20rpx 8rpx 0;
+}
+.brandbox .mark{
+  width:42px; height:42px; border-radius:26rpx;
+  background:#4d3045; color:#FFFFFF;
+  display:flex; align-items:center; justify-content:center;
+  flex-shrink:0; margin-right:24rpx;
+}
+.brandbox .mark .brand-mark{ font-size:38rpx; line-height:1; }
+/* ⚠️ **文字区必须 `flex:1` + `min-width:0`**（UX-A-26：长标题不许把方块挤出去）。 */
+.brandbox .btxt{ flex:1; min-width:0; }
+.brandbox .bname{
+  font-size:38rpx; font-weight:700; color:#29251f; letter-spacing:0.05em; line-height:1.2;
+}
+.brandbox .btag{
+  font-size:22rpx; color:#6a635a; letter-spacing:0.12em; margin-top:6rpx;
+}
+
+/* ── 段② · 今日总览入口卡 ─────────────────────────────────────────────
+ * ⚠️ **它不是普通工具卡**（是聚合视图入口）→ 独立底色（--surface-note）+ 独立形状。
+ * ⚠️ **热区 ≥44px**（DoD 39 / §11）→ `min-height:44px`。
+ * ⚠️ **对比度实算**（--surface-note #f3e9d8 底）：
+ *   标题 #29251f = 12.66:1 ✅ / 现状 #6a635a = 4.92:1 ✅ / 入口 #7e5e34 = 4.93:1 ✅ */
+.oventry{
+  margin:36rpx 8rpx 0; padding:36rpx 32rpx;
+  border-radius:44rpx; background:#f3e9d8;
+  box-shadow:0 4px 18px rgba(63,48,36,.06);
+  min-height:44px;
+}
+.oventry .ov-t{
+  font-size:34rpx; font-weight:700; color:#29251f; line-height:1.2;
+}
+.oventry .ov-now{
+  font-size:26rpx; color:#6a635a; margin-top:12rpx; line-height:1.5;
+}
+.oventry .ov-go{
+  font-size:26rpx; font-weight:600; color:#7e5e34; margin-top:16rpx;
+}
+
+/* ── 段③ · 分组导航 ───────────────────────────────────────────────────
+ * ⚠️ **分组标题恒显**（需求摘要 B-4）→ 标题**不随组内工具数变化**。
+ * ⚠️ **组内列表是单列**（手机单列 · 6 张卡全部可见 · 无横向滚动）。 */
+.toolgroup{ padding:0 8rpx; }
+.toolgroup + .toolgroup{ margin-top:48rpx; }
+/* ⚠️ **分区标题的类名**：原型用 `.grouphead`，小程序端另起一个类名（`.grouphead` 不在
+ *   第四闸「分区标题类名」白名单里 → 不会被 UX-A-12 的「同页分区标题同名」判据误抓）。 */
+.grouphead{
+  font-size:20rpx; font-weight:700; letter-spacing:0.18em;
+  color:#6a635a; margin:0 0 20rpx; padding:0 4rpx;
+}
+.grouplist{ display:flex; flex-direction:column; }
+
+/* ── 段④ · 底部引导文案（DoD 94 原文 · 恒显）───────────────────────── */
+.toolguide{ padding:48rpx 8rpx 52rpx; }
+.toolguide .guide-t{ font-size:25rpx; color:#6a635a; line-height:1.6; }
+
+/* ---------------------------------------------------------------------------
+ * ⚠️ **r37 · 工具身份色图标位**（§5.4 / §2.3 规则 3）
+ * ---------------------------------------------------------------------------
+ * 规格：图标位 **46×46**、圆角 **16px（= 32rpx）**、底 `--accent-bg-N`、图标本体 `--accent-N`。
+ *
+ * ⚠️ **尺寸单位：外框用 px、内图用 rpx**
+ *   - 外框 `46px`：**绝对单位**。本项目的热区 / 尺寸统一用 px（§14.4）→ rpx 会随屏宽缩水。
+ *   - 圆角 `32rpx`：这是**视觉圆角**不是热区 → 用 rpx 才在所有屏宽上保持同样的「相对圆」观感。
+ *   - 内图 `64rpx`（= 32px，图像盒子占 46px 底座的 70%）：
+ *     位图自带**不均匀**透明留白（96px 画布里字形只占 64~78px，各图左右留白 9~16px、上下 9~24px）
+ *     → 若按施工规格写的 `40rpx`（20px），实际字形只有 **13~16px**，在 46px 底块里会缩成一个小点
+ *     → 实测比选后取 **64rpx**：**字形**实际占底座 **46%~57%**（6 个图视觉重量一致，无一个突兀）。
+ *     ⚠️ **别把「70%」当成字形占比**：70% 是**图像盒子**（64rpx ÷ 46px），
+ *       字形占比因各图留白不同而异（46~57%）—— 这是实测值，不是估算。
+ *   - ⚠️ **「图像盒子居中」是规格成立的前提**（若盒子不居中，溢出判断会失准）：
+ *     位图**由 `tools/make_tool_icons.js` 从既有图标换色生成**（只改 RGB、逐像素保留 alpha）
+ *     → **几何与位置完全继承源图标**，脚本不重绘、不缩放。
+ *     实测 6 张图字形中心相对画布中心的偏移：保质期 0.0 / 百宝箱 +2.0 / 瘦了么 0.0 /
+ *     记账 +1.0 / 待办 −0.5 / **倒计时 +9.0（源 `bell.png` 铃铛顶到画布下沿，底部余 0px）**。
+ *     → 落到 46px 底座内（64rpx 档）的**视觉重心偏移**：5 张 ≤0.7px（不可见），
+ *       **倒计时偏下 3.0px**（可见）→ 倒计时是**占位工具**，规格豁免、不可点，原样保留。
+ *     ⚠️ **换图标时要重测**：字形越宽（如记账 64px），放大到 88rpx 时越贴边。
+ *
+ * ⚠️ **身份色只进 `background` / `border`，绝不进 `color:`**（§2.4 红线 J1 / J2）。
+ *   文字色一律走原有令牌（`#29251f` / `#6a635a`）。
+ *
+ * ⚠️ **底色用 6 条并列修饰类，不走行内 style**：
+ *   小程序 WXSS 不支持 CSS 变量动态绑定 → 每张卡底色不同 → 只能「类」或「行内 style」。
+ *   选类的理由：① 行内 style 与 `wx:if` 混用时优先级难料；② 静态闸门按**字面值**核对
+ *     WXSS，色值写在 WXSS 里才查得到；③ 落盘的 WXSS 是**唯一**的事实源，不散在两处。
+ * --------------------------------------------------------------------------- */
+.tool{
+  margin-bottom:24rpx;
+  /* ⚠️ **横向排布**：图标在左、文字在右（§5.4 的示意图）→ .tool 本身要横向 flex。
+   *   ⚠️ **禁 `gap:`**（§14.4：flex gap 支持度不明 → 改 margin）。 */
+  display:flex;
+  align-items:flex-start;
+}
+/* 图标位：46×46 的浅底圆角块（身份色的**原始用途**）。 */
+.tool-ico{
+  width:46px; height:46px;
+  border-radius:32rpx;                 /* 16px = --r-lg */
+  display:flex; align-items:center; justify-content:center;
+  flex-shrink:0;                      /* ⚠️ flex 容器里不许被压扁 */
+  margin-right:20rpx;
+  /* ⚠️ **r66：加了描边（见下方 6 条 `.accent-*` 修饰类）** →
+   *   `width/height` 是**内容盒** → 1px 描边会让整体变 48×48（超出 §5.4 定的 46×46）。
+   *   → `box-sizing:border-box` 让描边**算进** 46×46 里（视觉尺寸不变）。 */
+  box-sizing:border-box;
+}
+/* ⚠️ **位图本体**：身份色**烤进 PNG**（`tool-*.png`）→ WXSS 改不动 `<image>` 的位图
+ *   → **不要**给这里写 `color:`（写了也无效，是死代码，且会误导后来人以为身份色是 CSS 给的）。
+ *   ⚠️ **不写 `background`**：`<image>` 是**位图**不是文字 → `background` 对它无意义；
+ *     且 `transparent` 是个**裸色值**（A7 守卫虽放行，但无语义）→ 已移除。
+ *     底色由**外层 `.tool-ico`** 承担（见下方 7 条 `.accent-*` 修饰类）。 */
+.tool-ico-img{
+  width:64rpx; height:64rpx;
+}
+
+/* —— 身份色底色：6 条并列修饰类（每个工具一条）——
+ * ⚠️ **占位工具 `countdown`**：中性占位色，**对比度 1.42:1 < 3:1**，
+ *   但规格**明写豁免**（不可点 + 「开发中」徽标 + 非颜色线索）→ 原样保留，**不改色**。
+ *   浅底 `--accent-planned-bg` #F1F5F2 与 `--track-bg` 同值 → 已在 app.wxss 令牌表内。
+ *
+ * ⚠️ **这 7 条是「构建期展开」的产物**（小程序端**不引用 CSS 变量**）→ 值写死在这里。
+ *   → **B2 换 `--accent-N` 时，这 7 处必须同步改**（另加 `index.js` 的 `TOOL_ACCENT` 表 12 处）。
+ *   ⚠️ **闸门只挡得住「只改一端」**：两端令牌表都改、但这里没改 → **无人报错**（详见 `index.js` 注释里的实测边界）。
+ *
+ * ⚠️ **r66 · 换肤后加的「身份色描边」**（两端必须同步）：
+ *   换暖纸调性后，**这 6 个浅底在纸底 `#f5f0e8` 上的对比度只有 1.01–1.06:1**
+ *   （实测：expiry 1.009 / kit 1.022 / weight 1.064 / ledger 1.020 / todo 1.040 / countdown 1.031）
+ *   → **浅底色块在暖纸上几乎不可见** = 「靠底色区分工具身份」的设计意图**整体失效**（实测截图确认）。
+ *   → 而 `--accent-bg-*` 是**冻结资产**（视觉规范 §1.6 令牌表第 47–51 行明写「沿用（冻结）」）→ **不许换值**。
+ *   → **修法**：给图标位加 **1px 身份色描边**（`border`）——
+ *     ① 身份色**允许进 `border`**（§2.4 只禁它进 `color:` 文字通道）→ 合规；
+ *     ② 描边与纸底的对比度 = 身份色本体 vs 纸底 = 3.99–10.46:1 → **图形判据（≥3:1）达标**；
+ *     ③ **不动冻结令牌值** → 不触发身份色冻结闸门；
+ *     ④ 六个工具的描边色各不相同 → **身份区分度反而比原来更强**。
+ *   ⚠️ **描边宽度用 px 不是 rpx**（PRD §8.2.1：1px = 2rpx；边框统一 1px）。 */
+.accent-expiry    .tool-ico{ background:#E8F2EC; border:1px solid #3F8265; }
+.accent-kit       .tool-ico{ background:#EAEFF1; border:1px solid #3C7E9A; }
+.accent-weight    .tool-ico{ background:#E9E9F1; border:1px solid #2B2B82; }
+.accent-ledger    .tool-ico{ background:#F1EEE9; border:1px solid #8A6A2F; }
+.accent-todo      .tool-ico{ background:#EFEBEF; border:1px solid #955D98; }
+/* ⚠️ **占位工具的描边**：身份色 `--accent-planned` #C6D2CB on 纸底只有 1.37:1 → 达不到 3:1 →
+ *   **不能用它当描边**（会造出一条「不可见的描边」= 白写）。
+ *   → 改用**中性描边** `--text-disabled`（#6a635b）
+ *   ⚠️ **必须是令牌值**：闸门 A7「小程序端样式不得出现裸色值」只放行 `app.wxss` 的 `page{}` 令牌表里已有的值。
+ *     → 曾经用过一个「自造的暖纸调值 #7d756b」→ **它不在令牌表里** → A7 判红（2026-10-29 修掉）。
+ *     → 改回令牌 `--text-disabled` #6a635b：**对比度反而更高**
+ *       （on `--accent-planned-bg` #F1F5F2 = **5.38:1**、on 纸底 #f5f0e8 = **5.22:1**，均 ≥3:1 ✅）。
+ *   → 占位工具有「开发中」徽标 + 斜线 overlay（非颜色线索）→ 描边只负责「看得见有个底色块」。 */
+.accent-countdown .tool-ico{ background:#F1F5F2; border:1px solid #6a635b; }
+/* ⚠️ **兜底**：表里没有的工具 id → 中性底（JS 侧给 `accent-neutral`）。
+ *   这条**必须存在**，否则未知工具的图标位会**没有底色**（裸图标悬在白卡上）。
+ *   ⚠️ **底色用 `#EFE9E0`（= `--label-bg`，已在 app.wxss 令牌表内 · 暖纸调性修正值）**
+ *     → 闸门 A7「样式不得出现裸色值」只放行**令牌表里已有的值**（裸色 = 未令牌化）。
+ *   ⚠️ **注意**：`.accent-expiry` 的底色是**冻结身份色** `--accent-bg-1` = `#E8F2EC`
+ *     → 设计系统 §2.3 硬约束「身份色 12 个值一个不许改」→ **这里不许换暖纸值**。 */
+.accent-neutral   .tool-ico{ background:#EFE9E0; }
+
+/* ⚠️ **文字区**：`flex:1` + `min-width:0`
+ *   → 长工具名会把左边的图标**挤出去**（flex 子项默认 `min-width:auto` → 不肯收缩）
+ *   → `min-width:0` 是**必需**的（§6.1 的 UX-A-26：文本承载型 `flex:1` 必须有 `min-width:0`）。 */
+.tool-main{ flex:1; min-width:0; }
+.tool-name{ font-size:36rpx; font-weight:700; color:#29251f; }
 /* ⚠️ **r62 · 未完成数角标**（待办模块 PRD F-04-AC-06）：贴在工具名右侧。
- *   配色沿用既有 `.pill.normal`（#E8F3EC 底 + #2E6B4E 字）→ 对比度与既有胶囊同一档，不另造一套。 */
+ *   配色沿用既有 `.pill.normal`（#dfe8df 底 + #436d54 字）→ 对比度与既有胶囊同一档，不另造一套。 */
 .count{ display:inline-block; margin-left:12rpx; padding:2rpx 16rpx; border-radius:999rpx;
-        background:#E8F3EC; color:#2E6B4E; font-size:24rpx; font-weight:700; line-height:1.5; }
-.tool-desc{ font-size:26rpx; color:#5E6E65; margin-top:10rpx; line-height:1.6; }
+        background:#dfe8df; color:#436d54; font-size:24rpx; font-weight:700; line-height:1.5; }
+.tool-desc{ font-size:26rpx; color:#6a635a; margin-top:10rpx; line-height:1.6; }
 .badges{ margin-top:16rpx; display:flex; flex-wrap:wrap; }
-.tool-ops{ margin-top:28rpx; }
+/* ⚠️ **按钮区在文字区下方**（不与图标并排）→ 占满整行宽度。
+ *   `flex-basis:100%` 让它在横向 flex 里另起一行。 */
+.tool-ops{ flex-basis:100%; margin-top:28rpx; }
 .tool-ops .op{ margin-top:20rpx; }

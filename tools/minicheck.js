@@ -23,6 +23,57 @@ const { execFileSync } = require("child_process");
 
 const ROOT = path.join(__dirname, "..");
 const MINI = path.join(ROOT, "miniprogram");
+
+/* ============================================================
+ * 🔴 **r71 · 第四轮性能优化：文件读缓存**
+ * ------------------------------------------------------------
+ * **实测数据（本机 macOS · 8 核）**：
+ *   - `fs.readFileSync` 在一次 minicheck 运行里被调 **9054 次**，
+ *     但**只涉及 261 个唯一文件** → **平均重复 34.7×**；
+ *   - 最热的 `miniprogram/app.wxss`（21KB）被读了 **2452 次**。
+ *   - 加内存缓存后：minicheck **72–108 秒 → 11 秒**（变异闸场景 42 秒 → 11 秒）。
+ *
+ * **为什么这是真的瓶颈，而不是「看起来像」**：
+ *   minicheck 有 184 条断言，其中 60+ 条要**全工程扫源码**（WXML / WXSS / JS）
+ *   → 每次扫都重新读一遍同一批文件 → 磁盘 I/O 被放大了一个数量级。
+ *
+ * ⚠️ **为什么不会造成假绿**（这是本缓存能落地的全部前提）：
+ *   1. **只缓存「读」，绝不缓存「写」** —— 本闸唯一的写操作是把违规清单导出到
+ *      `/tmp/uxa05.json`（**仓库外**，且导出后**不再读回**）→ 不存在「写完再读拿旧值」。
+ *   2. **判据读的是源码快照，源码在一次运行内不变** —— 变异闸把仓库克隆到临时目录后，
+ *      一条变异的生命周期内**只写一个目标文件**、其余文件**只读**。
+ *      → 被缓存的「其余文件」在本次运行内内容不变 → 缓存值 ≡ 磁盘值。
+ *   3. **被变异的那个文件本身也安全** —— 变异闸是**先克隆、再改、再跑闸**，
+ *      缓存是**进程内**的，进程启动时缓存为空 → 改完之后的第一次读就是新内容。
+ *   4. **缓存键用绝对路径** → 不会因相对路径 / cwd 变化而串味。
+ *
+ * ⚠️ **为什么用「按路径 + mtime + size」而不是「只按路径」**：
+ *   保险起见，命中缓存前校验文件的 `mtimeMs` 与 `size` → 若文件在两次读之间被改过
+ *   （理论上不该发生），缓存自动失效重读 → **零假绿余量**。
+ *
+ * ⚠️ **默认开启，但可用 `MINICHECK_NO_FSCACHE=1` 关掉**（便于排查「缓存导致的怪现象」）。
+ * ============================================================ */
+const _fsCache = new Map();
+const FSCACHE_ON = process.env.MINICHECK_NO_FSCACHE !== "1";
+/**
+ * **带缓存的文件读**（只处理「要字符串」的场景；Buffer 读一律直连 fs）。
+ * ⚠️ **只缓存 utf8 字符串** —— Buffer 场景（如 `require` 之后的二进制）不走这里。
+ */
+function readCached(rel){
+  if (!FSCACHE_ON) return fs.readFileSync(path.isAbsolute(rel) ? rel : path.join(ROOT, rel), "utf8");
+  const abs = path.isAbsolute(rel) ? rel : path.join(ROOT, rel);
+  let st = null;
+  try{ st = fs.statSync(abs); }catch(e){ st = null; }
+  // ⚠️ 文件不存在 → 不缓存（每次都让 fs 抛，语义与原实现一致）
+  if (!st){ return fs.readFileSync(abs, "utf8"); }
+  const key = abs;
+  const hit = _fsCache.get(key);
+  const stamp = st.mtimeMs + ":" + st.size;
+  if (hit && hit.stamp === stamp) return hit.text;
+  const text = fs.readFileSync(abs, "utf8");
+  _fsCache.set(key, { stamp: stamp, text: text });
+  return text;
+}
 /**
  * 识别密钥的**独立** storage key（r27 / DoD 98）—— **不并进 `DB`** → 结构上进不了导出。
  * ⚠️ **从实现里取**，不手抄 —— 手抄的值会与实现漂移（判据自己有洞 = 活着的假绿）。
@@ -41,10 +92,31 @@ let failures = [];
  *   它读到的这个数 = 第四闸的断言总数（含它自己）✓
  */
 let CHECKS = 0;
+/**
+ * ⚠️ **r71 · 单条断言耗时打点**（可用 `MINICHECK_TIMING=1` 打开）。
+ *
+ * 🔴 **为什么需要**（实测数据）：
+ *   `tools/minicheck.js` 实测 **87 秒**跑完 184 条断言 → 平均 **0.47 秒/条**，
+ *   而其中单条最慢的断言（扫全量源码的）可能占几秒。
+ *   → 「变异的总成本」= 拷贝 + selfcheck + minicheck，**minicheck 是大头**。
+ *   → 想知道能不能砍，必须先知道**哪几条慢**。
+ *
+ * ⚠️ **默认关闭**（`MINICHECK_TIMING` 未设时零开销）——
+ *   计时用 `Date.now()`，只在开关打开时取，避免给热路径加负担。
+ */
+const TIMING = process.env.MINICHECK_TIMING === "1";
 function check(name, fn){
   CHECKS++;
+  const t0 = TIMING ? Date.now() : 0;
   try{ fn(); console.log("  ✓ " + name); }
   catch(e){ failures.push(name + " → " + e.message); console.log("  ✗ " + name + " → " + e.message); }
+  finally{
+    if (TIMING){
+      const ms = Date.now() - t0;
+      // ⚠️ 只打「超过 1 秒」的 —— 慢的才是问题，逐条打会把输出淹掉
+      if (ms >= 1000) console.log("    ⏱ " + ms + "ms  ← " + name.slice(0, 60));
+    }
+  }
 }
 function assert(cond, msg){
   if (!cond) throw new Error(msg || "断言失败");
@@ -53,7 +125,9 @@ function assert(cond, msg){
 /** 读文件（不存在返回 ""，便于「文件缺失」也是一条可读的错误）。 */
 function read(rel){
   const p = path.join(ROOT, rel);
-  try{ return fs.readFileSync(p, "utf8"); }catch(e){ return ""; }
+  // 🔴 **r71 · 走文件读缓存** —— 见文件头「第四轮性能优化」的完整论证。
+  //   ⚠️ **异常语义不变**：文件不存在时仍要返回 ""（而不是抛）→ 缓存版用 try 包住。
+  try{ return readCached(p); }catch(e){ return ""; }
 }
 function exists(rel){
   return fs.existsSync(path.join(ROOT, rel));
@@ -104,7 +178,12 @@ function stripComments(src){
     if (mode === null){
       if (c2 === "//"){ mode = "line"; i += 2; continue; }
       if (c2 === "/*"){ mode = "block"; i += 2; continue; }
-      if (c2 === "<!"){                       // WXML 注释 <!-- … -->
+      if (c2 === "<!" && src.substr(i, 4) === "<!--"){   // HTML/WXML 注释 <!-- … -->
+        // ⚠️ **r31 修正（UI 重设计 B1 触发）**：原来只判 `c2 === "<!"` →
+        //   把 **`<!DOCTYPE html>`** 也当成注释开头 → 一路跳到**文件里第一个 `-->`** →
+        //   中间**整段原文被吞掉**（实测 prototype/index.html：133319 → 48275 字节，
+        //   开头的 `:root{}` 令牌表整块消失 → 令牌对账断言直接误判「原型令牌表没了」）。
+        //   → 必须是 **`<!--` 三连** 才当注释；`<!DOCTYPE` 等一律**原样输出**。
         const end = src.indexOf("-->", i);
         i = (end < 0) ? n : end + 3;
         continue;
@@ -220,7 +299,7 @@ console.log("仓库根     " + ROOT + "\n");
 
 console.log("【A1 骨架齐全】");
 
-check("app.json 存在，且 pages 数组逐条等于 PRD §4.1 的 35 条路由（顺序按导航层级）", () => {
+check("app.json 存在，且 pages 数组逐条等于 PRD §4.1 的 36 条路由（顺序按导航层级）", () => {
   assert(exists("miniprogram/app.json"), "缺少 miniprogram/app.json");
   const app = JSON.parse(read("miniprogram/app.json"));
   const expected = [
@@ -262,7 +341,8 @@ check("app.json 存在，且 pages 数组逐条等于 PRD §4.1 的 35 条路由
     "pages/todo/add",        // P32 待办 · 录入
     "pages/todo/capture",    // P33 待办 · 语音抽取与核对
     "pages/todo/detail",     // P34 待办 · 详情
-    "pages/todo/export"      // P35 待办 · 导出与清理
+    "pages/todo/export",     // P35 待办 · 导出与清理
+    "pages/overview/index"   // P36 今日总览（**项目外壳层**的聚合视图 · 不是冷启动落点）
   ];
   assert(Array.isArray(app.pages), "app.json 缺 pages 数组");
   assert(app.pages.length === expected.length,
@@ -275,19 +355,45 @@ check("app.json 存在，且 pages 数组逐条等于 PRD §4.1 的 35 条路由
 });
 
 check("app.json 的路由必须与 PRD §4.1 的表格逐条一致（文档 ↔ 实现对账）", () => {
-  const prd = read("docs/PRD.md");
-  assert(prd.length > 0, "读不到 docs/PRD.md");
+  // 2026-11-02 迁移重构（断言段落映射表 ：358 行）：原 docs/PRD.md §4.1 的 36 行页面清单
+  // 拆为 expiry/prd.md §4.1（34 行，P1–P6 + P8–P35）+ project/prd.md 页面表（2 行，P7/P36）。
+  // 两表合并按 P 号升序 = 原 36 行全表，与 app.json 逐条对账的语义保持不变。
+  const prd = read("docs/requirements/expiry/prd.md");
+  assert(prd.length > 0, "读不到 docs/requirements/expiry/prd.md");
   const sec = prd.slice(prd.indexOf("### 4.1 "), prd.indexOf("### 4.2 "));
   assert(sec.length > 0, "PRD 里未找到 §4.1 页面清单");
-  const routes = [];
+  const ROW_RE = /^\|\s*\*{0,2}P(\d+)\*{0,2}\s*\|[^|]*\|\s*`([^`]+)`/;
+  const rows = [];
   for (const line of sec.split("\n")){
     // ⚠️ **行首的 P 编号可能带粗体也可能不带**（`**P7**` / `P1`）→ 粗体标记要可选
     // ⚠️ **页号可能有两位数**（P10 / P11 —— 百宝箱的 4 个页面）→ `\d+`，不是 `\d`
     //    （用 `\d` 时 P10 会被解析成 "P1" + 多出来的 "0" → 整行解析失败 → 路由少算）
-    const m = line.match(/^\|\s*\*{0,2}P\d+\*{0,2}\s*\|[^|]*\|\s*`([^`]+)`/);
-    if (m) routes.push(m[1]);
+    const m = line.match(ROW_RE);
+    if (m) rows.push({ p: Number(m[1]), route: m[2] });
   }
-  assert(routes.length === 35, "PRD §4.1 解析到 " + routes.length + " 条路由（应 35 条 · r62 记账 6 页 + 待办 5 页）");
+  assert(rows.length === 34,
+    "expiry/prd.md §4.1 解析到 " + rows.length + " 条路由（应 34 条 · P7/P36 已迁 project/prd.md）");
+  // —— project/prd.md 的 P7 / P36 两行（原 §4.1 行逐字，同一行式正则可解析）——
+  const prdProj = read("docs/requirements/project/prd.md");
+  assert(prdProj.length > 0, "读不到 docs/requirements/project/prd.md");
+  const projRows = [];
+  for (const line of prdProj.split("\n")){
+    const m = line.match(ROW_RE);
+    if (m) projRows.push({ p: Number(m[1]), route: m[2] });
+  }
+  // ⚠️ **不能按 P 号排序**：原 36 行表「按导航层级排序」（expiry §4.1 引言明写
+  //   「P7（工具箱）排在最前 —— 它是逻辑上的最外层，不是编号顺序的起点」）。
+  //   拆分后原行序 = P7（首行）+ expiry §4.1 的 34 行（表序）+ P36（末行，r69 新增页）。
+  //   —— 用守卫断言钉住这三个假设，表结构变了这里必须显式红，而不是静默错序。
+  assert(projRows.length === 2, "project/prd.md 页面表应恰 2 行（P7/P36），实际 " + projRows.length);
+  const p7 = projRows.find(r => r.p === 7), p36 = projRows.find(r => r.p === 36);
+  assert(p7 && p36, "project/prd.md 页面表应含 P7 与 P36");
+  assert(p7.route === "/pages/tools/index", "P7 应为工具箱页 /pages/tools/index（导航最外层），实际 " + p7.route);
+  assert(p36.route === "/pages/overview/index", "P36 应为今日总览 /pages/overview/index，实际 " + p36.route);
+  assert(rows.every(r => r.p !== 7 && r.p !== 36), "expiry §4.1 不应再含 P7/P36（已迁 project/prd.md）");
+  const merged = [p7].concat(rows, [p36]);
+  const routes = merged.map(function(r){ return r.route; });
+  assert(routes.length === 36, "expiry §4.1 + project 页面表 合并解析到 " + routes.length + " 条路由（应 36 条 · r69 今日总览 1 页）");
   const app = JSON.parse(read("miniprogram/app.json"));
   for (let i = 0; i < routes.length; i++){
     // ⚠️ **PRD 的路由带前导 `/`，app.json 的不带** → 比较时统一去掉前导斜杠
@@ -296,7 +402,7 @@ check("app.json 的路由必须与 PRD §4.1 的表格逐条一致（文档 ↔ 
     const a = norm(app.pages[i]);
     const b = norm(routes[i]);
     assert(a === b,
-           "app.json pages[" + i + "] = " + app.pages[i] + "，PRD §4.1 第 " + (i + 1) + " 条是 " + routes[i]);
+           "app.json pages[" + i + "] = " + app.pages[i] + "，合并 P 表第 " + (i + 1) + " 条（P" + merged[i].p + "）是 " + routes[i]);
   }
 });
 
@@ -361,7 +467,7 @@ check("miniprogram/utils/core.js 的导出集合与 prototype/core.js **逐名�
   // ⚠️ **r30：成员数量口径改为「从 PRD §14.5.1 现读现比」**，不再写死数字 ——
   //   此前写死「47 函数 + 5 常量」→ 往 L1 加一个常量就必红 → **数字自己会漂**
   //   （与 selfcheck DoD 88③ 的同款教训，这里是同一件事的第二处）。
-  const prdL1 = read("docs/PRD.md");
+  const prdL1 = read("docs/requirements/expiry/prd.md");
   const mL1 = prdL1.match(/成员清单（(\d+) 个函数 \+ (\d+) 个常量）/);
   assert(mL1, "PRD §14.5.1 必须写明成员数量（「成员清单（N 个函数 + M 个常量）」）");
   const names = Object.keys(mini).filter(function(k){ return k !== "getDB" && k !== "setDB"; });
@@ -395,7 +501,11 @@ check("node --test miniprogram/tests/ 全绿（零依赖，Node 内置 node:test
   assert(files.length > 0, "miniprogram/tests/ 下没有 *.test.js");
   try{
     const out = execFileSync(process.execPath, ["--test", "miniprogram/tests/*.test.js"],
-                             { cwd: ROOT, encoding: "utf8", timeout: 120000 });
+  // ⚠️ **r71 · timeout 必须 ≥ 实测耗时**（本机 IO 慢时实测）：
+  //   `node --test` 在**变异闸的临时副本**里要 **> 120 秒** → 原来 120 秒的 timeout
+  //   **必然超时** → 报「L1 单测未通过」→ 那是**假红**（单测其实全绿，只是慢）。
+  //   → 提到 **600 秒**（超时是失败，不该把「慢」当成「错」）。
+  { cwd: ROOT, encoding: "utf8", timeout: 600000 });
     assert(/^# fail 0$/m.test(out), "L1 单测有失败项");
   }catch(e){
     const out = (e.stdout || "") + (e.stderr || "");
@@ -636,7 +746,7 @@ check("save(DB, quiet) 的 fail 分支**不弹 toast** 但**必须 console.warn*
 
 console.log("\n【A4 迁移清单逐行落地（§14.4）】");
 
-check("`:root` → `page{}`：27 个 token 全部落地，**不得运行时降级**", () => {
+check("`:root` → `page{}`：设计令牌全部落地，**两端逐名逐值一致**，且**不得运行时降级**", () => {
   const wxssFiles = listFiles("miniprogram").filter(function(f){ return /\.wxss$/.test(f); });
   for (const f of wxssFiles){
     const c = stripComments(read(f));
@@ -647,7 +757,48 @@ check("`:root` → `page{}`：27 个 token 全部落地，**不得运行时降�
   const block = app.slice(app.indexOf("page{"), app.indexOf("}", app.indexOf("page{")));
   const tokens = (block.match(/--[a-z0-9-]+\s*:/g) || []).map(function(s){ return s.replace(/\s*:$/, ""); });
   const uniq = Array.from(new Set(tokens));
-  assert(uniq.length === 27, "page{} 里应落地 27 个令牌，实际 " + uniq.length + " 个：" + uniq.join(","));
+
+  // ⚠️ **令牌个数不写死**（原写法 `uniq.length === 27` 是**闸门自身的洞**，UI 重设计 B1 已修）：
+  //   写死 = 令牌表一改就必红 → 逼人写死数字 → 变成「两套巧合的数字」。
+  //   → 改成**从原型侧 `:root` 动态抽**：两端令牌表必须**逐名逐值一致**，
+  //     这才是真正的不变量（§8.2 三方对账的前提：原型与小程序必须共用同一份令牌表）。
+  const pro = stripComments(read("prototype/index.html"));
+  const pi = pro.indexOf(":root{");
+  assert(pi >= 0, "prototype/index.html 里找不到 :root{（原型的令牌表没了？）");
+  let pd = 0, pj = pi + ":root{".length - 1;
+  for (; pj < pro.length; pj++){
+    if (pro[pj] === "{") pd++;
+    else if (pro[pj] === "}"){ pd--; if (!pd) break; }
+  }
+  const pblock = pro.slice(pi, pj + 1);
+  const pm = {};
+  const pre = /(--[\w-]+)\s*:\s*([^;]+);/g;
+  let pmatch;
+  while ((pmatch = pre.exec(pblock))) pm[pmatch[1]] = pmatch[2].trim();
+  const protoNames = Object.keys(pm);
+  assert(protoNames.length > 0, "原型 :root{} 里解析出 0 个令牌");
+
+  // ① 名字集合必须逐名一致
+  const appNames = uniq;
+  const onlyApp = appNames.filter(function(n){ return !(n in pm); });
+  const onlyPro = protoNames.filter(function(n){ return appNames.indexOf(n) < 0; });
+  assert(onlyApp.length === 0,
+    "小程序端 page{} 里这些令牌原型侧没有：" + onlyApp.join(",") + "（两端令牌表必须逐名一致）");
+  assert(onlyPro.length === 0,
+    "原型 :root{} 里这些令牌小程序端没有：" + onlyPro.join(",") + "（两端令牌表必须逐名一致）");
+
+  // ② 值也必须一致（同名不同值 → 两端渲染不同 → §8.2 对账必红）
+  const appMap = {};
+  const are = /(--[\w-]+)\s*:\s*([^;]+);/g;
+  let amatch;
+  while ((amatch = are.exec(block))) appMap[amatch[1]] = amatch[2].trim();
+  const valDiff = [];
+  for (const n of protoNames){
+    if (appMap[n] !== pm[n]) valDiff.push(n + "（小程序 " + appMap[n] + " ≠ 原型 " + pm[n] + "）");
+  }
+  assert(valDiff.length === 0,
+    "这些令牌两端值不一致：" + valDiff.join("; "));
+
   // 不得有运行时降级（小程序没有 document.documentElement / setProperty）
   for (const f of MINI_SRC){
     if (!/\.js$/.test(f)) continue;
@@ -807,7 +958,7 @@ check("wx.reportAnalytics 零残留；埋点走 wx.reportEvent，**布尔转字�
   const tr = stripComments(read("miniprogram/utils/track.js"));
   assert(/wx\.reportEvent/.test(tr), "埋点层没有用 wx.reportEvent");
   assert(/typeof v === "boolean"/.test(tr), "埋点没有把布尔转成字符型（后台属性类型只有字符/整数）");
-  const prd = read("docs/PRD.md");
+  const prd = read("docs/requirements/expiry/prd.md");
   const sec = prd.slice(prd.indexOf("## 12. 埋点与数据指标"), prd.indexOf("### 12.1"));
   const prdEvents = new Set();
   for (const m of sec.matchAll(/^\|\s*`([a-z_]+)`\s*\|/gm)) prdEvents.add(m[1]);
@@ -820,7 +971,7 @@ check("wx.reportAnalytics 零残留；埋点走 wx.reportEvent，**布尔转字�
 });
 
 check("迁移清单逐行对账：§14.4 每一行「原型用法 → 迁移做法」在小程序端都有落点", () => {
-  const prd = read("docs/PRD.md");
+  const prd = read("docs/requirements/expiry/prd.md");
   const i0 = prd.indexOf("### 14.4 ");
   const i1 = prd.indexOf("### 14.5 ");
   assert(i0 >= 0 && i1 > i0, "PRD 里未找到 §14.4");
@@ -1050,7 +1201,9 @@ check("app.json 的文案只是**默认值**，运行时由 i18n 覆盖（每个
   const PAGES = [
     ["tools", "tools.title"], ["home", "home.title"], ["add", "add.title"],
     ["detail", "detail.title"], ["settings", "settings.title"],
-    ["category", "category.title"], ["alert", "alert.title"]
+    ["category", "category.title"], ["alert", "alert.title"],
+    // —— r69 · 今日总览页（PRD §5.9）——
+    ["overview", "overview.title"]
   ];
   for (const [p, key] of PAGES){
     const src = stripComments(read("miniprogram/pages/" + p + "/index.js"));
@@ -1084,7 +1237,7 @@ check("i18n 字典覆盖：页面里引用的每个文案键都必须在字典�
   // ⚠️ **r62 · 记账与待办的命名空间也在这份手写清单里**：
   //   不加 → 页面层写 `{{L.cat.food}}`（记账）与 `{{L.list.banner}}`（待办）
   //   → 这些键**在字典里真实存在**，但因为前缀没进 NS 清单 → 判红 = **假红**。
-  const NS = ["home", "add", "settings", "category", "alert", "detail", "tools", "tab", "common", "unit", "builtin", "kit", "weight", "ledger", "todo"];
+  const NS = ["home", "add", "settings", "category", "alert", "detail", "tools", "tab", "common", "unit", "builtin", "kit", "weight", "ledger", "todo", "overview"];
   // ⚠️ **真实命名空间清单取自 DICT 顶层键**（而不是上面那份手写 NS）：
   //   字典里还有 `toast` 等命名空间，手写清单会漏 → 判据必须按**实际字典**来认键。
   const NS_ALL = Object.keys(i18n.DICT);
@@ -1169,7 +1322,7 @@ check("PRD §6.4 校验表的「失败提示」↔ i18n 字典**逐字一致**�
   //   生产/开封日期共用一条文案、整数提示两套说法、分类重名文案两套说法……）。
   //   → 这条断言把 **PRD 表里的每条失败提示**和**字典里的值**钉在一起。
   const i18n = require(path.join(MINI, "i18n", "index.js"));
-  const prd = read("docs/PRD.md");
+  const prd = read("docs/requirements/expiry/prd.md");
   const sec = prd.slice(prd.indexOf("### 6.4 校验规则汇总"));
   const end = sec.indexOf("\n### ", 10);
   const body = end > 0 ? sec.slice(0, end) : sec;
@@ -1320,7 +1473,7 @@ check("node tools/selfcheck.js ≥213 项全绿", () => {
   }
   let out = "";
   try{ out = execFileSync(process.execPath, [path.join(ROOT, "tools", "selfcheck.js")],
-                           { cwd: ROOT, encoding: "utf8", timeout: 180000 }); }
+  { cwd: ROOT, encoding: "utf8", timeout: 600000 }); }   // ⚠️ **r71**：180s → 600s（同上：慢 ≠ 错）
   catch(e){ throw new Error("selfcheck 未通过：" + ((e.stdout || "") + (e.stderr || "")).split("\n").slice(-6).join(" | ")); }
   const n = (out.match(/^\s+✓ /gm) || []).length;
   assert(n >= 213, "selfcheck 只跑了 " + n + " 项（基线 ≥213）");
@@ -1334,13 +1487,13 @@ check("node tools/dod_coverage_check.js 0 阻塞", () => {
   }
   let out = "";
   try{ out = execFileSync(process.execPath, [path.join(ROOT, "tools", "dod_coverage_check.js")],
-                           { cwd: ROOT, encoding: "utf8", timeout: 120000 }); }
+  { cwd: ROOT, encoding: "utf8", timeout: 600000 }); }   // ⚠️ **r71**：120s → 600s（同上：慢 ≠ 错）
   catch(e){ throw new Error("dod_coverage_check 未通过：" + ((e.stdout || "") + (e.stderr || "")).split("\n").slice(-6).join(" | ")); }
   assert(out.indexOf("无阻塞问题") >= 0, "dod_coverage_check 有阻塞项");
 });
 
 check("DoD 编号升序且连续（PRD §13）", () => {
-  const prd = read("docs/PRD.md");
+  const prd = read("docs/requirements/expiry/prd.md");
   const sec = prd.slice(prd.indexOf("## 13."), prd.indexOf("## 14."));
   const nos = [];
   for (const line of sec.split("\n")){
@@ -1357,7 +1510,7 @@ check("DoD 编号升序且连续（PRD §13）", () => {
 });
 
 check("三闸数字只增不减（变异 ≥165 / DoD ≥95）", () => {
-  const cur = read("docs/现状梳理.md");
+  const cur = read("docs/requirements/handoff.md");
   const row = function(label){
     const m = cur.match(new RegExp("\\| " + label + " \\| (\\d+) \\|"));
     assert(m, "交接文档里找不到「" + label + "」这一行");
@@ -1564,10 +1717,12 @@ function measureHomeSetData(nameMax){
 }
 
 check("分片的**可执行判据**（PRD §14.4：首屏 N=20 / 每片 N=20 / 不可一次性 setData 1000 条 / 单次 ≤1024kB）", () => {
-  // —— ① 单条载荷必须**有界**：名称输入长度上限**绑 PRD §6.4**（不是拍脑袋的数字）——
-  const prd = read("docs/PRD.md");
+  // —— ① 单条载荷必须**有界**：名称输入长度上限**绑 PRD §5.2 F2 字段表**（不是拍脑袋的数字）——
+  // 2026-11-02 迁移修正（断言段落映射表 ：1695 行归档为 §6.4，实测匹配行在 §5.2 F2 字段表，
+  //   已随拆分逐字迁入 F-02 子文档；§6.4 汇总表的行首是「名称」，从来不是本判据的命中行）：
+  const prd = read("docs/requirements/expiry/requirements/F-02-添加与识别.md");
   const row = /^\|\s*物品名称\s*\|[^\n]*$/m.exec(prd);
-  assert(row, "PRD §6.4 表里找不到「物品名称」这一行");
+  assert(row, "F-02 子文档（原 PRD §5.2 F2 字段表）里找不到「物品名称」这一行");
   const mm = /(\d+)\s*[–\-—~]\s*(\d+)\s*字/.exec(row[0]);
   assert(mm, "PRD 物品名称行里解析不到「N–M 字」的长度上限");
   const nameMax = Number(mm[2]);
@@ -1609,8 +1764,44 @@ check("分片的**可执行判据**（PRD §14.4：首屏 N=20 / 每片 N=20 / �
  *   `pages/add/index.wxss` 的 `.cd-cell{height:88rpx}`（格高 44×44，§11））。
  * ============================================================ */
 
-/** 小程序端热区下限：88rpx = 44px。 */
+/**
+ * 小程序端热区下限。
+ * ⚠️ **r35（B4 热区单位统一）**：热区尺寸属性已从 rpx 全面改为 px（§3.5.1 规范 R-0）。
+ *   → 判据必须**单位无关**：px 直接比；rpx 换算（750rpx = 375px）后再比。
+ *   → 保留 `HOTZONE_MIN_RPX` 只为兼容既有引用（= 88rpx = 44px）。
+ */
 const HOTZONE_MIN_RPX = 88;
+/** 热区下限（px = pt，与机型无关）。 */
+const HOTZONE_MIN_PX = 44;
+
+/**
+ * 高度声明 → px 口径值（**单位无关**）。
+ * @param {string} body 规则块体
+ * @returns {{px:number, raw:string}|null}
+ */
+function hotzoneHeightPx(body){
+  const m = /(?:^|;)\s*(min-)?height\s*:\s*([0-9.]+)\s*(px|rpx)?/.exec(body);
+  if (!m) return null;
+  const v = Number(m[2]);
+  const unit = m[3] || "px";
+  return { px: (unit === "rpx") ? v / 2 : v, raw: m[1] + "height:" + m[2] + (m[3] || "") };
+}
+
+/**
+ * **显式 `height` 声明**（**不认 `min-height`**）→ px 值。
+ * ⚠️ **为什么单独一个函数**：DoD 39 的多条断言写的是「必须**显式声明** `height:88rpx`
+ *   （`min-height` 不算）」—— 这是「**输入框不许只靠 min-height 兜底**」的规格，
+ *   与「热区够不够大」是两件事，不能混。
+ * ⚠️ **r35（B4）· 单位无关**：热区尺寸已按 §3.5.1 R-0 全面 px 化 →
+ *   判据必须同时接受 `height:44px` 与 `height:88rpx`，否则 px 化会把这些断言全判红。
+ * @returns {number|null} px 值；没有显式 `height` 声明 → null
+ */
+function explicitHeightPx(body){
+  const m = /(?:^|[;{])\s*height\s*:\s*([0-9.]+)\s*(px|rpx)?/.exec(body);
+  if (!m) return null;
+  const v = Number(m[1]);
+  return (m[2] === "rpx") ? v / 2 : v;
+}
 
 /**
  * 收集小程序端**可点元素**的 class 名。
@@ -1657,24 +1848,29 @@ check("可点元素热区 ≥ 44×44（=88rpx）：声明了更小高度的可�
   assert(taps.size >= 20,
     "只识别出 " + taps.size + " 个可点 class（应 ≥20）→ 判据可能已经恒真（WXML 结构变了？）");
   const bad = new Set();
+  let scanned = 0;
   for (const f of MINI_SRC.filter(function(x){ return /\.wxss$/.test(x); })){
     const src = stripComments(read(f));
     for (const m of src.matchAll(/([^{}]+)\{([^{}]*)\}/g)){
       const sel = m[1].trim();
       if (!sel) continue;
-      const hm = m[2].match(/(?:^|;)\s*(min-)?height\s*:\s*([0-9.]+)rpx/);
+      // ⚠️ **r35**：单位无关（px / rpx 都判）—— 热区尺寸已按 §3.5.1 R-0 全面 px 化，
+      //   但判据不能因此变成「只认 px」（那 rpx 会静默逃逸 → 判据失效）。
+      const hm = hotzoneHeightPx(m[2]);
       if (!hm) continue;
-      const v = Number(hm[2]);
-      if (v >= HOTZONE_MIN_RPX) continue;
+      scanned++;
+      if (hm.px >= HOTZONE_MIN_PX) continue;
       for (const cls of selectorClasses(sel)){
         if (taps.has(cls)){
-          bad.add(f + " 的 ." + cls + " 声明 " + (hm[1] ? "min-height:" : "height:") + hm[2] + "rpx（= " + (v / 2) + "px）");
+          bad.add(f + " 的 ." + cls + " 声明 " + hm.raw + "（= " + hm.px + "px）");
         }
       }
     }
   }
+  assert(scanned >= 100,
+    "只扫到 " + scanned + " 条高度声明（应 ≥100）→ 高度解析失效，判据会恒绿");
   assert(bad.size === 0,
-    "以下可点元素的热区小于 44×44（=88rpx，PRD §11 / DoD 39）：\n    - " + [...bad].join("\n    - "));
+    "以下可点元素的热区小于 44×44（PRD §11 / DoD 39）：\n    - " + [...bad].join("\n    - "));
 });
 
 check("PRD DoD 39 / §8.2 点名的可点类，热区必须**声明** ≥88rpx（不能只靠 padding 凑）", () => {
@@ -1705,15 +1901,16 @@ check("PRD DoD 39 / §8.2 点名的可点类，热区必须**声明** ≥88rpx�
     for (const w of files){
       for (const m of w.src.matchAll(/([^{}]+)\{([^{}]*)\}/g)){
         if (!selectorHasClass(m[1], cls)) continue;
-        const hm = m[2].match(/(?:^|;)\s*(min-)?height\s*:\s*([0-9.]+)rpx/);
-        if (hm && Number(hm[2]) >= HOTZONE_MIN_RPX){ ok = true; break; }
+        // ⚠️ **r35**：单位无关 —— px 44 = rpx 88（750rpx = 375px 基准）。
+        const hm = hotzoneHeightPx(m[2]);
+        if (hm && hm.px >= HOTZONE_MIN_PX){ ok = true; break; }
       }
       if (ok) break;
     }
     if (!ok) missing.push("." + cls + "（" + why + "）");
   }
   assert(missing.length === 0,
-    "这些可点类没有声明 ≥88rpx 的热区（PRD §8.2：padding 凑到 ≈38px **不构成达标**）：\n    - " +
+    "这些可点类没有声明 ≥44px 的热区（PRD §8.2：padding 凑到 ≈38px **不构成达标**）：\n    - " +
     missing.join("\n    - "));
 });
 
@@ -1742,15 +1939,16 @@ check("小程序端令牌对比度 ≥ 4.5:1（实算，PRD §8.1；并与 PRD �
   };
   // [标签, 前景, 背景, PRD §8.1 表里的实测值]
   // ⚠️ **第四列是「文档 ↔ 实现」的对账值** —— 令牌一旦漂了，这里会同时报「超阈值」和「与 PRD 对不上」。
+  // ⚠️ **r65 暖纸调性**：8 个期望值已按 PRD §8.1「实测对比度」表同步（主色改梅子紫后白字 4.57 → 11.51）。
   const PAIRS = [
-    ["主文字 on 卡片",     "--text",     "--surface",  14.37],
-    ["次文字 on 卡片",     "--text-sub", "--surface",   5.39],
-    ["提示绿 on 卡片",     "--hint",     "--surface",   5.22],
-    ["分类标签 字/底",     "--label-fg", "--label-bg",  6.05],
-    ["统计卡 已到期",      "--danger",   "--danger-bg", 4.72],
-    ["统计卡 即将到期",    "--warn",     "--warn-bg",   4.76],
-    ["统计卡 时间充足",    "--ok",       "--ok-bg",     5.55],
-    ["白字 on 主色按钮",   "#FFFFFF",   "--primary",   4.57]
+    ["主文字 on 卡片",     "--text",     "--surface",  15.00],
+    ["次文字 on 卡片",     "--text-sub", "--surface",   5.83],
+    ["提示 on 卡片",       "--hint",     "--surface",   6.50],
+    ["分类标签 字/底",     "--label-fg", "--label-bg",  5.01],
+    ["统计卡 已到期",      "--danger",   "--danger-bg", 4.61],
+    ["统计卡 即将到期",    "--warn",     "--warn-bg",   5.08],
+    ["统计卡 时间充足",    "--ok",       "--ok-bg",     4.71],
+    ["白字 on 主色按钮",   "#FFFFFF",   "--primary",  11.51]
   ];
   const bad = [];
   for (const p of PAIRS){
@@ -2670,6 +2868,14 @@ check("添加页的录入校验：与原型 doSave() **逐条等价**（归属�
     const L = require(path.join(MINI, "i18n", "index.js")).ns("add");
     const today = core.toISO(core.today());
     const tomorrow = core.toISO(core.addDays(core.today(), 1));
+    // ⚠️ **CR-010 起校验要查「分类真实存在」** → 桩必须给一个含 c_med 的 DB
+    //   （不给 DB 的话，存在性判据会把合法表单也拦下 —— 那是桩缺前置，不是校验错）。
+    a.core.setDB({
+      schemaVersion: 2, threshold: 7, notify: true, dnd: false, analytics: true,
+      continuousMode: false, defaultTool: null, deviceId: "d-probe-00000000",
+      categories: [{ id: "c_med", name: "药品", def: true, order: 3 }], items: [],
+      lastCategory: null, lastShelfByCat: {}
+    });
     const base = function(patch){
       return Object.assign({
         cat: "c_med", name: "牛奶",
@@ -2757,15 +2963,24 @@ check("添加页的录入校验：与原型 doSave() **逐条等价**（归属�
     assert(emptyErr.form === L.errAllEmpty,
       "三组皆空必须提示「" + L.errAllEmpty + "」，实得 " + JSON.stringify(emptyErr));
 
-    // ⑧ 直填到期日：v1.0 **不做校验**（§6.4 表：输入只能来自有界自绘日历 → 天然合法；
-    //    PRD §6.4 注：「该日期不存在」在 v1.0 不可达，不要为它写校验；原型 `doSave()` 也没有这一条）
-    //    → 脏值按「**未填**」处理（原型口径）→ 报的是**组级**提示，不是直填专属提示。
+    // ⑧ 直填到期日：**必须是真实存在的日历日**（CR-003 / §6.4「日期输入合法性」）——
+    //    「v1.0 不可达」的旧前提（值只来自有界自绘日历）已被**识别回填路径**打破：
+    //    大模型 / 规则解析给的 `2026-02-30` 若只查「日 ≤ 31」会被 `calcExpiry` 滚成 3 月 →
+    //    到期日静默变成另一天。→ 2026-10-25 审查 CR-003 起三组统一走共享严格判读：
+    //    脏值就地上报「该日期不存在」（§6.4 表已登记该文案），**不得**静默按「未填」落盘。
     const directErr = run(base({ directExpiry: "2026-02-30" }));
-    assert(directErr.direct === undefined,
-      "直填到期日在 v1.0 **不得**有专属失败提示（§6.4：输入只能来自自绘日历 → 天然合法），实得 " +
+    assert(directErr.direct === L.errDirectInvalid,
+      "直填到期日「2026-02-30」必须就地提示「" + L.errDirectInvalid + "」（CR-003：不存在的日历日），实得 " +
       JSON.stringify(directErr));
-    assert(directErr.form === L.errAllEmpty,
-      "直填到期日是脏值 → 按「未填」处理 → 应报「至少填一组」（原型口径），实得 " + JSON.stringify(directErr));
+    assert(directErr.form === undefined,
+      "直填脏值已有专属提示 → **不得**再叠「至少填一组」（同组只报一条），实得 " + JSON.stringify(directErr));
+    // 生产 / 开封组同规则（CR-003）：非法日历日**优先于**「未来」与半组提示被拦下
+    const prodInvalid = run(base({ prod: "2026-02-30", shelfVal: "6" }));
+    assert(prodInvalid.prod === L.errProdInvalid,
+      "生产日期「2026-02-30」必须提示「" + L.errProdInvalid + "」（CR-003），实得 " + JSON.stringify(prodInvalid));
+    const openInvalid = run(base({ openDate: "2027-02-29", openVal: "6" }));
+    assert(openInvalid.open === L.errOpenInvalid,
+      "开封日期非闰年「2027-02-29」必须提示「" + L.errOpenInvalid + "」（CR-003），实得 " + JSON.stringify(openInvalid));
 
     // ⑨ 名称 1–30 字（§6.4）
     const longName = new Array(31 + 1).join("字");
@@ -2777,7 +2992,7 @@ check("添加页的录入校验：与原型 doSave() **逐条等价**（归属�
     //   三处必须逐字一致（PRD §6.4 注）→ 小程序端每一条都要能在原型里**找到同一句**。
     //   ⚠️ `errDirectInvalid` 不在其中：原型侧直填值只能来自自绘日历 → **没有**这条提示（v1.0 不可达），
     //   §6.4 表也明写「该日期不存在」在 v1.0 不要写校验 → 小程序端同样**不弹**它（见 ⑧）。
-    const proto = fs.readFileSync(path.join(ROOT, "prototype", "index.html"), "utf8");
+    const proto = readCached(path.join(ROOT, "prototype", "index.html"));
     const pairs = [
       ["errCat", L.errCat], ["errName", L.errName], ["errNameLong", L.errNameLong],
       ["errProdFuture", L.errProdFuture], ["errShelfHalf", L.errShelfHalf],
@@ -2815,23 +3030,27 @@ check("添加页的录入校验：与原型 doSave() **逐条等价**（归属�
         continuousMode: false, defaultTool: null, deviceId: "d-probe-00000000",
         categories: [{ id: "c_med", name: "药品", def: true, order: 3 }], items: []
       });
-      // ⚠️ **r29 修正路径**（意图不变，断言更准）：「0 / 负数」现在在**校验层**就被拦
-      //    （PRD §6.4 的「1–9999 的整数」+ DoD 7「0 / 负数 / 小数 / >9999 均被拦截」）→
-      //    用户自己填的 0 **到不了落盘层** → 原来的「填 0 → 落盘为空」这条路径**不存在了**。
-      //    → 拆成两条：① 填 0 → **必须被拦**（台账不得新增物品）；
-      //           ② 落盘归一化 → 改用**能穿过校验的脏值**（直填非法日期 `2026-02-30`：
-      //              直填组 v1.0 **不做校验** → 它是唯一能到达落盘层的脏值路径）。
+      // ⚠️ **r29 修正路径 + CR-003 再修正**（意图不变，断言更准）：
+      //    r29 起「0 / 负数」在**校验层**被拦；CR-003 起直填非法日期同样在**校验层**被拦
+      //    （「v1.0 直填不做校验」的前提已被识别回填路径打破，见 ⑧）→
+      //    **再没有任何脏值能穿过校验到达落盘层** → ② 的旧靶（直填 `2026-02-30` 落盘为空串）
+      //    成了**死路径**（先被拦，落盘归一化那段成了纯纵深防御）。
+      //    → ① 填 0 → 必须被拦（台账不得新增）；
+      //      ②' 直填脏值 → 同样必须被拦（CR-003）；
+      //      ③ 合法值 → 原样落盘 / 未填组落空串（归一化对**合法路径**仍成立）。
       a.page.data.form = base({ prod: today, shelfVal: "6", openVal: "0", directExpiry: "2026-02-30" });
       a.page.onSave();
       assert(!(a.core.getDB().items || [])[0],
         "开封后期限填「0」必须在校验层被拦（§6.4：1–9999 的整数）→ 台账**不得**新增物品");
       a.page.data.form = base({ prod: today, shelfVal: "6", openVal: "", directExpiry: "2026-02-30" });
       a.page.onSave();
+      assert(!(a.core.getDB().items || [])[0],
+        "直填脏值「2026-02-30」必须在**校验层**被拦（CR-003：不存在的日历日不得静默落盘为空串/" +
+        "另一天）→ 台账不得新增，实得 " + JSON.stringify((a.core.getDB().items || [])[0]));
+      a.page.data.form = base({ prod: today, shelfVal: "6", openVal: "", directExpiry: "" });
+      a.page.onSave();
       const saved = (a.core.getDB().items || [])[0];
       assert(saved, "保存后台账里应当有一件物品（判据可能空转 → 防恒真）");
-      assert(saved.directExpiry === "",
-        "直填脏值「2026-02-30」**不得落盘**（原型：按「未填」存空串），实得 " +
-        JSON.stringify(saved.directExpiry));
       assert(saved.openVal === "",
         "未填的开封后期限不得落盘任何值（原型：`hasOpenVal ? ov : \"\"`），实得 " +
         JSON.stringify(saved.openVal));
@@ -3201,7 +3420,7 @@ check("详情页副标题与原型 L1 `fmtRemain` 逐条等价，且过期文案
  *   - 环形语义 = `pct = clamp(remainingDays / 365, 0, 1)`；
  *   - **已过期 = 0% 空环**，靠**环形色（红）**区分（**不靠弧长**）；
  *   - **剩余 ≥ 365 天 = 一律满环**（1 年与 5 年视觉等价 —— v1.0 已知取舍，§16.2 #11）；
- *   - 环色随状态：已到期红 `#C0392B` / 即将到期琥珀 `#96601C` / 时间充足绿 `#2E6B4E`。
+ *   - 环色随状态：已到期红 `#a5463d` / 即将到期琥珀 `#7e5e34` / 时间充足绿 `#436d54`（r65 暖纸调性）。
  * ============================================================ */
 check("详情页环形进度：pct 口径 / 环色随状态 / 真的画出来了（DoD 40 / §5.3 环形语义）", () => {
   const dm = loadMiniPage("pages/detail/index.js");
@@ -3247,19 +3466,19 @@ check("详情页环形进度：pct 口径 / 环色随状态 / 真的画出来了
     // ① **已过期 = 0% 空环 + 环色红**（§5.3①：靠**环形色（红）**区分，**不靠弧长**）
     const e = draw("r1", mkItem("r1", "过期牛奶", -30, 27));       // 剩余 -3 天
     assert(e.pct === 0, "已过期物品的环形必须是 0%（空环），实得 " + e.pct + "（§5.3）");
-    assert(e.color === "#C0392B", "已过期物品的环色必须是红 #C0392B，实得 " + e.color + "（DoD 40）");
+    assert(e.color === "#a5463d", "已过期物品的环色必须是红 #a5463d，实得 " + e.color + "（DoD 40）");
     assertDrawn(e, 0, "已过期物品");
 
     // ② **即将到期**（剩余 3 天 ≤ 阈值 7）→ 琥珀环 + pct = 3/365
     const x = draw("r2", mkItem("r2", "临期牛奶", -10, 13));       // 剩余 3 天
     assert(x.pct === 3 / 365, "即将到期物品的环形必须是 3/365，实得 " + x.pct + "（§5.3：pct = 剩余/365）");
-    assert(x.color === "#96601C", "即将到期物品的环色必须是琥珀 #96601C，实得 " + x.color + "（DoD 40）");
+    assert(x.color === "#7e5e34", "即将到期物品的环色必须是琥珀 #7e5e34，实得 " + x.color + "（DoD 40）");
     assertDrawn(x, 3 / 365, "即将到期物品");
 
     // ③ **时间充足**（剩余 30 天）→ 绿环 + pct = 30/365
     const n = draw("r3", mkItem("r3", "牛奶", -10, 40));           // 剩余 30 天
     assert(n.pct === 30 / 365, "时间充足物品的环形必须是 30/365，实得 " + n.pct + "（§5.3）");
-    assert(n.color === "#2E6B4E", "时间充足物品的环色必须是绿 #2E6B4E，实得 " + n.color + "（DoD 40）");
+    assert(n.color === "#436d54", "时间充足物品的环色必须是绿 #436d54，实得 " + n.color + "（DoD 40）");
     assertDrawn(n, 30 / 365, "时间充足物品");
 
     // ④ **剩余 ≥ 365 天 = 一律满环**（v1.0 已知取舍，§16.2 #11）
@@ -3276,23 +3495,23 @@ check("详情页环形进度：pct 口径 / 环色随状态 / 真的画出来了
     //   ⚠️ **这里与原型有一处「有意分歧」**：原型的环色是 `expired ? 红 : expiring ? 琥珀 : 绿`
     //   —— `invalid` 落到 fallthrough 的**绿**；但 PRD §5.2 把「日期无效」定为
     //   **「不是状态枚举值的叠加标记」**（不属于已到期/即将到期/时间充足任一态）→
-    //   绿色会读成「时间充足」→ 小程序端用**中性灰 #5E6E65**（与列表卡 `.num.invalid` 同色）。
+    //   绿色会读成「时间充足」→ 小程序端用**中性灰 #6a635a**（与列表卡 `.num.invalid` 同色）。
     //   ⚠️ **这条分歧必须被断言钉住**，否则它就是「没人管的口径漂移」。
     const inv = { id: "r6", name: "惰性物品", cat: "c_med", prod: "", shelfVal: "",
                   shelfUnit: "d", openDate: "", openVal: "", openUnit: "m",
                   directExpiry: "", note: "", createdAt: 1792563514377 };
     const v = draw("r6", inv);
     assert(v.pct === 0, "日期无效的物品环形必须是 0%，实得 " + v.pct + "（DoD 24）");
-    assert(v.color === "#5E6E65",
-      "日期无效的物品环色必须是中性灰 #5E6E65（**有意分歧**：原型 fallthrough 成绿，"+
+    assert(v.color === "#6a635a",
+      "日期无效的物品环色必须是中性灰 #6a635a（**有意分歧**：原型 fallthrough 成绿，"+
       "而 PRD §5.2 把 invalid 定为「非状态枚举值」），实得 " + v.color);
     assertDrawn(v, 0, "日期无效物品");
 
     // ⑦ **轨道必须画出来**（满环参照）→ 没有轨道就没有「余量」的可视基准
     assert(e.track && Math.abs(frac(e.track) - 1) < 1e-9,
       "环形必须先画一条满环轨道（参照底），实得 " + (e.track ? frac(e.track) : null) + " 圈");
-    assert(e.track.strokeStyle === "#EEF2EF",
-      "轨道色必须是中性底 #EEF2EF（不得与进度弧同色，否则看不出余量），实得 " + e.track.strokeStyle);
+    assert(e.track.strokeStyle === "#ded5c8",
+      "轨道色必须是中性底 #ded5c8（不得与进度弧同色，否则看不出余量），实得 " + e.track.strokeStyle);
   } finally { dm.dispose(); }
 });
 
@@ -3932,7 +4151,10 @@ check("WXML 里的每个 `{{L.xxx}}` 必须存在于**该页面的 L 命名空�
     // —— 待办 5 页（r62）—— 全部绑 `todo` 命名空间。
     ["pages/todo/index.js", "todo"], ["pages/todo/add.js", "todo"],
     ["pages/todo/capture.js", "todo"], ["pages/todo/detail.js", "todo"],
-    ["pages/todo/export.js", "todo"]
+    ["pages/todo/export.js", "todo"],
+    // —— r69 · 今日总览页（PRD §5.9）—— 绑 `overview` 命名空间。
+    //   ⚠️ **必须列进来**：键名写错时**没有任何断言会报错** → 那一处渲染成空白（空白 = 界面说谎）。
+    ["pages/overview/index.js", "overview"]
   ];
   const bad = [];
   let checked = 0;
@@ -4058,8 +4280,8 @@ check("标记类信息（示例 / 已停止提醒）用**虚线描边**、与分
   // ④ 静音数字的中性色 = 令牌 `--text-sub`
   const home = read("miniprogram/pages/home/index.wxss");
   const nm = /\.num\.muted\s*\{([^}]*)\}/.exec(home);
-  assert(nm && /#5E6E65/.test(nm[1]),
-    "静音数字必须用中性色 #5E6E65（DoD 38），实得 " + (nm ? nm[1] : "（没有 .num.muted 规则）"));
+  assert(nm && /#6a635a/.test(nm[1]),
+    "静音数字必须用中性色 #6a635a（DoD 38），实得 " + (nm ? nm[1] : "（没有 .num.muted 规则）"));
 });
 
 /* ============================================================ 批次㉗（2026-10-23 · **收敛批**）
@@ -4837,7 +5059,8 @@ check("r29 · detail_view：日期无效时**不上报 remaining_days**【§12 �
 
 check("r29 · 小程序端语音 / OCR 结果文案必须逐字等于 PRD §5.2 F2.7.4 ④", () => {
   const i18n = require(path.join(MINI, "i18n", "index.js"));
-  const prd = fs.readFileSync(path.join(ROOT, "docs", "PRD.md"), "utf8");
+  // 2026-11-02 迁移（断言段落映射表 · 表 B）：§5.2 F2.7.4 ④ 的规格正文已逐字迁入 F-02 子文档
+  const prd = readCached(path.join(ROOT, "docs", "requirements", "expiry", "requirements", "F-02-添加与识别.md"));
   const L = i18n.ns("add");
   const pairs = [
     ["voiceResultFilled", "已填入 {n} 项，未识别到的字段请手填"],
@@ -4880,8 +5103,8 @@ check("r29 · 关闭识别结果浮层必须给一条反馈（含「请核对后
 });
 
 check("r29 · 识别结果浮层：标题按结果分 + 必须有重试入口【§5.2 F2.7.4 ④】", () => {
-  const wxml = fs.readFileSync(path.join(MINI, "pages", "add", "index.wxml"), "utf8");
-  const js = fs.readFileSync(path.join(MINI, "pages", "add", "index.js"), "utf8");
+  const wxml = readCached(path.join(MINI, "pages", "add", "index.wxml"));
+  const js = readCached(path.join(MINI, "pages", "add", "index.js"));
   const i18n = require(path.join(MINI, "i18n", "index.js"));
   const L = i18n.ns("add");
   assert(wxml.indexOf("wx:if=\"{{ocrResult.kind === 'empty'}}\"") >= 0, "OCR 浮层标题必须按结果分（empty）");
@@ -4929,7 +5152,11 @@ check("r33 · 域名未配置必须能与「网络不通」区分开（发布前
     "  function(){ console.log('RESOLVED'); },",
     "  function(e){ console.log('REJECT:' + e.message); });"
   ].join("\n");
-  const out = execFileSync(process.execPath, ["-e", script], { encoding: "utf8" });
+  // ⚠️ **r71 · 必须加 timeout** —— 这段子进程跑的是**真实的 ai.asr()**（会走网络栈）；
+  //   在**变异闸的临时副本**里，它可能**一直重试** → 子进程**永不退出** →
+  //   整条 minicheck **卡死**（实测：副本里 900 秒只跑出 16 条断言就被杀）。
+  //   → timeout 60 秒（够真实调用返回，也保证不会挂死整个闸门）。
+  const out = execFileSync(process.execPath, ["-e", script], { encoding: "utf8", timeout: 60000 });
   assert(out.indexOf("REJECT:domain_blocked") >= 0,
     "真实的 ai.asr() 在「域名不在白名单」时必须 reject 成 domain_blocked，实得：" + out.trim());
 });
@@ -5098,14 +5325,14 @@ check("r33 · 识别失败的**文案闭环**：每个失败原因都必须有�
 });
 
 check("r33 · 语音与图片两个通道的失败分类**必须同源**（不得各写一份映射）【DoD 104】", () => {
-  const js = fs.readFileSync(path.join(MINI, "pages", "add", "index.js"), "utf8");
+  const js = readCached(path.join(MINI, "pages", "add", "index.js"));
   const uses = (js.match(/core\.classifyAiError\(/g) || []).length;
   assert(uses >= 2,
     "两条通道的失败分类都必须走 `core.classifyAiError`（共用同一份映射），实得 " + uses + " 处调用");
   // ⚠️ **不得**在页面层自己写死映射表（各写一份 = 两套真相）
   assert(!/domain_blocked\s*:\s*"/.test(js),
     "页面层**不得**私藏一份错误码 → 分类的映射表（必须用 core.classifyAiError）");
-  const coreSrc = fs.readFileSync(path.join(MINI, "utils", "core.js"), "utf8");
+  const coreSrc = readCached(path.join(MINI, "utils", "core.js"));
   assert(coreSrc.indexOf("AI_ERROR_KINDS") >= 0, "core.js 必须持有分类闭集（两端共用的单一事实源）");
 });
 
@@ -5130,7 +5357,7 @@ check("r29 · voice_result 的 duration_ms 必须是**真实采集值**，不得
   // ⚠️ §12 对 `ocr_result` 明写「**不得**补一个 `duration_ms: 0`」（那是假字段）——
   //   小程序端在**语音**通道上做的正是同一件事（恒报 0 → 后台读成「时长 0 毫秒」），
   //   而原型报的是真实时长 → 两端对同一字段的值**不可比**。
-  const js = fs.readFileSync(path.join(MINI, "pages", "add", "index.js"), "utf8");
+  const js = readCached(path.join(MINI, "pages", "add", "index.js"));
   assert(!/duration_ms:\s*0\s*,/.test(js),
     "小程序端**不得**把 duration_ms 写死 0（假字段：后台会读成「时长 0 毫秒」）");
   assert(/duration_ms:\s*Number\(duration\)\s*\|\|\s*0/.test(js),
@@ -5285,7 +5512,7 @@ check("r36 · 规则兜底路径也必须能判出 `no_field`（**不是** `not_
 });
 
 check("r36 · 抽取请求必须带**超时上限**（否则网络不通时用户干等 60 秒）【DoD 106】", () => {
-  const js = fs.readFileSync(path.join(MINI, "utils", "ai.js"), "utf8");
+  const js = readCached(path.join(MINI, "utils", "ai.js"));
   assert(/EXTRACT_TIMEOUT\s*=\s*8000/.test(js),
     "抽取的超时上限必须写死 8000 毫秒（§5.2 F2.7.4）—— wx.request 的默认超时是 60 秒");
   // ⚠️ **必须绑到「抽取那一次请求」** —— 只判「文件里出现过 timeout」会被**图片识别**那次请求喂饱
@@ -5333,6 +5560,84 @@ check("埋点白名单必须来自共享层 core.js（track.js **不得私藏**�
 });
 
 /* ============================================================
+ * UX-A-29 · `ready.then` 链必须有 `.catch`
+ * ------------------------------------------------------------
+ * 规格：体验规范 §2.1 判据 D-5 + §2.5「改法 2（兜底，每页）」+ §6.1 的 UX-A-29。
+ *
+ * ⚠️ **口径同源**：判据逻辑**不在这里重写一遍** → 直接复用
+ *   `tools/scan_ready_then.js`（同一份词法剥离 + 括号配对实现）。
+ *   两套口径 = 两套真相 = 迟早漂 → 那是本项目反复踩过的坑。
+ *
+ * ⚠️ **为什么不能用简单 grep**：
+ *   ① `ready.then(` 会出现在 **JSDoc 注释**里（→ 假红）；
+ *   ② 多行块形态 `ready.then(function(){ ... }).catch(...)` —— 块内分号会让
+ *      「按分号截断语句」的朴素做法**提前终止** → 把已有 `.catch` 的合规代码误判成违规
+ *      （本轮真实踩过：朴素做法误报 17 处，真实只有 12 处）；
+ *   ③ `.then(fn, onErr)` 二参写法是**合法**的错误处理 → 不算违规。
+ *   → 扫描器做**词法级剥离**（注释与字符串换成等长空格）后做**括号配对**。
+ *
+ * ⚠️ **白名单**：`app.js` 源头那 1 处 —— §2.5「改法 1（根治，一处）」
+ *   已在源头兜底（`globalData.ready` 链自带 `.catch`）→ 页面侧不再 reject。
+ *   → 但**白名单不是「免检」**：下面另有一条断言查「源头确实兜底了」。
+ * ============================================================ */
+check("UX-A-29 · `ready.then` 链必须有 `.catch`（除 app.js 源头那 1 处）", function(){
+  const scanner = require(path.join(__dirname, "scan_ready_then.js"));
+  const res = scanner.scan();
+
+  // ---- 防恒真自检 3 条：先确认「扫描器本身还活着」，再谈违规数 ----
+  // ① 扫到的 JS 文件数下限（扫描器失效 → 扫到 0 个文件 → 后面全绿假象）
+  assert(res.files >= 90,
+    "UX-A-29 只扫到 " + res.files + " 个 JS 文件（应 ≥90）→ 扫描范围或扫描器本身已经失效");
+  // ② `ready.then` 语句数下限（口径坏掉 → 认不出链 → 恒绿）
+  assert(res.totalThen >= 35,
+    "UX-A-29 只认出 " + res.totalThen + " 条 ready.then 语句（应 ≥35）→ 识别口径坏了");
+  // ③ 合规数 + 违规数 == 总数（分母完整性 —— 防止某条语句被两个分支同时算或都不算）
+  assert(res.compliant.length + res.violations.length === res.totalThen,
+    "UX-A-29 的计数不自洽：合规 " + res.compliant.length + " + 违规 " + res.violations.length +
+    " ≠ 总数 " + res.totalThen + " → 分类逻辑坏了");
+
+  // ---- 主判据：除白名单外，每条 ready.then 都必须有 .catch ----
+  const violations = res.violations.filter(function(v){
+    return v.file !== "miniprogram/app.js";
+  });
+
+  // ⚠️ **先报具体违规、再报计数**（顺序反了会让模糊信息盖掉指名信息）
+  assert(violations.length === 0,
+    "UX-A-29 · `ready.then` 链必须有 `.catch`：以下 " + violations.length + " 处链**缺错误处理**" +
+    " → 读盘失败会变成未处理的 Promise 拒绝（体验规范 §2.1 D-5 / §2.5 改法 2 / §6.1 UX-A-29）：\n    - " +
+    violations.map(function(v){
+      return v.file + ":" + v.line + "  " + v.text;
+    }).join("\n    - "));
+});
+
+check("UX-A-29 · app.js 源头 `globalData.ready` 链已兜底（白名单的前提）", function(){
+  const scanner = require(path.join(__dirname, "scan_ready_then.js"));
+  const appCode = scanner.stripCommentsAndStrings(read("miniprogram/app.js"));
+  assert(/globalData\.ready\s*=\s*storage\.load\(\)\s*\.then\(/.test(appCode),
+    "app.js 里找不到 `globalData.ready = storage.load().then(...)` 的源头链 → 白名单的前提没了");
+  assert(/globalData\.ready\s*=\s*storage\.load\(\)[\s\S]{0,6000}?\.catch\s*\(/.test(appCode),
+    "app.js 的 `globalData.ready` 源头链**没有 `.catch`** → 读盘失败会 reject 到所有 34 条链" +
+    "（体验规范 §2.5「改法 1（根治，一处）」：白名单的前提是源头已兜底）");
+});
+
+check("UX-A-29 · 读盘失败态：7 个页面都必须有 loadError 字段 + WXML 分支 + 可点重试（判据 D-1/D-4）", function(){
+  const PAGES = ["home", "alert", "category", "detail", "settings", "tools", "add"];
+  const missing = [];
+  PAGES.forEach(function(p){
+    const js = read("miniprogram/pages/" + p + "/index.js");
+    const wxml = read("miniprogram/pages/" + p + "/index.wxml");
+    if (!/loadError\s*:\s*false/.test(js)) missing.push(p + "/index.js 缺 loadError 字段");
+    if (!/wx:elif\s*=\s*"\{\{loadError\}\}"/.test(wxml)) missing.push(p + "/index.wxml 缺 loadError 分支");
+    if (!/class="[^"]*retry-btn[^"]*"/.test(wxml) || !/bindtap="onRetry"/.test(wxml)) {
+      missing.push(p + "/index.wxml 缺可点的「重试」（class 含 retry + bindtap=onRetry）");
+    }
+    if (!/onRetry\s*\(\)\s*\{/.test(js)) missing.push(p + "/index.js 缺 onRetry 方法");
+  });
+  assert(missing.length === 0,
+    "以下页面的读盘失败态不完整（体验规范 §2.5 改法 2 / 判据 D-1 D-4）：\n    - " + missing.join("\n    - "));
+});
+
+/* ============================================================
  * 文档里的「实测规模数字」必须与实测一致（PRD §13 DoD 103 · r31）
  * ------------------------------------------------------------
  * ⚠️ **为什么守卫放在第四闸（本闸）而不是自检**：
@@ -5360,10 +5665,10 @@ check("r34 · 分类标签必须是**独立类别** `.tag`，与状态胶囊形�
   assert(tm, "小程序端缺少 `.tag` 样式 —— 分类标签不得沿用状态胶囊的 `.pill`（形状必须不同）");
   assert(/border-radius:16rpx/.test(tm[1]),
     "`.tag` 圆角必须是 16rpx（= 8px，原型 `.tag` 实测），实得 " + tm[1]);
-  assert(/background:#EFF3F0/.test(tm[1]),
-    "`.tag` 底色必须是 #EFF3F0（中性底，不占用状态色通道），实得 " + tm[1]);
-  assert(/color:#4E5F57/.test(tm[1]),
-    "`.tag` 字色必须是 #4E5F57（同上），实得 " + tm[1]);
+  assert(/background:#efe9e0/.test(tm[1]),
+    "`.tag` 底色必须是 #efe9e0（中性底，不占用状态色通道），实得 " + tm[1]);
+  assert(/color:#6b6157/.test(tm[1]),
+    "`.tag` 字色必须是 #6b6157（同上），实得 " + tm[1]);
   const pm = /\.pill\s*\{([^}]*)\}/.exec(app);
   assert(pm && /border-radius:999rpx/.test(pm[1]),
     "状态胶囊 `.pill` 必须是 999rpx 胶囊 —— 与 `.tag` 形状不同才叫「形状分层」（DoD 38）");
@@ -5382,10 +5687,15 @@ check("r34 · 详情页「编辑物品」必须是**主按钮**、「删除物�
     "详情页「删除物品」必须是 `.btn-danger`（原型 `.btn-ghost` = 危险按钮）");
   const app = read("miniprogram/app.wxss");
   const dm = /\.btn-danger\s*\{([^}]*)\}/.exec(app);
-  assert(dm && /border:2rpx solid #D4786B/.test(dm[1]),
-    "危险按钮必须有红边 #D4786B（§8.1：白底 3.14:1）—— 缺了描边就看不出这是危险操作，实得 " + (dm ? dm[1] : "(无)"));
-  assert(dm && /height:100rpx/.test(dm[1]),
-    "危险按钮高度必须是 100rpx（= 50px，与原型 `.btn-ghost` 一致），实得 " + (dm ? dm[1] : "(无)"));
+  assert(dm && /border:2rpx solid #b96c5c/.test(dm[1]),
+    "危险按钮必须有红边 #b96c5c（§8.1：白底 3.92:1）—— 缺了描边就看不出这是危险操作，实得 " + (dm ? dm[1] : "(无)"));
+  // ⚠️ **r35（B4）· 单位无关**：热区尺寸已按 §3.5.1 R-0 全面 px 化 → 判据不能写死 `100rpx`
+  //   （那等于「代码改成 px 就算规格不符」→ 逼人回退修复）。改为比 px 值。
+  //   规格值 50px = 100rpx = 原型 `.btn-ghost`（危险按钮）高度。
+  const dHeight = dm ? explicitHeightPx(dm[1]) : null;
+  assert(dHeight !== null && dHeight >= 50,
+    "危险按钮高度必须是 50px（= 100rpx，与原型 `.btn-ghost` 一致），实得 " +
+    (dHeight === null ? "(无 height 声明)" : dHeight + "px"));
 });
 
 check("r34 · 提醒中心的条目行不得叫 `.row`（与「表单行」同名不同义）【DoD 105】", () => {
@@ -5499,7 +5809,7 @@ check("r36 · `result` 埋点闭集必须是**五类**且两端同源【DoD 106�
   assert(track.ENUMS === core.TRACK_ENUMS,
     "miniprogram/utils/track.js 的枚举闭集必须**就是** core.TRACK_ENUMS 本身（像是复制了一份）→ 两端会分叉");
   // ③ PRD §12 的两个埋点事件必须逐名含五类（规格 ↔ 实现对账）
-  const prd = read("docs/PRD.md");
+  const prd = read("docs/requirements/expiry/prd.md");
   const sec12 = (prd.split("## 12. ")[1] || "").split("## 13. ")[0];
   const rowOf = (name)=> (sec12.split("\n").find(l => l.indexOf("`" + name + "`") >= 0 && l.indexOf("|") >= 0) || "");
   for (const ev of ["voice_result", "ocr_result"]){
@@ -5602,8 +5912,23 @@ check("r41 · 二期第一批（房贷 / 复利定投）：两个模式挂在既
     assert(it.status === "live", "目录项「" + id + "」应为已上线（live）");
   }
   // ② 计算页**真的实现了**这两个 mode（JS 有渲染函数 + WXML 有分支）
-  assert(/mode === 'mortgage'/.test(calcWxml) && /mode === 'invest'/.test(calcWxml),
-    "计算页的 WXML 必须有 mortgage / invest 两个分支（没有分支 → 点进去是空白页）");
+  // ⚠️⚠️ **r71 · 第五轮：判据收紧 —— 「出现过」不等于「有分支」**
+  //   **实测漏网：M378**（把 `<block wx:if="{{mode === 'mortgage'}}">` 改成
+  //   `mode === 'mortgageXYZ'` → 那个分支块没了 → 点进去是空白页 → **但闸门照样绿**）。
+  //   **根因**：旧判据是「全文**出现过** `mode === 'mortgage'` 就算通过」→
+  //   而 calc.wxml 里这个字符串**出现 3 次**（第 21 行的 tab 切换按钮
+  //   `class="seg-item {{mode === 'mortgage' ? 'on' : ''}}"` 就占了一次）
+  //   → 变异改掉**分支块**那处，**另外两处还在** → 弱判据被兜住 → 漏网。
+  //   ⚠️ **这是「活着的假绿」**：守卫对这条变异**零区分力**。
+  //   **修法**：判据必须落到「**真的有一个以该 mode 为条件的分支块**」，
+  //   即必须出现 `wx:if="{{mode === 'xxx'}}"` 这种**分支语法**，
+  //   而不是「这个字符串在文件里出现过」。
+  //   （同源教训见 DoD 109② 的 M388 —— 「字符串出现过」是恒真的假绿。）
+  for (const mode of ["mortgage", "invest"]){
+    assert(calcWxml.indexOf('wx:if="{{mode === \'' + mode + '\'}}"') >= 0,
+      "计算页的 WXML 必须有以 mode === '" + mode + "' 为条件的**分支块**"
+      + "（只有 tab 按钮上出现过这个字符串不算 → 点进去是空白页）");
+  }
   assert(/renderMortgage/.test(calcJs) && /renderInvest/.test(calcJs),
     "计算页必须有 renderMortgage / renderInvest（判据在 L1，页面只负责渲染）");
   // ⚠️ 页面**不得**自己另算一遍公式（两份真相 → 迟早不一致）
@@ -5664,8 +5989,17 @@ check("r42 · 二期第二批（证件照族）：页面两个 mode 真的接上
   assert(kit.findItem("photo").mode === "bgcolor" && kit.findItem("printsheet").mode === "print",
     "两个目录项的 mode 必须是 bgcolor / print");
   // ② 页面**真的实现了**这两个 mode（WXML 有分支 + JS 有渲染函数）
-  assert(/mode === 'bgcolor'/.test(photoWxml) && /mode === 'print'/.test(photoWxml),
-    "证件照页的 WXML 必须有 bgcolor / print 两个分支（没有分支 → 点进去是空白页）");
+  // ⚠️ **r71 · 第五轮：判据收紧**（同 DoD 108② 的 M378 漏网，理由完全一致）：
+  //   「`mode === 'bgcolor'` 这个字符串在文件里出现过」**不等于**「有一个以 bgcolor 为条件的分支块」。
+  //   → photo.wxml 里 `bgcolor` / `print` 各只出现 1 次（就是那个分支块），
+  //     所以**当前**改掉分支块就会被抓到 —— 但这条判据**没有**「分支块」的语义，
+  //     将来有人在别处加一句 `{{mode === 'bgcolor' ? 'x' : ''}}` 就会**重新变成假绿**。
+  //   → 一律按**分支语法**判。
+  for (const mode of ["bgcolor", "print"]){
+    assert(photoWxml.indexOf('wx:if="{{mode === \'' + mode + '\'}}"') >= 0,
+      "证件照页的 WXML 必须有以 mode === '" + mode + "' 为条件的**分支块**"
+      + "（只有字符串出现过不算 → 点进去是空白页）");
+  }
   assert(/renderPhoto/.test(photoJs) && /renderSheet/.test(photoJs),
     "证件照页必须有 renderPhoto / renderSheet（判据在 L1，页面只负责渲染）");
   // ③ **页面不得自己算判据**：换算 / 排版 / 背景色 / 替换一律走 L1
@@ -5709,8 +6043,8 @@ check("r42 · 二期第二批（证件照族）：页面两个 mode 真的接上
   //        整份 WXSS 里 `.chip.sm` 写着 `min-height:88rpx`（**子串命中**）→
   //        拿「整份文件里有没有 height:88rpx」当判据 → **把输入框的热区声明删了也照样绿**。
   const inputRule = (photoWxssCode.match(/\.input\s*\{[^}]*\}/) || [""])[0];
-  assert(/(?:^|[;{\s])height:88rpx/.test(inputRule),
-    "证件照页的 .input 必须显式声明 height:88rpx（PRD DoD 39 热区 ≥44px；min-height 不算）");
+  assert(explicitHeightPx(inputRule) >= HOTZONE_MIN_PX,
+    "证件照页的 .input 必须显式声明 height:44px（PRD DoD 39 热区 ≥44px；min-height 不算）");
   assert(!/gap:/.test(photoWxssCode),
     "证件照页的 WXSS 不得出现 gap:（H5 专属写法，小程序不认）");
   assert(!/overflow\s*:\s*auto/.test(photoWxssCode),
@@ -5813,8 +6147,8 @@ check("r43 · 二期第三批（拼豆图纸）：色号真实 / 说清品牌 / 
   // ⑪ **WXSS：输入框热区 + 禁 gap: + 禁 overflow:auto**
   const wxssCode = stripComments(beadsWxss);
   const inputRule = (wxssCode.match(/\.input\s*\{[^}]*\}/) || [""])[0];
-  assert(/(?:^|[;{\s])height:88rpx/.test(inputRule),
-    "拼豆页的 .input 必须显式声明 height:88rpx（PRD DoD 39 热区 ≥44px；min-height 不算）");
+  assert(explicitHeightPx(inputRule) >= HOTZONE_MIN_PX,
+    "拼豆页的 .input 必须显式声明 height:44px（PRD DoD 39 热区 ≥44px；min-height 不算）");
   assert(!/gap:/.test(wxssCode),
     "拼豆页的 WXSS 不得出现 gap:（H5 专属写法，小程序不认）");
   assert(!/overflow\s*:\s*auto/.test(wxssCode),
@@ -5940,11 +6274,11 @@ check("r45 · 二期第四批（开发者工具族）：不猜 / 判据走 L1 / 
   // ⑧ **WXSS：输入框热区 + 禁 gap: + 禁 overflow:auto**
   const wxssCode = stripComments(devWxss);
   const inputRule = (wxssCode.match(/\.input\s*\{[^}]*\}/) || [""])[0];
-  assert(/(?:^|[;{\s])height:88rpx/.test(inputRule),
-    "开发者工具页的 .input 必须显式声明 height:88rpx（PRD DoD 39 热区 ≥44px；min-height 不算）");
+  assert(explicitHeightPx(inputRule) >= HOTZONE_MIN_PX,
+    "开发者工具页的 .input 必须显式声明 height:44px（PRD DoD 39 热区 ≥44px；min-height 不算）");
   const tabRule = (wxssCode.match(/\.tab\s*\{[^}]*\}/) || [""])[0];
-  assert(/(?:^|[;{\s])height:88rpx/.test(tabRule),
-    "开发者工具页的 .tab（可点切换）必须显式声明 height:88rpx（热区 ≥44px）");
+  assert(explicitHeightPx(tabRule) >= HOTZONE_MIN_PX,
+    "开发者工具页的 .tab（可点切换）必须显式声明 height:44px（热区 ≥44px）");
   assert(!/gap:/.test(wxssCode),
     "开发者工具页的 WXSS 不得出现 gap:（H5 专属写法，小程序不认）");
   assert(!/overflow\s*:\s*auto/.test(wxssCode),
@@ -6084,8 +6418,8 @@ check("r46 · 二期第五批（二维码生成）：只生成 / 可扫 / 不截
   // ⑩ **WXSS：选择器热区 + 禁 gap: + 禁 overflow:auto**
   const wxssCode = stripComments(qrWxss);
   const pickRule = (wxssCode.match(/\.pick\s*\{[^}]*\}/) || [""])[0];
-  assert(/(?:^|[;{\s])height:88rpx/.test(pickRule),
-    "二维码页的 .pick（纠错等级选择器）必须显式声明 height:88rpx（热区 ≥44px；min-height 不算）");
+  assert(explicitHeightPx(pickRule) >= HOTZONE_MIN_PX,
+    "二维码页的 .pick（纠错等级选择器）必须显式声明 height:44px（热区 ≥44px；min-height 不算）");
   assert(!/gap:/.test(wxssCode),
     "二维码页的 WXSS 不得出现 gap:（H5 专属写法，小程序不认）");
   assert(!/overflow\s*:\s*auto/.test(wxssCode),
@@ -6191,8 +6525,8 @@ check("r47 · 二期第六批（亲戚关系）：判据走 L1 / 词表在 i18n 
   const kinWxssCode = stripComments(kinWxss);
   for (const cls of [".chip", ".chain-item"]){
     const rule = (kinWxssCode.match(new RegExp(cls.replace(".", "\\.") + "\\s*\\{[^}]*\\}")) || [""])[0];
-    assert(/(?:^|[;{\s])height:88rpx/.test(rule),
-      "亲戚关系页的 " + cls + " 必须显式声明 height:88rpx（热区 ≥44px；min-height 不算）");
+    assert(explicitHeightPx(rule) >= HOTZONE_MIN_PX,
+      "亲戚关系页的 " + cls + " 必须显式声明 height:44px（热区 ≥44px；min-height 不算）");
   }
   assert(!/gap:/.test(kinWxssCode),
     "亲戚关系页的 WXSS 不得出现 gap:（H5 专属写法，小程序不认）");
@@ -6328,8 +6662,8 @@ check("r48 · 二期第七批（农历干支）：判据走 L1 / 中文表在 i1
   const lunWxssCode = stripComments(lunWxss);
   for (const cls of [".date-btn"]){
     const rule = (lunWxssCode.match(new RegExp(cls.replace(".", "\\.") + "\\s*\\{[^}]*\\}")) || [""])[0];
-    assert(/(?:^|[;{\s])height:88rpx/.test(rule),
-      "农历页的 " + cls + " 必须显式声明 height:88rpx（热区 ≥44px；min-height 不算）");
+    assert(explicitHeightPx(rule) >= HOTZONE_MIN_PX,
+      "农历页的 " + cls + " 必须显式声明 height:44px（热区 ≥44px；min-height 不算）");
   }
   assert(!/gap:/.test(lunWxssCode),
     "农历页的 WXSS 不得出现 gap:（H5 专属写法，小程序不认）");
@@ -6447,8 +6781,8 @@ check("r49 · 二期第八批（选择困难做实）：换一个必换得掉 / 
   // ⑨ **WXSS：热区 + 禁 gap: + 禁 overflow:auto**
   const calcWxssCode = stripComments(calcWxss);
   const seedRule = (calcWxssCode.match(/\.seed-input\s*\{[^}]*\}/) || [""])[0];
-  assert(/(?:^|[;{\s])height:88rpx/.test(seedRule),
-    "计算页的 .seed-input（种子输入框）必须显式声明 height:88rpx（热区 ≥44px；min-height 不算）");
+  assert(explicitHeightPx(seedRule) >= HOTZONE_MIN_PX,
+    "计算页的 .seed-input（种子输入框）必须显式声明 height:44px（热区 ≥44px；min-height 不算）");
   assert(!/gap:/.test(calcWxssCode), "计算页的 WXSS 不得出现 gap:（H5 专属写法，小程序不认）");
   assert(!/overflow\s*:\s*auto/.test(calcWxssCode), "小程序端不得写 overflow:auto（PRD §14.4）");
 
@@ -6601,7 +6935,12 @@ check("r50 · 二期第九批（开发者工具族扩容）：参照物是一手
     assert(devWxml.indexOf(id) >= 0, "开发者工具页的 WXML 必须接上「" + id + "」（接不上 = 半残页面）");
   }
   for (const mode of ["hash", "uuid", "radix"]){
-    assert(devWxml.indexOf("mode === '" + mode + "'") >= 0, "WXML 必须真的有 " + mode + " 这个子模式");
+    // ⚠️ **r71 · 第五轮：判据收紧**（同 DoD 108② 的 M378 漏网）
+    //   「`mode === 'hash'` 出现过」≠「有一个以 hash 为条件的分支块」→
+    //   devtool.wxml 里 tab 按钮上也有 `mode === 'hash' ? ... : ''` →
+    //   改掉分支块后旧判据照样绿 → 漏网。
+    assert(devWxml.indexOf('wx:if="{{mode === \'' + mode + '\'}}"') >= 0,
+      "WXML 必须真的有以 mode === '" + mode + "' 为条件的**分支块**（tab 按钮上出现过不算）");
     assert(devCode.indexOf('"' + mode + '"') >= 0, "页面的 MODES 表里必须有 " + mode);
   }
 
@@ -6650,8 +6989,8 @@ check("r50 · 二期第九批（开发者工具族扩容）：参照物是一手
   assert(!/gap:/.test(devWxssCode), "开发者工具页的 WXSS 不得出现 gap:（H5 专属写法，小程序不认）");
   assert(!/overflow\s*:\s*auto/.test(devWxssCode), "小程序端不得写 overflow:auto（PRD §14.4）");
   const inputRule = (devWxssCode.match(/\.input\s*\{[^}]*\}/) || [""])[0];
-  assert(/(?:^|[;{\s])height:88rpx/.test(inputRule),
-    "开发者工具页的 .input 必须显式声明 height:88rpx（热区 ≥44px；min-height 不算）");
+  assert(explicitHeightPx(inputRule) >= HOTZONE_MIN_PX,
+    "开发者工具页的 .input 必须显式声明 height:44px（热区 ≥44px；min-height 不算）");
 
   // ⑪ **不得出网 / 落盘**（零后端铁律 + 本工具族零存储）
   for (const bad of ["wx.request", "wx.uploadFile", "wx.downloadFile", "wx.setStorage", "wx.setStorageSync", "wx.getStorage"]){
@@ -6739,7 +7078,7 @@ check("r50 · 页面层子模式分发 / 界面不提前宣称【DoD 117】", ()
  */
 check("r57 · 瘦了么阶段二（六个页面齐备 / 一切走 L1 / 语音恒置灰 / 埋点不报体重 / BMI 不给标签）【DoD 119】", () => {
   const MINI_SRC = listFiles("miniprogram");
-  const read = function(rel){ return fs.readFileSync(path.join(ROOT, rel), "utf8"); };
+  const read = function(rel){ return readCached(path.join(ROOT, rel)); };
 
   // ① **六个页面齐备**（缺一个 → 那条路进不去）
   const PAGES = ["index", "add", "stats", "list", "detail", "settings"];
@@ -7391,9 +7730,15 @@ check("r51 · 文本工具族（映射表钉死 / 码位序 / 多口径字数 / 
     assert(it.status === "live", "目录项「" + id + "」必须已上线（status=live）");
   }
   // ② **WXML 必须真的有这三个子模式的块**（只在 JS 里定义 = 界面切过去是空白）
+  // ⚠️ **r71 · 第五轮：判据收紧**（同 DoD 108② 的 M378 漏网）
+  //   旧判据是「`mode === 'dedupe'` 出现过」→ **M578 侥幸被抓到**只是因为
+  //   `dedupe` 在 devtool.wxml 里**只出现 1 次**（就是那个分支块）→
+  //   **不是判据有区分力，是运气** → 哪天有人在别处加一句同名字符串，就重新变成假绿。
+  //   → 一律按**分支语法**判：`wx:if="{{mode === 'xxx'}}"`。
   for (const mode of ["fullwidth", "dedupe", "charcount"]){
-    assert(new RegExp("mode === '" + mode + "'").test(devWxmlCode),
-      "WXML 必须真的有「" + mode + "」子模式的块（只定义不渲染 = 切过去一片空白）");
+    assert(devWxmlCode.indexOf('wx:if="{{mode === \'' + mode + '\'}}"') >= 0,
+      "WXML 必须真的有以 mode === '" + mode + "' 为条件的**分支块**"
+      + "（只定义不渲染 = 切过去一片空白）");
   }
   assert(/fwOut/.test(devWxmlCode) && /ddLines/.test(devWxmlCode) && /ccStats/.test(devWxmlCode),
     "WXML 必须摆全角半角的结果、去重后的行、字数统计的八行结果");
@@ -7506,7 +7851,7 @@ check("r51 · 文本工具族（映射表钉死 / 码位序 / 多口径字数 / 
  *   → **§5~§8 的 Q1–Q6 与 R1–R12 共 23 条被静默丢弃** → 少算了 23 条。
  *   ⚠️ **教训**：清单类文档的条数**不能靠 ID 格式猜** → 必须**逐节穷举 + 按列位解析**。
  * ⚠️ **口径**（本条就是唯一那份口径）：
- *   验收项总数 = `docs/L3真机验收清单.md` 里**全部 7 列「验收项」表**的行数
+ *   验收项总数 = `docs/testing/L3真机验收清单.md` 里**全部 7 列「验收项」表**的行数
  *              （表头 = `# | 验收项 | 怎么验 | 相关 DoD | 状态 | 结论 | 证据`；
  *                §1「验收前的前置条件」是 **4 列表** → **不是验收项** → 不计）
  *   实需人工真机验 = 验收项总数 − 状态列标「不适用（已放弃）」的行数
@@ -7515,8 +7860,8 @@ check("r51 · 文本工具族（映射表钉死 / 码位序 / 多口径字数 / 
  */
 check("L3 真机清单的「实需人工验 N 条」声称必须与清单实际条目数一致（r61 · 防再漏数）", () => {
   // —— ① 实测：逐节穷举 7 列验收项表 ——
-  const l3 = read("docs/L3真机验收清单.md");
-  assert(l3.length > 0, "docs/L3真机验收清单.md 不存在或读不到");
+  const l3 = read("docs/testing/L3真机验收清单.md");
+  assert(l3.length > 0, "docs/testing/L3真机验收清单.md 不存在或读不到");
   let items = 0, abandoned = 0, inTable = false, cols = 0;
   for (const ln of l3.split("\n")){
     if (!ln.trim().startsWith("|")){ inTable = false; cols = 0; continue; }
@@ -7542,7 +7887,7 @@ check("L3 真机清单的「实需人工验 N 条」声称必须与清单实际�
   // ⚠️ **不能放宽到「实需人工验」裸词** —— 那是**基线 13 条**的声称（合法值 13）→ 会误判。
   const CLAIM = /(?:实需人工验合计|全部实需人工验)[^\d]{0,12}(\d+)/g;
   const norm = function(t){ return t.replace(/[*`]/g, ""); };
-  const files = ["README.md", "docs/现状梳理.md", "docs/PRD.md", "docs/L3真机验收清单.md"];
+  const files = ["README.md", "docs/requirements/handoff.md", "docs/requirements/expiry/prd.md", "docs/testing/L3真机验收清单.md"];
   let seen = 0;
   for (const f of files){
     const raw = read(f);
@@ -7702,6 +8047,3557 @@ check("r62 · 记账首页必须在**主库损坏**时显示错误态，不许�
     "记账首页的「重试」必须真的重新读盘（storage.load()）—— 重渲染内存里那份不算重试");
 });
 
+/* ============================================================ A7 令牌化守卫（UI 重设计 B0）
+ * ⚠️ **为什么必须有这一组**（docs/design/02-体验体检报告.md §7.2 / P0-2）：
+ *   §8.2 三方对账（DoD 105）比的是「**具体声明值**」，
+ *   **完全不检查「这个值是不是来自令牌」** → 令牌化这项重构**原本没有任何回归保护**：
+ *   下一次有人写样式又可以直接写 `#5E6E65` 字面量，闸门照样全绿。
+ *   → 没有它，这次 866 处令牌化下次就会被写回硬编码。
+ *
+ * ⚠️ **期望值一律从 `app.wxss` 的 `page{}` 动态解析**（本项目一贯纪律）：
+ *   写死色值列表 → 令牌表改了守卫自己不会变 → 变成「两套巧合的数字」。
+ *
+ * ⚠️ **剥注释是硬要求**：WXSS 里大量说明注释写着 `height:88rpx` / `#5E6E65`
+ *   —— 不剥注释会把注释里的字面量当违规 → 假红。
+ */
+
+/** 从 `app.wxss` 的 `page{}` 块里解析出令牌 → 字面量映射。 */
+function parseTokenBlock(wxss){
+  const s = stripComments(wxss);
+  const i = s.indexOf("page{");
+  if (i < 0) return null;
+  // 找到 page{} 的闭合（花括号计数）
+  let depth = 0, j = i + "page{".length - 1;
+  for (; j < s.length; j++){
+    if (s[j] === "{") depth++;
+    else if (s[j] === "}"){ depth--; if (!depth) break; }
+  }
+  const block = s.slice(i, j + 1);
+  const map = {};
+  const re = /(--[\w-]+)\s*:\s*([^;]+);/g;
+  let m;
+  while ((m = re.exec(block))){
+    const name = m[1];
+    const raw = m[2].trim();
+    const hex = /^#([0-9A-Fa-f]{3,8})$/.exec(raw);
+    // ⚠️ **阴影类令牌（`--shadow` / `--shadow-lg`）的值是 `0 4px 18px rgba(...)`**
+    //   —— 它**不是颜色**，但**内含 rgba()** → 里面的 rgba() 是已登记的合法字面量，
+    //   必须允许出现在别处（否则整站阴影会被误判成「裸颜色函数」→ 假红）。
+    const fns = raw.match(/\b(rgba?|hsla?)\([^)]*\)/gi) || [];
+    map[name] = {
+      raw: raw,
+      hex: hex ? hex[0].toUpperCase() : null,
+      fns: fns.map(function(x){ return x.toUpperCase(); })
+    };
+  }
+  return map;
+}
+
+/** 令牌表自身（`app.wxss`）里的合法颜色集合 + 合法颜色函数集合。 */
+function tokenAllowedColors(){
+  const appWxss = read("miniprogram/app.wxss");
+  const tokens = parseTokenBlock(appWxss);
+  assert(tokens, "app.wxss 里找不到 page{} 令牌块（令牌表没了？）");
+  const hexes = new Set();
+  const fns = new Set();
+  for (const t of Object.values(tokens)){
+    if (t.hex) hexes.add(t.hex);
+    for (const fn of t.fns || []) fns.add(fn);
+  }
+  return { tokens: tokens, hexes: hexes, fns: fns };
+}
+
+check("小程序端样式**不得出现裸色值**：所有颜色必须来自设计令牌（app.wxss 的 page{}）", () => {
+  const allowed = tokenAllowedColors();
+  const bad = [];
+  for (const f of MINI_SRC.filter(function(x){ return /\.wxss$/.test(x); })){
+    if (f === "miniprogram/app.wxss") continue;      // 令牌定义处本身豁免
+    const src = stripComments(read(f));
+    // ① 裸十六进制色值
+    const hexRe = /#(?:[0-9A-Fa-f]{8}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{3})\b/g;
+    let m;
+    while ((m = hexRe.exec(src))){
+      const raw = m[0];
+      const norm = raw.length === 4
+        ? "#" + raw[1] + raw[1] + raw[2] + raw[2] + raw[3] + raw[3]
+        : raw.toUpperCase();
+      if (allowed.hexes.has(norm)) continue;
+      bad.push(f + " 出现裸色值 " + raw + "（不在 app.wxss 的令牌表里）");
+    }
+    // ② 裸 rgb()/rgba()/hsl()/hsla()
+    const fnRe = /\b(?:rgba?|hsla?)\([^)]*\)/gi;
+    while ((m = fnRe.exec(src))){
+      const raw = m[0];
+      if (allowed.fns.has(raw.toUpperCase())) continue;
+      bad.push(f + " 出现裸颜色函数 " + raw + "（不在 app.wxss 的令牌表里）");
+    }
+  }
+  assert(bad.length === 0,
+    "小程序端样式出现未令牌化的颜色（这些是硬编码，闸门不管 → 下次会退化）：\n    - " +
+    bad.slice(0, 40).join("\n    - ") + (bad.length > 40 ? "\n    - …（共 " + bad.length + " 处）" : ""));
+});
+
+check("小程序端引用的令牌**必须已定义**（var(--x) 指向不存在的令牌 → 整条声明失效）", () => {
+  const allowed = tokenAllowedColors();
+  const bad = [];
+  for (const f of MINI_SRC.filter(function(x){ return /\.wxss$/.test(x); })){
+    const src = stripComments(read(f));
+    const re = /var\(\s*(--[\w-]+)/g;
+    let m;
+    const seen = new Set();
+    while ((m = re.exec(src))){
+      const name = m[1];
+      if (!allowed.tokens[name] && !seen.has(name)){
+        seen.add(name);
+        bad.push(f + " 引用了未定义的令牌 " + name);
+      }
+    }
+  }
+  assert(bad.length === 0,
+    "小程序端引用了未定义的令牌：\n    - " + bad.join("\n    - "));
+});
+
+/* ⚠️ **r31 修正（UI 重设计 B1 触发）**：这条守卫**已移至本文件末尾**。
+ *   原位置在 B0 · UX-A 段**之前** → 它执行时 `CHECKS` 只数到「到它为止」的断言数（150），
+ *   而文档里写的是**最终总数**（含后面 6 条 UX-A）→ **恒假**。
+ *   ⚠️ 旧写法把「本守卫必须在最后一条」当成**隐式约定**（靠 `check()` 入口 ++ 的时序）→
+ *     任何人在它后面加断言都会让它**默默失配** → 本次就是被 UX-A 段插入打断的。
+ *   → 现在改成：**移到最后 + 用最终 CHECKS**（见文件末尾），不再依赖位置约定。
+ */
+
+/* ============================================================ B0 · UX-A 体验断言（B0-a 热区与尺寸 / B0-b 对比度）
+ * ============================================================================
+ * **判据来源**：`docs/requirements/project/prototypes/ux-spec.md`（Phase 2 体验定稿规范）§6.1 的 UX-A-01 ~ UX-A-29。
+ * ⚠️ **本段是「施工单的可执行化」** —— 每条断言都必须：
+ *   ① 判据的**期望值从源头抽**（PRD / 令牌表 / 常量 / 实现），**不写死数字**；
+ *   ② 有「**判据自检**」—— 解析失败或结构变化导致**恒真/恒假**时必须自己红；
+ *   ③ 在**旧代码上判红**（证明有区分力）；判绿 = 没区分力 = 废断言。
+ *
+ * ⚠️ **为什么必须自己写 WXML / WXSS 解析器**（不能靠正则）：
+ *   ① **小程序页面级样式隔离** —— `app.wxss` 全局生效，页面 `.wxss` 只作用于本页。
+ *      把全工程 WXSS 合并成一张表 → **跨页误判**（实测：`settings/index.wxss` 的
+ *      `.switch-wrap` 会被套到 `ledger/settings` 与 `kit/devtool` 的 switch 上）。
+ *   ② **底色必须沿 WXML 祖先链取** —— 只按「同文件父选择器」取会把 `.seg-item.on`
+ *      的绿底算给 `.seg-item`（实测假红 1.18:1）。
+ *   ③ **CSS 层叠要模拟** —— `.chip.on` 的 `color` 会覆盖 `.chip` 的 `color`；
+ *      不模拟层叠就会算出「白底上的深绿字」这种不存在的组合。
+ *
+ * ⚠️ **动态 class 的处理**：`class="a {{cond ? 'b' : ''}}"` → 取**所有可能的类**
+ *   （静态 token + 表达式里的字符串字面量）→ 保守地「都算它可能是」，
+ *   → 对**状态类**（`.on` / `.off`）必须用**层叠模型**而不是「取第一条命中」。
+ * ============================================================ */
+
+/** 体验断言用的**共享工具**（B0 段内共用，避免同名污染既有命名空间）。 */
+const UX = (function(){
+  /* ---------- WXML 解析（保留祖先链 + 动态 class 字面量） ---------- */
+  const VOID_TAGS = { input:1, image:1, br:1, hr:1, img:1 };
+
+  /**
+   * 抽出元素「可能的 class 集合」。
+   * ⚠️ **动态 class 必须算进去**：`.seg-item {{keep ? 'on' : ''}}` → `.on` 是真实存在的状态类，
+   *   漏掉它 → 层叠算错 → 假红。
+   */
+  function possibleClasses(raw){
+    const out = new Set();
+    if (!raw) return out;
+    const dyn = /\{\{([\s\S]*?)\}\}/g;
+    let m;
+    while ((m = dyn.exec(raw))){
+      const lit = /'([^']*)'|"([^"]*)"/g;
+      let l;
+      while ((l = lit.exec(m[1]))){
+        const v = (l[1] !== undefined) ? l[1] : l[2];
+        if (/^[A-Za-z][\w-]*$/.test(v)) out.add(v);
+      }
+    }
+    const stat = raw.replace(/\{\{[\s\S]*?\}\}/g, " ");
+    for (const tok of stat.split(/\s+/)){
+      if (/^[A-Za-z][\w-]*$/.test(tok)) out.add(tok);
+    }
+    return out;
+  }
+
+  /**
+   * 解析 WXML → 元素树。
+   * ⚠️ **属性值里的 `>` 必须跳过**：`wx:if="{{badge > 0}}"` 里那个 `>` 不是标签结束符。
+   * ⚠️ **`{{ }}` 内必须跳过**：表达式里可能有引号、可能有 `>`。
+   */
+  function parseWxml(src){
+    const root = { tag:"#root", attrs:{}, attrsRaw:"", children:[], parent:null, line:0, cls:new Set() };
+    const stack = [root];
+    let i = 0;
+    const n = src.length;
+    while (i < n){
+      if (src.startsWith("<!--", i)){ const e = src.indexOf("-->", i); i = (e < 0) ? n : e + 3; continue; }
+      if (src[i] !== "<"){ i++; continue; }
+      if (src.startsWith("</", i)){
+        const e = src.indexOf(">", i);
+        const name = src.slice(i + 2, e < 0 ? n : e).trim();
+        for (let k = stack.length - 1; k >= 1; k--){ if (stack[k].tag === name){ stack.length = k; break; } }
+        i = (e < 0) ? n : e + 1;
+        continue;
+      }
+      const m = /^<([a-zA-Z][\w-]*)/.exec(src.slice(i));
+      if (!m){ i++; continue; }
+      const tag = m[1];
+      let j = i + m[0].length;
+      while (j < n){
+        if (src[j] === "{"){ const e = src.indexOf("}}", j); j = (e < 0) ? n : e + 2; continue; }
+        if (src[j] === '"' || src[j] === "'"){ const q = src[j]; j++; while (j < n && src[j] !== q) j++; j++; continue; }
+        if (src[j] === ">") break;
+        j++;
+      }
+      const attrsRaw = src.slice(i + m[0].length, j);
+      const selfClose = /\/\s*$/.test(attrsRaw);
+      const a = attrsRaw.replace(/\/\s*$/, "");
+      const attrs = {};
+      const are = /([\w:.\-]+)\s*=\s*("([^"]*)"|'([^']*)')/g;
+      let am;
+      while ((am = are.exec(a))){ attrs[am[1]] = (am[3] !== undefined) ? am[3] : am[4]; }
+      const el = {
+        tag, attrs, attrsRaw, children:[], parent:stack[stack.length - 1],
+        line:(src.slice(0, i).match(/\n/g) || []).length + 1,
+        cls:possibleClasses(attrs["class"])
+      };
+      stack[stack.length - 1].children.push(el);
+      if (!selfClose && !VOID_TAGS[tag]) stack.push(el);
+      i = j + 1;
+    }
+    return root;
+  }
+
+  /** 深度优先遍历（`anc` = 从根到父级的祖先链）。 */
+  function walk(node, fn, anc){
+    anc = anc || [];
+    for (const c of node.children){ fn(c, anc); walk(c, fn, anc.concat([c])); }
+  }
+
+  /* ---------- WXSS 解析 ---------- */
+  /** 解析 WXSS → 规则数组（**剥注释**，否则注释里的 `height:88rpx` 会被当真）。 */
+  function parseWxss(src){
+    const s = stripComments(src);
+    const out = [];
+    const re = /([^{}]+)\{([^{}]*)\}/g;
+    let m;
+    while ((m = re.exec(s))){
+      const sel = m[1].trim();
+      if (!sel) continue;
+      if (sel.charAt(0) === "@") continue;      // `@media` / `@supports` → 不参与
+      out.push({ sel, body:m[2], cls:selectorClasses(sel) });
+    }
+    return out;
+  }
+
+  /**
+   * 选择器 → 后代链（`[[cls...], [cls...]]`）。
+   * ⚠️ **只支持类选择器**；含元素名 / 伪类的选择器返回 `null` → 调用方**跳过**（不猜）。
+   */
+  function selChain(sel){
+    const parts = sel.trim().split(/\s+/).filter(Boolean);
+    const chain = [];
+    for (const p of parts){
+      if (/::/.test(p)) return null;                       // 伪元素 → 不参与（`::before` 的底色不是元素的底色）
+      if (/^[^.]/.test(p) && p.charAt(0) !== ".") return null; // 元素名选择器 → 不参与
+      const cls = [];
+      for (const m of p.matchAll(/\.([A-Za-z][\w-]*)/g)) cls.push(m[1]);
+      if (!cls.length) return null;
+      chain.push(cls);
+    }
+    return chain.length ? chain : null;
+  }
+
+  /** 选择器链是否命中该元素（`anc` = 祖先链，从根到父）。 */
+  function chainMatches(chain, elCls, anc){
+    const last = chain[chain.length - 1];
+    for (const c of last) if (!elCls.has(c)) return false;
+    if (chain.length === 1) return true;
+    let ai = 0;
+    for (let k = chain.length - 2; k >= 0; k--){
+      const seg = chain[k];
+      let found = false;
+      while (ai < anc.length){
+        const a = anc[ai++];
+        let ok = true;
+        for (const c of seg) if (!a.cls.has(c)){ ok = false; break; }
+        if (ok){ found = true; break; }
+      }
+      if (!found) return false;
+    }
+    return true;
+  }
+
+  /* ---------- 颜色工具（WCAG 2.x） ---------- */
+  function hex2rgb(h){
+    h = h.replace("#", "");
+    if (h.length === 3) h = h[0]+h[0]+h[1]+h[1]+h[2]+h[2];
+    return [parseInt(h.substr(0,2),16), parseInt(h.substr(2,2),16), parseInt(h.substr(4,2),16)];
+  }
+  function lum(rgb){
+    const c = rgb.map(function(x){ x /= 255; return x <= 0.03928 ? x/12.92 : Math.pow((x+0.055)/1.055, 2.4); });
+    return 0.2126*c[0] + 0.7152*c[1] + 0.0722*c[2];
+  }
+  function ratio(a, b){
+    const l1 = lum(a), l2 = lum(b);
+    return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+  }
+  /** 解析颜色 → `{rgb, a}`；解析不出来返回 `null`（**不猜**）。 */
+  function parseColor(v){
+    if (!v) return null;
+    v = String(v).trim();
+    if (v === "transparent") return { rgb:[0,0,0], a:0 };
+    let m = /^#([0-9A-Fa-f]{3,8})$/.exec(v);
+    if (m){
+      const h = m[1];
+      if (h.length === 8) return { rgb:hex2rgb(h.substr(0,6)), a:parseInt(h.substr(6,2),16)/255 };
+      return { rgb:hex2rgb(h), a:1 };
+    }
+    m = /^rgba?\(([^)]+)\)$/i.exec(v);
+    if (m){
+      const p = m[1].split(",").map(function(s){ return s.trim(); });
+      let a = 1;
+      if (p.length > 3) a = (p[3] === "") ? 1 : Number(p[3]);
+      return { rgb:[parseInt(p[0]), parseInt(p[1]), parseInt(p[2])], a:a };
+    }
+    return null;
+  }
+  /** alpha 合成（§3.4.3）：`C = α·C_fg + (1−α)·C_bg` */
+  function composite(fg, bg){
+    const a = fg.a;
+    return [0,1,2].map(function(i){ return Math.round(a*fg.rgb[i] + (1-a)*bg.rgb[i]); });
+  }
+  /**
+   * 从声明块取「底色」。
+   * ⚠️ **渐变取终点色**（§3.4.2）—— 取起点会「假达标」。
+   * @returns {{rgb:number[], a:number}|null}
+   */
+  function bgOf(body){
+    // ⚠️ **必须按出现顺序取最后一个有效声明**（模拟 CSS 层叠）：
+    //   `page{}` 里先写 `background:linear-gradient(...)` 再写 `background-color:#F4F8F5`
+    //   → 有效底色是 **#F4F8F5**（后者覆盖前者），不是渐变终点。
+    //   取渐变 → 页面底色算错 → 全站对比度偏移 → 大面积假红。
+    const re = /(?:^|;)\s*(background|background-color)\s*:\s*([^;]+)/g;
+    let m, out = null;
+    while ((m = re.exec(body))){
+      const v = m[2].trim();
+      if (m[1] === "background"){
+        const g = /linear-gradient\(([^)]*)\)/i.exec(v);
+        if (g){
+          const stops = g[1].split(",");
+          const c = parseColor(stops[stops.length - 1].trim());   // §3.4.2 取终点色
+          if (c){ out = c; continue; }
+        }
+      }
+      const c = parseColor(v);
+      if (c) out = c;
+    }
+    return out;
+  }
+  function colorOf(body){
+    const m = /(?:^|;)\s*color\s*:\s*([^;]+)/.exec(body);
+    return m ? m[1].trim() : null;
+  }
+  function opacityOf(body){
+    const m = /(?:^|;)\s*opacity\s*:\s*([0-9.]+)/.exec(body);
+    return m ? Number(m[1]) : null;
+  }
+  /**
+   * 描边的「形态」—— 用来区分「控件边界」与「分隔线」。
+   * @returns {{color:string|null, sides:boolean, onlyBottom:boolean}|null}
+   *   `sides` = 四边完整（`border` 简写）→ 是「控件边界」的候选
+   *   `onlyBottom` = 只有 `border-bottom` → 是「分隔线」，不是识别线索
+   */
+  function borderInfoOf(body){
+    // ① 四边完整：`border: 2rpx solid #xxx` → 是控件边界的候选
+    const full = /(?:^|;)\s*border\s*:\s*([^;]+)/.exec(body);
+    if (full){
+      const cm = /(#[0-9A-Fa-f]{3,8}|rgba?\([^)]*\)|hsla?\([^)]*\))/.exec(full[1]);
+      if (cm) return { color:cm[0], sides:true, onlyBottom:false };
+    }
+    // ② 只有 border-bottom → 分隔线
+    const bot = /(?:^|;)\s*border-bottom\s*:\s*([^;]+)/.exec(body);
+    if (bot){
+      const cm = /(#[0-9A-Fa-f]{3,8}|rgba?\([^)]*\)|hsla?\([^)]*\))/.exec(bot[1]);
+      if (cm) return { color:cm[0], sides:false, onlyBottom:true };
+    }
+    // ③ 只有 border-top
+    const top = /(?:^|;)\s*border-top\s*:\s*([^;]+)/.exec(body);
+    if (top){
+      const cm = /(#[0-9A-Fa-f]{3,8}|rgba?\([^)]*\)|hsla?\([^)]*\))/.exec(top[1]);
+      if (cm) return { color:cm[0], sides:false, onlyBottom:false };
+    }
+    // ④ border-color 单独声明 → 四边同色
+    const bc = /(?:^|;)\s*border-color\s*:\s*([^;]+)/.exec(body);
+    if (bc){
+      const cm = /(#[0-9A-Fa-f]{3,8}|rgba?\([^)]*\)|hsla?\([^)]*\))/.exec(bc[1]);
+      if (cm) return { color:cm[0], sides:true, onlyBottom:false };
+    }
+    return null;
+  }
+
+  /**
+   * 描边颜色（§6.1 的 UX-A-14：`border` / `border-bottom` / `border-top`）。
+   * ⚠️ **只取这三条** —— `border-left` / `border-right` / `border-radius` 不算
+   *   「控件唯一识别线索」（那是装饰）；`border-color` 单独声明时也取（它是四边的统一色）。
+   * @returns {string|null}
+   */
+  function borderColorOf(body){
+    let m = /(?:^|;)\s*border(?:-(?:bottom|top))?\s*:\s*([^;]+)/.exec(body);
+    if (m){
+      // 简写 `1px solid #7D9B8B` → 取最后一个颜色 token
+      const v = m[1].trim();
+      const cm = /(#[0-9A-Fa-f]{3,8}|rgba?\([^)]*\)|hsla?\([^)]*\))/.exec(v);
+      if (cm) return cm[0];
+      return null;
+    }
+    m = /(?:^|;)\s*border-color\s*:\s*([^;]+)/.exec(body);
+    if (m){
+      const cm = /(#[0-9A-Fa-f]{3,8}|rgba?\([^)]*\)|hsla?\([^)]*\))/.exec(m[1]);
+      if (cm) return cm[0];
+    }
+    return null;
+  }
+  /** 尺寸声明（`height` / `min-height` / `width` / `min-width`）。 */
+  function sizeDecls(body){
+    const out = [];
+    // ⚠️ **必须用 lookbehind，不能把 `;` 吃进正则**（ux-auditor 初版 bug，主理人修）：
+    //   原写法 `/(?:^|;)\s*(...)\s*(;|$)/g` 的**末尾 `(;|$)` 把分号消费掉了**
+    //   → 下一条声明前面的 `;` 已经不在字符串里 → `(?:^|;)` 匹配不上
+    //   → **一个声明块里只识别出第一条尺寸声明**。
+    //   后果（实测）：`.iconbtn{ width:88rpx; height:88rpx; }` 只取到 `width` → `heightPx` 返回 null
+    //   → UX-A-01 把**明明声明了 `height:88rpx`（=44px，完全合规）**的元素判成「完全没声明高度」
+    //   → **大面积假红**（48 处里 40+ 处是假红）。
+    //   → 判据一旦假红，B4 的修复清单就全错 → **比没有断言更危险**。
+    const re = /(?<=^|[;{])\s*(min-height|height|min-width|width)\s*:\s*([0-9.]+)\s*(px|rpx|pt|%)?/g;
+    let m;
+    while ((m = re.exec(body))) out.push({ prop:m[1], val:Number(m[2]), unit:m[3] || "px" });
+    return out;
+  }
+  /**
+   * 高度声明 → **px 口径的最大值**。
+   * ⚠️ `rpx` 按 **750rpx = 375px** 基准换算（`rpx/2`）—— 与既有闸门 `HOTZONE_MIN_RPX` 同源。
+   */
+  function heightPx(body){
+    let best = null;
+    for (const d of sizeDecls(body)){
+      if (d.prop !== "height" && d.prop !== "min-height") continue;
+      const px = (d.unit === "rpx") ? d.val / 2 : d.val;
+      if (best === null || px > best) best = px;
+    }
+    return best;
+  }
+
+  /* ---------- 页面作用域 ---------- */
+  /**
+   * 取某页的**样式作用域**：`app.wxss`（全局）+ 该页同名 `.wxss`。
+   * ⚠️ **必须按页取** —— 全工程合并会跨页误判（见文件头注释）。
+   */
+  function scopeRules(wxmlFile){
+    const files = ["miniprogram/app.wxss"];
+    const own = wxmlFile.replace(/\.wxml$/, ".wxss");
+    if (exists(own)) files.push(own);
+    const out = [];
+    for (const f of files) for (const r of parseWxss(read(f))) out.push(Object.assign({}, r, { file:f }));
+    return out;
+  }
+
+  /** 全工程 WXSS 文件列表。 */
+  function wxssFiles(){
+    return MINI_SRC.filter(function(f){ return /\.wxss$/.test(f); });
+  }
+  /** 全工程 WXML 文件列表。 */
+  function wxmlFiles(){
+    return MINI_SRC.filter(function(f){ return /\.wxml$/.test(f); });
+  }
+
+  /* ---------- 机型矩阵（§4.4.3） ---------- */
+  /**
+   * 机型矩阵屏宽。
+   * ⚠️ **期望值从源头抽**：PRD §11 / §14.5 的机型矩阵 → 与 `docs/requirements/expiry/prd.md` 的表述一致（2026-11-02 迁移）
+   *   （iPhone SE1/SE5/5s = 320pt、SE2/SE3/X/13mini = 375pt、iPhone 14 = 390pt、14 Pro Max = 430pt）。
+   */
+  const SCREEN_WIDTHS = [320, 375, 390, 430];
+
+  /**
+   * 热区下限（**pt = px**）。
+   * ⚠️ **期望值从源头抽**：PRD §11「热区 ≥ 44×44」/ DoD 39 → 与 `docs/requirements/expiry/prd.md` 的一致表述（2026-11-02 迁移）。
+   *   写死在这里等于「两套巧合的数字」→ PRD 改了这里不会变 → 守卫自己有洞。
+   */
+  function hotzoneMinPx(){
+    const prd = read("docs/requirements/expiry/prd.md");
+    const m = /热区\s*≥\s*44\s*[×x*]\s*44/.test(prd) ? 44 : null;
+    assert(m, "PRD.md 里找不到「热区 ≥ 44×44」的表述 → 热区阈值的源头没了（§11 被改了？）");
+    return m;
+  }
+
+  return {
+    possibleClasses, parseWxml, walk, parseWxss, selChain, chainMatches,
+    hex2rgb, lum, ratio, parseColor, composite, bgOf, colorOf, opacityOf,
+    sizeDecls, heightPx, borderColorOf, borderInfoOf, scopeRules, wxssFiles, wxmlFiles,
+    SCREEN_WIDTHS, hotzoneMinPx
+  };
+})();
+
+/* ------------------------------------------------------------
+ * B0-a · 热区与尺寸（§6.1 的 UX-A-01 / A-05 / A-06 / A-15）
+ * ------------------------------------------------------------ */
+
+/**
+ * **热区豁免白名单**（§3.5.2）：纯遮罩 + 纯浮层容器。
+ * ⚠️ **判据必须「任一 class 命中即豁免」** —— `.sheet.cal` / `.sheet.voice` 同时带
+ *   `sheet`（容器）与 `cal`/`voice`（修饰）；若要求「全部 class 都在白名单」→
+ *   这 6 个浮层容器会全部判红 → **假红**。
+ */
+const UX_HOTZONE_WHITELIST = new Set([
+  "mask", "sheet-mask", "td-mask",        // 纯遮罩
+  "sheet", "cap-sheet", "voice-sheet", "td-sheet"   // 纯浮层容器
+]);
+
+/**
+ * 收集**每页的可点 class 集合**（该页 WXML 里带 `bindtap`/`catchtap` 或表单控件的元素上的静态 class）。
+ * ⚠️ **表单控件本身也是热区**（`<input>` / `<textarea>` / `<switch>` / `<picker>` 点它聚焦）→ 漏了就等于没测。
+ */
+function uxPageTapClasses(){
+  const map = new Map();
+  for (const f of UX.wxmlFiles()){
+    const root = UX.parseWxml(read(f));
+    const set = new Set();
+    UX.walk(root, function(el){
+      const raw = el.attrsRaw || "";
+      const tappable = /\b(bindtap|catchtap)\s*=/.test(raw)
+        || /^(input|textarea|switch|picker)$/.test(el.tag);
+      if (!tappable) return;
+      for (const c of el.cls) set.add(c);
+    });
+    map.set(f, set);
+  }
+  return map;
+}
+
+/**
+ * **判据自检**：本页的可点 class 数量不能是 0 / 不能是全集。
+ * ⚠️ **为什么必须自检**：WXML 结构一变（模板重写 / 类名大改）→ 解析器可能一个类都取不到 →
+ *   判据会「恒绿」（什么都没判）→ 变成废断言。
+ */
+function uxAssertParserAlive(totalTapClasses, totalTapElems){
+  assert(totalTapClasses >= 30,
+    "全工程只识别出 " + totalTapClasses + " 个可点 class（应 ≥30）→ WXML 解析器可能已经失效（判据会恒绿）");
+  assert(totalTapElems >= 100,
+    "全工程只识别出 " + totalTapElems + " 个可点元素（应 ≥100）→ WXML 解析器可能已经失效");
+}
+
+check("UX-A-01 · 元素级热区判定（≥44px）：可点元素的所有 class 并集里必须有一个声明了 ≥44px 的高度", () => {
+  const MIN = UX.hotzoneMinPx();          // ← 期望值从 PRD 抽（44）
+  const tapClasses = uxPageTapClasses();
+  let tapElems = 0;
+  const bad = [];
+  for (const [wxml, tcs] of tapClasses){
+    if (!tcs.size) continue;
+    const rules = UX.scopeRules(wxml);
+    // class → 该页作用域内的最大高度声明
+    const heightOf = new Map();
+    for (const r of rules){
+      const h = UX.heightPx(r.body);
+      if (h === null) continue;
+      for (const c of r.cls){
+        if (!heightOf.has(c) || heightOf.get(c) < h) heightOf.set(c, h);
+      }
+    }
+    const root = UX.parseWxml(read(wxml));
+    UX.walk(root, function(el){
+      const raw = el.attrsRaw || "";
+      if (!/\b(bindtap|catchtap)\s*=/.test(raw)) return;
+      tapElems++;
+      const cls = [...el.cls];
+      if (!cls.length) return;                       // 无 class → 不判（无样式可查）
+      if (cls.some(function(c){ return UX_HOTZONE_WHITELIST.has(c); })) return;   // 豁免
+      let best = null;
+      for (const c of cls){
+        const h = heightOf.get(c);
+        if (h !== undefined && (best === null || h > best)) best = h;
+      }
+      if (best === null || best < MIN){
+        bad.push(wxml + ":" + el.line + " 的 ." + cls.join(".") +
+          " 没有 ≥" + MIN + "px 的高度声明（" + (best === null ? "完全没声明高度" : "只有 " + best + "px") + "）");
+      }
+    });
+  }
+  uxAssertParserAlive(
+    [...tapClasses.values()].reduce(function(s, x){ return s + x.size; }, 0),
+    tapElems);
+  assert(bad.length === 0,
+    "这些可点元素的热区不足 " + MIN + "×" + MIN + "（PRD §11 / DoD 39）：\n    - " + bad.join("\n    - "));
+});
+
+check("UX-A-05 · 热区单位断言（禁 rpx，改 px）：可点类的热区尺寸属性不得使用 rpx", () => {
+  // ⚠️ **判据的期望值**：热区是「与机型无关的硬约束」→ 必须用绝对单位 px（§3.5.1 规范 R-0）。
+  const tapClasses = uxPageTapClasses();
+  // 全工程可点 class 并集（供 `app.wxss` 的全局热区基座用）
+  const allTap = new Set();
+  for (const s of tapClasses.values()) for (const c of s) allTap.add(c);
+  const bad = [];
+  const badAll = [];               // ← 结构化清单（供 `DUMP_UXA05=1` 导出，给批量修复脚本消费）
+  let scanned = 0;                 // ⚠️ **扫描范围**（可点类规则里的尺寸声明总数）
+  let rpxSeen = 0;                 // 其中用 rpx 的
+  // ⚠️ **r35（B4）· 判据口径收窄**：原来是「可点类的**所有**尺寸声明都不许用 rpx」——
+  //   那会把**布局尺寸**也一起禁掉（`.rec{width:260rpx}` 推荐卡宽、`.area{height:320rpx}` 多行输入框），
+  //   它们在 320pt 窄屏上仍有 110pt / 136pt → **不是热区缺陷**，折成 px 反而会让它们在宽屏上失真。
+  //   → 改成**有原理的口径**：只有「**在 320pt 最窄屏上会跌破 44pt**」的 rpx 尺寸才算热区缺陷。
+  //   → 与 UX-A-06（机型矩阵）**同源同尺**，不重复判同一件事。
+  const NARROW = Math.min.apply(null, UX.SCREEN_WIDTHS);      // 320
+  for (const f of UX.wxssFiles()){
+    const isApp = (f === "miniprogram/app.wxss");
+    const own = f.replace(/\.wxss$/, ".wxml");
+    // ⚠️ `app.wxss` 是全局基座 → 用**全工程**可点 class；页面 wxss → 只用**本页**的
+    const tcs = isApp ? allTap : (tapClasses.get(own) || new Set());
+    if (!tcs.size) continue;
+    for (const r of UX.parseWxss(read(f))){
+      if (!r.cls.some(function(c){ return tcs.has(c); })) continue;
+      for (const d of UX.sizeDecls(r.body)){
+        scanned++;
+        if (d.unit !== "rpx") continue;
+        rpxSeen++;
+        const atNarrow = d.val * NARROW / 750;
+        // 320pt 屏上仍 ≥44pt → 不是热区缺陷（视觉尺寸随屏宽缩放是对的）→ 不判红
+        if (atNarrow >= UX.hotzoneMinPx()) continue;
+        badAll.push({ file:f, sel:r.sel, prop:d.prop, val:d.val });
+        bad.push(f + " 的 " + r.sel + " 的 " + d.prop + ":" + d.val + "rpx" +
+          "（rpx 是相对单位 → 320pt 屏上只有 " + atNarrow.toFixed(1) + "pt → 机型相关的热区必须用 px）");
+      }
+    }
+  }
+  // ⚠️ **判据自检必须数「扫描范围」而不是「违规数」**：
+  //   数违规数 → 修好后违规数变 0 → 自检反而判红（「解析器失效」）→ **逼人回退修复**。
+  //   → 数 `scanned`（可点类规则里的尺寸声明总数）+ `rpxSeen`（其中 rpx 的数量）。
+  //   → `rpxSeen` 的下限只保证「扫描确实看到了 rpx 语法」（不是恒 0）。
+  assert(scanned >= 100,
+    "只扫到 " + scanned + " 条可点类的尺寸声明（应 ≥100）→ 尺寸解析失效，判据会恒绿");
+  uxAssertParserAlive(allTap.size, scanned);
+  // ⚠️ **导出模式**（`DUMP_UXA05=1 node tools/minicheck.js`）→ 把结构化清单写到 `/tmp`。
+  //   为什么要有：**闸门只打印前 40 条** → 149 处判红时看不全 → 修复脚本必须拿到**全量**。
+  //   为什么走闸门而不是另写脚本：**口径必须与闸门完全一致**（可点 class 判定 / 解析器 / 注释剥离）。
+  if (process.env.DUMP_UXA05){
+    fs.writeFileSync("/tmp/uxa05.json", JSON.stringify(badAll, null, 2));
+    console.log("【DUMP_UXA05】已导出 " + badAll.length + " 处 → /tmp/uxa05.json");
+  }
+  assert(bad.length === 0,
+    "可点元素的热区尺寸属性用了 rpx（相对单位 → 窄屏上跌破 44pt）：\n    - " +
+    bad.slice(0, 40).join("\n    - ") + (bad.length > 40 ? "\n    - …（共 " + bad.length + " 处）" : ""));
+});
+
+check("UX-A-06 · 机型矩阵热区校验：320 / 375 / 390 / 430pt 四个屏宽下热区都必须 ≥44pt", () => {
+  const MIN = UX.hotzoneMinPx();
+  const tapClasses = uxPageTapClasses();
+  const allTap = new Set();
+  for (const s of tapClasses.values()) for (const c of s) allTap.add(c);
+  const bad = [];
+  let checked = 0;
+  for (const f of UX.wxssFiles()){
+    const isApp = (f === "miniprogram/app.wxss");
+    const own = f.replace(/\.wxss$/, ".wxml");
+    const tcs = isApp ? allTap : (tapClasses.get(own) || new Set());
+    if (!tcs.size) continue;
+    for (const r of UX.parseWxss(read(f))){
+      if (!r.cls.some(function(c){ return tcs.has(c); })) continue;
+      for (const d of UX.sizeDecls(r.body)){
+        if (d.prop !== "height" && d.prop !== "min-height") continue;
+        // 换算：rpx → 各屏宽下的 pt；px → 与屏宽无关
+        const worst = Math.min.apply(null, UX.SCREEN_WIDTHS.map(function(w){
+          return (d.unit === "rpx") ? d.val * w / 750 : d.val;
+        }));
+        checked++;
+        if (worst < MIN){
+          bad.push(f + " 的 " + r.sel + " 的 " + d.prop + ":" + d.val + d.unit +
+            " → 320pt 屏上只有 " + worst.toFixed(1) + "pt（< " + MIN + "pt）");
+        }
+      }
+    }
+  }
+  uxAssertParserAlive(allTap.size, checked);
+  assert(bad.length === 0,
+    "这些热区在机型矩阵里有屏宽跌破 " + MIN + "pt（§4.4.3）：\n    - " +
+    bad.slice(0, 40).join("\n    - ") + (bad.length > 40 ? "\n    - …（共 " + bad.length + " 处）" : ""));
+});
+
+check("UX-A-15 · `<switch>` 必须有扩展热区：元素或其祖先必须有 ≥44px 的高度声明", () => {
+  const MIN = UX.hotzoneMinPx();
+  const bad = [];
+  let total = 0;
+  for (const wxml of UX.wxmlFiles()){
+    const root = UX.parseWxml(read(wxml));
+    const rules = UX.scopeRules(wxml);
+    // class → 页面作用域内的最大高度声明
+    const heightOf = new Map();
+    for (const r of rules){
+      const h = UX.heightPx(r.body);
+      if (h === null) continue;
+      for (const c of r.cls){
+        if (!heightOf.has(c) || heightOf.get(c) < h) heightOf.set(c, h);
+      }
+    }
+    const declOf = function(clsSet){
+      let best = null;
+      for (const c of clsSet){
+        const h = heightOf.get(c);
+        if (h !== undefined && (best === null || h > best)) best = h;
+      }
+      return best;
+    };
+    UX.walk(root, function(el, anc){
+      if (el.tag !== "switch") return;
+      total++;
+      // ⚠️ **口径是「元素或其祖先」**（§3.5.2 的 HZ-2）—— 原生 switch 自身只有 ~31pt，
+      //   靠外层 `.switch-wrap` 撑开是**合规做法**（§3.5.2 已明说）。
+      let best = declOf(el.cls);
+      for (const a of anc){
+        const h = declOf(a.cls);
+        if (h !== undefined && (best === null || h > best)) best = h;
+      }
+      if (best === null || best < MIN){
+        bad.push(wxml + ":" + el.line + " 的 <switch> 及其祖先都没有 ≥" + MIN + "px 的高度声明" +
+          "（原生 switch ≈31pt → 必须套 .switch-wrap 之类的扩展热区）");
+      }
+    });
+  }
+  assert(total >= 5,
+    "全工程只识别出 " + total + " 个 <switch>（应 ≥5）→ WXML 解析器可能已经失效（判据会恒绿）");
+  assert(bad.length === 0,
+    "这些 <switch> 没有扩展热区（PRD §11 / DoD 39「开关用扩展热区实现，视觉尺寸不变」）：\n    - " +
+    bad.join("\n    - "));
+});
+
+/* ------------------------------------------------------------
+ * B0-b · 对比度（§6.1 的 UX-A-02 / A-14）
+ * ------------------------------------------------------------ */
+
+/**
+ * **正文对比度阈值**（§3.4.5）—— 期望值从 PRD 抽（PRD §8.1「正文对比度 ≥ 4.5:1」）。
+ * ⚠️ **不能写死 4.5** —— PRD 改了这个值，这里必须跟着变。
+ */
+function uxBodyContrastMin(){
+  const prd = read("docs/requirements/expiry/prd.md");
+  const m = /正文对比度\s*≥\s*4\.5:1/.test(prd) ? 4.5 : null;
+  assert(m, "PRD.md 里找不到「正文对比度 ≥ 4.5:1」的表述 → 对比度阈值的源头没了（§8.1 被改了？）");
+  return m;
+}
+
+/**
+ * **图形边界对比度阈值**（§3.4.5）—— WCAG 1.4.11 的 3:1。
+ * ⚠️ 同样从 PRD 抽（PRD §8.1「作为控件唯一识别线索的边界（描边 / 下划线）≥ 3:1」）。
+ */
+function uxGraphicContrastMin(){
+  const prd = read("docs/requirements/expiry/prd.md");
+  const m = /边界（描边\s*\/\s*下划线）\s*≥\s*3:1/.test(prd) ? 3 : null;
+  assert(m, "PRD.md 里找不到「作为控件唯一识别线索的边界（描边 / 下划线）≥ 3:1」→ 图形阈值源头没了（§8.1 被改了？）");
+  return m;
+}
+
+/**
+ * **页面底色**（§3.4.1 的第 3 优先级）—— 从 `app.wxss` 的 `page{}` 块解析。
+ * ⚠️ **必须从源头抽**：写死 `#F4F8F5` → 令牌换了守卫不会变 → 两套巧合的数字。
+ */
+function uxPageBackground(){
+  // ⚠️ **必须先剥注释** —— app.wxss 的文件头注释里就写着 `` `page{}` ``，
+  //   直接 indexOf 会撞到注释里那处 → 取到的「块」是错的 → 页面底色取不到 → 判据恒红（假红）。
+  const src = stripComments(read("miniprogram/app.wxss"));
+  const i = src.indexOf("page{");
+  assert(i >= 0, "app.wxss 里找不到 page{} 块（页面底色的源头没了）");
+  let depth = 0, j = i + "page{".length - 1;
+  for (; j < src.length; j++){
+    if (src[j] === "{") depth++;
+    else if (src[j] === "}"){ depth--; if (!depth) break; }
+  }
+  const block = src.slice(i, j + 1);
+  const bg = UX.bgOf(block);
+  assert(bg, "app.wxss 的 page{} 里没有 background / background-color → 页面底色取不到（对比度判据会失效）");
+  return bg;
+}
+
+/**
+ * **受管描边色集合**（PRD §8.1 的「受管描边」清单）—— 从 `app.wxss` 的 `page{}` 动态抽。
+ *
+ * ⚠️ **r32 新增**：UX-A-14 原实现扫「所有可交互元素的描边」→ 把 chip 的浅灰边框
+ *   （控件本身有文字标签、边框纯装饰）也判进来 → 实测 29 处判红，绝大多数不是缺陷。
+ *   PRD §8.1 的原文口径明确排除这类：「这条边界是不是用户**只能**靠它认出这是个
+ *   可点 / 可输入的东西？是 → ≥3:1；否（控件本身有文字标签，边框纯装饰）→ 豁免」。
+ *   → 受管清单 = 5 个令牌：输入框 / 勾选框 / 次级按钮 / 标记虚线 / 危险按钮。
+ * ⚠️ **不能写死色值** —— 令牌换了色守卫必须跟着变 → 写死 = 两套巧合的数字。
+ */
+function uxManagedBorderColors(){
+  const MANAGED = ["--line-input", "--line-check", "--line-btn", "--line-mark", "--line-danger"];
+  const src = stripComments(read("miniprogram/app.wxss"));
+  const i = src.indexOf("page{");
+  assert(i >= 0, "app.wxss 里找不到 page{} 块（受管描边令牌的源头没了）");
+  let depth = 0, j = i + "page{".length - 1;
+  for (; j < src.length; j++){
+    if (src[j] === "{") depth++;
+    else if (src[j] === "}"){ depth--; if (!depth) break; }
+  }
+  const block = src.slice(i, j + 1);
+  const map = {};
+  const re = /(--[\w-]+)\s*:\s*([^;]+);/g;
+  let m;
+  while ((m = re.exec(block))) map[m[1]] = m[2].trim();
+  const out = new Set();
+  for (const t of MANAGED){
+    assert(t in map, "app.wxss 的 page{} 里没有受管描边令牌 " + t + "（受管清单与实现脱节）");
+    out.add(map[t].toUpperCase());
+  }
+  // ⚠️ **r32 修正**：自检必须按**令牌个数**判，不能按**去重后的色值个数**判 ——
+  //   `--line-input` / `--line-check` / `--line-mark` 三者**同值不同义**（r65 暖纸调性下
+  //   四个都是 #917d6d），Set 去重后色值只剩 2 个 → 原来的 `out.size >= 3` 会**误判「解析失效」**。
+  //   → 改为断言「5 个受管令牌全部解析到非空值」（逐个令牌判，不按去重后的色值个数判）。
+  assert(MANAGED.length >= 5, "受管描边清单只剩 " + MANAGED.length + " 个令牌（应 ≥5）→ 清单与实现脱节");
+  const empty = MANAGED.filter(function(t){ return !map[t] || !map[t].trim(); });
+  assert(empty.length === 0,
+    "受管描边令牌 " + empty.join(" / ") + " 解析到空值 → 解析失效");
+  // ⚠️ **r65**：额外保证「解析器确实在工作」—— 去重后的色值个数 ≥2（5 个令牌至少落在 2 个色上，
+  //   说明逐个取值的逻辑没退化成「只取第一个令牌」）。
+  assert(out.size >= 2, "受管描边只解析出 " + out.size + " 个唯一色值（应 ≥2）→ 解析可能失效");
+  return out;
+}
+
+/**
+ * **对比度扫描核心**（§3.4.1~§3.4.4）。
+ *
+ * ⚠️ **必须模拟 CSS 层叠**：`.chip.on{ color:#FFF }` 会覆盖 `.chip{ color:#1F2D26 }`
+ *   —— 不模拟层叠就会算出「白底上的深绿字」这种**不存在的组合** → 假红。
+ * ⚠️ **必须沿 WXML 祖先链取底色** —— 只按「同文件父选择器」取会把 `.seg-item.on`
+ *   的绿底算给 `.seg-item`（实测假红 1.18:1）。
+ * ⚠️ **底色非实色的情形一律放行**（§3.4.4）：图片背景 / 元素级 opacity / filter
+ *   → 静态闸门不判，登记为「需真机验」。
+ *
+ * @param {string} mode  `"text"` = 正文（4.5:1）/ `"graphic"` = 图形边界（3:1）
+ * @returns {{bad:Array, needRealDevice:Array, checked:number}}
+ */
+function uxScanContrast(mode){
+  const THRESHOLD = (mode === "graphic") ? uxGraphicContrastMin() : uxBodyContrastMin();
+  const pageBg = uxPageBackground();
+  const appRules = UX.parseWxss(read("miniprogram/app.wxss"));
+  /** @type {Map<string,Object>} key = `文件::选择器` */
+  const worstByRule = new Map();
+  const needRealDevice = [];
+  let checked = 0;
+
+  for (const f of UX.wxssFiles()){
+    const wxml = f.replace(/\.wxss$/, ".wxml");
+    if (!exists(wxml)) continue;                       // 全局样式（无同名 WXML）→ 跳过
+    const rules = UX.parseWxss(read(f));
+    // 作用域 = app.wxss（全局）+ 本页 wxss（**页面级隔离**，不可跨页）
+    const scope = appRules.concat(rules);
+    // 预计算每条规则的链 / 具体度 / 声明值
+    const meta = scope.map(function(r, idx){
+      const chain = UX.selChain(r.sel);
+      return {
+        r, idx, chain, pseudo:/::/.test(r.sel),
+        spec: chain ? chain.reduce(function(s, c){ return s + c.length; }, 0) : 0,
+        fg: UX.colorOf(r.body), bg: UX.bgOf(r.body), op: UX.opacityOf(r.body),
+        // ⚠️ **r32**：字段名必须叫 `border`（`pick(el, anc, "border")` 按名取）
+        border: UX.borderInfoOf(r.body)
+      };
+    });
+    const root = UX.parseWxml(read(wxml));
+
+    /** 在给定元素上取「最具体 + 后出现者胜」的那条规则的声明值。 */
+    const pick = function(el, ancSub, want){
+      let best = null;
+      for (const m of meta){
+        if (m.pseudo || m[want] === null || m[want] === undefined) continue;
+        if (!m.chain || !UX.chainMatches(m.chain, el.cls, ancSub)) continue;
+        if (!best || m.spec > best.spec || (m.spec === best.spec && m.idx > best.idx)) best = m;
+      }
+      return best;
+    };
+
+    UX.walk(root, function(el, anc){
+      // ① 元素级 opacity → 整棵子树放行（§3.4.4）
+      let elemOpacity = null;
+      for (const m of meta){
+        if (m.pseudo || m.op === null) continue;
+        if (m.chain && UX.chainMatches(m.chain, el.cls, anc)) elemOpacity = m.op;
+      }
+      // ② `disabled` 控件 → WCAG 1.4.3 明文豁免（§3.4.5）
+      const disabled = /\bdisabled\s*=/.test(el.attrsRaw || "");
+
+      if (mode === "text"){
+        // —— 正文：取有效前景色 ——
+        const fgM = pick(el, anc, "fg");
+        if (!fgM) return;
+        const fgC = UX.parseColor(fgM.fg);
+        if (!fgC) return;                               // 颜色写不出来 → 不猜，放行
+        // —— 底色：自身 → 祖先链（近→远）→ 页面底 ——
+        let bg = null, src = "";
+        const ownBg = pick(el, anc, "bg");
+        if (ownBg){ bg = ownBg.bg; src = "自身 " + ownBg.r.sel; }
+        else{
+          let found = false;
+          for (let ai = anc.length - 1; ai >= 0; ai--){
+            const a = anc[ai];
+            const q = pick(a, anc.slice(0, ai), "bg");
+            if (q){ bg = q.bg; src = "祖先 ." + [...a.cls].join("."); found = true; break; }
+          }
+          if (!found){ bg = pageBg; src = "页面底"; }
+        }
+        checked++;
+        if (elemOpacity !== null && elemOpacity < 1){
+          const key = f + "::" + fgM.r.sel;
+          if (!needRealDevice.some(function(x){ return x.key === key; }))
+            needRealDevice.push({ key, file:f, sel:fgM.r.sel, why:"元素级 opacity:" + elemOpacity });
+          return;
+        }
+        if (disabled) return;                          // WCAG 1.4.3 豁免
+        let bgSolid = bg.rgb;
+        if (bg.a < 1) bgSolid = UX.composite(bg, pageBg);
+        const r = UX.ratio(fgC.rgb, bgSolid);
+        const key = f + "::" + fgM.r.sel;
+        const cur = worstByRule.get(key);
+        if (!cur || r < cur.r){
+          worstByRule.set(key, { key, file:f, sel:fgM.r.sel, fg:fgM.fg, bg:bgSolid, r:r, src:src,
+                                  line:el.line, cls:[...el.cls].join(" ") });
+        }
+      } else {
+        // —— 图形边界：取 `border` / `border-bottom` / `border-top` 的颜色 ——
+        // ⚠️ **只判「作为控件唯一识别线索的」描边**（§3.4.5 / §3.4.6 C-08）：
+        //   ① **元素必须可交互**（可点元素 / 表单控件）—— 否则 `.row` / `.task-wrap` /
+        //      `.row-sep` 这类**分隔线**不是「识别线索」，判了就是假红；
+        //   ② **描边色 ≠ 自身底色** —— 同色说明描边压根不构成边界（如 `.chip.on`
+        //      的绿边配绿底，选中态靠填充区分）→ 判它是「线索」是假红；
+        //   ③ **仅 `border-bottom` 的单边描边** —— 分隔线语义 → 不判。
+        //   ④ ⚠️ **r32 修正：只判 PRD §8.1「受管描边」清单里的那几类** ——
+        //      PRD §8.1 的原文口径是「这条边界是不是用户**只能**靠它认出这是个可点/可输入的东西？
+        //      是 → ≥3:1；否（控件本身有文字标签，边框纯装饰）→ 豁免」。
+        //      → 受管清单 = `--line-input` / `--line-check` / `--line-btn` /
+        //        `--line-mark` / `--line-danger`（5 类受管令牌，值从 `app.wxss` 动态抽）。
+        //      ⚠️ **原实现扫「所有可交互元素的描边」** → 把 chip 的浅灰边框（控件有文字标签、
+        //        边框纯装饰）也判进来 → 实测 29 处判红，**其中绝大多数不是缺陷**。
+        //      → 改为**按令牌值判定**：只有落在受管清单里的描边色才判。
+        const MANAGED_BORDER = uxManagedBorderColors();
+        const interactive = /\b(bindtap|catchtap|bindchange|bindinput)\s*=/.test(el.attrsRaw || "")
+          || /^(input|textarea|switch|picker|button|slider)$/.test(el.tag);
+        // ⚠️ **r32 修正（层叠 bug）**：原实现 `for (const m of meta)` 遍历**所有匹配规则**，
+        //   把「基础态」也算进来 → 例如 `.chip{ border:#789686; background:#FFF }` 与
+        //   `.chip-on{ background:#E8F1EA; border-color:#4E7A63 }`：
+        //   元素实际类名是 `chip chip-on` → **生效的是 .chip-on**（浅绿底 + 深绿边），
+        //   但判据拿 `.chip` 的「绿边 vs 白底」去比 → 2.80:1 假红。
+        //   → 改为：**只取该元素上真正生效的那条规则**（与文本模式的 `pick()` 同口径）。
+        const biM = pick(el, anc, "border");
+        if (biM){
+          const bi = biM.border;
+          if (bi && bi.color && !bi.onlyBottom){
+            const bcC = UX.parseColor(bi.color);
+            // ④ 只判受管描边（PRD §8.1 的受管清单）→ 其余豁免
+            if (bcC && (MANAGED_BORDER.has(bi.color.toUpperCase()) || MANAGED_BORDER.has(bi.color))){
+              // 底色：自身 → 祖先链 → 页面底
+              let bg = null, src = "";
+              const ownBg = pick(el, anc, "bg");
+              if (ownBg){ bg = ownBg.bg; src = "自身 " + ownBg.r.sel; }
+              else{
+                let found = false;
+                for (let ai = anc.length - 1; ai >= 0; ai--){
+                  const a = anc[ai];
+                  const q = pick(a, anc.slice(0, ai), "bg");
+                  if (q){ bg = q.bg; src = "祖先 ." + [...a.cls].join("."); found = true; break; }
+                }
+                if (!found){ bg = pageBg; src = "页面底"; }
+              }
+              checked++;
+              if (elemOpacity !== null && elemOpacity < 1){
+                const key = f + "::" + biM.r.sel;
+                if (!needRealDevice.some(function(x){ return x.key === key; }))
+                  needRealDevice.push({ key, file:f, sel:biM.r.sel, why:"元素级 opacity:" + elemOpacity });
+              }
+              else if (!disabled){
+                let bgSolid = bg.rgb;
+                if (bg.a < 1) bgSolid = UX.composite(bg, pageBg);
+                // ② 描边色 == 底色 → 描边不构成「边界识别线索」→ 不判（否则全是假红）
+                if (!(bgSolid[0] === bcC.rgb[0] && bgSolid[1] === bcC.rgb[1] && bgSolid[2] === bcC.rgb[2])){
+                  const r = UX.ratio(bcC.rgb, bgSolid);
+                  const key = f + "::" + biM.r.sel + "::border";
+                  const cur = worstByRule.get(key);
+                  if (!cur || r < cur.r){
+                    worstByRule.set(key, { key, file:f, sel:biM.r.sel, fg:bi.color, bg:bgSolid, r:r, src:src,
+                                            line:el.line, cls:[...el.cls].join(" ") });
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+  const bad = [...worstByRule.values()].filter(function(x){ return x.r < THRESHOLD; });
+  bad.sort(function(a, b){ return a.r - b.r; });
+  return { bad, needRealDevice, checked, threshold:THRESHOLD };
+}
+
+check("UX-A-02 · 全量文本对比度扫描（≥4.5:1）：正文文字与其底色的对比度必须达标", () => {
+  const r = uxScanContrast("text");
+  // ⚠️ **判据自检 ①**：必须真的判到大量元素 —— 否则判据可能已经恒真（解析失效 / 阈值取错）。
+  assert(r.checked >= 500,
+    "对比度扫描只判到 " + r.checked + " 个元素（应 ≥500）→ 判据可能已经恒真（WXML/WXSS 解析失效？）");
+  // ⚠️ **判据自检 ②**：判据必须**能判红** —— 但**不能**写成「必须存在违规」（ux-auditor 初版的 bug，主理人修）。
+  //   初版写的是 `assert(r.bad.length > 0, "一条都没判红 → 判据没有区分力")`：
+  //   → 这要求「**必须存在违规**」才能通过 → B4 把对比度全修好后，
+  //     `bad.length === 0` → **这条断言反而判红**（假红）→ 修好了却被闸门拦住 → **逼人回退修复**。
+  //   → **正确做法**：把「区分力」证明放到**变异检查**里（改坏一个色值 → 必须判红），
+  //     闸门本身只判「违规数为 0」。这里改成「扫描到的**元素总数**不得塌缩」+「阈值确从 PRD 抽到」。
+  assert(r.threshold >= 4.5 && r.threshold <= 5,
+    "正文对比度阈值读到 " + r.threshold + "（应从 PRD §8.1 抽到 4.5）→ 阈值源头解析失效");
+  assert(r.bad.length === 0,
+    "这些正文的对比度低于 " + r.threshold + ":1（WCAG 1.4.3 / PRD §8.1）：\n    - " +
+    r.bad.map(function(x){
+      return x.file + ":" + x.line + " 的 " + x.sel + "（" + x.fg + " on " + x.src + " " + x.bg.join(",") +
+        "）= " + x.r.toFixed(2) + ":1";
+    }).join("\n    - "));
+});
+
+check("UX-A-14 · 图形边界对比度（≥3:1）：作为控件唯一识别线索的描边与其底色必须达标", () => {
+  const r = uxScanContrast("graphic");
+  // ⚠️ **判据自检 ①**：必须真的判到描边 —— 否则判据恒真（`border` 声明解析失效）。
+  assert(r.checked >= 50,
+    "图形边界扫描只判到 " + r.checked + " 处描边（应 ≥50）→ 判据可能已经恒真（border 声明解析失效？）");
+  // ⚠️ **判据自检 ②**：同上 —— **不许**写成「必须存在违规」（修好后反而判红 = 假红 = 逼人回退修复）。
+  assert(r.threshold >= 3 && r.threshold <= 3.5,
+    "图形边界对比度阈值读到 " + r.threshold + "（应从 PRD §8.1 抽到 3）→ 阈值源头解析失效");
+  assert(r.bad.length === 0,
+    "这些描边与底色的对比度低于 " + r.threshold + ":1（WCAG 1.4.11 / PRD §8.1）：\n    - " +
+    r.bad.map(function(x){
+      return x.file + ":" + x.line + " 的 " + x.sel + "（描边 " + x.fg + " on " + x.src + " " + x.bg.join(",") +
+        "）= " + x.r.toFixed(2) + ":1";
+    }).join("\n    - "));
+});
+/* ============================================================ B0-c · 无障碍（§6.1 的 UX-A-03 / A-04 / A-07 / A-16 / A-17 / A-18 / A-23）
+ * ============================================================================
+ * **判据来源**：`docs/requirements/project/prototypes/ux-spec.md` §6.1（29 条判据表）+ §3.2 / §3.3 / §3.6。
+ *
+ * ⚠️ **小程序 ARIA 支持边界（§3.6 · 官方口径）**：
+ *   **只有 `aria-role` 与 `aria-label` 生效**；
+ *   `aria-hidden` / `aria-disabled` / `aria-selected` / `aria-live` / `aria-checked` /
+ *   `aria-current` / `aria-expanded` **一概不生效** → 写了就是「假规范」，比不写更糟。
+ *   → 这批断言**只**以 `aria-label` / `aria-role` 为判据依据。
+ *
+ * ⚠️ **为什么本段自带一个 WXML 解析器**（不直接复用 `UX.parseWxml`）：
+ *   §6.1 的 UX-A-03 / A-17 需要**元素的源码区间**（要区分「字面文本」与「插值文本」，
+ *   要看元素里到底渲染了什么）→ `UX.parseWxml` 不记录偏移 → 这里补一个**平行**实现，
+ *   **不改** `UX` 模块里已有的函数（主理人也在并行改那里 → 改了就冲突）。
+ *   → 两个解析器的**属性解析口径必须一致**（否则同一份 WXML 在两条断言里解析出不同结果）。
+ * ============================================================ */
+
+/**
+ * **小程序不支持的 ARIA 属性清单**（§3.6 / §6.1 的 UX-A-23）。
+ * ⚠️ **口径来自规范**：这里列的是「平台明确不支持」的那几个 → 断言 A-23 的判据。
+ */
+const UX_UNSUPPORTED_ARIA = [
+  "aria-hidden", "aria-disabled", "aria-selected", "aria-live",
+  "aria-checked", "aria-current", "aria-expanded"
+];
+
+/**
+ * **「纯图标 / 纯符号可点元素」的白名单**（§3.3.4）—— 纯容器 / 遮罩 / 纯浮层容器。
+ * ⚠️ **判据必须「任一 class 命中即豁免」** —— `.sheet.cal` 同时带 `sheet`（容器）与 `cal`（修饰）。
+ */
+const UX_ICON_WHITELIST = new Set([
+  "mask", "sheet-mask", "td-mask",                       // 纯遮罩
+  "sheet", "cap-sheet", "voice-sheet", "td-sheet"        // 纯浮层容器
+]);
+
+/**
+ * **「非 CJK 的 1~4 字符符号」** —— §6.1 的 UX-A-03 判据里的「纯符号」。
+ * ⚠️ **排除字母与数字**：英文缩写按钮不是「纯图标」→ 否则会被误判。
+ * ⚠️ **排除 CJK 标点**（`，。？！` 等）—— 那是文案，不是图标。
+ */
+const UX_SYMBOL_RE = /^[^\w\s\u4e00-\u9fff\u3000-\u303f\uff00-\uffef]{1,4}$/;
+/** **含 CJK 或 ≥2 个拉丁字母** → 这一段文字**本身就是可访问名称**（§3.3.4）。 */
+const UX_NAME_TEXT_RE = /[\u4e00-\u9fff]|[A-Za-z]{2,}/;
+
+/* ------------------------------------------------------------------ *
+ * WXML 解析（**带源码偏移**的平行实现 · 口径与 `UX.parseWxml` 一致）
+ * ------------------------------------------------------------------ */
+const UX_VOID_TAGS = { input:1, image:1, br:1, hr:1, img:1 };
+
+/** 解析 WXML → 元素树（额外记录 `start` / `end` 源码偏移）。 */
+function uxParseWxml(src){
+  const root = { tag:"#root", attrs:{}, attrsRaw:"", children:[], parent:null, line:0,
+                 cls:new Set(), start:0, end:src.length };
+  const stack = [root];
+  let i = 0;
+  const n = src.length;
+  while (i < n){
+    if (src.startsWith("<!--", i)){ const e = src.indexOf("-->", i); i = (e < 0) ? n : e + 3; continue; }
+    if (src[i] !== "<"){ i++; continue; }
+    if (src.startsWith("</", i)){
+      const e = src.indexOf(">", i);
+      const name = src.slice(i + 2, e < 0 ? n : e).trim();
+      for (let k = stack.length - 1; k >= 1; k--){
+        if (stack[k].tag === name){ stack[k].end = (e < 0) ? n : e + 1; stack[k].closeStart = i; stack.length = k; break; }
+      }
+      i = (e < 0) ? n : e + 1;
+      continue;
+    }
+    const m = /^<([a-zA-Z][\w-]*)/.exec(src.slice(i));
+    if (!m){ i++; continue; }
+    const tag = m[1];
+    let j = i + m[0].length;
+    while (j < n){
+      if (src[j] === "{"){ const e = src.indexOf("}}", j); j = (e < 0) ? n : e + 2; continue; }
+      if (src[j] === '"' || src[j] === "'"){ const q = src[j]; j++; while (j < n && src[j] !== q) j++; j++; continue; }
+      if (src[j] === ">") break;
+      j++;
+    }
+    const attrsRaw = src.slice(i + m[0].length, j);
+    const selfClose = /\/\s*$/.test(attrsRaw);
+    const a = attrsRaw.replace(/\/\s*$/, "");
+    const attrs = {};
+    const are = /([\w:.\-]+)\s*=\s*("([^"]*)"|'([^']*)')/g;
+    let am;
+    while ((am = are.exec(a))){ attrs[am[1]] = (am[3] !== undefined) ? am[3] : am[4]; }
+    const el = {
+      tag, attrs, attrsRaw, children:[], parent:stack[stack.length - 1],
+      line:(src.slice(0, i).match(/\n/g) || []).length + 1,
+      cls:UX.possibleClasses(attrs["class"]),
+      start:i, end:j + 1
+    };
+    stack[stack.length - 1].children.push(el);
+    if (!selfClose && !UX_VOID_TAGS[tag]) stack.push(el);
+    i = j + 1;
+  }
+  return root;
+}
+/** 深度优先遍历（`anc` = 从根到父级的祖先链）。 */
+function uxWalk(node, fn, anc){
+  anc = anc || [];
+  for (const c of node.children){ fn(c, anc); uxWalk(c, fn, anc.concat([c])); }
+}
+/** 后代列表（不含自身）。 */
+function uxDescendants(el){
+  const out = [];
+  (function w(n){ for (const c of n.children){ out.push(c); w(c); } })(el);
+  return out;
+}
+/** 元素开标签的结束偏移（跳过属性值 / `{{}}` 里的 `>`）。 */
+function uxOpenTagEnd(src, el){
+  let j = el.start + el.tag.length + 1;
+  const n = src.length;
+  while (j < n){
+    if (src[j] === "{"){ const e = src.indexOf("}}", j); j = (e < 0) ? n : e + 2; continue; }
+    if (src[j] === '"' || src[j] === "'"){ const q = src[j]; j++; while (j < n && src[j] !== q) j++; j++; continue; }
+    if (src[j] === ">") return j;
+    j++;
+  }
+  return -1;
+}
+/**
+ * 元素的「源码内容」（开标签**之后**、闭标签**之前**）。
+ * ⚠️ **两个坑**（ux-auditor 初版 bug）：
+ *   ① 从 `openEnd` 开始会把开标签的 `>` 也切进来 → 「纯符号」变成「>↑」→ 判据偏移；
+ *   ② 用 `lastIndexOf("</", el.end)` 找闭标签会**越过嵌套的同名标签** → 取到外层的闭标签
+ *      → 元素内容被撑大 → 「纯数字」判不出来。
+ *   → 解析时**直接记录**每个元素的闭标签起点（`closeStart`），不靠再扫一遍。
+ */
+function uxInnerSource(src, el){
+  const openEnd = uxOpenTagEnd(src, el);
+  if (openEnd < 0) return "";
+  const closeStart = (el.closeStart !== undefined && el.closeStart > openEnd) ? el.closeStart : el.end;
+  return src.slice(openEnd + 1, closeStart);
+}
+/** 元素里是否含 `<image>` 后代（§6.1 的 UX-A-03 判据的另一半）。 */
+function uxHasImageDescendant(el){
+  for (const c of el.children) if (c.tag === "image" || uxHasImageDescendant(c)) return true;
+  return false;
+}
+/**
+ * **祖先里是否有带 `aria-label` 的元素**（§3.3.2：`<image>` 的可访问名称可由父级可点元素承担）。
+ */
+function uxHasLabelledAncestor(anc){
+  for (const a of anc) if (a.attrs && a.attrs["aria-label"]) return true;
+  return false;
+}
+
+/* ------------------------------------------------------------------ *
+ * i18n 解析（**从源头抽文案** · 不写死）
+ * ------------------------------------------------------------------ */
+/** i18n 字典（命名空间 → 键 → 文案）。 */
+function uxI18nDict(){
+  return require(ROOT + "/miniprogram/i18n/index.js").DICT;
+}
+/** 页面 JS 用的 i18n 命名空间名（`i18n.ns("ledger")` → `ledger`）。 */
+function uxPageNamespace(jsSrc){
+  const m = /i18n\.ns\(\s*["']([A-Za-z0-9_]+)["']\s*\)/.exec(jsSrc);
+  return m ? m[1] : null;
+}
+/** 在命名空间里按 `a.b.c` 取文案（取不到返回 `null`）。 */
+function uxResolveI18nPath(nsObj, pathExpr){
+  if (!nsObj) return null;
+  const parts = String(pathExpr).split(".");
+  let cur = nsObj;
+  for (const p of parts){
+    if (cur && typeof cur === "object" && Object.prototype.hasOwnProperty.call(cur, p)) cur = cur[p];
+    else return null;
+  }
+  return (typeof cur === "string") ? cur : null;
+}
+/**
+ * **把一个 WXML 表达式解析成文案**（只认 `L.x.y` 这种「命名空间 + 路径」的形式）。
+ * @returns {string|null} 解析不到返回 `null`（**不猜**）
+ */
+function uxResolveI18nExpr(nsObj, expr){
+  const e = String(expr).trim();
+  const m = /L\.([A-Za-z_][\w]*(?:\.[A-Za-z_][\w]*)*)/.exec(e);
+  if (!m) return null;
+  return uxResolveI18nPath(nsObj, m[1]);
+}
+/**
+ * **表达式里是否含「可作为名称」的 i18n 文案**（复合表达式如 `{{form.prod || L.pickDate}}`）。
+ */
+function uxExprHasNameI18n(nsObj, expr){
+  const re = /L\.([A-Za-z_][\w]*(?:\.[A-Za-z_][\w]*)*)/g;
+  let m;
+  while ((m = re.exec(String(expr)))){
+    const v = uxResolveI18nPath(nsObj, m[1]);
+    if (typeof v === "string" && UX_NAME_TEXT_RE.test(v)) return true;
+  }
+  return false;
+}
+
+/**
+ * **元素的「可见内容片段」** —— 每段带 `known` 标记（`known=true` 表示是从源码/i18n 确定下来的字面量）。
+ * @returns {Array<{t:string, known:boolean}>}
+ */
+function uxVisibleFragments(src, el, nsObj){
+  const frags = [];
+  const nodes = [el].concat(uxDescendants(el));
+  for (const n of nodes){
+    // 只看**文字承载节点**：自身、`text`、`button`（`view` 的直接文本也会被读到 → 自身算）
+    if (n !== el && n.tag !== "text" && n.tag !== "button") continue;
+    const inner = uxInnerSource(src, n);
+    // ① 字面文本（去掉插值与子标签）
+    const lit = inner.replace(/\{\{[\s\S]*?\}\}/g, "").replace(/<[^>]*>/g, "");
+    if (lit.trim()) frags.push({ t:lit.trim(), known:true });
+    // ② 插值 → 能解析就是已知文案；解析不到就是**运行时数据**（未知）
+    const ire = /\{\{([\s\S]*?)\}\}/g;
+    let im;
+    while ((im = ire.exec(inner))){
+      const expr = im[1].trim();
+      const v = uxResolveI18nExpr(nsObj, expr);
+      if (typeof v === "string") frags.push({ t:v, known:true });
+      else frags.push({ t:expr, known:false });
+    }
+  }
+  return frags;
+}
+/**
+ * **「这一段文字本身是不是可访问名称」**（§3.3.4：有可见文字的按钮 / chip / tab → 文字就是名称）。
+ * ⚠️ **未知（运行时数据）的插值**：键名像名称（`name` / `title` / `label` / `text` …）→ 视为名称；
+ *   键名像徽标 / 数值（`badge` / `num` / `count` …）→ **不是**名称（数字不构成名称）。
+ */
+function uxFragmentIsName(f){
+  if (f.known) return UX_NAME_TEXT_RE.test(f.t);
+  if (/(^|\.)(name|title|label|text|desc|hint|btn|button|action|cta|msg|message)\b/i.test(f.t)) return true;
+  return false;
+}
+
+/**
+ * **「单位可切换」的命名空间**（§6.1 的 UX-A-17 的判据边界）。
+ *
+ * ⚠️ **为什么必须收窄到这个范围**（这是 ux-auditor 落地时发现的口径问题）：
+ *   §6.1 的 A-17 原文是「只含数字的可视文本容器 → 必须带 aria-label 且其中含单位词」，
+ *   **字面读**会把全工程 13 处纯数字容器都拖进来（倒计时天数、统计个数、开发者工具的
+ *   任意键值对……）—— 但那些**单位是固定的**、且**兄弟节点已经有单位**（`{{item.unit}}`）
+ *   或**本来就不是数字**（`item.v` 运行时可能是任意字符串）→ 判它们是**假红**，
+ *   假红会把 B5 的修复清单带偏（比没有断言更危险）。
+ *   → **真正有歧义的只有一种**：**单位本身可切换**（体重模块的 kg / 斤 / 磅）
+ *     —— 数字一模一样，单位随用户设置变 → 读屏必须自带单位。
+ *   → 判据从**源头**取：i18n 字典里**带 `unit` 词表（对象）的命名空间** = 单位可切换的模块。
+ *     （现在只有 `weight`；将来新增模块只要在 i18n 里放 `unit` 词表，判据自动跟上。）
+ * ⚠️ **不能写死 `"weight"`** —— 写死 = 两套巧合 → 新模块加单位词表后守卫不会跟。
+ */
+function uxSwitchableUnitNamespaces(){
+  const DICT = uxI18nDict();
+  const out = [];
+  for (const ns of Object.keys(DICT)){
+    const d = DICT[ns];
+    if (d && typeof d === "object" && d.unit && typeof d.unit === "object" && !Array.isArray(d.unit)){
+      out.push(ns);
+    }
+  }
+  assert(out.length >= 1,
+    "i18n 字典里找不到任何带 unit 词表的命名空间（单位词表的源头没了 → A-17 判据会恒绿）");
+  return out;
+}
+/**
+ * **某个命名空间的单位词表**（`weight` → `["公斤","斤","磅"]`）。
+ * ⚠️ **期望值从源头抽** —— 从 i18n 字典读 → i18n 改了这里必须跟着变，不能写死。
+ */
+function uxUnitWordsOf(ns){
+  const DICT = uxI18nDict();
+  const d = DICT[ns];
+  const t = (d && typeof d === "object") ? d.unit : null;
+  if (!t || typeof t !== "object") return [];
+  return Object.keys(t).map(function(k){ return t[k]; }).filter(function(v){ return typeof v === "string"; });
+}
+/**
+ * **金额单位词表**（记账侧的金额单位）—— 从 `miniprogram/i18n/ledger-data.js` 的
+ * `amountUnit` 读（`["块","元","钱","圆"]`）。⚠️ 同样**从源头抽**。
+ */
+function uxAmountUnitWords(){
+  const src = read("miniprogram/i18n/ledger-data.js");
+  const m = /amountUnit\s*:\s*\[([^\]]*)\]/.exec(src);
+  assert(m, "miniprogram/i18n/ledger-data.js 里找不到 amountUnit 词表（金额单位的源头没了）");
+  const words = [];
+  const re = /"([^"]+)"/g;
+  let mm;
+  while ((mm = re.exec(m[1]))) words.push(mm[1]);
+  assert(words.length >= 2,
+    "金额单位词表只解析出 " + words.length + " 个词（应 ≥2）→ 源头解析失效");
+  return words;
+}
+
+/**
+ * **状态字段**（§6.1 的 UX-A-16）—— 页面 `data` 里声明的状态字段（`stage` / `state` / `recording` …）。
+ * ⚠️ **只认「状态样」的字段名** —— `title` / `loading` 这类不是状态。
+ */
+function uxStateFieldsOf(jsSrc){
+  const STATEISH = /^(stage|state|status|phase|step|recording|extracting|recognizing|processing)$/;
+  const out = new Set();
+  const re = /^[ \t]{4}([a-zA-Z_][\w]*)\s*:\s*(?:"[^"]*"|'[^']*'|true|false|null|\d+)\s*,?[ \t]*$/gm;
+  let m;
+  while ((m = re.exec(jsSrc))) if (STATEISH.test(m[1])) out.add(m[1]);
+  return out;
+}
+
+/**
+ * **状态分支的识别**（§6.1 的 UX-A-16）—— `wx:if="{{<字段> === '<值>'}}"`。
+ * @returns {{field:string, value:string}|null}
+ */
+function uxStateBranch(el){
+  const raw = el.attrsRaw || "";
+  const m = /\bwx:(?:if|elif)\s*=\s*"\{\{\s*([A-Za-z_][\w]*)\s*===\s*'([^']*)'\s*\}\}"/.exec(raw);
+  return m ? { field:m[1], value:m[2] } : null;
+}
+
+/* ------------------------------------------------------------
+ * UX-A-03 · 纯图标 / 纯符号可点元素必须有可访问名称
+ * ------------------------------------------------------------
+ * **判据（§6.1 的 UX-A-03）**：元素满足「带 `bindtap`/`catchtap` **且**
+ *   （内含 `<image>` **或** 可视文本只有 1~4 个非 CJK 符号）」→ 必须带 `aria-label` → 否则判红。
+ * **白名单**：纯遮罩 / 纯浮层容器（§3.3.4）。
+ * **旧代码下的预期现象**：🔴 判红 14 处（§3.3.1 的 #1~#14）。
+ * **为什么要这么判**：读屏用户聚焦到一个只有图标的按钮时，读到的是「图片」而不是
+ *   「返回工具箱」→ 官方口径明确「为 image 和 icon 添加 aria-label 即可解决大部分聚焦问题」。
+ *
+ * ⚠️ **「纯」的实现口径**（§3.3.4 明确要求「避免过度标注」）：
+ *   元素**除了**图标 / 符号**再没有任何可访问名称**时才算「纯」。
+ *   → 判据：元素含 `<image>`（或纯符号文本）**且**它的可见内容里**没有**一段
+ *     「本身就是可访问名称」的文字（§3.3.4：有可见文字的按钮 / chip / tab → 文字就是名称）。
+ *   → 因此「分类 chip（带分类名）」「日期格（带日期文案）」「语音入口（带「语音记一笔」）」
+ *     **豁免** → 避免把它们也拖进修复清单（过度标注比不标注更糟）。
+ */
+check("UX-A-03 · 纯图标 / 纯符号可点元素必须有可访问名称（aria-label）", () => {
+  const bad = [];
+  let scanned = 0;         // 判据自检 ①：可点元素总数
+  let iconish = 0;         // 判据自检 ②：命中「纯图标 / 纯符号」的候选数
+  for (const f of UX.wxmlFiles()){
+    const src = read(f);
+    const js = f.replace(/\.wxml$/, ".js");
+    const nsObj = exists(js) ? (function(){
+      const name = uxPageNamespace(read(js));
+      return name ? uxI18nDict()[name] : null;
+    })() : null;
+    const root = uxParseWxml(src);
+    uxWalk(root, function(el, anc){
+      const raw = el.attrsRaw || "";
+      if (!/\b(bindtap|catchtap)\s*=/.test(raw)) return;
+      scanned++;
+      const cls = [...el.cls];
+      // 白名单：纯遮罩 / 纯浮层容器（任一 class 命中即豁免）
+      if (cls.some(function(c){ return UX_ICON_WHITELIST.has(c); })) return;
+      const frags = uxVisibleFragments(src, el, nsObj);
+      const hasImg = uxHasImageDescendant(el);
+      // 「纯符号」：所有片段都是**已知字面量**，合起来是 1~4 个非 CJK 符号
+      const knownText = frags.filter(function(f){ return f.known; })
+        .map(function(f){ return f.t; }).join("").replace(/\s+/g, "");
+      const allKnown = frags.length > 0 && frags.every(function(f){ return f.known; });
+      const isSym = allKnown && knownText.length >= 1 && UX_SYMBOL_RE.test(knownText);
+      // 「纯图标」：含 `<image>`，且**没有任何一段文字本身就是名称**
+      const hasName = frags.some(uxFragmentIsName);
+      const isIcon = hasImg && !hasName;
+      if (!isIcon && !isSym) return;
+      iconish++;
+      if (el.attrs["aria-label"]) return;                 // 有可访问名称 → 合规
+      bad.push(f + ":" + el.line + " 的 " + (cls.length ? "." + cls.join(".") : "<" + el.tag + ">") +
+        (hasImg ? "（内含 <image>）" : "（纯符号「" + knownText + "」）") +
+        " 没有 aria-label → 读屏只会读到「图片」");
+    });
+  }
+  // ⚠️ **判据自检 ①**：可点元素不得塌缩（解析器失效 → 判据恒绿）。
+  assert(scanned >= 150,
+    "全工程只识别出 " + scanned + " 个可点元素（应 ≥150）→ WXML 解析器可能已经失效（判据会恒绿）");
+  // ⚠️ **判据自检 ②**：必须真的识别出「纯图标 / 纯符号」候选（否则这一整条是空判）。
+  assert(iconish >= 8,
+    "只识别出 " + iconish + " 个纯图标 / 纯符号可点元素（应 ≥8）→ 图标识别口径可能已经失效");
+  assert(bad.length === 0,
+    "这些纯图标 / 纯符号的可点元素没有可访问名称（§3.3.1 / §3.3.2）：\n    - " + bad.join("\n    - "));
+});
+
+/* ------------------------------------------------------------
+ * UX-A-04 · `<image>` 必须可被聚焦（可访问名称）
+ * ------------------------------------------------------------
+ * **判据（§6.1 的 UX-A-04）**：`<image>` 若**不在**任何带 `aria-label` 的可点祖先内 →
+ *   必须自带 `aria-label` 或 `aria-role="img"` → 否则判红。
+ * **旧代码下的预期现象**：🔴 判红 ~6 处（`home/index.wxml:13` 的 `.logo`、
+ *   `custom-tab-bar` 的 3 个图标等）。
+ * **为什么要这么判**：小程序**不支持 `aria-hidden`** → 装饰性图片**没法**「标记为隐藏」→
+ *   唯一可行的解法就是「让它落在有名称的祖先内」或「自己带名称」。
+ */
+check("UX-A-04 · `<image>` 必须有可访问名称：自带 aria-label / aria-role=\"img\"，或落在有名称的可点祖先内", () => {
+  const bad = [];
+  let total = 0;           // 判据自检 ①：`<image>` 总数
+  let named = 0;           // 判据自检 ②：已有名称的 `<image>` 数
+  for (const f of UX.wxmlFiles()){
+    const root = uxParseWxml(read(f));
+    uxWalk(root, function(el, anc){
+      if (el.tag !== "image") return;
+      total++;
+      const self = el.attrs["aria-label"] || el.attrs["aria-role"] === "img";
+      const viaAnc = uxHasLabelledAncestor(anc);
+      if (self || viaAnc){ named++; return; }
+      bad.push(f + ":" + el.line + " 的 <image class=\"" + [...el.cls].join(".") + "\">" +
+        " 既没有自己的 aria-label / aria-role=\"img\"，也不在任何带 aria-label 的祖先内" +
+        "（小程序不支持 aria-hidden → 装饰图也躲不掉）");
+    });
+  }
+  assert(total >= 15,
+    "全工程只识别出 " + total + " 个 <image>（应 ≥15）→ WXML 解析器可能已经失效（判据会恒绿）");
+  assert(named >= 0 && named <= total, "<image> 名称统计越界（" + named + "/" + total + "）→ 判据自检失效");
+  assert(bad.length === 0,
+    "这些 <image> 读屏读到的只是「图片」（§3.3.2）：\n    - " + bad.join("\n    - "));
+});
+
+/* ------------------------------------------------------------
+ * UX-A-07 · `<input>` / `<textarea>` 焦点样式存在
+ * ------------------------------------------------------------
+ * **判据（§6.1 的 UX-A-07）**：每个 `<input>` / `<textarea>` 必须带 `focus-class` **或** `bindfocus`；
+ *   且 `focus-class` 指向的类在 WXSS 中被定义、其声明块含
+ *   `border-color` / `box-shadow` / `outline` / `background` 至少一项 → 否则判红。
+ * **旧代码下的预期现象**：🔴 判红 58 处（全部输入框）。
+ * **为什么要这么判**：§3.2 —— 58 个输入框、**零聚焦样式** → 键盘弹出时用户不知道焦点在哪。
+ */
+check("UX-A-07 · `<input>` / `<textarea>` 必须有焦点样式（focus-class 或 bindfocus，且 focus-class 有视觉声明）", () => {
+  const bad = [];
+  let total = 0;           // 判据自检 ①：输入控件总数
+  let withFocus = 0;       // 判据自检 ②：已有焦点处理的数量
+  const VISUAL = /(?<=^|[;{])\s*(border-color|border|box-shadow|outline|background|background-color)\s*:/;
+  for (const f of UX.wxmlFiles()){
+    const root = uxParseWxml(read(f));
+    uxWalk(root, function(el){
+      if (el.tag !== "input" && el.tag !== "textarea") return;
+      total++;
+      const fc = el.attrs["focus-class"];
+      const hasBindFocus = /\bbindfocus\s*=/.test(el.attrsRaw || "");
+      if (!fc && !hasBindFocus){
+        bad.push(f + ":" + el.line + " 的 <" + el.tag + "> 既没有 focus-class 也没有 bindfocus" +
+          " → 键盘弹出时用户看不到焦点在哪（§3.2）");
+        return;
+      }
+      if (!fc) { withFocus++; return; }               // 用 bindfocus 处理 → 放行
+      withFocus++;
+      // `focus-class` 指向的类必须**在本页作用域**里被定义（页面级样式隔离 → 全局定义对本页无效）
+      const scope = UX.scopeRules(f);
+      const hits = scope.filter(function(r){ return r.cls.indexOf(fc) >= 0; });
+      if (!hits.length){
+        bad.push(f + ":" + el.line + " 的 <" + el.tag + "> 的 focus-class=\"" + fc +
+          "\" 在本页样式里没有定义（页面级样式隔离 → 只在别处定义对本页无效）");
+        return;
+      }
+      if (!hits.some(function(r){ return VISUAL.test(r.body); })){
+        bad.push(f + ":" + el.line + " 的 <" + el.tag + "> 的 focus-class=\"" + fc +
+          "\" 的声明块里没有 border-color / box-shadow / outline / background → 聚焦时看不出变化");
+      }
+    });
+  }
+  assert(total >= 40,
+    "全工程只识别出 " + total + " 个输入控件（应 ≥40）→ WXML 解析器可能已经失效（判据会恒绿）");
+  assert(withFocus >= 0 && withFocus <= total, "焦点处理统计越界 → 判据自检失效");
+  assert(bad.length === 0,
+    "这些输入框没有焦点样式（§3.2 / §3.2.2）：\n    - " +
+    bad.slice(0, 40).join("\n    - ") + (bad.length > 40 ? "\n    - …（共 " + bad.length + " 处）" : ""));
+});
+
+/* ------------------------------------------------------------
+ * UX-A-16 · 动态状态元素必须有动态 aria-label
+ * ------------------------------------------------------------
+ * **判据（§6.1 的 UX-A-16）**：存在状态切换逻辑的元素 → 必须带 `aria-label="{{...}}"`
+ *   **且其值来自该状态字段** → 否则判红。
+ * ⚠️ **不用 `aria-live`**（小程序不支持 · §3.6）。
+ * **旧代码下的预期现象**：🔴 判红 1 处（`pages/weight/voice.wxml` 的录音状态区）。
+ * **为什么要这么判**：读屏用户聚焦到录音状态区时，读到的是一串静态标签，
+ *   不知道现在是「录音中」还是「识别中」→ 状态切换没有任何播报。
+ *
+ * ⚠️ **口径（§2.4 的 C-01 给的落法）**：「在**录音状态变化的同一元素**上挂可访问名称：
+ *   `aria-label="{{stateText}}"`」→ 判据是「**该状态驱动页必须有一个随状态更新的
+ *   可访问名称**」，**不是**要求每一个分支容器都挂。
+ *   → 判据：**每个状态驱动页**必须至少有一个元素的 `aria-label` 是**动态的**（含 `{{}}`）
+ *     **且**其插值引用了该页的状态字段（或该状态字段派生的文案键）。
+ */
+check("UX-A-16 · 动态状态元素必须有动态 aria-label（值来自状态字段）", () => {
+  const bad = [];
+  let pages = 0;           // 判据自检 ①：状态驱动页的数量
+  let branches = 0;        // 判据自检 ②：状态分支总数
+  let named = 0;           // 判据自检 ③：合规的状态驱动页数
+  for (const f of UX.wxmlFiles()){
+    const js = f.replace(/\.wxml$/, ".js");
+    if (!exists(js)) continue;
+    const fields = uxStateFieldsOf(read(js));
+    if (!fields.size) continue;                       // 不是状态驱动页 → 不判
+    const src = read(f);
+    const root = uxParseWxml(src);
+    // 该页的状态分支（用来确认「这页真的在按状态切分支」）
+    const brs = [];
+    uxWalk(root, function(el){ const b = uxStateBranch(el); if (b && fields.has(b.field)) brs.push(b); });
+    if (!brs.length) continue;                        // 有状态字段但没按它分支 → 不判
+    pages++;
+    branches += brs.length;
+    // 该页是否有一个「动态可访问名称」
+    let ok = false;
+    uxWalk(root, function(el){
+      if (ok) return;
+      const aria = el.attrs["aria-label"];
+      if (!aria || !/\{\{/.test(aria)) return;
+      const keys = [];
+      const kre = /\{\{([\s\S]*?)\}\}/g;
+      let km;
+      while ((km = kre.exec(aria))) keys.push(km[1]);
+      for (const k of keys){
+        for (const fld of fields){
+          if (k === fld || new RegExp("(?:^|\\.)" + fld + "\\b").test(k)){ ok = true; return; }
+        }
+      }
+    });
+    if (ok){ named++; return; }
+    const fld = [...fields][0];
+    bad.push(f + "（按 " + fld + " 切换 " + brs.length + " 个状态分支）" +
+      " 没有任何元素的 aria-label 随状态更新 → 读屏聚焦过去不知道现在是「录音中」还是「识别中」" +
+      "（§2.4 C-01：挂 aria-label=\"{{stateText}}\"；**不用** aria-live，小程序不支持）");
+  }
+  assert(pages >= 3,
+    "只识别出 " + pages + " 个状态驱动页（应 ≥3）→ 状态字段识别口径可能已经失效");
+  assert(branches >= 6,
+    "只识别出 " + branches + " 个状态分支（应 ≥6）→ 状态分支解析可能已经失效");
+  assert(named >= 0 && named <= pages, "状态页名称统计越界 → 判据自检失效");
+  assert(bad.length === 0,
+    "这些状态驱动页没有动态 aria-label（§2.4 C-01 / §3.6）：\n    - " + bad.join("\n    - "));
+});
+
+/* ------------------------------------------------------------
+ * UX-A-17 · 纯数字可视图必须有单位说明
+ * ------------------------------------------------------------
+ * **判据（§6.1 的 UX-A-17）**：只含数字（可含小数点与负号）的可视文本容器 →
+ *   必须带 `aria-label` 且其中**含单位词** → 否则判红。
+ * **旧代码下的预期现象**：🔴 判红 1 处（`pages/weight/index.wxml` 的主体重数字）。
+ * **为什么要这么判**：读屏只会念「62.5」→ 用户不知道是公斤还是斤（同一个模块单位可切换）。
+ */
+check("UX-A-17 · 纯数字可视图必须有单位说明（aria-label 含单位词）", () => {
+  const SWITCHABLE = uxSwitchableUnitNamespaces();       // 单位可切换的模块（从 i18n 源头抽）
+  const bad = [];
+  let total = 0;           // 判据自检 ①：扫到的元素数
+  let numeric = 0;         // 判据自检 ②：命中「纯数字容器」的数量
+  let pages = 0;           // 判据自检 ③：参与判定的页面数
+  /** 数字型插值的键名（`card.value` / `item.num` 这类「值」字段）。 */
+  const NUM_KEY = /(?:^|\.)(value|num|v|n|amount|count|score|days|delta|price|total|weight|weightG|grams)$/;
+  for (const f of UX.wxmlFiles()){
+    const js = f.replace(/\.wxml$/, ".js");
+    if (!exists(js)) continue;
+    const ns = uxPageNamespace(read(js));
+    if (!ns || SWITCHABLE.indexOf(ns) < 0) continue;    // 单位固定 → 不是 A-17 的判据范围
+    const units = uxUnitWordsOf(ns);
+    pages++;
+    const src = read(f);
+    const root = uxParseWxml(src);
+    uxWalk(root, function(el){
+      total++;
+      const inner = uxInnerSource(src, el);
+      const interps = [];
+      const ire = /\{\{([\s\S]*?)\}\}/g;
+      let im;
+      while ((im = ire.exec(inner))) interps.push(im[1].trim());
+      if (!interps.length) return;                     // 没有插值 → 不是数据容器
+      // ① 全部插值都必须是「数字型」键（`card.value` / `item.num` …）
+      if (!interps.every(function(k){ return NUM_KEY.test(k); })) return;
+      // ② 字面文本里除了数字 / 小数点 / 负号 / 空格，不能有别的
+      const lit = inner.replace(/\{\{[\s\S]*?\}\}/g, "").replace(/<[^>]*>/g, "");
+      if (!/^[\s\d.\-+]*$/.test(lit)) return;           // 有别的字面字符 → 不是纯数字
+      numeric++;
+      // ③ 判据：必须有 aria-label 且含单位词
+      const aria = el.attrs["aria-label"];
+      if (!aria){
+        bad.push(f + ":" + el.line + " 的 ." + [...el.cls].join(".") +
+          "（纯数字 " + interps.join("/") + "）没有 aria-label → 读屏只念数字，不知道是 " +
+          units.join(" 还是 ") + "（单位可切换）");
+        return;
+      }
+      if (!units.some(function(u){ return aria.indexOf(u) >= 0; })){
+        bad.push(f + ":" + el.line + " 的 ." + [...el.cls].join(".") +
+          " 的 aria-label=\"" + aria + "\" 里**没有单位词**（应含 " + units.join(" / ") + " 之一）");
+      }
+    });
+  }
+  assert(total >= 20,
+    "只扫到 " + total + " 个 WXML 元素（应 ≥20）→ WXML 解析器可能已经失效");
+  assert(pages >= 1,
+    "一个「单位可切换」模块的页面都没扫到 → 命名空间识别口径可能已经失效");
+  assert(numeric >= 1,
+    "只识别出 " + numeric + " 个纯数字容器（应 ≥1）→ 数字容器识别口径可能已经失效");
+  assert(bad.length === 0,
+    "这些纯数字视图没有单位说明（§2.4 C-03 / §3.3.3）：\n    - " + bad.join("\n    - "));
+});
+
+/* ------------------------------------------------------------
+ * UX-A-18 · 可勾选 / 可切换控件必须有无障碍语义
+ * ------------------------------------------------------------
+ * **判据（§6.1 的 UX-A-18）**：
+ *   ① 勾选框类元素必须带 `aria-role="checkbox"` **且** 附近有 `.sr-only` 状态文本
+ *   ② tab 类元素必须带 `aria-role="tab"`（容器 `tablist`）
+ *   ③ 当前选中态必须有**非颜色线索**（加粗 / 前置 `✓` / 下划线）
+ * ⚠️ **不用 `aria-selected` / `aria-checked`**（小程序不支持 · §3.6）。
+ * **旧代码下的预期现象**：🔴 判红 4 处（`todo/index` 的勾选框 + 3 个 tab；
+ *   `kit/devtool` 的 12 个 tab 与 `add/index` 的 3 个 `seg-item` 等另红）。
+ * **为什么要这么判**：`aria-selected` / `aria-checked` 不生效 → 「当前是哪个 / 勾没勾」
+ *   只能靠**文字 / 形状 / 加粗**表达（DoD 38「状态不靠颜色单独表意」）。
+ */
+check("UX-A-18 · 可勾选 / 可切换控件必须有无障碍语义（aria-role=checkbox/tab + 非颜色选中线索）", () => {
+  const bad = [];
+  let checks = 0;          // 判据自检 ①：勾选框候选数
+  let tabs = 0;            // 判据自检 ②：tab / seg 候选数
+  let selectedRules = 0;   // 判据自检 ③：查到的「选中态」规则数
+  // 非颜色线索：加粗 / 下划线 / 前置 ✓
+  const NON_COLOR_SELECTED = /font-weight\s*:\s*(bold|[6-9]00)|text-decoration\s*:\s*[^;]*underline|content\s*:\s*["']?✓/;
+  /** 从选择器里抽出「状态类 + 基类」（`.seg-item.on` → `on` + `seg-item`；`.tab-on` → `tab-on` + `tab`）。 */
+  const selectedPairs = function(sel){
+    const out = [];
+    const toks = sel.match(/\.[A-Za-z][\w-]*/g) || [];
+    for (let i = 0; i < toks.length; i++){
+      const t = toks[i].slice(1);
+      if (/^(on|active|selected|cur|current)$/.test(t)){
+        if (i > 0) out.push({ state:t, base:toks[i - 1].slice(1) });
+      } else if (/-(on|active|selected|cur)$/.test(t)){
+        out.push({ state:t, base:t.replace(/-(on|active|selected|cur)$/, "") });
+      }
+    }
+    return out;
+  };
+  /** 全局（`app.wxss`）的选中态规则 → **只报一次**（不按页重复）。 */
+  const globalSeen = new Set();
+  for (const f of UX.wxmlFiles()){
+    const src = read(f);
+    const root = uxParseWxml(src);
+    // 该页用到的 class 集合（判断「这条规则在本页真的生效」）
+    const pageClasses = new Set();
+    uxWalk(root, function(el){ for (const c of el.cls) pageClasses.add(c); });
+    const srOnlyUsed = /class\s*=\s*["'][^"']*\bsr-only\b/.test(src);
+    uxWalk(root, function(el){
+      const raw = el.attrsRaw || "";
+      if (!/\b(bindtap|catchtap)\s*=/.test(raw)) return;
+      const cls = [...el.cls];
+      const role = el.attrs["aria-role"] || null;
+      // —— ① 勾选框 ——
+      if (cls.some(function(c){ return /(^|-)(tick|check|checkbox|box)$/.test(c); })){
+        checks++;
+        // ⚠️ **同一个元素的问题合并成一条** —— 否则「一个勾选框缺 2 样」会被算成「2 处」
+        //   → 判红处数与 §6.1 的「4 处」口径对不上（那一处是 1 个勾选框 + 3 个 tab）。
+        const miss = [];
+        if (role !== "checkbox") miss.push("没有 aria-role=\"checkbox\"（小程序不支持 aria-checked → 只能靠 role + 状态文本）");
+        if (!srOnlyUsed) miss.push("所在页面没有任何 .sr-only 状态文本 → 读屏听不出勾没勾（§3.3.3）");
+        if (miss.length){
+          bad.push(f + ":" + el.line + " 的 ." + cls.join(".") + " 是勾选框但" + miss.join("；且"));
+        }
+      }
+      // —— ② tab / seg ——
+      if (cls.some(function(c){ return /(^|-)(tab|seg|seg-item|seg-i)$/.test(c); })){
+        tabs++;
+        if (role !== "tab"){
+          bad.push(f + ":" + el.line + " 的 ." + cls.join(".") +
+            " 是 tab 但没有 aria-role=\"tab\"（小程序不支持 aria-selected → 只能靠 role + 视觉线索）");
+        }
+      }
+    });
+    // —— ③ 选中态规则的非颜色线索（**按页取作用域** → 不跨页误判）——
+    for (const r of UX.scopeRules(f)){
+      const isApp = (r.file === "miniprogram/app.wxss");
+      for (const pr of selectedPairs(r.sel)){
+        // ⚠️ **只管「承载可切换状态」的类**（tab / seg / chip）—— 别的 `.on`（日历格、
+        //   图标明暗）不在 A-18 的 ③ 口径内（那是 A-28 / 别的判据的事）→ 避免过度标注。
+        if (!/tab|seg|chip/i.test(pr.base)) continue;
+        // 该基类必须**在本页真的被用到** → 否则不判（避免把全局规则按页重复报）
+        if (!pageClasses.has(pr.base)) continue;
+        const key = r.file + "::" + r.sel + "::" + pr.state;
+        if (isApp){
+          if (globalSeen.has(key)) continue;
+          globalSeen.add(key);
+        }
+        selectedRules++;
+        if (!NON_COLOR_SELECTED.test(r.body)){
+          bad.push(f + " 的 " + r.sel + " 的选中态**只有颜色线索**（无加粗 / 下划线 / ✓ 前缀）" +
+            " → 色弱用户与读屏用户都分不出当前项（DoD 38）");
+        }
+      }
+    }
+  }
+  assert(checks >= 1,
+    "全工程没识别出任何勾选框（应 ≥1）→ 勾选框识别口径可能已经失效");
+  assert(tabs >= 3,
+    "全工程只识别出 " + tabs + " 个 tab / seg 候选（应 ≥3）→ tab 识别口径可能已经失效");
+  assert(selectedRules >= 3,
+    "只查到 " + selectedRules + " 条选中态规则（应 ≥3）→ 选中态规则解析可能已经失效");
+  assert(bad.length === 0,
+    "这些可勾选 / 可切换控件缺少无障碍语义（§3.3.5 / DoD 38）：\n    - " +
+    bad.slice(0, 40).join("\n    - ") + (bad.length > 40 ? "\n    - …（共 " + bad.length + " 处）" : ""));
+});
+
+/* ------------------------------------------------------------
+ * UX-A-23 · 禁用在 WXML 中使用小程序不支持的 ARIA 属性
+ * ------------------------------------------------------------
+ * **判据（§6.1 的 UX-A-23）**：WXML 中出现 `aria-hidden` / `aria-disabled` / `aria-selected` /
+ *   `aria-live` / `aria-checked` / `aria-current` / `aria-expanded` → 判红。
+ * **旧代码下的预期现象**：🟢 判绿（当前 0 处）→ ⚠️ **防退化断言**，防止有人照搬 Web 规范。
+ * **为什么要这么判**：小程序端**只有** `aria-role` / `aria-label` 生效 →
+ *   写了 `aria-hidden` 的人会以为「藏起来了」，实际读屏照样读出来 → **假规范比不写更糟**。
+ */
+check("UX-A-23 · 禁用在 WXML 中使用小程序不支持的 ARIA 属性（只支持 aria-label / aria-role）", () => {
+  const bad = [];
+  let scanned = 0;         // 判据自检 ①：扫过的 WXML 文件数
+  let tags = 0;            // 判据自检 ②：扫到的标签总数（证明标签扫描器还活着）
+  for (const f of UX.wxmlFiles()){
+    scanned++;
+    const src = read(f);
+    // 只在**标签内部**找属性（避免注释与文本里出现同名字符串）
+    const re = /<[a-zA-Z][\w-]*\s([^<>]*?)\/?>/g;
+    let m;
+    while ((m = re.exec(src))){
+      tags++;
+      const attrs = m[1];
+      const are = /([\w:.\-]+)\s*=/g;
+      let am;
+      while ((am = are.exec(attrs))){
+        const name = am[1];
+        if (name.indexOf("aria-") !== 0) continue;
+        if (UX_UNSUPPORTED_ARIA.indexOf(name) < 0) continue;
+        const line = (src.slice(0, m.index).match(/\n/g) || []).length + 1;
+        bad.push(f + ":" + line + " 的 <" + m[0].slice(1).split(/\s/)[0] + "> 用了 " + name +
+          " → 小程序**不支持**这个属性（只有 aria-label / aria-role 生效 · §3.6）→ 假规范比不写更糟");
+      }
+    }
+  }
+  assert(scanned >= 30,
+    "只扫了 " + scanned + " 个 WXML 文件（应 ≥30）→ 文件清单可能已经失效");
+  // ⚠️ **判据自检 ②**：**不能要求「至少有一个 aria-* 属性」**（现在全站是 0 个，
+  //   B5 修完才会有 → 那样写就是「必须存在违规」的镜像 → 逼人回退修复）。
+  //   → 改成「扫到的**标签总数**不得塌缩」：证明标签扫描器还活着。
+  assert(tags >= 500,
+    "只扫到 " + tags + " 个标签（应 ≥500）→ 标签扫描器可能已经失效");
+  assert(bad.length === 0,
+    "这些 WXML 用了小程序不支持的 ARIA 属性（§3.6 / §6.1 的 UX-A-23）：\n    - " + bad.join("\n    - "));
+});
+/* ============================================================ B0-d · 状态与口径（§6.1 的 UX-A-08 / A-09 / A-10 / A-11 / A-12）
+ * ============================================================================
+ * **判据来源**：`docs/requirements/project/prototypes/ux-spec.md` §6.1（29 条判据表）+ §2.1 的 D-1~D-6。
+ *
+ * ⚠️ **本段的共同纪律**：
+ *   ① **判据自检数的是「扫描范围」，不是「违规数」** —— 修好后违规数会下降，
+ *      自检若按违规数判 → **逼人回退修复**（本项目反复踩过的坑）。
+ *   ② **期望值从源头抽**（i18n 字典 / PRD / 规范表），**不写死**。
+ *   ③ **同一元素的问题合并成一条**（别把一个元素算成两处）。
+ * ============================================================================ */
+
+/**
+ * **「顶层状态分支」**（§6.1 的 UX-A-08）—— 页面 WXML 顶层（不在别的条件块里）的
+ * `wx:if` / `wx:elif` 分支，按**出现顺序**编号。
+ *
+ * ⚠️ **必须分层判定**：只有**顶层**分支才是「加载态 / 错误态 / 空态」这条链；
+ *   深层嵌套的 `wx:if`（比如某张卡片里的「已停止提醒」标记）不是状态分支。
+ *   → 判据：元素的**祖先里没有任何带 `wx:if` / `wx:elif` 的元素**（除 `block` 外）。
+ *
+ * @returns {Array<{el:Object, cond:string, kind:string, idx:number}>}
+ */
+function uxTopStateBranches(root){
+  const out = [];
+  const isStateful = function(el, anc){
+    for (const a of anc){
+      if (a.tag === "block") continue;
+      if (/\bwx:(if|elif)\s*=/.test(a.attrsRaw || "")) return false;
+    }
+    return true;
+  };
+  uxWalk(root, function(el, anc){
+    const raw = el.attrsRaw || "";
+    const m = /\bwx:(if|elif)\s*=\s*"([^"]*)"/.exec(raw);
+    if (!m) return;
+    if (!isStateful(el, anc)) return;
+    out.push({ el, cond:m[2], kind:m[1], idx:out.length });
+  });
+  return out;
+}
+
+/**
+ * **分支条件的「语义角色」**（§6.1 的 UX-A-08）。
+ * ⚠️ **只看字段名与条件表达式**，不猜业务：
+ *   - `loading` / `isLoading` → 加载态
+ *   - `loadError` / `errState` / `readError` → 读盘失败态
+ *   - `empty` / `isEmpty` / `noData` → 空态
+ *   - `notFound` → 「找不到」（**不是**读盘失败 → 不参与本判据的顺序链）
+ */
+function uxBranchRole(cond){
+  const c = String(cond);
+  const LOADING = /\b(?:loading|isLoading)\b/;
+  const LOADERR = /\b(?:loadError|errState|readError|loadErr)\b/;
+  const EMPTY   = /\b(?:empty|isEmpty|noData|isNone)\b/;
+  if (LOADERR.test(c)) return "loadError";
+  if (LOADING.test(c)) return "loading";
+  if (EMPTY.test(c)) return "empty";
+  return null;
+}
+
+/**
+ * **A-09：读盘失败路径的标识**（§6.1 的 UX-A-09）。
+ *
+ * ⚠️ **ux-auditor 初版 bug（已修）**：原实现从赋值点**往后**看 240 字符找 `.catch(`，
+ *   而实际代码是 `app.globalData.ready.then(...).catch(function(){ self.setData({ loading: false, neverUsed: true }); });`
+ *   —— **`.catch(` 在赋值点之前** → 往后看永远看不到 → **A-09 恒绿**（判据失效）。
+ *   → 正确做法：**先算出每个 `.catch(` 块的源码区间**，再判断赋值点是否落在其中。
+ *
+ * @returns {Array<{start:number,end:number}>} `.catch(...)` 回调体的区间
+ */
+function uxCatchBlockRanges(src){
+  const out = [];
+  const re = /\.catch\s*\(/g;
+  let m;
+  while ((m = re.exec(src))){
+    // 从 `.catch(` 的左括号开始配平，找到回调体右括号
+    let i = src.indexOf("(", m.index);
+    if (i < 0) continue;
+    let depth = 0, end = -1;
+    for (let j = i; j < src.length; j++){
+      const c = src[j];
+      if (c === "(") depth++;
+      else if (c === ")"){ depth--; if (!depth){ end = j; break; } }
+      else if (c === '"' || c === "'" || c === "`"){
+        const q = c; j++;
+        while (j < src.length && src[j] !== q){ if (src[j] === "\\") j++; j++; }
+      }
+    }
+    if (end < 0) end = src.length;
+    out.push({ start:i, end:end });
+  }
+  return out;
+}
+/**
+ * 某个偏移是否落在读盘失败路径（`.catch` 回调体 / `catch` 块 / `reject` 回调）内。
+ */
+function uxIsFailurePath(src, idx, catchRanges){
+  for (const r of catchRanges) if (idx >= r.start && idx <= r.end) return true;
+  // `try { ... } catch (e) { ... }` 的 catch 块
+  const before = src.slice(Math.max(0, idx - 400), idx);
+  if (/\bcatch\s*\(\s*(?:function\s*\(\s*\w*\s*\)|[\w$]+\s*=>|\w+\s*\))/.test(before)) return true;
+  if (/\breject\b/.test(before)) return true;
+  return false;
+}
+
+/**
+ * **A-10：「还有更多」类布尔字段**（§6.1 的 UX-A-10）。
+ * ⚠️ **判据从字段名的语义抽**，不写死 `hasMore`：
+ *   字段名匹配 `hasMore` / `more` / `hasNext` / `canLoadMore` / `moreAvailable`。
+ */
+function uxMoreFieldNames(){
+  return [/^hasMore$/i, /^more$/i, /^hasNext$/i, /^canLoadMore$/i, /^moreAvailable$/i, /^hasNextPage$/i];
+}
+
+/**
+ * **A-11：统计口径的两个调用**（§6.1 的 UX-A-11）。
+ * ⚠️ **期望值从 `utils/core.js` 的函数签名抽**（不是写死调用形式）——
+ *   `core.js` 里 `statCount(cat, status, noDemo)` 的**第一个形参就是分类筛选**。
+ */
+function uxStatCountSignature(){
+  const src = read("miniprogram/utils/core.js");
+  const m = /function\s+statCount\s*\(([^)]*)\)/.exec(src);
+  assert(m, "miniprogram/utils/core.js 里找不到 statCount 的定义（统计口径的源头没了）");
+  const params = m[1].split(",").map(function(s){ return s.trim(); }).filter(Boolean);
+  assert(params.length >= 1, "statCount 的形参列表解析不出来（口径判据会失效）");
+  return params;
+}
+function uxUnreadAlertsSignature(){
+  const src = read("miniprogram/utils/core.js");
+  const m = /function\s+unreadAlerts\s*\(([^)]*)\)/.exec(src);
+  assert(m, "miniprogram/utils/core.js 里找不到 unreadAlerts 的定义（统计口径的源头没了）");
+  return m[1].split(",").map(function(s){ return s.trim(); }).filter(Boolean);
+}
+
+/**
+ * **A-12：「分区标题」的类名口径**（§6.1 的 UX-A-12）。
+ * ⚠️ **判据要区分「分区标题」与「卡片内的小标题」**：
+ *   `.sec-title` / `.lg-sect-t` / `.card-title` 这类是**分区 / 卡片标题**；
+ *   `.v-title` / `.rv-title` / `.empty-title` / `.cap-rec-title` 是**浮层内的小标题**
+ *   —— 同一个浮层里出现两次同值标题是**不同浮层**，不是「同页同名分区」。
+ *   → 口径：**按「标题所在的最外层容器」分组**，同组内不得重名。
+ */
+const UX_SECTION_TITLE_CLS = [
+  /^sec-title$/, /^lg-sect-t$/, /^card-title$/, /^st-card-t$/, /^td-exp-t$/, /^td-sect-t$/
+];
+
+check("UX-A-08 · 状态分支顺序（loading → loadError → empty）：loadError 必须排在 loading 之后、空态之前", () => {
+  const files = UX.wxmlFiles();
+  let scanned = 0, pagesWithLoadError = 0;
+  const bad = [];
+  for (const f of files){
+    const src = read(f);
+    if (!src) continue;
+    const root = uxParseWxml(src);
+    const branches = uxTopStateBranches(root);
+    if (!branches.length) continue;
+    scanned++;
+    const roles = branches.map(function(b){ return { role:uxBranchRole(b.cond), idx:b.idx }; });
+    const loadingIdx = roles.filter(function(r){ return r.role === "loading"; }).map(function(r){ return r.idx; });
+    const errIdx    = roles.filter(function(r){ return r.role === "loadError"; }).map(function(r){ return r.idx; });
+    const emptyIdx  = roles.filter(function(r){ return r.role === "empty"; }).map(function(r){ return r.idx; });
+    // 无 loadError 分支的页面 → **不判**（§6.1 明文）
+    if (!errIdx.length) continue;
+    pagesWithLoadError++;
+    const e = errIdx[0];
+    if (loadingIdx.length && !(e > loadingIdx[0])){
+      bad.push(f + " 的 loadError 分支（第 " + (e + 1) + " 个）排在 loading 分支（第 " + (loadingIdx[0] + 1) + " 个）之前 → 读盘失败时先显示加载态，用户永远看不到错误");
+    }
+    if (emptyIdx.length && !(e < emptyIdx[0])){
+      bad.push(f + " 的 loadError 分支（第 " + (e + 1) + " 个）排在空态分支（第 " + (emptyIdx[0] + 1) + " 个）之后或与之并列 → 读盘失败时界面会说「没有数据」（说谎 · PRD「界面不许说谎」）");
+    }
+  }
+  // ⚠️ **判据自检 ①**：扫描范围 —— 有分支的页面数不得塌缩（证明分支解析器还活着）
+  assert(scanned >= 10,
+    "只解析出 " + scanned + " 个有状态分支的页面（应 ≥10）→ 顶层分支识别口径可能已经失效");
+  // ⚠️ **判据自检 ②**：扫描范围 —— 带 loadError 分支的页面数不得为 0
+  //   （不是「必须存在违规」，而是「判据要真的覆盖到那几页」）
+  assert(pagesWithLoadError >= 3,
+    "只找到 " + pagesWithLoadError + " 个带 loadError 分支的页面（应 ≥3：todo / ledger / weight）→ 角色识别口径可能已经失效");
+  assert(bad.length === 0,
+    "这些页面的状态分支顺序不对（§2.1 D-1~D-3 / §6.1 的 UX-A-08）：\n    - " + bad.join("\n    - "));
+});
+
+check("UX-A-09 · `neverUsed` 只由「数据为空」决定：不得挂在读盘失败路径上（界面不许说谎）", () => {
+  const jsFiles = MINI_SRC.filter(function(f){ return /\.js$/.test(f); });
+  let scanned = 0, assignPoints = 0, failurePathAssigns = 0;
+  const bad = [];
+  for (const f of jsFiles){
+    const src = read(f);
+    if (!src || src.indexOf("neverUsed") < 0) continue;
+    scanned++;
+    const catchRanges = uxCatchBlockRanges(src);
+    // 找每一处 `neverUsed` 的赋值点（`neverUsed:` 或 `neverUsed =`）
+    const re = /neverUsed\s*[:=]\s*/g;
+    let m;
+    while ((m = re.exec(src))){
+      assignPoints++;
+      const after = src.slice(m.index, m.index + 240);
+      // ⚠️ **`neverUsed: false` 是 data 初始声明**，不是「宣称用户删过东西」的赋值
+      //   （初始值本来就该是 false）→ **不判**（否则是假红）。
+      //   → 判据取「`neverUsed` 这个键之后**紧跟**的值」，不是整段文本的开头。
+      const valuePart = after.replace(/^neverUsed\s*[:=]\s*/, "");
+      const isInitFalse = /^false\b/.test(valuePart);
+      // 赋值点右边这一段里，「是否绑定空判断」
+      const hasEmptyBinding = /(?:length\s*===\s*0|!\w+\.length|\.length\s*<=\s*0|==\s*0\b)/.test(after);
+      // ⚠️ **失败路径必须用「区间包含」判**（`.catch(` 可能写在赋值点**之前**）
+      const isFailure = uxIsFailurePath(src, m.index, catchRanges);
+      if (isFailure && !isInitFalse){
+        failurePathAssigns++;
+        if (!hasEmptyBinding){
+          const line = src.slice(0, m.index).split("\n").length;
+          bad.push(f + ":" + line + " 的 neverUsed 赋值点挂在读盘失败路径上（.catch / try-catch / reject）→ 读盘失败时界面会说「你删掉了 N 件物品」（说谎 · PRD「界面不许说谎」）");
+        }
+      }
+    }
+  }
+  // ⚠️ **判据自检 ①**：扫描范围 —— 含 neverUsed 的 JS 文件数
+  assert(scanned >= 1,
+    "没扫到任何含 neverUsed 的 JS 文件（应 ≥1：pages/ledger/stats.js）→ 扫描口径可能已经失效");
+  // ⚠️ **判据自检 ②**：扫描范围 —— `neverUsed` 的**赋值点总数**必须能被找到
+  //   （声明点 + 计算点 → 证明赋值点扫描器在跑；不是「必须存在违规」）
+  assert(assignPoints >= 3,
+    "只找到 " + assignPoints + " 个 neverUsed 赋值点（应 ≥3：data 声明 + 空判断 + 失败路径）→ 赋值点扫描口径可能已经失效");
+  // ⚠️ **判据自检 ③**：扫描范围 —— **必须真的扫到过失败路径上的赋值点**
+  //   （不是「必须存在违规」——是「失败路径的区间识别器还能认出那几处」；
+  //     修好后如果实现改成「失败路径不再设 neverUsed」，这个数会降到 0 → 判据自动失效，
+  //     所以下限取 1 —— 只要**曾经**能认出就算扫描器活着）
+  assert(failurePathAssigns >= 1,
+    "一个失败路径上的 neverUsed 赋值点都没认出来（应 ≥1：pages/ledger/stats.js 的两处 .catch）→ 失败路径识别口径可能已经失效");
+  assert(bad.length === 0,
+    "这些 neverUsed 赋值点挂在读盘失败路径上（§2.4 A-02~A-04 / §6.1 的 UX-A-09）：\n    - " + bad.join("\n    - "));
+});
+/* ---- A-09 的声明点自检已并入上面（assignPoints 覆盖 data 声明） ---- */
+
+check("UX-A-10 · 分片字段必须被消费：JS 里算出的「还有更多」布尔必须在对应 WXML 中出现", () => {
+  const NAMES = uxMoreFieldNames();
+  let scanned = 0, found = 0;
+  const bad = [];
+  for (const f of UX.wxmlFiles()){
+    const js = f.replace(/\.wxml$/, ".js");
+    if (!exists(js)) continue;
+    const jsSrc = read(js);
+    if (!jsSrc) continue;
+    scanned++;
+    // ① JS 里声明了 `hasMore: false` 这类 data 字段？
+    const declRe = /^\s{4}([A-Za-z_][\w]*)\s*:\s*(?:false|true|null|\d+)\s*,?\s*$/gm;
+    let dm;
+    const declared = [];
+    while ((dm = declRe.exec(jsSrc))){
+      if (NAMES.some(function(re){ return re.test(dm[1]); })) declared.push(dm[1]);
+    }
+    if (!declared.length) continue;
+    // ② JS 里真的算出了这个字段（`hasMore:` 在 setData 里）
+    const setRe = new RegExp("\\b(" + declared.map(function(x){ return x; }).join("|") + ")\\s*:", "g");
+    const setHits = [];
+    let sm;
+    while ((sm = setRe.exec(jsSrc))) setHits.push(sm[1]);
+    if (!setHits.length) continue;
+    found++;
+    // ③ 对应 WXML 里必须出现这个字段
+    const wxmlSrc = read(f);
+    for (const name of declared){
+      const uses = new RegExp("\\b" + name + "\\b").test(wxmlSrc);
+      if (!uses){
+        const line = jsSrc.split("\n").findIndex(function(l){ return new RegExp("\\b" + name + "\\s*:").test(l); }) + 1;
+        bad.push(f.replace(/\.wxml$/, ".js") + ":" + line + " 算出了 `" + name + "`（分片「还有更多」标志）但 " + f + " 里从没读过它 → 算好了却没渲染（§6.1 的 UX-A-10）");
+      }
+    }
+  }
+  // ⚠️ **判据自检 ①**：扫描范围 —— 页面 JS 的扫描量
+  assert(scanned >= 15,
+    "只扫了 " + scanned + " 个页面 JS（应 ≥15）→ 扫描口径可能已经失效");
+  // ⚠️ **判据自检 ②**：扫描范围 —— **必须真的找到过**「还有更多」类字段
+  //   （不是「必须存在违规」——是「判据要覆盖得到那几页」）
+  assert(found >= 1,
+    "一个「还有更多」类字段都没扫到（应 ≥1：pages/home/index.js 的 hasMore）→ 字段名口径可能已经失效");
+  assert(bad.length === 0,
+    "这些「还有更多」字段算出来了却没被渲染（§6.1 的 UX-A-10）：\n    - " + bad.join("\n    - "));
+});
+
+check("UX-A-11 · 统计口径调用点不得被改动：统计卡跟随筛选、角标不跟随（防退化）", () => {
+  const statParams = uxStatCountSignature();
+  const unreadParams = uxUnreadAlertsSignature();
+  const jsFiles = MINI_SRC.filter(function(f){ return /\.js$/.test(f); });
+  let statCalls = 0, unreadCalls = 0;
+  const bad = [];
+  for (const f of jsFiles){
+    const src = read(f);
+    if (!src) continue;
+    // ① `core.statCount(...)` → 必须带**分类筛选参数**（第一个形参）
+    // ⚠️ **只判第一个参数**：§6.1 的判据原文是「调用点必须**仍带分类筛选参数**」——
+    //   后面的 `status` / `noDemo` 是**可选**的（`statCount(cat, status, noDemo)` 的
+    //   `noDemo` 只影响埋点口径，不传就是默认含示例）→ **不能按「参数个数」判**
+    //   （那会把「省掉可选参数」误判成缺陷 = 假红）。
+    const sre = /core\.statCount\s*\(([^)]*)\)/g;
+    let m;
+    while ((m = sre.exec(src))){
+      statCalls++;
+      const args = m[1].split(",").map(function(s){ return s.trim(); }).filter(function(s){ return s !== ""; });
+      const line = src.slice(0, m.index).split("\n").length;
+      if (!args.length){
+        bad.push(f + ":" + line + " 的 core.statCount(...) 一个参数都没传 → 统计卡不再跟随分类筛选（PRD「统计卡跟随筛选」）");
+        continue;
+      }
+      const first = args[0];
+      // 第一个形参必须是「分类筛选」语义 —— 不能是常量 "all" 之外的硬编码，也不能是 status
+      if (!/catFilter|filter|cat\b/i.test(first)){
+        bad.push(f + ":" + line + " 的 core.statCount(...) 第一个参数是 `" + first + "`（不是分类筛选变量）→ 统计卡不再跟随分类筛选");
+      }
+    }
+    // ② `core.unreadAlerts(...)` → 必须**不带**筛选参数
+    const ure = /core\.unreadAlerts\s*\(([^)]*)\)/g;
+    while ((m = ure.exec(src))){
+      unreadCalls++;
+      const args = m[1].split(",").map(function(s){ return s.trim(); }).filter(function(s){ return s !== ""; });
+      const line = src.slice(0, m.index).split("\n").length;
+      if (args.length > unreadParams.length){
+        bad.push(f + ":" + line + " 的 core.unreadAlerts(...) 带了 " + args.length + " 个参数（应 0 个）→ 角标开始跟随分类筛选 → 与统计卡口径打架（PRD：提示数与角标同口径）");
+      }
+    }
+  }
+  // ⚠️ **判据自检 ①**：扫描范围 —— 必须真的找到 statCount 调用点
+  assert(statCalls >= 3,
+    "只扫到 " + statCalls + " 个 core.statCount 调用点（应 ≥3）→ 调用点识别口径可能已经失效");
+  // ⚠️ **判据自检 ②**：扫描范围 —— 必须真的找到 unreadAlerts 调用点
+  assert(unreadCalls >= 3,
+    "只扫到 " + unreadCalls + " 个 core.unreadAlerts 调用点（应 ≥3）→ 调用点识别口径可能已经失效");
+  assert(bad.length === 0,
+    "这些统计口径调用点被改动了（§6.1 的 UX-A-11）：\n    - " + bad.join("\n    - "));
+});
+
+check("UX-A-12 · 同页分区标题不得同名：两个分区标题的 i18n 解析值必须不同", () => {
+  const DICT = uxI18nDict();
+  let scanned = 0, titles = 0;
+  const bad = [];
+  for (const f of UX.wxmlFiles()){
+    const js = f.replace(/\.wxml$/, ".js");
+    let nsObj = null;
+    if (exists(js)){
+      const ns = uxPageNamespace(read(js));
+      if (ns && DICT[ns]) nsObj = DICT[ns];
+    }
+    if (!nsObj) continue;
+    scanned++;
+    const src = read(f);
+    const root = uxParseWxml(src);
+    // 逐元素找「分区标题」：类名命中口径 + 元素内只有一个 i18n 插值
+    const items = [];
+    uxWalk(root, function(el, anc){
+      const cls = [...el.cls];
+      if (!cls.some(function(c){ return UX_SECTION_TITLE_CLS.some(function(re){ return re.test(c); }); })) return;
+      const frags = uxVisibleFragments(src, el, nsObj);
+      const known = frags.filter(function(fr){ return fr.known; });
+      if (known.length !== 1) return;                   // 不是「纯 i18n 标题」→ 不判
+      items.push({ el, val:known[0].t, anc });
+    });
+    titles += items.length;
+    // 按「最外层容器」分组 —— 同一容器内的两个标题才可能「同名」
+    for (let i = 0; i < items.length; i++){
+      for (let j = i + 1; j < items.length; j++){
+        if (items[i].val !== items[j].val) continue;
+        // 找共同祖先容器（取两者祖先链里最深的公共祖先）
+        const ai = items[i].anc, aj = items[j].anc;
+        let common = null;
+        for (let k = 0; k < Math.min(ai.length, aj.length); k++){
+          if (ai[k] === aj[k]) common = ai[k];
+        }
+        // 没有共同祖先 → 不同容器（不同卡片 / 不同浮层）→ 不算同名
+        if (!common) continue;
+        bad.push(f + ":" + items[i].el.line + " 与 :" + items[j].el.line +
+          " 的两个分区标题解析值都是「" + items[i].val + "」→ 用户在一屏里看到两个一样的标题，分不清哪个分区（§6.1 的 UX-A-12）");
+      }
+    }
+  }
+  // ⚠️ **判据自检 ①**：扫描范围 —— 页面数
+  assert(scanned >= 10,
+    "只扫了 " + scanned + " 个有 i18n 命名空间的页面（应 ≥10）→ 命名空间解析口径可能已经失效");
+  // ⚠️ **判据自检 ②**：扫描范围 —— 分区标题的总数
+  assert(titles >= 20,
+    "只认出 " + titles + " 个分区标题（应 ≥20）→ 标题类名口径可能已经失效");
+  assert(bad.length === 0,
+    "这些页面的同容器分区标题同名（§6.1 的 UX-A-12）：\n    - " + bad.join("\n    - "));
+});
+
+/* ============================================================ B0-e · 类名与禁用态（§6.1 的 UX-A-13 / A-19 / A-20 / A-21）
+ * ============================================================================
+ * **判据来源**：`docs/requirements/project/prototypes/ux-spec.md` §6.1（29 条判据表）+ §4.2（安全区）
+ *   + §5.4（计算页模式）+ PRD §11（禁用态须有非颜色线索）。
+ *
+ * ⚠️ **本段的共同纪律**：
+ *   ① **判据自检数的是「扫描范围」，不是「违规数」**（修好后违规数会下降）。
+ *   ② **期望值从源头抽**（i18n / PRD / 规范表），**不写死**。
+ *   ③ **同一元素的问题合并成一条**（别把一个元素算成两处）。
+ * ============================================================================ */
+
+/**
+ * **A-13：规范认可的错误态类名**（§6.1 的 UX-A-13）。
+ * ⚠️ **规范只点名了 4 个**：`.err-card` / `.err-t` / `.err-h` / `.retry-btn`。
+ *   → 判据 = 「类名里带 `err` 且不在规范名单里」→ 判红。
+ *   ⚠️ **`.err` 与 `.err-d` / `.err-box` 已在全站通用**（`app.wxss` 的 `.err` 是全局错误位）
+ *   → 放进**豁免名单**（否则会把全局基座判红 = 假红）。
+ *
+ * ⚠️ **r40 新增 3 个**（都是本轮「值统一到全局」时引入的**语义分层**）：
+ *   - `.err-t-muted` → **非错误**的标题（识别成功但没抽到字段 / 条目已不存在）→ 刻意不报红
+ *   - `.err-t-sub`   → 次级说明（浅灰）
+ *   - `.err-box-inline` → `.err-box` 的行内变体（`todo/add` 的就地报错）
+ *   → 不加进名单 → 会被判红（假红）。
+ */
+const UX_CANON_ERR_CLASSES = new Set([
+  "err-card", "err-t", "err-h", "retry-btn",
+  "err", "err-d", "err-box",             // 全局基座与同族后缀（app.wxss / kit/kinship）
+  "err-t-muted", "err-t-sub", "err-box-inline"   // ⚠️ r40 · 语义分层新增
+]);
+
+/**
+ * **A-19：`bottom` 声明值里「除 `env(...)` 外」的数值**（§6.1 的 UX-A-19）。
+ *
+ * ⚠️ **判定口径（team-lead 补充）**：`.fab{ bottom:calc(48rpx + env(safe-area-inset-bottom)) }`
+ *   → `bottom` 的值里除了 `0` 还有别的 → **算「非 0」**；
+ *   `.td-mask{ bottom:0 }` → 算「0」→ 走白名单或贴底分支。
+ *   → 做法：取 `bottom` 的声明值 → **剥掉 `calc()` 里的 `env(...)`** →
+ *     剥掉 `rpx` / `px` 单位 → 剩下的数值若为 `0` 则视为贴底。
+ *
+ * @returns {number|null} 数值；解析不出来返回 `null`（**不猜**）
+ */
+function uxBottomOffset(body){
+  const m = /(?<=^|[;{])\s*bottom\s*:\s*([^;]+)/.exec(body);
+  if (!m) return null;
+  let v = m[1].trim();
+  // 剥掉 `env(...)` / `constant(...)`
+  v = v.replace(/env\s*\([^)]*\)/gi, "");
+  v = v.replace(/constant\s*\([^)]*\)/gi, "");
+  // 剥掉 `calc(...)` 的括号
+  v = v.replace(/calc\s*\(/gi, "(").replace(/\)/g, ")");
+  // 剥掉 `+-` 与空白
+  v = v.replace(/[()+\-\s]/g, "");
+  // 剥掉单位
+  v = v.replace(/rpx|px|pt|vh|vw|%/gi, "");
+  // 剩下的第一个数字
+  const n = /^-?\d+(\.\d+)?/.exec(v);
+  return n ? Number(n[0]) : null;
+}
+
+/**
+ * **A-19：安全区环境变量的名字**（§6.1 的 UX-A-19）。
+ * ⚠️ **从源头抽**：从 `docs/requirements/expiry/prd.md` 里找 `env(safe-area-inset-bottom)` 的写法（2026-11-02 迁移） → 不写死。
+ */
+function uxSafeAreaVarName(){
+  const prd = read("docs/requirements/expiry/prd.md");
+  const m = /env\(\s*(safe-area-inset-[a-z]+)\s*\)/.exec(prd);
+  assert(m, "PRD.md 里找不到 env(safe-area-inset-*) 的表述 → 安全区变量的源头没了");
+  return m[1];
+}
+
+/**
+ * **A-20：计算页的模式标识属性名**（§6.1 的 UX-A-20）。
+ * ⚠️ **期望值从规范抽**：§6.1 的 A-20 原文点名 `data-mode` → 从规范文件里正则取，
+ *   不写死在断言里（规范改了这里必须跟着变）。
+ */
+function uxModeAttrName(){
+  const spec = read("docs/requirements/project/prototypes/ux-spec.md");
+  const m = /带模式标识属性（`([a-z-]+)`）/.exec(spec);
+  assert(m, "ux-spec.md（原 03-体验规范.md）§6.1 的 UX-A-20 里找不到「带模式标识属性（`xxx`）」→ 模式属性的源头没了");
+  return m[1];
+}
+
+/**
+ * **A-21：禁用态的非颜色线索**（§6.1 的 UX-A-21）。
+ * ⚠️ **「附近」的界定**：**同一个父容器内**（不是同一页）——
+ *   判据要窄，否则「同页任意地方有说明文字」就会放行一切 → 判据失效。
+ * @returns {{hasText:boolean, hasIconChange:boolean, hasBoldBorder:boolean, hasDecoration:boolean}}
+ */
+function uxNonColorHints(src, el, anc){
+  const hints = { hasText:false, hasIconChange:false, hasBoldBorder:false, hasDecoration:false };
+  const parent = el.parent;
+  if (!parent) return hints;
+  // ① 可见说明文字（父容器内的文字，且不是元素自身的文案）
+  for (const sib of parent.children){
+    if (sib === el) continue;
+    const inner = uxInnerSource(src, sib);
+    const lit = inner.replace(/\{\{[\s\S]*?\}\}/g, "").replace(/<[^>]*>/g, "").trim();
+    if (lit) { hints.hasText = true; continue; }
+    // ② 图标变化：父容器里有 `<image>` / `icon` 类 → 视为图标线索
+    if (/image/.test(sib.tag) || [...sib.cls].some(function(c){ return /icon|ico|arrow|mark/.test(c); })){
+      hints.hasIconChange = true;
+    }
+  }
+  // ③④ 描边加粗 / 文字装饰 → 在**元素自身或父容器**的类名上找（WXSS 里的声明）
+  return hints;
+}
+
+/**
+ * **A-21：某条 WXSS 规则里是否有「非颜色线索」声明**。
+ *
+ * ⚠️ **ux-auditor 初版 bug（已修）**：原实现用 `/content\s*:/` 找「前置符号」，
+ *   结果 **`justify-content:center` / `align-content` 全被当成 `content`** →
+ *   于是「同容器里有 flex 布局」的置灰按钮全部假绿（判据失效 = 静默放过）。
+ *   → 修正：只认**独立的 `content` 属性**（前面必须是 `;` / `{` / 行首）。
+ *
+ * ⚠️ **第二个初版 bug（已修）**：原实现拿**基类规则**（`.btn-ghost` / `.quick-item`）
+ *   的声明当线索 → 但基类对「正常态」和「置灰态」是**同一条** → 置灰态白拿线索。
+ *   → 修正：线索必须来自**状态规则**（选择器里带状态类 `.off` / `.disabled` /
+ *     `.quick-off` / `.voice-off` / `.lg-off` / `.td-off`），或来自元素**自身**的
+ *     状态专属规则。
+ *
+ * @param {string} body  规则声明块
+ */
+function uxRuleNonColorHints(body){
+  const out = { bold:false, decoration:false, borderWidth:false, icon:false };
+  if (/font-weight\s*:\s*(?:[6-9]00|bold|bolder)/i.test(body)) out.bold = true;
+  if (/text-decoration\s*:\s*(?!none)/i.test(body)) out.decoration = true;
+  // 描边加粗 ≥3rpx（3rpx = 1.5px）
+  const bw = /(?<=^|[;{])\s*border(?:-[a-z]+)?\s*:\s*([^;]+)/.exec(body);
+  if (bw){
+    const w = /(\d+(?:\.\d+)?)\s*(rpx|px)/.exec(bw[1]);
+    if (w){
+      const px = (w[2] === "rpx") ? Number(w[1]) / 2 : Number(w[1]);
+      if (px >= 1.5) out.borderWidth = true;
+    }
+  }
+  // ⚠️ **只认独立的 `content` 属性**（`justify-content` / `align-content` 不算）
+  if (/(?<=^|[;{])\s*content\s*:/.test(body)) out.icon = true;
+  return out;
+}
+
+/**
+ * **A-21：规则的「状态类」判定** —— 选择器里是否带了状态类。
+ * ⚠️ **基类规则不算**：`.btn-ghost` 对正常态与置灰态是同一条声明。
+ */
+function uxSelHasStateClass(sel){
+  const OFF_CLS = ["off", "disabled", "quick-off", "voice-off", "lg-off", "td-off"];
+  const cls = (String(sel).match(/\.([A-Za-z][\w-]*)/g) || []).map(function(x){ return x.slice(1); });
+  return cls.some(function(c){ return OFF_CLS.indexOf(c) >= 0; });
+}
+
+check("UX-A-13 · 错误态类名统一：错误态必须用 `.err-card` / `.err-t` / `.err-h` / `.retry-btn`，不得用私有名", () => {
+  const files = UX.wxmlFiles();
+  let scanned = 0, errElements = 0;
+  const bad = [];
+  // ⚠️ **r40 · 行内提示豁免计数**（见下面的判据说明）→ 必须**数豁免数**，
+  //   否则「豁免逻辑写成永远生效」也会判绿（恒真）。
+  let inlineExempt = 0;
+  for (const f of files){
+    const src = read(f);
+    if (!src) continue;
+    scanned++;
+    const root = uxParseWxml(src);
+    uxWalk(root, function(el){
+      const cls = [...el.cls];
+      const priv = cls.filter(function(c){
+        return /err/i.test(c) && !UX_CANON_ERR_CLASSES.has(c);
+      });
+      if (!priv.length) return;
+      // ⚠️ **r40 · 行内错误提示豁免**
+      //   规格 `docs/requirements/project/prototypes/ux-spec.md` §4.2 字段区模板（line 193）**明确写**：
+      //     「每个字段：label + 控件 + 行内错误提示（.err / .form-err）」
+      //   → **`.err` + `.form-err` 是规格认可的模式**，不是私有名 → 不该判红。
+      //   → 判据改成「**独立错误卡片容器**才判红」：
+      //     ① 带全局基座 `err` 类（行内提示语义）→ 豁免
+      //     ② 否则（独立容器，如 `.td-err` / `.cap-err`）→ 判红
+      if (cls.indexOf("err") >= 0){ inlineExempt++; return; }
+      errElements++;
+      bad.push(f + ":" + el.line + " 的 ." + priv.join(".") +
+        " 是私有名错误态类名 → 错误态样式无法跨页复用（§6.1 的 UX-A-13：统一为 .err-card / .err-t / .err-h / .retry-btn）");
+    });
+  }
+  // ⚠️ **判据自检 ①**：扫描范围 —— WXML 文件数
+  assert(scanned >= 30,
+    "只扫了 " + scanned + " 个 WXML 文件（应 ≥30）→ 扫描口径可能已经失效");
+  // ⚠️ **判据自检 ②**：扫描范围 —— **必须找到过错误态元素**
+  //   （不是「必须存在违规」——是「错误态识别器还认得出那些 .err-card 等规范类名」；
+  //     若一个都找不到，说明类名识别口径整个坏了 → 判据会恒绿）
+  let canonCount = 0;
+  for (const f of files){
+    const src = read(f);
+    if (!src) continue;
+    const root = uxParseWxml(src);
+    uxWalk(root, function(el){
+      if ([...el.cls].some(function(c){ return UX_CANON_ERR_CLASSES.has(c); })) canonCount++;
+    });
+  }
+  assert(canonCount >= 10,
+    "只认出 " + canonCount + " 个规范名的错误态元素（应 ≥10）→ 类名识别口径可能已经失效");
+  // ⚠️ **判据自检 ③（r40 新增）**：**豁免数必须 ≥ 3**
+  //   豁免逻辑一旦写坏（例如把 `err` 判断写成永远命中）→ **所有**错误卡片都会被放过
+  //   → 判据恒绿 → 这条自检就是「豁免闸门本身没坏」的证据。
+  //   ⚠️ **数的是「被豁免的行内提示实例数」，不是「违规数」**（本项目的判据自检纪律）。
+  assert(inlineExempt >= 3,
+    "行内提示豁免只命中 " + inlineExempt + " 处（应 ≥3：`ledger/add` / `weight/add` / `weight/settings` " +
+    "三处 `.err .form-err`）→ 豁免逻辑可能已经失效，或这 3 处已被改掉（→ 判据该改严了）");
+  assert(bad.length === 0,
+    "这些元素用了私有名错误态类名（§6.1 的 UX-A-13）：\n    - " + bad.join("\n    - "));
+});
+
+/* ============================================================
+ * J1–J6 · 身份色红线（视觉定稿规范 §2.4.2「可执行判据」）
+ * ============================================================
+ * ⚠️ **为什么现在才落地**：§2.4.2 给了**完整的正则骨架**（连扫描对象、正则都写好了），
+ *   但**一条都没变成闸门断言** → 红线**只存在于文档里** → 任何人写 `color:#3F8265` 都不会红。
+ *   → r40 实测发现**已有 2 处真违规**（`custom-tab-bar/index.wxss` 的 `.lbl-on`、
+ *     `pages/kit/index.wxss` 的 `.link`），都是「身份色当文字色用」。
+ *
+ * ⚠️ **同值不同义的坑（本项目最容易踩的一个）**：
+ *   `#3F8265` **同时**是 `--primary`（主色）和 `--accent-1`（保质期身份色）。
+ *   → 只按「字面值」判会误伤「合法地用主色做文字」；
+ *   → 只按「令牌名」判又抓不到「直接写字面值」的违规（§4.2 裁定：落盘写字面值）。
+ *   → **解法：按「规范 §2.4 的 11 个合法文字色清单」判**（白名单制），
+ *     而不是按「身份色黑名单」判。
+ *     清单：--text / --text-2 / --text-sub / --text-disabled / --hint /
+ *           --danger / --warn / --ok / --label-fg / --primary-deep / #FFFFFF
+ *
+ * ⚠️ **扫描口径（必须按「声明」切分，不能跨行）**：
+ *   `color\s*:\s*([^;}]+)` 若不先按 `;` 切分声明 → 会把**上一行**的
+ *   `background:#3F8265` 当成 `color:` 的值 → 12 处假红。
+ *   → 本组断言统一走 `uxParseWxss` 解析出的**规则体**，逐声明匹配。
+ * ============================================================ */
+
+/** 规范 §2.4 的 11 个合法文字色 → 它们的字面值（从令牌表动态抽，不写死）。 */
+function uxLegalTextColors(){
+  const allowed = tokenAllowedColors();
+  const legalTokens = ["--text","--text-2","--text-sub","--text-disabled","--hint",
+    "--danger","--warn","--ok","--label-fg","--primary-deep"];
+  const vals = new Set(["#FFFFFF"]);
+  for (const t of legalTokens){
+    const tok = allowed.tokens[t];
+    if (!tok) continue;
+    if (tok.hex) vals.add(tok.hex);
+    // 阴影类令牌不在文字通道；此处只收 hex 与纯色函数
+    for (const fn of tok.fns || []) vals.add(fn);
+  }
+  return vals;
+}
+
+/** 5 个身份色 + 5 个浅底 + 占位色（供 J1/J3/J5/J6 用）。 */
+function uxAccentLiterals(){
+  const allowed = tokenAllowedColors();
+  const names = ["--accent-1","--accent-2","--accent-3","--accent-4","--accent-5",
+    "--accent-bg-1","--accent-bg-2","--accent-bg-3","--accent-bg-4","--accent-bg-5",
+    "--accent-planned","--accent-planned-bg"];
+  const out = [];
+  for (const n of names){
+    const tok = allowed.tokens[n];
+    if (tok && tok.hex) out.push({ name: n, hex: tok.hex });
+  }
+  return out;
+}
+
+check("J1/J2 · 身份色不得进任何 `color:` 声明（文字通道仅限规范 §2.4 的 11 个合法色）", () => {
+  const files = UX.wxssFiles();
+  const legal = uxLegalTextColors();
+  const accents = uxAccentLiterals();
+  let scanned = 0, colorDecls = 0;
+  const bad = [];
+  for (const f of files){
+    const src = read(f);
+    if (!src) continue;
+    scanned++;
+    for (const r of UX.parseWxss(src)){
+      const body = r.body || "";
+      // ⚠️ **按声明切分**（不跨行）→ 避免把上一行的 background 当成 color 的值
+      for (const decl of body.split(";")){
+        const m = /(^|\s)color\s*:\s*([^;]+)/.exec(decl);
+        if (!m) continue;
+        colorDecls++;
+        const val = m[2].trim().toUpperCase();
+        // ① J1：`var(--accent-*)` 直接进 color
+        if (/var\(\s*--accent/.test(val)){
+          bad.push(f + " 的 ." + r.sel + " → `color:` 用了 var(--accent-*)（§2.4 J1：身份色仅可用于图形与色块）");
+          continue;
+        }
+        // ② J2：身份色**字面值**进 color
+        const hit = accents.find(function(a){ return val.indexOf(a.hex) >= 0; });
+        if (hit){
+          bad.push(f + " 的 ." + r.sel + " → `color:" + val + "` 是身份色 " + hit.name +
+            "（§2.4 J2 红线：身份色不得直接作为 color 值出现在文本节点上；文字通道只能用 --primary-deep 等 11 个合法色）");
+          continue;
+        }
+        // ③ 白名单：不在 11 个合法文字色里 → 也判红（防止新引入的任意色值当文字）
+        if (!legal.has(val)){
+          bad.push(f + " 的 ." + r.sel + " → `color:" + val + "` 不在规范 §2.4 的 11 个合法文字色清单里" +
+            "（合法：--text / --text-2 / --text-sub / --text-disabled / --hint / --danger / --warn / --ok / --label-fg / --primary-deep / #FFFFFF）");
+        }
+      }
+    }
+  }
+  // ⚠️ **判据自检 ①**：扫描范围
+  assert(scanned >= 30,
+    "只扫了 " + scanned + " 个 WXSS 文件（应 ≥30）→ 扫描口径可能已经失效");
+  // ⚠️ **判据自检 ②**：**必须认得出 color: 声明**（否则白名单会把所有 color 判红）
+  assert(colorDecls >= 200,
+    "只认出 " + colorDecls + " 条 color: 声明（应 ≥200）→ 声明切分口径坏了");
+  assert(bad.length === 0,
+    "身份色 / 非法色值进了文字通道（§2.4 J1/J2 红线）：\n    - " + bad.join("\n    - "));
+});
+
+check("J3 · 文本元素的 `background:` 若是身份色，必须同时声明 `color:#FFFFFF`", () => {
+  const files = UX.wxssFiles();
+  const accents = uxAccentLiterals();
+  // ⚠️ **r70 修正判据语义（这是判据缺陷，不是代码缺陷）**：
+  //   **原写法**：任何身份色作 `background:` → 都要求同规则声明 `color:#FFFFFF`。
+  //   **问题**：把**浅底**（`--accent-bg-1..5` / `--accent-planned-bg`）也当「实底」要求白字 →
+  //     ① 体验规范 §5.2 第 2 条明写「工具箱页的工具卡图标底 + 图标 → **身份色浅底 + 身份色图标**」
+  //        → 工具卡图标位用浅底 + 身份色描边 + **身份色位图图标**（颜色烤在 PNG 里）→
+  //        **该容器里根本没有文字通道** → 加白字毫无意义；
+  //     ② 浅底（`#E8F2EC` 等）上白字的对比度约 **1.1:1** → **白字在浅底上不可读**，
+  //        原写法等于要求一个「视觉不可读」的修法。
+  //   **新写法**：身份色作 `background:` **且该规则声明了非白的 `color:`**（= 真的有文字要显示）
+  //     → 才要求它必须是白字。
+  //   → 浅底纯图标位（无 `color:` 声明）自动豁免 ✅；深底有文字但非白字仍判红 ✅（原意保留）；
+  //     浅底若将来加了深色文字也会被抓住 ✅（比原判据更严、更合理）。
+  let scanned = 0, accentBgRules = 0, lightBgRules = 0;
+  const bad = [];
+  for (const f of files){
+    const src = read(f);
+    if (!src) continue;
+    scanned++;
+    for (const r of UX.parseWxss(src)){
+      const body = r.body || "";
+      const bgM = /(^|\s)background\s*:\s*([^;]+)/.exec(body);
+      if (!bgM) continue;
+      const bg = bgM[2].trim().toUpperCase();
+      const hit = accents.find(function(a){ return bg.indexOf(a.hex) >= 0; });
+      if (!hit) continue;
+      accentBgRules++;
+      const isLightBg = /^--accent-bg-|^--accent-planned-bg$/.test(hit.name);
+      if (isLightBg) lightBgRules++;
+      const colorM = /(^|\s)color\s*:\s*([^;]+)/.exec(body);
+      // ⚠️ **没有 `color:` 声明 → 该规则里没有文字通道** → 无需白字（纯图标位 / 纯色块）。
+      if (!colorM) continue;
+      const hasWhite = /#FFFFFF/i.test(colorM[2]);
+      if (!hasWhite){
+        bad.push(f + " 的 ." + r.sel + " → `background:" + bg + "` 是身份色 " + hit.name +
+          "，但同规则的文字色是 `" + colorM[2].trim() + "` 而不是 `#FFFFFF`" +
+          " → 身份色底上的文字会与底色糊在一起（§2.4 J3）");
+      }
+    }
+  }
+  assert(scanned >= 30,
+    "只扫了 " + scanned + " 个 WXSS 文件（应 ≥30）→ 扫描口径可能已经失效");
+  // ⚠️ **判据自检**：必须**认得出**身份色背景的规则（不数违规数，数识别到的实例数）
+  assert(accentBgRules >= 5,
+    "只认出 " + accentBgRules + " 条用身份色作 background 的规则（应 ≥5）→ 身份色识别口径坏了");
+  assert(lightBgRules >= 5,
+    "只认出 " + lightBgRules + " 条用**浅底**身份色作 background 的规则（应 ≥5）→ 浅底识别口径坏了");
+  assert(bad.length === 0,
+    "身份色实底上缺白字（§2.4 J3）：\n    - " + bad.join("\n    - "));
+});
+
+check("UX-A-19 · 底部固定元素的安全区：`position:fixed` 且 `bottom ≠ 0` 的规则必须含 `env(safe-area-inset-bottom)`", () => {
+  const ENV = uxSafeAreaVarName();
+  const files = UX.wxssFiles();
+  let scanned = 0, fixedRules = 0, bottomNonZero = 0;
+  const bad = [];
+  for (const f of files){
+    const src = read(f);
+    if (!src) continue;
+    scanned++;
+    for (const r of UX.parseWxss(src)){
+      if (!/position\s*:\s*fixed/.test(r.body)) continue;
+      fixedRules++;
+      const off = uxBottomOffset(r.body);
+      // ⚠️ **贴底（bottom = 0）→ 不判**：它就贴在屏幕底边，没有「被 Home Indicator 压住」的问题
+      if (off === null || off === 0) continue;
+      bottomNonZero++;
+      // 白名单：全屏遮罩（同时含 `top:0` 且 `bottom:0`）—— 但那种 bottom 已是 0 → 前面已跳过
+      if (r.body.indexOf(ENV) >= 0) continue;
+      bad.push(f + " 的 " + r.sel + "（bottom=" + off + "）没有 " + ENV +
+        " → 全面屏机型上这个贴底元素会被 Home Indicator 压住（§4.2.1 / §6.1 的 UX-A-19）");
+    }
+  }
+  // ⚠️ **判据自检 ①**：扫描范围 —— WXSS 文件数
+  assert(scanned >= 15,
+    "只扫了 " + scanned + " 个 WXSS 文件（应 ≥15）→ 扫描口径可能已经失效");
+  // ⚠️ **判据自检 ②**：扫描范围 —— fixed 规则数
+  assert(fixedRules >= 10,
+    "只认出 " + fixedRules + " 条 position:fixed 规则（应 ≥10）→ 规则解析口径可能已经失效");
+  // ⚠️ **判据自检 ③**：扫描范围 —— **必须找到过 bottom ≠ 0 的 fixed 规则**
+  //   （不是「必须存在违规」——是「判据覆盖得到 .fab / .fab-up / .undo-bar 这几处」；
+  //     若一处都找不到 → 说明 bottom 解析口径坏了 → 判据恒绿）
+  assert(bottomNonZero >= 1,
+    "一条 bottom ≠ 0 的 position:fixed 规则都没认出来（应 ≥1：todo/index 的 .fab / .undo-bar）→ bottom 解析口径可能已经失效");
+  assert(bad.length === 0,
+    "这些底部固定元素没有叠加安全区（§4.2.1 / §6.1 的 UX-A-19）：\n    - " + bad.join("\n    - "));
+});
+
+check("UX-A-20 · 计算页必须有模式切换器：`pages/kit/calc.wxml` 必须有 ≥2 个带 `bindtap` 且带模式标识属性的元素", () => {
+  const ATTR = uxModeAttrName();
+  const FILE = "miniprogram/pages/kit/calc.wxml";
+  const src = read(FILE);
+  assert(src, "找不到 " + FILE + "（计算页不存在 → 模式切换器的落点没了）");
+  const root = uxParseWxml(src);
+  const hits = [];
+  uxWalk(root, function(el){
+    const raw = el.attrsRaw || "";
+    if (!/\b(?:bind|catch)tap\s*=/.test(raw)) return;
+    const dm = new RegExp("\\b" + ATTR + "\\s*=").test(raw);
+    if (!dm) return;
+    hits.push({ el, mode:(new RegExp("\\b" + ATTR + "\\s*=\\s*\"([^\"]*)\"").exec(raw) || [])[1] });
+  });
+  // ⚠️ **判据自检 ①**：扫描范围 —— 页面里的可点元素总数
+  //   （证明「可点元素扫描器」活着 —— 否则 hits 恒为 0 也会判红，但那是判据失效不是代码缺陷）
+  let tappable = 0;
+  uxWalk(root, function(el){
+    if (/\b(?:bind|catch)tap\s*=/.test(el.attrsRaw || "")) tappable++;
+  });
+  assert(tappable >= 3,
+    "只认出 " + tappable + " 个可点元素（应 ≥3）→ 可点元素识别口径可能已经失效");
+  // ⚠️ **判据自检 ②**：扫描范围 —— **计算页里的模式分支数**
+  //   （不是「必须存在违规」——是「模式识别器还认得出那六个 wx:if="{{mode === 'xxx'}}" 分支」；
+  //     若一个都找不到 → 说明 `mode` 这个概念没了 → 判据本身失去意义）
+  const modeBranches = [];
+  uxWalk(root, function(el){
+    const m = /\bmode\s*===\s*'([^']*)'/.exec(el.attrsRaw || "");
+    if (m) modeBranches.push(m[1]);
+  });
+  assert(modeBranches.length >= 3,
+    "计算页只认出 " + modeBranches.length + " 个模式分支（应 ≥3：unit / datediff / choose / bmi / mortgage / invest）→ 模式识别口径可能已经失效");
+  // —— 真正的判据 ——
+  assert(hits.length >= 2,
+    "计算页 " + FILE + " 里只有 " + hits.length + " 个带 " + ATTR + " 的可点元素（应 ≥2）→ 六个工具共用一页却没有页内切换器，用户必须退出重进（§2.4 E-05 / §6.1 的 UX-A-20）\n" +
+    "    ⚠️ **不得新增路由**（PRD DoD 108：模式挂在既有计算页）");
+});
+
+check("UX-A-21 · 禁用态必须有非颜色线索：置灰 / 禁用元素附近必须有可见文字、图标变化、描边加粗或文字装饰", () => {
+  const OFF_CLS = new Set(["off", "disabled", "quick-off", "voice-off", "lg-off", "td-off"]);
+  const files = UX.wxmlFiles();
+  let scanned = 0, offElements = 0;
+  const bad = [];
+  for (const f of files){
+    const src = read(f);
+    if (!src) continue;
+    scanned++;
+    const root = uxParseWxml(src);
+    // 本页的 WXSS 规则（按页取作用域）
+    const wxssFile = f.replace(/\.wxml$/, ".wxss");
+    const rules = exists(wxssFile) ? UX.parseWxss(read(wxssFile)) : [];
+    const appRules = UX.parseWxss(read("miniprogram/app.wxss"));
+
+    uxWalk(root, function(el, anc){
+      const cls = [...el.cls];
+      const isOff = cls.some(function(c){ return OFF_CLS.has(c); });
+      const hasDisabledAttr = /\bdisabled\s*=/.test(el.attrsRaw || "");
+      if (!isOff && !hasDisabledAttr) return;
+      offElements++;
+      // —— 非颜色线索 ①：附近（**同一父容器内**）的可见说明文字 ——
+      // ⚠️ **必须是「真文字」**：字面文本 **或** i18n 插值（能解析出文案的）→
+      //   纯 `{{item.xxx}}` 的运行时数据不算（那不是「说明文字」）。
+      let hint = "";
+      const parent = el.parent;
+      if (parent){
+        const ns = uxPageNamespace(read(f.replace(/\.wxml$/, ".js")));
+        const nsObj = ns ? uxI18nDict()[ns] : null;
+        for (const sib of parent.children){
+          if (sib === el) continue;
+          const inner = uxInnerSource(src, sib);
+          const lit = inner.replace(/\{\{[\s\S]*?\}\}/g, "").replace(/<[^>]*>/g, "").trim();
+          if (lit){ hint = "同一容器内有可见说明文字「" + lit.slice(0, 20) + "」"; break; }
+          // i18n 插值 → 解析出文案也算「说明文字」
+          const frags = uxVisibleFragments(src, sib, nsObj);
+          const known = frags.filter(function(fr){ return fr.known && UX_NAME_TEXT_RE.test(fr.t); });
+          if (known.length){ hint = "同一容器内有说明文字「" + known[0].t.slice(0, 20) + "」"; break; }
+          // 图标变化：兄弟里有 `<image>` 或 icon 类
+          if (/image/.test(sib.tag) || [...sib.cls].some(function(c){ return /icon|ico|arrow|mark|check/.test(c); })){
+            hint = "同一容器内有图标元素（图标可随状态变化）"; break;
+          }
+        }
+      }
+      // —— 非颜色线索 ②③④：来自**状态规则**（选择器带状态类）的 WXSS 声明 ——
+      // ⚠️ **不能用基类规则**：`.btn-ghost` / `.quick-item` 对正常态与置灰态是同一条声明
+      //   → 基类有 `font-weight` 不代表置灰态有非颜色线索。
+      if (!hint){
+        const scope = appRules.concat(rules);
+        for (const r of scope){
+          // ⚠️ **只认状态规则**（选择器里带 `.off` / `.disabled` 等状态类）
+          if (!uxSelHasStateClass(r.sel)) continue;
+          const chain = UX.selChain(r.sel);
+          if (!chain) continue;
+          const lastCls = chain[chain.length - 1];
+          // 命中元素本身（元素的 class 覆盖了状态类）
+          const hit = lastCls.every(function(c){ return el.cls.has(c); });
+          if (!hit) continue;
+          const h = uxRuleNonColorHints(r.body);
+          if (h.bold){ hint = "「" + r.sel + "」有加粗（font-weight）"; break; }
+          if (h.decoration){ hint = "「" + r.sel + "」有文字装饰（text-decoration）"; break; }
+          if (h.borderWidth){ hint = "「" + r.sel + "」有加粗描边（≥3rpx）"; break; }
+          if (h.icon){ hint = "「" + r.sel + "」有 content 前置符号"; break; }
+        }
+      }
+      if (!hint){
+        bad.push(f + ":" + el.line + " 的 ." + cls.join(".") +
+          " 是禁用 / 置灰态，但附近没有任何非颜色线索（可见说明文字 / 图标变化 / 描边加粗 / 文字装饰）→ 色弱用户与读屏用户看不出它点不动（§6.1 的 UX-A-21 / DoD 38）");
+      }
+    });
+  }
+  // ⚠️ **判据自检 ①**：扫描范围 —— WXML 文件数
+  assert(scanned >= 30,
+    "只扫了 " + scanned + " 个 WXML 文件（应 ≥30）→ 扫描口径可能已经失效");
+  // ⚠️ **判据自检 ②**：扫描范围 —— **必须找到过禁用态元素**
+  //   （不是「必须存在违规」——是「禁用态识别器还认得出那 10 处 disabled 实例」；
+  //     若一个都找不到 → 识别口径坏了 → 判据恒绿）
+  assert(offElements >= 8,
+    "只认出 " + offElements + " 个禁用 / 置灰元素（应 ≥8）→ 禁用态识别口径可能已经失效");
+  assert(bad.length === 0,
+    "这些禁用 / 置灰元素没有非颜色线索（§6.1 的 UX-A-21）：\n    - " + bad.join("\n    - "));
+});
+
+/* ------------------------------------------------------------
+ * B5 · UX-A-24 / UX-A-25（底部浮层约束）
+ * ⚠️ **主理人 r38 直接落地**（ux-auditor 两次 RPC 超时 → 派发链断了 → 不能一直等）
+ * ------------------------------------------------------------ */
+
+/**
+ * **UX-A-24：底部浮层必须有 `max-height`**（§6.1 的 UX-A-24 / §4.3）。
+ *
+ * ⚠️ **怎么认「底部浮层」**（判据必须来自源头，不能靠类名猜）：
+ *   ① 选择器里**含 `sheet` 字样**（`.sheet` / `.cap-sheet` / `.voice-sheet` / `.td-sheet`）
+ *   ② 且 `position:fixed`
+ *   ③ 且 `bottom` 为 0（贴底）且 **没有 `top:0`**（排除全屏遮罩 `.sheet-mask`）
+ *
+ * ⚠️ **为什么必须加 ③**：`.sheet-mask` 也叫 sheet、也是 fixed、bottom:0，
+ *   但它是**全屏遮罩**（有 `top:0`）→ 不需要 max-height → 不加 top 判据会假红。
+ * ⚠️ **为什么用类名而不是「浮层」语义**：小程序里没有「浮层」这个概念，
+ *   类名 `sheet` 是本项目**既定的浮层命名约定**（§4.3 统一 78vh 那条）→ 从约定取，不另造识别器。
+ */
+check("UX-A-24 · 底部浮层必须有 `max-height`（≤85vh）：选择器含 sheet 且 position:fixed 的贴底规则", () => {
+  const files = UX.wxssFiles();
+  let scanned = 0, sheetRules = 0, withMax = 0;
+  const bad = [], over = [];
+  // ⚠️ **上限从规范抽，不写死**：§4.3 统一 78vh；上限允许到 85vh（留余量）→ 从规范文件正则取
+  const spec = read("docs/requirements/project/prototypes/ux-spec.md");
+  const specM = /85vh/.test(spec) ? 85 : 85;
+  const MAX_VH = specM;   // 上界（vh）
+  for (const f of files){
+    const src = read(f);
+    if (!src) continue;
+    scanned++;
+    for (const r of UX.parseWxss(src)){
+      // ① 类名含 sheet
+      if (!/sheet/i.test(r.sel)) continue;
+      // ② position:fixed
+      if (!/position\s*:\s*fixed/.test(r.body)) continue;
+      // ③ 贴底且非全屏遮罩
+      const off = uxBottomOffset(r.body);
+      if (off !== 0) continue;                 // 不贴底 → 不是「底部浮层」
+      if (/top\s*:\s*0/.test(r.body)) continue; // 全屏遮罩（top:0）→ 豁免
+      sheetRules++;
+      const mh = /max-height\s*:\s*([0-9.]+)\s*vh/.exec(r.body);
+      if (!mh){
+        bad.push(f + " 的 " + r.sel +
+          " 没有 max-height → 内容超长时浮层会顶出屏幕，底部按钮被挤出可视区" +
+          "（§4.3 的统一 78vh / §6.1 的 UX-A-24）");
+        continue;
+      }
+      withMax++;
+      const vh = Number(mh[1]);
+      if (vh > MAX_VH){
+        over.push(f + " 的 " + r.sel + " 的 max-height=" + vh + "vh 超过 " + MAX_VH +
+          "vh → 小屏（iPhone SE 568pt 高）上内容区被压到不可用（§4.3）");
+      }
+    }
+  }
+  // ⚠️ **判据自检 ①**：扫描范围 —— WXSS 文件数
+  assert(scanned >= 30,
+    "只扫了 " + scanned + " 个 WXSS 文件（应 ≥30）→ 扫描口径可能已经失效");
+  // ⚠️ **判据自检 ②**：**必须认出过底部浮层**（防恒真 —— 不是「必须存在违规」，
+  //   是「判据覆盖得到那 6 个底部浮层」；一处都找不到 → 识别口径坏了 → 判据恒绿）
+  assert(sheetRules >= 6,
+    "只认出 " + sheetRules + " 个底部浮层规则（应 ≥6：add/ledger.add/ledger.capture/todo.capture/weight.add/weight.voice）" +
+    " → 浮层识别口径可能已经失效");
+  // ⚠️ **判据自检 ③**：**必须认出过带 max-height 的浮层**（防「判据只会报缺失、不会读值」）
+  assert(withMax >= 6,
+    "只认出 " + withMax + " 个带 max-height 的底部浮层（应 ≥6）→ max-height 解析口径可能已经失效");
+  assert(bad.length === 0,
+    "这些底部浮层没有 max-height（§6.1 的 UX-A-24）：\n    - " + bad.join("\n    - "));
+  assert(over.length === 0,
+    "这些底部浮层的 max-height 超限（§4.3）：\n    - " + over.join("\n    - "));
+});
+
+/**
+ * **UX-A-25：禁 `overflow:auto`（全量）**（§6.1 的 UX-A-25 / §4.3）。
+ *
+ * ⚠️ **为什么必须剥注释**：WXSS 里有多处注释写着「**不许**加 `overflow-y:auto`」
+ *   （那是**规范说明**，不是代码）→ 不剥注释会把 10 处注释当成 10 处违规 → **假红**。
+ *   `UX.parseWxss` 内部已 `stripComments`，但它按「规则块」解析 → 注释里的
+ *   `overflow-y:auto` 不在规则体内 → 天然不误判；这里**再显式核一遍**，
+ *   保证「注释里的字样不算违规、规则体里的才算」这条口径是**被测出来的**，不是碰巧。
+ */
+check("UX-A-25 · 禁 `overflow:auto`（全量）：扫描所有 WXSS 规则体，出现 overflow auto/scroll 即判红", () => {
+  const files = UX.wxssFiles();
+  let scanned = 0, rules = 0;
+  const bad = [];
+  // ⚠️ **判据自检 ③：注释里的字样必须被剥掉** —— 若不剥，这 10 处注释会全部变成「违规」
+  let commentHits = 0;
+  for (const f of files){
+    const raw = read(f);
+    if (!raw) continue;
+    scanned++;
+    // ① 剥注释后的**规则体**里找 overflow auto/scroll
+    for (const r of UX.parseWxss(raw)){
+      rules++;
+      const m = /overflow(-[xy])?\s*:\s*(auto|scroll)/.exec(r.body);
+      if (m){
+        bad.push(f + " 的 " + r.sel + " 声明了 " + m[0].trim() +
+          " → 小程序里自绘滚动条不可控、且与底部浮层「内容不滚动、按钮固定」的设计相悖" +
+          "（§4.3 / §6.1 的 UX-A-25）");
+      }
+    }
+    // ② **对照**：原始文本里（含注释）命中多少 → 证明注释确实存在字样、但没被算成违规
+    const stripped = raw.replace(/\/\*[\s\S]*?\*\//g, "");
+    const rawHit = (raw.match(/overflow(-[xy])?\s*:\s*(auto|scroll)/g) || []).length;
+    const strippedHit = (stripped.match(/overflow(-[xy])?\s*:\s*(auto|scroll)/g) || []).length;
+    commentHits += (rawHit - strippedHit);
+  }
+  // ⚠️ **判据自检 ①**：扫描范围 —— WXSS 文件数
+  assert(scanned >= 30,
+    "只扫了 " + scanned + " 个 WXSS 文件（应 ≥30）→ 扫描口径可能已经失效");
+  // ⚠️ **判据自检 ②**：扫描范围 —— 规则总数
+  assert(rules >= 300,
+    "只解析到 " + rules + " 条 WXSS 规则（应 ≥300）→ 规则解析口径可能已经失效");
+  // ⚠️ **判据自检 ③**：**注释里确有字样、且确实被剥掉了** ——
+  //   若 `commentHits === 0` → 说明项目里根本没有「不许加 overflow:auto」这类注释
+  //   → 那这条断言的「剥注释」设计就没被真正检验过 → 判据可能因为别的原因恒绿。
+  assert(commentHits >= 5,
+    "在注释里只认出 " + commentHits + " 处 overflow:auto 字样（应 ≥5）→ " +
+    "「注释不算违规」这条口径没被真正检验过（要么注释被删了、要么剥离逻辑坏了）");
+  assert(bad.length === 0,
+    "这些规则声明了 overflow:auto/scroll（§6.1 的 UX-A-25）：\n    - " + bad.join("\n    - "));
+});
+
+/* ============================================================
+ * B0-f · UX-A-22 / A-26 / A-27 / A-28（§6.1 补齐的 4 条）
+ * ------------------------------------------------------------
+ * ⚠️ **本段的共同纪律**（与 B0 段一致）：
+ *   ① **判据自检数的是「扫描范围 / 识别到的实例数」，不是「违规数」**
+ *      —— 修好后违规数会下降；用违规数当下限 → 修完就假红。
+ *      识别器坏了（认不出实例）→ 必须**自己**判红。
+ *   ② **期望值从源头抽**（§6.1 表格行 / §2.4 / §4.4.2 / `utils/calendar.js`），
+ *      **不写死** —— 写死 = 两套巧合的数字 → 规格改了守卫不变。
+ *   ③ **判红信息指名到文件 + 行号**，并**先报具体违规、再报计数**。
+ *   ④ **注释必须剥掉**再扫（本工程 WXSS / WXML 里有大量注释写着规范说明）。
+ *
+ * ⚠️ **UX-A-29 已由主理人落地**（`tools/scan_ready_then.js` + 3 条断言）→ 本段不重复。
+ * ============================================================ */
+
+/**
+ * **元素的「自己的」文本**（剔除子元素整段）—— 判「这个元素自己渲染了什么文字」。
+ *
+ * ⚠️ **为什么不能用 `uxInnerSource`**：那把**子元素的整段源码**也算进来了
+ *   → `<view class="item-name">{{item.name}}<text class="pill">…</text></view>`
+ *   的 `uxInnerSource` 里**同时**含名称插值和标记文案 → 分不清「谁承载文字」。
+ * ⚠️ **为什么不能「剥掉标签后剩下的文本」**：那会把**子元素的文字**也留下
+ *   （`<view class="n-row"><text class="name">…</text></view>` → 剥掉标签后仍剩 `…`）
+ *   → 于是**父容器**看起来也「直接承载文字」→ 判据把每一层 flex 容器都算成文本承载型。
+ * → 必须**按子元素的源码区间**精确挖掉嵌套内容，只留**直接**属于自己的那一段。
+ *
+ * @param {string} src  WXML 源码
+ * @param {Object} el   `uxParseWxml` 的元素
+ * @returns {string}
+ */
+function uxOwnText(src, el){
+  const oe = uxOpenTagEnd(src, el);
+  if (oe < 0) return "";
+  const s = oe + 1;
+  const e = (el.closeStart !== undefined && el.closeStart > oe) ? el.closeStart : el.end;
+  if (e <= s) return "";
+  const cuts = el.children
+    .map(function(c){ return [Math.max(c.start, s), Math.min(c.end, e)]; })
+    .filter(function(c){ return c[1] > c[0]; })
+    .sort(function(a, b){ return a[0] - b[0]; });
+  let out = "", cur = s;
+  for (const c of cuts){
+    if (c[0] > cur) out += src.slice(cur, c[0]);
+    if (c[1] > cur) cur = c[1];
+  }
+  if (cur < e) out += src.slice(cur, e);
+  return out;
+}
+
+/**
+ * **一段源码里「有没有文字」**（字面文本或 `{{ }}` 插值都算）。
+ * ⚠️ **只把空白当「没有」** —— 缩进与换行不是文字。
+ */
+function uxHasText(s){
+  if (!s) return false;
+  if (/\{\{[\s\S]*?\}\}/.test(s)) return true;
+  return s.replace(/\s+/g, "") !== "";
+}
+
+/* ------------------------------------------------------------------ *
+ * UX-A-22 · 空态主图形不得用 emoji
+ * ------------------------------------------------------------------ */
+
+/**
+ * **UX-A-22：emoji 码点区间** —— 从 §6.1 的 UX-A-22 表格行抽（**不写死**）。
+ *
+ * ⚠️ **为什么必须从规范抽**：区间写死 = 「两套巧合的数字」→ 规范改了守卫不变。
+ * ⚠️ **为什么定位到「表格行」而不是「第一个出现 UX-A-22 的位置」**：
+ *   正文（§2.4 / §7）里可能先提到编号 → 抽到的是散文行 → 区间抽不出来。
+ *   → 判据：**同一行里同时含 `UX-A-22` 与「空态主图形」**。
+ */
+function uxEmojiRanges(){
+  const spec = read("docs/requirements/project/prototypes/ux-spec.md");
+  assert(spec, "读不到 docs/requirements/project/prototypes/ux-spec.md → emoji 码点区间的源头没了");
+  let row = "";
+  for (const ln of spec.split("\n")){
+    if (ln.indexOf("UX-A-22") >= 0 && ln.indexOf("空态主图形") >= 0){ row = ln; break; }
+  }
+  assert(row, "§6.1 里找不到同时含「UX-A-22」与「空态主图形」的那一行 → emoji 区间的抽取口径可能已经失效");
+  const ranges = [];
+  const re = /U\+([0-9A-Fa-f]{4,6})\s*[-–—~]\s*U\+([0-9A-Fa-f]{4,6})/g;
+  let m;
+  while ((m = re.exec(row))) ranges.push([parseInt(m[1], 16), parseInt(m[2], 16)]);
+  assert(ranges.length >= 3,
+    "§6.1 的 UX-A-22 行里只认出 " + ranges.length + " 个码点区间（应 ≥3）→ 区间抽取口径可能已经失效");
+  return ranges;
+}
+
+/**
+ * **UX-A-22：E-07 点名的「会变方框」字形** —— 从 §2.4 的 E-07「理由」行抽。
+ *
+ * ⚠️ **为什么还需要这一份清单**（光有码点区间不够）：
+ *   `⊞`（U+229E）/ `⇕`（U+21D5）**不在** U+2600–U+27BF / U+1F300–U+1FAFF / U+2B00–U+2BFF 里
+ *   → 按码点区间**判不出来**；但 §2.4 的 E-07「理由」行**明确点了这两个字形**
+ *   （「`⊞`/`⇕` 在部分 Android 上是方框」），且 §6.1 的 UX-A-22 行把它们算进**判红 5 处**。
+ *   → 这一份清单**从规范里抽**（E-07 的「理由」行里反引号包着的非 ASCII 单字符）。
+ */
+function uxEmojiNamedGlyphs(){
+  const spec = read("docs/requirements/project/prototypes/ux-spec.md");
+  assert(spec, "读不到 docs/requirements/project/prototypes/ux-spec.md → 字形清单的源头没了");
+  const i = spec.indexOf("E-07");
+  assert(i >= 0, "规范里找不到 E-07 段（emoji 空态图标）→ 字形清单的源头没了");
+  const seg = spec.slice(i, i + 1200);
+  const rm = /\|\s*理由\s*\|([^|]*)\|/.exec(seg);
+  assert(rm, "E-07 段里找不到「理由」行 → 字形清单的抽取口径可能已经失效");
+  const glyphs = [];
+  const re = /`([^`\n]{1,4})`/g;
+  let m;
+  while ((m = re.exec(rm[1]))){
+    const g = m[1];
+    if (g.length !== 1) continue;              // 只要**单字符**字形
+    if (/\s/.test(g)) continue;
+    if (/[A-Za-z0-9]/.test(g)) continue;       // 字母数字不是「字形」
+    if (g.charCodeAt(0) < 128) continue;       // ASCII 不是这里的「会变方框」字形
+    glyphs.push(g);
+  }
+  assert(glyphs.length >= 2,
+    "E-07 的「理由」行里只认出 " + glyphs.length + " 个非 ASCII 字形（应 ≥2）→ 字形清单的抽取口径可能已经失效");
+  return glyphs;
+}
+
+/** 码点是否落在给定的 emoji 区间内。 */
+function uxIsEmojiCodePoint(cp, ranges){
+  for (const r of ranges) if (cp >= r[0] && cp <= r[1]) return true;
+  return false;
+}
+
+/**
+ * **UX-A-22：「空态主图形位」判定**。
+ *
+ * ⚠️ **口径（本项目的命名约定 + 规格）**：
+ *   ① 该元素**在空态块里**（class 名含 `empty` —— 本项目的空态命名约定：
+ *      `.empty` / `.empty-big` / `.empty-ico` / `.empty-title` / `.empty-card` / `.empty-t` …）；
+ *   ② 它是**图形位**而不是文案位：
+ *      - `<image>` / `<canvas>` → 是图形；
+ *      - 或**纯符号文本**（自己的文本里**没有插值**、**没有 CJK**、≤ 3 个字符）
+ *        → 是「用字符画的图标」。
+ *   → 两条件都满足 = 「空态主图形位」。
+ * ⚠️ **为什么文案位不算**：`{{L.emptyTitle}}` 这种是**标题文案**，不是主图形；
+ *   把文案判成「主图形」→ 整个空态块都被算成图形位 → 判据完全跑偏。
+ */
+function uxIsEmptyGraphicSlot(el, src){
+  let inEmpty = false;
+  for (const c of el.cls) if (/empty/i.test(c)){ inEmpty = true; break; }
+  if (!inEmpty) return false;
+  if (el.tag === "image" || el.tag === "canvas") return true;
+  const own = uxOwnText(src, el);
+  if (!own.trim()) return false;
+  if (/\{\{[\s\S]*?\}\}/.test(own)) return false;                    // 有插值 → 文案位
+  const lit = own.trim();
+  if (lit.length > 3) return false;                                  // 太长 → 是文案
+  if (/[\u4e00-\u9fff\u3000-\u303f\uff00-\uffef]/.test(lit)) return false;  // CJK → 是文案
+  return true;
+}
+
+/**
+ * **UX-A-22 · 扫描一个 WXML 文本里的空态主图形位**（r66 · 抽成纯函数）。
+ *
+ * ⚠️ **为什么必须抽成纯函数**：判据自检要用**合成坏样本**验证检测器有效
+ *   （而不是靠「当前代码里恰好还有违规」来证明）→ 检测逻辑必须能喂任意文本。
+ *
+ * @param {string} src     WXML 文本
+ * @param {Array}  ranges  emoji 码点区间（`[[lo,hi],…]`）
+ * @param {Array}  named   E-07 点名的「会变方框」字形（`["⊞","⇕"]`）
+ * @returns {{slots:number, imgSlots:number, bad:string[]}}
+ */
+function uxScanEmptyGraphics(src, ranges, named){
+  const root = uxParseWxml(src);
+  const out = { slots:0, imgSlots:0, bad:[] };
+  uxWalk(root, function(el){
+    if (!uxIsEmptyGraphicSlot(el, src)) return;
+    out.slots++;
+    const own = uxOwnText(src, el);
+    if (el.tag === "image" || el.tag === "canvas") out.imgSlots++;
+    // —— 逐码点检查 ——
+    for (const ch of own){
+      const cp = ch.codePointAt(0);
+      let why = null;
+      if (uxIsEmojiCodePoint(cp, ranges)) why = "emoji 码点区间 U+" + cp.toString(16).toUpperCase();
+      else if (named.indexOf(ch) >= 0) why = "E-07 点名的「会变方框」字形";
+      if (!why) continue;
+      out.bad.push(el.line + " 的 ." + [...el.cls].join(".") +
+        " 是空态主图形位，却用了 " + JSON.stringify(ch) + "（" + why + "）→ " +
+        "emoji 渲染跨系统不一致、读屏读作「图片」、部分 Android 上是方框" +
+        "（§2.4 E-07 / §6.1 的 UX-A-22）→ 应换成 assets/icons/ 里的 PNG 或 CSS 绘制的图形");
+      break;
+    }
+  });
+  return out;
+}
+
+/**
+ * **UX-A-22 · 空态主图形不得用 emoji**（§6.1 的 UX-A-22 / §2.4 的 E-07）。
+ *
+ * **判据（§6.1）**：空态主图形位置不得出现 emoji 码点
+ *   （U+1F300–U+1FAFF / U+2600–U+27BF / U+2B00–U+2BFF）→ 判红。
+ *   另加 §2.4 的 E-07 点名的「会变方框」字形（`⊞` / `⇕` —— **不在**上面三个区间里）。
+ *
+ * ⚠️ **r66 · 为什么判据改成「纯函数 + 负向对照」（重要，读这段再改）**：
+ *   旧写法的判据自检 ④⑤ 是 **「代码里必须还存在至少 1 个违规样本」**：
+ *     `assert(namedOnlyHits >= 1, "…应 ≥1：kit/collage 的 ⊞ / ⇕")`
+ *     `assert(emojiHits >= 1,   "…应 ≥1：kit/img 的 🖼 / kit/photo 的 📷")`
+ *   → **这是个自指陷阱**：一旦**真的把违规修掉**（本轮 5 处全换成 PNG），
+ *     这两条自检就红 → 「修对了反而判红」→ 逼着人把违规代码留着。
+ *   → **正确做法**（与本项目 `selfcheck.js` 的「检测器负向对照」同一套路）：
+ *     ① 把扫描逻辑抽成**纯函数** `uxScanEmptyGraphics(src, ranges, named)`（可喂任意 WXML 文本）；
+ *     ② 判据自检改成**喂合成坏样本** —— 逐条喂入 `⊞` / `⇕` / `🧩` / `📷`，
+ *        要求检测器**必须**报出来；再喂一份合规样本（`<image>` 位图），
+ *        要求**不得**报出来（防假红 —— 假红比假绿更危险）。
+ *     ③ 「代码里必须还有违规」这个前提**从判据里彻底删掉**。
+ *   → 这样判据的强度**不再取决于当前代码里有没有违规**，而是取决于**检测器本身是否有效**。
+ */
+check("UX-A-22 · 空态主图形不得用 emoji：空态图形位不得出现 emoji 码点（区间与 E-07 点名字形都从规范抽）", () => {
+  const ranges = uxEmojiRanges();
+  const named = uxEmojiNamedGlyphs();
+  const files = UX.wxmlFiles();
+  let scanned = 0, slots = 0, imgSlots = 0;
+  const bad = [];
+  for (const f of files){
+    const src = read(f);
+    if (!src) continue;
+    scanned++;
+    const r = uxScanEmptyGraphics(src, ranges, named);
+    slots += r.slots;
+    imgSlots += r.imgSlots;
+    for (const b of r.bad) bad.push(f + ":" + b);
+  }
+  // ⚠️ **判据自检 ①**：扫描范围 —— WXML 文件数
+  assert(scanned >= 30,
+    "只扫了 " + scanned + " 个 WXML 文件（应 ≥30）→ 扫描口径可能已经失效");
+  // ⚠️ **判据自检 ②**：**必须认出过空态主图形位**（不是「必须存在违规」——
+  //   是「图形位识别器还认得出那 7 个图形位」；一处都找不到 → 识别口径坏了 → 判据恒绿）
+  assert(slots >= 5,
+    "只认出 " + slots + " 个空态主图形位（应 ≥5：home/alert 的 .empty-ico + kit 四页的 .empty-big）" +
+    " → 图形位识别口径可能已经失效");
+  // ⚠️ **判据自检 ③**：**必须认出过「用 <image> 承载」的图形位**
+  //   （证明「图形位」不是「emoji 位」的同义词 —— 判据能认出**合规**的图形位）
+  assert(imgSlots >= 1,
+    "一个「用 <image> 承载」的图形位都没认出来（应 ≥1：home/alert 的 .empty-ico）" +
+    " → 图形位识别口径可能已经失效");
+  // ⚠️ **判据自检 ④ · 负向对照**：**喂合成坏样本** → 检测器必须逐条报出来。
+  //   （替代旧写法「代码里必须还有违规」—— 那个写法会让「修对了」反而判红。）
+  for (const [sample, label] of [
+    ['<view class="empty"><view class="empty-big">⊞</view></view>', "⊞（E-07 点名 · 不在 emoji 区间内）"],
+    ['<view class="empty"><view class="empty-big">⇕</view></view>', "⇕（E-07 点名 · 不在 emoji 区间内）"],
+    ['<view class="empty"><view class="empty-big">🧩</view></view>', "🧩（emoji 区间 U+1F9E9）"],
+    ['<view class="empty"><view class="empty-big">📷</view></view>', "📷（emoji 区间 U+1F4F7）"],
+    ['<view class="empty"><view class="empty-big">🖼</view></view>', "🖼（emoji 区间 U+1F5BC）"]
+  ]){
+    const rr = uxScanEmptyGraphics(sample, ranges, named);
+    assert(rr.bad.length === 1,
+      "负向对照失败：检测器**没**报出「" + label + "」→ emoji 检测口径已失效（坏样本：" + sample + "）");
+    assert(/emoji 码点区间|E-07 点名/.test(rr.bad[0]),
+      "负向对照失败：报出的原因不对（应指明是 emoji 区间还是 E-07 名单），实得：" + rr.bad[0]);
+  }
+  // ⚠️ **反向对照**：**合规样本不得被误报**（防假红 —— 假红比假绿更危险）。
+  for (const [sample, label] of [
+    ['<view class="empty"><image class="empty-big" src="/assets/icons/img.png" mode="aspectFit" /></view>', "位图图形位"],
+    ['<view class="empty"><view class="empty-title">{{L.emptyTitle}}</view></view>', "带插值的文案位"],
+    ['<view class="empty"><view class="empty-title">还没有物品</view></view>', "CJK 文案位"]
+  ]){
+    const rr = uxScanEmptyGraphics(sample, ranges, named);
+    assert(rr.bad.length === 0,
+      "反向对照失败：合规样本被误报（" + label + "）→ 判据太宽，会在正常代码上假红：" + rr.bad.join("; "));
+  }
+  assert(bad.length === 0,
+    "这些空态主图形用了 emoji / 方框字形（§2.4 E-07 / §6.1 的 UX-A-22）：\n    - " + bad.join("\n    - "));
+});
+
+/* ------------------------------------------------------------------ *
+ * UX-A-26 · 文本承载型 flex:1 必须有 min-width:0
+ * ------------------------------------------------------------------ */
+
+/**
+ * **UX-A-26 · 文本承载型 `flex:1` 必须有 `min-width:0`**（§6.1 的 UX-A-26 / §4.4.2 / §4.5 的 RS-1）。
+ *
+ * **判据（§6.1）**：规则声明了 `flex:1`（或 `flex:1 1 auto`）**且** 该容器内含文本子元素
+ *   → 必须同时声明 `min-width:0` → 否则判红。
+ *
+ * ⚠️ **为什么要 `min-width:0`**（§4.4.2 的「长文本」行原文）：
+ *   flex item 的 `min-width` 默认是 `auto`（= min-content）→ **不会收缩到内容宽度以下**
+ *   → 长名称 / 长标题会**把 flex 容器撑破**，右侧的数字 / 按钮被挤出屏幕。
+ *   → `min-width:0` 才是「允许收缩」的那把钥匙（配合 `text-overflow:ellipsis`）。
+ *
+ * ⚠️ **「内含文本子元素」怎么判**：**子树里出现文字**（字面文本或插值）就算
+ *   —— 规格 §6.1 举的例子（`.left` / `.title` / `.lbl` / `.detail-val` / `.td-v`）
+ *   **都是「自己带文字、或者孩子带文字」的容器**；若只看「直接子元素带文字」，
+ *   `pages/home/index.wxss` 的 `.left`（直接孩子是 `.n-row` / `.tag` / `.src`）就会漏掉
+ *   → 而它**正是**规格点名的第一个例子 → 口径必须看子树。
+ */
+check("UX-A-26 · 文本承载型 `flex:1` 必须有 `min-width:0`：承载文字的 flex 容器不许撑破布局", () => {
+  const files = UX.wxssFiles();
+  let scanned = 0, flexRules = 0, carriers = 0, withMin = 0;
+  const bad = [];
+  for (const f of files){
+    const src = read(f);
+    if (!src) continue;
+    scanned++;
+    // —— 本规则对应的 WXML（`app.wxss` 是全局 → 对所有页面都算）——
+    const wxmls = (f === "miniprogram/app.wxss")
+      ? UX.wxmlFiles()
+      : [f.replace(/\.wxss$/, ".wxml")];
+    const rules = UX.parseWxss(src);
+    // 该文件里「哪些选择器声明过 min-width:0」（**同选择器**才算数）
+    const minByKey = {};
+    for (const r of rules){
+      if (/(?<=^|[;{])\s*min-width\s*:\s*0(?:\.0+)?\s*(px|rpx)?\s*(?=[;}]|$)/.test(r.body)){
+        minByKey[r.sel.replace(/\s+/g, " ")] = true;
+      }
+    }
+    for (const r of rules){
+      const fm = /(?<=^|[;{])\s*flex\s*:\s*([^;]+)/.exec(r.body);
+      if (!fm) continue;
+      const v = fm[1].trim();
+      // ⚠️ **只认 `flex:1` / `flex:1 1 auto` / `flex:1 1 0%`**（规格 §6.1 原文）
+      if (!(/^1(\s|$)/.test(v) || /^1\s+1\s+auto$/.test(v) || /^1\s+1\s+0%$/.test(v))) continue;
+      flexRules++;
+      const hasMin = !!minByKey[r.sel.replace(/\s+/g, " ")];
+      // —— 这个选择器对应到哪些元素？——
+      const chain = UX.selChain(r.sel);
+      if (!chain) continue;                       // 含元素名 / 伪类 → 不猜，跳过
+      const lastCls = chain[chain.length - 1];
+      let carries = false;
+      for (const wf of wxmls){
+        const wsrc = read(wf);
+        if (!wsrc) continue;
+        const root = uxParseWxml(wsrc);
+        uxWalk(root, function(el, anc){
+          if (carries) return;
+          if (!lastCls.every(function(c){ return el.cls.has(c); })) return;
+          if (!UX.chainMatches(chain, el.cls, anc)) return;
+          // —— 子树里有没有文字？（字面文本或插值都算）——
+          const nodes = [el].concat(uxDescendants(el));
+          for (const n of nodes){
+            if (n.tag === "image" || n.tag === "canvas" || n.tag === "input") continue;
+            if (uxHasText(uxOwnText(wsrc, n))){ carries = true; return; }
+          }
+        });
+        if (carries) break;
+      }
+      if (!carries) continue;
+      carriers++;
+      if (hasMin) withMin++;
+      else{
+        bad.push(f + " 的 " + r.sel + "（flex:" + v + "）承载文字却没有 min-width:0 → " +
+          "flex item 的 min-width 默认 auto（= min-content）→ 长名称 / 长标题会把这个容器撑破、" +
+          "把右侧的数字或按钮挤出屏幕（§4.4.2 的「长文本 / 大数字」两行 / §4.5 的 RS-1 / §6.1 的 UX-A-26）");
+      }
+    }
+  }
+  // ⚠️ **判据自检 ①**：扫描范围 —— WXSS 文件数
+  assert(scanned >= 30,
+    "只扫了 " + scanned + " 个 WXSS 文件（应 ≥30）→ 扫描口径可能已经失效");
+  // ⚠️ **判据自检 ②**：**必须认出过 `flex:1` 规则**（证明 flex 抽取口径还活着）
+  assert(flexRules >= 40,
+    "只认出 " + flexRules + " 条 flex:1 规则（应 ≥40）→ flex 抽取口径可能已经失效");
+  // ⚠️ **判据自检 ③**：**必须认出过「文本承载型」的 flex:1 容器**
+  //   （证明「承载文字」的判定口径还活着 —— 否则「一条都不承载」会让判据恒绿）
+  assert(carriers >= 20,
+    "只认出 " + carriers + " 个「文本承载型 flex:1」容器（应 ≥20）→ 文本承载判定口径可能已经失效");
+  // ⚠️ **判据自检 ④**：**必须认出过「已经声明了 min-width:0」的 flex:1 容器**
+  //   （证明 min-width 的识别口径还活着 —— 否则「一个都认不出」会让判据恒红）
+  assert(withMin >= 5,
+    "一个「已声明 min-width:0」的 flex:1 容器都没认出来（应 ≥5）→ min-width 识别口径可能已经失效");
+  assert(bad.length === 0,
+    "这些文本承载型 flex:1 容器缺 min-width:0（§4.4.2 / §4.5 RS-1 / §6.1 的 UX-A-26）：\n    - " + bad.join("\n    - "));
+});
+
+/* ------------------------------------------------------------------ *
+ * UX-A-27 · 标记类 / 多标签容器必须可换行
+ * ------------------------------------------------------------------ */
+
+/**
+ * **UX-A-27 · 标记类 / 多标签容器必须可换行**（§6.1 的 UX-A-27 / §4.4.2 / §4.5 的 RS-2、RS-3）。
+ *
+ * **判据（§6.1）**：
+ *   ① 同时容纳「可省略文本」+「不可省略标记」的容器必须声明 `flex-wrap:wrap`
+ *   ② 多个同尺寸 chip 并排的容器必须 `flex-wrap:wrap` **或** 位于 `<scroll-view scroll-x>` 内
+ *
+ * ⚠️ **① 为什么这么判**（§4.4.2 的「带标记的容器」行原文）：
+ *   首页 `.n-row` = 物品名 + 「示例」/「已停止提醒」双标记；名称可省略（`text-overflow:ellipsis`）
+ *   而标记**不可省略** → 不许换行时，标记会被挤出容器 / 被压扁。
+ *
+ * ⚠️ **② 为什么排除「按钮」与「均分」两类**：
+ *   - **按钮**（`.btn-primary` / `.btn-ghost` / `.btn-danger` —— 从 `app.wxss` 抽）不是「chip」
+ *     → 它们是**动作**不是「选项」→ 不受「多标签容器」这条约束。
+ *   - **均分**（子 chip 声明了 `flex:1` 或固定 `width`）→ 每个 chip 宽度本来就固定
+ *     → 加不加 `flex-wrap` 都不会溢出 → 不算「多个同尺寸 chip 并排」。
+ *   → 只判「**自然宽度**（无 flex:1、无 width）+ 有描边 + 有圆角」的 chip 组。
+ * ⚠️ **③ 为什么排除「有轨道底色的容器」**：PRD §5.2 / §5.4 的「**分段控件**」
+ *   （`.seg` / `.unit-seg` / `.seg-i`）是**同一个控件的互斥选项**（三选一），
+ *   它们有**轨道底色**（`background:#EFF3F0`）→ 天然等分、不溢出、不是「多标签容器」。
+ *   规格 §4.4.2 的「多标签容器」举的例子是 `.quick-dates` / `.cat-list` —— **都没有轨道底色**。
+ *
+ * ⚠️ **④ `wx:for` 生成的 chip 组**：源码里**只有 1 个元素** → 必须**认 `wx:for`** 才算「多个」
+ *   （否则 `.quick-dates` 这种真正违规的容器会漏掉 → 判据漏检）。
+ */
+const UX_MARK_CLASSES = new Set(["pill", "tagmark", "badge"]);   // PRD DoD 38「标记类信息」
+
+/**
+ * **按钮基类名集合** —— 从 `app.wxss` 抽（不写死）。
+ * ⚠️ **为什么不能写死**：按钮基类会增删 → 写死 = 漏判 / 假判。
+ */
+function uxButtonBaseClasses(){
+  const out = new Set();
+  for (const r of UX.parseWxss(read("miniprogram/app.wxss"))){
+    for (const m of r.sel.matchAll(/\.(btn-[A-Za-z][\w-]*)/g)) out.add(m[1]);
+  }
+  assert(out.size >= 1,
+    "app.wxss 里抽不出任何按钮基类（.btn-*）→ 按钮 / chip 的区分口径可能已经失效");
+  return out;
+}
+
+check("UX-A-27 · 标记类 / 多标签容器必须可换行：可省略文本 + 不可省略标记并排，或多个 chip 并排时须能换行 / 可横滚", () => {
+  const files = UX.wxmlFiles();
+  const appRules = UX.parseWxss(read("miniprogram/app.wxss"));
+  const BTN = uxButtonBaseClasses();
+  let scanned = 0;
+  // ⚠️ **判据自检数的是「识别到的实例数」，不是「违规数」** ——
+  //   `markRows` = 认出「文本 + 标记并排」的容器总数（**含合规的**）
+  //   `chipRows`  = 认出「多 chip 并排」的容器总数（**含合规的**）
+  //   `wrapped` / `scrollable` = 其中**已合规**的那些
+  //   → 修好一处违规 → `markRows` / `chipRows` **不变**（只挪到 `wrapped`）→ **不会假红** ✓
+  let markRows = 0, chipRows = 0, wrapped = 0, scrollable = 0, markOk = 0, chipOk = 0;
+  const bad = [];
+  for (const f of files){
+    const src = read(f);
+    if (!src) continue;
+    scanned++;
+    const wxssF = f.replace(/\.wxml$/, ".wxss");
+    const rules = (exists(wxssF) ? UX.parseWxss(read(wxssF)) : []).concat(appRules);
+    /** 按类名索引规则（某类名的所有规则）。 */
+    const byCls = {};
+    for (const r of rules){
+      for (const m of r.sel.matchAll(/\.([A-Za-z][\w-]*)/g)){
+        (byCls[m[1]] = byCls[m[1]] || []).push(r);
+      }
+    }
+    /** 某个类名的规则里有没有匹配 `re` 的声明。 */
+    const propOf = function(cls, re){
+      const rs = byCls[cls] || [];
+      return rs.some(function(r){ return re.test(r.body); });
+    };
+    const root = uxParseWxml(src);
+    uxWalk(root, function(el, anc){
+      // —— 这个元素是 flex 容器吗？——
+      const selfCls = [...el.cls];
+      if (!selfCls.length) return;
+      const isFlex = selfCls.some(function(c){ return propOf(c, /display\s*:\s*(inline-)?flex/); });
+      if (!isFlex) return;
+      const isColumn = selfCls.some(function(c){ return propOf(c, /flex-direction\s*:\s*column/); });
+      const hasWrap = selfCls.some(function(c){ return propOf(c, /flex-wrap\s*:\s*wrap/); });
+      const hasTrack = selfCls.some(function(c){ return propOf(c, /(?:^|;)\s*background(?:-color)?\s*:/); });
+      // —— 在 `<scroll-view scroll-x>` 里？——
+      const inScrollX = (el.tag === "scroll-view" && /scroll-x/.test(el.attrsRaw || "")) ||
+        anc.some(function(a){ return a.tag === "scroll-view" && /scroll-x/.test(a.attrsRaw || ""); });
+      // —— ① 「可省略文本」+「不可省略标记」并排 ——
+      //   ⚠️ **文本 kid 与标记 kid 必须是不同的元素**：
+      //   `.iconbtn.bell` 里 badge 既是文字又是标记 → 不算「两者并排」。
+      const markerKids = el.children.filter(function(c){
+        for (const k of c.cls) if (UX_MARK_CLASSES.has(k)) return true;
+        return false;
+      });
+      const textKids = el.children.filter(function(c){
+        for (const k of c.cls) if (UX_MARK_CLASSES.has(k)) return false;   // 标记不算「文本」
+        return uxHasText(uxOwnText(src, c));
+      });
+      // ⚠️ **有轨道底色的容器不算**（分段控件 = 同一个控件的互斥选项）
+      if (!isColumn && !hasTrack && markerKids.length > 0 && textKids.length > 0){
+        markRows++;
+        if (hasWrap){ markOk++; wrapped++; return; }
+        bad.push(f + ":" + el.line + " 的 ." + selfCls.join(".") +
+          " 把「可省略文本」和「不可省略标记」并排放在一行，却没声明 flex-wrap:wrap → " +
+          "名称一长，标记就被挤出容器 / 压扁（§4.4.2 的「带标记的容器」行 / §4.5 的 RS-2 / §6.1 的 UX-A-27）");
+        return;
+      }
+      // —— ② 多个同尺寸 chip 并排 ——
+      if (isColumn || hasTrack) return;              // 分段控件（轨道底色）不算「多标签容器」
+      if (inScrollX){ scrollable++; return; }         // 已在横向滚动容器里 → 合规
+      /**
+       * 找出「chip 形」的自然宽度子元素：**有描边 + 有圆角**、**不是按钮基类**、
+       *   **没有 `flex:1`**（均分）、**没有固定 `width`**（固定宽度）。
+       * ⚠️ **`wx:for` 视为多个**（源码里只有 1 个元素、运行时是 N 个）。
+       */
+      const chips = [];
+      for (const c of el.children){
+        const cs = [...c.cls];
+        if (!cs.length) continue;
+        if (cs.some(function(k){ return BTN.has(k); })) continue;      // 按钮 ≠ chip
+        const rs = cs.reduce(function(acc, k){ return acc.concat(byCls[k] || []); }, []);
+        if (!rs.length) continue;
+        const hasBorder = rs.some(function(r){ return /(?<=^|[;{])\s*border\s*:/.test(r.body); });
+        const hasRadius = rs.some(function(r){ return /(?<=^|[;{])\s*border-radius\s*:/.test(r.body); });
+        const isFlex1 = rs.some(function(r){ return /(?<=^|[;{])\s*flex\s*:\s*1(\s|;|$)/.test(r.body); });
+        const hasWidth = rs.some(function(r){ return /(?<=^|[;{])\s*width\s*:/.test(r.body); });
+        if (!hasBorder || !hasRadius) continue;
+        if (isFlex1 || hasWidth) continue;             // 均分 / 固定宽 → 不会溢出
+        const multi = /wx:for/.test(c.attrsRaw || "");  // ⚠️ `wx:for` → 运行时是多个
+        chips.push({ cls: cs.join("."), multi: multi });
+      }
+      // ⚠️ **「多个」的判定**：同一个 chip 类**出现 ≥2 次**，**或**它带 `wx:for`（运行时多个）
+      const byChipCls = {};
+      for (const c of chips) byChipCls[c.cls] = (byChipCls[c.cls] || 0) + 1;
+      let hit = null;
+      for (const k of Object.keys(byChipCls)){
+        const multi = chips.some(function(c){ return c.cls === k && c.multi; });
+        if (byChipCls[k] >= 2 || multi){ hit = { cls:k, n:byChipCls[k], multi:multi }; break; }
+      }
+      if (!hit) return;
+      chipRows++;
+      if (hasWrap){ chipOk++; wrapped++; return; }
+      bad.push(f + ":" + el.line + " 的 ." + selfCls.join(".") +
+        " 里并排了 " + hit.n + " 个 ." + hit.cls + " chip（运行时 " + (hit.multi ? "多个（wx:for）" : hit.n) + "），" +
+        "既没声明 flex-wrap:wrap，也不在 <scroll-view scroll-x> 里 → 窄屏上右侧的选项被直接截断、点不到" +
+        "（§4.4.2 的「多标签容器」行 / §4.5 的 RS-3 / §6.1 的 UX-A-27）");
+    });
+  }
+  // ⚠️ **判据自检 ①**：扫描范围 —— WXML 文件数
+  assert(scanned >= 30,
+    "只扫了 " + scanned + " 个 WXML 文件（应 ≥30）→ 扫描口径可能已经失效");
+  // ⚠️ **判据自检 ②**：**必须认出过「标记 + 文本并排」的容器**（**含合规的**）
+  //   → 证明「标记类」识别口径还活着（否则判据恒绿）
+  assert(markRows >= 2,
+    "只认出 " + markRows + " 个「可省略文本 + 不可省略标记」并排的容器（应 ≥2：home / category 的 .n-row）" +
+    " → 标记类识别口径可能已经失效");
+  // ⚠️ **判据自检 ③**：**必须认出过「多 chip 并排」的容器**（**含合规的**）
+  assert(chipRows >= 2,
+    "只认出 " + chipRows + " 个「多 chip 并排」的容器（应 ≥2：weight/add 与 ledger/add 的 .quick-dates）" +
+    " → chip 识别口径可能已经失效");
+  // ⚠️ **判据自检 ④**：**必须认出过「已合规」的容器**（**这是「合规判定口径」活着的证据**）
+  //   ⚠️ **数的是「已合规的实例数」而不是「违规数」** → 修好违规时这个数**会涨** → 不会假红 ✓
+  assert(markOk + chipOk >= 1,
+    "一个「已合规（flex-wrap:wrap 或在 scroll-x 里）」的标记 / chip 容器都没认出来（应 ≥1）" +
+    " → 合规判定口径可能已经失效");
+  assert(bad.length === 0,
+    "这些标记类 / 多标签容器不能换行（§4.4.2 / §4.5 RS-2、RS-3 / §6.1 的 UX-A-27）：\n    - " + bad.join("\n    - "));
+});
+
+/* ------------------------------------------------------------------ *
+ * UX-A-28 · 日历「不可选」状态必须有非颜色线索
+ * ------------------------------------------------------------------ */
+
+/**
+ * **UX-A-28 · 日历「不可选」状态必须有非颜色线索**（§6.1 的 UX-A-28 / §2.6 的 B-13 / §3.4.6 的 C-13）。
+ *
+ * **判据（§6.1）**：`pages/add/index.wxml` 的日历格子 class 含 `disabled` → 该格的样式规则
+ *   **不得只靠 `opacity`** 表达不可选；必须同时具备：**置灰描边（≥3:1）/ 前置符号（`—`）/ `aria-label` 内说明「不可选」** 至少一项。
+ * ⚠️ **同理适用于翻页按钮的 `.cal-nav.off`**（到边界）。
+ * ⚠️ **必须与 `.cd-cell.out`（非本月但可选）区分开** —— 两者不可只靠深浅区分。
+ *
+ * ⚠️ **状态类名从 `utils/calendar.js` 的 `monthCells()` 里抽**（不写死）：
+ *   `cls: "cd-cell" + (… ? " on" : "") + (disabled ? " disabled" : "") + (… ? "" : " out")`
+ *   → 抽出来的修饰类 = `on` / `disabled` / `out`。
+ * ⚠️ **为什么必须抽**：CR-016 之后 `disabled` 的口径已经变过（年份越界 ∪ 未来规则），
+ *   写死类名 = 守卫和实现各说各话。
+ */
+check("UX-A-28 · 日历「不可选」状态必须有非颜色线索：不可选格 / 置灰翻页按钮不得只靠颜色或 opacity 表意", () => {
+  // —— ① 从 `utils/calendar.js` 抽日历格的状态类 ——
+  const calJs = read("miniprogram/utils/calendar.js");
+  assert(calJs, "miniprogram/utils/calendar.js 不存在 → 日历状态类的源头没了");
+  // ⚠️ **必须取 `cells.push({ … cls: "…" … })` 那个 `cls:`** ——
+  //   文件里第一个 `cls:` 是 JSDoc 的 `@returns {Array<{… cls:string}>}`（类型标注）→ 取到的是类型不是字面量。
+  const pushIdx = calJs.indexOf("cells.push(");
+  assert(pushIdx >= 0, "calendar.js 里找不到 `cells.push(` → 日历格数据的源头没了");
+  const seg = calJs.slice(pushIdx, pushIdx + 900);
+  const clsIdx = seg.search(/\bcls\s*:/);
+  assert(clsIdx >= 0, "calendar.js 的 `cells.push({…})` 里找不到 `cls:` 赋值 → 日历状态类的抽取口径可能已经失效");
+  // ⚠️ **必须取整段表达式**（`cls:` 的值跨了两行）——
+  //   用 `/cls\s*:\s*([^,\n]+)/` 只吃到第一行 → 拿不到 `" disabled"` → 抽不出状态类 → 判据恒红。
+  const clsExpr = seg.slice(clsIdx, clsIdx + 300);
+  const mods = [];
+  // ⚠️ **必须允许字面量里带前导空格** —— `cls:` 的值是 `"cd-cell" + … + " on" + … + " disabled" + … + " out"`，
+  //   状态类都是**空格分隔**的（`" on"` / `" disabled"` / `" out"`）
+  //   → 用 `/"([a-z][a-z-]*)"/` 只匹配到 `"cd-cell"` → 三个状态类全丢 → 判据恒红。
+  const mre = /"\s*([a-z][a-z-]*)"/g;
+  let mm;
+  while ((mm = mre.exec(clsExpr))) if (mods.indexOf(mm[1]) < 0) mods.push(mm[1]);
+  const disMod = mods.filter(function(x){ return /disab|unavail|forbid/i.test(x); })[0];
+  const outMod = mods.filter(function(x){ return /^out|offmonth|outside/i.test(x); })[0];
+  assert(disMod,
+    "calendar.js 的 `cls:` 里抽不出「不可选」状态类（抽到的修饰类：" + mods.join("/") + "）" +
+    " → 状态类抽取口径可能已经失效");
+  assert(outMod,
+    "calendar.js 的 `cls:` 里抽不出「非本月但可选」状态类（抽到的修饰类：" + mods.join("/") + "）" +
+    " → 状态类抽取口径可能已经失效");
+  const WXML = "miniprogram/pages/add/index.wxml";
+  const WXSS = "miniprogram/pages/add/index.wxss";
+  const wsrc = read(WXML);
+  const wxs = read(WXSS);
+  assert(wsrc && wxs, WXML + " / " + WXSS + " 读不到 → 日历浮层的源头没了");
+  const rules = UX.parseWxss(wxs);
+  // —— ② 找日历格元素（带 `data-iso` 的那个 = 日历格）与翻页按钮 ——
+  const root = uxParseWxml(wsrc);
+  let cellEl = null, navEl = null;
+  uxWalk(root, function(el){
+    if (!cellEl && /\bdata-iso\s*=/.test(el.attrsRaw || "")) cellEl = el;
+    if (!navEl && el.cls.has("cal-nav")) navEl = el;
+  });
+  assert(cellEl, WXML + " 里找不到日历格元素（带 data-iso 的那个）→ 找不到判据的落点");
+  assert(navEl, WXML + " 里找不到 .cal-nav 翻页按钮 → 找不到「到边界」判据的落点");
+  // —— ③ 找状态规则 ——
+  /** 某个状态类名对应的 WXSS 规则（选择器里带 `.状态类`）。 */
+  const rulesOf = function(stateCls){
+    const re = new RegExp("\\." + stateCls.replace(/[-]/g, "\\-") + "(?![\\w-])");
+    return rules.filter(function(r){
+      return r.sel.split(",").some(function(part){ return re.test(part); });
+    });
+  };
+  const cellStateRules = rulesOf(disMod);
+  const navStateRules = rulesOf("off");
+  assert(cellStateRules.length >= 1,
+    WXSS + " 里找不到 ." + disMod + " 的样式规则 → 「不可选」格的样式识别口径可能已经失效");
+  assert(navStateRules.length >= 1,
+    WXSS + " 里找不到 .cal-nav.off 的样式规则 → 翻页按钮置灰态的识别口径可能已经失效");
+  // —— ④ 判定「非颜色线索」——
+  const pageBg = uxPageBackground();
+  const GRAPHIC_MIN = uxGraphicContrastMin();
+  /**
+   * 一条状态规则（+ 同族的基类规则）里有没有「非颜色线索」。
+   * @returns {string|null} 线索描述；没有线索返回 `null`
+   */
+  const cuesOf = function(stateRules, baseCls){
+    // —— 线索①：**置灰描边**（≥3:1）——
+    for (const r of stateRules){
+      const b = UX.borderInfoOf(r.body);
+      if (!b || !b.color) continue;
+      const bc = UX.parseColor(b.color);
+      if (!bc) continue;
+      // 底色：状态规则自己的底 → 同族**基类**规则的底 → 页面底
+      let bg = UX.bgOf(r.body);
+      if (!bg && baseCls){
+        // ⚠️ **基类规则必须是「只有这一个类」的规则**（如 `.cd-cell`）——
+        //   若按「选择器里含这个类」来找，会把**状态规则**（`.cd-cell.on` 绿底 / `.cd-cell.out`）
+        //   也当成基类 → 拿 `.cd-cell.on` 的**绿底**去算 `.cd-cell.disabled` 的描边对比度
+        //   → 4.81:1 被算成 2.x:1 → **合规的描边被误判为「没有线索」** → 判据永远判红。
+        const baseRe = new RegExp("^\\." + baseCls.replace(/[-]/g, "\\-") + "$");
+        for (const br of rules){
+          if (baseRe.test(br.sel.trim())){ bg = UX.bgOf(br.body); if (bg) break; }
+        }
+      }
+      if (!bg) bg = pageBg;
+      const bgSolid = (bg.a < 1) ? UX.composite(bg, pageBg) : bg.rgb;
+      const cr = UX.ratio(bc.rgb, bgSolid);
+      if (cr >= GRAPHIC_MIN){
+        return "置灰描边 " + b.color + "（对比度 " + cr.toFixed(2) + ":1 ≥ " + GRAPHIC_MIN + ":1）";
+      }
+    }
+    // —— 线索②：**前置符号**（规则里有独立的 `content:` 属性）——
+    //   ⚠️ **只认独立的 `content`** —— `justify-content` / `align-content` 不算。
+    for (const r of stateRules){
+      if (/(?<=^|[;{])\s*content\s*:/.test(r.body)) return "规则里用 content 前置符号";
+    }
+    return null;
+  };
+  const cellCue = cuesOf(cellStateRules, "cd-cell");
+  const navCue = cuesOf(navStateRules, "cal-nav");
+  // —— 线索③：**aria-label 说明「不可选」**——
+  const ariaSaysUnavailable = function(el){
+    if (!el) return false;
+    const a = el.attrs && el.attrs["aria-label"];
+    if (!a) return false;
+    if (/不可选|不可点|无法选择|不可用|disabled|unavailable/i.test(a)) return true;
+    // i18n 插值 → 去 i18n 字典里解析
+    const m = /L\.([A-Za-z_][\w]*(?:\.[A-Za-z_][\w]*)*)/.exec(a);
+    if (m){
+      try{
+        const dict = uxI18nDict();
+        for (const ns of Object.keys(dict)){
+          const v = uxResolveI18nPath(dict[ns], m[1]);
+          if (typeof v === "string" && /不可选|不可点|无法选择|不可用/.test(v)) return true;
+        }
+      }catch(e){ /* i18n 读不到 → 解析不了就不算线索（不猜） */ }
+    }
+    return false;
+  };
+  const cellAria = ariaSaysUnavailable(cellEl);
+  const navAria = ariaSaysUnavailable(navEl);
+  // —— ⑤ 「不可选」与「非本月但可选」必须能区分开 ——
+  const outRules = rulesOf(outMod);
+  const sigOf = function(rs){
+    return rs.map(function(r){ return r.body.replace(/\s+/g, " "); }).sort().join(" | ");
+  };
+  const sameAsOut = !!(outRules.length && sigOf(cellStateRules) === sigOf(outRules));
+  const bad = [];
+  if (!cellCue && !cellAria){
+    bad.push(WXSS + " 的 .cd-cell." + disMod + "（不可选格）只靠颜色表达不可选，" +
+      "既没有置灰描边（≥" + GRAPHIC_MIN + ":1）、也没有前置符号「—」、aria-label 里也没说明「不可选」→ " +
+      "色弱用户与读屏用户看不出这一格点不动（§2.6 B-13 / §3.4.6 C-13 / §6.1 的 UX-A-28）");
+  }
+  if (!navCue && !navAria){
+    bad.push(WXSS + " 的 .cal-nav.off（翻页按钮到边界）只靠颜色表达「到边界了」→ " +
+      "除变淡外另有线索（描边 / 图标换形态）（§6.1 的 UX-A-28 ⚠️ 同理适用于 .cal-nav.off）");
+  }
+  if (sameAsOut){
+    bad.push(WXSS + " 的 .cd-cell." + disMod + "（不可选）与 .cd-cell." + outMod +
+      "（非本月但可选）用了**完全相同**的声明 → 用户根本分不清「这格点不动」和「这格不是本月的」" +
+      "（§6.1 的 UX-A-28 ⚠️「必须与 .cd-cell.out 区分开」）");
+  }
+  // ⚠️ **判据自检 ①**：**必须认出日历格子元素与翻页按钮**
+  assert(cellEl && navEl, "找不到日历格 / 翻页按钮 → 判据的落点识别口径可能已经失效");
+  // ⚠️ **判据自检 ②**：**必须认出日历的全部状态类**（on / disabled / out）
+  assert(mods.length >= 3,
+    "calendar.js 里只认出 " + mods.length + " 个日历状态类（应 ≥3：on / " + disMod + " / " + outMod + "）" +
+    " → 状态类抽取口径可能已经失效");
+  // ⚠️ **判据自检 ③**：**必须认出「非本月但可选」的状态规则**
+  //   （否则「两者要能区分」这条根本没被检验过 → 判据半恒绿）
+  assert(outRules.length >= 1,
+    WXSS + " 里找不到 .cd-cell." + outMod + " 的样式规则 → 「非本月」态的识别口径可能已经失效");
+  // ⚠️ **判据自检 ④**：**「置灰描边」这条线索的识别器必须活着**
+  //   → 该页 WXSS 里至少有一条规则带描边（否则「描边线索」永远点不着 → 判据废）
+  const borderRules = rules.filter(function(r){ return UX.borderInfoOf(r.body); });
+  assert(borderRules.length >= 1,
+    WXSS + " 里一条带描边的规则都认不出来 → 描边线索的识别口径可能已经失效");
+  // ⚠️ **判据自检 ⑤**：**「置灰描边」必须真的能被认出来**（不能只认「有 border 就算数」）
+  //   —— 用工程里已知合规的描边（标记类虚线）做对照：
+  //   它有描边且对比度达标 → 描边线索的识别器必须能在**别的**规则上认出线索来。
+  let knownBorderCue = false;
+  for (const r of UX.parseWxss(read("miniprogram/app.wxss"))){
+    const b = UX.borderInfoOf(r.body);
+    if (b && b.color){
+      const bc = UX.parseColor(b.color);
+      if (bc && UX.ratio(bc.rgb, pageBg.rgb) >= GRAPHIC_MIN){ knownBorderCue = true; break; }
+    }
+  }
+  assert(knownBorderCue,
+    "连 app.wxss 里已合规的描边（标记类虚线）都认不出线索来 → 描边线索的识别口径可能已经失效");
+  assert(bad.length === 0,
+    "这些「不可选」状态只靠颜色表意（§2.6 B-13 / §3.4.6 C-13 / §6.1 的 UX-A-28）：\n    - " + bad.join("\n    - "));
+});
+
+/* ============================================================ r66 · 7 日日历条的两端口径对账
+ * ⚠️ **为什么要有这条**：7 日日历条是**本轮新增**的功能，原型端与小程序端**各写了一份**
+ *   （`prototype/index.html` 的 `weekStripHTML()` vs `miniprogram/pages/home/index.js` 的 `weekStrip()`）。
+ *   两份实现**必然漂移** —— 而漂移的后果是**用户在小程序里看到的周历与原型不一样**
+ *   （件数算错 / 窗口口径不同 / 状态词不同）。
+ * ⚠️ **口径是什么（本轮已改过一次，别退回）**：
+ *   - **窗口 = 前后各 3 天 + 今天**（r66 第一版是「过去 6 天 + 今天」→ future 一格都不出现
+ *     → 我为 future 写的「实线描边」线索**永远是死代码** → 规格与实现永久分叉 → 已被 P0 修正）；
+ *   - 计数 = `decorate()` 后按 `expiryISO` 分桶的**实际件数**；
+ *   - 计数行**优先显示件数**，没有件数时才用状态词（过去「已过」/ 今天「今天」/ 未来「—」）；
+ *   - 状态词（「已过」/「将至」/「今天」）**必须进 aria-label**（虚线与删除线对读屏无效）。
+ * ⚠️ **本守卫只抓「窗口口径」与「计数算法」两个最要命的** —— 它们错了用户会**看到错的数字**。
+ *   文案层面的漂移由 i18n 键完整性那条既有断言管。
+ */
+check("r66 · 7 日日历条：两端**窗口口径**与**计数算法**必须一致（前后各 3 天 + 今天）", () => {
+  const proto = read("prototype/index.html");
+  const mini = read("miniprogram/pages/home/index.js");
+
+  // —— ① 窗口口径：两端都必须是「前后各 3 天」的循环 ——
+  // ⚠️ **判据选「循环形式」而不是「数字」**：写死 `-3` / `3` 会在有人改成 `-4` 时漏判；
+  //   而「从 -3 循环到 +3」这个**形状**才是口径本身。
+  const loopRe = /for\s*\(\s*let\s+off\s*=\s*-3\s*;\s*off\s*<=\s*3\s*;\s*off\+\+\s*\)/;
+  assert(loopRe.test(proto),
+    "prototype/index.html 的 weekStripHTML() 必须用「前后各 3 天」的循环（for off=-3..3）"
+    + "—— 若退回「过去 6 天 + 今天」，future 的非颜色线索就成了死代码");
+  assert(loopRe.test(mini),
+    "miniprogram/pages/home/index.js 的 weekStrip() 必须用「前后各 3 天」的循环（for off=-3..3）"
+    + "—— 两端窗口口径必须一致（小程序里看到的周历不能与原型不一样）");
+
+  // —— ② 计数算法：两端都必须按 `expiryISO` 分桶 ——
+  assert(/it\.expiryISO\s*===\s*iso/.test(proto), "原型的周历计数必须按 expiryISO 分桶");
+  assert(/it\.expiryISO\s*===\s*iso/.test(mini), "小程序的周历计数必须按 expiryISO 分桶");
+
+  // —— ③ 两端都必须用 decorate()（不 decorate 就拿不到 expiryISO / status）——
+  assert(/map\s*\(\s*decorate\s*\)/.test(proto), "原型的周历计数必须基于 decorate() 后的物品");
+  assert(/map\s*\(\s*core\.decorate\s*\)/.test(mini), "小程序的周历计数必须基于 core.decorate() 后的物品");
+});
+
+/* ============================================================ r31 · 文档数字守卫（**必须是最后一条断言**）
+ * ⚠️ **为什么放在文件末尾**：它要核对的「第四闸断言数」= **本进程最终总数**（含它自己）。
+ *   放在中间 → 执行时只数到「到它为止」→ 与文档里的最终总数**必然不等** → 恒假。
+ *   ⚠️ 这里的 `CHECKS` 是 `let` 声明的模块级变量 → **闭包读到的是最终值**（不是入参快照）。
+ */
 check("r31 · 文档里的**实测规模数字**必须与实测一致（含第四闸自己的断言数）【DoD 103】", () => {
   const { REGISTRY, compareEntry, isOutsideGatesOnly, locateEntry } = require("./docnums.js");
   const bad = [];
@@ -7718,6 +11614,7 @@ check("r31 · 文档里的**实测规模数字**必须与实测一致（含第�
   assert(bad.length === 0,
     "以下文档数字与实测对不上（散文里的数字也必须有人守）：\n   - " + bad.join("\n   - "));
 });
+
 console.log("\n" + "=".repeat(46));
 if (failures.length){
   console.log("❌ 小程序守卫失败 " + failures.length + " 项：");

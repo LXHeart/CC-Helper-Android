@@ -12,6 +12,26 @@ const fs = require("fs");
 const path = require("path");
 const vm = require("vm");
 
+/* ---------- 2026-11-02 文档迁移（批 E）：PRD 拆分后的子文档路径常量 ----------
+ * 拆分前的根 PRD（现已撤除，内容归 expiry/prd.md 与子文档）的 §5.1–§5.7
+ * 功能规格正文已逐字迁入以下七份子文档
+ * （docs/requirements/expiry/requirements/F-01…F-07-*.md，规格正文统一以
+ * 「### 5.x」标题起、「## 验收与视图映射」止）；主文档 expiry/prd.md 只留索引与指针。
+ * 被 §5.x 切片断言锚定的读取点按 .zcode/doc-migration/断言段落映射.md 改读子文档。
+ * 例外：§5.2 的 F2.7.1 小节钉在 expiry/prd.md（T02「示例句三处逐字一致」解析锚）。
+ */
+const EXPIRY_REQ_DIR = path.join(__dirname, "..", "docs", "requirements", "expiry", "requirements");
+const rdFeature = function(fname){
+  return fs.readFileSync(path.join(EXPIRY_REQ_DIR, fname), "utf8");
+};
+/** F 子文档「规格正文」区间：从 `### 5.x` 标题切到「## 验收与视图映射」（对齐原 PRD 里切到下一章的语义）。 */
+const specSlice = function(fText, startAnchor){
+  const i = fText.indexOf(startAnchor);
+  if (i < 0) return "";
+  const j = fText.indexOf("## 验收与视图映射", i);
+  return j > i ? fText.slice(i, j) : fText.slice(i);
+};
+
 const html = fs.readFileSync(path.join(__dirname, "..", "prototype", "index.html"), "utf8");
 const corePath = path.join(__dirname, "..", "prototype", "core.js");
 const coreSrc = fs.readFileSync(corePath, "utf8");
@@ -754,10 +774,18 @@ check("日历格子样式真实生效：CSS 类名与 HTML 输出一致【DoD 48
 });
 
 check("未来日期被禁用（class 含 dis）", () => {
-  g.UI.calOpen = "prod"; g.UI.cal = {};
+  // ⚠️ **r70：这条断言原来依赖「真实当天」** → **每月最后一天都会失败**
+  //   （例：2026-10-31 是 10 月最后一天 → 本月已无未来日期 → `futureCells.length === 0`
+  //   → 断言 "本月应存在未来日期用于验证禁用" 必红）。
+  //   → 改成**显式指定一个必定含未来日期的月份**（下个月），与「今天几号」彻底解耦。
+  const t = g.today();
+  // 下个月的 1 号必然是未来（除非本月是 12 月 → 那是次年 1 月，同样是未来）
+  const ny = t.getFullYear() + (t.getMonth() === 11 ? 1 : 0);
+  const nm = (t.getMonth() + 1) % 12;
+  g.UI.calOpen = "prod"; g.UI.cal = { prod: { y: ny, m: nm } };
   g.renderAdd();
   const html = visibleHTML();
-  const tISO = g.toISO(g.today());
+  const tISO = g.toISO(t);
   const m = html.match(/class="cd-cell([^"]*)"[^>]*data-date="([\d-]+)"/g) || [];
   assert(m.length > 0, "没有可点日期");
   const futureCells = m.filter(s => s.match(/data-date="([\d-]+)"/)[1] > tISO);
@@ -1263,7 +1291,7 @@ check("失败提示文案三处必须一致：原型的每条错误文案都要�
   //   实现者各取一套都不算错，用户看到的提示词随实现而变。
   // → 判据方向：**以原型为准**（原型才是用户真正看到的），把它的每条错误文案**回查** §6.4。
   //   原型新增一条没登记 → 变红；PRD 删掉一条 → 变红。
-  const prd = fs.readFileSync(path.join(__dirname, "..", "docs", "PRD.md"), "utf8");
+  const prd = fs.readFileSync(path.join(__dirname, "..", "docs", "requirements", "expiry", "prd.md"), "utf8");
   const sec64 = prd.slice(prd.indexOf("### 6.4"), prd.indexOf("### 6.5"));
   assert(sec64.length > 0, "未找到 §6.4 区间");
   const proto = fs.readFileSync(path.join(__dirname, "..", "prototype", "index.html"), "utf8");
@@ -1299,7 +1327,7 @@ check("失败提示文案三处必须一致：原型的每条错误文案都要�
 });
 
 check("§7.5 影子键的写入时机必须写死：主键成功之后才写", () => {
-  const prd = fs.readFileSync(path.join(__dirname, "..", "docs", "PRD.md"), "utf8");
+  const prd = fs.readFileSync(path.join(__dirname, "..", "docs", "requirements", "expiry", "prd.md"), "utf8");
   const sec75 = prd.slice(prd.indexOf("### 7.5"), prd.indexOf("### 7.6"));
   assert(sec75.length > 0, "未找到 §7.5 区间");
   assert(sec75.indexOf("只在主键写成功之后才写") >= 0,
@@ -1316,7 +1344,7 @@ check("§7.5 影子键的写入时机必须写死：主键成功之后才写", (
 });
 
 check("§12 必须有可测性复核清单（发布前逐条打勾的动作）", () => {
-  const prd = fs.readFileSync(path.join(__dirname, "..", "docs", "PRD.md"), "utf8");
+  const prd = fs.readFileSync(path.join(__dirname, "..", "docs", "requirements", "expiry", "prd.md"), "utf8");
   const sec12 = prd.slice(prd.indexOf("## 12."), prd.indexOf("## 13."));
   assert(sec12.length > 0, "未找到 §12 区间");
   assert(sec12.indexOf("可测性复核清单") >= 0, "§12 必须有「可测性复核清单」小节");
@@ -1332,7 +1360,7 @@ check("导出路径不得教用户外传：导出行必须写「不要发到聊�
   // ⚠️ **「导出」是「数据不出设备」这句话的唯一真实裂缝**（用户之声第十二轮 🔴1）：
   //   导出内容含**物品名称 / 生产日期 / 分类名** → 落到剪贴板 → 用户下一步就是「粘到微信里」→
   //   那一刻数据真的出设备了。而 §14.4 的验收清单第 7 条**原文就是「粘贴到聊天」** —— 验收脚本在教用户踩坑。
-  const prd = fs.readFileSync(path.join(__dirname, "..", "docs", "PRD.md"), "utf8");
+  const prd = fs.readFileSync(path.join(__dirname, "..", "docs", "requirements", "expiry", "prd.md"), "utf8");
   const proto = fs.readFileSync(path.join(__dirname, "..", "prototype", "index.html"), "utf8");
   // ① 原型导出行必须写明「不要发到聊天里」
   const exportRow = (proto.match(/<div class="n">导出数据<\/div>[\s\S]*?<\/div><\/div>/) || [])[0] || "";
@@ -1355,13 +1383,16 @@ check("导出路径不得教用户外传：导出行必须写「不要发到聊�
   assert(sec13x.indexOf("除非你自己主动导出并分享出去") >= 0,
          "§1.3「无隐私成本」必须写明边界「除非你自己主动导出并分享出去」");
   // ④ §5.7 导出段必须写明「复制那一刻数据就离开设备了」
-  const sec57 = prd.slice(prd.indexOf("### 5.7"), prd.indexOf("## 6."));
+  // 2026-11-02 迁移：§5.7 正文已迁 F-07 子文档（断言段落映射表 ：1343 行）
+  const f07 = rdFeature("F-07-数据持久化.md");
+  const sec57 = specSlice(f07, "### 5.7");
+  assert(sec57.length > 0, "F-07 子文档里找不到 §5.7 规格正文（迁移后锚点失效？）");
   assert(sec57.indexOf("不要发到聊天里") >= 0,
          "§5.7 导出方案必须写明「复制后请存到备忘录或收藏，不要发到聊天里」");
 });
 
 check("§14.4 ③ 两步写盘顺序必须给出小程序端的可执行手段", () => {
-  const prd = fs.readFileSync(path.join(__dirname, "..", "docs", "PRD.md"), "utf8");
+  const prd = fs.readFileSync(path.join(__dirname, "..", "docs", "requirements", "expiry", "prd.md"), "utf8");
   const sec144 = prd.slice(prd.indexOf("### 14.4"), prd.indexOf("### 14.5"));
   const i3 = sec144.indexOf("③ 两步写盘顺序");
   assert(i3 >= 0, "§14.4 找不到「③ 两步写盘顺序」");
@@ -1373,7 +1404,7 @@ check("§14.4 ③ 两步写盘顺序必须给出小程序端的可执行手段",
 });
 
 check("DoD 51 的子项编号必须连续（①②③④⑤⑥⑦），不得错位", () => {
-  const prd = fs.readFileSync(path.join(__dirname, "..", "docs", "PRD.md"), "utf8");
+  const prd = fs.readFileSync(path.join(__dirname, "..", "docs", "requirements", "expiry", "prd.md"), "utf8");
   const s = prd.indexOf("51. **对外承诺句与实现一致**");
   const e = prd.indexOf("52. **隐私链路可实现且因果不写反");
   assert(s >= 0 && e > s, "未找到 DoD 51 的区间");
@@ -1412,7 +1443,7 @@ check("PRD 不得出现「重复段落」（补丁重复应用的活实例）—
   //   **一路活到 r12 才被评审发现** —— 一轮复评只能发现一次。
   // → 现在把它**固化进三闸**：落地后当场红，不等下一轮。
   // ⚠️ 阈值取 **4 行**：2 行的跨章节重复是合法的（如 §5.6 与 DoD 55 各解释一次「第 ② 种空态」）。
-  const prd = fs.readFileSync(path.join(__dirname, "..", "docs", "PRD.md"), "utf8");
+  const prd = fs.readFileSync(path.join(__dirname, "..", "docs", "requirements", "expiry", "prd.md"), "utf8");
   const lines = prd.split("\n");
   const W = 4;
   const seen = new Map();
@@ -1431,7 +1462,7 @@ check("PRD 不得出现「重复段落」（补丁重复应用的活实例）—
 });
 
 check("DoD 60 必须点名 `analytics_toggle`，§5.5 不得留旧口径，§12 必须写上报时机与 force 边界", () => {
-  const prd = fs.readFileSync(path.join(__dirname, "..", "docs", "PRD.md"), "utf8");
+  const prd = fs.readFileSync(path.join(__dirname, "..", "docs", "requirements", "expiry", "prd.md"), "utf8");
   // ① DoD 60 段内必须点名 `analytics_toggle`（技术官第十二轮 🟠-3）
   const s60 = prd.indexOf("60. **");
   const e60 = prd.indexOf("61. **");
@@ -1440,7 +1471,8 @@ check("DoD 60 必须点名 `analytics_toggle`，§5.5 不得留旧口径，§12 
   assert(d60.indexOf("analytics_toggle") >= 0,
          "DoD 60 ④ 必须点名 `analytics_toggle`（最敏感的那条：开关实际回滚了、用户并没有关掉）");
   // ② §5.5 不得留旧口径「先上报、后置位」（技术官第十二轮 🟠-2）
-  const sec55 = prd.slice(prd.indexOf("### 5.5"), prd.indexOf("### 5.6"));
+  // 2026-11-02 迁移：§5.5 正文已迁 F-05 子文档（断言段落映射表 ：1442 行）
+  const sec55 = specSlice(rdFeature("F-05-设置.md"), "### 5.5");
   assert(sec55.indexOf("先上报、后置位") < 0,
          "§5.5 仍写旧口径「先上报、后置位」—— 与 DoD 57 的「先落盘成功、再强制上报」直接矛盾");
   assert(sec55.indexOf("先落盘成功、再强制上报") >= 0,
@@ -1461,7 +1493,7 @@ check("DoD 55 正文不得出现「你删掉 N 件物品了」（注释与实现
   //   DoD 55 正文要求「你删掉 N 件物品了」，而同一条的下一段注释、§1.7、§5.1 空态表、**原型实现**
   //   全都要求**不带 N**（用户之声第十轮 🟠B：「我什么时候删了 23 件」→ 怀疑数据错乱）。
   //   按「验收标准正文」实现的人会把 N 加回去 → 复活那个缺陷；且此前**零守卫**（改正文反而全绿）。
-  const prd = fs.readFileSync(path.join(__dirname, "..", "docs", "PRD.md"), "utf8");
+  const prd = fs.readFileSync(path.join(__dirname, "..", "docs", "requirements", "expiry", "prd.md"), "utf8");
   const s55 = prd.indexOf("55. **");
   const e55 = prd.indexOf("56. **");
   assert(s55 >= 0 && e55 > s55, "未找到 DoD 55 的区间");
@@ -1473,7 +1505,7 @@ check("DoD 55 正文不得出现「你删掉 N 件物品了」（注释与实现
 });
 
 check("空态② 的「删掉的物品无法恢复」必须在引导句之后，且三处规格文案表都登记了这一句", () => {
-  const prd = fs.readFileSync(path.join(__dirname, "..", "docs", "PRD.md"), "utf8");
+  const prd = fs.readFileSync(path.join(__dirname, "..", "docs", "requirements", "expiry", "prd.md"), "utf8");
   const proto = fs.readFileSync(path.join(__dirname, "..", "prototype", "index.html"), "utf8");
   // ① 实现层：引导句在前，「无法恢复」降级为第二行（视线先落在引导上）
   // ⚠️ **不能取第一个 `<p class="t2">`** —— 那是「还没有物品」那个空态（第三种），
@@ -1490,7 +1522,8 @@ check("空态② 的「删掉的物品无法恢复」必须在引导句之后，
   // ② 规格层：§1.7 / §5.1 空态表 / DoD 55 三处都要登记这一句
   const sec17 = prd.slice(prd.indexOf("### 1.7"), prd.indexOf("## 2."));
   assert(sec17.indexOf("删掉的物品无法恢复") >= 0, "§1.7 必须写明空态② 下一行是「删掉的物品无法恢复」");
-  const sec51 = prd.slice(prd.indexOf("### 5.1"), prd.indexOf("### 5.2"));
+  // 2026-11-02 迁移：§5.1 空态表已迁 F-01 子文档（断言段落映射表 ：1484 行）
+  const sec51 = specSlice(rdFeature("F-01-首页.md"), "### 5.1");
   assert(sec51.indexOf("删掉的物品无法恢复") >= 0, "§5.1 空态表必须登记「删掉的物品无法恢复」");
 });
 
@@ -1933,7 +1966,7 @@ check("连续录入的保质期建议按分类取，跨分类不给错建议【D
 });
 
 check("北极星 = D+7 活跃率：分母 / 记 0 / 样本门槛 / 降级路径都写死【DoD 50】", () => {
-  const prd = fs.readFileSync(path.join(__dirname, "..", "docs", "PRD.md"), "utf8");
+  const prd = fs.readFileSync(path.join(__dirname, "..", "docs", "requirements", "expiry", "prd.md"), "utf8");
   assert(prd.indexOf("D+7 活跃率") >= 0, "北极星应改为 D+7 活跃率");
   assert(prd.indexOf("台账厚度中位数 ≥ 3 件") < 0,
          "北极星不得再用「台账厚度中位数 ≥ 3 件」—— 存量度量频次，且用户越成功台账越薄，指标与目标反向");
@@ -1978,7 +2011,7 @@ check("北极星 = D+7 活跃率：分母 / 记 0 / 样本门槛 / 降级路径�
 });
 
 check("对外承诺句与实现一致：§1.3 两句承诺已范围划准 + 设置页隐私如实声明【DoD 51】", () => {
-  const prd = fs.readFileSync(path.join(__dirname, "..", "docs", "PRD.md"), "utf8");
+  const prd = fs.readFileSync(path.join(__dirname, "..", "docs", "requirements", "expiry", "prd.md"), "utf8");
   const src = fs.readFileSync(path.join(__dirname, "..", "prototype", "index.html"), "utf8");
   // ⚠️ **切片必须带锚点守卫** —— 只写 prd.indexOf(a) 时，末尾锚点缺失 → indexOf 返回 -1
   //   → slice(a, -1) 静默扩成「到全文末尾」→ 「只扫 §1.3」变成「扫全文」→ 断言误伤。
@@ -2062,13 +2095,15 @@ check("对外承诺句与实现一致：§1.3 两句承诺已范围划准 + 设�
   assert(openHtml.indexOf("以上统计全部不再上报") >= 0, "「怎么关」必须写明关闭后统计不再上报");
   // ③' 出网是三类：§1.3 / §5.7 / §11 / §14.1 / §14.3 五处必须**各自**写明
   //    （只写「交互计数」的地方会让实现者漏掉 item_count —— 用户之声 🟠）
-  for (const [a, b, name] of [
-    ["### 1.3 核心价值", "### 1.4 一句话介绍", "§1.3"],
-    ["### 5.7 F7", "## 6. 核心业务规则", "§5.7"],
-    ["## 11. 非功能需求", "## 12. 埋点与数据指标", "§11"],
-    ["### 14.1 为什么不需要后端与登录", "### 14.2 唯一需要决策的点：提醒推送", "§14.1"],
-    ["### 14.3 隐私与合规结论", "### 14.4 从本原型迁移到小程序的硬约束清单", "§14.3"]]){
-    const s = sect(a, b);
+  //    2026-11-02 迁移：§5.7 正文已迁 F-07 子文档（断言段落映射表 ：1944 区段），
+  //    该行改从 F-07 规格正文区间取，其余四处仍取自 expiry/prd.md。
+  for (const [a, b, name, fDoc] of [
+    ["### 1.3 核心价值", "### 1.4 一句话介绍", "§1.3", null],
+    ["### 5.7 F7", "## 6. 核心业务规则", "§5.7", "F-07-数据持久化.md"],
+    ["## 11. 非功能需求", "## 12. 埋点与数据指标", "§11", null],
+    ["### 14.1 为什么不需要后端与登录", "### 14.2 唯一需要决策的点：提醒推送", "§14.1", null],
+    ["### 14.3 隐私与合规结论", "### 14.4 从本原型迁移到小程序的硬约束清单", "§14.3", null]]){
+    const s = fDoc ? specSlice(rdFeature(fDoc), a) : sect(a, b);
     // r24 起用户可见面统一为「物品件数」（DoD 95 术语守卫）；PRD 内部行文仍可用「台账件数」→ 两词任一即可
     assert(/(台账|物品)(当前)?件数/.test(s), name + " 必须写明「台账件数 / 物品件数」这一类出网（只写交互计数会漏掉 item_count）");
   }
@@ -2495,7 +2530,7 @@ check("详情页环形进度：剩余 ≥ 365 天 → 满环绿；已过期 → 
   g.DB.items = [{ id:"r1", name:"长保质期", cat:"c_food", prod:g.toISO(g.addDays(g.today(), -10)), shelfVal:1000, shelfUnit:"d",
                   openDate:"", openVal:"", openUnit:"m", note:"", createdAt:Date.now() }];
   g.UI.detailId = "r1"; g.renderDetail("r1");
-  assert(visibleHTML().indexOf("#2E6B4E") >= 0, "长保质期物品应为绿色环（满环）");
+  assert(visibleHTML().indexOf("#436d54") >= 0, "长保质期物品应为绿色环（满环）");
   // ⚠️ 此前只查三个颜色字符串 —— 弧长完全没验（pct 取反 / dashoffset 恒 0 两条变异都存活）。
   // 现在从 SVG 解析 stroke-dasharray / stroke-dashoffset，实算弧长比。
   const ring = (html) => {
@@ -2507,7 +2542,7 @@ check("详情页环形进度：剩余 ≥ 365 天 → 满环绿；已过期 → 
   assert(Math.abs(r1.off) < 0.01, "剩余 ≥ 365 天应为满环（dashoffset = 0），实际 " + r1.off);
   g.DB.items[0].prod = g.toISO(g.addDays(g.today(), -1010));
   g.UI.detailId = "r1"; g.renderDetail("r1");
-  assert(visibleHTML().indexOf("#C0392B") >= 0, "已过期物品应为红色环（0% 空环）");
+  assert(visibleHTML().indexOf("#a5463d") >= 0, "已过期物品应为红色环（0% 空环）");
   assert(visibleHTML().indexOf("已过期") >= 0, "中心/胶囊应标明已过期");
   const r2 = ring(visibleHTML());
   assert(r2, "已过期物品也应渲染出环形进度");
@@ -2552,7 +2587,7 @@ check("备注字段收口：界面无备注输入框，落盘仍保留 note 键�
 console.log("\n【第十批：隐私链路 · 北极星第三类设备 · 首屏文案 · 空态分叉 · 工具选型 · 开关例外】");
 
 check("隐私链路四环节写全 + 因果不写反 + 基础库门槛【DoD 52】", () => {
-  const prd = fs.readFileSync(path.join(__dirname, "..", "docs", "PRD.md"), "utf8");
+  const prd = fs.readFileSync(path.join(__dirname, "..", "docs", "requirements", "expiry", "prd.md"), "utf8");
   const sec143 = prd.slice(prd.indexOf("### 14.3"), prd.indexOf("### 14.4"));
   assert(sec143.length > 0, "未找到 §14.3 区间");
   // ① 在 App.onLaunch 里一次性注册
@@ -2604,7 +2639,7 @@ check("隐私链路四环节写全 + 因果不写反 + 基础库门槛【DoD 52�
 });
 
 check("北极星分母排除「关闭埋点的设备」【DoD 53】", () => {
-  const prd = fs.readFileSync(path.join(__dirname, "..", "docs", "PRD.md"), "utf8");
+  const prd = fs.readFileSync(path.join(__dirname, "..", "docs", "requirements", "expiry", "prd.md"), "utf8");
   // ⚠️ 切片必须**带锚点守卫**（与 DoD 51 的 sect() 同一套）—— 裸 indexOf 在锚点缺失时
   //   会让 slice(a, -1) 静默扩成「到全文末尾」（测试官第十轮 🟡Y1）。
   const sect = (a, b) => {
@@ -2668,7 +2703,7 @@ check("北极星分母排除「关闭埋点的设备」【DoD 53】", () => {
 });
 
 check("对外承诺句与实现一致：§1.2 与 §2 不得承诺后台推送【DoD 51】", () => {
-  const prd = fs.readFileSync(path.join(__dirname, "..", "docs", "PRD.md"), "utf8");
+  const prd = fs.readFileSync(path.join(__dirname, "..", "docs", "requirements", "expiry", "prd.md"), "utf8");
   const sec12 = prd.slice(prd.indexOf("### 1.2"), prd.indexOf("### 1.3"));
   const sec2  = prd.slice(prd.indexOf("### 2.1"), prd.indexOf("### 2.3"));
   // ⚠️ **v1.0 无后台推送**（§5.6 / §14.2）→「主动提醒」「收到通知」都是**假承诺**。
@@ -2699,8 +2734,9 @@ check("对外承诺句与实现一致：§1.2 与 §2 不得承诺后台推送�
 });
 
 check("对外文案不承诺秒数：扫区间 + 模式匹配，换数字不能绕过【DoD 54】", () => {
-  const prd = fs.readFileSync(path.join(__dirname, "..", "docs", "PRD.md"), "utf8");
-  const sec516 = prd.slice(prd.indexOf("### 5.1"), prd.indexOf("### 5.2"));
+  const prd = fs.readFileSync(path.join(__dirname, "..", "docs", "requirements", "expiry", "prd.md"), "utf8");
+  // 2026-11-02 迁移：§5.1 正文已迁 F-01 子文档（断言段落映射表 ：2710 行）
+  const sec516 = specSlice(rdFeature("F-01-首页.md"), "### 5.1");
   assert(sec516.indexOf("首屏文案不要承诺") >= 0, "§5.1 必须写明首屏文案不得承诺秒数");
   const src = fs.readFileSync(path.join(__dirname, "..", "prototype", "index.html"), "utf8");
   assert(src.indexOf("记下家里东西的到期日") >= 0, "原型首屏应写「记下家里东西的到期日」");
@@ -2737,7 +2773,7 @@ check("对外文案不承诺秒数：扫区间 + 模式匹配，换数字不能�
 });
 
 check("规格空洞与视觉修正：invalid 数字 / §6.4 可达性 / §1.5 互斥 / 折叠态摘要 / 告知行权重【DoD 24】【DoD 54】【DoD 59】", () => {
-  const prd = fs.readFileSync(path.join(__dirname, "..", "docs", "PRD.md"), "utf8");
+  const prd = fs.readFileSync(path.join(__dirname, "..", "docs", "requirements", "expiry", "prd.md"), "utf8");
   const src = fs.readFileSync(path.join(__dirname, "..", "prototype", "index.html"), "utf8");
   // --- A. invalid 的判据必须有数字 ---
   const sec62 = prd.slice(prd.indexOf("### 6.2"), prd.indexOf("### 6.3"));
@@ -2818,7 +2854,7 @@ check("规格空洞与视觉修正：invalid 数字 / §6.4 可达性 / §1.5 �
 });
 
 check("§14.4 迁移清单必须写全**实测**的全部 save() 调用点 + commit() 封装层【DoD 60】【DoD 63】", () => {
-  const prd = fs.readFileSync(path.join(__dirname, "..", "docs", "PRD.md"), "utf8");
+  const prd = fs.readFileSync(path.join(__dirname, "..", "docs", "requirements", "expiry", "prd.md"), "utf8");
   const sec144 = prd.slice(prd.indexOf("### 14.4"), prd.indexOf("### 14.5"));
   assert(sec144.length > 0, "PRD 必须有 §14.4 段（迁移硬约束清单）");
   // ⚠️ **数字必须从原型源码实测得出**，不得写死在断言里（架构师第十二轮 🟠3）：
@@ -2858,7 +2894,7 @@ check("§14.4 迁移清单必须写全**实测**的全部 save() 调用点 + com
 
 check("清空必须删除损坏副本 + device_id 必须稳定【DoD 63】【DoD 64】", () => {
   const LS = "shelf-life-manager-v1";
-  const prd = fs.readFileSync(path.join(__dirname, "..", "docs", "PRD.md"), "utf8");
+  const prd = fs.readFileSync(path.join(__dirname, "..", "docs", "requirements", "expiry", "prd.md"), "utf8");
   // --- DoD 63：清空必须删 `_corrupted` 副本，且顺序不得反 ---
   const sec13dod = prd.slice(prd.indexOf("## 13."), prd.indexOf("## 14."));
   const d63 = (sec13dod.match(/^63\.[\s\S]*?(?=^64\.)/m) || [""])[0];
@@ -2866,7 +2902,8 @@ check("清空必须删除损坏副本 + device_id 必须稳定【DoD 63】【DoD
   assert(d63.indexOf("_corrupted") >= 0, "DoD 63 必须点名 `_corrupted` 副本");
   assert(d63.indexOf("落盘成功后") >= 0, "DoD 63 必须写明「落盘成功后」才删副本（顺序不得反）");
   // 规格侧：§5.7「清空」与 §6.5「损坏」两处都要写
-  const sec57 = prd.slice(prd.indexOf("### 5.7"), prd.indexOf("## 6."));
+  // 2026-11-02 迁移：§5.7 正文已迁 F-07 子文档（断言段落映射表 ：2869 行）；§6.5 仍留 expiry/prd.md
+  const sec57 = specSlice(rdFeature("F-07-数据持久化.md"), "### 5.7");
   const sec65 = prd.slice(prd.indexOf("### 6.5"), prd.indexOf("## 7."));
   assert(sec57.indexOf("_corrupted") >= 0, "§5.7「清空」必须写明「同时删除 `_corrupted` 副本」");
   assert(sec65.indexOf("_corrupted") >= 0, "§6.5 损坏行必须写明 `_corrupted` 副本的保留期");
@@ -2928,7 +2965,7 @@ check("清空必须删除损坏副本 + device_id 必须稳定【DoD 63】【DoD
 
 check("本地数据可恢复性必须如实告知：导出不等于备份 / 清除缓存不清数据 / 删除无法找回【DoD 61】", () => {
   const src = fs.readFileSync(path.join(__dirname, "..", "prototype", "index.html"), "utf8");
-  const prd = fs.readFileSync(path.join(__dirname, "..", "docs", "PRD.md"), "utf8");
+  const prd = fs.readFileSync(path.join(__dirname, "..", "docs", "requirements", "expiry", "prd.md"), "utf8");
   // ① 导出必须如实说明「只能导出、暂不支持导回」（用户之声第十轮 🟠F）
   //    ⚠️ v1.0 没有导入入口 → 「导出」是用户安全感的主要来源，必须说清它的边界。
   assert(src.indexOf("暂不支持导回") >= 0, "导出设置行必须写明「暂不支持导回本应用」");
@@ -2951,7 +2988,8 @@ check("本地数据可恢复性必须如实告知：导出不等于备份 / 清�
   //    ⚠️ 原写法是**整份 PRD 的全文 indexOf**，而 DoD 61 自己的正文就写着「暂不支持导回」
   //    → **被检查对象自己满足了检查** → 「§5.5 规格表落后原型」「§16.1 风险表自欺欺人」两处无人发现。
   //    → 改成：切 §5.5 段与 §16.1 段**各自**判（DoD 61 正文在 §13，天然不参与判据）。
-  const sec55  = prd.slice(prd.indexOf("### 5.5"), prd.indexOf("### 5.6"));
+  // 2026-11-02 迁移：§5.5 正文已迁 F-05 子文档（断言段落映射表 ：2939 行）
+  const sec55  = specSlice(rdFeature("F-05-设置.md"), "### 5.5");
   const sec161 = prd.slice(prd.indexOf("### 16.1"), prd.indexOf("### 16.2"));
   assert(sec55.length > 0, "PRD 必须有 §5.5 段（设置页规格表）");
   assert(sec161.length > 0, "PRD 必须有 §16.1 段（风险表）");
@@ -2981,8 +3019,9 @@ check("本地数据可恢复性必须如实告知：导出不等于备份 / 清�
 });
 
 check("空态分叉为三种：处理过 / 曾有过但删光 / 从未有过【DoD 55】", () => {
-  const prd = fs.readFileSync(path.join(__dirname, "..", "docs", "PRD.md"), "utf8");
-  const sec516 = prd.slice(prd.indexOf("### 5.1"), prd.indexOf("### 5.2"));
+  const prd = fs.readFileSync(path.join(__dirname, "..", "docs", "requirements", "expiry", "prd.md"), "utf8");
+  // 2026-11-02 迁移：§5.1 正文已迁 F-01 子文档（断言段落映射表 ：2992 行）
+  const sec516 = specSlice(rdFeature("F-01-首页.md"), "### 5.1");
   assert(sec516.indexOf("空态必须分叉为三种") >= 0, "§5.1 必须写明空态分叉为三种");
   assert(sec516.indexOf("你已经处理掉 N 件物品了") >= 0, "§5.1 必须写明第一种空态文案");
   assert(sec516.indexOf("你删掉物品了") >= 0, "§5.1 必须写明第二种空态文案");
@@ -3127,7 +3166,7 @@ check("analytics_toggle 不得带台账件数：否则「关闭后不再上报�
 });
 
 check("验收工具选型与 npm 三步前置【DoD 56】", () => {
-  const prd = fs.readFileSync(path.join(__dirname, "..", "docs", "PRD.md"), "utf8");
+  const prd = fs.readFileSync(path.join(__dirname, "..", "docs", "requirements", "expiry", "prd.md"), "utf8");
   const sec145 = prd.slice(prd.indexOf("### 14.5"), prd.indexOf("## 15."));
   assert(sec145.length > 0, "未找到 §14.5 区间");
   assert(sec145.indexOf("jest") >= 0, "§14.5 必须写明 L1 用 jest");
@@ -3148,7 +3187,7 @@ check("验收工具选型与 npm 三步前置【DoD 56】", () => {
 });
 
 check("【例外条款】analytics_toggle 的两处表述必须是同一组口径要素【DoD 57】", () => {
-  const prd = fs.readFileSync(path.join(__dirname, "..", "docs", "PRD.md"), "utf8");
+  const prd = fs.readFileSync(path.join(__dirname, "..", "docs", "requirements", "expiry", "prd.md"), "utf8");
   const sec12 = prd.slice(prd.indexOf("## 12."), prd.indexOf("## 13."));
   // ⚠️ **必须定位到「两处」并逐项比对**（测试官第十一轮 🔴2）：
   //   原写法 `assert(/analytics_toggle[^\n]*不受/.test(sec12))` 只验「**至少存在一处**」
@@ -3271,7 +3310,7 @@ check("埋点必须携带真实 device_id，且开关旁路不得改动用户状
 });
 
 check("§7.3 lastShelfByCat 结构写全：来源可见三要素【DoD 49】", () => {
-  const prd = fs.readFileSync(path.join(__dirname, "..", "docs", "PRD.md"), "utf8");
+  const prd = fs.readFileSync(path.join(__dirname, "..", "docs", "requirements", "expiry", "prd.md"), "utf8");
   const sec73 = prd.slice(prd.indexOf("### 7.3"), prd.indexOf("### 7.4"));
   assert(sec73.length > 0, "未找到 §7.3 区间");
   // ⚠️ 只写 {v, u} 就是「只给一个数字」—— 用户无从判断该不该采用，等于变相给默认值
@@ -3343,7 +3382,7 @@ check("描边色 ≥3:1 + 焦点可见 + PRD 无废弃类名【DoD 59】", () =>
   // ⚠️ **必须逐个底色验**（交互师第十轮 🟡-3）：原断言只验白底，
   //   而 `#7D9B8B` 在 `.row.active` 的底色 `#FAFCFB` 上只有 2.94:1 → 漏检。
   //   → 现在受管色值在**两种底色**上都必须 ≥3:1。
-  const prd = fs.readFileSync(path.join(__dirname, "..", "docs", "PRD.md"), "utf8");
+  const prd = fs.readFileSync(path.join(__dirname, "..", "docs", "requirements", "expiry", "prd.md"), "utf8");
   const src = fs.readFileSync(path.join(__dirname, "..", "prototype", "index.html"), "utf8");
   // ① 描边色**实算**（WCAG 1.4.11 非文本对比度 ≥3:1，白底）—— 不用「这个色看着还行」判断
   const lum = (h) => {
@@ -3387,8 +3426,8 @@ check("描边色 ≥3:1 + 焦点可见 + PRD 无废弃类名【DoD 59】", () =>
   }
   assert(missing.length === 0, "这些描边声明没找到（原型 CSS 改了？）：" + missing.join(" / "));
   assert(bad.length === 0, "这些描边色在其出现的底色上低于 3:1（作为控件识别线索的边界，WCAG 1.4.11）：" + bad.join(" / "));
-  // ⚠️ 受管色值清单必须与 PRD §13 DoD 59① 一致（压深后是 #789686，不再是 #7D9B8B）
-  assert(prd.indexOf("#789686") >= 0, "DoD 59① 必须写明压深后的受管色值 #789686");
+  // ⚠️ 受管色值清单必须与 PRD §13 DoD 59① 一致（r65 换色后是 #917d6d，不再是 #789686）
+  assert(prd.indexOf("#917d6d") >= 0, "DoD 59① 必须写明压深后的受管色值 #917d6d");
   assert(prd.indexOf("所有出现底色上均 ≥3:1") >= 0, "DoD 59① 必须写明「所有出现底色上均 ≥3:1」（不只白底）");
   // ② 焦点必须可见：不得只写 outline:none 而没有 :focus 补偿
   assert(/\.row \.val input:focus\{[^}]*outline\s*:/.test(src), "主表单必须有 :focus 可见焦点环（声明 outline:）");
@@ -3539,29 +3578,36 @@ check("defaultTool 是设备状态：不进导出、不进任何埋点事件【D
 });
 
 /* ==================== 语音录入 + 主色/同名（PRD §5.2 F2.7 / §16.2 #13 #16 / DoD 71–78）==================== */
-const PRD_R16 = fs.readFileSync(path.join(__dirname, "..", "docs", "PRD.md"), "utf8");
+const PRD_R16 = fs.readFileSync(path.join(__dirname, "..", "docs", "requirements", "expiry", "prd.md"), "utf8");
 // ⚠️ 边界用 `"<script"`（不带 `>`）—— r20 起原型有两个 script：
 //    `<script src="core.js">` 与内联 `<script>`。用 `"<script>"` 会切在内联脚本前，
 //    把 `<script src="core.js"></script>` 一起卷进「CSS 区间」→ 切片含义漂移。
 const CSS_R16 = html.slice(0, html.indexOf("<script"));
 
-check("主色与状态色是已决值：令牌 = 压暗后取值，§16.2 #13 已标已决【DoD 71】", () => {
-  // ① 原型令牌必须是**压暗后**的值
-  assert(/--primary:\s*#3F8265/.test(CSS_R16), "原型 --primary 必须是 #3F8265（压暗后的已决值）");
+check("主色与状态色是已决值：令牌 = 暖纸调性梅子紫（§16.2 #13 已标已决）【DoD 71】", () => {
+  // ① 原型令牌必须是**已决的暖纸调性值**（§16.2 #13 · r65 修订）
+  assert(/--primary:\s*#4d3045/.test(CSS_R16), "原型 --primary 必须是 #4d3045（暖纸调性梅子紫 · §16.2 #13 已决值）");
   assert(!/#4F9A76/i.test(CSS_R16), "原型里不得再出现参考图原色 #4F9A76（白字对比度会静默降到 3.38:1）");
-  assert(/--ok:\s*#2E6B4E/.test(CSS_R16), "--ok 必须是 #2E6B4E");
-  assert(/--warn:\s*#96601C/.test(CSS_R16), "--warn 必须是 #96601C");
-  assert(/--danger:\s*#C0392B/.test(CSS_R16), "--danger 必须是 #C0392B");
-  // ② 分类标签必须是中性灰绿（绿底绿字会让「分类」和「时间充足」抢同一个颜色通道）
-  assert(/--label-bg:\s*#EFF3F0/.test(CSS_R16) && /--label-fg:\s*#4E5F57/.test(CSS_R16),
-         "分类标签必须是中性灰绿 #EFF3F0 / #4E5F57");
+  assert(!/--primary:\s*#3F8265/i.test(CSS_R16), "原型 --primary 不得回退成旧绿调 #3F8265（§16.2 #13 已按暖纸调性重写）");
+  assert(/--ok:\s*#436d54/.test(CSS_R16), "--ok 必须是 #436d54");
+  assert(/--warn:\s*#7e5e34/.test(CSS_R16), "--warn 必须是 #7e5e34");
+  assert(/--danger:\s*#a5463d/.test(CSS_R16), "--danger 必须是 #a5463d");
+  // ② 分类标签必须是中性底（绿底绿字会让「分类」和「时间充足」抢同一个颜色通道）
+  assert(/--label-bg:\s*#efe9e0/.test(CSS_R16) && /--label-fg:\s*#6b6157/.test(CSS_R16),
+         "分类标签必须是中性底 #efe9e0 / 中性字 #6b6157");
   // ③ PRD 侧：令牌写死 + §16.2 #13 标为已决
   const t81 = PRD_R16.slice(PRD_R16.indexOf("### 8.1"), PRD_R16.indexOf("### 8.2"));
-  assert(/`#3F8265`/.test(t81), "PRD §8.1 必须写明主色 #3F8265");
+  assert(/`#4d3045`/.test(t81), "PRD §8.1 必须写明主色 #4d3045");
   const sec162 = PRD_R16.slice(PRD_R16.indexOf("### 16.2"));
   const l13 = (sec162.match(/^13\..*$/m) || [""])[0];
   assert(/已决/.test(l13), "§16.2 #13 必须标记为已决：" + l13.slice(0, 40));
-  assert(/3F8265/.test(l13), "§16.2 #13 的裁决必须写明保留 #3F8265");
+  assert(/4d3045/.test(l13), "§16.2 #13 的裁决必须写明主色 #4d3045");
+  // ④ 身份色 12 个一个不许改（硬约束）—— 主色换色**不得**连带动到身份色
+  for (const t of ["--accent-1:#3F8265", "--accent-5:#955D98",
+                   "--accent-bg-1:#E8F2EC", "--accent-bg-5:#EFEBEF",
+                   "--accent-planned:#C6D2CB", "--accent-planned-bg:#F1F5F2"]){
+    assert(CSS_R16.indexOf(t) >= 0, "身份色令牌不得被换色波及：" + t);
+  }
 });
 
 check("同名物品各录一条：允许同名共存、id 唯一、删一条不影响另一条【DoD 72】", () => {
@@ -4088,7 +4134,7 @@ check("首页列表排序：状态分组（已到期→即将到期→时间充�
  *   ④ §14.4 的 22 处拆解段里有一段被重复粘贴，且「其余 18 处」没跟上 22
  */
 check("PRD 写死的实现数字必须与原型实测一致（规格↔实现防漂移）", () => {
-  const prd = fs.readFileSync(path.join(__dirname, "..", "docs", "PRD.md"), "utf8");
+  const prd = fs.readFileSync(path.join(__dirname, "..", "docs", "requirements", "expiry", "prd.md"), "utf8");
 
   // ---------- ① save(DB) 调用点数（PRD §14.4 ↔ 原型实测）----------
   const mSave = prd.match(/原型 `save\(DB\)` 共 \*\*(\d+)\*\* 个调用点/);
@@ -4192,7 +4238,7 @@ const MIGRATION_ROWS = [
   { col1: "`<input type=\"number\" min max step>`（2 处：保质期 / 开封后期限）", src: "min=\"1\" max=\"9999\"" },
   { col1: "`input` 的字体（原型 `font-family:inherit` + `.num` 的 `tabular-nums` 等宽数字）", src: "font-variant-numeric" },
   { col1: "`e.target.closest(\"[data-act]\")`", src: "closest(\"[data-act]\")" },
-  { col1: "`escapeHTML`（18 处调用）", src: "escapeHTML" },
+  { col1: "`escapeHTML`（24 处调用）", src: "escapeHTML" },
   { col1: "自绘 toast（可叠加、可长文案）", src: "function toast" },
   { col1: "`.switch::after` 撑扩展热区", src: ".switch::after" },
   { col1: "`.stage` / `.phone` / `fitPhone()` / 时钟", src: "fitPhone()" },
@@ -4226,7 +4272,7 @@ const MIGRATION_MECHANISMS = [
 ];
 
 check("迁移清单覆盖度：§14.4 每一行都能在原型里找到出处，且原型用到的每种 H5 机制都有迁移做法【DoD 87】", () => {
-  const prd = fs.readFileSync(path.join(__dirname, "..", "docs", "PRD.md"), "utf8");
+  const prd = fs.readFileSync(path.join(__dirname, "..", "docs", "requirements", "expiry", "prd.md"), "utf8");
   const prdLines = prd.split("\n");
   const hi = prdLines.findIndex(l => l.startsWith("| 原型用法 | 小程序里的事实 | 迁移做法 |"));
   assert(hi >= 0, "PRD §14.4 必须保留「原型用法 / 小程序里的事实 / 迁移做法」三列表头");
@@ -4285,7 +4331,7 @@ check("迁移清单覆盖度：§14.4 每一行都能在原型里找到出处，
 });
 
 check("迁移清单里关于小程序端的事实陈述必须与官方文档口径一致【DoD 87】", () => {
-  const prd = fs.readFileSync(path.join(__dirname, "..", "docs", "PRD.md"), "utf8");
+  const prd = fs.readFileSync(path.join(__dirname, "..", "docs", "requirements", "expiry", "prd.md"), "utf8");
   const sec = prd.slice(prd.indexOf("### 14.4 "), prd.indexOf("### 14.5 "));
   assert(sec.length > 500, "未能定位 PRD §14.4 章节（官方口径断言失效）");
   const FACTS = [
@@ -4311,7 +4357,7 @@ check("迁移清单里关于小程序端的事实陈述必须与官方文档口�
  * 开发者工具不红、真机不炸，实施者照着做只会「行为与预期不符」，直到用户投诉才发现。
  * 而 §14.4 是实施者**唯一能看的对照表** → 这些事实必须逐条核实，并留底。
  *
- * → 本断言把 `docs/官方口径台账.md`（核实底账）与 PRD §14.4 **双向对账**：
+ * → 本断言把 `docs/requirements/expiry/platform-risks.md`（核实底账，2026-11-02 由根目录的官方口径台账迁入）与 PRD §14.4 **双向对账**：
  *   ① 台账 → §14.4：每条台账都要在 §14.4 有落点（表格行 / 正文特征串），
  *      且它的**关键值必须逐字出现在**该落点处；
  *   ② **数字不得漂移**：关键值里的数字若在 §14.4 被改成别的值 → 判红
@@ -4325,7 +4371,7 @@ check("迁移清单里关于小程序端的事实陈述必须与官方文档口�
  * ⚠️ **为什么关键值要绑到「落点那一行」而不是整章**：整章扫会漏
  *    （「最多 7 个汉字」在别处出现一次，PRD 改坏了也照样通过 = 假绿）。
  */
-const LEDGER_PATH = path.join(__dirname, "..", "docs", "官方口径台账.md");
+const LEDGER_PATH = path.join(__dirname, "..", "docs", "requirements", "expiry", "platform-risks.md");
 let LEDGER_SRC = "";
 try { LEDGER_SRC = fs.readFileSync(LEDGER_PATH, "utf8"); } catch (e) { LEDGER_SRC = ""; }
 
@@ -4354,11 +4400,11 @@ function parseOfficialLedger(text){
 }
 
 check("官方口径台账与 §14.4 必须双向一致（台账有落点、PRD 引用有出处、关键值不漂移）【DoD 89】", () => {
-  const prd = fs.readFileSync(path.join(__dirname, "..", "docs", "PRD.md"), "utf8");
+  const prd = fs.readFileSync(path.join(__dirname, "..", "docs", "requirements", "expiry", "prd.md"), "utf8");
   const sec = prd.slice(prd.indexOf("### 14.4 "), prd.indexOf("### 14.5 "));
   assert(sec.length > 500, "未能定位 PRD §14.4 章节（台账对账断言失效）");
   assert(LEDGER_SRC.length > 500,
-         "官方口径台账缺失或内容过短：docs/官方口径台账.md —— §14.4 的官方事实陈述必须留有核实底账（DoD 89）");
+         "官方口径台账缺失或内容过短：docs/requirements/expiry/platform-risks.md —— §14.4 的官方事实陈述必须留有核实底账（DoD 89）");
 
   const items = parseOfficialLedger(LEDGER_SRC);
   assert(items.length >= 15,
@@ -4494,7 +4540,7 @@ const PROXY_SRC = fs.readFileSync(PROXY_PATH, "utf8");
 const SELFTEST_SRC = fs.readFileSync(SELFTEST_PATH, "utf8");
 
 check("本地 ASR 代理必须守住密钥边界：只回环、不落盘、无密钥字面量、只转发不处理【DoD 90】", () => {
-  const prd = fs.readFileSync(path.join(__dirname, "..", "docs", "PRD.md"), "utf8");
+  const prd = fs.readFileSync(path.join(__dirname, "..", "docs", "requirements", "expiry", "prd.md"), "utf8");
   const sec146 = prd.slice(prd.indexOf("### 14.6 "), prd.indexOf("## 15. "));
   assert(sec146.length > 500, "未能定位 PRD §14.6 章节（代理边界断言失效）");
 
@@ -4669,7 +4715,7 @@ check("L1 模块正文不得出现 DOM / 平台 API / 定时器【DoD 88】", ()
 });
 
 check("§14.5.1 的 L1 成员清单必须与 core.js 的导出集合逐名一致【DoD 88】", () => {
-  const prd = fs.readFileSync(path.join(__dirname, "..", "docs", "PRD.md"), "utf8");
+  const prd = fs.readFileSync(path.join(__dirname, "..", "docs", "requirements", "expiry", "prd.md"), "utf8");
   const i0 = prd.indexOf("### 14.5.1"), i1 = prd.indexOf("### 14.6");
   assert(i0 >= 0 && i1 > i0, "PRD 里未找到 §14.5.1（L1 模块清单所在的小节）");
   const sec = prd.slice(i0, i1);
@@ -4736,7 +4782,7 @@ check("L1 与页面层的职责边界不得越界【DoD 88】", () => {
 console.log("\n【DoD → 断言 对账（防止「规则写了、验收没跟上」）】");
 
 /* =====================================================================================
- * 【DoD 91】交接文档 `docs/现状梳理.md` 的实测基线 ↔ 代码，以及 §16.2 逐条归属 ↔ PRD
+ * 【DoD 91】交接文档 `docs/requirements/handoff.md` 的实测基线 ↔ 代码，以及 §16.2 逐条归属 ↔ PRD
  *
  * ⚠️ 为什么要单独一条：交接文档是**实施者读的第一份文件**，而它的数字漂移**不报任何错**
  *   （没人会拿 `grep` 去核一份交接文档）。
@@ -4744,10 +4790,10 @@ console.log("\n【DoD → 断言 对账（防止「规则写了、验收没跟�
  *   **早已拍板的 #13 主色、#16 同名重复**仍列在「必须先拍板的两件事」里 ——
  *   那会把人引向**重开一个已经拍完的板**。
  * ===================================================================================== */
-check("交接文档 `docs/现状梳理.md` 的实测基线与代码一致、§16.2 逐条归属与 PRD 双向对齐【DoD 91】", () => {
+check("交接文档 `docs/requirements/handoff.md` 的实测基线与代码一致、§16.2 逐条归属与 PRD 双向对齐【DoD 91】", () => {
   const R = path.join(__dirname, "..");
-  const statusPath = path.join(R, "docs", "现状梳理.md");
-  assert(fs.existsSync(statusPath), "docs/现状梳理.md 不存在 —— 交接文档缺失（DoD 91 的被测对象没了）");
+  const statusPath = path.join(R, "docs", "requirements", "handoff.md");
+  assert(fs.existsSync(statusPath), "docs/requirements/handoff.md 不存在 —— 交接文档缺失（DoD 91 的被测对象没了）");
   const st = fs.readFileSync(statusPath, "utf8");
   const stLines = st.split("\n");
 
@@ -4759,7 +4805,7 @@ check("交接文档 `docs/现状梳理.md` 的实测基线与代码一致、§16
 
   // ---------- ① 实测基线表：逐行实测 ↔ 声称值 ----------
   const hdr = stLines.findIndex(l => /^\|\s*指标\s*\|\s*实测值\s*\|\s*口径\s*\|/.test(l));
-  assert(hdr >= 0, "现状梳理.md 必须有一张「| 指标 | 实测值 | 口径 |」实测基线表（DoD 91①）");
+  assert(hdr >= 0, "handoff.md 必须有一张「| 指标 | 实测值 | 口径 |」实测基线表（DoD 91①）");
   const rows = [];
   for (let i = hdr + 1; i < stLines.length; i++){
     const l = stLines[i];
@@ -4774,9 +4820,10 @@ check("交接文档 `docs/现状梳理.md` 的实测基线与代码一致、§16
   assert(rows.length > 0, "实测基线表解析出 0 行（表头或分隔行格式变了？）");
 
   // ---------- ② 覆盖度：8 项必需指标缺一即红（防「删行 → 断言恒真」） ----------
-  const REQUIRED = ["wc:docs/PRD.md", "wc:prototype/index.html", "wc:prototype/core.js",
-                    "countM:tools/mutation-check.js", "countDoD:docs/PRD.md",
-                    "saveCallSites", "ls:tools", "lsdir:docs/snapshots"];
+  const REQUIRED = ["wc:docs/requirements/expiry/prd.md", "wc:prototype/index.html", "wc:prototype/core.js",
+                    "countM:tools/mutation-check.js", "countDoD:docs/requirements/expiry/prd.md",
+                    "saveCallSites", "ls:tools", "lsdir:docs/requirements/expiry/history/snapshots",
+                    "lsdir:docs/development/project/history/snapshots"];
   const norm = rows.map(r => r.spec.replace(/#main-only$/, ""));
   for (const req of REQUIRED){
     assert(norm.indexOf(req) >= 0,
@@ -4788,9 +4835,11 @@ check("交接文档 `docs/现状梳理.md` 的实测基线与代码一致、§16
   //   实测事故（r23）：变异闸把代码**复制到临时目录**再跑 → 路径不再含 "snapshots" →
   //   按路径判会误判成「完整仓库作用域」→ 仓库级指标（tools 文件数）在快照里被误校验
   //   （快照的 tools/ 只有 5 个文件，文档写的是仓库的 158）→ **快照内变异闸基线直接是红的**。
-  //   → 判据：**当前树里有 `docs/snapshots/` 目录 = 完整仓库作用域**；
+  //   → 判据：**当前树里有 `docs/requirements/expiry/history/snapshots/` 目录 = 完整仓库作用域**
+  //     （2026-11-02 迁移：原根目录快照区拆为 expiry/history/snapshots 17 目录 +
+  //      development/project/history/snapshots 2 目录，两处都不进 CLONE_EXCLUDE）；
   //     没有 = 快照 / 副本作用域（仓库级指标不适用 → 显式跳过并打印原因，**不静默放过**）。
-  const FULL_REPO = fs.existsSync(path.join(R, "docs", "snapshots"));
+  const FULL_REPO = fs.existsSync(path.join(R, "docs", "requirements", "expiry", "history", "snapshots"));
   const skipped = [];
   for (const r of rows){
     // ⚠️ **仓库级口径** = 只在**完整仓库**里有意义的指标。
@@ -4810,16 +4859,16 @@ check("交接文档 `docs/现状梳理.md` 的实测基线与代码一致、§16
     const real = measureSpec(r.spec);
     assert(real !== null, "口径「" + r.spec + "」无法执行 —— 口径必须是可执行的描述");
     assert(real === r.claimed,
-           "现状梳理.md 写「" + r.name + " = " + r.claimed + "」，实测 " + real +
+           "handoff.md 写「" + r.name + " = " + r.claimed + "」，实测 " + real +
            " —— 交接文档的数字已漂移（DoD 91①）");
   }
   if (skipped.length){
-    console.log("  ℹ️ [DoD 91] 当前作用域不含 docs/snapshots/（快照或副本），仓库级指标不适用，已跳过：" +
+    console.log("  ℹ️ [DoD 91] 当前作用域不含 expiry/history/snapshots/（快照或副本），仓库级指标不适用，已跳过：" +
                 skipped.join("、"));
   }
 
   // ---------- ③ 已决事项 ↔ PRD §16.2 双向对账 ----------
-  const prd = fs.readFileSync(path.join(R, "docs", "PRD.md"), "utf8");
+  const prd = fs.readFileSync(path.join(R, "docs", "requirements", "expiry", "prd.md"), "utf8");
   const l162 = prd.split("### 16.2")[1] || "";
   const decided = [];
   const undecided = [];
@@ -4835,7 +4884,7 @@ check("交接文档 `docs/现状梳理.md` 的实测基线与代码一致、§16
 
   const tableNos = (headerRe) => {
     const h = stLines.findIndex(l => headerRe.test(l));
-    assert(h >= 0, "现状梳理.md 缺一张表（表头 " + headerRe + "）—— DoD 91③④ 的被测对象没了");
+    assert(h >= 0, "handoff.md 缺一张表（表头 " + headerRe + "）—— DoD 91③④ 的被测对象没了");
     const out = [];
     for (let i = h + 1; i < stLines.length; i++){
       const l = stLines[i];
@@ -4849,26 +4898,26 @@ check("交接文档 `docs/现状梳理.md` 的实测基线与代码一致、§16
   };
 
   const docDecided = tableNos(/^\|\s*编号\s*\|\s*已决结论\s*\|/);
-  assert(docDecided.length > 0, "现状梳理的已决表解析出 0 行");
+  assert(docDecided.length > 0, "handoff.md 的已决表解析出 0 行");
   const missing = decided.filter(n => docDecided.indexOf(n) < 0);
   const extra = docDecided.filter(n => decided.indexOf(n) < 0);
   assert(missing.length === 0,
-         "PRD §16.2 已拍板但现状梳理的已决表**没有登记**：#" + missing.join(" #") +
+         "PRD §16.2 已拍板但handoff.md 的已决表**没有登记**：#" + missing.join(" #") +
          "（交接文档漏了已决事项 → 实施者会去重开一个已经拍完的板）");
   assert(extra.length === 0,
-         "现状梳理的已决表里**不在 PRD 已决集**：#" + extra.join(" #") +
+         "handoff.md 的已决表里**不在 PRD 已决集**：#" + extra.join(" #") +
          "（凭空多一项，或把未拍板项写成已拍板）");
 
   // ---------- ④ 未拍板项（归属 v1.1）↔ PRD 双向对账 ----------
   const docV11 = tableNos(/^\|\s*编号\s*\|\s*归属 v1\.1\s*\|/);
-  assert(docV11.length > 0, "现状梳理的「归属 v1.1」表解析出 0 行");
+  assert(docV11.length > 0, "handoff.md 的「归属 v1.1」表解析出 0 行");
   const miss2 = undecided.filter(n => docV11.indexOf(n) < 0);
   const extra2 = docV11.filter(n => undecided.indexOf(n) < 0);
   assert(miss2.length === 0,
-         "PRD §16.2 未拍板但现状梳理的「归属 v1.1」表**没有**：#" + miss2.join(" #") +
+         "PRD §16.2 未拍板但handoff.md 的「归属 v1.1」表**没有**：#" + miss2.join(" #") +
          "（交接文档漏登记 → 实施者会以为这条还没定，去等一个不会来的拍板）");
   assert(extra2.length === 0,
-         "现状梳理的「归属 v1.1」表里**不在 PRD 未拍板集**：#" + extra2.join(" #") +
+         "handoff.md 的「归属 v1.1」表里**不在 PRD 未拍板集**：#" + extra2.join(" #") +
          "（凭空多一项，或把已拍板项重复登记成 v1.1）");
   assert(docDecided.filter(n => docV11.indexOf(n) >= 0).length === 0,
          "同一个编号同时出现在已决表与「归属 v1.1」表 —— §16.2 的每条必须**恰好登记一次**");
@@ -4917,12 +4966,12 @@ check("变异锚点不得写死 PRD 行数（必须用 __PRD_LINES__ 占位符�
   assert(m155, "tools/mutation-check.js 里解析不到 M155 的 from 锚点 —— 判据本身失效（变异条目被改名了？）");
   const unescapeJs = s => s.replace(/\\n/g, "\n").replace(/\\t/g, "\t").replace(/\\"/g, "\"").replace(/\\\\/g, "\\");
   const anchor = unescapeJs(m155[1]);
-  const prdLines = fs.readFileSync(path.join(R, "docs", "PRD.md"), "utf8").split("\n").length - 1;
-  const st = fs.readFileSync(path.join(R, "docs", "现状梳理.md"), "utf8");
+  const prdLines = fs.readFileSync(path.join(R, "docs", "requirements", "expiry", "prd.md"), "utf8").split("\n").length - 1;
+  const st = fs.readFileSync(path.join(R, "docs", "requirements", "handoff.md"), "utf8");
   const resolved = anchor.replace(/__PRD_LINES__/g, String(prdLines));
   const hits = st.split(resolved).length - 1;
   assert(hits === 1,
-         "M155 的锚点解析后（PRD 行数 = " + prdLines + "）在 docs/现状梳理.md 里命中 " + hits +
+         "M155 的锚点解析后（PRD 行数 = " + prdLines + "）在 docs/requirements/handoff.md 里命中 " + hits +
          " 次（应为 1）—— 锚点必然失配或打歪 → 闸门会把「变异没打上」误报成「漏网」");
 });
 
@@ -4936,10 +4985,11 @@ check("变异锚点不得写死 PRD 行数（必须用 __PRD_LINES__ 占位符�
  * ===================================================================================== */
 check("折叠态隐私摘要的字数上限：规格 ↔ 守卫 ↔ 实测文案三方必须一致【DoD 51】", () => {
   const R = path.join(__dirname, "..");
-  const prd = fs.readFileSync(path.join(R, "docs", "PRD.md"), "utf8");
+  // 2026-11-02 迁移：该句随 §5.5 正文迁 F-05 子文档且全库唯一（断言段落映射表 ：4954 行）
+  const prd = fs.readFileSync(path.join(R, "docs", "requirements", "expiry", "requirements", "F-05-设置.md"), "utf8");
   const specHits = [...prd.matchAll(/折叠态摘要 ≤ (\d+) 字/g)];
   assert(specHits.length === 1,
-         "PRD 里「折叠态摘要 ≤ N 字」必须**有且仅有一处**（§5.7），实际 " + specHits.length +
+         "F-05 子文档里「折叠态摘要 ≤ N 字」必须**有且仅有一处**（原 §5.5），实际 " + specHits.length +
          " 处 —— 多处 = 口径分叉，实施者不知道听谁的");
   const specMax = Number(specHits[0][1]);
 
@@ -5172,7 +5222,7 @@ check("用户可见文案不得出现「台账」（各页面渲染 + toast / �
 });
 
 check("L3 真机清单的条数在正文 / 表格 / 交接文档三处一致【DoD 96】", () => {
-  const prd = fs.readFileSync(path.join(__dirname, "..", "docs", "PRD.md"), "utf8");
+  const prd = fs.readFileSync(path.join(__dirname, "..", "docs", "requirements", "expiry", "prd.md"), "utf8");
   // —— ① PRD §14.5 正文的「这 N 条只能人工验」——
   const sec145 = prd.slice(prd.indexOf("### 14.5 "), prd.indexOf("### 14.5.1"));
   assert(sec145.length > 0, "未能切出 PRD §14.5 章节");
@@ -5191,26 +5241,36 @@ check("L3 真机清单的条数在正文 / 表格 / 交接文档三处一致【D
          "§14.5 正文写「这 " + bodyN + " 条只能人工验」，但表格实际有 " + rows.length +
          " 行 —— 实施者按正文办事 → 多出的 " + (rows.length - bodyN) + " 条真机项被**静默漏验**");
 
-  // —— ③ 表格必须恰好 15 行（r27：原 12 行，新增 #13 图片识别真机 / #14 识别密钥真机 / #15 request 域名白名单），
-  //    且 #4 / #5 标注 v1.0 不适用 → v1.0 实际需人工验 13 条 ——
-  assert(rows.length === 15, "L3 真机清单必须恰好 15 行，实际 " + rows.length + " 行");
+  // —— ③ 表格行数**不写死**（r35 修正）——
+  // ⚠️ **原写法 `rows.length === 15` 是「写死个数 = 闸门自己有洞」**：
+  //   r35 给基线表加了第 16 行（底部浮层可达性）→ 这条断言立刻判红 →
+  //   实施者要么改代码里的 15（闸门与规格脱钩），要么把新行删掉（真机项静默漏验）。
+  // → 改为**三条动态口径**：
+  //   ① 表格行数 **≥ 15**（历史下界，防退化：表格被误删行要能抓到）
+  //   ② 表格行数 **== 正文写的 N**（上面已断言）
+  //   ③ **「已放弃」的行数**由表格实际内容统计得出（不写死 2）→ 与 v1.0 条数口径自洽
+  assert(rows.length >= 15,
+         "L3 真机清单表格不足 15 行（历史基线是 15 行；r35 加到 " + rows.length + " 行）→ 表格被误删行");
+  // ⚠️ **r28：措辞从「v1.0 不适用」改成「已放弃」** ——
+  //   订阅消息已按 §16.2 #24 **整个放弃**（v1.0 / v1.1 都不做）→
+  //   继续写「v1.0 不适用」会让人以为「v1.1 会做」→ 半句假话，必须换成「已放弃」。
   for (const no of [4, 5]){
     const row = rows.find(r => r.no === no);
     assert(row, "L3 表格缺第 " + no + " 行");
-    // ⚠️ **r28：措辞从「v1.0 不适用」改成「已放弃」** ——
-    //   订阅消息已按 §16.2 #24 **整个放弃**（v1.0 / v1.1 都不做）→
-    //   继续写「v1.0 不适用」会让人以为「v1.1 会做」→ 半句假话，必须换成「已放弃」。
     assert(row.text.indexOf("已放弃") >= 0,
            "L3 表格第 " + no + " 行必须标注「已放弃」（订阅消息已按 §16.2 #24 整个放弃）→ " + row.text.slice(0, 60));
   }
+  // 「已放弃」的行数 = 表格行数 − 实际需人工验条数（**动态统计，不写死**）
+  const abandoned = rows.filter(r => r.text.indexOf("已放弃") >= 0).length;
   const v10M = sec145.match(/v1\.0\s*实际需人工验(?:的?是)?\s*(\d+)\s*条/);
   assert(v10M, "§14.5 必须写明「v1.0 实际需人工验 N 条」（否则读者按 12 条排期，实际只有 10 条可验）");
   const v10N = parseInt(v10M[1], 10);
-  assert(v10N === rows.length - 2,
-         "「v1.0 实际需人工验 " + v10N + " 条」必须等于表格行数 " + rows.length + " 减去 v1.1 不适用的 2 条");
+  assert(v10N === rows.length - abandoned,
+         "「v1.0 实际需人工验 " + v10N + " 条」必须等于表格行数 " + rows.length +
+         " 减去标「已放弃」的 " + abandoned + " 条");
 
   // —— ④ 交接文档 §4.2 的同源表述必须同口径 ——
-  const cur = fs.readFileSync(path.join(__dirname, "..", "docs", "现状梳理.md"), "utf8");
+  const cur = fs.readFileSync(path.join(__dirname, "..", "docs", "requirements", "handoff.md"), "utf8");
   const curM = cur.match(/L3 真机清单\s*(\d+)\s*条只能人工验/);
   assert(curM, "交接文档 §4.2 里找不到「L3 真机清单 N 条只能人工验」的表述");
   const curN = parseInt(curM[1], 10);
@@ -5513,7 +5573,7 @@ check("DoD 编号解析器本身可用（合成样本自检，不依赖真实 PR
 });
 
 check("【一致性断言】v1.0 是否注册 onNeedPrivacyAuthorization，§14.3 / §11 / DoD 三处必须同义【DoD 52】", () => {
-  const prd = fs.readFileSync(path.join(__dirname, "..", "docs", "PRD.md"), "utf8");
+  const prd = fs.readFileSync(path.join(__dirname, "..", "docs", "requirements", "expiry", "prd.md"), "utf8");
   const sec143 = prd.slice(prd.indexOf("### 14.3"), prd.indexOf("### 14.4"));
   const sec11  = prd.slice(prd.indexOf("## 11."), prd.indexOf("## 12."));
   const sec13  = prd.slice(prd.indexOf("## 13."), prd.indexOf("## 14."));
@@ -5616,7 +5676,7 @@ check("【一致性断言】v1.0 是否注册 onNeedPrivacyAuthorization，§14.
 });
 
 check("PRD §13 的 DoD 编号必须升序且连续（人读语义位置不得错位）", () => {
-  const prd = fs.readFileSync(path.join(__dirname, "..", "docs", "PRD.md"), "utf8");
+  const prd = fs.readFileSync(path.join(__dirname, "..", "docs", "requirements", "expiry", "prd.md"), "utf8");
   const sec = prd.split(/^## 13\./m)[1] ? prd.split(/^## 13\./m)[1].split(/^## 14\./m)[0] : "";
   const nos = parseDoDNumbers(sec);
   assert(nos.length > 0, "未解析到任何 DoD");
@@ -5657,7 +5717,7 @@ check("setTimeout 回调没有抛出异常（stub 不得吞掉异常）", () => 
  * ============================================================ */
 
 check("PRD 内部两处写的 **L1 成员数量必须一致**，且等于实测（同一份规格不许自相矛盾）【DoD 88③】", () => {
-  const prd = fs.readFileSync(path.join(__dirname, "..", "docs", "PRD.md"), "utf8");
+  const prd = fs.readFileSync(path.join(__dirname, "..", "docs", "requirements", "expiry", "prd.md"), "utf8");
   // ① §14.5.1 的权威数字（成员清单标题）
   const m = /成员清单（(\d+) 个函数 \+ (\d+) 个常量）/.exec(prd);
   assert(m, "PRD §14.5.1 必须写明「成员清单（N 个函数 + M 个常量）」");
@@ -5777,7 +5837,7 @@ const rd = function(rel){ return fs.readFileSync(path.join(R27_ROOT, rel), "utf8
  * ============================================================ */
 
 check("零云函数：PRD 必须把「零云函数」写成**结论**；原型里不得有任何云函数残留【DoD 97】", () => {
-  const prd = rd("docs/PRD.md");
+  const prd = rd("docs/requirements/expiry/prd.md");
   // ① §13 必须有 DoD 97 条目（规格存在 → 才有验收）
   assert(/^97\.\s+\*\*本项目不得有任何云函数\*\*/m.test(prd),
     "PRD §13 必须有 DoD 97（本项目不得有任何云函数）条目");
@@ -5810,7 +5870,7 @@ check("识别密钥由**用户在设置页自配**：原型必须有输入 / 保
   // ⑤ 原型里不得出现真实密钥字面量
   assert(!/sk-[A-Za-z0-9_\-]{10,}/.test(proto), "原型里出现了疑似真实密钥字面量（DoD 77 / §14.6）");
   // ⑥ PRD §7.3 必须登记这条「独立 storage key」的规则
-  const prd = rd("docs/PRD.md");
+  const prd = rd("docs/requirements/expiry/prd.md");
   assert(/shelf-life-manager-v1_aikey/.test(prd),
     "PRD §7.3 必须写明识别密钥的**独立** storage key（DoD 98）");
 });
@@ -5830,9 +5890,11 @@ check("图片识别（OCR）：原型必须有入口与结果浮层，且**模�
   assert(proto.indexOf("这段字不是包装上印的") >= 0,
     "**OCR** 通道的模拟结果必须标注「这段字不是包装上印的」—— 不得把演示结果说成包装上印的字（DoD 99⑥）");
   // ④ PRD §5.2 必须有 F2.8（图片识别整节）
-  const prd = rd("docs/PRD.md");
-  assert(/F2\.8/.test(prd), "PRD §5.2 必须有 F2.8（图片识别 / OCR）整节（DoD 99）");
-  assert(/wx\.chooseMedia/.test(prd), "PRD §5.2 F2.8 必须写明取图用 wx.chooseMedia（DoD 99②）");
+  // 2026-11-02 迁移：F2.8 随 §5.2 正文迁 F-02 子文档，改读 F-02 保持「整节存在」语义
+  //   （只读 expiry/prd.md 会被 §3/§13/§14 的 F2.8 引用喂饱 → 删整节不红 = 假绿）
+  const prd = rdFeature("F-02-添加与识别.md");
+  assert(/F2\.8/.test(prd), "F-02 子文档必须有 F2.8（图片识别 / OCR）整节（DoD 99）");
+  assert(/wx\.chooseMedia/.test(prd), "F-02 的 F2.8 必须写明取图用 wx.chooseMedia（DoD 99②）");
 });
 
 check("名称抽取必须能在「名称与关键字之间**没有标点**」时工作（实测反例必须被钉住）【DoD 100】", () => {
@@ -5853,7 +5915,7 @@ check("名称抽取必须能在「名称与关键字之间**没有标点**」时
 });
 
 check("识别的端点与模型必须**写死**且与实测一致（§14.6）【DoD 101】", () => {
-  const prd = rd("docs/PRD.md");
+  const prd = rd("docs/requirements/expiry/prd.md");
   const sec = prd.split(/^### 14\.6/m)[1] || "";
   assert(sec, "PRD 必须有 §14.6（识别通道的密钥管理与直连边界）");
   // ① 两个端点
@@ -5884,7 +5946,7 @@ check("识别的端点与模型必须**写死**且与实测一致（§14.6）【
  * ============================================================ */
 
 check("「放弃订阅消息」必须被规格钉死：§16.2 #24 已决且写明守「零云函数」，§16.2 #8 / #21 仍未决【DoD 97】", () => {
-  const prd = rd("docs/PRD.md");
+  const prd = rd("docs/requirements/expiry/prd.md");
   const l162 = prd.split("### 16.2")[1] || "";
   const lines = l162.split("\n");
   const numbered = l162.split("\n").filter(l => /^\d+\.\s/.test(l));
@@ -5938,8 +6000,8 @@ check("「放弃订阅消息」必须被规格钉死：§16.2 #24 已决且写�
   }
 });
 
-check("L3 清单的 #4 / #5 必须标「已放弃」：PRD §14.5 表与 `docs/L3真机验收清单.md` 两处同口径【DoD 96】", () => {
-  const prd = rd("docs/PRD.md");
+check("L3 清单的 #4 / #5 必须标「已放弃」：PRD §14.5 表与 `docs/testing/L3真机验收清单.md` 两处同口径【DoD 96】", () => {
+  const prd = rd("docs/requirements/expiry/prd.md");
   const sec145 = prd.slice(prd.indexOf("### 14.5 "), prd.indexOf("### 14.5.1"));
   const rows = parseL3Table(sec145);
   for (const no of [4, 5]){
@@ -5964,30 +6026,112 @@ check("L3 清单的 #4 / #5 必须标「已放弃」：PRD §14.5 表与 `docs/L
   //   而它是**用户真正要照着做的那份**（PRD 那张表只是它的同源副本）。
   // ⚠️ **必须绑「适用性列」，不能绑整行** —— 整行里「已放弃」出现两次（描述列 + 适用性列）→
   //   只改描述列时判据照样绿（活着的假绿，r27 踩过同款坑）。
-  const list = rd("docs/L3真机验收清单.md");
+  const list = rd("docs/testing/L3真机验收清单.md");
   const listCells = list.split("\n")
     .filter(l => /^\|\s*\d+\s*\|/.test(l))
     .map(l => l.split("|").slice(1, -1).map(c => c.trim()));
   for (const no of [4, 5]){
     const cells = listCells.find(c => parseInt(c[0], 10) === no);
-    assert(cells, "docs/L3真机验收清单.md 缺第 " + no + " 行");
-    assert(cells.length >= 5, "docs/L3真机验收清单.md 第 " + no + " 行缺「适用性」列");
+    assert(cells, "docs/testing/L3真机验收清单.md 缺第 " + no + " 行");
+    assert(cells.length >= 5, "docs/testing/L3真机验收清单.md 第 " + no + " 行缺「适用性」列");
     assert(cells[4].indexOf("已放弃") >= 0,
-      "docs/L3真机验收清单.md 第 " + no + " 行的**适用性列**必须标「已放弃」→ " + cells[4]);
+      "docs/testing/L3真机验收清单.md 第 " + no + " 行的**适用性列**必须标「已放弃」→ " + cells[4]);
   }
   // 清单文件与 PRD 表的 #4/#5 **行数与编号**必须同源（避免一边改了另一边没改）
   const listNos = listCells.map(c => parseInt(c[0], 10));
-  assert(listNos.length === 15, "docs/L3真机验收清单.md 必须有 15 行，实际 " + listNos.length);
+  // ⚠️ **r38：这里原来写死 `=== 15` —— 写死个数 = 闸门自己有洞**：
+  //   r35 给 PRD 基线表加了第 16 行（#16 底部浮层可达性），但**用户真正照着做的那份清单**
+  //   （`docs/testing/L3真机验收清单.md`）只照抄了 15 行 → **#16 被静默漏验**，
+  //   而本断言因为写死 15 → **少一行照样绿**（实测：绿了整整两个快照）。
+  // → 改为**动态口径**：清单行数 **必须等于 PRD §14.5 表的行数**（`rows.length`），
+  //   两者任何一边多/少一行 → 立刻判红。再叠一条**下界**（≥15）防「两边一起被删行」。
+  assert(rows.length >= 15,
+    "PRD §14.5 的 L3 表不足 15 行（历史下界）→ 表格被误删行，实得 " + rows.length);
+  assert(listNos.length === rows.length,
+    "docs/testing/L3真机验收清单.md 的行数（" + listNos.length + "）必须等于 PRD §14.5 L3 表的行数（" +
+    rows.length + "）—— 这份清单是用户真正照着做的那份，少一行就有一条真机项被**静默漏验**" +
+    (listNos.length < rows.length ? "（缺第 " + (listNos.length + 1) + " 行及之后）" : ""));
   for (let i = 0; i < listNos.length; i++){
     assert(listNos[i] === i + 1,
-      "docs/L3真机验收清单.md 的行号必须从 1 连续编号，第 " + (i + 1) + " 行是 " + listNos[i]);
+      "docs/testing/L3真机验收清单.md 的行号必须从 1 连续编号，第 " + (i + 1) + " 行是 " + listNos[i]);
+  }
+  // ⚠️ **还要绑「逐行内容同源」** —— 光对行数不够：
+  //   清单的 #16 可能是**另一条无关的验收项**（行数对得上但内容被换掉）→ 仍需逐行比对「验收项」列。
+  //   ⚠️ **只比「验收项」列**（第 2 列）：比对整行会被「状态 / 结论 / 证据」列的人工填写差异误判成不通过。
+  const prdRowByNo = {};
+  for (const r of rows) prdRowByNo[r.no] = r.text;
+  for (const cells of listCells){
+    const no = parseInt(cells[0], 10);
+    const listName = (cells[1] || "").trim();
+    // ⚠️ **先判「PRD 侧压根没有这一行」** —— 这是**清单比 PRD 多**的情况
+    //   （规格删了一行、清单没跟上）→ 报「行数不等」比报「解析不出列」准确得多。
+    const hasPrdRow = Object.prototype.hasOwnProperty.call(prdRowByNo, no);
+    assert(hasPrdRow,
+      "PRD §14.5 的 L3 表里没有第 " + no + " 行，但 docs/testing/L3真机验收清单.md 有 —— " +
+      "规格与清单不同源（规格删了行、清单没跟上 → 这条验收项会永远验不到）");
+    const prdName = prdRowByNo[no].split("|")[0].trim();
+    assert(listName.length > 0,
+      "docs/testing/L3真机验收清单.md 第 " + no + " 行缺「验收项」列");
+    assert(prdName.length > 0,
+      "PRD §14.5 第 " + no + " 行解析不出「验收项」列，无法与清单同源比对");
+    assert(listName.indexOf(prdName) >= 0 || prdName.indexOf(listName) >= 0,
+      "docs/testing/L3真机验收清单.md 第 " + no + " 行的「验收项」与 PRD §14.5 不同源 —— 清单「" +
+      listName + "」vs PRD「" + prdName + "」");
+  }
+});
+
+check("r38 · 工具身份色图标位图必须与规格一致（alpha 不变 + 不透明像素全等目标色 + 对比度达标）", () => {
+  // ⚠️ **为什么要有这条**：身份色是**烤进 PNG 位图**里的（小程序不支持内联 SVG，
+  //   且 WXSS 的 `color:` 改不动 `<image>` 位图）→ **位图本身就是规范的载体**。
+  //   → 有人改了 PNG（换色 / 重新导出 / 手滑覆盖）→ 身份色体系**静默漂移**，
+  //     而静态闸门查不到（它只查 WXSS / WXML，查不到二进制资产）。
+  // ⚠️ **必须复用生成器自己的校验逻辑**（`tools/make_tool_icons.js` 的 `build`）
+  //   → 另写一套就是「两套口径」→ 迟早漂移。`build(tool, false)` = 只校验不写盘。
+  const gen = require(path.join(__dirname, "make_tool_icons.js"));
+  assert(gen && Array.isArray(gen.TOOLS) && gen.TOOLS.length > 0,
+    "tools/make_tool_icons.js 没有导出 TOOLS 表 → 图标资产的唯一规格源没了");
+  assert(typeof gen.build === "function",
+    "tools/make_tool_icons.js 没有导出 build() → 自检无法复用它的校验逻辑（会导致两套口径）");
+  const bad = [];
+  let checked = 0;
+  for (const t of gen.TOOLS){
+    const r = gen.build(t, false);   // ← false = **不写盘**
+    if (!r.ok){
+      // ⚠️ **必须指名是哪个图标**（`tool-kit.png`）—— 只报计数会让人无从下手
+      bad.push(path.basename(r.dstPath || ("tool-" + t.key + ".png")) + "：" +
+        (r.err || ("alpha 不一致 " + r.alphaDiff + " px / 非目标色 " + r.badColor + " px")));
+      continue;
+    }
+    checked++;
+    // ⚠️ **再核一遍「豁免」是不是被悄悄删掉了** —— 占位工具的 1.42:1 < 3:1
+    //   只因规格明写豁免才合法；豁免理由若被删 → 该图标必须判红（而不是继续放过）。
+    if (t.exempt){
+      assert(typeof t.exempt === "string" && t.exempt.length > 10,
+        "工具「" + t.key + "」标了豁免但没写豁免理由 → 豁免必须是**显式的、有理由的**，" +
+        "否则就是静默放过（§1.6 令牌表第 51 行要求写明「不可点」等理由）");
+    }
+  }
+  // ⚠️ **判据自检 ①**：**必须真的校验了 6 个图标**（不是「必须无违规」）
+  // ⚠️ **顺序要紧**：**先报具体违规、再报计数** —— 反过来的话，
+  //   「只校验了 5 个」会抢先盖掉「tool-kit.png 颜色是 #FF0000」这条**指名道姓**的信息。
+  assert(bad.length === 0,
+    "这些身份色图标与规格不一致（§2.7 / r38）：\n    - " + bad.join("\n    - "));
+  assert(checked >= 6,
+    "只校验了 " + checked + " 个图标（应 ≥6）→ 图标规格表或校验逻辑可能已经失效");
+  // ⚠️ **判据自检 ②**：图标文件必须**真的存在于磁盘**（防「校验逻辑读的是内存」）
+  const iconsDir = path.join(__dirname, "..", "miniprogram", "assets", "icons");
+  for (const t of gen.TOOLS){
+    const f = path.join(iconsDir, "tool-" + t.key + ".png");
+    assert(fs.existsSync(f),
+      "缺少身份色图标位图 " + path.basename(f) + " → 小程序端不支持内联 SVG，" +
+      "身份色必须烤进位图才能显示（§2.7 的三条硬约束）");
   }
 });
 
 check("「零云函数」口径在 PRD / 交接文档 / README 三处一致：不得再有「ASR 代理云函数」活口径【DoD 97】", () => {
-  const prd = rd("docs/PRD.md");
+  const prd = rd("docs/requirements/expiry/prd.md");
   const readme = rd("README.md");
-  const cur = rd("docs/现状梳理.md");
+  const cur = rd("docs/requirements/handoff.md");
 
   // ① README：r27 已删云函数，但 README 的架构章节还写着「+ 一个只转发的 ASR 云函数」→ 活口径，必须跟上
   for (const bad of ["唯一的服务端组件",
@@ -6099,12 +6243,13 @@ check("r29 · 「清空全部数据」必须连带清除识别密钥，且确认
 });
 
 check("r29 · 语音 / OCR 结果文案必须逐字等于 PRD §5.2 F2.7.4 ④ 的写死文案（原型侧）", () => {
-  const prd = fs.readFileSync(path.join(__dirname, "..", "docs", "PRD.md"), "utf8");
+  // 2026-11-02 迁移：五类文案正向定义随 §5.2 正文迁 F-02 子文档（断言段落映射表 ：6209 行）
+  const prd = rdFeature("F-02-添加与识别.md");
   const src = fs.readFileSync(path.join(__dirname, "..", "prototype", "index.html"), "utf8");
   // ① PRD 侧：**五类**结果的文案必须**都写死**（r36 加了 `not_extracted`）
   for (const p of ["已填入 N 项，未识别到的字段请手填", "识别到的内容表单里已经有了，请核对",
                    "没听出物品信息，请换个说法或手填", "没听清，请手填", "识别失败，请手填"]){
-    assert(prd.indexOf(p) >= 0, "PRD §5.2 F2.7.4 ④ 必须写死这句：" + p);
+    assert(prd.indexOf(p) >= 0, "F-02 子文档的 F2.7.4 ④ 必须写死这句：" + p);
   }
   // ② 原型侧：逐字照抄；**「没听清」与「识别失败」不得合并成同一句**
   assert(src.indexOf("\"已填入 \" + n + \" 项，未识别到的字段请手填\"") >= 0, "原型的 filled 文案必须逐字等于 PRD");
@@ -6231,7 +6376,7 @@ check("r29 · 保质期填 0 / 负数 → 必须给区间提示，不得说「�
 //   ③ 这两行是 v1.0 **全部可达**、且**一档一原因**（1–9999 的整数分「非整数 / ≤0 / >9999」三档提示）→
 //      正是最容易被悄悄换一套说法的地方 → 守在这里性价比最高。
 check("§6.4 的「保质期 / 开封后期限」两行必须与原型双向对应（登记了却不用 = PRD 与原型两套说法）", () => {
-  const prd = fs.readFileSync(path.join(__dirname, "..", "docs", "PRD.md"), "utf8");
+  const prd = fs.readFileSync(path.join(__dirname, "..", "docs", "requirements", "expiry", "prd.md"), "utf8");
   const sec64 = prd.slice(prd.indexOf("### 6.4"), prd.indexOf("### 6.5"));
   assert(sec64.length > 0, "未找到 §6.4 区间");
   const proto = fs.readFileSync(path.join(__dirname, "..", "prototype", "index.html"), "utf8");
@@ -6269,9 +6414,10 @@ check("§6.4 的「保质期 / 开封后期限」两行必须与原型双向对�
  * §12 ↔ 共享层白名单的**双向对账**（r30 · DoD 102）
  * ------------------------------------------------------------
  * ⚠️ **为什么必须在 selfcheck 侧也做一遍**（minicheck 侧已有一条同类断言）：
- *   变异闸**只在变异打到 `miniprogram/**` / `tools/minicheck.js` / `docs/PRD.md` /
- *   `project.config.json` / `.gitignore` / `docs/现状梳理.md` 时才加跑 minicheck**
- *   （见 `tools/mutation-check.js` 的 `needMini` 白名单）。
+ *   变异闸**只在变异打到 `miniprogram/**` / `tools/minicheck.js` / `docs/requirements/expiry/prd.md` /
+ *   `project.config.json` / `.gitignore` / `docs/requirements/handoff.md` 等白名单文件时才加跑 minicheck**
+ *   （见 `tools/mutation-check.js` 的 `needMini` 白名单；2026-11-02 迁移：PRD 与项目交接文档均换新路径，
+ *   白名单已按 T11 扩到 expiry/prd.md + 7 份 F 子文档 + project/prd.md + GLOSSARY + handoff + L3 清单 + platform-risks）。
  *   → 变异打在 **`prototype/core.js`**（白名单表的**源头**）时，**只有 selfcheck 跑**
  *   → minicheck 那条「§12 ↔ 白名单双向对账」在原型侧**根本验不到** = 恒真的假绿。
  *   → 所以原型侧必须**自己**有一条。
@@ -6567,9 +6713,10 @@ check("r33 · 识别错误分类闭集必须是**单一事实源**（白名单�
 check("r33 · PRD §5.2 F2.7.3 的错误分类表必须与 `AI_ERROR_KINDS` **逐名一致**【DoD 104】", () => {
   // ⚠️ **规格 ↔ 代码必须对账**：规格里少一个原因 = 实施者照规格做就会漏一种失败；
   //   规格里多一个 = 有一种失败没有对应的分类可报 → 落回兜底 → 又变回「不可诊断」。
+  // 2026-11-02 迁移：F2.7.3 错误分类表随 §5.2 正文迁 F-02 子文档（断言段落映射表 ：6679 行）
   const core = require(CORE_PATH);
   const KINDS = core.AI_ERROR_KINDS;
-  const prd = fs.readFileSync(path.join(__dirname, "..", "docs", "PRD.md"), "utf8");
+  const prd = rdFeature("F-02-添加与识别.md");
   const i = prd.indexOf("**F2.7.3 识别**");
   const j = prd.indexOf("**F2.7.4", i);
   assert(i >= 0 && j > i, "PRD 里找不到 §5.2 F2.7.3 的区间（标题被改了？）");
@@ -6791,7 +6938,7 @@ const R34_SPEC = [
 
 check("r34 · §8.2 组件规格必须三方对账（PRD ↔ 原型 CSS ↔ 小程序 WXSS）【DoD 105】", () => {
   const ROOT = path.join(__dirname, "..");
-  const prd = fs.readFileSync(path.join(ROOT, "docs", "PRD.md"), "utf8");
+  const prd = fs.readFileSync(path.join(ROOT, "docs", "requirements", "expiry", "prd.md"), "utf8");
   const i82 = prd.indexOf("### 8.2 组件规格");
   const i821 = prd.indexOf("### 8.2.1", i82);
   assert(i82 >= 0, "PRD 里找不到 §8.2 组件规格表（标题被改了？）");
@@ -6909,13 +7056,16 @@ check("r34 · §8.2 组件规格必须三方对账（PRD ↔ 原型 CSS ↔ 小�
  * ⚠️ **实现侧的断言在第四闸**（`tools/minicheck.js`）—— 那儿才有真代码可验。
  * ===================================================================================== */
 check("r36 · 语音抽取的规格必须自洽（#23 已决 A ↔ F2.7.4 三条底线 ↔ 五类结果 ↔ DoD 106）【DoD 106】", () => {
-  const prd106 = rd("docs/PRD.md");
+  const prd106 = rd("docs/requirements/expiry/prd.md");
+  // 2026-11-02 迁移：F2.7.3 / F2.7.4 / F2.7.8 随 §5.2 正文迁 F-02 子文档
+  //   （断言段落映射表 ：7019 行——三个 cut 改读 F-02；§16.2/§12/§13 仍读 expiry/prd.md）。
+  const f02 = rdFeature("F-02-添加与识别.md");
   // ⚠️ **切段必须用「标题行」定位，不能用章节号** ——
   //   `split("**F2.7.8")` 会命中**正文里第一处引用**（F2.7.1 里的「见 F2.7.8」）→ 切错段 → 断言测的不是被测对象。
   const cut = (startMark, endMark)=>{
-    const i = prd106.indexOf(startMark);
+    const i = f02.indexOf(startMark);
     if (i < 0) return "";
-    const rest = prd106.slice(i + startMark.length);
+    const rest = f02.slice(i + startMark.length);
     const j = endMark ? rest.indexOf(endMark) : -1;
     return j < 0 ? rest : rest.slice(0, j);
   };
@@ -6925,7 +7075,7 @@ check("r36 · 语音抽取的规格必须自洽（#23 已决 A ↔ F2.7.4 三条
   const sec7273 = cut("**F2.7.3 识别", "**F2.7.4");
   const sec12 = (prd106.split("## 12. ")[1] || "").split("## 13. ")[0];
   assert(sec7274 && sec7278 && sec7273,
-    "PRD 必须有 F2.7.3 / F2.7.4 / F2.7.8 三个小节（被测对象没了）");
+    "F-02 子文档必须有 F2.7.3 / F2.7.4 / F2.7.8 三个小节（被测对象没了）");
 
   // ① §16.2 #23 必须**已决**（写成 ~~…~~ → **已决…** 形式），且写明是「语义抽取 + 规则保底」
   const l23 = sec162.split("\n").find(l => /^23\.\s/.test(l));
@@ -7057,7 +7207,7 @@ check("r36 · 共享层的抽取器三件套必须守住规格（归一 / 合并
  * ⚠️ **期望值从 PRD 抽**（不写死任何具体措辞）→ PRD 改了文案，守卫自己会跟着走。
  * ===================================================================================== */
 check("r36 · 示例浮层的三类示例句与三条要点必须**三处逐字一致**（PRD ↔ 原型 ↔ 小程序端）【DoD 106】", () => {
-  const prd = rd("docs/PRD.md");
+  const prd = rd("docs/requirements/expiry/prd.md");
   // ⚠️ **切段必须用「完整标题行」定位** —— `indexOf("**F2.7.1")` 会命中正文里的引用
   const i0 = prd.indexOf("**F2.7.1 录音前必须先展示示例");
   const i1 = prd.indexOf("**F2.7.2 录音");
@@ -8201,7 +8351,7 @@ check("r47 · 二期第六批【DoD 113】（亲戚关系）：生成式 / 零�
  *         ② **ICU 中国历**（`Intl` `en-u-ca-chinese`，国标 GB/T 33661-2017 的**独立**实现）
  *         ③ **太阳视黄经天文直算**（Meeus 低精度 + 二分求根，误差 ≤7 分钟）
  *   → **三方交叉**：每处分歧逐条归因（73049 天里共 42 行不一致，全部归因到具体机制，
- *     见 `docs/验证记录/农历族三方对拍.md`），**不许用「反正差不多」蒙混**。
+ *     见 `docs/development/kit/tests/r48/农历族三方对拍.md`（2026-11-02 由根目录验证记录区迁入，#56），**不许用「反正差不多」蒙混**。
  * ⚠️ **三处口径必须与界面一致**：年界（正月初一）/ 月柱（节气）/ 星座分界（主流口径）。
  * ========================================================================== */
 check("r48 · 二期第七批【DoD 114】（农历干支）：查表不自己算天文 / 零中文 / 口径写明 / 三方交叉", () => {
@@ -9100,7 +9250,7 @@ check("DoD 逐条对账（**运行时登记 + 上界从 PRD 解析**）：每条
   // 断言体被掏空（变异 M3）都照样绿。现在改为**运行时登记**：只有真正跑过的断言才进表。
   // ⚠️ 上界**不得硬编码** —— 写死 51 时 PRD 加一条 DoD 52 就静默漏掉（同一个坑复发过两次），
   // 必须从 PRD §13 的文本里解析出最大编号。
-  const prd = fs.readFileSync(path.join(__dirname, "..", "docs", "PRD.md"), "utf8");
+  const prd = fs.readFileSync(path.join(__dirname, "..", "docs", "requirements", "expiry", "prd.md"), "utf8");
   const sec13 = prd.slice(prd.indexOf("## 13."), prd.indexOf("## 14."));
   const nums = [...sec13.matchAll(/^(\d+)\.\s/gm)].map(m => parseInt(m[1], 10));
   assert(nums.length > 0, "未能从 PRD §13 解析出 DoD 编号");

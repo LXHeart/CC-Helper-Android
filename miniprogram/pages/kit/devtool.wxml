@@ -2,9 +2,12 @@
 <view class="page">
 
   <!-- 六个子工具的切换条（文案取目录项 i18n 名） -->
-  <view class="tabs">
+  <!-- ⚠️ **无障碍（UX-A-18 · 体验规范 §3.3.5 #4/#5）**：这是**可切换控件**
+       *   → 容器 `aria-role="tablist"`、每项 `aria-role="tab"`。
+       *   ⚠️ **不用 `aria-selected`**（小程序不支持）→ 选中态靠**加粗**（`.tab.on`）。 -->
+  <view class="tabs" aria-role="tablist">
     <view wx:for="{{tabs}}" wx:key="mode"
-          class="tab {{item.mode === mode ? 'on' : ''}}"
+          class="tab {{item.mode === mode ? 'on' : ''}}" aria-role="tab"
           data-mode="{{item.mode}}" bindtap="onMode">{{item.name}}</view>
   </view>
 
@@ -17,7 +20,7 @@
                 bindchange="onJsonSpace">{{jsonSpaceNames[jsonSpaceIdx]}}</picker>
       </view>
       <textarea class="area" value="{{jsonText}}" bindinput="onJsonText"
-                placeholder="{{L.devtool.json.inputLabel}}" />
+                placeholder="{{L.devtool.json.inputLabel}}" focus-class="input-focus" />
       <view wx:if="{{jsonErr}}" class="err">
         <view class="err-t">{{jsonErr}}</view>
         <view wx:if="{{jsonErrDetail}}" class="err-d">{{jsonErrDetail}}</view>
@@ -37,14 +40,18 @@
     <view class="card">
       <view class="row">
         <view class="label">{{L.devtool.base64.inputLabel}}</view>
-        <switch class="sw" checked="{{b64Decode}}" bindchange="onB64Decode" />
+        <view class="switch-wrap">
+          <switch class="sw" checked="{{b64Decode}}" bindchange="onB64Decode" />
+        </view>
       </view>
       <view wx:if="{{!b64Decode}}" class="row">
         <view class="label">{{L.devtool.base64.urlSafeLabel}}</view>
-        <switch class="sw" checked="{{b64UrlSafe}}" bindchange="onB64UrlSafe" />
+        <view class="switch-wrap">
+          <switch class="sw" checked="{{b64UrlSafe}}" bindchange="onB64UrlSafe" />
+        </view>
       </view>
       <textarea class="area" value="{{b64Text}}" bindinput="onB64Text"
-                placeholder="{{L.devtool.base64.inputLabel}}" />
+                placeholder="{{L.devtool.base64.inputLabel}}" focus-class="input-focus" />
       <view wx:if="{{b64Err}}" class="err"><view class="err-t">{{b64Err}}</view></view>
       <view wx:if="{{b64Out}}" class="res flat">
         <view class="out">{{b64Out}}</view>
@@ -61,10 +68,12 @@
     <view class="card">
       <view class="row">
         <view class="label">{{L.devtool.url.decodeLabel}}</view>
-        <switch class="sw" checked="{{urlDecode}}" bindchange="onUrlDecode" />
+        <view class="switch-wrap">
+          <switch class="sw" checked="{{urlDecode}}" bindchange="onUrlDecode" />
+        </view>
       </view>
       <textarea class="area" value="{{urlText}}" bindinput="onUrlText"
-                placeholder="{{L.devtool.url.inputLabel}}" />
+                placeholder="{{L.devtool.url.inputLabel}}" focus-class="input-focus" />
       <view wx:if="{{urlErr}}" class="err"><view class="err-t">{{urlErr}}</view></view>
       <view wx:if="{{urlOut}}" class="res flat">
         <view class="out">{{urlOut}}</view>
@@ -92,7 +101,7 @@
       <view class="row">
         <view class="label">{{L.devtool.time.tsLabel}}</view>
         <input class="input" type="number" value="{{tsText}}" bindinput="onTsText"
-               placeholder="{{L.devtool.time.tsLabel}}" />
+               placeholder="{{L.devtool.time.tsLabel}}" focus-class="input-focus" />
       </view>
       <view wx:if="{{tsErr}}" class="err"><view class="err-t">{{tsErr}}</view></view>
       <view wx:if="{{tsOut}}" class="res">
@@ -102,7 +111,7 @@
       <view class="row">
         <view class="label">{{L.devtool.time.dtLabel}}</view>
         <input class="input" value="{{dtText}}" bindinput="onDtText"
-               placeholder="{{L.devtool.time.dtLabel}}" />
+               placeholder="{{L.devtool.time.dtLabel}}" focus-class="input-focus" />
       </view>
       <view wx:if="{{dtErr}}" class="err"><view class="err-t">{{dtErr}}</view></view>
       <view wx:if="{{dtOut}}" class="res flat"><view class="out">{{dtOut}}</view></view>
@@ -116,11 +125,11 @@
       <view class="row">
         <view class="label">{{L.devtool.cron.exprLabel}}</view>
         <input class="input" value="{{cronExpr}}" bindinput="onCronExpr"
-               placeholder="{{L.devtool.cron.exprLabel}}" />
+               placeholder="{{L.devtool.cron.exprLabel}}" focus-class="input-focus" />
       </view>
       <view class="row">
         <view class="label">{{L.devtool.cron.countLabel}}</view>
-        <input class="input" type="number" value="{{cronCount}}" bindinput="onCronCount" />
+        <input class="input" type="number" value="{{cronCount}}" bindinput="onCronCount" focus-class="input-focus" />
       </view>
       <view wx:if="{{cronErr}}" class="err"><view class="err-t">{{cronErr}}</view></view>
       <view wx:if="{{cronOut.length}}" class="list">
@@ -141,7 +150,7 @@
       <view class="row">
         <view class="label">{{L.devtool.color.inputLabel}}</view>
         <input class="input" value="{{colorText}}" bindinput="onColorText"
-               placeholder="{{L.devtool.color.inputLabel}}" />
+               placeholder="{{L.devtool.color.inputLabel}}" focus-class="input-focus" />
       </view>
       <view wx:if="{{colorErr}}" class="err"><view class="err-t">{{colorErr}}</view></view>
       <view wx:if="{{colorHex}}" class="res">
@@ -171,7 +180,7 @@
     <view class="card">
       <view class="label">{{L.devtool.hash.inputLabel}}</view>
       <textarea class="area" value="{{hashText}}" bindinput="onHashText"
-                placeholder="{{L.devtool.hash.inputLabel}}" />
+                placeholder="{{L.devtool.hash.inputLabel}}" focus-class="input-focus" />
       <view class="list">
         <view class="kv">
           <view class="k">{{L.devtool.hash.md5Label}}</view>
@@ -228,7 +237,7 @@
                 bindchange="onRadixFrom">{{radixBaseNames[radixFromIdx]}}</picker>
       </view>
       <input class="input" value="{{radixText}}" bindinput="onRadixText"
-             placeholder="{{L.devtool.radix.inputLabel}}" />
+             placeholder="{{L.devtool.radix.inputLabel}}" focus-class="input-focus" />
       <view wx:if="{{radixErr}}" class="err"><view class="err-t">{{radixErr}}</view></view>
       <view wx:if="{{radixOut.length}}" class="list">
         <view wx:for="{{radixOut}}" wx:key="base" class="kv">
@@ -250,7 +259,7 @@
                 bindchange="onFwDir">{{fwDirNames[fwDirIdx]}}</picker>
       </view>
       <textarea class="area" value="{{fwText}}" bindinput="onFwText"
-                placeholder="{{L.devtool.fullwidth.inputLabel}}" />
+                placeholder="{{L.devtool.fullwidth.inputLabel}}" focus-class="input-focus" />
       <view wx:if="{{fwErr}}" class="err"><view class="err-t">{{fwErr}}</view></view>
       <view wx:if="{{fwOut}}" class="res flat">
         <view class="out">{{fwOut}}</view>
@@ -268,14 +277,18 @@
     <view class="card">
       <view class="row">
         <view class="label">{{L.devtool.dedupe.ignoreCaseLabel}}</view>
-        <switch class="sw" checked="{{ddIgnoreCase}}" bindchange="onDdIgnoreCase" />
+        <view class="switch-wrap">
+          <switch class="sw" checked="{{ddIgnoreCase}}" bindchange="onDdIgnoreCase" />
+        </view>
       </view>
       <view class="row">
         <view class="label">{{L.devtool.dedupe.trimLabel}}</view>
-        <switch class="sw" checked="{{ddTrim}}" bindchange="onDdTrim" />
+        <view class="switch-wrap">
+          <switch class="sw" checked="{{ddTrim}}" bindchange="onDdTrim" />
+        </view>
       </view>
       <textarea class="area" value="{{ddText}}" bindinput="onDdText"
-                placeholder="{{L.devtool.dedupe.inputLabel}}" />
+                placeholder="{{L.devtool.dedupe.inputLabel}}" focus-class="input-focus" />
       <view wx:if="{{ddErr}}" class="err"><view class="err-t">{{ddErr}}</view></view>
       <view wx:if="{{ddStatLabel}}" class="res-k">{{ddStatLabel}}</view>
       <view wx:if="{{ddLines.length}}" class="list">
@@ -291,7 +304,7 @@
   <block wx:if="{{mode === 'charcount'}}">
     <view class="card">
       <textarea class="area" value="{{ccText}}" bindinput="onCcText"
-                placeholder="{{L.devtool.charcount.inputLabel}}" />
+                placeholder="{{L.devtool.charcount.inputLabel}}" focus-class="input-focus" />
       <view wx:if="{{ccErr}}" class="err"><view class="err-t">{{ccErr}}</view></view>
       <view wx:if="{{ccStats.length}}" class="list">
         <view wx:for="{{ccStats}}" wx:key="k" class="kv">
@@ -312,7 +325,7 @@
       <view class="row">
         <view class="label">{{L.devtool.time.tzLabel}}</view>
         <input class="input" type="number" value="{{tzText}}" bindinput="onTzText"
-               placeholder="{{L.devtool.time.tzLabel}}" />
+               placeholder="{{L.devtool.time.tzLabel}}" focus-class="input-focus" />
       </view>
       <view wx:if="{{tzErr}}" class="err"><view class="err-t">{{tzErr}}</view></view>
       <view wx:if="{{tzUsed}}" class="res-k">{{tzUsed}}</view>

@@ -87,7 +87,16 @@ Page({
     L: {},
     /** 加载态。 */
     loading: true,
-    /** 0 条记录 → 空态（**不画空坐标系** · F-04-AC-12）。 */
+    /**
+     * ⚠️ **r39 · 读盘失败态**（体验规范 §2.4 A-03 / §2.5 改法 2 / 判据 D-1 D-4 D-6）：
+     *   本页此前把读盘失败**当成空态**（`.catch` 里 `empty:true`）→
+     *   界面对用户说「还没有记录」= **谎报**（用户以为是自己没记过）
+     *   → 独立的 `loadError` 态 + 可点的「重试」。
+     */
+    loadError: false,
+    /** 0 条记录 → 空态（**不画空坐标系** · F-04-AC-12）。
+     *  ⚠️ **只允许由「记录数为 0」决定**（判据 D-6 / UX-A-09）
+     *   —— **绝不**挂在读盘失败路径上。 */
     empty: false,
     /** 当前区间（30 / 90 / 全部）。 */
     rangeKey: "30",
@@ -130,7 +139,21 @@ Page({
     const app = getApp();
     if (!app.globalData.ready) return;
     app.globalData.ready.then(function(){ self.render(); })
-      .catch(function(){ self.setData({ loading: false, empty: true }); });
+      // ⚠️ **r39 · 禁止置 `empty:true`**（体验规范 §2.4 A-03 / 判据 D-6 / UX-A-09）
+      .catch(function(){ self.setData({ loading: false, loadError: true, empty: false }); });
+  },
+
+  /** ⚠️ **r39 · 重试**（判据 D-4：读盘失败态必须有可点的「重试」元素）。 */
+  onRetry(){
+    this.setData({ loading: true, loadError: false });
+    const self = this;
+    const app = getApp();
+    if (!app.globalData.ready){
+      this.setData({ loading: false, loadError: true });
+      return;
+    }
+    app.globalData.ready.then(function(){ self.render(); })
+      .catch(function(){ self.setData({ loading: false, loadError: true, empty: false }); });
   },
 
   onShow(){
@@ -142,7 +165,7 @@ Page({
       self.render();
       // ⚠️ 埋点：**只报「进入趋势页」这件事**，不带任何体重数值（§6.7）。
       track.track("weight_stats_view");
-    }).catch(function(){ self.setData({ loading: false, empty: true }); });
+    }).catch(function(){ self.setData({ loading: false, loadError: true, empty: false }); });
   },
 
   /* ---------------- 渲染 ---------------- */
@@ -151,7 +174,8 @@ Page({
     const L = i18n.ns("weight");
     let db = null;
     try{ db = core.getDB(); }catch(e){ db = null; }
-    if (!db){ this.setData({ loading: false, empty: true }); return; }
+    // ⚠️ **r39 · 拿不到库 = 读盘失败**（不是「没有记录」）→ 走错误态，**不许**置 `empty:true`。
+    if (!db){ this.setData({ loading: false, loadError: true, empty: false }); return; }
     const records = db.weights || [];
     const settings = weight.normSettings(db.weightSettings);
     const today = todayISO();
@@ -288,7 +312,7 @@ Page({
       const py = function(v){ return h - pad - (h - pad * 2) * (v - dMin) / (dMax - dMin); };
 
       // —— 网格线（每条刻度一条）——
-      ctx.strokeStyle = "#EEF2EF";
+      ctx.strokeStyle = "#ded5c8";
       ctx.lineWidth = 1;
       yTicks.forEach(function(t){
         const y = Math.round(py(t.v)) + 0.5;
@@ -299,7 +323,7 @@ Page({
       });
 
       // —— 曲线（**两点之间直接连，不补点** · B5.2）——
-      ctx.strokeStyle = "#3F8265";
+      ctx.strokeStyle = "#4d3045";
       ctx.lineWidth = 2;
       ctx.beginPath();
       pts.forEach(function(p, i){
@@ -309,7 +333,7 @@ Page({
       ctx.stroke();
 
       // —— 点（同一天两条 → 两个点）——
-      ctx.fillStyle = "#3F8265";
+      ctx.fillStyle = "#4d3045";
       const hits = [];
       pts.forEach(function(p, i){
         const x = px(i), y = py(p.v);

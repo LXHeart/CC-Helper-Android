@@ -2,31 +2,52 @@
 .search{
   display:flex; align-items:center;
   height:88rpx; padding:0 28rpx; margin-bottom:24rpx;
-  background:#FFFFFF; border:2rpx solid #E6ECE8; border-radius:999rpx;
+  background:#fffdfa; border:2rpx solid #e8dfd1; border-radius:999rpx;
 }
-.search-input{ flex:1; font-size:28rpx; color:#1F2D26; }
-.search-clear{ font-size:28rpx; color:#5E6E65; padding:0 8rpx; margin-left:16rpx; }
+.search-input{min-height:44px;  flex:1; font-size:28rpx; color:#29251f; }
+.search-clear{min-width:44px; min-height:44px; display:flex; align-items:center; justify-content:center;  font-size:28rpx; color:#6a635a; padding:0 8rpx; margin-left:16rpx; }
 
 .chips{ white-space:nowrap; margin-bottom:8rpx; }
 .chips .chip{ margin-right:16rpx; }
 
 .recs{ white-space:nowrap; }
-.rec{
-  display:inline-block; width:260rpx; margin-right:16rpx; padding:24rpx;
-  background:#FFFFFF; border-radius:24rpx; border:2rpx solid #EEF2EF;
+.rec{min-height:44px; 
+  display:inline-block; width:130px; margin-right:16rpx; padding:24rpx;
+  background:#fffdfa; border-radius:24rpx; border:2rpx solid #ded5c8;
 }
-.rec-name{ font-size:28rpx; font-weight:600; color:#1F2D26; }
-.rec-desc{ font-size:24rpx; color:#5E6E65; margin-top:8rpx; }
+.rec-name{ font-size:28rpx; font-weight:600; color:#29251f; }
+.rec-desc{ font-size:24rpx; color:#6a635a; margin-top:8rpx; }
 
-.item{ display:flex; align-items:center; }
+.item{ display:flex; align-items:center;
+  /* ⚠️ **热区 ≥ 44×44**（PRD §11 / DoD 39）→ 目录条目整行可点（`bindtap="onOpen"`）→ 自身撑开。
+   *   此前**完全没声明高度** → 实际热区 = 内容自然高 → 移动端点不中。 */
+  min-height:44px;
+}
 .item-main{ flex:1; min-width:0; }
-.item-name{ font-size:32rpx; font-weight:600; color:#1F2D26; display:flex; align-items:center; }
+.item-name{ font-size:32rpx; font-weight:600; color:#29251f; display:flex; align-items:center; }
 .item-name .pill{ margin-left:12rpx; }
-.item-desc{ font-size:26rpx; color:#5E6E65; margin-top:8rpx; }
-.item-arrow{ font-size:40rpx; color:#5E6E65; padding-left:16rpx; }
+.item-desc{ font-size:26rpx; color:#6a635a; margin-top:8rpx; }
+.item-arrow{ font-size:40rpx; color:#6a635a; padding-left:16rpx; }
 
 .empty{ padding:64rpx 24rpx; text-align:center; }
-.empty-title{ font-size:30rpx; color:#5E6E65; }
+.empty-title{ font-size:30rpx; color:#6a635a; }
 .empty-ops{ margin-top:20rpx; font-size:28rpx; }
-.link{ color:#3F8265; }
-.dot{ color:#5E6E65; margin:0 12rpx; }
+/* ⚠️ **r40 · J1 红线修正**：`#3F8265` 同时是 `--primary` 和 `--accent-1`（身份色）。
+ *   规范 §2.4 红线：「身份色不得直接作为 `color` 值出现在任何文本节点上」
+ *   → 文字通道合法取值**仅限 11 个**，主色系只能用 `--primary-deep`（#3d2537）。
+ *   → #3d2537 on 白 = **5.69:1** ✅（#3F8265 只有 4.57:1）
+ *   → 与全站 20 个文件的链接/强调文字色惯例一致。 */
+.link{display:inline-block; min-height:44px; line-height:44px;  color:#3d2537; }
+.dot{ color:#6a635a; margin:0 12rpx; }
+
+/* —— 焦点态（UX-A-07 · §3.2）——
+ * ⚠️ **每个 `<input>` / `<textarea>` 都带 `focus-class="input-focus"`** → 键盘弹出时
+ *   用户能看到焦点在哪（原先 58 个输入框零焦点样式）。
+ * ⚠️ **颜色取 `app.wxss` 的 `page{}` 令牌字面量**（不得写 `var(--x)`：小程序 WXSS 的
+ *   变量展开无官方承诺 → 令牌化只认字面量）：
+ *   - `border-color:#4d3045` = `--primary`（梅子紫主色）
+ *   - `box-shadow` 里的 `rgba(63,48,36,.24)` = `--shadow-e3` 已登记的暖棕阴影色
+ * ⚠️ **不写 `color:`** —— 焦点态只改描边与焦点环，不碰文字通道（J1/J2 红线）。
+ * ⚠️ **放在文件末尾** → 同特异性下后出现者胜 → 覆盖各页 `.input` / `.area` 的 border 简写。
+ */
+.input-focus{ border-color:#4d3045; box-shadow:0 0 0 4rpx rgba(63,48,36,.24); }

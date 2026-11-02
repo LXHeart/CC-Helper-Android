@@ -7,111 +7,138 @@
 
 /* —— 通用行 —— */
 .row{ display:flex; align-items:center; justify-content:space-between; padding:12rpx 0; }
-.label{ font-size:28rpx; color:#3E5148; }
+.label{ font-size:28rpx; color:#4a443c; }
 
 /* —— 收支分段控件 —— */
-.seg{ display:flex; border:2rpx solid #E6ECE8; border-radius:999rpx; overflow:hidden; }
+.seg{ display:flex; border:2rpx solid #e8dfd1; border-radius:999rpx; overflow:hidden; }
 .seg-item{
-  min-height:88rpx; line-height:88rpx; padding:0 36rpx; text-align:center;
-  font-size:28rpx; color:#3E5148; background:#FFFFFF;
+  min-height:44px; line-height:44px; padding:0 36rpx; text-align:center;
+  font-size:28rpx; color:#4a443c; background:#fffdfa;
 }
-.seg-on{ background:#3F8265; color:#FFFFFF; font-weight:600; }
+.seg-on{ background:#4d3045; color:#FFFFFF; font-weight:600; }
 
 /* —— 金额区（视觉主体） —— */
 .value-card{ padding:32rpx 36rpx; }
-.value-label{ font-size:26rpx; color:#5E6E65; }
+.value-label{ font-size:26rpx; color:#6a635a; }
 .value-row{ display:flex; align-items:baseline; margin-top:8rpx; }
-.value-yuan{ font-size:56rpx; font-weight:700; color:#1F2D26; margin-right:12rpx; }
+.value-yuan{ font-size:56rpx; font-weight:700; color:#29251f; margin-right:12rpx; }
 .value-input{
-  flex:1; min-width:0; height:112rpx; line-height:112rpx;
-  font-size:84rpx; font-weight:700; color:#1F2D26; padding:0;
+  flex:1; min-width:0; height:56px; line-height:56px;
+  font-size:84rpx; font-weight:700; color:#29251f; padding:0;
 }
-.value-hint{ font-size:24rpx; color:#5E6E65; margin-top:8rpx; }
+.value-hint{ font-size:24rpx; color:#6a635a; margin-top:8rpx; }
 /* ⚠️ **金额预览**：展示一律 2 位小数（F-02-AC-03） */
-.value-preview{ font-size:26rpx; color:#3E5148; margin-top:8rpx; }
+.value-preview{ font-size:26rpx; color:#4a443c; margin-top:8rpx; }
 
 /* —— 分类行 —— */
 .cat-pick{
-  min-height:88rpx; display:flex; align-items:center; padding:0 8rpx; flex:0 0 auto;
+  min-height:44px; display:flex; align-items:center; padding:0 8rpx; flex:0 0 auto;
 }
-.cat-pick-t{ font-size:28rpx; color:#1F2D26; }
+.cat-pick-t{ font-size:28rpx; color:#29251f; }
 .cat-arrow{
   width:14rpx; height:14rpx; margin-left:14rpx;
-  border-right:3rpx solid #5E6E65; border-bottom:3rpx solid #5E6E65;
+  border-right:3rpx solid #6a635a; border-bottom:3rpx solid #6a635a;
   transform:rotate(45deg);
 }
 
 /* —— 日期 —— */
-.field-pick{ min-height:88rpx; display:flex; align-items:center; padding:0 8rpx; flex:0 0 auto; }
-.field-val{ font-size:28rpx; color:#1F2D26; }
-.quick-dates{ display:flex; margin-top:12rpx; }
+.field-pick{ min-height:44px; display:flex; align-items:center; padding:0 8rpx; flex:0 0 auto; }
+.field-val{ font-size:28rpx; color:#29251f; }
+/* ⚠️ **`flex-wrap:wrap` 是必需的**（UX-A-27 / RS-3 · §4.4.2 的「多标签容器」行）：
+ *   `.quick-dates` 里并排 3 个 `.qdate` chip（`wx:for` → 运行时多个），
+ *   既不换行、也不在 `<scroll-view scroll-x>` 里 → 窄屏上右侧的选项被直接截断、点不到
+ *   （体检 W-01）。→ 允许换行（当前 3 个 chip 在 320pt 上仍单行 → 视觉不变，
+ *   但选项数增加或文案变长时不再被截断）。 */
+.quick-dates{ display:flex; flex-wrap:wrap; margin-top:12rpx; }
 .qdate{
-  min-height:88rpx; line-height:88rpx; padding:0 28rpx; margin-right:16rpx;
-  border:2rpx solid #E6ECE8; border-radius:999rpx; background:#FFFFFF;
-  color:#2F7350; font-size:26rpx;
+  min-height:44px; line-height:44px; padding:0 28rpx; margin-right:16rpx;
+  border:2rpx solid #e8dfd1; border-radius:999rpx; background:#fffdfa;
+  color:#3d2537; font-size:26rpx;
 }
 .qdate:last-child{ margin-right:0; }
 
 /* —— 备注 —— */
 .note-toggle{
-  min-height:88rpx; line-height:88rpx; padding:0 8rpx; flex:0 0 auto;
-  color:#2F7350; font-size:26rpx;
+  min-height:44px; line-height:44px; padding:0 8rpx; flex:0 0 auto;
+  color:#3d2537; font-size:26rpx;
 }
 .note-box{ margin-top:8rpx; }
 .field-input{
-  height:88rpx; line-height:88rpx; width:100%;
-  border-bottom:2rpx solid #789686; background:#FFFFFF;
-  font-size:28rpx; color:#1F2D26;
+  height:44px; line-height:44px; width:100%;
+  border-bottom:2rpx solid #917d6d; background:#fffdfa;
+  font-size:28rpx; color:#29251f;
 }
-.note-count{ font-size:24rpx; color:#5E6E65; margin-top:10rpx; }
+.note-count{ font-size:24rpx; color:#6a635a; margin-top:10rpx; }
 
 /* —— 识别通道入口 —— */
 .quick{ display:flex; margin-top:8rpx; }
 .quick-item{
-  min-height:88rpx; line-height:88rpx; flex:1;
+  min-height:44px; line-height:44px; flex:1; min-width:0;
   display:flex; align-items:center; justify-content:center;
-  background:#FFFFFF; border:2rpx solid #E6ECE8; border-radius:999rpx;
-  color:#2F7350; font-size:28rpx; margin-right:16rpx; text-align:center;
+  background:#fffdfa; border:2rpx solid #e8dfd1; border-radius:999rpx;
+  color:#3d2537; font-size:28rpx; margin-right:16rpx; text-align:center;
 }
 .quick-item:last-child{ margin-right:0; }
 /* ⚠️ **置灰**（未配置识别密钥）：颜色淡掉，但**热区不变** */
-.quick-off{ color:#8C9A93; border-color:#EEF2EF; background:#FAFCFB; }
-.quick-note{ font-size:24rpx; color:#5E6E65; margin-top:12rpx; text-align:center; }
+.quick-off{ color:#6a635b; border-color:#ded5c8; background:#faf7f2; }
+.quick-note{ font-size:24rpx; color:#6a635a; margin-top:12rpx; text-align:center; }
 
 /* —— 错误位 —— */
-.form-err{ margin-top:20rpx; }
+/* ⚠️ **r40**：`.form-err` 的值已提到全局 `app.wxss` → 这里不再重复定义
+ *   （此前 3 个页面各写一份同内容 = 三处漂移的起点）。 */
 
 /* —— 吸底保存条 —— */
 /* ⚠️ 小程序没有 sticky 定位（§14.4 明令禁）→ 用 fixed + 页面留白代替 */
 .save-bar{
   position:fixed; left:0; right:0; bottom:0; z-index:20;
-  background:#FFFFFF; padding:20rpx 32rpx;
+  background:#fffdfa; padding:20rpx 32rpx;
   padding-bottom:calc(20rpx + env(safe-area-inset-bottom));
-  box-shadow:0 -4rpx 18rpx rgba(31,58,45,.06);
+  box-shadow:0 -4rpx 18rpx rgba(63,48,36,.06);
 }
 .save-btn{ width:100%; }
 
 /* —— 分类选择浮层 —— */
-.sheet-mask{ position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,.35); z-index:30; }
+.sheet-mask{ position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(41,37,31,.35); z-index:30; }
+/* ⚠️ **r35 · SA-03**：底部浮层三件套（`ux-spec.md` §4.2.2 / §4.3）
+ *   ① `padding-bottom` 叠加 `env(safe-area-inset-bottom)`
+ *   ② `max-height:78vh`（全工程统一值，上限 85vh）
+ *   ③ flex 三段式 → 内容超长时**「取消」按钮始终可见**
+ *   ⚠️ **不许加 `overflow-y:auto`**（PRD §14.4：不得造内层滚动容器） */
 .sheet{
   position:fixed; left:0; right:0; bottom:0; z-index:31;
-  background:#FFFFFF; border-radius:40rpx 40rpx 0 0; padding:32rpx 32rpx 40rpx;
+  background:#fffdfa; border-radius:40rpx 40rpx 0 0;
+  padding:32rpx 32rpx calc(32rpx + env(safe-area-inset-bottom));
+  max-height:78vh;
+  display:flex; flex-direction:column;
 }
-.sheet-t{ font-size:30rpx; font-weight:700; color:#1F2D26; margin-bottom:12rpx; }
+.sheet-t{ font-size:30rpx; font-weight:700; color:#29251f; margin-bottom:12rpx; flex:0 0 auto; }
+/* 内容区：`flex:1` + `min-height:0` → 分类清单超出时「取消」不被推出屏幕 */
+.sheet-body{ flex:1; min-height:0; min-width:0; overflow:hidden; }
 /* ⚠️ **两列排布**：11 类一行放不下 → 铺两列，浮层高度才装得下（不造滚动层） */
 .cat-list{ display:flex; flex-wrap:wrap; }
 .cat-opt{
-  width:50%; min-height:88rpx; display:flex; align-items:center;
+  width:50%; min-height:44px; display:flex; align-items:center;
   padding:0 16rpx; box-sizing:border-box;
 }
-.cat-opt-n{ font-size:28rpx; color:#1F2D26; }
+.cat-opt-n{ font-size:28rpx; color:#29251f; }
 .sheet-cancel{
-  min-height:88rpx; line-height:88rpx; text-align:center;
-  margin-top:20rpx; border-radius:999rpx; border:2rpx solid #7D9B8B;
-  color:#2F7350; font-size:30rpx;
+  min-height:44px; line-height:44px; text-align:center;
+  margin-top:20rpx; border-radius:999rpx; border:2rpx solid #917d6d;
+  color:#3d2537; font-size:30rpx; flex:0 0 auto;
 }
 
 /* —— 记录已不存在 —— */
 .err-card{ text-align:center; padding:48rpx 40rpx; }
-.err-t{ font-size:30rpx; color:#C0392B; }
 .back-btn{ margin-top:28rpx; }
+
+/* —— 焦点态（UX-A-07 · §3.2）——
+ * ⚠️ **每个 `<input>` / `<textarea>` 都带 `focus-class="input-focus"`** → 键盘弹出时
+ *   用户能看到焦点在哪（原先 58 个输入框零焦点样式）。
+ * ⚠️ **颜色取 `app.wxss` 的 `page{}` 令牌字面量**（不得写 `var(--x)`：小程序 WXSS 的
+ *   变量展开无官方承诺 → 令牌化只认字面量）：
+ *   - `border-color:#4d3045` = `--primary`（梅子紫主色）
+ *   - `box-shadow` 里的 `rgba(63,48,36,.24)` = `--shadow-e3` 已登记的暖棕阴影色
+ * ⚠️ **不写 `color:`** —— 焦点态只改描边与焦点环，不碰文字通道（J1/J2 红线）。
+ * ⚠️ **放在文件末尾** → 同特异性下后出现者胜 → 覆盖各页 `.input` / `.area` 的 border 简写。
+ */
+.input-focus{ border-color:#4d3045; box-shadow:0 0 0 4rpx rgba(63,48,36,.24); }

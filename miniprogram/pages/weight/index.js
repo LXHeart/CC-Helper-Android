@@ -279,7 +279,7 @@ Page({
       const pad = 10;
       const px = function(i){ return pad + (w - pad * 2) * (xs[i] - x0) / (x1 - x0); };
       const py = function(v){ return h - pad - (h - pad * 2) * (v - min) / (max - min); };
-      ctx.strokeStyle = "#3F8265";
+      ctx.strokeStyle = "#4d3045";
       ctx.lineWidth = 2;
       ctx.beginPath();
       pts.forEach(function(p, i){
@@ -287,7 +287,7 @@ Page({
         if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
       });
       ctx.stroke();
-      ctx.fillStyle = "#3F8265";
+      ctx.fillStyle = "#4d3045";
       pts.forEach(function(p, i){
         ctx.beginPath();
         ctx.arc(px(i), py(p.v), 3, 0, Math.PI * 2);

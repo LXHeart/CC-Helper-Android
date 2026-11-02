@@ -42,7 +42,15 @@
         <view wx:if="{{card.countText}}" class="card-tag">{{card.countText}}</view>
       </view>
       <view class="big">
-        <text class="big-num">{{card.value}}</text>
+        <!-- ⚠️ **无障碍（UX-A-17 · 体验规范 §2.4 C-03）**：主数字是**纯数字容器**
+             *   → 读屏只念「62.5」→ 不知道是公斤还是斤（**单位可切换** · 同一模块三种单位）。
+             *   → `aria-label` 里必须自带**单位词** → 这里给「数值 + 当前单位 + 可选单位清单」。
+             *   ⚠️ **单位清单与 i18n 的 `weight.unit` 词表逐字同步**（公斤 / 斤 / 磅）→
+             *   判据从字典取单位词表 → 字典改了这里必须跟着改。
+             *   ⚠️ **不用 `aria-live`**（小程序不支持 · §3.6）。 -->
+        <text class="big-num"
+              aria-label="{{card.value}} {{card.unit}}
+              单位可选：公斤 / 斤 / 磅">{{card.value}}</text>
         <text class="big-unit">{{card.unit}}</text>
       </view>
       <view class="card-sub">{{card.dateText}}</view>

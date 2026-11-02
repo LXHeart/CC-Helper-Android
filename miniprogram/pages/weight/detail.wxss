@@ -4,31 +4,30 @@
 
 /* —— 记录内容 —— */
 .detail-card{ padding:36rpx; }
-.detail-v{ font-size:56rpx; font-weight:700; color:#1F2D26; margin-bottom:20rpx; }
+.detail-v{ font-size:56rpx; font-weight:700; color:#29251f; margin-bottom:20rpx; }
 .detail-row{
   display:flex; align-items:flex-start; justify-content:space-between;
-  padding:16rpx 0; border-top:2rpx solid #EFF4F0;
+  padding:16rpx 0; border-top:2rpx solid #ded5c8;
 }
-.detail-k{ font-size:26rpx; color:#5E6E65; flex:0 0 auto; }
+.detail-k{ font-size:26rpx; color:#6a635a; flex:0 0 auto; }
 .detail-val{
-  font-size:28rpx; color:#1F2D26; flex:1; text-align:right; margin-left:24rpx;
+  font-size:28rpx; color:#29251f; flex:1; min-width:0; text-align:right; margin-left:24rpx;
   word-break:break-all;
 }
 
 /* —— 语音原文（**仅本机**） —— */
-.raw-t{ font-size:28rpx; font-weight:600; color:#3E5148; }
+.raw-t{ font-size:28rpx; font-weight:600; color:#4a443c; }
 .raw-b{
-  font-size:26rpx; color:#1F2D26; margin-top:12rpx; line-height:1.6;
+  font-size:26rpx; color:#29251f; margin-top:12rpx; line-height:1.6;
   word-break:break-all;
 }
-.raw-h{ font-size:22rpx; color:#5E6E65; margin-top:10rpx; }
+.raw-h{ font-size:22rpx; color:#6a635a; margin-top:10rpx; }
 
 /* —— 动作 —— */
 .ops{ display:flex; margin-top:24rpx; }
-.op-btn{ flex:1; margin-right:20rpx; }
+.op-btn{ flex:1; min-width:0; margin-right:20rpx; }
 .op-btn:last-child{ margin-right:0; }
 
 /* —— 记录已不存在 —— */
 .err-card{ text-align:center; padding:48rpx 40rpx; }
-.err-t{ font-size:30rpx; color:#C0392B; }
 .back-btn{ margin-top:28rpx; }

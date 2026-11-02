@@ -34,21 +34,22 @@
     "pages/todo/add",
     "pages/todo/capture",
     "pages/todo/detail",
-    "pages/todo/export"
+    "pages/todo/export",
+    "pages/overview/index"
   ],
   "window": {
     "backgroundTextStyle": "dark",
-    "navigationBarBackgroundColor": "#F4F8F5",
+    "navigationBarBackgroundColor": "#f5f0e8",
     "navigationBarTitleText": "CC Helper",
     "navigationBarTextStyle": "black",
-    "backgroundColor": "#F4F8F5",
+    "backgroundColor": "#f5f0e8",
     "enablePullDownRefresh": false
   },
   "tabBar": {
     "custom": true,
-    "color": "#5E6E65",
-    "selectedColor": "#3F8265",
-    "backgroundColor": "#FFFFFF",
+    "color": "#6a635a",
+    "selectedColor": "#4d3045",
+    "backgroundColor": "#fffdfa",
     "borderStyle": "white",
     "list": [
       {

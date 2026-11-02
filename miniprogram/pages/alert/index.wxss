@@ -1,34 +1,38 @@
 /* P6 提醒中心（PRD §5.6 / §8.1） */
 .page{ padding-bottom:160rpx; }
-.sec-title{ font-size:32rpx; font-weight:700; color:#1F2D26; margin:32rpx 0 16rpx; }
-.hint{ font-size:24rpx; color:#5E6E65; margin-bottom:16rpx; }
+.sec-title{ font-size:32rpx; font-weight:700; color:#29251f; margin:32rpx 0 16rpx; }
+.hint{ font-size:24rpx; color:#6a635a; margin-bottom:16rpx; }
 .card{ margin-bottom:20rpx; padding:28rpx 32rpx; }
-.final-card{ background:#FDEBE8; }
-.final-t{ font-size:28rpx; font-weight:700; color:#C0392B; margin-bottom:8rpx; }
-.final-b{ font-size:28rpx; color:#96601C; line-height:1.6; }
+.final-card{ background:#f3dfd6; }
+.final-t{ font-size:28rpx; font-weight:700; color:#a5463d; margin-bottom:8rpx; }
+.final-b{ font-size:28rpx; color:#7e5e34; line-height:1.6; }
 /* ⚠️ **r34 改名**：此前叫 `.row` → 与「表单行」**同名不同义**（提醒中心的条目行不是表单行、
  *   没有分割线）→ 改叫 `.alertrow`，对齐原型 `.item.alertrow`。
  *   守卫按「选择器名」核对 §8.2 的表单行规格，同名会让守卫把这一处误当成表单行。 */
-.alertrow{ display:flex; align-items:center; justify-content:space-between; }
-.left{ flex:1; }
-.name{ font-size:32rpx; font-weight:600; color:#1F2D26; }
-.sub{ font-size:24rpx; color:#5E6E65; margin-top:8rpx; }
+.alertrow{ display:flex; align-items:center; justify-content:space-between;
+  /* ⚠️ **热区 ≥ 44×44**（PRD §11 / DoD 39）→ 整行可点（`bindtap="onTapItem"`）→ 自身撑开。
+   *   此前**完全没声明高度** → 实际热区 = 内容自然高（≈29px）→ 移动端点不中。 */
+  min-height:44px;
+}
+.left{ flex:1; min-width:0; }
+.name{ font-size:32rpx; font-weight:600; color:#29251f; }
+.sub{ font-size:24rpx; color:#6a635a; margin-top:8rpx; }
 .right{ display:flex; flex-direction:column; align-items:flex-end; }
 .num{ font-size:44rpx; font-weight:700; line-height:1.1; }
-.num.expiring{ color:#96601C; }
-.num.expired{ color:#C0392B; }
-.num.muted{ color:#5E6E65; font-size:36rpx; }
-.unit{ font-size:24rpx; color:#5E6E65; margin-top:4rpx; }
+.num.expiring{ color:#7e5e34; }
+.num.expired{ color:#a5463d; }
+.num.muted{ color:#6a635a; font-size:36rpx; }
+.unit{ font-size:24rpx; color:#6a635a; margin-top:4rpx; }
 
-.ack-row{ display:flex; justify-content:flex-end; margin-top:20rpx; border-top:2rpx solid #EEF2EF; padding-top:16rpx; }
+.ack-row{ display:flex; justify-content:flex-end; margin-top:20rpx; border-top:2rpx solid #ded5c8; padding-top:16rpx; }
 /** ⚠️ **热区 ≥ 44×44**（PRD DoD 39 的「胶囊按钮」——「先别提醒」/「恢复提醒」）→ 88rpx。
  *    此前 72rpx（36px）→ 胶囊按钮点不中。 */
 .ack-btn{
-  min-width:176rpx; height:88rpx; line-height:88rpx; text-align:center;
-  border-radius:999rpx; border:2rpx solid #7D9B8B; color:#2F7350; font-size:26rpx;
+  min-width:88px; height:44px; line-height:44px; text-align:center;
+  border-radius:999rpx; border:2rpx solid #917d6d; color:#3d2537; font-size:26rpx;
 }
 .ack-all{ margin-top:24rpx; }
 
 .empty{ padding:96rpx 40rpx; text-align:center; }
 .empty-ico{ width:120rpx; height:120rpx; margin-bottom:24rpx; }
-.empty .t2{ font-size:30rpx; color:#5E6E65; line-height:1.7; }
+.empty .t2{ font-size:30rpx; color:#6a635a; line-height:1.7; }

@@ -1,0 +1,33 @@
+========================================================
+L2 页面级冒烟（PRD §14.5 / 验收依据 A7）
+========================================================
+
+【环境体检】
+  ✓ 开发者工具 CLI 可用：/Applications/wechatwebdevtools.app
+  ✓ AppID：wxf4ae013f03f2847c  lixinaizhangjun的接口测试号（自动挑选）
+
+【准备】
+  关掉旧的自动化会话…
+  临时工程：/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/cc-helper-review-l2-project
+  起开发者工具自动化（端口 19129）…
+  ✓ 自动化端口已开：19129
+  ✓ 已连接小程序运行时
+
+  ✓ C1 七页都能打开并渲染出关键节点
+  ✓ C2 加载态 ≠ 空态（数据未就绪不得显示「还没有物品」）
+  ✓ C3 空态三叉分叉正确（none / deleted / filtered）
+  ✓ C4 添加物品成功 → 首页出现该件且统计卡 +1
+  ✓ C5 删除一件 → 统计卡 −1 且 toast 与实际条数一致
+  ✓ C6 写盘失败 → 提示「保存失败，请重试」且停留当前页、不谎报成功
+  ✓ C7 冷启动落点三态（已设默认→首页 / 未设→工具箱 / 脏值→工具箱且清空脏值）
+  ✓ C8 连续录入模式开启 → 保存后**停留添加页** + 清空「这一件」的字段 + 预填上次分类（DoD 41 / §3.1）
+CALENDAR_PROBE {"beforeMonth":9,"afterMonth":8,"open":false}
+  ✗ C9 review: calendar remains open when changing month → changing month must not close calendar 期望 true，实际 false | Lazy code loading is enabled. Only injecting required components. | 保存失败: setStorage:fail l2-mocked
+
+========================================================
+L2 结果：8 / 9 项通过
+失败项：
+  ✗ C9 review: calendar remains open when changing month → changing month must not close calendar 期望 true，实际 false | Lazy code loading is enabled. Only injecting required components. | 保存失败: setStorage:fail l2-mocked
+========================================================
+
+❌ L2 有失败项 → **L2 未通过**

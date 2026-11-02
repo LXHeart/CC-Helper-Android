@@ -105,6 +105,38 @@ function hasAnything(r){
   return false;
 }
 
+/**
+ * 阶段 → 读屏状态名（**无障碍 · UX-A-16 · 体验规范 §2.4 C-01**）。
+ * ⚠️ **不用 `aria-live`**（小程序不支持）→ 状态名挂在**随状态更新的元素**的
+ *   `aria-label` 上 → 读屏聚焦到该元素时能听到当前状态。
+ * ⚠️ **值全部来自 i18n 字典**（`voice.state*` / `image.state*`）→ 页面层不写中文字面量。
+ * ⚠️ **键与 `stage` 的取值一一对应** → WXML 里 `stageNames[stage]` 直接取，
+ *   不用在每个 `setData` 点同步一份字符串 → **不会漏、不会漂**。
+ * ⚠️ **识图通道的 `example` 不存在**（识图从 `pick` 起）→ 这里给个占位（取不到就是空串）。
+ * @param {Object} L `i18n.ns("ledger")`
+ * @param {boolean} isImage 识图通道
+ * @returns {Object} 阶段 → 读屏状态名
+ */
+function stageNames(L, isImage){
+  if (isImage){
+    return {
+      pick: L.image.statePick,
+      extracting: L.image.stateExtracting,
+      review: L.image.stateReview,
+      error: L.image.stateError,
+      empty: L.image.stateEmpty
+    };
+  }
+  return {
+    example: L.voice.stateExample,
+    recording: L.voice.stateRecording,
+    extracting: L.voice.stateExtracting,
+    review: L.voice.stateReview,
+    error: L.voice.stateError,
+    empty: L.voice.stateEmpty
+  };
+}
+
 Page({
   data: {
     /** i18n 文案。 */
@@ -115,6 +147,12 @@ Page({
     hasKey: false,
     /** 阶段：example / pick / recording / extracting / review / error / empty。 */
     stage: "example",
+    /**
+     * ⚠️ **无障碍 · UX-A-16（§2.4 C-01）**：阶段 → 读屏状态名。
+     * ⚠️ **键与 `stage` 的取值一一对应** → WXML 用 `stageNames[stage]` 取，
+     *   **不在每个 `setData` 点同步字符串** → 少一处更新 = 少一处漏。
+     */
+    stageNames: {},
     /** 设备本地今天。 */
     today: "",
     /** 日期选择器下界。 */
@@ -156,7 +194,8 @@ Page({
       hasKey: ai.hasKey(),
       today: today,
       minDate: "2000-01-01",
-      stage: mode === MODE_IMAGE ? "pick" : "example"
+      stage: mode === MODE_IMAGE ? "pick" : "example",
+      stageNames: stageNames(i18n.ns("ledger"), mode === MODE_IMAGE)
     });
     if (mode === MODE_IMAGE) fmt.setNavTitle("ledger.image.title");
     else fmt.setNavTitle("ledger.voice.title");

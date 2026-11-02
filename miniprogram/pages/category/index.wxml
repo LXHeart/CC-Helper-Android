@@ -1,6 +1,14 @@
 <!-- P5 分类管理（PRD §5.4） -->
 <view class="page">
   <view class="loading" wx:if="{{loading}}">{{L.title}}</view>
+  <!-- ⚠️ **r39 · 读盘失败态**（体验规范 §2.5 · 判据 D-1/D-4/D-6）：
+   *   必须**排在 `loading` 之后、内容之前**，且**不得**复用空态文案
+   *   （说「没有」= 谎报 = 用户以为是自己没记过 → 会重记一遍 → 污染真数据）。 -->
+  <view wx:elif="{{loadError}}" class="card err-card">
+    <view class="err-t">{{L.loadError}}</view>
+    <view class="err-h">{{L.loadErrorHint}}</view>
+    <button class="btn-ghost retry-btn" bindtap="onRetry">{{L.retry}}</button>
+  </view>
 
   <block wx:else>
     <view class="card">
@@ -22,7 +30,7 @@
     <!-- 新建 / 重命名内联输入 -->
     <view class="card" wx:if="{{editing}}">
       <input class="input" placeholder="{{L.inputPlaceholder}}" value="{{inputName}}"
-             bindinput="onInput" maxlength="10" focus />
+             bindinput="onInput" maxlength="10" focus focus-class="input-focus" />
       <view class="row-btns">
         <view class="btn-ghost sm" bindtap="onCancel">{{L.cancelBtn}}</view>
         <view class="btn-primary sm" bindtap="onConfirm">{{L.confirmBtn}}</view>

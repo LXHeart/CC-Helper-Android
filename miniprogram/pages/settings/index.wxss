@@ -1,23 +1,27 @@
 /* P4 设置（PRD §5.5 / §8.1） */
 .page{ padding-bottom:200rpx; }
-.sec-title{ font-size:32rpx; font-weight:700; color:#1F2D26; margin:32rpx 0 16rpx; }
+.sec-title{ font-size:32rpx; font-weight:700; color:#29251f; margin:32rpx 0 16rpx; }
 .card{ margin-bottom:8rpx; }
 
 .row{
   display:flex; align-items:center; justify-content:space-between;
-  min-height:104rpx; border-bottom:2rpx solid #789686;
+  min-height:52px; border-bottom:2rpx solid #917d6d;
 }
 .row:last-child{ border-bottom:none; }
-.row.tap{ min-height:104rpx; }
-.lbl{ font-size:30rpx; color:#1F2D26; flex:1; }
-.lbl.danger, .row.danger .val{ color:#C0392B; }
-.val{ font-size:28rpx; color:#5E6E65; }
+.row.tap{ min-height:52px; }
+.lbl{ font-size:30rpx; color:#29251f; flex:1; min-width:0; }
+.lbl.danger, .row.danger .val{ color:#a5463d; }
+.val{ font-size:28rpx; color:#6a635a; }
 /* ⚠️ **导出按钮用的是 `<button>`**（`open-type` 只在 `<button>` 上生效，DoD 52 v1.0 方案 A）→
    必须**清掉 `<button>` 的默认样式**（灰底 + 边框 + 默认字号 + 居中），
    否则它跟旁边那些 `<view>` 行长得不一样（用户一眼就看出「这个不一样」）。 */
 .export-row{
   background:transparent; border:none; margin:0; padding:0;
-  width:100%; font-size:inherit; line-height:normal; text-align:left; color:inherit;
+  width:100%; font-size:inherit; line-height:normal; text-align:left;
+  /* ⚠️ **`color:inherit` → `color:#29251f`（r70 · J1/J2 清零）**：
+   *   `inherit` 不是**字面量** → 不在 §2.4 的 11 个合法文字色白名单里 → 判红。
+   *   → 写字面量 `--text` 的值；语义不变（按钮内文字本来就走 `--text`）。 */
+  color:#29251f;
 }
 .export-row::after{ border:none; }
 
@@ -28,27 +32,39 @@
 }
 
 /* 阈值分段 */
-.unit-seg{ display:flex; background:#EFF3F0; border-radius:12rpx; padding:4rpx; }
+.unit-seg{ display:flex; background:#efe9e0; border-radius:12rpx; padding:4rpx; }
 /** ⚠️ **热区 ≥ 44×44**（PRD DoD 39 的「分段控件」——阈值 3/7/15/30）→ 88rpx。此前 72rpx（36px）。 */
-.unit{ min-width:88rpx; height:88rpx; line-height:88rpx; text-align:center; border-radius:10rpx; font-size:28rpx; color:#5E6E65; }
-.unit.on{ background:#FFFFFF; color:#2F7350; font-weight:700; box-shadow:0 2rpx 6rpx rgba(31,58,45,.08); }
+.unit{ min-width:44px; height:44px; line-height:44px; text-align:center; border-radius:10rpx; font-size:28rpx; color:#6a635a; }
+.unit.on{ background:#fffdfa; color:#3d2537; font-weight:700; box-shadow:0 2rpx 6rpx rgba(63,48,36,.08); }
 
-.hint{ font-size:24rpx; color:#5E6E65; line-height:1.7; padding:8rpx 0 20rpx; }
+.hint{ font-size:24rpx; color:#6a635a; line-height:1.7; padding:8rpx 0 20rpx; }
 /* ⚠️ **识别密钥输入框**（PRD §5.5 / §14.6）——
    `type="password"` 只做**掩码显示**；⚠️ **不得**给「查看明文」入口（DoD 98）。 */
 .ai-key-input{
-  width:100%; min-height:88rpx; box-sizing:border-box;
-  border:2rpx solid #E2EAE5; border-radius:12rpx; padding:0 20rpx;
-  font-size:28rpx; color:#1F2D26; background:#FFFFFF; margin:8rpx 0 4rpx;
+  width:100%; min-height:44px; box-sizing:border-box;
+  border:2rpx solid #917d6d; border-radius:12rpx; padding:0 20rpx;
+  font-size:28rpx; color:#29251f; background:#fffdfa; margin:8rpx 0 4rpx;
 }
 /* ⚠️ **热区 ≥ 44×44**（§14.4 / DoD 39）→ 88rpx。 */
 .key-btn{
-  min-width:140rpx; min-height:88rpx; line-height:88rpx; text-align:center;
-  font-size:28rpx; color:#2E6B4E; background:#E8F3EC; border:none; border-radius:12rpx;
+  min-width:70px; min-height:44px; line-height:44px; text-align:center;
+  font-size:28rpx; color:#436d54; background:#dfe8df; border:none; border-radius:12rpx;
   margin:0; padding:0 24rpx;
 }
 .key-btn::after{ border:none; }
-.privacy-summary{ font-size:24rpx; color:#5E6E65; line-height:1.7; padding:12rpx 0 8rpx; }
+.privacy-summary{ font-size:24rpx; color:#6a635a; line-height:1.7; padding:12rpx 0 8rpx; }
 .pd{ padding:12rpx 0; }
-.pd-t{ font-size:26rpx; font-weight:700; color:#2F7350; }
-.pd-b{ font-size:24rpx; color:#5E6E65; line-height:1.7; }
+.pd-t{ font-size:26rpx; font-weight:700; color:#3d2537; }
+.pd-b{ font-size:24rpx; color:#6a635a; line-height:1.7; }
+
+/* —— 焦点态（UX-A-07 · §3.2）——
+ * ⚠️ **每个 `<input>` / `<textarea>` 都带 `focus-class="input-focus"`** → 键盘弹出时
+ *   用户能看到焦点在哪（原先 58 个输入框零焦点样式）。
+ * ⚠️ **颜色取 `app.wxss` 的 `page{}` 令牌字面量**（不得写 `var(--x)`：小程序 WXSS 的
+ *   变量展开无官方承诺 → 令牌化只认字面量）：
+ *   - `border-color:#4d3045` = `--primary`（梅子紫主色）
+ *   - `box-shadow` 里的 `rgba(63,48,36,.24)` = `--shadow-e3` 已登记的暖棕阴影色
+ * ⚠️ **不写 `color:`** —— 焦点态只改描边与焦点环，不碰文字通道（J1/J2 红线）。
+ * ⚠️ **放在文件末尾** → 同特异性下后出现者胜 → 覆盖各页 `.input` / `.area` 的 border 简写。
+ */
+.input-focus{ border-color:#4d3045; box-shadow:0 0 0 4rpx rgba(63,48,36,.24); }

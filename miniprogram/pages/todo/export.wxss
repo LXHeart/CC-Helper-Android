@@ -7,9 +7,9 @@
 .td-card{ padding:32rpx 36rpx; }
 
 /* —— 导出区块 —— */
-.td-exp-t{ font-size:32rpx; font-weight:700; color:#1F2D26; }
-.td-exp-n{ font-size:28rpx; color:#1F2D26; margin-top:14rpx; }
-.td-exp-h{ font-size:24rpx; color:#5E6E65; line-height:1.6; margin-top:10rpx; }
+.td-exp-t{ font-size:32rpx; font-weight:700; color:#29251f; }
+.td-exp-n{ font-size:28rpx; color:#29251f; margin-top:14rpx; }
+.td-exp-h{ font-size:24rpx; color:#6a635a; line-height:1.6; margin-top:10rpx; }
 
 /* —— 整宽按钮 —— */
 .td-btn-full{ width:100%; margin-top:24rpx; }
@@ -17,6 +17,4 @@
 
 /* ⚠️ **读盘失败态**（F-07 异常表 / F-08 异常表）：错误态**不是空态** → 独立样式，
    不复用空态的类（否则两件事长得一模一样 = 用户分不出「没数据」和「读不出来」）。 */
-.td-err-card{ text-align:center; padding:48rpx 40rpx; }
-.td-err-t{ font-size:30rpx; color:#C0392B; font-weight:600; }
-.td-err-h{ font-size:26rpx; color:#5E6E65; margin-top:14rpx; }
+.err-card{ text-align:center; padding:48rpx 40rpx; }

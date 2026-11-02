@@ -7,7 +7,7 @@
       <view class="label">{{L.qrcode.inputLabel}}</view>
     </view>
     <textarea class="area" value="{{text}}" bindinput="onText"
-              placeholder="{{L.qrcode.inputLabel}}" />
+              placeholder="{{L.qrcode.inputLabel}}" focus-class="input-focus" />
 
     <!-- 参数区：纠错等级（必须显示 —— 等级决定容错率，用户有权知道） -->
     <view class="row">

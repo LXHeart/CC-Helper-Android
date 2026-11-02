@@ -1,0 +1,15 @@
+========================================================
+E2E round-1(cycle 2026-10-28-defect-fix-e2e)
+========================================================
+AppID:wxf4ae013f03f2847c lixinaizhangjun的接口测试号
+关旧会话…
+临时工程:/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/cc-helper-l2-project
+(重试一次)…
+✓ 自动化端口:19119
+✓ 已连接
+
+✓ EX-01 首启空态:首页/添加/提醒中心/设置全可用 (21175ms)
+✗ EX-02 主键写脏 JSON→冷启动:副本留证+空库重建+页面可用 → 保存跳首页 超时未满足 | Lazy code loading is enabled. Only injecting required components. | 读取本地数据失败: Expected property name or '}' in JSON at position 1 (line 1 column 2)
+✗ EX-03 导出:用户主动触发→剪贴板内容与台账一致;AI 密钥不进导出 → 导出含台账数据 | Lazy code loading is enabled. Only injecting required components. | 读取本地数据失败: Expected property name or '}' in JSON at position 1 (line 1 column 2) | [e2e-mock] requirePrivacyAuthorize hit | [e2e-mock] setClipboardData hit
+
+==== round-1 结果:1/3 通过 ====

@@ -6,7 +6,7 @@
 
 > **项目架构（v1.1 起）**：这是一个**工具箱**项目 —— 打开先进**当前默认工具**，也可回**工具箱**切换到别的工具。
 > 现有工具：**保质期管家** / **瘦了么** / **记账** / **待办**（均**已上线**）、**倒计时**（占位，开发中）。
-> 详见 [PRD §4.4](docs/PRD.md) 与 [ADR-001](docs/decisions/ADR-001-工具箱导航层级.md)。
+> 详见 [PRD §4.4](docs/requirements/expiry/prd.md) 与 [ADR-001](docs/requirements/history/decisions/ADR-001-工具箱导航层级.md)。
 
 > **两个名字，分工不同，别再混**：
 > - **CC Helper** = **项目 / 仓库名**（目录、仓库、文档标题都用它）。
@@ -18,41 +18,28 @@
 ```
 CC Helper/
 ├── docs/
-│   ├── PRD.md              # 完整产品需求文档（16 章，§13 验收标准 DoD 1–96）
-│   ├── GLOSSARY.md         # 词汇表（工具 / 工具箱 / 默认工具 / 占位工具 / 语音录入 / **语音语义抽取（r36 已决）** / **规则保底（r36）** / 来自语音 / L1 纯逻辑层 / 迁移清单 / 官方口径台账 / 直填到期日 / **账目 · 记一笔 · 核对浮层 · 素材类型（记账工具）** / **待办 · 到期日 · 没定日期 · 重复 · 来源标记 · 应用内提醒（待办工具 · r62 已并入）**）
-│   ├── CHANGELOG.md        # 需求文档变更记录
-│   ├── 现状梳理.md           # 小程序现状梳理（资产盘点 / 成熟度评估 / 开工路径 / 实测基线）
-│   ├── 官方口径台账.md        # §14.4「小程序里的事实」的**核实底账**（17 条：一手官方正文 / 镜像一致 / 待核实兜底）
-│   ├── 工具箱扩品调研底账.md   # 工具箱**扩品**的候选清单与证据底账（七平台来源 · R-01~R-15 · 含评分与「明确不做」清单）
-│   ├── L3真机验收清单.md      # **真机人工验收清单**（15 行；#4 #5 标「不适用（已放弃）」→ v1.0 实需人工验 13 条）｜ ⚠️ r61 更正：§5~§19 另有 **95** 条二期补充项 → 实需人工验合计 **108** 条
-│   ├── requirements/       # **按模块的需求文档**（每个模块一份主 PRD + 子需求 + 调研底账 + 原型）
-│   │   ├── ledger/         # **记账工具**（第二个工具 · 2026-10-25 起 · **r62 已落地**）
-│   │   │   ├── prd.md          # 记账工具 PRD（F-01~F-06 · **r62 全部实现**）
-│   │   │   ├── requirements/   # F-01 ~ F-09 子需求文档（含验收标准）
-│   │   │   ├── 调研底账.md       # R-01 ~ R-20 · 社区与开源项目的核实底账（含链接与抓取日期）
-│   │   │   └── prototypes/     # 记账工具独立原型（prototype.html + 走查 CHANGELOG）
-│   │   ├── todo/           # **待办工具**（第四个工具 · 2026-10-25 起 · **r62 已落地**）
-│   │   │   ├── prd.md          # 待办工具 PRD（F-01~F-08 · **r62 全部实现**）
-│   │   │   ├── requirements/   # F-01 ~ F-08 子需求文档（含验收标准）
-│   │   │   ├── GLOSSARY-待办.md # 待办模块词汇表（**已并入根 GLOSSARY.md** · r62）
-│   │   │   └── tools/           # L1 断言（node docs/requirements/todo/tools/date-assert.js · 18 条）
-│   │   └── kit/             # **百宝箱**（第三个工具 · 2026-10-25 起 · 通用小工具目录 + 图片处理内核）
-│   │       ├── prd.md          # 百宝箱 PRD（v0.1 草稿 · 目录项≠工具注册项）
-│   │       ├── requirements/   # F-01 ~ F-09 子需求文档（含验收标准）
-│   │       ├── 调研底账.md       # K-01 ~ K-05 · 本模块证据（含 BMI 官方口径 K-04）
-│   │       ├── prototypes/     # 百宝箱可交互原型（core.js 逻辑层 + prototype.html 页面层 + 走查 CHANGELOG）
-│   │       ├── tools/         # L1 断言（node docs/requirements/kit/tools/kit-assert.js · 4162 条）
-│   │       └── CHANGELOG.md    # 模块需求文档变更记录
-│   ├── decisions/          # 决策记录（ADR-001 工具箱导航层级 / ADR-002 语音录入的服务端边界 / ADR-003 记账工具的一期范围与识别通道复用）
-│   └── snapshots/          # 每轮评审的只读基线快照（r10 起为嵌套布局，工具可在快照内直接跑）
+│   ├── requirements/          # ①需求根（唯一 · 2026-11 按三团规范目录迁移）
+│   │   ├── WORKING-CONTEXT.md # 项目唯一恢复入口（含②开发/③测试的接入映射）
+│   │   ├── GLOSSARY.md        # 词汇表（工具 / 工具箱 / 默认工具 / 占位工具 / 语音录入 / **语音语义抽取（r36 已决）** / **规则保底（r36）** / 来自语音 / L1 纯逻辑层 / 迁移清单 / 官方口径台账 / 直填到期日 / **账目 · 记一笔 · 核对浮层 · 素材类型（记账工具）** / **待办 · 到期日 · 没定日期 · 重复 · 来源标记 · 应用内提醒（待办工具 · r62 已并入）**）
+│   │   ├── handoff.md         # 项目级交接（原「现状梳理」：资产盘点 / 成熟度评估 / 开工路径 / 实测基线）
+│   │   ├── history/           # 决定台账 decisions.md · 需求变更 requirements-changes.md（原 CHANGELOG）· conversations/ · decisions/（ADR-001 工具箱导航层级 / ADR-002 语音录入的服务端边界）
+│   │   ├── expiry/            # **保质期管家**（第一个工具）：prd.md（原根 PRD · 16 章 · §13 验收标准 DoD 1–122）+ requirements/（F-01~F-07 子需求）+ platform-risks.md（原「官方口径台账」：§14.4「小程序里的事实」的**核实底账**（17 条：一手官方正文 / 镜像一致 / 待核实兜底））+ history/（含 snapshots/ r8~r24 只读基线快照）
+│   │   ├── project/           # 项目外壳与跨模块专项：prd.md / requirements/（F-01 原型优化等）/ prototypes/（design-direction · design-tokens · ux-spec）/ platform-risks.md
+│   │   ├── kit/               # **百宝箱**（第三个工具 · 通用小工具目录 + 图片处理内核）：prd.md（v0.1 草稿）+ requirements/ + research.md（原「工具箱扩品调研底账」：七平台来源 · R-01~R-15）+ prototypes/ + tools/（L1 断言 kit-assert.js · 4162 条）+ platform-risks.md
+│   │   ├── ledger/            # **记账工具**（第二个工具 · **r62 已落地**）：prd.md（F-01~F-06 全部实现）+ requirements/ + research.md + prototypes/ + platform-risks.md
+│   │   ├── todo/              # **待办工具**（第四个工具 · **r62 已落地**）：prd.md（F-01~F-08 全部实现）+ requirements/ + tools/（date-assert.js）+ prototypes/ + platform-risks.md
+│   │   └── weight/            # **瘦了么**（体重记录工具）：prd.md + requirements/ + GLOSSARY.md + research.md + prototypes/ + tools/ + platform-risks.md（含 ADR-004 一期范围）
+│   ├── development/           # ②开发档案：kit/weight 的 tests/（r 轮次验证记录）+ project/history/（含 snapshots/ r61、r62 闸门证据快照）
+│   ├── testing/               # ③测试根：**真机人工验收清单**（16 行；#4 #5 标「不适用（已放弃）」→ v1.0 实需人工验 14 条）｜ ⚠️ r38 更正：§5~§20 另有 **98** 条二期补充项 → 实需人工验合计 **112** 条 ＋ cycles/（E2E 周期资产）+ test-plan / test-cases / coverage + history/（更正链）
+│   └── reference/             # 外部参考（sample-日常集-生活工作台.html）
 ├── prototype/
-│   ├── index.html          # **页面层**高保真原型（7 个页面：工具箱 + 6 个工具内页面，真实逻辑）
+│   ├── index.html          # **页面层**高保真原型（8 个页面：工具箱 + 今日总览 + 6 个工具内页面，真实逻辑）
 │   ├── core.js             # **L1 纯逻辑层**（51 个纯逻辑函数 + 8 个常量（+ 2 个 DB 存取器）· **导出集合共 61 个成员**；**无 DOM / 无 `wx` / 无定时器** → 可裸 `require`）
 │   └── CHANGELOG.md        # 原型变更记录
-├── miniprogram/            # **小程序工程**（r25 落地 · 206 个源码文件）
+├── miniprogram/            # **小程序工程**（r25 落地 · 237 个源码文件）
 │   ├── app.js / app.json / app.wxss / sitemap.json
-│   │                        入口（onLaunch 判 defaultTool → reLaunch）/ 路由 35 页 / 27 个设计令牌
-│   ├── pages/               11 个页面目录：tools · home · add · detail · settings · category · alert · kit · weight · **ledger** · **todo**
+│   │                        入口（onLaunch 判 defaultTool → reLaunch）/ 路由 36 页 / 71 个设计令牌
+│   ├── pages/               12 个页面目录：tools · home · add · detail · settings · category · alert · kit · weight · **ledger** · **todo**
 │   │                        （**kit/** = 百宝箱 **10 页**：目录 / 计算 / 图片 / 拼图 / **证件照** / **拼豆** / **开发者工具** / **二维码** / **亲戚关系** / **农历干支** —— r39 + r42 + r43 + r45 + **r46** + **r47** + **r48** + **r49**（r49 = 把既有的「选择困难」做实，**不新增页**））
 │   ├── custom-tab-bar/      自绘 TabBar 四件套
 │   ├── utils/               core.js（**prototype/core.js 的逐字节副本**）/ storage.js（异步存储层）/
@@ -60,17 +47,17 @@ CC Helper/
 │   │                        kit.js（**百宝箱 L1 纯逻辑层** · 零中文）/ kit-img.js（**百宝箱图片管线**）/
 │   │                        **ledger.js + ledger-ai.js**（记账 L1 + 抽取）/ **todo.js + todo-ai.js + todo-store.js**（待办 L1 + 抽取 + 独立存储）
 │   ├── i18n/index.js        唯一文案源（t / ns / fmt）+ **ledger-data.js / todo-data.js**
-│   ├── tests/               20 个 L1 单测（Node 内置 node:test · 零依赖 · 468 条断言）
-│   ├── assets/icons/        13 枚真实 PNG 图标
+│   ├── tests/               35 个 L1 单测（Node 内置 node:test · 零依赖 · 572 条断言）
+│   ├── assets/icons/        23 枚真实 PNG 图标
 ├── config/
 │   ├── minimax.example.json # MiniMax 配置**模板**（无密钥 · 进仓库 · 格式契约）
 │   └── minimax.local.json   # MiniMax 配置**真密钥**（已被 .gitignore 排除 · 绝不进仓库）
-├── project.config.json      # 根工程配置（miniprogramRoot = "miniprogram/"）
-├── package.json             # 脚本入口（test / check / check:miniprogram / check:l2）
+├── project.config.json      # 根工程配置（miniprogramRoot = "miniprogram/")
+├── package.json             # 脚本入口（test / check / check:miniprogram / check:l2 / check:optimize / check:export）
 └── tools/
-    ├── selfcheck.js        # 自动化自检脚本（271 项断言）
-    ├── mutation-check.js   # 变异检查器：把原型改坏，断言必须变红（659 条变异）
-    ├── minicheck.js        # **第四闸**：小程序端结构与合规守卫（148 项断言）
+    ├── selfcheck.js        # 自动化自检脚本（272 项断言）
+    ├── mutation-check.js   # 变异检查器：把原型改坏，断言必须变红（661 条变异）
+    ├── minicheck.js        # **第四闸**：小程序端结构与合规守卫（184 项断言）
     ├── prd12.js            # PRD §12 事件表的**唯一解析口径**（自检与第四闸共用同一份）
     ├── docnums.js          # **文档数字登记表 + 口径执行器**（PRD §13 DoD 103 的唯一事实源）
     ├── l2-smoke.js         # **L2 页面级冒烟**（开发者工具 CLI + miniprogram-automator · 18 项检查）
@@ -111,14 +98,17 @@ node tools/selfcheck.js
 **跑四闸 + L1/L2**（小程序工程落地后新增，命令即判据）：
 
 ```bash
-node tools/selfcheck.js                 # ① 自检：271 项断言（原型 + 规格 + 交接文档）
-node tools/minicheck.js                 # ② 第四闸：148 项小程序端结构与合规守卫
+node tools/selfcheck.js                 # ① 自检：272 项断言（原型 + 规格 + 交接文档）
+node tools/minicheck.js                 # ② 第四闸：184 项小程序端结构与合规守卫
 node tools/dod_coverage_check.js        # ③ 对账：DoD ↔ 断言双向，0 阻塞
-node tools/mutation-check.js            # ④ 变异：659 条改坏 → 必须全部变红（耗时数十分钟）
-node --test "miniprogram/tests/*.test.js"   # L1 纯逻辑层单测：468 条（Node 内置 node:test · 零依赖）
+node tools/mutation-check.js            # ④ 变异：661 条改坏 → 必须全部变红（耗时数十分钟）
+node --test "miniprogram/tests/*.test.js"   # L1 纯逻辑层单测：572 条（Node 内置 node:test · 零依赖）
 node tools/l2-smoke.js                  # L2 页面级冒烟：开发者工具 CLI + miniprogram-automator（18 项）
 node tools/l2-smoke.js --check-only     # 只做环境体检（CLI + AppID）
 node tools/l2-smoke.js --only C5        # 只跑指定检查项（每项都能独立跑）
+node tools/verify-optimize.js           # ⑤ 本轮优化专项：19 项（今日总览 / 工具箱分组 / 7 日条）
+node tools/export_prototype.js          # ⑥ 原型导出：自包含 HTML + 零外链 / IIFE / 渲染级三守卫
+node tools/shot_prototype.js            # 原型多页面截图（headless Chrome · 本机无 Playwright 的替代方案）
 ```
 
 > ⚠️ **`node --test miniprogram/tests/`（目录形式）会 MODULE_NOT_FOUND** —— 必须用 glob 形式
@@ -135,8 +125,8 @@ node tools/l2-smoke.js --only C5        # 只跑指定检查项（每项都能�
 > ② 开发者工具**同一时刻只能挂一个自动化工程**，第二个工程会让自动化桥接错乱
 >    （`wx.reLaunch` 立刻失败、`Page.getData` 超时 → 全部检查假红）→ 脚本用**固定工程目录** + 前后 `cli close` 规避。
 >
-> **L3 真机验收**（15 行，**由用户执行**）：[docs/L3真机验收清单.md](docs/L3真机验收清单.md)　｜ ⚠️ r61 更正：§5~§19 另有 **95** 条二期补充项 → 实需人工验合计 **108** 条
-> —— #4 / #5 依赖订阅消息 → **已按 PRD §16.2 #24 放弃**、标「不适用（已放弃）」 → **v1.0 实际需人工验 13 条**（§0 基线表范围）。
+> **L3 真机验收**（16 行，**由用户执行**）：[docs/testing/L3真机验收清单.md](docs/testing/L3真机验收清单.md)　｜ ⚠️ r38 更正：§5~§20 另有 **98** 条二期补充项 → 实需人工验合计 **112** 条
+> —— #4 / #5 依赖订阅消息 → **已按 PRD §16.2 #24 放弃**、标「不适用（已放弃）」 → **v1.0 实际需人工验 14 条**（§0 基线表范围：16 − 2）。
 > agent **不得代填「已验」**。
 
 **真跑一次语音识别**（需要你自己的 MiniMax key；密钥只落本地私有配置）：
@@ -151,7 +141,7 @@ node tools/asr-proxy.js           # 常驻代理（默认 127.0.0.1:18788，ASR_
 > ⚠️ **默认端口 18788**：实测 8787 / 8788 在本机已被别的服务占用 →
 > 撞端口的表现是 `/health` 返回 **404**、`/asr` 返回 **405**，看起来像「代理坏了」，其实是端口被占。
 
-自检会在 Node 里用极简 DOM stub 跑一遍原型脚本，验证日期算法、状态判定、渲染输出、增删改查、阈值联动、分类守卫、提醒去重与「先别提醒 / 已处理 / 到期终局提示」、**空态分叉（三种）**、导出产物与回导、数据版本迁移（含半组整组清空）、连续录入模式、埋点口径与字段白名单、toast 逐字文案、**热区 CSS 约束**（`min-height:44px` / 伪元素扩展热区 / 内联光标样式）、对比度实算、本地存储、交互动作覆盖、**隐私链路五环节**、**语音录入闭环**（示例前置 / 只填空字段 / 中文数字解析 / **组合期限整组留空** / 密钥扫描）、**阈值闭集归一**（默认 7 + `{3,7,15,30}`）、**存储单 key 不分片**、**导出只产 JSON**、**首页「其中 N 件按开封后期限计算」**、**规格↔实现防漂移**（PRD 写死的实现数字 ↔ 原型实测）、**迁移清单覆盖度对账**（§14.4 每一行 ↔ 原型出处 ↔ 官方口径）、**官方口径台账双向对账**（§14.4 官方事实 ↔ 核实底账 ↔ 关键值不漂移）、**本地 ASR 代理四闸**（只回环 / 不落盘 / 无密钥字面量 / 只转发不处理）、**交接文档数字对账**（`docs/现状梳理.md` 实测基线表 ↔ 代码、§16.2 逐条归属 ↔ PRD）、**隐私摘要字数三方绑定**（PRD §5.7 ↔ 自检守卫 ↔ 实测文案）、**L1 纯逻辑层四闸**（`core.js` 可裸 `require` / 不含宿主 API / §14.5.1 清单 ↔ 导出集合双向对账 / 职责边界不越界）、**直填到期日三组语义**（§6.1.6：三组取 min / 来源标注 / 脏值容错 / 日历未来许可与年界 [1900,9999]）、**回访引导条**（everAdded 门控 / 关闭落影子键 / 重启不再现 / 零新增埋点）、**工具箱引导文案**（F8.1 两种默认状态下恒显）、**「台账」术语守卫**（用户可见渲染面 / toast / 弹窗零处，DoD 95）、**文档里的实测规模数字对账**（README / 术语表 / 交接文档里那些规模数字 ↔ 实测，DoD 103）、验收工具选型与 npm 前置，输出 271 项断言结果。
+自检会在 Node 里用极简 DOM stub 跑一遍原型脚本，验证日期算法、状态判定、渲染输出、增删改查、阈值联动、分类守卫、提醒去重与「先别提醒 / 已处理 / 到期终局提示」、**空态分叉（三种）**、导出产物与回导、数据版本迁移（含半组整组清空）、连续录入模式、埋点口径与字段白名单、toast 逐字文案、**热区 CSS 约束**（`min-height:44px` / 伪元素扩展热区 / 内联光标样式）、对比度实算、本地存储、交互动作覆盖、**隐私链路五环节**、**语音录入闭环**（示例前置 / 只填空字段 / 中文数字解析 / **组合期限整组留空** / 密钥扫描）、**阈值闭集归一**（默认 7 + `{3,7,15,30}`）、**存储单 key 不分片**、**导出只产 JSON**、**首页「其中 N 件按开封后期限计算」**、**规格↔实现防漂移**（PRD 写死的实现数字 ↔ 原型实测）、**迁移清单覆盖度对账**（§14.4 每一行 ↔ 原型出处 ↔ 官方口径）、**官方口径台账双向对账**（§14.4 官方事实 ↔ 核实底账 ↔ 关键值不漂移）、**本地 ASR 代理四闸**（只回环 / 不落盘 / 无密钥字面量 / 只转发不处理）、**交接文档数字对账**（`docs/requirements/handoff.md` 实测基线表 ↔ 代码、§16.2 逐条归属 ↔ PRD）、**隐私摘要字数三方绑定**（PRD §5.7 ↔ 自检守卫 ↔ 实测文案）、**L1 纯逻辑层四闸**（`core.js` 可裸 `require` / 不含宿主 API / §14.5.1 清单 ↔ 导出集合双向对账 / 职责边界不越界）、**直填到期日三组语义**（§6.1.6：三组取 min / 来源标注 / 脏值容错 / 日历未来许可与年界 [1900,9999]）、**回访引导条**（everAdded 门控 / 关闭落影子键 / 重启不再现 / 零新增埋点）、**工具箱引导文案**（F8.1 两种默认状态下恒显）、**「台账」术语守卫**（用户可见渲染面 / toast / 弹窗零处，DoD 95）、**文档里的实测规模数字对账**（README / 术语表 / 交接文档里那些规模数字 ↔ 实测，DoD 103）、验收工具选型与 npm 前置，输出 272 项断言结果。
 
 > **本轮（第十轮评审）新增的能力**：DoD 编号**升序且连续**校验、关键标识**不得重复定义**校验、
 > **检测器负向对照**（4 个检测器各配一份「已知坏样本」自测）、
@@ -224,7 +214,7 @@ node tools/asr-proxy.js           # 常驻代理（默认 127.0.0.1:18788，ASR_
 node tools/mutation-check.js
 ```
 
-它把项目复制到临时目录，逐一注入 659 个已知变异（统计卡数字 +1、日历类名脱钩、档位判读改回子串匹配、
+它把项目复制到临时目录，逐一注入 661 个已知变异（统计卡数字 +1、日历类名脱钩、档位判读改回子串匹配、
 角标 +1、上报通道改回废弃接口、PRD 分母少写「观察窗内关闭过埋点的设备」、§14.3 隐私回调只写 agree、
 PRD 出网口径漏掉「台账件数」、失败线 15%→5%、空态第三态改回「还没有物品」……），
 然后要求**每个变异都必须让自检变红**。
@@ -289,7 +279,7 @@ node tools/dod_coverage_check.js
 ```
 
 把 §13 的 DoD 与自检里的断言做双向对账：哪些 DoD 没有任何断言、哪些断言标题在吹牛
-（承诺了字面量却没验）、哪些 DoD 名义上有断言但实际零有效覆盖。现为 **0 阻塞**（DoD 共 **96** 条）。
+（承诺了字面量却没验）、哪些 DoD 名义上有断言但实际零有效覆盖。现为 **0 阻塞**（DoD 共 **122** 条）。
 
 ### 补丁应用器：幂等判据 + 顺序依赖 + 后处理归一化
 
@@ -328,7 +318,7 @@ node tools/dod_coverage_check.js
 
 **停止条件**（全部满足即收口，不再复评）：
 
-- DoD 1–96 全部落地，四闸全绿（自检全绿 + 第四闸全绿 + 变异 **100% 抓** + 对账 **0 阻塞**）；
+- DoD 1–122 全部落地，四闸全绿（自检全绿 + 第四闸全绿 + 变异 **100% 抓** + 对账 **0 阻塞**）；
 - 连续两轮**无新增 🔴**；
 - 文档内**无重复块**（补丁重复应用会被脚本当场判红）；
 - 用户可见文案**没有一句是假的**（逐句对实现核过）。
@@ -348,7 +338,7 @@ node tools/dod_coverage_check.js
 评审对象**固定在只读快照**上，避免「评审期间文件被改」导致行号与结论全部过期。
 快照目录为**嵌套布局**（`docs/ prototype/ tools/`），因此**可在快照目录内直接跑三闸**。
 
-当前基线：**`docs/snapshots/r24-20261023-0339/`**
+当前基线：**`docs/requirements/expiry/history/snapshots/r24-20261023-0339/`**（2026-11 迁移前为 `docs/snapshots/r24-20261023-0339/`；r61、r62 的闸门证据快照另在 `docs/development/project/history/snapshots/`）
 （PRD 3022 行 / 原型 2857 行（`index.html` 2243 + `core.js` 614）/ 自检 5455 行 / 变异 1284 行 / 对账 560 行 / README 行数以快照 `BASELINE.md` 实测为准；
 快照内实跑：自检 213 全绿、变异 165/165 全抓、对账 0 阻塞）。
 `BASELINE.md` 里的时间戳与行数**全部是实测值**（`stat` + `wc -l`），不是声明值；
@@ -396,10 +386,10 @@ git log --oneline        # 看历史
 
 ### 评审基线快照
 
-每轮多视角评审都跑在 `docs/snapshots/rN-<时间戳>/` 的**只读快照**上，而不是主目录：
+每轮多视角评审都跑在只读快照上，而不是主目录（r8~r24 在 `docs/requirements/expiry/history/snapshots/rN-<时间戳>/`，r61、r62 在 `docs/development/project/history/snapshots/`；2026-11 迁移前统一在 `docs/snapshots/`）：
 
 ```bash
-cd docs/snapshots/r24-20261023-0339
+cd docs/requirements/expiry/history/snapshots/r24-20261023-0339
 node tools/selfcheck.js            # ✅ 213 项断言全绿
 node tools/mutation-check.js       # ✅ 165/165 变异全抓
 node tools/dod_coverage_check.js   # ✅ 0 阻塞
@@ -512,7 +502,7 @@ node tools/dod_coverage_check.js   # ✅ 0 阻塞
   密钥放哪：**用户设备本机**（设置页自配，独立 storage key，**不并进台账数据**、不进导出、不进埋点）。
 - **「导出 JSON 文件再导入」在小程序里没有直接路径**：`wx.openDocument` 不支持 json/txt/csv，且小程序没有通用文件选择器。实际落地是「写本地文件 → `wx.shareFileMessage` 分享到会话」或「复制到剪贴板」；回读则用「从会话选文件」或「粘贴 JSON 文本」。导出内容与本地存储同构，不存在两套字段名。
 - **推送这条也一并放弃**：小程序无法在 App 关闭时自行发消息，订阅消息**必须服务端下发** → 与「零云函数」不可兼得 → **已按 PRD §16.2 #24 放弃**（v1.0 / v1.1 均不做）。因此 v1.0 的提醒**只有**应用内一条通道（首页角标 + 提醒中心 + 打开时聚合提示）；**代价**：用户几天没打开就收不到提醒。
-- 详见 `docs/PRD.md` 第 14 章「架构决策：是否需要后端与登录」，其中 §14.4 是**从本原型迁移到小程序的硬约束清单**（无内联 SVG / 无 innerHTML / 无 Blob / 无 vh-vw / 原生 TabBar 不支持中间悬浮等）。
+- 详见 `docs/requirements/expiry/prd.md` 第 14 章「架构决策：是否需要后端与登录」，其中 §14.4 是**从本原型迁移到小程序的硬约束清单**（无内联 SVG / 无 innerHTML / 无 Blob / 无 vh-vw / 原生 TabBar 不支持中间悬浮等）。
 
 ## 原型技术说明
 

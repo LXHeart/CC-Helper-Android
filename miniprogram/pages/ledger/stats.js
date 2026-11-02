@@ -36,7 +36,7 @@ const PALETTE = [
 ];
 
 /** 合并桶的配色（**暖灰**；刻意不同于色板里的任何一个分类色）。 */
-const MERGED_COLOR = "#C7BFB2";
+const MERGED_COLOR = "#c3b8a8";
 
 /** 分类 id → 配色（**按 `LEDGER_CATEGORIES` 的固定顺序**，颜色稳定不随排序漂移）。 */
 const CAT_COLOR = (function(){
@@ -66,7 +66,16 @@ Page({
     L: {},
     /** 加载态（**不是空态**）。 */
     loading: true,
-    /** 从未记过账（**全空** → 不显示 0 值图表）。 */
+    /**
+     * ⚠️ **r39 · 读盘失败态**（体验规范 §2.4 A-04 / §2.5 改法 2 / 判据 D-1 D-4 D-6）：
+     *   **本条是全工程最严重的状态问题**：`.catch` 若置 `neverUsed:true`
+     *   → 读盘失败时界面会断言「你从未记过账」→ 用户会**重新记一遍** → **污染真数据**。
+     *   → 读盘失败只能进 `loadError`（**禁止**置 `neverUsed`）。
+     */
+    loadError: false,
+    /** 从未记过账（**全空** → 不显示 0 值图表）。
+     *  ⚠️ **只允许由 `entries.length === 0` 决定**（判据 D-6 / UX-A-09）
+     *   —— **绝不**挂在读盘失败路径上。 */
     neverUsed: false,
     /** 当前月没有账目（**月内无数据**）。 */
     monthEmpty: false,
@@ -111,7 +120,22 @@ Page({
     const app = getApp();
     if (!app.globalData.ready){ self.render(); return; }
     app.globalData.ready.then(function(){ self.render(); })
-      .catch(function(){ self.setData({ loading: false, neverUsed: true }); });
+      // ⚠️ **r39 · 禁止置 `neverUsed:true`**（体验规范 §2.4 A-04 / 判据 D-6 / UX-A-09）：
+      //   读盘失败**不是**「从未记过账」→ 置 `neverUsed` = 对用户说谎 = 用户会重记一遍 → 污染真数据。
+      .catch(function(){ self.setData({ loading: false, loadError: true, neverUsed: false }); });
+  },
+
+  /** ⚠️ **r39 · 重试**（判据 D-4：读盘失败态必须有可点的「重试」元素）。 */
+  onRetry(){
+    this.setData({ loading: true, loadError: false });
+    const self = this;
+    const app = getApp();
+    if (!app.globalData.ready){
+      this.setData({ loading: false, loadError: true });
+      return;
+    }
+    app.globalData.ready.then(function(){ self.render(); })
+      .catch(function(){ self.setData({ loading: false, loadError: true, neverUsed: false }); });
   },
 
   onShow(){
@@ -123,7 +147,7 @@ Page({
       self.render();
       // ⚠️ 埋点：**只报「进入统计页」这件事**，不带任何金额。
       track.track("ledger_stats_view");
-    }).catch(function(){ self.setData({ loading: false, neverUsed: true }); });
+    }).catch(function(){ self.setData({ loading: false, loadError: true, neverUsed: false }); });
   },
 
   /* ---------------- 渲染 ---------------- */

@@ -234,7 +234,7 @@ Page({
       content: i18n.fmt(L.export.clearAllConfirm, { n: n }),
       confirmText: L.export.clearAll,
       cancelText: L.add.cancel,
-      confirmColor: "#C0392B",
+      confirmColor: "#a5463d",
       success: function(res){
         if (!res.confirm) return;                 // ⚠️ 取消 → 什么都不动
         if (self.data.saving) return;

@@ -7,122 +7,182 @@
 /* —— 顶栏 —— */
 .topbar{ display:flex; align-items:center; justify-content:space-between; margin-bottom:20rpx; }
 .topbar-l{ flex:1; min-width:0; }
-.topbar-t{ font-size:40rpx; font-weight:700; color:#1F2D26; }
-.topbar-s{ font-size:24rpx; color:#5E6E65; margin-top:4rpx; }
+.topbar-t{ font-size:40rpx; font-weight:700; color:#29251f; }
+.topbar-s{ font-size:24rpx; color:#6a635a; margin-top:4rpx; }
 .topbar-btn{
-  height:88rpx; line-height:88rpx; padding:0 28rpx; margin-left:24rpx;
-  border:2rpx solid #7D9B8B; border-radius:999rpx; background:#FFFFFF;
-  color:#2F7350; font-size:28rpx; flex:0 0 auto;
+  height:44px; line-height:44px; padding:0 28rpx; margin-left:24rpx;
+  border:2rpx solid #917d6d; border-radius:999rpx; background:#fffdfa;
+  color:#3d2537; font-size:28rpx; flex:0 0 auto;
 }
 
 /* —— 聚合提示条（N = 0 时整条不渲染 · 不留空位） —— */
 .banner{
-  min-height:88rpx; display:flex; align-items:center; justify-content:space-between;
-  background:#FDF2E2; border:2rpx solid #EFDCBE; border-radius:24rpx;
+  min-height:44px; display:flex; align-items:center; justify-content:space-between;
+  background:#f7ecdb; border:2rpx solid #dcc9a8; border-radius:24rpx;
   padding:0 28rpx; margin-bottom:20rpx;
 }
-.banner-t{ font-size:28rpx; color:#96601C; flex:1; min-width:0; }
-.banner-go{ font-size:26rpx; color:#96601C; flex:0 0 auto; margin-left:16rpx; }
+.banner-t{ font-size:28rpx; color:#7e5e34; flex:1; min-width:0; }
+.banner-go{ font-size:26rpx; color:#7e5e34; flex:0 0 auto; margin-left:16rpx; }
 
 /* —— 「已生成下一条」的一次性提示 —— */
 .notice{
   min-height:72rpx; line-height:1.5; padding:16rpx 24rpx; margin-bottom:20rpx;
-  background:#E8F2EC; border-radius:24rpx; font-size:26rpx; color:#2F7350;
+  background:#e8dfe5; border-radius:24rpx; font-size:26rpx; color:#3d2537;
 }
 
 /* —— 三个 tab —— */
-.tabs{ display:flex; border-bottom:2rpx solid #E6ECE8; margin-bottom:8rpx; }
+.tabs{ display:flex; border-bottom:2rpx solid #e8dfd1; margin-bottom:8rpx; }
 .tab{
-  flex:1; min-height:88rpx; line-height:88rpx; text-align:center;
-  font-size:30rpx; color:#5E6E65; border-bottom:4rpx solid transparent;
+  flex:1; min-width:0; min-height:44px; line-height:44px; text-align:center;
+  font-size:30rpx; color:#6a635a; border-bottom:4rpx solid transparent;
 }
-.tab-on{ color:#2F7350; font-weight:700; border-bottom-color:#3F8265; }
+.tab-on{ color:#3d2537; font-weight:700; border-bottom-color:#4d3045; }
+
+/* —— 7 日日历条（C-4 · 与首页 / 总览页的周条**逐字同口径**）——
+ * ⚠️ **类名一律带 `td-week` 前缀**：本页已有 `.tab` / `.banner` / `.notice` / `.sect` / `.task` 等类
+ *   → 周条的状态类（`.past` / `.future` / `.today`）是**通用词**，不加前缀会与别的页撞车。
+ * ⚠️ **禁 `:nth-child`**（§14.4）→ 状态一律走**类名**（`.past` / `.future` / `.today`）。
+ * ⚠️ **禁 `gap:`**（§14.4）→ 列间距用 `margin-right` + `:last-child` 归零。
+ * ⚠️ **颜色一律取令牌**（A7 守卫：不得出现裸色值）→ 这里的字面量都是 `app.wxss` 的 `page{}` 令牌值。 */
+.td-week{ margin-top:24rpx; }
+.td-week-head{ display:flex; align-items:baseline; margin-bottom:16rpx; }
+.td-week-title{ font-size:34rpx; font-weight:700; color:#29251f; }
+.td-week-hint{ flex:1; min-width:0; margin-left:20rpx; font-size:26rpx; color:#6a635a; }
+.td-week-strip{ display:flex; flex-direction:row; }
+/* ⚠️ **热区 ≥ 44×44**（DoD 39）→ 列高 92px 远超下限（需求 C-4：列高 ≈ 92px · 375pt 宽下 ≈ 46pt 宽）。
+ *   ⚠️ **尺寸用 `px`**（与总览页 / 首页那份 `.weekday` 的 `min-height` 同单位 · 规范 R-0：
+ *   热区与固定高度用绝对单位，不随屏宽缩放）。
+ *   ⚠️ **`flex:1` 必须带 `min-width:0`**（UX-A-26）：承载文字的 flex item
+ *   若缺 `min-width:0` → min-width 默认 auto（= min-content）→ 窄屏上把这一列撑破。 */
+.td-week-day{
+  flex:1; min-width:0; min-height:92px;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  border:2rpx solid #ded5c8; border-radius:26rpx; background:#faf7f2;
+  padding:16rpx 8rpx; margin-right:8rpx;
+}
+.td-week-day:last-child{ margin-right:0; }
+/* ⚠️ **周几 10px（20rpx）/ 500**（设计系统 §5.4） */
+.td-week-wd{ font-size:20rpx; font-weight:500; color:#6a635a; }
+/* ⚠️ **数字用无衬线 + tabular**（§4.4：数字等宽，两端一致） */
+.td-week-num{
+  font-size:36rpx; font-weight:700; color:#29251f; line-height:1.1;
+  font-variant-numeric:tabular-nums;
+}
+/* ⚠️ **件数 10px（20rpx）**（设计系统 §5.4 定稿：原型端 `10px` ↔ 小程序端 `20rpx`） */
+.td-week-cnt{ font-size:20rpx; color:#6a635a; margin-top:4rpx; }
+/* ⚠️ **过去日期 = 虚线描边 + 数字删除线**（DoD 38 / UX-A-28 · 非颜色线索）
+ *   —— 虚线是**纯形状差异**，黑白打印也能分辨。
+ *   ⚠️ **用次级文字色**（`--text-disabled`）而不是 opacity —— opacity 会把对比度打到 1.9:1（§8.1）。 */
+.td-week-day.past{ border-style:dashed; }
+.td-week-day.past .td-week-num{
+  color:#6a635b;
+  text-decoration:line-through; text-decoration-thickness:3rpx;
+}
+/* ⚠️ **过去日期的计数行也用置灰色**（计数行是状态词的载体 → 不能靠 opacity 弱化） */
+.td-week-day.past .td-week-cnt{ color:#6a635b; }
+/* ⚠️ **未来日期 = 实线描边**（与过去的虚线形成形状差异 → 不是「两者同形」）
+ *   —— **必须有 future 列**，否则这条线索是死代码。 */
+.td-week-day.future{ border-style:solid; }
+/* ⚠️ **今天 = 反白**（深紫底 + 白字，**唯一**反白的一列）
+ *   —— 描边同底色（J3：主色实底上必须有白字）。
+ *   ⚠️ **今天那一列禁止画删除线**（反白块上的横杠会被读成「已划掉」）。 */
+.td-week-day.today{ background:#4d3045; border-color:#4d3045; border-style:solid; }
+/* ⚠️ **三条规则必须分开写，不能用逗号合并** —— `tools/minicheck.js` 的 `selChain()`
+ *   按空白拆分选择器、**不识别逗号** → 合并写法的链会被拼成
+ *   `td-week-day today td-week-day today td-week-wd …` 而永远匹配不上，
+ *   导致对比度扫描器漏掉 `.td-week-num` / `.td-week-cnt` 的白字 → UX-A-02 假红。 */
+.td-week-day.today .td-week-wd{ color:#FFFFFF; }
+.td-week-day.today .td-week-num{ color:#FFFFFF; text-decoration:none; }
+.td-week-day.today .td-week-cnt{ color:#FFFFFF; }
 
 /* —— 分段 —— */
 .sect{ margin-top:24rpx; }
-.sect-head{ font-size:28rpx; font-weight:600; color:#3E5148; padding:12rpx 4rpx 16rpx; }
+.sect-head{ font-size:28rpx; font-weight:600; color:#4a443c; padding:12rpx 4rpx 16rpx; }
 /* ⚠️ 「已逾期」段被高亮（从聚合提示条跳过来 · F-04-AC-02） */
 .sect-flash .sect-head{
-  color:#96601C; background:#FDF2E2; border-radius:16rpx; padding-left:16rpx;
+  color:#7e5e34; background:#f7ecdb; border-radius:16rpx; padding-left:16rpx;
 }
 
 /* —— 条目行 —— */
-.task-wrap{ border-bottom:2rpx solid #EEF2EF; }
+.task-wrap{ border-bottom:2rpx solid #ded5c8; }
 .task-wrap:last-child{ border-bottom:none; }
 .task{ min-height:112rpx; display:flex; align-items:flex-start; padding:20rpx 0; }
 /* 勾选框（**热区 88rpx**；已完成段里它无效果 · F-03-AC-08）
    ⚠️ **类名带前缀**：`.tick` 与保质期管家录入页的同名类撞车 → 第四闸的
    「热区 ≥88rpx」判据按**类名**跨页汇总 → 会把那一页的老 `.tick{height:36rpx}` 一起判红。 */
 .task-tick{
-  width:88rpx; height:88rpx; flex:0 0 auto; margin-right:12rpx;
-  border:2rpx solid #B9C9C0; border-radius:50%; background:#FFFFFF;
+  width:44px; height:44px; flex:0 0 auto; margin-right:12rpx;
+  border:2rpx solid #917d6d; border-radius:50%; background:#fffdfa;
   display:flex; align-items:center; justify-content:center;
 }
-.task-tick-done{ background:#3F8265; border-color:#3F8265; }
+.task-tick-done{ background:#4d3045; border-color:#4d3045; }
 .task-tick-mark{
   width:24rpx; height:44rpx; border-right:5rpx solid #FFFFFF; border-bottom:5rpx solid #FFFFFF;
   transform:rotate(45deg); margin-top:-10rpx;
 }
-.body{ flex:1; min-width:0; min-height:88rpx; padding:6rpx 0; }
+.body{ flex:1; min-width:0; min-height:44px; padding:6rpx 0; }
 .t{
-  font-size:30rpx; color:#1F2D26; line-height:1.4;
+  font-size:30rpx; color:#29251f; line-height:1.4;
   /* ⚠️ **标题超长单行省略**（不折行 · F-02 §条目行） */
   overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
 }
-.task-done .t{ color:#8C9A93; text-decoration:line-through; }
+.task-done .t{ color:#6a635b; text-decoration:line-through; }
 .meta{ display:flex; align-items:center; margin-top:8rpx; }
-.due{ font-size:24rpx; color:#5E6E65; }
-/* ⚠️ **逾期用中性琥珀色**（#96601C），**不是危险红**（F-02-AC-05 / F-04-AC-08） */
-.due.overdue{ color:#96601C; }
-.due.today{ color:#4C7561; }
+.due{ font-size:24rpx; color:#6a635a; }
+/* ⚠️ **逾期用中性琥珀色**（#7e5e34），**不是危险红**（F-02-AC-05 / F-04-AC-08） */
+.due.overdue{ color:#7e5e34; }
+.due.today{ color:#6b5a48; }
 .rep{
-  font-size:22rpx; color:#4E5F57; background:#EFF3F0;
+  font-size:22rpx; color:#6b6157; background:#efe9e0;
   padding:4rpx 16rpx; border-radius:16rpx; margin-left:14rpx;
 }
 
 /* —— 已完成段展开后的「取消完成」 —— */
 .row-actions{ padding:0 0 20rpx 100rpx; }
-.act-btn{ height:88rpx; line-height:88rpx; padding:0 32rpx; font-size:26rpx; }
+.act-btn{ height:44px; line-height:44px; padding:0 32rpx; font-size:26rpx; }
 
 /* —— tab 内一条都没有 —— */
-.empty-seg{ padding:80rpx 0; text-align:center; font-size:28rpx; color:#5E6E65; }
+.empty-seg{ padding:80rpx 0; text-align:center; font-size:28rpx; color:#6a635a; }
 
 /* —— 清除已完成 —— */
 .clear-wrap{ margin-top:32rpx; }
-.clear-btn{ height:88rpx; line-height:88rpx; font-size:28rpx; }
+.clear-btn{ height:44px; line-height:44px; font-size:28rpx; }
 
 /* —— 空态 —— */
 .empty-card{ text-align:center; padding:56rpx 40rpx; }
-.empty-t{ font-size:34rpx; color:#1F2D26; font-weight:600; }
-.empty-hint{ font-size:26rpx; color:#5E6E65; margin-top:14rpx; }
-.empty-btn{ margin-top:32rpx; }
-.empty-btn2{ margin-top:20rpx; }
+.empty-t{ font-size:34rpx; color:#29251f; font-weight:600; }
+.empty-hint{ font-size:26rpx; color:#6a635a; margin-top:14rpx; }
+.empty-btn{ margin-top:32rpx; min-height:44px; }
+.empty-btn2{ margin-top:20rpx; min-height:44px; }
 
 /* —— 底部「+」（**固定在右下角** · 原型同口径） —— */
+/* ⚠️ **安全区（r35 · SA-06）**：`bottom` 必须叠加 `env(safe-area-inset-bottom)`，
+   否则在 iPhone X / 全面屏机型上「+」会被底部 Home Indicator 压住（真机 L3-06 待验）。 */
 .fab{
-  position:fixed; right:32rpx; bottom:48rpx;
-  width:104rpx; height:104rpx; line-height:104rpx; border-radius:52rpx;
-  background:linear-gradient(135deg,#3F8265,#2F7350); color:#FFFFFF;
-  font-size:52rpx; text-align:center; box-shadow:0 8rpx 24rpx rgba(24,48,38,.22);
+  position:fixed; right:32rpx; bottom:calc(48rpx + env(safe-area-inset-bottom));
+  width:52px; height:52px; line-height:52px; border-radius:52rpx;
+  background:linear-gradient(135deg,#4d3045,#3d2537); color:#FFFFFF;
+  font-size:52rpx; text-align:center; box-shadow:0 8rpx 24rpx rgba(63,48,36,.22);
 }
-/* ⚠️ 撤销条出现时**把「+」顶上去**（两层不叠在一起） */
-.fab-up{ bottom:180rpx; }
+/* ⚠️ 撤销条出现时**把「+」顶上去**（两层不叠在一起）
+   ⚠️ **r35**：本类**覆盖** `.fab` 的 `bottom` → 必须**自己**叠加 `env()`，
+   否则撤销条出现时「+」会掉回安全区内（这是「改判必须点名所有同步方」同源问题）。 */
+.fab-up{ bottom:calc(180rpx + env(safe-area-inset-bottom)); }
 
 /* —— 撤销条（**底部 5 秒** · F-03-AC-02） —— */
+/* ⚠️ **安全区（r35 · SA-07）**：`bottom ≠ 0` 的固定条 → `bottom` 叠加 `env()`。 */
 .undo-bar{
-  position:fixed; left:24rpx; right:24rpx; bottom:32rpx;
+  position:fixed; left:24rpx; right:24rpx; bottom:calc(32rpx + env(safe-area-inset-bottom));
   min-height:112rpx; display:flex; align-items:center; justify-content:space-between;
-  background:#1F2D26; border-radius:24rpx; padding:0 16rpx 0 28rpx;
+  background:#29251f; border-radius:24rpx; padding:0 16rpx 0 28rpx;
 }
 .undo-t{ font-size:26rpx; color:#FFFFFF; flex:1; min-width:0; }
 .undo-btn{
-  height:88rpx; line-height:88rpx; padding:0 32rpx; margin-left:16rpx;
+  height:44px; line-height:44px; padding:0 32rpx; margin-left:16rpx;
   border:2rpx solid #FFFFFF; border-radius:999rpx;
   color:#FFFFFF; font-size:28rpx; font-weight:600; flex:0 0 auto;
 }
 
 /* ⚠️ **读盘失败态**（F-07 异常表 / F-08 异常表）：错误态**不是空态** → 独立样式，
    不复用空态的类（否则两件事长得一模一样 = 用户分不出「没数据」和「读不出来」）。 */
-.td-err-card{ text-align:center; padding:48rpx 40rpx; }
-.td-err-t{ font-size:30rpx; color:#C0392B; font-weight:600; }
-.td-err-h{ font-size:26rpx; color:#5E6E65; margin-top:14rpx; }
+.err-card{ text-align:center; padding:48rpx 40rpx; }

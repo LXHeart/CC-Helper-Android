@@ -2,6 +2,15 @@
 <!-- ⚠️ **根容器必须有 `wt-page`**（L2 冒烟按它定位；未配密钥时也必须渲染出来 → 不能白屏）。 -->
 <view class="page wt-page voice-page">
 
+  <!-- ⚠️ **无障碍（UX-A-16 · 体验规范 §2.4 C-01 · §3.3.3）**：状态播报元素。
+       *   → **值随 `stage` 更新**（`stage ? stageNames[stage] : ''` → 表达式引用了状态字段）。
+       *   → 读屏聚焦到这一行时能听到「现在是哪个态」（示例 / 录音 / 识别 / 核对 / 失败 / 空）。
+       *   ⚠️ **不用 `aria-live`**（小程序不支持 · §3.6）→ 状态名挂在**随状态更新的元素**上。
+       *   ⚠️ **用 `.sr-only` 而不是给可见标题挂 `aria-label`** → `aria-label` 会**覆盖**
+       *     可见文本作为可访问名称 → 读屏就听不到「正在录音…」这类标题了（**少读比多读更糟**）。
+       *   ⚠️ **`.sr-only` 的视觉隐藏样式已在 `app.wxss` 定义（复用，不新建）。** -->
+  <view class="sr-only" aria-label="{{stage ? stageNames[stage] : ''}}"></view>
+
   <!-- ============ 示例态（F03-B2：示例前置是**硬前置** → 没看过示例不许开录） ============ -->
   <block wx:if="{{stage === 'example'}}">
     <view class="card voice-example">
@@ -51,9 +60,9 @@
 
   <!-- ============ 失败态（F03-B11：给可读原因 + 重试入口） ============ -->
   <block wx:elif="{{stage === 'error'}}">
-    <view class="card voice-err">
-      <view class="voice-err-t">{{L.voice.errorTitle}}</view>
-      <view class="voice-err-d">{{errHint}}</view>
+    <view class="card err-card">
+      <view class="err-t">{{L.voice.errorTitle}}</view>
+      <view class="err-h">{{errHint}}</view>
       <button class="btn-primary voice-main-btn" bindtap="onAgain">{{L.voice.again}}</button>
       <button class="btn-ghost voice-main-btn" bindtap="onManual">{{L.voice.manual}}</button>
     </view>
@@ -61,8 +70,8 @@
 
   <!-- ============ 空结果态（**识别成功但没抽到字段** → 不是失败） ============ -->
   <block wx:elif="{{stage === 'empty'}}">
-    <view class="card voice-err">
-      <view class="voice-err-t">{{L.voice.emptyHint}}</view>
+    <view class="card err-card">
+      <view class="err-t-muted">{{L.voice.emptyHint}}</view>
       <button class="btn-primary voice-main-btn" bindtap="onAgain">{{L.voice.again}}</button>
       <button class="btn-ghost voice-main-btn" bindtap="onManual">{{L.voice.manual}}</button>
     </view>
@@ -74,6 +83,10 @@
     <view class="sheet voice-sheet">
       <view class="voice-sheet-t">{{L.voice.reviewTitle}}</view>
       <view class="voice-sheet-d">{{L.voice.reviewHint}}</view>
+
+      <!-- ⚠️ **r35 · SA-05**：内容区包一层（`flex:1;min-height:0`）
+           → 浮层 `display:flex` 时，内容与底部按钮分属两段 → **按钮始终可见**（§4.3） -->
+      <view class="voice-sheet-body">
 
       <!-- ① **识别原文**（只显示原文不够：原文只证明「听到了什么」· F-03-AC-04） -->
       <view class="voice-heard" wx:if="{{review.heard}}">
@@ -113,11 +126,11 @@
       <!-- 改字段（**就地改，改完立即回显在上面的清单里** · F-03-AC-11） -->
       <view class="vr-editor" wx:if="{{editing}}">
         <view class="vr-editor-t">{{L.voice.editTitle}}</view>
-        <input wx:if="{{editing === 'weight'}}" class="vr-input" type="digit" value="{{editValue}}" bindinput="onWeightInput" />
+        <input wx:if="{{editing === 'weight'}}" class="vr-input" type="digit" value="{{editValue}}" bindinput="onWeightInput" focus-class="input-focus" />
         <picker wx:if="{{editing === 'date'}}" class="vr-pick" mode="date" value="{{pickDate}}" start="{{minDate}}" end="{{today}}" bindchange="onDateChange">
           <view class="vr-input">{{pickDate}}</view>
         </picker>
-        <input wx:if="{{editing === 'note'}}" class="vr-input" value="{{editValue}}" placeholder="{{L.voice.notePlaceholder}}" bindinput="onNoteInput" />
+        <input wx:if="{{editing === 'note'}}" class="vr-input" value="{{editValue}}" placeholder="{{L.voice.notePlaceholder}}" bindinput="onNoteInput" focus-class="input-focus" />
         <view class="vr-editor-hint" wx:if="{{editing === 'weight'}}">{{L.voice.weightUnitHint}}</view>
         <view class="vr-done" bindtap="onCloseEdit">{{L.voice.editDone}}</view>
       </view>
@@ -125,6 +138,7 @@
       <view class="vr-actions">
         <button class="btn-ghost vr-btn" bindtap="onAgain">{{L.voice.again}}</button>
         <button class="btn-primary vr-btn {{review.canSave ? '' : 'disabled'}}" disabled="{{!review.canSave}}" bindtap="onConfirm">{{L.voice.confirm}}</button>
+      </view>
       </view>
     </view>
   </block>

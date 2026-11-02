@@ -1,0 +1,25 @@
+========================================================
+E2E round-1(cycle 2026-10-28-defect-fix-e2e)
+========================================================
+AppID:wxf4ae013f03f2847c lixinaizhangjun的接口测试号
+关旧会话…
+临时工程:/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/cc-helper-l2-project
+✓ 自动化端口:19119
+✓ 已连接
+
+✓ TC-001 录入→首页→统计→详情→编辑→删除全链 (13944ms)
+· TC-002(--only 跳过)
+✗ TC-003 连续录入留页清空预填;悬空分类不预填;已删分类拦截 → 【删掉两件与分类 c_x】删除按钮存在,实际 1 个/索引 3 | Lazy code loading is enabled. Only injecting required components.
+✗ TC-004 连续翻月不关层;标题/空白不关;禁用格不关;选今天回填;遮罩与关闭 → 【未来格 disabled 点不动(生产)】No context found for objectId 8 | Lazy code loading is enabled. Only injecting required components.
+· TC-005(--only 跳过)
+· TC-006(--only 跳过)
+· TC-007(--only 跳过)
+· TC-008(--only 跳过)
+✓ TC-009 快速连点+顶部入口只一件;失败释放锁可重试 (12309ms)
+✗ TC-010 OCR mock:结构化清单+行定位+仅名称不动分组 → 生产日期回填 期望 "2026-10-01",实际 "" | [e2e-mock] chooseMedia hit | [e2e-mock] compressImage hit | [e2e-mock] request hit hop=ocr | [e2e-mock] request hit hop=extract
+· TC-011(--only 跳过)
+· TC-012(--only 跳过)
+· TC-013(--only 跳过)
+
+==== round-1 结果:2/5 通过 ====
+EXIT:1

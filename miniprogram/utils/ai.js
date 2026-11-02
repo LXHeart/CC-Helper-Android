@@ -121,9 +121,11 @@ function setKey(raw){
   }
 }
 
-/** 清除密钥（**一键清除**，DoD 98）。 */
+/** 清除密钥（**一键清除**，DoD 98）。
+ *  ⚠️ 返回「密钥是否真的不在了」（CR-009）：同步删除抛错**不得**被吞成成功 ——
+ *    删完回读一次，还在就返回 false，调用方（设置页）据此如实提示并展示真实配置状态。 */
 function clearKey(){
-  try{ wx.removeStorageSync(KEY_STORAGE); }catch(e){ /* 清不掉也要返回成功态：调用方会重新读一次确认 */ }
+  try{ wx.removeStorageSync(KEY_STORAGE); }catch(e){ /* 抛错不中断：回读确认才是裁决 */ }
   return !getKey();
 }
 

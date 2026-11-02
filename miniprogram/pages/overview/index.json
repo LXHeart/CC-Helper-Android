@@ -1,0 +1,6 @@
+{
+  "navigationBarTitleText": "今日总览",
+  "usingComponents": {
+    "ov-tabbar": "/custom-tab-bar/index"
+  }
+}

@@ -13,7 +13,7 @@
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
-const { execFileSync } = require("child_process");
+const { execFileSync, spawnSync, spawn } = require("child_process");
 /**
  * ⚠️ **文档数字登记表**（r31）—— 只用来解析锚点里的**数字占位符**，
  *   让「文档里的数字」类锚点**不写死数字**（每轮加断言 / 加变异 → 数字就变 → 写死必然锚点失配）。
@@ -159,28 +159,28 @@ const MUTATIONS = [
   {
     id: "M17",
     desc: "PRD §1.5 分母去掉「关闭埋点的设备不计入分母」（正确隐私选择被算成流失，DoD 53）",
-    file: "docs/PRD.md",
+    file: "docs/requirements/expiry/prd.md",
     from: "**分母 = 首次成功录入的设备数（观察窗内关闭过埋点的设备不计入分母）**；**分子 =",
     to:   "**分母 = 首次成功录入的设备数**；**分子 ="
   },
   {
     id: "M18",
     desc: "PRD §14.3 隐私回调只写 agree、不写 disagree（用户点不同意时弹窗永远挂着，DoD 52）",
-    file: "docs/PRD.md",
+    file: "docs/requirements/expiry/prd.md",
     from: "或 `resolve({ event: 'disagree' })`",
     to:   "或 `resolve({ event: 'ignore' })`" 
   },
   {
     id: "M19",
     desc: "PRD §11 基础库门槛改回 2.20（隐私能力自 2.32.3 起才有，DoD 52）",
-    file: "docs/PRD.md",
+    file: "docs/requirements/expiry/prd.md",
     from: "基础库 **≥ 2.32.3**",
     to:   "基础库 **≥ 2.20**"
   },
   {
     id: "M20",
     desc: "PRD §14.5 删掉 packNpmManually（npm 三步前置缺失，上线直接失败，DoD 56）",
-    file: "docs/PRD.md",
+    file: "docs/requirements/expiry/prd.md",
     from: "setting.packNpmManually",
     to:   "setting.packNpmDisabled"
   },
@@ -194,7 +194,7 @@ const MUTATIONS = [
   {
     id: "M22",
     desc: "PRD §7.3 删掉 lastShelfByCat 的 name/at（来源可见只剩一个数字，DoD 49）",
-    file: "docs/PRD.md",
+    file: "docs/requirements/expiry/prd.md",
     from: "name: 来源物品名, at: 记录时间戳",
     to:   "name: 来源物品名"
   },
@@ -208,7 +208,7 @@ const MUTATIONS = [
   {
     id: "M24",
     desc: "PRD §14.3 的 agree 写法去掉 buttonId（用户点了同意导出依然失败，DoD 52）",
-    file: "docs/PRD.md",
+    file: "docs/requirements/expiry/prd.md",
     from: "resolve({ buttonId: 'agree-btn', event: 'agree' })` 或",
     to:   "resolve({ event: 'agree' })` 或"
   },
@@ -216,7 +216,7 @@ const MUTATIONS = [
     id: "M25",
     desc: "虚线 chip 描边改回 #9FC8B2（1.85:1，控件边界看不见，DoD 59）",
     file: "prototype/index.html",
-    from: ".chip.dashed{border:1.5px dashed #7E9A8C;",
+    from: ".chip.dashed{border:1.5px dashed #917d6d;",
     to:   ".chip.dashed{border:1.5px dashed #9FC8B2;"
   },
   {
@@ -250,28 +250,28 @@ const MUTATIONS = [
   {
     id: "M31",
     desc: "PRD §5.7 出网口径漏掉「台账件数」（实现者会漏掉 item_count，DoD 51）",
-    file: "docs/PRD.md",
+    file: "docs/requirements/expiry/requirements/F-07-数据持久化.md",
     from: "  > **你的台账当前件数**与**一个本地随机设备内标识**（**三类，缺一不可**）；",
     to:   "  > **一个本地随机设备内标识**（**两类**）；"
   },
   {
     id: "M32",
     desc: "PRD §11 出网口径漏掉「台账件数」（DoD 51）",
-    file: "docs/PRD.md",
+    file: "docs/requirements/expiry/prd.md",
     from: "只上报**不含内容的交互计数、你的台账当前件数、一个本地随机设备内标识**（**三类**）用于改进产品",
     to:   "只上报**不含内容的交互计数**（**一类**）用于改进产品"
   },
   {
     id: "M33",
     desc: "PRD §14.1 出网口径漏掉「台账件数」（DoD 51）",
-    file: "docs/PRD.md",
+    file: "docs/requirements/expiry/prd.md",
     from: "仅埋点计数出网：交互计数 + 台账件数 + 设备内标识，§12",
     to:   "仅埋点计数出网：交互计数 + 设备内标识，§12"
   },
   {
     id: "M34",
     desc: "PRD §1.5 失败线 15% → 5%（判据只查字符串就发现不了，DoD 50）",
-    file: "docs/PRD.md",
+    file: "docs/requirements/expiry/prd.md",
     from: "**失败线：D+7 活跃率 < 15% 且当期样本 ≥ 100 台设备**",
     to:   "**失败线：D+7 活跃率 < 5% 且当期样本 ≥ 100 台设备**"
   },
@@ -423,14 +423,14 @@ const MUTATIONS = [
   {
     id: "M55",
     desc: "【机制侧】DoD 53 的分母定义写错（去掉「观察窗内关闭过埋点的设备不计入分母」）",
-    file: "docs/PRD.md",
+    file: "docs/requirements/expiry/prd.md",
     from: "本条的分母定义为：**分母 = 首次成功录入的设备数（观察窗内关闭过埋点的设备不计入分母）**。",
     to:   "本条的分母定义为：**分母 = 首次成功录入的设备数**。"
   },
   {
     id: "M56",
     desc: "【机制侧】DoD 50④ 删掉「在 D+7 观察窗内」的时间限定（时间限定是判据的一部分）",
-    file: "docs/PRD.md",
+    file: "docs/requirements/expiry/prd.md",
     from: "    ④ **在 D+7 观察窗内**关闭了「使用数据」的设备必须从分子分母中同时剔除",
     to:   "    ④ 关闭了「使用数据」的设备必须从分子分母中同时剔除"
   },
@@ -458,7 +458,7 @@ const MUTATIONS = [
   {
     id: "M60",
     desc: "DoD 54：§2.2 重新出现秒数（DoD 54 的扫区间补了 §2.1/§2.2，这条守住它）",
-    file: "docs/PRD.md",
+    file: "docs/requirements/expiry/prd.md",
     from: "| S1 | 超市买回一堆酸奶，临睡前集中录入（**前提是包装都还在手边**） |",
     to:   "| S1 | 超市买回一堆酸奶，临睡前花 2 分钟录入（≈ 8 件 × 15 秒，**前提是包装都还在手边**） |"
   },
@@ -478,43 +478,43 @@ const MUTATIONS = [
   },
   {
     id: "M63",
-    desc: "【机制侧】表单下划线色改回压深前的 #7D9B8B（白底达标但 .row.active 底色只有 2.94:1）",
+    desc: "【机制侧】表单下划线色改回暖纸调性之前的压深绿 #789686（暖纸底上与 --line-input 同族却不同值，且只有 2.94:1）",
     file: "prototype/index.html",
-    from: "  --line-input:#789686;",
-    to:   "  --line-input:#7D9B8B;"
+    from: "  --line-input:#917d6d;",
+    to:   "  --line-input:#789686;"
   },
   {
     id: "M27",
     desc: "PRD §14.4 迁移清单改回已废弃的 .cal-cell（照抄会写错选择器，DoD 59）",
-    file: "docs/PRD.md",
+    file: "docs/requirements/expiry/prd.md",
     from: "`.modal input:focus` / `.cd-cell:hover`",
     to:   "`.modal input:focus` / `.cal-cell:hover`"
   },
   {
     id: "M64",
     desc: "DoD 52：v1.0 段把「不注册」改回「必须注册 + 全局只注册一次」（方案 B 约束漏回 v1.0 段）",
-    file: "docs/PRD.md",
+    file: "docs/requirements/expiry/prd.md",
     from: "    ① **`wx.onNeedPrivacyAuthorization` 在 v1.0【不注册】**（方案 A）——",
     to:   "    ① **`wx.onNeedPrivacyAuthorization` 在 v1.0【必须注册】**，且须**全局只注册一次**（方案 B）——"
   },
   {
     id: "M65",
     desc: "DoD 52：删掉 §14.3 的「v1.0（方案 A）实现者照抄清单」标题（实现者照抄清单就会注册监听）",
-    file: "docs/PRD.md",
+    file: "docs/requirements/expiry/prd.md",
     from: "  > ✅ **v1.0（方案 A）实现者照抄清单** —— **只做这三件，缺一件就静默失效**：",
     to:   "  > ✅ **实现清单** —— **只做这三件，缺一件就静默失效**："
   },
   {
     id: "M66",
     desc: "DoD 52：§14.3 裁决表把「需注册的监听」改回「必须注册」（方案 A 裁决被推翻）",
-    file: "docs/PRD.md",
+    file: "docs/requirements/expiry/prd.md",
     from: "| 需注册的监听 | **不注册**（官方明确：用户已轻触过同意按钮时不需要） | 必须注册，且**全局只注册一次** |",
     to:   "| 需注册的监听 | **必须注册**（并保证全局只注册一次） | 必须注册，且**全局只注册一次** |"
   },
   {
     id: "M67",
     desc: "DoD 52：§11 兼容行把「不注册」改回「必须注册」（三处不同义）",
-    file: "docs/PRD.md",
+    file: "docs/requirements/expiry/prd.md",
     from: "`wx.onNeedPrivacyAuthorization` 在 v1.0 方案 A 下**不注册**，见 §14.3「方案 A / B 裁决」）；",
     to:   "`wx.onNeedPrivacyAuthorization` 在 v1.0 **必须注册**，见 §14.3「方案 A / B 裁决」）；"
   },
@@ -528,14 +528,14 @@ const MUTATIONS = [
   {
     id: "M69",
     desc: "DoD 61：§5.5 规格表「导出数据」行删掉「暂不支持导回本应用」（规格表落后原型）",
-    file: "docs/PRD.md",
+    file: "docs/requirements/expiry/requirements/F-05-设置.md",
     from: "含物品 + 分类 + 设置；**目前只能导出，暂不支持导回本应用（v1.1 计划支持）** |",
     to:   "含物品 + 分类 + 设置 |"
   },
   {
     id: "M70",
     desc: "DoD 61：§16.1 风险表删掉「v1.0 导出也导不回来」（风险对策自欺欺人）",
-    file: "docs/PRD.md",
+    file: "docs/requirements/expiry/prd.md",
     from: "⚠️ **v1.0 无云端备份，导出也导不回来** —— 导出的 JSON 只能由用户自行留存，v1.1 起才支持导回；",
     to:   "⚠️ "
   },
@@ -550,14 +550,14 @@ const MUTATIONS = [
   {
     id: "M72",
     desc: "DoD 57：§12 备注行删掉「只带设备内标识、不含台账件数与物品内容」（两处口径不再一致）",
-    file: "docs/PRD.md",
+    file: "docs/requirements/expiry/prd.md",
     from: "，且**只带设备内标识、不含台账件数与物品内容** —— ",
     to:   " —— "
   },
   {
     id: "M73",
     desc: "DoD 57：§12 事件表行改回「关闭这一次恰恰报了台账件数」（与「唯一不带 item_count」自相矛盾）",
-    file: "docs/PRD.md",
+    file: "docs/requirements/expiry/prd.md",
     from: "—— 关闭这一次**必须不带台账件数**，否则「关闭后不再上报台账件数」这句对外承诺就是**假的**（例外会从「记录了这一次」扩大到「还多报了一个字段」）。",
     to:   "—— 否则「关闭后不再上报台账件数」这句对外承诺是**假的**：**关闭这一次恰恰报了台账件数**"
   },
@@ -585,14 +585,14 @@ const MUTATIONS = [
   {
     id: "M77",
     desc: "DoD 60：§14.4 ① 把「全部 18 处调用点」改回「两处回滚」",
-    file: "docs/PRD.md",
+    file: "docs/requirements/expiry/prd.md",
     from: "→ **全部 `save(DB)` 调用点都必须重写为 success/fail 双分支**，不得沿用 `if (!save())`：",
     to:   "→ **两处回滚必须整体重写为 success/fail 双分支**，不得沿用 `if (!save())`："
   },
   {
     id: "M78",
     desc: "DoD 63：PRD 的 DoD 63① 删掉「落盘成功后」（顺序不得反的约束消失）",
-    file: "docs/PRD.md",
+    file: "docs/requirements/expiry/prd.md",
     from: "    ① 用户执行「清空全部数据」并**落盘成功后**，`shelf-life-manager-v1_corrupted` 必须**不存在**；",
     to:   "    ① 用户执行「清空全部数据」后，`shelf-life-manager-v1_corrupted` 必须**不存在**；"
   },
@@ -633,14 +633,14 @@ const MUTATIONS = [
   {
     id: "M83",
     desc: "§6.5 把保质期提示改回另写的一套（不再引用 §6.4 的原文）",
-    file: "docs/PRD.md",
+    file: "docs/requirements/expiry/prd.md",
     from: "保存时拦截，行内提示（**文案以 §6.4 表的「失败提示」列为准**，此处不得另写一套）：「保质期需为整数」/「保质期不能超过 9999」 |",
     to:   "保存时拦截，行内提示「保质期需为 1–9999 的整数」 |"
   },
   {
     id: "M84",
     desc: "§7.5 影子键写回「每次 save 都同步写」（照抄实现 = 影子键先写 → 两侧不一致）",
-    file: "docs/PRD.md",
+    file: "docs/requirements/expiry/prd.md",
     from: "    **只在主键写成功之后才写**（⚠️ **不是「每次 save 都同步写」** —— 主键写盘失败时影子键**保持旧值**；",
     to:   "    **每次 save 都同步写**（主键写盘失败时影子键也保持旧值；"
   },
@@ -661,7 +661,7 @@ const MUTATIONS = [
   {
     id: "M87",
     desc: "§14.4 验收清单把「粘贴到备忘录」改回「粘贴到聊天」（验收脚本示范外传动作）",
-    file: "docs/PRD.md",
+    file: "docs/requirements/expiry/prd.md",
     from: "真机导出 → 粘贴到**备忘录 / 文件传输助手（私聊）** → 内容完整、字段齐全",
     to:   "真机导出 → 粘贴到聊天 → 内容完整、字段齐全"
   },
@@ -682,28 +682,28 @@ const MUTATIONS = [
   {
     id: "M90",
     desc: "§14.4 ① 把「实测是 22 处」改回「20 处」（漏算 2 处写盘调用点 → 迁移清单照抄即漏改）",
-    file: "docs/PRD.md",
+    file: "docs/requirements/expiry/prd.md",
     from: "   ⚠️ **实测是 23 处，不是「两处」**（技术官第十一轮 🔴-3；架构师第十二轮 🟠-3 修正为 20；工具箱改造后修正为 22；**r24 引导条关闭位再 +1 → 23**）：",
     to:   "   ⚠️ **实测是 20 处，不是「两处」**（技术官第十一轮 🔴-3；架构师第十二轮 🟠-3 修正为 20）："
   },
   {
     id: "M91",
     desc: "§5.5 把上报口径改回「先上报、后置位」（与 DoD 57 矛盾 → 写盘失败时后台误判设备已关埋点）",
-    file: "docs/PRD.md",
+    file: "docs/requirements/expiry/requirements/F-05-设置.md",
     from: "**必须照发**（**先落盘成功、再强制上报** —— 见 DoD 57）—— 否则后台无法区分",
     to:   "**必须照发**（先上报、后置位）—— 否则后台无法区分"
   },
   {
     id: "M92",
     desc: "§12 的 analytics_toggle 事件行删掉「上报时机」（实现者读事件契约的第一站 → 回到错位写法）",
-    file: "docs/PRD.md",
+    file: "docs/requirements/expiry/prd.md",
     from: "<br>⚠️ **上报时机：先落盘成功、再强制上报**（落盘失败则**根本不上报** —— 见 DoD 57 / DoD 60④）：",
     to:   "<br>⚠️（上报时机见 DoD 57）："
   },
   {
     id: "M93",
     desc: "PRD 注入一段 4 行重复段落（补丁重复应用的活实例 —— 原来要等下一轮评审才发现）",
-    file: "docs/PRD.md",
+    file: "docs/requirements/expiry/prd.md",
     from: "### 6.5 边界与异常",
     to:   "### 6.5 边界与异常\n\n| 重复块自检样本 | 这是第一份 |\n| 重复块自检样本 | 这是第一份 |\n| 重复块自检样本 | 这是第一份 |\n| 重复块自检样本 | 这是第一份 |\n| 重复块自检样本 | 这是第一份 |\n| 重复块自检样本 | 这是第一份 |\n| 重复块自检样本 | 这是第一份 |\n| 重复块自检样本 | 这是第一份 |"
   },
@@ -717,7 +717,7 @@ const MUTATIONS = [
   {
     id: "M95",
     desc: "DoD 55 正文改回「你删掉 N 件物品了」（按验收正文实现 → 复活「我什么时候删了 23 件」）",
-    file: "docs/PRD.md",
+    file: "docs/requirements/expiry/prd.md",
     from: "       「**你删掉物品了**」+「要不要记点新的？」（**不带件数**，见下注）；",
     to:   "       「**你删掉 N 件物品了**」+「要不要记点新的？」；"
   },
@@ -747,7 +747,7 @@ const MUTATIONS = [
     id: "M99",
     desc: "占位工具变成可点（记账/倒计时能点开 + 不再标注开发中，DoD 66②）",
     file: "prototype/index.html",
-    from: '    const planned = t.status !== "live";',
+    from: '    const planned = reg ? reg.status !== "live" : false;',
     to:   '    const planned = false;'
   },
   {
@@ -803,7 +803,7 @@ const MUTATIONS = [
     id: "M107",
     desc: "主色改回参考图原色 #4F9A76（白字对比度静默掉到 3.38:1，DoD 71①）",
     file: "prototype/index.html",
-    from: "--primary:#3F8265;",
+    from: "--primary:#4d3045;",
     to:   "--primary:#4F9A76;"
   },
   {
@@ -922,62 +922,62 @@ const MUTATIONS = [
     id: "M123",
     desc: "首页排序去掉状态分组（退化成全局按天数混排 → 「日期无效」插进有效物品中间，DoD 86①③）",
     file: "prototype/index.html",
-    from: "      const rank = { expired:0, expiring:1, normal:2, invalid:3 };\n      if (rank[a.status] !== rank[b.status]) return rank[a.status] - rank[b.status];\n",
-    to:   ""
+    from: "    .filter(it => UI.showHandled || !it.handledAt)   // 「已处理」默认折叠（归档不是\"要管的东西\"）\n    .sort((a,b) => {\n      const rank = { expired:0, expiring:1, normal:2, invalid:3 };\n      if (rank[a.status] !== rank[b.status]) return rank[a.status] - rank[b.status];\n",
+    to:   "    .filter(it => UI.showHandled || !it.handledAt)   // 「已处理」默认折叠（归档不是\"要管的东西\"）\n    .sort((a,b) => {\n"
   },
   {
     id: "M124",
     desc: "PRD §14.4 的 save(DB) 调用点数改成 23（规格数字与实现脱节 → 迁移清单照错规模改）",
-    file: "docs/PRD.md",
+    file: "docs/requirements/expiry/prd.md",
     from: "原型 `save(DB)` 共 **23** 个调用点",
     to:   "原型 `save(DB)` 共 **24** 个调用点"
   },
   {
     id: "M125",
     desc: "PRD §14.4 的 escapeHTML 调用数写成 17（把「grep 命中数」当「调用数」）",
-    file: "docs/PRD.md",
-    from: "| `escapeHTML`（18 处调用） |",
-    to:   "| `escapeHTML`（17 处调用） |"
+    file: "docs/requirements/expiry/prd.md",
+    from: "| `escapeHTML`（24 处调用） |",
+    to:   "| `escapeHTML`（23 处调用） |"
   },
   {
     id: "M126",
     desc: "PRD §7.5 的根对象键名列表漏掉 weights（r55 新增的瘦了么顶层键 → 照抄会漏存体重记录）",
-    file: "docs/PRD.md",
+    file: "docs/requirements/expiry/prd.md",
     from: "  `{schemaVersion, threshold, notify, dnd, analytics, continuousMode, categories, items, deviceId, lastCategory, lastShelfByCat, defaultTool, weights, weightSettings, ledgerEntries}`，\n  与 §7.3 / §5.7 的导入导出结构",
     to:   "  `{schemaVersion, threshold, notify, dnd, analytics, continuousMode, categories, items, deviceId, lastCategory, lastShelfByCat, defaultTool, weightSettings, ledgerEntries}`，\n  与 §7.3 / §5.7 的导入导出结构"
   },
   {
     id: "M127",
     desc: "PRD §7.5 的根对象键数写成 13（r55 之前的旧数 → 缺键 = 开关被静默复位）",
-    file: "docs/PRD.md",
+    file: "docs/requirements/expiry/prd.md",
     from: "根对象键集合必须恒为 15 键",
     to:   "根对象键集合必须恒为 14 键"
   },
   {
     id: "M128",
     desc: "PRD §14.4 删掉「svg data URI 不保证生效」这句（原型里明明有 CSS 背景里的 svg data URI → 实施者不知道要换 base64）",
-    file: "docs/PRD.md",
+    file: "docs/requirements/expiry/prd.md",
     from: "但 **svg data URI 不保证生效**",
     to:   "但 **本机显示正常**"
   },
   {
     id: "M129",
     desc: "PRD §14.4 把 `vw` 改回「不可用」（与官方 WXSS 文档冲突 → 凭印象写错事实）",
-    file: "docs/PRD.md",
+    file: "docs/requirements/expiry/prd.md",
     from: "| CSS `vh` / `vw` | ⚠️ **这两者必须分开说**：官方 WXSS 文档**明确支持 `vw`**",
     to:   "| CSS `vh` / `vw` | **不可用**"
   },
   {
     id: "M130",
     desc: "PRD §14.4 删掉 env(safe-area) 行的「原型未用」标注（幽灵行 → 实施者去找一段不存在的代码）",
-    file: "docs/PRD.md",
+    file: "docs/requirements/expiry/prd.md",
     from: "| ⚠️ **原型未用**（前瞻项）：`env(safe-area-inset-bottom)` |",
     to:   "| `env(safe-area-inset-bottom)` |"
   },
   {
     id: "M131",
     desc: "PRD §14.4 整行删掉 `:nth-child(n)` 那一条（漏掉一条迁移做法 → 真机上动画延迟静默失效）",
-    file: "docs/PRD.md",
+    file: "docs/requirements/expiry/prd.md",
     from: "| `:nth-child(n)`（**6 处**：`.wave i:nth-child(2)…(7)`，语音「识别中…」波纹动画） | 官方 WXSS 文档明确：「**不支持带参数的伪类和伪元素选择器**」→ `:nth-child(2)` **整条规则不生效**、**不报错** | 6 个波纹会**同时起伏**（延迟全丢）→ 改用 WXML `wx:for` + `index` 生成 `style=\"animation-delay:{{index*0.1}}s\"`，或给 6 个元素加显式 class（`.wave-i2`…`.wave-i7`） |\n",
     to:   ""
   },
@@ -999,7 +999,7 @@ const MUTATIONS = [
   {
     id: "M134",
     desc: "PRD §14.5.1 的成员清单删掉一个（清单 ↔ 导出集合脱节 → 实施者照清单搬会漏）",
-    file: "docs/PRD.md",
+    file: "docs/requirements/expiry/prd.md",
     from: "| 示例数据 | `buildSeed` `solveBack` `solveProd` `applySeedDemo` `lastShelfOf` |",
     to:   "| 示例数据 | `buildSeed` `solveBack` `solveProd` `applySeedDemo` |"
   },
@@ -1021,35 +1021,35 @@ const MUTATIONS = [
   {
     id: "M137",
     desc: "PRD §14.4 把 toast 的「最多 7 个汉字」改成「最多 9 个汉字」（官方口径漂移 → 实施者照抄会写超长提示）",
-    file: "docs/PRD.md",
+    file: "docs/requirements/expiry/prd.md",
     from: "时 title **最多 7 个汉字**，`icon:'none'` **最多两行**〔OF-08〕",
     to:   "时 title **最多 9 个汉字**，`icon:'none'` **最多两行**〔OF-08〕"
   },
   {
     id: "M138",
     desc: "官方口径台账把 OF-08 的一手官方链接换成非官方站点（核实状态与证据脱节 → 底账失去意义）",
-    file: "docs/官方口径台账.md",
+    file: "docs/requirements/expiry/platform-risks.md",
     from: "### OF-08 `wx.showToast` 的 title 长度上限\n- **官方文档**：https://developers.weixin.qq.com/miniprogram/dev/api/ui/interaction/wx.showToast.html",
     to:   "### OF-08 `wx.showToast` 的 title 长度上限\n- **官方文档**：https://blog.example.com/wx.showToast.html"
   },
   {
     id: "M139",
     desc: "官方口径台账删掉整条 OF-09（noConflict）（台账被瘦身 → §14.4 的引用悬空）",
-    file: "docs/官方口径台账.md",
+    file: "docs/requirements/expiry/platform-risks.md",
     from: "### OF-09 `noConflict` 可取消 toast / loading 的互斥特性（基础库 2.22.1）\n- **官方文档**：https://developers.weixin.qq.com/miniprogram/dev/api/ui/interaction/wx.hideToast.html ；https://developers.weixin.qq.com/miniprogram/dev/api/ui/interaction/wx.hideLoading.html\n- **核实日期**：2026-10-22\n- **核实状态**：一手正文\n- **官方口径**：`noConflict` boolean，默认 `false`，说明「目前 toast 和 loading 相关接口可以相互混用，**此参数可用于取消混用特性**」，最低版本 **2.22.1**。\n- **PRD 落点**：表格行「自绘 toast（可叠加、可长文案）」\n- **关键值**：noConflict、基础库 ≥ 2.22.1\n\n",
     to:   ""
   },
   {
     id: "M140",
     desc: "PRD §14.4 把 〔OF-09〕 改成不存在的 〔OF-99〕（规格引用了底账里没有的条目）",
-    file: "docs/PRD.md",
+    file: "docs/requirements/expiry/prd.md",
     from: "〔OF-09〕",
     to:   "〔OF-99〕"
   },
   {
     id: "M141",
     desc: "官方口径台账把 OF-04 的关键值「2–5 项」改成「2–9 项」（数字漂移 → 底账与 PRD 对不上）",
-    file: "docs/官方口径台账.md",
+    file: "docs/requirements/expiry/platform-risks.md",
     from: "- **关键值**：2–5 项、最少 2 个、最多 5 个",
     to:   "- **关键值**：2–9 项、最少 2 个、最多 5 个"
   },
@@ -1085,7 +1085,7 @@ const MUTATIONS = [
   {
     id: "M146",
     desc: "PRD §14.6 把本地代理端口写错（文档与代码各写各的 → 实施者照文档做连不上）",
-    file: "docs/PRD.md",
+    file: "docs/requirements/expiry/prd.md",
     from: "| **本地代理默认端口** | 默认 **18788**（`ASR_PROXY_PORT` 可改） |",
     to:   "| **本地代理默认端口** | 默认 **18799**（`ASR_PROXY_PORT` 可改） |"
   },
@@ -1108,27 +1108,28 @@ const MUTATIONS = [
     id: "M149",
     desc: "core.js 去掉年份合法区间检查（「三千零二十六年」= 3026 被当成 2026 → 到期日静默算错）",
     file: "prototype/core.js",
-    from: "  if (y < 1900 || y > 2100) return \"\";\n",
-    to:   ""
+    from: "  if (y < 1900 || y > 2100) return \"\";\n  // ⚠️ **严格日历日校验**（CR-003）：只查「日 ≤ 31」会放行 2 月 30 日 / 4 月 31 日 /",
+    to:   "  // ⚠️ **严格日历日校验**（CR-003）：只查「日 ≤ 31」会放行 2 月 30 日 / 4 月 31 日 /"
   },
   {
     id: "M150",
     desc: "交接文档的实测基线表把 PRD 行数的口径指向错文件（声称值与实测值脱节 → 数字失准无人发现）",
-    file: "docs/现状梳理.md",
-    from: "`wc:docs/PRD.md`",
-    to:   "`wc:docs/GLOSSARY.md`"
+    file: "docs/requirements/handoff.md",
+    // 2026-11-02 迁移：file 由 docs/现状梳理.md 平移；from/to 的口径串随 §3.3 基线表 wc: 同批改新路径
+    from: "`wc:docs/requirements/expiry/prd.md`",
+    to:   "`wc:docs/requirements/GLOSSARY.md`"
   },
   {
     id: "M151",
     desc: "交接文档的已决表少了 #13 主色一条（漏登记已拍板项 → 实施者去重开一个已经拍完的板）",
-    file: "docs/现状梳理.md",
-    from: "| #13 | 压暗，保留 `#3F8265` | §16.2 #13 |\n",
+    file: "docs/requirements/handoff.md",
+    from: "| #13 | 改「暖纸调性」，主色取梅子紫 `#4d3045`（r65 修订，取代原「压暗保留绿 `#3F8265`」） | §16.2 #13 |\n",
     to:   ""
   },
   {
     id: "M152",
     desc: "交接文档的已决表把 #16 同名重复的编号写成 #99（凭空多一项 + 漏掉一条 → 双向对账必须两侧都抓）",
-    file: "docs/现状梳理.md",
+    file: "docs/requirements/handoff.md",
     from: "| #16 | 照常各录一条 —— 不做合并、不加数量字段 | §16.2 #16 |",
     to:   "| #99 | 照常各录一条 —— 不做合并、不加数量字段 | §16.2 #99 |"
   },
@@ -1142,17 +1143,18 @@ const MUTATIONS = [
   {
     id: "M155",
     desc: "交接文档的实测基线表里 PRD 行数漂成一个错数（交接文档数字失准 → 实施者按错行号去改文件）",
-    file: "docs/现状梳理.md",
+    file: "docs/requirements/handoff.md",
     // ⚠️ **锚点里不能写死规格数字** —— 写死「3041」时，PRD 一改、表一回填 → 锚点失配 →
     //   闸门把「变异没打上」记成「漏网」（两件事混在一起，看起来像有假绿，其实是变异坏了）。
     //   → 用 `__PRD_LINES__` 占位符，运行时按**当前实测**的 PRD 行数解析（口径与 selfcheck 的 `wc:` 一致）。
-    from: "| PRD 行数 | __PRD_LINES__ | `wc:docs/PRD.md` |",
-    to:   "| PRD 行数 | 9999 | `wc:docs/PRD.md` |"
+    // 2026-11-02 迁移：file 由 docs/现状梳理.md 平移；口径串随 §3.3 基线表同批改新路径。
+    from: "| PRD 行数 | __PRD_LINES__ | `wc:docs/requirements/expiry/prd.md` |",
+    to:   "| PRD 行数 | 9999 | `wc:docs/requirements/expiry/prd.md` |"
   },
   {
     id: "M154",
     desc: "交接文档的「归属 v1.1」表少了 #21 一条（漏登记未拍板项 → 实施者以为这条还没定，去等一个不会来的拍板）",
-    file: "docs/现状梳理.md",
+    file: "docs/requirements/handoff.md",
     from: "| #21 | 详情页「恢复提醒」入口 | v1.0 **不做**：v1.0 的「先别提醒」本来就**可撤销**（提醒中心有「恢复提醒」分区），详情页再加一个是重复 → **等 v1.1 决定提醒中心是否并入详情页时再统一处理** |\n",
     to:   ""
   },
@@ -1216,8 +1218,8 @@ const MUTATIONS = [
     id: "M164",
     desc: "工具箱页头丢了「设为默认」引导文案（§5.8 F8.1：新用户不知道「设为默认可跳过工具箱」→ 每次冷启动都多一跳，不报错、极难发现）",
     file: "prototype/index.html",
-    from: "      <p class=\"sub\">挑一个开始用。设为默认后，下次打开就直接进它。</p>",
-    to:   "      <p class=\"sub\">挑一个开始用。</p>"
+    from: "      <p>挑一个开始用。设为默认后，下次打开就直接进它。</p>",
+    to:   "      <p>挑一个开始用。</p>"
   },
   {
     id: "M165",
@@ -1229,22 +1231,22 @@ const MUTATIONS = [
   {
     id: "M166",
     desc: "PRD §14.5 正文的 L3 条数与表格脱节（正文写 7 条、表格 12 行 → 实施者按正文办事 → 5 条真机项被静默漏验）",
-    file: "docs/PRD.md",
-    from: "**这 15 条只能人工验**",
+    file: "docs/requirements/expiry/prd.md",
+    from: "**这 16 条只能人工验**",
     to:   "**这 7 条只能人工验**"
   },
   {
     id: "M167",
     desc: "交接文档 §4.2 的 L3 条数与 PRD 同源口径脱节（交接文档写 7 条、PRD 表格 12 行 → 实施者读交接文档排期 → 漏验）",
-    file: "docs/现状梳理.md",
-    from: "**L3 真机清单 15 条只能人工验**",
+    file: "docs/requirements/handoff.md",
+    from: "**L3 真机清单 16 条只能人工验**",
     to:   "**L3 真机清单 7 条只能人工验**"
   },
   {
     id: "M168",
     desc: "PRD §14.5 的「v1.0 实际需人工验条数」与「v1.1 不适用 2 条」脱节（写 12 条 → 读者按 12 条排期，实际只有 10 条可验）",
-    file: "docs/PRD.md",
-    from: "v1.0 实际需人工验的是 13 条",
+    file: "docs/requirements/expiry/prd.md",
+    from: "v1.0 实际需人工验的是 14 条",
     to:   "v1.0 实际需人工验的是 12 条"
   },
 
@@ -1272,43 +1274,45 @@ const MUTATIONS = [
     id: "M170",
     desc: "写盘失败时不再区分 quiet（静默写也会弹「保存失败，请重试」→ 用户被一条与操作无关的提示打断）",
     file: "miniprogram/utils/storage.js",
-    from: "        if (!quiet) toastFail();",
-    to:   "        toastFail();"
+    from: "          if (!quiet) toastFail();",
+    to:   "          toastFail();"
   },
   {
     id: "M171",
     desc: "写盘失败的 console.warn 被删（quiet 写失败后完全无痕 → 影子键长期陈旧且无人知晓，§14.4 ①）",
     file: "miniprogram/utils/storage.js",
-    from: "        console.warn(\"保存失败:\", err && (err.errMsg || err.message));",
-    to:   "        // 静默"
+    from: "          console.warn(\"保存失败:\", err && (err.errMsg || err.message));",
+    to:   "          // 静默"
   },
   {
     id: "M172",
     desc: "commit() 回滚时不再还原模块级 EVER_ADDED（内存计数变了、磁盘影子键还是旧值 → 空态分叉错误，DoD 60）",
     file: "miniprogram/utils/storage.js",
-    from: "      EVER_ADDED = everBefore;           // 模块级计数一并回滚",
-    to:   "      // 不还原 EVER_ADDED"
+    from: "        EVER_ADDED = everBefore;           // 模块级计数一并回滚",
+    to:   "        // 不还原 EVER_ADDED"
   },
   {
     id: "M173",
     desc: "commit() 在**失败分支**也弹成功提示（写盘失败却告诉用户「已保存」→ 界面说谎，DoD 60）",
     file: "miniprogram/utils/storage.js",
-    from: "      core.setDB(JSON.parse(s));         // 快照式回滚（不是自减）\n      EVER_ADDED = everBefore;           // 模块级计数一并回滚\n      return false;",
-    to:   "      core.setDB(JSON.parse(s));\n      EVER_ADDED = everBefore;\n      if (okMsg) wx.showToast({ title: okMsg, icon: \"none\" });\n      return false;"
+    from: "        core.setDB(JSON.parse(s));         // 快照式回滚（不是自减）\n        EVER_ADDED = everBefore;           // 模块级计数一并回滚\n        return false;",
+    to:   "        core.setDB(JSON.parse(s));\n        EVER_ADDED = everBefore;\n        if (okMsg) wx.showToast({ title: okMsg, icon: \"none\" });\n        return false;"
   },
   {
     id: "M174",
     desc: "「清空全部数据」不再删 _corrupted 副本（用户以为清干净了，设备上还留着完整台账的副本 → 隐私漏洞，DoD 63）",
     file: "miniprogram/utils/storage.js",
-    from: "        removeQuiet(CORRUPTED_KEY);      // ⚠️ DoD 63：损坏副本必须一起删",
-    to:   "        // 不删损坏副本"
+    // ⚠️ r38：clearAll 改为「删主键成功后逐个等待附属键删除结果」（CR-009）→ 锚点从
+    //   removeQuiet 调用改为附属键清单；漏掉 CORRUPTED_KEY = 清空不再删副本，语义不变。
+    from: "      const aux = [PREFS_KEY, CORRUPTED_KEY, ai.KEY_STORAGE];",
+    to:   "      const aux = [PREFS_KEY, ai.KEY_STORAGE];"
   },
   {
     id: "M175",
     desc: "commit() 里出现同步布尔回滚形态（if (!save(db)) → 小程序端 wx.setStorage 异步，布尔恒真 → 永不回滚，§14.4 ①）",
     file: "miniprogram/utils/storage.js",
-    from: "  const everBefore = EVER_ADDED;        // ⚠️ 模块级计数单独快照（不在 DB 里）",
-    to:   "  const everBefore = EVER_ADDED;\n  if (!save(core.getDB())) { return Promise.resolve(false); }   // ⚠️ 同步布尔回滚"
+    from: "    const everBefore = EVER_ADDED;        // ⚠️ 模块级计数单独快照（不在 DB 里）",
+    to:   "    const everBefore = EVER_ADDED;\n    if (!save(core.getDB())) { return Promise.resolve(false); }   // ⚠️ 同步布尔回滚"
   },
   {
     id: "M176",
@@ -1411,7 +1415,7 @@ const MUTATIONS = [
   {
     id: "M190",
     desc: "PRD §6.4 分类名称行的失败提示改成「请填写分类名称」（与原型 / 小程序端字典的「请输入分类名称」不一致 → PRD ↔ 原型 ↔ 实现三处各写一套）",
-    file: "docs/PRD.md",
+    file: "docs/requirements/expiry/prd.md",
     from: "| 分类名称 | 1–10 字，不可与已有重名 | 请输入分类名称 / 分类名称不能超过 10 个字 / 分类名称已存在 |",
     to:   "| 分类名称 | 1–10 字，不可与已有重名 | 请填写分类名称 / 分类名称不能超过 10 个字 / 分类名称已存在 |"
   },
@@ -1433,8 +1437,9 @@ const MUTATIONS = [
     //   否则 `to` 的文本里就会**出现**「PRD 行数 | 3041 |」这个形态 →
     //   自检那条「锚点不得写死 PRD 行数」的守卫会**把它自己判红**（守卫扫的是所有 from/to 行）。
     //   → 这就是「守卫的自指」：同一个坑的两种形态 —— 真事故（写死数字的锚点）与假红（守卫扫到自己）。
-    from: "    from: \"| PRD 行数 | __PRD_LINES__ | `wc:docs/PRD.md` |\",",
-    to:   "    from: \"| PRD 行数 | " + "3041" + " | `wc:docs/PRD.md` |\","
+    // 2026-11-02 迁移：raw 锚定的字面量随 M155 的 from 同批改新路径（本条锚的就是那行源码）。
+    from: "    from: \"| PRD 行数 | __PRD_LINES__ | `wc:docs/requirements/expiry/prd.md` |\",",
+    to:   "    from: \"| PRD 行数 | " + "3041" + " | `wc:docs/requirements/expiry/prd.md` |\","
   },
   {
     id: "M193",
@@ -1481,8 +1486,8 @@ const MUTATIONS = [
     // ⚠️ **r34 改锚点**（不改断言、不删变异）：`.chip` 的内边距本轮按 PRD §8.2 改了
     //   （`0 36rpx` → `18rpx 34rpx`）→ 旧锚点里的 `padding:0 36rpx` 失配。
     //   → 锚点跟着改成当前真实文本，**变异目标不变**（热区 88rpx → 72rpx）。
-    from: "  min-height:88rpx; padding:18rpx 34rpx; margin:0 20rpx 20rpx 0;",
-    to:   "  min-height:72rpx; padding:18rpx 34rpx; margin:0 20rpx 20rpx 0;"
+    from: "  min-height:44px; padding:18rpx 34rpx; margin:0 20rpx 20rpx 0;",
+    to:   "  min-height:36px; padding:18rpx 34rpx; margin:0 20rpx 20rpx 0;"
   },
   {
     id: "M199",
@@ -1493,9 +1498,9 @@ const MUTATIONS = [
   },
   {
     id: "M200",
-    desc: "辅助文字色被调浅（PRD §8.1：正文对比度 ≥ 4.5:1；--text-sub 在白底上实测 5.39:1）→ 调浅后跌破阈值，且与 PRD §8.1 表里的实测值对不上",
+    desc: "辅助文字色被调浅（PRD §8.1：正文对比度 ≥ 4.5:1；--text-sub 在白底上实测 5.83:1）→ 调浅后跌破阈值，且与 PRD §8.1 表里的实测值对不上",
     file: "miniprogram/app.wxss",
-    from: "--text-sub:#5E6E65;",
+    from: "--text-sub:#6a635a;",
     to:   "--text-sub:#A8B0AC;"
   },
   {
@@ -1612,8 +1617,8 @@ const MUTATIONS = [
     id: "M215",
     desc: "提醒扫描**一次发多条**（push 被挪进档位循环）→ 剩 1 天的物品一次弹 4 条提醒 = **提醒轰炸**（§5.6：一次扫描只发一条，取最紧迫档位）",
     file: "miniprogram/utils/alerts.js",
-    from: "      if (!fire) fire = ch;                     // 一次扫描只发一条提醒（取最紧迫档位）\n    }\n    if (fire && db.notify) fresh.push(d);       // 其余越过的档位静默置位，不补发",
-    to:   "      if (!fire) fire = ch;                     // 一次扫描只发一条提醒（取最紧迫档位）\n      if (db.notify) fresh.push(d);\n    }\n    if (fire && db.notify) fresh.push(d);       // 其余越过的档位静默置位，不补发"
+    from: "      fire = true;                             // 到达了从未记录过的档位\n    }\n    if (fire && !silenced && db.notify) freshOut.push(d);  // 其余越过的档位静默置位，不补发",
+    to:   "      fire = true;                             // 到达了从未记录过的档位\n      if (!silenced && db.notify) freshOut.push(d);\n    }\n    if (fire && !silenced && db.notify) freshOut.push(d);  // 其余越过的档位静默置位，不补发"
   },
   {
     id: "M216",
@@ -1635,15 +1640,16 @@ const MUTATIONS = [
     file: "miniprogram/utils/storage.js",
     // ⚠️ **锚点必须唯一**：这一行在 storage.js 里出现 **2 次**（`clearAll` 与「损坏重置」兜底路径各一次）
     //   → 带上 `deviceId:` 那一行区分（两处的 deviceId 取法不同）。
-    from: "    deviceId: (core.getDB() && core.getDB().deviceId) || newDeviceId(),\n    categories: core.DEFAULTS.categories.map(function(c){ return Object.assign({}, c); }),",
-    to:   "    deviceId: (core.getDB() && core.getDB().deviceId) || newDeviceId(),\n    categories: [],"
+    // ⚠️ r38：clearAll 主体进统一写队列（CR-002）→ clearAll 内缩进 +4，锚点随源同步。
+    from: "        deviceId: (core.getDB() && core.getDB().deviceId) || newDeviceId(),\n        categories: core.DEFAULTS.categories.map(function(c){ return Object.assign({}, c); }),",
+    to:   "        deviceId: (core.getDB() && core.getDB().deviceId) || newDeviceId(),\n        categories: [],"
   },
   {
     id: "M219",
     desc: "工具箱页的「设为默认」引导文案被包进「是否已设默认」的条件里 → 设了默认之后用户就**看不到这行引导**（DoD 94：两种状态下都显示）",
     file: "miniprogram/pages/tools/index.wxml",
-    from: "      <view class=\"sub\">{{L.hint}}</view>",
-    to:   "      <view class=\"sub\" wx:if=\"{{defaultId}}\">{{L.hint}}</view>"
+    from: "      <view class=\"guide-t\">{{L.hint}}</view>",
+    to:   "      <view class=\"guide-t\" wx:if=\"{{defaultId}}\">{{L.hint}}</view>"
   },
   {
     id: "M220",
@@ -1689,10 +1695,15 @@ const MUTATIONS = [
   },
   {
     id: "M226",
-    desc: "直填到期日**落盘不再归一化** → 脏值「2026-02-30」被原样写进台账（原型 `hasDirect ? f.directExpiry : \"\"`：非法值按「未填」存）",
+    // ⚠️ **CR-003 换靶（诚实说明，同 M227 的 r29 先例）**：原靶是「直填**落盘不再归一化**」——
+    //   但 CR-003 起三组日期在校验层就走共享严格判读，脏值「2026-02-30」**到不了落盘层**
+    //   （minicheck ⑪ 的注释已写明这条路径「不存在了」）→ 原靶成了**死变异**：改它没有可观测后果。
+    //   → 换到**新规则里可达且有后果**的点：校验层的「直填非法日历日 → 该日期不存在」。
+    //   ⚠️ 「脏值不得入库」这个不变量**没有丢**：minicheck ⑪' 驱动真实保存路径断言「直填脏值必须在校验层被拦」。
+    desc: "直填到期日**校验层不再拦非法日历日** → 脏值「2026-02-30」经保存入口入库（CR-003 / §6.4「日期输入合法性」：闰 2/29 可过、2/30 必拒）",
     file: "miniprogram/pages/add/index.js",
-    from: "      directExpiry: core.validDirectExpiry(f.directExpiry) ? f.directExpiry : \"\",",
-    to:   "      directExpiry: f.directExpiry || \"\","
+    from: "    if (f.directExpiry && !core.validDirectExpiry(f.directExpiry)) err.direct = L.errDirectInvalid;",
+    to:   "    if (false && f.directExpiry && !core.validDirectExpiry(f.directExpiry)) err.direct = L.errDirectInvalid;   // 变异：不拦非法日历日"
   },
   {
     id: "M227",
@@ -1721,15 +1732,15 @@ const MUTATIONS = [
     id: "M229",
     desc: "生产组的 else-if 链**拆成独立 if** → 「生产日期为未来」与半组提示**同时报两条**（原型同一组只报一条，未来日期优先）",
     file: "miniprogram/pages/add/index.js",
-    from: "    if (f.prod && f.prod > todayISO) err.prod = L.errProdFuture;\n    else if (f.prod && !shelfHasVal) err.shelf = L.errShelfHalf;\n    else if (!f.prod && shelfHasVal) err.prod = L.errShelfHalf2;",
-    to:   "    if (f.prod && f.prod > todayISO) err.prod = L.errProdFuture;\n    if (f.prod && !shelfHasVal) err.shelf = L.errShelfHalf;\n    if (!f.prod && shelfHasVal) err.prod = L.errShelfHalf2;"
+    from: "    if (f.prod && !core.validDirectExpiry(f.prod)) err.prod = L.errProdInvalid;\n    else if (f.prod && f.prod > todayISO) err.prod = L.errProdFuture;\n    else if (f.prod && !shelfHasVal) err.shelf = L.errShelfHalf;\n    else if (!f.prod && shelfHasVal) err.prod = L.errShelfHalf2;",
+    to:   "    if (f.prod && !core.validDirectExpiry(f.prod)) err.prod = L.errProdInvalid;\n    if (f.prod && f.prod > todayISO) err.prod = L.errProdFuture;\n    if (f.prod && !shelfHasVal) err.shelf = L.errShelfHalf;\n    if (!f.prod && shelfHasVal) err.prod = L.errShelfHalf2;"
   },
   {
     id: "M230",
     desc: "开封组的判定**被生产组的错误压制** → 两组都错时只报第一条（原型两组**各自独立**，两条都报）",
     file: "miniprogram/pages/add/index.js",
-    from: "    if (f.openDate && f.openDate > todayISO) err.open = L.errOpenFuture;\n    else if (f.openDate && !openHasVal) err.open = L.errOpenHalf;\n    else if (!f.openDate && openHasVal) err.open = L.errOpenHalf2;",
-    to:   "    if (!err.shelf && !err.prod && f.openDate && f.openDate > todayISO) err.open = L.errOpenFuture;\n    else if (!err.shelf && !err.prod && f.openDate && !openHasVal) err.open = L.errOpenHalf;\n    else if (!err.shelf && !err.prod && !f.openDate && openHasVal) err.open = L.errOpenHalf2;"
+    from: "    if (f.openDate && !core.validDirectExpiry(f.openDate)) err.open = L.errOpenInvalid;\n    else if (f.openDate && f.openDate > todayISO) err.open = L.errOpenFuture;\n    else if (f.openDate && !openHasVal) err.open = L.errOpenHalf;\n    else if (!f.openDate && openHasVal) err.open = L.errOpenHalf2;",
+    to:   "    if (!err.shelf && !err.prod && f.openDate && !core.validDirectExpiry(f.openDate)) err.open = L.errOpenInvalid;\n    else if (!err.shelf && !err.prod && f.openDate && f.openDate > todayISO) err.open = L.errOpenFuture;\n    else if (!err.shelf && !err.prod && f.openDate && !openHasVal) err.open = L.errOpenHalf;\n    else if (!err.shelf && !err.prod && !f.openDate && openHasVal) err.open = L.errOpenHalf2;"
   },
   {
     id: "M231",
@@ -1860,8 +1871,8 @@ const MUTATIONS = [
     id: "M248",
     desc: "环形**颜色**不按状态分 → 已过期物品显示绿环（用户看不出过期；§5.3：靠**环形色（红）**区分）",
     file: "miniprogram/pages/detail/index.js",
-    from: "    if (it.status === \"expired\") color = \"#C0392B\";",
-    to:   "    if (it.status === \"expiring\") color = \"#C0392B\";   // 变异：颜色不按状态分"
+    from: "    if (it.status === \"expired\") color = \"#a5463d\";",
+    to:   "    if (it.status === \"expiring\") color = \"#a5463d\";   // 变异：颜色不按状态分"
   },
   {
     id: "M249",
@@ -1958,7 +1969,7 @@ const MUTATIONS = [
     id: "M262",
     desc: "切换录入方式时**清空生产组** → 用户填好的生产日期与保质期被抹掉（DoD 6）",
     file: "miniprogram/pages/add/index.js",
-    from: "    this.setData({ mode: m });",
+    from: "    this.setData({ mode: m, \"form.mode\": m });",
     to:   "    this.setData({ mode: m, \"form.prod\": \"\", \"form.shelfVal\": \"\", \"form.shelfUnit\": \"m\" });   // 变异：清空生产组"
   },
   {
@@ -2000,15 +2011,15 @@ const MUTATIONS = [
     id: "M268",
     desc: "语音回填**先清空整个表单** → 用户手填的内容被语音抹掉（DoD 74：只填空字段、不覆盖已手填内容）",
     file: "miniprogram/pages/add/index.js",
-    from: "    const settle = function(parsed){\n      const form = Object.assign({}, self.data.form);\n      const filled = core.applyVoiceToForm(form, parsed);\n      // ⚠️ **五类判定**（r36）：`no_field`（抽到了但表单已有）与 `not_extracted`（一个都没抽到）**必须分开**",
-    to:   "    const settle = function(parsed){\n      const form = core.blankForm();   // 变异：清空手填内容\n      const filled = core.applyVoiceToForm(form, parsed);\n      // ⚠️ **五类判定**（r36）：`no_field`（抽到了但表单已有）与 `not_extracted`（一个都没抽到）**必须分开**"
+    from: "    const settle = function(parsed){\n      if (!self.isRecogCurrent(st)) return;\n      const before = self.data.form;\n      const form = Object.assign({}, before);\n      const filled = core.applyVoiceToForm(form, parsed);\n      // ⚠️ **五类判定**（r36）：`no_field`（抽到了但表单已有）与 `not_extracted`（一个都没抽到）**必须分开**",
+    to:   "    const settle = function(parsed){\n      if (!self.isRecogCurrent(st)) return;\n      const before = self.data.form;\n      const form = core.blankForm();   // 变异：清空手填内容\n      const filled = core.applyVoiceToForm(form, parsed);\n      // ⚠️ **五类判定**（r36）：`no_field`（抽到了但表单已有）与 `not_extracted`（一个都没抽到）**必须分开**"
   },
   {
     id: "M269",
     desc: "组合期限**不置 compound 标记** → 浮层不说「组合期限」，用户不知道为何留空（DoD 84）",
     file: "miniprogram/pages/add/index.js",
-    from: "        voiceResult: { kind: result, n: filled.length, compound: !!(parsed.compoundShelf || parsed.compoundOpen),\n                       text: text || \"\" }",
-    to:   "        voiceResult: { kind: result, n: filled.length, compound: false,\n                       text: text || \"\" }   // 变异：不标组合期限"
+    from: "        voiceResult: { kind: result, n: filled.length, compound: !!(parsed.compoundShelf || parsed.compoundOpen),\n                       text: text || \"\",\n                       rows: review.rows, groupKey: review.groupKey, groupLabel: review.groupLabel,\n                       groupChanged: review.groupChanged }",
+    to:   "        voiceResult: { kind: result, n: filled.length, compound: false,\n                       text: text || \"\",\n                       rows: review.rows, groupKey: review.groupKey, groupLabel: review.groupLabel,\n                       groupChanged: review.groupChanged }   // 变异：不标组合期限"
   },
   {
     id: "M270",
@@ -2035,8 +2046,8 @@ const MUTATIONS = [
     id: "M273",
     desc: "标记类信息改成**实线描边** → 与分类标签同形状，DoD 38 的「形状不同」等于没有",
     file: "miniprogram/app.wxss",
-    from: "  display:inline-block; background:transparent; border:2rpx dashed #7E9A8C;",
-    to:   "  display:inline-block; background:transparent; border:2rpx solid #7E9A8C;   // 变异：实线"
+    from: "  display:inline-block; background:transparent; border:2rpx dashed #917d6d;",
+    to:   "  display:inline-block; background:transparent; border:2rpx solid #917d6d;   // 变异：实线"
   },
   {
     id: "M274",
@@ -2178,7 +2189,7 @@ const MUTATIONS = [
   {
     id: "M293",
     desc: "PRD **§14.5 那一格的成员数量与 §14.5.1 不一致** → 同一份规格自相矛盾，实施者照 §14.5 搬模块会少搬一个（DoD 88③）",
-    file: "docs/PRD.md",
+    file: "docs/requirements/expiry/prd.md",
     from: "**51 个纯逻辑函数**",
     to:   "**50 个纯逻辑函数**"
   },
@@ -2260,8 +2271,8 @@ const MUTATIONS = [
     //   （`track.track("ocr_result"`）才唯一。
     // ⚠️ **归属核对**：谁会先抓到它？——「图片识别（OCR）：…**复用语音那套解析器**回填」那条**先**红
     //   （它断言 OCR 必须抽出名称「纯牛奶」）→ **归属正确**。
-    from: "    const settle = function(parsed){\n      const form = Object.assign({}, self.data.form);\n      const filled = core.applyVoiceToForm(form, parsed);\n      // ⚠️ **五类判定**（r36）：与语音同一口径",
-    to:   "    const settle = function(parsed){\n      parsed.name = \"\"; const form = Object.assign({}, self.data.form);   // 变异：OCR 不抽名称\n      const filled = core.applyVoiceToForm(form, parsed);\n      // ⚠️ **五类判定**（r36）：与语音同一口径"
+    from: "    const settle = function(parsed){\n      if (!self.isRecogCurrent(st)) return;\n      const before = self.data.form;\n      const form = Object.assign({}, before);\n      const filled = core.applyVoiceToForm(form, parsed);\n      // ⚠️ **五类判定**（r36）：与语音同一口径",
+    to:   "    const settle = function(parsed){\n      if (!self.isRecogCurrent(st)) return;\n      const before = self.data.form;\n      parsed.name = \"\"; const form = Object.assign({}, before);   // 变异：OCR 不抽名称\n      const filled = core.applyVoiceToForm(form, parsed);\n      // ⚠️ **五类判定**（r36）：与语音同一口径"
   },
   {
     id: "M303",
@@ -2269,8 +2280,8 @@ const MUTATIONS = [
     file: "miniprogram/pages/add/index.js",
     // ⚠️ **归属核对**：谁会先抓到它？——「语音识别（ASR）：…**无标点**也能抽出名称」那条**先**红；
     //   更早的 DoD 74 守卫**预填了名称**（只填空字段，不覆盖手填）→ 不受本变异影响 → **不会抢归属**。
-    from: "    const settle = function(parsed){\n      const form = Object.assign({}, self.data.form);\n      const filled = core.applyVoiceToForm(form, parsed);\n      // ⚠️ **五类判定**（r36）：`no_field`（抽到了但表单已有）与 `not_extracted`（一个都没抽到）**必须分开**",
-    to:   "    const settle = function(parsed){\n      parsed.name = \"\"; const form = Object.assign({}, self.data.form);   // 变异：语音不抽名称\n      const filled = core.applyVoiceToForm(form, parsed);\n      // ⚠️ **五类判定**（r36）：`no_field`（抽到了但表单已有）与 `not_extracted`（一个都没抽到）**必须分开**"
+    from: "    const settle = function(parsed){\n      if (!self.isRecogCurrent(st)) return;\n      const before = self.data.form;\n      const form = Object.assign({}, before);\n      const filled = core.applyVoiceToForm(form, parsed);\n      // ⚠️ **五类判定**（r36）：`no_field`（抽到了但表单已有）与 `not_extracted`（一个都没抽到）**必须分开**",
+    to:   "    const settle = function(parsed){\n      if (!self.isRecogCurrent(st)) return;\n      const before = self.data.form;\n      parsed.name = \"\"; const form = Object.assign({}, before);   // 变异：语音不抽名称\n      const filled = core.applyVoiceToForm(form, parsed);\n      // ⚠️ **五类判定**（r36）：`no_field`（抽到了但表单已有）与 `not_extracted`（一个都没抽到）**必须分开**"
   },
   {
     id: "M304",
@@ -2284,10 +2295,10 @@ const MUTATIONS = [
   {
     id: "M305",
     desc: "L3 清单第 4 行的**适用性列**退回「v1.0 不适用」→ 读起来像「v1.1 会做」→ 半句假话（r28：订阅消息已按 §16.2 #24 **整个放弃**）",
-    file: "docs/L3真机验收清单.md",
+    file: "docs/testing/L3真机验收清单.md",
     // ⚠️ **锚点必须唯一**：#4 与 #5 的「怎么验」列结构相似，但**验收项名不同** → 整行锚点唯一。
     // ⚠️ **归属核对**：谁会先抓到它？——「L3 清单的 #4 / #5 必须标「已放弃」：PRD §14.5 表与
-    //   `docs/L3真机验收清单.md` 两处同口径【DoD 96】」那条**先**红
+    //   `docs/testing/L3真机验收清单.md`（2026-11-02 迁移新路径）两处同口径【DoD 96】」那条**先**红
     //   （它判的是**适用性列**的值 → 「v1.0 不适用」不含「已放弃」→ 红）。
     //   更早的 DoD 96 那条只读 **PRD §14.5 的表**（本变异打的是清单文件，PRD 不变）→ 绿 → **不会抢归属**。
     //   ⚠️ 清单文件此前**没有任何断言**守着 → 这是 r28 新补上的第一道。
@@ -2297,7 +2308,7 @@ const MUTATIONS = [
   {
     id: "M306",
     desc: "PRD §14.2 的方案 B 退回「v1.1 可选」→ 订阅消息又被写成活计划 → 半年后有人照着把云函数加回来（零云函数被架空）",
-    file: "docs/PRD.md",
+    file: "docs/requirements/expiry/prd.md",
     // ⚠️ **归属核对**：谁会先抓到它？——「「放弃订阅消息」必须被规格钉死：§16.2 #24 已决且写明守
     //   「零云函数」，§16.2 #8 仍是唯一未决项【DoD 97】」那条**先**红
     //   （它判 §14.2 的「B. 纯本地 + 订阅消息」那一行必须含「已否决」）。
@@ -2356,12 +2367,8 @@ const MUTATIONS = [
     file: "prototype/index.html",
     // ⚠️ **归属核对**：谁会先抓到它？——「r29 · home_view 必须带 unread_count」那条**先**红。
     //   DoD 35 白名单断言只判「**多报**字段」→ 少报不红 → **不抢归属**。
-    // ⚠️ **r58 改锚点**：**等行数替换**（1 行 → 1 行）——
-    //   原先整行删掉 → prototype/index.html 行数 -1 → **DoD 91 的行数对账先红**
-    //   → 归属被「行数漂移」抢占（那条断言与本条要验的「home_view 带不带 unread_count」无关）。
-    //   → 现在改成一行注释 → 行数不变 → 归属回到自检 6169 行「home_view 必须带 unread_count」那条。
     from: "    unread_count: unreadAlerts().length\n",
-    to:   "    // ⚠️ 变异：home_view 不再带 unread_count（§1.5 点击率分母算不出来）\n"
+    to:   ""
   },
   {
     id: "M313",
@@ -2464,7 +2471,8 @@ const MUTATIONS = [
    *     ① **打原型的运行时强制**（M324–M328）→ 由 selfcheck 侧的 5 条原型守卫抓；
    *     ② **打「单一事实源」这个结构本身**（M329–M330）→ 由防分叉 / 双向对账抓。
    * ⚠️ **M330 打在 `prototype/core.js`（白名单表的源头）** ——
-   *   变异闸**只在打 `miniprogram/**` / `tools/minicheck.js` / `docs/PRD.md` 等时才加跑 minicheck**
+   *   变异闸**只在打 `miniprogram/**` / `tools/minicheck.js` / `docs/requirements/expiry/prd.md` 等时才加跑 minicheck**
+   *   （2026-11-02 迁移：原 docs/PRD.md，见本文件的 `needMini` 白名单）
    *   （见本文件的 `needMini` 白名单）→ 打 `prototype/core.js` 时**只有 selfcheck 跑**
    *   → minicheck 那条「§12 ↔ 白名单双向对账」在原型侧**验不到**
    *   → 所以 selfcheck 侧必须**自己**有一条（r30 新增）→ 它抓 M330。
@@ -2550,8 +2558,9 @@ const MUTATIONS = [
    * r31：文档里的「实测规模数字」必须有人守（DoD 103）
    * ------------------------------------------------------------
    * ⚠️ **这批变异验的是「散文里的数字」这一层**：
-   *   DoD 91 守的是 `docs/现状梳理.md` §3.3 那张**基线表**（11 行）；
-   *   README 的目录树注释 / 命令说明 / 术语表 / 现状梳理 §3.1-§3.2 **全都没人守**
+   *   DoD 91 守的是 `docs/requirements/handoff.md` §3.3 那张**基线表**（2026-11-02 迁移：
+   *   原 `docs/现状梳理.md`；11 行，其中快照目录行已拆 expiry / 开发档案两行）；
+   *   README 的目录树注释 / 命令说明 / 术语表 / handoff §3.1-§3.2 **全都没人守**
    *   （实测：r29 同一份 README 漂了 9 处；r30 又手工回填了十几处 → **下一轮还会漂**）。
    * ⚠️ **覆盖的层面要分开**（否则归属会被抢占）：
    *   - **自检侧能实测的**（变异条数 / 导出成员数 / 文件数 / 令牌数…）→ selfcheck 抓；
@@ -2592,7 +2601,7 @@ const MUTATIONS = [
   {
     id: "M335",
     desc: "术语表里 core.js 的「导出集合共 N 个成员」被改小（成员数与实测对不上 → 交接文档会误导实施者，DoD 103）",
-    file: "docs/GLOSSARY.md",
+    file: "docs/requirements/GLOSSARY.md",
     // ⚠️ **归属核对**：谁会先抓到它？——**自检侧**那条红（`countCoreExports` 是就地实测，不需要起子进程）。
     //   ⚠️ 术语表里这一句带 `**`（README 目录树那处不带）→ 锚点**只在术语表里唯一命中 1 次** ✓
     from: "**导出集合共 __CORE_EXPORTS__ 个成员**",
@@ -2601,7 +2610,7 @@ const MUTATIONS = [
   {
     id: "M336",
     desc: "交接文档 §3.2 四闸表里的「变异条数」被改小（§3.3 基线表有人守、§3.2 没人守 → 漂了，DoD 103）",
-    file: "docs/现状梳理.md",
+    file: "docs/requirements/handoff.md",
     // ⚠️ **归属核对**：谁会先抓到它？——**自检侧**那条红。
     //   ⚠️ **锚点必须与 §3.3 基线表那行区分开**：基线表那行是「| 变异条数 | 331 |」，
     //     这里打的是 §3.2 的「✅ **N 条全抓 / 漏网 0**」→ 两处互不影响 ✓
@@ -2689,10 +2698,11 @@ const MUTATIONS = [
   {
     id: "M343",
     desc: "PRD 错误分类表里少了一种失败（规格 ↔ 代码不再逐名一致 → 实施者照规格做会漏一种，DoD 104③）",
-    file: "docs/PRD.md",
+    file: "docs/requirements/expiry/requirements/F-02-添加与识别.md",
     // ⚠️ **归属核对**：谁会先抓到它？——自检侧「r33 · PRD §5.2 F2.7.3 的错误分类表必须与 AI_ERROR_KINDS **逐名一致**」那条红。
-    //   ⚠️ **只改一个字、不删行** → PRD 行数不变 → 不会连带触发 DoD 91 / DoD 103 的行数对账 → 归属干净 ✓
-    //   ⚠️ 打的是 **docs/PRD.md** → 第四闸也会跑（它读 PRD）→ 但第四闸自己那条「PRD §6.4 逐字一致」与本条无关 ✓
+    //   ⚠️ **只改一个字、不删行** → 子文档行数不变 → 不会连带触发 DoD 91 / DoD 103 的行数对账 → 归属干净 ✓
+    //   ⚠️ 打的是 **F-02 子文档**（2026-11-02 迁移：原 docs/PRD.md，锚句随拆分逐字平移）→
+    //   第四闸也会跑（needMini 白名单含全部 F 子文档）→ 但第四闸自己那条「PRD §6.4 逐字一致」与本条无关 ✓
     from: "    | 本地没读到图片（`no_image`） | `no_image` | 重新拍一张 |",
     to:   "    | 本地没读到图片（`no_image`） | `noimage` | 重新拍一张 |"
   },
@@ -2744,7 +2754,7 @@ const MUTATIONS = [
     //   （期望值从 PRD 抽：主按钮高 56px；原型 56 ✓、小程序 54 ✗）。
     //   ⚠️ **归属不会被抢占**：第四闸的 `.btn-primary` 那条只判热区 ≥88rpx（108rpx ✓ 仍过）→ 不抢 ✓
     //   ⚠️ **变异前后行数不变**（一行换一行）→ 不会连带触发 DoD 103 的行数对账 ✓
-    from: "  height:112rpx; line-height:112rpx; border-radius:999rpx;",
+    from: "  height:56px; line-height:56px; border-radius:999rpx;",
     to:   "  height:108rpx; line-height:108rpx; border-radius:999rpx;"
   },
   {
@@ -2755,13 +2765,13 @@ const MUTATIONS = [
     //   （危险按钮描边：PRD 要 1px #D4786B；原型 ✓、小程序「没有声明 border」✗）。
     //   ⚠️ 第四闸「危险按钮必须有红边」那条也会红 → **副红**；自检先跑 → 归属正确 ✓
     //   ⚠️ **变异前后行数不变** ✓
-    from: "  background:#FFFFFF; border:2rpx solid #D4786B;",
-    to:   "  background:#FFFFFF;"
+    from: "  background:#fffdfa; border:2rpx solid #b96c5c;",
+    to:   "  background:#fffdfa;"
   },
   {
     id: "M350",
     desc: "PRD §8.2 的主按钮高度被改成一个错数（规格自己漂了 → 实施者照着做就做错）",
-    file: "docs/PRD.md",
+    file: "docs/requirements/expiry/prd.md",
     // ⚠️ **归属核对**：谁会先抓到它？——自检侧「r34 · §8.2 组件规格必须三方对账」那条红
     //   （期望值**从 PRD 抽** → PRD 改成 54px 后期望变 54，而原型是 56 → 立刻红 ✓
     //     ——这正是「期望值不写死」的意义：规格漂了守卫自己就会发现）。
@@ -2779,8 +2789,8 @@ const MUTATIONS = [
     //   ⚠️ **这条专治「只看合并后最终值」的漏网**：全局 `.chip` 那份仍是 24rpx（12px）→
     //     只比「同名类合并后的最后一个」就抓不到 → 守卫必须**逐文件逐条**查 ✓
     //   ⚠️ **变异前后行数不变** ✓
-    from: "  border-radius:24rpx; border:2rpx solid #E6ECE8; background:#FFFFFF;",
-    to:   "  border-radius:12rpx; border:2rpx solid #E6ECE8; background:#FFFFFF;"
+    from: "  border-radius:24rpx; border:2rpx solid #e8dfd1; background:#fffdfa;",
+    to:   "  border-radius:12rpx; border:2rpx solid #e8dfd1; background:#fffdfa;"
   },
   {
     id: "M352",
@@ -2790,13 +2800,13 @@ const MUTATIONS = [
     //   （表单行分割线：PRD `#789686`（受管项 ≥3:1）；原型 ✓、这份 ✗）。
     //   ⚠️ **同样专治「逐文件逐条」**：另外 3 个页面的 `.row` 仍是对的 → 只比合并值就漏了 ✓
     //   ⚠️ **变异前后行数不变** ✓
-    from: "  min-height:104rpx; border-bottom:2rpx solid #789686;",
-    to:   "  min-height:104rpx; border-bottom:2rpx solid #EEF2EF;"
+    from: "  min-height:52px; border-bottom:2rpx solid #917d6d;",
+    to:   "  min-height:52px; border-bottom:2rpx solid #ded5c8;"
   },
   {
     id: "M353",
     desc: "PRD §8.2.1 的换算口径被改掉（1px = 2rpx / 375pt 基准屏没了 → 跨端对账失去依据）",
-    file: "docs/PRD.md",
+    file: "docs/requirements/expiry/prd.md",
     // ⚠️ **归属核对**：谁会先抓到它？——自检侧「r34 · §8.2 组件规格必须三方对账」那条红
     //   （它开头有一条独立断言：§8.2.1 必须写明「1px = 2rpx」与 375pt 基准屏）。
     //   ⚠️ **变异前后行数不变**（一行换一行）✓
@@ -3166,8 +3176,8 @@ const MUTATIONS = [
     //   ⚠️ **这条专治「整份 WXSS 里搜 height:88rpx」** —— 同一份 WXSS 里 `.chip.sm` 写着
     //   `min-height:88rpx`（**子串命中**）→ 旧判据下把 `.input` 的热区声明删掉**照样绿**
     //   （恒真的假绿）→ 现在判据限定在 `.input` 规则内、且 `min-` 前缀不算数。
-    from: "  flex:1; height:88rpx; text-align:right; font-size:30rpx; color:#1F2D26;",
-    to:   "  flex:1; text-align:right; font-size:30rpx; color:#1F2D26;   // 变异：删掉热区声明（注释里还留着）"
+    from: "  flex:1; height:44px; text-align:right; font-size:30rpx; color:#29251f;",
+    to:   "  flex:1; text-align:right; font-size:30rpx; color:#29251f;   // 变异：删掉热区声明（注释里还留着）"
   },
   /* ---------------- r43 · 二期第三批（拼豆图纸）---------------- */
   {
@@ -3321,8 +3331,8 @@ const MUTATIONS = [
     desc: "拼豆页输入框**删掉热区声明**（height:88rpx）→ 渲染只有 ≈29px → 点不中",
     file: "miniprogram/pages/kit/beads.wxss",
     // ⚠️ **归属核对**：第四闸 DoD 110⑪（`.input` 规则内必须显式声明 height:88rpx）
-    from: "  flex:1; height:88rpx; text-align:right; font-size:30rpx; color:#1F2D26;",
-    to:   "  flex:1; text-align:right; font-size:30rpx; color:#1F2D26;   /* 变异：删掉热区声明 */"
+    from: "  flex:1; height:44px; text-align:right; font-size:30rpx; color:#29251f;",
+    to:   "  flex:1; text-align:right; font-size:30rpx; color:#29251f;   /* 变异：删掉热区声明 */"
   },
   {
     id: "M411",
@@ -3603,24 +3613,24 @@ const MUTATIONS = [
     desc: "开发者工具页 **.input 删掉热区声明**（height:88rpx）→ 渲染只有 ≈29px → 点不中",
     file: "miniprogram/pages/kit/devtool.wxss",
     // ⚠️ **归属核对**：第四闸 DoD 111⑧（.input 规则内必须**显式** height:88rpx；min-height 不算）
-    from: ".input{\n  flex:1; height:88rpx; text-align:right; font-size:30rpx; color:#1F2D26;",
-    to:   ".input{\n  flex:1; text-align:right; font-size:30rpx; color:#1F2D26;   // 变异：删掉热区声明"
+    from: ".input{\n  flex:1; height:44px; text-align:right; font-size:30rpx; color:#29251f;",
+    to:   ".input{\n  flex:1; text-align:right; font-size:30rpx; color:#29251f;   // 变异：删掉热区声明"
   },
   {
     id: "M441",
     desc: "开发者工具页 **.tab 删掉热区声明**（height:88rpx）→ 六个切换按钮点不中",
     file: "miniprogram/pages/kit/devtool.wxss",
     // ⚠️ **归属核对**：第四闸 DoD 111⑧（.tab 规则内必须**显式** height:88rpx）
-    from: "  flex:0 0 auto; height:88rpx; line-height:88rpx; padding:0 24rpx; margin:0 16rpx 16rpx 0;",
-    to:   "  flex:0 0 auto; line-height:88rpx; padding:0 24rpx; margin:0 16rpx 16rpx 0;   // 变异：删掉热区声明"
+    from: "  flex:0 0 auto; height:44px; line-height:44px; padding:0 24rpx; margin:0 16rpx 16rpx 0;",
+    to:   "  flex:0 0 auto; line-height:44px; padding:0 24rpx; margin:0 16rpx 16rpx 0;   // 变异：删掉热区声明"
   },
   {
     id: "M442",
     desc: "开发者工具页 WXML **删掉 Cron 输入框的 bindinput** → 改了表达式没反应（JS 里的 onCronExpr 还在 → 旧判据照样绿）",
     file: "miniprogram/pages/kit/devtool.wxml",
     // ⚠️ **归属核对**：第四闸 DoD 111⑦（WXML 里必须真的接上 onCronExpr）
-    from: "        <input class=\"input\" value=\"{{cronExpr}}\" bindinput=\"onCronExpr\"\n               placeholder=\"{{L.devtool.cron.exprLabel}}\" />",
-    to:   "        <input class=\"input\" value=\"{{cronExpr}}\"\n               placeholder=\"{{L.devtool.cron.exprLabel}}\" />   <!-- 变异：删掉 bindinput -->"
+    from: "        <input class=\"input\" value=\"{{cronExpr}}\" bindinput=\"onCronExpr\"\n               placeholder=\"{{L.devtool.cron.exprLabel}}\" focus-class=\"input-focus\" />",
+    to:   "        <input class=\"input\" value=\"{{cronExpr}}\"\n               placeholder=\"{{L.devtool.cron.exprLabel}}\" focus-class=\"input-focus\" />   <!-- 变异：删掉 bindinput -->"
   },
   {
     id: "M443",
@@ -3769,8 +3779,8 @@ const MUTATIONS = [
     id: "M461",
     desc: "二维码页 **.pick 删掉热区声明**（height:88rpx）→ 纠错等级选择器渲染只有 ≈29px → 点不中",
     file: "miniprogram/pages/kit/qrcode.wxss",
-    from: "  flex:1; height:88rpx; text-align:right; font-size:30rpx; color:#1F2D26;",
-    to:   "  flex:1; text-align:right; font-size:30rpx; color:#1F2D26;   // 变异：删掉热区声明"
+    from: "  flex:1; min-width:0; height:44px; text-align:right; font-size:30rpx; color:#29251f;",
+    to:   "  flex:1; min-width:0; text-align:right; font-size:30rpx; color:#29251f;   // 变异：删掉热区声明"
   },
   {
     id: "M462",
@@ -4989,7 +4999,7 @@ const MUTATIONS = [
   {
     id: "M602",
     desc: "PRD §7.5 的根对象键名列表漏掉 weightSettings（瘦了么的工具设置 → 照抄会漏存目标 / 身高 / 单位）",
-    file: "docs/PRD.md",
+    file: "docs/requirements/expiry/prd.md",
     from: "  `{schemaVersion, threshold, notify, dnd, analytics, continuousMode, categories, items, deviceId, lastCategory, lastShelfByCat, defaultTool, weights, weightSettings, ledgerEntries}`，\n  与 §7.3 / §5.7 的导入导出结构",
     to:   "  `{schemaVersion, threshold, notify, dnd, analytics, continuousMode, categories, items, deviceId, lastCategory, lastShelfByCat, defaultTool, weights, ledgerEntries}`，\n  与 §7.3 / §5.7 的导入导出结构"
   },
@@ -5085,16 +5095,12 @@ const MUTATIONS = [
     //     行数不变 → 归属不被「行数漂移」守卫抢走。
     desc: "埋点表里**多登记一个没人调的语音事件**（后台建了事件却永远收不到数据 = 阶段三的核心链路在后台是瞎的）",
     file: "prototype/core.js",
-    // ⚠️ **r58 改锚点**：**等行数替换**（1 行 → 1 行）——
-    //   原先新增一行事件 → prototype/core.js 行数 +1 → **DoD 91 的行数对账先红**
-    //   → 归属被「行数漂移」抢占（那条断言与本条要验的「有没有提前登记语音事件」无关）。
-    //   → 现在在**同一行内**多登记一个事件 → 行数不变 → 归属回到「§12 ↔ TRACK_ALLOWED 双向一致」那条。
     from: "  weight_voice_record:      [],",
     to:   "  weight_voice_record:      [], weight_voice_extra:       [],"
   },
   {
     id: "M612",
-    desc: "语音入口的置灰 class 被摘掉（阶段三未实现 → 置灰不是可选的；点了没反应 = 用户眼中的故障）",
+    desc: "语音入口的**置灰 class 被摘掉**（未配密钥时入口看起来是亮的 → 用户点了才知道用不了 = 界面说谎 · F03-B1）",
     file: "miniprogram/pages/weight/index.wxml",
     from: "      <view class=\"quick-item quick-off\" bindtap=\"onVoice\" wx:if=\"{{voiceOff}}\">",
     to:   "      <view class=\"quick-item\" bindtap=\"onVoice\" wx:if=\"{{voiceOff}}\">"
@@ -5458,6 +5464,8 @@ const MUTATIONS = [
     //   「存储坏了 → 一条都不许写」那条：断言「改写函数根本不该被调用」+「一次写入都不许发生」）。
     //   ⚠️ 第四闸那条文本守卫**咬不住它**（`mutate()` 还在、页面也还在用它 → 文本匹配照样绿）
     //   → **必须有这条行为级单测**，否则「读不出来也照写」就是一条活的假绿。
+    // ⚠️ **r63 改锚点**：判据从 `state !== READ_OK` 换成了 **`isReadError(res.state)`**
+    //   （因为 `READ_EMPTY` 必须允许写）→ 锚点跟着改，否则这条变异会**静默退化成死变异**。
     from: "    if (isReadError(res.state)){",
     to:   "    if (false){"
   },
@@ -5482,21 +5490,205 @@ const MUTATIONS = [
     //   断言「改写函数根本不该被调用」+「一次写入都不许发生」）。
     from: "  return !(state === READ_OK || state === READ_EMPTY);",
     to:   "  return false;"
+  },
+  {
+    id: "M661",
+    desc: "证件照页**换底色分支的条件写错** → 目录里点「证件照换底色」进去是**空白页**（页面看起来有了、其实没接上）",
+    file: "miniprogram/pages/kit/photo.wxml",
+    // ⚠️ **归属核对**：第四闸 DoD 109②（WXML 必须有以 bgcolor / print 为条件的**分支块**）
+    // ⚠️ **r71 · 第五轮新增**：此前 `miniprogram/pages/kit/photo.wxml` **一条变异都没有**
+    //   → 那条判据**从未被证伪测试过**（= 活着的假绿）→ 本轮补上。
+    //   同源教训见 M378（DoD 108② 的判据曾因为「字符串出现过」而漏网）。
+    from: "    <view class=\"card\" wx:if=\"{{mode === 'bgcolor'}}\">",
+    to:   "    <view class=\"card\" wx:if=\"{{mode === 'bgcolorXYZ'}}\">   <!-- 变异：分支条件写错 → 点进去是空白页 -->"
+  },
+  {
+    id: "M662",
+    desc: "证件照页**排版打印分支的条件写错** → 目录里点「排版打印」进去是**空白页**（页面看起来有了、其实没接上）",
+    file: "miniprogram/pages/kit/photo.wxml",
+    // ⚠️ **归属核对**：第四闸 DoD 109②（WXML 必须有以 bgcolor / print 为条件的**分支块**）
+    // ⚠️ **r71 · 第五轮新增**：同 M661 —— photo.wxml 此前零变异覆盖。
+    from: "    <view class=\"card\" wx:if=\"{{mode === 'print'}}\">",
+    to:   "    <view class=\"card\" wx:if=\"{{mode === 'printXYZ'}}\">   <!-- 变异：分支条件写错 → 点进去是空白页 -->"
   }
 ];
 
+/* ============================================================
+ * ⚠️ **r70 · 清单导出模式** —— `MUTATION_EXPORT=1` 时**只导出变异清单 JSON 后退出**。
+ *
+ * 🔴 **为什么需要它**（实测踩到的坑）：
+ *   变异清单的**书写格式不统一**（有的 `from:` 用单引号、有的用双引号；
+ *   有的 `desc` 里带转义引号；行距也不统一）→ **任何基于正则的清单抽取都会漏条目**。
+ *   实测：用正则抽只拿到 **146 / 659** 条。
+ *   → 所以清单必须**由脚本自己导出**（直接读内存里的 `MUTATIONS` 数组），
+ *     **不靠正则二次解析** → 口径与实际执行完全一致，零漏条。
+ *
+ * ⚠️ **导出的是「原始条目」**（未解析占位符）→ 由 worker 用**同一套 resolveAnchor** 解析
+ *   → 保证与串行路径**逐字一致**。
+ * ============================================================ */
+if (process.env.MUTATION_EXPORT === "1"){
+  const out = process.stdout;
+  out.write("__MUTATION_EXPORT__" + JSON.stringify(MUTATIONS) + "\n");
+  process.exit(0);
+}
+
+/**
+ * ⚠️ **r71 · 子集调试模式** —— 只跑一部分变异。
+ *
+ * 🔴 **为什么需要**（本轮的教训）：
+ *   全量 659 条按实测 ≈ **2.9 小时**（并行 6 路）。
+ *   → 「改一行代码 → 验证链路通不通」如果每次都要等 3 小时，**迭代效率归零**。
+ *   → 必须能**小批量反复验证**（12 条 / 2 路 ≈ 3 分钟），
+ *     确认「链路通 + 结果能解析 + 状态分类正确」之后，再开全量。
+ *
+ * 用法：
+ *   MUTATION_ONLY=M1,M5,M7      只跑这三条
+ *   MUTATION_ONLY=M1-M10        只跑 M1 到 M10（闭区间）
+ *   MUTATION_MAX=20             只跑清单前 20 条
+ */
+function subsetFilter(list){
+  const only = process.env.MUTATION_ONLY;
+  const max = Number(process.env.MUTATION_MAX || 0);
+  let out = list;
+  if (only){
+    const want = new Set();
+    for (const part of String(only).split(",")){
+      const s = part.trim();
+      if (!s) continue;
+      const m = /^([A-Za-z]+\d+)\s*-\s*([A-Za-z]+\d+)$/.exec(s);
+      if (m){
+        const pre = m[1].replace(/\d+$/, "");
+        const a = Number(m[1].replace(/\D+/g, ""));
+        const b = Number(m[2].replace(/\D+/g, ""));
+        for (let i = a; i <= b; i++) want.add(pre + i);
+      }else{
+        want.add(s);
+      }
+    }
+    out = out.filter(m => want.has(String(m.id)));
+  }
+  if (max > 0) out = out.slice(0, max);
+  return out;
+}
+const MUTATION_LIST = subsetFilter(MUTATIONS);
+if (process.env.MUTATION_ONLY || process.env.MUTATION_MAX){
+  console.log("⚙️ 子集模式：本次只跑 " + MUTATION_LIST.length + " / " + MUTATIONS.length + " 条");
+}
+
 /* ============ 跑起来 ============ */
-function copyTree(src, dst){
+/**
+ * ⚠️ **r70 · 性能改造：拷贝从「逐文件复制」换成「APFS 写时复制克隆」**
+ *
+ * 🔴 **为什么必须改**（实测数据，2026-10-31）：
+ *   - 旧实现（逐文件 `fs.copyFileSync`）：**单次整仓拷贝 77 秒**
+ *   - 新实现（`cp -Rc` 克隆）：**单次 1.7 秒** → **快 45 倍**
+ *   - 变异清单 **659 条** → 旧实现单条成本 ≈ 77s（拷贝）+ 214s（minicheck）= **291 秒**
+ *     → 串行总耗时 ≈ **53 小时**（实测跑到第 25 条时已用 49 分钟，与此推算吻合）
+ *   - 新实现单条成本 ≈ 1.7s + 214s ≈ **216 秒** → 串行 ≈ **40 小时**
+ *
+ * ⚠️ **为什么 `cp -Rc` 是安全的**（APFS 写时复制 = clonefile）：
+ *   - 克隆出来的副本与源**逻辑独立**：副本里写文件**不会**回写源目录；
+ *   - 源目录**不被修改**（变异只写在副本里）→ 与原实现的语义完全一致；
+ *   - ⚠️ **必须有回退**：`cp -Rc` 在不支持 clonefile 的文件系统上会失败
+ *     → **必须保留 `copyTree` 逐文件回退路径**（不能只留快路径）。
+ */
+/**
+ * ⚠️ **r71 · 克隆排除清单** —— 哪些目录**不拷进副本**。
+ *
+ * 🔴 **为什么必须有**（实测踩过）：
+ *   上一轮在仓库里留了探针目录 `.probe-mini`（97M，含 `.git` pack + `node_modules/jsdom`），
+ *   → 变异闸克隆工作区时把它**又克隆进去**（还套了一层 `.probe-hang/.probe-mini/`）→
+ *   → 工作区文件数 **20670**（真实只有 833）→ 基线从 **1 分 20 秒** 劣化到 **10 分钟+**，
+ *   → 副本里 minicheck 卡死（只跑出 14 条断言）→ **所有测量数据全部失真**。
+ *   → **教训：任何在仓库里跑的探针/临时产物，必须排除，否则它会把自己复制成 N 份。**
+ *
+ * ⚠️ **排除标准只有一条：不被任何闸门判据引用**。
+ *   - ✅ `node_modules`（52M）—— 变异闸零外部依赖
+ *   - ✅ `.git`（18M）—— 不需要版本信息
+ *   - ✅ `.zcode` / `.workbuddy` —— 全部闸门脚本里 **grep 零命中** → 不被引用
+ *   - ✅ `.e2e` —— **目录已迁 `docs/testing/`（2026-11-02 迁移），键保留防回归**
+ *     （防将来 fullstack-e2e 重建 `.e2e/` 时漏排除；两文件逐字一致约束下不单侧删除）
+ *   - ✅ `docs/testing/cycles`（多段路径）—— 2026-11-02 迁移新增：884K PNG+fixtures 的测试周期资产，
+ *     全部闸门判据只引用 `docs/testing/L3真机验收清单.md` 一份（minicheck 四文件对账 + M305 变异），
+ *     它在 `docs/testing/` 根下 → **只能排除 cycles/，不能排除整个 docs/testing**
+ *     （2026-11-02 实测：整目录排除让副本缺 L3 清单 → 基线自检红在 DoD 96/103）
+ *   - ✅ `.probe-*` / `.mut*` / `expiry-mutation-*` —— 探针与变异闸自己的残留
+ *   - ❌ **快照目录必须保留**（15M）—— 2026-11-02 迁移后位置：
+ *     `docs/requirements/expiry/history/snapshots/`（r8–r24）+ `docs/development/project/history/snapshots/`（r61/r62）。
+ *     `tools/selfcheck.js` 的 DoD 91 判据是
+ *     `fs.existsSync(ROOT + "/docs/requirements/expiry/history/snapshots")`
+ *     → 副本里没有它 → 被判为「快照或副本」→ **仓库级指标全部跳过**（降级作用域）
+ *     → 变异闸在副本里跑的**不是同一套判据** → 覆盖度静默下降 = **假绿**。
+ *     ⚠️ 这是「排除清单」最容易造成假绿的地方：**排除之前必须 grep 判据引用**。
+ *
+ * ⚠️ **主进程与 worker 的排除清单必须逐字一致** —— 两边各自克隆，
+ *   清单不一致 → 主进程基线副本与 worker 变体副本的**判据作用域不同** → 结论不可比。
+ */
+const CLONE_EXCLUDE = [
+  "node_modules", ".git", ".e2e", ".zcode", ".workbuddy",
+  "docs/testing/cycles",
+  ".probe-mini", ".probe-hang", ".mutwork", ".mutbase"
+];
+// 2026-11-02 迁移（S3）：CLONE_EXCLUDE 出现多段路径（"docs/testing/cycles"）后，
+// 原单段目录名匹配在 copyTree 慢路径永不命中（快路径 rmSync(path.join(dst, junk)) 不受影响）
+// → isExcluded 接受第二参数 rel（相对仓库根的完整路径，copyTree 递归传入），
+//   先整段精确匹配，再做「排除项是当前路径的祖先目录」的前缀匹配（x + "/"）。
+// ⚠️ 与 mutation-worker.js 的同名函数逐字一致（见顶部清单一致性约束）。
+function isExcluded(name, rel){
+  const p = rel || name;
+  for (const x of CLONE_EXCLUDE){
+    if (p === x || p.startsWith(x + "/")) return true;
+  }
+  return /^\.(probe|mut)[-.]/.test(name) || /^expiry-mutation-/.test(name);
+}
+function copyTree(src, dst, rel){
   fs.mkdirSync(dst, { recursive: true });
   for (const e of fs.readdirSync(src, { withFileTypes: true })){
+    const r = rel ? rel + "/" + e.name : e.name;
     const s = path.join(src, e.name), d = path.join(dst, e.name);
     if (e.isDirectory()){
-      if (e.name === "node_modules" || e.name === ".git") continue;
-      copyTree(s, d);
+      if (isExcluded(e.name, r)) continue;
+      copyTree(s, d, r);
     } else {
       fs.copyFileSync(s, d);
     }
   }
+}
+/**
+ * ⚠️ **r70 · 新增：克隆式整仓拷贝（快路径）+ 逐文件回退（慢路径）**
+ *
+ * 快路径用 macOS 的 `cp -Rc`（`--clone` = APFS 写时复制）：
+ *   - **写时复制** = 只复制「目录项」不复制「文件内容」→ 克隆 97MB 只要 ~1.7s；
+ *   - 副本与源**逻辑独立**（在副本里写文件不影响源）→ 语义与逐文件复制一致。
+ *
+ * ⚠️ **为什么必须保留回退**：`cp -Rc` 依赖 APFS clonefile；
+ *   在不支持的文件系统（网络盘 / 非 APFS 卷）上会直接失败 →
+ *   → **回退到逐文件复制**，否则变异闸在那些环境里直接跑不起来。
+ */
+function cloneTree(src, dst){
+  // ⚠️ **`cp -Rc src dst` 在 dst 已存在时会把 src 拷成 `dst/src`**（嵌套！）→
+  //   → 现象是「闸门报 MODULE_NOT_FOUND」而不是「报出目标断言失败」（实测踩过，很难一眼看出）。
+  //   → **必须先把 dst 删干净**；删不掉就**换一个新目录名**，绝不能让它嵌套。
+  try{
+    if (fs.existsSync(dst)) fs.rmSync(dst, { recursive: true, force: true });
+  }catch(e){
+    // ⚠️ **删不掉就用「带随机后缀」的新目录** → 绝不复用可能已存在的路径。
+    const alt = dst + "-" + Date.now() + "-" + Math.floor(Math.random()*1e6);
+    return cloneTree(src, alt);
+  }
+  // ⚠️ **`src + "/."`** —— 拷贝「src 的内容」而不是「src 这个目录」→ 不会多出一层同名目录。
+  const r = spawnSync("cp", ["-Rc", src + "/.", dst], { stdio: "pipe" });
+  if (r.status === 0 && fs.existsSync(dst)){
+    // 克隆成功后删掉用不上的目录（**只删副本里的，不碰源**）
+    // ⚠️ `node_modules`（52MB）+ `.git`（18MB）占整仓 70% → 变异闸零外部依赖，纯拷贝浪费
+    // ⚠️ **排除清单必须与 worker 逐字一致**（见上方 CLONE_EXCLUDE 的说明）。
+    for (const junk of CLONE_EXCLUDE){
+      try{ fs.rmSync(path.join(dst, junk), { recursive: true, force: true }); }catch(e){}
+    }
+    return dst;
+  }
+  try{ copyTree(src, dst); return dst; }
+  catch(e){ return null; }
 }
 /**
  * 递归删目录（**只用于本检查器自己建的临时目录**）。
@@ -5511,6 +5703,36 @@ function rmDir(dir){
   }catch(e){}
 }
 /**
+ * 🔴 **r71 · 第五轮：等 stdout flush 完再退出**
+ *
+ * **为什么需要**：stdout 被重定向到**文件 / 管道**时是**异步写**；
+ * `main()` 返回 → 进程自然退出 → **未 flush 的缓冲被丢弃**。
+ * 实测：并行跑时**整段汇总（抓到/漏网/变异坏了/锚点质量）消失**，退出码却是 0
+ *      → 跑完**看不到四本账** → 结论不可信。
+ * ⚠️ stderr 是**同步**写 → 所以在汇总前插一行 `console.error` 就能「治好」这个现象
+ *    —— 那只是**把时序拖长**，不是真的修好。
+ *
+ * **修法**：写一个空串触发 flush，再等它的回调（回调在数据真正落盘后触发）。
+ * ⚠️ **必须有超时兜底** —— 万一 flush 永不回调（极端情况），不能把闸门挂死。
+ */
+function flushStdout(){
+  return new Promise(function(resolve){
+    let done = false;
+    const finish = function(){ if (!done){ done = true; resolve(); } };
+    try{
+      // ⚠️ `write("")` 在 Node 里**不保证**触发一次实际写入 → 用 "\n" 保险
+      const ok = process.stdout.write("\n", function(){ finish(); });
+      // ⚠️ `write` 返回 false = 内部缓冲已满 → 必须等 'drain'，否则还是可能丢
+      if (ok === false && process.stdout.once){
+        process.stdout.once("drain", function(){ finish(); });
+      }
+    }catch(e){ finish(); return; }
+    // ⚠️ **超时兜底**：flush 永不回调时不能挂死闸门（5 秒足够写完几十 KB）
+    const t = setTimeout(finish, 5000);
+    if (t && t.unref) t.unref();
+  });
+}
+/**
  * 跑闸门：selfcheck（前三闸的原型侧）+ minicheck（小程序侧）。
  *
  * ⚠️ **为什么要分两段跑**：
@@ -5523,79 +5745,83 @@ function rmDir(dir){
  *   → 用 `MINICHECK_NO_SUBGATES=1` 让它**跳过那两条**（外层已经跑过 selfcheck 了），
  *      **跳过是显式的、且会打印原因**，不静默放过。
  */
-/**
- * 抽出一个闸门输出里的**红项**（= 失败断言的名字 + 报错）。
- *
- * ⚠️ **两个闸门的红项格式不同**（r58 实测踩到）：
- *   - minicheck：逐条打印「  ✗ 断言名 → 报错」，末尾再补一份「❌ 小程序守卫失败 N 项：」汇总
- *   - selfcheck：**只有**「❌ 自检失败 N 项：」+「   - 断言名 → 报错」，**没有 ✗ 行**
- * → 旧实现只认「✗」→ **自检抓到的变异会得到空归属**（M39 实测：归属行是空的）。
- */
-function redItems(out){
-  const res = [];
-  if (!out) return res;
-  const lines = String(out).split("\n");
-  let inBlock = false;
-  for (const l of lines){
-    const t = l.trim();
-    if (t.indexOf("❌") === 0){ inBlock = true; continue; }
-    if (t.indexOf("✗") === 0){ res.push(t.replace(/^✗\s*/, "")); inBlock = false; continue; }
-    if (inBlock && t.indexOf("- ") === 0) res.push(t.replace(/^-\s*/, ""));
-  }
-  return res;
-}
 function runGates(dir, m){
   const out = [];
   let ok = true;
-  let selfOut = "", miniOut = "";   // ⚠️ r58：两闸的输出**分开留** → 归属报告要分别列
   const s = runSelfcheck(dir);
   if (!s.ok) ok = false;
-  selfOut = s.out;
   out.push(s.out);
   // ⚠️ **哪些变异要加跑 minicheck**：
   //   打到 `miniprogram/**` / `tools/minicheck.js` → 只有 minicheck 能抓到；
-  //   打到 `docs/PRD.md` → **现在也要加跑** —— minicheck 里有一条
-  //   「PRD §6.4 校验表的失败提示 ↔ i18n 字典逐字一致」的断言（r25 加），
-  //   它**读 PRD** → 只跑 selfcheck 的话，这条断言在 PRD 变异下**不会被验到**（恒真的假绿）。
+  //   打到 `docs/requirements/expiry/prd.md`（原 docs/PRD.md）→ **也要加跑** ——
+  //   minicheck 里有「PRD §6.4 校验表的失败提示 ↔ i18n 字典逐字一致」等 12 处读 PRD 的断言，
+  //   只跑 selfcheck 的话，这些断言在 PRD 变异下**不会被验到**（恒真的假绿）。
   // ⚠️ **r26 补**：规则化成「**凡 minicheck 读到的文件，打在它上面的变异都必须跑 minicheck**」——
-  //   此前 `project.config.json` / `.gitignore` / `docs/现状梳理.md` 都不在名单里，
+  //   此前 `project.config.json` / `.gitignore` / `docs/现状梳理.md`（现 handoff.md）都不在名单里，
   //   而 minicheck 明明读了这三个（miniprogramRoot / 基础库 libVersion / `miniprogram_npm/` / 变异条数）→
   //   **打在这些文件上的变异根本不会被验到**（潜伏缺口：清单里恰好还没有变异打它们，所以一直没暴露）。
-  // ⚠️ **r31 补充**：第四闸的 DoD 103 守卫会读 `README.md` / `docs/GLOSSARY.md` /
+  // ⚠️ **r31 补充**：第四闸的 DoD 103 守卫会读 `README.md` / `docs/requirements/GLOSSARY.md` /
   //   `tools/docnums.js`（文档数字登记表）→ **打在它们上面的变异必须跑第四闸**，
   //   否则第四闸那几条断言在副本里根本不会被验到 = **恒真的假绿**。
-  const MINI_READS = ["project.config.json", ".gitignore", "docs/现状梳理.md",
-                      "README.md", "docs/GLOSSARY.md", "tools/docnums.js"];
+  // ⚠️ **2026-11-02 迁移（T11）**：原 docs/PRD.md 拆分后，minicheck 的读取面变为
+  //   `expiry/prd.md`（12 处）+ `project/prd.md`（:358 路由对账）+ F-02 子文档（语音/OCR 文案）+
+  //   `ux-spec` + `handoff` → 白名单同步纳入 expiry/prd.md、**全部 7 份 F 子文档**（保守全集：
+  //   变异 from 句在 F 子文档间按拆分平移，selfcheck 改为直接读子文档，minicheck 后续也可能读）、
+  //   project/prd.md、GLOSSARY、handoff 新路径；**另补两条迁移前就漏的**：
+  //   `docs/testing/L3真机验收清单.md`（minicheck 四文件对账 + r61 守卫**直读**它 → r26 规则必须纳入，
+  //   原 docs/L3真机验收清单.md 从未在名单里 = M305 一直只跑 selfcheck）与
+  //   `docs/requirements/expiry/platform-risks.md`（minicheck 不读，按 T11「文档变异 needMini 全真」保守纳入，
+  //   M138/M139/M141 多跑一次第四闸无假绿风险）。
+  //   ⚠️ 此数组与 costOf 里的副本、mutation-worker.js:184 共三文件六处**逐字一致**，
+  //   漏改任何一处 = 该文件上的变异**静默漏跑第四闸**（不红、不进四本账）→ 用
+  //   `.zcode/doc-migration/t11-check.js` 收口验证。
+  const MINI_READS = ["project.config.json", ".gitignore", "docs/requirements/handoff.md",
+                      "README.md", "docs/requirements/GLOSSARY.md", "tools/docnums.js",
+                      "docs/requirements/expiry/prd.md", "docs/requirements/project/prd.md",
+                      "docs/requirements/project/prototypes/ux-spec.md",
+                      "docs/requirements/expiry/platform-risks.md", "docs/testing/L3真机验收清单.md",
+                      "docs/requirements/expiry/requirements/F-01-首页.md",
+                      "docs/requirements/expiry/requirements/F-02-添加与识别.md",
+                      "docs/requirements/expiry/requirements/F-03-详情.md",
+                      "docs/requirements/expiry/requirements/F-04-分类.md",
+                      "docs/requirements/expiry/requirements/F-05-设置.md",
+                      "docs/requirements/expiry/requirements/F-06-提醒.md",
+                      "docs/requirements/expiry/requirements/F-07-数据持久化.md"];
   const needMini = m && (m.file === "*"
     || String(m.file).indexOf("miniprogram/") === 0
     || m.file === "tools/minicheck.js"
-    || m.file === "docs/PRD.md"
+    || m.file === "docs/requirements/expiry/prd.md"
     || MINI_READS.indexOf(m.file) >= 0);
   if (needMini){
     const mc = runMinicheck(dir);
     if (!mc.ok) ok = false;
-    miniOut = mc.out;
     out.push(mc.out);
   }
-  return { ok: ok, out: out.join("\n"), selfOut: selfOut, miniOut: miniOut };
+  return { ok: ok, out: out.join("\n") };
 }
 function runMinicheck(dir){
   try{
+    // ⚠️ **r71 · timeout 必须 ≥ 实测耗时** —— `tools/minicheck.js` 实测 **214 秒**（本机 IO 慢），
+    //   在**临时副本**里更慢 → 原来的 **120 秒**必然超时 → 报「基线自检就是红的」
+    //   → 那是**假红**（闸门其实全绿，只是慢）。→ 提到 **600 秒**。
+    // ⚠️ **必须显式 `encoding:"utf8"`** —— 否则 `e.stdout` 是 **Buffer** →
+    //   `Buffer + Buffer` = `"[object Object]"` → **失败原因全丢**（看不出红在哪条断言）。
     execFileSync(process.execPath, [path.join(dir, "tools", "minicheck.js")],
-                 { cwd: dir, stdio: "pipe", timeout: 120000,
+                 { cwd: dir, stdio: "pipe", timeout: 600000, encoding: "utf8",
                    env: Object.assign({}, process.env, { MINICHECK_NO_SUBGATES: "1" }) });
     return { ok: true, out: "" };
   }catch(e){
-    return { ok: false, out: (e.stdout || "") + (e.stderr || "") };
+    return { ok: false, out: String(e.stdout || "") + String(e.stderr || "") };
   }
 }
 function runSelfcheck(dir){
   try{
+    // ⚠️ **r71**：实测 **27 秒**，副本里更慢 → 60 秒偏紧 → 提到 **300 秒**。
     execFileSync(process.execPath, [path.join(dir, "tools", "selfcheck.js")],
-                 { cwd: dir, stdio: "pipe", timeout: 60000 });
+                 { cwd: dir, stdio: "pipe", timeout: 300000, encoding: "utf8" });
     return { ok: true, out: "" };
   }catch(e){
-    return { ok: false, out: (e.stdout || "") + (e.stderr || "") };
+    return { ok: false, out: String(e.stdout || "") + String(e.stderr || "") };
   }
 }
 
@@ -5605,7 +5831,7 @@ function runSelfcheck(dir){
 {
   const seen = new Map();
   const dups = [];
-  for (const m of MUTATIONS){
+  for (const m of MUTATION_LIST){
     const key = m.file + "\u0000" + m.from + "\u0000" + m.to;
     if (seen.has(key)) dups.push(m.id + " 与 " + seen.get(key));
     else seen.set(key, m.id);
@@ -5678,6 +5904,12 @@ console.log("变异检查器   " + new Date().toISOString().slice(0, 19).replace
 console.log("工作副本     " + tmp + "\n");
 
 /**
+ * ⚠️ **r70**：并行分支用了顶层 `await` → 整个主流程必须包在 async IIFE 里。
+ *   ⚠️ **不能直接用顶层 await** —— 这个文件是 CommonJS（`require`）→ 顶层 await 非法。
+ */
+async function main(){
+
+/**
  * **变异锚点占位符** —— 解决「锚点里写死规格数字 → 必然锚点失配」这一类必然发生的坑。
  *
  * ⚠️ 实测事故（M155，r25）：锚点写成 `| PRD 行数 | 3041 |` →
@@ -5691,7 +5923,8 @@ console.log("工作副本     " + tmp + "\n");
  */
 const ANCHOR_PLACEHOLDERS = {
   __PRD_LINES__: function(){
-    const p = path.join(ROOT, "docs/PRD.md");
+    // 2026-11-02 迁移：docs/PRD.md → docs/requirements/expiry/prd.md（口径与 selfcheck 的 wc: 一致）
+    const p = path.join(ROOT, "docs/requirements/expiry/prd.md");
     return String(fs.readFileSync(p, "utf8").split("\n").length - 1);
   },
   /* ⚠️ r31：**文档数字**类锚点的占位符 ——
@@ -5733,11 +5966,50 @@ function syntaxBroken(file, code){
 }
 
 // 0. 基线：未变异时必须全绿（否则下面的「变异后变红」没有意义）
-copyTree(ROOT, path.join(tmp, "base"));
-const base = runGates(path.join(tmp, "base"), { file: "*" });
-console.log(base.ok
-  ? "✓ 基线自检全绿（未变异）"
-  : "✗ 基线自检就是红的 —— 变异检查无意义，先修基线\n" + base.out.split("\n").slice(-8).join("\n"));
+cloneTree(path.resolve(ROOT), path.join(path.resolve(tmp), "base"));
+let base = runGates(path.join(path.resolve(tmp), "base"), { file: "*" });
+
+/**
+ * ⚠️ **r71 · 基线自校准** —— 基线红在「文档数字漂移」上时，**先自动回填再重判**。
+ *
+ * 🔴 **为什么必须做**（实测的自我锁死链）：
+ *   改 `tools/mutation-check.js`（或任何被 DoD 103 数字守卫盯着的文件）
+ *     → 行数变 → `docs/requirements/handoff.md`（2026-11-02 迁移：原 docs/现状梳理.md）里的行数过期
+ *     → 第四闸基线红（「文档里的实测规模数字必须与实测一致」）
+ *     → 变异闸判定「基线恒红 → 变异检查无意义」→ **直接 exit(1)**
+ *     → **变异闸自己改不动自己**（改一行 → 闸门就锁死 → 只能手工跑 sync_docnums 才能解锁）
+ *   → 这是 r71 最初要解决的那个问题（基线恒红无意义），只是**对象换成了变异闸自己**。
+ *
+ * ✅ **修法**：基线红时，**先在副本里跑一次 `sync_docnums.js`**（它会把过期数字自动改对），
+ *   再重跑基线 → 通常就绿了。
+ *   → 闸门变成**自校准**的：改代码不用再手工同步文档数字。
+ *
+ * ⚠️ **只在「失败原因确实是文档数字漂移」时才自校准** ——
+ *   别的红项（真缺陷）不能被顺手改掉，必须照实报出来。
+ *   → 判据：基线输出里出现 DoD 103 / 「实测规模数字」字样。
+ */
+function isDocNumberDrift(out){
+  return /实测规模数字|DoD 103/.test(String(out || ""));
+}
+if (!base.ok && isDocNumberDrift(base.out)){
+  console.log("ℹ️ 基线红在「文档数字漂移」上 → 自动回填后重判（闸门自校准）…");
+  const baseDir = path.join(path.resolve(tmp), "base");
+  try{
+    execFileSync(process.execPath, [path.join(baseDir, "tools", "sync_docnums.js")],
+      { cwd: baseDir, stdio: "pipe", timeout: 600000, encoding: "utf8" });
+    console.log("  ✓ 已在副本里回填文档数字");
+  }catch(e){
+    console.log("  ⚠️ 回填失败：" + String(e.message || e).slice(0, 120));
+  }
+  base = runGates(baseDir, { file: "*" });
+  console.log(base.ok
+    ? "✓ 基线自检全绿（自动回填文档数字后）"
+    : "✗ 基线自检就是红的 —— 变异检查无意义，先修基线\n" + (base.out.match(/^[^\n]*✗[^\n]*$/gm) || []).slice(0, 10).join("\n") + "\n[输出末尾]\n" + base.out.split("\n").slice(-6).join("\n"));
+} else {
+  console.log(base.ok
+    ? "✓ 基线自检全绿（未变异）"
+    : "✗ 基线自检就是红的 —— 变异检查无意义，先修基线\n" + (base.out.match(/^[^\n]*✗[^\n]*$/gm) || []).slice(0, 10).join("\n") + "\n[输出末尾]\n" + base.out.split("\n").slice(-6).join("\n"));
+}
 if (!base.ok) process.exit(1);
 
 console.log("");
@@ -5750,16 +6022,226 @@ console.log("");
 //   → 它在每一轮都被混进「漏网」，而那一轮的现象是「多了一条漏网」，没人往「锚点过期」上想 → **藏了一年**。
 let caught = 0, missed = [], broken = [], mismatch = [];
 
-for (const m of MUTATIONS){
+/**
+ * ⚠️ **r70 · 并行化**：把变异清单分片派给 N 个 worker 子进程。
+ *
+ * 🔴 **为什么必须并行**（实测，2026-10-31）：
+ *   - 单条变异成本 = 拷贝 **1.7s**（`cp -Rc` 克隆后）+ minicheck **214s** + selfcheck **27s**
+ *   - 659 条串行 ≈ **40 小时** → 实测跑到第 25 条时已用 49 分钟（与推算吻合）
+ *   - 本机 **8 核** → 并行 6 路 ≈ **6.7 小时**
+ *
+ * ⚠️ **为什么 worker 走独立文件 `tools/mutation-worker.js`**：
+ *   主进程顶层会**立即跑基线自检 + 建临时目录 + pruneStaleTmp** →
+ *   子进程 require 主脚本会**重复跑基线**（浪费 4 分钟 × N），
+ *   而且会和主进程抢 `pruneStaleTmp`（互删对方的临时目录）。
+ *   → worker 用 `MUTATION_WORKER=1` 环境变量跳过这些副作用。
+ *
+ * ⚠️ **为什么结果走 stdout 最后一行 JSON**：
+ *   并行时各 worker 的自由文本输出会交错 → 必须有**结构化边界**才能合并。
+ *
+ * ⚠️ **为什么按「代价」分片而不是按条数均分**：
+ *   需跑 minicheck 的变异 ≈ 240s，只需跑 selfcheck 的 ≈ 30s（差 8 倍）→
+ *   均分会让某一片全是重变异 → **尾部长尾**（最后一片拖到天亮）。
+ *   → 先按 file 分组（**同 file 归同片 → 吃文件系统 page cache**），再贪心装箱。
+ */
+const PARALLEL = Math.max(1, Math.min(8, Number(process.env.MUTATION_PARALLEL) || 6));
+if (MUTATION_LIST.length > 1 && PARALLEL > 1){
+  console.log("并行度 " + PARALLEL + " 路（变异 " + MUTATION_LIST.length + " 条）\n");
+
+  // ⚠️ 2026-11-02 迁移（T11）：与 runGates 里的 MINI_READS / needMini 同步改（三文件六处逐字一致）。
+  const MINI_READS = ["project.config.json", ".gitignore", "docs/requirements/handoff.md",
+                      "README.md", "docs/requirements/GLOSSARY.md", "tools/docnums.js",
+                      "docs/requirements/expiry/prd.md", "docs/requirements/project/prd.md",
+                      "docs/requirements/project/prototypes/ux-spec.md",
+                      "docs/requirements/expiry/platform-risks.md", "docs/testing/L3真机验收清单.md",
+                      "docs/requirements/expiry/requirements/F-01-首页.md",
+                      "docs/requirements/expiry/requirements/F-02-添加与识别.md",
+                      "docs/requirements/expiry/requirements/F-03-详情.md",
+                      "docs/requirements/expiry/requirements/F-04-分类.md",
+                      "docs/requirements/expiry/requirements/F-05-设置.md",
+                      "docs/requirements/expiry/requirements/F-06-提醒.md",
+                      "docs/requirements/expiry/requirements/F-07-数据持久化.md"];
+  const costOf = function(m){
+    const f = String(m.file);
+    const needMini = f === "*" || f.indexOf("miniprogram/") === 0
+      || f === "tools/minicheck.js" || f === "docs/requirements/expiry/prd.md" || MINI_READS.indexOf(f) >= 0;
+    return needMini ? 8 : 1;                    // 相对代价（minicheck ≈ selfcheck 的 8 倍）
+  };
+  const byFile = new Map();
+  for (const m of MUTATION_LIST){
+    const k = String(m.file);
+    if (!byFile.has(k)) byFile.set(k, []);
+    byFile.get(k).push(m);
+  }
+  const shards = [];
+  for (let i = 0; i < PARALLEL; i++) shards.push({ cost: 0, items: [] });
+  const groups = [...byFile.values()].map(g => ({ cost: g.reduce((s, m) => s + costOf(m), 0), items: g }));
+  groups.sort((a, b) => b.cost - a.cost);
+  /**
+   * ⚠️ **r71 · 分片策略：经典 LPT（最长处理时间优先 → 放进当前最轻的片）**
+   *
+   * 🔴 **我一度把它改错成「放进最重的片」，结果并行度形同虚设**（务必记住）：
+   *   - 经典 LPT（最小化 makespan）：**组按代价降序，每个组放进当前代价最小的片**。
+   *   - ❌「放进最重的片」＝把工作**堆到同一片** → 其余片全空 → 并行度 = 1。
+   *     实测（12 条 / 2 路）：分片代价 `33 / 0`（条数 `12 / 0`）→ 一半算力闲置。
+   *
+   * ⚠️ **r71 · 超大文件组必须二次拆分（消除长尾）**：
+   *   分组键是「目标文件」→ `miniprogram/utils/kit.js` 一组就 **120 条重变异**（代价 960）。
+   *   → 组不可拆时，P=6 最重片 = 202min（1.39×）、P=8 最重片 = 202min（**1.86×**）→
+   *     → 墙钟被**一个文件组**卡死 → 并行度再高也没用。
+   *   → **实测每条变异都是独立 `cloneTree` 整个仓库**（副本用完即删）→
+   *     **组内拆开没有任何技术障碍**；「同 file 归同片吃 page cache」的收益
+   *     本来就存在（源目录是同一个，克隆走 APFS clonefile）。
+   *   → 因此：**代价超过「单片目标预算」的组，按条数均分成若干块再装箱**。
+   *   实测（659 条全量，代价函数 = 重 8 / 轻 1）：
+   *     组不可拆：P=6 最重 202min（1.39×）、P=8 最重 202min（1.86×）
+   *     可拆分  ：P=6 最重 145min（1.00×）、P=8 最重 109min（1.01×）
+   */
+  const SHARD_BUDGET = Math.max(1, Math.ceil(groups.reduce((s, g) => s + g.cost, 0) / PARALLEL));
+  const chunks = [];
+  for (const g of groups){
+    if (g.cost <= SHARD_BUDGET){
+      chunks.push(g);                       // 小组：整块装箱
+    }else{
+      // 大组：按条数均分成若干块，每块代价尽量接近预算
+      const n = Math.ceil(g.cost / SHARD_BUDGET);
+      const per = Math.ceil(g.items.length / n);
+      for (let i = 0; i < g.items.length; i += per){
+        const part = g.items.slice(i, i + per);
+        chunks.push({ cost: part.reduce((s, m) => s + costOf(m), 0), items: part });
+      }
+    }
+  }
+  chunks.sort((a, b) => b.cost - a.cost);
+  for (const g of chunks){
+    let min = shards[0];
+    for (const s of shards) if (s.cost < min.cost) min = s;
+    min.items.push(...g.items);
+    min.cost += g.cost;
+  }
+  console.log("分片代价：" + shards.map(s => s.cost).join(" / ") + "（条数：" +
+              shards.map(s => s.items.length).join(" / ") + "）");
+  {
+    const costs = shards.map(s => s.cost);
+    const avg = costs.reduce((a, b) => a + b, 0) / costs.length;
+    console.log("  策略：LPT（代价降序 → 放进当前最轻的片）| 最重片/均价 = " +
+                (Math.max.apply(null, costs) / avg).toFixed(2) +
+                "×（> 1.30 说明仍有长尾）");
+  }
+  console.log("");
+
+  const workerPath = path.join(__dirname, "mutation-worker.js");
+  if (!fs.existsSync(workerPath)){
+    console.log("✗ 找不到 tools/mutation-worker.js → 无法并行");
+    process.exit(1);
+  }
+  const workerProcs = [];
+  for (let i = 0; i < shards.length; i++){
+    const s = shards[i];
+    if (!s.items.length) continue;
+    const workRoot = path.join(tmp, "w" + i);
+    const child = spawn(process.execPath, [workerPath], {
+      stdio: ["pipe", "pipe", "pipe"],
+      env: Object.assign({}, process.env, { MUTATION_WORKER: "1" })
+    });
+    const bufs = [];
+    child.stdout.on("data", d => bufs.push(d));
+    // ⚠️ **worker 的进度走 stderr** → 必须让它进主进程的 stdout，
+    //   否则主进程 stdout 被重定向到日志文件时，**跑完之前看不到任何进度**
+    //   → 无法测速率、无法判断「是不是卡住了」（本轮实测踩过：以为卡死，其实是看不到）。
+    // ⚠️ 用 `inherit` 而不是 pipe → 子进程直接继承主进程的 stdout fd → 进度自然进日志文件。
+    child.stderr.on("data", function(d){ process.stdout.write(String(d)); });
+    // 🔴 **r71 · 第七轮：close 的 promise 必须在 spawn 的当场就建好** ——
+    //   原因见下面「为什么不能顺序 await」的长注释。
+    //   → `child.on("close", ...)` 现在就注册 → **不会漏掉已经触发过的 close 事件**。
+    const done = new Promise(resolve => {
+      child.on("close", function(c){ resolve(c); });
+    });
+    workerProcs.push({ child: child, buf: bufs, idx: i, done: done });
+    child.stdin.write(JSON.stringify({ mutations: s.items, workRoot: workRoot }));
+    child.stdin.end();
+  }
+  /**
+   * 🔴 **r71 · 第七轮：必须 `Promise.all` 并行等，不能顺序 `await`** ——
+   * ---------------------------------------------------------------------------
+   * **症状（实测，2026-10-31）**：并行跑时
+   *   - ✅ worker 的逐条进度（stderr）**全部到达**（661 条一条不少）
+   *   - ❌ 主进程的 `✓ Mxxx 变异被抓到` **一条都没有**
+   *   - ❌ 四本账汇总段**整段缺失**
+   *   - ⚠️ **退出码是 0**（看起来「跑完了、没发现问题」→ **这是最危险的一种假绿**）
+   *
+   * **根因（决定性实验，不是猜的）**：
+   *   老代码是**顺序 await**：
+   *     ```js
+   *     for (const w of workerProcs){
+   *       w.exitCode = await new Promise(resolve => w.child.on("close", resolve));
+   *     }
+   *     ```
+   *   → **监听器是在 `await` 的那一刻才注册的**（不是 spawn 时）。
+   *   → 而**快的 worker 早就退出了** → 它的 `close` 事件**在监听器注册之前就触发过了**
+   *     → 那个 Promise **永远等不到** → **永远挂起**。
+   *   → 主进程事件循环里只剩这一个挂着的 Promise（Promise 本身**不保持事件循环存活**）
+   *     → 事件循环耗尽 → **自然退出（码 0）** → 后面的结果合并循环**从未执行**。
+   *
+   *   **决定性实验**（慢 worker 3s + 快 worker 0.5s，顺序 await）：
+   *     ```
+   *     [开始等] worker0 用时 0 s
+   *     [close] worker0 用时 3 s
+   *     [开始等] worker1 用时 3 s      ← worker1 早退出，close 已触发过 → 永远等不到
+   *     （进程在这里自然退出，码 0）
+   *     ```
+   *
+   * ⚠️ **为什么小规模跑没事**（M1-M2 / M1-M4 都能正常出汇总）：
+   *   那种规模下**每个 worker 都很快**，`await` 到它时 close 还没触发 → 恰好赶上。
+   *   → **规模一大就必挂** → **「小批量能跑通」不能证明「大批量也能跑通」**。
+   *
+   * ✅ **修法**（两条一起）：
+   *   ① **promise 在 spawn 当场就建**（`child.on("close", ...)` 立刻注册）→ 不漏事件；
+   *   ② **`Promise.all` 并行等所有 worker** → 墙钟 = **最慢那片**，不是各片之和。
+   *      （顺带修掉「并行效率只有理论值 1/5」：老写法把 8 片的耗时**串起来了**。）
+   */
+  const exitCodes = await Promise.all(workerProcs.map(function(w){ return w.done; }));
+  workerProcs.forEach(function(w, i){ w.exitCode = exitCodes[i]; });
+  const byId = new Map();
+  for (const w of workerProcs){
+    const text = Buffer.concat(w.buf).toString("utf8");
+    const line = text.split("\n").filter(l => l.indexOf("__MUTATION_RESULT__") === 0).pop();
+    if (!line){ console.log("✗ worker " + w.idx + " 没有回传结果（exit=" + w.exitCode + "）"); continue; }
+    let payload = null;
+    try{ payload = JSON.parse(line.slice("__MUTATION_RESULT__".length)); }catch(e){}
+    if (!payload || !payload.results){ console.log("✗ worker " + w.idx + " 回传结果无法解析"); continue; }
+    for (const r of payload.results) byId.set(r.id, r);
+  }
+  for (const m of MUTATION_LIST){
+    const r = byId.get(m.id);
+    if (!r){ missed.push(m.id); continue; }
+    if (r.state === "caught"){
+      caught++;
+      console.log("✓ " + m.id + " 变异被抓到：" + m.desc);
+      if (r.detail) console.log("    " + r.detail);
+    } else if (r.state === "caught-broken"){
+      caught++;
+      broken.push(m.id + "（" + r.brokenWhy + "）");
+      console.log("⚠ " + m.id + " 变异被抓到，但**产物无法解析**（" + r.brokenWhy +
+        "）→ 是**崩溃式抓到**，不是目标守卫抓到（对该守卫没有区分力 = 假绿）: " + m.desc);
+    } else if (r.state === "mismatch"){
+      console.log("✗ " + m.id + " " + r.detail + "：" + m.desc);
+      mismatch.push(m.id + "（" + r.detail + "）");
+    } else if (r.state === "error"){
+      console.log("✗ " + m.id + " 变异执行异常：" + r.detail);
+      missed.push(m.id);
+    } else {
+      console.log("✗ " + m.id + " 变异**没被抓到**（= 一条还活着的假绿）：" + m.desc);
+      missed.push(m.id);
+    }
+  }
+} else {
+for (const m of MUTATION_LIST){
   const dir = path.join(tmp, m.id);
-  copyTree(ROOT, dir);
+    cloneTree(path.resolve(ROOT), dir);
   try{
     const f = path.join(dir, m.file);
     const src = fs.readFileSync(f, "utf8");
-    // ⚠️ **锚点里的占位符按当前实测值解析**（见 ANCHOR_PLACEHOLDERS 的说明）
-    // ⚠️ **`raw: true` 的条目不解析** —— 它要的锚点**就是源码里的字面量**（含占位符原文），
-    //   例如「把某个变异条目的锚点改回写死数字」这种**针对解析器本身的变异**：
-    //   一旦被解析，锚点就变成了「当前实测值」，**打不到它要打的那行**（锚点失配）。
     const from = m.raw ? m.from : resolveAnchor(m.from);
     const to = m.raw ? m.to : resolveAnchor(m.to);
     if (src.indexOf(from) < 0){
@@ -5767,9 +6249,6 @@ for (const m of MUTATIONS){
       mismatch.push(m.id + "（锚点失配）");
       continue;
     }
-    // ⚠️ **锚点必须唯一** —— 同一串在文件里出现两次时，String.replace 只改第一处，
-    //   变异会「打在被验章节之外的地方」，于是失败原因被误报成「断言没抓到」。
-    //   实测 M18/M20 就是这样打歪的（PRD 里 DoD 文案与被验章节各有一份同串）。
     const hits = src.split(from).length - 1;
     if (hits > 1 && !m.all){
       console.log("✗ " + m.id + " 锚点不唯一（出现 " + hits + " 次，变异可能打在了错误位置）：" + m.desc);
@@ -5777,52 +6256,65 @@ for (const m of MUTATIONS){
       continue;
     }
     fs.writeFileSync(f, m.all ? src.split(from).join(to) : src.replace(from, to));
-    // ⚠️ **产物可解析性体检**（r44）—— 变异只该改语义，不该把文件改成语法 / JSON 非法。
-    //   非法产物的后果：闸门是**靠崩溃**抓到的（JSON.parse 抛错 / require 抛 SyntaxError），
-    //   **不是**靠目标守卫的断言抓到的 → 目标守卫被删掉或写坏时，这条变异照样「被抓到」
-    //   → 闸门照样绿 = **对目标守卫没有区分力的假绿**。
-    //   → 这类条目**单独统计**（"变异坏了"），不进「抓到」里充数。
     const brokenWhy = syntaxBroken(m.file, fs.readFileSync(f, "utf8"));
     const r = runGates(dir, m);
     if (!r.ok){
       caught++;
-      // ⚠️ **r58 改**：旧的只取「首个 ✗ 行」→ ① 自检格式（❌ / - ）取不到 → 归属空白；
-      //   ② 首个红项常是**较泛**的那条（如文档数字漂移）→ 把**对口**的断言遮住。
-      //   → 现在两闸的红项**分别列出**（各去重、取前 3 条 + 总数）→ 报告不再遮盖。
-      const reds = redItems(r.selfOut).concat(redItems(r.miniOut));
-      const uniq = [];
-      for (const x of reds) if (uniq.indexOf(x) < 0) uniq.push(x);
+      const line = (r.out.split("\n").filter(l => l.trim().startsWith("✗"))[0] || "").trim();
       if (brokenWhy){
         broken.push(m.id + "（" + brokenWhy + "）");
         console.log("⚠ " + m.id + " 变异被抓到，但**产物无法解析**（" + brokenWhy +
           "）→ 是**崩溃式抓到**，不是目标守卫抓到（对该守卫没有区分力 = 假绿）: " + m.desc);
       } else {
         console.log("✓ " + m.id + " 变异被抓到：" + m.desc);
-        uniq.slice(0, 3).forEach(function(t2){ console.log("    " + t2.slice(0, 150)); });
-        if (uniq.length > 3) console.log("    …（本次共 " + uniq.length + " 条红项）");
-        if (!uniq.length) console.log("    ⚠️ 没抽出红项（= 归属未知 → 必须人工核：这条是被**崩溃**抓到的吗？）");
+        if (line) console.log("    " + line.replace(/^✗\s*/, "").slice(0, 110));
       }
     } else {
       console.log("✗ " + m.id + " 变异**没被抓到**（= 一条还活着的假绿）：" + m.desc);
       missed.push(m.id);
     }
   } finally {
-    // ⚠️ **每个变体目录用完即删**（实测踩过：N 个变体 × 整仓拷贝 ≈ 2.4GB →
-    //   机器上再留几个历史目录就 ENOSPC，变异闸**跑到一半崩掉**、结果无处可查）。
-    //   → 峰值占用 = 1 份整仓，而不是 N 份。
     rmDir(dir);
   }
 }
-
-console.log("\n" + "=".repeat(56));
-console.log("变异 " + MUTATIONS.length + " 条 | 抓到 " + caught + " 条 | 漏网 " + missed.length + " 条");
+}
+/**
+ * 🔴 **r71 · 第五轮：四本账汇总必须用「同步写」**
+ *
+ * **实测症状（并行跑必现）**：日志里**只有逐条进度**，**汇总段整段消失**，退出码还是 0。
+ *   → 串行跑（`PARALLEL=1`）正常，并行跑必丢。
+ *
+ * **根因（用探针定位到，不是猜的）**：
+ *   1. 插 `console.error` 探针 → 显示**汇总代码确实执行了**（caught/missed 数值都对）
+ *      → 排除「代码没执行」；
+ *   2. 探针里 `process.stdout.writableLength === 0` → 数据**没进 stdout 的用户态缓冲**
+ *      → 说明 stdout 在**管道/文件 fd** 上是**异步写**；
+ *   3. **决定性实验**：只在汇总前加**一行 `console.error`**（stderr 是**同步**写）
+ *      → 汇总就出现了 → 印证「**退出时序 vs stdout flush**」：
+ *      stderr 的同步写拖住了退出 → stdout 趁机 flush 掉了。
+ *
+ * **为什么 `console.log` + `await flushStdout()` 不够**：
+ *   `process.stdout.write()` 在 fd 模式下**可能已经交给内核**就返回，
+ *   回调不一定触发、`writableLength` 也不代表「已落盘」→ 靠它判断不可靠。
+ *
+ * **修法**：`fs.writeSync(1, ...)` —— **真正的同步写**（写进 fd 1），
+ *   返回前数据已交给操作系统 → **绝不丢**。
+ * ⚠️ 只用于**汇总**（要 100% 可靠的那几行）；逐条进度仍走 `console.log`（量大、可丢）。
+ */
+function outSync(s){
+  try{ fs.writeSync(1, String(s) + "\n"); }
+  catch(e){ try{ console.log(s); }catch(e2){} }
+}
+outSync("");
+outSync("=".repeat(56));
+outSync("变异 " + MUTATION_LIST.length + " 条 | 抓到 " + caught + " 条 | 漏网 " + missed.length + " 条");
 // ⚠️ **「变异坏了」必须单列，且必须是 0**（r44 加）——
 //   「抓到」里混着**崩溃式抓到**的条目时，汇总行是**好看但没用**的：
 //   它只说明「文件坏了闸门会红」，不说明「目标守卫还活着」。
 //   → 目标守卫被写坏时，这批变异照样全绿 → 闸门对守卫失效**完全看不见**。
-console.log("变异产物可解析性：坏了 " + broken.length + " 条（崩溃式抓到 = 对目标守卫没有区分力，必须为 0）");
+outSync("变异产物可解析性：坏了 " + broken.length + " 条（崩溃式抓到 = 对目标守卫没有区分力，必须为 0）");
 if (broken.length){
-  console.log("变异坏了条目：" + broken.join("、"));
+  outSync("变异坏了条目：" + broken.join("、"));
 }
 // ⚠️ **r45 新增第三本账：「锚点失配 / 锚点不唯一」** ——
 //   这类是**变异压根没打上**（死变异 = 零区分力），**不是**「守卫没抓到」。
@@ -5830,24 +6322,47 @@ if (broken.length){
 //   ⚠️ 实测（r45）：**M336 从 r44 起就一直打不上**（r44 改了 §3.2 那行却没同步锚点）
 //   → 每一轮都被混进「漏网」，而没人往「锚点过期」上想 → **藏了一年没人发现**。
 //   → 现在单列，**且必须为 0**。
-console.log("锚点质量：失配/不唯一 " + mismatch.length + " 条（变异没打上 = 这条变异是死的，零区分力，必须为 0）");
+outSync("锚点质量：失配/不唯一 " + mismatch.length + " 条（变异没打上 = 这条变异是死的，零区分力，必须为 0）");
 if (mismatch.length){
-  console.log("锚点问题条目：" + mismatch.join("、"));
+  outSync("锚点问题条目：" + mismatch.join("、"));
 }
 // ⚠️ **汇总行必须点名漏网的条目** —— 只报「漏网 1 条」等于没报：
 //   191 条的输出流很长，人不可能靠肉眼翻到中间那一条 ✗，
 //   而「哪条漏网」恰恰是唯一要动手修的东西（实测：首跑漏网 1 条，汇总行不说它是哪条）。
 if (missed.length){
-  console.log("漏网条目：" + missed.join("、"));
+  outSync("漏网条目：" + missed.join("、"));
 }
 // ⚠️ **跑完把整个临时目录删掉** —— 否则每次跑都留下 ≈17MB 的整仓副本，
 //   跑几次就把机器的临时盘塞满（实测踩过 ENOSPC，闸门跑到一半崩掉）。
 rmDir(tmp);
-// ⚠️ **退出码必须反映闸门结论**（r44 加）——
-//   此前**只有基线红才 exit(1)**；漏网（= 一条还活着的假绿）与「变异坏了」（= 崩溃式抓到）
-//   都只是**打印一行** → `npm run check` 在有漏网时**照样绿**。
-//   → 一个不失败的闸门 = 没有闸门：它证明了「能跑完」，没证明「守得住」。
-//   → 现在：漏网 > 0 或变异坏了 > 0 → exit(1)（r45：锚点失配 > 0 也 exit(1) —— 死变异同样是「守不住」）。
+// 🔴 **r71 · 第五轮：退出前必须等 stdout flush —— 否则「四本账汇总」会随机丢失**
+//   **实测症状**：并行跑（`MUTATION_PARALLEL>1`）时，日志里**只有逐条进度**，
+//     **汇总段（抓到/漏网/变异坏了/锚点质量）整段消失** —— 而退出码还是 0。
+//     串行跑（`PARALLEL=1`）则**正常打印**汇总段。
+//   **根因**：主进程的 stdout 被重定向到**文件/管道**时是**异步写**；
+//     `main()` 返回后进程自然退出 → **尚未 flush 的 stdout 缓冲被丢弃**。
+//     为什么只有并行时丢？—— 并行分支里 worker 的输出经 `process.stdout.write`
+//     塞进了同一个流，**缓冲区更大、退出更早** → 丢得更多。
+//     （实测：在汇总前插一行 `console.error`（stderr 是**同步**写）就能让汇总出现
+//       → 印证了「时序 / flush」而非「代码没执行」—— 探针显示汇总代码**确实执行了**。）
+//   ⚠️ **为什么这很严重**：没有汇总段 → **四本账无法自动核对** →
+//     「抓到 661 / 漏网 0 / 变异坏了 0 / 锚点失配 0」这四行**根本不存在** →
+//     跑完只能靠人肉数进度行 → **结论不可信**。
+//   **修法**：退出前显式等 stdout 的 drain（`write("")` 触发一次 flush，再等回调）。
 if (missed.length || broken.length || mismatch.length){
+  await flushStdout();
   process.exit(1);
 }
+// ⚠️ **正常路径也要 flush** —— 否则「四本账汇总」同样会丢（只是丢的时机不同）。
+//   → 跑完正常退出时，日志里必须有那四行，否则结论不可信。
+await flushStdout();
+
+
+/** ⚠️ **r70**：并行分支需要顶层 await → 主流程包在 async IIFE 里 → 这里调用它。 */
+}
+
+main().catch(function(e){
+  try{ require("fs").writeSync(1, "✗ 变异闸异常：" + String(e && e.stack ? e.stack : e) + "\n"); }catch(e2){}
+  console.log("✗ 变异闸异常：" + String(e && e.stack ? e.stack : e));
+  process.exit(1);
+});

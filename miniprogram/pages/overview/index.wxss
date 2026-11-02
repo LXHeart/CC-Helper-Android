@@ -1,0 +1,239 @@
+/* P36 今日总览（PRD §5.9 · 设计系统 §5.1–§5.4 · 原型 `renderOverview()`） */
+/* ⚠️ **热区 / 底部导航**：本页**渲染底部导航**（它是项目外壳层 · PRD §4.3）→
+ *   → 底部要留出 TabBar 的高度（112rpx + 安全区）→ `padding-bottom` 比普通页大。 */
+.page{ padding-bottom:220rpx; }
+
+/* ═══ 品牌头（返回工具箱 + 品牌标识）═══ */
+.brandhead{ display:flex; align-items:center; padding:8rpx 0 24rpx; }
+.iconbtn{
+  width:44px; height:44px;                 /* 热区 ≥ 44×44（DoD 39） */
+  display:flex; align-items:center; justify-content:center;
+  border-radius:44rpx;
+}
+.iconbtn-hover{ background:#e8dfe5; }
+.ico{ width:40rpx; height:40rpx; }
+.brandlogo{
+  width:88rpx; height:88rpx; border-radius:44rpx; background:#e8dfe5;
+  display:flex; align-items:center; justify-content:center;
+}
+.logo{ width:48rpx; height:48rpx; }
+.title{ flex:1; min-width:0; font-size:52rpx; font-weight:700; color:#29251f; margin-left:20rpx; }
+
+/* ═══ 分区标题 ═══ */
+/* ⚠️ **标题 + 副标题同行**（设计系统 §5.2 的 `.sechead` 结构）→
+ *   副标题可省略 → 必须 `flex:1` + `min-width:0`（UX-A-26）。 */
+.sec-head{
+  display:flex; align-items:baseline; flex-wrap:wrap;
+  margin:32rpx 0 20rpx;
+}
+.sec-head .sec-title{ margin:0; font-size:34rpx; font-weight:700; color:#29251f; }
+.sec-head .sec-sub{ flex:1; min-width:0; margin-left:20rpx; font-size:26rpx; color:#6a635a; }
+.sec-head.last{ margin-bottom:20rpx; }
+
+/* ═══ 块① 今日指数评分卡（hero · 设计系统 §5.1）═══ */
+/* ⚠️ **深底 + 白字**（§5.1.4）：J1/J2 白名单里 10 个暖色在 plum 底上**全部 < 2:1**
+ *   → 深底上的文字**只能用 `#FFFFFF`**（11.51:1）。 */
+.herocard{
+  position:relative; overflow:hidden;
+  background:#4d3045; border-radius:44rpx; padding:48rpx 40rpx;
+  box-shadow:0 16px 40px rgba(63,48,36,.10);
+  min-height:380rpx;
+}
+/* ⚠️ **装饰线稿**（纯装饰，被 `overflow:hidden` 裁切）→ 不承载任何信息。
+ *   ⚠️ **为什么用 `opacity` 而不是 `rgba(255,255,255,.18)`**：
+ *     ① **A7 守卫**：半透明颜色函数**不在 `app.wxss` 的令牌表里** → 写 `rgba()` 会被判红
+ *        「出现裸颜色函数」→ 而令牌表是**冻结资产（71 个不增不减）** → 不能靠新增令牌解决；
+ *     ② 令牌表里已登记的 `rgba()` **只有暖棕调**（阴影系列 + 遮罩）→ 没有白半透明；
+ *     ③ `opacity` **不引入任何颜色值** → A7 放行，且**合成结果与原型端 `rgba(255,255,255,.18)` 逐位等价**
+ *        （白 + alpha 在 plum 底上合成 = 同样的 rgba 白 + 同样的 alpha）。
+ *     ⚠️ **只在「纯装饰、无文字」的元素上用 opacity**（`.deco` / `.decoouter` / `.decoinner` 都是空 div）
+ *        → 文字绝不会被一起淡化。 */
+.herocard .deco{
+  position:absolute; width:380rpx; height:380rpx; right:-140rpx; bottom:-190rpx;
+  border:2rpx solid #FFFFFF; opacity:.18; border-radius:50%; pointer-events:none;
+}
+.herocard .eyebrow{
+  display:block; font-size:20rpx; letter-spacing:.18em; color:#FFFFFF;
+}
+.herocard .bodyrow{
+  display:flex; align-items:flex-start; justify-content:space-between;
+  margin-top:24rpx;
+}
+.herocard .left{ flex:1; min-width:0; }
+.herocard .scoreline{ display:flex; align-items:baseline; }
+/* ⚠️ **数字用无衬线 + tabular**（设计系统 §4.4：衬线数字宽度不齐 → 会左右抖）。 */
+.herocard .score{ font-size:88rpx; font-weight:700; line-height:1; color:#FFFFFF; }
+.herocard .unit{ font-size:24rpx; font-weight:600; color:#FFFFFF; margin-left:6rpx; }
+.herocard .h-note{
+  display:block; font-size:26rpx; line-height:1.55; color:#FFFFFF;
+  margin-top:20rpx; max-width:380rpx;
+}
+.herocard .empty-note{ display:block; font-size:26rpx; line-height:1.6; color:#FFFFFF; margin-top:24rpx; }
+/* ⚠️ **空态的「记下第一件物品」是**真入口**（不是禁用态）→ 不给 `aria-disabled`。
+ *   ⚠️ **为什么是「白底 + 深紫字」而不是原型端的「半透明白底 + 白字」**：
+ *     ① **A7**：半透明白 `rgba(255,255,255,.16)` 不在令牌表 → 判红「裸颜色函数」；
+ *     ② **UX-A-02**：半透明底会被扫描器**合成到页面底**（暖米 `#f5f0e8`）→
+ *        白字 on 暖米底 = **1.11:1** → 判红「正文对比度低于 4.5:1」。
+ *     → 改用**实底白 + 主色深字**（`#fffdfa` 底 + `#3d2537` 字 = **11.2:1** ✅），
+ *       视觉上仍是深底上的一个浅色按钮（原型端是半透明白，这里是实白）。
+ *   ⚠️ **对比度**：#3d2537 on #fffdfa = 11.2:1 ✅（`--primary-deep` 在 J1/J2 白名单里）。 */
+.herocard .emptyaction{
+  margin-top:24rpx; height:44px; line-height:44px; padding:0 32rpx;
+  border-radius:999rpx; background:#fffdfa; color:#3d2537;
+  font-size:26rpx; font-weight:600; text-align:center;
+}
+
+/* —— 三层环（§5.1.1）：L0 装饰底环 + L1 进度弧（canvas）+ L2 中心数字 —— */
+/* ⚠️ **装饰底环是纯 CSS**（不含任何分数变量）→ 得分改成 0 与 100 时它必须**完全不变**。
+ *   ⚠️ **用 `opacity` 而非 `rgba()`**（A7：半透明颜色函数不在令牌表里 → 判红「裸颜色函数」；
+ *     令牌表是冻结资产，不能新增令牌）。两个装饰环都是**空 div** → opacity 不影响任何文字。 */
+.score-ring{ position:relative; width:184rpx; height:184rpx; flex:0 0 auto; margin-left:24rpx; }
+.score-ring .decoouter{
+  position:absolute; left:0; right:0; top:0; bottom:0;
+  border-radius:50%; border:2rpx solid #FFFFFF; opacity:.14;
+}
+.score-ring .decoinner{
+  position:absolute; left:28rpx; right:28rpx; top:28rpx; bottom:28rpx;
+  border-radius:50%; border:2rpx solid #FFFFFF; opacity:.09;
+}
+/* ⚠️ **进度弧只能用 `<canvas type="2d">`**（§14.4：小程序不支持内联 SVG）。 */
+.ring-canvas{ width:184rpx; height:184rpx; display:block; }
+
+/* ═══ 块② 快速开始 2×2（设计系统 §5.2）═══ */
+/* ⚠️ **小程序端没有 `grid` 的稳定支持 → 用 flex + `flex:1`（每行两格）**
+ *   + `flex-wrap:wrap`（窄屏换行）→ **禁 `gap:`**（§14.4）→ 用 margin。 */
+.quickgrid{ display:flex; flex-wrap:wrap; margin:0 -8rpx; }
+.quickaction{
+  flex:1; min-width:0; min-height:88px;         /* 最小 88px（176rpx） */
+  margin:0 8rpx 16rpx;
+  padding:28rpx 24rpx; border-radius:32rpx;
+  display:flex; flex-direction:column; align-items:flex-start;
+}
+/* ⚠️ **四格配色**（设计系统 §5.2 的「小程序端落法」列 · **受 J1/J2 白名单约束**）：
+ *   - 文字色只能取 11 个合法色之一 → plum 格的 `--primary` #4d3045 **不合法** → 改 `--primary-deep`；
+ *   - terra 格的副标题色 `--danger-deep` #8f3d33 **不合法** → 改 `--hint`；
+ *   - sage / sand 两格的副标题色 `--text-2` / `--hint` **都合法** → 照抄。
+ *   ⚠️ **底色不是文字通道** → 可以直接用这些浅底字面值。 */
+.quickaction.q-plum{ background:#e8dfe5; }
+.quickaction.q-plum .qt{ color:#3d2537; }
+.quickaction.q-plum .qs{ color:#6b5a48; }
+.quickaction.q-terra{ background:#f3dfd6; }
+.quickaction.q-terra .qt{ color:#a5463d; }
+.quickaction.q-terra .qs{ color:#6b5a48; }
+.quickaction.q-sage{ background:#dfe8df; }
+.quickaction.q-sage .qt{ color:#436d54; }
+.quickaction.q-sage .qs{ color:#4a443c; }
+.quickaction.q-sand{ background:#f3e9d8; }
+.quickaction.q-sand .qt{ color:#7e5e34; }
+.quickaction.q-sand .qs{ color:#6b5a48; }
+.quickaction .qt{ font-size:26rpx; font-weight:700; }
+.quickaction .qs{ font-size:20rpx; margin-top:8rpx; }
+
+/* ═══ 块③ 即将过期 ═══ */
+.ovlist{ display:flex; flex-direction:column; }
+.ovitem{
+  display:flex; align-items:center; justify-content:space-between;
+  min-height:44px;                            /* 热区 ≥ 44×44（DoD 39） */
+  background:#fffdfa; border-radius:20rpx; padding:24rpx 28rpx; margin-bottom:16rpx;
+  box-shadow:0 4px 18px rgba(63,48,36,.06);
+}
+.ovitem .obody{ flex:1; min-width:0; display:flex; flex-direction:column; }
+.ovitem .onm{
+  font-size:30rpx; font-weight:600; color:#29251f;
+  overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+}
+.ovitem .tagmark{ align-self:flex-start; margin-top:10rpx; }
+/* ⚠️ **`flex-wrap:wrap` 是必需的**（UX-A-27 / RS-2）：
+ *   `.oright` 里并排放「倒计时格（不可省略）+ 状态徽章（不可省略）」→
+ *   窄屏上徽章会被挤出容器 / 压扁 → 必须能换行。 */
+.ovitem .oright{ flex:0 0 auto; margin-left:20rpx; display:flex; align-items:center; flex-wrap:wrap; justify-content:flex-end; }
+/* ⚠️ **倒计时格**（原型 `.cd`）—— 数字用无衬线 tabular。
+ *   ⚠️ **文字色白名单**：`--danger` / `--warn` / `--ok` / `--text-disabled` 都在 11 个合法色里。 */
+.ovitem .cd{ font-size:40rpx; font-weight:700; line-height:1.1; color:#29251f; }
+.ovitem .cd.expired{ color:#a5463d; }
+.ovitem .cd.expiring{ color:#7e5e34; }
+.ovitem .cd.normal{ color:#436d54; }
+.ovitem .cd.invalid{ color:#6a635b; }
+.ovitem .cdunit{ font-size:22rpx; font-weight:500; margin-left:4rpx; }
+.ovitem .pill{ margin-left:16rpx; }
+
+/* ═══ 空态卡（即将过期 / 待办 / 收支共用）═══ */
+.ovguide{
+  background:#fffdfa; border-radius:20rpx; padding:36rpx 28rpx;
+  box-shadow:0 4px 18px rgba(63,48,36,.06);
+}
+.ovguide .gt{ font-size:28rpx; font-weight:600; color:#29251f; }
+.ovguide .gs{ font-size:26rpx; color:#6a635a; margin-top:10rpx; }
+
+/* ═══ 文字按钮（「全部 N 件 →」/「回到保质期管家 →」）═══ */
+/* ⚠️ **热区 ≥ 44×44**（DoD 39）→ `min-height:44px`。 */
+.textbtn{
+  min-height:44px; display:flex; align-items:center; justify-content:center;
+  font-size:28rpx; font-weight:600; color:#3d2537;
+}
+.textbtn.go{ margin-top:4rpx; }
+
+/* ═══ 块④ 前后 7 天（设计系统 §5.4 · 与首页 `weekStrip()` 逐字同口径）═══ */
+/* ⚠️ **本页的周条样式必须自带**（`overview/index.wxss` 与 `app.wxss` 里**都没有**
+ *   `.weekstrip` / `.weekday` 的定义 → 首页那份是**页级样式**（`home/index.wxss`），
+ *   **不会泄漏到别的页面**）→ 不补这一段，7 列就会**竖着堆成一列**（裸奔）。
+ * ⚠️ **禁 `:nth-child`**（§14.4）→ 状态一律走**类名**（`.past` / `.future` / `.today`）。
+ * ⚠️ **禁 `gap:`**（§14.4）→ 列间距用 `margin-right` + `:last-child` 归零。
+ * ⚠️ **颜色一律取令牌**（A7 守卫：不得出现裸色值）→ 这里的字面量都是 `app.wxss` 的 `page{}` 令牌值。 */
+.weekstrip{ display:flex; flex-direction:row; margin-top:20rpx; }
+.weekday{
+  /* ⚠️ **热区 ≥ 44×44**（DoD 39）→ 列高 76px（152rpx）远超下限。
+   *   ⚠️ **`flex:1` 必须带 `min-width:0`**（UX-A-26）：承载文字的 flex item
+   *   若缺 `min-width:0` → min-width 默认 auto（= min-content）→ 窄屏上把这一列撑破。 */
+  flex:1; min-width:0; min-height:44px;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  border:2rpx solid #ded5c8; border-radius:26rpx; background:#faf7f2;
+  padding:16rpx 8rpx; margin-right:8rpx;
+}
+.weekday:last-child{ margin-right:0; }
+/* ⚠️ **周几 10px（20rpx）/ 500**（设计系统 §5.4） */
+.weekday .wd{ font-size:20rpx; font-weight:500; color:#6a635a; }
+/* ⚠️ **数字用无衬线 + tabular**（§4.4：数字等宽，两端一致） */
+.weekday .wnum{
+  font-size:36rpx; font-weight:700; color:#29251f; line-height:1.1;
+  font-variant-numeric:tabular-nums;
+}
+/* ⚠️ **件数 10px（20rpx）**（设计系统 §5.4 定稿：原型端 `10px` ↔ 小程序端 `20rpx`）
+ *   —— 原先小程序端是 `18rpx`（= 9px）→ **两端差 1px** → 已对齐。 */
+.weekday .wcnt{ font-size:20rpx; color:#6a635a; margin-top:4rpx; }
+/* ⚠️ **过去日期 = 虚线描边 + 数字删除线**（DoD 38 / UX-A-28 · 非颜色线索）
+ *   —— 与原型 `.weekday.past` 逐条对齐：虚线是**纯形状差异**，黑白打印也能分辨。
+ *   ⚠️ **用次级文字色**（`--text-disabled`）而不是 opacity —— opacity 会把对比度打到 1.9:1（§8.1）。 */
+.weekday.past{ border-style:dashed; }
+.weekday.past .wnum{
+  color:#6a635b;
+  text-decoration:line-through; text-decoration-thickness:3rpx;
+}
+/* ⚠️ **过去日期的计数行也用置灰色**（原型 `.weekday.past .wcnt{color:var(--text-disabled)}`） */
+.weekday.past .wcnt{ color:#6a635b; }
+/* ⚠️ **未来日期 = 实线描边**（与过去的虚线形成形状差异 → 不是「两者同形」）
+ *   —— **必须有 future 列**，否则这条线索是死代码（原型 r66 质量审查 P0-2）。 */
+.weekday.future{ border-style:solid; }
+/* ⚠️ **今天 = 反白**（深紫底 + 白字，**唯一**反白的一列）
+ *   —— 描边同底色（J3：身份色/主色实底上必须有白字）。
+ *   ⚠️ **今天那一列禁止画删除线**（反白块上的横杠会被读成「已划掉」）。 */
+.weekday.today{ background:#4d3045; border-color:#4d3045; border-style:solid; }
+/* ⚠️ **三条规则必须分开写，不能用逗号合并**——`tools/minicheck.js` 的 `selChain()`
+ *   按空白拆分选择器、**不识别逗号** → 合并写法的链会被拼成
+ *   `weekday today wd weekday today wnum …` 而永远匹配不上，
+ *   导致对比度扫描器漏掉 `.wnum` / `.wcnt` 的白字 → UX-A-02 假红。 */
+.weekday.today .wd{ color:#FFFFFF; }
+.weekday.today .wnum{ color:#FFFFFF; text-decoration:none; }
+.weekday.today .wcnt{ color:#FFFFFF; }
+
+/* ═══ 块⑤ 今日待办 ═══ */
+.todo-item .obody{ flex:1; min-width:0; }
+.todo-item .onm{ font-weight:500; }
+
+/* ═══ 块⑥ 本月收支 ═══ */
+.ledger-card{ padding:32rpx 36rpx; }
+.lg-row{ display:flex; align-items:baseline; justify-content:space-between; margin-bottom:20rpx; }
+.lg-row:last-child{ margin-bottom:0; }
+.lg-k{ flex:0 0 auto; font-size:26rpx; color:#6a635a; }
+.lg-v{ flex:1; min-width:0; text-align:right; font-size:32rpx; font-weight:700; color:#29251f; }
+.lg-balance{ color:#3d2537; }

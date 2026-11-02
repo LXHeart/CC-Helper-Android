@@ -12,10 +12,13 @@
     <view class="card">
       <view class="row">
         <view class="label">{{L.add.typeLabel}}</view>
-        <view class="seg">
-          <view class="seg-item {{form.type === 'expense' ? 'seg-on' : ''}}"
+        <!-- ⚠️ **无障碍（UX-A-18 · 体验规范 §3.3.5 #9）**：收支切换是**可切换控件**
+             *   → 容器 `aria-role="tablist"`、每项 `aria-role="tab"`。
+             *   ⚠️ **不用 `aria-selected`**（小程序不支持）→ 选中态靠**加粗**（`.seg-on`）。 -->
+        <view class="seg" aria-role="tablist">
+          <view class="seg-item {{form.type === 'expense' ? 'seg-on' : ''}}" aria-role="tab"
                 data-type="expense" bindtap="onType">{{L.type.expense}}</view>
-          <view class="seg-item {{form.type === 'income' ? 'seg-on' : ''}}"
+          <view class="seg-item {{form.type === 'income' ? 'seg-on' : ''}}" aria-role="tab"
                 data-type="income" bindtap="onType">{{L.type.income}}</view>
         </view>
       </view>
@@ -27,7 +30,7 @@
       <view class="value-row">
         <text class="value-yuan">{{L.yuan}}</text>
         <input class="value-input" type="digit" value="{{form.amount}}"
-               placeholder="{{L.add.amountPlaceholder}}" bindinput="onAmountInput" />
+               placeholder="{{L.add.amountPlaceholder}}" bindinput="onAmountInput" focus-class="input-focus" />
       </view>
       <view class="value-hint">{{L.add.amountMaxHint}}</view>
       <!-- ⚠️ **展示金额一律 2 位小数**（F-02-AC-03） -->
@@ -67,7 +70,7 @@
       </view>
       <view wx:if="{{noteOpen}}" class="note-box">
         <input class="field-input" value="{{form.note}}" maxlength="-1"
-               placeholder="{{L.add.notePlaceholder}}" bindinput="onNoteInput" />
+               placeholder="{{L.add.notePlaceholder}}" bindinput="onNoteInput" focus-class="input-focus" />
         <view class="note-count">{{noteMaxText}}</view>
       </view>
     </view>
@@ -92,10 +95,13 @@
   <view wx:if="{{categoryOpen}}" class="sheet-mask" bindtap="onCloseCategory"></view>
   <view wx:if="{{categoryOpen}}" class="sheet">
     <view class="sheet-t">{{L.add.categoryPickerTitle}}</view>
-    <view class="cat-list">
-      <view class="cat-opt" wx:for="{{categories}}" wx:for-item="cat" wx:key="id"
-            data-id="{{cat.id}}" bindtap="onPickCategory">
-        <view class="cat-opt-n">{{cat.name}}</view>
+    <!-- ⚠️ **r35 · SA-03**：内容区包一层（`flex:1;min-height:0`）→ 「取消」按钮始终可见（§4.3） -->
+    <view class="sheet-body">
+      <view class="cat-list">
+        <view class="cat-opt" wx:for="{{categories}}" wx:for-item="cat" wx:key="id"
+              data-id="{{cat.id}}" bindtap="onPickCategory">
+          <view class="cat-opt-n">{{cat.name}}</view>
+        </view>
       </view>
     </view>
     <view class="sheet-cancel" bindtap="onCloseCategory">{{L.add.cancel}}</view>

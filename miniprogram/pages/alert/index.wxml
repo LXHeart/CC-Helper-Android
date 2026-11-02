@@ -2,6 +2,15 @@
 <view class="page">
   <view class="loading" wx:if="{{loading}}">{{L.title}}</view>
 
+  <!-- ⚠️ **r39 · 读盘失败态**（体验规范 §2.5 · 判据 D-1/D-4/D-6）：
+   *   必须**排在 `loading` 之后、内容之前**，且**不得**复用空态文案
+   *   （说「没有需要提醒的物品」= 谎报 = 用户以为提醒坏了）。 -->
+  <view wx:elif="{{loadError}}" class="card err-card">
+    <view class="err-t">{{L.loadError}}</view>
+    <view class="err-h">{{L.loadErrorHint}}</view>
+    <button class="btn-ghost retry-btn" bindtap="onRetry">{{L.retry}}</button>
+  </view>
+
   <block wx:else>
     <!-- 终局提示（被「先别提醒」的物品真的过期了 —— §5.6） -->
     <view class="card final-card" wx:for="{{finals}}" wx:key="name">
@@ -50,7 +59,9 @@
 
     <!-- 空态（按原因分叉） -->
     <view class="empty" wx:if="{{!expiring.length && !expired.length}}">
-      <image class="empty-ico" src="/assets/icons/list.png" mode="aspectFit" />
+      <!-- ⚠️ **无障碍（UX-A-04 · 体验规范 §3.3.2）**：空态插画是**装饰图**
+       *   → 小程序不支持 `aria-hidden` → **躲不掉** → 自己带名称。 -->
+      <image class="empty-ico" src="/assets/icons/list.png" mode="aspectFit" aria-role="img" aria-label="{{L.emptyIcoLabel}}" />
       <view class="t2">{{emptyText}}</view>
     </view>
 

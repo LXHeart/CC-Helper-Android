@@ -5,16 +5,16 @@
 
 /* —— 示例页 —— */
 .td-example{ padding:32rpx 36rpx; }
-.td-ex-t{ font-size:36rpx; font-weight:700; color:#1F2D26; }
+.td-ex-t{ font-size:36rpx; font-weight:700; color:#29251f; }
 .td-ex-s{
-  background:#E8F2EC; border-radius:12rpx; padding:24rpx; margin:20rpx 0 0;
-  font-size:30rpx; color:#2F7350; font-weight:600; line-height:1.6;
+  background:#e8dfe5; border-radius:12rpx; padding:24rpx; margin:20rpx 0 0;
+  font-size:30rpx; color:#3d2537; font-weight:600; line-height:1.6;
 }
-.td-ex-f{ font-size:26rpx; color:#3E5148; line-height:1.7; margin-top:16rpx; }
+.td-ex-f{ font-size:26rpx; color:#4a443c; line-height:1.7; margin-top:16rpx; }
 
 /* —— 未配密钥（**通道不启动**） —— */
 .td-needkey{ margin-top:20rpx; }
-.td-nk-t{ font-size:30rpx; font-weight:600; color:#1F2D26; line-height:1.6; }
+.td-nk-t{ font-size:30rpx; font-weight:600; color:#29251f; line-height:1.6; }
 .td-nk-btn{ margin-top:24rpx; }
 
 /* —— 主按钮 —— */
@@ -22,16 +22,16 @@
 
 /* —— 录音态 —— */
 .td-rec{ text-align:center; padding:60rpx 0 20rpx; }
-.td-rec-title{ font-size:32rpx; font-weight:700; color:#1F2D26; }
-.td-rec-timer{ font-size:72rpx; font-weight:700; color:#1F2D26; margin-top:12rpx; }
+.td-rec-title{ font-size:32rpx; font-weight:700; color:#29251f; }
+.td-rec-timer{ font-size:72rpx; font-weight:700; color:#29251f; margin-top:12rpx; }
 
 /* ⚠️ **麦克风动效 = 装饰性动画**（一期不做真实实时波形） */
 .td-mic{
   width:200rpx; height:200rpx; border-radius:100rpx; margin:40rpx auto 0;
-  background:#E8F2EC; display:flex; align-items:center; justify-content:center;
+  background:#e8dfe5; display:flex; align-items:center; justify-content:center;
   animation:tdMicPulse 1.6s ease-in-out infinite;
 }
-.td-mic-in{ width:96rpx; height:96rpx; border-radius:48rpx; background:#3F8265; }
+.td-mic-in{ width:96rpx; height:96rpx; border-radius:48rpx; background:#4d3045; }
 .td-mic-wait{ animation-duration:2.2s; }
 @keyframes tdMicPulse{
   0%{ transform:scale(.92); opacity:.75; }
@@ -41,62 +41,91 @@
 
 /* —— 取消（**次文字色 + 下划线**，刻意做弱） —— */
 .td-cancel{
-  margin-top:20rpx; min-height:88rpx; line-height:88rpx; text-align:center;
-  font-size:26rpx; color:#2F7350; text-decoration:underline;
+  margin-top:20rpx; min-height:44px; line-height:44px; text-align:center;
+  font-size:26rpx; color:#3d2537; text-decoration:underline;
 }
 
 /* —— 识别态 —— */
 .td-ext{ text-align:center; padding:80rpx 0 20rpx; }
-.td-ext-t{ font-size:32rpx; font-weight:700; color:#1F2D26; margin-top:40rpx; }
-.td-ext-d{ font-size:26rpx; color:#5E6E65; margin-top:12rpx; }
+.td-ext-t{ font-size:32rpx; font-weight:700; color:#29251f; margin-top:40rpx; }
+.td-ext-d{ font-size:26rpx; color:#6a635a; margin-top:12rpx; }
 
 /* —— 失败态 / 空结果态 —— */
-.td-err{ text-align:center; padding:48rpx 40rpx; }
-.td-err-t{ font-size:32rpx; font-weight:700; color:#1F2D26; line-height:1.6; }
+.err-card{ text-align:center; padding:48rpx 40rpx; }
+.err-t-muted{ line-height:1.6; }
 
 /* —— 核对浮层 —— */
-.td-mask{ position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,.35); z-index:30; }
+.td-mask{ position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(41,37,31,.35); z-index:30; }
+/* ⚠️ **r35 · SA-01**：底部浮层三件套（`ux-spec.md` §4.2.2 / §4.3）
+ *   ① `padding-bottom` 叠加 `env(safe-area-inset-bottom)` → 全面屏机型底部按钮不被 Home Indicator 压住
+ *   ② `max-height:78vh` → 全工程统一值（上限 85vh；78vh 在 iPhone SE 568pt 上 = 443pt）
+ *   ③ flex 三段式 → 内容超长时**底部按钮始终可见**（§4.3「底部按钮必须始终可见」）
+ *      ⚠️ **不许加 `overflow-y:auto`**（PRD §14.4：不得造内层滚动容器；iOS 上会滚动穿透到底层页面）
+ *      → 超长内容按 §4.3 方案③「分页 / 折叠」处理，不靠造滚动层 */
 .td-sheet{
   position:fixed; left:0; right:0; bottom:0; z-index:31;
-  background:#FFFFFF; border-radius:40rpx 40rpx 0 0; padding:32rpx 32rpx 40rpx;
+  background:#fffdfa; border-radius:40rpx 40rpx 0 0;
+  padding:32rpx 32rpx calc(32rpx + env(safe-area-inset-bottom));
+  max-height:78vh;
+  display:flex; flex-direction:column;
 }
-.td-sheet-t{ font-size:36rpx; font-weight:700; color:#1F2D26; }
+.td-sheet-t{ font-size:36rpx; font-weight:700; color:#29251f; flex:0 0 auto; }
+/* 内容区：`flex:1` + `min-height:0`（允许在 max-height 内收缩）→ 按钮不被推出屏幕
+   ⚠️ `overflow:hidden`（**不是** `overflow:auto`）：A-25 只禁 `auto/scroll` 这类**内层滚动容器**，
+   `hidden` 不造滚动条、不违反 PRD §14.4 → 作用是「内容超出时干净裁切」，
+   而不是「内容溢出后盖在底部按钮上」（后者会让按钮看起来被文字压住、像是坏掉了）。
+   ⚠️ 残留项（**未闭环**）：核对浮层在 iPhone SE（568pt）上若内容过长仍会被裁切 →
+   §4.3 方案③「分页 / 折叠」尚未落地 → 已登记进 L3 真机验收清单。 */
+.td-sheet-body{ flex:1; min-height:0; min-width:0; overflow:hidden; }
 
 /* ⚠️ **兜底说明行**（走了规则兜底才出现） */
-.td-fallback{ font-size:24rpx; color:#96601C; line-height:1.6; margin-top:10rpx; }
+.td-fallback{ font-size:24rpx; color:#7e5e34; line-height:1.6; margin-top:10rpx; }
 
 /* ⚠️ **识别原文必须展示给用户核对** */
 .td-heard{
-  margin:20rpx 0 8rpx; padding:20rpx 24rpx; background:#F7FAF8; border-radius:12rpx;
+  margin:20rpx 0 8rpx; padding:20rpx 24rpx; background:#f2ece3; border-radius:12rpx;
 }
-.td-heard-l{ font-size:22rpx; color:#5E6E65; }
-.td-heard-t{ font-size:28rpx; color:#1F2D26; line-height:1.6; margin-top:6rpx; word-break:break-all; }
+.td-heard-l{ font-size:22rpx; color:#6a635a; }
+.td-heard-t{ font-size:28rpx; color:#29251f; line-height:1.6; margin-top:6rpx; word-break:break-all; }
 
 /* —— 「理解成」清单（**每一行都可点** → 热区 ≥ 88rpx） —— */
 .td-row{
-  display:flex; align-items:center; min-height:88rpx; padding:8rpx 0;
-  border-bottom:2rpx solid #E6ECE8;
+  display:flex; align-items:center; min-height:44px; padding:8rpx 0;
+  border-bottom:2rpx solid #e8dfd1;
 }
-.td-lbl{ width:160rpx; flex-shrink:0; font-size:26rpx; color:#1F2D26; font-weight:600; }
+.td-lbl{ width:160rpx; flex-shrink:0; font-size:26rpx; color:#29251f; font-weight:600; }
 .td-main{ flex:1; min-width:0; display:flex; flex-direction:column; align-items:flex-end; }
-.td-val{ font-size:28rpx; color:#1F2D26; text-align:right; word-break:break-all; }
+.td-val{ font-size:28rpx; color:#29251f; text-align:right; word-break:break-all; }
 
 /* —— 改字段 —— */
 .td-editor{ margin-top:20rpx; }
 .td-input{
-  height:88rpx; line-height:88rpx; width:100%; margin-top:8rpx;
-  border-bottom:2rpx solid #789686; background:#FFFFFF;
-  font-size:30rpx; color:#1F2D26;
+  height:44px; line-height:44px; width:100%; margin-top:8rpx;
+  border-bottom:2rpx solid #917d6d; background:#fffdfa;
+  font-size:30rpx; color:#29251f;
 }
-.td-pick{ min-height:88rpx; display:flex; align-items:center; }
-.td-pick-val{ margin-top:0; border-bottom:2rpx solid #789686; }
+.td-pick{ min-height:44px; display:flex; align-items:center; }
+.td-pick-val{ margin-top:0; border-bottom:2rpx solid #917d6d; }
 /* ⚠️ **收起编辑器 / 清掉日期**（热区 ≥ 88rpx） */
 .td-done{
-  margin-top:16rpx; min-height:88rpx; line-height:88rpx; text-align:center;
-  font-size:26rpx; color:#2F7350; text-decoration:underline;
+  margin-top:16rpx; min-height:44px; line-height:44px; text-align:center;
+  font-size:26rpx; color:#3d2537; text-decoration:underline;
 }
 
 /* —— 底部两个按钮 —— */
-.td-actions{ display:flex; margin-top:28rpx; }
-.td-btn{ flex:1; }
+/* ⚠️ **r35 · SA-01**：`flex:0 0 auto` → 按钮**不被内容推出屏幕**（§4.3「底部按钮必须始终可见」） */
+.td-actions{ display:flex; margin-top:28rpx; flex:0 0 auto; }
+.td-btn{ flex:1; min-width:0; }
 .td-btn:first-child{ margin-right:16rpx; }
+
+/* —— 焦点态（UX-A-07 · §3.2）——
+ * ⚠️ **每个 `<input>` / `<textarea>` 都带 `focus-class="input-focus"`** → 键盘弹出时
+ *   用户能看到焦点在哪（原先 58 个输入框零焦点样式）。
+ * ⚠️ **颜色取 `app.wxss` 的 `page{}` 令牌字面量**（不得写 `var(--x)`：小程序 WXSS 的
+ *   变量展开无官方承诺 → 令牌化只认字面量）：
+ *   - `border-color:#4d3045` = `--primary`（梅子紫主色）
+ *   - `box-shadow` 里的 `rgba(63,48,36,.24)` = `--shadow-e3` 已登记的暖棕阴影色
+ * ⚠️ **不写 `color:`** —— 焦点态只改描边与焦点环，不碰文字通道（J1/J2 红线）。
+ * ⚠️ **放在文件末尾** → 同特异性下后出现者胜 → 覆盖各页 `.input` / `.area` 的 border 简写。
+ */
+.input-focus{ border-color:#4d3045; box-shadow:0 0 0 4rpx rgba(63,48,36,.24); }

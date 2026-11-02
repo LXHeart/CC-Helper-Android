@@ -20,7 +20,7 @@ const fs = require("fs");
 const path = require("path");
 
 const ROOT = path.join(__dirname, "..");
-const PRD = path.join(ROOT, "docs", "PRD.md");
+const PRD = path.join(ROOT, "docs", "requirements", "expiry", "prd.md");   // 2026-11-02 迁移
 const SC = path.join(ROOT, "tools", "selfcheck.js");
 const PROTO = path.join(ROOT, "prototype", "index.html");
 const QUIET = process.argv.includes("--quiet");
@@ -397,7 +397,7 @@ const MAP = {
        "L1 与页面层的职责边界不得越界"],
   89: ["官方口径台账与 §14.4 必须双向一致"],
   90: ["本地 ASR 代理必须守住密钥边界"],
-  91: ["交接文档 `docs/现状梳理.md` 的实测基线与代码一致"],
+  91: ["交接文档 `docs/requirements/handoff.md` 的实测基线与代码一致"],
   92: ["直填到期日（L1）：单字段成组参与取 min",
        "直填到期日的表单路径",
        "直填胜出时详情页标注",

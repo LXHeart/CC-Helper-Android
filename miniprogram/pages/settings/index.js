@@ -30,6 +30,12 @@ const ai = require("../../utils/ai.js");
 Page({
   data: {
     loading: true,
+    /**
+     * ⚠️ **r39 · 读盘失败态**（体验规范 §2.5 改法 2 / 判据 D-1 D-4 D-6）：
+     *   读盘失败**必须**显示独立错误态，**不许**落进任何空态分支
+     *   （对用户说「还没有」= 谎报 = 用户以为是自己没记过）。
+     */
+    loadError: false,
     L: {},
     /** 开关状态。 */
     notify: true,
@@ -56,7 +62,8 @@ Page({
 
   onLoad(){
     this.setData({ L: i18n.ns("settings") });
-    getApp().globalData.ready.then(() => this.render());
+    getApp().globalData.ready.then(() => this.render())
+      .catch(() => this.setData({ loading: false, loadError: true }));
   },
 
   onShow(){
@@ -64,7 +71,20 @@ Page({
     const tb = this.getTabBar && this.getTabBar();
     if (tb && tb.setSelected) tb.setSelected("settings");
     if (!getApp().globalData.ready) return;
-    getApp().globalData.ready.then(() => this.render());
+    getApp().globalData.ready.then(() => this.render())
+      .catch(() => this.setData({ loading: false, loadError: true }));
+  },
+
+  /** ⚠️ **r39 · 重试**（判据 D-4：读盘失败态必须有可点的「重试」元素）。 */
+  onRetry(){
+    this.setData({ loading: true, loadError: false });
+    const app = getApp();
+    if (!app.globalData.ready){
+      this.setData({ loading: false, loadError: true });
+      return;
+    }
+    app.globalData.ready.then(() => this.render())
+      .catch(() => this.setData({ loading: false, loadError: true }));
   },
 
   render(){
@@ -178,7 +198,10 @@ Page({
     this.render();
   },
 
-  /** 清除密钥（**一键清除**；清完立刻回到「未配置」状态）。 */
+  /** 清除密钥（**一键清除**；清完立刻回到「未配置」状态）。
+   *  ⚠️ **必须核对真实清除结果**（CR-009）：底层同步删除可能抛错 ——
+   *    旧实现忽略 `clearKey()` 的返回值，失败也提示「已清除」= 界面说了一件没发生的事。
+   *    失败时提示重试，且 `render()` 回读真实配置状态（仍是「已配置」）。 */
   onClearAiKey(){
     // ⚠️ **未配置时不得谎报「已清除」**（r29）——
     //   根本没有密钥可清 → 界面说了一件没发生的事。与原型同一分支。
@@ -186,9 +209,14 @@ Page({
       wx.showToast({ title: i18n.t("toast.aiKeyNone"), icon: "none" });
       return;
     }
-    ai.clearKey();
+    const cleared = ai.clearKey();          // 返回「密钥是否真的不在了」
     this.aiKeyDraft = "";
     this.setData({ aiKeyInputValue: "" });
+    if (!cleared){
+      wx.showToast({ title: i18n.t("toast.aiKeyClearFailed"), icon: "none", duration: 2000 });
+      this.render();                        // 回读真实状态：仍显示「已配置」
+      return;
+    }
     wx.showToast({ title: i18n.t("toast.aiKeyCleared"), icon: "none" });
     this.render();
   },
@@ -274,7 +302,10 @@ Page({
     wx.showToast({ title: i18n.ns("settings").privacyRejected, icon: "none", duration: 2000 });
   },
 
-  /** 清空全部数据（**二次确认**；连 `_corrupted` 副本一起删）。 */
+  /** 清空全部数据（**二次确认**；连 `_corrupted` 副本一起删）。
+   *  ⚠️ **按真实删除结果如实提示**（CR-009）：主键删成但附属键有残留 → 「部分未能清除」，
+   *    重试入口就是**再次点击清空**（`clearAll` 幂等：主键已不在则只清残留）；
+   *    主键删除失败 → 原数据完好，只报失败，不埋点、不谎报「已清空」。 */
   onClear(){
     const self = this;
     const L = i18n.ns("settings");
@@ -283,12 +314,20 @@ Page({
       // ⚠️ **确认框用它自己的文案**（`confirmClearBody`）→ 里面写明「不可恢复，也暂时无法从导出的文件找回」
       //   （DoD 61③：删除是**单向门**）；**不要**用行内提示 `clearHint` 顶替（那是「清除缓存不会删数据」那一句）。
       content: i18n.ns("common").confirmClearBody,
-      confirmColor: "#C0392B",
+      confirmColor: "#a5463d",
       success: function(res){
         if (!res.confirm) return;
         const count = core.getDB().items.length;
-        storage.clearAll().then(function(ok){
-          if (!ok) return;                       // ⚠️ 失败不谎报「已清空」
+        storage.clearAll().then(function(result){
+          if (!result.mainDeleted){
+            wx.showToast({ title: i18n.t("toast.clearFailed"), icon: "none", duration: 2000 });
+            return;                         // 主键没删成：数据还在，什么都不谎报
+          }
+          if (!result.ok){
+            wx.showToast({ title: i18n.t("toast.clearPartial"), icon: "none", duration: 2000 });
+            self.render();                  // 主库已清，界面回到空态；残留键等用户重试
+            return;
+          }
           track.track("data_clear", { count: count });
           wx.showToast({ title: i18n.t("toast.cleared"), icon: "none" });
           self.render();

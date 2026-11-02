@@ -26,7 +26,7 @@
  *   node tools/l2-smoke.js --keep          # 跑完不清理（留现场）
  *   node tools/l2-smoke.js --check-only    # 只做环境体检（CLI / AppID / 端口）
  *
- * ⚠️ **诚实边界**（写在这里，也写进 docs/L3真机验收清单.md）：
+ * ⚠️ **诚实边界**（写在这里，也写进 docs/testing/L3真机验收清单.md）：
  *   ① 「冷启动落点」用 **onLaunch 重放** 口径验（同一进程内改存储 → 重放 `App.onLaunch()`），
  *      **不是**进程级冷启动：模拟器的 wx 存储在「关窗口再开」时不保证留存，
  *      开发者工具 CLI 也没有「重启小程序但不关窗口」的口子。
@@ -492,6 +492,45 @@ function assertEq(actual, expected, what){
     catch(e){ return []; }
   }
   /**
+   * 🔴 **r71 · 第七轮：按 `data-id` 定位工具卡（不能用数组下标！）**
+   * ---------------------------------------------------------------------------
+   * **症状（r71 首次实跑 L2 时暴露）**：C9（百宝箱）/ C16（瘦了么）**稳定报红**，
+   *   症状是「进入百宝箱目录页 超时未满足」/「进入瘦了么首页 超时未满足」——
+   *   点「进入」后页面栈里**根本没有目标页**。
+   *
+   * **根因（不是应用缺陷，是测试脚本自己的索引口径错位）**：
+   *   - 页面 data 里有**两个数组**：`cards`（**平铺**，顺序 = `core.TOOLS` 顺序 + kit + weight）
+   *     与 `groups`（**分组**，顺序 = `TOOL_GROUPS` 定义顺序）。
+   *   - **WXML 只渲染 `groups`**（`wx:for="{{groups}}"` → 内层 `wx:for="{{group.cards}}"`），
+   *     → **DOM 里 `.tool` 的顺序 = `TOOL_GROUPS` 顺序**：
+   *     `expiry, countdown | ledger, todo, weight | kit`
+   *   - 而 `cards` 数组的顺序是：`expiry, ledger, todo, countdown | kit, weight`
+   *     → **kit 与 weight 的位置恰好对调**（kit 在 cards 里是第 5 个，在 DOM 里是第 6 个）。
+   *   - 老代码用 `cardEls[cards.indexOf("kit")]` → **拿 DOM 的第 5 个 = weight** →
+   *     点进的是**瘦了么**而不是百宝箱 → 等不到 kit 页 → 超时。
+   *   - C16 同理：拿 DOM 的第 6 个 = kit → 点进百宝箱 → 等不到 weight 页 → 超时。
+   *
+   * ⚠️ **两边都是「对的」**：应用渲染顺序是 PRD §5.8 F8.2 明确要求的（分组顺序）；
+   *   `cards` 数组只是数据查找用的平铺副本，**不参与渲染** → 应用行为完全正确。
+   *   → **要修的是测试脚本，不是应用代码**（改应用会引发文档数字漂移 → 自我锁死链）。
+   *
+   * ✅ **修法**：**从 DOM 里按 `data-id` 找那张卡**，不依赖任何下标假设。
+   *   「进入」按钮上带 `data-id="{{item.id}}"`（`index.wxml` 第 78 行）→
+   *   遍历 `.tool` 卡片，读其 `.btn-primary` 的 `data-id` 属性 → 精确命中。
+   *   → 以后再调分组顺序 / 加工具，**这个测试都不会再假红**。
+   */
+  async function findToolCard(page, toolId){
+    const cardEls = await page.$$(".tool");
+    for (let i = 0; i < cardEls.length; i++){
+      const btn = await cardEls[i].$(".btn-primary");
+      if (!btn) continue;
+      let id = "";
+      try{ id = await btn.attribute("data-id"); }catch(e){ id = ""; }
+      if (id === toolId) return cardEls[i];
+    }
+    return null;
+  }
+  /**
    * 装 toast 捕获（模拟器里 toast 是一闪而过的 UI，抓不到 → 只能拦 `wx.showToast`）。
    * ⚠️ **必须按需重装**：开发者工具的 unmock（`restoreWxMethod`）会把**同一个方法**的桩撤掉，
    *   而 `App.mockWxMethod` 的「无参数」形态是否只撤一个方法，行为随版本而异 →
@@ -602,7 +641,12 @@ function assertEq(actual, expected, what){
         ["/pages/todo/add", ".todo-add-page"],
         ["/pages/todo/capture", ".td-page"],
         ["/pages/todo/detail", ".td-page"],
-        ["/pages/todo/export", ".td-page"]
+        ["/pages/todo/export", ".td-page"],
+        // —— 今日总览页（r69 · PRD §5.9）—— 落点选**根容器** `.ov-page`
+        //   （在加载态 / 空态 / 错误态 / 正常态下**都在** → 不用等任何数据、不用造记录）。
+        //   ⚠️ **不选 `.herocard`**：它在 `score === null`（全空数据）时**不渲染**
+        //   → 拿它当落点会误判成「页面打不开」。
+        ["/pages/overview/index", ".ov-page"]
       ];
       for (const [route, sel] of routes){
         // ⚠️ **通道抖动容错（r63）**：`mp.reLaunch()` 与 `page.data()` 也可能撞上开发者工具偶发的
@@ -892,10 +936,12 @@ function assertEq(actual, expected, what){
       assert(kitIdx >= 0, "工具箱页没有百宝箱这张卡（目录项 ≠ 工具注册项，但百宝箱本身**必须有**一张卡）");
       assertEq(cards[kitIdx].defaultable, false, "百宝箱的 defaultable 必须是 false（不可设为默认）");
       assertEq(cards[kitIdx].isDefault, false, "百宝箱不可能是默认工具");
-      // ⚠️ 用 `.tool`（不是 `.card.tool`）—— automator 的复合类选择器不保证支持
-      const cardEls = await page.$$(".tool");
-      assert(cardEls.length > kitIdx, "工具卡片数量对不上（拿不到百宝箱那张）");
-      const enterBtn = await cardEls[kitIdx].$(".btn-primary");
+      // ⚠️ **不能用数组下标定位卡片**（r71 第七轮修）——
+      //   DOM 顺序 = `TOOL_GROUPS` 顺序，与 `cards` 数组顺序**不同**（kit/weight 位置对调）
+      //   → 必须按「进入」按钮上的 `data-id` 精确命中。
+      const kitCard = await findToolCard(page, "kit");
+      assert(kitCard, "工具箱页**渲染出来的**卡里找不到 data-id=\"kit\" 的那张（百宝箱）");
+      const enterBtn = await kitCard.$(".btn-primary");
       assert(enterBtn, "百宝箱卡片上没有「进入」按钮");
       await enterBtn.tap();
       await waitFor(async () => (await mp.pageStack()).some(p => /pages\/kit\/index$/.test(p.path)),
@@ -943,7 +989,10 @@ function assertEq(actual, expected, what){
       assertEq(cards[wtIdx].isDefault, false, "瘦了么不可能是默认工具");
       const cardEls = await page.$$(".tool");
       assert(cardEls.length > wtIdx, "工具卡片数量对不上（拿不到瘦了么那张）");
-      const enterBtn = await cardEls[wtIdx].$(".btn-primary");
+      // ⚠️ **不能用数组下标定位卡片**（r71 第七轮修）—— DOM 顺序与 `cards` 数组顺序不同
+      const wtCard = await findToolCard(page, "weight");
+      assert(wtCard, "工具箱页**渲染出来的**卡里找不到 data-id=\"weight\" 的那张（瘦了么）");
+      const enterBtn = await wtCard.$(".btn-primary");
       assert(enterBtn, "瘦了么卡片上没有「进入」按钮");
       await enterBtn.tap();
       await waitFor(async () => (await mp.pageStack()).some(p => /pages\/weight\/index$/.test(p.path)),
@@ -1053,7 +1102,12 @@ function assertEq(actual, expected, what){
       await waitFor(async () => !!(await page.data()).hasResult, 8000, "点「今天」后没有结果");
       const d3 = await page.data();
       const now = new Date();
-      const todayStr = now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0") + "-" + String(now.getDate());
+      // 🔴 **r71 · 第七轮：日的部分也必须补零** —— 原来只给「月」补了零（`padStart(2,"0")`），
+      //   「日」用的是裸 `String(now.getDate())` → **本机日期是 1~9 号时**，
+      //   期望值会变成 `2026-11-1`，而页面输出的是**正确的** `2026-11-01`
+      //   → **测试期望值错、页面是对的** → 本条**只在每月 1~9 号会假红**（典型隐藏 bug）。
+      const pad2 = function(n){ return String(n).length >= 2 ? String(n) : "0" + String(n); };
+      const todayStr = now.getFullYear() + "-" + pad2(now.getMonth() + 1) + "-" + pad2(now.getDate());
       assertEq(d3.dateStr, todayStr, "点「今天」后没回到本机今天");
 
       // —— **闰月**：2025-07-25 = 闰六月初一 → 必须带「闰」前缀 ——

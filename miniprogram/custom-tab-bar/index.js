@@ -11,6 +11,14 @@
  *   → 框架只会给 **tabBar 页面**渲染本组件，工具箱页不是 tabBar 页面 → **天然没有**。
  *   → 但仍留一道保险：`hide()` 供工具箱页显式调用（万一平台行为变化）。
  *
+ * ⚠️ **r69 · 首项标签可切换（PRD §4.3 / §5.9 F9.1）**：
+ *   「今日总览」页（P36）**也渲染底部导航**，但它的**首项是「总览」本身**
+ *   （不是「首页」）—— 否则用户在总览页点「首页」会莫名跳进保质期管家（层级说谎）。
+ *   ⚠️ **总览页不是 tabBar 页** → 框架**不会**自动渲染本组件 →
+ *     → 总览页用 `usingComponents` **显式引入**本组件（见 `pages/overview/index.json`）。
+ *   ⚠️ **首项的标签与图标都不换**（仍用首页的图标）—— 只换**文字**，
+ *     与原型端 `tabbar("overview", { firstPage:"overview", firstLabel:"总览" })` 同款。
+ *
  * ⚠️ **热区 ≥ 44×44**（§11）：每个槽位与中央按钮的点击区都 ≥ 88rpx（44px）。
  */
 const i18n = require("../i18n/index.js");
@@ -22,7 +30,13 @@ Component({
     /** 是否整体隐藏（工具箱页用）。 */
     hidden: false,
     /** i18n 文案。 */
-    L: {}
+    L: {},
+    /**
+     * ⚠️ **r69 · 首项的标签覆盖**（空 = 用默认的「首页」）。
+     *   总览页把它设成「总览」→ 首项的可见文字变成「总览」。
+     *   ⚠️ **WXML 里不能写 `{{firstLabel || L.home}}` 之外的逻辑**（保持静态可核对）。
+     */
+    firstLabel: ""
   },
 
   lifetimes: {
@@ -32,8 +46,13 @@ Component({
   },
 
   methods: {
-    /** 切到首页（真实 tab 页 → `switchTab`）。 */
-    onTapHome(){
+    /**
+     * 点首项（首页 / 总览）。
+     * ⚠️ **总览页点首项 = 留在总览页**（原型端 `go("overview")` 已在总览页 → 无操作）
+     *   → 跳回自己 = 页面栈被清空一次 → 用户按返回时回不到工具箱页。
+     */
+    onTapFirst(){
+      if (this.data.selected === "overview") return;   // 已在总览页 → 不动
       wx.switchTab({ url: "/pages/home/index" });
     },
     /** 切到设置（真实 tab 页 → `switchTab`）。 */
@@ -44,9 +63,16 @@ Component({
     onTapAdd(){
       wx.navigateTo({ url: "/pages/add/index?from=fab" });
     },
-    /** 页面在 onShow 里调用：标记当前选中项。 */
+    /**
+     * 页面在 onShow 里调用：标记当前选中项。
+     * ⚠️ **r69**：`selected === "overview"` 时**首项标签换成「总览」**（PRD §4.3）。
+     *   → 「总览」文案取自 `tab` 命名空间（**单一事实源** → 不在页面层硬编码）。
+     */
     setSelected(key){
-      if (this.data.selected !== key) this.setData({ selected: key });
+      const firstLabel = (key === "overview") ? i18n.ns("tab").overview : "";
+      if (this.data.selected !== key || this.data.firstLabel !== firstLabel){
+        this.setData({ selected: key, firstLabel: firstLabel });
+      }
     },
     /** 工具箱页调用：整体隐藏底部导航。 */
     hide(){

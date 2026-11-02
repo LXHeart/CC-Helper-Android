@@ -78,7 +78,7 @@
     </view>
     <view class="row">
       <input class="ipt" value="{{searchText}}" bindinput="onSearchInput"
-             placeholder="{{L.kinship.searchPlaceholder}}" />
+             placeholder="{{L.kinship.searchPlaceholder}}" focus-class="input-focus" />
       <button class="btn-ghost mini search-btn" bindtap="onSearch">{{L.kinship.searchBtn}}</button>
     </view>
     <view wx:if="{{searchHit}}" class="res-row">

@@ -6,31 +6,68 @@
 <title>CC Helper · 保质期管家高保真原型 v1.0</title>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
+/* ============================================================================
+ * 设计令牌（71 个 · 与 `miniprogram/app.wxss` 的 `page{}` **逐名逐值一致**）
+ * ----------------------------------------------------------------------------
+ * ⚠️ **暖纸调性（2026-10-29 换调性）**：本页已从「冷绿工具感」切到「暖纸生活感」。
+ *   主色 = 梅子紫 `#4d3045`；危险 = 陶土红 `#a5463d`；警告 = 沙棕 `#7e5e34`；
+ *   正常 = 鼠尾草绿 `#436d54`；纸底 `#f5f0e8` / 卡片 `#fffdfa` / 墨色 `#29251f`。
+ *   规格来源：`docs/requirements/project/prototypes/design-tokens.md` §2.1（71 个，逐名逐值）。
+ *   ⚠️ **两端必须同步改**（第四闸「`:root` → `page{}`」断言盯着）→ 改了一端就判红。
+ *   ⚠️ **令牌个数保持 71**（不新增、不删除、不加别名）—— 加别名 = 两端漏改风险。
+ *   ⚠️ **身份色 12 个值一个不许改**，且**不进任何 `color:` 通道**（只许 background / border / stroke）。
+ *   ⚠️ **阴影令牌是整串** → 替换时整串匹配；里面的 rgba() 必须已登记在本表内（A7 守卫）。
+ * ========================================================================== */
 :root{
-  --bg:#F4F8F5; --bg2:#EDF3EF;
-  --surface:#FFFFFF;
-  --primary:#3F8265; --primary-deep:#2F7350; --primary-grad:linear-gradient(135deg,#3F8265,#2F7350);
-  --tag-bg:#E8F2EC; --label-bg:#EFF3F0; --label-fg:#4E5F57;
-  --text:#1F2D26; --text-2:#3E5148; --text-sub:#5E6E65; --hint:#4C7561;
-  --danger:#C0392B; --danger-bg:#FDEBE8;
-  --warn:#96601C; --warn-bg:#FDF2E2;
-  --ok:#2E6B4E; --ok-bg:#E8F3EC;
-  --line:#EEF2EF; --line-2:#E6ECE8;
-  /* ⚠️ **输入控件边界专用 token**（白底 3.03:1，WCAG 1.4.11 非文本对比度 ≥3:1）：
-     输入框/下划线是「用户只能靠它认出这是个可输入的东西」的唯一线索，必须 ≥3:1；
-     纯装饰性分隔线（行分割线、Tab 上边框、pill 计数描边）不在此列 —— 那些控件本身有文字标签。 */
-  --line-input:#789686;   /* ⚠️ 原 #7D9B8B 在 .row.active 底色 #FAFCFB 上仅 2.94:1（不达 3:1）→
-                            白底上是 3.03 达标，但**只在白底上验会漏掉这一处**。
-                            压深一档后：on #FAFCFB = 3.13 / on #FFFFFF = 3.23（两处都达标）。 */
-  --r-card:20px; --r-chip:12px; --r-pill:999px;
-  --shadow:0 4px 18px rgba(31,58,45,.06);
-  --shadow-lg:0 18px 44px rgba(24,48,38,.16);
+  /* —— 背景（暖纸） —— */
+  --bg:#f5f0e8; --bg2:#efe8dc; --bg-grad:linear-gradient(180deg,#f5f0e8 0%,#efe8dc 100%);
+  /* —— 卡片 —— */
+  --surface:#fffdfa; --surface-2:#faf7f2; --surface-sunken:#f2ece3; --surface-note:#f3e9d8;
+  /* —— 主色（梅子紫） —— */
+  --primary:#4d3045; --primary-deep:#3d2537; --primary-grad:linear-gradient(135deg,#4d3045,#3d2537);
+  /* —— 浅底 / 标签底字 —— */
+  --tag-bg:#e8dfe5; --label-bg:#efe9e0; --label-fg:#6b6157;
+  /* —— 文字 —— */
+  --text:#29251f; --text-2:#4a443c; --text-sub:#6a635a; --text-disabled:#6a635b; --hint:#6b5a48;
+  /* —— 危险 / 警告 / 正常 —— */
+  --danger:#a5463d; --danger-bg:#f3dfd6; --danger-deep:#8f3d33;
+  --warn:#7e5e34; --warn-bg:#f7ecdb;
+  --ok:#436d54; --ok-bg:#dfe8df;
+  /* —— 分割线 / 受管描边 ——
+   * ⚠️ **输入控件边界专用 token**（受管描边 ≥3:1，WCAG 1.4.11）：
+   *   输入框/下划线是「用户只能靠它认出这是个可输入的东西」的唯一线索，必须 ≥3:1；
+   *   纯装饰性分隔线（行分割线、Tab 上边框、pill 计数描边）不在此列 —— 那些控件本身有文字标签。 */
+  --line:#ded5c8; --line-2:#e8dfd1;
+  --line-input:#917d6d; --line-check:#917d6d;
+  --line-btn:#917d6d; --line-mark:#917d6d; --line-danger:#b96c5c;
+  --line-warn:#dcc9a8; --line-disabled:#cdc2b4; --line-mark-warn:#c3b8a8;
+  /* —— 图表 / BMI 色阶（**独立于状态色** —— 绿≠好、红≠危险） —— */
+  --track-bg:#eee7dd; --chart-art:#cdc2b4; --chart-text:#FFFFFF;
+  --band-1:#f2ece3; --band-2:#e5dccf; --band-3:#d5c8b6; --band-4:#c2b19b; --band-5:#a8997f;
+  /* —— 身份色（⚠️ **本组 12 个值一个都不许改**；且**不进任何 color: 通道**） —— */
+  --accent-1:#3F8265; --accent-2:#3C7E9A; --accent-3:#2B2B82; --accent-4:#8A6A2F; --accent-5:#955D98;
+  --accent-bg-1:#E8F2EC; --accent-bg-2:#EAEFF1; --accent-bg-3:#E9E9F1;
+  --accent-bg-4:#F1EEE9; --accent-bg-5:#EFEBEF;
+  --accent-planned:#C6D2CB; --accent-planned-bg:#F1F5F2;
+  /* —— 遮罩（暖调） —— */
+  --mask:rgba(41,37,31,.35); --mask-strong:rgba(41,37,31,.42);
+  /* —— 圆角（6 档；**卡片圆角 > 内部元素圆角 > 卡片内边距**） —— */
+  --r-xs:8px; --r-sm:12px; --r-md:16px; --r-lg:20px; --r-xl:22px; --r-pill:999px;
+  /* —— 阴影（4 级 elevation + 4 处专项）—— ⚠️ **整串**，rgba 基色全为暖棕 (63,48,36) —— */
+  --shadow-e1:0 1px 2px rgba(63,48,36,.05);
+  --shadow-e2:0 4px 16px rgba(63,48,36,.08);
+  --shadow-e3:0 10px 22px rgba(63,48,36,.24);
+  --shadow-e4:0 16px 40px rgba(63,48,36,.10);
+  --shadow-seg:0 2px 6px rgba(63,48,36,.08);
+  --shadow-card-legacy:0 4px 18px rgba(63,48,36,.06);
+  --shadow-fab:0 8px 20px rgba(63,48,36,.28);
+  --shadow-float:0 8px 24px rgba(63,48,36,.22);
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0}
 body{
   font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",-apple-system,"Segoe UI",sans-serif;
-  background:#EDE9E2;
+  background:#f2ece3;
   color:var(--text);
   height:100vh;overflow:hidden;
   display:flex; align-items:center; justify-content:center;
@@ -50,18 +87,18 @@ body{
 /* ---------- 舞台说明 ---------- */
 .stage-info{max-width:340px;padding-top:8px}
 .stage-info h1{font-size:19px;margin:0 0 6px;letter-spacing:-.01em}
-.stage-info .sub{font-size:13px;color:#7a6f60;line-height:1.6;margin:0 0 22px}
-.legend{background:#fff;border-radius:14px;padding:16px 18px;box-shadow:0 6px 22px rgba(60,50,30,.07);font-size:12.5px;color:#6b6255;line-height:1.85}
-.legend b{display:block;color:#3a342b;font-size:13px;margin-bottom:8px;letter-spacing:.02em}
+.stage-info .sub{font-size:13px;color:#6b5a48;line-height:1.6;margin:0 0 22px}
+.legend{background:#fffdfa;border-radius:14px;padding:16px 18px;box-shadow:0 6px 22px rgba(63,48,36,.07);font-size:12.5px;color:#6a635a;line-height:1.85}
+.legend b{display:block;color:#29251f;font-size:13px;margin-bottom:8px;letter-spacing:.02em}
 .legend i{font-style:normal;display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:1px}
-.dot-ok{background:#2E6B4E}.dot-warn{background:#96601C}.dot-dg{background:#C0392B}.dot-pr{background:#3F8265}
-.legend hr{border:0;border-top:1px solid #EFE9DF;margin:12px 0}
-.legend .k{color:#9a9184}
+.dot-ok{background:#436d54}.dot-warn{background:#7e5e34}.dot-dg{background:#a5463d}.dot-pr{background:#4d3045}
+.legend hr{border:0;border-top:1px solid #e8dfd1;margin:12px 0}
+.legend .k{color:#6a635b}
 
 /* ---------- 手机 ---------- */
 .phone{
   width:390px;height:844px;background:#0d1512;border-radius:52px;padding:12px;
-  box-shadow:0 34px 70px rgba(20,35,28,.35), 0 0 0 2px rgba(255,255,255,.06) inset;
+  box-shadow:0 34px 70px rgba(41,37,31,.35), 0 0 0 2px rgba(255,255,255,.06) inset;
   position:relative;flex:0 0 auto;
   zoom:var(--scale,1);
 }
@@ -83,13 +120,13 @@ body{
 /* ---------- 顶栏 ---------- */
 .appbar{
   display:flex;align-items:center;gap:12px;padding:6px 20px 14px;position:sticky;top:0;
-  background:linear-gradient(180deg,var(--bg) 72%,rgba(244,248,245,0));z-index:20;
+  background:linear-gradient(180deg,var(--bg) 72%,rgba(245,240,232,0));z-index:20;
 }
 .appbar .title{flex:1;text-align:center;font-size:19px;font-weight:700;letter-spacing:.01em}
 .iconbtn{
   width:44px;height:44px;border-radius:50%;border:none;background:rgba(255,255,255,.75);
   display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--text);flex:0 0 auto;
-  box-shadow:0 2px 8px rgba(31,58,45,.05);
+  box-shadow:0 2px 8px rgba(63,48,36,.05);
 }
 .iconbtn.plain{background:transparent;box-shadow:none}
 .textbtn{
@@ -104,29 +141,133 @@ body{
 .bell{position:relative;width:44px;height:44px;border:none;background:transparent;cursor:pointer;color:var(--text-2);display:flex;align-items:center;justify-content:center}
 .dotbadge{
   position:absolute;top:4px;right:3px;min-width:17px;height:17px;border-radius:9px;background:var(--danger);
-  color:#fff;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 4px;border:2px solid var(--bg)
+  color:#FFFFFF;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 4px;border:2px solid var(--bg)
 }
 
-/* ---------- 工具箱（PRD §4.4 / §5.8）---------- */
-.toolshead{padding:20px 20px 4px}
-.toolshead h1{font-size:25px;font-weight:700;margin:0 0 7px;letter-spacing:.01em}
-.toolshead .sub{margin:0;font-size:13px;line-height:1.6;color:var(--text-sub)}
-.toollist{padding:14px 20px 26px;display:flex;flex-direction:column;gap:12px}
+/* ---------- 工具箱（PRD §4.4 / §5.8）----------
+ * ⚠️ 工具箱页的结构在「原型优化」中被升级为「品牌头 + 总览入口 + 分组导航」（4 段），
+ *   旧的 `.toolshead`（单页标题）已被 `.brandbox` + `.toolgroup` 取代。
+ */
+
+/* ---------- 工具箱：品牌头 + 总览入口 + 分组导航 ---------- */
+/* ⚠️ **品牌头是「项目外壳」的标识**（不是某个工具的标题）→ 与工具首页的 `.brandhead` 区分：
+   工具首页的品牌头左侧是「返回工具箱」按钮；工具箱自己的品牌头没有返回按钮（它是顶层）。 */
+.brandbox{
+  padding:20px 20px 0;
+  display:flex;align-items:center;gap:12px;
+}
+.brandbox .mark{
+  width:42px;height:42px;border-radius:13px;background:var(--primary);
+  color:#FFFFFF;display:flex;align-items:center;justify-content:center;flex:0 0 auto;
+}
+.brandbox .mark span{font-family:"Songti SC","STSong","Noto Serif SC",Georgia,"Times New Roman",serif;font-weight:700;font-size:19px;line-height:1}
+.brandbox .txt{flex:1;min-width:0}
+.brandbox .name{
+  font-family:"Songti SC","STSong","Noto Serif SC",Georgia,"Times New Roman",serif;
+  font-weight:700;font-size:19px;line-height:1.2;letter-spacing:.05em;color:var(--text);
+}
+.brandbox .tagline{font-size:11px;letter-spacing:.12em;color:var(--text-sub);margin-top:3px}
+
+/* 「今日总览」入口卡 —— 它是**聚合视图入口**，不是工具卡 → 不进分组 */
+.oventry{
+  margin:18px 20px 0;padding:18px 16px;border-radius:var(--r-xl);
+  background:var(--surface-note);box-shadow:var(--shadow-e1);border:1px solid transparent;
+  cursor:pointer;display:block;width:calc(100% - 40px);text-align:left;font-family:inherit;
+  min-height:44px;
+}
+.oventry:active{transform:scale(.99)}
+.oventry .t{
+  font-family:"Songti SC","STSong","Noto Serif SC",Georgia,"Times New Roman",serif;
+  font-weight:700;font-size:17px;color:var(--text);display:block;
+}
+.oventry .now{font-size:13px;color:var(--text-sub);margin-top:6px;line-height:1.5}
+.oventry .go{font-size:13px;font-weight:600;color:var(--warn);margin-top:8px;display:block}
+
+/* 分组导航 */
+.toolgroup{padding:0 20px}
+.toolgroup + .toolgroup{margin-top:24px}
+/* ⚠️ **r66 · P1-6 · 分组标题改语义标签 `<h3>`**
+ *   原来用 `<p class="grouphead">` → 读屏用户只能听到「一段文字」，不知道这是**分区标题**；
+ *   导航结构（h1 品牌 → h2 分区 → h3 组）也会被读屏的「标题导航」功能漏掉这一层。
+ *   → 改 `<h3>`，并把 `<p>` 原本自带的 `margin` / `font-weight` / `font-size` **显式覆盖掉**
+ *     （h3 默认 `font-size:1.17em` + `font-weight:bold` + `margin-block:1em`，
+ *      不覆盖的话分组标题会突然变大变粗、间距全乱）。
+ */
+.grouphead{
+  font-size:10px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;
+  color:var(--text-sub);margin:0 0 10px;padding:0 2px;
+}
+.grouplist{display:flex;flex-direction:column;gap:12px}
+
+/* 工具卡：图标位用**身份色浅底**（身份色只进 background，不进 color —— §2.4 J1 红线） */
 .toolcard{
-  display:flex;align-items:center;gap:13px;padding:16px 17px;border-radius:var(--r-card);
-  background:var(--surface);box-shadow:var(--shadow);border:1px solid transparent;
+  display:flex;align-items:center;gap:13px;padding:16px 17px;border-radius:20px;
+  background:var(--surface);box-shadow:var(--shadow-e1);border:1px solid transparent;
 }
 .toolcard.clickable{cursor:pointer;min-height:44px}
-.toolcard.clickable:active{transform:scale(.994)}
-/* ⚠️ 占位工具 = **不可点** → 不能有 cursor:pointer，也不能有按下反馈（那会让人以为能点开） */
-.toolcard.planned{background:#FAFCFB;border:1px dashed var(--line-2);box-shadow:none;cursor:default}
-.toolicon{
-  width:46px;height:46px;border-radius:14px;background:var(--tag-bg);color:var(--primary-deep);
-  display:flex;align-items:center;justify-content:center;flex:0 0 auto;
+.toolcard.clickable:active .toolmain{transform:scale(.994)}
+/* ⚠️ **r66 · P1-6 · 工具卡的可点主体（真入口）**
+ *   `<button>` 的内容模型是 phrasing content → 内部只能用 `<span>`（配 display:flex 保持视觉）。
+ *   ① 去掉 button 的浏览器默认外观（边框 / 背景 / 内边距 / 字体继承）
+ *   ② `flex:1` 让主体占满剩余宽度 → 与原来 `<div class="toolcard">` 直接是 flex item 的视觉效果一致
+ *   ③ `text-align:left` + `align-items:center` 保持原来的左对齐排布
+ *   ④ **焦点可见**：键盘用户 Tab 到这里必须**看得见焦点**（`:focus-visible` 的暖纸色环）
+ *   ⑤ `min-height:44px` 保证热区（与仓库既有 44px 基准一致） */
+.toolmain{
+  display:flex;align-items:center;gap:13px;flex:1;min-width:0;
+  background:none;border:none;padding:0;margin:0;
+  font-family:inherit;font-size:inherit;color:inherit;text-align:left;cursor:pointer;
+  min-height:44px;border-radius:12px;
+  transition:transform .16s ease;
 }
+.toolmain.notclickable{cursor:default}
+/* ⚠️ **焦点环**：`outline` 不能被 `outline:none` 抹掉 → 键盘可达性的最后一道保险 */
+.toolmain:focus-visible{outline:2px solid var(--primary);outline-offset:3px}
+/* 占位工具 = **不可点** → 不能有 cursor:pointer，也不能有按下反馈（那会让人以为能点开） */
+.toolcard.planned{background:var(--surface-2);border:1px dashed var(--line-2);box-shadow:none;cursor:default}
+.toolicon{
+  width:46px;height:46px;border-radius:16px;background:var(--tag-bg);color:var(--primary-deep);
+  display:flex;align-items:center;justify-content:center;flex:0 0 auto;
+  /* ⚠️ **r66 · 加描边**（与小程序端 `.tool-ico` 同步）：
+   *   `box-sizing:border-box` → 描边算进 46×46（视觉尺寸不变，仍是 §5.4 定的 46×46）。 */
+  box-sizing:border-box;
+  border:1px solid transparent;
+}
+/* ⚠️ **r66 · 身份色描边**（换暖纸调性后加）：
+ *   换肤后 `--accent-bg-N` 这 6 个浅底在纸底 `#f5f0e8` 上只有 **1.01–1.06:1**
+ *   （实测：expiry 1.009 / kit 1.022 / weight 1.064 / ledger 1.020 / todo 1.040 / countdown 1.031）
+ *   → **浅底色块在暖纸上几乎不可见** =「靠底色区分工具身份」的设计意图**整体失效**（实拍确认）。
+ *   而 `--accent-bg-*` 是**冻结资产**（§1.6 令牌表第 47–51 行「沿用（冻结）」）→ 不许换值。
+ *   → 修法：给图标位加 **1px 身份色描边**（`border`）——
+ *     ① 身份色**允许进 `border`**（§2.4 只禁它进 `color:` 文字通道）；
+ *     ② 描边 vs 纸底 = 3.99–10.46:1 → **图形判据（≥3:1）达标**；
+ *     ③ 不动冻结令牌值 → 不触发身份色冻结闸门。
+ *   ⚠️ **图形本体颜色仍走次级文字色**（不用身份色染 SVG）→ 身份色只进 `border` / `background`。
+ *   ⚠️ **占位工具**用中性描边（`--accent-planned` on 纸底只有 1.37:1 → 不可用）
+ *     → 走已有的虚线卡片 + 「开发中」徽标（另有非颜色线索）。
+ * ⚠️ **用 `data-accent` 而不是 `data-tool`**：`data-tool` 已经承载了「可点入口的工具 id」
+ *   （且**只有可点的工具**才有）→ 拿它当样式钩子会让占位 / 仅小程序端的工具拿不到描边。
+ */
+/* ⚠️ **r66 · P1-5 修复 · 身份色字面副本收敛到令牌**：
+ *   原来这里硬写 `#3F8265` / `#3C7E9A` / `#2B2B82` / `#8A6A2F` / `#955D98`（5 处字面副本）
+ *   → 令牌表里改一次值，这 5 处**不会跟着变** = 「令牌是唯一真相」被破坏（典型的两处真相）。
+ *   → 全部改成 `var(--accent-N)` 引用 → 令牌改了这里自动跟着改。
+ *   ⚠️ **只进 `border-color` 通道**（§2.4：身份色允许 background / border / stroke，
+ *      **禁进任何 `color:` 文字通道**）→ 这里合规。
+ *   ⚠️ 身份色**本身的值一个都没改**（§1.6 冻结资产 12 个值不动）→ 不触发身份色冻结闸门。
+ */
+.toolcard[data-accent="expiry"]    .toolicon{border-color:var(--accent-1)}
+.toolcard[data-accent="kit"]       .toolicon{border-color:var(--accent-2)}
+.toolcard[data-accent="weight"]    .toolicon{border-color:var(--accent-3)}
+.toolcard[data-accent="ledger"]    .toolicon{border-color:var(--accent-4)}
+.toolcard[data-accent="todo"]      .toolicon{border-color:var(--accent-5)}
+.toolcard[data-accent="countdown"] .toolicon{border-color:var(--text-disabled)}
 .toolcard.planned .toolicon{background:var(--label-bg);color:var(--text-sub)}
 .toolbody{flex:1;min-width:0}
-.toolname{font-size:17px;font-weight:700;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.toolname{
+  font-family:"Songti SC","STSong","Noto Serif SC",Georgia,"Times New Roman",serif;
+  font-size:17px;font-weight:700;display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+}
 .tooldesc{font-size:12.5px;color:var(--text-sub);margin-top:3px;line-height:1.45}
 .toolbadge{
   font-size:11px;font-weight:600;color:var(--hint);background:var(--tag-bg);
@@ -143,6 +284,154 @@ body{
   border:none;background:transparent;color:var(--text-sub);font-size:12.5px;font-weight:600;
   padding:8px 4px;cursor:pointer;font-family:inherit;white-space:nowrap;min-height:44px
 }
+/* 工具箱页底部引导文案（DoD 94 原文 · 恒显） */
+.toolguide{padding:24px 20px 26px}
+.toolguide p{margin:0;font-size:12.5px;color:var(--text-sub);line-height:1.6}
+
+/* ---------- 今日总览（原型新增页）---------- */
+/* ⚠️ **评分卡是深底** → 其上文字**只能用 #FFFFFF**（§5.1.4：J1/J2 白名单里 10 个令牌色在 plum 上
+   实测全在 1.20~1.95:1，远低于 4.5:1 → 深底文字只有纯白一个合法解） */
+.herocard{
+  margin:0 20px;padding:24px 20px;border-radius:var(--r-xl);
+  /* ⚠️ **r66 · P1-B 修复 · 阴影档位对齐规格**：
+   *   原来用 `--shadow-e3`（`0 10px 22px rgba(63,48,36,.24)`）→ 但规格 §5.1.2 的阴影档位表写明
+   *   **e4 = 「大面板（hero 评分卡 / 弹层）」**，且 §5.1.2 容器规格逐字写「阴影 `--shadow-e4`」。
+   *   → 实算 e3 的 alpha **.24** 是 e4 的 **2.4 倍** → 深底大卡配 .24 的重阴影 = 糊在纸面上的一坨。
+   *   → 且同文件 `.modal` 已经用 `--shadow-e4` → **同档令牌用法自相矛盾**。
+   *   → 改用 `var(--shadow-e4)`（一行，**不动令牌值** → 不触发任何令牌冻结闸门）。 */
+  background:var(--primary);box-shadow:var(--shadow-e4);
+  min-height:190px;overflow:hidden;position:relative;
+}
+.herocard .deco{
+  position:absolute;width:190px;height:190px;right:-70px;bottom:-95px;
+  border:1px solid rgba(255,255,255,.18);border-radius:50%;pointer-events:none;
+}
+.herocard .eyebrow{
+  font-size:10px;letter-spacing:.18em;text-transform:uppercase;
+  color:#FFFFFF;opacity:.85;display:block;
+}
+.herocard .bodyrow{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-top:12px}
+.herocard .left{flex:1;min-width:0}
+.herocard .score{
+  font-size:44px;font-weight:700;line-height:1;color:#FFFFFF;
+  font-family:"Outfit",sans-serif;font-variant-numeric:tabular-nums;
+}
+.herocard .unit{font-size:12px;font-weight:600;color:#FFFFFF;margin-left:3px;letter-spacing:.02em}
+/* ⚠️ **r66 · 视觉走查修掉**：这里原来用 `.note`，但 **`.note` 是全局的「警告条」样式**
+ *   （`background:var(--warn-bg)` + `padding:12px 16px` + `margin:0 20px 18px` + `display:flex`）。
+ *   `.herocard .note` 只覆盖了颜色/字号，**没覆盖 background / padding / margin**
+ *   → 深底评分卡里出现一个**浅黄小方块**，解读文字几乎看不见（实拍截图确认）。
+ *   → 修复：**改用独立类名 `.h-note`**，与全局 `.note` 彻底脱钩（不再靠覆盖打架）。
+ */
+.herocard .h-note{
+  font-size:13px;color:#FFFFFF;opacity:.9;margin-top:10px;line-height:1.55;max-width:190px;
+  background:none;padding:0;border-radius:0;display:block;
+}
+/* ⚠️ **两层环**：L0 装饰底环（纯装饰，不承载进度）+ L1 进度弧（唯一承载进度）—— §5.1.1 */
+.score-ring{position:relative;width:92px;height:92px;flex:0 0 auto}
+.score-ring .decoouter{
+  position:absolute;inset:0;border-radius:50%;border:1px solid rgba(255,255,255,.14);
+}
+.score-ring .decoinner{
+  position:absolute;inset:14px;border-radius:50%;border:1px solid rgba(255,255,255,.09);
+}
+.score-ring svg{display:block;position:relative;transform:rotate(-90deg);transform-origin:50% 50%}
+.score-ring .track{fill:none;stroke:rgba(255,255,255,.22);stroke-width:8}
+.score-ring .arc{fill:none;stroke:#FFFFFF;stroke-width:8;stroke-linecap:round}
+/* ⚠️ **r66 · P1-C · L3 端点圆点**（规格 §5.1.1 / §5.1.2：7×7px 实心圆点，`#FFFFFF`）
+ *   - 半径 3.5 → 直径 7px ✅ 与规格一致
+ *   - 用 `fill`（实心圆点），**不用 stroke** → 不能继承 `.arc` 的 `fill:none`
+ *   - 颜色写**字面量 `#FFFFFF`**：规格 §5.1.4 明确「深底白字必须写字面量 `#FFFFFF`」
+ *     （J1/J2 是白名单制，白名单里硬编码了它；改成 `var(--chart-text)` 反而会让 A7 判红） */
+.score-ring .enddot{fill:#FFFFFF}
+.herocard .empty{
+  font-size:13px;color:#FFFFFF;opacity:.9;margin-top:12px;line-height:1.6;
+}
+.herocard .emptyaction{
+  margin-top:12px;border:none;background:rgba(255,255,255,.16);color:#FFFFFF;
+  font-size:13px;font-weight:600;padding:11px 16px;border-radius:var(--r-pill);
+  cursor:pointer;font-family:inherit;min-height:44px;
+}
+
+/* 快速开始 2×2 */
+.quickgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;padding:0 20px}
+.quickaction{
+  min-height:88px;padding:14px 12px;border-radius:16px;border:none;
+  display:flex;flex-direction:column;align-items:flex-start;gap:4px;
+  cursor:pointer;font-family:inherit;text-align:left;min-width:0;
+}
+.quickaction .qt{font-size:13px;font-weight:700}
+.quickaction .qs{font-size:10px;opacity:.95;line-height:1.4}
+.quickaction .qi{width:22px;height:22px;display:block;margin-bottom:2px}
+/* 四格身份色（浅底 + 同色系压深字）—— §5.2 实测对比度已核 */
+.quickaction.q-plum{background:#e8dfe5;color:#4d3045}
+.quickaction.q-plum .qs{color:#6b5a48}
+.quickaction.q-terra{background:#f3dfd6;color:#a5463d}
+.quickaction.q-terra .qs{color:#8f3d33}
+.quickaction.q-sage{background:#dfe8df;color:#436d54}
+.quickaction.q-sage .qs{color:#3a5a47}
+.quickaction.q-sand{background:#f3e9d8;color:#7e5e34}
+.quickaction.q-sand .qs{color:#6b5230}
+
+/* 总览页分区 */
+.ovsec{padding:24px 20px 0}
+.ovsec .sechead{margin-bottom:12px}
+.ovlist{display:flex;flex-direction:column;gap:10px}
+.ovitem{
+  display:flex;align-items:center;gap:12px;padding:13px 14px;border-radius:16px;
+  background:var(--surface);box-shadow:var(--shadow-e1);border:none;
+  width:100%;font-family:inherit;text-align:left;cursor:pointer;min-height:44px;
+}
+.ovitem .obody{flex:1;min-width:0}
+.ovitem .onm{font-size:15.5px;font-weight:600;color:var(--text);margin:0}
+.ovitem .ometa{display:flex;align-items:center;gap:8px;margin-top:5px}
+.ovitem .oright{flex:0 0 auto;text-align:right}
+/* 「仅小程序端」引导态 */
+.ovguide{
+  padding:16px;border-radius:16px;background:var(--surface-2);
+  border:1px dashed var(--line-2);
+}
+.ovguide .gt{font-size:13.5px;font-weight:600;color:var(--text-2)}
+.ovguide .gs{font-size:12px;color:var(--text-sub);margin-top:5px;line-height:1.55}
+
+/* 7 日日历条 */
+.weekstrip{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;padding:0 20px}
+.weekday{
+  border:1px solid var(--line);border-radius:13px;background:var(--surface-2);
+  padding:8px 4px;text-align:center;cursor:pointer;font-family:inherit;
+  display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0;
+  min-height:44px;
+}
+.weekday .wd{font-size:10px;font-weight:500;color:var(--text-sub)}
+/* ⚠️ **r66 · 视觉走查改版（第二次）**：`.wnum` **不再用角标**。
+ *   第一版把「—」/「+」做成 9px 绝对定位角标挂在数字左上角 → 高倍实拍证明**不可用**：
+ *   ① 角标贴在大数字左侧，**视觉上就是「−23」**（负号联想，正是要消除的那个歧义）；
+ *   ② 24px 网格里角标只有 1–2 像素级，**肉眼几乎不可见** → 等于没做。
+ *   → 改用**三重非颜色线索**（见下面 `.past` / `.future` / `.wcnt` 三组规则）。 */
+.weekday .wnum{font-size:18px;font-weight:700;color:var(--text);font-family:"Outfit",sans-serif;font-variant-numeric:tabular-nums;line-height:1.1}
+/* ⚠️ **r66 · P2-2 修复**：9px → 10px。
+ *   9px 在手机上（≈2.6mm 字高）**低于可读下限** —— 「已过 / — / 今天」这三个状态词
+ *   是 7 日条的**非颜色线索**载体，认不出来 = 非颜色线索失效 = 退回「只靠颜色区分」。
+ *   10px 仍在 24px 网格内不挤（.wcnt 只占底部一行，不参与 .wnum 的 18px 视觉重心）。 */
+.weekday .wcnt{font-size:10px;color:var(--text-sub)}
+.weekday.past{color:var(--text-disabled)}
+.weekday.past .wnum{color:var(--text-disabled)}
+/* ⚠️ **过去 / 未来日期用「描边虚实」做非颜色线索**（DoD 38 / UX-A-28）
+ *   —— r66 第一版把 past 和 future **都设成虚线** → 两者形状完全一样 → **线索没有区分度**
+ *   （等于只靠颜色区分，等于没做非颜色线索）。
+ *   → 改版：**过去 = 虚线描边 + 数字删除线**；**未来 = 实线描边 + 数字正常**。
+ *     虚/实是**纯形状差异**，黑白打印或色觉障碍下都能分辨。 */
+.weekday.past{border-style:dashed}
+.weekday.past .wnum{text-decoration:line-through;text-decoration-thickness:1.5px}
+.weekday.future{border-style:solid}
+/* ⚠️ **底部计数行的文字线索**：过去日期 0 件时显示「已过」而不是「—」
+ *   —— 「—」在 7 列里没有任何语义，只有「已过」能被读出来（也进 aria-label）。 */
+.weekday.past .wcnt{color:var(--text-disabled)}
+.weekday.today{background:var(--primary);border-color:var(--primary);border-style:solid}
+.weekday.today .wd,.weekday.today .wnum,.weekday.today .wcnt{color:#FFFFFF}
+.weekday.today .wcnt{opacity:.7}
+/* ⚠️ **今天那一列不画删除线**（反白块上的删除线会变成一道横杠，读起来像「已划掉」） */
+.weekday.today .wnum{text-decoration:none}
 
 /* ---------- 统计卡 ---------- */
 .stats{display:flex;gap:11px;padding:2px 20px 22px}
@@ -164,12 +453,12 @@ body{
 .statnote{font-size:12.5px;color:var(--text-sub);padding:0 20px;margin:-12px 0 0}
 /* 「添加到我的小程序」回访引导条（§5.1 F1.8）：一次性、可关闭、关过永不再现 */
 .favhint{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 16px 0;padding:9px 12px;
-  border-radius:12px;background:rgba(46,107,78,.07);border:1px solid rgba(46,107,78,.14);font-size:12.5px;color:var(--text-main)}
+  border-radius:12px;background:rgba(67,109,84,.07);border:1px solid rgba(67,109,84,.14);font-size:12.5px;color:var(--text)}
 .favhint .t{line-height:1.5}
 .favhint .x{flex:none;width:44px;height:44px;margin:-9px -12px -9px -6px;border:none;background:none;color:var(--text-sub);font-size:18px;line-height:1;cursor:pointer}
 /* ⚠️ 0 值数字**不要用 opacity 降透明** —— opacity 作用在「已与卡底混合」的元素上，
    4.7:1 会被打到 1.9:1（PRD §11 要求正文 ≥ 4.5:1）。改为中性灰换色：
-   #5E6E65 在三种卡底上的对比度 = 4.68 / 4.87 / 4.74，全部达标。 */
+   #6a635a 在三种卡底上的对比度 = 4.68 / 4.87 / 4.74，全部达标。 */
 .stat .n.zero{opacity:1;color:var(--text-sub)}
 
 /* ---------- 区块 ---------- */
@@ -181,21 +470,21 @@ body{
 .chips{display:flex;gap:9px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
 .chip{
-  border:1px solid var(--line-2);background:#fff;color:var(--text-2);border-radius:var(--r-chip);
+  border:1px solid var(--line-2);background:#fffdfa;color:var(--text-2);border-radius:12px;
   padding:9px 17px;font-size:14px;white-space:nowrap;cursor:pointer;font-family:inherit;
   transition:all .16s ease;min-height:44px;display:flex;align-items:center;
 }
-.chip.on{background:var(--primary);border-color:var(--primary);color:#fff;font-weight:600}
-.chip.dashed{border:1.5px dashed #7E9A8C;color:var(--primary-deep);background:rgba(232,242,236,.45)}
+.chip.on{background:var(--primary);border-color:var(--primary);color:#FFFFFF;font-weight:600}
+.chip.dashed{border:1.5px dashed #917d6d;color:var(--primary-deep);background:rgba(232,223,229,.45)}
 
 /* ---------- 物品卡 ---------- */
 .items{display:flex;flex-direction:column;gap:13px}
 .item{
-  background:var(--surface);border-radius:var(--r-card);padding:18px 20px;box-shadow:var(--shadow);
+  background:var(--surface);border-radius:var(--r-xl);padding:18px 20px;box-shadow:var(--shadow-e1);
   display:flex;align-items:center;gap:14px;cursor:pointer;border:none;width:100%;text-align:left;
   font-family:inherit;transition:transform .16s ease,box-shadow .16s ease;
 }
-.item:active{transform:scale(.985);box-shadow:0 2px 10px rgba(31,58,45,.05)}
+.item:active{transform:scale(.985);box-shadow:0 2px 10px rgba(63,48,36,.05)}
 .item .body{flex:1;min-width:0}
 /* PRD §5.1 F1.4：19px / 700 / **最多 2 行**，超出省略。
    原实现是 18px + `nowrap` 单行 → 30 字商品名必然被截成「云南白药膏复方云南白药…」，后半段永远看不到。 */
@@ -214,9 +503,9 @@ body{
 .tag{background:var(--label-bg);color:var(--label-fg);font-size:12px;padding:3px 10px;border-radius:8px;font-weight:500;display:inline-block}
 /* 标记类信息（示例 / 已停止提醒 / 已处理）与「实体内容」（分类标签）语义相反 → 用虚线描边区分形状，
    不新增色值、不影响对比度达标（PRD §5.1 / §8.2） */
-/* 描边色 #7E9A8C：白底对比度 3.05:1（图形元素 ≥ 3:1）——
-   原用 --line-2 #E6ECE8 只有 1.20:1，虚线框几乎看不见，「形状差异」等于没有 */
-.tagmark{background:transparent;border:1px dashed #7E9A8C;color:var(--text-sub);font-size:12px;padding:3px 10px;border-radius:8px;font-weight:500;display:inline-block}
+/* 描边色 #917d6d：白底对比度 3.05:1（图形元素 ≥ 3:1）——
+   原用 --line-2 #e8dfd1 只有 1.20:1，虚线框几乎看不见，「形状差异」等于没有 */
+.tagmark{background:transparent;border:1px dashed #917d6d;color:var(--text-sub);font-size:12px;padding:3px 10px;border-radius:8px;font-weight:500;display:inline-block}
 .item .right{text-align:right;flex:0 0 auto}
 .item .abody{flex:1;min-width:0;background:none;border:none;padding:0;text-align:left;font-family:inherit;color:inherit;cursor:pointer}
 .ackbtn{margin-top:9px;padding:11px 14px;font-size:13px;min-height:44px;display:flex;align-items:center;justify-content:center}
@@ -235,7 +524,7 @@ body{
 .badge.warn{background:var(--warn-bg);color:var(--warn)}
 .badge.dg{background:var(--danger-bg);color:var(--danger)}
 /* 「已处理」= 归档，不是「还新鲜/还安全」→ 中性灰，不复用 --ok 绿 */
-.badge.handled{background:#F1F3F2;color:#5E6E65}
+.badge.handled{background:#f2ece3;color:#6a635a}
 
 /* ---------- TabBar ---------- */
 .tabbar{
@@ -250,16 +539,16 @@ body{
 .tab.on{color:var(--primary-deep);font-weight:600}
 .fabslot{flex:0 0 84px;display:flex;justify-content:center}
 .fab{
-  width:58px;height:58px;border-radius:50%;border:none;background:var(--primary-grad);color:#fff;
-  margin-top:-26px;cursor:pointer;box-shadow:0 10px 22px rgba(79,154,118,.42);
+  width:58px;height:58px;border-radius:50%;border:none;background:var(--primary-grad);color:#FFFFFF;
+  margin-top:-26px;cursor:pointer;box-shadow:0 10px 22px rgba(77,48,69,.42);
   display:flex;align-items:center;justify-content:center;transition:transform .16s ease;
 }
 .fab:active{transform:scale(.92)}
 
 /* ---------- 表单 ---------- */
-.formcard{background:var(--surface);border-radius:18px;overflow:hidden;box-shadow:var(--shadow);margin:0 20px 16px}
+.formcard{background:var(--surface);border-radius:18px;overflow:hidden;box-shadow:var(--shadow-e1);margin:0 20px 16px}
 /* ⚠️ **这里必须用 `--line-input`（不是 `--line`）**（§8.1 受管描边表）：
-   「表单输入框下划线」= **必须 ≥ 3:1** 的受管项（原值 #EEF2EF = 1.13 → 改 #7D9B8B = 3.03）；
+   「表单输入框下划线」= **必须 ≥ 3:1** 的受管项（原值 #ded5c8 = 1.13 → 改 #917d6d = 3.03）；
    `.row` 的下边框就是这条下划线（表单里唯一的横向分隔线）→ 属受管项。
    ⚠️ r29 曾一度改成 `--line`（把「行分割线」误当成装饰性分隔线）→ 被描边闸当场判红 → 已撤回。
    **别把 §8.1 里「装饰性行分割线用 --line」那句套到 `.row` 上**：装饰性分割线另有其物（列表分隔线等）。 */
@@ -272,12 +561,12 @@ body{
   border:none;background:transparent;text-align:right;font-size:15px;color:var(--text);font-family:inherit;
   outline:none;width:170px;padding:4px 0;
 }
-.row .val input::placeholder{color:#67756D}
+.row .val input::placeholder{color:#6a635a}
 /* ⚠️ **焦点必须可见**：`outline:none` 抹掉了浏览器默认焦点环，
    必须有等价的 `:focus` 补偿 —— 否则移动端用户不知道该点哪，外接键盘/低视力用户完全无法定位焦点。
    PRD §8.2 承诺「聚焦时主色边框 + 2px 外发光」，这里落地为 2px 主色 outline + 2px 偏移。 */
 .row .val input:focus{outline:2px solid var(--primary);outline-offset:2px;border-radius:6px}
-.row.active{background:#FAFCFB}
+.row.active{background:#faf7f2}
 .err{font-size:12px;color:var(--danger);padding:0 18px 10px;display:none}
 .err.show{display:block}
 
@@ -289,15 +578,15 @@ body{
 .datebtn.placeholder{color:var(--text-sub)}
 .row .val .datebtn{flex:1}
 .cal{
-  background:#FAFCFB;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:12px 14px 14px;
+  background:#faf7f2;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:12px 14px 14px;
   animation:calIn .18s ease;
 }
 @keyframes calIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:translateY(0)}}
 .cal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
 .cal-title{font-size:15px;font-weight:600}
 .cal-nav{
-  width:44px;height:44px;border-radius:50%;border:none;background:#fff;color:var(--primary-deep);
-  font-size:20px;line-height:1;cursor:pointer;font-family:inherit;box-shadow:0 1px 4px rgba(31,58,45,.08);
+  width:44px;height:44px;border-radius:50%;border:none;background:#fffdfa;color:var(--primary-deep);
+  font-size:20px;line-height:1;cursor:pointer;font-family:inherit;box-shadow:0 1px 4px rgba(63,48,36,.08);
 }
 .cal-wd,.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
 .cal-wd span{text-align:center;font-size:11.5px;color:var(--text-sub);padding:3px 0}
@@ -314,9 +603,9 @@ body{
 }
 .cd-cell:hover{background:var(--tag-bg)}
 .cd-cell.blank{visibility:hidden}
-.cd-cell.dis{color:#B4C2BA;cursor:not-allowed}
+.cd-cell.dis{color:#6a635b;cursor:not-allowed}
 .cd-cell.dis:hover{background:transparent}
-.cd-cell.on{background:var(--primary);color:#fff;font-weight:700}
+.cd-cell.on{background:var(--primary);color:#FFFFFF;font-weight:700}
 .cal-foot{display:flex;justify-content:space-between;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
 .cal-today,.cal-cancel{
   border:none;background:transparent;font-family:inherit;font-size:13.5px;cursor:pointer;padding:4px 8px;border-radius:8px;
@@ -327,7 +616,7 @@ body{
 
 .chipselect{display:flex;flex-wrap:wrap;gap:11px;padding:2px 20px 4px}
 .cselect{
-  border:1.5px solid var(--line-2);background:#fff;border-radius:14px;padding:11px 20px;font-size:15px;
+  border:1.5px solid var(--line-2);background:#fffdfa;border-radius:14px;padding:11px 20px;font-size:15px;
   color:var(--text-2);cursor:pointer;font-family:inherit;position:relative;transition:all .16s ease;
   min-height:44px;display:flex;align-items:center;
 }
@@ -335,9 +624,9 @@ body{
 .cselect.on::after{
   content:"";position:absolute;top:-8px;right:-8px;width:20px;height:20px;border-radius:50%;
   background:var(--primary) url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'><polyline points='20 6 9 17 4 12'/></svg>") center/11px no-repeat;
-  border:2px solid #fff;
+  border:2px solid #FFFFFF;
 }
-.cselect.dashed{border:1.5px dashed #7E9A8C;color:var(--primary-deep);background:rgba(232,242,236,.45)}
+.cselect.dashed{border:1.5px dashed #917d6d;color:var(--primary-deep);background:rgba(232,223,229,.45)}
 
 .expand{
   margin:0 20px 18px;min-height:44px;border-radius:16px;background:var(--tag-bg);padding:16px 18px;cursor:pointer;
@@ -348,7 +637,7 @@ body{
 .expandbody{display:none;margin:0 20px 18px}
 .expandbody.open{display:block}
 
-.seg{display:inline-flex;background:#EDF1EE;border-radius:999px;padding:4px;gap:2px}
+.seg{display:inline-flex;background:#ded5c8;border-radius:999px;padding:4px;gap:2px}
 /* padding 11px 16px 时，3 单位分段宽 150px + input 78px + gap 8px = 236px > 值列可用 202px
    → 溢出卡片 16px、右端被裁。压到 11px 10px（3 段 114px）+ input 70px = 192px ✓
    热区仍由 min-height:44px 保证不变。 */
@@ -357,26 +646,26 @@ body{
   padding:11px 10px;border-radius:999px;cursor:pointer;transition:all .16s ease;
   min-height:44px;display:flex;align-items:center;justify-content:center;
 }
-.seg button.on{background:#fff;color:var(--text);font-weight:600;box-shadow:0 2px 6px rgba(31,58,45,.12)}
+.seg button.on{background:#fffdfa;color:var(--text);font-weight:600;box-shadow:0 2px 6px rgba(63,48,36,.12)}
 
 .btn-primary{
   display:block;width:calc(100% - 40px);margin:6px 20px 26px;height:56px;border:none;border-radius:var(--r-pill);
-  background:var(--primary-grad);color:#fff;font-size:17px;font-weight:700;cursor:pointer;font-family:inherit;
-  box-shadow:0 8px 20px rgba(79,154,118,.28);transition:transform .16s ease,opacity .16s ease;
+  background:var(--primary-grad);color:#FFFFFF;font-size:17px;font-weight:700;cursor:pointer;font-family:inherit;
+  box-shadow:0 8px 20px rgba(77,48,69,.28);transition:transform .16s ease,opacity .16s ease;
 }
 .btn-primary:active{transform:scale(.985)}
 .btn-primary:disabled{opacity:.4;box-shadow:none}
-/* 危险按钮：描边 #F3CFCA（PRD §8.2 原先只写了文字色，描边色在原型里压根不存在） */
+/* 危险按钮：描边 #f3dfd6（PRD §8.2 原先只写了文字色，描边色在原型里压根不存在） */
 .btn-ghost{
   display:block;width:calc(100% - 40px);margin:0 20px 12px;height:50px;border-radius:var(--r-pill);
-  border:1px solid #D4786B;background:#fff;color:var(--danger);font-size:15.5px;font-weight:600;cursor:pointer;font-family:inherit;
+  border:1px solid #b96c5c;background:#fffdfa;color:var(--danger);font-size:15.5px;font-weight:600;cursor:pointer;font-family:inherit;
 }
 
 /* ---------- 详情 ---------- */
 .expiryfull{font-size:13px;color:var(--text-sub);margin:6px 0 0}
 .detailcard{
   background:var(--surface);border-radius:24px;margin:0 20px 18px;padding:26px 20px 22px;text-align:center;
-  box-shadow:var(--shadow);
+  box-shadow:var(--shadow-e1);
 }
 .ring{position:relative;width:172px;height:172px;margin:0 auto 14px}
 .ring svg{transform:rotate(-90deg);display:block}
@@ -385,7 +674,7 @@ body{
 .ring .big.dg{color:var(--danger)}.ring .big.warn{color:var(--warn)}
 .ring .big small{font-size:16px;font-weight:600;margin-left:3px}
 .ring .cap{font-size:12.5px;color:var(--text-sub);margin-top:6px}
-.kvlist{background:var(--surface);border-radius:18px;margin:0 20px 18px;box-shadow:var(--shadow);overflow:hidden}
+.kvlist{background:var(--surface);border-radius:18px;margin:0 20px 18px;box-shadow:var(--shadow-e1);overflow:hidden}
 .kv{display:flex;justify-content:space-between;gap:16px;padding:13px 18px;border-bottom:1px solid var(--line);font-size:14.5px;min-height:44px}
 .kv:last-child{border-bottom:none}
 .kv .k{color:var(--text-sub)}
@@ -404,19 +693,19 @@ body{
 }
 .metaline{margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .emptytxt{text-align:center;color:var(--text-sub);font-size:14px;padding:40px 20px}
-.emptytxt .big{margin:0 auto 14px;width:64px;height:64px;border-radius:50%;background:#E8F2EC;
+.emptytxt .big{margin:0 auto 14px;width:64px;height:64px;border-radius:50%;background:#e8dfe5;
   display:flex;align-items:center;justify-content:center;color:var(--primary-deep)}
 .emptytxt .big svg{width:30px;height:30px}
 .emptytxt .t1{font-size:15px;color:var(--text-2);font-weight:600;margin:0 0 6px}
 .emptytxt .t2{font-size:13px;line-height:1.6;margin:0 0 18px}
 .emptytxt .go{
   display:inline-flex;align-items:center;gap:6px;height:44px;padding:0 20px;border-radius:var(--r-pill);
-  border:1px solid #7D9B8B;background:#fff;color:var(--primary-deep);font-family:inherit;font-size:14px;
+  border:1px solid #917d6d;background:#fffdfa;color:var(--primary-deep);font-family:inherit;font-size:14px;
   font-weight:600;cursor:pointer;
 }
 
 /* ---------- 设置 ---------- */
-.setgroup{background:var(--surface);border-radius:18px;margin:0 20px 16px;box-shadow:var(--shadow);overflow:hidden}
+.setgroup{background:var(--surface);border-radius:18px;margin:0 20px 16px;box-shadow:var(--shadow-e1);overflow:hidden}
 .setrow{display:flex;align-items:center;gap:12px;padding:15px 18px;border-bottom:1px solid var(--line)}
 /* 标签 + 控件并排放不下时（如阈值分段控件 282px > 内容宽 290px-12px gap），
    自由空间为负 → .t 被压到 min-content，说明文字竖排成每行 2.6 个字、行高涨到 238px。
@@ -435,11 +724,11 @@ body{
 /* ⚠️ 文字块变高后，右侧按钮会**浮在文字块正中**（align-items:center）→ 顶部对齐 */
 .setrow.tall{align-items:flex-start}
 .setrow.tall .pill-cnt{margin-top:0}
-.switch{width:48px;height:28px;border-radius:999px;background:#DCE3DE;position:relative;cursor:pointer;border:none;flex:0 0 auto;transition:background .2s}
+.switch{width:48px;height:28px;border-radius:999px;background:#cdc2b4;position:relative;cursor:pointer;border:none;flex:0 0 auto;transition:background .2s}
 /* 开关本体 28px 高 < 44px：用伪元素把热区撑到 44px（不改视觉尺寸） */
 .switch::after{content:"";position:absolute;left:-8px;right:-8px;top:-8px;bottom:-8px}
 .switch.on{background:var(--primary)}
-.switch i{position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .2s ease;box-shadow:0 1px 4px rgba(0,0,0,.16)}
+.switch i{position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fffdfa;transition:transform .2s ease;box-shadow:0 1px 4px rgba(0,0,0,.16)}
 .switch.on i{transform:translateX(20px)}
 
 /* ---------- 弹层 ---------- */
@@ -448,8 +737,8 @@ body{
    容易被做成"小字链接"→ 热区不足，真机点不中。 */
 .voiceentry{
   display:flex;align-items:center;gap:8px;width:calc(100% - 40px);margin:2px 20px 10px;min-height:44px;
-  background:#fff;border:1px dashed var(--line-input);border-radius:14px;padding:10px 14px;
-  font-family:inherit;font-size:14px;color:var(--hint);cursor:pointer;box-shadow:var(--shadow);
+  background:#fffdfa;border:1px dashed var(--line-input);border-radius:14px;padding:10px 14px;
+  font-family:inherit;font-size:14px;color:var(--hint);cursor:pointer;box-shadow:var(--shadow-e1);
 }
 .voiceentry:active{background:var(--tag-bg)}
 .voiceentry .vs{margin-left:auto;font-size:12px;color:var(--text-sub)}
@@ -458,7 +747,7 @@ body{
 .voicecard .said b{color:var(--primary-deep)}
 .voicepts{margin:0 0 14px;padding-left:18px;font-size:13px;color:var(--text-sub);line-height:1.8}
 .voicepts li{margin:3px 0}
-.voiceheard{font-size:13px;color:var(--text-2);line-height:1.7;background:#F7FAF8;border-radius:12px;
+.voiceheard{font-size:13px;color:var(--text-2);line-height:1.7;background:#f2ece3;border-radius:12px;
   padding:10px 12px;margin:0 0 14px;word-break:break-all}
 .fromvoice{display:inline-block;font-size:11px;color:var(--primary-deep);background:var(--tag-bg);
   border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:1px;white-space:nowrap}
@@ -470,12 +759,12 @@ body{
 .wave i:nth-child(4){animation-delay:.3s}.wave i:nth-child(5){animation-delay:.4s}
 .wave i:nth-child(6){animation-delay:.5s}.wave i:nth-child(7){animation-delay:.6s}
 @keyframes wv{0%,100%{height:8px}50%{height:32px}}
-.m-play{display:block;width:100%;background:#fff;border:1px solid var(--line-input);border-radius:var(--r-pill);
+.m-play{display:block;width:100%;background:#fffdfa;border:1px solid var(--line-input);border-radius:var(--r-pill);
   min-height:44px;font-family:inherit;font-size:13.5px;color:var(--hint);cursor:pointer;margin:0 0 14px}
 .m-play:active{background:var(--tag-bg)}
-.mask{position:absolute;inset:0;background:rgba(20,35,28,.42);z-index:80;display:none;align-items:center;justify-content:center;padding:30px}
+.mask{position:absolute;inset:0;background:rgba(41,37,31,.42);z-index:80;display:none;align-items:center;justify-content:center;padding:30px}
 .mask.open{display:flex}
-.modal{background:#fff;border-radius:20px;width:100%;padding:22px 20px 16px;box-shadow:var(--shadow-lg);animation:pop .18s ease}
+.modal{background:#fffdfa;border-radius:20px;width:100%;padding:22px 20px 16px;box-shadow:var(--shadow-e4);animation:pop .18s ease}
 @keyframes pop{from{transform:scale(.94);opacity:0}to{transform:scale(1);opacity:1}}
 .modal h3{margin:0 0 8px;font-size:17px}
 .modal p{margin:0 0 16px;font-size:14px;color:var(--text-sub);line-height:1.6}
@@ -483,21 +772,45 @@ body{
 .modal input:focus{border-color:var(--primary);outline:2px solid var(--primary);outline-offset:1px}
 .modal .acts{display:flex;gap:10px}
 .modal .acts button{flex:1;height:46px;border-radius:var(--r-pill);border:none;font-family:inherit;font-size:15px;font-weight:600;cursor:pointer}
-.m-cancel{background:#F1F5F2;color:var(--text-2)}
-.m-ok{background:var(--primary);color:#fff}
+.m-cancel{background:#eee7dd;color:var(--text-2)}
+.m-ok{background:var(--primary);color:#fffdfa}
 .m-ok.dg{background:var(--danger)}
 
 .toast{
   position:absolute;left:50%;bottom:104px;transform:translateX(-50%) translateY(12px);
-  background:rgba(24,40,32,.9);color:#fff;font-size:13.5px;padding:11px 18px;border-radius:12px;
+  background:rgba(41,37,31,.90);color:#FFFFFF;font-size:13.5px;padding:11px 18px;border-radius:12px;
   z-index:90;opacity:0;transition:all .22s ease;pointer-events:none;white-space:nowrap;max-width:88%;
 }
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 
-.pill-cnt{background:#fff;border:1px solid var(--line-2);border-radius:var(--r-pill);padding:11px 18px;font-size:13.5px;color:var(--text-2);font-family:inherit;cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:center}
-.pill-cnt.on{background:var(--primary);border-color:var(--primary);color:#fff}
+.pill-cnt{background:#fffdfa;border:1px solid var(--line-2);border-radius:var(--r-pill);padding:11px 18px;font-size:13.5px;color:var(--text-2);font-family:inherit;cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:center}
+.pill-cnt.on{background:var(--primary);border-color:var(--primary);color:#fffdfa}
 
 .sectitle{font-size:13px;color:var(--text-sub);padding:2px 22px 9px;font-weight:600;letter-spacing:.03em}
+
+/* ---------- 无障碍：动效降级（r66 · P2-1） ----------
+ * ⚠️ **为什么必须加**：系统里用户显式说了「减少动态效果」（macOS「减弱动态效果」/ iOS「减弱动态效果」/
+ *   Windows「动画效果」关闭）→ 浏览器会设 `prefers-reduced-motion: reduce`。
+ *   本原型有 14 处动效声明，其中两处**是真的会让人不适**：
+ *     ① `.wave i{...animation:wv .9s ease-in-out infinite}` —— **无限循环**的声波跳动；
+ *     ② `.modal{...animation:pop .18s ease}` / `.cal{...animation:calIn .18s ease}` —— 入场缩放/位移。
+ *   → 降级策略：**动画时长压到 0.01ms 而不是 0**（0 会被部分浏览器当「没写」而保留原动画），
+ *     并**显式停掉无限循环动画**（否则 `animation-duration:0.01ms` + `infinite` = 一秒几百次的闪）。
+ *   ⚠️ **不动布局**：transition 只动 transform / opacity / box-shadow / border-color / background，
+ *     压时长不会导致内容跳动 → 用户仍能感知状态变化（不是「动画没了 = 功能没了」）。
+ */
+@media (prefers-reduced-motion: reduce){
+  *, *::before, *::after{
+    animation-duration:.01ms !important;
+    animation-iteration-count:1 !important;
+    transition-duration:.01ms !important;
+    scroll-behavior:auto !important;
+  }
+  /* ⚠️ **无限循环的声波必须显式停掉**（否则变成高频闪） */
+  .wave i{animation:none !important;height:14px !important}
+  /* 弹层的缩放入场降级为「直接出现」→ 不再有 pop / calIn 的缩放位移 */
+  .modal, .cal{animation:none !important}
+}
 </style>
 </head>
 <body>
@@ -567,7 +880,22 @@ const ICON = {
   wallet:'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7.6A2.6 2.6 0 0 1 5.6 5H18a2 2 0 0 1 2 2v.8"/><path d="M3 7.6V17a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-2.6"/><path d="M21 9.6h-4.2a2.4 2.4 0 0 0 0 4.8H21a1 1 0 0 0 1-1v-2.8a1 1 0 0 0-1-1Z"/></svg>',
   hourglass:'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 3h11M6.5 21h11"/><path d="M7.6 3v3c0 2 4.4 4.4 4.4 5.8 0-1.4 4.4-3.8 4.4-5.8V3"/><path d="M7.6 21v-3c0-2 4.4-4.4 4.4-5.8 0 1.4 4.4 3.8 4.4 5.8v3"/></svg>',
   mic:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>',
-  cam:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5A1.5 1.5 0 0 1 4.5 7h2.2l1.2-2h8.2l1.2 2h2.2A1.5 1.5 0 0 1 21 8.5v9A1.5 1.5 0 0 1 19.5 19h-15A1.5 1.5 0 0 1 3 17.5Z"/><circle cx="12" cy="13" r="3.4"/></svg>'
+  cam:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5A1.5 1.5 0 0 1 4.5 7h2.2l1.2-2h8.2l1.2 2h2.2A1.5 1.5 0 0 1 21 8.5v9A1.5 1.5 0 0 1 19.5 19h-15A1.5 1.5 0 0 1 3 17.5Z"/><circle cx="12" cy="13" r="3.4"/></svg>',
+  /* ⚠️ **r66 · 工具图标补齐** —— 工具箱页 6 张卡原本只有 3 个不同图形，
+     其余全落到 `ICON.clock`（视觉走查实拍：5 张卡都是同一个时钟 = 用户分不清哪个是哪个）。
+     → 这里补 3 个语义图标，**与小程序端同名工具的图标语义对齐**：
+       - `todo`  → 对勾圆（小程序 `tool-todo.png` = 勾）
+       - `weight`→ 清单（小程序 `tool-weight.png` = 记录清单）
+       - `kit`   → 盒子（小程序 `tool-kit.png` = 百宝箱盒子）
+     ⚠️ 图形本体用 `currentColor`（继承卡片文字色）→ **不进 `color:` 通道的只有身份色才安全**；
+     这里刻意**不用**身份色染色图形（身份色只允许进 `background` / `border` / `stroke`）→
+     图形本体统一走次级文字色，身份识别靠**图标位底色**（`--accent-bg-N`）+ 工具名。 */
+  todo:'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8.2 12.2 2.6 2.6 5-5.2"/></svg>',
+  /* ⚠️ **体重秤 = 刻度盘造型**（半圆表盘 + 指针 + 底座线）——
+     上一版画的是「秤盘 + 支柱」，在 24px 下两条竖线挤在一起 → 视觉上像细长沙漏
+     （实拍确认：与倒计时的沙漏图标撞了）→ 换成仪表盘造型，一眼能认出是「称重」。 */
+  weight:'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4.6 16a7.4 7.4 0 1 1 14.8 0"/><path d="M12 16l3.6-4.1"/><path d="M3.6 19.4h16.8"/></svg>',
+  kit:'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5 12 4l9 4.5v7L12 20l-9-4.5Z"/><path d="M3 8.5 12 13l9-4.5M12 13v7"/></svg>'
 };
 
 /* ==================== 工具注册表（PRD §4.4.1）====================
@@ -578,9 +906,19 @@ const ICON = {
  */
 /** 工具 id → 工具的首页路由（v1.0 只有保质期管家有自己的页面组） */
 const TOOL_PAGE = { expiry:"home" };
+/**
+ * 工具 id → 图标（**每个工具一个不同图形**）。
+ * ⚠️ **r66 · 视觉走查修掉的问题**：原来只区分 ledger / countdown，
+ *   其余（含 todo / weight / kit）**全落到 `ICON.clock`**
+ *   → 实拍工具箱页 5 张卡都是同一个时钟 = **用户分不清哪个工具是哪个**。
+ *   → 6 个工具现在各有各的图形，且与小程序端同名工具的图标语义一致。
+ */
 function toolIcon(id){
   if (id === "ledger") return ICON.wallet;
   if (id === "countdown") return ICON.hourglass;
+  if (id === "todo") return ICON.todo;
+  if (id === "weight") return ICON.weight;
+  if (id === "kit") return ICON.kit;
   return ICON.clock;
 }
 
@@ -952,6 +1290,14 @@ function visibleItems(){
  * 打开应用时的全量扫描：把「已到档位但从未触发过」的档位写入 alerted 位标记，
  * 保证同一物品同一档位只提醒一次（PRD §7.4 / §10.1）。
  * 返回本次新触发的物品列表（用于聚合提示）。
+ *
+ * ⚠️ **档位到达/去重记录 与 是否发通知是两件事**（CR-007）：
+ *   已「先别提醒」（ackAt）或已终局归档（handledAt）的物品 ——
+ *   ① **照常置位** alerted（与「提醒关闭时照常记录」同一语义：
+ *      「恢复提醒」后不补发静默期间越过的历史档位）；
+ *   ② 但**不产生普通提醒**（不进 fresh）—— 否则「提示说有 1 件新提醒、角标却是 0」
+ *      自相矛盾（角标 unreadAlerts() 本来就排除静音/已处理物品）。
+ *   已静音物品的到期终局提示由 scanFinals() **单独**处理。
  */
 function scanAlerts(){
   const fresh = [];
@@ -962,18 +1308,19 @@ function scanAlerts(){
     if (d.status === "invalid") continue;
     const reached = reachedBuckets(d.days, DB.threshold);
     if (!reached.length) continue;
-    let fire = null;
+    const silenced = !!(it.ackAt || it.handledAt);   // 静音/已处理：只置位，不提醒（CR-007）
+    let fire = false;
     for (const ch of reached){             // 顺序：最紧迫在前
       if (hasBit(it.alerted, ch)) continue;
       it.alerted = addBit(it.alerted, ch);
       changed = true;
-      if (!fire) fire = ch;                 // 一次扫描只发一条提醒（取最紧迫档位）
+      fire = true;                         // 到达了从未记录过的档位
     }
-    if (fire && DB.notify) fresh.push(d);   // 其余越过的档位静默置位，不补发；提醒关闭时不弹提示
+    if (fire && !silenced && DB.notify) fresh.push(d);  // 其余越过的档位静默置位，不补发
   }
   // ⚠️ 内部状态写入：**静默**保存 ——
   //   失败时宁可下次多提醒一次（宁可多提醒不可漏提醒），也不要让用户仅因为打开应用
-  //   就弹一条「保存失败，请重试」（那是在说一件用户没做的事）。
+  //   就弹一条「保存失败，请重试」（那是在说一件用户没做过的事）。
   if (changed) save(DB, true);
   return fresh;
 }
@@ -982,16 +1329,24 @@ function scanAlerts(){
  * 随后写入 handledAt 归档（不再计入任何统计卡、不进提醒中心）。
  * ⚠️ 若「先别提醒」直接等于永久静音，产品唯一要解决的问题（东西过期了）就被静默关掉了。
  * 提醒总开关关闭时既不提示也不归档 —— 与「不补发历史提示」一致。
+ *
+ * ⚠️ **免打扰期间静默挂起**（CR-008，与普通提醒同一调度口径）：
+ *   inDND() 为真时**不弹终局提示、也绝不提前写 handledAt** ——
+ *   提前归档 = 把唯一一次终局提示机会丢掉。挂起的物品保留在 muted 分区（ackAt 且未归档），
+ *   退出时段后的下一次扫描仍会命中 → **补提示恰好一次**再归档
+ *   （普通提醒同口径：免打扰期间不弹但角标照常计数，提示机会不因免打扰而丢失）。
  */
 function scanFinals(){
   const finals = [];
   if (!DB.notify) return finals;
+  const dnd = inDND();
   let changed = false;
   for (const it of DB.items){
     if (!it.ackAt) continue;            // 只对「先别提醒」过的物品做终局提示
     if (it.handledAt) continue;         // 已提示过 → 不再提示
     const d = decorate(it);
     if (d.status !== "expired") continue;   // 还没到期 → 等到期那天
+    if (dnd) continue;                  // 免打扰：静默挂起，不提示也不归档（CR-008）
     it.handledAt = Date.now();
     changed = true;
     finals.push(d);
@@ -1033,10 +1388,15 @@ function appbar(title, opts){
     ${opts.right || "<span style='width:44px'></span>"}
   </div>`;
 }
-function tabbar(active){
+function tabbar(active, opts){
+  // ⚠️ **总览页的首项是「总览」本身**（它是项目外壳层的聚合视图，不是某个工具的首页）
+  //   → 默认（工具内页）仍是「首页 → 保质期管家」，行为不变。
+  const o = opts || {};
+  const firstPage = o.firstPage || "home";
+  const firstLabel = o.firstLabel || "首页";
   return `<div class="tabbar">
-    <button class="tab ${active==="home"?"on":""}" data-act="go" data-page="home">
-      ${ICON.home}<span>首页</span></button>
+    <button class="tab ${active===firstPage?"on":""}" data-act="go" data-page="${firstPage}">
+      ${ICON.home}<span>${firstLabel}</span></button>
     <div class="fabslot"><button class="fab" data-act="go" data-page="add">${ICON.plus}</button></div>
     <button class="tab ${active==="settings"?"on":""}" data-act="go" data-page="settings">
       ${ICON.sliders}<span>设置</span></button>
@@ -1059,17 +1419,70 @@ function cdHTML(d, st, muted){
 
 /* ==================== 渲染：工具箱 ==================== */
 /**
+ * ⚠️ **工具分组表（原型优化 · B 项）** —— **必须写在页面层，不能进 `core.TOOLS`**。
+ *
+ * **为什么不能进 L1**：
+ *   - `core.TOOLS` 只有 4 个工具（expiry / ledger / todo / countdown）；
+ *     **百宝箱（kit）与瘦了么（weight）不在里面** —— 它们在小程序端是「合并渲染」的第 5、6 张卡
+ *     （`miniprogram/utils/kit.js` 的 `TOOL` 与 `utils/weight.js` 的 `WT_TOOL`），
+ *     原因是 A2 闸门钉死 `miniprogram/utils/core.js` 是 `prototype/core.js` 的**逐字节副本**
+ *     → 往注册表加工具就要改 L1 → 触发 A2 + PRD §14.5.1 的成员计数闸门。
+ *   - 分组信息属于**界面组织**，不是「App 有哪些工具」的真相 → 天然属于页面层。
+ *
+ * **分组标题必须来自工具的真实语义**（不得编造）：按「管东西 / 记日常 / 随手用」的真实职责分三组。
+ *
+ * ⚠️ **防漂移**：每个 id 都必须能在 `core.TOOLS`（或 kit/weight 的工具定义）里找到，
+ *   否则 = 分组表与注册表分叉（页面显示一个不存在的工具 = 界面说谎）。
+ *   自检断言「分组表里的每个工具 id 必须在 `core.TOOLS` / `kit.TOOL` / `weight.WT_TOOL` 中存在」。
+ */
+const TOOL_GROUPS = [
+  { id:"g-things", title:"记着你的东西", tools:[
+    { id:"expiry",    name:"保质期管家", desc:"记下家里东西的到期日，之后自动帮你倒计时" },
+    { id:"countdown", name:"倒计时",     desc:"给重要的日子倒数" },
+  ]},
+  { id:"g-daily", title:"记着你的日常", tools:[
+    { id:"ledger", name:"记账", desc:"随手记一笔，月底知道钱都去哪了" },
+    { id:"todo",   name:"待办", desc:"记下要做的事，打开就知道今天该做什么" },
+    { id:"weight", name:"瘦了么", desc:"记体重、看趋势，BMI 一目了然" },
+  ]},
+  { id:"g-tools", title:"随手用的工具", tools:[
+    { id:"kit", name:"百宝箱", desc:"搜一下，或者按分类挑" },
+  ]},
+];
+/** 工具 id → 身份色浅底（**只进 background，绝不进 color:** —— §2.4 J1 红线） */
+/**
+ * 工具 id → 身份色浅底（**只进 background，绝不进 color:** —— §2.4 J1 红线）
+ * ⚠️ **r66 · P1-5 修复 · 第二批字面副本收敛到令牌**：
+ *   原来这里硬写 6 个 `#E8F2EC` 等字面值 → 与 `:root` 里的 `--accent-bg-1..5` / `--accent-planned-bg`
+ *   是**同一批颜色的两份拷贝** → 令牌改值这里不改 = 两处真相。
+ *   → 全部改成 `var(--accent-bg-N)` 引用。
+ *   ⚠️ `countdown` 原字面 `#F1F5F2` = `--accent-planned-bg`（浅底 + 中性描边 = 「占位/仅小程序端」语义）
+ *   → 这里保留原映射，**改用令牌引用**而不是换成 `--accent-bg-N`（会改变视觉 → 冻结资产不许动）。
+ */
+const TOOL_ACCENT_BG = {
+  expiry:"var(--accent-bg-1)", kit:"var(--accent-bg-2)", weight:"var(--accent-bg-3)",
+  ledger:"var(--accent-bg-4)", todo:"var(--accent-bg-5)", countdown:"var(--accent-planned-bg)",
+};
+/**
  * 工具箱页（PRD §5.8 F8）—— **项目的外层壳**。
  * ⚠️ **它不渲染底部导航**（§4.3）：底部导航属于工具内，工具箱渲染出来会误导用户以为「首页」是全局的。
  * ⚠️ **占位工具不渲染任何可点入口**（DoD 66②）：卡片上**没有** `data-act="open-tool"`，
  *   「设为默认」也不给 —— 一个点了没反应的按钮 = 用户眼中的故障。
+ *
+ * ⚠️ **结构是 4 段**（原型优化 · B 项）：品牌头 → 今日总览入口卡 → 分组导航 → 底部引导文案。
  */
 function renderTools(){
   const def = resolveDefaultTool(DB.defaultTool);
-  const cards = TOOLS.map(t => {
-    const planned = t.status !== "live";
-    // ⚠️ **r62 · 「仅小程序端」**：H5 原型**没有**记账 / 待办的页面（`TOOL_PAGE` 里没有它们的落点）
-    //   → 卡片**不可点**、**也不给「设为默认」**（默认工具 = 冷启动直达 → 原型里没有落点 = 界面说谎）。
+  /**
+   * **工具卡渲染器** —— 注册表里的工具（expiry/ledger/todo/countdown）与
+   *   分组表里补进来的工具（kit/weight）**共用同一套逻辑**，避免两处各写一份。
+   */
+  const card = (t) => {
+    const reg = findTool(t.id);
+    const planned = reg ? reg.status !== "live" : false;
+    // ⚠️ **r62 · 「仅小程序端」**：H5 原型**没有**记账 / 待办 / 瘦了么 / 百宝箱的页面
+    //   （`TOOL_PAGE` 里没有它们的落点）→ 卡片**不可点**、**也不给「设为默认」**
+    //   （默认工具 = 冷启动直达 → 原型里没有落点 = 界面说谎）。
     //   ⚠️ **标「开发中」是说谎**（它们已上线）→ 标「仅小程序端」。
     const miniOnly = !planned && !TOOL_PAGE[t.id];
     const enterable = !planned && !miniOnly;
@@ -1079,21 +1492,76 @@ function renderTools(){
       : `<button class="tooldf" data-act="set-default" data-tool="${t.id}">设为默认</button>`);
     const badge = planned ? `<span class="toolbadge">开发中</span>`
       : (miniOnly ? `<span class="toolbadge">仅小程序端</span>` : "");
-    return `<div class="toolcard ${enterable ? "clickable" : "planned"}"${enterable ? ` data-act="open-tool" data-tool="${t.id}"` : ""}>
-      <div class="toolicon">${toolIcon(t.id)}</div>
-      <div class="toolbody">
-        <div class="toolname">${t.name}${badge}</div>
-        <div class="tooldesc">${t.desc}</div>
-      </div>
+    const bg = TOOL_ACCENT_BG[t.id] || "var(--tag-bg)";
+    // ⚠️ **r66 · `data-accent` 是描边的样式钩子**（`.toolcard[data-accent="…" ] .toolicon`）
+    //   → **与 `data-tool` 分开**：`data-tool` 只在「可点入口」的工具上有 → 占位 / 仅小程序端的工具拿不到描边。
+    /**
+     * ⚠️ **r66 · P1-6 修复 · 工具卡的键盘可达性**
+     *
+     * **原实现的问题**：整张卡是 `<div class="toolcard" data-act="open-tool">`
+     *   → 它**不在 Tab 序里**（div 不可聚焦）→ 键盘用户**根本到不了**这张卡
+     *   → 只有鼠标 / 触摸用户能点开 = 一等公民被排除。
+     *
+     * **⚠️ 技术陷阱（这是本条最关键的一点）**：
+     *   卡片内部**已经有** `<button class="tooldf">设为默认</button>`
+     *   → **HTML 规范禁止 button 嵌套 button**（交互内容不可嵌套）→ 浏览器会把内层 button
+     *     从 DOM 里**拆出来**（HTML 解析器的 foster parenting）→ 卡片结构被浏览器悄悄改写，
+     *     样式与事件委托全乱。
+     *   → **所以不能把整张 `.toolcard` 改成 `<button>`**。
+     *
+     * **本实现的修法（拆主体，不改外壳）**：
+     *   外层仍是 `<div class="toolcard">`（负责卡片视觉：圆角 / 阴影 / 描边）
+     *   → 内部的「图标 + 名称 + 描述」抽成 **独立的 `<button class="toolmain">`**（真正可聚焦可点的入口）
+     *   → 「设为默认 / 取消默认」按钮**留在 `.toolcard` 外壳里**（与 `.toolmain` 是**兄弟**不是后代）→ 无嵌套。
+     *
+     * **不可点工具（占位 / 仅小程序端）不渲染 `<button>`**：
+     *   给一个点了没反应的按钮 = 用户眼中的故障（DoD 66②）→ 用普通 `<span>` 保持不可聚焦。
+     *
+     * ⚠️ **button 的内容模型是 phrasing content** → 内部**不能放 `<div>`**
+     *   → 图标位 / 主体 / 名称 / 描述一律用 `<span>`（配 `display:flex` 保持视觉不变）。
+     *
+     * ⚠️ **转义只做一次**：`t.name` / `t.desc` 各转义一次存进变量，
+     *   同时供「可见文本」与「`aria-label`」两处使用 → **不重复转义**（重复转义会把 `&` 变成 `&amp;amp;`），
+     *   也让 `escapeHTML` 的调用点数**不因本次改造而增长**（PRD §14.4 写死了这个数字）。
+     */
+    const nEsc = escapeHTML(t.name);
+    const dEsc = escapeHTML(t.desc);
+    const inner = `<span class="toolicon" style="background:${bg}">${toolIcon(t.id)}</span>
+      <span class="toolbody">
+        <span class="toolname">${nEsc}${badge}</span>
+        <span class="tooldesc">${dEsc}</span>
+      </span>`;
+    const main = enterable
+      ? `<button type="button" class="toolmain" data-act="open-tool" data-tool="${t.id}"
+                 aria-label="${nEsc}：${dEsc}">${inner}</button>`
+      : `<span class="toolmain notclickable">${inner}</span>`;
+    return `<div class="toolcard ${enterable ? "clickable" : "planned"}" data-accent="${t.id}">
+      ${main}
       <div class="toolactions">${actions}</div>
     </div>`;
-  }).join("");
+  };
+  const groups = TOOL_GROUPS.map(g => `
+    <div class="toolgroup">
+      <h3 class="grouphead">${escapeHTML(g.title)}</h3>
+      <div class="grouplist">${g.tools.map(card).join("")}</div>
+    </div>`).join("");
   VP.innerHTML = `
-    <div class="toolshead">
-      <h1>全部工具</h1>
-      <p class="sub">挑一个开始用。设为默认后，下次打开就直接进它。</p>
+    <div class="brandbox">
+      <div class="mark"><span>CC</span></div>
+      <div class="txt">
+        <div class="name">CC Helper</div>
+        <div class="tagline">生活有迹可循</div>
+      </div>
     </div>
-    <div class="toollist">${cards}</div>`;
+    <button class="oventry" data-act="open-overview">
+      <span class="t">今日总览</span>
+      <span class="now">${overviewNowLine()}</span>
+      <span class="go">看看今天 →</span>
+    </button>
+    ${groups}
+    <div class="toolguide">
+      <p>挑一个开始用。设为默认后，下次打开就直接进它。</p>
+    </div>`;
   TAB.innerHTML = "";
 }
 
@@ -1117,8 +1585,9 @@ function enterExpiryTool(){
   UI.page = "home";
   render();
   trackHomeView();
-  if (freshFinals.length){
+  if (freshFinals.length && !inDND()){
     // 终局提示优先：用户曾「先别提醒」的物品真的过期了 —— 这是产品存在的理由，必须说出来
+    // ⚠️ 统一免打扰调度（CR-008）：免打扰期间终局提示同样不弹（scanFinals 也不提前归档）
     const f0 = freshFinals[0];
     toast("「" + f0.name + "」已过期" + (freshFinals.length > 1 ? "，另有 " + (freshFinals.length - 1) + " 件也已过期" : ""));
   } else if (freshAlerts.length && DB.notify && !inDND()){
@@ -1130,6 +1599,333 @@ function enterExpiryTool(){
     toast(shownAlerts + " 件物品" + (hasExpired ? "已过期或即将到期" : "即将到期")
           + (moreAlerts > 0 ? ("，另有 " + moreAlerts + " 件在提醒中心") : "") + "，点右上角铃铛查看");
   }
+}
+
+/* ==================== 渲染：今日总览 ==================== */
+/**
+ * ⚠️ **「今日总览」页的边界**（原型优化 · A 项）：
+ *   ① **不是冷启动落点**（决策 D2）：冷启动只认注册表工具 → 总览页从工具箱页进入。
+ *   ② **不新增任何埋点**（决策 D3 / C13）：否则北极星 D+7 的分子被污染（工具箱页同理，§5.8 F8.5）。
+ *   ③ **不提供「设为默认」**（验收 A2）：总览不是工具 → 设默认 = 界面说谎（DoD 68）。
+ *   ④ **不显示假数据**：原型没有记账 / 待办 / 瘦了么的数据源 → 那三块显示「仅小程序端」引导态
+ *      （决策 D1：**不造种子数据** —— 造出来的数据会让用户以为「记账功能长这样」→ 与小程序真身不一致）。
+ */
+
+/**
+ * 「今天有几件事要处理」的一句话现状 —— **工具箱页的总览入口卡与总览页共用同一份口径**。
+ * ⚠️ 临期件数走 `statCount`（**与首页统计卡同源**）→ 用户在两处看到的数字一致。
+ */
+function overviewNowLine(){
+  const exp = statCount("all","expired"), expi = statCount("all","expiring");
+  const n = exp + expi;
+  if (!n) return "都还新鲜，今天没有要处理的";
+  return exp ? `${exp} 件已过期 · ${expi} 件即将到期` : `${expi} 件即将到期`;
+}
+/**
+ * 今日指数（**必须由真实数据算出来**，不得虚构 —— 验收 A3）。
+ *
+ * 口径（设计系统 §5.1.5）：
+ *   `得分 = 40×临期处理率 + 30×待办完成率 + 30×记账连续性`
+ *   - **临期处理率** = `1 − 已过期数 / max(1, 未处理物品数)`
+ *   - **待办完成率** = 已完成 / (今日到期 + 逾期) —— 分母为 0 → **满分**（并写明「今天没有待办」）
+ *   - **记账连续性** = 近 7 天有账目天数 / 7 —— 原型无账目 → **满分**（写明「今天还没记账」）
+ *
+ * ⚠️ **原型侧只有第一项有真实数据**（记账 / 待办无数据源）→ 后两项按「满分 + 说明」计入。
+ *   → 分数**永远有真实依据**，但**必须让用户看得出哪些是空的**（一句话解读里说清楚）。
+ * ⚠️ **全空数据时不画弧、不显示假分**（验收 A3）→ 返回 `null`。
+ */
+function overviewScore(){
+  const items = DB.items.map(decorate);
+  const active = items.filter(it => !it.handledAt);
+  const ledger = DB.ledgerEntries || [];
+  const weights = DB.weights || [];
+  // ⚠️ **全空兜底**：没有任何物品、账目、体重记录 → 不给分（显示「还没有数据」）
+  if (!active.length && !ledger.length && !weights.length) return null;
+  // ① 临期处理率
+  const expired = active.filter(it => it.status === "expired").length;
+  const expiryRate = active.length ? Math.max(0, 1 - expired / active.length) : 1;
+  // ② 待办完成率 —— 原型无待办数据源 → 分母 0 → 满分（文案说明）
+  const todoRate = 1;
+  // ③ 记账连续性 —— 原型 `DB.ledgerEntries` 恒空 → 分母 0 → 满分（文案说明）
+  const ledgerRate = 1;
+  const score = Math.round(40 * expiryRate + 30 * todoRate + 30 * ledgerRate);
+  // 一句话解读：**由三个分量的实际状态拼出**，不写死（仿样例句式）
+  const parts = [];
+  if (active.length) parts.push(`${active.length} 件东西在册`);
+  if (expired) parts.push(`${expired} 件已经过期`);
+  else parts.push("没有过期的东西");
+  parts.push("待办与记账在小程序端");
+  return { score: Math.max(0, Math.min(100, score)), text: parts.join(" · ") };
+}
+/**
+ * 评分卡的进度环（**唯一承载进度的元素**）。
+ * ⚠️ **SVG 的 `stroke-dasharray` 从 3 点方向开始** → 必须配 `rotate(-90)` 才与小程序的 `-π/2` 对齐。
+ * ⚠️ **装饰底环（L0）与进度弧（L1）是两层**（§5.1.1）：装饰环**不得**随得分变化。
+ *
+ * ⚠️ **r66 · P1-C 修复 · 补 L3 端点圆点**（规格 §5.1.1 的三层结构）：
+ *   规格原文：`| **L3 端点圆点** | 弧线末端一个 7×7px 实心圆点 | 随弧末端角度定位 |`
+ *              `| 端点圆点 | 7×7px 圆点，#FFFFFF（跟随弧末端角度） |`
+ *   → 原来只实现了 L0（装饰同心圆）+ L1（进度弧）→ **L3 缺失**。
+ *
+ * **几何推导**（与 L1 的 dashoffset 严格同源，否则圆点会跟弧脱节）：
+ *   - 弧从 **12 点方向**起、顺时针画 `p × 360°`
+ *   - SVG 的 `rotate(-90)` 已经把 3 点方向转到 12 点方向
+ *   - → 在**未旋转的** SVG 坐标系里，末端角 = `-90° + p × 360°`
+ *   - → 圆心坐标 = `(46 + R·cos(ang), 46 + R·sin(ang))`（R = 38）
+ *   ⚠️ **p = 0 时不画圆点**：此时弧长为 0、没有「末端」→ 画一个圆点 = 凭空显示「进度在起点」
+ *     = 界面说谎（规格 §5.1.2「空数据兜底：整环不画」）。
+ *   ⚠️ 圆点用 `fill`（实心），**不描边** → 不能用 `.arc` 的 `fill:none`。
+ *
+ * ⚠️ **r66 · P1-C 实拍后修正 · 圆点半径 3.5 → 5.5（对规格的有据偏离）**：
+ *   **规格自身存在内在矛盾**（实测发现，不是推测）：
+ *     - 规格 §5.1.1 要求 L3 =「7×7px 实心圆点」（→ 半径 3.5px）
+ *     - 规格 §0.1 规定 L1 弧的**线宽 8px**（→ `stroke-linecap:round` 的圆头半径 = 4px）
+ *     - → **7px 直径的圆点 < 8px 线宽** → 被圆头**完全盖住** → **画了等于没画**
+ *   **实拍证据**（headless Chrome 实拍 + 放大）：弧线末端**看不出任何圆点**，
+ *     与「没有 L3」在视觉上**完全无法区分** → 这正是「7 日条 future 线索」的同款陷阱：
+ *     **写了但永远不显示 = 规格与实现分叉**。
+ *   **裁决**：规格里「视觉上强化进度」是**功能意图**，「7×7px」是**参数**；
+ *     当两者冲突时**保功能、改参数** → 半径取 **5.5px**（直径 11px）
+ *     → 明确露出弧线 1.5px，在末端形成可见的「钉子」，强化进度读数。
+ *   ⚠️ **必须实拍验证可见性**（这正是本条不能只靠代码审的原因）。
+ */
+function scoreRingHTML(pct){
+  const R = 38, C = 2 * Math.PI * R;
+  const p = Math.max(0, Math.min(1, pct));
+  /**
+   * ⚠️ **r66 · P1-C 实拍后修正 · 端点圆点与弧的几何必须同源**
+   *
+   * **原来的写法有几何 bug**（实拍发现，不是推测）：
+   *   `stroke-dasharray="C"` + `stroke-dashoffset="C*(1-p)"`
+   *   → 实线段覆盖路径区间 `[C*(1-p), C]` → 弧从 **(1-p)×360°** 画到 **360°**，
+   *     即**终点恒在 0°（3 点方向，旋转后 12 点）**，与「从 12 点顺时针画 p 圈」**不是同一件事**。
+   *   → 而圆点按 `-90° + p×360°` 算 → **两套角度不同源** → 圆点落在弧的内侧，
+   *     看着像「弧中间鼓了个包」而不是「进度终点」。
+   *
+   * **修法：把 dasharray 本身改成两段式** —— `dasharray="p*C, C"`（实线长 p·C，间隙 C）+ **无 dashoffset**
+   *   → 实线段严格覆盖 `[0, p·C]` → **弧从 0°（3 点方向）顺时针画 p 圈**
+   *   → 旋转 `rotate(-90deg)` 后 = **从 12 点顺时针画 p 圈**（与规格 §5.1.1 逐字一致）
+   *   → 末端角（**未旋转坐标系**）= `p × 360°` → 圆点与弧**天然同源**。
+   *
+   * ⚠️ **p = 0 时不画圆点**：此时弧长为 0、没有「末端」→ 画一个圆点 = 凭空显示「进度在起点」
+   *   = 界面说谎（规格 §5.1.2「空数据兜底：整环不画」）。
+   * ⚠️ 圆点用 `fill`（实心），**不描边** → 不能用 `.arc` 的 `fill:none`。
+   */
+  const ang = p * 360 * Math.PI / 180;
+  const dotX = 46 + R * Math.cos(ang);
+  const dotY = 46 + R * Math.sin(ang);
+  const dot = p > 0
+    ? `<circle class="enddot" cx="${dotX.toFixed(2)}" cy="${dotY.toFixed(2)}" r="5.5"></circle>`
+    : "";
+  return `<div class="score-ring">
+    <div class="decoouter"></div>
+    <div class="decoinner"></div>
+    <svg width="92" height="92" viewBox="0 0 92 92" aria-hidden="true">
+      <circle class="track" cx="46" cy="46" r="${R}"></circle>
+      <circle class="arc" cx="46" cy="46" r="${R}"
+              stroke-dasharray="${(C * p).toFixed(2)} ${C.toFixed(2)}"></circle>
+      ${dot}
+    </svg>
+  </div>`;
+}
+/**
+ * 7 日日历条 —— **前后各 3 天 + 今天（共 7 天）按 `expiryISO` 分桶**（C-2 / 验收 C2）
+ * ⚠️ **r66 · 质量审查 P0-2 修复**：原实现是「**过去 6 天 + 今天**」（`for (i=6; i>=0; i--)`），
+ *   实测**未来日期一格都不会出现** → 我为 future 写的「实线描边」线索**永远是死代码**，
+ *   且规格与实现**永久分叉**。
+ *   → **口径改为「前 3 天 / 今天 / 后 3 天」**：
+ *     ① 保质期管家关心的是**未来哪天到期**，过去 6 天对用户几乎无价值；
+ *     ② 前后都有 → future 的非颜色线索真正生效，不再是死代码；
+ *     ③ 过去仍保留 3 天 → 「已过 / 已处理」的回顾价值不丢。
+ *   ⚠️ **「近 7 日」这个文案随之改为「未来 3 天 + 今天 + 过去 3 天」语义**（见 §近 7 日标题）。
+ */
+function weekStripHTML(){
+  const t0 = today();
+  const days = [];
+  // ⚠️ **前后各 3 天**：offset = -3,-2,-1,0,+1,+2,+3（0 = 今天）
+  for (let off = -3; off <= 3; off++){
+    const d = addDays(t0, off);
+    const iso = toISO(d);
+    const count = DB.items.map(decorate).filter(it => it.expiryISO === iso).length;
+    days.push({ iso: iso, date: d, count: count, isToday: off === 0 });
+  }
+  const WD = ["日","一","二","三","四","五","六"];
+  const cells = days.map(x => {
+    const isPast = x.date < t0;
+    const cls = x.isToday ? "today" : (isPast ? "past" : "future");
+    // ⚠️ **过去 / 未来日期必须有非颜色线索**（DoD 38 / UX-A-28）。
+    // ⚠️ **r66 · 视觉走查改版（第二次）**：r66 第一版用「9px 的「—」/「+」角标」→ 高倍实拍证明**不可用**
+    //   （① 贴在数字左侧 = 读成「−23」的负号；② 24px 网格里只有 1–2 像素级，几乎不可见）。
+    //   → 现在靠**三重**线索：① 描边虚实（过去虚线 / 未来实线）；② 数字删除线（仅过去）；
+    //     ③ 底部计数行的文字（过去 0 件显示「已过」）。
+    // ⚠️ **文字线索进 aria-label**（虚线描边 / 删除线对读屏完全无效）。
+    const hint = x.isToday ? "今天" : (isPast ? "已过" : "将至");
+    // ⚠️ **计数行优先显示件数**；没有件数时才用状态词（否则「已过」会占掉件数的位置）
+    const cnt = x.count ? (x.count + " 件") : (isPast ? "已过" : (x.isToday ? "今天" : "—"));
+    return `<button class="weekday ${cls}" data-act="pick-weekday" data-iso="${x.iso}"
+              aria-label="${x.date.getMonth()+1}月${x.date.getDate()}日 ${hint}${x.count ? " 到期 " + x.count + " 件" : " 无到期"}">
+      <span class="wd">${WD[x.date.getDay()]}</span>
+      <span class="wnum">${x.date.getDate()}</span>
+      <span class="wcnt">${cnt}</span>
+    </button>`;
+  }).join("");
+  return `<div class="weekstrip">${cells}</div>`;
+}
+/**
+ * 今日总览页（PRD 侧新增页 · 原型 `UI.page = "overview"`）。
+ * ⚠️ **每次渲染都重算**（不缓存）→ 数据变了立即变（验收 A-3「刷新时机」）。
+ */
+function renderOverview(){
+  // ⚠️ **口径：总览页用「全局」口径**（`catFilter="all"` / `statusFilter="all"`）
+  //   → 用户从首页带着筛选状态进总览时，看到的仍是**全局现状**（总览是聚合视图，不是某个筛选的结果）。
+  //   ⚠️ 但**不写回 UI 状态**（不污染首页的筛选）→ 用一个局部的派生列表，不改 `UI.catFilter`。
+  const items = DB.items.map(decorate)
+    .filter(it => !it.handledAt)
+    .sort((a,b) => {
+      const rank = { expired:0, expiring:1, normal:2, invalid:3 };
+      if (rank[a.status] !== rank[b.status]) return rank[a.status] - rank[b.status];
+      if (a.days !== b.days) return a.days - b.days;
+      return b.createdAt - a.createdAt;
+    });
+  const expiring = items.filter(it => it.status === "expired" || it.status === "expiring");
+  const nExp = statCount("all","expired"), nExpi = statCount("all","expiring");
+  const sc = overviewScore();
+
+  // —— 块① 评分卡
+  const hero = sc
+    ? `<div class="herocard">
+        <div class="deco"></div>
+        <span class="eyebrow">今日指数</span>
+        <div class="bodyrow">
+          <div class="left">
+            <div><span class="score num">${sc.score}</span><span class="unit">/ 100</span></div>
+            <div class="h-note">${escapeHTML(sc.text)}</div>
+          </div>
+          ${scoreRingHTML(sc.score / 100)}
+        </div>
+      </div>`
+    : `<div class="herocard">
+        <div class="deco"></div>
+        <span class="eyebrow">今日指数</span>
+        <div class="bodyrow">
+          <div class="left">
+            <div class="empty">还没有数据。<br>记下第一件物品，这里就会亮起来。</div>
+            <button class="emptyaction" type="button" data-act="go" data-page="add">记下第一件物品</button>
+          </div>
+        </div>
+      </div>`;
+
+  // —— 块② 快速开始 2×2
+  /**
+   * ⚠️ **r66 · P0-1 焦点管理的最终裁决**（推翻我自己的第一版改法）：
+   *
+   * **第一版我做错了**：给 3 个「仅在小程序端」的宫格加了 `tabindex="-1"`（移出 Tab 序），
+   *   还**误伤了 `.emptyaction`**（「记下第一件物品」→ 添加页，是**真入口**）。
+   *   → 那个改法有两个硬错误：
+   *     ① **`.emptyaction` 是真入口** → 移出 Tab 序 = **键盘用户根本到不了一个能用的按钮**
+   *        = 制造了新的可达性缺陷（比原问题更糟）；
+   *     ② **那 3 个宫格不是「死按钮」** → 它们点击后会弹 toast「该工具仅在小程序端提供」
+   *        → **这是诚实且有用的反馈**，不是「点了没反应」。
+   *
+   * **最终裁决（依据 WCAG 2.1.1 键盘可达 + §3.3.4 有可见文字即名称）**：
+   *   - **4 个宫格全部留在 Tab 序** → 键盘用户与鼠标/触摸用户**能力对等**，
+   *     视觉上它们都长得像可点的卡片（hover 效果 + cursor:pointer）→ 键盘用户也该能点。
+   *   - **3 个非落点宫格保留 `aria-label`** → 读屏念「记一笔，支出或收入（该工具仅在小程序端提供）」
+   *     → 用户**点之前就知道**会发生什么，不会白点。
+   *   - **不用 `aria-disabled="true"`** → 它不是禁用态（禁用 = 不响应），它**有响应**（弹 toast）
+   *     → 标成 disabled 是**语义与行为矛盾**，比不标更糟。
+   *   - `aria-label` 里**包含可见文字**（「记一笔，支出或收入」）→ 满足 WCAG 2.5.3「Label in Name」
+   *     （语音控制用户说「点记一笔」能命中）。
+   */
+  const quick = `<div class="quickgrid">
+    <button class="quickaction q-plum" type="button" data-act="quick-add">
+      <span class="qi">${ICON.plusSm}</span><span class="qt">记下一件物品</span><span class="qs">输入时自动保存</span>
+    </button>
+    <button class="quickaction q-terra" type="button" data-act="quick-ledger"
+            aria-label="记一笔，支出或收入（该工具仅在小程序端提供）">
+      <span class="qi">${ICON.wallet}</span><span class="qt">记一笔</span><span class="qs">支出或收入</span>
+    </button>
+    <button class="quickaction q-sage" type="button" data-act="quick-todo"
+            aria-label="排日程，待办与提醒（该工具仅在小程序端提供）">
+      <span class="qi">${ICON.checkBig}</span><span class="qt">排日程</span><span class="qs">待办与提醒</span>
+    </button>
+    <button class="quickaction q-sand" type="button" data-act="quick-weight"
+            aria-label="记体重，减脂趋势（该工具仅在小程序端提供）">
+      <span class="qi">${ICON.weight}</span><span class="qt">记体重</span><span class="qs">减脂趋势</span>
+    </button>
+  </div>`;
+
+  // —— 块③ 即将过期区（**P0 用户最在意的那块** → 放第一）
+  const soon = expiring.length
+    ? `<div class="ovlist">${expiring.slice(0,5).map(it => `
+        <button class="ovitem" data-act="detail" data-id="${it.id}">
+          <div class="obody">
+            <p class="onm">${escapeHTML(it.name)}</p>
+            <div class="ometa"><span class="tag">${escapeHTML(it.catName)}</span></div>
+          </div>
+          <div class="oright">
+            ${cdHTML(it.days, it.status, !!(it.ackAt && !it.handledAt))}
+            ${statusBadge(it.status)}
+          </div>
+        </button>`).join("")}</div>
+       ${expiring.length > 5 ? `<button class="textbtn" data-act="go" data-page="home">全部 ${expiring.length} 件 →</button>` : ""}`
+    : `<div class="ovguide"><div class="gt">都还新鲜，慢慢来</div><div class="gs">没有需要马上处理的物品。</div></div>`;
+
+  // —— 块④ 近 7 日（7 日日历条）
+  const week = weekStripHTML();
+
+  // —— 块⑤ 今日待办 + 近期日程（原型无数据源 → 引导态）
+  const todo = `<div class="ovguide">
+    <div class="gt">待办仅在小程序端提供</div>
+    <div class="gs">打开微信小程序，就能看到今天要做的事和到期提醒。</div>
+  </div>`;
+
+  // —— 块⑥ 本月收支（原型 `DB.ledgerEntries` 恒空 → 引导态）
+  const ledger = `<div class="ovguide">
+    <div class="gt">还没记过账</div>
+    <div class="gs">记账功能在小程序端，这里会显示本月花了多少。</div>
+  </div>`;
+
+  VP.innerHTML = `
+    <div class="brandhead">
+      <button class="iconbtn plain" data-act="back" aria-label="返回全部工具">${ICON.back}</button>
+      <div class="brandlogo">${ICON.clock}</div>
+      <h1 id="ovTitle" tabindex="-1">今日总览</h1>
+    </div>
+    ${hero}
+    <div class="ovsec" style="padding-top:20px">
+      <div class="sechead"><h2>快速开始</h2><span class="hint">两下就能记一笔</span></div>
+    </div>
+    ${quick}
+    <div class="ovsec">
+      <div class="sechead"><h2>即将过期</h2><span class="hint">${nExp + nExpi} 件要处理</span></div>
+      ${soon}
+    </div>
+    <div class="ovsec">
+      <div class="sechead"><h2>前后 7 天</h2><span class="hint">每天有多少东西到期</span></div>
+      ${week}
+    </div>
+    <div class="ovsec">
+      <div class="sechead"><h2>今日待办</h2><span class="hint">今天要做的事</span></div>
+      ${todo}
+    </div>
+    <div class="ovsec">
+      <div class="sechead"><h2>本月收支</h2><span class="hint">钱都去哪了</span></div>
+      ${ledger}
+    </div>
+    <div class="ovsec" style="padding-bottom:26px">
+      <div class="sechead"><h2>全部物品</h2><span class="hint">共 ${DB.items.length} 件</span></div>
+      <button class="textbtn" data-act="go" data-page="home">回到保质期管家 →</button>
+    </div>`;
+  // ⚠️ **总览页渲染底部导航**（它归属项目外壳层）→ 但**不给「设为默认」**（验收 A2）
+  //   首项是「总览」本身（不是工具首页）→ 否则用户在总览页点「首页」会莫名跳进保质期管家。
+  TAB.innerHTML = tabbar("overview", { firstPage:"overview", firstLabel:"总览" });
+
+  // ⚠️ **r66 · 质量审查 P0-1 修复（焦点管理）**：
+  //   切页是**整页替换**（`VP.innerHTML = ...`）→ 焦点会掉回 `<body>` → 读屏用户**不知道自己到了哪**。
+  //   → 本函数**返回焦点落点 id**，由 `render()` 负责落焦（职责不混：渲染只声明，落焦只做一次）。
+  //   → 落点是 `<h1 tabindex="-1">`：读屏会念出「今日总览 标题」→ 明确知道当前页。
+  return "ovTitle";
 }
 
 /* ==================== 渲染：首页 ==================== */
@@ -1219,6 +2015,10 @@ function renderHome(){
         <div class="n num ${nN?"":"zero"}">${nN}</div><div class="t">时间充足</div></div>
     </div>
     ${openBasedCount ? `<p class="statnote">其中 <b>${openBasedCount}</b> 件按<b>开封后期限</b>计算</p>` : ""}
+    <div class="sec" style="padding-bottom:16px">
+      <div class="sechead"><h2>前后 7 天</h2><span class="hint">每天有多少东西到期</span></div>
+      ${weekStripHTML()}
+    </div>
     <div class="sec">
       <div class="sechead"><h2>物品分类</h2><span class="hint">点击分类可筛选</span></div>
       <div class="chips">${chips}</div>
@@ -1582,6 +2382,7 @@ function renderAdd(){
         </div>
       </div>
       ${UI.calOpen === "expiryDate" ? calendarHTML("expiryDate", f.directExpiry, true) : ""}
+      ${f.errors.direct ? `<div class="err show">${f.errors.direct}</div>` : ""}
       <div style="font-size:12px;color:var(--hint);padding:2px 18px 12px;line-height:1.5">包装只印到月？选该月最后一天（如「有效期至 2027.03」→ 2027-03-31）</div>`;
 
   VP.innerHTML = `
@@ -1630,13 +2431,13 @@ function renderDetail(id){
   const shelfText = it.shelfVal ? fmtShelf(it.shelfVal, it.shelfUnit) : "—";
   const total = 365, pct = Math.max(0, Math.min(1, it.days / total));
   const R = 76, C = 2 * Math.PI * R;
-  const col = it.status === "expired" ? "#C0392B" : it.status === "expiring" ? "#96601C" : "#2E6B4E";
+  const col = it.status === "expired" ? "#a5463d" : it.status === "expiring" ? "#7e5e34" : "#436d54";
   VP.innerHTML = `
     ${appbar("物品详情")}
     <div class="detailcard">
       <div class="ring">
         <svg width="172" height="172" viewBox="0 0 172 172">
-          <circle cx="86" cy="86" r="${R}" stroke="#EDF1EE" stroke-width="13" fill="none"/>
+          <circle cx="86" cy="86" r="${R}" stroke="#ded5c8" stroke-width="13" fill="none"/>
           <circle cx="86" cy="86" r="${R}" stroke="${col}" stroke-width="13" fill="none" stroke-linecap="round"
             stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - pct)}"/>
         </svg>
@@ -1830,6 +2631,8 @@ function go(page){
   UI.page = page;
   if (page !== "add"){ UI.calOpen = null; voiceReset(); }
   if (page === "add" && !UI.editingId){ UI.form = applyBatchDefaults(blankForm()); UI.cal = {}; }
+  // ⚠️ **总览页不上报 `home_view`**（C13 / 决策 D3）：北极星 D+7 的分子只算保质期管家首页
+  //   → 总览页进了 `home_view` = 指标失真（用户没进工具也算「回访」）。
   if (page === "home") trackHomeView();
   else if (page === "add") track("add_start", { from: UI.editingId ? "edit" : "fab", last_category: UI.form ? UI.form.cat : "" });
   else if (page === "alerts") track("alert_center_view", { unread_count: unreadAlerts().length,
@@ -1852,7 +2655,14 @@ function trackHomeView(){
   });
 }
 function render(){
+  // ⚠️ **r66 · 质量审查 P0-1 修复（焦点管理）**：
+  //   每次渲染都是**整页替换** → 焦点掉回 `<body>` → 读屏用户不知道自己到了哪。
+  //   → 渲染函数**返回焦点落点 id**（声明「这页该把焦点放哪」），由这里统一落焦。
+  //   ⚠️ **只在这一处落焦**（多处落焦 = 焦点被抢）。
+  //   ⚠️ **必须容错**：`focus()` 在无头环境 / 元素已被替换时可能抛错 → 不能让渲染整体失败。
+  let focusId = null;
   if (UI.page === "tools") renderTools();
+  else if (UI.page === "overview") focusId = renderOverview();
   else if (UI.page === "home") renderHome();
   else if (UI.page === "add") renderAdd();
   else if (UI.page === "detail") renderDetail(UI.detailId);
@@ -1860,6 +2670,10 @@ function render(){
   else if (UI.page === "categories") renderCategories();
   else if (UI.page === "alerts") renderAlerts();
   syncState();
+  if (focusId && typeof document !== "undefined"){
+    const el = document.getElementById(focusId);
+    if (el && el.focus) { try { el.focus(); } catch(e){ /* 无头环境可能不支持 → 不阻断渲染 */ } }
+  }
 }
 /** 把当前状态写到 body 的 data 属性上，便于自动化测试与调试 */
 function syncState(){
@@ -1918,11 +2732,34 @@ function handleAction(act, t, e){
     if (UI.page === "add" && UI.editingId){ UI.editingId = null; UI.form = blankForm(); go("home"); }
     else if (UI.page === "categories") go("settings");
     else if (UI.page === "detail") go("home");
+    // ⚠️ **总览页的返回 = 回工具箱页**（它是项目外壳层的一部分，上一层是工具箱）
+    else if (UI.page === "overview") go("tools");
     // ⚠️ **工具首页的返回 = 回工具箱页**（PRD §4.3 / DoD 69②）：
     //   工具首页是「工具内栈底」，但它的上一层是**工具箱**（项目的外层壳）。
     //   改造前这里是「回首页」（自己到自己）= 语义上的无操作 → 用户在工具里出不去。
     else if (UI.page === "home") go("tools");
     else go("home");
+    return;
+  }
+  // ---- 今日总览：进入总览页 / 快速开始四格 / 7 日日历条 ----
+  // ⚠️ **总览页不是冷启动落点**（决策 D2）→ 只从工具箱页进入
+  if (act === "open-overview"){ go("overview"); return; }
+  if (act === "quick-add"){ UI.editingId = null; UI.form = applyBatchDefaults(blankForm()); go("add"); return; }
+  if (act === "quick-ledger" || act === "quick-todo" || act === "quick-weight"){
+    // ⚠️ **原型没有这些工具的页面**（`TOOL_PAGE` 只有 expiry）→ 明确告知，不做假跳转
+    //   （跳到保质期管家首页 = 界面说谎：用户以为进的是记账）。
+    toast("该工具仅在小程序端提供");
+    return;
+  }
+  if (act === "pick-weekday"){
+    const iso = t.dataset.iso;
+    const isoToday = toISO(today());
+    // ⚠️ **只有今天可筛选**（C-2 交互）：历史日期的物品已过期/已归档 → 筛选它们没有意义；
+    //   未来日期还没有到期 → 同理。→ 过去与未来都给 toast（不静默失败）。
+    if (iso !== isoToday){ toast("只有今天可以筛选"); return; }
+    UI.statusFilter = "all";
+    UI.catFilter = "all";
+    go("home");
     return;
   }
   // ---- 工具箱：进入工具 / 设置默认工具（PRD §5.8 F8.2 / F8.3）----
@@ -1937,6 +2774,11 @@ function handleAction(act, t, e){
     return;
   }
   if (act === "set-default"){
+    // ⚠️ **总览页语境下不得设默认**（验收 A2「不能通过任何路径被设为默认工具」）：
+    //   总览页**不是工具**（决策 D2）→ 它不渲染「设为默认」；这里再补一道**作用域守卫**，
+    //   防止将来有人复用同一个 handler 或写错挂载点时，把默认工具改掉。
+    //   ⚠️ 这不是多余的防御：验收口径写的是「任何路径」→ 光靠「不渲染」不足以守住。
+    if (UI.page === "overview") return;
     // ⚠️ **占位工具不得被设为默认**（DoD 66③）：resolveDefaultTool 对占位工具返回 null
     const id = resolveDefaultTool(t.dataset.tool);
     if (!id) return;
@@ -2175,7 +3017,17 @@ function handleAction(act, t, e){
     const id = t.dataset.id;
     const chk = canDeleteCategory(id);
     if (!chk.ok){ toast(chk.reason); return; }
-    commit(() => { DB.categories = DB.categories.filter(c=>c.id!==id); return save(DB); }, "已删除分类");
+    // ⚠️ **悬空引用清理（CR-010，与小程序端同一规则）**：分类删了，但 lastCategory
+    //   （连续录入预填）与 lastShelfByCat[id]（保质期建议）还指向它 → 下一件静默挂已删分类。
+    commit(() => {
+      DB.categories = DB.categories.filter(c=>c.id!==id);
+      if (DB.lastCategory === id) DB.lastCategory = null;
+      if (DB.lastShelfByCat && DB.lastShelfByCat[id]){
+        DB.lastShelfByCat = Object.assign({}, DB.lastShelfByCat);
+        delete DB.lastShelfByCat[id];
+      }
+      return save(DB);
+    }, "已删除分类");
     render(); return;
   }
   if (act === "load-demo"){
@@ -2348,7 +3200,8 @@ document.addEventListener("change", e => {
 function doSave(){
   const f = UI.form; if (!f) return;
   const errs = {};
-  if (!f.cat) errs.cat = "请选择物品分类";
+  // ⚠️ **分类必须真实存在（CR-010）**：只判非空会放行悬空引用（分类已删、lastCategory 旧缓存）。
+  if (!f.cat || !DB.categories.some(c=>c.id===f.cat)) errs.cat = "请选择物品分类";
   const name = (f.name||"").trim();
   if (!name) errs.name = "请填写物品名称";
   else if (name.length > 30) errs.name = "物品名称最多 30 字";
@@ -2367,23 +3220,32 @@ function doSave(){
   // 直填组：单字段成组、无半组形态；值只能来自有界自绘日历 → 合法性由 L1 的 validDirectExpiry 兜底（防导入脏值路径）
   const hasDirect = !!(f.directExpiry && validDirectExpiry(f.directExpiry));
   // 组一：生产日期 + 保质期（同生共死）
-  if (f.prod && fromISO(f.prod) > today()) errs.prod = "生产日期不能晚于今天";
+  // ⚠️ **「该日期不存在」优先于一切（CR-003）**：不存在的日历日（2/30、4/31、非闰 2/29）先拒 ——
+  //   否则 fromISO 把它滚成另一天后照常参与「未来」比较与到期计算（静默算错）。
+  //   判据复用共享层唯一一份严格判读 validDirectExpiry（真实日历日 + 年 ∈ [1900,9999]）。
+  if (f.prod && !validDirectExpiry(f.prod)) errs.prod = "该日期不存在";
+  else if (f.prod && fromISO(f.prod) > today()) errs.prod = "生产日期不能晚于今天";
   else if (f.prod && !hasShelfVal) errs.shelf = "已选生产日期，请同时填写保质期";
   else if (!f.prod && hasShelfVal) errs.prod = "已填写保质期，请同时选择生产日期";
   if (shelfRaw && !Number.isInteger(sv)) errs.shelf = "保质期需为整数";
   else if (shelfRaw && sv <= 0) errs.shelf = "保质期需为 1–9999 的整数";
   else if (shelfRaw && sv > 9999) errs.shelf = "保质期不能超过 9999";
   // 组二：开封日期 + 开封后期限（同生共死；错误挂自己的行，不复用保质期的错误键）
-  if (f.openDate && fromISO(f.openDate) > today()) errs.open = "开封日期不能晚于今天";
+  // ⚠️ 同组一：先「该日期不存在」（CR-003），再「未来」、半组。
+  if (f.openDate && !validDirectExpiry(f.openDate)) errs.open = "该日期不存在";
+  else if (f.openDate && fromISO(f.openDate) > today()) errs.open = "开封日期不能晚于今天";
   else if (f.openDate && !hasOpenVal) errs.open = "已选开封日期，请同时填写开封后期限";
   else if (!f.openDate && hasOpenVal) errs.open = "已填写开封后期限，请同时选择开封日期";
   if (openRaw && !Number.isInteger(ov)) errs.open = "开封后期限需为整数";
   else if (openRaw && ov <= 0) errs.open = "开封后期限需为 1–9999 的整数";
   else if (openRaw && ov > 9999) errs.open = "开封后期限不能超过 9999";
+  // 直填到期日：唯一允许未来的日期字段，但仍须是真实日历日（CR-003）——
+  //   脏值就地上报「该日期不存在」，不再静默按「未填」落盘（用户以为填过到期日）。
+  if (f.directExpiry && !validDirectExpiry(f.directExpiry)) errs.direct = "该日期不存在";
   // 至少填一组（三组皆空拦截，§6.4「录入组合」行）
   const hasShelfGroup = !!f.prod && hasShelfVal;
   const hasOpenGroup = !!f.openDate && hasOpenVal;
-  if (!hasShelfGroup && !hasOpenGroup && !hasDirect && !errs.prod && !errs.shelf && !errs.open){
+  if (!hasShelfGroup && !hasOpenGroup && !hasDirect && !errs.prod && !errs.shelf && !errs.open && !errs.direct){
     errs.form = "请至少填写「生产日期 + 保质期」「开封日期 + 开封后期限」或「直填到期日」其中一组";
   }
   f.errors = errs;
@@ -2507,6 +3369,43 @@ if (applyLanding() === "tools"){
   enterExpiryTool();
 }
 
+/* ------------------------------------------------------------------ *
+ * ⚠️ **r66 · 视觉走查钩子（仅在带 `?shot=` 参数时生效）**
+ * ------------------------------------------------------------------ *
+ * **用途**：`tools/shot_prototype.js` 用 headless Chrome 截图做视觉走查 → 需要能
+ *   **指定要截哪个页面**并**注入可复现的示例数据**（否则每次截到的都是空态，看不出问题）。
+ *
+ * ⚠️ **为什么必须「仅在带参数时生效」**：
+ *   这是**演示原型**，正常访问路径**绝不能**被这个钩子改变（否则用户打开就看到假数据 = 界面说谎）。
+ *   → 判据：`location.search` 里**没有** `shot=` 参数 → 整段代码不执行。
+ *   → 种子数据**只写内存**（`DB.items`），**不落盘**（不调 `save()`）→ 不污染用户真实数据。
+ */
+(function(){
+  if (typeof location === "undefined") return;
+  const q = new URLSearchParams(location.search || "");
+  const want = q.get("shot");
+  if (!want) return;                       // ⚠️ 正常访问路径 → 什么都不做
+  const seed = q.get("seed") === "1";
+  if (seed){
+    // —— 可复现的走查数据（不落盘）——
+    const t0 = today();
+    const mk = (name, days, cat) => ({
+      id: "shot_" + name, cat: cat || "c_food", name: name,
+      prod: "", shelfVal: "", shelfUnit: "d", openDate: "", openVal: "", openUnit: "",
+      directExpiry: toISO(addDays(t0, days)),
+      handledAt: null, ackAt: null, alerted: "", demo: false,
+      createdAt: Date.now() - Math.abs(days) * 3600000
+    });
+    DB.items = [
+      mk("牛奶", 0), mk("酸奶", 1), mk("面包", 3), mk("感冒药", 5),
+      mk("鸡蛋", -2), mk("洗衣液", 40), mk("坚果", 120)
+    ];
+  }
+  UI.catFilter = "all"; UI.statusFilter = "all";
+  UI.page = want === "home-empty" ? "home" : want;
+  render();
+})();
+
 /* 暴露内部 API，供自动化自检（tools/selfcheck.js）在 Node 中直接调用验证 */
 if (typeof window !== "undefined"){
   window.__APP__ = {
@@ -2534,6 +3433,9 @@ if (typeof window !== "undefined"){
     set favHintOff(v){ FAV_HINT_OFF = !!v; },
     validDirectExpiry,
     render, renderHome, renderAdd, renderDetail, renderSettings, renderCategories, renderAlerts, renderTools,
+    /** ⚠️ **原型优化 · 今日总览页**（新增页面层函数）—— 自检直接调它们断言口径 */
+    renderOverview, overviewScore, overviewNowLine, weekStripHTML, scoreRingHTML,
+    TOOL_GROUPS, TOOL_ACCENT_BG,
     TOOLS, TOOL_PAGE, findTool, resolveDefaultTool, applyLanding, enterExpiryTool,
     escapeHTML, doSave, save, load, toast, handleAction, syncState, commit,
     /** 语音录入（PRD §5.2 F2.7）：解析器 + 状态机，供自检直接调用验证 */

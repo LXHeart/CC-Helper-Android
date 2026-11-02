@@ -84,12 +84,39 @@ function dueText(iso, L){
   return i18n.fmt(L.due.fullDate, { n: Number(p[0]), m: Number(p[1]), d: Number(p[2]) });
 }
 
+/**
+ * 阶段 → 读屏状态名（**无障碍 · UX-A-16 · 体验规范 §2.4 C-01**）。
+ * ⚠️ **不用 `aria-live`**（小程序不支持）→ 状态名挂在**随状态更新的元素**的
+ *   `aria-label` 上 → 读屏聚焦到该元素时能听到当前状态。
+ * ⚠️ **值全部来自 i18n 字典**（`capture.state*`）→ 页面层不写中文字面量。
+ * ⚠️ **键与 `stage` 的取值一一对应** → WXML 里 `stageNames[stage]` 直接取，
+ *   不用在每个 `setData` 点同步一份字符串 → **不会漏、不会漂**。
+ * @param {Object} L `i18n.ns("todo")`
+ * @returns {Object} 阶段 → 读屏状态名
+ */
+function stageNames(L){
+  return {
+    example: L.capture.stateExample,
+    recording: L.capture.stateRecording,
+    extracting: L.capture.stateExtracting,
+    review: L.capture.stateReview,
+    error: L.capture.stateError,
+    empty: L.capture.stateEmpty
+  };
+}
+
 Page({
   data: {
     /** i18n 文案。 */
     L: {},
     /** 阶段：example / recording / extracting / review / error / empty。 */
     stage: "example",
+    /**
+     * ⚠️ **无障碍 · UX-A-16（§2.4 C-01）**：阶段 → 读屏状态名。
+     * ⚠️ **键与 `stage` 的取值一一对应** → WXML 用 `stageNames[stage]` 取，
+     *   **不在每个 `setData` 点同步字符串** → 少一处更新 = 少一处漏。
+     */
+    stageNames: {},
     /** 是否已配置识别密钥（**未配置 → 通道不启动** · F-06-AC-07）。 */
     hasKey: false,
     /** 设备本地今天（**相对日期的基准**）。 */
@@ -125,6 +152,7 @@ Page({
     const today = todo.todayISO();
     this.setData({
       stage: "example",
+      stageNames: stageNames(L),
       hasKey: ai.hasKey(),
       today: today,
       pickDate: today,

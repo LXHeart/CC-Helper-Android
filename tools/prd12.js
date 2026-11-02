@@ -18,7 +18,7 @@
  *     ② 「标识符 + 全角冒号」
  *   → 先剥掉行内代码块（枚举值 / 函数名不是字段）。
  *
- * ⚠️ **这个模块只读 `docs/PRD.md`，不含任何业务判断** —— 纯解析。
+ * ⚠️ **这个模块只读 `docs/requirements/expiry/prd.md`（2026-11-02 迁移：原 docs/PRD.md），不含任何业务判断** —— 纯解析。
  */
 "use strict";
 
@@ -27,7 +27,7 @@ const path = require("path");
 
 /** 仓库根（`tools/` 的上一级）。⚠️ 用 `__dirname` 定位 → 变异闸把整仓复制到临时目录后仍然指向**那一份**的 PRD。 */
 const ROOT = path.join(__dirname, "..");
-const PRD_PATH = path.join(ROOT, "docs", "PRD.md");
+const PRD_PATH = path.join(ROOT, "docs", "requirements", "expiry", "prd.md");   // 2026-11-02 迁移
 
 /**
  * 从 PRD §12 的一行里解析出「这个事件声明了哪些字段」。
@@ -54,7 +54,7 @@ function prd12Table(){
   const prd = fs.readFileSync(PRD_PATH, "utf8");
   const i12 = prd.indexOf("## 12.");
   const i13 = prd.indexOf("## 13.");
-  assert(i12 >= 0 && i13 > i12, "docs/PRD.md 里找不到 §12 / §13 的区间（标题被改了？）");
+  assert(i12 >= 0 && i13 > i12, "expiry/prd.md 里找不到 §12 / §13 的区间（标题被改了？）");
   const sec12 = prd.slice(i12, i13);
   const out = {};
   for (const line of sec12.split("\n")){

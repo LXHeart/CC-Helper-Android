@@ -54,7 +54,16 @@ Page({
     L: {},
     /** 加载态。 */
     loading: true,
-    /** 0 条记录 → 空态。 */
+    /**
+     * ⚠️ **r39 · 读盘失败态**（体验规范 §2.4 A-02 / §2.5 改法 2 / 判据 D-1 D-4 D-6）：
+     *   本页此前把读盘失败**当成空态**（`.catch` 里 `empty:true`）→
+     *   界面对用户说「还没有记录」= **谎报**（用户以为是自己没记过）
+     *   → 独立的 `loadError` 态 + 可点的「重试」。
+     */
+    loadError: false,
+    /** 0 条记录 → 空态。
+     *  ⚠️ **只允许由「记录数为 0」决定**（判据 D-6 / UX-A-09）
+     *   —— **绝不**挂在读盘失败路径上。 */
     empty: false,
     /** 分组（今天 → 昨天 → 更早）。 */
     groups: [],
@@ -69,7 +78,8 @@ Page({
     const app = getApp();
     if (!app.globalData.ready) return;
     app.globalData.ready.then(function(){ self.render(); })
-      .catch(function(){ self.setData({ loading: false, empty: true }); });
+      // ⚠️ **r39 · 禁止置 `empty:true`**（体验规范 §2.4 A-02 / 判据 D-6 / UX-A-09）
+      .catch(function(){ self.setData({ loading: false, loadError: true, empty: false }); });
   },
 
   onShow(){
@@ -78,14 +88,28 @@ Page({
     const app = getApp();
     if (!app.globalData.ready) return;
     app.globalData.ready.then(function(){ self.render(); })
-      .catch(function(){ self.setData({ loading: false, empty: true }); });
+      .catch(function(){ self.setData({ loading: false, loadError: true, empty: false }); });
+  },
+
+  /** ⚠️ **r39 · 重试**（判据 D-4：读盘失败态必须有可点的「重试」元素）。 */
+  onRetry(){
+    this.setData({ loading: true, loadError: false });
+    const self = this;
+    const app = getApp();
+    if (!app.globalData.ready){
+      this.setData({ loading: false, loadError: true });
+      return;
+    }
+    app.globalData.ready.then(function(){ self.render(); })
+      .catch(function(){ self.setData({ loading: false, loadError: true, empty: false }); });
   },
 
   render(){
     const L = i18n.ns("weight");
     let db = null;
     try{ db = core.getDB(); }catch(e){ db = null; }
-    if (!db){ this.setData({ loading: false, empty: true }); return; }
+    // ⚠️ **r39 · 拿不到库 = 读盘失败**（不是「没有记录」）→ 走错误态，**不许**置 `empty:true`。
+    if (!db){ this.setData({ loading: false, loadError: true, empty: false }); return; }
     const records = db.weights || [];
     const settings = weight.normSettings(db.weightSettings);
     const unit = settings.unit;

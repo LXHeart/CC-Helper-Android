@@ -1,0 +1,25 @@
+========================================================
+E2E round-1(cycle 2026-10-28-defect-fix-e2e)
+========================================================
+AppID:wxf4ae013f03f2847c lixinaizhangjun的接口测试号
+关旧会话…
+临时工程:/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/cc-helper-l2-project
+✓ 自动化端口:19119
+✓ 已连接
+
+✗ TC-001 录入→首页→统计→详情→编辑→删除全链 → 【编辑改名】找不到输入框 .name-in | Lazy code loading is enabled. Only injecting required components.
+✓ TC-002 非法直填脏值编辑被拦+定位;半组;未来日禁选;清组后可存 (10835ms)
+✗ TC-003 连续录入留页清空预填;悬空分类不预填;已删分类拦截 → 【删掉两件与分类 c_x】找不到元素 .btn-danger.op | Lazy code loading is enabled. Only injecting required components.
+✗ TC-004 连续翻月不关层;标题/空白不关;禁用格不关;选今天回填;遮罩与关闭 → 【未来格 disabled 点不动(生产)】No context found for objectId 8 | Lazy code loading is enabled. Only injecting required components.
+✓ TC-005 清除不触发日历;清空一组零破坏;隐藏组错误定位 (10292ms)
+✓ TC-006 已静音物品跨档:无普通提醒、角标一致、档位照常置位 (11093ms)
+✓ TC-007 DND 时钟 mock:静音过期件挂起不归档;退出后恰好一次+落盘 (20270ms)
+✓ TC-008 清空:附属键失败→部分提示;重试干净;密钥清除失败如实 (11529ms)
+✗ TC-009 快速连点+顶部入口只一件;失败释放锁可重试 → 【快速连点两次+顶部入口】timeout waiting for automator response | [e2e-mock] removeStorage hit key=shelf-life-manager-v1_prefs | [e2e-mock] removeStorage hit key=shelf-life-manager-v1_corrupted | 删除 shelf-life-manager-v1_corrupted 失败: removeStorage:fail injected | [e2e-mock] removeStorage hit key=shelf-life-manager-v1_aikey
+✗ TC-010 OCR mock:结构化清单+行定位+仅名称不动分组 → 已切到这一组 期望 true,实际 false | [e2e-mock] chooseMedia hit | [e2e-mock] compressImage hit | [e2e-mock] request hit hop=ocr | [e2e-mock] request hit hop=extract
+✓ TC-011 迟到 OCR 结果跨保存不回填不弹 (14606ms)
+✓ TC-012 首达提醒一次+去重位落盘;先别提醒角标归零;恢复重新计入 (17033ms)
+✓ TC-013 页面往返+重复识别:每次恰一次请求,无未捕获异常 (17734ms)
+
+==== round-1 结果:8/13 通过 ====
+EXIT:1

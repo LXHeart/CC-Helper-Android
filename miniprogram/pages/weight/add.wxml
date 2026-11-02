@@ -12,7 +12,7 @@
     <view class="card value-card">
       <view class="value-label">{{L.add.valueLabel}}</view>
       <view class="value-row">
-        <input class="value-input" type="digit" value="{{form.text}}" placeholder="0" bindinput="onValueInput" />
+        <input class="value-input" type="digit" value="{{form.text}}" placeholder="0" bindinput="onValueInput" focus-class="input-focus" />
         <view class="value-unit" bindtap="onOpenUnit">{{form.unitShort}}</view>
       </view>
       <view class="value-hint">{{L.add.rangeHint}}</view>
@@ -51,7 +51,7 @@
         <view class="note-toggle" bindtap="onToggleNote">{{noteToggleText}}</view>
       </view>
       <view wx:if="{{noteOpen}}" class="note-box">
-        <input class="field-input" value="{{form.note}}" placeholder="{{L.add.notePlaceholder}}" bindinput="onNoteInput" />
+        <input class="field-input" value="{{form.note}}" placeholder="{{L.add.notePlaceholder}}" bindinput="onNoteInput" focus-class="input-focus" />
         <view class="note-count">{{noteMaxText}}</view>
       </view>
     </view>
@@ -76,9 +76,12 @@
   <view wx:if="{{unitOpen}}" class="sheet-mask" bindtap="onCloseUnit"></view>
   <view wx:if="{{unitOpen}}" class="sheet">
     <view class="sheet-t">{{L.add.unitLabel}}</view>
-    <view class="unit-opt" wx:for="{{unitOptions}}" wx:key="key" data-key="{{item.key}}" bindtap="onPickUnit">
-      <view class="unit-opt-n">{{item.name}}</view>
-      <view class="unit-opt-h">{{item.hint}}</view>
+    <!-- ⚠️ **r35 · SA-04**：内容区包一层（`flex:1;min-height:0`）→ 「取消」按钮始终可见（§4.3） -->
+    <view class="sheet-body">
+      <view class="unit-opt" wx:for="{{unitOptions}}" wx:key="key" data-key="{{item.key}}" bindtap="onPickUnit">
+        <view class="unit-opt-n">{{item.name}}</view>
+        <view class="unit-opt-h">{{item.hint}}</view>
+      </view>
     </view>
     <view class="sheet-cancel" bindtap="onCloseUnit">{{L.add.cancel}}</view>
   </view>

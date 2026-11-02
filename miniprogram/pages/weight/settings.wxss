@@ -3,49 +3,63 @@
 /* ⚠️ **热区纪律**：输入框、分段控件、可点行、按钮的热区都 ≥ 88rpx。 */
 
 /* —— 分区标题 —— */
-.sec{ font-size:30rpx; font-weight:700; color:#1F2D26; margin-bottom:12rpx; }
+.sec{ font-size:30rpx; font-weight:700; color:#29251f; margin-bottom:12rpx; }
 
 /* —— 行 —— */
 .row{
-  min-height:88rpx; display:flex; align-items:center; justify-content:space-between;
+  min-height:44px; display:flex; align-items:center; justify-content:space-between;
   padding:12rpx 0;
 }
-.row-sep{ margin-top:20rpx; border-top:2rpx solid #EFF4F0; padding-top:24rpx; }
-.row-tap{ padding:16rpx 0; }
-.label{ font-size:28rpx; color:#3E5148; flex:0 0 auto; }
+.row-sep{ margin-top:20rpx; border-top:2rpx solid #ded5c8; padding-top:24rpx; }
+.row-tap{ padding:16rpx 0; min-height:44px; }
+.label{ font-size:28rpx; color:#4a443c; flex:0 0 auto; }
 .row-in{ display:flex; align-items:center; flex:0 0 auto; }
-.row-val{ font-size:28rpx; color:#1F2D26; text-align:right; margin-left:24rpx; }
-.unit-txt{ font-size:26rpx; color:#5E6E65; margin-left:12rpx; }
+.row-val{ font-size:28rpx; color:#29251f; text-align:right; margin-left:24rpx; }
+.unit-txt{ font-size:26rpx; color:#6a635a; margin-left:12rpx; }
 .num-input{
-  width:200rpx; height:88rpx; line-height:88rpx; text-align:right;
-  border-bottom:2rpx solid #789686; background:#FFFFFF; font-size:30rpx; color:#1F2D26;
+  width:100px; height:44px; line-height:44px; text-align:right;
+  border-bottom:2rpx solid #917d6d; background:#fffdfa; font-size:30rpx; color:#29251f;
 }
-.field-pick{ min-height:88rpx; display:flex; align-items:center; padding:0 8rpx; flex:0 0 auto; }
-.field-val{ font-size:28rpx; color:#1F2D26; }
+.field-pick{ min-height:44px; display:flex; align-items:center; padding:0 8rpx; flex:0 0 auto; }
+.field-val{ font-size:28rpx; color:#29251f; }
 .arrow{
   width:14rpx; height:14rpx; margin-left:16rpx;
-  border-right:3rpx solid #5E6E65; border-bottom:3rpx solid #5E6E65;
+  border-right:3rpx solid #6a635a; border-bottom:3rpx solid #6a635a;
   transform:rotate(-45deg);
 }
 
 /* —— 分段控件（显示单位） —— */
 .seg{ display:flex; margin:8rpx 0 4rpx; }
 .seg-i{
-  height:88rpx; line-height:88rpx; flex:1; text-align:center;
-  border:2rpx solid #E6ECE8; border-radius:24rpx; background:#FFFFFF;
-  color:#5E6E65; font-size:26rpx; margin-right:16rpx;
+  height:44px; line-height:44px; flex:1; min-width:0; text-align:center;
+  border:2rpx solid #e8dfd1; border-radius:24rpx; background:#fffdfa;
+  color:#6a635a; font-size:26rpx; margin-right:16rpx;
 }
 .seg-i:last-child{ margin-right:0; }
-.seg-i.on{ background:#3F8265; border-color:#3F8265; color:#FFFFFF; }
+/* ⚠️ **无障碍（UX-A-18 · 体验规范 §3.3.5 · DoD 38）**：选中态不能只靠颜色表意 → 追加**加粗**。 */
+.seg-i.on{ background:#4d3045; border-color:#4d3045; color:#FFFFFF; font-weight:700; }
 
 /* —— 说明 —— */
-.hint{ font-size:24rpx; color:#5E6E65; margin-top:10rpx; line-height:1.6; }
+.hint{ font-size:24rpx; color:#6a635a; margin-top:10rpx; line-height:1.6; }
 
 /* —— 按钮 —— */
 .sec-btn{ margin-top:20rpx; }
 .ops{ display:flex; margin-top:24rpx; }
-.op-btn{ flex:1; margin-right:16rpx; }
+.op-btn{ flex:1; min-width:0; margin-right:16rpx; }
 .op-btn:last-child{ margin-right:0; }
 
 /* —— 错误位 —— */
-.form-err{ margin-top:20rpx; }
+/* ⚠️ **r40**：`.form-err` 的值已提到全局 `app.wxss` → 这里不再重复定义
+ *   （此前 3 个页面各写一份同内容 = 三处漂移的起点）。 */
+
+/* —— 焦点态（UX-A-07 · §3.2）——
+ * ⚠️ **每个 `<input>` / `<textarea>` 都带 `focus-class="input-focus"`** → 键盘弹出时
+ *   用户能看到焦点在哪（原先 58 个输入框零焦点样式）。
+ * ⚠️ **颜色取 `app.wxss` 的 `page{}` 令牌字面量**（不得写 `var(--x)`：小程序 WXSS 的
+ *   变量展开无官方承诺 → 令牌化只认字面量）：
+ *   - `border-color:#4d3045` = `--primary`（梅子紫主色）
+ *   - `box-shadow` 里的 `rgba(63,48,36,.24)` = `--shadow-e3` 已登记的暖棕阴影色
+ * ⚠️ **不写 `color:`** —— 焦点态只改描边与焦点环，不碰文字通道（J1/J2 红线）。
+ * ⚠️ **放在文件末尾** → 同特异性下后出现者胜 → 覆盖各页 `.input` / `.area` 的 border 简写。
+ */
+.input-focus{ border-color:#4d3045; box-shadow:0 0 0 4rpx rgba(63,48,36,.24); }

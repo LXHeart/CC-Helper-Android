@@ -1,6 +1,14 @@
 <!-- P4 设置（PRD §5.5） -->
 <view class="page">
   <view class="loading" wx:if="{{loading}}">{{L.title}}</view>
+  <!-- ⚠️ **r39 · 读盘失败态**（体验规范 §2.5 · 判据 D-1/D-4/D-6）：
+   *   必须**排在 `loading` 之后、内容之前**，且**不得**复用空态文案
+   *   （说「没有」= 谎报 = 用户以为是自己没记过 → 会重记一遍 → 污染真数据）。 -->
+  <view wx:elif="{{loadError}}" class="card err-card">
+    <view class="err-t">{{L.loadError}}</view>
+    <view class="err-h">{{L.loadErrorHint}}</view>
+    <button class="btn-ghost retry-btn" bindtap="onRetry">{{L.retry}}</button>
+  </view>
 
   <block wx:else>
     <!-- 提醒 -->
@@ -10,7 +18,7 @@
         <view class="lbl">{{L.notifyLabel}}</view>
         <!-- ⚠️ **外层 view 撑出 44×44 热区**（§14.4：不依赖伪元素撑热区） -->
         <view class="switch-wrap">
-          <switch checked="{{notify}}" bindchange="onToggleNotify" color="#3F8265" />
+          <switch checked="{{notify}}" bindchange="onToggleNotify" color="#4d3045" />
         </view>
       </view>
       <view class="hint" wx:if="{{!notify}}">{{L.notifyOffHint}}</view>
@@ -26,7 +34,7 @@
       <view class="row">
         <view class="lbl">{{L.dndLabel}}</view>
         <view class="switch-wrap">
-          <switch checked="{{dnd}}" bindchange="onToggleDnd" color="#3F8265" />
+          <switch checked="{{dnd}}" bindchange="onToggleDnd" color="#4d3045" />
         </view>
       </view>
       <view class="hint">{{L.dndHint}}</view>
@@ -77,7 +85,7 @@
       <view class="row">
         <view class="lbl">{{L.continuousLabel}}</view>
         <view class="switch-wrap">
-          <switch checked="{{continuousMode}}" bindchange="onToggleContinuous" color="#3F8265" />
+          <switch checked="{{continuousMode}}" bindchange="onToggleContinuous" color="#4d3045" />
         </view>
       </view>
       <view class="hint">{{L.continuousHint}}</view>
@@ -93,7 +101,7 @@
       </view>
       <view class="hint">{{L.aiKeyHint}}</view>
       <input class="ai-key-input" type="password" value="{{aiKeyInputValue}}"
-             placeholder="{{L.aiKeyPlaceholder}}" bindinput="onAiKeyInput" />
+             placeholder="{{L.aiKeyPlaceholder}}" bindinput="onAiKeyInput" focus-class="input-focus" />
       <view class="row">
         <view class="lbl">{{L.aiKeySave}}</view>
         <button class="key-btn" bindtap="onSaveAiKey">{{L.aiKeySave}}</button>
@@ -115,7 +123,7 @@
       <view class="row">
         <view class="lbl">{{L.analyticsLabel}}</view>
         <view class="switch-wrap">
-          <switch checked="{{analytics}}" bindchange="onToggleAnalytics" color="#3F8265" />
+          <switch checked="{{analytics}}" bindchange="onToggleAnalytics" color="#4d3045" />
         </view>
       </view>
       <view class="hint">{{L.analyticsHint}}</view>

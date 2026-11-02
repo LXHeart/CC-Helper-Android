@@ -9,6 +9,10 @@
     "check": "node tools/selfcheck.js && node tools/mutation-check.js && node tools/dod_coverage_check.js && node tools/minicheck.js",
     "check:miniprogram": "node tools/minicheck.js",
     "check:mutation": "node tools/mutation-check.js",
+    "check:optimize": "node tools/verify-optimize.js",
+    "check:export": "node tools/export_prototype.js",
+    "check:dom": "node tools/dom_probe.js",
+    "shot": "node tools/shot_prototype.js",
     "check:l2": "node tools/l2-smoke.js",
     "check:l2:env": "node tools/l2-smoke.js --check-only"
   },

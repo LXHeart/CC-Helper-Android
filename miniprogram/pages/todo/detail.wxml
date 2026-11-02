@@ -5,8 +5,8 @@
   <view wx:if="{{loading}}" class="loading">{{L.common.loading}}</view>
 
   <!-- 条目已不存在（被删了 / id 不对） -->
-  <view wx:elif="{{notFound}}" class="card td-err-card">
-    <view class="td-err-t">{{L.detail.notFound}}</view>
+  <view wx:elif="{{notFound}}" class="card err-card">
+    <view class="err-t-sub">{{L.detail.notFound}}</view>
     <button class="btn-ghost td-back-btn" bindtap="goList">{{L.detail.backToList}}</button>
   </view>
 

@@ -7,94 +7,93 @@
 /* —— 顶部栏 —— */
 .topbar{ display:flex; align-items:center; justify-content:space-between; margin-bottom:20rpx; }
 .topbar-l{ flex:1; min-width:0; }
-.topbar-t{ font-size:40rpx; font-weight:700; color:#1F2D26; }
-.topbar-s{ font-size:24rpx; color:#5E6E65; margin-top:4rpx; }
+.topbar-t{ font-size:40rpx; font-weight:700; color:#29251f; }
+.topbar-s{ font-size:24rpx; color:#6a635a; margin-top:4rpx; }
 .topbar-btn{
-  height:88rpx; line-height:88rpx; padding:0 28rpx; margin-left:24rpx;
-  border:2rpx solid #7D9B8B; border-radius:999rpx; background:#FFFFFF;
-  color:#2F7350; font-size:28rpx; flex:0 0 auto;
+  height:44px; line-height:44px; padding:0 28rpx; margin-left:24rpx;
+  border:2rpx solid #917d6d; border-radius:999rpx; background:#fffdfa;
+  color:#3d2537; font-size:28rpx; flex:0 0 auto;
 }
 
 /* —— 卡片通用头 —— */
 .card-head{ display:flex; align-items:center; justify-content:space-between; }
-.card-title{ font-size:30rpx; font-weight:600; color:#3E5148; }
+.card-title{ font-size:30rpx; font-weight:600; color:#4a443c; }
 .card-more{
   min-height:88rpx; line-height:88rpx; padding:0 8rpx;
-  color:#2F7350; font-size:26rpx; flex:0 0 auto;
+  color:#3d2537; font-size:26rpx; flex:0 0 auto;
 }
 
 /* —— 三个录入入口 —— */
 .quick{ display:flex; margin-top:8rpx; }
 .quick-item{
-  min-height:88rpx; line-height:88rpx; flex:1;
+  min-height:44px; line-height:44px; flex:1; min-width:0;
   display:flex; align-items:center; justify-content:center;
-  background:#FFFFFF; border:2rpx solid #E6ECE8; border-radius:24rpx;
-  color:#1F2D26; font-size:26rpx; margin-right:14rpx; text-align:center;
+  background:#fffdfa; border:2rpx solid #e8dfd1; border-radius:24rpx;
+  color:#29251f; font-size:26rpx; margin-right:14rpx; text-align:center;
 }
 .quick-item:last-child{ margin-right:0; }
 /* ⚠️ **置灰**（F-01-AC-06：未配置识别密钥）：颜色淡掉，但**热区不变** */
-.quick-off{ color:#8C9A93; border-color:#EEF2EF; background:#FAFCFB; }
+.quick-off{ color:#6a635b; border-color:#ded5c8; background:#faf7f2; }
 .quick-t{ flex:0 0 auto; }
-.quick-note{ font-size:24rpx; color:#5E6E65; margin-top:12rpx; }
+.quick-note{ font-size:24rpx; color:#6a635a; margin-top:12rpx; }
 
 /* —— 月度汇总卡 —— */
-.sum-card{ margin-top:20rpx; padding:32rpx 36rpx; }
-.sum-label{ font-size:26rpx; color:#5E6E65; }
+.sum-card{min-height:44px;  margin-top:20rpx; padding:32rpx 36rpx; }
+.sum-label{ font-size:26rpx; color:#6a635a; }
 .big{ display:flex; align-items:baseline; margin-top:8rpx; }
-.big-num{ font-size:84rpx; font-weight:700; line-height:1.15; color:#1F2D26; }
+.big-num{ font-size:84rpx; font-weight:700; line-height:1.15; color:#29251f; }
 .sum-sub{ display:flex; flex-wrap:wrap; margin-top:14rpx; }
-.sum-sub-i{ font-size:26rpx; color:#3E5148; margin-right:28rpx; }
+.sum-sub-i{ font-size:26rpx; color:#4a443c; margin-right:28rpx; }
 /* ⚠️ **上月对比**：中性表述，**不写评价词**（F01-B1 / R-06） */
-.sum-prev{ font-size:24rpx; color:#5E6E65; margin-top:10rpx; }
+.sum-prev{ font-size:24rpx; color:#6a635a; margin-top:10rpx; }
 
 /* —— 列表 —— */
 .list-card{ margin-top:20rpx; padding-top:24rpx; }
 .grp{ margin-top:8rpx; }
 .grp-head{
   display:flex; align-items:center; justify-content:space-between;
-  padding:16rpx 0 8rpx; border-bottom:2rpx solid #EEF2EF;
+  padding:16rpx 0 8rpx; border-bottom:2rpx solid #ded5c8;
 }
-.grp-date{ font-size:26rpx; font-weight:600; color:#3E5148; }
-.grp-sum{ font-size:24rpx; color:#5E6E65; margin-left:16rpx; }
-.grp-count{ font-size:24rpx; color:#5E6E65; margin-left:16rpx; flex:0 0 auto; }
+.grp-date{ font-size:26rpx; font-weight:600; color:#4a443c; }
+.grp-sum{ font-size:24rpx; color:#6a635a; margin-left:16rpx; }
+.grp-count{ font-size:24rpx; color:#6a635a; margin-left:16rpx; flex:0 0 auto; }
 .row{
-  min-height:88rpx; display:flex; align-items:center; justify-content:space-between;
-  border-bottom:2rpx solid #EFF4F0; padding:8rpx 0;
+  min-height:44px; display:flex; align-items:center; justify-content:space-between;
+  border-bottom:2rpx solid #ded5c8; padding:8rpx 0;
 }
 .grp .row:last-child{ border-bottom:none; }
 .row-l{ flex:1; min-width:0; }
-.row-cat{ font-size:28rpx; color:#1F2D26; font-weight:600; }
+.row-cat{ font-size:28rpx; color:#29251f; font-weight:600; }
 .row-sub{ display:flex; align-items:center; flex-wrap:wrap; margin-top:4rpx; }
-.row-note{ font-size:24rpx; color:#5E6E65; margin-right:12rpx; }
+.row-note{ font-size:24rpx; color:#6a635a; margin-right:12rpx; }
 .row-badge{
-  font-size:22rpx; color:#4E5F57; background:#EFF3F0;
+  font-size:22rpx; color:#6b6157; background:#efe9e0;
   padding:2rpx 14rpx; border-radius:999rpx; margin-right:12rpx;
 }
 /* ⚠️ **分类异常**（数据异常标记）：与普通来源标记区分开一点，但**不用红色**（中性） */
-.row-warn{ background:#FDF2E2; color:#96601C; }
-.row-r{ font-size:30rpx; color:#1F2D26; font-weight:600; margin-left:16rpx; flex:0 0 auto; }
+.row-warn{ background:#f7ecdb; color:#7e5e34; }
+.row-r{ font-size:30rpx; color:#29251f; font-weight:600; margin-left:16rpx; flex:0 0 auto; }
 /* ⚠️ **收入用收入色**（与支出区分开）；**不加评价词** */
-.row-income{ color:#2E6B4E; }
+.row-income{ color:#436d54; }
 
 /* —— 空态 / 月内无数据 —— */
 .empty-card{ text-align:center; padding:56rpx 40rpx; margin-top:20rpx; }
 .month-empty{ text-align:center; padding:48rpx 40rpx; margin-top:20rpx; }
-.empty-t{ font-size:32rpx; color:#1F2D26; font-weight:600; }
-.empty-hint{ font-size:26rpx; color:#5E6E65; margin-top:14rpx; line-height:1.6; }
+.empty-t{ font-size:32rpx; color:#29251f; font-weight:600; }
+.empty-hint{ font-size:26rpx; color:#6a635a; margin-top:14rpx; line-height:1.6; }
 
 /* —— 往月入口 —— */
 .past-row{
-  min-height:88rpx; display:flex; align-items:center; justify-content:space-between;
+  min-height:44px; display:flex; align-items:center; justify-content:space-between;
   margin-top:20rpx; padding:0 8rpx;
 }
-.past-t{ font-size:26rpx; color:#5E6E65; }
+.past-t{ font-size:26rpx; color:#6a635a; }
 .past-btn{
   min-height:88rpx; line-height:88rpx; padding:0 24rpx;
-  border:2rpx solid #7D9B8B; border-radius:999rpx; background:#FFFFFF;
-  color:#2F7350; font-size:26rpx; flex:0 0 auto;
+  border:2rpx solid #917d6d; border-radius:999rpx; background:#fffdfa;
+  color:#3d2537; font-size:26rpx; flex:0 0 auto;
 }
 
 /* —— 错误态 —— */
 .err-card{ text-align:center; padding:48rpx 40rpx; }
-.err-t{ font-size:30rpx; color:#C0392B; }
 .retry-btn{ margin-top:28rpx; }

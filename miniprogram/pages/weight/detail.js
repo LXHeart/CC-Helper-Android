@@ -136,7 +136,7 @@ Page({
       content: L.detail.deleteBody,
       confirmText: L.common.delete,
       cancelText: L.common.cancel,
-      confirmColor: "#C0392B",
+      confirmColor: "#a5463d",
       success: function(res){
         if (!res.confirm) return;                 // ⚠️ 取消 → 记录仍在（未被删除）
         storage.commit(function(){

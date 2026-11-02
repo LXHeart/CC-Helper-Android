@@ -6,36 +6,36 @@
 
 /* —— 卡片 —— */
 .lg-card{
-  background:#FFFFFF; border:2rpx solid #EEF2EF; border-radius:24rpx;
+  background:#fffdfa; border:2rpx solid #ded5c8; border-radius:24rpx;
   padding:28rpx; margin-bottom:24rpx;
 }
 
 /* —— 金额（**符号单独一段**） —— */
 .lg-amount-card{ text-align:center; }
 .lg-amount{ display:flex; align-items:baseline; justify-content:center; }
-.lg-amount-sign{ font-size:40rpx; font-weight:700; color:#1F2D26; }
-.lg-amount-yuan{ font-size:32rpx; font-weight:700; color:#1F2D26; margin-left:4rpx; }
-.lg-amount-num{ font-size:56rpx; font-weight:700; color:#1F2D26; }
-.lg-amount-type{ font-size:26rpx; color:#5E6E65; margin-top:12rpx; }
+.lg-amount-sign{ font-size:40rpx; font-weight:700; color:#29251f; }
+.lg-amount-yuan{ font-size:32rpx; font-weight:700; color:#29251f; margin-left:4rpx; }
+.lg-amount-num{ font-size:56rpx; font-weight:700; color:#29251f; }
+.lg-amount-type{ font-size:26rpx; color:#6a635a; margin-top:12rpx; }
 
 /* —— 字段表 —— */
-.lg-row{ display:flex; align-items:flex-start; padding:16rpx 0; border-bottom:2rpx solid #F2F6F3; }
+.lg-row{ display:flex; align-items:flex-start; padding:16rpx 0; border-bottom:2rpx solid #f2ece3; }
 .lg-row:last-child{ border-bottom:none; }
-.lg-row-k{ width:160rpx; flex:0 0 auto; font-size:26rpx; color:#7C8A83; }
-.lg-row-v{ flex:1; min-width:0; font-size:28rpx; color:#1F2D26; line-height:1.5; word-break:break-all; }
+.lg-row-k{ width:160rpx; flex:0 0 auto; font-size:26rpx; color:#6a635b; }
+.lg-row-v{ flex:1; min-width:0; font-size:28rpx; color:#29251f; line-height:1.5; word-break:break-all; }
 
 /* —— 识别原文 —— */
-.lg-raw-title{ font-size:26rpx; color:#7C8A83; margin-bottom:10rpx; }
-.lg-raw-body{ font-size:26rpx; color:#3E5148; line-height:1.6; word-break:break-all; }
-.lg-raw-hint{ font-size:22rpx; color:#9AA8A1; margin-top:10rpx; }
+.lg-raw-title{ font-size:26rpx; color:#6a635b; margin-bottom:10rpx; }
+.lg-raw-body{ font-size:26rpx; color:#4a443c; line-height:1.6; word-break:break-all; }
+.lg-raw-hint{ font-size:22rpx; color:#6a635b; margin-top:10rpx; }
 
 /* —— 找不到这条账目 —— */
 .lg-missing{ text-align:center; padding:64rpx 40rpx; }
-.lg-missing-t{ font-size:30rpx; color:#5E6E65; }
-.lg-back{ height:88rpx; line-height:88rpx; margin-top:32rpx; font-size:28rpx; }
+.lg-missing-t{ font-size:30rpx; color:#6a635a; }
+.lg-back{ height:44px; line-height:44px; margin-top:32rpx; font-size:28rpx; }
 
 /* —— 动作 —— */
 .lg-actions{ display:flex; margin-top:8rpx; }
-.lg-act{ height:88rpx; line-height:88rpx; flex:1; font-size:28rpx; }
+.lg-act{ height:44px; line-height:44px; flex:1; min-width:0; font-size:28rpx; }
 /* ⚠️ **删除用中性红**：不是「危险红」也不是灰 —— 它是破坏性动作，必须比普通按钮更醒目。 */
-.lg-del{ margin-left:20rpx; color:#B4453C; border-color:#E3C3C0; }
+.lg-del{ margin-left:20rpx; color:#a5463d; border-color:#b96c5c; }

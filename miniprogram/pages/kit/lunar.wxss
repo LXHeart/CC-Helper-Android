@@ -4,18 +4,18 @@
 .date-btn{
   height:88rpx; line-height:88rpx;
   padding:0 28rpx;
-  border:2rpx solid #789686; border-radius:16rpx; background:#FFFFFF;
-  font-size:28rpx; color:#1F2D26;
+  border:2rpx solid #917d6d; border-radius:16rpx; background:#fffdfa;
+  font-size:28rpx; color:#29251f;
 }
 
 .ops{ display:flex; flex-wrap:wrap; margin-top:8rpx; }
 
 .row{ display:flex; align-items:center; justify-content:space-between; padding:20rpx 0; }
-.label{ font-size:28rpx; color:#3E5148; flex:0 0 auto; margin-right:24rpx; }
-.hint{ font-size:24rpx; color:#5E6E65; margin-top:16rpx; }
+.label{ font-size:28rpx; color:#4a443c; flex:0 0 auto; margin-right:24rpx; }
+.hint{ font-size:24rpx; color:#6a635a; margin-top:16rpx; }
 
-.res-row{ display:flex; align-items:flex-start; padding:16rpx 0; border-bottom:2rpx solid #EFF4F0; }
+.res-row{ display:flex; align-items:flex-start; padding:16rpx 0; border-bottom:2rpx solid #ded5c8; }
 .res-row:last-child{ border-bottom:none; }
-.res-k{ font-size:26rpx; color:#5E6E65; flex:0 0 180rpx; margin-right:16rpx; }
-.res-v{ font-size:28rpx; color:#1F2D26; flex:1; }
+.res-k{ font-size:26rpx; color:#6a635a; flex:0 0 180rpx; margin-right:16rpx; }
+.res-v{ font-size:28rpx; color:#29251f; flex:1; min-width:0; }
 .res-v.big{ font-size:34rpx; font-weight:600; }

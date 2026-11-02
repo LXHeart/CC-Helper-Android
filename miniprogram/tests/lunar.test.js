@@ -7,7 +7,7 @@
  *    - 香港天文台「公历与农历日期对照表」（官方逐年表，1901–2100）
  *    - ICU 中国历（`Intl` `en-u-ca-chinese`，国标 GB/T 33661-2017 的独立实现）
  *    - `6tail/lunar-javascript`（社区实现）
- *    → 三方交叉裁决结论见 `docs/验证记录/农历族三方对拍.md`。
+ *    → 三方交叉裁决结论见 `docs/development/kit/tests/r48/农历族三方对拍.md`。
  *    ⚠️ 本文件**不 require** 上面三者（离线可跑），只钉**可独立手算**的不变量与已知答案。
  *
  * ⚠️ 改 `utils/lunar.js` 的算法后必须重跑：`node --test miniprogram/tests`

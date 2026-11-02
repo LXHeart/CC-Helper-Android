@@ -36,6 +36,25 @@ const DAY_MS = 86400000;
  *     `reLaunch` 会把页面栈清掉 → 用户在「记一笔」里返回时**回不到工具箱页**（同「瘦了么」）。
  *   - ⚠️ **`countdown` 仍是占位**（本轮不做）→ 一旦它转正，DoD 66① 的「至少两个占位工具」要同步改。
  */
+/* ============================================================================
+ * 严格日历日校验（2026-10-25 审查 CR-003 · PRD §6.4「日期输入合法性」表）
+ * ----------------------------------------------------------------------------
+ * ⚠️ **为什么必须有这一份**：JS 的 `new Date(2026, 1, 30)` 不报错、**滚成 3 月 2 日**
+ *   → 识别回填 / 脏值若只查「日 ≤ 31」，非法日期会**静默变成另一天**后照常保存
+ *   （到期日算错比不录入更糟，§16.1 底线）。
+ * **唯一一份实现**：模型 ISO 归一（`normalizeExtracted`）、中文规则解析（`isoFromCn`）、
+ *   直填判读（`validDirectExpiry`，两端保存入口也复用它）全部调它 —— 各写一份 = 判据必然漂。
+ * 年份界（[1900,2100] / [1900,9999]）是**各字段自己的另一条规则**，由调用方在调它前后另判。
+ * ⚠️ 本函数**不导出**：L1 导出集合与 PRD §14.5.1 成员清单逐名互锁（DoD 88③）→
+ *   页面侧经已导出的 `validDirectExpiry`（同一份严格判读）使用。
+ * ============================================================================ */
+/** 年月日是否为**真实存在**的日历日（月 1–12；日 1–该月实际天数，2 月按闰年规则）。 */
+function isRealCalendarDate(y, mo, da){
+  if (!Number.isInteger(y) || !Number.isInteger(mo) || !Number.isInteger(da)) return false;
+  if (mo < 1 || mo > 12 || da < 1) return false;
+  const last = new Date(y, mo, 0).getDate();      // 当月最后一天（闰年由 Date 按公历算出）
+  return da <= last;
+}
 const TOOLS = [
   { id:"expiry",    name:"保质期管家", desc:"记下家里东西的到期日，之后自动帮你倒计时", status:"live", page:"/pages/home/index" },
   { id:"ledger",    name:"记账",       desc:"随手记一笔，月底知道钱都去哪了",             status:"live", page:"/pages/ledger/index", multi:true },
@@ -114,11 +133,14 @@ function openExpiryOf(item){
  */
 function validDirectExpiry(s){
   if (typeof s !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return null;
-  const d = fromISO(s);
-  if (isNaN(d.getTime()) || toISO(d) !== s) return null;   // 2 月 30 日会滚到 3 月 → 拒绝
-  const y = d.getFullYear();
+  // ⚠️ **严格日历日**（CR-003 统一到唯一一份实现）：旧写法是 `toISO(fromISO(s)) !== s`
+  //   的往返比较，判据等价（2 月 30 日滚到 3 月 → 往返不等 → 拒）——
+  //   现与 `isoFromCn` / `normDate` 同调 `isRealCalendarDate`，三处不可能漂。
+  const m = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  const y = Number(m[1]), mo = Number(m[2]), da = Number(m[3]);
+  if (!isRealCalendarDate(y, mo, da)) return null;
   if (y < 1900 || y > 9999) return null;                   // §6.4：年下界 1900；到期日年上界 9999
-  return d;
+  return fromISO(s);
 }
 /** 最终到期日 = min(生产日期+保质期, 开封后可用至, 直填到期日)——只对已填组取较早者（§6.1.4 / §6.1.6） */
 function effectiveExpiry(item){
@@ -422,6 +444,12 @@ function inDND(){
   const h = new Date().getHours();
   return h >= 22 || h < 8;
 }
+/** 分类 id 是否仍存在（CR-010：`lastCategory` 等引用的防御判据 —— 唯一一份）。
+ *  ⚠️ 不导出（DoD 88③ 导出集合互锁）：页面侧自判时用同一语义的 `categories.some`。 */
+function categoryExists(id){
+  return !!(DB && Array.isArray(DB.categories) && id &&
+            DB.categories.some(c => c.id === id));
+}
 /** 分类能否删除：默认分类不可删；分类下有物品时不可删 */
 function canDeleteCategory(id){
   const c = DB.categories.find(x => x.id === id);
@@ -481,7 +509,9 @@ function lastShelfOf(catId){
 function applyBatchDefaults(f){
   if (!f) return f;
   if (DB && DB.continuousMode === false) return f;
-  if (!f.cat && DB && DB.lastCategory) f.cat = DB.lastCategory;
+  // ⚠️ **预填前必须确认分类仍存在**（CR-010）：分类删除后 `lastCategory` 成悬空引用，
+  //   直接采用 → 新物品挂一个已删分类（界面显示「未分类」、筛选对不上）→ 必须防御。
+  if (!f.cat && DB && DB.lastCategory && categoryExists(DB.lastCategory)) f.cat = DB.lastCategory;
   const ls = lastShelfOf(f.cat);
   if (ls){
     const cn = (DB.categories.find(c => c.id === f.cat) || {}).name || "该分类";
@@ -552,7 +582,9 @@ function isoFromCn(ys, ms, ds){
   // ⚠️ **年份必须落在合理区间**（r22 补）：「三千零二十六」= 3026 → **非法 → 留空**；
   //   绝不「截尾成 26 再 +2000」当成 2026 —— 那会让到期日**静默算错**（§16.1 底线）。
   if (y < 1900 || y > 2100) return "";
-  if (mo < 1 || mo > 12 || da < 1 || da > 31) return "";
+  // ⚠️ **严格日历日校验**（CR-003）：只查「日 ≤ 31」会放行 2 月 30 日 / 4 月 31 日 /
+  //   非闰年 2 月 29 日 → 回填后到期计算把日期滚成另一天（静默算错）→ 必须按月实际天数拒。
+  if (!isRealCalendarDate(y, mo, da)) return "";
   return y + "-" + pad(mo) + "-" + pad(da);
 }
 /**
@@ -767,7 +799,10 @@ function normalizeExtracted(raw){
       const y = Number(m[1]), mo = Number(m[2]), da = Number(m[3]);
       // ⚠️ **年份区间必须与 `isoFromCn` 同源（1900–2100）** —— 口径不一致 = 模型可绕过上限
       //   （r36 实测：写成 9999 时 `3026-10-24` 被放行 → 底线① 漏了 → 已修）
-      if (y < 1900 || y > 2100 || mo < 1 || mo > 12 || da < 1 || da > 31) return "";
+      if (y < 1900 || y > 2100) return "";
+      // ⚠️ **严格日历日校验**（CR-003）：模型说 `2026-02-30` 也必须拒 ——
+      //   只查「日 ≤ 31」会让到期日静默滚成 3 月（§16.1：错值比空值危险）。
+      if (!isRealCalendarDate(y, mo, da)) return "";
       return y + "-" + pad(mo) + "-" + pad(da);
     }
     // 中文年月日 → 走 `isoFromCn`（自带 1900–2100 与「不合法返回空串」）

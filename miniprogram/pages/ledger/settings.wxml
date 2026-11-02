@@ -23,13 +23,15 @@
       <view class="lg-privacy">{{L.settings.privacyNote}}</view>
     </view>
 
-    <!-- —— 使用数据（**复用 `db.analytics`**；埋点复用 `analytics_toggle`） —— -->
+    <!-- —— 使用数据（**复用 `db.analytics`**；埋点复用 `analytics_toggle`） ——
+         ⚠️ **r70 · UX-A-12**：本区标题**不得与下面「账目数据」区同名**
+              （此前两区都叫「数据」→ 用户一屏里看到两个一样的标题 → 分不清哪个分区）。 -->
     <view class="lg-card">
-      <view class="lg-sect-t">{{L.settings.dataTitle}}</view>
+      <view class="lg-sect-t">{{L.settings.analyticsTitle}}</view>
       <view class="lg-switch-row">
         <view class="lg-switch-label">{{L.settings.analyticsLabel}}</view>
         <view class="switch-wrap">
-          <switch checked="{{analyticsOn}}" bindchange="onToggleAnalytics" color="#3F8265" />
+          <switch checked="{{analyticsOn}}" bindchange="onToggleAnalytics" color="#4d3045" />
         </view>
       </view>
     </view>

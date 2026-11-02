@@ -58,7 +58,15 @@ function monthCells(year, month, opts){
     const date = new Date(y, m, d);
     const iso = core.toISO(date);
     const future = iso > todayISO;
-    const disabled = (o.allowFuture === false) ? future : false;
+    // ⚠️ **每一格同时查「年份界」与「字段日期规则」**（2026-10-25 审查 CR-016）：
+    //   翻页被夹在 [1900, 9999]，但**补位格**属于相邻月 → `1900-01` 视图里的 `1899-12-31`、
+    //   `9999-12` 视图里的 `10000-01-01…` 此前只按「未来」判 disabled → 下界补位格可选、
+    //   直填目标（允许未来）的上界补位格也可选 → 选出去的是**越界日期**
+    //   （`10000-01-01` 还是 5 位年份串，`validDirectExpiry` 的 `^\d{4}` 直接拒 → 保存时才报
+    //   「该日期不存在」，用户在日历里却看不出哪里不对）。
+    //   → 越界年份**无论目标**一律 disabled；「未来」规则仍只对生产 / 开封目标生效。
+    const outOfRange = y < MIN_YEAR || y > MAX_YEAR;
+    const disabled = outOfRange || ((o.allowFuture === false) ? future : false);
     cells.push({
       iso: iso,
       d: d,
@@ -92,10 +100,26 @@ function canShift(year, month, delta){
   return !(year >= MAX_YEAR && month === 11);
 }
 
+/**
+ * 某个 ISO 日期在给定目标规则下**能否被选中**（CR-016 · 选择处理的防御判读）。
+ * ⚠️ 与 `monthCells` 的 disabled 口径**同源**：真实日历日 + 年 ∈ [1900, 9999] + 字段日期规则
+ *   （`allowFuture === false` → 不得晚于今天）。页面的 `onCalPick` 在查格子 `disabled` 之外
+ *   再调一次本函数 —— 格子数据来自 setData 镜像，防御判读不依赖它。
+ * @param {string} iso
+ * @param {Object} opts `{allowFuture}`
+ */
+function isSelectable(iso, opts){
+  const o = opts || {};
+  if (!core.validDirectExpiry(iso)) return false;          // 非真实日历日 / 年份越界 / 5 位年份串
+  if (o.allowFuture === false && iso > core.toISO(core.today())) return false;
+  return true;
+}
+
 module.exports = {
   MIN_YEAR: MIN_YEAR,
   MAX_YEAR: MAX_YEAR,
   monthCells: monthCells,
   shiftMonth: shiftMonth,
-  canShift: canShift
+  canShift: canShift,
+  isSelectable: isSelectable
 };

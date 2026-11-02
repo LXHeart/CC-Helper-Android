@@ -3,6 +3,15 @@
   <view class="loading" wx:if="{{loading}}">{{L.title}}</view>
   <view class="loading" wx:elif="{{notFound}}">{{L.notFound}}</view>
 
+  <!-- ⚠️ **r39 · 读盘失败态**（体验规范 §2.5 · 判据 D-1/D-4/D-6）：
+   *   必须**排在 `loading` 之后、内容之前**，且**不得**复用空态文案
+   *   （说「没有」= 谎报 = 用户以为是自己没记过 → 会重记一遍 → 污染真数据）。 -->
+  <view wx:elif="{{loadError}}" class="card err-card">
+    <view class="err-t">{{L.loadError}}</view>
+    <view class="err-h">{{L.loadErrorHint}}</view>
+    <button class="btn-ghost retry-btn" bindtap="onRetry">{{L.retry}}</button>
+  </view>
+
   <block wx:else>
     <!-- 倒计时主卡（环形进度 = canvas） -->
     <view class="card main">

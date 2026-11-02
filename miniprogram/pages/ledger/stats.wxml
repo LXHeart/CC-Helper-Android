@@ -4,6 +4,16 @@
   <!-- 加载态（**不是空态**） -->
   <view wx:if="{{loading}}" class="loading">{{L.stats.loading}}</view>
 
+  <!-- ⚠️ **r39 · 读盘失败态**（体验规范 §2.4 A-04 · 判据 D-1/D-4/D-6）：
+   *   ⚠️ **必须排在 `neverUsed` 之前** —— 顺序反了的话，读盘失败会掉进
+   *   「从未记过账」分支 → 界面断言「你从未记过账」→ 用户会重记一遍 → **污染真数据**。
+   *   这是全工程最严重的状态问题（§2.4 A-04 原文点名）。 -->
+  <view wx:elif="{{loadError}}" class="card err-card">
+    <view class="err-t">{{L.stats.loadError}}</view>
+    <view class="err-h">{{L.stats.loadErrorHint}}</view>
+    <button class="btn-ghost retry-btn" bindtap="onRetry">{{L.stats.retry}}</button>
+  </view>
+
   <!-- 全空（**从未记过账** → 不显示 0 值图表 · F-05-AC-11） -->
   <view wx:elif="{{neverUsed}}" class="card st-empty">
     <view class="st-empty-t">{{L.stats.emptyTitle}}</view>
@@ -14,9 +24,13 @@
   <block wx:else>
     <!-- 月份切换器（**`›` 不可翻到未来月**） -->
     <view class="st-monthbar">
-      <view class="st-nav" bindtap="onPrevMonth">{{L.stats.prevMonth}}</view>
+      <!-- ⚠️ **无障碍（UX-A-03 · 体验规范 §3.3.1 #13 / #14）**：翻页按钮是**纯符号**
+       *   （`‹` / `›`，没有可见文字）→ 读屏只会读到箭头 → 必须挂 `aria-label`。
+       *   ⚠️ **到边界（`.off`）时名字要改** → 读屏必须知道「翻不动了」。 -->
+      <view class="st-nav" bindtap="onPrevMonth" aria-label="{{L.stats.prevMonthLabel}}">{{L.stats.prevMonth}}</view>
       <view class="st-month">{{monthTitle}}</view>
-      <view class="st-nav {{canNext ? '' : 'off'}}" bindtap="onNextMonth">{{L.stats.nextMonth}}</view>
+      <view class="st-nav {{canNext ? '' : 'off'}}" bindtap="onNextMonth"
+            aria-label="{{canNext ? L.stats.nextMonthLabel : L.stats.nextMonthOffLabel}}">{{L.stats.nextMonth}}</view>
     </view>
 
     <!-- 月度汇总卡（**与首页汇总卡同源同口径** · F-05-AC-01） -->

@@ -114,14 +114,18 @@ test("monthCells：闰年二月有 29 天", () => {
 });
 
 test("monthCells：生产/开封目标**拒绝未来日期**（disabled），直填目标允许", () => {
-  const future = core.toISO(core.addDays(core.today(), 10));
-  const strict = cal.monthCells(core.today().getFullYear(), core.today().getMonth(),
-                                 { selectedISO: "", allowFuture: false });
+  const futureDate = core.addDays(core.today(), 10);
+  const future = core.toISO(futureDate);
+  // ⚠️ **视图月份必须跟随目标日期**，不能写死「今天所在月」：
+  //   `today + 10 天` 每月都会**跨月**（21 号起就跨月）→ 写死本月 → 目标日不在视图里
+  //   → 断言 `当月必须有这一天` 失败 → **每月 21 号之后第四闸必红**（与被测逻辑无关的日历炸弹）。
+  //   → 取目标日期所在月做视图，跨月与否都稳定。
+  const vy = futureDate.getFullYear(), vm = futureDate.getMonth();
+  const strict = cal.monthCells(vy, vm, { selectedISO: "", allowFuture: false });
   const cell = strict.filter(function(c){ return c.iso === future; })[0];
-  assert.ok(cell, "当月必须有这一天");
+  assert.ok(cell, "目标日期所在月的视图里必须有这一天");
   assert.equal(cell.disabled, true, "生产/开封目标不得选未来日期");
-  const loose = cal.monthCells(core.today().getFullYear(), core.today().getMonth(),
-                                { selectedISO: "", allowFuture: true });
+  const loose = cal.monthCells(vy, vm, { selectedISO: "", allowFuture: true });
   const cell2 = loose.filter(function(c){ return c.iso === future; })[0];
   assert.equal(cell2.disabled, false, "直填到期日允许未来日期");
 });

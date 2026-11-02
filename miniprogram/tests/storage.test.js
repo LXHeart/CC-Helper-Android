@@ -192,15 +192,18 @@ test("commit：apply 抛异常 → 同样回滚 + 弹失败提示（不吞异常
   });
 });
 
-test("clearAll：**同时删掉 `_corrupted` 副本**（DoD 63 / §14.4 ④）", async () => {
+test("clearAll：**同时删掉 `_corrupted` 副本**（DoD 63 / §14.4 ④；CR-009：返回结构化结果）", async () => {
   const wx = makeWx();
   wx.store[storage.LS_KEY] = "{}";
   wx.store[storage.PREFS_KEY] = "{}";
   wx.store[storage.CORRUPTED_KEY] = '{"items":[...]}';
   await withWx(wx, async function(){
     core.setDB(baseDB());
-    const ok = await storage.clearAll();
-    assert.equal(ok, true);
+    const res = await storage.clearAll();
+    // ⚠️ r38（CR-009）契约：返回 { ok, mainDeleted, failures }，不再是一枚布尔
+    assert.equal(res.ok, true);
+    assert.equal(res.mainDeleted, true);
+    assert.deepEqual(res.failures, []);
     assert.ok(wx.calls.removes.includes(storage.LS_KEY));
     assert.ok(wx.calls.removes.includes(storage.PREFS_KEY));
     assert.ok(wx.calls.removes.includes(storage.CORRUPTED_KEY), "损坏副本必须一起删");
@@ -212,8 +215,8 @@ test("clearAll：items **归零**，但**默认分类保留**（DoD 23）——�
   const wx = makeWx();
   await withWx(wx, async function(){
     core.setDB(baseDB([{ id: "i1", name: "牛奶", cat: "c_cos" }]));
-    const ok = await storage.clearAll();
-    assert.equal(ok, true);
+    const res = await storage.clearAll();
+    assert.equal(res.ok, true);
     const db = core.getDB();
     assert.equal(db.items.length, 0, "清空后物品必须归零");
     assert.ok(db.categories.length > 0,

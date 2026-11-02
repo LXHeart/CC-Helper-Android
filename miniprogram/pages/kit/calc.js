@@ -14,6 +14,25 @@ const fmt = require("../../utils/format.js");
 
 function todayYMD(){ return kit.ymd(new Date()); }
 
+/**
+ * **六个计算模式的 id 清单**（切模式的白名单）。
+ * ⚠️ **口径取自 L1 的目录项**（`kit.itemsOfCat("calc")`）—— 页面**不得**自己另写一份模式表
+ *   （两份 = 两套真相 → 目录里加了个新工具，这页没有那个分支 → 点进去是空白页）。
+ * ⚠️ **不得新增路由**（PRD DoD 108）：模式挂在**既有计算页**上，只是页内切 `mode`。
+ */
+function calcModes(){
+  return kit.itemsOfCat("calc").map(function(i){ return i.mode || i.id; });
+}
+
+/**
+ * **模式 → 目录项 id**（导航标题的 i18n 键用）。
+ * ⚠️ **不假设「mode 就等于 id」** —— 目录项的 `mode` 字段才是权威（devtool 页同口径）。
+ */
+function calcItemId(mode){
+  const it = kit.itemsOfCat("calc").filter(function(x){ return (x.mode || x.id) === mode; })[0];
+  return it ? it.id : null;
+}
+
 Page({
   data: {
     L: {},
@@ -44,23 +63,62 @@ Page({
   },
 
   onLoad(options){
-    const mode = (options && options.mode) || "unit";
+    const modes = calcModes();
+    const wanted = (options && options.mode) || "unit";
+    // ⚠️ **未知模式一律回落到第一个真实模式**（目录里没有的模式 → 空白页 = 界面说谎）。
+    const mode = modes.indexOf(wanted) >= 0 ? wanted : modes[0];
     this.setData({ L: i18n.ns("kit"), mode: mode });
     // ⚠️ 选择困难：首屏给一个**定下来的**随机种子（同步）→ 界面不会「自己变一次」
-    if (mode === "choose"){
-      const seed = this.randomSeed();
-      this.setData({ seed: seed, seedText: String(seed) });
-    }
+    if (mode === "choose") this.ensureSeed();
   },
 
   onShow(){
-    fmt.setNavTitle("kit.items." + (this.data.mode || "unit") + ".name");
-    if (this.data.mode === "unit") this.renderUnit();
-    if (this.data.mode === "datediff") this.renderDate();
-    if (this.data.mode === "choose") this.renderPick();
-    if (this.data.mode === "bmi") this.renderBMI();
-    if (this.data.mode === "mortgage") this.renderMortgage();
-    if (this.data.mode === "invest") this.renderInvest();
+    this.renderFor(this.data.mode);
+  },
+
+  /**
+   * **按当前模式渲染**（标题 + 该模式的结果区）。
+   * ⚠️ **模式清单来自 L1**（`calcModes()`）→ 目录里加了新工具，这页自动跟着走。
+   */
+  renderFor(mode){
+    const m = mode || "unit";
+    const itemId = calcItemId(m);
+    fmt.setNavTitle("kit.items." + (itemId || "unit") + ".name");
+    if (m === "unit") this.renderUnit();
+    if (m === "datediff") this.renderDate();
+    if (m === "choose") this.renderPick();
+    if (m === "bmi") this.renderBMI();
+    if (m === "mortgage") this.renderMortgage();
+    if (m === "invest") this.renderInvest();
+  },
+
+  /**
+   * **页首模式切换器**（体验规范 §2.4 E-05 · UX-A-20）。
+   * ⚠️ **同页切换，不跳页** → 返回键仍回到目录页（不新增路由 · PRD DoD 108）。
+   * ⚠️ **白名单防护**：`data-mode` 是渲染出来的属性 → 未知值直接忽略（不切到一个不存在的分支 → 空白页）。
+   */
+  onTapMode(e){
+    const mode = e.currentTarget.dataset.mode;
+    if (calcModes().indexOf(mode) < 0) return;
+    if (mode === this.data.mode) return;
+    // ⚠️ **选择困难必须先有种子**（切进来时若还没有种子 → 给一个定下来的，
+    //   否则首屏是空的「候选不足」→ 界面说谎）。
+    if (mode === "choose") this.ensureSeed();
+    this.setData({ mode: mode });
+    this.renderFor(mode);
+  },
+
+  /**
+   * **确保有一个定下来的种子**（还没有就补一个）。
+   * ⚠️ **只在「一个都没有」时补**（用户手填的种子不许被覆盖 → 那等于抹掉用户输入）。
+   * ⚠️ **判据看 `seedText`**（界面上显示的那个）而不是 `seed` ——
+   *   `seed` 的初值是 1（页面 data 的默认值），拿它当「已有种子」会让界面显示空白。
+   */
+  ensureSeed(){
+    const text = String(this.data.seedText || "");
+    if (text.trim()) return;
+    const seed = this.randomSeed();
+    this.setData({ seed: seed, seedText: String(seed) });
   },
 
   /* ---------------- 单位换算 ---------------- */

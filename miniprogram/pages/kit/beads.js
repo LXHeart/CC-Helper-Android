@@ -325,7 +325,7 @@ Page({
     }
     this.drawGrid(ctx, pat.cols, pat.rows, w, h);
     // —— 用料清单 ——
-    ctx.fillStyle = "#1F2D26";
+    ctx.fillStyle = "#29251f";
     ctx.font = "13px sans-serif";
     ctx.textBaseline = "middle";
     for (let i = 0; i < pat.legend.length; i++){
@@ -337,7 +337,7 @@ Page({
       ctx.strokeStyle = "rgba(0,0,0,0.35)";
       ctx.lineWidth = 1;
       ctx.strokeRect(x + 0.5, y - SW / 2 + 0.5, SW, SW);
-      ctx.fillStyle = "#1F2D26";
+      ctx.fillStyle = "#29251f";
       // ⚠️ **导出图的清单文案也走 i18n**（页面不得自己拼「色号 x 颗数」）
       ctx.fillText(i18n.fmt(L.beads.legendItem, { code: l.id, n: l.count }), x + SW + 6, y);
     }

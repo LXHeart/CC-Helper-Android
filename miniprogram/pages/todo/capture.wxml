@@ -1,6 +1,15 @@
 <!-- P33 待办 · 语音抽取与核对（F-06） -->
 <view class="page td-page">
 
+  <!-- ⚠️ **无障碍（UX-A-16 · 体验规范 §2.4 C-01 · §3.3.3）**：状态播报元素。
+       *   → **值随 `stage` 更新**（`stage ? stageNames[stage] : ''` → 表达式引用了状态字段）。
+       *   → 读屏聚焦到这一行时能听到「现在是哪个态」（示例 / 录音 / 识别 / 核对 / 失败 / 空）。
+       *   ⚠️ **不用 `aria-live`**（小程序不支持 · §3.6）→ 状态名挂在**随状态更新的元素**上。
+       *   ⚠️ **用 `.sr-only` 而不是给可见标题挂 `aria-label`** → `aria-label` 会**覆盖**
+       *     可见文本作为可访问名称 → 读屏就听不到「点这里开始说」这类标题了（**少读比多读更糟**）。
+       *   ⚠️ **`.sr-only` 的视觉隐藏样式已在 `app.wxss` 定义（复用，不新建）。** -->
+  <view class="sr-only" aria-label="{{stage ? stageNames[stage] : ''}}"></view>
+
   <!-- ============ 示例态（**示例前置是硬前置** → 没看过示例不许开录） ============ -->
   <block wx:if="{{stage === 'example'}}">
     <view class="card td-example">
@@ -42,8 +51,8 @@
 
   <!-- ============ 失败态（**给可读原因 + 手动输入出口**） ============ -->
   <block wx:elif="{{stage === 'error'}}">
-    <view class="card td-err">
-      <view class="td-err-t">{{errHint}}</view>
+    <view class="card err-card">
+      <view class="err-t">{{errHint}}</view>
       <button class="btn-primary td-main-btn" bindtap="onAgain">{{L.capture.again}}</button>
       <button class="btn-ghost td-main-btn" bindtap="onManual">{{L.capture.manualEntry}}</button>
     </view>
@@ -51,8 +60,8 @@
 
   <!-- ============ 空结果态（**识别成功但没抽到字段** → 不是失败） ============ -->
   <block wx:elif="{{stage === 'empty'}}">
-    <view class="card td-err">
-      <view class="td-err-t">{{L.capture.empty}}</view>
+    <view class="card err-card">
+      <view class="err-t-muted">{{L.capture.empty}}</view>
       <button class="btn-primary td-main-btn" bindtap="onAgain">{{L.capture.again}}</button>
       <button class="btn-ghost td-main-btn" bindtap="onManual">{{L.capture.manualEntry}}</button>
     </view>
@@ -63,6 +72,11 @@
     <view class="td-mask"></view>
     <view class="td-sheet">
       <view class="td-sheet-t">{{L.capture.understood}}</view>
+
+      <!-- ⚠️ **r35 · SA-01**：内容区包一层（`flex:1;min-height:0`）
+           → 浮层 `display:flex` 时，内容与底部按钮分属两段 → **按钮始终可见**（§4.3）
+           ⚠️ 若要再加内容（列表项 / 折叠区），**加在这一层里面**，不要加在标题与本层之间 -->
+      <view class="td-sheet-body">
 
       <!-- ⚠️ **兜底说明**（只在真走了规则兜底时出现；**不提示成「服务坏了」**） -->
       <view class="td-fallback" wx:if="{{review.fallbackHint}}">{{review.fallbackHint}}</view>
@@ -104,8 +118,8 @@
 
       <!-- 改字段（**就地改，改完立即回显在上面的清单里**） -->
       <view class="td-editor" wx:if="{{editing}}">
-        <input wx:if="{{editing === 'title'}}" class="td-input" value="{{editValue}}" bindinput="onTitleInput" />
-        <input wx:if="{{editing === 'note'}}" class="td-input" value="{{editValue}}" bindinput="onNoteInput" />
+        <input wx:if="{{editing === 'title'}}" class="td-input" value="{{editValue}}" bindinput="onTitleInput" focus-class="input-focus" />
+        <input wx:if="{{editing === 'note'}}" class="td-input" value="{{editValue}}" bindinput="onNoteInput" focus-class="input-focus" />
         <block wx:if="{{editing === 'due'}}">
           <picker class="td-pick" mode="date" value="{{pickDate}}" start="{{minDate}}" bindchange="onDueChange">
             <view class="td-input td-pick-val">{{pickDate}}</view>
@@ -121,6 +135,7 @@
       <view class="td-actions">
         <button class="btn-ghost td-btn" bindtap="onAgain">{{L.capture.again}}</button>
         <button class="btn-primary td-btn" bindtap="onApply">{{L.capture.apply}}</button>
+      </view>
       </view>
     </view>
   </block>

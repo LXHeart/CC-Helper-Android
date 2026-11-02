@@ -3,7 +3,10 @@
   <!-- 空态 -->
   <view class="card" wx:if="{{mode === 'grid' && !hasImg}}">
     <view class="empty">
-      <view class="empty-big">⊞</view>
+      <!-- ⚠️ **无障碍（UX-A-04 · 体验规范 §3.3.2）**：空态插画是**装饰图**
+           *   → 小程序**不支持 `aria-hidden`** → **躲不掉** → 自己带名称。 -->
+      <image class="empty-big" src="/assets/icons/collage.png" mode="aspectFit"
+             aria-role="img" aria-label="{{L.emptyImgLabel}}" />
       <view class="empty-title">{{L.img.pickOne}}</view>
       <view class="btn-primary" bindtap="onPick">{{L.img.pickOne}}</view>
     </view>
@@ -11,7 +14,10 @@
 
   <view class="card" wx:if="{{mode === 'stitch' && !imgs.length}}">
     <view class="empty">
-      <view class="empty-big">⇕</view>
+      <!-- ⚠️ **无障碍（UX-A-04 · 体验规范 §3.3.2）**：空态插画是**装饰图**
+           *   → 小程序**不支持 `aria-hidden`** → **躲不掉** → 自己带名称。 -->
+      <image class="empty-big" src="/assets/icons/collage.png" mode="aspectFit"
+             aria-role="img" aria-label="{{L.emptyImgLabel}}" />
       <view class="empty-title">{{L.img.pickMany}}</view>
       <view class="hint center">{{L.img.manyHint}}</view>
       <view class="btn-primary" bindtap="onPick">{{L.img.pickMany}}</view>
@@ -25,8 +31,8 @@
     <view class="card">
       <view class="row">
         <view class="label">{{L.collage.splitLabel}}</view>
-        <view class="seg">
-          <view class="seg-item {{cols === v ? 'on' : ''}}" wx:for="{{colOpts}}" wx:key="*this"
+        <view class="seg" aria-role="tablist">
+          <view class="seg-item {{cols === v ? 'on' : ''}}" aria-role="tab" wx:for="{{colOpts}}" wx:key="*this"
                 data-v="{{item}}" bindtap="onCols">{{item}}×{{item}}</view>
         </view>
       </view>
@@ -47,23 +53,26 @@
           <view class="thumb-sub">{{item.w}}×{{item.h}}</view>
         </view>
         <view class="ops">
-          <view class="op-btn" data-i="{{index}}" data-dir="up" bindtap="onMove">↑</view>
-          <view class="op-btn" data-i="{{index}}" data-dir="down" bindtap="onMove">↓</view>
-          <view class="op-btn danger" data-i="{{index}}" bindtap="onRemove">✕</view>
+          <!-- ⚠️ **无障碍（UX-A-03 · 体验规范 §3.3.1 #8~#10）**：这三个是**纯符号**
+           *   （↑ / ↓ / ✕，没有可见文字）→ 读屏只会读到箭头 → 必须挂 `aria-label`
+           *   → 复用 `kit.collage` 里已有的同义键（值与规范建议逐字一致）。 -->
+          <view class="op-btn" data-i="{{index}}" data-dir="up" bindtap="onMove" aria-label="{{L.collage.moveUp}}">↑</view>
+          <view class="op-btn" data-i="{{index}}" data-dir="down" bindtap="onMove" aria-label="{{L.collage.moveDown}}">↓</view>
+          <view class="op-btn danger" data-i="{{index}}" bindtap="onRemove" aria-label="{{L.collage.remove}}">✕</view>
         </view>
       </view>
     </view>
     <view class="card">
       <view class="row">
         <view class="label">{{L.collage.gapLabel}}</view>
-        <view class="seg">
-          <view class="seg-item {{gapPx === v ? 'on' : ''}}" wx:for="{{gapOpts}}" wx:key="*this"
+        <view class="seg" aria-role="tablist">
+          <view class="seg-item {{gapPx === v ? 'on' : ''}}" aria-role="tab" wx:for="{{gapOpts}}" wx:key="*this"
                 data-v="{{item}}" bindtap="onGap">{{item}}px</view>
         </view>
       </view>
       <view class="row">
         <view class="label">{{L.collage.widthLabel}}</view>
-        <input class="input" type="number" value="{{stitchWidth}}" bindinput="onStitchWidth" />
+        <input class="input" type="number" value="{{stitchWidth}}" bindinput="onStitchWidth" focus-class="input-focus" />
       </view>
       <view class="hint">{{L.collage.widthHint}}</view>
       <view class="btn-primary" bindtap="onExport">{{L.img.export}}</view>

@@ -15,9 +15,9 @@
 
   <!-- ⚠️ **读盘失败 ≠ 空态**（F-07 异常表 / F-08 异常表）：数据坏了 / 版本不认识 →
        给「重试 / 清空」两个出口，**绝不显示成「还没有待办」**（那是在说谎） -->
-  <view wx:elif="{{loadError}}" class="card td-err-card">
-    <view class="td-err-t">{{L.list.loadError}}</view>
-    <view class="td-err-h">{{L.list.loadErrorHint}}</view>
+  <view wx:elif="{{loadError}}" class="card err-card">
+    <view class="err-t">{{L.list.loadError}}</view>
+    <view class="err-h">{{L.list.loadErrorHint}}</view>
     <button class="btn-primary empty-btn" bindtap="onRetry">{{L.list.retry}}</button>
     <button class="btn-ghost empty-btn empty-btn2" bindtap="onClearBroken">{{L.list.clearBroken}}</button>
   </view>
@@ -41,10 +41,31 @@
     <view wx:if="{{notice}}" class="notice">{{notice}}</view>
 
     <!-- 三个 tab -->
-    <view class="tabs">
-      <view class="tab {{tab === 'today' ? 'tab-on' : ''}}" data-key="today" bindtap="onTab">{{L.list.tabToday}}</view>
-      <view class="tab {{tab === 'later' ? 'tab-on' : ''}}" data-key="later" bindtap="onTab">{{L.list.tabLater}}</view>
-      <view class="tab {{tab === 'done' ? 'tab-on' : ''}}" data-key="done" bindtap="onTab">{{L.list.tabDone}}</view>
+    <!-- ⚠️ **无障碍（UX-A-18 · 体验规范 §3.3.5 #2/#3）**：这三个是**可切换控件**
+         *   → 容器 `aria-role="tablist"`、每项 `aria-role="tab"`。
+         *   ⚠️ **不用 `aria-selected`**（小程序不支持）→ 选中态靠**加粗**（`.tab-on`）。 -->
+    <view class="tabs" aria-role="tablist">
+      <view class="tab {{tab === 'today' ? 'tab-on' : ''}}" aria-role="tab" data-key="today" bindtap="onTab">{{L.list.tabToday}}</view>
+      <view class="tab {{tab === 'later' ? 'tab-on' : ''}}" aria-role="tab" data-key="later" bindtap="onTab">{{L.list.tabLater}}</view>
+      <view class="tab {{tab === 'done' ? 'tab-on' : ''}}" aria-role="tab" data-key="done" bindtap="onTab">{{L.list.tabDone}}</view>
+    </view>
+
+    <!-- 7 日日历条（C-4 · 前后各 3 天 + 今天，今天在正中间） -->
+    <view class="td-week">
+      <view class="td-week-head">
+        <text class="td-week-title">{{L.tdWeekTitle}}</text>
+        <text class="td-week-hint">{{L.tdWeekHint}}</text>
+      </view>
+      <view class="td-week-strip">
+        <!-- ⚠️ **每一格都必须带 aria-label**（DoD 38 / UX-A-28）：虚线描边与删除线对读屏完全无效
+             → 状态词（今天 / 已过 / 将至）必须进无障碍名，否则读屏用户听不出今天是哪一格 -->
+        <view class="td-week-day {{item.cls}}" wx:for="{{week}}" wx:key="iso"
+              aria-label="{{item.aria}}">
+          <text class="td-week-wd">{{item.wd}}</text>
+          <text class="td-week-num num">{{item.day}}</text>
+          <text class="td-week-cnt">{{item.cnt}}</text>
+        </view>
+      </view>
     </view>
 
     <!-- 分段（**数量为 0 的段整段不显示**） -->
@@ -54,7 +75,13 @@
         <view class="task-wrap" wx:for="{{item.items}}" wx:for-item="row" wx:key="id">
           <view class="task {{row.done ? 'task-done' : ''}}">
             <!-- 勾选框（**完成是 1 步** · 无确认弹窗） -->
-            <view class="task-tick {{row.done ? 'task-tick-done' : ''}}" data-id="{{row.id}}" catchtap="onToggle">
+            <!-- ⚠️ **无障碍（UX-A-18 · 体验规范 §3.3.5 #6 / §3.3.3 #1）**：勾选框是**可勾选控件**
+                 *   → `aria-role="checkbox"`。
+                 *   ⚠️ **不用 `aria-checked`**（小程序不支持）→ 「勾没勾」只能靠
+                 *   **`.sr-only` 状态文字**（视觉不可见 · 读屏能听到）+ **对勾形状**表达。 -->
+            <view class="task-tick {{row.done ? 'task-tick-done' : ''}}" aria-role="checkbox"
+                  data-id="{{row.id}}" catchtap="onToggle">
+              <view wx:if="{{row.done}}" class="sr-only">{{L.list.doneSr}}</view>
               <view wx:if="{{row.done}}" class="task-tick-mark"></view>
             </view>
             <!-- 条目主体（**不显示任何来源标记** · F-02-AC-10/AC-11） -->
@@ -84,7 +111,11 @@
   </block>
 
   <!-- 底部「+」（录入入口 · ⚠️ **读盘失败时不给**：那会把坏数据直接覆盖掉） -->
-  <button wx:if="{{!loading && !empty && !loadError}}" class="fab {{undo ? 'fab-up' : ''}}" bindtap="onAdd">+</button>
+  <!-- ⚠️ **无障碍（UX-A-03 · 体验规范 §3.3.1 #4）**：这个「+」是**纯符号**
+       *   （没有可见文字）→ 读屏只会读到「+」→ 必须挂 `aria-label`
+       *   → 复用 `todo.list.addEntry`（「添加待办」）—— 与它指向的**同一个动作**（`onAdd`）。 -->
+  <button wx:if="{{!loading && !empty && !loadError}}" class="fab {{undo ? 'fab-up' : ''}}" bindtap="onAdd"
+          aria-label="{{L.list.addEntry}}">+</button>
 
   <!-- 撤销条（**5 秒** · 完成后可撤销） -->
   <view wx:if="{{undo}}" class="undo-bar">

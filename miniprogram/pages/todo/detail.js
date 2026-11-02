@@ -227,7 +227,7 @@ Page({
       content: i18n.fmt(L.detail.deleteConfirm, { name: (this.data.task && this.data.task.title) || "" }),
       confirmText: L.detail.delete,
       cancelText: L.add.cancel,
-      confirmColor: "#C0392B",
+      confirmColor: "#a5463d",
       success: function(res){
         if (!res.confirm) return;                 // ⚠️ 取消 → 条目仍在
         // ⚠️ **写路径必须走 `todoStore.mutate()`**（r62 自审修的真缺陷）：

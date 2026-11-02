@@ -26,6 +26,12 @@ const i18n = require("../../i18n/index.js");
 Page({
   data: {
     loading: true,
+    /**
+     * ⚠️ **r39 · 读盘失败态**（体验规范 §2.5 改法 2 / 判据 D-1 D-4 D-6）：
+     *   读盘失败**必须**显示独立错误态，**不许**落进 `emptyKind` 任一分支
+     *   （对用户说「没有需要提醒的物品」= 谎报 = 用户以为提醒坏了）。
+     */
+    loadError: false,
     L: {},
     /** 即将到期 / 已过期 两个分区。 */
     expiring: [],
@@ -42,7 +48,9 @@ Page({
 
   onLoad(){
     this.setData({ L: i18n.ns("alert") });
-    getApp().globalData.ready.then(() => this.render());
+    // ⚠️ **r39 · 补 `.catch`**（UX-A-29 / 判据 D-5）：读盘失败 → 错误态 + 重试，**不许**显示空态。
+    getApp().globalData.ready.then(() => this.render())
+      .catch(() => this.setData({ loading: false, loadError: true }));
   },
 
   onShow(){
@@ -50,7 +58,20 @@ Page({
     const tb = this.getTabBar && this.getTabBar();
     if (tb && tb.hide) tb.hide();
     if (!getApp().globalData.ready) return;
-    getApp().globalData.ready.then(() => this.render());
+    getApp().globalData.ready.then(() => this.render())
+      .catch(() => this.setData({ loading: false, loadError: true }));
+  },
+
+  /** ⚠️ **r39 · 重试**（判据 D-4：错误态必须有可点的「重试」元素）。 */
+  onRetry(){
+    this.setData({ loading: true, loadError: false });
+    const app = getApp();
+    if (!app.globalData.ready){
+      this.setData({ loading: false, loadError: true });
+      return;
+    }
+    app.globalData.ready.then(() => this.render())
+      .catch(() => this.setData({ loading: false, loadError: true }));
   },
 
   render(){
@@ -137,7 +158,10 @@ Page({
     });
 
     // 终局提示（**优先于**普通提醒提示）
-    if (scan.finals.length){
+    // ⚠️ 统一免打扰调度（CR-008）：免打扰期间不弹终局 toast。
+    //   扫描层（scanFinals）在免打扰期间本就不返回 finals（且不提前写 handledAt），
+    //   这里再查一次 inDND() 与首页 showScanTips 走同一个免打扰闸门。
+    if (scan.finals.length && !core.inDND()){
       const f0 = scan.finals[0];
       const msg = scan.finals.length > 1
         ? i18n.fmt(i18n.t("toast.finalExpiredMore"), { name: f0.name, n: scan.finals.length - 1 })

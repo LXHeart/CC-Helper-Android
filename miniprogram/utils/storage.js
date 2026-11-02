@@ -110,7 +110,9 @@ function readPrefs(){
 
 /**
  * 读取并归一化整库。
- * @returns {Promise<{db:Object, corrupted:boolean}>}
+ * @returns {Promise<{db:Object, corrupted:boolean, deviceIdFresh:boolean}>}
+ *   `deviceIdFresh`：本次加载**新生成**了设备标识（主键与影子键里都没有）——
+ *   调用方（app.js）必须立刻把它落盘，否则下次冷启动会再生成一个新标识（CR-014）。
  */
 function load(){
   return Promise.all([readMain(), readPrefs()]).then(function(r){
@@ -135,6 +137,7 @@ function load(){
       EVER_ADDED = Number(prefs.everAdded) || 0;
       FAV_HINT_OFF = !!prefs.favHintOff;
       // ⚠️ **白名单合并**，不是整体搬 parsed —— 导出产物比存储多一个 `exportedAt`
+      const hadDeviceId = !!parsed.deviceId;
       const db = {
         schemaVersion: parsed.schemaVersion !== undefined ? parsed.schemaVersion : core.DEFAULTS.schemaVersion,
         threshold: THRESHOLD_SET.indexOf(parsed.threshold) >= 0 ? parsed.threshold : core.DEFAULTS.threshold,
@@ -166,12 +169,13 @@ function load(){
         defaultTool: core.resolveDefaultTool(parsed.defaultTool)
       };
       migrate(db);
-      return { db: db, corrupted: false, rawDefaultTool: parsed.defaultTool };
+      return { db: db, corrupted: false, rawDefaultTool: parsed.defaultTool, deviceIdFresh: !hadDeviceId };
     }
     // ⚠️ **恢复用户的关键选择**（§7.5 / DoD 58）—— 主键坏了不等于用户的选择作废。
     //   尤其 `analytics`：它是隐私开关，静默复位为「开启」= 用户在不知情下重新开始上报。
     EVER_ADDED = 0;
     FAV_HINT_OFF = !!prefs.favHintOff;
+    const freshFromPrefs = !prefs.deviceId;
     const fresh = {
       schemaVersion: core.DEFAULTS.schemaVersion,
       threshold: THRESHOLD_SET.indexOf(prefs.threshold) >= 0 ? prefs.threshold : core.DEFAULTS.threshold,
@@ -197,7 +201,7 @@ function load(){
       //   §7.5「恒为 15 键」这条不变量就退化成伪不变量（DoD 58）。
       ledgerEntries: []
     };
-    return { db: fresh, corrupted: corrupted, raw: raw, rawDefaultTool: null };
+    return { db: fresh, corrupted: corrupted, raw: raw, rawDefaultTool: null, deviceIdFresh: freshFromPrefs };
   });
 }
 
@@ -205,17 +209,23 @@ function load(){
  * 损坏副本（§14.4 ④ / DoD 63）：把读坏的原始内容另存一份，供事后诊断。
  * ⚠️ **「清空全部数据」必须同时删掉它**（见 `clearAll`）——
  *   否则用户以为「清空了全部数据」，设备上却还留着完整台账的副本 → **隐私承诺的漏洞**。
+ * ⚠️ **必须排进统一写队列**（CR-002 统一语义的收尾）：损坏冷启动时 `ready` 先于副本写兑现
+ *   → 用户可能在副本写还在飞时执行清空；不排队的话 `clearAll` 先删掉 `_corrupted`、
+ *   副本写随后落地 → 已报告「全部清除」的设备上残留含用户数据的副本（DoD 63 的隐私漏洞）。
+ *   排队后顺序可保证：副本写完成 → 清空才出队（或反过来），不再交叉。
  */
 function writeCorruptedCopy(raw){
-  return new Promise(function(resolve){
-    wx.setStorage({
-      key: CORRUPTED_KEY,
-      data: raw || "",
-      success: function(){ resolve(true); },
-      fail: function(err){
-        console.warn("损坏副本写入失败:", err && (err.errMsg || err.message));
-        resolve(false);
-      }
+  return enqueueWrite(function(){
+    return new Promise(function(resolve){
+      wx.setStorage({
+        key: CORRUPTED_KEY,
+        data: raw || "",
+        success: function(){ resolve(true); },
+        fail: function(err){
+          console.warn("损坏副本写入失败:", err && (err.errMsg || err.message));
+          resolve(false);
+        }
+      });
     });
   });
 }
@@ -269,49 +279,179 @@ function migrate(db){
   return db;
 }
 
+/* ---------------------------------------------------------------- 写：统一队列（CR-002 / CR-009） */
+/**
+ * **串行写队列**（2026-10-25 审查 CR-002 / CR-001 / CR-009 的统一修复机制）。
+ * ============================================================================
+ * 旧实现的问题：每个调用方各自「改共享 DB → 发起 `wx.setStorage` → 失败把内存整库回滚」。
+ * 两个写操作交错时（用户提交 + 提醒扫描静默保存 + 初始化恢复 + 清空）：
+ *   - 前一个失败会用**它启动前的旧快照**整库回滚 → 把后一个已成功落盘的修改在内存里抹掉；
+ *   - 后落盘的一方序列化的是**旧引用** → 把前一个的修改在磁盘里抹掉。
+ *   内存与磁盘从此各执一词（`OVERLAPPING_COMMITS_DIVERGE`）。
+ *
+ * 新语义：**所有写（含删除）排进同一条队列**，逐个执行：
+ *   1. 任务**出队时**才基于当时**确定的**内存状态（`core.getDB()`）计算下一状态 ——
+ *      前序任务无论成败都已完成，内存不再有「进行中」的中间态；
+ *   2. 任务完成（成功或失败）后才放行下一个 —— `wx.setStorage` 的发起顺序 = 完成顺序；
+ *   3. 失败只回滚**本次任务自己**的改动（快照在出队时取），不再无条件整库回滚。
+ *
+ * ⚠️ **临界区内不重排队**：`commit` 的任务里会调 `save` ——
+ *   若 `save` 再排到队尾，就是「任务等 save、save 等任务完成」的死锁；
+ *   临界区内的写**就是当前任务的一部分**，直接执行（顺序已由外层任务保证）。
+ */
+let writeChain = Promise.resolve();
+/**
+ * ⚠️ **只在队列任务的「同步执行段」内为 true**（r38 复审修正）：
+ * 旧版（布尔跨整个任务生命周期，含等待 `wx.setStorage` 异步回调的窗口）会让
+ * 「A 的写在飞期间新入队的 B」误判为嵌套而**直接执行** → 与 A 并发在飞 → CR-002 复发。
+ * 现在只有**同一同步调用栈**的嵌套（`commit` 的任务同步段里 `apply()` → `save()`）
+ * 才直接执行（排队反而死锁：任务等 save、save 排在任务后）；
+ * 任务一旦 yield（等平台回调），标志已由 `finally` 复位 → 后来者一律排队。
+ */
+let inSyncNest = false;
+
+function swallow(){ /* 只用于把队列尾部接续成「永不 reject」—— 断链会让所有后续写卡死 */ }
+
+/**
+ * 把一个写任务排入串行队列。
+ * @param {Function} task () => Promise<result>（任务自身不得 reject；内部错误自行 catch）
+ * @returns {Promise<result>} 任务的结果
+ */
+function enqueueWrite(task){
+  if (inSyncNest) return Promise.resolve().then(task);   // 同步栈内嵌套：它就是当前任务的一部分
+  const run = writeChain.then(function(){
+    inSyncNest = true;
+    let started;
+    try{ started = task(); }             // 同步执行段：嵌套 enqueue 在此窗口内直接执行
+    finally{ inSyncNest = false; }       // 同步段一结束就复位 —— 之后到达的都是「别的调用」，必须排队
+    return Promise.resolve(started).then(
+      function(v){ return v; },
+      function(e){ throw e; }
+    );
+  });
+  writeChain = run.then(swallow, swallow);
+  return run;
+}
+
+/** 复查一个键是否仍存在（删除失败后的幂等确认；**只探测存在性，不读内容**）。 */
+function keyStillExists(key){
+  return new Promise(function(resolve){
+    wx.getStorage({
+      key: key,
+      success: function(){ resolve(true); },
+      fail: function(){ resolve(false); }
+    });
+  });
+}
+
+/**
+ * 删一个键并**等待真实结果**（CR-009）。
+ * ⚠️ 失败必须复查键是否真的还在 —— 「删除一个不存在的键」在部分平台/桩下走 fail
+ *   （errMsg 带 data not found），那**不是失败**：复查不在 = 已删（清空重试的幂等靠它）。
+ * ⚠️ 日志在复查**之后**才打（r1 复审修正）：not-found 是幂等成功，若先 warn 再反转，
+ *   清空重试的排障者会被一条「删除失败」的噪音带偏 —— 只有复查仍在（真没删掉）才留痕。
+ * @returns {Promise<boolean>} true = 该键已确认不存在
+ */
+function removeKeyReliably(key){
+  return new Promise(function(resolve){
+    wx.removeStorage({
+      key: key,
+      success: function(){ resolve(true); },
+      fail: function(err){
+        keyStillExists(key).then(function(exists){
+          if (exists){
+            console.warn("删除 " + key + " 失败:", err && (err.errMsg || err.message));
+            resolve(false);                     // 复查仍在 = 真没删掉
+          } else {
+            resolve(true);                      // 平台 not found → 幂等成功（不算失败、不留噪音）
+          }
+        });
+      }
+    });
+  });
+}
+
+/**
+ * 损坏副本清理（CR-015 / PRD §6.5）：副本保留到「下一次主键成功写入」为止。
+ * ⚠️ **只在主键落盘成功之后调用**（主键失败时副本是唯一线索，绝不能提前删）。
+ * ⚠️ 清理失败**不撤销**已成功的主保存，也**不谎报已删**：
+ *   console.warn 留痕，下次任何成功保存都会再试一次。
+ * @returns {Promise<boolean>} true = 副本已确认不存在
+ */
+function cleanupCorruptedQuiet(){
+  return keyStillExists(CORRUPTED_KEY).then(function(exists){
+    if (!exists) return true;
+    return new Promise(function(resolve){
+      wx.removeStorage({
+        key: CORRUPTED_KEY,
+        success: function(){ resolve(true); },
+        fail: function(err){
+          keyStillExists(CORRUPTED_KEY).then(function(still){
+            if (still) console.warn("损坏副本清理失败:", err && (err.errMsg || err.message));
+            resolve(!still);
+          });
+        }
+      });
+    });
+  });
+}
+
 /* ---------------------------------------------------------------- 写：主键异步 + 影子键同步 */
 
 /**
- * 落盘（PRD §14.4 ①③⑤）。
+ * 落盘（PRD §14.4 ①③⑤ · CR-002/CR-015 修订）。
  *
- * @param {Object} db  要落盘的根对象
+ * @param {Object} db  要落盘的根对象（**应为当时的 `core.getDB()`**）
  * @param {boolean} [quiet] true = 静默写（fail 分支**不弹 toast**，但**必须 console.warn**）
+ * @param {Object} [opts] { keepCorrupted: true } = 跳过损坏副本清理
+ *   （**仅限「损坏恢复」路径使用**：它刚写下的 `_corrupted` 副本是本次损坏的唯一原始线索，
+ *   重置落盘不是 PRD §6.5 说的「下一次成功写入主键」—— 验收场景①明确「冷启动…损坏副本保留」；
+ *   之后的**用户正常保存**（不传 opts）才按约定清理副本）
  * @returns {Promise<boolean>} true = 主键**已成功落盘**
  *
  * ⚠️ **「已受理」不等于「已落盘」** —— `wx.setStorage` 立即返回，真失败在 fail 回调里。
  *   所以**成功提示只能在 success 分支弹**（否则界面说「已保存」而数据没落盘 → DoD 60）。
+ * ⚠️ **落盘内容在出队时以 `core.getDB()` 为真相源序列化**（CR-002）——
+ *   排队期间调用方持有的旧引用可能已被回滚换掉，序列化旧引用会把「已撤销的状态」写回磁盘。
  */
-function save(db, quiet){
+function save(db, quiet, opts){
   core.setDB(db);
-  return new Promise(function(resolve){
-    wx.setStorage({
-      key: LS_KEY,
-      data: JSON.stringify(db),      // ⚠️ 显式存 JSON 串 → 与原型的「主键是 JSON 文本」完全同构
-      success: function(){
-        // ── 主键落盘成功 → 影子键写入（**同步** → 顺序是可保证的事实，不是意图）──
-        try{
-          wx.setStorageSync(PREFS_KEY, JSON.stringify({
-            analytics: db.analytics !== false,
-            continuousMode: db.continuousMode !== false,
-            notify: db.notify !== false,
-            dnd: !!db.dnd,
-            threshold: db.threshold,
-            everAdded: EVER_ADDED,
-            favHintOff: FAV_HINT_OFF,
-            deviceId: db.deviceId
-          }));
-        }catch(e){
-          // ⚠️ 影子键写失败**不影响本次保存**（主键才是真相源），但**必须留痕**：
-          //   原型的 `catch(e){}` 完全无日志 → 影子键长期陈旧且无人知晓（§14.4 ①）。
-          console.warn("偏好影子键写入失败:", e && e.message);
+  const keepCorrupted = !!(opts && opts.keepCorrupted);
+  return enqueueWrite(function(){
+    const dbNow = core.getDB() || db;   // 出队时的确定状态（队列串行 → 不含后续任务的改动）
+    return new Promise(function(resolve){
+      wx.setStorage({
+        key: LS_KEY,
+        data: JSON.stringify(dbNow),    // ⚠️ 显式存 JSON 串 → 与原型的「主键是 JSON 文本」完全同构
+        success: function(){
+          // ── 主键落盘成功 → 影子键写入（**同步** → 顺序是可保证的事实，不是意图）──
+          try{
+            wx.setStorageSync(PREFS_KEY, JSON.stringify({
+              analytics: dbNow.analytics !== false,
+              continuousMode: dbNow.continuousMode !== false,
+              notify: dbNow.notify !== false,
+              dnd: !!dbNow.dnd,
+              threshold: dbNow.threshold,
+              everAdded: EVER_ADDED,
+              favHintOff: FAV_HINT_OFF,
+              deviceId: dbNow.deviceId
+            }));
+          }catch(e){
+            // ⚠️ 影子键写失败**不影响本次保存**（主键才是真相源），但**必须留痕**：
+            //   原型的 `catch(e){}` 完全无日志 → 影子键长期陈旧且无人知晓（§14.4 ①）。
+            console.warn("偏好影子键写入失败:", e && e.message);
+          }
+          // ── 主键成功 → 按约定清理损坏副本（CR-015；恢复路径 keepCorrupted 豁免）；
+          //    清理完才放行队列（可确定性验证）──
+          const done = keepCorrupted ? Promise.resolve(true) : cleanupCorruptedQuiet();
+          done.then(function(){ resolve(true); });
+        },
+        fail: function(err){
+          console.warn("保存失败:", err && (err.errMsg || err.message));
+          if (!quiet) toastFail();
+          resolve(false);
         }
-        resolve(true);
-      },
-      fail: function(err){
-        console.warn("保存失败:", err && (err.errMsg || err.message));
-        if (!quiet) toastFail();
-        resolve(false);
-      }
+      });
     });
   });
 }
@@ -328,94 +468,140 @@ function toastFail(){
  * ⚠️ **`EVER_ADDED` 是模块级变量、不在根对象里** → `JSON.stringify(DB)` 的快照**覆盖不到它**
  *   → 必须**单独快照这个计数**，否则写盘失败后内存计数变了、磁盘影子键还是旧值 → 两侧不一致。
  *
+ * ⚠️ **排队语义（CR-002 修订）**：`apply` **在任务出队时才执行**（不再是入队时同步执行）——
+ *   出队时前序写任务均已完成，`apply` 读到的 `core.getDB()` 是**确定状态**；
+ *   失败回滚的是「本次任务出队时」的快照，**只撤销自己的改动**，不会把别的已成功
+ *   落盘的修改一起抹掉。调用方拿到的仍是 `Promise<boolean>`，只是兑现晚到队列里那一站。
+ *
  * @param {Function} apply 改动内存并调用 `save()`，返回 `save()` 的 Promise
  * @param {string|Function} [okMsg] 成功提示（**只在 success 分支弹**）
  * @param {string} [snap] 可选：内存快照（调用方须在**任何改动之前**取）
  * @returns {Promise<boolean>}
  */
 function commit(apply, okMsg, snap){
-  const s = (snap !== undefined) ? snap : JSON.stringify(core.getDB());
-  const everBefore = EVER_ADDED;        // ⚠️ 模块级计数单独快照（不在 DB 里）
-  let p;
-  try{ p = apply(); }
-  catch(e){
-    console.warn("写操作异常:", e && e.message);
-    core.setDB(JSON.parse(s));
-    EVER_ADDED = everBefore;
-    toastFail();
-    return Promise.resolve(false);
-  }
-  return Promise.resolve(p).then(function(ok){
-    if (!ok){
-      core.setDB(JSON.parse(s));         // 快照式回滚（不是自减）
-      EVER_ADDED = everBefore;           // 模块级计数一并回滚
-      return false;
+  return enqueueWrite(function(){
+    const s = (snap !== undefined) ? snap : JSON.stringify(core.getDB());
+    const everBefore = EVER_ADDED;        // ⚠️ 模块级计数单独快照（不在 DB 里）
+    const favBefore = FAV_HINT_OFF;       // 引导条关闭位同理（模块级，不在 DB 里）
+    let p;
+    try{ p = apply(); }
+    catch(e){
+      console.warn("写操作异常:", e && e.message);
+      core.setDB(JSON.parse(s));
+      EVER_ADDED = everBefore;
+      FAV_HINT_OFF = favBefore;
+      toastFail();
+      return Promise.resolve(false);
     }
-    const msg = (typeof okMsg === "function") ? okMsg() : okMsg;
-    if (msg) wx.showToast({ title: msg, icon: "none", duration: 2000 });
-    return true;
+    return Promise.resolve(p).then(function(ok){
+      if (!ok){
+        FAV_HINT_OFF = favBefore;          // 引导条关闭位一并回滚（同为模块级状态）
+        core.setDB(JSON.parse(s));         // 快照式回滚（不是自减）
+        EVER_ADDED = everBefore;           // 模块级计数一并回滚
+        return false;
+      }
+      const msg = (typeof okMsg === "function") ? okMsg() : okMsg;
+      if (msg) wx.showToast({ title: msg, icon: "none", duration: 2000 });
+      return true;
+    });
   });
 }
 
 /**
- * 「清空全部数据」（§5.7 / §6.5 / DoD 63）。
- * ⚠️ **必须同时删掉 `_corrupted` 副本** —— 否则用户以为清干净了，
- *   设备上却还留着完整台账的副本（这是**隐私承诺的漏洞**，不是单纯的清理问题，§14.4 ④）。
+ * 内部状态写（提醒扫描置位 / 终局归档）的统一排队入口（CR-002 收口 · r1 复审）。
+ * ============================================================================
+ * 背景：`alerts.scanAlerts() / scanFinals()` 必须**同步返回**提示列表（两个页面都把
+ * 返回值当同步对象用，改成 Promise 是实测抓过的整页渲染 bug），但置位若只做
+ * 「同步改共享内存 + 把 save 排队」，它就成了**唯一在队列任务外改内存的写**——
+ * 任意用户任务的在飞窗口内一旦发生，该任务失败回滚快照时会把置位**连带抹掉**
+ * （去重位丢失 → 同物品同档位下次扫描重复提醒；终局则是 handledAt 丢失 → 重复终局提示）。
+ *
+ * 收口方式（**乐观更新 + 出队复核重放**，即 CR-002 建议里的「明确版本和失败重放策略」）：
+ *   ① 扫描**同步**置位（乐观）：页面与既有同步契约立即可见；
+ *   ② 落盘经本入口排进队列：任务**出队时幂等复核** —— 若乐观置位已被前序任务的失败
+ *      回滚抹掉，基于出队时的确定状态**补置位**再落盘（失败重放），且**必然落盘**——
+ *      扫描是唯一写者时去重事实也必须到达磁盘（否则冷启动后同档位再提醒一次）；
+ *   ③ 写盘失败**不回滚**置位（与旧 quiet 语义一致：内存保留「已经提示过」的事实，
+ *      避免会话内重复提示；落盘由下次扫描/任何成功写盘补上）。
+ *
+ * @param {Function} apply () => Promise<boolean>|boolean（改内存 + 返回 save 的 Promise；不得弹 toast）
+ * @returns {Promise<boolean>} 落盘结果
  */
-function clearAll(){
-  core.setDB({
-    schemaVersion: core.DEFAULTS.schemaVersion,
-    threshold: core.DEFAULTS.threshold,
-    notify: core.DEFAULTS.notify,
-    dnd: core.DEFAULTS.dnd,
-    analytics: core.DEFAULTS.analytics,
-    continuousMode: core.DEFAULTS.continuousMode,
-    defaultTool: null,
-    lastCategory: null,
-    lastShelfByCat: {},
-    deviceId: (core.getDB() && core.getDB().deviceId) || newDeviceId(),
-    categories: core.DEFAULTS.categories.map(function(c){ return Object.assign({}, c); }),
-    items: [],
-    // ⚠️ **r55 · 瘦了么体重记录**（模块 PRD B6.3）：清空数据时，
-    //   体重记录与保质期管家台账**一并清空**（同一存储根对象的语义）→
-    //   漏了 → 用户以为「清空了全部数据」，设备上还留着体重记录 = **隐私承诺的漏洞**（同 DoD 63 的口径）。
-    weights: [],
-    // ⚠️ 工具设置（目标 / 身高 / 显示单位）**一并清空** → 清空后回到「未设目标」的出厂态
-    weightSettings: weight.normSettings(null)
-  });
-  EVER_ADDED = 0;
-  FAV_HINT_OFF = false;
-  return new Promise(function(resolve){
-    // ⚠️ **先删主键**（真相源），再删影子键与损坏副本。
-    wx.removeStorage({
-      key: LS_KEY,
-      success: function(){
-        removeQuiet(PREFS_KEY);
-        removeQuiet(CORRUPTED_KEY);      // ⚠️ DoD 63：损坏副本必须一起删
-        // ⚠️ **识别密钥必须一起清**（r27 / DoD 98）——
-        //   「清空全部数据」若把密钥留在设备上 = **清了台账却留了一把能花钱的钥匙**
-        //   （用户以为已经清干净 → 设备被人拿到时密钥仍可用）。
-        removeQuiet(ai.KEY_STORAGE);
-        resolve(true);
-      },
-      fail: function(err){
-        console.warn("清空失败:", err && (err.errMsg || err.message));
-        toastFail();
-        resolve(false);
-      }
-    });
+function commitInternal(apply){
+  return enqueueWrite(function(){
+    let p;
+    try{ p = apply(); }
+    catch(e){
+      console.warn("内部写操作异常:", e && e.message);
+      return Promise.resolve(false);
+    }
+    return Promise.resolve(p);
   });
 }
 
-/** 删一个键；失败只留痕，不影响主流程（清空的主键已成功）。 */
-function removeQuiet(key){
-  try{
-    wx.removeStorage({
-      key: key,
-      success: function(){},
-      fail: function(err){ console.warn("删除 " + key + " 失败:", err && (err.errMsg || err.message)); }
+/**
+ * 「清空全部数据」（§5.7 / §6.5 / DoD 63 · CR-001/CR-009 修订）。
+ * ⚠️ **必须同时删掉 `_corrupted` 副本** —— 否则用户以为清干净了，
+ *   设备上却还留着完整台账的副本（这是**隐私承诺的漏洞**，不是单纯的清理问题，§14.4 ④）。
+ *
+ * 新语义（排入统一写队列）：
+ *   ① **先删主键（真相源），删除成功之前绝不动内存**（CR-001）——
+ *      旧实现先清内存再删，删除失败后内存已是空库，下一次保存把空库覆盖到磁盘 → 原数据丢失。
+ *   ② 主键删成后才清内存（items 归零、默认分类保留、deviceId 保留、计数归零）。
+ *   ③ 附属键（影子键 / 损坏副本 / 识别密钥）**逐个删除并等待真实结果**，汇总部分失败（CR-009）——
+ *      旧实现不等待就返回 true → 主库删了、密钥还留在设备上，界面却说「已清空」。
+ *   ④ **重试幂等**：主键已不存在时跳过删除、继续清残留（重试入口 = 再次执行清空）。
+ *
+ * @returns {Promise<{ok:boolean, mainDeleted:boolean, failures:string[]}>}
+ *   - `ok`：主键与全部附属键都删成功才为 true（**部分失败不得谎报全部清除**）；
+ *   - `mainDeleted`：主键已确认不存在（失败重试时仍为 true，内存保持清空态）；
+ *   - `failures`：仍残留的键名列表（只含键名，**不含任何数据内容/密钥**）。
+ */
+function clearAll(){
+  return enqueueWrite(function(){
+    return removeKeyReliably(LS_KEY).then(function(mainOk){
+      if (!mainOk){
+        // 主键没删成 → 内存/磁盘/模块计数全部保持原状（下一次保存仍基于完整原库）
+        return { ok: false, mainDeleted: false, failures: [LS_KEY] };
+      }
+      core.setDB({
+        schemaVersion: core.DEFAULTS.schemaVersion,
+        threshold: core.DEFAULTS.threshold,
+        notify: core.DEFAULTS.notify,
+        dnd: core.DEFAULTS.dnd,
+        analytics: core.DEFAULTS.analytics,
+        continuousMode: core.DEFAULTS.continuousMode,
+        defaultTool: null,
+        lastCategory: null,
+        lastShelfByCat: {},
+        deviceId: (core.getDB() && core.getDB().deviceId) || newDeviceId(),
+        categories: core.DEFAULTS.categories.map(function(c){ return Object.assign({}, c); }),
+        items: [],
+        // ⚠️ **r55 · 瘦了么体重记录**（模块 PRD B6.3）：清空数据时，
+        //   体重记录与保质期管家台账**一并清空**（同一存储根对象的语义）→
+        //   漏了 → 用户以为「清空了全部数据」，设备上还留着体重记录 = **隐私承诺的漏洞**（同 DoD 63 的口径）。
+        weights: [],
+        // ⚠️ 工具设置（目标 / 身高 / 显示单位）**一并清空** → 清空后回到「未设目标」的出厂态
+        weightSettings: weight.normSettings(null)
+      });
+      EVER_ADDED = 0;
+      FAV_HINT_OFF = false;
+      // 附属键：影子键 → 损坏副本 → 识别密钥（顺序删、逐个等待真实结果）
+      const failures = [];
+      const aux = [PREFS_KEY, CORRUPTED_KEY, ai.KEY_STORAGE];
+      let chain = Promise.resolve();
+      for (const key of aux){
+        chain = chain.then(function(){
+          return removeKeyReliably(key).then(function(deleted){
+            if (!deleted) failures.push(key);
+          });
+        });
+      }
+      return chain.then(function(){
+        return { ok: failures.length === 0, mainDeleted: true, failures: failures };
+      });
     });
-  }catch(e){ console.warn("删除 " + key + " 失败:", e && e.message); }
+  });
 }
 
 /** 写影子键（**同步**）：只在主键成功之后调用。 */
@@ -440,9 +626,14 @@ function writePrefs(extra){
  * 引导条关闭位等**只在影子键**里的设备状态 —— 单独落盘（quiet 写，§5.1 F1.8）。
  * ⚠️ 走 quiet：最坏后果是重启后引导条重现一次，属**可接受降级**；
  *   但 quiet 的 fail 分支**必须 console.warn**（不能静默）。
+ * ⚠️ **排进统一写队列**（CR-002）：影子键是整份覆盖写 —— 不排队的话，
+ *   它会和队列里 `save` 的影子键写入互相覆盖（后写的赢 → 丢掉先写的那份偏好）。
  */
 function savePrefsQuiet(extra){
-  writePrefs(extra);
+  enqueueWrite(function(){
+    writePrefs(extra);
+    return true;
+  });
 }
 
 module.exports = {
@@ -454,6 +645,7 @@ module.exports = {
   migrate: migrate,
   save: save,
   commit: commit,
+  commitInternal: commitInternal,
   clearAll: clearAll,
   writeCorruptedCopy: writeCorruptedCopy,
   newDeviceId: newDeviceId,

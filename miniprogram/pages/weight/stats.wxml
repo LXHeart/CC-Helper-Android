@@ -4,6 +4,17 @@
   <!-- 加载态（**不是空态**） -->
   <view wx:if="{{loading}}" class="loading">{{L.common.loading}}</view>
 
+  <!-- ⚠️ **r39 · 读盘失败态**（体验规范 §2.4 A-03 · 判据 D-1/D-4/D-6）：
+   *   必须**排在 `empty` 之前** —— 顺序反了的话，读盘失败会掉进「没有记录」分支
+   *   → 界面断言「你还没记过」= 谎报 = 用户会重记一遍 → 污染真数据。
+   *   ⚠️ 本页空态还有一个「点数不足 2 画不出趋势」分支（`.chart-blank`）
+   *   → 它与「整库为空」必须分开，两者都**不得**由读盘失败触发。 -->
+  <view wx:elif="{{loadError}}" class="card err-card">
+    <view class="err-t">{{L.stats.loadError}}</view>
+    <view class="err-h">{{L.stats.loadErrorHint}}</view>
+    <button class="btn-ghost retry-btn" bindtap="onRetry">{{L.stats.retry}}</button>
+  </view>
+
   <!-- 空态（0 条记录 · **不画空坐标系** · F-04-AC-12） -->
   <view wx:elif="{{empty}}" class="card empty-card">
     <view class="empty-t">{{L.stats.emptyTitle}}</view>

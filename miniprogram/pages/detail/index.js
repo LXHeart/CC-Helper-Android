@@ -19,13 +19,19 @@ const i18n = require("../../i18n/index.js");
 Page({
   data: {
     loading: true,
+    /**
+     * ⚠️ **r39 · 读盘失败态**（体验规范 §2.5 改法 2 / 判据 D-1 D-4 D-6）：
+     *   读盘失败**必须**显示独立错误态，**不许**落进任何空态分支
+     *   （对用户说「还没有」= 谎报 = 用户以为是自己没记过）。
+     */
+    loadError: false,
     L: {},
     /** 详情条目（装饰后）。 */
     item: null,
     /** 环形进度：0–1。 */
     pct: 0,
     /** 环形色（随状态）。 */
-    ringColor: "#3F8265",
+    ringColor: "#4d3045",
     /** 剩余天数（拆成 数字 + 单位）。 */
     num: "",
     unit: "",
@@ -47,7 +53,8 @@ Page({
   onLoad(query){
     this.setData({ L: i18n.ns("detail") });
     this.itemId = (query && query.id) || "";
-    getApp().globalData.ready.then(() => this.render());
+    getApp().globalData.ready.then(() => this.render())
+      .catch(() => this.setData({ loading: false, loadError: true }));
   },
 
   onShow(){
@@ -55,7 +62,20 @@ Page({
     const tb = this.getTabBar && this.getTabBar();
     if (tb && tb.hide) tb.hide();
     if (!getApp().globalData.ready) return;
-    getApp().globalData.ready.then(() => this.render());
+    getApp().globalData.ready.then(() => this.render())
+      .catch(() => this.setData({ loading: false, loadError: true }));
+  },
+
+  /** ⚠️ **r39 · 重试**（判据 D-4：读盘失败态必须有可点的「重试」元素）。 */
+  onRetry(){
+    this.setData({ loading: true, loadError: false });
+    const app = getApp();
+    if (!app.globalData.ready){
+      this.setData({ loading: false, loadError: true });
+      return;
+    }
+    app.globalData.ready.then(() => this.render())
+      .catch(() => this.setData({ loading: false, loadError: true }));
   },
 
   render(){
@@ -83,10 +103,10 @@ Page({
     // 环形：pct = clamp(days / 365, 0, 1)
     const days = (it.days === null || it.days === undefined) ? 0 : it.days;
     const pct = Math.max(0, Math.min(1, days / 365));
-    let color = "#2E6B4E";
-    if (it.status === "expired") color = "#C0392B";
-    else if (it.status === "expiring") color = "#96601C";
-    else if (it.status === "invalid") color = "#5E6E65";
+    let color = "#436d54";
+    if (it.status === "expired") color = "#a5463d";
+    else if (it.status === "expiring") color = "#7e5e34";
+    else if (it.status === "invalid") color = "#6a635a";
 
     this.setData({
       loading: false,
@@ -133,7 +153,7 @@ Page({
       // 轨道
       ctx.beginPath();
       ctx.lineWidth = 12;
-      ctx.strokeStyle = "#EEF2EF";
+      ctx.strokeStyle = "#ded5c8";
       ctx.arc(cx, cy, r, 0, Math.PI * 2);
       ctx.stroke();
       // 弧
@@ -159,7 +179,7 @@ Page({
     wx.showModal({
       title: i18n.ns("common").confirmDeleteTitle,
       content: i18n.ns("common").confirmDeleteBody,
-      confirmColor: "#C0392B",
+      confirmColor: "#a5463d",
       success: function(res){
         if (!res.confirm) return;
         const db = core.getDB();

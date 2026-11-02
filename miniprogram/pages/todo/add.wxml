@@ -16,7 +16,7 @@
         <text wx:if="{{fromVoice.title}}" class="td-from">{{L.add.fromVoice}}</text>
       </view>
       <input class="td-input" value="{{form.title}}" maxlength="{{titleMax}}"
-             placeholder="{{L.add.titlePlaceholder}}" bindinput="onTitleInput" />
+             placeholder="{{L.add.titlePlaceholder}}" bindinput="onTitleInput" focus-class="input-focus" />
       <view class="td-hint">{{L.add.titleMaxHint}}</view>
     </view>
 
@@ -54,12 +54,12 @@
         <text wx:if="{{fromVoice.note}}" class="td-from">{{L.add.fromVoice}}</text>
       </view>
       <textarea class="td-textarea" value="{{form.note}}" maxlength="{{noteMax}}"
-                placeholder="{{L.add.notePlaceholder}}" bindinput="onNoteInput"></textarea>
+                placeholder="{{L.add.notePlaceholder}}" bindinput="onNoteInput" focus-class="input-focus"></textarea>
       <view class="td-hint">{{L.add.noteMaxHint}}</view>
     </view>
 
     <!-- —— 就地报错（**不静默过滤**） —— -->
-    <view wx:if="{{formErr}}" class="td-err">{{formErr}}</view>
+    <view wx:if="{{formErr}}" class="err-box err-box-inline">{{formErr}}</view>
 
     <!-- —— 语音入口（**可选通道，不是主流程**；未配密钥则置灰 · F-06） —— -->
     <button class="btn-ghost td-voice {{voiceOff ? 'td-off' : ''}}" bindtap="onVoice">{{L.add.voiceEntry}}</button>

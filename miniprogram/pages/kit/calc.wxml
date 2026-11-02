@@ -1,5 +1,29 @@
-<!-- P8 百宝箱 · 计算页（单位换算 / 日期间隔 / 选择困难 / BMI） -->
+<!-- P8 百宝箱 · 计算页（单位换算 / 日期间隔 / 选择困难 / BMI / 房贷 / 复利定投） -->
 <view class="page">
+
+  <!-- ============ 页首模式切换器（体验规范 §2.4 E-05 · UX-A-20）============
+       *   ⚠️ **六个工具共用这一页** → 用户必须能在**页内**切换，否则只能退出重进。
+       *   ⚠️ **不得新增路由**（PRD DoD 108）：模式挂在既有计算页上，只切 `mode`。
+       *   ⚠️ **文案复用目录项的 i18n 名**（`kit.items.<id>.name`）→ 不新造文案。
+       *   ⚠️ **无障碍（UX-A-18 · 体验规范 §3.3.5）**：这是**可切换控件**
+       *     → 容器 `aria-role="tablist"`、每项 `aria-role="tab"`；
+       *       不用 `aria-selected`（小程序不支持）→ 当前项靠**加粗**（`.seg-item.on`）。 -->
+  <scroll-view class="chips-scroll" scroll-x enable-flex>
+    <view class="tabs">
+      <view class="seg-item {{mode === 'unit' ? 'on' : ''}}" aria-role="tab"
+            data-mode="unit" bindtap="onTapMode">{{L.items.unit.name}}</view>
+      <view class="seg-item {{mode === 'datediff' ? 'on' : ''}}" aria-role="tab"
+            data-mode="datediff" bindtap="onTapMode">{{L.items.datediff.name}}</view>
+      <view class="seg-item {{mode === 'choose' ? 'on' : ''}}" aria-role="tab"
+            data-mode="choose" bindtap="onTapMode">{{L.items.choose.name}}</view>
+      <view class="seg-item {{mode === 'bmi' ? 'on' : ''}}" aria-role="tab"
+            data-mode="bmi" bindtap="onTapMode">{{L.items.bmi.name}}</view>
+      <view class="seg-item {{mode === 'mortgage' ? 'on' : ''}}" aria-role="tab"
+            data-mode="mortgage" bindtap="onTapMode">{{L.items.mortgage.name}}</view>
+      <view class="seg-item {{mode === 'invest' ? 'on' : ''}}" aria-role="tab"
+            data-mode="invest" bindtap="onTapMode">{{L.items.invest.name}}</view>
+    </view>
+  </scroll-view>
 
   <!-- ============ 单位换算 ============ -->
   <block wx:if="{{mode === 'unit'}}">
@@ -11,7 +35,7 @@
       </view>
       <view class="row">
         <view class="label">{{L.calc.valueLabel}}</view>
-        <input class="input" type="digit" value="{{unitValue}}" bindinput="onUnitValue" />
+        <input class="input" type="digit" value="{{unitValue}}" bindinput="onUnitValue" focus-class="input-focus" />
       </view>
       <view class="row">
         <view class="label">{{L.calc.fromLabel}}</view>
@@ -65,7 +89,7 @@
     <view class="card">
       <view class="label">{{L.calc.candidatesLabel}}</view>
       <input class="input" placeholder="{{L.calc.candidatesPlaceholder}}" value="{{candText}}"
-             bindinput="onCandText" maxlength="200" />
+             bindinput="onCandText" maxlength="200" focus-class="input-focus" />
       <view class="hint" wx:if="{{candCappedText}}">{{candCappedText}}</view>
 
       <!-- 种子（r49）：PRD 输入表写明「种子（可留空）」→ 必须**能填回去**，
@@ -73,7 +97,7 @@
       <view class="label seed-label">{{L.calc.seedLabel}}</view>
       <view class="seed-row">
         <input class="input seed-input" type="number" placeholder="{{L.calc.seedPlaceholder}}"
-               value="{{seedText}}" bindinput="onSeedText" bindblur="onSeedBlur" maxlength="10" />
+               value="{{seedText}}" bindinput="onSeedText" bindblur="onSeedBlur" maxlength="10" focus-class="input-focus" />
         <view class="btn-ghost seed-btn" bindtap="onRandomSeed">{{L.calc.randomSeed}}</view>
       </view>
       <view class="err" wx:if="{{seedInvalid}}">{{seedInvalid}}</view>
@@ -105,11 +129,11 @@
     <view class="card">
       <view class="row">
         <view class="label">{{L.calc.kgLabel}}</view>
-        <input class="input" type="digit" value="{{kg}}" bindinput="onKg" />
+        <input class="input" type="digit" value="{{kg}}" bindinput="onKg" focus-class="input-focus" />
       </view>
       <view class="row">
         <view class="label">{{L.calc.cmLabel}}</view>
-        <input class="input" type="digit" value="{{cm}}" bindinput="onCm" />
+        <input class="input" type="digit" value="{{cm}}" bindinput="onCm" focus-class="input-focus" />
       </view>
       <view class="err" wx:if="{{bmiInvalid}}">{{bmiInvalid}}</view>
       <block wx:else>
@@ -131,15 +155,15 @@
     <view class="card">
       <view class="row">
         <view class="label">{{L.calc.principalLabel}}</view>
-        <input class="input" type="digit" value="{{mPrincipal}}" bindinput="onMPrincipal" />
+        <input class="input" type="digit" value="{{mPrincipal}}" bindinput="onMPrincipal" focus-class="input-focus" />
       </view>
       <view class="row">
         <view class="label">{{L.calc.yearsLabel}}</view>
-        <input class="input" type="digit" value="{{mYears}}" bindinput="onMYears" />
+        <input class="input" type="digit" value="{{mYears}}" bindinput="onMYears" focus-class="input-focus" />
       </view>
       <view class="row">
         <view class="label">{{L.calc.rateLabel}}</view>
-        <input class="input" type="digit" value="{{mRate}}" bindinput="onMRate" />
+        <input class="input" type="digit" value="{{mRate}}" bindinput="onMRate" focus-class="input-focus" />
       </view>
       <view class="row">
         <view class="label">{{L.calc.methodLabel}}</view>
@@ -174,15 +198,15 @@
     <view class="card">
       <view class="row">
         <view class="label">{{L.calc.investMonthlyLabel}}</view>
-        <input class="input" type="digit" value="{{iMonthly}}" bindinput="onIMonthly" />
+        <input class="input" type="digit" value="{{iMonthly}}" bindinput="onIMonthly" focus-class="input-focus" />
       </view>
       <view class="row">
         <view class="label">{{L.calc.yearsLabel}}</view>
-        <input class="input" type="digit" value="{{iYears}}" bindinput="onIYears" />
+        <input class="input" type="digit" value="{{iYears}}" bindinput="onIYears" focus-class="input-focus" />
       </view>
       <view class="row">
         <view class="label">{{L.calc.investRateLabel}}</view>
-        <input class="input" type="digit" value="{{iRate}}" bindinput="onIRate" />
+        <input class="input" type="digit" value="{{iRate}}" bindinput="onIRate" focus-class="input-focus" />
       </view>
       <view class="err" wx:if="{{iInvalid}}">{{iInvalid}}</view>
       <block wx:else>
@@ -208,7 +232,7 @@
     <view class="card">
       <view class="row">
         <view class="label">{{L.calc.targetLabel}}</view>
-        <input class="input" type="digit" value="{{iTarget}}" bindinput="onITarget" />
+        <input class="input" type="digit" value="{{iTarget}}" bindinput="onITarget" focus-class="input-focus" />
       </view>
       <!-- ⚠️ **目标的错误单独显示**（不复用主结果的 iInvalid）——
            共用一个字段 → 目标填错会连**整个结果区**一起藏掉（用户连终值都看不到）。 -->

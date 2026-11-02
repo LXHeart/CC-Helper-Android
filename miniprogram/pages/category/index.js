@@ -19,6 +19,12 @@ const i18n = require("../../i18n/index.js");
 Page({
   data: {
     loading: true,
+    /**
+     * ⚠️ **r39 · 读盘失败态**（体验规范 §2.5 改法 2 / 判据 D-1 D-4 D-6）：
+     *   读盘失败**必须**显示独立错误态，**不许**落进任何空态分支
+     *   （对用户说「还没有」= 谎报 = 用户以为是自己没记过）。
+     */
+    loadError: false,
     L: {},
     /** 分类列表。 */
     cats: [],
@@ -30,7 +36,8 @@ Page({
 
   onLoad(){
     this.setData({ L: i18n.ns("category") });
-    getApp().globalData.ready.then(() => this.render());
+    getApp().globalData.ready.then(() => this.render())
+      .catch(() => this.setData({ loading: false, loadError: true }));
   },
 
   onShow(){
@@ -38,7 +45,20 @@ Page({
     const tb = this.getTabBar && this.getTabBar();
     if (tb && tb.hide) tb.hide();
     if (!getApp().globalData.ready) return;
-    getApp().globalData.ready.then(() => this.render());
+    getApp().globalData.ready.then(() => this.render())
+      .catch(() => this.setData({ loading: false, loadError: true }));
+  },
+
+  /** ⚠️ **r39 · 重试**（判据 D-4：读盘失败态必须有可点的「重试」元素）。 */
+  onRetry(){
+    this.setData({ loading: true, loadError: false });
+    const app = getApp();
+    if (!app.globalData.ready){
+      this.setData({ loading: false, loadError: true });
+      return;
+    }
+    app.globalData.ready.then(() => this.render())
+      .catch(() => this.setData({ loading: false, loadError: true }));
   },
 
   render(){
@@ -143,12 +163,20 @@ Page({
     wx.showModal({
       title: i18n.ns("common").confirmDeleteTitle,
       content: c ? c.name : "",
-      confirmColor: "#C0392B",
+      confirmColor: "#a5463d",
       success: function(res){
         if (!res.confirm) return;
         storage.commit(function(){
           const d = core.getDB();
           d.categories = d.categories.filter(function(x){ return x.id !== id; });
+          // ⚠️ **悬空引用清理（CR-010）**：分类删了，但 `lastCategory`（连续录入预填）与
+          //   `lastShelfByCat[id]`（保质期建议）还指向它 → 下一次连续录入静默挂上已删分类。
+          //   「分类下有物品不可删」挡住了物品侧，挡不住这两份**引用缓存** → 删除时一并清。
+          if (d.lastCategory === id) d.lastCategory = null;
+          if (d.lastShelfByCat && d.lastShelfByCat[id]){
+            d.lastShelfByCat = Object.assign({}, d.lastShelfByCat);
+            delete d.lastShelfByCat[id];
+          }
           return storage.save(d);
         }, function(){ return i18n.fmt(L.deleted, { name: c ? c.name : "" }); })
           .then(function(ok){ if (ok) self.render(); });

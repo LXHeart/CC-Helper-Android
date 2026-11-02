@@ -84,6 +84,20 @@ function doneTotal(tasks){
   return n;
 }
 
+/**
+ * 星期几（**0 = 周日**）—— **纯算术**，不建 `Date` 对象。
+ * ⚠️ **为什么不用 `new Date().getDay()`**（原型 / 农历页同款口径）：
+ *   `Date` 的本地解析在时区边界上会差一天 → 与 L1 的 `addDaysISO`（按 UTC 日历算）不同源
+ *   → 同一页里「日期数字」与「周几」可能对不上。
+ *   → 这里走 L1 的 `dayDiffISO`（纯算术）+「1970-01-01 = 星期四」这条基准。
+ * @param {string} iso "YYYY-MM-DD"
+ * @returns {number} 0 = 周日 … 6 = 周六
+ */
+function weekdayOfISO(iso){
+  const days = todo.dayDiffISO("1970-01-01", iso);
+  return ((days + 4) % 7 + 7) % 7;
+}
+
 Page({
   data: {
     /** i18n 文案。 */
@@ -103,6 +117,8 @@ Page({
     notice: "",
     /** 当前 tab 的分段（[{key, title, items}]）。 */
     sections: [],
+    /** 7 日日历条（C-4 · 前后各 3 天 + 今天，今天在正中间）。 */
+    week: [],
     /** 当前 tab 一条都没有时的说明（**空态之外的另一种空**）。 */
     segEmpty: "",
     /** 撤销条（5 秒窗口内可见）。 */
@@ -199,7 +215,7 @@ Page({
       content: L.list.clearBrokenConfirm,
       confirmText: L.list.clearBroken,
       cancelText: L.add.cancel,
-      confirmColor: "#C0392B",
+      confirmColor: "#a5463d",
       success: function(res){
         if (!res.confirm) return;               // 取消 → 什么都不动
         todoStore.clear().then(function(ok){
@@ -223,6 +239,55 @@ Page({
    */
   refreshVoiceEntry(){
     this.setData({ voiceOff: !ai.hasKey() });
+  },
+
+  /**
+   * **前后各 3 天 + 今天**的 7 日日历条（C-4）。
+   * ⚠️ **口径必须与首页 / 总览页的 `weekStrip()` 逐字一致**（PRD §5.9 F9.2 块④）：
+   *   ① 窗口 = `for (let off = -3; off <= 3; off++)`（今天在正中间）；
+   *   ② 件数 = 按**到期日 `dueISO`** 精确分桶（**不按区间粗略包含** → 窗口外的不计入任何格）；
+   *   ③ 计数行**优先显示件数**，没有件数时才用状态词（过去「已过」/ 今天「今天」/ 未来「—」）；
+   *   ④ 状态词（「已过」/「将至」/「今天」）**必须进 `aria-label`**（虚线 / 删除线对读屏无效）。
+   *
+   * ⚠️ **数据来源 = `groupTasks()` 的三段**（`overdue` + `today` + `later`）：
+   *   - `done` 段**不进这三段** → 已完成条目自动排除（不额外处理）；
+   *   - `someday` 段**没有 `dueISO`** → 不落进任何一格；
+   *   - `overdue` 段里只有**最近 3 天**的逾期会落进窗口 → 窗口外的**不计入**任何格。
+   *
+   * ⚠️ **日期算法全走 L1**（`utils/todo.js` 的 `addDaysISO` / `dayDiffISO`）
+   *   —— 页面层**不自己建 `Date` 算日历**（`utils/core.js` 是零改动副本，不许动）。
+   *
+   * @param {object} g `todo.groupTasks()` 的分组结果
+   * @param {string} today 今天（设备本地，ISO）
+   * @returns {Array} 7 格（[{iso, day, wd, cnt, cls, aria}]）
+   */
+  weekStrip(g, today){
+    const L = i18n.ns("todo");
+    /** 三段合起来按 `dueISO` 精确分桶（**窗口外的自然落不进任何格**）。 */
+    const due = g.overdue.concat(g.today, g.later);
+    const days = [];
+    for (let off = -3; off <= 3; off++){
+      const iso = todo.addDaysISO(today, off);
+      const isToday = off === 0;
+      const isPast = off < 0;
+      let count = 0;
+      for (const t of due){ if (t.dueISO === iso) count++; }
+      const state = isToday ? L.tdWeekStateToday : (isPast ? L.tdWeekStatePast : L.tdWeekStateFuture);
+      const cnt = count
+        ? i18n.fmt(L.tdWeekCount, { n: count })
+        : (isPast ? L.tdWeekPastEmpty : (isToday ? L.tdWeekTodayEmpty : L.tdWeekFutureEmpty));
+      const p = iso.split("-");
+      days.push({
+        iso: iso,
+        day: Number(p[2]),
+        wd: L.tdWeekDays[weekdayOfISO(iso)],
+        cnt: cnt,
+        cls: isToday ? "today" : (isPast ? "past" : "future"),
+        aria: i18n.fmt(L.tdWeekAriaDate, { m: Number(p[1]), d: Number(p[2]) }) + " " + state + " " +
+          (count ? i18n.fmt(L.tdWeekAriaCount, { n: count }) : L.tdWeekAriaNone)
+      });
+    }
+    return days;
   },
 
   /** 把当前待办渲染成当前 tab 的分段（**归段与排序全走 L1**）。 */
@@ -262,6 +327,7 @@ Page({
       loading: false,
       empty: this.tasks.length === 0,
       sections: sections,
+      week: this.weekStrip(g, today),
       segEmpty: sections.length ? "" : (tab === "today" ? L.list.emptyToday : (tab === "later" ? L.list.emptyLater : L.list.emptyDone)),
       banner: banner,
       doneCount: doneTotal(this.tasks)

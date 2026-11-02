@@ -30,9 +30,22 @@ const i18n = require("../../i18n/index.js");
    **设备直连 MiniMax**（零云函数，DoD 97）；密钥由用户自己在设置页配置、存在设备本地（DoD 98）。 */
 const ai = require("../../utils/ai.js");
 
+/**
+ * ⚠️ **RecorderManager 注销用的共享空函数（R-001）** —— 官方**没有 offXxx 注销 API**
+ *   → onUnload 时只能用「再注册一个空函数」把本页回调顶掉（覆盖语义下生效；
+ *   累积语义下只是追加一个 no-op，无副作用）。共享同一引用，反复进出页面不新增闭包。
+ */
+const REC_NOOP = function(){};
+
 Page({
   data: {
     loading: true,
+    /**
+     * ⚠️ **r39 · 读盘失败态**（体验规范 §2.5 改法 2 / 判据 D-1 D-4 D-6）：
+     *   读盘失败**必须**显示独立错误态，**不许**落进任何空态分支
+     *   （对用户说「还没有」= 谎报 = 用户以为是自己没记过）。
+     */
+    loadError: false,
     L: {},
     /** 分类 chips。 */
     cats: [],
@@ -99,7 +112,71 @@ Page({
     this.setData({ waveBars: waveBars });
     this.editingId = (query && query.id) || "";
     this.from = (query && query.from) || "fab";
-    getApp().globalData.ready.then(() => this.init());
+    // ⚠️ **识别结果的双重失效标识（CR-006）**：
+    //   `formVersion` = 表单生命周期版本（init / 连续录入重置 / 卸载时 +1）；
+    //   `recogSeq` = 识别请求序号（每次发起语音 / OCR / 重试 +1）。
+    //   每个识别请求发起时把两者盖进 stamp，**任何异步回调回来先验 stamp** ——
+    //   旧请求的迟到结果既不回填、不弹浮层，也不覆盖新请求的状态。
+    this.formVersion = 0;
+    this.recogSeq = 0;
+    // ⚠️ **R-001：录音监听随页面生命周期管理**（`bindRecorderListeners` / `onUnload`）：
+    //   `_recBound` = 本页是否已把稳定回调注册到全局单例（每页只注册一次）；
+    //   `_recAlive` = 本页回调是否仍有效（onUnload 置 false → 旧回调整体 no-op）。
+    this._recAlive = true;
+    this._recBound = false;
+    // ⚠️ **r39 · 补 `.catch`**（UX-A-29 / 判据 D-5）：读盘失败 → 错误态 + 重试，**不许**显示空态。
+    getApp().globalData.ready.then(() => this.init())
+      .catch(() => this.setData({ loading: false, loadError: true }));
+  },
+
+  /** ⚠️ **r39 · 重试**（判据 D-4：读盘失败态必须有可点的「重试」元素）。 */
+  onRetry(){
+    this.setData({ loading: true, loadError: false });
+    const app = getApp();
+    if (!app.globalData.ready){
+      this.setData({ loading: false, loadError: true });
+      return;
+    }
+    // ⚠️ 本页的初始化入口是 `init()`（不是 `render()`）—— 表单重建走这里。
+    app.globalData.ready.then(() => this.init())
+      .catch(() => this.setData({ loading: false, loadError: true }));
+  },
+
+  /** 使所有在飞的识别结果失效（CR-006）：表单换了一件 / 页面卸载时调用。 */
+  bumpFormVersion(){
+    this.formVersion = (this.formVersion || 0) + 1;
+  },
+
+  /** 发起一次识别请求时取 stamp（CR-006）；回填 / 弹浮层前必须先 `isRecogCurrent`。 */
+  stampRecog(){
+    this.recogSeq = (this.recogSeq || 0) + 1;
+    return { seq: this.recogSeq, v: this.formVersion || 0 };
+  },
+
+  /** stamp 是否仍代表「当前表单的当前请求」（CR-006）：双重检查 ——
+   *  ① seq 对上（更新的一次识别已发起，旧请求作废）；
+   *  ② formVersion 对上（表单已保存清空 / 重置 / 卸载，旧结果作废）。 */
+  isRecogCurrent(stamp){
+    return !!stamp && stamp.seq === (this.recogSeq || 0) && stamp.v === (this.formVersion || 0);
+  },
+
+  onUnload(){
+    // ⚠️ 卸载后页面实例的 setData 无效且危险（CR-006）→ 版本 +1 使所有在飞回调失效
+    this.bumpFormVersion();
+    // ⚠️ **R-001：录音监听随页面销毁注销** —— RecorderManager 是 App 级全局单例且
+    //   **没有 offXxx API**，离开本页必须断开，否则（若目标基础库 onXxx 是累积语义）
+    //   旧页面的监听会留在单例上：迟到的停止事件既写旧页面、又重复发起识别请求。三重处理：
+    //   ① `_recAlive = false`：本页注册过的回调整体 no-op —— **这是无 off API 时
+    //      累积语义下唯一可靠的防线**（离页不 setData 旧页面、不发起识别）；
+    //   ② 共享空函数覆盖注册：覆盖语义下断开全局单例对本页闭包的引用（利于实例回收；
+    //      累积语义下只是追加 no-op，无副作用）；
+    //   ③ 录音进行中离页 → 主动 stop，不留后台录音（stop 触发的回调已被 ① 挡住）。
+    this._recAlive = false;
+    try{
+      const rec = wx.getRecorderManager();
+      rec.onStart(REC_NOOP); rec.onError(REC_NOOP); rec.onStop(REC_NOOP);
+      if (this.data.recording) rec.stop();
+    }catch(e){ /* 拿不到单例时只能依赖存活标志 */ }
   },
 
   onShow(){
@@ -108,6 +185,8 @@ Page({
   },
 
   init(){
+    // ⚠️ **表单生命周期 +1（CR-006）**：编辑载入 / 重新初始化 → 之前在飞的识别结果全部作废
+    this.bumpFormVersion();
     const db = core.getDB();
     const L = i18n.ns("add");
     const form = Object.assign({}, core.blankForm());
@@ -139,8 +218,16 @@ Page({
       }
     } else {
       // 连续录入模式 → 预填上次的分类（§3.1 / DoD 41）
-      if (db.continuousMode !== false && db.lastCategory) form.cat = db.lastCategory;
+      // ⚠️ **预填前防御校验分类仍存在（CR-010）**：分类已删 → `lastCategory` 是悬空引用，
+      //   直接采用会让新物品挂上已删分类（显示「未分类」、筛选对不上）→ 按未预填处理。
+      const cats = db.categories || [];
+      if (db.continuousMode !== false && db.lastCategory &&
+          cats.some(function(c){ return c.id === db.lastCategory; })) form.cat = db.lastCategory;
     }
+    // ⚠️ **录入方式单一事实源（CR-013）**：根级 `mode` 是 `form.mode` 的镜像 ——
+    //   初始化 / 手动切换 / 识别回填 / 连续录入重置**四处**都必须同步维护，
+    //   否则「仅识别到名称」的回填会把 `form.mode`（默认 shelf）复制回根级 → 页面跳组。
+    form.mode = mode;
 
     this.setData({
       loading: false,
@@ -226,11 +313,13 @@ Page({
     else this.setData({ "form.openUnit": u, "err.open": "" });
   },
 
-  /** 切换录入方式（**不清空其他组的值**）。 */
+  /** 切换录入方式（**不清空其他组的值**）。
+   *  ⚠️ **根级 `mode` 与 `form.mode` 必须同写（CR-013）**：只写根级 → 识别回填结算时
+   *    `mode: form.mode` 会把旧默认值复制回去（用户刚选的组被跳掉）。 */
   onTapMode(e){
     const m = e.currentTarget.dataset.mode;
     if (!m || m === this.data.mode) return;
-    this.setData({ mode: m });
+    this.setData({ mode: m, "form.mode": m });
   },
 
   /* ---------------- 日历 ---------------- */
@@ -274,22 +363,59 @@ Page({
     const cell = this.data.calCells.filter(function(c){ return c.iso === iso; }, this)[0];
     if (cell && cell.disabled) return;
     const target = this.data.calTarget;
+    // ⚠️ **选择处理的防御判读（CR-016）**：格子的 `disabled` 是 setData 镜像里的数据，
+    //   这里再按同一口径（真实日历日 + 年 ∈ [1900,9999] + 生产 / 开封不得晚于今天）判一次 ——
+    //   越界补位格（`1899-12-31` / `10000-01-01`）即使混进格子数据也**不回填、不关层**。
+    if (!cal.isSelectable(iso, { allowFuture: target === "direct" })) return;
     if (target === "prod") this.setData({ "form.prod": iso, "err.prod": "", "err.shelf": "" });
     else if (target === "open") this.setData({ "form.openDate": iso, "err.open": "" });
     else this.setData({ "form.directExpiry": iso, "err.direct": "" });
     this.setData({ calOpen: false });
   },
 
+  /**
+   * 清除某一组的**日期**（CR-011：此前本函数没绑到任何 UI，日期一旦误选就无法清空）。
+   * ⚠️ 同时清掉该字段的「来自语音 / 图片」标记 —— 空字段下面挂着「来自语音」是假标注。
+   * ⚠️ **不动期限值**：组完整性由 `validate()` 的半组规则兜住（清了日期、留着期限 →
+   *    保存时提示「已填写保质期，请同时选择生产日期」）；要整组清用 `onClearGroup`。
+   */
   onClearDate(e){
     const target = e.currentTarget.dataset.target;
-    if (target === "prod") this.setData({ "form.prod": "", "err.prod": "" });
-    else if (target === "open") this.setData({ "form.openDate": "", "err.open": "" });
-    else this.setData({ "form.directExpiry": "", "err.direct": "" });
+    if (target === "prod") this.setData({ "form.prod": "", "err.prod": "", "fromVoice.prod": false });
+    else if (target === "open") this.setData({ "form.openDate": "", "err.open": "", "fromVoice.openDate": false });
+    else this.setData({ "form.directExpiry": "", "err.direct": "", "fromVoice.directExpiry": false });
+  },
+
+  /**
+   * 清空**整组**（CR-011：编辑多组同填的物品时，要能移除「不再适用的一组」）。
+   * ⚠️ **只清本组、不碰其他组**（F2.4 零破坏）：生产组 = 生产日期 + 保质期值（单位保留默认）；
+   *    开封组 = 开封日期 + 开封后期限值；直填组 = 到期日（单字段成组）。
+   */
+  onClearGroup(e){
+    const g = e.currentTarget.dataset.group;
+    if (g === "shelf"){
+      this.setData({ "form.prod": "", "form.shelfVal": "", "err.prod": "", "err.shelf": "",
+                     "fromVoice.prod": false, "fromVoice.shelf": false });
+    } else if (g === "open"){
+      this.setData({ "form.openDate": "", "form.openVal": "", "err.open": "",
+                     "fromVoice.openDate": false, "fromVoice.openVal": false });
+    } else if (g === "direct"){
+      this.setData({ "form.directExpiry": "", "err.direct": "", "fromVoice.directExpiry": false });
+    }
   },
 
   onCloseCal(){
     this.setData({ calOpen: false });
   },
+
+  /**
+   * 弹层**容器**的 catchtap：**只阻断冒泡、不做任何事**（CR-004）。
+   * ⚠️ 此前容器写的是 `catchtap="onCloseCal"` → 内部按钮（翻月 `bindtap`）处理完后事件
+   *    冒泡到容器 → 容器把日历关了（开发者工具实测：月份 9→8 的同时 `calOpen=false`）。
+   *    关闭动作**只能**由三处触发：遮罩（mask 的 bindtap）、关闭按钮、选中一个有效日期。
+   *    结果浮层同理 —— 核对清单里每一行都可点，点一行不能把浮层关掉。
+   */
+  onSheetTap(){ /* 只阻断冒泡（catchtap 本身已阻断），刻意不做任何事 */ },
 
   /** 点「点击采用」→ 采用建议的保质期（**来源可见**，用户主动点击才填）。 */
   onApplySuggest(){
@@ -361,23 +487,10 @@ Page({
   },
 
   startRecording(){
-    const self = this;
     const rec = wx.getRecorderManager();
     // ⚠️ **监听必须先注册、再 start()**（官方示例的顺序，r37 修）——
     //   先 start 后注册在回调极快触发时序上有丢事件风险（onStart 不置位 → 录音态不显示）。
-    rec.onStart(function(){ self.setData({ recording: true }); });
-    rec.onError(function(err){
-      self.setData({ recording: false });
-      // ⚠️ **r33（DoD 104①）：本地没录到 → `empty`（「没听清」），不是 `error`** ——
-      //   `error` 的语义是「请求或服务失败」（§5.2 F2.7.3）；
-      //   压根没录到声音却说「识别失败」= **误诊**（用户会以为服务坏了，从而放弃这个通道）。
-      self.reportVoice("empty", "", "", 0);
-      self.showVoiceResult("empty");
-    });
-    rec.onStop(function(res){
-      self.setData({ recording: false });
-      self.recognize(res);
-    });
+    this.bindRecorderListeners(rec);
     // ⚠️ **录音参数照抄官方默认**（§14.4 / 官方口径 OF-10）：
     //   采样率与编码码率必须成对取值，否则**直接录音失败**（不是音质差）。
     rec.start({
@@ -388,6 +501,47 @@ Page({
       format: "aac",
       audioSource: "voice_recognition"
     });
+  },
+
+  /**
+   * ⚠️ **录音监听的稳定绑定（R-001 修）**：此前每次 `startRecording()` 都重新注册
+   *   三个**匿名**回调且从不注销 —— `wx.getRecorderManager()` 是 **App 级全局单例**、
+   *   官方**没有 offXxx 注销 API**，而 onXxx 在目标基础库 / 真机上是「覆盖」还是
+   *   「累积（多播）」无法在本环境确认（审查 R-001 时官方文档获取未成功）→
+   *   隔离模拟按**最保守假设（累积）**证实了旧行为会重复注册、一次停止事件触发
+   *   多次识别（详见 `tests/r001-recorder-listeners.test.js`）。现按**两种语义都安全**设计：
+   *   ① 回调是页面实例上的**稳定引用**（`_recHandlers`），且每个页面生命周期**只注册一次**
+   *      （`_recBound` 守卫）—— 反复「开始录音」不再重复注册 → **一次停止事件至多
+   *      一次识别请求**（一次录音最多一次识别，不重复付费）；
+   *   ② 回调先验 `_recAlive`（onUnload 置 false）→ 旧页面的回调整体 no-op
+   *      （**离页不 setData 旧页面、不发起识别**）—— 无 off API 时，这是累积语义下
+   *      唯一可靠的「注销」防线；
+   *   ③ 卸载时的覆盖式注销见 `onUnload`（REC_NOOP）。
+   */
+  bindRecorderListeners(rec){
+    if (this._recBound) return;
+    this._recBound = true;
+    const self = this;
+    this._recHandlers = {
+      onStart: function(){ if (!self._recAlive) return; self.setData({ recording: true }); },
+      onError: function(){
+        if (!self._recAlive) return;
+        self.setData({ recording: false });
+        // ⚠️ **r33（DoD 104①）：本地没录到 → `empty`（「没听清」），不是 `error`** ——
+        //   `error` 的语义是「请求或服务失败」（§5.2 F2.7.3）；
+        //   压根没录到声音却说「识别失败」= **误诊**（用户会以为服务坏了，从而放弃这个通道）。
+        self.reportVoice("empty", "", "", 0);
+        self.showVoiceResult("empty");
+      },
+      onStop: function(res){
+        if (!self._recAlive) return;
+        self.setData({ recording: false });
+        self.recognize(res);
+      }
+    };
+    rec.onStart(this._recHandlers.onStart);
+    rec.onError(this._recHandlers.onError);
+    rec.onStop(this._recHandlers.onStop);
   },
 
   onStopRecording(){
@@ -410,10 +564,14 @@ Page({
    */
   recognize(res){
     const self = this;
+    // ⚠️ **识别请求 stamp（CR-006）**：asr / 抽取两级异步回来先验 `isRecogCurrent` ——
+    //   期间用户已保存换了一件 / 已发起新一次识别 / 已离页 → 本请求的迟到结果整体作废。
+    const stamp = this.stampRecog();
     // ⚠️ **录音时长**（§12 的 `duration_ms` = 音频时长毫秒）——
     //   `RecorderManager.onStop` 回调自带 `duration`；此前恒上报 0 = **假字段**（后台会读成「时长 0 毫秒」）。
     const duration = Number(res && res.duration) || 0;
     ai.asr(res.tempFilePath, "aac").then(function(r){
+      if (!self.isRecogCurrent(stamp)) return;         // CR-006：迟到结果不回填、不弹旧浮层
       const text = r && r.text;
       // ⚠️ **r33（DoD 104①）：上游返回空文本 = `empty`（「没听清」），不是 `error`** ——
       //   上游**成功返回了**，只是没给字 → 判成「识别失败」是**误诊**（用户会以为服务坏了）。
@@ -423,8 +581,9 @@ Page({
         self.showVoiceResult("empty");
         return;
       }
-      self.applyVoice(text, duration);
+      self.applyVoice(text, duration, stamp);
     }).catch(function(err){
+      if (!self.isRecogCurrent(stamp)) return;         // CR-006：旧请求的失败也不覆盖新状态
       // ⚠️ **r33（DoD 104③④）：失败必须按原因给因** ——
       //   底层错误码 → 分类（`core.classifyAiError`）→ 用户能看懂的原因与下一步动作。
       //   此前一律「识别失败，请手填」→ 用户**永远不知道自己撞上了没配域名的版本**。
@@ -468,8 +627,11 @@ Page({
    *   抽取失败只是**退回兜底**，**不得**上报 `error`、**不得**报「识别失败」——
    *   否则用户会以为服务坏了 → 放弃语音通道（§5.2 F2.7.3 `error` 的语义是「请求或服务失败」）。
    */
-  applyVoice(text, duration){
+  applyVoice(text, duration, stamp){
     const self = this;
+    // ⚠️ **stamp 缺省时自取（CR-006）**：直接调用（工具 / 测试驱动）视作一次新请求；
+    //    语音链路传入的是「录音停止时刻」的 stamp —— asr 与抽取两跳之间发起新请求同样失效。
+    const st = stamp || this.stampRecog();
     const fallback = core.parseVoiceText(text);
     // ⚠️ **r36 修正（真 bug）**：此前是「**兜底先行 → 先回填 → 再用大模型结果覆盖**」——
     //   那条路走不通：**兜底先把字段占住了**，大模型抽到的更准值**再也填不进去**
@@ -478,8 +640,12 @@ Page({
     // ⚠️ **一次尝试只回填一次、只上报 1 次** —— 此前回填与上报各发生两次
     //   （兜底一次、合并一次）→ 后台会看到**两条 result 不同的 voice_result**，
     //   且第二条的 `filled` 只数「第二次新填的」→ 计数偏小（r36 修正）。
+    // ⚠️ **stamp 贯穿到结算（CR-006）**：抽取这一跳同样可能迟到 —— 结算前再验一次；
+    //   已作废的结果**不回填、不弹浮层、不上报**（它的字段从未到达用户，报 filled = 谎报）。
     const settle = function(parsed){
-      const form = Object.assign({}, self.data.form);
+      if (!self.isRecogCurrent(st)) return;
+      const before = self.data.form;
+      const form = Object.assign({}, before);
       const filled = core.applyVoiceToForm(form, parsed);
       // ⚠️ **五类判定**（r36）：`no_field`（抽到了但表单已有）与 `not_extracted`（一个都没抽到）**必须分开**
       const result = core.classifyVoiceResult(parsed, filled, !!text);
@@ -489,13 +655,18 @@ Page({
       // ⚠️ **根级 `mode` 必须随回填同步**（F2.7.8③ / DoD 74③）——
       //   `applyVoiceToForm` 更新的是 `form.mode`，而 WXML 分段控件渲染的是**根级** `mode`
       //   → 不同步 = 识别到开封/直填组但分段不动、字段不渲染（规格违反，r37 修）。
+      // ⚠️ **结构化核对清单（CR-012 · F2.7.8 ⑥）**：浮层不得只给「听到：…」——
+      //   每个字段「理解成什么 / 实际填了什么 / 没填的原因 / 填到了哪一组」都要能核对、能点去改。
+      const review = self.buildRecogReview(parsed, filled, before, form);
       self.setData({
         form: form,
         mode: form.mode,
         fromVoice: form.fromVoice || {},
         fromSource: "voice",
         voiceResult: { kind: result, n: filled.length, compound: !!(parsed.compoundShelf || parsed.compoundOpen),
-                       text: text || "" }
+                       text: text || "",
+                       rows: review.rows, groupKey: review.groupKey, groupLabel: review.groupLabel,
+                       groupChanged: review.groupChanged }
       });
     };
     // ⚠️ **主路径**：大模型语义抽取 → 客户端校验（F2.7.4 三条底线）→ 与兜底合并（主路径优先、兜底补空）
@@ -580,28 +751,32 @@ Page({
    */
   recognizeImage(path){
     const self = this;
+    // ⚠️ **识别请求 stamp（CR-006）**：压缩 → 读文件 → ocr → 抽取四级异步全部验 stamp ——
+    //   期间保存换件 / 新识别 / 离页 → 迟到的 `ocrBusy` / 浮层 / 回填全部作废。
+    const stamp = this.stampRecog();
     this.setData({ ocrBusy: true });
     wx.compressImage({
       src: path,
       quality: 80,
       success: function(c){
-        self.readAndRecognize((c && c.compressedFilePath) ? c.compressedFilePath : path);
+        self.readAndRecognize((c && c.compressedFilePath) ? c.compressedFilePath : path, stamp);
       },
       fail: function(){
         // ⚠️ **压缩失败 ≠ 识别失败** → 用原图再试一次（别让用户白拍一张）
-        self.readAndRecognize(path);
+        self.readAndRecognize(path, stamp);
       }
     });
   },
 
   /** 读文件 → base64 → 调识别 → 解析回填。 */
-  readAndRecognize(path){
+  readAndRecognize(path, stamp){
     const self = this;
     wx.getFileSystemManager().readFile({
       filePath: path,
       success: function(data){
         const b64 = wx.arrayBufferToBase64(data.data);
         ai.ocr(b64, "image/jpeg").then(function(r){
+          if (!self.isRecogCurrent(stamp)) return;     // CR-006：迟到结果不动新状态
           self.setData({ ocrBusy: false });
           // ⚠️ **r33（DoD 104①⑤）：返回空文本 = 「没识别出文字」= `empty`，
           //   且**必须上报**（此前**既不报埋点也不分类** → `empty` 是死枚举）。
@@ -610,8 +785,9 @@ Page({
             self.showOcrResult("empty");
             return;
           }
-          self.applyOcr(r.text);
+          self.applyOcr(r.text, stamp);
         }).catch(function(err){
+          if (!self.isRecogCurrent(stamp)) return;     // CR-006：旧请求的失败不覆盖新状态
           self.setData({ ocrBusy: false });
           // ⚠️ **r33（DoD 104③④）：失败必须按原因给因**（同语音通道）。
           const kind = core.classifyAiError(err && err.message);
@@ -620,6 +796,7 @@ Page({
         });
       },
       fail: function(){
+        if (!self.isRecogCurrent(stamp)) return;       // CR-006
         self.setData({ ocrBusy: false });
         // ⚠️ **本地没读到图片** → `no_image`（「重新拍一张」）——
         //   不是笼统的「识别失败」（用户拍完照点一下就被告知「服务坏了」= 误诊）。
@@ -635,13 +812,18 @@ Page({
    *   **字段抽取走同一个入口**（语义抽取 + 规则保底）→ **不新增第二套抽取路径**。
    * ⚠️ **抽取失败 ≠ 识别失败**（与语音同）：图片已经识别出来了 → 抽取失败只是退回兜底。
    */
-  applyOcr(text){
+  applyOcr(text, stamp){
     const self = this;
+    // ⚠️ **stamp 缺省时自取（CR-006）**：与 `applyVoice` 同一规则（直接调用 = 一次新请求）。
+    const st = stamp || this.stampRecog();
     const fallback = core.parseVoiceText(text);
     // ⚠️ **r36**：与语音**同一套抽取器、同一套时机**（§5.2 F2.8.3）——
     //   **结算后一次性回填**（主路径优先、兜底补空）、**一次尝试只上报 1 次**。
+    // ⚠️ **stamp 贯穿到结算（CR-006）**：与语音同一规则 —— 已作废的结果不回填、不弹、不报。
     const settle = function(parsed){
-      const form = Object.assign({}, self.data.form);
+      if (!self.isRecogCurrent(st)) return;
+      const before = self.data.form;
+      const form = Object.assign({}, before);
       const filled = core.applyVoiceToForm(form, parsed);
       // ⚠️ **五类判定**（r36）：与语音同一口径
       const result = core.classifyVoiceResult(parsed, filled, !!text);
@@ -649,13 +831,17 @@ Page({
       //   ⚠️ **r33：走同一个出口**（`reportOcr`）→ 「每次尝试恰好上报 1 次」只有一处实现。
       self.reportOcr(result, "", text, filled.length);
       // ⚠️ **同语音：根级 `mode` 必须随回填同步**（F2.7.8③ / DoD 74③，两通道同一口径）。
+      // ⚠️ **结构化核对清单（CR-012）**：与语音**同一个构造器**（两通道一致）。
+      const review = self.buildRecogReview(parsed, filled, before, form);
       self.setData({
         form: form,
         mode: form.mode,
         fromVoice: form.fromVoice || {},
         fromSource: "ocr",
         ocrResult: { kind: result, n: filled.length, compound: !!(parsed.compoundShelf || parsed.compoundOpen),
-                     text: text || "" }
+                     text: text || "",
+                     rows: review.rows, groupKey: review.groupKey, groupLabel: review.groupLabel,
+                     groupChanged: review.groupChanged }
       });
     };
     // ⚠️ **主路径**：大模型语义抽取（与语音同一个入口）→ 客户端校验 → 与兜底合并
@@ -734,6 +920,78 @@ Page({
     wx.switchTab({ url: "/pages/settings/index" });
   },
 
+  /* ---------------- 识别结果的结构化核对（CR-012 · PRD §5.2 F2.7.8 ⑥） ---------------- */
+
+  /**
+   * 把「抽取结果 + 实际回填」整理成**可核对、可定位**的清单（语音 / OCR **共用**）。
+   * ⚠️ **原文只证明「听到了什么」，证明不了「理解成了什么」**（F2.7.8 ⑥）→ 每个字段一行：
+   *    ① 理解成什么（`got`）；② 表单现值（`val`，= 实际回填值或原有值）；
+   *    ③ 状态与原因（`status` / `reason`）：`filled` 已填入 / `kept` 抽到了但表单已有值未覆盖 /
+   *       `compound` 组合期限整组留空 / `none` 未识别到；④ 属于哪一组（`group`，点行可定位）。
+   * ⚠️ **分类不在清单里**（F2.7.8 ④：语音不碰分类，连建议都不给 —— 不恢复已取消的能力）。
+   * ⚠️ 判据**只用**回填函数产出的 `filled` 与抽取结果本身，不另写第二套「填了没」的推断。
+   * @returns {{rows:Array, groupKey:string, groupLabel:string, groupChanged:boolean}}
+   */
+  buildRecogReview(parsed, filled, before, after){
+    const L = this.data.L || i18n.ns("add");
+    const U = i18n.ns("unit");
+    const p = parsed || {};
+    const b = before || {};
+    const a = after || {};
+    const dur = function(v, u){ return v ? fmt.shelfText(v, u, U) : ""; };
+    const defs = [
+      { key: "name",         label: L.nameLabel,      group: "",       got: p.name,     val: a.name },
+      { key: "prod",         label: L.prodLabel,      group: "shelf",  got: p.prod,     val: a.prod },
+      { key: "shelf",        label: L.shelfLabel,     group: "shelf",  got: dur(p.shelfVal, p.shelfUnit),
+        val: dur(a.shelfVal, a.shelfUnit), compound: !!p.compoundShelf },
+      { key: "openDate",     label: L.openLabel,      group: "open",   got: p.openDate, val: a.openDate },
+      { key: "openVal",      label: L.openShelfLabel, group: "open",   got: dur(p.openVal, p.openUnit),
+        val: dur(a.openVal, a.openUnit), compound: !!p.compoundOpen },
+      { key: "directExpiry", label: L.directLabel,    group: "direct", got: p.direct,   val: a.directExpiry }
+    ];
+    const done = filled || [];
+    const rows = defs.map(function(d){
+      const got = d.got ? String(d.got) : "";
+      const val = d.val ? String(d.val) : "";
+      let status, reason;
+      if (done.indexOf(d.key) >= 0){ status = "filled"; reason = L.reviewFilled; }
+      else if (got){ status = "kept"; reason = i18n.fmt(L.reviewKept, { v: got }); }
+      else if (d.compound){ status = "compound"; reason = L.reviewCompound; }
+      else { status = "none"; reason = L.reviewNotFound; }
+      return { key: d.key, label: d.label, group: d.group, got: got, val: val, status: status, reason: reason };
+    });
+    const mode = a.mode || b.mode || "shelf";
+    return {
+      rows: rows,
+      groupKey: mode,
+      groupLabel: this.modeLabel(mode),
+      groupChanged: !!(b.mode && a.mode && b.mode !== a.mode)
+    };
+  },
+
+  /** 录入方式 → 分段控件上的那个词（核对清单「填到哪一组」用，与分段控件逐字同源）。 */
+  modeLabel(mode){
+    const L = this.data.L || i18n.ns("add");
+    return mode === "open" ? L.modeOpen : (mode === "direct" ? L.modeDirect : L.modeShelf);
+  },
+
+  /**
+   * 点核对清单的一行 → 关浮层（照常给「请核对后再保存」反馈）→ **定位到表单里的那个字段**（CR-012）：
+   *   切到该字段所在的组；日期字段直接把日历打开到它上面（「看到了错值却只能退出重录」= 没得改）。
+   */
+  onReviewRowTap(e){
+    const ds = (e && e.currentTarget && e.currentTarget.dataset) || {};
+    if (ds.src === "ocr") this.onCloseOcrResult(); else this.onCloseVoiceResult();
+    this.locateField(ds.key, ds.group);
+  },
+
+  /** 把界面带到某个字段：切组 + （日期字段）开日历。名称 / 期限输入框切组后就在眼前，不再多做。 */
+  locateField(key, group){
+    if (group && group !== this.data.mode) this.setData({ mode: group, "form.mode": group });
+    const target = key === "prod" ? "prod" : (key === "openDate" ? "open" : (key === "directExpiry" ? "direct" : ""));
+    if (target) this.onOpenCal({ currentTarget: { dataset: { target: target } } });
+  },
+
   /* ---------------- 新建分类 ---------------- */
 
   onOpenNewCat(){
@@ -779,8 +1037,14 @@ Page({
     const L = i18n.ns("add");
     const err = {};
     const todayISO = core.toISO(core.today());
+    const db = core.getDB();
 
-    if (!f.cat) err.cat = L.errCat;
+    // ⚠️ **分类必须真实存在（CR-010）**：只判非空会放行悬空引用（分类已删、旧缓存残留）——
+    //   保存后物品显示「未分类」且分类筛选对不上。已删分类**不得静默重建** → 拦下让用户重选
+    //   （chips 本来就只渲染现存分类，提示「请选择」与用户所见一致）。
+    //   （防御：DB 未就绪 / 缺 categories 键时按「无分类可选」处理，不抛异常。）
+    const cats = (db && db.categories) || [];
+    if (!f.cat || !cats.some(function(c){ return c.id === f.cat; })) err.cat = L.errCat;
     if (!String(f.name || "").trim()) err.name = L.errName;
     else if (String(f.name).trim().length > 30) err.name = L.errNameLong;
 
@@ -801,7 +1065,12 @@ Page({
     //   ① else-if 链 → 「生产日期为未来」**优先于**半组提示（同一组只报一条）；
     //   ② 「已填写保质期，请同时选择生产日期」挂在**生产日期行**（err.prod），不是保质期行；
     //   ③ 生产组 / 开封组**各自独立** → 两组都错时**两条都报**（原型就是两条）。
-    if (f.prod && f.prod > todayISO) err.prod = L.errProdFuture;
+    // ⚠️ **「该日期不存在」优先于一切（CR-003）**：不存在的日历日做字符串比较会得出
+    //   任意结论（「2026-02-30」滚成 3 月 2 日才参与计算）→ 先判存在，再判未来 / 半组。
+    //   判据复用共享层唯一一份严格判读 `core.validDirectExpiry`（真实日历日 + 年 ∈ [1900,9999]）；
+    //   生产 / 开封的「≤ 今天」是各自的另一条规则，紧随其后判定（§6.4「日期输入合法性」）。
+    if (f.prod && !core.validDirectExpiry(f.prod)) err.prod = L.errProdInvalid;
+    else if (f.prod && f.prod > todayISO) err.prod = L.errProdFuture;
     else if (f.prod && !shelfHasVal) err.shelf = L.errShelfHalf;
     else if (!f.prod && shelfHasVal) err.prod = L.errShelfHalf2;
     if (shelfRaw){
@@ -812,7 +1081,9 @@ Page({
     }
 
     // —— 开封组：开封日期 + 开封后期限（**同生共死**；错误挂自己的行，不复用保质期的错误键）——
-    if (f.openDate && f.openDate > todayISO) err.open = L.errOpenFuture;
+    // ⚠️ 同生产组：先「该日期不存在」（CR-003），再「未来」、半组。
+    if (f.openDate && !core.validDirectExpiry(f.openDate)) err.open = L.errOpenInvalid;
+    else if (f.openDate && f.openDate > todayISO) err.open = L.errOpenFuture;
     else if (f.openDate && !openHasVal) err.open = L.errOpenHalf;
     else if (!f.openDate && openHasVal) err.open = L.errOpenHalf2;
     if (openRaw){
@@ -822,20 +1093,26 @@ Page({
       else if (n > 9999) err.open = L.errOpenRange;
     }
 
-    // —— 直填到期日：v1.0 **不做校验** ——
-    //    §6.4 表：直填值只能来自**有界自绘日历** → 天然合法；原型 `doSave()` 也没有这一条；
-    //    PRD §6.4 注：「该日期不存在」在 v1.0 **不可达**，不要为它写校验。
-    //    脏值（导入 / 旧数据 / 损坏副本）由**落盘侧**归一化（见 onSave）→ 按「未填」处理，不猜、不规范化。
+    // —— 直填到期日：**唯一允许未来的日期字段**（§6.1.6），但仍须是**真实存在的日历日**（CR-003）——
+    //    §6.4 原注「v1.0 不可达」的前提（值只来自有界自绘日历）已被**识别回填路径**打破：
+    //    大模型给 `directDate: "2026-02-30"` 会被 `normalizeExtracted` 拒成空串，但
+    //    导入 / 旧数据 / 损坏副本的脏值仍可到保存入口 → 就地提示「该日期不存在」，不静默清组。
+    //    （非法直填**不得**再落成「未填」——那会让用户以为填过到期日，实际两组皆空。）
+
+    // ⚠️ **直填「该日期不存在」就地上报（CR-003）**：填了直填但日历日不存在 →
+    //    行内提示（err.direct），优先于组级「至少填一组」。
+    if (f.directExpiry && !core.validDirectExpiry(f.directExpiry)) err.direct = L.errDirectInvalid;
 
     // —— 三组至少一组完整（§6.4③）——
     // ⚠️ 原型口径：**只有「一个组都没成、且没有别的错误」时**才提示「至少填一组」
     //    （`!hasShelfGroup && !hasOpenGroup && !hasDirect && !errs.prod && !errs.shelf && !errs.open`）——
     //    否则会出现「明明填了一组，却提示至少填一组」的**假报错**。
+    //    CR-003 起 `err.direct` 同样计入「有别的错误」（直填填了但非法 → 只报那一条，不叠组级提示）。
     const shelfGroup = !!f.prod && shelfHasVal;
     const openGroup = !!f.openDate && openHasVal;
     const directOk = !!core.validDirectExpiry(f.directExpiry);
     if (!shelfGroup && !openGroup && !directOk &&
-        !err.prod && !err.shelf && !err.open){
+        !err.prod && !err.shelf && !err.open && !err.direct){
       err.form = L.errAllEmpty;
     }
     this.setData({ err: err });
@@ -845,21 +1122,51 @@ Page({
     return Object.keys(err).length === 0;
   },
 
-  /** 保存（**success 才提示、才跳页**；失败保留表单）。 */
+  /**
+   * 错误 → 该切到哪一组（CR-011）。返回 "shelf" / "open" / "direct" / ""（空 = 不切）。
+   * ⚠️ 规则：当前显示的组自己有错 → 留在原地；否则按 生产 → 开封 → 直填 的顺序取**第一个有错的组**。
+   *    分类 / 名称 / 组级「至少填一组」在三组之外常显 → 不触发切换。
+   */
+  locateErrorGroup(err){
+    const groupOf = { prod: "shelf", shelf: "shelf", open: "open", direct: "direct" };
+    const bad = {};
+    for (const k in err){ if (err[k] && groupOf[k]) bad[groupOf[k]] = true; }
+    const cur = this.data.mode;
+    if (bad[cur]) return cur;
+    for (const g of ["shelf", "open", "direct"]){ if (bad[g]) return g; }
+    return "";
+  },
+
+  /** 保存（**success 才提示、才跳页**；失败保留表单）。
+   *  ⚠️ **重入保护（CR-005）**：底部主按钮与顶部保存共用本入口 —— 写盘回调完成前
+   *    的重复点击会**各建一个 id、新增两件**。进入时同步置位，成功 / 失败 / 校验失败 /
+   *    异常**全路径**可靠释放（`.then(release, release)` + 同步段 try/catch）；
+   *    队列（CR-002）管的是写序，**代替不了**重复提交防护。 */
   onSave(){
+    if (this.saving) return;               // 进行中：丢弃重复提交（底部 / 顶部共用）
+    this.saving = true;
     const self = this;
+    const release = function(){ self.saving = false; };
     const L = i18n.ns("add");
     // ⚠️ **校验失败也要上报 `add_fail`**（§12：`add_fail` = 「保存失败」，
     //   `fail_field` = 出错字段，枚举 `cat`/`name`/`prod`/`shelf`/`open`/`form`）——
     //   此前小程序端**只在写盘失败时报**（恒为 "form"）→ 枚举里 5 个取值全是**死值**，
     //   后台按字段分桶分析不出「用户反复填错哪个字段」。原型侧一直有这条 → 两端对齐。
     if (!this.validate()){
+      release();
       const errKeys = Object.keys(this.lastErr || {});
       const first = errKeys[0] || "form";
       const ff = ["cat", "name", "prod", "shelf", "open"].indexOf(first) >= 0 ? first : "form";
       track.track("add_fail", { fail_field: ff });
+      // ⚠️ **把用户带到第一个出错的组（CR-011）**：三组只渲染当前一组，别的组的错误
+      //   藏在没显示的分组里 → 用户只看到保存按钮没反应、找不到哪里错了。
+      //   当前组自己有错 → 留在原地（错误就在眼前）；否则切到**第一个有错的隐藏组**。
+      //   ⚠️ **不以忽略隐藏组校验来掩盖**：半组照样拦，只是让它可见、可清、可改。
+      const g = this.locateErrorGroup(this.lastErr || {});
+      if (g && g !== this.data.mode) this.setData({ mode: g, "form.mode": g });
       return;
     }
+    try{
     const f = this.data.form;
     const db = core.getDB();
     const editing = this.editingId;
@@ -875,6 +1182,7 @@ Page({
       //   原型是 `shelfVal: hasShelfVal ? sv : ""` / `openVal: hasOpenVal ? ov : ""` /
       //   `directExpiry: hasDirect ? f.directExpiry : ""` → **非法值一律按「未填」落盘**，
       //   不把「0 / -1 / 2026-02-30」这种脏值写进台账（原型侧不猜、不规范化）。
+      //   （CR-003 起校验层已拦非法日期 → 这层是**纵深防御**：导入 / 旧数据路径不经表单校验。）
       shelfVal: core.groupHasValue(f.shelfVal) ? Number(f.shelfVal) : "",
       shelfUnit: f.shelfUnit || "m",
       openDate: f.openDate || "",
@@ -942,10 +1250,14 @@ Page({
         if (!editing && d.continuousMode !== false){
           // ⚠️ **连续录入模式：停留在添加页**，预填上次的分类（不预填保质期真值）
           wx.showToast({ title: i18n.t("toast.savedContinue"), icon: "none" });
+          // ⚠️ **换了一件（CR-006）**：表单生命周期 +1 → 在飞的识别结果对下一件失效
+          self2.bumpFormVersion();
           const nf = Object.assign({}, core.blankForm());
           nf.cat = item.cat;
+          // ⚠️ **根级 mode 随新表单同步（CR-013）**：blankForm 的 mode 是 shelf →
+          //    分段控件必须一起回默认，否则「上一件停在直填、下一件还显示直填」。
           self2.setData({
-            form: nf, err: {}, fromVoice: {},
+            form: nf, err: {}, fromVoice: {}, mode: nf.mode,
             cats: self2.buildCats(nf)
           });
           self2.renderSuggest();
@@ -954,7 +1266,14 @@ Page({
         wx.showToast({ title: i18n.t("toast.saved"), icon: "none" });
         // 保存成功 → 回首页（**不跳详情**）
         wx.switchTab({ url: "/pages/home/index" });
-      });
+      })
+      // ⚠️ **CR-005：所有出口都释放重入锁**——成功 / 写盘失败 / then 内异常，
+      //    `.then(release, release)` 保证链条末端必达；同步段异常走下面的 catch。
+      .then(release, release);
+    }catch(e){
+      release();
+      throw e;
+    }
   },
 
   /** 该物品是否落入「即将到期 / 已到期」。 */

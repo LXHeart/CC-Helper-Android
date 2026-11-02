@@ -1,0 +1,17 @@
+========================================================
+E2E round-1(cycle 2026-10-28-defect-fix-e2e)
+========================================================
+AppID:wxf4ae013f03f2847c lixinaizhangjun的接口测试号
+关旧会话…
+临时工程:/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/cc-helper-l2-project
+✓ 自动化端口:19119
+✓ 已连接
+
+· EX-01(--only 跳过)
+[e2e-dbg] EX-02 form={"cat":"c_cos","name":"EX02 恢复件","prod":"","shelfVal":"","shelfUnit":"m","openDate":"","openVal":"","openUnit":"m","directExpiry":"2026-10-31","note":"","mode":"direct","errors":{},"fromVoice":{}}
+✗ EX-02 主键写脏 JSON→冷启动:副本留证+空库重建+页面可用 → 保存跳首页 超时未满足 | route=pages/add/index | form={"cat":"c_cos","name":"","prod":"","shelfVal":"","shelfUnit":"m","openDate":"","openVal":"","openUnit":"m","directExpiry":"","note":"","mode":"shelf","errors":{},"fromVoice":{}} | toasts=["已保存，继续录入下一件"] | dbItems=1 | Lazy code loading is enabled. Only injecting required components. | 读取本地数据失败: Expected property name or '}' in JSON at position 1 (line 1 column 2)
+[e2e-dbg] EX-03 clip头=[object Object]
+✗ EX-03 导出:用户主动触发→剪贴板内容与台账一致;AI 密钥不进导出 → 导出含台账数据,clip头=[object Object] | Lazy code loading is enabled. Only injecting required components. | 读取本地数据失败: Expected property name or '}' in JSON at position 1 (line 1 column 2) | [e2e-mock] requirePrivacyAuthorize hit | [e2e-mock] setClipboardData hit
+
+==== round-1 结果:0/2 通过 ====
+EXIT:1

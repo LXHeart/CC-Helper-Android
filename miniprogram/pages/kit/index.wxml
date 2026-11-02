@@ -3,8 +3,11 @@
   <!-- 搜索 -->
   <view class="search">
     <input class="search-input" placeholder="{{L.searchPlaceholder}}" value="{{q}}"
-           bindinput="onSearch" confirm-type="search" />
-    <text class="search-clear" wx:if="{{q}}" bindtap="onClear">✕</text>
+           bindinput="onSearch" confirm-type="search" focus-class="input-focus" />
+    <!-- ⚠️ **无障碍（UX-A-03 · 体验规范 §3.3.1 #5）**：这个「✕」是**纯符号**
+         *   （没有可见文字）→ 读屏只会读到「✕」→ 必须挂 `aria-label`。
+         *   → 复用 `kit.emptyAction`（「清空搜索」）—— 与它指向的**同一个动作**（`onClear`）。 -->
+    <text class="search-clear" wx:if="{{q}}" bindtap="onClear" aria-label="{{L.emptyAction}}">✕</text>
   </view>
 
   <!-- 分类 chips -->
