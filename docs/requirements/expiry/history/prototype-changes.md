@@ -5,6 +5,29 @@
 >
 > **来历**（2026-11-02 文档迁移时补记）：本文件原为仓库根 `prototype/CHANGELOG.md`，按三团规范迁入 `docs/requirements/expiry/history/prototype-changes.md`；原型本体 `prototype/index.html` + `core.js` + `dist/` **仍在仓库根**（闸门深度绑定，不迁）。文内相对链接已按迁移后目录重算（PRD → `../prd.md`、GLOSSARY → `../../GLOSSARY.md`、ADR → `../../history/decisions/`），条目正文一字未动。**本记录止于 v1.5 / r24（2026-10-23）**，其后的原型修改未逐轮记录——缺口范围与可核实的事实见文末「r27–r66 断档说明」。
 
+## 2026-11-03 · 主原型 02-overview 消焦点蓝框（PJ-RV-06）· 原型师 · 版本 2026-11-03-3
+
+- **依据**：round-2 评审 **PJ-RV-06**（主原型 `02-overview` 截图上「今日总览」标题带浏览器默认焦点环蓝框，干扰目视核对）；round-3 证据补拍指令（cycle `2026-11-03-overall-review` · ROUND3-01）。
+- **判因**：**不是样式问题，是取景时序问题** —— `renderOverview()` 会返回落焦 id `ovTitle`，`render()` 末尾对 `<h1 id="ovTitle" tabindex="-1">` 调用 `el.focus()`（`prototype/index.html:2675`，r66「焦点管理」修复，**为读屏可达性而设，不能删**）；headless 截图把该落焦渲染成了浏览器默认焦点环（蓝框）。→ **处置在截图链路上做，不动可达性代码**。
+- **改动**（**1 行原位改写，文件总行数保持 3455 不变**——本文件受 docnums 行数守卫）：
+  - `prototype/index.html:3406` —— 走查钩子内 `render();` 之后追加一次 `document.activeElement.blur()`（带 `try/catch` 兜底），并**就地注释**说明来由。
+  - **只在 `?shot=` 生效段内**（钩子本身仍是无参数即 `return`）→ **正常访问路径零影响**；可访问性落焦逻辑（`:2675`）与 `<h1 tabindex="-1">` 原样保留，**读屏可达性不受影响**。
+  - `prototype/core.js` **零改动**；主原型其余结构、文案、色值、视图状态机零改动。
+- **自测**：`wc -l prototype/index.html` 改前 **3455** → 改后 **3455**（不变）；`#3F8265` **2**（`:48` 身份色 `--accent-1` **冻结值** + `:252` 一条历史说明注释，**均非主题残留、不可改**）/ `wt-` **0** / `Outfit` **4**（`project/prototypes/design-tokens.md:624` **明文规定** `.num` 用 Outfit，主原型按项目规格保留；D-176 的「去 Outfit」只针对四模块原型）/ `rgba(77,48,69` **0**；U+FFFD **0**。
+- **截图**（`node tools/shot_prototype.js /tmp/shots-2026-11-03-r3/main`，1440×1000 @2x，版本 2026-11-03-3）：`01-tools.png`（418286 bytes）/ `02-overview.png`（428378 bytes，**「今日总览」蓝框已消失**）/ `03-home.png`（412672 bytes）/ `04-home-empty.png`（414311 bytes）。
+- **视觉：待评审官目视**（本席只交改动与证据，不作视觉通过判定）。
+
+## 2026-11-03 · 工具名换无衬线 18px + FAB/主按钮阴影改暖棕（D-179 执行 · 原型师 · 版本 2026-11-03-2）
+
+- **依据**：**D-179**（2026-11-03 用户明确选择，`../../history/decisions.md`）——①工具名按实现改规格（`project/prototypes/design-tokens.md` §5.5：无衬线 700 / 18px / `--text`）；②`.fab`/`.btn-primary` plum 阴影改暖棕（§2.5 V5，随 D-176 轮）。执行归原型师；**`prototype/core.js` 零改动**。
+- **改动**（3 处，全部原位替换，**总行数不变**——本文件受 docnums 行数守卫，`wc -l` 改前改后均 **3455**）：
+  - `:267-269` `.toolname`：`font-family` 衬线栈 → 页面无衬线栈 `"PingFang SC","Hiragino Sans GB","Microsoft YaHei",-apple-system,"Segoe UI",sans-serif`；`17px` → **18px**；补 `color:var(--text)`（同原行内合写，不增行）。
+  - `:543` `.fab`：`box-shadow:0 10px 22px rgba(77,48,69,.42)` → **`var(--shadow-e3)`**（= `0 10px 22px rgba(63,48,36,.24)`，§2.5 e3「FAB/选中态」整串）。
+  - `:654` `.btn-primary`：`box-shadow:0 8px 20px rgba(77,48,69,.28)` → **`var(--shadow-fab)`**（= `0 8px 20px rgba(63,48,36,.28)`，§2.5 fab 整串）。两处均为 `:root` 已登记令牌的引用替换，无裸 rgba 新增（A7 守卫口径不变）。
+- **自测 grep**：`rgba(77,48,69` **0**；U+FFFD **0**；行数 3455 → **3455**（不变，docnums `wc:prototype/index.html` 守卫口径保持）。
+- **截图**（`node tools/shot_prototype.js /tmp/shots-20261103/main`，1440×1000 @2x，版本 2026-11-03-2）：`01-tools.png`（工具名无衬线 18px 可目视）/ `02-overview.png` / `03-home.png` / `04-home-empty.png`（FAB/主按钮暖棕阴影）。
+- **视觉：待设计师/评审官目视**（本席只交改动与截图，不作视觉通过判定）。
+
 ## v1.5（2026-10-23）· r24：直填到期日第三组 + 回访引导条 + 日历年界补实现 + 术语换词
 
 > 对应需求：[PRD §6.1.6](../prd.md)、[§13 DoD 92–95](../prd.md)、[../docs/CHANGELOG v2.0](../../history/requirements-changes.md)

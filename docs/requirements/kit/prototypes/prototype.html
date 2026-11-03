@@ -6,93 +6,93 @@
 <title>百宝箱 · 交互原型 v0.11（CC Helper）</title>
 <style>
   :root{
-    --bg:#F4F8F5; --card:#FFFFFF; --primary:#3F8265; --primary-soft:#E7F1EB;
-    --text:#22312A; --muted:#5E6E65; --line:#E3EBE6; --danger:#C4553D; --warn:#B7791F;
+    --bg:#f5f0e8; --surface:#fffdfa; --primary:#4d3045; --tag-bg:#e8dfe5;
+    --text:#29251f; --text-sub:#6a635a; --line:#ded5c8; --danger:#a5463d; --warn:#7e5e34;
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  html,body{margin:0;padding:0;background:#E9EFEB;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue",Arial,sans-serif;color:var(--text)}
+  html,body{margin:0;padding:0;background:#EDE9E2;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue",Arial,sans-serif;color:var(--text)}
   .phone{width:375px;height:812px;margin:24px auto;background:var(--bg);border-radius:28px;overflow:hidden;box-shadow:0 12px 40px rgba(0,0,0,.18);position:relative;display:flex;flex-direction:column}
-  .statusbar{height:26px;flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;padding:0 18px;font-size:11px;color:var(--muted);background:var(--bg)}
+  .statusbar{height:26px;flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;padding:0 18px;font-size:11px;color:var(--text-sub);background:var(--bg)}
   .vp{flex:1 1 auto;overflow-y:auto;overflow-x:hidden;position:relative}
   .vp::-webkit-scrollbar{width:0}
   .body{padding:0 16px 110px}
   .navbar{height:46px;display:flex;align-items:center;gap:10px;padding:0 12px;position:sticky;top:0;background:var(--bg);z-index:5}
-  .navback{width:30px;height:30px;border-radius:50%;background:var(--card);display:flex;align-items:center;justify-content:center;border:1px solid var(--line);font-size:16px;color:var(--muted);cursor:pointer}
+  .navback{width:30px;height:30px;border-radius:50%;background:var(--surface);display:flex;align-items:center;justify-content:center;border:1px solid var(--line);font-size:16px;color:var(--text-sub);cursor:pointer}
   .navtitle{font-size:16px;font-weight:600}
-  .sticky{position:absolute;left:0;right:0;bottom:0;background:rgba(255,255,255,.97);border-top:1px solid var(--line);padding:10px 16px 16px;display:flex;gap:10px;align-items:center;z-index:6}
+  .sticky{position:absolute;left:0;right:0;bottom:0;background:rgba(255,253,250,.97);border-top:1px solid var(--line);padding:10px 16px 16px;display:flex;gap:10px;align-items:center;z-index:6}
   .btn{flex:1;height:44px;border-radius:12px;border:none;font-size:15px;font-weight:600;cursor:pointer;background:var(--primary);color:#fff}
-  .btn.ghost{background:var(--card);color:var(--muted);border:1px solid var(--line);flex:0 0 auto;padding:0 16px}
-  .btn[disabled]{background:#C9D6CF;color:#F2F6F4;cursor:not-allowed}
-  .card{background:var(--card);border-radius:14px;border:1px solid var(--line);padding:14px;margin-bottom:12px}
-  .search{display:flex;align-items:center;gap:8px;height:40px;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:0 14px;margin-bottom:12px}
+  .btn.ghost{background:var(--surface);color:var(--text-sub);border:1px solid var(--line);flex:0 0 auto;padding:0 16px}
+  .btn[disabled]{background:#f2ece3;color:#6a635b;border:1px solid #6a635b;cursor:not-allowed}
+  .card{background:var(--surface);border-radius:14px;border:1px solid var(--line);padding:14px;margin-bottom:12px}
+  .search{display:flex;align-items:center;gap:8px;height:40px;background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:0 14px;margin-bottom:12px}
   .search input{flex:1;border:none;outline:none;font-size:14px;background:transparent;color:var(--text)}
   .chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px;margin-bottom:12px}
   .chips::-webkit-scrollbar{height:0}
-  .chip{flex:0 0 auto;padding:6px 14px;border-radius:16px;background:var(--card);border:1px solid var(--line);font-size:13px;color:var(--muted);cursor:pointer}
+  .chip{flex:0 0 auto;padding:6px 14px;border-radius:16px;background:var(--surface);border:1px solid var(--line);font-size:13px;color:var(--text-sub);cursor:pointer}
   .chip.on{background:var(--primary);color:#fff;border-color:var(--primary)}
   .rec{display:flex;gap:10px;overflow-x:auto;padding-bottom:4px;margin-bottom:6px}
   .rec::-webkit-scrollbar{height:0}
-  .rec-item{flex:0 0 auto;width:94px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 6px;text-align:center;cursor:pointer}
-  .rec-ico{width:36px;height:36px;border-radius:10px;background:var(--primary-soft);margin:0 auto 8px;display:flex;align-items:center;justify-content:center;font-size:18px}
+  .rec-item{flex:0 0 auto;width:94px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 6px;text-align:center;cursor:pointer}
+  .rec-ico{width:36px;height:36px;border-radius:10px;background:var(--tag-bg);margin:0 auto 8px;display:flex;align-items:center;justify-content:center;font-size:18px}
   .rec-name{font-size:12px;font-weight:600;line-height:1.3}
   .list-item{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);cursor:pointer}
   .list-item:last-child{border-bottom:none}
-  .li-ico{width:40px;height:40px;flex:0 0 auto;border-radius:11px;background:var(--primary-soft);display:flex;align-items:center;justify-content:center;font-size:19px}
+  .li-ico{width:40px;height:40px;flex:0 0 auto;border-radius:11px;background:var(--tag-bg);display:flex;align-items:center;justify-content:center;font-size:19px}
   .li-main{flex:1;min-width:0}
   .li-name{font-size:15px;font-weight:600;display:flex;align-items:center;gap:6px;align-items:center}
-  .li-desc{font-size:12px;color:var(--muted);margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .tag{font-size:10px;padding:2px 6px;border-radius:5px;background:#F1EDE4;color:var(--warn);border:1px solid #E7DFC9}
-  .empty{text-align:center;padding:36px 20px;color:var(--muted)}
+  .li-desc{font-size:12px;color:var(--text-sub);margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .tag{font-size:10px;padding:2px 6px;border-radius:5px;background:#f7ecdb;color:var(--warn);border:1px solid #dcc9a8}
+  .empty{text-align:center;padding:36px 20px;color:var(--text-sub)}
   .empty .big{font-size:32px;margin-bottom:10px}
   .row{display:flex;gap:10px;align-items:center;margin-bottom:10px}
-  .row label{flex:0 0 78px;font-size:13px;color:var(--muted)}
-  .row input[type=number],.row input[type=text],.row input[type=date]{flex:1;height:38px;border:1px solid var(--line);border-radius:9px;padding:0 10px;font-size:14px;background:#fff;color:var(--text);min-width:0}
-  .row select{flex:1;height:38px;border:1px solid var(--line);border-radius:9px;padding:0 8px;font-size:14px;background:#fff;color:var(--text);min-width:0}
+  .row label{flex:0 0 78px;font-size:13px;color:var(--text-sub)}
+  .row input[type=number],.row input[type=text],.row input[type=date]{flex:1;height:38px;border:1px solid var(--line);border-radius:9px;padding:0 10px;font-size:14px;background:#fffdfa;color:var(--text);min-width:0}
+  .row select{flex:1;height:38px;border:1px solid var(--line);border-radius:9px;padding:0 8px;font-size:14px;background:#fffdfa;color:var(--text);min-width:0}
   .seg{display:flex;gap:6px;flex-wrap:wrap}
-  .seg button{flex:1;min-width:52px;height:34px;border-radius:9px;border:1px solid var(--line);background:#fff;color:var(--muted);font-size:13px;cursor:pointer}
-  .seg button.on{background:var(--primary-soft);border-color:var(--primary);color:var(--primary);font-weight:600}
+  .seg button{flex:1;min-width:52px;height:34px;border-radius:9px;border:1px solid var(--line);background:#fffdfa;color:var(--text-sub);font-size:13px;cursor:pointer}
+  .seg button.on{background:var(--tag-bg);border-color:var(--primary);color:var(--primary);font-weight:600}
   /* 多按钮一行放不下时用 wrap：改成「按内容宽度排」 */
   .seg.wrap button{flex:0 0 auto;min-width:0;height:auto;padding:6px 10px;line-height:1.35;text-align:center}
   .swatch{display:inline-block;width:11px;height:11px;border-radius:3px;border:1px solid var(--line);vertical-align:-1px}
   .swatch.big{width:16px;height:16px;border-radius:4px;vertical-align:-3px}
-  .drop{border:1.5px dashed #B9CCC2;border-radius:12px;background:#FAFCFB;padding:24px;text-align:center;color:var(--muted);font-size:13px;cursor:pointer}
+  .drop{border:1.5px dashed #917d6d;border-radius:12px;background:#faf7f2;padding:24px;text-align:center;color:var(--text-sub);font-size:13px;cursor:pointer}
   .drop .big{font-size:30px;margin-bottom:8px}
-  .preview{margin-top:12px;background:#F7FAF8;border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center}
+  .preview{margin-top:12px;background:#faf7f2;border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center}
   .preview canvas{max-width:100%;border-radius:8px;background:#fff}
-  .meta{margin-top:10px;font-size:12px;color:var(--muted);line-height:1.7}
+  .meta{margin-top:10px;font-size:12px;color:var(--text-sub);line-height:1.7}
   .meta b{color:var(--text)}
   .ok{color:var(--primary);font-weight:600}
   .bad{color:var(--danger);font-weight:600}
-  .hint{font-size:11px;color:var(--muted);margin-top:5px;line-height:1.6}
-  .res{background:var(--primary-soft);border-radius:12px;padding:12px 14px;margin-top:10px}
+  .hint{font-size:11px;color:var(--text-sub);margin-top:5px;line-height:1.6}
+  .res{background:var(--tag-bg);border-radius:12px;padding:12px 14px;margin-top:10px}
   .res-v{font-size:22px;font-weight:700;color:var(--primary);word-break:break-all}
-  .res-k{font-size:12px;color:var(--muted);margin-top:4px}
+  .res-k{font-size:12px;color:var(--text-sub);margin-top:4px}
   .thumbs{display:flex;flex-direction:column;gap:8px;margin-top:10px}
-  .thumb{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px}
+  .thumb{display:flex;align-items:center;gap:10px;background:#fffdfa;border:1px solid var(--line);border-radius:10px;padding:8px}
   .thumb img{width:44px;height:44px;object-fit:cover;border-radius:6px;background:#eee}
-  .thumb .tinfo{flex:1;min-width:0;font-size:12px;color:var(--muted)}
+  .thumb .tinfo{flex:1;min-width:0;font-size:12px;color:var(--text-sub)}
   .thumb .tact{display:flex;gap:6px}
-  .mini{width:28px;height:28px;border-radius:7px;border:1px solid var(--line);background:#fff;color:var(--muted);font-size:13px;cursor:pointer;line-height:1}
-  .toast{position:absolute;left:50%;bottom:96px;transform:translateX(-50%);background:rgba(34,49,42,.93);color:#fff;font-size:13px;padding:9px 16px;border-radius:10px;opacity:0;transition:opacity .18s;pointer-events:none;max-width:84%;text-align:center;z-index:20}
+  .mini{width:28px;height:28px;border-radius:7px;border:1px solid var(--line);background:#fffdfa;color:var(--text-sub);font-size:13px;cursor:pointer;line-height:1}
+  .toast{position:absolute;left:50%;bottom:96px;transform:translateX(-50%);background:rgba(41,37,31,.93);color:#fff;font-size:13px;padding:9px 16px;border-radius:10px;opacity:0;transition:opacity .18s;pointer-events:none;max-width:84%;text-align:center;z-index:20}
   .toast.show{opacity:1}
-  .walk{margin:16px 0 4px;font-size:11px;color:#93A49B;line-height:1.7;border-top:1px dashed var(--line);padding-top:10px}
-  .pill{display:inline-block;font-size:11px;padding:2px 8px;border-radius:10px;background:#F1EDE4;color:var(--warn);margin-left:6px}
-  .sub{font-size:12px;color:var(--muted);margin:-6px 0 10px}
+  .walk{margin:16px 0 4px;font-size:11px;color:#6a635a;line-height:1.7;border-top:1px dashed var(--line);padding-top:10px}
+  .pill{display:inline-block;font-size:11px;padding:2px 8px;border-radius:10px;background:#f7ecdb;color:var(--warn);margin-left:6px}
+  .sub{font-size:12px;color:var(--text-sub);margin:-6px 0 10px}
   /* —— 开发者工具页（r45）——
      ⚠️ **不写 gap**（用 margin）→ 兼容旧基础库。
      ⚠️ **输入框热区 ≥ 44px**：.row input.big 高度 44px；.ta 最小高度 110px。 */
   .chips.big .chip{padding:12px 14px;min-height:44px;display:flex;align-items:center}
   .row input.big{height:44px;font-size:15px}
-  .ta{width:100%;min-height:110px;border:1px solid var(--line);border-radius:9px;padding:10px;font-size:13px;background:#fff;color:var(--text);font-family:ui-monospace,Menlo,Consolas,monospace;line-height:1.55;resize:vertical}
-  .code{background:#F7FAF8;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;line-height:1.6;white-space:pre-wrap;word-break:break-all;margin-top:10px;color:var(--text)}
+  .ta{width:100%;min-height:110px;border:1px solid var(--line);border-radius:9px;padding:10px;font-size:13px;background:#fffdfa;color:var(--text);font-family:ui-monospace,Menlo,Consolas,monospace;line-height:1.55;resize:vertical}
+  .code{background:#faf7f2;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;line-height:1.6;white-space:pre-wrap;word-break:break-all;margin-top:10px;color:var(--text)}
   .kv{display:flex;justify-content:space-between;align-items:baseline;padding:7px 0;border-bottom:1px solid var(--line);font-size:13px}
   .kv:last-child{border-bottom:none}
   .kv b{font-weight:600}
   .errc{color:var(--danger);font-weight:700;font-family:ui-monospace,Menlo,Consolas,monospace}
   .qrow{display:flex;flex-wrap:wrap;margin:6px -4px 0}
   .qcell{width:50%;padding:0 4px;box-sizing:border-box}
-  .qcell>div{background:#F7FAF8;border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-size:12px;word-break:break-all}
-  .qcell .k{color:var(--muted)}
+  .qcell>div{background:#faf7f2;border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-size:12px;word-break:break-all}
+  .qcell .k{color:var(--text-sub)}
   .qcell .v{font-weight:600}
   /* —— 农历页（r48）——
      ⚠️ **不写 gap**（用 margin）→ 兼容旧基础库。
@@ -100,8 +100,8 @@
      ⚠️ **不新增 overflow:auto**（不制造横向滚动条）。 */
   .row input.date{height:44px;font-size:15px}
   .lunar-ops{display:flex;margin:10px -4px 0}
-  .lunar-ops button{flex:1;height:44px;margin:0 4px;border-radius:11px;border:1px solid var(--line);background:#fff;color:var(--muted);font-size:14px;cursor:pointer}
-  .lunar-ops button:active{background:var(--primary-soft)}
+  .lunar-ops button{flex:1;height:44px;margin:0 4px;border-radius:11px;border:1px solid var(--line);background:#fffdfa;color:var(--text-sub);font-size:14px;cursor:pointer}
+  .lunar-ops button:active{background:var(--tag-bg)}
 </style>
 </head>
 <body>
@@ -168,7 +168,7 @@ const S = {
     url:{ text:"a=1&b=hello%20world&a=2", mode:"encode", out:"", err:"", items:null, path:"", ran:false },
     time:{ ts:"1767225600", dt:"2026-01-01 00:00:00", tz:480, useTz:true, out:"", out2:"", rel:"", err:"", ran:false },
     cron:{ expr:"0 0 13 * 5", n:3, tz:480, out:"", err:"", times:null, ran:false },
-    color:{ text:"#3F8265", out:"", err:"", bead:null, delta:null, ran:false },
+    color:{ text:"#4d3045", out:"", err:"", bead:null, delta:null, ran:false },
     /* —— 二期第九批（r50）：哈希族 / UUID / 进制转换（**同页再开三个 tab**）——
        ⚠️ 哈希与进制是**纯函数**（输入 → 结果）；UUID 需要随机源（H5 用 `crypto.getRandomValues`）。 */
     hash:{ text:"abc", out:null, err:"", ran:false },
@@ -232,7 +232,7 @@ function renderHome(){
   let h = `<div class="navbar"><div class="navtitle">百宝箱</div></div><div class="body">`;
   h += `<div class="search"><span>🔍</span>
         <input id="Q" placeholder="搜工具，如：压缩 / 换算 / 切图" value="${esc(q)}">
-        ${q ? `<span data-act="clearQ" style="cursor:pointer;color:var(--muted)">✕</span>` : ""}
+        ${q ? `<span data-act="clearQ" style="cursor:pointer;color:var(--text-sub)">✕</span>` : ""}
       </div>`;
   h += `<div class="chips">`;
   [["all","全部"]].concat(K.CATS.map(c=>[c.id,c.name])).forEach(([id,name])=>{
@@ -241,7 +241,7 @@ function renderHome(){
   h += `</div>`;
 
   if (showRec){
-    h += `<div class="sec-title" style="font-size:13px;color:var(--muted);margin:2px 2px 8px;font-weight:600">推荐</div><div class="rec">`;
+    h += `<div class="sec-title" style="font-size:13px;color:var(--text-sub);margin:2px 2px 8px;font-weight:600">推荐</div><div class="rec">`;
     recs.forEach(i=>{
       h += `<div class="rec-item" data-act="open" data-id="${i.id}">
               <div class="rec-ico">${ICONS[i.id]||"•"}</div>
@@ -267,7 +267,7 @@ function renderHome(){
                 <div class="li-name">${esc(i.name)}${i.status==="planned"?'<span class="tag">开发中</span>':""}</div>
                 <div class="li-desc">${esc(i.desc)}</div>
               </div>
-              <div style="color:var(--muted);font-size:18px">›</div>
+              <div style="color:var(--text-sub);font-size:18px">›</div>
             </div>`;
     });
   }
@@ -300,7 +300,7 @@ function renderImg(){
     if (S.mode === "compress"){
       h += `<div class="card" style="margin-top:12px">
         <div class="row"><label>目标大小</label>
-          <input type="text" inputmode="numeric" id="TKB" value="${S.compress.targetKB}" min="10" max="5000"> <span style="font-size:12px;color:var(--muted)">KB</span></div>
+          <input type="text" inputmode="numeric" id="TKB" value="${S.compress.targetKB}" min="10" max="5000"> <span style="font-size:12px;color:var(--text-sub)">KB</span></div>
         <div class="seg">
           ${[100,200,500,1000].map(v=>`<button class="${S.compress.targetKB===v?"on":""}" data-act="tkb" data-v="${v}">${v}KB</button>`).join("")}
         </div>
@@ -342,8 +342,8 @@ function renderImg(){
         <div class="row"><label>位置</label><div class="seg" style="flex:1">
           ${P.map(p=>`<button style="min-width:30px;flex:0 0 30px" class="${S.water.pos===p?"on":""}" data-act="wpos" data-v="${p}">${p.toUpperCase()}</button>`).join("")}
         </div></div>
-        <div class="row"><label>透明度</label><input type="text" inputmode="numeric" id="WO" min="10" max="100" value="${Math.round(S.water.opacity*100)}"><span style="font-size:12px;color:var(--muted)">%</span></div>
-        <div class="row"><label>字号</label><input type="text" inputmode="numeric" id="WS" min="2" max="20" value="${Math.round(S.water.size*100)}"><span style="font-size:12px;color:var(--muted)">%（相对图宽）</span></div>
+        <div class="row"><label>透明度</label><input type="text" inputmode="numeric" id="WO" min="10" max="100" value="${Math.round(S.water.opacity*100)}"><span style="font-size:12px;color:var(--text-sub)">%</span></div>
+        <div class="row"><label>字号</label><input type="text" inputmode="numeric" id="WS" min="2" max="20" value="${Math.round(S.water.size*100)}"><span style="font-size:12px;color:var(--text-sub)">%（相对图宽）</span></div>
         <div class="hint">位置选「平铺」时会错位排布，不呆板对齐。</div>
       </div>`;
     }
@@ -548,7 +548,7 @@ function renderCalc(){
         h += `<div class="hint bad">目标金额需大于 0。</div>`;
       }
       h += `<div class="hint">逐年余额</div>`;
-      h += `<div style="font-size:12px;color:var(--muted);line-height:1.8">` +
+      h += `<div style="font-size:12px;color:var(--text-sub);line-height:1.8">` +
         plan.yearly.map(y=>`<div style="display:flex;justify-content:space-between"><span>${y.year} 年</span><span>${K.fmtNum(y.value,2)}</span></div>`).join("") +
         `</div>`;
     }
@@ -619,9 +619,9 @@ function renderPhoto(){
       <div class="seg wrap">${K.PHOTO_COLORS.map(c=>`<button class="${S.photo.colorId===c.id?"on":""}" data-act="pcolor" data-id="${c.id}">
           <span class="swatch" style="background:rgb(${c.r},${c.g},${c.b})"></span> ${c.name}</button>`).join("")}</div>
       <div class="row" style="margin-top:12px"><label>容差</label>
-        <input type="text" inputmode="numeric" id="PTOL" value="${S.photo.tol}"><span style="font-size:12px;color:var(--muted)">/255</span></div>
+        <input type="text" inputmode="numeric" id="PTOL" value="${S.photo.tol}"><span style="font-size:12px;color:var(--text-sub)">/255</span></div>
       <div class="row"><label>羽化带</label>
-        <input type="text" inputmode="numeric" id="PFEAT" value="${S.photo.feather}"><span style="font-size:12px;color:var(--muted)">px</span></div>
+        <input type="text" inputmode="numeric" id="PFEAT" value="${S.photo.feather}"><span style="font-size:12px;color:var(--text-sub)">px</span></div>
       <div class="hint">容差 = 与估算背景色的通道差多大算「同一块底」；羽化带 = 边缘过渡宽度（避免人像出现硬锯齿）。</div>
     </div>`;
 
@@ -726,7 +726,7 @@ function renderBeads(){
   h += `<div class="card" style="margin-top:12px">
     <div class="row"><label>用色上限</label>
       <input type="text" inputmode="numeric" id="BCOL" value="${S.beads.maxColors}">
-      <span style="font-size:12px;color:var(--muted)">色（${K.BEAD_MIN_COLORS}–${K.BEAD_MAX_COLORS}）</span></div>
+      <span style="font-size:12px;color:var(--text-sub)">色（${K.BEAD_MIN_COLORS}–${K.BEAD_MAX_COLORS}）</span></div>
     <div class="hint">色数超上限时，会把<b>色差够近</b>的两种色并成一种（ΔE76 ≤ ${K.BEAD_MERGE_DELTA}）；
     色差太大的<b>合并不了 → 如实报「超限未合并 N 色」</b>，不硬合。</div>
   </div>`;
@@ -756,7 +756,7 @@ function renderBeads(){
         ${pat.legend.map(l => `<div style="display:flex;align-items:center;gap:8px;font-size:12px">
             <span class="swatch big" style="background:#${l.hex}"></span>
             <b style="width:36px">${l.id}</b>
-            <span style="color:var(--muted)">${l.hex}</span>
+            <span style="color:var(--text-sub)">${l.hex}</span>
             <span style="margin-left:auto"><b>${l.count}</b> 颗</span>
           </div>`).join("")}
       </div>
@@ -892,14 +892,14 @@ function devRelText(r){
 /** 统一的错误卡片：**错误码显示原文**（不翻译成大白话 → 评审能直接对规格）。 */
 function devErrCard(err, detail){
   if (!err) return "";
-  return `<div class="card" style="margin-top:12px;border-color:#E7C4BC">
+  return `<div class="card" style="margin-top:12px;border-color:#b96c5c">
     <div><span class="errc">${esc(err)}</span></div>
     ${detail ? `<div class="hint" style="margin-top:6px">${detail}</div>` : ""}
   </div>`;
 }
 /** 一行「键 → 值」。 */
 function devKv(k, v){
-  return `<div class="kv"><span class="k" style="color:var(--muted)">${esc(k)}</span><b>${esc(v)}</b></div>`;
+  return `<div class="kv"><span class="k" style="color:var(--text-sub)">${esc(k)}</span><b>${esc(v)}</b></div>`;
 }
 /** 当前 tab 的结果文本（给「复制」按钮用）。 */
 function devResultText(){
@@ -992,7 +992,7 @@ function renderDevB64(){
     </div>
     <div class="row"><label>URL-safe</label>
       <div class="seg"><button class="${d.urlSafe?"on":""}" data-act="devburl" data-v="${d.urlSafe?"0":"1"}">${d.urlSafe?"开":"关"}</button></div>
-      <span style="font-size:12px;color:var(--muted)">+ → -，/ → _，去掉 = 补位</span>
+      <span style="font-size:12px;color:var(--text-sub)">+ → -，/ → _，去掉 = 补位</span>
     </div>
     <textarea id="DEB64" class="ta" spellcheck="false" placeholder="${d.mode==="encode"?"要编码的文本":"要解码的 Base64"}">${esc(d.text)}</textarea>
     <div class="hint">按 <b>UTF-8</b> 处理（中文不会乱码）；解码时接受<b>空白</b>与 <b>URL-safe</b> 字符。
@@ -1054,7 +1054,7 @@ function renderDevTime(){
   let h = `<div class="card">
     <div class="row"><label>时区偏移</label>
       <input type="text" class="big" id="DETZ" value="${d.tz}">
-      <span style="font-size:12px;color:var(--muted)">分钟</span></div>
+      <span style="font-size:12px;color:var(--text-sub)">分钟</span></div>
     <div class="hint">⚠️ <b>时区是显式的</b>：这里按 <b>${d.tz}</b> 分钟算（东为正，UTC+8 = 480）。
       本机当前偏移是 <b>${devTz}</b> 分钟${Number(d.tz) === devTz ? "（与本机一致）" : "（<b>与本机不一致 → 结果按你填的算</b>）"}。</div>
   </div>`;
@@ -1097,7 +1097,7 @@ function renderDevCron(){
       <input type="text" class="big" id="DECN" value="${d.n}"></div>
     <div class="row"><label>时区偏移</label>
       <input type="text" class="big" id="DECTZ" value="${d.tz}">
-      <span style="font-size:12px;color:var(--muted)">分钟</span></div>
+      <span style="font-size:12px;color:var(--text-sub)">分钟</span></div>
     <div class="hint">
       <b>只支持 5 段</b>：分 时 日 月 周（写 6 段或 4 段 → <b>E_CRON</b>）。<br>
       ⚠️ <b>日 / 周同时被限定时取「或」</b>（crontab 标准语义）：<b>0 0 13 * 5</b> = 每月 <b>13 号</b> <b>或</b> 每个<b>周五</b>。<br>
@@ -1113,7 +1113,7 @@ function renderDevCron(){
   if (d.ran && d.times && d.times.length){
     h += `<div class="card" style="margin-top:12px">
       <div class="meta" style="margin:0 0 6px">从现在起，接下来 ${d.times.length} 次</div>
-      ${d.times.map((t,i)=>`<div class="kv"><span style="color:var(--muted)">第 ${i+1} 次</span><b>${esc(t)}</b></div>`).join("")}
+      ${d.times.map((t,i)=>`<div class="kv"><span style="color:var(--text-sub)">第 ${i+1} 次</span><b>${esc(t)}</b></div>`).join("")}
     </div>`;
   }
   return h;
@@ -1219,7 +1219,7 @@ function renderDevRadix(){
   if (d.ran && !d.err && d.out){
     h += `<div class="card" style="margin-top:12px">
       <div class="meta" style="margin:0 0 4px">共 ${d.out.digits} 位十进制</div>
-      ${d.out.list.map(x=>`<div class="kv"><span class="k" style="color:var(--muted)">${x.base} 进制</span><b style="font-family:Menlo,Consolas,monospace;word-break:break-all">${esc(x.value)}</b></div>`).join("")}
+      ${d.out.list.map(x=>`<div class="kv"><span class="k" style="color:var(--text-sub)">${x.base} 进制</span><b style="font-family:Menlo,Consolas,monospace;word-break:break-all">${esc(x.value)}</b></div>`).join("")}
     </div>`;
   }
   return h;
@@ -1301,7 +1301,7 @@ function renderDevCharCount(){
       ["词数", o.words], ["汉字数", o.han], ["行数", o.lines], ["UTF-8 字节数", o.bytes]
     ];
     h += `<div class="card" style="margin-top:12px">
-      ${rows.map(x=>`<div class="kv"><span class="k" style="color:var(--muted)">${esc(x[0])}</span><b>${x[1]}</b></div>`).join("")}
+      ${rows.map(x=>`<div class="kv"><span class="k" style="color:var(--text-sub)">${esc(x[0])}</span><b>${x[1]}</b></div>`).join("")}
     </div>`;
   }
   return h;
@@ -1491,7 +1491,7 @@ function renderQr(){
   /* —— 说明位（**不是错误位**）：容量表 + 口径 —— */
   h += `<div class="card" style="margin-top:12px">
     <div class="meta" style="margin:0 0 6px"><b>容量表</b>（UTF-8 字节；本轮只做 v1–v${K.DEV_QR_MAX_VERSION}）</div>
-    <table style="width:100%;border-collapse:collapse;font-size:11px;color:var(--muted)">
+    <table style="width:100%;border-collapse:collapse;font-size:11px;color:var(--text-sub)">
       <tr style="text-align:left"><td style="padding:2px 0">版本</td><td style="padding:2px 0">L</td><td style="padding:2px 0">M</td></tr>
       ${K.DEV_QR_CAPACITY.L.map((v, i) => {
         const cur = d.out && d.out.version === i + 1;
@@ -2500,8 +2500,36 @@ function mountSticky(){
 const _render = render;
 render = function(){
   _render();
+  /* view-id DOM 锚点（D-176 / R-21 · R-25 命名已采纳 2026-11-03）：命名 = `mp-kit-<S.page>`，与 `pages/kit/` 路由名对齐
+     （home / img / collage / calc / photo / beads / devtool / qrcode / kinship / lunar）；
+     img 族五个工具与 devtool 十二个子 tab 为页内 mode，锚点落在页面级。 */
+  if (VP.firstElementChild) VP.firstElementChild.setAttribute("data-view", "mp-kit-" + S.page);
   mountSticky();
 };
+
+/* —— 视觉走查钩子（r66 同款纪律 · 仅在 URL 带 ?shot= 参数时生效）——
+   正常访问（无 shot 参数）→ 整段不执行，界面与交互零影响；不注入任何假数据。 */
+(function(){
+  if (typeof location === "undefined") return;
+  const q = new URLSearchParams(location.search || "");
+  const want = q.get("shot");
+  if (!want) return;
+  if (want === "home"){ S.page = "home"; S.item = null; S.mode = null; render(); return; }
+  if (want === "bmi"){
+    const it = K.findItem("bmi");
+    if (it){ S.item = it; S.mode = it.mode; S.page = it.route; render(); }
+    return;
+  }
+  if (want === "dev-err"){
+    const it = K.findItem("jsonfmt");
+    if (it){ S.item = it; S.mode = it.mode; S.page = it.route; S.dev.tab = it.mode; }
+    S.dev.json.text = '{"broken": ';
+    render(); doDev();
+    return;
+  }
+  S.page = "home"; S.item = null; S.mode = null; render();
+})();
+
 render();
 })();
 </script>

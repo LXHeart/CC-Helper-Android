@@ -5,7 +5,7 @@
 - ID 规则：本清单用 `WT-P01…`（模块前缀，项目内结合模块前缀唯一）。项目内另有三套 R/D 编号（prd §8 风险 R-x、research.md 调研证据 R-xx、ADR-004 决策 D1~D11），一律以**文件路径 + 编号**区分，不重编号。
 - 核查方式与状态口径：
   - **本地证据**：本会话（2026-11-02）逐行核对的代码与文档，逐条给 path:line。
-  - **项目内已核实的官方口径**：引自 [docs/官方口径台账.md](../expiry/platform-risks.md)（OF-xx / U-xx；该台账核实日期为 2026-10-22 一手抓取，迁移方案 #46 将其迁往 `docs/requirements/expiry/platform-risks.md`）。本清单只引用、不重复抓取。
+  - **项目内已核实的官方口径**：引自 [docs/requirements/expiry/platform-risks.md](../expiry/platform-risks.md)（官方口径台账，OF-xx / U-xx；该底账核实日期为 2026-10-22 一手抓取；原 `docs/官方口径台账.md`，迁移方案 #46 已落位）。本清单只引用、不重复抓取。
   - ⚠️ **外部联网核实于 2026-11-02 三次尝试全部不可用**：WebSearch 配额耗尽；微信官方文档「用户隐私保护指引」两页正文由客户端渲染、仅得导航目录；kf.qq.com 小程序专区需登录。→ 凡结论依赖外部官方规则且未取到原文的，一律标 **⏳ 待核实**并写明还需何种后台 / 人工操作；查不到不代表允许，也不代表禁止。
 
 ---
@@ -46,7 +46,7 @@
 
 ## WT-P03 / F-06、F-07 / 本地存储格式与平台存储能力变更（收编 prd.md §8 R-3）
 
-**风险说明**：厂商 / 平台变化可能导致本地数据不可读（R-3）。本地存储用 `wx.setStorageSync` 写**同一存储根对象**（与台账 / 账目 / 待办共 key）。官方口径（[docs/官方口径台账.md](../expiry/platform-risks.md) OF-01 / OF-02，2026-10-22 一手核实）：`wx.setStorage` 为异步接口、失败走 fail 回调（同步版不回传失败，不能假定必成）；配额**单 key 1MB / 总计 10MB**——体重记录为小对象数组，量级远低于配额，但配额是与全部模块共用的共同约束。缓解已实现（本会话核对）：`schemaVersion: 4`（core.js:198）；迁移由版本号变化触发（core.js:261 注释 + storage.js:234 `migrate(db)`）；导出产物与本地结构**同构、可回导**（core.js:298 / 309 起，含 `weights` / `weightSettings`）。
+**风险说明**：厂商 / 平台变化可能导致本地数据不可读（R-3）。本地存储用 `wx.setStorageSync` 写**同一存储根对象**（与台账 / 账目 / 待办共 key）。官方口径（[docs/requirements/expiry/platform-risks.md](../expiry/platform-risks.md) OF-01 / OF-02，2026-10-22 一手核实）：`wx.setStorage` 为异步接口、失败走 fail 回调（同步版不回传失败，不能假定必成）；配额**单 key 1MB / 总计 10MB**——体重记录为小对象数组，量级远低于配额，但配额是与全部模块共用的共同约束。缓解已实现（本会话核对）：`schemaVersion: 4`（core.js:198）；迁移由版本号变化触发（core.js:261 注释 + storage.js:234 `migrate(db)`）；导出产物与本地结构**同构、可回导**（core.js:298 / 309 起，含 `weights` / `weightSettings`）。
 
 **适用条件**：未来任何 schema 变更（新增字段 / 新模块）或平台存储能力变化时。
 
@@ -91,6 +91,6 @@
 - 需求侧风险原文：[prd.md](prd.md) §8（R-1~R-8，编号不重编；其中 R-8 的「只 bump 一次 2→3」旧结论已被现实覆盖——本会话实测 `schemaVersion: 4`（core.js:198），其状态收敛属迁移方案 T23，归分析师，不在本清单处理）。
 - 调研证据：[research.md](research.md) R-01（撞车）、R-04（敏感个人信息）、R-17 / R-19（数据上云与社区责任）。
 - 决策：[ADR-004](history/decisions/ADR-004-瘦了么工具的一期范围与识别通道复用.md) D7（复用通道与同一份密钥）、D11（沿用名 + 注明无关）；决定台账 D-126 / D-127 / D-133。
-- 平台事实底账：[docs/官方口径台账.md](../expiry/platform-risks.md) OF-01 / OF-02 / OF-10 / OF-11 / OF-14（迁移方案 #46 将迁 `docs/requirements/expiry/platform-risks.md`，届时本清单指针随批 E 重算）。
+- 平台事实底账：[docs/requirements/expiry/platform-risks.md](../expiry/platform-risks.md)（官方口径台账）OF-01 / OF-02 / OF-10 / OF-11 / OF-14（原 `docs/官方口径台账.md`，迁移方案 #46 已落位，编号沿用）。
 - 语音通道上游权威：[docs/GLOSSARY.md](../GLOSSARY.md)「设备直连识别」词条（批 C 迁 `docs/requirements/GLOSSARY.md`）。
 - 真机验收：[docs/L3真机验收清单.md](../../testing/L3真机验收清单.md) §14（L57-1~7）、§15（L59-1~13），全部 ⬜ 待验（批 D 迁 `docs/testing/`）。

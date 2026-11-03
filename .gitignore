@@ -57,3 +57,9 @@ config/minimax.local.json
 # 兜底：任何疑似密钥文件都不入库（配合 tools/selfcheck.js 的密钥扫描断言双保险）
 *key*.json
 *secret*.json
+
+# ===== ZCode/WorkBuddy 本地会话状态（2026-11-03 · D-180 MIG-GIT-01）=====
+# .zcode/ 含工作流草稿与迁移备份（backup-2026-11-01/ 内嵌逐文件密钥排除），.workbuddy/ 为
+# 旧会话记忆——均为本机工具状态、非交付物；不忽略则 git add -A 会把备份卷入提交。
+.zcode/
+.workbuddy/

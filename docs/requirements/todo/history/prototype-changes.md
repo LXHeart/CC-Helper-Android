@@ -2,6 +2,71 @@
 
 prototype.html 只保留当前最新版本；变更记录在此，最新在上。
 
+## 2026-11-03 · R-26 取景重拍 + 设置区块两动作化（D-167 / R-10）· 原型师 · 版本 2026-11-03-3
+
+- **依据**：round-2 评审（[`reviews/2026-11-03-overall-review-round-2.md`](reviews/2026-11-03-overall-review-round-2.md)）**R-26**（截图右缘裁切 · 横向重截归原型席）+ **R-10**（设置页「待办」区块应为两动作，D-167 口径）；round-3 证据补拍指令（cycle `2026-11-03-overall-review` · ROUND3-01）。
+- **R-26 判因 —— 全部是「取景原因」，不是页内溢出**：上一批 `--window-size=390,844` + `--force-device-scale-factor=2` 的组合下，**headless Chrome 把窗口宽度钳到最小 500 CSS px、并从视口高度扣掉 87 px**（本席实测 `window.innerWidth/innerHeight` = **500×757**，而截图画布只有 **390×844 CSS px**）→ 页面按 500 px 排版、截图只截到左侧 390 px，**右侧 110 CSS px（220 设备 px）被切掉**。
+  - 这解释了「todo 3 张完整、ledger/weight/kit 9 张右缘裁切」的差异：todo 的手机框在窄屏列布局下被 `fit()` 缩到 **0.55**（宽 214.5 px，右缘 **357.25 px < 390 px**）→ 恰好整框落在被截区域之外；其余三模块手机框右缘（ledger **411.06 px** / weight **409.27 px** / kit **437.5 px**）都 > 390 px → 被切。
+  - **判定：页内 CSS 无问题** —— 本轮 todo 原型**零 CSS 改动**；新参数下四个模块的手机框左右缘全部完整入画（实测 todo x=505 / w=390 / right=895，1024 画布内）。
+- **处置（只调取景参数，不改页面 CSS）**：模块原型统一改用 `--window-size=1024,1000`（≥ Chrome 最小宽 500 → 布局视口 **1024×913**，截图画布 1024×1000 **完整覆盖**）；手机框回到 1:1（todo `fit()` 1.000 / ledger `fitPhone()` 1.000 / weight 0.997 / kit 375×812 原值，映射 §3 授权维持）。**todo 3 张虽 round-2 已判 PASS，仍按同参重拍**（统一证据批次）。
+- **改动点（业务口径 · D-167 / R-10）**：
+  - `prototypes/prototype.html:587` —— 设置页「待办」区块静态卡片 `.acts` 内**删「清除已完成」按钮**，只留「导出待办 JSON」+「清空待办」**两动作**（原为三动作 = D-122 时点形态，与 F-07:27-29 两动作口径不符；对应 R-10「原型演示停留在旧口径」）。
+  - **保留不动**：`:440`「最近 7 天完成」列表 tab 模板内的同款按钮（属**列表页**功能，归 F-02-AC-07）；`clearDone()` 函数（`:739`）因列表页复用而保留。
+  - 视图状态机、类名、文案、其余业务逻辑零改动；`data-view` 锚点 **9 处 → 9 处**（不减）。
+- **自测**：`#3F8265` **0** / `wt-` **0** / `Outfit` **0** / `rgba(77,48,69` **1**（`:124` `.sect.flash` 浅晕 = 梅子紫主色 `#4d3045` 的 rgb 写法，**是背景色不是阴影**、D-176 轮映射内有意保留；**本轮未改、非本轮引入**）；U+FFFD **0**；行数 864 → **863**（删 1 行按钮）。
+- **截图**（headless Chrome `--headless --disable-gpu --no-sandbox --hide-scrollbars --force-device-scale-factor=2 --window-size=1024,1000 --virtual-time-budget=2500 --screenshot=<out>`，URL = `file://<abs>/prototype.html?shot=<view>`；目录 `/tmp/shots-2026-11-03-r3/todo/`，版本 2026-11-03-3）：
+  - `mp-todo-add.png`（347282 bytes）—— 录入页整框，右缘「不设日期」钮完整。
+  - `mp-todo-list.png`（367171 bytes）—— 三段分组 + 撤销条完整，右缘「撤销」钮入画。
+  - `mp-todo-voice-review.png`（353968 bytes）—— 核对浮层四条「改」钮**右侧全部完整**（上一批截不到的正是这一列）。
+- **视觉：待评审官目视**（本席只交改动与证据，不作视觉通过判定）。
+
+## 2026-11-03 · round-2 注记回扫（R-11 原型端状态行更新 · 版本 2026-11-03-4）
+
+- **类型**：状态（令牌文档层；`prototype.html` 本轮未改）。
+- **需求依据**：todo round-2 评审（[`reviews/2026-11-03-overall-review-round-2.md`](reviews/2026-11-03-overall-review-round-2.md)）R-11（原型端状态行仍为补绘前口径）+ 主理人 round-2 注记回扫指令。
+- **改动**（`prototypes/design-tokens.md` 原型端节）：
+  - 节标题改「v1.1 · 2026-11-03-2 补绘版；下表为补绘前 r62 旧值」；状态行更新为 D-176 已执行（2026-11-03-2，原型师）——`:root` 27 变量换值、`.num` 删 Outfit 外链改系统无衬线栈 + tabular-nums、`data-view` 锚点 9 处、`#3F8265` 主题残留 0；目视 = 设计师自评（2026-11-03-2）+ **round-2 评审视觉 PASS**（右缘裁切登记为横向 R-26，非页内缺陷判定）；表格 27 个变量补「补绘前 r62 旧值、已取代」时点标注。
+  - `.legend button.on` 旧绿值 `#3F8265` 加删除线、记实读现值 `#4d3045`（`prototype.html:46`，2026-11-03-4 本席实读复核，与评审选中钮同款）；`.num` 处置行标「已决且已执行」。
+- **影响**：令牌值零改动；`prototype.html` 未动。
+- **验证状态**：文件回读无 U+FFFD；round-2 PASS 不替代 round-3 补拍后复核。
+
+## 2026-11-03 · 设计师补绘目视自评（D-176 收口侧 · 版本 2026-11-03-2）
+
+- **类型**：状态（视觉验证层；`prototype.html` 本轮未改）。
+- **目视范围**：`/tmp/shots-20261103/todo/` 3 张（mp-todo-list / mp-todo-add / mp-todo-voice-review）逐张目视（目视人：设计师·有格调，经视觉模型读取）；另以主原型 01/04 与正常访问对照 2 张作跨模块统一性参照（主原型 02-overview / 03-home 两张图像解析失败，未目视）。
+- **结论**：**自评通过**——暖纸底/卡面/遮罩（深暖棕半透）/阴影（暖棕）成立；保存主按钮梅子紫底白字、逾期「逾期 1 天」暖棕 `#7e5e34` 落位；`.num` 系统无衬线生效（tabular 观感正常）；无 `#3F8265`/冷绿残留、无乱码。design-direction「补绘映射」节末行已由 NOT-VERIFIED 改记本结论。
+- **映射外补齐认可**：`--shadow`/`--shadow-lg`/`--r-card`/`--r-chip` 保留原名、写 §2.1 目标值——**认可**（映射表预授权的第二选项，值已对齐，无别名新增）。
+- **遗留核对项（非阻断）**：① list 截图内 FAB 与底部 tab 栏被撤销条遮挡，FAB 换 `--shadow-fab` 整串后的观感未目视；② 重复徽标（「每周」）小字浅底观感偏弱（`--label-fg` on `--surface` 对比度令牌侧 5.01:1 达标），观感留评审官。
+- **验证状态**：设计师自评 ≠ 独立复核；**独立复核：待评审官**。
+
+## 2026-11-03 · design-direction 增补「补绘映射」节（D-176 · VIS-01 / R-09 收口）
+
+- **类型**：状态（方向 / 令牌层；`prototype.html` 本轮未改，补绘执行归原型师）。
+- **需求依据**：**D-176**（2026-11-03 用户明确选择，`../../history/decisions.md`）——四原型并案补绘到 r65 暖纸；同轮 `.num` 去 Outfit 外链、view-id 补 DOM 锚点。
+- **改动**（`prototypes/design-direction.md`）：
+  - 新增「补绘映射 · 2026-11-03」节：`:root` 27 变量逐项映射到 project `design-tokens.md` §2.1 暖纸目标（`--primary:#3F8265→#4d3045` 等；`#3F8265` 已是身份色 `--accent-1`，退出主色位）；
+  - `.num`（`:7` 外链 + `:32`）改系统无衬线栈 + `tabular-nums`（零外部字体，离线安全）；
+  - `:root` 外 15 行冷绿残留逐处映射（深底动作字 `#9FD3B8` 按 D-060 改 `#FFFFFF`、FAB 阴影换 `--shadow-fab` 整串、屏内纯白换 `--surface` 等）；
+  - 逾期暖棕语义（`.due.overdue` → `--warn` `#7e5e34`）保留只换值，与实现端 `index.wxss:133` 同口径；
+  - 画布 390×844 + 代表 view 3 个（`mp-todo-list` / `mp-todo-add` / `mp-todo-voice-review`）；view-id DOM 锚点（R-09/R-21，8 个命名 `:228` 已登记）随轮落 `data-view` 或 `id`；
+  - 清理「落位中」批 B 残留 2 处（:3/:28 → 批 C / 批 B 分析师席位均已落位）；未决项「是否补绘」改为已决。
+  - 同步 `prototypes/design-tokens.md`：`:root` 状态行补 D-176 处置指针、`.num` 处置已决注记、`:3`「批 C 落位中」→「已落位」。
+- **影响 view**：8 个 view 全部（补绘时）；代表走查 view 3 个（见映射节）。
+- **验证状态**：~~NOT-VERIFIED（待补绘后截图目视）~~ → 补绘已执行（版本 2026-11-03-2），设计师自评见上方条目。
+
+## 2026-11-03 · prototype 补绘到 r65 暖纸 + `.num` 去外链 + view-id 锚点（D-176 执行 · 原型师 · 版本 2026-11-03-2）
+
+- **依据**：**D-176**（`../../history/decisions.md`）+ 上条设计师「补绘映射 · 2026-11-03」节逐条执行；执行归原型师。
+- **改动范围**：只动 CSS 值 / 字体栈 / DOM 属性 / 文件末尾追加钩子；**结构、类名、文案、视图状态机零改动**（D-112「列表不展示来源标记」等 JS 逻辑原样）。
+  - `:root` 27 变量按映射逐项换值（`--primary`→`#4d3045`、`--bg`→`#f5f0e8`、`--surface`→`#fffdfa`、`--ok`→`#436d54` 等 25 项换值；`--r-card`/`--r-chip` 按映射**保留名、值同 §2.1**；`--shadow`/`--shadow-lg` 同理保留名、整串换暖棕值 = `--shadow-card-legacy`/`--shadow-e4` 的值）。
+  - `.num`：删 `:7` Google Fonts `<link>`（Outfit）；字体栈改 `-apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue","Microsoft YaHei",sans-serif`，`tabular-nums` 保留（§4.2 系统栈，零外部字体）。
+  - `:root` 外字面量按映射逐处换：评审选中钮底边 `#4d3045`、手机壳投影 `rgba(41,37,31,.35)`、appbar/savebar 渐变基色 `rgba(245,240,232,…)`、`.iconbtn` 白半透→`rgba(255,253,250,.75)`+影 `rgba(63,48,36,.05)`、危险钮/停止钮描边 `#b96c5c`、`.sect.flash` 浅晕 `rgba(77,48,69,.07)`、`.emptyseg` 白半透→`rgba(255,253,250,.6)`、`.fab` 阴影整串 `0 8px 20px rgba(63,48,36,.28)`、撤销条/JSON 框底 `#29251f`+深底白字（`#9FD3B8`/`#CDE6D8`→`#FFFFFF`）、toast `rgba(41,37,31,.94)`、核对浮层遮罩 `rgba(41,37,31,.42)`、未填值 `#6a635b`、屏内纯白 8 处→`#fffdfa`；舞台区既有暖值与 `.legend` 白底不动。
+  - **view-id 锚点（R-21）**：8 个已登记命名落 `data-view` 属性（mp-toolbox / mp-todo-list / mp-todo-empty / mp-todo-add / mp-todo-voice〔示例+录音两态各 1〕/ mp-todo-voice-review〔mask〕/ mp-todo-detail / mp-todo-export），共 **9 处**，只加属性不改结构。
+  - **新增走查钩子**：脚本末尾 `(function(){…})()`，**仅 URL 带 `?shot=` 时生效**（仿 `prototype/index.html` r66 纪律）；支持 list（含撤销条）/ list-future / list-done / empty / add / voice / voice-review / detail / export / toolbox；正常访问零影响，种子只写内存。
+- **自测 grep**：`#3F8265` **0**；`fonts.googleapis|Outfit` **0**；`data-view` **9**；U+FFFD **0**；旧冷色字面量扫描 0 命中。行数 838 → **864**（删 1 行 link、钩子 +25、锚点为内联属性）。
+- **截图**（headless Chrome `--window-size=390,844`，`/tmp/shots-20261103/todo/`，版本 2026-11-03-2）：`mp-todo-list.png`（三段分组+撤销条）/ `mp-todo-add.png` / `mp-todo-voice-review.png`；映射节 3 个代表 view 均截到，无截不到的 view。
+- **视觉：待设计师/评审官目视**（本席只交改动与截图证据，不作视觉通过判定）。→ 设计师自评已记于上方条目；独立复核待评审官。
+
 ## 2026-10-25 · prototype v1.1（一轮评审反馈后）
 
 - **需求依据**：`docs/requirements/todo/prd.md` v0.3（待评审）

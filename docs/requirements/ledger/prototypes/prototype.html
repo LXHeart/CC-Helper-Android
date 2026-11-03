@@ -19,26 +19,29 @@
 -->
 <style>
 :root{
-  --bg:#F4F8F5; --bg2:#EDF3EF;
-  --surface:#FFFFFF;
-  --primary:#3F8265; --primary-deep:#2F7350; --primary-grad:linear-gradient(135deg,#3F8265,#2F7350);
-  --tag-bg:#E8F2EC; --label-bg:#EFF3F0; --label-fg:#4E5F57;
-  --text:#1F2D26; --text-2:#3E5148; --text-sub:#5E6E65; --hint:#4C7561;
-  --danger:#C0392B; --danger-bg:#FDEBE8;
-  --warn:#96601C; --warn-bg:#FDF2E2;
-  --ok:#2E6B4E; --ok-bg:#E8F3EC;
-  --line:#EEF2EF; --line-2:#E6ECE8;
-  --line-input:#789686;
+  --bg:#f5f0e8; --bg2:#efe8dc;
+  --surface:#fffdfa;
+  --primary:#4d3045; --primary-deep:#3d2537; --primary-grad:linear-gradient(135deg,#4d3045,#3d2537);
+  --tag-bg:#e8dfe5; --label-bg:#efe9e0; --label-fg:#6b6157;
+  --text:#29251f; --text-2:#4a443c; --text-sub:#6a635a; --hint:#6b5a48;
+  --danger:#a5463d; --danger-bg:#f3dfd6;
+  --warn:#7e5e34; --warn-bg:#f7ecdb;
+  --ok:#436d54; --ok-bg:#dfe8df;
+  --line:#ded5c8; --line-2:#e8dfd1;
+  --line-input:#917d6d;
   --r-card:20px; --r-chip:12px; --r-pill:999px;
-  --shadow:0 4px 18px rgba(31,58,45,.06);
-  --shadow-lg:0 18px 44px rgba(24,48,38,.16);
+  --shadow:0 4px 18px rgba(63,48,36,.06);
+  --shadow-lg:0 16px 40px rgba(63,48,36,.10);
 
   /* ---- 记账工具**模块内**令牌 ---- */
   /* ⚠️ **这 4 个不是 App 级令牌**（App 级仍是 27 个，见 miniprogram/app.wxss）——
      它们只属于记账工具 → 小程序端落地时需在**模块作用域**落，
-     且**不得**直接加进 `page{}`（会把「27 个令牌」那条断言打红 → 实现期要同步改口径）。 */
-  --led-expense:#C4453B; --led-expense-bg:#FBEDEB;
-  --led-income:#2E7D5B; --led-income-bg:#E8F3EC;
+     且**不得**直接加进 `page{}`（会把「27 个令牌」那条断言打红 → 实现期要同步改口径）。
+     ⚠️ D-177 处置（2026-11-03）：`--led-expense*` **未进生产 · 留档**——支出金额不再设专用红，
+     `.amt.exp`/`.drow .v.exp` 已改默认墨色 `--text`（生产现状 `.row-r`）；
+     `--led-income*` 对齐生产收入色 `#436d54`（= `--ok`；终值已落定 2026-11-03-5：round-3 目视维持）。 */
+  --led-expense:#C4453B; --led-expense-bg:#FBEDEB;   /* 未进生产 · 留档（D-177），勿在新代码引用 */
+  --led-income:#436d54; --led-income-bg:#dfe8df;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0}
@@ -62,7 +65,7 @@ body{
   border:1px solid #E3DDD2;background:#FAF8F4;border-radius:8px;padding:5px 9px;font-size:12px;
   cursor:pointer;color:#5b5346;font-family:inherit;min-height:28px;
 }
-.panel .grp button.on{background:#3F8265;border-color:#3F8265;color:#fff;font-weight:600}
+.panel .grp button.on{background:#4d3045;border-color:#4d3045;color:#fff;font-weight:600}
 .panel hr{border:0;border-top:1px solid #EFE9DF;margin:11px 0}
 .panel .k{color:#9a9184}
 @media (max-width:1000px){
@@ -78,7 +81,7 @@ body{
 /* ---------- 手机 ---------- */
 .phone{
   width:390px;height:844px;background:#0d1512;border-radius:52px;padding:12px;
-  box-shadow:0 34px 70px rgba(20,35,28,.35),0 0 0 2px rgba(255,255,255,.06) inset;
+  box-shadow:0 34px 70px rgba(41,37,31,.35),0 0 0 2px rgba(255,255,255,.06) inset;
   position:relative;flex:0 0 auto;
   /* ⚠️ **自适应缩放**：手机高 868px（844 + 上下 12px 内边距），
      视口不够高时整框缩放，保证**手机框完整可见**、不被裁切（与 prototype/index.html 同款做法）。 */
@@ -95,18 +98,18 @@ body{
 .viewport{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding-bottom:8px;position:relative}
 
 /* ---------- 顶栏 ---------- */
-.appbar{display:flex;align-items:center;gap:12px;padding:6px 20px 14px;position:sticky;top:0;background:linear-gradient(180deg,var(--bg) 72%,rgba(244,248,245,0));z-index:20}
+.appbar{display:flex;align-items:center;gap:12px;padding:6px 20px 14px;position:sticky;top:0;background:linear-gradient(180deg,var(--bg) 72%,rgba(245,240,232,0));z-index:20}
 .appbar .title{flex:1;text-align:center;font-size:19px;font-weight:700;letter-spacing:.01em}
-.iconbtn{width:44px;height:44px;border-radius:50%;border:none;background:rgba(255,255,255,.75);display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--text);flex:0 0 auto;box-shadow:0 2px 8px rgba(31,58,45,.05)}
+.iconbtn{width:44px;height:44px;border-radius:50%;border:none;background:rgba(255,253,250,.75);display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--text);flex:0 0 auto;box-shadow:0 2px 8px rgba(63,48,36,.05)}
 .iconbtn.plain{background:transparent;box-shadow:none}
 .textbtn{border:none;background:transparent;color:var(--primary-deep);font-size:16px;font-weight:600;cursor:pointer;padding:12px 8px;font-family:inherit;min-height:44px}
 
 /* ---------- 底部导航 ---------- */
-.tabbar{flex:0 0 84px;display:flex;align-items:center;background:rgba(255,255,255,.94);backdrop-filter:blur(14px);border-top:1px solid var(--line-2);position:relative}
+.tabbar{flex:0 0 84px;display:flex;align-items:center;background:rgba(255,253,250,.94);backdrop-filter:blur(14px);border-top:1px solid var(--line-2);position:relative}
 .tab{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;border:none;background:none;color:var(--text-sub);font-size:11.5px;cursor:pointer;font-family:inherit;padding:8px 0;height:66px}
 .tab.on{color:var(--primary-deep);font-weight:600}
 .fabslot{flex:0 0 78px;display:flex;justify-content:center}
-.fab{width:58px;height:58px;border-radius:50%;border:none;background:var(--primary-grad);color:#fff;margin-top:-26px;cursor:pointer;box-shadow:0 10px 22px rgba(79,154,118,.42);display:flex;align-items:center;justify-content:center;transition:transform .16s ease}
+.fab{width:58px;height:58px;border-radius:50%;border:none;background:var(--primary-grad);color:#fff;margin-top:-26px;cursor:pointer;box-shadow:0 8px 20px rgba(63,48,36,.28);display:flex;align-items:center;justify-content:center;transition:transform .16s ease}
 .fab:active{transform:scale(.92)}
 
 /* ---------- 通用零件 ---------- */
@@ -136,7 +139,7 @@ body{
 .tooldf.isdef{background:var(--tag-bg);border-color:transparent;color:var(--primary-deep)}
 
 /* ---------- 汇总卡 ---------- */
-.sumcard{background:var(--primary-grad);color:#fff;border-radius:20px;padding:20px 20px 16px;box-shadow:0 12px 28px rgba(47,115,80,.22)}
+.sumcard{background:var(--primary-grad);color:#fff;border-radius:20px;padding:20px 20px 16px;box-shadow:0 16px 40px rgba(63,48,36,.10)}
 .sumcard .lab{font-size:12.5px;opacity:.85;display:flex;align-items:center;gap:6px}
 .sumcard .big{font-size:38px;font-weight:700;letter-spacing:-.02em;margin:6px 0 2px;line-height:1.1}
 .sumcard .sub{font-size:12.5px;opacity:.9;display:flex;gap:12px;flex-wrap:wrap}
@@ -162,7 +165,7 @@ body{
 .eitem .cn{font-size:14.5px;font-weight:600;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .eitem .note{font-size:12px;color:var(--text-sub);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .eitem .amt{font-size:16px;font-weight:700;flex:0 0 auto}
-.amt.exp{color:var(--led-expense)} .amt.inc{color:var(--led-income)}
+.amt.exp{color:var(--text)} .amt.inc{color:var(--led-income)}
 .src{font-size:10.5px;font-weight:600;padding:1px 6px;border-radius:5px;background:var(--label-bg);color:var(--label-fg)}
 .src.edited{background:var(--warn-bg);color:var(--warn)}
 
@@ -175,12 +178,12 @@ body{
 /* ---------- 表单 ---------- */
 .seg{display:flex;background:var(--label-bg);border-radius:12px;padding:3px;gap:3px}
 .seg button{flex:1;border:none;background:transparent;border-radius:9px;padding:9px 0;font-size:14.5px;font-weight:600;color:var(--text-sub);cursor:pointer;font-family:inherit;min-height:40px}
-.seg button.on{background:var(--surface);color:var(--primary-deep);box-shadow:0 2px 6px rgba(31,58,45,.08)}
+.seg button.on{background:var(--surface);color:var(--primary-deep);box-shadow:0 2px 6px rgba(63,48,36,.08)}
 .seg button.on.inc{color:var(--led-income)}
 
 .amountbox{text-align:center;padding:6px 0 2px}
 .amountbox .val{font-size:44px;font-weight:700;letter-spacing:-.03em;line-height:1.15;color:var(--text)}
-.amountbox .val.empty{color:#B9C4BE}
+.amountbox .val.empty{color:#6a635b}
 .amountbox .cur{font-size:22px;color:var(--text-sub);margin-right:2px}
 
 .formcard{background:var(--surface);border-radius:18px;overflow:hidden;box-shadow:var(--shadow)}
@@ -189,12 +192,12 @@ body{
 .row .lab{font-size:14.5px;font-weight:600;flex:0 0 auto;min-width:56px}
 .row .val{margin-left:auto;color:var(--text-sub);font-size:14.5px;text-align:right;display:flex;align-items:center;gap:8px}
 .row .val input{border:none;background:transparent;text-align:right;font-size:14.5px;color:var(--text);font-family:inherit;outline:none;width:180px;padding:4px 0}
-.row .val input::placeholder{color:#8A968F}
+.row .val input::placeholder{color:#6a635a}
 .row .val.sel{color:var(--text);font-weight:600}
 
 .channrow{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
 .chanbtn{border:1px solid var(--line-input);background:var(--surface);border-radius:13px;padding:11px 8px;display:flex;align-items:center;justify-content:center;gap:7px;font-size:13.5px;font-weight:600;color:var(--primary-deep);cursor:pointer;font-family:inherit;min-height:44px}
-.chanbtn:disabled{color:#8A968F;border-color:var(--line-2);cursor:not-allowed}
+.chanbtn:disabled{color:#6a635a;border-color:var(--line-2);cursor:not-allowed}
 
 /* ---------- 数字键盘 ---------- */
 .keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:10px}
@@ -202,8 +205,8 @@ body{
 .keypad button:active{background:var(--label-bg)}
 .keypad button.fn{color:var(--text-sub);font-size:18px}
 .savebtn{width:100%;margin-top:10px;border:none;background:var(--primary-grad);color:#fff;border-radius:14px;padding:14px 0;font-size:16px;font-weight:700;cursor:pointer;font-family:inherit;min-height:48px}
-.savebtn:disabled{background:#C9D4CE;cursor:not-allowed}
-.savebtn.inc{background:linear-gradient(135deg,#3B8A66,#2E7D5B)}
+.savebtn:disabled{background:#cdc2b4;cursor:not-allowed}
+.savebtn.inc{background:#436d54}
 
 /* ⚠️ **吸底保存区**（走查发现并修复）：
    记一笔页的内容（顶栏 + 快捷通道 + 收支切换 + 金额 + 表单 3 行 + 提示 + 键盘）
@@ -211,15 +214,15 @@ body{
    用户（和自动化）点不到它，表现为「保存没反应」。
    → 键盘 + 保存按钮整体**吸底**（sticky），保证任何时候都可见可点。 */
 .addfoot{position:sticky;bottom:0;z-index:10;margin-top:10px;padding:10px 0 14px;
-  background:linear-gradient(180deg,rgba(244,248,245,.72) 0%,var(--bg) 26%)}
+  background:linear-gradient(180deg,rgba(245,240,232,.72) 0%,var(--bg) 26%)}
 
 .hintbar{font-size:12px;color:var(--warn);background:var(--warn-bg);border-radius:9px;padding:8px 11px;margin-top:9px;line-height:1.5}
 
 /* ---------- 浮层 ---------- */
-.overlay{position:absolute;inset:0;background:rgba(16,30,24,.42);z-index:70;display:none;align-items:flex-end;justify-content:center}
+.overlay{position:absolute;inset:0;background:rgba(41,37,31,.42);z-index:70;display:none;align-items:flex-end;justify-content:center}
 .overlay.on{display:flex}
-.sheet{background:var(--bg);width:100%;border-radius:22px 22px 0 0;padding:8px 20px 22px;max-height:88%;overflow-y:auto;box-shadow:0 -10px 30px rgba(20,35,28,.2)}
-.sheet .grab{width:38px;height:4px;border-radius:2px;background:#C9D4CE;margin:6px auto 14px}
+.sheet{background:var(--bg);width:100%;border-radius:22px 22px 0 0;padding:8px 20px 22px;max-height:88%;overflow-y:auto;box-shadow:0 -10px 30px rgba(41,37,31,.2)}
+.sheet .grab{width:38px;height:4px;border-radius:2px;background:#cdc2b4;margin:6px auto 14px}
 .sheet h3{margin:0 0 4px;font-size:17px}
 .sheet .sub{font-size:12.5px;color:var(--text-sub);margin:0 0 14px;line-height:1.55}
 .sheetbtns{display:flex;gap:10px;margin-top:16px}
@@ -252,7 +255,7 @@ body{
 .fldrow:last-child{border-bottom:none}
 .fldrow .k{font-size:13.5px;color:var(--text-sub);flex:0 0 62px}
 .fldrow .v{flex:1;text-align:right;font-size:15px;font-weight:600;color:var(--text);display:flex;align-items:center;justify-content:flex-end;gap:6px;cursor:pointer}
-.fldrow .v.empty{color:#9AA8A0;font-weight:400;font-size:13px}
+.fldrow .v.empty{color:#6a635b;font-weight:400;font-size:13px}
 .fldrow .v input{border:none;background:transparent;text-align:right;font-size:15px;font-weight:600;color:var(--text);font-family:inherit;outline:none;width:150px;padding:2px 0}
 .fldrow .why{font-size:11.5px;color:var(--warn);background:var(--warn-bg);border-radius:8px;padding:7px 10px;margin:0 15px 10px;line-height:1.5}
 .fldrow .chg{font-size:11px;color:var(--primary-deep);flex:0 0 auto}
@@ -265,14 +268,14 @@ body{
 .receipt .rl{display:flex;justify-content:space-between}
 .receipt .rtot{display:flex;justify-content:space-between;border-top:1px dashed #DDD6C9;margin-top:7px;padding-top:7px;font-weight:700;font-size:13px}
 .scr{padding:16px;background:#fff}
-.scr .st{font-size:13px;font-weight:700;color:#2C3B33;margin-bottom:3px}
-.scr .sm{font-size:10.5px;color:#8A968F;margin-bottom:12px}
-.scr .sl{display:flex;justify-content:space-between;font-size:12.5px;color:#3E5148;padding:6px 0;border-bottom:1px solid #F0F3F1}
-.scr .stot{display:flex;justify-content:space-between;font-size:14px;font-weight:700;color:#2C3B33;padding-top:10px}
+.scr .st{font-size:13px;font-weight:700;color:#29251f;margin-bottom:3px}
+.scr .sm{font-size:10.5px;color:#6a635a;margin-bottom:12px}
+.scr .sl{display:flex;justify-content:space-between;font-size:12.5px;color:#4a443c;padding:6px 0;border-bottom:1px solid #e8dfd1}
+.scr .stot{display:flex;justify-content:space-between;font-size:14px;font-weight:700;color:#29251f;padding-top:10px}
 
 /* ---------- 统计 ---------- */
 .monthnav{display:flex;align-items:center;justify-content:center;gap:18px;padding:2px 0 14px}
-.monthnav button{border:none;background:rgba(255,255,255,.8);width:34px;height:34px;border-radius:50%;cursor:pointer;font-size:16px;color:var(--text);box-shadow:0 2px 8px rgba(31,58,45,.06)}
+.monthnav button{border:none;background:rgba(255,253,250,.8);width:34px;height:34px;border-radius:50%;cursor:pointer;font-size:16px;color:var(--text);box-shadow:0 2px 8px rgba(63,48,36,.06)}
 .monthnav button:disabled{opacity:.3;cursor:not-allowed}
 .monthnav .m{font-size:15.5px;font-weight:700}
 .donutwrap{display:flex;flex-direction:column;align-items:center;padding:6px 0 2px}
@@ -311,7 +314,7 @@ body{
 .drow .k{font-size:13.5px;color:var(--text-sub);flex:0 0 72px}
 .drow .v{flex:1;text-align:right;font-size:14.5px;font-weight:600;word-break:break-all}
 .drow .v.big{font-size:26px}
-.drow .v.exp{color:var(--led-expense)} .drow .v.inc{color:var(--led-income)}
+.drow .v.exp{color:var(--text)} .drow .v.inc{color:var(--led-income)}
 
 /* ---------- 设置 ---------- */
 .setcard{background:var(--surface);border-radius:18px;box-shadow:var(--shadow);overflow:hidden;margin-bottom:14px}
@@ -323,7 +326,7 @@ body{
 .setrow .t{font-size:14.5px;font-weight:600}
 .setrow .d{font-size:11.5px;color:var(--text-sub);margin-top:3px;line-height:1.5}
 .setrow .r{font-size:13px;color:var(--text-sub);flex:0 0 auto}
-.switch{width:46px;height:27px;border-radius:999px;background:#D3DCD7;position:relative;flex:0 0 auto;border:none;cursor:pointer}
+.switch{width:46px;height:27px;border-radius:999px;background:#eee7dd;position:relative;flex:0 0 auto;border:none;cursor:pointer}
 .switch i{position:absolute;top:3px;left:3px;width:21px;height:21px;border-radius:50%;background:#fff;transition:.18s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
 .switch.on{background:var(--primary)}
 .switch.on i{left:22px}
@@ -341,7 +344,7 @@ body{
 /* ⚠️ **`pointer-events:none` 是必须的**：Toast 绝对定位在底部（bottom:110px），
    正好压在「保存」按钮上 → 不加这一句，**提示出现期间保存按钮点不动**
    （表现为「点了没反应」，而不是「保存失败」——极难定位）。 */
-.toast{position:absolute;left:50%;bottom:110px;transform:translateX(-50%);background:rgba(24,44,34,.93);color:#fff;font-size:13px;padding:11px 16px;border-radius:11px;z-index:90;max-width:84%;text-align:center;line-height:1.5;display:none;pointer-events:none}
+.toast{position:absolute;left:50%;bottom:110px;transform:translateX(-50%);background:rgba(41,37,31,.93);color:#fff;font-size:13px;padding:11px 16px;border-radius:11px;z-index:90;max-width:84%;text-align:center;line-height:1.5;display:none;pointer-events:none}
 .toast.on{display:block}
 .simbadge{display:inline-flex;align-items:center;gap:4px;font-size:10.5px;font-weight:600;color:var(--warn);background:var(--warn-bg);border-radius:6px;padding:2px 7px}
 </style>
@@ -403,22 +406,22 @@ body{
 
 /* ---------- 分类固定集（F-07 · 与 F-02 子文档逐字一致） ---------- */
 const CATS = [
-  {id:"c_food",      name:"餐饮",     icon:"🍜", type:"expense", color:"#E07A5F"},
-  {id:"c_transit",  name:"交通",     icon:"🚇", type:"expense", color:"#3D8BCD"},
-  {id:"c_shopping", name:"购物",     icon:"🛍️", type:"expense", color:"#9B7EDE"},
-  {id:"c_daily",    name:"日用",     icon:"🧴", type:"expense", color:"#6FBF9B"},
-  {id:"c_home",     name:"居家",     icon:"🏠", type:"expense", color:"#D9A441"},
-  {id:"c_medical",  name:"医疗",     icon:"💊", type:"expense", color:"#E06C75"},
-  {id:"c_fun",      name:"娱乐",     icon:"🎬", type:"expense", color:"#4FB0C6"},
-  {id:"c_comm",     name:"通信",     icon:"📱", type:"expense", color:"#7E8CB8"},
-  {id:"c_study",    name:"学习",     icon:"📚", type:"expense", color:"#A3B86C"},
-  {id:"c_social",   name:"人情",     icon:"🎁", type:"expense", color:"#D9779B"},
-  {id:"c_other_exp",name:"其他支出", icon:"📦", type:"expense", color:"#9AA8A0"},
-  {id:"c_salary",   name:"工资",     icon:"💼", type:"income",  color:"#3B8A66"},
-  {id:"c_bonus",    name:"奖金",     icon:"🏆", type:"income",  color:"#5AA85F"},
-  {id:"c_parttime", name:"兼职",     icon:"🧰", type:"income",  color:"#2E9AA8"},
-  {id:"c_invest",   name:"理财",     icon:"📈", type:"income",  color:"#B08A3E"},
-  {id:"c_other_inc",name:"其他收入", icon:"💰", type:"income",  color:"#8AA39A"}
+  {id:"c_food",      name:"餐饮",     icon:"🍜", type:"expense", color:"#2E7D5B"},
+  {id:"c_transit",  name:"交通",     icon:"🚇", type:"expense", color:"#2C6E9B"},
+  {id:"c_shopping", name:"购物",     icon:"🛍️", type:"expense", color:"#C1662F"},
+  {id:"c_daily",    name:"日用",     icon:"🧴", type:"expense", color:"#8A8A2E"},
+  {id:"c_home",     name:"居家",     icon:"🏠", type:"expense", color:"#6A4C9C"},
+  {id:"c_medical",  name:"医疗",     icon:"💊", type:"expense", color:"#B3383C"},
+  {id:"c_fun",      name:"娱乐",     icon:"🎬", type:"expense", color:"#D9A227"},
+  {id:"c_comm",     name:"通信",     icon:"📱", type:"expense", color:"#58B0A8"},
+  {id:"c_study",    name:"学习",     icon:"📚", type:"expense", color:"#4F9E3E"},
+  {id:"c_social",   name:"人情",     icon:"🎁", type:"expense", color:"#B04C86"},
+  {id:"c_other_exp",name:"其他支出", icon:"📦", type:"expense", color:"#6B7A88"},
+  {id:"c_salary",   name:"工资",     icon:"💼", type:"income",  color:"#175E43"},
+  {id:"c_bonus",    name:"奖金",     icon:"🏆", type:"income",  color:"#E08A2E"},
+  {id:"c_parttime", name:"兼职",     icon:"🧰", type:"income",  color:"#9A6BC4"},
+  {id:"c_invest",   name:"理财",     icon:"📈", type:"income",  color:"#1F7A8C"},
+  {id:"c_other_inc",name:"其他收入", icon:"💰", type:"income",  color:"#96A3AA"}
 ];
 const catOf = id => CATS.find(c => c.id === id) || null;
 const catsOfType = t => CATS.filter(c => c.type === t);
@@ -562,7 +565,7 @@ function renderToolbox(){
     </div>`;
   }).join("");
   VP.innerHTML = `
-    <div class="toolshead">
+    <div class="toolshead" data-view="mp-toolbox-entry">
       <h1>全部工具</h1>
       <p class="sub">挑一个开始用。设为默认后，下次打开就直接进它。</p>
     </div>
@@ -638,11 +641,11 @@ function renderHome(){
     ${list.length === 0 ? `<div class="notebox" style="cursor:default">这个月还没有账目 —— 往月账目在<b>统计</b>里看，或现在记一笔。</div>` : listHtml}
     ${S.entries.length > list.length ? `<div class="notebox" data-act="go-stats" style="cursor:pointer">本月共 ${list.length} 笔 · 往月账目在<b>统计</b>里看（可切月份、点分类看明细）›</div>` : ""}`;
 
-  VP.innerHTML = `<div class="page">${body}</div>`;
+  VP.innerHTML = `<div class="page" data-view="mp-ledger-home">${body}</div>`;
   TAB.innerHTML = tabbar("home");
 }
 function entryRow(e){
-  const c = catOf(e.categoryId) || {icon:"📦", name:"其他支出", color:"#9AA8A0"};
+  const c = catOf(e.categoryId) || {icon:"📦", name:"其他支出", color:"#6B7A88"};
   const srcTag = e.edited ? `<span class="src edited">已修改</span>`
               : (e.source === "voice" ? `<span class="src">来自语音</span>`
               : (e.source === "image" ? `<span class="src">来自图片</span>` : ""));
@@ -671,7 +674,7 @@ function renderAdd(){
   const canSave = amountNum > 0 && !!f.cat && amountNum <= 9999999.99;
   const keys = ["1","2","3","4","5","6","7","8","9",".","0","⌫"];
   VP.innerHTML = `
-    <div class="appbar">
+    <div class="appbar" data-view="mp-ledger-add">
       <button class="iconbtn" data-act="back">←</button>
       <div class="title">${S.editingId ? "编辑账目" : "记一笔"}</div>
       <span style="width:44px"></span>
@@ -691,7 +694,7 @@ function renderAdd(){
       <div class="formcard">
         <div class="row" data-act="pick-cat">
           <span class="lab">分类</span>
-          <span class="val sel">${c ? c.icon + " " + c.name : "<span style='color:#9AA8A0'>请选择</span>"} ›</span>
+          <span class="val sel">${c ? c.icon + " " + c.name : "<span style='color:#6a635a'>请选择</span>"} ›</span>
         </div>
         <div class="row" data-act="pick-date">
           <span class="lab">日期</span>
@@ -739,7 +742,8 @@ function renderStats(){
      修法：① 合并桶换成 #4A5550（深墨绿灰，与「其他支出」的浅灰明显不同，且不与任何 16 类色板撞色）
            ② 环形图正下方加一行**合并说明**（色点 + 被合并的类目名 + 合计 + 占比），该行**不可下钻**
               （合并桶不是一个真实分类，下钻没有语义）。 */
-  const MERGE_COLOR = "#4A5550";
+  /* D-176 补绘（2026-11-03）：合并桶色改对齐生产 `stats.js:39` 的暖灰 `#c3b8a8` —— 上方 r37 记录保留 */
+  const MERGE_COLOR = "#c3b8a8";
   const mergeNames = others.map(r => (catOf(r.id) || {name:"其他支出"}).name).join(" / ");
   const mergePct = total > 0 ? otherSum / total * 100 : 0;
   const mergeNote = (others.length > 0 && otherSum > 0) ? `<div class="donutnote">
@@ -773,7 +777,7 @@ function renderStats(){
   const trendTotal = months.reduce((a,m) => a + sumOf(entriesOfMonth(m), type), 0);
 
   const rankRows = rows.map(r => {
-    const c = catOf(r.id) || {name:"其他支出", color:"#9AA8A0", icon:"📦"};
+    const c = catOf(r.id) || {name:"其他支出", color:"#6B7A88", icon:"📦"};
     const pct = total>0 ? r.amt/total*100 : 0;
     return `<div class="rankrow" data-act="drill" data-cat="${r.id}">
       <span class="dot" style="background:${c.color}"></span>
@@ -795,7 +799,7 @@ function renderStats(){
          <button class="savebtn" style="max-width:200px" data-act="go-add">记一笔</button></div>` : "");
 
   VP.innerHTML = `<div class="page">
-    <div class="appbar" style="margin:0 -20px">
+    <div class="appbar" style="margin:0 -20px" data-view="mp-ledger-stats">
       <button class="iconbtn" data-act="back">←</button>
       <div class="title">统计</div>
       <span style="width:44px"></span>
@@ -819,7 +823,7 @@ function renderStats(){
         <div class="donutwrap">
           <div class="donut">
             <svg viewBox="0 0 172 172" width="172" height="172">
-              <circle cx="86" cy="86" r="54" fill="none" stroke="#EFF3F0" stroke-width="26"></circle>
+              <circle cx="86" cy="86" r="54" fill="none" stroke="#ded5c8" stroke-width="26"></circle>
               ${segs}
             </svg>
             <div class="c"><div class="t">${type==="expense"?"本月支出":"本月收入"}</div><div class="n num">${fmtMoney(type==="expense"?exp:inc)}</div></div>
@@ -846,7 +850,7 @@ function renderCatDetail(){
                         .sort((a,b) => a.date < b.date ? 1 : -1);
   const total = list.reduce((a,e) => a + e.amountFen, 0);
   VP.innerHTML = `<div class="page">
-    <div class="appbar" style="margin:0 -20px">
+    <div class="appbar" style="margin:0 -20px" data-view="mp-ledger-category-detail">
       <button class="iconbtn" data-act="back-stats">←</button>
       <div class="title">${cat ? cat.icon + " " + cat.name : "分类明细"}</div>
       <span style="width:44px"></span>
@@ -866,10 +870,10 @@ function renderCatDetail(){
 function renderDetail(){
   const e = S.entries.find(x => x.id === S.sel);
   if(!e){ S.page = "home"; return render(); }
-  const c = catOf(e.categoryId) || {icon:"📦", name:"其他支出", color:"#9AA8A0"};
+  const c = catOf(e.categoryId) || {icon:"📦", name:"其他支出", color:"#6B7A88"};
   const srcText = {manual:"手动录入", voice:"来自语音", image:"来自图片"}[e.source] || "手动录入";
   VP.innerHTML = `<div class="page">
-    <div class="appbar" style="margin:0 -20px">
+    <div class="appbar" style="margin:0 -20px" data-view="mp-ledger-entry-detail">
       <button class="iconbtn" data-act="back">←</button>
       <div class="title">账目详情</div>
       <span style="width:44px"></span>
@@ -895,7 +899,7 @@ function renderDetail(){
 /* ---------- 渲染：设置 ---------- */
 function renderSettings(){
   VP.innerHTML = `<div class="page">
-    <div class="appbar" style="margin:0 -20px">
+    <div class="appbar" style="margin:0 -20px" data-view="mp-ledger-settings">
       <button class="iconbtn" data-act="back">←</button>
       <div class="title">设置</div>
       <span style="width:44px"></span>
@@ -928,7 +932,7 @@ function renderSettings(){
 /* ---------- 浮层：语音示例 ---------- */
 function overlayVoiceExample(){
   OV.className = "overlay on";
-  OV.innerHTML = `<div class="sheet">
+  OV.innerHTML = `<div class="sheet" data-view="mp-ledger-voice-example">
     <div class="grab"></div>
     <h3>说一句就能记一笔</h3>
     <p class="sub">先看一眼会听到什么 —— <b>不用照着念</b>，正常说话就行。</p>
@@ -1011,7 +1015,7 @@ function overlayVoiceReview(){
   const f = S.voice.fields, why = f.why || {};
   const c = f.categoryId ? catOf(f.categoryId) : null;
   OV.className = "overlay on";
-  OV.innerHTML = `<div class="sheet">
+  OV.innerHTML = `<div class="sheet" data-view="mp-ledger-voice-review">
     <div class="grab"></div>
     <h3>听对了吗？</h3>
     <p class="sub">这是模拟识别结果。<b>每一项都能改</b>，改完再保存。</p>
@@ -1096,7 +1100,7 @@ function overlayImageReview(){
      那会把用户刚刚改过的分类 / 日期**冲回初始值**（识别结果被用户的编辑覆盖）。 */
   if(S.image.fail){
     OV.className = "overlay on";
-    OV.innerHTML = `<div class="sheet">
+    OV.innerHTML = `<div class="sheet" data-view="mp-ledger-image-review">
       <div class="grab"></div>
       <h3>没认出来</h3>
       <p class="sub">${esc(S.image.fail)}</p>
@@ -1111,7 +1115,7 @@ function overlayImageReview(){
   const why = f.why || {};
   const c = f.categoryId ? catOf(f.categoryId) : null;
   OV.className = "overlay on";
-  OV.innerHTML = `<div class="sheet">
+  OV.innerHTML = `<div class="sheet" data-view="mp-ledger-image-review">
     <div class="grab"></div>
     <h3>认对了吗？</h3>
     <p class="sub">这是模拟识别结果。<b>每一项都能改</b>，改完再保存。</p>
@@ -1152,7 +1156,7 @@ function overlayCatPicker(src){
   const list = catsOfType(type);
   const cur = src === "voice" ? S.voice.fields.categoryId : (src === "image" ? (S.image.fields ? S.image.fields.categoryId : "") : S.form.cat);
   OV.className = "overlay on";
-  OV.innerHTML = `<div class="sheet">
+  OV.innerHTML = `<div class="sheet" data-view="mp-ledger-category-picker">
     <div class="grab"></div>
     <h3>选分类</h3>
     <p class="sub">当前是<b>${type === "expense" ? "支出" : "收入"}</b>，只能选对应的分类。</p>
@@ -1480,6 +1484,67 @@ function fitPhone(){
 }
 window.addEventListener("resize", fitPhone);
 fitPhone();
+
+/* ============================================================================
+ * 视觉走查钩子（r66 同款纪律 · 仅在 URL 带 ?shot= 参数时生效）
+ * 用途：headless Chrome 一次性截图（tools/shot_prototype.js 的模块原型扩展用法）。
+ * ⚠️ 正常访问路径（无 shot 参数）→ 下面整段不执行，界面与交互零影响。
+ *    状态与种子数据本来就是示例数据（S.entries = seed()），不落盘、不改全局行为。
+ * 支持：home / stats / add / settings / voice-review / cat-picker / toolbox
+ *       （2026-11-03-3 新增）home-income / stats-income / stats-scroll
+ * ========================================================================== */
+(function(){
+  if (typeof location === "undefined") return;
+  const q = new URLSearchParams(location.search || "");
+  const want = q.get("shot");
+  if (!want) return;
+  /* —— 收入种子（仅走查用，不落盘、不改正常路径）——
+     给**本月**注入 3 条收入条目（工资 / 兼职 / 奖金），金额单位＝分；
+     createdAt 取比种子数据更大的值 → 同一天组内排在支出条目**之前**，首屏即可见 `--led-income` 渲染。 */
+  const injectIncome = () => {
+    const mk = (fen, cat, note, source, i) => ({
+      id:"shot_inc_" + i, date:daysAgo(0), type:"income", amountFen:fen, categoryId:cat,
+      note:note, source:source, edited:false, rawText:"",
+      createdAt:Date.now() + (4 - i) * 1000
+    });
+    S.entries = S.entries.concat([
+      mk(1200000, "c_salary",   "工资",     "manual", 1),
+      mk(150000,  "c_parttime", "周末兼职", "voice",   2),
+      mk(200000,  "c_bonus",    "项目奖金", "manual", 3)
+    ]);
+  };
+  /* —— 统计页下滚：把「合并桶说明」与「近 6 个月」柱状图**同时**带进视口 ——
+     ⚠️ **合并桶只在「本月有数据分类 > 5 个」时才存在**（F-05-B5 / F-05-AC-14 的前置条件）：
+        当月（2026-11）只有 5 个支出分类 → 无合并桶、无说明行 → 所以这一支**切到上一月**（2026-10，
+        6 个支出分类：居家/餐饮/医疗/人情/娱乐/学习 → 合并桶 = 学习）取图，不造数。 */
+  const scrollStatsToMergeAndBars = () => {
+    const note = VP.querySelector(".donutnote");
+    const bars = VP.querySelector(".bars");
+    if (!note || !bars) return;
+    const vpRect = VP.getBoundingClientRect();
+    const nTop = note.getBoundingClientRect().top - vpRect.top + VP.scrollTop;   /* 内容坐标 */
+    const bBot = bars.getBoundingClientRect().bottom - vpRect.top + VP.scrollTop;
+    const vpH = VP.clientHeight;
+    const span = bBot - nTop;
+    VP.scrollTop = Math.max(0, nTop - Math.max(0, (vpH - span) / 2));
+  };
+  if (want === "home"){ S.page = "home"; }
+  else if (want === "home-income"){ injectIncome(); S.page = "home"; }
+  else if (want === "stats"){ S.page = "stats"; }
+  else if (want === "stats-income"){ injectIncome(); S.page = "stats"; S.statsType = "income"; }
+  else if (want === "stats-scroll"){ S.statsMonth = addMonths(THIS_MONTH, -1); S.page = "stats"; }
+  else if (want === "add"){ S.form = blankForm(); S.editingId = null; S.page = "add"; }
+  else if (want === "settings"){ S.page = "settings"; }
+  else if (want === "voice-review"){ S.page = "home"; }
+  else if (want === "cat-picker"){ S.form = blankForm(); S.form.amount = "38.5"; S.page = "add"; }
+  else { S.page = "toolbox"; }
+  markView();
+  render();
+  /* 浮层必须在 render() 之后挂（render 会清空 OV） */
+  if (want === "voice-review"){ finishVoice(); overlayVoiceReview(); }
+  else if (want === "cat-picker"){ overlayCatPicker("form"); }
+  else if (want === "stats-scroll"){ scrollStatsToMergeAndBars(); }
+})();
 </script>
 </body>
 </html>

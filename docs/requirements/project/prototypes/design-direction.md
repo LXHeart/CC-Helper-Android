@@ -16,8 +16,8 @@
 
 - **布局与组件**：单列；页面左右边距 16px（32rpx）；卡片圆角 > 内部元素圆角 > 卡片内边距；热区 ≥44×44（px 口径，见 [`ux-spec.md`](ux-spec.md) §3.5）。工具箱 = 品牌头 / 今日总览入口卡 / 分组导航 / 引导文案四段；工具图标位 46×46 浅身份色底 + 1px 身份色描边。组件规格以 [`design-tokens.md`](design-tokens.md) §5 为准。
 - **色彩关系**：暖纸底 `#f5f0e8` + 纸白卡面 `#fffdfa`（不用纯白卡面）；主色梅子紫只承担主操作、选中与强调，不铺满；状态三态独占陶土红 / 沙棕 / 鼠尾草绿通道（且必配文字）；图表另用一套低饱和暖中性 + 冷调蓝紫色板，避开绿族与红橙族（D-062）；BMI 色阶为暖中性独立阶梯（D-061）；身份色 12 个冻结，只进 `background` / `border` / `stroke`，不进任何文字通道。阴影一律暖棕基色。
-- **字体层级**：衬线栈（`"Songti SC", "STSong", "Noto Serif SC", Georgia, serif`，写全回退，最坏落到 `serif` 仍有衬线）只用于 H1 / H2 / H3、品牌标记、工具名、评分卡解读句等 6 处；正文 / 按钮 / 表单 / 状态胶囊 / 数字一律无衬线；数字一律 `tabular-nums`。层级靠字号、字重、字距，**不靠透明度**。
-- **识别特征与克制边界**：① 衬线标题 + 大字距 eyebrow 的编辑感；② 暖纸底 + 大圆角 + 暖棕柔和阴影；③ 模块身份色只落在图标底 / 描边（与规划中的模块头部条）。克制：不加装饰插画体系；装饰元素不得冒充数据（评分卡装饰环与进度弧分层，V21）；不为「样例像」搬桌面结构。
+- **字体层级**：衬线栈（`"Songti SC", "STSong", "Noto Serif SC", Georgia, serif`，写全回退，最坏落到 `serif` 仍有衬线）只用于 H1 / H2 / H3、品牌标记、评分卡解读句等处（工具名经 D-179① 移出衬线范围）；正文 / 按钮 / 表单 / 状态胶囊 / 数字一律无衬线；数字一律 `tabular-nums`。层级靠字号、字重、字距，**不靠透明度**。
+- **识别特征与克制边界**：① 衬线标题 + 大字距 eyebrow 的编辑感；② 暖纸底 + 大圆角 + 暖棕柔和阴影；③ 模块身份色只落在图标底 / 描边（模块头部条经 D-175 定为未实施 · 搁置，规格留档）。克制：不加装饰插画体系；装饰元素不得冒充数据（评分卡装饰环与进度弧分层，V21）；不为「样例像」搬桌面结构。
 - **内容语气与状态**：空态是「一句安抚 + 下一步按钮」，不退回「暂无数据」；读盘失败 ≠ 空，界面不说谎（[`ux-spec.md`](ux-spec.md) §2）；状态至少两条线索（颜色 + 文字 / 形状 / 描边）；总览不设默认、不新增埋点（D-065）。
 - **可观察质量目标**（对照截图可判）：
   1. 任一页面里梅子紫只出现在主按钮、选中态与强调处，没有大面积铺色；
@@ -32,12 +32,12 @@
 - **代表页面**：仓库根展示原型 `prototype/index.html`（含今日总览、工具箱及保质期管家首页 / 添加 / 详情 / 设置等页面）与小程序对应页面（`miniprogram/pages/overview`、`miniprogram/pages/tools`、`miniprogram/pages/home` 等）；无独立的回答型探索稿。
 - **当前令牌与规则**：[`design-tokens.md`](design-tokens.md)（71 令牌、对比度、字体、组件、图表、禁止项、身份色）；[`ux-spec.md`](ux-spec.md)（交互、状态、无障碍、安全区）；PRD §8.1 / §8.2（`../../expiry/prd.md`）为闸门对账锚；平台约束见 [`../platform-risks.md`](../platform-risks.md)。
 - **当前视觉验证**：**NOT-VERIFIED**（当前版本未渲染、未目视）。历史证据只作参考、不沿用为当前 PASS：r66 视觉走查 [`../history/walkthroughs/2026-10-29-r66-原型优化走查.md`](../history/walkthroughs/2026-10-29-r66-原型优化走查.md)（headless 截图，旧版本）；Phase 4 质量审查 [`../history/reviews/2026-10-30-phase4-质量审查.md`](../history/reviews/2026-10-30-phase4-质量审查.md)（PASS_WITH_FIXES，冻结快照 7232ccb3，行号为快照语义）。完整交接状态见 `../handoff.md`。
-- **未决项及影响**：
-  1. ⏳ **模块头部条未见落地**：身份色「跨页扩散到模块头部」（D-050）对应的自绘头部条方案在 miniprogram 中未见 `navigationStyle:"custom"` 声明（D-070，另有 D-148 推翻授权条款）；替代实现是否存在未核 → 影响「A + B 全面版」是否真实成立（[`design-tokens.md`](design-tokens.md) §10.5）。
-  2. ⏳ **kit 原型仍为 r51 绿系**，与本方向不一致（见 `../../kit/prototypes/design-direction.md` 未决项）。
-  3. ⏳ **收入色板令牌化待裁决**；ledger 生产色板与设计系统色板三套并存，随 ledger F05-Q2 收敛（[`design-tokens.md`](design-tokens.md) §6.2）。
-  4. ⏳ **工具名两端不一致**：小程序 `miniprogram/pages/tools/index.wxss:177` 为 36rpx（18px）且该规则未声明衬线栈；规格与原型（`prototype/index.html:267-269`）为衬线 17px（[`design-tokens.md`](design-tokens.md) §5.5）。
-  5. ⏳ **原型主按钮 / FAB 阴影仍为 plum 基色**（`prototype/index.html:543`、`:654`），与「阴影全暖棕」不符（[`design-tokens.md`](design-tokens.md) §2.5）。
+- **未决项及影响**（2026-11-03-4 round-2 注记回扫后：①–⑤ 已收口并引 D-ID，仅余 ⑥）：
+  1. ✅ **已收口（D-175，2026-11-03 用户拍板）**：模块头部条**维持现状**（默认导航栏）——B2「自绘 56px 头部条」标「未实施 · 搁置」，将来要做先在原型看效果再定；「A + B 全面版」的实际扩散范围以已实现的工具箱图标位 / 描边为准，[`design-tokens.md`](design-tokens.md) §10.3 第 1 / 2 / 4 行与 §10.5 规格转留档（platform-risks H7 / Q-A23 同步关闭）。
+  2. ✅ **已收口（D-176，2026-11-03-2 补绘执行）**：kit 原型已补绘到 r65 暖纸（`:root` 9 变量换值 + 3 改名、旧名引用 0 残留），kit round-2 评审静态核验 + 可见区目视确认——见 [`../../kit/prototypes/design-direction.md`](../../kit/prototypes/design-direction.md)「当前落实」。余 kit 手机壳 375×812 最终取值登记与截图右缘重截（横向 R-26）两小项，归 kit 模块 / 原型席。
+  3. ✅ **已收口（D-177，2026-11-03 用户明确选择）**：统计色板**以生产为准回写**——ledger 生产 16 类色板登记为事实令牌（[`../../ledger/prototypes/design-tokens.md`](../../ledger/prototypes/design-tokens.md)「四」），[`design-tokens.md`](design-tokens.md) §6.2 / §6.7 目标板降级「未采用 · 留档」；余「收入色终值」⏳ 评审官走查轮（设计席建议**维持 `#436d54`**，已正式登记于 ledger design-tokens「五」，理由：`#2E7D5B` 与「餐饮」分类色同值、同屏撞色）。
+  4. ✅ **已收口（D-179① + D-176 轮原型侧执行）**：工具名字体**按实现定为无衬线 700 / 18px（36rpx）/ `--text`**（`miniprogram/pages/tools/index.wxss:177`）；仓库根原型 `prototype/index.html:267-269` 已随 2026-11-03-2 轮改本口径（2026-11-03-4 本席实读复核），两端一致。唯一余项在实现端：`app.wxss:99` 衬线标题选择器组仍含 `.tool-name`，交 ② 处理（[`design-tokens.md`](design-tokens.md) §5.5 末注）。
+  5. ✅ **已收口（D-179②，2026-11-03-2 执行）**：仓库根原型主按钮 / FAB 阴影已换暖棕——`.fab`（`:543`）= `var(--shadow-e3)`、`.btn-primary`（`:654`）= `var(--shadow-fab)`（2026-11-03-4 本席实读复核），plum 基色 `rgba(77,48,69,*)` 该文件 0 残留（[`design-tokens.md`](design-tokens.md) §2.5 末注已同步更新）。
   6. ⏳ **选择状态待关联**：见文首「选择证据」。
 
 候选方案比较（原设计系统 §1.1 五套候选 A–E、§1.3 差距清单）、原视觉方向提案（三方向 A / B / C，核心结论已被 D-022 推翻）与修订原因均在 history：[`../history/prototype-changes.md`](../history/prototype-changes.md)、[`../history/snapshots/2026-10-28-视觉方向提案.md`](../history/snapshots/2026-10-28-视觉方向提案.md)。

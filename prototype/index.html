@@ -265,8 +265,8 @@ body{
 .toolcard.planned .toolicon{background:var(--label-bg);color:var(--text-sub)}
 .toolbody{flex:1;min-width:0}
 .toolname{
-  font-family:"Songti SC","STSong","Noto Serif SC",Georgia,"Times New Roman",serif;
-  font-size:17px;font-weight:700;display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+  font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",-apple-system,"Segoe UI",sans-serif;
+  font-size:18px;font-weight:700;color:var(--text);display:flex;align-items:center;gap:8px;flex-wrap:wrap;
 }
 .tooldesc{font-size:12.5px;color:var(--text-sub);margin-top:3px;line-height:1.45}
 .toolbadge{
@@ -540,7 +540,7 @@ body{
 .fabslot{flex:0 0 84px;display:flex;justify-content:center}
 .fab{
   width:58px;height:58px;border-radius:50%;border:none;background:var(--primary-grad);color:#FFFFFF;
-  margin-top:-26px;cursor:pointer;box-shadow:0 10px 22px rgba(77,48,69,.42);
+  margin-top:-26px;cursor:pointer;box-shadow:var(--shadow-e3);
   display:flex;align-items:center;justify-content:center;transition:transform .16s ease;
 }
 .fab:active{transform:scale(.92)}
@@ -651,7 +651,7 @@ body{
 .btn-primary{
   display:block;width:calc(100% - 40px);margin:6px 20px 26px;height:56px;border:none;border-radius:var(--r-pill);
   background:var(--primary-grad);color:#FFFFFF;font-size:17px;font-weight:700;cursor:pointer;font-family:inherit;
-  box-shadow:0 8px 20px rgba(77,48,69,.28);transition:transform .16s ease,opacity .16s ease;
+  box-shadow:var(--shadow-fab);transition:transform .16s ease,opacity .16s ease;
 }
 .btn-primary:active{transform:scale(.985)}
 .btn-primary:disabled{opacity:.4;box-shadow:none}
@@ -3403,7 +3403,7 @@ if (applyLanding() === "tools"){
   }
   UI.catFilter = "all"; UI.statusFilter = "all";
   UI.page = want === "home-empty" ? "home" : want;
-  render();
+  render(); try{ if(document.activeElement && document.activeElement.blur) document.activeElement.blur(); }catch(e){} /* PJ-RV-06：截图前移开焦点 —— 总览页 <h1 tabindex="-1"> 被 render() 落焦，headless 截图会带上浏览器默认焦点环（蓝框）干扰目视 */
 })();
 
 /* 暴露内部 API，供自动化自检（tools/selfcheck.js）在 Node 中直接调用验证 */

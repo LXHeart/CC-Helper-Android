@@ -33,7 +33,7 @@ P-ID：LP-01　关联 F-ID：F-03（prd §6.4 B4.1 前置、F-03 异常表）
   权限被拒 → 「没有麦克风权限」+ 去设置。
 适用条件：微信真机（iOS/Android）、首次授权或系统设置中已关闭授权的设备、语音记账通道
 证据状态：待核实。平台事实部分已核实（scope.record 需用户授权，官方一手正文，2026-10-22，
-  expiry 官方口径台账 OF-14：docs/官方口径台账.md:131-146，迁移落点 docs/requirements/expiry/platform-risks.md，编号沿用）；
+  expiry 官方口径台账 OF-14：`docs/requirements/expiry/platform-risks.md` OF-14，原 docs/官方口径台账.md:131-146，编号沿用）；
   待核实的是「真机拒绝路径的实际行为与文案」——本轮未联网复核、无真机。
 依据：OF-14（wx.authorize scope.record「用户授权：需要 scope.record」；wx.getRecorderManager 全局唯一）；
   docs/L3真机验收清单.md:29（#8 麦克风权限·拒绝路径，状态「待验」；迁移落点 docs/testing/L3真机验收清单.md）；

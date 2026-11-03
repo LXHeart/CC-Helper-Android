@@ -1,28 +1,118 @@
 # 记账 · 模块视觉方向（最小有据版）
 
-- 模块：ledger（记账）｜版本：2026-11-02（迁移批 B 新建）｜维护：视觉设计师席
+- 模块：ledger（记账）｜版本：2026-11-03（D-176 补绘映射已执行、D-177 色板收口；2026-11-03-4 round-2 注记回扫）｜维护：视觉设计师席
 - 性质：**本模块不设独立视觉方向**，沿用项目方向；本文件只登记沿用声明、采用状态与未验证项。方向依据与构图/字体/色彩关系全文见项目级权威：
-  - 方向：[docs/requirements/project/prototypes/design-direction.md](../../project/prototypes/design-direction.md)（批 C 落位；当前源 `docs/requirements/optimize/设计系统-暖纸调性.md` §0–§1 与 `docs/design/01-视觉方向提案.md` 归档件）
-  - 令牌：[docs/requirements/project/prototypes/design-tokens.md](../../project/prototypes/design-tokens.md)（批 C 落位；**本模块令牌文档不复制项目令牌表**，见 [design-tokens.md](design-tokens.md)）
+  - 方向：[docs/requirements/project/prototypes/design-direction.md](../../project/prototypes/design-direction.md)（批 C 已落位；原 `docs/requirements/optimize/设计系统-暖纸调性.md` §0–§1 与 `docs/design/01-视觉方向提案.md` 归档件）
+  - 令牌：[docs/requirements/project/prototypes/design-tokens.md](../../project/prototypes/design-tokens.md)（批 C 已落位；**本模块令牌文档不复制项目令牌表**，见 [design-tokens.md](design-tokens.md)）
 
 ## 沿用声明与采用依据
 
 - ✅（授权决定 D-022，2026-10-30）全项目 r65 起换**暖纸调性**：主色梅子紫 `#4d3045` + 暖棕中性，身份色 12 个冻结不动。记账作为工具箱成员之一，**无模块级方向偏移、无独立候选方向**——本模块从未单独征集或拍板过视觉方向（原型 v0.1 直接套用当时的 App 既有调性，见下）。
-- 采用状态（三个载体分开记，均为本席 2026-11-02 源码层实读）：
+- 采用状态（三个载体分开记；生产/原型实现态为本席 2026-11-02 源码层实读，原型补绘态为 2026-11-03-2 原型师执行 + 本席目视自评）：
 
 | 载体 | 状态 | 依据 |
 |---|---|---|
 | 生产实现 `miniprogram/pages/ledger/*` | ✅ 已随 r65 全项目换暖纸（主色 `#4d3045`） | `miniprogram/app.wxss:27`（全局 `--primary:#4d3045`）；页面按 D-053 落字面值，如 `add.wxss:18`、`stats.wxss:47` |
-| 模块原型 `prototypes/prototype.html` v0.1（2026-10-25） | ⏳ **未随 r65 重绘**：仍是换色前的绿调 `--primary:#3F8265`（`prototype.html:24`），早于 D-022 五天 | r65 重绘范围是生产端全部页面与仓库根主原型，未含本模块原型；批 B 原型师记录（conversations 2026-11-02）核对版本自洽后未点名重绘 |
-| 项目闸门 | ✅ 与本模块无绑定：`grep -rn "requirements/ledger" tools/` 零命中（盘点 ledger.md §二实测，本席复核），原型保持绿调**不构成闸门红项** | 迁移方案 §2.2 批 B 范围说明 |
+| 模块原型 `prototypes/prototype.html` | ✅ **D-176 补绘已执行**（版本 2026-11-03-2，原型师）：`:root` 27+4 变量、CATS 16 类色板逐位换生产值、合并桶 `#c3b8a8`、`:root` 外字面量按映射落码（执行记录见 `../history/prototype-changes.md`）。**设计师自评：通过（有保留项，见「补绘映射」节末行）**；round-2 评审独立目视为**部分目视**（可见区通过；三张截图右缘裁切 = 横向 R-26，重截与收入视图/stats 下滚补拍归原型席） | D-176 / D-177（2026-11-03 用户明确选择）；VIS-01 已关闭 |
+| 项目闸门 | ✅ 与本模块无绑定：`grep -rn "requirements/ledger" tools/` 零命中（盘点 ledger.md §二实测，本席复核），原型改色**不构成闸门红项** | 迁移方案 §2.2 批 B 范围说明 |
 
 ## 代表页面
 
-- 模块原型覆盖 12 个视图（mp-toolbox-entry / mp-ledger-home / mp-ledger-add / mp-ledger-category-picker / mp-ledger-voice-example / mp-ledger-voice-review / mp-ledger-image-review / mp-ledger-stats / mp-ledger-category-detail / mp-ledger-entry-detail / mp-ledger-settings + 评审面板），语音/识图为模拟识别（`prototype.html:8-10`）。入口：[prototype.html](prototype.html)。
+- 模块原型覆盖 **11 个 view-id 命名**（mp-toolbox-entry / mp-ledger-home / mp-ledger-add / mp-ledger-category-picker / mp-ledger-voice-example / mp-ledger-voice-review / mp-ledger-image-review / mp-ledger-stats / mp-ledger-category-detail / mp-ledger-entry-detail / mp-ledger-settings；锚点落点 12 处 = 11 命名 + `mp-ledger-image-review` fail/normal 两态各 1；评审面板为原型自带调试件、录音态等为页内状态，**不占 view-id**——round-2 R-27 裁定以 11 命名为准，handoff 表头「12 视图」口径由分析师改），语音/识图为模拟识别（`prototype.html:8-10`）。入口：[prototype.html](prototype.html)。
 - 工具箱完整页与今日总览的视觉归属项目级方向，不在本模块原型内重复表达（`prototype.html:11-13` 亦声明完整工具箱以仓库根 `prototype/index.html` 为准）。
 
 ## 未验证项与待决
 
-- 🤔 **本席未目视任何渲染截图**（本模块原型的全部色彩/构图结论均来自 CSS/JS 源码层读取，不构成视觉品质判断；批 B 原型师浏览器走查亦因截图超时未取得画面）。需要画面级核验时由主理人安排可用能力。
-- ⏳ **模块原型是否补绘为暖纸调性**：待用户/主理人拍板（不补绘则本原型停留在「需求评审用 v0.1 视图」，其绿调与生产不一致的事实已在上表登记，不误导）。本席只登记不擅改（改原型归原型师）。
-- ⏳ **分类色板三套并存的收敛**（原型每类一色 / 生产统计 16 色板 / 设计系统 §6.2 OKLab 板）与「支出红未进生产」的口径：属令牌事实，登记于 [design-tokens.md](design-tokens.md)，收敛方向随 F05-Q2（评审确认具体色值）一并拍板。
+- 🤔 **目视状态（2026-11-03-2 自评 + 2026-11-03-4 注记）**：本席已目视 `/tmp/shots-20261103/ledger/` 3 张代表截图（经视觉模型逐张读取），自评通过、有保留项（见「补绘映射」节末行）；round-2 评审独立目视为**部分目视**（可见区通过；右缘裁切 = 横向 R-26，原型席将修裁切并补拍收入视图 / stats 下滚，右列要素由评审官补全）。**「其他（合并）」说明行、近 6 月柱状图、未配置密钥置灰态、浅底上的非零收入金额色 `#436d54` 均未在截图视口内出现，未目视**——留评审官 round-3。
+- ✅ **是否补绘暖纸已决且已执行（D-176）**。
+- ✅ **分类色板收敛已决（D-177）**：生产 16 类统计色板为事实令牌、设计系统 §6.2 目标板「未采用 · 留档」、收入色默认生产 `#436d54`、支出红 `#C4453B` 留档不启用、合并桶 `#c3b8a8`——逐条登记见 [design-tokens.md](design-tokens.md)「四」。**收入色终值 ⏳ 评审官 round-3 目视（含收入条目截图）后定**；本席建议**维持 `#436d54`、勿改 `#2E7D5B`**（后者与「餐饮」分类色同值、同屏必撞色）——**已正式登记于 [design-tokens.md](design-tokens.md)「五」**（round-2 注记回扫，2026-11-03-4）。
+
+## 补绘映射 · 2026-11-03（D-176 · VIS-01 收口）
+
+> 依据：**D-176**（用户明确选择）+ **D-177**（统计色板以生产为准）。令牌权威 = project `design-tokens.md` §2.1；生产事实色登记 = 本目录 [design-tokens.md](design-tokens.md)。执行归原型师；只换色值与字体栈，不改 overlay 状态机、文案与 JS 逻辑。
+
+### 1. `:root` 变量映射（`prototype.html:22-41`，27 个全局 + 4 个模块，逐项无遗漏）
+
+**全局 27 个（与 todo 同款绿基座）→ project §2.1**
+
+| 原型现值 | 暖纸目标（令牌 · 值） |
+|---|---|
+| `--bg:#F4F8F5` | `--bg` `#f5f0e8` |
+| `--bg2:#EDF3EF` | `--bg2` `#efe8dc` |
+| `--surface:#FFFFFF` | `--surface` `#fffdfa`（纯白只留深底白字） |
+| `--primary:#3F8265` | `--primary` `#4d3045`（`#3F8265` 已是身份色 `--accent-1`，不得再当主色/文字色） |
+| `--primary-deep:#2F7350` | `--primary-deep` `#3d2537` |
+| `--primary-grad:linear-gradient(135deg,#3F8265,#2F7350)` | `--primary-grad` `linear-gradient(135deg,#4d3045,#3d2537)`（整串） |
+| `--tag-bg:#E8F2EC` | `--tag-bg` `#e8dfe5` |
+| `--label-bg:#EFF3F0` | `--label-bg` `#efe9e0` |
+| `--label-fg:#4E5F57` | `--label-fg` `#6b6157` |
+| `--text:#1F2D26` | `--text` `#29251f` |
+| `--text-2:#3E5148` | `--text-2` `#4a443c` |
+| `--text-sub:#5E6E65` | `--text-sub` `#6a635a` |
+| `--hint:#4C7561` | `--hint` `#6b5a48` |
+| `--danger:#C0392B` | `--danger` `#a5463d` |
+| `--danger-bg:#FDEBE8` | `--danger-bg` `#f3dfd6` |
+| `--warn:#96601C` | `--warn` `#7e5e34` |
+| `--warn-bg:#FDF2E2` | `--warn-bg` `#f7ecdb` |
+| `--ok:#2E6B4E` | `--ok` `#436d54` |
+| `--ok-bg:#E8F3EC` | `--ok-bg` `#dfe8df` |
+| `--line:#EEF2EF` | `--line` `#ded5c8` |
+| `--line-2:#E6ECE8` | `--line-2` `#e8dfd1` |
+| `--line-input:#789686` | `--line-input` `#917d6d` |
+| `--r-card:20px` | `--r-lg` `20px`（改名；或保留 `--r-card` 名写 20px，值同 §2.1） |
+| `--r-chip:12px` | `--r-sm` `12px`（同上） |
+| `--r-pill:999px` | `--r-pill` `999px`（不变） |
+| `--shadow:0 4px 18px rgba(31,58,45,.06)` | `--shadow-card-legacy` `0 4px 18px rgba(63,48,36,.06)`（整串，基色暖棕） |
+| `--shadow-lg:0 18px 44px rgba(24,48,38,.16)` | `--shadow-e4` `0 16px 40px rgba(63,48,36,.10)`（整串；浮层类可用 `--shadow-float` `0 8px 24px rgba(63,48,36,.22)`） |
+
+**模块 4 个（`--led-*`）→ D-177 处置**
+
+| 原型现值 | 处置 |
+|---|---|
+| `--led-expense:#C4453B` | **未进生产 · 留档**（D-177）：不再给支出金额设专用红——`.amt.exp`/`.drow .v.exp` 改用默认墨色 `--text` `#29251f`（生产现状 `.row-r`） |
+| `--led-expense-bg:#FBEDEB` | 同上留档；如需危险浅底用 `--danger-bg` `#f3dfd6`（仅危险语义处） |
+| `--led-income:#2E7D5B` | 改 `#436d54`（D-177 默认 = 生产 `--ok`；**终值 ⏳ 评审官 round-3 目视后定**） |
+| `--led-income-bg:#E8F3EC` | 改 `#dfe8df`（= 生产 `--ok-bg`） |
+
+### 2. 统计色板（D-177 生产为准）
+
+- 原型 `CATS` 16 类色（`prototype.html:405-421`）**逐位替换**为生产 `PALETTE`（顺序 = 生产 `LEDGER_CATEGORIES` 固定顺序，与原型 CATS 顺序一致）：餐饮 `#E07A5F→#2E7D5B`、交通 `#3D8BCD→#2C6E9B`、购物 `#9B7EDE→#C1662F`、日用 `#6FBF9B→#8A8A2E`、居家 `#D9A441→#6A4C9C`、医疗 `#E06C75→#B3383C`、娱乐 `#4FB0C6→#D9A227`、通信 `#7E8CB8→#58B0A8`、学习 `#A3B86C→#4F9E3E`、人情 `#D9779B→#B04C86`、其他支出 `#9AA8A0→#6B7A88`、工资 `#3B8A66→#175E43`、奖金 `#5AA85F→#E08A2E`、兼职 `#2E9AA8→#9A6BC4`、理财 `#B08A3E→#1F7A8C`、其他收入 `#8AA39A→#96A3AA`。
+- 合并桶 `MERGE_COLOR` `#4A5550`（`:742`）→ `#c3b8a8`（生产 `stats.js:39`）。
+- 完整逐类登记表（id/名称/类型/色值/来源）以本目录 `design-tokens.md`「四」为权威，照抄勿重排。
+
+### 3. `:root` 之外的字面量处置（本席 grep 实测行号，绿色/冷调残留）
+
+| 位置 | 现值 | 目标 |
+|---|---|---|
+| `:65` 评审面板选中钮 `#3F8265`（含边框） | 旧主色绿 | `#4d3045`（底与边同值，白字不变） |
+| `:98`/`:214` appbar/吸底渐变 `rgba(244,248,245,0)`/`rgba(244,248,245,.72)` | 旧底色绿白 | `rgba(245,240,232,0)` / `rgba(245,240,232,.72)`（基色 `--bg`） |
+| `:109` FAB 阴影 `rgba(79,154,118,.42)` | 绿基 | `--shadow-fab` 整串 `0 8px 20px rgba(63,48,36,.28)` |
+| `:139` 汇总卡阴影 `rgba(47,115,80,.22)` | 绿基 | `--shadow-e4` 整串 `0 16px 40px rgba(63,48,36,.10)` |
+| `:105`/`:275` tabbar/月份钮 `rgba(255,255,255,.94/.8)` | 纯白半透 | 基色换 `rgba(255,253,250,.94/.8)`（`--surface`） |
+| `:183`/`:192`/`:197` 空值/占位 `#B9C4BE`/`#8A968F` | 冷绿灰 | `#6a635b`（`--text-disabled`）/ `#6a635a`（`--text-sub`） |
+| `:205` 保存钮禁用底 `#C9D4CE` | 冷绿灰 | `#cdc2b4`（`--line-disabled` 值作中性禁用底） |
+| `:206` `.savebtn.inc` 渐变 `#3B8A66→#2E7D5B` | 收入绿渐变 | 单色 `#436d54`（对齐 D-177 收入色；或 `linear-gradient(135deg,#436d54,#436d54)` 简化为纯色） |
+| `:219` 遮罩 `rgba(16,30,24,.42)` | 绿墨 | `--mask-strong` `rgba(41,37,31,.42)` |
+| `:222` sheet 抓手 `#C9D4CE` | 冷绿灰 | `#cdc2b4`（`--line-disabled`） |
+| `:255`/`:268-271` 空值/下钻字色 `#9AA8A0`/`#2C3B33` 等 | 冷绿灰 | 空值 `#6a635b`；标题/合计 `#29251f`（`--text`）/`#4a443c`（`--text-2`）；行底 `#F0F3F1→#e8dfd1`（`--line-2` 值） |
+| `:326` switch 轨道 `#D3DCD7` | 冷绿灰 | `--track-bg` `#eee7dd` |
+| `:344` toast `rgba(24,44,34,.93)` | 绿墨 | `rgba(41,37,31,.93)`（暖墨基色） |
+| 舞台区 `:47` `#EDE9E2` 等 | 已是暖中性 | 不动 |
+
+**不改**：手机壳/刘海 `#0d1512`（设备壳，todo/weight 同款）、overlay 状态机与评审面板结构、所有文案与 i18n 键、`.amt`/`.drow` 等 class/id（`--led-*` 变量名可保留、只改值，`--led-expense*` 留档不删变量则注释标「未进生产 · 留档（D-177）」）。
+
+（执行侧另报备映射外同族补齐——手机壳投影/sheet 投影/`.iconbtn` 白半透+影/`.seg button.on` 影/月份钮影 6 处绿基→暖棕或 `--surface` 基、环图底环 `#EFF3F0→#ded5c8`、「其他支出」兜底色 3 处 `#9AA8A0→#6B7A88`、识图小票字/行底暖墨化——**本席逐条认可**：均属「阴影全暖棕（V5）+ 暖墨基 + 底环与排行轨道同源（`--line`）+ 兜底色跟生产色板」的同族纪律，无一项越权改结构。）
+
+### 4. 画布与代表页面（补绘后截图目视用）
+
+- 画布 **390×844**（原型手机壳已是 390×844）。
+- 代表页面/状态（3 个 view）：① `mp-ledger-home`（月度汇总卡 + 按日分组列表，验主色渐变、收入色 `#436d54`、支出默认墨色）；② `mp-ledger-stats`（环图 + 分类排行 + 合并说明行，验生产 16 色板与合并桶 `#c3b8a8` 的肉眼可区分）；③ `mp-ledger-voice-review`（核对浮层，验暖纸底、遮罩、分段与表单行）。
+- 同轮随 D-176 补 view-id DOM 锚点（R-21）：沿用上方已登记的 view-id 命名落 `data-view` 或 `id`（已落 **12 处锚点、覆盖 11 个唯一命名** = 全部命名 + `mp-ledger-image-review` fail/normal 两态各 1；round-2 R-27 裁定以 **11 个 view-id** 为准，handoff 表头「12 视图」口径差由分析师改）。
+
+**视觉验证：设计师自评：通过（有保留项）**（截图路径 `/tmp/shots-20261103/ledger/`，版本 2026-11-03-2，目视人：设计师·有格调，经视觉模型逐张目视 3/3 张：hero 梅子渐变 + 深底**纯白反白**数字（D-060）；支出金额默认墨色、无大红大绿；环图扇区与排行色点为生产 16 类色板（餐饮 `#2E7D5B`、购物 `#C1662F`、通信 `#58B0A8`、日用 `#8A8A2E` 等逐一对位）且底环暖灰；来源标记中性胶囊；核对浮层「改」暖描边、「确认」梅子紫底白字；无主题绿 `#3F8265` 残留、无乱码）；**独立复核：round-2 评审已部分目视（可见区通过；右缘裁切 = 横向 R-26，重截后补全）**。
+
+保留项与需核对项（非阻断，交评审官/原型师；行号以 2026-11-03-2 版为准）：
+1. **收入色 `#436d54` 本轮未取得目视证据**——三张截图里收入均为 `¥0.00`（深底反白）或支出态，浅底上的非零收入金额未入画。**终值待评审官 round-3 目视（原型席补拍收入条目截图）后定**（D-177 授权走查轮判定）；本席建议**维持 `#436d54`**（= `--ok`，语义复用不新增令牌），**勿改 `#2E7D5B`**——后者与「餐饮」分类色同值，统计页/列表同屏必现 P8 型撞色。建议已正式登记于 [design-tokens.md](design-tokens.md)「五」（2026-11-03-4）。
+2. `mp-ledger-stats` 的「其他（合并）」说明行与近 6 个月柱状图在截图折叠线下方，未目视到（原型师记录称在画面内）——请评审官滚动目视或补一张下滚截图（合并桶 `#c3b8a8` 与 16 类色板的两两可区分性同此核）；round-2 评审已列「stats 下滚」为补拍项。
+3. 快捷入口「说一句/拍一张」未配置密钥的置灰态未在截图场景中出现，未目视。
+4. 核对浮层各行「改」按钮列右缘贴边观感（与 weight 同类）——round-2 评审判为截图右缘裁切（横向 R-26）所致概率大，重截后复核；若页内，期望 ≥12px。

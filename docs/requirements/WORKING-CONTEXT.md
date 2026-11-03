@@ -1,7 +1,7 @@
 # 工作共识（WORKING-CONTEXT）
 
 - 适用项目：CC Helper（微信小程序工具箱：保质期管家 expiry + kit 百宝箱/ledger 记账/todo 待办/weight 瘦了么）· 项目根 `/Users/LXH/claude/CC Helper`
-- 当前主题：**文档迁移与整理**（对齐三团规范目录，2026-11-01 起；方案 `.zcode/doc-migration/迁移方案.md`，批次 0→A→B→C→D→E→F）
+- 当前主题：**整体梳理评审全流程落地（已收口）**（2026-11-03；cycle `2026-11-03-overall-review` round-1 评审 → 用户全量拍板 D-167~D-181 → 六席位落地 + round-2 复审零 REVISE + 注记回扫 → **round-3 证据补拍批完成（新会话恢复）：24 张截图全 pass、R-26/PJ-RV-06/R-10 收口、收入色终值落定 `#436d54`**）。上一主题「文档迁移与整理」已收口并合入 main（`git log` 42abf8c + 6af0c60）。
 - 建立批次：批 A（2026-11-02）；批 C #53 更新映射；**批 E 末（2026-11-02）更新到迁移后终态**：全部目标路径已落位（本席 `ls/find/test -e` 实测）、台账串行追加至 D-163、未决表并入批 B–E 各席登记项。快照时点见「活动任务检查点」。
 
 ## 项目与恢复指针
@@ -13,8 +13,8 @@
 | ② 开发团包根 | `/Users/LXH/.zcode/skills/fused-mp-dev-team` |
 | ③ 测试团包根 | `/Users/LXH/.zcode/skills/fused-mp-test-team` |
 | context_path | 本文件 `docs/requirements/WORKING-CONTEXT.md` |
-| decision_log_path | `docs/requirements/history/decisions.md`（D-001 起，批 A 建立 148 条，批 E 末追加 D-149~D-163，现 163 条） |
-| conversation_log_path | `docs/requirements/history/conversations/`（本次迁移：`2026-11-01-doc-migration.md`） |
+| decision_log_path | `docs/requirements/history/decisions.md`（D-001 起，批 A 建立 148 条，批 E 末追加 D-149~D-163，迁移后直接写入 D-164~D-166，现 166 条） |
+| conversation_log_path | `docs/requirements/history/conversations/`（迁移：`2026-11-01-doc-migration.md`；整体梳理评审与 A 档：`2026-11-03-overall-review.md`） |
 | 术语表 | `docs/requirements/GLOSSARY.md`（**已落位**·批 C，`wc -l` 801 行） |
 | 回滚依据 | `.zcode/doc-migration/backup-2026-11-01/`（目录备份；**无 git 级回滚**——D-004/Q2 用户未授权 commit） |
 
@@ -67,7 +67,7 @@
 
 ## 当前关键决定索引
 
-> 全量 163 条见 `history/decisions.md`（批 E 末已并入批 B–E 追加项 D-149~D-163）；此处仅保留当前任务最活跃索引。
+> 全量 **181 条**见 `history/decisions.md`（迁移后直接写入 D-164~D-181 + D-110/D-070 注记）；此处仅保留当前任务最活跃索引。
 
 | D-ID | 生效结论简述 | 影响模块/F-ID | 权威正文位置 |
 |---|---|---|---|
@@ -79,44 +79,38 @@
 | D-076 | 扩品终局收口：13 项不做，重开须用户点名 | kit/全项目 | 台账 D-076；kit/prd §2.2（批 B T16 已登记） |
 | D-077 | 记账/待办重开并已落地（「继续把记账和待办做完」） | ledger/todo | 台账 D-077 |
 | D-164 | weight 取整=**四舍五入**（67.55→67.6），用户 2026-11-03 拍板，取代 D-129 截断；代码/单测/变异/原型/断言五处一致 | weight F-02 | 台账 D-164 |
+| D-166 | 执行整体梳理评审 **A 档 8 条文档修正**（EX-RV-01/02/03、PJ-RV-02/03、kit R-23、weight R-21、ledger R-22）；仅改文档、行为零改动；六文档闸门 exit 0 | expiry F-01/02/04、project prd §5.9 + F-01、kit F-01、weight prd + F-03、ledger F-03/04、todo F-01/06 | 台账 D-166；各模块 requirements-changes |
+| D-167~D-181 | **用户 2026-11-03 全量拍板（「全部按照你的建议来」）**：TODO-Q03 设置页区块+备份键、R22-Q01 权限三件套、TODO-Q04 以实现为准、§5.9 第 7 块、B-001 维持、#8 不恢复（§16.2 原子同步）、#21 归 v1.1、共享待办不做、H7 维持现状（B2 搁置）、VIS-01 四原型补绘暖纸（已落）、LEDGER-Q02 生产色板回写、KIT-Q05 埋点不做、VIS-02 随轮、第四组批处理（TERM-01/PRD-DIR01/ADR-F01/PRJ-HIST01/gitignore/MIG-E01/REV-01）、CONFIRM-01+L3 草案启动（KIT-Q04 留用户体验后定） | 六模块全域 | 台账逐条；round-2 复审见各模块 reviews round-2 |
 
 ## 当前未决与依赖
 
+> 2026-11-03 全流程后：原 25 行未决项中 **22 项已关闭**（20 项由 D-167~D-181 关闭 + ROUND3-01/LEDGER-INC 随 round-3 完成关闭——round-3 结论：24 张截图全 pass、零 REVISE，R-26/PJ-RV-06/R-10 收口，收入色终值落定 `#436d54`，详见 conversations C-003「ROUND3-01 执行记录」与 reviews round-3 两份）。下表只列**仍开放**项。
+
 | Q-ID | 问题 | 前置依赖 | 影响/是否阻塞 | 下一步 |
 |---|---|---|---|---|
-| PRD-#8 | 订阅消息 v1.1 是否恢复 | 恢复须显式授权打破零云函数（D-010/D-019） | expiry 提醒；不阻塞 v1.0 | 用户拍板 |
-| PRD-#21 | 详情页「恢复提醒」归 v1.1 | — | expiry F-03；不阻塞 | v1.1 排期 |
-| LEDGER-Q01 | 记账范围三项逐条确认（流水/两类素材/三件套，现按推荐项实现 D-107/D-108） | 用户逐条确认 | ledger；不阻塞现状 | 用户确认 |
-| LEDGER-Q02 | 生产统计色板 vs 设计系统 §6.2 OKLab 目标板分叉（生产含绿族、合并桶 #c3b8a8；§6.2 用生产 camelCase id 却未被采用）；「支出红 #C4453B 未进生产」「收入色 生产 #436d54 ≠ 原型 #2E7D5B」同轮——批 B 设计席登记（conversations :205） | 挂 F05-Q2「评审确认具体色值」（F-05:113） | ledger 统计观感/令牌；不阻塞 | 随 F05-Q2 评审拍板 |
-| TODO-Q02 | 是否共享待办 | — | todo；不阻塞 | 用户拍板 |
-| TODO-Q03 | **todo 导出/清空入口用户不可达**：`pages/todo/export` 已注册（app.json:37）但全仓无导航引用、设置页无规格所述待办区块（D-122 规格落点）——批 B 分析席实测（conversations :347） | 用户/主理人三选一：补设置页区块 / 待办工具内加入口 / 改 F-07 口径 | todo F-07 AC 可达性；不阻塞主流程 | 拍板后实现侧或规格侧二改一 |
-| TODO-Q04 | 工具箱排序规格-实现不一致：F-08「待办排第 2」vs `core.js:59-62` 实测 保质期管家→记账→待办→倒计时（D-121 补证） | 用户/主理人拍板以哪侧为准 | todo F-08、project/prd 工具箱顺序；不阻塞 | 拍板（台账 D-121 ⚠️ 待复核） |
-| B-001 | 「先别提醒→到期自动归档」产品决策（现按现状验收 D-141） | 用户产品决策 | expiry 提醒链路；不阻塞 | 用户拍板 |
-| Q-A23 | B2 模块头部条（navigationStyle:"custom" 自绘 56px）：**规格未落地、现状冲突，待用户拍板**（批 C 平台席实测 6 页 index.json 均无、app.json 全局 #f5f0e8；`project/platform-risks.md:157-160` H7；D-070/D-148） | 用户在「维持现状/按 B2 实施」间拍板 | project 视觉（含各模块头部观感）；不阻塞 | 用户拍板；拍板前「每模块一个头部色」不得当已实现事实引用 |
-| MIG-Q3（已关闭） | 已关闭：用户 2026-11-03 拍板四舍五入（D-164），已落地 | —— | —— | 已关闭 |
-| VIS-01 | **四模块原型未随 r65 暖纸换色**：kit（r51 绿系）/ ledger（r62 绿）/ todo（v1.1 绿）/ weight（r52 冷绿）四原型 `:root` 均旧绿系，实现端已全暖纸字面量——批 B 四位设计席分别实测登记（conversations :160/:205-206/:233/:251）；weight 另含 `--wt-*` 3 令牌去留与 BMI 条换 `--band-*`、todo 另含 `.num` Outfit 外链 | 用户/主理人拍板是否补绘（迁移方案无此安排） | 四模块原型与全站观感分裂、handoff 走查口径；不阻塞生产 | 拍板（四席建议并案处理） |
-| VIS-02 | 两端不一致 ⏳ 子项（D-154/D-156 生效决定的遗留）：①工具名 小程序 `tools/index.wxss:177` 36rpx 无衬线栈 vs 规格 衬线 17px；②原型 `.fab`/`.btn-primary` 仍 plum 阴影（`prototype/index.html:543/:654`）vs V5 仅暖棕 | 各自改实现或改规格 | project 视觉一致性；不阻塞 | 随视觉走查轮处理（design-tokens §5.5/§2.5） |
-| TERM-01 | 权威关系措辞：PRD §8.1「唯一规格来源」是否改（现口径 design-tokens=设计源、PRD §8.1/§8.2=闸门对账锚，D-154 组同轮登记）；另批 E 前端席登记**约 60 处纯称谓引用**（「体验规范 §x」「视觉定稿 §1.6.1」「调研底账 K-04」等）是否统一改称谓/节号——**勿在批 F 前当作漏改** | 主理人拍板（PRD 归分析师、miniprogram 注释归 §5.3） | 文档措辞一致性；不阻塞 | 拍板后一次性处理 |
-| L3-UX01 | ux-spec §6.3 的 8 条 L3 建议仅 L3-28 入清单（#16/L65-1~3），余 7 条未收录——是否补进清单 | 用户决定（清单归用户执行） | L3 清单覆盖面；不阻塞 | 用户拍板（ux-spec.md:1513） |
-| KIT-Q04 | F-04 拼图切图比例：等分 vs 保持原比例（原悬在 F-04 结论状态，批 B 移入 prd §7.2 Q-04，kit/prd.md:245） | 用户评审时定 | kit F-04；不阻塞已交付实现 | 待评审 |
-| KIT-Q05 | kit 埋点 4 事件去留（kit_open/kit_tool_open/kit_export/kit_fail，prd §6.6；全仓 grep 零命中、台账无「不做」记录） | 用户二选一：补实现 / 定为不做 | kit 埋点；不阻塞 | 用户拍板（handoff「非阻塞遗留」已登记） |
-| LP-02 | ledger 识图权限拒绝路径：用户 2026-11-03 选 (a)，实现已按失败原因分类提示（D-165） | 真机实测拒绝路径与 wx.openSetting | ledger F-04 | L3 真机 |
-| PRD-DIR01 | expiry/prd.md:329 注释「目录项合计 16 个」与实测 `KIT_ITEMS` 29 分叉（原文保留，无断言锚） | 主理人拍板改注释或保留时点说明 | expiry prd 注释；不阻塞 | 拍板（conversations :405） |
-| ADR-F01 | ADR-003 头部「影响范围 F-01~F-07」与 README/现状梳理「F-01~F-06」F 数口径差异（ledger 实有 6 份 F 文档） | 主理人核对后统一表述（ADR 正文未改） | ADR-003 措辞；不阻塞 | 拍板（conversations :105） |
-| PRJ-HIST01 | project/history/prototype-changes.md 建立后，需求摘要时点附录是否从 requirements-changes.md 移归（#50 剥离物现落 requirements-changes.md「二、」节） | 主理人定（两个 history 文件所有权分属分析师/req-designer） | project history 组织；不阻塞 | 拍板（conversations :403） |
-| CONFIRM-01 | 各模块按推荐项实现的拍板（主 PRD Q-01~03/瘦了么 Q-01~06/记账三项等，D-144 快照）待用户逐条确认 | 用户逐条确认 | ledger/todo/weight/expiry 文档状态；不阻塞已上线功能 | 用户分批确认 |
-| MIG-GIT-01 | `.zcode/doc-migration/backup-2026-11-01/` 整体未被 .gitignore 排除（内部靠 worktree 副本内嵌 .gitignore 逐文件挡密钥，git-index 等多文件呈 `??`），将来 `git add -A` 会把备份卷入提交 | 主会话/用户拍板是否把 `.zcode/` 加入 .gitignore | 迁移回滚设施；不阻塞迁移 | 拍板后处理（批 A 修正轮登记，D-146 关联） |
-| MIG-E01 | `tools/_chief_snapshot_r15.py:32` 拷贝清单硬编码已迁走的 `docs/decisions/ADR-001-…` 旧路径（未被闸门调用，误运行 ENOENT）——方案 §5.1 盘点遗漏；**批 E 实测未处理**（本席 grep :32 仍在，无失效注释） | 批 F 或主理人在该脚本头部加失效注释/移除该行（不改 tools 180 文件数） | tools；不阻塞 | 转批 F/主理人 |
+| VIS-WALK | 视觉走查轮（C 档）证据缺口清单（round-3 移交，judge 见 reviews round-3 两份）：①btn-primary 四视图截图（add/detail/categories/alerts，钩子需补前置态；**判据按梅紫渐变 `--primary-grad`，勿沿用「绿色主色」旧述**）；②project design-tokens:262 删除线改纯当前句（原文移变更史留档）；③F-05-AC-15 合并扇区 vs 兜底色点可区分（round-3 种子下无法目视）；④weight voice-review 遮罩下补 review 步台面分支（`viewVoice()` 无 review 分支落空台面，与 todo/ledger 横向不一致，真实状态非伪影）；⑤建议级：stats-income 环心行宽、todo 导出文案字面、mp-todo-export 补 1 张 | 用户启动视觉走查轮 | 原型视觉证据完整性；不阻塞规格就绪 | 用户决定何时开轮 |
+| CONFIRM-01 | 各模块按推荐项实现待用户逐条确认。**第一批 weight 9 条清单已出**（`weight/handoff.md`「CONFIRM-01 第一批」节，D-181），全认可则 weight PRD 转 v1.0 基线；后续批次 ledger（含原 LEDGER-Q01 三项）→ todo → kit（Q-01/Q-02） | 用户逐条答「认可 / 要改」 | 四模块 PRD 定稿；不阻塞已上线功能 | 用户答 weight 批 → 分析师出下一批 |
+| L3-UX01 | ux-spec §6.3 七条 L3 补录**草案已出**（`project/research.md` §四，D-181），待用户勾选 | 用户勾选（L3 清单归用户执行，agent 不代填） | L3 清单覆盖面；不阻塞 | 勾选后主理人转誊 |
+| KIT-Q04 | F-04 拼图切图比例：等分 vs 保持原比例（kit/prd §7.2 Q-04，D-181 注） | 用户实际用一次拼图后按体感定 | kit F-04；不阻塞 | 用户体验后答 |
+| IMPL-② | **需求就绪 · 待②实现**（权威登记：`todo/handoff.md`、`weight/handoff.md` 同名节）：D-167 设置页「待办」区块 + `exportPayload` 补 `todo` 键；D-168 todo/weight 权限弹窗补「去设置」；另 `app.wxss:99` 衬线选择器组（D-179①）、miniprogram 注释内旧称谓（D-180 界外）、`kit/prototypes/core.js:15/:243` 旧称谓 | 用户派 fused-mp-dev-team | 用户可见行为；不阻塞需求侧 | 用户决定何时开 ② 周期 |
+| TERM-01-R | 残留 1 处：`expiry/prd.md:2894` §14.2 方案 B 行「见 §16.2 #8」旧措辞被变异锚 M306 整行锁定——**主理人裁定接受残留**（指针仍解析到已决项） | 不处理 | 无 | 关闭（接受） |
+| VIS-R24 | 数字字体栈跨模块未统一：weight `.num` 等宽栈 vs todo 无衬线+`tabular-nums`（设计师映射显式保留，weight design-tokens :33） | 下一视觉走查轮裁定（可并入 VIS-WALK ⑤） | 跨模块观感细节；不阻塞 | 下一视觉轮 |
+| DD-⑥ | 视觉方向采用依据 D-022/D-050/D-051 均「授权决定（待关联）」——用户原始答复未关联（project design-direction 未决 ⑥，round-1/2 评审均标） | 用户确认或提供原始选择证据 | 视觉方向选择证据；不阻塞 | 可随 CONFIRM-01 一并确认 |
+| LP-02 | ledger 识图权限拒绝路径已按 D-165 实现，待 L3 真机 | 真机 | ledger F-04 | L3 真机（用户执行） |
+| V1.1-BOX | 归档 v1.1 项（不阻塞、不需拍板）：PRD-#21 详情页恢复提醒（D-173）、B-001 提醒-归档语义重看（D-171）、ledger F-03 语音侧规格「去设置」vs 实现差异（LP-01 真机核对后回写） | v1.1 排期 | — | v1.1 |
 
 ## 产物与恢复指针
 
 - 主 PRD/目标子文档：`docs/requirements/expiry/prd.md`（**已落位**·批 C，3473 行；原 `docs/PRD.md` 已离位）；各模块 prd 见接入映射表
 - 原型/当前交接：expiry=仓库根 `prototype/index.html`；四模块=各自 `prototypes/prototype.html`；交接文档=六模块 handoff.md（四工具模块批 B、expiry/project 批 C #53）+ 项目级 `docs/requirements/handoff.md`（**已落位**·批 D #54，原 `docs/现状梳理.md` 已 git mv 并清更正链）
 - 视觉方向与采用依据：`docs/requirements/project/prototypes/{design-direction,design-tokens}.md`（**已落位**·批 C；采用依据 D-022/D-050/D-051 均「授权决定（待关联）」）；ux-spec 同目录已落位（minicheck 解析路径已由批 E 同步，D-149/D-151）；外部参考样例指针 `project/research.md`（批 C #53）
-- 沟通与决定台账：`history/decisions.md`（D-001~D-163；**批 E 末已按方案 §6 例外③把批 B–E 待追加项串行追加完毕**，此后新决定直接入台账）＋ `history/conversations/2026-11-01-doc-migration.md`（C-001 起逐批追加，现含批 A–E 全部席位小节）
-- 已保存到：C-001；D-001~D-163（批 A 145 → +D-146~148 修正轮 → +D-149~D-163 批 E 末追加；另 D-009/D-070/D-121 状态或正文批 E 修订）；本文件（批 A 建立、批 C #53 与批 E 末两次更新）
+- 沟通与决定台账：`history/decisions.md`（D-001~D-181 + D-110/D-070 注记；D-164 起直接写入）＋ `history/conversations/2026-11-01-doc-migration.md`（迁移 C-001 起）＋ `history/conversations/2026-11-03-overall-review.md`（本轮 C-001~C-003；**C-003 含 round-3 原型师任务书全文，恢复用**）
+- 已保存到：迁移 C-001、本轮 C-001~C-003（含 round-3 恢复执行记录）；D-001~D-181；六模块 reviews round-1 + round-2（12 份）+ **round-3 两份**（project 主原型 + ledger 兼四模块横向，2026-11-03 新会话）；本文件（批 A 建立 → 批 C/E → 2026-11-03 A 档 → 2026-11-03 全流程大扫 → round-3 收口大扫）
 - 未完成同步或验证：① **迁移目标路径已全部落位**（批 E 后 `docs/` 顶层仅剩 development/reference/requirements/testing 四目录，本席 `ls` 实测；`.e2e` 已迁空删除）；② tools/ 闸门脚本路径同步**批 E 已完成**（13+1 脚本，含 T11 六处 needMini/MINI_READS、DoD 91 四处原子同步、docnums 8 条树锚重写）；③ 快闸批 E 串行实测**全部 exit 0**：selfcheck 272/272 → dod_coverage 0 阻塞（DoD 122 条）→ minicheck 184 项全绿 → mutation-precheck 661/661 锚点、0 死变异 → npm test 572/572 → verify-optimize 20 项 → t11-check 69/69（conversations :549，各席实跑）；**mutation-check 仍未跑**（任务书留批 F 统一）；④ 台账 path:line 为 2026-11-01 盘点时点锚，行号随迁移漂移以内容锚为准；⑤ D-147 悬空清单已收口：批 E T31 全仓断链扫描修复 72 处、活文档断链 0；ADR-003 前瞻链接自愈（本席 `test -e` 实测 resolves OK）；⑥ D-009 计数已更正 20+2（见台账行）
-- 下一步：批 F 终验（统一跑 mutation-check + 遗留核对：MIG-E01 脚本失效注释、TERM-01/PRD-DIR01/ADR-F01 等措辞拍板项）；用户拍板未决表开放项（Q3/H7/VIS-01/CONFIRM-01 为大宗）
+- 下一步：①用户答 **CONFIRM-01 weight 9 条**与 **L3-UX01 七条勾选**、KIT-Q04 体验后答；②用户决定何时开 ② 周期承接 IMPL-② 清单、何时开视觉走查轮（VIS-WALK 清单）；③全部改动**未 git commit**（用户未授权；**83 文件 = 67 改 + 16 新建**，2026-11-03 round-3 收口实测）。
+- 本会话实测（2026-11-03 整体梳理评审与 A 档，主理人）：评审六文件 `wc -l` 67–92 行均存在；A 档后 `git diff --stat` 27 文件 +135/−51、U+FFFD 零命中、受保护文件零被动；文档闸门串行 exit 0：selfcheck ✅、dod_coverage 无阻塞、docnums、minicheck 守卫全过、mutation-precheck 661/661 无死变异、verify-optimize 20 项；**未跑** mutation-check 完整变异（文档修正不改锚点，不触发）、npm 单测（无代码改动）、t11-check（迁移期探针，tools 未动）；**未渲染/目视任何页面**（评审视觉维度全 NOT-VERIFIED）。
+- 本会话实测（2026-11-03 全流程，主理人）：派发七席位 10 次（平台席 1、分析师 3、设计师 1+2 续、原型师 1、评审官 2+2；其中首轮分析师/设计师撞 5h 配额 07:16 中断但已写盘、07:21 重置后新代理回读核验补齐；round-3 原型师两次派发均「exceed quota limit」09:4x）；主理人亲做 §16.2 原子同步（prd :3444 已决行式 / 根 handoff §6.4 21 条、§6.5 1 条 / selfcheck DoD 97 断言 :5966-5985 / `sync_docnums` 回填 9283→9292）、.gitignore、MIG-E01 注释、D-070 注记；六闸终态 **exit 0**（selfcheck 全过、dod_coverage ✓272/✗0——首跑 ✗2 为瞬时抖动重跑即过、docnums、minicheck 全过、mutation-precheck 661/661、verify-optimize 20）；行数守卫 index.html 3455 / prd 3473 / 根 handoff 455 / GLOSSARY 801 全部不变；81 文件 U+FFFD 零命中（本轮主理人与分析师各自写入时共出现 ~9 处乱码，均当场修复——见记忆 zcode-write-mojibake）；截图 21 张 `/tmp/shots-20261103/`（主原型 1440×1000、模块 780×1688 @2x）由原型师产出、设计师自评 20 张、评审官①目视 5 张、评审官②目视 12 张；**主理人未独立目视**。
+- 本会话实测（2026-11-03 round-3 恢复轮，主理人，新会话）：恢复核验无部分产出后派全新原型师（首派 500 死于开工前、重派完成）+ 全新评审官①②并行；主理人抽验九项与原型师回传吻合（行数守卫/两动作/版本注/R-25 注记/blur 原位/core.js 零改动/U+FFFD/24 张图/钩子分支）；收入色定稿前 grep tools/ 确认 `#436d54` 断言均属生产侧无冲突；**六闸串行复跑全部 exit 0**（selfcheck 全过 → dod_coverage 无阻塞 → docnums → minicheck 全过 → mutation-precheck 661/661 无死变异 → verify-optimize 20 项，本轮无抖动）；U+FFFD 全部写入文件（7 文件 + 原型师 10 文件）零命中；行数守卫 index.html 3455 / ledger prototype 1550 / expiry prd 3473 / GLOSSARY 801 不变；git 终态 67 M + 16 新建 = 83 文件（`git ls-files --others` 实数，目录折叠致 status 短格式 77 行）；**未 commit**。主理人仍未独立目视截图（视觉判定归两位评审官，均回传逐图 JSON 证据）。
 - 本会话实测（runtime_capabilities）：批 A 快照与修正轮、批 C #53 轮记录见 conversations 本席前两小节。**批 E 末轮（2026-11-02，本席）**：`ls docs/`=development/reference/requirements/testing（现状梳理.md/L3/验证记录/snapshots 均已离位）；`.e2e` 不存在；`find docs/testing -maxdepth 2` 见 cycles/L3清单/test-plan/test-cases/coverage/history 齐全、`docs/development/{kit/tests/{r48,r49,r50-r51},weight/tests/r52,project/history/snapshots}` 齐全；`expiry/history/snapshots/` 17 项目录；README:129 已是「14 条」（批 E #65 已改）；todo 5 处根表链接已收口（F-07:8/F-08:6/GLOSSARY-待办:4/research.md:295-296 实测解析 OK）；ADR-003 `../../../GLOSSARY.md` 自愈 resolves OK；`tools/_chief_snapshot_r15.py:32` 旧路径仍在、无失效注释（MIG-E01 未处理）。**未测试**：本席未跑任何闸门（批 E 各席已实跑如上；mutation-check 归批 F）；未渲染/目视任何页面
 
 ## 活动任务检查点
@@ -132,6 +126,11 @@
 | 批E / 架构师+前端+QA（§5.1–§5.4、#56–#66、T11/T31/T35） | tools/ 13+1 脚本路径同步、#56–#61 迁移、DoD 91 原子同步、T11 白名单（D-149）、T31 断链修复 72 处、miniprogram/prototype 注释 25 文件、.e2e→docs/testing（#62）、README #65；快闸串行 7 项 exit 0 | 2026-11-02 | 批 F 前完成 mutation-check | conversations 批 E 三小节（:497/:512/:532） | **已完成**（selfcheck 272/272、dod 0 阻塞、minicheck 184、precheck 661/661、npm test 572/572、verify-optimize 20、t11-check 69/69，各席实跑；**mutation-check 未跑留批 F**） | 本表 runtime_capabilities 已引用 | 无 git commit；探针/快照原样归档 |
 | 批E-台账 / 主理人助理·恢复入口与决定台账（fused-mp-req-analyst） | 台账串行追加 D-149~D-163（合并批 B–E 待追加+成员回传，去重；D-009/D-070/D-121 修订）＋ 本文件更新到迁移后终态 | 2026-11-02 批 E 末 | 批 F 开始前 | conversations 本席「批 E 台账追加」小节 | **完成**（163 条编号连续实测） | 待主会话消费 | 未决事项登记类不入台账编号（甄别清单在小节内） |
 | 批E-复核修正 / 同上 | 独立复核抓出方案 #67/T36 遗漏：`docs/development/project/history/2026-11-01-工程教训摘录.md` 宣称已建实未建 → 本席按方案补建（逐字摘录+来源行号）并纠正本文件 :40 宣称 | 2026-11-03 | — | conversations 本席「批 E 复核修正轮」小节 | **完成**（引文 62 行 `grep -F` 逐行命中来源；复核方同时实测 tools/ 路径同步通过：docnums 84 条命中恰 1、selfcheck 旧路径零残留） | 待主会话消费 | 新建 1 文件；未动 tools/ 与冻结区 |
-| 批F / 待派 | 终验：统一跑 mutation-check（全批禁跑后首次）；MIG-E01 等遗留核对 | 依赖批 E 收口 | — | — | **未开始** | — | mutation-check 由脚本统一跑（任务书约定） |
+| 批F / 主会话（迁移工作流） | 终验：mutation-check 完整变异 | 2026-11-03 | — | 迁移工作流记录 | **已完成**（661/661 抓到、EXIT 0；fast-forward 合入 main 并推送，`git log` 42abf8c/6af0c60；MIG-E01 未随批 F 处理，仍在未决表） | 已消费 | 迁移工作流收尾 |
+| 整体梳理评审 / 评审官①②（fused-mp-req-reviewer ×2 并行） | cycle `2026-11-03-overall-review` round-1：expiry+project / kit+ledger+todo+weight 整体梳理、已知未决项核实、横向一致性 | 2026-11-03 | — | `history/conversations/2026-11-03-overall-review.md` C-001 | **已完成**（六模块 reviews 文件落盘，主理人实测） | 已汇总为 A/B/C 三档向用户汇报 | 只新建评审文件；未渲染 |
+| A 档修正 / 分析师（fused-mp-req-analyst）+ 主理人验证 | D-166：8 条文档修正 + 6 模块 requirements-changes/handoff 同步 | 2026-11-03 | — | 同上 C-002 | **已完成**（27 文件；六文档闸门 exit 0，主理人实跑；diff 逐条复核） | 已消费；R22-Q01/PJ-RV-01/REV-01 入未决表 | 未 commit；分析师执行期 3 处乱码 1 处误删已即时修复并经 U+FFFD 扫描确认 |
+| 全流程落地 / 平台席·分析师 A·设计师·原型师·分析师 B（D-167~D-181） | H7 收口；产品决定落地 6 模块规格 + handoff「待②实现」节；令牌映射与生产色板回写、§5.5/§6.2；四原型 + 主原型补绘 2026-11-03-2 + 49 锚点 + 21 截图；TERM-01 33 行 + CONFIRM-01 weight 清单 + L3 草案；主理人 §16.2 原子同步 | 2026-11-03 07:16–09:00 CST | — | conversations C-003 | **已完成**（六闸全绿） | 已消费 | 首轮分析师/设计师撞配额中断但已写盘，新代理回读核验；未 commit |
+| round-2 复审 + 注记回扫 / 评审官①②·设计师自评·分析师回扫·设计师回扫 | 六模块 reviews round-2（零 REVISE，建议级 ~20 条）；设计师自评 20 张；分析师回扫 EX-RV-04~07/PJ-RV-04/R-27/R-25/R-10 登记；设计师回扫 PJ-RV-05/R-28/R-11/R-25/收入色建议 | 2026-11-03 08:30–09:40 CST | — | 各模块 reviews round-2；prototype-changes/requirements-changes 回扫条目 | **已完成** | 已消费 | TERM-01-R :2894 接受残留 |
+| **ROUND3-01** / 原型师（全新代理）+ 评审官①②（全新代理）| R-26 重截 12 张、ledger 收入/stats 下滚补拍、overview focus 复拍、todo R-10/weight R-23/kit 注释小修 → round-3 限定复核 → 收入色终值 | 2026-11-03 上午两次派发 `exceed quota limit`；**新会话当日恢复**（首派遇 500 死于开工前、重派完成） | — | conversations C-003「ROUND3-01 执行记录」 | **已完成**（24 张全 pass、零 REVISE；R-26/PJ-RV-06/R-10 收口；收入色落定 `#436d54`〔2026-11-03-5〕；judge = reviews round-3 两份） | 已消费 | 未 commit；移交项归 VIS-WALK |
 
 > 批次状态以各执行席位回写为准；本表是索引不是证据。恢复顺序：本文件 → decisions.md（按 D-ID）→ conversations 最新小节 → 目标模块 prd/handoff。
