@@ -12,6 +12,23 @@
 
 ---
 
+## 2026-11-03 · voice-review 遮罩底景空台面 —— **round-3 判定缺陷的修复**（非视觉润色）· 原型师 · 版本 2026-11-03-6
+
+- **依据**：round-3 评审（[`../../ledger/history/reviews/2026-11-03-overall-review-round-3.md`](../../ledger/history/reviews/2026-11-03-overall-review-round-3.md) §四「weight voice-review 底景灰判定」，**跨模块横向登记**）——「**页面真实渲染状态，不是截图伪影** —— 低危表现不一致，建议级登记，不构成 REVISE」；收口建议原文：「给 `viewVoice()` 补 review 步分支，遮罩下保留语音台面最后一态，与 todo/ledger 拉齐；交原型席后续批次」→ 本轮（cycle `2026-11-03-overall-review` 视觉走查轮补拍批）C 项执行。
+- ⚠️ **性质（必须写清）**：本项是 **round-3 判定缺陷的修复**，**不是**视觉润色。
+  - **缺陷本体**：核对浮层是**盖在语音页之上**的（`.mask` 铺满视口，背景 `rgba(41,37,31,.42)`）→ 遮罩底下**必须有内容**；而 `viewVoice()` 原本**只有 example / recording / extracting 三个分支**，review 步落到末尾的 `return ""` → **遮罩下是一块空台面**。
+  - **为什么是缺陷而不是「建议级外观问题」**：① 正常点击流（示例 → 录音 → 说完了 → 识别 700ms → 核对）到达的**也是同一状态**（round-3 实测：「normal 对照」不能证明伪影）；② 遮罩底景**空着**会让用户以为页面没加载出内容；③ 与 todo 同场景「遮罩下保留被压暗的语音页内容」**横向不一致**（round-3 §四原文点名）。
+- **改动（**最小改动：只加分支，不改既有三分支行为**）**：
+  - `prototypes/prototype.html:954-978` —— `viewVoice()` 新增**第 4 个分支** `if (S.voice.step === "review")` → 返回语音台面「识别完成」的**最后一态**：标题（「识别完成」）+ 麦克风**静默态**（不加 `.rec` → 不再 pulse 跳动）+ 识别结果摘要（`.heard` 听到原话 + `.conv` 识别为 X kg）。
+  - **既有 example / recording / extracting 三个分支一字未改**；末尾的 `return ""` 保留（`idle` 步仍返回空串，与原行为一致）。
+  - ⚠️ **正常交互路径与走查钩子走同一段代码**：判据都是 `S.voice.step === "review"` —— 正常点击流与钩子（`?shot=voice-review`）到达**同一状态**，不存在「只有截图才这样」的双轨。
+  - 语音状态机、单位换算 / MA7 / Δ / BMI 算法、断言（`../tools/unit-assert.js` 53 条）零改动；`data-view` 锚点 **17 处 → 18 处**（**新增 1 处** `mp-weight-voice`，不减）。
+  - `prototypes/prototype.html:9` —— 文件头版本注 `原型版本：v0.1（当前 2026-11-03-3）` → **`原型版本：v0.1（当前 2026-11-03-6）`**（**原位单行改写，行数不变**；R-23「文件头版本注陈旧」项随本轮原型变更同步，避免下一轮又被记成缺陷）。
+- **自测**：`#3F8265` **0** / `wt-` **0**（含注释）/ `Outfit` **0** / `rgba(77,48,69` **0**；本轮 diff 新增行禁词命中 **0**；U+FFFD **0**；行数 1527 → **1551**（+24 行）。
+- **截图**（headless Chrome `--headless --disable-gpu --no-sandbox --hide-scrollbars --force-device-scale-factor=2 --window-size=1024,1000 --virtual-time-budget=2500`；目录 `/tmp/shots-2026-11-03-vw/weight/`，版本 2026-11-03-6）：
+  - `mp-weight-voice-review.png`（396439 bytes）—— 核对 sheet 之上、遮罩之下**保留被压暗的语音台面**：标题「识别完成」+ 静默麦克风 + 「已经听完了 —— 在下面核对一下要记什么」+ 「听到 今天早上称了 67.5 公斤」+ 「识别为 67.5 公斤（kg）」；**底景不再是空灰面**。
+- **视觉：待评审官目视**（本席只交改动与证据，**不作视觉通过判定**）。
+
 ## 2026-11-03 · R-26 取景重拍 + 文件头版本注补记（R-23）· 原型师 · 版本 2026-11-03-3
 
 - **依据**：round-2 评审（[`reviews/2026-11-03-overall-review-round-2.md`](reviews/2026-11-03-overall-review-round-2.md)）**R-26**（三张截图右缘裁切 → 横向重截归原型席）+ **R-23**（原型文件头版本注陈旧 → 归原型席）；round-3 证据补拍指令（cycle `2026-11-03-overall-review` · ROUND3-01）。

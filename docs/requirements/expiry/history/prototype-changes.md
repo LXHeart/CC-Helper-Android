@@ -5,6 +5,29 @@
 >
 > **来历**（2026-11-02 文档迁移时补记）：本文件原为仓库根 `prototype/CHANGELOG.md`，按三团规范迁入 `docs/requirements/expiry/history/prototype-changes.md`；原型本体 `prototype/index.html` + `core.js` + `dist/` **仍在仓库根**（闸门深度绑定，不迁）。文内相对链接已按迁移后目录重算（PRD → `../prd.md`、GLOSSARY → `../../GLOSSARY.md`、ADR → `../../history/decisions/`），条目正文一字未动。**本记录止于 v1.5 / r24（2026-10-23）**，其后的原型修改未逐轮记录——缺口范围与可核实的事实见文末「r27–r66 断档说明」。
 
+## 2026-11-03 · btn-primary 四视图目视补拍（PJ-RV 遗留 NOT-VERIFIED 收口）· 原型师 · 版本 2026-11-03-6
+
+- **依据**：round-3 评审（[`../../project/history/reviews/2026-11-03-overall-review-round-3.md`](../../project/history/reviews/2026-11-03-overall-review-round-3.md) §二）判 **「btn-primary 页目视」inconclusive / NOT-VERIFIED** —— `.btn-primary` 在主原型里**只有 4 处使用**（`:2420` 添加/编辑表单「保存物品」、`:2473` 物品详情「编辑物品」、`:2566` 分类管理「+ 新建分类」、`:2625` 提醒中心「全部停止提醒」），而该批 4 张走查图（tools / overview / home / home-empty）**一张都没覆盖到**；round-3 明确「缺口收口需补 4 视图截图（add / detail / categories / alerts），主理人裁定归视觉走查轮〔C 档〕」→ 本轮（cycle `2026-11-03-overall-review` 视觉走查轮补拍批）执行。
+- **判据（按 round-3 更正后的规格，不按旧口径）**：主按钮底 = `--primary-grad`（**梅子紫渐变** `#4d3045→#3d2537`）、白字 17px/700、高 56px、圆角 999（`--r-pill`）、**无描边**、阴影 `--shadow-fab`；`design-tokens.md:1409` 明确主按钮**禁止**用身份色（`--accent-1 #3F8265` / `--ok` 绿色系均不允许）→ **不是**「生产绿色主色」。
+- **改动（全部在既有走查钩子内，**仅 `?shot=` 生效**，正常访问路径零影响）**：
+  - `prototype/index.html:3404-3502` 走查钩子新增 **4 个 shot 分支** + 取景滚动逻辑（前置态**只写内存**：`UI.form` / `UI.detailId` / `DB.items` / `DB.categories` / `DB.threshold` / `DB.notify` → **不调 `save()`**、不落盘）：
+    - `add` —— 「保存物品」按钮是 `${f.cat?"":"disabled"}` → **没选分类时按钮是 disabled 态**（半透明），拍不出按钮本体 → 预置「已选分类 + 已填名称 + 生产日期/保质期」的表单态（`UI.form = blankForm()` 后置 `UI.form.cat="c_food"`）。
+    - `detail` —— 「编辑物品」在详情页，必须**选中物品**（否则 `renderDetail(undefined)` 弹回首页）→ 造一条「按生产日期录入」的**字段完整**记录（生产日期 / 保质期 / 到期日 / 剩余 都有值）并置 `UI.detailId`。
+    - `categories` —— 默认 3 类之外补一条自定义分类「乳制品」（并把一件物品放进去）→ 页面是**有内容的真实态**；「+ 新建分类」按钮在该页**无需滚动**即完整入画。
+    - `alerts` —— 「全部停止提醒」按钮**只在有待提醒项时才渲染**（`list.length > 0`）→ 空列表拍不到；把阈值钉成 7、开关钉成 true（只写内存，让出现与否在任何机器上都可复现），并只留 **3 件**到期物品（2 即将到期 + 1 已过期）→ 两个分组与按钮**同屏**，且整页**不滚动**即完整入画（提醒条目卡片高 ~147px，留满 5 件会把按钮顶出视口、标题栏下沿压住半行文字）。
+  - 取景：渲染后按 `SHOT_SCROLL` 目标把该块顶到标题栏**实色下沿**（标题栏是 `linear-gradient(180deg,var(--bg) 72%,transparent)` 的半透明渐变，滚上去的内容会从渐变尾部「透出来」→ 画面从**卡片边界**起，不留半行被压住的标题）；无目标时退化为「把 `.btn-primary` **最小幅度**滚进可视区（已可见则不滚）」。
+  - **业务逻辑、样式、文案、状态机零改动**；`prototype/core.js` **零改动**；`tools/` **零改动**；`data-view` 锚点 **0 处 → 0 处**（主原型用 `data-act`，不减）。
+- **自测**：`wc -l prototype/index.html` 改前 **3455** → 改后 **3550**（+95 行）。
+  ⚠️ **行数同步归主理人**：根 `docs/requirements/handoff.md` §3.1 目录树（`├── index.html  3455 行`）与 §3.3 实测基线（`| 原型 index.html 行数 | 3455 |`）仍写 3455 → `node tools/selfcheck.js` 的 **DoD 91**（交接文档实测基线）与 **DoD 103**（文档里的实测规模数字）两项会因**行数漂移**判红 —— 这是本轮**预期**的红，主理人同步两处数字后即消（**本席不改根 handoff**）。
+  `node tools/selfcheck.js` 其余断言**全绿**（失败项仅 3 条 = DoD 91 + DoD 103 + DoD 103 的对账连带项，同一根因）；`#3F8265` **2**（`:48` 身份色 `--accent-1` **冻结值** + `:252` 一条历史说明注释，**均不可改**）/ `wt-` **0** / `Outfit` **4**（`project/prototypes/design-tokens.md` **明文规定** `.num` 用 Outfit，主原型按项目规格保留）/ `rgba(77,48,69` **0**；本轮 diff 新增 **163 行**（三个原型合计）中禁词命中 **0**；U+FFFD **0**。
+- **截图**（headless Chrome `--headless --disable-gpu --no-sandbox --hide-scrollbars --force-device-scale-factor=2 --window-size=1440,1000 --virtual-time-budget=2500`，与 `tools/shot_prototype.js` **同参数**；目录 `/tmp/shots-2026-11-03-vw/main/`，版本 2026-11-03-6）：
+  - `mp-main-btn-add.png`（441871 bytes）—— 「保存物品」**enabled 态**（梅紫渐变 + 白字 + 全圆角 + 暖棕阴影）完整入画；表单态为已选分类「食品」+ 已填名称 / 生产日期 / 保质期。
+  - `mp-main-btn-detail.png`（413288 bytes）—— 「编辑物品」按钮完整入画；详情字段（生产日期 2026-11-01 / 保质期 7 天 / 到期日 2026-11-08 / 剩余 5 天）全有值。
+  - `mp-main-btn-categories.png`（415984 bytes）—— 「+ 新建分类」按钮完整入画；默认 3 类 + 自定义分类「乳制品（1 件物品）」。
+  - `mp-main-btn-alerts.png`（436786 bytes）—— 「全部停止提醒」按钮完整入画；即将到期（2）+ 已过期（1）两个分组同屏。
+  - `mp-main-control-no-shot.png`（422002 bytes）—— **无 `?shot=` 的正常访问对照**：冷启动进工具箱页、**无种子数据**（钩子未污染正常路径的证据）。
+- **视觉：待评审官目视**（本席只交改动与证据，**不作视觉通过判定**）。
+
 ## 2026-11-03 · 主原型 02-overview 消焦点蓝框（PJ-RV-06）· 原型师 · 版本 2026-11-03-3
 
 - **依据**：round-2 评审 **PJ-RV-06**（主原型 `02-overview` 截图上「今日总览」标题带浏览器默认焦点环蓝框，干扰目视核对）；round-3 证据补拍指令（cycle `2026-11-03-overall-review` · ROUND3-01）。

@@ -1492,6 +1492,7 @@ fitPhone();
  *    状态与种子数据本来就是示例数据（S.entries = seed()），不落盘、不改全局行为。
  * 支持：home / stats / add / settings / voice-review / cat-picker / toolbox
  *       （2026-11-03-3 新增）home-income / stats-income / stats-scroll
+ *       （2026-11-03-6 新增）stats-merge —— 让「其他（合并）」桶**肉眼可辨**（F-05-AC-15 证据）
  * ========================================================================== */
 (function(){
   if (typeof location === "undefined") return;
@@ -1528,11 +1529,53 @@ fitPhone();
     const span = bBot - nTop;
     VP.scrollTop = Math.max(0, nTop - Math.max(0, (vpH - span) / 2));
   };
+  /* —— stats-merge 用的「本月固定 8 类支出」种子（仅走查用，不落盘、不改正常路径）——
+     ⚠️ **为什么必须换掉本月的种子**：round-3 判定 F-05-AC-15 无法目视 ——
+        ① 默认种子**本月只有 5 个支出分类** → 根本没有合并桶（top5 之外无类可合）；
+        ② 上月虽有合并桶，但只有 1 类 ¥36（0.8%）→ 环形图上是一根**细线**，
+           目视无法与兜底分类「其他支出」的色点（#6B7A88）做**同屏比对**。
+     → 本支把**本月**换成一份**固定**的 8 类支出（其余月份保持原样，近 6 月趋势图仍有历史）：
+          第 6 名之后 = 医疗 / 娱乐 / 学习 = ¥150.00 = 本月支出的 **12.0%**（≥ 8% → 扇区肉眼可辨）；
+          兜底分类「其他支出」排在**第 5 名** → 排行榜里同时有它的 #6B7A88 色点 → **同屏可比**。
+     ⚠️ **只改内存里的 S.entries**：合并规则（top5 + 其余合并）、合并色 #c3b8a8、说明行文案、
+        排行榜「列出全部有数据的分类」等**生产语义一律不动**（原型里怎么算的，这里就怎么显示）。 */
+  const injectMergeableMonth = () => {
+    const day = new Date().getDate();
+    const d = i => THIS_MONTH + "-" + pad(Math.max(1, Math.min(day, i)));   /* 本月内、不晚于今天 */
+    const mk = (i, type, fen, cat, note) => ({
+      id:"shot_merge_" + i, date:d(i), type:type, amountFen:fen, categoryId:cat,
+      note:note, source:"manual", edited:false, rawText:"",
+      createdAt:Date.now() + (20 - i) * 1000
+    });
+    const crafted = [
+      mk(1, "expense", 45000, "c_home",      "房租水电"),
+      mk(2, "expense", 26000, "c_food",      "餐饮合计"),
+      mk(3, "expense", 18000, "c_shopping",  "日用采购"),
+      mk(4, "expense", 12000, "c_daily",     "洗护用品"),
+      mk(5, "expense",  9000, "c_other_exp", "杂项"),
+      mk(6, "expense",  6000, "c_medical",   "药品"),
+      mk(7, "expense",  5000, "c_fun",       "观影"),
+      mk(8, "expense",  4000, "c_study",     "课程"),
+      mk(9, "income", 150000, "c_salary",    "工资")
+    ];
+    S.entries = S.entries.filter(e => e.date.slice(0,7) !== THIS_MONTH).concat(crafted);
+  };
+  /* —— 统计页取景：把「环图 + 合并说明行 + 排行榜」一起带进视口 ——
+     合并扇区、说明行、排行榜色点必须**同屏**才能做 AC-15 的颜色比对 → 卡片顶对齐标题栏下沿。 */
+  const scrollStatsToMergeAndRank = () => {
+    const card = VP.querySelector(".card");
+    if (!card) return;
+    const vpRect = VP.getBoundingClientRect();
+    const cTop = card.getBoundingClientRect().top - vpRect.top + VP.scrollTop;   /* 内容坐标 */
+    const ab = VP.querySelector(".appbar");
+    VP.scrollTop = Math.max(0, cTop - (ab ? ab.offsetHeight : 50));
+  };
   if (want === "home"){ S.page = "home"; }
   else if (want === "home-income"){ injectIncome(); S.page = "home"; }
   else if (want === "stats"){ S.page = "stats"; }
   else if (want === "stats-income"){ injectIncome(); S.page = "stats"; S.statsType = "income"; }
   else if (want === "stats-scroll"){ S.statsMonth = addMonths(THIS_MONTH, -1); S.page = "stats"; }
+  else if (want === "stats-merge"){ injectMergeableMonth(); S.page = "stats"; }
   else if (want === "add"){ S.form = blankForm(); S.editingId = null; S.page = "add"; }
   else if (want === "settings"){ S.page = "settings"; }
   else if (want === "voice-review"){ S.page = "home"; }
@@ -1544,6 +1587,7 @@ fitPhone();
   if (want === "voice-review"){ finishVoice(); overlayVoiceReview(); }
   else if (want === "cat-picker"){ overlayCatPicker("form"); }
   else if (want === "stats-scroll"){ scrollStatsToMergeAndBars(); }
+  else if (want === "stats-merge"){ scrollStatsToMergeAndRank(); }
 })();
 </script>
 </body>

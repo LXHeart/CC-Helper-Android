@@ -2,6 +2,15 @@
 
 prototype.html 只保留当前最新版本；变更记录在此，最新在上。
 
+## 2026-11-03 · mp-todo-export 补拍（设置页「待办」两动作的视觉留证）· 原型师 · 版本 2026-11-03-6
+
+- **依据**：round-3 评审（[`../../ledger/history/reviews/2026-11-03-overall-review-round-3.md`](../../ledger/history/reviews/2026-11-03-overall-review-round-3.md) §五 R-10）—— 设置页「待办」区块已按 D-167 / F-07:27 改为**两动作**，源码层核验通过，但「**本轮无 mp-todo-export 新截图**，该区块为源码层核验 + 旧批 PASS 传承（下批可补 1 张纯视觉留证，非阻塞）」→ 本轮（cycle `2026-11-03-overall-review` 视觉走查轮补拍批）D 项补这张视觉留证。
+- **改动**：**零改动** —— todo 走查钩子**已支持** `export` 分支（`prototypes/prototype.html:857` `else if (want === "export"){ S.view = "export"; }` → 直达设置页），**无需新增分支**；视图状态机、文案、类名、其余业务逻辑零改动；`data-view` 锚点 **9 处 → 9 处**（不减）。
+- **自测**：`#3F8265` **0** / `wt-` **0** / `Outfit` **0** / `rgba(77,48,69` **1**（`:124` `.sect.flash` 浅晕 = 梅子紫主色 `#4d3045` 的 rgb 写法，**是背景色不是阴影**、D-176 轮映射内**有意保留**；**本轮未改、非本轮引入**）；本轮 todo 原型文件 **diff 0 行**（禁词命中 **0**）；U+FFFD **0**；行数 863 → **863**（不变）。
+- **截图**（headless Chrome `--headless --disable-gpu --no-sandbox --hide-scrollbars --force-device-scale-factor=2 --window-size=1024,1000 --virtual-time-budget=2500`；目录 `/tmp/shots-2026-11-03-vw/todo/`，版本 2026-11-03-6）：
+  - `mp-todo-export.png`（291946 bytes）—— 设置页「待办」区块：**「导出待办 JSON」+「清空待办」两动作**完整入画（卡片上还有「本机有 12 条待办（2 条已完成）」的计数）；**无「清除已完成」**（该按钮按 F-07:29 保留在**列表页**已完成段底部，`:440`，不在本区块 —— 与 round-3 §五 R-10 的核验结论一致）。
+- **视觉：待评审官目视**（本席只交改动与证据，**不作视觉通过判定**）。
+
 ## 2026-11-03 · R-26 取景重拍 + 设置区块两动作化（D-167 / R-10）· 原型师 · 版本 2026-11-03-3
 
 - **依据**：round-2 评审（[`reviews/2026-11-03-overall-review-round-2.md`](reviews/2026-11-03-overall-review-round-2.md)）**R-26**（截图右缘裁切 · 横向重截归原型席）+ **R-10**（设置页「待办」区块应为两动作，D-167 口径）；round-3 证据补拍指令（cycle `2026-11-03-overall-review` · ROUND3-01）。

@@ -65,3 +65,26 @@
 - **收入色终值落定（2026-11-03-5，主理人裁定）**：证据链齐备（设计席建议维持 + 评审官②目视 `mp-ledger-home-income.png` pass + 规格核查无出入 + 撞色坐实 `#2E7D5B` =「餐饮」PALETTE[0] 同值）→ **维持 `#436d54`**；回写 9 处：ledger `prototype.html:42` 注释、`design-tokens.md` 5 处（:13/:22/:67/「五」:72-74 定稿 + 证据链）、`handoff.md` 4 处（版本行 2026-11-03-5、F-05 行、:71、:94）。tools/ 断言核查：`#436d54` 相关断言均属生产小程序侧（绿环/DoD 40），与本次回写无冲突。
 - **移交视觉走查轮（C 档，本轮登记不入未决表重复）**：①btn-primary 四视图截图（add/detail/categories/alerts，钩子需补前置态；判据用梅紫渐变规格）；②project design-tokens:262 删除线改纯当前句（原文移变更史留档）；③F-05-AC-15 合并扇区 vs 兜底色点可区分（本种子下无法目视）；④weight voice-review 遮罩下补 review 步台面分支（与 todo/ledger 拉齐）；⑤建议级：stats-income 环心金额行宽紧贴环孔内缘（实现期留意）、todo「导出待办 JSON」文案字面统一（可选）、mp-todo-export 视图补 1 张留证（非阻塞）。
 - **终态**：本轮新增/改动 13 文件（2 评审文件新建 + 原型师 10 + 收入色回写 3〔prototype.html/design-tokens/handoff，其中 prototype.html 与 design-tokens 亦在原型师 10 文件外——ledger prototype.html 本轮两席各改一处注释/钩子〕）；六闸复跑与 U+FFFD 扫描见 WORKING-CONTEXT 本会话实测；**未 git commit**（用户未授权）。
+
+## C-004 · 2026-11-03 · 用户三件拍板落地（D-182~D-184）+ 授权提交推送
+
+- 用户原话：「1、全认可；2、L3 七条全选；3、等分」（回应 C-003 收尾转呈的三件待答：weight CONFIRM-01 第一批 9 条 / L3-UX01 七条勾选 / KIT-Q04 拼图切图比例）。
+- 同会话前序：cycle 收口后用户授权「整理提交」→ `0775a01`（83 文件）落 main；首次直连 push 网络超时（github.com:443 75s 不通），改经本机系统代理 `127.0.0.1:7897` 单次参数推送成功（`6af0c60..0775a01`，未改全局 git 配置）。
+- 台账：**D-182**（weight 9 条全认可 → PRD v1.0 定稿基线）、**D-183**（L3 七条全选 → 转誊 §21，二期 98→105、合计 112→119）、**D-184**（KIT-Q04 = 等分，= F04-B2 现实现）；合计 181→**184** 条。
+- **主理人亲做（L3 转誊链，D-181 既定授权「勾选后主理人转誊」）**：锚点盘点先行——发现 `tools/docnums.js` 为纯模块（REGISTRY 由 minicheck :11602 import 对账，此前「node docnums.js」直接跑实为空跑 exit 0）；countL3Rows 只数纯数字序号行 → §21 用 **L66-x** 编号则条数锚零牵动；行数锚（根 handoff §3.1 `450 行`）与四处文件 9 处「112/98」声称需同步；M305 锚 #4 整行不受追加影响。落地：L3 清单新增 **§21（L66-1~L66-7 全局补录验收项，全部 ⬜ 待验，H-04 执行权归用户）** + §0 尾合计口径更新（450→**469** 行）；根 handoff 四处（:63 行数+口径 / :145 / :273 / :435）、README 两处（:33/:128）同步 105/119/§5~§21/L66×7；`project/research.md` §四标已收口并加「转誊落点」列。minicheck 中跑验证：**唯一红 = expiry prd 两处 112**（按分工留分析师），其余对账全绿（实测 119 = 121 项 − 2 放弃，与预计算一致）。
+- **分析师派发**（后台）：weight prd v1.0 转版（状态行/§7.2 Q 表/F 文档确认状态）+ handoff CONFIRM-01 收口；kit prd §7.2 Q-04 已决 + F-04 :5 结论状态 + handoff；expiry prd :3176/:3200 合计同步（消 minicheck 红）；三模块 requirements-changes 追加。回传后主理人验证 + 六闸复跑 + 收口汇报。
+
+### C-004 执行记录（收口，2026-11-03）
+
+- **分析师回传**（三件全落，如实报告子代理无 shell 未实跑 minicheck）：weight prd :3/:4/:5/:345/:353-358 升 **v1.0 定稿基线**（Q 表 6 行加「用户已确认（D-182）」、F-02/03/05 结论状态行同步——F-01/04/06/07 无授权拍板类表述未动）、handoff 版本链 2026-11-03-5 + CONFIRM-01 节收口注；kit prd :239 已决 + :3 版本注（「未定稿」**保留**——Q-01/Q-02 仍开放，正确）、F-04 :5 收口（**:45 F04-B2 规则一字未改**）、handoff 6 处；expiry prd :3176/:3200 → 105/119/§5~§21/L66×7（原位单行、**3473 行不变**；:3176 清单路径顺手更正为现路径）。
+- **主理人抽验**：六项关键声明全部吻合（v1.0 版本行/Q 表 6 处标注/kit 两处/F-04 状态行+B2 未动/expiry 两处 119/行数守卫）。
+- **四项裁量落地**（分析师提请、主理人执行）：① `weight/history/decisions/ADR-004` 状态行更新——「未经用户逐条确认至今仍成立」改「已由 D-182 收口」、行末断言改「实施完毕 ≠ 已评审——用户确认已取得（D-182）」、台账行挂 D-182（循 ADR-002/003 状态行可补记先例，正文未动）；② `weight/platform-risks.md:65` Q-06 补「已由用户逐条确认（D-182）」；③ `weight/handoff.md:85` L3 清单旧路径更正为 `docs/testing/`；④ `expiry/handoff.md` 版本链补 2026-11-03-5（口径同步 + 路径更正注记）。
+- **终态**：六闸串行全 exit 0（**minicheck 消红**——119 声称四处一致；selfcheck/dod_coverage/docnums/mutation-precheck 661/661/verify-optimize 20）；U+FFFD 22 文件零命中；行数守卫不变（index.html 3455 / expiry prd 3473）；**C-004 增量 22 文件 +139/−81，未 commit**。下游移交：kit F-04 与 weight 全模块状态行标「待复核」（归评审官下一轮）；CONFIRM-01 后续批次（ledger→todo→kit）待用户叫批。
+
+## C-005 · 2026-11-03 · 剩余代理可做项全清（用户指令「先不提交，把剩余的工作全部做完」）
+
+- 用户原话：「先不提交，把剩余的工作全部做完」——**全程不 commit / 不 push**（增量保留工作区待授权）。
+- **CONFIRM-01 三批清单出齐（D-181 分批路径，分析师执行，主理人验证）**：第二批 ledger **11 条**（`ledger/handoff.md` :43 起——一期只做流水/两类素材/统计三件套/只做月/固定 16 类/识别口径/语音一次一笔/无回收站/不做 CSV/原图不落盘/可设默认；Q-02 字段契约实测与 L3 项不随确认关闭）；第三批 todo **15 条**（`todo/handoff.md` :46 起，#9「设置页披露文案」现状**未做**、认可「做」则补规格交 ②）；第四批 kit **12 条**（`kit/handoff.md` :41 起——Q-01 目录 29 项概括 + Q-02 命名「百宝箱」为本批核心，全认可则「未定稿」原因消除）。三表均「只登记待确认项，不代用户确认」，答法沿用 weight 先例（逐条「认可 / 要改」）。
+- **视觉走查轮补拍批（VIS-WALK C 档，原型师 2026-11-03-6 + 评审官 round-4）**：原型师补 8 张 `/tmp/shots-2026-11-03-vw/`（主原型钩子新增 add/detail/categories/alerts 四前置态分支 + SHOT_SCROLL 取景、ledger 新增 stats-merge 合并种子、weight `viewVoice()` 补 review 步分支〔round-3 缺陷修复〕、todo export 零改动补留证 + 无参数对照组）；行数漂移 index.html 3455→**3550**、ledger 1550→1594、weight 1527→1551；`design-tokens.md:262` 删除线改纯当前句 + 原文 CHG-P-005 留档；`todo F-07:25` 文案对齐「导出待办 JSON」。评审官（全新代理）复核 **8/8 pass、零 REVISE**：btn-primary 四视图按梅紫渐变判据 4/4（round-2 NOT-VERIFIED 关闭）、F-05-AC-15 合并 12.0% vs 兜底色点可辨（关闭）、voice-review 底景修复 pass、钩子纪律对照 pass；**新发现建议级 WT-S1**（platform-risks:65 引 D-182 后已不存在的「（用户指定）」括注，陈旧指针）——主理人本轮已修（改述为披露缺口由 D-182 闭合）。评审落盘 `project/history/reviews/2026-11-03-overall-review-round-4-visual.md`（兼 C-004 待复核结论：kit F-04 与 weight 状态行一致、无过度声称，「已确认 ≠ 已评审」边界未破）。VIS-R24（数字字体栈）维持开放归下一视觉轮；stats-income 环心行宽维持「实现期留意」。
+- **行数锚同步（主理人）**：根 handoff §3.1 树 + §3.3 基线表 index.html → 3550；selfcheck DoD 91/103 消红。
+- **终态**：闸门复跑见 WORKING-CONTEXT 本会话实测；U+FFFD 全部写入文件零命中；**未 commit**（用户明示先不提交）。余下均为用户侧动作：CONFIRM-01 第二/三/四批逐条作答、L3 真机 119 条（H-04）、DD-⑥ 视觉方向采用依据待关联（可随 CONFIRM-01 批次一并答）、② 周期与下一视觉轮听用户安排。

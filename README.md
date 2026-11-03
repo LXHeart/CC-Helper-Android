@@ -30,7 +30,7 @@ CC Helper/
 │   │   ├── todo/              # **待办工具**（第四个工具 · **r62 已落地**）：prd.md（F-01~F-08 全部实现）+ requirements/ + tools/（date-assert.js）+ prototypes/ + platform-risks.md
 │   │   └── weight/            # **瘦了么**（体重记录工具）：prd.md + requirements/ + GLOSSARY.md + research.md + prototypes/ + tools/ + platform-risks.md（含 ADR-004 一期范围）
 │   ├── development/           # ②开发档案：kit/weight 的 tests/（r 轮次验证记录）+ project/history/（含 snapshots/ r61、r62 闸门证据快照）
-│   ├── testing/               # ③测试根：**真机人工验收清单**（16 行；#4 #5 标「不适用（已放弃）」→ v1.0 实需人工验 14 条）｜ ⚠️ r38 更正：§5~§20 另有 **98** 条二期补充项 → 实需人工验合计 **112** 条 ＋ cycles/（E2E 周期资产）+ test-plan / test-cases / coverage + history/（更正链）
+│   ├── testing/               # ③测试根：**真机人工验收清单**（16 行；#4 #5 标「不适用（已放弃）」→ v1.0 实需人工验 14 条）｜ ⚠️ r38 更正：§5~§21 另有 **105** 条二期补充项 → 实需人工验合计 **119** 条 ＋ cycles/（E2E 周期资产）+ test-plan / test-cases / coverage + history/（更正链）
 │   └── reference/             # 外部参考（sample-日常集-生活工作台.html）
 ├── prototype/
 │   ├── index.html          # **页面层**高保真原型（8 个页面：工具箱 + 今日总览 + 6 个工具内页面，真实逻辑）
@@ -125,7 +125,7 @@ node tools/shot_prototype.js            # 原型多页面截图（headless Chrom
 > ② 开发者工具**同一时刻只能挂一个自动化工程**，第二个工程会让自动化桥接错乱
 >    （`wx.reLaunch` 立刻失败、`Page.getData` 超时 → 全部检查假红）→ 脚本用**固定工程目录** + 前后 `cli close` 规避。
 >
-> **L3 真机验收**（16 行，**由用户执行**）：[docs/testing/L3真机验收清单.md](docs/testing/L3真机验收清单.md)　｜ ⚠️ r38 更正：§5~§20 另有 **98** 条二期补充项 → 实需人工验合计 **112** 条
+> **L3 真机验收**（16 行，**由用户执行**）：[docs/testing/L3真机验收清单.md](docs/testing/L3真机验收清单.md)　｜ ⚠️ r38 更正：§5~§21 另有 **105** 条二期补充项 → 实需人工验合计 **119** 条
 > —— #4 / #5 依赖订阅消息 → **已按 PRD §16.2 #24 放弃**、标「不适用（已放弃）」 → **v1.0 实际需人工验 14 条**（§0 基线表范围：16 − 2）。
 > agent **不得代填「已验」**。
 

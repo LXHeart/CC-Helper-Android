@@ -3401,9 +3401,104 @@ if (applyLanding() === "tools"){
       mk("鸡蛋", -2), mk("洗衣液", 40), mk("坚果", 120)
     ];
   }
+  /* ------------------------------------------------------------------ *
+   * ⚠️ **r67 · btn-primary 四视图前置态（仅在带 `?shot=` 参数时生效）**
+   * ------------------------------------------------------------------ *
+   * **背景**：`.btn-primary`（梅子紫渐变主按钮）在主原型里只有 4 处使用 ——
+   *   添加/编辑表单「保存物品」、物品详情「编辑物品」、分类管理「+ 新建分类」、提醒中心「全部停止提醒」。
+   *   round-3 评审（PJ-RV）判：**4 张既有走查图都没有覆盖到 btn-primary 场景 → 目视 NOT-VERIFIED**。
+   * → 本段为这 4 个视图各准备**最小必要前置态**，让截图能真正拍到按钮本体。
+   *
+   * ⚠️ **仍然只在 shot 段内生效**：上面的 `if (!want) return;` 已经拦掉正常访问路径；
+   *   这里的前置态**全部只写内存**（`UI.form` / `UI.detailId` / `DB.items` / `DB.categories`），
+   *   **不调 `save()`** → 不污染用户真实数据，正常访问路径**零影响**。
+   */
+  /* 视图级取景参数：把哪块内容顶到标题栏下沿（见下方滚动逻辑）。null = 不指定。 */
+  let SHOT_SCROLL = null;
+  if (want === "add"){
+    /* 「保存物品」按钮是 `${f.cat ? "" : "disabled"}` → **没选分类时按钮是 disabled 态**（半透明），
+     * 拍不出按钮本体的样式。→ 这里预置一份「填了一半的表单」：已选分类 + 已填名称 + 生产日期/保质期。 */
+    UI.form = blankForm();
+    UI.form.cat = "c_food";                       // 食品（默认分类）→ 按钮进入 enabled 态
+    UI.form.name = "纯牛奶";
+    UI.form.prod = toISO(addDays(today(), -2));
+    UI.form.shelfVal = "7"; UI.form.shelfUnit = "d";
+    UI.editingId = null;
+    SHOT_SCROLL = ".formcard";                    // 表单卡顶到标题栏下沿 → 画面从卡片边界起（不切到半行标题）
+  }
+  else if (want === "detail"){
+    /* 「编辑物品」按钮在物品详情页 → 必须**选中一件物品**（`UI.detailId`），
+     * 否则 `renderDetail(undefined)` 会把页面弹回首页。
+     * → 造一条「按生产日期录入」的完整记录（生产日期 + 保质期都有值，详情页字段不空）。 */
+    const t0 = today();
+    DB.items.push({
+      id: "shot_detail", cat: "c_food", name: "鲜牛奶",
+      prod: toISO(addDays(t0, -2)), shelfVal: "7", shelfUnit: "d",
+      openDate: "", openVal: "", openUnit: "", directExpiry: "",
+      handledAt: null, ackAt: null, alerted: "", demo: false,
+      createdAt: Date.now() - 2 * 86400000
+    });
+    UI.detailId = "shot_detail";
+    SHOT_SCROLL = ".kvlist";                      // 信息卡顶到标题栏下沿 → 画面从卡片边界起（不切到半行文字）
+  }
+  else if (want === "categories"){
+    /* 分类管理页：默认 3 类之外补一条**自定义分类**（并把一件物品放进去），
+     * → 页面是「有内容的真实态」，而不是空的自定义分组。 */
+    if (!DB.categories.some(c => c.id === "c_milk")){
+      DB.categories.push({ id: "c_milk", name: "乳制品", def: false, order: 4 });
+    }
+    const milk = DB.items.find(it => it.id === "shot_牛奶");
+    if (milk) milk.cat = "c_milk";
+  }
+  else if (want === "alerts"){
+    /* 提醒中心：「全部停止提醒」按钮**只在有待提醒项时才渲染**（`list.length > 0`）→
+     * 空列表拍不到。这里把提醒阈值与开关**钉死成确定值**（只写内存，不落盘），
+     * 让「即将到期 + 已过期」分组与按钮的出现在任何机器上都可复现。
+     * → 只留 3 件到期物品（2 即将到期 + 1 已过期）：提醒条目卡片高 ~147px，
+     *   留满 5 件会把页面撑出一屏 → 按钮被顶到视口外、画面上半行被标题栏压住（观感差）。 */
+    DB.threshold = 7;
+    DB.notify = true;
+    const keep = new Set(["shot_牛奶", "shot_感冒药", "shot_鸡蛋"]);
+    DB.items = DB.items.filter(it => keep.has(it.id));
+    const med = DB.items.find(it => it.id === "shot_感冒药");
+    if (med) med.cat = "c_med";                   // 感冒药归「药品」（默认种子一律归食品，这里按名分正）
+  }
   UI.catFilter = "all"; UI.statusFilter = "all";
   UI.page = want === "home-empty" ? "home" : want;
   render(); try{ if(document.activeElement && document.activeElement.blur) document.activeElement.blur(); }catch(e){} /* PJ-RV-06：截图前移开焦点 —— 总览页 <h1 tabindex="-1"> 被 render() 落焦，headless 截图会带上浏览器默认焦点环（蓝框）干扰目视 */
+  /* ------------------------------------------------------------------ *
+   * **取景：把 `.btn-primary` 拍进画面，且不切出半行标题**
+   * ------------------------------------------------------------------ *
+   * add / detail 两页内容比手机可视区高 → 主按钮落在视口下方、截不到。
+   * → 渲染后滚动视口：① 有 `SHOT_SCROLL` 目标时，把该块顶到**标题栏实色下沿**
+   *     （标题栏是 `linear-gradient(180deg,var(--bg) 72%,transparent)` 的半透明渐变，
+   *      滚上去的内容会从渐变尾部「透出来」→ 让画面从**卡片边界**起，不留半行被压住的标题）；
+   *   ② 没有目标时，退化为「把按钮最小幅度滚进可视区」（已可见则不滚）。
+   * ⚠️ 只在 shot 段内执行；正常访问路径不滚动（用户自己滚）。
+   */
+  try{
+    const vp = document.getElementById("viewport");
+    if (!vp) throw 0;
+    const z = parseFloat(getComputedStyle(document.querySelector(".phone") || document.body).zoom) || 1;
+    const vr = vp.getBoundingClientRect();
+    const el = SHOT_SCROLL ? vp.querySelector(SHOT_SCROLL) : null;
+    if (el){
+      const ab = vp.querySelector(".appbar");
+      const solid = (ab ? ab.offsetHeight : 64) * 0.72 * z;   // 渐变实色部分的高度（视觉坐标）
+      const er = el.getBoundingClientRect();
+      vp.scrollTop += (er.top - vr.top) - solid;               // 目标块顶端对齐到实色下沿
+    }else{
+      const btn = vp.querySelector(".btn-primary");
+      if (btn){
+        const br = btn.getBoundingClientRect();
+        const m = 24 * z;                                     // 上下留 24 CSS px 余量
+        let d = 0;
+        if (br.bottom > vr.bottom - m) d = br.bottom - (vr.bottom - m);
+        else if (br.top < vr.top + m) d = br.top - (vr.top + m);
+        if (d) vp.scrollTop += d / z;
+      }
+    }
+  }catch(e){}
 })();
 
 /* 暴露内部 API，供自动化自检（tools/selfcheck.js）在 Node 中直接调用验证 */

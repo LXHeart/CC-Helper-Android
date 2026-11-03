@@ -6,7 +6,7 @@
 <title>CC Helper · 瘦了么工具高保真原型 v0.1</title>
 <!--
   需求依据：docs/requirements/weight/prd.md v0.1（草稿）
-  原型版本：v0.1（当前 2026-11-03-3）
+  原型版本：v0.1（当前 2026-11-03-6）
   更新日期：2026-10-25
   评审状态：待评审
 
@@ -949,6 +949,30 @@ function viewVoice(){
     <div class="scroll center">
       <div class="mic">⏳</div>
       <p class="small muted">正在理解…</p>
+    </div>`;
+  }
+  if (S.voice.step === "review"){
+    /* ⚠️ **review 步的台面底景**（2026-11-03-6 · round-3 判定缺陷的修复）：
+       核对浮层是**盖在语音页之上**的（`.mask` 铺满视口，背景 `rgba(41,37,31,.42)`）
+       → 遮罩底下**必须有内容**，否则整屏只剩一块空灰面。
+       ⚠️ **此前本函数只有 example / recording / extracting 三个分支** → review 步落到末尾的
+          `return ""` → **遮罩下是空台面**（round-3 实测：真实页面状态，不是截图伪影；
+          且正常点击流到达的也是同一状态）→ 同时与 todo 同场景横向不一致
+          （todo 的遮罩下保留被压暗的语音页内容）。
+       → 这里补第 4 个分支：保留语音台面「识别完成」的**最后一态** ——
+          标题（「识别完成」）+ 麦克风**静默态**（不再 pulse 跳动）+ 识别结果摘要。
+       ⚠️ **既有三个分支的行为一字未改**；正常交互路径（示例 → 录音 → 识别 → 核对）
+          与走查钩子走的是同一段代码（判据都是 `S.voice.step === "review"`）→ 到达同一状态。 */
+    const v = S.voice;
+    const f = Object.assign({}, v.fields, v.overrides);
+    const wTxt = (f.weight !== undefined && f.unit) ? (f.weight + " " + unitText(f.unit)) : "";
+    return `
+    <div class="nav" data-view="mp-weight-voice"><span class="back" onclick="cancelVoice()">‹ 取消</span><span class="title">识别完成</span><span class="act"></span></div>
+    <div class="scroll center">
+      <div class="mic">🎙️</div>
+      <p class="small muted">已经听完了 —— 在下面核对一下要记什么</p>
+      <div class="heard"><div class="lb">听到</div>${esc(v.transcript || v.msg || "")}</div>
+      ${wTxt ? `<div class="conv">识别为 ${esc(wTxt)}</div>` : ""}
     </div>`;
   }
   return "";
