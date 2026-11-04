@@ -2,7 +2,7 @@
 
 > 最小有据版（迁移方案 §2.2 #23 / §4.4）：kit 无模块级独立方向，本文只登记「沿用项目方向」的依据、kit 的画面规则与两端落实现状；项目方向的完整论述见 `docs/requirements/project/prototypes/design-direction.md`（批 C #44 已落位）。
 
-适用模块/终端：kit（百宝箱）小程序 10 页（`miniprogram/pages/kit/`）与模块展示型原型（本目录 `prototype.html`，唯一入口，当前 v0.11）。
+适用模块/终端：kit（百宝箱）小程序 10 页（`miniprogram/pages/kit/`）与模块展示型原型（本目录 `prototype.html`——D-188 · 2026-11-04-1 已退役 git rm，视图并入仓库根 `prototype/index.html` 容器 `#pg-kit`；并入前为模块唯一入口 v0.11）。
 当前依据：项目级视觉方向（暖纸调性，**D-022**）+ kit 需求 `../prd.md`（v0.11）。
 选择状态：沿用项目级方向（D-022 适用范围=全项目视觉，kit 在覆盖内）；kit 自立项（r41–r51）起未发生模块级选向，无候选、无待选问题。
 选择证据：D-022（2026-10-30，r65 整体换暖纸调性：主色梅子紫 `#4d3045` + 暖棕中性、身份色 12 个冻结；台账类型=**授权决定（待关联）**——文档转述「用户拍板」，未见原话引文，见 `../../history/decisions.md` D-022 行）。方向定位（`Editorial Monocle` × `Soft Warm` 混合、Default (Neutral Modern) 结构骨架）见 project 方向文档。
@@ -16,7 +16,7 @@
 
 ## 画面规则
 
-- 布局与组件：目录页=搜索胶囊 + 分类 chips 横滚 + 工具列表（图标位 + 工具名 + 一句话说明 + 角标）；工具页=单列表单行（label + 输入）与分段选择（seg）、结果卡（浅底 + 大号结果数字）、底部 sticky 操作条。触控热区 ≥44px；原型端兼容旧基础库（不写 `gap`，用 margin；见 `prototype.html` 开发者工具页/农历页样式注释）。
+- 布局与组件：目录页=搜索胶囊 + 分类 chips 横滚 + 工具列表（图标位 + 工具名 + 一句话说明 + 角标）；工具页=单列表单行（label + 输入）与分段选择（seg）、结果卡（浅底 + 大号结果数字）、底部 sticky 操作条。触控热区 ≥44px；原型端兼容旧基础库（不写 `gap`，用 margin；见 `prototype.html`〔并入前模块文件〕开发者工具页/农历页样式注释）。
 - 色彩关系：底/卡/文字/强调/状态色全部取项目全局暖纸令牌（令牌表唯一权威=`docs/requirements/project/prototypes/design-tokens.md`，本文不复制）；kit 工具身份走全局 `--accent-*` 体系（12 个冻结，不进文字通道）。
 - 字体层级：全局双栈（衬线标题 + 无衬线正文；数字 tabular）；kit 不另设字体规则（原型维持无衬线标题栈为已登记既有差异，见 design-tokens 原型端）。
 - 识别特征与克制边界：无 kit 专属装饰特征；识别靠目录图标（烤色位图 `miniprogram/assets/icons/tool-*.png`）与工具名。
@@ -25,7 +25,7 @@
 
 ## 当前落实
 
-- 代表页面：原型入口本目录 `prototype.html`（首页=目录页；表单工具页与结果卡为代表状态）；view-id 已按 **`mp-kit-<page>`（10 个，随路由名）** 落 `data-view`——**命名已定（kit round-2 评审 R-25 裁定采纳）**；实现形态为渲染包装函数**运行时注入**（静态 HTML 无该属性，纯静态解析器不可见——登记引用时须注明形态）；img 族 5 工具与 devtool 12 子 tab 为页内 mode，锚点落页面级。实现端目录页 `miniprogram/pages/kit/index`。
+- 代表页面：原型入口 = 仓库根 `prototype/index.html`（D-188 · 2026-11-04-1 并入，容器 `#pg-kit`；本目录 `prototype.html` 已退役 git rm；首页=目录页；表单工具页与结果卡为代表状态）；view-id 已按 **`mp-kit-<page>`（10 个，随路由名）** 落 `data-view`——**命名已定（kit round-2 评审 R-25 裁定采纳）**；实现形态为渲染包装函数**运行时注入**（静态 HTML 无该属性，纯静态解析器不可见——登记引用时须注明形态）；img 族 5 工具与 devtool 12 子 tab 为页内 mode，锚点落页面级。实现端目录页 `miniprogram/pages/kit/index`。
 - 当前令牌：本目录 `design-tokens.md`（最小有据版：全局指针 + 实现端取色方式 + 原型端事实令牌与差距登记）。
 - 当前视觉验证：**两端分记**：
   - 小程序实现端：10 页 wxss 已全部使用全局暖纸令牌字面量（2026-11-02 代码层核对，证据见令牌文档）；渲染效果未目视 → NOT-VERIFIED。
@@ -36,7 +36,7 @@
 
 > 依据：**D-176**（2026-11-03 用户明确选择，`../../history/decisions.md`）——kit 原型并案补绘到 r65 暖纸；方向 = D-022 暖纸调性，令牌权威 = project `design-tokens.md` §2.1（71 令牌，`:root` 目标值照抄 §2.1 代码块）。执行归原型师；本节只给映射，不改任何业务结构、文案与 JS 逻辑。
 
-### 1. `:root` 变量映射（`prototype.html:9-10`，9 个，逐项无遗漏）
+### 1. `:root` 变量映射（`prototype.html:9-10`〔并入前行锚，D-188 已退役〕，9 个，逐项无遗漏）
 
 | 原型现值 | 暖纸目标（令牌名 · 值，project §2.1） |
 |---|---|
@@ -50,7 +50,7 @@
 | `--danger:#C4553D` | `--danger` `#a5463d`（说明文字深档 `--danger-deep` `#8f3d33`；浅底 `--danger-bg` `#f3dfd6` 如需） |
 | `--warn:#B7791F` | `--warn` `#7e5e34`（浅底 `--warn-bg` `#f7ecdb`） |
 
-（kit `:root` 共 9 个变量，上表已全；本席 grep 实测 `prototype.html:9-10`，2026-11-03 复核。执行侧已按「改名」列落地并清零旧名引用——`var(--card)`/`var(--muted)`/`var(--primary-soft)` 0 残留，本席认可。）
+（kit `:root` 共 9 个变量，上表已全；本席 grep 实测 `prototype.html:9-10`（并入前行锚），2026-11-03 复核。执行侧已按「改名」列落地并清零旧名引用——`var(--card)`/`var(--muted)`/`var(--primary-soft)` 0 残留，本席认可。）
 
 ### 2. `:root` 之外的字面量处置（本席 grep 实测行号）
 

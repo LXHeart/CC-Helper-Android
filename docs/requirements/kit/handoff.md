@@ -5,7 +5,7 @@
 
 - 项目与恢复入口：project_root=`/Users/LXH/claude/CC Helper` · context_path=[docs/requirements/WORKING-CONTEXT.md](../WORKING-CONTEXT.md) · decision_log_path=[docs/requirements/history/decisions.md](../history/decisions.md)（kit 相关 D-075 ~ D-104）
 - 需求与本交接：requirements_path=[prd.md](prd.md)（**v0.11 · 未定稿**——Q-04 已决〔D-184，2026-11-03〕，Q-01 / Q-02 仍待用户）+ [requirements/F-01 ~ F-11](requirements/) · requirements_handoff_path=本文件（本文件 2026-11-03-6：新增「CONFIRM-01 第四批」清单〔D-181 分批路径〕，prd 未动）
-- 原型与平台依据：prototype_path=[prototypes/prototype.html](prototypes/prototype.html)（v0.11，展示型唯一入口；L1 逻辑 `prototypes/core.js`，闸门绑定原位不动）· design_direction_path=[prototypes/design-direction.md](prototypes/design-direction.md) · design_tokens_path=[prototypes/design-tokens.md](prototypes/design-tokens.md) · platform_risks_path=[platform-risks.md](platform-risks.md)
+- 原型与平台依据：prototype_path=仓库根 [prototype/index.html](../../../prototype/index.html)（**D-188 · 2026-11-04-1 并入**，容器 `#pg-kit`；模块 `prototypes/prototype.html` 已退役 git rm，并入前 v0.11 展示型唯一入口；L1 逻辑 `prototypes/core.js` **原位保留**〔minicheck 闸门绑定〕，其全文已内联进整合原型）· design_direction_path=[prototypes/design-direction.md](prototypes/design-direction.md) · design_tokens_path=[prototypes/design-tokens.md](prototypes/design-tokens.md) · platform_risks_path=[platform-risks.md](platform-risks.md)
 - 证据源与流水：[research.md](research.md)（K-01 ~ K-05 + R-01 ~ R-22）· [history/requirements-changes.md](history/requirements-changes.md) · [history/prototype-changes.md](history/prototype-changes.md) · [history/research-changes.md](history/research-changes.md)
 
 ## 当前产物
@@ -13,7 +13,7 @@
 | 产物 | 当前入口 | 版本/依据 | 打开方式 |
 |---|---|---|---|
 | 需求 | [prd.md](prd.md) + 11 份 F 子文档 | v0.11 · 2026-11-03-5（未定稿：范围由问卷自动选中推荐项起草，D-079 ~ D-082，未经用户逐条确认——Q-04 已于 2026-11-03 用户拍板收口〔D-184〕，Q-01 / Q-02 仍开放；2026-11-03-5：Q-04 已决——切图维持等分 = F04-B2 现实现〔D-184〕，prd §7.2 + F-04 结论状态；2026-11-03-3：TERM-01 旧称谓统一——A-03 路径 + platform-risks 11 处 + research 2 处〔D-180〕，规则无变化；2026-11-03-2：§6.6 埋点 4 事件定为**不做**〔D-178〕、Q-04 加注〔D-181〕；2026-11-03-1：R-23 G-1 补 AC-07） | 直接阅读 |
-| 原型 | [prototypes/prototype.html](prototypes/prototype.html) | v0.11（`<title>` 实测「百宝箱 · 交互原型 v0.11」），对应需求 v0.11 | 浏览器直接打开本地文件；**本次迁移未实际打开验证** |
+| 原型 | 仓库根 [prototype/index.html](../../../prototype/index.html)（D-188 · 2026-11-04-1 并入，容器 `#pg-kit`；模块文件已退役 git rm，`prototypes/core.js` 原位保留且全文已内联） | 并入前模块原型 v0.11（`<title>` 实测「百宝箱 · 交互原型 v0.11」），对应需求 v0.11 | 浏览器直接打开本地文件；**本次迁移未实际打开验证** |
 | 实现 | `miniprogram/utils/kit.js`（`KIT_ITEMS`）+ `miniprogram/pages/kit/` | 2026-11-02 实测：`KIT_ITEMS` **29** 项、`app.json` 中 `pages/kit/` 路由 **10** 条 | 微信开发者工具（L3 真机未验，见下） |
 
 ## 按功能就绪情况
@@ -49,7 +49,7 @@
 | 1 | **模块方向：先做「小工具箱目录 + 图片处理内核」** | kit 已 live：目录页 + 图片内核先行，其后按 D-075 指派分十批扩品（r41~r51） | prd §9.1；决定 D-079（同卷自动选中 D-080「记账保持纯本地」已并入 ledger 第二批第 1 条出处） |
 | 2 | **Q-01 目录收录 29 项**（当时推荐 10 项，扩品至 29 按用户指派方向推进、具体清单未经逐条确认）——概括：图片类（压缩 / 尺寸格式 / 水印）、拼图（九宫格切图 / 长图拼接）、计算（单位换算 / 日期间隔 / 选择困难 / BMI / 房贷 / 复利定投）、二维码、证件照（换底色 / 相纸排版）、拼豆图纸、开发者 12 项、亲戚关系、农历干支节气星座 | `KIT_ITEMS` 实测 **29 项**、kit 页面 10 条路由全部 live；原 10 项建议见 prd §7.2 原表，29 项以 `miniprogram/utils/kit.js` 实测为准 | prd §7.2 Q-01；决定 D-081（扩品依据 D-075） |
 | 3 | **Q-02 工具名「百宝箱」**（id `kit`，避开项目级「工具箱」撞词） | 注册 id `kit`，全 App 文案用「百宝箱」；根 GLOSSARY 已采用（用户确认仍缺） | prd §7.2 Q-02；决定 D-082 |
-| 4 | **架构形态：一个工具 + 一张目录**——目录项不进 `core.TOOLS`、工具箱页合并渲染一张卡、百宝箱不可设默认、kit 内走 `navigateTo` | 已按此实现（KIT-B1~B3、`kit.TOOL` 合并卡、`defaultable:false`） | prd §6.1 KIT-B1~B3 / §5.1；决定 D-085 / D-086 / D-087 / D-088 |
+| 4 | **架构形态：一个工具 + 一张目录**——目录项不进 `core.TOOLS`、工具箱页合并渲染一张卡、百宝箱不可设默认、kit 内走 `navigateTo` ⚠️ **2026-11-03 D-186/D-187 部分失效注记**：「工具箱页合并渲染一张卡」承载面随 D-186 改为今日总览「模块入口」区一行合并入口卡（P7 退役）；「百宝箱不可设默认」随 D-187 设默认功能全量移除而失效（`defaultable:false` 标记清理交 ②）；「目录项不进 `core.TOOLS`」与「kit 内走 `navigateTo`」**不变**——本条以新 IA 为准，待用户确认时按新结构理解（prd §5.1/§6.1 已同步改写，2026-11-03-7） | 已按此实现（KIT-B1~B3、`kit.TOOL` 合并卡；~~`defaultable:false`~~ 标记清理交 ②） | prd §6.1 KIT-B1~B3 / §5.1；决定 D-085 / D-086 / D-087 / D-088（D-186/D-187 注记见 prd 同节） |
 | 5 | **图片链路硬边界：全程本地不出网**（不引识别通道）；**压不到目标 KB 如实报实测值 + 建议**、达标也报实测 | F-02 / F-03 已实现：处理链路零 `wx.request`；压不到时提示「无法压到 X KB，最接近 Y KB」并给建议 | prd §6.2 KIT-B4 / §6.3 KIT-B9~B11；决定 D-089 / D-090 |
 | 6 | **证件照只做纯色背景替换、不做人像抠图**；导出相纸 150dpi / 单张 300dpi、尺寸只存 mm | F-07 已交付（换底色 + 相纸排版，无人像抠图） | prd §2.1 F-07 ⚠️；F07-B14；决定 D-095 / D-096 |
 | 7 | **拼豆：Mard 221 色卡，不做分板拼接 / 抖动 / Perler-Hama 映射，不报物理尺寸** | F-08 已交付（图纸 + Mard 色号 + 用料清单） | prd §2.1 F-08 ⚠️；决定 D-097 |
@@ -70,7 +70,8 @@
 
 - 当前视觉方向：沿用项目级暖纸方向（[design-direction.md](prototypes/design-direction.md)，D-022）；模块原型**已补绘**（2026-11-03-2 · D-176，设计师自评通过、评审官独立目视见 round-2 reviews）。
 - 总评：**NOT-VERIFIED**（需求已就绪且已全量实现，但从未正式评审；v0.11）。
-- 已实际验证（2026-11-02 本次迁移实跑，需求分析师·kit）：`node docs/requirements/kit/tools/kit-assert.js` → 「通过 4162 项，失败 0 项」exit 0；`node docs/requirements/kit/tools/kit-cross-check.js` → 「对拍了 4641 组」+ 农历 73049 天 × 14 字段全一致，exit 0。L2 冒烟 C9 ~ C13 覆盖百宝箱导航与部分子工具（引自 `docs/L3真机验收清单.md` §4，r64 实跑 18/18，本次未复跑）。
+- 已实际验证（2026-11-02 本次迁移实跑，需求分析师·kit）：`node docs/requirements/kit/tools/kit-assert.js` → 「通过 4162 项，失败 0 项」exit 0；`node docs/requirements/kit/tools/kit-cross-check.js` → 「对拍了 4641 组」+ 农历 73049 天 × 14 字段全一致，exit 0。
+  - ⚠️ **登记（2026-11-04 · D-188 断头工具排查 · 只登记不修）**：`docs/requirements/kit/tools/kit-cross-check.js`（65,735 字节）被 `file` 判为 **binary data**、被 `grep` 当二进制 → 文本核验困难。实测：**UTF-8 解码正常**（56,005 字符），文件内含 **3 个控制字节**（`\x00` `\x01` `\x02`，位于 offset 37047–37049）——它们是**刻意的测试数据**（紧邻「中文测试 · emoji 😀 · 换行」与 `"x".repeat(55)` 的同一组用例里），**不是编码损坏**；且该脚本**不读**已退役的模块原型（`prototypes/prototype.html` 命中 0）→ **不是断头工具**，本轮**未作任何修改**。L2 冒烟 C9 ~ C13 覆盖百宝箱导航与部分子工具（引自 `docs/L3真机验收清单.md` §4，r64 实跑 18/18，本次未复跑）。
 - 未验证：**L3 真机**——`docs/L3真机验收清单.md` §5 ~ §13（r42 ~ r51 百宝箱补充项）共 41 行，26 行「待验」、15 行「L2 已覆盖但真机仍待」，**0 行真机通过**（本次 awk 统计第 6 列）；原因：无真机执行记录；下一步：按清单逐条真机走查。
 - 平台证据：见 [platform-risks.md](platform-risks.md)（⏳ 项不视为无风险）。
 - 非阻塞遗留：

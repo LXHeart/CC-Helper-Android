@@ -2,7 +2,7 @@
 
 > 最小有据版（迁移方案 §2.2 #40 / §4.4）：weight 无模块级独立方向，本文只登记「沿用项目方向」的依据、weight 的画面规则与两端落实现状；项目方向的完整论述见 `docs/requirements/project/prototypes/design-direction.md`（批 C 已落位）。
 
-适用模块/终端：weight（瘦了么）小程序 7 页（`miniprogram/pages/weight/`：index / add / voice / list / detail / stats / settings）与模块展示型原型（本目录 `prototype.html`，唯一入口，当前 v0.1，9 个视图分支 / 12 个 view-id）。
+适用模块/终端：weight（瘦了么）小程序 7 页（`miniprogram/pages/weight/`：index / add / voice / list / detail / stats / settings）与模块展示型原型（本目录 `prototype.html`——D-188 · 2026-11-04-1 已退役 git rm，视图并入仓库根 `prototype/index.html` 容器 `#pg-weight`；并入前为模块唯一入口 v0.1，9 个视图分支 / 12 个 view-id）。
 当前依据：项目级视觉方向（暖纸调性，**D-022**）+ weight 需求 `../prd.md`（v0.2 · 2026-11-03-1）。
 选择状态：沿用项目级方向（D-022 适用范围=全项目视觉，weight 在覆盖内）；模块未发生 r65 之后的选向——原型在 r52 时点曾自选模块强调色（`--wt-*` 青绿系，见令牌文档），该选择早于 r65 换暖纸、未经复核，**已于 D-176（2026-11-03）裁定废除、逐用法并入项目令牌**（见下「补绘映射」§2，补绘已执行、grep `wt-` 0 残留）。
 选择证据：D-022（2026-10-30，r65 整体换暖纸调性：主色梅子紫 `#4d3045` + 暖棕中性、身份色 12 个冻结；台账类型=**授权决定（待关联）**——文档转述「用户拍板」，未见原话引文，见 `../../history/decisions.md` D-022 行）。方向定位（`Editorial Monocle` × `Soft Warm` 混合）见 project 方向文档。模块立项与范围决定：D-126（立项）、D-127（六项按推荐项拍板）。
@@ -25,7 +25,7 @@
 
 ## 当前落实
 
-- 代表页面：原型入口本目录 `prototype.html`（12 个 view-id：`mp-toolbox` / `mp-weight-home` / `mp-weight-empty` / `mp-weight-add` / `mp-weight-unit-picker` / `mp-weight-voice` / `mp-weight-voice-review` / `mp-weight-list` / `mp-weight-entry-detail` / `mp-weight-stats` / `mp-weight-target` / `mp-weight-settings`，各 F 文档「原型映射」行登记；代表状态 = 首页 `mp-weight-home` 与语音核对浮层 `mp-weight-voice-review`）；实现端 `miniprogram/pages/weight/index`、`voice`。view-id ↔ 实现页面对照归 `../handoff.md`（批 B 分析师席位已落位）。
+- 代表页面：原型入口 = 仓库根 `prototype/index.html`（D-188 · 2026-11-04-1 并入，容器 `#pg-weight`；本目录 `prototype.html` 已退役 git rm；12 个 view-id：`mp-toolbox` / `mp-weight-home` / `mp-weight-empty` / `mp-weight-add` / `mp-weight-unit-picker` / `mp-weight-voice` / `mp-weight-voice-review` / `mp-weight-list` / `mp-weight-entry-detail` / `mp-weight-stats` / `mp-weight-target` / `mp-weight-settings`，各 F 文档「原型映射」行登记；代表状态 = 首页 `mp-weight-home` 与语音核对浮层 `mp-weight-voice-review`）；实现端 `miniprogram/pages/weight/index`、`voice`。view-id ↔ 实现页面对照归 `../handoff.md`（批 B 分析师席位已落位）。
 - 当前令牌：本目录 `design-tokens.md`（最小有据版：全局指针 + 实现端取色方式 + 原型端事实令牌与差距登记）。
 - 当前视觉验证：**两端分记**：
   - 小程序实现端：7 页 wxss 已全部使用全局暖纸令牌字面量（2026-11-02 代码层核对，证据见令牌文档）；渲染效果未目视 → NOT-VERIFIED。
@@ -38,7 +38,7 @@
 
 > 依据：**D-176**（2026-11-03 用户明确选择，`../../history/decisions.md`）——weight 原型并案补绘到 r65 暖纸；同轮收口 `--wt-*` 映射或废除（本席裁定：**废除**，见 §2）与 BMI 条换 `--band-*`（见 §3）。方向 = D-022 暖纸调性，令牌权威 = project `design-tokens.md` §2.1（71 令牌，`:root` 目标值照抄 §2.1 代码块）。执行归原型师；本节只给映射，不改任何业务结构、文案与 JS 逻辑。
 
-### 1. `:root` 变量映射（`prototype.html:24-37`，27 个全局变量，逐项无遗漏）
+### 1. `:root` 变量映射（`prototype.html:24-37`〔并入前行锚，D-188 已退役〕，27 个全局变量，逐项无遗漏）
 
 | 原型现值 | 暖纸目标（令牌 · 值，project §2.1） |
 |---|---|
@@ -136,7 +136,7 @@
 **视觉验证：设计师自评：通过**（截图路径 `/tmp/shots-20261103/weight/`，版本 2026-11-03-2，目视人：设计师·有格调，经视觉模型逐张目视 3/3 张：hero 渐变 `#4d3045→#3d2537` + 大数字**纯白不透明**（D-060/D-067 落位）；BMI 条五停暖中性渐变 `#f2ece3→#a8997f` + 墨色针 `#29251f`、无交通灯色、无评价性标签；趋势线 `#4d3045` / MA7 `#cdc2b4` / 网格 `#ded5c8` / 刻度 `#6a635a` 逐一对位；遮罩暖墨、sheet `#fffdfa`、「听到」浅暖底；无冷蓝/冷绿残留、无乱码）；**独立复核：待评审官**。
 
 需核对项（非阻断，交原型师/评审官；行号以 2026-11-03-2 版为准，本轮未逐一重新定位）：
-1. `mp-weight-stats` 三件套数字卡第三卡右缘、Y 轴顶刻度「70kg」，与 `mp-weight-voice-review` 字段值「67.5 公斤（kg）」右括号——截图呈**贴边/疑似裁切**观感。需先区分「截图取景裁切」与「页内右内边距不足」：若为页内问题，期望内容距屏缘 ≥12px、不裁字（原型师核对 `prototype.html` stats 三件套卡行与 voice-review `.vfield` 值行的 padding）。
+1. `mp-weight-stats` 三件套数字卡第三卡右缘、Y 轴顶刻度「70kg」，与 `mp-weight-voice-review` 字段值「67.5 公斤（kg）」右括号——截图呈**贴边/疑似裁切**观感。需先区分「截图取景裁切」与「页内右内边距不足」：若为页内问题，期望内容距屏缘 ≥12px、不裁字（原型师核对 `prototype.html`〔并入前模块文件〕stats 三件套卡行与 voice-review `.vfield` 值行的 padding）。
 2. 核对浮层改值入口为**整行点击**（`.vfield` onclick → 「改一下」子弹层，`:1026/:1031/:1035` 一带），截图上无可视暗示（todo/ledger 用显式「改」小钮）——可发现性由评审官裁定；补绘轮不改结构，如需加「改」字样/箭头属结构变更，另轮拍板。
 3. BMI 条无分档刻度数字（18.5/24/28）为 v0.1 既有形态（`:417` 仅定位注释），**非本轮回归**；是否补刻度、是否对齐生产「色块+数值」形态，留走查轮。
 4. 截图取的是公斤标准场景；「135 斤 → 67.5 公斤」换算场景未截（v0.1 已浏览器实走过，非本轮范围）。

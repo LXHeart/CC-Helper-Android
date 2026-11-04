@@ -11,7 +11,7 @@
 - 数字排版：全局 `.num{ font-variant-numeric: tabular-nums; }`（`app.wxss:104`，注释「数字不用衬线（V2）」:98）——体重 / Δ / 统计数字统一等宽数字，跳动不左右抖。
 - 尺度落法：全局圆角 / 间距按 `1px = 2rpx`（375pt 基准）折算为 rpx 字面量；尺度常量不进令牌表（全局约束）。
 
-## 原型端（本目录 `prototype.html`，v0.1 · 2026-11-03-2 补绘版；下表为补绘前 r52 旧值）
+## 原型端（本目录 `prototype.html`——D-188 · 2026-11-04-1 已退役 git rm，视图并入仓库根 `prototype/index.html` 容器 `#pg-weight`；v0.1 · 2026-11-03-2 补绘版，下表为补绘前 r52 旧值）
 
 **✅ 状态：已补绘到 r65 暖纸（2026-11-03-2，D-176 执行，原型师；round-2 注记回扫 2026-11-03-4 更新本行）。** `:root` 27 变量按映射换值、`--wt-*` 3 模块令牌**废除**（声明与用法逐处并入项目令牌，`wt-` grep 0）、BMI 条换 `--band-1..5` 五停 + 墨针 `#29251f`、`:root` 外冷灰调字面量逐处换（执行记录见 [`../history/prototype-changes.md`](../history/prototype-changes.md)）；`#3F8265` / `wt-` / Outfit 残留均 0。**目视：设计师自评（2026-11-03-2）与 weight round-2 评审（可见区）均通过（BMI 五停条形态经评审独立确认合格）；三张截图右缘裁切为横向 R-26（归重截）。** 下表 30 个为补绘前 r52 旧值，仅作历史登记备查；**现行有效值 = project design-tokens §2.1 暖纸（逐项映射见 [design-direction.md](design-direction.md)「补绘映射 · 2026-11-03」）**。
 

@@ -13,13 +13,13 @@
 | 载体 | 状态 | 依据 |
 |---|---|---|
 | 生产实现 `miniprogram/pages/ledger/*` | ✅ 已随 r65 全项目换暖纸（主色 `#4d3045`） | `miniprogram/app.wxss:27`（全局 `--primary:#4d3045`）；页面按 D-053 落字面值，如 `add.wxss:18`、`stats.wxss:47` |
-| 模块原型 `prototypes/prototype.html` | ✅ **D-176 补绘已执行**（版本 2026-11-03-2，原型师）：`:root` 27+4 变量、CATS 16 类色板逐位换生产值、合并桶 `#c3b8a8`、`:root` 外字面量按映射落码（执行记录见 `../history/prototype-changes.md`）。**设计师自评：通过（有保留项，见「补绘映射」节末行）**；round-2 评审独立目视为**部分目视**（可见区通过；三张截图右缘裁切 = 横向 R-26，重截与收入视图/stats 下滚补拍归原型席） | D-176 / D-177（2026-11-03 用户明确选择）；VIS-01 已关闭 |
+| 模块原型 `prototypes/prototype.html`（**D-188 · 2026-11-04-1 已并入**仓库根 `prototype/index.html`，容器 `#pg-ledger`；模块文件已退役 git rm） | ✅ **D-176 补绘已执行**（版本 2026-11-03-2，原型师）：`:root` 27+4 变量、CATS 16 类色板逐位换生产值、合并桶 `#c3b8a8`、`:root` 外字面量按映射落码（执行记录见 `../history/prototype-changes.md`）。**设计师自评：通过（有保留项，见「补绘映射」节末行）**；round-2 评审独立目视为**部分目视**（可见区通过；三张截图右缘裁切 = 横向 R-26，重截与收入视图/stats 下滚补拍归原型席） | D-176 / D-177（2026-11-03 用户明确选择）；VIS-01 已关闭 |
 | 项目闸门 | ✅ 与本模块无绑定：`grep -rn "requirements/ledger" tools/` 零命中（盘点 ledger.md §二实测，本席复核），原型改色**不构成闸门红项** | 迁移方案 §2.2 批 B 范围说明 |
 
 ## 代表页面
 
-- 模块原型覆盖 **11 个 view-id 命名**（mp-toolbox-entry / mp-ledger-home / mp-ledger-add / mp-ledger-category-picker / mp-ledger-voice-example / mp-ledger-voice-review / mp-ledger-image-review / mp-ledger-stats / mp-ledger-category-detail / mp-ledger-entry-detail / mp-ledger-settings；锚点落点 12 处 = 11 命名 + `mp-ledger-image-review` fail/normal 两态各 1；评审面板为原型自带调试件、录音态等为页内状态，**不占 view-id**——round-2 R-27 裁定以 11 命名为准，handoff 表头「12 视图」口径由分析师改），语音/识图为模拟识别（`prototype.html:8-10`）。入口：[prototype.html](prototype.html)。
-- 工具箱完整页与今日总览的视觉归属项目级方向，不在本模块原型内重复表达（`prototype.html:11-13` 亦声明完整工具箱以仓库根 `prototype/index.html` 为准）。
+- 模块原型覆盖 **11 个 view-id 命名**（mp-toolbox-entry / mp-ledger-home / mp-ledger-add / mp-ledger-category-picker / mp-ledger-voice-example / mp-ledger-voice-review / mp-ledger-image-review / mp-ledger-stats / mp-ledger-category-detail / mp-ledger-entry-detail / mp-ledger-settings；锚点落点 12 处 = 11 命名 + `mp-ledger-image-review` fail/normal 两态各 1；评审面板为原型自带调试件、录音态等为页内状态，**不占 view-id**——round-2 R-27 裁定以 11 命名为准，handoff 表头「12 视图」口径由分析师改），语音/识图为模拟识别（`prototype.html:8-10`，行锚为并入前模块文件）。入口：仓库根 [prototype/index.html](../../../../prototype/index.html)（D-188 · 2026-11-04-1 并入，容器 `#pg-ledger`）。
+- 工具箱完整页与今日总览的视觉归属项目级方向，不在本模块原型内重复表达（`prototype.html:11-13`〔并入前行锚〕亦声明完整工具箱以仓库根 `prototype/index.html` 为准）。
 
 ## 未验证项与待决
 
@@ -31,7 +31,7 @@
 
 > 依据：**D-176**（用户明确选择）+ **D-177**（统计色板以生产为准）。令牌权威 = project `design-tokens.md` §2.1；生产事实色登记 = 本目录 [design-tokens.md](design-tokens.md)。执行归原型师；只换色值与字体栈，不改 overlay 状态机、文案与 JS 逻辑。
 
-### 1. `:root` 变量映射（`prototype.html:22-41`，27 个全局 + 4 个模块，逐项无遗漏）
+### 1. `:root` 变量映射（`prototype.html:22-41`〔并入前行锚，D-188 已退役〕，27 个全局 + 4 个模块，逐项无遗漏）
 
 **全局 27 个（与 todo 同款绿基座）→ project §2.1**
 
@@ -76,7 +76,7 @@
 
 ### 2. 统计色板（D-177 生产为准）
 
-- 原型 `CATS` 16 类色（`prototype.html:405-421`）**逐位替换**为生产 `PALETTE`（顺序 = 生产 `LEDGER_CATEGORIES` 固定顺序，与原型 CATS 顺序一致）：餐饮 `#E07A5F→#2E7D5B`、交通 `#3D8BCD→#2C6E9B`、购物 `#9B7EDE→#C1662F`、日用 `#6FBF9B→#8A8A2E`、居家 `#D9A441→#6A4C9C`、医疗 `#E06C75→#B3383C`、娱乐 `#4FB0C6→#D9A227`、通信 `#7E8CB8→#58B0A8`、学习 `#A3B86C→#4F9E3E`、人情 `#D9779B→#B04C86`、其他支出 `#9AA8A0→#6B7A88`、工资 `#3B8A66→#175E43`、奖金 `#5AA85F→#E08A2E`、兼职 `#2E9AA8→#9A6BC4`、理财 `#B08A3E→#1F7A8C`、其他收入 `#8AA39A→#96A3AA`。
+- 原型 `CATS` 16 类色（`prototype.html:405-421`〔并入前行锚〕）**逐位替换**为生产 `PALETTE`（顺序 = 生产 `LEDGER_CATEGORIES` 固定顺序，与原型 CATS 顺序一致）：餐饮 `#E07A5F→#2E7D5B`、交通 `#3D8BCD→#2C6E9B`、购物 `#9B7EDE→#C1662F`、日用 `#6FBF9B→#8A8A2E`、居家 `#D9A441→#6A4C9C`、医疗 `#E06C75→#B3383C`、娱乐 `#4FB0C6→#D9A227`、通信 `#7E8CB8→#58B0A8`、学习 `#A3B86C→#4F9E3E`、人情 `#D9779B→#B04C86`、其他支出 `#9AA8A0→#6B7A88`、工资 `#3B8A66→#175E43`、奖金 `#5AA85F→#E08A2E`、兼职 `#2E9AA8→#9A6BC4`、理财 `#B08A3E→#1F7A8C`、其他收入 `#8AA39A→#96A3AA`。
 - 合并桶 `MERGE_COLOR` `#4A5550`（`:742`）→ `#c3b8a8`（生产 `stats.js:39`）。
 - 完整逐类登记表（id/名称/类型/色值/来源）以本目录 `design-tokens.md`「四」为权威，照抄勿重排。
 

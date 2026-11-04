@@ -17,7 +17,19 @@
 const fs = require("fs");
 const path = require("path");
 
-const FILE = path.join(__dirname, "..", "prototypes", "prototype.html");
+/**
+ * ⚠️ **D-188（2026-11-04）· 抽取源改道**：
+ *   瘦了么模块原型 `docs/requirements/weight/prototypes/prototype.html` 已**并入整合原型并 `git rm`**
+ *   → 抽取源改为**仓库根的整合原型** `prototype/index.html`（循 `tools/selfcheck.js:8698` 先例）。
+ *   ⚠️ **为什么这条能「整文件匹配」而不必切模块段**（与待办那条的处置**不同**，逐条判过的）：
+ *     本脚本抽取的 11 个目标（`UNIT_TO_G` / `MIN_G` / `MAX_G` / `toGrams` / `fromGrams` /
+ *     `roundToTenth` / `inRange` / `calcMa` / `calcDelta` / `calcIntervalChange` / `calcBmi`）
+ *     **全是瘦了么模块独有的标识符** → 实测在整合原型里**各只出现 1 次**
+ *     → 首个命中必然是瘦了么自己的实现 → **改道后语义不变**，无须切段。
+ *     （待办那条不满足该条件：它的日期函数与主原型 L1 同名 → D-188 统一改名且跨模块重名 → 必须切段。）
+ */
+const ROOT = path.join(__dirname, "..", "..", "..", "..");   // docs/requirements/<mod>/tools → 仓库根
+const FILE = path.join(ROOT, "prototype", "index.html");
 const src = fs.readFileSync(FILE, "utf8");
 
 /** 按大括号配平抽取 `function NAME(...) { ... }`。 */

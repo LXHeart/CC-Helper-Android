@@ -10,6 +10,167 @@
 
 ---
 
+## CHG-P-009 / 2026-11-04 / 四模块原型并入整合原型（D-188 · 单一整合原型 · 原型师）
+
+**改动**（`prototype/index.html`，**行数 3427 → 15305**、字节 133319 → 893456；版本注释 `2026-11-03-7` → **`2026-11-04-1`**）
+
+D-188 用户裁决：把**四份模块原型**（记账 / 待办 / 瘦了么 / 百宝箱）**合并进** `prototype/index.html`，产出**单一整合原型**；今日总览五入口**真导航**到并入的模块页面；「该工具仅在小程序端提供」类徽标 / toast / 文案**全清零**。
+
+### 做法：脚本化机械变换 + 定点语义补丁（两层都可重复执行）
+
+| 层 | 文件 | 职责 |
+|---|---|---|
+| 结构层 | `/tmp/merge5_gen.js` | 提取四模块的 `<style>` / phone 内层 / 走查面板 / 内联脚本 → **加作用域**（每条选择器加 `#pg-{m} ` 前缀，`:root` 改挂 `#pg-{m}`）→ **id 改名** → **包 IIFE** → 拼装进主原型（CSS 进既有 `<style>` 尾部；模块 IIFE 进**唯一内联 script 末尾**、`window.__APP__` 之后） |
+| 语义层 | `/tmp/merge5_patch.js` | 导航接线（`__MERGE_NAV__`）、五卡真导航、文案改写（块⑥⑦ / 徽标 / aria-label）、走查钩子适配（`?shot=` 前缀）—— 共 **19 处定点替换**，每处断言「命中恰好 1 次」 |
+
+### 四个模块容器与导航机制
+
+- 容器：`<div id="pg-ledger|todo|weight|kit" class="pgroup" data-module="…" hidden>`，**置于主原型 `.screen` 内**（`#viewport` 之后），叠在总览之上（`position:absolute; top:52px; bottom:0; z-index:45`）。
+- 进模块：`handleAction("open-module")` / `quick-ledger|todo|weight` → `__MERGE_NAV__.show(id)` → 隐藏其余 pgroup、显示目标、给 `#screen` 加 `.mod-open`（→ 总览的 `#viewport` / `#tabbar-slot` 隐藏，**DOM 不销毁** → 返回时状态原样恢复）。
+- 出模块：模块内「‹ 总览」入口（`data-mnav`，优先挂进模块自己的 `.appbar`/`.nav`/`.navbar` 末位，模块没有顶栏时退化为右上角浮标）→ 主原型点击分发 → `__MERGE_NAV__.exit()`。
+- 事件隔离：主原型的 `data-act` 分发**跳过 `.pgroup` 内的目标**；四模块各自的 `document` 级监听器加了 `closest("#pg-{m}, #pg-{m}-rev")` 守卫 → 两边不串流。
+- 模块的 `localStorage` 键与 `data-view` / view-id **一律不改**（模块自己的命名空间）。
+
+### id / keyframes 改名落实表
+
+| 模块 | 原 id | 新 id | 依据 |
+|---|---|---|---|
+| ledger | `recTm` / `scnNav` / `scnNav2` / `viewNav` / `walkNote` | `m-ledger-*` | 与主原型无冲突，但**统一前缀**便于并入段自洽 |
+| todo | `viewport` / `scen` / `btn-clear` / `btn-reset` | `mtd-viewport` / `mtd-scen` / `mtd-btn-clear` / `mtd-btn-reset` | `viewport` 与主原型撞车 |
+| weight | `viewport` / `scen` / `btn-clear` / `btn-reset` / `btn-fault` | `mwl-viewport` / `mwl-scen` / `mwl-btn-clear` / `mwl-btn-reset` / `mwl-btn-fault` | `viewport` 与主原型撞车；`scen` / `btn-*` 与 todo 撞车 |
+| kit | `VP` / `TOAST` | `mkt-VP` / `mkt-TOAST` | 与 ledger 的 `VP` / `TOAST` 撞车 |
+| ledger | `@keyframes wv` | `@keyframes m-ledger-wv` | 与主原型的 `wv` 撞车（引用同步改） |
+| todo / weight / ledger | L1 同名成员 `addDays` / `addMonths` / `fromISO` / `toISO` / `today` / `pad` / `blankForm` | `m_*`（模块内改名） | 主原型 L1（`prototype/core.js`）成员不得在 `index.html` 里再定义一份（DoD 88） |
+
+### 「仅在小程序端」清零
+
+- 入口卡徽标（`m.mini ? '<span class="toolbadge">仅小程序端</span>'`）**删除**（模块已能进去 → 留着 = 界面说谎）。
+- 快速开始三格的 `aria-label`（「（该工具仅在小程序端提供）」）**改写**；`toast("该工具仅在小程序端提供")` / `toast("百宝箱目录在小程序端打开")` **两条提示删除**（改为真导航）。
+- 总览块⑥「待办」/ 块⑦「本月收支」→ 改为**真入口按钮**（`quick-todo` / `quick-ledger`），**仍不渲染任何金额/件数**（原型没有账目数据源 → 假数据红线不动）。
+- **全文件 `仅在小程序端` / `仅小程序端` 命中 = 0**（含注释、aria-label、徽标、toast 文案）。
+
+### `tools/` 改动逐条
+
+| 文件:位置 | 改因（依据） | 处置 |
+|---|---|---|
+| `tools/selfcheck.js:8698` | D-188 预授权：百宝箱页面层并入后，断言对象从模块原型文件改指整合原型 | `docs/requirements/kit/prototypes/prototype.html` → `prototype/index.html`（该文件随后被 `git rm`） |
+| `tools/selfcheck.js:8859` | 同上 | 同上 |
+| `tools/selfcheck.js`（L1 边界检查） | 并入段内联了百宝箱自己的 L1（`core.js` 全文）→ 不是「主原型抄了一份 L1」 | 判据只取**并入段之前**的主原型脚本（按 `D-188-MODULE-SECTION-START` 切分） |
+| `tools/selfcheck.js`（44px 热区检查） | 四模块按各自设计令牌与走查记录交付，D-188 **不改其设计** | 判据**排除 `#pg-*` 模块作用域**（含内联 `cursor:pointer` 的模块类名） |
+| `tools/selfcheck.js`（r62 诚实性检查） | 「点入口 → 如实告知在小程序端」的口径**随 D-188 翻面**（现在点进去**真有页面**） | 改写为「可点 + **真进模块** + 不得再标「只在小程序端提供」+ 不得弹那条提示」 |
+| `tools/verify-optimize.js`（A8 / A9 / A10⑥ / B4） | 同上（预授权重写，**保留断言意图**：无死链、无假数据、焦点与 aria-label 口径） | 改写为新行为断言 |
+| `tools/mutation-check.js`（M99） | 入口表行文本已变（`mini` 字段删除） | 锚点更新（守「入口表 id 防漂移」不变） |
+| `tools/mutation-check.js`（M653） | 原锚点「仅小程序端徽标」已随 D-188 退役 | **换守**等价新行为：模块容器 id 被改坏 → 点进去进不去 = 界面说谎 |
+| `tools/mutation-check.js`（M63 / M107） | 四模块的 `:root` 令牌也进了本文件 → 短锚点（`--line-input:#917d6d;` / `--primary:#4d3045;`）**不再唯一**（7 / 9 处）→ 死变异 = 零区分力 | **重锚**到主原型 `:root` 的整行（M63）与「主色（梅子紫）」注释 + 整行（M107） |
+| `tools/export_prototype.js`（零外链守卫） | 正则把 `data-src="voice"` 误判成外部资源；运行期模板值 `${…}`（百宝箱 `URL.createObjectURL`）也不是外链 | 加否定后顾 `(?<![-\w])` + 放行 `${…}` |
+| `tools/shot_prototype.js` | D-188 预授权：追加模块走查项 | 清单追加 4 条模块走查项（`ledger:home` / `todo:list` / `weight:home` / `kit:home`）+ 1 条「模块 → 返回今日总览」（用**原型副本**注入一次真实点击，**源原型不改**） |
+| `docs/requirements/handoff.md` | 实测基线数字漂移（DoD 91① / DoD 103） | `index.html` 行数 3427 → **15305**；`selfcheck.js` 行数 9365 → **9397** |
+
+### 退役清单（`git rm`）
+
+| 文件 | 处置 |
+|---|---|
+| `docs/requirements/ledger/prototypes/prototype.html` | **已 git rm**（页面层并入 `prototype/index.html`） |
+| `docs/requirements/todo/prototypes/prototype.html` | **已 git rm** |
+| `docs/requirements/weight/prototypes/prototype.html` | **已 git rm** |
+| `docs/requirements/kit/prototypes/prototype.html` | **已 git rm** |
+| `docs/requirements/kit/prototypes/core.js` | **保留原位不动**（第四闸 `minicheck` 从该路径 `require`；其全文已**内联**进整合原型以保持自包含） |
+| 各模块 `design-tokens.md` / `design-direction.md` | **保留不动** |
+
+### 闸门实测（六闸）
+
+| 闸 | 结果 |
+|---|---|
+| ① `node tools/selfcheck.js` | **EXIT=0** |
+| ② `node tools/minicheck.js` | **EXIT=0** |
+| ③ `node tools/dod_coverage_check.js` | **EXIT=0** |
+| ④ `node tools/mutation-check.js` | **EXIT=0** —— 变异 **661 条 → 抓到 661 条 / 漏网 0 条 / 变异坏了 0 条 / 锚点失配或不唯一 0 条**（`mutation-precheck.js` 亦 EXIT=0：661 条锚点全部可用）。⚠️ 因四模块的 `:root` 令牌也进了本文件 → **M63 / M107 的短锚点不再唯一**（死变异 = 零区分力）→ 已**重锚**到主原型 `:root` 的整行（M63）与「主色（梅子紫）」注释 + 整行（M107） |
+| ⑤ `node tools/verify-optimize.js` | **EXIT=0**（20 项） |
+| ⑥ `node tools/export_prototype.js` | **EXIT=0**（自包含 ✅ · 渲染验证 ✅） |
+
+### 视觉走查（headless Chrome，9 张）
+
+`/tmp/shots-2026-11-04-merge/`：`01-coldstart-overview` / `02-overview-scroll` / `03-entry-closeup` / `04-tool-header-back-overview` / `05-module-ledger-home` / `06-module-todo-list` / `07-module-weight-home` / `08-module-kit-home` / `09-module-back-to-overview`。逐张目视：四模块各自的设计语言在手机壳内**未被主原型样式污染**（作用域前缀 + 特异度压制生效），五入口卡**无徽标**，总览块⑥⑦**只有入口没有假数据**。
+
+### 未验证 / 模拟限制（交主理人裁决）
+
+1. **模块侧热区（44px）未按 DoD 39 复核** —— 四模块按各自设计令牌与走查记录交付，D-188 不改其设计；模块内若干控件 < 44px（如百宝箱 `.mini` 28px、`.navback` 30px）→ **需在各自模块需求目录里单独走查**。
+2. **模块的走查记录仍是空的** —— 记账模块的 `walkNote` 原文即「（走查后由实现方回填）」；并入只做了**结构与视觉**的走查，**未做业务逐条走查**。
+3. **`?shot=` 前缀钩子**：主原型走查钩子对带 `:` 的值**直接返回**（否则会把 `UI.page` 设成不存在的页面名）→ 模块走查项由**模块段自己**处理。
+4. **原型副本走查项**：`09-module-back-to-overview` 用的是**原型副本 + 一次真实点击**（Chrome CLI 无法点按钮）→ **源原型未被改动**。
+5. **模块的 `localStorage` 数据**在并入后与独立原型一致（键名未改）→ 同一台机器上两种入口看到同一份数据。
+
+
+---
+
+## CHG-P-008 / 2026-11-03 / 变异闸 13 条死变异修锚（D-186 重构的最后一处闸门收尾 · 原型师）
+
+**改动**（`tools/mutation-check.js`，**行数 6368 → 6368 不变**、变异条数 **661 → 661 不变**）
+
+IA 重构把工具箱页与「设为默认工具」整体退役后，变异清单里 **13 条**的锚点指向了**已不存在的代码/已改写的规格文字** → 变异打不上 = **零区分力**（闸门把「变异没打上」误报成「漏网」）。逐条处置：**守的行为仍在 → 重锚**；**行为已退役 → 换守等价新行为**（编号保留）。
+
+| 变异 | 目标文件 | 处置 | 新锚点（现文） |
+|---|---|---|---|
+| M39 | prototype/index.html | **重锚**（白名单合并仍在） | `const db = {` …（14 键版整块）→ `to` 改为 `Object.assign({}, DEFAULTS, parsed, {` |
+| M90 | expiry/prd.md | **重锚**（数字随 D-186/D-187 变） | `⚠️ **实测是 21 处，不是「两处」**…` |
+| M98 | prototype/index.html | **换守**（落点分流已退役 → 守「固定落今日总览」） | `UI.page = "overview";` → `to` 改成 `"home"` |
+| M99 | prototype/index.html | **换守**（占位工具已退役 → 守「入口表 id 防漂移」） | `{ id:"todo",   name:"待办", … }` → `to` 改成 `id:"todoX"` |
+| M101 | prototype/index.html | **重锚**（返回层级仍在，目标改了） | `else if (UI.page === "home") go("overview");` |
+| M102 | prototype/index.html | **换守**（`defaultTool` 字段已删 → 守「老盘残留必须被丢弃」） | `lastShelfByCat: (parsed.lastShelfByCat …` → `to` 追加 `defaultTool:` 一行 |
+| M124 | expiry/prd.md | **重锚**（21 处） | `原型 \`save(DB)\` 共 **21** 个调用点` → `to` 写回旧数 23 |
+| M125 | expiry/prd.md | **重锚**（23 处） | `\| \`escapeHTML\`（23 处调用）（D-186 前 24…） \|` → `to` 写回 24 |
+| M126 | expiry/prd.md | **重锚**（键名表去掉 `defaultTool`） | `\`{schemaVersion, …, lastShelfByCat, weights, weightSettings, ledgerEntries}\`…` → `to` 去掉 `weights` |
+| M127 | expiry/prd.md | **重锚**（14 键） | `根对象键集合必须恒为 14 键` → `to` 写回 13 |
+| M164 | prototype/index.html | **换守**（引导文案已删 → 守「百宝箱一行合并卡」） | `const cls = m.id === "kit" ? "toolcard clickable kitstrip" : …` → `to` 去掉 kitstrip |
+| M602 | expiry/prd.md | **重锚**（键名表） | 同 M126 的锚 → `to` 去掉 `weightSettings` |
+| M653 | prototype/index.html | **换守**（「仅小程序端」判定仍在 → 守徽标不丢） | `const badge = m.mini ? \`<span class="toolbadge">仅小程序端</span>\` : "";` → `to` 置空 |
+
+**「杀死」验证（不止锚点可用，还要真的被断言抓住）**：在仓库副本（`/tmp/mut-kill`）上逐条施加变异并跑 `tools/selfcheck.js`，**基线 2 红 → 每条变异都让失败数上升**（2 → 4~11），新增失败行即该变异的守点（如 M164 → 「百宝箱必须渲染为**一条**一行合并入口卡（.kitstrip），实得 0 处」；M98 → 「首启冷启动应落在今日总览，实际：home」；M102 → 「根对象键集合应恰好是 §7.5 的 14 键，实际 15（多了 defaultTool）」）。
+
+**顺带**：`tools/selfcheck.js` 的 DoD 87 覆盖度登记表（`MIGRATION_ROWS`）里 `escapeHTML` 行的行名同步为 PRD 现文（`（23 处调用）（D-186 前 24…）`），并把行名比对放宽为「**精确优先、精确找不到时退到剥掉尾部括注**」（规格里开始出现「（原行随 D-186/D-187 重写）」这类说明性括注 → 逐字精确比对会把它当成行名的一部分 → 规格加一句注记就假红；**实质不变**：行名本体仍必须在 §14.4 里真实存在）。
+
+**顺带修一处历史乱码**：`tools/mutation-check.js` :4168 注释里有 **2 个 U+FFFD**（HEAD 既有，非本轮引入）→ 修为「其实是变异坏了」；本轮所有改动文件 **U+FFFD = 0**。
+
+**闸门实测**：`node tools/mutation-precheck.js` → **✓ 全部 661 条变异的锚点均可用（无死变异）**（exit 0）；`node tools/selfcheck.js` → 余 2 红，**全部是文档侧数字未落**（`docs/requirements/handoff.md` 的「§3.1 selfcheck.js 行数 = 9349」→ 实测 **9365**）+ 其派生；`tools/verify-optimize.js` ✅ 20/20；`tools/dod_coverage_check.js` ✅ 无阻塞；`tools/minicheck.js` ❌ 2 项（均由 selfcheck 红派生）。
+
+---
+
+## CHG-P-007 / 2026-11-03 / 三份 tools/ 闸门脚本的旧 IA 断言改写（CHG-P-006 的收尾 · 原型师）
+
+**改动**（只改不增删：`tools/` main-only 文件数 **180 → 180**，未跟踪新文件 0）
+
+1. **`tools/selfcheck.js`**（9292 → 9349 行）：冷启动落点断言「工具箱页」→「今日总览」；DoD 66 改「今日总览列出五模块入口 + 百宝箱为一行合并卡 + 无占位卡」；DoD 67 翻成**对账式**（「设为默认」入口 / 存储键 / 导出键 / 冷启动分流四路查无此物）；DoD 68 改「冷启动固定落总览 + 老盘 `defaultTool` 残留被白名单丢弃」；DoD 69 改「工具首页返回回今日总览 + 总览是栈底无返回按钮」；DoD 70 改「`defaultTool` 字段已移除」；DoD 94 口径**反转**为「无『设为默认』引导文案」；DoD 95 渲染层守卫的载体 `renderTools` → `renderOverview`；r62 DoD 121/122 改「入口卡可点 + 标『仅小程序端』+ 点击如实告知」；**根对象键数一律改为从 PRD §7.5 解析**（D-187：15 键 → 14 键，写死数字 = 规格改键那轮集体假红）；DoD 87 覆盖度登记行**原位换名**为「今日总览架构：冷启动落总览 + 模块入口直达（§4.4 / §5.9 / D-186）」（条数不变）；页面层成员清单 `renderTools` → `renderOverview`。
+2. **`tools/verify-optimize.js`**（509 → 529 行）：A2 翻成「『设为默认』功能已移除」；A9 反转为「今日总览**五入口**可达、无死链」（expiry 真进 / 其余四张如实 toast 且不跳页 / 总览是栈底返回不跳走）；B1–B5/B7 按新 IA 重写（评分卡 + 模块入口区 / 五入口可见 + 百宝箱一行合并卡 / 入口表 id 防漂移 / 无占位卡 + 无设默认 + 每卡可点 / 无引导文案 / 底部导航新口径）——**20 项总数不变**；收尾恢复**不得复活** `defaultTool` 键。
+3. **`tools/shot_prototype.js`**（73 → 89 行）：`01-tools`（工具箱页，已失效）换成**今日总览四图**（`ia` 冷启动落地 / `ia-scroll` 下滚 / `ia-entry` 入口区特写 / `home` 工具内页头返回箭头），**条目数守恒 4 → 4**；空态图（`home-empty`）本轮未保留 → 空态视觉覆盖暂缺。
+4. **`tools/dod_coverage_check.js`**（647 → 647 行，只换字符串）：`MAP` 的 8 条断言名（DoD 58/66/67/68/70/94/121/122）随第 1 项的标题改名同步 —— 否则「DoD → 断言」对账报「映射的断言不存在」。
+
+**闸门实测**：改前 `selfcheck` ✅ 全绿 / `verify-optimize` 20/20 ✅ / `minicheck` ✅ → 改后 `verify-optimize` **✅ 20/20 全通过**、`dod_coverage_check` ✅ 无阻塞、`selfcheck` ❌ **4 项**、`minicheck` ❌ **2 项** —— 余下**全部是文档侧数字未落**（PRD DoD 60「23 处 `save(DB)`」→ 实测 **21** 处；`docs/requirements/handoff.md` 的「`save(DB)` 调用点数 = 23」→ 21、「§3.1 selfcheck.js 行数 = 9292」→ **9349**），**非闸门逻辑缺陷**（规格↔实现的漂移由规格侧修，闸门只负责把它喊出来）。
+
+---
+
+## CHG-P-006 / 2026-11-03 / 主原型 IA 重构（2026-11-03-7）：今日总览 = 冷启动第一页 · 工具箱页退役 · 五模块入口区（D-186 + D-185 + D-187）
+
+**改动**（`prototype/index.html`，原型版本 **2026-11-03-7**；行数为改后实测，改前行数 3550）
+
+1. **D-186 · IA 重构**：冷启动落点由「工具箱页」改为**今日总览**（`applyLanding()` 恒返回 `overview`），工具箱视图与其渲染分支（`renderTools()` / `TOOL_GROUPS` / `UI.page === "tools"`）**整块删除**；工具首页（保质期管家）页头返回箭头改为「**返回今日总览**」（`aria-label` 同步），原「返回工具箱」文案零残留。
+2. **D-186 · 今日总览新增「模块入口」区**：五张入口卡（保质期管家 / 记账 / 待办 / 瘦了么 / 百宝箱），**复用既有工具卡语言**（身份色浅底 + 1px 身份色描边 + 名称 + 描述 + 徽标），**未引入任何新身份色、未改 design-tokens**；入口表 `MODULE_ENTRIES` 写在页面层（L1 注册表零改动）。
+3. **D-186 · 百宝箱 = 一行合并入口卡（横条）**：次级底色 + 40px 图标位 + 右侧「目录 →」指引，与四个单一模块卡区分；主原型**无百宝箱目录视图** → 点击如实 toast「百宝箱目录在小程序端打开」，**不画假的目录页**。
+4. **D-185 · 移除「倒计时」占位工具**：入口表注册行、`ICON.hourglass`、`toolIcon()` 分支、`TOOL_ACCENT_BG` 映射、`.toolcard[data-accent="countdown"]` 描边规则、「6 张卡 / core.TOOLS 只有 4 个工具」类注释**全部删除**；⚠️ expiry 的「物品倒计时 / 开封后倒计时 / 保质期倒计时」**属保质期功能措辞，一字未动**。
+5. **D-187 · 全量移除「设为默认工具」**：工具卡「设为默认 / 当前默认 / 取消默认」chip 与其 CSS（`.tooldf` / `.toolclear`）、`defaultTool` 状态（读盘白名单与损坏重置均不再带出）、`uiDefaultTool` 观察位、`set-default` / `clear-default` 动作处理器**全部删除**；冷启动分流随之取消（恒落今日总览）。
+6. **`../prototypes/ux-spec.md`**：**仅在文件头加一段注记** + **§1.1 层级图 L0 一行（:64）行内追加注记**；**其余任何字符未动**（§6.1 UX-A 表、§2.1 / §3.2 / §3.3 / §3.6 / §4.2 等 `tools/minicheck.js` 运行时解析段落逐字未改）——详细改写随 ② 后统一轮。
+
+**原因与来源**：C-006（用户 2026-11-03 三项拍板）→ 台账 **D-185**（去掉倒计时模块）、**D-186**（今日总览设为第一页、退役工具箱页、百宝箱也放到今日总览）、**D-187**（一并移除「设为默认」功能）。
+
+**入口区位置取舍（自判并说明）**：入口区置于**评分卡之下、「快速开始」之上** —— 冷启动第一页按序回答「今天怎么样」（评分卡 = 现状，深底大卡保持视觉主角）→「我能去哪」（入口区 = 出路）；「快速开始」是「动作」，属第三层。放评分卡之上会把评分卡推出首屏、顺序反了。
+
+**影响**：令牌值**零改动**（71 个值不动）；四模块原型（ledger / todo / weight / kit）**零改动**；`prototype/core.js` **零改动**（A2 闸门：两端逐字节相同）→ 「倒计时」注册行与 `defaultTool` 字段的**生产端移除交 ②**（D-185 / D-187）。
+
+**已知遗留（交下一轮 / ②，本轮未擅改）**：① `tools/selfcheck.js` 中与工具箱页 / 默认工具相关的断言（`:2332`、`:3454–3534`、`:3555–3557` 等）与 `tools/shot_prototype.js` 的 `01-tools` 条目**已失效**（`tools/` 本轮按约束零改动）；② `miniprogram/pages/tools` 路由删除与 `app.js` 落点分流**交 ②**（D-186 / D-187）。
+
+**闸门实测（2026-11-03-7 · 同一台机串行跑；改前基线 = `git archive HEAD` 的干净副本）**：`tools/selfcheck.js` 改前 ✅ 全绿 → 改后 ❌ **18 项**（根因 5 类：① `tools/selfcheck.js` 仍按旧 IA 断言（`g.renderTools is not a function` 等 6 处）；② PRD §7.5「根对象恒为 **15** 键」→ 实测 **14** 键（D-187 删 `defaultTool`）→ 分析师改 PRD；③ PRD §14.4「`save(DB)` 共 **23** 处」→ 实测 **21** 处（D-187 删掉 2 处 `save`）→ 分析师改 PRD；④ PRD §14.4「工具箱架构」行与官方口径台账 OF-05 指向失配（D-186 后果）→ 分析师改 PRD；⑤ `docs/requirements/handoff.md`「index.html 行数 = 3550」→ 实测 **3427** → 行数锚同步归主理人）。`tools/minicheck.js` 改前 ✅ → 改后 ❌ **2 项**（① 上条 selfcheck 红；② 同一个行数漂移）；**⚠️ ux-spec 的解析类断言（§6.1 / §2.4 / 85vh）全部通过 → 本轮 ux-spec 注记未破闸门锚**。`tools/verify-optimize.js` 改前 20/20 ✅ → 改后 13/20（7 项均为**已退役的工具箱页**断言 B1/B2/B3/B4/B5/B7）。`tools/dod_coverage_check.js` ✅ 无阻塞问题。`tools/mutation-check.js` **未跑**（按设计「基线自检红 → 变异检查无意义」主动拒绝执行）。
+
+---
+
 ## CHG-P-005 / 2026-11-03 / design-tokens §2.5 末注（:262）删除线留档迁移（round-3 观察项 · 主理人代执行）
 
 **改动**：`../prototypes/design-tokens.md` :262 的行内删除线留档段移出当前稿（正文改纯当前句 + 指针到本条），被替换原文一字不改引用如下：

@@ -2,7 +2,7 @@
 
 > 最小有据版（迁移方案 §2.2 #34 / §4.4）：todo 无模块级独立方向，本文只登记「沿用项目方向」的依据、todo 的画面规则与两端落实现状；项目方向的完整论述见 `docs/requirements/project/prototypes/design-direction.md`（批 C 已落位）。
 
-适用模块/终端：todo（待办）小程序 5 页（`miniprogram/pages/todo/`：index / add / capture / detail / export）与模块展示型原型（本目录 `prototype.html`，唯一入口，当前 v1.1，8 个 view-id）。
+适用模块/终端：todo（待办）小程序 5 页（`miniprogram/pages/todo/`：index / add / capture / detail / export）与模块展示型原型（本目录 `prototype.html`——D-188 · 2026-11-04-1 已退役 git rm，视图并入仓库根 `prototype/index.html` 容器 `#pg-todo`；并入前为模块唯一入口 v1.1，8 个 view-id）。
 当前依据：项目级视觉方向（暖纸调性，**D-022**）+ todo 需求 `../prd.md`（v0.3）。
 选择状态：沿用项目级方向（D-022 适用范围=全项目视觉，todo 在覆盖内）；todo 立项（r62）起未发生模块级选向，无候选、无待选问题。
 选择证据：D-022（2026-10-30，r65 整体换暖纸调性：主色梅子紫 `#4d3045` + 暖棕中性、身份色 12 个冻结；台账类型=**授权决定（待关联）**——文档转述「用户拍板」，未见原话引文，见 `../../history/decisions.md` D-022 行）。方向定位（`Editorial Monocle` × `Soft Warm` 混合、Default (Neutral Modern) 结构骨架）见 project 方向文档。
@@ -25,7 +25,7 @@
 
 ## 当前落实
 
-- 代表页面：原型入口本目录 `prototype.html`（8 个 view-id：`mp-toolbox` / `mp-todo-list` / `mp-todo-empty` / `mp-todo-add` / `mp-todo-voice` / `mp-todo-voice-review` / `mp-todo-detail` / `mp-todo-export`，原型内视图注册表登记；代表状态 = 列表页 `mp-todo-list` 与语音核对 `mp-todo-voice-review`）；实现端 `miniprogram/pages/todo/index`。view-id ↔ 实现页面对照归 `../handoff.md`（批 B 分析师席位已落位）。
+- 代表页面：原型入口 = 仓库根 `prototype/index.html`（D-188 · 2026-11-04-1 并入，容器 `#pg-todo`；本目录 `prototype.html` 已退役 git rm；8 个 view-id：`mp-toolbox` / `mp-todo-list` / `mp-todo-empty` / `mp-todo-add` / `mp-todo-voice` / `mp-todo-voice-review` / `mp-todo-detail` / `mp-todo-export`，原型内视图注册表登记；代表状态 = 列表页 `mp-todo-list` 与语音核对 `mp-todo-voice-review`）；实现端 `miniprogram/pages/todo/index`。view-id ↔ 实现页面对照归 `../handoff.md`（批 B 分析师席位已落位）。
 - 当前令牌：本目录 `design-tokens.md`（最小有据版：全局指针 + 实现端取色方式 + 原型端事实令牌与差距登记）。
 - 当前视觉验证：**两端分记**：
   - 小程序实现端：5 页 wxss 已全部使用全局暖纸令牌字面量（2026-11-02 代码层核对，证据见令牌文档）；渲染效果未目视 → NOT-VERIFIED。
@@ -36,7 +36,7 @@
 
 > 依据：**D-176**（2026-11-03 用户明确选择，`../../history/decisions.md`）——todo 原型并案补绘到 r65 暖纸；同轮收口 `.num` 去 Outfit 外链换系统数字栈、view-id 补 DOM 锚点（R-09/R-21）。方向 = D-022 暖纸调性，令牌权威 = project `design-tokens.md` §2.1（71 令牌，`:root` 目标值照抄 §2.1 代码块）。执行归原型师；本节只给映射，不改任何业务结构、文案与 JS 逻辑（含 D-112「列表不展示来源标记」的展示逻辑）。
 
-### 1. `:root` 变量映射（`prototype.html:9-23`，27 个，逐项无遗漏）
+### 1. `:root` 变量映射（`prototype.html:9-23`〔并入前行锚，D-188 已退役〕，27 个，逐项无遗漏）
 
 | 原型现值 | 暖纸目标（令牌 · 值，project §2.1） |
 |---|---|

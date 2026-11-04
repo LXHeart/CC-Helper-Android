@@ -2,8 +2,8 @@
 
 - 起草：2026-11-02 · 文档迁移批 B（fused-mp-req-analyst，方案 #40；待主理人终审署名）
 - 项目与恢复入口：project_root `/Users/LXH/claude/CC Helper` / context_path [`docs/requirements/WORKING-CONTEXT.md`](../WORKING-CONTEXT.md) / decision_log_path [`docs/requirements/history/decisions.md`](../history/decisions.md)
-- 需求与本交接：requirements_path [`docs/requirements/weight/prd.md`](prd.md) **v1.0 · 定稿基线 · 2026-11-03-5（D-182：CONFIRM-01 第一批 9 条用户全认可，Q-01~Q-06 转用户逐条确认；此前 2026-11-03-2：D-168——F-03 权限被拒行补「去设置」三件套并新增 F-03-AC-16，待②实现；2026-11-03-1：D-164 取整收口 + R-21/R-22 指针与模板同步；v0.1 · 2026-10-25 首版）** / requirements_handoff_path 本文件（**本文件 2026-11-03-3**：新增「CONFIRM-01 第一批」清单〔D-181〕；prd 未动；platform-risks 3 处 + prototypes/design-tokens 4 处旧称谓统一〔TERM-01 · D-180〕；**本文件 2026-11-03-4**：round-2 注记回扫——补绘状态回写 3 处〔横向 R-28〕，prd 未动；**本文件 2026-11-03-5**：CONFIRM-01 第一批确认收口〔D-182〕——prd 升 **v1.0 定稿基线**、F-02/F-03/F-05 头部确认状态更新）
-- 原型与平台依据：prototype_path [`prototypes/prototype.html`](prototypes/prototype.html) v0.1 / design_direction_path [`prototypes/design-direction.md`](prototypes/design-direction.md) / design_tokens_path [`prototypes/design-tokens.md`](prototypes/design-tokens.md)（两份均为最小有据版，2026-11-02 设计席落位）/ platform_risks_path [`platform-risks.md`](platform-risks.md)（WT-P01~P04，2026-11-02 平台席落位）
+- 需求与本交接：requirements_path [`docs/requirements/weight/prd.md`](prd.md) **v1.0 · 定稿基线 · 2026-11-03-5（D-182：CONFIRM-01 第一批 9 条用户全认可，Q-01~Q-06 转用户逐条确认；此前 2026-11-03-2：D-168——F-03 权限被拒行补「去设置」三件套并新增 F-03-AC-16，待②实现；2026-11-03-1：D-164 取整收口 + R-21/R-22 指针与模板同步；v0.1 · 2026-10-25 首版）** / requirements_handoff_path 本文件（**本文件 2026-11-03-3**：新增「CONFIRM-01 第一批」清单〔D-181〕；prd 未动；platform-risks 3 处 + prototypes/design-tokens 4 处旧称谓统一〔TERM-01 · D-180〕；**本文件 2026-11-03-4**：round-2 注记回扫——补绘状态回写 3 处〔横向 R-28〕，prd 未动；**本文件 2026-11-03-5**：CONFIRM-01 第一批确认收口〔D-182〕——prd 升 **v1.0 定稿基线**、F-02/F-03/F-05 头部确认状态更新；**本文件 2026-11-03-7**：D-185/D-186/D-187 IA 同步——prd §5.1/§5.1.1 等加注、F-07 B1/B8/AC-01/02/13/异常表改「已移除/今日总览承载」口径、本文件 F-07 行与 view-id 表 `mp-toolbox` 行注记、「待②实现」节补 D-186/D-187 生产端两行）
+- 原型与平台依据：prototype_path 仓库根 [`prototype/index.html`](../../../prototype/index.html)（**D-188 · 2026-11-04-1 并入**，容器 `#pg-weight`；模块 `prototypes/prototype.html` 已退役 git rm，并入前模块原型 v0.1）/ design_direction_path [`prototypes/design-direction.md`](prototypes/design-direction.md) / design_tokens_path [`prototypes/design-tokens.md`](prototypes/design-tokens.md)（两份均为最小有据版，2026-11-02 设计席落位）/ platform_risks_path [`platform-risks.md`](platform-risks.md)（WT-P01~P04，2026-11-02 平台席落位）
 
 ## 就绪总览（两态分记，T23）
 
@@ -11,7 +11,7 @@
 |---|---|---|
 | **需求就绪** | **就绪（v1.0 · 定稿基线 · 2026-11-03-5）** —— Q-01~Q-06 六项原为**授权代理拍板**（用户 2026-10-26 指示「让主流程继续」= 授权按推荐项开工，D-127），**2026-11-03 CONFIRM-01 第一批 9 条用户全认可（D-182），六项已全部转为用户逐条确认，确认层收口** | prd.md §7.2；台账 D-127、D-128、D-129、D-131、D-133、D-182 |
 | **评审** | **NOT-VERIFIED** —— 本模块**从未发生正式需求评审**（v0.1 起草后未经评审即分三阶段实现；ADR-004 亦未经正式评审） | prd.md 文档状态两态分记；ADR-004 状态行；无任何评审记录可引 |
-| **已实现** | **是（r52–r59 三阶段 + r60 收尾）** —— 阶段一 L1 `utils/weight.js`（r52）→ 阶段二手动闭环 7 页 `pages/weight/*`（r54–r58）→ 阶段三语音通道 `/pages/weight/voice`（r59）；工具箱第 5 张卡页面层合并渲染（不进 `core.TOOLS`，D-128）；埋点白名单九事件登记（core.js:1020-1034 实测）；schemaVersion=4、导出顶层键 11、路由 36 条含 7 条 weight 页（2026-11-02 实测） | ADR-004 状态行；[history/requirements-changes.md](history/requirements-changes.md) r52 条目；本席 2026-11-02 实测（conversations 批 B weight 小节） |
+| **已实现** | **是（r52–r59 三阶段 + r60 收尾）** —— 阶段一 L1 `utils/weight.js`（r52）→ 阶段二手动闭环 7 页 `pages/weight/*`（r54–r58）→ 阶段三语音通道 `/pages/weight/voice`（r59）；工具箱第 5 张卡页面层合并渲染（不进 `core.TOOLS`，D-128；承载面随 D-186 迁今日总览「模块入口」区，改版**待②**）；埋点白名单九事件登记（core.js:1020-1034 实测）；schemaVersion=4、导出顶层键 11、路由 36 条含 7 条 weight 页（2026-11-02 实测） | ADR-004 状态行；[history/requirements-changes.md](history/requirements-changes.md) r52 条目；本席 2026-11-02 实测（conversations 批 B weight 小节） |
 | **关键未验** | **L3 真机全部条目**（取整口径已由 D-164 收口，见下节，不再是未验项） | 本文件「当前评审与走查」「未验证」 |
 
 > 「需求文档从未正式评审」仍是**事实**；六项授权拍板已由用户逐条确认收口（D-182）；「已实现并多轮上线」是**实现现实**——两态并存、分别登记，实现完毕 ≠ 已评审（同 ADR-004 状态行口径）。
@@ -46,15 +46,17 @@
 | 项 | 规格（唯一当前稿位置） | 现状差距 | 验收可观察结果 |
 |---|---|---|---|
 | **D-168 权限被拒弹窗补「去设置」（weight 侧）** | F-03 异常表「用户拒绝麦克风权限」行：三件套＝原因提示「需要麦克风权限才能语音记录」+「去设置」按钮（`wx.openSetting`）+ 手动出口「改用手动填」（保留）；不反复弹权限框 | 现状提示无「去设置」按钮（2026-11-03-1 A 档登记的现状即如此） | 拒绝麦克风权限后走语音：提示含原因 + 「去设置」（点击进入小程序设置页）+「改用手动填」；已填内容不丢；不反复弹框（**F-03-AC-16**，2026-11-03-2 新增） |
+| **D-186 入口承载面迁今日总览（weight 侧连带）** | project prd §4.4/§5.9 F9.2：今日总览「模块入口」区五卡含瘦了么（`weight.WT_TOOL` 合并渲染一行入口卡）；本模块 prd §5.1/§5.1.1、F-07 已随注 | 「瘦了么」卡现渲染于 `pages/tools/index`（页面层合并渲染）；今日总览无「模块入口」区 | 今日总览呈现「瘦了么」一行合并入口卡、点击进 `/pages/weight/index`；`pages/tools` 删除后入口不丢（weight 侧无独立页面工作，依赖 project 侧五入口区改造；全量登记见 `../todo/handoff.md`「需求就绪 · 待②实现」D-186 行） |
+| **D-187「设为默认工具」全量移除（weight 侧连带）** | project prd §4.4.2–§4.4.4；本模块 F-07 B1/B8/AC-13 已改「已移除」口径；`weight.WT_TOOL` 的 `defaultable: false` 标记清理 | `defaultable: false` 标记仍在 `utils/weight.js`（无行为影响，属死标记）；导出 schema 含 `defaultTool` | `defaultable` 标记清理后全仓 grep 零命中；存储与导出无 `defaultTool`（schemaVersion bump 迁移，循 D-010）；任何界面无「设为默认」（主项登记见 `../todo/handoff.md` D-187 行） |
 
-- 文案细节 L3 真机再调（D-168）；weight 无 D-167 相关工作（备份键 `todo` 与设置页待办区块见 todo handoff）。
+- 文案细节 L3 真机再调（D-168）；weight 无 D-167 相关工作（备份键 `todo` 与设置页待办区块见 todo handoff）；D-185（移除倒计时占位）对 weight 无直接生产端工作（注册行/i18n 清理全量登记见 todo handoff D-185 行）。
 
 ## 当前产物
 
 | 产物 | 当前入口 | 版本/依据 | 打开方式 |
 |---|---|---|---|
 | 需求 | [`prd.md`](prd.md) + [`requirements/F-01~F-07`](requirements/) | v1.0 · 定稿基线 · 2026-11-03-5（r52–r59 按此实现；2026-11-03-5：D-182 CONFIRM-01 第一批全认可、升版定稿基线；2026-11-03-2：D-168 权限三件套 + F-03-AC-16，待②实现；2026-11-03-1：D-164 指针同步 + 权限拒绝行模板重述） | 文本阅读 |
-| 原型 | [`prototypes/prototype.html`](prototypes/prototype.html) | v0.1（2026-10-25；12 个 view-id；需求 v0.1） | 双击即开（零依赖零构建；2026-10-25 浏览器走查过核心路径） |
+| 原型 | 仓库根 [`prototype/index.html`](../../../prototype/index.html)（D-188 · 2026-11-04-1 并入，容器 `#pg-weight`；模块文件已退役 git rm） | 并入前模块原型 v0.1（2026-10-25；12 个 view-id；需求 v0.1） | 双击即开（零依赖零构建；2026-10-25 浏览器走查过核心路径〔并入前模块原型〕） |
 | 调研 | [`research.md`](research.md) | R-01~R-20（2026-10-25；原名《调研底账》，2026-11-02 改名迁入） | 文本阅读 |
 | 词汇表 | [`GLOSSARY.md`](GLOSSARY.md) | 13 个模块术语（原名 `GLOSSARY-瘦了么.md`，2026-11-02 改名迁入；冲突以根表为准） | 文本阅读 |
 | 决策存档 | [`history/decisions/ADR-004`](history/decisions/ADR-004-瘦了么工具的一期范围与识别通道复用.md) | 已按范围实施完毕（r52→r59，状态行 2026-11-02 补记） | 文本阅读 |
@@ -69,7 +71,7 @@
 | F-04 趋势与统计 | 已随 PRD v1.0 定稿基线确认（D-182）；🤔 图表视觉未评审 | 就绪（已实现 r52–r58；口径与 unit-assert 断言一致，实跑 53/0） | — | NOT-VERIFIED |
 | F-05 目标与进度 | Q-05 进一期已拍板（D-127，不做提醒）→ 用户已确认（D-182） | 就绪（已实现 r52–r58） | — | NOT-VERIFIED |
 | F-06 记录管理 | 已随 PRD v1.0 定稿基线确认（D-182） | 就绪（已实现 r52–r58） | — | NOT-VERIFIED |
-| F-07 设置与工具入口 | 已随 PRD v1.0 定稿基线确认（D-182，含 D-127 范围各项）；「设为默认工具/冷启动直达」**一期不适用**（D-128，主动不做附理由，不在 CONFIRM-01 第一批） | 就绪（已实现 r52–r58） | 二期触发条件三条（prd §5.1.1） | NOT-VERIFIED |
+| F-07 设置与工具入口 | 已随 PRD v1.0 定稿基线确认（D-182，含 D-127 范围各项）；「设为默认工具/冷启动直达」**一期不适用**（D-128，主动不做附理由，不在 CONFIRM-01 第一批）→ **D-187（2026-11-03）起升格为「不存在」**：设默认功能全量移除，二期触发条件失效；入口承载面随 **D-186** 移至今日总览「模块入口」区 | 就绪（已实现 r52–r58；F07-B1/B8/AC-01/02/13/异常表已改「已移除/今日总览承载」口径，2026-11-03-7） | ——（二期触发条件已失效，见 prd §5.1.1 末注记） | NOT-VERIFIED；2026-11-03-7 IA 同步改写后**待复核** |
 
 ## 当前评审与走查
 
@@ -87,11 +89,11 @@
 - **平台证据**：WT-P01（敏感信息出网，本地防线已核、隐私指引声明 ⏳）、WT-P02（`api.minimaxi.com` 合法域名发布前置 ⏳）、WT-P03（存储格式）、WT-P04（名字撞车，D-133 处置沿用+App 内注明）。
 - **非阻塞遗留**：~~原型视觉待对齐~~ **已补绘**（2026-11-03-2 · D-176：暖纸落地、`--wt-*` 废除，设计师自评通过、评审官独立目视见 round-2）；F02-Q3「长按清空」等评审可加项未决。
 
-## view-id ↔ 实现页面对照（12 视图 → 7 页 + 共享工具箱页）
+## view-id ↔ 实现页面对照（12 视图 → 7 页 + 共享工具箱页；D-186 后承载面 = 今日总览「模块入口」区）
 
 | view-id（原型） | 实现页面（`miniprogram/pages/`） | 说明 |
 |---|---|---|
-| `mp-toolbox` | `tools/index`（共享） | 瘦了么第 5 张卡为**页面层合并渲染**（`weight.WT_TOOL`，不进 `core.TOOLS`，D-128；tools/index.js 实测） |
+| `mp-toolbox` | `tools/index`（共享；**D-186 退役，页面删除断 ②**） | 瘦了么第 5 张卡为**页面层合并渲染**（`weight.WT_TOOL`，不进 `core.TOOLS`，D-128；tools/index.js 实测；继任入口 = 今日总览「模块入口」区「瘦了么」卡） |
 | `mp-weight-home` / `mp-weight-empty` | `weight/index` | 空态为同页状态，非独立路由 |
 | `mp-weight-add` | `weight/add` | |
 | `mp-weight-unit-picker` | `weight/add` 页内弹层 | 单位选择器非独立路由 |
@@ -115,7 +117,7 @@
 
 1. 取整口径已关闭：用户拍板四舍五入并落地（D-164，见专节）。
 2. **CONFIRM-01 第一批已收口**（2026-11-03 用户全认可，D-182）：Q-01~Q-06 转用户逐条确认，PRD 已转 **v1.0 定稿基线**（见本文件「CONFIRM-01 第一批 · 已收口」节）；后续批次（ledger → todo → kit）清单待出（不阻塞已上线功能）。
-3. ~~**原型视觉对齐**~~ **已补绘**（2026-11-03-2 · D-176：r52 青绿系 → 暖纸，`--wt-*` 废除、BMI 五停条落地，设计师自评通过、评审官独立目视见 round-2）；剩余＝截图右缘裁切重截（R-26）与 prototype.html 头部版本注记回写（R-23，归原型席）。
+3. ~~**原型视觉对齐**~~ **已补绘**（2026-11-03-2 · D-176：r52 青绿系 → 暖纸，`--wt-*` 废除、BMI 五停条落地，设计师自评通过、评审官独立目视见 round-2）；剩余＝截图右缘裁切重截（R-26）；~~prototype.html 头部版本注记回写（R-23，归原型席）~~（**D-188 · 2026-11-04-1 作废**：模块原型已退役并入 `prototype/index.html`，无回写对象）。
 4. **发布前置**（用户操作）：mp 后台《用户隐私保护指引》声明麦克风与第三方传输去向（WT-P01）、`api.minimaxi.com` 合法域名加白（WT-P02）；L3 真机验收全批待执行。
 5. **D-168 已拍板 · 待②实现**：F-03 权限被拒弹窗补「去设置」（R22-Q01 关闭；见「需求就绪 · 待②实现」节）。
 

@@ -251,9 +251,15 @@ function main(){
   // ⚠️ **零外链守卫**：产物必须**完全自包含** —— 任何 `src=` / `href=` 指向外部资源
   //   都会让「拷到别的电脑上打开」这件事失效（这是本导出器的**核心承诺**）。
   //   → 只放行 `#` 锚点与 `data:` 内联数据，其余一律判红。
-  const extRefs = [...written.matchAll(/(?:src|href)\s*=\s*"([^"]*)"/g)]
+  // ⚠️ **D-188（2026-11-04）**：正则加**否定后顾**（`(?<![-\w])`）——
+  //   否则 `data-src="voice"`（记账模块的「识别来源」数据属性）会被误判成外部资源引用。
+  const extRefs = [...written.matchAll(/(?<![-\w])(?:src|href)\s*=\s*"([^"]*)"/g)]
     .map(x => x[1])
-    .filter(u => u && u !== "#" && u.indexOf("data:") !== 0);
+    // ⚠️ **D-188（2026-11-04）**：运行期模板值（`${...}`）**不算外部资源** ——
+    //   百宝箱「图片拼接」用 `URL.createObjectURL(本地文件)` 造 blob: URL（零网络）。
+    //   ⚠️ **round-6 PJ-R6-02**：只放行**以 `${` 开头**的值——按子串放行会让
+    //   `https://…/${x}` 这类「含模板段的真实外链」绕过零外链守卫。
+    .filter(u => u && u !== "#" && u.indexOf("data:") !== 0 && u.indexOf("${") !== 0);
   if (extRefs.length) problems.push("产物仍有外部资源引用（会让拷贝分发失效）：" + extRefs.slice(0, 5).join(", "));
   // 内联的 L1 内容必须与源文件**逐字节一致**（除 `</script>` 转义）
   const m = written.match(/\/\* ==== 内联的 L1[\s\S]*?\*\/\n([\s\S]*?)\n<\/script>/);

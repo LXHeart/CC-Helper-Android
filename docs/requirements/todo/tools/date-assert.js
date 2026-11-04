@@ -15,8 +15,36 @@ const path = require("path");
  *   → 改成 `__dirname` 相对定位 → **谁在哪个检出里跑都指向同一份原型**。
  *   ⚠️ **它是原型的回归基准**：小程序端的 `utils/todo.js` 必须与它**逐条一致**（见 `miniprogram/tests/todo.test.js`）。
  */
-const FILE = path.join(__dirname, "..", "prototypes", "prototype.html");
-const src = fs.readFileSync(FILE, "utf8");
+/**
+ * ⚠️ **D-188（2026-11-04）· 抽取源改道**：
+ *   待办模块原型 `docs/requirements/todo/prototypes/prototype.html` 已**并入整合原型并 `git rm`**
+ *   → 抽取源改为**仓库根的整合原型** `prototype/index.html`（循 `tools/selfcheck.js:8698` 先例）。
+ *   ⚠️ **为什么必须「只取待办模块那一段」**（不能整文件匹配）：
+ *     ① 整合原型里**四个模块并排**，且 D-188 把与主原型 L1 同名的日期函数**统一改名**
+ *        （`toISO`→`m_toISO`、`today`→`m_today`、`fromISO`→`m_fromISO`、
+ *          `addDays`→`m_addDays`、`addMonths`→`m_addMonths`）
+ *        → 旧名在文件里**根本不存在**，整文件正则会直接「抽不到」；
+ *     ② 就算按新名整文件匹配，**首个命中也会落到别的模块**（记账的 `m_addMonths` 在待办段之前）
+ *        → 抽到的不是待办的实现 = **断言跑在错的算法上**（假绿 / 假红都危险）。
+ *   → 故：先**切出待办模块段**，再在该段内抽取（代码与并入前**逐字同源**，只差上述改名）。
+ */
+const ROOT = path.join(__dirname, "..", "..", "..", "..");   // docs/requirements/<mod>/tools → 仓库根
+const FILE = path.join(ROOT, "prototype", "index.html");
+const ALL = fs.readFileSync(FILE, "utf8");
+
+/**
+ * 切出整合原型里**某一个模块**的那一段。
+ * ⚠️ 只在**内联 `<script>` 之后**找（CSS 段里也有同名标记 → 会切到样式表里去）。
+ */
+function moduleSection(name){
+  const js = ALL.slice(ALL.lastIndexOf("<script>"));
+  const marker = "D-188 · 模块并入段 —— " + name;
+  const i = js.indexOf(marker);
+  if (i < 0) throw new Error("整合原型里找不到模块段：" + name);
+  const j = js.indexOf("D-188 · 模块并入段 —— ", i + marker.length);
+  return js.slice(i, j < 0 ? js.length : j);
+}
+const src = moduleSection("todo");
 
 function grab(re, name) {
   const m = src.match(re);
@@ -25,11 +53,12 @@ function grab(re, name) {
 }
 
 const CODE = [
-  grab(/function toISO\(d\)\{[^}]*\}/, "toISO"),
-  grab(/function today\(\)\{[^}]*\}/, "today"),
-  grab(/function fromISO\(s\)\{[^}]*\}/, "fromISO"),
-  grab(/function addDays\(d,n\)\{[^}]*\}/, "addDays"),
-  grab(/function addMonths\(d,m\)\{[^}]*\}/, "addMonths"),
+  // ⚠️ **D-188**：这五个函数与主原型 L1 同名 → 并入时统一加了 `m_` 前缀（见文件头注记）
+  grab(/function m_toISO\(d\)\{[^}]*\}/, "m_toISO"),
+  grab(/function m_today\(\)\{[^}]*\}/, "m_today"),
+  grab(/function m_fromISO\(s\)\{[^}]*\}/, "m_fromISO"),
+  grab(/function m_addDays\(d,n\)\{[^}]*\}/, "m_addDays"),
+  grab(/function m_addMonths\(d,m\)\{[^}]*\}/, "m_addMonths"),
   grab(/function nextDue\(t\)\{[\s\S]*?\n\}/, "nextDue"),
 ].join("\n");
 
@@ -37,8 +66,8 @@ const CODE = [
 function withToday(todayISO) {
   return new Function(
     CODE + `
-    const T0 = fromISO("${todayISO}");
-    return { nextDue, toISO, fromISO, addMonths, addDays, T0 };
+    const T0 = m_fromISO("${todayISO}");
+    return { nextDue, m_toISO, m_fromISO, m_addMonths, m_addDays, T0 };
   `
   )();
 }

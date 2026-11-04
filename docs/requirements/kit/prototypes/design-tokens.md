@@ -9,7 +9,7 @@
 - **身份色红线（继承全局）**：`#3F8265` 是全局身份色 `--accent-1`（12 个身份色冻结；只许出现在 `background` / `border` / `stroke`，**不进文字通道**）——kit 目录页链接/强调文字因此用 `--primary-deep` `#3d2537`（`index.wxss` r40 J1 红线修正注释）。kit 工具图标为烤色位图（`miniprogram/assets/icons/tool-kit.png` 等，图标位底用 `--accent-bg-N`）。
 - 尺度落法：全局圆角/间距按 `1px = 2rpx`（375pt 基准）折算为 rpx 字面量；尺度常量不进令牌表（全局约束）。
 
-## 原型端（本目录 `prototype.html`，v0.11 · 2026-11-03-2 补绘版；下表为补绘前 r51 旧值）
+## 原型端（本目录 `prototype.html`——D-188 · 2026-11-04-1 已退役 git rm，视图并入仓库根 `prototype/index.html` 容器 `#pg-kit`；v0.11 · 2026-11-03-2 补绘版，下表为补绘前 r51 旧值）
 
 **✅ 状态：已补绘到 r65 暖纸（2026-11-03-2，D-176 执行，原型师；round-2 注记回扫 2026-11-03-4 更新本行）。** `:root` 9 变量按映射换值，其中 3 个按映射「改名」列落地（`--card→--surface`、`--primary-soft→--tag-bg`、`--muted→--text-sub`，旧名 `var()` 引用含 JS 模板串 19 处清零）；`:root` 外冷绿字面量逐处换、8 处表单/工具面 `#fff→#fffdfa` 同族补齐（执行记录见 [`../history/prototype-changes.md`](../history/prototype-changes.md)）；`#3F8265` 主题残留 0。**目视：设计师自评（2026-11-03-2）与 kit round-2 评审（可见区）均通过；三张截图右缘裁切为横向 R-26（归重截），kit 壳 375×812 最终取值登记为余留小项。** 下表 9 个为补绘前 r51 旧值，仅作历史登记备查；**现行有效值 = project design-tokens §2.1 暖纸（逐项映射见 [design-direction.md](design-direction.md)「补绘映射 · 2026-11-03」）**。
 

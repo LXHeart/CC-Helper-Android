@@ -33,6 +33,31 @@ const specSlice = function(fText, startAnchor){
 };
 
 const html = fs.readFileSync(path.join(__dirname, "..", "prototype", "index.html"), "utf8");
+/**
+ * ⚠️ **D-188（2026-11-04）· 主原型 CSS 提取器**（合并引入的「断言失明」类的**类修复**）
+ * ---------------------------------------------------------------------------
+ * 合并后 `prototype/index.html` 的 `<style>` 块里**并入了四个模块的 CSS**，
+ * 且模块的每条规则都带 `#pg-<模块>` 作用域前缀。
+ *
+ * ⚠️ **为什么必须切出「主原型自己的 CSS」**：
+ *   任何对主原型 CSS 做**子串匹配**的断言（`/\.row \.val input:focus\{…/` 这类）
+ *   都会被**模块的同名影子规则**护住 → 变异打坏了主规则、断言照样绿 = **假绿**。
+ *   （实测 M26：模块的 `#pg-ledger .row .val input:focus{outline:…}` 让主规则的焦点环断言失明。）
+ *
+ * ⚠️ **切法**：模块 CSS 是**追加在主原型 CSS 之后**的（并入段在 `<style>` 尾部）
+ *   → 在**首个 `#pg-` 作用域规则处**截断即得主原型 CSS。
+ *
+ * ⚠️ **为什么不用「按类名排除」**（合并轮曾这么做过 → 反而更糟，已撤）：
+ *   按类名建「模块类名集合」再豁免，会让**别的模块的同名类**把**主原型的同名类**一起豁免掉
+ *   （实测 M28：模块的 `#pg-kit .kv{…}` 把主原型的 `.kv` 一起豁免 → 44px 热区断言失明）。
+ *   → 只按**选择器作用域**切，**没有跨模块的类名串扰**。
+ */
+function splitCss(htmlText){
+  const style = (htmlText.match(/<style>([\s\S]*?)<\/style>/) || ["", ""])[1];
+  const css = style.replace(/\/\*[\s\S]*?\*\//g, " ");   // 剥注释（否则注释里的片段会被当成规则）
+  const cut = css.indexOf("#pg-");
+  return cut >= 0 ? { main: css.slice(0, cut), module: css.slice(cut) } : { main: css, module: "" };
+}
 const corePath = path.join(__dirname, "..", "prototype", "core.js");
 const coreSrc = fs.readFileSync(corePath, "utf8");
 /** **全原型源码** = index.html + core.js —— r20 起原型是**两个文件**，
@@ -162,6 +187,28 @@ function check(name, fn){
 function assert(cond, msg){
   if (!cond) throw new Error(msg || "断言失败");
   if (CUR) for (const n of CUR) REG[n].asserts++;   // 只统计**成功**的断言
+}
+
+/**
+ * PRD §7.5 的根对象**键数与键名集合**（**解析式**，不写死）。
+ *
+ * ⚠️ **为什么必须解析式、不能写死数字**：
+ *   D-187（2026-11-03）把存储根对象从 **15 键**改成 **14 键**（删 `defaultTool`）。
+ *   → 写死 15 键的断言会在**规格改键**的那一轮集体假红，而且红得莫名其妙（看不出是规格变了还是实现坏了）。
+ *   → 解析式断言 = 「**规格说几键就是几键、键名以规格为准**」→ 只有「规格改了、实现没跟上」才红（那才是真红）。
+ *
+ * ⚠️ 键名集合也从规格解析 → 规格增删键时，断言自动跟到新集合（仍守住「实现 == 规格」）。
+ */
+function prdRootKeySpec(){
+  const prd = fs.readFileSync(path.join(__dirname, "..", "docs", "requirements", "expiry", "prd.md"), "utf8");
+  const mCount = prd.match(/根对象键集合必须恒为 (\d+) 键/);
+  assert(mCount, "PRD §7.5 必须写明根对象键数（解析不到 → 本断言失效）");
+  const mList = prd.match(/`\{schemaVersion,[^`]*\}`/);
+  assert(mList, "PRD §7.5 必须列出根对象的键名集合");
+  const names = mList[0].match(/[a-zA-Z]\w*/g) || [];
+  assert(names.length === Number(mCount[1]),
+         "PRD §7.5 的键名集合（" + names.length + " 个）与它自己写的键数（" + mCount[1] + " 键）对不上");
+  return { count: Number(mCount[1]), names: names };
 }
 
 /* ---------- 执行 ---------- */
@@ -751,20 +798,22 @@ check("日历渲染：年月标题 + 7 列星期 + 当月天数正确", () => {
 });
 check("日历格子样式真实生效：CSS 类名与 HTML 输出一致【DoD 48】", () => {
   const src = fs.readFileSync(path.join(__dirname, "..", "prototype", "index.html"), "utf8");
+  // ⚠️ **D-188**：CSS 断言只认**主原型自己的 CSS**（模块并入段按 `#pg-` 作用域切走）→ 防影子规则护住主规则
+  const mainCss = splitCss(src).main;
   // ⚠️ 此前只断言「HTML 里出现了 cd-cell 字符串」→ **CSS 写 .cal-cell 时同样会绿**（假绿）。
   // 这里直接比对 CSS 选择器与 HTML 类名，脱钩即红。
-  assert(/\.cd-cell\{/.test(src), "CSS 缺少 .cd-cell 选择器（HTML 输出的是 cd-cell）");
+  assert(/\.cd-cell\{/.test(mainCss), "CSS 缺少 .cd-cell 选择器（HTML 输出的是 cd-cell）");
   assert(!/\.cal-cell[\s{:.,]/.test(src), "CSS 仍残留 .cal-cell —— 与 HTML 的 cd-cell 脱钩，整块日历样式是死代码");
   // 三条关键规则必须绑在同一个类名上
-  assert(/\.cd-cell\.dis\{/.test(src), "缺少 .cd-cell.dis（未来日期置灰）");
-  assert(/\.cd-cell\.on\{/.test(src), "缺少 .cd-cell.on（选中绿底白字）");
-  assert(/\.cd-cell\.blank\{/.test(src), "缺少 .cd-cell.blank（空白格隐藏）");
+  assert(/\.cd-cell\.dis\{/.test(mainCss), "缺少 .cd-cell.dis（未来日期置灰）");
+  assert(/\.cd-cell\.on\{/.test(mainCss), "缺少 .cd-cell.on（选中绿底白字）");
+  assert(/\.cd-cell\.blank\{/.test(mainCss), "缺少 .cd-cell.blank（空白格隐藏）");
   // ⚠️ 宽度必须交给**网格轨道**：`aspect-ratio:1` + `min-height:44px` 会把 44px 最小高度
   // **传递到宽度轴**（min-width:auto）→ 格子实为 44×44 → 7 列 320px 溢出容器 298px，最右一列被裁 8px。
-  assert(/\.cd-cell\{[^}]*width:100%/.test(src), "日历格宽度必须交给网格轨道（width:100%）");
+  assert(/\.cd-cell\{[^}]*width:100%/.test(mainCss), "日历格宽度必须交给网格轨道（width:100%）");
   assert(!/\.cd-cell\{[^}]*aspect-ratio:1/.test(src),
          "日历格不得用 aspect-ratio:1 —— 44px 最小高度会传递到宽度轴，7 列网格溢出 22px、最右列被裁");
-  assert(/\.cd-cell\{[^}]*min-height:44px/.test(src), "日历格高度必须 ≥ 44px");
+  assert(/\.cd-cell\{[^}]*min-height:44px/.test(mainCss), "日历格高度必须 ≥ 44px");
   // 渲染出的格子必须真的带上这些类名
   g.UI.page = "add"; g.UI.calOpen = "prod"; g.UI.cal = {};
   g.renderAdd();
@@ -2204,6 +2253,10 @@ check("统计卡 0 值数字对比度 ≥ 4.5:1：用中性灰换色，不用 op
 
 check("可点区域 ≥ 44×44【DoD 39】", () => {
   const src = fs.readFileSync(path.join(__dirname, "..", "prototype", "index.html"), "utf8");
+  // ⚠️ **D-188（2026-11-04）**：判据只认**主原型自己的 CSS** —— 模块并入段按 `#pg-` 作用域切走。
+  //   ⚠️ 曾用「按类名排除模块类」实现 → **跨模块串扰**（模块的同名类把主原型的同名类一起豁免，
+  //     实测 M28：`#pg-kit .kv{…}` 让主原型的 `.kv` 免检 → 44px 热区断言失明）→ 已改为按作用域切。
+  const mainCss = splitCss(src).main;
   // ⚠️ 判据必须是 **min-height:44px**，不是 padding ——
   // 旧判据只查 `padding:11px`，那只能得到 ≈38px，却把「热区 ≥ 44×44」这条规则验成了真的（假绿）。
   const need = [
@@ -2225,7 +2278,7 @@ check("可点区域 ≥ 44×44【DoD 39】", () => {
     // 把扩展热区整个删掉（变异 M2）仍然全绿
     [ /\.switch::after\{[^}]*left:-8px[^}]*right:-8px[^}]*top:-8px[^}]*bottom:-8px/, ".switch 扩展热区（四个 -8px 偏移）"]
   ];
-  const miss = need.filter(([re]) => !re.test(src)).map(([, name]) => name);
+  const miss = need.filter(([re]) => !re.test(mainCss)).map(([, name]) => name);
   assert(miss.length === 0, "热区不达标：" + miss.join(" / "));
   // ⚠️ 上面的清单是**硬编码的** —— 新增一个可点元素时它一律不管（变异 N03：新增 .chip2 高 30px 仍全绿）。
   // 这里从**全集**出发：扫出原型里所有带 `cursor:pointer` 的规则，
@@ -2243,7 +2296,8 @@ check("可点区域 ≥ 44×44【DoD 39】", () => {
   // ⚠️ 还必须**只扫 <style> 块**：整个 HTML 里扫会把 JS 模板字符串里的片段当成 CSS 规则。
   const styleBlock = (src.match(/<style>([\s\S]*?)<\/style>/) || ["", ""])[1];
   assert(styleBlock.length > 0, "原型必须有 <style> 块");
-  const css = styleBlock.replace(/\/\*[\s\S]*?\*\//g, "");
+  // ⚠️ **D-188**：只扫**主原型自己的 CSS**（模块并入段按 `#pg-` 作用域切走）→ 模块的规则不在视野里
+  const css = mainCss;
   const rules = (css.match(/[^{}]+\{[^{}]*\}/g) || [])
     .filter(r => /cursor\s*:\s*pointer/.test(r))
     .map(r => ({ sel: r.split("{")[0].trim(), body: r.split("{")[1] || "" }));
@@ -2284,7 +2338,11 @@ check("可点区域 ≥ 44×44【DoD 39】", () => {
   // ⚠️ 且必须**先剥掉 <style> 块**（纯 CSS）：CSS 注释里写着「撑到 44px」这种 `< 44px`
   //   会被「按标签切」的 `<[^>]*` 当成标签起点 → 匹配出一条 class 为空的假标签。
   //   标签还必须**以字母开头**（`< 44px` 不是标签）。
-  const htmlOnly = src.replace(/<style>[\s\S]*?<\/style>/g, "");
+  // ⚠️ **D-188（2026-11-04）**：四模块的并入段（模板字符串里的内联 cursor:pointer）**整体排除**
+  //   —— 与上面 44px 判据的模块排除**同一口径**：模块按各自设计令牌与走查记录交付，D-188 不改其设计。
+  const htmlOnly = src.replace(/<style>[\s\S]*?<\/style>/g, "").split("D-188-MODULE-SECTION-START")[0];
+  // ⚠️ **D-188（2026-11-04）**：四模块的 CSS 已并入本文件 → 收集**模块作用域**里的类名
+  //   （与上面 44px 判据的模块排除**同一口径**：模块按各自设计令牌与走查记录交付，D-188 不改其设计）。
   const inlinePtr = htmlOnly.match(/<[a-zA-Z][^>]*cursor\s*:\s*pointer[^>]*>/g) || [];
   for (const frag of inlinePtr){
     const cls = (frag.match(/class="([^"]+)"/) || [])[1] || "";
@@ -2326,12 +2384,17 @@ check("冷启动（load）首次打开为空态：0 件、3 个默认分类、sc
   assert(db.schemaVersion === 4, "schemaVersion 应为 4");
   assert(db.deviceId && db.deviceId.indexOf("d-") === 0, "首启应生成本地随机设备内标识");
   g.reload();
-  // ⚠️ **首启没有默认工具 → 冷启动落点是工具箱页**（PRD §4.4.2 / DoD 68①）。
-  //   这条断言的旧版本直接验「首页显示空态引导」—— 那是**改造前**的落点规则（冷启动 = 首页）。
-  //   改造后必须**先断言落点、再进工具验空态** —— 否则「落点错成首页」反而被判绿。
-  assert(g.UI.page === "tools", "首启（无默认工具）冷启动应落在工具箱页，实际：" + g.UI.page);
-  assert(visibleHTML().indexOf("记账") >= 0, "工具箱页应列出全部内置工具");
-  assert(visibleHTML().indexOf("还没有物品") < 0, "工具箱页不应出现保质期管家的空态文案");
+  // ⚠️ **D-186 · 冷启动固定落今日总览**（PRD §4.4.2 新口径 / DoD 68①）：
+  //   这条断言的旧版本验的是「冷启动 = 工具箱页」；再往前一版验的是「冷启动 = 首页（保质期管家）」——
+  //   两次都**只验落点、不验空态** → 「落点错成首页」反而被判绿。
+  //   现在必须**先断言落点（总览）、再进工具验空态**。
+  // ⚠️ **D-186 · 冷启动固定落今日总览**（PRD §4.4.2 新口径 / project prd §4.4.2）：
+  //   原「首启没有默认工具 → 冷启动落工具箱页」的口径随**工具箱页退役**而作废；
+  //   现在**恒定**落今日总览（无分流），且今日总览**不渲染**保质期管家的空态引导
+  //   （它只显示「今日指数」空态 + 模块入口区）→ 空态文案必须在**进工具之后**才验。
+  assert(g.UI.page === "overview", "首启冷启动应落在今日总览（D-186 固定落点），实际：" + g.UI.page);
+  assert(visibleHTML().indexOf("记账") >= 0, "今日总览的模块入口区应列出五模块入口（含记账）");
+  assert(visibleHTML().indexOf("还没有物品") < 0, "今日总览不应出现保质期管家的空态文案");
   // 进入保质期管家之后，才是**它**的空态引导
   g.UI.page = "home"; g.renderHome();
   assert(visibleHTML().indexOf("还没有物品") >= 0, "进入保质期管家后应显示空态引导");
@@ -3339,7 +3402,7 @@ check("invalid 件在列表中排在末位（不是被剔除出列表）【DoD 2
   g.DB.items = [];
 });
 
-check("损坏重置：根对象 15 键 + 隐私选择不被静默复位【DoD 58】", () => {
+check("损坏重置：根对象键集合与 §7.5 一致（D-187 起 14 键）+ 隐私选择不被静默复位【DoD 58】", () => {
   const LS = "shelf-life-manager-v1";
   const backup = sandbox.localStorage.getItem(LS);
   const backupPrefs = sandbox.localStorage.getItem(LS + "_prefs");
@@ -3352,22 +3415,22 @@ check("损坏重置：根对象 15 键 + 隐私选择不被静默复位【DoD 58
   // ② 再把主键整份写坏
   sandbox.localStorage.setItem(LS, "{坏掉的 JSON");
   const db = g.load();
-  const KEYS = ["schemaVersion","threshold","notify","dnd","analytics","continuousMode",
-                "categories","items","deviceId","lastCategory","lastShelfByCat","defaultTool","weights","weightSettings","ledgerEntries"];
+  // ⚠️ **键集合从 PRD §7.5 解析**（D-187：15 键 → 14 键）—— 写死数字 = 规格改键那轮集体假红。
+  const KEYS = prdRootKeySpec().names;
   assert(JSON.stringify(Object.keys(db).sort()) === JSON.stringify(KEYS.slice().sort()),
-         "损坏重置后根对象键集合应恰好是 §7.5 的 15 键，实际：" + Object.keys(db).sort().join(","));
+         "损坏重置后根对象键集合应恰好是 §7.5 的 " + KEYS.length + " 键，实际：" + Object.keys(db).sort().join(","));
   // ⚠️ 这是**隐私问题**不是体验问题：analytics 缺键 → undefined → track() 的门 `=== false` 不成立 → 继续上报
   assert(db.analytics === false, "损坏重置后不得把用户「关闭埋点」静默复位为开启（隐私问题）");
   assert(db.continuousMode === false, "损坏重置后不得把连续录入模式静默关掉");
-  // ⚠️ **导出回读路径也必须是 15 键** —— 导出产物比存储多一个 `exportedAt`，
-  //   若读取路径整体搬 parsed，回读后根对象就变成 16 键 → 「恒为 15 键」变成按路径而异的伪不变量。
+  // ⚠️ **导出回读路径也必须是同一键数** —— 导出产物比存储多一个 `exportedAt`，
+  //   若读取路径整体搬 parsed，回读后根对象就多一个键 → 「恒为 N 键」变成按路径而异的伪不变量。
   {
     const rawExport = g.exportPayload();
     const prevMain = sandbox.localStorage.getItem(LS);
     sandbox.localStorage.setItem(LS, rawExport);
     const db2 = g.load();
-    assert(Object.keys(db2).length === 15,
-           "导出产物读回后根对象应恰好 15 键，实际 " + Object.keys(db2).length + "：" + Object.keys(db2).sort().join(","));
+    assert(Object.keys(db2).length === KEYS.length,
+           "导出产物读回后根对象应恰好 " + KEYS.length + " 键，实际 " + Object.keys(db2).length + "：" + Object.keys(db2).sort().join(","));
     assert(db2.exportedAt === undefined, "导出用的 exportedAt 不得进存储根对象");
     if (prevMain !== null) sandbox.localStorage.setItem(LS, prevMain); else sandbox.localStorage.removeItem(LS);
   }
@@ -3384,6 +3447,11 @@ check("描边色 ≥3:1 + 焦点可见 + PRD 无废弃类名【DoD 59】", () =>
   //   → 现在受管色值在**两种底色**上都必须 ≥3:1。
   const prd = fs.readFileSync(path.join(__dirname, "..", "docs", "requirements", "expiry", "prd.md"), "utf8");
   const src = fs.readFileSync(path.join(__dirname, "..", "prototype", "index.html"), "utf8");
+  // ⚠️ **D-188（2026-11-04）**：描边色 / 焦点环的**子串断言**只认**主原型自己的 CSS**
+  //   （模块并入段按 `#pg-` 作用域切走）→ 否则模块的同名影子规则会替主规则顶数 = 断言失明（假绿）。
+  //   （实测 M26：模块的 `#pg-ledger .row .val input:focus{outline:…}` 让主规则的焦点环断言失明。）
+  const cssParts = splitCss(src);
+  const mainCss = cssParts.main, moduleCss = cssParts.module;
   // ① 描边色**实算**（WCAG 1.4.11 非文本对比度 ≥3:1，白底）—— 不用「这个色看着还行」判断
   const lum = (h) => {
     const c = [1,3,5].map(i => parseInt(h.substr(i,2),16)/255)
@@ -3392,7 +3460,7 @@ check("描边色 ≥3:1 + 焦点可见 + PRD 无废弃类名【DoD 59】", () =>
   };
   const ratio = (a,b) => { const l1 = lum(a), l2 = lum(b); return (Math.max(l1,l2)+0.05)/(Math.min(l1,l2)+0.05); };
   const token = (name) => {
-    const m = src.match(new RegExp("--" + name + "\\s*:\\s*(#[0-9A-Fa-f]{6})"));
+    const m = mainCss.match(new RegExp("--" + name + "\\s*:\\s*(#[0-9A-Fa-f]{6})"));
     return m ? m[1] : null;
   };
   const colorIn = (body) => {
@@ -3415,7 +3483,7 @@ check("描边色 ≥3:1 + 焦点可见 + PRD 无废弃类名【DoD 59】", () =>
   ];
   const bad = [], missing = [];
   for (const [re, name, bgs] of RULES){
-    const m = src.match(re);
+    const m = mainCss.match(re);
     if (!m){ missing.push(name); continue; }
     const c = colorIn(m[1]);
     if (!c){ missing.push(name + "（未找到描边色声明）"); continue; }
@@ -3430,14 +3498,29 @@ check("描边色 ≥3:1 + 焦点可见 + PRD 无废弃类名【DoD 59】", () =>
   assert(prd.indexOf("#917d6d") >= 0, "DoD 59① 必须写明压深后的受管色值 #917d6d");
   assert(prd.indexOf("所有出现底色上均 ≥3:1") >= 0, "DoD 59① 必须写明「所有出现底色上均 ≥3:1」（不只白底）");
   // ② 焦点必须可见：不得只写 outline:none 而没有 :focus 补偿
-  assert(/\.row \.val input:focus\{[^}]*outline\s*:/.test(src), "主表单必须有 :focus 可见焦点环（声明 outline:）");
-  assert(/\.modal input:focus\{[^}]*outline\s*:/.test(src), "弹窗输入框必须有 :focus 可见焦点环");
+  // ⚠️ **光有 `outline:` 不等于「焦点环可见」** —— `outline:none` 也含 `outline:`
+  //   → 判据必须**排除 none**（否则「把焦点环改成 none」这条变异照样绿 = 假绿）。
+  assert(/\.row \.val input:focus\{[^}]*outline\s*:\s*(?!none\b)/.test(mainCss),
+    "主表单必须有 :focus 可见焦点环（声明 outline 且不得是 none）");
+  assert(/\.modal input:focus\{[^}]*outline\s*:\s*(?!none\b)/.test(mainCss),
+    "弹窗输入框必须有 :focus 可见焦点环（声明 outline 且不得是 none）");
   // ⚠️ 必须**剥掉 CSS 注释**再数 —— 否则注释里那句「`outline:none` 抹掉了浏览器默认焦点环」
   //    会被当成第 3 处裸 outline:none（实测踩过）。
   const css = src.replace(/\/\*[\s\S]*?\*\//g, " ");
   const noneCnt = (css.match(/outline\s*:\s*none/g) || []).length;
   const focusCnt = (css.match(/:focus\{[^}]*outline\s*:/g) || []).length;
   assert(focusCnt >= noneCnt, "存在没有 :focus 补偿的裸 outline:none（" + noneCnt + " 处 outline:none vs " + focusCnt + " 处焦点 outline）");
+  // ⚠️ **D-188（2026-11-04）**：并入模块的 CSS 也在这个 `<style>` 块里 → **按作用域分开数**：
+  //   主原型与模块**各自**都必须「每个 outline:none 都有 :focus 补偿」，
+  //   否则**模块的同名影子规则**会替主原型顶数（= 断言失明）。
+  const mainNone = (mainCss.match(/outline\s*:\s*none/g) || []).length;
+  const mainFocus = (mainCss.match(/:focus\{[^}]*outline\s*:/g) || []).length;
+  assert(mainFocus >= mainNone,
+    "主原型 CSS 有 " + mainNone + " 处裸 outline:none 但只有 " + mainFocus + " 处 :focus 补偿");
+  const modNone = (moduleCss.match(/outline\s*:\s*none/g) || []).length;
+  const modFocus = (moduleCss.match(/:focus\{[^}]*outline\s*:/g) || []).length;
+  assert(modFocus >= modNone,
+    "模块 CSS 有 " + modNone + " 处裸 outline:none 但只有 " + modFocus + " 处 :focus 补偿");
   // ③ §14.4 迁移清单不得把废弃类名当**在用的类名**
   //    ⚠️ 不能全篇禁止出现 `.cal-cell` —— PRD 解释「它是第八轮修掉的旧名」时**必须**提到它。
   //    判据是「它出现在类名位置（`/ .cal-cell`）且没被标为已废弃」。
@@ -3447,98 +3530,109 @@ check("描边色 ≥3:1 + 焦点可见 + PRD 无废弃类名【DoD 59】", () =>
   assert(!/\/\s*`?\.cal-cell/.test(sec144), "§14.4 迁移清单不得把 .cal-cell 当在用的类名（正确名是 .cd-cell，DoD 48）");
   assert(/不是[^|]{0,24}\.cal-cell/.test(sec144), "§14.4 提到 .cal-cell 时必须标明它是已废弃的旧名");
 });
-console.log("\n【工具箱架构：工具列表 · 默认工具 · 冷启动落点 · 返回分层】");
+console.log("\n【外壳架构（D-186）：模块入口区 · 冷启动落点 · 返回分层 · 默认工具已移除】");
 const TOOL_LS = "shelf-life-manager-v1";
 
-check("工具箱页：列出全部内置工具；占位工具不可点、不可设为默认【DoD 66】", () => {
-  g.UI.page = "tools";
-  g.renderTools();
+check("今日总览：列出五模块入口；百宝箱为一行合并入口卡；无占位卡【DoD 66】", () => {
+  // ⚠️ **D-186 · 工具箱页退役**，它的职能（模块导航）由今日总览的「模块入口」区接管。
+  g.UI.page = "overview";
+  g.renderOverview();
   const html = visibleHTML();
-  // ① 注册表里的**每一个**工具都必须出现在工具箱页（漏一个 = 用户看不到某个工具）
-  for (const t of g.TOOLS){
-    assert(html.indexOf(t.name) >= 0, "工具箱页缺少工具：" + t.name);
+  // ① 入口区必须**恰好五张**（保质期管家 / 记账 / 待办 / 瘦了么 / 百宝箱 —— D-186）
+  const cards = html.match(/data-module="[a-z]+"/g) || [];
+  assert(cards.length === 5, "今日总览模块入口区应恰好 5 张入口卡，实得 " + cards.length + " 张：" + cards.join(","));
+  // ② 五个模块名都必须出现（漏一个 = 用户看不到某个模块）
+  for (const name of ["保质期管家", "记账", "待办", "瘦了么", "百宝箱"]){
+    assert(html.indexOf(name) >= 0, "今日总览模块入口区缺少模块：" + name);
   }
-  const planned = g.TOOLS.filter(t => t.status !== "live");
-  // ⚠️ **r62 · 记账与待办已转正**（记账 PRD §9.6 / 待办 PRD F-08）→ 注册表里只剩「倒计时」一个占位工具
-  assert(planned.length >= 1, "注册表里应至少有一个占位工具（倒计时），实际 " + planned.length);
-  // ② 占位工具：**没有任何可点入口**，且必须标注「开发中」
-  //    ⚠️ 一个点了没反应的按钮 = 用户眼中的故障；完全不显示又违背需求 → 可见 + 标注 + 不可点
-  for (const t of planned){
-    assert(html.indexOf('data-tool="' + t.id + '"') < 0, "占位工具不得有可点入口（data-tool）：" + t.name);
-    assert(html.indexOf('data-act="set-default" data-tool="' + t.id + '"') < 0, "占位工具不得提供「设为默认」：" + t.name);
+  // ③ 注册表里**每一个 live 工具**都必须出现在入口区（防漂移：注册表加了工具却没进入口区 = 用户看不到）
+  for (const t of g.TOOLS.filter(t => t.status === "live")){
+    assert(html.indexOf(t.name) >= 0, "注册表里的 live 工具未出现在模块入口区：" + t.name);
   }
-  assert((html.match(/开发中/g) || []).length >= planned.length,
-         "每个占位工具都必须标注「开发中」，实际 " + (html.match(/开发中/g) || []).length + " 处");
-  // ③ **任何路径**都不得把占位工具设为默认（防的是「绕过界面直接调接口」）
-  //    ⚠️ **r62 · 记账已转正** → 占位工具换成「倒计时」（`ledger` 现在是 live 工具）。
-  const before = g.DB.defaultTool;
-  g.handleAction("set-default", { dataset:{ tool:"countdown" } });
-  assert(g.DB.defaultTool === before, "占位工具不得被设为默认工具，实际：" + g.DB.defaultTool);
-  // ⚠️ **r62 · 「仅小程序端」的工具在 H5 原型里也不得被设为默认**：
-  //   H5 原型**没有**记账 / 待办的页面 → 设了默认，冷启动会落到工具箱页 = **界面说谎**。
-  g.handleAction("set-default", { dataset:{ tool:"ledger" } });
-  assert(g.DB.defaultTool === before, "H5 原型没有该工具的页面时不得把它设为默认（落点会说谎），实际：" + g.DB.defaultTool);
+  // ④ **百宝箱 = 一行合并入口卡**（D-186）：它装的是一堆小工具的目录 → 形态上是一条横条，
+  //    与四个「单一模块」卡区分开（一个模块一张卡，一堆小工具合并成一行）
+  const kitstrip = (html.match(/kitstrip/g) || []).length;
+  assert(kitstrip === 1, "百宝箱必须渲染为**一条**一行合并入口卡（.kitstrip），实得 " + kitstrip + " 处");
+  // ⑤ **没有任何占位卡**（D-185：占位工具整体移除）→「开发中」徽标必须为零
+  assert(html.indexOf("开发中") < 0, "今日总览不得出现「开发中」占位卡（D-185 占位工具已移除）");
+  // ⑥ **没有任何「设为默认」入口**（D-187：功能全量移除）
+  assert(html.indexOf("set-default") < 0, "今日总览不得出现「设为默认」动作（D-187 已全量移除）");
+  assert(html.indexOf("设为默认") < 0, "今日总览不得出现「设为默认」文案（D-187 已全量移除）");
   g.UI.page = "home";
 });
 
-check("设为默认工具：立即落盘，且下次冷启动直达该工具【DoD 67】", () => {
+check("「设为默认工具」已全量移除：界面无入口、存储无该键、导出无该键、冷启动无分流【DoD 67】", () => {
+  // ⚠️ **D-187（2026-11-03）· 该功能已整体删除**（不是「默认关掉」）→ 断言从「行为对不对」翻成
+  //   「**功能还在不在**」：入口、存储键、导出键、冷启动分流，四路都必须查无此物。
   const backup = sandbox.localStorage.getItem(TOOL_LS);
   try{
-    g.UI.page = "tools"; g.renderTools();
-    // ① 用户在工具箱页点「设为默认」
+    // ① 界面上**不存在**任何设默认入口（今日总览的入口区 + 工具首页）
+    g.UI.page = "overview"; g.renderOverview();
+    let html = visibleHTML();
+    assert(html.indexOf("设为默认") < 0, "今日总览不得出现「设为默认」入口（D-187）");
+    assert(html.indexOf("取消默认") < 0, "今日总览不得出现「取消默认」入口（D-187）");
+    assert(html.indexOf("当前默认") < 0, "今日总览不得出现「当前默认」状态（D-187）");
+    g.UI.page = "home"; g.renderHome();
+    html = visibleHTML();
+    assert(html.indexOf("设为默认") < 0, "工具首页不得出现「设为默认」入口（D-187）");
+    // ② 动作处理器**已不存在** → 直接调它也不得改动任何状态（不是「藏起来」，是功能本身没了）
+    const keysBefore = Object.keys(g.DB).slice().sort().join(",");
     g.handleAction("set-default", { dataset:{ tool:"expiry" } });
-    assert(g.DB.defaultTool === "expiry", "默认工具应被设为 expiry，实际：" + g.DB.defaultTool);
-    // ② **必须真的落盘**（不是只改内存态）—— 内存态一刷新就没了
-    const raw = sandbox.localStorage.getItem(TOOL_LS);
-    assert(raw && JSON.parse(raw).defaultTool === "expiry", "defaultTool 必须写进本地存储");
-    // ③ **下次冷启动**必须直达该工具
+    g.handleAction("clear-default", { dataset:{} });
+    assert(Object.keys(g.DB).slice().sort().join(",") === keysBefore,
+           "调用已移除的设默认动作不得改动存储根对象的键集合");
+    assert(g.DB.defaultTool === undefined, "存储根对象不得再有 defaultTool 键（D-187），实际：" + g.DB.defaultTool);
+    // ③ 导出产物里也不得有该键
+    const obj = JSON.parse(g.exportPayload());
+    assert(obj.defaultTool === undefined, "导出产物不得出现 defaultTool（D-187），顶层键：" + Object.keys(obj).join(","));
+    // ⚠️ **只看 JSON 抓不到「值为 undefined 的键」**：`JSON.stringify` 会**丢掉 undefined 值的键**
+    //   → 导出产物的构造函数里即使多写了 `defaultTool: DB.defaultTool`（而 DB 里该键已被 D-187 删掉），
+    //   **JSON 层面完全不可见** → 只盯 JSON = 恒真的假绿（实测变异 M103 漏网）。
+    //   → 追加**源码级**判据：导出产物的**构造函数体**里不得出现 `defaultTool` 键
+    //   （设备状态不得混进业务数据，DoD 70① / D-187）。
+    const coreText = fs.readFileSync(corePath, "utf8");
+    const exportFn = coreText.match(/function exportPayload\(\)\{[\s\S]*?\n\}/);
+    assert(exportFn, "找不到 exportPayload 的实现（prototype/core.js）");
+    assert(exportFn[0].indexOf("defaultTool") < 0,
+      "导出产物的构造函数里不得出现 defaultTool 键（设备状态不得混进业务数据，DoD 70①）");
+    // ④ 冷启动**恒定**落今日总览（不再有任何分流）
     //    ⚠️ 这一步必须**真跑一遍冷启动流程**：只验「字段值对」对「落点逻辑没接上」**恒真**
     g.reload();
-    assert(g.UI.page === "home", "有默认工具时冷启动应直达保质期管家首页，实际：" + g.UI.page);
-    // ④ 「取消默认」→ 清空 → 冷启动回工具箱页
-    g.UI.page = "tools"; g.renderTools();
-    g.handleAction("clear-default", { dataset:{} });
-    assert(g.DB.defaultTool === null, "取消默认后 defaultTool 应为空，实际：" + g.DB.defaultTool);
-    g.reload();
-    assert(g.UI.page === "tools", "取消默认后冷启动应回工具箱页，实际：" + g.UI.page);
+    assert(g.UI.page === "overview", "冷启动应恒落今日总览（D-186/D-187 无分流），实际：" + g.UI.page);
   } finally{
     if (backup !== null) sandbox.localStorage.setItem(TOOL_LS, backup); else sandbox.localStorage.removeItem(TOOL_LS);
     g.reload();
   }
 });
 
-check("未设默认工具：冷启动进工具箱页；脏值按未设默认处理；进入工具不自动设默认【DoD 68】", () => {
+check("冷启动固定落今日总览：老盘的 defaultTool 残留被丢弃、不产生任何分流【DoD 68】", () => {
   const backup = sandbox.localStorage.getItem(TOOL_LS);
   try{
-    // ① 没有默认工具 → 冷启动进工具箱页（**不经过**保质期管家首页）
-    g.DB.defaultTool = null; g.save(g.DB);
+    // ① 冷启动**恒定**落今日总览（**不经过**任何工具首页，也没有第二种分支）
     g.reload();
-    assert(g.UI.page === "tools", "未设默认工具时冷启动应进工具箱页，实际：" + g.UI.page);
-    // ② 脏值①：指向**占位工具** → 按未设默认处理
-    //    ⚠️ **r62 · 记账已转正** → 脏值样本换成「倒计时」（`ledger` 现在是 live 工具，不再是脏值）。
-    g.DB.defaultTool = "countdown"; g.save(g.DB);
+    assert(g.UI.page === "overview", "冷启动应恒落今日总览（D-186/D-187），实际：" + g.UI.page);
+    // ② **老盘里的 defaultTool 残留被白名单合并丢弃**（D-187 过渡期清理路径，PRD §7.5）
+    //    ⚠️ 这一步验的是「升级用户的旧数据不会把落点带偏」—— 字段没了，但老盘里还躺着它。
+    const old = JSON.parse(JSON.stringify(g.DB));
+    old.defaultTool = "expiry";                 // 模拟旧版（15 键）数据
+    sandbox.localStorage.setItem(TOOL_LS, JSON.stringify(old));
     g.reload();
-    assert(g.UI.page === "tools", "defaultTool 指向占位工具时冷启动应进工具箱页，实际：" + g.UI.page);
-    assert(g.DB.defaultTool === null, "指向占位工具的脏值应归一化为 null，实际：" + g.DB.defaultTool);
-    // ③ 脏值②：指向**不存在的工具** → 同样按未设默认处理
-    g.DB.defaultTool = "not_exist"; g.save(g.DB);
-    g.reload();
-    assert(g.UI.page === "tools", "defaultTool 指向不存在的工具时冷启动应进工具箱页，实际：" + g.UI.page);
-    assert(g.DB.defaultTool === null, "无效工具 id 应归一化为 null，实际：" + g.DB.defaultTool);
-    // ④ **系统不得自动设默认**：「进入过某工具」≠「把它设成默认」
-    //    ⚠️ 混为一谈的后果：用户想固定用一个工具，却被自动改成上次随手点的那个
-    g.DB.defaultTool = null; g.save(g.DB);
-    g.reload();
-    assert(g.UI.page === "tools", "前置：应落在工具箱页");
+    assert(g.UI.page === "overview", "老盘带 defaultTool 时冷启动仍应落今日总览，实际：" + g.UI.page);
+    assert(g.DB.defaultTool === undefined, "老盘的 defaultTool 残留必须被丢弃（D-187），实际：" + g.DB.defaultTool);
+    assert(Object.keys(g.DB).indexOf("defaultTool") < 0,
+           "存储根对象不得再有 defaultTool 键（D-187），实得键集合：" + Object.keys(g.DB).sort().join(","));
+    // ③ 进入工具**不得**产生任何落点分流状态（结构上已无「默认工具」这回事）
+    const keysBefore = Object.keys(g.DB).slice().sort().join(",");
     g.enterExpiryTool();
-    assert(g.DB.defaultTool === null, "进入工具**不得**自动把它设为默认工具，实际：" + g.DB.defaultTool);
+    assert(Object.keys(g.DB).slice().sort().join(",") === keysBefore,
+           "进入工具不得改动存储根对象的键集合（已无默认工具可设）");
   } finally{
     if (backup !== null) sandbox.localStorage.setItem(TOOL_LS, backup); else sandbox.localStorage.removeItem(TOOL_LS);
     g.reload();
   }
 });
 
-check("返回分两层：工具内返回留在工具内；工具首页返回回工具箱【DoD 69】", () => {
+check("返回分两层：工具内返回留在工具内；工具首页返回回今日总览【DoD 69】", () => {
   // ① 工具**内部**的返回仍留在工具内（详情 → 首页；分类 → 设置；添加 → 首页）
   g.UI.page = "detail"; g.UI.detailId = g.DB.items.length ? g.DB.items[0].id : "";
   g.handleAction("back", { dataset:{} });
@@ -3549,31 +3643,32 @@ check("返回分两层：工具内返回留在工具内；工具首页返回回�
   g.UI.page = "add"; g.UI.editingId = null;
   g.handleAction("back", { dataset:{} });
   assert(g.UI.page === "home", "添加页返回应回首页，实际：" + g.UI.page);
-  // ② 工具**首页**的返回 → 工具箱页（改造前是「回首页」= 无操作 → 用户在工具里出不去）
+  // ② 工具**首页**的返回 → 今日总览（D-186：工具箱页退役，今日总览是冷启动第一页 = 工具的上一层）
+  //    ⚠️ 改造前这里是「回首页」（自己到自己）= 语义上的无操作 → 用户在工具里出不去。
   g.UI.page = "home";
   g.handleAction("back", { dataset:{} });
-  assert(g.UI.page === "tools", "工具首页返回应回工具箱页，实际：" + g.UI.page);
-  // ③ 工具箱页**没有**返回按钮（它是外层壳，无上一层）
-  g.UI.page = "tools"; g.renderTools();
-  assert(visibleHTML().indexOf('data-act="back"') < 0, "工具箱页不应有返回按钮");
-  // ④ 工具首页**必须有**返回工具箱的入口 —— 没有它，用户进到工具后就出不去
+  assert(g.UI.page === "overview", "工具首页返回应回今日总览，实际：" + g.UI.page);
+  // ③ 今日总览是**栈底**（冷启动第一页，无上一层）→ **没有**返回按钮
+  g.UI.page = "overview"; g.renderOverview();
+  assert(visibleHTML().indexOf('data-act="back"') < 0, "今日总览不应有返回按钮（它是栈底）");
+  // ④ 工具首页**必须有**返回总览的入口 —— 没有它，用户进到工具后就出不去
   g.UI.page = "home"; g.renderHome();
-  assert(visibleHTML().indexOf('data-act="back"') >= 0, "工具首页必须有返回工具箱的入口");
+  assert(visibleHTML().indexOf('data-act="back"') >= 0, "工具首页必须有返回今日总览的入口");
 });
 
-check("defaultTool 是设备状态：不进导出、不进任何埋点事件【DoD 70】", () => {
-  const oldDefault = g.DB.defaultTool;
-  try{
-    g.DB.defaultTool = "expiry";
-    const obj = JSON.parse(g.exportPayload());
-    assert(obj.defaultTool === undefined, "defaultTool 不得进导出产物，顶层键：" + Object.keys(obj).join(","));
-    assert(Object.keys(obj).indexOf("defaultTool") < 0, "defaultTool 不得出现在导出顶层键里");
-    // 埋点：任何事件都不得带 defaultTool（它是设备状态，不是业务数据）
-    for (const ev of g.EVENT_LOG){
-      assert(!("defaultTool" in ev), "defaultTool 不得进埋点事件：" + ev.name);
-    }
-  } finally{
-    g.DB.defaultTool = oldDefault;
+check("defaultTool 字段已移除：存储 / 导出 / 埋点事件里都不存在该键【DoD 70】", () => {
+  // ⚠️ **D-187**：旧口径是「它是设备状态 → 不进导出、不进埋点」；
+  //   新口径更硬 —— **字段本身不存在了**（存储 / 导出 / 埋点三路都必须查无此物）。
+  // ① 存储根对象里没有该键
+  assert(Object.keys(g.DB).indexOf("defaultTool") < 0,
+         "存储根对象不得有 defaultTool 键（D-187），实得键集合：" + Object.keys(g.DB).sort().join(","));
+  // ② 导出产物里没有该键
+  const obj = JSON.parse(g.exportPayload());
+  assert(obj.defaultTool === undefined, "导出产物不得出现 defaultTool（D-187），顶层键：" + Object.keys(obj).join(","));
+  assert(Object.keys(obj).indexOf("defaultTool") < 0, "defaultTool 不得出现在导出顶层键里");
+  // ③ 埋点：任何事件都不得带 defaultTool（它是设备状态，不是业务数据）
+  for (const ev of g.EVENT_LOG){
+    assert(!("defaultTool" in ev), "defaultTool 不得进埋点事件：" + ev.name);
   }
 });
 
@@ -4221,7 +4316,9 @@ const MIGRATION_ROWS = [
   { col1: "CSS `vh` / `vw`", src: "100vh" },
   { col1: "JS 里的 `window.innerWidth` / `window.innerHeight`（`fitPhone()` 内，3 + 1 处）", src: "window.innerWidth" },
   { col1: "原生 TabBar + 中间悬浮 +", src: "tabbar-slot" },
-  { col1: "**工具箱架构：冷启动直达默认工具 + 跨工具切换**（§4.4 / ADR-001）", src: "applyLanding" },
+  // ⚠️ **D-186 · 原位改写（不增行）**：工具箱页退役 → 冷启动落总览 + 模块入口直达
+  //   （PRD §14.4 :3123 与 platform-risks OF-05 / OF-06 的落点行已同步为同一行名）
+  { col1: "**今日总览架构：冷启动落总览 + 模块入口直达**（§4.4 / §5.9 / D-186）", src: "applyLanding" },
   { col1: "`position: sticky` / `backdrop-filter` / flex `gap` / `aspect-ratio` / `:hover`", src: "position:sticky" },
   { col1: "CSS 自定义属性 `var(--xxx)`（**178 处使用 / 27 个变量**，全部定义在 `:root`）", src: "var(--" },
   { col1: "`:nth-child(n)`（**6 处**：`.wave i:nth-child(2)…(7)`，语音「识别中…」波纹动画）", src: ":nth-child(" },
@@ -4238,7 +4335,8 @@ const MIGRATION_ROWS = [
   { col1: "`<input type=\"number\" min max step>`（2 处：保质期 / 开封后期限）", src: "min=\"1\" max=\"9999\"" },
   { col1: "`input` 的字体（原型 `font-family:inherit` + `.num` 的 `tabular-nums` 等宽数字）", src: "font-variant-numeric" },
   { col1: "`e.target.closest(\"[data-act]\")`", src: "closest(\"[data-act]\")" },
-  { col1: "`escapeHTML`（24 处调用）", src: "escapeHTML" },
+  // ⚠️ **D-186/D-187 后实测 23 处**（工具箱视图那 1 处随 P7 退役消失 · 2026-11-03-7 实测）
+  { col1: "`escapeHTML`（23 处调用）（D-186 前 24——工具箱视图 1 处随 P7 退役消失，2026-11-03-7 实测）", src: "escapeHTML" },
   { col1: "自绘 toast（可叠加、可长文案）", src: "function toast" },
   { col1: "`.switch::after` 撑扩展热区", src: ".switch::after" },
   { col1: "`.stage` / `.phone` / `fitPhone()` / 时钟", src: "fitPhone()" },
@@ -4291,6 +4389,21 @@ check("迁移清单覆盖度：§14.4 每一行都能在原型里找到出处，
 
   const norm = s => s.replace(/\*\*/g, "");
   const docSet = new Set(docCols.map(norm));
+  /**
+   * **行名比对：精确优先；精确找不到时退到「剥掉尾部括注」的宽松比对。**
+   * ⚠️ **为什么要有退路**：D-186 起规格里开始出现「（原行随 D-186/D-187 重写）」这类**说明性括注**
+   *   （写在行名后面）→ 逐字精确比对会把它当成行名的一部分 → 规格加一句注记就判红（假红）。
+   * → 退路只**剥掉行名末尾的括注**再比一次；**实质不变**：行名本体仍必须在 §14.4 里真实存在
+   *   （找不到仍是「映射的断言/行不存在」→ 照样红）。
+   */
+  const coreName = s => norm(s).replace(/（[^（）]*）\s*$/, "").trim();
+  const docSetCore = new Set(docCols.map(coreName));
+  const rowText = r => (typeof r === "string" ? r : r.col1);
+  const findRow = (rows, col1) => {
+    const exact = rows.find(c => norm(rowText(c)) === norm(col1));
+    if (exact !== undefined) return exact;
+    return rows.find(c => coreName(rowText(c)) === coreName(col1));
+  };
 
   // ① 表 → 原型：每一行都必须登记过，且能在原型里找到出处
   assert(docCols.length === MIGRATION_ROWS.length,
@@ -4300,21 +4413,21 @@ check("迁移清单覆盖度：§14.4 每一行都能在原型里找到出处，
   //     （src === null = 前瞻项：原型里本来就没有这个机制 → 必须自己说明，否则实施者会去找一段不存在的代码）
   for (const r of MIGRATION_ROWS){
     if (r.src !== null) continue;
-    const docRow = docCols.find(c => norm(c) === norm(r.col1));
+    const docRow = findRow(docCols, r.col1);
     assert(docRow && /原型未用/.test(docRow),
            "PRD §14.4 里这一行必须显式标注「原型未用」（它是前瞻项、原型里没有对应机制）—— " +
            "否则它就是个幽灵行，实施者会去找一段不存在的代码：" + r.col1);
   }
   // ①-b 登记项 ↔ PRD 逐行对账；再逐条验证「出处存在」
   for (const r of MIGRATION_ROWS){
-    assert(docSet.has(norm(r.col1)),
+    assert(docSet.has(norm(r.col1)) || docSetCore.has(coreName(r.col1)),
            "覆盖度登记表里的这一行在 PRD §14.4 里找不到：「" + r.col1 + "」");
     if (r.src === null) continue;
     assert(PROTO_ALL.includes(r.src),
            "§14.4 的这一行在原型里**找不到出处**（幽灵行）：「" + r.col1 + "」期望原型源码（index.html + core.js）里含有 " + r.src);
   }
   for (const c of docCols){
-    const hit = MIGRATION_ROWS.find(r => norm(r.col1) === norm(c));
+    const hit = findRow(MIGRATION_ROWS.map(r => ({ col1: r.col1 })), c);
     assert(hit,
            "§14.4 的这一行没有登记进覆盖度登记表（MIGRATION_ROWS）：「" + c + "」");
   }
@@ -4461,8 +4574,11 @@ check("官方口径台账与 §14.4 必须双向一致（台账有落点、PRD �
 
     // ③ 落点必须真的存在
     const anchor = F["PRD 落点"];
-    const mRow = anchor.match(/^表格行「(.+)」$/);
-    const mTxt = anchor.match(/^正文「(.+)」$/);
+    // ⚠️ **落点行名后允许带一段说明**（D-186 后分析师在台账里补了「原行随 D-186/D-187 重写」的注记）
+    //   → 判据只取**引号里的行名**（`(.+?)` 惰性 = 取到第一个 」为止），尾随说明不影响定位。
+    //   ⚠️ 实质不变：引号里的行名**必须**在 §14.4 里真实存在（底账与规格不得脱节）。
+    const mRow = anchor.match(/^表格行「(.+?)」(?:（.*）)?$/);
+    const mTxt = anchor.match(/^正文「(.+?)」(?:（.*）)?$/);
     let region = "";
     if (mRow){
       const want = stripMdMarks(mRow[1]);
@@ -4474,7 +4590,7 @@ check("官方口径台账与 §14.4 必须双向一致（台账有落点、PRD �
       assert(secPlain.indexOf(key) >= 0, where + " 的 PRD 落点特征串在 §14.4 里找不到：「" + key + "」");
       region = secPlain;
     } else {
-      assert(false, where + " 的 PRD 落点格式非法（必须是「表格行「…」」或「正文「…」」）：" + anchor);
+      assert(false, where + " 的 PRD 落点格式非法（必须是「表格行「…」」或「正文「…」」，引号后可带一段说明）：" + anchor);
     }
 
     // ④ 关键值必须在落点处逐字出现
@@ -4755,7 +4871,11 @@ check("§14.5.1 的 L1 成员清单必须与 core.js 的导出集合逐名一致
 check("L1 与页面层的职责边界不得越界【DoD 88】", () => {
   const core = require(CORE_PATH);
   const l1 = Object.keys(core).filter(k => k !== "getDB" && k !== "setDB");
-  const idxCode = stripComments(IDX_SCRIPT);
+  // ⚠️ **D-188（2026-11-04）**：四模块（记账 / 待办 / 瘦了么 / 百宝箱）的页面层**已并入本文件**，
+  //   并入段里**内联了百宝箱自己的 L1（core.js）**。
+  //   → DoD 88 判的是「**主原型自己的页面层**不得抄一份 L1 实现」→ 并入段整体排除
+  //   （各模块的 L1 边界由各模块需求目录自己守；主原型的 L1 仍是 `prototype/core.js`）。
+  const idxCode = stripComments(IDX_SCRIPT.split("D-188-MODULE-SECTION-START")[0]);
   const coreCode = stripComments(CORE_SRC);
   const defRe = n => new RegExp("(?:^|\\n)\\s*(?:async\\s+)?function\\s+" + n + "\\s*\\(|(?:^|\\n)\\s*(?:let|var|const)\\s+" + n + "\\s*=");
   // ① index.html 不得再定义 L1 成员（抽了又抄回去 → 两份实现迟早漂移）
@@ -4763,7 +4883,7 @@ check("L1 与页面层的职责边界不得越界【DoD 88】", () => {
     assert(!defRe(n).test(idxCode), "index.html 仍定义着 L1 成员「" + n + "」—— 抽了又抄回去，两份实现迟早漂移");
   // ② core.js 不得定义页面层成员（L1 边界被突破）
   const PAGE_LAYER = ["load","save","commit","toast","handleAction","syncState","render","renderHome",
-                      "renderAdd","renderDetail","renderSettings","renderCategories","renderAlerts","renderTools",
+                      "renderAdd","renderDetail","renderSettings","renderCategories","renderAlerts","renderOverview",
                       "scanAlerts","scanFinals","migrate","track","trackHomeView","newDeviceId",
                       "voiceOpenExample","voiceStartRecording","voiceStopRecording","voiceReset",
                       "renderVoiceSheet","voiceApplyRecognition","applyLanding","visibleItems","enterExpiryTool"];
@@ -5179,15 +5299,16 @@ check("「添加到我的小程序」引导条：everAdded 门控、关闭落影
     JSON.stringify(Object.assign({}, p2, { everAdded: savedEA, favHintOff: savedOff })));
 });
 
-check("工具箱页恒含「设为默认」引导文案（设与未设默认两种状态都显示）【DoD 94】", () => {
+check("无「设为默认」引导文案【DoD 94】（D-187 该功能已移除 · 旧口径反转）", () => {
+  // ⚠️ **DoD 94 的旧口径**（工具箱页恒含「设为默认」引导文案）**随 D-187 作废** ——
+  //   功能本身已整体移除 → 现在的口径**反转**：任何页面都不得再出现这句文案（出现了 = 功能没删干净）。
   const LINE = "挑一个开始用。设为默认后，下次打开就直接进它。";
-  g.DB.defaultTool = null;
-  g.renderTools();
-  assert(visibleHTML().indexOf(LINE) >= 0, "未设默认时工具箱页头应含引导文案");
-  g.DB.defaultTool = "expiry";
-  g.renderTools();
-  assert(visibleHTML().indexOf(LINE) >= 0, "已设默认时工具箱页头也应含引导文案（文案不随状态变化）");
-  g.DB.defaultTool = null;
+  for (const render of [() => g.renderOverview(), () => g.renderHome()]){
+    render();
+    const html = visibleHTML();
+    assert(html.indexOf(LINE) < 0, "不得再出现「挑一个开始用。设为默认后…」引导文案（D-187 已移除该功能）");
+    assert(html.indexOf("设为默认") < 0, "不得再出现「设为默认」文案（D-187 已移除该功能）");
+  }
 });
 
 check("用户可见文案不得出现「台账」（各页面渲染 + toast / 弹窗文案源）【DoD 95】", () => {
@@ -5206,7 +5327,8 @@ check("用户可见文案不得出现「台账」（各页面渲染 + toast / �
   const itemsBackup = g.DB.items, eaBackup = g.everAdded;
   g.DB.items = []; g.everAdded = 0;
   g.UI.catFilter = "all"; g.UI.statusFilter = "all";
-  for (const fn of [() => g.renderHome(), () => g.renderTools(), () => g.renderAdd(),
+  // ⚠️ **D-186**：`renderTools` 已随工具箱页退役删除 → 渲染层守卫改用**今日总览**（含模块入口区）承载。
+  for (const fn of [() => g.renderHome(), () => g.renderOverview(), () => g.renderAdd(),
                     () => g.renderSettings(), () => g.renderCategories(), () => g.renderAlerts()]){
     fn();
     assert(visibleHTML().indexOf("台账") < 0, "渲染输出（空态）出现内部术语「台账」");
@@ -8620,7 +8742,10 @@ check("r49 · 二期第八批【DoD 115】（选择困难做实）：必换得�
   const proto49 = require(path.join(R27_ROOT, "docs", "requirements", "kit", "prototypes", "core.js"));
   assert(typeof proto49.pickNext === "function", "原型侧 core.js 也必须导出 pickNext（否则原型与实现会漂）");
   assert(proto49.nextSeed === undefined, "原型侧 core.js 的 nextSeed 也必须删掉");
-  const protoHtml49 = fs.readFileSync(path.join(R27_ROOT, "docs", "requirements", "kit", "prototypes", "prototype.html"), "utf8");
+  // ⚠️ **D-188（2026-11-04）**：百宝箱页面层已并入整合原型 → 断言对象从
+  //   `docs/requirements/kit/prototypes/prototype.html` 改为 **`prototype/index.html`**
+  //   （该模块原型文件随后被 git rm；原路径会读不到文件）。
+  const protoHtml49 = fs.readFileSync(path.join(R27_ROOT, "prototype", "index.html"), "utf8");
   assert(protoHtml49.indexOf('data-act="repick"') >= 0 && protoHtml49.indexOf('data-act="randseed"') >= 0,
     "原型页面必须接上「换一个」与「随机种子」");
 });
@@ -8778,7 +8903,8 @@ check("r50 · 二期第九批【DoD 116】（开发者工具族扩容）：参�
   for (const fn of ["devHashAll", "devHash", "devUuidV4", "devUuidIsV4", "devRadixConvert", "devRadixConvertTo"]){
     assert(typeof proto50[fn] === "function", "原型侧 core.js 也必须导出 " + fn + "（否则原型与实现会漂）");
   }
-  const protoHtml50 = fs.readFileSync(path.join(R27_ROOT, "docs", "requirements", "kit", "prototypes", "prototype.html"), "utf8");
+  // ⚠️ **D-188（2026-11-04）**：百宝箱页面层已并入整合原型 → 断言对象同上，改指 `prototype/index.html`
+  const protoHtml50 = fs.readFileSync(path.join(R27_ROOT, "prototype", "index.html"), "utf8");
   assert(protoHtml50.indexOf('data-act="devuuid"') >= 0, "原型页面必须接上「生成 UUID」");
   assert(protoHtml50.indexOf('data-act="devradix-from"') >= 0, "原型页面必须接上「进制选择」");
   assert(protoHtml50.indexOf('id="DEHASH"') >= 0 && protoHtml50.indexOf('id="DERADIX"') >= 0,
@@ -9071,13 +9197,16 @@ check("r57 · 瘦了么阶段二【DoD 119】（存储层 / 工具边界）：�
       "weights 是脏值（非数组）时必须归一化为 []，实得 " + JSON.stringify(db.weights));
   }
 
-  // ③ **根对象恒为 15 键**（含 weights / weightSettings / ledgerEntries）—— 缺键不是「少存了点东西」
+  // ③ **根对象恒为 §7.5 规定的键数**（含 weights / weightSettings / ledgerEntries）—— 缺键不是「少存了点东西」
+  //    ⚠️ **键数从 PRD §7.5 解析**（D-187：15 键 → 14 键）—— 写死数字 = 规格改键那轮集体假红。
   {
     const db = g.load();
     const keys = Object.keys(db).sort();
+    const spec = prdRootKeySpec();
     assert(keys.indexOf("weights") >= 0, "存储根对象缺 weights 键（体重记录读回后凭空消失）");
     assert(keys.indexOf("weightSettings") >= 0, "存储根对象缺 weightSettings 键（目标 / 身高 / 单位静默清空 = 用户白设了一次）");
-    assert(keys.length === 15, "存储根对象必须恒为 15 键（§7.5），实得 " + keys.length + " 键：" + keys.join(","));
+    assert(keys.length === spec.count,
+           "存储根对象必须恒为 " + spec.count + " 键（§7.5），实得 " + keys.length + " 键：" + keys.join(","));
   }
 
   // ④ **导出产物顶层恒为 11 键**，且**必须含 weights 与 weightSettings**
@@ -9165,7 +9294,7 @@ check("r59 · 瘦了么阶段三【DoD 120】（语音记一次）：语音三�
  * ===================================================================================== */
 console.log("\n【r62 · 记账与待办落地：工具注册表 / 原型诚实性 / 账目随备份往返】");
 
-check("r62 · 记账与待办转正：注册表里两个工具都是 live、各有落点、且可设为默认【DoD 121】【DoD 122】", () => {
+check("r62 · 记账与待办转正：注册表里两个工具都是 live、各有落点、且能从模块入口区进入【DoD 121】【DoD 122】", () => {
   const ids = g.TOOLS.map(function(t){ return t.id; });
   assert(ids.indexOf("ledger") >= 0, "工具注册表里没有 ledger（记账工具缺失）");
   assert(ids.indexOf("todo") >= 0, "工具注册表里没有 todo（待办工具缺失）");
@@ -9174,31 +9303,55 @@ check("r62 · 记账与待办转正：注册表里两个工具都是 live、各�
     assert(t && t.status === "live",
       id + " 必须标记为已上线（占位工具不可进入 → 转正后还标占位 = 界面说谎）");
     assert(typeof t.page === "string" && t.page.indexOf("/pages/") === 0,
-      id + " 必须声明冷启动落点 page（默认工具 = 冷启动直达该工具的首页，落点必须知道）");
-    assert(g.resolveDefaultTool(id) === id,
-      id + " 必须能被 resolveDefaultTool 认出来（认不出 = 设了默认每次冷启动都被归一化成 null = 界面说谎）");
+      id + " 必须声明自己的首页 page（工具内多页工具按它 navigateTo，落点必须知道）");
   }
-  // ⚠️ **倒计时仍是占位** → 不得可设为默认（DoD 66③）
-  assert(g.resolveDefaultTool("countdown") === null,
-    "占位工具（倒计时）不得被 resolveDefaultTool 认成有效默认");
+  // ⚠️ **D-186 · 「可设为默认」已随 D-187 移除** → 现在的可达性判据是**模块入口区**：
+  //   注册表里的 live 工具**必须**在今日总览的入口区有一张入口卡（注册了却进不去 = 用户看不到）。
+  g.UI.page = "overview";
+  g.renderOverview();
+  const html = visibleHTML();
+  for (const id of ["ledger", "todo"]){
+    assert(html.indexOf('data-module="' + id + '"') >= 0,
+      id + " 在今日总览的模块入口区没有入口卡（注册了却进不去 = 用户看不到）");
+  }
+  // ⚠️ **D-185 · 那个占位工具已整体移除**（生产端注册行删除断 ②；原型 L1 本轮零改动 = A2 逐字节闸）
+  //   → 判据落在**入口卡**上（`data-module` / 入口名），**不能**全文搜「倒计时」——
+  //     保质期管家的描述「之后自动帮你倒计时」是**保质期功能措辞**，与那个占位工具无关（误伤 = 假红）。
+  assert(html.indexOf('data-module="countdown"') < 0, "模块入口区不得出现那个占位工具的入口卡（D-185 已移除）");
+  assert(html.indexOf(">倒计时<") < 0, "模块入口区不得出现名为「倒计时」的入口卡（D-185 已移除）");
 });
 
-check("r62 · H5 原型里记账 / 待办不可点、不可设为默认，且不标「开发中」【DoD 121】【DoD 122】", () => {
-  g.UI.page = "tools";
-  g.renderTools();
+check("r62 · 今日总览入口区里记账 / 待办可点、**真进模块**、不标「开发中」也不标「只在小程序端」【DoD 121】【DoD 122】", () => {
+  // ⚠️ **D-188（2026-11-04）· 原型诚实性口径再次翻面**：
+  //   旧口径（H5 原型里**没有**记账 / 待办的页面）= 「入口卡可点，但点了必须**如实告知**它在小程序端提供」。
+  //   新口径（**四模块页面已并入本原型**）= 「入口卡可点，且**点了真能进模块页**」。
+  //   → 「只在小程序端提供」的徽标 / toast **必须清零**（模块已经能进去 → 留着 = 界面说谎）。
+  g.UI.page = "overview";
+  g.renderOverview();
   const html = visibleHTML();
-  assert(html.indexOf("记账") >= 0, "工具箱页缺少「记账」");
-  assert(html.indexOf("待办") >= 0, "工具箱页缺少「待办」");
+  assert(html.indexOf("记账") >= 0, "今日总览入口区缺少「记账」");
+  assert(html.indexOf("待办") >= 0, "今日总览入口区缺少「待办」");
   for (const id of ["ledger", "todo"]){
-    assert(html.indexOf('data-act="open-tool" data-tool="' + id + '"') < 0,
-      id + " 在 H5 原型里不得有可点入口（原型没有它的页面 → 点进去是空的 = 用户眼中的故障）");
+    assert(html.indexOf('data-module="' + id + '"') >= 0,
+      id + " 在原型里必须有可点入口卡（模块页面已并入 → 点击必须真进模块，不能画死按钮）");
     assert(html.indexOf('data-act="set-default" data-tool="' + id + '"') < 0,
-      id + " 在 H5 原型里不得提供「设为默认」（原型没有它的落点 → 冷启动会落到别的工具 = 界面说谎）");
+      id + " 在原型里不得提供「设为默认」（D-187 该功能已全量移除）");
   }
-  assert(html.indexOf("仅小程序端") >= 0,
-    "H5 原型里记账 / 待办必须标注「仅小程序端」（标「开发中」是说谎：它们已上线）");
-  // ⚠️ **占位工具仍必须标「开发中」**（DoD 66②）—— 顺带确认这条没被上面那套改坏
-  assert(html.indexOf("开发中") >= 0, "占位工具（倒计时）必须标注「开发中」（DoD 66②）");
+  // ⚠️ **D-188**：模块已并入 → 入口区不得再标「只在小程序端提供」（留着 = 界面说谎）
+  assert(html.indexOf("仅在小程序端") < 0 && html.indexOf("仅小程序端") < 0,
+    "模块页面已并入本原型 → 入口区不得再标「只在小程序端提供」（留着 = 界面说谎）");
+  // ⚠️ **占位卡已随 D-185 整体移除** → 入口区不得再出现「开发中」
+  assert(html.indexOf("开发中") < 0, "入口区不得出现「开发中」占位标（D-185 占位工具已移除）");
+  // ⚠️ **真导航**：点击入口 = 显示对应模块容器（`#pg-<id>` 解除 hidden），**不再弹「只在小程序端」提示**
+  const src = fs.readFileSync(path.join(__dirname, "..", "prototype", "index.html"), "utf8");
+  for (const id of ["ledger", "todo", "weight", "kit"]){
+    assert(src.indexOf('id="pg-' + id + '"') >= 0, "整合原型里必须有模块容器 #pg-" + id + "（D-188 并入）");
+  }
+  clearToasts();
+  g.UI.page = "overview";
+  g.handleAction("open-module", { dataset:{ module:"ledger" } });
+  assert(g.UI.page === "overview", "点「记账」入口不得改主原型的页面（它进的是模块容器，不是主原型的另一页）");
+  assert(lastToast() === "", "点「记账」入口**不得**再弹「只在小程序端提供」的提示（模块已并入 → 弹提示 = 界面说谎），实得：" + lastToast());
 });
 
 check("r62 · 账目随现有导出备份一起带走（导出 → 读回 → 账目仍在，且键数恒定）【DoD 121】", () => {
@@ -9226,8 +9379,8 @@ check("r62 · 账目随现有导出备份一起带走（导出 → 读回 → �
     const db2 = g.load();
     assert(Array.isArray(db2.ledgerEntries) && db2.ledgerEntries.length === 1,
       "导出产物读回后账目必须在（白名单合并漏了它 → 读回即丢），实得 " + JSON.stringify(db2.ledgerEntries));
-    assert(Object.keys(db2).length === 15,
-      "导出产物读回后根对象必须恒为 15 键，实得 " + Object.keys(db2).length + "：" + Object.keys(db2).sort().join(","));
+    assert(Object.keys(db2).length === prdRootKeySpec().count,
+      "导出产物读回后根对象必须恒为 " + prdRootKeySpec().count + " 键（§7.5），实得 " + Object.keys(db2).length + "：" + Object.keys(db2).sort().join(","));
   } finally{
     if (backup !== null) sandbox.localStorage.setItem(LS, backup); else sandbox.localStorage.removeItem(LS);
     g.reload();
@@ -9243,7 +9396,7 @@ check("r62 · 待办用**独立存储键**（不进台账 / 不进导出 / 不�
     "待办的存储键与台账主键相同（待办会混进台账 → 导出 / 清空全部数据都会连带它），实得 " + key);
   assert(key.indexOf(storage.LS_KEY) === 0 && key !== storage.LS_KEY,
     "待办的存储键必须是台账主键的**独立派生键**（约定：台账主键 + 后缀），实得 " + key);
-  // ② **待办数据不得进台账根对象**（台账根对象恒为 15 键，键名已钉死）
+  // ② **待办数据不得进台账根对象**（台账根对象的键名集合由 PRD §7.5 钉死，D-187 起 14 键）
   const db = g.load();
   assert(Object.keys(db).indexOf("todos") < 0 && Object.keys(db).indexOf("todoTasks") < 0,
     "台账根对象里出现了待办数据键（待办必须用独立存储键，不进台账），实得键集合：" + Object.keys(db).sort().join(","));

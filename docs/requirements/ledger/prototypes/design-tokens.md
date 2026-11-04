@@ -4,7 +4,7 @@
 - 性质：**项目令牌不在此复制**。色彩/排版/间距/组件及状态规则的唯一权威是 [docs/requirements/project/prototypes/design-tokens.md](../../project/prototypes/design-tokens.md)（批 C 落位；合并自原 `设计系统-暖纸调性.md` §2–§7 与原 `03-视觉定稿规范.md` 有效部分，两份合并前原文见 `../../project/history/snapshots/`）。本文件只登记**记账模块自有的事实令牌**与落盘约束。
 - 方向与采用状态（生产已随 r65 换暖纸 / 模块原型已补绘 D-176，2026-11-03-2 执行；设计师自评 + round-2 部分目视通过）：见 [design-direction.md](design-direction.md)。
 
-## 一、原型端模块令牌（4 个，`prototypes/prototype.html:36-41`）
+## 一、原型端模块令牌（4 个，`prototypes/prototype.html:36-41`——D-188 · 2026-11-04-1 起模块文件已退役 git rm，令牌随之并入仓库根 `prototype/index.html` 容器 `#pg-ledger`；行锚为并入前模块文件）
 
 | 令牌 | 值 | 用途（同文件） | D-176/D-177 处置 |
 |---|---|---|---|
@@ -13,7 +13,7 @@
 | `--led-income` | `#2E7D5B` | 收入金额（`.amt.inc`:165、`.seg button.on.inc`:179） | **已改 `#436d54`（2026-11-03-2 落码）**——D-177 默认 = 生产 `--ok`；**终值已落定 `#436d54`（2026-11-03-5 round-3 目视 + 主理人定稿）** |
 | `--led-income-bg` | `#E8F3EC` | 收入色浅底 | **已改 `#dfe8df`（2026-11-03-2 落码）**（= 生产 `--ok-bg`） |
 
-落盘约束（`prototype.html:36-39` 原注，仍然有效）：这 4 个**不是 App 级令牌**，只属于记账工具；小程序端落地须在**模块作用域**，**不得直接加进 `page{}`**——App 级令牌数是被闸门断言的口径，动它须同批改断言（该约束由 r62 前置批登记，见 [history/requirements-changes.md](../history/requirements-changes.md)「本轮未改」清单末条）。
+落盘约束（`prototype.html:36-39`〔并入前行锚〕原注，仍然有效）：这 4 个**不是 App 级令牌**，只属于记账工具；小程序端落地须在**模块作用域**，**不得直接加进 `page{}`**——App 级令牌数是被闸门断言的口径，动它须同批改断言（该约束由 r62 前置批登记，见 [history/requirements-changes.md](../history/requirements-changes.md)「本轮未改」清单末条）。
 
 ## 二、生产端事实色（`miniprogram/pages/ledger/*`，字面值不落 var()，D-053）
 
@@ -29,7 +29,7 @@
 
 | 载体 | 内容 | 出处 | 状态 |
 |---|---|---|---|
-| ① 原型 CATS | 每类一色（旧值如 `c_food #E07A5F`），16 类 16 色，供列表/详情/选择器色点 | `prototype.html:405-421`（补绘前） | ✅ **已替换（2026-11-03-2，D-176 执行）**：16 类色已逐位换 ② 生产色板、合并桶 `#4A5550→#c3b8a8`、3 处兜底色同步（映射表见 [design-direction.md](design-direction.md)「补绘映射」§2） |
+| ① 原型 CATS | 每类一色（旧值如 `c_food #E07A5F`），16 类 16 色，供列表/详情/选择器色点 | `prototype.html:405-421`〔并入前行锚〕（补绘前） | ✅ **已替换（2026-11-03-2，D-176 执行）**：16 类色已逐位换 ② 生产色板、合并桶 `#4A5550→#c3b8a8`、3 处兜底色同步（映射表见 [design-direction.md](design-direction.md)「补绘映射」§2） |
 | ② 生产统计色板 | `PALETTE` 16 色互不相同 + 合并桶 `MERGED_COLOR` `#c3b8a8`（暖灰）；`CAT_COLOR` 按 `LEDGER_CATEGORIES` 固定顺序绑定 | `stats.js:31-39`、`:42-48`，使用 `:197/:207/:215/:226` | ✅ **事实令牌 · D-177 起为登记权威**（逐类登记见下「四」；r62 落地，生产在用；原型 2026-11-03-2 起与此一致） |
 | ③ 设计系统 §6.2 目标板 | OKLab 求解 16 色 + camelCase id 逐类映射表 + 收入色板 5 色；约束：排除绿族（75°–165°）与状态色抢通道、两两 ΔE≥0.048、与状态色 ΔE≥0.085、饱和度≤0.35、on surface≥2.5:1 | `project/prototypes/design-tokens.md` §6.2 / §6.7 | ⚠️ **未采用 · 留档**（D-177，2026-11-03；正文与表格保留不删，节首已加状态标注） |
 
@@ -65,7 +65,7 @@
 |---|---|---|---|
 | 合并桶色（第 6 名之后之和的扇区与色点，与 16 类肉眼可区分，F-05-AC-15） | `#c3b8a8` | `stats.js:39`（`MERGED_COLOR`，暖灰；亦用于空态虚线框 `stats.wxss:77`）；值同全局 `--line-mark-warn`（`app.wxss:54`） | ✅ 生产在用；原型 2026-11-03-2 起同值 |
 | 收入金额色 | `#436d54` | `index.wxss:77` `.row-income`（= 全局 `--ok`） | ✅ **终值（2026-11-03-5 落定，维持）**——D-177 默认 + round-3 目视证据（见「五」） |
-| 支出红 | `#C4453B` | 仅存在于原型 `--led-expense`（`prototype.html:40`，留档不删） | **未进生产 · 留档**（D-177） |
+| 支出红 | `#C4453B` | 仅存在于原型 `--led-expense`（`prototype.html:40`〔并入前行锚〕，留档不删） | **未进生产 · 留档**（D-177） |
 
 ## 五、未验证项与待决
 

@@ -304,15 +304,15 @@ const MUTATIONS = [
   },
   {
     id: "M39",
-    desc: "load() 改回整体搬 parsed（导出回读后根对象变 12 键，「恒为 11 键」成伪不变量，DoD 58）",
+    desc: "load() 改回整体搬 parsed（导出回读后根对象多出 `exportedAt` 等键，「恒为 14 键」成伪不变量，DoD 58）",
     file: "prototype/index.html",
     // ⚠️ **r58 改锚点**：原 `to` 少了 `Object.assign(...)` 的**收尾 `)`** → 产物**语法错误**
     //   → 原型沙箱加载失败 → 闸门是**靠崩溃**抓到的 → 对目标守卫**零区分力**（假绿）。
     //   ⚠️ 闸门的「变异坏了」计数**查不出**这种坏法：它只查 JSON / .js 的语法，查不出 **HTML 内嵌 JS**。
     //   → 现在 from / to 覆盖**整个对象字面量**，`to` 补上收尾 → 语法合法 ✓ 语义不变 ✓（等行数）。
     //   → 归属回到 DoD 58 的「导出回读路径也必须是 14 键」那条断言。
-    from: "    const db = {\n      schemaVersion: parsed.schemaVersion !== undefined ? parsed.schemaVersion : DEFAULTS.schemaVersion,\n      threshold: THRESHOLD_SET.indexOf(parsed.threshold) >= 0 ? parsed.threshold : DEFAULTS.threshold,\n      notify: parsed.notify !== undefined ? parsed.notify : DEFAULTS.notify,\n      dnd: !!parsed.dnd,\n      analytics: parsed.analytics !== undefined ? parsed.analytics : DEFAULTS.analytics,\n      continuousMode: parsed.continuousMode !== undefined ? parsed.continuousMode : DEFAULTS.continuousMode,\n      categories: parsed.categories && parsed.categories.length ? parsed.categories : DEFAULTS.categories.map(c=>Object.assign({},c)),\n      items: parsed.items,\n      // ⚠️ **r55 · 瘦了么体重记录**：白名单合并必须**显式带出** `weights`\n      //   （漏了 → 体重记录在冷启动后凭空消失）。\n      weights: Array.isArray(parsed.weights) ? parsed.weights : [],\n      // ⚠ **r55 · 瘦了么的工具设置**（F07-B8：目标/身高/单位随备份导出 → 必须在根对象里）。\n      //   ⚠ **原型侧不做归一化**：它裸加载 core.js、**不能 require** 小程序端的 `utils/weight.js`，\n      //   且**原型没有瘦了么界面** → 这里只做「有就用、没有就用默认值」的兜底。\n      weightSettings: (parsed.weightSettings && typeof parsed.weightSettings === \"object\" && !Array.isArray(parsed.weightSettings))\n        ? parsed.weightSettings : Object.assign({}, DEFAULTS.weightSettings),\n      // ⚠️ **r62 · 记账（ledger）账目**：白名单合并必须**显式带出** `ledgerEntries`\n      //   （漏了 → 账目在冷启动后凭空消失 = 静默失败）。\n      //   ⚠️ **原型侧只做「有就用、没有就用空数组」的兜底**：它裸加载 core.js、**不能 require**\n      //     小程序端的 `utils/ledger.js`，且**原型没有记账界面** → 归一化由小程序端负责。\n      ledgerEntries: Array.isArray(parsed.ledgerEntries) ? parsed.ledgerEntries : [],\n      // ⚠️ 这三个是**设备状态**、不在 DEFAULTS 里 → 不显式补齐就会缺键（§7.5 要求根对象恒为 15 键）\n      deviceId: parsed.deviceId || newDeviceId(),\n      lastCategory: parsed.lastCategory !== undefined ? parsed.lastCategory : null,\n      lastShelfByCat: (parsed.lastShelfByCat && typeof parsed.lastShelfByCat === \"object\") ? parsed.lastShelfByCat : {},\n      // ⚠️ `defaultTool` 必须**过容错解析**（PRD §4.4.2 末行 / DoD 68②）：\n      //   脏值（不存在 / 指向占位工具）→ 归一化为 null，**不得**被当成有效默认。\n      //   归一化后写回存储即等于**顺手清掉脏值** —— 这是好事，不是副作用。\n      defaultTool: resolveDefaultTool(parsed.defaultTool)\n    };",
-    to:   "    const db = Object.assign({}, DEFAULTS, parsed, {\n      schemaVersion: parsed.schemaVersion !== undefined ? parsed.schemaVersion : DEFAULTS.schemaVersion,\n      threshold: THRESHOLD_SET.indexOf(parsed.threshold) >= 0 ? parsed.threshold : DEFAULTS.threshold,\n      notify: parsed.notify !== undefined ? parsed.notify : DEFAULTS.notify,\n      dnd: !!parsed.dnd,\n      analytics: parsed.analytics !== undefined ? parsed.analytics : DEFAULTS.analytics,\n      continuousMode: parsed.continuousMode !== undefined ? parsed.continuousMode : DEFAULTS.continuousMode,\n      categories: parsed.categories && parsed.categories.length ? parsed.categories : DEFAULTS.categories.map(c=>Object.assign({},c)),\n      items: parsed.items,\n      // ⚠️ **r55 · 瘦了么体重记录**：白名单合并必须**显式带出** `weights`\n      //   （漏了 → 体重记录在冷启动后凭空消失）。\n      weights: Array.isArray(parsed.weights) ? parsed.weights : [],\n      // ⚠ **r55 · 瘦了么的工具设置**（F07-B8：目标/身高/单位随备份导出 → 必须在根对象里）。\n      //   ⚠ **原型侧不做归一化**：它裸加载 core.js、**不能 require** 小程序端的 `utils/weight.js`，\n      //   且**原型没有瘦了么界面** → 这里只做「有就用、没有就用默认值」的兜底。\n      weightSettings: (parsed.weightSettings && typeof parsed.weightSettings === \"object\" && !Array.isArray(parsed.weightSettings))\n        ? parsed.weightSettings : Object.assign({}, DEFAULTS.weightSettings),\n      // ⚠️ **r62 · 记账（ledger）账目**：白名单合并必须**显式带出** `ledgerEntries`\n      //   （漏了 → 账目在冷启动后凭空消失 = 静默失败）。\n      //   ⚠️ **原型侧只做「有就用、没有就用空数组」的兜底**：它裸加载 core.js、**不能 require**\n      //     小程序端的 `utils/ledger.js`，且**原型没有记账界面** → 归一化由小程序端负责。\n      ledgerEntries: Array.isArray(parsed.ledgerEntries) ? parsed.ledgerEntries : [],\n      // ⚠️ 这三个是**设备状态**、不在 DEFAULTS 里 → 不显式补齐就会缺键（§7.5 要求根对象恒为 15 键）\n      deviceId: parsed.deviceId || newDeviceId(),\n      lastCategory: parsed.lastCategory !== undefined ? parsed.lastCategory : null,\n      lastShelfByCat: (parsed.lastShelfByCat && typeof parsed.lastShelfByCat === \"object\") ? parsed.lastShelfByCat : {},\n      // ⚠️ `defaultTool` 必须**过容错解析**（PRD §4.4.2 末行 / DoD 68②）：\n      //   脏值（不存在 / 指向占位工具）→ 归一化为 null，**不得**被当成有效默认。\n      //   归一化后写回存储即等于**顺手清掉脏值** —— 这是好事，不是副作用。\n      defaultTool: resolveDefaultTool(parsed.defaultTool)\n    });"
+    from: "    const db = {\n      schemaVersion: parsed.schemaVersion !== undefined ? parsed.schemaVersion : DEFAULTS.schemaVersion,\n      threshold: THRESHOLD_SET.indexOf(parsed.threshold) >= 0 ? parsed.threshold : DEFAULTS.threshold,\n      notify: parsed.notify !== undefined ? parsed.notify : DEFAULTS.notify,\n      dnd: !!parsed.dnd,\n      analytics: parsed.analytics !== undefined ? parsed.analytics : DEFAULTS.analytics,\n      continuousMode: parsed.continuousMode !== undefined ? parsed.continuousMode : DEFAULTS.continuousMode,\n      categories: parsed.categories && parsed.categories.length ? parsed.categories : DEFAULTS.categories.map(c=>Object.assign({},c)),\n      items: parsed.items,\n      // ⚠️ **r55 · 瘦了么体重记录**：白名单合并必须**显式带出** `weights`\n      //   （漏了 → 体重记录在冷启动后凭空消失）。\n      weights: Array.isArray(parsed.weights) ? parsed.weights : [],\n      // ⚠ **r55 · 瘦了么的工具设置**（F07-B8：目标/身高/单位随备份导出 → 必须在根对象里）。\n      //   ⚠ **原型侧不做归一化**：它裸加载 core.js、**不能 require** 小程序端的 `utils/weight.js`，\n      //   且**原型没有瘦了么界面** → 这里只做「有就用、没有就用默认值」的兜底。\n      weightSettings: (parsed.weightSettings && typeof parsed.weightSettings === \"object\" && !Array.isArray(parsed.weightSettings))\n        ? parsed.weightSettings : Object.assign({}, DEFAULTS.weightSettings),\n      // ⚠️ **r62 · 记账（ledger）账目**：白名单合并必须**显式带出** `ledgerEntries`\n      //   （漏了 → 账目在冷启动后凭空消失 = 静默失败）。\n      //   ⚠️ **原型侧只做「有就用、没有就用空数组」的兜底**：它裸加载 core.js、**不能 require**\n      //     小程序端的 `utils/ledger.js`，且**原型没有记账界面** → 归一化由小程序端负责。\n      ledgerEntries: Array.isArray(parsed.ledgerEntries) ? parsed.ledgerEntries : [],\n      // ⚠️ 这三个是**设备状态**、不在 DEFAULTS 里 → 不显式补齐就会缺键（§7.5 的根对象键数不变量）\n      deviceId: parsed.deviceId || newDeviceId(),\n      lastCategory: parsed.lastCategory !== undefined ? parsed.lastCategory : null,\n      lastShelfByCat: (parsed.lastShelfByCat && typeof parsed.lastShelfByCat === \"object\") ? parsed.lastShelfByCat : {},\n      // ⚠️ **D-187（2026-11-03）**：`defaultTool` 字段**已从根对象移除**\n      //   （默认工具设置功能全量移除 → 冷启动恒定落今日总览 → 该字段没有语义了）。\n      //   → 白名单**不再带出**它：老盘里的 `defaultTool` 键被自然丢弃（读盘时不在白名单 = 不进根对象）。\n      //   ⚠️ 生产端 schema 的同步移除与 schemaVersion bump 交 ②（循 D-010 纪律）。\n      //   ⚠️ 移除后根对象 = **14 键**（原 15 键含 `defaultTool`）。\n    };",
+    to:   "    const db = Object.assign({}, DEFAULTS, parsed, {\n      schemaVersion: parsed.schemaVersion !== undefined ? parsed.schemaVersion : DEFAULTS.schemaVersion,\n      threshold: THRESHOLD_SET.indexOf(parsed.threshold) >= 0 ? parsed.threshold : DEFAULTS.threshold,\n      notify: parsed.notify !== undefined ? parsed.notify : DEFAULTS.notify,\n      dnd: !!parsed.dnd,\n      analytics: parsed.analytics !== undefined ? parsed.analytics : DEFAULTS.analytics,\n      continuousMode: parsed.continuousMode !== undefined ? parsed.continuousMode : DEFAULTS.continuousMode,\n      categories: parsed.categories && parsed.categories.length ? parsed.categories : DEFAULTS.categories.map(c=>Object.assign({},c)),\n      items: parsed.items,\n      // ⚠️ **r55 · 瘦了么体重记录**：白名单合并必须**显式带出** `weights`\n      //   （漏了 → 体重记录在冷启动后凭空消失）。\n      weights: Array.isArray(parsed.weights) ? parsed.weights : [],\n      // ⚠ **r55 · 瘦了么的工具设置**（F07-B8：目标/身高/单位随备份导出 → 必须在根对象里）。\n      //   ⚠ **原型侧不做归一化**：它裸加载 core.js、**不能 require** 小程序端的 `utils/weight.js`，\n      //   且**原型没有瘦了么界面** → 这里只做「有就用、没有就用默认值」的兜底。\n      weightSettings: (parsed.weightSettings && typeof parsed.weightSettings === \"object\" && !Array.isArray(parsed.weightSettings))\n        ? parsed.weightSettings : Object.assign({}, DEFAULTS.weightSettings),\n      // ⚠️ **r62 · 记账（ledger）账目**：白名单合并必须**显式带出** `ledgerEntries`\n      //   （漏了 → 账目在冷启动后凭空消失 = 静默失败）。\n      //   ⚠️ **原型侧只做「有就用、没有就用空数组」的兜底**：它裸加载 core.js、**不能 require**\n      //     小程序端的 `utils/ledger.js`，且**原型没有记账界面** → 归一化由小程序端负责。\n      ledgerEntries: Array.isArray(parsed.ledgerEntries) ? parsed.ledgerEntries : [],\n      // ⚠️ 这三个是**设备状态**、不在 DEFAULTS 里 → 不显式补齐就会缺键（§7.5 的根对象键数不变量）\n      deviceId: parsed.deviceId || newDeviceId(),\n      lastCategory: parsed.lastCategory !== undefined ? parsed.lastCategory : null,\n      lastShelfByCat: (parsed.lastShelfByCat && typeof parsed.lastShelfByCat === \"object\") ? parsed.lastShelfByCat : {},\n      // ⚠️ **D-187（2026-11-03）**：`defaultTool` 字段**已从根对象移除**\n      //   （默认工具设置功能全量移除 → 冷启动恒定落今日总览 → 该字段没有语义了）。\n      //   → 白名单**不再带出**它：老盘里的 `defaultTool` 键被自然丢弃（读盘时不在白名单 = 不进根对象）。\n      //   ⚠️ 生产端 schema 的同步移除与 schemaVersion bump 交 ②（循 D-010 纪律）。\n      //   ⚠️ 移除后根对象 = **14 键**（原 15 键含 `defaultTool`）。\n    });"
   },
   {
     id: "M40",
@@ -480,8 +480,11 @@ const MUTATIONS = [
     id: "M63",
     desc: "【机制侧】表单下划线色改回暖纸调性之前的压深绿 #789686（暖纸底上与 --line-input 同族却不同值，且只有 2.94:1）",
     file: "prototype/index.html",
-    from: "  --line-input:#917d6d;",
-    to:   "  --line-input:#789686;"
+    // ⚠️ **D-188（2026-11-04）· 重锚**：四模块的 `:root` 也并进了本文件（各带一份同名令牌）
+    //   → 短锚点「  --line-input:#917d6d;」**不再唯一**（7 处）→ 锚点不唯一 = 变异可能打错位置。
+    //   → 改为**主原型 `:root` 那一整行**（模块的令牌行文本不同）→ 唯一。
+    from: "  --line-input:#917d6d; --line-check:#917d6d;",
+    to:   "  --line-input:#789686; --line-check:#917d6d;"
   },
   {
     id: "M27",
@@ -681,9 +684,9 @@ const MUTATIONS = [
   },
   {
     id: "M90",
-    desc: "§14.4 ① 把「实测是 22 处」改回「20 处」（漏算 2 处写盘调用点 → 迁移清单照抄即漏改）",
+    desc: "PRD §14.4 的 save(DB) 调用点数改成 20（规格数字与实现脱节 → 迁移清单照错规模改）",
     file: "docs/requirements/expiry/prd.md",
-    from: "   ⚠️ **实测是 23 处，不是「两处」**（技术官第十一轮 🔴-3；架构师第十二轮 🟠-3 修正为 20；工具箱改造后修正为 22；**r24 引导条关闭位再 +1 → 23**）：",
+    from: "   ⚠️ **实测是 21 处，不是「两处」**（技术官第十一轮 🔴-3；架构师第十二轮 🟠-3 修正为 20；工具箱改造后修正为 22；r24 引导条关闭位再 +1 → 23；**D-186/D-187 后 −2（原工具箱「设为默认 / 取消默认」2 处随设默认移除与 P7 退役消失）→ 21，2026-11-03 原型实测**）：",
     to:   "   ⚠️ **实测是 20 处，不是「两处」**（技术官第十一轮 🔴-3；架构师第十二轮 🟠-3 修正为 20）："
   },
   {
@@ -738,17 +741,17 @@ const MUTATIONS = [
   /* ---------- 工具箱架构（DoD 66–70）---------- */
   {
     id: "M98",
-    desc: "冷启动落点反了：有默认工具也进工具箱页（§4.4.2 / DoD 67③）",
+    desc: "冷启动落点被改到别的页（今日总览 = 冷启动第一页的**固定**落点被改掉 → 用户一进来看到的是工具页，DoD 68① / D-186）",
     file: "prototype/index.html",
-    from: '  UI.page = def ? (TOOL_PAGE[def] || "tools") : "tools";',
-    to:   '  UI.page = "tools";'
+    from: "  UI.page = \"overview\";\n  return UI.page;",
+    to:   "  UI.page = \"home\";\n  return UI.page;"
   },
   {
     id: "M99",
-    desc: "占位工具变成可点（记账/倒计时能点开 + 不再标注开发中，DoD 66②）",
+    desc: "入口表里某个模块的 id 写错（注册表里有、入口区里点不到 = 用户看不到该模块，DoD 66 防漂移）",
     file: "prototype/index.html",
-    from: '    const planned = reg ? reg.status !== "live" : false;',
-    to:   '    const planned = false;'
+    from: "  { id:\"todo\",   name:\"待办\",       desc:\"记下要做的事，打开就知道今天该做什么\" },",
+    to:   "  { id:\"todoX\",  name:\"待办\",       desc:\"记下要做的事，打开就知道今天该做什么\" },",
   },
   {
     id: "M100",
@@ -759,17 +762,17 @@ const MUTATIONS = [
   },
   {
     id: "M101",
-    desc: "工具首页的返回回到首页而不是工具箱页（用户在工具里出不去，DoD 69②）",
+    desc: "工具首页的返回不回今日总览（用户在工具里出不去，DoD 69②）",
     file: "prototype/index.html",
-    from: '    else if (UI.page === "home") go("tools");',
-    to:   '    else if (UI.page === "home") go("home");'
+    from: "    else if (UI.page === \"home\") go(\"overview\");",
+    to:   "    else if (UI.page === \"home\") go(\"home\");"
   },
   {
     id: "M102",
-    desc: "defaultTool 脏值不归一化（指向占位工具也当有效默认 → 冷启动跳进不可用工具，DoD 68②）",
+    desc: "load() 把老盘里的 defaultTool 残留带进根对象（D-187 过渡期清理失效 → 根对象多一个键 = 按路径而异的伪不变量，DoD 58）",
     file: "prototype/index.html",
-    from: "      defaultTool: resolveDefaultTool(parsed.defaultTool)",
-    to:   "      defaultTool: parsed.defaultTool"
+    from: "      lastShelfByCat: (parsed.lastShelfByCat && typeof parsed.lastShelfByCat === \"object\") ? parsed.lastShelfByCat : {},",
+    to:   "      lastShelfByCat: (parsed.lastShelfByCat && typeof parsed.lastShelfByCat === \"object\") ? parsed.lastShelfByCat : {},\n      defaultTool: parsed.defaultTool !== undefined ? parsed.defaultTool : null,"
   },
   {
     id: "M103",
@@ -803,8 +806,11 @@ const MUTATIONS = [
     id: "M107",
     desc: "主色改回参考图原色 #4F9A76（白字对比度静默掉到 3.38:1，DoD 71①）",
     file: "prototype/index.html",
-    from: "--primary:#4d3045;",
-    to:   "--primary:#4F9A76;"
+    // ⚠️ **D-188（2026-11-04）· 重锚**：同上（模块的 `:root` 令牌也进了本文件 → 短锚点 9 处不唯一）
+    //   → 改为**主原型 `:root` 那一整行** → 唯一。
+    //   → 仍不唯一（模块的令牌行文本与主原型**逐字相同**）→ 再加**主原型独有的那行注释**做锚。
+    from: "/* —— 主色（梅子紫） —— */\n  --primary:#4d3045; --primary-deep:#3d2537; --primary-grad:linear-gradient(135deg,#4d3045,#3d2537);",
+    to:   "/* —— 主色（梅子紫） —— */\n  --primary:#4F9A76; --primary-deep:#3d2537; --primary-grad:linear-gradient(135deg,#4d3045,#3d2537);"
   },
   {
     id: "M108",
@@ -927,31 +933,31 @@ const MUTATIONS = [
   },
   {
     id: "M124",
-    desc: "PRD §14.4 的 save(DB) 调用点数改成 23（规格数字与实现脱节 → 迁移清单照错规模改）",
+    desc: "PRD §14.4 的 save(DB) 调用点数写成旧数 23（规格数字与实现脱节 → 迁移清单照错规模改）",
     file: "docs/requirements/expiry/prd.md",
-    from: "原型 `save(DB)` 共 **23** 个调用点",
-    to:   "原型 `save(DB)` 共 **24** 个调用点"
+    from: "   原型 `save(DB)` 共 **21** 个调用点 —— 走 `commit()` 的 15 处 + 裸 `if (!save())` **2 处**",
+    to:   "   原型 `save(DB)` 共 **23** 个调用点 —— 走 `commit()` 的 15 处 + 裸 `if (!save())` **2 处**"
   },
   {
     id: "M125",
-    desc: "PRD §14.4 的 escapeHTML 调用数写成 17（把「grep 命中数」当「调用数」）",
+    desc: "PRD §14.4 的 escapeHTML 调用数写成 24（把「grep 命中数」当「调用数」）",
     file: "docs/requirements/expiry/prd.md",
-    from: "| `escapeHTML`（24 处调用） |",
-    to:   "| `escapeHTML`（23 处调用） |"
+    from: "| `escapeHTML`（23 处调用）（D-186 前 24——工具箱视图 1 处随 P7 退役消失，2026-11-03-7 实测） | WXML `{{}}` 插值**自带转义**，无 `innerHTML` 就没有施加点 | v1.0 **直接删掉**（备注不开放编辑，见 DoD 31）；v1.1 若用 `<rich-text>` 渲染备注才需自行转义 |",
+    to:   "| `escapeHTML`（24 处调用） | WXML `{{}}` 插值**自带转义**，无 `innerHTML` 就没有施加点 | v1.0 **直接删掉**（备注不开放编辑，见 DoD 31）；v1.1 若用 `<rich-text>` 渲染备注才需自行转义 |"
   },
   {
     id: "M126",
     desc: "PRD §7.5 的根对象键名列表漏掉 weights（r55 新增的瘦了么顶层键 → 照抄会漏存体重记录）",
     file: "docs/requirements/expiry/prd.md",
-    from: "  `{schemaVersion, threshold, notify, dnd, analytics, continuousMode, categories, items, deviceId, lastCategory, lastShelfByCat, defaultTool, weights, weightSettings, ledgerEntries}`，\n  与 §7.3 / §5.7 的导入导出结构",
-    to:   "  `{schemaVersion, threshold, notify, dnd, analytics, continuousMode, categories, items, deviceId, lastCategory, lastShelfByCat, defaultTool, weightSettings, ledgerEntries}`，\n  与 §7.3 / §5.7 的导入导出结构"
+    from: "  `{schemaVersion, threshold, notify, dnd, analytics, continuousMode, categories, items, deviceId, lastCategory, lastShelfByCat, weights, weightSettings, ledgerEntries}`，\n  与 §7.3 / §5.7 的导入导出结构**字段名与业务结构一致**（存储侧多 `deviceId` 与 `lastCategory`/`lastShelfByCat`",
+    to:   "  `{schemaVersion, threshold, notify, dnd, analytics, continuousMode, categories, items, deviceId, lastCategory, lastShelfByCat, weightSettings, ledgerEntries}`，\n  与 §7.3 / §5.7 的导入导出结构**字段名与业务结构一致**（存储侧多 `deviceId` 与 `lastCategory`/`lastShelfByCat`"
   },
   {
     id: "M127",
     desc: "PRD §7.5 的根对象键数写成 13（r55 之前的旧数 → 缺键 = 开关被静默复位）",
     file: "docs/requirements/expiry/prd.md",
-    from: "根对象键集合必须恒为 15 键",
-    to:   "根对象键集合必须恒为 14 键"
+    from: "根对象键集合必须恒为 14 键",
+    to:   "根对象键集合必须恒为 13 键"
   },
   {
     id: "M128",
@@ -1216,10 +1222,10 @@ const MUTATIONS = [
   },
   {
     id: "M164",
-    desc: "工具箱页头丢了「设为默认」引导文案（§5.8 F8.1：新用户不知道「设为默认可跳过工具箱」→ 每次冷启动都多一跳，不报错、极难发现）",
+    desc: "百宝箱不再是「一行合并入口卡」（目录型入口与单一模块卡混为一谈 → 用户以为点进去是个模块，DoD 66 / D-186）",
     file: "prototype/index.html",
-    from: "      <p>挑一个开始用。设为默认后，下次打开就直接进它。</p>",
-    to:   "      <p>挑一个开始用。</p>"
+    from: "  const cls = m.id === \"kit\" ? \"toolcard clickable kitstrip\" : \"toolcard clickable\";",
+    to:   "  const cls = \"toolcard clickable\";"
   },
   {
     id: "M165",
@@ -4165,7 +4171,7 @@ const MUTATIONS = [
    * ⚠️ **变异产物必须仍是合法语法**（r44 的教训：产物解析不了 → 闸门靠 SyntaxError 变红
    *   → 那是「崩溃式抓到」，对目标守卫**零区分力**）。
    * ⚠️ **锚点必须唯一且精确**（r45 的教训：锚点失配会被混进「漏网」，看起来像假绿，
-   *   其实��变异坏了）。
+   *   其实是变异坏了）。
    * ====================================================================================== */
   {
     id: "M509",
@@ -5001,8 +5007,8 @@ const MUTATIONS = [
     id: "M602",
     desc: "PRD §7.5 的根对象键名列表漏掉 weightSettings（瘦了么的工具设置 → 照抄会漏存目标 / 身高 / 单位）",
     file: "docs/requirements/expiry/prd.md",
-    from: "  `{schemaVersion, threshold, notify, dnd, analytics, continuousMode, categories, items, deviceId, lastCategory, lastShelfByCat, defaultTool, weights, weightSettings, ledgerEntries}`，\n  与 §7.3 / §5.7 的导入导出结构",
-    to:   "  `{schemaVersion, threshold, notify, dnd, analytics, continuousMode, categories, items, deviceId, lastCategory, lastShelfByCat, defaultTool, weights, ledgerEntries}`，\n  与 §7.3 / §5.7 的导入导出结构"
+    from: "  `{schemaVersion, threshold, notify, dnd, analytics, continuousMode, categories, items, deviceId, lastCategory, lastShelfByCat, weights, weightSettings, ledgerEntries}`，\n  与 §7.3 / §5.7 的导入导出结构**字段名与业务结构一致**（存储侧多 `deviceId` 与 `lastCategory`/`lastShelfByCat`",
+    to:   "  `{schemaVersion, threshold, notify, dnd, analytics, continuousMode, categories, items, deviceId, lastCategory, lastShelfByCat, weights, ledgerEntries}`，\n  与 §7.3 / §5.7 的导入导出结构**字段名与业务结构一致**（存储侧多 `deviceId` 与 `lastCategory`/`lastShelfByCat`"
   },
   {
     id: "M603",
@@ -5409,12 +5415,12 @@ const MUTATIONS = [
   },
   {
     id: "M653",
-    desc: "H5 原型把记账 / 待办当成可进入的工具（不再标「仅小程序端」）→ 点进去是空的 = 用户眼中的故障",
+    desc: "模块入口的容器被改坏（点「记账」进去是空的 = 界面说谎；D-188 真导航，DoD 66② / 原型诚实性）",
     file: "prototype/index.html",
-    // ⚠️ **归属核对**：**自检侧**（r62「H5 原型里记账 / 待办不可点、不可设为默认」）。
-    //   ⚠️ **只改这一行**（不改渲染结构）→ 产物仍是合法 JS → **不是靠崩溃抓到**。
-    from: "    const miniOnly = !planned && !TOOL_PAGE[t.id];",
-    to:   "    const miniOnly = false;"
+    // ⚠️ **归属核对**：**自检侧**（r62「入口卡可点 → 点进去真有模块页」）。
+    //   ⚠️ **只改这一个 id**（不改渲染结构）→ 产物仍是合法 JS → **不是靠崩溃抓到**。
+    from: "<div id=\"pg-ledger\" class=\"pgroup\" data-module=\"ledger\" hidden>",
+    to:   "<div id=\"pg-ledgerX\" class=\"pgroup\" data-module=\"ledger\" hidden>"
   },
   {
     id: "M654",

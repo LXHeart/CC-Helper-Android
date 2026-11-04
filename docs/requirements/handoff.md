@@ -68,9 +68,13 @@ CC Helper/
 │   ├── decisions/                ADR-001 工具箱导航层级 / ADR-002 语音录入的服务端边界 / ADR-003 记账工具的一期范围与识别通道复用
 │   └── snapshots/                19 个只读基线快照（r8 → **r62**）
 ├── prototype/
-│   ├── index.html                3550 行 / **页面层** / 8 个页面（工具箱 + 今日总览 + 6 个工具内页）/ 真实逻辑
+│   ├── index.html                15305 行 / **页面层** / **D-188 · 2026-11-04-1**：主原型 7 个页面（今日总览 + 6 个工具内页）**并入四个模块原型**（记账 / 待办 / 瘦了么 / 百宝箱，共 4 个模块容器 `#pg-ledger`/`#pg-todo`/`#pg-weight`/`#pg-kit`，百宝箱 L1 core.js 已全文内联）/ 真实逻辑
 │   ├── core.js                   1143 行 / **L1 纯逻辑层** / 51 函数 + 8 常量 / 无 DOM·无 wx·无定时器 → 可裸 require
 │   └── CHANGELOG.md              原型变更记录
+│                                 ⚠️ **D-188 · 2026-11-04-1**：记账 / 待办 / 瘦了么 / 百宝箱 **四份模块原型已并入本文件**
+│                                 （四个模块容器 `#pg-ledger` / `#pg-todo` / `#pg-weight` / `#pg-kit`；百宝箱 L1 core.js 已全文内联）→
+│                                 今日总览五入口**真导航**进模块页；「只在小程序端提供」类徽标 / toast / 文案**清零**；
+│                                 四份模块 `prototype.html` 已 `git rm`（模块 design-tokens / design-direction 与 kit `core.js` 保留原位）。
 ├── miniprogram/                  **小程序工程（r25 起落地 · 237 个源码文件）**
 │   ├── app.js / app.json / app.wxss / sitemap.json
 │   │                             入口（onLaunch 判 defaultTool → reLaunch）/ 路由 36 页 / 71 个设计令牌 / 站点地图
@@ -94,8 +98,8 @@ CC Helper/
 ├── project.config.json           根工程配置（miniprogramRoot = "miniprogram/"）
 ├── package.json                  脚本入口（test / check / check:miniprogram / check:l2）
 └── tools/                        180 个文件
-    ├── selfcheck.js              9292 行 / 272 项断言
-    ├── mutation-check.js         6368 行 / 661 条变异
+    ├── selfcheck.js              9445 行 / 272 项断言（D-188 断言作用域化 + 整合原型断言改写 · 2026-11-04-1）
+    ├── mutation-check.js         6374 行 / 661 条变异（D-188 重锚 M63 / M99 / M107 / M653 · 2026-11-04-1）
     ├── minicheck.js              11624 行 / **第四闸** / 184 项断言（小程序端结构与合规守卫）
     ├── prd12.js                  74 行 / PRD §12 事件表的**唯一解析口径**（自检与第四闸共用同一份）
     ├── docnums.js                808 行 / **文档数字登记表 + 口径执行器**（PRD §13 DoD 103 的唯一事实源）
@@ -197,11 +201,11 @@ docs/
 | 指标 | 实测值 | 口径 |
 |---|---|---|
 | PRD 行数 | 3473 | `wc:docs/requirements/expiry/prd.md` |
-| 原型 `index.html` 行数 | 3550 | `wc:prototype/index.html` |
+| 原型 `index.html` 行数 | 15305 | `wc:prototype/index.html`（D-188 · 2026-11-04-1 起：四模块原型并入） |
 | 原型 `core.js` 行数 | 1143 | `wc:prototype/core.js` |
 | 变异条数 | 661 | `countM:tools/mutation-check.js` |
 | DoD 条数 | 122 | `countDoD:docs/requirements/expiry/prd.md` |
-| `save(DB)` 调用点数 | 23 | `saveCallSites` |
+| `save(DB)` 调用点数 | 21 | `saveCallSites`（D-186/D-187 后 −2，2026-11-03-7 原型实测） |
 | `tools/` 文件数 | 180 | `ls:tools#main-only` |
 | 只读快照数（expiry） | 17 | `lsdir:docs/requirements/expiry/history/snapshots#main-only` |
 | 只读快照数（开发档案） | 2 | `lsdir:docs/development/project/history/snapshots#main-only` |

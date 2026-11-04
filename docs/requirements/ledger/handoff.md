@@ -2,8 +2,8 @@
 
 - 起草：2026-11-02 · 文档迁移批 B（fused-mp-req-analyst，方案 #28；待主理人终审署名）
 - 项目与恢复入口：project_root `/Users/LXH/claude/CC Helper` / context_path [`docs/requirements/WORKING-CONTEXT.md`](../WORKING-CONTEXT.md) / decision_log_path [`docs/requirements/history/decisions.md`](../history/decisions.md)
-- 需求与本交接：requirements_path [`docs/requirements/ledger/prd.md`](prd.md) **v0.1（2026-10-25 起草；2026-11-03-1 小改：横向 R-22 重述；2026-11-03-2：F05-Q2 关闭〔统计色板以生产为准，D-177〕+ F-03 语音侧注记随 D-168 收口，规则无变化；2026-11-03-3：prd 未动，platform-risks 1 处 + prototypes/design-tokens 1 处旧称谓统一〔TERM-01 · D-180〕；2026-11-03-5：收入色终值落定 #436d54〔round-3 目视证据 + 主理人定稿，design-tokens「五」〕）** / requirements_handoff_path 本文件（**本文件 2026-11-03-6**：新增「CONFIRM-01 第二批」清单〔D-181 分批路径〕；prd 未动）
-- 原型与平台依据：prototype_path [`docs/requirements/ledger/prototypes/prototype.html`](prototypes/prototype.html) v0.1 / design_direction_path、design_tokens_path、platform_risks_path 见下方「平台与视觉依据」
+- 需求与本交接：requirements_path [`docs/requirements/ledger/prd.md`](prd.md) **v0.1（2026-10-25 起草；2026-11-03-1 小改：横向 R-22 重述；2026-11-03-2：F05-Q2 关闭〔统计色板以生产为准，D-177〕+ F-03 语音侧注记随 D-168 收口，规则无变化；2026-11-03-3：prd 未动，platform-risks 1 处 + prototypes/design-tokens 1 处旧称谓统一〔TERM-01 · D-180〕；2026-11-03-5：收入色终值落定 #436d54〔round-3 目视证据 + 主理人定稿，design-tokens「五」〕；**2026-11-03-7：IA 同步〔D-185/D-186/D-187〕——Q-06 随 D-187 收口失效、S7 与 §5.1 冷启动流程改今日总览承载；F-06 子文档 B1~B3/异常表/AC-01/03/04/Q1 同步改「已移除」口径**）** / requirements_handoff_path 本文件（**本文件 2026-11-03-6**：新增「CONFIRM-01 第二批」清单〔D-181 分批路径〕；prd 未动；**本文件 2026-11-03-7**：第二批 #11 加 D-187 失效注记、F-06 就绪行与 view-id 表 `mp-toolbox-entry` 行随 D-186/D-187 注记）
+- 原型与平台依据：prototype_path 仓库根 [`prototype/index.html`](../../../prototype/index.html)（**D-188 · 2026-11-04-1 并入**，容器 `#pg-ledger`；模块 `prototypes/prototype.html` 已退役 git rm，并入前模块原型 v0.1）/ design_direction_path、design_tokens_path、platform_risks_path 见下方「平台与视觉依据」
 
 ## 就绪总览（两态分记，T17）
 
@@ -21,7 +21,7 @@
 | 产物 | 当前入口 | 版本/依据 | 打开方式 |
 |---|---|---|---|
 | 需求 | [`prd.md`](prd.md) + [`requirements/F-01~F-06`](requirements/) | v0.1（未升版；r62–r64 按此实现） | 文本阅读 |
-| 原型 | [`prototypes/prototype.html`](prototypes/prototype.html) | v0.1（需求 v0.1） | 双击即开（零依赖零构建；已验证可开，2026-10-25 走查） |
+| 原型 | 仓库根 [`prototype/index.html`](../../../prototype/index.html)（D-188 · 2026-11-04-1 并入，容器 `#pg-ledger`；模块文件已退役 git rm） | 并入前模块原型 v0.1（需求 v0.1） | 双击即开（零依赖零构建；已验证可开，2026-10-25 走查〔并入前模块原型〕） |
 | 调研 | [`research.md`](research.md) | R-01~R-20（2026-10-25；原名《调研底账》，2026-11-02 改名） | 文本阅读 |
 
 ## 按功能就绪情况
@@ -33,7 +33,7 @@
 | F-03 语音记账 | ⚠️ 同上（一次多笔不做为推荐项）· ✅ D-168（语音侧「去设置」规格**维持**，实现差异 LP-01 随真机核对后回写） | 就绪（已实现 r62–r64） | 真机麦克风路径未验（LP-01） | NOT-VERIFIED；2026-11-03-2 注记随 D-168 收口后**待复核** |
 | F-04 识图记账 | ⚠️ 两类素材为问卷自动选中推荐项（F-04 原文「用户已选定」已于 2026-11-02 更正，T18） | 就绪但 **AC-05 / AC-06 判定受阻**（Q-02 字段契约未实测） | 真实素材校准（10 张截图 + 5 张小票）后回写 | NOT-VERIFIED；2026-11-03-1 权限拒绝行按 D-165 模板重述后**待复核**（横向 R-22） |
 | F-05 统计报表 | ⚠️ 「只做月」为问卷自动选中推荐项（F05-Q1 原文「用户已选推荐项」已于 2026-11-02 更正，T18）· ✅ 统计色板以生产为准（F05-Q2 关闭，D-177；收入色终值已落定 `#436d54`，2026-11-03-5 round-3） | 就绪（已实现 r62–r64） | —— | NOT-VERIFIED（需求侧 round-2 PASS；真机项仍开放）；2026-11-03-5 round-3 视觉证据补齐（12 张重拍 + 合并桶/收入视图补拍 pass，judge 见 `history/reviews/2026-11-03-overall-review-round-3.md`） |
-| F-06 工具入口与设置 | ⚠️ 可否设默认待 Q-06 | 就绪（转正已随 r62 执行） | —— | NOT-VERIFIED |
+| F-06 工具入口与设置 | ⚠️ 范围三项未逐条确认（D-107 推荐项起草）；Q-06 已随 **D-187（2026-11-03）** 收口：设默认功能全量移除、问题失效；入口承载面随 **D-186** 移至今日总览「模块入口」区 | 就绪（转正已随 r62 执行；B1~B3 / 异常表 / AC-01/03/04 / F06-Q1 已改「已移除」口径，2026-11-03-7） | —— | NOT-VERIFIED；2026-11-03-7 IA 同步改写后**待复核** |
 | F-07 分类体系 | ⚠️ 固定 16 类为推荐项 | 就绪（分类 id 唯一权威 = F-02 表） | —— | NOT-VERIFIED |
 
 ## 需求就绪 · 待②实现（2026-11-03-2 起）
@@ -58,13 +58,13 @@
 | 8 | **删除与清空无回收站**（二次确认 + 不可撤销） | 删除、「清空账目」均二次确认，无回收站 | prd §7.2 Q-05；§6.5 B5.4；F-06 开放问题 F06-Q2 |
 | 9 | **不做独立 CSV 导出 / 分享账目**，账目随 App 备份带走 | 账目并入导出备份，无独立导出与分享 | prd §7.2 Q-04；§2.2 O11；§6.5 B5.5 |
 | 10 | **识图原图不落盘**（只存识别文本） | 账目只存 `rawText`，无图片字段 | F-04 开放问题 F04-Q4 |
-| 11 | **记账可设为默认工具**（沿用「已上线即可设默认」既有规则） | r62 转正后工具箱「记账」卡片可设为默认 | prd §7.2 Q-06；F-06 开放问题 F06-Q1；F-06 转正表「设为默认」行 |
+| 11 | **记账可设为默认工具**（沿用「已上线即可设默认」既有规则）⚠️ **2026-11-03 D-187 失效注记**：「设为默认工具」功能已全量移除（`defaultTool` 字段、设/取消默认入口、落点分流一并删除，冷启动固定落今日总览），本条随之失效，**无需再确认**（prd §7.2 Q-06 已收口、F06-Q1 已关闭） | ~~r62 转正后工具箱「记账」卡片可设为默认~~ | prd §7.2 Q-06（已收口）；F-06 开放问题 F06-Q1（已关闭）；F-06 转正表「设为默认」行（已改「已移除」口径） |
 
 ## 需求 view-id ↔ 实现页面对照（原型 11 个 view-id → 实现 6 页 + 共享页；评审面板/录音态/选图浮层为页内状态，不占 view-id；image-review fail/normal 两态共用）
 
 | view-id（原型） | 实现页面（app.json 实测 6 条） | 说明 |
 |---|---|---|
-| `mp-toolbox-entry` | `/pages/tools/index`（共享工具箱页） | 记账卡片已 live 可点 |
+| `mp-toolbox-entry` | `/pages/tools/index`（共享工具箱页；**D-186 退役，页面删除断 ②**） | 记账卡片已 live 可点（历史视图；继任入口 = 今日总览「模块入口」区「记账」卡，原型侧随主原型重构归原型师） |
 | `mp-ledger-home` | `/pages/ledger/index` | 首页汇总 + 当月列表 |
 | `mp-ledger-add` | `/pages/ledger/add` | 手动记一笔 |
 | `mp-ledger-category-picker` | `/pages/ledger/add` 内浮层 | 不占独立路由 |
@@ -107,7 +107,7 @@
 
 ## 当前差异与下一步
 
-1. **用户评审 prd v0.1**（重点 Q-01 范围三项、Q-03 账户、Q-05 删除不可撤销、Q-06 默认工具）→ 过则升 v1.0 基线；不过则按用户改法更新（原 §9.7 第 1 条，状态未变；逐条确认清单已出：本文件「CONFIRM-01 第二批」，2026-11-03-6）。
+1. **用户评审 prd v0.1**（重点 Q-01 范围三项、Q-03 账户、Q-05 删除不可撤销；Q-06 默认工具已随 D-187 收口失效、不再待答）→ 过则升 v1.0 基线；不过则按用户改法更新（原 §9.7 第 1 条，状态未变；逐条确认清单已出：本文件「CONFIRM-01 第二批」，2026-11-03-6，其中 #11 已加 D-187 失效注记）。
 2. **F-04 真实素材校准**（Q-02：10 张真实账单截图 + 5 张真实小票）→ 回写 F-04-AC-05 / AC-06（原型侧无法替代）。
 3. **LP-02 已裁定并落地**（D-165，用户 2026-11-03 选 (a)）：`capture.js` 的 `wx.chooseMedia` fail 改为按 `ledger.classifyPickFail(errMsg)` 分三类——取消静默、权限被拒弹「需要相册权限才能识图记账」+「去设置」/「改用手动填」、其他失败 toast「没能打开相册或相机，请重试」；与 F-04 异常表一致。L1 单测已覆盖分类；**真机拒绝路径与 `wx.openSetting` 行为仍待 L3 实测**。
 4. ~~按 §9.6 清单把「记账从占位转正」纳入实现排期~~ **已完成**（r62–r64；原清单剥离存档于 [`history/requirements-changes.md`](history/requirements-changes.md) 批 B 条目）。
