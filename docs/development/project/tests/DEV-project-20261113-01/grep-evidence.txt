@@ -1,0 +1,13 @@
+=== grep 口径：defaultTool|defaultable|resolveDefaultTool|rawDefaultTool|onSetDefault|onCancelDefault ===
+--- 范围：miniprogram/（除 i18n/）+ prototype/ ---
+miniprogram/utils/storage.js:281:    delete db.defaultTool;
+prototype/index.html:2797:    delete db.defaultTool;
+prototype/dist/保质期管家-原型.html:3946:    delete db.defaultTool;
+
+--- 范围：miniprogram/i18n/（本任务不做 · T-project-005 死键清理）---
+(零命中)
+
+--- 例外点名：storage.migrate() 内删旧键的字面量（3 处，同一段迁移代码：生产 + 原型 + 原型离线导出包）---
+miniprogram/utils/storage.js:281:    delete db.defaultTool;
+prototype/index.html:2797:    delete db.defaultTool;
+prototype/dist/保质期管家-原型.html:3946:    delete db.defaultTool;

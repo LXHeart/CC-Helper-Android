@@ -1,0 +1,202 @@
+TAP version 13
+# 读取本地数据失败: Expected property name or '}' in JSON at position 2 (line 1 column 3)
+# Subtest: M1 · v4 库经 load()：schemaVersion → 5、无「默认工具」那个键、其余 14 键与输入逐一相等
+not ok 1 - M1 · v4 库经 load()：schemaVersion → 5、无「默认工具」那个键、其余 14 键与输入逐一相等
+  ---
+  duration_ms: 1.356833
+  type: 'test'
+  location: '/private/tmp/t001-baseline.Vy9iBa/miniprogram/tests/schema-v5-migration.test.js:154:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    v4 库读入后必须是 schemaVersion 5（不 bump → 迁移段是死代码），实得 4
+    
+    4 !== 5
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 5
+  actual: 4
+  operator: 'strictEqual'
+  stack: |-
+    /private/tmp/t001-baseline.Vy9iBa/miniprogram/tests/schema-v5-migration.test.js:165:12
+    async TestContext.<anonymous> (/private/tmp/t001-baseline.Vy9iBa/miniprogram/tests/schema-v5-migration.test.js:160:3)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: M2 · 幂等：对已经是 v5 的库再跑 migrate()，结果深度相等（不重复执行 v<5 段）
+ok 2 - M2 · 幂等：对已经是 v5 的库再跑 migrate()，结果深度相等（不重复执行 v<5 段）
+  ---
+  duration_ms: 0.508583
+  type: 'test'
+  ...
+# Subtest: M3 · v1 / v2 / v3 旧库长链迁移：终态恒为 v5 + 14 键，业务数据不丢
+not ok 3 - M3 · v1 / v2 / v3 旧库长链迁移：终态恒为 v5 + 14 键，业务数据不丢
+  ---
+  duration_ms: 0.292166
+  type: 'test'
+  location: '/private/tmp/t001-baseline.Vy9iBa/miniprogram/tests/schema-v5-migration.test.js:253:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    v1 旧库迁移后必须是 schemaVersion 5，实得 4
+    
+    4 !== 5
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 5
+  actual: 4
+  operator: 'strictEqual'
+  stack: |-
+    /private/tmp/t001-baseline.Vy9iBa/miniprogram/tests/schema-v5-migration.test.js:270:14
+    async TestContext.<anonymous> (/private/tmp/t001-baseline.Vy9iBa/miniprogram/tests/schema-v5-migration.test.js:266:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: M4 · 直接调 migrate() 传带「默认工具」那个旧键的 v4 对象：键被删、版本为 5、其余键原样透传
+not ok 4 - M4 · 直接调 migrate() 传带「默认工具」那个旧键的 v4 对象：键被删、版本为 5、其余键原样透传
+  ---
+  duration_ms: 0.168667
+  type: 'test'
+  location: '/private/tmp/t001-baseline.Vy9iBa/miniprogram/tests/schema-v5-migration.test.js:298:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    migrate 后版本必须是 5，实得 4
+    
+    4 !== 5
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 5
+  actual: 4
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (/private/tmp/t001-baseline.Vy9iBa/miniprogram/tests/schema-v5-migration.test.js:301:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: M5 · 回退边界：v5 的 14 键是 v4 白名单 15 键的子集（且只少「默认工具」那个键）
+ok 5 - M5 · 回退边界：v5 的 14 键是 v4 白名单 15 键的子集（且只少「默认工具」那个键）
+  ---
+  duration_ms: 0.212875
+  type: 'test'
+  ...
+# Subtest: M6 · 往返：v5 库带「默认工具」那个残留键经 load() → 内存库无该键（白名单收窄把它丢掉）
+not ok 6 - M6 · 往返：v5 库带「默认工具」那个残留键经 load() → 内存库无该键（白名单收窄把它丢掉）
+  ---
+  duration_ms: 0.268
+  type: 'test'
+  location: '/private/tmp/t001-baseline.Vy9iBa/miniprogram/tests/schema-v5-migration.test.js:346:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    内存库**不得**保留「默认工具」那个残留键（v4 代码写回的残留必须被白名单丢弃）
+    
+    true !== false
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: false
+  actual: true
+  operator: 'strictEqual'
+  stack: |-
+    /private/tmp/t001-baseline.Vy9iBa/miniprogram/tests/schema-v5-migration.test.js:354:12
+    async TestContext.<anonymous> (/private/tmp/t001-baseline.Vy9iBa/miniprogram/tests/schema-v5-migration.test.js:352:3)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: M7 · 迁移后首次 save 失败：存储原值不变；重试成功后落盘为 v5（无「默认工具」那个键）
+not ok 7 - M7 · 迁移后首次 save 失败：存储原值不变；重试成功后落盘为 v5（无「默认工具」那个键）
+  ---
+  duration_ms: 0.17325
+  type: 'test'
+  location: '/private/tmp/t001-baseline.Vy9iBa/miniprogram/tests/schema-v5-migration.test.js:366:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    前置：读盘后内存库应是 v5
+    
+    4 !== 5
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 5
+  actual: 4
+  operator: 'strictEqual'
+  stack: |-
+    /private/tmp/t001-baseline.Vy9iBa/miniprogram/tests/schema-v5-migration.test.js:375:12
+    async TestContext.<anonymous> (/private/tmp/t001-baseline.Vy9iBa/miniprogram/tests/schema-v5-migration.test.js:373:3)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: M8 · 三处根对象键集合必须彼此相等且恰为 14 键（load 白名单 / 损坏分支 / clearAll 重置）
+not ok 8 - M8 · 三处根对象键集合必须彼此相等且恰为 14 键（load 白名单 / 损坏分支 / clearAll 重置）
+  ---
+  duration_ms: 1.236333
+  type: 'test'
+  location: '/private/tmp/t001-baseline.Vy9iBa/miniprogram/tests/schema-v5-migration.test.js:401:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    load() 白名单合并后的键集合必须恰好是 14 键，实得：analytics,categories,continuousMode,defaultTool,deviceId,dnd,items,lastCategory,lastShelfByCat,ledgerEntries,notify,schemaVersion,threshold,weightSettings,weights
+    + actual - expected
+    
+      [
+        'analytics',
+        'categories',
+        'continuousMode',
+    +   'defaultTool',
+        'deviceId',
+        'dnd',
+        'items',
+        'lastCategory',
+        'lastShelfByCat',
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'analytics'
+    1: 'categories'
+    2: 'continuousMode'
+    3: 'deviceId'
+    4: 'dnd'
+    5: 'items'
+    6: 'lastCategory'
+    7: 'lastShelfByCat'
+    8: 'ledgerEntries'
+    9: 'notify'
+    10: 'schemaVersion'
+    11: 'threshold'
+    12: 'weightSettings'
+    13: 'weights'
+  actual:
+    0: 'analytics'
+    1: 'categories'
+    2: 'continuousMode'
+    3: 'defaultTool'
+    4: 'deviceId'
+    5: 'dnd'
+    6: 'items'
+    7: 'lastCategory'
+    8: 'lastShelfByCat'
+    9: 'ledgerEntries'
+    10: 'notify'
+    11: 'schemaVersion'
+    12: 'threshold'
+    13: 'weightSettings'
+    14: 'weights'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (/private/tmp/t001-baseline.Vy9iBa/miniprogram/tests/schema-v5-migration.test.js:440:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..8
+# tests 8
+# suites 0
+# pass 2
+# fail 6
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 64.606625

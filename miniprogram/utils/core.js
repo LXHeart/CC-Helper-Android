@@ -27,14 +27,19 @@
 const DAY_MS = 86400000;
 /**
  * ⚠️ **r62 · 记账与待办转正**（模块 PRD §9.6 · ADR-003）：
- *   - `ledger` 由占位转 **live**；`todo` 新增为 **live**（工具箱页可进入、可设为默认）。
- *   - ⚠️ **`page` 字段是「冷启动落点」**（§4.4.2 / DoD 67②）：
- *     默认工具 = 冷启动**直达该工具的首页** → 每条 live 工具都必须声明自己的首页路由，
- *     `app.js` 读它来算落点。⚠️ **占位工具不得有 `page`**（它不可进入 → 没有落点）。
+ *   - `ledger` 由占位转 **live**；`todo` 新增为 **live**（工具箱页可进入）。
+ *   - ⚠️ **`page` 字段是「工具自己的首页路由」**（工具箱页进入它时用它导航）：
+ *     每条 live 工具都必须声明自己的首页路由。⚠️ **占位工具不得有 `page`**（它不可进入 → 没有落点）。
  *   - ⚠️ **`multi: true` = 多页工具**（记账 6 页 / 待办 5 页）：
  *     工具箱页进入它必须走 **`navigateTo`** 而不是 `reLaunch` ——
  *     `reLaunch` 会把页面栈清掉 → 用户在「记一笔」里返回时**回不到工具箱页**（同「瘦了么」）。
- *   - ⚠️ **`countdown` 仍是占位**（本轮不做）→ 一旦它转正，DoD 66① 的「至少两个占位工具」要同步改。
+ *
+ * ⚠️ **D-187 · 默认工具功能全量移除**（2026-11-03 产品决定）：
+ *   - 「默认工具」= 冷启动直达某个工具 → 该功能连同**默认工具字段**整体删除，
+ *     **默认工具的容错解析函数**一并删除 → **注册表里不再有默认工具的语义**。
+ *   - 冷启动落点改为**恒定**（过渡期落工具箱页；新 IA 落今日总览）→ 由 `app.js` 决定，
+ *     **不再由 L1 注册表推导**（`page` 字段只服务「工具箱页进入该工具」的导航）。
+ *   - 存储根对象随之从 **15 键变 14 键**、`schemaVersion` 4 → 5（见 `DEFAULTS`）。
  */
 /* ============================================================================
  * 严格日历日校验（2026-10-25 审查 CR-003 · PRD §6.4「日期输入合法性」表）
@@ -58,20 +63,9 @@ function isRealCalendarDate(y, mo, da){
 const TOOLS = [
   { id:"expiry",    name:"保质期管家", desc:"记下家里东西的到期日，之后自动帮你倒计时", status:"live", page:"/pages/home/index" },
   { id:"ledger",    name:"记账",       desc:"随手记一笔，月底知道钱都去哪了",             status:"live", page:"/pages/ledger/index", multi:true },
-  { id:"todo",      name:"待办",       desc:"记下要做的事，打开就知道今天该做什么",       status:"live", page:"/pages/todo/index", multi:true },
-  { id:"countdown", name:"倒计时",     desc:"给重要的日子倒数",                            status:"planned" }
+  { id:"todo",      name:"待办",       desc:"记下要做的事，打开就知道今天该做什么",       status:"live", page:"/pages/todo/index", multi:true }
 ];
 function findTool(id){ return TOOLS.find(t => t.id === id) || null; }
-/**
- * 解析「默认工具」—— **必须容错**（PRD §4.4.2 末行 / DoD 68②）：
- * 值不存在 / 指向占位工具 → 一律按「未设默认」处理（返回 null）。
- * ⚠️ 这条容错是**规格要求**，不是防御性编程 —— 脏值若被当成有效默认，
- *   冷启动就会跳到一个**不存在或不可用**的工具上（用户看到空白页 = 以为 App 坏了）。
- */
-function resolveDefaultTool(id){
-  const t = findTool(id);
-  return (t && t.status === "live") ? t.id : null;
-}
 /* ==================== 日期计算（纯函数） ==================== */
 const pad = n => String(n).padStart(2, "0");
 const toISO = d => d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
@@ -195,14 +189,21 @@ function fmtRemain(days){
 }
 function fmtShelf(v, u){ return v + (u === "y" ? " 年" : u === "m" ? " 月" : " 天"); }
 const DEFAULTS = {
-  schemaVersion: 4,
+  /**
+   * ⚠️ **v5 · D-187（2026-11-03 产品决定）**：删除「默认工具」功能
+   *   → 存储根对象从 **15 键变 14 键**（少了「默认工具」那个键）。
+   *   ⚠️ **`schemaVersion` 必须一起 bump（4 → 5）** —— 理由与下面 r55 / r62 两处**完全同款**：
+   *     ① **迁移脚本的触发条件就是版本号变化**（见 `storage.js` 的 `migrate()`）→ 不 bump 它
+   *        就是死代码，老用户（v4 库）永远拿不到 v5 形状；
+   *     ② **导出产物的形状变了**（14 键 → 14 键但键名不同）→ 版本号是导入方判断形状的唯一依据。
+   *   ⚠️ **这是声明**：真正落库的是 `storage.load()` 的**白名单合并**（v5 恒 14 键），不是这里。
+   */
+  schemaVersion: 5,
   threshold: 7,
   notify: true,
   dnd: false,
   analytics: true,
   continuousMode: true,
-  /** 默认工具 id（PRD §4.4.4）：null = 未设默认 → 冷启动进工具箱页 */
-  defaultTool: null,
   categories: [
     { id:"c_cos", name:"化妆品", def:true,  order:1 },
     { id:"c_food",name:"食品",   def:true,  order:2 },
@@ -239,7 +240,8 @@ const DEFAULTS = {
   weightSettings: { unit: "kg", heightCm: null, targetWeightG: null, targetDate: "", onboarded: false },
   /**
    * ⚠️ **r62 · 记账（ledger）的账目**（模块 PRD B5.1~B5.6 · F-01 / F-02 / F-05）：
-   *   `ledgerEntries` 是**新增的顶层数组** → 存储根对象由 **14 键变 15 键**，
+   *   `ledgerEntries` 是**新增的顶层数组** → 存储根对象由 **14 键变 15 键**（r62 当时；
+   *   D-187 删掉「默认工具」那个键后 **v5 回到 14 键**），
    *   导出产物顶层由 **10 键变 11 键**（DoD 21 / DoD 22 / DoD 43 同步改）。
    *   ⚠️ **`schemaVersion` 必须一起 bump（3 → 4）** —— 两条理由，缺一不可：
    *     ① **迁移脚本的触发条件就是版本号变化**（见 `storage.js` 的 `migrate()`）→ 不 bump 它就是死代码，
@@ -294,13 +296,13 @@ function isHalfGroup(it){
   return shelfHalf || openHalf;
 }
 /**
- * 导出产物（PRD §5.7 / §7.3）：顶层键集合**恰好**是 10 键
- * {schemaVersion, exportedAt, threshold, notify, dnd, analytics, categories, items, weights, weightSettings}，与本地存储同构 → 可直接回导。
+ * 导出产物（PRD §5.7 / §7.3）：顶层键集合**恰好**是 11 键
+ * {schemaVersion, exportedAt, threshold, notify, dnd, analytics, categories, items, weights, weightSettings, ledgerEntries}，与本地存储同构 → 可直接回导。
  * ⚠️ 别把 `analytics` 漏掉（DoD 43）：漏了 → 备份恢复会把用户关闭的「使用数据」静默复位为开启。
  * ⚠️ **别把 `weights` 漏掉**（r55 · DoD 21/22 同款口径）：漏了 → 瘦了么的体重记录
  *   **不会被备份带走**（模块 PRD B6.2「体重随现有导出备份一起带走」落空 = 静默失败）。
  *   ⚠️ `DB.weights || []`：`weights` 缺失时**也要有这个键** ——
- *   `JSON.stringify` 会**丢掉值为 undefined 的键** → 顶层就变成 9 键 → 「恰好 10 键」这条不变量按路径而异。
+ *   `JSON.stringify` 会**丢掉值为 undefined 的键** → 顶层就变成 10 键 → 「恰好 11 键」这条不变量按路径而异。
  * ⚠️ **别把 `weightSettings` 漏掉**（r55 · F07-B8）：目标体重 / 身高 / 显示单位**属于工具设置**，
  *   **随备份导出**（漏了 → 备份恢复后目标与身高静默清空 = 用户白设了一次）。
  * 紧凑 JSON（不加缩进）：剪贴板方案下体积直接可感知。
@@ -1126,7 +1128,7 @@ if (typeof module !== "undefined" && module.exports){
     escapeHTML, exportPayload, findTool, fmtRemain, fmtShelf,
     fromISO, groupComplete, groupHasValue, hasBit, inDND,
     isHalfGroup, isoFromCn, lastShelfOf, mergeExtracted, normalizeExtracted, openExpiryOf, pad,
-    parseVoiceText, reachedBuckets, relDays, resolveDefaultTool, solveBack,
+    parseVoiceText, reachedBuckets, relDays, solveBack,
     solveProd, statCount, statusOf, toISO, today,
     unreadAlerts, validDirectExpiry,
     // —— 随附常量 ——

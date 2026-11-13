@@ -64,7 +64,7 @@ const core = require("../utils/core.js");
 function baseDB(items){
   return {
     schemaVersion: 2, threshold: 7, notify: true, dnd: false, analytics: true,
-    continuousMode: true, defaultTool: null,
+    continuousMode: true,
     categories: [{ id: "c_cos", name: "化妆品", def: true, order: 1 }],
     lastCategory: null, lastShelfByCat: {}, deviceId: "d-test",
     items: items || []
@@ -223,7 +223,8 @@ test("clearAll：items **归零**，但**默认分类保留**（DoD 23）——�
       "清空后**默认分类必须保留**（DoD 23）—— 否则用户清个数据就得把分类重建一遍");
     assert.ok(db.categories.some(function(c){ return c.def === true; }),
       "清空后必须仍有**默认分类**（DoD 23）");
-    assert.equal(db.defaultTool, null, "清空后默认工具归 null（按未设默认处理）");
+    // ⚠️ **D-187**：默认工具那个字段已随功能整体删除 → 清空后根对象**恒为 14 键**（§7.5）
+    assert.equal(Object.keys(db).length, 14, "清空后根对象必须恒为 14 键（§7.5），实得 " + Object.keys(db).length + " 键");
     assert.ok(db.deviceId, "清空后 device_id 必须保留（否则同一台设备被当成新设备）");
   });
 });
@@ -267,22 +268,7 @@ test("load：JSON 合法但**结构错**（items 不是数组）→ 同样判损
   });
 });
 
-test("load：主键缺 `defaultTool` → 按未设默认（null），不报错", async () => {
-  const wx = makeWx();
-  wx.store[storage.LS_KEY] = JSON.stringify({ schemaVersion: 2, items: [] });
-  wx.store[storage.PREFS_KEY] = JSON.stringify({});
-  await withWx(wx, async function(){
-    const res = await storage.load();
-    assert.equal(res.db.defaultTool, null);
-  });
-});
-
-test("load：主键的 `defaultTool` 是**脏值** → 归一化为 null（§4.4.2 末行）", async () => {
-  const wx = makeWx();
-  wx.store[storage.LS_KEY] = JSON.stringify({ schemaVersion: 2, items: [], defaultTool: "countdown" });
-  wx.store[storage.PREFS_KEY] = JSON.stringify({});
-  await withWx(wx, async function(){
-    const res = await storage.load();
-    assert.equal(res.db.defaultTool, null, "指向占位工具的默认工具必须按未设默认处理");
-  });
-});
+/* ⚠️ **D-187**：原「主键缺 / 脏值 → 按未设默认处理」那两条用例**随功能整体退役**
+ *   （被测字段已不存在）。
+ *   → 迁移后的等价口径（v4 库读入后键集合恒为 14 键 / 残留键被白名单丢弃 /
+ *     旧库长链升到 v5）由 `schema-v5-migration.test.js` 的 M1 / M3 / M6 / M8 守住。 */

@@ -24,10 +24,10 @@
     </view>
 
     <!-- ═══ 段② · 今日总览入口卡（PRD §5.8 F8.6）═══
-     *   ⚠️ **它不是普通工具卡**（是聚合视图入口）→ 不进分组、不给「设为默认」。
+     *   ⚠️ **它不是普通工具卡**（是聚合视图入口）→ 不进分组。
      *   ⚠️ **一句话现状与总览页同源**（都走 `statCount`）→ 两处数字必须一致。
      *   ⚠️ **热区 ≥44px**（DoD 39）→ `.oventry` 声明 `min-height:44px`。
-     *   ⚠️ **不提供「设为默认」**（PRD §5.8 F8.6 末条：总览不是工具 → 设默认 = 界面说谎）。 -->
+     *   ⚠️ **D-187**：「设为默认工具」功能整体删除 → 本页**没有任何设默认入口**。 -->
     <view class="oventry" bindtap="onOpenOverview">
       <view class="ov-t">{{L.overviewTitle}}</view>
       <view class="ov-now">{{overviewNow}}</view>
@@ -65,7 +65,6 @@
             <view class="tool-desc">{{item.planned ? item.plannedDesc : item.desc}}</view>
             <view class="badges">
               <text class="pill label" wx:if="{{item.planned}}">{{item.plannedLabel}}</text>
-              <text class="pill expiring" wx:if="{{item.isDefault}}">{{item.defaultLabel}}</text>
             </view>
           </view>
 
@@ -76,9 +75,6 @@
             </block>
             <block wx:else>
               <view class="btn-primary" bindtap="onEnter" data-id="{{item.id}}">{{item.enterLabel}}</view>
-              <!-- ⚠️ 百宝箱**不可设为默认**（落点规则不支持）→ 不给这个按钮（一个点了没反应的按钮 = 用户眼中的故障） -->
-              <view class="btn-ghost op" wx:if="{{item.defaultable && !item.isDefault}}" bindtap="onSetDefault" data-id="{{item.id}}">{{item.setLabel}}</view>
-              <view class="btn-ghost op" wx:elif="{{item.defaultable}}" bindtap="onCancelDefault" data-id="{{item.id}}">{{item.cancelLabel}}</view>
             </block>
           </view>
         </view>
@@ -86,7 +82,7 @@
     </view>
 
     <!-- ═══ 段④ · 底部引导文案（PRD §5.8 F8.1 · DoD 94 原文 · **恒显**）═══
-     *   ⚠️ **设 / 未设默认两种状态下都显示**（DoD 94）→ **不得**包进任何条件里
+     *   ⚠️ **恒显**（DoD 94）→ **不得**包进任何条件里
      *     （第四闸会断言本文件里不出现「默认工具 id」那个字段名）。
      *   ⚠️ 文案取 `{{L.hint}}`（`tools.hint` = DoD 94 原文，逐字不得改）。 -->
     <view class="toolguide">

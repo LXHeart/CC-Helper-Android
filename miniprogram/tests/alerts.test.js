@@ -46,7 +46,7 @@ function withWx(wx, fn){
 function baseDB(items, patch){
   return Object.assign({
     schemaVersion: 2, threshold: 7, notify: true, dnd: false, analytics: true,
-    continuousMode: true, defaultTool: null, deviceId: "d-test",
+    continuousMode: true, deviceId: "d-test",
     categories: [{ id: "c_med", name: "药品", def: true, order: 1 }],
     lastCategory: null, lastShelfByCat: {}, items: items || []
   }, patch || {});

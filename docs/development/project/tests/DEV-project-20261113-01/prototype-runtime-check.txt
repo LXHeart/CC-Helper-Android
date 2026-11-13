@@ -1,0 +1,11 @@
+__APP__ 存在: true
+resolveDefaultTool 是否已从 __APP__ 移除: true
+初始落点（UI.page）: overview
+reload() 后 UI.page: overview | schemaVersion: 5
+reload() 后根对象键数: 14
+reload() 后根对象键集合: analytics,categories,continuousMode,deviceId,dnd,items,lastCategory,lastShelfByCat,ledgerEntries,notify,schemaVersion,threshold,weightSettings,weights
+模块入口: expiry,ledger,todo,weight,kit
+进入模块后 UI.page: home
+window.__LAST_ERROR__: (空)
+可见文本长度: 631994
+控制台 error 条数: 0

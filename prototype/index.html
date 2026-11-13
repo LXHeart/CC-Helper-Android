@@ -2787,6 +2787,16 @@ function migrate(db){
     db.ledgerEntries = Array.isArray(db.ledgerEntries) ? db.ledgerEntries : [];
     db.schemaVersion = 4;
   }
+  // ⚠️ **D-187 · v4 → v5：删掉「默认工具」那个键**（2026-11-03 产品决定）——
+  //   「设为默认工具」这个功能**整体删除** → 该字段**不再有语义** → 存储根对象 15 键 → 14 键。
+  //   ⚠️ **迁移脚本的触发条件就是版本号变化** → 不 bump `schemaVersion`，这一段就是死代码。
+  //   ⚠️ **只删这一个键**：其余 14 键原样透传（不重排、不改值）。
+  //   ⚠️ **幂等**：v5 库再进这里时 `v < 5` 不成立 → 什么都不做（重复迁移结果不变）。
+  //   ⚠️ **零写盘**：迁移只在内存里做，随下一次正常保存惰性落盘（失败保留原数据）。
+  if (v < 5){
+    delete db.defaultTool;
+    db.schemaVersion = 5;
+  }
   if (!db.deviceId) db.deviceId = newDeviceId();
   return db;
 }
@@ -2819,7 +2829,7 @@ function load(){
     //   导出产物比存储多一个 `exportedAt`（§7.5：导出不进存储、存储也不进导出），
     //   而 DoD 22 要求「导出产物可被本应用原样读回」→ 回读时 parsed 里带着 exportedAt。
     //   若用 `Object.assign({}, DEFAULTS, parsed, …)` 整体搬，根对象就变成 **16 键**，
-    //   「恒为 15 键」这条不变量变成**按路径而异**的伪不变量（D-187 移除 `defaultTool` 后为 14 键）：
+    //   「恒为 15 键」这条不变量变成**按路径而异**的伪不变量（D-187 移除「默认工具」那个键后为 14 键）：
     //   任何按主键键集做判断的迁移/校验实现，都会在导出回读这条路上踩空。
     const db = {
       schemaVersion: parsed.schemaVersion !== undefined ? parsed.schemaVersion : DEFAULTS.schemaVersion,
@@ -2847,11 +2857,11 @@ function load(){
       deviceId: parsed.deviceId || newDeviceId(),
       lastCategory: parsed.lastCategory !== undefined ? parsed.lastCategory : null,
       lastShelfByCat: (parsed.lastShelfByCat && typeof parsed.lastShelfByCat === "object") ? parsed.lastShelfByCat : {},
-      // ⚠️ **D-187（2026-11-03）**：`defaultTool` 字段**已从根对象移除**
+      // ⚠️ **D-187（2026-11-03）**：「默认工具」那个字段**已从根对象移除**
       //   （默认工具设置功能全量移除 → 冷启动恒定落今日总览 → 该字段没有语义了）。
-      //   → 白名单**不再带出**它：老盘里的 `defaultTool` 键被自然丢弃（读盘时不在白名单 = 不进根对象）。
+      //   → 白名单**不再带出**它：老盘里的那个键被自然丢弃（读盘时不在白名单 = 不进根对象）。
       //   ⚠️ 生产端 schema 的同步移除与 schemaVersion bump 交 ②（循 D-010 纪律）。
-      //   ⚠️ 移除后根对象 = **14 键**（原 15 键含 `defaultTool`）。
+      //   ⚠️ 移除后根对象 = **14 键**（原 15 键含「默认工具」那个键）。
     };
     const before = db.schemaVersion;
     migrate(db);
@@ -2876,18 +2886,18 @@ function load(){
     continuousMode: prefs.continuousMode !== undefined ? prefs.continuousMode : DEFAULTS.continuousMode,
     lastCategory: null,
     lastShelfByCat: {},
-    // ⚠️ **D-187**：损坏重置后的新库**不再有 `defaultTool`**（字段已随默认工具设置功能一起移除）。
+    // ⚠️ **D-187**：损坏重置后的新库**不再有「默认工具」那个键**（字段已随默认工具设置功能一起移除）。
     // ⚠️ **沿用旧 `deviceId`，不得重新生成**（技术官第十一轮 🟠-3 / DoD 64）：
     //   换新 ID = 同一台物理设备在后台变成「新设备」→ 北极星分母虚高 + D+7 分子丢失。
     deviceId: prefs.deviceId || newDeviceId(),
     categories: DEFAULTS.categories.map(c=>Object.assign({},c)),
     items: [],
     // ⚠️ **r55 · 瘦了么体重记录**：损坏重置的新库也必须带 `weights` 与 `weightSettings` 键
-    //   → 否则根对象键集合**按路径而异**（正常读盘 14 键 / 损坏重置 14 键〔D-187 移除 `defaultTool` 后〕）→ 伪不变量（DoD 58）。
+    //   → 否则根对象键集合**按路径而异**（正常读盘 14 键 / 损坏重置 14 键〔D-187 移除「默认工具」那个键后〕）→ 伪不变量（DoD 58）。
     weights: [],
     weightSettings: Object.assign({}, DEFAULTS.weightSettings),
     // ⚠️ **r62 · 记账账目**：损坏重置的新库也必须带 `ledgerEntries` 键
-    //   → 否则根对象键集合**按路径而异**（正常读盘 14 键 / 损坏重置 14 键〔D-187 移除 `defaultTool` 后〕）→ 伪不变量（DoD 58）。
+    //   → 否则根对象键集合**按路径而异**（正常读盘 14 键 / 损坏重置 14 键〔D-187 移除「默认工具」那个键后〕）→ 伪不变量（DoD 58）。
     ledgerEntries: []
   };
   // 读取失败或结构不合法：损坏内容另存一份供事后诊断，再重置为空白，**且必须让用户知道**（PRD §6.5 / §11）
@@ -4315,7 +4325,7 @@ function syncState(){
   if (typeof document === "undefined" || !document.body) return;
   const b = document.body;
   b.dataset.uiPage = UI.page;
-  // ⚠️ **D-187**：`uiDefaultTool` 观察位**随 `defaultTool` 字段一起移除**（该功能已全量不存在）。
+  // ⚠️ **D-187**：`uiDefaultTool` 观察位**随「默认工具」那个字段一起移除**（该功能已全量不存在）。
   b.dataset.uiCat = UI.catFilter;
   b.dataset.uiStatus = UI.statusFilter;
   b.dataset.uiItems = DB.items.length;
@@ -4416,7 +4426,7 @@ function handleAction(act, t, e){
     return;
   }
   if (act === "open-module"){ openModuleHome(t.dataset.module, document.getElementById("ovModulesButton")); return; }
-  // ⚠️ **D-187**：默认工具的两个动作**已全量移除**（连同 `defaultTool` 字段与冷启动分流）。
+  // ⚠️ **D-187**：默认工具的两个动作**已全量移除**（连同「默认工具」那个字段与冷启动分流）。
   //   → 这里**不再有任何**改默认工具的代码路径（不是"藏起来"，是功能本身不存在了）。
   if (act === "bell"){ UI.alertsFrom=expiryPoint(); track("bell_click", { unread_count: unreadAlerts().length }); go("alerts"); return; }
   if (act === "all-items"){ UI.catFilter = "all"; UI.statusFilter = "all"; UI.showHandled = true; render(); return; }
@@ -5222,7 +5232,7 @@ if (typeof window !== "undefined"){
     /** ⚠️ **D-186**：原 `renderTools` / `TOOL_GROUPS` **已随工具箱页退役删除** →
      *   入口表改为 `MODULE_ENTRIES` + `moduleEntryHTML`（今日总览的模块入口区）。 */
     MODULE_ENTRIES, moduleEntryHTML, TOOL_ACCENT_BG,
-    TOOLS, TOOL_PAGE, findTool, resolveDefaultTool, applyLanding, enterExpiryTool,
+    TOOLS, TOOL_PAGE, findTool, applyLanding, enterExpiryTool,
     escapeHTML, doSave, save, load, toast, handleAction, syncState, commit,
     /** 语音录入（PRD §5.2 F2.7）：解析器 + 状态机，供自检直接调用验证 */
     parseVoiceText, cnToNum, isoFromCn, applyVoiceToForm,

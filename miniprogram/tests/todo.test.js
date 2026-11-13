@@ -604,7 +604,8 @@ test("F-07-AC-08：导出内容**不含**识别密钥 / 默认工具 / 其他工
   const s = JSON.stringify(out);
   assert.equal(s.indexOf("apiKey"), -1);
   assert.equal(s.indexOf("sk-"), -1);
-  assert.equal(s.indexOf("defaultTool"), -1);
+  // ⚠️ **D-187**：默认工具那个字段已随功能整体删除 → 不再单独点名它；
+  //   上面的「键集合恰好是 version / updatedAt / tasks」这条**已经把任何多余字段挡在外面**。
 });
 
 /* ==========================================================================

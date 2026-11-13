@@ -74,17 +74,15 @@ const WT_SOURCE_VOICE = "voice";
  * 瘦了么的工具描述（**工具箱页渲染第 5 张卡用**）。
  * ⚠️ **不进 `core.TOOLS`**（同百宝箱）：A2 断言钉死 `utils/core.js` 是 `prototype/core.js`
  *   的**逐字节副本** → 动它就得连老原型一起动 → 瘦了么的工具描述由本模块自己导出。
- * ⚠️ **不可设为「默认工具」**（`defaultable: false`）：默认工具 = 冷启动直达某个工具，
- *   而落点规则在 `app.js` 里是硬编码的（已设默认 → `/pages/home/index`）→
- *   让瘦了么当默认会**落到别的工具** = 界面说谎（§4.4.2 / DoD 68）。
+ * ⚠️ **D-187 ·「默认工具」机制整体删除**（2026-11-03 产品决定）：
+ *   冷启动落点**恒定**（由 `app.js` 决定）→ 瘦了么是**独立工具**（6 个页面）→
+ *   「可否设为默认」这个标记**随之删除**（它描述的那个机制已不存在）。
  * ⚠️ **本对象零中文字面量**（L1 纪律）：展示名与描述走 i18n 命名空间 `weight`。
  */
 const WT_TOOL = {
   id: "weight",
   page: "/pages/weight/index",
-  status: "live",
-  /** 是否可设为「默认工具」→ 否（见上方说明）。 */
-  defaultable: false
+  status: "live"
 };
 
 const WT_ERR = {

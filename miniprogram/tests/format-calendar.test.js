@@ -80,7 +80,12 @@ test("内置分类名与工具名走 i18n，且与 L1 注册表**逐字一致**�
   assert.equal(fmt.toolText(byId.expiry).name, B.toolExpiry.name);
   assert.equal(fmt.toolText(byId.expiry).name, byId.expiry.name, "i18n 的工具名必须与 L1 注册表一致");
   assert.equal(fmt.toolText(byId.ledger).name, byId.ledger.name);
-  assert.equal(fmt.toolText(byId.countdown).desc, byId.countdown.desc);
+  // ⚠️ **D-185 · 占位工具「倒计时」已从 L1 注册表移除** → 不再单独断言它；
+  //   改成**遍历注册表逐个对账**（新增工具时自动纳入对账，漏配 i18n 立刻红）。
+  core.TOOLS.forEach(function(t){
+    assert.equal(fmt.toolText(t).name, t.name, "i18n 的工具名必须与 L1 注册表逐字一致：" + t.id);
+    assert.equal(fmt.toolText(t).desc, t.desc, "i18n 的工具描述必须与 L1 注册表逐字一致：" + t.id);
+  });
   const cats = {};
   core.DEFAULTS.categories.forEach(function(c){ cats[c.id] = c; });
   assert.equal(fmt.catName(cats.c_cos), cats.c_cos.name);

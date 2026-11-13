@@ -106,7 +106,7 @@ async function settleRemoves(wx, decide){
 function baseDB(items){
   return {
     schemaVersion: 2, threshold: 7, notify: true, dnd: false, analytics: true,
-    continuousMode: true, defaultTool: null,
+    continuousMode: true,
     categories: [{ id: "c_cos", name: "化妆品", def: true, order: 1 }],
     lastCategory: null, lastShelfByCat: {}, deviceId: "d-test",
     items: items || []

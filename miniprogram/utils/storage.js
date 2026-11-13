@@ -163,13 +163,10 @@ function load(){
         deviceId: parsed.deviceId || newDeviceId(),
         lastCategory: parsed.lastCategory !== undefined ? parsed.lastCategory : null,
         lastShelfByCat: (parsed.lastShelfByCat && typeof parsed.lastShelfByCat === "object")
-          ? parsed.lastShelfByCat : {},
-        // ⚠️ `defaultTool` 必须**过容错解析**（§4.4.2 末行 / DoD 68②）：
-        //   脏值（不存在 / 指向占位工具）→ 归一化为 null，**不得**被当成有效默认。
-        defaultTool: core.resolveDefaultTool(parsed.defaultTool)
+          ? parsed.lastShelfByCat : {}
       };
       migrate(db);
-      return { db: db, corrupted: false, rawDefaultTool: parsed.defaultTool, deviceIdFresh: !hadDeviceId };
+      return { db: db, corrupted: false, deviceIdFresh: !hadDeviceId };
     }
     // ⚠️ **恢复用户的关键选择**（§7.5 / DoD 58）—— 主键坏了不等于用户的选择作废。
     //   尤其 `analytics`：它是隐私开关，静默复位为「开启」= 用户在不知情下重新开始上报。
@@ -185,23 +182,21 @@ function load(){
       continuousMode: prefs.continuousMode !== undefined ? prefs.continuousMode : core.DEFAULTS.continuousMode,
       lastCategory: null,
       lastShelfByCat: {},
-      // ⚠️ 损坏重置后 `defaultTool` 归空（§7.5）：它**不进影子键**
-      defaultTool: null,
       // ⚠️ **沿用旧 `deviceId`，不得重新生成**（DoD 64）
       deviceId: prefs.deviceId || newDeviceId(),
       categories: core.DEFAULTS.categories.map(function(c){ return Object.assign({}, c); }),
       items: [],
       // ⚠️ **r55 · 瘦了么体重记录**：损坏重置的**新库**也必须带 `weights` 与 `weightSettings`
-      //   → 否则存储根对象键集合**按路径而异**（正常读盘 15 键 / 损坏重置 15 键）→
-      //   §7.5「恒为 15 键」这条不变量就退化成伪不变量（DoD 58）。
+      //   → 否则存储根对象键集合**按路径而异**（正常读盘 14 键 / 损坏重置 14 键）→
+      //   §7.5「恒为 14 键」这条不变量就退化成伪不变量（DoD 58）。
       weights: [],
       weightSettings: weight.normSettings(null),
       // ⚠️ **r62 · 记账账目**：损坏重置的**新库**也必须带 `ledgerEntries` 键
-      //   → 否则存储根对象键集合**按路径而异**（正常读盘 15 键 / 损坏重置 15 键）→
-      //   §7.5「恒为 15 键」这条不变量就退化成伪不变量（DoD 58）。
+      //   → 否则存储根对象键集合**按路径而异**（正常读盘 14 键 / 损坏重置 14 键）→
+      //   §7.5「恒为 14 键」这条不变量就退化成伪不变量（DoD 58）。
       ledgerEntries: []
     };
-    return { db: fresh, corrupted: corrupted, raw: raw, rawDefaultTool: null, deviceIdFresh: freshFromPrefs };
+    return { db: fresh, corrupted: corrupted, raw: raw, deviceIdFresh: freshFromPrefs };
   });
 }
 
@@ -274,6 +269,17 @@ function migrate(db){
   if (v < 4){
     db.ledgerEntries = Array.isArray(db.ledgerEntries) ? db.ledgerEntries : [];
     db.schemaVersion = 4;
+  }
+  // ⚠️ **D-187 · v4 → v5：删掉「默认工具」那个键**（2026-11-03 产品决定）——
+  //   「设为默认工具」这个功能**整体删除** → 该字段**不再有语义** → 存储根对象 15 键 → 14 键。
+  //   ⚠️ **迁移脚本的触发条件就是版本号变化** → 不 bump `schemaVersion`，这一段就是死代码，
+  //     老用户（v4 库）永远拿不到 v5 形状 → 第一条断言就红。
+  //   ⚠️ **只删这一个键**：其余 14 键原样透传（不重排、不改值）。
+  //   ⚠️ **幂等**：v5 库再进这里时 `v < 5` 不成立 → 什么都不做（重复迁移结果不变）。
+  //   ⚠️ **零写盘**：迁移只在内存里做，随下一次正常保存惰性落盘（写失败 → 存储原 JSON 不变）。
+  if (v < 5){
+    delete db.defaultTool;
+    db.schemaVersion = 5;
   }
   if (!db.deviceId) db.deviceId = newDeviceId();
   return db;
@@ -571,7 +577,6 @@ function clearAll(){
         dnd: core.DEFAULTS.dnd,
         analytics: core.DEFAULTS.analytics,
         continuousMode: core.DEFAULTS.continuousMode,
-        defaultTool: null,
         lastCategory: null,
         lastShelfByCat: {},
         deviceId: (core.getDB() && core.getDB().deviceId) || newDeviceId(),
@@ -582,7 +587,11 @@ function clearAll(){
         //   漏了 → 用户以为「清空了全部数据」，设备上还留着体重记录 = **隐私承诺的漏洞**（同 DoD 63 的口径）。
         weights: [],
         // ⚠️ 工具设置（目标 / 身高 / 显示单位）**一并清空** → 清空后回到「未设目标」的出厂态
-        weightSettings: weight.normSettings(null)
+        weightSettings: weight.normSettings(null),
+        // ⚠️ **r62 · 记账账目**（模块 PRD B5.1~B5.6）：清空数据时账目**一并清空**
+        //   → 漏了 → 用户以为「清空了全部数据」，设备上还留着账目 = **隐私承诺的漏洞**（同 DoD 63 的口径）。
+        //   ⚠️ **这个键此前是缺的**（重置对象少了账目）→ 根对象键集合**按路径而异**（伪不变量，DoD 58）。
+        ledgerEntries: []
       });
       EVER_ADDED = 0;
       FAV_HINT_OFF = false;

@@ -1,0 +1,60 @@
+TAP version 13
+# 保存失败: setStorage:fail quota
+# 读取本地数据失败: Expected property name or '}' in JSON at position 2 (line 1 column 3)
+# Subtest: M1 · v4 库经 load()：schemaVersion → 5、无「默认工具」那个键、其余 14 键与输入逐一相等
+ok 1 - M1 · v4 库经 load()：schemaVersion → 5、无「默认工具」那个键、其余 14 键与输入逐一相等
+  ---
+  duration_ms: 4.284292
+  type: 'test'
+  ...
+# Subtest: M2 · 幂等：对已经是 v5 的库再跑 migrate()，结果深度相等（不重复执行 v<5 段）
+ok 2 - M2 · 幂等：对已经是 v5 的库再跑 migrate()，结果深度相等（不重复执行 v<5 段）
+  ---
+  duration_ms: 0.585333
+  type: 'test'
+  ...
+# Subtest: M3 · v1 / v2 / v3 旧库长链迁移：终态恒为 v5 + 14 键，业务数据不丢
+ok 3 - M3 · v1 / v2 / v3 旧库长链迁移：终态恒为 v5 + 14 键，业务数据不丢
+  ---
+  duration_ms: 1.034458
+  type: 'test'
+  ...
+# Subtest: M4 · 直接调 migrate() 传带「默认工具」那个旧键的 v4 对象：键被删、版本为 5、其余键原样透传
+ok 4 - M4 · 直接调 migrate() 传带「默认工具」那个旧键的 v4 对象：键被删、版本为 5、其余键原样透传
+  ---
+  duration_ms: 0.13
+  type: 'test'
+  ...
+# Subtest: M5 · 回退边界：v5 的 14 键是 v4 白名单 15 键的子集（且只少「默认工具」那个键）
+ok 5 - M5 · 回退边界：v5 的 14 键是 v4 白名单 15 键的子集（且只少「默认工具」那个键）
+  ---
+  duration_ms: 0.469042
+  type: 'test'
+  ...
+# Subtest: M6 · 往返：v5 库带「默认工具」那个残留键经 load() → 内存库无该键（白名单收窄把它丢掉）
+ok 6 - M6 · 往返：v5 库带「默认工具」那个残留键经 load() → 内存库无该键（白名单收窄把它丢掉）
+  ---
+  duration_ms: 0.70475
+  type: 'test'
+  ...
+# Subtest: M7 · 迁移后首次 save 失败：存储原值不变；重试成功后落盘为 v5（无「默认工具」那个键）
+ok 7 - M7 · 迁移后首次 save 失败：存储原值不变；重试成功后落盘为 v5（无「默认工具」那个键）
+  ---
+  duration_ms: 1.024792
+  type: 'test'
+  ...
+# Subtest: M8 · 三处根对象键集合必须彼此相等且恰为 14 键（load 白名单 / 损坏分支 / clearAll 重置）
+ok 8 - M8 · 三处根对象键集合必须彼此相等且恰为 14 键（load 白名单 / 损坏分支 / clearAll 重置）
+  ---
+  duration_ms: 0.641541
+  type: 'test'
+  ...
+1..8
+# tests 8
+# suites 0
+# pass 8
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 77.664958

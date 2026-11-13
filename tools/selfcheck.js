@@ -979,7 +979,7 @@ check("导出结构与存储同构（含 threshold/notify/dnd/items/categories�
   for (const k of ["schemaVersion","threshold","notify","dnd","categories","items","weights","weightSettings"]){
     assert(k in saved, "存储根对象缺字段 " + k);
   }
-  assert(saved.schemaVersion === 4, "schemaVersion 应为 4（结构变了必须 bump，否则迁移脚本是死代码）【DoD 27】");
+  assert(saved.schemaVersion === 5, "schemaVersion 应为 5（结构变了必须 bump，否则迁移脚本是死代码）【DoD 27】");
   assert(typeof saved.notify === "boolean" && typeof saved.dnd === "boolean", "开关字段应为布尔");
   // ⚠️ 标题承诺「导出结构与存储同构」→ 必须**真的调导出逻辑**，
   //    否则这条验的是存储结构、不是导出结果（标题在吹牛）。
@@ -1758,7 +1758,7 @@ check("导出产物：顶层键集合恰好等于约定集合，且为紧凑 JSO
   assert(JSON.stringify(keys) === JSON.stringify(want), "导出顶层键不符：" + keys.join(","));
   assert(raw.indexOf("\n") < 0, "导出必须是紧凑 JSON（不含换行）");
   assert(!/\n\s{2}/.test(raw), "导出不得含 2 空格缩进");
-  assert(obj.schemaVersion === 4, "导出 schemaVersion 应为 4");
+  assert(obj.schemaVersion === 5, "导出 schemaVersion 应为 5");
 });
 
 check("§7.1 组判据唯一且正确：正整数才算完整的一组，半组才判非法【DoD 22】", () => {
@@ -1812,7 +1812,7 @@ check("v1 → v2 迁移：裸 T → T{阈值}、ack → ackAt、demo 缺省 fals
     ]
   };
   const db = g.migrate(JSON.parse(JSON.stringify(old)));
-  assert(db.schemaVersion === 4, "schemaVersion 应迁移到 4，实际 " + db.schemaVersion);
+  assert(db.schemaVersion === 5, "schemaVersion 应迁移到 5，实际 " + db.schemaVersion);
   assert(db.items[0].alerted === "T7", "裸 T 应迁移为 T{当前阈值}，实际 " + db.items[0].alerted);
   assert(db.items[1].alerted === "3|1", "其余 token 应原样保留，实际 " + db.items[1].alerted);
   assert(db.items[0].ackAt, "旧 ack 非空 → ackAt 应写入");
@@ -1836,7 +1836,7 @@ check("冷启动后老「已知晓」件不计入角标，无 ack 的老件正�
   const backup = sandbox.localStorage.getItem("shelf-life-manager-v1");
   sandbox.localStorage.setItem("shelf-life-manager-v1", JSON.stringify(old));
   g.reload();
-  assert(g.DB.schemaVersion === 4, "冷启动后 schemaVersion 应为 4");
+  assert(g.DB.schemaVersion === 5, "冷启动后 schemaVersion 应为 5");
   assert(g.DB.items.length === 2, "迁移后物品数应为 2");
   assert(g.DB.items[0].ackAt, "老 ack 件应已确认");
   assert(!g.DB.items[1].ackAt, "无 ack 件不应被标记为已确认");
@@ -2383,7 +2383,7 @@ check("冷启动（load）首次打开为空态：0 件、3 个默认分类、sc
   const db = g.load();
   assert(db.items.length === 0, "首启应 0 件物品");
   assert(db.categories.length === 3, "应保留 3 个默认分类，实际 " + db.categories.length);
-  assert(db.schemaVersion === 4, "schemaVersion 应为 4");
+  assert(db.schemaVersion === 5, "schemaVersion 应为 5");
   assert(db.deviceId && db.deviceId.indexOf("d-") === 0, "首启应生成本地随机设备内标识");
   g.reload();
   // ⚠️ **D-186 · 冷启动固定落今日总览**（PRD §4.4.2 新口径 / DoD 68①）：
@@ -7480,13 +7480,13 @@ check("r36 · 原型侧的结果分类必须是**五类**（`not_extracted` 不�
  * 背景：百宝箱是**第三个工具**，但它同时踩到三条**结构性**约束 ——
  *   ① A2 钉死 `miniprogram/utils/core.js` 是 `prototype/core.js` 的**逐字节副本**
  *      → 百宝箱**不能**进 `core.TOOLS`（进不去 → 工具箱页只能「合并渲染」一张卡）；
- *   ② 「默认工具」= 冷启动直达某工具，而落点规则硬编码在 `app.js`
- *      （已设默认 → `/pages/home/index`）→ 百宝箱当默认会**落到别的工具** = 界面说谎；
+ *   ② 「默认工具」机制**已随 D-187 整体删除**（冷启动落点恒定）→ 百宝箱的工具描述里
+ *      **不得**再保留「可否设为默认」这类标记（它描述的那个机制已不存在）；
  *   ③ 目录项（10 个）≠ 工具注册项 → 进注册表会多出 10 张「点了没反应」的死卡片。
  * ⚠️ **本条在自检侧（第一闸）**：它跨「注册表 ↔ i18n 字典 ↔ 逻辑层源码」三方对账；
  *   第四闸另有实现侧守卫（热区 / 每页命名空间 / 占位项不跳页）。
  * ===================================================================================== */
-check("r39 · 百宝箱【DoD 107】：目录项 ≠ 工具注册表、不可设为默认、每个目录项都得有 i18n 文案", () => {
+check("r39 · 百宝箱【DoD 107】：目录项 ≠ 工具注册表、无「设为默认」残留标记、每个目录项都得有 i18n 文案", () => {
   const kit39 = require(path.join(R27_ROOT, "miniprogram", "utils", "kit.js"));
   const core39 = require(path.join(R27_ROOT, "miniprogram", "utils", "core.js"));
   const i18n39 = require(path.join(R27_ROOT, "miniprogram", "i18n", "index.js"));
@@ -7498,9 +7498,12 @@ check("r39 · 百宝箱【DoD 107】：目录项 ≠ 工具注册表、不可设
   assert(kit39.KIT_ITEMS.length === 29,
     "目录项应为 29 个（v1.0 的 10 个 + 二期第一批 2 个，见 DoD 108 + 二期第二批 2 个，见 DoD 109 + 二期第三批 1 个，见 DoD 110 + 二期第四批 6 个，见 DoD 111 + 二期第六批 1 个，见 DoD 113 + 二期第七批 1 个，见 DoD 114 + 二期第九批 3 个，见 DoD 116 + 二期第十批 3 个，见 DoD 118），实得 " + kit39.KIT_ITEMS.length);
 
-  // ② 不可设为默认（DoD 107③）
-  assert(kit39.TOOL.defaultable === false,
-    "百宝箱必须**不可**设为默认工具（落点规则硬编码在 app.js：已设默认 → /pages/home/index）");
+  // ② **不得残留「可否设为默认」的标记**（DoD 107③ · D-187 后重锚）
+  //    ⚠️ **重锚理由**：D-187 把「设为默认工具」这个功能**整体删除** → 冷启动落点恒定 →
+  //    「百宝箱不可设为默认」这条判据**已无对象**（它守的是一个不存在的机制）。
+  //    → 改为守住**同一件事实的新形态**：那个标记**必须不在**（否则有人会把它当成还能用的开关）。
+  assert(kit39.TOOL.defaultable === undefined,
+    "百宝箱的工具描述里**不得**残留「可否设为默认」的标记（该机制已随 D-187 整体删除）");
 
   // ③ **每个目录项都必须在 i18n 字典里有 name + desc + kw**（DoD 107⑤）
   //    ⚠️ 漏 name → 目录页那一行**渲染成空白**（用户看到的是一个没有名字的入口）；
@@ -9215,7 +9218,7 @@ check("r58 · 共享层 DEFAULTS.weightSettings 的默认形状必须钉死（5 
   assert(ws.onboarded === false, "DEFAULTS.weightSettings.onboarded 默认必须是 false（未设置），实得 " + JSON.stringify(ws.onboarded));
 });
 
-check("r57 · 瘦了么阶段二【DoD 119】（存储层 / 工具边界）：根对象 15 键 / v2→v3 迁移 / 导出 11 键 / 不进 core.TOOLS", () => {
+check("r57 · 瘦了么阶段二【DoD 119】（存储层 / 工具边界）：根对象 14 键 / v2→v5 迁移 / 导出 11 键 / 不进 core.TOOLS", () => {
   const LS = "shelf-life-manager-v1";
   const backup = sandbox.localStorage.getItem(LS);
   const oldDB = g.DB;
@@ -9227,9 +9230,9 @@ check("r57 · 瘦了么阶段二【DoD 119】（存储层 / 工具边界）：�
       categories: [{ id: "c_food", name: "食品", def: true, order: 1 }], items: [],
       lastCategory: null, lastShelfByCat: {} };
     const db = g.migrate(JSON.parse(JSON.stringify(old)));
-    // ⚠️ **r62 · 迁移链现在到 v4**（v2 → v3 加 weights → v4 加 ledgerEntries）→
+    // ⚠️ **迁移链现在到 v5**（v2 → v3 加 weights → v4 加 ledgerEntries → v5 删「默认工具」那个键）→
     //   断言必须跟到**最新**版本号，否则「迁移跑到一半」也会被判绿。
-    assert(db.schemaVersion === 4, "v2 库迁移后 schemaVersion 必须是 4（不 bump → 迁移脚本是死代码），实得 " + db.schemaVersion);
+    assert(db.schemaVersion === 5, "v2 库迁移后 schemaVersion 必须是 5（不 bump → 迁移脚本是死代码），实得 " + db.schemaVersion);
     assert(Array.isArray(db.weights), "v2 库迁移后必须有 weights 数组（老用户第一次记体重就靠它），实得 " + JSON.stringify(db.weights));
     assert(db.weights.length === 0, "v2 库没有历史体重 → 迁移后 weights 必须是空数组，实得 " + db.weights.length + " 条");
     assert(db.weightSettings && typeof db.weightSettings === "object", "v2 库迁移后必须有 weightSettings 对象");
@@ -9271,7 +9274,7 @@ check("r57 · 瘦了么阶段二【DoD 119】（存储层 / 工具边界）：�
     assert(keys.indexOf("weightSettings") >= 0, "导出必须带 weightSettings（目标 / 身高 / 单位不随备份走 = 静默失败）");
     // ⚠️ **r62 · 账目随备份带走**（记账模块 PRD B5.5 / S8）
     assert(keys.indexOf("ledgerEntries") >= 0, "导出必须带 ledgerEntries（账目不随备份走 = 备份恢复后账目全没了）");
-    assert(parsed.schemaVersion === 4, "导出产物的 schemaVersion 必须是 4（形状变了版本号不能还说谎），实得 " + parsed.schemaVersion);
+    assert(parsed.schemaVersion === 5, "导出产物的 schemaVersion 必须是 5（形状变了版本号不能还说谎），实得 " + parsed.schemaVersion);
   }
 
   // ⑤ **瘦了么不进 `core.TOOLS`**（进注册表 = 核心 L1 要连老原型一起动 → 与 A2 冲突；
@@ -9425,8 +9428,8 @@ check("r62 · 账目随现有导出备份一起带走（导出 → 读回 → �
     // ② **顶层恒为 11 键**（形状变了版本号不能还说谎）
     assert(Object.keys(parsed).length === 11,
       "导出产物顶层必须恒为 11 键，实得 " + Object.keys(parsed).length + "：" + Object.keys(parsed).sort().join(","));
-    assert(parsed.schemaVersion === 4,
-      "导出产物的 schemaVersion 必须是 4（形状变了版本号不能还说谎），实得 " + parsed.schemaVersion);
+    assert(parsed.schemaVersion === 5,
+      "导出产物的 schemaVersion 必须是 5（形状变了版本号不能还说谎），实得 " + parsed.schemaVersion);
     // ③ **导出产物读回后账目仍在**（白名单合并漏了它 → 读回即丢）
     sandbox.localStorage.setItem(LS, raw);
     const db2 = g.load();

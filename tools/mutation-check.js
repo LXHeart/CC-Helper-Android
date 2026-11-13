@@ -311,8 +311,8 @@ const MUTATIONS = [
     //   ⚠️ 闸门的「变异坏了」计数**查不出**这种坏法：它只查 JSON / .js 的语法，查不出 **HTML 内嵌 JS**。
     //   → 现在 from / to 覆盖**整个对象字面量**，`to` 补上收尾 → 语法合法 ✓ 语义不变 ✓（等行数）。
     //   → 归属回到 DoD 58 的「导出回读路径也必须是 14 键」那条断言。
-    from: "    const db = {\n      schemaVersion: parsed.schemaVersion !== undefined ? parsed.schemaVersion : DEFAULTS.schemaVersion,\n      threshold: THRESHOLD_SET.indexOf(parsed.threshold) >= 0 ? parsed.threshold : DEFAULTS.threshold,\n      notify: parsed.notify !== undefined ? parsed.notify : DEFAULTS.notify,\n      dnd: !!parsed.dnd,\n      analytics: parsed.analytics !== undefined ? parsed.analytics : DEFAULTS.analytics,\n      continuousMode: parsed.continuousMode !== undefined ? parsed.continuousMode : DEFAULTS.continuousMode,\n      categories: parsed.categories && parsed.categories.length ? parsed.categories : DEFAULTS.categories.map(c=>Object.assign({},c)),\n      items: parsed.items,\n      // ⚠️ **r55 · 瘦了么体重记录**：白名单合并必须**显式带出** `weights`\n      //   （漏了 → 体重记录在冷启动后凭空消失）。\n      weights: Array.isArray(parsed.weights) ? parsed.weights : [],\n      // ⚠ **r55 · 瘦了么的工具设置**（F07-B8：目标/身高/单位随备份导出 → 必须在根对象里）。\n      //   ⚠ **原型侧不做归一化**：它裸加载 core.js、**不能 require** 小程序端的 `utils/weight.js`，\n      //   且**原型没有瘦了么界面** → 这里只做「有就用、没有就用默认值」的兜底。\n      weightSettings: (parsed.weightSettings && typeof parsed.weightSettings === \"object\" && !Array.isArray(parsed.weightSettings))\n        ? parsed.weightSettings : Object.assign({}, DEFAULTS.weightSettings),\n      // ⚠️ **r62 · 记账（ledger）账目**：白名单合并必须**显式带出** `ledgerEntries`\n      //   （漏了 → 账目在冷启动后凭空消失 = 静默失败）。\n      //   ⚠️ **原型侧只做「有就用、没有就用空数组」的兜底**：它裸加载 core.js、**不能 require**\n      //     小程序端的 `utils/ledger.js`，且**原型没有记账界面** → 归一化由小程序端负责。\n      ledgerEntries: Array.isArray(parsed.ledgerEntries) ? parsed.ledgerEntries : [],\n      // ⚠️ 这三个是**设备状态**、不在 DEFAULTS 里 → 不显式补齐就会缺键（§7.5 的根对象键数不变量）\n      deviceId: parsed.deviceId || newDeviceId(),\n      lastCategory: parsed.lastCategory !== undefined ? parsed.lastCategory : null,\n      lastShelfByCat: (parsed.lastShelfByCat && typeof parsed.lastShelfByCat === \"object\") ? parsed.lastShelfByCat : {},\n      // ⚠️ **D-187（2026-11-03）**：`defaultTool` 字段**已从根对象移除**\n      //   （默认工具设置功能全量移除 → 冷启动恒定落今日总览 → 该字段没有语义了）。\n      //   → 白名单**不再带出**它：老盘里的 `defaultTool` 键被自然丢弃（读盘时不在白名单 = 不进根对象）。\n      //   ⚠️ 生产端 schema 的同步移除与 schemaVersion bump 交 ②（循 D-010 纪律）。\n      //   ⚠️ 移除后根对象 = **14 键**（原 15 键含 `defaultTool`）。\n    };",
-    to:   "    const db = Object.assign({}, DEFAULTS, parsed, {\n      schemaVersion: parsed.schemaVersion !== undefined ? parsed.schemaVersion : DEFAULTS.schemaVersion,\n      threshold: THRESHOLD_SET.indexOf(parsed.threshold) >= 0 ? parsed.threshold : DEFAULTS.threshold,\n      notify: parsed.notify !== undefined ? parsed.notify : DEFAULTS.notify,\n      dnd: !!parsed.dnd,\n      analytics: parsed.analytics !== undefined ? parsed.analytics : DEFAULTS.analytics,\n      continuousMode: parsed.continuousMode !== undefined ? parsed.continuousMode : DEFAULTS.continuousMode,\n      categories: parsed.categories && parsed.categories.length ? parsed.categories : DEFAULTS.categories.map(c=>Object.assign({},c)),\n      items: parsed.items,\n      // ⚠️ **r55 · 瘦了么体重记录**：白名单合并必须**显式带出** `weights`\n      //   （漏了 → 体重记录在冷启动后凭空消失）。\n      weights: Array.isArray(parsed.weights) ? parsed.weights : [],\n      // ⚠ **r55 · 瘦了么的工具设置**（F07-B8：目标/身高/单位随备份导出 → 必须在根对象里）。\n      //   ⚠ **原型侧不做归一化**：它裸加载 core.js、**不能 require** 小程序端的 `utils/weight.js`，\n      //   且**原型没有瘦了么界面** → 这里只做「有就用、没有就用默认值」的兜底。\n      weightSettings: (parsed.weightSettings && typeof parsed.weightSettings === \"object\" && !Array.isArray(parsed.weightSettings))\n        ? parsed.weightSettings : Object.assign({}, DEFAULTS.weightSettings),\n      // ⚠️ **r62 · 记账（ledger）账目**：白名单合并必须**显式带出** `ledgerEntries`\n      //   （漏了 → 账目在冷启动后凭空消失 = 静默失败）。\n      //   ⚠️ **原型侧只做「有就用、没有就用空数组」的兜底**：它裸加载 core.js、**不能 require**\n      //     小程序端的 `utils/ledger.js`，且**原型没有记账界面** → 归一化由小程序端负责。\n      ledgerEntries: Array.isArray(parsed.ledgerEntries) ? parsed.ledgerEntries : [],\n      // ⚠️ 这三个是**设备状态**、不在 DEFAULTS 里 → 不显式补齐就会缺键（§7.5 的根对象键数不变量）\n      deviceId: parsed.deviceId || newDeviceId(),\n      lastCategory: parsed.lastCategory !== undefined ? parsed.lastCategory : null,\n      lastShelfByCat: (parsed.lastShelfByCat && typeof parsed.lastShelfByCat === \"object\") ? parsed.lastShelfByCat : {},\n      // ⚠️ **D-187（2026-11-03）**：`defaultTool` 字段**已从根对象移除**\n      //   （默认工具设置功能全量移除 → 冷启动恒定落今日总览 → 该字段没有语义了）。\n      //   → 白名单**不再带出**它：老盘里的 `defaultTool` 键被自然丢弃（读盘时不在白名单 = 不进根对象）。\n      //   ⚠️ 生产端 schema 的同步移除与 schemaVersion bump 交 ②（循 D-010 纪律）。\n      //   ⚠️ 移除后根对象 = **14 键**（原 15 键含 `defaultTool`）。\n    });"
+    from: "    const db = {\n      schemaVersion: parsed.schemaVersion !== undefined ? parsed.schemaVersion : DEFAULTS.schemaVersion,\n      threshold: THRESHOLD_SET.indexOf(parsed.threshold) >= 0 ? parsed.threshold : DEFAULTS.threshold,\n      notify: parsed.notify !== undefined ? parsed.notify : DEFAULTS.notify,\n      dnd: !!parsed.dnd,\n      analytics: parsed.analytics !== undefined ? parsed.analytics : DEFAULTS.analytics,\n      continuousMode: parsed.continuousMode !== undefined ? parsed.continuousMode : DEFAULTS.continuousMode,\n      categories: parsed.categories && parsed.categories.length ? parsed.categories : DEFAULTS.categories.map(c=>Object.assign({},c)),\n      items: parsed.items,\n      // ⚠️ **r55 · 瘦了么体重记录**：白名单合并必须**显式带出** `weights`\n      //   （漏了 → 体重记录在冷启动后凭空消失）。\n      weights: Array.isArray(parsed.weights) ? parsed.weights : [],\n      // ⚠ **r55 · 瘦了么的工具设置**（F07-B8：目标/身高/单位随备份导出 → 必须在根对象里）。\n      //   ⚠ **原型侧不做归一化**：它裸加载 core.js、**不能 require** 小程序端的 `utils/weight.js`，\n      //   且**原型没有瘦了么界面** → 这里只做「有就用、没有就用默认值」的兜底。\n      weightSettings: (parsed.weightSettings && typeof parsed.weightSettings === \"object\" && !Array.isArray(parsed.weightSettings))\n        ? parsed.weightSettings : Object.assign({}, DEFAULTS.weightSettings),\n      // ⚠️ **r62 · 记账（ledger）账目**：白名单合并必须**显式带出** `ledgerEntries`\n      //   （漏了 → 账目在冷启动后凭空消失 = 静默失败）。\n      //   ⚠️ **原型侧只做「有就用、没有就用空数组」的兜底**：它裸加载 core.js、**不能 require**\n      //     小程序端的 `utils/ledger.js`，且**原型没有记账界面** → 归一化由小程序端负责。\n      ledgerEntries: Array.isArray(parsed.ledgerEntries) ? parsed.ledgerEntries : [],\n      // ⚠️ 这三个是**设备状态**、不在 DEFAULTS 里 → 不显式补齐就会缺键（§7.5 的根对象键数不变量）\n      deviceId: parsed.deviceId || newDeviceId(),\n      lastCategory: parsed.lastCategory !== undefined ? parsed.lastCategory : null,\n      lastShelfByCat: (parsed.lastShelfByCat && typeof parsed.lastShelfByCat === \"object\") ? parsed.lastShelfByCat : {},\n      // ⚠️ **D-187（2026-11-03）**：「默认工具」那个字段**已从根对象移除**\n      //   （默认工具设置功能全量移除 → 冷启动恒定落今日总览 → 该字段没有语义了）。\n      //   → 白名单**不再带出**它：老盘里的那个键被自然丢弃（读盘时不在白名单 = 不进根对象）。\n      //   ⚠️ 生产端 schema 的同步移除与 schemaVersion bump 交 ②（循 D-010 纪律）。\n      //   ⚠️ 移除后根对象 = **14 键**（原 15 键含「默认工具」那个键）。\n    };",
+    to:   "    const db = Object.assign({}, DEFAULTS, parsed, {\n      schemaVersion: parsed.schemaVersion !== undefined ? parsed.schemaVersion : DEFAULTS.schemaVersion,\n      threshold: THRESHOLD_SET.indexOf(parsed.threshold) >= 0 ? parsed.threshold : DEFAULTS.threshold,\n      notify: parsed.notify !== undefined ? parsed.notify : DEFAULTS.notify,\n      dnd: !!parsed.dnd,\n      analytics: parsed.analytics !== undefined ? parsed.analytics : DEFAULTS.analytics,\n      continuousMode: parsed.continuousMode !== undefined ? parsed.continuousMode : DEFAULTS.continuousMode,\n      categories: parsed.categories && parsed.categories.length ? parsed.categories : DEFAULTS.categories.map(c=>Object.assign({},c)),\n      items: parsed.items,\n      // ⚠️ **r55 · 瘦了么体重记录**：白名单合并必须**显式带出** `weights`\n      //   （漏了 → 体重记录在冷启动后凭空消失）。\n      weights: Array.isArray(parsed.weights) ? parsed.weights : [],\n      // ⚠ **r55 · 瘦了么的工具设置**（F07-B8：目标/身高/单位随备份导出 → 必须在根对象里）。\n      //   ⚠ **原型侧不做归一化**：它裸加载 core.js、**不能 require** 小程序端的 `utils/weight.js`，\n      //   且**原型没有瘦了么界面** → 这里只做「有就用、没有就用默认值」的兜底。\n      weightSettings: (parsed.weightSettings && typeof parsed.weightSettings === \"object\" && !Array.isArray(parsed.weightSettings))\n        ? parsed.weightSettings : Object.assign({}, DEFAULTS.weightSettings),\n      // ⚠️ **r62 · 记账（ledger）账目**：白名单合并必须**显式带出** `ledgerEntries`\n      //   （漏了 → 账目在冷启动后凭空消失 = 静默失败）。\n      //   ⚠️ **原型侧只做「有就用、没有就用空数组」的兜底**：它裸加载 core.js、**不能 require**\n      //     小程序端的 `utils/ledger.js`，且**原型没有记账界面** → 归一化由小程序端负责。\n      ledgerEntries: Array.isArray(parsed.ledgerEntries) ? parsed.ledgerEntries : [],\n      // ⚠️ 这三个是**设备状态**、不在 DEFAULTS 里 → 不显式补齐就会缺键（§7.5 的根对象键数不变量）\n      deviceId: parsed.deviceId || newDeviceId(),\n      lastCategory: parsed.lastCategory !== undefined ? parsed.lastCategory : null,\n      lastShelfByCat: (parsed.lastShelfByCat && typeof parsed.lastShelfByCat === \"object\") ? parsed.lastShelfByCat : {},\n      // ⚠️ **D-187（2026-11-03）**：「默认工具」那个字段**已从根对象移除**\n      //   （默认工具设置功能全量移除 → 冷启动恒定落今日总览 → 该字段没有语义了）。\n      //   → 白名单**不再带出**它：老盘里的那个键被自然丢弃（读盘时不在白名单 = 不进根对象）。\n      //   ⚠️ 生产端 schema 的同步移除与 schemaVersion bump 交 ②（循 D-010 纪律）。\n      //   ⚠️ 移除后根对象 = **14 键**（原 15 键含「默认工具」那个键）。\n    });"
   },
   {
     id: "M40",
@@ -1013,8 +1013,8 @@ const MUTATIONS = [
     id: "M135",
     desc: "core.js 少导出一个成员（清单里有、导出里没有 → 小程序端 require 不到它）",
     file: "prototype/core.js",
-    from: "    parseVoiceText, reachedBuckets, relDays, resolveDefaultTool, solveBack,",
-    to:   "    reachedBuckets, relDays, resolveDefaultTool, solveBack,"
+    from: "    parseVoiceText, reachedBuckets, relDays, solveBack,",
+    to:   "    reachedBuckets, relDays, solveBack,"
   },
   {
     id: "M136",
@@ -1336,10 +1336,10 @@ const MUTATIONS = [
   },
   {
     id: "M178",
-    desc: "冷启动落点改用 entryPagePath（那是页面路径、不是工具路由 → 「设为默认」这个机制形同虚设，且不报错）",
+    desc: "冷启动落点改用启动路径（那是页面路径、不是工具路由 → 落点随启动参数漂 → 用户看到没预期的页面，且不报错）",
     file: "miniprogram/app.js",
-    from: "      wx.reLaunch({ url: r.landing });",
-    to:   "      wx.reLaunch({ url: wx.getLaunchOptionsSync().path || r.landing });"
+    from: "      const landing = \"/pages/tools/index\";",
+    to:   "      const landing = wx.getLaunchOptionsSync().path || \"/pages/tools/index\";"
   },
   {
     id: "M179",
@@ -1385,17 +1385,17 @@ const MUTATIONS = [
   },
   {
     id: "M185",
-    desc: "冷启动落点改由「库里有没有物品」决定（不是由 defaultTool 决定 → 用户没设默认工具却被直接塞进首页，工具箱页永远看不到，「设为默认」这个机制等于没有；PRD §4.4.2 / DoD 68）",
+    desc: "冷启动落点改由「库里有没有物品」决定（落点必须是**确定的字面量页面路径** → 改成按库内容推导 = 用户一有物品就被塞进另一个页面；PRD §4.4.2 / DoD 68）",
     file: "miniprogram/app.js",
-    from: "      const landing = (defTool && defTool.page) ? defTool.page : \"/pages/tools/index\";",
+    from: "      const landing = \"/pages/tools/index\";",
     to:   "      const landing = (db.items && db.items.length) ? \"/pages/home/index\" : \"/pages/tools/index\";"
   },
   {
     id: "M186",
-    desc: "冷启动 reLaunch 的 url 改成动态拼出来的详情页路径（落点必须是首页或工具箱两个字面量 → 冷启动直接弹进某件物品的详情页，用户既看不到工具箱、也看不到自己的物品列表）",
+    desc: "冷启动落点改成动态拼出来的详情页路径（落点必须是**字面量页面路径** → 冷启动直接弹进某件物品的详情页，用户既看不到工具箱、也看不到自己的物品列表）",
     file: "miniprogram/app.js",
-    from: "      wx.reLaunch({ url: r.landing });",
-    to:   "      wx.reLaunch({ url: \"/pages/detail/index?id=\" + (r.db.items[0] && r.db.items[0].id) });"
+    from: "      const landing = \"/pages/tools/index\";",
+    to:   "      const landing = \"/pages/detail/index?id=\" + (db.items[0] && db.items[0].id);"
   },
   {
     id: "M187",
@@ -2196,8 +2196,8 @@ const MUTATIONS = [
     id: "M293",
     desc: "PRD **§14.5 那一格的成员数量与 §14.5.1 不一致** → 同一份规格自相矛盾，实施者照 §14.5 搬模块会少搬一个（DoD 88③）",
     file: "docs/requirements/expiry/prd.md",
-    from: "**51 个纯逻辑函数**",
-    to:   "**50 个纯逻辑函数**"
+    from: "**50 个纯逻辑函数**",
+    to:   "**51 个纯逻辑函数**"
   },
   {
     id: "M294",
@@ -5129,10 +5129,10 @@ const MUTATIONS = [
   },
   {
     id: "M615",
-    desc: "瘦了么被改成「可设为默认工具」（落点规则在 app.js 里是硬编码的 → 让它当默认会落到别的工具 = 界面说谎）",
+    desc: "瘦了么的工具描述里被塞回「可否设为默认」的标记（该机制已随 D-187 整体删除 → 这个残留标记会让人以为它还能用 = 界面说谎）",
     file: "miniprogram/utils/weight.js",
-    from: "  defaultable: false\n};",
-    to:   "  defaultable: true\n};"
+    from: "const WT_TOOL = {\n  id: \"weight\",\n  page: \"/pages/weight/index\",\n  status: \"live\"\n};",
+    to:   "const WT_TOOL = {\n  id: \"weight\",\n  page: \"/pages/weight/index\",\n  status: \"live\",\n  defaultable: true\n};"
   },
   {
     id: "M616",

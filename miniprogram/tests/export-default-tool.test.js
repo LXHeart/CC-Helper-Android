@@ -1,9 +1,12 @@
 /**
- * L1 单测 · 导出/回导往返 + 默认工具容错（DoD 22 / §4.4.2 / §7.3）
+ * L1 单测 · 导出 / 回导往返（DoD 22 / §7.3）
  * ============================================================================
- * - **导出产物顶层恰好 10 键**（§5.7 / §7.3 · r55 起含 `weights` / `weightSettings`）；
+ * - **导出产物顶层恰好 11 键**（§5.7 / §7.3 · r55 起含 `weights` / `weightSettings` · r62 起含 `ledgerEntries`）；
  * - **往返不变**（导出的 JSON 回读后，物品 / 分类 / 设置 / 体重记录**逐字一致**）；
- * - **默认工具容错**：脏值（不存在 / 指向占位工具）→ 一律按「未设默认」处理。
+ * - **工具注册表 / 设备状态不进导出**（它们不是用户数据，§4.4.1）。
+ *
+ * ⚠️ **D-187**：「设为默认工具」功能整体删除 → 原「默认工具容错」那组用例**随功能一起退役**
+ *   （被测函数已不存在）；「注册表里有哪些工具」的口径由本文件末尾那组用例守住。
  */
 "use strict";
 
@@ -13,8 +16,8 @@ const core = require("../utils/core.js");
 
 function baseDB(items){
   return {
-    schemaVersion: 4, threshold: 15, notify: false, dnd: true, analytics: false,
-    continuousMode: false, defaultTool: null,
+    schemaVersion: 5, threshold: 15, notify: false, dnd: true, analytics: false,
+    continuousMode: false,
     categories: [
       { id: "c_cos", name: "化妆品", def: true, order: 1 },
       { id: "c_x", name: "老家的土蜂蜜", def: false, order: 2 }
@@ -121,10 +124,11 @@ test("导出 / 回导往返：物品、分类、设置逐字一致（DoD 22）",
     // ⚠️ **r55**：白名单合并必须**显式带出** `weights` 与 `weightSettings`（漏了 → 体重记录 / 目标设置读回后凭空消失）
     weights: parsed.weights,
     weightSettings: parsed.weightSettings,
+    // ⚠️ **r62**：白名单合并必须**显式带出** `ledgerEntries`（漏了 → 账目读回后凭空消失）
+    ledgerEntries: parsed.ledgerEntries,
     deviceId: "d-test",
     lastCategory: null,
-    lastShelfByCat: {},
-    defaultTool: null
+    lastShelfByCat: {}
   };
   assert.deepEqual(back.items, parsed.items);
   assert.deepEqual(back.categories, parsed.categories);
@@ -152,27 +156,21 @@ test("旧导出**缺 directExpiry 键** → 按空串容错（不报错、不丢
   assert.equal(normalized.directExpiry, "");
 });
 
-/* ---------------- 默认工具容错（§4.4.2 / DoD 68） ---------------- */
+/* ---------------- 工具注册表（§4.4.1） ---------------- */
 
-test("resolveDefaultTool：已上线工具 → 原样返回", () => {
-  assert.equal(core.resolveDefaultTool("expiry"), "expiry");
+test("findTool：找不到返回 null；工具注册表是**代码内置常量**（3 个工具 · D-185 起）", () => {
+  assert.equal(core.findTool("expiry").id, "expiry");
+  assert.equal(core.findTool("nope"), null);
+  // ⚠️ **D-185 · 占位工具「倒计时」已从注册表移除** → 注册表从 4 个变 3 个
+  //   （expiry / ledger / todo，全部 live）。
+  assert.equal(core.TOOLS.length, 3);
+  assert.equal(core.TOOLS.filter(function(t){ return t.status === "live"; }).length, 3);
+  // ⚠️ **已下线的工具 id 查不到**（注册表是唯一事实源 → 页面不许自己抄一份）
+  assert.equal(core.findTool("countdown"), null);
 });
 
-test("resolveDefaultTool：不存在的工具 → null（按未设默认）", () => {
-  assert.equal(core.resolveDefaultTool("not_exist"), null);
-});
-
-test("resolveDefaultTool：**占位工具** → null（不能被设为默认）", () => {
-  // ⚠️ **r62 · 记账与待办已转正** → 占位工具只剩「倒计时」（`ledger` / `todo` 现在是 live 工具）
-  assert.equal(core.resolveDefaultTool("countdown"), null);
-});
-
-test("resolveDefaultTool：**已上线的多页工具**（记账 / 待办）→ 原样返回（r62）", () => {
-  // ⚠️ **r62**：这两个工具**要**支持「设为默认 + 冷启动直达自己的首页」
-  //   → 不进注册表 = 设了默认每次冷启动都被归一化成 null = 界面说谎（DoD 121 / 122）
-  assert.equal(core.resolveDefaultTool("ledger"), "ledger");
-  assert.equal(core.resolveDefaultTool("todo"), "todo");
-  // ⚠️ **落点路由必须声明**（默认工具 = 冷启动直达该工具的首页）
+test("注册表：**多页工具**（记账 / 待办）必须声明落点路由并标 `multi`", () => {
+  // ⚠️ **落点路由必须声明**（工具箱页进入它时用它导航）
   assert.equal(core.findTool("ledger").page, "/pages/ledger/index");
   assert.equal(core.findTool("todo").page, "/pages/todo/index");
   // ⚠️ **多页工具必须标 `multi`** → 工具箱进入它走 `navigateTo`（否则从子页返回时回不到工具箱页）
@@ -180,26 +178,14 @@ test("resolveDefaultTool：**已上线的多页工具**（记账 / 待办）→ 
   assert.equal(core.findTool("todo").multi, true);
 });
 
-test("resolveDefaultTool：空值 / 未定义 / 脏值 → null", () => {
-  assert.equal(core.resolveDefaultTool(null), null);
-  assert.equal(core.resolveDefaultTool(undefined), null);
-  assert.equal(core.resolveDefaultTool(""), null);
-  assert.equal(core.resolveDefaultTool(123), null);
-});
-
-test("findTool：找不到返回 null；工具注册表是**代码内置常量**（4 个工具 · r62 起）", () => {
-  assert.equal(core.findTool("expiry").id, "expiry");
-  assert.equal(core.findTool("nope"), null);
-  // ⚠️ **r62 · 记账与待办转正** → 注册表从 3 个变 4 个（expiry / ledger / todo / countdown）
-  assert.equal(core.TOOLS.length, 4);
-  assert.equal(core.TOOLS.filter(function(t){ return t.status === "live"; }).length, 3);
-  // ⚠️ **占位工具不得有落点路由**（它不可进入 → 没有落点 → 设了默认会落到别的工具 = 界面说谎）
-  assert.equal(core.findTool("countdown").page, undefined);
-});
-
-test("工具注册表**不进导出**（它不是用户数据，§4.4.1）", () => {
+test("工具注册表 / 设备状态**不进导出**（它们不是用户数据，§4.4.1）", () => {
   core.setDB(baseDB(SAMPLE));
   const parsed = JSON.parse(core.exportPayload());
   assert.equal("tools" in parsed, false);
-  assert.equal("defaultTool" in parsed, false);
+  // ⚠️ **D-187**：默认工具那个字段已随功能整体删除 → 导出产物里**不得**出现任何该类字段。
+  //   这里用「键集合恰好 11 键」守住（不点名任何已删字段，也就不会把已删字段写回测试）。
+  assert.deepEqual(
+    Object.keys(parsed).sort(),
+    ["analytics", "categories", "dnd", "exportedAt", "items", "ledgerEntries", "notify", "schemaVersion", "threshold", "weightSettings", "weights"]
+  );
 });

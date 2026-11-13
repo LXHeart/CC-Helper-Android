@@ -513,7 +513,7 @@ check("node --test miniprogram/tests/ 全绿（零依赖，Node 内置 node:test
   }
 });
 
-check("L1 单测**至少覆盖七组口径**（日期引擎 / 三组取 min / 组约束 / 档位去重 / 导出往返 / 默认工具容错 / 提醒扫描）", () => {
+check("L1 单测**至少覆盖八组口径**（日期引擎 / 三组取 min / 组约束 / 档位去重 / 导出往返 / schema 迁移 / 提醒扫描）", () => {
   const files = listFiles("miniprogram/tests").filter(function(f){ return /\.test\.js$/.test(f); });
   const src = files.map(function(f){ return read(f); }).join("\n");
   const MUST = [
@@ -523,7 +523,10 @@ check("L1 单测**至少覆盖七组口径**（日期引擎 / 三组取 min / �
     ["组约束（§7.1）", /groupComplete[\s\S]{0,200}isHalfGroup|isHalfGroup[\s\S]{0,200}groupComplete/],
     ["提醒档位去重（§7.4）", /hasBit[\s\S]{0,400}addBit/],
     ["导出 / 回导往返（DoD 22）", /exportPayload/],
-    ["默认工具容错（§4.4.2）", /resolveDefaultTool/],
+    // ⚠️ **D-187 · 重锚**：原「默认工具容错」那组守的是**已被整体删除**的功能（被测函数不存在了）
+    //   → 换成守**同一层存储契约的新形态**：「主库 schema v4 → v5 迁移」必须有 L1 单测覆盖
+    //     （data-model.md §5.3 · M1~M8）—— 同样是「读时迁移 + 幂等 + 只删一键」那类结构性约束。
+    ["schema v4→v5 迁移（data-model §5.3 · M1~M8）", /migrate[\s\S]{0,400}schemaVersion/],
     // ⚠️ **提醒扫描（DoD 12 / 13 / 16）**：`alerts.js` 是**小程序端自己重写的模块**
     //   （原型那边是 inline 的）→ **原型侧的 selfcheck 结构上覆盖不到它** →
     //   这组单测在小程序端一度**一条守卫都没有**。
@@ -681,7 +684,7 @@ check("主键用 wx.setStorage（异步）、影子键用 wx.setStorageSync（�
  *     **不碰 wx**（wx 只在函数体内用）→ 顶层安全；`migrate()` 是**同步纯函数**
  *     （只改传入的 db 对象，不读写存储）→ 可直接调。
  */
-check("小程序端 storage.js 的 migrate 真跑：v2 库必须升到 v4（补 weights / weightSettings / ledgerEntries + bump 版本号）【DoD 27 / 119】", () => {
+check("小程序端 storage.js 的 migrate 真跑：v2 库必须升到 v5（补 weights / weightSettings / ledgerEntries + 删「默认工具」那个键 + bump 版本号）【DoD 27 / 119】", () => {
   const storage = require(path.join(MINI, "utils", "storage.js"));
   const v2 = {
     schemaVersion: 2, threshold: 7, notify: true, dnd: false, analytics: true,
@@ -691,10 +694,10 @@ check("小程序端 storage.js 的 migrate 真跑：v2 库必须升到 v4（补 
   };
   const db = storage.migrate(JSON.parse(JSON.stringify(v2)));
 
-  // ① **必须 bump 到 4**（迁移脚本的触发条件就是版本号变化 → 不 bump 这段就是死代码）
-  //    ⚠️ **r62 · 迁移链现在到 v4**（v2 → v3 加 weights → v4 加 ledgerEntries）
-  assert(db.schemaVersion === 4,
-    "小程序端 migrate 后 schemaVersion 必须是 4（不 bump → 迁移脚本是死代码，老用户永远拿不到 weights / ledgerEntries 键），实得 " + db.schemaVersion);
+  // ① **必须 bump 到 5**（迁移脚本的触发条件就是版本号变化 → 不 bump 这段就是死代码）
+  //    ⚠️ **迁移链现在到 v5**（v2 → v3 加 weights → v4 加 ledgerEntries → v5 删「默认工具」那个键）
+  assert(db.schemaVersion === 5,
+    "小程序端 migrate 后 schemaVersion 必须是 5（不 bump → 迁移脚本是死代码，老用户永远拿不到 weights / ledgerEntries 键），实得 " + db.schemaVersion);
   // ② **必须补 weights 数组**（老用户第一次记体重就靠它）
   assert(Array.isArray(db.weights),
     "小程序端 migrate 后必须有 weights 数组（老用户第一次记体重就靠它），实得 " + JSON.stringify(db.weights));
@@ -714,9 +717,10 @@ check("小程序端 storage.js 的 migrate 真跑：v2 库必须升到 v4（补 
     "小程序端 migrate 后必须有 ledgerEntries 数组（老用户第一次记账就靠它），实得 " + JSON.stringify(db.ledgerEntries));
   assert(db.ledgerEntries.length === 0,
     "v2 库没有历史账目 → migrate 后 ledgerEntries 必须是空数组，实得 " + db.ledgerEntries.length + " 条");
-  // ④ **根对象恒为 15 键**（原型侧那条在 selfcheck 的 DoD 119③ 里 → 这里守**小程序端**那一份）
-  assert(Object.keys(db).length === 15,
-    "小程序端 migrate 后根对象必须恒为 15 键（PRD §7.5），实得 " + Object.keys(db).length + " 键：" + Object.keys(db).sort().join(","));
+  // ④ **根对象恒为 14 键**（原型侧那条在 selfcheck 的 DoD 119③ 里 → 这里守**小程序端**那一份）
+  //    ⚠️ **D-187 · 15 → 14**：v5 删掉了「默认工具」那个键 → 迁移后的根对象少一个键。
+  assert(Object.keys(db).length === 14,
+    "小程序端 migrate 后根对象必须恒为 14 键（PRD §7.5），实得 " + Object.keys(db).length + " 键：" + Object.keys(db).sort().join(","));
 });
 
 check("「清空全部数据」**同时删除 _corrupted 副本**（DoD 63 / §14.4 ④）", () => {
@@ -854,13 +858,19 @@ check("原生 tabBar → custom:true + 自绘；跨工具切换用 reLaunch，�
  *     （`entryPagePath` / `getLaunchOptionsSync().path` / `getEnterOptionsSync().path` /
  *      `getCurrentPages()[0].route`）→ **要禁就得禁一族**，禁一个词等于没禁。
  *
- * 下面三条子判据**各配一条变异**证明可证伪：
- *   ① 禁族（M178） / ② url 必须是字面量（M186） / ③ 落点由 defaultTool 二选一（M185）
+ * ⚠️ **D-187 · 整条判据重锚（2026-11-03）**：
+ *   「设为默认工具」功能**已整体删除** → 冷启动落点**恒定**（过渡期落工具箱页）→
+ *   「落点由 defaultTool 决定」这条判据**已无对象**（它守的是一个不存在的机制）。
+ *   → **守卫意图不变**：落点必须是**一个确定的页面路径**，不得由「启动路径」「库内容」或
+ *     **任何动态拼装**决定 —— 否则冷启动会弹进一个用户没预期的页面。
+ *   → **重锚后的三条子判据**（各配一条变异证明可证伪）：
+ *     ① 禁「启动路径」这一**族**来源（M178）
+ *     ② 落点语句必须是**字面量页面路径**（M185 / M186）
+ *     ③ 「默认工具」机制**必须已彻底移除**（不许复活）
  */
-check("冷启动落点由 defaultTool 决定，不得用启动路径（entryPagePath 一族）", () => {
+check("冷启动落点恒定且必须是**字面量页面路径**，不得用启动路径（entryPagePath 一族）", () => {
   const app = stripComments(read("miniprogram/app.js"));
   assert(/onLaunch/.test(app), "app.js 里没有 onLaunch");
-  assert(/wx\.reLaunch/.test(app), "onLaunch 没有 reLaunch");
 
   // —— ① 禁「启动路径」这一**族**来源（不只 entryPagePath 这一个字面量）——
   const banned = [
@@ -871,49 +881,22 @@ check("冷启动落点由 defaultTool 决定，不得用启动路径（entryPage
   ];
   for (const b of banned){
     assert(app.indexOf(b[0]) < 0,
-      "用了 " + b[0] + "（" + b[1] + "）→ 冷启动落点永远进工具箱页，「设为默认」形同虚设");
+      "用了 " + b[0] + "（" + b[1] + "）→ 冷启动落点会随启动参数漂 → 用户看到的是没预期的页面");
   }
 
-  // —— ② reLaunch 的 url 必须是**字面量**页面路径（落点只有两个固定页面）——
-  //    任何「动态拼 url」的写法都红 —— 哪怕它没用上面族里的 API 名。
-  const urls = [];
-  const re = /wx\.reLaunch\(\s*\{([\s\S]*?)\}/g;
-  let mm;
-  while ((mm = re.exec(app))){
-    const u = /url\s*:\s*([^,}]+)/.exec(mm[1]);
-    if (u) urls.push(u[1].trim());
-  }
-  assert(urls.length > 0, "找不到 wx.reLaunch 的 url 参数");
-  for (const u of urls){
-    // ⚠️ **r62 · 落点不再硬编码**：多页工具（记账 / 待办）各有自己的首页 →
-    //   落点由**注册表条目的 `page`** 决定 → reLaunch 的 url 允许是**落点变量**。
-    //   但**只允许两种形态**：① 字面量页面路径 ② 名为 `landing` 的变量。
-    //   其它动态写法（拼字符串 / 调函数）一律红 —— 那正是「冷启动弹进某个详情页」的老坑。
-    const isLiteral = /^["'`]\/pages\/[a-z-]+\/index(\?[^"'`]*)?["'`]$/.test(u);
-    const isLanding = /^(r\.)?landing$/.test(u);
-    assert(isLiteral || isLanding,
-      "reLaunch 的 url 既不是字面量页面路径、也不是落点变量，而是 " + u +
-      "（落点必须是注册表 `page` 或 /pages/tools/index，由 defaultTool 决定）");
-  }
+  // —— ② 落点语句必须是**字面量页面路径** ——
+  //    任何「动态拼 url」「由库内容推导」的写法都红 —— 那正是「冷启动弹进某个详情页」的老坑。
+  const landingStmt = /const\s+landing\s*=\s*([^;]+);/.exec(app);
+  assert(landingStmt, "app.js 里找不到落点语句（const landing = …）");
+  const landingVal = landingStmt[1].trim();
+  assert(/^["'`]\/pages\/[a-z-]+\/index["'`]$/.test(landingVal),
+    "落点必须是**字面量页面路径**（不得动态拼装、不得由库内容推导），实得：" + landingVal);
 
-  // —— ③ 落点必须**由 defaultTool 二选一**（同一条语句里三者同时出现）——
-  //    ⚠️ 绑定「决策语句」而不是「全文出现过 defaultTool」：
-  //    全文出现过 defaultTool（读盘、脏值归零都要读）**不代表**落点由它决定。
-  // ⚠️ **r62 · 落点由「注册表条目的 `page`」决定**（不再二选一硬编码路径）：
-  //   默认工具 = 冷启动直达那个工具的首页 → 落点取 `core.findTool(defaultTool).page`，
-  //   兜底才是工具箱页 → 判据拆成两半，各管一件事：
-  //   ③a `defaultTool` 必须**喂给注册表查表**（`findTool`）—— 否则落点与默认工具脱钩；
-  //   ③b 落点语句必须**同时**出现 `.page`（工具自己的首页）与 `/pages/tools/index`（兜底工具箱页）。
-  //   ⚠️ **为什么拆成两半**：r62 起「查表」与「取落点」是**两条语句**（`defTool` 是中间变量）→
-  //   早先那种「一条语句里同时出现三个关键词」的判据会**永远失配**（= 假绿）。
-  const foundLookup = /defaultTool[^;]*findTool|findTool[^;]*defaultTool/.test(app);
-  assert(foundLookup,
-    "找不到「用 defaultTool 查注册表」的语句 → 落点可能被别的东西（物品数、启动参数）决定，" +
-    "「设为默认」会失效（PRD §4.4.2 / DoD 68）");
-  const landingStmt = /const\s+landing\s*=[^;]*;/.exec(app);
-  assert(landingStmt && /\.page/.test(landingStmt[0]) && /\/pages\/tools\/index/.test(landingStmt[0]),
-    "落点语句必须同时出现注册表的 `.page`（工具自己的首页）与 `/pages/tools/index`（兜底工具箱页），实得：" +
-    (landingStmt ? landingStmt[0] : "（找不到落点语句）"));
+  // —— ③ 「默认工具」机制**必须已彻底移除**（D-187；不许复活）——
+  assert(app.indexOf("defaultTool") < 0,
+    "app.js 里出现了 defaultTool（D-187：「设为默认工具」功能已整体删除，落点恒定）");
+  assert(app.indexOf("resolveDefaultTool") < 0,
+    "app.js 里出现了 resolveDefaultTool（D-187：该容错解析函数已随功能整体删除）");
 });
 
 check("内联 <svg> 零残留；图标走 PNG 资源；环形进度用 <canvas type=\"2d\">", () => {
@@ -2730,12 +2713,22 @@ check("工具箱页：占位工具**不可点 / 不可设为默认**（DoD 66）
       "占位工具的分支里出现了 bindtap（第 " + (i + 1) + " 行）→ 占位工具**变得可点** → " +
       "用户点「进入」会进一个没有业务规则的空工具页（DoD 66）");
   }
-  // ② JS：`onEnter` / `onSetDefault` 都必须先判「非 live 工具」就 return
-  for (const fn of ["onEnter", "onSetDefault"]){
-    const body = methodBody(js, fn);
-    assert(body, "工具箱页里找不到方法 " + fn + "（DoD 66）");
+  // ② JS：`onEnter` 必须先判「非 live 工具」就 return
+  //    ⚠️ **D-187 · 重锚**：原判据是「`onEnter` / `onSetDefault` 都必须守」——
+  //      「设为默认」这个动作已随功能**整体删除** → 那条判据已无对象。
+  //      → 改为「守**同一件事实的新形态**」：① 进入动作仍守 live 判据；
+  //        ② **页面里不得残留任何设默认 / 取消默认的入口或方法**（否则有人会把它当成还能用的功能）。
+  {
+    const body = methodBody(js, "onEnter");
+    assert(body, "工具箱页里找不到方法 onEnter（DoD 66）");
     assert(/status\s*!==\s*["']live["']/.test(body),
-      fn + "() 里没有「非 live 工具直接 return」的守卫 → 占位工具可点 / 可被设为默认（DoD 66）");
+      "onEnter() 里没有「非 live 工具直接 return」的守卫 → 占位工具可点（DoD 66）");
+  }
+  for (const fn of ["onSetDefault", "onCancelDefault"]){
+    assert(!methodBody(js, fn),
+      "工具箱页里仍残留方法 " + fn + "（D-187：「设为默认工具」功能已整体删除）");
+    assert(wxml.indexOf(fn) < 0,
+      "工具箱页 WXML 里仍残留 " + fn + " 绑定（D-187：「设为默认工具」功能已整体删除）");
   }
 });
 
@@ -5863,12 +5856,20 @@ check("r39 · 百宝箱：目录项与工具注册表分离 + 不可设为默认
     assert(toolIds.indexOf(it.id) < 0,
       "目录项「" + it.id + "」不得进 core.TOOLS（会多出一张点了没反应的死卡片）");
   }
-  // ② 不可设为默认（默认工具 = 冷启动直达某工具，而落点规则只认 /pages/home/index）
-  assert(kit.TOOL.defaultable === false,
-    "百宝箱必须**不可**设为默认工具（落点规则硬编码在 app.js：已设默认 → /pages/home/index）");
+  // ② **不得残留「可否设为默认」的标记**（DoD 107③ · D-187 后重锚）
+  //    ⚠️ **重锚理由**：「设为默认工具」功能**已整体删除** → 冷启动落点恒定 →
+  //    「百宝箱不可设为默认」这条判据**已无对象**（它守的是一个不存在的机制）。
+  //    → 改为守住**同一件事实的新形态**：那个标记**必须不在**（否则有人会把它当成还能用的开关）。
+  assert(kit.TOOL.defaultable === undefined,
+    "百宝箱的工具描述里**不得**残留「可否设为默认」的标记（该机制已随 D-187 整体删除）");
+  //  ⚠️ **D-187 · 重锚**：原判据要求「按钮必须受 defaultable 门控」——
+  //    「设为默认」这个功能已**整体删除** → 按钮本身不该存在 → 那条判据已无对象。
+  //    → 改为守住**同一件事实的新形态**：工具箱页里**不得残留**任何设默认 / 取消默认的入口或门控。
   const toolsWxml = read("miniprogram/pages/tools/index.wxml");
-  assert(/item\.defaultable/.test(toolsWxml),
-    "工具箱页的「设为默认 / 取消默认」按钮必须受 defaultable 门控（否则百宝箱会给出一个点了没反应的按钮）");
+  assert(toolsWxml.indexOf("onSetDefault") < 0 && toolsWxml.indexOf("onCancelDefault") < 0,
+    "工具箱页 WXML 里仍残留「设为默认 / 取消默认」按钮（D-187：该功能已整体删除）");
+  assert(toolsWxml.indexOf("item.defaultable") < 0,
+    "工具箱页 WXML 里仍残留「defaultable」门控（D-187：该机制已随功能整体删除）");
   // ③ 占位项只提示、不跳页（r46 更新：二维码占位**已转上线** → 当前占位项 0 个；
   //   **机制本身保留** → 任何占位项都不得带 route）
   const planned = kit.KIT_ITEMS.filter(function(i){ return i.status !== "live"; });
@@ -7224,15 +7225,18 @@ check("r57 · 瘦了么阶段二（六个页面齐备 / 一切走 L1 / 语音恒
     }
   }
 
-  // ⑥ **不可设为默认工具**
+  // ⑥ **不得残留「可否设为默认」的标记**（D-187 后重锚）
+  //    ⚠️ **重锚理由**：「设为默认工具」功能**已整体删除** → 冷启动落点恒定 →
+  //    「瘦了么不可设为默认」这条判据**已无对象**。
+  //    → 改为守住**同一件事实的新形态**：标记**必须不在**；且瘦了么**不得进** `core.TOOLS`
+  //      （进了就多出一张「点了没反应」的死卡片 · DoD 107① 的同款口径）。
   {
     const weight55 = require(path.join(MINI, "utils", "weight.js"));
-    assert(weight55.WT_TOOL && weight55.WT_TOOL.defaultable === false,
-      "瘦了么不可设为默认工具（落点规则在 app.js 里是硬编码的 → 让它当默认会落到别的工具 = 界面说谎）");
-    const tools55 = read("miniprogram/pages/tools/index.js");
-    assert(tools55.indexOf("WT_TOOL.defaultable === false") >= 0 ||
-           tools55.indexOf("!!wt.defaultable") >= 0,
-      "工具箱页渲染瘦了么卡片时必须读 WT_TOOL.defaultable（不可写死）");
+    assert(weight55.WT_TOOL && weight55.WT_TOOL.defaultable === undefined,
+      "瘦了么的工具描述里**不得**残留「可否设为默认」的标记（该机制已随 D-187 整体删除）");
+    const core55 = require(path.join(MINI, "utils", "core.js"));
+    assert(core55.TOOLS.map(function(t){ return t.id; }).indexOf("weight") < 0,
+      "瘦了么不得进 core.TOOLS（会多出一张点了没反应的死卡片 · DoD 107①）");
   }
 });
 

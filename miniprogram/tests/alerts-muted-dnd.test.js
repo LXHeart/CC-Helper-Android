@@ -66,7 +66,7 @@ function withDND(v, fn){
 function baseDB(items, patch){
   return Object.assign({
     schemaVersion: 2, threshold: 7, notify: true, dnd: false, analytics: true,
-    continuousMode: true, defaultTool: null, deviceId: "d-test",
+    continuousMode: true, deviceId: "d-test",
     categories: [{ id: "c_food", name: "食品", def: true, order: 2 }],
     lastCategory: null, lastShelfByCat: {}, items: items || []
   }, patch || {});

@@ -43,14 +43,14 @@ test("目录项 29 个（v1.0 的 10 个 + 二期增量 19 个），二维码 r4
   }
 });
 
-test("目录项 ≠ 工具注册项：百宝箱的工具描述独立导出，且**不可设为默认**", () => {
+test("目录项 ≠ 工具注册项：百宝箱的工具描述独立导出", () => {
   assert.equal(kit.TOOL.id, "kit");
   assert.equal(kit.TOOL.status, "live");
-  assert.equal(kit.TOOL.defaultable, false);
   assert.equal(kit.TOOL.page, "/pages/kit/index");
-  // ⚠️ 目录项**不得**出现在工具注册表里（KIT-B1）→ core.TOOLS 里**没有** kit（r62 起是 4 个：expiry / ledger / todo / countdown）。
+  // ⚠️ 目录项**不得**出现在工具注册表里（KIT-B1）→ core.TOOLS 里**没有** kit
+  //   （D-185 起注册表是 3 个：expiry / ledger / todo）。
   const core = require("../utils/core.js");
-  assert.equal(core.TOOLS.length, 4);
+  assert.equal(core.TOOLS.length, 3);
   assert.equal(core.findTool("kit"), null);
 });
 
@@ -674,7 +674,7 @@ test("证件照：目录项 photo / printsheet 挂在同一张证件照页，且
   assert.equal(kit.findItem("printsheet").mode, "print");
   assert.equal(kit.findItem("photo").status, "live");
   const core = require("../utils/core.js");
-  assert.equal(core.TOOLS.length, 4);
+  assert.equal(core.TOOLS.length, 3);
   assert.equal(core.findTool("kit"), null);
 });
 
@@ -880,7 +880,7 @@ test("拼豆：目录项 beads 在目录里（图片分类），但**仍不进 c
   assert.equal(it.mode, "pattern");
   assert.equal(it.status, "live");
   const core = require("../utils/core.js");
-  assert.equal(core.TOOLS.length, 4);
+  assert.equal(core.TOOLS.length, 3);
   assert.equal(core.findTool("kit"), null);
 });
 

@@ -567,7 +567,7 @@ PRD §8.2 的组件尺寸**怎么在原型（CSS `px`）与小程序（`rpx`）�
   **`AI_ERROR_KINDS` 同时是 PRD §12 `err` 字段的枚举来源**（`TRACK_ENUMS` **直接引用**它，不是另抄一份）→
   「分类函数能返回的值」与「埋点允许上报的值」**结构上不可能分叉**（DoD 104③⑥）。
   ⚠️ **另有一层**：除这 51 + 8 之外，还**额外导出 2 个 DB 存取器**（`getDB()` / `setDB(v)`）→
-  **导出集合共 61 个成员**（r36：新增 `normalizeExtracted` / `mergeExtracted` / `classifyVoiceResult` 三个语义抽取函数）。
+  **导出集合共 60 个成员**（r36：新增 `normalizeExtracted` / `mergeExtracted` / `classifyVoiceResult` 三个语义抽取函数）。
   存取器**不计入纯逻辑成员数**（DoD 88③ 的口径），
   但**整份复制 `core.js` 时必须带上它们** —— 小程序端要靠它们拿**实时**的 `DB`（直接 `require` 出来的只是一份快照）。
 - **持有**数据层状态 `DB`（台账本体）；**不持有**视图层状态 `UI`（小程序端对应各 Page 的 `data`）。

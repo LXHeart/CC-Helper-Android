@@ -332,7 +332,7 @@
 >
 > ⚠️ **r62 · 记账（P25~P30）与待办（P31~P35）**是**唯二进 `core.TOOLS` 的多页工具**：
 >   - 原「必须支持设为默认工具且冷启动直达自己的首页」口径已随 **D-187 移除**（记账 PRD F-06-AC-03 / 待办 PRD F-08-AC-03 均改「已移除」口径）；
->     `defaultTool` 的容错解析（`core.resolveDefaultTool`）终态移除交 ②（L1 成员随 ② 清理）；当前原型 / 生产 L1 仍保留该成员（`prototype/core.js:71`/:1129，两端逐字节副本一致），§14.5.1 清单以 `core.js` 实导出为准；过渡期仅保留残留清理容错
+>     `defaultTool` 的容错解析（`core.resolveDefaultTool`）已随 ② 周期 **T-project-001（2026-11-14）从两端 L1 终态移除**（`prototype/core.js` 与生产 `core.js` 逐字节副本一致，§14.5.1 清单以 `core.js` 实导出为准）；存量 `defaultTool` 键由 schema v5 迁移清理
 >     （原「不进注册表 = 设了默认也存不住」的防谎言论证随之失效）。
 >   - → 注册表条目的 `page` 字段保留为**入口路由**、`multi` 标记保留（多页工具 → 从今日总览进入走
 >     `navigateTo` 而非 `reLaunch`，工具内返回统一回今日总览，D-186）。
@@ -3138,7 +3138,7 @@ flowchart TD
 | **图片识别 / OCR**（r27 新增；原型用**模拟识别**，§5.2 F2.8） | 原型**不联网**，图片识别在原型里是**模拟**的；小程序端有 `wx.chooseMedia`（选图 / 拍照）、`wx.compressImage`（压缩）、`wx.getFileSystemManager().readFile` + `wx.arrayBufferToBase64`（读 base64） | ① 选图用 `wx.chooseMedia({ mediaType:["image"], sourceType:["album","camera"] })`；**用户取消** → 什么都不做；② **先压缩再读 base64**（不压缩 → 请求体过大且极慢）；③ `wx.request` POST `https://api.minimaxi.com/v1/chat/completions`，`model: "MiniMax-M3.1-Flash"`，`image_url` 用 **data URL**（**不接受**普通 https URL）、**必须带 `reasoning_split: true`**、**`max_tokens` ≥ 1024**（§5.2 F2.8.2）；④ 识别文本交给**同一个抽取器**（**大模型语义抽取 + 规则保底**，§16.2 #23 已决 A · r36；**不另写抽取器**）；⑤ ⚠️ **发布前置**：后台 request 合法域名加 `https://api.minimaxi.com` |
 | `speechSynthesis` / `SpeechSynthesisUtterance`（原型「▶ 播放示例」） | 小程序**无** Web Speech API | 示例**必须以文字呈现**（§5.2 F2.7.1 硬要求）；播放示例改为播放**预置音频**（`InnerAudioContext`）或直接去掉播放按钮 —— **文字示例是主路径，音频是可选增强** |
 | 日期引擎 `addMonths` / `addYears`（月末 clamp、闰年） | 无差异 | **零改动复用** —— 这是本原型最值钱的部分；**r20 起已单独抽在 `prototype/core.js`**（L1 层，成员清单见 §14.5.1）→ 小程序端**整个文件复制**进 `utils/` 即可，**不要重写逻辑** |
-| **单文件内联 `<script>` → 双文件**（r20 起：`prototype/core.js` + `prototype/index.html`） | 小程序是**多文件模块**：逻辑层用 CommonJS `require`，页面用 WXML | ① `prototype/core.js` = **L1 纯逻辑层**（**51 个函数** + **8 个随附常量** + `DB` 的存取器 → **导出集合共 61 个成员**），**无 DOM / 无 `wx` / 无定时器** → **整个文件复制**到小程序 `utils/` 即可 `require`；② `prototype/index.html` 的内联脚本 = **页面层**（渲染 / 存储 / 埋点 / 语音 / 路由）→ 拆成各 Page 的 `js` + WXML；③ ⚠️ 页面层对 L1 的**调用点零改动**（浏览器里同名函数仍是全局）→ 小程序端改成 `const { decorate } = require('../../utils/core.js')` 即可；④ 成员清单与边界见 **§14.5.1** |
+| **单文件内联 `<script>` → 双文件**（r20 起：`prototype/core.js` + `prototype/index.html`） | 小程序是**多文件模块**：逻辑层用 CommonJS `require`，页面用 WXML | ① `prototype/core.js` = **L1 纯逻辑层**（**50 个函数** + **8 个随附常量** + `DB` 的存取器 → **导出集合共 60 个成员**），**无 DOM / 无 `wx` / 无定时器** → **整个文件复制**到小程序 `utils/` 即可 `require`；② `prototype/index.html` 的内联脚本 = **页面层**（渲染 / 存储 / 埋点 / 语音 / 路由）→ 拆成各 Page 的 `js` + WXML；③ ⚠️ 页面层对 L1 的**调用点零改动**（浏览器里同名函数仍是全局）→ 小程序端改成 `const { decorate } = require('../../utils/core.js')` 即可；④ 成员清单与边界见 **§14.5.1** |
 
 > 这份清单是「照着原型写小程序」时最容易踩的坑，建议直接作为 M1 骨架阶段的检查表。
 >
@@ -3156,7 +3156,7 @@ flowchart TD
 
 | 层 | 覆盖内容 | 手段 | 对应 DoD |
 | --- | --- | --- | --- |
-| **L1 纯逻辑** | 日期引擎（`addMonths`/`addYears`/月末 clamp/闰年）、`decorate` 派生字段、状态判定、提醒档位扫描、组约束校验、导出/回导、档位去重、**`defaultTool` 残留清理容错**（D-187 移除后的过渡期：旧值忽略并清理；原「容错解析」已随字段删除移除） | **已落地：`prototype/core.js`**（**51 个纯逻辑函数**；**无 DOM / 无 `wx` / 无定时器**）→ **整个文件复制**到小程序 `utils/`，**用 jest / uvu 直接 require 跑**（不需要任何小程序环境）。成员清单与边界见 **§14.5.1** | DoD 3/6/9/12/21/22/26/27/45/70/88 等纯逻辑项 |
+| **L1 纯逻辑** | 日期引擎（`addMonths`/`addYears`/月末 clamp/闰年）、`decorate` 派生字段、状态判定、提醒档位扫描、组约束校验、导出/回导、档位去重、**`defaultTool` 残留清理容错**（D-187 移除后的过渡期：旧值忽略并清理；原「容错解析」已随字段删除移除） | **已落地：`prototype/core.js`**（**50 个纯逻辑函数**；**无 DOM / 无 `wx` / 无定时器**）→ **整个文件复制**到小程序 `utils/`，**用 jest / uvu 直接 require 跑**（不需要任何小程序环境）。成员清单与边界见 **§14.5.1** | DoD 3/6/9/12/21/22/26/27/45/70/88 等纯逻辑项 |
 | **L2 页面级** | **工具箱（P7，D-186 退役后改为今日总览 P36）/ 首页 / 添加 / 详情 / 提醒 / 设置六个页面**（§4.1 共 **7** 页 —— **分类管理 P5 本次不进 L2 自动化**，其关键判据由 DoD 8 人工验；⚠️ **r29 修正**：此前此处写「六个页面」而 §4.1 是 7 页 → P5 在自动化冒烟里无覆盖、只剩一条人工判据）<br>的渲染与关键交互、导航、**跨工具切换与冷启动固定落点（D-186 后单态：今日总览 + 残留清理）**、空态分叉、**语音录入流程（示例浮层 → 录音 → 识别 → 回填）**、**设置页「AI 能力」分组（掩码 / 保存 / 清除 / 状态）**、**图片识别入口与「未配置密钥」降级分支** | **微信开发者工具自动化**（`miniprogram-automator`）做冒烟（需先完成下方 npm 构建三步） | DoD 1/2/18/29/37/39/41/44/66/67/68/69/73/74/75/76/98/99 |
 | **L3 真机** | 写盘失败、**订阅消息（已放弃，保留验收位）**、iOS 推送降级、**隐私授权弹窗**、真机布局与安全区、**图片识别真机闭环**、**识别密钥真机**、**request 域名白名单** | **人工验收 + 真机** | 见下方 **L3 清单** |
 | **L4 文档自检** | PRD 自身的口径一致性（隐私声明内容与实际出网一致、北极星分母两处逐字一致、§14.3 环节写全、§14.5 工具选型与 npm 前置、描边色与焦点规格） | **读 PRD 文本断言**（`tools/selfcheck.js` 里的文档类断言），无需运行任何代码 | DoD 50/52/53/56/59 |
@@ -3227,9 +3227,9 @@ flowchart TD
 
 **导出方式**：CommonJS `module.exports`（浏览器里没有 `module` → 自动跳过导出，函数仍是全局函数）
 → 小程序端 `const { decorate, calcExpiry } = require('../../utils/core.js')`。
-> ⚠️ 额外导出 `getDB()` / `setDB(v)` 两个存取器 —— `DB` 是**模块级 `let`**，直接导出它的**值**会拿到一份**过期快照**。<br>> ⚠️ **r29 澄清**（避免「照清单搬模块漏两个」）：上面的「51 个函数 + 8 个常量」是**纯逻辑成员清单**（DoD 88③ 的双向对账口径，**存取器不计入**）；<br>> 但**整份复制 `core.js` 时必须连同这 2 个存取器一起带走** —— 小程序端要靠 `getDB()` / `setDB(v)` 拿**实时**的 `DB`（直接 `require` 出来的 `DB` 只是一份**过期快照**）。<br>> → **导出集合共 61 个成员 = 51 函数 + 8 常量 + 2 存取器**。
+> ⚠️ 额外导出 `getDB()` / `setDB(v)` 两个存取器 —— `DB` 是**模块级 `let`**，直接导出它的**值**会拿到一份**过期快照**。<br>> ⚠️ **r29 澄清**（避免「照清单搬模块漏两个」）：上面的「50 个函数 + 8 个常量」是**纯逻辑成员清单**（DoD 88③ 的双向对账口径，**存取器不计入**）；<br>> 但**整份复制 `core.js` 时必须连同这 2 个存取器一起带走** —— 小程序端要靠 `getDB()` / `setDB(v)` 拿**实时**的 `DB`（直接 `require` 出来的 `DB` 只是一份**过期快照**）。<br>> → **导出集合共 60 个成员 = 50 函数 + 8 常量 + 2 存取器**（D-187 删掉「默认工具」的容错解析函数 → 51 → 50）。
 
-**成员清单（51 个函数 + 8 个常量）**（**+ `getDB()` / `setDB(v)` 两个 DB 存取器 = 导出集合共 61 个成员**；存取器**不计入**上面这份纯逻辑清单）—— **必须与 `core.js` 的导出集合逐名一致**（DoD 88③ 双向对账）：
+**成员清单（50 个函数 + 8 个常量）**（**+ `getDB()` / `setDB(v)` 两个 DB 存取器 = 导出集合共 60 个成员**；存取器**不计入**上面这份纯逻辑清单）—— **必须与 `core.js` 的导出集合逐名一致**（DoD 88③ 双向对账）：
 > ⚠️ **「成员」列里只许写成员名**（DoD 88③ 的解析器按**反引号**取名）——
 > 枚举值、字段名之类**一律不许用反引号写在这一列**（会被当成成员名 → 报「清单与代码脱节」）。
 > 枚举闭集请写到**它自己的章节**（如五类结果见 §5.2 F2.7.3）。
@@ -3241,7 +3241,7 @@ flowchart TD
 | 提醒档位（§5.6 / §7.4） | `reachedBuckets` `alertBucket` `hasBit` `addBit` |
 | 派生数据 | `decorate` `statCount` `unreadAlerts` `inDND` |
 | 组约束（§7.1 唯一一份） | `groupComplete` `groupHasValue` `isHalfGroup` |
-| 分类与工具（§4.4） | `canDeleteCategory` `findTool` `resolveDefaultTool` |
+| 分类与工具（§4.4） | `canDeleteCategory` `findTool` |
 | 表单 | `blankForm` `applyBatchDefaults` `applyVoiceToForm` |
 | 语音解析（§5.2 F2.7.4） | `parseVoiceText` `cnToNum` `isoFromCn` `compoundTail` |
 | **语义抽取**（§5.2 F2.7.4 / §16.2 #23 已决 A · r36） | `normalizeExtracted`（**校验 + 归一**大模型输出，**客户端**做，F2.7.4 三条底线）`mergeExtracted`（**主路径优先、兜底补空**）`classifyVoiceResult`（**五类结果**分类，枚举闭集见 §5.2 F2.7.3）<br>⚠️ **原型不联网** → 原型只走**规则兜底**那条路径（模拟识别）；**五类判定与合并逻辑两端共用这一份** |

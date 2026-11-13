@@ -1,0 +1,15 @@
+=== 冷启动冒烟（微信开发者工具 v0.3.11 CLI · appid wxf4ae013f03f2847c · miniprogram/ 作工程根）===
+
+--- ① 冷启动落点 ---
+  "result": {
+    "success": true,
+    "currentPage": {
+      "pageId": 4,
+      "path": "pages/tools/index",
+      "query": {},
+      "route": "/pages/tools/index",
+      "title": "工具箱"
+    }
+
+--- ② console 全量（应无 error）---
+  "result": "1:[\"[info]\",\"[system]\",\"WeChatLib: 3.18.0 (2026.11.12 21:14:23)\"]\n--\n4:[\"[info]\",\"Lazy code loading is enabled. Only injecting required components.\"]"

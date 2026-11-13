@@ -143,7 +143,7 @@ function stubGetApp(opts){
 function baseDB(over){
   return Object.assign({
     schemaVersion: 2, threshold: 7, notify: true, dnd: false, analytics: true,
-    continuousMode: true, defaultTool: null, deviceId: "d-test-00000001",
+    continuousMode: true, deviceId: "d-test-00000001",
     categories: [
       { id: "c_food", name: "食品", def: true, order: 2 },
       { id: "c_med", name: "药品", def: true, order: 3 }

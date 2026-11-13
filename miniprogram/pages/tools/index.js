@@ -8,12 +8,11 @@
  * ⚠️ **跨工具切换用 `reLaunch`，不是 `switchTab`**（§14.4）：
  *   `switchTab` 只能跳到 **tabBar 页面**；工具箱页本身不是 tabBar 页面。
  *
- * ⚠️ **「设为默认」必须落盘**（§4.4.3）：
- *   用户看到「已设为默认工具」而实际没落盘 → 下次冷启动又回到工具箱页 → **界面说谎**。
- *   → 走 `storage.commit()`：**success 分支才弹「已设为默认工具」**，fail 分支弹「保存失败，请重试」。
+ * ⚠️ **D-187 ·「设为默认工具」功能整体删除**（2026-11-03 产品决定）：
+ *   本页**不再有任何设默认 / 取消默认的入口与代码路径**（不是「藏起来」，是功能本身不存在了）。
+ *   → 冷启动落点恒定（过渡期落本页）→ 「默认工具」这个语义在本页**已无载体**。
  */
 const core = require("../../utils/core.js");
-const storage = require("../../utils/storage.js");
 const fmt = require("../../utils/format.js");
 const i18n = require("../../i18n/index.js");
 const kit = require("../../utils/kit.js");
@@ -30,7 +29,7 @@ const TODO_BADGE_TOOL_ID = "todo";
  * ⚠️ **r37 · 工具身份色映射表**（B2 的最小独立块 · 工具箱页 6 张卡）
  * ============================================================================
  * **为什么必须按 id 查表，而不是在每一段 push 里写死**：
- *   - `core.TOOLS.map(...)` 那一段会处理**多个**工具（expiry / ledger / todo / countdown）
+ *   - `core.TOOLS.map(...)` 那一段会处理**多个**工具（expiry / ledger / todo）
  *     → 写死就等于「每张卡各自写一份身份色」→ 加一个工具就要改多处 → 迟早漏。
  *   - 百宝箱（`kit.TOOL`）与瘦了么（`weight.WT_TOOL`）是**另外两段**合并进来的
  *     → 三段拼装的字段形状必须一致（WXML 用同一套模板渲染）。
@@ -64,9 +63,6 @@ const TODO_BADGE_TOOL_ID = "todo";
  *   → `accent` / `accentBg` 在本页的**唯一**用途就是**色块**（图标底 + 描边）；
  *   → 图标本体色**不靠 CSS**，靠 `tool-*.png` 自己（见 `tools/make_tool_icons.js`）。
  *
- * ⚠️ **占位工具 `countdown` 的对比度豁免**：`#C6D2CB` on `#F1F5F2` 只有 **1.42:1**（< 3:1），
- *   但规格**明写豁免**（不可点 + 「开发中」徽标 + 非颜色线索）→ 原样保留，**不改色**。
- *
  * ⚠️ **兜底值**：表里没有的 id → 走中性色（`#5E6E65` / `#EFF3F0`）+ 既有 `home.png`
  *   → **绝不让 `undefined` 进 WXML**（`src=undefined` → 图标裂开；`background:undefined` → 无效声明）。
  *
@@ -82,8 +78,7 @@ const TOOL_ACCENT = {
   kit:       { accent: "#3C7E9A", accentBg: "#EAEFF1", iconFile: "tool-kit" },
   weight:    { accent: "#2B2B82", accentBg: "#E9E9F1", iconFile: "tool-weight" },
   ledger:    { accent: "#8A6A2F", accentBg: "#F1EEE9", iconFile: "tool-ledger" },
-  todo:      { accent: "#955D98", accentBg: "#EFEBEF", iconFile: "tool-todo" },
-  countdown: { accent: "#C6D2CB", accentBg: "#F1F5F2", iconFile: "tool-planned" }
+  todo:      { accent: "#955D98", accentBg: "#EFEBEF", iconFile: "tool-todo" }
 };
 
 /**
@@ -114,7 +109,7 @@ const TOOL_ACCENT_FALLBACK = { accent: "#5E6E65", accentBg: "#EFF3F0", iconFile:
  *   → 校验见下面的 `knownToolIds()`（渲染时按它过滤，认不出来的 id **不渲染**）。
  */
 const TOOL_GROUPS = [
-  { id: "g-things", toolIds: ["expiry", "countdown"] },
+  { id: "g-things", toolIds: ["expiry"] },
   { id: "g-daily",  toolIds: ["ledger", "todo", "weight"] },
   { id: "g-tools",  toolIds: ["kit"] }
 ];
@@ -176,17 +171,14 @@ Page({
     /**
      * ⚠️ **r67 · 分组导航数据**（PRD §5.8 F8.2）
      *   结构：`[{ id, title, cards: [工具卡…] }]` —— **组标题恒显**（需求摘要 B-4）。
-     *   ⚠️ `cards`（平铺）**保留**：它是既有逻辑（默认工具 / 角标）的数据源，
-     *     也是「默认工具」相关断言的历史字段 → 不删。
+     *   ⚠️ `cards`（平铺）**保留**：它是角标（待办未完成数）的数据源 → 不删。
      */
     groups: [],
     /**
      * ⚠️ **r67 · 今日总览入口卡的「一句话现状」**（PRD §5.8 F8.6）
      *   三种口径，与原型 `overviewNowLine()` 逐字一致。
      */
-    overviewNow: "",
-    /** 当前默认工具 id（null = 未设默认）。 */
-    defaultId: ""
+    overviewNow: ""
   },
 
   onLoad(){
@@ -223,8 +215,6 @@ Page({
   },
 
   render(){
-    const db = core.getDB();
-    const def = core.resolveDefaultTool(db.defaultTool);
     const L = i18n.ns("tools");
     const cards = core.TOOLS.map(function(t){
       const txt = fmt.toolText(t);
@@ -237,9 +227,6 @@ Page({
         name: txt.name,
         desc: txt.desc,
         planned: planned,
-        isDefault: !planned && t.id === def,
-        /** 是否可设为默认工具（百宝箱不可 → 见下方注释）。 */
-        defaultable: true,
         /** 身份色三元组（accent 只进色块，绝不进 color:）。 */
         accent: ac.accent,
         accentBg: ac.accentBg,
@@ -247,9 +234,6 @@ Page({
         /** 身份色的**修饰类名**（WXSS 里按类给图标位上色 → 不走行内 style）。 */
         accentClass: ac.accentClass,
         enterLabel: L.enter,
-        setLabel: L.setDefault,
-        cancelLabel: L.cancelDefault,
-        defaultLabel: L.defaultBadge,
         plannedLabel: L.plannedBadge,
         plannedDesc: L.plannedDesc
       };
@@ -258,9 +242,6 @@ Page({
     // ⚠️ **不进 `core.TOOLS`**：A2 断言钉死 `utils/core.js` 是 `prototype/core.js` 的**逐字节副本**
     //   （老 H5 原型与另一会话并发改动中 → 动 L1 就要连老原型一起动 → 冲突）。
     //   → 百宝箱的工具描述由 `utils/kit.js` 导出，工具箱页**合并渲染**这一张卡。
-    // ⚠️ **不可设为默认**（`kit.TOOL.defaultable === false`）：
-    //   默认工具 = 冷启动直达某个工具；百宝箱是**目录**，而落点规则在 `app.js` 里
-    //   （硬编码「已设默认 → /pages/home/index」）→ 让它当默认会**落到别的工具** = 界面说谎。
     {
       const kt = kit.TOOL;
       // ⚠️ **取值写法要跟 `utils/format.js` 的 `B.toolExpiry.name` 同一形状**：
@@ -275,8 +256,6 @@ Page({
         name: B.toolKit.name,
         desc: L.descKit,
         planned: false,
-        isDefault: false,
-        defaultable: !!kt.defaultable,
         /** 身份色三元组（accent 只进色块，绝不进 color:）。 */
         accent: ac.accent,
         accentBg: ac.accentBg,
@@ -284,17 +263,12 @@ Page({
         /** 身份色的修饰类名（WXSS 按类上色 → 不走行内 style）。 */
         accentClass: ac.accentClass,
         enterLabel: L.enter,
-        setLabel: L.setDefault,
-        cancelLabel: L.cancelDefault,
-        defaultLabel: L.defaultBadge,
         plannedLabel: L.plannedBadge,
         plannedDesc: L.plannedDesc
       });
     }
     // —— 瘦了么（体重记录 · r55）——
     // ⚠️ **同样不进 `core.TOOLS`**（同百宝箱）→ 工具箱页**合并渲染**这一张卡。
-    // ⚠️ **不可设为默认**（`weight.WT_TOOL.defaultable === false`）：落点规则在 `app.js`
-    //   里是硬编码的（已设默认 → `/pages/home/index`）→ 让瘦了么当默认会落到别的工具 = 界面说谎。
     {
       const wt = weight.WT_TOOL;
       // ⚠️ **取值写法跟上面的百宝箱同一形状**：先绑命名空间再取叶子键
@@ -307,8 +281,6 @@ Page({
         name: W.title,
         desc: L.descWeight,
         planned: false,
-        isDefault: false,
-        defaultable: !!wt.defaultable,
         /** 身份色三元组（accent 只进色块，绝不进 color:）。 */
         accent: ac.accent,
         accentBg: ac.accentBg,
@@ -316,9 +288,6 @@ Page({
         /** 身份色的修饰类名（WXSS 按类上色 → 不走行内 style）。 */
         accentClass: ac.accentClass,
         enterLabel: L.enter,
-        setLabel: L.setDefault,
-        cancelLabel: L.cancelDefault,
-        defaultLabel: L.defaultBadge,
         plannedLabel: L.plannedBadge,
         plannedDesc: L.plannedDesc
       });
@@ -369,7 +338,6 @@ Page({
       loading: false,
       cards: cards,
       groups: groups,
-      defaultId: def || "",
       overviewNow: overviewNow
     });
     // ⚠️ **r62 · 待办角标**（待办模块 PRD F-04-AC-06）：
@@ -427,37 +395,5 @@ Page({
       return;
     }
     wx.reLaunch({ url: t.page || "/pages/home/index" });
-  },
-
-  /** 设为默认工具（落盘；成功才提示）。 */
-  onSetDefault(e){
-    const id = e.currentTarget.dataset.id;
-    if (id === kit.TOOL.id) return;                 // 百宝箱不可设为默认
-    if (id === weight.WT_TOOL.id) return;             // 瘦了么不可设为默认（落点规则不支持）
-    const t = core.findTool(id);
-    if (!t || t.status !== "live") return;
-    const self = this;
-    storage.commit(function(){
-      const db = core.getDB();
-      db.defaultTool = id;
-      return storage.save(db);
-    }, function(){ return i18n.t("toast.setDefault"); })
-      .then(function(ok){
-        if (ok) self.render();
-        // ⚠️ 失败时**不跳页、不清空任何东西、不弹「已设为默认」**（commit 内部已弹失败提示）
-      });
-  },
-
-  /** 取消默认工具（落盘；成功才提示）。 */
-  onCancelDefault(e){
-    const self = this;
-    storage.commit(function(){
-      const db = core.getDB();
-      db.defaultTool = null;
-      return storage.save(db);
-    }, function(){ return i18n.t("toast.cancelDefault"); })
-      .then(function(ok){
-        if (ok) self.render();
-      });
   }
 });

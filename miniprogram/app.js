@@ -1,20 +1,16 @@
 /**
  * app.js —— 小程序入口
  * ============================================================================
- * **冷启动落点（PRD §4.4.2 / §4.4.4 / DoD 68）**：
+ * **冷启动落点（PRD §4.4.2 · D-187）**：
  *
  * | 条件 | 落点 |
  * | --- | --- |
- * | 已设默认工具（指向一个**已上线**工具） | **直接进该工具的首页**，**不经过工具箱页** |
- * | 未设默认工具 | 进工具箱页（P7） |
- * | `defaultTool` 是脏值（不存在 / 已下线） | 降级进工具箱页，**并把脏值清空** |
+ * | 全部 | **恒定**落工具箱页（过渡期旧 IA；新 IA 落今日总览） |
  *
- * ⚠️ **判断放在 `onLaunch` 里做，然后 `wx.reLaunch`** ——
- *   **不得**用 `entryPagePath`（那是「小程序页面路径」，不是「工具路由」；
- *   用它做冷启动落点 = 永远进工具箱页，**「设为默认」这个机制形同虚设**，
- *   而且**不报错、不崩溃** —— 表现是「设了默认也没用」，极难被发现）。
- *   ⚠️ **跨工具切换也用 `reLaunch`**（不是 `switchTab`）——
- *   `switchTab` 只能跳到 tabBar 页面，而工具箱页**不是 tabBar 页面**（它没有底部导航）。
+ * ⚠️ **D-187 ·「设为默认工具」功能整体删除**（2026-11-03 产品决定）：
+ *   冷启动落点**不再由任何用户偏好决定** → 这里**没有分流**、**没有 `wx.reLaunch`**。
+ *   ⚠️ **不得**改用启动路径（`entryPagePath` 一族）—— 那是「小程序页面路径」，不是工具路由；
+ *     用了它 = 落点随启动参数漂 = 冷启动直接弹进一个详情页（用户既看不到工具箱、也看不到自己的列表）。
  *
  * ⚠️ **数据未就绪前不许渲染业务内容**：
  *   `wx.getStorage` 是**异步**的 → 首帧必然「数据还没到」。
@@ -36,7 +32,7 @@ App({
   globalData: {
     /** 冷启动读盘完成后的兑现物：`{db, landing, corrupted}`。页面等它再渲染。 */
     ready: null,
-    /** 冷启动落点路由（"/pages/home/index" 或 "/pages/tools/index"）。 */
+    /** 冷启动落点路由（D-187 后**恒定**：过渡期落工具箱页；新 IA 落今日总览）。 */
     landing: "",
     /** 本次启动是否发生过「数据损坏 → 重置」。 */
     corrupted: false,
@@ -50,7 +46,7 @@ App({
 
   onLaunch(){
     const self = this;
-    // ⚠️ **读盘是异步的** → 落点判断必须等它兑现，不能在 onLaunch 里同步猜。
+    // ⚠️ **读盘是异步的** → 页面必须等它兑现，不能在 onLaunch 里同步猜。
     this.globalData.ready = storage.load().then(function(res){
       const db = res.db;
       core.setDB(db);
@@ -81,26 +77,11 @@ App({
         storage.save(db, true);
       }
 
-      // —— 脏 `defaultTool` 归零（§4.4.2 末行 / DoD 68②）——
-      //   `resolveDefaultTool` 已把脏值归一化为 null；这里把它**写回**，等于顺手清掉脏值。
-      //   → 用户下次冷启动就不会被一个失效的默认工具卡在工具箱页。
-      const raw = res.rawDefaultTool;
-      const dirty = !!(raw !== undefined && raw !== null && raw !== "") && !db.defaultTool;
-      if (dirty){
-        // ⚠️ **quiet 写**：脏值清不掉只影响「下次冷启动落点」，不是用户正在做的操作
-        //   → 不弹错误提示（弹了会让用户以为「保存失败」而重试），但**必须 console.warn**
-        //   （`save(db, true)` 的 fail 分支里有 console.warn）。
-        storage.save(db, true);
-      }
-
       // —— 冷启动落点 ——
-      // ⚠️ **r62 · 落点不再硬编码成 `/pages/home/index`**（§4.4.2 / DoD 67②）：
-      //   默认工具 = 冷启动**直达那个工具的首页** → 落点由**注册表条目的 `page`** 决定。
-      //   记账（`/pages/ledger/index`）与待办（`/pages/todo/index`）都是 live 工具 → 各自有落点。
-      //   ⚠️ **兜底仍是工具箱页**：`defaultTool` 为空 / 指向占位工具 / 指向不存在的工具
-      //   → `core.resolveDefaultTool` 已把脏值归一化为 null → 走工具箱页。
-      const defTool = db.defaultTool ? core.findTool(db.defaultTool) : null;
-      const landing = (defTool && defTool.page) ? defTool.page : "/pages/tools/index";
+      // ⚠️ **D-187 · 落点恒定**：默认工具功能已整体删除 → 冷启动**不再由任何偏好分流**。
+      //   过渡期（旧 IA）落工具箱页；新 IA 落今日总览 → 由本任务的下一棒（T-project-003）改这一行。
+      //   ⚠️ **必须是字面量页面路径**：不得动态拼装、不得由库内容推导、不得取启动路径（`entryPagePath` 一族）。
+      const landing = "/pages/tools/index";
       self.globalData.landing = landing;
       return { db: db, landing: landing, corrupted: res.corrupted };
     }).catch(function(err){
@@ -110,9 +91,9 @@ App({
       //     页面侧补的 `.catch` 只能让**那一页**知道「出错了」；
       //     而 `globalData.ready` 一旦 reject，**所有挂在它后面的链全部进 catch 分支**
       //     → 那些页面的 `loadError` 会被**同一时刻**置位（其实是正确的），
-      //     但 `app.js` 自己的落点判断会拿不到 `landing` → **冷启动落点决策直接失效**。
+      //     但 `app.js` 自己的兜底兑现物会拿不到 `landing` → **冷启动落点承诺直接失效**。
       //   ⚠️ **兜底后必须返回一个可用的兑现物**，否则 `this.globalData.ready.then(...)`
-      //     里的 `r.landing` 会读到 `undefined` → `wx.reLaunch({url: undefined})` 崩溃。
+      //     里的 `r.landing` 会读到 `undefined` → 落点承诺落空（页面按 `landing` 导航会崩）。
       //   → 这里返回「空库 + 工具箱页落点」：读不出来时至少让用户能进工具箱页看到错误态。
       console.error("读盘失败:", err);
       self.globalData.loadError = true;
@@ -124,16 +105,10 @@ App({
       core.setDB(emptyDb);
       return { db: emptyDb, landing: "/pages/tools/index", corrupted: false, loadError: true };
     });
-
-    // ⚠️ **已设默认工具 → 直接进它的首页，不经过工具箱页**（reLaunch，不是 switchTab）。
-    //   ⚠️ **这里的 `.catch` 是 UX-A-29 的白名单项**（规范 §6.1）：
-    //     源头已兜底 → 这条链**正常情况下不会 reject**；
-    //     但仍补 `.catch` 兜底（万一 `wx.reLaunch` 自身抛错），
-    //     **不许让一个导航失败变成未处理的 Promise 拒绝**（会弹系统级错误提示）。
-    this.globalData.ready.then(function(r){
-      if (r.landing === "/pages/tools/index") return;      // 未设默认 → 工具箱页是 tabBar 流程，不在这里跳
-      wx.reLaunch({ url: r.landing });
-    }).catch(function(err){ console.error("冷启动跳转失败:", err); });
+    // ⚠️ **D-187 · 这里不再有冷启动跳转**：
+    //   落点恒为工具箱页 → 原来的「按落点分流再 `wx.reLaunch`」**恒为空操作** → 整段删除。
+    //   ⚠️ **落点本身不在这里跳**（工具箱页是 App 的默认首页，由 `app.json` 的页面栈决定）。
+    //   ⚠️ **不得**在这里重新引入分流（那会把「默认工具」语义复活，且与 §4.4.2 冲突）。
   },
 
   onShow(){ /* 切回前台：各页 onShow 自己重算剩余天数（§5.1 F1.7） */ },
