@@ -99,8 +99,9 @@ Page({
   onShow(){
     fmt.setNavTitle("home.title");
     const app = getApp();
-    const tb = this.getTabBar && this.getTabBar();
-    if (tb && tb.setSelected) tb.setSelected("home");
+    // ⚠️ **不再有「取 TabBar 实例」的页面 API**（AS-1 方案 A · D-213 / T-project-003）：
+    //   全仓已无 tab 页 → 框架不再挂载 TabBar → 那个 API 恒返回 null。
+    //   底栏改为**显式引入组件**（`index.json` 的 `usingComponents`）→ 首项恒为已选中 → 无需设态。
     if (!app.globalData.ready) return;
     app.globalData.ready.then(() => {
       // ⚠️ **打开时全量扫描**（§5.6）：置位提醒去重位 + 终局提示。
@@ -451,11 +452,6 @@ Page({
   onTapBell(){
     track.track("bell_click", { unread_count: core.unreadAlerts().length });
     wx.navigateTo({ url: "/pages/alert/index" });
-  },
-
-  /** 返回工具箱（§5.1 F1.1：工具首页的上一层是工具箱页）。 */
-  onBackToTools(){
-    wx.reLaunch({ url: "/pages/tools/index" });
   },
 
   /** 空态的「添加物品」按钮。 */

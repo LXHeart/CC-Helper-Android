@@ -38,7 +38,6 @@ function makeWx(){
     removeStorage: function(arg){ if (arg && arg.success) arg.success({}); },
     showToast: function(t){ toasts.push(t.title); },
     reportEvent: function(){},
-    switchTab: function(){},
     setNavigationBarTitle: function(){}
   };
 }

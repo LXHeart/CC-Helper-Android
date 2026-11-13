@@ -1329,24 +1329,24 @@ const MUTATIONS = [
   },
   {
     id: "M177",
-    desc: "原生 tabBar 改回 custom:false（底部导航变成原生样式 → 中央 + 悬浮按钮与三项 TabBar 的结构全部失效，§14.4）",
+    desc: "app.json 里重新出现 tabBar 块（原生底栏机制复活 → 平台重新挂载底栏 → 全仓重新出现 tab 页 → 导航语义分叉 · AS-1 方案 A · D-213）",
     file: "miniprogram/app.json",
-    from: "    \"custom\": true,",
-    to:   "    \"custom\": false,"
+    from: "  \"pages\": [",
+    to:   "  \"tabBar\": { \"custom\": true, \"list\": [ { \"pagePath\": \"pages/home/index\", \"text\": \"home\" } ] },\n  \"pages\": ["
   },
   {
     id: "M178",
-    desc: "冷启动落点改用启动路径（那是页面路径、不是工具路由 → 落点随启动参数漂 → 用户看到没预期的页面，且不报错）",
+    desc: "app.js 里重新引入「按启动参数决定落点」（那是页面路径、不是工具路由 → 落点随启动参数漂 → 用户看到没预期的页面，且不报错 · D-186）",
     file: "miniprogram/app.js",
-    from: "      const landing = \"/pages/tools/index\";",
-    to:   "      const landing = wx.getLaunchOptionsSync().path || \"/pages/tools/index\";"
+    from: "      return { db: db, corrupted: res.corrupted };",
+    to:   "      const landing = wx.getLaunchOptionsSync().path || \"/pages/overview/index\";\n      return { db: db, corrupted: res.corrupted };"
   },
   {
     id: "M179",
-    desc: "跨工具切换改成 wx.switchTab（工具箱页不是 tabBar 页面 → 切不过去；§14.4 明令 reLaunch）",
-    file: "miniprogram/pages/tools/index.js",
-    from: "    wx.reLaunch({ url: t.page || \"/pages/home/index\" });",
-    to:   "    wx.switchTab({ url: t.page || \"/pages/home/index\" });"
+    desc: "总览的模块抽屉改用「切 tab」的 API（切 tab 只能跳 tab 页 → 全仓已无 tab 页 → 必失败 · 用户点了毫无反应 · AS-1 方案 A · D-213）",
+    file: "miniprogram/pages/overview/index.js",
+    from: "    wx.navigateTo({ url: hit.page });",
+    to:   "    wx.switchTab({ url: hit.page });"
   },
   {
     id: "M180",
@@ -1385,17 +1385,17 @@ const MUTATIONS = [
   },
   {
     id: "M185",
-    desc: "冷启动落点改由「库里有没有物品」决定（落点必须是**确定的字面量页面路径** → 改成按库内容推导 = 用户一有物品就被塞进另一个页面；PRD §4.4.2 / DoD 68）",
+    desc: "app.js 里重新引入「按库里有没有物品决定落点」（落点必须**恒定** = pages[0] → 改成按库内容推导 = 用户一有物品就被塞进另一个页面；PRD §4.4.2 / D-186）",
     file: "miniprogram/app.js",
-    from: "      const landing = \"/pages/tools/index\";",
-    to:   "      const landing = (db.items && db.items.length) ? \"/pages/home/index\" : \"/pages/tools/index\";"
+    from: "      return { db: db, corrupted: res.corrupted };",
+    to:   "      const landing = (db.items && db.items.length) ? \"/pages/home/index\" : \"/pages/overview/index\";\n      return { db: db, corrupted: res.corrupted };"
   },
   {
     id: "M186",
-    desc: "冷启动落点改成动态拼出来的详情页路径（落点必须是**字面量页面路径** → 冷启动直接弹进某件物品的详情页，用户既看不到工具箱、也看不到自己的物品列表）",
+    desc: "app.js 里重新引入「动态拼出来的详情页路径」（落点必须**恒定** = pages[0] → 冷启动直接弹进某件物品的详情页，用户既看不到总览、也看不到自己的物品列表 · D-186）",
     file: "miniprogram/app.js",
-    from: "      const landing = \"/pages/tools/index\";",
-    to:   "      const landing = \"/pages/detail/index?id=\" + (db.items[0] && db.items[0].id);"
+    from: "      return { db: db, corrupted: res.corrupted };",
+    to:   "      const landing = \"/pages/detail/index?id=\" + (db.items[0] && db.items[0].id);\n      return { db: db, corrupted: res.corrupted };"
   },
   {
     id: "M187",
@@ -1614,10 +1614,10 @@ const MUTATIONS = [
   },
   {
     id: "M214",
-    desc: "添加页被加进 `tabBar.list` → 添加页会渲染 TabBar → 误触中央「+」会再 `navigateTo` 一次（**已填表单丢失**，DoD 29）",
+    desc: "app.json 里重新出现 tabBar 且把添加页塞进去 → 添加页会渲染 TabBar → 误触中央「+」会再 `navigateTo` 一次（**已填表单丢失**，DoD 29 · AS-1 方案 A）",
     file: "miniprogram/app.json",
-    from: "    \"list\": [\n      {\n        \"pagePath\": \"pages/home/index\",",
-    to:   "    \"list\": [\n      {\n        \"pagePath\": \"pages/add/index\",\n        \"text\": \"添加\"\n      },\n      {\n        \"pagePath\": \"pages/home/index\","
+    from: "  \"pages\": [",
+    to:   "  \"tabBar\": { \"custom\": true, \"list\": [ { \"pagePath\": \"pages/add/index\", \"text\": \"add\" }, { \"pagePath\": \"pages/home/index\", \"text\": \"home\" } ] },\n  \"pages\": ["
   },
   {
     id: "M215",
@@ -1652,17 +1652,17 @@ const MUTATIONS = [
   },
   {
     id: "M219",
-    desc: "工具箱页的「设为默认」引导文案被包进「是否已设默认」的条件里 → 设了默认之后用户就**看不到这行引导**（DoD 94：两种状态下都显示）",
-    file: "miniprogram/pages/tools/index.wxml",
-    from: "      <view class=\"guide-t\">{{L.hint}}</view>",
-    to:   "      <view class=\"guide-t\" wx:if=\"{{defaultId}}\">{{L.hint}}</view>"
+    desc: "总览的快捷「记物品」改指模块首页（→ 点快捷先进入列表而不是新增表单 · F9.7「一次点击直接到新增表单」）",
+    file: "miniprogram/pages/overview/index.js",
+    from: "  add: \"/pages/add/index\",",
+    to:   "  add: \"/pages/home/index\","
   },
   {
     id: "M220",
-    desc: "占位工具的「进入」按钮**变得可点** → 用户点进一个没有业务规则的空工具页（DoD 66：占位工具不可点 / 不可设为默认）",
-    file: "miniprogram/pages/tools/index.wxml",
-    from: "          <view class=\"btn-primary disabled\">{{item.enterLabel}}</view>",
-    to:   "          <view class=\"btn-primary disabled\" bindtap=\"onEnter\" data-id=\"{{item.id}}\">{{item.enterLabel}}</view>"
+    desc: "总览的「查看物品」按钮改指到一个不存在的路由（→ 点下去进不去 · F9.4「查看物品」必须进 P1 的完整未处理列表）",
+    file: "miniprogram/pages/overview/index.js",
+    from: "  items: \"/pages/home/index\",",
+    to:   "  items: \"/pages/nope/index\","
   },
   {
     id: "M221",
@@ -2131,9 +2131,9 @@ const MUTATIONS = [
   },
   {
     id: "M284",
-    desc: "首页的「返回工具箱」改成 `navigateBack` → 从 tab 页后退会退到**别的 tab**，不是工具箱（DoD 69）",
-    file: "miniprogram/pages/home/index.js",
-    from: "    wx.reLaunch({ url: \"/pages/tools/index\" });",
+    desc: "总览的模块抽屉改用 `navigateBack` 进模块（→ 那是「返回上一层」，不是「进入模块」→ 点模块会退回上一个页面 = 界面说谎 · architecture.md §3.1）",
+    file: "miniprogram/pages/overview/index.js",
+    from: "    wx.navigateTo({ url: hit.page });",
     to:   "    wx.navigateBack({ delta: 1 });"
   },
   {
@@ -5343,17 +5343,17 @@ const MUTATIONS = [
   },
   {
     id: "M645",
-    desc: "瘦了么设置页用 `navigateTo` 跳 tabBar 页（微信规定 `navigateTo` 不能跳 tabBar 页 → 必失败、用户点了毫无反应）",
+    desc: "瘦了么设置页改回用「切 tab」的 API 去设置中心（切 tab 只能跳 tab 页 → 全仓已无 tab 页 → 必失败、用户点了毫无反应 · AS-1 方案 A · D-213）",
     file: "miniprogram/pages/weight/settings.js",
-    from: "  onGoKeySettings(){ wx.switchTab({ url: \"/pages/settings/index\" }); },",
-    to:   "  onGoKeySettings(){ wx.navigateTo({ url: \"/pages/settings/index\" }); },"
+    from: "  onGoKeySettings(){ wx.navigateTo({ url: \"/pages/settings/index?focus=common\" }); },",
+    to:   "  onGoKeySettings(){ wx.switchTab({ url: \"/pages/settings/index\" }); },"
   },
   {
     id: "M646",
-    desc: "瘦了么设置页「导出 / 清空」入口用 `navigateTo` 跳 tabBar 页（同上 → 必失败）",
+    desc: "瘦了么设置页「导出 / 清空」入口改回用「切 tab」的 API（同上 → 必失败 · AS-1 方案 A · D-213）",
     file: "miniprogram/pages/weight/settings.js",
-    from: "  onGoDataSettings(){ wx.switchTab({ url: \"/pages/settings/index\" }); }",
-    to:   "  onGoDataSettings(){ wx.navigateTo({ url: \"/pages/settings/index\" }); }"
+    from: "  onGoDataSettings(){ wx.navigateTo({ url: \"/pages/settings/index?focus=common\" }); }",
+    to:   "  onGoDataSettings(){ wx.switchTab({ url: \"/pages/settings/index\" }); }"
   },
   /* ==================================================================================
    * r62 · 记账（ledger）与待办（todo）落地（DoD 121 / 122）

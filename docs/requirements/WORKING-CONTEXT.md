@@ -6,7 +6,7 @@
 - 并发预算：**N=6**（含主会话；用户 2026-11-13 答复，来源 C-015）；子代理上限 **5**；任务树根=本②周期；宿主容量按需核验；当前占用见下表。
 - 基线：code-baseline = commit **`1a00e72`**（需求侧 C-008~C-014 收口，286 文件，工作区干净；五闸绿实跑：selfcheck/DoD/minicheck/verify-optimize 28 项/变异预检 661/661）。生产改动前测试基线 npm test 572/572（本轮未重跑，WF2 首批开发前后重跑确认）。
 - 开发文档根：`docs/development/project/`（architecture/data-model/tasks/reviews 挂本 cycle-id）；contract **N/A**（零后端 D-010）。
-- 阶段：**WF2 批0 完成 → 批1 启动**：T-001 完成（见下）+ **T-002 完成**（IS_PASS=是；2026-11-14）——`exportBackup` 12 键组合信封 / `clearAll` 扩展清待办 / `exportTasksPayload` 信封统一（D-214 方案 a：3 键存储形 + 独立导出 4 键含 `exportedAt`）；M9~M11 先红后绿（红例经 `git archive bf2bd3a` 纯净副本复现 9/9 红 → 绿 9/9）；npm test **585/585**、六闸绿、M655 重锚区分力实测（5 条变红）；主理人复跑闸门过。偏差 D1~D3/D6 接受（D3=TODO_VERSION 引用统一；D6=新能力变异条目→T-006）；**D4 登记：minicheck DoD 61「备份」文本守卫将在 T-004 用户可见文案出现时必须重锚（前提已变）**；D5=一次性 flake（device-id，40 次复跑未再现，登记）；**D2 移交：`pages/todo/export.js:158` 须改对象形状调用（T-todo-001）**。当前并行：**QA 批0 独立验证**（M1~M11 复跑 + v4 快照端到端，隔离副本）+ **T-003 IA 原子切换**（方案 A）。
+- 阶段：**批1 T-003 席位中断 → 主理人收尾完成；额度阻塞待解**：开发席在执行段 5 闸门重锚中途因 **Token Plan 用量上限（错误码 2067）** 中断、未交回执。主理人核验：实现完整（app.json overview 提首/tools 删/tabBar 撤、switchTab 族零残留、总览重写 674 行、六闸全绿 npm test 585/585、precheck 661/661）+ 主理人补跑冒烟（冷启动落总览/console 零错/五模块抽屉往返 5/5/四快捷 4/4，wechatide 真实点击）；未完成项如实登记归 QA批1 与 WF3（底栏两键 CLI 不可穿透、保活/栈底/单卡失败、390×844、视觉逐图目视、席位回执与重锚处置清单）。详见 [t003-chief-checks](../development/project/tests/DEV-project-20261113-01/t003/t003-chief-checks.md)。**子代理派发被额度阻塞，主会话正常**；已探测确认（见活动表）。
 - WF1 已收口冻结（2026-11-14）：architecture.md v1.2 / data-model.md v1.1 / 任务书 11 份（T-project-001~006 + 五模块各一）/ api-contract N/A（零后端 D-010）；裁定 **D-213**（AS-1=撤销 tabBar 挂载，custom-tab-bar 随 T-003 退役）、**D-214**（待办信封键名冻结生产形 + 独立导出补 exportedAt，需求侧示意回写归 T-006）；风险路由=标准偏高防（schema 迁移）→ WF3 三审+评审官；每批完成即验证留证。
 - QA 遗留待验一项：data-model §5.2「v4 代码在 v5 数据上保存写回 defaultTool:null 残留被白名单丢弃」未单独验证（批0 只验了 load 侧降级）→ 归批1 QA 顺带补验。
 - 周期责任表：Git 唯一提交人=主理人（每任务一个提交，不自动 push）；跨区写入授权——T-project-001 执行席为 `prototype/`、`docs/requirements/expiry/prd.md`（仅成员表两处）、`tools/{selfcheck,minicheck,mutation-check}.js` 的唯一写入者；依赖/lockfile=主理人；无后端（集成负责人=主理人代理，联调入口 npm test + 轻量闸门 + 开发者工具冒烟）。
@@ -19,7 +19,8 @@
 | /root/dev_t_project_001（fused-mp-dev-mini-frontend） | 完成、已消费、停写 | T-001 回执 IS_PASS=是；主理人核验+复闸通过；证据 20 份已归档 |
 | /root/dev_t_project_002（fused-mp-dev-mini-frontend，复用席） | 完成、已消费、停写 | T-002 回执 IS_PASS=是；主理人核验+复闸通过；移交接口说明已入回执 |
 | /root/dev_qa_batch0（fused-mp-dev-qa） | 完成、已消费、停写 | **批0 独立复验通过**：PASS 14 / NOT-RUN 2（模拟器端到端→T-003/004、真机剪贴板→L3）/ 有据 N/A 2 / FAIL 0 / BLOCKED 0，无源码缺陷；M1~M11 隔离复跑 17/17、全量 585/585、v4 端到端无损+零写盘+幂等+降级边界成立、exportBackup 契约 5/5；证据 qa-batch0/ 10 份 |
-| /root/dev_t_project_003（fused-mp-dev-mini-frontend，复用席） | 进行中 | T-003 IA 原子切换（方案 A，D-213）；冒烟+视觉自查待回传 |
+| /root/dev_t_project_003（fused-mp-dev-mini-frontend，复用席） | **中断（额度 2067）·主理人收尾** | 段1~5 实现完成、六闸绿；席位回执未交；主理人冒烟+收尾记录已落盘（t003/）；未完成项归 QA批1/WF3 |
+| /root/dev_quota_probe（general-purpose，1 行探测） | 待派 | 探测子代理派发通道是否仍受额度限制 |
 
 ## C-014 历史检查点（2026-11-06 12:52，Asia/Shanghai）
 

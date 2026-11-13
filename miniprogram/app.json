@@ -1,6 +1,6 @@
 {
   "pages": [
-    "pages/tools/index",
+    "pages/overview/index",
     "pages/home/index",
     "pages/add/index",
     "pages/detail/index",
@@ -34,8 +34,7 @@
     "pages/todo/add",
     "pages/todo/capture",
     "pages/todo/detail",
-    "pages/todo/export",
-    "pages/overview/index"
+    "pages/todo/export"
   ],
   "window": {
     "backgroundTextStyle": "dark",
@@ -44,23 +43,6 @@
     "navigationBarTextStyle": "black",
     "backgroundColor": "#f5f0e8",
     "enablePullDownRefresh": false
-  },
-  "tabBar": {
-    "custom": true,
-    "color": "#6a635a",
-    "selectedColor": "#4d3045",
-    "backgroundColor": "#fffdfa",
-    "borderStyle": "white",
-    "list": [
-      {
-        "pagePath": "pages/home/index",
-        "text": "首页"
-      },
-      {
-        "pagePath": "pages/settings/index",
-        "text": "设置"
-      }
-    ]
   },
   "style": "v2",
   "lazyCodeLoading": "requiredComponents",

@@ -12,14 +12,12 @@
   </view>
 
   <block wx:else>
-    <!-- 品牌区：返回工具箱 + 品牌图标 + 铃铛角标 -->
+    <!-- 品牌区：品牌图标 + 标题 + 铃铛角标
+     *   ⚠️ **左上角自绘「返回」按钮已删除**（AS-1 方案 A · D-213 / T-project-003）：
+     *   ① 原按钮回的是**工具箱页**（P7）→ 工具箱页**已退役**（生产路由删除）→ 回不去；
+     *   ② 页面内**不自绘返回**（architecture.md §3.1）→ 返回由**原生导航栏**承担：
+     *   本页成为栈底时平台自动显示「返回首页」→ 回 `pages[0]` = 今日总览。 -->
     <view class="brandhead">
-      <!-- ⚠️ **无障碍（UX-A-03 · 体验规范 §3.3.1 #1）**：返回箭头是**纯图标**
-       *   （只有 `<image>`，没有可见文字）→ 父级挂 `aria-label`（「返回工具箱」）
-       *   → 子级 `<image>` 自动合规（§3.3.2：`<image>` 的名称由父级可点元素承担）。 -->
-      <view class="iconbtn" bindtap="onBackToTools" hover-class="iconbtn-hover" aria-label="{{L.backToTools}}">
-        <image class="ico" src="/assets/icons/back.png" mode="aspectFit" />
-      </view>
       <!-- ⚠️ **无障碍（UX-A-04 · 体验规范 §3.3.2）**：品牌图标是**装饰图**，
        *   且**不在任何可点祖先内** → 小程序不支持 `aria-hidden` → **躲不掉** → 自己带名称。 -->
       <view class="brandlogo">
@@ -142,4 +140,10 @@
       <text class="sec-sub">{{handledToggleText}}</text>
     </view>
   </block>
+
+  <!-- ═══ 自绘底栏（AS-1 方案 A · D-213）═══
+   *   ⚠️ **不再经 `app.json` 的 `tabBar` 挂载** → 框架**不会**自动渲染 →
+   *     必须**显式 `usingComponents` 引入**（`index.json` 里的 `ov-tabbar`）。
+   *   ⚠️ **只在本页出现**：设置中心、今日总览等页**都没有**底栏（§4.3）。 -->
+  <ov-tabbar></ov-tabbar>
 </view>

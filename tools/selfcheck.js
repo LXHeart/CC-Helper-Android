@@ -6962,7 +6962,10 @@ const R34_WXSS = [
   "miniprogram/pages/category/index.wxss",
   "miniprogram/pages/settings/index.wxss",
   "miniprogram/pages/alert/index.wxss",
-  "miniprogram/pages/tools/index.wxss",
+  // ⚠️ **D-186 · T-project-003**：工具箱页（P7）已退役删除 → 它的样式文件不再存在。
+  //   ⚠️ **本清单里的每个选择器都有别处兜底**（`.btn-primary` / `.btn-ghost` / `.btn-danger` /
+  //   `.chip` / `.cselect` / `.tag` / `.stat` / `.item` / `.pill` / `.row` / `.fab` 全在
+  //   app.wxss 与各业务页里）→ 删掉这一条**不削弱**三方对账的覆盖面（DoD 105 的意图不变）。
   "miniprogram/custom-tab-bar/index.wxss"
 ];
 

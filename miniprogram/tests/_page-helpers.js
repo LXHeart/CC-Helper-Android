@@ -47,7 +47,6 @@ function makeWxStub(opts){
       arg.success && arg.success({ confirm: true, cancel: false });
     },
     reportEvent(name, p){ pending.events.push({ name: name, payload: p }); },
-    switchTab(arg){ pending.tabs.push(arg.url); },
     setNavigationBarTitle(){},
     // —— 语音 / OCR 链路的桩（按需触发，默认静默）——
     authorize(arg){ arg.success && arg.success({}); },

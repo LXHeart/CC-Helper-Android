@@ -84,8 +84,10 @@ Page({
 
   /** 「重新配置密钥」→ 跳**既有的 App 级密钥设置页**（不新增第二个输入框）。 */
   onConfigKey(){
-    // ⚠️ **设置页是 tabBar 页** → 只能用 `wx.switchTab`（navigateTo 跳 tabBar 页必失败 · 微信平台限制）。
-    wx.switchTab({ url: "/pages/settings/index" });
+    // ⚠️ **AS-1 方案 A（D-213）· 设置页不再是 tab 页** → 改用 `navigateTo`
+    //   （「切 tab」的 API 会清掉全部非 tab 页 → 来源页实例不存活；方案 A 靠页面栈保活）。
+    //   ⚠️ `focus=common` 指到设置中心的**通用组**（共用识别密钥）；T-project-004 重写前该参数被忽略。
+    wx.navigateTo({ url: "/pages/settings/index?focus=common" });
   },
 
   /** 「清除密钥」→ 清的是 **App 级那一份**（与保质期管家共用 · R-1）。 */

@@ -48,7 +48,6 @@ function makeGateWx(){
     showToast(arg){ pending.toasts.push(arg.title); },
     reportEvent(){},
     getAccountInfoSync(){ return { miniProgram: { envVersion: "develop" } }; },
-    switchTab(){},
     setNavigationBarTitle(){}
   };
 }

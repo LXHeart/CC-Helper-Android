@@ -1,25 +1,23 @@
 /**
- * P36 今日总览（PRD §5.9 · 需求摘要 A 项 · 设计系统 §5.1–§5.4）
+ * P36 今日总览（project prd §5.9 F9 · D-191~D-198 · T-project-003）
  * ============================================================================
- * **这是「项目外壳层」的聚合视图**（不是某个工具的页面）——
- *   - 它**不是冷启动落点**（§4.4.2 的落点规则只认注册表工具）→ 从工具箱页进入；
- *   - 它**不上报 `home_view`**，也**不新增任何埋点事件**（§5.9 F9.6）；
- *   - 它**不提供「设为默认」**（§5.9 F9.2 末条：总览不是工具 → 设默认 = 界面说谎 · DoD 68）。
+ * **这是「项目外壳层」的聚合视图**（不是某个工具的页面）：
+ *   - 它是**冷启动固定第一页**（`app.json` 的 `pages[0]`）→ 栈底 → **无左上角页面返回**；
+ *   - 它**不上报 `home_view`**，也**不新增任何埋点事件**（F9.6 · D-065）；
+ *   - 它**不提供「设为默认」**（D-187：功能已整体删除）。
  *
- * ⚠️ **口径必须与原型端 `prototype/index.html` 的 `renderOverview()` 同源**：
- *   ① 评分卡 = `40×临期处理率 + 30×待办完成率 + 30×记账连续性`（§5.9 F9.3）；
- *   ② 即将过期区的条数 = 首页统计卡「已到期 + 即将到期」之和（**同走 `statCount` · F9.4）；
- *   ③ 7 日条 = 前后各 3 天 + 今天（与首页 `weekStrip()` **逐字同口径**）。
+ * ⚠ **四块概览的口径必须与 F9.3 逐条一致**（一次渲染只捕获**一个**本地日期 D）：
+ *   ① 物品：已过期 / 即将到期 走**全局口径**的统计（不受模块筛选影响）；
+ *      管理中 = `handledAt` 为空的物品**总数**（含时间充足与**日期无效**）。
+ *   ② 今日记账：按账目的**业务日期 `date`** 归今天 → `ledger.daySummary()`（**整数分**累加）。
+ *   ③ 待办：未完成且 `dueISO = D`（今日到期）/ `dueISO < D`（已逾期）（独立存储 key · 四态）。
+ *   ④ 瘦了么：按**称重业务 `date`**、同日 `createdAt` 排序 → 今日最后一条，否则历史最后一条。
  *
- * ⚠️ **小程序端与原型的关键差异（不是 bug，是两端各自的真实数据源）**：
- *   - 原型的记账 / 待办 / 瘦了么**没有数据源** → 那三块显示「仅小程序端」引导态；
- *   - **小程序端这三个工具都有真实数据** → 所以本页**必须显示真实数据**，
- *     不能沿用原型的「仅小程序端」引导态（那在真机上就是**界面说谎**：用户明明记了账，
- *     总览却说「仅小程序端」）。→ 这是两端**故意不同**的地方。
+ * ⚠ **失败不伪装为 0**（F9.5）：单卡读盘失败 → 该卡显示**失败态**，
+ *   **数字一律不显示**（显示 0 = 谎报「你今天什么都没有」）；其余卡照常可用。
  *
- * ⚠️ **「全空 → 不给分」是硬约束**（§5.9 F9.3）：
- *   物品 / 账目 / 体重 / 待办**全都没有数据**时 → 显示「还没有数据」+「记下第一件物品」，
- *   **不得显示任何分数**（画一个 0% 的弧 = 谎报「你今天做了 0 分的事」）。
+ * ⚠ **撤除项**（D-193 / D-198）：评分卡与评分环、即将过期明细、7 日条、本月收支、
+ *   全部物品出口、底栏引入与 `syncTabBar` —— **本页不再有这些**。
  */
 const core = require("../../utils/core.js");
 const fmt = require("../../utils/format.js");
@@ -27,30 +25,85 @@ const i18n = require("../../i18n/index.js");
 const ledgerUtil = require("../../utils/ledger.js");
 const todoUtil = require("../../utils/todo.js");
 const todoStore = require("../../utils/todo-store.js");
+const weightUtil = require("../../utils/weight.js");
+const kitUtil = require("../../utils/kit.js");
 
 /**
- * 「即将过期」区**最多展示的条数**（PRD §5.9 F9.2 块③：取前 5 条，底部「全部 N 件 →」）。
+ * **五个模块入口的顺序**（project prd §4.4.1）。
+ * ⚠️ **顺序是规格的一部分**（保质期 / 记账 / 待办 / 瘦了么 / 百宝箱）→ 写死成常量，不靠对象键序。
  */
-const SOON_LIMIT = 5;
+const MODULE_IDS = ["expiry", "ledger", "todo", "weight", "kit"];
 
 /**
- * 评分卡的三个分量权重（§5.9 F9.3 · 设计系统 §5.1.5）。
- * ⚠️ **权重是规格常量**（40 / 30 / 30）→ 三项相加恒为 100 → 得分天然落在 0–100。
+ * **四个直接新增动作的落点**（project prd §5.9 F9.7）。
+ * ⚠️ **一次点击直接到新增表单**（不先经过模块首页 / 列表 / 语音页，也不自动建记录）。
+ * ⚠️ `route` 是**既有页面路由**，本页不新增任何业务页。
  */
-const W_EXPIRY = 40;
-const W_TODO = 30;
-const W_LEDGER = 30;
+const QUICK_TARGETS = {
+  add: "/pages/add/index",
+  ledger: "/pages/ledger/add",
+  todo: "/pages/todo/add",
+  weight: "/pages/weight/add"
+};
 
 /**
- * 记账连续性的窗口（近 7 天里有账目的天数 / 7）。
- * ⚠️ **7 天是规格值**（§5.1.5）→ 与 7 日日历条的窗口**刻意不同**
- *   （日历条是「前后各 3 天 + 今天」，这里是「今天往前 7 天」）→ 两个 7 不是同一个 7。
+ * **图标位图的「文件名主干」**（不含目录与扩展名）→ 运行时拼成 `/assets/icons/<主干>.png`。
+ * ⚠️ **为什么不写完整路径**：闸门「WXML 引用的每个图标路径都必须存在」只认**字面量**路径；
+ *   带插值的路径（`src="{{item.icon}}"`）查不到文件 → 会被误判成「图标不存在」
+ *   → 所以**主干**存在这里，路径在运行时拼（与已退役的工具箱页同一套做法）。
+ * ⚠️ `plus.png` / `check.png` 是**白字**（烤在深底上的）→ 深底用；本页底色浅 → **不可用**。
  */
-const LEDGER_WINDOW_DAYS = 7;
+const ICON_FILES = {
+  box: "box",
+  expiry: "tool-expiry",
+  ledger: "tool-ledger",
+  todo: "tool-todo",
+  weight: "tool-weight",
+  kit: "tool-kit"
+};
+
+/** 图标主干 → 绝对路径（相对**小程序根**）。 */
+function iconPath(file){
+  return "/assets/icons/" + file + ".png";
+}
+
+/**
+ * **四个直接新增动作的图标**（复用既有静态资源，**不新建位图**）。
+ */
+const QUICK_ICONS = {
+  add: ICON_FILES.box,
+  ledger: ICON_FILES.ledger,
+  todo: ICON_FILES.todo,
+  weight: ICON_FILES.weight
+};
+
+/**
+ * **五个模块的图标位图**（**复用既有静态资源**，不新建位图）。
+ * ⚠️ 这五个 `tool-*.png` 原先是**工具箱页**的图标 → 工具箱页退役后**由本页接管**
+ *   （任务书第 2 条：「该页的身份色表……如抽屉需要则迁入总览页」）。
+ */
+const MODULE_ICONS = {
+  expiry: ICON_FILES.expiry,
+  ledger: ICON_FILES.ledger,
+  todo: ICON_FILES.todo,
+  weight: ICON_FILES.weight,
+  kit: ICON_FILES.kit
+};
+
+/**
+ * **四个「查看模块」按钮的落点**（project prd §5.9 F9.4）。
+ * ⚠️ **都是 `navigateTo`**（AS-1 方案 A：全仓已无 tab 页 → 总览保活在栈底，返回后 `onShow` 刷新）。
+ */
+const VIEW_TARGETS = {
+  items: "/pages/home/index",
+  ledger: "/pages/ledger/index",
+  todo: "/pages/todo/index",
+  weight: "/pages/weight/index"
+};
 
 Page({
   data: {
-    /** ⚠️ **加载态 ≠ 空态**（§14.5 / DoD 47）：读盘未完成时只显示加载态。 */
+    /** ⚠️ **加载态 ≠ 空态**（§14.5 / DoD 47）：读盘未就绪时只显示加载态。 */
     loading: true,
     /**
      * ⚠️ **r39 · 读盘失败态**（体验规范 §2.5）：读盘失败**必须**显示独立错误态，
@@ -60,120 +113,81 @@ Page({
     /** i18n 文案（`overview` 命名空间）。 */
     L: {},
 
-    /* —— 块① 评分卡 —— */
-    /**
-     * ⚠️ **得分可以是 `null`**（全空数据时）→ WXML 用 `wx:if="{{score !== null}}"` 分叉。
-     *   **不得**用 `score > 0` 判断（有数据但得分 0 的情况是真实的）。
-     */
-    score: null,
-    /** 分数单位（`/ 100`）。 */
-    scoreUnit: "",
-    /** 一句话解读（**由三个分量的实际状态拼出**，不写死）。 */
-    scoreText: "",
-    /** 环的进度比例（0–1）—— canvas 画弧用。 */
-    scorePct: 0,
-    /** 环画好了没有（canvas 是异步的 → 未画好前不显示分数，避免「先给分后补环」）。 */
-    ringReady: false,
+    /* —— ① 页头 —— */
+    /** 页头日期行（本次渲染捕获的**唯一**本地日期 D）。 */
+    dateText: "",
 
-    /* —— 块② 快速开始 —— */
+    /* —— ② 独立四快捷 —— */
     quick: [],
 
-    /* —— 块③ 即将过期 —— */
-    /** 即将过期的物品（取前 N 条）。 */
-    soon: [],
-    /** 「N 件要处理」（与统计卡同源同口径）。 */
-    soonHint: "",
-    /** 全部条数（用于「全部 N 件 →」出口；0 = 不显示出口）。 */
-    soonTotal: 0,
-    /** 「全部 N 件 →」的**已格式化**文案（WXML 插值不能调函数 → 必须预先格式化）。 */
-    soonAllText: "",
-
-    /* —— 块④ 前后 7 天 —— */
-    week: [],
-
-    /* —— 块⑤ 今日待办 —— */
-    /** 今日待办条目（取前 N 条）。 */
-    todo: [],
-    /** 待办摘要（`{n} 件要做` / `今天没有到期待办` / `待办读不出来`）。 */
-    todoHint: "",
-    /** 待办空态卡的标题。 */
-    todoEmptyTitle: "",
-
-    /* —— 块⑥ 本月收支 —— */
-    /** 本月支出文案（`支出 ¥xx.xx`；空 = 本月没有账目）。 */
+    /* —— ③ 四模块概览 —— */
+    /* 物品概况（整宽） */
+    itemError: false,
+    itemExpired: 0,
+    itemExpiring: 0,
+    itemActive: 0,
+    /** 补充说明（空 = 不显示）。 */
+    itemHint: "",
+    /* 今日记账（整宽） */
+    ledgerError: false,
     ledgerExpense: "",
-    /** 本月收入文案。 */
     ledgerIncome: "",
-    /** 本月结余文案。 */
-    ledgerBalance: "",
-    /**
-     * ⚠️ **近 7 天里有账目的天数**（记账连续性的分子）。
-     * ⚠️ **不叫「条数」那个名字** —— 它会与 `i18n` 字典里的键同名，
-     *   而第四闸的「按作用域绑定命名空间」判据会把 `this.xxx` 与
-     *   字典键混为一谈 → 判红「ns(overview).xxx 不存在」。
-     *   → 用语义更准的名字：**天数**不是**条数**。
-     */
-    ledgerDays: 0,
+    ledgerCountText: "",
+    ledgerHint: "",
+    /* 待办（紧凑） */
+    todoError: false,
+    todoDue: 0,
+    todoOverdue: 0,
+    /** 已逾期的**已格式化**文案（`已逾期 N 项` · 字典里的 `{n}` 不会被 WXML 替换）。 */
+    todoOverdueText: "",
+    /** 补充说明（空 = 不显示）。 */
+    todoHint: "",
+    /* 瘦了么（紧凑） */
+    weightError: false,
+    weightLabel: "",
+    weightValue: "",
+    weightUnit: "",
+    weightDate: "",
+    weightDeltaText: "",
+    weightHint: "",
 
-    /* —— 块⑦ 全部物品出口 —— */
-    allHint: ""
+    /* —— ④ 左侧五模块抽屉（F9.8）—— */
+    /** 抽屉是否打开。 */
+    drawerOpen: false,
+    /** 五行模块入口。 */
+    modules: []
   },
 
   onLoad(){
     this.setData({ L: i18n.ns("overview") });
-    // ⚠️ **总览页用全局口径**（PRD §5.9 F9.4：它是聚合视图，不是某个筛选的结果）
-    //   → 分类筛选恒为 "all"。
-    // ⚠️ **必须在 render() 之前赋值**（否则 `core.statCount(this.catFilter, …)` 拿到 undefined
-    //   → 统计恒为 0 → 「即将过期」区永远说「都还新鲜」= 界面说谎）。
-    this.catFilter = "all";
-    // ⚠️ **待办要单独读盘**（独立 storage key · `todo-store.js`）→ 异步 →
-    //   `onShow` 里补读，结果落到这个字段 → `render()` 再用。
-    // ⚠️ **默认必须是空数组**（不是 undefined）→ `groupTasks(undefined, …)` 会抛。
+    // ⚠️ **待办走独立 storage key**（`todo-store.js`）→ 异步读盘 → 结果落在这里。
+    // ⚠️ **默认必须是空数组**（不是 undefined）→ 聚合函数拿到 undefined 会抛。
     this.todoTasks = [];
-    // ⚠️ **待办的读盘状态**（四态）——「读不出来」与「没有待办」是**两件事**
-    //   （todo-store.js 的 `isReadError()` 是唯一判据）。
-    //   → 读不出来时**不许显示空态**（说「没有待办」= 谎报）→ 显示「读不出来」。
-    this.todoState = "empty";
+    // ⚠️ **待办的读盘状态**（四态）——「读不出来」与「没有待办」是**两件事**。
+    this.todoState = todoStore.READ_EMPTY;
   },
 
   onShow(){
     fmt.setNavTitle("overview.title");
-    // ⚠️ **总览页渲染底部导航**（它归属项目外壳层 · §4.3），
-    //   且**首项是「总览」本身**（不是「首页」）→ 否则用户在总览页点「首页」会莫名跳进保质期管家。
-    // ⚠️ **本页不是 tabBar 页** → `getTabBar()` 返回 **null**（框架只给 tabBar 页挂 TabBar）
-    //   → 必须用 `selectComponent` 拿**显式引入**的那份实例。
-    this.syncTabBar();
+    // ⚠️ **每次进入都重新渲染**（F9.3）：从模块返回 / 记录变更后，下一次渲染重新读取。
+    const self = this;
     const app = getApp();
     if (!app.globalData.ready) return;
-    app.globalData.ready.then(() => this.loadTodo().then(() => this.render()))
-      .catch(() => this.setData({ loading: false, loadError: true }));
-  },
-
-  /**
-   * **同步底部导航的选中态**。
-   * ⚠️ **两条路都要试**：
-   *   ① `getTabBar()` —— 本页**不是** tabBar 页 → 恒为 null（留着是为了将来它变成 tabBar 页）；
-   *   ② `selectComponent("#ovTabbar")` —— 本页在 WXML 里**显式引入了** `<ov-tabbar>`
-   *     → **这条才是实际生效的那条**。
-   * ⚠️ **必须在 `onShow` 里调**（组件此时已挂载）；拿不到实例就**静默跳过**
-   *   （不报错 —— 拿不到组件不该让整页崩掉）。
-   */
-  syncTabBar(){
-    const tb = this.getTabBar && this.getTabBar();
-    if (tb && tb.setSelected){ tb.setSelected("overview"); return; }
-    const self = this;
-    wx.nextTick(function(){
-      try{
-        const cmp = self.selectComponent && self.selectComponent("#ovTabbar");
-        if (cmp && cmp.setSelected) cmp.setSelected("overview");
-      }catch(e){ /* 组件实例拿不到 → 静默跳过（不该让整页崩） */ }
-    });
+    app.globalData.ready.then(function(res){
+      // ⚠️ **源头兜底（app.js 的 catch）会兑现一个「空库 + loadError」** →
+      //   那不是「没有数据」，是**读不出来** → 显示错误态（**不许**显示空态 = 谎报）。
+      if (res && res.loadError){
+        self.setData({ loading: false, loadError: true });
+        return;
+      }
+      return self.loadTodo().then(function(){ self.render(); });
+    }).catch(function(){ self.setData({ loading: false, loadError: true }); });
   },
 
   /**
    * **读待办**（独立 storage key · `todo-store.js`）。
-   * ⚠️ **必须用 `loadState()` 而不是 `load()`** —— `load()` 把「读不出来」也返回成
-   *   `[]`（四态塌成两态）→ 总览页会显示「今天没有到期待办」= **界面说谎**。
+   * ⚠️ **必须用 `loadState()`**：`load()` 把「读不出来」也返回成 `[]`（四态塌成两态）
+   *   → 总览页会显示「今日无到期」= **界面说谎**。
    * ⚠️ **判「读不出来」只能用 `isReadError()`**（`READ_EMPTY` 不算错 —— 新设备首访是正常态）。
    */
   loadTodo(){
@@ -192,358 +206,306 @@ Page({
   /** ⚠️ **重试**（判据 D-4：读盘失败态必须有可点的「重试」元素）。 */
   onRetry(){
     this.setData({ loading: true, loadError: false });
+    const self = this;
     const app = getApp();
     if (!app.globalData.ready){
       this.setData({ loading: false, loadError: true });
       return;
     }
-    app.globalData.ready.then(() => this.loadTodo().then(() => this.render()))
-      .catch(() => this.setData({ loading: false, loadError: true }));
+    app.globalData.ready.then(function(res){
+      if (res && res.loadError){
+        self.setData({ loading: false, loadError: true });
+        return;
+      }
+      return self.loadTodo().then(function(){ self.render(); });
+    }).catch(function(){ self.setData({ loading: false, loadError: true }); });
   },
+
+  /* ---------------- 渲染 ---------------- */
 
   render(){
-    const db = core.getDB();
     const L = i18n.ns("overview");
-    const U = i18n.ns("unit");
+    // ⚠️ **本次渲染捕获的唯一本地日期 D**（F9.3）→ 页头与四张概览**用同一个 D**。
+    const today = core.today();
+    const todayISO = core.toISO(today);
 
-    // —— 块③ 即将过期（**全局口径**，与首页统计卡同源 · F9.4）——
-    // ⚠️ **条数必须等于首页统计卡「已到期 + 即将到期」之和**（都走 `statCount`）→
-    //   用户在两处看到的数字必须一致，否则有一处在说谎。
-    const nExpired = core.statCount(this.catFilter, "expired");
-    const nExpiring = core.statCount(this.catFilter, "expiring");
-    const soonTotal = nExpired + nExpiring;
-    const soon = this.soonItems(U);
-    const soonList = soon.slice(0, SOON_LIMIT);
-
-    // —— 块⑦ 全部物品出口 ——
-    const allHint = i18n.fmt(L.allHint, { n: db.items.length });
-
-    // —— 块② 快速开始（四格 · 与原型逐字一致 · §5.2）——
-    // ⚠️ **四格全部是真入口**（小程序端这三个工具**都有真实页面**）→ 不存在「仅小程序端」提示。
-    // ⚠️ **`cls` 是配色修饰类**（`q-plum` / `q-terra` / `q-sage` / `q-sand`）
-    //   → 底色由 WXSS 的修饰类给，**不用内联 style**（静态闸门可核对 · A7 零裸色）。
-    //   ⚠️ **四格的文字色/副标题色见设计系统 §5.2 的「小程序端落法」列**
-    //   （受 J1/J2 白名单约束 → plum 格用 `--primary-deep`、terra 格副标题用 `--hint`）。
-    const quick = [
-      { id:"add",    cls:"q-plum",  title:L.quickAddTitle,    sub:L.quickAddSub },
-      { id:"ledger", cls:"q-terra", title:L.quickLedgerTitle, sub:L.quickLedgerSub },
-      { id:"todo",   cls:"q-sage",  title:L.quickTodoTitle,   sub:L.quickTodoSub },
-      { id:"weight", cls:"q-sand",  title:L.quickWeightTitle, sub:L.quickWeightSub }
-    ];
-
-    // —— 块④ 前后 7 天（与首页 `weekStrip()` **逐字同口径** · §5.9 F9.2 块④）——
-    const week = this.weekStrip();
-
-    // —— 块⑤ 今日待办 ——
-    const todoList = this.todoItems();
-
-    // —— 块⑥ 本月收支 ——
-    const monthKey = core.toISO(core.today()).slice(0, 7);
-    const sum = ledgerUtil.monthSummary(db.ledgerEntries || [], monthKey);
-    // ⚠️ **记账连续性的分子**（近 7 天里有账目的**天数**，不是条数）→ 单独算，setData 用。
-    const ledgerDays = this.ledgerDays(db.ledgerEntries || []);
-
-    // —— 块① 评分卡 ——
-    // ⚠️ **先算待办与账目的分量**（它们来自独立存储 / 主库）→ 再合成得分。
-    const scoreInfo = this.scoreInfo(nExpired, nExpiring, soonTotal, todoList, sum, ledgerDays);
-
-    this.setData({
+    const set = {
       loading: false,
-      score: scoreInfo.score,
-      scoreUnit: L.scoreUnit,
-      scoreText: scoreInfo.text,
-      scorePct: scoreInfo.score === null ? 0 : scoreInfo.score / 100,
-      ringReady: false,
-      quick: quick,
-      soon: soonList,
-      soonHint: i18n.fmt(L.soonHint, { n: soonTotal }),
-      soonTotal: soonTotal,
-      // ⚠️ **「全部 N 件 →」必须在 JS 里格式化好**（WXML 插值不能调函数，
-      //   `{{L.soonAll}}` 的 `{n}` 不会被替换 → 会把字面量「{n}」显示给用户）。
-      soonAllText: i18n.fmt(L.soonAll, { n: soonTotal }),
-      week: week,
-      todo: todoList.items,
-      todoHint: todoList.hint,
-      // ⚠️ **待办空态标题**（与 `todoHint` 是两个位置：一个是分区副标题，一个是空态卡标题）。
-      todoEmptyTitle: L.todoEmptyTitle,
-      ledgerExpense: sum.count ? i18n.fmt(L.ledgerExpense, { amount: ledgerUtil.formatFen(sum.expenseFen) }) : "",
-      ledgerIncome: sum.count ? i18n.fmt(L.ledgerIncome, { amount: ledgerUtil.formatFen(sum.incomeFen) }) : "",
-      ledgerBalance: sum.count ? i18n.fmt(L.ledgerBalance, { amount: ledgerUtil.formatFen(sum.balanceFen) }) : "",
-      ledgerDays: ledgerDays,
-      allHint: allHint
-    });
+      loadError: false,
+      dateText: i18n.fmt(L.dateLine, {
+        m: today.getMonth() + 1,
+        d: today.getDate(),
+        w: this.weekdayText(today)
+      }),
+      quick: this.quickRows(L),
+      modules: this.moduleRows(L)
+    };
 
-    // ⚠️ **canvas 是异步的** → 得分算出来后再画环（**画的是真实得分比例** · F9.3）。
-    if (scoreInfo.score !== null) this.drawRing(scoreInfo.score / 100);
+    // —— ③ 四张概览卡（**逐卡独立失败**：一张坏了不影响其余三张）——
+    const items = this.itemCard(L);
+    const ledgerRow = this.ledgerCard(L, todayISO);
+    const todoRow = this.todoCard(L, todayISO);
+    const weight = this.weightCard(L, todayISO);
+
+    this.setData(Object.assign(set, items, ledgerRow, todoRow, weight));
   },
 
   /**
-   * **即将过期的物品**（块③）。
-   * ⚠️ **排序与首页同款**（已到期 → 即将到期 → 组内按剩余天数升序 → 同天数按创建时间倒序）。
-   * ⚠️ **倒计时与首页列表**同一件物品**的倒计时**完全一致**（都走 `fmt.remainParts` · F9.4）。
-   * @returns {Array} 即将过期的物品（已排序，未截断）
+   * **星期几**（设备本地日历日 · F9.3「不用 UTC 字符串前 10 位代替本地日期」）。
    */
-  soonItems(U){
-    const items = core.getDB().items.map(core.decorate).filter(function(it){
-      return !it.handledAt && (it.status === "expired" || it.status === "expiring");
-    });
-    items.sort(function(a, b){
-      const rank = { expired:0, expiring:1, normal:2, invalid:3 };
-      if (rank[a.status] !== rank[b.status]) return rank[a.status] - rank[b.status];
-      const da = (a.days === null || a.days === undefined) ? Number.MAX_SAFE_INTEGER : a.days;
-      const db2 = (b.days === null || b.days === undefined) ? Number.MAX_SAFE_INTEGER : b.days;
-      if (da !== db2) return da - db2;
-      return (b.createdAt || 0) - (a.createdAt || 0);
-    });
-    const self = this;
-    return items.map(function(it){
-      const dp = fmt.remainParts(it.days, U);
-      const HL = i18n.ns("home");
-      return {
-        id: it.id,
-        name: it.name,
-        catName: fmt.catName({ id: it.cat, name: it.catName }),
-        num: dp.num,
-        unit: dp.unit,
-        status: it.status,
-        statusLabel: HL[fmt.statusKey(it.status)],
-        cls: it.status
-      };
-    });
+  weekdayText(d){
+    const names = i18n.ns("overview").weekNames;
+    return (names && names[d.getDay()]) ? names[d.getDay()] : "";
   },
 
   /**
-   * **前后各 3 天 + 今天**的 7 日日历条（块④）。
-   * ⚠️ **口径必须与首页 `weekStrip()` 逐字一致**（PRD §5.9 F9.2 块④）：
-   *   ① 窗口 = `for (let off = -3; off <= 3; off++)`（今天在正中间）；
-   *   ② 件数 = `decorate()` 后按 `expiryISO` 分桶（**不剔除 handledAt**）；
-   *   ③ 计数行**优先显示件数**，没有件数时才用状态词（过去「已过」/ 今天「今天」/ 未来「—」）；
-   *   ④ 状态词必须进 `aria-label`（虚线 / 删除线对读屏完全无效）。
+   * **独立四快捷**（D-195 · F9.7）。
+   * ⚠️ **四格都是真入口**（各自进既有新增页）→ 不存在「仅小程序端」提示。
    */
-  weekStrip(){
-    const L = i18n.ns("home");
-    const t0 = core.today();
-    const items = core.getDB().items.map(core.decorate);
-    const days = [];
-    for (let off = -3; off <= 3; off++){
-      const d = core.addDays(t0, off);
-      const iso = core.toISO(d);
-      const isPast = d < t0;
-      const isToday = off === 0;
-      const count = items.filter(function(it){ return it.expiryISO === iso; }).length;
-      const hint = isToday ? L.weekHintToday : (isPast ? L.weekHintPast : L.weekHintFuture);
-      const cnt = count
-        ? i18n.fmt(L.weekCount, { n: count })
-        : (isPast ? L.weekPastEmpty : (isToday ? L.weekTodayEmpty : L.weekFutureEmpty));
-      days.push({
-        iso: iso,
-        day: d.getDate(),
-        wd: L.weekDays[d.getDay()],
-        cnt: cnt,
-        cls: isToday ? "today" : (isPast ? "past" : "future"),
-        isToday: isToday,
-        aria: i18n.fmt(L.weekAria, {
-          m: d.getMonth() + 1, d: d.getDate(), hint: hint,
-          cnt: count ? i18n.fmt(L.weekAriaCount, { n: count }) : L.weekAriaNone
-        })
+  quickRows(L){
+    return [
+      { id: "add", title: L.quickAdd, icon: iconPath(QUICK_ICONS.add) },
+      { id: "ledger", title: L.quickLedger, icon: iconPath(QUICK_ICONS.ledger) },
+      { id: "todo", title: L.quickTodo, icon: iconPath(QUICK_ICONS.todo) },
+      { id: "weight", title: L.quickWeight, icon: iconPath(QUICK_ICONS.weight) }
+    ];
+  },
+
+  /**
+   * **左侧五模块抽屉的行**（F9.8 · §4.4.1）。
+   * ⚠️ **注册来源**：expiry / ledger / todo = `core.TOOLS`；weight = `weight.WT_TOOL`；kit = `kit.TOOL`
+   *   → **id / 路由 / 顺序来自注册表**（注册表是「有哪些模块」的真相源）；
+   * ⚠️ **展示文案走 i18n**（页面层零中文 · A5）：名称取注册表（瘦了么 / 百宝箱不在 `core.TOOLS`，
+   *   名称取各自命名空间的 `title`），副标题一律取本命名空间。
+   */
+  moduleRows(L){
+    const WL = i18n.ns("weight");
+    const KL = i18n.ns("kit");
+    const reg = {
+      expiry: core.findTool("expiry"),
+      ledger: core.findTool("ledger"),
+      todo: core.findTool("todo"),
+      weight: weightUtil.WT_TOOL,
+      kit: kitUtil.TOOL
+    };
+    const names = {
+      expiry: (reg.expiry && reg.expiry.name) || L.quickTitle,
+      ledger: (reg.ledger && reg.ledger.name) || L.quickTitle,
+      todo: (reg.todo && reg.todo.name) || L.quickTitle,
+      weight: WL.title,
+      kit: KL.title
+    };
+    const descs = {
+      expiry: L.modDescExpiry,
+      ledger: L.modDescLedger,
+      todo: L.modDescTodo,
+      weight: L.modDescWeight,
+      kit: L.modDescKit
+    };
+    const rows = [];
+    for (let i = 0; i < MODULE_IDS.length; i++){
+      const id = MODULE_IDS[i];
+      const t = reg[id];
+      // ⚠️ **注册表里没有 → 跳过**（不列一个点不动的死入口 = 界面说谎）。
+      if (!t || !t.page) continue;
+      rows.push({
+        id: id,
+        name: names[id],
+        desc: descs[id],
+        page: t.page,
+        icon: MODULE_ICONS[id] ? iconPath(MODULE_ICONS[id]) : "",
+        cls: "accent-" + id
       });
     }
-    return days;
+    return rows;
   },
 
   /**
-   * **今日待办**（块⑤）。
-   * ⚠️ **待办走独立 storage key** → 数据在 `this.todoTasks`（`loadTodo()` 时读盘补上）。
-   * ⚠️ **「读不出来」≠「没有待办」**（todo-store.js 的四态哲学）：
-   *   - `isReadError(state)` 为 true → **不许显示空态**（说「今天没有到期待办」= 谎报）
-   *     → 显示「待办读不出来」+ 降级为 0 件（**评分分量按 0 计**，不假装满分）。
-   *   - `READ_EMPTY`（本机没有待办）→ 空态是**正确**的（这是新设备首访的正常态）。
-   * @returns {{items:Array, hint:string, done:number, error:boolean}}
+   * **物品概况卡**（整宽 · F9.3）。
+   * ⚠️ **已过期 / 即将到期** 走**全局口径**的统计 → **与全局统计卡同源同口径**。
+   * ⚠️ **管理中** = `handledAt` 为空的物品**总数**（含日期无效）→ **不等于**全部物品数。
+   * ⚠️ **记录损坏 → 该卡失败**（不静默排除后伪称为零）。
    */
-  todoItems(){
-    const L = i18n.ns("overview");
-    const tasks = Array.isArray(this.todoTasks) ? this.todoTasks : [];
-    const readErr = todoStore.isReadError(this.todoState);
-    const todayISO = core.toISO(core.today());
-    const g = todoUtil.groupTasks(tasks, todayISO);
-    // ⚠️ **分母 = 今日到期 + 逾期**（设计系统 §5.1.5 的待办完成率口径）
-    const due = g.today.concat(g.overdue);
-    const items = due.slice(0, SOON_LIMIT).map(function(t){
-      return { id: t.id, title: t.title };
-    });
-    let hint;
-    if (readErr) hint = L.todoReadError;
-    else hint = due.length ? i18n.fmt(L.todoCount, { n: due.length }) : L.todoEmpty;
-    return { items: items, hint: hint, done: g.done.length, error: readErr };
-  },
-
-  /**
-   * **评分卡的口径**（PRD §5.9 F9.3 · 设计系统 §5.1.5）。
-   * ```
-   * 得分 = 40×临期处理率 + 30×待办完成率 + 30×记账连续性
-   * ```
-   * ⚠️ **分母为 0 时该项按满分计入，但文案必须说明**（不许悄悄给满分）。
-   * ⚠️ **全部无数据时返回 `null`**（不显示任何分数 —— 界面说谎的典型）。
-   * @returns {{score:number|null, text:string}}
-   */
-  scoreInfo(nExpired, nExpiring, soonTotal, todoInfo, sum, ledgerDaysCount){
-    const L = i18n.ns("overview");
+  itemCard(L){
     const db = core.getDB();
-    const items = db.items.map(core.decorate);
-    const active = items.filter(function(it){ return !it.handledAt; });
-    const ledgerEntries = db.ledgerEntries || [];
-    const weights = db.weights || [];
-    const tasks = Array.isArray(this.todoTasks) ? this.todoTasks : [];
-
-    // ⚠️ **全空兜底**：物品 / 账目 / 体重 / 待办**全都没有数据** → 不给分。
-    if (!active.length && !ledgerEntries.length && !weights.length && !tasks.length){
-      return { score: null, text: L.scoreEmpty };
+    const items = db && db.items;
+    if (!Array.isArray(items) || !items.every(function(it){ return it && typeof it === "object"; })){
+      return { itemError: true, itemExpired: 0, itemExpiring: 0, itemActive: 0, itemHint: "" };
     }
-
-    // ① 临期处理率 = 1 − 已过期数 / max(1, 未处理物品数)
-    const expiryRate = active.length ? Math.max(0, 1 - nExpired / active.length) : 1;
-
-    // ② 待办完成率 = 已完成 / (今日到期 + 逾期)；**分母 0 → 满分**
-    // ⚠️ **「已完成」的口径**：`groupTasks()` 的 `done` 段是「最近 7 天完成的」→
-    //   分子取**今日到期 + 逾期里已完成的**没有意义（它们本来就没完成）
-    //   → 这里取「近 7 天完成的条数」，分母取「今日到期 + 逾期 + 近 7 天完成」——
-    //   即「今天这一摊子里，做完了多少」。
-    const todayISO = core.toISO(core.today());
-    const g = todoUtil.groupTasks(tasks, todayISO);
-    const dueCount = g.today.length + g.overdue.length;
-    const todoDen = dueCount + g.done.length;
-    // ⚠️ **读不出来时这一项按 0 计**（不是满分）——「读不出来」不等于「做得很好」。
-    //   满分意味着「今天这一摊子做完了」，而我们**根本不知道**有一摊子 → 报满分 = 谎报。
-    const todoReadErr = todoStore.isReadError(this.todoState);
-    const todoRate = todoReadErr ? 0 : (todoDen ? Math.min(1, g.done.length / todoDen) : 1);
-
-    // ③ 记账连续性 = 近 7 天有账目的天数 / 7；**分母恒为 7**（窗口固定）
-    // ⚠️ **没有账目 → 分母按 0 处理 → 满分**（设计系统 §5.1.5 明写）
-    // ⚠️ **天数由调用方算好传进来**（`render()` 已经算过一次）→ 不在这里重复算。
-    const days = typeof ledgerDaysCount === "number" ? ledgerDaysCount : this.ledgerDays(ledgerEntries);
-    const ledgerRate = ledgerEntries.length ? Math.min(1, days / LEDGER_WINDOW_DAYS) : 1;
-
-    const score = Math.round(W_EXPIRY * expiryRate + W_TODO * todoRate + W_LEDGER * ledgerRate);
-
-    // —— 一句话解读：**由三个分量的实际状态拼出**（不写死 · F9.3）——
-    const parts = [];
-    if (active.length) parts.push(i18n.fmt(L.scoreItems, { n: active.length }));
-    parts.push(nExpired ? i18n.fmt(L.scoreExpired, { n: nExpired }) : L.scoreNoExpired);
-    // ⚠️ **待办读不出来 → 不许说「今天没有待办」**（谎报）→ 说「待办读不出来」。
-    parts.push(todoReadErr
-      ? L.todoReadError
-      : (dueCount || g.done.length ? i18n.fmt(L.todoDone, { n: g.done.length }) : L.scoreNoTodo));
-    // ⚠️ **「近 7 天记了 N 天账」用的是 `home` 命名空间里的那个键**（`overview` 命名空间里
-    //   **没有**它 → 直接写成 `L.<那个键>` 会被第四闸判红「ns(overview).<那个键> 不存在」）。
-    parts.push(ledgerEntries.length ? i18n.fmt(i18n.ns("home").ledgerDays, { n: days }) : L.scoreNoLedger);
-
+    const expired = core.statCount("all", "expired");
+    const expiring = core.statCount("all", "expiring");
+    // ⚠️ **管理中 = 未处理的全部**（时间充足 + 日期无效都算）。
+    const active = items.filter(function(it){ return !it.handledAt; }).length;
+    let hint = "";
+    if (!items.length) hint = L.itemEmpty;
+    else if (!expired && !expiring) hint = L.itemNone;
     return {
-      score: Math.max(0, Math.min(100, score)),
-      text: parts.join(" · ")
+      itemError: false,
+      itemExpired: expired,
+      itemExpiring: expiring,
+      itemActive: active,
+      itemHint: hint
     };
   },
 
   /**
-   * **近 7 天里有账目的天数**（记账连续性的分子）。
-   * ⚠️ **口径**：从今天往前 7 天（含今天），按账目的 `date` 字段（`YYYY-MM-DD`）**去重**计数。
-   * ⚠️ **必须去重**：同一天记了 3 笔账 → 只算 **1 天**（分子是「天数」不是「笔数」）
-   *   → 不去重会让「记账连续性」虚高一倍（7 天窗口最多被同一天的 7 笔填满 → 恒为满分）。
-   * @param {Array} entries 账目数组
-   * @returns {number} 有账目的天数（0–7）
+   * **今日记账卡**（整宽 · F9.3）。
+   * ⚠️ **按业务日期 `date` 归今天**（不是 `createdAt`）→ 零点前后记的账算在它记的那天。
+   * ⚠️ **支出与收入分别累加**（不抵成净额）→ 两列各自成值。
+   * ⚠️ **本机一笔账都没有** 与 **今天没有账目** 是两句话（后者要说「今天」）。
    */
-  ledgerDays(entries){
-    const t0 = core.today();
-    const inWindow = {};
-    for (let off = 0; off < LEDGER_WINDOW_DAYS; off++){
-      inWindow[core.toISO(core.addDays(t0, -off))] = true;
+  ledgerCard(L, todayISO){
+    const db = core.getDB();
+    const entries = db && db.ledgerEntries;
+    if (!Array.isArray(entries)){
+      return { ledgerError: true, ledgerExpense: "", ledgerIncome: "", ledgerCountText: "", ledgerHint: "" };
     }
-    // ⚠️ **用 Set 去重**（同一天的多笔账只算一天）。
-    const hit = {};
-    (entries || []).forEach(function(e){
-      const d = String((e && e.date) || "").slice(0, 10);
-      if (inWindow[d]) hit[d] = true;
-    });
-    return Object.keys(hit).length;
+    const sum = ledgerUtil.daySummary(entries, todayISO);
+    let hint = "";
+    if (!entries.length) hint = L.ledgerEmptyAll;
+    else if (!sum.count) hint = L.ledgerEmptyToday;
+    return {
+      ledgerError: false,
+      ledgerExpense: i18n.fmt(L.ledgerExpenseValue, { amount: ledgerUtil.formatFen(sum.expenseFen) }),
+      ledgerIncome: i18n.fmt(L.ledgerIncomeLine, { amount: ledgerUtil.formatFen(sum.incomeFen) }),
+      // ⚠️ **笔数恒显**（F9.3 / F9.4：今日 0 笔也要说 0 笔）→ 不按 count 是否为 0 隐藏。
+      ledgerCountText: i18n.fmt(L.ledgerCount, { n: sum.count }),
+      ledgerHint: hint
+    };
   },
 
   /**
-   * **画评分环**（`<canvas type="2d">` · §14.4）。
-   * ⚠️ **弧长必须反映真实得分比例**（F9.3）→ 得分 0 与 100 时弧长必须不同。
-   * ⚠️ **起点是 12 点方向**（`-Math.PI/2`）—— 与原型端 SVG 的 `rotate(-90deg)` 同起点。
-   * ⚠️ **L0 装饰底环是纯装饰**：它是画布外的 CSS 圆（`.decoouter` / `.decoinner`），
-   *   **不随得分变化**（F9.3 判据：得分改成 0 与 100 时装饰环必须完全不变）。
+   * **待办卡**（紧凑 · F9.3）。
+   * ⚠️ **「读不出来」≠「没有待办」**（`todo-store.js` 的四态）→ 读盘失败 → 该卡失败态。
+   * ⚠️ **两数都是未完成**：`dueISO = D`（今日到期）/ `dueISO < D`（已逾期）。
+   * ⚠️ **本机一条待办都没有** 与 **今天没有到期** 是两句话（后者不说「没有待办」）。
    */
-  drawRing(pct){
-    const self = this;
-    wx.createSelectorQuery().in(this).select("#scoreRing").fields({ node: true, size: true }).exec(function(res){
-      const box = res && res[0];
-      if (!box || !box.node) return;
-      const canvas = box.node;
-      const ctx = canvas.getContext("2d");
-      const dpr = wx.getWindowInfo ? wx.getWindowInfo().pixelRatio : 2;
-      canvas.width = box.width * dpr;
-      canvas.height = box.height * dpr;
-      ctx.scale(dpr, dpr);
-      const cx = box.width / 2, cy = box.height / 2;
-      const r = Math.min(cx, cy) - 8;
-      // —— 轨道（深底上的浅色轨道 · 不是进度）——
-      ctx.beginPath();
-      ctx.lineWidth = 8;
-      ctx.strokeStyle = "rgba(255,255,255,.22)";
-      ctx.arc(cx, cy, r, 0, Math.PI * 2);
-      ctx.stroke();
-      // —— 弧（**唯一承载进度**的元素）——
-      if (pct > 0){
-        ctx.beginPath();
-        ctx.lineWidth = 8;
-        ctx.lineCap = "round";
-        ctx.strokeStyle = "#FFFFFF";
-        ctx.arc(cx, cy, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * pct);
-        ctx.stroke();
-      }
-      self.setData({ ringReady: true });
-    });
+  todoCard(L, todayISO){
+    if (todoStore.isReadError(this.todoState)){
+      return { todoError: true, todoDue: 0, todoOverdue: 0, todoOverdueText: "", todoHint: "" };
+    }
+    const tasks = Array.isArray(this.todoTasks) ? this.todoTasks : [];
+    const g = todoUtil.groupTasks(tasks, todayISO);
+    let hint = "";
+    if (!tasks.length) hint = L.todoEmptyAll;
+    else if (!g.today.length && !g.overdue.length) hint = L.todoEmptyToday;
+    return {
+      todoError: false,
+      todoDue: g.today.length,
+      todoOverdue: g.overdue.length,
+      todoOverdueText: g.overdue.length ? i18n.fmt(L.todoOverdue, { n: g.overdue.length }) : "",
+      todoHint: hint
+    };
+  },
+
+  /**
+   * **瘦了么卡**（紧凑 · F9.3）。
+   * ⚠️ **当前记录**：按**称重业务 `date`**、同日 `createdAt` 排序 → 有 `date = D` 取当天最后一条，
+   *   否则取历史最后一条（**不把历史数字标成今日**）。
+   * ⚠️ **较上次**：同一有序记录中最近一条 `weightG` 减前一条（**整数克相减**，
+   *   再按当前显示单位换算）；**少于 2 条不显示该行**，0 差值显示 0。
+   * ⚠️ **本机一条体重记录都没有** → 空态（**不显示 0 体重、不显示差值**）。
+   */
+  weightCard(L, todayISO){
+    const db = core.getDB();
+    const records = db && db.weights;
+    if (!Array.isArray(records)){
+      return { weightError: true, weightLabel: "", weightValue: "", weightUnit: "", weightDate: "", weightDeltaText: "", weightHint: "" };
+    }
+    let settings = null;
+    try{ settings = weightUtil.normSettings(db.weightSettings); }catch(e){ settings = null; }
+    // ⚠️ **显示单位取不到 → 该卡失败**（不许猜一个单位）。
+    if (!settings){
+      return { weightError: true, weightLabel: "", weightValue: "", weightUnit: "", weightDate: "", weightDeltaText: "", weightHint: "" };
+    }
+    const unit = settings.unit;
+    const unitName = (i18n.ns("weight").unit || {})[unit] || "";
+    if (!records.length){
+      return { weightError: false, weightLabel: "", weightValue: "", weightUnit: "", weightDate: "", weightDeltaText: "", weightHint: L.weightEmpty };
+    }
+    // —— 当前记录（今日优先，否则历史最后一条）——
+    const tc = weightUtil.todayCard(records, todayISO);
+    const ordered = weightUtil.canonicalOrder(records);
+    const current = tc.latest || (ordered.length ? ordered[ordered.length - 1] : null);
+    if (!current){
+      return { weightError: false, weightLabel: "", weightValue: "", weightUnit: "", weightDate: "", weightDeltaText: "", weightHint: L.weightEmpty };
+    }
+    const isToday = current.date === todayISO;
+    // —— 较上次（**少于 2 条隐藏**；整数克相减后按显示单位换算 + 符号）——
+    let deltaText = "";
+    const d = weightUtil.delta(records);
+    if (d){
+      const abs = weightUtil.fromGrams(Math.abs(d.grams), unit);
+      const sign = d.grams > 0 ? "+" : (d.grams < 0 ? "-" : "");
+      deltaText = i18n.fmt(L.weightDelta, { delta: sign + String(abs) + " " + unitName });
+    }
+    return {
+      weightError: false,
+      weightLabel: isToday ? L.weightToday : L.weightLast,
+      weightValue: String(weightUtil.fromGrams(current.weightG, unit)),
+      weightUnit: unitName,
+      weightDate: this.dateText(current.date),
+      weightDeltaText: deltaText,
+      weightHint: isToday ? "" : L.weightNoToday
+    };
+  },
+
+  /**
+   * **记录日期 → 展示**（同年 `{m}月{d}日` / 跨年 `{y}年{m}月{d}日`）。
+   */
+  dateText(iso){
+    const L = i18n.ns("overview");
+    const p = String(iso || "").split("-");
+    if (p.length !== 3) return "";
+    const y = Number(p[0]), m = Number(p[1]), d = Number(p[2]);
+    if (!y || !m || !d) return "";
+    if (y !== new Date().getFullYear()) return i18n.fmt(L.dateYearMonthDay, { y: y, m: m, d: d });
+    return i18n.fmt(L.dateMonthDay, { m: m, d: d });
   },
 
   /* ---------------- 交互 ---------------- */
 
-  /** 左上角返回 → 回工具箱页（PRD §4.3：总览的上一层是工具箱页）。 */
-  onBack(){
-    wx.navigateBack({
-      fail: function(){ wx.redirectTo({ url: "/pages/tools/index" }); }
-    });
+  /** **点页头左上「模块」→ 打开左侧五模块抽屉**（F9.8）。 */
+  onOpenDrawer(){
+    this.setData({ drawerOpen: true });
   },
 
-  /** 点快速开始的一格 → 进对应页面（**四格都是真入口**）。 */
+  /** **关闭抽屉**（关闭按钮 / 遮罩空白处 → 都只关抽屉，**不写业务数据**）。 */
+  onCloseDrawer(){
+    if (this.data.drawerOpen) this.setData({ drawerOpen: false });
+  },
+
+  /**
+   * **点抽屉里的一个模块 → 进该模块首页/列表/目录**（F9.8）。
+   * ⚠️ **绝不与四个直接新增落点混用**（F9.8）→ 这里只走模块根页路由。
+   * ⚠️ **切换成功关闭抽屉**（F9.8）→ 先关抽屉再 `navigateTo`（总览保活在栈底）。
+   */
+  onOpenModule(e){
+    const id = e.currentTarget.dataset.id;
+    if (!id) return;
+    const hit = this.data.modules.filter(function(m){ return m.id === id; })[0];
+    if (!hit || !hit.page) return;
+    this.setData({ drawerOpen: false });
+    wx.navigateTo({ url: hit.page });
+  },
+
+  /** **点四快捷的一格 → 直接进对应新增页**（F9.7：一次点击直接到新增表单）。 */
   onQuick(e){
     const id = e.currentTarget.dataset.id;
-    if (id === "add"){ wx.navigateTo({ url: "/pages/add/index" }); return; }
-    if (id === "ledger"){ wx.navigateTo({ url: "/pages/ledger/add" }); return; }
-    if (id === "todo"){ wx.navigateTo({ url: "/pages/todo/add" }); return; }
-    if (id === "weight"){ wx.navigateTo({ url: "/pages/weight/add" }); return; }
+    const url = QUICK_TARGETS[id];
+    if (!url) return;
+    wx.navigateTo({ url: url });
   },
 
-  /** 点「即将过期」的一条 → 进物品详情。 */
-  onTapSoon(e){
-    const id = e.currentTarget.dataset.id;
-    if (!id) return;
-    wx.navigateTo({ url: "/pages/detail/index?id=" + id });
-  },
+  /** **点「查看物品」→ 进 P1 完整未处理列表**（F9.4）。 */
+  onViewItems(){ wx.navigateTo({ url: VIEW_TARGETS.items }); },
 
-  /** 点「今日待办」的一条 → 进待办详情。 */
-  onTapTodo(e){
-    const id = e.currentTarget.dataset.id;
-    if (!id) return;
-    wx.navigateTo({ url: "/pages/todo/detail?id=" + id });
-  },
+  /** **点「查看记账」→ 进记账首页**（F9.4）。 */
+  onViewLedger(){ wx.navigateTo({ url: VIEW_TARGETS.ledger }); },
 
-  /** 点「全部 N 件 →」→ 回首页看全部。 */
-  onSeeAll(){
-    wx.switchTab({ url: "/pages/home/index" });
-  },
+  /** **点「查看待办」→ 进待办列表的「今天」tab**（F9.4）。 */
+  onViewTodo(){ wx.navigateTo({ url: VIEW_TARGETS.todo }); },
 
-  /** 点空态的「记下第一件物品」→ 进添加页（**真入口**，不是禁用态）。 */
-  onGoAdd(){
-    wx.navigateTo({ url: "/pages/add/index" });
-  }
+  /** **点「查看体重」→ 进瘦了么首页**（F9.4）。 */
+  onViewWeight(){ wx.navigateTo({ url: VIEW_TARGETS.weight }); }
 });

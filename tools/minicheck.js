@@ -302,8 +302,10 @@ console.log("【A1 骨架齐全】");
 check("app.json 存在，且 pages 数组逐条等于 PRD §4.1 的 36 条路由（顺序按导航层级）", () => {
   assert(exists("miniprogram/app.json"), "缺少 miniprogram/app.json");
   const app = JSON.parse(read("miniprogram/app.json"));
+  // ⚠️ **D-186 / T-project-003 · 今日总览提首**：P7 工具箱页**已退役删除**（生产路由消失），
+  //   `pages[0]` 改成**今日总览**（冷启动固定第一页）→ 页面数 36 → 35。
   const expected = [
-    "pages/tools/index",     // P7 工具箱（**逻辑上的最外层** → 首位）
+    "pages/overview/index",  // P36 今日总览（**冷启动固定第一页** · 栈底）
     "pages/home/index",      // P1 首页
     "pages/add/index",       // P2 添加物品
     "pages/detail/index",    // P3 物品详情
@@ -341,8 +343,7 @@ check("app.json 存在，且 pages 数组逐条等于 PRD §4.1 的 36 条路由
     "pages/todo/add",        // P32 待办 · 录入
     "pages/todo/capture",    // P33 待办 · 语音抽取与核对
     "pages/todo/detail",     // P34 待办 · 详情
-    "pages/todo/export",     // P35 待办 · 导出与清理
-    "pages/overview/index"   // P36 今日总览（**项目外壳层**的聚合视图 · 不是冷启动落点）
+    "pages/todo/export"      // P35 待办 · 导出与清理
   ];
   assert(Array.isArray(app.pages), "app.json 缺 pages 数组");
   assert(app.pages.length === expected.length,
@@ -350,14 +351,15 @@ check("app.json 存在，且 pages 数组逐条等于 PRD §4.1 的 36 条路由
   for (let i = 0; i < expected.length; i++){
     assert(app.pages[i] === expected[i],
            "pages[" + i + "] 应为 " + expected[i] + "，实际 " + app.pages[i] +
-           "（顺序按导航层级：tools → home → add → detail → settings → category → alert → kit）");
+           "（顺序按导航层级：overview → home → add → detail → settings → category → alert → kit）");
   }
 });
 
 check("app.json 的路由必须与 PRD §4.1 的表格逐条一致（文档 ↔ 实现对账）", () => {
   // 2026-11-02 迁移重构（断言段落映射表 ：358 行）：原 docs/PRD.md §4.1 的 36 行页面清单
-  // 拆为 expiry/prd.md §4.1（34 行，P1–P6 + P8–P35）+ project/prd.md 页面表（2 行，P7/P36）。
-  // 两表合并按 P 号升序 = 原 36 行全表，与 app.json 逐条对账的语义保持不变。
+  // 拆为 expiry/prd.md §4.1（34 行，P1–P6 + P8–P35）+ project/prd.md 页面表（P36）。
+  // ⚠️ **D-186 / T-project-003 · P7 工具箱页已退役删除** → project 页面表**只剩 P36 一行**，
+  //   且 `app.json` 的 `pages[0]` 改成**今日总览** → 合并顺序 = **[P36] + expiry 的 34 行**。
   const prd = read("docs/requirements/expiry/prd.md");
   assert(prd.length > 0, "读不到 docs/requirements/expiry/prd.md");
   const sec = prd.slice(prd.indexOf("### 4.1 "), prd.indexOf("### 4.2 "));
@@ -373,7 +375,8 @@ check("app.json 的路由必须与 PRD §4.1 的表格逐条一致（文档 ↔ 
   }
   assert(rows.length === 34,
     "expiry/prd.md §4.1 解析到 " + rows.length + " 条路由（应 34 条 · P7/P36 已迁 project/prd.md）");
-  // —— project/prd.md 的 P7 / P36 两行（原 §4.1 行逐字，同一行式正则可解析）——
+  // —— project/prd.md 的 P36 一行（原 §4.1 行逐字，同一行式正则可解析）——
+  // ⚠️ **P7 那一行在退役后不再带路由**（路由列写成「—」）→ 行式正则**解析不到它** → 下面只应剩 1 行。
   const prdProj = read("docs/requirements/project/prd.md");
   assert(prdProj.length > 0, "读不到 docs/requirements/project/prd.md");
   const projRows = [];
@@ -381,19 +384,23 @@ check("app.json 的路由必须与 PRD §4.1 的表格逐条一致（文档 ↔ 
     const m = line.match(ROW_RE);
     if (m) projRows.push({ p: Number(m[1]), route: m[2] });
   }
-  // ⚠️ **不能按 P 号排序**：原 36 行表「按导航层级排序」（expiry §4.1 引言明写
-  //   「P7（工具箱）排在最前 —— 它是逻辑上的最外层，不是编号顺序的起点」）。
-  //   拆分后原行序 = P7（首行）+ expiry §4.1 的 34 行（表序）+ P36（末行，r69 新增页）。
-  //   —— 用守卫断言钉住这三个假设，表结构变了这里必须显式红，而不是静默错序。
-  assert(projRows.length === 2, "project/prd.md 页面表应恰 2 行（P7/P36），实际 " + projRows.length);
-  const p7 = projRows.find(r => r.p === 7), p36 = projRows.find(r => r.p === 36);
-  assert(p7 && p36, "project/prd.md 页面表应含 P7 与 P36");
-  assert(p7.route === "/pages/tools/index", "P7 应为工具箱页 /pages/tools/index（导航最外层），实际 " + p7.route);
+  // ⚠️ **不能按 P 号排序**：表「按导航层级排序」（expiry §4.1 引言明写「按导航层级排序」，
+  //   不是编号顺序的起点）。
+  //   **D-186 后的行序 = P36（今日总览 · 现为首行）+ expiry §4.1 的 34 行（表序）**。
+  //   —— 用守卫断言钉住这个假设，表结构变了这里必须显式红，而不是静默错序。
+  assert(projRows.length === 1,
+    "project/prd.md 页面表应恰 1 行（P36；P7 工具箱页已退役删除），实际 " + projRows.length + " 行");
+  const p36 = projRows.find(r => r.p === 36);
+  assert(p36, "project/prd.md 页面表应含 P36");
   assert(p36.route === "/pages/overview/index", "P36 应为今日总览 /pages/overview/index，实际 " + p36.route);
   assert(rows.every(r => r.p !== 7 && r.p !== 36), "expiry §4.1 不应再含 P7/P36（已迁 project/prd.md）");
-  const merged = [p7].concat(rows, [p36]);
+  // ⚠️ **正向判据（P7 退役）**：页面表里**不得**再出现工具箱页路由
+  //   （它已从生产删除 → 文档再列一条不存在的路由 = 文档说谎）。
+  assert(prdProj.indexOf("/pages/tools/index") < 0,
+    "project/prd.md 页面表里仍出现工具箱页路由 /pages/tools/index（P7 已退役删除 · D-186 / D-213）");
+  const merged = [p36].concat(rows);
   const routes = merged.map(function(r){ return r.route; });
-  assert(routes.length === 36, "expiry §4.1 + project 页面表 合并解析到 " + routes.length + " 条路由（应 36 条 · r69 今日总览 1 页）");
+  assert(routes.length === 35, "expiry §4.1 + project 页面表 合并解析到 " + routes.length + " 条路由（应 35 条 · P7 已退役删除）");
   const app = JSON.parse(read("miniprogram/app.json"));
   for (let i = 0; i < routes.length; i++){
     // ⚠️ **PRD 的路由带前导 `/`，app.json 的不带** → 比较时统一去掉前导斜杠
@@ -406,17 +413,19 @@ check("app.json 的路由必须与 PRD §4.1 的表格逐条一致（文档 ↔ 
   }
 });
 
-check("app.json.tabBar.custom === true，且 tabBar.list 长度 2–5（平台硬要求）", () => {
+/**
+ * ⚠️ **D-213 · AS-1 方案 A（2026-11-14 裁定）· 判据**重锚**：
+ *   `app.json` 的 `tabBar` 块**已整块删除** → 全仓**不再有 tab 页**
+ *   → 平台**不再挂载**任何原生 / 自绘底栏（底栏改为「保质期首页显式引入组件」）。
+ *   → 原来的「`tabBar.custom` 必须为 true」这条判据**已无对象**（它守的是已撤销的机制）。
+ *   → **守卫意图不变、且更严**：**不得**再出现 `tabBar` 块 ——
+ *     一旦出现，平台会重新挂载底栏 → 「切 tab」的 API 又能用 → 导航语义又分叉。
+ */
+check("app.json **不得**有 tabBar 块（AS-1 方案 A · D-213：全仓无 tab 页）", () => {
   const app = JSON.parse(read("miniprogram/app.json"));
-  assert(app.tabBar, "app.json 缺 tabBar");
-  assert(app.tabBar.custom === true, "tabBar.custom 必须为 true（原生 tabBar → 自绘，§14.4）");
-  assert(Array.isArray(app.tabBar.list), "tabBar 缺 list 数组");
-  assert(app.tabBar.list.length >= 2 && app.tabBar.list.length <= 5,
-         "tabBar.list 长度必须 2–5（平台硬要求），实际 " + app.tabBar.list.length);
-  for (const it of app.tabBar.list){
-    assert(app.pages.indexOf(it.pagePath) >= 0,
-           "tabBar.list 的 pagePath " + it.pagePath + " 不在 pages 里");
-  }
+  assert(!app.tabBar,
+    "app.json 里又出现了 tabBar 块 → 平台会重新挂载底栏 → 全仓重新出现 tab 页 → " +
+    "导航语义分叉（AS-1 方案 A 已撤销该机制 · D-213）");
 });
 
 check("根 project.config.json 的 miniprogramRoot === \"miniprogram/\"", () => {
@@ -428,7 +437,7 @@ check("根 project.config.json 的 miniprogramRoot === \"miniprogram/\"", () => 
 
 check("页面目录 + custom-tab-bar/ 的 .js/.json/.wxml/.wxss 四件套齐全", () => {
   const dirs = [
-    "miniprogram/pages/tools", "miniprogram/pages/home", "miniprogram/pages/add",
+    "miniprogram/pages/home", "miniprogram/pages/add",
     "miniprogram/pages/detail", "miniprogram/pages/settings", "miniprogram/pages/category",
     "miniprogram/pages/alert", "miniprogram/pages/kit",
     "miniprogram/custom-tab-bar"
@@ -838,12 +847,20 @@ check("innerHTML 整页渲染 → WXML + setData；**不得**一次性 setData �
   assert(/appendChunk/.test(home), "首页没有分片追加函数");
 });
 
-check("原生 tabBar → custom:true + 自绘；跨工具切换用 reLaunch，不用 switchTab", () => {
-  const app = JSON.parse(read("miniprogram/app.json"));
-  assert(app.tabBar.custom === true, "tabBar.custom 不为 true");
-  const tools = stripComments(read("miniprogram/pages/tools/index.js"));
-  assert(/wx\.reLaunch/.test(tools), "工具箱页没有用 reLaunch");
-  assert(!/wx\.switchTab/.test(tools), "工具箱页用了 switchTab（工具箱不是 tabBar 页面）");
+/**
+ * ⚠ **D-213 · AS-1 方案 A · 判据重锚**：
+ *   原判据守的是**工具箱页**的「跨工具切换用 reLaunch」→ 该页**已随 P7 退役删除** → 已无对象。
+ *   → **守卫意图换成新的落点**：**跨模块切换一律 `navigateTo`**
+ *     （总览保活在**栈底** → 返回后 `onShow` 刷新概览；`reLaunch` 会清栈 → 总览的概览状态会丢）。
+ *   → 且**自绘底栏不得**再使用「切 tab」的 API（切 tab 只能跳 tab 页 → 现在没有 tab 页 → 必失败）。
+ */
+check("跨模块切换一律 `navigateTo`（总览保活在栈底）；自绘底栏不得使用「切 tab」的 API", () => {
+  const ov = stripComments(read("miniprogram/pages/overview/index.js"));
+  assert(/wx\.navigateTo\(\{\s*url:\s*hit\.page\s*\}\)/.test(ov),
+    "总览的模块抽屉没有用 `navigateTo` 进模块页（`reLaunch` 会清掉页面栈 → 总览的概览状态会丢）");
+  const bar = stripComments(read("miniprogram/custom-tab-bar/index.js"));
+  assert(/wx\.navigateTo/.test(bar), "自绘底栏没有用 navigateTo");
+  assert(!/wx\.switchTab/.test(bar), "自绘底栏用了「切 tab」的 API（切 tab 只能跳 tab 页 → 现在没有 tab 页 → 必失败）");
 });
 
 /**
@@ -868,7 +885,14 @@ check("原生 tabBar → custom:true + 自绘；跨工具切换用 reLaunch，�
  *     ② 落点语句必须是**字面量页面路径**（M185 / M186）
  *     ③ 「默认工具」机制**必须已彻底移除**（不许复活）
  */
-check("冷启动落点恒定且必须是**字面量页面路径**，不得用启动路径（entryPagePath 一族）", () => {
+/**
+ * ⚠ **D-186 · 判据升级**（T-project-003）：
+ *   冷启动落点**恒定** = `app.json` 的 `pages[0]`（今日总览）→ **代码里不再决定落点**。
+ *   → 原判据②「落点语句必须是**字面量页面路径**」**升级为「根本不许有落点语句」**（更严）：
+ *     任何 `const landing = …`（无论字面量还是动态）都不该再出现。
+ *   → 守卫意图**不变**：落点必须是**一个确定的页面**，不得由启动参数 / 库内容 / 动态拼装决定。
+ */
+check("冷启动落点恒定 = `app.json` 的 `pages[0]`（今日总览）；app.js **不做任何分流/跳转**", () => {
   const app = stripComments(read("miniprogram/app.js"));
   assert(/onLaunch/.test(app), "app.js 里没有 onLaunch");
 
@@ -884,13 +908,17 @@ check("冷启动落点恒定且必须是**字面量页面路径**，不得用启
       "用了 " + b[0] + "（" + b[1] + "）→ 冷启动落点会随启动参数漂 → 用户看到的是没预期的页面");
   }
 
-  // —— ② 落点语句必须是**字面量页面路径** ——
-  //    任何「动态拼 url」「由库内容推导」的写法都红 —— 那正是「冷启动弹进某个详情页」的老坑。
-  const landingStmt = /const\s+landing\s*=\s*([^;]+);/.exec(app);
-  assert(landingStmt, "app.js 里找不到落点语句（const landing = …）");
-  const landingVal = landingStmt[1].trim();
-  assert(/^["'`]\/pages\/[a-z-]+\/index["'`]$/.test(landingVal),
-    "落点必须是**字面量页面路径**（不得动态拼装、不得由库内容推导），实得：" + landingVal);
+  // —— ② app.js 里**不得**再有落点分流（M185 / M186）——
+  //    ⚠ **升级为「根本不许有落点语句」**：落点由 `app.json` 的 `pages[0]` 决定（D-186）。
+  assert(!/const\s+landing\s*=/.test(app),
+    "app.js 里又出现了落点分流（const landing = …）→ 冷启动落点不得由代码决定（D-186：恒定落 pages[0]）");
+  assert(!/wx\.(reLaunch|redirectTo|switchTab|navigateTo)/.test(app),
+    "app.js 里出现了冷启动跳转 → 落点不再是 `app.json` 的 pages[0]（会闪一下、层级说谎）");
+
+  // —— ③ 落点由 app.json 的 pages[0] 决定（今日总览）——
+  const appJson = JSON.parse(read("miniprogram/app.json"));
+  assert(appJson.pages[0] === "pages/overview/index",
+    "app.json 的 pages[0] 必须是今日总览 /pages/overview/index，实际 " + appJson.pages[0]);
 
   // —— ③ 「默认工具」机制**必须已彻底移除**（D-187；不许复活）——
   assert(app.indexOf("defaultTool") < 0,
@@ -1182,7 +1210,8 @@ check("app.json 的文案只是**默认值**，运行时由 i18n 覆盖（每个
   //   只能写死。那是**默认值**；真实标题由页面在运行时用 i18n 覆盖。
   //   → 判据：**每个页面都必须有一次 i18n 来源的导航标题设置**，否则用户看到的是 app.json 的硬编码。
   const PAGES = [
-    ["tools", "tools.title"], ["home", "home.title"], ["add", "add.title"],
+    // ⚠️ **D-186 · T-project-003**：工具箱页（`tools`）已退役删除 → 不再进这份清单。
+    ["home", "home.title"], ["add", "add.title"],
     ["detail", "detail.title"], ["settings", "settings.title"],
     ["category", "category.title"], ["alert", "alert.title"],
     // —— r69 · 今日总览页（PRD §5.9）——
@@ -1434,7 +1463,14 @@ check("占位符纪律：字典里的每个 {n} 占位符都必须有对应文�
       for (const k of m[1].matchAll(/([A-Za-z_$][\w$]*)\s*:/g)) used.add(k[1]);
     }
   }
+  // ⚠️ **D-186 · 退役命名空间豁免**（T-project-003）：`tools` 命名空间随**工具箱页退役**而
+  //   **整块失效**（死键清理归 T-project-005）→ 它里面的占位符**永远不会有调用点**
+  //   → 本判据对它**不适用**（否则它会永远红，而红的原因与「拼写漂移」无关）。
+  //   ⚠️ **豁免必须精确到命名空间**：别的命名空间照常判。
+  const RETIRED_NS = ["tools"];
   for (const k of i18n.KEYS){
+    const ns = k.split(".")[0];
+    if (RETIRED_NS.indexOf(ns) >= 0) continue;
     const v = String(i18n.FLAT[k]);
     const ph = (v.match(/\{(\w+)\}/g) || []).map(function(s){ return s.slice(1, -1); });
     for (const p of ph){
@@ -2598,23 +2634,26 @@ check("提醒中心空态**按原因分叉**：已关闭提醒 / 全部已静音
   } finally { a.dispose(); }
 });
 
-check("添加页与工具箱页**不渲染 TabBar**（DoD 29 / §4.3）+ TabBar 只含真实 tab 页", () => {
+/**
+ * ⚠ **D-213 · AS-1 方案 A · 判据重锚**：
+ *   原判据守的是「添加页 / 工具箱页**不在** `tabBar.list` 里」→ 现在**全仓没有 tab 页**
+ *   → 「不在 list 里」**恒真**（判据会空转）→ 已无对象。
+ *   → **守卫意图换成新的落点**：**除保质期首页外，任何页面都不得渲染底栏**
+ *     （底栏改为「首页显式引入组件」→ 误触中央「+」不会在别的页面二次 `navigateTo`
+ *      → **已填表单不会丢**，DoD 29 的原始意图保留）。
+ */
+check("**全仓无 tab 页** → 只有保质期首页显式引入自绘底栏（DoD 29 / §4.3 · AS-1 方案 A）", () => {
   const app = JSON.parse(read("miniprogram/app.json"));
-  const list = ((app.tabBar && app.tabBar.list) || []).map(function(x){ return x.pagePath; });
-  const tabs = new Set(list);
+  assert(!app.tabBar, "app.json 出现了 tabBar → 页面会重新渲染底栏");
   assert(app.pages.indexOf("pages/add/index") >= 0, "app.json 的 pages 里没有添加页路由");
-  assert(app.pages.indexOf("pages/tools/index") >= 0, "app.json 的 pages 里没有工具箱页路由");
-  assert(!tabs.has("pages/add/index"),
-    "添加页在 tabBar.list 里 → 添加页会渲染 TabBar → 误触中央「+」会再 navigateTo 一次（**已填表单丢失**，DoD 29）");
-  assert(!tabs.has("pages/tools/index"),
-    "工具箱页在 tabBar.list 里 → 工具箱里会渲染本应用的 TabBar（§4.3：工具箱是工具之外的外层壳）");
-  assert(list.length >= 2 && list.length <= 5,
-    "tabBar.list 长度 " + list.length + " 越界（平台硬要求 2–5）");
-  for (const p of list){
-    assert(app.pages.indexOf(p) >= 0, "tabBar 路由 " + p + " 不在 app.json 的 pages 里");
-    assert(exists("miniprogram/" + p + ".js") && exists("miniprogram/" + p + ".wxml"),
-      "tabBar 路由 " + p + " 缺 .js / .wxml");
+  // ⚠ **引入底栏的页面只有保质期首页**（其余页面都没有底栏 → 误触中央「+」不会二次 navigateTo）
+  const users = [];
+  for (const f of MINI_SRC.filter(function(x){ return /\.json$/.test(x); })){
+    if (f === "miniprogram/app.json") continue;
+    if (read(f).indexOf("/custom-tab-bar/index") >= 0) users.push(f);
   }
+  assert(users.length === 1 && users[0] === "miniprogram/pages/home/index.json",
+    "自绘底栏只允许保质期首页显式引入（DoD 29 / §4.3），实际引入方：" + JSON.stringify(users));
   // ⚠️ **中央「+」不是 tab**（§4.3：它是悬浮按钮，走 `navigateTo` 不是 `switchTab`）
   const bar = read("miniprogram/custom-tab-bar/index.js");
   assert(/navigateTo\(\{\s*url:\s*"\/pages\/add\/index/.test(bar),
@@ -2632,28 +2671,104 @@ check("添加页与工具箱页**不渲染 TabBar**（DoD 29 / §4.3）+ TabBar 
  *   ⚠️ 这类缺陷**没有任何既有断言会报红**（语法合法、路由存在、URL 正确）→
  *   → 必须**显式立一条守卫**：跳 tabBar 页**只能用 `wx.switchTab`**。
  * ============================================================ */
-check("跳 tabBar 页**必须用 `wx.switchTab`**（`navigateTo` / `redirectTo` 跳 tabBar 页必失败 · 微信平台限制）", () => {
+/**
+ * ⚠ **D-213 · AS-1 方案 A · 判据重锚**：
+ *   原判据守的是**微信平台限制**（`navigateTo` / `redirectTo` 不能跳 tab 页 → 必须用切 tab 的 API）。
+ *   → 方案 A 下**全仓没有 tab 页** → 那条平台限制**没有对象**了 → 原判据会**空转**（恒真）。
+ *   → **守卫意图换成更强的版本**：**全仓不得再出现「切 tab」的 API** ——
+ *     ① 它只能跳 tab 页 → 没有 tab 页 → **必失败**（用户点了毫无反应）；
+ *     ② 它一旦出现，说明有人以为「还有 tab 页」→ **导航语义已经分叉**。
+ *   → 这条判据同时**守住了**「不得复活原生 tabBar 机制」这半个意图。
+ */
+check("全仓**不得**使用「切 tab」的 API（AS-1 方案 A：全仓无 tab 页 → 该 API 必失败）", () => {
   const app = JSON.parse(read("miniprogram/app.json"));
-  const list = ((app.tabBar && app.tabBar.list) || []).map(function(x){ return x.pagePath; });
-  // ⚠️ **防空转**：一条 tab 页都没解析到 → 下面的循环一次都不跑 → 断言恒绿（活着的假绿）。
-  assert(list.length > 0, "app.json 的 tabBar.list 解析到 0 条 → 本条断言会空转（判据恒真）");
+  assert(!app.tabBar, "app.json 出现了 tabBar 块（AS-1 方案 A：全仓无 tab 页）");
   const hits = [];
   for (const f of MINI_SRC.filter(function(x){ return /\.js$/.test(x); })){
     const c = stripComments(read(f));
-    // ⚠️ **抓 url 的真实取值**：不能只搜字符串字面量（拼出来的 url 会漏）→ 取到值再比路径。
-    const re = /wx\.(navigateTo|redirectTo)\s*\(\s*\{[^}]*?url\s*:\s*["']([^"']+)["']/g;
-    let m;
-    while ((m = re.exec(c))){
-      const u = m[2];
-      const p = u.split("?")[0].split("#")[0];
-      for (const t of list){
-        if (p === "/" + t) hits.push(f + " → " + u + "（用 " + m[1] + "）");
-      }
-    }
+    if (/wx\.switchTab\s*\(/.test(c)) hits.push(f);
   }
   assert(hits.length === 0,
-    "用 `wx.navigateTo` / `wx.redirectTo` 跳 tabBar 页（tabBar 页**只能用 `wx.switchTab`**）：\n        - " +
+    "全仓出现了「切 tab」的 API（切 tab 只能跳 tab 页 → 现在没有 tab 页 → 必失败 · 用户点了毫无反应）：\n        - " +
     hits.join("\n        - "));
+});
+
+/**
+ * ⚠️ **D-213 · AS-1 方案 A · 任务书完成标准落成断言**（T-project-003）：
+ *   「`switchTab` / `getTabBar` / `pages/tools` / `onBackToTools` 在 `miniprogram/`（除 `i18n/`）零命中」
+ *   → 这条标准原本只存在于**回执**里 → 没人守 → 一行注释就能把它破掉 → **落成机器可查的断言**。
+ *   ⚠️ **口径 = 原文扫描**（**不剥注释**）：**注释里也不许**出现这些字面量
+ *     （否则「零命中」会被注释悄悄破掉 → 文档与实现又分叉）。
+ *   ⚠️ **豁免只有一处**：`miniprogram/i18n/`（字典本体的死键清理归 T-project-005）。
+ *   ⚠️ **IDE 产物不算源码**（`miniprogram/project.config.json` 等，见 `.gitignore` 的说明）。
+ */
+check("AS-1 方案 A · 全仓零命中：切 tab 的 API / 取 TabBar 实例的 API / 工具箱页路由 / 「返回工具箱」方法", () => {
+  const BANNED = [
+    ["switchTab", "「切 tab」的 API"],
+    ["getTabBar", "「取 TabBar 实例」的页面 API"],
+    ["pages/tools", "工具箱页路由"],
+    ["onBackToTools", "「返回工具箱」方法"]
+  ];
+  const ARTIFACTS = ["miniprogram/project.config.json", "miniprogram/project.private.config.json"];
+  const hits = [];
+  let scanned = 0;
+  for (const f of MINI_SRC){
+    if (f.indexOf("miniprogram/i18n/") === 0) continue;      // 字典本体豁免（死键清理归 T-project-005）
+    if (ARTIFACTS.indexOf(f) >= 0) continue;                 // 开发者工具的本地产物（不是源码）
+    scanned++;
+    const c = read(f);
+    for (const b of BANNED){
+      if (c.indexOf(b[0]) >= 0) hits.push(f + " → " + b[1] + "（`" + b[0] + "`）");
+    }
+  }
+  assert(scanned >= 20, "只扫了 " + scanned + " 个源文件（应 ≥20）→ 扫描口径可能已经失效");
+  assert(hits.length === 0,
+    "AS-1 方案 A 的四个字面量在 miniprogram/（除 i18n/）仍有命中（任务书完成标准：零命中）：\n    - " +
+    hits.join("\n    - "));
+});
+
+/**
+ * ⚠ **D-191~D-198 · 今日总览重写契约**（T-project-003 · architecture.md §3.4 · project prd §5.9 F9）
+ *   —— 把「总览**该**有什么 / **不该**有什么」落成机器可查的断言（否则重写之后没人守）。
+ *   ① **四快捷直达新增页**（F9.7：一次点击直接到新增表单，不先经过模块首页 / 列表 / 语音页）
+ *   ② **四个「查看模块」按钮**进模块根页（F9.4）
+ *   ③ **不上报 `home_view`**（F9.6 / D-065：它专指保质期管家首页）
+ *   ④ **不渲染底部导航**（D-198：总览不渲染保质期管家专属底栏）
+ *   ⑤ **撤除的块不得复活**（评分卡与评分环 / 即将过期明细 / 7 日条 / 本月收支 / 全部物品出口）
+ *   ⑥ **生产不渲染「演示数据」标记**（A32 是**原型**验收项 · 生产读本机真实数据）
+ */
+check("今日总览重写契约：四快捷 / 四查看按钮 / 不上报 home_view / 无底栏 / 无撤除块 / 无演示数据标记", () => {
+  const js = stripComments(read("miniprogram/pages/overview/index.js"));
+  const wxml = stripComments(read("miniprogram/pages/overview/index.wxml"));
+  const json = read("miniprogram/pages/overview/index.json");
+
+  // ① 四快捷直达新增页
+  const quick = [["add", "/pages/add/index"], ["ledger", "/pages/ledger/add"],
+                 ["todo", "/pages/todo/add"], ["weight", "/pages/weight/add"]];
+  for (const q of quick){
+    assert(js.indexOf(q[1]) >= 0,
+      "总览的快捷「" + q[0] + "」没有指向 " + q[1] + "（F9.7：一次点击直接到新增表单）");
+  }
+  // ② 四个「查看模块」按钮进模块根页
+  for (const url of ["/pages/home/index", "/pages/ledger/index", "/pages/todo/index", "/pages/weight/index"]){
+    assert(js.indexOf(url) >= 0, "总览的「查看模块」按钮没有指向 " + url + "（F9.4）");
+  }
+  // ③ 不上报 home_view
+  assert(js.indexOf("home_view") < 0,
+    "总览页上报了 home_view（F9.6 / D-065：home_view 专指保质期管家首页 · 停在总览不计入其活跃分子）");
+  // ④ 不渲染底部导航
+  assert(json.indexOf("custom-tab-bar") < 0 && wxml.indexOf("ov-tabbar") < 0,
+    "总览页又渲染了底部导航（D-198：总览不渲染保质期管家专属底栏）");
+  // ⑤ 撤除的块不得复活
+  const REMOVED = [["评分卡 / 评分环", "scoreRing"], ["即将过期明细", "onTapSoon"],
+                   ["7 日条", "weekStrip"], ["本月收支", "monthSummary"], ["全部物品出口", "allGo"]];
+  for (const r of REMOVED){
+    assert(js.indexOf(r[1]) < 0 && wxml.indexOf(r[1]) < 0,
+      "总览页又出现了「" + r[0] + "」（D-193 / D-198：已撤除）");
+  }
+  // ⑥ 生产不渲染「演示数据」标记
+  assert(js.indexOf("演示数据") < 0 && wxml.indexOf("演示数据") < 0,
+    "总览页出现了「演示数据」标记（A32 是**原型**验收项 · 生产读本机真实数据 · F9.5）");
 });
 
 
@@ -2679,57 +2794,39 @@ function methodBody(src, name){
   return "";
 }
 
-check("工具箱页：占位工具**不可点 / 不可设为默认**（DoD 66）+ 引导文案**恒显**（DoD 94）", () => {
-  const js = stripComments(read("miniprogram/pages/tools/index.js"));
-  const wxml = read("miniprogram/pages/tools/index.wxml");
-  const i18n = require(path.join(MINI, "i18n", "index.js"));
-
-  // —— DoD 94：引导文案**恒显**（不随「设 / 未设默认」变化）——
-  const HINT = "挑一个开始用。设为默认后，下次打开就直接进它。";
-  assert(i18n.ns("tools").hint === HINT,
-    "i18n 字典里 tools.hint 必须逐字等于 PRD §5.8 F8.1 的「" + HINT + "」，实际 " +
-    JSON.stringify(i18n.ns("tools").hint));
-  assert(wxml.indexOf("{{L.hint}}") >= 0,
-    "工具箱页 WXML 里没有渲染 `{{L.hint}}` → 「设为默认」引导文案丢了（DoD 94）");
-  assert(wxml.indexOf("defaultId") < 0,
-    "工具箱页 WXML 里出现了 `defaultId` → 引导文案被包进「是否已设默认」的条件里 → " +
-    "设了默认之后用户就看不到这行引导（DoD 94 要求**两种状态下都显示**）");
-
-  // —— DoD 66：占位工具不可点 / 不可设为默认 ——
-  // ① WXML：占位工具的按钮**不得**有 bindtap
-  const lines = wxml.split("\n");
-  let iPlanned = -1;
-  for (let i = 0; i < lines.length; i++){
-    if (lines[i].indexOf('wx:if="{{item.planned}}"') >= 0){ iPlanned = i; break; }
+/**
+ * ⚠ **D-186 / D-213 · 判据重锚**（T-project-003）：
+ *   原判据守的是**工具箱页**的占位工具不可点 / 引导文案恒显 → **该页已退役删除** → 已无对象。
+ *   → **守卫意图换成新的落点**：**工具箱页真的没了**（目录 / 路由 / 入口 / 返回落点四处全消失）
+ *     + **「设为默认」机制不得复活**（D-187）。
+ *   → 另加一条**正向判据**：工具箱页曾经是**四个模块的唯一入口** → 它的入口职能
+ *     现在由**今日总览的模块抽屉**承担 → 抽屉必须列出**五个模块**（不然模块不可达）。
+ */
+check("工具箱页（P7）已**退役删除**（D-186 / D-213）：目录 / 路由 / 入口 / 返回落点四处全消失", () => {
+  // ① 目录不存在
+  assert(!exists("miniprogram/pages/tools"), "工具箱页目录仍在（P7 已退役删除 · D-186）");
+  // ② app.json 不再路由到它
+  const app = JSON.parse(read("miniprogram/app.json"));
+  assert(app.pages.indexOf("pages/tools/index") < 0, "app.json 仍路由到工具箱页（P7 已退役删除）");
+  // ③ 全仓不得有指向它的代码（入口 / 返回落点）
+  const hits = [];
+  for (const f of MINI_SRC){
+    const c = stripComments(read(f));
+    if (c.indexOf("pages/tools/index") >= 0) hits.push(f);
   }
-  assert(iPlanned >= 0, "工具箱页 WXML 里找不到 `wx:if=\"{{item.planned}}\"` 分支（DoD 66）");
-  let iEnd = -1;
-  for (let i = iPlanned + 1; i < lines.length; i++){
-    if (lines[i].indexOf("</block>") >= 0){ iEnd = i; break; }
+  assert(hits.length === 0, "仍有权指向工具箱页的代码（入口 / 返回落点）：\n    - " + hits.join("\n    - "));
+  // ④ 「设为默认 / 取消默认」不得复活（D-187）
+  for (const f of MINI_SRC){
+    const c = stripComments(read(f));
+    assert(c.indexOf("onSetDefault") < 0 && c.indexOf("onCancelDefault") < 0,
+      f + " 里残留「设为默认 / 取消默认」入口（D-187：该功能已整体删除）");
   }
-  assert(iEnd > iPlanned, "工具箱页 WXML 的占位工具分支没有闭合（DoD 66）");
-  for (let i = iPlanned; i <= iEnd; i++){
-    assert(lines[i].indexOf("bindtap") < 0,
-      "占位工具的分支里出现了 bindtap（第 " + (i + 1) + " 行）→ 占位工具**变得可点** → " +
-      "用户点「进入」会进一个没有业务规则的空工具页（DoD 66）");
-  }
-  // ② JS：`onEnter` 必须先判「非 live 工具」就 return
-  //    ⚠️ **D-187 · 重锚**：原判据是「`onEnter` / `onSetDefault` 都必须守」——
-  //      「设为默认」这个动作已随功能**整体删除** → 那条判据已无对象。
-  //      → 改为「守**同一件事实的新形态**」：① 进入动作仍守 live 判据；
-  //        ② **页面里不得残留任何设默认 / 取消默认的入口或方法**（否则有人会把它当成还能用的功能）。
-  {
-    const body = methodBody(js, "onEnter");
-    assert(body, "工具箱页里找不到方法 onEnter（DoD 66）");
-    assert(/status\s*!==\s*["']live["']/.test(body),
-      "onEnter() 里没有「非 live 工具直接 return」的守卫 → 占位工具可点（DoD 66）");
-  }
-  for (const fn of ["onSetDefault", "onCancelDefault"]){
-    assert(!methodBody(js, fn),
-      "工具箱页里仍残留方法 " + fn + "（D-187：「设为默认工具」功能已整体删除）");
-    assert(wxml.indexOf(fn) < 0,
-      "工具箱页 WXML 里仍残留 " + fn + " 绑定（D-187：「设为默认工具」功能已整体删除）");
-  }
+  // ⑤ **正向判据**：模块入口职能由总览的抽屉承担 → 必须列出**五个模块**
+  const ov = stripComments(read("miniprogram/pages/overview/index.js"));
+  const ids = (ov.match(/MODULE_IDS\s*=\s*\[([^\]]*)\]/) || [null, ""])[1]
+    .split(",").map(function(x){ return x.replace(/["\s]/g, ""); }).filter(Boolean);
+  assert(ids.length === 5 && ids.join(",") === "expiry,ledger,todo,weight,kit",
+    "总览的模块抽屉必须列出五个模块（project prd §4.4.1 的顺序），实得 " + JSON.stringify(ids));
 });
 
 check("回访引导条：`everAdded ≥ 1` 且未关闭才显示 + 关闭位落**影子键** + 不进台账（DoD 93）", () => {
@@ -3121,8 +3218,10 @@ check("连续录入模式：保存后**停留添加页** / 预填分类 / **只�
         data: a.page.data,
         toasts: a.actions.filter(function(x){ return x.kind === "toast"; })
                         .map(function(x){ return x.payload && x.payload.title; }),
-        tabs: a.actions.filter(function(x){ return x.kind === "switchTab"; })
-                       .map(function(x){ return x.url; })
+        // ⚠ **D-213 · AS-1 方案 A**：回首页不再用「切 tab」的 API →
+        //   「回保质期首页」= 栈内有首页则 `navigateBack`，否则 `reLaunch /pages/home/index`。
+        backs: a.actions.filter(function(x){ return x.kind === "reLaunch" || x.kind === "navigateBack"; })
+                       .map(function(x){ return x.url || ""; })
       };
     } finally {
       storageMod.commit = realCommit;
@@ -3134,8 +3233,8 @@ check("连续录入模式：保存后**停留添加页** / 预填分类 / **只�
 
   // ① 连续录入模式**开** + 非编辑态 → 停留添加页 + 预填分类 + 清空「这一件」的字段 + 只给建议
   const r1 = saveFlow(baseDb({ continuousMode: true }), {}, formOf({ prod: today, shelfVal: "6" }));
-  assert(r1.tabs.length === 0,
-    "连续录入模式开启时保存后**不得跳回首页**（§3.1 / DoD 41），实得跳转到 " + JSON.stringify(r1.tabs));
+  assert(r1.backs.length === 0,
+    "连续录入模式开启时保存后**不得跳回首页**（§3.1 / DoD 41），实得跳转到 " + JSON.stringify(r1.backs));
   assert(r1.toasts.indexOf("已保存，继续录入下一件") >= 0,
     "连续录入模式下的成功提示应为「已保存，继续录入下一件」（§5.2 F2.5），实得 " + JSON.stringify(r1.toasts));
   assert(r1.data.form.name === "" && r1.data.form.prod === "" && r1.data.form.shelfVal === "" &&
@@ -3150,8 +3249,8 @@ check("连续录入模式：保存后**停留添加页** / 预填分类 / **只�
 
   // ② 连续录入模式**关** → 照常回首页
   const r2 = saveFlow(baseDb({ continuousMode: false }), {}, formOf({ prod: today, shelfVal: "6" }));
-  assert(r2.tabs.length === 1 && r2.tabs[0] === "/pages/home/index",
-    "连续录入模式关闭时保存后必须**回到首页**，实得 " + JSON.stringify(r2.tabs));
+  assert(r2.backs.length === 1 && r2.backs[0] === "/pages/home/index",
+    "连续录入模式关闭时保存后必须**回到首页**，实得 " + JSON.stringify(r2.backs));
   assert(r2.toasts.indexOf("已保存") >= 0,
     "连续录入模式关闭时的提示应为「已保存」，实得 " + JSON.stringify(r2.toasts));
 
@@ -3162,8 +3261,8 @@ check("连续录入模式：保存后**停留添加页** / 预填分类 / **只�
     createdAt: 1792563514377, ackAt: null, handledAt: null, alerted: ""
   }] });
   const r3 = saveFlow(db3, { id: "i_edit" }, formOf({ prod: today, shelfVal: "6" }));
-  assert(r3.tabs.length === 1 && r3.tabs[0] === "/pages/home/index",
-    "**编辑态不走连续录入**（§3.1 注）—— 编辑保存后照常返回首页，实得 " + JSON.stringify(r3.tabs));
+  assert(r3.backs.length === 1 && r3.backs[0] === "/pages/home/index",
+    "**编辑态不走连续录入**（§3.1 注）—— 编辑保存后照常返回首页，实得 " + JSON.stringify(r3.backs));
 
   // ④ 建议**必须按分类取**（DoD 49）：c_cos 下不得拿到 c_med 的建议
   const db4 = baseDb({ lastShelfByCat: { c_med: { v: 6, u: "m", at: Date.now(), name: "牛奶" } } });
@@ -4115,7 +4214,7 @@ check("WXML 里的每个 `{{L.xxx}}` 必须存在于**该页面的 L 命名空�
   const PAGES = [
     ["pages/add", "add"], ["pages/alert", "alert"], ["pages/category", "category"],
     ["pages/detail", "detail"], ["pages/home", "home"], ["pages/settings", "settings"],
-    ["pages/tools", "tools"], ["custom-tab-bar", "tab"],
+    ["custom-tab-bar", "tab"],
     // —— 百宝箱 4 页（r39）—— 全部绑 `kit` 命名空间。
     // ⚠️ **百宝箱的页面不是「目录/页面名」结构**（没有 `pages/kit/calc/calc.js`，
     //   而是 `pages/kit/calc.js`）→ 下面按「带 .js 后缀 = 直接给文件基名」处理。
@@ -4518,36 +4617,35 @@ check("日历格子：**类名与 WXSS 定义必须一致**，三个状态类齐
     "添加页 WXML 必须用 `class=\"{{item.cls}}\"` 渲染日历格（否则上面的类名根本没上画布）");
 });
 
-check("返回必须分两层：工具**内部**返回留在工具内，工具**首页**返回 → 工具箱页，工具箱页**没有**返回按钮（DoD 69 / §4.3 / §4.4）", () => {
-  // ① 行为：首页的「返回工具箱」→ 必须 reLaunch 到 /pages/tools/index
-  const hm = loadMiniPage("pages/home/index.js");
-  try{
-    hm.page.onBackToTools();
-    const rl = hm.actions.filter(function(a){ return a.kind === "reLaunch"; });
-    assert(rl.length === 1, "点「返回工具箱」应恰好触发一次 reLaunch，实得 " + rl.length + " 次");
-    assert(/^\/pages\/tools\/index/.test(rl[0].url),
-      "首页的返回必须跳到**工具箱页**，实得 " + rl[0].url + "（DoD 69②）");
-    assert(!hm.actions.some(function(a){ return a.kind === "navigateBack"; }),
-      "首页返回工具箱**不得用 navigateBack**（首页是 tab 页 → navigateBack 会退到别的 tab，而不是工具箱）");
-  } finally { hm.dispose(); }
+/**
+ * ⚠ **D-186 / D-213 · 判据重锚**（T-project-003）：
+ *   原判据守的是「工具首页的自绘返回按钮 → 工具箱页」→ 工具箱页**已退役删除** → 已无对象。
+ *   → **守卫意图换成新的落点**（architecture.md §3.1「返回由原生导航栏承担」）：
+ *     ① **模块根页不自绘返回按钮**（栈底时平台自动显示「返回首页」→ 回今日总览）；
+ *     ② **今日总览（栈底）不自绘返回按钮**；
+ *     ③ **模块内部的页面不得跳去别的模块**（返回要留在工具内）。
+ */
+check("返回由**原生导航栏**承担：模块根页与今日总览都**不自绘返回按钮**（D-186 / D-213）", () => {
+  // ① 保质期首页（模块根页）不得有自绘返回入口
+  const homeJs = read("miniprogram/pages/home/index.js");
+  const homeWxml = read("miniprogram/pages/home/index.wxml");
+  assert(homeJs.indexOf("onBackToTools") < 0 && homeWxml.indexOf("onBackToTools") < 0,
+    "保质期首页仍残留自绘返回入口（模块根页的返回由原生导航栏承担 · D-213）");
+  assert(homeJs.indexOf("pages/tools/index") < 0 && homeWxml.indexOf("pages/tools/index") < 0,
+    "保质期首页仍指向工具箱页（P7 已退役删除 · D-186）");
 
-  // ② 工具箱页**没有返回按钮**（它是外层壳，无上一层）
-  const toolsJs = read("miniprogram/pages/tools/index.js");
-  const toolsWxml = read("miniprogram/pages/tools/index.wxml");
-  assert(!/navigateBack/.test(toolsJs), "工具箱页**不得有返回**（DoD 69③：它是外层壳，无上一层）");
-  assert(!/返回/.test(toolsWxml), "工具箱页 WXML 不得出现「返回」入口（DoD 69③）");
+  // ② 今日总览（栈底）不得有自绘返回入口
+  const ovJs = read("miniprogram/pages/overview/index.js");
+  const ovWxml = read("miniprogram/pages/overview/index.wxml");
+  assert(!/onBack\s*\(/.test(ovJs), "今日总览仍残留自绘返回方法（总览是栈底 · D-186）");
+  assert(ovWxml.indexOf("bindtap=\"onBack\"") < 0, "今日总览仍残留自绘返回入口（总览是栈底 · D-186）");
 
-  // ③ 工具**内部**的页面不得跳去工具箱（跳了就等于「工具内部返回没留在工具内」）
+  // ③ 模块内部的页面不得跳去别的模块（跳了就等于「返回没留在工具内」）
   for (const p of ["add", "detail", "category", "settings", "alert"]){
     const js = read("miniprogram/pages/" + p + "/index.js");
     assert(!/pages\/tools\/index/.test(js),
-      p + " 页**不得**跳到工具箱页（DoD 69①：工具内部的返回要留在工具内）");
+      p + " 页仍跳去工具箱页（P7 已退役删除 · D-186）");
   }
-
-  // ④ 首页的返回入口必须真的绑在 WXML 上（源码里有函数 ≠ 用户点得到）
-  const homeWxml = read("miniprogram/pages/home/index.wxml");
-  assert(/bindtap="onBackToTools"/.test(homeWxml),
-    "首页必须真的把返回入口绑到 `onBackToTools`（DoD 69②：工具首页的上一层是工具箱页）");
 });
 
 /* ============================================================ 批次⑳⑧（2026-10-23）：**DoD 52 v1.0 方案 A 隐私链路 —— 真实实现缺口**
@@ -5614,7 +5712,9 @@ check("UX-A-29 · app.js 源头 `globalData.ready` 链已兜底（白名单的�
 });
 
 check("UX-A-29 · 读盘失败态：7 个页面都必须有 loadError 字段 + WXML 分支 + 可点重试（判据 D-1/D-4）", function(){
-  const PAGES = ["home", "alert", "category", "detail", "settings", "tools", "add"];
+  // ⚠ **D-186 · T-project-003**：工具箱页退役 → 名单里的 `tools` 换成**今日总览**
+  //   （总览是新的第一页 → 它的读盘失败态同样必须有「标题 + 说明 + 可点重试」）。
+  const PAGES = ["home", "alert", "category", "detail", "settings", "overview", "add"];
   const missing = [];
   PAGES.forEach(function(p){
     const js = read("miniprogram/pages/" + p + "/index.js");
@@ -10081,6 +10181,8 @@ check("UX-A-10 · 分片字段必须被消费：JS 里算出的「还有更多�
 });
 
 check("UX-A-11 · 统计口径调用点不得被改动：统计卡跟随筛选、角标不跟随（防退化）", () => {
+  // ⚠️ **D-191 · 「全局口径」页面白名单**（今日总览 · project prd §5.9 F9.3 逐字要求）
+  const GLOBAL_STAT_PAGES = ["miniprogram/pages/overview/index.js"];
   const statParams = uxStatCountSignature();
   const unreadParams = uxUnreadAlertsSignature();
   const jsFiles = MINI_SRC.filter(function(f){ return /\.js$/.test(f); });
@@ -10100,6 +10202,18 @@ check("UX-A-11 · 统计口径调用点不得被改动：统计卡跟随筛选�
       statCalls++;
       const args = m[1].split(",").map(function(s){ return s.trim(); }).filter(function(s){ return s !== ""; });
       const line = src.slice(0, m.index).split("\n").length;
+      // ⚠️ **D-191 · 精确豁免**（project prd §5.9 F9.3 逐字）：
+      //   「今日总览」的三个数是**全局口径**（「与全局 statCount("all","expired") 同源」
+      //   +「不受物品模块分类/状态筛选影响」）→ 本页**没有筛选态** → 本判据对它不适用。
+      //   ⚠️ **豁免必须精确到文件**：别的页面照常判（防止「筛选态退化」被放过）。
+      //   ⚠️ **另立正向判据**（下面）：豁免页的调用**必须**都带 "all" → 豁免不会悄悄腐化。
+      if (GLOBAL_STAT_PAGES.indexOf(f) >= 0){
+        if (!args.length || args[0] !== '"all"'){
+          bad.push(f + ":" + line + " 的 core.statCount(...) 第一个参数是 `" + (args[0] || "(空)") +
+            "`（今日总览是**全局口径** · F9.3 → 必须字面量 \"all\"）");
+        }
+        continue;
+      }
       if (!args.length){
         bad.push(f + ":" + line + " 的 core.statCount(...) 一个参数都没传 → 统计卡不再跟随分类筛选（PRD「统计卡跟随筛选」）");
         continue;

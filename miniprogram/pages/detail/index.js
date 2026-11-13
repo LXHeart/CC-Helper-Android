@@ -16,6 +16,27 @@ const track = require("../../utils/track.js");
 const fmt = require("../../utils/format.js");
 const i18n = require("../../i18n/index.js");
 
+/**
+ * **回保质期首页**（AS-1 方案 A · D-213 / T-project-003）。
+ * ⚠️ **不再用「切 tab」的那个 API**：全仓已无 tab 页 → 它**必失败**（微信限制）。
+ * ⚠️ **栈内有首页 → `navigateBack` 回到它**（`delta` = 当前页到首页的距离）
+ *   → 首页 `onShow` 重算列表 → 刚删掉的那件**从列表里消失**；
+ * ⚠️ **栈内没有首页** → `reLaunch` 直达首页 → 首页成为栈底 → 原生导航栏显示「返回首页」→ 回今日总览。
+ * ⚠️ **不新建 utils 文件**（任务书约束）→ 本文件内联一份；添加页另有一份（同一套口径）。
+ */
+function backToExpiryHome(){
+  const pages = (typeof getCurrentPages === "function") ? getCurrentPages() : [];
+  let idx = -1;
+  for (let i = 0; i < pages.length; i++){
+    if (pages[i] && pages[i].route === "pages/home/index"){ idx = i; break; }
+  }
+  if (idx >= 0){
+    const delta = pages.length - 1 - idx;
+    if (delta > 0){ wx.navigateBack({ delta: delta }); return; }
+  }
+  wx.reLaunch({ url: "/pages/home/index" });
+}
+
 Page({
   data: {
     loading: true,
@@ -59,8 +80,8 @@ Page({
 
   onShow(){
     fmt.setNavTitle("detail.title");
-    const tb = this.getTabBar && this.getTabBar();
-    if (tb && tb.hide) tb.hide();
+    // ⚠️ **不再有「取 TabBar 实例」的页面 API**（AS-1 方案 A · D-213）：全仓已无 tab 页 → 框架不再挂载 TabBar
+    //   → 原来的「隐藏底栏」是**空操作** → 直接删（详情页本就无底栏）。
     if (!getApp().globalData.ready) return;
     getApp().globalData.ready.then(() => this.render())
       .catch(() => this.setData({ loading: false, loadError: true }));
@@ -197,7 +218,8 @@ Page({
               status: dec ? dec.status : "normal",
               age_days: raw ? Math.max(0, Math.floor((Date.now() - (raw.createdAt || Date.now())) / 86400000)) : 0
             });
-            wx.switchTab({ url: "/pages/home/index" });
+            // ⚠️ **AS-1 方案 A**：不再用「切 tab」的 API → 「栈内有首页则 `navigateBack`，否则 `reLaunch`」。
+            backToExpiryHome();
           });
       }.bind(this)
     });

@@ -279,8 +279,8 @@ Page({
     }catch(e){ start(); }
   },
 
-  /** 去设置（密钥设置页是 tabBar 页 → 必须 switchTab）。 */
-  onGoSetting(){ wx.switchTab({ url: "/pages/settings/index" }); },
+  /** 去设置（**AS-1 方案 A：设置页不再是 tab 页 → `navigateTo`**；来源页实例保活）。 */
+  onGoSetting(){ wx.navigateTo({ url: "/pages/settings/index?focus=common" }); },
 
   /* ---------------- 录音态 ---------------- */
 

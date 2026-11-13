@@ -221,15 +221,15 @@ Page({
 
   /**
    * 去**项目既有的**密钥设置页（**不是第二个密钥入口** · F07-B12）。
-   * ⚠️ **`/pages/settings/index` 是 tabBar 页**（app.json 的 tabBar.list）→
-   *   `wx.navigateTo` 到 tabBar 页**必失败**（微信：navigateTo 不能跳 tabBar 页）→
-   *   必须用 `wx.switchTab`（app.js 里的 `add/index.js` 也是这么跳的）。
+   * ⚠️ **AS-1 方案 A（D-213）· `/pages/settings/index` 不再是 tabBar 页** →
+   *   `wx.navigateTo` **可用**（方案 A 的收益：来源页实例保活 → 返回后表单内容仍在）。
+   *   ⚠️ `focus=common` 指到设置中心的**通用组**（共用识别密钥）；T-project-004 重写前该参数被忽略。
    */
-  onGoKeySettings(){ wx.switchTab({ url: "/pages/settings/index" }); },
+  onGoKeySettings(){ wx.navigateTo({ url: "/pages/settings/index?focus=common" }); },
 
   /**
    * 去**项目既有的**设置页做导出 / 清空（体重记录随主键一起带走 · B6.2）。
-   * ⚠️ **同上**：tabBar 页只能 `wx.switchTab`。
+   * ⚠️ **同上**：改 `navigateTo`。
    */
-  onGoDataSettings(){ wx.switchTab({ url: "/pages/settings/index" }); }
+  onGoDataSettings(){ wx.navigateTo({ url: "/pages/settings/index?focus=common" }); }
 });

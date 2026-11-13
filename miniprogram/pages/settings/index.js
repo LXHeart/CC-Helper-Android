@@ -68,8 +68,9 @@ Page({
 
   onShow(){
     fmt.setNavTitle("settings.title");
-    const tb = this.getTabBar && this.getTabBar();
-    if (tb && tb.setSelected) tb.setSelected("settings");
+    // ⚠️ **不再有「取 TabBar 实例」的页面 API**（AS-1 方案 A · D-213）：全仓已无 tab 页 → 框架不再挂载 TabBar
+    //   → 原来的「同步选中态」是**空操作**（那个 API 恒返回 null）→ 直接删。
+    //   ⚠️ **本设置页在 T-project-004 重写为「统一应用设置中心」前保持原样**（本任务只做导航改造）。
     if (!getApp().globalData.ready) return;
     getApp().globalData.ready.then(() => this.render())
       .catch(() => this.setData({ loading: false, loadError: true }));

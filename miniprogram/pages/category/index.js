@@ -42,8 +42,8 @@ Page({
 
   onShow(){
     fmt.setNavTitle("category.title");
-    const tb = this.getTabBar && this.getTabBar();
-    if (tb && tb.hide) tb.hide();
+    // ⚠️ **不再有「取 TabBar 实例」的页面 API**（AS-1 方案 A · D-213）：全仓已无 tab 页 → 框架不再挂载 TabBar
+    //   → 原来的「隐藏底栏」是**空操作** → 直接删（分类管理本就无底栏）。
     if (!getApp().globalData.ready) return;
     getApp().globalData.ready.then(() => this.render())
       .catch(() => this.setData({ loading: false, loadError: true }));

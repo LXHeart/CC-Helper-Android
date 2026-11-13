@@ -54,7 +54,6 @@ function makeGateWx(){
     removeStorageSync(key){ delete store[key]; },
     showToast(arg){ pending.toasts.push(arg.title); },
     reportEvent(){},
-    switchTab(){},
     setNavigationBarTitle(){}
   };
 }

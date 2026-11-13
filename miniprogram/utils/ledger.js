@@ -534,6 +534,32 @@ function monthSummary(entries, mKey){
   };
 }
 
+/**
+ * 某一天的汇总（**今日记账卡用** · project prd §5.9 F9.3 · T-project-003）。
+ * ⚠️ **归属按业务日期 `date`**（不是 `createdAt`）→ 零点前后记的账**算在它记的那天**。
+ * ⚠️ **整数分累加**（`amountFen`）→ 不用浮点元累加（与 `monthSummary` 同口径）。
+ * ⚠️ **收支分别累加**（不抵成一个净额）→ 支出与收入各自成列（F9.3「不抵扣为一个净额」）。
+ * ⚠️ **笔数含收入与支出**（同一今日集合的记录总数）。
+ * @param {Array} entries
+ * @param {string} dateISO `"YYYY-MM-DD"`（设备本地日历日）
+ * @returns {{expenseFen:number, incomeFen:number, count:number}}
+ */
+function daySummary(entries, dateISO){
+  const d = String(dateISO || "");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return { expenseFen: 0, incomeFen: 0, count: 0 };
+  const list = (entries || []).filter(function(e){
+    return String((e && e.date) || "").slice(0, 10) === d;
+  });
+  let expenseFen = 0;
+  let incomeFen = 0;
+  list.forEach(function(e){
+    const v = Number((e && e.amountFen) || 0);
+    if (e && e.type === LEDGER_TYPE_INCOME) incomeFen += v;
+    else expenseFen += v;
+  });
+  return { expenseFen: expenseFen, incomeFen: incomeFen, count: list.length };
+}
+
 /* ==========================================================================
  * 6. 统计（F05-B3 ~ F05-B7）
  * ========================================================================== */
@@ -716,6 +742,7 @@ module.exports = {
   groupByDate: groupByDate,
   monthEntries: monthEntries,
   monthSummary: monthSummary,
+  daySummary: daySummary,
   categoryShare: categoryShare,
   mergeCategoryShare: mergeCategoryShare,
   trendMonths: trendMonths,

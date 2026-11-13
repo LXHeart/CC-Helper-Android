@@ -36,10 +36,10 @@ CC Helper/
 │   ├── index.html          # **页面层**高保真原型 · **单一整合原型**（D-188 · 2026-11-04-1 起，2026-11-06-4 · 15144 行）：主原型 7 页面（今日总览〔冷启动第一页〕、应用设置中心与 5 个保质期页面，交互演示）+ ledger/todo/weight/kit 四模块并入（容器 #pg-ledger/#pg-todo/#pg-weight/#pg-kit，程序级四概览、左侧抽屉五入口真导航；百宝箱 L1 全文已内联）
 │   ├── core.js             # **L1 纯逻辑层**（51 个纯逻辑函数 + 8 个常量（+ 2 个 DB 存取器）· **导出集合共 60 个成员**；**无 DOM / 无 `wx` / 无定时器** → 可裸 `require`）
 │   └── CHANGELOG.md        # 原型变更记录（旧记录已迁 docs/requirements/expiry/history/prototype-changes.md，42abf8c R073；本文件自 2026-11-05-1 起新记）
-├── miniprogram/            # **小程序工程**（r25 落地 · 239 个源码文件）
+├── miniprogram/            # **小程序工程**（r25 落地 · 235 个源码文件）
 │   ├── app.js / app.json / app.wxss / sitemap.json
-│   │                        入口（onLaunch 判 defaultTool → reLaunch）/ 路由 36 页 / 71 个设计令牌
-│   ├── pages/               12 个页面目录：tools · home · add · detail · settings · category · alert · kit · weight · **ledger** · **todo**
+│   │                        入口（onLaunch 判 defaultTool → reLaunch）/ 路由 35 页 / 71 个设计令牌
+│   ├── pages/               11 个页面目录：tools · home · add · detail · settings · category · alert · kit · weight · **ledger** · **todo**
 │   │                        （**kit/** = 百宝箱 **10 页**：目录 / 计算 / 图片 / 拼图 / **证件照** / **拼豆** / **开发者工具** / **二维码** / **亲戚关系** / **农历干支** —— r39 + r42 + r43 + r45 + **r46** + **r47** + **r48** + **r49**（r49 = 把既有的「选择困难」做实，**不新增页**））
 │   ├── custom-tab-bar/      自绘 TabBar 四件套
 │   ├── utils/               core.js（**prototype/core.js 的逐字节副本**）/ storage.js（异步存储层）/
@@ -57,7 +57,7 @@ CC Helper/
 └── tools/
     ├── selfcheck.js        # 自动化自检脚本（272 项断言）
     ├── mutation-check.js   # 变异检查器：把原型改坏，断言必须变红（661 条变异）
-    ├── minicheck.js        # **第四闸**：小程序端结构与合规守卫（184 项断言）
+    ├── minicheck.js        # **第四闸**：小程序端结构与合规守卫（186 项断言）
     ├── prd12.js            # PRD §12 事件表的**唯一解析口径**（自检与第四闸共用同一份）
     ├── docnums.js          # **文档数字登记表 + 口径执行器**（PRD §13 DoD 103 的唯一事实源）
     ├── l2-smoke.js         # **L2 页面级冒烟**（开发者工具 CLI + miniprogram-automator · 18 项检查）
@@ -99,7 +99,7 @@ node tools/selfcheck.js
 
 ```bash
 node tools/selfcheck.js                 # ① 自检：272 项断言（原型 + 规格 + 交接文档）
-node tools/minicheck.js                 # ② 第四闸：184 项小程序端结构与合规守卫
+node tools/minicheck.js                 # ② 第四闸：186 项小程序端结构与合规守卫
 node tools/dod_coverage_check.js        # ③ 对账：DoD ↔ 断言双向，0 阻塞
 node tools/mutation-check.js            # ④ 变异：661 条改坏 → 必须全部变红（耗时数十分钟）
 node --test "miniprogram/tests/*.test.js"   # L1 纯逻辑层单测：585 条（Node 内置 node:test · 零依赖）

@@ -37,6 +37,28 @@ const ai = require("../../utils/ai.js");
  */
 const REC_NOOP = function(){};
 
+/**
+ * **回保质期首页**（AS-1 方案 A · D-213 / T-project-003）。
+ * ⚠️ **不再用「切 tab」的那个 API**：全仓已无 tab 页 → 它**必失败**（微信限制）。
+ * ⚠️ **栈内有首页 → `navigateBack` 回到它**（`delta` = 当前页到首页的距离）
+ *   → 首页 `onShow` 会重算列表 → 用户回到列表就**看得见刚保存的那一件**；
+ * ⚠️ **栈内没有首页**（例如从今日总览的「记物品」直接进来的）
+ *   → `reLaunch` 直达首页 → 首页成为栈底 → 原生导航栏自动显示「返回首页」→ 回今日总览（§3.1）。
+ * ⚠️ **不新建 utils 文件**（任务书约束）→ 本文件内联一份；详情页另有一份（同一套口径）。
+ */
+function backToExpiryHome(){
+  const pages = (typeof getCurrentPages === "function") ? getCurrentPages() : [];
+  let idx = -1;
+  for (let i = 0; i < pages.length; i++){
+    if (pages[i] && pages[i].route === "pages/home/index"){ idx = i; break; }
+  }
+  if (idx >= 0){
+    const delta = pages.length - 1 - idx;
+    if (delta > 0){ wx.navigateBack({ delta: delta }); return; }
+  }
+  wx.reLaunch({ url: "/pages/home/index" });
+}
+
 Page({
   data: {
     loading: true,
@@ -180,8 +202,9 @@ Page({
   },
 
   onShow(){
-    const tb = this.getTabBar && this.getTabBar();
-    if (tb && tb.hide) tb.hide();      // 添加页不是 tabBar 页 → 无底部导航
+    // ⚠️ **不再有「取 TabBar 实例」的页面 API**（AS-1 方案 A · D-213 / T-project-003）：
+    //   全仓已无 tab 页 → 框架不再挂载 TabBar → 那个 API 恒返回 null
+    //   → 原来的「隐藏底栏」是**空操作**，直接删（页面本就无底栏）。
   },
 
   init(){
@@ -912,12 +935,13 @@ Page({
 
   /**
    * 「去设置页检查密钥」→ 跳设置页（r33 · DoD 104③：失败必须给**下一步动作**）。
-   * ⚠️ **设置页是 tabBar 页** → 必须用 `switchTab`，用 `navigateTo` 会失败（小程序不允许 navigateTo 到 tabBar 页）。
+   * ⚠️ **AS-1 方案 A（D-213）· 设置页不再是 tab 页** → 改用 `navigateTo`。
+   *   ⚠️ **来源页实例保活**（这是方案 A 的核心收益）：跳过去再返回，**本表单的内容仍在**。
    * ⚠️ **只对「配置类失败」给这个入口**（`no_key` / `auth`）——
    *   网络不通、限流、上游异常去设置页**解决不了**，给个没用的按钮只会让用户白点一次。
    */
   onGoAiSetting(){
-    wx.switchTab({ url: "/pages/settings/index" });
+    wx.navigateTo({ url: "/pages/settings/index?focus=common" });
   },
 
   /* ---------------- 识别结果的结构化核对（CR-012 · PRD §5.2 F2.7.8 ⑥） ---------------- */
@@ -1265,7 +1289,8 @@ Page({
         }
         wx.showToast({ title: i18n.t("toast.saved"), icon: "none" });
         // 保存成功 → 回首页（**不跳详情**）
-        wx.switchTab({ url: "/pages/home/index" });
+        // ⚠️ **AS-1 方案 A**：不再用「切 tab」的 API → 「栈内有首页则 `navigateBack`，否则 `reLaunch`」。
+        backToExpiryHome();
       })
       // ⚠️ **CR-005：所有出口都释放重入锁**——成功 / 写盘失败 / then 内异常，
       //    `.then(release, release)` 保证链条末端必达；同步段异常走下面的 catch。
@@ -1288,6 +1313,7 @@ Page({
 
   /** 连续录入模式下的「完成并返回首页」出口。 */
   onFinish(){
-    wx.switchTab({ url: "/pages/home/index" });
+    // ⚠️ **AS-1 方案 A**：不再用「切 tab」的 API → 「栈内有首页则 `navigateBack`，否则 `reLaunch`」。
+    backToExpiryHome();
   }
 });

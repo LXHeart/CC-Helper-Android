@@ -1,0 +1,9 @@
+# T-project-003 · 四项 grep 零命中证据
+# 口径 A（任务书原文口径）：miniprogram/ 全量（含 tests/），除 i18n/
+# 口径 B（minicheck 闸门口径）：miniprogram/ 全量除 tests/ 与 i18n/（闸门内已固化）
+# 生成时间：2026-11-14 03:28:18
+
+token=switchTab  口径A命中=0  口径B命中=0
+token=getTabBar  口径A命中=0  口径B命中=0
+token=pages/tools  口径A命中=0  口径B命中=0
+token=onBackToTools  口径A命中=0  口径B命中=0
