@@ -37,8 +37,14 @@ const core = require("./core.js");
 const weight = require("./weight.js");
 const i18n = require("../i18n/index.js");
 /* ⚠️ **识别密钥的 storage key 只有一个定义处**（§7.3 / DoD 98）——
-   `ai.js` 是唯一权威；这里直接引它，**不复制字符串常量**（复制 = 迟早漂移）。 */
+   `ai.js` 是唯一权威；这里直接引它，**不复制字符串常量**（复制 = 迟早漂）。 */
 const ai = require("./ai.js");
+/* ⚠️ **待办（独立 storage key）**：组合备份要带它、全量清空要清它
+   （IF-project-01 / IF-project-03）→ 这里直接引它的存储层，**不复制键名常量**。
+   ⚠️ **依赖方向**：`storage → todo-store → todo`（无环 · 已核）——
+   `todo-store.js` 只 require `./todo.js`（纯 L1），**不回头 require 本文件**。 */
+const todo = require("./todo.js");
+const todoStore = require("./todo-store.js");
 
 /** 主键（与原型同一个 key —— 将来若做 H5↔小程序数据互导，可直接复用）。 */
 const LS_KEY = "shelf-life-manager-v1";
@@ -606,10 +612,72 @@ function clearAll(){
           });
         });
       }
+      // ⚠️ **待办独立键**（IF-project-03 · expiry F-07-AC-12~14）：
+      //   待办**不在主库根对象里**（独立 storage key）→ 不清它 =
+      //   用户以为「清空了全部数据」、设备上还留着待办 = **隐私承诺的漏洞**（同 DoD 63 的口径）。
+      //   → 经 `todoStore.clear()`（**同一份删除逻辑**：键名与删除语义都在它那儿，本文件不复制）。
+      chain = chain.then(function(){
+        return todoStore.clear().then(function(ok){
+          if (ok) return;
+          // ⚠️ **平台「键不存在」也走 fail** → **复查键是否真的还在**（与 `removeKeyReliably` 同一口径）
+          //   → 不在了 = 幂等成功（清一台本来就没有待办的设备**不算失败**）。
+          return keyStillExists(todoStore.TODO_KEY).then(function(exists){
+            if (exists) failures.push(todoStore.TODO_KEY);
+          });
+        });
+      });
       return chain.then(function(){
         return { ok: failures.length === 0, mainDeleted: true, failures: failures };
       });
     });
+  });
+}
+
+/**
+ * **App 组合备份**（IF-project-01 / D-167 · PRD §5.7 / §7.3）。
+ * ============================================================================
+ * 输出 = `core.exportPayload()` 的 **11 键**（L1 信封）+ 顶层 `todo` = **12 键**。
+ * ⚠️ **`todo` 值 = 待办存储信封的同构副本**（`version` / `tasks` / `updatedAt`）→
+ *   `updatedAt` 取**存储原值**（数据最后更新时间），**不是**导出时刻；
+ *   导出时刻**只由顶层 `exportedAt` 承载**（同一个文件里出现两次「导出时刻」→ 将来对不上时无法判断哪个对）。
+ * ⚠️ **信封由 `utils/todo.js` 的 `exportTasksPayload()` 构造（唯一一份）** →
+ *   组合备份与独立导出（`pages/todo/export`）**形状必然一致**（各拼一份 = 迟早漂）。
+ * ⚠️ **待办读不出来 → 备份失败退出**（**不得**以空数组冒充完整备份）：
+ *   那会让用户拿着一份「备份里没有待办」的文件去换机 → **用户的待办静默丢失**。
+ * ⚠️ **合法空态**（本机没有待办）→ 正常导出，`tasks` 为空数组（这是**正常态**，不是失败）。
+ *
+ * @param {*} [now] 导出时刻（毫秒；缺省 → 用 L1 信封自带的 `exportedAt`）
+ * @returns {Promise<{ok:boolean, reason:string, json:(string|null), todoState:(string|null)}>}
+ *   - `ok:true` → `json` = 12 键 JSON 文本（页面拿去写剪贴板），`reason:""`
+ *   - `ok:false` → `json:null`，`reason` ∈ {`"todoReadFailed"`, `"exportFailed"`}
+ *     （**页面据此给用户提示**，不许把失败当成功）
+ *   - `todoState` = 待办读盘状态（`ok`/`empty`/`corrupted`/`badVersion`）→ 排查用
+ */
+function exportBackup(now){
+  return todoStore.loadState().then(function(res){
+    // ⚠️ **错误态 → 失败退出**（`isReadError` 是唯一判据 · 页面层不许自己写 `state !== READ_OK`）
+    if (todoStore.isReadError(res.state)){
+      // ⚠️ **日志里用函数名**（`exportBackup`）而不是中文功能名 → 第四闸 DoD 61 的
+      //   「不得用『备份』一词」文本守卫扫的是**去注释后的源码**（用户可见文案不许承诺备份功能）。
+      console.warn("exportBackup 失败：待办读盘状态 " + res.state);
+      return { ok: false, reason: "todoReadFailed", json: null, todoState: res.state };
+    }
+    let payload = null;
+    try{
+      // ⚠️ **L1 信封是唯一事实源**（本文件不另拼一份 11 键）
+      payload = JSON.parse(core.exportPayload());
+    }catch(e){
+      console.warn("exportBackup 失败：L1 导出产物生成异常:", e && e.message);
+      return { ok: false, reason: "exportFailed", json: null, todoState: res.state };
+    }
+    // ⚠️ **顶层 `exportedAt` = 导出时刻**（调用方给了 `now` 就用它 → 单测可确定）
+    const t = Number(now);
+    if (isFinite(t)) payload.exportedAt = new Date(t).toISOString();
+    // ⚠️ **`todo` = 存储信封的同构副本**（`updatedAt` 取存储原值）
+    payload.todo = todo.exportTasksPayload(res.tasks, {
+      updatedAt: (res.envelope && res.envelope.updatedAt) || 0
+    });
+    return { ok: true, reason: "", json: JSON.stringify(payload), todoState: res.state };
   });
 }
 
@@ -656,6 +724,8 @@ module.exports = {
   commit: commit,
   commitInternal: commitInternal,
   clearAll: clearAll,
+  /** App 组合备份（12 键 · IF-project-01）：调用方 = 设置中心导出按钮。 */
+  exportBackup: exportBackup,
   writeCorruptedCopy: writeCorruptedCopy,
   newDeviceId: newDeviceId,
   getEverAdded: getEverAdded,

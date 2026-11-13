@@ -5442,8 +5442,8 @@ const MUTATIONS = [
     //   「JSON 解析失败 → corrupted（绝不能落到 empty）」那条）。
     //   ⚠️ 第四闸那条文本守卫**咬不住它**（`READ_CORRUPTED` 常量还在文件里 → 文本匹配照样绿）
     //   → 所以**必须有这条行为级单测**，否则「损坏被当成空」就是一条活的假绿。
-    from: "    if (broken) return { state: READ_CORRUPTED, tasks: [] };",
-    to:   "    if (broken) return { state: READ_EMPTY, tasks: [] };"
+    from: "    if (broken) return { state: READ_CORRUPTED, tasks: [], envelope: null };",
+    to:   "    if (broken) return { state: READ_EMPTY, tasks: [], envelope: null };"
   },
   {
     id: "M656",

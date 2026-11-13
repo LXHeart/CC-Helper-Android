@@ -704,20 +704,64 @@ function undoActive(state, now){
  * ========================================================================== */
 
 /**
+ * **待办信封构造（唯一一份 · IF-project-01 / IF-project-04 · ARCH-02 方案 a）**。
+ * ============================================================================
+ * ⚠️ **为什么必须抽成函数**：组合备份（`storage.exportBackup()` 的顶层 `todo` 键）
+ *   与独立导出（`pages/todo/export`）**要产出同一个信封** →
+ *   各拼一份 = 迟早漂（键名 / 版本号 / 两个时间字段的语义各写各的 → 备份与导出文件对不上）。
+ *   → **页面层不许自己拼 JSON**，一律走这里（data-model.md §2.3 末句）。
+ *
+ * ⚠️ **两个时间字段各归其位**（ARCH-02 / D-214 已裁定）：
+ *   - `updatedAt` = **数据最后更新时间**（取**存储信封原值**）→ 本机待办上次写入的时刻；
+ *   - `exportedAt` = **导出时刻** → **只给独立导出**；
+ *     组合备份的**顶层** `exportedAt` 已经承载导出时刻 → 它的 `todo` 键**不带**这个字段
+ *     （否则同一个「导出时刻」在同一个文件里出现两次 → 将来两者不一致时无法判断哪个对）。
+ *
+ * @param {Array} tasks 待办数组（会再过一次 `normTasks` 兜底 → 导出的条目一定是合法的）
+ * @param {Object} [opts]
+ *   - `updatedAt`：**数据最后更新时间**（毫秒）→ 缺省 `null`（**未知**，不是 0）
+ *   - `exportedAt`：**导出时刻**（毫秒）→ 缺省**不带这个键**
+ *   - `now`：条目缺 `createdAt` 时的兜底时刻（缺省 → 走 `updatedAt`，再缺省 → 空串）
+ * @returns {Object} `{version, updatedAt, tasks[, exportedAt]}`
+ */
+function exportTasksPayload(tasks, opts){
+  const o = opts || {};
+  const payload = {
+    version: TODO_SCHEMA_VERSION,
+    updatedAt: o.updatedAt == null ? null : toMillis(o.updatedAt),
+    tasks: normTasks(tasks, o.now == null ? o.updatedAt : o.now)
+  };
+  if (o.exportedAt !== undefined && o.exportedAt !== null){
+    payload.exportedAt = toMillis(o.exportedAt);
+  }
+  return payload;
+}
+
+/**
  * 导出 JSON 字符串（**字段名与本地存储同构**，不另起一套 · F-07-AC-05）。
  * ⚠️ 信封用**存储层同一套键**（`version` / `tasks` / `updatedAt` · 契约 §2.2）→
  *   导出文件与本机存储是**同一个形状**，导入回去不用改字段名。
  * ⚠️ **不含**识别密钥、默认工具、其他工具数据（F-07-AC-08）。
+ * ⚠️ **ARCH-02 方案 a（D-214 已裁定）**：`updatedAt` 回归「**数据更新时间**」原义，
+ *   导出时刻另由 `exportedAt` 承载 → **两个字段不得混为一谈**。
+ *
  * @param {Array} tasks 待办数组
- * @param {*} [now] 导出时间（缺省 → updatedAt 为 null）
+ * @param {Object|number|null} [opts]
+ *   - **对象形状（现行）**：`{ updatedAt, exportedAt, now }`
+ *     → `updatedAt` = 存储信封原值、`exportedAt` = 导出时刻；
+ *   - **数字形状（过渡兼容）**：视为「导出时刻」→ 落到 `exportedAt`，
+ *     `updatedAt` 留 `null`（数据更新时间**未知**）。
+ *     ⚠️ **页面层必须改用对象形状**（把存储信封的 `updatedAt` 传进来）→ 见 T-todo-001。
  * @returns {string} JSON 字符串
  */
-function exportTasksJSON(tasks, now){
-  const payload = {
-    version: TODO_SCHEMA_VERSION,
-    updatedAt: now == null ? null : toMillis(now),
-    tasks: normTasks(tasks, now)
-  };
+function exportTasksJSON(tasks, opts){
+  const legacy = (typeof opts === "number");
+  const o = (opts && typeof opts === "object") ? opts : {};
+  const payload = exportTasksPayload(tasks, {
+    updatedAt: legacy ? null : o.updatedAt,
+    exportedAt: legacy ? opts : o.exportedAt,
+    now: legacy ? opts : o.now
+  });
   return JSON.stringify(payload, null, 2);
 }
 
@@ -778,5 +822,6 @@ module.exports = {
   undoActive: undoActive,
 
   // 导出
+  exportTasksPayload: exportTasksPayload,
   exportTasksJSON: exportTasksJSON
 };

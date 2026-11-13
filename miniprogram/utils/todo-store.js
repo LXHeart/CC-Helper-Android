@@ -30,14 +30,27 @@
 /** 待办的**独立** storage key（§6.1：与保质期管家的台账**不同的键**）。 */
 const TODO_KEY = "shelf-life-manager-v1_todo";
 
-/** 本机待办数据的结构版本（形状变了要 bump → 读盘时按版本兜底）。 */
-const TODO_VERSION = 1;
-
 /**
  * L1 纯逻辑层（归一化在这里做，**唯一一份**）。
  * ⚠️ 本文件**不碰**业务规则 → 只负责「读出来 / 写回去 / 清空」三件事。
  */
 const todo = require("./todo.js");
+
+/**
+ * 本机待办数据的结构版本（形状变了要 bump → 读盘时按版本兜底）。
+ * ⚠️ **唯一来源是 L1 的 `TODO_SCHEMA_VERSION`**（导出信封用的是同一个常量）→
+ *   这里**不再另写一份字面量**（两份常量迟早漂 → 导出的信封版本号与存储的对不上）。
+ */
+const TODO_VERSION = todo.TODO_SCHEMA_VERSION;
+
+/**
+ * 「本机没有待办」时的信封副本（**合法空态**，不是错误态）。
+ * ⚠️ `updatedAt = 0`：本机没有待办数据 → **没有「最后更新时间」** → 记 0（未知），
+ *   不是「刚刚」（那会让备份文件看起来像刚刚同步过）。
+ */
+function emptyEnvelope(){
+  return { version: TODO_VERSION, tasks: [], updatedAt: 0 };
+}
 
 /* ---------------------------------------------------------------- 串行写队列 */
 
@@ -93,14 +106,22 @@ function readRaw(){
  * 读本机待办 + **读盘状态**（四态 · F-07 异常表）。
  * ⚠️ **这一层是「有没有数据」的唯一判据** —— 页面层不许自己猜：
  *   `state` 决定显示空态还是错误态，`tasks` 只在 `state === READ_OK` 时有内容。
- * @returns {Promise<{state:string, tasks:Array}>}
+ *
+ * ⚠️ **`envelope` = 待办存储信封的可用副本**（ARCH-02 方案 a / IF-project-04）：
+ *   组合备份（`storage.exportBackup()`）要的是「与存储信封**同构**的副本」→
+ *   而信封里的 `updatedAt`（**数据最后更新时间**）**只有这里知道** → 必须带出来。
+ *   ⚠️ **只增字段，不改既有字段**：`state` / `tasks` 的形状与含义一个字没动。
+ *   - `READ_EMPTY` → `{version, tasks: [], updatedAt: 0}`（本机没有待办 → 没有更新时间）
+ *   - `READ_OK` → `{version, tasks: 已归一化的条目, updatedAt: 存储原值}`
+ *   - `READ_CORRUPTED` / `READ_BAD_VERSION` → `null`（**读不出来 → 没有可用信封**）
+ * @returns {Promise<{state:string, tasks:Array, envelope:(Object|null)}>}
  */
 function loadState(){
   return readRaw().then(function(r){
     // ⚠️ **「键不存在」与「读不到」在本层同口径**：与主库一致（`utils/storage.js` 的 fresh 分支）
     //   → 首次使用 = 空态，**不是错误态**（否则新用户第一次进待办就看到「读取失败」）。
     if (!r.ok || r.data === null || r.data === undefined || r.data === ""){
-      return { state: READ_EMPTY, tasks: [] };
+      return { state: READ_EMPTY, tasks: [], envelope: emptyEnvelope() };
     }
     let parsed = null;
     let broken = false;
@@ -119,18 +140,27 @@ function loadState(){
         broken = true;               // ⚠️ **合法 JSON ≠ 合法待办数据**（结构不对 = 坏了）
       }
     }
-    if (broken) return { state: READ_CORRUPTED, tasks: [] };
+    if (broken) return { state: READ_CORRUPTED, tasks: [], envelope: null };
     // ⚠️ **版本不认识**（F-07 异常表）：形状可能变了 → **不猜、不静默当空**。
     if (parsed && typeof parsed === "object" && !Array.isArray(parsed)
         && parsed.version !== undefined && Number(parsed.version) !== TODO_VERSION){
-      return { state: READ_BAD_VERSION, tasks: [] };
+      return { state: READ_BAD_VERSION, tasks: [], envelope: null };
     }
     // ⚠️ **归一化必须走 L1 的 `normTasks`**（唯一一份）：脏数据（非法 repeat、
     //   超长标题、缺 id）必须在**进内存前**收敛 → 页面层拿到的永远是合法条目。
-    return { state: READ_OK, tasks: todo.normTasks(list) };
+    const tasks = todo.normTasks(list);
+    // ⚠️ **信封的 `updatedAt` = 存储原值**（数据最后更新时间）：
+    //   裸数组的旧格式没有信封 → `updatedAt` 记 0（**未知**，不是「刚刚」）。
+    const envelope = {
+      version: TODO_VERSION,
+      tasks: tasks,
+      updatedAt: (parsed && typeof parsed === "object" && !Array.isArray(parsed))
+        ? (Number(parsed.updatedAt) || 0) : 0
+    };
+    return { state: READ_OK, tasks: tasks, envelope: envelope };
   }).catch(function(){
     // ⚠️ **兜底也是「坏了」而不是「空」** —— 读盘链路自己出错时更不能显示空态。
-    return { state: READ_CORRUPTED, tasks: [] };
+    return { state: READ_CORRUPTED, tasks: [], envelope: null };
   });
 }
 

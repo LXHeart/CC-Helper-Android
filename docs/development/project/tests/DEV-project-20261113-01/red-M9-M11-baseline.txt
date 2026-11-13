@@ -1,0 +1,213 @@
+TAP version 13
+# Subtest: M9 · exportBackup：输出恰 12 键（L1 的 11 键 + todo），todo 与待办存储信封同构、不含密钥
+not ok 1 - M9 · exportBackup：输出恰 12 键（L1 的 11 键 + todo），todo 与待办存储信封同构、不含密钥
+  ---
+  duration_ms: 2.014834
+  type: 'test'
+  location: '/private/tmp/t002-baseline.TAV1Xy/miniprogram/tests/export-backup.test.js:141:1'
+  failureType: 'testCodeFailure'
+  error: 'storage.exportBackup is not a function'
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    /private/tmp/t002-baseline.TAV1Xy/miniprogram/tests/export-backup.test.js:151:31
+    async TestContext.<anonymous> (/private/tmp/t002-baseline.TAV1Xy/miniprogram/tests/export-backup.test.js:149:3)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: M10 · exportBackup：待办读盘**错误态**（损坏）→ 备份失败退出，不得以空数组冒充完整备份
+not ok 2 - M10 · exportBackup：待办读盘**错误态**（损坏）→ 备份失败退出，不得以空数组冒充完整备份
+  ---
+  duration_ms: 0.225833
+  type: 'test'
+  location: '/private/tmp/t002-baseline.TAV1Xy/miniprogram/tests/export-backup.test.js:190:1'
+  failureType: 'testCodeFailure'
+  error: 'storage.exportBackup is not a function'
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    /private/tmp/t002-baseline.TAV1Xy/miniprogram/tests/export-backup.test.js:198:31
+    async TestContext.<anonymous> (/private/tmp/t002-baseline.TAV1Xy/miniprogram/tests/export-backup.test.js:196:3)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: M10 · exportBackup：待办**版本不认识** → 同样失败退出（形状变了不猜）
+not ok 3 - M10 · exportBackup：待办**版本不认识** → 同样失败退出（形状变了不猜）
+  ---
+  duration_ms: 0.132292
+  type: 'test'
+  location: '/private/tmp/t002-baseline.TAV1Xy/miniprogram/tests/export-backup.test.js:206:1'
+  failureType: 'testCodeFailure'
+  error: 'storage.exportBackup is not a function'
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    /private/tmp/t002-baseline.TAV1Xy/miniprogram/tests/export-backup.test.js:214:31
+    async TestContext.<anonymous> (/private/tmp/t002-baseline.TAV1Xy/miniprogram/tests/export-backup.test.js:212:3)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: M10 · exportBackup：待办**合法空态**（本机没有待办）→ 备份成功，tasks 为空数组
+not ok 4 - M10 · exportBackup：待办**合法空态**（本机没有待办）→ 备份成功，tasks 为空数组
+  ---
+  duration_ms: 0.251125
+  type: 'test'
+  location: '/private/tmp/t002-baseline.TAV1Xy/miniprogram/tests/export-backup.test.js:222:1'
+  failureType: 'testCodeFailure'
+  error: 'storage.exportBackup is not a function'
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    /private/tmp/t002-baseline.TAV1Xy/miniprogram/tests/export-backup.test.js:230:31
+    async TestContext.<anonymous> (/private/tmp/t002-baseline.TAV1Xy/miniprogram/tests/export-backup.test.js:228:3)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: exportBackup：L1 导出产物生成异常 → 失败退出（reason = exportFailed），不得抛未捕获异常
+not ok 5 - exportBackup：L1 导出产物生成异常 → 失败退出（reason = exportFailed），不得抛未捕获异常
+  ---
+  duration_ms: 0.211167
+  type: 'test'
+  location: '/private/tmp/t002-baseline.TAV1Xy/miniprogram/tests/export-backup.test.js:242:1'
+  failureType: 'testCodeFailure'
+  error: 'storage.exportBackup is not a function'
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    /private/tmp/t002-baseline.TAV1Xy/miniprogram/tests/export-backup.test.js:251:31
+    async TestContext.<anonymous> (/private/tmp/t002-baseline.TAV1Xy/miniprogram/tests/export-backup.test.js:247:3)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: M11 · clearAll：全量清空**必须连待办独立键一起清掉**（它不在主库根对象里）
+not ok 6 - M11 · clearAll：全量清空**必须连待办独立键一起清掉**（它不在主库根对象里）
+  ---
+  duration_ms: 1.512917
+  type: 'test'
+  location: '/private/tmp/t002-baseline.TAV1Xy/miniprogram/tests/export-backup.test.js:263:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    待办独立键必须被清掉（漏清 = 隐私承诺的漏洞）
+    + actual - expected
+    
+    + {
+    +   tasks: [
+    +     {
+    +       createdAt: '1970-01-01T00:00:00.000Z',
+    +       done: false,
+    +       doneAt: null,
+    +       dueISO: '2026-10-26',
+    +       id: 't1',
+    +       note: '',
+    +       repeat: '',
+    +       source: 'manual',
+    +       title: '交周报'
+    +     }
+    +   ],
+    +   updatedAt: 1700000000000,
+    +   version: 1
+    + }
+    - undefined
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  actual:
+    version: 1
+    tasks:
+      0:
+        id: 't1'
+        title: '交周报'
+        dueISO: '2026-10-26'
+        repeat: ''
+        note: ''
+        source: 'manual'
+        done: false
+        doneAt: ~
+        createdAt: '1970-01-01T00:00:00.000Z'
+    updatedAt: 1700000000000
+  operator: 'strictEqual'
+  stack: |-
+    /private/tmp/t002-baseline.TAV1Xy/miniprogram/tests/export-backup.test.js:277:12
+    async TestContext.<anonymous> (/private/tmp/t002-baseline.TAV1Xy/miniprogram/tests/export-backup.test.js:270:3)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: M11 · clearAll：待办键**删除失败** → failures 如实列出该项、ok 为假（不得谎报清空完成）
+not ok 7 - M11 · clearAll：待办键**删除失败** → failures 如实列出该项、ok 为假（不得谎报清空完成）
+  ---
+  duration_ms: 0.324209
+  type: 'test'
+  location: '/private/tmp/t002-baseline.TAV1Xy/miniprogram/tests/export-backup.test.js:286:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    有删除失败项时**不得**报成功
+    
+    true !== false
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: false
+  actual: true
+  operator: 'strictEqual'
+  stack: |-
+    /private/tmp/t002-baseline.TAV1Xy/miniprogram/tests/export-backup.test.js:296:12
+    async TestContext.<anonymous> (/private/tmp/t002-baseline.TAV1Xy/miniprogram/tests/export-backup.test.js:292:3)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: 独立导出：updatedAt = **数据更新时间**（存储原值），exportedAt = **导出时刻**（两者各归其位）
+not ok 8 - 独立导出：updatedAt = **数据更新时间**（存储原值），exportedAt = **导出时刻**（两者各归其位）
+  ---
+  duration_ms: 0.271
+  type: 'test'
+  location: '/private/tmp/t002-baseline.TAV1Xy/miniprogram/tests/export-backup.test.js:308:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    updatedAt 必须是**数据更新时间**，不是导出时刻
+    + actual - expected
+    
+    + 0
+    - 1700000000000
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 1700000000000
+  actual: 0
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (/private/tmp/t002-baseline.TAV1Xy/miniprogram/tests/export-backup.test.js:315:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: 信封构造是**同一份**（组合备份的 todo 与独立导出共用 `exportTasksPayload`）
+not ok 9 - 信封构造是**同一份**（组合备份的 todo 与独立导出共用 `exportTasksPayload`）
+  ---
+  duration_ms: 0.3805
+  type: 'test'
+  location: '/private/tmp/t002-baseline.TAV1Xy/miniprogram/tests/export-backup.test.js:323:1'
+  failureType: 'testCodeFailure'
+  error: 'todo.exportTasksPayload is not a function'
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    TestContext.<anonymous> (/private/tmp/t002-baseline.TAV1Xy/miniprogram/tests/export-backup.test.js:329:25)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..9
+# tests 9
+# suites 0
+# pass 0
+# fail 9
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 63.965042

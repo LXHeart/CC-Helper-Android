@@ -586,9 +586,11 @@ test("normTasks：done = true 但没有 doneAt → doneAt = null；done = false 
 
 test("F-07-AC-05：导出 JSON 与本地存储**同构**（字段名不另起一套）", () => {
   const tasks = [todo.makeTask({ title: "交周报", dueISO: "2026-10-26", repeat: "weekly", source: "voice", now: 0 })];
-  const out = JSON.parse(todo.exportTasksJSON(tasks, 0));
+  // ⚠️ **ARCH-02 方案 a（D-214 已裁定）**：导出时刻与数据更新时间**分属两个字段**。
+  const out = JSON.parse(todo.exportTasksJSON(tasks, { updatedAt: 1700000000000, exportedAt: 1767225600000 }));
   assert.equal(out.version, 1);
-  assert.equal(out.updatedAt, 0);
+  assert.equal(out.updatedAt, 1700000000000, "updatedAt = 数据更新时间（存储原值）");
+  assert.equal(out.exportedAt, 1767225600000, "exportedAt = 导出时刻");
   assert.equal(out.tasks.length, 1);
   assert.deepEqual(Object.keys(out.tasks[0]),
     ["id", "title", "dueISO", "repeat", "note", "source", "done", "doneAt", "createdAt"]);
@@ -597,15 +599,25 @@ test("F-07-AC-05：导出 JSON 与本地存储**同构**（字段名不另起一
   assert.equal(out.tasks[0].source, "voice");
 });
 
-test("F-07-AC-08：导出内容**不含**识别密钥 / 默认工具 / 其他工具数据", () => {
+test("导出：旧的「数字」调用形状（过渡兼容）→ 落到 exportedAt，updatedAt 留 null（未知）", () => {
+  // ⚠️ **过渡兼容**：`pages/todo/export` 目前仍按旧形状调用（传一个数字）→
+  //   该数字是「导出时刻」→ 落到 `exportedAt`；`updatedAt`（数据更新时间）此时**未知** → null。
+  //   → **页面层必须改用对象形状**（把存储信封的 `updatedAt` 传进来）→ 见 T-todo-001。
   const out = JSON.parse(todo.exportTasksJSON([todo.makeTask({ title: "x", now: 0 })], 0));
+  assert.equal(out.version, 1);
+  assert.equal(out.exportedAt, 0, "旧形状的数字 = 导出时刻");
+  assert.equal(out.updatedAt, null, "旧形状拿不到数据更新时间 → null（未知），不是导出时刻");
+});
+
+test("F-07-AC-08：导出内容**不含**识别密钥 / 默认工具 / 其他工具数据", () => {
+  const out = JSON.parse(todo.exportTasksJSON([todo.makeTask({ title: "x", now: 0 })], { updatedAt: 0, exportedAt: 0 }));
   const keys = Object.keys(out);
-  assert.deepEqual(keys, ["version", "updatedAt", "tasks"]);
+  assert.deepEqual(keys, ["version", "updatedAt", "tasks", "exportedAt"]);
   const s = JSON.stringify(out);
   assert.equal(s.indexOf("apiKey"), -1);
   assert.equal(s.indexOf("sk-"), -1);
   // ⚠️ **D-187**：默认工具那个字段已随功能整体删除 → 不再单独点名它；
-  //   上面的「键集合恰好是 version / updatedAt / tasks」这条**已经把任何多余字段挡在外面**。
+  //   上面的「键集合恰好是 version / updatedAt / tasks / exportedAt」这条**已经把任何多余字段挡在外面**。
 });
 
 /* ==========================================================================
