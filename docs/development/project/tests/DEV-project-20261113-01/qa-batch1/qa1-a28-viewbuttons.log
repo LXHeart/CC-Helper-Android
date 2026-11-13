@@ -1,0 +1,11 @@
+2026-11-13T20:13:41.636Z 查看按钮数: 4
+2026-11-13T20:13:42.304Z 「查看物品」-> pages/home/index stack=["pages/overview/index","pages/home/index"]
+2026-11-13T20:13:42.410Z   查看物品进入后 filterText="全部"（应「全部」）
+2026-11-13T20:13:46.378Z   返回 -> overview（栈=["pages/overview/index"]）
+2026-11-13T20:13:46.710Z 「查看记账」-> pages/ledger/index stack=["pages/overview/index","pages/ledger/index"]
+2026-11-13T20:13:49.736Z   返回 -> overview（栈=["pages/overview/index"]）
+2026-11-13T20:13:50.055Z 「查看待办」-> pages/todo/index stack=["pages/overview/index","pages/todo/index"]
+2026-11-13T20:13:53.077Z   返回 -> overview（栈=["pages/overview/index"]）
+2026-11-13T20:13:53.414Z 「查看体重」-> pages/weight/index stack=["pages/overview/index","pages/weight/index"]
+2026-11-13T20:13:56.443Z   返回 -> overview（栈=["pages/overview/index"]）
+2026-11-13T20:13:56.443Z A28 四查看按钮全部通过（各 navigateTo 压栈、返回回总览）

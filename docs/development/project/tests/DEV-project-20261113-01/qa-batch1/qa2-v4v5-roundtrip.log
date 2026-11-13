@@ -1,0 +1,9 @@
+2026-11-13T20:13:06.144Z == 段1：v4 代码（1a00e72）在 v5 数据上 load+save ==
+2026-11-13T20:13:06.158Z   v4 load ok: schemaVersion=5, defaultTool=null
+2026-11-13T20:13:06.159Z   v4 save 落盘键集: analytics,categories,continuousMode,defaultTool,deviceId,dnd,items,lastCategory,lastShelfByCat,ledgerEntries,notify,schemaVersion,threshold,weightSettings,weights
+2026-11-13T20:13:06.159Z   段1 通过：残留已产生并交接给段2
+2026-11-13T20:13:06.159Z == 段2：v5 代码（9b19494）读含残留键的数据 load+save ==
+2026-11-13T20:13:06.171Z   v5 load ok: 内存库无 defaultTool，14 业务键齐全
+2026-11-13T20:13:06.171Z   v5 save 落盘键集: analytics,categories,continuousMode,deviceId,dnd,items,lastCategory,lastShelfByCat,ledgerEntries,notify,schemaVersion,threshold,weightSettings,weights
+2026-11-13T20:13:06.171Z   段2 通过：保存后落盘无 defaultTool 残留，业务数据全程无损
+2026-11-13T20:13:06.171Z == B 项全部通过 ==

@@ -1,0 +1,31 @@
+2026-11-13T20:06:08.047Z connected. current=pages/home/index stack=["pages/overview/index","pages/home/index"]
+2026-11-13T20:06:08.047Z == STEP 开始: P0 回到总览栈底
+2026-11-13T20:06:11.890Z P0 ok: stack=["pages/overview/index"]
+2026-11-13T20:06:11.890Z == STEP PASS: P0 回到总览栈底
+2026-11-13T20:06:11.890Z == STEP 开始: A1-pre 抽屉进入保质期首页（真实入口）
+2026-11-13T20:06:13.127Z A1-pre ok: 抽屉 expiry -> home, stack=["pages/overview/index","pages/home/index"]
+2026-11-13T20:06:13.127Z == STEP PASS: A1-pre 抽屉进入保质期首页（真实入口）
+2026-11-13T20:06:13.127Z == STEP 开始: TC-201 底栏「＋」-> 新增页 -> 返回回首页
+2026-11-13T20:06:13.136Z   fab aria-label="添加物品"
+2026-11-13T20:06:13.834Z   add options={"from":"fab"}
+2026-11-13T20:06:24.061Z TC-201 ok: fab->add(from=fab) -> navigateBack -> home
+2026-11-13T20:06:24.061Z == STEP PASS: TC-201 底栏「＋」-> 新增页 -> 返回回首页
+2026-11-13T20:06:24.061Z == STEP 开始: TC-202-pre 首页设状态筛选（点 .stat.expired）
+2026-11-13T20:06:24.987Z   filterText: "全部" -> "已过期"
+2026-11-13T20:06:25.770Z == STEP PASS: TC-202-pre 首页设状态筛选（点 .stat.expired）
+2026-11-13T20:06:25.770Z == STEP 开始: TC-202 底栏「设置」-> 设置页(focus=expiry) -> 返回回首页且筛选仍在
+2026-11-13T20:06:26.088Z   settings options={"focus":"expiry"}
+2026-11-13T20:06:30.035Z TC-202 ok: settings(focus=expiry) -> back -> home, filterText="已过期" 保留
+2026-11-13T20:06:30.752Z == STEP PASS: TC-202 底栏「设置」-> 设置页(focus=expiry) -> 返回回首页且筛选仍在
+2026-11-13T20:06:30.752Z == STEP 开始: TC-203-pre 经总览快捷「记一笔」进记账新增页（真实入口）
+2026-11-13T20:06:34.097Z TC-203-pre ok: overview quick ledger -> pages/ledger/add, stack=["pages/overview/index","pages/ledger/add"]
+2026-11-13T20:06:34.097Z == STEP PASS: TC-203-pre 经总览快捷「记一笔」进记账新增页（真实入口）
+2026-11-13T20:06:34.097Z == STEP 开始: TC-203 填金额 -> 识别入口缺密钥提示（不跳转）-> navigateTo 设置 -> 返回两次表单仍在
+2026-11-13T20:06:36.908Z   缺密钥 toasts=["需密钥"]
+2026-11-13T20:06:47.830Z TC-203 ok: 金额12.5 -> 缺密钥提示不跳转 -> 设置 -> back(表单在) -> back(总览)
+2026-11-13T20:06:47.830Z == STEP PASS: TC-203 填金额 -> 识别入口缺密钥提示（不跳转）-> navigateTo 设置 -> 返回两次表单仍在
+2026-11-13T20:06:47.830Z == STEP 开始: TC-204 总览快捷「记物品」-> 新增页（栈内无首页）
+2026-11-13T20:06:48.143Z TC-204 ok: quick add -> pages/add/index, stack=["pages/overview/index","pages/add/index"]
+2026-11-13T20:06:48.144Z == STEP PASS: TC-204 总览快捷「记物品」-> 新增页（栈内无首页）
+2026-11-13T20:06:48.144Z == STEP 开始: TC-204 填表保存 -> 落首页（reLaunch 分支，栈=[home]）
+2026-11-13T20:07:03.694Z == STEP FAIL: TC-204 填表保存 -> 落首页（reLaunch 分支，栈=[home]） -> 保存后未落首页（栈底），当前=pages/add/index stack=["pages/overview/index","pages/add/index"]

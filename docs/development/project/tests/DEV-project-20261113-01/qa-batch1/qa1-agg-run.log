@@ -1,0 +1,12 @@
+2026-11-13T20:16:16.687Z connected. 今日(设备本地)=2026-11-14
+2026-11-13T20:16:22.941Z A25: expense="¥0.30" income="今日收入 ¥100.00" count="今日 3 笔" hint=""
+2026-11-13T20:16:23.712Z A25 PASS: ¥0.30 / ¥100.00 / 3笔，昨天50分不入，无净额抵扣
+2026-11-13T20:16:29.913Z A26: todoDue=2 overdueText="已逾期 1 项" hint="" todoError=false
+2026-11-13T20:16:36.123Z A26 PASS: 2/1 → 完成一条后 1/1（现算重读）
+2026-11-13T20:16:43.093Z A27-0条: label="" value="" hint="还没有体重记录" delta=""
+2026-11-13T20:16:49.290Z A27-1条: label="上次记录" value=67 date="11月13日" delta="" hint="今天还没记"
+2026-11-13T20:16:55.486Z A27-多条kg: label="今日体重" value=67.3 unit="公斤" date="11月14日" delta="较上次 -0.2 公斤"
+2026-11-13T20:17:01.690Z A27-斤: value=134.6 unit="斤" delta="较上次 -0.4 斤"
+2026-11-13T20:17:02.459Z A27 PASS: 0/1/多条、同日排序、先克后单位、0条无假值
+2026-11-13T20:17:05.218Z A20 PASS: 抽屉连点单实例、快捷连点单层（stack=["pages/overview/index","pages/ledger/add"]）
+2026-11-13T20:17:14.954Z 还原完成: items=0件 todoError=false ledgerError=false weightError=false

@@ -1,0 +1,5 @@
+2026-11-13T20:09:20.456Z reconnected after refresh. current=pages/overview/index
+2026-11-13T20:09:20.459Z 冷启动落点: pages/overview/index
+2026-11-13T20:09:21.986Z 待办卡失败文本: "待办概览读取失败"
+2026-11-13T20:09:22.756Z TC-205 ok: 仅待办卡失败态（err-t="待办概览读取失败"），其余三卡正常，无伪装 0
+2026-11-13T20:09:22.761Z 损坏键已删除，请外层再次 simulator_refresh 后跑 qa1-phase3.js

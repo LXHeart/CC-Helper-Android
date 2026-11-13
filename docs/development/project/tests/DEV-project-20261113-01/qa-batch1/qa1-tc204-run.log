@@ -1,0 +1,8 @@
+2026-11-13T20:08:31.297Z connected. current=pages/add/index
+2026-11-13T20:08:31.302Z 已快照原库（items=["QA栈底验证品"]）
+2026-11-13T20:08:35.697Z 种子完成: continuousMode=false，既有验证品已清
+2026-11-13T20:08:36.016Z quick add -> pages/add/index, stack=["pages/overview/index","pages/add/index"]
+2026-11-13T20:08:37.900Z TC-204 PASS: save -> reLaunch home, stack=["pages/home/index"]（home 为栈底、非 pages[0] → 平台原生「返回首页」胶囊可见）
+2026-11-13T20:08:37.900Z 注：原生胶囊点击属平台层，automator 无法触达 → 该子项留截图与机制静态证据，记 NOT-RUN（手工可验）
+2026-11-13T20:08:43.129Z 清理: 验证品已 UI 删除
+2026-11-13T20:08:47.518Z 还原完成: 主库与快照逐字节一致，模拟器留总览页
