@@ -1,0 +1,11 @@
+{
+  "source_sha256": "a0e91357c28b4c8f72d3874bba09ca4e7b5385bf808cc451b2d9f6064df0be22",
+  "offline_sha256": "12b118b8078baab4856a35e88f98e6501be9808a5722953ad06741602ce70ab9",
+  "source_inline_scripts": 1,
+  "offline_inline_scripts": 2,
+  "application_scripts_identical": true,
+  "protected_files": 239,
+  "protected_drift": [],
+  "handoff_links_checked": 80,
+  "broken_handoff_links": []
+}

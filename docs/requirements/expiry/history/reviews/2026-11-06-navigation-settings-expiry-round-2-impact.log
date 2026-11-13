@@ -1,0 +1,58 @@
+Round2 independent impact / source SHA256 857dab7ca86b3f038c0e4ecc4fb8854b1413585257e576d72887e3aba6e8018d
+PASS B01 shared config then clear across source modules
+PASS B02 todo configure from voice preserves draft and does not record
+PASS B03 all valid empty modules export full envelope
+PASS B04 missing module and read failures block until restored
+PASS B05 todo read failure after preview prevents copy
+PASS B06 height survives key save and failure but ends with center session
+PASS B07 category delete failure preserves then success disables source form
+PASS B08 overview continuous completion defaults list after prior filter
+PASS B09 module continuous completion retains its filter
+PASS B10 reminder feedback on off across expiry states
+{
+  "kind": "ISOLATED_ONLY",
+  "passed": 10,
+  "failed": 0,
+  "results": [
+    {
+      "id": "B01 shared config then clear across source modules",
+      "status": "PASS"
+    },
+    {
+      "id": "B02 todo configure from voice preserves draft and does not record",
+      "status": "PASS"
+    },
+    {
+      "id": "B03 all valid empty modules export full envelope",
+      "status": "PASS"
+    },
+    {
+      "id": "B04 missing module and read failures block until restored",
+      "status": "PASS"
+    },
+    {
+      "id": "B05 todo read failure after preview prevents copy",
+      "status": "PASS"
+    },
+    {
+      "id": "B06 height survives key save and failure but ends with center session",
+      "status": "PASS"
+    },
+    {
+      "id": "B07 category delete failure preserves then success disables source form",
+      "status": "PASS"
+    },
+    {
+      "id": "B08 overview continuous completion defaults list after prior filter",
+      "status": "PASS"
+    },
+    {
+      "id": "B09 module continuous completion retains its filter",
+      "status": "PASS"
+    },
+    {
+      "id": "B10 reminder feedback on off across expiry states",
+      "status": "PASS"
+    }
+  ]
+}

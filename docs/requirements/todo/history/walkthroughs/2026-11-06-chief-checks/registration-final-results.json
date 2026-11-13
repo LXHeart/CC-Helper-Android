@@ -1,0 +1,15 @@
+[
+  {
+    "check": "selfcheck-label-final",
+    "exit_code": 0
+  },
+  {
+    "check": "minicheck-label-final",
+    "exit_code": 0
+  },
+  {
+    "check": "m125-negative",
+    "exit_code": 1,
+    "detector_caught_bad_count": true
+  }
+]

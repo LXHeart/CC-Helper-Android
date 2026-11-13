@@ -24,5 +24,5 @@ for ln in out.split("\n"):
         print(ln)
 print("=== 是否整体失败 ===")
 print("FAIL" if "自检失败" in out else "PASS (全绿 → 变异确实漏网)")
-print("=== 尾�� ===")
+print("=== 尾部 ===")
 print("\n".join(out.split("\n")[-6:]))

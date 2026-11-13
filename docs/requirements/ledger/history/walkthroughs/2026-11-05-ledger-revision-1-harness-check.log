@@ -1,0 +1,25 @@
+Source SHA-256 57fd0a38be917062c87a5b1caf40b29b9611377c54ebb3c36f7c5b24f4b58799
+New-session result [{"channel":"voice","openAmount":"","recognized":5000,"saved":5000},{"channel":"image","openAmount":"","recognized":3850,"saved":3850}]
+FAIL R-01 首页新语音/图片会话不继承取消金额；录入内识别继续保护本次值: AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+'29.00' !== '29'
+
+    at /Users/LXH/claude/CC Helper/docs/requirements/ledger/history/walkthroughs/2026-11-05-ledger-revision-1-check.js:48:52
+    at check (/Users/LXH/claude/CC Helper/docs/requirements/ledger/history/walkthroughs/2026-11-05-ledger-revision-1-check.js:19:29)
+    at Object.<anonymous> (/Users/LXH/claude/CC Helper/docs/requirements/ledger/history/walkthroughs/2026-11-05-ledger-revision-1-check.js:30:1)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Object..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Function._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+    at node:internal/main/run_main_module:36:49
+PASS R-02 历史空月收入新增取消恢复原页/月/类型；总览和编辑取消不回归
+PASS R-03 D-201 旧月空态禁用越界相邻月，显式恢复到有账月份并保留类型
+PASS R-04 仅当月/全空/仅往月的明细标题均可进入统计，不伪造历史月
+
+Result: 3 passed / 1 failed. Revision 1 targeted regression; isolated JS/DOM only.
+R-01 首页新语音/图片会话不继承取消金额；录入内识别继续保护本次值: Expected values to be strictly equal:
+
+'29.00' !== '29'
+

@@ -1,12 +1,36 @@
 # 原型 Changelog — 记账工具
 
-`prototypes/prototype.html` 只保留当前最新版本；变更记录在此，最新在上。
+当前唯一整合入口为仓库根 `prototype/index.html` 的 `#pg-ledger`；历史模块入口已退役。变更记录最新在上。
 
-- **入口**：`docs/requirements/ledger/prototypes/prototype.html`（双击即开，零依赖零构建）
+- **入口**：仓库根 `prototype/index.html`（同目录 `core.js`）；单文件导出 `prototype/dist/保质期管家-原型.html`。
 - **需求依据**：[`../prd.md`](../prd.md) v0.1（草稿 · 待评审）
 - ⚠️ **只覆盖小程序端**；不连接任何真实接口、不写任何真实存储。
 
 ---
+
+## 2026-11-06 · 导航、设置与保质期连续操作 · 版本 2026-11-06-3
+
+- 依据 C-014、D-205–D-211。单返回、记账50字备注弹窗、待办底部按钮居中约束、统一应用设置中心及业务子页来源返回；保质期新建/辅助/编辑/删除/筛选/分类/提醒连续流程修正；全量导出与清空覆盖当前记账模拟态。
+- 当前入口 `prototype/index.html`，离线单文件 `prototype/dist/保质期管家-原型.html`。17项作者隔离序列通过、3项临时副本负例捕获；纯文件导出完成，生产/core指纹无变化。
+- 真实交互与视觉均 NOT-VERIFIED，无同版截图；保持既有安全拒绝边界，不运行浏览器或全量mutation。当前源/导出指纹、完整F/AC/view映射、工具变更及限制见 expiry/history/walkthroughs/2026-11-06-navigation-settings-author.md。
+
+## 2026-11-05 · 记账页面与交互优化 · 版本 2026-11-05-4
+
+- 依据C-012、D-199/D-200；沿用暖纸/梅子紫与D-177分类色板。代表页为首页；同轮已扩展录入、分类/日期、统计、分类明细、详情与相关空/禁用/失败状态。目标画布375×812/390×844，小屏375×667待真实验证。
+- 首页浅纸月摘要给完整收支/结余/笔数，解释结余含义，明确统计入口；一项主新增与两项次级识别；日分组连续流水，来源/备注次行，大额不截断；底部三等宽导航撤FAB。
+- 录入顺序与缺项提示收敛，金额/分类/有效日期统一校验；键盘与保存独立底区、备注焦点收起自绘键盘、50字计数提示、分类最近使用与月历翻月。新增按业务日期归组，往月保存给正确月份/类型查看动作；编辑回同id详情，返回保持原筛选。
+- 统计逐月含空月、所选月向前六自然月、正确k单位与空柱；百分比最大类吸收尾差、合并值使用成员已分配值；环图真实分类与排行均可下钻，合并桶不可点；收入摘要避免重复收入/遗漏支出。
+- 详情删除明确对象与不可恢复，失败保留、成功回来源；读取失败与空态区分，异常日期不混本月，保留可重置内存演示。
+- 证据：[本轮检查与映射](walkthroughs/2026-11-05-ledger-optimization.md)、[专项13/13](walkthroughs/2026-11-05-ledger-check.log)、[段外逐字节相等](walkthroughs/2026-11-05-ledger-scope.log)、[仅文件导出](walkthroughs/2026-11-05-ledger-export.log)。真实浏览器行为和当前视觉 **NOT-VERIFIED**，无当前截图，不沿用旧版PASS。没有改生产、core或tools守卫，没有运行Chrome或替代服务。
+
+## 2026-11-04 · CHG-P-010 round-7 修复轮：ledger 段导出修复 + 默认落点 home + 旧「工具箱入口」演示页删除（R7-P-01 / R7-P-02）· 原型师 · 版本 2026-11-04-2
+
+- **依据**：round-7 主理人浏览器实操走查（[`../../project/history/2026-11-04-round7-click-through.md`](../../project/history/2026-11-04-round7-click-through.md)）R7-P-01〔P0〕/ R7-P-02〔P1〕。改动落点 = **整合原型 `prototype/index.html`**（D-188 后单一载体；模块独立 `prototypes/prototype.html` 零改动）。
+- **R7-P-01（API 导出多包一层）**：`window["__M_LEDGER__"]` 由 `{get:function(){return {…getter 映射…}}}` 外壳改为**直挂 getter 映射**（getter 内容一字不改）——外壳使成员全被包进 `get` 返回值 → 直调即断链；ledger 段走 document 级事件委托未受灾，但同批四模块统一修复。
+- **R7-P-02（默认落点 = 已退役旧 IA 演示页）**：`S.page` 初始 `"toolbox"` → `"home"`；`renderToolbox()`（`mp-toolbox-entry`，含「设为默认后，下次打开就直接进它」「当前默认」「⏳ 倒计时开发中」「完整工具箱页以 prototype/index.html 为准」等 D-185/186/187 违规文案与死按钮）**整体删除**；连带 `render()` 首分支、走查面板 VIEWS「工具箱入口」按钮、ACTS 的 `open-tool`/`set-default` 死动作（含「保质期管家在另一个原型里（prototype/index.html）」自引用假话）、导出 getter `renderToolbox`、shot 钩子 `toolbox` 分支（兜底改落 `home`）。
+- **浏览器实测**：总览 → 记账卡**每次**落 `mp-ledger-home`（不再落 `mp-toolbox-entry`）；`__M_LEDGER__.go / render / saveEntry` 直调全部 `function` 且可用；旧 IA 文案（挑一个开始用 / 当前默认 / 设为默认 / 完整工具箱页以 / 全部工具）可见文本 **0 残留**。
+- **闸门重锚**：行数锚 handoff §3.1 / §3.3 基线表、README §3.1（15305 → 15201，`node tools/sync_docnums.js` 两轮收敛）；ledger 相关无文案正锚（「挑一个开始用…」「当前默认」在 selfcheck/verify-optimize 均为负锚，删除后仍绿）。
+- **自测**：U+FFFD **0**；整合原型整块 `<script>` `new Function` 语法通过；`__MERGE_MODULE_ERRORS__` 空。
 
 ## 2026-11-03 · F-05-AC-15 合并桶可辨性证据（stats-merge 分支）· 原型师 · 版本 2026-11-03-6
 

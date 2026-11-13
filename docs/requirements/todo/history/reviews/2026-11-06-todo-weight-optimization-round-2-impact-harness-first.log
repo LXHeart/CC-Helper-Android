@@ -1,0 +1,10 @@
+Round 2 targeted impact / SHA256 efa2cf6c4dee59768cbdecfd6e90a1a0389ee05f78e330483e93dc0259b65bbf
+PASS R-TW-01 three-unit targets 1g/60000g/500000g survive date-only change and failed retry
+PASS R-TW-01 cancelled target -> unit change -> reentry uses stored value; real edit is committed
+PASS R-TW-02 legal lb boundary edits preserve grams through unit cancel, date change and failure
+PASS R-TW-03 height endpoints accepted; decimals/outside rejected without dropping draft; blank clears
+FAIL R-TW-04 home 0/1/2 current-window records differs from valid trend singleton
+  missing DOM [onclick="__M_WEIGHT__.go('home')"]
+PASS R-TW-05 bulk done clear states total+irreversibility; cancel/fail/success preserves draft and unfinished
+PASS ERROR collection no unhandled errors in targeted impacts
+RESULT 6 passed; 1 failed. Targeted isolated JS/DOM; no real UI or visuals.

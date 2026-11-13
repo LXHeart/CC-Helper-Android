@@ -4248,3 +4248,50 @@ r22 最初把「真识别」直接塞进原型（`MediaRecorder` + WAV 转码 + 
   而 `defaultTool` 丢失的后果只是「冷启动改回工具箱页、用户重选一次」。代价已在 §7.5 显式写明。
 - 📄 **决策记录**：[decisions/ADR-001-工具箱导航层级.md](decisions/ADR-001-工具箱导航层级.md)
 - 📖 **词汇表**：[GLOSSARY.md](GLOSSARY.md)（工具 / 工具箱 / 默认工具 / 占位工具）
+
+## 2026-11-04 · round-7 文档侧走查修复轮：README / 根 handoff / GLOSSARY（R7-D-02/R7-D-10/R7-D-12/R7-D-13/R7-D-16/R7-D-18/R7-D-23/R7-D-24/R7-D-25；走查清单 `../project/history/2026-11-04-round7-doc-sweep.md`）
+
+- **来源**：round-7 文档侧全量走查 25 条发现（R7-D-01~25，分析师席产出，清单在 project 模块 history 目录）；本席（文档修复师）按任务书逐条修复，根级文件涉 9 条。各模块分记条目：project（R7-D-01/03/05/19/20①）、expiry（R7-D-04/07①/09/11）、todo（R7-D-06/07②/14/20②/21）、kit（R7-D-08/22）、ledger（R7-D-17）、weight（R7-D-20③~⑦）。
+- **README 三处**：①:7-8 架构描述（R7-D-02）由「工具箱项目——先进当前默认工具、可回工具箱切换；现有工具…倒计时（占位，开发中）」改为「打开先进**今日总览**（冷启动第一页），五模块入口真导航；工具箱页/设默认/倒计时占位三项生产端 IA 改造待②」，并对齐 :413 新 IA 表述与 project/prd §4.4 指针；②:109 verify-optimize 项数（R7-D-12）「19 项（今日总览/工具箱分组/7 日条）」→「**20 项（今日总览/模块入口区〔D-186〕/7 日条；2026-11-04-2 实测）**」——本席实跑 `node tools/verify-optimize.js` 输出「✅ 专项验证全部通过（20 项）」；③:144 自检能力长段（R7-D-13）「工具箱引导文案（F8.1 两种默认状态下恒显）」→「（DoD 94 反转断言：D-186/D-187 后引导文案不得再出现）」。
+- **根 handoff 四处**：①:7-9 头部注记（R7-D-10）追加 IA 重构追注（D-185/D-186/D-187 后冷启动第一页 = 今日总览，现行架构指针）；②:216-217（R7-D-23）「原型的 save(DB) 仍是 23 处」→「现为 21 处（D-186/D-187 后 −2，见上表；r25 时点原为 23）」，消除与 :204/:208 的文件内部矛盾；③:175 第四闸描述与 :438 C16 描述（R7-D-24）两处生产端现状断言各加「随 ② IA 改造失效重锚〔D-186/D-187〕」短注；④:437（R7-D-25）「35 页」→「**36 页（app.json 实测 2026-11-04：expiry 6 + tools 1 + kit 10 + weight 7 + ledger 6 + todo 5 + overview 1；r63/r64 时点 35〔overview 未加〕；② 删 pages/tools 后回 35）**」——本席实测 `app.json` pages 数组恰 36 条；:80 与 README:41 的「36」本就正确。
+- **GLOSSARY 两处**：①:602「待办」词条（R7-D-16）「区分保质期管家（物品）、记账（金额）、倒计时（日子）三个工具」举例改述（倒计时已随 D-185 移除，不再三工具之一）；②:42-43「占位工具」词条 r62 口径行（R7-D-18）补「（D-185 后无对象）」短注，与 :41 现有 D-185 注记顺读一致。
+- **影响 F-AC / DoD**：无（现状陈述、时点口径与数字声称修复；verify-optimize 20 项与 round-6 评审文件实录一致；README:109 项数不在 DoD 103 断言四对象〔README 规模数字表/术语表/§3.1 清单树/§3.2 四闸表〕范围内，复跑闸门确认无红）。
+- **验证**：`node tools/verify-optimize.js` 实跑 20 项全过；`app.json` pages 实测 36；selfcheck/minicheck/dod_coverage 复跑结果见收口记录；改动文件回读无 U+FFFD。
+
+## 2026-11-05 · C-008 修复轮·顶层批：根 handoff / GLOSSARY / WORKING-CONTEXT / README（project-1/project-2/project-3半/project-6 + expiry-5）
+
+- **来源**：C-008 修复轮 CreateWorkflow 顶层批任务书（round-7 收口后文档侧遗留五项；与本轮原型批〔prototype/CHANGELOG.md 重建为 2026-11-05-1 起新变更记录〕口径已配对）。
+- **根 handoff 三处**：①:41-42 范围边界 blockquote（project-1）由「当前已上线的工具有三个」（r62 时点口径）改述为 D-186 五模块口径——小程序端已落地模块**五个**（保质期管家 / 记账 / 待办 / 瘦了么 / 百宝箱），进 core.TOOLS 注册表的为 expiry/ledger/todo 三个（kit/weight 合并渲染，指 project/prd.md §4.4.1/§5.9 F9.2）；定位行改『每个工具一个独立小闭环』五模块数据彼此不联动——对齐 D-186、同文件 :438 的 36 页清单与 README 五模块口径。②:74 prototype/CHANGELOG.md 树行（project-2）补注「旧记录已迁 docs/requirements/expiry/history/prototype-changes.md（42abf8c R073）；本文件自 2026-11-05-1 起新记」。③:283 §4.2 #7（expiry-5）「§5.7 字数上限与守卫一致为 95 字（原型实测 93 字）」→「**140 字**（r27 起随识别出网披露变长；原型实测 121 字 / 小程序端 126 字）」，对齐 expiry prd §14.3 r27 裁决（prd.md:1671-1673）与 F-05-设置.md:32（硬承诺优先），「并由 DoD 51⑧ 三方钉死」句保留。
+- **README 一处**：:38 prototype/CHANGELOG.md 树行同款补注（project-2；README:25「requirements-changes.md（原 CHANGELOG）」为 R099 docs/CHANGELOG.md 事，未动）。
+- **WORKING-CONTEXT 一处**：:28 project 行行尾（project-3·顶层半）补「（现数见 project/handoff.md『原型与平台依据』登记：178/1639/49/1610/183）」——本席 `wc -l` 实测 project/prd.md 178 / ux-spec.md 1639 / design-direction.md 49 / design-tokens.md 1610 / platform-risks.md 183，与该登记一致；行内「批 C 拆分新建 / 批 C 合并生成 / 批 C 新建」时点语保留（时点记录语义），project/handoff.md:12-13 改现值归 project 批执行。
+- **GLOSSARY 两词条**（project-6）：新增「## 今日总览（Overview · P36）」（置于「工具箱」词条前）与「## 模块入口（Module Entries · D-186）」（置于其后），定义直引 project/prd.md §4.4.2 / §5.9 F9.1–F9.2——冷启动第一页（D-186 固定落点、无分流、栈底）/「模块入口」区五卡与五模块一一对应（expiry/ledger/todo 走 core.TOOLS、kit/weight 合并渲染不进注册表、本区恒显无空态）；「**导出集合共 61 个成员**」等含数字句未动。801 → **817 行**（`wc -l` 实测）。
+- **回填与闸门**：handoff.md:60 GLOSSARY 行数 801 → 817 同批回填，并在该行词条列举括注尾补「今日总览 · 模块入口（D-186）」；实跑 `node tools/docnums.js` 退出码 0（行数锚对账：docnums.js:542-543 正则抓 handoff:60 行数 vs `wc` 实测）、`node tools/selfcheck.js` 全绿 ×2（project-1 改后一次、全部改完一次，DoD 91 对账通过）。
+- **影响 F-AC / DoD**：无（现状陈述与时点口径修复；新增词条为业务定义，不触 DoD 断言对象；selfcheck DoD 91 全绿佐证）。
+- **验证**：selfcheck 全绿 ×2；docnums 退出码 0；五个改动文件 `grep -c` U+FFFD 均 0。
+
+## 2026-11-05 · C-009 round-8 需求与原型核对修复轮·收口登记：WORKING-CONTEXT / 根 handoff / requirements-changes / README（八批台账 + 闸门循环两红处置）
+
+- **来源**：C-009 需求与原型核对修复轮（round-8，2026-11-05，CreateWorkflow 工作流执行）：七席并行核对 + 换人复核 + 批次修复 + 六闸循环 + 独立评审。全轮确认发现 **68 条** / 修复 **73 条** / wontFix **0** / 未修成 **0**；各批修复明细由各席登记在各自模块 `history/requirements-changes.md` 与 `prototype/CHANGELOG.md`（2026-11-05-1，31 项），本条只记根级收口与闸门循环。
+- **批次台账**（fixed 数 / 文件）：记账·模块文档批 4（platform-risks + F-01/F-03/F-04 + 模块 requirements-changes）；待办·模块文档批 9（F-08/F-02/F-01/F-04/F-06 + platform-risks + handoff + design-direction + 模块 requirements-changes）；保质期·模块文档批 9（prd + F-01/F-03 + handoff + 模块 requirements-changes）；瘦了么·模块文档批 1（design-direction + 模块 requirements-changes）；项目·模块文档批 7（handoff + prd + design-direction + ux-spec + F-01 + 模块 requirements-changes）；百宝箱·模块文档批 6（prd + handoff + platform-risks + design-direction + F-01/F-11 + 模块 requirements-changes）；顶层批 6（根 handoff + README + WORKING-CONTEXT + GLOSSARY + 根 requirements-changes）；原型批 31（`prototype/index.html` 15201→**15443** 行、`prototype/core.js`、新建 `prototype/CHANGELOG.md`）。
+- **闸门循环·红一（行数锚漂移）**：原型批把 `index.html` 改到 15443 行后，交接文档行数锚未跟上 → selfcheck DoD 91①/DoD 103 与 minicheck r31 红。处置 = 文档对齐实测：根 handoff:72（目录树 15201→15443、版本 2026-11-04-2→2026-11-05-1）与 :205（§3.1 行数表）、README:36、project/handoff.md:9、WORKING-CONTEXT:109（「当前交接」口径）共 **4 文件 5 处**同步 `wc -l` 实测值 15443；WORKING-CONTEXT :4/:84/:115/:146 的 15201 为 round-7 轮次（15305→15201）历史事实叙述，不改写。
+- **闸门循环·红二（L1 逐字节副本破坏）**：原型批改了 `prototype/core.js` :297/:298/:303 三行注释（导出键数「10 键」→「11 键 + ledgerEntries」）而禁改的 `miniprogram/utils/core.js` 未动 → verify-optimize G4、minicheck 两项、miniprogram/tests CR-003 红。处置 = `git checkout` 回滚 `prototype/core.js`（其工作区 diff 仅该 3 行注释），`diff -q` 实测与 `miniprogram/utils/core.js` 逐字节一致。既有观察如实留痕：L1 基准侧导出**代码**实际产出 11 键（`ledgerEntries: DB.ledgerEntries || []`，core.js:322）而**注释**仍写「恰好 10 键」——注释陈旧属 miniprogram/ 侧历史遗留，本轮禁改未触，根治需后续授权两份同改。
+- **根级收口动作**：WORKING-CONTEXT:4「当前主题」单行更新为 C-009 round-8（数字全部实测）；根 handoff 头部注记区末尾追加一行 round-8 收口说明；本条追加（编号续接既有 `## 日期 · 轮次` 体系，旧条目零改动）；README:36/:38 的规模与版本数字已随红一处置同步（2026-11-05-1 · 15443 行 / CHANGELOG 新记口径），本轮无其他数字变化。
+- **影响 F-AC / DoD**：无 PRD 规则改动（纯现状陈述与时点口径同步）；行数锚是 DoD 91①/DoD 103 的对账对象，更新即对齐；六闸复跑全绿佐证未弱化任何守卫。
+- **验证**（本席实跑，2026-11-05）：`node tools/selfcheck.js` exit 0「✅ 全部自检通过」；`node tools/dod_coverage_check.js` exit 0「✅ 无阻塞问题」；`node tools/minicheck.js` exit 0「✅ 小程序守卫全部通过」；`node tools/mutation-precheck.js` exit 0「✓ 全部 661 条变异的锚点均可用（无死变异）」；`node tools/verify-optimize.js` exit 0「✅ 专项验证全部通过（20 项）」（G4 绿）；`node tools/docnums.js` exit 0；`git ls-files | xargs grep U+FFFD` 全仓 **0 命中**；`wc -l` 实测 index.html **15443** / 两份 core.js 各 **1143**；未 commit（沿「先不提交」口径）。
+
+
+## 2026-11-05 · C-010 首页重新设计 · 根级收口
+
+- 来源：用户三项首页反馈与重设计授权，原话见[C-010](conversations/2026-11-05-home-redesign.md)，决定D-191～D-193。模块按钮右侧抽屉为用户明确要求；撤评分、真实概况与紧凑快捷的具体布局为授权内团队设计，尚待用户看稿。
+- 当前版本2026-11-05-2：需求与验收见project PRD/F-01 A10–A23，方向与令牌见project/prototypes，当前状态及下游边界见[project/handoff.md](../project/handoff.md)。原型15162行、自包含HTML963183字节；生产实现另由②承接。
+- 本轮关联根级更新：README原型版本/规模及专项21项口径；GLOSSARY由分析师同步总览、模块抽屉、快捷新增定义；根handoff规模锚随实测同步并补当前入口；WORKING-CONTEXT页首保留当前恢复点，原历史检查点未删除。
+- 复核：初审后自动修订1次，两处返回/筛选阻塞与空态建议在独立round-2源码/隔离DOM层关闭；需求PASS，行为/视觉NOT-VERIFIED，平台N/A，总评NOT-VERIFIED。浏览器file:访问受限，未渲染或绕过。
+- 工程收口：专项21/21、自检272/272、小程序守卫184/184、DoD无阻塞、文档数字收敛、变异预检661锚均可用；定向4/4捕获且无解析损坏/锚点质量问题，非全量变异。主理人证据见[收口记录](../project/history/walkthroughs/2026-11-05-home-delivery-checks.md)。未提交、推送或部署，保留既有工作区改动。
+
+
+## 2026-11-05 · C-011 程序级四概览与左侧模块导航收口
+
+- 用户三项明确反馈和设计授权见[C-011](conversations/2026-11-05-app-overview.md)，D-194～D-198。原右抽屉改左侧；快捷与物品概况独立；首页含物品/今日记账/待办/瘦了么，百宝箱仅导航。团队具体布局与指标未冒称用户逐项选择。
+- 当前需求PRD/F-01/术语和方向/令牌均-3，功能新增A24～A33、旧AC停用保号。总览不再承载expiry专属底部条和物品明细/7日重复块；模块内既有7日条与功能保留。数据按各模块当前状态和本地日只读聚合，演示来源与失败明确。
+- 初审R-APP-01非法源范围/类型漏检经修订1及独立round-2关闭；最终需求PASS，行为/视觉NOT-VERIFIED，平台N/A，总NOT-VERIFIED。原型15227行，自包含971047字节；完整当前入口见[project交接](../project/handoff.md)。
+- 工程：修订1专项28/28、自检272/272、数字收敛；初审输入守卫184/184/DoD无阻塞；15临时负例有效捕获、恢复28/28。正式661锚预检可用，未全量变异。证据见[主理人收口](../project/history/walkthroughs/2026-11-05-app-overview-delivery-checks.md)。未生产实现/提交/推送/部署，已有工作区改动保留。

@@ -1,0 +1,11 @@
+source SHA-256 a0e91357c28b4c8f72d3874bba09ca4e7b5385bf808cc451b2d9f6064df0be22
+settings-category-label: CAUGHT / exit 1
+FAIL D211 neutral empty and initial hints retain error distinction; classification entry remains discoverable
+AssertionError [ERR_ASSERTION]: The input did not match the regular expression /物品分类/. Input:
+alerts-empty-neutral: CAUGHT / exit 1
+FAIL D211 neutral empty and initial hints retain error distinction; classification entry remains discoverable
+AssertionError [ERR_ASSERTION]: The input did not match the regular expression /当前没有待提醒物品/. Input:
+initial-name-help: CAUGHT / exit 1
+FAIL D211 neutral empty and initial hints retain error distinction; classification entry remains discoverable
+AssertionError [ERR_ASSERTION]: The input did not match the regular expression /填写物品名称，方便下次查找/. Input:
+product original unchanged true

@@ -1,0 +1,84 @@
+Reviewer / Node jsdom only / source SHA256 857dab7ca86b3f038c0e4ecc4fb8854b1413585257e576d72887e3aba6e8018d
+PASS I01 cross-child visits retain todo origin and independent new draft
+OBS I02 persisted=170 draft=175
+PASS I02 height draft survives common-settings excursion
+PASS I02b cancelled target never becomes saved target
+PASS I03 note return cancels then empty confirmation remains through settings
+PASS I04 ledger noncurrent income category survives shared settings
+OBS I05 form.cat= lastCategory=null saveDisabled=true
+PASS I05 source form repairs deleted selected category on return
+OBS I06 return=home cat=all status=all handled=false
+PASS I06 overview new save uses default list after earlier filtered visit
+PASS I07 alert source edit moves result, delete failure retains detail
+PASS I08 rename failure retains input; occupied category cannot delete
+OBS I09 toast=已保存
+PASS I09 disabled reminders do not claim new item joined queue
+OBS I10 downloads=0 complete=待办数据读取失败或尚未就绪，未导出。请返回对应工具重试后再导出。
+PASS I10 known unreadable module blocks complete export
+OBS I10b globalConfigured=true weightReady=true
+PASS I10b shared key configured via todo refreshes other module capability
+PASS I11 global clear cancel/failure/success preserves then invalidates all
+PASS I12 static local button contract only; visual not verified
+{
+  "kind": "ISOLATED_ONLY",
+  "passed": 14,
+  "failed": 0,
+  "results": [
+    {
+      "id": "I01 cross-child visits retain todo origin and independent new draft",
+      "status": "PASS"
+    },
+    {
+      "id": "I02 height draft survives common-settings excursion",
+      "status": "PASS"
+    },
+    {
+      "id": "I02b cancelled target never becomes saved target",
+      "status": "PASS"
+    },
+    {
+      "id": "I03 note return cancels then empty confirmation remains through settings",
+      "status": "PASS"
+    },
+    {
+      "id": "I04 ledger noncurrent income category survives shared settings",
+      "status": "PASS"
+    },
+    {
+      "id": "I05 source form repairs deleted selected category on return",
+      "status": "PASS"
+    },
+    {
+      "id": "I06 overview new save uses default list after earlier filtered visit",
+      "status": "PASS"
+    },
+    {
+      "id": "I07 alert source edit moves result, delete failure retains detail",
+      "status": "PASS"
+    },
+    {
+      "id": "I08 rename failure retains input; occupied category cannot delete",
+      "status": "PASS"
+    },
+    {
+      "id": "I09 disabled reminders do not claim new item joined queue",
+      "status": "PASS"
+    },
+    {
+      "id": "I10 known unreadable module blocks complete export",
+      "status": "PASS"
+    },
+    {
+      "id": "I10b shared key configured via todo refreshes other module capability",
+      "status": "PASS"
+    },
+    {
+      "id": "I11 global clear cancel/failure/success preserves then invalidates all",
+      "status": "PASS"
+    },
+    {
+      "id": "I12 static local button contract only; visual not verified",
+      "status": "PASS"
+    }
+  ]
+}

@@ -1,0 +1,181 @@
+[D-188] 模块 todo 初始化异常： TypeError: document.querySelectorAll is not a function
+    at prototype.js:8844:10
+    at prototype.js:8908:3
+    at Script.runInContext (node:vm:149:12)
+    at Object.runInContext (node:vm:301:6)
+    at Object.<anonymous> (/Users/LXH/claude/CC Helper/tools/selfcheck.js:221:6)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Object..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Function._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+[D-188] 模块 kit 初始化异常： TypeError: bar.remove is not a function
+    at mountSticky (prototype.js:12411:16)
+    at render (prototype.js:12460:3)
+    at prototype.js:12487:1
+    at prototype.js:12492:3
+    at prototype.js:12497:3
+    at Script.runInContext (node:vm:149:12)
+    at Object.runInContext (node:vm:301:6)
+    at Object.<anonymous> (/Users/LXH/claude/CC Helper/tools/selfcheck.js:221:6)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Object..js (node:internal/modules/cjs/loader:1913:10)
+保存失败: QuotaExceededError
+读取本地数据失败: Expected property name or '}' in JSON at position 1 (line 1 column 2)
+保存失败: QuotaExceededError
+读取本地数据失败: Expected property name or '}' in JSON at position 1 (line 1 column 2)
+保存失败: QuotaExceededError
+读取本地数据失败: Expected property name or '}' in JSON at position 1 (line 1 column 2)
+读取本地数据失败: Expected property name or '}' in JSON at position 1 (line 1 column 2)
+读取本地数据失败: Expected property name or '}' in JSON at position 2 (line 1 column 3)
+保存失败: QuotaExceededError
+保存失败: QuotaExceededError
+保存失败: QuotaExceededError
+保存失败: QuotaExceededError
+保存失败: QuotaExceededError
+保存失败: QuotaExceededError
+读取本地数据失败: Expected property name or '}' in JSON at position 2 (line 1 column 3)
+读取本地数据失败: Expected property name or '}' in JSON at position 2 (line 1 column 3)
+读取本地数据失败: Expected property name or '}' in JSON at position 2 (line 1 column 3)
+读取本地数据失败: Expected property name or '}' in JSON at position 2 (line 1 column 3)
+读取本地数据失败: Expected property name or '}' in JSON at position 1 (line 1 column 2)
+[D-188] 模块 todo 初始化异常： TypeError: document.querySelectorAll is not a function
+    at prototype.js:8844:10
+    at prototype.js:8908:3
+    at Script.runInContext (node:vm:149:12)
+    at Object.runInContext (node:vm:301:6)
+    at Object.<anonymous> (/Users/LXH/claude/CC Helper/tools/selfcheck.js:221:6)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Object..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Function._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+[D-188] 模块 kit 初始化异常： TypeError: bar.remove is not a function
+    at mountSticky (prototype.js:12411:16)
+    at render (prototype.js:12460:3)
+    at prototype.js:12487:1
+    at prototype.js:12492:3
+    at prototype.js:12497:3
+    at Script.runInContext (node:vm:149:12)
+    at Object.runInContext (node:vm:301:6)
+    at Object.<anonymous> (/Users/LXH/claude/CC Helper/tools/selfcheck.js:221:6)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Object..js (node:internal/modules/cjs/loader:1913:10)
+保存失败: QuotaExceededError
+读取本地数据失败: Expected property name or '}' in JSON at position 1 (line 1 column 2)
+保存失败: QuotaExceededError
+读取本地数据失败: Expected property name or '}' in JSON at position 1 (line 1 column 2)
+保存失败: QuotaExceededError
+读取本地数据失败: Expected property name or '}' in JSON at position 1 (line 1 column 2)
+读取本地数据失败: Expected property name or '}' in JSON at position 1 (line 1 column 2)
+读取本地数据失败: Expected property name or '}' in JSON at position 2 (line 1 column 3)
+保存失败: QuotaExceededError
+保存失败: QuotaExceededError
+保存失败: QuotaExceededError
+保存失败: QuotaExceededError
+保存失败: QuotaExceededError
+保存失败: QuotaExceededError
+读取本地数据失败: Expected property name or '}' in JSON at position 2 (line 1 column 3)
+读取本地数据失败: Expected property name or '}' in JSON at position 2 (line 1 column 3)
+读取本地数据失败: Expected property name or '}' in JSON at position 2 (line 1 column 3)
+读取本地数据失败: Expected property name or '}' in JSON at position 2 (line 1 column 3)
+读取本地数据失败: Expected property name or '}' in JSON at position 1 (line 1 column 2)
+[D-188] 模块 todo 初始化异常： TypeError: document.querySelectorAll is not a function
+    at prototype.js:8844:10
+    at prototype.js:8908:3
+    at Script.runInContext (node:vm:149:12)
+    at Object.runInContext (node:vm:301:6)
+    at Object.<anonymous> (/Users/LXH/claude/CC Helper/tools/selfcheck.js:221:6)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Object..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Function._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+[D-188] 模块 kit 初始化异常： TypeError: bar.remove is not a function
+    at mountSticky (prototype.js:12411:16)
+    at render (prototype.js:12460:3)
+    at prototype.js:12487:1
+    at prototype.js:12492:3
+    at prototype.js:12497:3
+    at Script.runInContext (node:vm:149:12)
+    at Object.runInContext (node:vm:301:6)
+    at Object.<anonymous> (/Users/LXH/claude/CC Helper/tools/selfcheck.js:221:6)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Object..js (node:internal/modules/cjs/loader:1913:10)
+保存失败: QuotaExceededError
+读取本地数据失败: Expected property name or '}' in JSON at position 1 (line 1 column 2)
+保存失败: QuotaExceededError
+读取本地数据失败: Expected property name or '}' in JSON at position 1 (line 1 column 2)
+保存失败: QuotaExceededError
+读取本地数据失败: Expected property name or '}' in JSON at position 1 (line 1 column 2)
+读取本地数据失败: Expected property name or '}' in JSON at position 1 (line 1 column 2)
+读取本地数据失败: Expected property name or '}' in JSON at position 2 (line 1 column 3)
+保存失败: QuotaExceededError
+保存失败: QuotaExceededError
+保存失败: QuotaExceededError
+保存失败: QuotaExceededError
+保存失败: QuotaExceededError
+保存失败: QuotaExceededError
+读取本地数据失败: Expected property name or '}' in JSON at position 2 (line 1 column 3)
+读取本地数据失败: Expected property name or '}' in JSON at position 2 (line 1 column 3)
+读取本地数据失败: Expected property name or '}' in JSON at position 2 (line 1 column 3)
+读取本地数据失败: Expected property name or '}' in JSON at position 2 (line 1 column 3)
+读取本地数据失败: Expected property name or '}' in JSON at position 1 (line 1 column 2)
+[D-188] 模块 todo 初始化异常： TypeError: document.querySelectorAll is not a function
+    at prototype.js:8844:10
+    at prototype.js:8908:3
+    at Script.runInContext (node:vm:149:12)
+    at Object.runInContext (node:vm:301:6)
+    at Object.<anonymous> (/Users/LXH/claude/CC Helper/tools/selfcheck.js:221:6)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Object..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Function._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+[D-188] 模块 kit 初始化异常： TypeError: bar.remove is not a function
+    at mountSticky (prototype.js:12411:16)
+    at render (prototype.js:12460:3)
+    at prototype.js:12487:1
+    at prototype.js:12492:3
+    at prototype.js:12497:3
+    at Script.runInContext (node:vm:149:12)
+    at Object.runInContext (node:vm:301:6)
+    at Object.<anonymous> (/Users/LXH/claude/CC Helper/tools/selfcheck.js:221:6)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Object..js (node:internal/modules/cjs/loader:1913:10)
+保存失败: QuotaExceededError
+读取本地数据失败: Expected property name or '}' in JSON at position 1 (line 1 column 2)
+保存失败: QuotaExceededError
+读取本地数据失败: Expected property name or '}' in JSON at position 1 (line 1 column 2)
+保存失败: QuotaExceededError
+读取本地数据失败: Expected property name or '}' in JSON at position 1 (line 1 column 2)
+读取本地数据失败: Expected property name or '}' in JSON at position 1 (line 1 column 2)
+读取本地数据失败: Expected property name or '}' in JSON at position 2 (line 1 column 3)
+保存失败: QuotaExceededError
+保存失败: QuotaExceededError
+保存失败: QuotaExceededError
+保存失败: QuotaExceededError
+保存失败: QuotaExceededError
+保存失败: QuotaExceededError
+读取本地数据失败: Expected property name or '}' in JSON at position 2 (line 1 column 3)
+读取本地数据失败: Expected property name or '}' in JSON at position 2 (line 1 column 3)
+读取本地数据失败: Expected property name or '}' in JSON at position 2 (line 1 column 3)
+读取本地数据失败: Expected property name or '}' in JSON at position 2 (line 1 column 3)
+读取本地数据失败: Expected property name or '}' in JSON at position 1 (line 1 column 2)
+=== 变异锚点离线预检 ===
+清单总数        : 661
+锚点可用        : 659
+锚点失配        : 2
+锚点不唯一      : 0
+目标文件不存在  : 0
+→ 死变异合计    : 2
+
+--- 死变异明细（这些变异打不上 = 零区分力，必须修）---
+  ✗ M68  锚点失配（源码已漂移）  prototype/index.html
+     DoD 23：confirm-clear 把默认分类也一起清掉（清空后应保留 3 个默认分类）
+     锚点: const ok = commit(() => { DB.items = []; DB.categories = DB.categories.filter(c=>c.def); return save(DB); },
+  ✗ M69  锚点失配（源码已漂移）  docs/requirements/expiry/requirements/F-05-设置.md
+     DoD 61：§5.5 规格表「导出数据」行删掉「暂不支持导回本应用」（规格表落后原型）
+     锚点: 含物品 + 分类 + 设置；**目前只能导出，暂不支持导回本应用（v1.1 计划支持）** |
+
+✗ 存在死变异 → 跑全量前必须修（否则这些条目恒为「锚点失配 / 不唯一」）

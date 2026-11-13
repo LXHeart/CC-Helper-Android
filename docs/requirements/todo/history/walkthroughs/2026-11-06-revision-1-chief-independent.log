@@ -1,0 +1,24 @@
+Independent source SHA256 efa2cf6c4dee59768cbdecfd6e90a1a0389ee05f78e330483e93dc0259b65bbf
+PASS I01 todo A draft survives B edit+voice cancel and subsequent overview entry
+PASS I02 todo latest completion isolation, long cancel then batch deletion
+PASS I03 todo future settings/export cancel preserves context, module clear resets only todo
+PASS I04 weight 148lb note-only edit survives cancel unit and voice
+PASS I05 trend 90 settings height draft survives target cancel and App config roundtrip
+PASS I06 window last record moved outside, history add retains trend window
+  observed 1g editor value=0.001
+PASS I07a target 1g remains exact and editable after reopening
+  observed 60000g editor lb=132.277
+  observed after unchanged save=60000g
+PASS I07b target no-change save in lb does not alter stored grams
+PASS I07c target bounds and calendar validation preserve existing settings
+PASS I08 explicit unit selection with empty value is not overwritten by voice
+  observed stored height=170
+PASS S01 height must be integer cm
+  observed edit input= view=detail note=补备注
+PASS S02 legal 22.05lb record -> 10000g remains editable without changing weight
+  observed home spark count=0
+PASS S03 one-record home uses insufficient-data state, no thumbnail
+  observed clear confirmation= 清除已完成？ 将清除全部 1 条已完成待办，此操作不可恢复；未完成条目不受影响。 取消 确定 
+PASS S04 clear all completed confirmation explicitly discloses irreversible scope
+PASS ERROR collection exercised paths no unhandled runtime errors
+RESULT 15 passed; 0 failed. JS/DOM only, not real UI/visual evidence.

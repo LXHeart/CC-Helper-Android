@@ -1,0 +1,70 @@
+Source SHA-256 93c672c516f503c00e9ec7cbcfb59951484802e0aac2613557a13672fe9e0998
+New-session result [{"channel":"voice","openAmount":"29","recognized":5000,"saved":2900},{"channel":"image","openAmount":"29","recognized":3850,"saved":2900}]
+FAIL R-01 首页新语音/图片会话不继承取消金额；录入内识别继续保护本次值: AssertionError [ERR_ASSERTION]: 取消草稿不能成为新识别会话手填值
+    at /Users/LXH/claude/CC Helper/docs/requirements/ledger/history/walkthroughs/2026-11-05-ledger-revision-1-check.js:41:10
+    at check (/Users/LXH/claude/CC Helper/docs/requirements/ledger/history/walkthroughs/2026-11-05-ledger-revision-1-check.js:19:29)
+    at Object.<anonymous> (/Users/LXH/claude/CC Helper/docs/requirements/ledger/history/walkthroughs/2026-11-05-ledger-revision-1-check.js:30:1)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Object..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Function._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+    at node:internal/main/run_main_module:36:49
+FAIL R-02 历史空月收入新增取消恢复原页/月/类型；总览和编辑取消不回归: AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+'home' !== 'stats'
+
+    at /Users/LXH/claude/CC Helper/docs/requirements/ledger/history/walkthroughs/2026-11-05-ledger-revision-1-check.js:47:72
+    at check (/Users/LXH/claude/CC Helper/docs/requirements/ledger/history/walkthroughs/2026-11-05-ledger-revision-1-check.js:19:29)
+    at Object.<anonymous> (/Users/LXH/claude/CC Helper/docs/requirements/ledger/history/walkthroughs/2026-11-05-ledger-revision-1-check.js:44:1)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Object..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Function._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+    at node:internal/main/run_main_module:36:49
+FAIL R-03 最早月唯一账移出后，保留空月可逐月向前恢复且不能继续向过去越界: AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
++ actual - expected
+
++ '2026-07'
+- '2026-08'
+         ^
+
+    at /Users/LXH/claude/CC Helper/docs/requirements/ledger/history/walkthroughs/2026-11-05-ledger-revision-1-check.js:54:150
+    at check (/Users/LXH/claude/CC Helper/docs/requirements/ledger/history/walkthroughs/2026-11-05-ledger-revision-1-check.js:19:29)
+    at Object.<anonymous> (/Users/LXH/claude/CC Helper/docs/requirements/ledger/history/walkthroughs/2026-11-05-ledger-revision-1-check.js:51:1)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Object..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Function._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+    at node:internal/main/run_main_module:36:49
+FAIL R-04 仅当月/全空/仅往月的明细标题均可进入统计，不伪造历史月: AssertionError [ERR_ASSERTION]: 明细标题必须有查看往月
+    at /Users/LXH/claude/CC Helper/docs/requirements/ledger/history/walkthroughs/2026-11-05-ledger-revision-1-check.js:59:29
+    at check (/Users/LXH/claude/CC Helper/docs/requirements/ledger/history/walkthroughs/2026-11-05-ledger-revision-1-check.js:19:29)
+    at Object.<anonymous> (/Users/LXH/claude/CC Helper/docs/requirements/ledger/history/walkthroughs/2026-11-05-ledger-revision-1-check.js:57:1)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Object..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Function._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+    at node:internal/main/run_main_module:36:49
+
+Result: 0 passed / 4 failed. Revision 1 targeted regression; isolated JS/DOM only.
+R-01 首页新语音/图片会话不继承取消金额；录入内识别继续保护本次值: 取消草稿不能成为新识别会话手填值
+R-02 历史空月收入新增取消恢复原页/月/类型；总览和编辑取消不回归: Expected values to be strictly equal:
+
+'home' !== 'stats'
+
+R-03 最早月唯一账移出后，保留空月可逐月向前恢复且不能继续向过去越界: Expected values to be strictly equal:
++ actual - expected
+
++ '2026-07'
+- '2026-08'
+         ^
+
+R-04 仅当月/全空/仅往月的明细标题均可进入统计，不伪造历史月: 明细标题必须有查看往月

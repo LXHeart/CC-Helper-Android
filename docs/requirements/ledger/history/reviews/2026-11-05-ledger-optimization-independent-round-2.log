@@ -1,0 +1,93 @@
+Source SHA256 57fd0a38be917062c87a5b1caf40b29b9611377c54ebb3c36f7c5b24f4b58799
+Fixed local date 2026-11-05; TZ Asia/Shanghai
+Scope isolated jsdom/source only.
+  [{"channel":"voice","candidate":5000,"saved":5000},{"channel":"image","candidate":3850,"saved":3850}]
+PASS R01-a 取消旧29元后首页语音与识图各用新候选
+PASS R01-b 录入内识别仍保护本次金额/类型/日期/分类/备注
+PASS R01-c 取消识别不写账且当前手填保留，首页新识别再取消不污染
+PASS R02-a 8月收入空态新增取消恢复原月/类型/滚动数值
+PASS R02-b 统计发起新增经设置往返后取消来源仍正确
+PASS R02-c 统计新增保存仍回首页，往月查看到对应类型
+PASS R02-d 总览快捷取消、编辑取消的原路径保持
+PASS R03-a D201编辑7月移空：禁用越界箭头，显式到新最早月保留收入
+PASS R03-b D201删除7月最后记录同样可显式恢复，趋势跟随目标月
+PASS R03-c D201相邻最早月仍可自然前往，不暗跳月份
+PASS R03-d 删全库最后一笔回全空且无不存在的恢复出口
+PASS R04-a 仅本月30笔的前置往月入口进入当前统计
+PASS R04-b 全空/月空入口存在且不造历史/零值图
+
+Initialization/event errors []
+RESULT 13 passed / 0 failed
+{
+  "version": "2026-11-05-4 revision 1",
+  "sha256": "57fd0a38be917062c87a5b1caf40b29b9611377c54ebb3c36f7c5b24f4b58799",
+  "scope": "targeted-isolated-jsdom-only",
+  "errors": [],
+  "results": [
+    {
+      "id": "R01-a",
+      "title": "取消旧29元后首页语音与识图各用新候选",
+      "status": "PASS"
+    },
+    {
+      "id": "R01-b",
+      "title": "录入内识别仍保护本次金额/类型/日期/分类/备注",
+      "status": "PASS"
+    },
+    {
+      "id": "R01-c",
+      "title": "取消识别不写账且当前手填保留，首页新识别再取消不污染",
+      "status": "PASS"
+    },
+    {
+      "id": "R02-a",
+      "title": "8月收入空态新增取消恢复原月/类型/滚动数值",
+      "status": "PASS"
+    },
+    {
+      "id": "R02-b",
+      "title": "统计发起新增经设置往返后取消来源仍正确",
+      "status": "PASS"
+    },
+    {
+      "id": "R02-c",
+      "title": "统计新增保存仍回首页，往月查看到对应类型",
+      "status": "PASS"
+    },
+    {
+      "id": "R02-d",
+      "title": "总览快捷取消、编辑取消的原路径保持",
+      "status": "PASS"
+    },
+    {
+      "id": "R03-a",
+      "title": "D201编辑7月移空：禁用越界箭头，显式到新最早月保留收入",
+      "status": "PASS"
+    },
+    {
+      "id": "R03-b",
+      "title": "D201删除7月最后记录同样可显式恢复，趋势跟随目标月",
+      "status": "PASS"
+    },
+    {
+      "id": "R03-c",
+      "title": "D201相邻最早月仍可自然前往，不暗跳月份",
+      "status": "PASS"
+    },
+    {
+      "id": "R03-d",
+      "title": "删全库最后一笔回全空且无不存在的恢复出口",
+      "status": "PASS"
+    },
+    {
+      "id": "R04-a",
+      "title": "仅本月30笔的前置往月入口进入当前统计",
+      "status": "PASS"
+    },
+    {
+      "id": "R04-b",
+      "title": "全空/月空入口存在且不造历史/零值图",
+      "status": "PASS"
+    }
+  ]
+}

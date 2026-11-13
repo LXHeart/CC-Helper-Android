@@ -67,7 +67,7 @@ P-ID：LP-02　关联 F-ID：F-04（异常表 F-04:109）
 处理建议：交主理人转分析师二选一——(a) 实现侧解析 fail.errMsg 区分 cancel / auth deny，
   拒绝时给「去设置」引导（对齐 F-04:109）；(b) 把 F-04:109 改为「拒绝等同取消、静默返回」
   并记录取舍理由。裁定后补真机实测。本席只评不改。
-落实状态：规格-实现差异已消除——用户 2026-11-03 é (a)（D-165），capture.js 改为按 classifyPickFail 区分取消/权限被拒/其他失败并给对应提示，i18n 补 image.permissionDenied/permissionGuide/manual/pickFailed；**仍待**：真机拒绝路径与 wx.openSetting（须用户点击触发，现放在弹窗确认回调里）实测、chooseMedia 拒绝回调 errMsg 官方口径线上复核。
+落实状态：规格-实现差异已消除——用户 2026-11-03 选 (a)（D-165），capture.js 改为按 classifyPickFail 区分取消/权限被拒/其他失败并给对应提示，i18n 补 image.permissionDenied/permissionGuide/manual/pickFailed；**仍待**：真机拒绝路径与 wx.openSetting（须用户点击触发，现放在弹窗确认回调里）实测、chooseMedia 拒绝回调 errMsg 官方口径线上复核。
 ```
 
 ### LP-03 / F-03 · F-04 / request 合法域名（api.minimaxi.com）后台配置未核实
@@ -125,7 +125,7 @@ P-ID：LP-05　关联 F-ID：F-04（AC-05 / AC-06）
 适用条件：识图记账通道、真实账单截图与纸质小票素材、MiniMax 多模态模型 MiniMax-M3.1-Flash
 证据状态：待核实（「不做数字门槛」的决定已定；实测校准未做）。注意：底账 R-16 的第三方数字
   与本项目通道结论是两回事——research.md:254 明言底账不覆盖本项目 MiniMax 通道实测结论。
-依据：docs/requirements/ledger/prd.md:315（Q-02）、:125（F-04 行受阻标注）、:377（解除条件）；
+依据：docs/requirements/ledger/prd.md:315（Q-02）、:125（F-04 行受阻标注）、:315（Q-02 行，其「下一步」列即解除条件：实现期拿 10 张真实截图 + 5 张真实小票校准）；
   docs/requirements/ledger/research.md:250（准确率未实测 → 不写进验收标准；原 调研底账.md，批 B #25 已改名，编号沿用）；
   ADR-003 验收侧（docs/requirements/ledger/history/decisions/ADR-003-记账工具的一期范围与识别通道复用.md:111-113）；
   docs/L3真机验收清单.md:332（§16 头注：字段契约仍未实测）、:348-349（L62-12/L62-13 只验流程与诚实性，

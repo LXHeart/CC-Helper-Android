@@ -536,7 +536,8 @@ check("详情页渲染含：到期日 / 保质期 / 生产日期 / 编辑 / 删�
 });
 check("设置页渲染含：阈值 / 通知 / 分类管理 / 导出 / 清空", () => {
   const html = renderPage("settings");
-  ["提醒阈值","即将到期提醒","分类管理","导出数据","清空全部数据"].forEach(t => {
+  // D-210: 应用设置按模块分组，分类管理入口当前显示为“物品分类”；原行为检查保留。
+  ["提醒阈值","即将到期提醒","物品分类","导出数据","清空全部数据"].forEach(t => {
     assert(html.includes(t), "缺少 " + t);
   });
 });
@@ -1713,7 +1714,8 @@ check("到期终局提示：恰好一次 + 归档后不计入任何统计卡【D
 check("提醒中心空态按原因分叉【DoD 18】", () => {
   g.DB.items = [];
   g.UI.page = "alerts"; g.renderAlerts();
-  assert(visibleHTML().indexOf("所有物品都在保质期内，安心") >= 0, "无临期物品时文案缺失");
+  // D-211: 队列空不能推断全部有效；仍检查关闭/静音原因分叉。
+  assert(visibleHTML().indexOf("当前没有待提醒物品") >= 0 && visibleHTML().indexOf("所有物品都在保质期内") < 0, "队列空态必须中性且不推断所有物品有效");
   g.DB.items.push({ id:"e1", name:"静音件", cat:"c_food", prod:g.toISO(g.addDays(g.today(), -5)),
                     shelfVal:10, shelfUnit:"d", openDate:"", openVal:"", openUnit:"m",
                     note:"", createdAt:Date.now(), ackAt: Date.now() });
@@ -2393,8 +2395,9 @@ check("冷启动（load）首次打开为空态：0 件、3 个默认分类、sc
   //   现在**恒定**落今日总览（无分流），且今日总览**不渲染**保质期管家的空态引导
   //   （它只显示「今日指数」空态 + 模块入口区）→ 空态文案必须在**进工具之后**才验。
   assert(g.UI.page === "overview", "首启冷启动应落在今日总览（D-186 固定落点），实际：" + g.UI.page);
-  assert(visibleHTML().indexOf("记账") >= 0, "今日总览的模块入口区应列出五模块入口（含记账）");
-  assert(visibleHTML().indexOf("还没有物品") < 0, "今日总览不应出现保质期管家的空态文案");
+  const coldHtml = visibleHTML();
+  assert(coldHtml.indexOf("全部模块") < 0 && coldHtml.indexOf("data-module=\"ledger\"") < 0, "首页不应平铺模块入口，模块行只在抽屉打开后出现");
+  assert(coldHtml.indexOf("还没有物品记录") >= 0, "今日总览空库应显示准确记录引导");
   // 进入保质期管家之后，才是**它**的空态引导
   g.UI.page = "home"; g.renderHome();
   assert(visibleHTML().indexOf("还没有物品") >= 0, "进入保质期管家后应显示空态引导");
@@ -3533,32 +3536,22 @@ check("描边色 ≥3:1 + 焦点可见 + PRD 无废弃类名【DoD 59】", () =>
 console.log("\n【外壳架构（D-186）：模块入口区 · 冷启动落点 · 返回分层 · 默认工具已移除】");
 const TOOL_LS = "shelf-life-manager-v1";
 
-check("今日总览：列出五模块入口；百宝箱为一行合并入口卡；无占位卡【DoD 66】", () => {
-  // ⚠️ **D-186 · 工具箱页退役**，它的职能（模块导航）由今日总览的「模块入口」区接管。
-  g.UI.page = "overview";
-  g.renderOverview();
-  const html = visibleHTML();
-  // ① 入口区必须**恰好五张**（保质期管家 / 记账 / 待办 / 瘦了么 / 百宝箱 —— D-186）
-  const cards = html.match(/data-module="[a-z]+"/g) || [];
-  assert(cards.length === 5, "今日总览模块入口区应恰好 5 张入口卡，实得 " + cards.length + " 张：" + cards.join(","));
-  // ② 五个模块名都必须出现（漏一个 = 用户看不到某个模块）
-  for (const name of ["保质期管家", "记账", "待办", "瘦了么", "百宝箱"]){
-    assert(html.indexOf(name) >= 0, "今日总览模块入口区缺少模块：" + name);
-  }
-  // ③ 注册表里**每一个 live 工具**都必须出现在入口区（防漂移：注册表加了工具却没进入口区 = 用户看不到）
-  for (const t of g.TOOLS.filter(t => t.status === "live")){
-    assert(html.indexOf(t.name) >= 0, "注册表里的 live 工具未出现在模块入口区：" + t.name);
-  }
-  // ④ **百宝箱 = 一行合并入口卡**（D-186）：它装的是一堆小工具的目录 → 形态上是一条横条，
-  //    与四个「单一模块」卡区分开（一个模块一张卡，一堆小工具合并成一行）
-  const kitstrip = (html.match(/kitstrip/g) || []).length;
-  assert(kitstrip === 1, "百宝箱必须渲染为**一条**一行合并入口卡（.kitstrip），实得 " + kitstrip + " 处");
-  // ⑤ **没有任何占位卡**（D-185：占位工具整体移除）→「开发中」徽标必须为零
-  assert(html.indexOf("开发中") < 0, "今日总览不得出现「开发中」占位卡（D-185 占位工具已移除）");
-  // ⑥ **没有任何「设为默认」入口**（D-187：功能全量移除）
-  assert(html.indexOf("set-default") < 0, "今日总览不得出现「设为默认」动作（D-187 已全量移除）");
-  assert(html.indexOf("设为默认") < 0, "今日总览不得出现「设为默认」文案（D-187 已全量移除）");
-  g.UI.page = "home";
+check("今日总览：模块收进默认关闭抽屉，五行可达且不平铺总览内容【DoD 66】", () => {
+  g.UI.page = "overview";g.renderOverview();
+  const home = visibleHTML();
+  assert(!/data-module="[a-z]+"/.test(home), "首页不得平铺模块入口");
+  assert(home.indexOf('data-act="open-module-drawer"')>=0, "缺左上模块按钮");
+  assert(!/今日指数|score-ring|herocard/.test(home), "首页不得保留今日指数/评分环");
+  assert(/id="moduleDrawerLayer"[^>]*\bhidden\b/.test(html), "模块抽屉默认必须关闭");
+  const entries = g.MODULE_ENTRIES.map(g.moduleEntryHTML).join("");
+  const cards = entries.match(/data-module="[a-z]+"/g)||[];
+  assert(cards.length===5, "抽屉应恰好五个模块入口");
+  assert((entries.match(/data-act="open-module"/g)||[]).length===5, "五行必须都绑定模块导航");
+  for(const name of ["保质期管家","记账","待办","瘦了么","百宝箱"])assert(entries.indexOf(name)>=0,"抽屉缺模块："+name);
+  for(const t of g.TOOLS.filter(t=>t.status==="live"))assert(entries.indexOf(t.name)>=0,"注册的live工具未进入抽屉："+t.name);
+  assert(entries.indexOf('data-module="countdown"')<0 && entries.indexOf("开发中")<0,"不得复活占位模块");
+  assert(entries.indexOf("set-default")<0 && entries.indexOf("设为默认")<0,"不得复活设默认功能");
+  g.UI.page="home";
 });
 
 check("「设为默认工具」已全量移除：界面无入口、存储无该键、导出无该键、冷启动无分流【DoD 67】", () => {
@@ -3860,13 +3853,16 @@ check("语音失败不阻塞手填：识别失败/取消都不丢已填内容，
   //    判据若写成「按钮**永远**不得 disabled」，会把**符合规格的实现**判成错（假红）。
   //    → 不变式是「**已选分类时**必须可点」（这才是「语音不是守门人」的准确表述）；
   //      「未选分类时置灰」由另一条独立断言守（见文件末尾）。
+  //    ⚠️ **R7-P-06 重锚（2026-11-04-2）**：保存键判定统一为「分类 + 名称齐才可点」→
+  //      本条场景的表单**本来就是已手填语境**（下方 ② 的 name:"我写的"）→ 场景补 name 值，
+  //      断言语义不变（语音不可用不得禁用保存）；「名称未填置灰」由 §5.2 F2.1 那条守。
   g.UI.page = "add"; g.UI.editingId = null;
-  g.UI.form = { cat:"c_food", name:"", prod:"", shelfVal:"", shelfUnit:"m",
+  g.UI.form = { cat:"c_food", name:"我写的", prod:"", shelfVal:"", shelfUnit:"m",
                  openDate:"", openVal:"", openUnit:"m", note:"", expanded:false, errors:{} };
   g.renderAdd();
   const addHtml = visibleHTML();
   assert(addHtml.indexOf('data-act="save"') >= 0, "添加页必须有保存入口");
-  assert(!/data-act="save"[^>]*\sdisabled/.test(addHtml), "已选分类时保存按钮不得被禁用（语音不可用也不该阻塞保存）");
+  assert(!/data-act="save"[^>]*\sdisabled/.test(addHtml), "已选分类且已填名称时保存按钮不得被禁用（语音不可用也不该阻塞保存）");
   // ② 识别失败（空文本）→ 已手填内容一律保留
   const form = { cat:"c_food", name:"我写的", prod:"2026-03-03", shelfVal:5, shelfUnit:"m",
                  openDate:"", openVal:"", openUnit:"m", note:"", mode:"shelf", errors:{}, fromVoice:{} };
@@ -4018,23 +4014,67 @@ check("临期阈值：默认 7 天、可选闭集 {3,7,15,30}、闭集外的旧�
 });
 
 check("导出只能是 JSON：文件名 .json、产物合法且与存储同构、界面无 CSV 入口【DoD 80】", () => {
-  const origCreate = doc.createElement;
-  let anchor = null;
-  doc.createElement = function(t){ const el = origCreate(t); if (t === "a") anchor = el; return el; };
+  // C-014 修订1：极简 DOM 不支持 todo 初始化所需的 querySelectorAll，
+  // 旧夹具缺模块不能再冒充合法全量导出。只为本判据提供明确可读的会话数据，finally 还原。
+  const origCreate = doc.createElement, origURL = sandbox.URL.createObjectURL;
+  const saved = { ledger:ctx.__M_LEDGER__, todo:ctx.__M_TODO__, weight:ctx.__M_WEIGHT__, errors:ctx.__MERGE_MODULE_ERRORS__,
+    items:g.DB.items, categories:g.DB.categories, page:g.UI.page, complete:g.UI.settingsComplete, readFailure:g.UI.readFailure,
+    expiryReadFailure:vm.runInContext("EXPIRY_READ_FAILURE",ctx) };
+  const date = g.toISO(g.today());
+  const ledger = { S:{entries:[{id:"dod80-ledger",date,type:"expense",amountFen:1234}]}, fmtMoney:n=>(n/100).toFixed(2) };
+  const todo = { S:{tasks:[{id:"dod80-todo",title:"导出待办",done:false,dueISO:date,repeat:"none"}]} };
+  const weight = { S:{records:[{id:"dod80-weight",date,weightG:70000,unit:"kg",createdAt:date+"T08:00:00.000Z"}],settings:{heightCm:170,displayUnit:"kg",targetWeightG:null,targetDate:null}},
+    inRange:n=>n>=10000&&n<=500000, sorted:()=>weight.S.records, disp:n=>n/1000, dispUnit:()=>"kg", UNIT_SHORT:{kg:"kg"} };
+  let anchor = null, clicked = false, blobs = [];
+  doc.createElement = function(t){ const el = origCreate(t); if (t === "a"){anchor = el;el.click=()=>{clicked=true;};} return el; };
+  sandbox.URL.createObjectURL = blob => { blobs.push(blob); return "blob:dod80"; };
   try{
+    ctx.__M_LEDGER__=ledger;ctx.__M_TODO__=todo;ctx.__M_WEIGHT__=weight;ctx.__MERGE_MODULE_ERRORS__=[];
+    g.DB.categories=[{id:"c_food",name:"食品",def:true,order:0}];
+    g.DB.items=[{id:"dod80-item",cat:"c_food",name:"导出物品",prod:"",shelfVal:"",shelfUnit:"m",openDate:"",openVal:"",openUnit:"m",directExpiry:date,note:"",createdAt:Date.now()}];
+    g.UI.readFailure=false;vm.runInContext("EXPIRY_READ_FAILURE=false",ctx);
     g.handleAction("export", { dataset:{} });
+    assert(anchor, "导出动作没有创建下载链接");
+    assert(/\.json$/.test(anchor.download || ""), "导出文件扩展名必须是 .json，实际 " + anchor.download);
+    assert(!/\.csv$/i.test(anchor.download || ""), "导出不得是 CSV：" + anchor.download);
+    const parsed = JSON.parse(g.exportPayload());
+    const top = Object.keys(parsed).sort().join(",");
+    assert(top === "analytics,categories,dnd,exportedAt,items,ledgerEntries,notify,schemaVersion,threshold,weightSettings,weights",
+           "导出产物顶层键集合不对：" + top);
+    assert(clicked && blobs.length===1, "合法全量导出必须触发一次 JSON 下载");
+    const downloaded=JSON.parse(blobs[0].parts.join(""));
+    assert(Object.keys(downloaded).sort().join(",")==="analytics,categories,dnd,exportedAt,items,ledgerEntries,notify,schemaVersion,threshold,todo,weightSettings,weights", "全量下载顶层字段必须与当前四模块契约同构");
+    for(const key of Object.keys(parsed).filter(k=>!["exportedAt","ledgerEntries","weights","weightSettings"].includes(k))){
+      assert(JSON.stringify(downloaded[key])===JSON.stringify(parsed[key]), "实际下载与物品导出字段不一致："+key);
+    }
+    assert(typeof downloaded.exportedAt==="string" && Number.isFinite(Date.parse(downloaded.exportedAt)), "实际下载必须包含有效导出时间");
+    assert(JSON.stringify(downloaded.ledgerEntries)===JSON.stringify(ledger.S.entries), "实际下载须包含当前账目");
+    assert(JSON.stringify(downloaded.todo)===JSON.stringify({schemaVersion:1,tasks:todo.S.tasks}), "实际下载须包含完整待办封套");
+    assert(JSON.stringify(downloaded.weights)===JSON.stringify(weight.S.records) && JSON.stringify(downloaded.weightSettings)===JSON.stringify(weight.S.settings), "实际下载须包含当前体重与设置");
+    g.UI.page = "settings"; g.renderSettings();
+    assert(!/CSV/i.test(visibleHTML()), "设置页不得出现 CSV 导出入口");
+    const rejectCases=[
+      ["模块缺失",()=>{ctx.__M_TODO__=undefined;},()=>{ctx.__M_TODO__=todo;}],
+      ["读取失败",()=>{todo.S.readFailure=true;},()=>{todo.S.readFailure=false;}],
+      ["模块初始化失败",()=>{ctx.__MERGE_MODULE_ERRORS__=["ledger:读取异常"];},()=>{ctx.__MERGE_MODULE_ERRORS__=[];}],
+      ["损坏数组",()=>{todo.S.tasks={};},()=>{todo.S.tasks=[{id:"dod80-todo",title:"导出待办",done:false,dueISO:date,repeat:"none"}];}]
+    ];
+    for(const [label,fail,restore] of rejectCases){
+      fail();anchor=null;clicked=false;blobs=[];g.UI.settingsComplete="";
+      const before=JSON.stringify([g.DB,ledger.S,todo.S,weight.S]);
+      try{
+        g.handleAction("export", { dataset:{} });
+        assert(!anchor && !clicked && blobs.length===0,label+"不能创建下载链接或产物");
+        assert(!/已导出/.test(g.UI.settingsComplete||"") && /未导出/.test(g.UI.settingsComplete||""),label+"必须明确导出失败且不得报成功");
+        assert(before===JSON.stringify([g.DB,ledger.S,todo.S,weight.S]),label+"不得修改数据");
+      }finally{restore();}
+    }
   } finally{
-    doc.createElement = origCreate;
+    doc.createElement = origCreate;sandbox.URL.createObjectURL=origURL;
+    ctx.__M_LEDGER__=saved.ledger;ctx.__M_TODO__=saved.todo;ctx.__M_WEIGHT__=saved.weight;ctx.__MERGE_MODULE_ERRORS__=saved.errors;
+    g.DB.items=saved.items;g.DB.categories=saved.categories;g.UI.page=saved.page;g.UI.settingsComplete=saved.complete;g.UI.readFailure=saved.readFailure;
+    vm.runInContext("EXPIRY_READ_FAILURE="+JSON.stringify(saved.expiryReadFailure),ctx);
   }
-  assert(anchor, "导出动作没有创建下载链接");
-  assert(/\.json$/.test(anchor.download || ""), "导出文件扩展名必须是 .json，实际 " + anchor.download);
-  assert(!/\.csv$/i.test(anchor.download || ""), "导出不得是 CSV：" + anchor.download);
-  const parsed = JSON.parse(g.exportPayload());
-  const top = Object.keys(parsed).sort().join(",");
-  assert(top === "analytics,categories,dnd,exportedAt,items,ledgerEntries,notify,schemaVersion,threshold,weightSettings,weights",
-         "导出产物顶层键集合不对：" + top);
-  g.UI.page = "settings"; g.renderSettings();
-  assert(!/CSV/i.test(visibleHTML()), "设置页不得出现 CSV 导出入口");
 });
 
 check("存储不得分片：台账只存一份、不得出现分片 key【DoD 81】", () => {
@@ -4335,8 +4375,8 @@ const MIGRATION_ROWS = [
   { col1: "`<input type=\"number\" min max step>`（2 处：保质期 / 开封后期限）", src: "min=\"1\" max=\"9999\"" },
   { col1: "`input` 的字体（原型 `font-family:inherit` + `.num` 的 `tabular-nums` 等宽数字）", src: "font-variant-numeric" },
   { col1: "`e.target.closest(\"[data-act]\")`", src: "closest(\"[data-act]\")" },
-  // ⚠️ **D-186/D-187 后实测 23 处**（工具箱视图那 1 处随 P7 退役消失 · 2026-11-03-7 实测）
-  { col1: "`escapeHTML`（23 处调用）（D-186 前 24——工具箱视图 1 处随 P7 退役消失，2026-11-03-7 实测）", src: "escapeHTML" },
+  // ⚠️ **2026-11-05-2 首页重设计后实测 22 处调用**。
+  { col1: "`escapeHTML`（25 处调用）（2026-11-06-3 统一设置与来源反馈新增转义；主理人selfcheck实测，来源：expiry/history/walkthroughs/2026-11-06-navigation-settings-chief-selfcheck-final.log）", src: "escapeHTML" },
   { col1: "自绘 toast（可叠加、可长文案）", src: "function toast" },
   { col1: "`.switch::after` 撑扩展热区", src: ".switch::after" },
   { col1: "`.stage` / `.phone` / `fitPhone()` / 时钟", src: "fitPhone()" },
@@ -6306,6 +6346,10 @@ check("未选分类时保存按钮置灰（§5.2 F2.1：至少保留一种分类
   // ⚠️ **这条守的是 PRD §5.2 F2.1 的另一半**（与「语音失败不阻塞保存」那条成对）：
   //   ① 已选分类 → 按钮可点（语音等可选通道不得当守门人）；
   //   ② 未选分类 → 按钮置灰（规格明写，且禁用态样式 §8.2「40% 透明」已在 `.btn-primary:disabled` 落地）。
+  //   ⚠️ **R7-P-06 重锚（2026-11-04-2）**：保存键判定统一为「分类 + 名称齐才可点」→
+  //     此前只判分类 → 保存成功重置表单后（分类按 DoD 49 记忆预填、名称空）保存键反而可点，
+  //     与初次进入的禁用态不一致（round-7 走查 R7-P-06）。② 场景随之补 name 值：
+  //     「分类 + 名称齐 → 可点」；「名称空 → 置灰」与「分类空 → 置灰」同一条守。
   const keep = { page: g.UI.page, form: g.UI.form, editingId: g.UI.editingId };
   g.UI.page = "add"; g.UI.editingId = null;
   g.UI.form = { cat:"", name:"", prod:"", shelfVal:"", shelfUnit:"m",
@@ -6313,12 +6357,21 @@ check("未选分类时保存按钮置灰（§5.2 F2.1：至少保留一种分类
   g.renderAdd();
   const html = visibleHTML();
   assert(/data-act="save"[^>]*\sdisabled/.test(html), "未选分类时保存按钮应置灰（PRD §5.2 F2.1）");
-  // 选了分类 → 必须立刻变回可点（置灰不得「粘住」）
-  g.UI.form = { cat:"c_food", name:"", prod:"", shelfVal:"", shelfUnit:"m",
+  // 分类 + 名称齐 → 必须立刻变回可点（置灰不得「粘住」）
+  g.UI.form = { cat:"c_food", name:"已填名称", prod:"", shelfVal:"", shelfUnit:"m",
                 openDate:"", openVal:"", openUnit:"m", note:"", expanded:false, errors:{} };
   g.renderAdd();
   const html2 = visibleHTML();
-  assert(!/data-act="save"[^>]*\sdisabled/.test(html2), "选了分类后保存按钮必须恢复可点");
+  assert(!/data-act="save"[^>]*\sdisabled/.test(html2), "分类与名称齐后保存按钮必须恢复可点");
+  // R7-P-06：名称空（分类已选）→ 置灰且给出原因（行内 nameErr）——与「保存成功重置表单」同态
+  g.UI.form = { cat:"c_food", name:"", prod:"", shelfVal:"", shelfUnit:"m",
+                openDate:"", openVal:"", openUnit:"m", note:"", expanded:false, errors:{} };
+  g.renderAdd();
+  const html3 = visibleHTML();
+  assert(/data-act="save"[^>]*\sdisabled/.test(html3), "名称未填时保存按钮应置灰（R7-P-06 统一判定：保存成功重置表单后同态恢复禁用）");
+  // D-211: 初始缺项使用中性帮助，校验失败保留错误；禁用与行内帮助双判据不降低。
+  assert(html3.indexOf('id="nameErr"') >= 0 && /填写物品名称，方便下次查找/.test(html3) && !/保存键禁用原因/.test(html3), "名称未填必须有中性行内帮助");
+  assert(html.indexOf('id="catErr"') >= 0 && /先选择物品分类/.test(html) && !/保存键禁用原因/.test(html), "分类未选必须有中性行内帮助");
   g.UI.page = keep.page; g.UI.form = keep.form; g.UI.editingId = keep.editingId;
 });
 
@@ -9306,13 +9359,13 @@ check("r62 · 记账与待办转正：注册表里两个工具都是 live、各�
       id + " 必须声明自己的首页 page（工具内多页工具按它 navigateTo，落点必须知道）");
   }
   // ⚠️ **D-186 · 「可设为默认」已随 D-187 移除** → 现在的可达性判据是**模块入口区**：
-  //   注册表里的 live 工具**必须**在今日总览的入口区有一张入口卡（注册了却进不去 = 用户看不到）。
+  //   注册表里的 live 工具**必须**在今日总览的模块抽屉有一张入口卡（注册了却进不去 = 用户看不到）。
   g.UI.page = "overview";
   g.renderOverview();
-  const html = visibleHTML();
+  const html = g.MODULE_ENTRIES.map(g.moduleEntryHTML).join("");
   for (const id of ["ledger", "todo"]){
     assert(html.indexOf('data-module="' + id + '"') >= 0,
-      id + " 在今日总览的模块入口区没有入口卡（注册了却进不去 = 用户看不到）");
+      id + " 在今日总览的模块抽屉没有入口卡（注册了却进不去 = 用户看不到）");
   }
   // ⚠️ **D-185 · 那个占位工具已整体移除**（生产端注册行删除断 ②；原型 L1 本轮零改动 = A2 逐字节闸）
   //   → 判据落在**入口卡**上（`data-module` / 入口名），**不能**全文搜「倒计时」——
@@ -9321,16 +9374,16 @@ check("r62 · 记账与待办转正：注册表里两个工具都是 live、各�
   assert(html.indexOf(">倒计时<") < 0, "模块入口区不得出现名为「倒计时」的入口卡（D-185 已移除）");
 });
 
-check("r62 · 今日总览入口区里记账 / 待办可点、**真进模块**、不标「开发中」也不标「只在小程序端」【DoD 121】【DoD 122】", () => {
+check("r62 · 今日总览模块抽屉里记账 / 待办可点、**真进模块**、不标「开发中」也不标「只在小程序端」【DoD 121】【DoD 122】", () => {
   // ⚠️ **D-188（2026-11-04）· 原型诚实性口径再次翻面**：
   //   旧口径（H5 原型里**没有**记账 / 待办的页面）= 「入口卡可点，但点了必须**如实告知**它在小程序端提供」。
   //   新口径（**四模块页面已并入本原型**）= 「入口卡可点，且**点了真能进模块页**」。
   //   → 「只在小程序端提供」的徽标 / toast **必须清零**（模块已经能进去 → 留着 = 界面说谎）。
   g.UI.page = "overview";
   g.renderOverview();
-  const html = visibleHTML();
-  assert(html.indexOf("记账") >= 0, "今日总览入口区缺少「记账」");
-  assert(html.indexOf("待办") >= 0, "今日总览入口区缺少「待办」");
+  const html = g.MODULE_ENTRIES.map(g.moduleEntryHTML).join("");
+  assert(html.indexOf("记账") >= 0, "今日总览模块抽屉缺少「记账」");
+  assert(html.indexOf("待办") >= 0, "今日总览模块抽屉缺少「待办」");
   for (const id of ["ledger", "todo"]){
     assert(html.indexOf('data-module="' + id + '"') >= 0,
       id + " 在原型里必须有可点入口卡（模块页面已并入 → 点击必须真进模块，不能画死按钮）");

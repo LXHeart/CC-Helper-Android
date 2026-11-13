@@ -525,15 +525,15 @@ const MUTATIONS = [
     id: "M68",
     desc: "DoD 23：confirm-clear 把默认分类也一起清掉（清空后应保留 3 个默认分类）",
     file: "prototype/index.html",
-    from: "const ok = commit(() => { DB.items = []; DB.categories = DB.categories.filter(c=>c.def); return save(DB); },",
-    to:   "const ok = commit(() => { DB.items = []; DB.categories = []; return save(DB); },"
+    from: "const ok = commit(() => { DB.items = []; DB.categories = DB.categories.filter(c=>c.def); DB.ledgerEntries=[]; DB.todo={schemaVersion:1,tasks:[]}; DB.weights=[]; DB.weightSettings=Object.assign({},DEFAULTS.weightSettings); DB.lastCategory=null; DB.lastShelfByCat={}; return save(DB); },",
+    to:   "const ok = commit(() => { DB.items = []; DB.categories = []; DB.ledgerEntries=[]; DB.todo={schemaVersion:1,tasks:[]}; DB.weights=[]; DB.weightSettings=Object.assign({},DEFAULTS.weightSettings); DB.lastCategory=null; DB.lastShelfByCat={}; return save(DB); },"
   },
   {
     id: "M69",
     desc: "DoD 61：§5.5 规格表「导出数据」行删掉「暂不支持导回本应用」（规格表落后原型）",
     file: "docs/requirements/expiry/requirements/F-05-设置.md",
-    from: "含物品 + 分类 + 设置；**目前只能导出，暂不支持导回本应用（v1.1 计划支持）** |",
-    to:   "含物品 + 分类 + 设置 |"
+    from: "导出四模块 JSON 备份，字段见[F-07](F-07-数据持久化.md)；**目前只能导出，暂不支持导回本应用（v1.1 计划支持）** |",
+    to:   "导出四模块 JSON 备份，字段见[F-07](F-07-数据持久化.md) |"
   },
   {
     id: "M70",
@@ -750,8 +750,8 @@ const MUTATIONS = [
     id: "M99",
     desc: "入口表里某个模块的 id 写错（注册表里有、入口区里点不到 = 用户看不到该模块，DoD 66 防漂移）",
     file: "prototype/index.html",
-    from: "  { id:\"todo\",   name:\"待办\",       desc:\"记下要做的事，打开就知道今天该做什么\" },",
-    to:   "  { id:\"todoX\",  name:\"待办\",       desc:\"记下要做的事，打开就知道今天该做什么\" },",
+    from: "  { id:\"todo\",   name:\"待办\",       desc:\"查看待办与日程提醒\" },",
+    to:   "  { id:\"todoX\",  name:\"待办\",       desc:\"查看待办与日程提醒\" },",
   },
   {
     id: "M100",
@@ -764,7 +764,7 @@ const MUTATIONS = [
     id: "M101",
     desc: "工具首页的返回不回今日总览（用户在工具里出不去，DoD 69②）",
     file: "prototype/index.html",
-    from: "    else if (UI.page === \"home\") go(\"overview\");",
+    from: "    else if (UI.page === \"home\"){ if(OVERVIEW_RETURN) restoreOverview(); else go(\"overview\"); }",
     to:   "    else if (UI.page === \"home\") go(\"home\");"
   },
   {
@@ -940,10 +940,10 @@ const MUTATIONS = [
   },
   {
     id: "M125",
-    desc: "PRD §14.4 的 escapeHTML 调用数写成 24（把「grep 命中数」当「调用数」）",
+    desc: "PRD §14.4 的 escapeHTML 调用数写成 26（把「grep 命中数」当「调用数」）",
     file: "docs/requirements/expiry/prd.md",
-    from: "| `escapeHTML`（23 处调用）（D-186 前 24——工具箱视图 1 处随 P7 退役消失，2026-11-03-7 实测） | WXML `{{}}` 插值**自带转义**，无 `innerHTML` 就没有施加点 | v1.0 **直接删掉**（备注不开放编辑，见 DoD 31）；v1.1 若用 `<rich-text>` 渲染备注才需自行转义 |",
-    to:   "| `escapeHTML`（24 处调用） | WXML `{{}}` 插值**自带转义**，无 `innerHTML` 就没有施加点 | v1.0 **直接删掉**（备注不开放编辑，见 DoD 31）；v1.1 若用 `<rich-text>` 渲染备注才需自行转义 |"
+    from: "| `escapeHTML`（25 处调用）（2026-11-06-3 统一设置与来源反馈新增转义；主理人selfcheck实测，来源：expiry/history/walkthroughs/2026-11-06-navigation-settings-chief-selfcheck-final.log） | WXML `{{}}` 插值**自带转义**，无 `innerHTML` 就没有施加点 | v1.0 **直接删掉**（备注不开放编辑，见 DoD 31）；v1.1 若用 `<rich-text>` 渲染备注才需自行转义 |",
+    to:   "| `escapeHTML`（26 处调用） | WXML `{{}}` 插值**自带转义**，无 `innerHTML` 就没有施加点 | v1.0 **直接删掉**（备注不开放编辑，见 DoD 31）；v1.1 若用 `<rich-text>` 渲染备注才需自行转义 |"
   },
   {
     id: "M126",
@@ -1222,10 +1222,10 @@ const MUTATIONS = [
   },
   {
     id: "M164",
-    desc: "百宝箱不再是「一行合并入口卡」（目录型入口与单一模块卡混为一谈 → 用户以为点进去是个模块，DoD 66 / D-186）",
+    desc: "抽屉五模块行丢失真实导航事件（D-198：模块按钮虽可展开，行点击无去处）",
     file: "prototype/index.html",
-    from: "  const cls = m.id === \"kit\" ? \"toolcard clickable kitstrip\" : \"toolcard clickable\";",
-    to:   "  const cls = \"toolcard clickable\";"
+    from: 'class="toolcard ov-module-row" data-act="open-module"',
+    to:   'class="toolcard ov-module-row" data-act="noop-module"'
   },
   {
     id: "M165",
@@ -2435,11 +2435,12 @@ const MUTATIONS = [
   },
   {
     id: "M320",
-    desc: "原型「未选分类时保存按钮置灰」被去掉（点了才报错 → 用户以为按钮坏了）",
+    desc: "原型「未选分类/未填名称时保存按钮置灰」被去掉（点了才报错 → 用户以为按钮坏了）",
     file: "prototype/index.html",
     // ⚠️ **归属核对**：谁会先抓到它？——「未选分类时保存按钮置灰（§5.2 F2.1）」那条**先**红。
-    from: "    <button class=\"btn-primary\" data-act=\"save\" ${f.cat?\"\":\"disabled\"}>${editing?\"保存修改\":\"保存物品\"}</button>",
-    to:   "    <button class=\"btn-primary\" data-act=\"save\">${editing?\"保存修改\":\"保存物品\"}</button>"
+    // C-014 修订1：页头/主保存键共用有效分类 + 名称判定；变异去掉二者的禁用条件。
+    from: "  const canSave=DB.categories.some(c=>c.id===f.cat)&&!!(f.name||'').trim();",
+    to:   "  const canSave=true;"
   },
   {
     id: "M321",

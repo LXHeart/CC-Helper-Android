@@ -1,0 +1,90 @@
+Round2 independent impact / source SHA256 857dab7ca86b3f038c0e4ecc4fb8854b1413585257e576d72887e3aba6e8018d
+PASS B01 shared config then clear across source modules
+PASS B02 todo configure from voice preserves draft and does not record
+PASS B03 all valid empty modules export full envelope
+FAIL B04 missing module and read failures block until restored
+AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+1 !== 0
+
+    at /Users/LXH/claude/CC Helper/docs/requirements/expiry/history/reviews/2026-11-06-navigation-settings-expiry-round-2-impact.js:19:133
+    at check (eval at <anonymous> (/Users/LXH/claude/CC Helper/docs/requirements/expiry/history/reviews/2026-11-06-navigation-settings-expiry-round-2-impact.js:6:30), <anonymous>:36:108)
+    at Object.<anonymous> (/Users/LXH/claude/CC Helper/docs/requirements/expiry/history/reviews/2026-11-06-navigation-settings-expiry-round-2-impact.js:18:1)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Object..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Function._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+    at node:internal/main/run_main_module:36:49
+FAIL B05 todo read failure after preview prevents copy
+AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
++ actual - expected
+
++ HTMLTextAreaElement {}
+- null
+
+    at /Users/LXH/claude/CC Helper/docs/requirements/expiry/history/reviews/2026-11-06-navigation-settings-expiry-round-2-impact.js:24:391
+    at check (eval at <anonymous> (/Users/LXH/claude/CC Helper/docs/requirements/expiry/history/reviews/2026-11-06-navigation-settings-expiry-round-2-impact.js:6:30), <anonymous>:36:108)
+    at Object.<anonymous> (/Users/LXH/claude/CC Helper/docs/requirements/expiry/history/reviews/2026-11-06-navigation-settings-expiry-round-2-impact.js:23:1)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Object..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Function._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+    at node:internal/main/run_main_module:36:49
+PASS B06 height survives key save and failure but ends with center session
+PASS B07 category delete failure preserves then success disables source form
+PASS B08 overview continuous completion defaults list after prior filter
+PASS B09 module continuous completion retains its filter
+PASS B10 reminder feedback on off across expiry states
+{
+  "kind": "ISOLATED_ONLY",
+  "passed": 8,
+  "failed": 2,
+  "results": [
+    {
+      "id": "B01 shared config then clear across source modules",
+      "status": "PASS"
+    },
+    {
+      "id": "B02 todo configure from voice preserves draft and does not record",
+      "status": "PASS"
+    },
+    {
+      "id": "B03 all valid empty modules export full envelope",
+      "status": "PASS"
+    },
+    {
+      "id": "B04 missing module and read failures block until restored",
+      "status": "FAIL",
+      "message": "Expected values to be strictly equal:\n\n1 !== 0\n"
+    },
+    {
+      "id": "B05 todo read failure after preview prevents copy",
+      "status": "FAIL",
+      "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ HTMLTextAreaElement {}\n- null\n"
+    },
+    {
+      "id": "B06 height survives key save and failure but ends with center session",
+      "status": "PASS"
+    },
+    {
+      "id": "B07 category delete failure preserves then success disables source form",
+      "status": "PASS"
+    },
+    {
+      "id": "B08 overview continuous completion defaults list after prior filter",
+      "status": "PASS"
+    },
+    {
+      "id": "B09 module continuous completion retains its filter",
+      "status": "PASS"
+    },
+    {
+      "id": "B10 reminder feedback on off across expiry states",
+      "status": "PASS"
+    }
+  ]
+}

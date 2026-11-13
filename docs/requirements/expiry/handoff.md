@@ -1,69 +1,45 @@
-# 保质期管家（expiry）· 当前交接状态
+# 保质期管家 · 当前交接
 
-> 建立于 2026-11-02（迁移批 C · 方案 #53/§4.3）。跨团接入按 [交接约定](/Users/LXH/.zcode/skills/fused-mp-req-team/references/handoff-contract.md)。就绪状态依据批 C 各席位实际产出核对登记（见各节证据指针），不凭方案假设。
+- 当前需求：**2026-11-06-3**；原型：**2026-11-06-4（修订1）**，C-014 / D-205～D-211。制作、作者检查和离线导出已完成，**制作与独立定向复审已完成**；初审六项问题全部关闭，总评NOT-VERIFIED仅保留真实入口/视觉及既有平台缺证。
+- 当前需求共 **83 条AC**（project采用A编号）；原编号保留。范围：F-01列表 / F-02添加识别 / F-03详情 / F-04分类 / F-05设置 / F-06提醒 / F-07数据。
 
-- **项目与恢复入口**：project_root `/Users/LXH/claude/CC Helper`；context_path `docs/requirements/WORKING-CONTEXT.md`；decision_log_path `docs/requirements/history/decisions.md`（D-001 起）
-- **需求与本交接**：requirements_path [`./prd.md`](prd.md)（r66 稿 · 3473 行 `wc -l` 2026-11-02 13:44 稿，批 C 拆分整理版；**2026-11-03-2 原位单行小改 4 处，行数不变**：§4.1 注释 16→29〔D-180〕、P4/P31/P35 三行随 todo D-167 同步）；requirements_handoff_path 本文件；功能子文档 `./requirements/F-01…F-07.md`（规格原文逐字搬运，AC 映射到 §13 DoD，合计 59 条 AC 行：58 条映射 §13 DoD，F-04-AC-01 无独立 DoD、按规格正文直读 + P5 走查验收；F-06 于 2026-11-03-2 同步 #8/#21/B-001 状态）；**2026-11-03-3 原位单行小改 13 处，行数不变**：§8.1 权威关系句改「design-tokens = 设计源 / 本节 = 闸门对账锚」＋ 12 处旧称谓统一〔TERM-01 · D-180，§十二〕；**主理人原子同步 2 处（2026-11-03-3 后执行，原位单行、行数不变）**：§16.2 #8 编号行转已决行式（:3444）+ §16.2 前 21+1 计数行（:2082）〔requirements-changes §十一 :435〕；**2026-11-03-4 round-2 注记回扫（EX-RV-04/05/06）**：本文件 :27/:30/:55 与 F-06 :115 状态句、prd :256/:2826/:2887/:3399 旧指针措辞原位单行（prd :2894 撞 mutation-check M306 变异锚，保留原文）；**2026-11-03-5（C-004 · D-183 配套）**：prd :3176/:3200 L3 合计口径同步（二期 98→105、合计 112→119、§5~§20→§5~§21 + L66×7，原位单行、行数 3473 不变）+ :3176 清单路径更正为现路径 `docs/testing/`；**当前版本标识 2026-11-03-5**
-- **原型与平台依据**（直接指针，①派发简报通常只带本文件）：
-  - prototype_path = **仓库根 [`prototype/index.html`](../../../prototype/index.html)**（工程入口，规范允许既有工程沿用原位置；配套 `prototype/core.js`（L1 纯逻辑层，61 成员=51 函数+8 常量+2 存取器）与 `prototype/dist/保质期管家-原型.html`）。expiry **不建**模块级 prototypes/ 目录
-  - design_direction_path / design_tokens_path = **项目级权威** [`../project/prototypes/design-direction.md`](../project/prototypes/design-direction.md)（选择状态「授权决定（待关联）」）、[`../project/prototypes/design-tokens.md`](../project/prototypes/design-tokens.md)（71 令牌唯一设计规格源）——expiry 无模块级副本；对账锚为本模块 prd.md §8.1/§8.2
-  - platform_risks_path = [`./platform-risks.md`](platform-risks.md)（原官方口径台账，17 条 OF/U 核实底账，DoD 89 双向对账对象）
+## 当前入口
 
-## 当前产物
+| 字段 | 入口 |
+|---|---|
+| requirements_path | [主PRD](prd.md)及[功能文档](requirements/) |
+| requirements_handoff_path | 本文件 |
+| prototype_path | [整合原型](../../../prototype/index.html)，15144行；从总览模块抽屉进入 |
+| 离线分发 | [自包含HTML](../../../prototype/dist/保质期管家-原型.html)，浏览器打开；本轮仅纯文件导出 |
+| design_direction_path | [当前方向](../project/prototypes/design-direction.md) |
+| design_tokens_path | [当前令牌](../project/prototypes/design-tokens.md) |
+| platform_risks_path | [平台底账](platform-risks.md)，现有证据与缺证按条保留 |
+| development_handoff_path | unknown，本轮未启动生产开发 |
+| contract_path | N/A，无新增后端 |
 
-| 产物 | 当前入口 | 版本/依据 | 打开方式 |
-|---|---|---|---|
-| 需求 | `./prd.md` + `./requirements/F-01…F-07.md` | r66 稿（批 C 拆分版 2026-11-02；版本头双态「已实现多轮 / 需求从未正式评审」）· 2026-11-03-2（F-01/F-02/F-04 A 档修正〔§十〕+ D-167/D-171/D-172/D-173/D-180 落地〔§十一：prd 4 处原位单行、F-06 状态同步〕）· 2026-11-03-3（TERM-01：§8.1 权威关系句 + 12 处旧称谓统一〔§十二〕，行数不变）· 2026-11-03-4（round-2 注记回扫 EX-RV-04/05/06：handoff/F-06 状态句 + prd 旧指针措辞 4 处原位单行〔§十三〕；:2894 撞 M306 锚保留） | 文本编辑器；§12 埋点与 §13 DoD 全表保留在 prd.md（D-003），DoD 107–122 归属指针见 §13 前言 |
-| 原型 | `prototype/index.html`（H5 评审形态） | 原型变更记录止于 v1.5/r24（`./history/prototype-changes.md`，尾部含 r27–r66 断档说明） | 浏览器直接打开；**当前版本未走查、未目视（见下）** |
+## 本轮改进
 
-## 按功能就绪情况
+- 列表同时呈现分类与状态，已处理入口前置；区分空库和筛选空态。
+- 新建初始化、辅助往返保表单，连续保存清三组日期；取消与完成按来源返回。
+- 详情编辑回同一记录；删除失败留详情、成功回列表或提醒来源；分类变更修正失效引用。
+- 提醒空态不推断全部物品有效；统一设置、组合备份和全量清空按当前四个数据模块同步。
 
-> 用户确认状态统一口径：需求稿从未正式评审（prd.md 版本头双态），历史裁决多为「授权决定（待关联）/历史摘要」（台账 §二）；已实现状态多轮落地、逐条以 prd.md §13 DoD 为准。视图对照见各 F 文档头部「视图」行（P1–P6 ↔ `pages/{home,add,detail,category,settings,alert}/index`；F-07 为数据层无独立页面）。
+## 依据、就绪与验证
 
-| F-ID | 用户确认/假设状态 | 需求就绪/受阻 | 依赖/解除条件 | 当前评审依据 |
-|---|---|---|---|---|
-| F-01 首页（10 AC） | 历史摘要/授权待关联（从未正式评审） | 就绪（规格定稿并多轮实现） | #6 排序已决（D-035）、#18 已决（D-042） | NOT-VERIFIED；2026-11-03-1 色值归属标注后**待复核**（EX-RV-01） |
-| F-02 添加与识别（21 AC） | 同上；#23 已决（D-016/D-015/D-017 用户原话链） | 就绪 | F2.7.1 规格钉在 prd.md（T02），F-02 以指针引用 | NOT-VERIFIED；2026-11-03-1 F2.8.6 枚举补齐后**待复核**（EX-RV-02） |
-| F-03 详情（2 AC） | 同上 | 就绪 | **#21 恢复提醒入口确认归 v1.1（D-173，2026-11-03）**；已同步（2026-11-03 主理人原子同步：prd §16.2 #8 已决行式 / 根 handoff §6.4 21 条、§6.5 1 条 / DoD 97），#21 编号行保持未决行式（归属 v1.1，D-009 冻结口径） | NOT-VERIFIED；2026-11-03-2 #21 状态同步后**待复核** |
-| F-04 分类（2 AC） | 同上 | 就绪 | — | NOT-VERIFIED；2026-11-03-1 AC-01 映射口径补齐后**待复核**（EX-RV-03） |
-| F-05 设置（9 AC） | 同上；密钥自配口径 D-011（待关联） | 就绪 | — | NOT-VERIFIED |
-| F-06 提醒（4 AC） | 同上；放弃订阅消息 D-019 · #8 关闭（v1.1 **不恢复**，D-172，重开须用户点名）· B-001 维持现状（D-171，v1.1 随提醒体系重看） | 就绪 | **已同步（2026-11-03 主理人原子同步：prd §16.2 #8 已决行式 / 根 handoff §6.4 21 条、§6.5 1 条 / DoD 97）**；`tools/selfcheck.js` 未决集已改 [21]（断言块现 :5937-6010），收口口径以台账 D-172 与 F-06「当前假设与未决」为准 | NOT-VERIFIED；2026-11-03-2 #8/#21/B-001 状态同步后**待复核** |
-| F-07 数据持久化（11 AC） | 同上 | 就绪 | 导出 11 键闭集已决（§16.2 #21 行） | NOT-VERIFIED |
-| §12/§13 公共（埋点/DoD 全表） | 同上 | 就绪（保留在本模块 prd.md + 归属指针，D-003） | DoD 107–122 属 kit/weight/ledger/todo（§13 前言指针） | NOT-VERIFIED |
+- D-205/206/207是用户明确修改要求；D-210/211是D-208/209授权内团队方案。来源见[C-014](../history/conversations/2026-11-06-navigation-settings-expiry.md)、[决定台账](../history/decisions.md)。
+- 书面规则已更新；本轮相关功能因实际入口和画面缺证，完整展示就绪仍受阻。旧版PASS不自动适用于本版。
+- 作者Node VM/jsdom连续序列17/17，三条针对性负例3/3被捕获；这些是隔离逻辑和判据证据，不能替代真实点击/目视。
+- 需求：PASS（本轮范围）；原型行为：NOT-VERIFIED（六项隔离问题关闭）；真实入口/视觉：NOT-VERIFIED；平台新增条件未引入，既有真机/配置缺证保留。
+- D-172不恢复订阅消息、D-173详情恢复提醒仍属v1.1；既有平台与L3缺证保留。
 
-## 当前评审与走查
+## 限制与下一步
 
-| 维度 | 适用范围/当前版本 | PASS / REVISE / NOT-VERIFIED / N/A | 证据及实际核验人 |
-|---|---|---|---|
-| 需求 | prd.md r66 稿（批 C 拆分版）+ F 子文档 2026-11-03-2 | **NOT-VERIFIED**（需求稿从未正式验收评审；2026-11-03 整体梳理评审 round 1 结论 NOT-VERIFIED、无阻塞项，EX-RV-01~03 已按 A 档修正、待评审官复核；**2026-11-03-2 B 档落地后 F-03/F-06 待复核**） | prd.md 版本头双态；台账 §二；`./history/reviews/2026-11-03-overall-review-round-1.md` |
-| 原型行为 | prototype/index.html 当前版本 | **NOT-VERIFIED**（走查记录止于 v1.5/r24，其后原型变更见断档说明） | `./history/prototype-changes.md`（批 A #6 迁入+T28 补记）；批 C 分析师拆分验证（零丢失核对通过）非走查 |
-| 原型视觉 | 同上 | **NOT-VERIFIED**（未渲染、未目视） | 项目级 design-direction.md「当前视觉验证 NOT-VERIFIED」 |
-| 平台 | 17 条 OF/U 核实底账 | **已核实/待核实按条登记**（U 类兜底如实） | `./platform-risks.md`（批 C 平台席：DoD 89 全断言复刻 283 项 PASS）；修订流水在 `./history/platform-changes.md` |
+- 历史file:访问安全拒绝来源[C-010](../history/conversations/2026-11-05-home-redesign.md)，未重试或绕过。本版无截图、真实点击、触控/软键盘与真机证据；L3由用户执行。
+- ledger/todo/weight为内存演示，expiry沿既有H5本地存储；语音/图片为模拟。本轮不改生产或共享core，不提交/推送/部署。
+- [独立复审round2](../expiry/history/reviews/2026-11-06-navigation-settings-expiry-round-2.md)已完成：R-NSE-01～06在源码/隔离逻辑层关闭，原14/14及独立影响10/10通过；R07/08仍缺证。初审1、自动修订1/2、定向复审1；无新实证阻塞，无需修订2。
 
-- 当前视觉方向：项目级 `../project/prototypes/design-direction.md`（D-022/D-050/D-051，「授权决定（待关联）」）
-- 总评：**NOT-VERIFIED**（范围：本模块全部需求与原型，r66 稿口径）
-- 已实际验证（机器层，非评审）：①DoD 89 台账↔§14.4 双向对账（批 C 复刻 283 项 PASS）；②全项目 L2 页面级冒烟 r63 16/16、r64 18/18（`../history/requirements-changes.md` r63/r64 条目、`docs/development/project/history/2026-10-29_31-闸门基线与r66-r71轮次记录.md`）；③§16.2 解析器同款逻辑拆分后复测：20 已决+2 未决（#8/#21）、编号行 22、集合不变（批 C 分析师实测）
-- 未验证：**L3 真机全量未验**（`docs/testing/L3真机验收清单.md` §0 基线 14 条 + §5~§20 二期补充 98 条 = 112 条口径，:39 r61 更正；清单已迁 docs/testing/·批 D #55，由用户执行、agent 不得代填）；当前原型版本行为与视觉；密钥真机链路
-- 平台证据：见 platform-risks.md 逐条「核实状态」三态
-- 非阻塞遗留：①~~prd.md §4.1 注释块「目录项合计 16 个」与实测 KIT_ITEMS 29 分叉~~ **已收口**（2026-11-03 D-180：原位改 29 并加时点注记，PRD-DIR01 关闭）；②ux-spec §6.3 七条 L3 建议项未入清单（L3-UX01 草案已起，D-181，归用户勾选）
-- 模拟限制：H5 原型仅为评审形态（r24 明确，非交付目标）；L3 真机项全部未执行
+[集中需求分析](../expiry/history/2026-11-06-navigation-settings-analysis.md) · [设计依据](../expiry/history/2026-11-06-navigation-settings-design.md) · [作者证据](../expiry/history/walkthroughs/2026-11-06-navigation-settings-author.md) · [主理人检查](../expiry/history/walkthroughs/2026-11-06-navigation-settings-chief-checks.md)
 
-## 当前差异与下一步
+[本轮前交接快照](history/snapshots/2026-11-06-before-navigation-settings-handoff.md)保留之前的完整状态与生产差距；当前恢复以[WORKING-CONTEXT](../WORKING-CONTEXT.md)为准。
 
-- 本模块需求↔实现：多轮落地、无已知阻塞差异；「目录项 16/29」注释分叉已收口（D-180）；**§4.1 P4/P35 涉及的设置页「待办」区块与备份 `todo` 键为 D-167 待②实现项**（规格权威在 todo F-07，见下节）。
-- 视觉侧跨模块未决（影响本模块头部观感）：**H7 模块头部条自绘方案未落地、现状冲突，待用户拍板**（`../project/platform-risks.md` §五 H7；D-070/D-148）。
-- 下一步：批 D 迁移 L3 清单后保持本表「L3 未验」口径；用户逐条确认 CONFIRM-01 范围内待确认项（WORKING-CONTEXT 未决表）；§16.2 #8/#21 编号行**已同步**（2026-11-03 主理人原子同步：prd §16.2 #8 已决行式 / 根 handoff §6.4 21 条、§6.5 1 条 / DoD 97；#21 保持未决行式——归属 v1.1，见 F-06 行说明）。
-
-## 需求就绪 · 待②实现（2026-11-03-2 起）
-
-> 本模块自身无独立待②实现项；下列为**落点在本模块页面/共享层**的跨模块 ② 工作（规格权威与验收可观察结果见 `../todo/handoff.md`「需求就绪 · 待②实现」，此处只登记落点）。
-
-| 项 | 落点（本模块） | 说明 |
-|---|---|---|
-| D-167 设置页「待办」区块 | `pages/settings/index`（P4，本模块设置页） | 区块含「导出待办」（→ P35 导出执行页）与「清空待办」（模块级清空 + 二次确认）两动作；区块文案与交互规格见 todo F-07 |
-| D-167 备份补 `todo` 键 | `miniprogram/utils/core.js` `exportPayload`（共享层） | 顶层新增 `todo` 键（与 expiry/ledger/weight 同备份包），**只新增、不动既有 11 键** |
-| D-168 权限被拒补「去设置」 | todo/weight 采集页（非本模块页面；expiry 语音侧现状已含「去设置」引导，DoD 76） | 跨模块统一三件套；本模块无改动 |
-
-## 运行观察与改进
-
-不可得（本文件为文档迁移批 C 交接产物，无本周期运行数据）。
+当前无需继续制作、修复或书面复审；后续在允许能力下补同版真实操作与375×812/390×844（补375×667）画面，再复核R07/08。所有成员已停写，未提交部署。

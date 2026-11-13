@@ -1,8 +1,61 @@
 # 工作共识（WORKING-CONTEXT）
 
+## C-014 当前恢复点（2026-11-06 12:52，Asia/Shanghai）
+
+- 当前任务：用户五项反馈已完成当前需求、设计、原型、离线导出及独立复审。需求/设计**2026-11-06-3**；原型**2026-11-06-4（修订1）**，15144行；唯一入口`prototype/index.html`，离线`prototype/dist/保质期管家-原型.html`。
+- 授权与范围：D-205～D-211；[C-014原话与方案](history/conversations/2026-11-06-navigation-settings-expiry.md)。单返回、仅ledger备注弹窗、todo双按钮居中、统一应用设置按模块分组/来源返回、expiry七功能有限优化。旧业务未答事项与D172/173边界保留。
+- 指纹：源`857dab7ca86b3f038c0e4ecc4fb8854b1413585257e576d72887e3aba6e8018d`；离线`1ab91e5383d4c4765390acee1f29715f1c422713cab2adbba440afbc566ce8ac`；应用JS一致，239生产/core保护文件无变化。
+- 独立结论：[round2](expiry/history/reviews/2026-11-06-navigation-settings-expiry-round-2.md)需求PASS（本轮范围）、行为NOT-VERIFIED、视觉NOT-VERIFIED、新增平台N/A/既有缺证保留，总评NOT-VERIFIED。R-NSE-01～06已在源码/隔离逻辑层关闭，独立亲跑原14/14+影响10/10通过，无新实证阻塞；R07/08为缺证。
+- 轮次：初审1、自动修订1/2、定向复审1。无需修订2；作者17/17、修订影响19/19为作者证据，不计作独立亲跑。
+- 工程：[主理人检查](expiry/history/walkthroughs/2026-11-06-navigation-settings-chief-checks.md)。修订后selfcheck/minicheck/DoD通过；数字已收敛，661/661预检通过。DoD80极简DOM夹具适配与M320等必要锚均保持原缺陷判据，初始错误证据保留；未跑全量mutation。
+- 能力：历史file:拒绝来源C010:23，不重试或绕过；无本版真实点击/截图/目视/微信真机证据，不能称完整展示验收通过。L3未代填。
+- 下一步：用户看当前稿；允许能力下补同版真实连续操作和375×812/390×844（补375×667）画面复核R07/08。当前无待完成制作、产品修复、导出、记录、工程检查或书面评审；所有已启动命令均退出，结果已消费。
+- 保留：147项既有工作树改动；生产/core未改、未提交推送部署。初稿快照`/tmp/cc-helper-navigation-settings-expiry-20261106-before`，修订前`/tmp/cc-helper-c014-before-revision1`；C013前恢复点见[历史快照](history/snapshots/2026-11-06-before-navigation-settings-context.md)。
+
+| task-id / 席位 | 状态 | 产物/消费 |
+|---|---|---|
+| /root/expiry_settings_analyst_resume | 完成、停写 | 29份需求/历史，43新AC；报告已全文消费 |
+| /root/expiry_settings_designer_resume | 完成、停写 | 9份规范及历史；报告已全文消费，视觉缺证 |
+| /root/expiry_settings_prototyper_resume | 修订1/工程夹具完成、停写 | 原型/离线/作者日志/判据负例已核读 |
+| /root/navigation_settings_expiry_reviewer | round2完成、停写 | 报告已全文消费，6问题关闭，14+10通过 |
+
+## C-012 历史检查点（2026-11-05 23:10，Asia/Shanghai）
+
+- 当前任务：记账需求与原型优化当前稿 **2026-11-05-4（修订1）** 已交付看稿；唯一入口 `prototype/index.html`，完整状态以[ledger交接](ledger/handoff.md)为准。
+- 授权：[C-012](history/conversations/2026-11-05-ledger-optimization.md)；D-199用户工作授权，D-200团队页面方案，D-201最早月移空后的恢复边界。历史CONFIRM-01不自动确认。
+- 产物：主PRD+六子需求+记账术语当前稿，101AC（原80+新增21），设计方向/令牌，整合原型和纯文件离线导出。源稿15256行/SHA `57fd0a38be917062c87a5b1caf40b29b9611377c54ebb3c36f7c5b24f4b58799`；导出SHA `51b606327f643f50174a9929e7f14baa561fec1d8583cd66720dac3dcf645763`。
+- 专业产物已消费；原型师修订1代码/回归完成后429退出，主理人核文件后接续纯导出、段外核对和收口，未重做或冒称作者完成。分析/设计/原型/评审均停止写入，无待消费回传或后台进程。
+- 评审：初审1、自动修订1、定向复审1；[round1](ledger/history/reviews/2026-11-05-ledger-optimization-round-1.md)四项R-01～04全部在[round2](ledger/history/reviews/2026-11-05-ledger-optimization-round-2.md)关闭。独立修订复核13/13；需求PASS，行为/视觉NOT-VERIFIED，新增平台N/A，总评NOT-VERIFIED。留一条非阻塞F05恢复按钮措辞精度建议，无需修订2。
+- 工程：作者4/4定向+原13/13；主理人最终总览28、自检通过；初审输入同周期DoD/小程序守卫/661锚预检exit0，全量变异未跑。最终源/导出指纹一致、段外一致、core相同、生产未改。证据见[主理人收口](ledger/history/walkthroughs/2026-11-05-ledger-delivery-checks.md)。
+- 限制：当前file:入口既有安全拒绝，不绕过；没有本版截图、真实点击或真机验证。当前稿可看，完整展示原型未验收；语音/图片/存储是演示模拟。
+- 下一步：等待用户本轮稿反馈；允许能力下补实际操作/截图后恢复视觉与行为复核。没有未完成的制作、导出、记录或评审任务。未提交/推送/部署，既有工作区改动保留；本轮前快照 `/tmp/cc-helper-ledger-20261105-before/`。
+
+## C-011 历史检查点（2026-11-05 20:20，Asia/Shanghai）
+
+- 当前任务：程序级今日总览、左侧五模块抽屉、独立四快捷；物品/今日记账/待办/瘦了么四概览，百宝箱仅导航。版本2026-11-05-3，当前稿已交付看稿，具体布局仍待用户反馈。
+- 授权：D-194～D-197用户范围与设计工作授权，D-198团队具体方案；原话见[C-011](history/conversations/2026-11-05-app-overview.md)。“加代码”结合既有快捷按“加待办”理解，未新增代码功能。
+- 当前文件：源稿15227行/898833字节，SHA-256 `f7068e88220884cc79d8a4298b5cb256bf51676d24f9d835d5612c586f847a31`；离线971047字节，SHA-256 `c1df756e838916001a07ff75cf461b5944c5603a23c39c123e5ed0a5b2c914f3`，仅--no-render导出。当前入口/就绪边界以[project交接](project/handoff.md)为准。
+- 专业产物：分析师PRD177行/F-01 334行/GLOSSARY844行，设计师方向/令牌，原型师源码/日志/专项均已消费；两轮独立评审已全文核读。原型首次turn并发限额仅有限重试后恢复；末次无429或遗留写入。各成员已停止写入，无同文件并写。
+- 评审：初审1次、自动修订1次、定向复审1次。[round-1](project/history/reviews/2026-11-05-app-overview-round-1.md)发现R-APP-01非法金额/体重/dueISO类型误当有效；修订1仅reader/必要helper与注释/专项，先红后绿。[round-2](project/history/reviews/2026-11-05-app-overview-round-2.md)独立关闭R01，无新阻塞；需求PASS，行为/视觉NOT-VERIFIED，平台N/A，总评NOT-VERIFIED。
+- 工程：修订1作者/主理人专项28/28，自检272/272、docnums收敛；初审输入本轮实跑小程序守卫184/184、DoD无阻塞；15个临时副本负例唯一锚/可解析且全部被语义断言捕获、恢复28/28。修订1变异锚预检661可用，未全量跑661。证据与适用输入见[主理人收口](project/history/walkthroughs/2026-11-05-app-overview-delivery-checks.md)，不继承旧版本PASS。
+- 边界：未改生产实现或L1，既有未提交改动保留；不提交/推送/部署。浏览器file:安全拒绝不重试或绕过；R-APP-02真实入口操作与R-APP-03截图/目视仍NOT-VERIFIED，不能说完整展示已验收。
+- 下一步：等待用户当前稿反馈；需要继续时沿本周期和稳定R-ID补允许能力内真实行为/画面证据。没有未完成的制作/评审任务，最后文件检查结果见收口证据；已启动工程进程均完成，结果已消费，无待运行任务。
+
+## C-010 历史检查点（2026-11-05 18:13，Asia/Shanghai）
+
+- 当前任务：用户要求重新设计首页，模块入口按钮右侧抽屉、质疑今日指数、协调首页/快速开始/模块管理。目标原型版本 **2026-11-05-2**。
+- 决定：D-191 用户明确抽屉；D-192 用户授权重设计；D-193 团队具体方案（详见project PRD与[本轮沟通](history/conversations/2026-11-05-home-redesign.md)）。团队方案待用户看稿反馈，不称用户逐项确认。
+- 本轮记录：`history/conversations/2026-11-05-home-redesign.md` C-010；`history/decisions.md` D-191~D-193。
+- 运行能力：真实collaboration已完成设计、分析、原型与独立评审；文件读写实测可用。CUA读取当前file:原型标签被URL协议策略拒绝，未浏览/截图；不得绕过。文件与隔离DOM验证完成，视觉及真实点击尚未验证。
+- 制作分工：home_designer→project设计规范；home_analyst→PRD/术语/需求变更；home_prototyper→prototype及变更/自测；home_reviewer→两轮独立评审；主理人→公共记录与交接。专业产物均已消费，当前无同文件并写或后台任务；原型席末次定向变异/评审席工程补录回合遇429，未无限重派。主理人已实跑完成定向变异，并在独立收口证据中署名补充工程结果，不冒称评审官新增结论。
+- 保留当前工作区既有未提交改动，本轮不提交。/tmp/cc-helper-home-20261105 留本轮前原型与相关工具快照，仅用于差异核对。
+- 当前产物：主原型2026-11-05-2 / 15162行 / SHA-256 `434a3c16bc2e464b8f042e7cc9012dde8c03e084a88b0bb0365c376edb9c997f`；离线HTML963183字节，已纯文件导出。当前规则以project PRD/F-01 A10–A23为准；入口与状态集中在[project/handoff.md](project/handoff.md)。
+- 验证收口：专项21/21、自检272/272、小程序守卫184/184、DoD无阻塞、变异预检661锚可用；定向M99/M101/M125/M164四条全部捕获且无解析损坏/失配。全量661条变异未跑；L1两份逐字节一致；记录见[主理人收口证据](project/history/walkthroughs/2026-11-05-home-delivery-checks.md)。
+- 评审：初审1次、自动修订1次、修订后复审1次；R-HOME-01/02/03在源码与独立隔离DOM层关闭。需求PASS，行为/视觉NOT-VERIFIED，平台N/A，总评NOT-VERIFIED；[round-2](project/history/reviews/2026-11-05-home-redesign-round-2.md)保留独立作者原文。下一步向用户交付当前稿；R-HOME-04/05后续在允许能力内补真实点击、截图与目视，不重试被拒浏览器路径。团队具体布局尚待用户看稿反馈。
+
+
 - 适用项目：CC Helper（微信小程序工具箱：保质期管家 expiry + kit 百宝箱/ledger 记账/todo 待办/weight 瘦了么）· 项目根 `/Users/LXH/claude/CC Helper`
-- 当前主题：**C-006 IA 重构变更轮（D-185~D-187：去倒计时占位 / 今日总览=冷启动第一页含五入口〔百宝箱一行合并卡〕/ 设默认工具全量移除）**（2026-11-03 深夜；cycle `2026-11-03-overall-review` 延续。规格六模块 + L3 + 主原型 2026-11-03-7〔3550→3427〕+ 闸门脚本 5 文件改写 + 13 死变异重锚全部落地，**六闸全 exit 0**；round-5 评审收口（唯一 REVISE 已修、五维其余 PASS）；40 文件未 commit——沿用户「先不提交」口径待授权）。前序：C-004/C-005 收口、CONFIRM-01 三批清单待答、cycle 主体已推送（0775a01 → origin/main）。上一主题「文档迁移与整理」已收口并合入 main（`git log` 42abf8c + 6af0c60）。
-- **侧聊中继（2026-11-03，用户放行）**：用户两条新需求交**主对话**承办——①**去掉倒计时模块**；②**页面重构：「今日总览」设为进小程序的第一页**，记账 / 待办 / 瘦了么 / 保质期四模块入口在今日总览中俱备，并**设法把百宝箱（kit）也放进今日总览**（涉 ADR-001 导航层级 D-027、D-169 固定排序含倒计时、KIT-B1~B3「目录不进 core.TOOLS / 合并一张卡 / 不可设默认」架构边界——影响面归分析师先行）。**分析师现在即可派全新代理续接**（用户侧聊授权；沿既有教训——旧代理配额耗尽一律不续，派全新）。本侧聊未动任何需求 / 原型 / 台账文件，仅此中继行。
+- 前序主题（历史检查点，当前以页首C-014为准）：**C-009 需求与原型核对修复轮（round-8）**（2026-11-05，工作流执行：七席并行核对 + 换人复核 + 批次修复 + 六闸循环 + 独立评审）：确认发现 **68 条** / 修复 **73 条**（wontFix 0、未修成 0）——文档六批（ledger 4 / todo 9 / expiry 9 / weight 1 / project 7 / kit 6 / 顶层 6）+ 原型批 31 项（`prototype/index.html` 15201→**15443** 行〔`wc -l` 实测〕、版本 **2026-11-05-1**、`prototype/CHANGELOG.md` 重建新记）；闸门循环处置两红：行数锚 15201→15443（README / 根 handoff:72/:205 / project handoff:9 / WORKING-CONTEXT:109 共 4 文件 5 处同步）+ `prototype/core.js` 注释 3 行〔diff 计 6 行〕回滚恢复与 `miniprogram/utils/core.js` 逐字节一致；六闸实跑全绿（selfcheck / dod_coverage / minicheck / mutation-precheck 661 锚无死变异 / verify-optimize 20 项 / docnums）、全仓 U+FFFD **0 命中**；73 个文件改动未 commit——沿用户「先不提交」口径待授权。前序：C-008 round-7（D-190，主理人实点复查与修复轮，台账见本文件 :146 与 decisions 表）；CONFIRM-01 三批清单待答。
 - 建立批次：批 A（2026-11-02）；批 C #53 更新映射；**批 E 末（2026-11-02）更新到迁移后终态**：全部目标路径已落位（本席 `ls/find/test -e` 实测）、台账串行追加至 D-163、未决表并入批 B–E 各席登记项。快照时点见「活动任务检查点」。
 
 ## 项目与恢复指针
@@ -14,8 +67,8 @@
 | ② 开发团包根 | `/Users/LXH/.zcode/skills/fused-mp-dev-team` |
 | ③ 测试团包根 | `/Users/LXH/.zcode/skills/fused-mp-test-team` |
 | context_path | 本文件 `docs/requirements/WORKING-CONTEXT.md` |
-| decision_log_path | `docs/requirements/history/decisions.md`（D-001 起，批 A 建立 148 条，批 E 末追加 D-149~D-163，迁移后直接写入 D-164 起，现 187 条〔D-182~D-184 = C-004；D-185~D-187 = C-006 IA 重构三件：去倒计时/今日总览第一页/设默认移除〕） |
-| conversation_log_path | `docs/requirements/history/conversations/`（迁移：`2026-11-01-doc-migration.md`；整体梳理评审与 A 档：`2026-11-03-overall-review.md`） |
+| decision_log_path | `docs/requirements/history/decisions.md`（D-001 起，批 A 建立 148 条，批 E 末追加 D-149~D-163，迁移后直接写入 D-164 起，现 204 条〔D-182~D-184 = C-004；D-185~D-187 = C-006 IA 重构三件；D-188/D-189 = C-007 五原型合并与三则裁决；D-190 = C-008 round-7 实点复查与修复轮；D-191~D-193 = C-010 首页重设计；D-194~D-198 = C-011 程序总览〕） |
+| conversation_log_path | `docs/requirements/history/conversations/`（迁移：`2026-11-01-doc-migration.md`；整体梳理评审与 A 档：`2026-11-03-overall-review.md`〔C-001~C-008〕；首页重设计：`2026-11-05-home-redesign.md`〔C-010〕） |
 | 术语表 | `docs/requirements/GLOSSARY.md`（**已落位**·批 C，`wc -l` 801 行） |
 | 回滚依据 | `.zcode/doc-migration/backup-2026-11-01/`（目录备份；**无 git 级回滚**——D-004/Q2 用户未授权 commit） |
 
@@ -26,7 +79,7 @@
 | 模块 | requirements_path | requirements_handoff_path | prototype_path | design_direction_path | design_tokens_path | platform_risks_path |
 |---|---|---|---|---|---|---|
 | expiry | `docs/requirements/expiry/prd.md`（**已落位**·批 C：拆分自 `docs/PRD.md`，r66 稿 3473 行；F1–F7→`requirements/F-01…F-07.md` 7 份已落位，合计 59 AC；§12/DoD107–122 保留加归属指针 D-003；§16.2 行式冻结 D-009） | `docs/requirements/expiry/handoff.md`（**已落位**·批 C #53 新建，头部直落 prototype/design/platform 指针） | `prototype/index.html`（仓库根工程入口，**已落位**——规范允许既有工程沿用原入口；另 `prototype/core.js`、`prototype/dist/`） | `docs/requirements/project/prototypes/design-direction.md`（项目级权威，expiry 无模块级副本；**已落位**·批 C，选择状态「授权决定（待关联）」） | `docs/requirements/project/prototypes/design-tokens.md`（同左，**已落位**·批 C；PRD §8.1 为对账锚） | `docs/requirements/expiry/platform-risks.md`（**已落位**·批 C：原 `docs/官方口径台账.md` 已迁入，17 条 OF/U 结构不动；修订流水 `expiry/history/platform-changes.md`） |
-| project | `docs/requirements/project/prd.md`（**已落位**·批 C 拆分新建 205 行：PRD §4.4/§5.8/§5.9/§4.1 P7·P36 + ADR-001 规格；专项 `requirements/F-01-原型优化-暖纸调性与今日总览.md` 已落位） | `docs/requirements/project/handoff.md`（**已落位**·批 C #53 新建）；`research.md`（**已落位**·批 C #53，sample HTML 外部参考指针登记） | 仓库根主原型 `prototype/index.html` ＋ `docs/requirements/project/prototypes/ux-spec.md`（**已落位**·批 C，1633 行：原 `docs/design/03-体验规范.md`，**minicheck 运行时解析、格式逐字不动**；tools/ 读取路径同步归批 E） | `docs/requirements/project/prototypes/design-direction.md`（**已落位**·批 C，43 行：设计系统 §0–§1+01 提案结论指针；视觉验证 NOT-VERIFIED，6 未决项） | `docs/requirements/project/prototypes/design-tokens.md`（**已落位**·批 C 合并生成 1596 行：设计系统 §2–§7 主源+03-视觉定稿有效部分；项目级唯一权威；两端 71 令牌 equal 实测） | `docs/requirements/project/platform-risks.md`（**已落位**·批 C 新建 181 行：体验规范 §3.4/§3.5/§4+设计系统 §7.3 P1–P8+B2 H7/H9；**H7 现状冲突待用户拍板**） |
+| project | `docs/requirements/project/prd.md`（**已落位**·批 C 拆分新建 205 行：PRD §4.4/§5.8/§5.9/§4.1 P7·P36 + ADR-001 规格；专项 `requirements/F-01-原型优化-暖纸调性与今日总览.md` 已落位） | `docs/requirements/project/handoff.md`（**已落位**·批 C #53 新建）；`research.md`（**已落位**·批 C #53，sample HTML 外部参考指针登记） | 仓库根主原型 `prototype/index.html` ＋ `docs/requirements/project/prototypes/ux-spec.md`（**已落位**·批 C，1633 行：原 `docs/design/03-体验规范.md`，**minicheck 运行时解析、格式逐字不动**；tools/ 读取路径同步归批 E） | `docs/requirements/project/prototypes/design-direction.md`（**已落位**·批 C，43 行：设计系统 §0–§1+01 提案结论指针；视觉验证 NOT-VERIFIED，6 未决项） | `docs/requirements/project/prototypes/design-tokens.md`（**已落位**·批 C 合并生成 1596 行：设计系统 §2–§7 主源+03-视觉定稿有效部分；项目级唯一权威；两端 71 令牌 equal 实测） | `docs/requirements/project/platform-risks.md`（**已落位**·批 C 新建 181 行：体验规范 §3.4/§3.5/§4+设计系统 §7.3 P1–P8+B2 H7/H9；**H7 现状冲突待用户拍板**）（现数见 project/handoff.md『原型与平台依据』登记：178/1639/49/1610/183） |
 | kit | `docs/requirements/kit/prd.md`（**已落位**·批 B 整理） | `docs/requirements/kit/handoff.md`（**已落位**·批 B） | `prototype/index.html`（**D-188 · 2026-11-04-1 并入主原型**，容器 `#pg-kit`；模块 `prototypes/prototype.html` 已退役 git rm，`prototypes/core.js` 闸门绑定**原位不动**、全文已内联进主原型） | `docs/requirements/kit/prototypes/design-direction.md`（**已落位**·批 B：最小有据版，指针对接 project） | `docs/requirements/kit/prototypes/design-tokens.md`（**已落位**·批 B，**不复制令牌表**） | `docs/requirements/kit/platform-risks.md`（**已落位**·批 B：compressImage 语义待核/相册写入/canvas 4096/getRandomValues/L3 未验，标 ⏳） |
 | ledger | `docs/requirements/ledger/prd.md`（**已落位**·批 B 整理） | `docs/requirements/ledger/handoff.md`（**已落位**·批 B） | `prototype/index.html`（**D-188 · 2026-11-04-1 并入主原型**，容器 `#pg-ledger`；模块 `prototypes/prototype.html` 已退役 git rm） | `docs/requirements/ledger/prototypes/design-direction.md`（**已落位**·批 B：最小有据版） | `docs/requirements/ledger/prototypes/design-tokens.md`（**已落位**·批 B；支出红/收入绿/16 类色板为事实令牌登记处） | `docs/requirements/ledger/platform-risks.md`（**已落位**·批 B：真机麦克风/相册拒绝路径/request 合法域名/30s 计费） |
 | todo | `docs/requirements/todo/prd.md`（**已落位**·批 B 整理） | `docs/requirements/todo/handoff.md`（**已落位**·批 B） | `prototype/index.html`（**D-188 · 2026-11-04-1 并入主原型**，容器 `#pg-todo`；模块 `prototypes/prototype.html` 已退役 git rm） | `docs/requirements/todo/prototypes/design-direction.md`（**已落位**·批 B：最小有据版） | `docs/requirements/todo/prototypes/design-tokens.md`（**已落位**·批 B，以指针对接） | `docs/requirements/todo/platform-risks.md`（**已落位**·批 B：订阅消息 T-10/隐私接口 T-13/插件边界 T-20） |
@@ -68,7 +121,7 @@
 
 ## 当前关键决定索引
 
-> 全量 **187 条**见 `history/decisions.md`（D-164 起迁移后直接写入；D-182~D-184 = C-004；D-185~D-187 = C-006 IA 重构）；此处仅保留当前任务最活跃索引。
+> 全量 **204 条**见 `history/decisions.md`（D-164 起迁移后直接写入；D-182~D-184 = C-004；D-185~D-187 = C-006 IA 重构；D-188/D-189 = C-007 合并；D-190 = C-008 round-7 修复轮）；此处仅保留当前任务最活跃索引。
 
 | D-ID | 生效结论简述 | 影响模块/F-ID | 权威正文位置 |
 |---|---|---|---|
@@ -82,6 +135,7 @@
 | D-164 | weight 取整=**四舍五入**（67.55→67.6），用户 2026-11-03 拍板，取代 D-129 截断；代码/单测/变异/原型/断言五处一致 | weight F-02 | 台账 D-164 |
 | D-166 | 执行整体梳理评审 **A 档 8 条文档修正**（EX-RV-01/02/03、PJ-RV-02/03、kit R-23、weight R-21、ledger R-22）；仅改文档、行为零改动；六文档闸门 exit 0 | expiry F-01/02/04、project prd §5.9 + F-01、kit F-01、weight prd + F-03、ledger F-03/04、todo F-01/06 | 台账 D-166；各模块 requirements-changes |
 | D-167~D-181 | **用户 2026-11-03 全量拍板（「全部按照你的建议来」）**：TODO-Q03 设置页区块+备份键、R22-Q01 权限三件套、TODO-Q04 以实现为准、§5.9 第 7 块、B-001 维持、#8 不恢复（§16.2 原子同步）、#21 归 v1.1、共享待办不做、H7 维持现状（B2 搁置）、VIS-01 四原型补绘暖纸（已落）、LEDGER-Q02 生产色板回写、KIT-Q05 埋点不做、VIS-02 随轮、第四组批处理（TERM-01/PRD-DIR01/ADR-F01/PRJ-HIST01/gitignore/MIG-E01/REV-01）、CONFIRM-01+L3 草案启动（KIT-Q04 留用户体验后定） | 六模块全域 | 台账逐条；round-2 复审见各模块 reviews round-2 |
+| D-188~D-190 | **D-188** 单一整合原型（五原型并入 `prototype/index.html`，四模块原型文件退役）；**D-189** 合并三则裁决（断言口径翻转/模块焦点环=下限/走查面板+`?shot=` 前缀制）；**D-190** round-7 实点复查与修复轮（用户实点暴露盲区 → 原型 17 项〔2026-11-04-2·15201 行〕+ 文档 25 项 + H-02 三快照乱码例外留痕；六闸绿 + 主理人回归 12 项过） | 全项目 | 台账逐条；conversations C-007/C-008 |
 
 ## 当前未决与依赖
 
@@ -97,7 +151,8 @@
 | SPEC-SYNC-IA | C-006 后三份视觉稿陈旧引用未清（design-direction 工具箱 6；design-tokens 工具箱 8/倒计时 16/设默认 4；ux-spec 除头注外 工具箱 10/倒计时 2/设默认 2）+ 建议 shot_prototype 补 `05-overview-empty` 空态图 | 随 ② 后统一轮（本轮已加头注指向 D-186） | 视觉稿与现 IA 措辞漂移；不阻塞规格与闸门 | 下一文档/视觉轮 |
 | A11Y-MOD | **D-189 缺口①：并入模块侧 44px 热区未按 DoD 39 复核**（并入未改模块设计；百宝箱 `.mini` 28px、`.navback` 30px 等 <44px 控件在整合原型内原样保留）；本轮已自动补 `:focus` 焦点环（DoD 59） | 各模块需求目录单独走查（ledger/todo/weight/kit） | 模块内可达性；不阻塞整合原型走查 | 下一模块走查轮 |
 | PJ-R6-03/06 | round-6 建议级：① `__MERGE_NAV__.show()` 运行时 hidden 翻转**无断言无变异**（现靠截图+实点兜底）；② todo 段 `m_pad`（index.html:10938）死代码含 `String(n).pad(…)` 不存在方法、调用即 TypeError——**主理人已溯源 HEAD：原模块文件 :262 逐字同源，并入前既有、非 D-188 引入**，按「合并不改模块行为」纪律未修 | 下一闸门强化轮 / todo 模块走查轮 | 建议级；不阻塞 | 随下一轮 |
-| GATE-HARDEN | **闸门强化遗留两项**（C-007 变异假绿事件产出）：① JS 侧尚无 `mainScript` 提取器——模块 JS 与主原型 JS 同处一个内联 script，JS 子串断言理论上同样可被模块模板字符串影子护住（当前四模块无同名模式，**无实际失明**）；② 「JSON 断言对 undefined 值键恒盲」规则未入册——下一个把某字段从 DB 删除的功能变更会再造 M103 式盲点（须源码级判据） | 下一闸门强化轮（随六闸改版同批） | 防御性；不阻塞当前轮 | 随下一轮 |
+| GATE-HARDEN | **闸门强化遗留两项**（C-007 变异假绿事件产出）：① JS 侧尚无 `mainScript` 提取器——模块 JS 与主原型 JS 同处一个内联 script，JS 子串断言理论上同样可被模块模板字符串影子护住（当前四模块无同名模式，**无实际失明**）；② 「JSON 断言对 undefined 值键恒盲」规则未入册——下一个把某字段从 DB 删除的功能变更会再造 M103 式盲点（须源码级判据）；③ round-7 新增同类：**内联 onclick 死引用**不进 `__MERGE_MODULE_ERRORS__`（RV-01 教训——已加 A9⑦ `go('toolbox')` 负锚定点防复发，通用的「内联导航目标 ∈ 模块视图集」校验未做） | 下一闸门强化轮（随六闸改版同批） | 防御性；不阻塞当前轮 | 随下一轮 |
+| DOM-PROBE | `tools/dom_probe.js`（`npm run check:dom`）自 D-186 起整体失真：dump 目标 `?shot=tools` 对应**已退役**工具箱页、断言①~⑦ 全针对旧 IA；round-7 评审 RV-02 更正原型修复师跳过理由——探针 dump 的是**全 body DOM**，模块段视图本在其探测路径内（「不在探测路径」不成立），属既有债非 round-7 新增 | 随下一闸门强化轮（可与 GATE-HARDEN 同批） | 手动探针、非六闸成员，不阻塞；防「跑通即过」假验证 | 下一轮：重锚到今日总览新 IA 或整体退役（npm script 一并撤） |
 | DD-⑥ | 视觉方向采用依据 D-022/D-050/D-051 均「授权决定（待关联）」——用户原始答复未关联（project design-direction 未决 ⑥，round-1/2 评审均标） | 用户确认或提供原始选择证据 | 视觉方向选择证据；不阻塞 | 可随 CONFIRM-01 批次一并确认 |
 | LP-02 | ledger 识图权限拒绝路径已按 D-165 实现，待 L3 真机 | 真机 | ledger F-04 | L3 真机（用户执行，清单 §21 已扩至 119 条） |
 | V1.1-BOX | 归档 v1.1 项（不阻塞、不需拍板）：PRD-#21 详情页恢复提醒（D-173）、B-001 提醒-归档语义重看（D-171）、ledger F-03 语音侧规格「去设置」vs 实现差异（LP-01 真机核对后回写） | v1.1 排期 | — | v1.1 |
@@ -105,12 +160,13 @@
 ## 产物与恢复指针
 
 - 主 PRD/目标子文档：`docs/requirements/expiry/prd.md`（**已落位**·批 C，3473 行；原 `docs/PRD.md` 已离位）；各模块 prd 见接入映射表
-- 原型/当前交接：expiry ＋ 四模块统一=仓库根 `prototype/index.html`（**D-188 · 2026-11-04-1 整合原型**：四模块并入 `#pg-*` 容器、今日总览五入口真导航；四份模块 `prototypes/prototype.html` 已 git rm，kit `core.js`/各模块 design 文档原位保留）；交接文档=六模块 handoff.md（四工具模块批 B、expiry/project 批 C #53）+ 项目级 `docs/requirements/handoff.md`（**已落位**·批 D #54，原 `docs/现状梳理.md` 已 git mv 并清更正链）
+- 原型/当前交接：expiry ＋ 四模块统一=仓库根 `prototype/index.html`（**D-188/D-190/D-193 · 2026-11-05-2 整合原型〔15162 行〕**：四模块并入 `#pg-*` 容器、今日总览五入口真导航；round-7 修复=四处模块导出去壳/旧工具箱视图删除/记账·待办落点 home·list/总览诚实文案/表单三态；四份模块 `prototypes/prototype.html` 已 git rm，kit `core.js`/各模块 design 文档原位保留）；交接文档=六模块 handoff.md（四工具模块批 B、expiry/project 批 C #53）+ 项目级 `docs/requirements/handoff.md`（**已落位**·批 D #54，原 `docs/现状梳理.md` 已 git mv 并清更正链）
 - 视觉方向与采用依据：`docs/requirements/project/prototypes/{design-direction,design-tokens}.md`（**已落位**·批 C；采用依据 D-022/D-050/D-051 均「授权决定（待关联）」）；ux-spec 同目录已落位（minicheck 解析路径已由批 E 同步，D-149/D-151）；外部参考样例指针 `project/research.md`（批 C #53）
-- 沟通与决定台账：`history/decisions.md`（D-001~D-181 + D-110/D-070 注记；D-164 起直接写入）＋ `history/conversations/2026-11-01-doc-migration.md`（迁移 C-001 起）＋ `history/conversations/2026-11-03-overall-review.md`（本轮 C-001~C-003；**C-003 含 round-3 原型师任务书全文，恢复用**）
-- 已保存到：迁移 C-001、本轮 C-001~C-007（C-003 含 round-3 恢复执行记录；C-004 三件拍板 + 提交推送；C-005 剩余代理可做项全清——三批清单 + round-4 视觉走查 + WT-S1；C-006 IA 重构收口〔round-5 五维过、a823957 已提交推送〕；C-007 五原型合并收口〔2026-11-04，含四任始末/情报抢救/round-6 REVISE 已修全记录〕）；D-001~D-189；六模块 reviews round-1 + round-2（12 份）+ round-3 两份 + round-4 视觉走查一份 + round-5 IA 一份 + **round-6 合并一份**（2026-11-04，REVISE 已修）；本文件（批 A 建立 → 批 C/E → 2026-11-03 A 档 → 全流程大扫 → round-3 收口 → C-004 → C-005 → C-006 → C-007）
+- 沟通与决定台账：`history/decisions.md`（D-001~D-190 + D-110/D-070 注记；D-164 起直接写入）＋ `history/conversations/2026-11-01-doc-migration.md`（迁移 C-001 起）＋ `history/conversations/2026-11-03-overall-review.md`（本轮 C-001~C-008；**C-003 含 round-3 原型师任务书全文，恢复用**）
+- 已保存到：迁移 C-001、本轮 C-001~C-008（C-003 含 round-3 恢复执行记录；C-004 三件拍板 + 提交推送；C-005 剩余代理可做项全清——三批清单 + round-4 视觉走查 + WT-S1；C-006 IA 重构收口〔round-5 五维过、a823957 已提交推送〕；C-007 五原型合并收口〔2026-11-04，含四任始末/情报抢救/round-6 REVISE 已修全记录，6083a06 已提交推送〕；C-008 round-7 实点复查与修复轮〔2026-11-04/05，走查+doc-sweep 双清单 + workflow 修复 + 主理人回归〕）；D-001~D-190；六模块 reviews round-1 + round-2（12 份）+ round-3 两份 + round-4 视觉走查一份 + round-5 IA 一份 + round-6 合并一份 + **round-7 修复一份**（`project/history/reviews/2026-11-04-overall-review-round-7-fix.md`）；round-7 双清单 `project/history/2026-11-04-round7-click-through.md` + `2026-11-04-round7-doc-sweep.md`；本文件（批 A 建立 → 批 C/E → 2026-11-03 A 档 → 全流程大扫 → round-3 收口 → C-004 → C-005 → C-006 → C-007 → C-008）
 - 未完成同步或验证：① **迁移目标路径已全部落位**（批 E 后 `docs/` 顶层仅剩 development/reference/requirements/testing 四目录，本席 `ls` 实测；`.e2e` 已迁空删除）；② tools/ 闸门脚本路径同步**批 E 已完成**（13+1 脚本，含 T11 六处 needMini/MINI_READS、DoD 91 四处原子同步、docnums 8 条树锚重写）；③ 快闸批 E 串行实测**全部 exit 0**：selfcheck 272/272 → dod_coverage 0 阻塞（DoD 122 条）→ minicheck 184 项全绿 → mutation-precheck 661/661 锚点、0 死变异 → npm test 572/572 → verify-optimize 20 项 → t11-check 69/69（conversations :549，各席实跑）；**mutation-check 仍未跑**（任务书留批 F 统一）；④ 台账 path:line 为 2026-11-01 盘点时点锚，行号随迁移漂移以内容锚为准；⑤ D-147 悬空清单已收口：批 E T31 全仓断链扫描修复 72 处、活文档断链 0；ADR-003 前瞻链接自愈（本席 `test -e` 实测 resolves OK）；⑥ D-009 计数已更正 20+2（见台账行）
-- 下一步：①用户答 CONFIRM-01 **第二/三/四批**（三批清单已出齐：ledger 11 / todo 15 / kit 12，各模块 handoff；DD-⑥ 可一并答）或开 ② 周期（IMPL-②）/ 下一视觉轮（VIS-R24）/ 模块走查轮（A11Y-MOD + PJ-R6-03/06）；②L3 真机 119 条由用户按 H-04 执行；③C-006/C-007 均已收口（六闸全绿〔C-007 含变异 661/661〕、round-5/round-6 评审过），**C-004+C-005+C-006+C-007 增量未 commit——沿用户「先不提交」口径，待授权**；④cycle 主体已推送（`0775a01` + `a823957` → origin/main）。
+- 下一步：①用户答 CONFIRM-01 **第二/三/四批**（三批清单已出齐：ledger 11 / todo 15 / kit 12，各模块 handoff；DD-⑥ 可一并答）或开 ② 周期（IMPL-②）/ 下一视觉轮（VIS-R24）/ 模块走查轮（A11Y-MOD + PJ-R6-03/06）；②L3 真机 119 条由用户按 H-04 执行；③C-006/C-007 已提交推送（`a823957` + `6083a06`）；**C-008 round-7 修复轮增量（52 文件 +406/−432）未 commit——沿用户「先不提交」口径，待授权**；④全量 mutation-check 未跑（重锚变异已副本杀死验证，全量数小时级留主理人决定）；⑤用户自点问题清单若提供可并入下一轮。
+- 本会话实测（2026-11-04/05 C-008 round-7 轮，主理人）：真实浏览器走查（127.0.0.1:8899 静态服务）产出 R7-P-01~07（P0 导出断链=82+ 处内联 onclick 静默失效，`?shot=`/grep 双盲）+ 分析师 R7-D-01~25；CreateWorkflow 修复轮四阶段（原型修复师 17 项/文档修复师 25 项并行 → 收口同步员 → 六闸循环至绿〔闸门修复手处理 U+FFFD 6 处〕→ 评审官 round-7-fix **42 项过 + REVISE 1〔HIGH〕+ LOW 2**）；原型 15305→**15201**（版本 2026-11-04-2）、闸门锚重锚 A8/D76/F21/M320 + 副本杀死验证、行数锚 15201 + sync_docnums 回填；H-02 例外 3 快照仅乱码修复（diff 逐处核对）；主理人回归 12 项全过（冷启动/四落点/todo·weight 按钮复活/表单三态/诚实文案/无 JS 错误）；**REVISE 处置（主理人）**：RV-01 三处 todo 返回键 `go('toolbox')` 残留〔点击整屏空白〕修复（落点视图 `‹`→`__MERGE_NAV__.exit()` 退总览、设置页 `‹`→`go('list')`；15201 行不变）+ verify-optimize **A9⑦ 负锚**（`go('toolbox')` 字面量禁现，杀死验证红→复绿，项数守恒 20）+ 六闸复跑全绿 + 返回键浏览器回归过（列表/空态退总览、设置页回列表、模块错误 0）；RV-02 → DOM-PROBE 未决行；RV-03 时序差关闭（项目文件 U+FFFD 实测 0，评审官+主理人各两轮）；U+FFFD 全仓复扫 0；工作流评审官首轮撞 5h 配额（code 1308）、01:30 重置后自动续跑零重跑（评审官浏览器实测时 `pkill http.server` 误杀过本会话 8899 服务一次，已重启）；**未 commit**；全量 mutation-check 与 npm 单测未触发（miniprogram/ 零改动）。
 - 本会话实测（2026-11-04 C-007 五原型合并轮，主理人）：四任脚本化合并（前三任教训链见 conversations C-007）产出 `prototype/index.html` **15305 行**（恰 1 内联 script / 4 pgroup / 「仅小程序端」0 / view-id 唯一集合零丢失——comm 对账空）；**变异闸经历假绿→拆穿→真绿**（四任初报 661/661 系闸门运行期改文件致文档漂移假击杀；主理人定向复验抓出 M26/M28/M103 真漏网——影子规则/MODULE_CLASSES 误豁免/D-187 轮既盲，四任类修复 mainCss 提取器 + 八处断言改判 + M103 源码级判据后**六闸全 EXIT=0、661/661 真绿**，主理人独立复验 selfcheck 9445 行 EXIT=0 + 三条定向 3/3 抓到）；行数锚同步 handoff（15305/**9445**/6374）/README/本文件；文档指针收口 16+22 文件（分析师）+ 主理人 2 处 + 四模块 requirements-changes 登记；断头工具 2 条改道（date-assert 18/0、unit-assert 53/0 实跑）；U+FFFD 本轮全部写盘文件 0；截图 9 张 `/tmp/shots-2026-11-04-merge/` 四任逐张目视 + round-6 评审官独立逐张目视双过；**未 commit**。
 - 本会话实测（2026-11-03 整体梳理评审与 A 档，主理人）：评审六文件 `wc -l` 67–92 行均存在；A 档后 `git diff --stat` 27 文件 +135/−51、U+FFFD 零命中、受保护文件零被动；文档闸门串行 exit 0：selfcheck ✅、dod_coverage 无阻塞、docnums、minicheck 守卫全过、mutation-precheck 661/661 无死变异、verify-optimize 20 项；**未跑** mutation-check 完整变异（文档修正不改锚点，不触发）、npm 单测（无代码改动）、t11-check（迁移期探针，tools 未动）；**未渲染/目视任何页面**（评审视觉维度全 NOT-VERIFIED）。
 - 本会话实测（2026-11-03 全流程，主理人）：派发七席位 10 次（平台席 1、分析师 3、设计师 1+2 续、原型师 1、评审官 2+2；其中首轮分析师/设计师撞 5h 配额 07:16 中断但已写盘、07:21 重置后新代理回读核验补齐；round-3 原型师两次派发均「exceed quota limit」09:4x）；主理人亲做 §16.2 原子同步（prd :3444 已决行式 / 根 handoff §6.4 21 条、§6.5 1 条 / selfcheck DoD 97 断言 :5966-5985 / `sync_docnums` 回填 9283→9292）、.gitignore、MIG-E01 注释、D-070 注记；六闸终态 **exit 0**（selfcheck 全过、dod_coverage ✓272/✗0——首跑 ✗2 为瞬时抖动重跑即过、docnums、minicheck 全过、mutation-precheck 661/661、verify-optimize 20）；行数守卫 index.html 3455 / prd 3473 / 根 handoff 455 / GLOSSARY 801 全部不变；81 文件 U+FFFD 零命中（本轮主理人与分析师各自写入时共出现 ~9 处乱码，均当场修复——见记忆 zcode-write-mojibake）；截图 21 张 `/tmp/shots-20261103/`（主原型 1440×1000、模块 780×1688 @2x）由原型师产出、设计师自评 20 张、评审官①目视 5 张、评审官②目视 12 张；**主理人未独立目视**。
@@ -141,5 +197,6 @@
 | **C-004 三件拍板** / 主理人（L3 转誊链 + 四项裁量）+ 分析师（三模块 PRD 落地） | D-182 weight 9 条全认可→PRD v1.0；D-183 L3 七条全选→清单 §21（L66×7）、二期 98→105、合计 112→119（README/根 handoff/expiry prd/清单四处同步）；D-184 KIT-Q04=等分 | 2026-11-03（用户「全认可/L3 七条全选/等分」） | — | conversations C-004 | **已完成**（主理人侧 + 分析师三模块 + 四项裁量〔ADR-004 状态行/platform-risks Q-06/handoff 旧路径/expiry handoff 版本链〕；六闸全 exit 0 含 minicheck 消红；U+FFFD 22 文件零；C-004 增量 22 文件 +139/−81） | 已消费（待复核结论随 round-4 评审文件收口） | 未 commit |
 | **C-005 剩余代理可做项全清** / 分析师（三批清单）+ 原型师（视觉补拍 2026-11-03-6）+ 评审官 round-4 + 主理人（WT-S1/行数锚/落盘/闸门） | CONFIRM-01 第二/三/四批清单（ledger 11/todo 15/kit 12）；VIS-WALK ①~④ 收口 + ⑤ 部分；index.html 3455→3550 行数锚同步；C-004 待复核收口 | 2026-11-03（用户「先不提交，把剩余的工作全部做完」） | — | conversations C-005 | **已完成**（评审 8/8 pass 零 REVISE；WT-S1 当轮修复；六闸复跑全 exit 0〔selfcheck/dod/mutation-precheck 661/verify-optimize 20/minicheck——docnums 为纯模块实跑空转，对账在 minicheck〕；U+FFFD 38 文件零；增量 36 M + 2 新 = 38 文件 +501/−92） | 待消费（三批清单 + DD-⑥ 呈报用户） | **未 commit——用户明示先不提交** |
 | **C-006 IA 重构** / 分析师×2 任（六模块 PRD + L3 + 批次注记 + 待②）+ 原型师×2 任（主原型 2026-11-03-7 + 闸门脚本 5 文件 + 13 死变异重锚）+ 评审官 round-5 + 主理人（台账 D-185~187/ADR-001/锚同步/对接串/终闸） | D-185 去倒计时占位、D-186 今日总览=第一页五入口（工具箱页退役）、D-187 设默认全量移除（defaultTool/schema v5）；主原型 3550→3427；L3 119/469 不变；expiry prd 3473 守卫全程保持 | 2026-11-03 深夜（用户「去掉倒计时模块 + 今日总览第一页」+ 拍板「默认工具一并移除/工具箱页退役」；首轮两席撞 5h 配额、22:30 重置后重派） | — | conversations C-006 | **已完成**（round-5 评审：规格/原型/闸门/截图/登记链五维——唯一 REVISE PJ-RV-07 已修 + 顺手 PJ-RV-08，建议级 PJ-RV-09 归 ② 任务书、10/11 不阻塞；修后六闸复跑全 exit 0；U+FFFD 零；终态 40 文件 +1136/−1006） | 已收口；judge = project/history/reviews/2026-11-03-overall-review-round-5-ia.md | 未 commit（沿「先不提交」待授权） |
+| **C-008 round-7 实点复查与修复轮** / 主理人（浏览器走查 + 回归 12 项 + REVISE 处置 + 台账 D-190/C-008/本文件）+ 分析师（文档侧 25 条清单）+ workflow 四席（原型修复师·文档修复师·收口同步员·闸门修复手）+ 评审官 round-7-fix | R7-P-01~07（P0 导出断链/旧落点/诚实文案/表单三态等）+ R7-D-01~25；原型 15305→15201（2026-11-04-2）；六闸全绿；H-02 三快照乱码例外 | 2026-11-04/05（用户「我自己点已经点出很多问题了」+「/workflow 开始根据找出来的问题调整需求文档和原型吧」；评审官首轮撞 5h 配额、11-05 01:30 重置后自动续跑） | — | conversations C-008；round-7 双清单 + reviews/round-7-fix | **已完成**（走查清单落盘 → 修复轮四阶段 → 六闸 exit 0×6 → 主理人回归 12/12 → 评审官独立核验 **42 项过 + REVISE 1〔HIGH〕+ LOW 2** → 主理人处置：**RV-01 三处返回键已修 + A9⑦ 负锚 + 杀死验证 + 六闸复跑全绿 + 返回键浏览器回归过**；RV-02 登记 DOM-PROBE；RV-03 时序差关闭） | 待用户收口消费（跳过 5 项明细见评审文件 §二） | 未 commit（沿「先不提交」待授权）；8899 静态服务收口时停 |
 
 > 批次状态以各执行席位回写为准；本表是索引不是证据。恢复顺序：本文件 → decisions.md（按 D-ID）→ conversations 最新小节 → 目标模块 prd/handoff。

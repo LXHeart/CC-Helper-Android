@@ -1,33 +1,8 @@
 /**
- * 「原型优化」三项功能的**专项验证**（r66 · A / B / C 项）
- * ============================================================================
- * **为什么单独一个文件**（而不是塞进 `tools/selfcheck.js`）：
- *   `selfcheck.js` 是**逐字节副本闸 + 文档对账闸**的宿主 —— 它的每一条断言都参与
- *   「L1 未被改动」「文档数字未漂移」的对账；往里加**依赖具体实现细节**的新断言
- *   会让「改了功能实现」与「改了闸门」两件事纠缠在一起 → 回归时难以定位。
- *   → 本文件只做**行为验证**，不碰任何「规格 ↔ 实现」的对账口径。
- *
- * **它验什么**（对应 `docs/requirements/project/requirements/F-01-原型优化-暖纸调性与今日总览.md` 的验收标准）：
- *   - A1  总览页存在、`renderOverview()` 挂在 `window.__APP__` 上
- *   - A2  「设为默认工具」已移除（D-187）：总览页不渲染任何设默认入口、存储无该键
- *   - A3  评分卡数字**由真实数据算出**；全空数据时**不显示假分**
- *   - A4  「即将过期」区条数 = 首页统计卡「已到期 + 即将到期」之和
- *   - A5  物品名经 `escapeHTML` 转义
- *   - A6  每条临期物品的倒计时与首页**同源同口径**
- *   - A8  无数据源的工具显示「仅小程序端」引导态，**不显示假数据**
- *   - A9  今日总览**五入口**都能到达目标（无死链；D-186）
- *   - B1  今日总览含**评分卡 + 模块入口区**（D-186 替代原工具箱 4 段结构）
- *   - B2  **五个模块入口全部可见**（四模块卡 + 百宝箱一行合并卡）
- *   - B3  入口表里的每个模块 id 都真实存在（防漂移）
- *   - B4  **无占位卡**（D-185）、**无「设为默认」入口**（D-187）、每个入口卡都可点且如实标注
- *   - B5  **无「设为默认」引导文案**（D-187 · 旧口径反转）
- *   - B7  底部导航口径（D-186 后）：**今日总览渲染**且首项是「总览」；工具首页渲染自己的
- *   - C1  7 日日历条 7 列等宽、今天反白、**不横溢**
- *   - C2  「当天到期件数」= `decorate()` 后按 `expiryISO` 分桶的实际计数
- *   - G4  本次**没有碰 L1**（`core.js` 逐字节副本仍在）
- *
- * ⚠️ **判定口径**：本文件**不要求全绿**才算通过 —— 它是**新增功能的行为验证**，
- *   任何一条红都意味着「本次引入的功能有缺陷」→ **必须全绿**。
+ * 程序级今日总览专项验证（2026-11-05-3 / project F-01，D-194～D-198）。
+ * Node VM + jsdom 只执行本地脚本与隔离DOM事件，不启动浏览器、不验证视觉。
+ * 覆盖四概览真实口径、独立快捷、左抽屉、来源返回、失败隔离、跨日及expiry 7日条。
+ * 任何红项必须说明并修复；与selfcheck文档规模闸分工独立。
  */
 "use strict";
 const fs = require("fs");
@@ -40,75 +15,31 @@ const coreSrc = fs.readFileSync(path.join(ROOT, "prototype", "core.js"), "utf8")
 const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]);
 const code = scripts[scripts.length - 1];
 
-/* ---------- 极简 DOM stub（与 selfcheck 同款语义，独立一份避免耦合）---------- */
-let store = {};
-function makeEl(tag){
-  return {
-    tagName: (tag || "div").toUpperCase(), children: [], dataset: {}, style: {}, _html: "", _text: "",
-    classList: { _s: new Set(), add(c){ this._s.add(c); }, remove(c){ this._s.delete(c); },
-                 contains(c){ return this._s.has(c); }, toggle(c,f){ f ? this._s.add(c) : this._s.delete(c); } },
-    get innerHTML(){ return this._html; }, set innerHTML(v){ this._html = String(v); },
-    get textContent(){ return this._text; }, set textContent(v){ this._text = String(v); },
-    appendChild(c){ this.children.push(c); return c; },
-    removeChild(c){ this.children = this.children.filter(x=>x!==c); },
-    addEventListener(){}, removeEventListener(){}, focus(){}, click(){},
-    querySelector(){ return makeEl("div"); }, querySelectorAll(){ return []; }, closest(){ return null; },
-    getBoundingClientRect(){ return { top:0,left:0,width:390,height:844 }; },
-    value: "", type: "", id: "", name: ""
-  };
-}
-const viewport = makeEl("div"), tabSlot = makeEl("div"), toastEl = makeEl("div");
-const modalEl = makeEl("div"), maskEl = makeEl("div"), clockEl = makeEl("span");
-const toastHistory = [];
-{
-  let _t = "";
-  Object.defineProperty(toastEl, "textContent", {
-    configurable: true,
-    get(){ return _t; }, set(v){ _t = String(v); toastHistory.push(_t); }
-  });
-}
-const elCache = {};
-const doc = {
-  documentElement: { style: { setProperty(){}, removeProperty(){} } },
-  getElementById(id){
-    if (elCache[id]) return elCache[id];
-    const known = { viewport, "tabbar-slot":tabSlot, toast:toastEl, modal:modalEl, mask:maskEl, clock:clockEl };
-    if (known[id]) return known[id];
-    return (elCache[id] = makeEl("div"));
-  },
-  createElement(t){ return makeEl(t); },
-  querySelector(){ return makeEl("div"); },
-  addEventListener(){}, removeEventListener(){}
-};
-const sandbox = {
-  console, setTimeout: (fn) => { fn(); return 0; }, clearTimeout: () => 0,
-  setInterval: () => 0, clearInterval: () => 0,
-  document: doc, innerWidth: 1440, innerHeight: 900,
-  localStorage: {
-    getItem: k => (k in store ? store[k] : null),
-    setItem: (k,v) => { store[k] = String(v); },
-    removeItem: k => { delete store[k]; }
-  },
-  Blob: class { constructor(a){ this.parts = a; } },
-  URL: { createObjectURL: () => "blob:x", revokeObjectURL(){} },
-  Date, Math, JSON, Number, String, Array, Object, isNaN, parseInt, parseFloat
-};
-sandbox.window = sandbox; sandbox.globalThis = sandbox;
-sandbox.addEventListener = function(){}; sandbox.removeEventListener = function(){};
-
-let failures = [];
-let passes = 0;
+/* ---------- Node VM + jsdom：只执行脚本/DOM 事件，不启动浏览器或渲染 ---------- */
+const { JSDOM, VirtualConsole } = require("jsdom");
+const vmErrors = [];
+const vc = new VirtualConsole();
+vc.on("jsdomError", e => vmErrors.push(String(e.message || e)));
+const dom = new JSDOM(html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, ""), {
+  url:"http://prototype.local/", runScripts:"dangerously", pretendToBeVisual:true, virtualConsole:vc
+});
+const ctx = dom.getInternalVMContext(), doc = dom.window.document;
+ctx.setTimeout = fn => { fn(); return 0; }; ctx.clearTimeout = () => {};
+ctx.setInterval = () => 0; ctx.clearInterval = () => {};
+const viewport = doc.getElementById("viewport"), tabSlot = doc.getElementById("tabbar-slot");
+let failures = [], passes = 0;
 function check(name, fn){
   try{ fn(); passes++; console.log("  ✓ " + name); }
   catch(e){ failures.push(name + " → " + e.message); console.log("  ✗ " + name + " → " + e.message); }
 }
-function assert(cond, msg){ if (!cond) throw new Error(msg || "断言失败"); }
-
-const ctx = vm.createContext(sandbox);
-vm.runInContext(coreSrc, ctx, { filename: "core.js" });
-vm.runInContext(code, ctx, { filename: "prototype.js" });
+function assert(cond, msg){ if(!cond) throw new Error(msg || "断言失败"); }
+vm.runInContext(coreSrc, ctx, {filename:"core.js"});
+vm.runInContext(code, ctx, {filename:"prototype.js"});
 const g = ctx.__APP__;
 const vis = () => String(viewport.innerHTML);
+const hit = selector => { const el = doc.querySelector(selector); assert(el, "未找到控件：" + selector); el.click(); return el; };
+const keys = (key, shiftKey) => doc.dispatchEvent(new ctx.KeyboardEvent("keydown", {key,shiftKey:!!shiftKey,bubbles:true,cancelable:true}));
+const counts = () => [g.DB.items.length,ctx.__M_LEDGER__.S.entries.length,ctx.__M_TODO__.S.tasks.length,ctx.__M_WEIGHT__.S.records.length].join(",");
 
 /* ---------- 测试夹具 ---------- */
 /**
@@ -170,182 +101,236 @@ check("A2 · 「设为默认工具」已移除（D-187）：总览页不渲染�
     "存储根对象不得有 defaultTool 键（D-187），实得键集合：" + Object.keys(g.DB).sort().join(","));
 });
 
-check("A3 · 评分卡分数由真实数据算出；全空数据时不显示假分", () => {
-  // ① 全空 → 不给分
-  g.DB.items = [];
-  const emptyScore = g.overviewScore();
-  assert(emptyScore === null, "全空数据时 overviewScore 必须返回 null（不得给假分），实得：" + JSON.stringify(emptyScore));
-  g.UI.page = "overview"; g.render();
-  const h = vis();
-  assert(h.indexOf("还没有数据") >= 0, "全空时必须显示「还没有数据」");
-  assert(!/\/ 100/.test(h), "全空时不得显示「/ 100」这种分数形态");
-  assert(h.indexOf("记下第一件物品") >= 0, "全空时必须给出「记下第一件物品」的出口");
-  // ② 有数据 → 分数随数据变化
-  seedItems([itemDueIn(3), itemDueIn(10)]);
-  const s1 = g.overviewScore();
-  assert(s1 && typeof s1.score === "number", "有数据时必须给出分数");
-  seedItems([itemDueIn(3), itemDueIn(10), itemDueIn(-2)]);
-  const s2 = g.overviewScore();
-  assert(s2.score < s1.score, "新增一件过期物品后分数必须下降（说明分数真由数据算出），" + s1.score + " → " + s2.score);
+check("A3 · 物品三指标同源；空/历史/无效日期不误报新鲜，无评分", () => {
+  seedItems([itemDueIn(-1),itemDueIn(2),itemDueIn(40),itemDueIn(-3,{handledAt:Date.now()}),itemDueIn(4,{directExpiry:""})]);
+  g.UI.page="overview";g.UI.catFilter="c_med";g.UI.statusFilter="normal";g.render();
+  const stat=k=>doc.querySelector('[data-stat="'+k+'"] .value').textContent.trim();
+  assert(stat("expired")==="1件"&&stat("expiring")==="1件"&&stat("active")==="4件", "三指标应来自未处理全集、含无效日期且不受分类筛选影响");
+  assert(g.UI.catFilter==="c_med"&&g.UI.statusFilter==="normal", "查看总览不得改写原筛选");
+  assert(!/今日指数|score-ring|herocard|\/ 100/.test(vis()), "不得保留评分");
+  seedItems([itemDueIn(-3,{handledAt:Date.now()})]);g.render();
+  assert(vis().includes("当前没有待处理的物品")&&!vis().includes("还没有物品记录"), "全已处理不能误称全库为空");
+  seedItems([itemDueIn(3,{directExpiry:""})]);g.render();
+  assert(stat("active")==="1件"&&!vis().includes("都还新鲜"), "无效日期纳入管理中、不能声称新鲜");
+  seedItems([]);g.render();
+  assert(vis().includes("还没有物品记录")&&stat("active")==="0件", "真空库准确提示");
+  assert(doc.querySelector('#ovQuick [data-act="quick-add"]'), "空态有独立记物品入口");
 });
 
-check("A4 · 「即将过期」区条数 = 首页统计卡「已到期 + 即将到期」之和", () => {
-  seedItems([itemDueIn(-1), itemDueIn(2), itemDueIn(3), itemDueIn(40), itemDueIn(50)]);
-  g.UI.catFilter = "all"; g.UI.statusFilter = "all";
-  g.UI.page = "overview"; g.render();
-  const h = vis();
-  const expect = g.statCount("all","expired") + g.statCount("all","expiring");
-  assert(expect === 3, "夹具前提：应有 3 件临期，实得 " + expect);
-  // 总览页的 hint 文案里带的件数必须等于 expect
-  assert(h.indexOf(expect + " 件要处理") >= 0, "总览页「即将过期」区的件数必须与统计卡同源，实得：" + expect);
-  // 列表里渲染的条数 = min(expiring, 5)
-  const n = (h.match(/class="ovitem"/g) || []).length;
-  assert(n === Math.min(expect, 5), "临期列表条数应为 min(" + expect + ", 5)，实得 " + n);
+check("A4 · 查看物品清旧筛选，完整未处理列表与全部历史均可达并保留返回来源", () => {
+  seedItems(Array.from({length:6},(_,i)=>itemDueIn(-i-1,{name:"到期食品"+i})).concat(itemDueIn(40),itemDueIn(-7,{handledAt:Date.now()})));
+  g.UI.page="overview";g.UI.catFilter="c_med";g.UI.statusFilter="normal";g.UI.showHandled=true;g.render();
+  viewport.scrollTop=155;hit('#ovItemsView');
+  assert(g.UI.page==="home"&&g.UI.catFilter==="all"&&g.UI.statusFilter==="all"&&!g.UI.showHandled, "查看物品必须清除旧筛选并进入未处理全集");
+  assert(g.visibleItems().length===7&&doc.querySelectorAll('#viewport .item').length===7,"六条到期与一条充足都应可达");
+  hit('#viewport [data-act="all-items"]');assert(g.visibleItems().length===8&&g.UI.showHandled,"模块全部物品应包含已处理历史");
+  hit('#viewport [data-act="back"]');
+  assert(g.UI.page==="overview"&&viewport.scrollTop===155&&doc.activeElement.id==="ovItemsView","返回总览恢复查看物品来源焦点与滚动");
 });
 
-check("A5 · 物品名经 escapeHTML 转义", () => {
-  seedItems([itemDueIn(2, { name: "<img src=x onerror=alert(1)>" })]);
-  g.UI.page = "overview"; g.render();
-  const h = vis();
-  assert(h.indexOf("<img src=x") < 0, "物品名里的标签必须被转义");
-  assert(h.indexOf("&lt;img src=x") >= 0, "转义后的实体应出现在渲染结果里");
+check("A5 · 总览不暴露物品明细，进入物品列表后名称仍按文字转义", () => {
+  seedItems([itemDueIn(2,{name:"<img src=x onerror=alert(1)>"})]);g.UI.page="overview";g.render();
+  assert(!vis().includes("&lt;img src=x")&&!doc.querySelector('#viewport img'),"总览不铺物品长列表");
+  hit('#ovItemsView');
+  assert(!vis().includes("<img src=x")&&vis().includes("&lt;img src=x"),"物品列表名称必须转义");
+  hit('#viewport [data-act="back"]');
 });
 
-check("A6 · 临期物品的倒计时与首页列表同源同口径（同一件物品完全一致）", () => {
-  seedItems([itemDueIn(2, { name: "同源验证品" })]);
-  g.UI.page = "overview"; g.render();
-  const ovHtml = vis();
-  g.UI.page = "home"; g.render();
-  const homeHtml = vis();
-  // 抽取同一件物品在两处的倒计时片段
-  const grab = (h) => {
-    const i = h.indexOf("同源验证品");
-    assert(i >= 0, "两处都必须渲染这件物品");
-    const seg = h.slice(i, i + 700);
-    const m = seg.match(/class="cd[^"]*"[^>]*>([\s\S]{0,40}?)<\/div>/);
-    return m ? m[1].replace(/<[^>]*>/g, "").trim() : "";
+check("A6 · 四卡只读当前模块会话状态，管理入口返回刷新且恢复对应来源", () => {
+  seedItems([itemDueIn(2)]);g.UI.page="overview";g.render();
+  const ledger=ctx.__M_LEDGER__,todo=ctx.__M_TODO__,weight=ctx.__M_WEIGHT__;
+  ledger.S.statsMonth="2001-01";todo.S.tab="future";weight.S.settings.displayUnit="jin";
+  const before=JSON.stringify([ledger.S,todo.S,weight.S]);g.render();
+  assert(JSON.stringify([ledger.S,todo.S,weight.S])===before,"只查看总览不得改筛选、单位、tab或业务数据");
+  for(const [id,button] of [['ledger','ovLedgerView'],['todo','ovTodoView'],['weight','ovWeightView']]){
+    const n=counts();viewport.scrollTop=211;hit('#'+button);
+    assert(ctx.__MERGE_NAV__.current()===id&&counts()===n,"查看按钮仅导航，不写记录："+id);
+    if(id==="todo")assert(todo.S.tab==="today","明确查看待办应到今天tab");
+    if(id==="ledger")assert(ledger.S.statsMonth==="2001-01","查看账目不重置统计月份");
+    if(id==="weight")assert(weight.S.settings.displayUnit==="jin","查看体重不重置单位");
+    ctx.__MERGE_NAV__.exit();
+    assert(g.UI.page==="overview"&&viewport.scrollTop===211&&doc.activeElement.id===button,"模块返回恢复对应查看来源："+id);
+  }
+});
+
+check("A8 · 四卡有真实来源与各自查看按钮，四快捷为独立分区，kit仅导航", () => {
+  g.UI.page="overview";g.render();
+  assert(doc.querySelectorAll('.ov-cards > .ov-paper,.ov-pair > .ov-paper').length===4,"恰好四模块概览");
+  assert(doc.querySelectorAll('#viewport .ov-demo').length===3,"三会话模块均标演示数据");
+  assert(doc.querySelectorAll('#ovQuick button').length===4&&!doc.querySelector('#ovSummary #ovQuick'),"四快捷独立于物品卡");
+  assert(!doc.querySelector('#ovSoon,#ovAll,#ovWeek,[data-view="project-overview-kit"]'),"总览不铺物品长列表、七日条或kit概览");
+  assert(!doc.querySelector('#viewport .ov-paper[data-act]')&&!doc.querySelector('#viewport button button'),"卡片不做嵌套整卡按钮");
+});
+
+check("A9 · 五模块到根页、四快捷到新增，日期子层返回保留草稿且取消不写记录", () => {
+  seedItems([itemDueIn(2)]);g.UI.page="overview";g.render();
+  const homes={expiry:"home",ledger:"home",todo:"list",weight:"home",kit:"home"};
+  for(const id of Object.keys(homes)){
+    hit('#ovModulesButton');hit('#moduleDrawer [data-module="'+id+'"]');
+    assert(doc.getElementById("moduleDrawerLayer").hidden, "导航前必须收起抽屉");
+    if(id === "expiry"){ assert(g.UI.page === "home", "保质期管家入口必须到首页");g.handleAction("back",{dataset:{}}); }
+    else {
+      assert(ctx.__MERGE_NAV__.current()===id, "模块容器未显示："+id);
+      const api=ctx['__M_'+id.toUpperCase()+'__'];
+      assert((id==="todo"||id==="weight"?api.S.view:api.S.page)===homes[id], "模块入口误落残留子页："+id);
+      ctx.__MERGE_NAV__.exit();
+    }
+  }
+  const cases=[['quick-add','expiry','add','[data-act="back"]'],['quick-ledger','ledger','mp-ledger-add','#pg-ledger [data-view="mp-ledger-add"] [data-act="back"]'],['quick-todo','todo','mp-todo-add','#pg-todo [data-view="mp-todo-add"] .iconbtn'],['quick-weight','weight','mp-weight-add','#pg-weight [data-view="mp-weight-add"] .back']];
+  for(const [act,id,view,cancel] of cases){
+    const before=counts();viewport.scrollTop=121;
+    hit('#ovQuick [data-act="'+act+'"]');
+    assert(counts()===before, "仅打开表单不得生成记录："+act);
+    if(id==="expiry") assert(g.UI.page==="add", "记物品必须直达录入");
+    else assert(doc.querySelector('#pg-'+id+' [data-view="'+view+'"]'), "快捷未到新增表单："+act);
+    hit(cancel);
+    assert(g.UI.page==="overview" && ctx.__MERGE_NAV__.current()===null, "取消应直接回总览："+act);
+    assert(counts()===before, "取消不得保存记录："+act);
+    assert(viewport.scrollTop===121, "取消应恢复总览滚动");
+    assert(doc.activeElement.dataset.act===act, "取消应返回来源快捷焦点");
+  }
+  const before=counts();hit('#ovQuick [data-act="quick-add"]');
+  const name=doc.getElementById('nameInput');name.value="日历返回草稿";name.dispatchEvent(new ctx.Event('input',{bubbles:true}));
+  hit('#viewport [data-act="prod-cal"]');assert(g.UI.calOpen==="prod", "夹具应打开日期子层");
+  hit('#viewport [data-act="back"]');
+  assert(g.UI.page==="add" && !g.UI.calOpen && g.UI.form.name==="日历返回草稿" && doc.getElementById('nameInput').value==="日历返回草稿", "首次返回仅关闭日期子层，并保留录入草稿");
+  assert(counts()===before, "关闭日期子层不得自动保存");
+  hit('#viewport [data-act="back"]');
+  assert(g.UI.page==="overview" && counts()===before, "第二次返回才取消快捷录入，且不保存");
+  assert(!html.includes("go('toolbox')")&&!html.includes('go("toolbox")'), "不得复活工具箱死导航");
+});
+check("A11 · 今日记账按业务日期整数分分别汇总，历史/长金额/空态准确", () => {
+  const api=ctx.__M_LEDGER__,saved=api.S.entries,iso=g.toISO(g.today()),yesterday=g.toISO(g.addDays(g.today(),-1));
+  try{
+    api.S.entries=[{date:iso,type:"expense",amountFen:10},{date:iso,type:"expense",amountFen:20},{date:iso,type:"income",amountFen:123456789},{date:yesterday,type:"expense",amountFen:999999999}];
+    g.UI.page="overview";g.render();
+    assert(doc.querySelector('#ovLedger [data-metric="expense"]').textContent==="¥0.30","支出以整数分汇总");
+    assert(doc.querySelector('#ovLedger [data-metric="income"]').textContent==="¥1,234,567.89","收入独立展示完整长金额");
+    assert(doc.querySelector('#ovLedger [data-metric="entries"]').textContent==="3","今日笔数含全部收支、排除昨日");
+    api.S.entries=[{date:yesterday,type:"expense",amountFen:100}];g.render();
+    assert(doc.querySelector('#ovLedger').textContent.includes("今天还没有账目")&&doc.querySelector('#ovLedger [data-metric="entries"]').textContent==="0","历史有账但今日无账显示有效零值");
+    api.S.entries=[];g.render();assert(doc.querySelector('#ovLedger').dataset.state==="ready","真空数组是空态、不是失败");
+  }finally{api.S.entries=saved;g.render();}
+});
+check("A12 · 待办只计未完成今日与逾期，无日期/未来/已完成不混入", () => {
+  const api=ctx.__M_TODO__,saved=api.S.tasks,iso=g.toISO(g.today());
+  try{
+    api.S.tasks=[{done:false,dueISO:iso},{done:false,dueISO:g.toISO(g.addDays(g.today(),-1))},{done:false,dueISO:null},{done:false,dueISO:g.toISO(g.addDays(g.today(),1))},{done:true,dueISO:iso}];
+    g.UI.page="overview";g.render();
+    assert(doc.querySelector('#ovTodo [data-metric="due-today"]').textContent==="1项"&&doc.querySelector('#ovTodo [data-metric="overdue"]').textContent==="1","今日和逾期应分开且排除已完成");
+    api.S.tasks=[{done:false,dueISO:null}];g.render();assert(doc.querySelector('#ovTodo').textContent.includes("另有其他待办")&&!doc.querySelector('#ovTodo').textContent.includes("还没有待办"),"无日期不冒称无待办");
+    api.S.tasks=[];g.render();assert(doc.querySelector('#ovTodo').textContent.includes("还没有待办"),"真空库提示");
+  }finally{api.S.tasks=saved;g.render();}
+});
+check("A13 · 体重按业务日/同日创建时间选最新，单位差值/历史/单条/空态准确", () => {
+  const api=ctx.__M_WEIGHT__,saved=api.S.records,unit=api.S.settings.displayUnit,iso=g.toISO(g.today()),old=g.toISO(g.addDays(g.today(),-1));
+  try{
+    api.S.records=[{date:iso,weightG:69500,createdAt:iso+'T09:00:00',unit:'kg'},{date:old,weightG:70000,createdAt:iso+'T10:00:00',unit:'kg'},{date:iso,weightG:69300,createdAt:iso+'T08:00:00',unit:'kg'}];api.S.settings.displayUnit="kg";
+    g.UI.page="overview";g.render();
+    assert(doc.querySelector('#ovWeight [data-metric="weight"]').textContent==="69.5kg"&&doc.querySelector('#ovWeight [data-metric="weight-delta"]').textContent.includes('+0.2 kg'),"同日后创建记录优先，差值是最近两条整数克差");
+    api.S.settings.displayUnit="jin";g.render();assert(doc.querySelector('#ovWeight [data-metric="weight"]').textContent==="139.0斤"&&doc.querySelector('#ovWeight [data-metric="weight-delta"]').textContent.includes('+0.4 斤'),"复用当前斤单位");
+    api.S.settings.displayUnit="lb";g.render();assert(doc.querySelector('#ovWeight').dataset.state==="ready"&&doc.querySelector('#ovWeight [data-metric="weight"]').textContent.endsWith('lb'),"磅单位同样可用");
+    api.S.records=[{date:old,weightG:70000,createdAt:old+'T09:00:00',unit:'kg'}];g.render();
+    assert(doc.querySelector('#ovWeight').textContent.includes("上次记录")&&doc.querySelector('#ovWeight').textContent.includes("今天还没记")&&doc.querySelector('#ovWeight [data-metric="weight-date"]').textContent===old&&!doc.querySelector('#ovWeight [data-metric="weight-delta"]'),"单条历史保留真实日期、无假差值");
+    api.S.records=[];g.render();assert(doc.querySelector('#ovWeight').textContent.includes("还没有体重记录")&&!doc.querySelector('#ovWeight [data-metric="weight"]'),"空库不显示0体重");
+  }finally{api.S.records=saved;api.S.settings.displayUnit=unit;g.render();}
+});
+check("A14 · 单卡坏数组/混坏日期/缺接口/故障隔离，失败不假0且可恢复", () => {
+  g.UI.page="overview";g.render();assert(!doc.querySelector('[data-state="pending"]'),"模块注册后首次总览不得永久准备中");
+  for(const [id,key] of [['ledger','entries'],['todo','tasks'],['weight','records']]){
+    const api=ctx['__M_'+id.toUpperCase()+'__'],saved=api.S[key],title=id==='ledger'?'ovLedger':id==='todo'?'ovTodo':'ovWeight';
+    try{
+      for(const broken of [null,[...saved,null],[id==='ledger'?{date:'2026-02-31',type:'expense',amountFen:1}:id==='todo'?{done:false,dueISO:'2026-02-31'}:{date:'2026-02-31',weightG:70000,createdAt:'2026-02-01T09:00:00'}]]){
+        api.S[key]=broken;g.render();assert(doc.getElementById(title).dataset.state==="error"&&!doc.querySelector('#'+title+' [data-metric]'),"损坏卡不能静默过滤后显示0："+id);
+        assert(doc.querySelector('#'+title+' .ov-view')&&doc.querySelectorAll('.ov-cards section[data-state="error"]').length===1,"失败只影响单卡且保留出口");
+      }
+      api.S[key]=saved;ctx['__M_'+id.toUpperCase()+'__']=null;g.render();assert(doc.getElementById(title).dataset.state==="error","注册后接口缺失应失败");
+    }finally{ctx['__M_'+id.toUpperCase()+'__']=api;api.S[key]=saved;g.render();}
+  }
+  const weight=ctx.__M_WEIGHT__;weight.S.fault=true;g.render();assert(doc.getElementById('ovWeight').dataset.state==="error","已有fault必须尊重");weight.S.fault=false;
+  const errors=ctx.__MERGE_MODULE_ERRORS__;ctx.__MERGE_MODULE_ERRORS__=['ledger: simulated'];g.render();assert(doc.getElementById('ovLedger').dataset.state==="error","已有模块初始化错误应如实失败");ctx.__MERGE_MODULE_ERRORS__=errors;g.render();
+  assert(doc.querySelectorAll('.ov-cards section[data-state="ready"]').length===4,"恢复数据后下一次渲染恢复四卡");
+});
+check("A15 · 再次渲染按当前本地日跨日重算，不复用模块初始化日常量", () => {
+  const ledger=ctx.__M_LEDGER__,todo=ctx.__M_TODO__,savedL=ledger.S.entries,savedT=todo.S.tasks,OriginalDate=ctx.Date;
+  const date=g.today(),iso=g.toISO(date),next=g.toISO(g.addDays(date,1)),stamp=g.addDays(date,1).getTime()+60000;
+  try{
+    ledger.S.entries=[{date:iso,type:'expense',amountFen:100},{date:next,type:'income',amountFen:200}];todo.S.tasks=[{done:false,dueISO:iso},{done:false,dueISO:next}];
+    ctx.Date=class extends OriginalDate{constructor(...args){super(...(args.length?args:[stamp]));}static now(){return stamp;}};
+    g.UI.page="overview";g.render();
+    assert(doc.querySelector('#ovLedger [data-metric="expense"]').textContent==='¥0.00'&&doc.querySelector('#ovLedger [data-metric="income"]').textContent==='¥2.00',"跨日账目归属按新业务日");
+    assert(doc.querySelector('#ovTodo [data-metric="due-today"]').textContent==='1项'&&doc.querySelector('#ovTodo [data-metric="overdue"]').textContent==='1',"跨日今日任务重分桶");
+  }finally{ctx.Date=OriginalDate;ledger.S.entries=savedL;todo.S.tasks=savedT;g.render();}
+});
+
+check("A16 · 模块真实保存/完成/撤销后返回，总览重新读取会话记录", () => {
+  const ledger=ctx.__M_LEDGER__,todo=ctx.__M_TODO__,weight=ctx.__M_WEIGHT__,savedL=ledger.S.entries,savedT=todo.S.tasks,savedW=weight.S.records,unit=weight.S.settings.displayUnit,iso=g.toISO(g.today());
+  try{
+    ledger.S.entries=[];todo.S.tasks=[];weight.S.records=[];g.UI.page="overview";g.render();
+    hit('#ovQuick [data-act="quick-ledger"]');Object.assign(ledger.S.form,{type:'expense',amount:'12.34',cat:'c_food',date:iso,note:'',source:'manual'});ledger.render();
+    hit('#pg-ledger [data-act="save"]');ctx.__MERGE_NAV__.exit();
+    assert(doc.querySelector('#ovLedger [data-metric="expense"]').textContent==='¥12.34'&&doc.querySelector('#ovLedger [data-metric="entries"]').textContent==='1',"记账保存后返回应显示新金额与笔数");
+    todo.S.tasks=[{id:'aggregate-todo',title:'今天测试待办',dueISO:iso,done:false,repeat:'none',note:'',createdAt:new Date().toISOString(),source:'manual'}];g.render();hit('#ovTodoView');todo.complete('aggregate-todo');ctx.__MERGE_NAV__.exit();
+    assert(doc.querySelector('#ovTodo [data-metric="due-today"]').textContent==='0项',"完成后应剔除今日到期");
+    hit('#ovTodoView');todo.undo();ctx.__MERGE_NAV__.exit();assert(doc.querySelector('#ovTodo [data-metric="due-today"]').textContent==='1项',"撤销完成后恢复计数");
+    weight.S.settings.displayUnit='kg';hit('#ovQuick [data-act="quick-weight"]');Object.assign(weight.S,{addText:'67.5',addUnit:'kg',addDate:iso});weight.render();
+    hit('#pg-weight [onclick="__M_WEIGHT__.saveRecord()"]');ctx.__MERGE_NAV__.exit();
+    assert(doc.querySelector('#ovWeight [data-metric="weight"]').textContent==='67.5kg'&&doc.querySelector('#ovWeight [data-metric="weight-date"]').textContent===iso,"体重保存后返回应显示真实新记录");
+  }finally{ledger.S.entries=savedL;todo.S.tasks=savedT;weight.S.records=savedW;weight.S.settings.displayUnit=unit;ctx.__MERGE_NAV__.exit();}
+});
+
+check("A17 · R-APP-01源字段门禁遵守金额/体重端点与类型，空日期准确且故障恢复不seed", () => {
+  const ledger=ctx.__M_LEDGER__,todo=ctx.__M_TODO__,weight=ctx.__M_WEIGHT__,savedL=ledger.S.entries,savedT=todo.S.tasks,savedW=weight.S.records,unit=weight.S.settings.displayUnit,iso=g.toISO(g.today()),future=g.toISO(g.addDays(g.today(),1));
+  const validLedger={date:iso,type:'expense',amountFen:1},validTodo={done:false,dueISO:null},validWeight={date:iso,weightG:10000,unit:'kg',createdAt:iso+'T08:00:00.000Z'};
+  const expectFailed=(id,records,title,label)=>{
+    const api=ctx['__M_'+id.toUpperCase()+'__'],key=id==='ledger'?'entries':id==='todo'?'tasks':'records';
+    api.S[key]=records;const before=JSON.stringify(records);g.render();
+    assert(doc.getElementById(title).dataset.state==='error'&&!doc.querySelector('#'+title+' [data-metric]'),'非法字段必须让对应卡失败，不假0：'+label);
+    assert(doc.querySelectorAll('.ov-cards section[data-state="error"]').length===1,'其他三卡不受非法字段影响：'+label);
+    assert(JSON.stringify(api.S[key])===before,'读取失败不得清理/转换/seed原数组：'+label);
   };
-  const a = grab(ovHtml), b = grab(homeHtml);
-  assert(a && b, "两处都必须渲染出倒计时格（总览：" + a + " / 首页：" + b + "）");
-  assert(a === b, "同一件物品的倒计时在两处必须完全一致，总览：" + a + " / 首页：" + b);
+  try{
+    ledger.S.entries=[validLedger];todo.S.tasks=[validTodo];weight.S.records=[validWeight];weight.S.settings.displayUnit='kg';g.UI.page='overview';g.render();
+    for(const value of [1,999999999]){ledger.S.entries=[{...validLedger,amountFen:value}];g.render();assert(doc.getElementById('ovLedger').dataset.state==='ready'&&doc.querySelector('#ovLedger [data-metric="expense"]').textContent===(value===1?'¥0.01':'¥9,999,999.99'),'合法金额端点应保留：'+value);}
+    for(const value of [0,-1,1000000000,1.5,'1',NaN,Infinity,null,false,undefined])expectFailed('ledger',[{...validLedger,amountFen:value}],'ovLedger','amountFen='+String(value));
+    for(const value of [future,'2026-02-31',0,null])expectFailed('ledger',[{...validLedger,date:value}],'ovLedger','ledger.date='+String(value));
+    ledger.S.entries=[validLedger];
+    for(const value of [null,'',iso,future]){todo.S.tasks=[{...validTodo,dueISO:value}];g.render();assert(doc.getElementById('ovTodo').dataset.state==='ready','合法无日期/日期保留：'+String(value));}
+    for(const value of [0,false,undefined,{},[],'2026-02-31'])expectFailed('todo',[{...validTodo,dueISO:value}],'ovTodo','dueISO='+String(value));
+    todo.S.tasks=[validTodo];
+    for(const value of [10000,500000]){weight.S.records=[{...validWeight,weightG:value}];g.render();assert(doc.getElementById('ovWeight').dataset.state==='ready'&&doc.querySelector('#ovWeight [data-metric="weight"]').textContent===(value===10000?'10.0kg':'500.0kg'),'合法体重端点应保留：'+value);}
+    for(const value of [0,1,9999,500001,-1,10000.5,'10000',NaN,Infinity,null,false,undefined])expectFailed('weight',[{...validWeight,weightG:value}],'ovWeight','weightG='+String(value));
+    for(const value of ['kg','jin','lb']){weight.S.records=[{...validWeight,unit:value}];g.render();assert(doc.getElementById('ovWeight').dataset.state==='ready','记录原始单位合法枚举：'+value);}
+    for(const value of ['',null,undefined,'KG',0,false])expectFailed('weight',[{...validWeight,unit:value}],'ovWeight','record.unit='+String(value));
+    for(const value of [future,'2026-02-31',0,null])expectFailed('weight',[{...validWeight,date:value}],'ovWeight','weight.date='+String(value));
+    for(const value of [0,Date.now(),iso+'T09:00:00',iso+'T09:00:00.000Z']){weight.S.records=[{...validWeight,createdAt:value}];g.render();assert(doc.getElementById('ovWeight').dataset.state==='ready','排序时间保留现有ISO/毫秒时间戳：'+String(value));}
+    for(const value of [null,false,undefined,'','1','not-time','2026-02-31T09:00:00Z',NaN,Infinity,{},[]])expectFailed('weight',[{...validWeight,createdAt:value}],'ovWeight','createdAt='+String(value));
+    ledger.S.entries=[];todo.S.tasks=[];weight.S.records=[];g.render();
+    assert(doc.querySelectorAll('.ov-cards section[data-state="ready"]').length===4&&ledger.S.entries.length===0&&todo.S.tasks.length===0&&weight.S.records.length===0,'清空恢复后合法空态，不自动seed');
+  }finally{ledger.S.entries=savedL;todo.S.tasks=savedT;weight.S.records=savedW;weight.S.settings.displayUnit=unit;g.render();}
 });
 
-check("A8 · 无数据源的工具显示**引导态 + 真入口**，不显示假数据", () => {
-  seedItems([itemDueIn(2)]);
-  g.UI.page = "overview"; g.render();
-  const h = vis();
-  // ⚠️ **D-188（2026-11-04）**：记账 / 待办的页面**已并入本原型** → 引导块里必须给出**真入口**
-  //   （不再是「点一下弹一句只在小程序端提供」的死路）。
-  assert(h.indexOf("今天要做的事") >= 0, "待办块必须显示引导态");
-  assert(h.indexOf('data-act="quick-todo"') >= 0, "待办块必须给出**真入口**（quick-todo）");
-  assert(h.indexOf('data-act="quick-ledger"') >= 0, "收支块必须给出**真入口**（quick-ledger）");
-  assert(h.indexOf("还没记过账") >= 0, "收支块必须显示空态引导（不显示假数据）");
-  // ⚠️ 不得出现任何金额形态的数字（原型没有账目 → 出现金额就是假数据）
-  assert(!/¥\s*\d/.test(h), "原型没有账目数据，不得出现金额（界面说谎）");
-  // ⚠️ **D-188**：「只在小程序端提供」的提示**必须清零**（模块已经能进去 → 留着 = 界面说谎）
-  assert(h.indexOf("仅在小程序端") < 0 && h.indexOf("仅小程序端") < 0,
-    "模块页面已并入本原型 → 不得再标「只在小程序端提供」（留着 = 界面说谎）");
-});
-check("A9 · 今日总览五入口可达、无死链（D-188 · 五入口**真导航**进模块页）", () => {
-  seedItems([itemDueIn(2)]);
-  g.UI.page = "overview"; g.render();
-  // ① 模块入口区**恰好五张**入口卡（D-186：保质期管家 / 记账 / 待办 / 瘦了么 / 百宝箱）
-  const cards = vis().match(/data-module="[a-z]+"/g) || [];
-  assert(cards.length === 5, "模块入口区应恰好 5 张入口卡，实得 " + cards.length + " 张");
-  // ② 「保质期管家」是**真入口** → 真进它的首页（不是死链）
-  g.handleAction("open-module", { dataset:{ module:"expiry" } });
-  assert(g.UI.page === "home", "点「保质期管家」入口必须真进它的首页，实际 page=" + g.UI.page);
-  // ③ 其余四个入口**真导航**进并入的模块页（不再弹「只在小程序端提供」）
-  const src = fs.readFileSync(path.join(ROOT, "prototype", "index.html"), "utf8");
-  toastHistory.length = 0;
-  for (const id of ["ledger", "todo", "weight", "kit"]){
-    assert(src.indexOf('id="pg-' + id + '"') >= 0, "整合原型里必须有模块容器 #pg-" + id + "（D-188 并入）");
-    g.UI.page = "overview"; g.render();
-    g.handleAction("open-module", { dataset:{ module:id } });
-    assert(g.UI.page === "overview", id + " 入口不得改主原型的页面（它进的是模块容器，不是主原型的另一页）");
+check("A10 · 抽屉默认关闭、遮罩/关闭/ESC恢复焦点，Tab循环且背景不可交互", () => {
+  g.UI.page="overview";g.render();
+  const layer=doc.getElementById("moduleDrawerLayer"),trigger=doc.getElementById("ovModulesButton");
+  assert(layer.hidden, "抽屉默认必须隐藏");
+  assert(doc.activeElement.id==="ovTitle", "总览切页焦点应落标题");
+  for(const close of [()=>hit('#ovDrawerClose'),()=>hit('.ov-drawer-backdrop'),()=>keys('Escape'),()=>g.handleAction('back',{dataset:{}})]){
+    viewport.scrollTop=97;hit('#ovModulesButton');
+    assert(doc.activeElement.id==="ovDrawerClose", "打开时焦点必须进入抽屉");
+    assert(viewport.inert===true && viewport.getAttribute('aria-hidden')==='true', "背景必须禁止交互并隐藏于读屏");
+    assert(doc.getElementById('tabbar-slot').inert===true, "底栏也必须禁止交互");
+    const last=doc.querySelector('#moduleDrawer [data-module="kit"]');
+    last.focus();keys('Tab');assert(doc.activeElement.id==='ovDrawerClose', "Tab 应从末项回到关闭");
+    keys('Tab',true);assert(doc.activeElement===last, "Shift+Tab 应从关闭回到末项");
+    trigger.focus();assert(doc.activeElement.id==='ovDrawerClose', "外部脚本焦点也必须被约束");
+    close();assert(layer.hidden&&!viewport.inert, "关闭后恢复背景交互");
+    assert(doc.activeElement===trigger && viewport.scrollTop===97, "关闭后恢复来源焦点与原滚动");
+    assert(trigger.getAttribute('aria-expanded')==='false', "关闭后展开语义恢复");
   }
-  assert(toastHistory.length === 0, "四个入口**不得**再弹「只在小程序端提供」的提示，实得 " + toastHistory.length + " 条");
-  // ④ 快速开始「记下一件物品」→ 添加页（真入口不变）
-  g.UI.page = "overview"; g.render();
-  g.handleAction("quick-add", { dataset:{} });
-  assert(g.UI.page === "add", "「记下一件物品」必须进添加页");
-  // ⑤ 快速开始其余三格 → **真进模块页**（不再是死路，也不再弹提示）
-  toastHistory.length = 0;
-  for (const act of ["quick-ledger", "quick-todo", "quick-weight"]){
-    g.UI.page = "overview"; g.render();
-    g.handleAction(act, { dataset:{} });
-    assert(g.UI.page === "overview", act + " 不得改主原型的页面（它进的是模块容器）");
-  }
-  assert(toastHistory.length === 0, "三格不得再弹「只在小程序端提供」的提示，实得 " + toastHistory.length + " 条");
-  // ⑥ 今日总览是**栈底**（冷启动第一页）→ 返回**无去处**（不得跳走）
-  g.UI.page = "overview"; g.render();
-  g.handleAction("back", { dataset:{} });
-  assert(g.UI.page === "overview", "今日总览是栈底 → 返回不得跳走，实际 page=" + g.UI.page);
-});
-check("A10 · 焦点管理：切页后焦点必须落在新页标题上（r66 · 质量审查 P0-1）", () => {
-  seedItems([itemDueIn(2)]);
-  g.UI.page = "overview"; g.render();
-  const src = fs.readFileSync(path.join(ROOT, "prototype", "index.html"), "utf8");
-  // ① 总览页必须有 `tabindex="-1"` 的标题元素作为焦点落点
-  assert(/<h1 id="ovTitle" tabindex="-1">/.test(src),
-    "总览页必须有 `<h1 id=\"ovTitle\" tabindex=\"-1\">` 作为焦点落点（读屏要念出「今日总览 标题」）");
-  // ② `renderOverview()` 必须**返回**焦点落点 id（渲染只声明，不自己落焦）
-  const r = g.renderOverview();
-  assert(r === "ovTitle", "renderOverview() 必须返回焦点落点 id「ovTitle」，实得 " + JSON.stringify(r));
-  // ③ `render()` 必须消费这个返回值并落焦（只在 overview 页）
-  assert(/focusId\s*=\s*renderOverview\(\)/.test(src), "render() 必须接收 renderOverview() 的返回值作为焦点落点");
-  assert(/el\.focus\(\)/.test(src), "render() 必须真的调用 focus() 落焦（只声明不落焦 = 没修）");
-  // ④ ⚠️ **r66 · 焦点管理口径最终裁决（推翻第一版断言）**
-  //    第一版断言「3 个「仅在小程序端」的宫格必须 tabindex="-1"」—— **这个断言本身在奖励缺陷**：
-  //    ① 那 3 个宫格点击后会弹 toast「该工具仅在小程序端提供」→ **有诚实反馈**，不是死按钮
-  //       → 移出 Tab 序 = 键盘用户比鼠标用户少 3 个可操作项 = **制造新的能力不对等**；
-  //    ② 更严重：第一版还误伤了 `.emptyaction`（「记下第一件物品」→ 添加页，是**真入口**）
-  //       → 移出 Tab 序 = 键盘用户**到不了一个真能用的按钮**。
-  //    → 现在口径：**全部留在 Tab 序 + 如实 aria-label**，并**禁止** aria-disabled（语义与行为矛盾）。
-  const ov = g.renderOverview ? (function(){
-    g.UI.page = "overview"; g.render(); return vis();
-  })() : "";
-  const quickBtns = (ov.match(/class="quickaction[^"]*"[^>]*>/g) || []);
-  assert(quickBtns.length === 4, "快速开始应有 4 个宫格，实得 " + quickBtns.length);
-  const noTab = quickBtns.filter(b => /tabindex="-1"/.test(b)).length;
-  assert(noTab === 0,
-    "4 个宫格都必须留在 Tab 序（它们都有响应：1 个进添加页，3 个进模块页）→ "
-    + "移出 Tab 序会让键盘用户能力不对等，实得 " + noTab + " 个被移出");
-  // ⑤ 真入口「记下一件物品」必须留在 Tab 序（**它能真的进添加页**）
-  const addBtn = (ov.match(/class="quickaction q-plum"[^>]*>/) || [""])[0];
-  assert(addBtn.indexOf('tabindex="-1"') < 0,
-    "「记下一件物品」是**真入口**（能进添加页）→ 不得移出 Tab 序");
-  // ⑤' ⚠️ **空态的「记下第一件物品」也是真入口** → 不得被误伤
-  //    ⚠️ **必须切到空态再断言**：当前夹具 `seedItems([itemDueIn(2)])` 有数据
-  //    → 空态分支**根本没渲染** → 直接在有数据的 DOM 里找它必然落空（这是我第一版的错，
-  //    属于「断言没走到被测分支」而不是「实现有缺陷」）。
-  const savedItems = g.DB.items.slice();
-  g.DB.items = [];
-  g.UI.page = "overview"; g.render();
-  const ovEmpty = vis();
-  const emptyBtn = (ovEmpty.match(/class="emptyaction"[^>]*>/) || [""])[0];
-  assert(emptyBtn, "空态必须渲染「记下第一件物品」按钮");
-  assert(emptyBtn.indexOf('tabindex="-1"') < 0,
-    "空态的「记下第一件物品」是**真入口**（能进添加页）→ 不得被误移出 Tab 序");
-  g.DB.items = savedItems;
-  g.UI.page = "overview"; g.render();
-  // ⑤'' 不得用 aria-disabled 伪装禁用态（它们**有响应**，标 disabled = 语义与行为矛盾）
-  assert(ov.indexOf('aria-disabled') < 0,
-    "「快速开始」的宫格**有响应**（进添加页 / 进模块页）→ 不得标 aria-disabled（那是禁用态语义）");
-  // ⑥ ⚠️ **D-188（2026-11-04）口径再翻面**：三个宫格**真进模块页**了
-  //    → aria-label 不再（也无权）说「只在小程序端提供」（那已是假话）→ 断言改为
-  //    **不得再说小程序端**，且仍须包含可见文字（WCAG 2.5.3）。
-  for (const act of ["quick-ledger", "quick-todo", "quick-weight"]){
-    const re = new RegExp('data-act="' + act + '"[\\s\\S]{0,220}?aria-label="([^"]*)"');
-    const m = ov.match(re);
-    assert(m, act + " 必须有 aria-label");
-    assert(m[1].indexOf("小程序端") < 0,
-      act + " 的 aria-label 不得再说「只在小程序端提供」（模块已并入 → 那是假话），实得：" + m[1]);
-    // ⚠️ WCAG 2.5.3「Label in Name」：aria-label 必须**包含可见文字** → 语音控制能命中
-    const visTxt = act === "quick-ledger" ? "记一笔" : (act === "quick-todo" ? "排日程" : "记体重");
-    assert(m[1].indexOf(visTxt) >= 0,
-      act + " 的 aria-label 必须包含可见文字「" + visTxt + "」（WCAG 2.5.3 Label in Name），实得：" + m[1]);
-  }
+  assert(/width:min\(320px,calc\(100% - 40px\)\)/.test(html), "抽屉宽度必须限制在手机内容区");
+  assert(/#moduleDrawer \.ov-drawer-list\{[^}]*overflow-y:auto/.test(html), "长内容必须独立滚动");
+  assert(/#moduleDrawerLayer \.ov-drawer-backdrop\{[^}]*background:var\(--mask\)/.test(html), "遮罩复用已定令牌");
 });
 
 check("A·埋点 · 总览页不得上报 home_view（北极星分子只算保质期管家首页）", () => {
@@ -357,32 +342,29 @@ check("A·埋点 · 总览页不得上报 home_view（北极星分子只算保�
   assert(fired.indexOf("home_view") < 0, "总览页不得上报 home_view，实得：" + fired.join(","));
 });
 
-console.log("【B · 模块入口区（D-186 · 今日总览承载工具箱页的导航职能）】");
+console.log("【B · 程序总览与左侧模块抽屉（D-198）】");
 
-check("B1 · 今日总览含评分卡 + 模块入口区（D-186 替代原工具箱 4 段结构）", () => {
-  // ⚠️ **D-186**：工具箱页（品牌头 + 总览入口 + 分组导航 + 引导文案）**退役**，
-  //   它的职能由今日总览的**评分卡 + 模块入口区**接管（项目 prd §5.9 F9.2）。
-  g.UI.page = "overview"; g.render();
-  const h = vis();
-  assert(h.indexOf('class="herocard"') >= 0, "缺评分卡（今日指数）");
-  assert(h.indexOf('class="modlist"') >= 0, "缺模块入口区（.modlist）");
-  assert(h.indexOf("模块入口") >= 0, "缺「模块入口」分区标题");
-  assert(h.indexOf('class="sechead"') >= 0, "缺分区标题结构（.sechead）");
+check("B1 · 左页头、独立快捷、物品/记账整宽与待办/体重并排顺序正确", () => {
+  g.UI.page="overview";g.render();
+  const header=doc.querySelector('.ov-header');assert(header.firstElementChild.id==="ovModulesButton","模块按钮应位于标题左侧");
+  assert(doc.querySelector('[data-view="project-overview-quick"]').nextElementSibling.className==="ov-cards","快捷与概览组是兄弟区");
+  assert([...doc.querySelectorAll('.ov-cards section')].map(x=>x.id).join(',')==='ovSummary,ovLedger,ovTodo,ovWeight',"四概览顺序固定");
+  assert(doc.querySelectorAll('.ov-pair > section').length===2,"待办和体重并排紧凑卡");
+  assert(!doc.querySelector('#viewport [data-module]'),"五模块导航只在抽屉");
+  assert(/#moduleDrawer\{[^}]*left:0[^}]*translateX\(-100%\)/.test(html),"抽屉须从左侧负X进入");
+  assert(/#viewport \.ov-main-value\{[^}]*overflow-wrap:anywhere/.test(html),"长数值必须允许换行");
 });
 
-check("B2 · 五个模块入口全部可见（四模块卡 + 百宝箱一行合并卡）", () => {
-  g.UI.page = "overview"; g.render();
-  const h = vis();
-  for (const name of ["保质期管家", "记账", "待办", "瘦了么", "百宝箱"]){
-    assert(h.indexOf(name) >= 0, "模块入口区缺少：" + name);
-  }
-  const n = (h.match(/class="toolcard/g) || []).length;
-  assert(n === 5, "应有 5 张入口卡，实得 " + n);
-  // ⚠️ **百宝箱 = 一行合并入口卡**（D-186）：它装的是一堆小工具的目录 → 形态上是一条横条
-  const kit = (h.match(/class="toolcard clickable kitstrip"/g) || []).length;
-  assert(kit === 1, "百宝箱必须渲染为一条一行合并入口卡（.kitstrip），实得 " + kit + " 处");
+check("B2 · 抽屉五个同级模块行完整，待办角标读当前状态", () => {
+  g.UI.page="overview";g.render();hit('#ovModulesButton');
+  const rows=doc.querySelectorAll('#moduleDrawer [data-module]');
+  assert(rows.length===5, "抽屉必须恰好五模块");
+  assert([...rows].map(x=>x.dataset.module).join(',')==='expiry,ledger,todo,weight,kit', "五模块顺序应固定");
+  for(const name of ['保质期管家','记账','待办','瘦了么','百宝箱'])assert(doc.getElementById('moduleDrawer').textContent.includes(name), "缺模块："+name);
+  const n=ctx.__M_TODO__.unfinished().length,badge=doc.querySelector('#moduleDrawer [data-module="todo"] .toolbadge');
+  assert(n?badge&&badge.textContent===(n>99?'99+':String(n)):!badge, "待办角标必须来自当前未完成数据");
+  hit('#ovDrawerClose');
 });
-
 check("B3 · 入口表里的每个模块 id 都真实存在（防漂移）", () => {
   const regIds = g.TOOLS.map(t => t.id);
   // 百宝箱与瘦了么不在注册表（它们在小程序端合并渲染）→ 允许，但必须在小程序端存在
@@ -404,7 +386,8 @@ check("B3 · 入口表里的每个模块 id 都真实存在（防漂移）", () 
 
 check("B4 · 无占位卡、无「设为默认」入口；每个入口卡都可点且如实标注", () => {
   g.UI.page = "overview"; g.render();
-  const h = vis();
+  g.openModuleDrawer(doc.getElementById("ovModulesButton"));
+  const h = doc.getElementById("moduleDrawer").innerHTML;
   // ⚠️ **D-185**：占位工具整体移除 → 不得再出现「开发中」占位卡
   assert(h.indexOf("开发中") < 0, "不得出现「开发中」占位卡（D-185 占位工具已移除）");
   assert(h.indexOf('data-module="countdown"') < 0, "不得出现那个占位工具的入口卡（D-185）");
@@ -418,6 +401,7 @@ check("B4 · 无占位卡、无「设为默认」入口；每个入口卡都可�
     "模块页面已并入本原型 → 入口卡不得再标「只在小程序端提供」（留着 = 界面说谎）");
   const cards = h.match(/<button[^>]*class="toolcard[^"]*"[^>]*>/g) || [];
   assert(cards.length === 5, "五张入口卡都必须是可点的 <button>（整卡可点），实得 " + cards.length + " 张");
+  g.closeModuleDrawer();
 });
 
 check("B5 · 无「设为默认」引导文案（D-187 · 旧口径反转）", () => {
@@ -430,20 +414,11 @@ check("B5 · 无「设为默认」引导文案（D-187 · 旧口径反转）", (
   assert(vis().indexOf(LINE) < 0, "工具首页也不得再出现该引导文案（D-187 已移除）");
 });
 
-check("B7 · 底部导航口径（D-186 后）：今日总览渲染、首项是「总览」；工具首页渲染自己的", () => {
-  // ⚠️ **口径已随 D-186 改写**（project prd §4.3 / §5.9 F9.1）：
-  //   原「工具箱页〔P7〕不渲染底部导航」随 P7 退役成为**历史**；
-  //   现行口径 = **今日总览渲染底部导航且首项是「总览」本身**，工具内页渲染自己的底部导航。
-  g.UI.page = "overview"; g.render();
-  assert(tabSlot.innerHTML.indexOf("tabbar") >= 0, "今日总览应渲染底部导航（§4.3 / §5.9 F9.1）");
-  assert(tabSlot.innerHTML.indexOf('data-page="overview"') >= 0, "总览页底部导航首项应是「总览」");
-  // 工具内页：首项是「首页 → 保质期管家」（工具自己的栈底）
-  g.UI.page = "home"; g.render();
-  assert(tabSlot.innerHTML.indexOf("tabbar") >= 0, "工具首页应渲染自己的底部导航");
-  assert(tabSlot.innerHTML.indexOf('data-page="home"') >= 0, "工具首页底部导航首项应是「首页 → 保质期管家」");
+check("B7 · 程序总览清空expiry底栏，模块内部保留自己的导航", () => {
+  g.UI.page="overview";g.render();assert(tabSlot.innerHTML==="","程序总览不得渲染expiry专属底栏");
+  g.UI.page="home";g.render();assert(tabSlot.innerHTML.includes('data-page="home"'),"expiry模块仍保留底栏");
 });
-
-console.log("【C · 7 日日历条】");
+console.log("【C · expiry首页保留7日日历条】");
 
 check("C1 · 7 日日历条 7 列等宽、今天反白、不横溢", () => {
   seedItems([itemDueIn(0), itemDueIn(2)]);
@@ -524,11 +499,14 @@ check("G4 · L1 仍是逐字节副本（本次没动 core.js）", () => {
   assert(a === b, "prototype/core.js 与 miniprogram/utils/core.js 不再是逐字节副本");
 });
 
+check("VM 模块初始化和事件无异常（不代表真实浏览器点击/视觉通过）",()=>{assert(!ctx.__MERGE_MODULE_ERRORS__||ctx.__MERGE_MODULE_ERRORS__.length===0,"模块初始化错误："+JSON.stringify(ctx.__MERGE_MODULE_ERRORS__));assert(!ctx.__LAST_ERROR__,"全局事件错误："+ctx.__LAST_ERROR__);assert(vmErrors.length===0,"VM DOM 错误："+vmErrors.join("；"));});
+
 /* ---------- 收尾 ---------- */
 g.DB.items = backup.items;
 if (backup.hadDefaultTool) g.DB.defaultTool = backup.defaultTool;   // D-187：该键已不存在 → 不复活
 g.everAdded = backup.everAdded;
 
+dom.window.close();
 console.log("\n==============================================");
 if (failures.length){
   console.log("❌ 专项验证失败 " + failures.length + " 项（通过 " + passes + " 项）");

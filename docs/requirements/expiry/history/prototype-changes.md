@@ -5,6 +5,19 @@
 >
 > **来历**（2026-11-02 文档迁移时补记）：本文件原为仓库根 `prototype/CHANGELOG.md`，按三团规范迁入 `docs/requirements/expiry/history/prototype-changes.md`；原型本体 `prototype/index.html` + `core.js` + `dist/` **仍在仓库根**（闸门深度绑定，不迁）。文内相对链接已按迁移后目录重算（PRD → `../prd.md`、GLOSSARY → `../../GLOSSARY.md`、ADR → `../../history/decisions/`），条目正文一字未动。**本记录止于 v1.5 / r24（2026-10-23）**，其后的原型修改未逐轮记录——缺口范围与可核实的事实见文末「r27–r66 断档说明」。
 
+## 2026-11-06 · C-014 自动修订1 · 版本 2026-11-06-4
+
+- 落实 R-NSE-01～06：读取失败/缺模块/坏数组阻止全量及待办导出复制；共享密钥保存与清除刷新各模块；身高草稿同设置会话保留；删除分类修复来源表单并禁用两处保存；总览新增回默认筛选；保存提示只在实际进入提醒队列时称已加入提醒。
+- 原作者17/17、原独立14/14、必要分支19/19隔离检查通过；M320同步到共享保存判定，原selfcheck正例通过、负例捕获。补充脚本环境/作用域错误日志保留；未改变业务预期，未跑全量闸门。
+- 纯文件导出完成；源 SHA `857dab7ca86b3f038c0e4ecc4fb8854b1413585257e576d72887e3aba6e8018d`，离线 SHA `1ab91e5383d4c4765390acee1f29715f1c422713cab2adbba440afbc566ce8ac`。239项生产/core受保护指纹无变化，escapeHTML仍25处。
+- 当前稿真实行为/视觉继续 **NOT-VERIFIED**，无截图/设计师目视通过；需求与设计仍为2026-11-06-3。完整修改、F/AC/view映射、日志、冻结指纹和补证条件见 `docs/requirements/expiry/history/walkthroughs/2026-11-06-navigation-settings-revision1.md`。本席冻结交独立复审与主理人工程收口。
+
+## 2026-11-06 · 导航、设置与保质期连续操作 · 版本 2026-11-06-3
+
+- 依据 C-014、D-205–D-211。单返回、记账50字备注弹窗、待办底部按钮居中约束、统一应用设置中心及业务子页来源返回；保质期新建/辅助/编辑/删除/筛选/分类/提醒连续流程修正；全量导出与清空覆盖当前记账模拟态。
+- 当前入口 `prototype/index.html`，离线单文件 `prototype/dist/保质期管家-原型.html`。17项作者隔离序列通过、3项临时副本负例捕获；纯文件导出完成，生产/core指纹无变化。
+- 真实交互与视觉均 NOT-VERIFIED，无同版截图；保持既有安全拒绝边界，不运行浏览器或全量mutation。当前源/导出指纹、完整F/AC/view映射、工具变更及限制见 expiry/history/walkthroughs/2026-11-06-navigation-settings-author.md。
+
 ## 2026-11-03 · btn-primary 四视图目视补拍（PJ-RV 遗留 NOT-VERIFIED 收口）· 原型师 · 版本 2026-11-03-6
 
 - **依据**：round-3 评审（[`../../project/history/reviews/2026-11-03-overall-review-round-3.md`](../../project/history/reviews/2026-11-03-overall-review-round-3.md) §二）判 **「btn-primary 页目视」inconclusive / NOT-VERIFIED** —— `.btn-primary` 在主原型里**只有 4 处使用**（`:2420` 添加/编辑表单「保存物品」、`:2473` 物品详情「编辑物品」、`:2566` 分类管理「+ 新建分类」、`:2625` 提醒中心「全部停止提醒」），而该批 4 张走查图（tools / overview / home / home-empty）**一张都没覆盖到**；round-3 明确「缺口收口需补 4 视图截图（add / detail / categories / alerts），主理人裁定归视觉走查轮〔C 档〕」→ 本轮（cycle `2026-11-03-overall-review` 视觉走查轮补拍批）执行。

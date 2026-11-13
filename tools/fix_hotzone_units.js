@@ -101,7 +101,7 @@ function scanBlocks(src) {
     }
     if (c === "}") { i++; continue; }
     if (c === ";") { i++; selStart = -1; continue; }   // at-rule（如 `@media ...;`）
-    // ⚠️ **只��非空白字符才能起选择器** —— 否则前一个块后面的换行/空格会先占住 `selStart`，
+    // ⚠️ **只有非空白字符才能起选择器** —— 否则前一个块后面的换行/空格会先占住 `selStart`，
     //   导致下一个选择器的文本里**混进前置注释** → 注释里的 `.chip` 被当成真选择器（假阳性）。
     if (selStart < 0 && !/\s/.test(c)) selStart = i;
     i++;

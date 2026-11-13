@@ -1,0 +1,58 @@
+=== 文档数字同步 ===
+第四闸断言总数（实测）= 184 / 第一闸断言总数（实测）= 272
+模式：写盘 / 最大迭代 5 轮
+
+[D-188] 模块 todo 初始化异常： TypeError: document.querySelectorAll is not a function
+    at prototype.js:8844:10
+    at prototype.js:8908:3
+    at Script.runInContext (node:vm:149:12)
+    at Object.runInContext (node:vm:301:6)
+    at Object.<anonymous> (/Users/LXH/claude/CC Helper/tools/selfcheck.js:221:6)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Object..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Function._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+[D-188] 模块 kit 初始化异常： TypeError: bar.remove is not a function
+    at mountSticky (prototype.js:12411:16)
+    at render (prototype.js:12460:3)
+    at prototype.js:12487:1
+    at prototype.js:12492:3
+    at prototype.js:12497:3
+    at Script.runInContext (node:vm:149:12)
+    at Object.runInContext (node:vm:301:6)
+    at Object.<anonymous> (/Users/LXH/claude/CC Helper/tools/selfcheck.js:221:6)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Object..js (node:internal/modules/cjs/loader:1913:10)
+保存失败: QuotaExceededError
+读取本地数据失败: Expected property name or '}' in JSON at position 1 (line 1 column 2)
+保存失败: QuotaExceededError
+读取本地数据失败: Expected property name or '}' in JSON at position 1 (line 1 column 2)
+保存失败: QuotaExceededError
+读取本地数据失败: Expected property name or '}' in JSON at position 1 (line 1 column 2)
+读取本地数据失败: Expected property name or '}' in JSON at position 1 (line 1 column 2)
+读取本地数据失败: Expected property name or '}' in JSON at position 2 (line 1 column 3)
+保存失败: QuotaExceededError
+保存失败: QuotaExceededError
+保存失败: QuotaExceededError
+保存失败: QuotaExceededError
+保存失败: QuotaExceededError
+保存失败: QuotaExceededError
+读取本地数据失败: Expected property name or '}' in JSON at position 2 (line 1 column 3)
+读取本地数据失败: Expected property name or '}' in JSON at position 2 (line 1 column 3)
+读取本地数据失败: Expected property name or '}' in JSON at position 2 (line 1 column 3)
+读取本地数据失败: Expected property name or '}' in JSON at position 2 (line 1 column 3)
+读取本地数据失败: Expected property name or '}' in JSON at position 1 (line 1 column 2)
+第 1 轮：待同步 4 处
+  · [docs/requirements/handoff.md] §3.1 PRD.md 行数： 3473 → 3462
+  · [docs/requirements/handoff.md] §3.1 GLOSSARY.md 行数： 854 → 866
+  · [docs/requirements/handoff.md] §3.1 index.html 行数： 15098 → 15110
+  · [docs/requirements/handoff.md] §3.1 selfcheck.js 行数： 9451 → 9454
+第 2 轮：无待同步项 ✅ 收敛
+  ✓ 写入 docs/requirements/handoff.md（备份：/tmp/docnums-backup-1793932237117/docs__requirements__handoff.md）
+
+共写入 1 个文件。备份目录：/tmp/docnums-backup-1793932237117
+
+基线表（§3.3 实测基线）已同步 2 处：
+  · PRD 行数： 3473 → 3462
+  · 原型 `index.html` 行数： 15098 → 15110

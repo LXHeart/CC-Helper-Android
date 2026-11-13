@@ -1,0 +1,55 @@
+Independent source SHA256 937b2f0b8b8c1de2b75584ab5b5d5ce040a20101d922b90112f3a5a047a997d9
+PASS I01 todo A draft survives B edit+voice cancel and subsequent overview entry
+PASS I02 todo latest completion isolation, long cancel then batch deletion
+PASS I03 todo future settings/export cancel preserves context, module clear resets only todo
+PASS I04 weight 148lb note-only edit survives cancel unit and voice
+PASS I05 trend 90 settings height draft survives target cancel and App config roundtrip
+PASS I06 window last record moved outside, history add retains trend window
+  observed 1g editor value=0
+FAIL I07a target 1g remains exact and editable after reopening
+  Expected values to be strictly equal:
+
+0 !== 0.001
+
+  observed 60000g editor lb=132.3
+  observed after unchanged save=60010g
+FAIL I07b target no-change save in lb does not alter stored grams
+  Expected values to be strictly equal:
+
+60010 !== 60000
+
+PASS I07c target bounds and calendar validation preserve existing settings
+PASS I08 explicit unit selection with empty value is not overwritten by voice
+  observed stored height=170.5
+FAIL S01 height must be integer cm
+  Expected values to be strictly equal:
+
+170.5 !== 170
+
+  observed edit input=22 view=add note=
+FAIL S02 legal 22.05lb record -> 10000g remains editable without changing weight
+  Expected values to be strictly equal:
+
+'add' !== 'detail'
+
+  observed home spark count=1
+FAIL S03 one-record home uses insufficient-data state, no thumbnail
+  Expected values to be strictly equal:
+
+1 !== 0
+
+  observed clear confirmation= 清除已完成？ 将清除 1 条已完成待办；未完成条目不受影响。 取消 确定 
+FAIL S04 clear all completed confirmation explicitly discloses irreversible scope
+  The input did not match the regular expression /不可恢复/. Input:
+
+'\n' +
+  '      清除已完成？\n' +
+  '      将清除 1 条已完成待办；未完成条目不受影响。\n' +
+  '      \n' +
+  '        取消\n' +
+  '        确定\n' +
+  '      \n' +
+  '    '
+
+PASS ERROR collection exercised paths no unhandled runtime errors
+RESULT 9 passed; 6 failed. JS/DOM only, not real UI/visual evidence.

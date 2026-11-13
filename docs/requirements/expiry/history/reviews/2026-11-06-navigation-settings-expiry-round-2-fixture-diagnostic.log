@@ -1,0 +1,6 @@
+{
+  "before": "object",
+  "deletion": true,
+  "afterDelete": "object",
+  "afterAssign": "undefined"
+}

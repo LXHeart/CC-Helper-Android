@@ -27,6 +27,7 @@
  *
  * 用法：
  *   node tools/export_prototype.js                    # → prototype/dist/保质期管家-原型.html
+ *   node tools/export_prototype.js --no-render        # 仅构建与静态校验，不启动浏览器
  *   node tools/export_prototype.js <输出目录>          # 自定义输出目录
  * ============================================================================
  */
@@ -50,7 +51,10 @@ function fail(msg){
 function sha1(buf){ return crypto.createHash("sha1").update(buf).digest("hex"); }
 
 function main(){
-  const outDir = process.argv[2] ? path.resolve(process.argv[2]) : path.join(ROOT, "prototype", "dist");
+  const args = process.argv.slice(2);
+  const noRender = args.includes("--no-render");
+  const outArg = args.find(arg => arg !== "--no-render");
+  const outDir = outArg ? path.resolve(outArg) : path.join(ROOT, "prototype", "dist");
   fs.mkdirSync(outDir, { recursive: true });
 
   const html = fs.readFileSync(SRC_HTML, "utf8");
@@ -284,6 +288,8 @@ function main(){
   console.log("  自包含             " + (problems.length ? "❌ " + problems.join("；") : "✅ 无外链、行为与源原型一致"));
 
   if (problems.length) process.exit(1);
+
+  if(noRender){ console.log("  跳过渲染，未验证画面（--no-render；仅完成自包含文件构建与静态校验）"); return; }
 
   // ── 步骤 5：⚠️ **渲染级验证**（headless Chrome 真的把它渲染一遍）────────────
   // ⚠️ **为什么必须真渲染**：导出器的第一版**文本检查全绿、实际产物白屏**

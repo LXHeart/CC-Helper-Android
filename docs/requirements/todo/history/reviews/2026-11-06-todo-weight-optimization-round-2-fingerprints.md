@@ -1,0 +1,43 @@
+# C-013 round-2 fingerprints
+
+2026-11-06; requirements 2026-11-06-1; prototype 2026-11-06-2; revision 1; original reviewer targeted re-review.
+
+Current product and evidence:
+
+efa2cf6c4dee59768cbdecfd6e90a1a0389ee05f78e330483e93dc0259b65bbf  prototype/index.html
+43049557b4bc507904a1a63ce2e2200bd72343f860cd18518028c9accb047160  prototype/dist/保质期管家-原型.html
+3b914fbae4a535e79033694be2fd6765aeb32b4021c15fe28cabedf8e30a2d76  docs/requirements/todo/history/reviews/2026-11-06-todo-weight-optimization-independent-check.js
+62778b4c1b18932174bf52a5efc9863ccbe50b70e52473aab8d73e4860f6a57e  docs/requirements/todo/history/reviews/2026-11-06-todo-weight-optimization-round-2-impact-check.js
+64b7db397645f07261dff9dc5f90b74445fe5862e74917e8545a21dde77f2664  docs/requirements/todo/history/reviews/2026-11-06-todo-weight-optimization-round-2-impact-check.log
+5bb35065211ddc6cb0d1ae842354239d5a3dd7bdbf6b43d0de50b408c1e5d608  docs/requirements/todo/history/reviews/2026-11-06-todo-weight-optimization-round-2-impact-harness-first.log
+4dca4abe3e44f96a3eb307a7abe9ec171b6cea1a24595a38fc52d3f768dfe4e4  docs/requirements/todo/history/reviews/2026-11-06-todo-weight-optimization-round-2-regression.log
+c229e6b1a64ab8ad3df7920ec6b96e588ba43b14774bd0084a4ec03a55894b62  docs/requirements/todo/history/reviews/2026-11-06-todo-weight-optimization-round-2.md
+326f5b996fa6848a91d724f496ae09a7f4e8acb1e562d17821a296ea379db82f  docs/requirements/weight/history/reviews/2026-11-06-todo-weight-optimization-round-2.md
+
+Unchanged written inputs against round-1 fingerprint:
+
+UNCHANGED 4b8eeb13c25958b25af69f79c892b54a62009d07cc983c45afee99395c937033  docs/requirements/todo/prd.md
+UNCHANGED d20af3fb5530fe87bc27c3829d12b11cc2826fca4486a022a33844ce26950a8e  docs/requirements/todo/requirements/F-01-录入.md
+UNCHANGED 0654aacdd49202acd8f2950beb40ee4eacc19bd63ece63a6105b21d7f6abe9c2  docs/requirements/todo/requirements/F-02-列表与分组.md
+UNCHANGED b7572168e618ede90af6bd72961b57d8a6c2efff5ffebcc0d59cad7bd1b932d4  docs/requirements/todo/requirements/F-03-完成与撤销.md
+UNCHANGED 735cb0331f9296d431d9f81b07dbface82c04f359a7828b3ead60243aba20733  docs/requirements/todo/requirements/F-04-到期与提醒.md
+UNCHANGED c2626eacdda3be31877c75dd15ef30e880ccd7abd19ca26d87ee9167485e475b  docs/requirements/todo/requirements/F-05-重复任务.md
+UNCHANGED fb57746ad20c45926136edb4f7de5334a0badc5097f9728f6a47fe9a471efbe7  docs/requirements/todo/requirements/F-06-语音抽取与核对.md
+UNCHANGED ee6f50ae1fa05b39085cf196bcb6eaf1312236b4cff66c66b1b7e9378ff0633b  docs/requirements/todo/requirements/F-07-存储与导出.md
+UNCHANGED 72dc683ada6fac4dc4d3662933a74056176bf933fa02fcbf7e257ae0a549c07b  docs/requirements/todo/requirements/F-08-工具注册与入口.md
+UNCHANGED 24d4140f21f5258e87161020e85a53ab4fd253f95fab655d7e4e2900457bde94  docs/requirements/todo/prototypes/design-direction.md
+UNCHANGED d1a9e4f6e6fc6c9b399a9892689f20f45ed9d0bc0615831cbd1deb000120e912  docs/requirements/todo/prototypes/design-tokens.md
+UNCHANGED 2686a4ad05dc055193954eb9361af7b8b65414da14aeb49d901f90ca0c04950d  docs/requirements/weight/prd.md
+UNCHANGED d8aaa637b1e47647f8507df2febc48c283dbe5bfe76950ed67db7eb059b94ad0  docs/requirements/weight/requirements/F-01-体重首页与快速记录.md
+UNCHANGED 4fa9dad7315282937ce658c080fef579b9b505bc9339f312b2b5711e9476ad22  docs/requirements/weight/requirements/F-02-手动记一次体重.md
+UNCHANGED d0684f1bc3248923bd78681f2c2e9d100d5a21ebeb8b14b758455a7199dec0d9  docs/requirements/weight/requirements/F-03-语音记一次体重.md
+UNCHANGED 6ad4e8f910d3ab4328aef141ca57ed1a95e200dcb39cf4e323846c0eca3cfbec  docs/requirements/weight/requirements/F-04-趋势与统计.md
+UNCHANGED 9946b643d14ad9dfd5a908d49e005b70d594b9f3194359d132ae9fb65bcd3803  docs/requirements/weight/requirements/F-05-目标与进度.md
+UNCHANGED 4e36c0daf533663bd200955ad239e85ed08ca2a3f32bf70183d302dc135e4b37  docs/requirements/weight/requirements/F-06-记录管理.md
+UNCHANGED 5d78c2ee580532533fef6b9d4b3506975acd95cb97d6ab24f597f717f1816a75  docs/requirements/weight/requirements/F-07-设置与工具入口.md
+UNCHANGED fcae5aea9f776fb9fe1113910b1bf35c5f67321f939d9fffa95167c5014f6a56  docs/requirements/weight/prototypes/design-direction.md
+UNCHANGED 726b971970566972bb5c4df37922b1aaf9d9fd8f78531af6971ed45037468bea  docs/requirements/weight/prototypes/design-tokens.md
+UNCHANGED 9fec0429f672b7fd861c9e289d691206fd77a7ea6b95d4a87ea5a537fc151c55  docs/requirements/GLOSSARY.md
+UNCHANGED 4d3c1cde2fdf85b65463949c801bf938c5773796570900580d0904bb961d9ed2  docs/requirements/weight/GLOSSARY.md
+
+Compared 23 unchanged requirement/design/glossary files. No product or business-document writes by reviewer.

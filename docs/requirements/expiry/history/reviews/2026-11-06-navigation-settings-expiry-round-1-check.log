@@ -1,0 +1,168 @@
+Reviewer / Node jsdom only / source SHA256 a0e91357c28b4c8f72d3874bba09ca4e7b5385bf808cc451b2d9f6064df0be22
+PASS I01 cross-child visits retain todo origin and independent new draft
+OBS I02 persisted=170 draft=170
+FAIL I02 height draft survives common-settings excursion
+AssertionError [ERR_ASSERTION]: 未提交175经共用设置返回应保留
+
+'170' !== '175'
+
+    at /Users/LXH/claude/CC Helper/docs/requirements/expiry/history/reviews/2026-11-06-navigation-settings-expiry-round-1-check.js:45:91
+    at check (/Users/LXH/claude/CC Helper/docs/requirements/expiry/history/reviews/2026-11-06-navigation-settings-expiry-round-1-check.js:34:108)
+    at Object.<anonymous> (/Users/LXH/claude/CC Helper/docs/requirements/expiry/history/reviews/2026-11-06-navigation-settings-expiry-round-1-check.js:42:1)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Object..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Function._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+    at node:internal/main/run_main_module:36:49
+PASS I02b cancelled target never becomes saved target
+PASS I03 note return cancels then empty confirmation remains through settings
+PASS I04 ledger noncurrent income category survives shared settings
+OBS I05 form.cat=review-empty lastCategory=null saveDisabled=false
+FAIL I05 source form repairs deleted selected category on return
+AssertionError [ERR_ASSERTION]: 已删分类应清为未选，返回立即提示重选
+    at /Users/LXH/claude/CC Helper/docs/requirements/expiry/history/reviews/2026-11-06-navigation-settings-expiry-round-1-check.js:60:221
+    at check (/Users/LXH/claude/CC Helper/docs/requirements/expiry/history/reviews/2026-11-06-navigation-settings-expiry-round-1-check.js:34:108)
+    at Object.<anonymous> (/Users/LXH/claude/CC Helper/docs/requirements/expiry/history/reviews/2026-11-06-navigation-settings-expiry-round-1-check.js:58:1)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Object..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Function._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+    at node:internal/main/run_main_module:36:49
+OBS I06 return=home cat=c_food status=expired handled=true
+FAIL I06 overview new save uses default list after earlier filtered visit
+AssertionError [ERR_ASSERTION]: 总览快捷保存应使用默认列表条件，不继承旧模块筛选
+
+'c_food' !== 'all'
+
+    at /Users/LXH/claude/CC Helper/docs/requirements/expiry/history/reviews/2026-11-06-navigation-settings-expiry-round-1-check.js:64:162
+    at check (/Users/LXH/claude/CC Helper/docs/requirements/expiry/history/reviews/2026-11-06-navigation-settings-expiry-round-1-check.js:34:108)
+    at Object.<anonymous> (/Users/LXH/claude/CC Helper/docs/requirements/expiry/history/reviews/2026-11-06-navigation-settings-expiry-round-1-check.js:62:1)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Object..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Function._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+    at node:internal/main/run_main_module:36:49
+PASS I07 alert source edit moves result, delete failure retains detail
+PASS I08 rename failure retains input; occupied category cannot delete
+OBS I09 toast=已保存，已加入提醒
+FAIL I09 disabled reminders do not claim new item joined queue
+AssertionError [ERR_ASSERTION]: 关闭提醒时不应声称进入提醒队列
+    at /Users/LXH/claude/CC Helper/docs/requirements/expiry/history/reviews/2026-11-06-navigation-settings-expiry-round-1-check.js:73:203
+    at check (/Users/LXH/claude/CC Helper/docs/requirements/expiry/history/reviews/2026-11-06-navigation-settings-expiry-round-1-check.js:34:108)
+    at Object.<anonymous> (/Users/LXH/claude/CC Helper/docs/requirements/expiry/history/reviews/2026-11-06-navigation-settings-expiry-round-1-check.js:72:1)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Object..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Function._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+    at node:internal/main/run_main_module:36:49
+OBS I10 downloads=1 complete=已导出 JSON 文件，请妥善保存。
+FAIL I10 known unreadable module blocks complete export
+AssertionError [ERR_ASSERTION]: 读取失败不能下载把该模块当空数组的全量备份
+
+1 !== 0
+
+    at /Users/LXH/claude/CC Helper/docs/requirements/expiry/history/reviews/2026-11-06-navigation-settings-expiry-round-1-check.js:76:193
+    at check (/Users/LXH/claude/CC Helper/docs/requirements/expiry/history/reviews/2026-11-06-navigation-settings-expiry-round-1-check.js:34:108)
+    at Object.<anonymous> (/Users/LXH/claude/CC Helper/docs/requirements/expiry/history/reviews/2026-11-06-navigation-settings-expiry-round-1-check.js:75:1)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Object..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Function._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+    at node:internal/main/run_main_module:36:49
+OBS I10b globalConfigured=true weightReady=false
+FAIL I10b shared key configured via todo refreshes other module capability
+AssertionError [ERR_ASSERTION]: 共用密钥经待办配置后，瘦了么入口应刷新
+
+false !== true
+
+    at /Users/LXH/claude/CC Helper/docs/requirements/expiry/history/reviews/2026-11-06-navigation-settings-expiry-round-1-check.js:80:102
+    at check (/Users/LXH/claude/CC Helper/docs/requirements/expiry/history/reviews/2026-11-06-navigation-settings-expiry-round-1-check.js:34:108)
+    at Object.<anonymous> (/Users/LXH/claude/CC Helper/docs/requirements/expiry/history/reviews/2026-11-06-navigation-settings-expiry-round-1-check.js:78:1)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Object..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Function._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+    at node:internal/main/run_main_module:36:49
+PASS I11 global clear cancel/failure/success preserves then invalidates all
+PASS I12 static local button contract only; visual not verified
+{
+  "kind": "ISOLATED_ONLY",
+  "passed": 8,
+  "failed": 6,
+  "results": [
+    {
+      "id": "I01 cross-child visits retain todo origin and independent new draft",
+      "status": "PASS"
+    },
+    {
+      "id": "I02 height draft survives common-settings excursion",
+      "status": "FAIL",
+      "message": "未提交175经共用设置返回应保留\n\n'170' !== '175'\n"
+    },
+    {
+      "id": "I02b cancelled target never becomes saved target",
+      "status": "PASS"
+    },
+    {
+      "id": "I03 note return cancels then empty confirmation remains through settings",
+      "status": "PASS"
+    },
+    {
+      "id": "I04 ledger noncurrent income category survives shared settings",
+      "status": "PASS"
+    },
+    {
+      "id": "I05 source form repairs deleted selected category on return",
+      "status": "FAIL",
+      "message": "已删分类应清为未选，返回立即提示重选"
+    },
+    {
+      "id": "I06 overview new save uses default list after earlier filtered visit",
+      "status": "FAIL",
+      "message": "总览快捷保存应使用默认列表条件，不继承旧模块筛选\n\n'c_food' !== 'all'\n"
+    },
+    {
+      "id": "I07 alert source edit moves result, delete failure retains detail",
+      "status": "PASS"
+    },
+    {
+      "id": "I08 rename failure retains input; occupied category cannot delete",
+      "status": "PASS"
+    },
+    {
+      "id": "I09 disabled reminders do not claim new item joined queue",
+      "status": "FAIL",
+      "message": "关闭提醒时不应声称进入提醒队列"
+    },
+    {
+      "id": "I10 known unreadable module blocks complete export",
+      "status": "FAIL",
+      "message": "读取失败不能下载把该模块当空数组的全量备份\n\n1 !== 0\n"
+    },
+    {
+      "id": "I10b shared key configured via todo refreshes other module capability",
+      "status": "FAIL",
+      "message": "共用密钥经待办配置后，瘦了么入口应刷新\n\nfalse !== true\n"
+    },
+    {
+      "id": "I11 global clear cancel/failure/success preserves then invalidates all",
+      "status": "PASS"
+    },
+    {
+      "id": "I12 static local button contract only; visual not verified",
+      "status": "PASS"
+    }
+  ]
+}

@@ -1,0 +1,102 @@
+PASS B01 every failed, malformed or missing module blocks export without changing data
+PASS B02 legal empty modules export four complete collections
+PASS B03 independent todo open and both copy paths recheck failures
+PASS B04 shared configure and clear refresh every module without recognition
+PASS B05 height failure preserves draft through common and true exit discards
+PASS B06 category deletion preserves other fields and disables both save controls
+PASS B07 overview cancel and continuous finish use their own destinations
+PASS B08 reminder feedback false/false/2026-11-05
+PASS B08 reminder feedback false/false/2026-11-07
+PASS B08 reminder feedback false/false/2027-06-01
+PASS B08 reminder feedback false/true/2026-11-05
+PASS B08 reminder feedback false/true/2026-11-07
+PASS B08 reminder feedback false/true/2027-06-01
+PASS B08 reminder feedback true/false/2026-11-05
+PASS B08 reminder feedback true/false/2026-11-07
+PASS B08 reminder feedback true/false/2027-06-01
+PASS B08 reminder feedback true/true/2026-11-05
+PASS B08 reminder feedback true/true/2026-11-07
+PASS B08 reminder feedback true/true/2027-06-01
+{
+  "kind": "AUTHOR_ISOLATED_ONLY",
+  "passed": 19,
+  "failed": 0,
+  "results": [
+    {
+      "id": "B01 every failed, malformed or missing module blocks export without changing data",
+      "status": "PASS"
+    },
+    {
+      "id": "B02 legal empty modules export four complete collections",
+      "status": "PASS"
+    },
+    {
+      "id": "B03 independent todo open and both copy paths recheck failures",
+      "status": "PASS"
+    },
+    {
+      "id": "B04 shared configure and clear refresh every module without recognition",
+      "status": "PASS"
+    },
+    {
+      "id": "B05 height failure preserves draft through common and true exit discards",
+      "status": "PASS"
+    },
+    {
+      "id": "B06 category deletion preserves other fields and disables both save controls",
+      "status": "PASS"
+    },
+    {
+      "id": "B07 overview cancel and continuous finish use their own destinations",
+      "status": "PASS"
+    },
+    {
+      "id": "B08 reminder feedback false/false/2026-11-05",
+      "status": "PASS"
+    },
+    {
+      "id": "B08 reminder feedback false/false/2026-11-07",
+      "status": "PASS"
+    },
+    {
+      "id": "B08 reminder feedback false/false/2027-06-01",
+      "status": "PASS"
+    },
+    {
+      "id": "B08 reminder feedback false/true/2026-11-05",
+      "status": "PASS"
+    },
+    {
+      "id": "B08 reminder feedback false/true/2026-11-07",
+      "status": "PASS"
+    },
+    {
+      "id": "B08 reminder feedback false/true/2027-06-01",
+      "status": "PASS"
+    },
+    {
+      "id": "B08 reminder feedback true/false/2026-11-05",
+      "status": "PASS"
+    },
+    {
+      "id": "B08 reminder feedback true/false/2026-11-07",
+      "status": "PASS"
+    },
+    {
+      "id": "B08 reminder feedback true/false/2027-06-01",
+      "status": "PASS"
+    },
+    {
+      "id": "B08 reminder feedback true/true/2026-11-05",
+      "status": "PASS"
+    },
+    {
+      "id": "B08 reminder feedback true/true/2026-11-07",
+      "status": "PASS"
+    },
+    {
+      "id": "B08 reminder feedback true/true/2027-06-01",
+      "status": "PASS"
+    }
+  ]
+}

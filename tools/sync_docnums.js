@@ -27,7 +27,7 @@
  * ## 用法
  * ---------------------------------------------------------------------------
  *   node tools/sync_docnums.js            # 同步（改文件）
- *   node tools/sync_docnums.js --check    # 只报不��（看会改哪些）
+ *   node tools/sync_docnums.js --check    # 只报不改（看会改哪些）
  *   node tools/sync_docnums.js --rounds N # 指定最大迭代轮数（默认 5）
  *
  * ## 安全

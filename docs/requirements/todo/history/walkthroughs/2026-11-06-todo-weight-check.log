@@ -1,0 +1,38 @@
+Version 2026-11-06-1 / SHA-256 937b2f0b8b8c1de2b75584ab5b5d5ce040a20101d922b90112f3a5a047a997d9
+PASS BOOT inline modules initialize without errors
+PASS TODO F01-15/16 draft resumes explicitly; restart cancel/confirm; saved next session blank
+PASS TODO F01-17 editing uses independent copy; cancel does not write; date move preserves identity/source
+PASS TODO F01-18/19 F06-13/15 voice auxiliary return protects explicit empty values and source
+PASS TODO F06-14 cancelled delayed result cannot resurrect review or overwrite next session
+PASS TODO F06-16 empty recognition and permission denial have manual routes
+PASS TODO F02-13/15 empty filter is not empty library; rolling168h endpoints and old clear count
+PASS TODO F03-10/11/12 repeated completion, latest undo, failure, deletion invalidation
+PASS TODO F03-10 undo window 4999ms succeeds, 5000ms expires
+PASS TODO F01-20 new/edit write failures preserve fields; vanished edit returns legal list
+PASS TODO F04-10/11 alert targets today when no overdue; current local day refreshes
+PASS TODO F07-09/10 F08-10 App settings and export cancel restore filter/scroll; module clear respects failure
+PASS TODO F08-09 overview quick returns overview and resumes same explicit draft from list
+PASS WEIGHT F01-15/16 home dates, empty target and all-record entry
+PASS WEIGHT F02-22 list source cancel/save and next session blank; overview save home
+PASS WEIGHT F02-23 F06-14 edit cancellation/isolation preserves provenance and relocated identity
+PASS WEIGHT F02-24/25 unit quantization, integer lb, endpoints, raw out-of-range and retry
+PASS WEIGHT F03-17/19 form voice return preserves entered value+unit/date/note and cancels to source
+PASS WEIGHT F03-18 missing/future voice date blocks home commit; edited valid date saves once
+PASS WEIGHT F03-20 cancelled delayed callback and direct-save failure retain session integrity
+PASS WEIGHT voice failure/permission have explicit manual outlet without clearing original form
+PASS WEIGHT F04-16/18 window endpoints vs full-record indicators, gaps and one-point graph
+PASS WEIGHT F04-17 historical-only empty window has recovery; add cancel/save preserves range
+PASS WEIGHT F05-15/16/17 target temporary values cancel, fail/retry, empty-record clear confirm
+PASS WEIGHT F06-15 last deletion cancel/fail/success returns source with target editable
+PASS WEIGHT F07-14/15 settings returns 90-day source; full height input validates on save
+PASS BRIDGE F07 backup contains current todo+weight; successful App clear invalidates sessions/callbacks
+PASS TODO F07-11 clearing only old completed keeps unrelated unfinished and new draft
+PASS WEIGHT F06-16 backfilled record keeps date-group ordering and equal-key deterministic order
+PASS WEIGHT F02-23 changing only note/date preserves original exact stored grams
+PASS WEIGHT F05-17 target date past/today/tomorrow gives hidden/0/1 day
+PASS BRIDGE F07-14 project AI settings return restores module settings then trend origin
+PASS BRIDGE F07-16 global clear failure retains data and confirmation for retry
+PASS STRUCTURE 500-task primary controls and fixed footer exist; hidden review tools remain closed
+PASS ERROR COLLECTION no uncaught module/DOM errors in exercised sequences
+
+Result 35 passed / 0 failed. Isolated JS/DOM only; browser behavior and visual layout NOT-VERIFIED.

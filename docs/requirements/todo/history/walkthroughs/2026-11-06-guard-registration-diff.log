@@ -1,0 +1,22 @@
+--- before/tools/selfcheck.js
++++ current/tools/selfcheck.js
+@@ -4330,7 +4330,7 @@
+   { col1: "`input` 的字体（原型 `font-family:inherit` + `.num` 的 `tabular-nums` 等宽数字）", src: "font-variant-numeric" },
+   { col1: "`e.target.closest(\"[data-act]\")`", src: "closest(\"[data-act]\")" },
+   // ⚠️ **2026-11-05-2 首页重设计后实测 22 处调用**。
+-  { col1: "`escapeHTML`（22 处调用）（2026-11-05-2 首页重设计后实测）", src: "escapeHTML" },
++  { col1: "`escapeHTML`（23 处调用）（2026-11-06-1 待办App设置返程新增转义；主理人selfcheck实测，来源：todo/history/walkthroughs/2026-11-06-chief-checks/selfcheck.log）", src: "escapeHTML" },
+   { col1: "自绘 toast（可叠加、可长文案）", src: "function toast" },
+   { col1: "`.switch::after` 撑扩展热区", src: ".switch::after" },
+   { col1: "`.stage` / `.phone` / `fitPhone()` / 时钟", src: "fitPhone()" },
+--- before/tools/mutation-check.js
++++ current/tools/mutation-check.js
+@@ -942,7 +942,7 @@
+     id: "M125",
+     desc: "PRD §14.4 的 escapeHTML 调用数写成 24（把「grep 命中数」当「调用数」）",
+     file: "docs/requirements/expiry/prd.md",
+-    from: "| `escapeHTML`（22 处调用）（2026-11-05-2 首页重设计后实测） | WXML `{{}}` 插值**自带转义**，无 `innerHTML` 就没有施加点 | v1.0 **直接删掉**（备注不开放编辑，见 DoD 31）；v1.1 若用 `<rich-text>` 渲染备注才需自行转义 |",
++    from: "| `escapeHTML`（23 处调用）（2026-11-06-1 待办App设置返程新增转义；主理人selfcheck实测，来源：todo/history/walkthroughs/2026-11-06-chief-checks/selfcheck.log） | WXML `{{}}` 插值**自带转义**，无 `innerHTML` 就没有施加点 | v1.0 **直接删掉**（备注不开放编辑，见 DoD 31）；v1.1 若用 `<rich-text>` 渲染备注才需自行转义 |",
+     to:   "| `escapeHTML`（24 处调用） | WXML `{{}}` 插值**自带转义**，无 `innerHTML` 就没有施加点 | v1.0 **直接删掉**（备注不开放编辑，见 DoD 31）；v1.1 若用 `<rich-text>` 渲染备注才需自行转义 |"
+   },
+   {

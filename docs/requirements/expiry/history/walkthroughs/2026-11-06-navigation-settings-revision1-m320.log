@@ -1,0 +1,14 @@
+M320 positive PASS
+M320 negative CAUGHT: 未选分类时保存按钮应置灰（PRD §5.2 F2.1）
+{
+  "targets": 1,
+  "uniqueAnchors": 1,
+  "positivePass": 1,
+  "negativeCaught": 1,
+  "broken": 0,
+  "productFilesUnchanged": true,
+  "frozenSHA256": {
+    "prototype/index.html": "857dab7ca86b3f038c0e4ecc4fb8854b1413585257e576d72887e3aba6e8018d",
+    "prototype/dist/保质期管家-原型.html": "1ab91e5383d4c4765390acee1f29715f1c422713cab2adbba440afbc566ce8ac"
+  }
+}

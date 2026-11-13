@@ -1,0 +1,46 @@
+{
+  "source_sha256": "fd4ecd76ae7ada984eaab73b896564fc13f4416c1779bb39f8441e66e78033f3",
+  "final_sha256": "fd4ecd76ae7ada984eaab73b896564fc13f4416c1779bb39f8441e66e78033f3",
+  "results": [
+    {
+      "check": "author-sequences",
+      "exit_code": 0,
+      "log": "/Users/LXH/claude/CC Helper/docs/requirements/todo/history/walkthroughs/2026-11-06-chief-checks/author-sequences.log"
+    },
+    {
+      "check": "todo-date",
+      "exit_code": 0,
+      "log": "/Users/LXH/claude/CC Helper/docs/requirements/todo/history/walkthroughs/2026-11-06-chief-checks/todo-date.log"
+    },
+    {
+      "check": "weight-unit",
+      "exit_code": 0,
+      "log": "/Users/LXH/claude/CC Helper/docs/requirements/todo/history/walkthroughs/2026-11-06-chief-checks/weight-unit.log"
+    },
+    {
+      "check": "overview",
+      "exit_code": 0,
+      "log": "/Users/LXH/claude/CC Helper/docs/requirements/todo/history/walkthroughs/2026-11-06-chief-checks/overview.log"
+    },
+    {
+      "check": "selfcheck",
+      "exit_code": 1,
+      "log": "/Users/LXH/claude/CC Helper/docs/requirements/todo/history/walkthroughs/2026-11-06-chief-checks/selfcheck.log"
+    },
+    {
+      "check": "dod-coverage",
+      "exit_code": 0,
+      "log": "/Users/LXH/claude/CC Helper/docs/requirements/todo/history/walkthroughs/2026-11-06-chief-checks/dod-coverage.log"
+    },
+    {
+      "check": "minicheck",
+      "exit_code": 1,
+      "log": "/Users/LXH/claude/CC Helper/docs/requirements/todo/history/walkthroughs/2026-11-06-chief-checks/minicheck.log"
+    },
+    {
+      "check": "mutation-precheck",
+      "exit_code": 1,
+      "log": "/Users/LXH/claude/CC Helper/docs/requirements/todo/history/walkthroughs/2026-11-06-chief-checks/mutation-precheck.log"
+    }
+  ]
+}

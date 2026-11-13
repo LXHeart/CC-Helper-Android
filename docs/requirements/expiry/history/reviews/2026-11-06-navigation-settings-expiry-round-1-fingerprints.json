@@ -1,0 +1,205 @@
+{
+  "cycle": "2026-11-06-navigation-settings-expiry",
+  "round": 1,
+  "observed_at": "2026-11-06T11:23:54.016307+08:00",
+  "source_frozen_match": true,
+  "offline_frozen_match": true,
+  "note": "Selected review inputs; hashing does not claim full-text review. Chief has separately updated numeric registrations. No product writes by reviewer.",
+  "files": {
+    "prototype/index.html": {
+      "sha256": "a0e91357c28b4c8f72d3874bba09ca4e7b5385bf808cc451b2d9f6064df0be22",
+      "bytes": 942933,
+      "wc_lines": 15110
+    },
+    "prototype/dist/保质期管家-原型.html": {
+      "sha256": "12b118b8078baab4856a35e88f98e6501be9808a5722953ad06741602ce70ab9",
+      "bytes": 1015147,
+      "wc_lines": 16257
+    },
+    "prototype/core.js": {
+      "sha256": "612d61b8b1992bae3a63aa4b01d52080cff924fa10d6226c30bb546e1fb4e6b5",
+      "bytes": 71816,
+      "wc_lines": 1143
+    },
+    "docs/requirements/GLOSSARY.md": {
+      "sha256": "44a55d6e829b5106a3df1d125beac7a5176114bd2c182ce820ed2e53c3ddf7f5",
+      "bytes": 69582,
+      "wc_lines": 866
+    },
+    "docs/requirements/history/conversations/2026-11-06-navigation-settings-expiry.md": {
+      "sha256": "f97cc317bb53c71f167882becfd78c3aa90268d9cffdfc84b4f05a5ee1415bdd",
+      "bytes": 5916,
+      "wc_lines": 44
+    },
+    "docs/requirements/expiry/prd.md": {
+      "sha256": "a4d045dda0777cd7ca53af7e241f3c021eee2a5d323e287b20d02e816a7b85aa",
+      "bytes": 407169,
+      "wc_lines": 3462
+    },
+    "docs/requirements/expiry/requirements/F-01-首页.md": {
+      "sha256": "dc0d3a6a6c7c575e805ecffc7682314fc7d1099ca8b9c36e8a2c8e1eefbb669f",
+      "bytes": 14417,
+      "wc_lines": 149
+    },
+    "docs/requirements/expiry/requirements/F-02-添加与识别.md": {
+      "sha256": "5ab626a519ee5fa2dd96e02d1abb9ad7b3198e1993a6c22a4aab7a9e0c6eff72",
+      "bytes": 48203,
+      "wc_lines": 511
+    },
+    "docs/requirements/expiry/requirements/F-03-详情.md": {
+      "sha256": "2eaede0981348f879fd13963b887b65bb44e9a2ed12b29eba4e224544868ab1e",
+      "bytes": 6806,
+      "wc_lines": 73
+    },
+    "docs/requirements/expiry/requirements/F-04-分类.md": {
+      "sha256": "6885de637c55bc4a253d4f2ce118551dc08559759556b78ca4f8596b5eb8bc06",
+      "bytes": 4580,
+      "wc_lines": 55
+    },
+    "docs/requirements/expiry/requirements/F-05-设置.md": {
+      "sha256": "35f2492d4cb918e47c7decc538ab539beeb3aa2ee6cfb731b5cc11143df6e459",
+      "bytes": 11560,
+      "wc_lines": 88
+    },
+    "docs/requirements/expiry/requirements/F-06-提醒.md": {
+      "sha256": "1f65ba599ebbaa2a8669873d79c02271af89a8831c339f10c78bba697b7b6086",
+      "bytes": 12789,
+      "wc_lines": 135
+    },
+    "docs/requirements/expiry/requirements/F-07-数据持久化.md": {
+      "sha256": "154eccc810c68a875e6bbb0adcea18535e1473e3e1ef934a0de81753314c5ac7",
+      "bytes": 18807,
+      "wc_lines": 178
+    },
+    "docs/requirements/project/prd.md": {
+      "sha256": "73d71ca025d806b0131add7f3e5350785b01cf3d1d080879a2b26f8d5d165c29",
+      "bytes": 19515,
+      "wc_lines": 190
+    },
+    "docs/requirements/ledger/prd.md": {
+      "sha256": "117a81bb0e214bd24cab3af2cbd3e7ff5498dc19d66047dce112517fd984c322",
+      "bytes": 18948,
+      "wc_lines": 279
+    },
+    "docs/requirements/todo/prd.md": {
+      "sha256": "e017622096a9704314b96cc41e11cd0df310424294c1484fd2c27f636383c70e",
+      "bytes": 10821,
+      "wc_lines": 127
+    },
+    "docs/requirements/weight/prd.md": {
+      "sha256": "a56cf02a2994153037328f4f317cf0f22f1c02f58ae73c1e78bfbcea1ec3058d",
+      "bytes": 19039,
+      "wc_lines": 228
+    },
+    "docs/requirements/project/requirements/F-01-原型优化-暖纸调性与今日总览.md": {
+      "sha256": "c21672f2d3f273abf4237e43e921cdab3ba57803b7906cdcc87403a2e6105c96",
+      "bytes": 38846,
+      "wc_lines": 338
+    },
+    "docs/requirements/ledger/requirements/F-02-手动记一笔.md": {
+      "sha256": "0447d01a0a2ee09beaeaba5133561512cb71ec31853397549d3aef0520b7cd76",
+      "bytes": 14472,
+      "wc_lines": 158
+    },
+    "docs/requirements/ledger/requirements/F-05-统计报表.md": {
+      "sha256": "dda86b842c1299fd71f28a4710d918e807e3c81ecef50cd5a5fe0a2ec8d2870f",
+      "bytes": 16642,
+      "wc_lines": 151
+    },
+    "docs/requirements/ledger/requirements/F-06-工具入口与设置.md": {
+      "sha256": "2b04068def513c7b28a4925575f0a4846b8e374dba1b315589614e236eda9ebe",
+      "bytes": 10794,
+      "wc_lines": 125
+    },
+    "docs/requirements/todo/requirements/F-01-录入.md": {
+      "sha256": "a4efd2dd46ed2ca1c5d753936487b9be73c9df5409dbf37d2954c8e8ff1a2f46",
+      "bytes": 17105,
+      "wc_lines": 165
+    },
+    "docs/requirements/todo/requirements/F-02-列表与分组.md": {
+      "sha256": "8bc4f8547e540d025cb62c928687227cde979f3fe52b840b3903d7ded20c9509",
+      "bytes": 12574,
+      "wc_lines": 160
+    },
+    "docs/requirements/todo/requirements/F-07-存储与导出.md": {
+      "sha256": "335cbcb658bf0efe816988d09590524f9c222c7692f9ee03accb0e811ec293fe",
+      "bytes": 14792,
+      "wc_lines": 176
+    },
+    "docs/requirements/todo/requirements/F-08-工具注册与入口.md": {
+      "sha256": "d378b1bdfe2ba76bc9002ad80c5ebad715b59dda4e37b509df0436e5a8963ff6",
+      "bytes": 4571,
+      "wc_lines": 53
+    },
+    "docs/requirements/weight/requirements/F-05-目标与进度.md": {
+      "sha256": "9946b643d14ad9dfd5a908d49e005b70d594b9f3194359d132ae9fb65bcd3803",
+      "bytes": 10510,
+      "wc_lines": 141
+    },
+    "docs/requirements/weight/requirements/F-07-设置与工具入口.md": {
+      "sha256": "bf2550ff8f47a431c10348867b5e4d2fa562bd578b44ea354c233f8aeeaa265b",
+      "bytes": 8633,
+      "wc_lines": 94
+    },
+    "docs/requirements/project/prototypes/ux-spec.md": {
+      "sha256": "a11906333944629ce3d1be1c2663536e9cc039b72357088ff7cd059e61421e12",
+      "bytes": 136136,
+      "wc_lines": 1662
+    },
+    "docs/requirements/project/prototypes/design-direction.md": {
+      "sha256": "3fae83d07259263f2dfdce66b9a6d4a8e2b4ac908e0ebd535e75ee6a0ffcc131",
+      "bytes": 8093,
+      "wc_lines": 63
+    },
+    "docs/requirements/project/prototypes/design-tokens.md": {
+      "sha256": "ee413ea264b00544d3ab28c7061cff249c01e67528c45200a60d96c935c4621e",
+      "bytes": 102337,
+      "wc_lines": 1426
+    },
+    "docs/requirements/ledger/prototypes/design-direction.md": {
+      "sha256": "6182b0770f0e0c8462cae0f344b96eec98f8d6596f7faf16da5fa28f8ce00387",
+      "bytes": 8861,
+      "wc_lines": 63
+    },
+    "docs/requirements/ledger/prototypes/design-tokens.md": {
+      "sha256": "1edd2d3488ec89f951d8b1b481fe16f3c4868ca6d183a4b0fbaad2098e681ae3",
+      "bytes": 10363,
+      "wc_lines": 105
+    },
+    "docs/requirements/todo/prototypes/design-direction.md": {
+      "sha256": "a04787eff865d15b7fbd86a6fb25b8b1c3d2f501c59008c183660c2e5dd56528",
+      "bytes": 7506,
+      "wc_lines": 47
+    },
+    "docs/requirements/todo/prototypes/design-tokens.md": {
+      "sha256": "3bd3948aa22221128a420bdcec78a9de93f3d6b479aac5ff8fef37f5afa0ce3a",
+      "bytes": 4171,
+      "wc_lines": 36
+    },
+    "docs/requirements/weight/prototypes/design-direction.md": {
+      "sha256": "9f0723c80d45722c21c0ece94f66bbec42a4c088334575a89ceadc90e19c6191",
+      "bytes": 7765,
+      "wc_lines": 49
+    },
+    "docs/requirements/weight/prototypes/design-tokens.md": {
+      "sha256": "19468eaf4061ee91fe1d5f7a94aac37d5e58f3aad78ca4eab03aba30685cc97c",
+      "bytes": 4516,
+      "wc_lines": 35
+    },
+    "docs/requirements/expiry/history/reviews/2026-11-06-navigation-settings-expiry-round-1-plan.md": {
+      "sha256": "1f283475c4a3aa0185213a59b8cbe35776821d0f1b510ce52c441e982015a67d",
+      "bytes": 4382,
+      "wc_lines": 26
+    },
+    "docs/requirements/expiry/history/reviews/2026-11-06-navigation-settings-expiry-round-1-check.js": {
+      "sha256": "4be8c3ed90aee53a5b876d91d31fcc139c3475dce7c30e3a741a017aced925b7",
+      "bytes": 14020,
+      "wc_lines": 87
+    },
+    "docs/requirements/expiry/history/reviews/2026-11-06-navigation-settings-expiry-round-1-check.log": {
+      "sha256": "acbcab117c4c76fe38a1b5100935f01388062975d4cd4ceef86505f9ef8ae39d",
+      "bytes": 9557,
+      "wc_lines": 168
+    }
+  }
+}

@@ -1,0 +1,324 @@
+小程序守卫（minicheck）  2026-11-05 18:04:01
+仓库根     /Users/LXH/claude/CC Helper
+
+【A1 骨架齐全】
+  ✓ app.json 存在，且 pages 数组逐条等于 PRD §4.1 的 36 条路由（顺序按导航层级）
+  ✓ app.json 的路由必须与 PRD §4.1 的表格逐条一致（文档 ↔ 实现对账）
+  ✓ app.json.tabBar.custom === true，且 tabBar.list 长度 2–5（平台硬要求）
+  ✓ 根 project.config.json 的 miniprogramRoot === "miniprogram/"
+  ✓ 页面目录 + custom-tab-bar/ 的 .js/.json/.wxml/.wxss 四件套齐全
+  ✓ .gitignore 含 miniprogram_npm/（构建产物不入库，§14.4）
+
+【A2 L1 等价且可测】
+  ✓ miniprogram/utils/core.js 的导出集合与 prototype/core.js **逐名一致**（不多不少）
+  ✓ miniprogram/utils/core.js 是 prototype/core.js 的**逐字节副本**（零改动）
+  ✓ L1 层**不含** document / window / localStorage / wx / 定时器 → 可裸 require
+  ✓ node --test miniprogram/tests/ 全绿（零依赖，Node 内置 node:test）
+  ✓ L1 单测**至少覆盖七组口径**（日期引擎 / 三组取 min / 组约束 / 档位去重 / 导出往返 / 默认工具容错 / 提醒扫描）
+
+【A3 存储层合规（§14.4 ①③④⑤）】
+  ✓ miniprogram/ 全量源码**零同步布尔回滚**（不得出现 if (!save / if (!apply / if(!commit）
+  ✓ 每处写盘都有 success / fail **双分支**（wx.setStorage 必须成对出现）
+  ✓ fail 分支才提示「保存失败，请重试」，且**不出现「已保存」**（DoD 60）
+  ✓ commit() 已 Promise 化，且 okMsg **只在 success 分支**弹
+  ✓ 计数回滚是**快照式**（取操作前值，不是自减）；EVER_ADDED 已纳入快照范围
+  ✓ 主键用 wx.setStorage（异步）、影子键用 wx.setStorageSync（同步）—— 顺序可保证
+  ✓ 小程序端 storage.js 的 migrate 真跑：v2 库必须升到 v4（补 weights / weightSettings / ledgerEntries + bump 版本号）【DoD 27 / 119】
+  ✓ 「清空全部数据」**同时删除 _corrupted 副本**（DoD 63 / §14.4 ④）
+  ✓ save(DB, quiet) 的 fail 分支**不弹 toast** 但**必须 console.warn**
+
+【A4 迁移清单逐行落地（§14.4）】
+  ✓ `:root` → `page{}`：设计令牌全部落地，**两端逐名逐值一致**，且**不得运行时降级**
+  ✓ `:nth-child(n)` 零残留（6 处波纹 → wx:for + animation-delay）
+  ✓ innerHTML 整页渲染 → WXML + setData；**不得**一次性 setData 千条（列表分片 20/20）
+  ✓ 原生 tabBar → custom:true + 自绘；跨工具切换用 reLaunch，不用 switchTab
+  ✓ 冷启动落点由 defaultTool 决定，不得用启动路径（entryPagePath 一族）
+  ✓ 内联 <svg> 零残留；图标走 PNG 资源；环形进度用 <canvas type="2d">
+  ✓ escapeHTML 的调用零残留（WXML {{}} 自带转义，§14.4）
+  ✓ wx.reportAnalytics 零残留；埋点走 wx.reportEvent，**布尔转字符型**，28 事件口径不变
+  ✓ 迁移清单逐行对账：§14.4 每一行「原型用法 → 迁移做法」在小程序端都有落点
+
+【A5 禁止项守卫】
+  ✓ miniprogram/ 零 H5 专属 API（localStorage / document. / window. / innerHTML / Blob / createObjectURL / crypto.getRandomValues / navigator.）
+  ✓ miniprogram/ 零 apiKey / sk- 字面量（DoD 77 扫描口径）
+  ✓ 核心业务数据**零出网**；识别通道是**唯一**例外，且只允许出现在 `utils/ai.js`（DoD 97 / §14.6）
+  ✓ 用户可见文案全走 i18n 字典（页面层零中文字面量），且**不出现「台账」**
+  ✓ app.json 的文案只是**默认值**，运行时由 i18n 覆盖（每个页面都要设导航标题）
+  ✓ i18n 字典覆盖：页面里引用的每个文案键都必须在字典里存在
+  ✓ i18n 键完整性（**按作用域**绑定命名空间：L 到底指哪个 ns 要判出来）
+  ✓ PRD §6.4 校验表的「失败提示」↔ i18n 字典**逐字一致**（规格↔实现防漂移）
+  ✓ 页面 setData 的字段不得是 undefined（`this.X` 必须先有赋值）
+  ✓ 页面用到的模块别名必须在本文件里 **require 过**（漏 require → 该页整页渲染不出来）
+  ✓ 提醒扫描入口 `scanAll()` 必须**同步**（页面把它当同步对象用）
+  ✓ 占位符纪律：字典里的每个 {n} 占位符都必须有对应文案使用它（防拼写漂移）
+
+【A6 三闸不退步】
+[D-188] 模块 todo 初始化异常： TypeError: document.querySelectorAll is not a function
+    at prototype.js:8841:10
+    at prototype.js:8905:3
+    at Script.runInContext (node:vm:149:12)
+    at Object.runInContext (node:vm:301:6)
+    at Object.<anonymous> (/Users/LXH/claude/CC Helper/tools/selfcheck.js:221:6)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Object..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Function._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+[D-188] 模块 kit 初始化异常： TypeError: bar.remove is not a function
+    at mountSticky (prototype.js:12397:16)
+    at render (prototype.js:12446:3)
+    at prototype.js:12473:1
+    at prototype.js:12478:3
+    at prototype.js:12483:3
+    at Script.runInContext (node:vm:149:12)
+    at Object.runInContext (node:vm:301:6)
+    at Object.<anonymous> (/Users/LXH/claude/CC Helper/tools/selfcheck.js:221:6)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Object..js (node:internal/modules/cjs/loader:1913:10)
+保存失败: QuotaExceededError
+读取本地数据失败: Expected property name or '}' in JSON at position 1 (line 1 column 2)
+保存失败: QuotaExceededError
+读取本地数据失败: Expected property name or '}' in JSON at position 1 (line 1 column 2)
+保存失败: QuotaExceededError
+读取本地数据失败: Expected property name or '}' in JSON at position 1 (line 1 column 2)
+读取本地数据失败: Expected property name or '}' in JSON at position 1 (line 1 column 2)
+读取本地数据失败: Expected property name or '}' in JSON at position 2 (line 1 column 3)
+保存失败: QuotaExceededError
+保存失败: QuotaExceededError
+保存失败: QuotaExceededError
+保存失败: QuotaExceededError
+保存失败: QuotaExceededError
+保存失败: QuotaExceededError
+读取本地数据失败: Expected property name or '}' in JSON at position 2 (line 1 column 3)
+读取本地数据失败: Expected property name or '}' in JSON at position 2 (line 1 column 3)
+读取本地数据失败: Expected property name or '}' in JSON at position 2 (line 1 column 3)
+读取本地数据失败: Expected property name or '}' in JSON at position 2 (line 1 column 3)
+读取本地数据失败: Expected property name or '}' in JSON at position 1 (line 1 column 2)
+  ✓ node tools/selfcheck.js ≥213 项全绿
+[D-188] 模块 todo 初始化异常： TypeError: document.querySelectorAll is not a function
+    at prototype.js:8841:10
+    at prototype.js:8905:3
+    at Script.runInContext (node:vm:149:12)
+    at Object.runInContext (node:vm:301:6)
+    at Object.<anonymous> (/Users/LXH/claude/CC Helper/tools/selfcheck.js:221:6)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Object..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Function._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+[D-188] 模块 kit 初始化异常： TypeError: bar.remove is not a function
+    at mountSticky (prototype.js:12397:16)
+    at render (prototype.js:12446:3)
+    at prototype.js:12473:1
+    at prototype.js:12478:3
+    at prototype.js:12483:3
+    at Script.runInContext (node:vm:149:12)
+    at Object.runInContext (node:vm:301:6)
+    at Object.<anonymous> (/Users/LXH/claude/CC Helper/tools/selfcheck.js:221:6)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Object..js (node:internal/modules/cjs/loader:1913:10)
+保存失败: QuotaExceededError
+读取本地数据失败: Expected property name or '}' in JSON at position 1 (line 1 column 2)
+保存失败: QuotaExceededError
+读取本地数据失败: Expected property name or '}' in JSON at position 1 (line 1 column 2)
+保存失败: QuotaExceededError
+读取本地数据失败: Expected property name or '}' in JSON at position 1 (line 1 column 2)
+读取本地数据失败: Expected property name or '}' in JSON at position 1 (line 1 column 2)
+读取本地数据失败: Expected property name or '}' in JSON at position 2 (line 1 column 3)
+保存失败: QuotaExceededError
+保存失败: QuotaExceededError
+保存失败: QuotaExceededError
+保存失败: QuotaExceededError
+保存失败: QuotaExceededError
+保存失败: QuotaExceededError
+读取本地数据失败: Expected property name or '}' in JSON at position 2 (line 1 column 3)
+读取本地数据失败: Expected property name or '}' in JSON at position 2 (line 1 column 3)
+读取本地数据失败: Expected property name or '}' in JSON at position 2 (line 1 column 3)
+读取本地数据失败: Expected property name or '}' in JSON at position 2 (line 1 column 3)
+读取本地数据失败: Expected property name or '}' in JSON at position 1 (line 1 column 2)
+  ✓ node tools/dod_coverage_check.js 0 阻塞
+  ✓ DoD 编号升序且连续（PRD §13）
+  ✓ 三闸数字只增不减（变异 ≥165 / DoD ≥95）
+  ✓ 写盘失败分支**不跳页、不清空表单**（PRD §11 稳定性行）
+  ✓ 写盘失败**只弹一条 toast**（PRD DoD 19：失败后不得再弹任何其他提示）
+  ✓ 分片的**可执行判据**（PRD §14.4：首屏 N=20 / 每片 N=20 / 不可一次性 setData 1000 条 / 单次 ≤1024kB）
+  ✓ 可点元素热区 ≥ 44×44（=88rpx）：声明了更小高度的可点元素一律判红（PRD DoD 39 + §8.2）
+  ✓ PRD DoD 39 / §8.2 点名的可点类，热区必须**声明** ≥88rpx（不能只靠 padding 凑）
+  ✓ 基础库 ≥ 2.32.3（PRD §11 兼容行：隐私能力自 2.32.3 起提供）
+  ✓ 小程序端令牌对比度 ≥ 4.5:1（实算，PRD §8.1；并与 PRD 表里的实测值对账）
+  ✓ 埋点上报**载荷**守卫：用户自填内容零泄漏 + 值域闭集 + 不得出现真 boolean / null（PRD §12 / DoD 35）
+  ✓ 埋点上报**字段名**白名单与 PRD §12 逐事件**双向**对账（不多不少，DoD 35）
+  ✓ 埋点的**「使用数据」开关 / 数据未就绪**必须真的不上报（DoD 36 / DoD 51 / DoD 62 · 不变量 5）
+  ✓ 首页 `home_view` **只在数据就绪并完成首次渲染后上报一次**（DoD 47 / 不变量 9：加载态 ≠ 空态）
+  ✓ 提醒中心空态**按原因分叉**：已关闭提醒 / 全部已静音 / 真的没有（DoD 18 / DoD 44）
+  ✓ 添加页与工具箱页**不渲染 TabBar**（DoD 29 / §4.3）+ TabBar 只含真实 tab 页
+  ✓ 跳 tabBar 页**必须用 `wx.switchTab`**（`navigateTo` / `redirectTo` 跳 tabBar 页必失败 · 微信平台限制）
+  ✓ 工具箱页：占位工具**不可点 / 不可设为默认**（DoD 66）+ 引导文案**恒显**（DoD 94）
+  ✓ 回访引导条：`everAdded ≥ 1` 且未关闭才显示 + 关闭位落**影子键** + 不进台账（DoD 93）
+  ✓ 本地数据可恢复性**如实告知**（DoD 61：三件用户必须知道的事都得在**用户可见文案**里）
+  ✓ 空态三叉文案**逐字对得上**（DoD 55：①带件数 / ②**不带件数** / ③「还没有物品」）
+  ✓ 添加页的录入校验：与原型 doSave() **逐条等价**（归属行 / 优先级 / 同时报错数）+ 文案逐字一致（DoD 4 / 7 / §6.4 · L3 #12）
+  ✓ 连续录入模式：保存后**停留添加页** / 预填分类 / **只给建议不自动填** / 建议**按分类取** / 出口显隐（DoD 41 / 49 · §3.1 / §5.2 F2.5）
+  ✓ 首页必须说明「按开封后期限计算」的件数，且 N 与列表口径一致（DoD 85 · §16.2 #18 / §8.3）
+  ✓ 详情页副标题与原型 L1 `fmtRemain` 逐条等价，且过期文案三处数量一致（DoD 25 / §5.3）
+  ✓ 详情页环形进度：pct 口径 / 环色随状态 / 真的画出来了（DoD 40 / §5.3 环形语义）
+  ✓ 首页三张统计卡：渲染数字 ≡ 口径，且随分类筛选联动（DoD 1）
+  ✓ 示例数据双向门：载入只追加不覆盖 / 移除只删示例件 / id 全库唯一（DoD 26 / 65）
+  ✓ 「先别提醒」是物品级临时抑制：角标与提醒中心 −1，物品仍在列表与统计卡，且**可撤销**（DoD 14 / 15 / 17）
+  ✓ 分类删除守卫：默认分类不可删 / 有物品的自定义分类不可删 / 空分类可删 + toast **逐字**（DoD 8）
+  ✓ 切换录入方式**不清空**另一组已填内容（DoD 6）
+  ✓ 到期终局提示：**恰好一次** + 归档后不计入任何统计卡、默认折叠「已处理」（DoD 16 / 37）
+  ✓ 埋点口径剔除示例数据：`item_count` 与 `home_view` 三态计数都不含示例件（DoD 42）
+  ✓ 语音录入：入口**先展示示例**才录音；麦克风被拒**不阻塞手填**、不丢已填内容（DoD 73 / 76）
+  ✓ 语音回填：**只填空字段**不覆盖手填内容；组合期限**整组留空**并如实说明（DoD 74 / 83 / 84）
+  ✓ WXML 里的每个 `{{L.xxx}}` 必须存在于**该页面的 L 命名空间**（一次覆盖 14 个页面）
+  ✓ 标记类信息（示例 / 已停止提醒）用**虚线描边**、与分类标签形状不同；已停止提醒的**数字为中性色**（DoD 38 / §8.2）
+  ✓ 首页列表排序：**状态分组（已到期→即将到期→时间充足→日期无效）+ 组内剩余天数升序**，同天数按录入时间降序（DoD 86 / §5.1）
+  ✓ 修改阈值后：**统计卡 / 状态胶囊 / 列表内容**同步重算（DoD 9 / §5.1）
+  ✓ 日历格子：**类名与 WXSS 定义必须一致**，三个状态类齐全（DoD 48：脱钩 → 未来日期置灰 / 选中绿底 / 空白格隐藏整块失效）
+  ✓ 返回必须分两层：工具**内部**返回留在工具内，工具**首页**返回 → 工具箱页，工具箱页**没有**返回按钮（DoD 69 / §4.3 / §4.4）
+  ✓ 隐私链路（DoD 52 v1.0 方案 A）：**导出按钮就是同意按钮** + `requirePrivacyAuthorize` **兜底** + reject **必须可读提示**
+  ✓ 语音通道：**设备直连** `wx.uploadFile`（multipart），**不得**再走 base64 / 云函数（DoD 97 / §14.6）
+  ✓ 零云函数：全仓**不得**出现 `wx.cloud` / 云环境常量 / cloudfunctions 目录（DoD 97）
+  ✓ 识别通道**未配置密钥**时：不得申请麦克风、不得让用户选图、更不得发请求（DoD 98 / §5.2 F2.7.6）
+  ✓ 识别通道：**配了密钥才发请求**，且端点 / 模型 / 头都对（DoD 98 / 101 / §14.6 实测）
+  ✓ 识别端点与模型**写死**（DoD 101 / §14.6 实测）：语音 `asr-1.0`、图片 `MiniMax-M3.1-Flash`
+  ✓ 识别密钥：**独立** storage key、不并进 `DB`、不进导出、不进埋点、清空数据连带清（DoD 98 / §7.3）
+  ✓ 图片识别（OCR）：选图 → 压缩 → 识别 → **复用语音那套解析器**回填；埋点只报长度与枚举（DoD 99 / 100 / §5.2 F2.8）
+  ✓ 语音识别（ASR）：**设备直连**后回填，且**无标点**也能抽出名称（DoD 100 / §14.6 实测）
+  ✓ 识别密钥由**用户在设置页自配**：能保存、能清除、能掩码回显，且**绝不明文**回显（DoD 98 / §5.5）
+  ✓ r29 · 编辑时只有到期日**真的变了**才清 alerted/ackAt/handledAt【§7.4】
+  ✓ r29 · 校验失败必须上报 add_fail，且 fail_field = **具体出错字段**【§12】
+  ✓ r29 · detail_view：日期无效时**不上报 remaining_days**【§12 总则】
+  ✓ r29 · 小程序端语音 / OCR 结果文案必须逐字等于 PRD §5.2 F2.7.4 ④
+  ✓ r29 · 关闭识别结果浮层必须给一条反馈（含「请核对后再保存」）【§5.2 F2.7.4 ④】
+  ✓ r29 · 识别结果浮层：标题按结果分 + 必须有重试入口【§5.2 F2.7.4 ④】
+  ✓ r33 · 域名未配置必须能与「网络不通」区分开（发布前置的唯一信号）【DoD 104】
+  ✓ r33 · 识别失败**必须上报**（result=error + err=原因分类）且浮层**按原因给因**【DoD 104】
+  ✓ r33 · 上游返回空文本必须判成 `empty`（「没听清」），不得判成 `error`【DoD 104】
+  ✓ r33 · 图片通道的空文本**也必须上报**（此前 OCR 的 empty 是死枚举）【DoD 104】
+  ✓ r33 · 未配置密钥时这次尝试**也必须上报**（err=no_key）【DoD 104】
+  ✓ r33 · 识别失败的**文案闭环**：每个失败原因都必须有一句人话 + 一个合法动作【DoD 104】
+  ✓ r33 · 语音与图片两个通道的失败分类**必须同源**（不得各写一份映射）【DoD 104】
+  ✓ r29 · 小程序端 home_view 必须带 unread_count【§12 / §1.5 分母】
+  ✓ r29 · voice_result 的 duration_ms 必须是**真实采集值**，不得恒为 0【§12】
+  ✓ r29 · 未配置密钥时点「清除」不得谎报「已清除识别密钥」【§5.5】
+  ✓ r36 · 一次尝试只上报 1 次 + 抽取失败静默兜底（不得上报 error）【DoD 106】
+  ✓ r36 · 主路径优先 + 结算后**一次性**回填（兜底不得占住字段）【DoD 106】
+  ✓ r36 · 规则兜底路径也必须能判出 `no_field`（**不是** `not_extracted`）【DoD 106】
+  ✓ r36 · 抽取请求必须带**超时上限**（否则网络不通时用户干等 60 秒）【DoD 106】
+  ✓ 埋点白名单必须来自共享层 core.js（track.js **不得私藏**副本）—— 两端物理同源【DoD 102】
+  ✓ UX-A-29 · `ready.then` 链必须有 `.catch`（除 app.js 源头那 1 处）
+  ✓ UX-A-29 · app.js 源头 `globalData.ready` 链已兜底（白名单的前提）
+  ✓ UX-A-29 · 读盘失败态：7 个页面都必须有 loadError 字段 + WXML 分支 + 可点重试（判据 D-1/D-4）
+  ✓ r34 · 分类标签必须是**独立类别** `.tag`，与状态胶囊形状不同（§8.2「分类标签」行 / DoD 38）【DoD 105】
+  ✓ r34 · 详情页「编辑物品」必须是**主按钮**、「删除物品」必须是**带红边的危险按钮**（PRD §5.3 / §8.2）【DoD 105】
+  ✓ r34 · 提醒中心的条目行不得叫 `.row`（与「表单行」同名不同义）【DoD 105】
+  ✓ r36 · 抽取器必须存在且三条底线守住（客户端校验 / 拒相对日期 / 组合期限整组留空）【DoD 106】
+  ✓ r36 · 大模型不可用时**必须回落规则解析器**（保底路径不得被删）【DoD 106】
+  ✓ r36 · 五类结果必须真分开（`not_extracted` ≠ `no_field`）【DoD 106】
+  ✓ r36 · `result` 埋点闭集必须是**五类**且两端同源【DoD 106】
+  ✓ r36 · 语音通道**不得填、也不得建议**分类（r36 用户明确「这个不做」）【DoD 106】
+  ✓ r39 · 百宝箱：目录项与工具注册表分离 + 不可设为默认 + 占位项只提示不跳页【DoD 107】
+  ✓ r41 · 二期第一批（房贷 / 复利定投）：两个模式挂在既有计算页 + 越界提示用 L1 常量 + 不新增路由【DoD 108】
+  ✓ r42 · 二期第二批（证件照族）：页面两个 mode 真的接上了 + 判据一律走 L1 + 不引入模型【DoD 109】
+  ✓ r43 · 二期第三批（拼豆图纸）：色号真实 / 说清品牌 / 判据走 L1 / 如实上报【DoD 110】
+  ✓ r45 · 二期第四批（开发者工具族）：不猜 / 判据走 L1 / 语义写明【DoD 111】
+  ✓ r46 · 二期第五批（二维码生成）：只生成 / 可扫 / 不截断 / 判据走 L1【DoD 112】
+  ✓ r47 · 二期第六批（亲戚关系）：判据走 L1 / 词表在 i18n / 不猜【DoD 113】
+  ✓ r48 · 二期第七批（农历干支）：判据走 L1 / 中文表在 i18n / 口径写明【DoD 114】
+  ✓ r49 · 二期第八批（选择困难做实）：换一个必换得掉 / 种子可填回 / 口径写明 / 上限如实【DoD 115】
+  ✓ r50 · 二期第九批（开发者工具族扩容）：参照物是一手标准文本 / 与独立裁判对拍 / 口径写明 / 边界如实【DoD 116】
+  ✓ r50 · 页面层子模式分发 / 界面不提前宣称【DoD 117】
+  ✓ r57 · 瘦了么阶段二（六个页面齐备 / 一切走 L1 / 语音恒置灰 / 埋点不报体重 / BMI 不给标签）【DoD 119】
+  ✓ r59 · 瘦了么语音（DoD 120）：**换算 / 相对日期 / 区间 / 未来日期在客户端**（L1 唯一一份）
+  ✓ r59 · 瘦了么语音（DoD 120）：**通道提示词三硬要求** + `ai.extract` 的可选提示词必须真的进请求体
+  ✓ r59 · 瘦了么语音（DoD 120）：**跨页交接只在进程内内存**（未保存的体重绝不落盘）
+  ✓ r59 · 瘦了么语音页面（DoD 120）：**示例前置是硬前置** + **未配密钥 = 通道不启动**
+  ✓ r59 · 瘦了么语音页面（DoD 120）：**核对浮层同时给「听到的」与「理解成的」** + **恰好上报 1 次**
+  ✓ r59 · 瘦了么语音页面（DoD 120）：**两个入口两种保存** + **录入页只填空字段** + **录音上限走 L1**
+  ✓ r59 · 瘦了么语音页面（DoD 120）：**取消不产生记录、不上报**（取消不是一次语音尝试）
+  ✓ r51 · 文本工具族（映射表钉死 / 码位序 / 多口径字数 / 独立裁判）【DoD 118】
+  ✓ L3 真机清单的「实需人工验 N 条」声称必须与清单实际条目数一致（r61 · 防再漏数）
+  ✓ r62 · 待办读盘必须区分「空 / 损坏 / 版本不认识」（F-07 异常表 / F-08 异常表：**不静默清空**）
+  ✓ r63 · 待办四态的消费端不许把「空」塌回「错误」（DoD 122⑪）
+  ✓ r64 · 记账 / 待办各必须有一条**页面级核心闭环**检查（空库 → 录入一条 → 真落盘 → 列表出现 → 不是错误态）
+  ✓ r62 · 记账首页必须在**主库损坏**时显示错误态，不许显示成「还没有账目」（F-01-AC-09）
+  ✓ 小程序端样式**不得出现裸色值**：所有颜色必须来自设计令牌（app.wxss 的 page{}）
+  ✓ 小程序端引用的令牌**必须已定义**（var(--x) 指向不存在的令牌 → 整条声明失效）
+  ✓ UX-A-01 · 元素级热区判定（≥44px）：可点元素的所有 class 并集里必须有一个声明了 ≥44px 的高度
+  ✓ UX-A-05 · 热区单位断言（禁 rpx，改 px）：可点类的热区尺寸属性不得使用 rpx
+  ✓ UX-A-06 · 机型矩阵热区校验：320 / 375 / 390 / 430pt 四个屏宽下热区都必须 ≥44pt
+  ✓ UX-A-15 · `<switch>` 必须有扩展热区：元素或其祖先必须有 ≥44px 的高度声明
+  ✓ UX-A-02 · 全量文本对比度扫描（≥4.5:1）：正文文字与其底色的对比度必须达标
+  ✓ UX-A-14 · 图形边界对比度（≥3:1）：作为控件唯一识别线索的描边与其底色必须达标
+  ✓ UX-A-03 · 纯图标 / 纯符号可点元素必须有可访问名称（aria-label）
+  ✓ UX-A-04 · `<image>` 必须有可访问名称：自带 aria-label / aria-role="img"，或落在有名称的可点祖先内
+  ✓ UX-A-07 · `<input>` / `<textarea>` 必须有焦点样式（focus-class 或 bindfocus，且 focus-class 有视觉声明）
+  ✓ UX-A-16 · 动态状态元素必须有动态 aria-label（值来自状态字段）
+  ✓ UX-A-17 · 纯数字可视图必须有单位说明（aria-label 含单位词）
+  ✓ UX-A-18 · 可勾选 / 可切换控件必须有无障碍语义（aria-role=checkbox/tab + 非颜色选中线索）
+  ✓ UX-A-23 · 禁用在 WXML 中使用小程序不支持的 ARIA 属性（只支持 aria-label / aria-role）
+  ✓ UX-A-08 · 状态分支顺序（loading → loadError → empty）：loadError 必须排在 loading 之后、空态之前
+  ✓ UX-A-09 · `neverUsed` 只由「数据为空」决定：不得挂在读盘失败路径上（界面不许说谎）
+  ✓ UX-A-10 · 分片字段必须被消费：JS 里算出的「还有更多」布尔必须在对应 WXML 中出现
+  ✓ UX-A-11 · 统计口径调用点不得被改动：统计卡跟随筛选、角标不跟随（防退化）
+  ✓ UX-A-12 · 同页分区标题不得同名：两个分区标题的 i18n 解析值必须不同
+  ✓ UX-A-13 · 错误态类名统一：错误态必须用 `.err-card` / `.err-t` / `.err-h` / `.retry-btn`，不得用私有名
+  ✓ J1/J2 · 身份色不得进任何 `color:` 声明（文字通道仅限规范 §2.4 的 11 个合法色）
+  ✓ J3 · 文本元素的 `background:` 若是身份色，必须同时声明 `color:#FFFFFF`
+  ✓ UX-A-19 · 底部固定元素的安全区：`position:fixed` 且 `bottom ≠ 0` 的规则必须含 `env(safe-area-inset-bottom)`
+  ✓ UX-A-20 · 计算页必须有模式切换器：`pages/kit/calc.wxml` 必须有 ≥2 个带 `bindtap` 且带模式标识属性的元素
+  ✓ UX-A-21 · 禁用态必须有非颜色线索：置灰 / 禁用元素附近必须有可见文字、图标变化、描边加粗或文字装饰
+  ✓ UX-A-24 · 底部浮层必须有 `max-height`（≤85vh）：选择器含 sheet 且 position:fixed 的贴底规则
+  ✓ UX-A-25 · 禁 `overflow:auto`（全量）：扫描所有 WXSS 规则体，出现 overflow auto/scroll 即判红
+  ✓ UX-A-22 · 空态主图形不得用 emoji：空态图形位不得出现 emoji 码点（区间与 E-07 点名字形都从规范抽）
+  ✓ UX-A-26 · 文本承载型 `flex:1` 必须有 `min-width:0`：承载文字的 flex 容器不许撑破布局
+  ✓ UX-A-27 · 标记类 / 多标签容器必须可换行：可省略文本 + 不可省略标记并排，或多个 chip 并排时须能换行 / 可横滚
+  ✓ UX-A-28 · 日历「不可选」状态必须有非颜色线索：不可选格 / 置灰翻页按钮不得只靠颜色或 opacity 表意
+  ✓ r66 · 7 日日历条：两端**窗口口径**与**计数算法**必须一致（前后各 3 天 + 今天）
+[D-188] 模块 todo 初始化异常： TypeError: document.querySelectorAll is not a function
+    at prototype.js:8841:10
+    at prototype.js:8905:3
+    at Script.runInContext (node:vm:149:12)
+    at Object.runInContext (node:vm:301:6)
+    at Object.<anonymous> (/Users/LXH/claude/CC Helper/tools/selfcheck.js:221:6)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Object..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Function._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+[D-188] 模块 kit 初始化异常： TypeError: bar.remove is not a function
+    at mountSticky (prototype.js:12397:16)
+    at render (prototype.js:12446:3)
+    at prototype.js:12473:1
+    at prototype.js:12478:3
+    at prototype.js:12483:3
+    at Script.runInContext (node:vm:149:12)
+    at Object.runInContext (node:vm:301:6)
+    at Object.<anonymous> (/Users/LXH/claude/CC Helper/tools/selfcheck.js:221:6)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Object..js (node:internal/modules/cjs/loader:1913:10)
+保存失败: QuotaExceededError
+读取本地数据失败: Expected property name or '}' in JSON at position 1 (line 1 column 2)
+保存失败: QuotaExceededError
+读取本地数据失败: Expected property name or '}' in JSON at position 1 (line 1 column 2)
+保存失败: QuotaExceededError
+读取本地数据失败: Expected property name or '}' in JSON at position 1 (line 1 column 2)
+读取本地数据失败: Expected property name or '}' in JSON at position 1 (line 1 column 2)
+读取本地数据失败: Expected property name or '}' in JSON at position 2 (line 1 column 3)
+保存失败: QuotaExceededError
+保存失败: QuotaExceededError
+保存失败: QuotaExceededError
+保存失败: QuotaExceededError
+保存失败: QuotaExceededError
+保存失败: QuotaExceededError
+读取本地数据失败: Expected property name or '}' in JSON at position 2 (line 1 column 3)
+读取本地数据失败: Expected property name or '}' in JSON at position 2 (line 1 column 3)
+读取本地数据失败: Expected property name or '}' in JSON at position 2 (line 1 column 3)
+读取本地数据失败: Expected property name or '}' in JSON at position 2 (line 1 column 3)
+读取本地数据失败: Expected property name or '}' in JSON at position 1 (line 1 column 2)
+  ✓ r31 · 文档里的**实测规模数字**必须与实测一致（含第四闸自己的断言数）【DoD 103】
+
+==============================================
+✅ 小程序守卫全部通过

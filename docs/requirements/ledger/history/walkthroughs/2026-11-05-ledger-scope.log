@@ -1,0 +1,7 @@
+Baseline SHA-256: f7068e88220884cc79d8a4298b5cb256bf51676d24f9d835d5612c586f847a31
+Current SHA-256: 93c672c516f503c00e9ec7cbcfb59951484802e0aac2613557a13672fe9e0998
+Export SHA-256: 10557cac8926ce3c7bd53954815e706495ede27d00ff94136a843ff0a40f66bc
+Exclusions: global version line; #pg-ledger CSS; ledger hidden review panel; ledger IIFE+its existing header injector.
+Outside ledger byte equality: True
+Outside bytes: 795590 / 795590
+prototype/core.js equals miniprogram/utils/core.js: True

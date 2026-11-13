@@ -1,0 +1,23 @@
+{
+  "version": "2026-11-06-3",
+  "protected_files_checked": 239,
+  "protected_changed": [],
+  "core_equals_production": true,
+  "files": {
+    "prototype/index.html": {
+      "sha256": "a0e91357c28b4c8f72d3874bba09ca4e7b5385bf808cc451b2d9f6064df0be22",
+      "bytes": 942933,
+      "wc_lines": 15110
+    },
+    "prototype/dist/保质期管家-原型.html": {
+      "sha256": "12b118b8078baab4856a35e88f98e6501be9808a5722953ad06741602ce70ab9",
+      "bytes": 1015147,
+      "wc_lines": 16257
+    },
+    "tools/selfcheck.js": {
+      "sha256": "5b9dec10880c9e06a4bb96781b224242b1a550d259efbe6ede0693f7e010bb85",
+      "bytes": 661561,
+      "wc_lines": 9454
+    }
+  }
+}

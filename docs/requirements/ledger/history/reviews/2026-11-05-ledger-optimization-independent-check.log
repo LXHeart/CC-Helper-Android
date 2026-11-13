@@ -1,0 +1,140 @@
+Source SHA256 93c672c516f503c00e9ec7cbcfb59951484802e0aac2613557a13672fe9e0998
+Fixed local date 2026-11-05; TZ Asia/Shanghai
+Scope isolated jsdom/source only.
+PASS I-01 月份/类型/整数分与结余独立数据
+PASS I-02 逐月包含空档、最早/月末界限
+PASS I-03 所选月决定六个月趋势，空柱为零
+PASS I-04 类型空/月空/全库空语义
+PASS I-05 合法金额端点/精确分值/k值
+PASS I-06a 同额尾差与固定排序，合并相加一致
+PASS I-06b 其他类阈值恰30%与超过30%
+PASS I-07a 收入历史分类编辑到另月支出后保留返程
+FAIL I-07b 最早月移空后的下一月有可执行结果
+  enabled next-month must move from preserved July empty state (new earliest November)
+PASS I-08 删除取消/失败/成功与原分类空态
+PASS I-09a 补记往月明确业务归属及入口
+PASS I-09b 总览快捷取消返回且不写记录
+FAIL I-09c 历史空月新增取消回原统计
+  F-02 says unsaved add returns original entry
+
+'home' !== 'stats'
+
+PASS I-10 缺项/切类型/保存失败/防重复
+PASS I-11a AI禁用/设置返程保留表单
+  Recognition new-session evidence [{"channel":"voice","openAmount":"29","recognizedFen":5000,"appliedAmount":"29","savedFen":2900},{"channel":"image","openAmount":"29","recognizedFen":3850,"appliedAmount":"29","savedFen":2900}]
+FAIL I-11b 首页新识别入口不继承已取消的上次手填
+  home recognition inherited canceled input: [{"channel":"voice","openAmount":"29","recognizedFen":5000,"appliedAmount":"29","savedFen":2900},{"channel":"image","openAmount":"29","recognizedFen":3850,"appliedAmount":"29","savedFen":2900}]
+PASS I-12 日历浏览取消与未来日期防护
+PASS I-13 备注50字符/输入节点稳定（不验证实际布局）
+FAIL I-02b 仅有当月账仍有明细标题往月入口
+  F-01-AC-11 and layout item 5 require the visible title-area action
+
+Initialization/event errors []
+RESULT 15 passed / 4 failed
+{
+  "version": "2026-11-05-4",
+  "sha256": "93c672c516f503c00e9ec7cbcfb59951484802e0aac2613557a13672fe9e0998",
+  "scope": "isolated-jsdom-only",
+  "errors": [],
+  "results": [
+    {
+      "id": "I-01",
+      "title": "月份/类型/整数分与结余独立数据",
+      "status": "PASS"
+    },
+    {
+      "id": "I-02",
+      "title": "逐月包含空档、最早/月末界限",
+      "status": "PASS"
+    },
+    {
+      "id": "I-03",
+      "title": "所选月决定六个月趋势，空柱为零",
+      "status": "PASS"
+    },
+    {
+      "id": "I-04",
+      "title": "类型空/月空/全库空语义",
+      "status": "PASS"
+    },
+    {
+      "id": "I-05",
+      "title": "合法金额端点/精确分值/k值",
+      "status": "PASS"
+    },
+    {
+      "id": "I-06a",
+      "title": "同额尾差与固定排序，合并相加一致",
+      "status": "PASS"
+    },
+    {
+      "id": "I-06b",
+      "title": "其他类阈值恰30%与超过30%",
+      "status": "PASS"
+    },
+    {
+      "id": "I-07a",
+      "title": "收入历史分类编辑到另月支出后保留返程",
+      "status": "PASS"
+    },
+    {
+      "id": "I-07b",
+      "title": "最早月移空后的下一月有可执行结果",
+      "status": "FAIL",
+      "detail": "enabled next-month must move from preserved July empty state (new earliest November)"
+    },
+    {
+      "id": "I-08",
+      "title": "删除取消/失败/成功与原分类空态",
+      "status": "PASS"
+    },
+    {
+      "id": "I-09a",
+      "title": "补记往月明确业务归属及入口",
+      "status": "PASS"
+    },
+    {
+      "id": "I-09b",
+      "title": "总览快捷取消返回且不写记录",
+      "status": "PASS"
+    },
+    {
+      "id": "I-09c",
+      "title": "历史空月新增取消回原统计",
+      "status": "FAIL",
+      "detail": "F-02 says unsaved add returns original entry\n\n'home' !== 'stats'\n"
+    },
+    {
+      "id": "I-10",
+      "title": "缺项/切类型/保存失败/防重复",
+      "status": "PASS"
+    },
+    {
+      "id": "I-11a",
+      "title": "AI禁用/设置返程保留表单",
+      "status": "PASS"
+    },
+    {
+      "id": "I-11b",
+      "title": "首页新识别入口不继承已取消的上次手填",
+      "status": "FAIL",
+      "detail": "home recognition inherited canceled input: [{\"channel\":\"voice\",\"openAmount\":\"29\",\"recognizedFen\":5000,\"appliedAmount\":\"29\",\"savedFen\":2900},{\"channel\":\"image\",\"openAmount\":\"29\",\"recognizedFen\":3850,\"appliedAmount\":\"29\",\"savedFen\":2900}]"
+    },
+    {
+      "id": "I-12",
+      "title": "日历浏览取消与未来日期防护",
+      "status": "PASS"
+    },
+    {
+      "id": "I-13",
+      "title": "备注50字符/输入节点稳定（不验证实际布局）",
+      "status": "PASS"
+    },
+    {
+      "id": "I-02b",
+      "title": "仅有当月账仍有明细标题往月入口",
+      "status": "FAIL",
+      "detail": "F-01-AC-11 and layout item 5 require the visible title-area action"
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+✓ 导出完成：/Users/LXH/claude/CC Helper/prototype/dist/保质期管家-原型.html
+  源 index.html      15243 行 / 914159 字节
+  内联 L1            SHA1 8a03bf8133ff5a98b216939f9bdeb596ea54f326（与 miniprogram/utils/core.js 逐字节一致）
+  移除的外部依赖     Google Fonts <link> × 1（字体落到系统栈，层级不变）
+  字体降级           font-family 里的 "Outfit" × 2 → 系统无衬线栈（数字仍 tabular，不抖）
+  产物               16390 行 / 986373 字节
+  自包含             ✅ 无外链、行为与源原型一致
+  跳过渲染，未验证画面（--no-render；仅完成自包含文件构建与静态校验）

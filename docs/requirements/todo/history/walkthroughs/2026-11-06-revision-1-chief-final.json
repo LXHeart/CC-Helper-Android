@@ -1,0 +1,21 @@
+{
+  "source_sha256": "efa2cf6c4dee59768cbdecfd6e90a1a0389ee05f78e330483e93dc0259b65bbf",
+  "results": [
+    {
+      "check": "selfcheck",
+      "exit_code": 0
+    },
+    {
+      "check": "overview",
+      "exit_code": 0
+    },
+    {
+      "check": "precheck",
+      "exit_code": 0
+    },
+    {
+      "check": "docnums",
+      "exit_code": 0
+    }
+  ]
+}

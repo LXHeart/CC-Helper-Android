@@ -1,0 +1,8 @@
+Source SHA-256 57fd0a38be917062c87a5b1caf40b29b9611377c54ebb3c36f7c5b24f4b58799
+New-session result [{"channel":"voice","openAmount":"","recognized":5000,"saved":5000},{"channel":"image","openAmount":"","recognized":3850,"saved":3850}]
+PASS R-01 首页新语音/图片会话不继承取消金额；录入内识别继续保护本次值
+PASS R-02 历史空月收入新增取消恢复原页/月/类型；总览和编辑取消不回归
+PASS R-03 D-201 旧月空态禁用越界相邻月，显式恢复到有账月份并保留类型
+PASS R-04 仅当月/全空/仅往月的明细标题均可进入统计，不伪造历史月
+
+Result: 4 passed / 0 failed. Revision 1 targeted regression; isolated JS/DOM only.

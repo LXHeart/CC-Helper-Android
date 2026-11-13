@@ -1257,3 +1257,23 @@
 - `prototypes/core.js` **原位保留**（minicheck 闸门绑定）且**全文已内联**进整合原型（自包含导出不受影响）——双角色注记已写入 handoff。
 - `tools/kit-assert.js` 不受影响（只读 core.js）；`kit-cross-check.js` 经查**不断头**（3 个控制字节为刻意测试数据，handoff 已登记）。
 - 同步改动：handoff、prd §9.3、design 两文档注记；详见 CHG-P-009 与台账 D-188/D-189。**模块业务规格零改动**。
+
+## 2026-11-04 · round-7 文档侧走查修复轮（R7-D-22；走查清单 `../../project/history/2026-11-04-round7-doc-sweep.md`）
+
+- **来源**：round-7 文档侧全量走查 25 条发现（R7-D-01~25）；本席（文档修复师）按任务书逐条修复，本模块涉 1 条。
+- **requirements/F-01-工具目录与搜索.md 两处（R7-D-22）**：①:20「不占用工具箱页卡片位」与②F01-B5「与工具箱页占位工具同一套语义」随主文档口径改述——承载面 = 今日总览「模块入口」区、百宝箱一行合并入口卡（主文档 KIT-B3，D-186）；F01-B5 明确为「目录项自身占位语义」（`core.TOOLS` 已无占位工具，D-185），指向 GLOSSARY 通用规则。
+- **research.md 五处 D-185 时点注记（R7-D-08，登记于本模块 `history/research-changes.md` 本轮条目）**。
+- **影响 F-AC**：无（背景说明句改述，验收行 F01-B1~B7 判据不变）。
+- **验证**：改动行回读无 U+FFFD；闸门复跑见收口记录。
+
+## 2026-11-05 · 模块文档批修复：闭集补全与版本链补档（6 项；只动本模块白名单文档）
+
+- **来源**：百宝箱模块文档批（闭集补全与版本链补档）；修复师按任务书逐条落地。模块业务规格与实现零改动（`prototype/`、`miniprogram/` 未动）。
+- **修改 · `../requirements/F-01-工具目录与搜索.md`（2 处）**：①:27 分类 chips「全部 | 图片 | 拼图 | 计算 | 其他」补「**开发**」（置末位，按 `CATS` 实际顺序：原型 index.html:5234-5240 与 `miniprogram/utils/kit.js:42` 同款五类）；②:38 `cat` 字段闭集补 `dev`，并注「r50/r51 起 dev 类扩至 12 项（F09-B28/B36；F01-B1 `KIT_ITEMS` 单一事实源，F-09 AC-01 以实测为准）」——本轮 grep 实测 dev 类恰 12 项。
+- **修改 · `../prd.md`（2 处）**：①:3「当前版本 2026-11-03-5」升 **2026-11-03-7**（IA 同步：D-185/D-186/D-187，§5.1/§6.1 KIT-B2/B3/§9.2 注记；原句尾 -7 注记并入版本头），-5 降为版本链上一版；②:134 `defaultable` 清理指针改述——生产端待办由 todo handoff D-187 行统一承接（含 kit 标记清理），本模块 handoff『待②实现』节有连带行。
+- **修改 · `../handoff.md`（4 处）**：①:7 版本链补「**2026-11-03-7（prd §5.1/§6.1 已同步改写，见同文件 :52）**」条目（消除五模块中唯一 handoff 无 -7 记录的断档，todo 先例）；②:15「当前产物」prd 行同步 v0.11 · 2026-11-03-7；③:39 与 :52 自相矛盾理顺——「本模块当前无直接待②实现项」改为「直接待②实现项仅『kit.TOOL defaultable 标记清理』一行（连带登记，主项见 todo handoff）」并补 `kit.TOOL` 的 `defaultable:false` 清理交 ② 行（循 weight/handoff.md:50 weight.WT_TOOL 先例；单行内改写不插行，:52 引用不漂移）；④:66 评审表需求行版本格连带同步 -7（评审状态 NOT-VERIFIED 不变）。
+- **修改 · `../platform-risks.md`（5 处）**：:45/:57/:90 三处 `CHANGELOG.md:437-439`/`:438` 失效引用改指继任文件 [history/requirements-changes.md](requirements-changes.md)『仍未做（如实声明）』节（约 :1166 起；原行号已失效，按节名锚——经 `git show 42abf8c~1` 对位，旧 :437-439 即该节首条）；:105 `CHANGELOG.md:455` 同理改指『原型 v0.1 + 首轮走查（prototypes/）』节（约 :1182 起，BMI 行落 :1185——该佐证实测不在『仍未做』节，按实际落位锚）；:7 迁移总说明补映射「原 `CHANGELOG.md` → 现 history/requirements-changes.md（42abf8c 迁移整理）」。
+- **修改 · `../prototypes/design-direction.md`**：:12「等 12 族、目录 29 项」改「等 11 个功能族（F-01~F-11）· 10 页 · 目录 29 项」，另起一句「开发者工具族内含 12 个子工具」。
+- **修改 · `../requirements/F-11-农历干支.md`**：:122 对拍记录链接显示文本「docs/验证记录/农历族三方对拍.md」改实际路径「docs/development/kit/tests/r48/农历族三方对拍.md」（URL 本就指向该处，未动；文件存在已核）。
+- **影响 F-AC**：无（F-01 chips/闭集为补档对齐实现现状——`KIT_ITEMS` 实测 29 项含 dev 12 项，验收判据不变；其余为版本链与失效引用修复）。
+- **验证**：数字均先实测——CATS 顺序（原型 index.html:5234-5240 / utils/kit.js:42）、dev 类 12 项（grep 计数）、旧 CHANGELOG 行号（`git show 42abf8c~1:docs/requirements/kit/CHANGELOG.md` 逐行对位）、『仍未做』节现 :1166 / BMI 行 :1185（grep -n）。改动 7 文件 grep U+FFFD 均 0 命中；未跑闸门（纯文档批，无规格行为变更）。

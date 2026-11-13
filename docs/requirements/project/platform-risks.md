@@ -1,6 +1,6 @@
 # 项目外壳 · 平台风险清单（project/platform-risks.md）
 
-> **范围**：工具箱外壳与跨模块专项（体验规范 / 视觉系统 / 响应式与安全区）的平台约束。保质期管家的 17 条官方口径核实底账在 [`../expiry/platform-risks.md`](../expiry/platform-risks.md)（DoD 89 对账对象，本文件不重复维护）；各工具模块自有风险见 `../{kit,ledger,todo,weight}/platform-risks.md`。
+> **范围**：项目外壳与跨模块专项（体验规范 / 视觉系统 / 响应式与安全区）的平台约束（原文「工具箱外壳」为 D-186 前称谓：工具箱页已退役，现承载面 = 今日总览「模块入口」区；生产端待②）。保质期管家的 17 条官方口径核实底账在 [`../expiry/platform-risks.md`](../expiry/platform-risks.md)（DoD 89 对账对象，本文件不重复维护）；各工具模块自有风险见 `../{kit,ledger,todo,weight}/platform-risks.md`。
 >
 > **来源与编号**：由三处既有记载收编（2026-11-02，迁移方案 #53 / §4.4）——① 体验规范 §3.4 / §3.5 / §4（现 [`prototypes/ux-spec.md`](prototypes/ux-spec.md)）；② 设计系统 §7.3「平台机制禁止项」P1–P8（现 [`prototypes/design-tokens.md`](prototypes/design-tokens.md) §7.3）；③ B2 施工规格硬约束 H7 / H9（快照 [`history/snapshots/2026-10-29-B2-施工规格.md`](history/snapshots/2026-10-29-B2-施工规格.md)）。**原编号一律保留、不重编**（迁移方案 §3.4）；同号异义以文件路径区分（handoff-contract「字段语义」节同款纪律）。
 >

@@ -1,0 +1,13 @@
+{
+  "source_sha256": "efa2cf6c4dee59768cbdecfd6e90a1a0389ee05f78e330483e93dc0259b65bbf",
+  "results": [
+    {
+      "script": "docs/requirements/todo/history/walkthroughs/2026-11-06-todo-weight-check.js",
+      "code": 0
+    },
+    {
+      "script": "docs/requirements/todo/history/reviews/2026-11-06-todo-weight-optimization-independent-check.js",
+      "code": 0
+    }
+  ]
+}

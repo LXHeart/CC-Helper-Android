@@ -1,0 +1,95 @@
+{
+  "cycle": "2026-11-06-navigation-settings-expiry",
+  "round": 2,
+  "automaticRevisionsUsed": 1,
+  "automaticRevisionsLimit": 2,
+  "prototypeVersion": "2026-11-06-4",
+  "requirementsDesignVersion": "2026-11-06-3",
+  "recordedAt": "2026-11-06T12:50:52.325178+08:00",
+  "reviewer": "/root/navigation_settings_expiry_reviewer",
+  "status": "NOT-VERIFIED",
+  "personalIsolatedChecks": {
+    "original": {
+      "passed": 14,
+      "failed": 0
+    },
+    "impactFinal": {
+      "passed": 10,
+      "failed": 0
+    },
+    "impactInitial": {
+      "passed": 8,
+      "failed": 2,
+      "resolution": "reviewer fixture and overstrict assertion corrected; originals preserved"
+    }
+  },
+  "realBrowserBehavior": "NOT-VERIFIED",
+  "visual": "NOT-VERIFIED",
+  "files": {
+    "prototype/index.html": {
+      "sha256": "857dab7ca86b3f038c0e4ecc4fb8854b1413585257e576d72887e3aba6e8018d",
+      "bytes": 946173,
+      "lines": 15144
+    },
+    "prototype/dist/保质期管家-原型.html": {
+      "sha256": "1ab91e5383d4c4765390acee1f29715f1c422713cab2adbba440afbc566ce8ac",
+      "bytes": 1018387,
+      "lines": 16291
+    },
+    "prototype/core.js": {
+      "sha256": "612d61b8b1992bae3a63aa4b01d52080cff924fa10d6226c30bb546e1fb4e6b5",
+      "bytes": 71816,
+      "lines": 1143
+    },
+    "docs/requirements/expiry/history/reviews/2026-11-06-navigation-settings-expiry-round-1-check.js": {
+      "sha256": "4be8c3ed90aee53a5b876d91d31fcc139c3475dce7c30e3a741a017aced925b7",
+      "bytes": 14020,
+      "lines": 87
+    },
+    "docs/requirements/expiry/history/reviews/2026-11-06-navigation-settings-expiry-round-1-check.log": {
+      "sha256": "acbcab117c4c76fe38a1b5100935f01388062975d4cd4ceef86505f9ef8ae39d",
+      "bytes": 9557,
+      "lines": 168
+    },
+    "docs/requirements/expiry/history/reviews/2026-11-06-navigation-settings-expiry-round-2-fixture-diagnostic.log": {
+      "sha256": "815b638ff2aabad4178c562e7330025149d44509318c6f82db7d7fb2a2717186",
+      "bytes": 102,
+      "lines": 6
+    },
+    "docs/requirements/expiry/history/reviews/2026-11-06-navigation-settings-expiry-round-2-impact-initial.js": {
+      "sha256": "297a4943d04063941e2b3d92e00e62767cea1141dde8b671bdcc9a95b3063c2a",
+      "bytes": 7933,
+      "lines": 41
+    },
+    "docs/requirements/expiry/history/reviews/2026-11-06-navigation-settings-expiry-round-2-impact-initial.log": {
+      "sha256": "076a8f8a0c137c7da303eed0414e9cd700150460d23639c90ff1f7d1b4efe3d6",
+      "bytes": 4190,
+      "lines": 90
+    },
+    "docs/requirements/expiry/history/reviews/2026-11-06-navigation-settings-expiry-round-2-impact.js": {
+      "sha256": "b770dc75ed34d635950187151e053204dbf177081ca59b520ab0656e8823b34b",
+      "bytes": 8078,
+      "lines": 41
+    },
+    "docs/requirements/expiry/history/reviews/2026-11-06-navigation-settings-expiry-round-2-impact.log": {
+      "sha256": "06bf33098981c501d784ed625b2cf8d3f0b21147db122227bb26af7ab7d104cb",
+      "bytes": 1919,
+      "lines": 58
+    },
+    "docs/requirements/expiry/history/reviews/2026-11-06-navigation-settings-expiry-round-2-original14.log": {
+      "sha256": "7c710953cb01ff8f88075d8b90a31a15057e3b14aa3fad7892ad9885051e9b5d",
+      "bytes": 3059,
+      "lines": 84
+    },
+    "docs/requirements/expiry/history/reviews/2026-11-06-navigation-settings-expiry-round-2-plan.md": {
+      "sha256": "db7ae608439ee65f7d3fba5af8b4d623d8b3519af1cb2356bec4c90d12316fc2",
+      "bytes": 2504,
+      "lines": 21
+    },
+    "docs/requirements/expiry/history/reviews/2026-11-06-navigation-settings-expiry-round-2.md": {
+      "sha256": "19bea832e9dc5b16272041b67d7bf3c5566cc2841e246137f51cc5bdeb3d7ce6",
+      "bytes": 11783,
+      "lines": 81
+    }
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "source_sha256": "937b2f0b8b8c1de2b75584ab5b5d5ce040a20101d922b90112f3a5a047a997d9",
+  "final_sha256": "937b2f0b8b8c1de2b75584ab5b5d5ce040a20101d922b90112f3a5a047a997d9",
+  "results": [
+    {
+      "check": "selfcheck-final",
+      "exit_code": 1,
+      "log": "/Users/LXH/claude/CC Helper/docs/requirements/todo/history/walkthroughs/2026-11-06-chief-checks/selfcheck-final.log"
+    },
+    {
+      "check": "overview-final",
+      "exit_code": 0,
+      "log": "/Users/LXH/claude/CC Helper/docs/requirements/todo/history/walkthroughs/2026-11-06-chief-checks/overview-final.log"
+    },
+    {
+      "check": "minicheck-final",
+      "exit_code": 1,
+      "log": "/Users/LXH/claude/CC Helper/docs/requirements/todo/history/walkthroughs/2026-11-06-chief-checks/minicheck-final.log"
+    },
+    {
+      "check": "mutation-precheck-final",
+      "exit_code": 0,
+      "log": "/Users/LXH/claude/CC Helper/docs/requirements/todo/history/walkthroughs/2026-11-06-chief-checks/mutation-precheck-final.log"
+    },
+    {
+      "check": "docnums-final",
+      "exit_code": 0,
+      "log": "/Users/LXH/claude/CC Helper/docs/requirements/todo/history/walkthroughs/2026-11-06-chief-checks/docnums-final.log"
+    }
+  ]
+}

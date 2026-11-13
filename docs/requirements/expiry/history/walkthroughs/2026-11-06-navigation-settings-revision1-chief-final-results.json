@@ -1,0 +1,27 @@
+[
+  {
+    "check": "docnums-sync-final",
+    "exit": 0,
+    "log": "/Users/LXH/claude/CC Helper/docs/requirements/expiry/history/walkthroughs/2026-11-06-navigation-settings-revision1-chief-docnums-sync-final.log"
+  },
+  {
+    "check": "selfcheck-final",
+    "exit": 0,
+    "log": "/Users/LXH/claude/CC Helper/docs/requirements/expiry/history/walkthroughs/2026-11-06-navigation-settings-revision1-chief-selfcheck-final.log"
+  },
+  {
+    "check": "minicheck-final",
+    "exit": 0,
+    "log": "/Users/LXH/claude/CC Helper/docs/requirements/expiry/history/walkthroughs/2026-11-06-navigation-settings-revision1-chief-minicheck-final.log"
+  },
+  {
+    "check": "dod-final",
+    "exit": 0,
+    "log": "/Users/LXH/claude/CC Helper/docs/requirements/expiry/history/walkthroughs/2026-11-06-navigation-settings-revision1-chief-dod-final.log"
+  },
+  {
+    "check": "precheck-final",
+    "exit": 0,
+    "log": "/Users/LXH/claude/CC Helper/docs/requirements/expiry/history/walkthroughs/2026-11-06-navigation-settings-revision1-chief-precheck-final.log"
+  }
+]

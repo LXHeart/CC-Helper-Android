@@ -1,0 +1,31 @@
+{
+  "prototypeVersion": "2026-11-06-4",
+  "requirementsDesignVersion": "2026-11-06-3",
+  "files": {
+    "prototype/index.html": {
+      "sha256": "857dab7ca86b3f038c0e4ecc4fb8854b1413585257e576d72887e3aba6e8018d",
+      "bytes": 946173,
+      "lines": 15144
+    },
+    "prototype/dist/保质期管家-原型.html": {
+      "sha256": "1ab91e5383d4c4765390acee1f29715f1c422713cab2adbba440afbc566ce8ac",
+      "bytes": 1018387,
+      "lines": 16291
+    },
+    "prototype/core.js": {
+      "sha256": "612d61b8b1992bae3a63aa4b01d52080cff924fa10d6226c30bb546e1fb4e6b5",
+      "bytes": 71816,
+      "lines": 1143
+    },
+    "tools/mutation-check.js": {
+      "sha256": "de3bdd0d9991c4d347b92c4f9cf966a1f3e0ad5fdfef1daced37e5ba7c0cf63c",
+      "bytes": 416503,
+      "lines": 6376
+    }
+  },
+  "protectedCount": 239,
+  "protectedChanged": [],
+  "escapeHTMLCalls": 25,
+  "behavior": "NOT-VERIFIED",
+  "visual": "NOT-VERIFIED"
+}

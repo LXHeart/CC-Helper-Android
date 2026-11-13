@@ -1,0 +1,22 @@
+Version 2026-11-06-3 / SHA-256 a0e91357c28b4c8f72d3874bba09ca4e7b5385bf808cc451b2d9f6064df0be22
+PASS BOOT all modules initialize
+PASS D205 ledger add and stats contain single return, no injected overview
+PASS D206 note cancel/outside/Escape preserve draft; confirm Unicode50 and focus trap
+PASS D210 ledger settings center and business roundtrip preserve month/type/scroll/form
+PASS D207 todo bottom button scoped margin0 width100 border-box min48 source contract
+PASS D210 todo settings return keeps future tab and scroll
+PASS D210 weight center child target cancel and return keep trend window/scroll
+PASS EXP F02-21/22/23 cancel then new; category/calendar/settings preserve same draft
+PASS EXP F01-11/F02-25 filtered add success preserves filter and offers saved detail
+PASS EXP F03 edit cancel/save same id and alert source; delete failure retains detail
+PASS EXP F02-24 batch clears all date values and returns list preserving filter
+PASS EXP F04-03/05 category save failure retains input and deletion repairs selected source filter
+PASS F07 backup existing ledgerEntries + todo, no new ledger envelope or secrets
+PASS F07 clear cancel/failure keep all state; success clears stale draft/references and late callback
+PASS D211 neutral empty and initial hints retain error distinction; classification entry remains discoverable
+PASS D210 shared key input works without expiry form
+PASS No runtime jsdom errors during current sequences
+{
+  "passed": 17,
+  "failed": []
+}

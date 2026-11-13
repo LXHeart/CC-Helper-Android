@@ -347,7 +347,7 @@ function commit(apply, okMsg, snap){
         r"""  if (changed) save(DB);
   return fresh;""",
         r"""  // ⚠️ 内部状态写入：**静默**保存 ——
-  //   失败时宁可下次多提醒一次（宁可多提醒不可漏提醒），也不要��用户仅因为打开应用
+  //   失败时宁可下次多提醒一次（宁可多提醒不可漏提醒），也不要让用户仅因为打开应用
   //   就弹一条「保存失败，请重试」（那是在说一件用户没做的事）。
   if (changed) save(DB, true);
   return fresh;""",

@@ -4,7 +4,7 @@
 本文件 2026-11-02 由文档迁移批 B 新建（迁移方案 #23 / §4.3）；就绪状态按现有记录如实标注，**没有记录的评审一律 NOT-VERIFIED**。
 
 - 项目与恢复入口：project_root=`/Users/LXH/claude/CC Helper` · context_path=[docs/requirements/WORKING-CONTEXT.md](../WORKING-CONTEXT.md) · decision_log_path=[docs/requirements/history/decisions.md](../history/decisions.md)（kit 相关 D-075 ~ D-104）
-- 需求与本交接：requirements_path=[prd.md](prd.md)（**v0.11 · 未定稿**——Q-04 已决〔D-184，2026-11-03〕，Q-01 / Q-02 仍待用户）+ [requirements/F-01 ~ F-11](requirements/) · requirements_handoff_path=本文件（本文件 2026-11-03-6：新增「CONFIRM-01 第四批」清单〔D-181 分批路径〕，prd 未动）
+- 需求与本交接：requirements_path=[prd.md](prd.md)（**v0.11 · 未定稿 · 2026-11-03-7**——Q-04 已决〔D-184，2026-11-03〕，Q-01 / Q-02 仍待用户；版本链：**2026-11-03-7（prd §5.1/§6.1 已同步改写，见同文件 :52）**——IA 同步 D-185/D-186/D-187；上一版 2026-11-03-5：Q-04 已决〔D-184〕；更早 -1/-2/-3 见「当前产物」表版本链）+ [requirements/F-01 ~ F-11](requirements/) · requirements_handoff_path=本文件（本文件 2026-11-03-6：新增「CONFIRM-01 第四批」清单〔D-181 分批路径〕，prd 未动；**本文件 2026-11-04-2**〔round-7 修复轮〕：F-01 两处承载面措辞随主文档 KIT-B3 口径改述〔R7-D-22〕、research.md 五处加 D-185 时点注记〔R7-D-08，流水见 history/research-changes.md〕；prd 未动；清单 `../project/history/2026-11-04-round7-doc-sweep.md`）
 - 原型与平台依据：prototype_path=仓库根 [prototype/index.html](../../../prototype/index.html)（**D-188 · 2026-11-04-1 并入**，容器 `#pg-kit`；模块 `prototypes/prototype.html` 已退役 git rm，并入前 v0.11 展示型唯一入口；L1 逻辑 `prototypes/core.js` **原位保留**〔minicheck 闸门绑定〕，其全文已内联进整合原型）· design_direction_path=[prototypes/design-direction.md](prototypes/design-direction.md) · design_tokens_path=[prototypes/design-tokens.md](prototypes/design-tokens.md) · platform_risks_path=[platform-risks.md](platform-risks.md)
 - 证据源与流水：[research.md](research.md)（K-01 ~ K-05 + R-01 ~ R-22）· [history/requirements-changes.md](history/requirements-changes.md) · [history/prototype-changes.md](history/prototype-changes.md) · [history/research-changes.md](history/research-changes.md)
 
@@ -12,7 +12,7 @@
 
 | 产物 | 当前入口 | 版本/依据 | 打开方式 |
 |---|---|---|---|
-| 需求 | [prd.md](prd.md) + 11 份 F 子文档 | v0.11 · 2026-11-03-5（未定稿：范围由问卷自动选中推荐项起草，D-079 ~ D-082，未经用户逐条确认——Q-04 已于 2026-11-03 用户拍板收口〔D-184〕，Q-01 / Q-02 仍开放；2026-11-03-5：Q-04 已决——切图维持等分 = F04-B2 现实现〔D-184〕，prd §7.2 + F-04 结论状态；2026-11-03-3：TERM-01 旧称谓统一——A-03 路径 + platform-risks 11 处 + research 2 处〔D-180〕，规则无变化；2026-11-03-2：§6.6 埋点 4 事件定为**不做**〔D-178〕、Q-04 加注〔D-181〕；2026-11-03-1：R-23 G-1 补 AC-07） | 直接阅读 |
+| 需求 | [prd.md](prd.md) + 11 份 F 子文档 | v0.11 · 2026-11-03-7（未定稿：范围由问卷自动选中推荐项起草，D-079 ~ D-082，未经用户逐条确认——Q-04 已于 2026-11-03 用户拍板收口〔D-184〕，Q-01 / Q-02 仍开放；2026-11-03-7：IA 同步 D-185/D-186/D-187——prd §5.1/§6.1 KIT-B2/B3/§9.2 注记已同步改写，见同文件 :52 连带注记；2026-11-03-5：Q-04 已决——切图维持等分 = F04-B2 现实现〔D-184〕，prd §7.2 + F-04 结论状态；2026-11-03-3：TERM-01 旧称谓统一——A-03 路径 + platform-risks 11 处 + research 2 处〔D-180〕，规则无变化；2026-11-03-2：§6.6 埋点 4 事件定为**不做**〔D-178〕、Q-04 加注〔D-181〕；2026-11-03-1：R-23 G-1 补 AC-07） | 直接阅读 |
 | 原型 | 仓库根 [prototype/index.html](../../../prototype/index.html)（D-188 · 2026-11-04-1 并入，容器 `#pg-kit`；模块文件已退役 git rm，`prototypes/core.js` 原位保留且全文已内联） | 并入前模块原型 v0.11（`<title>` 实测「百宝箱 · 交互原型 v0.11」），对应需求 v0.11 | 浏览器直接打开本地文件；**本次迁移未实际打开验证** |
 | 实现 | `miniprogram/utils/kit.js`（`KIT_ITEMS`）+ `miniprogram/pages/kit/` | 2026-11-02 实测：`KIT_ITEMS` **29** 项、`app.json` 中 `pages/kit/` 路由 **10** 条 | 微信开发者工具（L3 真机未验，见下） |
 
@@ -36,7 +36,7 @@
 
 ## 需求就绪 · 待②实现（2026-11-03-2 起）
 
-> 本模块当前**无直接待②实现项**：D-167（todo 设置页「待办」区块 + 备份 `exportPayload` 补 `todo` 键）与 D-168（todo/weight 权限被拒弹窗补「去设置」）均不涉及 kit；跨模块 ② 工作全量登记见 [`../todo/handoff.md`](../todo/handoff.md) 与 [`../weight/handoff.md`](../weight/handoff.md)「需求就绪 · 待②实现」。D-178 埋点 4 事件定为不做，亦无 ② 工作。
+> 本模块直接待②实现项仅**『kit.TOOL defaultable 标记清理』一行**（连带登记，主项见 todo handoff）：`kit.TOOL` 的 `defaultable:false` 标记清理交 ②（D-187 连带，主项登记见 [`../todo/handoff.md`](../todo/handoff.md) D-187 行；验收 = 标记清理后全仓 grep 零命中，同款先例 weight.WT_TOOL）。D-167（todo 设置页「待办」区块 + 备份 `exportPayload` 补 `todo` 键）与 D-168（todo/weight 权限被拒弹窗补「去设置」）均不涉及 kit；跨模块 ② 工作全量登记见 [`../todo/handoff.md`](../todo/handoff.md) 与 [`../weight/handoff.md`](../weight/handoff.md)「需求就绪 · 待②实现」。D-178 埋点 4 事件定为不做，除此之外无其他 ② 工作。
 
 ## CONFIRM-01 第四批 · 待用户逐条确认（2026-11-03）
 
@@ -63,7 +63,7 @@
 
 | 维度 | 适用范围/当前版本 | PASS / REVISE / NOT-VERIFIED / N/A | 证据及实际核验人 |
 |---|---|---|---|
-| 需求 | prd v0.11 · 2026-11-03-5 + F-01 ~ F-11 | NOT-VERIFIED | 从未做过正式需求评审；v0.1 → v0.11 均为实现轮自审，范围未经用户逐条确认（prd §7.2 Q-01/Q-02；Q-04 已决 D-184）；2026-11-03-5 Q-04 收口（维持等分）后**待复核**；2026-11-03-2 埋点 4 事件定为不做（D-178）；2026-11-03-3 为纯称谓统一（TERM-01），不改验收语义 |
+| 需求 | prd v0.11 · 2026-11-03-7 + F-01 ~ F-11 | NOT-VERIFIED | 从未做过正式需求评审；v0.1 → v0.11 均为实现轮自审，范围未经用户逐条确认（prd §7.2 Q-01/Q-02；Q-04 已决 D-184）；2026-11-03-5 Q-04 收口（维持等分）后**待复核**；2026-11-03-7 为 IA 同步（D-185/D-186/D-187，§5.1/§6.1 改写），不改验收语义，评审状态不变；2026-11-03-2 埋点 4 事件定为不做（D-178）；2026-11-03-3 为纯称谓统一（TERM-01），不改验收语义 |
 | 原型行为 | prototype.html v0.11 | NOT-VERIFIED | 有 L1 断言与对拍（见下「已实际验证」），但无独立走查记录覆盖 v0.11 全量；历次自查明细见 history/prototype-changes.md |
 | 原型视觉 | prototype.html v0.11（补绘 2026-11-03-2） | NOT-VERIFIED（部分） | **已补绘**（2026-11-03-2 · D-176：`:root` 9 变量全暖纸值、3 个改名变量零残留，评审官 round-2 grep 复核）；视觉：设计师自评通过、评审官独立目视 3 张（kit round-2 §六：可见区方向符合；右缘裁切截图待重截，横向 R-26）；design-direction.md 状态行归设计师回扫 |
 | 平台 | 相册/画布/压缩/随机源/二维码可扫 | NOT-VERIFIED | platform-risks.md KIT-P01 ~ KIT-P08 多数 ⏳ 待核实 |

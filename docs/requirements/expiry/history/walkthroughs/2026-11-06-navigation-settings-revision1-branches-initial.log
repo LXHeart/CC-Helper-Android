@@ -1,0 +1,131 @@
+FAIL B01 every failed, malformed or missing module blocks export without changing data
+TypeError: Cannot read properties of undefined (reading 'push')
+    at eval (eval at <anonymous> (/Users/LXH/claude/CC Helper/docs/requirements/expiry/history/walkthroughs/2026-11-06-navigation-settings-revision1-branches.js:37:1), <anonymous>:41:533)
+    at eval (eval at <anonymous> (/Users/LXH/claude/CC Helper/docs/requirements/expiry/history/walkthroughs/2026-11-06-navigation-settings-revision1-branches.js:37:1), <anonymous>:42:47)
+    at check (eval at <anonymous> (/Users/LXH/claude/CC Helper/docs/requirements/expiry/history/walkthroughs/2026-11-06-navigation-settings-revision1-branches.js:37:1), <anonymous>:36:108)
+    at branches (eval at <anonymous> (/Users/LXH/claude/CC Helper/docs/requirements/expiry/history/walkthroughs/2026-11-06-navigation-settings-revision1-branches.js:37:1), <anonymous>:39:1)
+    at eval (eval at <anonymous> (/Users/LXH/claude/CC Helper/docs/requirements/expiry/history/walkthroughs/2026-11-06-navigation-settings-revision1-branches.js:37:1), <anonymous>:66:3)
+    at Object.<anonymous> (/Users/LXH/claude/CC Helper/docs/requirements/expiry/history/walkthroughs/2026-11-06-navigation-settings-revision1-branches.js:37:87)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Object..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Function._load (node:internal/modules/cjs/loader:1309:12)
+PASS B02 legal empty modules export four complete collections
+FAIL B03 independent todo open and both copy paths recheck failures
+AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
++ actual - expected
+
++ HTMLTextAreaElement {}
+- null
+
+    at eval (eval at <anonymous> (/Users/LXH/claude/CC Helper/docs/requirements/expiry/history/walkthroughs/2026-11-06-navigation-settings-revision1-branches.js:37:1), <anonymous>:48:387)
+    at check (eval at <anonymous> (/Users/LXH/claude/CC Helper/docs/requirements/expiry/history/walkthroughs/2026-11-06-navigation-settings-revision1-branches.js:37:1), <anonymous>:36:108)
+    at branches (eval at <anonymous> (/Users/LXH/claude/CC Helper/docs/requirements/expiry/history/walkthroughs/2026-11-06-navigation-settings-revision1-branches.js:37:1), <anonymous>:47:1)
+    at eval (eval at <anonymous> (/Users/LXH/claude/CC Helper/docs/requirements/expiry/history/walkthroughs/2026-11-06-navigation-settings-revision1-branches.js:37:1), <anonymous>:66:3)
+    at Object.<anonymous> (/Users/LXH/claude/CC Helper/docs/requirements/expiry/history/walkthroughs/2026-11-06-navigation-settings-revision1-branches.js:37:87)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Object..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Function._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+PASS B04 shared configure and clear refresh every module without recognition
+PASS B05 height failure preserves draft through common and true exit discards
+PASS B06 category deletion preserves other fields and disables both save controls
+PASS B07 overview cancel and continuous finish use their own destinations
+PASS B08 reminder feedback false/false/2026-11-05
+PASS B08 reminder feedback false/false/2026-11-07
+PASS B08 reminder feedback false/false/2027-06-01
+PASS B08 reminder feedback false/true/2026-11-05
+PASS B08 reminder feedback false/true/2026-11-07
+PASS B08 reminder feedback false/true/2027-06-01
+PASS B08 reminder feedback true/false/2026-11-05
+PASS B08 reminder feedback true/false/2026-11-07
+PASS B08 reminder feedback true/false/2027-06-01
+PASS B08 reminder feedback true/true/2026-11-05
+PASS B08 reminder feedback true/true/2026-11-07
+PASS B08 reminder feedback true/true/2027-06-01
+{
+  "kind": "AUTHOR_ISOLATED_ONLY",
+  "passed": 17,
+  "failed": 2,
+  "results": [
+    {
+      "id": "B01 every failed, malformed or missing module blocks export without changing data",
+      "status": "FAIL",
+      "message": "Cannot read properties of undefined (reading 'push')"
+    },
+    {
+      "id": "B02 legal empty modules export four complete collections",
+      "status": "PASS"
+    },
+    {
+      "id": "B03 independent todo open and both copy paths recheck failures",
+      "status": "FAIL",
+      "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ HTMLTextAreaElement {}\n- null\n"
+    },
+    {
+      "id": "B04 shared configure and clear refresh every module without recognition",
+      "status": "PASS"
+    },
+    {
+      "id": "B05 height failure preserves draft through common and true exit discards",
+      "status": "PASS"
+    },
+    {
+      "id": "B06 category deletion preserves other fields and disables both save controls",
+      "status": "PASS"
+    },
+    {
+      "id": "B07 overview cancel and continuous finish use their own destinations",
+      "status": "PASS"
+    },
+    {
+      "id": "B08 reminder feedback false/false/2026-11-05",
+      "status": "PASS"
+    },
+    {
+      "id": "B08 reminder feedback false/false/2026-11-07",
+      "status": "PASS"
+    },
+    {
+      "id": "B08 reminder feedback false/false/2027-06-01",
+      "status": "PASS"
+    },
+    {
+      "id": "B08 reminder feedback false/true/2026-11-05",
+      "status": "PASS"
+    },
+    {
+      "id": "B08 reminder feedback false/true/2026-11-07",
+      "status": "PASS"
+    },
+    {
+      "id": "B08 reminder feedback false/true/2027-06-01",
+      "status": "PASS"
+    },
+    {
+      "id": "B08 reminder feedback true/false/2026-11-05",
+      "status": "PASS"
+    },
+    {
+      "id": "B08 reminder feedback true/false/2026-11-07",
+      "status": "PASS"
+    },
+    {
+      "id": "B08 reminder feedback true/false/2027-06-01",
+      "status": "PASS"
+    },
+    {
+      "id": "B08 reminder feedback true/true/2026-11-05",
+      "status": "PASS"
+    },
+    {
+      "id": "B08 reminder feedback true/true/2026-11-07",
+      "status": "PASS"
+    },
+    {
+      "id": "B08 reminder feedback true/true/2027-06-01",
+      "status": "PASS"
+    }
+  ]
+}

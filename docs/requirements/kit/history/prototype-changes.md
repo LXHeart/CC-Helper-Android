@@ -2,6 +2,14 @@
 
 prototype.html 只保留当前最新版本；变更记录在此，最新在上。
 
+## 2026-11-04 · CHG-P-010 round-7 修复轮：kit 段导出修复 + 去壳暴露的**作用域断链补修**（导出移入页面层 IIFE）（R7-P-01）· 原型师 · 版本 2026-11-04-2
+
+- **依据**：round-7 主理人浏览器实操走查（[`../../project/history/2026-11-04-round7-click-through.md`](../../project/history/2026-11-04-round7-click-through.md)）R7-P-01〔P0〕。改动落点 = **整合原型 `prototype/index.html`**（模块独立 `prototypes/prototype.html` / `core.js` 零改动）。
+- **R7-P-01 + 断链补修**：`window["__M_KIT__"]` 由 `{get:function(){return {…}}}` 外壳改为**直挂 getter 映射**（getter 内容一字不改）。去壳时发现**原导出语句落在 kit 页面层 IIFE 之外**（大 try 内、`(function(){…})()` 之后）→ getter 引用的 `nav`/`toast`/`renderHome` 等局部符号作用域不可达——原外壳从未求值把断链**掩盖**了（走查时 kit 走 document 级事件委托未受灾，与实测一致）。随去壳把导出 try/catch **移入页面层 IIFE**（`render();` 之后），`__M_KIT__.nav` 等从此真正可调。
+- **浏览器实测**：`__M_KIT__.nav/toast/renderHome/doDev` 直调全部 `function` 且可用（去壳前访问 `__M_KIT__.nav` 即 `ReferenceError: nav is not defined`，修复后消失）；`__MERGE_MODULE_ERRORS__` 空。
+- **闸门重锚**：行数锚（15305 → 15201，`tools/sync_docnums.js` 收敛）；kit 符号在闸门工具中无锚（`__M_KIT__` grep 0 命中）。
+- **自测**：U+FFFD **0**。
+
 ## 2026-11-03 · R-26 取景重拍 + 锚点注释补 R-25 采纳注记 · 原型师 · 版本 2026-11-03-3
 
 - **依据**：round-2 评审（[`reviews/2026-11-03-overall-review-round-2.md`](reviews/2026-11-03-overall-review-round-2.md)）**R-26**（三张截图右缘裁切 → 横向重截归原型席）+ **R-25**（view-id `mp-kit-<page>` 命名裁定**已采纳**，md 侧「代拟」标注已在 round-2 注记回扫时撤销 → HTML 注释内补采纳注记）；round-3 证据补拍指令（cycle `2026-11-03-overall-review` · ROUND3-01）。

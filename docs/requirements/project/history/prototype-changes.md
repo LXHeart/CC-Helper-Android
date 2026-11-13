@@ -10,6 +10,47 @@
 
 ---
 
+## 2026-11-06 · 导航、设置与保质期连续操作 · 版本 2026-11-06-3
+
+- 依据 C-014、D-205–D-211。单返回、记账50字备注弹窗、待办底部按钮居中约束、统一应用设置中心及业务子页来源返回；保质期新建/辅助/编辑/删除/筛选/分类/提醒连续流程修正；全量导出与清空覆盖当前记账模拟态。
+- 当前入口 `prototype/index.html`，离线单文件 `prototype/dist/保质期管家-原型.html`。17项作者隔离序列通过、3项临时副本负例捕获；纯文件导出完成，生产/core指纹无变化。
+- 真实交互与视觉均 NOT-VERIFIED，无同版截图；保持既有安全拒绝边界，不运行浏览器或全量mutation。当前源/导出指纹、完整F/AC/view映射、工具变更及限制见 expiry/history/walkthroughs/2026-11-06-navigation-settings-author.md。
+
+## CHG-P-010 / 2026-11-04 / round-7 修复轮：四模块 API 导出修复 + 旧 IA 残留清理 + 总览如实口径 + expiry 表单判定统一（R7-P-01~07 · 原型师）
+
+**依据**：round-7 主理人浏览器实操走查 [`2026-11-04-round7-click-through.md`](2026-11-04-round7-click-through.md)（真实点击/表单/导航，7 项发现）。改动主载体 `prototype/index.html`，**行数 15305 → 15201**；版本注释 → **`2026-11-04-2`**；四模块分登记见各模块 `history/prototype-changes.md` 同号 CHG-P-010。
+
+### 原型侧（prototype/index.html）
+
+- **R7-P-01〔P0〕四处导出去壳**：`window["__M_{LEDGER,TODO,WEIGHT,KIT}__"]` 由 `{get:function(){return {…getter 映射…}}}` 外壳改为**直挂 getter 映射**（getter 内容一字不改）→ `__M_TODO__.go` 等内联直调复活（todo 35+ / weight 47+ 处受灾面）。**kit 段连带补修**：原导出语句落在 kit 页面层 IIFE **之外**（作用域断链被未求值的外壳掩盖，去壳后访问 `__M_KIT__.nav` 即 `ReferenceError`）→ 导出 try/catch 移入 IIFE 内（`render();` 之后）。
+- **R7-P-02〔P1〕ledger 默认落点 home + 旧「工具箱入口」演示页删除**：`S.page` 初始 `"toolbox"` → `"home"`；`renderToolbox()`（`mp-toolbox-entry`，含「设为默认后…」「当前默认」「⏳ 开发中」「完整工具箱页以 prototype/index.html 为准」违规文案与死按钮）整体删除；连带 render 分支、走查面板「工具箱入口」按钮（VIEWS）、ACTS `open-tool`/`set-default` 死动作、导出 getter、shot 钩子分支（兜底落 home）。
+- **R7-P-03〔P1〕todo/weight 旧「工具箱」视图删除**：todo `S.view` 初始 `"toolbox"` → `"list"`；todo/weight 两处 `viewToolbox()`（`mp-toolbox`）整体删除（连带 render 分支、导出 getter、shot 兜底 list/home、走查面板「工具箱」按钮、文档头视图 ID 表前缀）。weight 落点本就 home（未动）。
+- **R7-P-04〔P1〕总览「本月收支」空态去假话**：「还没记过账 / 记一笔，月底就知道钱都去哪了」→「**演示账目在记账模块里 / 总览聚合读真实记账数据，随 ② 实现落地。**」（不声称用户没记账；不用 DoD 95 禁词「台账」——首版文案踩中，快照基线 selfcheck 抓出后改「记账数据」）。
+- **R7-P-05〔P2〕「今天要做的事」去重**：删正文行 gt（sechead hint 保留 → 与姊妹卡「本月收支」同构；verify-optimize「今天要做的事」正锚由 hint 满足）。
+- **R7-P-06〔P2〕expiry 添加表单**：分类标题加 `*` 必选标记；分类未选 / 名称未填时行内常显原因提示（`catErr`/`nameErr`）；保存键判定统一 `${f.cat&&(f.name||"").trim()?"":"disabled"}`（原只判分类 → 保存成功重置表单后〔分类按 DoD 49 预填、名称空〕保存键反而可点）；`nameInput` input 事件**轻量同步**按钮态与提示（不整页 render，防焦点丢失）。
+- **R7-P-07〔建议〕杂项**：`<title>` 与文档头 h1 →「CC Helper · 整合原型」（sub 补稿次 2026-11-04-2）；说明⑧ 与导览注释去「右上角」方位词（走查实测返回键在顶栏标题左侧，取「去掉方位词」选项）；今日指数 `<span class="unit">/ 100</span>` → ` / 100`（渲染「100 / 100」）。
+
+### tools/ 闸门重锚（逐条）
+
+| # | 文件 | 改动 | 验证 |
+|---|---|---|---|
+| 1 | `tools/verify-optimize.js` A8 | 「还没记过账」正锚 → 新文案正锚「演示账目在记账模块里」+ 旧假话**负锚**（R7-P-04） | 断言输入在真浏览器实测成立（newLedgerCopy=true / oldFakeCopyGone=true） |
+| 2 | `tools/selfcheck.js` DoD 76 | 场景 `name:""` → `name:"我写的"`（R7-P-06 判定含名称后原场景会假红）；断言文字补「且已填名称」 | 快照基线 selfcheck 全绿（272 项） |
+| 3 | `tools/selfcheck.js` §5.2 F2.1 | ② 场景补 `name:"已填名称"` + 新增第三态断言（名称空 → 置灰 + `nameErr` 行内提示；分类空态补 `catErr` 断言） | 同上 |
+| 4 | `tools/mutation-check.js` M320 | from 锚更新为新按钮行（判定含名称），to 不变（整个置灰判定被去掉） | **副本杀死验证**：from 唯一命中 1 次 → 应用 to → 快照 selfcheck 恰 1 项红 =「未选分类时保存按钮置灰」（归属与 M320 注释一致） |
+| 5 | `docs/requirements/handoff.md` + `README.md` | 行数锚 15305 → 15201（§3.1 / §3.3 基线表 / README §3.1）；selfcheck 9445→9460、mutation-check 6374→6376 随 sync 一并 | `node tools/sync_docnums.js` 两轮收敛；快照基线 DoD 91/103 全绿 |
+
+**验证方式**（快照副本，非主工作区跑闸）：`/tmp/r7-kill/` 最小快照（排除 .git/node_modules/snapshots）→ 基线 `node tools/selfcheck.js` **全绿** → M320 to 变异副本 → 恰 1 项红（杀死）→ 快照已删。`node tools/mutation-precheck.js`（秒级静态锚校验）：**661/661 锚点可用，0 死变异**。浏览器实测（127.0.0.1:8899 + 真点）：四模块导出直调全通、todo 任务卡/weight「记一笔」CTA/数字键盘复活、三模块落点 = home/list/home、旧 IA 文案可见文本 0 残留、表单三态判定 + 保存成功重置恢复禁用、「100 / 100」、`__MERGE_MODULE_ERRORS__` 空。**未跑**：全量 mutation-check（数小时级，按指令留主理人）；六闸统一跑由脚本随后执行。
+
+### 评审与 REVISE 处置（round-7-fix 评审 · 主理人执行，2026-11-05）
+
+- **评审结论**：评审官 round-7-fix（[`reviews/2026-11-04-overall-review-round-7-fix.md`](reviews/2026-11-04-overall-review-round-7-fix.md)）——**42 项核验通过**（原型 7 + 文档 25 + 收口 3 份 + 六闸本席实跑〔selfcheck 272 / minicheck 184 / verify-optimize 20 / 预检 661〕+ 锚重锚逐条 + M320 杀死独立复现）；**REVISE 1〔HIGH〕+ LOW 2**。
+- **RV-01〔HIGH〕已修（主理人）**：R7-P-03 删 `viewToolbox()` 时漏清三处顶栏返回键内联引用 `__M_TODO__.go('toolbox')`（:11045 列表 / :11061 空态 / :11179 设置）——点击后 render() 无 `toolbox` 分支 → `V.innerHTML=""` **整屏空白**，且正落修复后的默认落点视图（姊妹模块 ledger/weight 返回走 `data-act="back"` → home，todo 为孤例残留）。修法：列表/空态（落点视图）`‹` → `__MERGE_NAV__.exit()` 退总览（与「‹ 总览」浮标同路径，补 `aria-label="返回今日总览"`）；设置页 `‹` → `go('list')` 回模块首页（对齐姊妹模块子页 back→home 语义）。原位替换、**行数 15201 不变**。
+- **RV-01 防复发负锚**：`tools/verify-optimize.js` **A9 增⑦**——index.html 全文不得出现 `go('toolbox')` 字面量（单/双引号两式；内联 onclick 死引用不进 `__MERGE_MODULE_ERRORS__`，grep 断言与截图走查此前对此全盲）；A9 原位扩展、**项数守恒 20**；verify-optimize.js 541→546 行（该文件行数无文档锚）。**杀死验证**：临时回滚一处死引用 → A9 红（失败信息点名 RV-01）→ 还原 → 20 项复绿。
+- **修后复验（主理人实跑）**：六闸串行全 exit 0；浏览器真点回归——冷启动落总览、待办卡进 `mp-todo-list`、列表 `‹` 退总览（mod-open 移除）、空态 `‹` 退总览、设置页 `‹` 回 `mp-todo-list`（干净态 12 条种子与空任务态两变体均验）、`__MERGE_MODULE_ERRORS__` 空 / `__LAST_ERROR__` null。
+- **RV-02〔LOW〕**：SK-01 跳过理由技术细节更正——`tools/dom_probe.js`（`npm run check:dom`）dump 全 body DOM，模块段旧 toolbox 视图**在其探测路径内**（原「不在探测路径」说法不成立）；但探针断言自 D-186 起已整体失真（`?shot=tools` 目标页退役）系既有债非本轮新增——重锚/退役登记 WORKING-CONTEXT 未决表 **DOM-PROBE**。
+- **RV-03〔LOW·已裁定关闭〕**：工作流内「U+FFFD 复扫余 1 处」在项目文件不可复现（评审官 + 主理人各两轮全仓扫描均 0 命中）——判定为闸门修复手末次写盘与脚本复扫的**时序差**（修复落在复扫 grep 之后）；项目交付物现状 0，关闭。
+
 ## CHG-P-009 / 2026-11-04 / 四模块原型并入整合原型（D-188 · 单一整合原型 · 原型师）
 
 **改动**（`prototype/index.html`，**行数 3427 → 15305**、字节 133319 → 893456；版本注释 `2026-11-03-7` → **`2026-11-04-1`**）
@@ -1562,3 +1603,25 @@ PRD §8.2 里含旧色值的 6 行：
 | 样例视图数 | 8（dashboard/money/habits/fitness/planner/home/media/archive） | 实测 |
 | 样例侧边栏分组 | 「今日总览」/「生活模块」/「数据」三组 | 实测 |
 | 样例图表实现 | SVG 多圆 `stroke-dasharray`（`renderMoneyPie`）+ 7 列 `grid` | 实测 |
+
+## 2026-11-05-2 · D-191~D-193 首页与模块入口重构
+
+本轮按主理人简报将首页职责收敛为真实物品状态与直接记录：删除今日指数/评分环、四模块平铺入口、待办/收支未聚合占位；新增物品概况三指标、同纸面四项快捷按钮、待处理物品列表、7 日条与全部物品出口。五模块入口收进 `mp-overview-modules` 右侧抽屉，五行顺序固定为 expiry → ledger → todo → weight → kit；kit 目录真实落点为 `mp-kit-home`。
+
+交互实现保留现有模块状态机和内存数据模型：抽屉打开与关闭不写业务数据，遮罩/关闭/ESC/Tab 循环/背景 inert 与 aria-hidden 均在页面层处理；四快捷打开对应录入表单，取消返回总览并恢复来源焦点与滚动，保存沿模块既有路径执行。当前为本地模拟原型，未连接生产接口。
+
+本轮仅完成静态源码与 Node VM + jsdom 事件验证，未使用浏览器截图或真实微信环境；视觉状态待主理人安排安全预览后由设计师/评审官目视核验。
+
+第 1 轮独立评审修订（R-HOME-01/02）：首页待处理溢出出口使用全局未处理列表、尾部全部物品出口含已处理，均在点击时清除残留分类/状态并保留总览来源与滚动；仅查看总览仍不改模块筛选。记物品日期子层的首次返回只关日历并保留草稿，再次返回取消且不保存；待处理空态增加就近记录入口。jsdom 26.1.0 下专项 21 项通过，新增反例覆盖上述出口与日期返回；未新增浏览器视觉结论。
+
+## 2026-11-05-3 · C-011 / D-194～D-198 程序级总览
+
+按本轮团队简报制作左侧五模块抽屉、独立四快捷与四模块概览：物品三指标整宽，今日记账支出/收入/笔数整宽，待办今日到期/已逾期与瘦了么今日最新或历史记录并排。百宝箱仅保留导航。ledger/todo/weight读取既有会话演示状态并标来源；按本次本地今日重算，严格校验日历日期，单卡缺接口、坏数组/记录或已有故障均独立显示失败且保留查看出口，不seed或伪造0。
+
+总览不显示expiry专属TabBar、物品长列表、7日条或独立全部区。7日条仍在expiry home统计下、列表上，保持仅今天可进列表/过去未来提示规则；新增模块内全部物品入口。四查看管理落点与四快捷新增分离；来源返回恢复各自按钮和滚动，C-010日期子层返回保留。
+
+原型主稿15222行，SHA-256 `df4bc6ce9ed4fbe9754c98e7a703cfa965e76b600d94e01dfe380bfa014c606d`；Node VM + jsdom专项27/27，含真实模块保存/完成/撤销后重读。八个临时副本反例均捕获且恢复后复绿，非661条全量变异。纯文件导出970466字节；本轮无截图与目视，行为/视觉边界详见本轮walkthrough，独立评审由主理人另行组织。
+
+自动修订1（R-APP-01，版本仍2026-11-05-3）：只收紧总览reader的聚合字段有效性：ledger整数1～999999999分、weight整数10000～500000克与kg/jin/lb单位、二者有效且非未来的业务日期、weight有效ISO/毫秒createdAt；todo明确仅null/空串为无日期，合法未来日期保留。复用weight范围函数，不改模块保存或生产逻辑，不扩大校验至完整schema；原误导D-193注释同步改为当前D-198四模块只读语义。非法源只使对应卡失败、数组不变，合法空恢复不seed。
+
+修订1冻结源15227行，SHA-256 `f7068e88220884cc79d8a4298b5cb256bf51676d24f9d835d5612c586f847a31`。新增A17先红后绿，当前专项28/28；原8条负例重跑并补7条边界负例共15/15捕获，解析均通过，恢复28/28。离线稿仅经`--no-render`重建为971047字节；未做浏览器/视觉验证，独立复审结论另记，完整证据见当前walkthrough修订1节。
