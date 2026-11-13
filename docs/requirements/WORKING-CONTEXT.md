@@ -21,7 +21,7 @@
 | /root/dev_qa_batch0（fused-mp-dev-qa） | 完成、已消费、停写 | **批0 独立复验通过**：PASS 14 / NOT-RUN 2（模拟器端到端→T-003/004、真机剪贴板→L3）/ 有据 N/A 2 / FAIL 0 / BLOCKED 0，无源码缺陷；M1~M11 隔离复跑 17/17、全量 585/585、v4 端到端无损+零写盘+幂等+降级边界成立、exportBackup 契约 5/5；证据 qa-batch0/ 10 份 |
 | /root/dev_t_project_003（fused-mp-dev-mini-frontend，复用席） | 中断（额度 2067）·已由主理人收尾+QA批1 验证闭环 | t003-chief-checks + qa-batch1（PASS 21/FAIL 0） |
 | /root/dev_qa_batch1（fused-mp-dev-qa，全新席） | 完成、已消费、停写 | qa-batch1/ 证据全套；视觉 5 图 pass；模拟器交回主理人（overview 页/端口 9420/数据已还原） |
-| /root/dev_t_project_004（fused-mp-dev-mini-frontend，**全新席**） | 进行中 | T-004 统一应用设置中心；回执待消费 |
+| /root/dev_t_project_004（fused-mp-dev-mini-frontend，**全新席**） | **派发失败（额度 2067，死于开工前 0 工具调用）** | 工作区仍干净（=6c2eb7a）；**流水线暂停，待用户解决额度后重派** |
 
 ## C-014 历史检查点（2026-11-06 12:52，Asia/Shanghai）
 
