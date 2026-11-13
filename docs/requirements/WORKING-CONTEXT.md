@@ -8,6 +8,7 @@
 - 开发文档根：`docs/development/project/`（architecture/data-model/tasks/reviews 挂本 cycle-id）；contract **N/A**（零后端 D-010）。
 - 阶段：**WF2 批0 完成 → 批1 启动**：T-001 完成（见下）+ **T-002 完成**（IS_PASS=是；2026-11-14）——`exportBackup` 12 键组合信封 / `clearAll` 扩展清待办 / `exportTasksPayload` 信封统一（D-214 方案 a：3 键存储形 + 独立导出 4 键含 `exportedAt`）；M9~M11 先红后绿（红例经 `git archive bf2bd3a` 纯净副本复现 9/9 红 → 绿 9/9）；npm test **585/585**、六闸绿、M655 重锚区分力实测（5 条变红）；主理人复跑闸门过。偏差 D1~D3/D6 接受（D3=TODO_VERSION 引用统一；D6=新能力变异条目→T-006）；**D4 登记：minicheck DoD 61「备份」文本守卫将在 T-004 用户可见文案出现时必须重锚（前提已变）**；D5=一次性 flake（device-id，40 次复跑未再现，登记）；**D2 移交：`pages/todo/export.js:158` 须改对象形状调用（T-todo-001）**。当前并行：**QA 批0 独立验证**（M1~M11 复跑 + v4 快照端到端，隔离副本）+ **T-003 IA 原子切换**（方案 A）。
 - WF1 已收口冻结（2026-11-14）：architecture.md v1.2 / data-model.md v1.1 / 任务书 11 份（T-project-001~006 + 五模块各一）/ api-contract N/A（零后端 D-010）；裁定 **D-213**（AS-1=撤销 tabBar 挂载，custom-tab-bar 随 T-003 退役）、**D-214**（待办信封键名冻结生产形 + 独立导出补 exportedAt，需求侧示意回写归 T-006）；风险路由=标准偏高防（schema 迁移）→ WF3 三审+评审官；每批完成即验证留证。
+- QA 遗留待验一项：data-model §5.2「v4 代码在 v5 数据上保存写回 defaultTool:null 残留被白名单丢弃」未单独验证（批0 只验了 load 侧降级）→ 归批1 QA 顺带补验。
 - 周期责任表：Git 唯一提交人=主理人（每任务一个提交，不自动 push）；跨区写入授权——T-project-001 执行席为 `prototype/`、`docs/requirements/expiry/prd.md`（仅成员表两处）、`tools/{selfcheck,minicheck,mutation-check}.js` 的唯一写入者；依赖/lockfile=主理人；无后端（集成负责人=主理人代理，联调入口 npm test + 轻量闸门 + 开发者工具冒烟）。
 - 范围：D-185~D-187（IA 重构 + defaultTool 移除 + schema v5 迁移）、D-191~D-198（首页重设计/程序总览/抽屉/四快捷/四模块概览）、D-199~D-201（ledger）、D-202~D-204（todo/weight）、D-205~D-211（导航/统一设置中心/expiry 七功能）、D-167/D-168、D-179①/D-180 界内、kit core.js 称谓、D-187 defaultable 清理。
 - 下一步：架构师回传 architecture/data-model/T-ID 任务书 → 主理人核验冻结 → WF2 按批派发（公共层先行）。生产上线/提审、push、L3 真机均由用户执行。
@@ -17,7 +18,7 @@
 | /root/dev_wf1_architect（fused-mp-dev-architect） | 完成、已消费、停写 | architecture.md v1.2 / data-model.md v1.1 / 任务书 11 份落盘；回传全文已消费；产物抽检吻合，WF1 冻结 |
 | /root/dev_t_project_001（fused-mp-dev-mini-frontend） | 完成、已消费、停写 | T-001 回执 IS_PASS=是；主理人核验+复闸通过；证据 20 份已归档 |
 | /root/dev_t_project_002（fused-mp-dev-mini-frontend，复用席） | 完成、已消费、停写 | T-002 回执 IS_PASS=是；主理人核验+复闸通过；移交接口说明已入回执 |
-| /root/dev_qa_batch0（fused-mp-dev-qa） | 进行中 | 批0 QA 独立验证（M1~M11 复跑 + 真实 v4 快照端到端，git archive 隔离副本）；TC/AC 回链记录 |
+| /root/dev_qa_batch0（fused-mp-dev-qa） | 完成、已消费、停写 | **批0 独立复验通过**：PASS 14 / NOT-RUN 2（模拟器端到端→T-003/004、真机剪贴板→L3）/ 有据 N/A 2 / FAIL 0 / BLOCKED 0，无源码缺陷；M1~M11 隔离复跑 17/17、全量 585/585、v4 端到端无损+零写盘+幂等+降级边界成立、exportBackup 契约 5/5；证据 qa-batch0/ 10 份 |
 | /root/dev_t_project_003（fused-mp-dev-mini-frontend，复用席） | 进行中 | T-003 IA 原子切换（方案 A，D-213）；冒烟+视觉自查待回传 |
 
 ## C-014 历史检查点（2026-11-06 12:52，Asia/Shanghai）

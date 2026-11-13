@@ -1,0 +1,118 @@
+TAP version 13
+# exportBackup 失败：待办读盘状态 corrupted
+# exportBackup 失败：待办读盘状态 badVersion
+# exportBackup 失败：L1 导出产物生成异常: Cannot read properties of null (reading 'schemaVersion')
+# 待办清空失败: removeStorage:fail
+# Subtest: M9 · exportBackup：输出恰 12 键（L1 的 11 键 + todo），todo 与待办存储信封同构、不含密钥
+ok 1 - M9 · exportBackup：输出恰 12 键（L1 的 11 键 + todo），todo 与待办存储信封同构、不含密钥
+  ---
+  duration_ms: 2.605708
+  type: 'test'
+  ...
+# Subtest: M10 · exportBackup：待办读盘**错误态**（损坏）→ 备份失败退出，不得以空数组冒充完整备份
+ok 2 - M10 · exportBackup：待办读盘**错误态**（损坏）→ 备份失败退出，不得以空数组冒充完整备份
+  ---
+  duration_ms: 0.456334
+  type: 'test'
+  ...
+# Subtest: M10 · exportBackup：待办**版本不认识** → 同样失败退出（形状变了不猜）
+ok 3 - M10 · exportBackup：待办**版本不认识** → 同样失败退出（形状变了不猜）
+  ---
+  duration_ms: 0.199709
+  type: 'test'
+  ...
+# Subtest: M10 · exportBackup：待办**合法空态**（本机没有待办）→ 备份成功，tasks 为空数组
+ok 4 - M10 · exportBackup：待办**合法空态**（本机没有待办）→ 备份成功，tasks 为空数组
+  ---
+  duration_ms: 0.158167
+  type: 'test'
+  ...
+# Subtest: exportBackup：L1 导出产物生成异常 → 失败退出（reason = exportFailed），不得抛未捕获异常
+ok 5 - exportBackup：L1 导出产物生成异常 → 失败退出（reason = exportFailed），不得抛未捕获异常
+  ---
+  duration_ms: 0.272791
+  type: 'test'
+  ...
+# Subtest: M11 · clearAll：全量清空**必须连待办独立键一起清掉**（它不在主库根对象里）
+ok 6 - M11 · clearAll：全量清空**必须连待办独立键一起清掉**（它不在主库根对象里）
+  ---
+  duration_ms: 0.44275
+  type: 'test'
+  ...
+# Subtest: M11 · clearAll：待办键**删除失败** → failures 如实列出该项、ok 为假（不得谎报清空完成）
+ok 7 - M11 · clearAll：待办键**删除失败** → failures 如实列出该项、ok 为假（不得谎报清空完成）
+  ---
+  duration_ms: 0.292833
+  type: 'test'
+  ...
+# Subtest: 独立导出：updatedAt = **数据更新时间**（存储原值），exportedAt = **导出时刻**（两者各归其位）
+ok 8 - 独立导出：updatedAt = **数据更新时间**（存储原值），exportedAt = **导出时刻**（两者各归其位）
+  ---
+  duration_ms: 0.191958
+  type: 'test'
+  ...
+# Subtest: 信封构造是**同一份**（组合备份的 todo 与独立导出共用 `exportTasksPayload`）
+ok 9 - 信封构造是**同一份**（组合备份的 todo 与独立导出共用 `exportTasksPayload`）
+  ---
+  duration_ms: 0.388125
+  type: 'test'
+  ...
+# 保存失败: setStorage:fail quota
+# 读取本地数据失败: Expected property name or '}' in JSON at position 2 (line 1 column 3)
+# Subtest: M1 · v4 库经 load()：schemaVersion → 5、无「默认工具」那个键、其余 14 键与输入逐一相等
+ok 10 - M1 · v4 库经 load()：schemaVersion → 5、无「默认工具」那个键、其余 14 键与输入逐一相等
+  ---
+  duration_ms: 1.574209
+  type: 'test'
+  ...
+# Subtest: M2 · 幂等：对已经是 v5 的库再跑 migrate()，结果深度相等（不重复执行 v<5 段）
+ok 11 - M2 · 幂等：对已经是 v5 的库再跑 migrate()，结果深度相等（不重复执行 v<5 段）
+  ---
+  duration_ms: 0.126417
+  type: 'test'
+  ...
+# Subtest: M3 · v1 / v2 / v3 旧库长链迁移：终态恒为 v5 + 14 键，业务数据不丢
+ok 12 - M3 · v1 / v2 / v3 旧库长链迁移：终态恒为 v5 + 14 键，业务数据不丢
+  ---
+  duration_ms: 0.501667
+  type: 'test'
+  ...
+# Subtest: M4 · 直接调 migrate() 传带「默认工具」那个旧键的 v4 对象：键被删、版本为 5、其余键原样透传
+ok 13 - M4 · 直接调 migrate() 传带「默认工具」那个旧键的 v4 对象：键被删、版本为 5、其余键原样透传
+  ---
+  duration_ms: 0.099917
+  type: 'test'
+  ...
+# Subtest: M5 · 回退边界：v5 的 14 键是 v4 白名单 15 键的子集（且只少「默认工具」那个键）
+ok 14 - M5 · 回退边界：v5 的 14 键是 v4 白名单 15 键的子集（且只少「默认工具」那个键）
+  ---
+  duration_ms: 0.261834
+  type: 'test'
+  ...
+# Subtest: M6 · 往返：v5 库带「默认工具」那个残留键经 load() → 内存库无该键（白名单收窄把它丢掉）
+ok 15 - M6 · 往返：v5 库带「默认工具」那个残留键经 load() → 内存库无该键（白名单收窄把它丢掉）
+  ---
+  duration_ms: 0.215291
+  type: 'test'
+  ...
+# Subtest: M7 · 迁移后首次 save 失败：存储原值不变；重试成功后落盘为 v5（无「默认工具」那个键）
+ok 16 - M7 · 迁移后首次 save 失败：存储原值不变；重试成功后落盘为 v5（无「默认工具」那个键）
+  ---
+  duration_ms: 0.78725
+  type: 'test'
+  ...
+# Subtest: M8 · 三处根对象键集合必须彼此相等且恰为 14 键（load 白名单 / 损坏分支 / clearAll 重置）
+ok 17 - M8 · 三处根对象键集合必须彼此相等且恰为 14 键（load 白名单 / 损坏分支 / clearAll 重置）
+  ---
+  duration_ms: 0.58025
+  type: 'test'
+  ...
+1..17
+# tests 17
+# suites 0
+# pass 17
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 67.393209

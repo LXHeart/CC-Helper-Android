@@ -1,0 +1,10 @@
+PASS	TC-project-107	exportBackup 成功路径：12 键 + todo 3 键同构 + 密钥零泄漏
+exportBackup 失败：待办读盘状态 corrupted
+exportBackup 失败：待办读盘状态 badVersion
+PASS	TC-project-108	待办损坏/版本不认识 → todoReadFailed 失败退出，不给 json
+PASS	TC-project-109	待办合法空态 → 成功导出空 tasks，todoState=empty
+PASS	TC-project-110	clearAll：主库+prefs+损坏副本+密钥+待办键全清，内存重置 14 键
+待办清空失败: removeStorage:fail mock
+PASS	TC-project-111	clearAll 待办键删除失败：failures 含待办键、ok=false
+
+==== SUMMARY: 5/5 PASS ====

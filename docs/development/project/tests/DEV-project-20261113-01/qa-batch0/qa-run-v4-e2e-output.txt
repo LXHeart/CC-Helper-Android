@@ -1,0 +1,16 @@
+PASS	TC-project-101	v4 快照 load → v5 语义 + 13 业务键逐一无损	items=4(含expired/invalid) categories=4 ledgerEntries=2 weights=2
+PASS	TC-project-102	迁移零写盘（存储现场逐字节不变 + 零写调用）	主键/prefs/todo 原文不变
+PASS	TC-project-103	二次 load 幂等（返回深度相等 + 零写盘）
+PASS	TC-project-104	EVER_ADDED/FAV_HINT_OFF 从影子键恢复
+exportBackup 失败：L1 导出产物生成异常: Cannot read properties of null (reading 'schemaVersion')
+FAIL	TC-project-106	load 后 exportBackup：12 键信封 + todo 同构 + 无密钥	exportBackup 应成功
+
+false !== true
+
+PASS	TC-project-105	降级边界：v5 数据经 1a00e72（v4 代码）load → 业务 13 键无损	schemaVersion 保持 5，defaultTool 按空解析
+
+==== SUMMARY: 5/6 PASS ====
+FAILED: TC-project-106 load 后 exportBackup：12 键信封 + todo 同构 + 无密钥 :: exportBackup 应成功
+
+false !== true
+
