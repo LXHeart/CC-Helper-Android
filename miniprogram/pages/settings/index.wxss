@@ -68,3 +68,24 @@
  * ⚠️ **放在文件末尾** → 同特异性下后出现者胜 → 覆盖各页 `.input` / `.area` 的 border 简写。
  */
 .input-focus{ border-color:#4d3045; box-shadow:0 0 0 4rpx rgba(63,48,36,.24); }
+
+/* ============ 统一应用设置中心（D-208 / D-210 · T-project-004） ============ */
+
+/* —— 分组 chips ——
+   ⚠️ **必须 `flex-wrap:wrap`**（UX-A-27）：五个分组 chip 并排，窄屏（320pt）放不下
+   → 不许「挤成一行 + 溢出」，也不许用 `overflow:auto`（UX-A-25 全量禁 `overflow:auto`）。 */
+.chips-bar{ display:flex; flex-wrap:wrap; padding:4rpx 0 8rpx; }
+/* 分组说明（比行内提示更紧一档 —— 它是「导航说明」，不是「这一项的提示」）。 */
+.group-hint{ padding:0 0 8rpx; }
+
+/* —— 全量清空的完成状态（原型 `settings-complete`）——
+   ⚠️ **不描边**：描边若用页面底色系的浅色，对比度太低 → 会被 UX-A-14（图形边界 ≥3:1）判红；
+   → 用**面底色 + 正文色**表达「这是一条状态说明」（与原型同口径）。 */
+.done-box{
+  background:#fffdfa; border-radius:16rpx; padding:20rpx 24rpx; margin-top:8rpx;
+  font-size:26rpx; line-height:1.6; color:#29251f;
+}
+/* —— 全量清空的失败明细（**在 `.err-box` 里**） —— */
+.fail-item{ font-size:26rpx; line-height:1.6; color:#29251f; }
+/* 卡片内的加载态（比整页加载态矮一档 —— 它只占一行）。 */
+.card .loading{ padding:32rpx 0; }

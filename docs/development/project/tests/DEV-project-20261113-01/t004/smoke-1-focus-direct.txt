@@ -1,0 +1,6 @@
+focus=expiry | page=pages/settings/index | data.focus=expiry | expiry=true ledger=false todo=false weight=false common=false
+focus=ledger | page=pages/settings/index | data.focus=ledger | expiry=false ledger=true todo=false weight=false common=false
+focus=todo | page=pages/settings/index | data.focus=todo | expiry=false ledger=false todo=true weight=false common=false
+focus=weight | page=pages/settings/index | data.focus=weight | expiry=false ledger=false todo=false weight=true common=false
+focus=common | page=pages/settings/index | data.focus=common | expiry=false ledger=false todo=false weight=false common=true
+focus=zzz-unknown | page=pages/settings/index | data.focus=common | expiry=false ledger=false todo=false weight=false common=true

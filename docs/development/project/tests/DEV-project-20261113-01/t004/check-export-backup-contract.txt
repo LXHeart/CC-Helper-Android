@@ -1,0 +1,27 @@
+exportBackup 失败：待办读盘状态 corrupted
+PASS  exportBackup 返回 ok=true（实得 {"ok":true,"reason":"","json":"{\"schemaVersion\":5,\"exportedAt\":\"2026-11-13T23:49:08.761Z\",\"threshold\":7,\"notify\":true,\"dnd\":false,\"analytics\":true,\"categories\":[{\"id\":\"c_food\",\"name\":\"食品\",\"def\":true,\"order\":1}],\"items\":[{\"id\":\"i1\",\"name\":\"牛奶\",\"cat\":\"c_food\",\"prod\":\"2026-01-01\",\"shelfVal\":30,\"shelfUnit\":\"d\",\"openDate\":\"\",\"openVal\":\"\",\"openUnit\":\"m\",\"directExpiry\":\"\",\"note\":\"\",\"createdAt\":1794613748761}],\"weights\":[{\"id\":\"w1\",\"kg\":62.5,\"at\":1794613748761,\"note\":\"\"}],\"weightSettings\":{\"unit\":\"kg\",\"heightCm\":170,\"targetWeightG\":60000,\"targetDate\":\"\"},\"ledgerEntries\":[{\"id\":\"l1\",\"amountFen\":3800,\"categoryId\":\"c_food\",\"date\":\"2026-11-14\",\"note\":\"\",\"createdAt\":1794613748761}],\"todo\":{\"version\":1,\"updatedAt\":1700000000000,\"tasks\":[{\"id\":\"t1\",\"title\":\"交周报\",\"dueISO\":\"2026-11-20\",\"repeat\":\"\",\"note\":\"\",\"source\":\"manual\",\"done\":false,\"doneAt\":null,\"createdAt\":\"2026-11-13T23:49:08.761Z\"}]}}","todoState":"ok"}）
+PASS  成功时 reason 为空串
+PASS  todoState = ok（实得 ok）
+INFO  键集（12）：schemaVersion, exportedAt, threshold, notify, dnd, analytics, categories, items, weights, weightSettings, ledgerEntries, todo
+PASS  **12 键**（实得 12）
+PASS  12 个键名齐全
+PASS  **没有多余键**
+PASS  todo 是对象
+PASS  todo 键 = version/tasks/updatedAt（实得 tasks,updatedAt,version）
+PASS  todo.version 与存储版本一致
+PASS  todo.updatedAt = **存储原值**（实得 1700000000000）
+PASS  todo.tasks = 1 条
+PASS  todo.tasks[0] 与存储同构（字段逐字一致）
+PASS  **不含识别密钥**
+PASS  **不含 deviceId**
+PASS  含 ledgerEntries（账目）
+PASS  含 weights（体重记录）
+PASS  含 items（物品）
+PASS  顶层 exportedAt = 导出时刻
+PASS  **todo.updatedAt ≠ exportedAt**（两个时间不混用）
+PASS  待办读盘坏 → ok=false
+PASS  reason = todoReadFailed（实得 todoReadFailed）
+PASS  失败时 json=null（**不得**给半份备份）
+PASS  todoState = corrupted（实得 corrupted）
+
+失败项：0

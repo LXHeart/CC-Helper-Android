@@ -1,7 +1,18 @@
 /**
- * P4 设置（PRD §5.5）
+ * P4 应用设置中心（D-208 / D-210 · T-project-004）
  * ============================================================================
- * **「使用数据」开关是隐私透明度的唯一实质手段** —— 关掉后不再上报任何功能使用统计，
+ * **本页是「统一应用设置中心」**（D-210）：按**模块分组**，一次只显示一个分组。
+ *   - 分组 chips：保质期 / 记账 / 待办 / 瘦了么 / 通用；
+ *   - `?focus={expiry|ledger|todo|weight|common}` 直达对应分组（IF-project-02；
+ *     **未带或未知值落默认分组，不报错**）；
+ *   - 切分组 = **不换页**（页面栈保活 · 方案 A / D-213）→ 来源页的筛选 / tab / 滚动 / 草稿原样。
+ *
+ * ⚠️ **共用项只此一份**（D-210）：识别密钥 / 使用数据 / 隐私说明 / 版本 / 全量数据管理
+ *   **只在「通用」组**维护一次 → 各模块不再各设一份。
+ *   记账与瘦了么的**业务设置**保留为**中心子页**（`pages/ledger/settings` / `pages/weight/settings`），
+ *   子页只放业务项（「去应用设置」入口已删）。
+ *
+ * ⚠️ **「使用数据」开关是隐私透明度的唯一实质手段** —— 关掉后不再上报任何功能使用统计，
  * **唯一例外**是「关掉」这个动作本身（`analytics_toggle`）：**先落盘成功、再强制上报**。
  * ⚠️ **落盘失败则根本不上报** —— 「先上报后置位」会让后台误判设备已关埋点，而用户的开关实际回滚了。
  * ⚠️ **绝不临时改 `DB.analytics`** —— 那是「改用户的真实状态去凑一次上报」→ 隐私承诺被自己弄假。
@@ -26,6 +37,31 @@ const i18n = require("../../i18n/index.js");
 /* ⚠️ **识别通道与密钥**（PRD §5.5 / §14.6 · r27）——
    密钥**只落设备本地**，**不并进 `DB`** → 结构上进不了导出（DoD 98）。 */
 const ai = require("../../utils/ai.js");
+/* ⚠️ **待办存储**（T-project-004）：待办组要显示**本机条数**、并能**清空待办**
+   （只清待办范围 · todo F-07「清空粒度」行）。 */
+const todoStore = require("../../utils/todo-store.js");
+/* ⚠️ **瘦了么语音交接的临时值**（T-project-004 · IF-project-03）：全量清空后必须失效
+   （「还没保存的体重」绝不能被清空动作之外的东西带出去）。 */
+const weightHandoff = require("../../utils/weight-handoff.js");
+
+/**
+ * 分组键（**同时是 `?focus=` 的合法值** · IF-project-02）。
+ * ⚠️ **顺序 = chips 的显示顺序**（保质期 → 记账 → 待办 → 瘦了么 → 通用）。
+ */
+const GROUP_KEYS = ["expiry", "ledger", "todo", "weight", "common"];
+/**
+ * 默认分组（**未带 `focus` / 传了未知值**时落这里 · IF-project-02「未带或未知值落默认分组，不报错」）。
+ * ⚠️ **取「通用」**：原型 `mp-app-settings` 的 `focusGroup()` 对未知分组也落到**通用·识别**；
+ *   且通用组正是各模块「去设置」入口（`?focus=common`）指向的那一组
+ *   → 参数写错时用户仍停在正确的地方。
+ */
+const DEFAULT_GROUP = "common";
+
+/** `?focus=` 的值 → 合法分组键（**未知值落默认组，不报错**）。 */
+function normalizeGroup(raw){
+  const key = String(raw == null ? "" : raw).trim();
+  return GROUP_KEYS.indexOf(key) >= 0 ? key : DEFAULT_GROUP;
+}
 
 Page({
   data: {
@@ -37,6 +73,16 @@ Page({
      */
     loadError: false,
     L: {},
+    /** 当前分组（**页面状态**：切组不换页 → 来源页保活）。 */
+    focus: DEFAULT_GROUP,
+    /** 分组 chips（`{key,label,on}`）。 */
+    groups: [],
+    /** 各分组是否渲染（**一次只渲染一个分组** · D-210「子页先回中心对应分组」）。 */
+    showExpiry: false,
+    showLedger: false,
+    showTodo: false,
+    showWeight: false,
+    showCommon: false,
     /** 开关状态。 */
     notify: true,
     dnd: false,
@@ -57,11 +103,23 @@ Page({
     /** 密钥输入框的值（**只在「清除」时回写** —— 输入过程中回写会让中文输入法光标跳到末尾）。 */
     aiKeyInputValue: "",
     /** 隐私三段（展开时可见）。 */
-    privacyDetail: []
+    privacyDetail: [],
+    /** 待办组：条数行（**四态** —— 读不出来是错误态，**不是「0 条」**）。 */
+    todoLoading: true,
+    todoReadFailed: false,
+    todoCountText: "",
+    /** 本机待办总条数（清空确认框要写明「全部 N 条」）。 */
+    todoTotal: 0,
+    /** 全量清空的完成状态（**只有全部成功才有**）。 */
+    clearDone: "",
+    /** 全量清空的失败明细（**有失败项时不显示完成状态**）。 */
+    clearFailures: []
   },
 
-  onLoad(){
+  onLoad(query){
     this.setData({ L: i18n.ns("settings") });
+    // ⚠️ **`?focus=` 直达**（IF-project-02）：未知值 / 未带 → 落**默认分组**，**不报错**。
+    this.focus = normalizeGroup(query && query.focus);
     getApp().globalData.ready.then(() => this.render())
       .catch(() => this.setData({ loading: false, loadError: true }));
   },
@@ -70,7 +128,8 @@ Page({
     fmt.setNavTitle("settings.title");
     // ⚠️ **不再有「取 TabBar 实例」的页面 API**（AS-1 方案 A · D-213）：全仓已无 tab 页 → 框架不再挂载 TabBar
     //   → 原来的「同步选中态」是**空操作**（那个 API 恒返回 null）→ 直接删。
-    //   ⚠️ **本设置页在 T-project-004 重写为「统一应用设置中心」前保持原样**（本任务只做导航改造）。
+    // ⚠️ **本设置页已重写为「统一应用设置中心」**（T-project-004）：分组由 `this.focus` 决定，
+    //   **onShow 不得重置它**（从子页返回时必须回到**同一个分组** · D-210）。
     if (!getApp().globalData.ready) return;
     getApp().globalData.ready.then(() => this.render())
       .catch(() => this.setData({ loading: false, loadError: true }));
@@ -97,8 +156,22 @@ Page({
       const info = wx.getAccountInfoSync();
       envVersion = (info && info.miniProgram && info.miniProgram.envVersion) || "develop";
     }catch(e){}
+    const focus = this.focus || DEFAULT_GROUP;
     this.setData({
       loading: false,
+      focus: focus,
+      groups: [
+        { key: "expiry", label: L.groupExpiry, on: focus === "expiry" },
+        { key: "ledger", label: L.groupLedger, on: focus === "ledger" },
+        { key: "todo", label: L.groupTodo, on: focus === "todo" },
+        { key: "weight", label: L.groupWeight, on: focus === "weight" },
+        { key: "common", label: L.groupCommon, on: focus === "common" }
+      ],
+      showExpiry: focus === "expiry",
+      showLedger: focus === "ledger",
+      showTodo: focus === "todo",
+      showWeight: focus === "weight",
+      showCommon: focus === "common",
       notify: db.notify !== false,
       dnd: !!db.dnd,
       continuousMode: db.continuousMode !== false,
@@ -117,6 +190,105 @@ Page({
         { t: L.privacyDetailTitle3, b: L.privacyDetail3 }
       ]
     });
+    // ⚠️ **待办条数只在待办组可见时读**（其余分组不必付这次读盘）。
+    if (focus === "todo") this.loadTodo();
+  },
+
+  /* ---------------- 分组切换 ---------------- */
+
+  /**
+   * 切分组（**不换页** → 来源页仍在页面栈里保活 · 方案 A / D-213）。
+   * ⚠️ **未知分组值直接忽略**（不许把页面切到一个不存在的分组）。
+   */
+  onSelectGroup(e){
+    const key = e.currentTarget.dataset.key;
+    if (GROUP_KEYS.indexOf(key) < 0) return;
+    this.focus = key;
+    this.render();
+  },
+
+  /* ---------------- 待办组（D-167 · view-id `mp-todo-export`） ---------------- */
+
+  /**
+   * 读本机待办条数（**四态** · todo F-07 异常表）。
+   * ⚠️ **读不出来 ≠ 「0 条」** → 独立的错误态（**不复用空态文案** —— 说「没有」= 谎报）。
+   */
+  loadTodo(){
+    const self = this;
+    const L = i18n.ns("settings");
+    this.setData({ todoLoading: true, todoReadFailed: false });
+    todoStore.loadState().then(function(res){
+      if (todoStore.isReadError(res.state)){
+        self.setData({ todoLoading: false, todoReadFailed: true, todoCountText: "", todoTotal: 0 });
+        return;
+      }
+      const tasks = res.tasks || [];
+      let done = 0;
+      for (let i = 0; i < tasks.length; i++){
+        if (tasks[i] && tasks[i].done === true) done++;
+      }
+      const text = done > 0
+        ? i18n.fmt(L.todoCountWithDone, { n: tasks.length, m: done })
+        : i18n.fmt(L.todoCount, { n: tasks.length });
+      self.setData({ todoLoading: false, todoReadFailed: false, todoCountText: text, todoTotal: tasks.length });
+    }).catch(function(){
+      self.setData({ todoLoading: false, todoReadFailed: true, todoCountText: "", todoTotal: 0 });
+    });
+  },
+
+  /** 待办组 → **导出执行页**（`pages/todo/export` 保留；本任务不改那一页）。 */
+  onGoTodoExport(){
+    wx.navigateTo({ url: "/pages/todo/export" });
+  },
+
+  /**
+   * 清空待办（**只清待办范围** · todo F-07「清空粒度」行）。
+   * ⚠️ **二次确认**（清理类操作一律二次确认）。
+   * ⚠️ **文案必须与「清空全部数据」区分开范围**（两者的键不同、影响不同、恢复方式不同）。
+   */
+  onClearTodo(){
+    const self = this;
+    const L = i18n.ns("settings");
+    wx.showModal({
+      title: L.todoClearTitle,
+      content: i18n.fmt(L.todoClearBody, { n: this.data.todoTotal }),
+      confirmText: i18n.ns("common").confirm,
+      cancelText: i18n.ns("common").cancel,
+      confirmColor: "#a5463d",
+      success: function(res){
+        if (!res.confirm) return;                 // ⚠️ 取消 → 什么都不动
+        todoStore.clear().then(function(cleared){
+          // ⚠️ **变量不叫 `ok`**：`todoStore.clear()` **不会**像 `storage.commit()` 那样自己弹提示
+          //   → 失败时**必须由本页给一条可读提示**（界面不许说谎 · F-07-AC-07）。
+          if (!cleared){
+            wx.showToast({ title: L.todoClearFailed, icon: "none", duration: 2000 });
+            return;
+          }
+          self.invalidateSessionState();
+          wx.showToast({ title: L.todoCleared, icon: "none" });
+          self.loadTodo();
+        }).catch(function(){
+          wx.showToast({ title: L.todoClearFailed, icon: "none", duration: 2000 });
+        });
+      }
+    });
+  },
+
+  /* ---------------- 业务子页（记账 / 瘦了么） ---------------- */
+
+  /**
+   * 记账组 → **业务子页**（子页只放业务项；共用项回到中心通用组）。
+   * ⚠️ **先记住分组** → 从子页返回时落在**同一个分组**（D-210「子页先回中心对应分组」）。
+   */
+  onGoLedgerSettings(){
+    this.focus = "ledger";
+    wx.navigateTo({ url: "/pages/ledger/settings" });
+  },
+
+  /** 瘦了么组 → **业务子页**（同上）。 */
+  onGoWeightSettings(){
+    this.focus = "weight";
+    wx.navigateTo({ url: "/pages/weight/settings" });
   },
 
   /* ---------------- 开关 ---------------- */
@@ -269,27 +441,43 @@ Page({
     });
   },
 
-  /** 真正写剪贴板（**只在隐私授权通过之后**才走这里）。 */
+  /**
+   * 真正写剪贴板（**只在隐私授权通过之后**才走这里）。
+   * ⚠️ **App 组合备份（12 键 · IF-project-01）** —— 走 `storage.exportBackup()`：
+   *   **不自己拼 JSON**（拼一份 = 与存储信封迟早漂）；**失败必须给失败提示**，
+   *   **绝不弹「已导出」**（那会让用户拿着一份「备份里没有待办」的文件去换机 → 待办静默丢失）。
+   */
   copyExport(){
     const L = i18n.ns("settings");
-    const payload = core.exportPayload();
-    const count = core.getDB().items.length;
-    wx.setClipboardData({
-      data: payload,
-      success: function(){
-        track.track("data_export", { count: count });
-        wx.showToast({ title: L.exportDone, icon: "none" });
-      },
-      fail: function(){
-        wx.showToast({ title: L.exportFail, icon: "none" });
+    const self = this;
+    storage.exportBackup(Date.now()).then(function(res){
+      if (!res || !res.ok){
+        // ⚠️ **两种失败形态分开说**（`reason`）：待办读不出来 / 导出本身失败。
+        const msg = (res && res.reason === "todoReadFailed") ? L.exportFailTodo : L.exportFail;
+        wx.showToast({ title: msg, icon: "none", duration: 2000 });
+        return;                       // ⚠️ 失败 → **不写剪贴板、不埋点、不给成功反馈**
       }
+      const count = core.getDB().items.length;
+      wx.setClipboardData({
+        data: res.json,
+        success: function(){
+          track.track("data_export", { count: count });
+          // ⚠️ **本机没有待办也是成功**（合法空态）→ 如实说明「导出成功，但里面没有待办」。
+          wx.showToast({ title: (res.todoState === "empty") ? L.exportDoneNoTodo : L.exportDone, icon: "none" });
+        },
+        fail: function(){
+          wx.showToast({ title: L.exportFail, icon: "none" });
+        }
+      });
+    }).catch(function(){
+      wx.showToast({ title: L.exportFail, icon: "none", duration: 2000 });
     });
   },
 
   /** 同意按钮的结果回调（DoD 52②）。
-   *  ⚠️ **v1.0 方案 A 下没有 resolve 可调**（不注册监听 → **没有回调可 resolve**）
+   * ⚠️ **v1.0 方案 A 下没有 resolve 可调**（不注册监听 → **没有回调可 resolve**）
    *     → 这里只**记录**用户的选择；导出本体走 `onExport` 里的 `requirePrivacyAuthorize`。
-   *  ⚠️ **不得在这里再导一次**（会与 `onExport` 的路径重复 → 同一动作写两次剪贴板）。
+   * ⚠️ **不得在这里再导一次**（会与 `onExport` 的路径重复 → 同一动作写两次剪贴板）。
    */
   onAgreePrivacy(res){
     this.privacyEvent = (res && res.event) ? res.event : "";
@@ -303,9 +491,9 @@ Page({
     wx.showToast({ title: i18n.ns("settings").privacyRejected, icon: "none", duration: 2000 });
   },
 
-  /** 清空全部数据（**二次确认**；连 `_corrupted` 副本一起删）。
+  /** 清空全部数据（**二次确认**；覆盖四模块 + 共享密钥 + 会话临时态）。
    *  ⚠️ **按真实删除结果如实提示**（CR-009）：主键删成但附属键有残留 → 「部分未能清除」，
-   *    重试入口就是**再次点击清空**（`clearAll` 幂等：主键已不在则只清残留）；
+   *    **不显示完成状态**，改显示失败明细与重试（重试入口就是**再次点击清空**，`clearAll` 幂等）；
    *    主键删除失败 → 原数据完好，只报失败，不埋点、不谎报「已清空」。 */
   onClear(){
     const self = this;
@@ -314,6 +502,7 @@ Page({
       title: i18n.ns("common").confirmClearTitle,
       // ⚠️ **确认框用它自己的文案**（`confirmClearBody`）→ 里面写明「不可恢复，也暂时无法从导出的文件找回」
       //   （DoD 61③：删除是**单向门**）；**不要**用行内提示 `clearHint` 顶替（那是「清除缓存不会删数据」那一句）。
+      // ⚠️ **T-project-004**：文案已扩到**四模块 + 共享密钥 + 会话临时态**的全量范围（expiry F-07-AC-11）。
       content: i18n.ns("common").confirmClearBody,
       confirmColor: "#a5463d",
       success: function(res){
@@ -324,17 +513,67 @@ Page({
             wx.showToast({ title: i18n.t("toast.clearFailed"), icon: "none", duration: 2000 });
             return;                         // 主键没删成：数据还在，什么都不谎报
           }
-          if (!result.ok){
+          const failures = result.failures || [];
+          if (!result.ok || failures.length){
+            // ⚠️ **有失败项 → 绝不显示完成状态**（界面说「已清空」= 说谎 · expiry F-07-AC-12~14）。
+            self.setData({
+              clearDone: "",
+              clearFailures: failures.map(function(k){ return { name: self.failureLabel(k) }; })
+            });
+            // ⚠️ **toast 沿用既有口径**（`toast.clearPartial`：明说「部分未能清除」+ 重试入口）。
             wx.showToast({ title: i18n.t("toast.clearPartial"), icon: "none", duration: 2000 });
             self.render();                  // 主库已清，界面回到空态；残留键等用户重试
             return;
           }
           track.track("data_clear", { count: count });
+          self.invalidateSessionState();
+          self.setData({ clearDone: L.clearDone, clearFailures: [] });
           wx.showToast({ title: i18n.t("toast.cleared"), icon: "none" });
           self.render();
         });
       }
     });
+  },
+
+  /** 失败键名 → 人话标签（**只给键名，绝不给任何数据内容 / 密钥**）。 */
+  failureLabel(key){
+    const L = i18n.ns("settings");
+    if (key === storage.LS_KEY) return L.clearFailMain;
+    if (key === storage.PREFS_KEY) return L.clearFailPrefs;
+    if (key === storage.CORRUPTED_KEY) return L.clearFailCorrupted;
+    if (key === ai.KEY_STORAGE) return L.clearFailKey;
+    if (key === todoStore.TODO_KEY) return L.clearFailTodo;
+    return String(key);
+  },
+
+  /**
+   * 让**本次会话**里残留的临时态失效（清空待办 / 全量清空之后）。
+   *
+   * ⚠️ **挂接点契约**（T-project-004 定；各模块任务在模块侧实现）：
+   *   ① **应用级临时态**（语音识别结果的跨页交接）：本页**直接清**（`globalData` 里拿得到）；
+   *   ② **模块级临时态**（瘦了么语音交接值）：走模块自己的 API（`weightHandoff.takePending()`）；
+   *   ③ **页面实例上的会话草稿 / 撤销上下文**：待办相关页面实现 `invalidateSessionState()`
+   *      时由本页调用；**还没实现时跳过**（不得抛错、不得因此放弃清空）。
+   */
+  invalidateSessionState(){
+    // ⚠️ **`getApp()` 在闸门 / 单测桩里可能不存在** → 必须容错（不许让清空动作因取不到 app 而崩）。
+    const app = (typeof getApp === "function") ? getApp() : null;
+    if (app && app.globalData){
+      app.globalData.todoVoiceFill = null;
+      app.globalData.ledgerVoiceFill = null;
+    }
+    weightHandoff.takePending();
+    try{
+      if (typeof getCurrentPages === "function"){
+        const pages = getCurrentPages();
+        for (let i = 0; i < pages.length; i++){
+          const p = pages[i];
+          if (p && typeof p.invalidateSessionState === "function"){
+            try{ p.invalidateSessionState(); }catch(e){}
+          }
+        }
+      }
+    }catch(e){}
   },
 
   /** 载入示例数据（**追加**，绝不覆盖用户数据）。 */

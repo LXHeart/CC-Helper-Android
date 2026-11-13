@@ -281,8 +281,9 @@ Page({
     wx.navigateTo({ url: "/pages/ledger/detail?id=" + id });
   },
 
-  /** 记账设置（**识别密钥在这里配**）。 */
-  onSettings(){ wx.navigateTo({ url: "/pages/ledger/settings" }); },
+  /** 记账设置（**T-project-004 · D-210**：进**统一应用设置中心**的「记账」分组，
+   *  再由中心进入记账业务子页 —— 共用项只维护一份）。 */
+  onSettings(){ wx.navigateTo({ url: "/pages/settings/index?focus=ledger" }); },
 
   /** 重试（读盘失败 → 重新读一遍，**不许显示空态**）。 */
   onRetry(){

@@ -301,8 +301,9 @@ Page({
   /** 记一笔（**全页唯一的强主行动**）。 */
   onAdd(){ wx.navigateTo({ url: "/pages/weight/add" }); },
 
-  /** 设置。 */
-  onSettings(){ wx.navigateTo({ url: "/pages/weight/settings" }); },
+  /** 设置（**T-project-004 · D-210**：进**统一应用设置中心**的「瘦了么」分组，
+   *  再由中心进入瘦了么业务子页 —— 共用项只维护一份）。 */
+  onSettings(){ wx.navigateTo({ url: "/pages/settings/index?focus=weight" }); },
 
   /** 趋势页。 */
   onStats(){ wx.navigateTo({ url: "/pages/weight/stats" }); },

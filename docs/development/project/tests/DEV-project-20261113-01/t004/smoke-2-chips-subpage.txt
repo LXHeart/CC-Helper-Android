@@ -1,0 +1,11 @@
+--- ① chips 切组（expiry → todo） ---
+进入：page=pages/settings/index focus=expiry showExpiry=true showTodo=false
+点 chip「待办」后：page=pages/settings/index focus=todo showTodo=true showExpiry=false
+--- ② 记账子页往返 ---
+点「记账设置」后：page=pages/ledger/settings
+返回后：page=pages/settings/index focus=ledger showLedger=true
+--- ③ 瘦了么子页往返 ---
+点「瘦了么设置」后：page=pages/weight/settings
+返回后：page=pages/settings/index focus=weight showWeight=true
+--- 收尾回栈底 ---
+当前页=pages/overview/index

@@ -2189,8 +2189,8 @@ const MUTATIONS = [
     id: "M292",
     desc: "**注册了 `wx.onNeedPrivacyAuthorization`** → 那是 v1.1 方案 B；v1.0 方案 A 不注册（DoD 52①）",
     file: "miniprogram/pages/settings/index.js",
-    from: "  onLoad(){",
-    to:   "  onLoad(){\n    wx.onNeedPrivacyAuthorization(function(resolve){ resolve({ event: \"agree\" }); });"
+    from: "  onLoad(query){",
+    to:   "  onLoad(query){\n    wx.onNeedPrivacyAuthorization(function(resolve){ resolve({ event: \"agree\" }); });"
   },
   {
     id: "M293",
@@ -5343,17 +5343,17 @@ const MUTATIONS = [
   },
   {
     id: "M645",
-    desc: "瘦了么设置页改回用「切 tab」的 API 去设置中心（切 tab 只能跳 tab 页 → 全仓已无 tab 页 → 必失败、用户点了毫无反应 · AS-1 方案 A · D-213）",
-    file: "miniprogram/pages/weight/settings.js",
-    from: "  onGoKeySettings(){ wx.navigateTo({ url: \"/pages/settings/index?focus=common\" }); },",
-    to:   "  onGoKeySettings(){ wx.switchTab({ url: \"/pages/settings/index\" }); },"
+    desc: "瘦了么首页的「设置」入口改回用「切 tab」的 API 去设置中心（切 tab 只能跳 tab 页 → 全仓已无 tab 页 → 必失败、用户点了毫无反应 · AS-1 方案 A · D-213 · T-project-004 入口改向 `?focus=weight`）",
+    file: "miniprogram/pages/weight/index.js",
+    from: "  onSettings(){ wx.navigateTo({ url: \"/pages/settings/index?focus=weight\" }); },",
+    to:   "  onSettings(){ wx.switchTab({ url: \"/pages/settings/index\" }); },"
   },
   {
     id: "M646",
-    desc: "瘦了么设置页「导出 / 清空」入口改回用「切 tab」的 API（同上 → 必失败 · AS-1 方案 A · D-213）",
-    file: "miniprogram/pages/weight/settings.js",
-    from: "  onGoDataSettings(){ wx.navigateTo({ url: \"/pages/settings/index?focus=common\" }); }",
-    to:   "  onGoDataSettings(){ wx.switchTab({ url: \"/pages/settings/index\" }); }"
+    desc: "记账首页的「设置」入口改回用「切 tab」的 API 去设置中心（同上 → 必失败 · AS-1 方案 A · D-213 · T-project-004 入口改向 `?focus=ledger`）",
+    file: "miniprogram/pages/ledger/index.js",
+    from: "  onSettings(){ wx.navigateTo({ url: \"/pages/settings/index?focus=ledger\" }); },",
+    to:   "  onSettings(){ wx.switchTab({ url: \"/pages/settings/index\" }); },"
   },
   /* ==================================================================================
    * r62 · 记账（ledger）与待办（todo）落地（DoD 121 / 122）

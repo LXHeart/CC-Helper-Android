@@ -2881,47 +2881,47 @@ check("本地数据可恢复性**如实告知**（DoD 61：三件用户必须知
   // —— ① 导出**只能导出、暂不支持导回** → 设置页「导出数据」行必须写明 ——
   //   ⚠️ **用户对「数据在本地」的唯一安全感来源是导出**；
   //   而「导出不等于能导回」这个事实从没出现在用户可见文案里 → 用户以为「换手机能用」。
-  assert(typeof S.exportHint === "string" && S.exportHint.length > 0,
-    "i18n 字典里缺 `settings.exportHint`（DoD 61①：导出行必须写明「暂不支持导回」）");
-  assert(S.exportHint.indexOf("暂不支持导回") >= 0,
-    "`settings.exportHint` 里必须写明「暂不支持导回本应用」，实际：" + JSON.stringify(S.exportHint));
+  assert(typeof S.exportHint === "string" && S.exportHint.length > 0, "i18n 字典里缺 `settings.exportHint`（DoD 61①：导出行必须写明「暂不支持导回」）");
+  assert(S.exportHint.indexOf("暂不支持导回") >= 0, "`settings.exportHint` 里必须写明「暂不支持导回本应用」，实际：" + JSON.stringify(S.exportHint));
   // ⚠️ **写进字典 ≠ 告知了用户** → 必须真的渲染在导出行下面
-  assert(settingsWxml.indexOf("{{L.exportHint}}") >= 0,
-    "设置页 WXML 里没有渲染 `{{L.exportHint}}` → 导出行仍然没有如实告知（DoD 61①）");
+  assert(settingsWxml.indexOf("{{L.exportHint}}") >= 0, "设置页 WXML 里没有渲染 `{{L.exportHint}}` → 导出行仍然没有如实告知（DoD 61①）");
 
   // —— ② 微信的「清除缓存」**不会**删除这里的数据（否则用户以为清了其实没清）——
   assert(S.clearHint.indexOf("清除缓存") >= 0 && S.clearHint.indexOf("不会删除") >= 0,
-    "`settings.clearHint` 必须写明「微信的『清除缓存』不会删除这里的数据」（DoD 61②），实际：" +
-    JSON.stringify(S.clearHint));
+    "`settings.clearHint` 必须写明「微信的『清除缓存』不会删除这里的数据」（DoD 61②），实际：" + JSON.stringify(S.clearHint));
 
   // —— ③ 删除是**单向门**：两个确认框都要写明「不可恢复，也暂时无法从导出的文件找回」——
   for (const pair of [["删除物品的确认框", C.confirmDeleteBody], ["清空全部数据的确认框", C.confirmClearBody]]){
     const label = pair[0], body = pair[1];
-    assert(body.indexOf("不可恢复") >= 0,
-      label + "必须写明「不可恢复」（DoD 61③），实际：" + JSON.stringify(body));
-    assert(body.indexOf("无法从导出的文件找回") >= 0,
-      label + "必须写明「也暂时无法从导出的文件找回（v1.0 不支持导入）」（DoD 61③），实际：" +
-      JSON.stringify(body));
+    assert(body.indexOf("不可恢复") >= 0, label + "必须写明「不可恢复」（DoD 61③），实际：" + JSON.stringify(body));
+    assert(body.indexOf("无法从导出的文件找回") >= 0, label + "必须写明「也暂时无法从导出的文件找回（v1.0 不支持导入）」（DoD 61③），实际：" + JSON.stringify(body));
   }
   // ⚠️ **字典里写了 ≠ 弹给用户了** → 确认框必须真的用那两句
   const detailJs = stripComments(read("miniprogram/pages/detail/index.js"));
   const settingsJs = stripComments(read("miniprogram/pages/settings/index.js"));
-  assert(detailJs.indexOf("confirmDeleteBody") >= 0,
-    "详情页的删除确认框没有用 `confirmDeleteBody`（DoD 61③：告知文案得真的弹给用户）");
-  assert(settingsJs.indexOf("confirmClearBody") >= 0,
-    "设置页的清空确认框没有用 `confirmClearBody`（DoD 61③）");
+  assert(detailJs.indexOf("confirmDeleteBody") >= 0, "详情页的删除确认框没有用 `confirmDeleteBody`（DoD 61③：告知文案得真的弹给用户）");
+  assert(settingsJs.indexOf("confirmClearBody") >= 0, "设置页的清空确认框没有用 `confirmClearBody`（DoD 61③）");
 
-  // ⚠️ **不得用「备份」一词**（PRD DoD 61 注）：v1.0 没有备份功能，用户会以为有。
-  //   （只扫**去注释后**的源码 —— `core.js` 的注释里就写着「备份恢复会…」，那是给维护者看的，不是给用户的。）
+  // ⚠️ **判据重锚（T-project-004 · 前提已变 · D-214 / T-project-002）**：
+  //   原判据「全仓禁『备份』一词」的前提是「**v1.0 没有备份功能**」→ **该前提已失效**：
+  //   v1.0 现已具备「App 组合备份导出」（`storage.exportBackup()` · 12 键）→ 用户可见文案里
+  //   说「备份」**不再是虚假承诺**（旧判据会把真功能判成假）。
+  //   → **新前提下的真实误用形态** =「**用『备份 / 导出』暗示可以『恢复 / 导回』**」——
+  //     v1.0 **仍然只能导出、不能导回**（DoD 61①③ 的原意一个字没变）。
+  //   → **新守卫两道**：①**用户可见文案不得承诺「可恢复 / 可导回 / 可还原」**（否定式不算违规）；
+  //     ②**实现层（去注释后、排除 i18n 字典）仍禁「备份」一词**（文案与实现层的口径不许再混）。
+  const PROMISE = /(?<!不|未|无|无法|暂不|尚不|不能|不会|不再)(可恢复|能恢复|可以恢复|一键恢复|随时恢复|可还原|能还原|支持导回|可以导回|可导回|能导回)/g;
+  const promiseHit = [];
+  for (const k of Object.keys(i18n.FLAT)){ const m = String(i18n.FLAT[k]).match(PROMISE); if (m) promiseHit.push(k + " → 「" + m.join("」「") + "」"); }
+  assert(promiseHit.length === 0, "用户可见文案承诺了「可恢复 / 可导回」（v1.0 只能导出、不能导回 · DoD 61①③）：\n    - " + promiseHit.join("\n    - "));
   const hit = [];
   for (const f of listFiles("miniprogram")){
     if (f.indexOf("miniprogram/cloudfunctions/") === 0) continue;
     if (f.indexOf("miniprogram/tests/") === 0) continue;
+    if (f.indexOf("miniprogram/i18n/") === 0) continue;
     if (stripComments(read(f)).indexOf("备份") >= 0) hit.push(f);
   }
-  assert(hit.length === 0,
-    "以下文件出现了「备份」一词（v1.0 没有备份功能，用户会以为有，DoD 61 注）：\n    - " +
-    hit.join("\n    - "));
+  assert(hit.length === 0, "以下实现层文件出现了「备份」一词（文案与实现层的口径不许混在一起 · DoD 61 注）：\n    - " + hit.join("\n    - "));
 });
 
 check("空态三叉文案**逐字对得上**（DoD 55：①带件数 / ②**不带件数** / ③「还没有物品」）", () => {
@@ -4665,77 +4665,77 @@ check("隐私链路（DoD 52 v1.0 方案 A）：**导出按钮就是同意按钮
   const wxml = read("miniprogram/pages/settings/index.wxml");
   const btn = /<button[^>]*\bid="agree-btn"[^>]*>/.exec(wxml);
   assert(btn, "设置页必须有 `<button id=\"agree-btn\">` —— **导出按钮就是隐私同意按钮**（DoD 52②）");
-  assert(/open-type="agreePrivacyAuthorization"/.test(btn[0]),
-    "同意按钮必须带 `open-type=\"agreePrivacyAuthorization\"`（DoD 52②），实得 " + btn[0]);
-  assert(/bindagreeprivacyauthorization="[A-Za-z_$][\w$]*"/.test(btn[0]),
-    "同意按钮必须带 `bindagreeprivacyauthorization`（**全小写、无横线**，DoD 52②），实得 " + btn[0]);
-  assert(!/bindagree-privacy-authorization/i.test(wxml),
-    "`bindagreeprivacyauthorization` 必须**全小写、无横线**（带横线的写法官方不认，DoD 52②）");
+  assert(/open-type="agreePrivacyAuthorization"/.test(btn[0]), "同意按钮必须带 `open-type=\"agreePrivacyAuthorization\"`（DoD 52②），实得 " + btn[0]);
+  assert(/bindagreeprivacyauthorization="[A-Za-z_$][\w$]*"/.test(btn[0]), "同意按钮必须带 `bindagreeprivacyauthorization`（**全小写、无横线**，DoD 52②），实得 " + btn[0]);
+  assert(!/bindagree-privacy-authorization/i.test(wxml), "`bindagreeprivacyauthorization` 必须**全小写、无横线**（带横线的写法官方不认，DoD 52②）");
   // ⚠️ **`open-type` 只在 `<button>` 上生效** → 用 `<view>` 冒充等于没写
-  assert(/<button[^>]*open-type="agreePrivacyAuthorization"/.test(wxml),
-    "`open-type` **只在 `<button>` 上生效** → 同意按钮不能用 `<view>` 冒充（DoD 52②）");
+  assert(/<button[^>]*open-type="agreePrivacyAuthorization"/.test(wxml), "`open-type` **只在 `<button>` 上生效** → 同意按钮不能用 `<view>` 冒充（DoD 52②）");
 
   // ② **v1.0 不得注册 `wx.onNeedPrivacyAuthorization`**（那是 v1.1 方案 B）
-  //   ⚠️ **必须剥注释再扫**（2026-10-23 · 批次⑳⑧ 实测）：规格禁止的是「**注册监听**」，
-  //   不是「**提到它**」→ 实现里写一句「v1.0 不注册 `wx.onNeedPrivacyAuthorization`」的注释
-  //   会被**裸扫**当成注册 → **假红**。
-  //   → 剥掉注释后再扫（比裸扫更强：连 `const f = wx.onNeedPrivacyAuthorization` 这种别名写法也抓得到）。
+  //   ⚠️ **必须剥注释再扫**：规格禁止的是「**注册监听**」，不是「**提到它**」→ 实现里写一句
+  //   「v1.0 不注册 `wx.onNeedPrivacyAuthorization`」的注释会被**裸扫**当成注册 → **假红**。
   for (const f of MINI_SRC.filter(function(x){ return !/tests\//.test(x); })){
-    assert(!/onNeedPrivacyAuthorization/.test(stripComments(read(f))),
-      f + " 不得**注册** `wx.onNeedPrivacyAuthorization`（v1.0 方案 A 不注册监听，DoD 52①）");
+    assert(!/onNeedPrivacyAuthorization/.test(stripComments(read(f))), f + " 不得**注册** `wx.onNeedPrivacyAuthorization`（v1.0 方案 A 不注册监听，DoD 52①）");
   }
 
   // ③ **运行时 · 授权通过**：必须**先授权、后剪贴板**
+  //   ⚠️ **T-project-004 · 判据重锚**：导出内容改走 `storage.exportBackup()`（**真 Promise** · IF-project-01）
+  //   → 「授权 → 剪贴板」的先后关系必须用**同步 thenable**验（`check()` 是同步的 → 断言时微任务还没跑）；
+  //   → 这里**只桩掉 `exportBackup` 这一个函数**（隐私链路与备份内容无关）；真函数的契约由 `npm test` 守。
+  const seedDB = function(items){ return { schemaVersion: 2, threshold: 7, notify: true, dnd: false, analytics: true,
+             continuousMode: true, defaultTool: null, deviceId: "d-probe-00000000",
+             categories: [{ id: "c_food", name: "食品", def: true, order: 1 }],
+             lastCategory: null, lastShelfByCat: {}, items: items || [] }; };
+  /** 同步 thenable 版的 `storage.exportBackup`（**只桩结果，不改真实实现**）。 */
+  const stubBackup = function(res){ const t = { then: function(fn){ fn(res); return t; }, catch: function(){ return t; } }; return function(){ return t; }; };
   const sm = loadMiniPage("pages/settings/index.js");
+  let storage = null, realBackup = null;
   try{
-    const core = sm.core;
-    core.setDB({
-      schemaVersion: 2, threshold: 7, notify: true, dnd: false, analytics: true,
-      continuousMode: true, defaultTool: null, deviceId: "d-probe-00000000",
-      categories: [{ id: "c_food", name: "食品", def: true, order: 1 }],
-      lastCategory: null, lastShelfByCat: {},
-      items: [{ id: "x1", name: "测试件", cat: "c_food", prod: "2026-01-01", shelfVal: 30, shelfUnit: "d",
-                openDate: "", openVal: "", openUnit: "m", directExpiry: "", note: "", createdAt: 1 }]
-    });
+    storage = require(path.join(MINI, "utils", "storage.js")); realBackup = storage.exportBackup;
+    storage.exportBackup = stubBackup({ ok: true, reason: "", json: "{}", todoState: "empty" });
+    sm.core.setDB(seedDB([{ id: "x1", name: "测试件", cat: "c_food", prod: "2026-01-01", shelfVal: 30, shelfUnit: "d",
+                            openDate: "", openVal: "", openUnit: "m", directExpiry: "", note: "", createdAt: 1 }]));
     sm.page.onLoad();
     sm.page.onExport();
     const acts = sm.actions.map(function(a){ return a.kind; });
-    const iAuth = acts.indexOf("requirePrivacyAuthorize");
-    const iClip = acts.indexOf("setClipboardData");
-    assert(iAuth >= 0,
-      "导出前必须先调 `wx.requirePrivacyAuthorize`（DoD 52①'：剪贴板是隐私接口），实得动作序列 " + acts.join(" → "));
+    const iAuth = acts.indexOf("requirePrivacyAuthorize"), iClip = acts.indexOf("setClipboardData");
+    assert(iAuth >= 0, "导出前必须先调 `wx.requirePrivacyAuthorize`（DoD 52①'：剪贴板是隐私接口），实得动作序列 " + acts.join(" → "));
     assert(iClip >= 0, "授权通过后必须真的调 `wx.setClipboardData`，实得动作序列 " + acts.join(" → "));
-    assert(iAuth < iClip,
-      "**必须先过隐私授权、再调剪贴板**（DoD 52①'：等 resolve 之后才调），实得顺序 " + acts.join(" → "));
+    assert(iAuth < iClip, "**必须先过隐私授权、再调剪贴板**（DoD 52①'：等 resolve 之后才调），实得顺序 " + acts.join(" → "));
     const toasts = sm.actions.filter(function(a){ return a.kind === "toast"; });
-    assert(toasts.length === 1,
-      "导出成功应**恰好一条** toast（不变量 10：同一动作只允许一条），实得 " + toasts.length + " 条");
-  } finally { sm.dispose(); }
+    assert(toasts.length === 1, "导出成功应**恰好一条** toast（不变量 10：同一动作只允许一条），实得 " + toasts.length + " 条");
+  } finally { if (storage) storage.exportBackup = realBackup; sm.dispose(); }
 
   // ④ **运行时 · 授权被拒**：**不得调剪贴板**，且**必须给可读提示**
   const sm2 = loadMiniPage("pages/settings/index.js", { privacy: "deny" });
   try{
-    const core2 = sm2.core;
-    core2.setDB({
-      schemaVersion: 2, threshold: 7, notify: true, dnd: false, analytics: true,
-      continuousMode: true, defaultTool: null, deviceId: "d-probe-00000000",
-      categories: [{ id: "c_food", name: "食品", def: true, order: 1 }],
-      lastCategory: null, lastShelfByCat: {},
-      items: []
-    });
+    sm2.core.setDB(seedDB([]));
     sm2.page.onLoad();
     sm2.page.onExport();
     const acts2 = sm2.actions.map(function(a){ return a.kind; });
-    assert(acts2.indexOf("setClipboardData") < 0,
-      "隐私授权被拒时**不得调剪贴板接口**（DoD 52①'），实得动作序列 " + acts2.join(" → "));
+    assert(acts2.indexOf("setClipboardData") < 0, "隐私授权被拒时**不得调剪贴板接口**（DoD 52①'），实得动作序列 " + acts2.join(" → "));
     const toasts2 = sm2.actions.filter(function(a){ return a.kind === "toast"; });
-    assert(toasts2.length === 1,
-      "隐私授权被拒必须**恰好一条可读提示**（**不得静默失败**，DoD 52①'），实得 " + toasts2.length + " 条 toast");
+    assert(toasts2.length === 1, "隐私授权被拒必须**恰好一条可读提示**（**不得静默失败**，DoD 52①'），实得 " + toasts2.length + " 条 toast");
     const title = String((toasts2[0] && toasts2[0].payload && toasts2[0].payload.title) || "");
     assert(title.length > 0, "隐私拒绝的提示文案不得为空");
-    assert(!/重试/.test(title),
-      "隐私拒绝的提示**不得写「请重试」**（真实原因是后台指引未声明「剪切板」，errno 112，重试没用，§14.3），实得「" + title + "」");
+    assert(!/重试/.test(title), "隐私拒绝的提示**不得写「请重试」**（真实原因是后台指引未声明「剪切板」，errno 112，重试没用，§14.3），实得「" + title + "」");
   } finally { sm2.dispose(); }
+
+  // ⑤ **运行时 · 组合备份失败**（T-project-004 · IF-project-01）：**不得写剪贴板、不得给成功反馈**
+  const sm3 = loadMiniPage("pages/settings/index.js");
+  let storage3 = null, real3 = null;
+  try{
+    storage3 = require(path.join(MINI, "utils", "storage.js")); real3 = storage3.exportBackup;
+    storage3.exportBackup = stubBackup({ ok: false, reason: "todoReadFailed", json: null, todoState: "corrupted" });
+    sm3.page.onLoad();
+    sm3.page.onExport();
+    const acts3 = sm3.actions.map(function(a){ return a.kind; });
+    assert(acts3.indexOf("setClipboardData") < 0, "组合备份失败时**不得写剪贴板**（用户会拿着一份「备份里没有待办」的文件去换机），实得 " + acts3.join(" → "));
+    const toasts3 = sm3.actions.filter(function(a){ return a.kind === "toast"; });
+    assert(toasts3.length === 1, "组合备份失败必须**恰好一条失败提示**（不变量 10），实得 " + toasts3.length + " 条");
+    const title3 = String((toasts3[0] && toasts3[0].payload && toasts3[0].payload.title) || "");
+    assert(title3.length > 0 && !/已复制/.test(title3), "组合备份失败**不得**提示「已复制」（界面不许说谎），实得「" + title3 + "」");
+  } finally { if (storage3) storage3.exportBackup = real3; sm3.dispose(); }
 });
 
 /* ============================================================ 批次⑳⑪（2026-10-23）：**语音通道的两个真机必失败缺口 + 未启用的诚实降级**

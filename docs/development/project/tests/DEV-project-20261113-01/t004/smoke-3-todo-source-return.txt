@@ -1,0 +1,20 @@
+=== ① 待办列表（干净基线） ===
+page=pages/todo/index tab=today empty=true
+--- 列表为空 → 先录一条（让 tab 条渲染） ---
+录入页 page=pages/todo/add
+录完后 page=pages/todo/index tab=today empty=false
+=== ② 切到「以后」tab（带筛选状态） ===
+tab=later
+=== ③ 进设置中心待办组 → 导出执行页 → 取消 → 返回 ===
+中心 page=pages/settings/index focus=todo todoCountText=本机有 1 条待办
+点「导出待办 JSON」后 page=pages/todo/export 导出页条数=本机有 1 条待办
+=== ④ 回中心（取消导出）→ 回待办列表（来源返回 · A34：不得误跳保质期首页） ===
+回中心 page=pages/settings/index focus=todo
+回列表 page=pages/todo/index tab=later empty=false
+=== ⑤ 草稿往返：录入页填标题 → 返回（不保存）→ 再进 → 草稿仍在 ===
+进录入页 page=pages/todo/add form.title=
+返回列表 page=pages/todo/index
+再进录入页 page=pages/todo/add form.title=草稿保留验证（草稿应保留）
+回列表 page=pages/todo/index
+=== ⑥ 收尾：清掉冒烟待办（恢复基线） ===
+中心 todoCountText=本机有 1 条待办

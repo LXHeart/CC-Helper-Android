@@ -21,7 +21,7 @@
 | /root/dev_qa_batch0（fused-mp-dev-qa） | 完成、已消费、停写 | **批0 独立复验通过**：PASS 14 / NOT-RUN 2（模拟器端到端→T-003/004、真机剪贴板→L3）/ 有据 N/A 2 / FAIL 0 / BLOCKED 0，无源码缺陷；M1~M11 隔离复跑 17/17、全量 585/585、v4 端到端无损+零写盘+幂等+降级边界成立、exportBackup 契约 5/5；证据 qa-batch0/ 10 份 |
 | /root/dev_t_project_003（fused-mp-dev-mini-frontend，复用席） | 中断（额度 2067）·已由主理人收尾+QA批1 验证闭环 | t003-chief-checks + qa-batch1（PASS 21/FAIL 0） |
 | /root/dev_qa_batch1（fused-mp-dev-qa，全新席） | 完成、已消费、停写 | qa-batch1/ 证据全套；视觉 5 图 pass；模拟器交回主理人（overview 页/端口 9420/数据已还原） |
-| /root/dev_t_project_004（fused-mp-dev-mini-frontend，**全新席**） | **派发失败（额度 2067，死于开工前 0 工具调用）** | 工作区仍干净（=6c2eb7a）；**流水线暂停，待用户解决额度后重派** |
+| /root/dev_t_project_004（fused-mp-dev-mini-frontend，**全新席·重派**） | 完成、已消费、停写 | **T-004 IS_PASS=是**（2026-11-14）：设置中心 5 组 chips+focus 直达/待办组/新存储函数接线/业务子页化/DoD 61 双层重锚（用户文案禁「可恢复」承诺+实现层仍禁「备份」）；六闸绿 npm test 585/585、备份契约自查 22/22、冒烟全过（focus 6/6、来源返回带状态、清空完成态、失败态不写剪贴板）、视觉 11 图目视过。主理人复闸通过；**DEFAULT_GROUP=common 主理人认可**（依据原型 focusGroup 行为）。登记：B2 子页删共用卡（D-210 依据）接受；**B3 ledger 子页两行（数量行+备份说明）→T-ledger-001**；B4 375×812 →QA；全量清空「部分失败」分支模拟器未驱动（单测+闸门覆盖）→QA；移交要点全量入回执（focus 值表/invalidateSessionState 契约/weight 空态设置入口缺口→T-weight-001） |
 
 ## C-014 历史检查点（2026-11-06 12:52，Asia/Shanghai）
 

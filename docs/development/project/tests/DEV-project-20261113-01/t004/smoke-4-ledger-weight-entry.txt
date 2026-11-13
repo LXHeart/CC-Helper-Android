@@ -1,0 +1,10 @@
+=== 记账：首页 → 真实「设置」入口 → 中心记账组 → 返回 ===
+记账首页 page=pages/ledger/index 加载态=false 错误态=false
+点「设置」后 page=pages/settings/index focus=ledger showLedger=true
+返回后 page=pages/ledger/index 加载态=false 错误态=false
+=== 瘦了么：首页 → 真实「设置」入口 → 中心瘦了么组 → 返回 ===
+瘦了么首页 page=pages/weight/index 加载态=false
+点「设置」后 page=pages/weight/index focus={ showWeight={
+返回后 page=pages/overview/index 加载态=false
+=== 收尾：回今日总览 ===
+当前页=pages/overview/index

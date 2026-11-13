@@ -7,33 +7,18 @@
   <view wx:if="{{loading}}" class="loading">{{L.stats.loading}}</view>
 
   <block wx:else>
-    <!-- —— 识别与隐私（**密钥只有一处**；本页不新增第二个输入框） —— -->
+    <!-- —— 识别与隐私（**共用项只在中心的「通用」组维护一份** · D-210 / F-06-AC-05）——
+         ⚠️ **T-project-004：删除「重新配置密钥 / 清除密钥」两个入口**（子页只保留业务项）→
+         密钥的掩码配置与清除**只在中心**；这里只留**本模块的隐私去向说明**。 —— -->
     <view class="lg-card">
       <view class="lg-sect-t">{{L.settings.aiTitle}}</view>
       <view class="lg-row">
         <view class="lg-row-k">{{L.settings.aiKeyLabel}}</view>
         <view class="lg-row-v">{{aiKeyText}}</view>
       </view>
-      <view class="lg-btn-row">
-        <button class="btn-ghost lg-btn" bindtap="onConfigKey">{{L.settings.aiKeyReconfig}}</button>
-        <button class="btn-ghost lg-btn" bindtap="onClearKey">{{L.settings.aiKeyClear}}</button>
-      </view>
       <view class="lg-hint">{{L.settings.aiKeyHint}}</view>
       <!-- ⚠️ **隐私说明必须写清去向**（F-06-AC-08 / R-04） -->
       <view class="lg-privacy">{{L.settings.privacyNote}}</view>
-    </view>
-
-    <!-- —— 使用数据（**复用 `db.analytics`**；埋点复用 `analytics_toggle`） ——
-         ⚠️ **r70 · UX-A-12**：本区标题**不得与下面「账目数据」区同名**
-              （此前两区都叫「数据」→ 用户一屏里看到两个一样的标题 → 分不清哪个分区）。 -->
-    <view class="lg-card">
-      <view class="lg-sect-t">{{L.settings.analyticsTitle}}</view>
-      <view class="lg-switch-row">
-        <view class="lg-switch-label">{{L.settings.analyticsLabel}}</view>
-        <view class="switch-wrap">
-          <switch checked="{{analyticsOn}}" bindchange="onToggleAnalytics" color="#4d3045" />
-        </view>
-      </view>
     </view>
 
     <!-- —— 清空账目（**只清账目**；保质期台账不受影响 · F-06-AC-07） —— -->

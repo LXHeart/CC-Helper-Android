@@ -1,11 +1,14 @@
 /**
  * P23 瘦了么 · 设置（F-07 · 目标部分 F-05）
  * ============================================================================
- * **本页只放「瘦了么自己的设置」**：身高 / 显示单位 / 目标。
- * ⚠️ **刻意不新增任何新入口**（F-07-B12 / O10）：
- *   - **AI 识别密钥** → 跳到**项目既有的密钥设置页**（`/pages/settings/index`），
- *     **不新增第二个密钥输入框**（与保质期管家共用同一份 · F07-B3）；
- *   - **导出备份 / 清空数据** → 同样跳到既有的设置页（体重记录随主键一起带走 / 一起清空）。
+ * **本页是「统一应用设置中心 → 瘦了么组」的业务子页**（D-210 / T-project-004）：
+ *   ① **身体数据**（身高 / 显示单位）
+ *   ② **目标**（目标体重 / 目标日期）
+ *   ③ **隐私去向说明**（体重是敏感个人信息 · F07-B11）
+ *
+ * ⚠️ **共用项只此一份**（D-210 · T-project-004 删除本页的两处「去应用设置」入口）：
+ *   **识别密钥的配置与清除**、**导出 / 清空全部数据**都**只在中心通用组**维护一份
+ *   → 本页**不再有**「AI 识别密钥 → 去设置」与「导出 / 清空 → 去设置」两处入口。
  *
  * ⚠️ **体重是敏感个人信息**（R-04 / B6.5）→ 隐私说明**必须写清楚**：
  *   「数据只存在这台设备上；只有语音识别时，你说的那句话会发给识别服务」（F07-B11）。
@@ -26,8 +29,6 @@ const track = require("../../utils/track.js");
 const fmt = require("../../utils/format.js");
 const i18n = require("../../i18n/index.js");
 const weight = require("../../utils/weight.js");
-/* ⚠️ **密钥只读**：本页**不新增第二个密钥入口**，只显示掩码 + 跳既有设置页（F07-B3）。 */
-const ai = require("../../utils/ai.js");
 
 Page({
   data: {
@@ -47,8 +48,6 @@ Page({
     targetDate: "",
     /** 错误位。 */
     err: "",
-    /** 密钥状态文案（**掩码** / 「未配置 · 去设置」）。 */
-    aiKeyText: "",
     /** 目标日期选择器的范围。 */
     minDate: "1970-01-01",
     maxDate: "2099-12-31"
@@ -99,11 +98,7 @@ Page({
       heightText: settings.heightCm == null ? "" : String(settings.heightCm),
       targetText: targetText,
       targetDate: settings.targetDate || "",
-      err: "",
-      // ⚠️ **密钥绝不明文回显**（DoD 98）：已配置 → 掩码；未配置 → 明说不可用。
-      aiKeyText: ai.hasKey()
-        ? i18n.fmt(L.settings.aiKeyConfigured, { mask: ai.maskKey() })
-        : L.settings.aiKeyNotConfigured
+      err: ""
     });
   },
 
@@ -215,21 +210,5 @@ Page({
       return storage.save(db);
     }, function(){ return L.settings.cleared; })
       .then(function(ok){ if (ok) self.render(); });
-  },
-
-  /* ---------------- 识别与隐私 / 数据 ---------------- */
-
-  /**
-   * 去**项目既有的**密钥设置页（**不是第二个密钥入口** · F07-B12）。
-   * ⚠️ **AS-1 方案 A（D-213）· `/pages/settings/index` 不再是 tabBar 页** →
-   *   `wx.navigateTo` **可用**（方案 A 的收益：来源页实例保活 → 返回后表单内容仍在）。
-   *   ⚠️ `focus=common` 指到设置中心的**通用组**（共用识别密钥）；T-project-004 重写前该参数被忽略。
-   */
-  onGoKeySettings(){ wx.navigateTo({ url: "/pages/settings/index?focus=common" }); },
-
-  /**
-   * 去**项目既有的**设置页做导出 / 清空（体重记录随主键一起带走 · B6.2）。
-   * ⚠️ **同上**：改 `navigateTo`。
-   */
-  onGoDataSettings(){ wx.navigateTo({ url: "/pages/settings/index?focus=common" }); }
+  }
 });

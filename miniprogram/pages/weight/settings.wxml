@@ -57,30 +57,13 @@
       </view>
     </view>
 
-    <!-- 识别与隐私 -->
+    <!-- 识别与隐私（**共用项只在中心的「通用」组维护一份** · D-210 / T-project-004）——
+         ⚠️ **删除「AI 识别密钥 → 去应用设置」整行**（子页只保留业务项）→
+         密钥的掩码配置与清除**只在中心**；这里只留**体重是敏感个人信息**的隐私去向说明。 -->
     <view class="card">
       <view class="sec">{{L.settings.privacyTitle}}</view>
-      <view class="row" bindtap="onGoKeySettings">
-        <view class="label">{{L.settings.aiKeyLabel}}</view>
-        <view class="row-val">{{aiKeyText}}</view>
-      </view>
       <!-- ⚠️ **体重是敏感个人信息**：这句必须写清楚（F07-B11） -->
       <view class="hint">{{L.settings.privacyNote}}</view>
-    </view>
-
-    <!-- 数据（**跳到既有的设置页**，本模块不新增导出 / 清空入口） -->
-    <view class="card">
-      <view class="sec">{{L.settings.dataTitle}}</view>
-      <view class="row row-tap" bindtap="onGoDataSettings">
-        <view class="label">{{L.settings.exportEntry}}</view>
-        <view class="arrow"></view>
-      </view>
-      <view class="hint">{{L.settings.exportHint}}</view>
-      <view class="row row-tap" bindtap="onGoDataSettings">
-        <view class="label">{{L.settings.clearEntry}}</view>
-        <view class="arrow"></view>
-      </view>
-      <view class="hint">{{L.settings.clearHint}}</view>
     </view>
 
     <!-- 错误位 -->
