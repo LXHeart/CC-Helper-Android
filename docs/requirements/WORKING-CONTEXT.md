@@ -1,6 +1,24 @@
 # 工作共识（WORKING-CONTEXT）
 
-## C-014 当前恢复点（2026-11-06 12:52，Asia/Shanghai）
+## C-015 当前恢复点 · ②开发周期 DEV-project-20261113-01（2026-11-13，Asia/Shanghai）
+
+- 当前任务：**IMPL-② 首个②周期**（cycle-id `DEV-project-20261113-01`，project 外壳承担跨模块周期、模块产物挂同一 cycle-id）：按需求 **2026-11-06-3** / 原型 **2026-11-06-4 修订1**（15144 行）把 C-006~C-014 增量落进生产 `miniprogram/`。授权 **D-212**；执行记录见 [C-015](history/conversations/2026-11-13-dev-cycle-start.md)。
+- 并发预算：**N=6**（含主会话；用户 2026-11-13 答复，来源 C-015）；子代理上限 **5**；任务树根=本②周期；宿主容量按需核验；当前占用见下表。
+- 基线：code-baseline = commit **`1a00e72`**（需求侧 C-008~C-014 收口，286 文件，工作区干净；五闸绿实跑：selfcheck/DoD/minicheck/verify-optimize 28 项/变异预检 661/661）。生产改动前测试基线 npm test 572/572（本轮未重跑，WF2 首批开发前后重跑确认）。
+- 开发文档根：`docs/development/project/`（architecture/data-model/tasks/reviews 挂本 cycle-id）；contract **N/A**（零后端 D-010）。
+- 阶段：**WF2 批0**：T-project-001 **完成**（IS_PASS=是；2026-11-14）——defaultTool 全链移除 + schema v4→v5（M1~M8 先红后绿，证据 `docs/development/project/tests/DEV-project-20261113-01/` 20 份）；主理人核验通过（diff 30 文件 +396/−453、core.js 副本逐字节一致、grep 零命中、npm test 575/575 + selfcheck/minicheck/precheck 661 复跑绿）；偏差 B1~B4 主理人接受（闸门机械必需），B5 已由主理人修复（prd.md:335），B6（README 陈旧数字）→ T-006；l2-smoke 4 条预期红 → T-003/T-006；QA 待独立复跑 M1~M8 + 真实 v4 快照端到端（data-model §5.4）。**T-project-002 派发中**（复用同席）。
+- WF1 已收口冻结（2026-11-14）：architecture.md v1.2 / data-model.md v1.1 / 任务书 11 份（T-project-001~006 + 五模块各一）/ api-contract N/A（零后端 D-010）；裁定 **D-213**（AS-1=撤销 tabBar 挂载，custom-tab-bar 随 T-003 退役）、**D-214**（待办信封键名冻结生产形 + 独立导出补 exportedAt，需求侧示意回写归 T-006）；风险路由=标准偏高防（schema 迁移）→ WF3 三审+评审官；每批完成即验证留证。
+- 周期责任表：Git 唯一提交人=主理人（每任务一个提交，不自动 push）；跨区写入授权——T-project-001 执行席为 `prototype/`、`docs/requirements/expiry/prd.md`（仅成员表两处）、`tools/{selfcheck,minicheck,mutation-check}.js` 的唯一写入者；依赖/lockfile=主理人；无后端（集成负责人=主理人代理，联调入口 npm test + 轻量闸门 + 开发者工具冒烟）。
+- 范围：D-185~D-187（IA 重构 + defaultTool 移除 + schema v5 迁移）、D-191~D-198（首页重设计/程序总览/抽屉/四快捷/四模块概览）、D-199~D-201（ledger）、D-202~D-204（todo/weight）、D-205~D-211（导航/统一设置中心/expiry 七功能）、D-167/D-168、D-179①/D-180 界内、kit core.js 称谓、D-187 defaultable 清理。
+- 下一步：架构师回传 architecture/data-model/T-ID 任务书 → 主理人核验冻结 → WF2 按批派发（公共层先行）。生产上线/提审、push、L3 真机均由用户执行。
+
+| task-id / 席位 | 状态 | 产物/消费 |
+|---|---|---|
+| /root/dev_wf1_architect（fused-mp-dev-architect） | 完成、已消费、停写 | architecture.md v1.2 / data-model.md v1.1 / 任务书 11 份落盘；回传全文已消费；产物抽检吻合，WF1 冻结 |
+| /root/dev_t_project_001（fused-mp-dev-mini-frontend） | 完成、已消费、停写 | T-001 回执 IS_PASS=是；主理人核验+复闸通过；证据 20 份已归档 |
+| /root/dev_t_project_002（fused-mp-dev-mini-frontend，复用席） | 进行中 | T-project-002（exportBackup/clearAll 扩展/待办信封，D-214 方案 a）；回执待消费 |
+
+## C-014 历史检查点（2026-11-06 12:52，Asia/Shanghai）
 
 - 当前任务：用户五项反馈已完成当前需求、设计、原型、离线导出及独立复审。需求/设计**2026-11-06-3**；原型**2026-11-06-4（修订1）**，15144行；唯一入口`prototype/index.html`，离线`prototype/dist/保质期管家-原型.html`。
 - 授权与范围：D-205～D-211；[C-014原话与方案](history/conversations/2026-11-06-navigation-settings-expiry.md)。单返回、仅ledger备注弹窗、todo双按钮居中、统一应用设置按模块分组/来源返回、expiry七功能有限优化。旧业务未答事项与D172/173边界保留。
@@ -179,6 +197,7 @@
 
 | task-id/执行席 | 动作/依赖/对象号 | 开始时间及来源/时区 | 截止或下次检查 | 日志路径 | 运行状态/退出码 | 结果已消费及证据 | 副作用/恢复或取消条件 |
 |---|---|---|---|---|---|---|---|
+| **DEV-project-20261113-01 / WF1 架构师（fused-mp-dev-architect）** | 读六模块需求 2026-11-06-3 + 原型 2026-11-06-4 修订1 + 生产 `miniprogram/`@`1a00e72`，产出当前架构快照/data-model（含 schema v4→v5 迁移防护）/T-ID 任务书（按依赖分批） | 2026-11-13 派发/D-212/CST | 回传后主理人核验 | docs/development/project/（产物落盘） | 进行中 | 未消费 | 只写 docs/development/project/；源码只读 |
 | 批A-记录 / 主理人助理·恢复入口与决定台账（fused-mp-req-analyst） | 新建 WORKING-CONTEXT.md、history/decisions.md、history/conversations/2026-11-01-doc-migration.md（方案 §4.1/§4.2/§6 批 A）＋修正轮（DoD 77 备份密钥副本处置 D-146、台账补录 D-146~D-148、ADR 映射表更新） | 2026-11-02 03:00 前后起/任务书/CST | 批 A 收口 | conversations 本席小节+修正轮小节 | **完成**（三文件写入成功；修正后 `node tools/selfcheck.js` 实跑 exit=0） | 待主会话消费（字段齐/存在性核验） | 删除动作仅 1 处：backup 内 `worktree/config/minimax.local.json` 冗余副本（diff 实测与原位逐字节一致，零丢失，D-146） |
 | 批A-迁移 / 主理人+席位（#1–#13+T28/T29/T30） | git mv/mv 迁移零闸门对象+断档补记+ADR 状态行 | 2026-11-02/方案 §2.1 | 批 A 收口（selfcheck 仍 0） | conversations 两席位小节（#7–#13、#1–#6） | **已完成**（两席位小节记录 #1–#13 全部落位；selfcheck 修正后 0 实测） | 待主会话消费 | 见方案 §7；untracked 已有 backup-2026-11-01 副本（密钥文件除外，D-146） |
 | 批B / 各席位（T12–T19、T31–T33；T22 按 D-005 暂停） | 四工具模块 prd 整理 + handoff/platform-risks/design-direction/design-tokens 新建 | 2026-11-02/方案 §6 | — | conversations 批 B 各席位小节 | **已完成**（批 C #53 时点实测四模块 ×{handoff/platform-risks/design-direction/design-tokens} 全部非空；weight/handoff.md:19 已登记 Q3 取整待拍板） | 本表映射已改「已落位」 | 见方案 §7 |
