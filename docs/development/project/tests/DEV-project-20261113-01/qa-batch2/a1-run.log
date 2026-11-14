@@ -1,0 +1,15 @@
+[A1] connected
+[A1] page=pages/home/index
+[A1] filterText initial="全部 · 全部状态" chips=["all:全部","c_cos:化妆品","c_food:食品","c_med:药品"]
+[A1] chip count=4
+[A1] after chip tap filterText="化妆品 · 全部状态"
+[A1] fab found, aria-label="添加物品"
+[A1] after fab tap stack=["pages/home/index","pages/add/index"] query={"from":"fab"}
+[A1] add page reached=true (from=fab)
+[A1] after back stack=["pages/home/index"] filterText="化妆品 · 全部状态" kept=true
+[A1][+] RESULT: PASS
+[A1] after settings tap stack=["pages/home/index","pages/settings/index"] topQuery={"focus":"expiry"}
+[A1] settings page data.focus="expiry" (require expiry)
+[A1] after settings-back stack=["pages/home/index"] filterText="化妆品 · 全部状态" kept=true
+[A1][settings] RESULT: PASS
+[A1] reset filterText="全部 · 全部状态"

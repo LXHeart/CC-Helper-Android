@@ -1,0 +1,35 @@
+[B5] baseline ledgerEntries=1
+[B5] add form: amount=38.50 cat=food(餐饮) date=2026-11-15
+[B5] after pick date=2026-07-15 canSave=true
+[B5] after save stack=["pages/ledger/index"]
+[B5] after add ledgerEntries=2 dates=["2026-11-14","2026-07-15"]
+[B5] stats initial monthKey=2026-11 type=expense canPrev=true canNext=false
+[B5] prev#1 monthKey=2026-10 canPrev=true
+[B5] prev#2 monthKey=2026-09 canPrev=true
+[B5] prev#3 monthKey=2026-08 canPrev=true
+[B5] prev#4 monthKey=2026-07 canPrev=false
+[B5] rank row found=true
+[B5] drill open=false empty=undefined items=0
+[B5] drill rows=0
+[ERR] Cannot read properties of undefined (reading 'tap')
+--- b5b 续跑 ---
+[B5b] baseline ledgerEntries=2 hasJuly=true
+[B5b] stats monthKey=2026-11
+[B5b] prev#1 monthKey=2026-10 canPrev=true
+[B5b] prev#2 monthKey=2026-09 canPrev=true
+[B5b] prev#3 monthKey=2026-08 canPrev=true
+[B5b] prev#4 monthKey=2026-07 canPrev=false
+[B5b] st-rank-row found=true
+[B5b] drill open=true items=1
+[B5b] drill rows=1
+[B5b] stack=["pages/ledger/index","pages/ledger/stats","pages/ledger/detail"]
+[B5b] detail entry date=undefined
+[B5b] edit page date=2026-07-15 editId=
+[B5b] after repick date=2026-11-15
+[B5b] after save stack=["pages/ledger/index","pages/ledger/stats","pages/ledger/detail"]
+[B5b] stack now=["pages/ledger/index","pages/ledger/stats"]
+[B5b] case1: monthKey=2026-07 monthEmpty=true canPrev=false canNext=false needsRecovery=true type=expense -> PASS
+[B5b] case2 prev: monthKey unchanged=true
+[B5b] case2 next: monthKey=2026-07
+[B5b] recover exit=true
+[B5b] case3: monthKey=2026-11 type=expense monthEmpty=false -> PASS

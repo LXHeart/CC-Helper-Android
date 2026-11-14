@@ -1,0 +1,5 @@
+[B6] form: amount=12345.67 cat=food date=2026-11-13
+[B6] stats monthKey=2026-11 shares=1 hasRing=true type=expense
+[B6] income typeEmpty=true monthEmpty=false trendTitle=undefined
+[B6] cleanup target=led_1794674059054_3
+[B6] cleanup done entries=1

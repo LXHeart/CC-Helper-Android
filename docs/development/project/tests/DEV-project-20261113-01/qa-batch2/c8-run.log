@@ -1,0 +1,10 @@
+[C8] via overview drawer -> todo
+[C8] on pages/todo/index
+[C8] empty=false loading=false
+[C8] stack=["pages/overview/index","pages/todo/index","pages/todo/add"]
+[C8] add hasDraft=false form={"title":"","note":"","dueISO":"","repeat":""}
+[C8] typed=""
+[C8] re-enter hasDraft=true title="QA重新开始测试" -> 草稿保留 OK
+[C8] cancel: hasDraft=true title="QA重新开始测试" -> PASS
+[C8] confirm: hasDraft=false title="" -> PASS
+[C8] re-enter after restart: hasDraft=false banner=false -> PASS(草稿不残留)

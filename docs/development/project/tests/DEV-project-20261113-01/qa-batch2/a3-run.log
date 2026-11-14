@@ -1,0 +1,15 @@
+[A3] connected
+  detail id=undefined shelfText="undefined undefined"
+  add page=pages/add/index query={"id":"i_mwfpc2zpyqoe","from":"edit"}
+  add form.shelfVal=12 editing=true
+  after input form.shelfVal=18
+  after save stack=["pages/home/index","pages/detail/index"] topId=undefined item={"id":"i_mwfpc2zpyqoe","name":"纯牛奶","demo":false,"handled":false,"muted":false}
+[A3][round1 12->18] landed same-id detail=true stackLen=2
+  detail id=undefined shelfText="undefined undefined"
+  add page=pages/add/index query={"id":"i_mwfpc2zpyqoe","from":"edit"}
+  add form.shelfVal=18 editing=true
+  after input form.shelfVal=12
+  after save stack=["pages/home/index","pages/detail/index"] topId=undefined item={"id":"i_mwfpc2zpyqoe","name":"纯牛奶","demo":false,"handled":false,"muted":false}
+[A3][round2 18->12 restore] landed same-id detail=true
+[A3] back to home, stack=["pages/home/index"]
+[A3] RESULT: PASS

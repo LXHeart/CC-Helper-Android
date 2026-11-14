@@ -1,0 +1,17 @@
+[C9] 造 2 条 todo
+  after save[QA清空测试A] stack=["pages/overview/index","pages/todo/index"]
+  after save[QA清空测试B] stack=["pages/overview/index","pages/todo/index"]
+[C9] index sections=[{"k":"someday","n":0}] empty=false
+[C9] draft written (unsaved)
+[C9] tab=done segEmpty=""
+[C9] back to tab=today rows visible
+[C9] scrolled to 120
+[C9] stack=["pages/overview/index","pages/todo/index","pages/settings/index"]
+[C9] settings focus="todo" todoTotal=4
+[C9] clearTodo btn=true
+[ERR] Unexpected end of JSON input
+[ERR c9b] Unexpected end of JSON input
+--- c9b 续 ---
+[C9] todos storage after clear: {}
+[C9] back to index: empty=true sections=0 undo=null notice="" tab=today
+[C9] new add: hasDraft=true title="QA清空测试草稿" -> FAIL(草稿残留→BUG)

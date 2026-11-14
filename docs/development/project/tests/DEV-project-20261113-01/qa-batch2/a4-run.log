@@ -1,0 +1,37 @@
+[A4-2] filter="化妆品 · 全部状态"
+[A4-2] calOpen=true calTarget=prod todayCell={"iso":"2026-11-15","d":15,"inMonth":true,"selected":false,"disabled":false,"cls":"cd-cell"}
+[A4-2] after cal form.prod= calOpen=true
+[A4-2] after save stack=["pages/home/index","pages/add/index"] savedNotice=undefined savedId= noteEl=false -> FAIL
+[A4-2] deleting id=undefined name=undefined
+[A4-2] delBtn found=true
+[A4-2] after delete stack=["pages/home/index","pages/add/index"]
+[A4-2] db items=1 residual=0 -> PASS(清理完成)
+[A4-2] reset filter=undefined
+[a4-run.log 由 a4d 脚本补全]
+--- a4e v3 重跑 phase2 ---
+[A4-2] calOpen=true todayIdx=14/42
+[A4-2] .cd-cell count=42
+[A4-2] after cal form.prod=2026-11-15 calOpen=false
+[A4-2] after save stack=["pages/home/index","pages/add/index"] savedNotice=undefined savedId= noteEl=false -> FAIL
+[A4-2] deleting id=undefined name=undefined
+[A4-2] after delete stack=["pages/home/index","pages/add/index"]
+[A4-2] db items=2 residual=1 -> FAIL(残留)
+[A4-2] reset filter=undefined
+--- a4f v4 连续录入感知重跑 ---
+[A4-2 pre] residue=1 id=i_mwgm6cvmtakc
+[A4-2 pre] residue deleted, now=1 items
+[A4-2] filter="化妆品 · 全部状态"
+[A4-2] form.prod=2026-11-15
+[A4-2] after save stack=["pages/home/index","pages/add/index"] continuousMode=true form.name="" (预填=c_food)
+[A4-2] finishBtn found=true
+[A4-2] after finish stack=["pages/home/index"] filter="化妆品 · 全部状态" savedNotice=false savedId= noteEl=false -> FAIL
+[A4-2] cleanup db items=1 residual=0 -> PASS(清理完成)
+[A4-2] reset filter="全部 · 全部状态"
+--- a4g 非连续录入边界验证 ---
+[pre] settings focus="expiry" continuousMode=true
+[pre] after toggle continuousMode=true
+[pre] db continuousMode=true
+[A4-2 non-continuous] after save stack=["pages/home/index","pages/add/index"] filter=undefined savedNotice=undefined noteEl=false -> FAIL
+[cleanup] items now=1
+[restore] continuousMode=true
+[restore] filter="全部 · 全部状态"

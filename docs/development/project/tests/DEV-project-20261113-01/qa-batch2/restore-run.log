@@ -1,0 +1,16 @@
+[restore] ledger on=pages/ledger/index
+[restore] ledger form={"a":"38.50","c":"food","d":"2026-11-14"}
+[restore] ledger saved, stack=["pages/overview/index","pages/ledger/index"]
+[restore] weight on=pages/weight/index
+[restore] weight form={"v":"","d":"2026-11-14","u":"kg"}
+[restore] weight saved, now on=pages/weight/index stackLen=2
+[restore] weight form={"v":"","d":"2026-11-12","u":"kg"}
+[restore] weight saved, now on=pages/weight/index stackLen=2
+[restore] weight form={"v":"","d":"2026-11-14","u":"kg"}
+[restore] weight saved, now on=pages/weight/index stackLen=2
+[restore] weight settings=["pages/overview/index","pages/weight/index","pages/settings/index"]
+[restore] expiry home=pages/home/index
+[restore] expiry prod=2026-11-10
+[restore] finish tapped (continuous mode)
+[restore] expiry done, stack=["pages/overview/index","pages/home/index"]
+[restore] FINAL: items=["纯牛奶"] weights=["2026-11-14/67.5kg","2026-11-12/69kg","2026-11-14/67kg"] weightSettings={"unit":"kg","heightCm":null,"targetWeightG":null,"targetDate":"","onboarded":false} ledger=["2026-11-14/38.5"]

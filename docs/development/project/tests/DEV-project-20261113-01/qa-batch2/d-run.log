@@ -1,0 +1,5 @@
+[D] weight home: pages/weight/index
+[D12] home thumbnail data: ["trendHas","trendPts"]
+[D] 查看趋势 btn=true
+[D] stack=["pages/overview/index","pages/weight/index","pages/weight/stats"]
+[D11] stats: ma7={"text":"67.8 公斤"} rangeKey=30 points=3
