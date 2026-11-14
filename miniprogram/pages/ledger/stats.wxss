@@ -30,11 +30,28 @@
 .st-nav.off{ color:#6a635b; border:3rpx solid #6a635b; }
 .st-month{ font-size:32rpx; font-weight:700; color:#29251f; margin:0 24rpx; }
 
-/* —— 汇总卡 —— */
+/* —— 汇总卡（**主值跟随当前类型** · D-200）—— */
 .st-sum{ padding:32rpx 36rpx; }
-.st-sum-k{ font-size:26rpx; color:#6a635a; }
-.st-sum-v{ font-size:56rpx; font-weight:700; color:#29251f; margin-top:8rpx; }
-.st-sum-s{ font-size:26rpx; color:#4a443c; margin-top:10rpx; }
+.st-sum-head{ display:flex; align-items:baseline; justify-content:space-between; }
+.st-sum-month{ font-size:26rpx; color:#6a635a; }
+.st-sum-count{ font-size:24rpx; color:#6a635a; }
+.st-sum-k{ font-size:26rpx; color:#6a635a; margin-top:16rpx; }
+.st-sum-v{ font-size:64rpx; font-weight:700; color:#29251f; margin-top:8rpx; overflow-wrap:anywhere; }
+.st-sum-s{ display:flex; flex-wrap:wrap; margin-top:20rpx; padding-top:16rpx; border-top:2rpx solid #e8dfd1; }
+.st-sum-si{ flex:1; min-width:0; margin-right:20rpx; }
+.st-sum-si:last-child{ margin-right:0; }
+.st-sum-sk{ font-size:24rpx; color:#6a635a; }
+.st-sum-sv{ font-size:32rpx; font-weight:600; color:#29251f; margin-top:6rpx; overflow-wrap:anywhere; }
+
+/* —— D-201 · 保留月的恢复出口（**显式动作**，不静默跳月） —— */
+.st-recover{
+  margin:0 0 20rpx; padding:16rpx 24rpx; background:#f3e9d8;
+  border:2rpx dashed #c3b8a8; border-radius:16rpx;
+}
+.st-recover-t{
+  min-height:44px; line-height:44px; font-size:26rpx; color:#3d2537;
+  text-decoration:underline; text-align:center;
+}
 
 /* —— 支出 / 收入 切换 —— */
 .st-types{ display:flex; margin:0 0 20rpx; }
@@ -59,6 +76,8 @@
 }
 .st-ring-c-k{ font-size:24rpx; color:#6a635a; }
 .st-ring-c-v{ font-size:34rpx; font-weight:700; color:#29251f; margin-top:4rpx; }
+/* ⚠️ **VIS-WALK-⑤R**（建议级）：金额过长时降一档字号，**不顶到环孔内缘、也不截断**。 */
+.st-ring-c-v.long{ font-size:26rpx; }
 
 /* —— 排行榜 —— */
 .st-rank{ margin-bottom:20rpx; }
@@ -103,14 +122,23 @@
   font-size:26rpx; color:#3d2537; text-decoration:underline;
 }
 .st-di{
-  display:flex; align-items:center; min-height:88rpx;
+  display:flex; align-items:center; min-height:44px;
   border-top:2rpx solid #ded5c8;
 }
 .st-di-l{ width:180rpx; flex-shrink:0; font-size:24rpx; color:#6a635a; }
 .st-di-n{ flex:1; min-width:0; font-size:26rpx; color:#4a443c; margin-right:16rpx; }
 .st-di-a{ font-size:27rpx; color:#29251f; font-weight:600; }
+/* ⚠️ **该分类在这个月没有账目** → 空态 + 返回统计（F-01-AC-13） */
+.st-drill-empty{ padding:20rpx 0 8rpx; border-top:2rpx solid #ded5c8; }
+.st-drill-empty-t{ font-size:26rpx; color:#6a635a; line-height:1.6; }
+.st-drill-back{
+  min-height:44px; line-height:44px; font-size:26rpx; color:#3d2537;
+  text-decoration:underline; display:inline-block;
+}
 
-/* —— 趋势柱状图 —— */
+/* —— 趋势柱状图（**所选月 + 向前 5 个自然月**）—— */
+/* ⚠️ **趋势的实际范围 + k = 千元**（F-05-AC-17） */
+.st-trend-range{ font-size:24rpx; color:#6a635a; margin-bottom:8rpx; }
 .st-trend{ display:flex; align-items:flex-end; margin-top:8rpx; }
 .st-tcol{ flex:1; min-width:0; margin:0 8rpx; }
 .st-twrap{ height:200rpx; display:flex; align-items:flex-end; }
@@ -118,6 +146,10 @@
   width:100%; min-height:6rpx; border-radius:12rpx; background:#eee7dd;
 }
 .st-tbar.on{ background:#4d3045; }
-.st-tlab{ font-size:22rpx; color:#6a635a; text-align:center; margin-top:10rpx; }
+/* ⚠️ **柱上的缩写（k = 千元）**（F-05-AC-17） */
+.st-tval{ font-size:20rpx; color:#6a635a; text-align:center; margin-top:8rpx; min-height:24rpx; }
+.st-tlab{ font-size:22rpx; color:#6a635a; text-align:center; margin-top:4rpx; }
 .st-tlab.on{ color:#3d2537; font-weight:600; }
-.st-trend-total{ font-size:24rpx; color:#6a635a; margin-top:18rpx; }
+/* ⚠️ **所选月的完整金额**（缩写之外还能读到原文 · F-05-AC-17） */
+.st-trend-sel{ font-size:26rpx; color:#4a443c; margin-top:16rpx; }
+.st-trend-total{ font-size:24rpx; color:#6a635a; margin-top:8rpx; }

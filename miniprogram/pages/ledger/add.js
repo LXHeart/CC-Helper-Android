@@ -22,6 +22,15 @@
  * ⚠️ **采集页回填只填空字段**（B4.5 / F-03-AC-08）：
  *   跨页交接约定 = `getApp().globalData.ledgerVoiceFill = { amountFen, categoryId, date, note }`
  *   → 本页在 `onShow` 里读它 → **只填空字段**（不覆盖已手填）→ **读完即清空**。
+ *
+ * ⚠️ **备注走弹窗，不内联展开**（D-206 · `mp-ledger-note-dialog`）：
+ *   弹窗里输入的是**临时值** → **「确定」才写表单**；**取消 / 遮罩 / 返回都不写**
+ *   （F-02-AC-22）→ 表单里的原备注一个字都不动。
+ *   **保存账目才落库**（F-02-AC-23）→ 「确定空文本」= 清掉备注。
+ *
+ * ⚠️ **缺项原因在按钮旁边**（F-02-AC-16 / D-200）：
+ *   **先金额、再分类**；全齐了显示「确认金额、分类和日期后保存」。
+ *   保存按钮**固定叫「保存账目」**（不叫「保存」）。
  */
 const core = require("../../utils/core.js");
 const storage = require("../../utils/storage.js");
@@ -130,14 +139,30 @@ Page({
     categories: [],
     /** 分类选择浮层是否展开。 */
     categoryOpen: false,
-    /** 备注是否展开。 */
-    noteOpen: false,
-    /** 备注开关的文案。 */
-    noteToggleText: "",
+    /**
+     * ⚠️ **备注弹窗是否打开**（D-206 · `mp-ledger-note-dialog`）：
+     *   **备注不再内联展开** → 弹窗里输入 → **确定才写表单**。
+     */
+    noteDialogOpen: false,
+    /** 备注弹窗里的**临时值**（**只有「确定」才写进 `form.note`** · F-02-AC-22/23）。 */
+    noteDraft: "",
+    /** 备注弹窗里的字数计数（**已写字数**）。 */
+    noteCount: 0,
+    /** 备注弹窗里的计数文案（**带占位符 → 先格式化再渲染**）。 */
+    noteCounterText: "",
+    /** 备注行的摘要（**空则显示「加备注」** · D-200）。 */
+    noteSummary: "",
     /** 备注长度提示（**上限取 L1 的常量**，不在文案里手抄数字）。 */
     noteMaxText: "",
     /** 金额预览（**2 位小数** · F-02-AC-03）。 */
     amountPreview: "",
+    /**
+     * ⚠️ **缺项原因**（**按钮附近单独显示** · F-02-AC-16 / D-200）：
+     *   先提示金额、再提示分类；全齐了显示「确认金额、分类和日期后保存」。
+     */
+    saveReason: "",
+    /** 行内错误（**格式 / 日期 / 备注超长**这类硬错；缺项走 `saveReason`）。 */
+    inlineErr: "",
     /** 保存按钮是否可用（**金额非法 / 没选分类 → 禁用**，不是点了才报错）。 */
     canSave: false,
     /** 保存中（防重复点击 · F-02-AC-12）。 */
@@ -224,6 +249,14 @@ Page({
     wx.navigateTo({ url: "/pages/ledger/capture?mode=image&from=add" });
   },
 
+  /**
+   * 缺密钥时的「去设置」→ **统一应用设置中心的「通用」组**（D-210 / T-project-004）。
+   * ⚠️ **去设置不启动识别**（不申请麦克风、不弹选图）→ 只跳设置页（F-01-AC-06 / F-02-AC-21）。
+   * ⚠️ **表单内容保留**（F-02-AC-21）：设置页是 `navigateTo` → 本页实例保活 →
+   *   返回时 `onShow` **不动表单**（本会话的输入还在；**不承诺跨刷新草稿**）。
+   */
+  onGoSetting(){ wx.navigateTo({ url: "/pages/settings/index?focus=common" }); },
+
   /* ---------------- 跨页回填（采集页 → 记一页） ---------------- */
 
   /**
@@ -302,7 +335,8 @@ Page({
     // ⚠️ **来源**：接过一次识别结果 → 这条就算语音 / 识图记的。
     this.fillSource = this.pickSource(fill);
     if (!changed) return;
-    this.setData({ form: form, categories: this.buildCategories(form.type) });
+    // ⚠️ **备注行的摘要要跟着表单走**（识别回填的备注也要看得见）。
+    this.setData({ form: form, categories: this.buildCategories(form.type), noteSummary: form.note || "" });
     this.refresh();
   },
 
@@ -364,8 +398,7 @@ Page({
       minDate: "2000-01-01",
       dateOptions: dateOptions(L, today),
       categories: this.buildCategories(form.type),
-      noteOpen: editing || !!form.note,
-      noteToggleText: (editing || !!form.note) ? L.add.noteHide : L.add.noteAdd,
+      noteSummary: form.note || "",
       // ⚠️ **带占位符的文案必须先格式化再渲染**（直接渲染会显示成「备注最多 {n} 字」）。
       noteMaxText: i18n.fmt(L.add.noteMax, { n: ledger.LEDGER_NOTE_MAX })
     });
@@ -408,37 +441,52 @@ Page({
   /* ---------------- 校验 ---------------- */
 
   /**
-   * 校验整张表单 → 决定「保存按钮能不能点」+ 「错误位说什么」。
+   * 校验整张表单 → 决定「保存按钮能不能点」+「按钮旁边那句缺项原因」。
+   *
+   * ⚠️ **缺项与硬错分开**（F-02-AC-16 · D-200）：
+   *   - **缺项**（金额空 / 没选分类）→ 显示在**保存按钮旁边**（`saveReason`），
+   *     **顺序固定：先金额、再分类**；
+   *   - **硬错**（金额格式 / 日期非法 / 备注超长）→ 显示在**行内**（`inlineErr`），
+   *     因为它指的是**某一个字段**，得贴着那个字段看。
+   *
    * ⚠️ **空输入不报错**（只是不能保存）；其余一律**就地报错**（不静默过滤）。
    */
   refresh(){
     const L = i18n.ns("ledger");
     const form = this.data.form;
     const amt = String(form.amount || "");
-    let err = "";
+    /** 缺项原因（**金额 → 分类**，F-02-AC-16）。 */
+    let missing = "";
+    /** 硬错误（格式 / 日期 / 备注）。 */
+    let hard = "";
     let ok = false;
     let fen = 0;
 
-    if (amt){
+    if (!amt.trim()){
+      // ⚠️ **先金额**（F-02-AC-16：金额分类都空 → 先提示金额）。
+      missing = L.err.amount_empty;
+    }else{
       const p = ledger.parseAmount(amt);
       if (p.ok){ ok = true; fen = p.fen; }
-      else err = L.err[p.err] || L.err.amount_format;
+      else hard = L.err[p.err] || L.err.amount_format;
     }
-    if (!err){
+    // ⚠️ **再分类**（F-02-AC-16）。
+    if (!missing && !hard && !form.categoryId) missing = L.err.category_invalid;
+    if (!missing && !hard){
       const dv = ledger.validateDate(form.date, this.data.today);
-      if (!dv.ok) err = L.err[dv.err] || L.err.date_invalid;
+      if (!dv.ok) hard = L.err[dv.err] || L.err.date_invalid;
     }
-    // ⚠️ **分类必填**（F02-B5）：未选时**不自动落到「其他」** —— 手动录入时「其他」也得用户亲手选。
-    if (!err && !form.categoryId) err = L.err.category_invalid;
-    if (!err && String(form.note || "").length > ledger.LEDGER_NOTE_MAX) err = L.err.note_too_long;
+    if (!missing && !hard && String(form.note || "").length > ledger.LEDGER_NOTE_MAX) hard = L.err.note_too_long;
 
     // ⚠️ **被拒绝的输入**（第二个小数点 / 非法字符 / 备注超长）→ 当场提示（不静默丢弃）。
     const reject = String(form.reject || "");
-    const shown = reject ? (L.err[reject] || err) : err;
+    const shown = reject ? (L.err[reject] || missing || hard) : (missing || hard);
 
     this.setData({
       "form.err": shown,
-      canSave: ok && !err && !!form.categoryId,
+      inlineErr: hard,
+      saveReason: missing || hard || L.add.saveHint,
+      canSave: ok && !missing && !hard && !!form.categoryId,
       amountPreview: ok ? i18n.fmt(L.add.amountPreview, { v: L.yuan + ledger.formatFen(fen) }) : ""
     });
   },
@@ -479,23 +527,73 @@ Page({
     });
   },
 
+  /* ---------------- 备注弹窗（D-206 · `mp-ledger-note-dialog`） ---------------- */
+
   /**
-   * 备注输入（**≤ 50 字** · F-02-AC-14）：超长**截断并提示**，不静默吞掉。
+   * 打开备注弹窗（**弹窗里的值是临时值**）。
+   * ⚠️ **每次打开都从表单当前值起稿**（F-02-AC-22）：
+   *   上一次没确认就关掉的草稿**不许残留** → 重新打开读到的永远是表单里的值。
    */
-  onNoteInput(e){
+  onOpenNote(){
+    const cur = String(this.data.form.note || "");
+    this.setNoteDraft(cur);
+    this.setData({ noteDialogOpen: true });
+  },
+
+  /**
+   * 写一次临时备注（**连带刷新字数计数**）。
+   * ⚠️ **计数文案带占位符** → 必须先 `i18n.fmt` 再渲染（否则页面上会出现「{n}/{max}」）。
+   * @param {string} text 临时值
+   */
+  setNoteDraft(text){
+    const L = i18n.ns("ledger");
+    const s = String(text == null ? "" : text);
+    this.setData({
+      noteDraft: s,
+      noteCount: s.length,
+      noteCounterText: i18n.fmt(L.add.noteCounter, { n: s.length, max: ledger.LEDGER_NOTE_MAX })
+    });
+  },
+
+  /**
+   * 弹窗里的输入（**≤ `LEDGER_NOTE_MAX` 字** · F-02-AC-14）：
+   *   超长**当场截断并提示**，不静默吞掉。
+   * ⚠️ **上限取 L1 的常量**，不在页面里手抄数字。
+   */
+  onNoteDraftInput(e){
     const raw = String(e.detail.value == null ? "" : e.detail.value);
     if (raw.length > ledger.LEDGER_NOTE_MAX){
-      this.setData({ "form.note": raw.slice(0, ledger.LEDGER_NOTE_MAX), "form.reject": ledger.LEDGER_ERR.noteTooLong });
-      this.refresh();
+      this.setNoteDraft(raw.slice(0, ledger.LEDGER_NOTE_MAX));
+      wx.showToast({ title: this.data.noteMaxText, icon: "none", duration: 1500 });
       return;
     }
-    this.setData({ "form.note": raw, "form.reject": "" });
+    this.setNoteDraft(raw);
+  },
+
+  /**
+   * 「确定」→ **只更新表单**（F-02-AC-23）：
+   *   - 确定**空文本 = 清掉备注**（用户想删备注就是这么干的）；
+   *   - **保存账目才落库** —— 这里只改表单，不写盘。
+   */
+  onConfirmNote(){
+    const draft = String(this.data.noteDraft || "");
+    this.setData({
+      noteDialogOpen: false,
+      "form.note": draft,
+      "form.reject": "",
+      noteSummary: draft
+    });
+    this.setNoteDraft("");
     this.refresh();
   },
 
-  onToggleNote(){
-    const open = !this.data.noteOpen;
-    this.setData({ noteOpen: open, noteToggleText: open ? this.data.L.add.noteHide : this.data.L.add.noteAdd });
+  /**
+   * 「取消」/ 点遮罩 → **不写表单**（F-02-AC-22）：
+   *   原表单的备注（连同其它字段）**一个字都不动**，临时值直接丢掉。
+   */
+  onCancelNote(){
+    this.setData({ noteDialogOpen: false });
+    this.setNoteDraft("");
   },
 
   /* ---------------- 收支 ---------------- */

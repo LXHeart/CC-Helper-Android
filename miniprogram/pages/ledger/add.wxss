@@ -2,8 +2,8 @@
 
 /* ⚠️ **热区纪律**：所有可点元素热区 ≥ 88rpx（= 44px），声明高度时不得小于 88rpx。 */
 
-/* 吸底保存区要多留出空间（保存条是 fixed 的） */
-.add-page{ padding-bottom:260rpx; }
+/* 吸底保存区要多留出空间（保存条是 fixed 的；**上面还多一行缺项原因**） */
+.add-page{ padding-bottom:300rpx; }
 
 /* —— 通用行 —— */
 .row{ display:flex; align-items:center; justify-content:space-between; padding:12rpx 0; }
@@ -57,18 +57,39 @@
 }
 .qdate:last-child{ margin-right:0; }
 
-/* —— 备注 —— */
-.note-toggle{
-  min-height:44px; line-height:44px; padding:0 8rpx; flex:0 0 auto;
-  color:#3d2537; font-size:26rpx;
+/* —— 备注（**入口行 → 弹窗** · D-206）——
+ * ⚠️ 备注**不再内联展开**：行上只放一个入口（空 →「加备注」/ 有内容 → 摘要 +「修改备注」）。 */
+.note-row{ padding:16rpx 0; min-height:44px; }
+.label-req{ font-size:22rpx; color:#7e5e34; background:#f7ecdb; padding:2rpx 12rpx; border-radius:999rpx; margin-left:12rpx; }
+.label-opt{ font-size:22rpx; color:#6a635a; margin-left:12rpx; }
+.note-entry{ flex:1; min-width:0; display:flex; align-items:center; justify-content:flex-end; }
+.note-entry-t{
+  font-size:28rpx; color:#29251f; max-width:420rpx;
+  overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
 }
-.note-box{ margin-top:8rpx; }
-.field-input{
-  height:44px; line-height:44px; width:100%;
-  border-bottom:2rpx solid #917d6d; background:#fffdfa;
-  font-size:28rpx; color:#29251f;
+.note-entry-go{ font-size:26rpx; color:#3d2537; margin-left:16rpx; flex:0 0 auto; }
+
+/* —— 备注弹窗（D-206 · 居中纸白弹窗）——
+ * ⚠️ 尺寸基准（设计方向 §弹窗）：左右 16px、最大宽 360px、textarea 约 112px、50 字计数。
+ * ⚠️ **不是底部浮层**（不贴底、不 `bottom:0`）→ 不受「底部浮层 max-height」那套约束。 */
+.note-mask{ position:fixed; top:0; left:0; right:0; bottom:0; min-height:44px; background:rgba(41,37,31,.35); z-index:40; }
+.note-dialog{
+  position:fixed; top:0; left:0; right:0; bottom:0; z-index:41;
+  margin:auto; width:88%; max-width:360px; height:fit-content;
+  background:#fffdfa; border-radius:36rpx; padding:32rpx;
+  box-shadow:0 10px 22rpx rgba(63,48,36,.24);
 }
-.note-count{ font-size:24rpx; color:#6a635a; margin-top:10rpx; }
+.note-dlg-t{ font-size:32rpx; font-weight:700; color:#29251f; }
+.note-dlg-h{ font-size:24rpx; color:#6a635a; margin-top:8rpx; }
+.note-dlg-input{
+  width:100%; height:112px; margin-top:20rpx; padding:16rpx;
+  box-sizing:border-box; background:#faf7f2; border:2rpx solid #e8dfd1; border-radius:16rpx;
+  font-size:28rpx; color:#29251f; line-height:1.6;
+}
+.note-dlg-count{ font-size:22rpx; color:#6a635a; margin-top:10rpx; text-align:right; }
+.note-dlg-btns{ display:flex; margin-top:24rpx; }
+.note-dlg-cancel{ height:44px; line-height:44px; flex:1; min-width:0; font-size:28rpx; margin-right:16rpx; }
+.note-dlg-ok{ height:44px; line-height:44px; flex:1; min-width:0; font-size:28rpx; }
 
 /* —— 识别通道入口 —— */
 .quick{ display:flex; margin-top:8rpx; }
@@ -81,7 +102,13 @@
 .quick-item:last-child{ margin-right:0; }
 /* ⚠️ **置灰**（未配置识别密钥）：颜色淡掉，但**热区不变** */
 .quick-off{ color:#6a635b; border-color:#ded5c8; background:#faf7f2; }
-.quick-note{ font-size:24rpx; color:#6a635a; margin-top:12rpx; text-align:center; }
+/* ⚠️ **缺密钥：共享原因 + 一个可点的出口**（F-02-AC-21） */
+.quick-note{ display:flex; align-items:center; justify-content:space-between; margin-top:12rpx; }
+.quick-note-t{ font-size:24rpx; color:#6a635a; flex:1; min-width:0; }
+.quick-note-go{
+  min-height:44px; line-height:44px; padding:0 8rpx;
+  color:#3d2537; font-size:24rpx; flex:0 0 auto;
+}
 
 /* —— 错误位 —— */
 /* ⚠️ **r40**：`.form-err` 的值已提到全局 `app.wxss` → 这里不再重复定义
@@ -95,6 +122,9 @@
   padding-bottom:calc(20rpx + env(safe-area-inset-bottom));
   box-shadow:0 -4rpx 18rpx rgba(63,48,36,.06);
 }
+/* ⚠️ **缺项原因就在按钮上方**（F-02-AC-16 / D-200）：先金额、再分类；
+ *   全部有效时显示「确认金额、分类和日期后保存」。 */
+.save-reason{ font-size:24rpx; color:#6a635a; margin-bottom:12rpx; line-height:1.5; }
 .save-btn{ width:100%; }
 
 /* —— 分类选择浮层 —— */

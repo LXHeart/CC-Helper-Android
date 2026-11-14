@@ -21,9 +21,19 @@
       <view class="lg-privacy">{{L.settings.privacyNote}}</view>
     </view>
 
-    <!-- —— 清空账目（**只清账目**；保质期台账不受影响 · F-06-AC-07） —— -->
+    <!-- —— 账目数据（**只清账目**；保质期台账不受影响 · F-06-AC-07） ——
+         ⚠️ **B3 移交项**：本机账目数量行 + 备份说明行（**口径与设置中心通用数据组一致，
+         **不承诺能恢复** · D-210 / v1.0 只能导出不能导回）。 —— -->
     <view class="lg-card">
       <view class="lg-sect-t">{{L.settings.dataTitle}}</view>
+      <view class="lg-row">
+        <view class="lg-row-k">{{L.settings.entryCountLabel}}</view>
+        <view class="lg-row-v">{{entryCountText}}</view>
+      </view>
+      <view class="lg-row">
+        <view class="lg-row-k">{{L.settings.backupLabel}}</view>
+        <view class="lg-row-v lg-row-note">{{L.settings.backupNote}}</view>
+      </view>
       <button class="btn-ghost lg-clear {{entryCount === 0 ? 'lg-off' : ''}}"
               disabled="{{entryCount === 0}}" bindtap="onClearEntries">{{L.settings.clearEntry}}</button>
       <view class="lg-hint">{{L.settings.clearHint}}</view>

@@ -24,7 +24,7 @@
       </view>
     </view>
 
-    <!-- 金额区（视觉主体） -->
+    <!-- 金额区（视觉主体；**左对齐** · D-200 视觉基准） -->
     <view class="card value-card">
       <view class="value-label">{{L.add.amountLabel}}</view>
       <view class="value-row">
@@ -40,7 +40,7 @@
     <!-- 分类（**必填** · F02-B5：未选时保存按钮禁用，不自动落到「其他」） -->
     <view class="card">
       <view class="row">
-        <view class="label">{{L.add.categoryLabel}}</view>
+        <view class="label">{{L.add.categoryLabel}}<text class="label-req">{{L.add.categoryRequired}}</text></view>
         <view class="cat-pick" bindtap="onOpenCategory">
           <view class="cat-pick-t">{{form.categoryName || L.add.categoryEmpty}}</view>
           <view class="cat-arrow"></view>
@@ -62,16 +62,14 @@
       </view>
     </view>
 
-    <!-- 备注（≤ 50 字；**超长截断并提示** · F-02-AC-14） -->
+    <!-- 备注（**入口行** → 点开是**弹窗** · D-206；不再内联展开） -->
     <view class="card">
-      <view class="row">
-        <view class="label">{{L.add.noteLabel}}</view>
-        <view class="note-toggle" bindtap="onToggleNote">{{noteToggleText}}</view>
-      </view>
-      <view wx:if="{{noteOpen}}" class="note-box">
-        <input class="field-input" value="{{form.note}}" maxlength="-1"
-               placeholder="{{L.add.notePlaceholder}}" bindinput="onNoteInput" focus-class="input-focus" />
-        <view class="note-count">{{noteMaxText}}</view>
+      <view class="row note-row" bindtap="onOpenNote">
+        <view class="label">{{L.add.noteLabel}}<text class="label-opt">{{L.add.noteOptional}}</text></view>
+        <view class="note-entry">
+          <view class="note-entry-t">{{noteSummary || L.add.noteAdd}}</view>
+          <view wx:if="{{noteSummary}}" class="note-entry-go">{{L.add.noteEdit}}</view>
+        </view>
       </view>
     </view>
 
@@ -80,14 +78,20 @@
       <view class="quick-item {{voiceOff ? 'quick-off' : ''}}" bindtap="onVoice">{{L.add.voiceEntry}}</view>
       <view class="quick-item {{imageOff ? 'quick-off' : ''}}" bindtap="onImage">{{L.add.imageEntry}}</view>
     </view>
-    <view wx:if="{{voiceOff && !editing}}" class="quick-note">{{L.add.needKey}}</view>
+    <!-- ⚠️ **缺密钥：共享原因 + 一个可点的出口**（F-02-AC-21 / F-01-AC-06） -->
+    <view wx:if="{{voiceOff && !editing}}" class="quick-note">
+      <text class="quick-note-t">{{L.add.needKey}}</text>
+      <text class="quick-note-go" bindtap="onGoSetting">{{L.add.goSetting}} ›</text>
+    </view>
 
-    <!-- 错误位（**就地报错**，不静默过滤 · B1.4） -->
-    <view wx:if="{{form.err}}" class="err form-err">{{form.err}}</view>
+    <!-- 行内错误（**硬错**：格式 / 日期 / 备注超长 · 缺项走保存按钮旁那句） -->
+    <view wx:if="{{inlineErr}}" class="err form-err">{{inlineErr}}</view>
   </block>
 
-  <!-- ⚠️ **吸底保存区**：任何时候都可见可点（F-02-AC-15） -->
+  <!-- ⚠️ **吸底保存区**：任何时候都可见可点（F-02-AC-15）
+       ⚠️ **缺项原因就在按钮上方**（F-02-AC-16）：先金额、再分类。 -->
   <view wx:if="{{!notFound}}" class="save-bar">
+    <view class="save-reason">{{saveReason}}</view>
     <button class="btn-primary save-btn {{canSave ? '' : 'disabled'}}" disabled="{{!canSave}}" bindtap="onSave">{{saving ? L.add.saving : L.add.save}}</button>
   </view>
 
@@ -105,5 +109,21 @@
       </view>
     </view>
     <view class="sheet-cancel" bindtap="onCloseCategory">{{L.add.cancel}}</view>
+  </view>
+
+  <!-- ⚠️ **备注弹窗**（D-206 · `mp-ledger-note-dialog`）：
+       居中纸白弹窗；**确定才写表单**，取消 / 遮罩 / 返回都不写（F-02-AC-22/23）。 -->
+  <view wx:if="{{noteDialogOpen}}" class="note-mask" bindtap="onCancelNote"></view>
+  <view wx:if="{{noteDialogOpen}}" class="note-dialog" aria-role="dialog">
+    <view class="note-dlg-t">{{L.add.noteDialogTitle}}</view>
+    <view class="note-dlg-h">{{L.add.noteDialogHint}}</view>
+    <textarea class="note-dlg-input" value="{{noteDraft}}" maxlength="-1"
+              placeholder="{{L.add.notePlaceholder}}" bindinput="onNoteDraftInput"
+              focus-class="input-focus" aria-label="{{L.add.noteLabel}}"></textarea>
+    <view class="note-dlg-count">{{noteCounterText}}</view>
+    <view class="note-dlg-btns">
+      <button class="btn-ghost note-dlg-cancel" bindtap="onCancelNote">{{L.add.cancel}}</button>
+      <button class="btn-primary note-dlg-ok" bindtap="onConfirmNote">{{L.add.noteConfirm}}</button>
+    </view>
   </view>
 </view>

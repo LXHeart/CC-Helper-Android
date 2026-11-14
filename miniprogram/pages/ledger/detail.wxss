@@ -34,8 +34,12 @@
 .lg-missing-t{ font-size:30rpx; color:#6a635a; }
 .lg-back{ height:44px; line-height:44px; margin-top:32rpx; font-size:28rpx; }
 
-/* —— 动作 —— */
+/* —— 动作（**主编辑、次删除** · D-200）—— */
+/* ⚠️ **编辑是主动作** → 整宽主按钮；**删除是低强调次动作** → 独立一行的文字动作。 */
 .lg-actions{ display:flex; margin-top:8rpx; }
-.lg-act{ height:44px; line-height:44px; flex:1; min-width:0; font-size:28rpx; }
-/* ⚠️ **删除用中性红**：不是「危险红」也不是灰 —— 它是破坏性动作，必须比普通按钮更醒目。 */
-.lg-del{ margin-left:20rpx; color:#a5463d; border-color:#b96c5c; }
+.lg-act-primary{ width:100%; }
+.lg-actions-danger{ display:flex; justify-content:center; margin-top:8rpx; }
+.lg-act-del{
+  min-height:44px; line-height:44px; padding:0 24rpx; text-align:center;
+  font-size:26rpx; color:#a5463d; text-decoration:underline;
+}

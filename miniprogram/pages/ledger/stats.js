@@ -17,6 +17,13 @@
  *   前 5 类在**排行榜**里，合并桶在**合并说明行**里（该行**不可点**）。
  *
  * ⚠️ **中性措辞**（F-05-AC-12）：不写「超支」「花费过多」「花太多」。
+ *
+ * ⚠️ **逐月浏览 + 边界**（D-200 / D-201 · F-05-AC-07 / AC-08 / AC-13 / AC-18）：
+ *   - **正常可浏览范围 = [全库最早有账月, 当前月]**；相邻目标月**越界就真正禁用**
+ *     （不是点了才提示）→ **绝不静默跳月**；
+ *   - 最早有账月被改走后仍停在那个月 → **保留原月与类型空态**，
+ *     并给一个**显式**的「查看有账月份」出口（**收支类型不变**）；
+ *   - **趋势 = 所选月 + 向前 5 个自然月**（不是设备当前月），并写明实际范围。
  */
 const core = require("../../utils/core.js");
 const track = require("../../utils/track.js");
@@ -83,14 +90,34 @@ Page({
     monthKey: "",
     /** 月份标题（`{y} 年 {m} 月`）。 */
     monthTitle: "",
+    /** 能否翻到上一个月（**越界就真正禁用** · D-201）。 */
+    canPrev: false,
     /** 能否翻到下一个月（**不可翻到未来月** · F-05-AC-08）。 */
     canNext: false,
+    /** 下一个月不可用的原因（`latest` = 已是最新月 / `out` = 更早的月份没有账目）。 */
+    nextOff: "",
+    /** 全库最早有账的月份（**D-201 边界判据**）。 */
+    earliestKey: "",
+    /**
+     * ⚠️ **D-201 · 保留月的恢复出口**：
+     *   最早有账月被改走后仍停在那个月 → 相邻月都在范围外 → **必须给显式恢复动作**
+     *   （不许静默跳月 · C-012 修订1 R03 / F-05-AC-13 / F-05-AC-18）。
+     */
+    needsRecovery: false,
     /** 月度汇总卡。 */
     summary: null,
     /** 图表类型：expense / income。 */
     type: "expense",
     /** 类型切换项。 */
     typeOptions: [],
+    /** 当前类型在这个月**没有账目**（该月有账、但不是这一类 · F-05-AC-16）。 */
+    typeEmpty: false,
+    /** 类型空态的标题（**带占位符 → 先格式化**）。 */
+    typeEmptyTitleText: "",
+    /** 类型空态的换向出口（**带占位符 → 先格式化**）。 */
+    typeEmptyLinkText: "",
+    /** 所选月无账时的空态标题（**带占位符 → 先格式化**）。 */
+    monthEmptyTitleText: "",
     /** 环形图有没有数据。 */
     hasRing: false,
     /** 环形图扇区（**画环 + 命中判定**）。 */
@@ -98,16 +125,27 @@ Page({
     /** 环心的标签与金额。 */
     ringLabel: "",
     ringAmountText: "",
+    /**
+     * ⚠️ **VIS-WALK-⑤R**（建议级 · 「环心金额行宽紧贴环孔内缘」）：
+     *   金额太长时**降一档字号**，免得顶到环的内缘（**不截断、不省略**）。
+     */
+    ringAmountLong: false,
     /** 排行榜（**本月有数据的全部类目**，按金额降序）。 */
     shares: [],
     /** 合并桶说明（**不可点**）。 */
     merged: null,
     /** 「其他支出」中性提示行。 */
     otherHint: "",
-    /** 近 6 个月趋势。 */
+    /** 近 6 个月趋势（**所选月 + 向前 5 个自然月** · D-200）。 */
     trend: [],
-    /** 趋势合计说明。 */
+    /** 趋势区标题（**带占位符 → 先格式化**）。 */
+    trendTitleText: "",
+    /** 趋势区说明。 */
     trendTotal: "",
+    /** 趋势区实际范围（**写明 k = 千元** · F-05-AC-17）。 */
+    trendRangeText: "",
+    /** 趋势里所选月的**完整金额**（缩写之外的原文 · F-05-AC-17）。 */
+    trendSelText: "",
     /** 分类下钻明细（**在本页内展开**，不新开路由）。 */
     drill: null
   },
@@ -116,6 +154,8 @@ Page({
     this.setData({ L: i18n.ns("ledger") });
     fmt.setNavTitle("ledger.stats.title");
     this.setData({ monthKey: ledger.monthKey(ledger.todayISO()) });
+    // ⚠️ **当前下钻的分类**（返回时用来恢复分类条件 · F-01-AC-12 / F-05-AC-13）。
+    this.drillCat = "";
     const self = this;
     const app = getApp();
     if (!app.globalData.ready){ self.render(); return; }
@@ -166,24 +206,55 @@ Page({
     const type = this.data.type === ledger.LEDGER_TYPE_INCOME
       ? ledger.LEDGER_TYPE_INCOME : ledger.LEDGER_TYPE_EXPENSE;
 
-    // —— 月份切换器（**不能翻到未来月** · F-05-AC-08）——
+    // —— 月份浏览边界（D-201 · F-05-AC-08）——
+    //   **正常可浏览范围 = [全库最早有账月, 当前月]**；
+    //   相邻目标月**不在范围内 → 箭头真正禁用**（不是点了才提示）。
+    const earliest = earliestMonthKey(entries);
+    const hasAny = entries.length > 0;
+    const rangeMin = earliest || curKey;
+    const prevKey = ledger.monthKey(ledger.addMonthsISO(mKey + "-01", -1));
     const nextKey = ledger.monthKey(ledger.addMonthsISO(mKey + "-01", 1));
-    const canNext = !!nextKey && nextKey <= curKey;
+    const canPrev = hasAny && prevKey >= rangeMin;
+    const canNext = hasAny && nextKey <= curKey && nextKey >= rangeMin;
+    // ⚠️ **停住了才给恢复出口**（下一月在范围外 → 走不到有账的月份 · D-201 / R03）。
+    const needsRecovery = hasAny && nextKey < rangeMin;
     const monthTitle = i18n.fmt(L.monthLabel, { y: Number(mKey.slice(0, 4)), m: Number(mKey.slice(5, 7)) });
 
     // —— 汇总（**一律走 L1**）——
     const sum = ledger.monthSummary(entries, mKey);
     const monthEmpty = sum.count === 0;
+    const mainFen = type === ledger.LEDGER_TYPE_INCOME ? sum.incomeFen : sum.expenseFen;
+    const otherFen = type === ledger.LEDGER_TYPE_INCOME ? sum.expenseFen : sum.incomeFen;
+    const otherLabel = type === ledger.LEDGER_TYPE_INCOME ? L.type.expense : L.type.income;
+    // ⚠️ **历史月不写「本月」**（F-05-AC-12）：摘要头写明是哪个月，主值跟随当前类型。
     const summary = monthEmpty ? null : {
-      expenseText: money(sum.expenseFen, L),
-      incomeText: i18n.fmt(L.stats.monthIncome, { v: money(sum.incomeFen, L) }),
-      balanceText: i18n.fmt(L.stats.monthBalance, { v: money(sum.balanceFen, L) }),
+      mainLabel: type === ledger.LEDGER_TYPE_INCOME ? L.type.income : L.type.expense,
+      mainText: money(mainFen, L),
+      otherLabel: otherLabel,
+      otherText: money(otherFen, L),
+      balanceText: money(sum.balanceFen, L),
       countText: i18n.fmt(L.stats.monthCount, { n: sum.count })
     };
+    // ⚠️ **带占位符的文案必须先格式化再渲染**（直接渲染会显示成「{month}还没有账目」）。
+    const monthEmptyTitleText = i18n.fmt(L.stats.monthEmptyTitle, { month: monthTitle });
+    const otherType = type === ledger.LEDGER_TYPE_INCOME
+      ? ledger.LEDGER_TYPE_EXPENSE : ledger.LEDGER_TYPE_INCOME;
+    const otherTypeLabel = otherType === ledger.LEDGER_TYPE_INCOME ? L.type.income : L.type.expense;
+    const typeEmptyTitleText = i18n.fmt(L.stats.typeEmptyTitle, {
+      month: monthTitle,
+      type: type === ledger.LEDGER_TYPE_INCOME ? L.type.income : L.type.expense
+    });
+    const typeEmptyLinkText = i18n.fmt(L.stats.typeEmptyLink, { other: otherTypeLabel });
+    // ⚠️ **趋势区标题带占位符** → 必须先格式化（否则页面上会出现「近 6 个月{type}趋势」）。
+    const trendTitleText = i18n.fmt(L.stats.trendTitle, {
+      type: type === ledger.LEDGER_TYPE_INCOME ? L.type.income : L.type.expense
+    });
 
     // —— 分类占比（**默认只看支出**；切到收入才看收入占比）——
     const shares = ledger.categoryShare(entries, mKey, type);
     const split = ledger.mergeCategoryShare(shares);
+    // ⚠️ **该月有账、但当前类型没有** → 类型空态（**分段仍然可见** · F-05-AC-16）。
+    const typeEmpty = !monthEmpty && shares.length === 0;
 
     // —— 排行榜（**本月有数据的全部类目**；按金额降序 · F05-B5）——
     const rankRows = shares.map(function(r){
@@ -237,8 +308,9 @@ Page({
       }
     });
 
-    // —— 趋势（**近 6 个月**，含当月；**无数据月 = 空柱**）——
-    const trendRaw = ledger.trendMonths(entries, today);
+    // —— 趋势（**所选月 + 向前 5 个自然月** · D-200 / F-05-AC-06）——
+    //   ⚠️ **基准是所选月**（不是设备当前月）—— 看 1 月时趋势是 2025-08 ~ 2026-01。
+    const trendRaw = ledger.trendMonths(entries, mKey + "-01");
     let maxFen = 0;
     trendRaw.forEach(function(t){
       const v = type === ledger.LEDGER_TYPE_INCOME ? t.incomeFen : t.expenseFen;
@@ -252,18 +324,39 @@ Page({
         key: t.monthKey,
         label: i18n.fmt(L.stats.monthShort, { m: Number(t.monthKey.slice(5, 7)) }),
         height: maxFen > 0 ? String(Math.round(v * 100 / maxFen)) : "0",
-        on: t.monthKey === curKey,
+        on: t.monthKey === mKey,
+        valueText: trendValueText(v),
         amountText: money(v, L)
       };
+    });
+    // ⚠️ **趋势区要写明实际范围 + k = 千元**（F-05-AC-17），并给出所选月的完整金额。
+    //   ⚠️ **两个月份标签先算好再进对象**（嵌套 `i18n.fmt` 会让占位符扫描器认不到键）。
+    const trendFrom = trendRaw.length ? trendRaw[0].monthKey : mKey;
+    const trendTo = trendRaw.length ? trendRaw[trendRaw.length - 1].monthKey : mKey;
+    const trendFromLabel = i18n.fmt(L.monthLabel, { y: Number(trendFrom.slice(0, 4)), m: Number(trendFrom.slice(5, 7)) });
+    const trendToLabel = i18n.fmt(L.monthLabel, { y: Number(trendTo.slice(0, 4)), m: Number(trendTo.slice(5, 7)) });
+    const trendRangeText = i18n.fmt(L.stats.trendRange, { from: trendFromLabel, to: trendToLabel });
+    const trendSelText = i18n.fmt(L.stats.trendMonthAmount, {
+      month: monthTitle,
+      type: type === ledger.LEDGER_TYPE_INCOME ? L.type.income : L.type.expense,
+      v: money(mainFen, L)
     });
 
     this.setData({
       loading: false,
       neverUsed: entries.length === 0,
       monthEmpty: monthEmpty,
+      monthEmptyTitleText: monthEmptyTitleText,
+      typeEmpty: typeEmpty,
+      typeEmptyTitleText: typeEmptyTitleText,
+      typeEmptyLinkText: typeEmptyLinkText,
       monthKey: mKey,
       monthTitle: monthTitle,
+      canPrev: canPrev,
       canNext: canNext,
+      nextOff: canNext ? "" : (nextKey > curKey ? "latest" : "out"),
+      earliestKey: earliest,
+      needsRecovery: needsRecovery,
       summary: summary,
       type: type,
       typeOptions: [
@@ -273,14 +366,23 @@ Page({
       hasRing: sectors.length > 0,
       sectors: sectors,
       ringLabel: type === ledger.LEDGER_TYPE_INCOME ? L.type.income : L.type.expense,
-      ringAmountText: money(type === ledger.LEDGER_TYPE_INCOME ? sum.incomeFen : sum.expenseFen, L),
+      ringAmountText: money(mainFen, L),
+      // ⚠️ **金额过长 → 降一档字号**（VIS-WALK-⑤R · 环心行宽贴内缘）。
+      ringAmountLong: money(mainFen, L).length > 9,
       shares: rankRows,
       merged: merged,
       otherHint: otherHint,
       trend: trend,
+      trendTitleText: trendTitleText,
       trendTotal: i18n.fmt(L.stats.trendTotal, { n: trendRaw.length, v: money(trendSum, L) }),
-      drill: null
+      trendRangeText: trendRangeText,
+      trendSelText: trendSelText
     });
+
+    // ⚠️ **分类下钻要恢复**（F-01-AC-12 / F-05-AC-13）：
+    //   从下钻进详情 → 编辑/删除 → 返回时**月份 / 收支 / 分类三个条件都还在**，
+    //   分类里的条目**按原筛选重算**（移出筛选的不残留）。
+    if (this.drillCat) this.openDrill(this.drillCat);
 
     // ⚠️ **画布要等视图层更新完再取节点**（`wx:if` 刚翻成真时节点还没建好）→ nextTick。
     const self = this;
@@ -335,32 +437,63 @@ Page({
     const key = String(e.currentTarget.dataset.key || "");
     if (key !== ledger.LEDGER_TYPE_EXPENSE && key !== ledger.LEDGER_TYPE_INCOME) return;
     if (key === this.data.type) return;
-    this.setData({ type: key });
+    // ⚠️ **换类型 = 换条件** → 分类下钻不再成立（收起来，别留着上一类型的分类）。
+    this.drillCat = "";
+    this.setData({ type: key, drill: null });
     this.render();
   },
 
-  /** 往月（**`‹`**）。 */
+  /**
+   * 往月（**`‹`**）。
+   * ⚠️ **越界就真正禁用**（D-201 / F-05-AC-08）：不在 [最早有账月, 当前月] 范围内 →
+   *   **不跳月**，只给一句实话。
+   */
   onPrevMonth(){
+    const L = i18n.ns("ledger");
+    if (!this.data.canPrev){
+      wx.showToast({ title: L.stats.noPrevMonth, icon: "none", duration: 1500 });
+      return;
+    }
     const base = String(this.data.monthKey || "") + "-01";
     const prev = ledger.addMonthsISO(base, -1);
     const key = ledger.monthKey(prev);
     if (!key) return;
+    this.drillCat = "";
     this.setData({ monthKey: key });
     this.render();
   },
 
-  /** 往月（**`›`**；**不可翻到未来月** · F-05-AC-08）。 */
+  /**
+   * 往月（**`›`**；**不可翻到未来月** · F-05-AC-08；
+   *   **也不可翻到最早有账月之前** · D-201 —— 相邻目标月越界就真正禁用）。
+   */
   onNextMonth(){
+    const L = i18n.ns("ledger");
     if (!this.data.canNext){
-      const L = i18n.ns("ledger");
-      wx.showToast({ title: L.stats.noNextMonth, icon: "none", duration: 1500 });
+      const why = this.data.nextOff === "latest" ? L.stats.noNextMonth : L.stats.noNextOut;
+      wx.showToast({ title: why, icon: "none", duration: 1500 });
       return;
     }
     const base = String(this.data.monthKey || "") + "-01";
     const next = ledger.addMonthsISO(base, 1);
     const key = ledger.monthKey(next);
     if (!key) return;
+    this.drillCat = "";
     this.setData({ monthKey: key });
+    this.render();
+  },
+
+  /**
+   * ⚠️ **D-201 · 「查看有账月份」**（保留月的**显式**恢复出口）：
+   *   → 跳到**全库最早有账月**的统计，**收支类型保持不变**
+   *   （**不自动切到有账的类型** · F-05-AC-18：若那边只有支出，这里仍显示收入空态）。
+   *   **绝不静默跳月**（用户必须自己点这个动作）。
+   */
+  onViewHasMonth(){
+    const target = String(this.data.earliestKey || "");
+    if (!target) return;
+    this.drillCat = "";
+    this.setData({ monthKey: target });
     this.render();
   },
 
@@ -393,7 +526,11 @@ Page({
     }
   },
 
-  /** 展开某个分类本月全部账目（**在本页内**，不新开路由 · F-05-AC-04）。 */
+  /**
+   * 展开某个分类本月全部账目（**在本页内**，不新开路由 · F-05-AC-04）。
+   * ⚠️ **记住当前分类**（`this.drillCat`）→ 从详情返回时**分类条件还在**
+   *   （F-01-AC-12 / F-05-AC-13：月份 / 收支 / 分类三个条件都保留）。
+   */
   openDrill(categoryId){
     const L = i18n.ns("ledger");
     const entries = this.entries || [];
@@ -415,16 +552,27 @@ Page({
         amountText: money(e.amountFen, L)
       };
     });
+    this.drillCat = categoryId;
     this.setData({
       drill: {
         title: i18n.fmt(L.stats.drillTitle, { name: L.cat[categoryId] || categoryId, v: money(amountFen, L) }),
+        // ⚠️ **该分类在这个月没有账目**（比如刚把唯一一条改到别的月）→ **空态 + 返回统计**（F-01-AC-13）。
+        empty: rows.length === 0,
+        emptyText: i18n.fmt(L.stats.drillEmpty, { month: this.data.monthTitle }),
         items: rows
       }
     });
   },
 
-  /** 收起下钻明细。 */
-  onCloseDrill(){ this.setData({ drill: null }); },
+  /** 收起下钻明细（**分类条件也一起清掉**）。 */
+  onCloseDrill(){ this.drillCat = ""; this.setData({ drill: null }); },
+
+  /** 下钻里的某一条 → **账目详情**（**来源标记为统计** → 删除后回统计，不回首页）。 */
+  onDrillEntry(e){
+    const id = String(e.currentTarget.dataset.id || "");
+    if (!id) return;
+    wx.navigateTo({ url: "/pages/ledger/detail?id=" + id + "&from=stats" });
+  },
 
   /** 空态的「记一笔」。 */
   onAdd(){ wx.navigateTo({ url: "/pages/ledger/add" }); }
@@ -438,4 +586,36 @@ function dateText(iso, L){
   const thisYear = String(ledger.todayISO()).slice(0, 4);
   if (String(y) !== thisYear) return i18n.fmt(L.dateLabel.dateWithYear, { y: y, m: m, d: d });
   return i18n.fmt(L.dateLabel.date, { m: m, d: d });
+}
+
+/**
+ * 全库**最早有账的月份**（`YYYY-MM`；**全库空 → 空串**）。
+ * ⚠️ **判据 = 全库所有账目的业务日期**（不是当前所选月）→ D-201 的「最早月份边界」靠它。
+ * ⚠️ **日期不可解析的记录不算**（那是脏数据，不该撑起一个「最早月份」）。
+ * @param {Array} entries 全库账目
+ * @returns {string}
+ */
+function earliestMonthKey(entries){
+  let min = "";
+  (entries || []).forEach(function(e){
+    if (!e) return;
+    const d = String(e.date || "");
+    if (!ledger.isRealDate(d)) return;
+    const k = d.slice(0, 7);
+    if (!min || k < min) min = k;
+  });
+  return min;
+}
+
+/**
+ * 分 → 趋势柱上的缩写（**k = 千元** · F-05-AC-17）。
+ * ⚠️ **1 元 = 0.01 k** —— 1200 元 → `1.2k`（**不是 `12k`**）。
+ * @param {number} fen 整数分
+ * @returns {string} 空串 = 这一格没有金额（不画假柱）
+ */
+function trendValueText(fen){
+  const yuan = (Number(fen) || 0) / 100;
+  if (yuan >= 1000) return (yuan / 1000).toFixed(1) + "k";
+  if (!yuan) return "";
+  return yuan.toFixed(yuan % 1 ? 2 : 0);
 }

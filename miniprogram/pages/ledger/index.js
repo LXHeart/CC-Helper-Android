@@ -18,7 +18,15 @@
  *   - 集合非空但**当月没有记录** → **汇总卡照常显示**（¥0.00）+「这个月还没有账目」。
  *   → 判据是**集合**（不是当月）→ 两条验收标准同时成立。
  *
- * ⚠️ **只显示当月**（F01-B1）：跨月浏览属统计页职责 → 列表下方给「往月账目在统计里看」。
+ * ⚠️ **只显示当月**（F01-B1）：跨月浏览属统计页职责 → 往月入口**前置**到列表标题行
+ *   （D-200：「本月明细 · N 笔」+「查看往月」在**列表之前** → 不必滚到尾部 · F-01-AC-11）。
+ *
+ * ⚠️ **摘要卡不绑跳转**（F01-B8 / F-01-AC-07 · D-200）：
+ *   卡背景与卡里的金额**都不可点**；只有卡内那个明确的「查看统计」按钮能跳统计页
+ *   （整卡隐式跳转 = 用户不知道自己跳到了哪）。
+ *
+ * ⚠️ **主次分明**（D-200）：「记一笔」是**整宽唯一主按钮**；
+ *   「说一句」「拍一张」是**两个等宽次级按钮**（未配密钥 → 禁用 + 共享原因 + 去设置）。
  *
  * ⚠️ **来源标记**（B5.3 / F-01-AC-05）：**编辑过**的条目显示「已修改」，
  *   **不再显示**「来自语音 / 来自图片」（那会误导：这条已被改过）。
@@ -120,12 +128,12 @@ Page({
     monthEmpty: false,
     /** 汇总卡（**为 null → 整块不显示**）。 */
     summary: null,
+    /** 摘要头显示的年月（**摘要要写明是哪个月** · D-200）。 */
+    monthText: "",
     /** 按日期分组的账目（**只含当月**）。 */
     groups: [],
-    /** 往月笔数（> 0 才给「往月账目在统计里看」入口 · F-01-AC-03）。 */
-    pastCount: 0,
-    /** 往月入口那一行（**含占位符 → 先格式化再渲染**）。 */
-    pastText: "",
+    /** 本月笔数（**列表标题行用** · D-200「本月明细 · N 笔」）。 */
+    monthCountText: "",
     /** 语音 / 识图入口是否置灰（**唯一判据 = 有没有识别密钥**）。 */
     voiceOff: true,
     imageOff: true
@@ -180,7 +188,7 @@ Page({
     //     （用户以为账没了，实际上是「读坏了」）→ 必须**看 `dbBroken()` 这条真判据**。
     const broken = dbBroken();
     if (broken || !db || (db.ledgerEntries !== undefined && db.ledgerEntries !== null && !Array.isArray(db.ledgerEntries))){
-      this.setData({ loading: false, loadError: true, empty: false, monthEmpty: false, summary: null, groups: [], pastCount: 0, pastText: "" });
+      this.setData({ loading: false, loadError: true, empty: false, monthEmpty: false, summary: null, groups: [], monthCountText: "", monthText: "" });
       return;
     }
     const entries = Array.isArray(db.ledgerEntries) ? db.ledgerEntries : [];
@@ -189,6 +197,9 @@ Page({
     const monthList = ledger.monthEntries(entries, mKey);
     const hasAny = entries.length > 0;
 
+    // —— 摘要头：**写明是哪个月**（D-200「浅纸摘要：明确当前年月」）——
+    const monthText = i18n.fmt(L.monthLabel, { y: Number(mKey.slice(0, 4)), m: Number(mKey.slice(5, 7)) });
+
     // —— 汇总卡（**四者与逐条相加一致** → 一律走 `monthSummary` · F-01-AC-01）——
     let summary = null;
     if (hasAny){
@@ -196,7 +207,9 @@ Page({
       const exp = moneyParts(s.expenseFen, false);
       const inc = moneyParts(s.incomeFen, false);
       const bal = moneyParts(s.balanceFen, false);
-      // ⚠️ **上月对比是中性表述**（F01-B1 / R-06）：上月没数据 → 整行不显示。
+      // ⚠️ **上月对比是中性表述**（F01-B1 / R-06）：**上月没支出** → 整行不显示
+      //   （F-01-AC-16：判据是「上月支出 > 0」，不是「上月有笔数」——
+      //   上月只有一笔收入时，写「上月支出 ¥0.00」既没用又占地方）。
       const prevKey = ledger.monthKey(ledger.addMonthsISO(today, -1));
       const prev = ledger.monthSummary(entries, prevKey);
       summary = {
@@ -205,7 +218,7 @@ Page({
         balanceSign: bal.sign,
         balanceText: bal.text,
         countText: i18n.fmt(L.home.countLabel, { n: s.count }),
-        prevText: prev.count > 0
+        prevText: prev.expenseFen > 0
           ? i18n.fmt(L.home.prevMonth, { v: L.yuan + ledger.formatFen(prev.expenseFen) })
           : ""
       };
@@ -223,8 +236,9 @@ Page({
       };
     });
 
-    // —— 往月入口（**当月之外还有账目**时才给 · F-01-AC-03）——
-    const pastCount = entries.length - monthList.length;
+    // —— 往月入口（**前置到列表标题行** · D-200 / F-01-AC-11）——
+    //   标题行「本月明细 · N 笔」+「查看往月」在**列表之前** →
+    //   当月没账也能找历史（**不伪造历史月份**）。
 
     this.setData({
       loading: false,
@@ -232,9 +246,9 @@ Page({
       empty: !hasAny,
       monthEmpty: hasAny && monthList.length === 0,
       summary: summary,
+      monthText: monthText,
       groups: groups,
-      pastCount: pastCount,
-      pastText: i18n.fmt(L.home.pastEntry, { n: monthList.length })
+      monthCountText: i18n.fmt(L.home.countLabel, { n: monthList.length })
     });
     this.monthCount = monthList.length;
   },
@@ -268,7 +282,16 @@ Page({
     wx.navigateTo({ url: "/pages/ledger/capture?mode=image" });
   },
 
-  /** 汇总卡 / 统计入口（**点汇总卡 → 统计页** · F-01-AC-07）。 */
+  /**
+   * 缺密钥时的「去设置」→ **统一应用设置中心的「通用」组**（D-210 / T-project-004）。
+   * ⚠️ **去设置不启动识别**（不申请麦克风、不弹选图）—— 只跳设置页（F-01-AC-06）。
+   */
+  onGoKeySetting(){ wx.navigateTo({ url: "/pages/settings/index?focus=common" }); },
+
+  /**
+   * 统计入口（**只由摘要卡里那个明确的按钮触发** · F-01-AC-07 / F01-B8）。
+   * ⚠️ **摘要卡本身与卡里的金额都不可点** → 整卡不绑跳转（隐式跳转 = 用户不知道自己跳了）。
+   */
   onSummary(){ wx.navigateTo({ url: "/pages/ledger/stats" }); },
 
   /** 往月入口 → 统计页（**跨月浏览属统计页职责** · F01-B1）。 */

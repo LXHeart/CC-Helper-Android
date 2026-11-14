@@ -80,6 +80,9 @@ Page({
     this.setData({ L: i18n.ns("ledger") });
     fmt.setNavTitle("ledger.detail.title");
     this.entryId = (query && query.id) ? String(query.id) : "";
+    // ⚠️ **来源**（`from=stats` = 从统计的分类明细进来的 · F-01-AC-13 / F-05-AC-13）：
+    //   删除成功后**回来源页**（分类明细 → 回该月/类型/分类空态），**不回首页**。
+    this.source = (query && query.from) ? String(query.from) : "";
     const self = this;
     const app = getApp();
     if (!app.globalData.ready){ this.setData({ loading: false, notFound: true }); return; }
@@ -143,7 +146,12 @@ Page({
     wx.navigateTo({ url: "/pages/ledger/add?id=" + this.entryId });
   },
 
-  /** 删除 → **二次确认**（文案写明不可恢复 · B5.4）→ 落盘 → 回首页。 */
+  /**
+   * 删除 → **二次确认**（文案写明不可恢复 · B5.4）→ 落盘 → **回来源页**。
+   * ⚠️ **回来源，不回首页**（F-01-AC-13 / F-05-AC-13）：
+   *   从统计的分类明细进来的 → 回**统计页**（该分类空态 + 可返回原统计）；
+   *   从记账首页进来的 → 回**首页**（全空态 / 月空态）。
+   */
   onDelete(){
     const self = this;
     const L = i18n.ns("ledger");
@@ -169,13 +177,22 @@ Page({
             if (!ok) return;                       // ⚠️ 失败：commit 内部已弹失败提示，这条账目还在
             track.track("ledger_entry_delete", { source: String(target.source || ledger.LEDGER_SOURCE_MANUAL) });
             wx.showToast({ title: L.detail.deleted, icon: "none", duration: 1200 });
-            setTimeout(function(){
-              // ⚠️ **回首页**（不是回详情页）→ 首页读盘发现集合为空 → 走空态，**不白屏**（F-01-AC-10）。
-              wx.reLaunch({ url: "/pages/ledger/index" });
-            }, 600);
+            setTimeout(function(){ self.backToSource(); }, 600);
           });
       }
     });
+  },
+
+  /**
+   * 回来源页（**删完账目后**）。
+   * ⚠️ **栈里有上一页 → `navigateBack`**（来源页自己重算：首页回空态 / 统计回分类空态）；
+   *   没有上一页（详情页被直接打开）→ 兜底回记账首页，**不许白屏**（F-01-AC-10）。
+   */
+  backToSource(){
+    const pages = getCurrentPages();
+    if (pages && pages.length > 1){ wx.navigateBack(); return; }
+    if (this.source === "stats"){ wx.redirectTo({ url: "/pages/ledger/stats" }); return; }
+    wx.reLaunch({ url: "/pages/ledger/index" });
   },
 
   /** 返回（**详情页可能被直接打开** → 没有上一页时回工具箱页）。 */

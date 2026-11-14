@@ -23,6 +23,8 @@
 .lg-row{ display:flex; align-items:flex-start; padding:12rpx 0; }
 .lg-row-k{ width:200rpx; flex:0 0 auto; font-size:26rpx; color:#6a635b; }
 .lg-row-v{ flex:1; min-width:0; font-size:28rpx; color:#29251f; line-height:1.5; word-break:break-all; }
+/* ⚠️ **B3 · 备份说明行**：说明性文字（小一号、弱化）；**口径与中心通用数据组一致** */
+.lg-row-note{ font-size:24rpx; color:#6a635b; line-height:1.6; }
 .lg-hint{ font-size:22rpx; color:#6a635b; margin-top:12rpx; line-height:1.5; }
 
 /* —— 隐私说明（**必须写清识别请求的去向** · F-06-AC-08 / R-04） —— */

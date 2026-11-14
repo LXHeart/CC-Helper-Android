@@ -35,7 +35,9 @@ Page({
     /** 密钥状态文案（**掩码**；**只读** —— 配置与清除在中心通用组）。 */
     aiKeyText: "",
     /** 账目条数（**>0 才允许清空**）。 */
-    entryCount: 0
+    entryCount: 0,
+    /** 账目条数的展示文案（**B3 · 读真实条数**）。 */
+    entryCountText: ""
   },
 
   onLoad(){
@@ -68,7 +70,9 @@ Page({
       loading: false,
       // ⚠️ **密钥只显示掩码**（绝不显示明文）；**只读** —— 配置与清除在中心通用组（D-210）。
       aiKeyText: hasKey ? i18n.fmt(L.settings.aiKeyConfigured, { mask: ai.maskKey() }) : L.settings.aiKeyNotConfigured,
-      entryCount: entries.length
+      entryCount: entries.length,
+      // ⚠️ **B3 · 本机账目数量行**：读**真实条数**（不写死、不估）。
+      entryCountText: i18n.fmt(L.settings.entryCountValue, { n: entries.length })
     });
   },
 

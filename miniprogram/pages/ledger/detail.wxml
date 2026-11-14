@@ -51,10 +51,14 @@
       <view class="lg-raw-hint">{{L.detail.rawHint}}</view>
     </view>
 
-    <!-- —— 动作 —— -->
+    <!-- —— 动作（**主编辑、次删除** · D-200）—— -->
     <view class="lg-actions">
-      <button class="btn-ghost lg-act" bindtap="onEdit">{{L.detail.edit}}</button>
-      <button class="btn-ghost lg-act lg-del" bindtap="onDelete">{{L.detail.delete}}</button>
+      <button class="btn-primary lg-act-primary" bindtap="onEdit">{{L.detail.edit}}</button>
+    </view>
+    <!-- ⚠️ **删除是低强调次动作**（独立一行 · D-200）：与主按钮**不并排**，
+         避免误触；点它还有**二次确认**（写明不可恢复 · B5.4）。 -->
+    <view class="lg-actions-danger">
+      <view class="lg-act-del" bindtap="onDelete">{{L.detail.delete}}</view>
     </view>
   </block>
 </view>
