@@ -170,10 +170,10 @@ test("findTool：找不到返回 null；工具注册表是**代码内置常量**
 });
 
 test("注册表：**多页工具**（记账 / 待办）必须声明落点路由并标 `multi`", () => {
-  // ⚠️ **落点路由必须声明**（工具箱页进入它时用它导航）
+  // ⚠️ **落点路由必须声明**（今日总览「模块」抽屉进入它时用它导航）
   assert.equal(core.findTool("ledger").page, "/pages/ledger/index");
   assert.equal(core.findTool("todo").page, "/pages/todo/index");
-  // ⚠️ **多页工具必须标 `multi`** → 工具箱进入它走 `navigateTo`（否则从子页返回时回不到工具箱页）
+  // ⚠️ **多页工具必须标 `multi`** → 今日总览「模块」抽屉进入它走 `navigateTo`（否则从子页返回时回不到今日总览）
   assert.equal(core.findTool("ledger").multi, true);
   assert.equal(core.findTool("todo").multi, true);
 });

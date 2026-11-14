@@ -521,7 +521,7 @@ function groupTasks(tasks, todayISO){
 }
 
 /**
- * 未完成条数（工具箱角标用 · PRD §5.2）。
+ * 未完成条数（今日总览「待办」概览卡角标用 · PRD §5.2）。
  * @param {Array} tasks
  * @returns {number}
  */

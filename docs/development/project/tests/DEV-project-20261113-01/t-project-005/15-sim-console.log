@@ -1,0 +1,15 @@
+=== grep -i error ===
+{
+  "ok": true,
+  "tool": "get_simulator_console",
+  "clientName": "ZCode",
+  "result": ""
+}
+
+=== grep -n . (all) ===
+{
+  "ok": true,
+  "tool": "get_simulator_console",
+  "clientName": "ZCode",
+  "result": "1:[\"[info]\",\"[system]\",\"WeChatLib: 3.18.0 (2026.11.12 21:14:23)\"]\n--\n4:[\"[info]\",\"Lazy code loading is enabled. Only injecting required components.\"]"
+}

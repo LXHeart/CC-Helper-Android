@@ -200,7 +200,7 @@ test("清空：**只删待办那一个 key**（其他工具的数据与识别密
   });
 });
 
-test("角标计数：`countPending()` 只数**未完成**（工具箱卡片用）", async () => {
+test("角标计数：`countPending()` 只数**未完成**（今日总览概览卡用）", async () => {
   const wx = makeWx();
   wx.store[todoStore.TODO_KEY] = {
     version: todoStore.TODO_VERSION,

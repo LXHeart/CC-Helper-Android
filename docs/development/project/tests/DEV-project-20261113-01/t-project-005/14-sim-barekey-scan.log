@@ -1,0 +1,12 @@
+--- /pages/home/index
+      "result": "{\"route\":\"pages/home/index\",\"len\":3213,\"rawKeys\":[],\"undefinedOrNull\":false}"
+--- /pages/ledger/index
+      "result": "{\"route\":\"pages/ledger/index\",\"len\":9450,\"rawKeys\":[],\"undefinedOrNull\":false}"
+--- /pages/todo/index
+      "result": "{\"route\":\"pages/todo/index\",\"len\":4854,\"rawKeys\":[],\"undefinedOrNull\":true}"
+--- /pages/weight/index
+      "result": "{\"route\":\"pages/weight/index\",\"len\":6667,\"rawKeys\":[],\"undefinedOrNull\":true}"
+--- /pages/kit/index
+      "result": "{\"route\":\"pages/kit/index\",\"len\":18847,\"rawKeys\":[\"\\\"K.SELF\\\"\",\"\\\"K.FATHER\\\"\",\"\\\"K.MOTHER\\\"\",\"\\\"K.SON\\\"\",\"\\\"K.DAUGHTER\\\"\",\"\\\"K.NEPHEW\\\"\",\"\\\"K.NIECE\\\"\",\"\\\"K.GRANDSON\\\"\",\"\\\"K.GRANDDAUGHTER\\\"\",\"\\\"K.HUSBAND\\\"\",\"\\\"K.WIFE\\\"\",\"\\\"K.FATHER\\\"\",\"\\\"K.MOTHER\\\"\",\"\\\"K.HUSBAND\\\"\",\"\\\"K.WIFE\\\"\"],\"undefinedOrNull\":false}"
+--- /pages/settings/index
+      "result": "{\"route\":\"pages/settings/index\",\"len\":4501,\"rawKeys\":[],\"undefinedOrNull\":false}"

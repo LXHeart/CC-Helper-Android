@@ -97,10 +97,9 @@ function toolText(tool){
   if (!tool) return { name: "", desc: "" };
   if (tool.id === "expiry") return { name: B.toolExpiry.name, desc: B.toolExpiry.desc };
   if (tool.id === "ledger") return { name: B.toolLedger.name, desc: B.toolLedger.desc };
-  // ⚠️ **r62 · 待办**（待办模块 PRD F-08）：工具箱卡片要用 i18n 里的展示名，
+  // ⚠️ **r62 · 待办**（待办模块 PRD F-08）：今日总览概览卡要用 i18n 里的展示名，
   //   **不得**直接用注册表里的中文（L1 层的展示名只作兜底）。
   if (tool.id === "todo") return { name: B.toolTodo.name, desc: B.toolTodo.desc };
-  if (tool.id === "countdown") return { name: B.toolCountdown.name, desc: B.toolCountdown.desc };
   return { name: tool.name || "", desc: tool.desc || "" };
 }
 

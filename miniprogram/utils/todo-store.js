@@ -176,7 +176,7 @@ function load(){
 }
 
 /**
- * 未完成条数（工具箱卡片角标用 · F-04-AC-06）。
+ * 未完成条数（今日总览「待办」概览卡角标用 · F-04-AC-06）。
  * @returns {Promise<number>}
  */
 function countPending(){

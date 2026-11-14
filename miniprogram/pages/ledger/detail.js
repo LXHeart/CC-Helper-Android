@@ -195,7 +195,7 @@ Page({
     wx.reLaunch({ url: "/pages/ledger/index" });
   },
 
-  /** 返回（**详情页可能被直接打开** → 没有上一页时回工具箱页）。 */
+  /** 返回（**详情页可能被直接打开** → 没有上一页时回记账模块首页）。 */
   onBack(){
     const pages = getCurrentPages();
     if (pages && pages.length > 1){ wx.navigateBack(); return; }

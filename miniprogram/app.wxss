@@ -96,7 +96,7 @@ page{
  *   ⚠️ `"Songti SC"` **只在 iOS 存在** → 必须写全回退（STSong / Noto Serif SC / Georgia / serif），
  *     最坏情况落到 `serif` → 仍然是有衬线的，**不会退化成黑体**。
  *   ⚠️ **数字不用衬线**（V2：衬线数字宽度不齐 → 跳动会左右抖）→ `.num` 走无衬线 + tabular-nums。 */
-.h1, .h2, .h3, .brand-mark, .tool-name, .hero-score{
+.h1, .h2, .h3{
   font-family: "Songti SC", "STSong", "Noto Serif SC", Georgia, "Times New Roman", serif;
   font-weight: 700;
 }
