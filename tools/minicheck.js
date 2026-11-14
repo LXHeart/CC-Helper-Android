@@ -8065,11 +8065,19 @@ check("r62 · 待办读盘必须区分「空 / 损坏 / 版本不认识」（F-0
   //   = **把用户其余的待办整份覆盖掉**（用户只是删了**一条** → 结果全没了）。
   assert(/function\s+mutate\s*\(/.test(store),
     "utils/todo-store.js 必须提供 mutate()（读不出来时**一律不写**）");
-  for (const p of ["miniprogram/pages/todo/add.js", "miniprogram/pages/todo/detail.js", "miniprogram/pages/todo/export.js"]){
+  for (const p of ["miniprogram/pages/todo/add.js", "miniprogram/pages/todo/detail.js"]){
     const c = read(p);
     assert(/todoStore\.mutate\s*\(/.test(c),
       p + " 的写路径必须走 todoStore.mutate()（宽容版 load() + save() 会覆盖掉用户其余待办）");
   }
+  // ⚠️ **T-todo-001 · 导出执行页改成「只读」**（F-07 两动作口径 · D-167）：
+  //   「清除已完成」的入口在**列表页已完成段底部**（F-02-AC-07），
+  //   「清空待办」的入口在**应用设置中心待办分组**（F-07-AC-01 / AC-04）
+  //   → 导出页**不再有写路径** → 断言方向**反过来**（比原来更强：原来只要求「走 mutate」，
+  //     现在要求**一页都不许写** —— 导出页连「清一条」都不该有能力）。
+  const exp = read("miniprogram/pages/todo/export.js");
+  assert(!/todoStore\.(mutate|save|clear)\s*\(/.test(exp) && !/wx\.setStorage/.test(exp),
+    "pages/todo/export.js 不许有写路径（导出执行页只读：清理类动作在设置中心 / 列表页）");
 });
 
 /**

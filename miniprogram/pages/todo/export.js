@@ -1,26 +1,38 @@
 /**
- * P35 待办 · 导出与清理（F-07）
+ * P35 待办 · 导出执行页（F-07）
  * ============================================================================
- * **三件事**：导出 JSON（复制到剪贴板）/ 清除已完成 / 清空待办。
+ * **本页只做一件事：把本机待办导出出去**（两种落地方式）。
  *
- * ⚠️ **导出内容与本地存储同构**（F-07-AC-05）：**用 L1 的 `exportTasksJSON` 生成**，
- *   **不自己拼 JSON** → 不存在「导出格式」与「存储格式」两套字段名。
+ * ⚠️ **页内只剩「导出执行」**（D-167 两动作口径 · T-todo-001）：
+ *   ① 「复制到剪贴板」；② 「分享文件」。
+ *   ⚠️ **「清除已完成 / 清空待办」已移出本页**：
+ *     - 「清除已完成」→ 列表页已完成段底部（F-02-AC-07）；
+ *     - 「清空待办」→ 应用设置中心待办分组（F-07-AC-01 / AC-04）。
+ *   → **清理类操作不进导出页**（导出页是「把数据带走」，不是「删数据」）。
+ * ⚠️ **入口唯一**：设置中心待办分组（`?focus=todo`）→ 待办工具内部不再有第二个入口（D-210）。
+ *
+ * ⚠️ **导出内容与本地存储同构**（F-07-AC-05）：**信封只由 T-002 的统一构造器产出**
+ *   （`todo.exportTasksPayload`）→ **不自己拼 JSON**（否则导出格式与存储格式会漂）。
+ *   - `updatedAt` = **存储信封原值**（数据最后更新时间）；
+ *   - `exportedAt` = **导出时刻**（ARCH-02 方案 a · D-214）。
+ *   ⚠️ **不许再按旧形状调用**（`exportTasksJSON(tasks, Date.now())` 那种「传数字」的过渡形状）
+ *     → 那会让 `updatedAt` 变成 null（数据更新时间**未知**）。
+ *
  * ⚠️ **导出内容不含**识别密钥、默认工具、其他工具的数据、设备标识（F-07-AC-08）：
  *   本页只读**待办那一个 storage key** → 结构上就进不了别的东西。
  *
- * ⚠️ **待办的存储键是独立的**（`utils/todo-store.js` 的独立 key）→
- *   「清空待办」**不动**其他工具的数据，**也不清除识别密钥**（F-07-AC-04）。
- *
- * ⚠️ **失败必须提示且不假装成功**（F-07-AC-07）：`todoStore.save` 返回 false →
- *   提示「保存失败，请重试」→ **界面不显示已清空 / 已清除**。
- *
- * ⚠️ **清理类操作都走二次确认**（F-07）：清空提示必须写明「无法恢复」。
+ * ⚠️ **失败必须提示且不假装成功**（F-07-AC-07 / D-207）：
+ *   复制失败 → 提示失败并给「分享文件」这个可行替代出口；
+ *   分享失败 → 提示失败，**绝不提示「已分享」**；用户取消 → **什么都不提示**。
  */
 const track = require("../../utils/track.js");
 const fmt = require("../../utils/format.js");
 const i18n = require("../../i18n/index.js");
 const todo = require("../../utils/todo.js");
 const todoStore = require("../../utils/todo-store.js");
+
+/** 分享出去的**文件名**（不含路径）。 */
+const SHARE_NAME = "todo.json";
 
 Page({
   data: {
@@ -33,14 +45,8 @@ Page({
     loadError: false,
     /** 本机条数（**已 fmt**，WXML 只做取值）。 */
     countText: "",
-    /** 有没有待办（**没有 → 不给导出出口**）。 */
-    hasTasks: false,
-    /** 已完成条数（**清除已完成的确认框要用**）。 */
-    doneCount: 0,
-    /** 总条数（**清空的确认框要用**）。 */
-    totalCount: 0,
-    /** 写盘中（防重复点击）。 */
-    saving: false
+    /** 有没有待办（**没有 → 不给导出出口**，并如实说「还没有待办可以导出」）。 */
+    hasTasks: false
   },
 
   onLoad(){
@@ -71,9 +77,7 @@ Page({
           loading: false,
           loadError: true,
           countText: "",
-          hasTasks: false,
-          doneCount: 0,
-          totalCount: 0
+          hasTasks: false
         });
         return;
       }
@@ -89,12 +93,10 @@ Page({
         loading: false,
         loadError: false,
         countText: countText,
-        hasTasks: tasks.length > 0,
-        doneCount: done,
-        totalCount: tasks.length
+        hasTasks: tasks.length > 0
       });
     }).catch(function(){
-      self.setData({ loading: false, loadError: true, countText: "", hasTasks: false, doneCount: 0, totalCount: 0 });
+      self.setData({ loading: false, loadError: true, countText: "", hasTasks: false });
     });
   },
 
@@ -107,34 +109,47 @@ Page({
   /* ---------------- 导出 ---------------- */
 
   /**
-   * 点「导出待办 JSON」→ **弹出操作选择**（F-07：点导出 → 选怎么带走）。
-   * ⚠️ **没有待办 → 不给出口**（直接提示「还没有待办可以导出」）。
+   * **构造导出信封**（**唯一构造器** · T-002 / IF-project-01 / IF-project-04）。
+   * ⚠️ **读不出来 → 不导出**（导出空 JSON + 弹「已复制」= 骗用户「导出了 0 条」）。
+   * ⚠️ **`READ_EMPTY`（本机没有待办）不是读不出来** → 允许导出 0 条（导出空数组是**如实**的）。
+   * @returns {Promise<{ok:boolean, json?:string, count?:number, msg?:string}>}
    */
-  onExport(){
+  buildExport(){
     const L = i18n.ns("todo");
-    if (!this.data.hasTasks){
-      wx.showToast({ title: L.export.empty, icon: "none", duration: 2000 });
-      return;
-    }
-    wx.showActionSheet({
-      itemList: [L.export.copy],
-      success: function(res){ if (res.tapIndex === 0) this.onCopy(); }.bind(this),
-      fail: function(){ /* 用户取消 → 什么都不做 */ }
+    return todoStore.loadState().then(function(res){
+      if (todoStore.isReadError(res.state)){
+        return { ok: false, msg: L.toast.loadFailed };
+      }
+      const tasks = res.tasks || [];
+      const env = res.envelope || null;
+      // ⚠️ **信封只由 L1 的 `exportTasksPayload` 产出**（不自己拼 JSON · F-07-AC-05）。
+      //   `updatedAt` = **存储信封原值**（数据更新时间）；`exportedAt` = **导出时刻**。
+      const payload = todo.exportTasksPayload(tasks, {
+        updatedAt: env ? env.updatedAt : null,
+        exportedAt: Date.now()
+      });
+      return { ok: true, json: JSON.stringify(payload, null, 2), count: tasks.length };
+    }).catch(function(){
+      return { ok: false, msg: L.export.exportFailed };
     });
   },
 
   /**
-   * 复制到剪贴板（**剪贴板是隐私接口** → 必须先过隐私授权）。
-   * ⚠️ 隐私授权拿不到 → **如实提示失败**，不给「分享文件」这种不存在的出口。
+   * 「复制到剪贴板」（**剪贴板是隐私接口** → 必须先过隐私授权）。
+   * ⚠️ 隐私授权拿不到 → **如实提示失败**，并给「分享文件」这个可行替代出口。
    */
   onCopy(){
     const L = i18n.ns("todo");
     const self = this;
+    if (!this.data.hasTasks){
+      wx.showToast({ title: L.export.empty, icon: "none", duration: 2000 });
+      return;
+    }
     try{
       wx.requirePrivacyAuthorize({
         success: function(){ self.copyExport(); },
         fail: function(){
-          wx.showToast({ title: L.export.copyFailedRetry, icon: "none", duration: 2000 });
+          wx.showToast({ title: L.export.privacyDenied, icon: "none", duration: 2000 });
         }
       });
     }catch(e){
@@ -143,117 +158,99 @@ Page({
     }
   },
 
-  /** 真正写剪贴板（**内容由 L1 的 `exportTasksJSON` 生成** · 不自己拼 JSON）。 */
+  /** 真正写剪贴板（**内容由 L1 的统一构造器产出** · 不自己拼 JSON）。 */
   copyExport(){
     const L = i18n.ns("todo");
-    // ⚠️ **用四态那一版**：读不出来时**不导出**（导出空 JSON + 弹「已复制」= 骗用户「导出了 0 条」）。
-    // ⚠️ **r63 更正**：`READ_EMPTY`（本机没有待办）**不是**读不出来 → **允许导出 0 条**
-    //   （导出空数组是**如实**的；旧写法会让新设备上导出永远失败）。
-    todoStore.loadState().then(function(res){
-      if (todoStore.isReadError(res.state)){
-        wx.showToast({ title: L.toast.loadFailed, icon: "none", duration: 2000 });
+    this.buildExport().then(function(out){
+      if (!out.ok){
+        wx.showToast({ title: out.msg, icon: "none", duration: 2000 });
         return;
       }
-      const tasks = res.tasks || [];
-      const json = todo.exportTasksJSON(tasks, Date.now());
       wx.setClipboardData({
-        data: json,
+        data: out.json,
         success: function(){
           // ⚠️ 埋点只报「导出了几条」——**不报标题 / 备注 / 到期日**。
-          track.track("todo_export", { count: tasks.length });
+          track.track("todo_export", { count: out.count });
           wx.showToast({ title: L.export.copied, icon: "none", duration: 2000 });
         },
         fail: function(){
-          wx.showToast({ title: L.export.copyFailedRetry, icon: "none", duration: 2000 });
+          // ⚠️ **失败：留原态 + 给可行替代出口**（页面上「分享文件」仍在，可直接改用它）。
+          wx.showToast({ title: L.export.copyFailed, icon: "none", duration: 2000 });
         }
       });
-    }).catch(function(){
-      wx.showToast({ title: L.export.copyFailedRetry, icon: "none", duration: 2000 });
-    });
-  },
-
-  /* ---------------- 清理 ---------------- */
-
-  /**
-   * 清除已完成（**二次确认** · F-07-AC-03）。
-   * ⚠️ **只删 `done = true` 的条目**（走 L1 的 `clearDone`）→ 未完成条目不受影响。
-   */
-  onClearDone(){
-    const L = i18n.ns("todo");
-    const self = this;
-    const n = this.data.doneCount;
-    if (!n){
-      wx.showToast({ title: L.export.empty, icon: "none", duration: 2000 });
-      return;
-    }
-    wx.showModal({
-      title: L.export.clearDone,
-      content: i18n.fmt(L.export.clearDoneConfirm, { n: n }),
-      confirmText: L.export.clearDone,
-      cancelText: L.add.cancel,
-      success: function(res){
-        if (!res.confirm) return;                 // ⚠️ 取消 → 什么都不动
-        if (self.data.saving) return;
-        self.setData({ saving: true });
-        // ⚠️ **写路径必须走 `todoStore.mutate()`**（读不出来时**不写** → 不覆盖其余待办）。
-        todoStore.mutate(function(tasks){
-          // ⚠️ **只删已完成的**（L1 判定，页面层不自己 filter）。
-          return todo.clearDone(tasks);
-        }).then(function(out){
-          if (out.ok){
-            wx.showToast({ title: L.export.doneCleared, icon: "none", duration: 2000 });
-            self.load();
-            return;
-          }
-          // ⚠️ **失败：提示 + 不假装成功**（`todoStore` 不弹 toast → 页面弹**唯一**那一条）。
-          self.setData({ saving: false });
-          const msg = (out.reason === "readFailed") ? L.toast.loadFailed : L.toast.saveFailed;
-          wx.showToast({ title: msg, icon: "none", duration: 2000 });
-        }).catch(function(){
-          self.setData({ saving: false });
-          wx.showToast({ title: L.toast.saveFailed, icon: "none", duration: 2000 });
-        });
-      }
     });
   },
 
   /**
-   * 清空待办（**二次确认** · F-07-AC-04）。
-   * ⚠️ **只清待办那一个 key** → 其他工具的数据不受影响、**识别密钥不会被清除**。
+   * 「分享文件」（**JSON 落盘 → 走 `wx.shareFileMessage`** · F-07 §导出）。
+   * ⚠️ **失败绝不提示「已分享」**（D-207）：分享面板本身就是反馈，成功时**不额外报成功**。
    */
-  onClearAll(){
+  onShare(){
     const L = i18n.ns("todo");
-    const self = this;
-    const n = this.data.totalCount;
-    if (!n){
+    if (!this.data.hasTasks){
       wx.showToast({ title: L.export.empty, icon: "none", duration: 2000 });
       return;
     }
-    wx.showModal({
-      title: L.export.clearAll,
-      content: i18n.fmt(L.export.clearAllConfirm, { n: n }),
-      confirmText: L.export.clearAll,
-      cancelText: L.add.cancel,
-      confirmColor: "#a5463d",
-      success: function(res){
-        if (!res.confirm) return;                 // ⚠️ 取消 → 什么都不动
-        if (self.data.saving) return;
-        self.setData({ saving: true });
-        todoStore.clear().then(function(ok){
-          if (ok){
-            self.setData({ saving: false });
-            wx.showToast({ title: L.export.cleared, icon: "none", duration: 2000 });
-            self.load();
+    const self = this;
+    this.buildExport().then(function(out){
+      if (!out.ok){
+        wx.showToast({ title: out.msg, icon: "none", duration: 2000 });
+        return;
+      }
+      let fsm = null;
+      try{ fsm = wx.getFileSystemManager(); }catch(e){ fsm = null; }
+      if (!fsm || typeof fsm.writeFile !== "function"){
+        wx.showToast({ title: L.export.fileFailed, icon: "none", duration: 2000 });
+        return;
+      }
+      // ⚠️ **路径只算一次**（写盘与分享必须是同一个文件）。
+      const filePath = exportPath();
+      fsm.writeFile({
+        filePath: filePath,
+        data: out.json,
+        encoding: "utf8",
+        success: function(){
+          if (typeof wx.shareFileMessage !== "function"){
+            wx.showToast({ title: L.export.shareFailed, icon: "none", duration: 2000 });
             return;
           }
-          // ⚠️ **失败：提示 + 不假装成功**（待办还在库里 → 界面不说谎）。
-          self.setData({ saving: false });
-          wx.showToast({ title: L.toast.saveFailed, icon: "none", duration: 2000 });
-        }).catch(function(){
-          self.setData({ saving: false });
-          wx.showToast({ title: L.toast.saveFailed, icon: "none", duration: 2000 });
-        });
-      }
+          wx.shareFileMessage({
+            filePath: filePath,
+            filename: SHARE_NAME,
+            success: function(){
+              // ⚠️ **不提示「已分享」**：用户可能只是关掉了分享面板 → 界面不许替用户宣布结果。
+            },
+            fail: function(){
+              wx.showToast({ title: L.export.shareFailed, icon: "none", duration: 2000 });
+            }
+          });
+        },
+        fail: function(){
+          wx.showToast({ title: L.export.fileFailed, icon: "none", duration: 2000 });
+        }
+      });
     });
+  },
+
+  /**
+   * **让本次会话里残留的临时态失效**（设置中心「清空待办」/「清空全部数据」之后调用）。
+   * ⚠️ **挂接点契约**（T-project-004 定）：清空成功后本页的**条数与出口必须重算**
+   *   （否则页面上还写着「本机有 12 条待办」而库里已经空了 → 界面说谎）。
+   */
+  invalidateSessionState(){
+    this.load();
   }
 });
+
+/**
+ * 导出文件的落盘路径（**用户目录**里的一次性文件）。
+ * ⚠️ 取不到 `USER_DATA_PATH` 时退回小程序目录的相对路径（**写失败会如实提示**）。
+ * @returns {string}
+ */
+function exportPath(){
+  let dir = "";
+  try{
+    if (wx.env && wx.env.USER_DATA_PATH) dir = wx.env.USER_DATA_PATH;
+  }catch(e){}
+  return dir + "/todo-export-" + Date.now() + ".json";
+}

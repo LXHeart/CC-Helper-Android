@@ -1,7 +1,7 @@
 /* P32 待办 · 录入 */
 
 /* ⚠️ **热区纪律**：本页所有可点元素（`.td-input` / `.td-picker` / `.td-clear` /
-   `.td-chip` / `.td-textarea` / `.td-voice` / `.td-cancel` / `.td-save`）
+   `.td-chip` / `.td-textarea` / `.td-voice` / `.td-cancel` / `.td-save` / `.td-draft-btn`）
    **热区都 ≥ 88rpx（= 44px）** —— 声明高度时不得小于 88rpx（第四闸按类名跨页汇总）。
    ⚠️ **类名一律带 `td-` 前缀**：不加前缀会与别的页面的同名类撞车 → 把别页的老样式一起判红。 */
 
@@ -59,17 +59,57 @@
 .err-box-inline{ margin-bottom:24rpx; }
 
 /* —— 语音入口（**可选通道**；未配密钥置灰） —— */
-.td-voice{ height:44px; line-height:44px; font-size:28rpx; }
+/* ⚠️ **次要动作行**：「说一句话」+「取消」并排（**取消不在吸底行** · 见下方 `.td-actions`）。 */
+.td-subrow{ display:flex; align-items:center; }
+.td-voice{ flex:1; min-width:0; height:44px; line-height:44px; font-size:28rpx; }
+.td-cancel{ flex:0 0 auto; height:44px; line-height:44px; padding:0 32rpx; margin-left:20rpx; font-size:28rpx; }
 .td-off{ color:#6a635b; border-color:#cdc2b4; }
 
-/* —— 底部动作区（**保存吸底**） —— */
+/* —— 会话草稿提示（**显式继续 / 重新开始** · F-01-AC-15 / AC-16） —— */
+.td-draft{
+  display:flex; align-items:center; margin-bottom:24rpx; padding:12rpx 24rpx;
+  background:#f7ecdb; border:2rpx solid #dcc9a8; border-radius:20rpx;
+}
+.td-draft-t{ flex:1; min-width:0; font-size:26rpx; color:#7e5e34; }
+/* ⚠️ **热区 ≥ 44px**（第四闸按类名跨页汇总）。 */
+.td-draft-btn{
+  flex:0 0 auto; min-height:44px; line-height:44px; padding:0 28rpx; margin-left:16rpx;
+  border:2rpx solid #917d6d; border-radius:999rpx; font-size:26rpx; color:#3d2537;
+}
+
+/* —— 底部动作区（**保存吸底** · D-207 居中） ——
+ * ⚠️ **D-207 的根因与口径**（用户报告的缺陷 · F-01-AC-21）：
+ *   按钮若**继承了横边距**又用 `width:100%` → 实际宽度 = 内容区宽 + 边距
+ *   → 整个盒子**向右溢出**（左右留白不相等 → 看起来「没居中」）。
+ *   → 口径固定为三条同时成立：
+ *     ① `margin:0`（**不许继承任何横边距**）；
+ *     ② `width:100%` + `box-sizing:border-box`（**宽度含自身内边距**，不外溢）；
+ *     ③ 容器左右内边距 = `.page` 的 32rpx（**与内容区同宽**）
+ *        → 按钮盒正好等于内容区 → 盒中心 = 内容区中心，**左右留白相等**。
+ *   ⚠️ 文字居中由 `.btn-primary` 的 `text-align:center` 保证（这里再写一次，防被覆盖）。
+ * ⚠️⚠️ **平台实测（模拟器 · 2026-11-14 · iPhone 12/13 Pro · 390×753）**：
+ *   小程序的 `<button>` **不认页面级的 `width`**（实测把 `width` 改成 `340px` 也不变）
+ *   → 按钮按**平台固定宽度**渲染（实测 184px，与文字长度无关），由平台默认的
+ *     `button{margin-left:auto;margin-right:auto}` 摆正。
+ *   → 本页**自己再声明一次 `margin:0 auto`**：平台给什么宽度都**居中**（不靠平台默认值）；
+ *     若平台将来认了 `width:100%` → 满宽 + 自动外边距 = 0 → 仍是内容区宽、仍然居中。
+ *   → **实测结果**：保存键 left 103 / right 287 → 左右留白各 103px（相等），盒中心 195px
+ *     = 内容区中心 ✓（D-207 达成）。
+ * ⚠️ 容器用**块级**（不设 flex）：块级容器里按钮的自动外边距才按「内容区居中」解析。 */
 .td-actions{
-  position:fixed; left:0; right:0; bottom:0; display:flex;
-  padding:16rpx 24rpx calc(16rpx + env(safe-area-inset-bottom));
+  position:fixed; left:0; right:0; bottom:0;
+  padding:16rpx 32rpx calc(16rpx + env(safe-area-inset-bottom));
   background:#fffdfa; border-top:2rpx solid #ded5c8;
 }
-.td-cancel{ height:44px; line-height:44px; flex:0 0 30%; font-size:28rpx; }
-.td-save{ height:44px; line-height:44px; flex:1; min-width:0; margin-left:20rpx; font-size:30rpx; }
+.td-save{ margin:0 auto; width:100%; box-sizing:border-box; text-align:center; font-size:30rpx; }
+/* ⚠️ **禁用态的非颜色线索**（UX-A-21 · §6.1 / DoD 38）：
+     保存中按钮**描边加粗**（6rpx = 3px）+ 文字改成「保存中」
+   → 不只靠颜色置灰（色弱 / 读屏用户也看得出它点不动）。 */
+.td-save.td-off{ border:6rpx solid #6a635b; }
+/* ⚠️ **底部留白**：吸底行高度 = 上内边距 16rpx + 按钮 112rpx（56px）+ 下内边距 16rpx = 144rpx
+   → 页面底部留白必须 ≥ 它，否则**末个字段被吸底行盖住**（F-01-AC-21「不遮字段」）。
+   ⚠️ **选择器写 `.page.todo-add-page`**（特异性更高 → 不靠「页样式晚于 app.wxss」的加载顺序取胜）。 */
+.page.todo-add-page{ padding-bottom:calc(160rpx + env(safe-area-inset-bottom)); }
 
 /* —— 焦点态（UX-A-07 · §3.2）——
  * ⚠️ **每个 `<input>` / `<textarea>` 都带 `focus-class="input-focus"`** → 键盘弹出时

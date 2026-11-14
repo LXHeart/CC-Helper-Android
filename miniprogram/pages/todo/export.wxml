@@ -1,11 +1,18 @@
-<!-- P35 待办 · 导出与清理（F-07） -->
+<!-- P35 待办 · 导出执行页（F-07） -->
+<!-- ⚠️ **本页只保留「导出执行」**（D-167 两动作口径 · T-todo-001）：
+     ① 复制到剪贴板；② 分享文件。
+     ⚠️ **入口唯一**：统一应用设置中心的「待办」分组（`?focus=todo` → 导出待办 JSON）
+       → **待办工具内部不再有第二个导出入口**（D-210：设置只此一份）。
+     ⚠️ **「清除已完成」不在本页**（入口在列表页已完成段底部 · F-02-AC-07）；
+       **「清空待办」不在本页**（入口在设置中心待办分组 · F-07-AC-01 / AC-04）。 -->
 <view class="page td-page">
 
   <!-- 加载态（**不是空态**） -->
   <view wx:if="{{loading}}" class="loading">{{L.common.loading}}</view>
 
   <!-- ⚠️ **读盘失败 ≠ 「0 条」**（F-07 异常表 / F-08 异常表）：
-       数据坏了 / 版本不认识 → 错误态 + 重试，**不显示条数、不给导出与清理出口** -->
+       数据坏了 / 版本不认识 → 错误态 + 重试，**不显示条数、不给导出出口**
+       （⚠️ **判据唯一**：`todoStore.isReadError()` —— 不许拿空态文案顶替） -->
   <view wx:elif="{{loadError}}" class="card err-card">
     <view class="err-t">{{L.export.loadError}}</view>
     <view class="err-h">{{L.export.loadErrorHint}}</view>
@@ -13,18 +20,19 @@
   </view>
 
   <block wx:else>
-    <!-- —— 导出 —— -->
     <view class="card td-card">
       <view class="td-exp-t">{{L.export.title}}</view>
       <view class="td-exp-n">{{countText}}</view>
       <view class="td-exp-h">{{L.export.hint}}</view>
-      <button class="btn-primary td-btn-full" bindtap="onExport">{{L.export.action}}</button>
-    </view>
 
-    <!-- —— 清理 —— -->
-    <view class="card td-card">
-      <button class="btn-ghost td-btn-full" bindtap="onClearDone" disabled="{{!doneCount}}">{{L.export.clearDone}}</button>
-      <button class="btn-danger td-btn-full td-btn-gap" bindtap="onClearAll" disabled="{{!totalCount}}">{{L.export.clearAll}}</button>
+      <!-- ⚠️ **没有待办 → 如实说没有**（F-07 异常表「导出时无待办」），不给两个空转的按钮 -->
+      <view wx:if="{{!hasTasks}}" class="td-exp-none">{{L.export.empty}}</view>
+      <block wx:else>
+        <!-- ① 复制到剪贴板（**剪贴板是隐私接口** → 内部先过隐私授权） -->
+        <button class="btn-primary td-btn-full" bindtap="onCopy">{{L.export.copy}}</button>
+        <!-- ② 分享文件（**失败不许提示「已分享」** · F-07 / D-207） -->
+        <button class="btn-ghost td-btn-full td-btn-gap" bindtap="onShare">{{L.export.share}}</button>
+      </block>
     </view>
   </block>
 </view>

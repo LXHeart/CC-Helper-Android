@@ -10,6 +10,8 @@
 .td-exp-t{ font-size:32rpx; font-weight:700; color:#29251f; }
 .td-exp-n{ font-size:28rpx; color:#29251f; margin-top:14rpx; }
 .td-exp-h{ font-size:24rpx; color:#6a635a; line-height:1.6; margin-top:10rpx; }
+/* ⚠️ **没有待办时的实话**（F-07 异常表「导出时无待办」）——**不是读盘失败**（那是另一个态）。 */
+.td-exp-none{ font-size:26rpx; color:#6a635a; line-height:1.6; margin-top:20rpx; }
 
 /* —— 整宽按钮 —— */
 .td-btn-full{ width:100%; margin-top:24rpx; }

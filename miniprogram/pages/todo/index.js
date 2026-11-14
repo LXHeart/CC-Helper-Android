@@ -130,7 +130,13 @@ Page({
     /** 「已逾期」段是否高亮（从聚合提示条跳过来时闪一下 · F-04-AC-02）。 */
     flash: false,
     /** 语音入口是否置灰（**未配置识别密钥**）。 */
-    voiceOff: true
+    voiceOff: true,
+    /**
+     * ⚠️ **筛选空态的出路**（F-02-AC-13 / D-203）：`""`（没有出路）/ `"later"` / `"done"`。
+     *   → 「今天没有待办」但以后有安排 → 给「查看以后 ›」；
+     *     仅已完成存在 → 给「查看已完成 ›」。
+     */
+    segGo: ""
   },
 
   onLoad(){
@@ -142,6 +148,8 @@ Page({
     this.undoState = null;
     this.undoTimer = null;
     this.noticeTimer = null;
+    /** 回页面时要恢复的滚动位置（**去设置 / 进详情 / 进录入前记下**）。 */
+    this.savedScrollTop = 0;
     this.refreshVoiceEntry();
   },
 
@@ -157,6 +165,22 @@ Page({
     if (this.noticeTimer) clearTimeout(this.noticeTimer);
   },
 
+  /**
+   * **让本次会话里残留的临时态失效**（设置中心「清空待办」/「清空全部数据」之后调用）。
+   * ⚠️ **挂接点契约**（T-project-004 定）：设置中心清空后会遍历页面栈调用本方法
+   *   → **清空后旧撤销不得复活**（F-07-AC-10 / AC-14：「旧撤销不复活」）。
+   * ⚠️ 本页的会话临时态 = **撤销上下文**（撤销条 + 撤销计时器）。
+   *   （会话草稿在录入页、语音临时结果在 `globalData` → 由各自页面负责。）
+   */
+  invalidateSessionState(){
+    if (this.undoTimer) clearTimeout(this.undoTimer);
+    if (this.noticeTimer) clearTimeout(this.noticeTimer);
+    this.undoTimer = null;
+    this.noticeTimer = null;
+    this.undoState = null;
+    this.setData({ undo: null, notice: "", expandedId: "" });
+  },
+
   /* ---------------- 渲染 ---------------- */
 
   /**
@@ -170,6 +194,7 @@ Page({
    */
   reload(){
     const self = this;
+    const L = i18n.ns("todo");
     todoStore.loadState().then(function(res){
       const st = res.state;
       if (todoStore.isReadError(st)){
@@ -188,13 +213,90 @@ Page({
       }
       self.setData({ loadError: false });
       self.tasks = res.tasks || [];
+      // ⚠️ **保存后定位**（F-01-AC-17 / F-02 连续操作「不能因旧筛选把刚保存条目藏住」）：
+      //   录入页保存成功后写了 `{id, tab}` → 本页**切到那条真正归属的 tab**。
+      const hint = self.consumeLocate();
+      if (hint && hint.tab && hint.tab !== self.data.tab){
+        self.setData({ tab: hint.tab, expandedId: "", flash: false });
+        // ⚠️ **跨 tab 要说明去了哪儿**（F-01 §进入与连续操作「改期跨tab时说明已移至何处」）。
+        self.showNotice(hint.tab === "later" ? L.list.movedLater : L.list.movedToday);
+      }
       self.render();
+      // ⚠️ **返回保滚动**（F-02-AC-14 / AC-16 · F-07-AC-09 / AC-12）：
+      //   去设置 / 进详情 / 进录入前记下的滚动位置，回来后放回原处。
+      if (hint && hint.id) self.locateRow(hint.id);
+      else self.restoreScroll();
       // ⚠️ **埋点只报条数**（不报标题 / 备注 / 到期日 —— 业务数据不出设备）。
       track.track("todo_home_view", { task_count: todo.pendingCount(self.tasks) });
     }).catch(function(){
       // ⚠️ **兜底也是错误态**（不是空态）—— 读盘链路自己坏了更不能装作「没有待办」。
       self.setData({ loading: false, loadError: true, empty: false, sections: [] });
     });
+  },
+
+  /**
+   * 消费「保存后定位」的交接值（**录入页写 → 本页读**）。
+   * ⚠️ **读完即清空**（不清 → 下次进页面会重复跳 tab）。
+   * @returns {Object|null} `{id, tab}` 或 null
+   */
+  consumeLocate(){
+    try{
+      const app = (typeof getApp === "function") ? getApp() : null;
+      const g = (app && app.globalData) ? app.globalData : null;
+      if (!g || !g.todoLocate) return null;
+      const hint = g.todoLocate;
+      g.todoLocate = null;
+      return hint;
+    }catch(e){ return null; }
+  },
+
+  /**
+   * **记下当前滚动位置**（离开本页前调用：去设置 / 进详情 / 进录入）。
+   * ⚠️ **取不到就算了**（不阻断跳转）—— 滚动位置是体验优化，不是必需数据。
+   */
+  saveScroll(){
+    const self = this;
+    try{
+      if (typeof wx.createSelectorQuery !== "function") return;
+      const q = wx.createSelectorQuery();
+      if (!q || typeof q.selectViewport !== "function") return;
+      q.selectViewport().scrollOffset(function(res){
+        self.savedScrollTop = (res && res.scrollTop) ? res.scrollTop : 0;
+      }).exec();
+    }catch(e){ /* 取不到就算了 */ }
+  },
+
+  /** **回到本页时恢复滚动位置**（普通返回保 tab 与锚点 · F-02-AC-14）。 */
+  restoreScroll(){
+    const top = this.savedScrollTop;
+    if (!top) return;
+    this.savedScrollTop = 0;
+    try{
+      if (typeof wx.pageScrollTo !== "function") return;
+      wx.pageScrollTo({ scrollTop: top, duration: 0 });
+    }catch(e){}
+  },
+
+  /**
+   * **定位到某一条**（保存 / 改期后把新条滚进视野 · F-01 §进入与连续操作「定位新条」）。
+   * ⚠️ 定位失败**不影响任何功能**（取不到元素就静默跳过）。
+   * @param {string} id 条目 id
+   */
+  locateRow(id){
+    if (!id) return;
+    try{
+      if (typeof wx.createSelectorQuery !== "function") return;
+      const q = wx.createSelectorQuery();
+      q.select("#td-row-" + id).boundingClientRect();
+      q.selectViewport().scrollOffset();
+      q.exec(function(res){
+        const rect = res && res[0];
+        const off = res && res[1];
+        if (!rect || !off) return;
+        if (typeof wx.pageScrollTo !== "function") return;
+        wx.pageScrollTo({ scrollTop: off.scrollTop + rect.top - 96, duration: 200 });
+      });
+    }catch(e){}
   },
 
   /** 错误态的「重试」（**重新读一遍盘**）。 */
@@ -323,12 +425,28 @@ Page({
     const n = todo.dueSoonCount(this.tasks, today);
     const banner = n > 0 ? { text: i18n.fmt(L.list.banner, { n: n }) } : null;
 
+    // ⚠️ **筛选空态的出路**（F-02-AC-13 / D-203）：本 tab 一条都没有时，
+    //   若别的 tab 有东西 → **必须给一条出路**（不许停在「今天没有待办」让人以为全库空了）。
+    let segGo = "";
+    if (!sections.length){
+      const allDone = doneTotal(this.tasks);
+      if (tab === "today"){
+        if (g.later.length) segGo = "later";
+        else if (allDone) segGo = "done";
+      }else if (tab === "later"){
+        if (allDone) segGo = "done";
+      }else if (g.later.length){
+        segGo = "later";
+      }
+    }
+
     this.setData({
       loading: false,
       empty: this.tasks.length === 0,
       sections: sections,
       week: this.weekStrip(g, today),
       segEmpty: sections.length ? "" : (tab === "today" ? L.list.emptyToday : (tab === "later" ? L.list.emptyLater : L.list.emptyDone)),
+      segGo: segGo,
       banner: banner,
       doneCount: doneTotal(this.tasks)
     });
@@ -352,9 +470,35 @@ Page({
     this.render();
   },
 
-  /** 新增待办（底部「+」）。 */
+  /** 新增待办（**固定底部的「新建待办」**）。 */
   onAdd(){
+    // ⚠️ **离开前记下滚动位置**（返回时放回原处 · F-02-AC-14）。
+    this.saveScroll();
     wx.navigateTo({ url: "/pages/todo/add" });
+  },
+
+  /**
+   * **「设置」入口**（D-204「显名设置」· F-02-AC-16 / F-07-AC-09 / AC-12）。
+   * ⚠️ **落点唯一**：统一应用设置中心的**待办分组**（`?focus=todo`）——
+   *   待办工具内部**不再有第二个设置入口**（D-210：设置只此一份）。
+   * ⚠️ **返回保来源**：设置页是**压在列表之上**的一页（页面栈保活 · D-213 方案 A）
+   *   → 返回时本列表的 tab / 滚动 / 草稿原样。
+   */
+  onGoSettings(){
+    this.saveScroll();
+    wx.navigateTo({ url: "/pages/settings/index?focus=todo" });
+  },
+
+  /** 筛选空态 → 「查看以后 ›」。 */
+  onGoLater(){
+    this.setData({ tab: "later", expandedId: "", flash: false });
+    this.render();
+  },
+
+  /** 筛选空态 → 「查看已完成 ›」。 */
+  onGoDone(){
+    this.setData({ tab: "done", expandedId: "", flash: false });
+    this.render();
   },
 
   /**
@@ -385,6 +529,8 @@ Page({
       this.render();
       return;
     }
+    // ⚠️ **离开前记下滚动位置**（返回时放回原处 · F-02-AC-14）。
+    this.saveScroll();
     wx.navigateTo({ url: "/pages/todo/detail?id=" + id });
   },
 
@@ -449,6 +595,8 @@ Page({
 
   /**
    * 「清除已完成」→ 二次确认 → 已完成段清空（**未完成条目不受影响** · F-02-AC-07）。
+   * ⚠️ **清对应已删对象的撤销上下文**（F-07 §连续操作）：被删掉的那条若正是撤销条
+   *   指向的那条 → **撤销条作废**（不许把已删的条目复活）。
    */
   onClearDone(){
     const n = doneTotal(this.tasks);
@@ -464,10 +612,25 @@ Page({
         if (!res.confirm) return;               // 取消 → 什么都不动
         self.tasks = todo.clearDone(self.tasks);
         self.setData({ expandedId: "" });
+        self.dropUndoIfGone();
         self.render();
         self.persist();
       }
     });
+  },
+
+  /**
+   * **撤销条指向的条目已不存在 → 撤销条作废**（不许复活已删的条目）。
+   * ⚠️ 触发点：清除已完成 / 清空待办 / 会话态失效。
+   */
+  dropUndoIfGone(){
+    const st = this.undoState;
+    if (!st) return;
+    if (this.find(st.taskId)) return;          // 还在 → 撤销条照旧
+    if (this.undoTimer) clearTimeout(this.undoTimer);
+    this.undoTimer = null;
+    this.undoState = null;
+    this.setData({ undo: null });
   },
 
   /* ---------------- 内部 ---------------- */

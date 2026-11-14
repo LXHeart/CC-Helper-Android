@@ -36,18 +36,30 @@ const todo = require("../../utils/todo.js");
 const todoStore = require("../../utils/todo-store.js");
 
 /**
- * 草稿（**进程内内存**；不落盘 → 备份里不会带出用户没确认过的待办）。
- * ⚠️ **按「编辑 id / 新建」分开存**（key = 编辑 id 或 "new"）→
- *   编辑 A 退出后再新建，不该把 A 的半成品带过来。
+ * 会话草稿表（**进程内内存**；不落盘 → 备份里不会带出用户没确认过的待办）。
+ * ============================================================================
+ * ⚠️ **为什么是一张表而不是一个变量**（D-203 / F-01-AC-17）：
+ *   新建草稿 A 与编辑草稿 B **可以同时存在** ——
+ *   「详情编辑 B 改标题 → 取消 → 再编辑改期 → 保存 → 详情返回」之后，
+ *   **「新增仍可继续 A」**（F-01-AC-17 的可观察结果）。
+ *   → 用一个变量的话，编辑会话退出会把新建草稿覆盖掉 → A 静默丢失。
+ *   → 键 = 编辑 id 或 `"new"`（**按 id 隔离编辑**）。
+ *
+ * ⚠️ **草稿按 key 存**：同一个 key 再进 → 恢复同一份；不同 key → 互不串值。
  */
-let DRAFT = null;
+const DRAFTS = Object.create(null);
 
 /** 空草稿。 */
 function emptyDraft(){
   return {
     title: "", note: "", dueISO: "", repeat: "",
     /** 哪些字段是语音填的（**只做来源可见，不改值** · F-01 §来源提示）。 */
-    fromVoice: { title: false, note: false, due: false, repeat: false }
+    fromVoice: { title: false, note: false, due: false, repeat: false },
+    /**
+     * ⚠️ **用户「已决定」的字段**（F-01-AC-18：显式选择保护）：
+     *   主动选了到期日 / 点了「不设日期」 / 选了重复档 → **语音不得再改这些字段**。
+     */
+    explicit: { due: false, repeat: false }
   };
 }
 
@@ -76,7 +88,11 @@ Page({
     /** 备注上限。 */
     noteMax: todo.TODO_NOTE_MAX,
     /** 语音入口是否置灰（**未配置识别密钥**）。 */
-    voiceOff: true
+    voiceOff: true,
+    /**
+     * ⚠️ **会话草稿提示**（F-01-AC-15：再次进入新增入口要**明确显示「继续同一草稿」**）。
+     */
+    hasDraft: false
   },
 
   onLoad(query){
@@ -85,9 +101,14 @@ Page({
     this.editingId = (query && query.id) || "";
     this.draftKey = this.editingId || "new";
     /** 表单草稿放页面实例（**不在 data**：回写 value 会让输入法光标跳到末尾）。 */
-    const saved = (DRAFT && DRAFT.key === this.draftKey) ? DRAFT.form : null;
+    const saved = DRAFTS[this.draftKey] || null;
     this.hasDraft = !!saved;
+    // ⚠️ **`hasDraft` 必须进 data**（WXML 靠它显示「继续同一草稿 / 重新开始」· F-01-AC-15）。
+    this.setData({ hasDraft: this.hasDraft });
     this.draft = saved ? saved : emptyDraft();
+    /* ⚠️ **归一化一次**（老草稿可能缺 `explicit` / `fromVoice` → 后面读字段会炸）。 */
+    if (!this.draft.explicit) this.draft.explicit = { due: false, repeat: false, note: false };
+    if (!this.draft.fromVoice) this.draft.fromVoice = { title: false, note: false, due: false, repeat: false };
     /** 这条是不是语音记的（**落库时 source = voice**）。 */
     this.voiceSource = "";
     this.refreshVoiceEntry();
@@ -111,11 +132,56 @@ Page({
 
   onUnload(){
     // ⚠️ **草稿留档**：返回上一页再进入时恢复已填内容（F-01-AC-09）。
-    //   保存成功后草稿会被清空（见 onSave）→ 不会把旧内容带到下一条。
-    if (this.saved) { DRAFT = null; return; }
+    //   保存成功后**只清自己那一格**（见 onSave）→ 不会把旧内容带到下一条，
+    //   **也不会把别的 key 的草稿（如新建草稿 A）一起清掉**（F-01-AC-17）。
+    if (this.saved) { delete DRAFTS[this.draftKey]; return; }
     const d = this.draft;
     const empty = !String(d.title || "").trim() && !String(d.note || "").trim() && !d.dueISO && !d.repeat;
-    DRAFT = empty ? null : { key: this.draftKey, form: d };
+    if (empty) delete DRAFTS[this.draftKey];
+    else DRAFTS[this.draftKey] = d;
+  },
+
+  /**
+   * **让本次会话里残留的临时态失效**（设置中心「清空待办」/「清空全部数据」之后调用）。
+   * ⚠️ **挂接点契约**（T-project-004 定）：清空成功后必须**清掉会话草稿与语音临时态**
+   *   → 「回待办时真空态且新增为空表」（F-07-AC-10 / AC-14）。
+   * ⚠️ **只清自己这一格**（别的 key 的编辑草稿也属于待办范围 → 一并清）。
+   */
+  invalidateSessionState(){
+    for (const k of Object.keys(DRAFTS)) delete DRAFTS[k];
+    const app = (typeof getApp === "function") ? getApp() : null;
+    if (app && app.globalData) app.globalData.todoVoiceFill = null;
+    this.saved = true;                       // 离页时不再把这一格写回草稿表
+    this.voiceSource = "";
+    this.draft = emptyDraft();
+    this.hasDraft = false;
+    this.setData({ hasDraft: false });
+    this.syncForm();
+  },
+
+  /**
+   * **「重新开始」**（F-01-AC-16 / D-203）。
+   * ⚠️ **先确认**（取消确认 → 原值不变；确认 → 空表）。
+   * ⚠️ 确认后连**识别残留**一起清（"下一次新增无上一笔与识别残留"）。
+   */
+  onRestart(){
+    const L = i18n.ns("todo");
+    const self = this;
+    wx.showModal({
+      title: L.add.draftRestartTitle,
+      content: L.add.draftRestartConfirm,
+      confirmText: L.add.draftRestart,
+      cancelText: L.add.cancel,
+      success: function(res){
+        if (!res.confirm) return;            // ⚠️ 取消 → **原值不变**（不碰草稿）
+        delete DRAFTS[self.draftKey];
+        self.draft = emptyDraft();
+        self.voiceSource = "";
+        self.hasDraft = false;
+        self.setData({ hasDraft: false });
+        self.syncForm();
+      }
+    });
   },
 
   /* ---------------- 语音入口 ---------------- */
@@ -170,38 +236,58 @@ Page({
    *   → 本页在 `onShow` 里读它并调用本方法、**读完即清空**。
    *   语音页也可以用 `getCurrentPages()` 直接调用本方法（**同名**：applyVoiceFill）。
    *
+   * ⚠️ **「已决定」的字段受保护**（F-01-AC-18 / D-203）：
+   *   ① 标题 / 备注**手填过** → 语音不改；
+   *   ② 主动选了到期日 / 点了「不设日期」/ 选了重复档（含「不重复」）→ 语音不改；
+   *   ③ 清空过备注 → 视为已决定，语音不再填回。
+   *   → 受保护时**给一句反馈**（"字段保护有反馈"）→ 用户知道哪些留住了。
+   *
    * @param {Object} payload 语音抽取结果
    */
   applyVoiceFill(payload){
     if (!payload || typeof payload !== "object") return;
+    const L = i18n.ns("todo");
     let changed = false;
+    let kept = 0;                       // 被保护（没让语音改）的字段数
     const title = String(payload.title || "").trim();
     if (!String(this.draft.title || "").trim() && title){
       this.draft.title = title;
       this.draft.fromVoice.title = true;
       changed = true;
+    }else if (title && title !== String(this.draft.title || "").trim()){
+      kept++;                             // ⚠️ 手填的标题**留着**
     }
     const note = String(payload.note || "").trim();
-    if (!String(this.draft.note || "").trim() && note){
+    if (!String(this.draft.note || "").trim() && !this.draft.explicit.note && note){
       this.draft.note = note;
       this.draft.fromVoice.note = true;
       changed = true;
+    }else if (note && note !== String(this.draft.note || "").trim()){
+      kept++;                             // ⚠️ 手填 / 已清空的备注**留着**
     }
     const due = String(payload.dueISO || "");
-    if (!this.draft.dueISO && todo.isRealDate(due)){
+    if (!this.draft.dueISO && !this.draft.explicit.due && todo.isRealDate(due)){
       this.draft.dueISO = due;
       this.draft.fromVoice.due = true;
       changed = true;
+    }else if (todo.isRealDate(due) && due !== this.draft.dueISO){
+      kept++;                             // ⚠️ 主动选过的到期日**留着**
     }
     const repeat = todo.repeatLabelKey(payload.repeat);
-    if (repeat && !this.draft.repeat){
+    if (repeat && !this.draft.repeat && !this.draft.explicit.repeat){
       this.draft.repeat = repeat;
       this.draft.fromVoice.repeat = true;
       changed = true;
+    }else if (repeat && repeat !== this.draft.repeat){
+      kept++;                             // ⚠️ 主动选过的重复档**留着**
     }
     // ⚠️ **来源记成语音**：只要接过一次语音结果，这条就算语音记的
     //   （语音至少贡献了标题 / 到期日 / 重复里的某一项）。
     this.voiceSource = todo.TODO_SOURCE_VOICE;
+    if (kept > 0){
+      // ⚠️ **字段保护有反馈**（F-01-AC-18）→ 用户知道手填 / 显式选择**留住了**。
+      wx.showToast({ title: L.add.voiceProtected, icon: "none", duration: 2000 });
+    }
     if (!changed) return;
     this.syncForm();
   },
@@ -230,16 +316,19 @@ Page({
       if (res.state === todoStore.READ_EMPTY && self.editingId){
         wx.showToast({ title: i18n.ns("todo").detail.notFound, icon: "none", duration: 2000 });
         self.setData({ loading: false });
-        self.goBack();
+        self.goList();
         return;
       }
       const list = res.tasks || [];
       if (self.editingId){
         const t = list.find(function(x){ return x.id === self.editingId; });
         if (!t){
-          // ⚠️ **编辑时那条已被删了** → 提示 + 回列表，**不报错崩溃**。
+          // ⚠️ **编辑时那条已被删了** → 提示 + 回列表，**不报错崩溃**（F-01-AC-20）。
+          //   ⚠️ **连这一格的编辑草稿一起丢**（F-07 §连续操作「清对应已删对象的编辑上下文」）。
+          self.saved = true;
+          self.setData({ loading: false });
           wx.showToast({ title: i18n.ns("todo").detail.notFound, icon: "none", duration: 2000 });
-          self.goBack();
+          self.goList();
           return;
         }
         self.setData({ editing: true });
@@ -288,32 +377,39 @@ Page({
 
   /** 备注输入。 */
   onNoteInput(e){
-    this.draft.note = String(e.detail.value == null ? "" : e.detail.value);
+    const v = String(e.detail.value == null ? "" : e.detail.value);
+    // ⚠️ **清空备注 = 已决定**（F-01-AC-18：「清空备注后视为已决定，不因空字符串被再次填回」）。
+    if (!v && String(this.draft.note || "").trim()) this.draft.explicit.note = true;
+    this.draft.note = v;
   },
 
   /**
    * 选到期日（**只有日期选择器 + 「不设日期」两个元素** · F-01-AC-11）。
    * ⚠️ **过去的日期允许选**（用户可能补记一件过期的事 · F-01 §异常与边界）。
+   * ⚠️ **主动选过 = 已决定**（F-01-AC-18：语音不得再改这一项）。
    */
   onPickDate(e){
     const iso = String(e.detail.value || "");
     if (!todo.isRealDate(iso)) return;
     this.draft.dueISO = iso;
+    this.draft.explicit.due = true;
     this.setData({ "form.dueISO": iso, dueDisplay: iso, formErr: "" });
   },
 
-  /** 「不设日期」（**清空**到期日）。 */
+  /** 「不设日期」（**清空**到期日 · 主动动作 = 已决定）。 */
   onClearDue(){
     const L = i18n.ns("todo");
     this.draft.dueISO = "";
+    this.draft.explicit.due = true;
     this.setData({ "form.dueISO": "", dueDisplay: L.add.dueEmpty, formErr: "" });
   },
 
-  /** 选重复（**四档 + 不重复**）。 */
+  /** 选重复（**四档 + 不重复**；主动选过 = 已决定）。 */
   onPickRepeat(e){
     const key = String(e.currentTarget.dataset.key || "");
     const repeat = todo.repeatLabelKey(key);
     this.draft.repeat = repeat;
+    this.draft.explicit.repeat = true;
     this.setData({ "form.repeat": repeat, formErr: "" });
   },
 
@@ -363,6 +459,16 @@ Page({
       if (!res.ok){
         // ⚠️ **失败：表单内容原样保留**，用户可直接重试（界面不许说谎 · F-07-AC-07）。
         //   ⚠️ **读不出来（`readFailed`）→ 一条都没写**（不覆盖用户原有数据）。
+        // ⚠️ **编辑对象已消失（`notFound`）→ 如实说「已不在」并回可操作列表**
+        //   （F-01-AC-20：**不偷偷另建记录** —— `mutate` 返回 null → 一条都没写）。
+        if (res.reason === "notFound"){
+          // ⚠️ **连这一格的编辑草稿一起丢**（已删对象的编辑上下文不作数）。
+          self.saved = true;
+          self.setData({ saving: false });
+          wx.showToast({ title: L.detail.notFound, icon: "none", duration: 2000 });
+          self.goList();
+          return;
+        }
         const msg = (res.reason === "readFailed") ? L.toast.loadFailed : L.toast.saveFailed;
         wx.showToast({ title: msg, icon: "none", duration: 2000 });
         self.setData({ saving: false });
@@ -371,7 +477,11 @@ Page({
       // ⚠️ **repeat 无重复时上报 "none"**（数据模型里是空串 → 上报空串会落在枚举闭集外 → 被丢弃）。
       if (editId) track.track("todo_task_edit", { repeat: task.repeat || "none" });
       else track.track("todo_task_create", { source: task.source || "manual", repeat: task.repeat || "none" });
-      self.saved = true;                      // ⚠️ 保存成功 → 草稿作废
+      // ⚠️ **保存后定位**（F-01-AC-17 / F-02 连续操作「不能因旧筛选把刚保存条目藏住」）：
+      //   列表页读到这条交接值 → 切到那条**真正归属的 tab** 并把它滚进视野。
+      self.publishLocate(task);
+      self.saved = true;                      // ⚠️ 保存成功 → **只清自己这一格草稿**
+      delete DRAFTS[self.draftKey];
       self.goBack();
     }).catch(function(){
       wx.showToast({ title: L.toast.saveFailed, icon: "none", duration: 2000 });
@@ -379,10 +489,38 @@ Page({
     });
   },
 
+  /**
+   * **发布「保存后定位」的交接值**（列表页读 · F-01 §进入与连续操作「定位新条」）。
+   * ⚠️ **归属 tab 的判据**（与列表页归段同源）：到期日在今天之后 → 「以后」；否则「今天」
+   *   （没定日期的条目在「今天」tab 的「没定日期」段 · A-02）。
+   * @param {Object} task 已保存的条目
+   */
+  publishLocate(task){
+    if (!task) return;
+    try{
+      const app = (typeof getApp === "function") ? getApp() : null;
+      if (!app) return;
+      app.globalData = app.globalData || {};
+      const today = todo.todayISO();
+      const st = todo.dueStatus(task.dueISO, today);
+      app.globalData.todoLocate = { id: task.id, tab: (st.status === "later") ? "later" : "today" };
+    }catch(e){ /* 定位是体验优化，取不到就算了 */ }
+  },
+
   /* ---------------- 导航 ---------------- */
 
   /** 回列表（**保存成功后回到列表**，列表页会重新读盘）。 */
   goBack(){
+    if (getCurrentPages().length > 1) wx.navigateBack();
+    else wx.reLaunch({ url: "/pages/todo/index" });
+  },
+
+  /**
+   * **回可操作列表**（编辑对象已消失时 · F-01-AC-20）。
+   * ⚠️ 上一页若是详情页 → 那页会显示「已不在」+「回到列表」出口（用户有路走）；
+   *   直接进本页（没有上一页）→ 回列表页。
+   */
+  goList(){
     if (getCurrentPages().length > 1) wx.navigateBack();
     else wx.reLaunch({ url: "/pages/todo/index" });
   }

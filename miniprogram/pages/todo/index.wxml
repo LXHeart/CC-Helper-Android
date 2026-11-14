@@ -1,13 +1,17 @@
 <!-- P31 待办 · 列表（今天 / 以后 / 已完成） -->
 <view class="page todo-page">
 
-  <!-- 顶栏：工具名 + 语音快捷入口 -->
+  <!-- 顶栏：工具名 + 语音快捷入口 + **显名「设置」入口**（D-204） -->
   <view class="topbar">
     <view class="topbar-l">
       <view class="topbar-t">{{L.title}}</view>
       <view class="topbar-s">{{L.subTitle}}</view>
     </view>
     <view class="topbar-btn" bindtap="onVoice">{{L.list.voiceEntry}}</view>
+    <!-- ⚠️ **显名设置入口**（D-204「显名设置」+ F-02-AC-16 / F-07-AC-09）：
+         落点唯一 = **应用设置中心的待办分组**（`?focus=todo`），
+         返回时本列表的 tab / 滚动 / 草稿原样（页面栈保活 · D-213 方案 A）。 -->
+    <view class="topbar-btn td-set-btn" bindtap="onGoSettings">{{L.list.settingsEntry}}</view>
   </view>
 
   <!-- ⚠️ **加载态 ≠ 空态**：读盘未就绪只显示加载态 -->
@@ -72,7 +76,9 @@
     <view class="sect {{item.flash ? 'sect-flash' : ''}}" wx:for="{{sections}}" wx:key="key">
       <view class="sect-head">{{item.title}}</view>
       <view class="tasklist">
-        <view class="task-wrap" wx:for="{{item.items}}" wx:for-item="row" wx:key="id">
+        <!-- ⚠️ **行 id**：保存 / 改期后要把新条**滚进视野**（F-01 §进入与连续操作「定位新条」）
+             → 页面层用 `#td-row-{id}` 选中它（取不到就静默跳过，不影响别的功能）。 -->
+        <view class="task-wrap" id="td-row-{{row.id}}" wx:for="{{item.items}}" wx:for-item="row" wx:key="id">
           <view class="task {{row.done ? 'task-done' : ''}}">
             <!-- 勾选框（**完成是 1 步** · 无确认弹窗） -->
             <!-- ⚠️ **无障碍（UX-A-18 · 体验规范 §3.3.5 #6 / §3.3.3 #1）**：勾选框是**可勾选控件**
@@ -102,7 +108,15 @@
     </view>
 
     <!-- 当前 tab 一条都没有（**不是空态**：空态是「一条待办都没有」） -->
-    <view wx:if="{{sections.length === 0}}" class="empty-seg">{{segEmpty}}</view>
+    <!-- ⚠️ **筛选空态必须给出路**（F-02-AC-13 / D-203）：
+         「今天没有待办」→ 若以后有安排，给「查看以后 ›」；
+         仅已完成存在时，给「查看已完成 ›」——
+         **不许停在「今天没有待办」让人以为全库空了**（也不许谎称全库 0 条）。 -->
+    <view wx:if="{{sections.length === 0}}" class="empty-seg">
+      <view class="empty-seg-t">{{segEmpty}}</view>
+      <view wx:if="{{segGo === 'later'}}" class="empty-seg-go" bindtap="onGoLater">{{L.list.viewLater}}</view>
+      <view wx:elif="{{segGo === 'done'}}" class="empty-seg-go" bindtap="onGoDone">{{L.list.viewDone}}</view>
+    </view>
 
     <!-- 「清除已完成」（**只删已完成** · 未完成条目不受影响） -->
     <view wx:if="{{tab === 'done' && doneCount > 0}}" class="clear-wrap">
@@ -110,14 +124,17 @@
     </view>
   </block>
 
-  <!-- 底部「+」（录入入口 · ⚠️ **读盘失败时不给**：那会把坏数据直接覆盖掉） -->
-  <!-- ⚠️ **无障碍（UX-A-03 · 体验规范 §3.3.1 #4）**：这个「+」是**纯符号**
-       *   （没有可见文字）→ 读屏只会读到「+」→ 必须挂 `aria-label`
-       *   → 复用 `todo.list.addEntry`（「添加待办」）—— 与它指向的**同一个动作**（`onAdd`）。 -->
-  <button wx:if="{{!loading && !empty && !loadError}}" class="fab {{undo ? 'fab-up' : ''}}" bindtap="onAdd"
-          aria-label="{{L.list.addEntry}}">+</button>
+  <!-- ⚠️ **固定底部的「新建待办」**（D-204「固定新建待办」+ D-207 居中 · F-02-AC-17）：
+       ① 按钮盒与文字**相对内容区水平居中**、左右留白相等（口径见 `index.wxss` 的 `.td-add-btn`）；
+       ② **不遮末条**（页面底部留白已按底栏高度预留）；
+       ③ **不遮撤销条**（撤销条浮在底栏上方，二者不叠）；
+       ④ **全库空 / 筛选空时也在**（AC-17：两个空态都要能用这个入口）。
+       ⚠️ **读盘失败时不给**（那会把坏数据直接覆盖掉 → 列表页已给「重试 / 清空」出口）。 -->
+  <view wx:if="{{!loading && !loadError}}" class="td-bottom">
+    <button class="btn-primary td-add-btn" bindtap="onAdd">{{L.list.newTodo}}</button>
+  </view>
 
-  <!-- 撤销条（**5 秒** · 完成后可撤销） -->
+  <!-- 撤销条（**5 秒** · 完成后可撤销；**浮在底栏上方** → 与「新建待办」不叠） -->
   <view wx:if="{{undo}}" class="undo-bar">
     <view class="undo-t">{{undo.text}}</view>
     <button class="undo-btn" bindtap="onUndo">{{L.list.undoAction}}</button>

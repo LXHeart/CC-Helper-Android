@@ -119,6 +119,11 @@ Page({
     stageNames: {},
     /** 是否已配置识别密钥（**未配置 → 通道不启动** · F-06-AC-07）。 */
     hasKey: false,
+    /**
+     * ⚠️ **麦克风权限被拒过**（D-168「入口状态」那一件：语音入口**置灰**并说明原因）。
+     *   → 被拒后再点入口**不再反复弹权限框**，直接给「原因 + 去设置 + 手动出口」。
+     */
+    recordDenied: false,
     /** 设备本地今天（**相对日期的基准**）。 */
     today: "",
     /** 日期选择器下界。 */
@@ -213,6 +218,21 @@ Page({
     }catch(e){ /* 拿不到单例时只能依赖存活标志 */ }
   },
 
+  /**
+   * **让本次会话里残留的临时态失效**（设置中心「清空待办」/「清空全部数据」之后调用）。
+   * ⚠️ **挂接点契约**（T-project-004 定）：清空成功后**语音临时结果与在飞识别必须失效**
+   *   （F-07-AC-10 / AC-14：「旧草稿、识别结果、撤销引用失效」）。
+   * ⚠️ 本页的会话临时态 = **标题 / 备注草稿 + 在飞识别请求**。
+   */
+  invalidateSessionState(){
+    this.bumpFormVersion();                 // ⚠️ 在飞识别结果作废（回来也不回填）
+    this.stopTimer();
+    this.canceled = true;                   // ⚠️ 不让停止事件再发识别请求
+    this.titleDraft = "";
+    this.noteDraft = "";
+    this.setData({ stage: "example", recording: false, review: null, editing: "", errHint: "" });
+  },
+
   /* ---------------- 示例态 ---------------- */
 
   /**
@@ -238,7 +258,8 @@ Page({
 
   /**
    * 点「点这里开始说」（**示例已看过** —— 硬前置在示例态）。
-   * ⚠️ **未配密钥 = 通道不启动**：不申请麦克风、不发请求，只给「手动输入」出口。
+   * ⚠️ **未配密钥 = 通道不启动**：不申请麦克风、不发请求，只给一句实话 + 「手动输入」出口。
+   * ⚠️ **权限已被拒过 → 不再反复弹权限框**（D-168）：直接给三件套。
    */
   onStart(){
     const L = i18n.ns("todo");
@@ -253,10 +274,20 @@ Page({
       });
       return;
     }
+    if (this.data.recordDenied){ this.onRecordDenied(); return; }
     this.authorizeRecord();
   },
 
-  /** 申请录音权限（**拒绝 → 提示 + 不反复弹权限框**）。 */
+  /**
+   * 「去设置」按钮（**用户点击直接触发** · D-168）。
+   * ⚠️ 打开的是**小程序设置页**（`wx.openSetting`）→ 用户可重新开启录音权限
+   *   （**永久拒绝后恢复权限的唯一程序化路径**）。
+   */
+  onOpenSetting(){
+    try{ wx.openSetting({}); }catch(e){}
+  },
+
+  /** 申请录音权限（**拒绝 → 三件套** · D-168）。 */
   authorizeRecord(){
     const self = this;
     const L = i18n.ns("todo");
@@ -265,18 +296,41 @@ Page({
       wx.authorize({
         scope: "scope.record",
         success: start,
-        fail: function(){
-          // ⚠️ **拒绝路径**：给一句可读说明 + 「改用手动填」的出口，**不阻断手填**。
-          wx.showModal({
-            title: L.add.voiceDenied,
-            content: L.capture.permissionGuide,
-            confirmText: L.capture.manualEntry,
-            cancelText: L.add.cancel,
-            success: function(res){ if (res.confirm) self.onManual(); }
-          });
-        }
+        fail: function(){ self.onRecordDenied(); }
       });
     }catch(e){ start(); }
+  },
+
+  /**
+   * **麦克风权限被拒**（D-168 三件套：原因提示 + 「去设置」+ 手动出口）。
+   * ============================================================================
+   * ⚠️ **三件套缺一不可**（F-01 异常表「麦克风权限被拒」行 · D-165 三分类模板）：
+   *   ① **原因提示**：弹窗标题说清「没有麦克风权限」；
+   *   ② **「去设置」按钮** → `wx.openSetting`（小程序设置页 → 用户可重新开启录音权限；
+   *      **永久拒绝后恢复权限的唯一程序化路径**）；
+   *   ③ **手动出口** → 回原表单手填（**手填路径完全不受影响** · F-01-AC-07）。
+   * ⚠️ **入口状态**：被拒后语音入口**置灰**并说明原因（D-168「入口状态」那一件）。
+   * ⚠️ `wx.openSetting` 必须**由用户点击触发**（放在弹窗确认回调里）。
+   */
+  onRecordDenied(){
+    const L = i18n.ns("todo");
+    const self = this;
+    // ⚠️ **入口置灰**（D-168）：记住这次被拒 → 入口显示「权限没开」。
+    this.setData({ recordDenied: true });
+    wx.showModal({
+      title: L.capture.recordDenied,
+      content: L.capture.permissionGuide,
+      confirmText: L.capture.goSetting,
+      cancelText: L.capture.manualEntry,
+      success: function(res){
+        if (res.confirm){
+          // ⚠️ **「去设置」** → 打开小程序设置页（用户可重新开启录音权限）。
+          try{ wx.openSetting({}); }catch(e){}
+          return;
+        }
+        if (res.cancel) self.onManual();      // ⚠️ **手动出口** → 回原表单（输入全保留）
+      }
+    });
   },
 
   /** 去设置（**AS-1 方案 A：设置页不再是 tab 页 → `navigateTo`**；来源页实例保活）。 */

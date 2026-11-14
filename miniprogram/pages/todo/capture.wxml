@@ -24,6 +24,16 @@
       <button class="btn-ghost td-nk-btn" bindtap="onGoSetting">{{L.capture.goSetting}}</button>
     </view>
 
+    <!-- ⚠️ **麦克风权限被拒**（D-168 三件套）：入口**置灰** + 原因说明
+         + 「去设置」（`wx.openSetting`）+ **手动出口**（手填完全不受影响）。 -->
+    <view class="card td-needkey" wx:if="{{recordDenied}}">
+      <view class="td-nk-t">{{L.capture.recordDeniedHint}}</view>
+      <view class="td-nk-row">
+        <button class="btn-ghost td-nk-btn td-nk-btn1" bindtap="onOpenSetting">{{L.capture.goSetting}}</button>
+        <button class="btn-ghost td-nk-btn td-nk-btn2" bindtap="onManual">{{L.capture.manualEntry}}</button>
+      </view>
+    </view>
+
     <button class="btn-primary td-main-btn" bindtap="onStart">{{L.capture.start}}</button>
   </block>
 

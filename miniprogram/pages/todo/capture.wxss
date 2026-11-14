@@ -16,6 +16,10 @@
 .td-needkey{ margin-top:20rpx; }
 .td-nk-t{ font-size:30rpx; font-weight:600; color:#29251f; line-height:1.6; }
 .td-nk-btn{ margin-top:24rpx; }
+/* ⚠️ **权限被拒时的两个出口**（D-168：三件套里的「去设置」+「手动出口」并排）。 */
+.td-nk-row{ display:flex; align-items:center; }
+.td-nk-btn1{ flex:1; min-width:0; }
+.td-nk-btn2{ flex:0 0 auto; margin-left:20rpx; padding:0 32rpx; }
 
 /* —— 主按钮 —— */
 .td-main-btn{ margin-top:28rpx; }

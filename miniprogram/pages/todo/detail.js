@@ -257,5 +257,14 @@ Page({
   goList(){
     if (getCurrentPages().length > 1) wx.navigateBack();
     else wx.reLaunch({ url: "/pages/todo/index" });
+  },
+
+  /**
+   * **让本次会话里残留的临时态失效**（设置中心「清空待办」/「清空全部数据」之后调用）。
+   * ⚠️ **挂接点契约**（T-project-004 定）：清空后本页显示的条目**已经不存在** →
+   *   必须**当场作废**（不许继续显示一条已被清掉的待办 · F-07-AC-10 / AC-14）。
+   */
+  invalidateSessionState(){
+    this.setData({ loading: false, notFound: true, task: null, saving: false });
   }
 });

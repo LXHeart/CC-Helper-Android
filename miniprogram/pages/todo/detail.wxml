@@ -51,7 +51,9 @@
       <button wx:else class="btn-ghost td-op" bindtap="onUncomplete">{{L.detail.uncomplete}}</button>
     </view>
     <view class="td-ops">
-      <button class="btn-ghost td-op" bindtap="onEdit">{{L.detail.edit}}</button>
+      <!-- ⚠️ **只允许未完成编辑**（F-01 §进入与连续操作「已完成详情 = 只读与取消完成」）
+           → 已完成条目**不给编辑入口**（编辑入口也只在「返回」旁边，不与危险动作混排）。 -->
+      <button wx:if="{{!task.done}}" class="btn-ghost td-op" bindtap="onEdit">{{L.detail.edit}}</button>
       <button class="btn-danger td-op" bindtap="onDelete">{{L.detail.delete}}</button>
     </view>
   </block>
