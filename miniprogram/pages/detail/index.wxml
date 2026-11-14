@@ -13,6 +13,15 @@
   </view>
 
   <block wx:else>
+    <!-- ⚠️ **日期无效**（F-03-AC-06 · 原型 `prototype/index.html:3893` 同口径）：
+         *   ① **不显示虚构倒计时**（环形数字位是「—」）；
+         *   ② **给得出修正入口**（就近的「编辑修正」→ 复用编辑态，不新增入口）；
+         *   ③ ⚠️ **不得新增「恢复提醒」**（D-173 归 v1.1）→ 这里只有编辑修正。 -->
+    <view class="err-box invalid-note" wx:if="{{invalidDate}}">
+      <text class="invalid-txt">{{L.invalidDate}}</text>
+      <view class="invalid-btn" bindtap="onEdit">{{L.invalidFixBtn}}</view>
+    </view>
+
     <!-- 倒计时主卡（环形进度 = canvas） -->
     <view class="card main">
       <view class="name-row">

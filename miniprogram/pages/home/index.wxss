@@ -196,4 +196,18 @@
 /* —— 已处理开关 —— */
 /** ⚠️ **热区 ≥ 44×44**（PRD DoD 39 点名的「建议链接」类 `.hintlink` 的等价物）→
  *    此前只有 padding 撑出 ≈74rpx（37px）→ **靠 padding 不算数**（PRD §8.2 明写）。 */
-.handled-toggle{ min-height:44px; padding:24rpx 0 8rpx; text-align:center; }
+.handled-toggle{ min-height:44px; padding:8rpx 0 8rpx; }
+
+/* —— 「刚保存但当前筛选未显示」提示条（F-02-AC-25）——
+ *   ⚠️ **不是错误态**：物品**确实保存成功了**，只是当前筛选看不见它 →
+ *   用中性底 + 强调色文字，不用红色（红色会被读成「保存失败」）。
+ *   ⚠️ 入口热区 ≥ 44×44（DoD 39）。 */
+.saved-note{
+  display:flex; align-items:center; justify-content:space-between;
+  background:#efe9e0; border-radius:24rpx; padding:16rpx 24rpx; margin-top:16rpx;
+}
+.saved-txt{ flex:1; min-width:0; font-size:26rpx; color:#6b6157; }
+.saved-btn{
+  flex-shrink:0; min-height:44px; line-height:44px; padding:0 24rpx; margin-left:16rpx;
+  color:#3d2537; font-size:28rpx; font-weight:600;
+}

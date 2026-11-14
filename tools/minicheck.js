@@ -2622,15 +2622,23 @@ check("提醒中心空态**按原因分叉**：已关闭提醒 / 全部已静音
     assert(a.page.data.emptyText && a.page.data.emptyText.indexOf("1") >= 0,
       "静音分叉文案里应带件数 N（DoD 18②），实得 " + JSON.stringify(a.page.data.emptyText));
 
-    // ③ 开着、真的什么都没有 → 「所有物品都在保质期内，安心」
+    // ③ 开着、真的什么都没有 → 「当前没有待提醒物品」
+    // ⚠️ **D-211 / F-06-AC-06 重锚（2026-11-14 · T-expiry-001）**：
+    //   原判据要求文案含「都在保质期内」→ 那正是**本轮禁止的谎报**：
+    //   队列空**不等于**所有物品都有效（库里还有已过期 / 已归档 / 日期无效的物品）。
+    //   → PRD §5.6 空态表第 1 行 = 「当前没有待提醒物品」；原型 `prototype/index.html:4082` 同口径。
+    //   → 守卫意图**不弱化**：既钉住新的正确文案，又**新增**「不得推断所有物品都有效」的负向判据。
     a.core.setDB(base({ notify: true }));
     a.page.render();
     assert(a.page.data.emptyKind === "normal",
       "真的没有临期/过期物品时空态应为 `normal`，实得 " + JSON.stringify(a.page.data.emptyKind) +
       "（DoD 18①）");
-    assert(a.page.data.emptyText && a.page.data.emptyText.indexOf("都在保质期内") >= 0,
-      "普通空态文案应为「所有物品都在保质期内，安心」，实得 " + JSON.stringify(a.page.data.emptyText) +
-      "（DoD 18①）");
+    assert(a.page.data.emptyText === "当前没有待提醒物品",
+      "普通空态文案应为「当前没有待提醒物品」（PRD §5.6 空态表 / F-06-AC-06），实得 " +
+      JSON.stringify(a.page.data.emptyText) + "（DoD 18①）");
+    assert(a.page.data.emptyText && a.page.data.emptyText.indexOf("都在保质期内") < 0,
+      "普通空态**不得**推断所有物品都有效（F-06-AC-06 / D-211），实得 " +
+      JSON.stringify(a.page.data.emptyText));
   } finally { a.dispose(); }
 });
 
@@ -3254,15 +3262,21 @@ check("连续录入模式：保存后**停留添加页** / 预填分类 / **只�
   assert(r2.toasts.indexOf("已保存") >= 0,
     "连续录入模式关闭时的提示应为「已保存」，实得 " + JSON.stringify(r2.toasts));
 
-  // ③ **编辑态不走连续录入**（§3.1 注：编辑保存后照常返回首页）
+  // ③ **编辑态不走连续录入**（§3.1 注：编辑保存后**离开添加页**）
+  // ⚠️ **D-211 / F-03-AC-03 重锚（2026-11-14 · T-expiry-001）**：
+  //   原判据要求编辑保存后回**首页** → 那是本轮改掉的旧行为：
+  //   编辑保存要**先回同一 id 的详情**，再由详情返回原来源（首页筛选 / 提醒中心）
+  //   （PRD §4.2 `P2 -->|"编辑保存/取消"|> P3`；原型 `prototype/index.html:4954` 同口径）。
+  //   → 守卫意图**不弱化**：仍要求编辑保存**离开添加页**（不得停留），只是落点改为详情页。
   const db3 = baseDb({ continuousMode: true, items: [{
     id: "i_edit", name: "牛奶", cat: "c_med", prod: today, shelfVal: 6, shelfUnit: "m",
     openDate: "", openVal: "", openUnit: "m", directExpiry: "", note: "",
     createdAt: 1792563514377, ackAt: null, handledAt: null, alerted: ""
   }] });
   const r3 = saveFlow(db3, { id: "i_edit" }, formOf({ prod: today, shelfVal: "6" }));
-  assert(r3.backs.length === 1 && r3.backs[0] === "/pages/home/index",
-    "**编辑态不走连续录入**（§3.1 注）—— 编辑保存后照常返回首页，实得 " + JSON.stringify(r3.backs));
+  assert(r3.backs.length === 1 && r3.backs[0] === "/pages/detail/index?id=i_edit",
+    "**编辑态不走连续录入**（§3.1 注）—— 编辑保存后回**同一 id 的详情**（F-03-AC-03 / PRD §4.2），实得 " +
+    JSON.stringify(r3.backs));
 
   // ④ 建议**必须按分类取**（DoD 49）：c_cos 下不得拿到 c_med 的建议
   const db4 = baseDb({ lastShelfByCat: { c_med: { v: 6, u: "m", at: Date.now(), name: "牛奶" } } });

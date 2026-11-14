@@ -95,6 +95,22 @@
       <view class="sec-sub">{{L.filterPrefix}}{{filterText}}</view>
     </view>
 
+    <!-- ⚠️ **已处理入口前置到列表标题附近**（F-01-AC-13 · D-211「入口可达性」）：
+         *   此前这个开关在**整页末尾** → 列表一长，用户要滑到底才知道还有「已处理」分区。
+         *   原型口径（`prototype/index.html:3477`）：紧跟「物品倒计时」标题。
+         *   ⚠️ 展开后只显示已处理灰态，**不改变提醒角标**（角标是全局提醒口径）。 -->
+    <view class="handled-toggle" wx:if="{{handledCount > 0}}" bindtap="onToggleHandled">
+      <text class="sec-sub">{{handledToggleText}}</text>
+    </view>
+
+    <!-- ⚠️ **刚保存的物品在当前筛选下看不见**（F-02-AC-25）：
+         *   新记录不匹配当前筛选时**不许静默消失** → 提示 + 「查看刚保存的物品」入口。
+         *   ⚠️ **原筛选保持不动**（不清除用户自己选的筛选）。 -->
+    <view class="saved-note" wx:if="{{savedNotice}}">
+      <text class="saved-txt">{{L.savedNotShown}}</text>
+      <view class="saved-btn" bindtap="onTapSaved">{{L.savedNotShownBtn}}</view>
+    </view>
+
     <view class="items" wx:if="{{list.length > 0}}">
       <view class="item {{item.handled ? 'handled' : ''}}" wx:for="{{list}}" wx:key="id"
             bindtap="onTapItem" data-id="{{item.id}}">
@@ -133,11 +149,6 @@
       <view class="t2">{{emptyDesc}}</view>
       <view class="btn-primary go" wx:if="{{emptyKind !== 'filtered'}}" bindtap="onGoAdd">{{L.addItem}}</view>
       <view class="btn-ghost go" wx:else bindtap="onClearFilter">{{L.clearFilter}}</view>
-    </view>
-
-    <!-- 已处理归档开关（§5.6） -->
-    <view class="handled-toggle" wx:if="{{handledCount > 0}}" bindtap="onToggleHandled">
-      <text class="sec-sub">{{handledToggleText}}</text>
     </view>
   </block>
 

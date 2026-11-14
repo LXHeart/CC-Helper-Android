@@ -37,6 +37,24 @@ function backToExpiryHome(){
   wx.reLaunch({ url: "/pages/home/index" });
 }
 
+/**
+ * **进入来源**（F-03-AC-03 / AC-05 · 需求 §4.2 `P3 -->|...| P1` / `P3 -->|...| P6`）。
+ * ============================================================================
+ * ⚠️ **判据 = 页面栈里本页的上一页**，不是「栈里有没有首页」——
+ *   栈里可能**同时**有首页和提醒中心（首页 → 铃铛 → 提醒中心 → 详情）→
+ *   按「有没有首页」判，用户从提醒中心进来却会被永远送回首页（回错来源）。
+ * ⚠️ 判不出来（单页直达 / 测试桩无页面栈）→ 空串 → 由 `backToSource()` 兜底回首页。
+ * @returns {string} "pages/home/index" / "pages/alert/index" / ""
+ */
+function detectSourceRoute(){
+  const pages = (typeof getCurrentPages === "function") ? getCurrentPages() : [];
+  const prev = pages[pages.length - 2];
+  if (!prev || !prev.route) return "";
+  if (prev.route === "pages/alert/index") return "pages/alert/index";
+  if (prev.route === "pages/home/index") return "pages/home/index";
+  return "";
+}
+
 Page({
   data: {
     loading: true,
@@ -68,12 +86,19 @@ Page({
     openWins: false,
     directWins: false,
     /** 找不到物品。 */
-    notFound: false
+    notFound: false,
+    /** 日期无效（无有效到期日）→ 顶部给告警行 + 修正入口（F-03-AC-06）。 */
+    invalidDate: false
   },
 
   onLoad(query){
     this.setData({ L: i18n.ns("detail") });
     this.itemId = (query && query.id) || "";
+    /**
+     * ⚠️ **进入来源**（F-03-AC-05）：记住「我是从首页列表还是从提醒中心进来的」→
+     *   删除成功后回**那个来源**（此前一律回首页 → 从提醒中心进来时用户被扔回首页）。
+     */
+    this.sourceRoute = detectSourceRoute();
     getApp().globalData.ready.then(() => this.render())
       .catch(() => this.setData({ loading: false, loadError: true }));
   },
@@ -132,6 +157,12 @@ Page({
     this.setData({
       loading: false,
       notFound: false,
+      /**
+       * ⚠️ **日期无效**（F-03-AC-06）：不显示虚构倒计时（数字位是「—」），
+       *   且**给得出修正入口**（页面顶部的「编辑修正」）。
+       *   ⚠️ **不得新增「恢复提醒」**（D-173 归 v1.1）→ 这里只给编辑修正。
+       */
+      invalidDate: it.status === "invalid",
       item: { id: it.id, name: it.name, demo: it.demo === true, handled: !!it.handledAt, muted: !!it.ackAt },
       pct: pct,
       ringColor: color,
@@ -193,7 +224,26 @@ Page({
     wx.navigateTo({ url: "/pages/add/index?id=" + this.itemId + "&from=edit" });
   },
 
-  /** 删除（**二次确认** → 落盘 → 成功才提示并回首页）。 */
+  /**
+   * **回进入来源**（F-03-AC-05）：删除成功后回来源列表并**重算**筛选与提醒角标。
+   * ⚠️ 栈内有来源页 → `navigateBack` 回它（页面实例保活 → 来源页 `onShow` 重算列表与角标）；
+   *   栈内没有（单页直达）→ 兜底回首页（首页是模块内栈底 → 原生返回键回今日总览）。
+   */
+  backToSource(){
+    const pages = (typeof getCurrentPages === "function") ? getCurrentPages() : [];
+    if (this.sourceRoute){
+      for (let i = pages.length - 1; i >= 0; i--){
+        const p = pages[i];
+        if (p && p.route === this.sourceRoute){
+          const delta = pages.length - 1 - i;
+          if (delta > 0){ wx.navigateBack({ delta: delta }); return; }
+        }
+      }
+    }
+    backToExpiryHome();
+  },
+
+  /** 删除（**二次确认** → 落盘 → 成功才提示并回来源）。 */
   onDelete(){
     const self = this;
     const L = i18n.ns("detail");
@@ -218,8 +268,10 @@ Page({
               status: dec ? dec.status : "normal",
               age_days: raw ? Math.max(0, Math.floor((Date.now() - (raw.createdAt || Date.now())) / 86400000)) : 0
             });
-            // ⚠️ **AS-1 方案 A**：不再用「切 tab」的 API → 「栈内有首页则 `navigateBack`，否则 `reLaunch`」。
-            backToExpiryHome();
+            // ⚠️ **AS-1 方案 A · 回来源**（F-03-AC-05）：
+            //   回**进入来源**（首页列表 / 提醒中心）→ 由来源页 `onShow` 重算筛选与提醒角标。
+            //   此前一律回首页 → 从提醒中心进来时用户被扔回首页（回错来源）。
+            self.backToSource();
           });
       }.bind(this)
     });

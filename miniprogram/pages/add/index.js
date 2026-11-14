@@ -59,6 +59,46 @@ function backToExpiryHome(){
   wx.reLaunch({ url: "/pages/home/index" });
 }
 
+/**
+ * **回同一 id 的详情页**（F-03-AC-03 · 需求 §4.2 `P2 -->|"编辑保存/取消"|> P3`）。
+ * ============================================================================
+ * ⚠️ **此前编辑保存后直接 `backToExpiryHome()`** → 把详情页跳过了 →
+ *   用户失去「我正在改这件」的上下文，还多绕一跳。
+ *   → 栈内有**同一 id** 的详情页 → `navigateBack` 回它（页面实例保活 → 详情页 `onShow` 重算）；
+ *   → 栈内没有 → `reLaunch` 直达该 id 的详情页（详情页成为栈底 → 原生返回键回首页）。
+ * ⚠️ **必须核对 id**：栈里若有一个**别的**物品的详情页，回它就是回到错误的那一件。
+ */
+function backToDetail(id){
+  const pages = (typeof getCurrentPages === "function") ? getCurrentPages() : [];
+  for (let i = pages.length - 1; i >= 0; i--){
+    const p = pages[i];
+    if (p && p.route === "pages/detail/index" && p.itemId === id){
+      const delta = pages.length - 1 - i;
+      if (delta > 0){ wx.navigateBack({ delta: delta }); return; }
+    }
+  }
+  wx.reLaunch({ url: "/pages/detail/index?id=" + id });
+}
+
+/**
+ * **把「刚保存的物品 id」交给首页实例**（F-02-AC-25）。
+ * ============================================================================
+ * ⚠️ **不经全局变量**：页面栈里能直接拿到首页实例 → 写它的页面级字段。
+ *   （`getApp().globalData` 是 App 级共享状态；这里只是同一次会话内的「添加页 → 首页」交接，
+ *   页面实例天然是最短路径，也不动共享文件。）
+ * ⚠️ **首页不在栈里**（例如从今日总览的「记物品」快捷入口直接进添加页）→ 不交接：
+ *   那条路径用的是物品列表的**默认条件**（全部 / 全部状态），新物品一定看得见 → 不需要提示。
+ * @returns {boolean} 是否交接成功
+ */
+function notifyHomeSaved(id){
+  const pages = (typeof getCurrentPages === "function") ? getCurrentPages() : [];
+  for (let i = pages.length - 1; i >= 0; i--){
+    const p = pages[i];
+    if (p && p.route === "pages/home/index"){ p.savedItemId = id; return true; }
+  }
+  return false;
+}
+
 Page({
   data: {
     loading: true,
@@ -205,6 +245,26 @@ Page({
     // ⚠️ **不再有「取 TabBar 实例」的页面 API**（AS-1 方案 A · D-213 / T-project-003）：
     //   全仓已无 tab 页 → 框架不再挂载 TabBar → 那个 API 恒返回 null
     //   → 原来的「隐藏底栏」是**空操作**，直接删（页面本就无底栏）。
+    // ⚠️ **失效分类对账**（F-04 入口与连续操作「表单若引用该分类则改为未选并提示重新选择」）：
+    //   从别处（分类管理页 / 设置中心「清空全部数据」）删掉了本页表单引用的分类 →
+    //   草稿里的 `form.cat` 成悬空引用 → 改为未选 + 提示重选，**保留合法列表出口**。
+    this.reconcileCategory();
+  },
+
+  /**
+   * **表单引用的分类是否仍存在**（F-04 入口与连续操作）。
+   * ⚠️ 判据与 `pages/home` 的失效分类对账**同源**（`categories.some`）→ 两端不会漂。
+   * ⚠️ **只在真的失效时才动表单** → 正常路径零影响（草稿、已选分类都不动）。
+   * @param {Object} [f] 待判的表单（不传 = 用当前 `this.data.form`）
+   * @returns {boolean} 是否发生了修正
+   */
+  reconcileCategory(f){
+    const form = f || this.data.form || {};
+    if (!form.cat) return false;
+    const cats = (core.getDB() && core.getDB().categories) || [];
+    if (cats.some(function(c){ return c.id === form.cat; })) return false;
+    this.setData({ "form.cat": "", "err.cat": i18n.ns("add").errCatDeleted });
+    return true;
   },
 
   init(){
@@ -267,6 +327,8 @@ Page({
       fromVoice: {}
     });
     wx.setNavigationBarTitle({ title: editing ? L.titleEdit : L.title });
+    // ⚠️ **失效分类对账**（F-04）：编辑态载入的分类可能已被删 → 改为未选 + 提示重选。
+    this.reconcileCategory(form);
     this.renderSuggest();
     // 埋点：进入添加页（§12）
     track.track("add_start", {
@@ -1182,6 +1244,11 @@ Page({
       const first = errKeys[0] || "form";
       const ff = ["cat", "name", "prod", "shelf", "open"].indexOf(first) >= 0 ? first : "form";
       track.track("add_fail", { fail_field: ff });
+      // ⚠️ **提交失败才给总提示**（D-211「缺项帮助文案」· PRD §5.2 F2.5）：
+      //   行内错误已经指出是哪一项，这里再给一条**中性**的总提示，
+      //   **不得**写「保存键禁用原因」这类实现术语（用户看不懂、也不是他的问题）。
+      //   ⚠️ **一次动作一条 toast**（DoD 76）→ 写盘失败那条是另一条路径，不在此处叠加。
+      wx.showToast({ title: L.saveIncomplete, icon: "none" });
       // ⚠️ **把用户带到第一个出错的组（CR-011）**：三组只渲染当前一组，别的组的错误
       //   藏在没显示的分组里 → 用户只看到保存按钮没反应、找不到哪里错了。
       //   当前组自己有错 → 留在原地（错误就在眼前）；否则切到**第一个有错的隐藏组**。
@@ -1287,8 +1354,19 @@ Page({
           self2.renderSuggest();
           return;
         }
+        // ⚠️ **编辑保存 → 回同一 id 的详情页**（F-03-AC-03 · 需求 §4.2）：
+        //   此前一律回首页 → **把详情页跳过了** → 用户失去「我正在改这件」的上下文。
+        //   详情页再返回时，才回到原来源（首页筛选 / 提醒中心）。
+        if (editing){
+          wx.showToast({ title: i18n.t("add.saveDoneEdit"), icon: "none" });
+          backToDetail(item.id);
+          return;
+        }
+        // ⚠️ **新建保存 → 回物品列表并保留原筛选**（F-02-AC-25）：
+        //   先把 id 交给首页 → 若新物品**不匹配当前筛选**，首页会给「查看刚保存的物品」出口
+        //   （不许静默消失）；原筛选保持不动。
+        notifyHomeSaved(item.id);
         wx.showToast({ title: i18n.t("toast.saved"), icon: "none" });
-        // 保存成功 → 回首页（**不跳详情**）
         // ⚠️ **AS-1 方案 A**：不再用「切 tab」的 API → 「栈内有首页则 `navigateBack`，否则 `reLaunch`」。
         backToExpiryHome();
       })

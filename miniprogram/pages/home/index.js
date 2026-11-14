@@ -72,6 +72,13 @@ Page({
     /** 「显示已处理（N）」开关的文案。 */
     handledToggleText: "",
     /**
+     * ⚠️ **F-02-AC-25 · 「刚保存但当前筛选未显示」提示条**：
+     *   新记录与当前筛选不匹配时**不许静默消失** → 给一条可见提示 + 查看入口。
+     */
+    savedNotice: false,
+    /** 刚保存的那件物品 id（提示条点进去用）。 */
+    savedId: "",
+    /**
      * **7 日日历条**（PRD §5.9 F9.2 块④ · 与原型 `weekStripHTML()` 同口径）。
      * ⚠️ **口径与原型逐字对齐**（原型端 `prototype/index.html` 的 `weekStripHTML()`）：
      *   - **前后各 3 天 + 今天（共 7 天）**，offset = -3…+3 → **今天在正中间**；
@@ -94,6 +101,15 @@ Page({
     //   框架报「Setting data field "showHandled" to undefined is invalid」并**抛 MiniProgramError** →
     //   **整条 Promise 链断掉**（实测：保存物品后首页渲染报错 → toast 不弹 → 用户以为没保存成功）。
     this.showHandled = false;
+    /**
+     * ⚠️ **刚保存的物品 id**（F-02-AC-25）：由添加页在保存成功后写进来
+     *   （添加页拿得到本页实例 → 直接写页面级字段，**不经全局变量、不跨模块**）。
+     *   首页据此判断「刚保存的那件在当前筛选下看不见」→ 给一条可见提示 + 查看入口。
+     *   空串 = 没有待提示的保存（默认）。
+     */
+    this.savedItemId = "";
+    /** 分类失效的一次性提示位（见 `render()` 的对账段）。 */
+    this.catDeletedNotice = false;
   },
 
   onShow(){
@@ -177,6 +193,21 @@ Page({
     const L = i18n.ns("home");
     const U = i18n.ns("unit");
 
+    /**
+     * ⚠️ **失效分类对账**（F-01-AC-12 / F-04-AC-05 / 全量清空后失效状态不复活 · D-211）：
+     *   分类被删（分类管理页删除，或设置中心「清空全部数据」把分类回默认）→
+     *   页面级 `catFilter` 就成了**悬空引用** → chips 里没有它、列表按失效 id 过滤 →
+     *   用户看到「该筛选下暂无物品」的**假空态**（其实是筛选指着一个不存在的分类）。
+     *   → 修正为「全部」并**说明原因**（原型 `restoreExpiryPoint()` 同一口径）。
+     *   ⚠️ **判据只用「该 id 是否还在分类表里」** —— 不用 `core.categoryExists`（它不导出，
+     *      DoD 88③ 导出集合互锁）→ 这里用同语义的 `categories.some`（与 `pages/add` 的防御同源）。
+     */
+    if (this.catFilter !== "all" &&
+        !(db.categories || []).some(function(c){ return c.id === this.catFilter; }, this)){
+      this.catFilter = "all";
+      this.catDeletedNotice = true;
+    }
+
     // —— 统计卡（跟随分类筛选）——
     const mkStat = function(key, label, n){
       return { key: key, label: label, n: n, zero: n === 0 };
@@ -236,6 +267,20 @@ Page({
     // —— 铃铛角标（**全局口径**，与提醒中心恒等）——
     const badge = core.unreadAlerts().length;
 
+    /**
+     * ⚠️ **刚保存的物品在当前筛选下看不见**（F-02-AC-25）：
+     *   新记录不匹配当前筛选时**不许静默消失** —— 给一条可见提示 + 「查看刚保存的物品」入口。
+     *   **原筛选保持不动**（用户自己选的筛选不该被系统替他清掉）。
+     *   判据与原型 `prototype/index.html:3478` 一致：物品在库里、但不在当前可见列表里。
+     */
+    const savedId = this.savedItemId || "";
+    const savedItem = savedId
+      ? db.items.filter(function(x){ return x.id === savedId; }, this)[0]
+      : null;
+    const savedVisible = savedItem
+      ? visible.some(function(it){ return it.id === savedId; })
+      : false;
+
     this.setData({
       loading: false,
       stats: stats,
@@ -246,6 +291,9 @@ Page({
       emptyDesc: emptyDesc,
       emptyHint: emptyHint,
       badge: badge > 99 ? "99+" : badge,
+      // —— 「刚保存但当前筛选未显示」的提示条（F-02-AC-25）——
+      savedNotice: !!(savedItem && !savedVisible),
+      savedId: savedId,
       // ⚠️ **无障碍（UX-A-03 · 体验规范 §3.3.1 #2）**：铃铛的 `aria-label` 必须**含角标件数**
       //   （角标对读屏无效 → 用户不知道有几条待处理）。
       //   ⚠️ **字典里的 `{n}` 不会被 WXML 替换** → 必须在这里用 `i18n.fmt()` 算好
@@ -264,6 +312,13 @@ Page({
       total: visible.length,
       hasMore: visible.length > CHUNK
     });
+
+    // ⚠️ **分类失效的一次性说明**（F-01-AC-12 / F-04-AC-05）：
+    //   只在「本轮真的修正了一个失效分类」时提示一次 → 不是每次渲染都弹。
+    if (this.catDeletedNotice){
+      this.catDeletedNotice = false;
+      wx.showToast({ title: L.catDeletedNotice, icon: "none", duration: 2500 });
+    }
 
     this.appendChunk(true);
   },
@@ -346,18 +401,40 @@ Page({
     this.render();
   },
 
-  /** 筛选说明文案。 */
+  /**
+   * 筛选说明文案（**分类 · 状态**，F1.4 / F-01-AC-11）。
+   * ============================================================================
+   * ⚠️ **D-211「筛选摘要」修正项**：摘要**同时**显示分类与状态
+   *   —— 此前是二选一（先判状态、再判分类）→ 分类+状态同时生效时**看不到分类**，
+   *      用户无从判断当前到底筛了什么。
+   *   口径与原型 `prototype/index.html:3397` 的 `statusFilterText` 逐字一致：
+   *   `分类名 · 状态名`，展开已处理归档时追加「· 含已处理」。
+   *   ⚠️ 状态用词取**统计卡**那套（已到期 / 即将到期 / 时间充足），
+   *   **不是**状态胶囊那套（已过期）—— 胶囊说的是物品本身，筛选说的是筛哪一档。
+   */
   filterTextValue(L){
-    if (this.statusFilter !== "all"){
-      const key = fmt.statusKey(this.statusFilter);
-      return L[key] || this.statusFilter;
-    }
+    const db = core.getDB();
+    let catName = L.all;
     if (this.catFilter !== "all"){
-      const db = core.getDB();
       const c = db.categories.filter(function(x){ return x.id === this.catFilter; }, this)[0];
-      return c ? fmt.catName(c) : L.all;
+      catName = c ? fmt.catName(c) : L.all;
     }
-    return L.all;
+    const statusKey = { expired: "statExpired", expiring: "statExpiring", normal: "statNormal" };
+    const stName = (this.statusFilter !== "all" && statusKey[this.statusFilter])
+      ? L[statusKey[this.statusFilter]]
+      : L.filterStatusAll;
+    const txt = catName + " · " + (stName || L.filterStatusAll);
+    return this.showHandled ? (txt + " · " + L.filterHandledOn) : txt;
+  },
+
+  /**
+   * 「查看刚保存的物品」（F-02-AC-25）：进详情页看那件刚保存的东西。
+   * ⚠️ **原筛选不动** —— 用户自己选的筛选不该被系统替他清掉。
+   */
+  onTapSaved(){
+    const id = this.data.savedId;
+    if (!id) return;
+    wx.navigateTo({ url: "/pages/detail/index?id=" + id });
   },
 
   /** 追加一片列表（**分片**：首屏 20 条，之后每次 +20）。 */

@@ -2,9 +2,26 @@
 .page{ padding-bottom:120rpx; }
 .main{ text-align:center; padding-top:40rpx; }
 .name-row{ display:flex; align-items:center; justify-content:center; flex-wrap:wrap; }
-.name{ font-size:40rpx; font-weight:700; color:#29251f; margin-right:16rpx; }
+/* ⚠️ **长内容层级**（D-211 · F-03「长名称与到期日分层展示」）：
+ *   名称允许**换行**而不是溢出（`overflow-wrap:anywhere`）——
+ *   30 字的物品名 + 无空格的长串不换行 → 撑破卡片 → 名称与到期日挤在一行里。
+ *   名称行与到期日行仍然**分层**（名称在上、到期日在环形下方），不合并成一行。 */
+.name{
+  font-size:40rpx; font-weight:700; color:#29251f; margin-right:16rpx;
+  max-width:100%; overflow-wrap:anywhere; word-break:break-word;
+}
 .demo{ margin-right:16rpx; }
 .handled-pill{ background:#efe9e0; color:#6a635a; }
+
+/* —— 日期无效的告警行（F-03-AC-06）——
+ *   ⚠️ 复用全局 `.err-box`（淡红底 + 圆角，无描边）的语义：**成块型提示**。
+ *   ⚠️ 文字色取令牌字面量：#6b5a48 on #f3dfd6 = 5.14:1；#a5463d on #f3dfd6 = 4.61:1（§8.1）。 */
+.invalid-note{ display:flex; align-items:center; justify-content:space-between; }
+.invalid-txt{ flex:1; min-width:0; font-size:26rpx; color:#6b5a48; line-height:1.6; }
+.invalid-btn{
+  flex-shrink:0; min-height:44px; line-height:44px; margin-left:16rpx;
+  font-size:28rpx; font-weight:600; color:#a5463d; text-decoration:underline;
+}
 
 .ring-wrap{ position:relative; width:300rpx; height:300rpx; margin:24rpx auto 0; }
 .ring{ width:300rpx; height:300rpx; }
