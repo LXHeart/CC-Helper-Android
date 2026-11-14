@@ -169,8 +169,9 @@ Page({
    * **让本次会话里残留的临时态失效**（设置中心「清空待办」/「清空全部数据」之后调用）。
    * ⚠️ **挂接点契约**（T-project-004 定）：设置中心清空后会遍历页面栈调用本方法
    *   → **清空后旧撤销不得复活**（F-07-AC-10 / AC-14：「旧撤销不复活」）。
-   * ⚠️ 本页的会话临时态 = **撤销上下文**（撤销条 + 撤销计时器）。
-   *   （会话草稿在录入页、语音临时结果在 `globalData` → 由各自页面负责。）
+   * ⚠️ 本页的会话临时态 = **撤销上下文**（撤销条 + 撤销计时器）
+   *   + **待办的会话草稿表**（BUG-QA2-2：草稿表在 `todoStore` 里 → **栈外**残留也一并作废）。
+   *   （语音临时结果在 `globalData` → 由各自页面负责。）
    */
   invalidateSessionState(){
     if (this.undoTimer) clearTimeout(this.undoTimer);
@@ -178,6 +179,9 @@ Page({
     this.undoTimer = null;
     this.noticeTimer = null;
     this.undoState = null;
+    // ⚠️ **会话草稿表**（模块级 · BUG-QA2-2）：清空待办后草稿必须一起作废 →
+    //   否则「再进新建待办」还显示上一笔草稿（F-07-AC-10「草稿全清、新增空表」）。
+    todoStore.clearDrafts();
     this.setData({ undo: null, notice: "", expandedId: "" });
   },
 
@@ -322,6 +326,10 @@ Page({
         if (!res.confirm) return;               // 取消 → 什么都不动
         todoStore.clear().then(function(ok){
           if (ok){
+            // ⚠️ **清成功后必须让本次会话的临时态失效**（BUG-QA2-2 同类点）：
+            //   撤销上下文（旧撤销会复活一条已被清掉的待办）+ 会话草稿表（模块级）
+            //   → 与设置中心「清空待办」走**同一条失效链路**（同一个 `invalidateSessionState()`）。
+            self.invalidateSessionState();
             self.setData({ loading: true, loadError: false });
             self.reload();
             return;

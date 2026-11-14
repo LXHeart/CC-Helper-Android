@@ -1,0 +1,8 @@
+[BUG2] page=pages/todo/index total=undefined
+[BUG2] add page=pages/todo/add
+[BUG2] 已输入标题="QA清空测试草稿"
+[BUG2] back to pages/todo/index
+[BUG2] settings page=pages/settings/index focus="todo" todoTotal=0
+[BUG2] 清空后 todoTotal=0
+[BUG2] 新进新增页 hasDraft=false title=""
+[BUG2] -> PASS(新增空表)

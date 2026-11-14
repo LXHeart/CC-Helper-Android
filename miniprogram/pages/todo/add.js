@@ -36,7 +36,8 @@ const todo = require("../../utils/todo.js");
 const todoStore = require("../../utils/todo-store.js");
 
 /**
- * 会话草稿表（**进程内内存**；不落盘 → 备份里不会带出用户没确认过的待办）。
+ * ⚠️ **会话草稿表不在本文件了**（BUG-QA2-2 · 2026-11-15）—— 现在在
+ *   `utils/todo-store.js`（`todoStore.getDraft / setDraft / deleteDraft / clearDrafts`）。
  * ============================================================================
  * ⚠️ **为什么是一张表而不是一个变量**（D-203 / F-01-AC-17）：
  *   新建草稿 A 与编辑草稿 B **可以同时存在** ——
@@ -44,10 +45,15 @@ const todoStore = require("../../utils/todo-store.js");
  *   **「新增仍可继续 A」**（F-01-AC-17 的可观察结果）。
  *   → 用一个变量的话，编辑会话退出会把新建草稿覆盖掉 → A 静默丢失。
  *   → 键 = 编辑 id 或 `"new"`（**按 id 隔离编辑**）。
- *
  * ⚠️ **草稿按 key 存**：同一个 key 再进 → 恢复同一份；不同 key → 互不串值。
+ *
+ * ⚠️ **为什么挪走**：这张表此前是**本页的模块级**变量 → 只有**栈内**那个 add 实例的
+ *   `invalidateSessionState()` 能清它；设置中心「清空待办」只遍历 `getCurrentPages()`
+ *   → **栈外**（页面已卸载）残留的草稿清不掉 → 清空后再进「新建待办」仍显示
+ *   「继续上一笔草稿」+ 旧标题（违反 F-07-AC-10「草稿全清、新增空表」）。
+ *   → 挪到**待办模块自己的存储层**后，设置中心**不依赖页面栈**也能让它作废。
+ * ⚠️ 本页只保留**草稿的内容形状**（`emptyDraft()`）与**页面级临时态**。
  */
-const DRAFTS = Object.create(null);
 
 /** 空草稿。 */
 function emptyDraft(){
@@ -101,7 +107,7 @@ Page({
     this.editingId = (query && query.id) || "";
     this.draftKey = this.editingId || "new";
     /** 表单草稿放页面实例（**不在 data**：回写 value 会让输入法光标跳到末尾）。 */
-    const saved = DRAFTS[this.draftKey] || null;
+    const saved = todoStore.getDraft(this.draftKey);
     this.hasDraft = !!saved;
     // ⚠️ **`hasDraft` 必须进 data**（WXML 靠它显示「继续同一草稿 / 重新开始」· F-01-AC-15）。
     this.setData({ hasDraft: this.hasDraft });
@@ -134,11 +140,11 @@ Page({
     // ⚠️ **草稿留档**：返回上一页再进入时恢复已填内容（F-01-AC-09）。
     //   保存成功后**只清自己那一格**（见 onSave）→ 不会把旧内容带到下一条，
     //   **也不会把别的 key 的草稿（如新建草稿 A）一起清掉**（F-01-AC-17）。
-    if (this.saved) { delete DRAFTS[this.draftKey]; return; }
+    if (this.saved) { todoStore.deleteDraft(this.draftKey); return; }
     const d = this.draft;
     const empty = !String(d.title || "").trim() && !String(d.note || "").trim() && !d.dueISO && !d.repeat;
-    if (empty) delete DRAFTS[this.draftKey];
-    else DRAFTS[this.draftKey] = d;
+    if (empty) todoStore.deleteDraft(this.draftKey);
+    else todoStore.setDraft(this.draftKey, d);
   },
 
   /**
@@ -148,7 +154,9 @@ Page({
    * ⚠️ **只清自己这一格**（别的 key 的编辑草稿也属于待办范围 → 一并清）。
    */
   invalidateSessionState(){
-    for (const k of Object.keys(DRAFTS)) delete DRAFTS[k];
+    // ⚠️ **清整张会话草稿表**（不只是自己这一格）：别的 key（编辑草稿）也属于待办范围。
+    //   表在 `todoStore` 里 → **栈外**残留的草稿也能被设置中心清掉（BUG-QA2-2）。
+    todoStore.clearDrafts();
     const app = (typeof getApp === "function") ? getApp() : null;
     if (app && app.globalData) app.globalData.todoVoiceFill = null;
     this.saved = true;                       // 离页时不再把这一格写回草稿表
@@ -174,7 +182,7 @@ Page({
       cancelText: L.add.cancel,
       success: function(res){
         if (!res.confirm) return;            // ⚠️ 取消 → **原值不变**（不碰草稿）
-        delete DRAFTS[self.draftKey];
+        todoStore.deleteDraft(self.draftKey);
         self.draft = emptyDraft();
         self.voiceSource = "";
         self.hasDraft = false;
@@ -481,7 +489,7 @@ Page({
       //   列表页读到这条交接值 → 切到那条**真正归属的 tab** 并把它滚进视野。
       self.publishLocate(task);
       self.saved = true;                      // ⚠️ 保存成功 → **只清自己这一格草稿**
-      delete DRAFTS[self.draftKey];
+      todoStore.deleteDraft(self.draftKey);
       self.goBack();
     }).catch(function(){
       wx.showToast({ title: L.toast.saveFailed, icon: "none", duration: 2000 });

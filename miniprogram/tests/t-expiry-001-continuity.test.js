@@ -215,6 +215,54 @@ test("F-02-AC-25 · 新记录不匹配当前筛选 → 首页给「查看刚保�
   } finally { global.wx = prevWx; }
 });
 
+/**
+ * **BUG-QA2-1（2026-11-15 · QA批2 A4-2 复现）· 连续录入路径的「刚保存未显示」提示条**
+ * ============================================================================
+ * ⚠️ **原缺陷**：连续录入模式（**默认开**）保存成功的分支里**提前 `return`** →
+ *   `notifyHomeSaved(item.id)` 根本没执行 → 首页的 `savedItemId` 永远是空 →
+ *   用户点「完成」回首页时，新物品不匹配当前筛选却**没有任何提示**（静默消失 · F-02-AC-25）。
+ * ⚠️ **判据**：
+ *   ① 连续录入保存后**不跳页**（仍留在添加页）；
+ *   ② 但**首页已经拿到刚保存的 id**（交接与「是否跳页」解耦）；
+ *   ③ 用户点「完成」回首页 → 首页重绘 → `savedNotice` 为真（不匹配当前筛选时给提示条）；
+ *   ④ **原筛选保留**（系统不替用户清筛选）。
+ */
+test("BUG-QA2-1 · **连续录入**保存后首页也拿到刚保存的 id → 点「完成」回首页给提示（F-02-AC-25）", async () => {
+  const wxStub = withNav(helpers.makeWxStub());
+  const prevWx = global.wx;
+  global.wx = wxStub;
+  try{
+    helpers.resetModules(catsDB({ items: [] }));
+    helpers.stubGetApp();
+    const home = asRoute(helpers.loadPage("pages/home/index.js"), "pages/home/index");
+    home.onLoad({});
+    home.catFilter = "c_med";                          // 当前筛选：药品
+
+    const add = helpers.openAddPage(wxStub);
+    setStack([home, asRoute(add, "pages/add/index")]);
+    core.getDB().continuousMode = true;                // ⚠️ **连续录入模式（默认开）**
+    const today = core.toISO(core.today());
+    add.data.form = Object.assign({}, core.blankForm(),
+      { cat: "c_food", name: "新件", prod: today, shelfVal: "6" });
+    add.onSave();
+    await helpers.tick(8);
+
+    // —— ① 连续录入：保存后**留在添加页**（不跳页）——
+    assert.equal(wxStub.navs.length, 0, "连续录入保存后不该跳页（应留在添加页）：" + JSON.stringify(wxStub.navs));
+    // —— ② **首页已经拿到刚保存的 id**（此前被连续录入分支的 return 跳过）——
+    assert.ok(home.savedItemId, "连续录入保存后首页没收到刚保存的物品 id（BUG-QA2-1）");
+    // —— ③ 用户点「完成」回首页 → 首页重绘 → 给「刚保存未显示」提示条 ——
+    add.onFinish();
+    assert.equal(wxStub.navs.length, 1, "点「完成」应回首页一次");
+    assert.equal(wxStub.navs[0].type, "navigateBack", "点「完成」应回到栈内的首页");
+    home.render();
+    assert.equal(home.data.savedNotice, true,
+      "点「完成」回首页后没有「刚保存未显示」提示条（BUG-QA2-1：新物品不匹配当前筛选却被静默吞掉）");
+    // —— ④ **原筛选保留**（系统不替用户清筛选）——
+    assert.equal(home.catFilter, "c_med", "**原筛选保留**（系统不替用户清筛选）");
+  } finally { global.wx = prevWx; }
+});
+
 /* ============================================================ F-03 详情 */
 
 test("F-03-AC-03 · 编辑保存 → **先回同一 id 详情**（不回首页），再由详情回原来源", async () => {

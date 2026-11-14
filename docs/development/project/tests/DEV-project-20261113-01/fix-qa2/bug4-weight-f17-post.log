@@ -1,0 +1,4 @@
+[F17] drawer-title element=true text="全部模块"
+[BUG4] weight page=pages/weight/index
+[BUG4] stats page=pages/weight/stats ma7={"text":"67.8 公斤"} points=3 rangeKey=30
+[BUG4] 图例数据 legend=[{"key":"rec","kind":"solid","text":"每次记录"},{"key":"ma","kind":"ma","text":"最近7次参考均值"}]

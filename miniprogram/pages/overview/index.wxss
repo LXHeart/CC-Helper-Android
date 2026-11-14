@@ -105,7 +105,14 @@
   display:flex; align-items:center; justify-content:space-between;
   padding:24rpx 24rpx 16rpx; border-bottom:2rpx solid #e8dfd1;
 }
-.drawer-title{ font-size:36rpx; font-weight:700; color:#29251f; }
+/* ⚠️ **面板头标题**（design-tokens §5.5「面板头」：标题**衬线 20px / 700 / --text**）：
+ *   此前是 36rpx（= 18px）**无衬线** → 字号与字体族**双错**（F17 · 2026-11-15）。
+ *   → 20px = 40rpx；衬线栈与 `app.wxss` 的 `.h1/.h2/.h3` **逐字一致**
+ *     （`"Songti SC"` 只在 iOS 有 → 必须写全回退，最坏落到 `serif` 仍是有衬线的）。 */
+.drawer-title{
+  font-size:40rpx; font-weight:700; color:#29251f;
+  font-family:"Songti SC", "STSong", "Noto Serif SC", Georgia, "Times New Roman", serif;
+}
 /* ⚠️ **热区 ≥ 44×44**（DoD 39）。 */
 .drawer-close{
   width:44px; height:44px; border-radius:50%;

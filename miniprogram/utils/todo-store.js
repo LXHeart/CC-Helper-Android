@@ -43,6 +43,58 @@ const todo = require("./todo.js");
  */
 const TODO_VERSION = todo.TODO_SCHEMA_VERSION;
 
+/* ---------------------------------------------------------------- 会话草稿表 */
+/**
+ * **会话草稿表**（**进程内内存**；不落盘 → 备份里不会带出用户没确认过的待办）。
+ * ============================================================================
+ * ⚠️ **为什么放在这里**（BUG-QA2-2 · 2026-11-15）：
+ *   此前草稿表是 `pages/todo/add.js` 的**模块级**变量 →
+ *   只有**栈内**那个 add 页实例的 `invalidateSessionState()` 能清它；
+ *   设置中心「清空待办」只遍历 `getCurrentPages()` → **栈外**（已返回、页面已卸载）
+ *   的草稿**清不掉** → 用户清空待办后再进「新建待办」，仍看到「继续上一笔草稿」+ 旧标题
+ *   （违反 F-07-AC-10「草稿全清、新增空表」）。
+ *   → 草稿表挪到**模块自己的存储层**（就像 `utils/weight-handoff.js` 那样，
+ *     设置中心直接调模块 API 失效，**不依赖页面栈**）。
+ *
+ * ⚠️ **按 key 存**（与原实现同口径）：键 = 编辑 id 或 `"new"` → 新建草稿与编辑草稿互不串值。
+ * ⚠️ **零中文字面量**（第四闸 A5）：本表只存数据，不产出任何文案。
+ */
+const DRAFTS = Object.create(null);
+
+/**
+ * 取一份会话草稿（**没有就是 null**）。
+ * @param {string} key 草稿键（`"new"` 或条目 id）
+ * @returns {Object|null}
+ */
+function getDraft(key){
+  return DRAFTS[key] || null;
+}
+
+/**
+ * 存一份会话草稿（同 key 覆盖）。
+ * @param {string} key 草稿键
+ * @param {Object} draft 草稿内容
+ */
+function setDraft(key, draft){
+  DRAFTS[key] = draft;
+}
+
+/**
+ * 删掉一份会话草稿（**只删这一格** → 别的 key 的草稿不受影响）。
+ * @param {string} key 草稿键
+ */
+function deleteDraft(key){
+  delete DRAFTS[key];
+}
+
+/**
+ * **清空整张会话草稿表**（设置中心「清空待办 / 清空全部数据」之后的失效入口）。
+ * ⚠️ **不依赖页面栈** → 栈外残留的草稿也一并作废（F-07-AC-10 / AC-14）。
+ */
+function clearDrafts(){
+  for (const k of Object.keys(DRAFTS)) delete DRAFTS[k];
+}
+
 /**
  * 「本机没有待办」时的信封副本（**合法空态**，不是错误态）。
  * ⚠️ `updatedAt = 0`：本机没有待办数据 → **没有「最后更新时间」** → 记 0（未知），
@@ -300,5 +352,11 @@ module.exports = {
   mutate: mutate,
   save: save,
   clear: clear,
-  countPending: countPending
+  countPending: countPending,
+  // ⚠️ **会话草稿表**（进程内内存 · 不落盘）—— BUG-QA2-2：
+  //   设置中心清空后由设置页直接调 `clearDrafts()` → **栈外**残留草稿也作废。
+  getDraft: getDraft,
+  setDraft: setDraft,
+  deleteDraft: deleteDraft,
+  clearDrafts: clearDrafts
 };

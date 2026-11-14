@@ -29,6 +29,15 @@
 
     <!-- 趋势图（**Y 轴必须有刻度与单位**；无数据的区间显示空白） -->
     <view class="card chart-card">
+      <!-- ⚠️ **图例**（BUG-QA2-4 · F-04 §「主图」第 ③ 条「虚线 = MA7」+ design-tokens）：
+           实线 = 每次记录；**虚线** = 最近 7 次参考均值（MA7）。
+           ⚠️ **不只靠颜色区分**（design-tokens「图例同样虚线」）→ 靠形状也能认出来。 -->
+      <view wx:if="{{hasChart}}" class="chart-legend">
+        <view class="lg-item" wx:for="{{legend}}" wx:key="key">
+          <view class="lg-key {{item.kind}}"></view>
+          <text class="lg-txt">{{item.text}}</text>
+        </view>
+      </view>
       <view wx:if="{{hasChart}}" class="chart-row">
         <view class="chart-y">
           <view class="chart-y-tick" wx:for="{{yTicks}}" wx:key="key">{{item.text}}</view>

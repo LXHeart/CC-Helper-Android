@@ -79,7 +79,7 @@ function wxStub(opts){
   w.pending.opens = [];
   w.pending.scrolls = [];
   w.pending.authorizes = 0;
-  w.pending.ctx = { strokes: 0, moves: 0, lines: 0 };
+  w.pending.ctx = { strokes: 0, moves: 0, lines: 0, dash: [], strokeStyle: "", strokeLog: [] };
   w.navigateTo = function(a){ w.pending.navs.push({ type: "navigateTo", url: a.url }); };
   w.redirectTo = function(a){ w.pending.navs.push({ type: "redirectTo", url: a.url }); };
   w.reLaunch = function(a){ w.pending.navs.push({ type: "reLaunch", url: a.url }); };
@@ -98,12 +98,21 @@ function wxStub(opts){
     arg.success && arg.success({});
   };
   /** 画布桩：**记录**绘制调用（断线测试数的是**曲线起笔**次数，不是总 stroke 数
-   *  —— 网格线也会 stroke）。 */
+   *  —— 网格线也会 stroke）。
+   *  ⚠️ **BUG-QA2-4（2026-11-15）**：MA7 参考线要用 `save()/restore()/setLineDash()` →
+   *   桩里必须补上这三个 API（真实 canvas 有），并**记下每次 stroke 时的虚线样式与颜色**
+   *   → 单测才能断言「那条线真的是虚线、真的是 --chart-art 色」。 */
   const ctx = w.pending.ctx;
   const fakeCtx = {
-    scale(){}, clearRect(){}, beginPath(){}, moveTo(x){ if (x > 0) ctx.moves++; }, lineTo(){ ctx.lines++; },
-    arc(){}, fill(){}, stroke(){ ctx.strokes++; },
-    set strokeStyle(v){}, set fillStyle(v){}, set lineWidth(v){}
+    scale(){}, clearRect(){}, beginPath(){},
+    // ⚠️ **只数「曲线起笔」**：曲线用 `--primary`（#4d3045）；
+    //   网格线是 #ded5c8、MA7 参考线是 #cdc2b4（虚线）→ 都不算进段数。
+    moveTo(x){ if (x > 0 && ctx.strokeStyle === "#4d3045") ctx.moves++; }, lineTo(){ ctx.lines++; },
+    arc(){}, fill(){}, stroke(){ ctx.strokes++; ctx.strokeLog.push({ dash: ctx.dash.join(","), style: ctx.strokeStyle }); },
+    save(){ ctx.saved = (ctx.saved || 0) + 1; },
+    restore(){ ctx.restored = (ctx.restored || 0) + 1; ctx.dash = []; },
+    setLineDash(arr){ ctx.dash = Array.isArray(arr) ? arr.slice() : []; },
+    set strokeStyle(v){ ctx.strokeStyle = v; }, set fillStyle(v){ ctx.fillStyle = v; }, set lineWidth(v){ ctx.lineWidth = v; }
   };
   const node = { width: 0, height: 0, getContext(){ return fakeCtx; } };
   w.createSelectorQuery = function(){
@@ -386,6 +395,48 @@ test("趋势 · **同日两条照常连**（缺测 ≠ 同一天两条 · F-04-A
   const page = openPage("pages/weight/stats.js", recs, {});
   const ctx = global.wx.pending.ctx;
   assert.equal(ctx.moves, 1, "同一天两条被断开了（那是同一天两次称重，不是缺测）：" + ctx.moves);
+});
+
+/**
+ * **BUG-QA2-4（2026-11-15 · QA批2 D11）· 主图的 MA7 虚线参考线 + 图例**
+ * ============================================================================
+ * ⚠️ **原缺陷**：`drawChart()` 只画网格 / 实线 / 数据点 → **没有 MA7 虚线、也没有图例**
+ *   （F-04 §「主图」第 ③ 条「虚线 = MA7（最近 7 条均值；不足 2 条不画）」；原型 `chartSVG()` 有
+ *   `stroke-dasharray="4 3"` 的参考线 + `.legendline` 图例「最近7次参考均值」）。
+ * ⚠️ **判据**：
+ *   ① 画布上有一条**虚线**参考线（`setLineDash([4,3])`）且颜色 = `--chart-art`（#cdc2b4）；
+ *   ② 图例有两条：实线「每次记录」+ 虚线「最近7次参考均值」（文案来自 i18n 字典）；
+ *   ③ **不足 2 条 → 不画那条线、图例里也没有它**（F-04 §「主图」第 ③ 条）。
+ */
+test("BUG-QA2-4 · 趋势主图有 **MA7 虚线参考线 + 图例**（F-04 §主图③ · 不足 2 条不画）", () => {
+  const recs = [R("a", 67000, backDays(2)), R("b", 68000, backDays(1)), R("c", 69000, todayISO())];
+  const page = openPage("pages/weight/stats.js", recs, {});
+  const ctx = global.wx.pending.ctx;
+
+  // —— ① 画布上那条**虚线**参考线（--chart-art 色 + [4,3] 间隔）——
+  const dashed = ctx.strokeLog.filter(function(s){ return s.dash === "4,3"; });
+  assert.equal(dashed.length, 1, "主图上没有画 MA7 虚线参考线（BUG-QA2-4）：" + JSON.stringify(ctx.strokeLog));
+  assert.equal(dashed[0].style, "#cdc2b4",
+    "MA7 参考线不是 --chart-art 色（design-tokens「MA7 沿既有 --chart-art 虚线」）：" + dashed[0].style);
+
+  // —— ② 图例：实线「每次记录」+ 虚线「最近7次参考均值」（文案走 i18n 字典）——
+  const L = i18n.ns("weight");
+  assert.equal(page.data.legend.length, 2, "图例应有两条（每次记录 / 最近7次参考均值）：" + JSON.stringify(page.data.legend));
+  assert.equal(page.data.legend[0].kind, "solid", "图例第一条应是实线（每次记录）");
+  assert.equal(page.data.legend[1].kind, "ma", "图例第二条应是虚线（最近7次参考均值）");
+  assert.equal(page.data.legend[0].text, L.stats.legendRecord, "图例「每次记录」文案不对");
+  assert.equal(page.data.legend[1].text, L.stats.legendMa7, "图例「最近7次参考均值」文案不对");
+  // ⚠️ **标签必须写「参考均值」**（F-04:74「不冒称逐点移动平均走势」）——
+  assert.equal(L.stats.legendMa7.indexOf("参考均值") >= 0, true, "MA7 图例文案没写明是「参考均值」");
+  assert.equal(L.stats.legendMa7.indexOf("移动平均") >= 0, false, "MA7 图例文案冒称「移动平均」");
+
+  // —— ③ **不足 2 条 → 不画那条线**（F-04 §主图③）——
+  const one = openPage("pages/weight/stats.js", [R("a", 67000, todayISO())], {});
+  const ctx1 = global.wx.pending.ctx;
+  assert.equal(ctx1.strokeLog.filter(function(s){ return s.dash === "4,3"; }).length, 0,
+    "只有 1 条记录时不该画 MA7 参考线（不足 2 条不画）");
+  assert.equal(one.data.legend.filter(function(x){ return x.kind === "ma"; }).length, 0,
+    "只有 1 条记录时图例里不该有 MA7 条目（不许承诺一条不存在的线）");
 });
 
 /* ================================================================ 设置（F-05 / F-07） */

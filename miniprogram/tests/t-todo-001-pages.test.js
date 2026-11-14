@@ -629,6 +629,82 @@ test("移交核对 b · 设置中心清空后：**会话草稿与语音临时态
   assert.equal(cap.titleDraft, "", "清空之后语音页的临时草稿还在");
 });
 
+/**
+ * **BUG-QA2-2（2026-11-15 · QA批2 C9 复现）· 栈外残留草稿也必须作废**
+ * ============================================================================
+ * ⚠️ **原缺陷**：会话草稿表是 `pages/todo/add.js` 的**模块级**变量 →
+ *   只有**栈内**那个 add 实例的 `invalidateSessionState()` 能清它；
+ *   设置中心「清空待办」只遍历 `getCurrentPages()` → **栈外**（已返回、页面已卸载）
+ *   的草稿**清不掉** → 用户清空待办后再进「新建待办」，仍看到「继续上一笔草稿」+ 旧标题
+ *   （违反 F-07-AC-10「草稿全清、新增空表」）。
+ * ⚠️ **本用例的关键**：设置中心清空时，**页面栈里没有那个 add 页**（栈外场景）。
+ */
+test("BUG-QA2-2 · 清空待办 → **栈外**残留草稿也作废（再进新增页是**空表** · F-07-AC-10）", () => {
+  const app = { globalData: {} };
+  // —— ① add 页写草稿后**离场**（页面卸载 → 草稿留在**模块级**草稿表里）——
+  const page = openPage("pages/todo/add.js", {}, { app: app });
+  page.onTitleInput({ detail: { value: "QA清空测试草稿" } });
+  page.onUnload();
+
+  // —— ② 设置中心清空待办（⚠️ **页面栈里没有那个 add 页** → 栈外草稿）——
+  global.getApp = function(){ return app; };
+  global.getCurrentPages = function(){ return [{}]; };
+  const st = loadPage("pages/settings/index.js");
+  st.invalidateSessionState();
+
+  // —— ③ 再进「新建待办」→ 必须是**空表**（无「继续上一笔草稿」、无旧标题）——
+  const page2 = openPage("pages/todo/add.js", {}, { app: app });
+  assert.equal(page2.data.hasDraft, false, "清空后新进新增页仍提示「继续上一笔草稿」（BUG-QA2-2）");
+  assert.equal(page2.draft.title, "", "清空后新进新增页仍带旧标题（BUG-QA2-2）");
+});
+
+/**
+ * **BUG-QA2-2 同类点 ·「保存后定位」的交接值也要作废**
+ * ============================================================================
+ * ⚠️ `app.globalData.todoLocate` 是**跨页交接值**（录入页写 → 列表页读，读完即清）→
+ *   它指向一条**刚被清掉**的待办 → 列表页会照着它切 tab + 提示「已移至以后」
+ *   → 用户看见一条根本不存在的条目的去向提示（界面说谎）。
+ */
+test("BUG-QA2-2 同类点 · 清空后「保存后定位」交接值作废（不许对已清掉的待办报去向）", () => {
+  const app = { globalData: { todoLocate: { id: "t_x", tab: "later" } } };
+  global.getApp = function(){ return app; };
+  global.getCurrentPages = function(){ return [{}]; };
+  const st = loadPage("pages/settings/index.js");
+  st.invalidateSessionState();
+  assert.equal(app.globalData.todoLocate, null,
+    "清空后「保存后定位」交接值还在（列表页会照它报一条已被清掉的待办的去向）");
+});
+
+/**
+ * **BUG-QA2-2 同类点 · 列表页「清除损坏数据」也是一条清空链路**
+ * ============================================================================
+ * ⚠️ `pages/todo/index.js` 的「清除损坏数据」也走 `todoStore.clear()` →
+ *   此前**只清存储、不失效会话临时态** → 旧撤销条还在（旧撤销会复活一条已被清掉的待办）、
+ *   栈外草稿也还在 → 与设置中心「清空待办」**两条清空链路口径不一致**。
+ */
+test("BUG-QA2-2 同类点 · 列表页「清除损坏数据」→ 撤销上下文 + 栈外草稿一并作废", async () => {
+  const app = { globalData: {} };
+  // —— 栈外草稿（add 页已离场）——
+  const add = openPage("pages/todo/add.js", {}, { app: app });
+  add.onTitleInput({ detail: { value: "草稿" } });
+  add.onUnload();
+
+  const page = openPage("pages/todo/index.js", {}, { app: app });
+  page.undoState = { id: "t_1", title: "旧条目" };
+  page.setData({ undo: { id: "t_1" } });
+
+  page.onClearBroken();
+  const modal = global.wx.pending.modals[global.wx.pending.modals.length - 1];
+  assert(modal, "「清除损坏数据」没有弹确认框");
+  modal.success({ confirm: true });
+  await tick(3);
+
+  assert.equal(page.undoState, null, "清除损坏数据后撤销上下文还在（旧撤销会复活已清的待办）");
+  assert.equal(page.data.undo, null, "清除损坏数据后撤销条还在");
+  const page2 = openPage("pages/todo/add.js", {}, { app: app });
+  assert.equal(page2.data.hasDraft, false, "清除损坏数据后栈外草稿还在（BUG-QA2-2 同类点）");
+});
+
 test("F-01 · 已完成详情**不给编辑入口**（只读与取消完成）", () => {
   const wxml = fs.readFileSync(path.join(MINI, "pages/todo/detail.wxml"), "utf8");
   const m = /<button wx:if="\{\{!task\.done\}\}" class="btn-ghost td-op" bindtap="onEdit"/.exec(wxml);

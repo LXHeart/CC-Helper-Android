@@ -1,0 +1,8 @@
+[BUG1] page=pages/home/index
+[BUG1] filter="药品 · 全部状态"
+[BUG1] add page=pages/add/index
+[BUG1] after save page=pages/add/index (连续录入应停在添加页)
+[BUG1] finishBtn found=true
+[BUG1] stack=["pages/home/index"]
+[BUG1] filter="药品 · 全部状态" savedNotice=true savedId="i_mwgp1bz471dd"
+[BUG1] noteEl=true -> PASS(有提示条)

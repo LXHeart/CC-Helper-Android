@@ -14,6 +14,16 @@
 
 /* —— 趋势图 —— */
 .chart-card{ padding:28rpx 24rpx 20rpx; }
+/* ⚠️ **图例**（BUG-QA2-4 · 原型 `.legendline`）：
+ *   实线样例 = `--primary`（每次记录）；**虚线样例** = `--chart-art`（最近 7 次参考均值）。
+ *   ⚠️ **虚线不能只靠颜色区分**（design-tokens）→ 用 `border-top: dashed` 画真正的虚线。 */
+/* ⚠️ **不许用 `gap:`**（§14.4 迁移清单：小程序端 WXSS 不保证支持 flex gap）→ 用外边距。 */
+.chart-legend{ display:flex; flex-wrap:wrap; margin-bottom:12rpx; }
+.lg-item{ display:flex; align-items:center; margin-right:28rpx; margin-bottom:6rpx; }
+.lg-key{ width:28rpx; height:4rpx; margin-right:8rpx; }
+.lg-key.solid{ background:#4d3045; }
+.lg-key.ma{ background:transparent; border-top:4rpx dashed #cdc2b4; }
+.lg-txt{ font-size:23rpx; color:#6a635a; }
 .chart-row{ display:flex; }
 /* Y 轴刻度列（**上下对齐画布** → 刻度与曲线一一对应） */
 .chart-y{

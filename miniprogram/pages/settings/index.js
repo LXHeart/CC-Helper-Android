@@ -561,8 +561,16 @@ Page({
     if (app && app.globalData){
       app.globalData.todoVoiceFill = null;
       app.globalData.ledgerVoiceFill = null;
+      // ⚠️ **「保存后定位」的交接值也要作废**（BUG-QA2-2 同类点）：
+      //   它指向一条**刚被清掉的**待办 → 列表页会照着它切 tab + 提示「已移至以后」
+      //   → 用户看见一条根本不存在的条目的去向提示（界面说谎）。
+      app.globalData.todoLocate = null;
     }
     weightHandoff.takePending();
+    // ⚠️ **待办的会话草稿表**（BUG-QA2-2）：草稿表在 `todoStore` 里（模块级）→
+    //   **栈外**残留的草稿（页面已卸载、只留在内存里）也必须作废 →
+    //   否则清空待办后再进「新建待办」仍显示「继续上一笔草稿」+ 旧标题（F-07-AC-10）。
+    todoStore.clearDrafts();
     try{
       if (typeof getCurrentPages === "function"){
         const pages = getCurrentPages();

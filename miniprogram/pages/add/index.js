@@ -1340,6 +1340,12 @@ Page({
         const d = core.getDB();
         if (!editing && d.continuousMode !== false){
           // ⚠️ **连续录入模式：停留在添加页**，预填上次的分类（不预填保质期真值）
+          // ⚠️ **BUG-QA2-1（2026-11-15）**：本分支此前**先于** `notifyHomeSaved()` 提前 `return`
+          //   → 连续录入（默认开）保存后，首页永远收不到「刚保存的物品 id」
+          //   → 新物品不匹配当前筛选时，用户点「完成」回首页**看不到任何提示**（静默消失 · F-02-AC-25）。
+          //   → 现在**保存成功即交接**：首页实例拿到 id 后，等用户点「完成」回首页时
+          //   首页 `onShow → render()` 会算出 `savedNotice`（不匹配才提示；匹配就不提示）。
+          notifyHomeSaved(item.id);
           wx.showToast({ title: i18n.t("toast.savedContinue"), icon: "none" });
           // ⚠️ **换了一件（CR-006）**：表单生命周期 +1 → 在飞的识别结果对下一件失效
           self2.bumpFormVersion();

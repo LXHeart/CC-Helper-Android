@@ -124,6 +124,12 @@ Page({
     points: [],
     /** 有没有可画的曲线。 */
     hasChart: false,
+    /**
+     * ⚠️ **图例**（BUG-QA2-4 · F-04 §「主图」第 ③ 条 + design-tokens「MA7 沿既有 --chart-art 虚线，
+     *   图例同样虚线，不能只凭颜色区分」）：
+     *   ①「每次记录」= 实线；②「最近 7 次参考均值」= 虚线（**只在真的画了那条线时才有**）。
+     */
+    legend: [],
     /** 当前体重卡。 */
     current: null,
     /** MA7 卡（**不足 2 条 → null → 整块不显示**）。 */
@@ -231,11 +237,23 @@ Page({
     });
     const xs = spreadSameDay(pts);
 
+    /**
+     * ⚠️ **MA7（全记录口径 · F04-B4）** —— **先算**（图与数字卡共用同一份）：
+     *   - 数字卡：「最近 7 次均值」（**全记录** · 不随窗口偷改统计基数）；
+     *   - 主图：**一条虚线参考线**（F-04 §「主图」第 ③ 条「虚线 = MA7」· 不足 2 条不画）。
+     *   ⚠️ **不足 2 条 → null**（`weight.ma7()` 的口径）→ 数字卡不显示、图上也不画。
+     */
+    const m7 = weight.ma7(records);
+    const hasMa = (m7 !== null && m7 !== undefined);
+
     // —— Y 轴刻度（**无数据 → 没有刻度，不画 0 线** · F04-B9）——
     let yTicks = [];
     if (pts.length){
       let minG = Infinity, maxG = -Infinity;
       pts.forEach(function(p){ if (p.grams < minG) minG = p.grams; if (p.grams > maxG) maxG = p.grams; });
+      // ⚠️ **参考均值线也得落在坐标轴范围内**（原型 `chartSVG()` 的 min/max **含 ma**）→
+      //   否则那条线会画到画布外（用户看不见一条明明存在的参考线）。
+      if (hasMa){ if (m7 < minG) minG = m7; if (m7 > maxG) maxG = m7; }
       const raw = weight.axisTicks(minG, maxG, 4);
       yTicks = raw.map(function(g, i){
         return { key: "t" + i, v: weight.fromGrams(g, unit), text: String(weight.fromGrams(g, unit)) };
@@ -262,10 +280,10 @@ Page({
       };
     }
 
-    // —— MA7（**不足 2 条 → 整块不显示** · F04-B4）——
-    const m7 = weight.ma7(records);
-    const ma7 = (m7 === null || m7 === undefined) ? null
-      : { text: String(weight.fromGrams(m7, unit)) + " " + L.unit[unit] };
+    // —— MA7 数字卡（**不足 2 条 → 整块不显示** · F04-B4）——
+    const ma7 = hasMa
+      ? { text: String(weight.fromGrams(m7, unit)) + " " + L.unit[unit] }
+      : null;
 
     // —— 区间变化（**区间只含 1 条 → 整块不显示** · F04-B5）——
     const rc = weight.rangeChange(records, days, today);
@@ -292,6 +310,18 @@ Page({
     const freqCount = weight.inRange(records, days, today).length;
     const freqText = i18n.fmt(L.stats.freqText, { r: rangeLabel, c: freqCount });
 
+    /**
+     * ⚠️ **参考均值线画不画**（BUG-QA2-4 · F-04 §「主图」第 ③ 条 + 原型 `chartSVG()`）：
+     *   - **不足 2 条记录 → 不画**（MA7 本身不存在）；
+     *   - **窗口只有 1 个点 → 不画**（原型同款：「窗口1条画点不画线」· F-04:72）；
+     *   - 否则画一条**横向虚线**（**不是逐点移动平均曲线**）→ 标签必须写「参考均值」
+     *     （F-04:74「只显示一个均值参考线时其标签须写明参考均值，不冒称逐点移动平均走势」）。
+     */
+    const drawMa = hasMa && pts.length >= 2;
+    /** 图例（虚线样例 + 文案 · design-tokens「图例同样虚线，不能只凭颜色区分」）。 */
+    const legend = [{ key: "rec", kind: "solid", text: L.stats.legendRecord }];
+    if (drawMa) legend.push({ key: "ma", kind: "ma", text: L.stats.legendMa7 });
+
     this.setData({
       loading: false,
       empty: records.length === 0,
@@ -303,6 +333,7 @@ Page({
       xLabels: xLabels,
       points: pts,
       hasChart: pts.length > 0,
+      legend: legend,
       current: current,
       ma7: ma7,
       rangeChange: rangeChange,
@@ -317,14 +348,16 @@ Page({
     // ⚠️ **画布要等视图层更新完再取节点**（`wx:if` 刚翻成真时节点还没建好）→ nextTick。
     if (pts.length){
       const self = this;
-      if (typeof wx.nextTick === "function") wx.nextTick(function(){ self.drawChart(xs, yTicks); });
-      else this.drawChart(xs, yTicks);
+      // ⚠️ **参考均值线的数值**（显示单位）跟着一起传 → 画布按同一套坐标换算。
+      const maValue = drawMa ? weight.fromGrams(m7, unit) : null;
+      if (typeof wx.nextTick === "function") wx.nextTick(function(){ self.drawChart(xs, yTicks, maValue); });
+      else this.drawChart(xs, yTicks, maValue);
     }
     else this.chartPts = [];
   },
 
   /** 画曲线（**点按 `trendPoints()` 的顺序连，缺测不补点**）。 */
-  drawChart(xs, yTicks){
+  drawChart(xs, yTicks, maValue){
     const pts = this.data.points;
     if (!pts || !pts.length || !yTicks || yTicks.length < 2) return;
     const self = this;
@@ -374,6 +407,29 @@ Page({
         ctx.lineTo(x, y);
       });
       ctx.stroke();
+
+      /**
+       * ⚠️ **MA7 参考均值线**（BUG-QA2-4 · F-04 §「主图」第 ③ 条「虚线 = MA7」）：
+       *   - **一条横线**（不是逐点移动平均曲线）→ 标签写「参考均值」，不冒称移动平均走势；
+       *   - 颜色 = `--chart-art`（#cdc2b4 · design-tokens「MA7 沿既有 --chart-art 虚线」），
+       *     **靠虚线形状区分**（不只靠颜色 → 色弱用户也能认出来）；
+       *   - 虚线间隔 `[4, 3]`（原型 `stroke-dasharray="4 3"`）：
+       *     ⚠️ **画布已按 dpr 缩放**（`ctx.scale(dpr, dpr)`）→ 这里的单位是 **CSS px**，
+       *       **不再乘 dpr**（乘了就变成物理像素的 2~3 倍 → 虚线变成实线效果）。
+       */
+      if (maValue !== null && maValue !== undefined){
+        const y = py(maValue);
+        ctx.save();
+        ctx.setLineDash([4, 3]);
+        ctx.strokeStyle = "#cdc2b4";
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(pad, y);
+        ctx.lineTo(w - pad, y);
+        ctx.stroke();
+        ctx.restore();
+        ctx.setLineDash([]);
+      }
 
       // —— 点（同一天两条 → 两个点）——
       ctx.fillStyle = "#4d3045";
