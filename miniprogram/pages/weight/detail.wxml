@@ -11,16 +11,24 @@
   </view>
 
   <block wx:else>
+    <!-- ⚠️ **阅读顺序**（D-204）：体重 → 日期 → 备注 → 来源；
+         ⚠️ **每个可改字段都有可见的「修改」入口**（只靠「整页一个编辑按钮」= 用户不知道能改哪一项）。 -->
     <view class="card detail-card">
-      <view class="detail-v">{{rec.valueText}}</view>
+      <view class="detail-v-row">
+        <view class="detail-v">{{rec.valueText}}</view>
+        <view class="detail-mod" bindtap="onModify" data-field="weight">{{L.detail.modify}}</view>
+      </view>
       <view class="detail-row">
         <view class="detail-k">{{L.detail.dateLabel}}</view>
         <view class="detail-val">{{rec.dateText}}</view>
+        <view class="detail-mod" bindtap="onModify" data-field="date">{{L.detail.modify}}</view>
       </view>
       <view class="detail-row">
         <view class="detail-k">{{L.detail.noteLabel}}</view>
         <view class="detail-val">{{rec.note || L.detail.noteEmpty}}</view>
+        <view class="detail-mod" bindtap="onModify" data-field="note">{{L.detail.modify}}</view>
       </view>
+      <!-- 来源**不可改**（编辑不改来源 · B3.4）→ **没有**修改入口 -->
       <view wx:if="{{rec.tag}}" class="detail-row">
         <view class="detail-k">{{L.list.sourceLabel}}</view>
         <view class="detail-val">{{rec.tag}}</view>
@@ -34,10 +42,16 @@
       <view class="raw-h">{{L.detail.rawHint}}</view>
     </view>
 
-    <!-- 两个动作：编辑 / 删除（**删除走二次确认**） -->
+    <!-- 普通动作（**中性样式** · D-204「普通返回用中性样式」） -->
     <view class="ops">
       <button class="btn-ghost op-btn" bindtap="onEdit">{{L.detail.edit}}</button>
-      <button class="btn-danger op-btn" bindtap="onDelete">{{L.detail.delete}}</button>
+    </view>
+
+    <!-- ⚠️ **删除在下方独立区域**（D-204 · 「删除位于下方独立区域且二次确认」）
+         → 危险动作**不与**普通动作并排（并排 = 误触）。 -->
+    <view class="danger-zone">
+      <view class="danger-hint">{{L.detail.deleteHint}}</view>
+      <button class="btn-danger danger-btn" bindtap="onDelete">{{L.detail.delete}}</button>
     </view>
   </block>
 </view>

@@ -72,6 +72,16 @@ function dayIndex(iso){
 }
 
 /**
+ * 相邻两点的**日差**（F-04-AC-18 · **缺测断线**）。
+ * ⚠️ **日差 > 1 → 断开**（不补点、不插值）：中间没有记录的那几天**没有数据**，
+ *   连成一条线 = 谎报「这几天是连着的」。
+ * ⚠️ 同一天多条记录日差 = 0 → **照常连**（那不是缺测，是同一天两次称重）。
+ */
+function dayGap(a, b){
+  return Math.abs(dayIndex(b.date) - dayIndex(a.date));
+}
+
+/**
  * 点的横坐标（同一天多条记录**各画一个点** · F-04-AC-10）：
  * 同日的点按当天次序**横向错开**，否则两条会叠成一个点 = 「合并了」。
  */
@@ -126,6 +136,12 @@ Page({
     voiceOff: true,
     /** 目标进度（**未设目标 → null → 整块不显示**）。 */
     goal: null,
+    /**
+     * ⚠️ **有目标但一条记录都没有**（F-01-AC-16 · D-203）：
+     *   目标**已经存着**，只是还没有首条记录 → 空态要说清楚，
+     *   **但绝不显示假进度 / 0%**（那是不存在的进度）。
+     */
+    goalSaved: false,
     /** 最近 3 条。 */
     recent: []
   },
@@ -244,6 +260,8 @@ Page({
       trendHas: trendPts.length >= 2,
       trendPts: trendPts,
       goal: goal,
+      // ⚠️ **目标已存但 0 条记录** → 空态给一句实话（**不显示假进度** · F-01-AC-16）。
+      goalSaved: settings.targetWeightG != null,
       recent: recent
     });
     // ⚠️ **画布要等视图层更新完再取节点**（`wx:if` 刚翻成真时节点还没建好）→ nextTick。
@@ -282,9 +300,17 @@ Page({
       ctx.strokeStyle = "#4d3045";
       ctx.lineWidth = 2;
       ctx.beginPath();
+      // ⚠️ **缺测断线**（F-04-AC-18）：相邻两点日差 > 1 → **断开**（不补点、不插值）。
       pts.forEach(function(p, i){
         const x = px(i), y = py(p.v);
-        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        if (i === 0){ ctx.moveTo(x, y); return; }
+        if (dayGap(pts[i - 1], p) > 1){
+          ctx.stroke();                 // 收掉上一段
+          ctx.beginPath();              // 另起一段（**中间不补点**）
+          ctx.moveTo(x, y);
+          return;
+        }
+        ctx.lineTo(x, y);
       });
       ctx.stroke();
       ctx.fillStyle = "#4d3045";
@@ -298,8 +324,13 @@ Page({
 
   /* ---------------- 交互 ---------------- */
 
-  /** 记一笔（**全页唯一的强主行动**）。 */
-  onAdd(){ wx.navigateTo({ url: "/pages/weight/add" }); },
+  /**
+   * 记一笔（**全页唯一的强主行动**）。
+   * ⚠️ **带来源标记 `?from=home`**（F-02-AC-22 · D-203）：
+   *   录入页据此**按来源返回**（保存 / 取消都回本页），
+   *   缺省来源（总览快捷入口）才是「保存后回瘦了么首页」那条路。
+   */
+  onAdd(){ wx.navigateTo({ url: "/pages/weight/add?from=home" }); },
 
   /** 设置（**T-project-004 · D-210**：进**统一应用设置中心**的「瘦了么」分组，
    *  再由中心进入瘦了么业务子页 —— 共用项只维护一份）。 */
@@ -356,6 +387,22 @@ Page({
       return storage.save(db);
     }, "")
       .then(function(ok){ if (ok) self.setData({ onboard: false }); });
+  },
+
+  /**
+   * **让本次会话里残留的临时态失效**（设置中心「清空全部数据」之后调用）。
+   * ⚠️ **挂接点契约**（T-project-004 定）：设置中心清空成功后遍历页面栈调用本方法
+   *   → **旧数据不得继续显示**（F-07-AC-16 / AC-19：
+   *   记录 / 目标**真实为空**，首页不再显示清空前的那几个数字）。
+   * ⚠️ 本页的会话临时态 = **已渲染出来的旧数据**（卡片 / 趋势 / 目标 / 最近记录）。
+   */
+  invalidateSessionState(){
+    this.setData({
+      loading: true, loadError: false, empty: false, card: null, goal: null,
+      goalSaved: false, recent: [], trendHas: false, trendPts: [], deltaText: ""
+    });
+    // ⚠️ **重新读库现算**（不缓存）→ 清空后的库是空的 → 首页就是真空态。
+    this.render();
   }
 });
 

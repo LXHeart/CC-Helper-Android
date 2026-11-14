@@ -39,7 +39,8 @@
       <view class="row">
         <view class="label">{{L.settings.targetWeightLabel}}</view>
         <view class="row-in">
-          <input class="num-input" type="digit" value="{{targetText}}" bindinput="onTargetInput" focus-class="input-focus" />
+          <!-- ⚠️ **`id` 便于定位**（页面上有两个数字输入框：身高 / 目标体重）。 -->
+          <input id="f-target" class="num-input" type="digit" value="{{targetText}}" bindinput="onTargetInput" focus-class="input-focus" />
         </view>
       </view>
       <view class="row">
@@ -51,9 +52,15 @@
       <view class="hint">{{L.settings.targetDateHint}}</view>
       <view class="hint">{{L.settings.targetHint}}</view>
 
+      <!-- ⚠️ **保存 / 取消成对**（F-05-AC-15 · D-203）：
+           **取消**丢草稿、回已保存值（**绝不提交**）；**保存**才改变目标。 -->
       <view class="ops">
-        <button class="btn-ghost op-btn" bindtap="onSaveTarget">{{L.settings.targetSave}}</button>
-        <button class="btn-ghost op-btn" bindtap="onClearTarget">{{L.settings.targetClear}}</button>
+        <button id="f-target-save" class="btn-ghost op-btn" bindtap="onSaveTarget">{{L.settings.targetSave}}</button>
+        <button id="f-target-cancel" class="btn-ghost op-btn" bindtap="onCancelTarget">{{L.settings.targetCancel}}</button>
+      </view>
+      <!-- ⚠️ **清除目标单独一行**（清掉目标的日期与进度 → 与「保存目标」不是一回事）。 -->
+      <view class="ops ops-clear">
+        <button id="f-target-clear" class="btn-ghost op-btn" bindtap="onClearTarget">{{L.settings.targetClear}}</button>
       </view>
     </view>
 

@@ -42,7 +42,18 @@
           </view>
         </view>
       </view>
-      <view wx:else class="chart-blank"></view>
+      <!-- ⚠️ **窗口空态**（F-04-AC-17 · D-203）：**有历史、但这个窗口没有记录** →
+           ⚠️ **不许写「还没有记录」**（那是**全库为空**的说法）→
+           ⚠️ **必须给恢复出口**（换窗口 / 去记录 / 记一笔）→ 窗口空不是死胡同。 -->
+      <view wx:else class="chart-window-empty">
+        <view class="cwe-t">{{windowEmptyTitle}}</view>
+        <view class="cwe-h">{{L.stats.windowEmptyHint}}</view>
+        <view class="cwe-ops">
+          <button wx:if="{{rangeKey !== 'all'}}" class="btn-ghost cwe-btn" bindtap="onViewAllRange">{{L.stats.viewAllRange}}</button>
+          <button class="btn-ghost cwe-btn" bindtap="onViewAllRecords">{{L.stats.viewAllRecords}}</button>
+          <button class="btn-primary cwe-btn" bindtap="onAdd">{{L.stats.addEntry}}</button>
+        </view>
+      </view>
       <view wx:if="{{hasChart}}" class="chart-x">
         <view class="chart-x-t" wx:for="{{xLabels}}" wx:key="key">{{item.text}}</view>
       </view>
@@ -64,7 +75,7 @@
 
     <!-- 区间变化（**区间只含 1 条 → 整块不显示**） -->
     <view wx:if="{{rangeChange}}" class="card stat-card">
-      <view class="stat-k">{{L.stats.rangeChangeTitle}}</view>
+      <view class="stat-k">{{rangeChange.title}}</view>
       <view class="stat-v">{{rangeChange.text}}</view>
     </view>
 

@@ -9,7 +9,9 @@
 
   <block wx:else>
     <!-- 数值区（视觉主体） -->
-    <view class="card value-card">
+    <!-- ⚠️ **`id` 是给「字段定位」用的**（D-204 · 详情页每个字段的「修改」入口）
+         → 从详情页改「日期」进来时，表单要滚到日期那一行。 -->
+    <view class="card value-card" id="f-weight">
       <view class="value-label">{{L.add.valueLabel}}</view>
       <view class="value-row">
         <input class="value-input" type="digit" value="{{form.text}}" placeholder="0" bindinput="onValueInput" focus-class="input-focus" />
@@ -32,7 +34,7 @@
     </view>
 
     <!-- 日期（**禁未来** → 选择器上界就是今天） -->
-    <view class="card">
+    <view class="card" id="f-date">
       <view class="row">
         <view class="label">{{L.add.dateLabel}}</view>
         <picker class="field-pick" mode="date" value="{{form.date}}" start="{{minDate}}" end="{{today}}" bindchange="onPickDate">
@@ -45,7 +47,7 @@
     </view>
 
     <!-- 备注（≤ 50 字；**超长报错，不静默截断**） -->
-    <view class="card">
+    <view class="card" id="f-note">
       <view class="row">
         <view class="label">{{L.add.noteLabel}}</view>
         <view class="note-toggle" bindtap="onToggleNote">{{noteToggleText}}</view>
@@ -67,9 +69,15 @@
     <view wx:if="{{form.err}}" class="err form-err">{{form.err}}</view>
   </block>
 
-  <!-- ⚠️ **吸底保存区**：任何时候都可见可点（F-02-AC-20） -->
+  <!-- ⚠️ **吸底保存区**：任何时候都可见可点（F-02-AC-20）
+       ⚠️ **保存 / 取消成对**（D-203 · F-02-AC-22）：**取消**不落库、按来源回；
+       两条路都在底栏 → 用户不必滚回页面顶部去找「退出」。 -->
   <view wx:if="{{!notFound}}" class="save-bar">
-    <button class="btn-primary save-btn {{canSave ? '' : 'disabled'}}" disabled="{{!canSave}}" bindtap="onSave">{{saving ? L.add.saving : L.add.save}}</button>
+    <view class="save-row">
+      <button class="btn-ghost save-cancel" bindtap="onCancel">{{L.add.cancel}}</button>
+      <button class="btn-primary save-btn {{canSave ? '' : 'disabled'}}" disabled="{{!canSave}}" bindtap="onSave">{{saving ? L.add.saving : L.add.save}}</button>
+    </view>
+    <view class="save-hint">{{L.add.cancelHint}}</view>
   </view>
 
   <!-- 单位选择浮层（**单击即选中即关闭**） -->

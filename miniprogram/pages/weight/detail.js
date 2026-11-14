@@ -108,10 +108,25 @@ Page({
 
   /* ---------------- 动作 ---------------- */
 
-  /** 编辑（**走同一套录入表单** · F06-B5）。 */
+  /**
+   * 编辑（**走同一套录入表单** · F06-B5）。
+   * ⚠️ **带定位字段**（D-204）：从「编辑」进来 → 表单定位到**体重**那一行。
+   */
   onEdit(){
     if (!this.recId) return;
-    wx.navigateTo({ url: "/pages/weight/add?id=" + this.recId });
+    wx.navigateTo({ url: "/pages/weight/add?id=" + this.recId + "&focus=weight" });
+  },
+
+  /**
+   * **字段「修改」入口**（D-204 · 每个可改字段一个可见入口）。
+   * ⚠️ 进的是**同一套表单**，只是**定位到那一项**（用户不用再找一遍）。
+   * @param {{currentTarget:{dataset:{field:string}}}} e 事件（`data-field` = weight / date / note）
+   */
+  onModify(e){
+    if (!this.recId) return;
+    const field = (e && e.currentTarget && e.currentTarget.dataset) ? String(e.currentTarget.dataset.field || "") : "";
+    if (!field) return;
+    wx.navigateTo({ url: "/pages/weight/add?id=" + this.recId + "&focus=" + field });
   },
 
   /**
@@ -149,15 +164,37 @@ Page({
             if (!ok) return;                       // 失败：commit 内部已弹失败提示，记录还在
             track.track("weight_record_delete", { source: source });
             wx.showToast({ title: L.detail.deleted, icon: "none", duration: 2000 });
+            // ⚠️ **告诉来源页「这条没了」**（F-06-AC-15）→ 列表回到**相邻行**（不是空白页）。
+            self.notifyPrevDeleted(id);
             self.goList();
           });
       }
     });
   },
 
+  /**
+   * 通知来源页（「这条记录被删了」）—— **进程内**（同一次页面栈里）。
+   * @param {string} id 被删的记录 id
+   */
+  notifyPrevDeleted(id){
+    const pages = (typeof getCurrentPages === "function") ? getCurrentPages() : [];
+    const prev = pages[pages.length - 2];
+    if (!prev || typeof prev.onRecordDeleted !== "function") return;
+    try{ prev.onRecordDeleted(id); }catch(e){}
+  },
+
   /** 回列表。 */
   goList(){
     if (getCurrentPages().length > 1) wx.navigateBack();
     else wx.reLaunch({ url: "/pages/weight/list" });
+  },
+
+  /**
+   * **让本次会话里残留的临时态失效**（设置中心「清空全部数据」之后调用）。
+   * ⚠️ **挂接点契约**（T-project-004 定）：清空成功后 → **已显示的旧详情作废**
+   *   （F-07-AC-16 / AC-19：「旧详情失效」→ 不许再显示清空前那条记录）。
+   */
+  invalidateSessionState(){
+    this.setData({ loading: true, notFound: true, rec: null, hasRaw: false, rawText: "" });
   }
 });

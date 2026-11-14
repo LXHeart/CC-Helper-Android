@@ -34,3 +34,8 @@
 .empty-card{ text-align:center; padding:56rpx 40rpx; }
 .empty-t{ font-size:34rpx; color:#29251f; font-weight:600; }
 .empty-btn{ margin-top:36rpx; }
+/* ⚠️ **空列表也要有出口**（D-204 · 「回到首页」）→ **热区 ≥ 44px**（声明高度）。 */
+.empty-back{
+  min-height:44px; line-height:44px; margin-top:20rpx;
+  color:#3d2537; font-size:28rpx; text-decoration:underline;
+}

@@ -56,6 +56,12 @@ Page({
   onLoad(){
     this.setData({ L: i18n.ns("weight") });
     fmt.setNavTitle("weight.settings.title");
+    /**
+     * ⚠️ **目标草稿显式持有**（F-05-AC-15 · D-203）：
+     *   `targetDirty = true` = 用户动过目标（体重 / 日期）→
+     *   `render()` **不许**把草稿冲掉（改身高 / 切单位 / 页面返回都不许）。
+     */
+    this.targetDirty = false;
     const self = this;
     const app = getApp();
     if (!app.globalData.ready) return;
@@ -87,9 +93,16 @@ Page({
     ];
 
     // 目标体重按**当前显示单位**回显（历史值不变，只是换算展示 · B1.7）
-    const targetText = (settings.targetWeightG == null)
-      ? ""
-      : String(weight.fromGrams(settings.targetWeightG, unit));
+    // ⚠️ **草稿优先**（F-05-AC-15）：用户动过目标 → **草稿不许被 `render()` 冲掉**
+    //   （改身高 / 切显示单位 / 页面来回 都不许冲掉目标草稿）。
+    const targetText = this.targetDirty
+      ? String(this.data.targetText || "")
+      : ((settings.targetWeightG == null)
+        ? ""
+        : String(weight.fromGrams(settings.targetWeightG, unit)));
+    const targetDate = this.targetDirty
+      ? String(this.data.targetDate || "")
+      : (settings.targetDate || "");
 
     this.setData({
       loading: false,
@@ -97,7 +110,7 @@ Page({
       unitOptions: unitOptions,
       heightText: settings.heightCm == null ? "" : String(settings.heightCm),
       targetText: targetText,
-      targetDate: settings.targetDate || "",
+      targetDate: targetDate,
       err: ""
     });
   },
@@ -133,6 +146,7 @@ Page({
   onUnit(e){
     const key = e.currentTarget.dataset.key;
     if (!key || key === this.data.unit) return;
+    const oldUnit = this.data.unit;
     const self = this;
     storage.commit(function(){
       const db = core.getDB();
@@ -141,12 +155,36 @@ Page({
       db.weightSettings = s;
       return storage.save(db);
     }, "")
-      .then(function(ok){ if (ok) self.render(); });
+      .then(function(ok){
+        if (!ok) return;
+        // ⚠️ **目标草稿里的数值按同一重量换算**（口径走 L1）→ 草稿的**含义不变**
+        //   （不换算的话，切单位后同一个数字会变成另一个重量 → 静默存错目标）。
+        self.convertTargetDraft(oldUnit, key);
+        self.render();
+      });
+  },
+
+  /**
+   * **目标草稿的数值按同一重量换算**（F-05-AC-15 · 切单位不许悄悄改目标）。
+   * ⚠️ **半截输入不动**（不吞字）：解析不了就原样留着。
+   */
+  convertTargetDraft(oldUnit, newUnit){
+    if (!this.targetDirty) return;
+    const text = String(this.data.targetText || "").trim();
+    if (!text) return;
+    const p = weight.parseNumber(text);
+    if (!p.ok) return;
+    const g = weight.toGrams(p.value, oldUnit);
+    if (g == null) return;
+    const v = weight.fromGrams(g, newUnit);
+    if (v == null) return;
+    this.setData({ targetText: String(v) });
   },
 
   /* ---------------- 目标 ---------------- */
 
   onTargetInput(e){
+    this.targetDirty = true;
     this.setData({ targetText: String(e.detail.value == null ? "" : e.detail.value), err: "" });
   },
 
@@ -154,12 +192,13 @@ Page({
   onTargetDate(e){
     const iso = String(e.detail.value || "");
     const L = i18n.ns("weight");
-    if (!iso){ this.setData({ targetDate: "", err: "" }); return; }
+    if (!iso){ this.targetDirty = true; this.setData({ targetDate: "", err: "" }); return; }
     const p = iso.split("-");
     if (p.length !== 3 || !weight.isRealDate(Number(p[0]), Number(p[1]), Number(p[2]))){
       this.setData({ err: L.err[weight.WT_ERR.DATE] });
       return;
     }
+    this.targetDirty = true;
     this.setData({ targetDate: iso, err: "" });
   },
 
@@ -178,6 +217,12 @@ Page({
       grams = weight.toGrams(value, unit);
       const v = weight.validateTarget(grams);
       if (!v.ok){ this.setData({ err: L.err[weight.WT_ERR.TARGET] }); return; }
+    } else {
+      // ⚠️ **清空输入框再「保存目标」= 想清目标** → **必须走同一条二次确认**
+      //   （F-05-AC-16「清除目标先取消再确认」；否则这里会绕过确认静默清掉目标）。
+      let saved = null;
+      try{ saved = weight.normSettings(core.getDB().weightSettings); }catch(e){ saved = null; }
+      if (saved && saved.targetWeightG != null){ this.onClearTarget(); return; }
     }
     const date = this.data.targetDate || "";
     const self = this;
@@ -193,22 +238,62 @@ Page({
         if (!ok) return;
         // ⚠️ 埋点：**只报「设了目标」这件事**，不带任何数值（§6.7）。
         track.track("weight_target_set");
+        // ⚠️ **保存成功 → 草稿不再是草稿**（回显已保存值）。
+        self.targetDirty = false;
         self.render();
       });
   },
 
-  /** 清除目标（**清完首页进度区块整块消失** · F-05-AC-13）。 */
+  /**
+   * **取消目标编辑**（F-05-AC-15 · D-203）：丢草稿、回已保存值。
+   * ⚠️ **取消 ≠ 保存**：取消**绝不**把临时值提交（F-05-AC-15「不能把取消值 B 提交」）。
+   */
+  onCancelTarget(){
+    this.targetDirty = false;
+    this.render();
+    this.setData({ err: "" });
+  },
+
+  /**
+   * **清除目标**（F-05-AC-16 · **先取消再确认** · D-203）。
+   * ⚠️ **二次确认**：取消 → 目标与草稿**都不动**；确认 → 清值 / 日期 / **草稿**。
+   */
   onClearTarget(){
     const L = i18n.ns("weight");
     const self = this;
-    storage.commit(function(){
-      const db = core.getDB();
-      const s = Object.assign({}, db.weightSettings);
-      s.targetWeightG = null;
-      s.targetDate = "";
-      db.weightSettings = s;
-      return storage.save(db);
-    }, function(){ return L.settings.cleared; })
-      .then(function(ok){ if (ok) self.render(); });
+    wx.showModal({
+      title: L.settings.targetClearTitle,
+      content: L.settings.targetClearBody,
+      confirmText: L.settings.targetClear,
+      cancelText: L.common.cancel,
+      success: function(res){
+        if (!res.confirm) return;              // ⚠️ **取消 → 目标与草稿都不动**
+        storage.commit(function(){
+          const db = core.getDB();
+          const s = Object.assign({}, db.weightSettings);
+          s.targetWeightG = null;
+          s.targetDate = "";
+          db.weightSettings = s;
+          return storage.save(db);
+        }, function(){ return L.settings.cleared; })
+          .then(function(ok){
+            if (!ok) return;                   // 失败：目标还在（commit 内部已提示）
+            // ⚠️ **草稿也清掉**（清完之后不该还留着临时值 → 否则下次进来又冒出旧草稿）。
+            self.targetDirty = false;
+            self.render();
+          });
+      }
+    });
+  },
+
+  /**
+   * **让本次会话里残留的临时态失效**（设置中心「清空全部数据」之后调用）。
+   * ⚠️ **挂接点契约**（T-project-004 定）：清空成功后 → **目标草稿作废**
+   *   （F-07-AC-16 / AC-19：旧临时值不复活；清空后目标**真实为空**）。
+   */
+  invalidateSessionState(){
+    this.targetDirty = false;
+    this.setData({ targetText: "", targetDate: "", err: "" });
+    this.render();
   }
 });

@@ -2,8 +2,9 @@
 
 /* ⚠️ **热区纪律**：所有可点元素热区 ≥ 88rpx（= 44px），声明高度时不得小于 88rpx。 */
 
-/* 吸底保存区要多留出空间（保存条是 fixed 的） */
-.add-page{ padding-bottom:260rpx; }
+/* 吸底保存区要多留出空间（保存条是 fixed 的）
+   ⚠️ 保存条现在还有一行「取消不保存」的说明 → 留白按 150px 算（含安全区）。 */
+.add-page{ padding-bottom:300rpx; }
 
 /* —— 数值区（视觉主体） —— */
 .value-card{ padding:32rpx 36rpx; }
@@ -86,7 +87,12 @@
   padding-bottom:calc(20rpx + env(safe-area-inset-bottom));
   box-shadow:0 -4rpx 18rpx rgba(63,48,36,.06);
 }
-.save-btn{ width:100%; }
+/* ⚠️ **保存 / 取消成对**（D-203 · F-02-AC-22）：取消是次级、保存是主行动
+   → 主次约 1:2（取消只占三分之一，别跟主行动抢）。 */
+.save-row{ display:flex; align-items:center; }
+.save-cancel{ flex:1; min-width:0; margin-right:16rpx; }
+.save-btn{ flex:2; min-width:0; margin:0; }
+.save-hint{ font-size:24rpx; color:#6a635a; text-align:center; margin-top:10rpx; }
 
 /* —— 单位选择浮层 —— */
 .sheet-mask{ position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(41,37,31,.35); z-index:30; }

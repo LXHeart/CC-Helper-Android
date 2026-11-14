@@ -22,6 +22,11 @@
 .voice-nk-t{ font-size:30rpx; font-weight:600; color:#29251f; }
 .voice-nk-d{ font-size:26rpx; color:#6a635a; line-height:1.6; margin-top:10rpx; }
 .voice-nk-btn{ margin-top:24rpx; }
+/* ⚠️ **权限被拒卡**（D-168 三件套）：两个出口并排（「去设置」+「改用手动填」）
+   → 手填路径**完全不受影响**（这是「被拒也不阻断主路径」的保证）。 */
+.voice-nk-row{ display:flex; margin-top:24rpx; }
+.voice-nk-btn1{ flex:1; min-width:0; margin:0 16rpx 0 0; }
+.voice-nk-btn2{ flex:1; min-width:0; margin:0; }
 
 /* —— 主按钮 —— */
 .voice-main-btn{ margin-top:28rpx; }
@@ -99,6 +104,12 @@
 .vr-main{ flex:1; min-width:0; display:flex; flex-direction:column; align-items:flex-end; }
 .vr-val{ font-size:28rpx; color:#29251f; text-align:right; word-break:break-all; }
 .vr-reason{ font-size:22rpx; color:#7e5e34; line-height:1.6; margin-top:4rpx; text-align:right; }
+/* ⚠️ **可见的「修改」入口**（D-204）：**每一行都要看得见能改**
+   → 次级色 + 下划线（弱但可辨），热区由整行承担（`.vr-row` ≥ 44px）。 */
+.vr-mod{
+  flex:0 0 auto; margin-left:16rpx; padding:0 8rpx;
+  font-size:24rpx; color:#3d2537; text-decoration:underline;
+}
 
 /* ⚠️ **换算说明行（只读）**：听到的说法 → 换算后（F03-B7） */
 .vr-conv{

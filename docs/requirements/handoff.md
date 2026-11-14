@@ -85,7 +85,7 @@ CC Helper/
 │                                 （四个模块容器 `#pg-ledger` / `#pg-todo` / `#pg-weight` / `#pg-kit`；百宝箱 L1 core.js 已全文内联）→
 │                                 今日总览五入口**真导航**进模块页；「只在小程序端提供」类徽标 / toast / 文案**清零**；
 │                                 四份模块 `prototype.html` 已 `git rm`（模块 design-tokens / design-direction 与 kit `core.js` 保留原位）。
-├── miniprogram/                  **小程序工程（r25 起落地 · 238 个源码文件）**
+├── miniprogram/                  **小程序工程（r25 起落地 · 239 个源码文件）**
 │   ├── app.js / app.json / app.wxss / sitemap.json
 │   │                             入口（onLaunch 判 defaultTool → reLaunch）/ 路由 35 页 / 71 个设计令牌 / 站点地图
 │   ├── pages/                    11 个页面目录：tools · home · add · detail · settings · category · alert · kit · weight · **ledger** · **todo**
@@ -100,7 +100,7 @@ CC Helper/
 │   │                             **todo-store.js**（**待办独立存储键** · 不进台账、不进导出）/
 │   │                             weight.js / weight-ai.js / weight-handoff.js / lunar.js（瘦了么与农历）
 │   ├── i18n/index.js             唯一文案源（t / ns / fmt）+ **ledger-data.js / todo-data.js**（两个新命名空间）
-│   ├── tests/                    40 个 L1 单测（Node 内置 node:test · 零依赖 · 646 条断言）
+│   ├── tests/                    41 个 L1 单测（Node 内置 node:test · 零依赖 · 673 条断言）
 │   ├── assets/icons/             23 枚真实 PNG 图标
 ├── config/                       MiniMax 配置（**真密钥那份已 gitignore**）
 │   ├── minimax.example.json      28 行 / 无密钥模板（进仓库 · 格式契约）
@@ -109,7 +109,7 @@ CC Helper/
 ├── package.json                  脚本入口（test / check / check:miniprogram / check:l2）
 └── tools/                        180 个文件
     ├── selfcheck.js              9504 行 / 272 项断言（D-188 断言作用域化 + 整合原型断言改写 · 2026-11-04-1）
-    ├── mutation-check.js         6376 行 / 661 条变异（D-188 重锚 M63 / M99 / M107 / M653 · 2026-11-04-1）
+    ├── mutation-check.js         6383 行 / 661 条变异（D-188 重锚 M63 / M99 / M107 / M653 · 2026-11-04-1；T-weight-001 重锚 M635 / M640 / M604 / M606 · 2026-11-14）
     ├── minicheck.js              11764 行 / **第四闸** / 186 项断言（小程序端结构与合规守卫）
     ├── prd12.js                  74 行 / PRD §12 事件表的**唯一解析口径**（自检与第四闸共用同一份）
     ├── docnums.js                808 行 / **文档数字登记表 + 口径执行器**（PRD §13 DoD 103 的唯一事实源）
@@ -219,9 +219,9 @@ docs/
 | `tools/` 文件数 | 180 | `ls:tools#main-only` |
 | 只读快照数（expiry） | 17 | `lsdir:docs/requirements/expiry/history/snapshots#main-only` |
 | 只读快照数（开发档案） | 2 | `lsdir:docs/development/project/history/snapshots#main-only` |
-| 小程序源码文件数 | 238 | `countFiles:miniprogram#main-only` |
+| 小程序源码文件数 | 239 | `countFiles:miniprogram#main-only` |
 | 小程序页面目录数 | 11 | `lsdir:miniprogram/pages#main-only` |
-| 小程序 L1 测试文件数 | 40 | `countTest:miniprogram/tests#main-only` |
+| 小程序 L1 测试文件数 | 41 | `countTest:miniprogram/tests#main-only` |
 
 > ⚠️ **小程序侧另计**（r25 时点；2026-11-04-2 · R7-D-23 更正数字）：上表后三行是**小程序端**的实测指标 ——
 > **原型的 `save(DB)` 现为 21 处**（D-186/D-187 后 −2，2026-11-03-7 原型实测，见上表 `saveCallSites` 行；r25 时点原为 23；那是 H5 侧的规模依据，**不因小程序端另有一套存储层而改数**）；
@@ -444,10 +444,10 @@ r13 起项目执行收敛判据，以下是**主动推迟**的，不是遗漏：
 | 分类 | 条目 | 状态 |
 |---|---|---|
 | ✅ **可开工** | F1 首页 / F2 添加物品（**含 r24 直填到期日第三组**）/ F3 物品详情 / F4 分类管理 / F5 设置 / F7 数据与持久化 | 规格完整、四闸全绿、DoD 122 条零阻塞 → **规则侧可开工** |
-| ✅ **已落地** | **小程序源码**（r25 · 238 个源码文件） | `miniprogram/`：**36 页**（**app.json 实测 2026-11-04**：expiry 6 + tools 1 + kit 10 + weight 7 + ledger 6 + todo 5 + overview 1；含**百宝箱 10 页**，r39 + r42 + r43 + r45 + r46 + r47 + r48 + **r49 不新增页** + **r58 瘦了么 6 页 + r59 语音 1 页**）⚠️ r63/r64 时点为 35 页（overview 未加；r66 加 P36 今日总览后 36）；**② 删 `pages/tools` 后将回 35**（D-186，见 project/prd §4.1 注）+ 自绘 TabBar + L1 纯逻辑层 + 异步存储层 + 埋点层 + i18n + **识别通道（r27：设备直连 MiniMax，**零云函数** DoD 97；语音 `asr-1.0` / 图片 `MiniMax-M3.1-Flash`）**；**第四闸 `tools/minicheck.js` 186 项断言**盯着它 → 见 §3.1 |
+| ✅ **已落地** | **小程序源码**（r25 · 239 个源码文件） | `miniprogram/`：**36 页**（**app.json 实测 2026-11-04**：expiry 6 + tools 1 + kit 10 + weight 7 + ledger 6 + todo 5 + overview 1；含**百宝箱 10 页**，r39 + r42 + r43 + r45 + r46 + r47 + r48 + **r49 不新增页** + **r58 瘦了么 6 页 + r59 语音 1 页**）⚠️ r63/r64 时点为 35 页（overview 未加；r66 加 P36 今日总览后 36）；**② 删 `pages/tools` 后将回 35**（D-186，见 project/prd §4.1 注）+ 自绘 TabBar + L1 纯逻辑层 + 异步存储层 + 埋点层 + i18n + **识别通道（r27：设备直连 MiniMax，**零云函数** DoD 97；语音 `asr-1.0` / 图片 `MiniMax-M3.1-Flash`）**；**第四闸 `tools/minicheck.js` 186 项断言**盯着它 → 见 §3.1 |
 | ✅ **已落地** | **L2 页面级冒烟**（`tools/l2-smoke.js`） | 开发者工具 CLI + `miniprogram-automator` 跑 18 项页面级检查（**进程级冷启动落点除外** → 留 L3）；**含百宝箱 10 页的可达性 + 导航栈检查**（C1 纳入 10 页 / C9 验「百宝箱走 `navigateTo`、逐层返回回得去」）**+ 瘦了么 7 页的可达性与工具箱第 5 张卡**（瘦了么 7 页也纳入 C1 / C16 验「瘦了么第 5 张卡在、不可设为默认、点进去落在首页且工具箱页留在栈里」——生产端现状断言，随 ② IA 改造失效重锚〔D-186/D-187〕）**+ ⚠️ r63 补：记账 6 页与待办 5 页的可达性（这 11 个新页也纳入 C1 · 合计 35 页）** **+ ⚠️ r64 补：记账与待办各一条**页面级核心闭环**（C17 待办 / C18 记账：空库 → 录入一条 → **真落盘** → 列表页出现 → **不是错误态**）→ 见 §4.2 |
 | ✅ **已落地** | **L3 真机清单** | `docs/testing/L3真机验收清单.md`（§0 基线 16 行；#4 #5 依赖订阅消息 → **已按 §16.2 #24 放弃**、标「不适用（已放弃）」 → **实需人工验 14 条**；**§5~§21 另有 105 条二期补充项**（P×5 / Q×6 / R×12 / L47×3 / L48×3 / L49×4 / L50×4 / L51×4 / L57×7 / L59×13 / L62×29 / L63×3 / L64×2 / **L65×3** / **L66×7**）→ **实需人工验合计 119 条**）→ **由用户执行，agent 不得代填「已验」** |
-| ✅ **可开工** | M1 骨架 + L1 纯逻辑抽模块 | §14.5 已给选型与 npm 三步前置；**r25 已做完**（L1 单测 646 条全绿） |
+| ✅ **可开工** | M1 骨架 + L1 纯逻辑抽模块 | §14.5 已给选型与 npm 三步前置；**r25 已做完**（L1 单测 673 条全绿） |
 | ⚠️ **有条件** | F6 临期提醒 | 应用内提醒（角标/提醒中心/终局提示）规则完整；**订阅消息已放弃**（§16.2 #24）→ 提醒**只有**应用内这一条通道（代价：用户几天没打开就收不到） |
 | ✅ **已决（勿重开）** | §16.2 #13 主色 / #16 同名重复物品 | **r23 复核后从「需拍板」移出** —— 两条早已拍板且已落地（§8.1 / §7.1），见 §6.2 与 §6.4。**本文件 r22 之前把它们列为待拍板是错的** |
 | 🟢 **明确不做** | 扫码 / 云同步 / 家庭共享 / 库存 / 购物清单 / 导入 | 有理由地在 §3.2 登记，不是遗漏（图片识别 OCR 已落地为 v1.0 功能，不在此列） |

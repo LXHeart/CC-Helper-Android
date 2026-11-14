@@ -73,6 +73,16 @@ function spreadSameDay(points){
   });
 }
 
+/**
+ * 相邻两点的**日差**（F-04-AC-18 · **缺测断线**）。
+ * ⚠️ **日差 > 1 → 断开**（不补点、不插值）：中间没有记录的那几天**没有数据**，
+ *   连成一条线 = 谎报「这几天是连着的」。
+ * ⚠️ 同一天多条记录日差 = 0 → **照常连**（那不是缺测，是同一天两次称重）。
+ */
+function dayGap(a, b){
+  return Math.abs(dayIndex(b.date) - dayIndex(a.date));
+}
+
 /** 画布像素比。 */
 function pixelRatio(){
   try{
@@ -124,6 +134,13 @@ Page({
     bmi: null,
     /** 记录频率（**纯事实，不评价**）。 */
     freqText: "",
+    /**
+     * ⚠️ **窗口标签**（D-204 · F-04-AC-16）：**近 30 天 / 近 90 天 / 全部**
+     *   → 写进「次数」「区间变化」两行的文案里（用户不用猜这一行算的是哪一段）。
+     */
+    rangeLabel: "",
+    /** 窗口空态标题（**{r}已格式化**）。 */
+    windowEmptyTitle: "",
     /** 触摸点的气泡。 */
     bubble: null
   },
@@ -163,10 +180,17 @@ Page({
     if (!app.globalData.ready) return;
     app.globalData.ready.then(function(){
       self.render();
+      // ⚠️ **恢复滚动位置**（F-07-AC-14 / AC-17）：去设置页再回来 → **回到原位置**。
+      self.restoreScroll();
       // ⚠️ 埋点：**只报「进入趋势页」这件事**，不带任何体重数值（§6.7）。
       track.track("weight_stats_view");
     }).catch(function(){ self.setData({ loading: false, loadError: true, empty: false }); });
   },
+
+  /**
+   * 离页（去设置 / 去录入）→ **记下滚动位置**（F-07-AC-14 / AC-17）。
+   */
+  onHide(){ this.saveScroll(); },
 
   /* ---------------- 渲染 ---------------- */
 
@@ -182,6 +206,9 @@ Page({
     const unit = settings.unit;
     const rangeKey = this.data.rangeKey;
     const days = rangeKey === "all" ? null : Number(rangeKey);
+    // ⚠️ **窗口标签**（D-204）：写进文案 → 用户不用猜「这一行算的是哪一段」。
+    const rangeLabel = rangeKey === "all" ? L.stats.rangeLabelAll
+      : (rangeKey === "90" ? L.stats.rangeLabel90 : L.stats.rangeLabel30);
 
     // —— 区间切换项 ——
     const ranges = [
@@ -242,7 +269,12 @@ Page({
 
     // —— 区间变化（**区间只含 1 条 → 整块不显示** · F04-B5）——
     const rc = weight.rangeChange(records, days, today);
-    const rangeChange = rc ? { text: i18n.fmt(L.stats.rangeChangeText, { v: signedValue(rc.grams, unit), u: L.unit[unit] }) } : null;
+    const rangeChange = rc ? {
+      // ⚠️ **标题写明窗口口径**（D-204 · F-04-AC-18）：不写「区间变化」四个字
+      //   → 用户会以为这是全库的变化。
+      title: i18n.fmt(L.stats.rangeChangeTitle, { r: rangeLabel }),
+      text: i18n.fmt(L.stats.rangeChangeText, { v: signedValue(rc.grams, unit), u: L.unit[unit] })
+    } : null;
 
     // —— BMI（**未设身高 → 整块不显示**，连「请去设置」都不出现 · F04-AC-06）——
     const b = weight.bmi(records, settings.heightCm);
@@ -256,9 +288,9 @@ Page({
       };
     }
 
-    // —— 记录频率（**纯事实**）——
-    const freqCount = weight.inRange(records, 30, today).length;
-    const freqText = i18n.fmt(L.stats.freqText, { n: 30, c: freqCount });
+    // —— 记录次数（**随窗口** · F-04-AC-16；**纯事实**）——
+    const freqCount = weight.inRange(records, days, today).length;
+    const freqText = i18n.fmt(L.stats.freqText, { r: rangeLabel, c: freqCount });
 
     this.setData({
       loading: false,
@@ -276,6 +308,10 @@ Page({
       rangeChange: rangeChange,
       bmi: bmi,
       freqText: freqText,
+      rangeLabel: rangeLabel,
+      // ⚠️ **窗口空态标题**（F-04-AC-17）：**写窗口，不写「还没有记录」**
+      //   → 那是**全库为空**的说法（窗口空 ≠ 全库空）。
+      windowEmptyTitle: i18n.fmt(L.stats.windowEmptyTitle, { r: rangeLabel }),
       bubble: null
     });
     // ⚠️ **画布要等视图层更新完再取节点**（`wx:if` 刚翻成真时节点还没建好）→ nextTick。
@@ -322,13 +358,20 @@ Page({
         ctx.stroke();
       });
 
-      // —— 曲线（**两点之间直接连，不补点** · B5.2）——
+      // —— 曲线（**缺测断线**：日差 > 1 → 断开，不补点、不插值 · B5.2 / F-04-AC-18）——
       ctx.strokeStyle = "#4d3045";
       ctx.lineWidth = 2;
       ctx.beginPath();
       pts.forEach(function(p, i){
         const x = px(i), y = py(p.v);
-        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        if (i === 0){ ctx.moveTo(x, y); return; }
+        if (dayGap(pts[i - 1], p) > 1){
+          ctx.stroke();                 // 收掉上一段
+          ctx.beginPath();              // 另起一段（**中间不补点**）
+          ctx.moveTo(x, y);
+          return;
+        }
+        ctx.lineTo(x, y);
       });
       ctx.stroke();
 
@@ -357,6 +400,62 @@ Page({
     this.render();
   },
 
+  /**
+   * 窗口空态的恢复出口①：**切到「全部」窗口**（F-04-AC-17）。
+   * ⚠️ **窗口选择保留在页面实例里**（`rangeKey`）→ 来回切换不丢。
+   */
+  onViewAllRange(){
+    if (this.data.rangeKey === "all") return;
+    this.setData({ rangeKey: "all" });
+    this.render();
+  },
+
+  /** 窗口空态的恢复出口②：去**记录列表**（那里有全部历史）。 */
+  onViewAllRecords(){ wx.navigateTo({ url: "/pages/weight/list" }); },
+
+  /**
+   * 空态的「记一笔」。
+   * ⚠️ **带来源标记 `?from=stats`**（F-02-AC-22）：保存后回趋势页，
+   *   **窗口与滚动位置原样保留**（`rangeKey` 在页面实例里）。
+   */
+  onAdd(){ wx.navigateTo({ url: "/pages/weight/add?from=stats" }); },
+
+  /* ---------------- 滚动位置（返回后原样恢复） ---------------- */
+
+  /**
+   * 记下当前滚动位置（F-07-AC-14 / AC-17 · **去设置再回来要回到原位置**）。
+   */
+  saveScroll(){
+    try{
+      wx.createSelectorQuery().in(this).selectViewport().scrollOffset(function(off){
+        if (off && typeof off.scrollTop === "number") this.savedScrollTop = off.scrollTop;
+      }.bind(this)).exec();
+    }catch(e){}
+  },
+
+  /** 恢复滚动位置（**没有记过就不动** → 首次进入停在顶部）。 */
+  restoreScroll(){
+    const top = this.savedScrollTop;
+    if (typeof top !== "number" || top <= 0) return;
+    const self = this;
+    const go = function(){
+      try{ wx.pageScrollTo({ scrollTop: top, duration: 0 }); }catch(e){}
+    };
+    if (typeof wx.nextTick === "function") wx.nextTick(go); else go();
+  },
+
+  /**
+   * **让本次会话里残留的临时态失效**（设置中心「清空全部数据」之后调用）。
+   * ⚠️ **挂接点契约**（T-project-004 定）：清空成功后 → 趋势页**重新读库现算**
+   *   （F-07-AC-16 / AC-19：旧数字不残留）。
+   */
+  invalidateSessionState(){
+    this.setData({ loading: true, loadError: false, empty: false, points: [], hasChart: false,
+                   current: null, ma7: null, rangeChange: null, bmi: null, freqText: "",
+                   yTicks: [], xLabels: [], bubble: null });
+    this.render();
+  },
+
   /** 触摸曲线 → 显示该点的气泡（日期 + 体重 + 来源标记）。 */
   onChartTouch(e){
     const t = (e.touches && e.touches[0]) || (e.changedTouches && e.changedTouches[0]);
@@ -379,8 +478,5 @@ Page({
         source: best.source === weight.WT_SOURCE_VOICE ? L.stats.fromVoice : L.stats.fromManual
       }
     });
-  },
-
-  /** 空态的「记一笔」。 */
-  onAdd(){ wx.navigateTo({ url: "/pages/weight/add" }); }
+  }
 });

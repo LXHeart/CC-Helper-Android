@@ -5024,15 +5024,20 @@ const MUTATIONS = [
   },
   {
     id: "M604",
-    desc: "原型的 migrate 不把 schemaVersion bump 到 **4**（当前版本）→ v3 库永远拿不到 ledgerEntries 键",
+    desc: "原型的 migrate 不把 schemaVersion bump 到 **5**（当前版本）→ v4 库永远拿不到 v5 形状",
     file: "prototype/index.html",
     // ⚠️ **r62 修正锚点**（变异闸实测报的**漏网** → 自审发现）：
     //   原锚点打的是 **v<3 那一步**（`= 3` → `= 2`）→ **r62 加了 v→4 迁移步骤**，
     //   而 v<4 分支在最后又写回 `= 4` → **这条变异变得没有任何可观测效果**（死变异）
     //   → 任何断言都抓不到它 → 闸门如实报「漏网 2 条」（M604 / M606）。
     //   → 改打**最后那一跳**（v4）→「迁移后版本号停在 3」→ 断言「必须是 4」立刻变红 ✓。
-    from: "    db.schemaVersion = 4;\n",
-    to:   "    db.schemaVersion = 3;\n"
+    // ⚠️ **r73 再修一次（T-weight-001 实跑复现同样 2 条漏网）**：
+    //   **D-187 又把链拉长到 v5**（v4→v5 删「默认工具」键）→ 「打 v→4 那一跳」又变成了
+    //   **中间跳**（后面的 v<5 分支照样写回 `= 5`）→ **再次零可观测效果** → 再次漏网。
+    //   → **锚点必须永远打在「最后一跳」**（`= 5` → `= 4`）→ 断言「必须是 5」立刻变红 ✓。
+    //   ⚠️ **下次再加版本时**：这两条锚点要**跟着最后一跳再挪一次**（否则又漏网）。
+    from: "    db.schemaVersion = 5;\n",
+    to:   "    db.schemaVersion = 4;\n"
   },
   {
     id: "M605",
@@ -5043,12 +5048,14 @@ const MUTATIONS = [
   },
   {
     id: "M606",
-    desc: "小程序端 migrate 不把 schemaVersion bump 到 **4**（当前版本）→ v3 库永远拿不到 ledgerEntries 键",
+    desc: "小程序端 migrate 不把 schemaVersion bump 到 **5**（当前版本）→ v4 库永远拿不到 v5 形状",
     file: "miniprogram/utils/storage.js",
     // ⚠️ **r62 修正锚点**（变异闸实测报的**漏网** → 自审发现）：同 M604 的理由 ——
     //   原锚点打 v<3 那一步，而 **r62 加的 v<4 分支最后又写回 `= 4`** → 变异变成死变异（零可观测效果）。
-    from: "    db.schemaVersion = 4;\n",
-    to:   "    db.schemaVersion = 3;\n"
+    // ⚠️ **r73 再修一次（T-weight-001 实跑复现同样 2 条漏网）**：D-187 把链拉长到 v5 →
+    //   「打 v→4 那一跳」又成中间跳 → 再次零可观测效果 → 再次漏网 → **改打最后一跳**。
+    from: "    db.schemaVersion = 5;\n",
+    to:   "    db.schemaVersion = 4;\n"
   },
   {
     id: "M607",
@@ -5271,8 +5278,8 @@ const MUTATIONS = [
     id: "M635",
     desc: "核对浮层**不显示识别原文** → 用户只看到「理解成」，证明不了「听到了什么」（F-03-AC-04）",
     file: "miniprogram/pages/weight/voice.js",
-    from: "        heard: text || \"\",",
-    to:   "        heard: \"\","
+    from: "      heard: text || \"\",",
+    to:   "      heard: \"\","
   },
   {
     id: "M636",
@@ -5310,7 +5317,7 @@ const MUTATIONS = [
     id: "M640",
     desc: "语音页**不把结果交回录入页** → from=add 时录入页收不到任何东西（回填永远不发生）",
     file: "miniprogram/pages/weight/voice.js",
-    from: "      handoff.setPending({ text: text, unit: \"kg\", date: review.dateISO || \"\", note: note });",
+    from: "      handoff.setPending({ text: text, unit: \"kg\", date: date, note: note });",
     to:   "      handoff.setPending(null);"
   },
   {

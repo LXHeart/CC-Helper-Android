@@ -73,6 +73,22 @@ function unitName(L, key){
   return L.unit[key] || L.unit.kg;
 }
 
+/**
+ * **原值是否越界**（F-02-AC-24 · 「不被取整救活」）。
+ * ⚠️ 与录入页**同一判据**：用户手改核对浮层里的体重时，也不许靠取整把越界值救活。
+ * ⚠️ **换算一律走 L1 的 `toGrams`** → 页面层不自己写第二套换算。
+ * @param {string} text 原始输入
+ * @param {string} unit 录入单位（本页恒为公斤）
+ * @returns {boolean} true = 原值越界（该拒）
+ */
+function rawOutOfRange(text, unit){
+  const p = weight.parseNumber(text);
+  if (!p.ok) return false;
+  const g = weight.toGrams(p.value, unit);
+  if (g == null) return false;
+  return g < weight.WT_MIN_G || g > weight.WT_MAX_G;
+}
+
 /** 被丢弃的字段 → 可读原因（**如实说明，不吞掉原因** · F03-B13 / B14）。 */
 function droppedReason(L, code){
   if (code === weight.WT_ERR.RANGE) return L.voice.droppedRange;
@@ -148,7 +164,13 @@ Page({
     /** 日期选择器的当前值。 */
     pickDate: "",
     /** 保存中（防重复点击）。 */
-    saving: false
+    saving: false,
+    /**
+     * ⚠️ **麦克风权限已被拒过**（D-168 · 三件套的「入口状态」那一件）：
+     *   `true` = 被拒过 → **不再申请权限**（不反复弹权限框）+ 入口置灰；
+     *   `false` = 没被拒过（或用户已在设置页重新打开）→ 可点。
+     */
+    recordDenied: false
   },
 
   onLoad(query){
@@ -202,6 +224,17 @@ Page({
     }catch(e){ /* 读不到就用默认单位 */ }
     this.defaultUnit = unit;
     this.setData({ point3Text: i18n.fmt(L.voice.point3, { u: L.unit[unit] }) });
+  },
+
+  /**
+   * ⚠️ **缺密钥「去设置」返回后刷新密钥状态**（T-003 接线 · **流程态保留**）：
+   *   从设置中心回来 → 密钥可能配好了 → 刷新 `hasKey`；
+   *   ⚠️ **但绝不动 `stage`**（用户已经看到的示例 / 录音 / 核对态**原样保留**
+   *   → 回设置页配个密钥，回来还在同一步，不需要从头再来）。
+   */
+  onShow(){
+    const hasKey = ai.hasKey();
+    if (hasKey !== this.data.hasKey) this.setData({ hasKey: hasKey });
   },
 
   /* ---------------- 双重失效标识（防串） ---------------- */
@@ -270,32 +303,72 @@ Page({
       wx.showToast({ title: L.voice.needKeyHint, icon: "none", duration: 2000 });
       return;
     }
+    // ⚠️ **已被拒过 → 不再申请**（D-168「不反复弹权限框」）→ 直接给三件套。
+    if (this.data.recordDenied){ this.onRecordDenied(); return; }
     this.authorizeRecord();
   },
 
-  /** 申请录音权限（**拒绝 → 提示 + 不反复弹权限框**）。 */
+  /** 申请录音权限（**拒绝 → 三件套** · D-168）。 */
   authorizeRecord(){
     const self = this;
-    const L = i18n.ns("weight");
     const start = function(){ self.startRecording(); };
     try{
       wx.authorize({
         scope: "scope.record",
         success: start,
-        fail: function(){
-          // ⚠️ **拒绝路径**：给一句可读说明 + 「改用手动填」的出口，**不阻断手填**。
-          wx.showModal({
-            title: L.voice.permissionDenied,
-            content: L.voice.permissionGuide,
-            confirmText: L.voice.manual,
-            cancelText: L.voice.cancel,
-            success: function(res){
-              if (res.confirm) self.onManual();
-            }
-          });
-        }
+        fail: function(){ self.onRecordDenied(); }
       });
     }catch(e){ start(); }
+  },
+
+  /**
+   * **麦克风权限被拒**（D-168 三件套：原因 + 「去设置」+ 手动出口）。
+   * ============================================================================
+   * ⚠️ **三件套缺一不可**：
+   *   ① **原因提示**：弹窗标题说清「没有麦克风权限」；
+   *   ② **「去设置」** → `wx.openSetting`（小程序设置页 → 用户可重新开启录音权限；
+   *      **永久拒绝后恢复权限的唯一程序化路径**）；
+   *   ③ **手动出口** → 回手填（**手填路径完全不受影响**）。
+   * ⚠️ **入口状态**：被拒后入口**置灰**并说明原因 → 再点「开始录音」**不再申请权限**
+   *   （不反复弹权限框 = 用户能自己决定什么时候去设置里打开）。
+   * ⚠️ `wx.openSetting` 必须**由用户点击触发**（放在弹窗确认回调里）。
+   */
+  onRecordDenied(){
+    const L = i18n.ns("weight");
+    const self = this;
+    // ⚠️ **入口置灰**（D-168「入口状态」）：记住这次被拒 → 不再申请权限。
+    this.setData({ recordDenied: true });
+    wx.showModal({
+      title: L.voice.permissionDenied,
+      content: L.voice.permissionGuide,
+      confirmText: L.voice.goSetting,
+      cancelText: L.voice.manual,
+      success: function(res){
+        if (res.confirm){
+          // ⚠️ **「去设置」** → 打开小程序设置页（用户可重新开启录音权限）。
+          self.onOpenSetting();
+          return;
+        }
+        if (res.cancel) self.onManual();      // ⚠️ **手动出口** → 回手填（已填内容全保留）
+      }
+    });
+  },
+
+  /**
+   * 「去设置」按钮（**用户点击直接触发** · D-168）→ `wx.openSetting`。
+   * ⚠️ 打开的是**小程序设置页** → 用户可重新开启麦克风权限。
+   */
+  onOpenSetting(){
+    const self = this;
+    try{
+      wx.openSetting({
+        success: function(res){
+          // ⚠️ 用户在设置页重新打开了麦克风 → 入口解除置灰（可以再录一次）。
+          const auth = (res && res.authSetting) ? res.authSetting["scope.record"] : false;
+          if (auth) self.setData({ recordDenied: false });
+        }
+      });
+    }catch(e){}
   },
 
   /** 去设置（**AS-1 方案 A：设置页不再是 tab 页 → `navigateTo`**；来源页实例保活）。 */
@@ -513,24 +586,51 @@ Page({
 
     this.weightDraft = weightText;
     this.noteDraft = r.note || "";
+    const review = {
+      heard: text || "",
+      weightText: weightText,
+      weightUnit: unitName(L, "kg"),
+      convText: convText,
+      dateISO: r.dateISO || "",
+      dateText: dateLabel,
+      noteText: r.note || "",
+      dropWeight: dropWeight,
+      dropDate: dropDate,
+      // ⚠️ **没抽到日期 → 明说「未识别，请填写」**（F-03-AC-18 · D-204）
+      //   → 用户知道要补什么，而不是看到一个空白格子。
+      dateMissing: !r.dateISO,
+      canSave: false
+    };
+    review.canSave = this.canSaveNow(review, weightText);
     this.setData({
       stage: "review",
       recording: false,
       editing: "",
       emptyHint: "",
-      review: {
-        heard: text || "",
-        weightText: weightText,
-        weightUnit: unitName(L, "kg"),
-        convText: convText,
-        dateISO: r.dateISO || "",
-        dateText: dateLabel,
-        noteText: r.note || "",
-        dropWeight: dropWeight,
-        dropDate: dropDate,
-        canSave: r.weightG != null
-      }
+      review: review
     });
+  },
+
+  /**
+   * 现在能不能保存（F-03-AC-18 · **不许暗补今天**）。
+   * ============================================================================
+   * ⚠️ **首页来源（`from=home`）直存必须有日期** —— 没日期就是「不知道是哪天记的」，
+   *   **暗补今天 = 记了一条用户没确认过的日期**（用户以为记的是昨天）。
+   * ⚠️ **表单来源（`from=add`）不要求日期**：表单页自己带日期（默认今天），
+   *   语音没抽到日期就**留空给表单**（回填只填空字段 · F03-B9）。
+   * @param {Object} review 核对浮层数据
+   * @param {string} [weightText] 体重文本（缺省用草稿）
+   * @returns {boolean}
+   */
+  canSaveNow(review, weightText){
+    if (!review) return false;
+    const text = String(weightText == null ? (this.weightDraft || "") : weightText).trim();
+    if (!text) return false;
+    // ⚠️ **数值判据只有 L1 一份**（含「原值越界不被取整救活」· F-02-AC-24）。
+    if (!weight.normalizeWeightInput(text, "kg").ok) return false;
+    if (rawOutOfRange(text, "kg")) return false;
+    if (this.from === "home" && !review.dateISO) return false;
+    return true;
   },
 
   /* ---------------- 核对浮层：改字段 ---------------- */
@@ -546,10 +646,8 @@ Page({
     this.weightDraft = v;
     // ⚠️ **能不能保存跟着输入走**（判据只有 L1 一份）—— 否则「越界被丢弃 → 用户手改回来」
     //   之后按钮还是灰的 → 用户改了却存不了。
-    const review = Object.assign({}, this.data.review, {
-      weightText: v,
-      canSave: weight.normalizeWeightInput(String(v).trim(), "kg").ok
-    });
+    const review = Object.assign({}, this.data.review, { weightText: v });
+    review.canSave = this.canSaveNow(review, v);
     this.setData({ review: review });
   },
 
@@ -569,8 +667,11 @@ Page({
     }
     const review = Object.assign({}, this.data.review, {
       dateISO: iso,
-      dateText: dateText(iso, L)
+      dateText: dateText(iso, L),
+      // ⚠️ **补上日期了** → 「未识别，请填写」这行提示撤掉（F-03-AC-18）。
+      dateMissing: false
     });
+    review.canSave = this.canSaveNow(review, this.weightDraft);
     this.setData({ review: review, editing: "" });
   },
 
@@ -592,7 +693,14 @@ Page({
 
   /* ---------------- 核对浮层：确认 / 重来 ---------------- */
 
-  /** 确认并保存（**按 `from` 分两种行为** · §9.2.2）。 */
+  /**
+   * 确认并保存（**按 `from` 分两种行为** · §9.2.2 · D-204「两条业务路径」）。
+   * ============================================================================
+   * - `from=add` → **只回填**（不落库）：把结果交回录入页（**只填空字段** · F03-B9）；
+   * - `from=home` → **直接落库**（一句话 = 一次记录，零表单）。
+   * ⚠️ **首页直存必须有日期**（F-03-AC-18）：**不许暗补今天**
+   *   （暗补 = 记了一条用户没确认过的日期 = 界面说谎）。
+   */
   onConfirm(){
     const L = i18n.ns("weight");
     if (this.data.saving) return;              // 防重复点击（只产生一条记录）
@@ -602,10 +710,32 @@ Page({
       wx.showToast({ title: L.voice.noWeight, icon: "none", duration: 2000 });
       return;
     }
+    // —— 保存前再校验一遍（**判据只有 L1 一份**；含「原值越界不被取整救活」）——
+    const norm = weight.normalizeWeightInput(text, "kg");
+    if (!norm.ok || rawOutOfRange(text, "kg")){
+      const code = norm.ok ? weight.WT_ERR.RANGE : norm.code;
+      wx.showToast({ title: L.err[code] || L.err.E_WT_RANGE, icon: "none", duration: 2000 });
+      return;
+    }
     const today = todayISO();
-    const date = review.dateISO || today;
+    const date = String(review.dateISO || "");
     const note = String(this.noteDraft || "");
-    // —— 保存前再校验一遍（**判据只有 L1 一份**）——
+
+    // —— **from=add：只回填，不落库**（F03-B9 · D-204：两条路径的提交方式不同）——
+    if (this.from === "add"){
+      handoff.setPending({ text: text, unit: "kg", date: date, note: note });
+      wx.navigateBack();
+      return;
+    }
+
+    // —— **from=home：直接落库**（一句话 = 一次记录，零表单）——
+    // ⚠️ **必须有日期**（F-03-AC-18 · **不许暗补今天**）。
+    if (!date){
+      wx.showToast({ title: L.voice.needDate, icon: "none", duration: 2000 });
+      // ⚠️ **顺手标出缺哪一项**（核对浮层里写「未识别，请填写」→ 用户知道要补什么）。
+      this.setData({ review: Object.assign({}, review, { dateMissing: true }) });
+      return;
+    }
     const mr = weight.makeRecord({
       text: text, unit: "kg", date: date, today: today,
       source: weight.WT_SOURCE_VOICE, note: note,
@@ -617,14 +747,6 @@ Page({
     }
     const record = mr.record;
 
-    if (this.from === "add"){
-      // —— **from=add：不落库**，只把结果交回录入页（**只填空字段** · F03-B9）——
-      handoff.setPending({ text: text, unit: "kg", date: review.dateISO || "", note: note });
-      wx.navigateBack();
-      return;
-    }
-
-    // —— **from=home：直接落库**（一句话 = 一次记录，零表单）——
     const self = this;
     this.setData({ saving: true });
     storage.commit(function(){
@@ -672,5 +794,23 @@ Page({
   backHome(){
     if (getCurrentPages().length > 1) wx.navigateBack();
     else wx.reLaunch({ url: "/pages/weight/index" });
+  },
+
+  /**
+   * **让本次会话里残留的临时态失效**（设置中心「清空全部数据」之后调用）。
+   * ⚠️ **挂接点契约**（T-project-004 定）：清空成功后 →
+   *   **在飞的识别结果作废** + **核对候选清空**（F-07-AC-16 / AC-19：
+   *   「旧识别回调失效」「不复活核对」→ 旧结果回来也不许再弹旧浮层）。
+   */
+  invalidateSessionState(){
+    this.bumpFormVersion();        // 在飞的 asr / 抽取回调全部作废（两跳都验 stamp）
+    this.stopTimer();
+    this.canceled = true;
+    this.weightDraft = "";
+    this.noteDraft = "";
+    this.setData({
+      stage: "example", recording: false, review: null, editing: "",
+      errHint: "", emptyHint: "", recSeconds: 0, timerText: "0"
+    });
   }
 });

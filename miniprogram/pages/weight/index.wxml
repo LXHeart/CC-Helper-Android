@@ -1,5 +1,16 @@
 <!-- P18 瘦了么 · 首页（体重记录） -->
-<view class="page wt-page">
+<view class="page wt-page wt-home">
+
+  <!-- ⚠️ **顶栏常驻**（D-204 · T-004 移交项）：
+       设置入口**移出状态分支** → 空态 / 加载态 / 错误态下**同样可达**
+       （空态时用户要靠它去设置里改 / 清目标 · F-01-AC-16）。 -->
+  <view class="topbar">
+    <view class="topbar-l">
+      <view class="topbar-t">{{L.title}}</view>
+      <view class="topbar-s">{{L.subTitle}}</view>
+    </view>
+    <view class="topbar-btn" bindtap="onSettings">{{L.home.settingsEntry}}</view>
+  </view>
 
   <!-- 首启引导（**只出现一次**：看完即写 `onboarded`） -->
   <view wx:if="{{onboard}}" class="card onboard">
@@ -19,28 +30,22 @@
   </view>
 
   <!-- 空态（**不展示任何示例数据** · F-01-AC-01） -->
-  <view wx:elif="{{empty}}" class="card empty-card">
+  <view wx:elif="{{empty}}" class="empty-hero">
     <view class="empty-t">{{L.home.emptyTitle}}</view>
     <view class="empty-hint">{{L.home.emptyHint}}</view>
-    <button class="btn-primary empty-btn" bindtap="onAdd">{{L.home.addEntry}}</button>
+    <!-- ⚠️ **有目标但一条记录都没有**（D-203 · F-01-AC-16）：目标**已经存着**，
+         只是**还没有首条记录**→ 说清楚，**不显示假进度 / 0%**。 -->
+    <view wx:if="{{goalSaved}}" class="empty-goal">{{L.home.emptyGoalHint}}</view>
+    <!-- 「全部记录」入口在 **0 条**时也要可达（F-01-AC-15 · D-204） -->
+    <view class="empty-records" bindtap="onList">{{L.home.allRecords}}</view>
   </view>
 
   <block wx:else>
-    <!-- 顶部：工具名 + 设置入口 -->
-    <view class="topbar">
-      <view class="topbar-l">
-        <view class="topbar-t">{{L.title}}</view>
-        <view class="topbar-s">{{L.subTitle}}</view>
-      </view>
-      <view class="topbar-btn" bindtap="onSettings">{{L.home.settingsEntry}}</view>
-    </view>
-
-    <!-- 今日 / 上次 卡片（**最近一条 ≠ 今天时标题换成「上次记录」**） -->
-    <view class="card main-card">
-      <view class="card-head">
-        <view class="card-title">{{card.title}}</view>
-        <view wx:if="{{card.countText}}" class="card-tag">{{card.countText}}</view>
-      </view>
+    <!-- ⚠️ **主数据区 = 紧凑纸面**（D-204「不再用大面积深色加 56px 数字占据首屏」）：
+         **不是卡片**（无投影、只描边）→ 首页的**数据卡密度压低**，
+         下面的趋势 / 目标 / 最近记录三块才是次级卡。 -->
+    <view class="hero">
+      <view class="hero-label">{{card.title}}</view>
       <view class="big">
         <!-- ⚠️ **无障碍（UX-A-17 · 体验规范 §2.4 C-03）**：主数字是**纯数字容器**
              *   → 读屏只念「62.5」→ 不知道是公斤还是斤（**单位可切换** · 同一模块三种单位）。
@@ -53,34 +58,13 @@
               单位可选：公斤 / 斤 / 磅">{{card.value}}</text>
         <text class="big-unit">{{card.unit}}</text>
       </view>
-      <view class="card-sub">{{card.dateText}}</view>
-      <view wx:if="{{card.notToday}}" class="card-sub">{{card.notToday}}</view>
+      <view class="hero-sub">{{card.dateText}}</view>
+      <view wx:if="{{card.notToday}}" class="hero-sub">{{card.notToday}}</view>
       <!-- 较上次：**没有上一条就整行不显示**（F01-B2） -->
-      <view wx:if="{{deltaText}}" class="card-delta">{{deltaText}}</view>
+      <view wx:if="{{deltaText}}" class="hero-delta">{{deltaText}}</view>
     </view>
 
-    <!-- 主行动（**全页唯一的强主行动**） -->
-    <button class="btn-primary add-btn" bindtap="onAdd">{{L.home.addEntry}}</button>
-
-    <!-- 快捷行：语音（**按密钥解灰** · 阶段三 · §9.2.1）+ 趋势 -->
-    <view class="quick">
-      <!-- ⚠️ **两个分支而不是动态 class**：置灰类名必须是**静态**的
-           （`{{cond ? 'quick-off' : ''}}` 拼不出类名 → 置灰判据空转 → 界面看不出它点不了）。 -->
-      <view class="quick-item quick-off" bindtap="onVoice" wx:if="{{voiceOff}}">
-        <view class="quick-t">{{L.home.voiceEntry}}</view>
-        <view class="quick-tag">{{L.home.voiceNeedKey}}</view>
-      </view>
-      <view class="quick-item" bindtap="onVoice" wx:else>
-        <view class="quick-t">{{L.home.voiceEntry}}</view>
-        <view class="quick-arrow"></view>
-      </view>
-      <view class="quick-item" bindtap="onStats">
-        <view class="quick-t">{{L.home.viewTrend}}</view>
-        <view class="quick-arrow"></view>
-      </view>
-    </view>
-
-    <!-- 趋势缩略（次级；< 2 个点 → 空态，**不画折线与坐标轴**） -->
+    <!-- 趋势缩略（**次级卡**；< 2 个点 → 空态，**不画折线与坐标轴**） -->
     <view class="card trend-card">
       <view class="card-head">
         <view class="card-title">{{L.home.trendTitle}}</view>
@@ -95,7 +79,7 @@
       </view>
     </view>
 
-    <!-- 目标进度（**未设目标整块不显示**，不留空白占位） -->
+    <!-- 目标进度（**次级卡**；**未设目标整块不显示**，不留空白占位） -->
     <view wx:if="{{goal}}" class="card goal-card">
       <view class="card-title">{{L.home.goalTitle}}</view>
       <view class="goal-line">{{goal.currentText}} · {{goal.targetText}}</view>
@@ -108,11 +92,11 @@
       </view>
     </view>
 
-    <!-- 最近 3 条（次级） -->
+    <!-- 最近 3 条（**次级卡**） -->
     <view wx:if="{{recent.length}}" class="card recent-card">
       <view class="card-head">
         <view class="card-title">{{L.home.recentTitle}}</view>
-        <view class="card-more" bindtap="onList">{{L.home.seeAll}}</view>
+        <view class="card-more" bindtap="onList">{{L.home.allRecords}}</view>
       </view>
       <view class="recent-row" wx:for="{{recent}}" wx:key="id" data-id="{{item.id}}" bindtap="onDetail">
         <view class="recent-l">{{item.valueText}}</view>
@@ -120,4 +104,27 @@
       </view>
     </view>
   </block>
+
+  <!-- ⚠️ **底部固定双通道**（D-204：主「记一笔」+ 次「说一句」，主次约 2:1，
+       **滚动时仍可达**；空态 / 有记录态都在）。
+       ⚠️ **读盘失败时不给**（那会把坏数据直接盖掉 → 错误态已有「重试」）。 -->
+  <view wx:if="{{!loading && !loadError}}" class="wt-actions">
+    <view class="wt-actions-row">
+      <!-- 主通道：记一笔（**全页唯一的强主行动**） -->
+      <view class="wt-slot wt-slot-main">
+        <button class="btn-primary wt-action-main" bindtap="onAdd">{{L.home.addEntry}}</button>
+      </view>
+      <!-- 次通道：说一句（**按密钥解灰** · 阶段三 · §9.2.1）
+           ⚠️ **两个分支而不是动态 class**：置灰类名必须是**静态**的
+           （`{{cond ? 'quick-off' : ''}}` 拼不出类名 → 置灰判据空转 → 界面看不出它点不了）。 -->
+      <view class="quick-item quick-off" bindtap="onVoice" wx:if="{{voiceOff}}">
+        <view class="quick-t">{{L.home.voiceEntry}}</view>
+        <view class="quick-tag">{{L.home.voiceNeedKey}}</view>
+      </view>
+      <view class="quick-item" bindtap="onVoice" wx:else>
+        <view class="quick-t">{{L.home.voiceEntry}}</view>
+        <view class="quick-arrow"></view>
+      </view>
+    </view>
+  </view>
 </view>

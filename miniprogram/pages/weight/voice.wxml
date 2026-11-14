@@ -32,7 +32,18 @@
       <button class="btn-ghost voice-nk-btn" bindtap="onGoSetting">{{L.voice.goSetting}}</button>
     </view>
 
-    <button class="btn-primary voice-main-btn" bindtap="onStart">{{L.voice.start}}</button>
+    <!-- ⚠️ **麦克风权限被拒**（D-168 三件套）：入口**置灰** + 原因说明
+         + 「去设置」（`wx.openSetting`）+ **手动出口**（手填完全不受影响）。
+         ⚠️ **被拒后不再申请权限**（不反复弹权限框）→ 「开始录音」入口撤掉。 -->
+    <view class="card voice-needkey" wx:if="{{recordDenied}}">
+      <view class="voice-nk-t">{{L.voice.recordDeniedHint}}</view>
+      <view class="voice-nk-row">
+        <button class="btn-ghost voice-nk-btn voice-nk-btn1" bindtap="onOpenSetting">{{L.voice.goSetting}}</button>
+        <button class="btn-ghost voice-nk-btn voice-nk-btn2" bindtap="onManual">{{L.voice.manual}}</button>
+      </view>
+    </view>
+
+    <button wx:if="{{!recordDenied}}" class="btn-primary voice-main-btn" bindtap="onStart">{{L.voice.start}}</button>
   </block>
 
   <!-- ============ 录音态（F03-B3：30 秒到点自动结束） ============ -->
@@ -94,7 +105,9 @@
         <view class="voice-heard-t">{{review.heard}}</view>
       </view>
 
-      <!-- ② **「理解成」结构化字段清单**（**每条可改**） -->
+      <!-- ② **「理解成」结构化字段清单**（**每条可改**）
+           ⚠️ **每行都有可见的「修改」入口**（D-204 · 「字段有可见修改入口」）
+           → 只靠「整行可点」不算（有入口但看不见 = 用户不知道能改）。 -->
       <view class="vr-row" bindtap="onEditWeight">
         <view class="vr-lbl">{{L.voice.fieldWeight}}</view>
         <view class="vr-main">
@@ -103,6 +116,7 @@
           </view>
           <view class="vr-reason" wx:if="{{review.dropWeight}}">{{review.dropWeight}}</view>
         </view>
+        <view class="vr-mod">{{L.voice.modify}}</view>
       </view>
 
       <!-- ⚠️ **换算说明行（只读）**：仅当听到的单位不是公斤时才出现（F03-B7） -->
@@ -111,9 +125,13 @@
       <view class="vr-row" bindtap="onEditDate">
         <view class="vr-lbl">{{L.voice.fieldDate}}</view>
         <view class="vr-main">
-          <view class="vr-val">{{review.dateText}}</view>
+          <!-- ⚠️ **没识别到日期 → 写「未识别，请填写」**（F-03-AC-18 · D-204）
+               → **不许暗补今天**（暗补 = 记了一条用户没确认过的日期）。 -->
+          <view class="vr-val" wx:if="{{review.dateMissing}}">{{L.voice.missingField}}</view>
+          <view class="vr-val" wx:else>{{review.dateText}}</view>
           <view class="vr-reason" wx:if="{{review.dropDate}}">{{review.dropDate}}</view>
         </view>
+        <view class="vr-mod">{{L.voice.modify}}</view>
       </view>
 
       <view class="vr-row" bindtap="onEditNote">
@@ -121,6 +139,7 @@
         <view class="vr-main">
           <view class="vr-val">{{review.noteText}}</view>
         </view>
+        <view class="vr-mod">{{L.voice.modify}}</view>
       </view>
 
       <!-- 改字段（**就地改，改完立即回显在上面的清单里** · F-03-AC-11） -->
@@ -137,7 +156,9 @@
 
       <view class="vr-actions">
         <button class="btn-ghost vr-btn" bindtap="onAgain">{{L.voice.again}}</button>
-        <button class="btn-primary vr-btn {{review.canSave ? '' : 'disabled'}}" disabled="{{!review.canSave}}" bindtap="onConfirm">{{L.voice.confirm}}</button>
+        <!-- ⚠️ **两条业务路径的按钮文案必须不同**（D-204）：
+             首页来源 =「确认并保存」（一句话 = 一次记录）；表单来源 =「确认回填」（只填不存）。 -->
+        <button class="btn-primary vr-btn {{review.canSave ? '' : 'disabled'}}" disabled="{{!review.canSave}}" bindtap="onConfirm">{{from === 'add' ? L.voice.confirmFill : L.voice.confirm}}</button>
       </view>
       </view>
     </view>

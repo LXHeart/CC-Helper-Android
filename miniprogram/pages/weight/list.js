@@ -48,6 +48,15 @@ function headerOf(g, L){
   return i18n.fmt(L.date.monthDay, { m: m, d: d });
 }
 
+/** 日期 → 「{m} 月 {d} 日」/ 跨年带年份（**提示改期去了哪**时用）。 */
+function dateText(iso, L){
+  const p = String(iso || "").split("-");
+  if (p.length !== 3) return "";
+  const y = Number(p[0]), m = Number(p[1]), d = Number(p[2]);
+  if (y !== new Date().getFullYear()) return i18n.fmt(L.date.dateWithYear, { y: y, m: m, d: d });
+  return i18n.fmt(L.date.monthDay, { m: m, d: d });
+}
+
 Page({
   data: {
     /** i18n 文案。 */
@@ -87,9 +96,19 @@ Page({
     const self = this;
     const app = getApp();
     if (!app.globalData.ready) return;
-    app.globalData.ready.then(function(){ self.render(); })
+    app.globalData.ready.then(function(){
+      self.render();
+      // ⚠️ **定位优先于恢复滚动**（F-02-AC-23 / F-06-AC-14 · F-07-AC-17）：
+      //   有「刚变了的那条」就滚到它；没有才恢复上次的滚动位置。
+      self.applyPending();
+    })
       .catch(function(){ self.setData({ loading: false, loadError: true, empty: false }); });
   },
+
+  /**
+   * 离页 → **记下滚动位置**（F-07-AC-17 · 设置中心往返后**状态原样**）。
+   */
+  onHide(){ this.saveScroll(); },
 
   /** ⚠️ **r39 · 重试**（判据 D-4：读盘失败态必须有可点的「重试」元素）。 */
   onRetry(){
@@ -137,7 +156,108 @@ Page({
       return { key: g.key + "_" + g.date, header: headerOf(g, L), items: items };
     });
 
+    // ⚠️ **改期检测**（F-02-AC-23 / F-06-AC-14）：上一次渲染的日期 vs 这次的日期
+    //   → 有一条的日期变了 → 回列表要**定位到它**并说清它去了哪。
+    const newMap = {};
+    records.forEach(function(r){ newMap[r.id] = r.date; });
+    if (this.dateMap){
+      for (const id in newMap){
+        if (this.dateMap[id] && this.dateMap[id] !== newMap[id]){
+          this.pendingLocate = id;
+          this.pendingMoved = newMap[id];
+          break;
+        }
+      }
+    }
+    this.dateMap = newMap;
+    // ⚠️ **列表顺序**（F-06-AC-15 · 删除后回到**相邻行**用）。
+    this.orderIds = [];
+    groups.forEach(function(g){ g.items.forEach(function(it){ this.orderIds.push(it.id); }.bind(this)); }.bind(this));
+
     this.setData({ loading: false, empty: records.length === 0, groups: groups, unit: unit });
+  },
+
+  /**
+   * **来源页通知：「有一条记录变了」**（F-02-AC-23 · F-06-AC-14）。
+   * ⚠️ 录入页保存后调用本页 → 回列表**定位到那一条**（用户不用自己找）。
+   * @param {Object} record 刚保存的记录
+   */
+  onRecordSaved(record){
+    if (!record || !record.id) return;
+    this.pendingLocate = record.id;
+    const old = this.dateMap ? this.dateMap[record.id] : "";
+    if (old && old !== record.date) this.pendingMoved = record.date;
+  },
+
+  /**
+   * **来源页通知：「这条记录被删了」**（F-06-AC-15）。
+   * ⚠️ 回列表要落在**相邻行**（不是空白页、不是回到顶部）→ 用删除前的顺序取下一条。
+   * @param {string} id 被删的记录 id
+   */
+  onRecordDeleted(id){
+    if (!id) return;
+    const ids = this.orderIds || [];
+    const i = ids.indexOf(id);
+    if (i < 0) return;
+    // ⚠️ **相邻行**：删掉的那条的**下一条**；没有下一条就取**上一条**；都没有就不定位。
+    const next = ids[i + 1] || ids[i - 1] || "";
+    if (next) this.pendingLocate = next;
+  },
+
+  /**
+   * **定位优先 / 其次恢复滚动**（F-02-AC-23 / F-07-AC-17）。
+   */
+  applyPending(){
+    const id = this.pendingLocate;
+    if (id){
+      this.pendingLocate = "";
+      const moved = this.pendingMoved;
+      this.pendingMoved = "";
+      this.locateRow(id);
+      if (moved){
+        const L = i18n.ns("weight");
+        wx.showToast({ title: i18n.fmt(L.list.movedHint, { d: dateText(moved, L) }), icon: "none", duration: 2000 });
+      }
+      return;                              // 定位了 → **不再**恢复滚动（两处打架）
+    }
+    this.restoreScroll();
+  },
+
+  /**
+   * 滚到指定的那一条（F-02-AC-23 / F-06-AC-14）。
+   * ⚠️ 小程序端**没有稳定的行锚点** → 用「滚到该行 + 提示」近似（已登记为 Q3）。
+   */
+  locateRow(id){
+    if (!id) return;
+    const self = this;
+    const go = function(){
+      try{
+        wx.createSelectorQuery().in(self).selectViewport().scrollOffset(function(off){
+          const top = (off && off.scrollTop) ? off.scrollTop : 0;
+          wx.createSelectorQuery().in(self).select("#row-" + id).boundingClientRect(function(rect){
+            if (!rect || rect.top == null) return;
+            wx.pageScrollTo({ scrollTop: Math.max(0, top + rect.top - 96), duration: 200 });
+          }).exec();
+        }).exec();
+      }catch(e){}
+    };
+    if (typeof wx.nextTick === "function") wx.nextTick(go); else go();
+  },
+
+  /** 记下当前滚动位置（F-07-AC-17）。 */
+  saveScroll(){
+    try{
+      wx.createSelectorQuery().in(this).selectViewport().scrollOffset(function(off){
+        if (off && typeof off.scrollTop === "number") this.savedScrollTop = off.scrollTop;
+      }.bind(this)).exec();
+    }catch(e){}
+  },
+
+  /** 恢复滚动位置（**没记过就不动**）。 */
+  restoreScroll(){
+    const top = this.savedScrollTop;
+    if (typeof top !== "number" || top <= 0) return;
+    try{ wx.pageScrollTo({ scrollTop: top, duration: 0 }); }catch(e){}
   },
 
   /** 点一条 → 详情页。 */
@@ -147,6 +267,25 @@ Page({
     wx.navigateTo({ url: "/pages/weight/detail?id=" + id });
   },
 
-  /** 空态的「记一笔」。 */
-  onAdd(){ wx.navigateTo({ url: "/pages/weight/add" }); }
+  /**
+   * 空态的「记一笔」。
+   * ⚠️ **带来源标记 `?from=list`**（F-02-AC-22）：保存后**回列表并定位新条目**。
+   */
+  onAdd(){ wx.navigateTo({ url: "/pages/weight/add?from=list" }); },
+
+  /** 空态的「回到首页」（D-204 · **空列表也要有出口**）。 */
+  onHome(){ wx.navigateTo({ url: "/pages/weight/index" }); },
+
+  /**
+   * **让本次会话里残留的临时态失效**（设置中心「清空全部数据」之后调用）。
+   * ⚠️ **挂接点契约**（T-project-004 定）：清空成功后 → 列表**重新读库现算**
+   *   （F-07-AC-16 / AC-19：旧记录不残留）。
+   */
+  invalidateSessionState(){
+    this.pendingLocate = "";
+    this.pendingMoved = "";
+    this.dateMap = null;
+    this.setData({ loading: true, loadError: false, empty: false, groups: [] });
+    this.render();
+  }
 });

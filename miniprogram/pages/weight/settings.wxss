@@ -47,6 +47,8 @@
 .ops{ display:flex; margin-top:24rpx; }
 .op-btn{ flex:1; min-width:0; margin-right:16rpx; }
 .op-btn:last-child{ margin-right:0; }
+/* ⚠️ **清除目标单独一行**（与「保存目标」分开 → 不把两个不同性质的动作挤在一行）。 */
+.ops-clear{ margin-top:16rpx; }
 
 /* —— 错误位 —— */
 /* ⚠️ **r40**：`.form-err` 的值已提到全局 `app.wxss` → 这里不再重复定义

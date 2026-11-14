@@ -69,6 +69,26 @@ function unitOptions(L){
   ];
 }
 
+/**
+ * **原值是否越界**（F-02-AC-24 · 「原值越界拒绝，**不被取整救活**」）。
+ * ============================================================================
+ * ⚠️ **为什么页面层要再判一次**：L1 的 `normalizeWeightInput` 的顺序是
+ *   「**先取整 → 后校验区间**」→ `9.999 公斤` 会被取整成 `10 公斤`「救活」
+ *   → 与验收口径不符（`utils/weight.js` 不在本任务写范围 → **页面层前置兜底**，
+ *   L1 的顺序问题已登记为 Q1 / B1，交主理人转架构师）。
+ * ⚠️ **换算一律走 L1 的 `toGrams`**（整数克）→ 页面层**不自己写第二套换算**。
+ * @param {string} text 原始输入
+ * @param {string} unit 录入单位
+ * @returns {boolean} true = 原值越界（该拒）
+ */
+function rawOutOfRange(text, unit){
+  const p = weight.parseNumber(text);
+  if (!p.ok) return false;
+  const g = weight.toGrams(p.value, unit);
+  if (g == null) return false;
+  return g < weight.WT_MIN_G || g > weight.WT_MAX_G;
+}
+
 Page({
   data: {
     /** i18n 文案。 */
@@ -111,6 +131,13 @@ Page({
     this.setData({ L: i18n.ns("weight") });
     fmt.setNavTitle("weight.add.title");
     this.editingId = (query && query.id) || "";
+    /**
+     * ⚠️ **来源标记**（F-02-AC-22 · D-203）：`home` / `list` / `stats` / **缺省 = 总览快捷入口**。
+     *   保存与取消**都按来源回**（回错页 = 用户以为没保存）。
+     */
+    this.from = (query && query.from) ? String(query.from) : "";
+    /** ⚠️ **字段定位**（D-204 · 详情页每个字段的「修改」入口）：进表单后滚到那一行。 */
+    this.focusField = (query && query.focus) ? String(query.focus) : "";
     /** ⚠️ **输入草稿不放 data**：回写 value 会让输入法光标跳到末尾。 */
     this.valueDraft = "";
     /** ⚠️ **用户动过日期**（默认的「今天」不算已手填 · F03-B9）。 */
@@ -267,6 +294,31 @@ Page({
     this.refresh();
     // ⚠️ **语音结果可能比表单先到**（`onShow` 先于读盘就绪）→ 表单就绪后再回填。
     if (this.pendingVoice) this.applyPendingVoice();
+    // ⚠️ **字段定位**（D-204 · 详情页每个字段的「修改」入口）：滚到用户点的那一行。
+    if (this.focusField) this.scrollToFocus();
+  },
+
+  /**
+   * 滚到指定字段（D-204 · 「修改」入口）。
+   * ⚠️ **视图层要先更新完**（`wx:if` 刚翻真时节点还没建好）→ 走 `nextTick`。
+   */
+  scrollToFocus(){
+    const map = { weight: "#f-weight", date: "#f-date", note: "#f-note" };
+    const sel = map[this.focusField];
+    if (!sel) return;
+    const self = this;
+    const go = function(){
+      try{
+        wx.createSelectorQuery().in(self).selectViewport().scrollOffset(function(off){
+          const top = (off && off.scrollTop) ? off.scrollTop : 0;
+          wx.createSelectorQuery().in(self).select(sel).boundingClientRect(function(rect){
+            if (!rect || rect.top == null) return;
+            wx.pageScrollTo({ scrollTop: Math.max(0, top + rect.top - 96), duration: 200 });
+          }).exec();
+        }).exec();
+      }catch(e){}
+    };
+    if (typeof wx.nextTick === "function") wx.nextTick(go); else go();
   },
 
   /** 只刷新默认单位（设置里换了显示单位时用）。 */
@@ -297,6 +349,11 @@ Page({
       const norm = weight.normalizeWeightInput(text, form.unit);
       if (!norm.ok){
         err = L.err[norm.code] || L.err.E_WT_EMPTY;
+      } else if (rawOutOfRange(text, form.unit)){
+        // ⚠️ **原值越界 → 拒绝**（F-02-AC-24「不被取整救活」）：
+        //   L1 的顺序是「先取整 → 后校验」→ `9.999 公斤` 会变成 `10 公斤` 通过 →
+        //   这里用**原值**再判一次（页面层前置兜底 · L1 顺序问题已登记为 Q1）。
+        err = L.err[weight.WT_ERR.RANGE] || L.err.E_WT_RANGE;
       } else {
         ok = true;
         // ⚠️ **精度取整要提示**（B1.5「不静默丢弃」）：告诉用户被取整成了多少。
@@ -403,6 +460,11 @@ Page({
     // —— 保存前再校验一遍（**判据只有 L1 一份**）——
     const norm = weight.normalizeWeightInput(text, form.unit);
     if (!norm.ok){ this.setData({ "form.err": L.err[norm.code] || L.err.E_WT_EMPTY, canSave: false }); return; }
+    // ⚠️ **原值越界 → 拒绝**（F-02-AC-24）：落库前再兜一次（保存是最后一道闸）。
+    if (rawOutOfRange(text, form.unit)){
+      this.setData({ "form.err": L.err[weight.WT_ERR.RANGE] || L.err.E_WT_RANGE, canSave: false });
+      return;
+    }
     const dv = weight.validateDate(form.date, today);
     if (!dv.ok){ this.setData({ "form.err": L.err[dv.code] || L.err.E_WT_DATE }); return; }
     const nv = weight.validateNote(form.note);
@@ -461,22 +523,80 @@ Page({
         }
         if (editId) track.track("weight_record_edit", { source: source });
         else track.track("weight_record_create", { source: source, unit: record.unit });
-        self.backHome();
+        // ⚠️ **让来源页知道「有一条变了」**（F-02-AC-23 / F-06-AC-14）：
+        //   列表页据此**定位新条目 / 定位改期后的那条**（不是让用户自己找）。
+        self.notifyPrev(record);
+        self.goBackBySource();
       });
   },
 
   /* ---------------- 导航 ---------------- */
 
-  /** 回首页（**新记录置顶显示** · F-02-AC-15）。 */
-  backHome(){
-    if (getCurrentPages().length > 1) wx.navigateBack();
-    else wx.reLaunch({ url: "/pages/weight/index" });
+  /**
+   * **按来源返回**（F-02-AC-22 · D-203 · 保存与取消**走同一条路**）。
+   * ============================================================================
+   * - **编辑** → 回**详情页**（F-02-AC-23「编辑…保存 → 详情返回」）；
+   * - **有来源标记**（`home` / `list` / `stats`）→ 回**来源页**
+   *   （列表回列表并定位、趋势回趋势并保留窗口、首页回首页）；
+   * - **缺省来源**（总览快捷入口）→ 回**瘦了么首页**
+   *   （F-02-AC-22「总览保存回首页」；栈底仍留总览 → 用户还能退回总览）。
+   */
+  goBackBySource(){
+    const pages = (typeof getCurrentPages === "function") ? getCurrentPages() : [];
+    if (this.editingId){
+      if (pages.length > 1){ wx.navigateBack(); return; }
+      wx.redirectTo({ url: "/pages/weight/list" });
+      return;
+    }
+    if (this.from === "home" || this.from === "list" || this.from === "stats"){
+      if (pages.length > 1){ wx.navigateBack(); return; }
+      wx.redirectTo({ url: "/pages/weight/index" });
+      return;
+    }
+    wx.redirectTo({ url: "/pages/weight/index" });
+  },
+
+  /**
+   * **取消**（F-02-AC-22 · D-203 · **显式取消**）：**不落库**、**回来源页**。
+   * ⚠️ 取消**不写盘**（一条记录都不产生），也不清空来源页的状态。
+   */
+  onCancel(){
+    this.goBackBySource();
+  },
+
+  /**
+   * 通知来源页（「有一条记录变了」）—— **进程内**（同一次页面栈里，不落盘）。
+   * @param {Object} record 刚保存的记录
+   */
+  notifyPrev(record){
+    const pages = (typeof getCurrentPages === "function") ? getCurrentPages() : [];
+    const prev = pages[pages.length - 2];
+    if (!prev || typeof prev.onRecordSaved !== "function") return;
+    try{ prev.onRecordSaved(record); }catch(e){}
   },
 
   /** 回列表（记录已不存在时的出口）。 */
   goList(){
     if (getCurrentPages().length > 1) wx.navigateBack();
     else wx.reLaunch({ url: "/pages/weight/list" });
+  },
+
+  /**
+   * **让本次会话里残留的临时态失效**（设置中心「清空全部数据」之后调用）。
+   * ⚠️ **挂接点契约**（T-project-004 定）：清空成功后 → **表单回到空值**
+   *   （F-07-AC-16 / AC-19：「新增为空表」；旧草稿与旧语音结果都不许复活）。
+   */
+  invalidateSessionState(){
+    this.valueDraft = "";
+    this.noteDraft = "";
+    this.pendingVoice = null;
+    this.voiceSource = "";
+    this.dateTouched = false;
+    this.setData({
+      form: Object.assign({}, this.data.form, { text: "", note: "", err: "", notice: "" }),
+      canSave: false
+    });
+    this.refresh();
   }
 });
 
