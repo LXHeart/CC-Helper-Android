@@ -1,0 +1,165 @@
+[
+  {
+    "id": "compress",
+    "kw": "压缩",
+    "expect_path": "pages/kit/img",
+    "expect_mode": "compress",
+    "search_hit_count": 1,
+    "entered_path": "pages/kit/img",
+    "entered_query": {
+      "mode": "compress"
+    },
+    "entered_title": "图片压缩",
+    "after_back_path": "pages/kit/index",
+    "after_back_title": "百宝箱",
+    "after_back2_path": "pages/overview/index",
+    "after_back2_title": "今日总览",
+    "screenshot": "/Users/LXH/claude/CC Helper/docs/development/project/tests/DEV-project-20261113-01/kit/03-compress.png",
+    "status": "PASS"
+  },
+  {
+    "id": "grid",
+    "kw": "切图",
+    "expect_path": "pages/kit/collage",
+    "expect_mode": "grid",
+    "search_hit_count": 1,
+    "entered_path": "pages/kit/collage",
+    "entered_query": {
+      "mode": "grid"
+    },
+    "entered_title": "九宫格切图",
+    "after_back_path": "pages/kit/index",
+    "after_back_title": "百宝箱",
+    "after_back2_path": "pages/overview/index",
+    "after_back2_title": "今日总览",
+    "screenshot": "/Users/LXH/claude/CC Helper/docs/development/project/tests/DEV-project-20261113-01/kit/04-grid.png",
+    "status": "PASS"
+  },
+  {
+    "id": "unit",
+    "kw": "换算",
+    "expect_path": "pages/kit/calc",
+    "expect_mode": "unit",
+    "search_hit_count": 1,
+    "entered_path": "pages/kit/calc",
+    "entered_query": {
+      "mode": "unit"
+    },
+    "entered_title": "单位换算",
+    "after_back_path": "pages/kit/calc",
+    "after_back_title": "单位换算",
+    "after_back2_path": "pages/kit/index",
+    "after_back2_title": "百宝箱",
+    "screenshot": "/Users/LXH/claude/CC Helper/docs/development/project/tests/DEV-project-20261113-01/kit/05-unit.png",
+    "status": "PASS(复测)",
+    "note": "postbuild 轮首测：automation_navigate navigateBack 返回 success:false（工具层抖动，未实际退栈）；08:17:12 立即复测同链路（总览→抽屉→百宝箱→搜索「换算」→单位换算页→返回→百宝箱→返回→总览）全绿，见 calc-unit-recheck.log / 12-unit-recheck.png"
+  },
+  {
+    "id": "photo",
+    "kw": "底色",
+    "expect_path": "pages/kit/photo",
+    "expect_mode": "bgcolor",
+    "search_hit_count": 1,
+    "entered_path": "pages/kit/photo",
+    "entered_query": {
+      "mode": "bgcolor"
+    },
+    "entered_title": "证件照换底色",
+    "after_back_path": "pages/kit/index",
+    "after_back_title": "百宝箱",
+    "after_back2_path": "pages/overview/index",
+    "after_back2_title": "今日总览",
+    "screenshot": "/Users/LXH/claude/CC Helper/docs/development/project/tests/DEV-project-20261113-01/kit/06-photo.png",
+    "status": "PASS"
+  },
+  {
+    "id": "beads",
+    "kw": "拼豆",
+    "expect_path": "pages/kit/beads",
+    "expect_mode": "pattern",
+    "search_hit_count": 2,
+    "entered_path": "pages/kit/beads",
+    "entered_query": {
+      "mode": "pattern"
+    },
+    "entered_title": "拼豆图纸",
+    "after_back_path": "pages/kit/index",
+    "after_back_title": "百宝箱",
+    "after_back2_path": "pages/overview/index",
+    "after_back2_title": "今日总览",
+    "screenshot": "/Users/LXH/claude/CC Helper/docs/development/project/tests/DEV-project-20261113-01/kit/07-beads.png",
+    "status": "PASS"
+  },
+  {
+    "id": "jsonfmt",
+    "kw": "json",
+    "expect_path": "pages/kit/devtool",
+    "expect_mode": "json",
+    "search_hit_count": 1,
+    "entered_path": "pages/kit/devtool",
+    "entered_query": {
+      "mode": "json"
+    },
+    "entered_title": "JSON 格式化",
+    "after_back_path": "pages/kit/index",
+    "after_back_title": "百宝箱",
+    "after_back2_path": "pages/overview/index",
+    "after_back2_title": "今日总览",
+    "screenshot": "/Users/LXH/claude/CC Helper/docs/development/project/tests/DEV-project-20261113-01/kit/08-jsonfmt.png",
+    "status": "PASS"
+  },
+  {
+    "id": "qr",
+    "kw": "二维码",
+    "expect_path": "pages/kit/qrcode",
+    "expect_mode": "qr",
+    "search_hit_count": 1,
+    "entered_path": "pages/kit/qrcode",
+    "entered_query": {
+      "mode": "qr"
+    },
+    "entered_title": "二维码生成",
+    "after_back_path": "pages/kit/index",
+    "after_back_title": "百宝箱",
+    "after_back2_path": "pages/overview/index",
+    "after_back2_title": "今日总览",
+    "screenshot": "/Users/LXH/claude/CC Helper/docs/development/project/tests/DEV-project-20261113-01/kit/09-qr.png",
+    "status": "PASS"
+  },
+  {
+    "id": "kinship",
+    "kw": "亲戚",
+    "expect_path": "pages/kit/kinship",
+    "expect_mode": "kin",
+    "search_hit_count": 1,
+    "entered_path": "pages/kit/kinship",
+    "entered_query": {
+      "mode": "kin"
+    },
+    "entered_title": "亲戚关系",
+    "after_back_path": "pages/kit/index",
+    "after_back_title": "百宝箱",
+    "after_back2_path": "pages/overview/index",
+    "after_back2_title": "今日总览",
+    "screenshot": "/Users/LXH/claude/CC Helper/docs/development/project/tests/DEV-project-20261113-01/kit/10-kinship.png",
+    "status": "PASS"
+  },
+  {
+    "id": "lunar",
+    "kw": "农历",
+    "expect_path": "pages/kit/lunar",
+    "expect_mode": "lunar",
+    "search_hit_count": 1,
+    "entered_path": "pages/kit/lunar",
+    "entered_query": {
+      "mode": "lunar"
+    },
+    "entered_title": "农历干支",
+    "after_back_path": "pages/kit/index",
+    "after_back_title": "百宝箱",
+    "after_back2_path": "pages/overview/index",
+    "after_back2_title": "今日总览",
+    "screenshot": "/Users/LXH/claude/CC Helper/docs/development/project/tests/DEV-project-20261113-01/kit/11-lunar.png",
+    "status": "PASS"
+  }
+]

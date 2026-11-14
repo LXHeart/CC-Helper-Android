@@ -1,0 +1,15 @@
+# T-kit-001 grep 证据 · 基线 97c4ee7 · 2026-11-14 08:10:31
+
+## 1) pages/tools 在 kit 范围（pages/kit/** + utils/kit.js）
+exit=1 (1 = 零命中)
+
+## 2) 旧称谓「工具箱」在 kit 范围
+miniprogram/utils/kit.js:2227: * ⚠️ **底账 R-22 第 4、5、6 项**（一手来源：口袋百宝集 v2ex 帖 2026-10-10 的「文本工具箱 11 项」清单）。
+exit=0
+
+## 3) 旧称谓「工具箱页」在 kit 范围
+exit=1 (1 = 零命中)
+
+## 4) 需求侧授权两行现状
+15: *    （见本模块调研底账 [research.md](research.md) K-04：央视网 / 央广网 / 江门市江海区政府三方一致）。
+243: * 3. BMI（中国成人标准 WS/T 428-2013 —— 调研底账 [research.md](research.md) K-04）

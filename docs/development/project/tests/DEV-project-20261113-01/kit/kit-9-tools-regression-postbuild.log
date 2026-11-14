@@ -1,0 +1,140 @@
+[preamble] ensure at overview index
+  [preamble] current page = pages/overview/index
+
+===== [01] compress (kw=压缩) =====
+  open drawer -> ok
+  tap drawer kit row -> ok
+  after drawer tap = pages/kit/index title=百宝箱
+  search input -> ok
+  .item count after search = 1 (target ids=['6'] first ids=['6'])
+  tap item -> ok
+  current page = pages/kit/img query={'mode': 'compress'} title=图片压缩
+  screenshot -> /Users/LXH/claude/CC Helper/docs/development/project/tests/DEV-project-20261113-01/kit/03-compress.png
+  navigateBack -> ok
+  after back #1 = pages/kit/index title=百宝箱
+  after back #2 = pages/overview/index title=今日总览
+  RESULT PASS : entry=True enter=True back=True home=True
+
+===== [02] grid (kw=切图) =====
+  open drawer -> ok
+  tap drawer kit row -> ok
+  after drawer tap = pages/kit/index title=百宝箱
+  search input -> ok
+  .item count after search = 1 (target ids=['6'] first ids=['6'])
+  tap item -> ok
+  current page = pages/kit/collage query={'mode': 'grid'} title=九宫格切图
+  screenshot -> /Users/LXH/claude/CC Helper/docs/development/project/tests/DEV-project-20261113-01/kit/04-grid.png
+  navigateBack -> ok
+  after back #1 = pages/kit/index title=百宝箱
+  after back #2 = pages/overview/index title=今日总览
+  RESULT PASS : entry=True enter=True back=True home=True
+
+===== [03] unit (kw=换算) =====
+  open drawer -> ok
+  tap drawer kit row -> ok
+  after drawer tap = pages/kit/index title=百宝箱
+  search input -> ok
+  .item count after search = 1 (target ids=['6'] first ids=['6'])
+  tap item -> ok
+  current page = pages/kit/calc query={'mode': 'unit'} title=单位换算
+  screenshot -> /Users/LXH/claude/CC Helper/docs/development/project/tests/DEV-project-20261113-01/kit/05-unit.png
+  navigateBack -> FAIL
+  after back #1 = pages/kit/calc title=单位换算
+  after back #2 = pages/kit/index title=百宝箱
+  RESULT FAIL : entry=True enter=True back=False home=False
+
+===== [04] photo (kw=底色) =====
+  open drawer -> FAIL
+  tap drawer kit row -> FAIL
+  after drawer tap = pages/kit/index title=百宝箱
+  search input -> ok
+  .item count after search = 1 (target ids=['7'] first ids=['7'])
+  tap item -> ok
+  current page = pages/kit/photo query={'mode': 'bgcolor'} title=证件照换底色
+  screenshot -> /Users/LXH/claude/CC Helper/docs/development/project/tests/DEV-project-20261113-01/kit/06-photo.png
+  navigateBack -> ok
+  after back #1 = pages/kit/index title=百宝箱
+  after back #2 = pages/overview/index title=今日总览
+  RESULT PASS : entry=True enter=True back=True home=True
+
+===== [05] beads (kw=拼豆) =====
+  open drawer -> ok
+  tap drawer kit row -> ok
+  after drawer tap = pages/kit/index title=百宝箱
+  search input -> ok
+  .item count after search = 2 (target ids=['6'] first ids=['6', '7'])
+  tap item -> ok
+  current page = pages/kit/beads query={'mode': 'pattern'} title=拼豆图纸
+  screenshot -> /Users/LXH/claude/CC Helper/docs/development/project/tests/DEV-project-20261113-01/kit/07-beads.png
+  navigateBack -> ok
+  after back #1 = pages/kit/index title=百宝箱
+  after back #2 = pages/overview/index title=今日总览
+  RESULT PASS : entry=True enter=True back=True home=True
+
+===== [06] jsonfmt (kw=json) =====
+  open drawer -> ok
+  tap drawer kit row -> ok
+  after drawer tap = pages/kit/index title=百宝箱
+  search input -> ok
+  .item count after search = 1 (target ids=['6'] first ids=['6'])
+  tap item -> ok
+  current page = pages/kit/devtool query={'mode': 'json'} title=JSON 格式化
+  screenshot -> /Users/LXH/claude/CC Helper/docs/development/project/tests/DEV-project-20261113-01/kit/08-jsonfmt.png
+  navigateBack -> ok
+  after back #1 = pages/kit/index title=百宝箱
+  after back #2 = pages/overview/index title=今日总览
+  RESULT PASS : entry=True enter=True back=True home=True
+
+===== [07] qr (kw=二维码) =====
+  open drawer -> ok
+  tap drawer kit row -> ok
+  after drawer tap = pages/kit/index title=百宝箱
+  search input -> ok
+  .item count after search = 1 (target ids=['6'] first ids=['6'])
+  tap item -> ok
+  current page = pages/kit/qrcode query={'mode': 'qr'} title=二维码生成
+  screenshot -> /Users/LXH/claude/CC Helper/docs/development/project/tests/DEV-project-20261113-01/kit/09-qr.png
+  navigateBack -> ok
+  after back #1 = pages/kit/index title=百宝箱
+  after back #2 = pages/overview/index title=今日总览
+  RESULT PASS : entry=True enter=True back=True home=True
+
+===== [08] kinship (kw=亲戚) =====
+  open drawer -> ok
+  tap drawer kit row -> ok
+  after drawer tap = pages/kit/index title=百宝箱
+  search input -> ok
+  .item count after search = 1 (target ids=['6'] first ids=['6'])
+  tap item -> ok
+  current page = pages/kit/kinship query={'mode': 'kin'} title=亲戚关系
+  screenshot -> /Users/LXH/claude/CC Helper/docs/development/project/tests/DEV-project-20261113-01/kit/10-kinship.png
+  navigateBack -> ok
+  after back #1 = pages/kit/index title=百宝箱
+  after back #2 = pages/overview/index title=今日总览
+  RESULT PASS : entry=True enter=True back=True home=True
+
+===== [09] lunar (kw=农历) =====
+  open drawer -> ok
+  tap drawer kit row -> ok
+  after drawer tap = pages/kit/index title=百宝箱
+  search input -> ok
+  .item count after search = 1 (target ids=['6'] first ids=['6'])
+  tap item -> ok
+  current page = pages/kit/lunar query={'mode': 'lunar'} title=农历干支
+  screenshot -> /Users/LXH/claude/CC Helper/docs/development/project/tests/DEV-project-20261113-01/kit/11-lunar.png
+  navigateBack -> ok
+  after back #1 = pages/kit/index title=百宝箱
+  after back #2 = pages/overview/index title=今日总览
+  RESULT PASS : entry=True enter=True back=True home=True
+
+===== 汇总 =====
+  compress   PASS     pages/kit/img -> pages/kit/img
+  grid       PASS     pages/kit/collage -> pages/kit/collage
+  unit       FAIL     pages/kit/calc -> pages/kit/calc
+  photo      PASS     pages/kit/photo -> pages/kit/photo
+  beads      PASS     pages/kit/beads -> pages/kit/beads
+  jsonfmt    PASS     pages/kit/devtool -> pages/kit/devtool
+  qr         PASS     pages/kit/qrcode -> pages/kit/qrcode
+  kinship    PASS     pages/kit/kinship -> pages/kit/kinship
+  lunar      PASS     pages/kit/lunar -> pages/kit/lunar
+PASS=8 FAIL=1

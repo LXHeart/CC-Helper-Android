@@ -1,0 +1,111 @@
+# T-kit-001 · 百宝箱新 IA 适配核对与注释旧称谓清理 · 回归与闸门记录
+
+- 周期：DEV-project-20261113-01（WF2 批3 · 小任务）
+- 任务：T-kit-001
+- 代码基线：git commit 97c4ee7（工作区干净进席，本次未提交）
+- 执行人：小程序前端工程师「跑得顺」（本席）
+- 环境：微信开发者工具（已开窗，客户端 ZCode，wechatide CLI skill-call，skill-version 0.3.11），
+  项目 /Users/LXH/claude/CC Helper/miniprogram，自动化端口 9420，基础库 WeChatLib 3.18.0，
+  数据基线干净（kit 范围零 setStorage → 本次回归未写盘）
+- 模拟器操作权：本席持有（派发授予）；完成后停在 pages/overview/index 并交回主理人
+
+────────────────────────────────────────────────────────────
+## ① 首步核对：pages/kit/index 进入 / 返回逻辑（结论：零改动）
+
+静态核对（读码）：
+
+| 项 | 实测 | 结论 |
+|---|---|---|
+| 进入方式 | `pages/overview/index.js:489` 抽屉行 `wx.navigateTo({ url: hit.page })`，`kit.TOOL.page = "/pages/kit/index"`（`utils/kit.js:35`） | 与新 IA 天然兼容，无需改 |
+| 返回方式 | `pages/kit/index.wxml` 无自绘返回键 → 走**原生返回**（截图 02 可见左上「‹」） | 符合预期，无需改 |
+| 目录项打开 | `pages/kit/index.js:120` `wx.navigateTo({ url: "/pages/kit/" + it.route + "?mode=" + it.mode })` | 无指向已删页的引用 |
+| grep `pages/tools` | `pages/kit/**` + `utils/kit.js` **零命中** | 通过（证据 grep-old-terms.txt §1） |
+
+运行态核对（真实模拟器，证据 01-drawer-open.png / 02-kit-index.png）：
+
+1. pages/overview/index（pageId 205）→ 点 `.modbtn` 开抽屉 → 5 行（保质期管家/记账/待办/瘦了么/百宝箱）
+2. 点 `.drawer-row.accent-kit` → **pages/kit/index**（标题「百宝箱」）
+3. `wx.navigateBack`（原生返回等价）→ **pages/overview/index**（pageId 205 同一实例，栈底保活）
+
+→ **kit 页零改动**（未写 pages/kit/index.*，仅注释清理见 ③）
+
+────────────────────────────────────────────────────────────
+## ② 九个工具页全回归（10 页：百宝箱 index + 9 工具页）
+
+记录方式：wechatide CLI 真实点击（抽屉行 / 搜索框 input / 目录项 tap）+ automation_runtime_info 读当前页
++ simulator_screenshot 留图；每轮链路 = 总览 → 抽屉 → 百宝箱 → 搜索 → 目录项 → 工具页 → 原生返回 → 百宝箱 → 原生返回 → 总览。
+
+| # | 目录项 | 搜索词 | 进入页（实测 route） | 标题 | 返回 | 截图 |
+|---|---|---|---|---|---|---|
+| 1 | compress | 压缩 | /pages/kit/img?mode=compress | 图片压缩 | ✅ 回百宝箱 → ✅ 回总览 | 03-compress.png |
+| 2 | grid | 切图 | /pages/kit/collage?mode=grid | 九宫格切图 | ✅ → ✅ | 04-grid.png |
+| 3 | unit | 换算 | /pages/kit/calc?mode=unit | 单位换算 | ✅（见下方工具层抖动说明）→ ✅ | 05-unit.png / 12-unit-recheck.png |
+| 4 | photo | 底色 | /pages/kit/photo?mode=bgcolor | 证件照换底色 | ✅ → ✅ | 06-photo.png |
+| 5 | beads | 拼豆 | /pages/kit/beads?mode=pattern | 拼豆图纸 | ✅ → ✅ | 07-beads.png |
+| 6 | jsonfmt | json | /pages/kit/devtool?mode=json | JSON 格式化 | ✅ → ✅ | 08-jsonfmt.png |
+| 7 | qr | 二维码 | /pages/kit/qrcode?mode=qr | 二维码生成 | ✅ → ✅ | 09-qr.png |
+| 8 | kinship | 亲戚 | /pages/kit/kinship?mode=kin | 亲戚关系 | ✅ → ✅ | 10-kinship.png |
+| 9 | lunar | 农历 | /pages/kit/lunar?mode=lunar | 农历干支 | ✅ → ✅ | 11-lunar.png |
+
+- 第 10 页 = pages/kit/index（百宝箱目录页本身）：进入 ✅ / 返回回总览 ✅（01/02 图 + 每轮链路）
+- **结果：9/9 工具页 + 目录页 = 10/10 可达可回**
+- 工具层抖动（非应用缺陷）：postbuild 轮 calc/unit 的首个 `automation_navigate navigateBack` 返回 success:false（未退栈），
+  同一链路 08:17:12 立即复测全绿（calc-unit-recheck.log），应用代码本次只改注释。
+- console：`get_simulator_console` 全量仅 2 条 system/info（WeChatLib 3.18.0、Lazy code loading），**零 error**
+
+证据文件：kit-9-tools-regression.log（改前构建）、kit-9-tools-regression-postbuild.log（刷新后当前构建）、
+kit-9-tools-regression.json（逐项 route/query/返回结果）、calc-unit-recheck.log、00~12 截图
+
+────────────────────────────────────────────────────────────
+## ③ 注释旧称谓清理（只改注释文字，零代码行改动）
+
+生产端（miniprogram）：
+
+| 文件 | 行 | 旧 | 新 |
+|---|---|---|---|
+| miniprogram/pages/kit/index.js | 4 | 不占工具箱页卡片位 | 不占今日总览「模块」抽屉的入口位 |
+| miniprogram/utils/kit.js | 17 | 不占工具箱页卡片位（只占一张百宝箱卡片） | 不占今日总览「模块」抽屉的入口位（百宝箱只占一行） |
+| miniprogram/utils/kit.js | 30 | 工具箱页把它当第 4 张卡片渲染 | 今日总览「模块」抽屉的五个入口之一 |
+| miniprogram/utils/kit.js | 46 | 与工具箱页占位工具同一套语义 | 与百宝箱内其他目录项同一套语义 |
+
+需求侧（**已授权**，仅这两行）：
+
+| 文件 | 行 | 旧 | 新 |
+|---|---|---|---|
+| docs/requirements/kit/prototypes/core.js | 15 | （见本模块《调研底账》K-04：…） | （见本模块调研底账 [research.md](research.md) K-04：…） |
+| docs/requirements/kit/prototypes/core.js | 243 | 3. BMI（中国成人标准 WS/T 428-2013 —— 调研底账 K-04） | 3. BMI（中国成人标准 WS/T 428-2013 —— 调研底账 [research.md](research.md) K-04） |
+
+清理口径：TERM-01（D-180）——旧称谓统一为**现路径 / 现承载面**；「工具箱页」（D-186 已退役）→ 今日总览「模块」抽屉；
+《调研底账》（2026-11-02 合并入 research.md）→ 现路径 research.md + K-04 编号沿用。
+
+有意保留（登记，不改）：
+- `miniprogram/utils/kit.js:2227`「文本工具箱 11 项」= 外部一手来源（口袋百宝集 v2ex 帖 2026-10-10）的**引文原名**，
+  不是本项目旧称谓；改动会失真于引用。同口径保留先例见 kit TERM-01 条目「保留未改（有意）」。
+
+grep 证据（grep-old-terms.txt）：
+- `pages/tools` 在 pages/kit/** + utils/kit.js → **零命中**（exit=1）
+- 「工具箱页」在同范围 → **零命中**（exit=1）
+- 「工具箱」在同范围 → 仅 1 处（上述外部引文 :2227）
+- 需求侧两行 → 已指向 research.md
+
+────────────────────────────────────────────────────────────
+## ④ 闸门结果（串行，改动含 utils/kit.js → 跑全量）
+
+| 闸门 | 命令 | 结果 | 证据 |
+|---|---|---|---|
+| 单测 | npm test | ✅ 585/585 pass | gate-npm-test.txt |
+| 一闸 | node tools/selfcheck.js | ✅ 全部自检通过 | gate-selfcheck.txt |
+| 二闸 | node tools/dod_coverage_check.js | ✅ 无阻塞问题 | gate-dod-coverage.txt |
+| 三闸 | node tools/minicheck.js | ✅ 小程序守卫全部通过 | gate-minicheck.txt |
+| 变异锚点 | node tools/mutation-precheck.js | ✅ 661/661 锚点可用，死变异 0（锚未漂） | gate-mutation-precheck.txt |
+| 优化专项 | node tools/verify-optimize.js | ✅ 28 项通过 | gate-verify-optimize.txt |
+| 文档数字 | node tools/sync_docnums.js --check | ✅ 第 1 轮无待同步项（零写盘） | gate-docnums.txt |
+
+写盘后 U+FFFD 自查：四个改动文件逐字节解码校验 **0 个 U+FFFD**。
+
+────────────────────────────────────────────────────────────
+## ⑤ 收尾状态
+
+- 模拟器停在 **pages/overview/index**（pageId 252），抽屉关闭，未 quit、未关项目 → 交回主理人
+- 本次未 git 提交（按派发约定由主理人指定的唯一提交人处理）
+- 未启动任何新服务 / 容器；仅复用既有开发者工具窗口

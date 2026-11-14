@@ -1,0 +1,74 @@
+# calc/unit 复测（postbuild 轮 navigateBack 工具层 FAIL 复核）
+2026-11-14 08:17:12
+    "success": true
+  }
+}
+    "success": true
+  }
+}
+    "success": true
+  }
+}
+        "elementId": "6",
+        "tagName": "view"
+      }
+    ]
+  }
+}
+    "success": true
+  }
+}
+    "success": true,
+    "currentPage": {
+      "pageId": 272,
+      "path": "pages/kit/calc",
+      "query": {
+        "mode": "unit"
+      },
+      "route": "/pages/kit/calc?mode=unit",
+      "title": "单位换算"
+    }
+  }
+}
+    "success": true,
+    "path": "/Users/LXH/claude/CC Helper/docs/development/project/tests/DEV-project-20261113-01/kit/12-unit-recheck.png",
+    "imageWidth": 602,
+    "imageHeight": 1300
+  }
+}
+  "tool": "automation_navigate",
+  "clientName": "ZCode",
+  "result": {
+    "success": true
+  }
+}
+  "clientName": "ZCode",
+  "result": {
+    "success": true,
+    "currentPage": {
+      "pageId": 271,
+      "path": "pages/kit/index",
+      "query": {},
+      "route": "/pages/kit/index",
+      "title": "百宝箱"
+    }
+  }
+}
+  "tool": "automation_navigate",
+  "clientName": "ZCode",
+  "result": {
+    "success": true
+  }
+}
+  "clientName": "ZCode",
+  "result": {
+    "success": true,
+    "currentPage": {
+      "pageId": 252,
+      "path": "pages/overview/index",
+      "query": {},
+      "route": "/pages/overview/index",
+      "title": "今日总览"
+    }
+  }
+}
