@@ -9,7 +9,7 @@
 |---|---|
 | requirements_path | [主PRD](prd.md)及[功能文档](requirements/) |
 | requirements_handoff_path | 本文件 |
-| prototype_path | [整合原型](../../../prototype/index.html)，15144行；从总览模块抽屉进入 |
+| prototype_path | [整合原型](../../../prototype/index.html)，15154行；从总览模块抽屉进入 |
 | 离线分发 | [自包含HTML](../../../prototype/dist/保质期管家-原型.html)，浏览器打开；本轮仅纯文件导出 |
 | design_direction_path | [当前方向](../project/prototypes/design-direction.md) |
 | design_tokens_path | [当前令牌](../project/prototypes/design-tokens.md) |

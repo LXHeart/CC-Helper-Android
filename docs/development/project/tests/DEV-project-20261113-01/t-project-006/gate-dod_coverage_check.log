@@ -1,0 +1,70 @@
+[D-188] 模块 todo 初始化异常： TypeError: document.querySelectorAll is not a function
+    at prototype.js:8887:10
+    at prototype.js:8951:3
+    at Script.runInContext (node:vm:149:12)
+    at Object.runInContext (node:vm:301:6)
+    at Object.<anonymous> (/Users/LXH/claude/CC Helper/tools/selfcheck.js:221:6)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Object..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Function._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+[D-188] 模块 kit 初始化异常： TypeError: bar.remove is not a function
+    at mountSticky (prototype.js:12454:16)
+    at render (prototype.js:12503:3)
+    at prototype.js:12530:1
+    at prototype.js:12535:3
+    at prototype.js:12540:3
+    at Script.runInContext (node:vm:149:12)
+    at Object.runInContext (node:vm:301:6)
+    at Object.<anonymous> (/Users/LXH/claude/CC Helper/tools/selfcheck.js:221:6)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Object..js (node:internal/modules/cjs/loader:1913:10)
+保存失败: QuotaExceededError
+读取本地数据失败: Expected property name or '}' in JSON at position 1 (line 1 column 2)
+保存失败: QuotaExceededError
+读取本地数据失败: Expected property name or '}' in JSON at position 1 (line 1 column 2)
+保存失败: QuotaExceededError
+读取本地数据失败: Expected property name or '}' in JSON at position 1 (line 1 column 2)
+读取本地数据失败: Expected property name or '}' in JSON at position 1 (line 1 column 2)
+读取本地数据失败: Expected property name or '}' in JSON at position 2 (line 1 column 3)
+保存失败: QuotaExceededError
+保存失败: QuotaExceededError
+保存失败: QuotaExceededError
+保存失败: QuotaExceededError
+保存失败: QuotaExceededError
+保存失败: QuotaExceededError
+读取本地数据失败: Expected property name or '}' in JSON at position 2 (line 1 column 3)
+读取本地数据失败: Expected property name or '}' in JSON at position 2 (line 1 column 3)
+读取本地数据失败: Expected property name or '}' in JSON at position 2 (line 1 column 3)
+读取本地数据失败: Expected property name or '}' in JSON at position 2 (line 1 column 3)
+读取本地数据失败: Expected property name or '}' in JSON at position 1 (line 1 column 2)
+========================================================================
+DoD 覆盖对账器   2026-11-14 15:58:59
+DoD 122 条 | 断言块 267 条 | 运行时断言 272 条（✓272 / ✗0，自检退出码 0） | 原型导出 API 95 个
+========================================================================
+
+【A. 断言自身的假绿检测】
+  ✅ 全部断言通过客观检查
+  ℹ️  [R3 API 调用] save 后 localStorage 中存在可解析的完整数据【DoD 11】【DoD 31】
+        → 标题提到的 API 未在断言体直接调用（需人工确认是否有间接覆盖）：save
+  ℹ️  [R8 提示文案] 提醒总开关关闭 → 不弹提示、角标归零，但 alerted 照常记录（重开不补发）【DoD 13】
+        → 标题承诺了 toast 行为，但断言体从未观测 toast 元素（上游条件可间接覆盖，正向路径未验证）
+  ℹ️  [R8 提示文案] r29 · 「清空全部数据」必须连带清除识别密钥，且确认弹窗要写明【§5.5 / DoD 98】
+        → 标题承诺了 toast 行为，但断言体从未观测 toast 元素（上游条件可间接覆盖，正向路径未验证）
+
+【B. DoD → 断言 对账】
+  ✅ 每条 DoD 都映射到存在的断言
+  ℹ️  DoD 33：登记为「无自动断言（人工/真机验收）」
+  ℹ️  DoD 34：登记为「无自动断言（人工/真机验收）」
+  ℹ️  DoD 47：登记为「无自动断言（人工/真机验收）」
+
+【B2. DoD 有效覆盖复核（映射存在 ≠ 断言有效）】
+  ✅ 没有「有断言名但断言无效」的 DoD
+
+【C. PRD 强规范句：所在章节未被 §13 任何一条引用】
+  ✅ 含强规范词的章节都能在 §13 里找到引用
+
+【D. 结论】
+  ✅ 无阻塞问题
+

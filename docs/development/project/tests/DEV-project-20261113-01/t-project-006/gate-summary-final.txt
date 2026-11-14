@@ -1,0 +1,27 @@
+=== 最终六闸 + npm test + L2 冒烟（DEV-project-20261113-01 · T-project-006 · 2026-11-15 终态）===
+基线：git commit f61df53 · 工作区 12 文件改动（生产代码 miniprogram/ 零改动）
+
+[npm test] exit=0
+# tests 673
+# pass 673
+# fail 0
+# cancelled 0
+  （注：首跑曾出现 1 条 storage-queue 计时用例抖动 → 连跑 3 次全绿，见 npm-test-pre-mutation.log 与本文件）
+
+[1/6 selfcheck] ✅ 全部自检通过
+[2/6 dod_coverage_check] exit=0 ·   ✅ 无阻塞问题
+[3/6 minicheck] exit=0 · ✅ 小程序守卫全部通过
+[4/6 mutation-precheck] exit=0 · ✓ 全部 661 条变异的锚点均可用（无死变异）
+[5/6 verify-optimize] exit=0 · ✅ 专项验证全部通过（28 项）
+[6/6 docnums] exit=0 · 无待同步项（第 1 轮收敛）
+
+[全量变异 mutation-check · 2026-11-14 14:27 起 · 约 88 分钟 · 6 分片并行]
+变异 661 条 | 抓到 661 条 | 漏网 0 条
+变异产物可解析性：坏了 0 条（崩溃式抓到 = 对目标守卫没有区分力，必须为 0）
+锚点质量：失配/不唯一 0 条（变异没打上 = 这条变异是死的，零区分力，必须为 0）
+
+
+[L2 页面级冒烟 · 微信开发者工具 automator · 2026-11-14] L2 结果：18 / 18 项通过
+[DOM 探针（已知失效 · 已标注）] exit=1 · ❌ DOM 实测失败 13 项（通过 2）
+
+[三清单 grep] 见 grep-evidence.txt：清单① 4 命中（3 处 migrate 删键字面量 + 1 处 CHANGELOG 历史记录）/ 清单② 0 / 清单③ 0

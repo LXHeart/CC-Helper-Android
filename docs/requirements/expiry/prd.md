@@ -342,7 +342,7 @@
 > ⚠️ **今日总览（P36）取 P36 而非 P8**：**P8 已被「百宝箱 · 目录」占用** → 编号只增不改（见本节开头）→ 故取清单末位 +1。
 
 >
-> 📌 **2026-11-02 文档迁移（T27 归属指针）**：**P7（工具箱）与 P36（今日总览）两行已迁 [../project/prd.md](../project/prd.md) §4.1**（项目外壳层）；本表保留其余 34 行。**P8–P17 规格权威 [../kit/prd.md](../kit/prd.md)、P18–P24 [../weight/prd.md](../weight/prd.md)、P25–P30 [../ledger/prd.md](../ledger/prd.md)、P31–P35 [../todo/prd.md](../todo/prd.md)**；页面行本身仍以本表为全项目路由对账底表（app.json 36 路由 ↔ 本表 34 行 + project 2 行）。
+> 📌 **2026-11-02 文档迁移（T27 归属指针）**：**P7（工具箱）与 P36（今日总览）两行已迁 [../project/prd.md](../project/prd.md) §4.1**（项目外壳层）；本表保留其余 34 行。**P8–P17 规格权威 [../kit/prd.md](../kit/prd.md)、P18–P24 [../weight/prd.md](../weight/prd.md)、P25–P30 [../ledger/prd.md](../ledger/prd.md)、P31–P35 [../todo/prd.md](../todo/prd.md)**；页面行本身仍以本表为全项目路由对账底表（app.json **35 路由** ↔ 本表 34 行 + project **1** 行〔P36〕；**P7 已退役、生产路由已删** · D-186 / D-213 · T-project-003 · 2026-11-14 实测）。
 ### 4.2 导航结构
 
 ```mermaid

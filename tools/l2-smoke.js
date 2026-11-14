@@ -4,7 +4,7 @@
  *
  * **它验什么**：小程序端的**全部 35 个注册页**能不能打开、渲染、交互，以及几条**跨页面的业务链路**
  *   （添加 → 首页出现 + 统计卡 +1 / 删除 → 统计卡 −1 / 写盘失败 → 提示 + 不跳页 /
- *    空态三叉 / 加载态 ≠ 空态 / 冷启动落点三态）。
+ *    空态三叉 / 加载态 ≠ 空态 / 冷启动恒落今日总览）。
  *   ⚠️ **r63**：C1 的路由表原先只覆盖到 r59（24 页）→ **r62 新增的 11 个页面（记账 6 + 待办 5）
  *   从没在真实运行时被打开过** → 现已全部纳入（各页用**自己的根容器类**作判据）。
  *
@@ -388,7 +388,10 @@ function assertEq(actual, expected, what){
     return Object.assign({
       schemaVersion: 2, threshold: 7, notify: true, dnd: false, analytics: true,
       continuousMode: false,          // 关掉连续录入 → 保存后回首页（§5.2）
-      defaultTool: null, lastCategory: null, lastShelfByCat: {},
+      // ⚠️ **D-187 · 夹具里不再有 `defaultTool`**（T-project-006 收口）：「设为默认工具」功能已整体删除 →
+      //   **冷启动落点恒为今日总览**（D-186）→ 夹具里留这个键只会让人误以为落点还能被它影响。
+      //   「存量旧库仍带这个键也不分流」的那一条由 **C7 用例显式加键**验（不在通用夹具里）。
+      lastCategory: null, lastShelfByCat: {},
       deviceId: "d-l2-smoke", categories: [], items: []
     }, over || {});
   }
@@ -494,6 +497,10 @@ function assertEq(actual, expected, what){
   /**
    * 🔴 **r71 · 第七轮：按 `data-id` 定位工具卡（不能用数组下标！）**
    * ---------------------------------------------------------------------------
+   * ⚠️ **T-project-006 已退役**：原工具箱页（D-186 · 生产路由已删）上的「工具卡」不再存在 →
+   *   本函数（`findToolCard`）**随该页一起退役删除**，C9 / C16 改用下面的 `findDrawerRow`
+   *   （今日总览「模块」抽屉的行）。下面保留 r71 的教训原文，供后来者理解「为什么必须按 id 命中」。
+   *
    * **症状（r71 首次实跑 L2 时暴露）**：C9（百宝箱）/ C16（瘦了么）**稳定报红**，
    *   症状是「进入百宝箱目录页 超时未满足」/「进入瘦了么首页 超时未满足」——
    *   点「进入」后页面栈里**根本没有目标页**。
@@ -514,19 +521,25 @@ function assertEq(actual, expected, what){
    *   `cards` 数组只是数据查找用的平铺副本，**不参与渲染** → 应用行为完全正确。
    *   → **要修的是测试脚本，不是应用代码**（改应用会引发文档数字漂移 → 自我锁死链）。
    *
-   * ✅ **修法**：**从 DOM 里按 `data-id` 找那张卡**，不依赖任何下标假设。
-   *   「进入」按钮上带 `data-id="{{item.id}}"`（`index.wxml` 第 78 行）→
-   *   遍历 `.tool` 卡片，读其 `.btn-primary` 的 `data-id` 属性 → 精确命中。
+   * ✅ **修法**：**从 DOM 里按 `data-id` 找那一行**，不依赖任何下标假设。
    *   → 以后再调分组顺序 / 加工具，**这个测试都不会再假红**。
    */
-  async function findToolCard(page, toolId){
-    const cardEls = await page.$$(".tool");
-    for (let i = 0; i < cardEls.length; i++){
-      const btn = await cardEls[i].$(".btn-primary");
-      if (!btn) continue;
+  /**
+   * 🔴 **T-project-006 · 按 `data-id` 定位今日总览「模块抽屉」里的那一行**
+   * ---------------------------------------------------------------------------
+   * **为什么不能用下标**：抽屉五行的顺序是**规格的一部分**（保质期 / 记账 / 待办 / 瘦了么 / 百宝箱，
+   *   project prd §4.4.1）→ 但「按第几行点」在增删模块时会**静默点错行**（同 r71 踩过的坑）。
+   *   → 一律**按 `data-id` 命中**（`.drawer-row` 上的 `data-id="{{item.id}}"`）。
+   *
+   * ⚠️ **抽屉是 `wx:if` 渲染的** → **必须先打开抽屉**（点 `.modbtn`）再找行，
+   *   否则 `page.$$(".drawer-row")` 恒空 → 看起来像「模块入口没了」。
+   */
+  async function findDrawerRow(page, moduleId){
+    const rowEls = await page.$$(".drawer-row");
+    for (let i = 0; i < rowEls.length; i++){
       let id = "";
-      try{ id = await btn.attribute("data-id"); }catch(e){ id = ""; }
-      if (id === toolId) return cardEls[i];
+      try{ id = await rowEls[i].attribute("data-id"); }catch(e){ id = ""; }
+      if (id === moduleId) return rowEls[i];
     }
     return null;
   }
@@ -585,7 +598,14 @@ function assertEq(actual, expected, what){
       }));
       await replayColdStart();
       const routes = [
-        ["/pages/tools/index", ".tool"],
+        // —— 今日总览页（r69 · PRD §5.9）—— **冷启动固定第一页**（D-186）
+        //   ⚠️ **原工具箱页 `/pages/tools/index` 已退役、生产路由已删**（D-186 / D-213 · T-project-003）
+        //   → 路由表里**不再有它**；总览提为**表首**（它就是冷启动落点）。
+        //   落点选**根容器** `.ov-page`
+        //   （在加载态 / 空态 / 错误态 / 正常态下**都在** → 不用等任何数据、不用造记录）。
+        //   ⚠️ **不选 `.herocard`**：它在 `score === null`（全空数据）时**不渲染**
+        //   → 拿它当落点会误判成「页面打不开」。
+        ["/pages/overview/index", ".ov-page"],
         ["/pages/home/index", ".brandhead"],
         ["/pages/add/index", ".seg"],
         ["/pages/detail/index?id=" + itemId, ".ring"],
@@ -641,12 +661,7 @@ function assertEq(actual, expected, what){
         ["/pages/todo/add", ".todo-add-page"],
         ["/pages/todo/capture", ".td-page"],
         ["/pages/todo/detail", ".td-page"],
-        ["/pages/todo/export", ".td-page"],
-        // —— 今日总览页（r69 · PRD §5.9）—— 落点选**根容器** `.ov-page`
-        //   （在加载态 / 空态 / 错误态 / 正常态下**都在** → 不用等任何数据、不用造记录）。
-        //   ⚠️ **不选 `.herocard`**：它在 `score === null`（全空数据）时**不渲染**
-        //   → 拿它当落点会误判成「页面打不开」。
-        ["/pages/overview/index", ".ov-page"]
+        ["/pages/todo/export", ".td-page"]
       ];
       for (const [route, sel] of routes){
         // ⚠️ **通道抖动容错（r63）**：`mp.reLaunch()` 与 `page.data()` 也可能撞上开发者工具偶发的
@@ -858,33 +873,48 @@ function assertEq(actual, expected, what){
       }
     });
 
-    await check("C7 冷启动落点三态（已设默认→首页 / 未设→工具箱 / 脏值→工具箱且清空脏值）", async () => {
-      // —— 态 1：已设默认工具（上线工具 expiry）→ 直达首页
+    await check("C7 冷启动**恒落今日总览**（存量 `defaultTool` 也不分流 · D-186/D-187）", async () => {
+      // —— 造一份**带存量 `defaultTool` 的旧库**（v4 之前的老用户）——
+      //   ⚠️ **为什么专门造这个键**：D-187 之后「设为默认工具」功能整体删除 → **落点恒定** →
+      //   → 「库里还留着 defaultTool 会不会把我分流到别的工具」是**唯一**还值得在运行时验的一条。
+      //   → 键**只在这一条用例里显式加**（通用夹具里已按 D-187 删掉）。
       await seedDb(baseDb({ defaultTool: "expiry" }));
+      // —— 冷启动到今日总览（平台把 `app.json` 的 `pages[0]` 当冷启动首页）——
+      const page = await mp.reLaunch("/pages/overview/index");
+      await waitFor(async () => (await page.data()).loading === false, 8000, "今日总览渲染");
+      // —— 重放冷启动（读盘 → 落点判定）——
       await replayColdStart();
-      let landing = await mp.evaluate(() => getApp().globalData.landing);
-      assertEq(landing, "/pages/home/index", "已设默认工具时的落点");
-      let stack = await mp.evaluate(() => getCurrentPages().map(p => p.route).join(">"));
-      assert(stack.indexOf("pages/home/index") >= 0, "已设默认工具时没有真跳到首页，页面栈：" + stack);
+      await waitColdStartSettled();
 
-      // —— 态 2：未设默认工具 → 工具箱页
-      await seedDb(baseDb({ defaultTool: null }));
-      await replayColdStart();
-      landing = await mp.evaluate(() => getApp().globalData.landing);
-      assertEq(landing, "/pages/tools/index", "未设默认工具时的落点");
+      // —— 判据①：**app.js 不再决定落点**（`globalData.landing` 已随 D-186/D-187 删除）——
+      const hasLanding = await mp.evaluate(() => ("landing" in (getApp().globalData || {})));
+      assertEq(hasLanding, false,
+        "app.globalData 不得再有 landing 字段（落点恒为今日总览，不由 app.js 分流）");
 
-      // —— 态 3：脏值（指向**占位工具** countdown，§4.4.2 末行）→ 工具箱页，且脏值被清空
-      //   ⚠️ **r62 更正**：这条用例原先用 `ledger` 当脏值 —— 那时记账还是**占位工具**（planned），
-      //   指向它 = 脏值 → 落工具箱页。**r62 把记账转正成 live 工具** → 指向它现在是**合法默认**
-      //   → 落点理应是 `/pages/ledger/index` → **旧夹具会把「正确行为」判成失败**。
-      //   → 脏值必须换成**仍然是占位**的工具：`countdown`（本轮明确不做，仍是 planned）。
-      await seedDb(baseDb({ defaultTool: "countdown" }));
-      await replayColdStart();
-      landing = await mp.evaluate(() => getApp().globalData.landing);
-      assertEq(landing, "/pages/tools/index", "defaultTool 是脏值时的落点");
-      const db = await readDb();
-      assert(db, "读不到落盘后的库");
-      assertEq(db.defaultTool, null, "落盘后 defaultTool（脏值应被清空）");
+      // —— 判据②：**重放冷启动后仍停在今日总览**（存量 defaultTool 不分流）——
+      //   ⚠️ 这条**不是恒真**：一旦有人把「按 defaultTool 分流 + wx.reLaunch」加回来，
+      //   这里就会跳到 `/pages/home/index` → 判红（正是 D-187 要防的复活）。
+      assert(await isCurrent("/pages/overview/index"),
+        "重放冷启动后必须仍停在今日总览（落点恒定，不按 defaultTool 分流）；当前页：" + (await currentRoute()));
+
+      // —— 判据③：存量 `defaultTool` 键被**迁移清掉**（schema v5 · D-187）——
+      //   ⚠️ 迁移是**内存里**做的（零写盘，随下一次正常保存惰性落盘）→ 必须读**读盘兑现物**
+      //     `app.globalData.ready` 的 `db`，**不能**读原始 storage（原始 JSON 里那个键还在）。
+      await mp.evaluate(function(){
+        const app = getApp();
+        app.globalData.__l2Db = null;
+        const r = app.globalData.ready;
+        if (r && r.then){
+          r.then(function(res){ app.globalData.__l2Db = (res && res.db) ? res.db : null; },
+                 function(){ app.globalData.__l2Db = null; });
+        }
+      });
+      await waitFor(async () => await mp.evaluate(() => !!getApp().globalData.__l2Db),
+        8000, "读盘兑现");
+      const db = await mp.evaluate(() => getApp().globalData.__l2Db);
+      assert(db, "读不到读盘兑现物（app.globalData.ready 的 db）");
+      assert(!("defaultTool" in db),
+        "存量 defaultTool 键必须被迁移清理（D-187 · schema v5）——它已无语义，留着就是脏数据");
     });
 
     await check("C8 连续录入模式开启 → 保存后**停留添加页** + 清空「这一件」的字段 + 预填上次分类（DoD 41 / §3.1）", async () => {
@@ -923,32 +953,33 @@ function assertEq(actual, expected, what){
       assertEq(d1.form.cat, "c_food", "连续录入保存后必须预填上次的分类");
     });
 
-    await check("C9 百宝箱：工具箱页 → 目录页 → 工具页 → 逐层返回（**必须压栈**：`reLaunch` 会清栈 → 工具页返回不回目录页）", async () => {
-      await seedDb(baseDb({ defaultTool: null }));
+    await check("C9 百宝箱：今日总览「模块」抽屉 → 目录页 → 工具页 → 逐层返回（**必须压栈**：`reLaunch` 会清栈 → 工具页返回不回目录页）", async () => {
+      await seedDb(baseDb());
       await replayColdStart();
-      const page = await mp.reLaunch("/pages/tools/index");
-      await waitFor(async () => (await page.data()).loading === false, 8000, "工具箱页渲染");
+      const page = await mp.reLaunch("/pages/overview/index");
+      await waitFor(async () => (await page.data()).loading === false, 8000, "今日总览渲染");
 
-      // —— 百宝箱那张卡必须在，且**不可设为默认**（DoD 107③）
+      // —— 判据①：总览的**数据里不得再有「默认工具」那套字段**（D-187 的残留守卫）——
+      //   ⚠️ **等价替换说明**：旧 C9 断的是「百宝箱那张卡 `defaultable === false`」——
+      //   D-187 把整个机制删了 → 那条判据已无对象 → 改为守**同一件事实的新形态**：
+      //   ① 模块入口改由**抽屉**承担（下面逐条验）；② 「可设为默认」的字段**不得复活**。
       const d = await page.data();
-      const cards = d.cards || [];
-      const kitIdx = cards.map(c => c.id).indexOf("kit");
-      assert(kitIdx >= 0, "工具箱页没有百宝箱这张卡（目录项 ≠ 工具注册项，但百宝箱本身**必须有**一张卡）");
-      assertEq(cards[kitIdx].defaultable, false, "百宝箱的 defaultable 必须是 false（不可设为默认）");
-      assertEq(cards[kitIdx].isDefault, false, "百宝箱不可能是默认工具");
-      // ⚠️ **不能用数组下标定位卡片**（r71 第七轮修）——
-      //   DOM 顺序 = `TOOL_GROUPS` 顺序，与 `cards` 数组顺序**不同**（kit/weight 位置对调）
-      //   → 必须按「进入」按钮上的 `data-id` 精确命中。
-      const kitCard = await findToolCard(page, "kit");
-      assert(kitCard, "工具箱页**渲染出来的**卡里找不到 data-id=\"kit\" 的那张（百宝箱）");
-      const enterBtn = await kitCard.$(".btn-primary");
-      assert(enterBtn, "百宝箱卡片上没有「进入」按钮");
-      await enterBtn.tap();
+      assert(!("cards" in d) && !("defaultable" in d) && !("isDefault" in d),
+        "今日总览的数据里不得出现工具箱页那套「工具卡 / 可否设为默认」字段（D-187 · 机制已整体删除）");
+
+      // —— 判据②：**抽屉里必须有百宝箱那一行**（模块入口可达 · F9.8 / §4.4.1）——
+      await tap(page, ".modbtn");
+      await waitFor(async () => (await page.data()).drawerOpen === true, 8000, "左侧模块抽屉打开");
+      const rowEls = await page.$$(".drawer-row");
+      assertEq(rowEls.length, 5, "模块抽屉必须渲染 5 行模块入口（保质期/记账/待办/瘦了么/百宝箱 · §4.4.1）");
+      const kitRow = await findDrawerRow(page, "kit");
+      assert(kitRow, "模块抽屉里找不到 data-id=\"kit\" 的那一行（百宝箱入口）");
+      await kitRow.tap();
       await waitFor(async () => (await mp.pageStack()).some(p => /pages\/kit\/index$/.test(p.path)),
                     8000, "进入百宝箱目录页");
       let stack = (await mp.pageStack()).map(p => p.path);
-      assert(stack.some(p => /pages\/tools\/index$/.test(p)),
-        "百宝箱必须走 **navigateTo**（工具箱页要留在栈里，返回才回得去）；实际栈：" + stack.join(">"));
+      assert(stack.some(p => /pages\/overview\/index$/.test(p)),
+        "百宝箱必须走 **navigateTo**（今日总览要留在栈里，返回才回得去）；实际栈：" + stack.join(">"));
 
       // —— 目录页 → 工具页（点第一个目录项）
       const kitPage = await mp.currentPage();
@@ -961,7 +992,7 @@ function assertEq(actual, expected, what){
       assert(stack.some(p => /pages\/kit\/index$/.test(p)),
         "工具页必须**压**在目录页之上；实际栈：" + stack.join(">"));
 
-      // —— 逐层返回：工具页 → 目录页 → 工具箱页
+      // —— 逐层返回：工具页 → 目录页 → 今日总览
       await mp.navigateBack();
       await waitFor(async () => !(await mp.pageStack()).some(p => /pages\/kit\/(img|calc|collage|photo|beads|devtool)$/.test(p.path)),
                     8000, "从工具页返回目录页");
@@ -969,37 +1000,37 @@ function assertEq(actual, expected, what){
       assert(stack.some(p => /pages\/kit\/index$/.test(p)), "返回后必须落在目录页；实际栈：" + stack.join(">"));
       await mp.navigateBack();
       stack = (await mp.pageStack()).map(p => p.path);
-      assert(stack.some(p => /pages\/tools\/index$/.test(p)), "再返回必须落在工具箱页；实际栈：" + stack.join(">"));
+      assert(stack.some(p => /pages\/overview\/index$/.test(p)), "再返回必须落在今日总览；实际栈：" + stack.join(">"));
     });
 
-    // ⚠️ **r57 新增**：瘦了么是**工具箱页合并渲染的第 5 张卡**（不进 `core.TOOLS`、不可设为默认）→
-    //   这一条验两件事：① **那张卡在**、且**不可设为默认**（DoD 119⑦）；
-    //   ② 点「进入」**必须落在瘦了么首页**，且**工具箱页留在栈里**（走 `navigateTo`）。
-    //   ⚠️ **为什么必须留在栈里**：瘦了么有 6 个页面（首页 / 记一笔 / 趋势 / 列表 / 详情 / 设置），
+    // ⚠️ **r57 新增**（T-project-006 改道到新 IA）：瘦了么是**今日总览「模块」抽屉里的第五行**
+    //   （不进 `core.TOOLS`、不设默认工具）→
+    //   这一条验两件事：① **抽屉里那一行在**（模块入口可达）；
+    //   ② 点它**必须落在瘦了么首页**，且**今日总览留在栈里**（走 `navigateTo`）。
+    //   ⚠️ **为什么必须留在栈里**：瘦了么有 7 个页面（首页 / 记一笔 / 趋势 / 列表 / 详情 / 设置 / 语音），
     //   `reLaunch` 会把栈清掉 → 从「记一笔」返回时回不到「瘦了么首页」（同 C9 百宝箱的教训）。
-    await check("C16 瘦了么：工具箱页的第 5 张卡在、不可设为默认、点进去落在首页且工具箱页留在栈里", async () => {
-      await seedDb(baseDb({ defaultTool: null }));
+    //   ⚠️ **等价替换说明**：旧 C16 断的「瘦了么那张卡 `defaultable === false`」已随 D-187 无对象 →
+    //   改为守**同一件事实的新形态**（入口行在 + 「可设为默认」的字段不得复活）。
+    await check("C16 瘦了么：模块抽屉里那一行在、点进去落在首页且今日总览留在栈里", async () => {
+      await seedDb(baseDb());
       await replayColdStart();
-      const page = await mp.reLaunch("/pages/tools/index");
-      await waitFor(async () => (await page.data()).loading === false, 8000, "工具箱页渲染");
-      const cards = (await page.data()).cards || [];
-      const wtIdx = cards.map(c => c.id).indexOf("weight");
-      assert(wtIdx >= 0, "工具箱页没有瘦了么这张卡（工具箱页合并渲染第 5 张卡 → 少一张 = 工具进不去）");
-      assertEq(cards[wtIdx].defaultable, false, "瘦了么的 defaultable 必须是 false（落点规则在 app.js 里是硬编码的 → 让它当默认会落到别的工具 = 界面说谎）");
-      assertEq(cards[wtIdx].isDefault, false, "瘦了么不可能是默认工具");
-      const cardEls = await page.$$(".tool");
-      assert(cardEls.length > wtIdx, "工具卡片数量对不上（拿不到瘦了么那张）");
-      // ⚠️ **不能用数组下标定位卡片**（r71 第七轮修）—— DOM 顺序与 `cards` 数组顺序不同
-      const wtCard = await findToolCard(page, "weight");
-      assert(wtCard, "工具箱页**渲染出来的**卡里找不到 data-id=\"weight\" 的那张（瘦了么）");
-      const enterBtn = await wtCard.$(".btn-primary");
-      assert(enterBtn, "瘦了么卡片上没有「进入」按钮");
-      await enterBtn.tap();
+      const page = await mp.reLaunch("/pages/overview/index");
+      await waitFor(async () => (await page.data()).loading === false, 8000, "今日总览渲染");
+      // —— 判据①：总览数据里不得有「可设为默认」那套字段（D-187 残留守卫）——
+      const d0 = await page.data();
+      assert(!("defaultable" in d0) && !("isDefault" in d0),
+        "今日总览的数据里不得出现「可否设为默认」的字段（D-187 · 机制已整体删除）");
+      // —— 判据②：抽屉里必须有瘦了么那一行 → 点它进瘦了么首页 ——
+      await tap(page, ".modbtn");
+      await waitFor(async () => (await page.data()).drawerOpen === true, 8000, "左侧模块抽屉打开");
+      const wtRow = await findDrawerRow(page, "weight");
+      assert(wtRow, "模块抽屉里找不到 data-id=\"weight\" 的那一行（瘦了么入口）");
+      await wtRow.tap();
       await waitFor(async () => (await mp.pageStack()).some(p => /pages\/weight\/index$/.test(p.path)),
                     8000, "进入瘦了么首页");
       const stack = (await mp.pageStack()).map(p => p.path);
-      assert(stack.some(p => /pages\/tools\/index$/.test(p)),
-        "瘦了么必须走 **navigateTo**（工具箱页要留在栈里，返回才回得去）；实际栈：" + stack.join(">"));
+      assert(stack.some(p => /pages\/overview\/index$/.test(p)),
+        "瘦了么必须走 **navigateTo**（今日总览要留在栈里，返回才回得去）；实际栈：" + stack.join(">"));
     });
 
     // ⚠️ **r48 新增**：C1 只证「页面打得开、节点渲染出来了」，

@@ -1,0 +1,50 @@
+⚠️ **本探针自 D-186 起整体失真**（DOM-PROBE 未决 · T-project-006 已在文件头标注）
+   → 下面的判红是**已知失效**，**不是本轮新缺陷**；处置方案（整体退役 / 下一轮重锚）交主理人裁定。
+   → 退出码与判红**保持原样**（不弱化、不掩盖）；详见文件头「2026-11-14 · T-project-006 标注」。
+【DOM 实测 · 工具箱页】（P7 已退役 · 该组断言已失效）
+  ✓ ① 无 button 嵌套 button（解析后真实 DOM）
+  ✗ ② 可点主体是真 <button>（不是 div）
+      没找到 .toolmain 元素
+  ✗ ③ 可点主体在 Tab 序（无 tabindex="-1"）
+      没找到 .toolmain 的 button
+  ✗ ④ 不可点工具用的是 span（不可聚焦）
+      没找到 .toolmain.notclickable —— 不可点工具被渲染成了可聚焦元素
+  ✗ ⑤ 事件钩子仍在 .toolmain 上（data-act + data-tool）
+      没找到 .toolmain 的 button
+  ✗ ⑥ 可点主体有 aria-label 且非空
+      没找到 .toolmain 的 button
+  ✗ ⑦ 分组标题是 <h3>（语义标签）
+      分组标题用了非法标签：div,div,div,div,div,div
+
+【DOM 实测 · 总览页】（D-193/D-198 撤除评分环 / 7 日条 → 该组断言已失效）
+  ✓ ⑧ 焦点落点 #ovTitle 存在且 tabindex="-1"
+  ✗ ⑨ 4 个快捷入口全部留在 Tab 序（都有响应 → 键盘能力不对等是缺陷）
+      只找到 0 个 quickaction（应为 4 个）
+  ✗ ⑨' 空态的「记下第一件物品」是真入口（不得被误移出 Tab 序）
+      空态没有渲染 .emptyaction 按钮
+  ✗ ⑨'' 3 个非落点宫格的 aria-label 含可见文字（WCAG 2.5.3 Label in Name）
+      quick-ledger 宫格缺失
+  ✗ ⑩ 7 日日历条是 7 列（前后各 3 天 + 今天）
+      实得 0 列（应为 7）
+  ✗ ⑪ 7 日条的过去 / 未来 / 今天三类都出现（future 非死代码）
+      过去列实得 0（应为 3）
+  ✗ ⑫ 7 日条每列都有 aria-label（含状态词）
+      实得 0 个 weekday button
+  ✗ ⑬ 评分环有 L3 端点圆点（规格 §5.1.1 三层结构）
+      总览页评分环没有 .enddot 端点圆点（规格 §5.1.1 要求 L3：7×7px 实心圆点）
+
+==============================================
+❌ DOM 实测失败 13 项（通过 2）
+   - ② 可点主体是真 <button>（不是 div） → 没找到 .toolmain 元素
+   - ③ 可点主体在 Tab 序（无 tabindex="-1"） → 没找到 .toolmain 的 button
+   - ④ 不可点工具用的是 span（不可聚焦） → 没找到 .toolmain.notclickable —— 不可点工具被渲染成了可聚焦元素
+   - ⑤ 事件钩子仍在 .toolmain 上（data-act + data-tool） → 没找到 .toolmain 的 button
+   - ⑥ 可点主体有 aria-label 且非空 → 没找到 .toolmain 的 button
+   - ⑦ 分组标题是 <h3>（语义标签） → 分组标题用了非法标签：div,div,div,div,div,div
+   - ⑨ 4 个快捷入口全部留在 Tab 序（都有响应 → 键盘能力不对等是缺陷） → 只找到 0 个 quickaction（应为 4 个）
+   - ⑨' 空态的「记下第一件物品」是真入口（不得被误移出 Tab 序） → 空态没有渲染 .emptyaction 按钮
+   - ⑨'' 3 个非落点宫格的 aria-label 含可见文字（WCAG 2.5.3 Label in Name） → quick-ledger 宫格缺失
+   - ⑩ 7 日日历条是 7 列（前后各 3 天 + 今天） → 实得 0 列（应为 7）
+   - ⑪ 7 日条的过去 / 未来 / 今天三类都出现（future 非死代码） → 过去列实得 0（应为 3）
+   - ⑫ 7 日条每列都有 aria-label（含状态词） → 实得 0 个 weekday button
+   - ⑬ 评分环有 L3 端点圆点（规格 §5.1.1 三层结构） → 总览页评分环没有 .enddot 端点圆点（规格 §5.1.1 要求 L3：7×7px 实心圆点）

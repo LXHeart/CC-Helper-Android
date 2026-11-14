@@ -1,0 +1,23 @@
+=== 三清单终验 grep（DEV-project-20261113-01 · T-project-006 · 2026-11-14）===
+
+【清单①】默认工具族：defaultTool|defaultable|resolveDefaultTool|rawDefaultTool|setDefault|cancelDefault
+范围：miniprogram/ + prototype/（含离线导出 dist/）
+--- 命中 ---
+miniprogram/utils/storage.js:287:    delete db.defaultTool;
+prototype/CHANGELOG.md:80:  删后半句「默认工具是设备状态，不进导出」，改「体重记录与工具设置随备份一起带走」——defaultTool 已全量删除，旧口径不再向用户呈现。
+prototype/index.html:2797:    delete db.defaultTool;
+prototype/dist/保质期管家-原型.html:3946:    delete db.defaultTool;
+--- 命中数：4 ---
+判定：3 处为 storage.migrate() 的删键字面量（任务书允许的唯一例外：miniprogram/utils/storage.js:287 / prototype/index.html:2797 / prototype/dist:3946）；1 处为 prototype/CHANGELOG.md:80 的历史变更记录（陈述历史事实，非代码残留）→ 无功能性残留
+
+【清单②】切 tab / 取 TabBar 实例：switchTab|getTabBar
+范围：miniprogram/ + prototype/
+--- 命中 ---
+--- 命中数：0 ---
+判定：零命中（AS-1 方案 A · D-213 · 全仓无 tab 页）
+
+【清单③】工具箱页路由：pages/tools
+范围：miniprogram/ + prototype/
+--- 命中 ---
+--- 命中数：0 ---
+判定：零命中（P7 工具箱页已退役、生产路由已删 · D-186 / D-213 · T-project-003）
