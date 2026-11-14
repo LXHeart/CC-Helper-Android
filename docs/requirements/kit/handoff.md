@@ -36,7 +36,7 @@
 
 ## 需求就绪 · 待②实现（2026-11-03-2 起）
 
-> 本模块直接待②实现项仅**『kit.TOOL defaultable 标记清理』一行**（连带登记，主项见 todo handoff）：`kit.TOOL` 的 `defaultable:false` 标记清理交 ②（D-187 连带，主项登记见 [`../todo/handoff.md`](../todo/handoff.md) D-187 行；验收 = 标记清理后全仓 grep 零命中，同款先例 weight.WT_TOOL）。D-167（todo 设置页「待办」区块 + 备份 `exportPayload` 补 `todo` 键）与 D-168（todo/weight 权限被拒弹窗补「去设置」）均不涉及 kit；跨模块 ② 工作全量登记见 [`../todo/handoff.md`](../todo/handoff.md) 与 [`../weight/handoff.md`](../weight/handoff.md)「需求就绪 · 待②实现」。D-178 埋点 4 事件定为不做，除此之外无其他 ② 工作。
+> **② 已完成（DEV-project-20261113-01 · 2026-11-14/15）**：『kit.TOOL defaultable 标记清理』已由 T-project-001 落地（D-187 连带，全仓 grep 零命中，minicheck 守 `kit.TOOL.defaultable === undefined`）；T-kit-001 复核 kit 页对新 IA 零功能改动、十页回归 10/10、旧称谓注释清理（含 `docs/requirements/kit/prototypes/core.js:15/:243` 与 `prototype/index.html:5274/:5502`，授权内）。D-167（todo 设置页「待办」区块 + 备份 `exportPayload` 补 `todo` 键）与 D-168（todo/weight 权限被拒弹窗补「去设置」）均不涉及 kit；跨模块 ② 工作全量登记见 [`../todo/handoff.md`](../todo/handoff.md) 与 [`../weight/handoff.md`](../weight/handoff.md)「需求就绪 · 待②实现」。D-178 埋点 4 事件定为不做，除此之外无其他 ② 工作。
 
 ## CONFIRM-01 第四批 · 待用户逐条确认（2026-11-03）
 

@@ -284,7 +284,7 @@ pages/overview/index        ← pages[0]，冷启动第一页（今日总览，�
 
 ### 7.6 视觉输入映射
 
-设计方向 `docs/requirements/project/prototypes/design-direction.md`；令牌 `docs/requirements/project/prototypes/design-tokens.md`；原型 `prototype/index.html`（2026-11-06-4 修订1，15144 行）与离线版 `prototype/dist/`。受影响视图：总览（`project-overview*`）、设置中心（`mp-app-settings`、`mp-todo-export`）、记账备注弹窗（`mp-ledger-note-dialog`）及各模块本轮改动视图。本文不另定风格；实现截图对照交 QA 复核。
+设计方向 `docs/requirements/project/prototypes/design-direction.md`；令牌 `docs/requirements/project/prototypes/design-tokens.md`；原型 `prototype/index.html`（2026-11-06-4 修订1，15154 行）与离线版 `prototype/dist/`。受影响视图：总览（`project-overview*`）、设置中心（`mp-app-settings`、`mp-todo-export`）、记账备注弹窗（`mp-ledger-note-dialog`）及各模块本轮改动视图。本文不另定风格；实现截图对照交 QA 复核。
 
 ---
 

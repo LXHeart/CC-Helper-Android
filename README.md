@@ -33,13 +33,13 @@ CC Helper/
 │   ├── testing/               # ③测试根：**真机人工验收清单**（16 行；#4 #5 标「不适用（已放弃）」→ v1.0 实需人工验 14 条）｜ ⚠️ r38 更正：§5~§21 另有 **105** 条二期补充项 → 实需人工验合计 **119** 条 ＋ cycles/（E2E 周期资产）+ test-plan / test-cases / coverage + history/（更正链）
 │   └── reference/             # 外部参考（sample-日常集-生活工作台.html）
 ├── prototype/
-│   ├── index.html          # **页面层**高保真原型 · **单一整合原型**（D-188 · 2026-11-04-1 起，2026-11-06-4 · 15144 行）：主原型 7 页面（今日总览〔冷启动第一页〕、应用设置中心与 5 个保质期页面，交互演示）+ ledger/todo/weight/kit 四模块并入（容器 #pg-ledger/#pg-todo/#pg-weight/#pg-kit，程序级四概览、左侧抽屉五入口真导航；百宝箱 L1 全文已内联）
+│   ├── index.html          # **页面层**高保真原型 · **单一整合原型**（D-188 · 2026-11-04-1 起，2026-11-06-4 · 15154 行）：主原型 7 页面（今日总览〔冷启动第一页〕、应用设置中心与 5 个保质期页面，交互演示）+ ledger/todo/weight/kit 四模块并入（容器 #pg-ledger/#pg-todo/#pg-weight/#pg-kit，程序级四概览、左侧抽屉五入口真导航；百宝箱 L1 全文已内联）
 │   ├── core.js             # **L1 纯逻辑层**（51 个纯逻辑函数 + 8 个常量（+ 2 个 DB 存取器）· **导出集合共 60 个成员**；**无 DOM / 无 `wx` / 无定时器** → 可裸 `require`）
 │   └── CHANGELOG.md        # 原型变更记录（旧记录已迁 docs/requirements/expiry/history/prototype-changes.md，42abf8c R073；本文件自 2026-11-05-1 起新记）
 ├── miniprogram/            # **小程序工程**（r25 落地 · 239 个源码文件）
 │   ├── app.js / app.json / app.wxss / sitemap.json
-│   │                        入口（onLaunch 判 defaultTool → reLaunch）/ 路由 35 页 / 71 个设计令牌
-│   ├── pages/               11 个页面目录：tools · home · add · detail · settings · category · alert · kit · weight · **ledger** · **todo**
+│   │                        入口（冷启动恒落今日总览 · D-213 全仓无 tab 页）/ 路由 35 页 / 71 个设计令牌
+│   ├── pages/               11 个页面目录：**overview** · home · add · detail · settings · category · alert · kit · weight · **ledger** · **todo**
 │   │                        （**kit/** = 百宝箱 **10 页**：目录 / 计算 / 图片 / 拼图 / **证件照** / **拼豆** / **开发者工具** / **二维码** / **亲戚关系** / **农历干支** —— r39 + r42 + r43 + r45 + **r46** + **r47** + **r48** + **r49**（r49 = 把既有的「选择困难」做实，**不新增页**））
 │   ├── custom-tab-bar/      自绘 TabBar 四件套
 │   ├── utils/               core.js（**prototype/core.js 的逐字节副本**）/ storage.js（异步存储层）/

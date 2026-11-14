@@ -86,7 +86,7 @@ D-186/187/185的今日总览首页、移除默认工具与倒计时占位决定�
 
 **保质期管家**（`home/index`）
 ```
-① 品牌头（返回工具箱 · 品牌图标 · 标题 · 铃铛角标）   ← 唯一全局导航
+① 品牌头（品牌图标 · 标题 · 铃铛角标；返回由原生导航栏承担 · D-213）
 ② 回访引导条（条件显示 · 可关闭）
 ③ 三态统计卡（已到期 / 即将到期 / 时间充足）          ← 全局第一信息层
 ④ 口径说明行（statnote：按开封后期限计算的件数 / 已停止提醒的件数）
@@ -242,7 +242,7 @@ D-186/187/185的今日总览首页、移除默认工具与倒计时占位决定�
 
 #### 模板 D · 目录页
 
-**2 页归位**：`tools/index`、`kit/index`
+**2 页归位**：`overview/index`、`kit/index`
 
 ```xml
 <!-- ① 页头（工具箱：标题 + 引导文案） -->
@@ -267,11 +267,11 @@ D-186/187/185的今日总览首页、移除默认工具与倒计时占位决定�
 
 | # | 页面 | 模板 | 状态分支现状 | 本轮要改什么 |
 | --- | --- | --- | --- | --- |
-| 1 | `pages/tools/index` | **D** | loading | 补工具身份色标识位（§5.1） |
+| 1 | `pages/overview/index` | **L** | loading / loadError | 今日总览：模块抽屉五入口 + 四快捷 + 四概览卡（D-193~D-198 · A8 断言） |
 | 2 | `pages/home/index` | **L** | loading / empty 四分叉 | 补分片反馈条（P-07）+ 统计卡口径小字（P-19） |
 | 3 | `pages/add/index` | **F** | loading / 字段级 err | 去 `overflow-y:auto`（P-13）+ 浮层加 `max-height`（P-14） |
 | 4 | `pages/detail/index` | **T** | loading | 详情行键名对比度（§3.4） |
-| 5 | `pages/settings/index` | **F** | loading | 焦点环 + 密钥输入框可访问名称 |
+| 5 | `pages/settings/index` | **F** | loading | 统一设置中心（D-210）：分组 chips 焦点环 + 分组行与密钥输入框可访问名称 |
 | 6 | `pages/category/index` | **L** | loading / **无空态** | **补空态**（§2.4 C-01） |
 | 7 | `pages/alert/index` | **L** | loading / empty 三原因 | 补「读盘失败」独立态（§2.4 A-01） |
 | 8 | `pages/kit/index` | **D** | empty（搜索无结果） | 热区 3 处 + 链接对比度（K-04 / K-05 / K-06） |
@@ -303,7 +303,7 @@ D-186/187/185的今日总览首页、移除默认工具与倒计时占位决定�
 | 34 | `pages/todo/detail` | **T** | loading / 错误卡 | 焦点环 |
 | 35 | `pages/todo/export` | **T** | loading / 错误卡 | 焦点环 |
 
-**归位统计**：**列表页 9 / 表单页 19 / 详情页 5 / 目录页 2 = 35** ✅
+**归位统计**：**列表页 10 / 表单页 19 / 详情页 5 / 目录页 1 = 35** ✅（② 换页：tools→overview，D-186/D-213）
 
 ---
 
@@ -793,11 +793,10 @@ this.globalData.ready = storage.load().then(/* 原有逻辑 */).catch(function (
 
 | # | 文件:行 | 元素 | 建议 `aria-label` | 文案来源 |
 | --- | --- | --- | --- | --- |
-| 1 | `pages/home/index.wxml:9` | `.iconbtn`（返回工具箱） | 「返回工具箱」 | **新增** `home.backLabel` |
-| 2 | `pages/home/index.wxml:16` | `.iconbtn.bell`（铃铛） | 「提醒中心，{n} 条待处理」 | **新增** `home.bellLabel`（`{n}` = `badge`） |
-| 3 | `pages/home/index.wxml:25` | `.fav-close`（关闭引导条） | 「关闭提示」 | **新增** `home.favCloseLabel` |
-| 4 | `pages/todo/index.wxml:87` | `.fab`（+） | 「添加待办」 | **新增** `todo.list.fabLabel` |
-| 5 | `pages/kit/index.wxml:7` | `.search-clear`（✕） | 「清空搜索」 | **新增** `kit.searchClearLabel` |
+| 1 | `pages/home/index.wxml` | `.iconbtn.bell`（铃铛） | 「提醒中心，{n} 条待处理」 | **新增** `home.bellLabel`（`{n}` = `badge`） |
+| 2 | `pages/home/index.wxml` | `.fav-close`（关闭引导条） | 「关闭提示」 | **新增** `home.favCloseLabel` |
+| 3 | `pages/todo/index.wxml` | `.fab`（+） | 「添加待办」 | **新增** `todo.list.fabLabel` |
+| 4 | `pages/kit/index.wxml` | `.search-clear`（✕） | 「清空搜索」 | **新增** `kit.searchClearLabel` |（原 #1 自绘「返回工具箱」按钮已随 D-213 删除）
 | 6 | `pages/kit/index.wxml:34` | `.link`（清空搜索） | 「清空搜索」 | **复用** `kit.emptyAction` |
 | 7 | `pages/kit/index.wxml:36` | `.link`（看全部工具） | 「看全部工具」 | **复用** `kit.emptyAll` |
 | 8 | `pages/kit/collage.wxml:50` | `.op-btn`（↑） | 「上移」 | **新增** `kit.collage.moveUpLabel` |
@@ -1489,7 +1488,7 @@ this.globalData.ready = storage.load().then(/* 原有逻辑 */).catch(function (
 | **UX-A-26** | **文本承载型 `flex:1` 必须有 `min-width:0`** | 规则声明了 `flex:1`（或 `flex:1 1 auto`）**且** 该容器内含文本子元素 → 必须同时声明 `min-width:0` → 否则判红 | `minicheck.js` | 🔴 **判红 49 处**（脚本实测：全工程 `flex:1` 且容器**直接承载数据插值**、同时缺 `min-width:0` 的规则共 **49** 条；其中真正会被长文本撑破的是「名称/标题/数值」类容器，如 `pages/home/index.wxss:88` 的 `.left`、`:18` 的 `.title`、`pages/category/index.wxss:7` 的 `.left`、`pages/alert/index.wxss:12` 的 `.left`、`pages/settings/index.wxss:11` 的 `.lbl`、`pages/weight/detail.wxss:12` 的 `.detail-val`、`pages/todo/detail.wxss:16` 的 `.td-v` 等） |
 | **UX-A-27** | **标记类 / 多标签容器必须可换行** | ① 同时容纳「可省略文本」+「不可省略标记」的容器必须声明 `flex-wrap:wrap`<br>② 多个同尺寸 chip 并排的容器必须 `flex-wrap:wrap` **或** 位于 `<scroll-view scroll-x>` 内 → 否则判红 | `minicheck.js` | 🔴 **判红 4 处**（`pages/home/index.wxss:90` 的 `.n-row`（名称 + 「示例」/「已停止提醒」双标记）+ `pages/weight/add.wxss:43` 与 `pages/ledger/add.wxss:47` 的 `.quick-dates`（4~5 个 `.qdate` 且**不换行、不可滚动** → 右侧选项被截断）+ `pages/category/index.wxss:9` 的 `.n-row`（同款双标记）） |
 | **UX-A-28** | **日历「不可选」状态必须有非颜色线索** | `pages/add/index.wxml` 的日历格子 class 含 `disabled` → 该格的样式规则**不得只靠 `opacity` 表达不可选**；必须同时具备：置灰描边（≥3:1）/ 前置符号（`—`）/ `aria-label` 内说明「不可选」**至少一项**<br>⚠️ 同理适用于翻页按钮的 `.cal-nav.off`（到边界）<br>⚠️ **必须与 `.cd-cell.out`（非本月但可选）区分开** —— 两者不可只靠深浅区分 | `minicheck.js` | 🔴 **判红 2 处**（`pages/add/index.wxss:116` 的 `.cd-cell.disabled`（`opacity:.28` → 合成后 **1.45:1**，无非颜色线索）+ `:99` 的 `.cal-nav.off`（`opacity:.3` → **1.70:1**，仅图标变淡）） |
-| **UX-A-29** | **`ready.then` 链必须有 `.catch`** | 扫描 `miniprogram/**/*.js`：每一处 `globalData.ready.then(` → **同一语句内**必须出现 `.catch(` → 否则判红<br>白名单：`app.js` 源头那 1 处（由 §2.5 的根治方案在源头兜底） | `minicheck.js` | 🔴 **判红 12 处**（实测：`add/index:121` / `alert/index:45,53` / `category/index:33,41` / `detail/index:50,58` / `home/index:81` / `settings/index:59,67` / `tools/index:43,52`） |
+| **UX-A-29** | **`ready.then` 链必须有 `.catch`** | 扫描 `miniprogram/**/*.js`：每一处 `globalData.ready.then(` → **同一语句内**必须出现 `.catch(` → 否则判红<br>白名单：`app.js` 源头那 1 处（由 §2.5 的根治方案在源头兜底） | `minicheck.js` | 🔴 **判红 10 处**（实测：`add/index:121` / `alert/index:45,53` / `category/index:33,41` / `detail/index:50,58` / `home/index:81` / `settings/index:59,67`；原 `tools/index:43,52` 已随 P7 退役消失〔② 复核 2026-11-15〕） |
 
 > **📌 追加两条的来由（Phase 2 收尾）**
 >

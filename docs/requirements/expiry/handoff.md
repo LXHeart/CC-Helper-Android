@@ -14,7 +14,7 @@
 | design_direction_path | [当前方向](../project/prototypes/design-direction.md) |
 | design_tokens_path | [当前令牌](../project/prototypes/design-tokens.md) |
 | platform_risks_path | [平台底账](platform-risks.md)，现有证据与缺证按条保留 |
-| development_handoff_path | unknown，本轮未启动生产开发 |
+| development_handoff_path | `docs/development/project/architecture.md`（② 交接总入口 DEV-project-20261113-01；任务书 `docs/development/project/tasks/`、证据 `docs/development/project/tests/DEV-project-20261113-01/`） |
 | contract_path | N/A，无新增后端 |
 
 ## 本轮改进
