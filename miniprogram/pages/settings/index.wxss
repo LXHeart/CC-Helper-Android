@@ -12,6 +12,10 @@
 .lbl{ font-size:30rpx; color:#29251f; flex:1; min-width:0; }
 .lbl.danger, .row.danger .val{ color:#a5463d; }
 .val{ font-size:28rpx; color:#6a635a; }
+/* ⚠️ **0 条待办 → 清空入口置灰**（R-2 · 与记账子页的 `lg-off` 同一口径）：
+   本机确实没有待办时，那个动作必然无意义 → 别让它看起来还能点。
+   ⚠️ **只改颜色，不改热区**（`.row.tap` 的 min-height 不变 → 布局不跳）。 */
+.row.off .lbl.danger{ color:#6a635a; }
 /* ⚠️ **导出按钮用的是 `<button>`**（`open-type` 只在 `<button>` 上生效，DoD 52 v1.0 方案 A）→
    必须**清掉 `<button>` 的默认样式**（灰底 + 边框 + 默认字号 + 居中），
    否则它跟旁边那些 `<view>` 行长得不一样（用户一眼就看出「这个不一样」）。 */

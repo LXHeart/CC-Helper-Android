@@ -317,6 +317,10 @@ function save(tasks){
 
 /**
  * 清空本机待办（**只清待办**：不动识别密钥、不动其他工具的数据 · F-07-AC-04）。
+ * ⚠️ **空库必须算成功**（R-2 · 与 `storage.removeKeyReliably` 同一口径）：
+ *   平台删一个**不存在的键**也可能走 fail（errMsg 带 data not found）→
+ *   那**不是失败**（清一台本来就没有待办的设备不算失败）→ 复查键是否真的还在，
+ *   不在了 = 幂等成功 → 调用方（设置中心）才不必弹「清空失败」（界面不许说谎 · F-07-AC-07）。
  * @returns {Promise<boolean>} true = 该键已确认不存在
  */
 function clear(){
@@ -326,10 +330,32 @@ function clear(){
         key: TODO_KEY,
         success: function(){ resolve(true); },
         fail: function(err){
-          console.warn("待办清空失败:", err && (err.errMsg || err.message));
-          resolve(false);
+          keyStillExists().then(function(exists){
+            if (exists){
+              // ⚠️ **复查仍在才留痕**（not-found 是幂等成功，先 warn 会把排障者带偏）。
+              console.warn("待办清空失败:", err && (err.errMsg || err.message));
+              resolve(false);                     // 复查仍在 = 真没删掉
+            } else {
+              resolve(true);                      // 平台 not found → 幂等成功
+            }
+          });
         }
       });
+    });
+  });
+}
+
+/**
+ * 复查待办键是否仍存在（删除失败后的幂等确认；**只探测存在性，不读内容**）。
+ * ⚠️ **本文件不能 require `storage.js`**（`storage.js` require 本文件 → 循环依赖）→
+ *   这里自己写一份最小实现（与 `storage.keyStillExists` 同一判据、同一形状）。
+ */
+function keyStillExists(){
+  return new Promise(function(resolve){
+    wx.getStorage({
+      key: TODO_KEY,
+      success: function(){ resolve(true); },
+      fail: function(){ resolve(false); }
     });
   });
 }

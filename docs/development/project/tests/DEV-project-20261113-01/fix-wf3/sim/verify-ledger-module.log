@@ -1,0 +1,18 @@
+========== R-1 补证 · 记账模块级「清空账目」 ==========
+[ledger] 清空前 form={"type":"expense","amount":"12.50","categoryId":"","categoryName":"","date":"2026-11-15","note":"","err":"请选择分类","reject":""}
+[shot] /Users/LXH/claude/CC Helper/docs/development/project/tests/DEV-project-20261113-01/fix-wf3/sim/r1-ledger-module-before.jpg
+  ✅ 设置中心记账组里能找到「记账设置」入口
+[ledger] 子页=pages/ledger/settings entryCount=1
+  ✅ 记账设置页有「清空账目」按钮
+[ledger] 清空账目后 entryCount=0
+  ✅ 「清空账目」成功后账目条数归零
+[shot] /Users/LXH/claude/CC Helper/docs/development/project/tests/DEV-project-20261113-01/fix-wf3/sim/r1-ledger-module-cleared.jpg
+[ledger] 返回后 page=pages/ledger/add
+[ledger] 清空后 form={"type":"expense","amount":"","categoryId":"","categoryName":"","date":"2026-11-15","note":"","err":"请输入金额","reject":""}
+  ✅ 「清空账目」后记账表单草稿已失效
+[shot] /Users/LXH/claude/CC Helper/docs/development/project/tests/DEV-project-20261113-01/fix-wf3/sim/r1-ledger-module-after.jpg
+[ledger] 清空账目后其他模块：{"items":1,"weights":3,"ledger":0}
+  ✅ 「清空账目」没有动保质期台账与体重记录（F-06-AC-07）
+  ✅ 账目确实被清空了
+
+### R-1 补证（记账模块级清空）结论：失败 0 项

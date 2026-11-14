@@ -1,0 +1,1 @@
+node tools/docnums.js → exit 0（无输出即通过：文档里的每个实测规模数字都与实测一致）

@@ -1,0 +1,7 @@
+---------- ④ 记账 1 条（真实 UI） ----------
+[ledger] 分类可选数=11
+[ledger] 选中分类=餐饮 amount=25
+[shot] /Users/LXH/claude/CC Helper/docs/development/project/tests/DEV-project-20261113-01/fix-wf3/sim/baseline-ledger.jpg
+
+### 恢复后的等效基线（存储真值）：{"items":0,"itemNames":[],"weights":0,"ledgerEntries":0,"todo":0}
+### 目标：expiry 1 / weight 3 + 身高 / ledger 1 / todo 0

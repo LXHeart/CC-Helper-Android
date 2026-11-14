@@ -252,6 +252,58 @@ Page({
     }catch(e){ /* 拿不到单例时只能依赖存活标志 */ }
   },
 
+  /* ---------------- 会话态失效（F-06 / F-07） ---------------- */
+
+  /**
+   * **让账目模块的会话临时态失效**（模块级「清空账目」/ 全量清空成功后调用）。
+   * ⚠️ **只清账目范围**（ledger B5.6「清空账目只清 ledger 及其临时态」/ F-06-AC-07）：
+   *   别的模块（待办草稿 / 保质期表单 / 瘦了么交接值）**一律不受影响**。
+   * ⚠️ 本页的会话临时态 = **在飞识别 + 识别结果 + 核对浮层里的草稿**
+   *   （ledger F-06:28「成功清空只清本模块记录及账目表单/详情/识别临时态」）。
+   */
+  invalidateLedgerSessionState(){
+    this.bumpFormVersion();                 // ⚠️ 在飞识别结果作废（回来也不回填 · CR-006）
+    this.stopTimer();
+    this.canceled = true;                   // ⚠️ 不让停止事件再发识别请求
+    this.heard = "";
+    this.amountDraft = "";
+    this.amountFen = 0;
+    this.typeKey = ledger.LEDGER_TYPE_EXPENSE;
+    this.categoryId = "";
+    this.dateISO = "";
+    this.noteDraft = "";
+    this.reasonAmount = "";
+    this.reasonCategory = "";
+    this.reasonDate = "";
+    this.reasonNote = "";
+    this.kind = "";
+    this.setData({
+      // ⚠️ **回到本页的初始态**（语音 = 示例态；识图 = 选图态）→ 旧结果不许复活。
+      stage: this.data.mode === MODE_IMAGE ? "pick" : "example",
+      recording: false,
+      recSeconds: 0,
+      timerText: "0",
+      review: null,
+      editing: "",
+      editValue: "",
+      pickDate: "",
+      catOptions: [],
+      catPickerOpen: false,
+      imgPath: "",
+      errTitle: "",
+      errHint: "",
+      emptyTitle: ""
+    });
+  },
+
+  /**
+   * **让本次会话里残留的临时态失效**（设置中心「清空全部数据」成功后调用）。
+   * ⚠️ **挂接点契约**（T-project-004 定）：设置中心遍历页面栈逐页调同名方法。
+   */
+  invalidateSessionState(){
+    this.invalidateLedgerSessionState();
+  },
+
   /* ---------------- 双重失效标识（防串） ---------------- */
 
   /** 使所有在飞的识别结果失效（换流程 / 离页时调用）。 */

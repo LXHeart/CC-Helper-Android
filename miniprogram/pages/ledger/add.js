@@ -211,6 +211,10 @@ Page({
     if (this.data.loaded) this.applyPendingFill();
     // ⚠️ **密钥可能在设置页被配好 / 取消** → 每次回页面都要重算置灰状态。
     this.refreshEntryState();
+    // ⚠️ **导航栏标题跟着编辑态走**（清空成功后本页已不是编辑态 → 标题不许还写着「编辑」）。
+    //   ⚠️ **只能在本页可见时设**（`wx.setNavigationBarTitle` 改的是**当前页**的标题 →
+    //   在隐藏页里调会把**别的页**的标题改掉）。
+    fmt.setNavTitle(this.data.editing ? "ledger.add.titleEdit" : "ledger.add.title");
   },
 
   /* ---------------- 识别通道入口 ---------------- */
@@ -489,6 +493,70 @@ Page({
       canSave: ok && !missing && !hard && !!form.categoryId,
       amountPreview: ok ? i18n.fmt(L.add.amountPreview, { v: L.yuan + ledger.formatFen(fen) }) : ""
     });
+  },
+
+  /* ---------------- 会话态失效（F-06 / F-07） ---------------- */
+
+  /**
+   * **让账目模块的会话临时态失效**（模块级「清空账目」/ 全量清空成功后调用）。
+   * ⚠️ **只清账目范围**（ledger B5.6「清空账目只清 ledger 及其临时态」/ F-06-AC-07）：
+   *   别的模块（待办草稿 / 保质期表单 / 瘦了么交接值）**一律不受影响**。
+   * ⚠️ **表单草稿就是页面实例上的表单值**（记账模块没有跨栈草稿表）→
+   *   清空后本页若还留着旧表单，用户会把已被清掉的账目内容再存一遍。
+   */
+  invalidateLedgerSessionState(){
+    // ⚠️ **识别结果的跨页交接值作废**（采集页 → 记一页；不清 → 旧结果会回填到空表单上）。
+    const app = (typeof getApp === "function") ? getApp() : null;
+    if (app && app.globalData) app.globalData.ledgerVoiceFill = null;
+    // ⚠️ **编辑中的那条账目已被清掉** → 不再是编辑态（否则保存时按旧 id 改一条不存在的记录
+    //   → 界面说「已保存」而库里什么都没有 = 界面说谎）。
+    this.editingId = "";
+    this.amountText = "";
+    this.typeTouched = false;
+    this.dateTouched = false;
+    this.pendingSource = "";
+    this.fillSource = "";
+    this.pendingFill = null;
+    this.rejectToken = 0;
+    const L = i18n.ns("ledger");
+    const today = ledger.todayISO();
+    const form = {
+      type: ledger.LEDGER_TYPE_EXPENSE,
+      amount: "",
+      categoryId: "",
+      categoryName: "",
+      date: today,
+      note: "",
+      err: "",
+      reject: ""
+    };
+    this.setData({
+      editing: false,
+      notFound: false,
+      form: form,
+      categories: this.buildCategories(form.type),
+      categoryOpen: false,
+      // ⚠️ **备注弹窗里的临时值也要作废**（它是表单草稿的一部分 · F-02-AC-22）。
+      noteDialogOpen: false,
+      noteDraft: "",
+      noteCount: 0,
+      noteSummary: "",
+      inlineErr: "",
+      today: today,
+      minDate: "2000-01-01",
+      dateOptions: dateOptions(L, today)
+    });
+    // ⚠️ **标题不在这里设**（本页此刻可能是**隐藏页** → `wx.setNavigationBarTitle` 改的是
+    //   **当前页**的标题 → 只能等本页可见时由 `onShow` 同步）。
+    this.refresh();
+  },
+
+  /**
+   * **让本次会话里残留的临时态失效**（设置中心「清空全部数据」成功后调用）。
+   * ⚠️ **挂接点契约**（T-project-004 定）：设置中心遍历页面栈逐页调同名方法。
+   */
+  invalidateSessionState(){
+    this.invalidateLedgerSessionState();
   },
 
   /* ---------------- 输入 ---------------- */

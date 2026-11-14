@@ -1,0 +1,47 @@
+WF3 修复轮 · 证据索引（cycle-id DEV-project-20261113-01 · 基线 commit 6c9f632）
+==========================================================================
+本目录 = ②修复轮「跑得顺」的全部可复核证据。逐项说明见文件自身内容。
+
+【一】R-1 · 全量清空 / 模块级清空后的会话态失效（正确性审查 REVISE）
+  运行态（模拟器，真实 UI 手点 + 真实二次确认）
+    sim/verify-r1.log                 三页逐页：填草稿 → 设置中心「清空全部数据」→ 返回该页 → 失效
+    sim/r1-expiry-before.jpg           保质期新增页 · 清空前（表单有草稿）
+    sim/r1-expiry-after.jpg            保质期新增页 · 清空返回后（表单已空）
+    sim/r1-ledger-before.jpg           记账「记一笔」· 清空前
+    sim/r1-ledger-after.jpg            记账「记一笔」· 清空返回后（金额已空）
+    sim/r1-capture-before.jpg          记账采集页 · 清空前（核对浮层在）
+    sim/r1-capture-after.jpg           记账采集页 · 清空返回后（回到示例态）
+    sim/verify-ledger-module.log       记账模块级「清空账目」→ 账目表单失效 + 别的模块不受影响
+    sim/r1-ledger-module-before.jpg / -cleared.jpg / -after.jpg
+  L1 护栏（Node）
+    miniprogram/tests/fix-wf3-session-invalidate.test.js（12 条：R-1 9 条 + R-2 3 条）
+
+【二】R-2 · 设置中心「清空待办」0 条的清空口径（正确性审查 REVISE）
+  运行态
+    sim/verify-r2.log                  0 条 → 入口置灰 + 点它不弹确认框 + 如实说明 + 没误删
+    sim/r2-todo-empty-before.jpg       0 条时的「清空待办」入口（置灰 + 说明）
+    sim/r2-todo-empty-after.jpg        点它之后（toast「本机没有待办，无需清空」，无确认框）
+  L1 护栏：同上的 fix-wf3-session-invalidate.test.js（R-2 3 条）
+
+【三】T-补 · 护栏转红实验（测试有效性审查 REVISE-1：上一轮声称「均经变异验证转红」零留痕）
+  mutation-red.js                      实验脚本（临时破坏 → 用例转红 → 逐字节恢复 → 转绿）
+  mutation-red/SUMMARY.txt             17 条汇总（5 条上一轮护栏 + 12 条本轮护栏）
+  mutation-red/01..17-*.log           每条一行：变异点 / 变异片段命中次数 / 红在哪条用例 / 还原确认
+
+【四】闸门（修完实跑，六闸全绿 + npm test）
+  gate-0-npm-test.txt                 node --test "miniprogram/tests/*.test.js" → 690/690
+  gate-1-selfcheck.txt                tools/selfcheck.js            → ✅ 全部自检通过
+  gate-2-minicheck.txt                tools/minicheck.js            → ✅ 小程序守卫全部通过（188 项）
+  gate-3-dod-coverage.txt             tools/dod_coverage_check.js   → ✅ 无阻塞问题
+  gate-4-mutation-precheck.txt        tools/mutation-precheck.js    → 661 锚点全可用 / 死变异 0
+  gate-5-docnums.txt                  tools/docnums.js              → ✅ 文档数字与实测一致
+  gate-6-verify-optimize.txt          tools/verify-optimize.js      → ✅ 专项验证全部通过（28 项）
+  ⚠️ **全量变异（661 条）与 L2（18 项）本轮未跑** —— 按主理人简报「仅实跑失配锚，不跑全量变异/l2」，
+     由主理人终审后统一跑。
+
+【五】模拟器收尾状态
+  sim/inspect.js                      只读盘点脚本（⚠️ 存储里存的是 JSON 文本 → 必须 parse）
+  sim/inspect-baseline.log            收尾盘点：expiry 1 / weight 3 + 身高 170 / ledger 1 / todo 0
+  sim/make-baseline.js                造数（全部真实 UI：分类点选 / 输入 / 日历选日期 / 保存）
+  sim/cleanup-baseline.js             多余数据经**详情页删除按钮 + 二次确认**清理（真实 UI）
+  结束时模拟器停在 pages/overview/index（未 quit）。

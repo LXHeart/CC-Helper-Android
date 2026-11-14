@@ -1,0 +1,17 @@
+========== R-2 · 设置中心「清空待办」· 本机 0 条 ==========
+[r2] page=pages/settings/index
+[r2] todoTotal=0 todoEmpty=true
+  ✅ 前置条件：本机 0 条待办
+  ✅ 本机 0 条时「清空待办」入口被置灰（todoEmpty=true）
+[r2] 清空待办那一行的 class="row tap danger off"
+  ✅ 清空待办那一行带上了置灰类（off）
+[r2] 清空入口下方的说明文案="本机没有待办，无需清空"
+  ✅ 给了如实的说明（而不是原来的清空范围说明）
+[shot] /Users/LXH/claude/CC Helper/docs/development/project/tests/DEV-project-20261113-01/fix-wf3/sim/r2-todo-empty-before.jpg（CLI · 593x1280）
+[shot] /Users/LXH/claude/CC Helper/docs/development/project/tests/DEV-project-20261113-01/fix-wf3/sim/r2-todo-empty-after.jpg（CLI · 593x1280）
+[r2] showModal 是否被调用=false
+  ✅ 0 条时**没有**弹二次确认框（没让用户点一个必然无意义的动作）
+[r2] 本机待办条数（存储真值）=0
+  ✅ 本机待办仍是 0 条（没有误删任何东西）
+
+### R-2 运行态验证结论：失败 0 项

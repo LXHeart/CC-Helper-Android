@@ -110,6 +110,12 @@ Page({
     todoCountText: "",
     /** 本机待办总条数（清空确认框要写明「全部 N 条」）。 */
     todoTotal: 0,
+    /**
+     * ⚠️ **本机确实没有待办**（R-2）—— **读成功了、且一条都没有**才为 true。
+     * ⚠️ **读不出来时必须为 false**（`todoReadFailed`）：那不是「没有待办」，
+     *   那是「读不出来」→ 此时**不许**把清空入口置灰（用户恰恰需要它来清掉损坏数据）。
+     */
+    todoEmpty: false,
     /** 全量清空的完成状态（**只有全部成功才有**）。 */
     clearDone: "",
     /** 全量清空的失败明细（**有失败项时不显示完成状态**）。 */
@@ -219,7 +225,7 @@ Page({
     this.setData({ todoLoading: true, todoReadFailed: false });
     todoStore.loadState().then(function(res){
       if (todoStore.isReadError(res.state)){
-        self.setData({ todoLoading: false, todoReadFailed: true, todoCountText: "", todoTotal: 0 });
+        self.setData({ todoLoading: false, todoReadFailed: true, todoCountText: "", todoTotal: 0, todoEmpty: false });
         return;
       }
       const tasks = res.tasks || [];
@@ -230,9 +236,12 @@ Page({
       const text = done > 0
         ? i18n.fmt(L.todoCountWithDone, { n: tasks.length, m: done })
         : i18n.fmt(L.todoCount, { n: tasks.length });
-      self.setData({ todoLoading: false, todoReadFailed: false, todoCountText: text, todoTotal: tasks.length });
+      // ⚠️ **`todoEmpty` 只在「读成功且一条都没有」时为 true**（R-2）——
+      //   空库时清空入口置灰（别让用户点一个必然无意义的动作）。
+      self.setData({ todoLoading: false, todoReadFailed: false, todoCountText: text,
+                     todoTotal: tasks.length, todoEmpty: tasks.length === 0 });
     }).catch(function(){
-      self.setData({ todoLoading: false, todoReadFailed: true, todoCountText: "", todoTotal: 0 });
+      self.setData({ todoLoading: false, todoReadFailed: true, todoCountText: "", todoTotal: 0, todoEmpty: false });
     });
   },
 
@@ -245,10 +254,16 @@ Page({
    * 清空待办（**只清待办范围** · todo F-07「清空粒度」行）。
    * ⚠️ **二次确认**（清理类操作一律二次确认）。
    * ⚠️ **文案必须与「清空全部数据」区分开范围**（两者的键不同、影响不同、恢复方式不同）。
+   * ⚠️ **本机确实没有待办 → 不弹确认框、不假装清过**（R-2 · 与 ledger F-06-AC-08 同一口径）：
+   *   界面上那个入口此时是**置灰**的；这里是**兜底**（行仍绑着 tap，防手滑 / 防外部调用）。
    */
   onClearTodo(){
     const self = this;
     const L = i18n.ns("settings");
+    if (this.data.todoEmpty){
+      wx.showToast({ title: L.todoClearEmptyHint, icon: "none", duration: 2000 });
+      return;
+    }
     wx.showModal({
       title: L.todoClearTitle,
       content: i18n.fmt(L.todoClearBody, { n: this.data.todoTotal }),
@@ -576,7 +591,12 @@ Page({
         const pages = getCurrentPages();
         for (let i = 0; i < pages.length; i++){
           const p = pages[i];
-          if (p && typeof p.invalidateSessionState === "function"){
+          // ⚠️ **不许调自己**（R-1 修复轮实测）：**本页也在页面栈里** →
+          //   自己调自己 → 每层都重跑一遍失效逻辑 → 递归到栈溢出（几千层）。
+          //   轻则白跑几千层；**重则把「清空全部数据」卡住十几秒**（每一层都跟着
+          //   重画一遍栈内页面的表单）→ 用户以为界面死了。
+          if (!p || p === this) continue;
+          if (typeof p.invalidateSessionState === "function"){
             try{ p.invalidateSessionState(); }catch(e){}
           }
         }

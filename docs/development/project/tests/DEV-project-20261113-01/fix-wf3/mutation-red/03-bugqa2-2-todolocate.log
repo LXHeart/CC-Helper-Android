@@ -1,0 +1,24 @@
+=== 转红实验 03-bugqa2-2-todolocate ===
+护栏：BUG-QA2-2 同类点·todoLocate（t-todo-001-pages.test.js）
+被破坏的生产文件：miniprogram/pages/settings/index.js
+变异点（破坏的行为）：清空待办后「保存后定位」的交接值不作废 → 列表页照着它报一条已被清掉的待办的去向（界面说谎）
+测试文件：miniprogram/tests/t-todo-001-pages.test.js
+变异片段命中次数：1（必须恰好 1 次 → 因果链唯一）
+时间：2026-11-14T18:45:34.158Z
+
+
+---- ① 破坏后跑测试（**必须转红**）----
+$ node --test miniprogram/tests/t-todo-001-pages.test.js
+退出码：1（非 0 = 红）
+通过数 / 失败数：26 / 1
+红在的用例：
+  ✗ BUG-QA2-2 同类点 · 清空后「保存后定位」交接值作废（不许对已清掉的待办报去向）
+✅ 已转红。
+
+---- ② 恢复后跑测试（**必须转绿**）----
+$ node --test miniprogram/tests/t-todo-001-pages.test.js
+退出码：0（0 = 绿）
+通过数 / 失败数：27 / 0
+逐字节还原校验：✅ 一致
+
+✅ 结论：可证伪（破坏 → 红；恢复 → 绿；文件逐字节还原）

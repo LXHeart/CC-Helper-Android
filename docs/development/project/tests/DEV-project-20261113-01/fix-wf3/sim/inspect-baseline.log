@@ -1,0 +1,65 @@
+[inspect] page=pages/overview/index
+[inspect] {
+ "main": {
+  "items": [
+   {
+    "id": "i_mwgqq9sq5ivl",
+    "name": "牛奶",
+    "cat": "c_cos",
+    "prod": "2026-11-15",
+    "shelfVal": 6,
+    "shelfUnit": "m"
+   }
+  ],
+  "categories": [
+   {
+    "id": "c_cos",
+    "name": "化妆品"
+   },
+   {
+    "id": "c_food",
+    "name": "食品"
+   },
+   {
+    "id": "c_med",
+    "name": "药品"
+   }
+  ],
+  "weights": [
+   {
+    "id": "w_1794681009733_0bzwt4"
+   },
+   {
+    "id": "w_1794681017378_44plkx"
+   },
+   {
+    "id": "w_1794681025034_pb4sxz"
+   }
+  ],
+  "weightSettings": {
+   "unit": "kg",
+   "heightCm": 170,
+   "targetWeightG": null,
+   "targetDate": "",
+   "onboarded": false
+  },
+  "ledgerEntries": [
+   {
+    "id": "led_1794681760411_1",
+    "type": "expense",
+    "amountFen": 2500,
+    "categoryId": "food",
+    "date": "2026-11-15"
+   }
+  ]
+ },
+ "todo": {
+  "count": 0
+ },
+ "aikey": false,
+ "storageKeys": [
+  "__qa_toasts__",
+  "shelf-life-manager-v1",
+  "shelf-life-manager-v1_prefs"
+ ]
+}

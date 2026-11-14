@@ -103,10 +103,40 @@ Page({
         }, "")
           .then(function(ok){
             if (!ok) return;                    // ⚠️ 落盘失败 → **不假装清成功**（commit 内部已弹失败提示）
+            // ⚠️ **账目模块的会话临时态一并作废**（ledger B5.6「清空账目只清 ledger 及其临时态」/
+            //   F-06:28「成功清空只清本模块记录及账目表单/详情/识别临时态」）：
+            //   栈内的「记一笔」表单草稿 / 采集页的在飞识别 / 识别结果的跨页交接值都不许复活。
+            self.invalidateLedgerSessionState();
             wx.showToast({ title: L.settings.cleared, icon: "none" });
             self.render();
           });
       }
     });
+  },
+
+  /**
+   * **让账目模块的会话临时态失效**（模块级「清空账目」成功后调用）。
+   * ⚠️ **只清账目范围**（F-06-AC-07 / ledger B5.6）：**不许**调设置中心那个
+   *   `invalidateSessionState()`（它清的是**全应用**的临时态：待办草稿、共享交接值……）。
+   * ⚠️ **只对记账模块自己的页面调**（用**模块专属方法名**判定，不靠页面路径猜）→
+   *   待办 / 保质期 / 瘦了么的会话态**一律不受影响**。
+   */
+  invalidateLedgerSessionState(){
+    // ⚠️ **识别结果的跨页交接值作废**（采集页 → 记一页；不清 → 旧结果回填到空表单上）。
+    const app = (typeof getApp === "function") ? getApp() : null;
+    if (app && app.globalData) app.globalData.ledgerVoiceFill = null;
+    try{
+      if (typeof getCurrentPages === "function"){
+        const pages = getCurrentPages();
+        for (let i = 0; i < pages.length; i++){
+          const p = pages[i];
+          // ⚠️ **不许调自己**（本页也在页面栈里 → 自递归 → 每层重跑一遍失效逻辑）。
+          if (!p || p === this) continue;
+          if (typeof p.invalidateLedgerSessionState === "function"){
+            try{ p.invalidateLedgerSessionState(); }catch(e){}
+          }
+        }
+      }
+    }catch(e){}
   }
 });

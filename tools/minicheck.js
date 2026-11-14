@@ -11695,6 +11695,66 @@ check("UX-A-28 · 日历「不可选」状态必须有非颜色线索：不可�
     "这些「不可选」状态只靠颜色表意（§2.6 B-13 / §3.4.6 C-13 / §6.1 的 UX-A-28）：\n    - " + bad.join("\n    - "));
 });
 
+/* ============================================================ F-07/R-1 · 清空之后的会话态失效（WF3 修复轮）
+ * ⚠️ **为什么要有这条守卫**（正确性审查 R-1 · REVISE）：
+ *   设置中心「清空全部数据」成功后，靠**逐页调 `invalidateSessionState()`** 让会话临时态失效
+ *   （T-project-004 的挂接点契约）→ **哪个页面没实现这个方法，它的表单草稿就原样留着**
+ *   （用户以为「清空没生效」，还会把旧数据再存一遍）。
+ *   修复前只有**待办 ×5 页 + 瘦了么 ×6 页**实现了 → **保质期新增页 / 记账记一笔页 /
+ *   记账采集页**是三个缺口（expiry F-07:141「四模块……表单草稿……失效」/ F-07-AC-14；
+ *   ledger B5.6 / F-06:28）。
+ * ⚠️ **判据不止「方法名在不在」**：空实现也会恒绿 → 额外要求方法体里**真的动了会话态字段**。
+ */
+check("F-07/R-1 · 清空链路挂接点：**保质期 / 记账三页必须实现 `invalidateSessionState`**（且真的清了草稿）", () => {
+  const PAGES = [
+    { file: "miniprogram/pages/add/index.js", hints: ["form"], label: "保质期新增页" },
+    { file: "miniprogram/pages/ledger/add.js", hints: ["form"], label: "记账记一笔页" },
+    { file: "miniprogram/pages/ledger/capture.js", hints: ["review"], label: "记账采集页" }
+  ];
+  for (const p of PAGES){
+    const c = read(p.file);
+    assert(/invalidateSessionState\s*\(/.test(c),
+      p.label + "（" + p.file + "）没有实现 invalidateSessionState() → 设置中心「清空全部数据」成功后，" +
+      "本页的表单草稿 / 识别临时态会原样留着（expiry F-07:141 / F-07-AC-14；ledger B5.6）");
+    // —— 判据自检：方法体里**真的动了会话态字段**（不许是空壳）——
+    // ⚠️ **两种合法形态都要认**：① 直接实现（`invalidateSessionState` 里干活）；
+    //   ② **委托给模块专属方法**（记账模块级「清空账目」要**只**清账目范围 → 用
+    //   `invalidateLedgerSessionState`，再由 `invalidateSessionState` 委托过去）。
+    const bodies = [];
+    const re = /invalidate\w*SessionState\s*\(\s*\)\s*\{([\s\S]*?)\n {2}\}/g;
+    let m;
+    while ((m = re.exec(c))) bodies.push(m[1]);
+    assert(bodies.length > 0, p.label + " 的失效方法体抓不到（判据口径可能已失效）");
+    assert(bodies.some(function(b){ return p.hints.some(function(h){ return b.indexOf(h) >= 0; }); }),
+      p.label + " 的失效方法里没有动会话态字段（应见 " + p.hints.join(" / ") + "）→ " +
+      "它可能只是个空壳（恒绿）");
+  }
+});
+
+/* ============================================================ BUG-QA2-2/SUGGEST-2 · 草稿表不许回迁页面模块
+ * ⚠️ **为什么要有这条守卫**（测试有效性审查 SUGGEST-2）：
+ *   待办的会话草稿表**必须留在 `utils/todo-store.js`**（模块级 → **栈外也能清** · BUG-QA2-2）→
+ *   一旦回迁到 `pages/todo/add.js` 的**模块级变量**：
+ *     ① **Node 护栏恒绿**（`_page-helpers.js` 每次重载页面模块 → 模块级状态天然被清 → 测不出回归）；
+ *     ② 设置中心「清空待办」只遍历页面栈 → **栈外草稿清不掉** → 用户清空后再进新增页
+ *        仍看到「继续上一笔草稿」+ 旧标题（BUG-QA2-2 的原症状）。
+ *   → **静态守卫是这条倒退唯一的低成本防线**（L2 无此场景 · 动态护栏恒绿）。
+ */
+check("BUG-QA2-2/SUGGEST-2 · 待办的会话草稿表**不许回迁到页面模块**（必须留在 todo-store.js）", () => {
+  const addPage = read("miniprogram/pages/todo/add.js");
+  assert(!/^\s*(?:const|let|var)\s+DRAFTS\b/m.test(addPage),
+    "pages/todo/add.js 又出现了模块级 DRAFTS 草稿表 → 草稿回到页面模块里 → 栈外草稿清不掉" +
+    "（BUG-QA2-2 原症状：清空待办后再进新增页仍显示旧草稿）");
+  // —— 判据自检 ①：草稿表**必须真的在 todo-store.js 里**（不是「两边都没有」）——
+  const store = read("miniprogram/utils/todo-store.js");
+  assert(/\bDRAFTS\b/.test(store) && /clearDrafts\s*\(/.test(store),
+    "utils/todo-store.js 里找不到会话草稿表（DRAFTS / clearDrafts）→ 草稿表不知去哪了 → 判据可能已失效");
+  // —— 判据自检 ②：设置中心的清空入口**必须调 clearDrafts**（栈外草稿作废的那一步）——
+  const settings = read("miniprogram/pages/settings/index.js");
+  assert(/todoStore\.clearDrafts\s*\(/.test(settings),
+    "pages/settings/index.js 没有调 todoStore.clearDrafts() → 设置中心清空后栈外草稿不作废");
+});
+
 /* ============================================================ r66 · 7 日日历条的两端口径对账
  * ⚠️ **为什么要有这条**：7 日日历条是**本轮新增**的功能，原型端与小程序端**各写了一份**
  *   （`prototype/index.html` 的 `weekStripHTML()` vs `miniprogram/pages/home/index.js` 的 `weekStrip()`）。

@@ -1,0 +1,24 @@
+=== 转红实验 05-bugqa2-4-ma7 ===
+护栏：BUG-QA2-4（t-weight-001-pages.test.js）
+被破坏的生产文件：miniprogram/pages/weight/stats.js
+变异点（破坏的行为）：MA7 参考线画成实线 → 图例说有「最近 7 次参考均值」而图上没有那条虚线（界面说谎）
+测试文件：miniprogram/tests/t-weight-001-pages.test.js
+变异片段命中次数：1（必须恰好 1 次 → 因果链唯一）
+时间：2026-11-14T18:45:34.675Z
+
+
+---- ① 破坏后跑测试（**必须转红**）----
+$ node --test miniprogram/tests/t-weight-001-pages.test.js
+退出码：1（非 0 = 红）
+通过数 / 失败数：27 / 1
+红在的用例：
+  ✗ BUG-QA2-4 · 趋势主图有 **MA7 虚线参考线 + 图例**（F-04 §主图③ · 不足 2 条不画）
+✅ 已转红。
+
+---- ② 恢复后跑测试（**必须转绿**）----
+$ node --test miniprogram/tests/t-weight-001-pages.test.js
+退出码：0（0 = 绿）
+通过数 / 失败数：28 / 0
+逐字节还原校验：✅ 一致
+
+✅ 结论：可证伪（破坏 → 红；恢复 → 绿；文件逐字节还原）

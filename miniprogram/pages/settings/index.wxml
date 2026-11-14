@@ -112,11 +112,11 @@
           <view class="val">›</view>
         </view>
         <view class="hint">{{L.todoExportHint}}</view>
-        <view class="row tap danger" bindtap="onClearTodo">
+        <view class="row tap danger {{todoEmpty ? 'off' : ''}}" bindtap="onClearTodo">
           <view class="lbl danger">{{L.todoClearEntry}}</view>
-          <view class="val">›</view>
+          <view class="val" wx:if="{{!todoEmpty}}">›</view>
         </view>
-        <view class="hint">{{L.todoClearHint}}</view>
+        <view class="hint">{{todoEmpty ? L.todoClearEmptyHint : L.todoClearHint}}</view>
       </view>
     </block>
 

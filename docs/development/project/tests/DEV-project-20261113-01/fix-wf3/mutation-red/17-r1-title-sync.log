@@ -1,0 +1,24 @@
+=== 转红实验 17-r1-title-sync ===
+护栏：R-1 附带 · 编辑态标题跟着回「添加」（fix-wf3-session-invalidate.test.js）
+被破坏的生产文件：miniprogram/pages/add/index.js
+变异点（破坏的行为）：清空后本页已不是编辑态 → 标题不许还写着「编辑物品」
+测试文件：miniprogram/tests/fix-wf3-session-invalidate.test.js
+变异片段命中次数：1（必须恰好 1 次 → 因果链唯一）
+时间：2026-11-14T18:45:37.409Z
+
+
+---- ① 破坏后跑测试（**必须转红**）----
+$ node --test miniprogram/tests/fix-wf3-session-invalidate.test.js
+退出码：1（非 0 = 红）
+通过数 / 失败数：11 / 1
+红在的用例：
+  ✗ R-1 附带 · 全量清空后 **编辑态的标题跟着回「添加」**（标题不许还写着「编辑」）
+✅ 已转红。
+
+---- ② 恢复后跑测试（**必须转绿**）----
+$ node --test miniprogram/tests/fix-wf3-session-invalidate.test.js
+退出码：0（0 = 绿）
+通过数 / 失败数：12 / 0
+逐字节还原校验：✅ 一致
+
+✅ 结论：可证伪（破坏 → 红；恢复 → 绿；文件逐字节还原）

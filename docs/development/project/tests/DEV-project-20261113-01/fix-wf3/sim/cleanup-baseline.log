@@ -1,0 +1,11 @@
+删除前：{"items":[{"id":"i_mwgqq9sq5ivl","name":"牛奶"},{"id":"i_mwgqsfhq6txv","name":"牛奶"},{"id":"i_mwgqvipc0u09","name":"牛奶"}],"weights":[{"id":"w_1794681009733_0bzwt4"},{"id":"w_1794681017378_44plkx"},{"id":"w_1794681025034_pb4sxz"},{"id":"w_1794681120917_bgd0jg"},{"id":"w_1794681139555_b07w3f"},{"id":"w_1794681158210_zgevx0"}],"weightSettings":{"unit":"kg","heightCm":170,"targetWeightG":null,"targetDate":"","onboarded":false},"ledgerEntries":[{"id":"led_1794681043203_1","amountFen":2500},{"id":"led_1794681198618_2","amountFen":2500}],"todo":0}
+[cleanup] 保质期 牛奶 删除后 → items=2 weights=6 ledger=2
+[cleanup] 保质期 牛奶 删除后 → items=1 weights=6 ledger=2
+[cleanup] 体重 undefined 删除后 → items=1 weights=5 ledger=2
+[cleanup] 体重 undefined 删除后 → items=1 weights=4 ledger=2
+[cleanup] 体重 undefined 删除后 → items=1 weights=3 ledger=2
+[cleanup] 账目 2500 删除后 → items=1 weights=3 ledger=1
+
+### 删除后（存储真值）：{"items":[{"id":"i_mwgqq9sq5ivl","name":"牛奶"}],"weights":[{"id":"w_1794681009733_0bzwt4"},{"id":"w_1794681017378_44plkx"},{"id":"w_1794681025034_pb4sxz"}],"weightSettings":{"unit":"kg","heightCm":170,"targetWeightG":null,"targetDate":"","onboarded":false},"ledgerEntries":[{"id":"led_1794681043203_1","amountFen":2500}],"todo":0}
+### 目标基线：expiry 1 / weight 3 + 身高 170 / ledger 1 / todo 0
+### 保留的保质期物品：[{"id":"i_mwgqq9sq5ivl","name":"牛奶"}]（原 牛奶）

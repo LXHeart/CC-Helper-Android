@@ -1,0 +1,24 @@
+=== 转红实验 04-bugqa2-2-clearbroken ===
+护栏：BUG-QA2-2 同类点·清除损坏数据（t-todo-001-pages.test.js）
+被破坏的生产文件：miniprogram/pages/todo/index.js
+变异点（破坏的行为）：列表页「清除损坏数据」这条清空链路不失效会话态 → 旧撤销条还在（旧撤销会复活一条已被清掉的待办）
+测试文件：miniprogram/tests/t-todo-001-pages.test.js
+变异片段命中次数：1（必须恰好 1 次 → 因果链唯一）
+时间：2026-11-14T18:45:34.417Z
+
+
+---- ① 破坏后跑测试（**必须转红**）----
+$ node --test miniprogram/tests/t-todo-001-pages.test.js
+退出码：1（非 0 = 红）
+通过数 / 失败数：26 / 1
+红在的用例：
+  ✗ BUG-QA2-2 同类点 · 列表页「清除损坏数据」→ 撤销上下文 + 栈外草稿一并作废
+✅ 已转红。
+
+---- ② 恢复后跑测试（**必须转绿**）----
+$ node --test miniprogram/tests/t-todo-001-pages.test.js
+退出码：0（0 = 绿）
+通过数 / 失败数：27 / 0
+逐字节还原校验：✅ 一致
+
+✅ 结论：可证伪（破坏 → 红；恢复 → 绿；文件逐字节还原）

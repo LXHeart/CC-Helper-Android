@@ -249,6 +249,10 @@ Page({
     //   从别处（分类管理页 / 设置中心「清空全部数据」）删掉了本页表单引用的分类 →
     //   草稿里的 `form.cat` 成悬空引用 → 改为未选 + 提示重选，**保留合法列表出口**。
     this.reconcileCategory();
+    // ⚠️ **导航栏标题跟着编辑态走**（清空成功后本页已不是编辑态 → 标题不许还写着「编辑」）。
+    //   ⚠️ **只能在本页可见时设**（`wx.setNavigationBarTitle` 改的是**当前页**的标题 →
+    //   在隐藏页里调会把**别的页**（比如设置中心）的标题改掉）。
+    wx.setNavigationBarTitle({ title: this.data.editing ? i18n.ns("add").titleEdit : i18n.ns("add").title });
   },
 
   /**
@@ -265,6 +269,51 @@ Page({
     if (cats.some(function(c){ return c.id === form.cat; })) return false;
     this.setData({ "form.cat": "", "err.cat": i18n.ns("add").errCatDeleted });
     return true;
+  },
+
+  /**
+   * **让本次会话里残留的临时态失效**（设置中心「清空全部数据」成功后调用）。
+   * ⚠️ **挂接点契约**（T-project-004 定）：清空成功后 → **表单回到空值**、
+   *   **在飞的识别回调作废**（expiry F-07「全量清空……使四模块旧详情、表单草稿、
+   *   识别临时结果和迟到回调失效」/ F-07-AC-14「旧详情/草稿/回调不复活」）。
+   * ⚠️ **保质期模块的「草稿」就是页面实例上的表单值**（本模块没有跨栈草稿表）→
+   *   清空后本页若还留着旧表单，用户会以为「清空没生效」并把旧数据再存一遍。
+   * ⚠️ **只清会话临时态，不改表单行为本身**（校验 / 保存 / 连续录入的规则一律不动）。
+   */
+  invalidateSessionState(){
+    this.bumpFormVersion();                 // ⚠️ 在飞识别结果作废（迟到回调不回填、不弹浮层 · CR-006）
+    // ⚠️ **编辑态的那条已被清掉** → 不再是编辑态（否则保存时按旧 id 改一条不存在的记录
+    //   → 界面说「已保存」而库里什么都没有 = 界面说谎）。
+    this.editingId = "";
+    this.saving = false;
+    this.multiGroup = false;
+    const nf = Object.assign({}, core.blankForm());
+    this.setData({
+      form: nf,
+      err: {},
+      fromVoice: {},
+      fromSource: "",
+      editing: false,
+      // ⚠️ **根级 mode 随新表单同步**（CR-013 口径）：分段控件必须一起回默认。
+      mode: nf.mode,
+      // ⚠️ 分类也重读（清空后自定义分类已被清掉 → chips 必须跟着新库走）。
+      cats: this.buildCats(nf),
+      suggestText: "",
+      suggestVal: "",
+      suggestUnit: "m",
+      voiceSheet: false,
+      recording: false,
+      voiceResult: null,
+      ocrBusy: false,
+      ocrResult: null,
+      calOpen: false,
+      newCatOpen: false,
+      newCatName: "",
+      multiGroupHint: false
+    });
+    // ⚠️ **标题不在这里设**（本页此刻是**隐藏页** → `wx.setNavigationBarTitle` 改的是
+    //   **当前页**（设置中心）的标题 → 只能等本页可见时由 `onShow` 同步）。
+    this.renderSuggest();
   },
 
   init(){

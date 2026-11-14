@@ -1,0 +1,23 @@
+WF3 修复轮 · 护栏转红实验汇总（2026-11-14T18:45:37.637Z）
+口径：临时破坏 → 用例转红 → 恢复（逐字节）→ 用例转绿
+逐条日志见本目录 <id>.log
+
+01-bugqa2-1-savedid · 可证伪 ✅（红 1 条 → 绿 14 条）
+02-bugqa2-2-stackoutside-draft · 可证伪 ✅（红 1 条 → 绿 27 条）
+03-bugqa2-2-todolocate · 可证伪 ✅（红 1 条 → 绿 27 条）
+04-bugqa2-2-clearbroken · 可证伪 ✅（红 1 条 → 绿 27 条）
+05-bugqa2-4-ma7 · 可证伪 ✅（红 1 条 → 绿 28 条）
+06-r1-expiry-form · 可证伪 ✅（红 2 条 → 绿 12 条）
+07-r1-expiry-editingid · 可证伪 ✅（红 1 条 → 绿 12 条）
+08-r1-ledger-add-form · 可证伪 ✅（红 2 条 → 绿 12 条）
+09-r1-ledger-capture-review · 可证伪 ✅（红 1 条 → 绿 12 条）
+10-r1-ledger-module-clear · 可证伪 ✅（红 1 条 → 绿 12 条）
+11-r2-clear-idempotent · 可证伪 ✅（红 1 条 → 绿 12 条）
+12-r2-clear-real-failure · 可证伪 ✅（红 1 条 → 绿 12 条）
+13-r2-settings-empty-guard · 可证伪 ✅（红 1 条 → 绿 12 条）
+14-r2-settings-empty-calc · 可证伪 ✅（红 1 条 → 绿 12 条）
+15-r1-settings-no-self-recursion · 可证伪 ✅（红 1 条 → 绿 12 条）
+16-r1-ledger-no-self-recursion · 可证伪 ✅（红 1 条 → 绿 12 条）
+17-r1-title-sync · 可证伪 ✅（红 1 条 → 绿 12 条）
+
+全部可证伪：是

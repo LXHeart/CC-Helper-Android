@@ -1,0 +1,32 @@
+========== ① 保质期新增页（pages/add/index） ==========
+[expiry] page=pages/add/index
+[expiry] 清空前 form={"cat":"c_cos","name":"牛奶","prod":"","shelfVal":"6","shelfUnit":"m","openDate":"","openVal":"","openUnit":"m","directExpiry":"","note":"","mode":"shelf","errors":{},"fromVoice":{}}
+[shot] /Users/LXH/claude/CC Helper/docs/development/project/tests/DEV-project-20261113-01/fix-wf3/sim/r1-expiry-before.jpg（CLI · 593x1280）
+[clear] clearDone="已清空全部数据：保质期物品与分类、记账账目、待办、体重记录、识别密钥，以及本次会话的草稿与语音临时结果，都已清掉。" clearFailures=[]
+[expiry] 返回后 page=pages/add/index
+[expiry] 清空后 form={"cat":"","name":"","prod":"","shelfVal":"","shelfUnit":"m","openDate":"","openVal":"","openUnit":"m","directExpiry":"","note":"","mode":"shelf","errors":{},"fromVoice":{}} fromVoice={}
+  ✅ 保质期新增页的表单草稿（名称）已失效
+  ✅ 保质期新增页的表单草稿（保质期）已失效
+  ✅ 保质期新增页的表单草稿（分类）已失效
+[shot] /Users/LXH/claude/CC Helper/docs/development/project/tests/DEV-project-20261113-01/fix-wf3/sim/r1-expiry-after.jpg（CLI · 593x1280）
+========== ② 记账记一笔（pages/ledger/add） ==========
+[ledger] page=pages/ledger/add
+[ledger] 清空前 form={"type":"expense","amount":"12.50","categoryId":"","categoryName":"","date":"2026-11-15","note":"","err":"请选择分类","reject":""}
+[shot] /Users/LXH/claude/CC Helper/docs/development/project/tests/DEV-project-20261113-01/fix-wf3/sim/r1-ledger-before.jpg（CLI · 593x1280）
+[clear] clearDone="已清空全部数据：保质期物品与分类、记账账目、待办、体重记录、识别密钥，以及本次会话的草稿与语音临时结果，都已清掉。" clearFailures=[]
+[ledger] 返回后 page=pages/ledger/add
+[ledger] 清空后 form={"type":"expense","amount":"","categoryId":"","categoryName":"","date":"2026-11-15","note":"","err":"请输入金额","reject":""}
+  ✅ 记账「记一笔」的表单草稿（金额）已失效
+[shot] /Users/LXH/claude/CC Helper/docs/development/project/tests/DEV-project-20261113-01/fix-wf3/sim/r1-ledger-after.jpg（CLI · 593x1280）
+========== ③ 记账采集页（pages/ledger/capture） ==========
+[capture] page=pages/ledger/capture
+[capture] 清空前 stage=review review={"amount":"12.50","categoryId":"c_food"}
+[shot] /Users/LXH/claude/CC Helper/docs/development/project/tests/DEV-project-20261113-01/fix-wf3/sim/r1-capture-before.jpg（CLI · 593x1280）
+[clear] clearDone="已清空全部数据：保质期物品与分类、记账账目、待办、体重记录、识别密钥，以及本次会话的草稿与语音临时结果，都已清掉。" clearFailures=[]
+[capture] 返回后 page=pages/ledger/capture
+[capture] 清空后 stage=example review=null
+  ✅ 记账采集页的核对浮层已失效
+  ✅ 记账采集页已回到示例态
+[shot] /Users/LXH/claude/CC Helper/docs/development/project/tests/DEV-project-20261113-01/fix-wf3/sim/r1-capture-after.jpg（CLI · 593x1280）
+
+### R-1 运行态验证结论：失败 0 项 / 共 3 页

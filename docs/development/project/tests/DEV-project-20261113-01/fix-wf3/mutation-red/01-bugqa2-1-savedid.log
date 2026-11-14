@@ -1,0 +1,24 @@
+=== 转红实验 01-bugqa2-1-savedid ===
+护栏：BUG-QA2-1（t-expiry-001-continuity.test.js）
+被破坏的生产文件：miniprogram/pages/add/index.js
+变异点（破坏的行为）：连续录入保存后不再把「刚保存的物品 id」交给首页 → 首页算不出 savedNotice → 用户点「完成」回首页看不到任何提示（静默消失）
+测试文件：miniprogram/tests/t-expiry-001-continuity.test.js
+变异片段命中次数：1（必须恰好 1 次 → 因果链唯一）
+时间：2026-11-14T18:45:33.672Z
+
+
+---- ① 破坏后跑测试（**必须转红**）----
+$ node --test miniprogram/tests/t-expiry-001-continuity.test.js
+退出码：1（非 0 = 红）
+通过数 / 失败数：13 / 1
+红在的用例：
+  ✗ BUG-QA2-1 · **连续录入**保存后首页也拿到刚保存的 id → 点「完成」回首页给提示（F-02-AC-25）
+✅ 已转红。
+
+---- ② 恢复后跑测试（**必须转绿**）----
+$ node --test miniprogram/tests/t-expiry-001-continuity.test.js
+退出码：0（0 = 绿）
+通过数 / 失败数：14 / 0
+逐字节还原校验：✅ 一致
+
+✅ 结论：可证伪（破坏 → 红；恢复 → 绿；文件逐字节还原）
