@@ -44,8 +44,9 @@
 
 - **正确性席**：R-3（部分失败分支不失效会话态，SUGGEST）、R-4/R-6/R-7（💭 提示）
 - **安全席**：S-1（kit 页剪贴板隐私前置，周期外既有）、S-2（低基础库回退，L3 确认）
-- **测试席**：SUGGEST-1（fix-qa2 收尾脚本无输出+cleanup 残留 1 件登记）、SUGGEST-3/4（x>0 假红风险提示、修复轮闸门留痕习惯）、💭-1
-- **观察项**：OBS-1（expiry 空态文案与 fab 初始视口重叠）、OBS-2（详情环心大小字重复）
+- **测试席**：SUGGEST-1（fix-qa2 收尾脚本无输出+cleanup 残留 1 件登记）、SUGGEST-3/4（x>0 假红风险提示、修复轮闸门留痕习惯；**SUGGEST-4「final 命名歧义」2026-11-16 已收口**——`tests/DEV-project-20261113-01/README.md` 勘误加注指路真终态证据，wf3-verdict 勘误裁决+③ credit-audit §三.1 同指）、💭-1
+- **观察项**（2026-11-16 ③周期转交确认，不立缺陷）：OBS-1（expiry 空态首屏 fab 遮挡说明文字，三重证据 `docs/testing/cycles/TEST-project-20261115-01/rounds/round-2/results-mini-20261115-05.md`——**是否处置待①定口径，①裁定后归②改布局**）、OBS-2（expiry 详情环心大小字重复/同义三行堆叠，②原「观察」经③升级「确认」，证据 `rounds/round-2/visual-judge-20261115-01.md`）、OBS-13（weight 录入页取消/保存两键零间距，margin 被 `.btn{margin:0}` 覆盖）、OBS-14（todo 撤销条 375 窄屏折行，未截断）
+- **DEV-fix-20261115-01 随关单移交**（2026-11-16，周期已 CLOSED）：💭 7 条（R-C-001~003/R-T-001~004，全文 `tests/DEV-fix-20261115-01/fix-handoff.md` §五；**重点 R-T-002：t-todo 手工塞 savedScrollTop、t-ledger/t-expiry 桩仍丢回调——同款保存链路既有盲区，建议下周期推广回调式桩**）；OBS-R1-04（weight 趋势页新顶栏使页面可用高度少 44px——知悉项，现无断言受影响，后续若加「首屏可见内容行数」类断言按新布局核对）
 - **需求侧裁定**：D11/D12（weight 缩略图 X 轴口径）、MA7 口径（同上表）
 - **主理人裁定「下一周期」项（对评审官待核实的澄清）**：**B14**（`prototype/index.html:4204/:11221` 原型信封示意同步 D-214 生产形）与 **B17**（`prototype/core.js` + `miniprogram/utils/core.js` 6 处注释旧称谓两文件逐字节同改）——两项均在 T-006 收口时裁定延后（改动会作废全量变异基线 80 分钟成本；注释美化与原型演示器非验收对象），登记于 `9b32f2e` 提交信息与 WORKING-CONTEXT。**非未闭环缺陷**。
 - **闸门强化轮候选**（与下一周期同批）：DOM-PROBE 方案乙（已标注失效保留，重锚或退役二选一）、GATE-HARDEN 3 项（mainScript 提取器/JSON 盲规则入册/内联 onclick 死引用）

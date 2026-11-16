@@ -49,3 +49,10 @@ R-C-001（onSettings 无防重入，全仓 navigateTo 先例同款）；R-C-002�
 - ③回归 weight-007 断言 A「原位置」判据以**新入口**（趋势页顶栏右上「设置」）实测；③种子法注意 T-38（storage 写盘后 simulator_refresh 冷重启才生效）。
 - ③侧缺陷状态链 open→handed-off→fixing→ready-for-regression→regressed 由③更新；本交接即「fixing→ready-for-regression」的②侧输入。
 - 修复不改变③已验事实（恢复机制/重算③ run04 实测有效），③可按原断言口径直接回归。
+
+## 七、③复裁结果与②行政关单（2026-11-16，主理人登记；只追加不改上文）
+
+- **③回归**：run **20261116-01**（regress-1 轮）回归选集 5 TC 全 PASS（weight-007 A~D 4/4〔A 的「原位置」判据以新顶栏入口实测：同实例 pageId=13 不变、rangeKey 90 保持、scrollTop 120 逐像素恢复、重算与独立手算逐项吻合、历史 12 条 EXACT MATCH〕+ weight-002/004 + 冒烟 weight-001 + project-014）、必需断言 24/24、零新增缺陷、console 0 error；证据 `docs/testing/cycles/TEST-project-20261115-01/rounds/regress-1/results-mini-20261116-01.md`。
+- **③周期复裁**：verdict=**通过**（`verdict-20261116-reverdict.md`：66 TC=PASS 66/FAIL 0、AC 104/104、P0 21/21、P1 32/32、未解决产品缺陷 0；本缺陷 regressed 不再构成验收门禁阻塞）。
+- **②关单核对（主理人）**：自家记录与③档案逐项一致——fix_attempt_id=DEV-fix-20261115-01-R1 ✔；提交 `f58189c`=当前 HEAD（49 文件：7 个修复文件+六闸证据+双维复核+QA 回归全套在库）✔；§一~§四 声明与③ diff 核对记载相符 ✔；③ bug 档 `E2E-BUG-weight-001.md` 状态=regressed、整链 closed=否（待②回执后由③登记）✔。
+- **结论：DEV-fix-20261115-01 周期②侧 CLOSED（行政关单完成，授权 D-215 全链闭环）**。回执已交用户；③侧唯一待办=登记整链 closed（③文件②不代改）。💭 7 条与 OBS-R1-04 已随关单并入 `handoff-dev.md` §四下一周期清单。
