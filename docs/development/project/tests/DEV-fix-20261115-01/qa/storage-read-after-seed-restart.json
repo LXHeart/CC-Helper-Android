@@ -1,0 +1,18 @@
+[wechatide] skill-call: client=ZCode tool=automation_evaluate
+{
+  "ok": true,
+  "tool": "automation_evaluate",
+  "clientName": "ZCode",
+  "result": {
+    "success": true,
+    "result": {
+      "result": {
+        "total": 15,
+        "seeds": 12,
+        "heightCm": 170,
+        "unit": "kg",
+        "match": true
+      }
+    }
+  }
+}

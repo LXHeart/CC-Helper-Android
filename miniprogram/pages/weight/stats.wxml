@@ -1,5 +1,18 @@
 <!-- P20 瘦了么 · 趋势与统计（**只给数据，不给结论**） -->
-<view class="page wt-page">
+<view class="page wt-page stats-page">
+
+  <!-- ⚠️ **顶栏常驻**（①原型趋势顶栏 · F-07-AC-17 · E2E-BUG-weight-001 · 2026-11-16 修复轮）：
+       ① **设置入口移出状态分支** → 加载态 / 读盘失败态 / 空态下**同样可达**
+          （对齐①批准原型 `prototype/index.html:12384`：趋势视图顶栏右侧就是「设置」；
+            也对齐首页顶栏「设置入口常驻」的既有纪律 · D-204）；
+       ② **顶栏固定在视口顶部**（①原型的导航条在滚动容器**之外** → 滚动时仍够得着）：
+          AC F-07-AC-14 的前置就是「趋势 90 天**已滚动**→设置」
+          → 若顶栏随内容滚走，用户得先滚回顶部才点得到它 → **要保存的滚动位置当场被抹掉**；
+       ③ **不许用 `position: sticky`**（§14.4 明令禁）→ fixed + 页面留白
+          （与 `pages/weight/add.wxss` 的 `.save-bar` + `.add-page` 留白同款做法）。 -->
+  <view class="stats-topbar">
+    <view class="stats-topbar-btn" bindtap="onSettings">{{L.stats.settingsEntry}}</view>
+  </view>
 
   <!-- 加载态（**不是空态**） -->
   <view wx:if="{{loading}}" class="loading">{{L.common.loading}}</view>

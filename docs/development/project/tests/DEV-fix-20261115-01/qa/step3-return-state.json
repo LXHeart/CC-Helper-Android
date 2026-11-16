@@ -1,0 +1,26 @@
+[wechatide] skill-call: client=ZCode tool=automation_evaluate
+{
+  "ok": true,
+  "tool": "automation_evaluate",
+  "clientName": "ZCode",
+  "result": {
+    "success": true,
+    "result": {
+      "result": {
+        "pageId": "n/a",
+        "route": "pages/weight/stats",
+        "rangeKey": "90",
+        "scrollTop": 120,
+        "freqText": "近 90 天记了 15 次",
+        "unit": "jin",
+        "bmi": "22|18.5 ~ 23.9",
+        "current": "134.6 斤",
+        "deltaText": "-1.4 斤",
+        "ma7": "135.2 斤",
+        "rangeChange": "区间变化（近 90 天） -5.4 斤",
+        "axisUnit": "体重（斤）",
+        "points": 15
+      }
+    }
+  }
+}

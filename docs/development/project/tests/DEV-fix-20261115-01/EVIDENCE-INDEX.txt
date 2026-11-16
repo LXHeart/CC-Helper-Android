@@ -1,0 +1,46 @@
+E2E-BUG-weight-001 修复轮 · 证据索引（cycle-id DEV-fix-20261115-01 · fix_attempt_id DEV-fix-20261115-01-R1 · 基线 commit e848f53）
+==========================================================================
+本目录 = ②修复轮「跑得顺」的可复核证据。逐项说明见文件自身内容。
+
+【一】缺陷与修复
+  缺陷单    docs/testing/bugs/E2E-BUG-weight-001.md（③转交 · P1 · 未转交前状态）
+  失效点    ①原型已定义的趋势顶栏「设置」入口缺失（实现遗漏）
+            → AC F-07-AC-14/17「从趋势进设置中心 → 返回回原来源、趋势窗口和滚动」的来源链路整体不可达
+  修复      miniprogram/pages/weight/stats.wxml   补常驻顶栏 + 「设置」入口（移出状态分支）
+            miniprogram/pages/weight/stats.wxss   顶栏 fixed + 留白（PRD §14.4 规定写法）
+            miniprogram/pages/weight/stats.js     补 onSettings → /pages/settings/index?focus=weight
+            miniprogram/i18n/weight-data.js       补 stats.settingsEntry（按页各存一份 · 同文件既有惯例）
+            miniprogram/tests/t-weight-001-pages.test.js  补 3 条「趋势→设置」来源用例 + 修 wx 桩（scrollOffset 回调）
+
+【二】新用例转红实验（证明用例有区分力，不是恒真的假绿）
+  red-test.sh                      实验脚本（临时破坏 → 用例转红 → 逐字节还原 → 转绿）
+  red-test/SUMMARY.txt             4 条破坏的汇总（全部转红 + 全部还原转绿 + 终态逐字节一致）
+  red-test/00-baseline.log         破坏前基线（31/31 绿）
+  red-test/01-red-A-no-entry.log   破坏 A：删掉顶栏（入口不存在）→ 入口用例转红
+  red-test/02-red-B-wrong-url.log  破坏 B：导航 URL 去掉 ?focus=weight → 来源链路用例转红
+  red-test/03-red-C-no-save.log    破坏 C：onHide 不再 saveScroll（保存链路断）→ 来源链路用例转红
+  red-test/04-red-D-no-restore.log 破坏 D：onShow 不再 restoreScroll（恢复链路断）→ 来源链路用例转红
+  red-test/0*-green-*-restored.log 每条破坏后的还原复跑（转绿）
+  red-test/05-final-baseline.log   终态复跑（31/31 绿）+ cmp 校验（与运行前逐字节一致）
+
+【三】闸门（修完实跑，六闸全绿）
+  gate-0-npm-test-before.txt       修复前基线 node --test "miniprogram/tests/*.test.js" → 690/690
+  gate-1-npm-test.txt              修复后 node --test "miniprogram/tests/*.test.js" → 693/690+3 全绿
+  gate-2-selfcheck.txt             tools/selfcheck.js          → ✅ 全部自检通过（272 项断言）
+  gate-3-dod-coverage.txt          tools/dod_coverage_check.js → ✅ 无阻塞问题（DoD 122 条 / 运行时断言 272 ✓272 ✗0）
+  gate-4-minicheck.txt             tools/minicheck.js          → ✅ 小程序守卫全部通过（188 项，与基线同数 = 未弱化）
+  gate-5-mutation-check.txt        tools/mutation-check.js     → 变异 661 条 | 抓到 661 条 | 漏网 0 条
+                                                              → 变异产物可解析性：坏了 0 条；锚点质量：失配/不唯一 0 条
+  gate-6-verify-optimize.txt       tools/verify-optimize.js    → ✅ 专项验证全部通过（28 项）
+  ⚠️ **闸门执行顺序**：闸 1~4 与闸 6 在最终代码态上跑；闸 5（全量变异）跑在**同一份代码态**上
+     （其间只增补了本目录的证据文件与 doc 数字同步，均不在闸 5 的判据作用域内）。
+
+【四】文档数字同步（闸 2/闸 4 的 DoD 103 守卫要求「文档声称值 == 实测值」）
+  tools/sync_docnums.js（闸外工具 · 项目既定做法）同步 4 处：README.md ×2、docs/requirements/handoff.md ×2
+  → 「L1 单测条数 690 → 693」。**未改任何散文内容**，只改登记表已登记的那个数字。
+  ⚠️ 这 2 个文件**不在本次简报的可写范围**内 → 已在回执里显式登记，请主理人复核（上一轮同样由②席位随测试数一起更新）。
+
+## 主理人收口追加（2026-11-16）
+- fix-handoff.md —— ②修复交接（③复裁消费入口）
+- qa/ —— QA 模拟器回归证据（test-record.md+screenshots×5+storage 快照+console+独立 npm test）
+- ../reviews/DEV-fix-20261115-01/recheck-1-{correct,testing}.md —— 双维复核 PASS

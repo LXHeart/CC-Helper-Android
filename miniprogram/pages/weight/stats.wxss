@@ -1,6 +1,31 @@
 /* P20 瘦了么 · 趋势与统计 */
 
-/* ⚠️ **热区纪律**：可点元素（区间切换 / 空态按钮）热区 ≥ 88rpx。 */
+/* ⚠️ **热区纪律**：可点元素（区间切换 / 空态按钮 / 顶栏设置入口）热区 ≥ 88rpx。 */
+
+/* —— 顶栏（①原型趋势顶栏「设置」入口 · F-07-AC-17 · E2E-BUG-weight-001）——
+ *   ⚠️ **形态对齐①原型的 `text-action`**（无边框 / 主色文字 / 字重 600 / 热区 ≥44px）：
+ *   ①原型的趋势顶栏 = `<span class="title">趋势</span>` + **右侧 text-action「设置」**
+ *   → 原生导航栏已承担「标题 + 返回」→ 页内只需要这一个动作。
+ *   ⚠️ **不许用 `position: sticky`**（§14.4 明令禁）→ fixed + 页面留白
+ *   （与 `pages/weight/add.wxss` 的 `.save-bar` + `.add-page` 留白同款做法）。 */
+.stats-topbar{
+  position:fixed; left:0; right:0; top:0; z-index:20;
+  display:flex; justify-content:flex-end; align-items:center;
+  height:44px; padding:0 32rpx;
+  /* ⚠️ **不透明**：内容滚到顶栏底下时不能透字（页面底色 = 顶栏底色 → 视觉无缝）。 */
+  background:#f5f0e8;
+}
+.stats-topbar-btn{
+  /* ⚠️ **热区用 px**（§3.5.1 R-0 · UX-A-05：rpx 是相对单位 → 窄屏会跌破 44pt）。 */
+  height:44px; line-height:44px; padding:0 16rpx;
+  color:#3d2537; font-size:28rpx; font-weight:600; flex:0 0 auto;
+}
+/* ⚠️ **给固定顶栏留位**：fixed 不占流 → 不留白的话首屏内容会被顶栏盖住
+ *   （44px 顶栏 + 12px 原有上留白 = 56px）。
+ *   ⚠️ **用复合选择器提高优先级**（`.page.stats-page` = 0,2,0 > `app.wxss` 的 `.page` = 0,1,0）：
+ *   → 留白**不依赖「页面 wxss 与 app.wxss 谁后加载」** → 顶栏留白**一定生效**
+ *   （否则首屏的区间切换条会被顶栏盖住一半）。 */
+.page.stats-page{ padding-top:56px; }
 
 /* —— 区间切换 —— */
 .ranges{ display:flex; margin-bottom:20rpx; }

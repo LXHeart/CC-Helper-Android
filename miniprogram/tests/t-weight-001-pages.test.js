@@ -12,7 +12,10 @@
  * - **F-05-AC-15/16**：**目标草稿隔离**、**取消**、**清除目标二次确认**；
  * - **F-06-AC-14/15 · D-204**：详情**字段「修改」入口**、阅读顺序、**删除独立区域**、
  *   删除后回列表**相邻行**；
- * - **F-07-AC-14/16/17/19**：**设置往返保留滚动**、**七个页面都有 `invalidateSessionState`**。
+ * - **F-07-AC-14/16/17/19**：**设置往返保留滚动**、**七个页面都有 `invalidateSessionState`**；
+ *   ⚠️ **E2E-BUG-weight-001 修复轮（2026-11-16）补**：**「趋势→设置」来源链路**
+ *   （趋势页顶栏「设置」入口 + 落点分组 + 返回回**原窗口与原滚动**）
+ *   —— 此前只测了**首页**来源，趋势来源是盲区（③实测缺陷落在这里）。
  *
  * ⚠️ **期望值一律独立手算**（不「跑一遍实现再抄它的输出」）。
  * ⚠️ **取整口径不回归**（D-164）：135.55 斤 → 67800 g 且提示；148 lb → 67132 g 不量化。
@@ -115,10 +118,28 @@ function wxStub(opts){
     set strokeStyle(v){ ctx.strokeStyle = v; }, set fillStyle(v){ ctx.fillStyle = v; }, set lineWidth(v){ ctx.lineWidth = v; }
   };
   const node = { width: 0, height: 0, getContext(){ return fakeCtx; } };
+  /**
+   * 选择器查询桩。
+   * ⚠️ **`scrollOffset(cb)` 必须真的回调**（E2E-BUG-weight-001 修复轮 · 2026-11-16）：
+   *   原桩把 `scrollOffset` 的**回调丢掉**了 → 页面层的 `saveScroll()` 永远拿不到滚动位置
+   *   → 「离页记位置 / 回来放回原处」这条链路在单测里**根本测不到**（假绿：
+   *   断言只能靠手工塞 `page.savedScrollTop` 绕过去 → 保存路径一旦真的坏掉，测不出来）。
+   *   → 现在按真机语义：`scrollOffset(cb)` 登记回调 → `exec()` 时用 `opts.scrollTop` 兑现。
+   *   ⚠️ `opts.scrollTop` 缺省 0 → 其余用例的滚动行为与改动前一致（0 = 不恢复）。
+   */
   w.createSelectorQuery = function(){
-    return { in(){ return this; }, select(){ return this; }, selectViewport(){ return this; },
-      fields(){ return this; }, boundingClientRect(){ return this; }, scrollOffset(){ return this; },
-      exec(cb){ cb([{ node: node, width: 300, height: 240, top: 100, scrollTop: 0 }]); } };
+    const q = {
+      in(){ return q; }, select(){ return q; }, selectViewport(){ return q; },
+      fields(){ return q; }, boundingClientRect(){ return q; },
+      scrollOffset(cb){ q._scrollCb = cb; return q; },
+      exec(cb){
+        const res = [{ node: node, width: 300, height: 240, top: 100,
+                       scrollTop: (opts.scrollTop || 0) }];
+        if (q._scrollCb) q._scrollCb(res[0]);
+        if (cb) cb(res);
+      }
+    };
+    return q;
   };
   return w;
 }
@@ -440,6 +461,87 @@ test("BUG-QA2-4 · 趋势主图有 **MA7 虚线参考线 + 图例**（F-04 §主
 });
 
 /* ================================================================ 设置（F-05 / F-07） */
+
+/**
+ * **E2E-BUG-weight-001（2026-11-16 修复轮）· 趋势页的「设置」入口**
+ * ============================================================================
+ * ⚠️ **原缺陷**：`pages/weight/stats.wxml` **全文无设置入口 / 无顶栏**
+ *   → ①批准原型 `prototype/index.html:12384` 已定义的趋势顶栏「设置」入口**缺失**（实现遗漏）
+ *   → AC **F-07-AC-14/17**「从趋势进设置中心 → 返回回**原来源、趋势窗口和滚动**」的来源链路**整体不可达**。
+ * ⚠️ **失效点 = 入口缺失**（③已验：恢复机制本体 `saveScroll`/`restoreScroll` 存在且有效，
+ *   身高 / 单位变更后重算正常）→ 本组用例只补**入口 + 来源链路**，
+ *   **不改动恢复机制本体**（改动它 = 超出本缺陷范围）。
+ * ⚠️ **期望值独立推导**：入口位置（状态分支之外）、导航 URL、滚动/窗口的保存与恢复，
+ *   都从 AC 与真机语义推出，**不抄实现输出**。
+ */
+test("E2E-BUG-weight-001 · 趋势页有**「设置」入口**，且**常驻**（不在状态分支里 · F-07-AC-17）", () => {
+  const wxml = fs.readFileSync(path.join(MINI, "pages/weight/stats.wxml"), "utf8");
+  // ① 入口存在，且**绑在页面自己的处理函数上**（绑错名字 = 真机点了没反应）。
+  assert(/bindtap="onSettings"/.test(wxml),
+    "趋势页没有「设置」入口（①原型已定义 · F-07-AC-17：从趋势进设置中心）");
+  // ② 入口**显名**（用户看得出那是设置）+ 文案走 i18n 字典（页面层零中文字面量）。
+  assert(/L\.stats\.settingsEntry/.test(wxml), "趋势页的设置入口文案没走 i18n 字典");
+  assert.equal(typeof weightData.stats.settingsEntry, "string",
+    "i18n 字典里没有 stats.settingsEntry（趋势页顶栏入口的文案）");
+  assert(weightData.stats.settingsEntry.length > 0, "stats.settingsEntry 是空文案（顶栏会是个空按钮）");
+  // ③ **入口必须在状态分支之外** → 加载态 / 读盘失败态 / 空态下**同样够得着**
+  //    （与首页顶栏「设置入口常驻」的既有纪律同款 · D-204）。
+  const entryAt = wxml.indexOf('bindtap="onSettings"');
+  const loadingAt = wxml.indexOf('wx:if="{{loading}}"');
+  const errAt = wxml.indexOf('wx:elif="{{loadError}}"');
+  const emptyAt = wxml.indexOf('wx:elif="{{empty}}"');
+  assert(entryAt > 0 && loadingAt > 0, "趋势页找不到设置入口或状态分支");
+  assert(entryAt < loadingAt,
+    "设置入口排在加载态分支之后 → 加载 / 读盘失败 / 空态下够不着设置（设置入口必须常驻）");
+  assert(errAt > loadingAt && emptyAt > errAt,
+    "趋势页的状态分支顺序变了（loading → loadError → empty）");
+  // ④ 页面必须有接住这个入口的处理函数（否则点了没反应 = 白给一个入口）。
+  const page = openPage("pages/weight/stats.js", [R("a", 67000, todayISO())], {});
+  assert.equal(typeof page.onSettings, "function",
+    "趋势页没有 onSettings 处理函数（顶栏入口点了没反应）");
+});
+
+test("E2E-BUG-weight-001 · **「趋势→设置」来源链路**：去设置中心 → 返回回**原窗口与原滚动**（F-07-AC-14 / AC-17）", () => {
+  const recs = [R("a", 67000, backDays(10)), R("b", 68000, backDays(2))];
+  // 模拟「用户已经把趋势页滚到 120」（选择器查询回报的视口滚动位置）。
+  const page = openPage("pages/weight/stats.js", recs, {}, {}, { scrollTop: 120 });
+  // —— 用户先切到 **90 天**窗口（趋势窗口 = 页面实例状态，不随跳转丢）——
+  page.onRange({ currentTarget: { dataset: { key: "90" } } });
+  assert.equal(page.data.rangeKey, "90", "切到 90 天窗口失败：" + page.data.rangeKey);
+  // —— 从**趋势页**进设置中心 ——
+  page.onSettings();
+  const navs = global.wx.pending.navs;
+  assert.equal(navs.length, 1, "趋势页的设置入口没有产生导航");
+  assert.equal(navs[0].type, "navigateTo",
+    "设置中心应**压在本页之上**（navigateTo → 页面栈保活 → 返回回原来源）：" + navs[0].type);
+  assert.equal(navs[0].url, "/pages/settings/index?focus=weight",
+    "设置入口没进统一设置中心的「瘦了么」分组（D-210 / IF-project-02）：" + navs[0].url);
+  // —— 离页 → **保存**滚动位置（保存链路仍接通）——
+  // ⚠️ **先清掉「进设置前」存的那份** → 才能证明**是 `onHide` 自己**在存
+  //   （否则 `onSettings` 里那次保存会把这个断言顶过去 = 恒真的假绿）。
+  page.savedScrollTop = undefined;
+  page.onHide();
+  assert.equal(page.savedScrollTop, 120,
+    "离页（onHide）没有记下滚动位置（保存链路断了）：" + page.savedScrollTop);
+  // —— 回来 → **恢复**滚动位置 + 趋势窗口原样（恢复链路仍接通）——
+  global.wx.pending.scrolls.length = 0;
+  page.onShow();
+  assert.equal(page.data.rangeKey, "90",
+    "返回后趋势窗口没保留（回落成默认窗口了）：" + page.data.rangeKey);
+  assert.equal(global.wx.pending.scrolls.length, 1,
+    "返回后没有把滚动位置放回原处（恢复链路断了）：" + JSON.stringify(global.wx.pending.scrolls));
+  assert.equal(global.wx.pending.scrolls[0].scrollTop, 120,
+    "恢复的滚动位置不对：" + JSON.stringify(global.wx.pending.scrolls[0]));
+});
+
+test("E2E-BUG-weight-001 · 设置入口的**落点分组**正确（`?focus=weight` → 设置中心的「瘦了么」组 · IF-project-02）", () => {
+  // —— 落点页把 `?focus=weight` 落到「瘦了么」分组（未知值落默认组、不报错）——
+  const st = openPage("pages/settings/index.js", [], {}, { focus: "weight" });
+  assert.equal(st.focus, "weight",
+    "设置中心没有落到「瘦了么」分组（来源页点「设置」却停在别的组）：" + st.focus);
+});
+
+
 
 test("设置 · **目标草稿隔离**：改身高 / 切单位**不许冲掉**目标草稿（F-05-AC-15 · D-203）", async () => {
   const page = openPage("pages/weight/settings.js", [], { targetWeightG: 60000, targetDate: "2026-12-01", unit: "kg" });

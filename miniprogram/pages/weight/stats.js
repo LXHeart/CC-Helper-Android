@@ -476,6 +476,19 @@ Page({
    */
   onAdd(){ wx.navigateTo({ url: "/pages/weight/add?from=stats" }); },
 
+  /**
+   * **设置**（①原型趋势顶栏「设置」入口 · F-07-AC-14 / AC-17 · E2E-BUG-weight-001）。
+   * ⚠️ **落点唯一** = 统一应用设置中心的**「瘦了么」分组**（`?focus=weight`）· D-210（设置只此一份）
+   *   → 与首页的设置入口同一个落点（`pages/weight/index.js` 的 `onSettings` 同款）。
+   * ⚠️ **离开前先记下滚动位置**（`pages/todo/index.js` 的 `onGoSettings` 同款做法）：
+   *   设置页是**压在本页之上**的一页（页面栈保活 · D-213 方案 A）→ 返回时
+   *   **趋势窗口**（`rangeKey` 在页面实例里）与**滚动位置**原样（F-07-AC-14 / AC-17）。
+   */
+  onSettings(){
+    this.saveScroll();
+    wx.navigateTo({ url: "/pages/settings/index?focus=weight" });
+  },
+
   /* ---------------- 滚动位置（返回后原样恢复） ---------------- */
 
   /**
