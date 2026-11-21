@@ -1,6 +1,6 @@
 /* ============================================================
    CC Helper · Android 对话原型 · 交互逻辑（模拟数据，无真实后端）
-   版本 2026-11-21-1（android-prototype-1）
+   版本 2026-11-21-2（android-prototype-1）
    模拟边界：无真 NLU / 无真 LLM / 通知为模拟 / 数据为本地 mock，
    详见 WALKTHROUGH.md。
    ============================================================ */
@@ -1703,6 +1703,7 @@ function applyScenario(sc) {
   } else if (sc !== 'nokey' && messages.some(m => m.guide)) {
     buildInitialFlow();
   }
+  refreshSettingsValues();
   updateFab();
 }
 

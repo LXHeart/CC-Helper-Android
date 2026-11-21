@@ -55,6 +55,11 @@ PASS  B10 保存密钥→掩码恢复
 PASS  B10 导出三通道 sheet
 PASS  B11 模块图标位不含文字（身份色仅图形）  -- 11 个图标位
 PASS  B12 放弃后标记已放弃且不消失
+PASS  B13 两处 back-btn 的 data-back 均为 view-chat  -- data-back=view-chat,view-chat
+PASS  B13 设置页「返回对话」→ #view-chat active
+PASS  B13 数据中心「返回对话」→ #view-chat active
+PASS  B14 applyScenario nokey → #set-keymask 即时「未配置」
+PASS  B14 applyScenario normal → 掩码恢复
 
 == 汇总 ==
-ALL PASS（机械自检通过；视觉与真实点击 NOT-VERIFIED，需浏览器实走）
+ALL PASS（59 项 · 原型 2026-11-21-2 机械自检通过；视觉与真实点击 NOT-VERIFIED，需浏览器实走）

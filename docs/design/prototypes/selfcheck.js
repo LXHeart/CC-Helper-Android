@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* ============================================================
    CC Helper · Android 对话原型 · 机械自检
-   版本 2026-11-21-1（android-prototype-1）
+   版本 2026-11-21-2（android-prototype-1）
    两层检查：
      A. 静态检查（不依赖 DOM）：文件、令牌、裸色、emoji、关键元素/文案存在性
      B. 运行检查（依赖本仓 node_modules 里的 jsdom，只读使用；缺省时跳过并标注）
@@ -130,7 +130,7 @@ check('A12 prefers-reduced-motion 处理存在', css.includes('prefers-reduced-m
 let wt = '';
 try { wt = fs.readFileSync(path.join(DIR, 'WALKTHROUGH.md'), 'utf8'); } catch (e) { /* absent */ }
 check('A13 WALKTHROUGH.md 存在', wt.length > 0);
-const wtNeed = ['打开方式', '2026-11-21-1', '模拟边界', 'NOT-VERIFIED', '待决问题', '演示控制', '无真 NLU', '代表流程'];
+const wtNeed = ['打开方式', '2026-11-21-2', '模拟边界', 'NOT-VERIFIED', '待决问题', '演示控制', '无真 NLU', '代表流程'];
 const wtMiss = wt ? wtNeed.filter(t => !wt.includes(t)) : wtNeed;
 check('A13 WALKTHROUGH 必备章节齐全', wtMiss.length === 0, wtMiss.join(',') || '全部在');
 
@@ -276,6 +276,23 @@ if (JSDOM) {
     check('B12 放弃后标记已放弃且不消失', !!Array.from(doc.querySelectorAll('.abandon-pill')).find(x => x.textContent === '已放弃'));
     pick('normal'); await sleep(40);
 
+    // B13 W-02 回归：设置/数据中心「返回对话」按钮走真实点击路径（W-02 曾因 data-back="chat" 白屏）
+    const backBtns = Array.from(doc.querySelectorAll('.back-btn'));
+    check('B13 两处 back-btn 的 data-back 均为 view-chat', backBtns.length === 2 && backBtns.every(b => b.getAttribute('data-back') === 'view-chat'), 'data-back=' + backBtns.map(b => b.getAttribute('data-back')).join(','));
+    doc.querySelector('#btn-settings').click(); await sleep(30);
+    backBtns[0].click(); await sleep(30);
+    check('B13 设置页「返回对话」→ #view-chat active', doc.querySelector('#view-chat').classList.contains('active') && !doc.querySelector('#view-settings').classList.contains('active'));
+    doc.querySelector('#btn-dc').click(); await sleep(30);
+    backBtns[1].click(); await sleep(30);
+    check('B13 数据中心「返回对话」→ #view-chat active', doc.querySelector('#view-chat').classList.contains('active') && !doc.querySelector('#view-dc').classList.contains('active'));
+
+    // B14 W-01 回归：场景切换（applyScenario，经演示面板 change 事件触发）后设置页密钥状态即时刷新
+    doc.querySelector('#btn-settings').click(); await sleep(30);
+    pick('nokey'); await sleep(40);
+    check('B14 applyScenario nokey → #set-keymask 即时「未配置」', doc.querySelector('#set-keymask').textContent === '未配置');
+    pick('normal'); await sleep(40);
+    check('B14 applyScenario normal → 掩码恢复', doc.querySelector('#set-keymask').textContent.includes('••••'));
+
     if (errors.length) { errors.forEach(e => line('RUNTIME-ERROR ' + e)); failed++; }
     finish();
   })().catch(e => { line('FAIL  B 运行检查异常中断: ' + e.message); failed++; finish(); });
@@ -288,7 +305,8 @@ function flowTxtLater(doc) { return doc.getElementById('msg-flow').textContent; 
 function finish() {
   line('');
   line('== 汇总 ==');
-  line(failed === 0 ? 'ALL PASS（机械自检通过；视觉与真实点击 NOT-VERIFIED，需浏览器实走）' : failed + ' 项 FAIL');
+  const passCount = OUT.filter(l => l.indexOf('PASS') === 0).length;
+  line(failed === 0 ? 'ALL PASS（' + passCount + ' 项 · 原型 2026-11-21-2 机械自检通过；视觉与真实点击 NOT-VERIFIED，需浏览器实走）' : failed + ' 项 FAIL（原型 2026-11-21-2）');
   fs.writeFileSync(path.join(DIR, 'selfcheck-output.txt'), OUT.join('\n') + '\n', 'utf8');
   process.exit(failed === 0 ? 0 : 1);
 }
