@@ -12,7 +12,7 @@
 
 | 阶段 | 状态 | 产物 |
 |---|---|---|
-| 1 需求梳理 | 进行中（android-req-analyst-1 + 平台可行性前置查证并行） | `docs/android/requirements/`、`docs/android/research/` |
+| 1 需求梳理 | 需求稿 2026-11-21-1 已交付核验（六文档 69 AC）；平台可行性查证进行中；**待用户拍板 OQ-P0 四项（01/02/03/07）** | `docs/android/requirements/`（已核验）、`docs/android/research/`（在途） |
 | 2 原型调整 | 未开始 | `docs/design/prototypes/` |
 | 3 技术选型 | 未开始（架构师出对比方案，用户拍板） | 选型报告+AD 登记 |
 | 4 开发改造与测试 | 未开始（批次在选型定栈后分解） | 源码+测试证据 |
