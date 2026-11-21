@@ -1,0 +1,60 @@
+{
+  "records": [
+    {
+      "run": "target-green",
+      "command": [
+        "node",
+        "--test",
+        "--test-name-pattern=F-06-AC-06",
+        "miniprogram/tests/t-expiry-001-continuity.test.js"
+      ],
+      "cwd": "/Users/LXH/claude/CC Helper",
+      "started_at": "2026-11-20T10:41:16.487668+08:00",
+      "ended_at": "2026-11-20T10:41:16.748339+08:00",
+      "exit_code": 0
+    },
+    {
+      "run": "wrong-empty-text",
+      "command": [
+        "node",
+        "--test",
+        "--test-name-pattern=F-06-AC-06",
+        "miniprogram/tests/t-expiry-001-continuity.test.js"
+      ],
+      "cwd": "/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/test15-gates-alert-controls-hwv3792j",
+      "started_at": "2026-11-20T10:41:16.855243+08:00",
+      "ended_at": "2026-11-20T10:41:16.962240+08:00",
+      "exit_code": 1
+    },
+    {
+      "run": "lost-muted-count",
+      "command": [
+        "node",
+        "--test",
+        "--test-name-pattern=F-06-AC-06",
+        "miniprogram/tests/t-expiry-001-continuity.test.js"
+      ],
+      "cwd": "/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/test15-gates-alert-controls-hwv3792j",
+      "started_at": "2026-11-20T10:41:16.962843+08:00",
+      "ended_at": "2026-11-20T10:41:17.065762+08:00",
+      "exit_code": 1
+    },
+    {
+      "run": "no-completion-render",
+      "command": [
+        "node",
+        "--test",
+        "--test-name-pattern=F-06-AC-06",
+        "miniprogram/tests/t-expiry-001-continuity.test.js"
+      ],
+      "cwd": "/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/test15-gates-alert-controls-hwv3792j",
+      "started_at": "2026-11-20T10:41:17.066149+08:00",
+      "ended_at": "2026-11-20T10:41:17.173959+08:00",
+      "exit_code": 1
+    }
+  ],
+  "tempCopy": "/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/test15-gates-alert-controls-hwv3792j",
+  "productionWorkspaceChanged": false,
+  "controls": "isolated page defects only; final migrated tests unchanged across controls",
+  "allProcessesEnded": true
+}

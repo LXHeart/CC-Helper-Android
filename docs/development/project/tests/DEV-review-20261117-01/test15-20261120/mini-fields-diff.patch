@@ -1,0 +1,592 @@
+--- a/miniprogram/pages/ledger/add.js
++++ b/miniprogram/pages/ledger/add.js
+@@ -383,11 +383,11 @@
+         editing = true;
+         form.type = (old.type === ledger.LEDGER_TYPE_INCOME) ? ledger.LEDGER_TYPE_INCOME : ledger.LEDGER_TYPE_EXPENSE;
+         // ⚠️ **回显用 2 位小数**（与列表口径一致 · F-02-AC-03）。
+-        this.amountText = ledger.formatFen(Number(old.amountFen) || 0);
++        this.amountText = ledger.isReadableEntry(old) ? ledger.formatFen(Number(old.amountFen)) : "";
+         form.amount = this.amountText;
+         form.categoryId = String(old.categoryId || "");
+         form.categoryName = this.catName(form.categoryId);
+-        form.date = String(old.date || today);
++        form.date = ledger.isRealDate(old.date) ? old.date : "";
+         form.note = String(old.note || "");
+       }
+     }
+@@ -794,8 +794,13 @@
+       if (editId){
+         const arr = db.ledgerEntries;
+         for (let i = 0; i < arr.length; i++){
+-          if (arr[i] && arr[i].id === editId){ arr[i] = entry; break; }
++          if (arr[i] && arr[i].id === editId){
++            entry = ledger.editEntry(arr[i], { type: form.type, amountFen: parsed.fen, categoryId: form.categoryId, date: form.date, note: note });
++            arr[i] = entry;
++            return storage.save(db);
++          }
+         }
++        return false;
+       } else {
+         db.ledgerEntries.push(entry);
+       }
+@@ -818,8 +823,11 @@
+ 
+   /** 回首页（**新条目置顶显示** · F02-B8：列表按日期倒序、同日按创建时间倒序）。 */
+   backHome(){
+-    if (getCurrentPages().length > 1) wx.navigateBack();
+-    else wx.reLaunch({ url: "/pages/ledger/index" });
++    const pages = getCurrentPages();
++    if (this.editingId && pages.length > 1){ wx.navigateBack(); return; }
++    const previous = pages[pages.length - 2];
++    if (previous && previous.route === "pages/ledger/index"){ wx.navigateBack(); return; }
++    wx.redirectTo({ url: "/pages/ledger/index" });
+   },
+ 
+   /** 回列表（账目已不存在时的出口）。 */
+--- a/miniprogram/pages/ledger/add.wxml
++++ b/miniprogram/pages/ledger/add.wxml
+@@ -53,7 +53,7 @@
+       <view class="row">
+         <view class="label">{{L.add.dateLabel}}</view>
+         <picker class="field-pick" mode="date" value="{{form.date}}" start="{{minDate}}" end="{{today}}" bindchange="onPickDate">
+-          <view class="field-val">{{form.date}}</view>
++          <view class="field-val">{{form.date || L.dateLabel.unknown}}</view>
+         </picker>
+       </view>
+       <view class="quick-dates">
+--- a/miniprogram/pages/ledger/detail.js
++++ b/miniprogram/pages/ledger/detail.js
+@@ -40,6 +40,7 @@
+  * @returns {string}
+  */
+ function dateText(iso, L){
++  if (!ledger.isRealDate(iso)) return L.dateLabel.unknown;
+   const p = String(iso || "").split("-");
+   if (p.length !== 3) return String(iso || "");
+   const y = Number(p[0]), m = Number(p[1]), d = Number(p[2]);
+@@ -54,6 +55,7 @@
+     L: {},
+     /** 加载态（**不是空态**）。 */
+     loading: true,
++    loadError: false,
+     /** 这条账目不存在（id 缺失 / 已被删除）。 */
+     notFound: false,
+     /** 金额（**符号与数字分开** → 渲染成 `-¥12.30` 而不是 `¥-12.30`）。 */
+@@ -85,9 +87,9 @@
+     this.source = (query && query.from) ? String(query.from) : "";
+     const self = this;
+     const app = getApp();
+-    if (!app.globalData.ready){ this.setData({ loading: false, notFound: true }); return; }
++    if (!app.globalData.ready){ this.setData({ loading: false, loadError: true }); return; }
+     app.globalData.ready.then(function(){ self.render(); })
+-      .catch(function(){ self.setData({ loading: false, notFound: true }); });
++      .catch(function(){ self.setData({ loading: false, loadError: true }); });
+   },
+ 
+   onShow(){
+@@ -100,18 +102,31 @@
+ 
+   /* ---------------- 渲染 ---------------- */
+ 
++  onRetry(){
++    this.setData({ loading: true, loadError: false });
++    return getApp().reloadData({ readOnly: true }).then(() => this.render())
++      .catch(() => this.setData({ loading: false, loadError: true }));
++  },
++
+   render(){
+     const L = i18n.ns("ledger");
+     let db = null;
+     try{ db = core.getDB(); }catch(e){ db = null; }
++    if (!db || getApp().globalData.loadError || getApp().globalData.corrupted || storage.getReadState().moduleErrors.ledgerEntries || !Array.isArray(db.ledgerEntries)){
++      this.setData({ loading: false, loadError: true, notFound: false }); return;
++    }
++    this.setData({ loadError: false });
+     const entries = db && Array.isArray(db.ledgerEntries) ? db.ledgerEntries : [];
+     const e = this.entryId ? findEntry(entries, this.entryId) : null;
+     if (!e){
+-      this.setData({ loading: false, notFound: true });
++      this.setData({ loading: false, loadError: false, notFound: true });
+       return;
+     }
++    if (!ledger.isReadableEntry(e)){
++      this.setData({ loading: false, loadError: true, notFound: false }); return;
++    }
+     const income = e.type === ledger.LEDGER_TYPE_INCOME;
+-    const money = ledger.formatFen(Number(e.amountFen) || 0);
++    const money = ledger.formatFen(Number(e.amountFen));
+     // ⚠️ **收入带「+」**（与首页列表同一口径：`-¥12.30` / `+¥12.30`）→ 符号与数字**分开渲染**。
+     const signed = income ? "+" + money : money;
+     // ⚠️ **分类 id 不在 16 类里**（数据异常）→ 归到兜底类照常显示，**不得整页报错**。
+--- a/miniprogram/pages/ledger/detail.wxml
++++ b/miniprogram/pages/ledger/detail.wxml
+@@ -6,6 +6,11 @@
+ 
+   <!-- ⚠️ **加载态 ≠ 空态 ≠ 找不到**（DoD 47） -->
+   <view wx:if="{{loading}}" class="loading">{{L.stats.loading}}</view>
++
++  <view wx:elif="{{loadError}}" class="card err-card">
++    <view class="err-t">{{L.home.loadError}}</view>
++    <button class="btn-ghost lg-back" bindtap="onRetry">{{L.home.retry}}</button>
++  </view>
+ 
+   <!-- 这条账目不存在（id 缺失 / 已被删除）—— **如实说，给返回入口** -->
+   <view wx:elif="{{notFound}}" class="lg-card lg-missing">
+--- a/miniprogram/pages/ledger/index.js
++++ b/miniprogram/pages/ledger/index.js
+@@ -93,7 +93,7 @@
+ function entryView(e, L){
+   const type = (e && e.type === ledger.LEDGER_TYPE_INCOME) ? ledger.LEDGER_TYPE_INCOME : ledger.LEDGER_TYPE_EXPENSE;
+   const income = type === ledger.LEDGER_TYPE_INCOME;
+-  const money = moneyParts(Number(e && e.amountFen) || 0, income);
++  const money = moneyParts(Number(e.amountFen), income);
+   // ⚠️ **分类 id 不在 16 类里**（数据异常）→ 归到兜底类照常显示，**不得整页报错**（F-01 异常表）。
+   const rawCat = String((e && e.categoryId) || "");
+   const known = ledger.isCategory(rawCat, type);
+@@ -187,7 +187,7 @@
+     //   → 只看结构的话，这一条**错误态永远不可达** → 损坏被显示成「还没有账目」= **界面说谎**
+     //     （用户以为账没了，实际上是「读坏了」）→ 必须**看 `dbBroken()` 这条真判据**。
+     const broken = dbBroken() || storage.getReadState().moduleErrors.ledgerEntries;
+-    if (broken || !db || (db.ledgerEntries !== undefined && db.ledgerEntries !== null && !Array.isArray(db.ledgerEntries))){
++    if (broken || !db || (db.ledgerEntries !== undefined && db.ledgerEntries !== null && !Array.isArray(db.ledgerEntries)) || !ledger.isReadableEntries(db.ledgerEntries || [])){
+       this.setData({ loading: false, loadError: true, empty: false, monthEmpty: false, summary: null, groups: [], monthCountText: "", monthText: "" });
+       return;
+     }
+@@ -236,6 +236,13 @@
+       };
+     });
+ 
++    const unknown = entries.filter(function(e){ return !ledger.isRealDate(e.date); });
++    if (unknown.length) groups.push({
++      date: "unknown", label: L.dateLabel.unknown, expenseText: L.home.correctDate,
++      countText: i18n.fmt(L.home.countLabel, { n: unknown.length }),
++      items: ledger.entryListOrder(unknown).map(function(e){ return entryView(e, L); })
++    });
++
+     // —— 往月入口（**前置到列表标题行** · D-200 / F-01-AC-11）——
+     //   标题行「本月明细 · N 笔」+「查看往月」在**列表之前** →
+     //   当月没账也能找历史（**不伪造历史月份**）。
+--- a/miniprogram/pages/ledger/index.wxml
++++ b/miniprogram/pages/ledger/index.wxml
+@@ -87,7 +87,7 @@
+       </view>
+     </block>
+ 
+-    <block wx:elif="{{!empty}}">
++    <block wx:if="{{groups.length}}">
+       <view class="card list-card">
+         <view class="grp" wx:for="{{groups}}" wx:for-item="group" wx:key="date">
+           <view class="grp-head">
+--- a/miniprogram/pages/ledger/stats.js
++++ b/miniprogram/pages/ledger/stats.js
+@@ -197,6 +197,15 @@
+     let db = null;
+     try{ db = core.getDB(); }catch(e){ db = null; }
+     const entries = (db && Array.isArray(db.ledgerEntries)) ? db.ledgerEntries : [];
++    if (!db || !ledger.isReadableEntries(db.ledgerEntries == null ? [] : db.ledgerEntries)){
++      this.entries = [];
++      this.setData({ loading: false, loadError: true, neverUsed: false, summary: null, shares: [], trend: [], drill: null, unknownEntries: [] });
++      return;
++    }
++    this.setData({ unknownEntries: entries.filter(function(e){ return !ledger.isRealDate(e.date); }).map(function(e){
++      const category = ledger.normalizeCategory(e.categoryId, e.type).id;
++      return { id: e.id, category: L.cat[category], note: e.note || "", amountText: (e.type === "income" ? "+" : "-") + money(e.amountFen, L) };
++    }) });
+     this.entries = entries;
+     const today = ledger.todayISO();
+     const curKey = ledger.monthKey(today);
+--- a/miniprogram/pages/ledger/stats.wxml
++++ b/miniprogram/pages/ledger/stats.wxml
+@@ -165,5 +165,14 @@
+       <view class="st-trend-sel">{{trendSelText}}</view>
+       <view class="st-trend-total">{{trendTotal}}</view>
+     </view>
++    <view wx:if="{{unknownEntries.length}}" class="card st-card">
++      <view class="st-card-t">{{L.dateLabel.unknown}}</view>
++      <view class="st-trend-range">{{L.home.correctDate}}</view>
++      <view class="st-di" wx:for="{{unknownEntries}}" wx:key="id" data-id="{{item.id}}" bindtap="onDrillEntry">
++        <view class="st-di-l">{{item.category}}</view>
++        <view class="st-di-n">{{item.note}}</view>
++        <view class="st-di-a">{{item.amountText}}</view>
++      </view>
++    </view>
+   </block>
+ </view>
+--- a/miniprogram/pages/weight/add.js
++++ b/miniprogram/pages/weight/add.js
+@@ -431,8 +431,12 @@
+ 
+   onNoteInput(e){
+     this.noteTouched = true;
+-    this.setData({ "form.note": String(e.detail.value == null ? "" : e.detail.value) });
+-    this.refresh();
++    const raw = String(e.detail.value == null ? "" : e.detail.value);
++    const note = raw.slice(0, weight.WT_NOTE_MAX);
++    this.setData({ "form.note": note });
++    this.refresh();
++    if (raw.length > weight.WT_NOTE_MAX) wx.showToast({ title: this.data.L.add.noteTruncated, icon: "none" });
++    return note;
+   },
+ 
+   onToggleNote(){
+@@ -562,8 +566,16 @@
+       if (editId){
+         const arr = db.weights;
+         for (let i = 0; i < arr.length; i++){
+-          if (arr[i] && arr[i].id === editId){ arr[i] = record; break; }
++          if (arr[i] && arr[i].id === editId){
++            const latest = weight.editRecord(arr[i], { text: text, unit: form.unit, date: form.date, note: form.note });
++            if (!latest.ok) return false;
++            record = latest.record;
++            source = arr[i].source;
++            arr[i] = record;
++            return storage.save(db);
++          }
+         }
++        return false;
+       } else {
+         // ⚠️ **一天多条 → 直接新增**（不询问、不覆盖 · B3.1）
+         db.weights.push(record);
+--- a/miniprogram/pages/weight/add.wxml
++++ b/miniprogram/pages/weight/add.wxml
+@@ -47,14 +47,14 @@
+       </view>
+     </view>
+ 
+-    <!-- 备注（≤ 50 字；**超长报错，不静默截断**） -->
++    <!-- 备注（≤ 50 字；超长输入由事件截断并提示） -->
+     <view class="card" id="f-note">
+       <view class="row">
+         <view class="label">{{L.add.noteLabel}}</view>
+         <view class="note-toggle" bindtap="onToggleNote">{{noteToggleText}}</view>
+       </view>
+       <view wx:if="{{noteOpen}}" class="note-box">
+-        <input class="field-input" value="{{form.note}}" placeholder="{{L.add.notePlaceholder}}" bindinput="onNoteInput" adjust-position="{{false}}" bindkeyboardheightchange="onNoteKeyboardHeight" bindblur="onNoteBlur" focus-class="input-focus" />
++        <input class="field-input" maxlength="-1" value="{{form.note}}" placeholder="{{L.add.notePlaceholder}}" bindinput="onNoteInput" adjust-position="{{false}}" bindkeyboardheightchange="onNoteKeyboardHeight" bindblur="onNoteBlur" focus-class="input-focus" />
+         <view class="note-count">{{noteMaxText}}</view>
+       </view>
+     </view>
+@@ -79,7 +79,7 @@
+     </view>
+     <view class="save-row">
+       <button class="btn-ghost save-cancel" bindtap="onCancel">{{L.add.cancel}}</button>
+-      <button class="btn-primary save-btn {{canSave ? '' : 'disabled'}}" disabled="{{!canSave}}" bindtap="onSave">{{saving ? L.add.saving : L.add.save}}</button>
++      <button class="btn-primary save-btn {{canSave && !saving ? '' : 'disabled'}}" disabled="{{!canSave || saving}}" bindtap="onSave">{{saving ? L.add.saving : L.add.save}}</button>
+     </view>
+     <view class="save-hint">{{L.add.cancelHint}}</view>
+   </view>
+--- a/miniprogram/pages/weight/detail.js
++++ b/miniprogram/pages/weight/detail.js
+@@ -33,6 +33,7 @@
+     L: {},
+     /** 加载态。 */
+     loading: true,
++    loadError: false,
+     /** 记录已不存在（被删了 / id 不对）。 */
+     notFound: false,
+     /** 记录内容。 */
+@@ -51,7 +52,7 @@
+     const app = getApp();
+     if (!app.globalData.ready) return;
+     app.globalData.ready.then(function(){ self.render(); })
+-      .catch(function(){ self.setData({ loading: false, notFound: true }); });
++      .catch(function(){ self.setData({ loading: false, loadError: true }); });
+   },
+ 
+   onShow(){
+@@ -60,14 +61,24 @@
+     const app = getApp();
+     if (!app.globalData.ready) return;
+     app.globalData.ready.then(function(){ self.render(); })
+-      .catch(function(){ self.setData({ loading: false, notFound: true }); });
++      .catch(function(){ self.setData({ loading: false, loadError: true }); });
++  },
++
++  onRetry(){
++    this.setData({ loading: true, loadError: false });
++    return getApp().reloadData({ readOnly: true }).then(() => this.render())
++      .catch(() => this.setData({ loading: false, loadError: true }));
+   },
+ 
+   render(){
+     const L = i18n.ns("weight");
+     let db = null;
+     try{ db = core.getDB(); }catch(e){ db = null; }
+-    if (!db){ this.setData({ loading: false, notFound: true }); return; }
++    if (!db || getApp().globalData.loadError || getApp().globalData.corrupted || storage.getReadState().moduleErrors.weights || !Array.isArray(db.weights)){
++      this.setData({ loading: false, loadError: true, notFound: false }); return;
++    }
++    this.setData({ loadError: false });
++
+     const settings = weight.normSettings(db.weightSettings);
+     const unit = settings.unit;
+     const records = db.weights || [];
+@@ -82,6 +93,9 @@
+       return;
+     }
+ 
++    if (!weight.isReadableRecord(rec)){
++      this.setData({ loading: false, loadError: true, notFound: false }); return;
++    }
+     const pair = weight.formatPair(rec.weightG, unit);
+     const primary = String(pair.primary.value) + " " + L.unit[pair.primary.unit];
+     const secondary = String(pair.secondary.value) + " " + L.unit[pair.secondary.unit];
+--- a/miniprogram/pages/weight/detail.wxml
++++ b/miniprogram/pages/weight/detail.wxml
+@@ -3,6 +3,11 @@
+ 
+   <!-- 加载态（**不是空态**） -->
+   <view wx:if="{{loading}}" class="loading">{{L.common.loading}}</view>
++
++  <view wx:elif="{{loadError}}" class="card err-card">
++    <view class="err-t">{{L.list.loadError}}</view>
++    <button class="btn-ghost back-btn" bindtap="onRetry">{{L.list.retry}}</button>
++  </view>
+ 
+   <!-- 记录已不存在（被删了 / id 不对） -->
+   <view wx:elif="{{notFound}}" class="card err-card">
+--- a/miniprogram/pages/weight/index.js
++++ b/miniprogram/pages/weight/index.js
+@@ -193,6 +193,10 @@
+       return;
+     }
+     const records = db.weights || [];
++    if (!weight.isReadableRecords(records)){
++      this.setData({ loading: false, loadError: true, empty: false, card: null, goal: null, recent: [], groups: [], points: [], hasChart: false, trendHas: false });
++      return;
++    }
+     let settings = null;
+     try{ settings = weight.normSettings(db.weightSettings); }catch(e){ settings = null; }
+     if (!settings){
+--- a/miniprogram/pages/weight/list.js
++++ b/miniprogram/pages/weight/list.js
+@@ -130,6 +130,10 @@
+     // ⚠️ **r39 · 拿不到库 = 读盘失败**（不是「没有记录」）→ 走错误态，**不许**置 `empty:true`。
+     if (!db || storage.getReadState().moduleErrors.weights){ this.setData({ loading: false, loadError: true, empty: false, groups: [] }); return; }
+     const records = db.weights || [];
++    if (!weight.isReadableRecords(records)){
++      this.setData({ loading: false, loadError: true, empty: false, card: null, goal: null, recent: [], groups: [], points: [], hasChart: false, trendHas: false });
++      return;
++    }
+     const settings = weight.normSettings(db.weightSettings);
+     const unit = settings.unit;
+     const today = todayISO();
+--- a/miniprogram/pages/weight/list.wxml
++++ b/miniprogram/pages/weight/list.wxml
+@@ -22,6 +22,9 @@
+   </view>
+ 
+   <block wx:else>
++    <view class="list-toolbar">
++      <button class="list-add" bindtap="onAdd">{{L.list.addEntry}}</button>
++    </view>
+     <view class="group" wx:for="{{groups}}" wx:key="key">
+       <view class="group-h">{{item.header}}</view>
+       <view class="card group-card">
+--- a/miniprogram/pages/weight/list.wxss
++++ b/miniprogram/pages/weight/list.wxss
+@@ -39,3 +39,8 @@
+   min-height:44px; line-height:44px; margin-top:20rpx;
+   color:#3d2537; font-size:28rpx; text-decoration:underline;
+ }
++
++/* 非空列表的页头动作保持可达；留在内容流中，不覆盖列表行。 */
++.list-toolbar{ position:sticky; top:0; z-index:2; display:flex; align-items:center; justify-content:flex-end; background:#f5f0e8; min-height:44px; padding:8rpx 0; margin-bottom:16rpx; }
++.list-add{ width:88px !important; flex:none; margin:0 !important; min-width:88rpx; min-height:44px; padding:0 24rpx; line-height:44px; font-size:28rpx; color:#3d2537; background:transparent; }
++.list-add::after{ border:none; }
+--- a/miniprogram/pages/weight/stats.js
++++ b/miniprogram/pages/weight/stats.js
+@@ -207,6 +207,10 @@
+     // ⚠️ **r39 · 拿不到库 = 读盘失败**（不是「没有记录」）→ 走错误态，**不许**置 `empty:true`。
+     if (!db || storage.getReadState().moduleErrors.weights){ this.setData({ loading: false, loadError: true, empty: false }); return; }
+     const records = db.weights || [];
++    if (!weight.isReadableRecords(records)){
++      this.setData({ loading: false, loadError: true, empty: false, card: null, goal: null, recent: [], groups: [], points: [], hasChart: false, trendHas: false });
++      return;
++    }
+     const settings = weight.normSettings(db.weightSettings);
+     const today = todayISO();
+     const unit = settings.unit;
+--- a/miniprogram/utils/ledger.js
++++ b/miniprogram/utils/ledger.js
+@@ -316,9 +316,9 @@
+ 
+ /** 把任意输入规整成**整数分**（不合法的 → `null`）。 */
+ function toIntFen(v){
++  if (typeof v !== "number" && (typeof v !== "string" || !v.trim())) return null;
+   const n = Number(v);
+-  if (!isFinite(n)) return null;
+-  return Math.round(n);
++  return Number.isSafeInteger(n) && n >= LEDGER_MIN_FEN && n <= LEDGER_MAX_FEN ? n : null;
+ }
+ 
+ /**
+@@ -342,6 +342,25 @@
+     return { ok:false, err:LEDGER_ERR.categoryInvalid };
+   }
+   return { ok:true };
++}
++
++/** 模块允许可靠数字字符串与待校正日期；总览仍使用严格持久记录资格。 */
++function isReadableEntry(entry){
++  return !!entry && typeof entry === "object" && !Array.isArray(entry)
++    && typeof entry.id === "string" && !!entry.id.trim()
++    && (entry.type === LEDGER_TYPE_EXPENSE || entry.type === LEDGER_TYPE_INCOME)
++    && Number.isSafeInteger(entry.createdAt) && entry.createdAt >= 0
++    && toIntFen(entry.amountFen) !== null;
++}
++
++function isReadableEntries(entries){
++  if (!Array.isArray(entries)) return false;
++  const ids = new Set();
++  return entries.every(function(entry){
++    if (!isReadableEntry(entry) || ids.has(entry.id)) return false;
++    ids.add(entry.id);
++    return true;
++  });
+ }
+ 
+ /** 持久记录的聚合字段必须原本合法，不对坏金额取整、转型或补零。 */
+@@ -496,7 +515,7 @@
+     const items = entryListOrder(byDate[date]);
+     let expenseFen = 0;
+     items.forEach(function(e){
+-      if (e && e.type === LEDGER_TYPE_EXPENSE) expenseFen += Number(e.amountFen) || 0;
++      if (e && e.type === LEDGER_TYPE_EXPENSE) expenseFen += Number(e.amountFen);
+     });
+     let key = "date";
+     if (date && date === today) key = "today";
+@@ -516,7 +535,7 @@
+   const k = (mKey == null) ? "" : String(mKey);
+   if (!/^\d{4}-\d{2}$/.test(k)) return [];
+   return (entries || []).filter(function(e){
+-    return String((e && e.date) || "").slice(0, 7) === k;
++    return !!e && monthKey(e.date) === k;
+   });
+ }
+ 
+@@ -532,7 +551,7 @@
+   let expenseFen = 0;
+   let incomeFen = 0;
+   list.forEach(function(e){
+-    const v = Number((e && e.amountFen) || 0);
++    const v = Number(e.amountFen);
+     if (e && e.type === LEDGER_TYPE_INCOME) incomeFen += v;
+     else expenseFen += v;
+   });
+@@ -563,7 +582,7 @@
+   let expenseFen = 0;
+   let incomeFen = 0;
+   list.forEach(function(e){
+-    const v = Number((e && e.amountFen) || 0);
++    const v = Number(e.amountFen);
+     if (e && e.type === LEDGER_TYPE_INCOME) incomeFen += v;
+     else expenseFen += v;
+   });
+@@ -595,7 +614,7 @@
+   list.forEach(function(e){
+     const id = String((e && e.categoryId) || "");
+     if (!byCat[id]) byCat[id] = { categoryId: id, amountFen: 0, count: 0 };
+-    byCat[id].amountFen += Number(e.amountFen) || 0;
++    byCat[id].amountFen += Number(e.amountFen);
+     byCat[id].count += 1;
+   });
+   const rows = Object.keys(byCat).map(function(k){ return byCat[k]; });
+@@ -675,8 +694,8 @@
+     let incomeFen = 0;
+     list.forEach(function(e){
+       if (!e) return;
+-      if (String(e.date || "").slice(0, 7) !== key) return;
+-      const v = Number(e.amountFen) || 0;
++      if (monthKey(e.date) !== key) return;
++      const v = Number(e.amountFen);
+       if (e.type === LEDGER_TYPE_INCOME) incomeFen += v;
+       else expenseFen += v;
+     });
+@@ -746,6 +765,8 @@
+   // 账目
+   validateEntry: validateEntry,
+   isValidSummaryEntry: isValidSummaryEntry,
++  isReadableEntry: isReadableEntry,
++  isReadableEntries: isReadableEntries,
+   makeEntry: makeEntry,
+   editEntry: editEntry,
+   // 列表与统计
+--- a/miniprogram/utils/weight.js
++++ b/miniprogram/utils/weight.js
+@@ -247,6 +247,29 @@
+   return { ok:true };
+ }
+ 
++/** 模块兼容可靠数字字符串；不改原记录，聚合持久资格另行判断。 */
++function isReadableRecord(record){
++  if (!record || typeof record !== "object" || Array.isArray(record)) return false;
++  const value = record.weightG;
++  if (typeof value !== "number" && (typeof value !== "string" || !value.trim())) return false;
++  const grams = Number(value);
++  return typeof record.id === "string" && !!record.id.trim()
++    && typeof record.date === "string" && validateDate(record.date).ok
++    && Number.isSafeInteger(record.createdAt) && record.createdAt >= 0
++    && Number.isSafeInteger(grams) && grams >= WT_MIN_G && grams <= WT_MAX_G
++    && WT_UNITS.indexOf(record.unit) >= 0;
++}
++
++function isReadableRecords(records){
++  if (!Array.isArray(records)) return false;
++  const ids = new Set();
++  return records.every(function(record){
++    if (!isReadableRecord(record) || ids.has(record.id)) return false;
++    ids.add(record.id);
++    return true;
++  });
++}
++
+ /** 总览排序、单位显示与差值所需的持久字段；不把坏值转换成 null/零。 */
+ function isValidSummaryRecord(record){
+   return !!record && typeof record === "object" && !Array.isArray(record)
+@@ -419,7 +442,7 @@
+   if (ord.length < 2) return null;
+   const tail = ord.slice(-7);
+   let sum = 0;
+-  for (let i = 0; i < tail.length; i++) sum += tail[i].weightG;
++  for (let i = 0; i < tail.length; i++) sum += Number(tail[i].weightG);
+   return Math.round(sum / tail.length);
+ }
+ 
+@@ -1015,6 +1038,8 @@
+   relativeDate: relativeDate,
+   validateNote: validateNote,
+   isValidSummaryRecord: isValidSummaryRecord,
++  isReadableRecord: isReadableRecord,
++  isReadableRecords: isReadableRecords,
+   validateTarget: validateTarget,
+   validateHeight: validateHeight,
+   makeRecord: makeRecord,
+--- a/miniprogram/i18n/ledger-data.js
++++ b/miniprogram/i18n/ledger-data.js
+@@ -98,6 +98,7 @@
+ 
+   /* ---------------- 日期 / 月份标签 ---------------- */
+   dateLabel: {
++    unknown: "日期未知",
+     /** 今天。 */
+     today: "今天",
+     /** 昨天。 */
+@@ -193,6 +194,7 @@
+     /** 统计入口（**摘要卡内唯一的跳转动作** · F-01-AC-07）。 */
+     statsEntry: "查看统计 ›",
+     /** 读盘失败（**错误态 ≠ 空态** · F-01-AC-09）。 */
++    correctDate: "请打开账目编辑校正日期",
+     loadError: "账目读取失败",
+     /** 重试。 */
+     retry: "重试",
+--- a/miniprogram/i18n/weight-data.js
++++ b/miniprogram/i18n/weight-data.js
+@@ -127,6 +127,7 @@
+     noteLabel: "备注",
+     /** 备注输入占位。 */
+     notePlaceholder: "最多 50 字",
++    noteTruncated: "备注最多 50 字，已截断",
+     /** 展开备注。 */
+     noteAdd: "加备注",
+     /** 收起备注。 */

@@ -1,0 +1,6 @@
+ledger done {"opened":true,"addedCount":1,"nullPreserved":null}
+Error: missing pages/todo/index .task-tick[data-id="TR19-E2-add-side"]
+    at Object.tap (/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-e2/driver.cjs:9:139)
+    at async Object.tap (/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-e2/e.cjs:4:50)
+    at async second (/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-e2/additions.cjs:4:90)
+    at async /Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-e2/additions.cjs:8:859

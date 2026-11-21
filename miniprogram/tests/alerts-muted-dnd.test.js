@@ -23,6 +23,15 @@ const path = require("node:path");
 const core = require("../utils/core.js");
 const storage = require("../utils/storage.js");
 const alerts = require("../utils/alerts.js");
+// IF09 v1: preview is not a committed notification; retain original business assertions.
+async function settledScan(kind){
+  let preview; const done=new Promise(resolve=>{ preview=alerts[kind](resolve); });
+  assert.ok(kind==='scanAll'?Array.isArray(preview.alerts):Array.isArray(preview));
+  const result=await done; assert.equal(result.ok,true);
+  return kind==='scanAll'?result:result[kind==='scanAlerts'?'alerts':'finals'];
+}
+async function settledRender(page){ page.render(); await new Promise(r=>setTimeout(r,0)); }
+
 
 /* ---------- wx 桩（隔离模拟）：扫描会调 storage.save(db, true)（quiet 静默写） ---------- */
 function makeWx(){
@@ -33,8 +42,9 @@ function makeWx(){
     toasts: toasts,
     getStorageSync: function(key){ return store[key] === undefined ? "" : store[key]; },
     setStorageSync: function(key, data){ store[key] = data; },
-    setStorage: function(arg){ if (arg && arg.success) arg.success({}); },
-    getStorage: function(arg){ if (arg && arg.fail) arg.fail({ errMsg: "getStorage:fail" }); },
+    setStorage: function(arg){ store[arg.key]=arg.data; if (arg.success) arg.success({}); },
+    getStorage: function(arg){ if (Object.hasOwn(store,arg.key)) arg.success({data:store[arg.key]}); else arg.fail({errMsg:"getStorage:fail"}); },
+    getStorageInfo: function(arg){ arg.success({keys:Object.keys(store)}); },
     removeStorage: function(arg){ if (arg && arg.success) arg.success({}); },
     showToast: function(t){ toasts.push(t.title); },
     reportEvent: function(){},
@@ -42,12 +52,19 @@ function makeWx(){
   };
 }
 
+async function loadFixture(wx,db){
+  wx.store[storage.LS_KEY]=JSON.stringify(db);
+  assert.equal((await storage.load()).writable,true);
+}
+
 function withWx(wx, fn){
-  const prev = global.wx;
+  const prev = global.wx, prevGetApp = global.getApp;
   global.wx = wx;
+  const app={globalData:{loadError:false,ready:Promise.resolve()}};
+  global.getApp=()=>app;
   return Promise.resolve().then(fn).then(
-    function(v){ global.wx = prev; return v; },
-    function(e){ global.wx = prev; throw e; }
+    async function(v){ await storage.load(); global.wx = prev; global.getApp=prevGetApp; return v; },
+    function(e){ global.wx = prev; global.getApp=prevGetApp; throw e; }
   );
 }
 
@@ -114,9 +131,10 @@ test("CR-007 · 已「先别提醒」的物品跨入新档位：**不产生普�
   await withWx(wx, async function(){
     // 探针场景 MUTED_STILL_TRIGGERS_NEW_ALERT 的期望行为版：
     // 已静音（ackAt）+ T7 档已记录，剩余 1 天 → 新到达 1 / 3 两个档位
-    const it = itemInDays(1, { ackAt: Date.now() - 1000, alerted: "T7" });
-    core.setDB(baseDB([it]));
-    const fresh = alerts.scanAlerts();
+    let it = itemInDays(1, { ackAt: Date.now() - 1000, alerted: "T7" });
+    await loadFixture(wx,baseDB([it]));
+    it=core.getDB().items[0];
+    const fresh = (await settledScan("scanAlerts"));
     assert.equal(fresh.length, 0,
       "已静音物品不得产生普通提醒（CR-007），实得 " + fresh.length + " 条");
     assert.equal(core.unreadAlerts().length, 0,
@@ -128,9 +146,10 @@ test("CR-007 · 已「先别提醒」的物品跨入新档位：**不产生普�
 test("CR-007 · 静音物品的新档位**照常置位去重位**（档位到达/去重记录 与 是否发通知分离）", async () => {
   const wx = makeWx();
   await withWx(wx, async function(){
-    const it = itemInDays(1, { ackAt: Date.now() - 1000, alerted: "T7" });
-    core.setDB(baseDB([it]));
-    alerts.scanAlerts();
+    let it = itemInDays(1, { ackAt: Date.now() - 1000, alerted: "T7" });
+    await loadFixture(wx,baseDB([it]));
+    it=core.getDB().items[0];
+    (await settledScan("scanAlerts"));
     assert.ok(core.hasBit(it.alerted, "1") && core.hasBit(it.alerted, "3"),
       "静音期间越过的 1 / 3 档必须**照常置位**（否则恢复提醒后会补发历史提醒），实得 alerted=" + it.alerted);
     assert.ok(core.hasBit(it.alerted, "T7"), "既有 T7 档不得丢失，实得 alerted=" + it.alerted);
@@ -141,9 +160,10 @@ test("CR-007 · 静音物品的新档位**照常置位去重位**（档位到达
 test("CR-007 · 已终局归档（handledAt）的物品同样不产生普通提醒", async () => {
   const wx = makeWx();
   await withWx(wx, async function(){
-    const it = itemInDays(1, { ackAt: Date.now() - 2000, handledAt: Date.now() - 1000, alerted: "T7" });
-    core.setDB(baseDB([it]));
-    const fresh = alerts.scanAlerts();
+    let it = itemInDays(1, { ackAt: Date.now() - 2000, handledAt: Date.now() - 1000, alerted: "T7" });
+    await loadFixture(wx,baseDB([it]));
+    it=core.getDB().items[0];
+    const fresh = (await settledScan("scanAlerts"));
     assert.equal(fresh.length, 0,
       "已归档物品不得产生普通提醒（CR-007），实得 " + fresh.length + " 条");
     assert.ok(core.hasBit(it.alerted, "1"),
@@ -157,8 +177,8 @@ test("CR-007 · 静音与正常物品同库：正常物品**仍按档位提醒�
   await withWx(wx, async function(){
     const muted = itemInDays(1, { id: "m1", name: "静音件", ackAt: Date.now() - 1000, alerted: "T7" });
     const normal = itemInDays(1, { id: "n1", name: "正常件" });
-    core.setDB(baseDB([muted, normal]));
-    const fresh = alerts.scanAlerts();
+    await loadFixture(wx,baseDB([muted, normal]));
+    const fresh = (await settledScan("scanAlerts"));
     assert.equal(fresh.length, 1,
       "同库的正常物品应照常触发 1 条普通提醒，实得 " + fresh.length + " 条");
     assert.equal(fresh[0].id, "n1", "触发的应是正常物品，实得 " + fresh[0].id);
@@ -169,14 +189,15 @@ test("CR-007 · 静音与正常物品同库：正常物品**仍按档位提醒�
 test("CR-007 · 「恢复提醒」后**不补发**静默期间越过的档位，到达新档位才再提醒", async () => {
   const wx = makeWx();
   await withWx(wx, async function(){
-    const it = itemInDays(1, { ackAt: Date.now() - 1000, alerted: "T7" });
-    core.setDB(baseDB([it]));
-    alerts.scanAlerts();                          // 静默期间 1 / 3 档已置位
+    let it = itemInDays(1, { ackAt: Date.now() - 1000, alerted: "T7" });
+    await loadFixture(wx,baseDB([it]));
+    it=core.getDB().items[0];
+    (await settledScan("scanAlerts"));                          // 静默期间 1 / 3 档已置位
     it.ackAt = null;                              // 用户点「恢复提醒」
-    assert.equal(alerts.scanAlerts().length, 0,
+    assert.equal((await settledScan("scanAlerts")).length, 0,
       "恢复提醒后**不得补发**静默期间已越过并置位的 1 / 3 档（与 DoD 13「重开不补发」同语义）");
     it.directExpiry = core.toISO(core.today());   // 走到「今天到期」（0 档 = 新档位）
-    const fresh = alerts.scanAlerts();
+    const fresh = (await settledScan("scanAlerts"));
     assert.equal(fresh.length, 1,
       "恢复提醒后到达**新**档位（0 档）应正常提醒一次，实得 " + fresh.length + " 条");
     await new Promise(function(r){ setTimeout(r, 0); });
@@ -190,10 +211,11 @@ test("CR-008 · 免打扰期间：终局提示**不弹、不提前归档**，物
   await withWx(wx, async function(){
     // 探针场景 FINAL_IGNORES_DND 的期望行为版：
     // 曾「先别提醒」+ 已过期 + 免打扰生效
-    const it = itemInDays(-3, { ackAt: Date.now() - 5000 });
-    core.setDB(baseDB([it], { dnd: true }));
+    let it = itemInDays(-3, { ackAt: Date.now() - 5000 });
+    await loadFixture(wx,baseDB([it], { dnd: true }));
+    it=core.getDB().items[0];
     await withDND(true, async function(){
-      const scan = alerts.scanAll();
+      const scan = (await settledScan("scanAll"));
       assert.equal(scan.finals.length, 0,
         "免打扰期间不得产生终局提示（CR-008），实得 " + scan.finals.length + " 条");
       assert.equal(it.handledAt, null,
@@ -207,15 +229,16 @@ test("CR-008 · 免打扰期间：终局提示**不弹、不提前归档**，物
 test("CR-008 · 退出时段后：下一次扫描**补提示恰好一次**并归档，之后不再重复", async () => {
   const wx = makeWx();
   await withWx(wx, async function(){
-    const it = itemInDays(-3, { ackAt: Date.now() - 5000 });
-    core.setDB(baseDB([it], { dnd: true }));
-    await withDND(true, async function(){ alerts.scanAll(); });   // 免打扰期间：挂起
+    let it = itemInDays(-3, { ackAt: Date.now() - 5000 });
+    await loadFixture(wx,baseDB([it], { dnd: true }));
+    it=core.getDB().items[0];
+    await withDND(true, async function(){ (await settledScan("scanAll")); });   // 免打扰期间：挂起
     await withDND(false, async function(){                          // 退出时段（08:00 后）
-      const scan = alerts.scanAll();
+      const scan = (await settledScan("scanAll"));
       assert.equal(scan.finals.length, 1,
         "退出时段后的下一次扫描应补终局提示恰好 1 次，实得 " + scan.finals.length + " 条");
       assert.ok(it.handledAt, "补提示后必须写 handledAt 归档（DoD 16）");
-      assert.equal(alerts.scanAll().finals.length, 0,
+      assert.equal((await settledScan("scanAll")).finals.length, 0,
         "终局提示只给一次，归档后不得再补（DoD 16）");
     });
     await new Promise(function(r){ setTimeout(r, 0); });
@@ -227,7 +250,7 @@ test("CR-008 · 首页 `showScanTips`：免打扰期间普通与终局提示均�
   await withWx(wx, async function(){
     const home = loadPageDef("pages/home/index.js");
     const d = core.decorate(itemInDays(-3, { ackAt: Date.now() - 5000 }));
-    core.setDB(baseDB([itemInDays(-3, { ackAt: Date.now() - 5000 })], { dnd: true }));
+    await loadFixture(wx,baseDB([itemInDays(-3, { ackAt: Date.now() - 5000 })], { dnd: true }));
     await withDND(true, async function(){
       wx.toasts.length = 0;
       home.showScanTips({ finals: [d], alerts: [] });
@@ -253,12 +276,13 @@ test("CR-008 · 提醒页 `render`：免打扰期间不弹终局 toast、挂起�
   await withWx(wx, async function(){
     const alertDef = loadPageDef("pages/alert/index.js");
     const page = pageInstance(alertDef);
-    const it = itemInDays(-3, { ackAt: Date.now() - 5000 });
-    core.setDB(baseDB([it], { dnd: true }));
+    let it = itemInDays(-3, { ackAt: Date.now() - 5000 });
+    await loadFixture(wx,baseDB([it], { dnd: true }));
+    it=core.getDB().items[0];
 
     await withDND(true, async function(){
       wx.toasts.length = 0;
-      page.render();
+      await settledRender(page);
       assert.equal(wx.toasts.length, 0,
         "免打扰期间提醒页不得弹终局 toast（CR-008），实得 " + JSON.stringify(wx.toasts));
       assert.equal(page.data.finals.length, 0,
@@ -271,13 +295,13 @@ test("CR-008 · 提醒页 `render`：免打扰期间不弹终局 toast、挂起�
 
     await withDND(false, async function(){
       wx.toasts.length = 0;
-      page.render();
+      await settledRender(page);
       assert.equal(wx.toasts.length, 1,
         "退出时段后提醒页应补终局 toast 一次，实得 " + JSON.stringify(wx.toasts));
       assert.ok(it.handledAt, "补提示后归档（写 handledAt）");
       assert.equal(page.data.finals.length, 1, "退出时段后终局横幅展示本次补提示的物品");
       wx.toasts.length = 0;
-      page.render();
+      await settledRender(page);
       assert.equal(wx.toasts.length, 0, "归档后不得重复终局提示（DoD 16）");
     });
     await new Promise(function(r){ setTimeout(r, 0); });

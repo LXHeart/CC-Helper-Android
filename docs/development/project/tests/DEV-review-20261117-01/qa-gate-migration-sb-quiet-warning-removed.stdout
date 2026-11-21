@@ -1,0 +1,22 @@
+S9B CASE quiet-warning-removed expected=FAIL selected=1 in-memory patched files=1
+小程序守卫（minicheck）  2026-11-17 07:53:04
+仓库根     /Users/LXH/claude/CC Helper
+
+【A1 骨架齐全】
+
+【A2 L1 等价且可测】
+
+【A3 存储层合规（§14.4 ①③④⑤）】
+  ✗ save(DB, quiet) 的 fail 分支**不弹 toast** 但**必须 console.warn** → fail 分支里没有 console.warn（quiet 写失败必须留痕）
+
+【A4 迁移清单逐行落地（§14.4）】
+
+【A5 禁止项守卫】
+
+【A6 三闸不退步】
+S9B FINITE: executed=1 excluded=187; not a whole-gate PASS
+
+==============================================
+❌ 小程序守卫失败 1 项：
+   - save(DB, quiet) 的 fail 分支**不弹 toast** 但**必须 console.warn** → fail 分支里没有 console.warn（quiet 写失败必须留痕）
+S9B MUTATED MODULE LOADS {}

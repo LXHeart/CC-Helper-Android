@@ -1,0 +1,12 @@
+{
+  "module": "todo",
+  "path": "pages/todo/add",
+  "form": {
+    "title": "TR19-B-候选待办",
+    "note": "",
+    "dueISO": "2026-11-21",
+    "repeat": ""
+  },
+  "storageUnchanged": true,
+  "candidate": true
+}

@@ -1,0 +1,95 @@
+<!-- P8 百宝箱 · 拼图页（九宫格切图 / 长图拼接） -->
+<view class="page">
+  <!-- 空态 -->
+  <view class="card" wx:if="{{mode === 'grid' && !hasImg}}">
+    <view class="empty">
+      <!-- ⚠️ **无障碍（UX-A-04 · 体验规范 §3.3.2）**：空态插画是**装饰图**
+           *   → 小程序**不支持 `aria-hidden`** → **躲不掉** → 自己带名称。 -->
+      <image class="empty-big" src="/assets/icons/collage.png" mode="aspectFit"
+             aria-role="img" aria-label="{{L.emptyImgLabel}}" />
+      <view class="empty-title">{{L.img.pickOne}}</view>
+      <button class="btn-primary" bindtap="onPick" disabled="{{picking}}" loading="{{picking}}">{{L.img.pickOne}}</button>
+    </view>
+  </view>
+
+  <view class="card" wx:if="{{mode === 'stitch' && !imgs.length}}">
+    <view class="empty">
+      <!-- ⚠️ **无障碍（UX-A-04 · 体验规范 §3.3.2）**：空态插画是**装饰图**
+           *   → 小程序**不支持 `aria-hidden`** → **躲不掉** → 自己带名称。 -->
+      <image class="empty-big" src="/assets/icons/collage.png" mode="aspectFit"
+             aria-role="img" aria-label="{{L.emptyImgLabel}}" />
+      <view class="empty-title">{{L.img.pickMany}}</view>
+      <view class="hint center">{{L.img.manyHint}}</view>
+      <button class="btn-primary" bindtap="onPick" disabled="{{picking}}" loading="{{picking}}">{{L.img.pickMany}}</button>
+    </view>
+  </view>
+
+  <view class="hint" wx:if="{{decoding}}">{{L.collage.imagesLoading}}</view>
+  <view class="hint" wx:if="{{imageError}}">{{imageError}}</view>
+  <block wx:if="{{mode === 'grid' && hasImg}}">
+    <view class="card">
+      <canvas type="2d" id="cv" class="cv" style="width:{{canvasW}}px;height:{{canvasH}}px;"></canvas>
+    </view>
+    <view class="card">
+      <view class="row">
+        <view class="label">{{L.collage.splitLabel}}</view>
+        <view class="seg" aria-role="tablist">
+          <button style="width:44px;min-width:44px;max-width:44px;padding:0;flex:0 0 44px;" disabled="{{exporting}}" class="seg-item {{cols === item ? 'on' : ''}}" aria-role="tab" wx:for="{{colOpts}}" wx:key="*this"
+                data-v="{{item}}" bindtap="onCols">{{item}}×{{item}}</button>
+          <view class="hint seg-note" wx:if="{{exporting}}">{{L.collage.exportLocked}}</view>
+        </view>
+      </view>
+      <view class="hint">{{L.collage.splitHint}}</view>
+      <button class="btn-ghost" bindtap="onPick" disabled="{{picking || exporting}}">{{L.img.pickAgain}}</button>
+      <button class="btn-primary {{!ready || picking || exporting || overflow ? 'disabled' : ''}}" bindtap="onExport" disabled="{{!ready || picking || exporting || overflow}}" loading="{{exporting}}">{{L.img.export}}</button>
+    </view>
+  </block>
+
+  <block wx:if="{{mode === 'stitch' && imgs.length}}">
+    <view class="card">
+      <canvas type="2d" id="cv" class="cv" style="width:{{canvasW}}px;height:{{canvasH}}px;"></canvas>
+    </view>
+    <view class="meta">{{countText}} · {{sizeText}}</view>
+    <view class="hint" wx:if="{{imgs.length === 1}}">{{L.collage.singleImage}}</view>
+    <view class="hint" wx:if="{{overflow}}">{{L.collage.overflow}}</view>
+    <button class="btn-ghost" bindtap="onPick" disabled="{{picking || exporting || imgs.length >= 20}}" loading="{{picking}}">{{imgs.length >= 20 ? L.collage.imageLimit : L.collage.addImages}}</button>
+    <view class="card">
+      <view class="thumb" wx:for="{{imgs}}" wx:key="id">
+        <image src="{{item.path}}" mode="aspectFit" style="width:80rpx;height:80rpx;margin-right:16rpx;" aria-label="{{index + 1}}" />
+        <view class="thumb-main">
+          <view class="thumb-name">{{index + 1}}.</view>
+          <view class="thumb-sub">{{item.w}}×{{item.h}}</view>
+        </view>
+        <view class="ops">
+          <!-- ⚠️ **无障碍（UX-A-03 · 体验规范 §3.3.1 #8~#10）**：这三个是**纯符号**
+           *   （↑ / ↓ / ✕，没有可见文字）→ 读屏只会读到箭头 → 必须挂 `aria-label`
+           *   → 复用 `kit.collage` 里已有的同义键（值与规范建议逐字一致）。 -->
+          <button disabled="{{exporting || index === 0}}" style="padding:0;width:44px;min-width:44px;max-width:44px;flex:0 0 44px;" class="op-btn" data-i="{{index}}" data-dir="up" bindtap="onMove" aria-label="{{L.collage.moveUp}}">↑</button>
+          <button disabled="{{exporting || index === imgs.length - 1}}" style="padding:0;width:44px;min-width:44px;max-width:44px;flex:0 0 44px;" class="op-btn" data-i="{{index}}" data-dir="down" bindtap="onMove" aria-label="{{L.collage.moveDown}}">↓</button>
+          <button disabled="{{exporting}}" style="padding:0;width:44px;min-width:44px;max-width:44px;flex:0 0 44px;" class="op-btn danger" data-i="{{index}}" bindtap="onRemove" aria-label="{{L.collage.remove}}">✕</button>
+        </view>
+      </view>
+    </view>
+    <view class="card">
+      <view class="row">
+        <view class="label">{{L.collage.gapLabel}}</view>
+        <view class="seg" aria-role="tablist">
+          <button style="width:44px;min-width:44px;max-width:44px;padding:0;flex:0 0 44px;" disabled="{{exporting}}" class="seg-item {{gapPx === item ? 'on' : ''}}" aria-role="tab" wx:for="{{gapOpts}}" wx:key="*this"
+                data-v="{{item}}" bindtap="onGap">{{item}}px</button>
+          <view class="hint seg-note" wx:if="{{exporting}}">{{L.collage.exportLocked}}</view>
+        </view>
+      </view>
+      <view class="row">
+        <view class="label">{{L.collage.widthLabel}}</view>
+        <input class="input" type="number" value="{{stitchWidth}}" disabled="{{exporting}}" bindinput="onStitchWidth" focus-class="input-focus" />
+      </view>
+      <view class="hint">{{L.collage.widthHint}}</view>
+      <button class="btn-primary {{!ready || picking || exporting || overflow ? 'disabled' : ''}}" bindtap="onExport" disabled="{{!ready || picking || exporting || overflow}}" loading="{{exporting}}">{{L.img.export}}</button>
+    </view>
+  </block>
+  <view class="card" wx:if="{{progressText || exportSummary}}">
+    <view class="hint" wx:if="{{progressText}}">{{progressText}}</view>
+    <view class="meta" wx:if="{{exportSummary}}">{{exportSummary}}</view>
+    <view class="hint" wx:for="{{exportResults}}" wx:key="index">{{item.text}}</view>
+  </view>
+</view>

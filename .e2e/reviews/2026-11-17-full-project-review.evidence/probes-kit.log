@@ -1,0 +1,5 @@
+{"id":"R10-compress-wrong-file","shownKB":180,"shownOK":true,"tested":"file-q0.6","saved":["file-q0.9"],"exports":[{"quality":0.9,"path":"file-q0.9"},{"quality":0.75,"path":"file-q0.75"},{"quality":0.6,"path":"file-q0.6"},{"quality":0.9,"path":"file-q0.9"}],"shownTries":0}
+{"id":"R11-stitch-reorder-delete","moved":{"ui":["B","A"],"drawn":["A","B"]},"afterDeleteUI":["A"],"afterDeleteDrawn":["A","B"]}
+{"id":"R12-stitch-gap","selectedGap":40,"actualSecondTop":100,"firstHeight":100}
+{"id":"R13-stitch-export-ratio","canvasWidth":640,"drawWidth":1000,"canvasHeight":1280,"drawHeight":640}
+{"id":"R14-grid-aborts-on-failure","expectedAttempts":9,"actualAttempts":3,"toasts":["保存失败，请重试"]}

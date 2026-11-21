@@ -1,0 +1,18 @@
+[
+  {
+    "queue": "main",
+    "immediateSixAbsent": true,
+    "coldDefaultMainPrefsExist": true,
+    "coldThreeArraysEmpty": true,
+    "coldOtherFourAbsent": true,
+    "correction": "coldExact=false表示默认初始化，不是旧记录复活。"
+  },
+  {
+    "queue": "todo",
+    "immediateSixAbsent": true,
+    "coldDefaultMainPrefsExist": true,
+    "coldThreeArraysEmpty": true,
+    "coldOtherFourAbsent": true,
+    "correction": "coldExact=false表示默认初始化，不是旧记录复活。"
+  }
+]

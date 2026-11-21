@@ -1,0 +1,11 @@
+--- miniprogram/utils/alerts.js
++++ miniprogram/utils/alerts.js
+@@ -118,7 +118,7 @@
+     return empty;
+   }
+   let preview;
+-  try{ preview = pass(JSON.parse(JSON.stringify(core.getDB()))).result; }
++  try{ preview = pass(core.getDB()).result; }
+   catch(e){
+     console.warn("scanPreviewFailed");
+     Promise.resolve().then(function(){ settled(false, empty); });

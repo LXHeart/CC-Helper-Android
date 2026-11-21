@@ -1,0 +1,24 @@
+{
+  "schema": "fused-file-baseline-v1",
+  "algorithm": "sha256(utf8(LF.join(sorted_path + \":\" + sha256(file_bytes))));no-final-LF",
+  "path_base": "project-root",
+  "root": "/Users/LXH/claude/CC Helper",
+  "files": [
+    {
+      "path": "docs/development/project/architecture.md",
+      "size": 35363,
+      "sha256": "dabc544b898811f8247e3d87a889a8d70b3ecd93a3098a0d9d3edc4c0b74f24d"
+    },
+    {
+      "path": "docs/development/project/data-model.md",
+      "size": 14847,
+      "sha256": "f2d71906cc76a314cc3331005fc8b8627b6d49068249da2e4187628cb2d1adb0"
+    },
+    {
+      "path": "docs/development/project/tasks/T-review-001-test15-contract.md",
+      "size": 29560,
+      "sha256": "197de82e53b8126a1203b3dc48bf91753b58396cc4ba77653c88a6fd4114ea77"
+    }
+  ],
+  "aggregate_sha256": "31667f86d5aa219ae99b6463ac05d394c2e64306ed961787ad69380a39c02b2b"
+}

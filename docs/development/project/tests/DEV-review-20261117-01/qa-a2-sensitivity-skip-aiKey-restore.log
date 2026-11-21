@@ -1,0 +1,35 @@
+TAP version 13
+# storageRemoveFailed shelf-life-manager-v1_corrupted
+# Subtest: DQ original delete failure corrupted restores all exact raw values and next legitimate writes survive cold read
+not ok 1 - DQ original delete failure corrupted restores all exact raw values and next legitimate writes survive cold read
+  ---
+  duration_ms: 58.714958
+  type: 'test'
+  location: '/private/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/qa-a2-mutant-6hz0ilu4/miniprogram/tests/review-a2-protocol.test.js:40:21'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + 'recoveryRequired'
+    - 'failed'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'failed'
+  actual: 'recoveryRequired'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (/private/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/qa-a2-mutant-6hz0ilu4/miniprogram/tests/review-a2-protocol.test.js:44:65)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 125.5605

@@ -1,0 +1,46 @@
+{
+  "log": [
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795122480459,
+      "n": 1
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795122482277,
+      "n": 2
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795122482281,
+      "n": 3
+    },
+    {
+      "op": "setStorage",
+      "key": "shelf-life-manager-v1",
+      "at": 1795122484028,
+      "n": 1
+    },
+    {
+      "op": "removeStorage",
+      "key": "shelf-life-manager-v1_corrupted",
+      "at": 1795122484029,
+      "n": 1
+    },
+    {
+      "op": "toast",
+      "title": "已关闭使用数据统计",
+      "at": 1795122484029
+    }
+  ],
+  "counts": {
+    "getStorage:shelf-life-manager-v1_todo": 3,
+    "setStorage:shelf-life-manager-v1": 1,
+    "removeStorage:shelf-life-manager-v1_corrupted": 1
+  },
+  "pending": [],
+  "clipboard": []
+}

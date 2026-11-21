@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "reader": "/root/test15_regression_visual1",
+  "savedBy": "/root verbatim",
+  "imageChannel": "functions.view_image native pixels actually read",
+  "baseline": "TEST15 262 files source-baseline; SDK3.18.0",
+  "manifest": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/dispatch/regression-test15-visual3-01.json",
+  "manifestSha256": "891850a6b8710fb82d2e8605a19ca1251f0ad2176866f632d4b1ffc1dc7cd697",
+  "response": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/rounds/regress-test15/visual-judge-segment3-01-20261120.jsonl",
+  "responseSha256": "641a56a33be7b3e96a76b927f827cdab89da8db4e21b6f483e60220f0d453a93",
+  "counts": {
+    "pass": 1,
+    "fail": 3
+  },
+  "checkedAt": "2026-11-20T21:19:24.743294+08:00",
+  "mechanicalNote": "pack helper requires imageChannel absent from frozen manifest; original manifest preserved, root independently verified bindings"
+}

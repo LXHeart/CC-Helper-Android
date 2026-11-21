@@ -1,0 +1,26 @@
+{
+  "log": [
+    {
+      "at": 1795178406947,
+      "seq": 0,
+      "op": "setStorage",
+      "key": "shelf-life-manager-v1",
+      "rule": "hold",
+      "label": "R15-029-W02-retry",
+      "data": "{\"schemaVersion\":5,\"threshold\":15,\"notify\":false,\"dnd\":false,\"analytics\":false,\"continuousMode\":false,\"categories\":[{\"id\":\"c_food\",\"name\":\"食品\",\"def\":true,\"order\":1}],\"items\":[],\"weights\":[{\"id\":\"TR19-R15-voice\",\"weightG\":134000,\"unit\":\"kg\",\"date\":\"2026-11-20\",\"note\":\"修改备注\",\"source\":\"voice\",\"rawText\":\"体重135斤\",\"createdAt\":1795100000000,\"edited\":true},{\"id\":\"TR19-R15-weight-side\",\"weightG\":68000,\"unit\":\"kg\",\"date\":\"2026-11-18\",\"note\":\"TR19-R15\",\"source\":\"manual\",\"rawText\":\"\",\"createdAt\":1795132800000,\"edited\":false}],\"ledgerEntries\":[],\"weightSettings\":{\"unit\":\"jin\",\"heightCm\":null,\"targetWeightG\":null,\"targetDate\":\"\",\"onboarded\":true},\"deviceId\":\"TR19-R15-segment3\",\"lastCategory\":null,\"lastShelfByCat\":{}}"
+    }
+  ],
+  "pending": 1,
+  "holds": 1,
+  "rules": [
+    {
+      "api": "setStorage",
+      "key": "shelf-life-manager-v1",
+      "mode": "hold",
+      "left": 0,
+      "label": "R15-029-W02-retry"
+    }
+  ],
+  "privacy": "success",
+  "outbound": 0
+}

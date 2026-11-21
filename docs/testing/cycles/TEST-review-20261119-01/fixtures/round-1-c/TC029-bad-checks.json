@@ -1,0 +1,71 @@
+[
+  {
+    "kind": "new",
+    "original": [
+      null,
+      {
+        "id": "TR19-C-029-bad-next-side",
+        "weightG": 67500,
+        "unit": "kg",
+        "date": "2026-11-20",
+        "note": "TR19-C旁记录",
+        "source": "manual",
+        "rawText": "",
+        "createdAt": 1795104000000,
+        "edited": false
+      },
+      {
+        "id": "TR19-C-029-bad-target",
+        "weightG": 67500,
+        "unit": "kg",
+        "date": "2026-11-19",
+        "note": "TR19-C旁记录",
+        "source": "voice",
+        "rawText": "合成原文135斤",
+        "createdAt": 1795104000000,
+        "edited": false
+      }
+    ],
+    "failedExact": true,
+    "settingExact": true,
+    "after": [
+      null,
+      {
+        "id": "TR19-C-029-bad-next-side",
+        "weightG": 67500,
+        "unit": "kg",
+        "date": "2026-11-20",
+        "note": "TR19-C旁记录",
+        "source": "manual",
+        "rawText": "",
+        "createdAt": 1795104000000,
+        "edited": false
+      },
+      {
+        "id": "TR19-C-029-bad-target",
+        "weightG": 67500,
+        "unit": "kg",
+        "date": "2026-11-19",
+        "note": "TR19-C旁记录",
+        "source": "voice",
+        "rawText": "合成原文135斤",
+        "createdAt": 1795104000000,
+        "edited": false
+      },
+      {
+        "id": "w_1795108232734_cfay4f",
+        "weightG": 68000,
+        "unit": "jin",
+        "date": "2026-11-20",
+        "note": "",
+        "source": "manual",
+        "edited": false,
+        "rawText": "",
+        "createdAt": 1795108232734
+      }
+    ],
+    "preservedNull": true,
+    "preservedSide": true,
+    "newCount": 1
+  }
+]

@@ -1,0 +1,30 @@
+ M docs/requirements/WORKING-CONTEXT.md
+ M docs/requirements/expiry/handoff.md
+ M docs/requirements/expiry/history/requirements-changes.md
+ M docs/requirements/expiry/prd.md
+ M docs/requirements/expiry/requirements/F-01-首页.md
+ M docs/requirements/expiry/requirements/F-03-详情.md
+ M docs/requirements/history/decisions.md
+ M docs/requirements/ledger/handoff.md
+ M docs/requirements/ledger/history/requirements-changes.md
+ M docs/requirements/ledger/prd.md
+ M docs/requirements/ledger/requirements/F-02-手动记一笔.md
+ M docs/requirements/project/handoff.md
+ M docs/requirements/project/history/requirements-changes.md
+ M docs/requirements/project/prd.md
+ M docs/requirements/weight/handoff.md
+ M docs/requirements/weight/history/requirements-changes.md
+ M docs/requirements/weight/prd.md
+R  docs/testing/coverage.md -> docs/testing/history/2026-10-28-defect-fix-e2e/coverage.md
+R  docs/testing/test-cases.md -> docs/testing/history/2026-10-28-defect-fix-e2e/test-cases.md
+R  docs/testing/test-plan.md -> docs/testing/history/2026-10-28-defect-fix-e2e/test-plan.md
+?? .e2e/
+?? docs/requirements/history/conversations/2026-11-15-test-cycle-start.md
+?? docs/requirements/history/conversations/2026-11-16-req-cycle-start.md
+?? docs/requirements/kit/history/2026-11-16-s1-clipboard-privacy-research.md
+?? docs/testing/bugs/
+?? docs/testing/coverage.md
+?? docs/testing/cycles/TEST-project-20261115-01/
+?? docs/testing/history/2026-10-28-defect-fix-e2e/README.md
+?? docs/testing/test-cases.md
+?? docs/testing/test-plan.md

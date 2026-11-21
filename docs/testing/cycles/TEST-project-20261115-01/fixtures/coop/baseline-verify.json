@@ -1,0 +1,15 @@
+{
+ "baseline_keys": [
+  "__qa_toasts__",
+  "shelf-life-manager-v1",
+  "shelf-life-manager-v1_prefs"
+ ],
+ "after_keys": [
+  "__qa_toasts__",
+  "shelf-life-manager-v1",
+  "shelf-life-manager-v1_prefs"
+ ],
+ "keys_equal": true,
+ "all_equal": true,
+ "diffs": []
+}

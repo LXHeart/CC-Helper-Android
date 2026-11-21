@@ -1,0 +1,236 @@
+TAP version 13
+# Subtest: 首页 · **设置入口常驻**（空态 / 加载态 / 错误态都够得着）· T-004 移交项（F-01-AC-16）
+ok 1 - 首页 · **设置入口常驻**（空态 / 加载态 / 错误态都够得着）· T-004 移交项（F-01-AC-16）
+  ---
+  duration_ms: 1.032125
+  type: 'test'
+  ...
+# Subtest: 首页 · 空态也有「全部记录」出口 + 底部双通道固定可达（F-01-AC-15 · D-204）
+ok 2 - 首页 · 空态也有「全部记录」出口 + 底部双通道固定可达（F-01-AC-15 · D-204）
+  ---
+  duration_ms: 0.282125
+  type: 'test'
+  ...
+# Subtest: 首页 · **有目标但一条记录都没有** → 说清楚，且**不显示假进度**（F-01-AC-16）
+ok 3 - 首页 · **有目标但一条记录都没有** → 说清楚，且**不显示假进度**（F-01-AC-16）
+  ---
+  duration_ms: 5.968167
+  type: 'test'
+  ...
+# Subtest: 首页 · 双通道与设置入口**都带对来源**（F-02-AC-22 · D-210）
+ok 4 - 首页 · 双通道与设置入口**都带对来源**（F-02-AC-22 · D-210）
+  ---
+  duration_ms: 0.418542
+  type: 'test'
+  ...
+# Subtest: 记一笔 · **原值越界拒绝**，不被取整「救活」（F-02-AC-24）
+ok 5 - 记一笔 · **原值越界拒绝**，不被取整「救活」（F-02-AC-24）
+  ---
+  duration_ms: 2.051209
+  type: 'test'
+  ...
+# Subtest: 记一笔 · **取整口径不回归**（D-164）：135.55 斤 → 67800 g 且提示；148 磅 → 67132 g 不量化
+ok 6 - 记一笔 · **取整口径不回归**（D-164）：135.55 斤 → 67800 g 且提示；148 磅 → 67132 g 不量化
+  ---
+  duration_ms: 0.807416
+  type: 'test'
+  ...
+# Subtest: 记一笔 · **取消**按来源回，且**不落库**（F-02-AC-22 · D-203）
+not ok 7 - 记一笔 · **取消**按来源回，且**不落库**（F-02-AC-22 · D-203）
+  ---
+  duration_ms: 1.450125
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/t-weight-001-pages.test.js:252:1'
+  failureType: 'testCodeFailure'
+  error: '总览来源的取消应 redirectTo 瘦了么首页：navigateBack'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'redirectTo'
+  actual: 'navigateBack'
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (/Users/LXH/claude/CC Helper/miniprogram/tests/t-weight-001-pages.test.js:264:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: 记一笔 · 保存**按来源返回**并**落一条**（F-02-AC-22 / F-02-AC-25）
+not ok 8 - 记一笔 · 保存**按来源返回**并**落一条**（F-02-AC-22 / F-02-AC-25）
+  ---
+  duration_ms: 6.044791
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/t-weight-001-pages.test.js:268:1'
+  failureType: 'testCodeFailure'
+  error: '保存后没有落一条记录'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 1
+  actual: 0
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (/Users/LXH/claude/CC Helper/miniprogram/tests/t-weight-001-pages.test.js:273:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: 语音 · **权限被拒三件套**：原因 + 「去设置」+ 手动出口，且**不反复申请**（D-168）
+ok 9 - 语音 · **权限被拒三件套**：原因 + 「去设置」+ 手动出口，且**不反复申请**（D-168）
+  ---
+  duration_ms: 2.335917
+  type: 'test'
+  ...
+# Subtest: 语音 · 权限被拒的**手动出口**回手填（D-168 三件套③ · F-03-AC-17）
+ok 10 - 语音 · 权限被拒的**手动出口**回手填（D-168 三件套③ · F-03-AC-17）
+  ---
+  duration_ms: 0.901416
+  type: 'test'
+  ...
+# Subtest: 语音 · **首页直存必须有日期**，**不暗补今天**（F-03-AC-18 · D-204）
+ok 11 - 语音 · **首页直存必须有日期**，**不暗补今天**（F-03-AC-18 · D-204）
+  ---
+  duration_ms: 0.638625
+  type: 'test'
+  ...
+# Subtest: 语音 · **两条路径的提交方式不同**（F-03-AC-17 · D-204）
+ok 12 - 语音 · **两条路径的提交方式不同**（F-03-AC-17 · D-204）
+  ---
+  duration_ms: 1.009292
+  type: 'test'
+  ...
+# Subtest: 语音 · **缺密钥返回后流程态保留**（T-003 接线）：`stage` 不变，只刷密钥状态
+ok 13 - 语音 · **缺密钥返回后流程态保留**（T-003 接线）：`stage` 不变，只刷密钥状态
+  ---
+  duration_ms: 0.467667
+  type: 'test'
+  ...
+# Subtest: 记一笔 · **语音回填：数值与单位同进同出**，且**不覆盖已手填**（F-03-AC-19 · F03-B9）
+ok 14 - 记一笔 · **语音回填：数值与单位同进同出**，且**不覆盖已手填**（F-03-AC-19 · F03-B9）
+  ---
+  duration_ms: 2.019167
+  type: 'test'
+  ...
+# Subtest: 趋势 · **记录次数随窗口**（F-04-AC-16 · D-204：标签写明口径）
+ok 15 - 趋势 · **记录次数随窗口**（F-04-AC-16 · D-204：标签写明口径）
+  ---
+  duration_ms: 1.807542
+  type: 'test'
+  ...
+# Subtest: 趋势 · **窗口空态**不称全库空，且**有恢复出口**（F-04-AC-17 · D-203）
+ok 16 - 趋势 · **窗口空态**不称全库空，且**有恢复出口**（F-04-AC-17 · D-203）
+  ---
+  duration_ms: 0.605208
+  type: 'test'
+  ...
+# Subtest: 趋势 · **缺测断线**：两点之间缺了日 → 画成两段（F-04-AC-18）
+ok 17 - 趋势 · **缺测断线**：两点之间缺了日 → 画成两段（F-04-AC-18）
+  ---
+  duration_ms: 0.452375
+  type: 'test'
+  ...
+# Subtest: 趋势 · **同日两条照常连**（缺测 ≠ 同一天两条 · F-04-AC-10）
+ok 18 - 趋势 · **同日两条照常连**（缺测 ≠ 同一天两条 · F-04-AC-10）
+  ---
+  duration_ms: 0.363084
+  type: 'test'
+  ...
+# Subtest: BUG-QA2-4 · 趋势主图有 **MA7 虚线参考线 + 图例**（F-04 §主图③ · 不足 2 条不画）
+ok 19 - BUG-QA2-4 · 趋势主图有 **MA7 虚线参考线 + 图例**（F-04 §主图③ · 不足 2 条不画）
+  ---
+  duration_ms: 0.706541
+  type: 'test'
+  ...
+# Subtest: E2E-BUG-weight-001 · 趋势页有**「设置」入口**，且**常驻**（不在状态分支里 · F-07-AC-17）
+ok 20 - E2E-BUG-weight-001 · 趋势页有**「设置」入口**，且**常驻**（不在状态分支里 · F-07-AC-17）
+  ---
+  duration_ms: 0.385375
+  type: 'test'
+  ...
+# Subtest: E2E-BUG-weight-001 · **「趋势→设置」来源链路**：去设置中心 → 返回回**原窗口与原滚动**（F-07-AC-14 / AC-17）
+ok 21 - E2E-BUG-weight-001 · **「趋势→设置」来源链路**：去设置中心 → 返回回**原窗口与原滚动**（F-07-AC-14 / AC-17）
+  ---
+  duration_ms: 0.683375
+  type: 'test'
+  ...
+# Subtest: E2E-BUG-weight-001 · 设置入口的**落点分组**正确（`?focus=weight` → 设置中心的「瘦了么」组 · IF-project-02）
+ok 22 - E2E-BUG-weight-001 · 设置入口的**落点分组**正确（`?focus=weight` → 设置中心的「瘦了么」组 · IF-project-02）
+  ---
+  duration_ms: 0.953292
+  type: 'test'
+  ...
+# Subtest: 设置 · **目标草稿隔离**：改身高 / 切单位**不许冲掉**目标草稿（F-05-AC-15 · D-203）
+ok 23 - 设置 · **目标草稿隔离**：改身高 / 切单位**不许冲掉**目标草稿（F-05-AC-15 · D-203）
+  ---
+  duration_ms: 3.046125
+  type: 'test'
+  ...
+# Subtest: 设置 · **取消目标编辑**丢草稿、回已保存值（**绝不提交** · F-05-AC-15）
+ok 24 - 设置 · **取消目标编辑**丢草稿、回已保存值（**绝不提交** · F-05-AC-15）
+  ---
+  duration_ms: 0.485083
+  type: 'test'
+  ...
+# Subtest: 设置 · **清除目标**先取消再确认：取消保目标，确认清空（F-05-AC-16）
+not ok 25 - 设置 · **清除目标**先取消再确认：取消保目标，确认清空（F-05-AC-16）
+  ---
+  duration_ms: 0.900209
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/t-weight-001-pages.test.js:566:1'
+  failureType: 'testCodeFailure'
+  error: '确认后目标没清空'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: ~
+  actual: 60000
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (/Users/LXH/claude/CC Helper/miniprogram/tests/t-weight-001-pages.test.js:579:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: 设置 · **清空输入框再「保存目标」也走二次确认**（不许绕过 F-05-AC-16 静默清目标）
+ok 26 - 设置 · **清空输入框再「保存目标」也走二次确认**（不许绕过 F-05-AC-16 静默清目标）
+  ---
+  duration_ms: 0.844042
+  type: 'test'
+  ...
+# Subtest: 详情 · **每个可改字段都有可见的「修改」入口**（D-204 · 字段核对）
+ok 27 - 详情 · **每个可改字段都有可见的「修改」入口**（D-204 · 字段核对）
+  ---
+  duration_ms: 0.405417
+  type: 'test'
+  ...
+# Subtest: 详情 · 「修改」进**同一套表单**并**定位到那一项**（D-204）
+ok 28 - 详情 · 「修改」进**同一套表单**并**定位到那一项**（D-204）
+  ---
+  duration_ms: 0.645291
+  type: 'test'
+  ...
+# Subtest: 列表 · **改期后定位并说清去了哪**（F-02-AC-23 / F-06-AC-14）
+ok 29 - 列表 · **改期后定位并说清去了哪**（F-02-AC-23 / F-06-AC-14）
+  ---
+  duration_ms: 0.897292
+  type: 'test'
+  ...
+# Subtest: 列表 · 删除后回**相邻行**，不是空白页（F-06-AC-15）
+ok 30 - 列表 · 删除后回**相邻行**，不是空白页（F-06-AC-15）
+  ---
+  duration_ms: 0.33
+  type: 'test'
+  ...
+# Subtest: F-07-AC-16/19 · **七个页面都实现 `invalidateSessionState`**（设置中心清空后旧态失效）
+ok 31 - F-07-AC-16/19 · **七个页面都实现 `invalidateSessionState`**（设置中心清空后旧态失效）
+  ---
+  duration_ms: 1.203292
+  type: 'test'
+  ...
+1..31
+# tests 31
+# suites 0
+# pass 28
+# fail 3
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 113.45225

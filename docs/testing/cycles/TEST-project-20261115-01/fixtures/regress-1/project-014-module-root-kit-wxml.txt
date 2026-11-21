@@ -1,0 +1,59 @@
+<view class="page"><view class="search"><input class="search-input" placeholder="搜工具，如：压缩 / 换算 / 切图" value=""></input></view><scroll-view class="chips" scroll-x="true" enable-back-to-top="false"><view class="chip on" data-id="all">全部</view><view class="chip" data-id="image">图片</view><view class="chip" data-id="collage">拼图</view><view class="chip" data-id="calc">计算</view><view class="chip" data-id="other">其他</view><view class="chip" data-id="dev">开发</view></scroll-view><view class="sec-title">推荐</view><scroll-view class="recs" scroll-x="true" enable-back-to-top="false"><view class="rec" data-id="compress"><view class="rec-name">图片压缩</view><view class="rec-desc">压到你要的大小</view></view><view class="rec" data-id="resize"><view class="rec-name">尺寸格式</view><view class="rec-desc">改宽高与输出格式</view></view><view class="rec" data-id="watermark"><view class="rec-name">加水印</view><view class="rec-desc">给证件和材料加用途水印</view></view><view class="rec" data-id="grid"><view class="rec-name">九宫格切图</view><view class="rec-desc">一键切朋友圈九宫格</view></view><view class="rec" data-id="stitch"><view class="rec-name">长图拼接</view><view class="rec-desc">聊天记录拼成一张长图</view></view><view class="rec" data-id="unit"><view class="rec-name">单位换算</view><view class="rec-desc">长度面积体积温度</view></view></scroll-view><view class="card item" data-id="compress"><view class="item-main"><view class="item-name">
+        图片压缩
+        </view><view class="item-desc">压到你要的大小</view></view><view class="item-arrow">›</view></view><view class="card item" data-id="resize"><view class="item-main"><view class="item-name">
+        尺寸格式
+        </view><view class="item-desc">改宽高与输出格式</view></view><view class="item-arrow">›</view></view><view class="card item" data-id="watermark"><view class="item-main"><view class="item-name">
+        加水印
+        </view><view class="item-desc">给证件和材料加用途水印</view></view><view class="item-arrow">›</view></view><view class="card item" data-id="grid"><view class="item-main"><view class="item-name">
+        九宫格切图
+        </view><view class="item-desc">一键切朋友圈九宫格</view></view><view class="item-arrow">›</view></view><view class="card item" data-id="stitch"><view class="item-main"><view class="item-name">
+        长图拼接
+        </view><view class="item-desc">聊天记录拼成一张长图</view></view><view class="item-arrow">›</view></view><view class="card item" data-id="unit"><view class="item-main"><view class="item-name">
+        单位换算
+        </view><view class="item-desc">长度面积体积温度</view></view><view class="item-arrow">›</view></view><view class="card item" data-id="datediff"><view class="item-main"><view class="item-name">
+        日期间隔
+        </view><view class="item-desc">差多少天 / 工作日</view></view><view class="item-arrow">›</view></view><view class="card item" data-id="choose"><view class="item-main"><view class="item-name">
+        选择困难
+        </view><view class="item-desc">纠结就让它替您选</view></view><view class="item-arrow">›</view></view><view class="card item" data-id="bmi"><view class="item-main"><view class="item-name">
+        BMI
+        </view><view class="item-desc">体重指数与中国标准分级</view></view><view class="item-arrow">›</view></view><view class="card item" data-id="mortgage"><view class="item-main"><view class="item-name">
+        房贷计算
+        </view><view class="item-desc">月供多少 · 总利息多少</view></view><view class="item-arrow">›</view></view><view class="card item" data-id="invest"><view class="item-main"><view class="item-name">
+        复利定投
+        </view><view class="item-desc">每月投多少能到目标</view></view><view class="item-arrow">›</view></view><view class="card item" data-id="photo"><view class="item-main"><view class="item-name">
+        证件照换底色
+        </view><view class="item-desc">纯色背景换成证件底色</view></view><view class="item-arrow">›</view></view><view class="card item" data-id="printsheet"><view class="item-main"><view class="item-name">
+        相纸排版
+        </view><view class="item-desc">排到相纸上打印</view></view><view class="item-arrow">›</view></view><view class="card item" data-id="beads"><view class="item-main"><view class="item-name">
+        拼豆图纸
+        </view><view class="item-desc">照片转拼豆图纸与用料清单</view></view><view class="item-arrow">›</view></view><view class="card item" data-id="jsonfmt"><view class="item-main"><view class="item-name">
+        JSON 格式化
+        </view><view class="item-desc">排版 JSON 并定位语法错误</view></view><view class="item-arrow">›</view></view><view class="card item" data-id="base64"><view class="item-main"><view class="item-name">
+        Base64
+        </view><view class="item-desc">文本与 Base64 互转</view></view><view class="item-arrow">›</view></view><view class="card item" data-id="urlcode"><view class="item-main"><view class="item-name">
+        URL 编解码
+        </view><view class="item-desc">转义链接并拆出参数</view></view><view class="item-arrow">›</view></view><view class="card item" data-id="timestamp"><view class="item-main"><view class="item-name">
+        时间戳
+        </view><view class="item-desc">时间戳与日期互转</view></view><view class="item-arrow">›</view></view><view class="card item" data-id="cron"><view class="item-main"><view class="item-name">
+        Cron 解析
+        </view><view class="item-desc">算出下几次运行时间</view></view><view class="item-arrow">›</view></view><view class="card item" data-id="colorconv"><view class="item-main"><view class="item-name">
+        颜色转换
+        </view><view class="item-desc">HEX / RGB / HSL 与拼豆色号</view></view><view class="item-arrow">›</view></view><view class="card item" data-id="qr"><view class="item-main"><view class="item-name">
+        二维码生成
+        </view><view class="item-desc">文本一键生成二维码</view></view><view class="item-arrow">›</view></view><view class="card item" data-id="kinship"><view class="item-main"><view class="item-name">
+        亲戚关系
+        </view><view class="item-desc">算清楚该叫什么</view></view><view class="item-arrow">›</view></view><view class="card item" data-id="lunar"><view class="item-main"><view class="item-name">
+        农历干支
+        </view><view class="item-desc">查农历、干支、节气与星座</view></view><view class="item-arrow">›</view></view><view class="card item" data-id="hash"><view class="item-main"><view class="item-name">
+        哈希校验
+        </view><view class="item-desc">算 MD5 / SHA-1 / SHA-256</view></view><view class="item-arrow">›</view></view><view class="card item" data-id="uuid"><view class="item-main"><view class="item-name">
+        UUID
+        </view><view class="item-desc">生成随机唯一标识</view></view><view class="item-arrow">›</view></view><view class="card item" data-id="radix"><view class="item-main"><view class="item-name">
+        进制转换
+        </view><view class="item-desc">二进制 / 八进制 / 十六进制互转</view></view><view class="item-arrow">›</view></view><view class="card item" data-id="fullwidth"><view class="item-main"><view class="item-name">
+        全角半角
+        </view><view class="item-desc">全角与半角互转</view></view><view class="item-arrow">›</view></view><view class="card item" data-id="dedupe"><view class="item-main"><view class="item-name">
+        去重排序
+        </view><view class="item-desc">按行去重并排序</view></view><view class="item-arrow">›</view></view><view class="card item" data-id="charcount"><view class="item-main"><view class="item-name">
+        字数统计
+        </view><view class="item-desc">字、词、行、字节一次数清</view></view><view class="item-arrow">›</view></view></view>

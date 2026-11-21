@@ -1,0 +1,44 @@
+{
+  "id": "EXP-D-050-resize",
+  "start": "2026-11-19T18:41:08.572Z",
+  "end": "2026-11-19T18:41:15.650Z",
+  "activeMs": 7078,
+  "totalActiveMs": 406636,
+  "steps": [
+    "目录真实点击resize",
+    "源alpha 等比宽320 保存→解除等比改独立宽高→保存"
+  ],
+  "meta": {
+    "family": "resize",
+    "variant": 9
+  },
+  "observation": {
+    "path": "pages/kit/img",
+    "mode": "resize",
+    "ready": true,
+    "saving": false,
+    "summary": "",
+    "captures": [
+      {
+        "path": "http://usr/cc-helper-work/work-1795113670513-266-x1efdc7jkyn.jpg",
+        "bytes": 3570,
+        "w": 320,
+        "h": 213,
+        "error": null
+      },
+      {
+        "path": "http://usr/cc-helper-work/work-1795113671779-267-bwvb3m5f6e7.jpg",
+        "bytes": 1793,
+        "w": 80,
+        "h": 70,
+        "error": null
+      }
+    ],
+    "network": {
+      "request": 0,
+      "uploadFile": 0,
+      "connectSocket": 0
+    }
+  },
+  "confidence": "实际操作/文件测量；不替代独立视觉"
+}

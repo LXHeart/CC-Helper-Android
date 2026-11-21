@@ -1,0 +1,10 @@
+{
+  "gram": false,
+  "date": true,
+  "source": true,
+  "rawText": true,
+  "created": true,
+  "edited": true,
+  "side": true,
+  "detail": true
+}

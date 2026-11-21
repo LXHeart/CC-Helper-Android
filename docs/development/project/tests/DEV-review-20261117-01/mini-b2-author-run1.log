@@ -1,0 +1,26 @@
+PASS 1 single source reorder/remove drives plan/draw/export
+PASS 2 gap 0 applied to design and physical canvas
+PASS 3 gap 10 applied to design and physical canvas
+PASS 4 gap 20 applied to design and physical canvas
+PASS 5 gap 40 applied to design and physical canvas
+PASS 6 1000 width ->640 all coordinates scaled, no width crop
+PASS 7 non-square ratio and narrow width preserve geometry
+PASS 8 8000 boundary fully rendered and 8001 blocked
+PASS 9 late decode after reorder uses new order; removed source not resurrected
+PASS 10 all removed then fresh select reacquires canvas
+PASS 11 20 images caps chooser and never adds more
+PASS 12 grid save failure 1 still attempts nine and summarizes
+PASS 13 grid save failure 3 still attempts nine and summarizes
+PASS 14 grid save failure undefined still attempts nine and summarizes
+PASS 15 grid all save failures still nine attempts, 0/9 summary
+PASS 16 export failure continues next cells and records generation reason
+PASS 17 permission denies once, 2 saved 1 failed 6 unattempted
+PASS 18 batch lock prevents duplicate export, pick and parameter mutation
+PASS 19 unload between canvas callback and save prevents side effect
+PASS 20 downsampled grid source rectangles cover original corners
+{
+  "cycle": "DEV-review-20261117-01",
+  "scope": "B2 author Node probes",
+  "passed": 20,
+  "limits": "wx I/O and canvas doubles; not real output pixels or album"
+}

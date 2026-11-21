@@ -1,0 +1,14 @@
+{
+  "label": "todo-null-record",
+  "flags": {
+    "global": false,
+    "item": false,
+    "ledger": false,
+    "todo": false,
+    "weight": false
+  },
+  "mainRawSame": true,
+  "todoRawSame": true,
+  "modulePath": "pages/todo/index",
+  "moduleLoadError": false
+}

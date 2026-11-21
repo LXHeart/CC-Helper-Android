@@ -1,0 +1,17 @@
+--- S9b-controls-run1/tools/minicheck.js
++++ S9b-final/tools/minicheck.js
+@@ -12222,6 +12222,14 @@
+     assert(ready.state === "empty" && ready.writable && !h.app.globalData.loadError,"成功清空发布的 ready 必须是可写空库");
+     todo.onShow(); ledger.onShow(); await h.H.tick();
+     assert(todo.draft.title === "" && ledger.data.form.amount === "" && h.todo.getDraft("s9b-off-stack") === null,"返回同一页面不得复活旧草稿");
++    // 栈外场景必须真的没有 todo 页面；否则页内 invalidator 会掩盖中央清理缺失。
++    global.getCurrentPages = function(){ return [settings]; };
++    h.todo.setDraft("s9b-only-off-stack",{title:"S9b retained without mounted todo page"});
++    modal = null; settings.onClear();
++    assert(modal && h.todo.getDraft("s9b-only-off-stack"),"仅设置页在栈时打开确认框仍必须保留栈外草稿");
++    modal.success({confirm:true,cancel:false});
++    await h.wait(function(){ return !h.storage.getMaintenanceState().blocked; },"off-stack clear complete"); await h.H.tick();
++    assert(settings.data.clearDone && h.todo.getDraft("s9b-only-off-stack") === null,"没有待办页面在栈时成功清空也必须清除栈外草稿");
+   }finally{ h.hook(); if(held) held.normal(); await h.dispose(); }
+ });
+ 

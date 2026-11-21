@@ -1,0 +1,86 @@
+[
+  {
+    "mod": "todo",
+    "sameForm": true,
+    "formBefore": {
+      "title": "",
+      "note": "",
+      "dueISO": "",
+      "repeat": ""
+    },
+    "formAfter": {
+      "title": "",
+      "note": "",
+      "dueISO": "",
+      "repeat": ""
+    },
+    "subPath": "pages/todo/capture",
+    "returnPath": "pages/overview/index",
+    "storageUnchanged": true
+  },
+  {
+    "mod": "ledger",
+    "sameForm": true,
+    "formBefore": {
+      "type": "expense",
+      "amount": "12.34",
+      "categoryId": "",
+      "categoryName": "",
+      "date": "2026-11-20",
+      "note": "",
+      "err": "请选择分类",
+      "reject": ""
+    },
+    "formAfter": {
+      "type": "expense",
+      "amount": "12.34",
+      "categoryId": "",
+      "categoryName": "",
+      "date": "2026-11-20",
+      "note": "",
+      "err": "请选择分类",
+      "reject": ""
+    },
+    "subPath": "pages/ledger/capture",
+    "returnPath": "pages/overview/index",
+    "storageUnchanged": true
+  },
+  {
+    "mod": "expiry",
+    "sameForm": true,
+    "formBefore": {
+      "cat": "",
+      "name": "TR19-C辅助保输入",
+      "prod": "",
+      "shelfVal": "",
+      "shelfUnit": "m",
+      "openDate": "",
+      "openVal": "",
+      "openUnit": "m",
+      "directExpiry": "",
+      "note": "",
+      "mode": "shelf",
+      "errors": {},
+      "fromVoice": {}
+    },
+    "formAfter": {
+      "cat": "",
+      "name": "TR19-C辅助保输入",
+      "prod": "",
+      "shelfVal": "",
+      "shelfUnit": "m",
+      "openDate": "",
+      "openVal": "",
+      "openUnit": "m",
+      "directExpiry": "",
+      "note": "",
+      "mode": "shelf",
+      "errors": {},
+      "fromVoice": {}
+    },
+    "subPath": "pages/add/index",
+    "voiceSheetAfter": false,
+    "returnPath": "pages/overview/index",
+    "storageUnchanged": true
+  }
+]

@@ -1,0 +1,16 @@
+{
+  "label": "ledger-date-mixed",
+  "flags": {
+    "item": false,
+    "ledger": true,
+    "todo": false,
+    "weight": false
+  },
+  "rawUnchanged": true,
+  "hasRetry": false,
+  "samePage": false,
+  "recoveredLoadError": false,
+  "newReadCount": 1,
+  "businessWrites": 0,
+  "sourceRepairOnly": true
+}

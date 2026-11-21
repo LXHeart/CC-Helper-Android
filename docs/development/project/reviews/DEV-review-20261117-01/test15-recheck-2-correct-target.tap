@@ -1,0 +1,112 @@
+TAP version 13
+# Subtest: CR1 AD010 pre-clear consent and actual clear result determine event absentConsent
+ok 1 - CR1 AD010 pre-clear consent and actual clear result determine event absentConsent
+  ---
+  duration_ms: 72.676667
+  type: 'test'
+  ...
+# Subtest: CR1 AD010 pre-clear consent and actual clear result determine event committed
+ok 2 - CR1 AD010 pre-clear consent and actual clear result determine event committed
+  ---
+  duration_ms: 5.0155
+  type: 'test'
+  ...
+# Subtest: CR1 AD010 pre-clear consent and actual clear result determine event cancel
+ok 3 - CR1 AD010 pre-clear consent and actual clear result determine event cancel
+  ---
+  duration_ms: 3.380417
+  type: 'test'
+  ...
+# storageRemoveFailed shelf-life-manager-v1
+# Subtest: CR1 AD010 pre-clear consent and actual clear result determine event failure
+ok 4 - CR1 AD010 pre-clear consent and actual clear result determine event failure
+  ---
+  duration_ms: 4.4415
+  type: 'test'
+  ...
+# AD013 enabling held / same ledger onShow / ordinary=0
+# 保存失败: storageWriteFailed
+# AD013 fail callback / same ledger onShow / ordinary=0
+# AD013 successful write / analytics_toggle / same ledger onShow / ledger_home_view=1
+# Subtest: CR1 AD013 ordinary ledger onShow during enabling, rollback and committed positive control
+ok 5 - CR1 AD013 ordinary ledger onShow during enabling, rollback and committed positive control
+  ---
+  duration_ms: 6.540125
+  type: 'test'
+  ...
+# Subtest: CR3 AD010 counts from durable consent after draining accepted writes (disable)
+ok 6 - CR3 AD010 counts from durable consent after draining accepted writes (disable)
+  ---
+  duration_ms: 42.3555
+  type: 'test'
+  ...
+# Subtest: CR3 AD010 counts from durable consent after draining accepted writes (add items)
+ok 7 - CR3 AD010 counts from durable consent after draining accepted writes (add items)
+  ---
+  duration_ms: 5.922958
+  type: 'test'
+  ...
+# Subtest: CR3 AD010 counts from durable consent after draining accepted writes (zero)
+ok 8 - CR3 AD010 counts from durable consent after draining accepted writes (zero)
+  ---
+  duration_ms: 3.735583
+  type: 'test'
+  ...
+# Subtest: CR3 AD010 counts from durable consent after draining accepted writes (unknown)
+ok 9 - CR3 AD010 counts from durable consent after draining accepted writes (unknown)
+  ---
+  duration_ms: 4.063167
+  type: 'test'
+  ...
+# 保存失败: storageWriteFailed
+# Subtest: DATA-C04 / expiry004: mixed close hold/failure/success; three-field payload, no items access, event throw does not stop UI
+ok 10 - DATA-C04 / expiry004: mixed close hold/failure/success; three-field payload, no items access, event throw does not stop UI
+  ---
+  duration_ms: 44.282834
+  type: 'test'
+  ...
+# Subtest: TELEMETRY-T01 real settings threshold persists then emits common count: one real plus demo
+ok 11 - TELEMETRY-T01 real settings threshold persists then emits common count: one real plus demo
+  ---
+  duration_ms: 40.7495
+  type: 'test'
+  ...
+# Subtest: TELEMETRY-T01 real settings threshold persists then emits common count: demo only
+ok 12 - TELEMETRY-T01 real settings threshold persists then emits common count: demo only
+  ---
+  duration_ms: 6.337375
+  type: 'test'
+  ...
+# Subtest: TELEMETRY-T01 real settings threshold persists then emits common count: empty
+ok 13 - TELEMETRY-T01 real settings threshold persists then emits common count: empty
+  ---
+  duration_ms: 3.979917
+  type: 'test'
+  ...
+# Subtest: TELEMETRY-T02 all 49 ordinary names require common fields even with omit and malicious props
+ok 14 - TELEMETRY-T02 all 49 ordinary names require common fields even with omit and malicious props
+  ---
+  duration_ms: 4.507834
+  type: 'test'
+  ...
+# Subtest: TELEMETRY-T03 business enums and payload allowlist remain separate from mandatory common fields
+ok 15 - TELEMETRY-T03 business enums and payload allowlist remain separate from mandatory common fields
+  ---
+  duration_ms: 2.726333
+  type: 'test'
+  ...
+# Subtest: TELEMETRY-T04 both toggle values exclude items before evaluation, independently of omit
+ok 16 - TELEMETRY-T04 both toggle values exclude items before evaluation, independently of omit
+  ---
+  duration_ms: 3.124084
+  type: 'test'
+  ...
+1..16
+# tests 16
+# suites 0
+# pass 16
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 153.354917

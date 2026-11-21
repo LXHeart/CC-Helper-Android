@@ -30,6 +30,7 @@
 "use strict";
 
 const core = require("./core.js");
+const storage = require("./storage.js");
 const i18n = require("../i18n/index.js");
 
 /** 本次启动的会话标识（§12：每个事件统一附带 `session_id`）。 */
@@ -63,6 +64,7 @@ const EVENT_LOG = [];
  * @returns {boolean} 是否真的发了（false = 被某道门拦下）
  */
 function track(name, data, opts){
+  if (!storage.canWrite()) return false;
   const o = opts || {};
   const db = core.getDB();
   // ① 使用数据开关（唯一例外是 `analytics_toggle`，用 `opts.force` 旁路这一道门）
@@ -75,13 +77,12 @@ function track(name, data, opts){
 
   const payload = {
     session_id: SESSION_ID,
-    device_id: devId,
-    // ⚠️ **所有事件的 `item_count` 均剔除 `demo: true` 的示例物品**（§1.5 北极星口径）
-    item_count: db.items.filter(function(x){ return x.demo !== true; }).length
+    device_id: devId
   };
-  // ⚠️ `analytics_toggle`（「我关掉了」这条）**不得带物品件数** ——
-  //   否则「关闭后不再上报台账件数」这句对外承诺是**假的**（关闭这一次恰恰报了件数）。
-  if (o.omitItemCount) delete payload.item_count;
+  // Count is common to ordinary events; toggles must never inspect items.
+  if (name !== "analytics_toggle"){
+    payload.item_count = db.items.filter(function(x){ return x.demo !== true; }).length;
+  }
 
   const src = data || {};
   for (const key in src){

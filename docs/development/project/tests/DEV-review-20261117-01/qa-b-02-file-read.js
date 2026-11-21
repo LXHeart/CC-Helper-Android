@@ -1,0 +1,1 @@
+function(index){var s=getApp().__qaB02,e=s.exports[index],fs=wx.getFileSystemManager();if(!e||!e.path)throw Error("missing export");return {index:index,parameters:e,bytes:fs.statSync(e.path).size,base64:fs.readFileSync(e.path,"base64")};}

@@ -1,0 +1,26 @@
+{
+  "log": [
+    {
+      "op": "setStorageSync",
+      "key": "shelf-life-manager-v1"
+    },
+    {
+      "op": "setStorageSync",
+      "key": "shelf-life-manager-v1_todo"
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1"
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_prefs"
+    },
+    {
+      "op": "toast",
+      "title": "备注最多 50 字，已截断"
+    }
+  ],
+  "pending": 0,
+  "failKey": ""
+}

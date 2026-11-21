@@ -1,0 +1,1607 @@
+{
+  "time": "2026-11-19T17:49:51.538751+00:00",
+  "oracleSources": [
+    "docs/requirements/project/prd.md#F9.3",
+    "docs/requirements/expiry/prd.md#6.1-6.2"
+  ],
+  "correction": "Historical first six independent itemActive expectations incorrectly used normal status instead of all unhandled. Raw historical evidence retained. This file independently recomputes every raw snapshot using its captured Asia/Shanghai business day and full calendar expiry rules. No business module imported.",
+  "count": 21,
+  "allMatch": true,
+  "rows": [
+    {
+      "source": "TC031-a1-count0-overview.json",
+      "expected": {
+        "businessDate": "2026-11-20",
+        "items": {
+          "expired": 1,
+          "expiring": 1,
+          "active": 3
+        },
+        "itemDetails": [
+          {
+            "id": "TR19-C-031-item0",
+            "expiry": "2026-11-19",
+            "status": "expired"
+          },
+          {
+            "id": "TR19-C-031-item1",
+            "expiry": "2026-11-23",
+            "status": "expiring"
+          },
+          {
+            "id": "TR19-C-031-item2",
+            "expiry": "2026-12-20",
+            "status": "normal"
+          }
+        ],
+        "expenseFen": 30,
+        "incomeFen": 10000,
+        "ledgerCount": 3,
+        "todoDue": 2,
+        "todoOverdue": 1,
+        "latestId": null,
+        "latestDate": null,
+        "weightValue": "",
+        "delta": null,
+        "unit": "jin"
+      },
+      "actual": {
+        "itemExpired": 1,
+        "itemExpiring": 1,
+        "itemActive": 3,
+        "ledgerExpense": "¥0.30",
+        "ledgerIncome": "今日收入 ¥100.00",
+        "ledgerCountText": "今日 3 笔",
+        "todoDue": 2,
+        "todoOverdue": 1,
+        "weightValue": "",
+        "weightUnit": "",
+        "weightDate": "",
+        "weightDeltaText": "",
+        "weightLabel": "",
+        "weightHint": "还没有体重记录"
+      },
+      "match": {
+        "items": true,
+        "expense": true,
+        "income": true,
+        "count": true,
+        "todo": true,
+        "weight": true,
+        "delta": true,
+        "unit": true,
+        "date": true
+      },
+      "allMatch": true
+    },
+    {
+      "source": "TC031-a1-count1-overview.json",
+      "expected": {
+        "businessDate": "2026-11-20",
+        "items": {
+          "expired": 1,
+          "expiring": 1,
+          "active": 3
+        },
+        "itemDetails": [
+          {
+            "id": "TR19-C-031-item0",
+            "expiry": "2026-11-19",
+            "status": "expired"
+          },
+          {
+            "id": "TR19-C-031-item1",
+            "expiry": "2026-11-23",
+            "status": "expiring"
+          },
+          {
+            "id": "TR19-C-031-item2",
+            "expiry": "2026-12-20",
+            "status": "normal"
+          }
+        ],
+        "expenseFen": 30,
+        "incomeFen": 10000,
+        "ledgerCount": 3,
+        "todoDue": 2,
+        "todoOverdue": 1,
+        "latestId": "TR19-C-031-prior",
+        "latestDate": "2026-11-20",
+        "weightValue": "135.0",
+        "delta": null,
+        "unit": "jin"
+      },
+      "actual": {
+        "itemExpired": 1,
+        "itemExpiring": 1,
+        "itemActive": 3,
+        "ledgerExpense": "¥0.30",
+        "ledgerIncome": "今日收入 ¥100.00",
+        "ledgerCountText": "今日 3 笔",
+        "todoDue": 2,
+        "todoOverdue": 1,
+        "weightValue": "135",
+        "weightUnit": "斤",
+        "weightDate": "11月20日",
+        "weightDeltaText": "",
+        "weightLabel": "今日体重",
+        "weightHint": ""
+      },
+      "match": {
+        "items": true,
+        "expense": true,
+        "income": true,
+        "count": true,
+        "todo": true,
+        "weight": true,
+        "delta": true,
+        "unit": true,
+        "date": true
+      },
+      "allMatch": true
+    },
+    {
+      "source": "TC031-a1-count3-overview.json",
+      "expected": {
+        "businessDate": "2026-11-20",
+        "items": {
+          "expired": 1,
+          "expiring": 1,
+          "active": 3
+        },
+        "itemDetails": [
+          {
+            "id": "TR19-C-031-item0",
+            "expiry": "2026-11-19",
+            "status": "expired"
+          },
+          {
+            "id": "TR19-C-031-item1",
+            "expiry": "2026-11-23",
+            "status": "expiring"
+          },
+          {
+            "id": "TR19-C-031-item2",
+            "expiry": "2026-12-20",
+            "status": "normal"
+          }
+        ],
+        "expenseFen": 30,
+        "incomeFen": 10000,
+        "ledgerCount": 3,
+        "todoDue": 2,
+        "todoOverdue": 1,
+        "latestId": "TR19-C-031-latest",
+        "latestDate": "2026-11-20",
+        "weightValue": "134.6",
+        "delta": "-0.4",
+        "unit": "jin"
+      },
+      "actual": {
+        "itemExpired": 1,
+        "itemExpiring": 1,
+        "itemActive": 3,
+        "ledgerExpense": "¥0.30",
+        "ledgerIncome": "今日收入 ¥100.00",
+        "ledgerCountText": "今日 3 笔",
+        "todoDue": 2,
+        "todoOverdue": 1,
+        "weightValue": "134.6",
+        "weightUnit": "斤",
+        "weightDate": "11月20日",
+        "weightDeltaText": "较上次 -0.4 斤",
+        "weightLabel": "今日体重",
+        "weightHint": ""
+      },
+      "match": {
+        "items": true,
+        "expense": true,
+        "income": true,
+        "count": true,
+        "todo": true,
+        "weight": true,
+        "delta": true,
+        "unit": true,
+        "date": true
+      },
+      "allMatch": true
+    },
+    {
+      "source": "TC031-a1-count3-unit-kg.json",
+      "expected": {
+        "businessDate": "2026-11-20",
+        "items": {
+          "expired": 1,
+          "expiring": 1,
+          "active": 3
+        },
+        "itemDetails": [
+          {
+            "id": "TR19-C-031-item0",
+            "expiry": "2026-11-19",
+            "status": "expired"
+          },
+          {
+            "id": "TR19-C-031-item1",
+            "expiry": "2026-11-23",
+            "status": "expiring"
+          },
+          {
+            "id": "TR19-C-031-item2",
+            "expiry": "2026-12-20",
+            "status": "normal"
+          }
+        ],
+        "expenseFen": 30,
+        "incomeFen": 10000,
+        "ledgerCount": 3,
+        "todoDue": 2,
+        "todoOverdue": 1,
+        "latestId": "TR19-C-031-latest",
+        "latestDate": "2026-11-20",
+        "weightValue": "67.3",
+        "delta": "-0.2",
+        "unit": "kg"
+      },
+      "actual": {
+        "itemExpired": 1,
+        "itemExpiring": 1,
+        "itemActive": 3,
+        "ledgerExpense": "¥0.30",
+        "ledgerIncome": "今日收入 ¥100.00",
+        "ledgerCountText": "今日 3 笔",
+        "todoDue": 2,
+        "todoOverdue": 1,
+        "weightValue": "67.3",
+        "weightUnit": "公斤",
+        "weightDate": "11月20日",
+        "weightDeltaText": "较上次 -0.2 公斤",
+        "weightLabel": "今日体重",
+        "weightHint": ""
+      },
+      "match": {
+        "items": true,
+        "expense": true,
+        "income": true,
+        "count": true,
+        "todo": true,
+        "weight": true,
+        "delta": true,
+        "unit": true,
+        "date": true
+      },
+      "allMatch": true
+    },
+    {
+      "source": "TC031-a1-count3-month-return.json",
+      "expected": {
+        "businessDate": "2026-11-20",
+        "items": {
+          "expired": 1,
+          "expiring": 1,
+          "active": 3
+        },
+        "itemDetails": [
+          {
+            "id": "TR19-C-031-item0",
+            "expiry": "2026-11-19",
+            "status": "expired"
+          },
+          {
+            "id": "TR19-C-031-item1",
+            "expiry": "2026-11-23",
+            "status": "expiring"
+          },
+          {
+            "id": "TR19-C-031-item2",
+            "expiry": "2026-12-20",
+            "status": "normal"
+          }
+        ],
+        "expenseFen": 30,
+        "incomeFen": 10000,
+        "ledgerCount": 3,
+        "todoDue": 2,
+        "todoOverdue": 1,
+        "latestId": "TR19-C-031-latest",
+        "latestDate": "2026-11-20",
+        "weightValue": "67.3",
+        "delta": "-0.2",
+        "unit": "kg"
+      },
+      "actual": {
+        "itemExpired": 1,
+        "itemExpiring": 1,
+        "itemActive": 3,
+        "ledgerExpense": "¥0.30",
+        "ledgerIncome": "今日收入 ¥100.00",
+        "ledgerCountText": "今日 3 笔",
+        "todoDue": 2,
+        "todoOverdue": 1,
+        "weightValue": "67.3",
+        "weightUnit": "公斤",
+        "weightDate": "11月20日",
+        "weightDeltaText": "较上次 -0.2 公斤",
+        "weightLabel": "今日体重",
+        "weightHint": ""
+      },
+      "match": {
+        "items": true,
+        "expense": true,
+        "income": true,
+        "count": true,
+        "todo": true,
+        "weight": true,
+        "delta": true,
+        "unit": true,
+        "date": true
+      },
+      "allMatch": true
+    },
+    {
+      "source": "TC031-a2-todo-actions-completed.json",
+      "expected": {
+        "businessDate": "2026-11-20",
+        "items": {
+          "expired": 1,
+          "expiring": 1,
+          "active": 3
+        },
+        "itemDetails": [
+          {
+            "id": "TR19-C-031-item0",
+            "expiry": "2026-11-19",
+            "status": "expired"
+          },
+          {
+            "id": "TR19-C-031-item1",
+            "expiry": "2026-11-23",
+            "status": "expiring"
+          },
+          {
+            "id": "TR19-C-031-item2",
+            "expiry": "2026-12-20",
+            "status": "normal"
+          }
+        ],
+        "expenseFen": 30,
+        "incomeFen": 10000,
+        "ledgerCount": 3,
+        "todoDue": 1,
+        "todoOverdue": 1,
+        "latestId": "TR19-C-031-latest",
+        "latestDate": "2026-11-20",
+        "weightValue": "134.6",
+        "delta": "-0.4",
+        "unit": "jin"
+      },
+      "actual": {
+        "itemExpired": 1,
+        "itemExpiring": 1,
+        "itemActive": 3,
+        "ledgerExpense": "¥0.30",
+        "ledgerIncome": "今日收入 ¥100.00",
+        "ledgerCountText": "今日 3 笔",
+        "todoDue": 1,
+        "todoOverdue": 1,
+        "weightValue": "134.6",
+        "weightUnit": "斤",
+        "weightDate": "11月20日",
+        "weightDeltaText": "较上次 -0.4 斤",
+        "weightLabel": "今日体重",
+        "weightHint": ""
+      },
+      "match": {
+        "items": true,
+        "expense": true,
+        "income": true,
+        "count": true,
+        "todo": true,
+        "weight": true,
+        "delta": true,
+        "unit": true,
+        "date": true
+      },
+      "allMatch": true
+    },
+    {
+      "source": "TC031-a2b-complete-overview.json",
+      "expected": {
+        "businessDate": "2026-11-20",
+        "items": {
+          "expired": 1,
+          "expiring": 1,
+          "active": 3
+        },
+        "itemDetails": [
+          {
+            "id": "TR19-C-031-item0",
+            "expiry": "2026-11-19",
+            "status": "expired"
+          },
+          {
+            "id": "TR19-C-031-item1",
+            "expiry": "2026-11-23",
+            "status": "expiring"
+          },
+          {
+            "id": "TR19-C-031-item2",
+            "expiry": "2026-12-20",
+            "status": "normal"
+          }
+        ],
+        "expenseFen": 30,
+        "incomeFen": 10000,
+        "ledgerCount": 3,
+        "todoDue": 1,
+        "todoOverdue": 1,
+        "latestId": "TR19-C-031-latest",
+        "latestDate": "2026-11-20",
+        "weightValue": "134.6",
+        "delta": "-0.4",
+        "unit": "jin"
+      },
+      "actual": {
+        "itemExpired": 1,
+        "itemExpiring": 1,
+        "itemActive": 3,
+        "ledgerExpense": "¥0.30",
+        "ledgerIncome": "今日收入 ¥100.00",
+        "ledgerCountText": "今日 3 笔",
+        "todoDue": 1,
+        "todoOverdue": 1,
+        "weightValue": "134.6",
+        "weightUnit": "斤",
+        "weightDate": "11月20日",
+        "weightDeltaText": "较上次 -0.4 斤",
+        "weightLabel": "今日体重",
+        "weightHint": ""
+      },
+      "match": {
+        "items": true,
+        "expense": true,
+        "income": true,
+        "count": true,
+        "todo": true,
+        "weight": true,
+        "delta": true,
+        "unit": true,
+        "date": true
+      },
+      "allMatch": true
+    },
+    {
+      "source": "TC031-a2b-undo-overview.json",
+      "expected": {
+        "businessDate": "2026-11-20",
+        "items": {
+          "expired": 1,
+          "expiring": 1,
+          "active": 3
+        },
+        "itemDetails": [
+          {
+            "id": "TR19-C-031-item0",
+            "expiry": "2026-11-19",
+            "status": "expired"
+          },
+          {
+            "id": "TR19-C-031-item1",
+            "expiry": "2026-11-23",
+            "status": "expiring"
+          },
+          {
+            "id": "TR19-C-031-item2",
+            "expiry": "2026-12-20",
+            "status": "normal"
+          }
+        ],
+        "expenseFen": 30,
+        "incomeFen": 10000,
+        "ledgerCount": 3,
+        "todoDue": 2,
+        "todoOverdue": 1,
+        "latestId": "TR19-C-031-latest",
+        "latestDate": "2026-11-20",
+        "weightValue": "134.6",
+        "delta": "-0.4",
+        "unit": "jin"
+      },
+      "actual": {
+        "itemExpired": 1,
+        "itemExpiring": 1,
+        "itemActive": 3,
+        "ledgerExpense": "¥0.30",
+        "ledgerIncome": "今日收入 ¥100.00",
+        "ledgerCountText": "今日 3 笔",
+        "todoDue": 2,
+        "todoOverdue": 1,
+        "weightValue": "134.6",
+        "weightUnit": "斤",
+        "weightDate": "11月20日",
+        "weightDeltaText": "较上次 -0.4 斤",
+        "weightLabel": "今日体重",
+        "weightHint": ""
+      },
+      "match": {
+        "items": true,
+        "expense": true,
+        "income": true,
+        "count": true,
+        "todo": true,
+        "weight": true,
+        "delta": true,
+        "unit": true,
+        "date": true
+      },
+      "allMatch": true
+    },
+    {
+      "source": "TC031-a2c-uncomplete-overview.json",
+      "expected": {
+        "businessDate": "2026-11-20",
+        "items": {
+          "expired": 1,
+          "expiring": 1,
+          "active": 3
+        },
+        "itemDetails": [
+          {
+            "id": "TR19-C-031-item0",
+            "expiry": "2026-11-19",
+            "status": "expired"
+          },
+          {
+            "id": "TR19-C-031-item1",
+            "expiry": "2026-11-23",
+            "status": "expiring"
+          },
+          {
+            "id": "TR19-C-031-item2",
+            "expiry": "2026-12-20",
+            "status": "normal"
+          }
+        ],
+        "expenseFen": 30,
+        "incomeFen": 10000,
+        "ledgerCount": 3,
+        "todoDue": 3,
+        "todoOverdue": 1,
+        "latestId": "TR19-C-031-latest",
+        "latestDate": "2026-11-20",
+        "weightValue": "134.6",
+        "delta": "-0.4",
+        "unit": "jin"
+      },
+      "actual": {
+        "itemExpired": 1,
+        "itemExpiring": 1,
+        "itemActive": 3,
+        "ledgerExpense": "¥0.30",
+        "ledgerIncome": "今日收入 ¥100.00",
+        "ledgerCountText": "今日 3 笔",
+        "todoDue": 3,
+        "todoOverdue": 1,
+        "weightValue": "134.6",
+        "weightUnit": "斤",
+        "weightDate": "11月20日",
+        "weightDeltaText": "较上次 -0.4 斤",
+        "weightLabel": "今日体重",
+        "weightHint": ""
+      },
+      "match": {
+        "items": true,
+        "expense": true,
+        "income": true,
+        "count": true,
+        "todo": true,
+        "weight": true,
+        "delta": true,
+        "unit": true,
+        "date": true
+      },
+      "allMatch": true
+    },
+    {
+      "source": "TC031-a2c-clear-done-overview.json",
+      "expected": {
+        "businessDate": "2026-11-20",
+        "items": {
+          "expired": 1,
+          "expiring": 1,
+          "active": 3
+        },
+        "itemDetails": [
+          {
+            "id": "TR19-C-031-item0",
+            "expiry": "2026-11-19",
+            "status": "expired"
+          },
+          {
+            "id": "TR19-C-031-item1",
+            "expiry": "2026-11-23",
+            "status": "expiring"
+          },
+          {
+            "id": "TR19-C-031-item2",
+            "expiry": "2026-12-20",
+            "status": "normal"
+          }
+        ],
+        "expenseFen": 30,
+        "incomeFen": 10000,
+        "ledgerCount": 3,
+        "todoDue": 2,
+        "todoOverdue": 1,
+        "latestId": "TR19-C-031-latest",
+        "latestDate": "2026-11-20",
+        "weightValue": "134.6",
+        "delta": "-0.4",
+        "unit": "jin"
+      },
+      "actual": {
+        "itemExpired": 1,
+        "itemExpiring": 1,
+        "itemActive": 3,
+        "ledgerExpense": "¥0.30",
+        "ledgerIncome": "今日收入 ¥100.00",
+        "ledgerCountText": "今日 3 笔",
+        "todoDue": 2,
+        "todoOverdue": 1,
+        "weightValue": "134.6",
+        "weightUnit": "斤",
+        "weightDate": "11月20日",
+        "weightDeltaText": "较上次 -0.4 斤",
+        "weightLabel": "今日体重",
+        "weightHint": ""
+      },
+      "match": {
+        "items": true,
+        "expense": true,
+        "income": true,
+        "count": true,
+        "todo": true,
+        "weight": true,
+        "delta": true,
+        "unit": true,
+        "date": true
+      },
+      "allMatch": true
+    },
+    {
+      "source": "TC031-a3-badsource-recover-recovered-overview.json",
+      "expected": {
+        "businessDate": "2026-11-20",
+        "items": {
+          "expired": 1,
+          "expiring": 1,
+          "active": 3
+        },
+        "itemDetails": [
+          {
+            "id": "TR19-C-031-item0",
+            "expiry": "2026-11-19",
+            "status": "expired"
+          },
+          {
+            "id": "TR19-C-031-item1",
+            "expiry": "2026-11-23",
+            "status": "expiring"
+          },
+          {
+            "id": "TR19-C-031-item2",
+            "expiry": "2026-12-20",
+            "status": "normal"
+          }
+        ],
+        "expenseFen": 30,
+        "incomeFen": 10000,
+        "ledgerCount": 3,
+        "todoDue": 2,
+        "todoOverdue": 1,
+        "latestId": "TR19-C-031-latest",
+        "latestDate": "2026-11-20",
+        "weightValue": "134.6",
+        "delta": "-0.4",
+        "unit": "jin"
+      },
+      "actual": {
+        "itemExpired": 1,
+        "itemExpiring": 1,
+        "itemActive": 3,
+        "ledgerExpense": "¥0.30",
+        "ledgerIncome": "今日收入 ¥100.00",
+        "ledgerCountText": "今日 3 笔",
+        "todoDue": 2,
+        "todoOverdue": 1,
+        "weightValue": "134.6",
+        "weightUnit": "斤",
+        "weightDate": "11月20日",
+        "weightDeltaText": "较上次 -0.4 斤",
+        "weightLabel": "今日体重",
+        "weightHint": ""
+      },
+      "match": {
+        "items": true,
+        "expense": true,
+        "income": true,
+        "count": true,
+        "todo": true,
+        "weight": true,
+        "delta": true,
+        "unit": true,
+        "date": true
+      },
+      "allMatch": true
+    },
+    {
+      "source": "TC031-a3-badsource-recover-after-actions.json",
+      "expected": {
+        "businessDate": "2026-11-20",
+        "items": {
+          "expired": 1,
+          "expiring": 1,
+          "active": 3
+        },
+        "itemDetails": [
+          {
+            "id": "TR19-C-031-item0",
+            "expiry": "2026-11-19",
+            "status": "expired"
+          },
+          {
+            "id": "TR19-C-031-item1",
+            "expiry": "2026-11-23",
+            "status": "expiring"
+          },
+          {
+            "id": "TR19-C-031-item2",
+            "expiry": "2026-12-20",
+            "status": "normal"
+          }
+        ],
+        "expenseFen": 30,
+        "incomeFen": 10000,
+        "ledgerCount": 3,
+        "todoDue": 2,
+        "todoOverdue": 1,
+        "latestId": "TR19-C-031-latest",
+        "latestDate": "2026-11-20",
+        "weightValue": "134.6",
+        "delta": "-0.4",
+        "unit": "jin"
+      },
+      "actual": {
+        "itemExpired": 1,
+        "itemExpiring": 1,
+        "itemActive": 3,
+        "ledgerExpense": "¥0.30",
+        "ledgerIncome": "今日收入 ¥100.00",
+        "ledgerCountText": "今日 3 笔",
+        "todoDue": 2,
+        "todoOverdue": 1,
+        "weightValue": "134.6",
+        "weightUnit": "斤",
+        "weightDate": "11月20日",
+        "weightDeltaText": "较上次 -0.4 斤",
+        "weightLabel": "今日体重",
+        "weightHint": ""
+      },
+      "match": {
+        "items": true,
+        "expense": true,
+        "income": true,
+        "count": true,
+        "todo": true,
+        "weight": true,
+        "delta": true,
+        "unit": true,
+        "date": true
+      },
+      "allMatch": true
+    },
+    {
+      "source": "TC031-a3-badsource-recover-cold-overview.json",
+      "expected": {
+        "businessDate": "2026-11-20",
+        "items": {
+          "expired": 1,
+          "expiring": 1,
+          "active": 3
+        },
+        "itemDetails": [
+          {
+            "id": "TR19-C-031-item0",
+            "expiry": "2026-11-19",
+            "status": "expired"
+          },
+          {
+            "id": "TR19-C-031-item1",
+            "expiry": "2026-11-23",
+            "status": "expiring"
+          },
+          {
+            "id": "TR19-C-031-item2",
+            "expiry": "2026-12-20",
+            "status": "normal"
+          }
+        ],
+        "expenseFen": 30,
+        "incomeFen": 10000,
+        "ledgerCount": 3,
+        "todoDue": 2,
+        "todoOverdue": 1,
+        "latestId": "TR19-C-031-latest",
+        "latestDate": "2026-11-20",
+        "weightValue": "134.6",
+        "delta": "-0.4",
+        "unit": "jin"
+      },
+      "actual": {
+        "itemExpired": 1,
+        "itemExpiring": 1,
+        "itemActive": 3,
+        "ledgerExpense": "¥0.30",
+        "ledgerIncome": "今日收入 ¥100.00",
+        "ledgerCountText": "今日 3 笔",
+        "todoDue": 2,
+        "todoOverdue": 1,
+        "weightValue": "134.6",
+        "weightUnit": "斤",
+        "weightDate": "11月20日",
+        "weightDeltaText": "较上次 -0.4 斤",
+        "weightLabel": "今日体重",
+        "weightHint": ""
+      },
+      "match": {
+        "items": true,
+        "expense": true,
+        "income": true,
+        "count": true,
+        "todo": true,
+        "weight": true,
+        "delta": true,
+        "unit": true,
+        "date": true
+      },
+      "allMatch": true
+    },
+    {
+      "source": "TC031-a4-weight-delete-overview.json",
+      "expected": {
+        "businessDate": "2026-11-20",
+        "items": {
+          "expired": 1,
+          "expiring": 1,
+          "active": 3
+        },
+        "itemDetails": [
+          {
+            "id": "TR19-C-031-item0",
+            "expiry": "2026-11-19",
+            "status": "expired"
+          },
+          {
+            "id": "TR19-C-031-item1",
+            "expiry": "2026-11-23",
+            "status": "expiring"
+          },
+          {
+            "id": "TR19-C-031-item2",
+            "expiry": "2026-12-20",
+            "status": "normal"
+          }
+        ],
+        "expenseFen": 30,
+        "incomeFen": 10000,
+        "ledgerCount": 3,
+        "todoDue": 2,
+        "todoOverdue": 1,
+        "latestId": "TR19-C-031-prior",
+        "latestDate": "2026-11-20",
+        "weightValue": "135.0",
+        "delta": "15.0",
+        "unit": "jin"
+      },
+      "actual": {
+        "itemExpired": 1,
+        "itemExpiring": 1,
+        "itemActive": 3,
+        "ledgerExpense": "¥0.30",
+        "ledgerIncome": "今日收入 ¥100.00",
+        "ledgerCountText": "今日 3 笔",
+        "todoDue": 2,
+        "todoOverdue": 1,
+        "weightValue": "135",
+        "weightUnit": "斤",
+        "weightDate": "11月20日",
+        "weightDeltaText": "较上次 +15 斤",
+        "weightLabel": "今日体重",
+        "weightHint": ""
+      },
+      "match": {
+        "items": true,
+        "expense": true,
+        "income": true,
+        "count": true,
+        "todo": true,
+        "weight": true,
+        "delta": true,
+        "unit": true,
+        "date": true
+      },
+      "allMatch": true
+    },
+    {
+      "source": "TC031-a4-local-clear-overview.json",
+      "expected": {
+        "businessDate": "2026-11-20",
+        "items": {
+          "expired": 1,
+          "expiring": 1,
+          "active": 3
+        },
+        "itemDetails": [
+          {
+            "id": "TR19-C-031-item0",
+            "expiry": "2026-11-19",
+            "status": "expired"
+          },
+          {
+            "id": "TR19-C-031-item1",
+            "expiry": "2026-11-23",
+            "status": "expiring"
+          },
+          {
+            "id": "TR19-C-031-item2",
+            "expiry": "2026-12-20",
+            "status": "normal"
+          }
+        ],
+        "expenseFen": 30,
+        "incomeFen": 10000,
+        "ledgerCount": 3,
+        "todoDue": 0,
+        "todoOverdue": 0,
+        "latestId": "TR19-C-031-latest",
+        "latestDate": "2026-11-20",
+        "weightValue": "134.6",
+        "delta": "-0.4",
+        "unit": "jin"
+      },
+      "actual": {
+        "itemExpired": 1,
+        "itemExpiring": 1,
+        "itemActive": 3,
+        "ledgerExpense": "¥0.30",
+        "ledgerIncome": "今日收入 ¥100.00",
+        "ledgerCountText": "今日 3 笔",
+        "todoDue": 0,
+        "todoOverdue": 0,
+        "weightValue": "134.6",
+        "weightUnit": "斤",
+        "weightDate": "11月20日",
+        "weightDeltaText": "较上次 -0.4 斤",
+        "weightLabel": "今日体重",
+        "weightHint": ""
+      },
+      "match": {
+        "items": true,
+        "expense": true,
+        "income": true,
+        "count": true,
+        "todo": true,
+        "weight": true,
+        "delta": true,
+        "unit": true,
+        "date": true
+      },
+      "allMatch": true
+    },
+    {
+      "source": "TC031-a4-all-clear-overview.json",
+      "expected": {
+        "businessDate": "2026-11-20",
+        "items": {
+          "expired": 0,
+          "expiring": 0,
+          "active": 0
+        },
+        "itemDetails": [],
+        "expenseFen": 0,
+        "incomeFen": 0,
+        "ledgerCount": 0,
+        "todoDue": 0,
+        "todoOverdue": 0,
+        "latestId": null,
+        "latestDate": null,
+        "weightValue": "",
+        "delta": null,
+        "unit": "jin"
+      },
+      "actual": {
+        "itemExpired": 0,
+        "itemExpiring": 0,
+        "itemActive": 0,
+        "ledgerExpense": "¥0.00",
+        "ledgerIncome": "今日收入 ¥0.00",
+        "ledgerCountText": "今日 0 笔",
+        "todoDue": 0,
+        "todoOverdue": 0,
+        "weightValue": "",
+        "weightUnit": "",
+        "weightDate": "",
+        "weightDeltaText": "",
+        "weightLabel": "",
+        "weightHint": "还没有体重记录"
+      },
+      "match": {
+        "items": true,
+        "expense": true,
+        "income": true,
+        "count": true,
+        "todo": true,
+        "weight": true,
+        "delta": true,
+        "unit": true,
+        "date": true
+      },
+      "allMatch": true
+    },
+    {
+      "source": "TC031-a4-demo-load-remove-overview.json",
+      "expected": {
+        "businessDate": "2026-11-20",
+        "items": {
+          "expired": 3,
+          "expiring": 5,
+          "active": 48
+        },
+        "itemDetails": [
+          {
+            "id": "seed_bmwnto8xiosow_0",
+            "expiry": "2027-04-04",
+            "status": "normal"
+          },
+          {
+            "id": "seed_bmwnto8xiosow_1",
+            "expiry": "2027-05-26",
+            "status": "normal"
+          },
+          {
+            "id": "seed_bmwnto8xiosow_2",
+            "expiry": "2027-06-29",
+            "status": "normal"
+          },
+          {
+            "id": "seed_bmwnto8xiosow_3",
+            "expiry": "2027-02-24",
+            "status": "normal"
+          },
+          {
+            "id": "seed_bmwnto8xiosow_4",
+            "expiry": "2027-05-07",
+            "status": "normal"
+          },
+          {
+            "id": "seed_bmwnto8xiosow_5",
+            "expiry": "2027-07-18",
+            "status": "normal"
+          },
+          {
+            "id": "seed_bmwnto8xiosow_6",
+            "expiry": "2027-09-21",
+            "status": "normal"
+          },
+          {
+            "id": "seed_bmwnto8xiosow_7",
+            "expiry": "2028-01-14",
+            "status": "normal"
+          },
+          {
+            "id": "seed_bmwnto8xiosow_8",
+            "expiry": "2026-12-20",
+            "status": "normal"
+          },
+          {
+            "id": "seed_bmwnto8xiosow_9",
+            "expiry": "2027-02-16",
+            "status": "normal"
+          },
+          {
+            "id": "seed_bmwnto8xiosow_10",
+            "expiry": "2028-04-03",
+            "status": "normal"
+          },
+          {
+            "id": "seed_bmwnto8xiosow_11",
+            "expiry": "2027-08-07",
+            "status": "normal"
+          },
+          {
+            "id": "seed_bmwnto8xiosow_12",
+            "expiry": "2027-03-20",
+            "status": "normal"
+          },
+          {
+            "id": "seed_bmwnto8xiosow_13",
+            "expiry": "2028-10-20",
+            "status": "normal"
+          },
+          {
+            "id": "seed_bmwnto8xiosow_14",
+            "expiry": "2026-12-05",
+            "status": "normal"
+          },
+          {
+            "id": "seed_bmwnto8xiosow_15",
+            "expiry": "2027-06-08",
+            "status": "normal"
+          },
+          {
+            "id": "seed_bmwnto8xiosow_16",
+            "expiry": "2027-11-15",
+            "status": "normal"
+          },
+          {
+            "id": "seed_bmwnto8xiosow_17",
+            "expiry": "2028-02-13",
+            "status": "normal"
+          },
+          {
+            "id": "seed_bmwnto8xiosow_18",
+            "expiry": "2027-02-03",
+            "status": "normal"
+          },
+          {
+            "id": "seed_bmwnto8xiosow_19",
+            "expiry": "2027-09-06",
+            "status": "normal"
+          },
+          {
+            "id": "seed_bmwnto8xiosow_20",
+            "expiry": "2028-07-12",
+            "status": "normal"
+          },
+          {
+            "id": "seed_bmwnto8xiosow_21",
+            "expiry": "2027-05-19",
+            "status": "normal"
+          },
+          {
+            "id": "seed_bmwnto8xiosow_22",
+            "expiry": "2027-01-19",
+            "status": "normal"
+          },
+          {
+            "id": "seed_bmwnto8xiosow_23",
+            "expiry": "2027-02-25",
+            "status": "normal"
+          },
+          {
+            "id": "seed_bmwnto8xiosow_24",
+            "expiry": "2027-08-25",
+            "status": "normal"
+          },
+          {
+            "id": "seed_bmwnto8xiosow_25",
+            "expiry": "2027-03-20",
+            "status": "normal"
+          },
+          {
+            "id": "seed_bmwnto8xiosow_26",
+            "expiry": "2027-02-18",
+            "status": "normal"
+          },
+          {
+            "id": "seed_bmwnto8xiosow_27",
+            "expiry": "2027-01-04",
+            "status": "normal"
+          },
+          {
+            "id": "seed_bmwnto8xiosow_28",
+            "expiry": "2027-06-08",
+            "status": "normal"
+          },
+          {
+            "id": "seed_bmwnto8xiosow_29",
+            "expiry": "2027-04-19",
+            "status": "normal"
+          },
+          {
+            "id": "seed_bmwnto8xiosow_30",
+            "expiry": "2027-02-08",
+            "status": "normal"
+          },
+          {
+            "id": "seed_bmwnto8xiosow_31",
+            "expiry": "2027-09-26",
+            "status": "normal"
+          },
+          {
+            "id": "seed_bmwnto8xiosow_32",
+            "expiry": "2026-11-25",
+            "status": "expiring"
+          },
+          {
+            "id": "seed_bmwnto8xiosow_33",
+            "expiry": "2026-11-23",
+            "status": "expiring"
+          },
+          {
+            "id": "seed_bmwnto8xiosow_34",
+            "expiry": "2026-11-26",
+            "status": "expiring"
+          },
+          {
+            "id": "seed_bmwnto8xiosow_35",
+            "expiry": "2026-11-28",
+            "status": "normal"
+          },
+          {
+            "id": "seed_bmwnto8xiosow_36",
+            "expiry": "2026-11-25",
+            "status": "expiring"
+          },
+          {
+            "id": "seed_bmwnto8xiosow_37",
+            "expiry": "2026-11-17",
+            "status": "expired"
+          },
+          {
+            "id": "seed_bmwnto8xiosow_38",
+            "expiry": "2026-11-12",
+            "status": "expired"
+          },
+          {
+            "id": "seed_bmwnto8xiosow_39",
+            "expiry": "2027-11-20",
+            "status": "normal"
+          },
+          {
+            "id": "seed_bmwnto8xiosow_40",
+            "expiry": "2027-12-25",
+            "status": "normal"
+          },
+          {
+            "id": "seed_bmwnto8xiosow_41",
+            "expiry": "2027-07-18",
+            "status": "normal"
+          },
+          {
+            "id": "seed_bmwnto8xiosow_42",
+            "expiry": "2027-02-18",
+            "status": "normal"
+          },
+          {
+            "id": "seed_bmwnto8xiosow_43",
+            "expiry": "2026-12-10",
+            "status": "normal"
+          },
+          {
+            "id": "seed_bmwnto8xiosow_44",
+            "expiry": "2028-04-03",
+            "status": "normal"
+          },
+          {
+            "id": "TR19-C-031-item0",
+            "expiry": "2026-11-19",
+            "status": "expired"
+          },
+          {
+            "id": "TR19-C-031-item1",
+            "expiry": "2026-11-23",
+            "status": "expiring"
+          },
+          {
+            "id": "TR19-C-031-item2",
+            "expiry": "2026-12-20",
+            "status": "normal"
+          }
+        ],
+        "expenseFen": 30,
+        "incomeFen": 10000,
+        "ledgerCount": 3,
+        "todoDue": 2,
+        "todoOverdue": 1,
+        "latestId": "TR19-C-031-latest",
+        "latestDate": "2026-11-20",
+        "weightValue": "134.6",
+        "delta": "-0.4",
+        "unit": "jin"
+      },
+      "actual": {
+        "itemExpired": 3,
+        "itemExpiring": 5,
+        "itemActive": 48,
+        "ledgerExpense": "¥0.30",
+        "ledgerIncome": "今日收入 ¥100.00",
+        "ledgerCountText": "今日 3 笔",
+        "todoDue": 2,
+        "todoOverdue": 1,
+        "weightValue": "134.6",
+        "weightUnit": "斤",
+        "weightDate": "11月20日",
+        "weightDeltaText": "较上次 -0.4 斤",
+        "weightLabel": "今日体重",
+        "weightHint": ""
+      },
+      "match": {
+        "items": true,
+        "expense": true,
+        "income": true,
+        "count": true,
+        "todo": true,
+        "weight": true,
+        "delta": true,
+        "unit": true,
+        "date": true
+      },
+      "allMatch": true
+    },
+    {
+      "source": "TC031-a4-demo-load-remove-removed-overview.json",
+      "expected": {
+        "businessDate": "2026-11-20",
+        "items": {
+          "expired": 1,
+          "expiring": 1,
+          "active": 3
+        },
+        "itemDetails": [
+          {
+            "id": "TR19-C-031-item0",
+            "expiry": "2026-11-19",
+            "status": "expired"
+          },
+          {
+            "id": "TR19-C-031-item1",
+            "expiry": "2026-11-23",
+            "status": "expiring"
+          },
+          {
+            "id": "TR19-C-031-item2",
+            "expiry": "2026-12-20",
+            "status": "normal"
+          }
+        ],
+        "expenseFen": 30,
+        "incomeFen": 10000,
+        "ledgerCount": 3,
+        "todoDue": 2,
+        "todoOverdue": 1,
+        "latestId": "TR19-C-031-latest",
+        "latestDate": "2026-11-20",
+        "weightValue": "134.6",
+        "delta": "-0.4",
+        "unit": "jin"
+      },
+      "actual": {
+        "itemExpired": 1,
+        "itemExpiring": 1,
+        "itemActive": 3,
+        "ledgerExpense": "¥0.30",
+        "ledgerIncome": "今日收入 ¥100.00",
+        "ledgerCountText": "今日 3 笔",
+        "todoDue": 2,
+        "todoOverdue": 1,
+        "weightValue": "134.6",
+        "weightUnit": "斤",
+        "weightDate": "11月20日",
+        "weightDeltaText": "较上次 -0.4 斤",
+        "weightLabel": "今日体重",
+        "weightHint": ""
+      },
+      "match": {
+        "items": true,
+        "expense": true,
+        "income": true,
+        "count": true,
+        "todo": true,
+        "weight": true,
+        "delta": true,
+        "unit": true,
+        "date": true
+      },
+      "allMatch": true
+    },
+    {
+      "source": "TC031-a5-badweight-unit-repaired-overview.json",
+      "expected": {
+        "businessDate": "2026-11-20",
+        "items": {
+          "expired": 1,
+          "expiring": 1,
+          "active": 3
+        },
+        "itemDetails": [
+          {
+            "id": "TR19-C-031-item0",
+            "expiry": "2026-11-19",
+            "status": "expired"
+          },
+          {
+            "id": "TR19-C-031-item1",
+            "expiry": "2026-11-23",
+            "status": "expiring"
+          },
+          {
+            "id": "TR19-C-031-item2",
+            "expiry": "2026-12-20",
+            "status": "normal"
+          }
+        ],
+        "expenseFen": 30,
+        "incomeFen": 10000,
+        "ledgerCount": 3,
+        "todoDue": 2,
+        "todoOverdue": 1,
+        "latestId": "TR19-C-031-latest",
+        "latestDate": "2026-11-20",
+        "weightValue": "67.3",
+        "delta": "-0.2",
+        "unit": "kg"
+      },
+      "actual": {
+        "itemExpired": 1,
+        "itemExpiring": 1,
+        "itemActive": 3,
+        "ledgerExpense": "¥0.30",
+        "ledgerIncome": "今日收入 ¥100.00",
+        "ledgerCountText": "今日 3 笔",
+        "todoDue": 2,
+        "todoOverdue": 1,
+        "weightValue": "67.3",
+        "weightUnit": "公斤",
+        "weightDate": "11月20日",
+        "weightDeltaText": "较上次 -0.2 公斤",
+        "weightLabel": "今日体重",
+        "weightHint": ""
+      },
+      "match": {
+        "items": true,
+        "expense": true,
+        "income": true,
+        "count": true,
+        "todo": true,
+        "weight": true,
+        "delta": true,
+        "unit": true,
+        "date": true
+      },
+      "allMatch": true
+    },
+    {
+      "source": "TC031-a6-history-save-overview.json",
+      "expected": {
+        "businessDate": "2026-11-20",
+        "items": {
+          "expired": 1,
+          "expiring": 1,
+          "active": 3
+        },
+        "itemDetails": [
+          {
+            "id": "TR19-C-031-item0",
+            "expiry": "2026-11-19",
+            "status": "expired"
+          },
+          {
+            "id": "TR19-C-031-item1",
+            "expiry": "2026-11-23",
+            "status": "expiring"
+          },
+          {
+            "id": "TR19-C-031-item2",
+            "expiry": "2026-12-20",
+            "status": "normal"
+          }
+        ],
+        "expenseFen": 30,
+        "incomeFen": 10000,
+        "ledgerCount": 3,
+        "todoDue": 2,
+        "todoOverdue": 1,
+        "latestId": "TR19-C-031-latest",
+        "latestDate": "2026-11-20",
+        "weightValue": "134.6",
+        "delta": "-0.4",
+        "unit": "jin"
+      },
+      "actual": {
+        "itemExpired": 1,
+        "itemExpiring": 1,
+        "itemActive": 3,
+        "ledgerExpense": "¥0.30",
+        "ledgerIncome": "今日收入 ¥100.00",
+        "ledgerCountText": "今日 3 笔",
+        "todoDue": 2,
+        "todoOverdue": 1,
+        "weightValue": "134.6",
+        "weightUnit": "斤",
+        "weightDate": "11月20日",
+        "weightDeltaText": "较上次 -0.4 斤",
+        "weightLabel": "今日体重",
+        "weightHint": ""
+      },
+      "match": {
+        "items": true,
+        "expense": true,
+        "income": true,
+        "count": true,
+        "todo": true,
+        "weight": true,
+        "delta": true,
+        "unit": true,
+        "date": true
+      },
+      "allMatch": true
+    },
+    {
+      "source": "TC029-a7-edit-overview-overview.json",
+      "expected": {
+        "businessDate": "2026-11-20",
+        "items": {
+          "expired": 1,
+          "expiring": 1,
+          "active": 3
+        },
+        "itemDetails": [
+          {
+            "id": "TR19-C-031-item0",
+            "expiry": "2026-11-19",
+            "status": "expired"
+          },
+          {
+            "id": "TR19-C-031-item1",
+            "expiry": "2026-11-23",
+            "status": "expiring"
+          },
+          {
+            "id": "TR19-C-031-item2",
+            "expiry": "2026-12-20",
+            "status": "normal"
+          }
+        ],
+        "expenseFen": 30,
+        "incomeFen": 10000,
+        "ledgerCount": 3,
+        "todoDue": 2,
+        "todoOverdue": 1,
+        "latestId": "TR19-C-029-overview-voice",
+        "latestDate": "2026-11-20",
+        "weightValue": "67.3",
+        "delta": "-0.7",
+        "unit": "kg"
+      },
+      "actual": {
+        "itemExpired": 1,
+        "itemExpiring": 1,
+        "itemActive": 3,
+        "ledgerExpense": "¥0.30",
+        "ledgerIncome": "今日收入 ¥100.00",
+        "ledgerCountText": "今日 3 笔",
+        "todoDue": 2,
+        "todoOverdue": 1,
+        "weightValue": "67.3",
+        "weightUnit": "公斤",
+        "weightDate": "11月20日",
+        "weightDeltaText": "较上次 -0.7 公斤",
+        "weightLabel": "今日体重",
+        "weightHint": ""
+      },
+      "match": {
+        "items": true,
+        "expense": true,
+        "income": true,
+        "count": true,
+        "todo": true,
+        "weight": true,
+        "delta": true,
+        "unit": true,
+        "date": true
+      },
+      "allMatch": true
+    }
+  ]
+}

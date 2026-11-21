@@ -1,0 +1,7 @@
+{
+  "time": "2026-11-20T02:41:59.417471+08:00",
+  "sourceCount": 198,
+  "changed": [],
+  "indexUnchanged": true,
+  "scope": "root filesystem check while D owns runtime; no GUI/storage operation"
+}

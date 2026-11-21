@@ -1,0 +1,183 @@
+TAP version 13
+# Subtest: TC003-02 explicit kg candidate same locks empty whole group
+ok 1 - TC003-02 explicit kg candidate same locks empty whole group
+  ---
+  duration_ms: 30.97125
+  type: 'test'
+  ...
+# Subtest: TC003-02 explicit kg candidate different locks empty whole group
+ok 2 - TC003-02 explicit kg candidate different locks empty whole group
+  ---
+  duration_ms: 4.186875
+  type: 'test'
+  ...
+# Subtest: TC003-02 explicit jin candidate same locks empty whole group
+ok 3 - TC003-02 explicit jin candidate same locks empty whole group
+  ---
+  duration_ms: 3.251583
+  type: 'test'
+  ...
+# Subtest: TC003-02 explicit jin candidate different locks empty whole group
+ok 4 - TC003-02 explicit jin candidate different locks empty whole group
+  ---
+  duration_ms: 3.534334
+  type: 'test'
+  ...
+# Subtest: TC003-02 explicit lb candidate same locks empty whole group
+ok 5 - TC003-02 explicit lb candidate same locks empty whole group
+  ---
+  duration_ms: 3.805625
+  type: 'test'
+  ...
+# Subtest: TC003-02 explicit lb candidate different locks empty whole group
+ok 6 - TC003-02 explicit lb candidate different locks empty whole group
+  ---
+  duration_ms: 3.031583
+  type: 'test'
+  ...
+# 保存失败: storageWriteFailed
+# Subtest: TC003-02 note cleared survives real confirm, setting return, retry and cold saved record
+ok 7 - TC003-02 note cleared survives real confirm, setting return, retry and cold saved record
+  ---
+  duration_ms: 10.1975
+  type: 'test'
+  ...
+# 保存失败: storageWriteFailed
+# Subtest: TC003-02 note whitespace survives real confirm, setting return, retry and cold saved record
+ok 8 - TC003-02 note whitespace survives real confirm, setting return, retry and cold saved record
+  ---
+  duration_ms: 7.917
+  type: 'test'
+  ...
+# 保存失败: storageWriteFailed
+# Subtest: TC003-02 note existing survives real confirm, setting return, retry and cold saved record
+ok 9 - TC003-02 note existing survives real confirm, setting return, retry and cold saved record
+  ---
+  duration_ms: 7.475292
+  type: 'test'
+  ...
+# 保存失败: storageWriteFailed
+# Subtest: TC003-02 note untouched survives real confirm, setting return, retry and cold saved record
+ok 10 - TC003-02 note untouched survives real confirm, setting return, retry and cold saved record
+  ---
+  duration_ms: 6.301042
+  type: 'test'
+  ...
+# Subtest: TC003-02 unit layer and note toggles without selection/input leave fill eligibility
+ok 11 - TC003-02 unit layer and note toggles without selection/input leave fill eligibility
+  ---
+  duration_ms: 3.715625
+  type: 'test'
+  ...
+# Subtest: TC003-02 truly new form restores eligibility after cancelled intent-protected form
+ok 12 - TC003-02 truly new form restores eligibility after cancelled intent-protected form
+  ---
+  duration_ms: 3.662416
+  type: 'test'
+  ...
+# Subtest: TC003-02 full-clear cancel only success resets intent via production invalidation
+ok 13 - TC003-02 full-clear cancel only success resets intent via production invalidation
+  ---
+  duration_ms: 5.58725
+  type: 'test'
+  ...
+# storageRemoveFailed shelf-life-manager-v1
+# Subtest: TC003-02 full-clear fail only success resets intent via production invalidation
+ok 14 - TC003-02 full-clear fail only success resets intent via production invalidation
+  ---
+  duration_ms: 4.857834
+  type: 'test'
+  ...
+# Subtest: TC003-02 full-clear success only success resets intent via production invalidation
+ok 15 - TC003-02 full-clear success only success resets intent via production invalidation
+  ---
+  duration_ms: 4.79125
+  type: 'test'
+  ...
+# Subtest: TC003-02 unrelated successful todo clear cannot reset weight intent
+ok 16 - TC003-02 unrelated successful todo clear cannot reset weight intent
+  ---
+  duration_ms: 3.302125
+  type: 'test'
+  ...
+# Subtest: TC003-02 date default-valid respects independent selection eligibility
+ok 17 - TC003-02 date default-valid respects independent selection eligibility
+  ---
+  duration_ms: 3.055
+  type: 'test'
+  ...
+# Subtest: TC003-02 date missing respects independent selection eligibility
+ok 18 - TC003-02 date missing respects independent selection eligibility
+  ---
+  duration_ms: 3.163792
+  type: 'test'
+  ...
+# Subtest: TC003-02 date invalid respects independent selection eligibility
+ok 19 - TC003-02 date invalid respects independent selection eligibility
+  ---
+  duration_ms: 2.945458
+  type: 'test'
+  ...
+# Subtest: TC003-02 date future respects independent selection eligibility
+ok 20 - TC003-02 date future respects independent selection eligibility
+  ---
+  duration_ms: 3.148333
+  type: 'test'
+  ...
+# Subtest: TC003-02 date explicit-today respects independent selection eligibility
+ok 21 - TC003-02 date explicit-today respects independent selection eligibility
+  ---
+  duration_ms: 2.470583
+  type: 'test'
+  ...
+# Subtest: TC003-02 date explicit-history respects independent selection eligibility
+ok 22 - TC003-02 date explicit-history respects independent selection eligibility
+  ---
+  duration_ms: 2.399334
+  type: 'test'
+  ...
+# Subtest: TC003-02 date invalid-selection respects independent selection eligibility
+ok 23 - TC003-02 date invalid-selection respects independent selection eligibility
+  ---
+  duration_ms: 2.733292
+  type: 'test'
+  ...
+# Subtest: TC003-02 date protected-then-invalid respects independent selection eligibility
+ok 24 - TC003-02 date protected-then-invalid respects independent selection eligibility
+  ---
+  duration_ms: 2.477542
+  type: 'test'
+  ...
+# Subtest: TC003-02 invalid candidate group missing does not acquire intent or clear independent fields
+ok 25 - TC003-02 invalid candidate group missing does not acquire intent or clear independent fields
+  ---
+  duration_ms: 2.702167
+  type: 'test'
+  ...
+# Subtest: TC003-02 invalid candidate group invalid does not acquire intent or clear independent fields
+ok 26 - TC003-02 invalid candidate group invalid does not acquire intent or clear independent fields
+  ---
+  duration_ms: 5.505709
+  type: 'test'
+  ...
+# Subtest: TC003-02 invalid candidate group raw-below-min does not acquire intent or clear independent fields
+ok 27 - TC003-02 invalid candidate group raw-below-min does not acquire intent or clear independent fields
+  ---
+  duration_ms: 5.625125
+  type: 'test'
+  ...
+# Subtest: TC003-02 invalid candidate group unknown-unit does not acquire intent or clear independent fields
+ok 28 - TC003-02 invalid candidate group unknown-unit does not acquire intent or clear independent fields
+  ---
+  duration_ms: 3.335958
+  type: 'test'
+  ...
+1..28
+# tests 28
+# suites 0
+# pass 28
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 207.451417

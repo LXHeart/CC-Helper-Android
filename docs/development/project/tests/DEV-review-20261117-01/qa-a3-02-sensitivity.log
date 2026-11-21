@@ -1,0 +1,3 @@
+{"id":"M003-unit","target":"pages/weight/add.js","baselineExit":0,"mutantExit":1,"result":"PASS-sensitive"}
+{"id":"M003-note","target":"pages/weight/add.js","baselineExit":0,"mutantExit":1,"result":"PASS-sensitive"}
+{"id":"M003-date","target":"pages/weight/add.js","baselineExit":0,"mutantExit":1,"result":"PASS-sensitive"}

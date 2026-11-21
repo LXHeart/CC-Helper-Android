@@ -1,0 +1,14 @@
+{
+  "label": "item-invalid-date",
+  "flags": {
+    "global": false,
+    "item": false,
+    "ledger": false,
+    "todo": false,
+    "weight": false
+  },
+  "mainRawSame": true,
+  "todoRawSame": true,
+  "modulePath": "pages/home/index",
+  "moduleLoadError": false
+}

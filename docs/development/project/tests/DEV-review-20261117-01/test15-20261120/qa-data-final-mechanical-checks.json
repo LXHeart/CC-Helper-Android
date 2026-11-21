@@ -1,0 +1,51 @@
+[
+  {
+    "manifest": "qa-data-source-baseline.json",
+    "exit": 0,
+    "result": {
+      "schema": "fused-file-baseline-v1",
+      "ok": true,
+      "changed_files": [],
+      "aggregate_sha256": "53fd63a508c1eb421a62e4e36dd55b60733a6047bd146b66a8b2b2ffa5be74db"
+    }
+  },
+  {
+    "manifest": "qa-data-test-baseline.json",
+    "exit": 0,
+    "result": {
+      "schema": "fused-file-baseline-v1",
+      "ok": true,
+      "changed_files": [],
+      "aggregate_sha256": "240f5733860720a57cab5bc0c20fa9372834f9e43781164f5d79bfc5bdb6c172"
+    }
+  },
+  {
+    "manifest": "qa-data-run-baseline.json",
+    "exit": 0,
+    "result": {
+      "schema": "fused-file-baseline-v1",
+      "ok": true,
+      "changed_files": [],
+      "aggregate_sha256": "d068cdec20fab0c6ebb7e93ee97e66b9891e6ddbbc8ea2acd043ce2537cdd016"
+    }
+  },
+  {
+    "check": "git diff --check QA files",
+    "exit": 0,
+    "output": ""
+  },
+  {
+    "check": "node --check review-test15-data",
+    "exit": 0,
+    "output": ""
+  },
+  {
+    "check": "QA Node controllers",
+    "active": []
+  },
+  {
+    "check": "existing IDE service retained",
+    "exit": 0,
+    "output": "COMMAND     PID USER   FD   TYPE             DEVICE SIZE/OFF NODE NAME\nwechatweb 20224  LXH   35u  IPv4 0xdab738d68e6b6345      0t0  TCP 127.0.0.1:9420 (LISTEN)"
+  }
+]

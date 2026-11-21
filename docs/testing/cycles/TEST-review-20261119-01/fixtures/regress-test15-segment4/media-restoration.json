@@ -1,0 +1,47 @@
+{
+  "time": 1795185126940,
+  "deleted": [
+    {
+      "path": "http://usr/TR19R15S4-grid.png",
+      "existed": true,
+      "exists": false
+    },
+    {
+      "path": "http://usr/TR19R15S4-water.png",
+      "existed": true,
+      "exists": false
+    },
+    {
+      "path": "http://usr/TR19R15S4-alpha.png",
+      "existed": true,
+      "exists": false
+    },
+    {
+      "path": "http://usr/TR19R15S4-A.png",
+      "existed": true,
+      "exists": false
+    },
+    {
+      "path": "http://usr/TR19R15S4-B.png",
+      "existed": true,
+      "exists": false
+    },
+    {
+      "path": "http://usr/cc-helper-work/TR19R15S4-foreign.png",
+      "existed": true,
+      "exists": false
+    }
+  ],
+  "userFiles": [
+    "cc-helper-work",
+    "cr1_lab_9c0ef590ec00d60f_work",
+    "e2e-ocr.jpg",
+    "miniprogramLog",
+    "todo-export-1794711028416.json"
+  ],
+  "workFiles": [],
+  "sourceForeignRemaining": [],
+  "userFilesExact": true,
+  "workFilesExact": true,
+  "imageHookAbsent": true
+}

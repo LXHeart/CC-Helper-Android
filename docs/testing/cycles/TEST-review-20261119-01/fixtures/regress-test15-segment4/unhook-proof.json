@@ -1,0 +1,24 @@
+{
+  "time": "2026-11-20T14:32:07.502Z",
+  "apiReferenceEquality": {
+    "getStorageInfoSync": true,
+    "getStorage": true,
+    "getStorageSync": true,
+    "setStorage": true,
+    "setStorageSync": true,
+    "removeStorage": true,
+    "removeStorageSync": true,
+    "showToast": true,
+    "showModal": true,
+    "reportEvent": true,
+    "requirePrivacyAuthorize": true,
+    "setClipboardData": true,
+    "request": true,
+    "uploadFile": true,
+    "shareFileMessage": true,
+    "saveImageToPhotosAlbum": true
+  },
+  "clockProbe": 22,
+  "clockFixtureAbsent": true,
+  "hookAbsent": true
+}

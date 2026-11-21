@@ -1,0 +1,21 @@
+{
+  "at": "2026-11-20T05:25:25.322309+08:00",
+  "tc": 48,
+  "uniqueTC": 48,
+  "sourceAC": 93,
+  "assertionRows": 138,
+  "assertionStatuses": {
+    "PASS": 65,
+    "BLOCKED": 46,
+    "FAIL": 23,
+    "N/A": 2,
+    "NOT-RUN": 2
+  },
+  "old134MappingChanges": [],
+  "newRows": [
+    "expiry/F-05-AC-04/a1",
+    "expiry/F-05-AC-04/a2",
+    "expiry/F-05-AC-04/a3",
+    "weight/F-01-AC-14/a1"
+  ]
+}

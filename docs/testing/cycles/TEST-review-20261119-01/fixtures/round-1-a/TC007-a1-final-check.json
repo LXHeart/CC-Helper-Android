@@ -1,0 +1,53 @@
+{
+  "path": "pages/home/index",
+  "newItem": {
+    "id": "i_mwnjct6h4y9f",
+    "name": "TR19物品草稿",
+    "cat": "c_mwnjcbfop5eb",
+    "prod": "",
+    "shelfVal": "",
+    "shelfUnit": "m",
+    "openDate": "",
+    "openVal": "",
+    "openUnit": "m",
+    "directExpiry": "2026-11-30",
+    "note": "",
+    "createdAt": 1795091877305,
+    "alerted": "",
+    "ackAt": null,
+    "handledAt": null,
+    "demo": false
+  },
+  "categories": [
+    {
+      "id": "c_food",
+      "name": "食品"
+    },
+    {
+      "id": "c_cos",
+      "name": "化妆品"
+    },
+    {
+      "id": "c_med",
+      "name": "药品"
+    },
+    {
+      "id": "TR19-old",
+      "name": "TR19旧类"
+    },
+    {
+      "id": "TR19-newer",
+      "name": "TR19较新"
+    },
+    {
+      "id": "c_mwnjcbfop5eb",
+      "name": "TR19新类"
+    }
+  ],
+  "listIds": [
+    "i_mwnjct6h4y9f",
+    "TR19-i1",
+    "TR19-i2",
+    "TR19-i3"
+  ]
+}

@@ -1,0 +1,45 @@
+{
+  "log": [
+    {
+      "at": 1795172547847,
+      "seq": 0,
+      "op": "getStorageSync",
+      "key": "shelf-life-manager-v1_aikey"
+    },
+    {
+      "at": 1795172547851,
+      "seq": 1,
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "rule": "",
+      "label": ""
+    },
+    {
+      "at": 1795172547854,
+      "seq": 2,
+      "op": "getStorageCallback",
+      "key": "shelf-life-manager-v1_todo",
+      "type": "success"
+    },
+    {
+      "at": 1795172551156,
+      "seq": 3,
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "rule": "",
+      "label": ""
+    },
+    {
+      "at": 1795172551158,
+      "seq": 4,
+      "op": "getStorageCallback",
+      "key": "shelf-life-manager-v1_todo",
+      "type": "success"
+    }
+  ],
+  "pending": 0,
+  "holds": 0,
+  "rules": [],
+  "privacy": "success",
+  "outbound": 0
+}

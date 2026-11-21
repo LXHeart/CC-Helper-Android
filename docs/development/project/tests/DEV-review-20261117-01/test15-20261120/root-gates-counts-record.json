@@ -1,0 +1,18 @@
+{
+  "time": "2026-11-20T10:43:52.444756+08:00",
+  "owner": "root",
+  "scope": "mechanical count documentation only; no business semantics",
+  "basis": "selfcheck DoD91/103 runtime measured 259 source files / 57 test files; qa-gates-01-npm-test-run2.log 1045 pass 0 fail/cancel/skip/todo",
+  "files": [
+    {
+      "path": "README.md",
+      "before_sha256": "aec89a12aab75d26fd549495ebfbbdf049e61f68897e17740c6f5e011055d8d9",
+      "after_sha256": "ed5e398d29f63185af7113439a82c91ba3b92a42d4e5e9d38872a5170520563e"
+    },
+    {
+      "path": "docs/requirements/handoff.md",
+      "before_sha256": "94c2b245377d7d001b1a4b154b34387645f57ed40a0434b6c53d82394332cd4c",
+      "after_sha256": "0da66a2d5fc46bd8f3b7042c1be9e22339b92161b719bb46104f9505679e7223"
+    }
+  ]
+}

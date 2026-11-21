@@ -1,0 +1,47 @@
+{
+  "prior_run": "qa-gates-06-optimize-run1.json",
+  "prior_log": "qa-gates-06-optimize-run1.log",
+  "prior_pass": 28,
+  "inputs": [
+    {
+      "path": "prototype/index.html",
+      "old_sha256": "8f7e6ad39f319d56675f1b49de7f9e9abbb34e4fee22e65829ae3cdf9a8982f6",
+      "current_sha256": "8f7e6ad39f319d56675f1b49de7f9e9abbb34e4fee22e65829ae3cdf9a8982f6",
+      "exact": true
+    },
+    {
+      "path": "prototype/core.js",
+      "old_sha256": "33256758c0324b28271bbe04b2cc9e2d41fd364afa223485c598bd764fd66723",
+      "current_sha256": "33256758c0324b28271bbe04b2cc9e2d41fd364afa223485c598bd764fd66723",
+      "exact": true
+    },
+    {
+      "path": "miniprogram/utils/core.js",
+      "old_sha256": "33256758c0324b28271bbe04b2cc9e2d41fd364afa223485c598bd764fd66723",
+      "current_sha256": "33256758c0324b28271bbe04b2cc9e2d41fd364afa223485c598bd764fd66723",
+      "exact": true
+    },
+    {
+      "path": "tools/verify-optimize.js",
+      "old_sha256": "0bfb0407383e747e94bbde7d23931192f16049f3e595b67584059a9dfa50c563",
+      "current_sha256": "0bfb0407383e747e94bbde7d23931192f16049f3e595b67584059a9dfa50c563",
+      "exact": true
+    },
+    {
+      "path": "package.json",
+      "old_sha256": "0214580ab981ce091734e23a782741453efeaa02d620161eae577f678a485f87",
+      "current_sha256": "0214580ab981ce091734e23a782741453efeaa02d620161eae577f678a485f87",
+      "exact": true
+    },
+    {
+      "path": "package-lock.json",
+      "old_sha256": "877b3b9ad22d45247041c88f07be6e5db336de345577c4b869b26d3ddf06e14e",
+      "current_sha256": "877b3b9ad22d45247041c88f07be6e5db336de345577c4b869b26d3ddf06e14e",
+      "exact": true
+    }
+  ],
+  "jsdom_version": "26.1.0",
+  "dependency_install_or_edit_this_task": false,
+  "node_version": "22.22.3",
+  "method": "Read actual direct file inputs in verify-optimize.js; all exact versus original run3 manifest. node_modules excluded from historical manifest; same installed jsdom26.1.0 and no dependency mutation authorized/executed; no claim of historical full node_modules byte snapshot."
+}

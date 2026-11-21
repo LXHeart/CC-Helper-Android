@@ -1,0 +1,162 @@
+[
+  {
+    "cases": "009/017",
+    "parameter": "单坏/坏集合/旧字段、四IO重试",
+    "status": "既有有效",
+    "actualEvidence": "A009四IO真实retry、A017逐集合/单坏；原结果保留",
+    "sources": "A结果及原件",
+    "remainingBoundary": "无重复"
+  },
+  {
+    "cases": "009/017",
+    "parameter": "四模块mixed坏记录、日期边界、合法金额/空due/真空",
+    "status": "完成；017 FAIL",
+    "actualEvidence": "新增11参数；只读业务写0/raw保全；known ledger002/003、todo001；weight005新反例",
+    "sources": "TC017-checks / TC017-recovery-audit",
+    "remainingBoundary": "数字金额字符串仅观察，不自行新增FAIL"
+  },
+  {
+    "cases": "009/017",
+    "parameter": "解除坏源后的真实恢复",
+    "status": "已完成可跑段",
+    "actualEvidence": "item真实同页retry目标main读1；todo重入目标todo读2；weight/ledger重入main读0且缓存未恢复，cold同id合法正控另列",
+    "sources": "TC017-recovery-checks / 各recovery-*-check",
+    "remainingBoundary": "无入口的同页恢复BLOCKED；不把loadError=false当恢复"
+  },
+  {
+    "cases": "009",
+    "parameter": "首读IO与业务模块API缺失",
+    "status": "BLOCKED",
+    "actualEvidence": "当前wx连接后hook不能覆盖启动前第一读；全局wx缺失不等于逐模块业务API缺失",
+    "sources": "remaining-boundaries.md",
+    "remainingBoundary": "需可核同构官方故障边界/测试构建"
+  },
+  {
+    "cases": "002/012",
+    "parameter": "账坏源新增失败/第二dnd写/cold、合法源解除重试",
+    "status": "完成；002保原FAIL",
+    "actualEvidence": "失败内容未潜伏，旁记录保全；直接mixed成功唯一新增3456分保原两条，保存落点仍ledger001",
+    "sources": "TC012-e2-add-mixed-check / TC012-e2-direct-mixed-check",
+    "remainingBoundary": "012原生删除确认BLOCKED"
+  },
+  {
+    "cases": "012",
+    "parameter": "坏金额旁账+合法目标删除",
+    "status": "完成受控",
+    "actualEvidence": "cancel/fail保原文；第二dnd/cold保全；success只移目标",
+    "sources": "TC012-e2-delete-mixed-a2-check",
+    "remainingBoundary": "原a1错误selector无删除动作，保留后恢复a2；不算业务失败"
+  },
+  {
+    "cases": "003/010",
+    "parameter": "todo新增失败/第二合法写/恢复唯一新增/直接mixed成功",
+    "status": "FAIL",
+    "actualEvidence": "首写fail精确保全；第二完成或直接新增过滤null并cold缺；合法原task保全，新增唯一",
+    "sources": "TC010-e2-add-mixed-confirmation / TC010-e2-add-mixed-check / TC010-e2-direct-mixed-check",
+    "remainingBoundary": "todo003扩证；原生任意日期picker仍BLOCKED"
+  },
+  {
+    "cases": "007",
+    "parameter": "expiry坏源新增失败/第二偏好写/cold/合法解除/直接成功",
+    "status": "PASS",
+    "actualEvidence": "mixed null+旁物品均保留；直接成功唯一新增/实际回home；合法解除后失败保护与唯一重试；原A007类别有效",
+    "sources": "TC007-e2-add-mixed-check / TC007-e2-direct-mixed-check",
+    "remainingBoundary": "home截图/状态不冒称overview"
+  },
+  {
+    "cases": "013/014",
+    "parameter": "完成/撤销/取消完成首写fail、第二C合法写与后继",
+    "status": "FAIL",
+    "actualEvidence": "失败事务精确保原任务；第二完成C仅done/doneAt变但过滤null，cold仍缺；A/真实生成后继按id核",
+    "sources": "todo-state-confirmation / 各状态check",
+    "remainingBoundary": "todo003扩证；精确4999/5000业务时钟仍BLOCKED"
+  },
+  {
+    "cases": "015",
+    "parameter": "mixed清完成三支与独立新草稿",
+    "status": "FAIL",
+    "actualEvidence": "cancel/fail精确保全；success过滤null，合法未完成C/独立新草稿保留",
+    "sources": "TC015-e2-mixed-check",
+    "remainingBoundary": "todo003扩证；原生确认/成功清后旧合法undo仍BLOCKED"
+  },
+  {
+    "cases": "016",
+    "parameter": "mixed分类创建、失败名称、第二阈值写/cold、去重、合法解除改名",
+    "status": "PASS",
+    "actualEvidence": "mixed管理页错误态无new，真实添加表单分类弹层可创建；失败保输入，retry仅一条，同名不增；合法源管理改名同id",
+    "sources": "TC016-e2-mixed-check",
+    "remainingBoundary": "A016同名竞争/长度正证保留，mixed管理不可达路径不伪造"
+  },
+  {
+    "cases": "018/021",
+    "parameter": "单一四模块mixed局部/全清 cancel/fail/success",
+    "status": "BLOCKED",
+    "actualEvidence": "六分支全部实跑；cancel/fail K6与todo草稿精确；局部只清todo、其他5精确；全清立即六键空，cold默认初始化业务仍空",
+    "sources": "clear-basic-checks / TC021-e2-success-cold-explanation",
+    "remainingBoundary": "仅原生确认缺；其他3模块草稿与旧详情同参引用B"
+  },
+  {
+    "cases": "022",
+    "parameter": "单一mixed×原F-clear21故障标签",
+    "status": "BLOCKED",
+    "actualEvidence": "21唯一标签全命中；19保留支五原键/第二阈值写/cold精确；2已落盘支立即六空/cold无旧业务；unknown不伪成功且真实retry",
+    "sources": "TC022-matrix-summary / clear-matrix-independent-audit",
+    "remainingBoundary": "仅原生确认缺；final-absent错误cold六键期望已单独纠正原件保留"
+  },
+  {
+    "cases": "023",
+    "parameter": "prepare/delete/rollback/commit与bad/unknown日志",
+    "status": "BLOCKED",
+    "actualEvidence": "6/6；prepare尚无持久journal；其他四阶段冷恢复原五键；bad/unknown保journal阻写，回写真实原journal后真实retry精确",
+    "sources": "TC023-summary / clear-matrix-independent-audit",
+    "remainingBoundary": "仅原生确认缺，不编造首prepare恢复日志"
+  },
+  {
+    "cases": "024",
+    "parameter": "主库/todo在途写×清理fail/success",
+    "status": "FAIL",
+    "actualEvidence": "4组hold命中且排空；维护期间key按钮不可达；main失败保记录与阈值15；todo准入完成先过滤null，之后清理fail保持该状态/cold缺",
+    "sources": "TC024-summary / TC024-todo-confirmation / TC024-success-cold-explanation",
+    "remainingBoundary": "todo003扩证，不能说清理动作自身删null；原生确认缺"
+  },
+  {
+    "cases": "024",
+    "parameter": "统计off在途×清理fail/success及最小合法/混合正控",
+    "status": "FAIL",
+    "actualEvidence": "两交错数据保护已核；合法off收到analytics_toggle1；mixed无交错raw true→false/maintenance均false/records精确但事件0，页面data仍true",
+    "sources": "TC024-analytics-audit / TC024-e2-analytics-legal-control-check / TC024-e2-analytics-mixed-isolated-check",
+    "remainingBoundary": "root已确认E2E-BUG-expiry-004 P2，F05设置:30/AC04(DoD57)；静态track非确认根因，不需追加统计参数"
+  },
+  {
+    "cases": "019",
+    "parameter": "mixed取消/失败后真实旧undo",
+    "status": "FAIL",
+    "actualEvidence": "沿B可达路径，真实完成产生后继后加null；clear cancel/fail raw exact；真实undo<5s合法A恢复/后继全删/B精确，但null过滤",
+    "sources": "TC019-checks / TC019-mixed-confirmation",
+    "remainingBoundary": "todo003扩证；成功清后旧合法事件仍BLOCKED，未重试不可达路径"
+  },
+  {
+    "cases": "031",
+    "parameter": "本批新动作后实际overview独立聚合",
+    "status": "BLOCKED",
+    "actualEvidence": "21实际overview时点可适用计算全匹配；todo null错误归017不以过滤值签PASS；原C21/E1同参数贡献保留",
+    "sources": "TC031-E2-aggregate-checks",
+    "remainingBoundary": "原生确认边界保留，不代签其他TC失败保全义务"
+  },
+  {
+    "cases": "024/031",
+    "parameter": "内部提醒与体重单位写贡献",
+    "status": "既有有效/具体BLOCKED",
+    "actualEvidence": "C026/C031坏weight单位及解除正控；E1 TC047 scan/finals首写失败后潜伏写expiry003；手动ack/restore/all正证",
+    "sources": "C031-reconciled-checks / E1 TC047-internal-confirmation",
+    "remainingBoundary": "坏null导致home读错内部scan不触发，BLOCKED，未无目的重跑"
+  },
+  {
+    "cases": "025/029/043–048",
+    "parameter": "E1最终贡献",
+    "status": "既有有效",
+    "actualEvidence": "按E1 completion/final-check及视觉有效结果引用，本批不重跑",
+    "sources": "round-1-e1/completion-handoff.json",
+    "remainingBoundary": "E1原失败/原生确认/外部边界均保留"
+  }
+]

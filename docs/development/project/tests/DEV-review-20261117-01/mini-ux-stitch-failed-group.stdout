@@ -1,0 +1,6 @@
+{
+  "ok": true,
+  "tool": "automation_element_action",
+  "clientName": "Codex",
+  "result": "<view class=\"seg\" aria-role=\"tablist\"><button class=\"seg-item on\" style=\"width:44px;min-width:44px;max-width:44px;padding:0;flex:0 0 44px;\" aria-role=\"tab\" disabled=\"false\" data-v=\"0\">0px</button><button class=\"seg-item\" style=\"width:44px;min-width:44px;max-width:44px;padding:0;flex:0 0 44px;\" aria-role=\"tab\" disabled=\"false\" data-v=\"10\">10px</button><button class=\"seg-item\" style=\"width:44px;min-width:44px;max-width:44px;padding:0;flex:0 0 44px;\" aria-role=\"tab\" disabled=\"false\" data-v=\"20\">20px</button><button class=\"seg-item\" style=\"width:44px;min-width:44px;max-width:44px;padding:0;flex:0 0 44px;\" aria-role=\"tab\" disabled=\"false\" data-v=\"40\">40px</button></view>"
+}

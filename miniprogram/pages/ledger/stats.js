@@ -26,6 +26,7 @@
  *   - **趋势 = 所选月 + 向前 5 个自然月**（不是设备当前月），并写明实际范围。
  */
 const core = require("../../utils/core.js");
+const storage = require("../../utils/storage.js");
 const track = require("../../utils/track.js");
 const fmt = require("../../utils/format.js");
 const i18n = require("../../i18n/index.js");
@@ -170,11 +171,8 @@ Page({
     this.setData({ loading: true, loadError: false });
     const self = this;
     const app = getApp();
-    if (!app.globalData.ready){
-      this.setData({ loading: false, loadError: true });
-      return;
-    }
-    app.globalData.ready.then(function(){ self.render(); })
+
+    return app.reloadData({ readOnly: true }).then(function(){ self.render(); })
       .catch(function(){ self.setData({ loading: false, loadError: true, neverUsed: false }); });
   },
 
@@ -193,10 +191,21 @@ Page({
   /* ---------------- 渲染 ---------------- */
 
   render(){
+    if (getApp().globalData.loadError || storage.getReadState().moduleErrors.ledgerEntries){ this.setData({ loading: false, loadError: true, neverUsed: false }); return; }
+    if (this.data.loadError) this.setData({ loadError: false });
     const L = i18n.ns("ledger");
     let db = null;
     try{ db = core.getDB(); }catch(e){ db = null; }
     const entries = (db && Array.isArray(db.ledgerEntries)) ? db.ledgerEntries : [];
+    if (!db || !ledger.isReadableEntries(db.ledgerEntries == null ? [] : db.ledgerEntries)){
+      this.entries = [];
+      this.setData({ loading: false, loadError: true, neverUsed: false, summary: null, shares: [], trend: [], drill: null, unknownEntries: [] });
+      return;
+    }
+    this.setData({ unknownEntries: entries.filter(function(e){ return !ledger.isRealDate(e.date); }).map(function(e){
+      const category = ledger.normalizeCategory(e.categoryId, e.type).id;
+      return { id: e.id, category: L.cat[category], note: e.note || "", amountText: (e.type === "income" ? "+" : "-") + money(e.amountFen, L) };
+    }) });
     this.entries = entries;
     const today = ledger.todayISO();
     const curKey = ledger.monthKey(today);

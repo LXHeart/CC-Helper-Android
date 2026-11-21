@@ -1,0 +1,20 @@
+[
+  {
+    "i": 1,
+    "path": "http://usr/cc-helper-work/work-1795183252072-45-lfoo0zmbz6h.jpg",
+    "at": 1795183254442,
+    "mode": "hold",
+    "error": null,
+    "bytes": 1466,
+    "readable": true,
+    "meta": {
+      "path": "http://usr/cc-helper-work/work-1795183252072-45-lfoo0zmbz6h.jpg",
+      "local": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-037-I03-compress-held-output-01.jpg",
+      "width": 240,
+      "height": 160,
+      "bytes": 1466,
+      "format": "jpg",
+      "sha256": "c00d9d2a4134bdfe7c265e2e22792b2fd75eb4272af7a3a9116aeba532e64c6a"
+    }
+  }
+]

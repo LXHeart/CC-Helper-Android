@@ -1,0 +1,6 @@
+[
+  "miniprogram/i18n/weight-data.js",
+  "miniprogram/pages/weight/add.js",
+  "miniprogram/pages/weight/add.wxml",
+  "miniprogram/pages/weight/add.wxss"
+]

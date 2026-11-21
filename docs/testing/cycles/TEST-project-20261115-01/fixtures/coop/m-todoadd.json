@@ -1,0 +1,36 @@
+{
+ "path": "pages/todo/add",
+ "sel": {
+  ".page": [
+   {
+    "left": 0,
+    "top": 0,
+    "width": 375,
+    "height": 701.5,
+    "text": "要做什么最多 50 字到期日未设置不设日期重复不重复每日每周每月每年备注最多 2",
+    "cls": "page todo-add-page"
+   }
+  ],
+  ".td-actions": [
+   {
+    "left": 0,
+    "top": 614,
+    "width": 375,
+    "height": 107,
+    "text": "\n        保存\n      ",
+    "cls": "td-actions"
+   }
+  ],
+  ".td-save": [
+   {
+    "left": 95.5,
+    "top": 623,
+    "width": 184,
+    "height": 56,
+    "text": "\n        保存\n      ",
+    "cls": "btn-primary td-save"
+   }
+  ],
+  ".td-bottom": []
+ }
+}

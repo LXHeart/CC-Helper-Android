@@ -1,0 +1,159 @@
+'use strict';
+const assert=require('node:assert/strict'),path=require('node:path');
+const root=process.cwd(),mini=path.join(root,'miniprogram');
+const clone=x=>x===undefined?undefined:structuredClone(x);
+const tick=()=>new Promise(r=>setImmediate(r));
+function harness(initial){
+ for(const f of Object.keys(require.cache))if(f.startsWith(mini+path.sep))delete require.cache[f];
+ const H=require(path.join(mini,'tests/_page-helpers.js'));
+ const storage=require(path.join(mini,'utils/storage.js')),core=require(path.join(mini,'utils/core.js')),todo=require(path.join(mini,'utils/todo-store.js')),ai=require(path.join(mini,'utils/ai.js')),runtime=require(path.join(mini,'utils/storage-runtime.js'));
+ const w=H.makeWxStub(),disk=initial||{},calls=[],pages=[];let fault=null;
+ Object.defineProperty(w,'store',{value:disk});
+ const hit=(op,key,o)=>{calls.push({op,key});return fault&&fault(op,key,o);};
+ w.getStorage=o=>{if(hit('get',o.key,o))return;Object.hasOwn(disk,o.key)?o.success({data:clone(disk[o.key])}):o.fail({});};
+ w.getStorageInfo=o=>{if(hit('info',null,o))return;o.success({keys:Object.keys(disk)});};
+ w.setStorage=o=>{if(hit('set',o.key,o))return;disk[o.key]=clone(o.data);o.success({});};
+ w.removeStorage=o=>{if(hit('remove',o.key,o))return;delete disk[o.key];o.success({});};
+ w.setStorageSync=(key,data)=>{if(hit('syncSet',key,{data}))return;disk[key]=clone(data);};
+ w.getStorageSync=key=>{if(hit('syncGet',key,{}))throw Error('synthetic');return disk[key]===undefined?'':clone(disk[key]);};
+ w.removeStorageSync=key=>{if(hit('syncRemove',key,{}))throw Error('synthetic');delete disk[key];};
+ w.getStorageInfoSync=()=>{if(hit('syncInfo',null,{}))throw Error('synthetic');return {keys:Object.keys(disk)};};
+ w.navigateBack=()=>{};w.redirectTo=()=>{};w.navigateTo=()=>{};w.nextTick=f=>f();
+ global.wx=w;global.getCurrentPages=()=>pages;
+ let app;global.App=x=>app=x;require(path.join(mini,'app.js'));global.getApp=()=>app;
+ const keys=[storage.LS_KEY,storage.PREFS_KEY,ai.KEY_STORAGE,todo.TODO_KEY,storage.CORRUPTED_KEY];
+ function seed(){
+  const db={...clone(core.DEFAULTS),schemaVersion:5,deviceId:'d-a2',lastCategory:'c_food',lastShelfByCat:{},items:[{id:'i1',name:'item',cat:'c_food'}],ledgerEntries:[{id:'l1',amountFen:12345,type:'expense',date:'2026-11-17'}],weights:[{id:'w1',weightG:67500,date:'2026-11-17',unit:'kg',createdAt:1}]};
+  disk[keys[0]]=JSON.stringify(db,null,1);disk[keys[1]]='{"everAdded":7,"favHintOff":true,"deviceId":"d-a2","dnd":false}';disk[keys[2]]='sk-SYNTHETIC_PRIVATE_KEY';disk[keys[3]]={version:1,tasks:[{id:'t1',title:'todo',done:false,note:'',repeat:'',dueISO:'',createdAt:1}],updatedAt:17};disk[keys[4]]={old:'SYNTHETIC_PRIVATE_RAW',nested:[1,true,null]};
+ }
+ async function start(){const res=await app.onLaunch();assert.equal(res.writable,true);await todo.loadState();return res;}
+ function raw(){return Object.fromEntries(keys.filter(k=>Object.hasOwn(disk,k)).map(k=>[k,clone(disk[k])]))}
+ async function page(name,query={}){const p=H.loadPage(name+'.js');p.route=name;pages.push(p);if(p.onLoad)p.onLoad(query);if(p.onShow)p.onShow();await tick();return p;}
+ function dispose(){for(const p of pages)if(p.onUnload)p.onUnload();}
+ return {H,w,disk,calls,pages,storage,core,todo,ai,runtime,app,keys,seed,start,raw,page,dispose,setFault:f=>fault=f};
+}
+let count=0;async function run(name,fn){try{await fn();console.log('PASS '+(++count)+' '+name)}catch(e){console.error('FAIL '+name+' '+e.stack);process.exitCode=1;throw e;}}
+const mutations=h=>h.calls.filter(x=>['set','remove','syncSet','syncRemove'].includes(x.op));
+async function blocked(h){
+ const n=mutations(h).length,before=JSON.stringify(h.core.getDB());
+ assert.equal(await h.storage.commit(()=>{throw Error('must not apply')}),false);
+ assert.equal(await h.storage.commitInternal(()=>{throw Error('must not apply')}),false);
+ assert.equal(await h.storage.save(h.core.getDB()),false);
+ assert.equal(await h.storage.savePrefsQuiet({favHintOff:false}),false);
+ assert.equal(await h.storage.writeCorruptedCopy('raw'),false);
+ assert.equal((await h.todo.mutate(()=>[])).ok,false);assert.equal(await h.todo.clear(),false);
+ assert.equal(h.ai.setKey('sk-new').ok,false);assert.equal(h.ai.clearKey(),false);
+ assert.equal((await h.storage.exportBackup()).ok,false);
+ const alerts=require(path.join(mini,'utils/alerts.js'));alerts.scanAlerts();alerts.scanFinals();
+ await h.app.reloadData({readOnly:true});assert.equal(mutations(h).length,n);assert.equal(JSON.stringify(h.core.getDB()),before);
+}
+(async()=>{
+ await run('full clear removes five keys and journal; invalidation happens while gate closed',async()=>{
+  const h=harness();h.seed();await h.start();let inv=0;
+  h.pages.push({route:'pages/ledger/add',invalidateSessionState(){assert.equal(h.runtime.isOpen(),false);inv++;}});
+  h.todo.setDraft('new',{title:'saved draft'});h.app.globalData.ledgerVoiceFill={amount:1};
+  const out=await h.storage.clearAll();assert.equal(out.status,'cleared');assert.deepEqual(h.raw(),{});assert(!Object.hasOwn(h.disk,h.storage.CLEAR_UNDO_KEY));assert.equal(inv,1);assert.equal(h.todo.getDraft('new'),null);assert.equal(h.app.globalData.ledgerVoiceFill,null);assert.equal(h.storage.canWrite(),true);
+ });
+ await run('cancel whole clear and module clear preserve raw data and all drafts; zero mutations',async()=>{
+  const h=harness();h.seed();await h.start();const p=await h.page('pages/settings/index',{focus:'todo'}),before=h.raw(),n=mutations(h).length;
+  h.w.showModal=o=>o.success({confirm:false,cancel:true});h.todo.setDraft('new',{title:'keep'});p.onClear();p.onClearTodo();await tick();assert.deepEqual(h.raw(),before);assert.equal(mutations(h).length,n);assert.equal(h.todo.getDraft('new').title,'keep');h.dispose();
+ });
+ for(const mode of ['quota','throw','lostCallback','readbackUnknown'])await run('journal preparation '+mode+' never deletes original keys',async()=>{
+  const h=harness();h.seed();await h.start();const before=h.raw();let armed=false;
+  h.setFault((op,key,o)=>{if(op==='set'&&key===h.storage.CLEAR_UNDO_KEY){armed=true;if(mode==='quota'){o.fail({});return true;}if(mode==='throw')throw Error('quota');if(mode==='lostCallback'){h.disk[key]=o.data;o.fail({});return true;}}
+   if(mode==='readbackUnknown'&&armed&&op==='get'&&key===h.storage.CLEAR_UNDO_KEY){o.fail({});return true;}});
+  const res=await h.storage.clearAll();assert(!res.ok);assert.deepEqual(h.raw(),before);assert(!h.calls.some(x=>x.op==='remove'&&h.keys.includes(x.key)));
+  if(res.recoveryRequired){await blocked(h);h.setFault(null);assert.equal((await h.storage.recoverPendingClear()).status,'failed');}
+  assert.deepEqual(h.raw(),before);assert(!Object.hasOwn(h.disk,h.storage.CLEAR_UNDO_KEY));
+ });
+ await run('unsupported raw value and unknown snapshot read abort before journal/deletes',async()=>{
+  for(const mode of ['date','read']){const h=harness();h.seed();await h.start();if(mode==='date')h.disk[h.keys[4]]=new Date(0);else h.setFault((op,key,o)=>{if(op==='get'&&key===h.keys[4]){o.fail({});return true;}});const before=h.raw(),n=mutations(h).length;assert.equal((await h.storage.clearAll()).status,'failed');assert.deepEqual(h.raw(),before);assert.equal(mutations(h).length,n);}
+ });
+ for(let slot=0;slot<5;slot++)await run('deletion fail at slot '+slot+' restores complete raw values and subsequent save preserves records',async()=>{
+  const h=harness();h.seed();await h.start();const before=h.raw(),memory=clone(h.core.getDB());let once=false;
+  h.todo.setDraft('new',{title:'keep'});h.setFault((op,key,o)=>{if(op==='remove'&&key===h.keys[slot]&&!once){once=true;o.fail({errMsg:'SYNTHETIC_PRIVATE_MESSAGE'});return true;}});
+  assert.equal((await h.storage.clearAll()).status,'failed');assert.deepEqual(h.raw(),before);assert.deepEqual(h.core.getDB(),memory);assert.equal(h.todo.getDraft('new').title,'keep');assert.equal(h.storage.getEverAdded(),7);assert.equal(h.storage.getFavHintOff(),true);assert(!Object.hasOwn(h.disk,h.storage.CLEAR_UNDO_KEY));
+  assert.equal(await h.storage.commit(()=>{h.core.getDB().dnd=true;return h.storage.save(h.core.getDB());}),true);
+  const cold=harness(clone(h.disk));await cold.start();assert.equal(cold.core.getDB().items.length,1);assert.equal(cold.core.getDB().ledgerEntries.length,1);assert.equal(cold.core.getDB().weights.length,1);assert.equal((await cold.todo.loadState()).tasks.length,1);
+ });
+ for(const failure of ['write','verify'])for(let slot=0;slot<5;slot++)await run('recovery '+failure+' fail at slot '+slot+' retains journal/gate, then explicit recovery preserves data',async()=>{
+  const h=harness();h.seed();await h.start();const before=h.raw(),memory=clone(h.core.getDB());let restoring=false,wrote=false;
+  h.setFault((op,key,o)=>{if(op==='remove'&&key===h.storage.CLEAR_UNDO_KEY&&!restoring){restoring=true;o.fail({});return true;}
+   if(restoring&&key===h.keys[slot]&&op==='set'){wrote=true;if(failure==='write'){o.fail({});return true;}}
+   if(restoring&&wrote&&failure==='verify'&&op==='get'&&key===h.keys[slot]){o.fail({});return true;}});
+  const res=await h.storage.clearAll();assert.equal(res.status,'recoveryRequired');assert(Object.hasOwn(h.disk,h.storage.CLEAR_UNDO_KEY));assert.deepEqual(h.core.getDB(),memory);assert.equal(h.ai.getKey(),'sk-SYNTHETIC_PRIVATE_KEY');assert.equal((await h.todo.loadState()).tasks.length,1);await blocked(h);
+  h.setFault(null);assert.equal((await h.storage.recoverPendingClear()).status,'failed');assert.deepEqual(h.raw(),before);assert(!Object.hasOwn(h.disk,h.storage.CLEAR_UNDO_KEY));assert(h.storage.canWrite());
+ });
+ await run('rollback journal cleanup failure blocks new writes until confirmed absent',async()=>{
+  const h=harness();h.seed();await h.start();const before=h.raw();h.setFault((op,key,o)=>{if(op==='remove'&&key===h.storage.CLEAR_UNDO_KEY){o.fail({});return true;}});
+  assert.equal((await h.storage.clearAll()).status,'recoveryRequired');assert.deepEqual(h.raw(),before);await blocked(h);h.setFault(null);assert.equal((await h.storage.recoverPendingClear()).status,'failed');assert.deepEqual(h.raw(),before);
+ });
+ for(const deleted of [false,true])await run('final journal deletion unknown, physically deleted='+deleted+'; retry distinguishes rollback/commit',async()=>{
+  const h=harness();h.seed();await h.start();const before=h.raw();let last=false;
+  h.setFault((op,key,o)=>{if(op==='remove'&&key===h.storage.CLEAR_UNDO_KEY){last=true;if(deleted)delete h.disk[key];o.fail({});return true;}if(last&&op==='get'&&key===h.storage.CLEAR_UNDO_KEY){o.fail({});return true;}if(last&&op==='info'){o.fail({});return true;}});
+  const res=await h.storage.clearAll();assert.equal(res.status,'outcomeUnknown');assert(!res.ok);await blocked(h);h.setFault(null);const recovered=await h.storage.recoverPendingClear();assert.equal(recovered.status,deleted?'cleared':'failed');assert.deepEqual(h.raw(),deleted?{}:before);
+ });
+ await run('absent entries preserved and raw null/empty/string/object are not confused with absence',async()=>{
+  const h=harness();h.seed();await h.start();delete h.disk[h.keys[1]];h.disk[h.keys[2]]='';h.disk[h.keys[4]]=null;const before=h.raw();let failed=false;
+  h.setFault((op,key,o)=>{if(op==='remove'&&key===h.storage.CLEAR_UNDO_KEY&&!failed){failed=true;o.fail({});return true;}});
+  assert.equal((await h.storage.clearAll()).status,'failed');assert.deepEqual(h.raw(),before);assert(!Object.hasOwn(h.disk,h.keys[1]));
+ });
+ await run('cold starts from journal preparation and each deletion boundary all restore originals',async()=>{
+  const h=harness();h.seed();await h.start();const before=h.raw(),snapshots=[];
+  h.setFault((op,key,o)=>{if(op==='set'&&key===h.storage.CLEAR_UNDO_KEY){h.disk[key]=clone(o.data);snapshots.push(clone(h.disk));o.success({});return true;}if(op==='remove'&&h.keys.includes(key)){delete h.disk[key];snapshots.push(clone(h.disk));o.success({});return true;}});
+  assert.equal((await h.storage.clearAll()).status,'cleared');assert.equal(snapshots.length,6);
+  for(const snap of snapshots){const cold=harness(snap);await cold.start();assert.deepEqual(cold.raw(),before);assert(!Object.hasOwn(cold.disk,cold.storage.CLEAR_UNDO_KEY));}
+ });
+ for(const bad of ['unknown','json','version'])await run('cold invalid/unknown journal '+bad+' never seeds, deletes, or overwrites',async()=>{
+  const h=harness();h.seed();const before=h.raw();h.disk[h.storage.CLEAR_UNDO_KEY]=bad==='json'?'{bad':{version:9};if(bad==='unknown')h.setFault((op,key,o)=>{if(op==='get'&&key===h.storage.CLEAR_UNDO_KEY){o.fail({});return true;}});
+  const res=await h.app.onLaunch();assert.equal(res.writable,false);assert.equal(res.loadError,true);assert.equal(mutations(h).length,0);assert.deepEqual(h.raw(),before);await blocked(h);
+ });
+ await run('both admitted queues drain; new main/todo/key/prefs writes reject; latest admitted values enter journal',async()=>{
+  const h=harness();h.seed();await h.start();let mainHeld,todoHeld,journal;
+  h.setFault((op,key,o)=>{if(op==='set'&&key===h.keys[0]&&!mainHeld){mainHeld=o;return true;}if(op==='set'&&key===h.keys[3]&&!todoHeld){todoHeld=o;return true;}if(op==='set'&&key===h.storage.CLEAR_UNDO_KEY)journal=JSON.parse(o.data);});
+  const a=h.storage.commit(()=>{h.core.getDB().dnd=true;return h.storage.save(h.core.getDB());}),b=h.todo.mutate(tasks=>tasks.map(t=>({...t,title:'admitted'})));await tick();assert(mainHeld&&todoHeld);
+  const clear=h.storage.clearAll();assert(!h.runtime.isOpen());await blocked(h);assert.equal(journal,undefined);
+  h.disk[mainHeld.key]=clone(mainHeld.data);mainHeld.success({});h.disk[todoHeld.key]=clone(todoHeld.data);todoHeld.success({});assert.equal(await a,true);assert.equal((await b).ok,true);assert.equal((await clear).status,'cleared');assert.equal(JSON.parse(journal.entries[0].value).dnd,true);assert.equal(journal.entries[3].value.tasks[0].title,'admitted');assert.deepEqual(h.raw(),{});
+ });
+ await run('cold interrupted recovery retries from the immutable full journal',async()=>{
+  const h=harness();h.seed();await h.start();const before=h.raw();let restore=false,snapshot;
+  h.setFault((op,key,o)=>{if(op==='remove'&&key===h.storage.CLEAR_UNDO_KEY&&!restore){restore=true;o.fail({});return true;}if(restore&&op==='set'&&key===h.keys[2]){snapshot=clone(h.disk);o.fail({});return true;}});
+  assert.equal((await h.storage.clearAll()).status,'recoveryRequired');const cold=harness(snapshot);await cold.start();assert.deepEqual(cold.raw(),before);
+ });
+ await run('module clear success invalidates todo only; actual ledger/expiry/weight page draft state remains',async()=>{
+  const h=harness();h.seed();await h.start();const before=h.raw();const ledger=await h.page('pages/ledger/add',{source:'home'}),expiry=await h.page('pages/add/index'),weight=await h.page('pages/weight/add',{source:'home'}),todo=await h.page('pages/todo/add'),settings=await h.page('pages/settings/index',{focus:'todo'});
+  ledger.onAmountInput({detail:{value:'123.45'}});expiry.onNameInput({detail:{value:'expiry-kept'}});weight.onValueInput({detail:{value:'67.5'}});todo.draft.title='todo removed';h.todo.setDraft('other',{title:'off-stack'});h.app.globalData.ledgerVoiceFill={keep:true};h.app.globalData.todoVoiceFill={drop:true};
+  const snapshots=[clone(ledger.data),clone(expiry.data),clone(weight.data)];settings.onClearTodo();await tick();await h.todo.loadState();await tick();
+  assert.deepEqual([ledger.data,expiry.data,weight.data],snapshots);assert.equal(todo.draft.title,'');assert.equal(h.todo.getDraft('other'),null);assert.deepEqual(h.app.globalData.ledgerVoiceFill,{keep:true});assert.equal(h.app.globalData.todoVoiceFill,null);delete before[h.keys[3]];assert.deepEqual(h.raw(),before);h.dispose();
+ });
+ await run('synchronous key delete failure plus unknown read never reports success',async()=>{
+  const h=harness();h.seed();await h.start();h.setFault((op)=>op==='syncRemove'||op==='syncInfo'||op==='syncGet');assert.equal(h.ai.clearKey(),false);assert(Object.hasOwn(h.disk,h.ai.KEY_STORAGE));
+ });
+
+ await run('module failure keeps actual form drafts, off-stack todo draft, key and recognition handoffs',async()=>{
+  const h=harness();h.seed();await h.start();const ledger=await h.page('pages/ledger/add'),todo=await h.page('pages/todo/add'),settings=await h.page('pages/settings/index',{focus:'todo'});
+  ledger.onAmountInput({detail:{value:'123.45'}});todo.draft.title='keep todo';h.todo.setDraft('off',{title:'keep'});h.app.globalData.todoVoiceFill={keep:true};const before=h.raw();
+  h.setFault((op,key,o)=>{if(op==='remove'&&key===h.todo.TODO_KEY){o.fail({});return true;}});settings.onClearTodo();await tick();assert.deepEqual(h.raw(),before);assert.equal(ledger.amountText,'123.45');assert.equal(todo.draft.title,'keep todo');assert.equal(h.todo.getDraft('off').title,'keep');assert.deepEqual(h.app.globalData.todoVoiceFill,{keep:true});h.dispose();
+ });
+ await run('independent todo export rejects maintenance; full clear invalidates prior export view',async()=>{
+  const h=harness();h.seed();await h.start();const p=await h.page('pages/todo/export');assert(p.data.hasTasks);let held;
+  h.setFault((op,key,o)=>{if(op==='set'&&key===h.storage.CLEAR_UNDO_KEY){held=o;return true;}});const pending=h.storage.clearAll();await tick();assert(held);assert.equal((await p.buildExport()).ok,false);assert.equal((await h.storage.clearAll()).status,'busy');
+  h.disk[held.key]=held.data;held.success({});assert.equal((await pending).status,'cleared');await tick();assert.equal(p.data.hasTasks,false);assert.equal(p.data.loadError,false);h.dispose();
+ });
+ await run('cold overview exposes explicit recovery; ordinary retry zero writes; recovery restores original records',async()=>{
+  const h=harness();h.seed();await h.start();let restore=false;
+  h.setFault((op,key,o)=>{if(op==='remove'&&key===h.storage.CLEAR_UNDO_KEY&&!restore){restore=true;o.fail({});return true;}if(restore&&op==='set'&&key===h.keys[0]){o.fail({});return true;}});await h.storage.clearAll();const disk=clone(h.disk),cold=harness(disk);cold.setFault((op,key,o)=>{if(op==='set'&&key===cold.keys[0]){o.fail({});return true;}});await cold.app.onLaunch();const p=await cold.page('pages/overview/index');assert.equal(p.data.maintenance,true);const n=mutations(cold).length;await p.onRetry();assert.equal(mutations(cold).length,n);cold.setFault(null);await p.onRecoverClear();assert.equal(p.data.maintenance,false);assert.equal(p.data.loadError,false);assert.equal(cold.core.getDB().ledgerEntries.length,1);
+ });
+ await run('settings keeps typed key draft after failed clear and while recovery is pending',async()=>{
+  const h=harness();h.seed();await h.start();const p=await h.page('pages/settings/index',{focus:'common'});p.onAiKeyInput({detail:{value:'sk-unsaved'}});let restore=false;
+  h.setFault((op,key,o)=>{if(op==='remove'&&key===h.storage.CLEAR_UNDO_KEY&&!restore){restore=true;o.fail({});return true;}if(restore&&op==='set'&&key===h.keys[0]){o.fail({});return true;}});p.onClear();await tick();assert.equal(p.data.maintenance,true);assert.equal(p.aiKeyDraft,'sk-unsaved');p.onSaveAiKey();assert.equal(p.aiKeyDraft,'sk-unsaved');h.setFault(null);await p.onRecoverClear();assert.equal(p.aiKeyDraft,'sk-unsaved');assert.equal(p.data.aiKeyInputValue,'sk-unsaved');h.dispose();
+ });
+
+ await run('successful full clear invalidates four real forms, recognition stamps, handoffs, undo, and off-stack drafts',async()=>{
+  const h=harness();h.seed();await h.start();const ledger=await h.page('pages/ledger/add'),expiry=await h.page('pages/add/index'),weight=await h.page('pages/weight/add'),todo=await h.page('pages/todo/add'),list=await h.page('pages/todo/index'),tc=await h.page('pages/todo/capture'),lc=await h.page('pages/ledger/capture'),wc=await h.page('pages/weight/voice');
+  ledger.onAmountInput({detail:{value:'123.45'}});expiry.onNameInput({detail:{value:'milk'}});weight.onValueInput({detail:{value:'67.5'}});todo.draft.title='unsaved';h.todo.setDraft('off',{title:'old'});h.app.globalData.todoVoiceFill={old:true};h.app.globalData.ledgerVoiceFill={old:true};h.app.globalData.todoLocate='old';const handoff=require(path.join(mini,'utils/weight-handoff.js'));handoff.setPending({text:'67.5',unit:'kg'});
+  const recs=[expiry,tc,lc,wc],stamps=recs.map(p=>p.stampRecog());list.undoState={taskId:'t1'};list.setData({undo:{title:'undo'}});
+  assert.equal((await h.storage.clearAll()).status,'cleared');assert.equal(ledger.amountText,'');assert.equal(expiry.data.form.name,'');assert.equal(weight.valueDraft,'');assert.equal(todo.draft.title,'');assert.equal(h.todo.getDraft('off'),null);assert.equal(list.undoState,null);assert.equal(list.data.undo,null);assert.equal(handoff.hasPending(),false);assert.equal(h.app.globalData.todoVoiceFill,null);assert.equal(h.app.globalData.ledgerVoiceFill,null);assert.equal(h.app.globalData.todoLocate,null);recs.forEach((p,i)=>assert.equal(p.isRecogCurrent(stamps[i]),false));h.dispose();
+ });
+ console.log('SUMMARY '+count+'/'+count+' author scenario groups passed; synthetic IO only');
+})().catch(()=>{process.exitCode=1;});

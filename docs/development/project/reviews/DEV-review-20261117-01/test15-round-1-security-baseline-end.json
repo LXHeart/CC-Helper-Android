@@ -1,0 +1,19 @@
+{
+  "at": "2026-11-20T12:00:41.054484+08:00",
+  "command": [
+    "python3",
+    "/Users/LXH/.codex/skills/fused-mp-dev-team/scripts/baseline_manifest.py",
+    "--root",
+    "/Users/LXH/claude/CC Helper",
+    "--verify",
+    "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/test15-review-baseline.json"
+  ],
+  "exit_code": 0,
+  "result": {
+    "schema": "fused-file-baseline-v1",
+    "ok": true,
+    "changed_files": [],
+    "aggregate_sha256": "eb65b56a150d6447f6829852bab20a668c65f25898e6445fa5d0c35e99669808"
+  },
+  "stderr": ""
+}

@@ -1,0 +1,18 @@
+{
+  "label": "todo-badjson",
+  "entryAvailable": true,
+  "loadError": false,
+  "maintenance": false,
+  "clipboardCount": 0,
+  "toasts": [
+    "待办数据读取失败，这次没有导出。请先到待办工具确认数据能读出来，再回来导出。"
+  ],
+  "rawMainUnchanged": true,
+  "rawTodoUnchanged": true,
+  "hasRetry": false,
+  "outTodo": null,
+  "outLedger": null,
+  "allTodoPreserved": null,
+  "allLedgerPreserved": null,
+  "forbiddenAbsent": true
+}

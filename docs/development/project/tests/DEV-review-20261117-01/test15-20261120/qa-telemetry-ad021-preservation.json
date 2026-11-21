@@ -1,0 +1,15 @@
+{
+  "original_tap": "qa-fields-before-target.tap",
+  "sha256": "6cc5229dc1227e8d199a782e69850aaf53f329e95a06ce4381c2cd9d3efe4516",
+  "counts": {
+    "pass": 5,
+    "fail": 13
+  },
+  "formal_test": {
+    "path": "miniprogram/tests/review-test15-fields.test.js",
+    "sha256": "c956581a0491da56b47750229d87eaa36a1c25a1012791b05a5eb3f1f37c6338"
+  },
+  "original_report_sha256": "c81be593150dc8d8f894aaaf080fc4e0e70d08b01355d09f96be7405e0101dc2",
+  "corrected_report_sha256": "9d84e8c53e52818ed441d537ea843a242044f356e8e7d4bf90cad8738d5f5907",
+  "change": "text attribution only; no TAP or formal TF11 edits"
+}

@@ -1,147 +1,121 @@
-# 项目数据模型 · ②开发周期（本地存储，无表 / 集合）
+# 项目数据模型（本地存储）
 
-模型版本：v1.1　契约依据：`architecture.md` §3.9（IF-project-01~04；本项目无 api-contract.md，理由见 architecture.md 文首）　需求依据：六模块需求 2026-11-06-3（expiry prd §7.5 与 F-07、todo F-07、expiry F-05；D-167 / D-187）　周期：DEV-project-20261113-01
+模型版本：**v2.1**。周期：**DEV-review-20261117-01 / TEST15**。契约：`architecture.md` v2.2 §3.9（IF-project-01～09）。需求project/expiry/ledger/weight 2026-11-16-4、todo/kit 2026-11-06-3；授权D-220/D-221/D-223。业务schema5/todo1及持久键不变。TEST15 35生产文件基线 `tests/DEV-review-20261117-01/test15-20261120/test15-production-baseline.json` aggregate `24a3b80490a01103ed61b98918240e22bb82c205ac25c47cb9855952a82ca213`，包含HEAD9000bd6后的既有工作区修改。三组限定QA PASS已记录，最终工程检查和独立审查待完成；原v2.0“尚未实现”是设计时点历史。
 
-本项目零后端（D-010），「数据模型」= 微信本地存储键集 + 导出信封。代码基线 `1a00e72`，行号为该基线实测，实现时以符号名为准。
+零后端D-010，表/集合/服务鉴权/数据库索引N/A。所有路径相对项目根；独立api-contract N/A依据见architecture文首。
 
----
+## 1. 持久键与权威来源
 
-## 1. 存储键清单
+| 键 | 归属/当前形状 | 本周期变化 |
+|---|---|---|
+| `shelf-life-manager-v1`，storage.LS_KEY | expiry/ledger/weight，JSON字符串；schemaVersion **5**、14根字段 | 不改业务schema/字段；补读取错误与写保护 |
+| `shelf-life-manager-v1_prefs`，storage.PREFS_KEY | 8标量JSON字符串影子；主库才是真相源 | 写/删纳入清空闸门，清空失败按原文恢复 |
+| `shelf-life-manager-v1_corrupted`，storage.CORRUPTED_KEY | 主库损坏原值，通常原始JSON文本 | 副本读回校验成功才允许重置；保留/清理时点见§3 |
+| `ai.KEY_STORAGE`（定义唯一在ai.js） | 本机识别密钥字符串，独立于主库 | 维护期间禁止修改；清空撤销日志会短暂持有内部副本 |
+| `shelf-life-manager-v1_todo`，todoStore.TODO_KEY | `{version:1,tasks,updatedAt}`；兼容历史裸数组 | 信封不变，整个读改写串行；D-214已确认 |
+| **`shelf-life-manager-v1_clear_undo`** | DQ-001完整撤销日志，独立 `version:1` | D-221已存在的周期恢复键，**TEST15无新增键**；临时内部恢复，绝不导出/遥测，成功/回滚完整后移除 |
 
-| 键 | 归属 | 形状 | 版本字段 | 本周期变化 |
-|---|---|---|---|---|
-| `shelf-life-manager-v1`（`storage.LS_KEY`） | 主库：expiry + ledger + weight 业务数据与共享偏好 | 对象；v4 现状 15 键 → **v5 目标 14 键** | `schemaVersion` | **v4→v5 迁移（D-187）**，见 §2.1 / §5 |
-| `shelf-life-manager-v1_prefs`（`PREFS_KEY`） | 影子键，8 个标量：analytics、continuousMode、notify、dnd、threshold、everAdded、favHintOff、deviceId | 扁平对象 | 无 | 不变 |
-| `shelf-life-manager-v1_corrupted`（`CORRUPTED_KEY`） | 主库损坏副本 | 主库原文 | — | 不变 |
-| `ai.KEY_STORAGE` | 识别密钥 | — | — | 不变；永不进任何导出 |
-| `shelf-life-manager-v1_todo`（`todoStore.TODO_KEY`） | 待办独立键 | `{version, tasks, updatedAt}` | `version: 1` | 键与信封**冻结不动**；新增两个只读消费方（组合备份、全量清空） |
-
-无其他持久键。`weight-handoff.js` 是进程内内存交接，不落盘。
+业务字段里的version与日志version相互独立；新增维护键不假装业务schema迁移。无图像历史、无表单持久化；todo草稿表与weight-handoff仍仅进程内。
 
 ## 2. 结构定义
 
-### 2.1 主库根对象
+### 2.1 主库根（现行v5，D-187已落地）
 
-v5 恒为 14 键（expiry prd §7.5）；v4 = 下表 14 键 + `defaultTool` = 15 键。
+14字段：`schemaVersion, threshold, notify, dnd, analytics, continuousMode, categories, items, weights, weightSettings, ledgerEntries, deviceId, lastCategory, lastShelfByCat`。不含defaultTool。正常load、合法首次创建、损坏恢复成功、全清成功后的内存根均保持同一字段集合；错误占位不等于可写数据库。
 
-| 字段 | 说明 | 本周期 |
+| 字段组 | 类型/约束与状态归属 |
+|---|---|
+| schemaVersion | 5；旧v1～v4沿既有migrate链到5，未知未来版拒绝普通写 |
+| threshold / notify / dnd / analytics / continuousMode | 沿core.DEFAULTS与THRESHOLD_SET闭集；既有隐私偏好不可因未知读失败重置 |
+| categories/items | 分类/物品数组；分类唯一性在commit中基于最新集合核验；items状态沿expiry原规则 |
+| weights/weightSettings | 记录数组/既有normSettings设置；weightG整数克，显示unit与输入unit沿weight模型，不改业务保存格式 |
+| ledgerEntries | 账目数组；amountFen整数分，type/date等沿ledger模型，失败删除不提前改此数组 |
+| deviceId | 设备内去重标识；不是账号/鉴权令牌。未知读状态不得生成并写空库；既有合法缺失初始化保留 |
+| lastCategory/lastShelfByCat | expiry记忆态；清空失败恢复原状，成功重置 |
+
+旧版本**缺失**后来引入字段可补原定义默认值；**字段存在且类型错误**不等同缺失。模块读取错误单独带在load结果，不能为凑14字段把非法集合静默丢弃再保存。数组中的坏记录不被总览自动删除；聚合错误不改变持久内容。items非数组的原重置分支属于Q-TR-001未裁冲突，TEST15未改，不能据本通用约束宣称其终态已统一。
+
+模块计算副本与原持久字段分开：ledger/weight模块可计算number或非空数字字符串（转换后为原范围内安全整数），不回写类型；总览/完整App导出继续要求原number整数。ledger模块还核id/type/createdAt，日期无效单独进入“日期未知”可修组，不入月统计；weight模块核id/date/createdAt/unit，坏最新/上一条错误。模块集合拒重复id；detail核目标。此读取资格不改变保存字段类型、schema或原数组，也不把数组内字段错误升级为全局禁止其他模块无损写。编辑出队按稳定id合并最新对象，保元字段、旁条和顺序，失败快照回滚。
+
+### 2.2 todo信封与事务结果
+
+`{version:1,tasks:Array,updatedAt:number}`，updatedAt为最后一次成功业务写时间戳毫秒；合法不存在的读出信封updatedAt=0。元素字段与todo现行L1保持；历史裸数组可读、不另迁移键名。
+
+读状态 `empty|ok|corrupted|badVersion|ioError`：前两者有合法envelope，其余envelope=null；仅`!isReadError(state)`允许普通mutate。IF06 v2在decodeRaw归一化后核条数，丢整条记录（含null）即corrupted，在业务fn/write前返回readFailed；不发布过滤后的成功集合。`tasks:[]`只是错误返回占位时不能触发写入/空态。mutate输出 `{ok,reason,tasks}`，失败时tasks不得标作持久化结果。合法裸数组及dueISO null/空串保兼容；非法repeat/缺id等既有不丢条归一化继续，读取零写。清除已完成仍是普通mutate；明确清空沿IF03/07，不以错误占位执行局部清洗。无新分页或数据库索引。
+
+### 2.3 prefs与损坏副本
+
+prefs八项：`analytics,continuousMode,notify,dnd,threshold,everAdded,favHintOff,deviceId`；正常主键成功后写影子，影子写失败不撤销已成功主保存。维护闸门禁止单独prefs写越过清空/恢复；计数EVER_ADDED/FAV_HINT_OFF为独立内存状态，需要事务快照保护。
+
+损坏副本按**原始值**保存；可解析片段也不得先过滤。读回校验失败不覆盖主键。重置空主库成功保留副本；下一次正常用户主保存成功可清副本，清理失败不伪报副本已不存在。全清恢复日志在成功提交前同时保有原主键及原损坏副本，两者不能互相替代。
+
+### 2.4 导出面（形状不变）
+
+| 面 | 现行信封 | 本批失败条件 |
 |---|---|---|
-| `schemaVersion` | 迁移版本号 | **4 → 5** |
-| `threshold` | expiry 提醒阈值（取值集合 `storage.THRESHOLD_SET`） | 不变 |
-| `notify`、`dnd`、`analytics`、`continuousMode` | 开关类偏好（同时在 prefs 影子键） | 不变 |
-| `categories`、`items` | expiry 分类与物品 | 不变 |
-| `deviceId` | 设备标识（缺失时 `migrate()` 兜底生成） | 不变 |
-| `lastCategory`、`lastShelfByCat` | expiry 录入 / 筛选记忆态（定义见 expiry prd §7.5） | 结构不变；F-01-AC-12 要求删分类后清 `lastCategory` 失效引用 |
-| `weights`、`weightSettings` | weight 记录与设置（v3 迁移段引入） | 不变 |
-| `ledgerEntries` | ledger 记录数组（v4 迁移段引入） | 不变 |
-| ~~`defaultTool`~~ | 默认工具 | **v5 删除**（D-187）；旧库读到即丢弃 |
+| core.exportPayload | 11键：schemaVersion/exportedAt/threshold/notify/dnd/analytics/categories/items/weights/weightSettings/ledgerEntries | 由App组合入口先确认完整性；不直接拿错误占位当正常导出 |
+| App组合导出IF-01 v3 | 上述11键+todo=12；todo为同构信封，updatedAt取原值 | 主队列内loadNow真实新读、publishReady后严格校验，再读独立todo；未知/不合完整出口资格/维护冲突失败json:null；零业务写 |
+| todo独立导出IF-04 v2 | `{version,tasks,updatedAt,exportedAt}` | isReadError时失败；构造器遇非数组/归一化丢条抛todo_export_incomplete，不能缩短后成功；合法空仍允许 |
 
-各数组元素结构与金额 / 日期口径以对应 L1 模块（`core.js`、`ledger.js`、`weight.js`）为准，本周期不改；本文不重复定义。
+D-214已生效，不再挂ARCH-02待决。App组合导出顶层exportedAt为ISO时间字符串，todo独立导出exportedAt沿现行毫秒值（todo.exportTasksPayload），本批不变更已有类型；日志、密钥、deviceId及既有未导出设备状态不进三种导出面。内部撤销日志不对用户承诺导回功能。导出IF05 v2与在飞主写同队列排序，不在队列内等待公开reload/load；主库与todo各有读时点，不承诺跨物理键原子快照。settings导出本无pending guard，本批只保证每次准入请求串行与新读，不增按钮防重要求。
 
-三处必须写出同一份 14 键清单（现状三处各自手写，已出现漂移）：
-1. `load()` 正常读盘的白名单合并（基线 `storage.js:167-172`，含 `defaultTool`）；
-2. `load()` 损坏分支的 fresh 对象（`:188-189`，含 `defaultTool: null`）；
-3. `clearAll()` 重置内存库的对象（`:574` 附近，含 `defaultTool: null` 且**缺 `ledgerEntries`**——现存缺陷，本周期修复）。
+### 2.5 完整撤销日志（D-221）
 
-补一条单测断言「三处键集彼此相等且恰为 14 键」，防再次漂移。是否抽成单一常量由实现席定，本文只约束可观察结果。
+推荐固定结构，字段语义冻结，实现名称调整须同步IF-03与本模型：
 
-索引 / 状态字段 / 敏感字段：不适用。主库不含密钥；状态规则在各模块 L1 内维护。
+```text
+{
+  version: 1,
+  kind: "clearAllUndo",
+  operationId: <本次本地操作标识>,
+  createdAt: <毫秒>,
+  entries: [
+    { slot: "main", present: true|false, value?: <原始值> },
+    { slot: "prefs", present: true|false, value?: <原始值> },
+    { slot: "aiKey", present: true|false, value?: <原始值> },
+    { slot: "todo", present: true|false, value?: <原始值> },
+    { slot: "corrupted", present: true|false, value?: <原始值> }
+  ]
+}
+```
 
-### 2.2 待办独立键（冻结）
+- 五个slot固定恰一条，真实键从所属模块常量映射；日志不能决定任意storage写入路径。present=false不携带伪造空值；present=true须保类型和原始内容。原始字符串逐字节等价，JSON对象按结构/类型等价，不以归一化信封代替原值。不能序列化保真时准备失败零删除。
+- **一键完整写并读回验等**，禁止分片、补写半份或每删一键就删对应恢复片。日志内容保持不可变；运行时阶段不反复写进日志。仅日志存在已足以让冷启动撤销未提交动作。
+- operationId只用于本地重入/诊断关联，不含用户文本/密钥；不是安全令牌。createdAt只用于诊断，不设自动过期删除规则，不因“太旧”丢恢复来源。
+- **敏感字段**：entries含健康/账目/物品/待办与密钥原文，保密等级不低于原键。只在本机维护路径读写；正常导出、埋点、console、错误正文与截图不得包含value。安全审查必须核新增键清理成功和未知结果分支。
+- 读取日志自身IO未知/损坏/未知version时禁止普通写与新清空，保留它供诊断；不能覆盖为新日志或静默移除。可用有效日志映射旧只读视图；没有已验证旧视图时显示读取/恢复错误，不假造业务数据。
 
-信封：`{ version: 1, tasks: [...], updatedAt: <最后写入时刻毫秒> }`（`todo-store.js:224`）。`version` 是结构版本，`updatedAt` 是数据更新时间——键名与语义冻结（todo F-07「业务字段与生产序列化的接口约定」，TODO-IF-01）。四态读盘（READ_EMPTY / OK / CORRUPTED / BAD_VERSION）与 `isReadError()` 唯一判据不变。
+## 3. 运行时状态与一致性
 
-`tasks` 元素字段：需求定义见 todo F-07「字段与数据」表；生产实际字段名本轮未逐一核对，T-todo-001 执行首步核对两者差异并回报，不得为对齐文档静默改名或丢字段。
-
-### 2.3 导出面（三个）
-
-| 导出面 | 键集 | 本周期变化 |
+| 状态（不额外落盘） | 数据/界面 | 允许的写 |
 |---|---|---|
-| L1 信封 `core.exportPayload()` | 11 键：schemaVersion、exportedAt、threshold、notify、dnd、analytics、categories、items、weights、weightSettings、ledgerEntries | 键集不变（本就不含 `defaultTool`）；`schemaVersion` 值随库为 5 |
-| **App 组合备份** `storage.exportBackup()`（新增，IF-project-01） | 上述 11 键 + `todo` = **12 键**；`todo` = `{version, tasks, updatedAt}`，与待办存储信封同构，`updatedAt` 取存储原值 | 新增（D-167） |
-| 独立待办导出（`pages/todo/export`，经 `utils/todo.js`） | 现状 `{version, updatedAt, tasks}`，其中 `updatedAt` 填的是导出时刻 | ARCH-02：`updatedAt` 改取存储原值，另**增** `exportedAt`（导出时刻）。主理人若裁定缩小范围，本行维持现状并登记偏差 |
+| initializing / ioError / invalid | 未确认读资格；现有只读快照或错误态 | 无普通写；仅明确启动恢复/用户恢复 |
+| ready | 主库/对应todo状态已确认，维护日志不存在 | 对应事务队列的合法业务写 |
+| corruptRecovery | 原主键损坏、正在留副本/重置 | 仅本次受保护恢复原语；完成前不放普通写 |
+| preparing / deleting / committing | 全清维护；旧内存视图与草稿保留 | 排空已准入写后仅本维护动作；新写拒绝保输入 |
+| rollingBack / recoveryRequired | 日志仍保全，读旧状态、恢复未完 | 仅恢复与校验/日志清理；不导出伪完整数据 |
+| outcomeUnknown | 最后日志删除结果未知，不能断言成功或已回滚 | 仅查明日志/目标键；确认存在走回滚，确认不存在且目标全空走成功 |
 
-三者均不含识别密钥。L1 信封既有地不含 `deviceId`、`continuousMode`、`lastCategory`、`lastShelfByCat`，保持。组合备份与独立导出共用 `utils/todo.js` 内同一信封构造函数，页面层不各拼一份。
+IF09的扫描预览仅为调用内深副本，不是持久状态；出队重算才修改alerted/handledAt。commitInternal失败恢复本次前DB和EVER_ADDED/FAV_HINT_OFF，不留待无关写补盘；成功完成回调给隔离的实际提示，失败空提示，页面展示资格仅进程内。没有新会话去重键/队列/状态表。analytics_toggle先白名单再决定是否读取item_count，关闭仅session_id/device_id/enabled三字段；不含业务正文/损坏原文/密钥。
 
-### 2.4 prefs 影子键与损坏副本
+全清状态流以architecture §3.4为准。**cleared**：五原键及日志确认不存在，再重置DB/计数并失效全会话；**failed**：五原键恢复确认、日志清除、同进程临时态未失效，之后合法新写可继续。可恢复中间态不是“接受部分删除”。取消不进入上述维护状态。
 
-不变。保持既有纪律：主键异步写 + 影子键同步写；损坏时先 `writeCorruptedCopy` 再 `save(db, true, {keepCorrupted:true})`；全量清空「落盘成功之后才删损坏副本」（expiry F-07）。
+主库与todo仍是独立物理键；正常业务分别串行，但全清用共同维护闸门排空并独占这两队列和密钥/prefs写路径。主库快照在修改前；todo的读改写整体出队；不存在跨页面旧全量快照覆盖。仅todo清空成功使用todo作用域失效，不借用all。
 
-## 3. 状态与一致性
+## 4. 初始化、兼容、恢复与回退
 
-- 主库写入走统一串行写队列（CR-002）与三条硬纪律（零同步布尔回滚、success / fail 双分支、快照式回滚）。本周期不改写队列。
-- 主库与待办独立键之间没有跨键事务。全量清空（IF-project-03）按固定顺序逐键执行，`failures` 如实列出失败项；存在失败项时不得显示完成状态。
-- 待办读盘状态与组合备份：错误态（`isReadError` 为真）→ 备份失败退出，不以空数组冒充完整数据；`READ_EMPTY` 是合法空，可导出空 `tasks`。
-- 模块级清空（清空待办 / 清空账目）只动本模块数据，与全量清空是两个操作；两者的会话临时态失效范围见 todo F-07、ledger F-06、expiry F-07。
+**TEST15无业务数据迁移/新增键**：v5/todo1及v1～v4读时迁移规则保持。新版本启动先检查日志并完成恢复/判定，然后允许正常load和必要初始化写。读重试只读；清空“重试恢复”独立，不自动再次删除。每次恢复有界，失败保日志和可恢复状态，不循环刷盘。
 
-## 4. TODO-IF-01 处置（ARCH-02，待主理人确认）
+**兼容窗口：** 没有日志时旧新代码识别同一组业务键；有日志或其存在性未知时不允许用不认识它的旧代码继续运行，旧代码可能把部分库当空并覆盖。代码回退前必须由新版恢复五键、移除日志、冷读验数；若无法完成，不回退业务代码，保留日志并前向修复恢复路径。成功清空后的删除由用户确认，本批不承诺撤销已完成清空。
 
-需求示意信封为 `{schemaVersion, tasks, exportedAt}`，生产为 `{version, tasks, updatedAt}`。需求明文要求②给出兼容读取 / 导出策略及时间字段，且不得为对齐文案静默重命名或丢弃存量字段。
+**容量/停止：** 日志要一键装下完整五键的实际序列化值，并需要额外总空间；不以原键各自可存推算日志可存。写日志/读回任一失败就不删原键；若日志已落但无法确认，保持闸门并先查明/清理。原键恢复失败保日志，原文不得为腾空间而主动销毁；所有恢复验证通过后及时删日志。没有分片策略、外部云备份、自动清理旧日志的定时任务。
 
-1. **存储不迁移**：信封键名与 `version: 1` 冻结。改名需要对全部用户本机数据做一次写迁移，并改动四态判定所读的键，收益只是文案对齐，不做。
-2. **导出补语义**：独立导出增加 `exportedAt`，`updatedAt` 回归「数据更新时间」原义。项目没有导入功能（todo O-12 未决），不存在读取兼容负担；已导出的旧文件不受影响。
-3. **组合备份** `todo` 键取存储信封同构副本，键名即 `version`。
-4. **不做别名读取**：生产从未写过 `schemaVersion` 键形态的待办数据，不加兼容读取分支（否则是死代码）。
-5. **需求侧回写**：todo F-07 三处示意与原型 `prototype/index.html:4194` 由主理人安排回写；回写完成前不宣称「文档与生产同构」。
-6. 实现前置核对：`todoStore.loadState()` 是否带出信封 `updatedAt`；未带出则只增字段，不改既有返回形状。
+**测试备份与执行责任：** QA在授权合成测试存储内先保存五原键+日志的存在位/原始值（密钥仅合成；保护现有模拟器数据），执行T-review-001的逐失败点和中断恢复矩阵，再逐键恢复测试前状态。mini负责恢复实现；QA独立核冷启数据/失败后的第二写与实际无日志残留；主理人确认集成基线与Git。任何演练失败停止本段出门，不能以文档替代执行。
 
-## 5. 初始化与迁移（v4 → v5）
+旧v4→v5迁移用例M1～M10仍可作相应历史依据，旧M11仅“failures非空”不足以证明D-221全保留，沿TC-review-DQ-001；原结果保留不改。回退到v3及更早仍无保证；defaultTool偏好被D-187移除的既有决定不重开。
 
-### 5.1 变更点
+历史状态：v2.0落盘时模型仅设计完成，其日志/恢复/回退当时NOT-RUN；旧v1.1原稿及原变更理由仍见 `history/DEV-review-20261117-01-before/`、`history/DEV-review-20261117-01-architecture-changes.md`。当前TEST15三组实现及限定QA结果见同目录三份qa-*-record，不据本次合稿追认未重验的旧恢复演练。
 
-| 位置 | 基线 | 目标 |
-|---|---|---|
-| `core.DEFAULTS` | `schemaVersion: 4`，含 `defaultTool: null` | `schemaVersion: 5`，无 `defaultTool` |
-| `storage.migrate()` | 最高为 `v < 4` 段 | 追加 `v < 5` 段：删除 `db.defaultTool`，置 `db.schemaVersion = 5` |
-| `storage.load()` 白名单 | 15 键，返回值带 `rawDefaultTool` | 14 键，返回值不再带 `rawDefaultTool` |
-| 损坏分支 fresh 对象、`clearAll()` 重置对象 | 见 §2.1 | 同一份 14 键 |
-| `app.js` | 脏 defaultTool 写回、落点分流 | 删除 |
-| `core.resolveDefaultTool` | 存在并导出 | 删除 |
+图片IF08 v2不进入业务库：work-files原唯一文件名可选加-grid-1…16，九格批内1…9；清理白名单兼容新旧自建名，在途文件释放后清理，借用源/平台tmp不强删。无命名迁移脚本或图像历史键；官方移动仅SDK3.18.0实测，真实相册最终命名未验。tile位置是页面参数，不是新增持久字段。
 
-全新安装：直接以 `DEFAULTS` 建 v5 库，无迁移。
-
-策略 = **读时在内存迁移 + 惰性落盘**（沿 v3→v4 先例）：`load()` 内完成 v5 化，随下一次正常 `save` 落盘；迁移本身不主动写盘。
-
-白名单收窄与 `migrate()` 新段两者都要：`load()` 先做白名单合并再调 `migrate()`，正常读盘靠白名单丢弃旧键；`migrate()` 是导出的纯函数，被单测与 minicheck 直接调用，需自身完备。
-
-### 5.2 性质与边界
-
-- **幂等**：v5 库再次读取，`v < 5` 段不执行；重复执行 `migrate()` 结果不变。
-- **只删一键**：迁移只删除 `defaultTool`，其余 14 键原样透传，不重排、不改值。
-- **失败保留原数据**：迁移零写盘。后续落盘失败时走既有快照回滚，存储中的原 JSON 不变，下次启动重新迁移（幂等保证无副作用累积）。界面按既有纪律提示保存失败。
-- **回退边界**：保证「v5 数据被基线版本（v4 代码，`1a00e72`）读取」安全——`schemaVersion` 为 5，v4 代码各 `v < N` 段均不触发；v4 白名单 15 键覆盖 v5 的全部 14 键；`defaultTool` 缺失解析为空，按 v4 语义落工具箱页。业务数据无损。
-- **升降级往返**：v4 代码在 v5 数据上保存会写回 `defaultTool: null` 且 `schemaVersion` 仍为 5；再升回 v5 代码时 `v < 5` 段不执行，残留键由白名单丢弃——这是白名单必须收窄的原因。
-- **不在保证范围**：回退到 v3 及更早代码。那些版本的白名单本就不认识 `ledgerEntries` 等后加键，属既有性质，须在交接中写明，避免误以为可任意回退。
-- **唯一不可逆损失**：`defaultTool` 偏好值本身。这是 D-187 的产品决定，不是迁移缺陷。
-- **停止条件**：无服务端步骤，无批量操作。发布侧的停止条件是 §5.3 用例任一未绿即不得进入后续批次。
-
-### 5.3 测试要求（先红后绿）
-
-顺序强制：先写用例并在基线代码上跑出红 → 留红例输出 → 再改实现 → 全绿。红绿证据均入 `docs/development/project/tests/DEV-project-20261113-01/`。
-
-| # | 用例 | 基线预期 | 目标 |
-|---|---|---|---|
-| M1 | v4 库（含 `defaultTool:"ledger"` 与全部业务键）经 `load()` | 红：仍为 v4 且带 `defaultTool` | `schemaVersion === 5`；无 `defaultTool` 键；其余 14 键与输入逐一相等 |
-| M2 | 对 v5 库再 `migrate()` | 新用例 | 深度相等 |
-| M3 | v1 / v2 / v3 旧库长链迁移到 v5（扩展既有迁移用例） | 红：终态 v4 | 终态 14 键、v5 |
-| M4 | 直接调 `migrate()` 传入带 `defaultTool` 的 v4 对象 | 红 | 键被删、版本为 5 |
-| M5 | 回退边界：v5 的 14 键是 v4 白名单 15 键的子集（v4 清单作为历史夹具写在测试内；键集断言，非行为模拟） | 新用例 | 成立 |
-| M6 | 往返：v5 库加上 `defaultTool: null` 残留键后经 `load()` | 新用例 | 内存库无 `defaultTool` |
-| M7 | 迁移后首次 `save` 失败（沿 storage-queue 既有 mock 模式） | 新用例 | 存储原值不变；重试成功后落盘为 v5 |
-| M8 | `load()` 白名单、损坏分支 fresh 对象、`clearAll()` 重置对象三处键集 | 红：`clearAll` 缺 `ledgerEntries`、三处含 `defaultTool` | 三者相等且恰 14 键 |
-| M9 | `exportBackup()`：v5 库 + 3 条待办 | 红：函数不存在 | 12 键；`todo` 与待办存储信封同构；不含密钥 |
-| M10 | `exportBackup()`：待办读盘错误态 / 合法空态 | 新用例 | 错误态失败退出；空态导出空 `tasks` |
-| M11 | `clearAll()`：含待办数据时全量清空，以及待办键删除失败的分支 | 红：现状不清待办键 | 成功时待办键被清；失败时 `failures` 含待办项且 `ok` 为假 |
-
-**用例归属**：M1~M8 → T-project-001；M9~M11 → T-project-002。改写：`export-default-tool.test.js` 的 `resolveDefaultTool` 用例删除，「导出不含 defaultTool」断言并入 M9 与 M1；其余命中文件按 architecture.md §7.4 清理。`minicheck :684`（migrate 真跑 v2→v4、15 键）在 T-project-001 随批改为 v5、14 键。
-
-### 5.4 验证与恢复责任
-
-- 实施：迁移本体（M1~M8）T-project-001；备份与清空编排（M9~M11）T-project-002。
-- 验证：QA 独立复跑 §5.3 全部用例，并在微信开发者工具用一份真实 v4 存储快照做端到端读取（启动 → 各模块数据仍在 → 触发一次保存 → 重启仍在）。方案完成不等于已执行，未执行项如实标 NOT-RUN。
-- 无服务端恢复脚本。用户侧数据兜底是导出 JSON；本周期组合备份补上此前缺失的待办出口（D-167）。
-- 生产发布由用户执行，②不在用户真实数据上做任何操作。
-
----
-
-历史入口：本文是开发侧首版数据模型（v1.0；v1.1 补用例归属与任务引用）。后续变更原因、D / AD-ID 与迁移影响写入 `history/data-model-changes.md`，正文只保留当前模型。
+当前验证/作者核对范围：35生产基线未改，数据/字段/图片QA按各自测试基线限定PASS；本模型仅更新已实现字段资格/调用状态与证据映射。无新增持久迁移执行义务，既有D-221有日志时不得回退旧版的兼容窗口仍适用。最终工程门槛与C/S/T/评审官、③复裁仍待执行，Q-TR-001/S1/OBS/AD016/017不关闭。

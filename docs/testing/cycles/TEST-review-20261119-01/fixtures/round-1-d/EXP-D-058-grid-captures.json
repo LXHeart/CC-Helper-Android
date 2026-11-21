@@ -1,0 +1,282 @@
+[
+  {
+    "path": "http://usr/cc-helper-work/work-1795113735899-305-mhjzu3xqhxe.png",
+    "at": 1795113735911,
+    "error": null,
+    "bytes": 113,
+    "meta": {
+      "local": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/EXP-D-058-grid-01.png",
+      "remote": "http://usr/cc-helper-work/work-1795113735899-305-mhjzu3xqhxe.png",
+      "w": 16,
+      "h": 10,
+      "bytes": 113,
+      "sha256": "708aff9f05b0b09d3b95f778cc3c6a77950950de65e71f82454f96e457c11417"
+    }
+  },
+  {
+    "path": "http://usr/cc-helper-work/work-1795113735931-306-hzq7zvac5pg.png",
+    "at": 1795113735938,
+    "error": null,
+    "bytes": 96,
+    "meta": {
+      "local": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/EXP-D-058-grid-02.png",
+      "remote": "http://usr/cc-helper-work/work-1795113735931-306-hzq7zvac5pg.png",
+      "w": 16,
+      "h": 10,
+      "bytes": 96,
+      "sha256": "472fa0733eab5c3e91be0276c387bed6b970ecc4bcb8a3cbcc03c14dad5c5075"
+    }
+  },
+  {
+    "path": "http://usr/cc-helper-work/work-1795113735955-307-2a37s2tcqau.png",
+    "at": 1795113735962,
+    "error": "saveImageToPhotosAlbum:fail controlled system",
+    "bytes": 96,
+    "meta": {
+      "local": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/EXP-D-058-grid-03.png",
+      "remote": "http://usr/cc-helper-work/work-1795113735955-307-2a37s2tcqau.png",
+      "w": 16,
+      "h": 10,
+      "bytes": 96,
+      "sha256": "472fa0733eab5c3e91be0276c387bed6b970ecc4bcb8a3cbcc03c14dad5c5075"
+    }
+  },
+  {
+    "path": "http://usr/cc-helper-work/work-1795113735980-308-63iyjicday.png",
+    "at": 1795113735987,
+    "error": null,
+    "bytes": 109,
+    "meta": {
+      "local": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/EXP-D-058-grid-04.png",
+      "remote": "http://usr/cc-helper-work/work-1795113735980-308-63iyjicday.png",
+      "w": 15,
+      "h": 10,
+      "bytes": 109,
+      "sha256": "103d4191a964b5133e477760592445a51642608572f766869c6c296ee53bae36"
+    }
+  },
+  {
+    "path": "http://usr/cc-helper-work/work-1795113736005-309-dffw4z8pxae.png",
+    "at": 1795113736011,
+    "error": null,
+    "bytes": 95,
+    "meta": {
+      "local": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/EXP-D-058-grid-05.png",
+      "remote": "http://usr/cc-helper-work/work-1795113736005-309-dffw4z8pxae.png",
+      "w": 16,
+      "h": 9,
+      "bytes": 95,
+      "sha256": "2e0a3d9e96d27f67bc0e998e9d8f196b91e64064d0f76a4f7b22da709b0265de"
+    }
+  },
+  {
+    "path": "http://usr/cc-helper-work/work-1795113736031-310-weyt3pr99uh.png",
+    "at": 1795113736038,
+    "error": null,
+    "bytes": 95,
+    "meta": {
+      "local": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/EXP-D-058-grid-06.png",
+      "remote": "http://usr/cc-helper-work/work-1795113736031-310-weyt3pr99uh.png",
+      "w": 16,
+      "h": 9,
+      "bytes": 95,
+      "sha256": "2e0a3d9e96d27f67bc0e998e9d8f196b91e64064d0f76a4f7b22da709b0265de"
+    }
+  },
+  {
+    "path": "http://usr/cc-helper-work/work-1795113736059-311-rp65ovfmy3h.png",
+    "at": 1795113736066,
+    "error": null,
+    "bytes": 95,
+    "meta": {
+      "local": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/EXP-D-058-grid-07.png",
+      "remote": "http://usr/cc-helper-work/work-1795113736059-311-rp65ovfmy3h.png",
+      "w": 16,
+      "h": 9,
+      "bytes": 95,
+      "sha256": "2e0a3d9e96d27f67bc0e998e9d8f196b91e64064d0f76a4f7b22da709b0265de"
+    }
+  },
+  {
+    "path": "http://usr/cc-helper-work/work-1795113736088-312-xh4fbli9vm.png",
+    "at": 1795113736095,
+    "error": null,
+    "bytes": 95,
+    "meta": {
+      "local": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/EXP-D-058-grid-08.png",
+      "remote": "http://usr/cc-helper-work/work-1795113736088-312-xh4fbli9vm.png",
+      "w": 15,
+      "h": 9,
+      "bytes": 95,
+      "sha256": "ce864b62aeae9ccb7c29af0c30f52f64514530a7eeaa5f072edbe9217a7e6f13"
+    }
+  },
+  {
+    "path": "http://usr/cc-helper-work/work-1795113736113-313-j3d9hbpkezn.png",
+    "at": 1795113736119,
+    "error": null,
+    "bytes": 95,
+    "meta": {
+      "local": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/EXP-D-058-grid-09.png",
+      "remote": "http://usr/cc-helper-work/work-1795113736113-313-j3d9hbpkezn.png",
+      "w": 16,
+      "h": 9,
+      "bytes": 95,
+      "sha256": "2e0a3d9e96d27f67bc0e998e9d8f196b91e64064d0f76a4f7b22da709b0265de"
+    }
+  },
+  {
+    "path": "http://usr/cc-helper-work/work-1795113736137-314-t1jkfj2skfq.png",
+    "at": 1795113736144,
+    "error": null,
+    "bytes": 95,
+    "meta": {
+      "local": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/EXP-D-058-grid-10.png",
+      "remote": "http://usr/cc-helper-work/work-1795113736137-314-t1jkfj2skfq.png",
+      "w": 16,
+      "h": 9,
+      "bytes": 95,
+      "sha256": "2e0a3d9e96d27f67bc0e998e9d8f196b91e64064d0f76a4f7b22da709b0265de"
+    }
+  },
+  {
+    "path": "http://usr/cc-helper-work/work-1795113736163-315-x8oc572vly.png",
+    "at": 1795113736169,
+    "error": null,
+    "bytes": 95,
+    "meta": {
+      "local": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/EXP-D-058-grid-11.png",
+      "remote": "http://usr/cc-helper-work/work-1795113736163-315-x8oc572vly.png",
+      "w": 16,
+      "h": 9,
+      "bytes": 95,
+      "sha256": "2e0a3d9e96d27f67bc0e998e9d8f196b91e64064d0f76a4f7b22da709b0265de"
+    }
+  },
+  {
+    "path": "http://usr/cc-helper-work/work-1795113736187-316-2lt5rg8xyy4.png",
+    "at": 1795113736193,
+    "error": null,
+    "bytes": 95,
+    "meta": {
+      "local": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/EXP-D-058-grid-12.png",
+      "remote": "http://usr/cc-helper-work/work-1795113736187-316-2lt5rg8xyy4.png",
+      "w": 15,
+      "h": 9,
+      "bytes": 95,
+      "sha256": "ce864b62aeae9ccb7c29af0c30f52f64514530a7eeaa5f072edbe9217a7e6f13"
+    }
+  },
+  {
+    "path": "http://usr/cc-helper-work/work-1795113736210-317-fm9vemi09gs.png",
+    "at": 1795113736218,
+    "error": null,
+    "bytes": 105,
+    "meta": {
+      "local": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/EXP-D-058-grid-13.png",
+      "remote": "http://usr/cc-helper-work/work-1795113736210-317-fm9vemi09gs.png",
+      "w": 16,
+      "h": 9,
+      "bytes": 105,
+      "sha256": "4a0ec69f5ad870c8186d25bd45309e58a46e257bf812a6e4926f7f025364425a"
+    }
+  },
+  {
+    "path": "http://usr/cc-helper-work/work-1795113736236-318-m6p8nqjegs.png",
+    "at": 1795113736243,
+    "error": null,
+    "bytes": 95,
+    "meta": {
+      "local": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/EXP-D-058-grid-14.png",
+      "remote": "http://usr/cc-helper-work/work-1795113736236-318-m6p8nqjegs.png",
+      "w": 16,
+      "h": 9,
+      "bytes": 95,
+      "sha256": "2e0a3d9e96d27f67bc0e998e9d8f196b91e64064d0f76a4f7b22da709b0265de"
+    }
+  },
+  {
+    "path": "http://usr/cc-helper-work/work-1795113736261-319-c2ss37sc3th.png",
+    "at": 1795113736268,
+    "error": null,
+    "bytes": 95,
+    "meta": {
+      "local": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/EXP-D-058-grid-15.png",
+      "remote": "http://usr/cc-helper-work/work-1795113736261-319-c2ss37sc3th.png",
+      "w": 16,
+      "h": 9,
+      "bytes": 95,
+      "sha256": "2e0a3d9e96d27f67bc0e998e9d8f196b91e64064d0f76a4f7b22da709b0265de"
+    }
+  },
+  {
+    "path": "http://usr/cc-helper-work/work-1795113736285-320-kzbcxssuu4.png",
+    "at": 1795113736291,
+    "error": null,
+    "bytes": 102,
+    "meta": {
+      "local": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/EXP-D-058-grid-16.png",
+      "remote": "http://usr/cc-helper-work/work-1795113736285-320-kzbcxssuu4.png",
+      "w": 15,
+      "h": 9,
+      "bytes": 102,
+      "sha256": "7094d2b06a3853591308e86b912e36903f4d00c7c9762508ae4fc1fe382e85ab"
+    }
+  },
+  {
+    "path": "http://usr/cc-helper-work/work-1795113737117-321-ouxh0i3juq.png",
+    "at": 1795113737125,
+    "error": null,
+    "bytes": 130,
+    "meta": {
+      "local": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/EXP-D-058-grid-17.png",
+      "remote": "http://usr/cc-helper-work/work-1795113737117-321-ouxh0i3juq.png",
+      "w": 32,
+      "h": 19,
+      "bytes": 130,
+      "sha256": "05a495d3b1b2c4cae22024490d301ebd68754e5a66cf703fb97949fbdab935a1"
+    }
+  },
+  {
+    "path": "http://usr/cc-helper-work/work-1795113737144-322-6qnaf0lhjb.png",
+    "at": 1795113737150,
+    "error": null,
+    "bytes": 138,
+    "meta": {
+      "local": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/EXP-D-058-grid-18.png",
+      "remote": "http://usr/cc-helper-work/work-1795113737144-322-6qnaf0lhjb.png",
+      "w": 31,
+      "h": 19,
+      "bytes": 138,
+      "sha256": "6c34d42f6498d287a1c1fa2e32b5efbe3d1aee8156b2b0014fd32b4bf44355de"
+    }
+  },
+  {
+    "path": "http://usr/cc-helper-work/work-1795113737168-323-eqpzkc8dnw.png",
+    "at": 1795113737175,
+    "error": null,
+    "bytes": 124,
+    "meta": {
+      "local": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/EXP-D-058-grid-19.png",
+      "remote": "http://usr/cc-helper-work/work-1795113737168-323-eqpzkc8dnw.png",
+      "w": 32,
+      "h": 18,
+      "bytes": 124,
+      "sha256": "165dc74ac7debbd8b9694b62b778c6b3aa4ccdf6128e60f7b6537b15893c5315"
+    }
+  },
+  {
+    "path": "http://usr/cc-helper-work/work-1795113737191-324-mkcx114ugkn.png",
+    "at": 1795113737198,
+    "error": null,
+    "bytes": 126,
+    "meta": {
+      "local": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/EXP-D-058-grid-20.png",
+      "remote": "http://usr/cc-helper-work/work-1795113737191-324-mkcx114ugkn.png",
+      "w": 31,
+      "h": 18,
+      "bytes": 126,
+      "sha256": "483a499d1e3b4a83f59939b71ee6f650698a42d9abe4b2f38976240dbd4cc131"
+    }
+  }
+]

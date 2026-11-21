@@ -1,0 +1,61 @@
+{
+  "schema": 1,
+  "batchId": "R15-segment4-visual-03",
+  "baseline": "TEST15-IMAGES-FIX-01 / source-final262 exact / selection v1.8",
+  "reader": "/root/test15_regression_visual1",
+  "imageChannel": "functions.view_image native pixel channel verified by prior segment1/2/3 independent runs",
+  "inputImageOccurrencesIncludingReferences": 6,
+  "criteria": [
+    {
+      "caseId": "R15-039-I01-tiled",
+      "criterion": "TR19水印分多行平铺，相邻行沿文字行方向错位。",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-039-I01-output-01.jpg",
+      "imageSha256": "98a89c9bb461dba478bfddd2a030b27c4baa0c68e50a5c23dcbb94aad1439aed",
+      "expectedSource": "docs/testing/test-cases.md v1.8 + dispatch/regression-test15-selection.md v1.8; kit需求2026-11-06-3 / kit/F-03-AC-04/a1",
+      "captureSource": "实际800×600 JPEG，相册受控出口回调前读字节，tile/TR19/35/5；R15-039-I01-check.json",
+      "references": []
+    },
+    {
+      "caseId": "R15-039-I01-preview-match",
+      "criterion": "配对预览画布PNG和保存JPEG中的TR19排布位置一致，允许JPEG压缩细小差异。",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-039-I01-output-01.jpg",
+      "imageSha256": "98a89c9bb461dba478bfddd2a030b27c4baa0c68e50a5c23dcbb94aad1439aed",
+      "expectedSource": "docs/testing/test-cases.md v1.8 + dispatch/regression-test15-selection.md v1.8; kit需求2026-11-06-3 / kit/F-03-AC-04/a1",
+      "captureSource": "R15-039-I01-preview-canvas-meta.json和output-captures.json，真实同页相同参数，preview在save前",
+      "references": [
+        {
+          "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-039-I01-preview-canvas.png",
+          "imageSha256": "ef04853d01f1624a852d42096b2297a634a65a8971ba6ce49b9db3705f851564"
+        }
+      ]
+    },
+    {
+      "caseId": "R15-039-I02-retry-text",
+      "criterion": "改参重存成品的水印文字为TR19-R2。",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-039-I02-retry-output-01.jpg",
+      "imageSha256": "9b6733eadcd4c9995f4dee4da1ccb6e4c9059e8d70648b3d18ba09d63b3ab92d",
+      "expectedSource": "docs/testing/test-cases.md v1.8 + dispatch/regression-test15-selection.md v1.8; kit需求2026-11-06-3 / kit/F-03-AC-04/a1",
+      "captureSource": "普通fail后同页真实输入TR19-R2、重存成功回调前实际字节；R15-039-I02-check.json",
+      "references": []
+    },
+    {
+      "caseId": "R15-039-I02-single-tr",
+      "criterion": "切回tr后的成品仅右上单处TR19-R2，无多行平铺。",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-039-I02-tr-output-01.jpg",
+      "imageSha256": "1980fced0302a413b3666e4d8697305bcdc8f55738bc208eb6f5b5fc9e017cb7",
+      "expectedSource": "docs/testing/test-cases.md v1.8 + dispatch/regression-test15-selection.md v1.8; kit需求2026-11-06-3 / kit/F-03-AC-04/a1",
+      "captureSource": "真实tap tr后保存实际JPEG；R15-039-I02-tr/check.json",
+      "references": []
+    },
+    {
+      "caseId": "R15-039-I02-failure-kept",
+      "criterion": "普通保存失败后页面仍显示TR19平铺预览。",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/regress-test15/segment4/R15-039-I02-a1-failed-kept.png",
+      "imageSha256": "5aa3d67650394227a3bf7ce2642a756bc437c982923bc8682a63a7ccb041960c",
+      "expectedSource": "docs/testing/test-cases.md v1.8 + dispatch/regression-test15-selection.md v1.8; kit需求2026-11-06-3 / kit/F-03-AC-04/a1",
+      "captureSource": "fail1回调命中、saving=false后；R15-039-I02-failed.json，同源/图/文/位置由运行数据交叉",
+      "references": []
+    }
+  ],
+  "dispatchCheckedAt": "2026-11-20T22:46:14.378570+08:00"
+}

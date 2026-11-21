@@ -1,0 +1,15 @@
+[
+  {
+    "op": "write",
+    "at": 1795093861457,
+    "key": "shelf-life-manager-v1"
+  },
+  {
+    "op": "callback-held",
+    "at": 1795093861458
+  },
+  {
+    "op": "release",
+    "at": 1795093879826
+  }
+]

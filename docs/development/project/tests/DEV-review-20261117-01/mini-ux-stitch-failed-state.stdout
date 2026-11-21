@@ -1,0 +1,23 @@
+{
+  "ok": true,
+  "tool": "automation_evaluate",
+  "clientName": "Codex",
+  "result": {
+    "success": true,
+    "result": {
+      "result": {
+        "route": "pages/kit/collage",
+        "mode": "stitch",
+        "ready": true,
+        "resultLabel": "压缩结果预览",
+        "lockLabel": "正在导出，完成后可调整。",
+        "exporting": false,
+        "cols": 3,
+        "gapPx": 0,
+        "summary": "",
+        "pendingSave": false,
+        "saveCount": 10
+      }
+    }
+  }
+}

@@ -1,0 +1,47 @@
+{
+  "from_manifest": "qa-gates-input-run3-baseline.json",
+  "final_manifest": "qa-gates-repair-step2-baseline.json",
+  "changes": [
+    {
+      "path": "docs/requirements/handoff.md",
+      "before_sha256": "0da66a2d5fc46bd8f3b7042c1be9e22339b92161b719bb46104f9505679e7223",
+      "after_sha256": "d9f453db13be55014801e55f41917b7eaf8bf7d28a67ec3f9d4ec5635018820b"
+    },
+    {
+      "path": "miniprogram/pages/weight/list.wxss",
+      "before_sha256": "9f938a64faf7e54c7a1555f2c116a49650b09fdee8a5606ef039d0374fb106f7",
+      "after_sha256": "772530f4bec45ca1fc69e6963419f8865ed5aabd940330275cce0bc6ddce2971"
+    },
+    {
+      "path": "tools/minicheck.js",
+      "before_sha256": "1d2549c3fa541288f597c3bf951be8bcca2adb41e7127e3970995debbc3589bd",
+      "after_sha256": "a1ca1b725789a892e49d2760801505905c41c7a3cc05b016d83c7deb0b3471b6"
+    },
+    {
+      "path": "tools/mutation-check.js",
+      "before_sha256": "02d63ecec8228483e26337c7d7b46bdcbe3f94d02ea2425e11599fda3931e778",
+      "after_sha256": "e20ebed54480b656397be1fc3c2c3a00bcce7d5e2186878e5756477b31a80719"
+    }
+  ],
+  "reuse": {
+    "npm-test": {
+      "status": "PASS",
+      "original": "qa-gates-01-npm-test-run2.json",
+      "result": "1045/1045; fail/cancel/skip/todo0",
+      "basis": "Every miniprogram JS and formal test, package/dependencies unchanged. Only production weight/list.wxss min-width unit changed; npm tests do not read this stylesheet. The changed tool scripts are not imported by npm test. Full minicheck separately invokes unit gate against current snapshot."
+    },
+    "optimize": {
+      "status": "PASS",
+      "original": "qa-gates-06-optimize-run1.json",
+      "result": "28/28",
+      "basis": "verify-optimize reads prototype/index.html, prototype/core.js, miniprogram/utils/core.js and jsdom; all unchanged. No production prototype or core mutation; no input affected by CSS or gate-method edits."
+    }
+  },
+  "rerun": [
+    "selfcheck: reads tools and doc counts, all-tree DoD77",
+    "dod: launches selfcheck and maps assertions",
+    "minicheck: changed methods + mutation inventory source",
+    "mutation-precheck: five edited anchors; current661"
+  ],
+  "no_gui": "only equivalent CSS scalar; prior business/native evidence reused by scoped impact"
+}

@@ -1,0 +1,3 @@
+{
+  "stack": "Error: alert center hold missed\n    at /Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment2/scans-actions.cjs:4:570\n    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)"
+}

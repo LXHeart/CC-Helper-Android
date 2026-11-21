@@ -1,0 +1,1 @@
+function(){var a=getApp(),p=getCurrentPages().slice(-1)[0],info=wx.getSystemInfoSync();return {route:p.route,probePresent:!!(a._qaA3||a._qaA2||a._miniA2),loadError:a.globalData.loadError,reloadPending:!!a.globalData.reloadPending,SDK:info.SDKVersion,windowWidth:info.windowWidth,windowHeight:info.windowHeight};}

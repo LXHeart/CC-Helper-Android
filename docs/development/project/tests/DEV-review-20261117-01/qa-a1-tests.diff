@@ -1,0 +1,1379 @@
+diff --git a/miniprogram/tests/_page-helpers.js b/miniprogram/tests/_page-helpers.js
+index 2143dcf..695f6f5 100644
+--- a/miniprogram/tests/_page-helpers.js
++++ b/miniprogram/tests/_page-helpers.js
+@@ -31,6 +31,10 @@ function makeWxStub(opts){
+       if (store[arg.key] === undefined){ arg.fail && arg.fail({ errMsg: "getStorage:fail data not found" }); return; }
+       arg.success && arg.success({ data: store[arg.key] });
+     },
++    getStorageInfo(arg){
++      if (opts.failStorageInfo){ arg.fail && arg.fail({ errMsg: "getStorageInfo:fail synthetic" }); return; }
++      arg.success && arg.success({ keys: Object.keys(store) });
++    },
+     setStorage(arg){
+       if (opts.gateWrites){ pending.writes.push(arg); return; }   // 手动 gate：交错可控
+       store[arg.key] = arg.data;
+@@ -158,6 +162,16 @@ function resetModules(db){
+   storage.setFavHintOff(false);
+ }
+ 
++/** Seed the external store, then obtain write eligibility through production load.
++ * resetModules intentionally remains memory-only: it must not bypass IF-project-05. */
++async function loadStoredDB(wxStub, db){
++  global.wx = wxStub;
++  wxStub.store[storage.LS_KEY] = JSON.stringify(db);
++  const result = await storage.load();
++  if (!result.writable) throw new Error("Fixture did not establish writable storage: " + result.state);
++  return result;
++}
++
+ function tick(n){
+   n = n || 1;
+   let p = Promise.resolve();
+@@ -177,5 +191,5 @@ function openAddPage(wxStub, query){
+ }
+ 
+ module.exports = { makeWxStub: makeWxStub, loadPage: loadPage, stubGetApp: stubGetApp,
+-                   baseDB: baseDB, resetModules: resetModules, tick: tick,
++                   baseDB: baseDB, resetModules: resetModules, loadStoredDB: loadStoredDB, tick: tick,
+                    openAddPage: openAddPage, ROOT: ROOT };
+diff --git a/miniprogram/tests/alerts-muted-dnd.test.js b/miniprogram/tests/alerts-muted-dnd.test.js
+index 9ac1040..dfffa9a 100644
+--- a/miniprogram/tests/alerts-muted-dnd.test.js
++++ b/miniprogram/tests/alerts-muted-dnd.test.js
+@@ -33,8 +33,9 @@ function makeWx(){
+     toasts: toasts,
+     getStorageSync: function(key){ return store[key] === undefined ? "" : store[key]; },
+     setStorageSync: function(key, data){ store[key] = data; },
+-    setStorage: function(arg){ if (arg && arg.success) arg.success({}); },
+-    getStorage: function(arg){ if (arg && arg.fail) arg.fail({ errMsg: "getStorage:fail" }); },
++    setStorage: function(arg){ store[arg.key]=arg.data; if (arg.success) arg.success({}); },
++    getStorage: function(arg){ if (Object.hasOwn(store,arg.key)) arg.success({data:store[arg.key]}); else arg.fail({errMsg:"getStorage:fail"}); },
++    getStorageInfo: function(arg){ arg.success({keys:Object.keys(store)}); },
+     removeStorage: function(arg){ if (arg && arg.success) arg.success({}); },
+     showToast: function(t){ toasts.push(t.title); },
+     reportEvent: function(){},
+@@ -42,12 +43,19 @@ function makeWx(){
+   };
+ }
+ 
++async function loadFixture(wx,db){
++  wx.store[storage.LS_KEY]=JSON.stringify(db);
++  assert.equal((await storage.load()).writable,true);
++}
++
+ function withWx(wx, fn){
+-  const prev = global.wx;
++  const prev = global.wx, prevGetApp = global.getApp;
+   global.wx = wx;
++  const app={globalData:{loadError:false,ready:Promise.resolve()}};
++  global.getApp=()=>app;
+   return Promise.resolve().then(fn).then(
+-    function(v){ global.wx = prev; return v; },
+-    function(e){ global.wx = prev; throw e; }
++    async function(v){ await storage.load(); global.wx = prev; global.getApp=prevGetApp; return v; },
++    function(e){ global.wx = prev; global.getApp=prevGetApp; throw e; }
+   );
+ }
+ 
+@@ -114,8 +122,9 @@ test("CR-007 · 已「先别提醒」的物品跨入新档位：**不产生普
+   await withWx(wx, async function(){
+     // 探针场景 MUTED_STILL_TRIGGERS_NEW_ALERT 的期望行为版：
+     // 已静音（ackAt）+ T7 档已记录，剩余 1 天 → 新到达 1 / 3 两个档位
+-    const it = itemInDays(1, { ackAt: Date.now() - 1000, alerted: "T7" });
+-    core.setDB(baseDB([it]));
++    let it = itemInDays(1, { ackAt: Date.now() - 1000, alerted: "T7" });
++    await loadFixture(wx,baseDB([it]));
++    it=core.getDB().items[0];
+     const fresh = alerts.scanAlerts();
+     assert.equal(fresh.length, 0,
+       "已静音物品不得产生普通提醒（CR-007），实得 " + fresh.length + " 条");
+@@ -128,8 +137,9 @@ test("CR-007 · 已「先别提醒」的物品跨入新档位：**不产生普
+ test("CR-007 · 静音物品的新档位**照常置位去重位**（档位到达/去重记录 与 是否发通知分离）", async () => {
+   const wx = makeWx();
+   await withWx(wx, async function(){
+-    const it = itemInDays(1, { ackAt: Date.now() - 1000, alerted: "T7" });
+-    core.setDB(baseDB([it]));
++    let it = itemInDays(1, { ackAt: Date.now() - 1000, alerted: "T7" });
++    await loadFixture(wx,baseDB([it]));
++    it=core.getDB().items[0];
+     alerts.scanAlerts();
+     assert.ok(core.hasBit(it.alerted, "1") && core.hasBit(it.alerted, "3"),
+       "静音期间越过的 1 / 3 档必须**照常置位**（否则恢复提醒后会补发历史提醒），实得 alerted=" + it.alerted);
+@@ -141,8 +151,9 @@ test("CR-007 · 静音物品的新档位**照常置位去重位**（档位到达
+ test("CR-007 · 已终局归档（handledAt）的物品同样不产生普通提醒", async () => {
+   const wx = makeWx();
+   await withWx(wx, async function(){
+-    const it = itemInDays(1, { ackAt: Date.now() - 2000, handledAt: Date.now() - 1000, alerted: "T7" });
+-    core.setDB(baseDB([it]));
++    let it = itemInDays(1, { ackAt: Date.now() - 2000, handledAt: Date.now() - 1000, alerted: "T7" });
++    await loadFixture(wx,baseDB([it]));
++    it=core.getDB().items[0];
+     const fresh = alerts.scanAlerts();
+     assert.equal(fresh.length, 0,
+       "已归档物品不得产生普通提醒（CR-007），实得 " + fresh.length + " 条");
+@@ -157,7 +168,7 @@ test("CR-007 · 静音与正常物品同库：正常物品**仍按档位提醒
+   await withWx(wx, async function(){
+     const muted = itemInDays(1, { id: "m1", name: "静音件", ackAt: Date.now() - 1000, alerted: "T7" });
+     const normal = itemInDays(1, { id: "n1", name: "正常件" });
+-    core.setDB(baseDB([muted, normal]));
++    await loadFixture(wx,baseDB([muted, normal]));
+     const fresh = alerts.scanAlerts();
+     assert.equal(fresh.length, 1,
+       "同库的正常物品应照常触发 1 条普通提醒，实得 " + fresh.length + " 条");
+@@ -169,8 +180,9 @@ test("CR-007 · 静音与正常物品同库：正常物品**仍按档位提醒
+ test("CR-007 · 「恢复提醒」后**不补发**静默期间越过的档位，到达新档位才再提醒", async () => {
+   const wx = makeWx();
+   await withWx(wx, async function(){
+-    const it = itemInDays(1, { ackAt: Date.now() - 1000, alerted: "T7" });
+-    core.setDB(baseDB([it]));
++    let it = itemInDays(1, { ackAt: Date.now() - 1000, alerted: "T7" });
++    await loadFixture(wx,baseDB([it]));
++    it=core.getDB().items[0];
+     alerts.scanAlerts();                          // 静默期间 1 / 3 档已置位
+     it.ackAt = null;                              // 用户点「恢复提醒」
+     assert.equal(alerts.scanAlerts().length, 0,
+@@ -190,8 +202,9 @@ test("CR-008 · 免打扰期间：终局提示**不弹、不提前归档**，物
+   await withWx(wx, async function(){
+     // 探针场景 FINAL_IGNORES_DND 的期望行为版：
+     // 曾「先别提醒」+ 已过期 + 免打扰生效
+-    const it = itemInDays(-3, { ackAt: Date.now() - 5000 });
+-    core.setDB(baseDB([it], { dnd: true }));
++    let it = itemInDays(-3, { ackAt: Date.now() - 5000 });
++    await loadFixture(wx,baseDB([it], { dnd: true }));
++    it=core.getDB().items[0];
+     await withDND(true, async function(){
+       const scan = alerts.scanAll();
+       assert.equal(scan.finals.length, 0,
+@@ -207,8 +220,9 @@ test("CR-008 · 免打扰期间：终局提示**不弹、不提前归档**，物
+ test("CR-008 · 退出时段后：下一次扫描**补提示恰好一次**并归档，之后不再重复", async () => {
+   const wx = makeWx();
+   await withWx(wx, async function(){
+-    const it = itemInDays(-3, { ackAt: Date.now() - 5000 });
+-    core.setDB(baseDB([it], { dnd: true }));
++    let it = itemInDays(-3, { ackAt: Date.now() - 5000 });
++    await loadFixture(wx,baseDB([it], { dnd: true }));
++    it=core.getDB().items[0];
+     await withDND(true, async function(){ alerts.scanAll(); });   // 免打扰期间：挂起
+     await withDND(false, async function(){                          // 退出时段（08:00 后）
+       const scan = alerts.scanAll();
+@@ -227,7 +241,7 @@ test("CR-008 · 首页 `showScanTips`：免打扰期间普通与终局提示均
+   await withWx(wx, async function(){
+     const home = loadPageDef("pages/home/index.js");
+     const d = core.decorate(itemInDays(-3, { ackAt: Date.now() - 5000 }));
+-    core.setDB(baseDB([itemInDays(-3, { ackAt: Date.now() - 5000 })], { dnd: true }));
++    await loadFixture(wx,baseDB([itemInDays(-3, { ackAt: Date.now() - 5000 })], { dnd: true }));
+     await withDND(true, async function(){
+       wx.toasts.length = 0;
+       home.showScanTips({ finals: [d], alerts: [] });
+@@ -253,8 +267,9 @@ test("CR-008 · 提醒页 `render`：免打扰期间不弹终局 toast、挂起
+   await withWx(wx, async function(){
+     const alertDef = loadPageDef("pages/alert/index.js");
+     const page = pageInstance(alertDef);
+-    const it = itemInDays(-3, { ackAt: Date.now() - 5000 });
+-    core.setDB(baseDB([it], { dnd: true }));
++    let it = itemInDays(-3, { ackAt: Date.now() - 5000 });
++    await loadFixture(wx,baseDB([it], { dnd: true }));
++    it=core.getDB().items[0];
+ 
+     await withDND(true, async function(){
+       wx.toasts.length = 0;
+diff --git a/miniprogram/tests/alerts.test.js b/miniprogram/tests/alerts.test.js
+index 95773a1..be90a7d 100644
+--- a/miniprogram/tests/alerts.test.js
++++ b/miniprogram/tests/alerts.test.js
+@@ -19,6 +19,7 @@ const assert = require("node:assert/strict");
+ 
+ const core = require("../utils/core.js");
+ const alerts = require("../utils/alerts.js");
++const storage = require("../utils/storage.js");
+ 
+ /* ---------- wx 桩：扫描会调 `storage.save(db, true)`（quiet 写）→ 必须有 setStorage / setStorageSync ---------- */
+ function makeWx(){
+@@ -27,8 +28,9 @@ function makeWx(){
+     store: store,
+     getStorageSync: function(key){ return store[key] === undefined ? "" : store[key]; },
+     setStorageSync: function(key, data){ store[key] = data; },
+-    setStorage: function(arg){ if (arg && arg.success) arg.success({}); },
+-    getStorage: function(arg){ if (arg && arg.fail) arg.fail({ errMsg: "getStorage:fail" }); },
++    setStorage: function(arg){ store[arg.key]=arg.data; if (arg && arg.success) arg.success({}); },
++    getStorage: function(arg){ if (Object.hasOwn(store,arg.key)) arg.success({data:store[arg.key]}); else arg.fail({ errMsg: "getStorage:fail" }); },
++    getStorageInfo: function(arg){ arg.success({keys:Object.keys(store)}); },
+     removeStorage: function(arg){ if (arg && arg.success) arg.success({}); },
+     showToast: function(){}
+   };
+@@ -38,11 +40,18 @@ function withWx(wx, fn){
+   const prev = global.wx;
+   global.wx = wx;
+   return Promise.resolve().then(fn).then(
+-    function(v){ global.wx = prev; return v; },
++    async function(v){ await storage.load(); global.wx = prev; return v; },
+     function(e){ global.wx = prev; throw e; }
+   );
+ }
+ 
++async function loadFixture(wx, db){
++  wx.store[storage.LS_KEY]=JSON.stringify(db);
++  const r=await storage.load();
++  assert.equal(r.writable,true);
++  return r.db.items[0];
++}
++
+ function baseDB(items, patch){
+   return Object.assign({
+     schemaVersion: 2, threshold: 7, notify: true, dnd: false, analytics: true,
+@@ -77,8 +86,8 @@ test("扫描：一次**只发一条**提醒（取最紧迫档位），越过的
+   const wx = makeWx();
+   await withWx(wx, async function(){
+     // 还剩 1 天 → 区间口径下到达 `1` / `3` / `T7` **三个**档位
+-    const it = itemExpiringIn(1);
+-    core.setDB(baseDB([it]));
++    let it = itemExpiringIn(1);
++    it = await loadFixture(wx, baseDB([it]));
+     const fresh = alerts.scanAlerts();
+     assert.equal(fresh.length, 1,
+       "一次扫描只应发一条提醒（取最紧迫档位），实得 " + fresh.length + " 条（§5.6）");
+@@ -95,8 +104,8 @@ test("扫描：一次**只发一条**提醒（取最紧迫档位），越过的
+ test("跨档打开（5 天 → 3 天 → 1 天）**不漏档、也不重复**（§5.6 / §7.4）", async () => {
+   const wx = makeWx();
+   await withWx(wx, async function(){
+-    const it = itemExpiringIn(5);
+-    core.setDB(baseDB([it]));
++    let it = itemExpiringIn(5);
++    it = await loadFixture(wx, baseDB([it]));
+     assert.equal(alerts.scanAlerts().length, 1, "剩 5 天应触发 T7 一条");
+     setDays(it, 3);
+     assert.equal(alerts.scanAlerts().length, 1, "剩 3 天应触发 3 档一条（T7 不再重复）");
+@@ -111,15 +120,15 @@ test("跨档打开（5 天 → 3 天 → 1 天）**不漏档、也不重复**（
+ test("提醒总开关关闭 → **不弹提示**，但 `alerted` **照常记录**，重开**不补发**（DoD 13）", async () => {
+   const wx = makeWx();
+   await withWx(wx, async function(){
+-    const it = itemExpiringIn(1);
+-    core.setDB(baseDB([it], { notify: false }));
++    let it = itemExpiringIn(1);
++    it = await loadFixture(wx, baseDB([it], { notify: false }));
+     const fresh = alerts.scanAlerts();
+     assert.equal(fresh.length, 0,
+       "提醒总开关关闭时不得产生任何提醒，实得 " + fresh.length + " 条（DoD 13）");
+     assert.ok(core.hasBit(it.alerted, "T7"),
+       "关闭状态下 `alerted` 仍要**照常记录**（否则重开会补发历史提醒，DoD 13），实得 alerted=" + it.alerted);
+     // 重新开启 → **不补发**
+-    core.setDB(baseDB([it], { notify: true }));
++    it = await loadFixture(wx, baseDB([it], { notify: true }));
+     const after = alerts.scanAlerts();
+     assert.equal(after.length, 0,
+       "重新开启提醒后**不补发**历史提醒（DoD 13），实得 " + after.length + " 条");
+@@ -129,8 +138,8 @@ test("提醒总开关关闭 → **不弹提示**，但 `alerted` **照常记录*
+ test("终局提示**恰好一次**：先别提醒过 + 已过期 → 提示一次并归档（DoD 16）", async () => {
+   const wx = makeWx();
+   await withWx(wx, async function(){
+-    const it = itemExpiringIn(-1, { ackAt: Date.now() - 1000 });   // 已过期 + 曾「先别提醒」
+-    core.setDB(baseDB([it]));
++    let it = itemExpiringIn(-1, { ackAt: Date.now() - 1000 });   // 已过期 + 曾「先别提醒」
++    it = await loadFixture(wx, baseDB([it]));
+     const scan = alerts.scanAll();
+     assert.equal(scan.finals.length, 1,
+       "到期终局提示应出现**恰好 1 次**，实得 " + scan.finals.length + " 次（DoD 16）");
+@@ -145,8 +154,8 @@ test("终局提示**恰好一次**：先别提醒过 + 已过期 → 提示一
+ test("归档后（`handledAt`）：不再出现在提醒中心、**不计入任何统计卡**（DoD 16）", async () => {
+   const wx = makeWx();
+   await withWx(wx, async function(){
+-    const it = itemExpiringIn(-1, { ackAt: Date.now() - 1000 });
+-    core.setDB(baseDB([it]));
++    let it = itemExpiringIn(-1, { ackAt: Date.now() - 1000 });
++    it = await loadFixture(wx, baseDB([it]));
+     alerts.scanAll();                                   // 触发归档
+     assert.equal(core.unreadAlerts().length, 0,
+       "归档后不应再出现在提醒中心（DoD 16），实得 " + core.unreadAlerts().length + " 条");
+@@ -160,8 +169,8 @@ test("归档后（`handledAt`）：不再出现在提醒中心、**不计入任
+ test("终局提示**只对「先别提醒过」的物品**；没先别提醒过的过期物品不产生终局提示（DoD 16）", async () => {
+   const wx = makeWx();
+   await withWx(wx, async function(){
+-    const it = itemExpiringIn(-1);                       // 过期，但**没有** ackAt
+-    core.setDB(baseDB([it]));
++    let it = itemExpiringIn(-1);                       // 过期，但**没有** ackAt
++    it = await loadFixture(wx, baseDB([it]));
+     const scan = alerts.scanAll();
+     assert.equal(scan.finals.length, 0,
+       "没「先别提醒」过的物品不应产生终局提示（DoD 16），实得 " + scan.finals.length + " 条");
+@@ -172,8 +181,8 @@ test("终局提示**只对「先别提醒过」的物品**；没先别提醒过
+ test("提醒总开关关闭 → **不产生终局提示**（DoD 13 / DoD 16）", async () => {
+   const wx = makeWx();
+   await withWx(wx, async function(){
+-    const it = itemExpiringIn(-1, { ackAt: Date.now() - 1000 });
+-    core.setDB(baseDB([it], { notify: false }));
++    let it = itemExpiringIn(-1, { ackAt: Date.now() - 1000 });
++    it = await loadFixture(wx, baseDB([it], { notify: false }));
+     const scan = alerts.scanAll();
+     assert.equal(scan.finals.length, 0,
+       "提醒总开关关闭时不得产生终局提示，实得 " + scan.finals.length + " 条（DoD 13）");
+@@ -185,8 +194,8 @@ test("扫描会**静默落盘**（quiet 写）：不弹任何 toast（用户没
+   const toasts = [];
+   wx.showToast = function(t){ toasts.push(t); };
+   await withWx(wx, async function(){
+-    const it = itemExpiringIn(1);
+-    core.setDB(baseDB([it]));
++    let it = itemExpiringIn(1);
++    it = await loadFixture(wx, baseDB([it]));
+     alerts.scanAll();
+     await new Promise(function(r){ setTimeout(r, 0); });      // 让 quiet 写盘走完
+     assert.equal(toasts.length, 0,
+diff --git a/miniprogram/tests/clear-results.test.js b/miniprogram/tests/clear-results.test.js
+index 8159268..3cf08e4 100644
+--- a/miniprogram/tests/clear-results.test.js
++++ b/miniprogram/tests/clear-results.test.js
+@@ -37,6 +37,7 @@ function makeGateWx(){
+       if (store[arg.key] === undefined){ arg.fail && arg.fail({ errMsg: "getStorage:fail data not found" }); return; }
+       arg.success && arg.success({ data: store[arg.key] });
+     },
++    getStorageInfo(arg){ arg.success({keys:Object.keys(store)}); },
+     setStorage(arg){ pending.writes.push(arg); },
+     setStorageSync(key, data){ store[key] = data; },
+     removeStorage(arg){ pending.removes.push(arg); },
+@@ -53,12 +54,14 @@ function makeGateWx(){
+ }
+ 
+ function withWx(wx, fn){
+-  const prev = global.wx;
++  const prev = global.wx, prevGetApp = global.getApp;
+   global.wx = wx;
++  const app={globalData:{loadError:false,ready:Promise.resolve()}};
++  global.getApp=()=>app;
+   return Promise.resolve()
+     .then(fn)
+-    .then(function(v){ global.wx = prev; return v; },
+-          function(e){ global.wx = prev; throw e; });
++    .then(function(v){ global.wx = prev; global.getApp=prevGetApp; return v; },
++          function(e){ global.wx = prev; global.getApp=prevGetApp; throw e; });
+ }
+ 
+ const tick = function(){ return new Promise(function(r){ setImmediate(r); }); };
+@@ -96,13 +99,13 @@ function baseDB(items){
+ }
+ 
+ /** 预置一个「什么都有」的设备：主库、影子键、损坏副本、识别密钥（**合成假值**，非真实密钥）。 */
+-function seedAllKeys(wx){
++async function seedAllKeys(wx){
+   const db = baseDB([{ id: "i1", name: "牛奶", cat: "c_cos" }]);
+-  core.setDB(db);
+   wx.store[storage.LS_KEY] = JSON.stringify(db);
+   wx.store[storage.PREFS_KEY] = JSON.stringify({ everAdded: 4, deviceId: "d-test" });
+   wx.store[storage.CORRUPTED_KEY] = "raw corrupted snapshot";
+   wx.store[ai.KEY_STORAGE] = "sk-test-fake-key-0001";   // 合成桩值：仅用于验证「删没删掉」
++  assert.equal((await storage.load()).writable,true);
+   storage.setEverAdded(4);
+   storage.setFavHintOff(false);
+ }
+@@ -114,7 +117,7 @@ for (const stuck of [storage.PREFS_KEY, storage.CORRUPTED_KEY, ai.KEY_STORAGE]){
+     const wx = makeGateWx();
+     try {
+       await withWx(wx, async function(){
+-        seedAllKeys(wx);
++        await seedAllKeys(wx);
+         const p = storage.clearAll();
+         await tick();
+         await settleRemoves(wx, function(r){ return r.key === stuck ? "fail" : "ok"; });
+@@ -136,7 +139,7 @@ test("CR-009A：全部附属键删除失败 → failures 全点名；重试（
+   const wx = makeGateWx();
+   try {
+     await withWx(wx, async function(){
+-      seedAllKeys(wx);
++      await seedAllKeys(wx);
+ 
+       // 第一次：主键删成，三个附属键全部删失败（键保留）
+       const p1 = storage.clearAll();
+@@ -174,7 +177,7 @@ test("CR-009A：主键删除失败 → failures=[主键]，全部附属键都还
+   const wx = makeGateWx();
+   try {
+     await withWx(wx, async function(){
+-      seedAllKeys(wx);
++      await seedAllKeys(wx);
+       const p = storage.clearAll();
+       await tick();
+       // 只让主键删除失败；若实现先删了附属键，settle 时它们的请求会一起出现并成功 → 断言抓到
+@@ -196,7 +199,7 @@ test("CR-009A：删除留痕不泄漏密钥内容（warn 只含键名与错误
+   const wx = makeGateWx();
+   try {
+     await withWx(wx, async function(){
+-      seedAllKeys(wx);
++      await seedAllKeys(wx);
+       const p = storage.clearAll();
+       await tick();
+       await settleRemoves(wx, function(r){ return r.key === ai.KEY_STORAGE ? "fail" : "ok"; });
+@@ -234,7 +237,7 @@ test("CR-009B：onClearAiKey 底层删除失败 → 提示「清除失败」且
+   const wx = makeGateWx();
+   try {
+     await withWx(wx, async function(){
+-      seedAllKeys(wx);
++      await seedAllKeys(wx);
+       assert.equal(ai.hasKey(), true, "前置：已配置密钥");
+ 
+       // 注入：底层同步删除抛错（探针场景：removeStorageSync 直接 throw）
+@@ -268,7 +271,7 @@ test("CR-009B：未配置密钥时点清除 → 提示「还没有配置密钥
+   const wx = makeGateWx();
+   try {
+     await withWx(wx, async function(){
+-      seedAllKeys(wx);
++      await seedAllKeys(wx);
+       delete wx.store[ai.KEY_STORAGE];      // 未配置
+       const page = loadPage("settings");
+       page.onClearAiKey();
+@@ -282,7 +285,7 @@ test("CR-009B：onClear 部分失败 → 「部分数据未能清除」提示（
+   const wx = makeGateWx();
+   try {
+     await withWx(wx, async function(){
+-      seedAllKeys(wx);
++      await seedAllKeys(wx);
+       const tracked = [];
+       wx.reportEvent = function(name, payload){ tracked.push([name, payload]); };
+       let modalCb = null;
+@@ -323,7 +326,7 @@ test("CR-009B：onClear 主键删除失败 → 「清空失败」提示，原数
+   const wx = makeGateWx();
+   try {
+     await withWx(wx, async function(){
+-      seedAllKeys(wx);
++      await seedAllKeys(wx);
+       const tracked = [];
+       wx.reportEvent = function(name, payload){ tracked.push([name, payload]); };
+       let modalCb = null;
+diff --git a/miniprogram/tests/cr007-cr008-alerts-persist.test.js b/miniprogram/tests/cr007-cr008-alerts-persist.test.js
+index 7865913..dca6c43 100644
+--- a/miniprogram/tests/cr007-cr008-alerts-persist.test.js
++++ b/miniprogram/tests/cr007-cr008-alerts-persist.test.js
+@@ -41,11 +41,11 @@ function itemInDays(days, extra){
+ }
+ 
+ /** 种库：内存 DB + 预置磁盘主键（保证「读磁盘」永远有东西可读，不因无写发生而读到 undefined）。 */
+-function seed(wx, items, patch){
++async function seed(wx, items, patch){
+   const db = H.baseDB(Object.assign({ items: items }, patch || {}));
+   H.resetModules(db);
+-  wx.store[storage.LS_KEY] = JSON.stringify(db);
+-  return db;
++  await H.loadStoredDB(wx,db);
++  return core.getDB();
+ }
+ 
+ /** 读磁盘主键里的某件物品（JSON 串 → 对象）。 */
+@@ -64,7 +64,7 @@ async function withEnv(wx, fn){
+   const dnd = { on: false };
+   core.inDND = function(){ return dnd.on; };
+   try { await fn(dnd); }
+-  finally { global.wx = prevWx; core.inDND = prevDND; }
++  finally { await storage.load(); global.wx = prevWx; core.inDND = prevDND; }
+ }
+ 
+ /* ============================================================ CR-007 */
+@@ -73,8 +73,9 @@ test("CR-007 · 探针 MUTED_STILL_TRIGGERS_NEW_ALERT 期望行为：静音跨
+   const wx = H.makeWxStub();
+   await withEnv(wx, async function(){
+     // 探针原样数据：ackAt=1、alerted='T7'、明天到期（剩 1 天 → 新到达 3 / 1 两档）
+-    const it = itemInDays(1, { ackAt: 1, alerted: "T7" });
+-    seed(wx, [it]);
++    let it = itemInDays(1, { ackAt: 1, alerted: "T7" });
++    await seed(wx, [it]);
++    it=core.getDB().items[0];
+ 
+     const fresh = alerts.scanAlerts();
+     assert.equal(fresh.length, 0, "静音物品不得产生普通提醒，实得 " + fresh.length);
+@@ -96,7 +97,7 @@ test("CR-007 · 首页 onShow 真实路径：静音物品跨档不进 toast，to
+   await withEnv(wx, async function(){
+     const muted = itemInDays(1, { id: "m1", name: "静音牛奶", ackAt: 1, alerted: "T7" });
+     const normal = itemInDays(1, { id: "n1", name: "正常酸奶" });
+-    seed(wx, [muted, normal]);
++    await seed(wx, [muted, normal]);
+ 
+     const home = H.loadPage("pages/home/index.js");
+     home.onLoad();
+@@ -119,8 +120,9 @@ test("CR-007 · 首页 onShow 真实路径：静音物品跨档不进 toast，to
+ test("CR-008 · 探针 FINAL_IGNORES_DND 期望行为：免打扰期间 `home.showScanTips(alerts.scanAll())` 不弹、内存与磁盘均无 handledAt；退出后补提示恰好一次并落盘", async () => {
+   const wx = H.makeWxStub();
+   await withEnv(wx, async function(dnd){
+-    const it = itemInDays(-3, { ackAt: 1 });                // 曾「先别提醒」且已过期 3 天
+-    seed(wx, [it], { dnd: true });
++    let it = itemInDays(-3, { ackAt: 1 });                // 曾「先别提醒」且已过期 3 天
++    await seed(wx, [it], { dnd: true });
++    it=core.getDB().items[0];
+     const home = H.loadPage("pages/home/index.js");
+     home.onLoad();
+ 
+@@ -153,8 +155,9 @@ test("CR-008 · 探针 FINAL_IGNORES_DND 期望行为：免打扰期间 `home.sh
+ test("CR-008 · 提醒页重复进入：免打扰期间多次 render 始终挂起（无 toast、无横幅、留在 muted、磁盘无 handledAt）；退出后恰好一次", async () => {
+   const wx = H.makeWxStub();
+   await withEnv(wx, async function(dnd){
+-    const it = itemInDays(-2, { ackAt: 1 });
+-    seed(wx, [it], { dnd: true });
++    let it = itemInDays(-2, { ackAt: 1 });
++    await seed(wx, [it], { dnd: true });
++    it=core.getDB().items[0];
+     const page = H.loadPage("pages/alert/index.js");
+ 
+     dnd.on = true;
+@@ -186,8 +189,9 @@ test("CR-008 · 提醒页重复进入：免打扰期间多次 render 始终挂
+ test("CR-008 · 通知关闭：终局既不提示也不归档（机会不丢）；重开提醒后补提示恰好一次", async () => {
+   const wx = H.makeWxStub();
+   await withEnv(wx, async function(){
+-    const it = itemInDays(-1, { ackAt: 1 });
+-    const db = seed(wx, [it], { notify: false });
++    let it = itemInDays(-1, { ackAt: 1 });
++    const db = await seed(wx, [it], { notify: false });
++    it=core.getDB().items[0];
+     const home = H.loadPage("pages/home/index.js");
+     home.onLoad();
+ 
+@@ -212,8 +216,9 @@ test("CR-008 · 通知关闭：终局既不提示也不归档（机会不丢）
+ test("CR-007/008 · 跨日推进：静音物品 T7→3→1→0→E 全程 0 条普通提醒、角标 0，到期当天终局恰好一次，去重位连续落盘", async () => {
+   const wx = H.makeWxStub();
+   await withEnv(wx, async function(){
+-    const it = itemInDays(5, { ackAt: 1 });                  // 剩 5 天：先进 T7 档
+-    seed(wx, [it]);
++    let it = itemInDays(5, { ackAt: 1 });                  // 剩 5 天：先进 T7 档
++    await seed(wx, [it]);
++    it=core.getDB().items[0];
+ 
+     // 用「改到期日」模拟日历推进（不改系统时钟）
+     const steps = [5, 3, 1, 0];
+diff --git a/miniprogram/tests/cr010-category-refs.test.js b/miniprogram/tests/cr010-category-refs.test.js
+index fd9db40..56e749a 100644
+--- a/miniprogram/tests/cr010-category-refs.test.js
++++ b/miniprogram/tests/cr010-category-refs.test.js
+@@ -38,6 +38,7 @@ test("CR-010 · 删除分类时清理 lastCategory 与 lastShelfByCat 引用", a
+       lastShelfByCat: { c_user1: { v: 6, u: "m", at: Date.now(), name: "旧物" },
+                         c_food: { v: 12, u: "m", at: Date.now(), name: "食品件" } }
+     }));
++    await helpers.loadStoredDB(wxStub, core.getDB());
+     helpers.stubGetApp();
+     const cat = helpers.loadPage("pages/category/index.js");
+     cat.onLoad({});
+@@ -82,6 +83,7 @@ test("CR-010 · 完整操作链：新建分类 → 录入 → 删物品 → 删
+   global.wx = wxStub;
+   try{
+     helpers.resetModules(customCatDB());
++    await helpers.loadStoredDB(wxStub, core.getDB());
+     const page = helpers.openAddPage(wxStub);
+     // ① 在自定义分类下保存一件
+     page.data.form = Object.assign({}, core.blankForm(),
+diff --git a/miniprogram/tests/device-id.test.js b/miniprogram/tests/device-id.test.js
+index 92364d5..7f67c84 100644
+--- a/miniprogram/tests/device-id.test.js
++++ b/miniprogram/tests/device-id.test.js
+@@ -34,6 +34,7 @@ function makeDiskWx(disk){
+       if (d[arg.key] === undefined){ arg.fail && arg.fail({ errMsg: "getStorage:fail data not found" }); return; }
+       arg.success && arg.success({ data: d[arg.key] });
+     },
++    getStorageInfo(arg){ arg.success({keys:Object.keys(d)}); },
+     setStorage(arg){
+       calls.writes.push(arg.key);
+       if (arg.key === "__fail__"){ arg.fail && arg.fail({ errMsg: "injected" }); return; }
+@@ -125,17 +126,19 @@ test("CR-014：损坏恢复 → 沿用影子键里的既有标识与隐私偏好
+       wx.disk[storage.LS_KEY] = "{ 这不是 JSON";          // 主键损坏
+       wx.disk[storage.PREFS_KEY] = JSON.stringify({ deviceId: "d-old", analytics: false, notify: false });
+ 
+-      const r1 = await storage.load();
++      const readonly = await storage.load();
++      assert.equal(readonly.corrupted,true);
++      assert.equal(readonly.writable,false);
++      const r1 = await storage.load({recoverCorrupted:true});
+       assert.equal(r1.corrupted, true);
+       assert.equal(r1.db.deviceId, "d-old", "损坏恢复必须沿用旧标识（DoD 64）");
+       assert.equal(r1.db.analytics, false, "损坏恢复不得把隐私开关复位为「开启」（§7.5）");
+       assert.equal(r1.db.notify, false, "通知开关同样从影子键恢复");
+       assert.equal(r1.deviceIdFresh, false, "影子键里已有标识 → 不是新设备");
+ 
+-      // app 的损坏分支：写副本 + 把重置后的空库落盘（identifier/偏好随之固化）
+-      core.setDB(r1.db);
+-      await storage.writeCorruptedCopy(r1.raw);
+-      await storage.save(r1.db, true, { keepCorrupted: true });
++      // v2: 受保护恢复已完成原文副本校验及重置，不能手动绕过写资格。
++      assert.equal(r1.writable,true);
++      assert.equal(wx.disk[storage.CORRUPTED_KEY],"{ 这不是 JSON");
+ 
+       const r2 = await storage.load();
+       assert.equal(r2.corrupted, false, "重置落盘后主键有效");
+@@ -162,7 +165,7 @@ test("CR-015（复审）：损坏冷启动（app.onLaunch 全链路）完成后
+ 
+       // 保留期上界：用户之后的正常保存（不带 keepCorrupted）→ 副本按约定清理
+       core.setDB(launched.ready.db);
+-      const ok = await storage.save(core.getDB(), true);
++      const ok = await storage.save(core.getDB(), false);
+       assert.equal(ok, true);
+       assert.equal(wx.disk[storage.CORRUPTED_KEY], undefined,
+         "下一次成功写入主键（用户正常保存）后副本按 PRD §6.5 清理");
+diff --git a/miniprogram/tests/export-backup.test.js b/miniprogram/tests/export-backup.test.js
+index edad9a8..0890bdd 100644
+--- a/miniprogram/tests/export-backup.test.js
++++ b/miniprogram/tests/export-backup.test.js
+@@ -59,6 +59,7 @@ function makeWx(opts){
+       }
+       if (arg.success) arg.success({ data: store[arg.key] });
+     },
++    getStorageInfo(arg){ arg.success({keys:Object.keys(store)}); },
+     setStorage(arg){
+       if (o.failKey && o.failKey === arg.key){
+         if (arg.fail) arg.fail({ errMsg: "setStorage:fail" });
+@@ -147,6 +148,7 @@ test("M9 · exportBackup：输出恰 12 键（L1 的 11 键 + todo），todo 与
+   wx.store[todoStore.TODO_KEY] = todoEnvelope(tasks, updatedAt);
+ 
+   await withWx(wx, async function(){
++    assert.equal((await storage.load()).writable,true);
+     core.setDB(baseDB([{ id: "i1", name: "牛奶", cat: "c_food" }]));
+     const res = await storage.exportBackup(1767225600000);
+ 
+@@ -194,6 +196,7 @@ test("M10 · exportBackup：待办读盘**错误态**（损坏）→ 备份失
+   wx.store[todoStore.TODO_KEY] = "{ 这不是合法 JSON";
+ 
+   await withWx(wx, async function(){
++    assert.equal((await storage.load()).writable,true);
+     core.setDB(baseDB());
+     const res = await storage.exportBackup(1767225600000);
+     assert.equal(res.ok, false, "待办读不出来时备份**必须失败**（不得假装成功）");
+@@ -210,6 +213,7 @@ test("M10 · exportBackup：待办**版本不认识** → 同样失败退出（
+   wx.store[todoStore.TODO_KEY] = { version: 99, tasks: [oneTask("t1")], updatedAt: 1700000000000 };
+ 
+   await withWx(wx, async function(){
++    assert.equal((await storage.load()).writable,true);
+     core.setDB(baseDB());
+     const res = await storage.exportBackup(1767225600000);
+     assert.equal(res.ok, false, "版本不认识时备份**必须失败**");
+@@ -226,6 +230,7 @@ test("M10 · exportBackup：待办**合法空态**（本机没有待办）→ 
+   // ⚠️ **不塞待办键** → 读盘是合法空态（不是错误态）
+ 
+   await withWx(wx, async function(){
++    assert.equal((await storage.load()).writable,true);
+     core.setDB(baseDB());
+     const res = await storage.exportBackup(1767225600000);
+     assert.equal(res.ok, true, "合法空态**可以**备份（它是正常态，不是错误）");
+@@ -245,6 +250,7 @@ test("exportBackup：L1 导出产物生成异常 → 失败退出（reason = exp
+   wx.store[storage.PREFS_KEY] = JSON.stringify({});
+ 
+   await withWx(wx, async function(){
++    assert.equal((await storage.load()).writable,true);
+     // ⚠️ **L1 库还没建立**（`core.getDB()` 为 null）→ `core.exportPayload()` 会抛异常
+     //   → 备份**必须**把异常收成结构化失败（页面不该接一个 reject 也不知道该提示什么）。
+     core.setDB(null);
+@@ -268,6 +274,7 @@ test("M11 · clearAll：全量清空**必须连待办独立键一起清掉**（
+   wx.store[todoStore.TODO_KEY] = todoEnvelope([oneTask("t1")], 1700000000000);
+ 
+   await withWx(wx, async function(){
++    assert.equal((await storage.load()).writable,true);
+     core.setDB(baseDB([{ id: "i1", name: "牛奶", cat: "c_food" }]));
+     const res = await storage.clearAll();
+ 
+@@ -290,6 +297,7 @@ test("M11 · clearAll：待办键**删除失败** → failures 如实列出该
+   wx.store[todoStore.TODO_KEY] = todoEnvelope([oneTask("t1")], 1700000000000);
+ 
+   await withWx(wx, async function(){
++    assert.equal((await storage.load()).writable,true);
+     core.setDB(baseDB());
+     const res = await storage.clearAll();
+ 
+diff --git a/miniprogram/tests/schema-v5-migration.test.js b/miniprogram/tests/schema-v5-migration.test.js
+index b1f81ce..b6ffb18 100644
+--- a/miniprogram/tests/schema-v5-migration.test.js
++++ b/miniprogram/tests/schema-v5-migration.test.js
+@@ -73,6 +73,7 @@ function makeWx(){
+       if (store[arg.key] === undefined){ if (arg.fail) arg.fail({ errMsg: "getStorage:fail" }); return; }
+       if (arg.success) arg.success({ data: store[arg.key] });
+     },
++    getStorageInfo(arg){ arg.success({keys:Object.keys(store)}); },
+     setStorage(arg){
+       if (wx.failMain && arg.key === storage.LS_KEY){
+         if (arg.fail) arg.fail({ errMsg: "setStorage:fail quota" });
+@@ -420,7 +421,10 @@ test("M8 · 三处根对象键集合必须彼此相等且恰为 14 键（load 
+     await withWx(wx, async function(){
+       const res = await storage.load();
+       assert.equal(res.corrupted, true, "坏 JSON 必须判损坏");
+-      freshKeys = Object.keys(res.db).sort();
++      assert.equal(res.writable,false,"损坏占位不授写资格");
++      const recovered=await storage.load({recoverCorrupted:true});
++      assert.equal(recovered.recovered,true);
++      freshKeys = Object.keys(recovered.db).sort();
+     });
+   }
+ 
+diff --git a/miniprogram/tests/storage-queue.test.js b/miniprogram/tests/storage-queue.test.js
+index abed572..f5c71d0 100644
+--- a/miniprogram/tests/storage-queue.test.js
++++ b/miniprogram/tests/storage-queue.test.js
+@@ -47,9 +47,17 @@ function makeGateWx(){
+       if (store[arg.key] === undefined){ arg.fail && arg.fail({ errMsg: "getStorage:fail data not found" }); return; }
+       arg.success && arg.success({ data: store[arg.key] });
+     },
++    getStorageInfo(arg){ arg.success({keys:Object.keys(store)}); },
+     setStorage(arg){ pending.writes.push(arg); },          // 不自动完成 → 测试手动 gate
+     setStorageSync(key, data){ store[key] = data; },
+-    removeStorage(arg){ pending.removes.push(arg); },      // 不自动完成 → 测试手动 gate
++    removeStorage(arg){
++      // 不存在的键即时返回平台缺键；有值删除仍由测试 gate，保留删除交错判据。
++      if (!Object.prototype.hasOwnProperty.call(store, arg.key)){
++        arg.fail && arg.fail({errMsg:"removeStorage:fail data not found"});
++        return;
++      }
++      pending.removes.push(arg);
++    },
+     getStorageSync(key){ return store[key] === undefined ? "" : store[key]; },
+     removeStorageSync(key){ delete store[key]; },
+     showToast(arg){ pending.toasts.push(arg.title); },
+@@ -67,6 +75,12 @@ function withWx(wx, fn){
+           function(e){ global.wx = prev; throw e; });
+ }
+ 
++async function loadFixture(wx, db){
++  wx.store[storage.LS_KEY]=JSON.stringify(db);
++  const state=await storage.load();
++  assert.equal(state.writable,true,"queue fixtures must qualify through real load");
++}
++
+ const tick = function(){ return new Promise(function(r){ setImmediate(r); }); };
+ 
+ /** 精确完成**当前一个**挂起写（不排空 —— 后续任务的写还在队列里没发起，不能误伤）。 */
+@@ -133,7 +147,7 @@ test("CR-001：主键删除失败 → 返回 {ok:false, mainDeleted:false}，内
+     await withWx(wx, async function(){
+       resetModuleState();
+       const db = baseDB([{ id: "i1", name: "牛奶", cat: "c_cos" }]);
+-      core.setDB(db);
++      await loadFixture(wx, db);
+       wx.store[storage.LS_KEY] = JSON.stringify(db);
+       storage.setEverAdded(4);
+       storage.setFavHintOff(true);
+@@ -162,7 +176,7 @@ test("CR-001：清空失败后紧接着保存设置 → 不丢物品（下一次
+     await withWx(wx, async function(){
+       resetModuleState();
+       const db = baseDB([{ id: "i1", name: "牛奶", cat: "c_cos" }]);
+-      core.setDB(db);
++      await loadFixture(wx, db);
+       wx.store[storage.LS_KEY] = JSON.stringify(db);
+       storage.setEverAdded(4);
+ 
+@@ -194,7 +208,7 @@ test("CR-001/CR-002：待处理保存在前、清空在后 → 清空成功后
+   try {
+     await withWx(wx, async function(){
+       resetModuleState();
+-      core.setDB(baseDB([{ id: "i1", name: "牛奶", cat: "c_cos" }]));
++      await loadFixture(wx, baseDB([{ id: "i1", name: "牛奶", cat: "c_cos" }]));
+ 
+       // 用户提交先入队（写发起后**故意不触发**），清空随后入队（必须排队等待）
+       const pSave = storage.commit(function(){
+@@ -240,7 +254,7 @@ test("CR-002：成功/成功 → 内存与磁盘含两次修改，主键/影子
+   try {
+     await withWx(wx, async function(){
+       resetModuleState();
+-      core.setDB(baseDB());
++      await loadFixture(wx, baseDB());
+       storage.setEverAdded(7);
+       wx.store[storage.LS_KEY] = JSON.stringify(core.getDB());
+ 
+@@ -268,7 +282,7 @@ test("CR-002：失败/成功 → A 回滚自己的改动，B 的成功不被旧
+   try {
+     await withWx(wx, async function(){
+       resetModuleState();
+-      core.setDB(baseDB());
++      await loadFixture(wx, baseDB());
+       storage.setEverAdded(7);
+ 
+       const pair = overlappingPair();
+@@ -298,7 +312,7 @@ test("CR-002：成功/失败 → A 的成功保留，B 只回滚自己的改动"
+   try {
+     await withWx(wx, async function(){
+       resetModuleState();
+-      core.setDB(baseDB());
++      await loadFixture(wx, baseDB());
+       storage.setEverAdded(7);
+ 
+       const pair = overlappingPair();
+@@ -325,7 +339,7 @@ test("CR-002：失败/失败 → 内存与磁盘回到原状，模块级计数
+     await withWx(wx, async function(){
+       resetModuleState();
+       const original = baseDB();
+-      core.setDB(original);
++      await loadFixture(wx, original);
+       wx.store[storage.LS_KEY] = JSON.stringify(original);
+       storage.setEverAdded(7);
+       const diskBefore = wx.store[storage.LS_KEY];
+@@ -357,7 +371,7 @@ test("CR-002：后台扫描静默保存与用户提交交错 → 互不覆盖，
+         openDate: "", openVal: "", openUnit: "m", directExpiry: "", note: "",
+         createdAt: Date.now(), alerted: "", ackAt: null, handledAt: null
+       };
+-      core.setDB(baseDB([item]));
++      await loadFixture(wx, baseDB([item]));
+       wx.store[storage.LS_KEY] = JSON.stringify(core.getDB());
+ 
+       // 扫描同步置位去重位 + 静默落盘入队；用户的阈值修改随后入队
+@@ -401,7 +415,7 @@ test("CR-002（r1）：用户写失败回滚不得丢掉在飞窗口内扫描置
+     await withWx(wx, async function(){
+       resetModuleState();
+       const alerts = require("../utils/alerts.js");
+-      core.setDB(baseDB([expiringItem()]));
++      await loadFixture(wx, baseDB([expiringItem()]));
+       wx.store[storage.LS_KEY] = JSON.stringify(core.getDB());
+ 
+       // 用户阈值修改先出队、写在飞（= 真实环境的「回调未回」窗口）
+@@ -448,7 +462,7 @@ test("CR-002（r1）：终局归档（handledAt）在同样的反向交错中不
+       resetModuleState();
+       const alerts = require("../utils/alerts.js");
+       // 曾「先别提醒」+ 已过期 3 天（dnd:false → inDND() 恒 false，测试与运行时钟无关）
+-      core.setDB(baseDB([expiringItem({
++      await loadFixture(wx, baseDB([expiringItem({
+         directExpiry: core.toISO(core.addDays(core.today(), -3)),
+         prod: "", shelfVal: "", shelfUnit: "m",
+         ackAt: Date.now() - 5000, alerted: "0|1|3|T7"
+@@ -490,7 +504,7 @@ test("CR-002（r1）：仅扫描发生（无其他写者）→ 去重位必须
+     await withWx(wx, async function(){
+       resetModuleState();
+       const alerts = require("../utils/alerts.js");
+-      core.setDB(baseDB([expiringItem()]));
++      await loadFixture(wx, baseDB([expiringItem()]));
+       wx.store[storage.LS_KEY] = JSON.stringify(core.getDB());
+ 
+       const fresh = alerts.scanAlerts();
+@@ -515,7 +529,7 @@ test("CR-015：主键成功写入 → `_corrupted` 副本按约定删除", async
+   try {
+     await withWx(wx, async function(){
+       resetModuleState();
+-      core.setDB(baseDB());
++      await loadFixture(wx, baseDB());
+       wx.store[storage.CORRUPTED_KEY] = "private raw backup";
+ 
+       const p = storage.save(core.getDB());
+@@ -534,7 +548,7 @@ test("CR-015：主键写入失败 → 副本必须保留（它可能是唯一线
+   try {
+     await withWx(wx, async function(){
+       resetModuleState();
+-      core.setDB(baseDB());
++      await loadFixture(wx, baseDB());
+       wx.store[storage.CORRUPTED_KEY] = "private raw backup";
+ 
+       const p = storage.save(core.getDB());
+@@ -552,7 +566,7 @@ test("CR-015：副本清理失败 → 不撤销已成功的主保存、不谎报
+   try {
+     await withWx(wx, async function(){
+       resetModuleState();
+-      core.setDB(baseDB());
++      await loadFixture(wx, baseDB());
+       wx.store[storage.CORRUPTED_KEY] = "private raw backup";
+ 
+       // 第一次保存：主键成功，但副本删除失败（键仍真在 → 复查确认残留）
+@@ -583,7 +597,7 @@ test("CR-002（复审）：A 的写在飞期间 B 入队 → B 不发起写；A
+   try {
+     await withWx(wx, async function(){
+       resetModuleState();
+-      core.setDB(baseDB());
++      await loadFixture(wx, baseDB());
+       storage.setEverAdded(7);
+ 
+       // A 出队、A 的写挂起（= 真实环境的「回调未完成」窗口）
+@@ -629,7 +643,7 @@ test("CR-002（复审）：真实 setTimeout 回调在飞期间入队的新写
+   try {
+     await withWx(wx, async function(){
+       resetModuleState();
+-      core.setDB(baseDB());
++      await loadFixture(wx, baseDB());
+       const launched = [];
+ 
+       // A 的写：平台回调延迟 10ms（真实异步回调，不由测试手动 gate）
+@@ -668,7 +682,7 @@ test("CR-001（复审）：clearAll 等待删主键回调期间 save 入队 →
+     await withWx(wx, async function(){
+       resetModuleState();
+       const db = baseDB([{ id: "i1", name: "牛奶", cat: "c_cos" }]);
+-      core.setDB(db);
++      await loadFixture(wx, db);
+       wx.store[storage.LS_KEY] = JSON.stringify(db);
+ 
+       const pClear = storage.clearAll();
+@@ -705,15 +719,17 @@ test("CR-002/CR-015（复审）：损坏副本写（writeCorruptedCopy）在飞
+     await withWx(wx, async function(){
+       resetModuleState();
+       const db = baseDB([{ id: "i1", name: "牛奶", cat: "c_cos" }]);
+-      core.setDB(db);
++      await loadFixture(wx, db);
+       wx.store[storage.LS_KEY] = JSON.stringify(db);
+ 
+       // 损坏冷启动链路的第一步：副本写发起（挂起 = 真实环境「回调未回」窗口）
++      wx.store[storage.LS_KEY] = "raw private snapshot";
++      assert.equal((await storage.load()).state,"corrupted");
+       const pCopy = storage.writeCorruptedCopy("raw private snapshot");
+       await tick();
+       assert.equal(wx.pending.writes.length, 1, "前置：副本写已发起");
+ 
+-      // —— 副本写在飞期间用户执行清空（ready 先于副本写兑现，这是可达时序）——
++      // —— 直接维护原语竞争；当前启动ready已等待恢复，不再声称UI可先于ready清空 ——
+       const pClear = storage.clearAll();
+       await tick(); await tick();
+       assert.equal(wx.pending.removes.length, 0,
+@@ -742,7 +758,7 @@ test("CR-015（复审）：save(db, quiet, {keepCorrupted:true}) 成功后副本
+   try {
+     await withWx(wx, async function(){
+       resetModuleState();
+-      core.setDB(baseDB());
++      await loadFixture(wx, baseDB());
+ 
+       // 损坏恢复路径的落盘：keepCorrupted 豁免（副本是本次损坏的唯一线索，PRD §6.5 验收场景①）
+       // 顺序与 app.js 一致：先 writeCorruptedCopy（此处直接预置），再 save(..., {keepCorrupted:true})
+@@ -757,7 +773,7 @@ test("CR-015（复审）：save(db, quiet, {keepCorrupted:true}) 成功后副本
+       assert.equal(wx.pending.removes.length, 0, "keepCorrupted 路径不得发起任何副本删除");
+ 
+       // 用户之后的正常保存（不带 opts）→ 按 PRD §6.5 清理副本
+-      const p2 = storage.save(core.getDB(), true);
++      const p2 = storage.save(core.getDB(), false);
+       await tick();
+       await settleWrites(wx, "ok");
+       await settleRemoves(wx, "ok");
+diff --git a/miniprogram/tests/storage.test.js b/miniprogram/tests/storage.test.js
+index 24d2d25..0092e26 100644
+--- a/miniprogram/tests/storage.test.js
++++ b/miniprogram/tests/storage.test.js
+@@ -27,6 +27,7 @@ function makeWx(opts){
+       if (store[arg.key] === undefined){ if (arg.fail) arg.fail({ errMsg: "getStorage:fail" }); return; }
+       if (arg.success) arg.success({ data: store[arg.key] });
+     },
++    getStorageInfo(arg){ arg.success({ keys: Object.keys(store) }); },
+     setStorage(arg){
+       calls.asyncWrites.push(arg.key);
+       if (o.failKey && o.failKey === arg.key){ if (arg.fail) arg.fail({ errMsg: "setStorage:fail" }); return; }
+@@ -71,10 +72,16 @@ function baseDB(items){
+   };
+ }
+ 
++async function loadFixture(wx, db){
++  wx.store[storage.LS_KEY] = JSON.stringify(db || baseDB());
++  const state = await storage.load();
++  assert.equal(state.writable, true, "write fixtures must pass production load");
++}
++
+ test("save：主键走**异步** wx.setStorage，影子键走**同步** wx.setStorageSync", async () => {
+   const wx = makeWx();
+   await withWx(wx, async function(){
+-    core.setDB(baseDB());
++    await loadFixture(wx);
+     const ok = await storage.save(core.getDB());
+     assert.equal(ok, true);
+     assert.ok(wx.calls.asyncWrites.includes(storage.LS_KEY), "主键必须用 wx.setStorage（异步）");
+@@ -90,7 +97,7 @@ test("save：**影子键写入在主键成功之后**（顺序是可保证的事
+   wx.setStorage = function(arg){ order.push("async:" + arg.key); return origSet(arg); };
+   wx.setStorageSync = function(k, d){ order.push("sync:" + k); return origSync(k, d); };
+   await withWx(wx, async function(){
+-    core.setDB(baseDB());
++    await loadFixture(wx);
+     await storage.save(core.getDB());
+     assert.ok(order.indexOf("async:" + storage.LS_KEY) < order.indexOf("sync:" + storage.PREFS_KEY),
+               "影子键必须**后**写：" + order.join(" → "));
+@@ -100,7 +107,7 @@ test("save：**影子键写入在主键成功之后**（顺序是可保证的事
+ test("save：主键失败 → 返回 false + 弹「保存失败，请重试」（icon:'none'），且**不弹成功提示**", async () => {
+   const wx = makeWx({ failKey: storage.LS_KEY });
+   await withWx(wx, async function(){
+-    core.setDB(baseDB());
++    await loadFixture(wx);
+     const ok = await storage.save(core.getDB());
+     assert.equal(ok, false);
+     assert.equal(wx.calls.toasts.length, 1);
+@@ -118,7 +125,7 @@ test("save(quiet)：失败**不弹 toast**，但**必须 console.warn**", async
+   console.warn = function(){ warns.push(Array.prototype.slice.call(arguments).join(" ")); };
+   try {
+     await withWx(wx, async function(){
+-      core.setDB(baseDB());
++      await loadFixture(wx);
+       const ok = await storage.save(core.getDB(), true);
+       assert.equal(ok, false);
+     });
+@@ -130,7 +137,7 @@ test("save(quiet)：失败**不弹 toast**，但**必须 console.warn**", async
+ test("commit：成功 → 只在 success 分支弹 okMsg", async () => {
+   const wx = makeWx();
+   await withWx(wx, async function(){
+-    core.setDB(baseDB());
++    await loadFixture(wx);
+     const ok = await storage.commit(function(){
+       const db = core.getDB();
+       db.threshold = 30;
+@@ -146,7 +153,7 @@ test("commit：成功 → 只在 success 分支弹 okMsg", async () => {
+ test("commit：失败 → 回滚（**快照式**）+ 不弹 okMsg + 弹失败提示", async () => {
+   const wx = makeWx({ failKey: storage.LS_KEY });
+   await withWx(wx, async function(){
+-    core.setDB(baseDB());
++    await loadFixture(wx);
+     const before = core.getDB().threshold;
+     const ok = await storage.commit(function(){
+       const db = core.getDB();
+@@ -165,7 +172,7 @@ test("commit：失败 → 回滚（**快照式**）+ 不弹 okMsg + 弹失败提
+ test("commit：回滚是**快照式**，不是自减（EVER_ADDED 从 7 被改成 100 → 回滚后仍是 7）", async () => {
+   const wx = makeWx({ failKey: storage.LS_KEY });
+   await withWx(wx, async function(){
+-    core.setDB(baseDB());
++    await loadFixture(wx);
+     storage.setEverAdded(7);
+     const ok = await storage.commit(function(){
+       storage.setEverAdded(100);            // ⚠️ **不是** 7 + 1
+@@ -179,7 +186,7 @@ test("commit：回滚是**快照式**，不是自减（EVER_ADDED 从 7 被改
+ test("commit：apply 抛异常 → 同样回滚 + 弹失败提示（不吞异常、不崩页面）", async () => {
+   const wx = makeWx();
+   await withWx(wx, async function(){
+-    core.setDB(baseDB());
++    await loadFixture(wx);
+     const before = core.getDB().threshold;
+     const ok = await storage.commit(function(){
+       const db = core.getDB();
+@@ -245,16 +252,23 @@ test("load：主键有效 → 恢复物品与设置；`everAdded` 从影子键
+   });
+ });
+ 
+-test("load：主键损坏 → corrupted=true + 重置为空 + **沿用旧 deviceId**（DoD 64）", async () => {
++test("load：损坏只读不可写；受保护恢复成功才重置并沿用 deviceId（IF-project-05 / DoD 64）", async () => {
+   const wx = makeWx();
+   wx.store[storage.LS_KEY] = "{ 不是 JSON";
+   wx.store[storage.PREFS_KEY] = JSON.stringify({ everAdded: 0, deviceId: "d-old" });
+   await withWx(wx, async function(){
+     const res = await storage.load();
+     assert.equal(res.corrupted, true);
+-    assert.equal(res.db.items.length, 0);
+-    assert.equal(res.db.deviceId, "d-old", "主键损坏时不得重新生成 deviceId");
+-    assert.equal(storage.getEverAdded(), 0, "损坏重置 ≠ 用户删光了 → 曾录入件数归零");
++    assert.equal(res.writable, false);
++    assert.equal(wx.store[storage.LS_KEY], "{ 不是 JSON", "只读load不能覆盖坏原文");
++    assert.equal(wx.calls.asyncWrites.length, 0);
++    const recovered = await storage.load({ recoverCorrupted: true });
++    assert.equal(recovered.recovered, true);
++    assert.equal(recovered.writable, true);
++    assert.equal(recovered.db.items.length, 0);
++    assert.equal(recovered.db.deviceId, "d-old", "恢复成功时不得重新生成deviceId");
++    assert.equal(wx.store[storage.CORRUPTED_KEY], "{ 不是 JSON");
++    assert.equal(storage.getEverAdded(), 0, "已确认恢复重置才归零");
+   });
+ });
+ 
+diff --git a/miniprogram/tests/t-ledger-001-pages.test.js b/miniprogram/tests/t-ledger-001-pages.test.js
+index 578c7a1..1b4f7b1 100644
+--- a/miniprogram/tests/t-ledger-001-pages.test.js
++++ b/miniprogram/tests/t-ledger-001-pages.test.js
+@@ -401,9 +401,10 @@ test("详情 · **主编辑次删除**（D-200）：编辑是主按钮，删除
+   assert.equal(L.detail.delete, "删除账目", "删除动作的文案不对");
+ });
+ 
+-test("详情 · 删除成功后**回来源页**（从统计进来 → 回统计，不回首页 · F-01-AC-13）", () => {
++test("详情 · 删除成功后**回来源页**（从统计进来 → 回统计，不回首页 · F-01-AC-13）", async () => {
+   const page = openPage("pages/ledger/detail.js", [ E("a", "expense", 1000, "food", CUR + "-02") ],
+     { id: "a", from: "stats" });
++  await require("./_page-helpers.js").loadStoredDB(global.wx, core.getDB());
+   assert.equal(page.source, "stats", "详情页没记住来源");
+   // 页面栈：统计页在下面一层（统计 → 详情）→ 删除后回**统计**，不是回首页。
+   global.getCurrentPages = function(){ return [{}, {}]; };
+diff --git a/miniprogram/tests/todo-store.test.js b/miniprogram/tests/todo-store.test.js
+index 7d05900..a28b289 100644
+--- a/miniprogram/tests/todo-store.test.js
++++ b/miniprogram/tests/todo-store.test.js
+@@ -9,10 +9,11 @@
+  *   → 违反 PRD 原文「存储损坏 / 版本不认识 → 提示「数据读取失败」并给「重试 / 清空」出口；
+  *   **不静默清空**」。
+  *
+- * 覆盖的四态：
+- * - `empty`      —— 键不存在 / 值为空 → **不是错误态**（新用户第一次进不该看到「读取失败」）
++ * 覆盖的五态（IF-project-05）：
++ * - `empty`      —— 成功枚举确认键不存在 → **不是错误态**（新用户第一次进不该看到「读取失败」）
+  * - `ok`         —— 正常读到（条目已归一化）
+  * - `corrupted`  —— JSON 解析失败 / 结构不对 → **不是空态**
++ * - `ioError`    —— 读取失败且无法确认不存在 → 拒写
+  * - `badVersion` —— 版本不认识 → **不是空态**（形状可能变了 → 不猜）
+  */
+ "use strict";
+@@ -36,6 +37,10 @@ function makeWx(opts){
+       }
+       if (arg.success) arg.success({ data: store[arg.key] });
+     },
++    getStorageInfo(arg){
++      if (o.failInfo){ arg.fail({ errMsg: "getStorageInfo:fail synthetic" }); return; }
++      arg.success({ keys: Object.keys(store) });
++    },
+     setStorage(arg){
+       calls.writes.push(arg.key);
+       if (o.failKey && o.failKey === arg.key){
+@@ -164,8 +169,8 @@ test("`load()` 是**宽容版**：坏数据也返回数组（角标计数等场
+ test("写入：**独立 key** + 带版本号（`version` / `tasks` / `updatedAt`）", async () => {
+   const wx = makeWx();
+   await withWx(wx, async function(){
+-    const ok = await todoStore.save([oneTask("t1")]);
+-    assert.equal(ok, true);
++    const result = await todoStore.mutate(() => [oneTask("t1")]);
++    assert.equal(result.ok, true);
+     assert.ok(wx.calls.writes.includes(todoStore.TODO_KEY), "必须写待办那一个 key");
+     const saved = wx.store[todoStore.TODO_KEY];
+     assert.equal(saved.version, todoStore.TODO_VERSION);
+@@ -181,8 +186,10 @@ test("写入：**独立 key** + 带版本号（`version` / `tasks` / `updatedAt`
+ test("写入失败 → **返回 false**（页面据此提示「保存失败」，不假装成功）", async () => {
+   const wx = makeWx({ failKey: todoStore.TODO_KEY });
+   await withWx(wx, async function(){
+-    const ok = await todoStore.save([oneTask("t1")]);
+-    assert.equal(ok, false);
++    const result = await todoStore.mutate(() => [oneTask("t1")]);
++    assert.equal(result.ok, false);
++    assert.equal(result.reason, "saveFailed");
++    assert.equal(wx.calls.writes.length, 1, "必须确实到达写失败分支");
+   });
+ });
+ 
+@@ -302,11 +309,12 @@ test("`mutate`：写盘失败 → `ok=false` / `reason='saveFailed'`（界面据
+  * ⚠️ **为什么上面那些测试没抓到**：它们覆盖了 ok / corrupted / badVersion，
+  *   **唯独漏了 empty** → 「空库能不能写」这条**最要命的路径**没人守。
+  */
+-test("`isReadError()`：**只有 corrupted / badVersion 算「读不出来」**（empty / ok 都不算）", () => {
++test("`isReadError()`：**corrupted / badVersion / ioError 算「读不出来」**（empty / ok 都不算）", () => {
+   assert.equal(todoStore.isReadError(todoStore.READ_EMPTY), false, "空 = 本机没有待办 = 正常态，不是错误");
+   assert.equal(todoStore.isReadError(todoStore.READ_OK), false, "正常读到 = 不是错误");
+   assert.equal(todoStore.isReadError(todoStore.READ_CORRUPTED), true, "内容坏了 = 读不出来");
+   assert.equal(todoStore.isReadError(todoStore.READ_BAD_VERSION), true, "版本不认识 = 读不出来");
++  assert.equal(todoStore.isReadError(todoStore.READ_IO_ERROR), true);
+   assert.equal(todoStore.isReadError(""), true, "不认识的状态一律当「读不出来」（**不猜**）");
+ });
+ 
+diff --git a/miniprogram/tests/_review-a1-fixture.cjs b/miniprogram/tests/_review-a1-fixture.cjs
+new file mode 100644
+index 0000000..b9380e2
+--- /dev/null
++++ b/miniprogram/tests/_review-a1-fixture.cjs
+@@ -0,0 +1,51 @@
++'use strict';
++// Only external wx IO is replaced. All business/queue/read qualification code is real.
++const path = require('node:path');
++const assert = require('node:assert/strict');
++const mini = path.resolve(__dirname, '..');
++const clone = x => x === undefined ? undefined : JSON.parse(JSON.stringify(x));
++function task(id, extra={}) {
++  return {id,title:id,dueISO:new Date().toLocaleDateString('en-CA'),repeat:'',note:'',done:false,source:'manual',createdAt:1,...extra};
++}
++function fixture(extra={}) {
++  return {schemaVersion:5,threshold:7,notify:true,dnd:false,analytics:true,continuousMode:false,
++    categories:[{id:'c_food',name:'食品',def:true,order:1}],items:[],weights:[],weightSettings:{unit:'kg'},
++    ledgerEntries:[],lastCategory:null,lastShelfByCat:{},deviceId:'d-qa-a1',...extra};
++}
++function harness() {
++  for(const k of Object.keys(require.cache)) if(k.startsWith(path.join(mini,'utils')+path.sep) || k===path.join(__dirname,'_page-helpers.js') || k===path.join(mini,'app.js')) delete require.cache[k];
++  const H=require('./_page-helpers.js');
++  const core=require('../utils/core.js'), storage=require('../utils/storage.js'), todo=require('../utils/todo-store.js');
++  const w=H.makeWxStub(); const calls={reads:[],infos:0,writes:[],removes:[],syncWrites:[]};
++  w.getStorage=o=>{calls.reads.push(o.key); if(!Object.hasOwn(w.store,o.key)) return o.fail({errMsg:'synthetic read failure'}); o.success({data:clone(w.store[o.key])});};
++  w.getStorageInfo=o=>{calls.infos++;o.success({keys:Object.keys(w.store)});};
++  w.setStorage=o=>{calls.writes.push(o.key);w.store[o.key]=clone(o.data);o.success({});};
++  w.setStorageSync=(k,v)=>{calls.syncWrites.push(k);w.store[k]=clone(v);};
++  w.removeStorage=o=>{calls.removes.push(o.key);delete w.store[o.key];o.success({});};
++  w.navigateBack=()=>{};w.redirectTo=()=>{};w.navigateTo=()=>{};w.reLaunch=()=>{};w.nextTick=f=>f();
++  global.wx=w;global.getCurrentPages=()=>[{}];
++  let app;global.App=x=>app=x;require('../app.js');global.getApp=()=>app;
++  const pages=[];
++  async function seed(db=fixture(), tasks) {
++    w.store[storage.LS_KEY]=JSON.stringify(db);
++    if(tasks) w.store[todo.TODO_KEY]={version:1,tasks:clone(tasks),updatedAt:1};
++    const r=await app.onLaunch();assert.equal(r.writable,true);return r;
++  }
++  async function page(name,query={}) {
++    const p=H.loadPage(name);p.route=name.replace(/\.js$/,'');pages.push(p);
++    if(p.onLoad)p.onLoad(query);if(p.onShow)p.onShow();await H.tick(2);return p;
++  }
++  function hold(key) {
++    const original=w.setStorage;const pending=[];let enabled=true;
++    w.setStorage=o=>{if(enabled&&o.key===key){pending.push(o);return;}original(o);};
++    return {pending,release(ok=true){assert.equal(pending.length,1,'exactly one write at barrier');const o=pending.shift();if(ok)original(o);else o.fail({errMsg:'synthetic quota failure'});},stop(){enabled=false;}};
++  }
++  async function cold() {
++    for(const rel of ['storage.js','core.js','todo-store.js','storage-runtime.js']) delete require.cache[require.resolve('../utils/'+rel)];
++    const s=require('../utils/storage.js'),ts=require('../utils/todo-store.js');
++    return {main:await s.load(),todo:await ts.loadState()};
++  }
++  function stop(){for(const p of pages)if(p.onUnload)p.onUnload();}
++  return {H,core,storage,todo,w,calls,app,seed,page,hold,cold,stop};
++}
++module.exports={harness,fixture,task,clone};
+diff --git a/miniprogram/tests/review-a1-storage.test.js b/miniprogram/tests/review-a1-storage.test.js
+new file mode 100644
+index 0000000..5bfe373
+--- /dev/null
++++ b/miniprogram/tests/review-a1-storage.test.js
+@@ -0,0 +1,84 @@
++'use strict';
++// Expected behavior: architecture/model v2.0 IF05/06; qa-intake TC001/002/005/010.
++const test=require('node:test'),assert=require('node:assert/strict');
++const {harness,fixture,task,clone}=require('./_review-a1-fixture.cjs');
++const kept=()=>fixture({items:[{id:'item-old',name:'old'}],ledgerEntries:[{id:'ledger-old',amountFen:12300}],weights:[{id:'weight-old',weightG:67500}]});
++for(const prefs of [false,true]) for(const mode of ['fail','throw']) {
++  test(`TC-review-001 main ${mode}, prefs=${prefs}: startup and second write cannot replace old data; retry/cold read`,async()=>{
++    const h=harness(),{w,storage:s,core,app}=h;const raw=JSON.stringify(kept());w.store[s.LS_KEY]=raw;
++    if(prefs)w.store[s.PREFS_KEY]=JSON.stringify({deviceId:'d-qa-a1',analytics:false});
++    const read=w.getStorage;w.getStorage=o=>{if(o.key===s.LS_KEY){if(mode==='throw')throw Error('synthetic');return o.fail({errMsg:'data not found is not proof'});}read(o);};
++    const r=await app.onLaunch();assert.equal(r.state,'ioError');assert.equal(r.writable,false);
++    let applied=false;assert.equal(await s.commit(()=>{applied=true;core.getDB().dnd=true;return s.save(core.getDB());}),false);
++    assert.equal(applied,false);assert.equal(await s.save(core.getDB(),true),false);
++    assert.equal(await s.savePrefsQuiet({analytics:true}),false);assert.equal(h.calls.writes.length,0);assert.equal(h.calls.syncWrites.length,0);assert.equal(w.store[s.LS_KEY],raw);
++    w.getStorage=read;const n=h.calls.reads.length;assert.equal((await app.reloadData({readOnly:true})).writable,true);assert(h.calls.reads.length>n);assert.equal(h.calls.writes.length,0);
++    assert.equal(await s.commit(()=>{core.getDB().dnd=true;return s.save(core.getDB());}),true);
++    const cold=await h.cold();assert.deepEqual(cold.main.db.items,kept().items);assert.deepEqual(cold.main.db.ledgerEntries,kept().ledgerEntries);assert.deepEqual(cold.main.db.weights,kept().weights);assert.equal(cold.main.db.dnd,true);
++  });
++}
++test('TC-review-001 absence requires successful enumeration; empty startup/new todo positive controls',async()=>{
++  const h=harness();const r=await h.app.onLaunch();assert.equal(r.state,'empty');assert.equal(r.writable,true);assert(h.calls.infos>0);
++  assert.equal(await h.storage.commit(()=>{h.core.getDB().dnd=true;return h.storage.save(h.core.getDB());}),true);
++  assert.equal((await h.todo.mutate(a=>a.concat(task('new')))).ok,true);
++  assert.equal((await h.cold()).todo.tasks[0].id,'new');
++});
++for(const info of ['fail','missing','malformed']) test(`TC-review-001 unknown absence (${info}) refuses main/todo writes`,async()=>{
++  const h=harness();if(info==='missing')delete h.w.getStorageInfo;
++  else h.w.getStorageInfo=o=>info==='fail'?o.fail({}):o.success({keys:null});
++  assert.equal((await h.app.onLaunch()).state,'ioError');assert.equal(await h.storage.save(h.core.getDB(),true),false);
++  let called=false;const r=await h.todo.mutate(a=>{called=true;return a.concat(task('new'));});assert.equal(r.reason,'readFailed');assert.equal(called,false);assert.equal(h.calls.writes.length,0);
++});
++for(const raw of ['',null,42]) test(`TC-review-001 success content ${JSON.stringify(raw)} is damaged, never absent`,async()=>{
++  const h=harness();h.w.store[h.storage.LS_KEY]=raw;h.w.store[h.todo.TODO_KEY]=raw;
++  assert.equal((await h.storage.load()).state,'corrupted');assert.equal((await h.todo.loadState()).state,'corrupted');
++  assert.equal(await h.storage.save(h.core.getDB(),true),false);assert.equal((await h.todo.mutate(a=>a)).ok,false);assert.equal(h.calls.writes.length,0);
++});
++test('TC-review-001 todo IO failure preserves existing, recovered legitimate addition retains both on cold read',async()=>{
++  const h=harness();await h.seed(fixture(),[task('existing')]);const raw=clone(h.w.store[h.todo.TODO_KEY]),read=h.w.getStorage;
++  h.w.getStorage=o=>o.key===h.todo.TODO_KEY?o.fail({errMsg:'system'}):read(o);
++  assert.equal((await h.todo.mutate(a=>a.concat(task('new')))).reason,'readFailed');assert.deepEqual(h.w.store[h.todo.TODO_KEY],raw);
++  h.w.getStorage=read;assert.equal((await h.todo.mutate(a=>a.concat(task('new')))).ok,true);assert.deepEqual((await h.cold()).todo.tasks.map(x=>x.id),['existing','new']);
++});
++test('TC-review-001 remove failure + unknown verification never reports success (main and todo); absent is idempotent',async()=>{
++  const h=harness();await h.seed(kept(),[task('existing')]);const before=clone(h.w.store);const read=h.w.getStorage,remove=h.w.removeStorage;
++  h.w.removeStorage=o=>o.fail({errMsg:'system'});h.w.getStorage=o=>o.fail({errMsg:'system'});h.w.getStorageInfo=o=>o.fail({errMsg:'system'});
++  assert.equal(await h.todo.clear(),false);const r=await h.storage.clearAll();assert.equal(r.ok,false);assert.equal(r.mainDeleted,false);assert.deepEqual(h.w.store,before);
++  h.w.getStorage=read;h.w.getStorageInfo=o=>o.success({keys:Object.keys(h.w.store)});delete h.w.store[h.todo.TODO_KEY];assert.equal(await h.todo.clear(),true);h.w.removeStorage=remove;
++});
++for(const fault of ['backupWrite','backupRead','mismatch','mainWrite']) test(`TC-review-005 ${fault}: retain raw, block second write, protected recovery and cold read`,async()=>{
++  const h=harness(),s=h.storage,w=h.w;const raw='{ "items":[{"id":"recoverable-fragment"}';w.store[s.LS_KEY]=raw;w.store[s.PREFS_KEY]=JSON.stringify({deviceId:'d-old',analytics:false});
++  const write=w.setStorage,read=w.getStorage;
++  w.setStorage=o=>((fault==='backupWrite'&&o.key===s.CORRUPTED_KEY)||(fault==='mainWrite'&&o.key===s.LS_KEY))?o.fail({}):write(o);
++  w.getStorage=o=>o.key===s.CORRUPTED_KEY&&fault==='backupRead'?o.fail({}):o.key===s.CORRUPTED_KEY&&fault==='mismatch'?o.success({data:'not-the-original'}):read(o);
++  const r=await h.app.onLaunch();assert.equal(r.writable,false);assert.equal(w.store[s.LS_KEY],raw);assert.equal(await s.save(h.core.getDB(),true),false);assert.equal(w.store[s.LS_KEY],raw);
++  w.setStorage=write;w.getStorage=read;const ro=await h.app.reloadData({readOnly:true});assert.equal(ro.writable,false);assert.equal(w.store[s.LS_KEY],raw);
++  const fixed=await s.load({recoverCorrupted:true});assert.equal(fixed.writable,true);assert.equal(w.store[s.CORRUPTED_KEY],raw);assert.equal(fixed.db.deviceId,'d-old');assert.equal(fixed.db.analytics,false);
++  const cold=await h.cold();assert.equal(cold.main.state,'ok');assert.equal(w.store[s.CORRUPTED_KEY],raw);
++});
++test('TC-review-005 object raw retains type/structure; ready waits for backup + verification + reset; quiet preserves copy',async()=>{
++  const h=harness(),s=h.storage,w=h.w;const raw={items:'broken',fragment:{keep:['x',2]}};w.store[s.LS_KEY]=clone(raw);
++  const gate=h.hold(s.CORRUPTED_KEY);let ready=false;const p=h.app.onLaunch().then(r=>{ready=true;return r;});await h.H.tick();assert.equal(ready,false);assert.deepEqual(w.store[s.LS_KEY],raw);
++  assert.equal(await s.save(h.core.getDB(),true),false);gate.release();gate.stop();assert.equal((await p).writable,true);assert.deepEqual(w.store[s.CORRUPTED_KEY],raw);
++  assert.equal(await s.save(h.core.getDB(),true),true);assert.deepEqual(w.store[s.CORRUPTED_KEY],raw);
++  assert.equal(await s.save(h.core.getDB()),true);assert.equal(Object.hasOwn(w.store,s.CORRUPTED_KEY),false);
++});
++test('TC-review-002 Promise reject rolls back DB and counters, queue allows next unrelated write and cold read',async()=>{
++  const h=harness();await h.seed(kept());h.storage.setEverAdded(7);h.storage.setFavHintOff(true);
++  const r=await h.storage.commit(()=>{h.core.getDB().ledgerEntries=[];h.storage.setEverAdded(99);h.storage.setFavHintOff(false);return Promise.reject(Error('synthetic'));});
++  assert.equal(r,false);assert.equal(h.core.getDB().ledgerEntries[0].amountFen,12300);assert.equal(h.storage.getEverAdded(),7);assert.equal(h.storage.getFavHintOff(),true);
++  assert.equal(await h.storage.commit(()=>{h.core.getDB().dnd=true;return h.storage.save(h.core.getDB());}),true);assert.equal((await h.cold()).main.db.ledgerEntries[0].amountFen,12300);
++});
++test('TC-review-010 in-flight main commit and readonly reload serialize; concurrent retries coalesce, later retry reads again',async()=>{
++  const h=harness();await h.seed(kept());const gate=h.hold(h.storage.LS_KEY);
++  const p=h.storage.commit(()=>{h.core.getDB().dnd=true;return h.storage.save(h.core.getDB());});await h.H.tick();assert.equal(gate.pending.length,1);
++  const n=h.calls.reads.length;const r1=h.app.reloadData({readOnly:true}),r2=h.app.reloadData({readOnly:true});assert.equal(r1,r2);await h.H.tick();assert.equal(h.calls.reads.length,n);
++  gate.release();gate.stop();assert.equal(await p,true);assert.equal((await r1).db.dnd,true);const writes=h.calls.writes.length,reads=h.calls.reads.length;
++  await h.app.reloadData({readOnly:true});assert(h.calls.reads.length>reads);assert.equal(h.calls.writes.length,writes);assert.equal((await h.cold()).main.db.dnd,true);
++});
++test('TC-review-001/010 export refuses unknown main/todo; recovered complete backup uses existing envelope',async()=>{
++  const h=harness();await h.seed(kept(),[task('existing')]);const read=h.w.getStorage;
++  h.w.getStorage=o=>o.key===h.storage.LS_KEY?o.fail({}):read(o);await h.app.reloadData({readOnly:true});assert.equal((await h.storage.exportBackup()).json,null);
++  h.w.getStorage=read;await h.app.reloadData({readOnly:true});h.w.getStorage=o=>o.key===h.todo.TODO_KEY?o.fail({}):read(o);assert.equal((await h.storage.exportBackup()).json,null);
++  h.w.getStorage=read;const r=await h.storage.exportBackup();assert.equal(r.ok,true);const p=JSON.parse(r.json);assert.equal(p.ledgerEntries[0].amountFen,12300);assert.equal(p.todo.tasks[0].id,'existing');assert.equal(Object.hasOwn(p,'deviceId'),false);
++});
+diff --git a/miniprogram/tests/review-a1-pages.test.js b/miniprogram/tests/review-a1-pages.test.js
+new file mode 100644
+index 0000000..1de99a3
+--- /dev/null
++++ b/miniprogram/tests/review-a1-pages.test.js
+@@ -0,0 +1,102 @@
++'use strict';
++// Production Page methods and callbacks; expected results come from listed ACs, not helper output.
++const test=require('node:test'),assert=require('node:assert/strict');
++const {harness,fixture,task,clone}=require('./_review-a1-fixture.cjs');
++const event=id=>({currentTarget:{dataset:{id}}});
++const entry=()=>({id:'A',type:'expense',amountFen:12300,categoryId:'food',date:new Date().toLocaleDateString('en-CA'),source:'manual',createdAt:1});
++async function finished(h){await h.todo.loadState();await h.H.tick(2);}
++
++test('TC-review-002 ledger confirm/fail -> unrelated successful write -> production cold load; real successful deletion control',async()=>{
++  const h=harness();await h.seed(fixture({ledgerEntries:[entry()]}));const p=await h.page('pages/ledger/detail.js',{id:'A'});
++  const write=h.w.setStorage;let failed=0;h.w.setStorage=o=>{if(o.key===h.storage.LS_KEY&&!failed++){o.fail({});return;}write(o);};
++  p.onDelete();await h.H.tick(3);assert.equal(failed,1,'injected failure must be reached');assert.equal(h.core.getDB().ledgerEntries.length,1);assert.equal(JSON.parse(h.w.store[h.storage.LS_KEY]).ledgerEntries.length,1);
++  assert(h.w.pending.toasts.includes('保存失败，请重试'));assert.equal(await h.storage.commit(()=>{h.core.getDB().dnd=true;return h.storage.save(h.core.getDB());}),true);
++  const raw=h.w.store[h.storage.LS_KEY];assert.equal((await h.cold()).main.db.ledgerEntries[0].amountFen,12300);h.stop();
++  const good=harness();good.w.store[good.storage.LS_KEY]=raw;await good.app.onLaunch();const detail=await good.page('pages/ledger/detail.js',{id:'A'});detail.onDelete();await good.H.tick(3);
++  assert.equal((await good.cold()).main.db.ledgerEntries.length,0);
++  // Production deletion navigates after 600ms; settle it before replacing global wx.
++  await new Promise(resolve=>setTimeout(resolve,650));good.stop();
++});
++for(const failFirst of [false,true]) test(`TC-review-004 independent list A/detail B competition, first write failure=${failFirst}`,async()=>{
++  const h=harness();await h.seed(fixture(),[task('A'),task('B')]);const a=await h.page('pages/todo/index.js'),b=await h.page('pages/todo/detail.js',{id:'B'});
++  const gate=h.hold(h.todo.TODO_KEY);const p=a.onToggle(event('A'));await h.H.tick();assert.equal(gate.pending.length,1);
++  const readCount=h.calls.reads.length,events=h.w.pending.events.length;b.onComplete();await h.H.tick();assert.equal(h.calls.reads.length,readCount,'second page reached action but read waits for first write');assert.equal(h.w.pending.events.length,events,'no success event before commit');
++  gate.release(!failFirst);await h.H.tick(2);assert.equal(gate.pending.length,1);gate.release();gate.stop();await p;await finished(h);
++  const out=(await h.cold()).todo.tasks;assert.deepEqual(out.map(t=>[t.id,t.done]),[['A',!failFirst],['B',true]]);h.stop();
++});
++test('TC-review-004 pending repeated completion then undo targets actual generated child, preserves B',async()=>{
++  const h=harness();await h.seed(fixture(),[task('A',{repeat:'weekly'}),task('B')]);const p=await h.page('pages/todo/index.js');
++  const gate=h.hold(h.todo.TODO_KEY);const done=p.onToggle(event('A'));await h.H.tick();assert.equal(gate.pending.length,1);const n=h.calls.reads.length;
++  const undo=p.onUndo();await h.H.tick();assert.equal(h.calls.reads.length,n);gate.release();await h.H.tick(2);assert.equal(gate.pending.length,1);gate.release();gate.stop();await Promise.all([done,undo]);
++  const out=(await h.cold()).todo.tasks;assert.deepEqual(out.map(x=>[x.id,x.done]),[['A',false],['B',false]]);h.stop();
++});
++test('TC-review-004 cancel-complete and clear-done serialize as actions against latest tasks',async()=>{
++  const h=harness();await h.seed(fixture(),[task('A',{done:true,doneAt:Date.now()}),task('B',{done:true,doneAt:Date.now()}),task('C')]);
++  const a=await h.page('pages/todo/index.js'),b=await h.page('pages/todo/index.js');const gate=h.hold(h.todo.TODO_KEY);
++  const p=a.onUncomplete(event('A'));await h.H.tick();const n=h.calls.reads.length;b.onClearDone();await h.H.tick();assert.equal(h.calls.reads.length,n);assert.equal(h.w.pending.modals.length,1);
++  gate.release();await h.H.tick(2);gate.release();gate.stop();await p;await finished(h);assert.deepEqual((await h.cold()).todo.tasks.map(x=>[x.id,x.done]),[['A',false],['C',false]]);h.stop();
++});
++for(const order of ['editThenClear','clearThenEdit'])test(`TC-review-004 ${order}: no stale edit resurrects cleared tasks`,async()=>{
++  const h=harness();await h.seed(fixture(),[task('A'),task('B')]);const edit=await h.page('pages/todo/add.js',{id:'A'});edit.onTitleInput({detail:{value:'edited-A'}});
++  if(order==='editThenClear'){
++    const gate=h.hold(h.todo.TODO_KEY);edit.onSave();await h.H.tick();assert.equal(gate.pending.length,1);const c=h.todo.clear();await h.H.tick();assert(Object.hasOwn(h.w.store,h.todo.TODO_KEY));gate.release();gate.stop();assert.equal(await c,true);await finished(h);
++  }else{
++    const remove=h.w.removeStorage;let pending;h.w.removeStorage=o=>{if(o.key===h.todo.TODO_KEY){pending=o;return;}remove(o);};const c=h.todo.clear();await h.H.tick();assert(pending);edit.onSave();await h.H.tick();remove(pending);assert.equal(await c,true);await finished(h);
++  }
++  assert.equal((await h.cold()).todo.tasks.length,0);h.stop();
++});
++test('TC-review-004 todo new form positive control, write failure keeps input; legitimate retry writes once',async()=>{
++  const h=harness();await h.seed(fixture(),[task('existing')]);const p=await h.page('pages/todo/add.js');p.onTitleInput({detail:{value:'new task'}});
++  const write=h.w.setStorage;let n=0;h.w.setStorage=o=>o.key===h.todo.TODO_KEY&&!n++?o.fail({}):write(o);p.onSave();await finished(h);assert.equal(n,1);assert.equal(p.draft.title,'new task');assert.equal(h.w.store[h.todo.TODO_KEY].tasks.length,1);
++  p.onSave();await finished(h);const out=(await h.cold()).todo.tasks;assert.equal(out.length,2);assert.equal(out.filter(x=>x.title==='new task').length,1);assert(out.some(x=>x.id==='existing'));h.stop();
++});
++for(const names of [['custom','custom'],['custom','other']])test(`TC-review-009 category/add actual competition ${names.join('/')}`,async()=>{
++  const h=harness();await h.seed();const cat=await h.page('pages/category/index.js'),add=await h.page('pages/add/index.js');cat.onOpenNew();cat.onInput({detail:{value:names[0]}});add.onOpenNewCat();add.onNewCatInput({detail:{value:names[1]}});
++  const gate=h.hold(h.storage.LS_KEY);const p=cat.onConfirm();await h.H.tick();assert.equal(gate.pending.length,1);const q=add.onCreateCat();await h.H.tick();assert.equal(add._creatingCategory,true);assert.equal(gate.pending.length,1);
++  gate.release();await h.H.tick(2);if(names[0]!==names[1])gate.release();gate.stop();assert.equal(await p,true);assert.equal(await q,names[0]!==names[1]);
++  const out=(await h.cold()).main.db.categories;assert.equal(out.filter(x=>x.name==='custom').length,1);assert.equal(out.filter(x=>x.name==='other').length,names[0]===names[1]?0:1);if(names[0]===names[1])assert.equal(add.data.newCatName,'custom');h.stop();
++});
++test('TC-review-009 same-page double confirm one write; failed create preserves input and allows retry',async()=>{
++  const h=harness();await h.seed();const cat=await h.page('pages/category/index.js');cat.onOpenNew();cat.onInput({detail:{value:'retry'}});const gate=h.hold(h.storage.LS_KEY);
++  const p=cat.onConfirm(),repeat=cat.onConfirm();assert.equal(repeat,undefined);await h.H.tick();gate.release(false);assert.equal(await p,false);assert.equal(cat.data.inputName,'retry');
++  const q=cat.onConfirm();await h.H.tick();gate.release();gate.stop();assert.equal(await q,true);assert.equal((await h.cold()).main.db.categories.filter(x=>x.name==='retry').length,1);h.stop();
++});
++test('TC-review-009 two existing categories renamed to same name compete inside commit, loser unchanged',async()=>{
++  const h=harness();await h.seed(fixture({categories:[{id:'a',name:'A',def:false},{id:'b',name:'B',def:false}]}));const a=await h.page('pages/category/index.js'),b=await h.page('pages/category/index.js');
++  a.onStartRename(event('a'));a.onInput({detail:{value:'shared'}});b.onStartRename(event('b'));b.onInput({detail:{value:'shared'}});const gate=h.hold(h.storage.LS_KEY);const p=a.onConfirm();await h.H.tick();const q=b.onConfirm();await h.H.tick();assert.equal(b._submitting,true);assert.equal(gate.pending.length,1);
++  gate.release();gate.stop();assert.equal(await p,true);assert.equal(await q,false);assert.equal(b.data.inputName,'shared');const out=(await h.cold()).main.db.categories;assert.deepEqual(out.map(x=>[x.id,x.name]),[['a','shared'],['b','B']]);h.stop();
++});
++const retryPages=['overview/index','home/index','detail/index','add/index','category/index','alert/index','settings/index','ledger/index','ledger/stats','weight/index','weight/list','weight/stats'];
++for(const name of retryPages)test(`TC-review-010 ${name} error -> page retry performs new read, clears shared error, zero business writes`,async()=>{
++  const h=harness();await h.seed();const read=h.w.getStorage;h.w.getStorage=o=>o.key===h.storage.LS_KEY?o.fail({}):read(o);await h.app.reloadData({readOnly:true});const p=await h.page('pages/'+name+'.js');
++  assert.equal(h.app.globalData.loadError,true);assert.equal(p.data.loadError,true,'must reach page error branch');h.w.getStorage=read;const n=h.calls.reads.length,w=h.calls.writes.length,sy=h.calls.syncWrites.length;await p.onRetry();await h.H.tick();
++  assert(h.calls.reads.length>n);assert.equal(h.app.globalData.loadError,false);assert.equal(p.data.loadError,false);assert.equal(h.calls.writes.length,w);assert.equal(h.calls.syncWrites.length,sy);h.stop();
++});
++test('TC-review-001/010 alerts and track cannot mutate/report an old view while load qualification is unknown; positive controls survive',async()=>{
++  const h=harness();const today=new Date().toLocaleDateString('en-CA');await h.seed(fixture({items:[{id:'alert-old',name:'x',cat:'c_food',directExpiry:today,prod:'',shelfVal:'',shelfUnit:'d',openDate:'',openVal:'',openUnit:'m',alerted:'',createdAt:1}]}));
++  const alerts=require('../utils/alerts.js'),track=require('../utils/track.js');const read=h.w.getStorage;h.w.getStorage=o=>o.key===h.storage.LS_KEY?o.fail({}):read(o);await h.app.reloadData({readOnly:true});const before=clone(h.core.getDB()),writes=h.calls.writes.length,events=h.w.pending.events.length;
++  assert.deepEqual(alerts.scanAll(),{alerts:[],finals:[]});assert.equal(track.track('home_view',{}),false);assert.deepEqual(h.core.getDB(),before);assert.equal(h.calls.writes.length,writes);assert.equal(h.w.pending.events.length,events);
++  h.w.getStorage=read;await h.app.reloadData({readOnly:true});assert.equal(track.track('home_view',{}),true);assert.equal(alerts.scanAlerts().length,1);await h.H.tick(3);assert(h.calls.writes.length>writes);assert.equal((await h.cold()).main.db.items[0].alerted.length>0,true);
++});
++
++for (const action of ['undo','uncomplete']) test(`TC-review-004 F03-AC12 ${action} write failure preserves task/child/count and permits retry`,async()=>{
++  const h=harness();
++  try {
++    await h.seed(fixture(),[task('A',{repeat:'weekly'}),task('B')]);
++    const p=await h.page('pages/todo/index.js');await p.onToggle(event('A'));
++    const before=clone((await h.todo.loadState()).tasks),doneBefore=p.data.doneCount,eventsBefore=h.w.pending.events.length;
++    assert.equal(before.length,3,'positive control generated one repeat child');
++    const write=h.w.setStorage;let failures=0;
++    h.w.setStorage=o=>{if(o.key===h.todo.TODO_KEY&&!failures++){o.fail({errMsg:'synthetic quota'});return;}write(o);};
++    const run=()=>action==='undo'?p.onUndo():p.onUncomplete(event('A'));
++    assert.equal(await run(),false);assert.equal(failures,1,'must reach actual failing storage callback');
++    assert.deepEqual((await h.todo.loadState()).tasks,before);assert.deepEqual(p.tasks,before);assert.equal(p.data.doneCount,doneBefore);
++    assert.equal(h.w.pending.events.length,eventsBefore,'failed action must not report success');
++    assert(h.w.pending.toasts.includes('保存失败，请重试'));
++    h.w.setStorage=write;
++    if(action==='undo')assert(p.undoState&&p.data.undo,'F03-AC12: failed undo must retain a usable retry for the same task and generated child');
++    assert.equal(await run(),true);const out=(await h.cold()).todo.tasks;
++    assert.equal(out.find(x=>x.id==='A').done,false);assert.equal(out.find(x=>x.id==='B').done,false);
++    assert.equal(out.length,action==='undo'?2:3);
++  } finally {h.stop();}
++});

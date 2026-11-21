@@ -1,0 +1,30 @@
+{
+  "time": "2026-11-17T07:05:35.155648+08:00",
+  "node": "v22.22.3",
+  "files": [
+    {
+      "path": "miniprogram/tests/clear-results.test.js",
+      "sha256": "5a455d3edeaa7f441ae4bbb091a67104bcdd926bc31dcaacac1b0966f6b84610"
+    },
+    {
+      "path": "miniprogram/tests/storage-queue.test.js",
+      "sha256": "bace68a64f28e708bf5a7de2f4c28d8b0651616f05ce765be58e3e25775c37b4"
+    },
+    {
+      "path": "miniprogram/tests/review-a1-storage.test.js",
+      "sha256": "073d05a5e74532f9f272a61dcf284101169ab4ae832f8aa04765acdd71d5cd06"
+    },
+    {
+      "path": "miniprogram/tests/export-backup.test.js",
+      "sha256": "a920ff19727010c9c7ce546e27c2f287aa527069ffde6f2d6c20d067a4aa21a9"
+    },
+    {
+      "path": "miniprogram/tests/fix-wf3-session-invalidate.test.js",
+      "sha256": "a255e2d28f982ee7b2ff572cdf4d78c51553f2f37bd661bc334981657080f7d0"
+    },
+    {
+      "path": "miniprogram/tests/cr006-stale-recognition.test.js",
+      "sha256": "89b101ae38b9d3a3ff958235185596b14b511bb3185410f67037176d28f4e5e8"
+    }
+  ]
+}

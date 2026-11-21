@@ -1,0 +1,4 @@
+<view class="card td-card"><view class="td-exp-t">导出待办</view><view class="td-exp-n">本机有 2 条待办（1 条已完成）</view><view class="td-exp-h">导出内容与本机存储同构，不含识别密钥，也不含其他工具的数据</view><button class="btn-primary td-btn-full">复制到剪贴板</button><button class="btn-ghost td-btn-full td-btn-gap">分享文件</button></view>
+
+--- 读错误态 ---
+<view class="card err-card"><view class="err-t">待办数据读取失败</view><view class="err-h">数据可能已损坏，暂时读不出来</view><button class="btn-primary td-btn-full">重试</button></view>

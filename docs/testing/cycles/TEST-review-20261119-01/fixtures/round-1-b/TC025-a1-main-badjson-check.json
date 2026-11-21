@@ -1,0 +1,34 @@
+{
+  "label": "main-badjson",
+  "entryAvailable": true,
+  "loadError": false,
+  "maintenance": false,
+  "clipboardCount": 1,
+  "toasts": [
+    "已复制到剪贴板"
+  ],
+  "rawMainUnchanged": true,
+  "rawTodoUnchanged": true,
+  "hasRetry": false,
+  "outTodo": {
+    "version": 1,
+    "updatedAt": 1795101996499,
+    "tasks": [
+      {
+        "id": "TR19-B-todo",
+        "title": "TR19-B-todo",
+        "dueISO": "2026-11-19",
+        "repeat": "",
+        "note": "TR19",
+        "source": "manual",
+        "done": false,
+        "doneAt": null,
+        "createdAt": "2026-11-19T15:26:36.492Z"
+      }
+    ]
+  },
+  "outLedger": [],
+  "allTodoPreserved": true,
+  "allLedgerPreserved": false,
+  "forbiddenAbsent": true
+}

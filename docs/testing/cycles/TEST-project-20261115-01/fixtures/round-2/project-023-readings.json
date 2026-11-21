@@ -1,0 +1,622 @@
+{
+ "seed": "[\"rm:shelf-life-manager-v1_aikey\", \"main\", \"prefs\", \"todo\"]",
+ "refresh": {
+  "success": true
+ },
+ "page0": {
+  "success": true,
+  "currentPage": {
+   "pageId": 731,
+   "path": "pages/overview/index",
+   "query": {},
+   "route": "/pages/overview/index",
+   "title": "今日总览"
+  }
+ },
+ "cards0": {
+  "itemExpired": 0,
+  "itemExpiring": 1,
+  "itemActive": 1,
+  "itemHint": "",
+  "itemError": false,
+  "ledgerExpense": "¥12.34",
+  "ledgerIncome": "今日收入 ¥0.00",
+  "ledgerCountText": "今日 1 笔",
+  "ledgerHint": "",
+  "ledgerError": false,
+  "todoDue": 0,
+  "todoOverdue": 0,
+  "todoOverdueText": "",
+  "todoHint": "还没有待办",
+  "todoError": false,
+  "weightLabel": "今日体重",
+  "weightValue": "68",
+  "weightUnit": "公斤",
+  "weightDate": "11月15日",
+  "weightDeltaText": "较上次 -2 公斤",
+  "weightHint": "",
+  "weightError": false
+ },
+ "wxml0": "<view class=\"ovhead\"><view class=\"modbtn\" hover-class=\"modbtn-hover\"><image class=\"modbtn-ico\" aria-label=\"模块\" aria-role=\"img\" src=\"/assets/icons/list.png\" mode=\"aspectFit\"></image><text class=\"modbtn-txt\">模块</text></view><view class=\"ovhead-txt\"><text class=\"ovtitle\">今日总览</text><text class=\"ovdate\">11月15日 · 星期日</text></view></view><view class=\"sec-head\"><text class=\"sec-title\">快捷记录</text></view><view class=\"quickgrid\"><view class=\"quickitem q-add\" data-id=\"add\"><image class=\"qi\" aria-label=\"记物品\" aria-role=\"img\" src=\"/assets/icons/box.png\" mode=\"aspectFit\"></image><text class=\"qt\">记物品</text></view><view class=\"quickitem q-ledger\" data-id=\"ledger\"><image class=\"qi\" aria-label=\"记一笔\" aria-role=\"img\" src=\"/assets/icons/tool-ledger.png\" mode=\"aspectFit\"></image><text class=\"qt\">记一笔</text></view><view class=\"quickitem q-todo\" data-id=\"todo\"><image class=\"qi\" aria-label=\"加待办\" aria-role=\"img\" src=\"/assets/icons/tool-todo.png\" mode=\"aspectFit\"></image><text class=\"qt\">加待办</text></view><view class=\"quickitem q-weight\" data-id=\"weight\"><image class=\"qi\" aria-label=\"记体重\" aria-role=\"img\" src=\"/assets/icons/tool-weight.png\" mode=\"aspectFit\"></image><text class=\"qt\">记体重</text></view></view><view class=\"ovcard\"><view class=\"ovcard-head\"><text class=\"ovcard-title\">物品概况</text></view><view class=\"ovstats\"><view class=\"ovstat ovstat-expired\"><text class=\"ovstat-v num\">0<text class=\"ovstat-u\">件</text></text><text class=\"ovstat-l\">已过期</text></view><view class=\"ovstat ovstat-expiring\"><text class=\"ovstat-v num\">1<text class=\"ovstat-u\">件</text></text><text class=\"ovstat-l\">即将到期</text></view><view class=\"ovstat\"><text class=\"ovstat-v num\">1<text class=\"ovstat-u\">件</text></text><text class=\"ovstat-l\">管理中</text></view></view><view class=\"ovview\">查看物品 →</view></view><view class=\"ovcard\"><view class=\"ovcard-head\"><text class=\"ovcard-title\">今日记账</text></view><view class=\"ovmain-label\">今日支出</view><text class=\"ovmain-v num\">¥12.34</text><view class=\"ovsecondary\"><text class=\"ovsecondary-item\">今日收入 ¥0.00</text><text class=\"ovsecondary-item\">今日 1 笔</text></view><view class=\"ovview\">查看记账 →</view></view><view class=\"ovpair\"><view class=\"ovcard ovcard-sm\"><view class=\"ovcard-head\"><text class=\"ovcard-title\">待办</text></view><view class=\"ovmain-label\">今日到期</view><text class=\"ovmain-v num\">0<text class=\"ovmain-u\">项</text></text><view class=\"ovcopy\">还没有待办</view><view class=\"ovview\">查看待办 →</view></view><view class=\"ovcard ovcard-sm\"><view class=\"ovcard-head\"><text class=\"ovcard-title\">瘦了么</text></view><view class=\"ovmain-label\">今日体重</view><text class=\"ovmain-v num\">68<text class=\"ovmain-u\">公斤</text></text><view class=\"ovcopy\">11月15日</view><view class=\"ovcopy\">较上次 -2 公斤</view><view class=\"ovview\">查看体重 →</view></view></view>",
+ "shot0": {
+  "success": true,
+  "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-project-20261115-01/screenshots/round-2/project-023/attempt-1/00-overview-before-four-writes.png",
+  "imageWidth": 593,
+  "imageHeight": 1280
+ },
+ "w1_quick": {
+  "success": true
+ },
+ "w1_page": {
+  "success": true,
+  "currentPage": {
+   "pageId": 732,
+   "path": "pages/add/index",
+   "query": {},
+   "route": "/pages/add/index",
+   "title": "添加物品"
+  }
+ },
+ "w1_cat": {
+  "success": true
+ },
+ "w1_name": {
+  "success": true
+ },
+ "w1_cal": {
+  "success": true
+ },
+ "w1_calCell": {
+  "success": true
+ },
+ "w1_unitD": {
+  "success": true
+ },
+ "w1_shelf": {
+  "success": true
+ },
+ "w1_form": {
+  "cat": "c_med",
+  "name": "E2ET-P23-新物品",
+  "prod": "2026-11-01",
+  "shelfVal": "1",
+  "shelfUnit": "d",
+  "openDate": "",
+  "openVal": "",
+  "openUnit": "m",
+  "directExpiry": "",
+  "note": "",
+  "mode": "shelf",
+  "errors": {},
+  "fromVoice": {}
+ },
+ "w1_save": {
+  "success": true
+ },
+ "w1_afterPage": {
+  "success": true,
+  "currentPage": {
+   "pageId": 734,
+   "path": "pages/home/index",
+   "query": {},
+   "route": "/pages/home/index",
+   "title": "保质期管家"
+  }
+ },
+ "w1_ret": "relaunch",
+ "w1_cards": {
+  "itemExpired": 1,
+  "itemExpiring": 1,
+  "itemActive": 2,
+  "itemHint": "",
+  "itemError": false,
+  "ledgerExpense": "¥12.34",
+  "ledgerIncome": "今日收入 ¥0.00",
+  "ledgerCountText": "今日 1 笔",
+  "ledgerHint": "",
+  "ledgerError": false,
+  "todoDue": 0,
+  "todoOverdue": 0,
+  "todoOverdueText": "",
+  "todoHint": "还没有待办",
+  "todoError": false,
+  "weightLabel": "今日体重",
+  "weightValue": "68",
+  "weightUnit": "公斤",
+  "weightDate": "11月15日",
+  "weightDeltaText": "较上次 -2 公斤",
+  "weightHint": "",
+  "weightError": false
+ },
+ "w1_items": [
+  "i_p23_old_1:E2ET-P23-旧物品:c_food:2026-11-10:5d",
+  "i_mwhv17ml8ovz:E2ET-P23-新物品:c_med:2026-11-01:1d"
+ ],
+ "w1_shot": {
+  "success": true,
+  "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-project-20261115-01/screenshots/round-2/project-023/attempt-1/01-overview-after-expiry-write.png",
+  "imageWidth": 593,
+  "imageHeight": 1280
+ },
+ "w2_quick": {
+  "success": true
+ },
+ "w2_page": {
+  "success": true,
+  "currentPage": {
+   "pageId": 736,
+   "path": "pages/ledger/add",
+   "query": {},
+   "route": "/pages/ledger/add",
+   "title": "记一笔"
+  }
+ },
+ "w2_amount": {
+  "success": true
+ },
+ "w2_openCat": {
+  "success": true
+ },
+ "w2_catOpts": {
+  "steps": [],
+  "page": {
+   "path": "pages/ledger/add",
+   "query": {}
+  },
+  "count": 11,
+  "items": [
+   {
+    "i": 0,
+    "text": "餐饮",
+    "data-id": "food"
+   },
+   {
+    "i": 1,
+    "text": "交通",
+    "data-id": "transport"
+   },
+   {
+    "i": 2,
+    "text": "购物",
+    "data-id": "shopping"
+   },
+   {
+    "i": 3,
+    "text": "日用",
+    "data-id": "daily"
+   },
+   {
+    "i": 4,
+    "text": "居家",
+    "data-id": "housing"
+   },
+   {
+    "i": 5,
+    "text": "医疗",
+    "data-id": "medical"
+   },
+   {
+    "i": 6,
+    "text": "娱乐",
+    "data-id": "entertainment"
+   },
+   {
+    "i": 7,
+    "text": "通信",
+    "data-id": "telecom"
+   },
+   {
+    "i": 8,
+    "text": "学习",
+    "data-id": "study"
+   },
+   {
+    "i": 9,
+    "text": "人情",
+    "data-id": "social"
+   },
+   {
+    "i": 10,
+    "text": "其他支出",
+    "data-id": "otherExpense"
+   }
+  ]
+ },
+ "w2_pickCat": {
+  "success": true
+ },
+ "w2_today": {
+  "success": true
+ },
+ "w2_form": {
+  "amount": "7.66",
+  "categoryId": "food",
+  "categoryName": "餐饮",
+  "date": "2026-11-15",
+  "type": "expense"
+ },
+ "w2_save": {
+  "success": true
+ },
+ "w2_afterPage": {
+  "success": true,
+  "currentPage": {
+   "pageId": 735,
+   "path": "pages/overview/index",
+   "query": {},
+   "route": "/pages/overview/index",
+   "title": "今日总览"
+  }
+ },
+ "w2_ret": "already",
+ "w2_cards": {
+  "itemExpired": 1,
+  "itemExpiring": 1,
+  "itemActive": 2,
+  "itemHint": "",
+  "itemError": false,
+  "ledgerExpense": "¥20.00",
+  "ledgerIncome": "今日收入 ¥0.00",
+  "ledgerCountText": "今日 2 笔",
+  "ledgerHint": "",
+  "ledgerError": false,
+  "todoDue": 0,
+  "todoOverdue": 0,
+  "todoOverdueText": "",
+  "todoHint": "还没有待办",
+  "todoError": false,
+  "weightLabel": "今日体重",
+  "weightValue": "68",
+  "weightUnit": "公斤",
+  "weightDate": "11月15日",
+  "weightDeltaText": "较上次 -2 公斤",
+  "weightHint": "",
+  "weightError": false
+ },
+ "w2_entries": [
+  "led_p23_old_1:expense:1234:2026-11-15",
+  "led_1794748730704_1:expense:766:2026-11-15"
+ ],
+ "w2_shot": {
+  "success": true,
+  "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-project-20261115-01/screenshots/round-2/project-023/attempt-1/02-overview-after-ledger-write.png",
+  "imageWidth": 593,
+  "imageHeight": 1280
+ },
+ "w3_quick": {
+  "success": true
+ },
+ "w3_page": {
+  "success": true,
+  "currentPage": {
+   "pageId": 737,
+   "path": "pages/todo/add",
+   "query": {},
+   "route": "/pages/todo/add",
+   "title": "新建待办"
+  }
+ },
+ "w3_title": {
+  "success": true
+ },
+ "w3_due": {
+  "dueISO": "2026-11-15",
+  "dueDisplay": "2026-11-15"
+ },
+ "w3_save": {
+  "success": true
+ },
+ "w3_afterPage": {
+  "success": true,
+  "currentPage": {
+   "pageId": 735,
+   "path": "pages/overview/index",
+   "query": {},
+   "route": "/pages/overview/index",
+   "title": "今日总览"
+  }
+ },
+ "w3_ret": "already",
+ "w3_cards": {
+  "itemExpired": 1,
+  "itemExpiring": 1,
+  "itemActive": 2,
+  "itemHint": "",
+  "itemError": false,
+  "ledgerExpense": "¥20.00",
+  "ledgerIncome": "今日收入 ¥0.00",
+  "ledgerCountText": "今日 2 笔",
+  "ledgerHint": "",
+  "ledgerError": false,
+  "todoDue": 1,
+  "todoOverdue": 0,
+  "todoOverdueText": "",
+  "todoHint": "",
+  "todoError": false,
+  "weightLabel": "今日体重",
+  "weightValue": "68",
+  "weightUnit": "公斤",
+  "weightDate": "11月15日",
+  "weightDeltaText": "较上次 -2 公斤",
+  "weightHint": "",
+  "weightError": false
+ },
+ "w3_tasks": [
+  "t1794748746560n0:E2ET-P23-今日待办:due=2026-11-15:done=false"
+ ],
+ "w3_shot": {
+  "success": true,
+  "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-project-20261115-01/screenshots/round-2/project-023/attempt-1/03-overview-after-todo-write.png",
+  "imageWidth": 593,
+  "imageHeight": 1280
+ },
+ "w4_quick": {
+  "success": true
+ },
+ "w4_page": {
+  "success": true,
+  "currentPage": {
+   "pageId": 738,
+   "path": "pages/weight/add",
+   "query": {},
+   "route": "/pages/weight/add",
+   "title": "记一次"
+  }
+ },
+ "w4_val": {
+  "success": true
+ },
+ "w4_form": {
+  "text": "",
+  "unit": "kg",
+  "unitName": "公斤 kg",
+  "date": "2026-11-15"
+ },
+ "w4_save": {
+  "success": true
+ },
+ "w4_afterPage": {
+  "success": true,
+  "currentPage": {
+   "pageId": 739,
+   "path": "pages/weight/index",
+   "query": {},
+   "route": "/pages/weight/index",
+   "title": "瘦了么"
+  }
+ },
+ "w4_ret": "back",
+ "w4_cards": {
+  "itemExpired": 1,
+  "itemExpiring": 1,
+  "itemActive": 2,
+  "itemHint": "",
+  "itemError": false,
+  "ledgerExpense": "¥20.00",
+  "ledgerIncome": "今日收入 ¥0.00",
+  "ledgerCountText": "今日 2 笔",
+  "ledgerHint": "",
+  "ledgerError": false,
+  "todoDue": 1,
+  "todoOverdue": 0,
+  "todoOverdueText": "",
+  "todoHint": "",
+  "todoError": false,
+  "weightLabel": "今日体重",
+  "weightValue": "67.5",
+  "weightUnit": "公斤",
+  "weightDate": "11月15日",
+  "weightDeltaText": "较上次 -0.5 公斤",
+  "weightHint": "",
+  "weightError": false
+ },
+ "w4_weights": [
+  "w_p23_1:70000:2026-11-14",
+  "w_p23_2:68000:2026-11-15",
+  "w_1794748762393_l22c1h:67500:2026-11-15"
+ ],
+ "w4_shot": {
+  "success": true,
+  "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-project-20261115-01/screenshots/round-2/project-023/attempt-1/04-overview-after-weight-write.png",
+  "imageWidth": 593,
+  "imageHeight": 1280
+ },
+ "w4_wxml": "<view class=\"ovhead\"><view class=\"modbtn\" hover-class=\"modbtn-hover\"><image class=\"modbtn-ico\" aria-label=\"模块\" aria-role=\"img\" src=\"/assets/icons/list.png\" mode=\"aspectFit\"></image><text class=\"modbtn-txt\">模块</text></view><view class=\"ovhead-txt\"><text class=\"ovtitle\">今日总览</text><text class=\"ovdate\">11月15日 · 星期日</text></view></view><view class=\"sec-head\"><text class=\"sec-title\">快捷记录</text></view><view class=\"quickgrid\"><view class=\"quickitem q-add\" data-id=\"add\"><image class=\"qi\" aria-label=\"记物品\" aria-role=\"img\" src=\"/assets/icons/box.png\" mode=\"aspectFit\"></image><text class=\"qt\">记物品</text></view><view class=\"quickitem q-ledger\" data-id=\"ledger\"><image class=\"qi\" aria-label=\"记一笔\" aria-role=\"img\" src=\"/assets/icons/tool-ledger.png\" mode=\"aspectFit\"></image><text class=\"qt\">记一笔</text></view><view class=\"quickitem q-todo\" data-id=\"todo\"><image class=\"qi\" aria-label=\"加待办\" aria-role=\"img\" src=\"/assets/icons/tool-todo.png\" mode=\"aspectFit\"></image><text class=\"qt\">加待办</text></view><view class=\"quickitem q-weight\" data-id=\"weight\"><image class=\"qi\" aria-label=\"记体重\" aria-role=\"img\" src=\"/assets/icons/tool-weight.png\" mode=\"aspectFit\"></image><text class=\"qt\">记体重</text></view></view><view class=\"ovcard\"><view class=\"ovcard-head\"><text class=\"ovcard-title\">物品概况</text></view><view class=\"ovstats\"><view class=\"ovstat ovstat-expired\"><text class=\"ovstat-v num\">1<text class=\"ovstat-u\">件</text></text><text class=\"ovstat-l\">已过期</text></view><view class=\"ovstat ovstat-expiring\"><text class=\"ovstat-v num\">1<text class=\"ovstat-u\">件</text></text><text class=\"ovstat-l\">即将到期</text></view><view class=\"ovstat\"><text class=\"ovstat-v num\">2<text class=\"ovstat-u\">件</text></text><text class=\"ovstat-l\">管理中</text></view></view><view class=\"ovview\">查看物品 →</view></view><view class=\"ovcard\"><view class=\"ovcard-head\"><text class=\"ovcard-title\">今日记账</text></view><view class=\"ovmain-label\">今日支出</view><text class=\"ovmain-v num\">¥20.00</text><view class=\"ovsecondary\"><text class=\"ovsecondary-item\">今日收入 ¥0.00</text><text class=\"ovsecondary-item\">今日 2 笔</text></view><view class=\"ovview\">查看记账 →</view></view><view class=\"ovpair\"><view class=\"ovcard ovcard-sm\"><view class=\"ovcard-head\"><text class=\"ovcard-title\">待办</text></view><view class=\"ovmain-label\">今日到期</view><text class=\"ovmain-v num\">1<text class=\"ovmain-u\">项</text></text><view class=\"ovview\">查看待办 →</view></view><view class=\"ovcard ovcard-sm\"><view class=\"ovcard-head\"><text class=\"ovcard-title\">瘦了么</text></view><view class=\"ovmain-label\">今日体重</view><text class=\"ovmain-v num\">67.5<text class=\"ovmain-u\">公斤</text></text><view class=\"ovcopy\">11月15日</view><view class=\"ovcopy\">较上次 -0.5 公斤</view><view class=\"ovview\">查看体重 →</view></view></view>",
+ "D_unitSetting": {
+  "unit": "kg",
+  "heightCm": 170
+ },
+ "D_gotoWeight": {
+  "success": true
+ },
+ "D_weightPage": {
+  "success": true,
+  "currentPage": {
+   "pageId": 740,
+   "path": "pages/home/index",
+   "query": {},
+   "route": "/pages/home/index",
+   "title": "保质期管家"
+  }
+ },
+ "D_weightHome": {
+  "success": true,
+  "currentPage": {
+   "pageId": 740,
+   "path": "pages/home/index",
+   "query": {},
+   "route": "/pages/home/index",
+   "title": "保质期管家"
+  }
+ },
+ "D_unit": {
+  "path": "pages/home/index",
+  "unit": null,
+  "unitName": null,
+  "valueDraft": null,
+  "card": null,
+  "recent": 0
+ },
+ "D_weightShot": {
+  "success": true,
+  "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-project-20261115-01/screenshots/round-2/project-023/attempt-1/05-weight-module-own-unit.png",
+  "imageWidth": 593,
+  "imageHeight": 1280
+ },
+ "D_gotoExpiry": {
+  "success": true
+ },
+ "D_overviewAgain": {
+  "success": true,
+  "currentPage": {
+   "pageId": 735,
+   "path": "pages/overview/index",
+   "query": {},
+   "route": "/pages/overview/index",
+   "title": "今日总览"
+  }
+ },
+ "D_viewItems": {
+  "success": true
+ },
+ "D_expiryPage": {
+  "success": true,
+  "currentPage": {
+   "pageId": 741,
+   "path": "pages/home/index",
+   "query": {},
+   "route": "/pages/home/index",
+   "title": "保质期管家"
+  }
+ },
+ "D_chipList": {
+  "steps": [],
+  "page": {
+   "path": "pages/home/index",
+   "query": {}
+  },
+  "count": 4,
+  "items": [
+   {
+    "i": 0,
+    "text": "全部",
+    "data-id": "all"
+   },
+   {
+    "i": 1,
+    "text": "化妆品",
+    "data-id": "c_cos"
+   },
+   {
+    "i": 2,
+    "text": "食品",
+    "data-id": "c_food"
+   },
+   {
+    "i": 3,
+    "text": "药品",
+    "data-id": "c_med"
+   }
+  ]
+ },
+ "D_setFilter": {
+  "steps": [],
+  "page": {
+   "path": "pages/home/index",
+   "query": {}
+  },
+  "count": 4,
+  "text": "食品",
+  "tapped": 2,
+  "after": {
+   "path": "pages/home/index",
+   "query": {}
+  }
+ },
+ "D_filterAfterSet": {
+  "filterText": "食品 · 全部状态",
+  "chipsOn": [
+   {
+    "id": "c_food",
+    "name": "食品",
+    "on": true
+   }
+  ]
+ },
+ "D_shotFiltered": {
+  "success": true,
+  "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-project-20261115-01/screenshots/round-2/project-023/attempt-1/06-expiry-module-filter-set.png",
+  "imageWidth": 593,
+  "imageHeight": 1280
+ },
+ "D_toOverview": {
+  "success": true
+ },
+ "D_overviewPage": {
+  "success": true,
+  "currentPage": {
+   "pageId": 735,
+   "path": "pages/overview/index",
+   "query": {},
+   "route": "/pages/overview/index",
+   "title": "今日总览"
+  }
+ },
+ "D_cardsWithFilter": {
+  "itemExpired": 1,
+  "itemExpiring": 1,
+  "itemActive": 2,
+  "itemHint": "",
+  "itemError": false,
+  "ledgerExpense": "¥20.00",
+  "ledgerIncome": "今日收入 ¥0.00",
+  "ledgerCountText": "今日 2 笔",
+  "ledgerHint": "",
+  "ledgerError": false,
+  "todoDue": 1,
+  "todoOverdue": 0,
+  "todoOverdueText": "",
+  "todoHint": "",
+  "todoError": false,
+  "weightLabel": "今日体重",
+  "weightValue": "67.5",
+  "weightUnit": "公斤",
+  "weightDate": "11月15日",
+  "weightDeltaText": "较上次 -0.5 公斤",
+  "weightHint": "",
+  "weightError": false
+ },
+ "D_backToExpiry": {
+  "success": true
+ },
+ "D_expiryAgain": {
+  "success": true,
+  "currentPage": {
+   "pageId": 742,
+   "path": "pages/home/index",
+   "query": {},
+   "route": "/pages/home/index",
+   "title": "保质期管家"
+  }
+ },
+ "D_filterAfterRoundTrip": {
+  "filterText": "全部 · 全部状态",
+  "chipsOn": [
+   {
+    "id": "all",
+    "name": "全部",
+    "on": true
+   }
+  ]
+ },
+ "consoleCli": {
+  "grep -n .": "1:[\"[info]\",\"[system]\",\"WeChatLib: 3.18.0 (2026.11.12 21:14:23)\"]\n--\n4:[\"[info]\",\"Lazy code loading is enabled. Only injecting required components.\"]",
+  "grep -i warn": "",
+  "grep -i error": "",
+  "grep -i fail": "",
+  "grep -i exception": "",
+  "grep -i uncaught": "",
+  "grep -i Error": ""
+ },
+ "t1": "2026-11-15 21:20:05"
+}

@@ -1,0 +1,70 @@
+{
+  "log": [
+    {
+      "op": "setStorage",
+      "key": "shelf-life-manager-v1",
+      "at": 1795117915142,
+      "n": 1
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795117916870,
+      "n": 1
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795117921834,
+      "n": 2
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795117923685,
+      "n": 3
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795117923689,
+      "n": 4
+    },
+    {
+      "op": "setStorage",
+      "key": "shelf-life-manager-v1",
+      "at": 1795117925401,
+      "n": 2
+    },
+    {
+      "op": "removeStorage",
+      "key": "shelf-life-manager-v1_corrupted",
+      "at": 1795117925402,
+      "n": 1
+    },
+    {
+      "op": "toast",
+      "title": "已开启到期提醒",
+      "at": 1795117925402
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795117925922,
+      "n": 5
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795117930778,
+      "n": 6
+    }
+  ],
+  "counts": {
+    "setStorage:shelf-life-manager-v1": 2,
+    "getStorage:shelf-life-manager-v1_todo": 6,
+    "removeStorage:shelf-life-manager-v1_corrupted": 1
+  },
+  "pending": [],
+  "clipboard": []
+}

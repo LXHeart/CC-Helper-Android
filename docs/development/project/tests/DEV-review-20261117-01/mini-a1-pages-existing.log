@@ -1,0 +1,389 @@
+TAP version 13
+# Subtest: CR-010 · 删除分类时清理 lastCategory 与 lastShelfByCat 引用
+not ok 1 - CR-010 · 删除分类时清理 lastCategory 与 lastShelfByCat 引用
+  ---
+  duration_ms: 5.895375
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/cr010-category-refs.test.js:31:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    分类已删
+    
+    true !== false
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: false
+  actual: true
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (/Users/LXH/claude/CC Helper/miniprogram/tests/cr010-category-refs.test.js:47:12)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: CR-010 · 探针场景改写：悬空 lastCategory 不被采用、保存被拦、不静默建分类
+ok 2 - CR-010 · 探针场景改写：悬空 lastCategory 不被采用、保存被拦、不静默建分类
+  ---
+  duration_ms: 6.000375
+  type: 'test'
+  ...
+# Subtest: CR-010 · 完整操作链：新建分类 → 录入 → 删物品 → 删分类 → 连续录入下一件不选中已删分类
+not ok 3 - CR-010 · 完整操作链：新建分类 → 录入 → 删物品 → 删分类 → 连续录入下一件不选中已删分类
+  ---
+  duration_ms: 2.130458
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/cr010-category-refs.test.js:79:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    0 !== 1
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 1
+  actual: 0
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (/Users/LXH/claude/CC Helper/miniprogram/tests/cr010-category-refs.test.js:91:12)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: CR-010 · 合法分类的预填与建议仍有效（防御不误伤）
+ok 4 - CR-010 · 合法分类的预填与建议仍有效（防御不误伤）
+  ---
+  duration_ms: 1.144334
+  type: 'test'
+  ...
+# Subtest: CR-010 · 共享层 applyBatchDefaults：悬空 lastCategory 不预填（两端同一实现）
+ok 5 - CR-010 · 共享层 applyBatchDefaults：悬空 lastCategory 不预填（两端同一实现）
+  ---
+  duration_ms: 0.138541
+  type: 'test'
+  ...
+# Subtest: 首页 · 摘要卡**不绑跳转**，只有卡内那个明确的「查看统计」按钮能跳（F-01-AC-07 / F01-B8）
+ok 6 - 首页 · 摘要卡**不绑跳转**，只有卡内那个明确的「查看统计」按钮能跳（F-01-AC-07 / F01-B8）
+  ---
+  duration_ms: 1.251958
+  type: 'test'
+  ...
+# Subtest: 首页 · 唯一主操作是整宽「记一笔」，识别两入口是次级（D-200）
+ok 7 - 首页 · 唯一主操作是整宽「记一笔」，识别两入口是次级（D-200）
+  ---
+  duration_ms: 0.408125
+  type: 'test'
+  ...
+# Subtest: 首页 · 往月入口**在列表之前**（D-200 / F-01-AC-11）
+ok 8 - 首页 · 往月入口**在列表之前**（D-200 / F-01-AC-11）
+  ---
+  duration_ms: 0.2585
+  type: 'test'
+  ...
+# Subtest: 首页 · 上月支出只在**上月确有支出**时出现（F-01-AC-16 · 判据 = expenseFen > 0）
+ok 9 - 首页 · 上月支出只在**上月确有支出**时出现（F-01-AC-16 · 判据 = expenseFen > 0）
+  ---
+  duration_ms: 4.147458
+  type: 'test'
+  ...
+# Subtest: 首页 · 摘要写明月份、结余口径与笔数（D-200 / F-01 §入口与交互 2）
+ok 10 - 首页 · 摘要写明月份、结余口径与笔数（D-200 / F-01 §入口与交互 2）
+  ---
+  duration_ms: 0.858459
+  type: 'test'
+  ...
+# Subtest: 记一笔 · 备注弹窗：取消 / 遮罩**不写表单**，原备注保持不变（F-02-AC-22）
+ok 11 - 记一笔 · 备注弹窗：取消 / 遮罩**不写表单**，原备注保持不变（F-02-AC-22）
+  ---
+  duration_ms: 2.820583
+  type: 'test'
+  ...
+# Subtest: 记一笔 · 备注弹窗：确定才写表单；确定空文本 = 清备注；**保存才落库**（F-02-AC-23）
+ok 12 - 记一笔 · 备注弹窗：确定才写表单；确定空文本 = 清备注；**保存才落库**（F-02-AC-23）
+  ---
+  duration_ms: 1.501334
+  type: 'test'
+  ...
+# Subtest: 记一笔 · 备注上限：`LEDGER_NOTE_MAX` 截断并提示（F-02-AC-14 · 截断行为不回归）
+ok 13 - 记一笔 · 备注上限：`LEDGER_NOTE_MAX` 截断并提示（F-02-AC-14 · 截断行为不回归）
+  ---
+  duration_ms: 0.682083
+  type: 'test'
+  ...
+# Subtest: 记一笔 · 缺项原因在按钮旁：先金额、再分类（**按钮固定叫「保存账目」** · F-02-AC-16）
+ok 14 - 记一笔 · 缺项原因在按钮旁：先金额、再分类（**按钮固定叫「保存账目」** · F-02-AC-16）
+  ---
+  duration_ms: 1.074667
+  type: 'test'
+  ...
+# Subtest: 记一笔 · 缺密钥时「去设置」进的是设置中心的**通用**组（F-02-AC-21 / D-210）
+ok 15 - 记一笔 · 缺密钥时「去设置」进的是设置中心的**通用**组（F-02-AC-21 / D-210）
+  ---
+  duration_ms: 1.260167
+  type: 'test'
+  ...
+# Subtest: 统计 · 逐月浏览边界：正常范围 = [最早有账月, 当前月]（F-05-AC-07 / AC-08）
+ok 16 - 统计 · 逐月浏览边界：正常范围 = [最早有账月, 当前月]（F-05-AC-07 / AC-08）
+  ---
+  duration_ms: 2.356375
+  type: 'test'
+  ...
+# Subtest: 统计 · D-201 情形①：最早月被移走后**保留原月**，相邻月**箭头禁用**（F-05-AC-08）
+ok 17 - 统计 · D-201 情形①：最早月被移走后**保留原月**，相邻月**箭头禁用**（F-05-AC-08）
+  ---
+  duration_ms: 0.746458
+  type: 'test'
+  ...
+# Subtest: 统计 · D-201 情形②：相邻月不可达时**不静默跳月**，只给一句话（F-05-AC-08）
+ok 18 - 统计 · D-201 情形②：相邻月不可达时**不静默跳月**，只给一句话（F-05-AC-08）
+  ---
+  duration_ms: 0.616458
+  type: 'test'
+  ...
+# Subtest: 统计 · D-201 情形③：「查看有账月份」**显式**恢复到最早有账月，收支类型不变（F-05-AC-13 / AC-18）
+ok 19 - 统计 · D-201 情形③：「查看有账月份」**显式**恢复到最早有账月，收支类型不变（F-05-AC-13 / AC-18）
+  ---
+  duration_ms: 0.629667
+  type: 'test'
+  ...
+# Subtest: 统计 · 趋势**以所选月为基准**（所选月 + 向前 5 个自然月 · F-05-AC-06 / D-200）
+ok 20 - 统计 · 趋势**以所选月为基准**（所选月 + 向前 5 个自然月 · F-05-AC-06 / D-200）
+  ---
+  duration_ms: 0.612375
+  type: 'test'
+  ...
+# Subtest: 统计 · 趋势柱标：1200 元 → `1.2k`（**不是 12k**）且写明 k = 千元（F-05-AC-17）
+ok 21 - 统计 · 趋势柱标：1200 元 → `1.2k`（**不是 12k**）且写明 k = 千元（F-05-AC-17）
+  ---
+  duration_ms: 0.409709
+  type: 'test'
+  ...
+# Subtest: 统计 · 收支分段**始终可见**，类型空时也能一键换向（F-05-AC-16）
+ok 22 - 统计 · 收支分段**始终可见**，类型空时也能一键换向（F-05-AC-16）
+  ---
+  duration_ms: 0.801417
+  type: 'test'
+  ...
+# Subtest: 统计 · 分类下钻 → 详情 → 返回：**月份 / 收支 / 分类**三个条件都还在（F-01-AC-12 / F-05-AC-13）
+ok 23 - 统计 · 分类下钻 → 详情 → 返回：**月份 / 收支 / 分类**三个条件都还在（F-01-AC-12 / F-05-AC-13）
+  ---
+  duration_ms: 0.78825
+  type: 'test'
+  ...
+# Subtest: 统计 · 摘要卡与「分类占比」区**不在同一条 if/else 链**上（否则有账时占比卡整块不渲染）
+ok 24 - 统计 · 摘要卡与「分类占比」区**不在同一条 if/else 链**上（否则有账时占比卡整块不渲染）
+  ---
+  duration_ms: 0.369333
+  type: 'test'
+  ...
+# Subtest: 统计 · 有账时**分类占比数据齐备**（环形图扇区 + 排行榜行 · F-05-AC-02）
+ok 25 - 统计 · 有账时**分类占比数据齐备**（环形图扇区 + 排行榜行 · F-05-AC-02）
+  ---
+  duration_ms: 0.519542
+  type: 'test'
+  ...
+# Subtest: 详情 · **主编辑次删除**（D-200）：编辑是主按钮，删除是低强调次动作
+ok 26 - 详情 · **主编辑次删除**（D-200）：编辑是主按钮，删除是低强调次动作
+  ---
+  duration_ms: 0.371667
+  type: 'test'
+  ...
+# Subtest: 详情 · 删除成功后**回来源页**（从统计进来 → 回统计，不回首页 · F-01-AC-13）
+not ok 27 - 详情 · 删除成功后**回来源页**（从统计进来 → 回统计，不回首页 · F-01-AC-13）
+  ---
+  duration_ms: 904.210125
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/t-ledger-001-pages.test.js:404:1'
+  failureType: 'uncaughtException'
+  error: '删除后没有回来源页（navigateBack）：undefined'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  operator: '=='
+  stack: |-
+    Timeout._onTimeout (/Users/LXH/claude/CC Helper/miniprogram/tests/t-ledger-001-pages.test.js:417:7)
+    listOnTimeout (node:internal/timers:585:17)
+    process.processTimers (node:internal/timers:521:7)
+  ...
+# Subtest: 记账设置 · B3 两行：本机账目数量读**真实条数**，备份说明**不承诺恢复**（D-210）
+ok 28 - 记账设置 · B3 两行：本机账目数量读**真实条数**，备份说明**不承诺恢复**（D-210）
+  ---
+  duration_ms: 2.430208
+  type: 'test'
+  ...
+# Subtest: i18n · 记账命名空间里**不许出现**内部术语「台账」（DoD 95）
+ok 29 - i18n · 记账命名空间里**不许出现**内部术语「台账」（DoD 95）
+  ---
+  duration_ms: 0.317416
+  type: 'test'
+  ...
+# Subtest: D-207 · 列表页：固定「新建待办」按钮**盒与文字相对内容区水平居中**、左右留白相等
+ok 30 - D-207 · 列表页：固定「新建待办」按钮**盒与文字相对内容区水平居中**、左右留白相等
+  ---
+  duration_ms: 2.354209
+  type: 'test'
+  ...
+# Subtest: D-207 · 录入页：「保存」按钮**居中同口径**，且吸底行**只留保存**（取消不挤占居中）
+ok 31 - D-207 · 录入页：「保存」按钮**居中同口径**，且吸底行**只留保存**（取消不挤占居中）
+  ---
+  duration_ms: 1.143208
+  type: 'test'
+  ...
+# Subtest: D-203 · 会话草稿：**显式「继续同一草稿」**，并给「重新开始」（F-01-AC-15 / AC-16）
+ok 32 - D-203 · 会话草稿：**显式「继续同一草稿」**，并给「重新开始」（F-01-AC-15 / AC-16）
+  ---
+  duration_ms: 3.280125
+  type: 'test'
+  ...
+# Subtest: D-203 · 「重新开始」：**先确认**；取消保原值，确认后空表（F-01-AC-16）
+ok 33 - D-203 · 「重新开始」：**先确认**；取消保原值，确认后空表（F-01-AC-16）
+  ---
+  duration_ms: 1.282
+  type: 'test'
+  ...
+# Subtest: D-203 · **按 id 隔离**：编辑 B 的草稿**不影响**新建草稿 A（F-01-AC-17）
+ok 34 - D-203 · **按 id 隔离**：编辑 B 的草稿**不影响**新建草稿 A（F-01-AC-17）
+  ---
+  duration_ms: 0.891458
+  type: 'test'
+  ...
+# Subtest: D-203 · 保存成功后**下一次新增是空表**（F-01-AC-16 / AC-15）
+ok 35 - D-203 · 保存成功后**下一次新增是空表**（F-01-AC-16 / AC-15）
+  ---
+  duration_ms: 8.434375
+  type: 'test'
+  ...
+# Subtest: F-01-AC-20 · **保存失败保输入**、不报成功、也不新增条目
+ok 36 - F-01-AC-20 · **保存失败保输入**、不报成功、也不新增条目
+  ---
+  duration_ms: 0.844541
+  type: 'test'
+  ...
+# Subtest: F-01-AC-20 · **编辑对象已消失** → 提示并回列表，**不偷偷另建记录**
+ok 37 - F-01-AC-20 · **编辑对象已消失** → 提示并回列表，**不偷偷另建记录**
+  ---
+  duration_ms: 1.045458
+  type: 'test'
+  ...
+# Subtest: F-01-AC-18 · **手填与显式选择受保护**：语音不得覆盖，且**有反馈**
+ok 38 - F-01-AC-18 · **手填与显式选择受保护**：语音不得覆盖，且**有反馈**
+  ---
+  duration_ms: 1.417167
+  type: 'test'
+  ...
+# Subtest: F-02-AC-13 · 筛选空态**给出路**：「查看以后 ›」/「查看已完成 ›」
+ok 39 - F-02-AC-13 · 筛选空态**给出路**：「查看以后 ›」/「查看已完成 ›」
+  ---
+  duration_ms: 3.334083
+  type: 'test'
+  ...
+# Subtest: D-204 · 列表页有**显名「设置」入口** → 设置中心的**待办分组**（D-210）
+ok 40 - D-204 · 列表页有**显名「设置」入口** → 设置中心的**待办分组**（D-210）
+  ---
+  duration_ms: 0.527166
+  type: 'test'
+  ...
+# Subtest: F-02-AC-16 · 设置往返**保来源**：离开前记滚动位置，回来后恢复
+ok 41 - F-02-AC-16 · 设置往返**保来源**：离开前记滚动位置，回来后恢复
+  ---
+  duration_ms: 0.397709
+  type: 'test'
+  ...
+# Subtest: D-168 · 麦克风权限被拒**三件套**：原因 + 「去设置」(`wx.openSetting`) + 手动出口
+ok 42 - D-168 · 麦克风权限被拒**三件套**：原因 + 「去设置」(`wx.openSetting`) + 手动出口
+  ---
+  duration_ms: 2.282875
+  type: 'test'
+  ...
+# Subtest: D-168 · 权限被拒后**入口置灰**并说明原因（不再反复弹权限框）
+ok 43 - D-168 · 权限被拒后**入口置灰**并说明原因（不再反复弹权限框）
+  ---
+  duration_ms: 0.737125
+  type: 'test'
+  ...
+# Subtest: F-07 · 导出执行页**只剩导出两个动作**（清除已完成 / 清空待办已移出）
+ok 44 - F-07 · 导出执行页**只剩导出两个动作**（清除已完成 / 清空待办已移出）
+  ---
+  duration_ms: 0.472041
+  type: 'test'
+  ...
+# Subtest: F-07 · 导出**用统一信封**：`updatedAt` = 存储原值、`exportedAt` = 导出时刻（移交核对 a）
+ok 45 - F-07 · 导出**用统一信封**：`updatedAt` = 存储原值、`exportedAt` = 导出时刻（移交核对 a）
+  ---
+  duration_ms: 2.989333
+  type: 'test'
+  ...
+# Subtest: F-07 · **复制失败不提示已复制**，并给「分享文件」这个替代出口
+ok 46 - F-07 · **复制失败不提示已复制**，并给「分享文件」这个替代出口
+  ---
+  duration_ms: 1.085292
+  type: 'test'
+  ...
+# Subtest: F-07 · **分享失败不提示已分享**（D-207）
+ok 47 - F-07 · **分享失败不提示已分享**（D-207）
+  ---
+  duration_ms: 0.918917
+  type: 'test'
+  ...
+# Subtest: F-07 · **读盘失败态不复用空态文案**（`isReadError()` 是唯一判据）
+ok 48 - F-07 · **读盘失败态不复用空态文案**（`isReadError()` 是唯一判据）
+  ---
+  duration_ms: 0.68275
+  type: 'test'
+  ...
+# Subtest: 移交核对 b · 设置中心清空后：**撤销上下文作废**（旧撤销不许复活）
+ok 49 - 移交核对 b · 设置中心清空后：**撤销上下文作废**（旧撤销不许复活）
+  ---
+  duration_ms: 1.382083
+  type: 'test'
+  ...
+# Subtest: 移交核对 b · 设置中心清空后：**会话草稿与语音临时态失效**
+ok 50 - 移交核对 b · 设置中心清空后：**会话草稿与语音临时态失效**
+  ---
+  duration_ms: 0.762916
+  type: 'test'
+  ...
+# Subtest: BUG-QA2-2 · 清空待办 → **栈外**残留草稿也作废（再进新增页是**空表** · F-07-AC-10）
+ok 51 - BUG-QA2-2 · 清空待办 → **栈外**残留草稿也作废（再进新增页是**空表** · F-07-AC-10）
+  ---
+  duration_ms: 2.130875
+  type: 'test'
+  ...
+# Subtest: BUG-QA2-2 同类点 · 清空后「保存后定位」交接值作废（不许对已清掉的待办报去向）
+ok 52 - BUG-QA2-2 同类点 · 清空后「保存后定位」交接值作废（不许对已清掉的待办报去向）
+  ---
+  duration_ms: 0.412084
+  type: 'test'
+  ...
+# Subtest: BUG-QA2-2 同类点 · 列表页「清除损坏数据」→ 撤销上下文 + 栈外草稿一并作废
+ok 53 - BUG-QA2-2 同类点 · 列表页「清除损坏数据」→ 撤销上下文 + 栈外草稿一并作废
+  ---
+  duration_ms: 1.802208
+  type: 'test'
+  ...
+# Subtest: F-01 · 已完成详情**不给编辑入口**（只读与取消完成）
+ok 54 - F-01 · 已完成详情**不给编辑入口**（只读与取消完成）
+  ---
+  duration_ms: 0.362625
+  type: 'test'
+  ...
+# Subtest: F-01-AC-19 · 语音的**手动出口回原表单**（不是固定跳今天 / 总览）
+ok 55 - F-01-AC-19 · 语音的**手动出口回原表单**（不是固定跳今天 / 总览）
+  ---
+  duration_ms: 0.423875
+  type: 'test'
+  ...
+# Subtest: F-01-AC-17 · 保存后**定位到那条真正归属的 tab**（不能被旧筛选藏住）
+ok 56 - F-01-AC-17 · 保存后**定位到那条真正归属的 tab**（不能被旧筛选藏住）
+  ---
+  duration_ms: 0.854792
+  type: 'test'
+  ...
+1..56
+# tests 56
+# suites 0
+# pass 53
+# fail 3
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1014.266291

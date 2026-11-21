@@ -1,0 +1,49 @@
+{
+  "time": "2026-11-17T13:22:32.700999+08:00",
+  "baselines": [
+    {
+      "manifest": "mini-b-02-source-baseline.json",
+      "file_count": 35,
+      "aggregate_sha256": "0298b237c81c3736d2af906bba84706c9cf52a520a99e8c018ddb2a5edbb114c",
+      "changed_or_missing": [],
+      "result": "PASS"
+    },
+    {
+      "manifest": "qa-b-02-output-baseline.json",
+      "file_count": 436,
+      "aggregate_sha256": "bb5eaf8dc2f347ef873c05ebe6c39137735b49838f36302b2813e0ca40279777",
+      "changed_or_missing": [],
+      "result": "PASS"
+    },
+    {
+      "manifest": "qa-project-input-baseline.json",
+      "file_count": 976,
+      "aggregate_sha256": "0cd0bebe9254bba1aa2e5f95cf3625565acb5bef56ae3b1ccf294f30dad0f71c",
+      "changed_or_missing": [
+        "docs/requirements/history/conversations/2026-11-17-review-optimization.md"
+      ],
+      "result": "FAIL"
+    }
+  ],
+  "own_gate_pids": [
+    47870,
+    47878,
+    48052,
+    48055,
+    48351,
+    48358,
+    48577,
+    48580,
+    48895,
+    48901,
+    49511,
+    49514,
+    51281,
+    51286
+  ],
+  "active_matches": [],
+  "running_metadata": [],
+  "GUI": "not acquired or used in PROJECT-GATES-01",
+  "services": "none started or stopped; existing shared services untouched",
+  "production_test_tool_changes": "none by QA; only qa-project evidence files written"
+}

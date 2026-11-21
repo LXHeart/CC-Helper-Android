@@ -1,0 +1,101 @@
+{
+  "log": [
+    {
+      "at": 1795171819907,
+      "seq": 0,
+      "op": "modal",
+      "title": "确认清空待办",
+      "controlled": true,
+      "response": "cancel"
+    },
+    {
+      "at": 1795171820550,
+      "seq": 1,
+      "op": "getStorageSync",
+      "key": "shelf-life-manager-v1_aikey"
+    },
+    {
+      "at": 1795171820553,
+      "seq": 2,
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "rule": "",
+      "label": ""
+    },
+    {
+      "at": 1795171820555,
+      "seq": 3,
+      "op": "getStorageCallback",
+      "key": "shelf-life-manager-v1_todo",
+      "type": "success"
+    },
+    {
+      "at": 1795171823847,
+      "seq": 4,
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "rule": "",
+      "label": ""
+    },
+    {
+      "at": 1795171823849,
+      "seq": 5,
+      "op": "getStorageCallback",
+      "key": "shelf-life-manager-v1_todo",
+      "type": "success"
+    },
+    {
+      "at": 1795171827555,
+      "seq": 6,
+      "op": "getStorageSync",
+      "key": "shelf-life-manager-v1_aikey"
+    },
+    {
+      "at": 1795171827557,
+      "seq": 7,
+      "op": "getStorageSync",
+      "key": "shelf-life-manager-v1_aikey"
+    },
+    {
+      "at": 1795171827559,
+      "seq": 8,
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "rule": "",
+      "label": ""
+    },
+    {
+      "at": 1795171827560,
+      "seq": 9,
+      "op": "getStorageCallback",
+      "key": "shelf-life-manager-v1_todo",
+      "type": "success"
+    },
+    {
+      "at": 1795171827561,
+      "seq": 10,
+      "op": "toast",
+      "title": "待办读取失败"
+    },
+    {
+      "at": 1795171827753,
+      "seq": 11,
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "rule": "",
+      "label": ""
+    },
+    {
+      "at": 1795171827754,
+      "seq": 12,
+      "op": "getStorageCallback",
+      "key": "shelf-life-manager-v1_todo",
+      "type": "success"
+    }
+  ],
+  "pending": 0,
+  "holds": 0,
+  "rules": [],
+  "privacy": "success",
+  "outbound": 0
+}

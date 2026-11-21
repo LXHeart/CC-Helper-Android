@@ -1,0 +1,23 @@
+{
+  "production_files": 35,
+  "changed_since_FIX01": [
+    "miniprogram/utils/track.js"
+  ],
+  "other34_exact": true,
+  "track_exact_two_line_replacement": true,
+  "current_track_sha256": "f856adecaba8e1737f30e548e050decc2b09c7d9ff62734b5674b006837a0ae5",
+  "full_initial_to_current_patch_only_changed_block": [
+    "--- initial/miniprogram/utils/track.js"
+  ],
+  "QA_before_current_test_fixture_exact": [
+    "miniprogram/tests/review-test15-telemetry.test.js",
+    "miniprogram/tests/review-test15-data.test.js",
+    "miniprogram/tests/review-cr1-session.test.js",
+    "miniprogram/tests/review-cr3-state.test.js",
+    "miniprogram/tests/_review-a1-fixture.cjs",
+    "miniprogram/tests/_review-a2-fixture.cjs",
+    "miniprogram/tests/_page-helpers.js"
+  ],
+  "QA_target_before_current_and_impact_logs_sha256_verified": true,
+  "QA_isolated_before_track_exact_to_FIX01_copy": true
+}

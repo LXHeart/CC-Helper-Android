@@ -1,0 +1,269 @@
+{
+  "log": [
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795121617966,
+      "n": 1
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795121619783,
+      "n": 2
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795121619786,
+      "n": 3
+    },
+    {
+      "op": "modal",
+      "title": "确认清空全部数据",
+      "content": "清空后不可恢复，也暂时无法从导出的文件找回（v1.0 不支持导入）。建议先复制导出留一份再清空。本次清空覆盖：保质期物品与分类、记账账目、待办、体重记录、识别密钥，以及本次会话里的草稿与语音临时结果。你的识别密钥也会一起被清掉。确定要清空吗？",
+      "at": 1795121621520,
+      "outcome": "confirm"
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_clear_undo",
+      "at": 1795121621528,
+      "n": 1
+    },
+    {
+      "op": "getStorageInfo",
+      "at": 1795121621529,
+      "n": 1
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1",
+      "at": 1795121621529,
+      "n": 1
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_prefs",
+      "at": 1795121621529,
+      "n": 1
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_aikey",
+      "at": 1795121621529,
+      "n": 1
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795121621529,
+      "n": 1
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_corrupted",
+      "at": 1795121621529,
+      "n": 1
+    },
+    {
+      "op": "setStorage",
+      "key": "shelf-life-manager-v1_clear_undo",
+      "at": 1795121621535,
+      "n": 1
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_clear_undo",
+      "at": 1795121621541,
+      "n": 2
+    },
+    {
+      "op": "removeStorage",
+      "key": "shelf-life-manager-v1",
+      "at": 1795121621546,
+      "n": 1
+    },
+    {
+      "op": "removeStorage",
+      "key": "shelf-life-manager-v1_prefs",
+      "at": 1795121621551,
+      "n": 1
+    },
+    {
+      "op": "removeStorage",
+      "key": "shelf-life-manager-v1_aikey",
+      "at": 1795121621557,
+      "n": 1
+    },
+    {
+      "op": "removeStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795121621562,
+      "n": 1
+    },
+    {
+      "op": "removeStorage",
+      "key": "shelf-life-manager-v1_corrupted",
+      "at": 1795121621567,
+      "n": 1
+    },
+    {
+      "op": "removeStorage",
+      "key": "shelf-life-manager-v1_clear_undo",
+      "at": 1795121621572,
+      "n": 1,
+      "rule": "restore-write-3-0"
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_clear_undo",
+      "at": 1795121621572,
+      "n": 3
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1",
+      "at": 1795121621577,
+      "n": 2
+    },
+    {
+      "op": "getStorageInfo",
+      "at": 1795121621583,
+      "n": 2
+    },
+    {
+      "op": "setStorage",
+      "key": "shelf-life-manager-v1",
+      "at": 1795121621588,
+      "n": 1
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1",
+      "at": 1795121621593,
+      "n": 3
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_prefs",
+      "at": 1795121621598,
+      "n": 2
+    },
+    {
+      "op": "getStorageInfo",
+      "at": 1795121621603,
+      "n": 3
+    },
+    {
+      "op": "setStorage",
+      "key": "shelf-life-manager-v1_prefs",
+      "at": 1795121621609,
+      "n": 1
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_prefs",
+      "at": 1795121621614,
+      "n": 3
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_aikey",
+      "at": 1795121621619,
+      "n": 2
+    },
+    {
+      "op": "getStorageInfo",
+      "at": 1795121621624,
+      "n": 4
+    },
+    {
+      "op": "setStorage",
+      "key": "shelf-life-manager-v1_aikey",
+      "at": 1795121621629,
+      "n": 1
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_aikey",
+      "at": 1795121621635,
+      "n": 3
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795121621640,
+      "n": 2
+    },
+    {
+      "op": "getStorageInfo",
+      "at": 1795121621644,
+      "n": 5
+    },
+    {
+      "op": "setStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795121621650,
+      "n": 1
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795121621655,
+      "n": 3
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_corrupted",
+      "at": 1795121621660,
+      "n": 2
+    },
+    {
+      "op": "getStorageInfo",
+      "at": 1795121621665,
+      "n": 6
+    },
+    {
+      "op": "setStorage",
+      "key": "shelf-life-manager-v1_corrupted",
+      "at": 1795121621669,
+      "n": 1,
+      "rule": "restore-write-3-1"
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_corrupted",
+      "at": 1795121621669,
+      "n": 3
+    },
+    {
+      "op": "getStorageInfo",
+      "at": 1795121621674,
+      "n": 7
+    }
+  ],
+  "counts": {
+    "getStorage:shelf-life-manager-v1_clear_undo": 3,
+    "getStorageInfo:": 7,
+    "getStorage:shelf-life-manager-v1": 3,
+    "getStorage:shelf-life-manager-v1_prefs": 3,
+    "getStorage:shelf-life-manager-v1_aikey": 3,
+    "getStorage:shelf-life-manager-v1_todo": 3,
+    "getStorage:shelf-life-manager-v1_corrupted": 3,
+    "setStorage:shelf-life-manager-v1_clear_undo": 1,
+    "removeStorage:shelf-life-manager-v1": 1,
+    "removeStorage:shelf-life-manager-v1_prefs": 1,
+    "removeStorage:shelf-life-manager-v1_aikey": 1,
+    "removeStorage:shelf-life-manager-v1_todo": 1,
+    "removeStorage:shelf-life-manager-v1_corrupted": 1,
+    "removeStorage:shelf-life-manager-v1_clear_undo": 1,
+    "setStorage:shelf-life-manager-v1": 1,
+    "setStorage:shelf-life-manager-v1_prefs": 1,
+    "setStorage:shelf-life-manager-v1_aikey": 1,
+    "setStorage:shelf-life-manager-v1_todo": 1,
+    "setStorage:shelf-life-manager-v1_corrupted": 1
+  },
+  "pending": [],
+  "clipboard": []
+}

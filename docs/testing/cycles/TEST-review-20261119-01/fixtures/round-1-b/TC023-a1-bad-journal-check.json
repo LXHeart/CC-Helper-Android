@@ -1,0 +1,16 @@
+{
+  "label": "bad-journal",
+  "heldCount": 1,
+  "journalSafety": {
+    "exists": true,
+    "operationId": "clear-1795101111478-00cc1df87a74e8",
+    "kind": "clearAllUndo",
+    "entryCount": 5
+  },
+  "rebootMaintenance": true,
+  "rebootRawFiveExact": false,
+  "journalAfterReboot": true,
+  "noClearButton": true,
+  "recoveredFiveExact": true,
+  "recoveredMaintenance": false
+}

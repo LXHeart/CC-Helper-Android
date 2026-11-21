@@ -1,0 +1,44 @@
+{
+  "secondAt": 1795093878875,
+  "log": [
+    {
+      "op": "write",
+      "at": 1795093861457,
+      "key": "shelf-life-manager-v1"
+    },
+    {
+      "op": "callback-held",
+      "at": 1795093861458
+    },
+    {
+      "op": "release",
+      "at": 1795093879826
+    }
+  ],
+  "categories": [
+    {
+      "id": "c_food",
+      "name": "食品",
+      "def": true,
+      "order": 2
+    },
+    {
+      "id": "c_cos",
+      "name": "化妆品",
+      "def": true,
+      "order": 1
+    },
+    {
+      "id": "c_med",
+      "name": "药品",
+      "def": true,
+      "order": 3
+    },
+    {
+      "id": "c_mwnkjc5tan0k",
+      "name": "TR19一",
+      "def": false,
+      "order": 4
+    }
+  ]
+}

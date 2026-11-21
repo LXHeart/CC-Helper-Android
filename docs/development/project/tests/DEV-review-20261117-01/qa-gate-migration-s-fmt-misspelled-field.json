@@ -1,0 +1,15 @@
+{
+  "id": "fmt-misspelled-field",
+  "started_at": "2026-11-17T15:14:26.747251+08:00",
+  "ended_at": "2026-11-17T15:14:26.828762+08:00",
+  "exit": 1,
+  "expected": "FAIL",
+  "actual": "FAIL",
+  "selected": 1,
+  "excluded": 187,
+  "pass_lines": [],
+  "fail_lines": [
+    "  ✗ 占位符纪律：字典里的每个 {n} 占位符都必须有对应文案使用它（防拼写漂移） → miniprogram/pages/kit/collage.js fmt(kit.collage.exportSummary, counts) 缺字段 failed"
+  ],
+  "control_passed": true
+}

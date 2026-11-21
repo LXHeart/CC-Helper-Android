@@ -1,0 +1,46 @@
+{
+  "log": [
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795120826612,
+      "n": 1
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795120828420,
+      "n": 2
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795120828423,
+      "n": 3
+    },
+    {
+      "op": "setStorage",
+      "key": "shelf-life-manager-v1",
+      "at": 1795120832100,
+      "n": 1
+    },
+    {
+      "op": "removeStorage",
+      "key": "shelf-life-manager-v1_corrupted",
+      "at": 1795120832101,
+      "n": 1
+    },
+    {
+      "op": "toast",
+      "title": "已重命名为「E2改名分类」",
+      "at": 1795120832101
+    }
+  ],
+  "counts": {
+    "getStorage:shelf-life-manager-v1_todo": 3,
+    "setStorage:shelf-life-manager-v1": 1,
+    "removeStorage:shelf-life-manager-v1_corrupted": 1
+  },
+  "pending": [],
+  "clipboard": []
+}

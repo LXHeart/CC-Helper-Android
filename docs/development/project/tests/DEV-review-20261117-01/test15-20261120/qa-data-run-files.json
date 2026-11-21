@@ -1,0 +1,18 @@
+[
+  "miniprogram/tests/_page-helpers.js",
+  "miniprogram/tests/_review-a1-fixture.cjs",
+  "miniprogram/tests/_review-a2-fixture.cjs",
+  "miniprogram/tests/alerts-muted-dnd.test.js",
+  "miniprogram/tests/alerts.test.js",
+  "miniprogram/tests/cr007-cr008-alerts-persist.test.js",
+  "miniprogram/tests/export-backup.test.js",
+  "miniprogram/tests/review-a1-storage.test.js",
+  "miniprogram/tests/review-a2-pages.test.js",
+  "miniprogram/tests/review-cr1-session.test.js",
+  "miniprogram/tests/review-cr3-state.test.js",
+  "miniprogram/tests/review-test15-data.test.js",
+  "miniprogram/tests/storage-queue.test.js",
+  "miniprogram/tests/t-todo-001-pages.test.js",
+  "miniprogram/tests/todo-store.test.js",
+  "miniprogram/tests/todo.test.js"
+]

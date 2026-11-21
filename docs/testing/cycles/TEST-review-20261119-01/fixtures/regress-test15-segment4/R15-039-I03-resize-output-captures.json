@@ -1,0 +1,20 @@
+[
+  {
+    "i": 3,
+    "path": "http://usr/cc-helper-work/work-1795182418093-14-ohnnc4rwmv.jpg",
+    "at": 1795182418107,
+    "mode": "success",
+    "error": null,
+    "bytes": 2049,
+    "readable": true,
+    "meta": {
+      "path": "http://usr/cc-helper-work/work-1795182418093-14-ohnnc4rwmv.jpg",
+      "local": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-039-I03-resize-output-01.jpg",
+      "width": 300,
+      "height": 200,
+      "bytes": 2049,
+      "format": "jpg",
+      "sha256": "7166fbaa29865a9a6131233e0f4e4eb0fb4f1420dd981db2fd61b36393d6af72"
+    }
+  }
+]

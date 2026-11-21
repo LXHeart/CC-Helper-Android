@@ -1,0 +1,7 @@
+[
+  "miniprogram/tests/kit.test.js",
+  "miniprogram/tests/review-b1-compression.test.js",
+  "miniprogram/tests/review-b2-collage.test.js",
+  "miniprogram/tests/review-test15-images.test.js",
+  "miniprogram/tests/_page-helpers.js"
+]

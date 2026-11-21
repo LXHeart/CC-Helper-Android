@@ -1,0 +1,38 @@
+{
+  "at": "2026-11-17T16:54:00.543563+08:00",
+  "head": "9000bd6402f5e5ab037e79ccf58f4644b5e257bd",
+  "index_sha256": "9c64e68f3f9d577e51c1741202b02c1d67e93df768344527a1ee7b575e0b8ed3",
+  "stable_input_file_count": 975,
+  "stable_changed_paths": [
+    "README.md",
+    "docs/requirements/handoff.md"
+  ],
+  "preserved_manifests": [
+    {
+      "manifest": "qa-gate-migration-sb-executable-baseline.json",
+      "files": 436,
+      "aggregate_sha256": "090927dfff9004055113e8d9230955e1de3c6f0420fc700213097989a1d2874a",
+      "result": "PASS"
+    },
+    {
+      "manifest": "qa-gate-migration-sb-evidence-manifest.json",
+      "files": 159,
+      "aggregate_sha256": "2504ce64717f5e2d9a856d85a11784ac46a7442ecf2a9eb6ddc7b8f2333085e5",
+      "result": "PASS"
+    },
+    {
+      "manifest": "mini-ux-source-baseline.json",
+      "files": 36,
+      "aggregate_sha256": "0abc14af62bdfb494562d37f642a04a7b6c86cde2c0e911e72940b25c85936b8",
+      "result": "PASS"
+    }
+  ],
+  "backup_dir": "/tmp/docnums-backup-1794905360308",
+  "backup_matches_before": true,
+  "gui_acquired": false,
+  "services_started_or_stopped": false,
+  "active_gate_processes": [],
+  "segment_done": true,
+  "next_segment_not_started": "13 mutation anchors",
+  "untracked_scope": "new qa-gate-migration-n-* evidence only"
+}

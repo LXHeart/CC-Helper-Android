@@ -1,0 +1,33 @@
+{
+  "log": [
+    {
+      "op": "setStorage",
+      "key": "shelf-life-manager-v1",
+      "at": 1795120540890,
+      "n": 1
+    },
+    {
+      "op": "removeStorage",
+      "key": "shelf-life-manager-v1_corrupted",
+      "at": 1795120540892,
+      "n": 1
+    },
+    {
+      "op": "toast",
+      "title": "已保存",
+      "at": 1795120540892
+    },
+    {
+      "op": "setStorage",
+      "key": "shelf-life-manager-v1",
+      "at": 1795120541017,
+      "n": 2
+    }
+  ],
+  "counts": {
+    "setStorage:shelf-life-manager-v1": 2,
+    "removeStorage:shelf-life-manager-v1_corrupted": 1
+  },
+  "pending": [],
+  "clipboard": []
+}

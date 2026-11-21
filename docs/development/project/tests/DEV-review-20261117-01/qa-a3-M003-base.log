@@ -1,0 +1,22 @@
+TAP version 13
+# Subtest: TC003 voice kg + jin preference survives full lifecycle before-reader-ready
+ok 1 - TC003 voice kg + jin preference survives full lifecycle before-reader-ready
+  ---
+  duration_ms: 30.67275
+  type: 'test'
+  ...
+# Subtest: TC003 voice kg + jin preference survives full lifecycle after-loaded
+ok 2 - TC003 voice kg + jin preference survives full lifecycle after-loaded
+  ---
+  duration_ms: 10.468041
+  type: 'test'
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 2
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 91.943542

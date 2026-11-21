@@ -1,0 +1,21 @@
+{
+  "log": [
+    {
+      "op": "setStorage",
+      "key": "shelf-life-manager-v1",
+      "at": 1795110161534,
+      "n": 1,
+      "rule": "EXP-C-19-failure-note-first-write"
+    },
+    {
+      "op": "toast",
+      "title": "保存失败，请重试",
+      "at": 1795110161534
+    }
+  ],
+  "counts": {
+    "setStorage:shelf-life-manager-v1": 1
+  },
+  "pending": [],
+  "clipboard": []
+}

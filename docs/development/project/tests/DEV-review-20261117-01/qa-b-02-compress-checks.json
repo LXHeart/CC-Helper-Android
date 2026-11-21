@@ -1,0 +1,13 @@
+{
+  "size": [
+    301,
+    181
+  ],
+  "bytes": 4837,
+  "sha256": "37a009b2ae1f1190be168c623042e64c7a1c6edc13a159b1284339202dea3344",
+  "rgb_mean_absolute_error": 0.6206383876947926,
+  "actualKB": 4.8,
+  "tries": 1,
+  "same_saved_path": true,
+  "no_second_export": true
+}

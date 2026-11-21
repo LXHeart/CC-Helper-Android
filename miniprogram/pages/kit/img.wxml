@@ -9,16 +9,19 @@
              aria-role="img" aria-label="{{L.emptyImgLabel}}" />
       <view class="empty-title">{{L.img.pickOne}}</view>
       <view class="hint center">{{L.img.pickHint}}</view>
-      <view class="btn-primary" bindtap="onPick">{{L.img.pickOne}}</view>
+      <button class="btn-primary" bindtap="onPick" disabled="{{picking}}" loading="{{picking}}">{{L.img.pickOne}}</button>
     </view>
   </view>
 
   <block wx:else>
     <!-- 预览 -->
     <view class="card">
-      <canvas type="2d" id="cv" class="cv"
+      <image wx:if="{{resultPath}}" class="cv" src="{{resultPath}}" mode="aspectFit" style="width:{{canvasW}}px;height:{{canvasH}}px;"
+             aria-role="img" aria-label="{{L.img.compressPreviewLabel}}" />
+      <canvas type="2d" id="cv" class="cv" hidden="{{!!resultPath}}"
               style="width:{{canvasW}}px;height:{{canvasH}}px;"></canvas>
       <view class="meta">{{origText}}</view>
+      <button class="btn-ghost" bindtap="onPick" disabled="{{picking || saving}}" loading="{{picking}}">{{L.img.pickAgain}}</button>
       <view class="err" wx:if="{{shrunkText}}">{{shrunkText}}</view>
     </view>
 
@@ -26,11 +29,13 @@
     <view class="card" wx:if="{{mode === 'compress'}}">
       <view class="row">
         <view class="label">{{L.img.targetLabel}}</view>
-        <input class="input" type="number" value="{{targetKB}}" bindinput="onTargetKB" focus-class="input-focus" />
+        <input class="input" type="number" value="{{targetKB}}" bindinput="onTargetKB" disabled="{{saving}}" focus-class="input-focus" />
         <view class="unit">{{L.img.kbUnit}}</view>
       </view>
-      <view class="hint">{{L.img.compressHint}}</view>
-      <view class="btn-ghost" bindtap="onTryCompress">{{L.img.tryCompress}}</view>
+      <view class="err" wx:if="{{targetError}}">{{targetError}}</view>
+      <view class="hint">{{compressHint}}</view>
+      <button class="btn-ghost" bindtap="onTryCompress" disabled="{{!imageReady || picking || compressing || saving || !!targetError}}" loading="{{compressing}}">{{compressing ? L.img.compressBusy : L.img.tryCompress}}</button>
+      <view class="err" wx:if="{{compressError}}">{{compressError}}</view>
 
       <view class="res" wx:if="{{actualKB !== null}}">
         <view class="res-v2">{{actualText}}</view>
@@ -91,7 +96,7 @@
              *   ⚠️ **不用 `aria-selected`**（小程序不支持）→ 选中态靠**加粗**（`.seg-item.on`）。 -->
         <view class="seg wrap" aria-role="tablist">
           <view class="seg-item {{pos === item ? 'on' : ''}}" aria-role="tab" wx:for="{{positions}}" wx:key="*this"
-                data-v="{{item}}" bindtap="onPos">{{item}}</view>
+                data-v="{{item}}" bindtap="onPos">{{item === 'tile' ? L.img.tileLabel : item}}</view>
         </view>
       </view>
       <view class="row">
@@ -111,7 +116,7 @@
     <view class="card">
       <view class="hint">{{L.img.chainNote}}</view>
       <view class="hint">{{L.img.noOutNote}}</view>
-      <view class="btn-primary" bindtap="onSave">{{L.img.save}}</view>
+      <button class="btn-primary {{!imageReady || picking || saving || (mode === 'compress' && !resultPath) ? 'disabled' : ''}}" bindtap="onSave" disabled="{{!imageReady || picking || saving || (mode === 'compress' && !resultPath)}}" loading="{{saving}}">{{L.img.save}}</button>
     </view>
   </block>
 </view>

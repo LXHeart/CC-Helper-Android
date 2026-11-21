@@ -1,0 +1,13 @@
+{
+  "cmd": [
+    "wechatide",
+    "-c",
+    "Codex",
+    "open_project_window",
+    "--project",
+    "/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/cc-helper-cr1-ide-auvh0ncf"
+  ],
+  "rc": 1,
+  "stdout": "{\n  \"ok\": false,\n  \"errorType\": \"MCP_TOOL_ERROR\",\n  \"message\": \"不存在此 AppID 请检查后重新输入\",\n  \"source\": \"mcp_business\",\n  \"code\": \"APPID_ERROR\",\n  \"detail\": {\n    \"rawResult\": {\n      \"success\": false,\n      \"error\": \"不存在此 AppID 请检查后重新输入\",\n      \"code\": \"APPID_ERROR\"\n    }\n  },\n  \"reason\": \"APPID_ERROR\",\n  \"tool\": \"open_project_window\",\n  \"clientName\": \"Codex\",\n  \"suggestions\": \"查看该工具完整参数, wechatide -c Codex open_project_window -h\"\n}\n",
+  "stderr": "[wechatide] skill-call: client=Codex tool=open_project_window\n"
+}

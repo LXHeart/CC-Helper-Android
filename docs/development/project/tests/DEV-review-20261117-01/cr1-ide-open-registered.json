@@ -1,0 +1,13 @@
+{
+  "cmd": [
+    "wechatide",
+    "-c",
+    "Codex",
+    "open_project_window",
+    "--project",
+    "/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/cc-helper-cr1-ide-auvh0ncf"
+  ],
+  "rc": 0,
+  "stdout": "{\n  \"ok\": true,\n  \"tool\": \"open_project_window\",\n  \"clientName\": \"Codex\",\n  \"result\": {\n    \"success\": true,\n    \"type\": \"newopen\",\n    \"winId\": \"s1\"\n  }\n}\n",
+  "stderr": "[wechatide] skill-call: client=Codex tool=open_project_window\n"
+}

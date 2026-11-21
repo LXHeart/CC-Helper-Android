@@ -1,0 +1,17 @@
+{
+  "command": [
+    "/usr/local/bin/wechatide",
+    "-c",
+    "Codex",
+    "automation_evaluate",
+    "--project",
+    "/Users/LXH/claude/CC Helper/miniprogram",
+    "--fn-source",
+    "function(){var a=getApp(),s=a.__miniB2;Object.keys(s.original).forEach(function(k){wx[k]=s.original[k];});s.sources.forEach(function(p){wx.getFileSystemManager().unlinkSync(p);});var r={restored:Object.keys(s.original).every(function(k){return wx[k]===s.original[k];}),exports:s.exports.length,saves:s.saves.length};delete a.__miniB2;return r;}"
+  ],
+  "cwd": "/Users/LXH/claude/CC Helper",
+  "start": "2026-11-17T11:59:34.758584+08:00",
+  "end": "2026-11-17T11:59:35.941581+08:00",
+  "exit": 0,
+  "identity_redacted": false
+}

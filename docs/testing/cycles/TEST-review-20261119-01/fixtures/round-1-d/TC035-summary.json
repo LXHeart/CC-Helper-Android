@@ -1,0 +1,686 @@
+[
+  {
+    "mode": "success",
+    "summary": "成功 9 张 / 失败 0 张",
+    "results": [
+      {
+        "index": 1,
+        "status": "saved",
+        "reason": "",
+        "text": "第 1 张：保存成功"
+      },
+      {
+        "index": 2,
+        "status": "saved",
+        "reason": "",
+        "text": "第 2 张：保存成功"
+      },
+      {
+        "index": 3,
+        "status": "saved",
+        "reason": "",
+        "text": "第 3 张：保存成功"
+      },
+      {
+        "index": 4,
+        "status": "saved",
+        "reason": "",
+        "text": "第 4 张：保存成功"
+      },
+      {
+        "index": 5,
+        "status": "saved",
+        "reason": "",
+        "text": "第 5 张：保存成功"
+      },
+      {
+        "index": 6,
+        "status": "saved",
+        "reason": "",
+        "text": "第 6 张：保存成功"
+      },
+      {
+        "index": 7,
+        "status": "saved",
+        "reason": "",
+        "text": "第 7 张：保存成功"
+      },
+      {
+        "index": 8,
+        "status": "saved",
+        "reason": "",
+        "text": "第 8 张：保存成功"
+      },
+      {
+        "index": 9,
+        "status": "saved",
+        "reason": "",
+        "text": "第 9 张：保存成功"
+      }
+    ],
+    "calls": 9,
+    "files": [
+      {
+        "remote": "http://usr/cc-helper-work/work-1795112571721-1-8vpvi4k1af.png",
+        "meta": {
+          "local": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/TC035-success-01.png",
+          "remote": "http://usr/cc-helper-work/work-1795112571721-1-8vpvi4k1af.png",
+          "w": 168,
+          "h": 103,
+          "bytes": 1001,
+          "sha256": "3b9c10b635bcfe20585d621d180c231fd5e494e5327394eaab765d1def0ce0b6"
+        },
+        "error": null
+      },
+      {
+        "remote": "http://usr/cc-helper-work/work-1795112571749-2-8b524q6l2md.png",
+        "meta": {
+          "local": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/TC035-success-02.png",
+          "remote": "http://usr/cc-helper-work/work-1795112571749-2-8b524q6l2md.png",
+          "w": 168,
+          "h": 103,
+          "bytes": 1233,
+          "sha256": "0f3d9ab428ce34270840a87eabe2dae0c11b5d7f8b5fda9f074fa512826d1d74"
+        },
+        "error": null
+      },
+      {
+        "remote": "http://usr/cc-helper-work/work-1795112571775-3-7r21jmiubih.png",
+        "meta": {
+          "local": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/TC035-success-03.png",
+          "remote": "http://usr/cc-helper-work/work-1795112571775-3-7r21jmiubih.png",
+          "w": 167,
+          "h": 103,
+          "bytes": 1336,
+          "sha256": "82ce9a8527d96b6679dff870fd09f4da73c6c75efb3132744efeead3133d34c5"
+        },
+        "error": null
+      },
+      {
+        "remote": "http://usr/cc-helper-work/work-1795112571801-4-50jy5p6psvs.png",
+        "meta": {
+          "local": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/TC035-success-04.png",
+          "remote": "http://usr/cc-helper-work/work-1795112571801-4-50jy5p6psvs.png",
+          "w": 168,
+          "h": 102,
+          "bytes": 1115,
+          "sha256": "e8f3a562ab270d3e7d771c5e19e9a8851025d31f129463431aef1031e03e5f32"
+        },
+        "error": null
+      },
+      {
+        "remote": "http://usr/cc-helper-work/work-1795112571826-5-9blq11llrvp.png",
+        "meta": {
+          "local": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/TC035-success-05.png",
+          "remote": "http://usr/cc-helper-work/work-1795112571826-5-9blq11llrvp.png",
+          "w": 168,
+          "h": 102,
+          "bytes": 1234,
+          "sha256": "24e3f19b29294410e9363e37ea5cd11d3769211d8d0a139bcd89b8c99d84d057"
+        },
+        "error": null
+      },
+      {
+        "remote": "http://usr/cc-helper-work/work-1795112571905-6-5pvw08abd12.png",
+        "meta": {
+          "local": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/TC035-success-06.png",
+          "remote": "http://usr/cc-helper-work/work-1795112571905-6-5pvw08abd12.png",
+          "w": 167,
+          "h": 102,
+          "bytes": 1358,
+          "sha256": "283f790d971a52594a4e712c6d38d4dc37cc11396890587059dbf90b84d0483a"
+        },
+        "error": null
+      },
+      {
+        "remote": "http://usr/cc-helper-work/work-1795112571932-7-7nlvxph134s.png",
+        "meta": {
+          "local": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/TC035-success-07.png",
+          "remote": "http://usr/cc-helper-work/work-1795112571932-7-7nlvxph134s.png",
+          "w": 168,
+          "h": 102,
+          "bytes": 1102,
+          "sha256": "077f7e5940ce3740c8be4e0e4210982a1bd5c4d12100a4eb1f2babf9d5e5fcaa"
+        },
+        "error": null
+      },
+      {
+        "remote": "http://usr/cc-helper-work/work-1795112571957-8-u5z5k4r4cz.png",
+        "meta": {
+          "local": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/TC035-success-08.png",
+          "remote": "http://usr/cc-helper-work/work-1795112571957-8-u5z5k4r4cz.png",
+          "w": 168,
+          "h": 102,
+          "bytes": 1315,
+          "sha256": "dd11fc314a95603d1a8a3e4ac3f3c9dda3fb32dc8ce570cd4c4678a2296afdbf"
+        },
+        "error": null
+      },
+      {
+        "remote": "http://usr/cc-helper-work/work-1795112571983-9-oqlfo4uv7r.png",
+        "meta": {
+          "local": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/TC035-success-09.png",
+          "remote": "http://usr/cc-helper-work/work-1795112571983-9-oqlfo4uv7r.png",
+          "w": 167,
+          "h": 102,
+          "bytes": 1322,
+          "sha256": "0751cdd8c5126d504c6c4ccad36ddbf7e3555029be1820ae33cab5f56bfd784e"
+        },
+        "error": null
+      }
+    ]
+  },
+  {
+    "mode": "fail1",
+    "summary": "成功 8 张 / 失败 1 张",
+    "results": [
+      {
+        "index": 1,
+        "status": "failed",
+        "reason": "saveFailed",
+        "text": "第 1 张：保存失败，请重试"
+      },
+      {
+        "index": 2,
+        "status": "saved",
+        "reason": "",
+        "text": "第 2 张：保存成功"
+      },
+      {
+        "index": 3,
+        "status": "saved",
+        "reason": "",
+        "text": "第 3 张：保存成功"
+      },
+      {
+        "index": 4,
+        "status": "saved",
+        "reason": "",
+        "text": "第 4 张：保存成功"
+      },
+      {
+        "index": 5,
+        "status": "saved",
+        "reason": "",
+        "text": "第 5 张：保存成功"
+      },
+      {
+        "index": 6,
+        "status": "saved",
+        "reason": "",
+        "text": "第 6 张：保存成功"
+      },
+      {
+        "index": 7,
+        "status": "saved",
+        "reason": "",
+        "text": "第 7 张：保存成功"
+      },
+      {
+        "index": 8,
+        "status": "saved",
+        "reason": "",
+        "text": "第 8 张：保存成功"
+      },
+      {
+        "index": 9,
+        "status": "saved",
+        "reason": "",
+        "text": "第 9 张：保存成功"
+      }
+    ],
+    "calls": 9,
+    "files": [
+      {
+        "remote": "http://usr/cc-helper-work/work-1795112572328-10-cpcez6qy27j.png",
+        "meta": {
+          "local": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/TC035-fail1-01.png",
+          "remote": "http://usr/cc-helper-work/work-1795112572328-10-cpcez6qy27j.png",
+          "w": 168,
+          "h": 103,
+          "bytes": 1001,
+          "sha256": "3b9c10b635bcfe20585d621d180c231fd5e494e5327394eaab765d1def0ce0b6"
+        },
+        "error": "saveImageToPhotosAlbum:fail controlled system"
+      },
+      {
+        "remote": "http://usr/cc-helper-work/work-1795112572356-11-t5zvuk8ki4d.png",
+        "meta": {
+          "local": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/TC035-fail1-02.png",
+          "remote": "http://usr/cc-helper-work/work-1795112572356-11-t5zvuk8ki4d.png",
+          "w": 168,
+          "h": 103,
+          "bytes": 1233,
+          "sha256": "0f3d9ab428ce34270840a87eabe2dae0c11b5d7f8b5fda9f074fa512826d1d74"
+        },
+        "error": null
+      },
+      {
+        "remote": "http://usr/cc-helper-work/work-1795112572383-12-82ghwlv3ezt.png",
+        "meta": {
+          "local": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/TC035-fail1-03.png",
+          "remote": "http://usr/cc-helper-work/work-1795112572383-12-82ghwlv3ezt.png",
+          "w": 167,
+          "h": 103,
+          "bytes": 1336,
+          "sha256": "82ce9a8527d96b6679dff870fd09f4da73c6c75efb3132744efeead3133d34c5"
+        },
+        "error": null
+      },
+      {
+        "remote": "http://usr/cc-helper-work/work-1795112572408-13-eqdhsdfk39u.png",
+        "meta": {
+          "local": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/TC035-fail1-04.png",
+          "remote": "http://usr/cc-helper-work/work-1795112572408-13-eqdhsdfk39u.png",
+          "w": 168,
+          "h": 102,
+          "bytes": 1115,
+          "sha256": "e8f3a562ab270d3e7d771c5e19e9a8851025d31f129463431aef1031e03e5f32"
+        },
+        "error": null
+      },
+      {
+        "remote": "http://usr/cc-helper-work/work-1795112572433-14-5zgm1isfel.png",
+        "meta": {
+          "local": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/TC035-fail1-05.png",
+          "remote": "http://usr/cc-helper-work/work-1795112572433-14-5zgm1isfel.png",
+          "w": 168,
+          "h": 102,
+          "bytes": 1234,
+          "sha256": "24e3f19b29294410e9363e37ea5cd11d3769211d8d0a139bcd89b8c99d84d057"
+        },
+        "error": null
+      },
+      {
+        "remote": "http://usr/cc-helper-work/work-1795112572458-15-klvfdocrat.png",
+        "meta": {
+          "local": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/TC035-fail1-06.png",
+          "remote": "http://usr/cc-helper-work/work-1795112572458-15-klvfdocrat.png",
+          "w": 167,
+          "h": 102,
+          "bytes": 1358,
+          "sha256": "283f790d971a52594a4e712c6d38d4dc37cc11396890587059dbf90b84d0483a"
+        },
+        "error": null
+      },
+      {
+        "remote": "http://usr/cc-helper-work/work-1795112572483-16-wiplc37eieh.png",
+        "meta": {
+          "local": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/TC035-fail1-07.png",
+          "remote": "http://usr/cc-helper-work/work-1795112572483-16-wiplc37eieh.png",
+          "w": 168,
+          "h": 102,
+          "bytes": 1102,
+          "sha256": "077f7e5940ce3740c8be4e0e4210982a1bd5c4d12100a4eb1f2babf9d5e5fcaa"
+        },
+        "error": null
+      },
+      {
+        "remote": "http://usr/cc-helper-work/work-1795112572508-17-x34w8oifo1o.png",
+        "meta": {
+          "local": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/TC035-fail1-08.png",
+          "remote": "http://usr/cc-helper-work/work-1795112572508-17-x34w8oifo1o.png",
+          "w": 168,
+          "h": 102,
+          "bytes": 1315,
+          "sha256": "dd11fc314a95603d1a8a3e4ac3f3c9dda3fb32dc8ce570cd4c4678a2296afdbf"
+        },
+        "error": null
+      },
+      {
+        "remote": "http://usr/cc-helper-work/work-1795112572535-18-13h2pk22lxi9.png",
+        "meta": {
+          "local": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/TC035-fail1-09.png",
+          "remote": "http://usr/cc-helper-work/work-1795112572535-18-13h2pk22lxi9.png",
+          "w": 167,
+          "h": 102,
+          "bytes": 1322,
+          "sha256": "0751cdd8c5126d504c6c4ccad36ddbf7e3555029be1820ae33cab5f56bfd784e"
+        },
+        "error": null
+      }
+    ]
+  },
+  {
+    "mode": "fail3",
+    "summary": "成功 8 张 / 失败 1 张",
+    "results": [
+      {
+        "index": 1,
+        "status": "saved",
+        "reason": "",
+        "text": "第 1 张：保存成功"
+      },
+      {
+        "index": 2,
+        "status": "saved",
+        "reason": "",
+        "text": "第 2 张：保存成功"
+      },
+      {
+        "index": 3,
+        "status": "failed",
+        "reason": "saveFailed",
+        "text": "第 3 张：保存失败，请重试"
+      },
+      {
+        "index": 4,
+        "status": "saved",
+        "reason": "",
+        "text": "第 4 张：保存成功"
+      },
+      {
+        "index": 5,
+        "status": "saved",
+        "reason": "",
+        "text": "第 5 张：保存成功"
+      },
+      {
+        "index": 6,
+        "status": "saved",
+        "reason": "",
+        "text": "第 6 张：保存成功"
+      },
+      {
+        "index": 7,
+        "status": "saved",
+        "reason": "",
+        "text": "第 7 张：保存成功"
+      },
+      {
+        "index": 8,
+        "status": "saved",
+        "reason": "",
+        "text": "第 8 张：保存成功"
+      },
+      {
+        "index": 9,
+        "status": "saved",
+        "reason": "",
+        "text": "第 9 张：保存成功"
+      }
+    ],
+    "calls": 9,
+    "files": [
+      {
+        "remote": "http://usr/cc-helper-work/work-1795112572907-19-eajkfgl4a6.png",
+        "meta": {
+          "local": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/TC035-fail3-01.png",
+          "remote": "http://usr/cc-helper-work/work-1795112572907-19-eajkfgl4a6.png",
+          "w": 168,
+          "h": 103,
+          "bytes": 1001,
+          "sha256": "3b9c10b635bcfe20585d621d180c231fd5e494e5327394eaab765d1def0ce0b6"
+        },
+        "error": null
+      },
+      {
+        "remote": "http://usr/cc-helper-work/work-1795112572934-20-i53uh59ng1o.png",
+        "meta": {
+          "local": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/TC035-fail3-02.png",
+          "remote": "http://usr/cc-helper-work/work-1795112572934-20-i53uh59ng1o.png",
+          "w": 168,
+          "h": 103,
+          "bytes": 1233,
+          "sha256": "0f3d9ab428ce34270840a87eabe2dae0c11b5d7f8b5fda9f074fa512826d1d74"
+        },
+        "error": null
+      },
+      {
+        "remote": "http://usr/cc-helper-work/work-1795112572960-21-m7s6ykv7j4c.png",
+        "meta": {
+          "local": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/TC035-fail3-03.png",
+          "remote": "http://usr/cc-helper-work/work-1795112572960-21-m7s6ykv7j4c.png",
+          "w": 167,
+          "h": 103,
+          "bytes": 1336,
+          "sha256": "82ce9a8527d96b6679dff870fd09f4da73c6c75efb3132744efeead3133d34c5"
+        },
+        "error": "saveImageToPhotosAlbum:fail controlled system"
+      },
+      {
+        "remote": "http://usr/cc-helper-work/work-1795112572985-22-sx9x0x11a3p.png",
+        "meta": {
+          "local": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/TC035-fail3-04.png",
+          "remote": "http://usr/cc-helper-work/work-1795112572985-22-sx9x0x11a3p.png",
+          "w": 168,
+          "h": 102,
+          "bytes": 1115,
+          "sha256": "e8f3a562ab270d3e7d771c5e19e9a8851025d31f129463431aef1031e03e5f32"
+        },
+        "error": null
+      },
+      {
+        "remote": "http://usr/cc-helper-work/work-1795112573011-23-ajbu3h3hir4.png",
+        "meta": {
+          "local": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/TC035-fail3-05.png",
+          "remote": "http://usr/cc-helper-work/work-1795112573011-23-ajbu3h3hir4.png",
+          "w": 168,
+          "h": 102,
+          "bytes": 1234,
+          "sha256": "24e3f19b29294410e9363e37ea5cd11d3769211d8d0a139bcd89b8c99d84d057"
+        },
+        "error": null
+      },
+      {
+        "remote": "http://usr/cc-helper-work/work-1795112573038-24-wlxi1jy3hq.png",
+        "meta": {
+          "local": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/TC035-fail3-06.png",
+          "remote": "http://usr/cc-helper-work/work-1795112573038-24-wlxi1jy3hq.png",
+          "w": 167,
+          "h": 102,
+          "bytes": 1358,
+          "sha256": "283f790d971a52594a4e712c6d38d4dc37cc11396890587059dbf90b84d0483a"
+        },
+        "error": null
+      },
+      {
+        "remote": "http://usr/cc-helper-work/work-1795112573063-25-cnqmylh1eht.png",
+        "meta": {
+          "local": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/TC035-fail3-07.png",
+          "remote": "http://usr/cc-helper-work/work-1795112573063-25-cnqmylh1eht.png",
+          "w": 168,
+          "h": 102,
+          "bytes": 1102,
+          "sha256": "077f7e5940ce3740c8be4e0e4210982a1bd5c4d12100a4eb1f2babf9d5e5fcaa"
+        },
+        "error": null
+      },
+      {
+        "remote": "http://usr/cc-helper-work/work-1795112573092-26-c5o753w1d74.png",
+        "meta": {
+          "local": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/TC035-fail3-08.png",
+          "remote": "http://usr/cc-helper-work/work-1795112573092-26-c5o753w1d74.png",
+          "w": 168,
+          "h": 102,
+          "bytes": 1315,
+          "sha256": "dd11fc314a95603d1a8a3e4ac3f3c9dda3fb32dc8ce570cd4c4678a2296afdbf"
+        },
+        "error": null
+      },
+      {
+        "remote": "http://usr/cc-helper-work/work-1795112573118-27-sqp7ef90i9l.png",
+        "meta": {
+          "local": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/TC035-fail3-09.png",
+          "remote": "http://usr/cc-helper-work/work-1795112573118-27-sqp7ef90i9l.png",
+          "w": 167,
+          "h": 102,
+          "bytes": 1322,
+          "sha256": "0751cdd8c5126d504c6c4ccad36ddbf7e3555029be1820ae33cab5f56bfd784e"
+        },
+        "error": null
+      }
+    ]
+  },
+  {
+    "mode": "allfail",
+    "summary": "成功 0 张 / 失败 9 张",
+    "results": [
+      {
+        "index": 1,
+        "status": "failed",
+        "reason": "saveFailed",
+        "text": "第 1 张：保存失败，请重试"
+      },
+      {
+        "index": 2,
+        "status": "failed",
+        "reason": "saveFailed",
+        "text": "第 2 张：保存失败，请重试"
+      },
+      {
+        "index": 3,
+        "status": "failed",
+        "reason": "saveFailed",
+        "text": "第 3 张：保存失败，请重试"
+      },
+      {
+        "index": 4,
+        "status": "failed",
+        "reason": "saveFailed",
+        "text": "第 4 张：保存失败，请重试"
+      },
+      {
+        "index": 5,
+        "status": "failed",
+        "reason": "saveFailed",
+        "text": "第 5 张：保存失败，请重试"
+      },
+      {
+        "index": 6,
+        "status": "failed",
+        "reason": "saveFailed",
+        "text": "第 6 张：保存失败，请重试"
+      },
+      {
+        "index": 7,
+        "status": "failed",
+        "reason": "saveFailed",
+        "text": "第 7 张：保存失败，请重试"
+      },
+      {
+        "index": 8,
+        "status": "failed",
+        "reason": "saveFailed",
+        "text": "第 8 张：保存失败，请重试"
+      },
+      {
+        "index": 9,
+        "status": "failed",
+        "reason": "saveFailed",
+        "text": "第 9 张：保存失败，请重试"
+      }
+    ],
+    "calls": 9,
+    "files": [
+      {
+        "remote": "http://usr/cc-helper-work/work-1795112574300-28-nxodonkm72.png",
+        "meta": {
+          "local": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/TC035-allfail-01.png",
+          "remote": "http://usr/cc-helper-work/work-1795112574300-28-nxodonkm72.png",
+          "w": 168,
+          "h": 103,
+          "bytes": 1001,
+          "sha256": "3b9c10b635bcfe20585d621d180c231fd5e494e5327394eaab765d1def0ce0b6"
+        },
+        "error": "saveImageToPhotosAlbum:fail controlled system"
+      },
+      {
+        "remote": "http://usr/cc-helper-work/work-1795112574327-29-to0hoayuyjf.png",
+        "meta": {
+          "local": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/TC035-allfail-02.png",
+          "remote": "http://usr/cc-helper-work/work-1795112574327-29-to0hoayuyjf.png",
+          "w": 168,
+          "h": 103,
+          "bytes": 1233,
+          "sha256": "0f3d9ab428ce34270840a87eabe2dae0c11b5d7f8b5fda9f074fa512826d1d74"
+        },
+        "error": "saveImageToPhotosAlbum:fail controlled system"
+      },
+      {
+        "remote": "http://usr/cc-helper-work/work-1795112574353-30-yrqzmor68tg.png",
+        "meta": {
+          "local": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/TC035-allfail-03.png",
+          "remote": "http://usr/cc-helper-work/work-1795112574353-30-yrqzmor68tg.png",
+          "w": 167,
+          "h": 103,
+          "bytes": 1336,
+          "sha256": "82ce9a8527d96b6679dff870fd09f4da73c6c75efb3132744efeead3133d34c5"
+        },
+        "error": "saveImageToPhotosAlbum:fail controlled system"
+      },
+      {
+        "remote": "http://usr/cc-helper-work/work-1795112574378-31-jicw6yy8im.png",
+        "meta": {
+          "local": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/TC035-allfail-04.png",
+          "remote": "http://usr/cc-helper-work/work-1795112574378-31-jicw6yy8im.png",
+          "w": 168,
+          "h": 102,
+          "bytes": 1115,
+          "sha256": "e8f3a562ab270d3e7d771c5e19e9a8851025d31f129463431aef1031e03e5f32"
+        },
+        "error": "saveImageToPhotosAlbum:fail controlled system"
+      },
+      {
+        "remote": "http://usr/cc-helper-work/work-1795112574403-32-l582hj71ug.png",
+        "meta": {
+          "local": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/TC035-allfail-05.png",
+          "remote": "http://usr/cc-helper-work/work-1795112574403-32-l582hj71ug.png",
+          "w": 168,
+          "h": 102,
+          "bytes": 1234,
+          "sha256": "24e3f19b29294410e9363e37ea5cd11d3769211d8d0a139bcd89b8c99d84d057"
+        },
+        "error": "saveImageToPhotosAlbum:fail controlled system"
+      },
+      {
+        "remote": "http://usr/cc-helper-work/work-1795112574427-33-ovzgtkmrka9.png",
+        "meta": {
+          "local": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/TC035-allfail-06.png",
+          "remote": "http://usr/cc-helper-work/work-1795112574427-33-ovzgtkmrka9.png",
+          "w": 167,
+          "h": 102,
+          "bytes": 1358,
+          "sha256": "283f790d971a52594a4e712c6d38d4dc37cc11396890587059dbf90b84d0483a"
+        },
+        "error": "saveImageToPhotosAlbum:fail controlled system"
+      },
+      {
+        "remote": "http://usr/cc-helper-work/work-1795112574452-34-qly7duadqic.png",
+        "meta": {
+          "local": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/TC035-allfail-07.png",
+          "remote": "http://usr/cc-helper-work/work-1795112574452-34-qly7duadqic.png",
+          "w": 168,
+          "h": 102,
+          "bytes": 1102,
+          "sha256": "077f7e5940ce3740c8be4e0e4210982a1bd5c4d12100a4eb1f2babf9d5e5fcaa"
+        },
+        "error": "saveImageToPhotosAlbum:fail controlled system"
+      },
+      {
+        "remote": "http://usr/cc-helper-work/work-1795112574497-35-va83eep035.png",
+        "meta": {
+          "local": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/TC035-allfail-08.png",
+          "remote": "http://usr/cc-helper-work/work-1795112574497-35-va83eep035.png",
+          "w": 168,
+          "h": 102,
+          "bytes": 1315,
+          "sha256": "dd11fc314a95603d1a8a3e4ac3f3c9dda3fb32dc8ce570cd4c4678a2296afdbf"
+        },
+        "error": "saveImageToPhotosAlbum:fail controlled system"
+      },
+      {
+        "remote": "http://usr/cc-helper-work/work-1795112574549-36-7oihus6wlo.png",
+        "meta": {
+          "local": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/TC035-allfail-09.png",
+          "remote": "http://usr/cc-helper-work/work-1795112574549-36-7oihus6wlo.png",
+          "w": 167,
+          "h": 102,
+          "bytes": 1322,
+          "sha256": "0751cdd8c5126d504c6c4ccad36ddbf7e3555029be1820ae33cab5f56bfd784e"
+        },
+        "error": "saveImageToPhotosAlbum:fail controlled system"
+      }
+    ]
+  }
+]

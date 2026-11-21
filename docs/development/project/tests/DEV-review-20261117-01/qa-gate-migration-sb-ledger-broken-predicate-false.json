@@ -1,0 +1,19 @@
+{
+  "id": "ledger-broken-predicate-false",
+  "started_at": "2026-11-17T15:53:05.928209+08:00",
+  "ended_at": "2026-11-17T15:53:06.004306+08:00",
+  "source_sha256": "d9eac7f62ceec6eedfdd152d6a32e78472e8fdbd2058f85d01d50b78c8156754",
+  "exit": 1,
+  "expected": "FAIL",
+  "actual": "FAIL",
+  "selected": 1,
+  "excluded": 187,
+  "pass_lines": [],
+  "fail_lines": [
+    "  ✗ r62 · 记账首页必须在**主库损坏**时显示错误态，不许显示成「还没有账目」（F-01-AC-09） → 损坏库首次进入记账必须显示错误态，不能显示空态"
+  ],
+  "mutated_modules_loaded": {
+    "miniprogram/pages/ledger/index.js": 1
+  },
+  "control_passed": true
+}

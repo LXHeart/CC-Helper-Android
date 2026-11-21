@@ -1,0 +1,18 @@
+{
+  "observed_at": "2026-11-17T13:51:12.433904+08:00",
+  "task": "/root/qa_review_intake",
+  "segment": "PROJECT-GATES-02-F18",
+  "status": "errored_before_work",
+  "error": "exceeded retry limit, last status: 429 Too Many Requests",
+  "request_id": "7664d6cd-bc4e-4da1-a26e-721161299396",
+  "reset_time": null,
+  "quota_remaining": null,
+  "classification": "429 rate/quota service rejection; specific limit unknown",
+  "active_children": 0,
+  "work_outputs_before_error": [],
+  "in_flight_gate_processes": [],
+  "code_baseline": "mini-ux-output-baseline.json",
+  "aggregate_sha256": "643a90b09f4205302a166ec30fd0a72af1b34abe59302123e7ee59e247b51002",
+  "gui": "released to root; overview no probe/pending per mini release",
+  "next": "after explicit post-event continue or verified recovery, verify unchanged baseline/resources then resume original QA F18 segment"
+}

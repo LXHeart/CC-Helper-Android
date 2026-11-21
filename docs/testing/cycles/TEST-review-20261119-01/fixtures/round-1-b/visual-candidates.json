@@ -1,0 +1,98 @@
+{
+  "time": "2026-11-19T16:15:28.381970+00:00",
+  "batch": "B",
+  "count": 7,
+  "candidates": [
+    {
+      "id": "BV01",
+      "tc": "018",
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/round-1-b/TC018-a4-visible-cancel-01.png",
+      "criterion": "取消清空后，设置待办组的“本机有1条待办”文字可见。",
+      "expected": "按该图真实状态独立判定单一文字是否可见；不由图推断存储或备份完整性",
+      "stateEvidence": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-b/TC018-a4-visible-cancel-state.json",
+      "stateEvidenceExists": true,
+      "source": "原工程miniprogram-automator screenshot",
+      "precheck": "执行席已实际读图核页面/时点/唯一文件/无无关工具遮挡；产品toast及结果层原样保留",
+      "visualVerdict": "PENDING independent judge",
+      "businessBoundary": "受控wx清理或剪贴板出口；数据断言见JSON"
+    },
+    {
+      "id": "BV02",
+      "tc": "018",
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/round-1-b/TC018-a3-success-01-overview.png",
+      "criterion": "仅清待办成功后，总览待办卡“还没有待办”状态文字可见。",
+      "expected": "按该图真实状态独立判定单一文字是否可见；不由图推断存储或备份完整性",
+      "stateEvidence": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-b/TC018-a3-success-overview.json",
+      "stateEvidenceExists": true,
+      "source": "原工程miniprogram-automator screenshot",
+      "precheck": "执行席已实际读图核页面/时点/唯一文件/无无关工具遮挡；产品toast及结果层原样保留",
+      "visualVerdict": "PENDING independent judge",
+      "businessBoundary": "受控wx清理或剪贴板出口；数据断言见JSON"
+    },
+    {
+      "id": "BV03",
+      "tc": "021",
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/round-1-b/TC021-a1-01-success.png",
+      "criterion": "全部清空成功后的“已清空全部数据”完成提示可见。",
+      "expected": "按该图真实状态独立判定单一文字是否可见；不由图推断存储或备份完整性",
+      "stateEvidence": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-b/TC021-a1-success.json",
+      "stateEvidenceExists": true,
+      "source": "原工程miniprogram-automator screenshot",
+      "precheck": "执行席已实际读图核页面/时点/唯一文件/无无关工具遮挡；产品toast及结果层原样保留",
+      "visualVerdict": "PENDING independent judge",
+      "businessBoundary": "受控wx清理或剪贴板出口；数据断言见JSON"
+    },
+    {
+      "id": "BV04",
+      "tc": "022",
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/round-1-b/TC022-a3-visible-failure-01.png",
+      "criterion": "全清失败后的“数据未清空”提示可见。",
+      "expected": "按该图真实状态独立判定单一文字是否可见；不由图推断存储或备份完整性",
+      "stateEvidence": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-b/TC022-a3-visible-failure-state.json",
+      "stateEvidenceExists": true,
+      "source": "原工程miniprogram-automator screenshot",
+      "precheck": "执行席已实际读图核页面/时点/唯一文件/无无关工具遮挡；产品toast及结果层原样保留",
+      "visualVerdict": "PENDING independent judge",
+      "businessBoundary": "受控wx清理或剪贴板出口；数据断言见JSON"
+    },
+    {
+      "id": "BV05",
+      "tc": "022/023",
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/round-1-b/TC022-a2-final-unknown-01-outcome-unknown.png",
+      "criterion": "结果未知时“清空结果尚未确认”提示可见。",
+      "expected": "按该图真实状态独立判定单一文字是否可见；不由图推断存储或备份完整性",
+      "stateEvidence": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-b/TC022-a2-final-unknown-check.json",
+      "stateEvidenceExists": true,
+      "source": "原工程miniprogram-automator screenshot",
+      "precheck": "执行席已实际读图核页面/时点/唯一文件/无无关工具遮挡；产品toast及结果层原样保留",
+      "visualVerdict": "PENDING independent judge",
+      "businessBoundary": "受控wx清理或剪贴板出口；数据断言见JSON"
+    },
+    {
+      "id": "BV06",
+      "tc": "020",
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/round-1-b/TC020-a3-todo-new-session-01-candidate.png",
+      "criterion": "新识别会话核对层的候选标题“TR19-B-候选待办”可见。",
+      "expected": "按该图真实状态独立判定单一文字是否可见；不由图推断存储或备份完整性",
+      "stateEvidence": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-b/TC020-a3-todo-new-session-check.json",
+      "stateEvidenceExists": true,
+      "source": "原工程miniprogram-automator screenshot",
+      "precheck": "执行席已实际读图核页面/时点/唯一文件/无无关工具遮挡；产品toast及结果层原样保留",
+      "visualVerdict": "PENDING independent judge",
+      "businessBoundary": "受控wx清理或剪贴板出口；数据断言见JSON"
+    },
+    {
+      "id": "BV07",
+      "tc": "025",
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/round-1-b/TC025-a5-app-visible-mixed-01.png",
+      "criterion": "已知todo坏源的应用导出，是否出现了代表成功的“已复制到剪贴板”提示（出现即为预期违约反例）。",
+      "expected": "依据TC025与expiry/F-07-AC-04/a2：坏源应拒绝假完整备份并提供恢复出口，不应显示成功。图像只判成功文字是否出现；坏源及导出缺项由同attempt数据证据证明。",
+      "stateEvidence": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-b/TC025-a5-app-visible-mixed-after.json",
+      "stateEvidenceExists": true,
+      "source": "原工程miniprogram-automator screenshot",
+      "precheck": "执行席已实际读图核页面/时点/唯一文件/无无关工具遮挡；产品toast及结果层原样保留",
+      "visualVerdict": "PENDING independent judge",
+      "businessBoundary": "受控wx清理或剪贴板出口；数据断言见JSON"
+    }
+  ]
+}

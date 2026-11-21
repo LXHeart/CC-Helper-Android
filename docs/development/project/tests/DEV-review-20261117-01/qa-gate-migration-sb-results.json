@@ -1,0 +1,158 @@
+{
+  "task": "PROJECT-GATES-02-S9b",
+  "reviewed_at": "2026-11-17T16:27:26.297728+08:00",
+  "source_sha256": "2987ca6e2f03040e664e48139a11e519820156230a6272d7aeea2f32d502ac08",
+  "rows": [
+    {
+      "tc_id": "TC-S9B-01",
+      "original_ordinal": 1,
+      "name": "save(DB, quiet) 的 fail 分支**不弹 toast** 但**必须 console.warn**",
+      "original": "FAIL",
+      "final": "PASS",
+      "evidence": {
+        "original-five": {
+          "file": "qa-gate-migration-sb-original-five.stdout",
+          "line": 10
+        },
+        "run2-current-five-verified": {
+          "file": "qa-gate-migration-sb-run2-current-five-verified.stdout",
+          "line": 10
+        }
+      },
+      "controls": [
+        "quiet-warning-removed",
+        "quiet-warning-only-loud",
+        "quiet-toast-leak",
+        "quiet-error-detail-leak",
+        "quiet-production-call-removed"
+      ]
+    },
+    {
+      "tc_id": "TC-S9B-02",
+      "original_ordinal": 11,
+      "name": "识别密钥：**独立** storage key、不并进 `DB`、不进导出、不进埋点、清空数据连带清（DoD 98 / §7.3）",
+      "original": "FAIL",
+      "final": "PASS",
+      "evidence": {
+        "original-five": {
+          "file": "qa-gate-migration-sb-original-five.stdout",
+          "line": 17
+        },
+        "run2-current-five-verified": {
+          "file": "qa-gate-migration-sb-run2-current-five-verified.stdout",
+          "line": 17
+        }
+      },
+      "controls": [
+        "secret-load-extra-field",
+        "secret-core-export-leak",
+        "secret-backup-export-leak",
+        "secret-telemetry-leak",
+        "secret-clear-slot-omitted",
+        "secret-rollback-key-not-restored"
+      ]
+    },
+    {
+      "tc_id": "TC-S9B-03",
+      "original_ordinal": 24,
+      "name": "UX-A-29 · app.js 源头 `globalData.ready` 链已兜底（白名单的前提）",
+      "original": "FAIL",
+      "final": "PASS",
+      "evidence": {
+        "original-five": {
+          "file": "qa-gate-migration-sb-original-five.stdout",
+          "line": 18
+        },
+        "run2-current-five-verified": {
+          "file": "qa-gate-migration-sb-run2-current-five-verified.stdout",
+          "line": 18
+        }
+      },
+      "controls": [
+        "app-no-real-load",
+        "app-reuses-completed-ready",
+        "app-does-not-coalesce",
+        "app-swallow-io-error-flag",
+        "app-catch-removed",
+        "app-catch-fakes-empty"
+      ]
+    },
+    {
+      "tc_id": "TC-S9B-04",
+      "original_ordinal": 27,
+      "name": "r62 · 记账首页必须在**主库损坏**时显示错误态，不许显示成「还没有账目」（F-01-AC-09）",
+      "original": "FAIL",
+      "final": "PASS",
+      "evidence": {
+        "original-five": {
+          "file": "qa-gate-migration-sb-original-five.stdout",
+          "line": 19
+        },
+        "run2-current-five-verified": {
+          "file": "qa-gate-migration-sb-run2-current-five-verified.stdout",
+          "line": 19
+        }
+      },
+      "controls": [
+        "ledger-no-new-read",
+        "ledger-retry-writes",
+        "ledger-error-shown-empty",
+        "ledger-broken-predicate-false",
+        "ledger-retry-catch-removed"
+      ]
+    },
+    {
+      "tc_id": "TC-S9B-05",
+      "original_ordinal": 30,
+      "name": "BUG-QA2-2/SUGGEST-2 · 待办的会话草稿表**不许回迁到页面模块**（必须留在 todo-store.js）",
+      "original": "FAIL",
+      "final": "PASS",
+      "evidence": {
+        "original-five": {
+          "file": "qa-gate-migration-sb-original-five.stdout",
+          "line": 20
+        },
+        "run2-current-five-verified": {
+          "file": "qa-gate-migration-sb-run2-current-five-verified.stdout",
+          "line": 20
+        }
+      },
+      "controls": [
+        "clear-invalidates-before-confirm",
+        "clear-ignores-cancel",
+        "clear-invalidates-on-entry",
+        "clear-invalidates-before-commit",
+        "clear-success-no-invalidation",
+        "clear-success-no-offstack"
+      ]
+    }
+  ],
+  "original": {
+    "pass": 0,
+    "fail": 5,
+    "exit": 1,
+    "excluded": 183
+  },
+  "final_five": {
+    "pass": 5,
+    "fail": 0,
+    "exit": 0,
+    "excluded": 183,
+    "evidence": "qa-gate-migration-sb-run2-current-five-verified"
+  },
+  "final_impact": {
+    "pass": 28,
+    "fail": 0,
+    "exit": 0,
+    "excluded": 160,
+    "evidence": "qa-gate-migration-sb-run2-impact-f18-s9a-s9b"
+  },
+  "effective_negative_controls": 28,
+  "method_errors": [
+    "S9B-METHOD-01",
+    "S9B-METHOD-02",
+    "S9B-METHOD-03"
+  ],
+  "whole_gate": "NOT-RUN",
+  "independent_testing_review": "NOT-RUN"
+}

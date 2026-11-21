@@ -1,0 +1,21 @@
+--- test15-initial/miniprogram/utils/track.js
++++ test15-review/miniprogram/utils/track.js
+@@ -77,13 +77,12 @@
+ 
+   const payload = {
+     session_id: SESSION_ID,
+-    device_id: devId,
+-    // ⚠️ **所有事件的 `item_count` 均剔除 `demo: true` 的示例物品**（§1.5 北极星口径）
+-    item_count: db.items.filter(function(x){ return x.demo !== true; }).length
++    device_id: devId
+   };
+-  // ⚠️ `analytics_toggle`（「我关掉了」这条）**不得带物品件数** ——
+-  //   否则「关闭后不再上报台账件数」这句对外承诺是**假的**（关闭这一次恰恰报了件数）。
+-  if (o.omitItemCount) delete payload.item_count;
++  // Do not even inspect items for events whose whitelist excludes the count.
++  if (!o.omitItemCount && allow.indexOf("item_count") >= 0){
++    payload.item_count = db.items.filter(function(x){ return x.demo !== true; }).length;
++  }
+ 
+   const src = data || {};
+   for (const key in src){

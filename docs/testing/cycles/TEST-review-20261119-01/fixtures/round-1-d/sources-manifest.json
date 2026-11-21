@@ -1,0 +1,82 @@
+[
+  {
+    "name": "noise",
+    "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/TR19D-noise.png",
+    "w": 4000,
+    "h": 3000,
+    "bytes": 3188399,
+    "sha256": "5cd9185214d16a64f18521e1624752c36627be4a89863b99a3ab4a9cd8fd7caf"
+  },
+  {
+    "name": "A",
+    "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/TR19D-A.png",
+    "w": 400,
+    "h": 400,
+    "bytes": 2056,
+    "sha256": "afca81feea21de169161032f05616e6dcec42c89ca479e42345804f81cc7bd38"
+  },
+  {
+    "name": "B",
+    "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/TR19D-B.png",
+    "w": 200,
+    "h": 100,
+    "bytes": 845,
+    "sha256": "b850a2daa063b79e9f1cc09bce4a8f0b6ab3e97431b967cf3e9bfe1e551d1280"
+  },
+  {
+    "name": "small",
+    "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/TR19D-small.png",
+    "w": 63,
+    "h": 37,
+    "bytes": 167,
+    "sha256": "743055453768ad2892cfc71fed3594b030363fdacd257bd87b479fd0bdf4dcad"
+  },
+  {
+    "name": "wide",
+    "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/TR19D-wide.png",
+    "w": 1000,
+    "h": 600,
+    "bytes": 5263,
+    "sha256": "1acd1099927664ba198a1771ea0146f889782ad43f779116489b75330eecc536"
+  },
+  {
+    "name": "h8000",
+    "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/TR19D-h8000.png",
+    "w": 100,
+    "h": 400,
+    "bytes": 3059,
+    "sha256": "3fbd00e511029569bbe5e80e91f8f9f0bd2d82a0d46e52fdd64808d7557ac33a"
+  },
+  {
+    "name": "plus1",
+    "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/TR19D-plus1.png",
+    "w": 100,
+    "h": 401,
+    "bytes": 2308,
+    "sha256": "b453f64040a311fedb8f85f0ae067c8fbb47f4ab88315c83a0c5ef68fe784542"
+  },
+  {
+    "name": "grid",
+    "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/TR19D-grid.png",
+    "w": 503,
+    "h": 307,
+    "bytes": 6001,
+    "sha256": "a075de763ab71ca350c0cf2f53b37c292ee87c1ac7cb69e87205cf37eb76e660"
+  },
+  {
+    "name": "alpha",
+    "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/TR19D-alpha.png",
+    "w": 300,
+    "h": 200,
+    "bytes": 942,
+    "sha256": "c25786f20b614bb8a41015fc6c6162d3f92b5d40642586fa1e0f59e964f304ab"
+  },
+  {
+    "name": "water",
+    "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/TR19D-water.png",
+    "w": 800,
+    "h": 600,
+    "bytes": 4911,
+    "sha256": "a78587c70a03ff3ffc34f196b7ec8e1e6e56e6bb12bcb9d6e1a412d10abcb564"
+  }
+]

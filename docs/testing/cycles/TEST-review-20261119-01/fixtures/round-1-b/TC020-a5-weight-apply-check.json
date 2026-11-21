@@ -1,0 +1,16 @@
+{
+  "module": "weight",
+  "path": "pages/weight/add",
+  "form": {
+    "text": "67.5",
+    "unit": "kg",
+    "unitName": "公斤 kg",
+    "unitShort": "公斤",
+    "date": "2026-11-20",
+    "note": "",
+    "err": "",
+    "notice": ""
+  },
+  "storageUnchanged": true,
+  "candidate": true
+}

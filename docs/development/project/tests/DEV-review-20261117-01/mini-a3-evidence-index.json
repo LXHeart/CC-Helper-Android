@@ -1,0 +1,256 @@
+{
+  "cycle_id": "DEV-review-20261117-01",
+  "attempt": "A3-01",
+  "files": [
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-a3-author-complete.log",
+      "sha256": "35bbbb8f1d002ac266daa90eab41a85523b0e84e486fb1a0268cf469fb7b8796",
+      "size": 3317
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-a3-author-extra.cjs",
+      "sha256": "714d865082ecdc6695429012315883e4c7aeaaf33ccfa9247f15dd3e7f60c74d",
+      "size": 1666
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-a3-author-extra.log",
+      "sha256": "054d3c5e92e632e3c878a158c43c9138d39cde4cde2cb876d86913ffdeb6e104",
+      "size": 252
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-a3-author-first.log",
+      "sha256": "dfed898fcf40e18ac099748c765fe12319efc14ecf596e50e227ec84c478fe68",
+      "size": 994
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-a3-author.cjs",
+      "sha256": "eace7d95b41b088a8a5337844e4f60ca22a02fd98273a3b43d11a3cfea8f636e",
+      "size": 6653
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-a3-author.log",
+      "sha256": "dfed898fcf40e18ac099748c765fe12319efc14ecf596e50e227ec84c478fe68",
+      "size": 994
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-a3-baseline-loader.cjs",
+      "sha256": "a7129ba56ca52508c34232094effb9e7dd2314c6af44b1bf800cc75ad48621fd",
+      "size": 433
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-a3-baseline-verify.log",
+      "sha256": "ce1c3e0ff43013aca13d5b0199af104cd1449910f21a797ca857b414aa8ad892",
+      "size": 168
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-a3-changed-files.json",
+      "sha256": "ba8aa8eb31a225dc3891551ea5483368096afd0403c0d46a2f212e98222cd9eb",
+      "size": 220
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-a3-container-impact.log",
+      "sha256": "bbf22bd458d27be774ab3e380916adbfc58190ffe932e327db3d248c14bc0cce",
+      "size": 3098
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-a3-ide-status.stderr",
+      "sha256": "4a6895ff4be20c221ca84f0dcde286dae1e2e2e8ee8f69f2bd2711270559b0ff",
+      "size": 125
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-a3-ide-status.stdout",
+      "sha256": "27f2c36281b615c0f73ca897394364374e2b56912bfb9ab7df423aacee5da8bd",
+      "size": 917
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-a3-impact-first.log",
+      "sha256": "f09803c4e8e23727437762f8d1d1140b31dd93f72849779a9e03e5674567484d",
+      "size": 13330
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-a3-impact.log",
+      "sha256": "1a5d82fc97be3417575faced076e8fe2d2817d44820a518ab0a38a288873db50",
+      "size": 38524
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-a3-incremental.diff",
+      "sha256": "0d9d8fee8e7411d91d6bbb4131cd29486e62b792055e2426d7a80918628b9295",
+      "size": 11313
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-a3-input-baseline.json",
+      "sha256": "295d4b3b08acef02856c217f9a159c39aa6dace44d6edcca4a9cb2b047d74402",
+      "size": 5340
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-a3-ledger-error.png",
+      "sha256": "83810aaad722672168d7483caa75c60fe21a987ecf96b6fdfd9babe15d33e6e4",
+      "size": 131187
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-a3-legacy-input-confirmed.log",
+      "sha256": "9fdf368256621bcff2f8b64be8405c7cb56d55fdc3881d78b5b46bb0d120a55f",
+      "size": 9355
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-a3-legacy-input.log",
+      "sha256": "2226aefd33a5dfb7657d5b8c56eedd31618d74708b422d4720594326bd2f22bf",
+      "size": 10178
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-a3-native-bad-amountFen.js",
+      "sha256": "13935a34c9fddda6304a3fecbf07f14d1108cd5a913b9b6048c87bf1bdbf53ce",
+      "size": 361
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-a3-native-bad-weightG.js",
+      "sha256": "74dfa9ad409da459d2ab6e5b69c03b596f869246a9225e2f4f9d16451a60af91",
+      "size": 353
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-a3-native-card-state.js",
+      "sha256": "c188de2735f730ca2a0f765b481a1759846057f5d53bca4b646887da4169fcef",
+      "size": 359
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-a3-native-container-state.js",
+      "sha256": "0ef059f559551f4cbf8aaf84f45b11c1df46b342bad02ea03a81263a918cc6a4",
+      "size": 308
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-a3-native-final.js",
+      "sha256": "1e9fac31fbed769dcb067115a1cd0deaa4c5f5ee23942690bbc64c9c78cab016",
+      "size": 314
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-a3-native-fixture.js",
+      "sha256": "0644a9ec09b5a95213555050005cba1087bcf701c91a6c98e1e2cc8f7a50f31b",
+      "size": 2911
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-a3-native-origin.js",
+      "sha256": "6608b022ee2a31e3752da0c462869894af0d6b2ff21baa7569cfdc1a7a1f3d00",
+      "size": 239
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-a3-native-read-fail.js",
+      "sha256": "c59f60cdbcd8e71a39a9178c2463d51e58a3b36e77597b029ed280c4c256a608",
+      "size": 333
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-a3-native-read-resume.js",
+      "sha256": "1f4d5b9192e793509623756d9cb5f5c4bfb8557123abb7df054d25dae54e8af2",
+      "size": 122
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-a3-native-restore.js",
+      "sha256": "dd934aa9ef4e3c1e8ec711db442b95146ef9b7ef7f86100f22520404627c2225",
+      "size": 1124
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-a3-native-retry-check.js",
+      "sha256": "f69ee90a972548020486f8fff1ef884faf4d05837362307e7765d972b4950dd6",
+      "size": 250
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-a3-native-state.js",
+      "sha256": "187faa83c160ca7557698e1c2d035b04d36ee7dc2f1450819da76c1ca8cf094a",
+      "size": 367
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-a3-native-valid.js",
+      "sha256": "17353ffaef0960d88077a28a0f966b71d51902000a1269b73323b1c19823643f",
+      "size": 166
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-a3-native-voice-result.js",
+      "sha256": "4bb21239e02cc961387fbef5b603f0e7132015a9a64f309e04d401190bc7b8a9",
+      "size": 349
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-a3-native-voice-setup.js",
+      "sha256": "722f2fe86d79fca14efc929ea451a1b487a6c4c486d4e022b49f9bbbd51dd906",
+      "size": 289
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-a3-native.log",
+      "sha256": "c0b4019d6ff6671aa9a14178ce9661f4ac463cd021d0a81d16646c8c15e24264",
+      "size": 52759
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-a3-native.py",
+      "sha256": "55ba509fc71c3b495edc966139f045495cff7de16dd53354f26efb46ded8b4ce",
+      "size": 684
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-a3-page-container-official.txt",
+      "sha256": "bc2296e1cf93d307b5d9ab6f9d9a33bc23e4853abcd5b3d981f4226b4132e9ac",
+      "size": 2195
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-a3-qa-input-hashes.json",
+      "sha256": "7f839d0abb266b497702f74d43fd5484f6652d35ab72fa2a001966c26dd8867d",
+      "size": 5803
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-a3-qa-unchanged.json",
+      "sha256": "fc8afcbfd9344314213f86b8cfe01b9119f048c6d4a209abecf145179fbc70b5",
+      "size": 49
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-a3-receipt.md",
+      "sha256": "fdb1ebfc19c4ee5406785938d753a46b3acad3cab8189cfca3433a0126d56911",
+      "size": 10147
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-a3-refresh.log",
+      "sha256": "36d668a814c861a547d38991cf21750d0b243d26503eabf5c7718a39ef987324",
+      "size": 172
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-a3-restored.png",
+      "sha256": "85884046a3d34f1728d1ead2cd855ba978b45bf3d39f90b8d1cbc9342a80e7b1",
+      "size": 117737
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-a3-source-baseline.json",
+      "sha256": "a99b1c2996a20f195e7a06e8cc80c74d4abf66df03365f9e564febe11957ccf9",
+      "size": 5271
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-a3-source-files.json",
+      "sha256": "4119b6f636bff0fe018763572da037b74f94940bdff370cc7af2779e05422e42",
+      "size": 1100
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-a3-source.diff",
+      "sha256": "7af3ba24613e40d78e681c96386c983a4d2d2b450bc0b87b59c5ffbdeb916897",
+      "size": 116106
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-a3-syntax.json",
+      "sha256": "9bb82d328147e728f02aefb91eca8d3e269c43804fc5c77c4625abaf50cce8b9",
+      "size": 551
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-a3-unit-container.png",
+      "sha256": "113a50c2a8a186d8683ff4868c9c6195bee106192f26deb505d3de25edaf24d9",
+      "size": 94482
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-a3-weight-draft.png",
+      "sha256": "603d20daab7078aff1641a621414b28073baf26a4b78e89411529830c3b9d959",
+      "size": 102862
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-a3-weight-error.png",
+      "sha256": "9fb64ad440703e389d49a02c1949c3bc0706776274f50d85f3efba4b1a8481cb",
+      "size": 120845
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-a3-weight-voice.png",
+      "sha256": "e4cbc2e4953ddb508834f7f6cd384c9d36a7d03efb8255de34c3c907157fb979",
+      "size": 101349
+    }
+  ]
+}

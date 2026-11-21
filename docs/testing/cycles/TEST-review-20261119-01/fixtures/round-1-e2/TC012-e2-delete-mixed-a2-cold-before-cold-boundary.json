@@ -1,0 +1,78 @@
+{
+  "log": [
+    {
+      "op": "modal",
+      "title": "删除这条账目？",
+      "content": "删除后不可恢复，确认删除这条账目？",
+      "at": 1795120970542,
+      "outcome": "cancel"
+    },
+    {
+      "op": "modal",
+      "title": "删除这条账目？",
+      "content": "删除后不可恢复，确认删除这条账目？",
+      "at": 1795120971494,
+      "outcome": "confirm"
+    },
+    {
+      "op": "setStorage",
+      "key": "shelf-life-manager-v1",
+      "at": 1795120971495,
+      "n": 1,
+      "rule": "TC012-e2-delete-mixed-a2-delete-fail"
+    },
+    {
+      "op": "toast",
+      "title": "保存失败，请重试",
+      "at": 1795120971495
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795120977337,
+      "n": 1
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795120982332,
+      "n": 2
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795120984172,
+      "n": 3
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795120984175,
+      "n": 4
+    },
+    {
+      "op": "setStorage",
+      "key": "shelf-life-manager-v1",
+      "at": 1795120985874,
+      "n": 2
+    },
+    {
+      "op": "removeStorage",
+      "key": "shelf-life-manager-v1_corrupted",
+      "at": 1795120985876,
+      "n": 1
+    },
+    {
+      "op": "toast",
+      "title": "已开启免打扰时段",
+      "at": 1795120985876
+    }
+  ],
+  "counts": {
+    "setStorage:shelf-life-manager-v1": 2,
+    "getStorage:shelf-life-manager-v1_todo": 4,
+    "removeStorage:shelf-life-manager-v1_corrupted": 1
+  },
+  "pending": [],
+  "clipboard": []
+}

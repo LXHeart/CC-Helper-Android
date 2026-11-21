@@ -34,6 +34,7 @@ function makeDiskWx(disk){
       if (d[arg.key] === undefined){ arg.fail && arg.fail({ errMsg: "getStorage:fail data not found" }); return; }
       arg.success && arg.success({ data: d[arg.key] });
     },
+    getStorageInfo(arg){ arg.success({keys:Object.keys(d)}); },
     setStorage(arg){
       calls.writes.push(arg.key);
       if (arg.key === "__fail__"){ arg.fail && arg.fail({ errMsg: "injected" }); return; }
@@ -125,17 +126,19 @@ test("CR-014：损坏恢复 → 沿用影子键里的既有标识与隐私偏好
       wx.disk[storage.LS_KEY] = "{ 这不是 JSON";          // 主键损坏
       wx.disk[storage.PREFS_KEY] = JSON.stringify({ deviceId: "d-old", analytics: false, notify: false });
 
-      const r1 = await storage.load();
+      const readonly = await storage.load();
+      assert.equal(readonly.corrupted,true);
+      assert.equal(readonly.writable,false);
+      const r1 = await storage.load({recoverCorrupted:true});
       assert.equal(r1.corrupted, true);
       assert.equal(r1.db.deviceId, "d-old", "损坏恢复必须沿用旧标识（DoD 64）");
       assert.equal(r1.db.analytics, false, "损坏恢复不得把隐私开关复位为「开启」（§7.5）");
       assert.equal(r1.db.notify, false, "通知开关同样从影子键恢复");
       assert.equal(r1.deviceIdFresh, false, "影子键里已有标识 → 不是新设备");
 
-      // app 的损坏分支：写副本 + 把重置后的空库落盘（identifier/偏好随之固化）
-      core.setDB(r1.db);
-      await storage.writeCorruptedCopy(r1.raw);
-      await storage.save(r1.db, true, { keepCorrupted: true });
+      // v2: 受保护恢复已完成原文副本校验及重置，不能手动绕过写资格。
+      assert.equal(r1.writable,true);
+      assert.equal(wx.disk[storage.CORRUPTED_KEY],"{ 这不是 JSON");
 
       const r2 = await storage.load();
       assert.equal(r2.corrupted, false, "重置落盘后主键有效");
@@ -162,7 +165,7 @@ test("CR-015（复审）：损坏冷启动（app.onLaunch 全链路）完成后 
 
       // 保留期上界：用户之后的正常保存（不带 keepCorrupted）→ 副本按约定清理
       core.setDB(launched.ready.db);
-      const ok = await storage.save(core.getDB(), true);
+      const ok = await storage.save(core.getDB(), false);
       assert.equal(ok, true);
       assert.equal(wx.disk[storage.CORRUPTED_KEY], undefined,
         "下一次成功写入主键（用户正常保存）后副本按 PRD §6.5 清理");

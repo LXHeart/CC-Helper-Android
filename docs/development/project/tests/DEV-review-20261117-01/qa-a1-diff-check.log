@@ -1,0 +1,3 @@
+COMMAND: ['git', 'diff', '--check', '--', 'miniprogram/tests']
+
+EXIT_CODE: 0

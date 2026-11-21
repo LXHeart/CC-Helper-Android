@@ -1,0 +1,27 @@
+{
+  "log": [
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795121097400,
+      "n": 1
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795121099151,
+      "n": 2
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795121104109,
+      "n": 3
+    }
+  ],
+  "counts": {
+    "getStorage:shelf-life-manager-v1_todo": 3
+  },
+  "pending": [],
+  "clipboard": []
+}

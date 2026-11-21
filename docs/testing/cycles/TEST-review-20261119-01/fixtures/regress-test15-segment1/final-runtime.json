@@ -1,0 +1,10 @@
+{
+  "page": "pages/overview/index",
+  "stack": [
+    "pages/overview/index"
+  ],
+  "globals": {
+    "hooks": [],
+    "maintenance": null
+  }
+}

@@ -1,0 +1,125 @@
+{
+  "temp_directory": "/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/test15-gates-repair-controls-dmuu9rgl",
+  "method": "temporary check dispatch selection; selected check bodies/production APIs unchanged except explicit defect",
+  "baseline": "3a561c76dcda46145b7939483236493ed324682b941f8715d675bf63773abb43",
+  "records": [
+    {
+      "id": "green",
+      "selected": [
+        "L1 单测**至少覆盖八组",
+        "i18n 键完整性（**按作用域**",
+        "提醒扫描入口 `scanAll()`",
+        "埋点的**「使用数据」",
+        "首页 `home_view` **只在",
+        "提醒中心空态**按原因",
+        "「先别提醒」是物品级",
+        "到期终局提示：",
+        "埋点口径剔除示例数据",
+        "修改阈值后：",
+        "r29 · 小程序端 home_view"
+      ],
+      "expected_failure": "",
+      "status": "PASS",
+      "exit_code": 0,
+      "started_at": "2026-11-20T11:13:13.941861+08:00",
+      "ended_at": "2026-11-20T11:13:14.264208+08:00",
+      "parse_exit": null,
+      "failures": [],
+      "pass_count": 11,
+      "log": "qa-gates-repair-control-run2-green.log",
+      "log_sha256": "d26f98f4d55b8ac73a4b1f62c99a0efaf2df17a4948444bc38e2740e01abc7dc",
+      "patch": null,
+      "source_file": null,
+      "source_after_sha256": null,
+      "process_reaped": true
+    },
+    {
+      "id": "coverage-suite",
+      "selected": [
+        "L1 单测**至少覆盖八组"
+      ],
+      "expected_failure": "真实完成入口",
+      "status": "PASS",
+      "exit_code": 1,
+      "started_at": "2026-11-20T11:13:14.297703+08:00",
+      "ended_at": "2026-11-20T11:13:14.356306+08:00",
+      "parse_exit": 0,
+      "failures": [
+        "  ✗ L1 单测**至少覆盖八组口径**（日期引擎 / 三组取 min / 组约束 / 档位去重 / 导出往返 / schema 迁移 / 提醒扫描） → L1 提醒扫描缺少真实完成入口：scanAlerts"
+      ],
+      "pass_count": 0,
+      "log": "qa-gates-repair-control-run2-coverage-suite.log",
+      "log_sha256": "a59effc6f74de3580e42c0ee4a94d87706c0e857fd72285de918feb274528405",
+      "patch": "qa-gates-repair-control-run2-coverage-suite.patch",
+      "source_file": "miniprogram/tests/alerts.test.js",
+      "source_after_sha256": "fd0d8c1e601e5544091f223e1c184f7202ef6cd81681afa9769e2f79bcb21394",
+      "process_reaped": true
+    },
+    {
+      "id": "coverage-final",
+      "selected": [
+        "L1 单测**至少覆盖八组"
+      ],
+      "expected_failure": "scanFinals",
+      "status": "PASS",
+      "exit_code": 1,
+      "started_at": "2026-11-20T11:13:14.389101+08:00",
+      "ended_at": "2026-11-20T11:13:14.451860+08:00",
+      "parse_exit": 0,
+      "failures": [
+        "  ✗ L1 单测**至少覆盖八组口径**（日期引擎 / 三组取 min / 组约束 / 档位去重 / 导出往返 / schema 迁移 / 提醒扫描） → L1 提醒扫描缺少 scanFinals 及终局归档落盘断言"
+      ],
+      "pass_count": 0,
+      "log": "qa-gates-repair-control-run2-coverage-final.log",
+      "log_sha256": "aaab4b37827f40b1832506fc7a7dc6456e299c67f2d9dd4f8ae4cef31315215e",
+      "patch": "qa-gates-repair-control-run2-coverage-final.patch",
+      "source_file": "miniprogram/tests/storage-queue.test.js",
+      "source_after_sha256": "f1d8a0edf6c74f73f67a684a578dc3481ccef12da9df60b89a881894b641a6ba",
+      "process_reaped": true
+    },
+    {
+      "id": "coverage-disk",
+      "selected": [
+        "L1 单测**至少覆盖八组"
+      ],
+      "expected_failure": "真实磁盘读取",
+      "status": "PASS",
+      "exit_code": 1,
+      "started_at": "2026-11-20T11:13:14.481884+08:00",
+      "ended_at": "2026-11-20T11:13:14.540041+08:00",
+      "parse_exit": 0,
+      "failures": [
+        "  ✗ L1 单测**至少覆盖八组口径**（日期引擎 / 三组取 min / 组约束 / 档位去重 / 导出往返 / schema 迁移 / 提醒扫描） → L1 提醒扫描缺少真实磁盘读取、去重置位及内存/落盘一致性断言"
+      ],
+      "pass_count": 0,
+      "log": "qa-gates-repair-control-run2-coverage-disk.log",
+      "log_sha256": "4d1f1b2a257c4d4923023a7785a19741be569e1e2e27541dc69664e3ea4b8d51",
+      "patch": "qa-gates-repair-control-run2-coverage-disk.patch",
+      "source_file": "miniprogram/tests/cr007-cr008-alerts-persist.test.js",
+      "source_after_sha256": "c08b7555192906a17dc442e23b169a50908a7059f2d4daf800b4a2a8d336b1ba",
+      "process_reaped": true
+    },
+    {
+      "id": "i18n-namespace",
+      "selected": [
+        "i18n 键完整性（**按作用域**"
+      ],
+      "expected_failure": "命名空间/子对象",
+      "status": "FAIL",
+      "exit_code": 1,
+      "started_at": "2026-11-20T11:13:14.570583+08:00",
+      "ended_at": "2026-11-20T11:13:14.692815+08:00",
+      "parse_exit": 0,
+      "failures": [
+        "  ✗ i18n 键完整性（**按作用域**绑定命名空间：L 到底指哪个 ns 要判出来） → i18n 键缺失（键存在但不在它所属的命名空间里）："
+      ],
+      "pass_count": 0,
+      "log": "qa-gates-repair-control-run2-i18n-namespace.log",
+      "log_sha256": "5a3c1c9bc9fff903b3818ae5019e2bcc3ac3c3e351a36546e84761ef5b1fb430",
+      "patch": "qa-gates-repair-control-run2-i18n-namespace.patch",
+      "source_file": "miniprogram/pages/todo/index.js",
+      "source_after_sha256": "263361553d584848ac12fc608e6ba463b6a92457b439b9909c3c742a7efb2737",
+      "process_reaped": true
+    }
+  ]
+}

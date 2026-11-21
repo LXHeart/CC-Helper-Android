@@ -1,0 +1,39 @@
+{
+  "run_id": "AD016-R4-CP1-resume",
+  "time": "2026-11-19T13:49:45.219+08:00",
+  "fix_attempt_id": "CR3-FIX",
+  "reference": {
+    "file": "../cr3-recheck-baseline.json",
+    "count": 530,
+    "expected_aggregate": "3c1390ec034bcdbdbe73c7b2529c290ca7685d47569c42827caeaeea6fb46aca",
+    "workspace_drift": []
+  },
+  "isolated": {
+    "path": "/private/tmp/cc-helper-ad016-r3-10_kehja",
+    "reference_files": [
+      "../cr3-qa-ledger-draft-r3-file-hashes.json",
+      "../cr3-qa-ledger-draft-r3-isolation.json"
+    ],
+    "source_count": 198,
+    "actual_source_aggregate": "744303a5d1496a39ccbd41b3f591359dd5e3c7cacc1b9a240dbcf8560afef57d",
+    "r3_drift": [],
+    "r3_source_reference_drift": [],
+    "r3_unexpected_key_changes": [],
+    "expected_isolated_differences": [
+      "miniprogram/utils/ai.js",
+      "miniprogram/utils/storage.js",
+      "miniprogram/utils/todo-store.js",
+      "miniprogram/utils/work-files.js"
+    ],
+    "actual_isolated_differences": [
+      "miniprogram/utils/ai.js",
+      "miniprogram/utils/storage.js",
+      "miniprogram/utils/todo-store.js",
+      "miniprogram/utils/work-files.js"
+    ],
+    "additional_project_files": [],
+    "isolated_root_config_matches_r3": true
+  },
+  "scope": "Disk input hashes only; no compilation, program package fingerprint, API calls, or simulator edits.",
+  "source_baseline_matches": true
+}

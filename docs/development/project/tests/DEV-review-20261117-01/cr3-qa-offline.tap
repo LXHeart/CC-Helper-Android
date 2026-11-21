@@ -1,0 +1,373 @@
+TAP version 13
+# storageRemoveFailed shelf-life-manager-v1_prefs
+# Subtest: AD001 healthy; last read none
+ok 1 - AD001 healthy; last read none
+  ---
+  duration_ms: 62.166125
+  type: 'test'
+  ...
+# storageRemoveFailed shelf-life-manager-v1_prefs
+# Subtest: AD001 healthy; last read io
+ok 2 - AD001 healthy; last read io
+  ---
+  duration_ms: 6.09175
+  type: 'test'
+  ...
+# storageRemoveFailed shelf-life-manager-v1_prefs
+# Subtest: AD001 healthy; last read mismatch
+ok 3 - AD001 healthy; last read mismatch
+  ---
+  duration_ms: 5.255125
+  type: 'test'
+  ...
+# storageRemoveFailed shelf-life-manager-v1_prefs
+# Subtest: AD001 restricted; last read none
+ok 4 - AD001 restricted; last read none
+  ---
+  duration_ms: 5.719416
+  type: 'test'
+  ...
+# storageRemoveFailed shelf-life-manager-v1_prefs
+# Subtest: AD001 restricted; last read io
+ok 5 - AD001 restricted; last read io
+  ---
+  duration_ms: 5.332958
+  type: 'test'
+  ...
+# storageRemoveFailed shelf-life-manager-v1_prefs
+# Subtest: AD001 restricted; last read mismatch
+ok 6 - AD001 restricted; last read mismatch
+  ---
+  duration_ms: 5.536708
+  type: 'test'
+  ...
+# Subtest: AD005 toggle held/fail/retry/commit
+ok 7 - AD005 toggle held/fail/retry/commit
+  ---
+  duration_ms: 16.386042
+  type: 'test'
+  ...
+# Subtest: AD005 undo held/fail/retry/commit
+ok 8 - AD005 undo held/fail/retry/commit
+  ---
+  duration_ms: 17.963459
+  type: 'test'
+  ...
+# Subtest: AD005 uncomplete held/fail/retry/commit
+ok 9 - AD005 uncomplete held/fail/retry/commit
+  ---
+  duration_ms: 5.414583
+  type: 'test'
+  ...
+# local counter queued-off = []
+# Subtest: AD010 queued-off
+ok 10 - AD010 queued-off
+  ---
+  duration_ms: 8.704084
+  type: 'test'
+  ...
+# local counter queued-count = [2]
+# Subtest: AD010 queued-count
+ok 11 - AD010 queued-count
+  ---
+  duration_ms: 4.058125
+  type: 'test'
+  ...
+# local counter zero = [0]
+# Subtest: AD010 zero
+ok 12 - AD010 zero
+  ---
+  duration_ms: 3.339917
+  type: 'test'
+  ...
+# local counter missing = []
+# Subtest: AD010 missing
+ok 13 - AD010 missing
+  ---
+  duration_ms: 3.376083
+  type: 'test'
+  ...
+# local counter bad-flag = []
+# Subtest: AD010 bad-flag
+ok 14 - AD010 bad-flag
+  ---
+  duration_ms: 2.820834
+  type: 'test'
+  ...
+# local counter unreadable = []
+# Subtest: AD010 unreadable
+ok 15 - AD010 unreadable
+  ---
+  duration_ms: 3.276958
+  type: 'test'
+  ...
+# local counter snapshot-io = []
+# Subtest: AD010 snapshot-io
+ok 16 - AD010 snapshot-io
+  ---
+  duration_ms: 3.302792
+  type: 'test'
+  ...
+# local counter missing-count = []
+# Subtest: AD010 missing-count
+ok 17 - AD010 missing-count
+  ---
+  duration_ms: 2.797458
+  type: 'test'
+  ...
+# local counter cancel = []
+# Subtest: AD010 cancel
+ok 18 - AD010 cancel
+  ---
+  duration_ms: 2.517625
+  type: 'test'
+  ...
+# storageRemoveFailed shelf-life-manager-v1
+# local counter failed = []
+# Subtest: AD010 failed
+ok 19 - AD010 failed
+  ---
+  duration_ms: 3.065542
+  type: 'test'
+  ...
+# storageRemoveFailed shelf-life-manager-v1_clear_undo
+# local counter unknown-recovered = []
+# Subtest: AD010 unknown-recovered
+ok 20 - AD010 unknown-recovered
+  ---
+  duration_ms: 3.361833
+  type: 'test'
+  ...
+# storageRemoveFailed shelf-life-manager-v1_prefs
+# Subtest: CR1 AD001 rollback restored, last business read and explicit retry fail, next retry qualifies actual unrelated write
+ok 21 - CR1 AD001 rollback restored, last business read and explicit retry fail, next retry qualifies actual unrelated write
+  ---
+  duration_ms: 63.294666
+  type: 'test'
+  ...
+# storageRemoveFailed shelf-life-manager-v1_clear_undo
+# Subtest: CR1 AD014 journal gone, one protected target ioError on recovery, release only on confirmed five absences
+ok 22 - CR1 AD014 journal gone, one protected target ioError on recovery, release only on confirmed five absences
+  ---
+  duration_ms: 5.86475
+  type: 'test'
+  ...
+# storageRemoveFailed shelf-life-manager-v1_clear_undo
+# (node:67453) ExperimentalWarning: The MockTimers API is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: CR1 AD014 journal gone, one protected target present on recovery, release only on confirmed five absences
+ok 23 - CR1 AD014 journal gone, one protected target present on recovery, release only on confirmed five absences
+  ---
+  duration_ms: 4.535084
+  type: 'test'
+  ...
+# Subtest: CR1 AD002/003/016 dual settings, selected weight date/unit and four live details cancel
+ok 24 - CR1 AD002/003/016 dual settings, selected weight date/unit and four live details cancel
+  ---
+  duration_ms: 11.276125
+  type: 'test'
+  ...
+# storageRemoveFailed shelf-life-manager-v1_prefs
+# Subtest: CR1 AD002/003/016 dual settings, selected weight date/unit and four live details fail
+ok 25 - CR1 AD002/003/016 dual settings, selected weight date/unit and four live details fail
+  ---
+  duration_ms: 13.443458
+  type: 'test'
+  ...
+# Subtest: CR1 AD002/003/016 dual settings, selected weight date/unit and four live details todo
+ok 26 - CR1 AD002/003/016 dual settings, selected weight date/unit and four live details todo
+  ---
+  duration_ms: 28.072
+  type: 'test'
+  ...
+# Subtest: CR1 AD002/003/016 dual settings, selected weight date/unit and four live details all
+ok 27 - CR1 AD002/003/016 dual settings, selected weight date/unit and four live details all
+  ---
+  duration_ms: 14.052458
+  type: 'test'
+  ...
+# Subtest: CR1 AD010 pre-clear consent and actual clear result determine event absentConsent
+ok 28 - CR1 AD010 pre-clear consent and actual clear result determine event absentConsent
+  ---
+  duration_ms: 3.57675
+  type: 'test'
+  ...
+# Subtest: CR1 AD010 pre-clear consent and actual clear result determine event committed
+ok 29 - CR1 AD010 pre-clear consent and actual clear result determine event committed
+  ---
+  duration_ms: 4.065416
+  type: 'test'
+  ...
+# Subtest: CR1 AD010 pre-clear consent and actual clear result determine event cancel
+ok 30 - CR1 AD010 pre-clear consent and actual clear result determine event cancel
+  ---
+  duration_ms: 3.624541
+  type: 'test'
+  ...
+# storageRemoveFailed shelf-life-manager-v1
+# Subtest: CR1 AD010 pre-clear consent and actual clear result determine event failure
+ok 31 - CR1 AD010 pre-clear consent and actual clear result determine event failure
+  ---
+  duration_ms: 3.79475
+  type: 'test'
+  ...
+# AD013 enabling held / same ledger onShow / ordinary=0
+# 保存失败: storageWriteFailed
+# AD013 fail callback / same ledger onShow / ordinary=0
+# AD013 successful write / analytics_toggle / same ledger onShow / ledger_home_view=1
+# Subtest: CR1 AD013 ordinary ledger onShow during enabling, rollback and committed positive control
+ok 32 - CR1 AD013 ordinary ledger onShow during enabling, rollback and committed positive control
+  ---
+  duration_ms: 5.216667
+  type: 'test'
+  ...
+# Subtest: CR1 AD004 ledger broken collection on overview View, affected consumers and per-page retry
+ok 33 - CR1 AD004 ledger broken collection on overview View, affected consumers and per-page retry
+  ---
+  duration_ms: 10.727125
+  type: 'test'
+  ...
+# Subtest: CR1 AD004 weight broken collection on overview View, affected consumers and per-page retry
+ok 34 - CR1 AD004 weight broken collection on overview View, affected consumers and per-page retry
+  ---
+  duration_ms: 8.5425
+  type: 'test'
+  ...
+# Subtest: CR1 AD005/006 slow commit across midnight, undo at 4999 ms and exact row
+ok 35 - CR1 AD005/006 slow commit across midnight, undo at 4999 ms and exact row
+  ---
+  duration_ms: 5.803416
+  type: 'test'
+  ...
+# Subtest: CR1 AD005/006 slow commit across midnight, undo at 5000 ms and exact row
+ok 36 - CR1 AD005/006 slow commit across midnight, undo at 5000 ms and exact row
+  ---
+  duration_ms: 4.15175
+  type: 'test'
+  ...
+# Subtest: CR1 AD011 first copy attempt requires privacy consent missing
+ok 37 - CR1 AD011 first copy attempt requires privacy consent missing
+  ---
+  duration_ms: 3.167209
+  type: 'test'
+  ...
+# Subtest: CR1 AD011 first copy attempt requires privacy consent throw
+ok 38 - CR1 AD011 first copy attempt requires privacy consent throw
+  ---
+  duration_ms: 2.629334
+  type: 'test'
+  ...
+# Subtest: CR1 AD011 first copy attempt requires privacy consent deny
+ok 39 - CR1 AD011 first copy attempt requires privacy consent deny
+  ---
+  duration_ms: 3.641083
+  type: 'test'
+  ...
+# Subtest: CR1 AD011 first copy attempt requires privacy consent agree
+ok 40 - CR1 AD011 first copy attempt requires privacy consent agree
+  ---
+  duration_ms: 4.268458
+  type: 'test'
+  ...
+# Subtest: CR1 AD012 application share file lifecycle unavailable
+ok 41 - CR1 AD012 application share file lifecycle unavailable
+  ---
+  duration_ms: 2.683625
+  type: 'test'
+  ...
+# Subtest: CR1 AD012 application share file lifecycle success
+ok 42 - CR1 AD012 application share file lifecycle success
+  ---
+  duration_ms: 2.574292
+  type: 'test'
+  ...
+# Subtest: CR1 AD012 application share file lifecycle cancel
+ok 43 - CR1 AD012 application share file lifecycle cancel
+  ---
+  duration_ms: 2.63525
+  type: 'test'
+  ...
+# Subtest: CR1 AD012 application share file lifecycle failure
+ok 44 - CR1 AD012 application share file lifecycle failure
+  ---
+  duration_ms: 2.388041
+  type: 'test'
+  ...
+# Subtest: CR1 AD012 application share file lifecycle restart
+ok 45 - CR1 AD012 application share file lifecycle restart
+  ---
+  duration_ms: 3.953083
+  type: 'test'
+  ...
+# storageRemoveFailed shelf-life-manager-v1_prefs
+# Subtest: CR3 AD001 rollback preserves restricted permissions (none)
+ok 46 - CR3 AD001 rollback preserves restricted permissions (none)
+  ---
+  duration_ms: 62.482375
+  type: 'test'
+  ...
+# storageRemoveFailed shelf-life-manager-v1_prefs
+# Subtest: CR3 AD001 rollback preserves restricted permissions (read error)
+ok 47 - CR3 AD001 rollback preserves restricted permissions (read error)
+  ---
+  duration_ms: 6.370209
+  type: 'test'
+  ...
+# storageRemoveFailed shelf-life-manager-v1_prefs
+# Subtest: CR3 AD001 rollback preserves restricted permissions (unequal raw)
+ok 48 - CR3 AD001 rollback preserves restricted permissions (unequal raw)
+  ---
+  duration_ms: 5.85125
+  type: 'test'
+  ...
+# Subtest: CR3 AD005 complete keeps committed groups, count and repeat child until write succeeds
+ok 49 - CR3 AD005 complete keeps committed groups, count and repeat child until write succeeds
+  ---
+  duration_ms: 9.173
+  type: 'test'
+  ...
+# Subtest: CR3 AD005 undo keeps committed groups, count and repeat child until write succeeds
+ok 50 - CR3 AD005 undo keeps committed groups, count and repeat child until write succeeds
+  ---
+  duration_ms: 6.967208
+  type: 'test'
+  ...
+# Subtest: CR3 AD005 uncomplete keeps committed groups, count and repeat child until write succeeds
+ok 51 - CR3 AD005 uncomplete keeps committed groups, count and repeat child until write succeeds
+  ---
+  duration_ms: 11.656875
+  type: 'test'
+  ...
+# Subtest: CR3 AD010 counts from durable consent after draining accepted writes (disable)
+ok 52 - CR3 AD010 counts from durable consent after draining accepted writes (disable)
+  ---
+  duration_ms: 13.29425
+  type: 'test'
+  ...
+# Subtest: CR3 AD010 counts from durable consent after draining accepted writes (add items)
+ok 53 - CR3 AD010 counts from durable consent after draining accepted writes (add items)
+  ---
+  duration_ms: 8.872375
+  type: 'test'
+  ...
+# Subtest: CR3 AD010 counts from durable consent after draining accepted writes (zero)
+ok 54 - CR3 AD010 counts from durable consent after draining accepted writes (zero)
+  ---
+  duration_ms: 4.180834
+  type: 'test'
+  ...
+# Subtest: CR3 AD010 counts from durable consent after draining accepted writes (unknown)
+ok 55 - CR3 AD010 counts from durable consent after draining accepted writes (unknown)
+  ---
+  duration_ms: 7.397334
+  type: 'test'
+  ...
+1..55
+# tests 55
+# suites 0
+# pass 55
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 290.231875

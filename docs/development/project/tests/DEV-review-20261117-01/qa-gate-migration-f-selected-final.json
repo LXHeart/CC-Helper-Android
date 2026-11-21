@@ -1,0 +1,16 @@
+{
+  "command": [
+    "node",
+    "docs/development/project/tests/DEV-review-20261117-01/qa-gate-migration-f-selected.cjs"
+  ],
+  "cwd": "/Users/LXH/claude/CC Helper",
+  "start": "2026-11-17T14:14:48.949032+08:00",
+  "node": "v22.22.3",
+  "npm": "10.9.8",
+  "runner_pid": 74905,
+  "source_baseline": "mini-ux-source-baseline.json",
+  "minicheck_sha256": "24887cf8781f51f887df1a4d4e573fabb867d576d8b7386909cabd0344e67201",
+  "child_pid": 74908,
+  "end": "2026-11-17T14:14:49.559186+08:00",
+  "exit": 0
+}

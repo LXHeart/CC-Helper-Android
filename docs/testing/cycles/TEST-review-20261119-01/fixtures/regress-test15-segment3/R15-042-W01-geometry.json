@@ -1,0 +1,40 @@
+{
+  "rects": [
+    {
+      "id": "",
+      "dataset": {},
+      "left": 131,
+      "right": 359,
+      "top": 598,
+      "bottom": 654,
+      "width": 228,
+      "height": 56
+    }
+  ],
+  "scroll": {
+    "id": "",
+    "dataset": {},
+    "scrollLeft": 0,
+    "scrollTop": 0,
+    "scrollWidth": 375,
+    "scrollHeight": 876
+  },
+  "window": {
+    "pixelRatio": 3,
+    "safeArea": {
+      "top": 47,
+      "left": 0,
+      "right": 375,
+      "bottom": 778,
+      "width": 375,
+      "height": 731
+    },
+    "screenWidth": 375,
+    "screenHeight": 812,
+    "screenTop": 91,
+    "windowWidth": 375,
+    "windowHeight": 721,
+    "statusBarHeight": 47
+  },
+  "route": "pages/weight/add"
+}

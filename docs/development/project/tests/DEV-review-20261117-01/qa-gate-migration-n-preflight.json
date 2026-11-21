@@ -1,0 +1,41 @@
+{
+  "at": "2026-11-17T16:46:44.610664+08:00",
+  "fix_attempt_id": "PROJECT-GATES-02",
+  "segment": "3 numbers-only",
+  "head": "9000bd6402f5e5ab037e79ccf58f4644b5e257bd",
+  "git_index_sha256": "9c64e68f3f9d577e51c1741202b02c1d67e93df768344527a1ee7b575e0b8ed3",
+  "node": "v22.22.3",
+  "baseline_checks": [
+    {
+      "manifest": "qa-gate-migration-sb-executable-baseline.json",
+      "expected": "090927dfff9004055113e8d9230955e1de3c6f0420fc700213097989a1d2874a",
+      "actual": "090927dfff9004055113e8d9230955e1de3c6f0420fc700213097989a1d2874a",
+      "file_count": 436,
+      "drift": []
+    },
+    {
+      "manifest": "mini-ux-source-baseline.json",
+      "expected": "0abc14af62bdfb494562d37f642a04a7b6c86cde2c0e911e72940b25c85936b8",
+      "actual": "0abc14af62bdfb494562d37f642a04a7b6c86cde2c0e911e72940b25c85936b8",
+      "file_count": 36,
+      "drift": []
+    }
+  ],
+  "excluded_active_paths": [
+    "docs/requirements/WORKING-CONTEXT.md"
+  ],
+  "registered_docs": [
+    "README.md",
+    "docs/requirements/GLOSSARY.md",
+    "docs/requirements/handoff.md"
+  ],
+  "registered_entries": 84,
+  "gui_acquired": false,
+  "prior_npm_input_drift": [
+    "miniprogram/i18n/index.js",
+    "miniprogram/pages/kit/collage.wxml",
+    "miniprogram/pages/kit/collage.wxss",
+    "miniprogram/pages/kit/img.wxml"
+  ],
+  "authorised_writes": "existing REGISTRY numeric captures and docs/requirements/handoff.md baseline value column only plus segment evidence"
+}

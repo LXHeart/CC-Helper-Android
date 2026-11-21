@@ -1,0 +1,60 @@
+TAP version 13
+# Subtest: TC006 todo success: real input, modal callback, raw values and same-instance return
+not ok 1 - TC006 todo success: real input, modal callback, raw values and same-instance return
+  ---
+  duration_ms: 40.99375
+  type: 'test'
+  location: '/private/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/qa-a2-mutant-z0v7odiz/miniprogram/tests/review-a2-pages.test.js:14:83'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      {
+    +   amount: '',
+    -   amount: '123.45',
+        categoryId: '',
+        categoryName: '',
+        date: '2026-11-17',
+    +   err: '请输入金额',
+    -   err: '请选择分类',
+        note: '',
+        reject: '',
+        type: 'expense'
+      }
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    type: 'expense'
+    amount: '123.45'
+    categoryId: ''
+    categoryName: ''
+    date: '2026-11-17'
+    note: ''
+    err: '请选择分类'
+    reject: ''
+  actual:
+    type: 'expense'
+    amount: ''
+    categoryId: ''
+    categoryName: ''
+    date: '2026-11-17'
+    note: ''
+    err: '请输入金额'
+    reject: ''
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (/private/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/qa-a2-mutant-z0v7odiz/miniprogram/tests/review-a2-pages.test.js:26:12)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 87.92125

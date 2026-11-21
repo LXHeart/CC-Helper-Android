@@ -1,0 +1,218 @@
+/* P31 待办 · 列表 */
+
+/* ⚠️ **热区纪律**：本页所有可点元素（`.topbar-btn` / `.banner` / `.tab` / `.tick` /
+   `.body` / `.act-btn` / `.empty-btn` / `.clear-btn` / `.td-add-btn` / `.undo-btn` /
+   `.empty-seg-go`）
+   **热区都 ≥ 88rpx（= 44px）** —— 声明高度时不得小于 88rpx。 */
+
+/* —— 顶栏 —— */
+.topbar{ display:flex; align-items:center; justify-content:space-between; margin-bottom:20rpx; }
+.topbar-l{ flex:1; min-width:0; }
+.topbar-t{ font-size:40rpx; font-weight:700; color:#29251f; }
+.topbar-s{ font-size:24rpx; color:#6a635a; margin-top:4rpx; }
+.topbar-btn{
+  height:44px; line-height:44px; padding:0 28rpx; margin-left:24rpx;
+  border:2rpx solid #917d6d; border-radius:999rpx; background:#fffdfa;
+  color:#3d2537; font-size:28rpx; flex:0 0 auto;
+}
+/* ⚠️ **「设置」入口**（D-204「显名设置」）：与「说一句话」同级的次级按钮，
+   离标题稍近一点（它是**落点唯一**的设置入口 → 统一应用设置中心待办分组）。 */
+.td-set-btn{ margin-left:16rpx; }
+
+/* —— 聚合提示条（N = 0 时整条不渲染 · 不留空位） —— */
+.banner{
+  min-height:44px; display:flex; align-items:center; justify-content:space-between;
+  background:#f7ecdb; border:2rpx solid #dcc9a8; border-radius:24rpx;
+  padding:0 28rpx; margin-bottom:20rpx;
+}
+.banner-t{ font-size:28rpx; color:#7e5e34; flex:1; min-width:0; }
+.banner-go{ font-size:26rpx; color:#7e5e34; flex:0 0 auto; margin-left:16rpx; }
+
+/* —— 「已生成下一条」的一次性提示 —— */
+.notice{
+  min-height:72rpx; line-height:1.5; padding:16rpx 24rpx; margin-bottom:20rpx;
+  background:#e8dfe5; border-radius:24rpx; font-size:26rpx; color:#3d2537;
+}
+
+/* —— 三个 tab —— */
+.tabs{ display:flex; border-bottom:2rpx solid #e8dfd1; margin-bottom:8rpx; }
+.tab{
+  flex:1; min-width:0; min-height:44px; line-height:44px; text-align:center;
+  font-size:30rpx; color:#6a635a; border-bottom:4rpx solid transparent;
+}
+.tab-on{ color:#3d2537; font-weight:700; border-bottom-color:#4d3045; }
+
+/* —— 7 日日历条（C-4 · 与首页 / 总览页的周条**逐字同口径**）——
+ * ⚠️ **类名一律带 `td-week` 前缀**：本页已有 `.tab` / `.banner` / `.notice` / `.sect` / `.task` 等类
+ *   → 周条的状态类（`.past` / `.future` / `.today`）是**通用词**，不加前缀会与别的页撞车。
+ * ⚠️ **禁 `:nth-child`**（§14.4）→ 状态一律走**类名**（`.past` / `.future` / `.today`）。
+ * ⚠️ **禁 `gap:`**（§14.4）→ 列间距用 `margin-right` + `:last-child` 归零。
+ * ⚠️ **颜色一律取令牌**（A7 守卫：不得出现裸色值）→ 这里的字面量都是 `app.wxss` 的 `page{}` 令牌值。 */
+.td-week{ margin-top:24rpx; }
+.td-week-head{ display:flex; align-items:baseline; margin-bottom:16rpx; }
+.td-week-title{ font-size:34rpx; font-weight:700; color:#29251f; }
+.td-week-hint{ flex:1; min-width:0; margin-left:20rpx; font-size:26rpx; color:#6a635a; }
+.td-week-strip{ display:flex; flex-direction:row; }
+/* ⚠️ **热区 ≥ 44×44**（DoD 39）→ 列高 92px 远超下限（需求 C-4：列高 ≈ 92px · 375pt 宽下 ≈ 46pt 宽）。
+ *   ⚠️ **尺寸用 `px`**（与总览页 / 首页那份 `.weekday` 的 `min-height` 同单位 · 规范 R-0：
+ *   热区与固定高度用绝对单位，不随屏宽缩放）。
+ *   ⚠️ **`flex:1` 必须带 `min-width:0`**（UX-A-26）：承载文字的 flex item
+ *   若缺 `min-width:0` → min-width 默认 auto（= min-content）→ 窄屏上把这一列撑破。 */
+.td-week-day{
+  flex:1; min-width:0; min-height:92px;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  border:2rpx solid #ded5c8; border-radius:26rpx; background:#faf7f2;
+  padding:16rpx 8rpx; margin-right:8rpx;
+}
+.td-week-day:last-child{ margin-right:0; }
+/* ⚠️ **周几 10px（20rpx）/ 500**（设计系统 §5.4） */
+.td-week-wd{ font-size:20rpx; font-weight:500; color:#6a635a; }
+/* ⚠️ **数字用无衬线 + tabular**（§4.4：数字等宽，两端一致） */
+.td-week-num{
+  font-size:36rpx; font-weight:700; color:#29251f; line-height:1.1;
+  font-variant-numeric:tabular-nums;
+}
+/* ⚠️ **件数 10px（20rpx）**（设计系统 §5.4 定稿：原型端 `10px` ↔ 小程序端 `20rpx`） */
+.td-week-cnt{ font-size:20rpx; color:#6a635a; margin-top:4rpx; }
+/* ⚠️ **过去日期 = 虚线描边 + 数字删除线**（DoD 38 / UX-A-28 · 非颜色线索）
+ *   —— 虚线是**纯形状差异**，黑白打印也能分辨。
+ *   ⚠️ **用次级文字色**（`--text-disabled`）而不是 opacity —— opacity 会把对比度打到 1.9:1（§8.1）。 */
+.td-week-day.past{ border-style:dashed; }
+.td-week-day.past .td-week-num{
+  color:#6a635b;
+  text-decoration:line-through; text-decoration-thickness:3rpx;
+}
+/* ⚠️ **过去日期的计数行也用置灰色**（计数行是状态词的载体 → 不能靠 opacity 弱化） */
+.td-week-day.past .td-week-cnt{ color:#6a635b; }
+/* ⚠️ **未来日期 = 实线描边**（与过去的虚线形成形状差异 → 不是「两者同形」）
+ *   —— **必须有 future 列**，否则这条线索是死代码。 */
+.td-week-day.future{ border-style:solid; }
+/* ⚠️ **今天 = 反白**（深紫底 + 白字，**唯一**反白的一列）
+ *   —— 描边同底色（J3：主色实底上必须有白字）。
+ *   ⚠️ **今天那一列禁止画删除线**（反白块上的横杠会被读成「已划掉」）。 */
+.td-week-day.today{ background:#4d3045; border-color:#4d3045; border-style:solid; }
+/* ⚠️ **三条规则必须分开写，不能用逗号合并** —— `tools/minicheck.js` 的 `selChain()`
+ *   按空白拆分选择器、**不识别逗号** → 合并写法的链会被拼成
+ *   `td-week-day today td-week-day today td-week-wd …` 而永远匹配不上，
+ *   导致对比度扫描器漏掉 `.td-week-num` / `.td-week-cnt` 的白字 → UX-A-02 假红。 */
+.td-week-day.today .td-week-wd{ color:#FFFFFF; }
+.td-week-day.today .td-week-num{ color:#FFFFFF; text-decoration:none; }
+.td-week-day.today .td-week-cnt{ color:#FFFFFF; }
+
+/* —— 分段 —— */
+.sect{ margin-top:24rpx; }
+.sect-head{ font-size:28rpx; font-weight:600; color:#4a443c; padding:12rpx 4rpx 16rpx; }
+/* ⚠️ 「已逾期」段被高亮（从聚合提示条跳过来 · F-04-AC-02） */
+.sect-flash .sect-head{
+  color:#7e5e34; background:#f7ecdb; border-radius:16rpx; padding-left:16rpx;
+}
+
+/* —— 条目行 —— */
+.task-wrap{ border-bottom:2rpx solid #ded5c8; }
+.task-wrap:last-child{ border-bottom:none; }
+.task{ min-height:112rpx; display:flex; align-items:flex-start; padding:20rpx 0; }
+/* 勾选框（**热区 88rpx**；已完成段里它无效果 · F-03-AC-08）
+   ⚠️ **类名带前缀**：`.tick` 与保质期管家录入页的同名类撞车 → 第四闸的
+   「热区 ≥88rpx」判据按**类名**跨页汇总 → 会把那一页的老 `.tick{height:36rpx}` 一起判红。 */
+.task-tick{
+  width:44px; height:44px; flex:0 0 auto; margin-right:12rpx;
+  border:2rpx solid #917d6d; border-radius:50%; background:#fffdfa;
+  display:flex; align-items:center; justify-content:center;
+}
+.task-tick-done{ background:#4d3045; border-color:#4d3045; }
+.task-tick-mark{
+  width:24rpx; height:44rpx; border-right:5rpx solid #FFFFFF; border-bottom:5rpx solid #FFFFFF;
+  transform:rotate(45deg); margin-top:-10rpx;
+}
+.body{ flex:1; min-width:0; min-height:44px; padding:6rpx 0; }
+.t{
+  font-size:30rpx; color:#29251f; line-height:1.4;
+  /* ⚠️ **标题超长单行省略**（不折行 · F-02 §条目行） */
+  overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+}
+.task-done .t{ color:#6a635b; text-decoration:line-through; }
+.meta{ display:flex; align-items:center; margin-top:8rpx; }
+.due{ font-size:24rpx; color:#6a635a; }
+/* ⚠️ **逾期用中性琥珀色**（#7e5e34），**不是危险红**（F-02-AC-05 / F-04-AC-08） */
+.due.overdue{ color:#7e5e34; }
+.due.today{ color:#6b5a48; }
+.rep{
+  font-size:22rpx; color:#6b6157; background:#efe9e0;
+  padding:4rpx 16rpx; border-radius:16rpx; margin-left:14rpx;
+}
+
+/* —— 已完成段展开后的「取消完成」 —— */
+.row-actions{ padding:0 0 20rpx 100rpx; }
+.act-btn{ height:44px; line-height:44px; padding:0 32rpx; font-size:26rpx; }
+
+/* —— tab 内一条都没有 —— */
+/* ⚠️ **筛选空态 ≠ 全库空态**（F-02-AC-04 / AC-13）：这里只说明「这个筛选里没有」，
+   **不许写成「还没有待办」**（那会让用户以为全库空了）。 */
+.empty-seg{ padding:80rpx 0; text-align:center; font-size:28rpx; color:#6a635a; }
+.empty-seg-t{ font-size:28rpx; color:#6a635a; }
+/* ⚠️ **筛选空态必须给出路**（F-02-AC-13）：「查看以后 ›」/「查看已完成 ›」
+   → **热区 ≥ 44px**（第四闸按类名跨页汇总 → 用 px 声明高度）。 */
+.empty-seg-go{
+  display:inline-block; min-height:44px; line-height:44px; margin-top:16rpx;
+  padding:0 28rpx; border:2rpx solid #917d6d; border-radius:999rpx;
+  font-size:28rpx; color:#3d2537;
+}
+
+/* —— 清除已完成 —— */
+.clear-wrap{ margin-top:32rpx; }
+.clear-btn{ height:44px; line-height:44px; font-size:28rpx; }
+
+/* —— 空态 —— */
+.empty-card{ text-align:center; padding:56rpx 40rpx; }
+.empty-t{ font-size:34rpx; color:#29251f; font-weight:600; }
+.empty-hint{ font-size:26rpx; color:#6a635a; margin-top:14rpx; }
+.empty-btn{ margin-top:32rpx; min-height:44px; }
+.empty-btn2{ margin-top:20rpx; min-height:44px; }
+
+/* —— 固定底部的「新建待办」（D-204 固定新建待办 + **D-207 居中**） ——
+ * ⚠️ **D-207 的口径**（用户报告的缺陷 · F-02-AC-17）：
+ *   「按钮整体与文字相对内容区水平居中、左右留白相等」→ 三条同时成立：
+ *     ① **不许有固定横边距**（固定边距 + 满宽 = 盒子右移、左右留白不等）：
+ *        → `margin:0 auto`（左右自动外边距 = **由容器把盒子摆到正中**）；
+ *     ② `width:100%` + `box-sizing:border-box`（宽度含自身内边距 → 不外溢）；
+ *     ③ 容器左右内边距 = `.page` 的 32rpx（**与内容区同宽**）→ 满宽时盒 = 内容区。
+ *   ⚠️ 文字居中由 `.btn-primary` 的 `text-align:center` 保证（这里再写一次，防被覆盖）。
+ * ⚠️⚠️ **平台实测（模拟器 · 2026-11-14 · iPhone 12/13 Pro · 390×753）**：
+ *   小程序的 `<button>` **不认页面级的 `width`**（实测把 `width` 改成 `340px` 也不变）
+ *   → 按钮按**平台固定宽度**渲染（实测 184px），由平台默认的 `button{margin-left:auto;margin-right:auto}` 摆正。
+ *   → 本页**自己再声明一次 `margin:0 auto`**：平台给什么宽度都**居中**（不靠平台默认值）；
+ *     若平台将来认了 `width:100%` → 满宽 + 自动外边距 = 0 → 仍是内容区宽、仍然居中。
+ *   → **实测结果**（`docs/development/project/tests/DEV-project-20261113-01/t-todo-001/static-visual-math.txt`）：
+ *     底栏 390px 宽；按钮 left 103 / right 287 → **左右留白各 103px（相等）**，
+ *     按钮盒中心 195px = 内容区中心 195px ✓（D-207 达成）。
+ * ⚠️ 容器用**块级**（不设 flex）：块级容器里按钮的自动外边距才按「内容区居中」解析。 */
+.td-bottom{
+  position:fixed; left:0; right:0; bottom:0; z-index:20;
+  padding:16rpx 32rpx calc(16rpx + env(safe-area-inset-bottom));
+  background:#fffdfa; border-top:2rpx solid #ded5c8;
+}
+.td-add-btn{ margin:0 auto; width:100%; box-sizing:border-box; text-align:center; }
+/* ⚠️ **底部留白**：底栏高度 = 上内边距 16rpx + 按钮 112rpx（56px）+ 下内边距 16rpx = 144rpx
+   → 页面底部留白必须 ≥ 它，否则**末条被底栏盖住**（F-02-AC-17「不遮末条」）。
+   ⚠️ **选择器写 `.page.todo-page`**（特异性更高 → 不靠「页样式晚于 app.wxss」的加载顺序取胜）。 */
+.page.todo-page{ padding-bottom:calc(160rpx + env(safe-area-inset-bottom)); }
+
+/* —— 撤销条（**底部 5 秒** · F-03-AC-02） —— */
+/* ⚠️ **安全区（r35 · SA-07）**：`bottom ≠ 0` 的固定条 → `bottom` 叠加 `env()`。
+ * ⚠️ **浮在底栏上方**（D-207：撤销条与「新建待办」**互不遮挡**）：
+ *   底栏总高 144rpx + 安全区 → 撤销条再上移 16rpx 间距 → bottom = 160rpx + 安全区。 */
+.undo-bar{
+  position:fixed; left:24rpx; right:24rpx; bottom:calc(160rpx + env(safe-area-inset-bottom));
+  min-height:112rpx; display:flex; align-items:center; justify-content:space-between;
+  background:#29251f; border-radius:24rpx; padding:0 16rpx 0 28rpx; z-index:21;
+}
+.undo-t{ font-size:26rpx; color:#FFFFFF; flex:1; min-width:0; }
+.undo-btn{
+  height:44px; line-height:44px; padding:0 32rpx; margin-left:16rpx;
+  border:2rpx solid #FFFFFF; border-radius:999rpx;
+  color:#FFFFFF; font-size:28rpx; font-weight:600; flex:0 0 auto;
+}
+
+/* ⚠️ **读盘失败态**（F-07 异常表 / F-08 异常表）：错误态**不是空态** → 独立样式，
+   不复用空态的类（否则两件事长得一模一样 = 用户分不出「没数据」和「读不出来」）。 */
+.err-card{ text-align:center; padding:48rpx 40rpx; }

@@ -1,0 +1,12 @@
+{
+  "time": "2026-11-17T12:45:41.626609+08:00",
+  "command": [
+    "ps",
+    "-axo",
+    "pid=,ppid=,stat=,etime=,command="
+  ],
+  "exit": 0,
+  "matchedOwnedTasks": [],
+  "gui": "released to root; native state evidence in restored-state.stdout",
+  "pendingTask": null
+}

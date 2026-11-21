@@ -1,0 +1,75 @@
+{
+  "log": [
+    {
+      "op": "authorize",
+      "scope": "scope.record",
+      "at": 1795102940466,
+      "controlled": true
+    },
+    {
+      "op": "rec-start",
+      "at": 1795102940466
+    },
+    {
+      "op": "rec-stop",
+      "at": 1795102941391
+    },
+    {
+      "op": "asr-intercept",
+      "at": 1795102941403,
+      "outbound": false
+    },
+    {
+      "op": "extract-held",
+      "at": 1795102941405,
+      "outbound": false
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795102942805,
+      "n": 1
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795102942812,
+      "n": 2
+    },
+    {
+      "op": "modal",
+      "title": "确认清空待办",
+      "content": "确定清空本机全部 1 条待办吗？只清待办范围：待办记录、本次会话的待办草稿与语音临时结果都会清掉；其他工具的数据和识别密钥都不受影响。清空后不可恢复。",
+      "at": 1795102946385,
+      "outcome": "confirm"
+    },
+    {
+      "op": "removeStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795102946385,
+      "n": 1,
+      "rule": "todo-delete-fail"
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795102946386,
+      "n": 3
+    },
+    {
+      "op": "toast",
+      "title": "清空待办失败，请重试",
+      "at": 1795102946386
+    },
+    {
+      "op": "extract-release",
+      "at": 1795102947307
+    }
+  ],
+  "counts": {
+    "getStorage:shelf-life-manager-v1_todo": 3,
+    "removeStorage:shelf-life-manager-v1_todo": 1
+  },
+  "pending": [],
+  "clipboard": []
+}

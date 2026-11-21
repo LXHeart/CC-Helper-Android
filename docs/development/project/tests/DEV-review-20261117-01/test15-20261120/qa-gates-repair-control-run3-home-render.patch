@@ -1,0 +1,11 @@
+--- miniprogram/pages/home/index.js
++++ miniprogram/pages/home/index.js
+@@ -128,7 +128,7 @@
+       alerts.scanAll((scan) => {
+         if (!this._visible || showVersion !== this._showVersion) return;
+         try{
+-          this.render();
++          /* missing completed render */
+           if (scan.ok) this.showScanTips(scan);
+           // Report only after the confirmed state is available.
+           track.track("home_view", {

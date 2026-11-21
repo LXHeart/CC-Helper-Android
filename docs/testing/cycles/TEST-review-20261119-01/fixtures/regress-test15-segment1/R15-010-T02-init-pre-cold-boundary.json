@@ -1,0 +1,93 @@
+{
+  "log": [
+    {
+      "at": 1795167521314,
+      "seq": 0,
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "rule": "",
+      "label": ""
+    },
+    {
+      "at": 1795167521314,
+      "seq": 1,
+      "op": "getStorageCallback",
+      "key": "shelf-life-manager-v1_todo",
+      "type": "success"
+    },
+    {
+      "at": 1795167521315,
+      "seq": 2,
+      "op": "setStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "rule": "",
+      "label": "",
+      "data": {
+        "version": 1,
+        "tasks": [
+          {
+            "id": "TR19-R15-010-A",
+            "title": "TR19-R15-010-A",
+            "dueISO": "",
+            "repeat": "",
+            "note": "TR19-R15",
+            "source": "manual",
+            "done": false,
+            "doneAt": null,
+            "createdAt": "2026-11-20T00:00:00.000Z"
+          },
+          {
+            "id": "TR19-R15-010-C",
+            "title": "TR19-R15-010-C",
+            "dueISO": "",
+            "repeat": "",
+            "note": "TR19-R15",
+            "source": "manual",
+            "done": false,
+            "doneAt": null,
+            "createdAt": "2026-11-20T00:00:00.000Z"
+          },
+          {
+            "id": "t1795167521315n0",
+            "title": "TR19-R15-010-new",
+            "dueISO": "",
+            "repeat": "",
+            "note": "",
+            "source": "manual",
+            "done": false,
+            "doneAt": null,
+            "createdAt": "2026-11-20T09:38:41.315Z"
+          }
+        ],
+        "updatedAt": 1795167521315
+      }
+    },
+    {
+      "at": 1795167521315,
+      "seq": 3,
+      "op": "setStorageCallback",
+      "key": "shelf-life-manager-v1_todo",
+      "type": "success"
+    },
+    {
+      "at": 1795167521332,
+      "seq": 4,
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "rule": "",
+      "label": ""
+    },
+    {
+      "at": 1795167521334,
+      "seq": 5,
+      "op": "getStorageCallback",
+      "key": "shelf-life-manager-v1_todo",
+      "type": "success"
+    }
+  ],
+  "pending": 0,
+  "holds": 0,
+  "rules": [],
+  "privacy": "success",
+  "outbound": 0
+}

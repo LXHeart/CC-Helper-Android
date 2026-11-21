@@ -1,0 +1,106 @@
+{
+  "log": [
+    {
+      "op": "modal",
+      "title": "确认清空待办",
+      "content": "确定清空本机全部 1 条待办吗？只清待办范围：待办记录、本次会话的待办草稿与语音临时结果都会清掉；其他工具的数据和识别密钥都不受影响。清空后不可恢复。",
+      "at": 1795104911806,
+      "outcome": "confirm"
+    },
+    {
+      "op": "removeStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795104911807,
+      "n": 1
+    },
+    {
+      "op": "toast",
+      "title": "已清空待办",
+      "at": 1795104911812
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795104911816,
+      "n": 1
+    },
+    {
+      "op": "getStorageInfo",
+      "at": 1795104911816,
+      "n": 1
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795104912748,
+      "n": 2
+    },
+    {
+      "op": "getStorageInfo",
+      "at": 1795104912750,
+      "n": 2
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795104917627,
+      "n": 3
+    },
+    {
+      "op": "getStorageInfo",
+      "at": 1795104917629,
+      "n": 3
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795104922618,
+      "n": 4
+    },
+    {
+      "op": "getStorageInfo",
+      "at": 1795104922619,
+      "n": 4
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795104923518,
+      "n": 5
+    },
+    {
+      "op": "getStorageInfo",
+      "at": 1795104923519,
+      "n": 5
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795104924578,
+      "n": 6
+    },
+    {
+      "op": "getStorageInfo",
+      "at": 1795104924580,
+      "n": 6
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795104925389,
+      "n": 7
+    },
+    {
+      "op": "getStorageInfo",
+      "at": 1795104925390,
+      "n": 7
+    }
+  ],
+  "counts": {
+    "removeStorage:shelf-life-manager-v1_todo": 1,
+    "getStorage:shelf-life-manager-v1_todo": 7,
+    "getStorageInfo:": 7
+  },
+  "pending": [],
+  "clipboard": []
+}

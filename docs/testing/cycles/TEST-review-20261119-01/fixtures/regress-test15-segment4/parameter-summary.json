@@ -1,0 +1,1052 @@
+{
+  "version": 1,
+  "taskStatus": "completed",
+  "scope": "segment4 only, 12 packages executed; visual pending root; no full-cycle verdict",
+  "counts": {
+    "packages": 12,
+    "PASS": 4,
+    "BLOCKED": 8,
+    "FAIL": 0,
+    "NOT-RUN": 0
+  },
+  "packages": [
+    {
+      "parameterId": "R15-035-I01",
+      "attempt": 1,
+      "executionComplete": true,
+      "status": "BLOCKED",
+      "blockReason": "独立视觉待判",
+      "members": [
+        {
+          "member": "real-entry-preview",
+          "status": "PASS",
+          "evidence": "R15-035-I01-after.json",
+          "actual": "真实同源503×307；ready/hasImg真；当前页真实canvas"
+        },
+        {
+          "member": "cell-1",
+          "status": "PASS",
+          "evidence": "grid-pixel-path-analysis.json",
+          "actual": {
+            "basenameIndex": 1,
+            "actualPath": "http://usr/cc-helper-work/work-1795182186205-1-tw6p99lqvok-grid-1.png",
+            "size": [
+              168,
+              103
+            ],
+            "allPixelsExact": true
+          }
+        },
+        {
+          "member": "cell-2",
+          "status": "PASS",
+          "evidence": "grid-pixel-path-analysis.json",
+          "actual": {
+            "basenameIndex": 2,
+            "actualPath": "http://usr/cc-helper-work/work-1795182186239-2-62otzul1lh-grid-2.png",
+            "size": [
+              168,
+              103
+            ],
+            "allPixelsExact": true
+          }
+        },
+        {
+          "member": "cell-3",
+          "status": "PASS",
+          "evidence": "grid-pixel-path-analysis.json",
+          "actual": {
+            "basenameIndex": 3,
+            "actualPath": "http://usr/cc-helper-work/work-1795182186274-3-3tsvt3e90yj-grid-3.png",
+            "size": [
+              167,
+              103
+            ],
+            "allPixelsExact": true
+          }
+        },
+        {
+          "member": "cell-4",
+          "status": "PASS",
+          "evidence": "grid-pixel-path-analysis.json",
+          "actual": {
+            "basenameIndex": 4,
+            "actualPath": "http://usr/cc-helper-work/work-1795182186301-4-9z1x4q8k7zo-grid-4.png",
+            "size": [
+              168,
+              102
+            ],
+            "allPixelsExact": true
+          }
+        },
+        {
+          "member": "cell-5",
+          "status": "PASS",
+          "evidence": "grid-pixel-path-analysis.json",
+          "actual": {
+            "basenameIndex": 5,
+            "actualPath": "http://usr/cc-helper-work/work-1795182186328-5-7b8uohdar2v-grid-5.png",
+            "size": [
+              168,
+              102
+            ],
+            "allPixelsExact": true
+          }
+        },
+        {
+          "member": "cell-6",
+          "status": "PASS",
+          "evidence": "grid-pixel-path-analysis.json",
+          "actual": {
+            "basenameIndex": 6,
+            "actualPath": "http://usr/cc-helper-work/work-1795182186360-6-oebl8jf56g-grid-6.png",
+            "size": [
+              167,
+              102
+            ],
+            "allPixelsExact": true
+          }
+        },
+        {
+          "member": "cell-7",
+          "status": "PASS",
+          "evidence": "grid-pixel-path-analysis.json",
+          "actual": {
+            "basenameIndex": 7,
+            "actualPath": "http://usr/cc-helper-work/work-1795182186390-7-5vodra94abe-grid-7.png",
+            "size": [
+              168,
+              102
+            ],
+            "allPixelsExact": true
+          }
+        },
+        {
+          "member": "cell-8",
+          "status": "PASS",
+          "evidence": "grid-pixel-path-analysis.json",
+          "actual": {
+            "basenameIndex": 8,
+            "actualPath": "http://usr/cc-helper-work/work-1795182186419-8-oqy4yhvef6-grid-8.png",
+            "size": [
+              168,
+              102
+            ],
+            "allPixelsExact": true
+          }
+        },
+        {
+          "member": "cell-9",
+          "status": "PASS",
+          "evidence": "grid-pixel-path-analysis.json",
+          "actual": {
+            "basenameIndex": 9,
+            "actualPath": "http://usr/cc-helper-work/work-1795182186447-9-tqz4544umg8-grid-9.png",
+            "size": [
+              167,
+              102
+            ],
+            "allPixelsExact": true
+          }
+        },
+        {
+          "member": "save-calls-summary",
+          "status": "PASS",
+          "actual": "success 9calls 9/0",
+          "evidence": "R15-035-I01-check.json"
+        },
+        {
+          "member": "batch-path-unique-cleanup",
+          "status": "PASS",
+          "actual": "36跨批唯一/本批work0",
+          "evidence": "grid-pixel-path-analysis.json + R15-035-I01-cleanup.json"
+        }
+      ],
+      "rawEvidence": [
+        "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-035-I01-after.json",
+        "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-035-I01-output-captures.json",
+        "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-035-I01-check.json",
+        "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-035-I01-cleanup.json",
+        "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/grid-pixel-path-analysis.json"
+      ],
+      "visualCriteria": [
+        "R15-035-I01-row-order",
+        "R15-035-I01-preview-numbers"
+      ],
+      "boundary": "真实相册落地及系统最终名未测"
+    },
+    {
+      "parameterId": "R15-035-I02",
+      "attempt": 1,
+      "executionComplete": true,
+      "status": "BLOCKED",
+      "blockReason": "独立视觉待判",
+      "members": [
+        {
+          "member": "real-entry-preview",
+          "status": "PASS",
+          "evidence": "R15-035-I02-after.json",
+          "actual": "真实同源503×307；ready/hasImg真；当前页真实canvas"
+        },
+        {
+          "member": "cell-1",
+          "status": "PASS",
+          "evidence": "grid-pixel-path-analysis.json",
+          "actual": {
+            "basenameIndex": 1,
+            "actualPath": "http://usr/cc-helper-work/work-1795182617541-16-xpc058af7ts-grid-1.png",
+            "size": [
+              168,
+              103
+            ],
+            "allPixelsExact": true
+          }
+        },
+        {
+          "member": "cell-2",
+          "status": "PASS",
+          "evidence": "grid-pixel-path-analysis.json",
+          "actual": {
+            "basenameIndex": 2,
+            "actualPath": "http://usr/cc-helper-work/work-1795182617574-17-topccbqxbve-grid-2.png",
+            "size": [
+              168,
+              103
+            ],
+            "allPixelsExact": true
+          }
+        },
+        {
+          "member": "cell-3",
+          "status": "PASS",
+          "evidence": "grid-pixel-path-analysis.json",
+          "actual": {
+            "basenameIndex": 3,
+            "actualPath": "http://usr/cc-helper-work/work-1795182617601-18-2ydobx2nzjk-grid-3.png",
+            "size": [
+              167,
+              103
+            ],
+            "allPixelsExact": true
+          }
+        },
+        {
+          "member": "cell-4",
+          "status": "PASS",
+          "evidence": "grid-pixel-path-analysis.json",
+          "actual": {
+            "basenameIndex": 4,
+            "actualPath": "http://usr/cc-helper-work/work-1795182617627-19-qyho37dkq5-grid-4.png",
+            "size": [
+              168,
+              102
+            ],
+            "allPixelsExact": true
+          }
+        },
+        {
+          "member": "cell-5",
+          "status": "PASS",
+          "evidence": "grid-pixel-path-analysis.json",
+          "actual": {
+            "basenameIndex": 5,
+            "actualPath": "http://usr/cc-helper-work/work-1795182617651-20-hycw5zuyze7-grid-5.png",
+            "size": [
+              168,
+              102
+            ],
+            "allPixelsExact": true
+          }
+        },
+        {
+          "member": "cell-6",
+          "status": "PASS",
+          "evidence": "grid-pixel-path-analysis.json",
+          "actual": {
+            "basenameIndex": 6,
+            "actualPath": "http://usr/cc-helper-work/work-1795182617676-21-uf13uu32gvj-grid-6.png",
+            "size": [
+              167,
+              102
+            ],
+            "allPixelsExact": true
+          }
+        },
+        {
+          "member": "cell-7",
+          "status": "PASS",
+          "evidence": "grid-pixel-path-analysis.json",
+          "actual": {
+            "basenameIndex": 7,
+            "actualPath": "http://usr/cc-helper-work/work-1795182617700-22-0pq8jag4qc9-grid-7.png",
+            "size": [
+              168,
+              102
+            ],
+            "allPixelsExact": true
+          }
+        },
+        {
+          "member": "cell-8",
+          "status": "PASS",
+          "evidence": "grid-pixel-path-analysis.json",
+          "actual": {
+            "basenameIndex": 8,
+            "actualPath": "http://usr/cc-helper-work/work-1795182617725-23-twp9gbglrpe-grid-8.png",
+            "size": [
+              168,
+              102
+            ],
+            "allPixelsExact": true
+          }
+        },
+        {
+          "member": "cell-9",
+          "status": "PASS",
+          "evidence": "grid-pixel-path-analysis.json",
+          "actual": {
+            "basenameIndex": 9,
+            "actualPath": "http://usr/cc-helper-work/work-1795182617750-24-ho41raivj3e-grid-9.png",
+            "size": [
+              167,
+              102
+            ],
+            "allPixelsExact": true
+          }
+        },
+        {
+          "member": "save-calls-summary",
+          "status": "PASS",
+          "actual": "fail1 9calls 8/1",
+          "evidence": "R15-035-I02-check.json"
+        },
+        {
+          "member": "batch-path-unique-cleanup",
+          "status": "PASS",
+          "actual": "36跨批唯一/本批work0",
+          "evidence": "grid-pixel-path-analysis.json + R15-035-I02-cleanup.json"
+        }
+      ],
+      "rawEvidence": [
+        "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-035-I02-after.json",
+        "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-035-I02-output-captures.json",
+        "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-035-I02-check.json",
+        "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-035-I02-cleanup.json",
+        "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/grid-pixel-path-analysis.json"
+      ],
+      "visualCriteria": [
+        "R15-035-I02-row-order"
+      ],
+      "boundary": "真实相册落地及系统最终名未测"
+    },
+    {
+      "parameterId": "R15-035-I03",
+      "attempt": 1,
+      "executionComplete": true,
+      "status": "BLOCKED",
+      "blockReason": "独立视觉待判",
+      "members": [
+        {
+          "member": "real-entry-preview",
+          "status": "PASS",
+          "evidence": "R15-035-I03-after.json",
+          "actual": "真实同源503×307；ready/hasImg真；当前页真实canvas"
+        },
+        {
+          "member": "cell-1",
+          "status": "PASS",
+          "evidence": "grid-pixel-path-analysis.json",
+          "actual": {
+            "basenameIndex": 1,
+            "actualPath": "http://usr/cc-helper-work/work-1795182618835-25-5hg6ayairnx-grid-1.png",
+            "size": [
+              168,
+              103
+            ],
+            "allPixelsExact": true
+          }
+        },
+        {
+          "member": "cell-2",
+          "status": "PASS",
+          "evidence": "grid-pixel-path-analysis.json",
+          "actual": {
+            "basenameIndex": 2,
+            "actualPath": "http://usr/cc-helper-work/work-1795182618867-26-3aosw8cong7-grid-2.png",
+            "size": [
+              168,
+              103
+            ],
+            "allPixelsExact": true
+          }
+        },
+        {
+          "member": "cell-3",
+          "status": "PASS",
+          "evidence": "grid-pixel-path-analysis.json",
+          "actual": {
+            "basenameIndex": 3,
+            "actualPath": "http://usr/cc-helper-work/work-1795182618892-27-zlexfv704f-grid-3.png",
+            "size": [
+              167,
+              103
+            ],
+            "allPixelsExact": true
+          }
+        },
+        {
+          "member": "cell-4",
+          "status": "PASS",
+          "evidence": "grid-pixel-path-analysis.json",
+          "actual": {
+            "basenameIndex": 4,
+            "actualPath": "http://usr/cc-helper-work/work-1795182618925-28-9vcykoizbcw-grid-4.png",
+            "size": [
+              168,
+              102
+            ],
+            "allPixelsExact": true
+          }
+        },
+        {
+          "member": "cell-5",
+          "status": "PASS",
+          "evidence": "grid-pixel-path-analysis.json",
+          "actual": {
+            "basenameIndex": 5,
+            "actualPath": "http://usr/cc-helper-work/work-1795182618949-29-7of3k6tjvhf-grid-5.png",
+            "size": [
+              168,
+              102
+            ],
+            "allPixelsExact": true
+          }
+        },
+        {
+          "member": "cell-6",
+          "status": "PASS",
+          "evidence": "grid-pixel-path-analysis.json",
+          "actual": {
+            "basenameIndex": 6,
+            "actualPath": "http://usr/cc-helper-work/work-1795182618973-30-syo0n6t1zm-grid-6.png",
+            "size": [
+              167,
+              102
+            ],
+            "allPixelsExact": true
+          }
+        },
+        {
+          "member": "cell-7",
+          "status": "PASS",
+          "evidence": "grid-pixel-path-analysis.json",
+          "actual": {
+            "basenameIndex": 7,
+            "actualPath": "http://usr/cc-helper-work/work-1795182618999-31-utxn1q5ldf-grid-7.png",
+            "size": [
+              168,
+              102
+            ],
+            "allPixelsExact": true
+          }
+        },
+        {
+          "member": "cell-8",
+          "status": "PASS",
+          "evidence": "grid-pixel-path-analysis.json",
+          "actual": {
+            "basenameIndex": 8,
+            "actualPath": "http://usr/cc-helper-work/work-1795182619023-32-lm54jm8v9lj-grid-8.png",
+            "size": [
+              168,
+              102
+            ],
+            "allPixelsExact": true
+          }
+        },
+        {
+          "member": "cell-9",
+          "status": "PASS",
+          "evidence": "grid-pixel-path-analysis.json",
+          "actual": {
+            "basenameIndex": 9,
+            "actualPath": "http://usr/cc-helper-work/work-1795182619046-33-vjiaqchvxw-grid-9.png",
+            "size": [
+              167,
+              102
+            ],
+            "allPixelsExact": true
+          }
+        },
+        {
+          "member": "save-calls-summary",
+          "status": "PASS",
+          "actual": "fail3 9calls 8/1",
+          "evidence": "R15-035-I03-check.json"
+        },
+        {
+          "member": "batch-path-unique-cleanup",
+          "status": "PASS",
+          "actual": "36跨批唯一/本批work0",
+          "evidence": "grid-pixel-path-analysis.json + R15-035-I03-cleanup.json"
+        }
+      ],
+      "rawEvidence": [
+        "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-035-I03-after.json",
+        "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-035-I03-output-captures.json",
+        "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-035-I03-check.json",
+        "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-035-I03-cleanup.json",
+        "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/grid-pixel-path-analysis.json"
+      ],
+      "visualCriteria": [
+        "R15-035-I03-row-order"
+      ],
+      "boundary": "真实相册落地及系统最终名未测"
+    },
+    {
+      "parameterId": "R15-035-I04",
+      "attempt": 1,
+      "executionComplete": true,
+      "status": "BLOCKED",
+      "blockReason": "独立视觉待判",
+      "members": [
+        {
+          "member": "real-entry-preview",
+          "status": "PASS",
+          "evidence": "R15-035-I04-after.json",
+          "actual": "真实同源503×307；ready/hasImg真；I04全幅外观未捕，稳定图仅局部"
+        },
+        {
+          "member": "cell-1",
+          "status": "PASS",
+          "evidence": "grid-pixel-path-analysis.json",
+          "actual": {
+            "basenameIndex": 1,
+            "actualPath": "http://usr/cc-helper-work/work-1795182620109-34-2it2f8kjy4v-grid-1.png",
+            "size": [
+              168,
+              103
+            ],
+            "allPixelsExact": true
+          }
+        },
+        {
+          "member": "cell-2",
+          "status": "PASS",
+          "evidence": "grid-pixel-path-analysis.json",
+          "actual": {
+            "basenameIndex": 2,
+            "actualPath": "http://usr/cc-helper-work/work-1795182620133-35-f366jqqymuf-grid-2.png",
+            "size": [
+              168,
+              103
+            ],
+            "allPixelsExact": true
+          }
+        },
+        {
+          "member": "cell-3",
+          "status": "PASS",
+          "evidence": "grid-pixel-path-analysis.json",
+          "actual": {
+            "basenameIndex": 3,
+            "actualPath": "http://usr/cc-helper-work/work-1795182620159-36-dr3obqrxk0f-grid-3.png",
+            "size": [
+              167,
+              103
+            ],
+            "allPixelsExact": true
+          }
+        },
+        {
+          "member": "cell-4",
+          "status": "PASS",
+          "evidence": "grid-pixel-path-analysis.json",
+          "actual": {
+            "basenameIndex": 4,
+            "actualPath": "http://usr/cc-helper-work/work-1795182620183-37-2pu8mvudyi9-grid-4.png",
+            "size": [
+              168,
+              102
+            ],
+            "allPixelsExact": true
+          }
+        },
+        {
+          "member": "cell-5",
+          "status": "PASS",
+          "evidence": "grid-pixel-path-analysis.json",
+          "actual": {
+            "basenameIndex": 5,
+            "actualPath": "http://usr/cc-helper-work/work-1795182620208-38-duac696dart-grid-5.png",
+            "size": [
+              168,
+              102
+            ],
+            "allPixelsExact": true
+          }
+        },
+        {
+          "member": "cell-6",
+          "status": "PASS",
+          "evidence": "grid-pixel-path-analysis.json",
+          "actual": {
+            "basenameIndex": 6,
+            "actualPath": "http://usr/cc-helper-work/work-1795182620233-39-2c3nlyfjkwh-grid-6.png",
+            "size": [
+              167,
+              102
+            ],
+            "allPixelsExact": true
+          }
+        },
+        {
+          "member": "cell-7",
+          "status": "PASS",
+          "evidence": "grid-pixel-path-analysis.json",
+          "actual": {
+            "basenameIndex": 7,
+            "actualPath": "http://usr/cc-helper-work/work-1795182620257-40-iuwfcyccprn-grid-7.png",
+            "size": [
+              168,
+              102
+            ],
+            "allPixelsExact": true
+          }
+        },
+        {
+          "member": "cell-8",
+          "status": "PASS",
+          "evidence": "grid-pixel-path-analysis.json",
+          "actual": {
+            "basenameIndex": 8,
+            "actualPath": "http://usr/cc-helper-work/work-1795182620281-41-zte987pevh-grid-8.png",
+            "size": [
+              168,
+              102
+            ],
+            "allPixelsExact": true
+          }
+        },
+        {
+          "member": "cell-9",
+          "status": "PASS",
+          "evidence": "grid-pixel-path-analysis.json",
+          "actual": {
+            "basenameIndex": 9,
+            "actualPath": "http://usr/cc-helper-work/work-1795182620305-42-4zmk8jg2853-grid-9.png",
+            "size": [
+              167,
+              102
+            ],
+            "allPixelsExact": true
+          }
+        },
+        {
+          "member": "save-calls-summary",
+          "status": "PASS",
+          "actual": "allfail 9calls 0/9",
+          "evidence": "R15-035-I04-check.json"
+        },
+        {
+          "member": "batch-path-unique-cleanup",
+          "status": "PASS",
+          "actual": "36跨批唯一/本批work0",
+          "evidence": "grid-pixel-path-analysis.json + R15-035-I04-cleanup.json"
+        }
+      ],
+      "rawEvidence": [
+        "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-035-I04-after.json",
+        "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-035-I04-output-captures.json",
+        "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-035-I04-check.json",
+        "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-035-I04-cleanup.json",
+        "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/grid-pixel-path-analysis.json"
+      ],
+      "visualCriteria": [
+        "R15-035-I04-row-order",
+        "R15-035-I04-visible-summary"
+      ],
+      "boundary": "真实相册落地及系统最终名未测；I04全幅预览外观缺口见self-check。"
+    },
+    {
+      "parameterId": "R15-036-I01",
+      "attempt": 1,
+      "executionComplete": true,
+      "status": "BLOCKED",
+      "blockReason": "独立视觉待判",
+      "members": [
+        {
+          "member": "first-denial-stop",
+          "status": "PASS",
+          "actual": "1call/1fail/8unattempted"
+        },
+        {
+          "member": "preview-retained",
+          "status": "PASS",
+          "actual": "hasImg/ready真、稳定图局部预览"
+        },
+        {
+          "member": "permission-text-cancel",
+          "status": "PASS",
+          "actual": "独立权限提示已回调取消/openSetting0"
+        }
+      ],
+      "rawEvidence": [
+        "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-036-I01-check.json",
+        "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-036-I01-after.json",
+        "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-036-I01-output-captures.json"
+      ],
+      "visualCriteria": [
+        "R15-036-I01-visible-summary"
+      ],
+      "boundary": "wx受控权限分支通过，真实去设置/系统权限仍BLOCKED"
+    },
+    {
+      "parameterId": "R15-037-I01",
+      "attempt": 1,
+      "executionComplete": true,
+      "status": "PASS",
+      "blockReason": "",
+      "members": [
+        {
+          "member": "first-save-hold-readable",
+          "status": "PASS"
+        },
+        {
+          "member": "real-unload-before-callback-readable",
+          "status": "PASS"
+        },
+        {
+          "member": "release-clean-zero",
+          "status": "PASS"
+        },
+        {
+          "member": "no-subsequent-save",
+          "status": "PASS"
+        },
+        {
+          "member": "source-foreign-preserved",
+          "status": "PASS"
+        }
+      ],
+      "rawEvidence": [
+        "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-037-I01-check.json",
+        "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-037-I01-held.json",
+        "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-037-I01-left-before-release.json",
+        "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-037-I01-inflight-file.json",
+        "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-037-I01-released.json"
+      ],
+      "visualCriteria": [],
+      "boundary": ""
+    },
+    {
+      "parameterId": "R15-037-I02",
+      "attempt": 1,
+      "executionComplete": true,
+      "status": "PASS",
+      "blockReason": "",
+      "members": [
+        {
+          "member": "new-grid-name-cleaned",
+          "status": "PASS"
+        },
+        {
+          "member": "legacy-work-name-cleaned",
+          "status": "PASS"
+        },
+        {
+          "member": "foreign-preserved",
+          "status": "PASS"
+        },
+        {
+          "member": "synthetic-analytics-false-cold",
+          "status": "PASS"
+        },
+        {
+          "member": "original-dir-restored",
+          "status": "PASS"
+        }
+      ],
+      "rawEvidence": [
+        "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-037-I02-before.json",
+        "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-037-I02-seed.json",
+        "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-037-I02-after-cold.json",
+        "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/media-restoration.json"
+      ],
+      "visualCriteria": [],
+      "boundary": ""
+    },
+    {
+      "parameterId": "R15-037-I03",
+      "attempt": 1,
+      "executionComplete": true,
+      "status": "PASS",
+      "blockReason": "",
+      "members": [
+        {
+          "member": "compress-real-generated-readable",
+          "status": "PASS"
+        },
+        {
+          "member": "compress-successful-save-same-path-default-basename",
+          "status": "PASS"
+        },
+        {
+          "member": "compress-hold-readable",
+          "status": "PASS"
+        },
+        {
+          "member": "compress-real-unload-keeps-inflight",
+          "status": "PASS"
+        },
+        {
+          "member": "compress-release-clean-zero",
+          "status": "PASS"
+        },
+        {
+          "member": "compress-source-foreign-preserved",
+          "status": "PASS"
+        },
+        {
+          "member": "stitch-real-generated-readable",
+          "status": "PASS"
+        },
+        {
+          "member": "stitch-successful-save-same-path-default-basename",
+          "status": "PASS"
+        },
+        {
+          "member": "stitch-hold-readable",
+          "status": "PASS"
+        },
+        {
+          "member": "stitch-real-unload-keeps-inflight",
+          "status": "PASS"
+        },
+        {
+          "member": "stitch-release-clean-zero",
+          "status": "PASS"
+        },
+        {
+          "member": "stitch-source-foreign-preserved",
+          "status": "PASS"
+        }
+      ],
+      "rawEvidence": [
+        "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-037-I03-compress-success-output-captures.json",
+        "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-037-I03-compress-check.json",
+        "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-037-I03-compress-held.json",
+        "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-037-I03-compress-left-before-release.json",
+        "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-037-I03-compress-released.json",
+        "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-037-I03-stitch-success-output-captures.json",
+        "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-037-I03-stitch-check.json",
+        "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-037-I03-stitch-held.json",
+        "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-037-I03-stitch-left-before-release.json",
+        "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-037-I03-stitch-released.json"
+      ],
+      "visualCriteria": [],
+      "boundary": "仅普通输出与寿命代表，不扩005/006/033/034矩阵"
+    },
+    {
+      "parameterId": "R15-038-I01",
+      "attempt": 1,
+      "executionComplete": true,
+      "status": "PASS",
+      "blockReason": "",
+      "members": [
+        {
+          "member": "13-file-direct-dependency-closure-no-network-AI",
+          "status": "PASS"
+        },
+        {
+          "member": "five-consumers-shared-saveToAlbum",
+          "status": "PASS"
+        },
+        {
+          "member": "optional-gridIndex-default-ordinary-name",
+          "status": "PASS"
+        },
+        {
+          "member": "compression-iteration-unchanged",
+          "status": "PASS"
+        },
+        {
+          "member": "collage-geometry-unchanged",
+          "status": "PASS"
+        },
+        {
+          "member": "48-real-outlet-files-zero-network",
+          "status": "PASS"
+        }
+      ],
+      "rawEvidence": [
+        "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-038-I01-static.json",
+        "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-037-I02-before-cold.json"
+      ],
+      "visualCriteria": [],
+      "boundary": "静态核读非工程测试，实际出口由本段文件交叉；无真实外发"
+    },
+    {
+      "parameterId": "R15-039-I01",
+      "attempt": 1,
+      "executionComplete": true,
+      "status": "BLOCKED",
+      "blockReason": "独立视觉待判",
+      "members": [
+        {
+          "member": "real-directory-watermark-entry",
+          "status": "PASS"
+        },
+        {
+          "member": "controlled-source-800x600",
+          "status": "PASS"
+        },
+        {
+          "member": "real-input-TR19-35-5-real-tile-tap",
+          "status": "PASS"
+        },
+        {
+          "member": "actual-JPEG-same-path-outlet",
+          "status": "PASS"
+        },
+        {
+          "member": "actual-ctx-minus30deg-half-column-stagger",
+          "status": "PASS"
+        },
+        {
+          "member": "preview-product-same-params",
+          "status": "PASS"
+        }
+      ],
+      "rawEvidence": [
+        "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-039-I01-preview.json",
+        "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-039-I01-check.json",
+        "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-039-I01-output-captures.json",
+        "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/watermark-geometry-preview-analysis.json"
+      ],
+      "visualCriteria": [
+        "R15-039-I01-tiled",
+        "R15-039-I01-preview-match"
+      ],
+      "boundary": ""
+    },
+    {
+      "parameterId": "R15-039-I02",
+      "attempt": 1,
+      "executionComplete": true,
+      "status": "BLOCKED",
+      "blockReason": "独立视觉待判",
+      "members": [
+        {
+          "member": "ordinary-failure-target-hit",
+          "status": "PASS"
+        },
+        {
+          "member": "same-page-image-text-position-retained",
+          "status": "PASS"
+        },
+        {
+          "member": "real-change-TR19-R2-success-new-hash",
+          "status": "PASS"
+        },
+        {
+          "member": "real-switch-tr-single-draw-no-tile",
+          "status": "PASS"
+        }
+      ],
+      "rawEvidence": [
+        "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-039-I02-check.json",
+        "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-039-I02-failed.json",
+        "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-039-I02-retry.json",
+        "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-039-I02-tr.json"
+      ],
+      "visualCriteria": [
+        "R15-039-I02-retry-text",
+        "R15-039-I02-single-tr",
+        "R15-039-I02-failure-kept"
+      ],
+      "boundary": ""
+    },
+    {
+      "parameterId": "R15-039-I03",
+      "attempt": 1,
+      "executionComplete": true,
+      "status": "BLOCKED",
+      "blockReason": "独立视觉待判",
+      "members": [
+        {
+          "member": "transparent300x200-resize-JPEG-same-path",
+          "status": "PASS"
+        },
+        {
+          "member": "transparent300x200-watermark-tile-JPEG-same-path",
+          "status": "PASS"
+        },
+        {
+          "member": "two-products-decoded-multipoint-background-perimeter",
+          "status": "PASS"
+        },
+        {
+          "member": "UI-fill-white-text-present",
+          "status": "PASS"
+        }
+      ],
+      "rawEvidence": [
+        "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-039-I03-resize-output-captures.json",
+        "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-039-I03-water-output-captures.json",
+        "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-039-I03-resize-before.json",
+        "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/transparent-jpeg-multipoint.json"
+      ],
+      "visualCriteria": [
+        "R15-039-I03-resize-white",
+        "R15-039-I03-resize-no-black",
+        "R15-039-I03-water-white",
+        "R15-039-I03-water-no-black",
+        "R15-039-I03-white-note"
+      ],
+      "boundary": ""
+    }
+  ],
+  "visualManifests": [
+    "visual-manifest-01.json",
+    "visual-manifest-02.json",
+    "visual-manifest-03.json",
+    "visual-manifest-04.json"
+  ],
+  "imageCriteria": 17,
+  "restoration": {
+    "originalStorageExact": true,
+    "userDirExact": true,
+    "workDirExact": true,
+    "businessTmp47Absent": true,
+    "observationTmp2Residual": [
+      {
+        "path": "http://tmp/qptD2xxEOpLrff3ea56b219b95dd9b4d3a81c1ad8d4c.png",
+        "deleted": false,
+        "error": {
+          "errMsg": null,
+          "message": "unlinkSync:fail permission denied, open http://tmp/qptD2xxEOpLrff3ea56b219b95dd9b4d3a81c1ad8d4c.png",
+          "string": "Error: unlinkSync:fail permission denied, open http://tmp/qptD2xxEOpLrff3ea56b219b95dd9b4d3a81c1ad8d4c.png"
+        },
+        "existsAfter": true
+      },
+      {
+        "path": "http://tmp/QrpxvEGTiwxE952fc36ab880969dd758f5085aae0271.png",
+        "deleted": false,
+        "error": {
+          "errMsg": null,
+          "message": "unlinkSync:fail permission denied, open http://tmp/QrpxvEGTiwxE952fc36ab880969dd758f5085aae0271.png",
+          "string": "Error: unlinkSync:fail permission denied, open http://tmp/QrpxvEGTiwxE952fc36ab880969dd758f5085aae0271.png"
+        },
+        "existsAfter": true
+      }
+    ],
+    "hooksEmpty": true,
+    "controllerDisconnected": "controller-release-3.json",
+    "originalAnalyticsCold": false
+  },
+  "bugs": {
+    "E2E-BUG-kit-001": "原命名复现已消除：四批逐格1–9且跨批不覆盖；图像要求待独立判，不代关单",
+    "E2E-BUG-kit-002": "原缺入口复现已消除：真实tile→同参预览/JPEG，30°/错行轨迹实测；独立图待判，不代关单"
+  }
+}

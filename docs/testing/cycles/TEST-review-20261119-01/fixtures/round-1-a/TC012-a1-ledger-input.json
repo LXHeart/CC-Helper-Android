@@ -1,0 +1,13 @@
+{
+  "amount": "123.45",
+  "form": {
+    "type": "expense",
+    "amount": "123.45",
+    "categoryId": "food",
+    "categoryName": "餐饮",
+    "date": "2026-11-19",
+    "note": "TR19-A-ledger-failure",
+    "err": "",
+    "reject": ""
+  }
+}

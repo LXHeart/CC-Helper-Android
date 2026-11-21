@@ -1,0 +1,89 @@
+{
+  "db": {
+    "schemaVersion": 5,
+    "threshold": 7,
+    "notify": false,
+    "dnd": false,
+    "analytics": false,
+    "continuousMode": false,
+    "categories": [
+      {
+        "id": "c_food",
+        "name": "食品",
+        "def": true,
+        "order": 2
+      },
+      {
+        "id": "c_cos",
+        "name": "化妆品",
+        "def": true,
+        "order": 1
+      },
+      {
+        "id": "c_med",
+        "name": "药品",
+        "def": true,
+        "order": 3
+      }
+    ],
+    "items": [],
+    "weights": [],
+    "weightSettings": {
+      "unit": "jin",
+      "heightCm": null,
+      "targetWeightG": null,
+      "targetDate": "",
+      "onboarded": true
+    },
+    "ledgerEntries": [],
+    "deviceId": "TR19-A",
+    "lastCategory": null,
+    "lastShelfByCat": {}
+  },
+  "tasks": [
+    {
+      "id": "TR19-old-done1",
+      "title": "TR19-old-done1",
+      "dueISO": "2026-11-01",
+      "repeat": "",
+      "note": "TR19",
+      "source": "manual",
+      "done": true,
+      "doneAt": "2026-11-01T00:00:00.000Z",
+      "createdAt": "2026-11-19T13:17:24.620Z"
+    },
+    {
+      "id": "TR19-old-done2",
+      "title": "TR19-old-done2",
+      "dueISO": "2026-11-01",
+      "repeat": "",
+      "note": "TR19",
+      "source": "manual",
+      "done": true,
+      "doneAt": "2026-11-01T00:00:00.000Z",
+      "createdAt": "2026-11-19T13:17:24.620Z"
+    },
+    {
+      "id": "TR19-keep-pending",
+      "title": "TR19-keep-pending",
+      "dueISO": "2026-11-19",
+      "repeat": "",
+      "note": "TR19",
+      "source": "manual",
+      "done": false,
+      "doneAt": null,
+      "createdAt": "2026-11-19T13:17:24.620Z"
+    },
+    {
+      "id": "TR19-undo-target",
+      "title": "TR19-undo-target",
+      "dueISO": "2026-11-19",
+      "repeat": "",
+      "note": "TR19",
+      "source": "manual",
+      "done": false,
+      "doneAt": null,
+      "createdAt": "2026-11-19T13:17:24.620Z"
+    }
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "recorded_at": "2026-11-17T15:30:56.152621+08:00",
+  "task": "PROJECT-GATES-02-S9a",
+  "head": "9000bd6402f5e5ab037e79ccf58f4644b5e257bd",
+  "index_sha256": "9c64e68f3f9d577e51c1741202b02c1d67e93df768344527a1ee7b575e0b8ed3",
+  "head_index_unchanged": true,
+  "executable436_changes": [
+    "tools/minicheck.js"
+  ],
+  "spec_drift_from_f18": [
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/dispatch-qa-project-migration.md",
+      "f18_sha256": "5e1384e34302c6d5b503d2664b44e6fe29c7df0829ca1b4628fb78778bf91cf9",
+      "current_sha256": "e87e7d6324c796274c00e338ad0d7c645b2bfecda10625d0ecded7335cbfc852"
+    }
+  ],
+  "production36_manifest": "mini-ux-source-baseline.json",
+  "production_changed": false,
+  "source_changed_since_last_completed_run": false,
+  "active_gate_processes": [],
+  "GUI": "unused",
+  "services": "none started/stopped",
+  "source_file": "tools/minicheck.js",
+  "source_sha256": "9c925f28044e5fac35916908f2c7f7681399f2051fc4f98937fcd377e06d9b8c",
+  "source_writing": "stopped; S9a evidence complete; awaiting root consumption and explicit S9b dispatch",
+  "remaining_s9b": [
+    "quiet warning and no toast",
+    "secret DB/export/telemetry and real clear",
+    "app real reload and rejection/error readiness",
+    "ledger actual retry fresh read and zero writes",
+    "clear cancellation/failure retain drafts; commit success invalidates"
+  ],
+  "deferred": [
+    "doc numbers",
+    "13 mutation anchors",
+    "native UX independent verification",
+    "final serial six gates",
+    "independent reviews/adjudication"
+  ],
+  "closure_completed_at": "2026-11-17T15:34:13.204056+08:00",
+  "node_version": "v22.22.3"
+}

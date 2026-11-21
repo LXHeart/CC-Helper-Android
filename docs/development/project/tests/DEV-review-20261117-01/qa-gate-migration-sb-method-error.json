@@ -1,0 +1,9 @@
+{
+  "id": "S9B-METHOD-01",
+  "source_sha256": "bfdcbcdd70845398dfd804184f7c2da5533ff9c71f6a69e0cff246532f3cbbd6",
+  "run": "current-five",
+  "result": "4 PASS / 1 FAIL, exit1",
+  "cause": "QA fixture threshold=14 is outside PRD expiry §7.1 closed set 3/7/15/30; production correctly normalized to default 7",
+  "resolution": "Use independently specified valid value 15; preserve run1 source/output; rerun affected group",
+  "production_bug": false
+}

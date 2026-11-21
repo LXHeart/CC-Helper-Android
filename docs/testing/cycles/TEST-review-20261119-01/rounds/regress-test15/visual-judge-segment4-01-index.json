@@ -1,0 +1,80 @@
+{
+  "schema": 1,
+  "kind": "derived-visual-index",
+  "batchId": "R15-segment4-visual-01",
+  "baseline": "TEST15-IMAGES-FIX-01 / source-final262 exact / selection v1.8",
+  "reader": "/root/test15_regression_visual1",
+  "imageChannel": "functions.view_image native pixel channel verified by prior segment1/2/3 independent runs",
+  "manifestFile": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/dispatch/regression-test15-visual4-01.json",
+  "manifestSha256": "a3ff57c64d2af1a6d704c63ce5b4b619b7a362119a2ff27d36d60372989cb515",
+  "verificationBoundary": "File identity and response mapping only; not pixel-reading or business acceptance proof.",
+  "criteria": [
+    {
+      "caseId": "R15-035-I01-preview-numbers",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/regress-test15/segment4/R15-035-I01-a1-preview.png",
+      "imageSha256": "fed5c438a01aa20bd8619160dbcda6901fabecafb9b7ebbbb32509262c7b6efc",
+      "references": [],
+      "verdict": "pass",
+      "evidence": "已原生读取像素。页面上方九格预览中，每格左上角均有区别于中央大号数字的小号叠加序号；三行依次清楚显示1、2、3／4、5、6／7、8、9，符合全部序号可辨判据。",
+      "expectedSource": "docs/testing/test-cases.md v1.8 + dispatch/regression-test15-selection.md v1.8; kit需求2026-11-06-3 / kit/F-04-AC-01/a1",
+      "captureSource": "R15-035-I01-preview.json：真实选503×307、3×3、ready=true，首批导出前",
+      "responseFile": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/rounds/regress-test15/visual-judge-segment4-01-20261120.jsonl",
+      "responseLine": 1,
+      "responseSha256": "c4bb8aecee2aef93deccef59ed612324dedc512bb6ce4bb1f0bde2839c920a67"
+    },
+    {
+      "caseId": "R15-035-I01-row-order",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-035-I01-contact-sheet.png",
+      "imageSha256": "dd64e985a2b6246ab06154144abc324a0ff8b9c793f69c4dd46e80df99a470fe",
+      "references": [
+        {
+          "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/source-grid.png",
+          "imageSha256": "6640d098f2f82dbddd7cd0e886e1105dccd2424882fcfe0e106d4da445846f87"
+        }
+      ],
+      "verdict": "pass",
+      "evidence": "已原生读取本图及配对图/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/source-grid.png。两图从左到右、从上到下均为1、2、3／4、5、6／7、8、9；对应底色依次为红、橙、黄／绿、青、蓝／蓝紫、紫、粉红，数字及颜色顺序一致。本图格间可见白色间隔；结论仅针对送判拼排像素。",
+      "expectedSource": "docs/testing/test-cases.md v1.8 + dispatch/regression-test15-selection.md v1.8; kit需求2026-11-06-3 / kit/F-04-AC-01/a1",
+      "captureSource": "R15-035-I01-output-captures.json; grid-pixel-path-analysis.json; analyze.cjs，解码原实际PNG后无缩放无裁剪按1-9排3x3、格间新增10px白间距，仅用于同时查看成品",
+      "responseFile": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/rounds/regress-test15/visual-judge-segment4-01-20261120.jsonl",
+      "responseLine": 2,
+      "responseSha256": "c4bb8aecee2aef93deccef59ed612324dedc512bb6ce4bb1f0bde2839c920a67"
+    },
+    {
+      "caseId": "R15-035-I02-row-order",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-035-I02-contact-sheet.png",
+      "imageSha256": "dd64e985a2b6246ab06154144abc324a0ff8b9c793f69c4dd46e80df99a470fe",
+      "references": [
+        {
+          "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/source-grid.png",
+          "imageSha256": "6640d098f2f82dbddd7cd0e886e1105dccd2424882fcfe0e106d4da445846f87"
+        }
+      ],
+      "verdict": "pass",
+      "evidence": "已原生读取本图，并与本批已原生读取的配对图/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/source-grid.png比较。两图三行数字均依次为1、2、3／4、5、6／7、8、9，对应底色均依次为红、橙、黄／绿、青、蓝／蓝紫、紫、粉红，顺序一致。本图格间可见白色间隔；结论仅针对送判拼排像素。",
+      "expectedSource": "docs/testing/test-cases.md v1.8 + dispatch/regression-test15-selection.md v1.8; kit需求2026-11-06-3 / kit/F-04-AC-01/a1",
+      "captureSource": "R15-035-I02-output-captures.json; grid-pixel-path-analysis.json; analyze.cjs，解码原实际PNG后无缩放无裁剪按1-9排3x3、格间新增10px白间距，仅用于同时查看成品",
+      "responseFile": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/rounds/regress-test15/visual-judge-segment4-01-20261120.jsonl",
+      "responseLine": 3,
+      "responseSha256": "c4bb8aecee2aef93deccef59ed612324dedc512bb6ce4bb1f0bde2839c920a67"
+    },
+    {
+      "caseId": "R15-035-I03-row-order",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-035-I03-contact-sheet.png",
+      "imageSha256": "dd64e985a2b6246ab06154144abc324a0ff8b9c793f69c4dd46e80df99a470fe",
+      "references": [
+        {
+          "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/source-grid.png",
+          "imageSha256": "6640d098f2f82dbddd7cd0e886e1105dccd2424882fcfe0e106d4da445846f87"
+        }
+      ],
+      "verdict": "pass",
+      "evidence": "已原生读取本图，并与本批已原生读取的配对图/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/source-grid.png比较。两图从左到右、从上到下均为1至9，对应三行底色均为红、橙、黄／绿、青、蓝／蓝紫、紫、粉红，数字及颜色顺序一致。本图格间可见白色间隔；结论仅针对送判拼排像素。",
+      "expectedSource": "docs/testing/test-cases.md v1.8 + dispatch/regression-test15-selection.md v1.8; kit需求2026-11-06-3 / kit/F-04-AC-01/a1",
+      "captureSource": "R15-035-I03-output-captures.json; grid-pixel-path-analysis.json; analyze.cjs，解码原实际PNG后无缩放无裁剪按1-9排3x3、格间新增10px白间距，仅用于同时查看成品",
+      "responseFile": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/rounds/regress-test15/visual-judge-segment4-01-20261120.jsonl",
+      "responseLine": 4,
+      "responseSha256": "c4bb8aecee2aef93deccef59ed612324dedc512bb6ce4bb1f0bde2839c920a67"
+    }
+  ]
+}

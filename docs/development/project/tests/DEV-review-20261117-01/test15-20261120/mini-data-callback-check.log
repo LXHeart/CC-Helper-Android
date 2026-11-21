@@ -1,0 +1,1 @@
+PASS: both completion consumers expose errors and suppress hidden-page late callbacks; isolated method test, not native wiring

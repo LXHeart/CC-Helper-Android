@@ -1,0 +1,42 @@
+{
+  "label": "ledger-uncalculable-amount",
+  "flags": {
+    "global": false,
+    "item": false,
+    "ledger": true,
+    "todo": false,
+    "weight": false
+  },
+  "mainRawSame": true,
+  "todoRawSame": true,
+  "modulePath": "pages/ledger/index",
+  "moduleLoadError": false,
+  "moduleGroups": [
+    {
+      "date": "2026-11-19",
+      "label": "今天",
+      "expenseText": "支出 ¥0.00",
+      "countText": "1 笔",
+      "items": [
+        {
+          "id": "TR19-A-ledger",
+          "income": false,
+          "sign": "",
+          "amountText": "0.00",
+          "catName": "餐饮",
+          "note": "TR19A",
+          "badge": "",
+          "catInvalid": ""
+        }
+      ]
+    }
+  ],
+  "moduleSummary": {
+    "expenseText": "0.00",
+    "incomeText": "0.00",
+    "balanceSign": "",
+    "balanceText": "0.00",
+    "countText": "1 笔",
+    "prevText": ""
+  }
+}

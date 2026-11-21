@@ -1,0 +1,30 @@
+S9B CASE original-five expected=FAIL selected=5 in-memory patched files=0
+小程序守卫（minicheck）  2026-11-17 07:48:35
+仓库根     /Users/LXH/claude/CC Helper
+
+【A1 骨架齐全】
+
+【A2 L1 等价且可测】
+
+【A3 存储层合规（§14.4 ①③④⑤）】
+  ✗ save(DB, quiet) 的 fail 分支**不弹 toast** 但**必须 console.warn** → 全项目找不到 quiet 写（save(db, true)）的调用点 → quiet 语义无处落地
+
+【A4 迁移清单逐行落地（§14.4）】
+
+【A5 禁止项守卫】
+
+【A6 三闸不退步】
+  ✗ 识别密钥：**独立** storage key、不并进 `DB`、不进导出、不进埋点、清空数据连带清（DoD 98 / §7.3） → storage.js 里出现了 aiKey 字段 —— 密钥**不得**并进 DB（否则会被导出）
+  ✗ UX-A-29 · app.js 源头 `globalData.ready` 链已兜底（白名单的前提） → app.js 里找不到 `globalData.ready = storage.load().then(...)` 的源头链 → 白名单的前提没了
+  ✗ r62 · 记账首页必须在**主库损坏**时显示错误态，不许显示成「还没有账目」（F-01-AC-09） → 记账首页的「重试」必须真的重新读盘（storage.load()）—— 重渲染内存里那份不算重试
+  ✗ BUG-QA2-2/SUGGEST-2 · 待办的会话草稿表**不许回迁到页面模块**（必须留在 todo-store.js） → pages/settings/index.js 没有调 todoStore.clearDrafts() → 设置中心清空后栈外草稿不作废
+S9B FINITE: executed=5 excluded=183; not a whole-gate PASS
+
+==============================================
+❌ 小程序守卫失败 5 项：
+   - save(DB, quiet) 的 fail 分支**不弹 toast** 但**必须 console.warn** → 全项目找不到 quiet 写（save(db, true)）的调用点 → quiet 语义无处落地
+   - 识别密钥：**独立** storage key、不并进 `DB`、不进导出、不进埋点、清空数据连带清（DoD 98 / §7.3） → storage.js 里出现了 aiKey 字段 —— 密钥**不得**并进 DB（否则会被导出）
+   - UX-A-29 · app.js 源头 `globalData.ready` 链已兜底（白名单的前提） → app.js 里找不到 `globalData.ready = storage.load().then(...)` 的源头链 → 白名单的前提没了
+   - r62 · 记账首页必须在**主库损坏**时显示错误态，不许显示成「还没有账目」（F-01-AC-09） → 记账首页的「重试」必须真的重新读盘（storage.load()）—— 重渲染内存里那份不算重试
+   - BUG-QA2-2/SUGGEST-2 · 待办的会话草稿表**不许回迁到页面模块**（必须留在 todo-store.js） → pages/settings/index.js 没有调 todoStore.clearDrafts() → 设置中心清空后栈外草稿不作废
+S9B MUTATED MODULE LOADS {}

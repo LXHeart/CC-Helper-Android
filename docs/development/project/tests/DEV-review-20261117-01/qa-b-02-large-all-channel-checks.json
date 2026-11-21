@@ -1,0 +1,204 @@
+{
+  "method": "RGBA differences each channel extrema exactly [0,0]; do not rely on alpha-only bbox",
+  "cells": [
+    {
+      "index": 1,
+      "all_rgba_channel_extrema": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "equal": true
+    },
+    {
+      "index": 2,
+      "all_rgba_channel_extrema": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "equal": true
+    },
+    {
+      "index": 3,
+      "all_rgba_channel_extrema": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "equal": true
+    },
+    {
+      "index": 4,
+      "all_rgba_channel_extrema": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "equal": true
+    },
+    {
+      "index": 5,
+      "all_rgba_channel_extrema": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "equal": true
+    },
+    {
+      "index": 6,
+      "all_rgba_channel_extrema": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "equal": true
+    },
+    {
+      "index": 7,
+      "all_rgba_channel_extrema": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "equal": true
+    },
+    {
+      "index": 8,
+      "all_rgba_channel_extrema": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "equal": true
+    },
+    {
+      "index": 9,
+      "all_rgba_channel_extrema": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "equal": true
+    }
+  ],
+  "reassembled_equal": true
+}

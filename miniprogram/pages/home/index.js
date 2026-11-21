@@ -113,6 +113,8 @@ Page({
   },
 
   onShow(){
+    const showVersion = this._showVersion = (this._showVersion || 0) + 1;
+    this._visible = true;
     fmt.setNavTitle("home.title");
     const app = getApp();
     // ⚠️ **不再有「取 TabBar 实例」的页面 API**（AS-1 方案 A · D-213 / T-project-003）：
@@ -120,23 +122,29 @@ Page({
     //   底栏改为**显式引入组件**（`index.json` 的 `usingComponents`）→ 首项恒为已选中 → 无需设态。
     if (!app.globalData.ready) return;
     app.globalData.ready.then(() => {
+      if (!this._visible || showVersion !== this._showVersion) return;
       // ⚠️ **打开时全量扫描**（§5.6）：置位提醒去重位 + 终局提示。
       //   扫描要写盘 → 属存储层（`utils/alerts.js`），这里只负责**展示**提示。
-      const scan = alerts.scanAll();
-      this.render();
-      // ⚠️ **home_view 只在数据就绪后上报**（DoD 47：加载态不得上报）
-      track.track("home_view", {
-        filter: this.catFilter,
-        expired: core.statCount(this.catFilter, "expired", true),
-        expiring: core.statCount(this.catFilter, "expiring", true),
-        normal: core.statCount(this.catFilter, "normal", true),
-        // ⚠️ **未读提醒数**（§1.5「提醒中心点击率」的分母 = 「存在未读提醒的会话数」）——
-        //   此前 `home_view` 不带这个字段 → **该分母算不出来**（r29 补上）。口径 = 全局（与铃铛角标同源）。
-        unread_count: core.unreadAlerts().length
+      alerts.scanAll((scan) => {
+        if (!this._visible || showVersion !== this._showVersion) return;
+        try{
+          this.render();
+          if (scan.ok) this.showScanTips(scan);
+          // Report only after the confirmed state is available.
+          track.track("home_view", {
+            filter: this.catFilter,
+            expired: core.statCount(this.catFilter, "expired", true),
+            expiring: core.statCount(this.catFilter, "expiring", true),
+            normal: core.statCount(this.catFilter, "normal", true),
+            unread_count: core.unreadAlerts().length
+          });
+        }catch(e){ this.setData({ loading: false, loadError: true }); }
       });
-      this.showScanTips(scan);
     }).catch(() => this.setData({ loading: false, loadError: true }));
   },
+
+  onHide(){ this._visible = false; },
+  onUnload(){ this._visible = false; this._showVersion = (this._showVersion || 0) + 1; },
 
   /**
    * 扫描后的提示（§5.6）：
@@ -180,15 +188,14 @@ Page({
   onRetry(){
     this.setData({ loading: true, loadError: false });
     const app = getApp();
-    if (!app.globalData.ready){
-      this.setData({ loading: false, loadError: true });
-      return;
-    }
-    app.globalData.ready.then(() => this.render())
+
+    return app.reloadData({ readOnly: true }).then(() => this.render())
       .catch(() => this.setData({ loading: false, loadError: true }));
   },
 
   render(){
+    if (getApp().globalData.loadError){ this.setData({ loading: false, loadError: true }); return; }
+    if (this.data.loadError) this.setData({ loadError: false });
     const db = core.getDB();
     const L = i18n.ns("home");
     const U = i18n.ns("unit");

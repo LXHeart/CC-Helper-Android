@@ -1,0 +1,94 @@
+{
+  "log": [
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795120686507,
+      "n": 1
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795120688327,
+      "n": 2
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795120688331,
+      "n": 3
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795120781819,
+      "n": 4
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795120786675,
+      "n": 5
+    },
+    {
+      "op": "setStorage",
+      "key": "shelf-life-manager-v1",
+      "at": 1795120793525,
+      "n": 1,
+      "rule": "TC016-e2-mixed-create-fail"
+    },
+    {
+      "op": "toast",
+      "title": "保存失败，请重试",
+      "at": 1795120793526
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795120794462,
+      "n": 6
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795120799444,
+      "n": 7
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795120801290,
+      "n": 8
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795120801294,
+      "n": 9
+    },
+    {
+      "op": "setStorage",
+      "key": "shelf-life-manager-v1",
+      "at": 1795120803004,
+      "n": 2
+    },
+    {
+      "op": "removeStorage",
+      "key": "shelf-life-manager-v1_corrupted",
+      "at": 1795120803006,
+      "n": 1
+    },
+    {
+      "op": "toast",
+      "title": "提醒阈值已改为 15 天",
+      "at": 1795120803006
+    }
+  ],
+  "counts": {
+    "getStorage:shelf-life-manager-v1_todo": 9,
+    "setStorage:shelf-life-manager-v1": 2,
+    "removeStorage:shelf-life-manager-v1_corrupted": 1
+  },
+  "pending": [],
+  "clipboard": []
+}

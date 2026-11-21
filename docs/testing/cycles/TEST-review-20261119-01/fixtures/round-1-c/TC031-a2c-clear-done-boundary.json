@@ -1,0 +1,41 @@
+{
+  "log": [
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795109072877,
+      "n": 1
+    },
+    {
+      "op": "modal",
+      "title": "清除已完成",
+      "content": "确定清除 1 条已完成的待办？",
+      "at": 1795109075461,
+      "outcome": "confirm"
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795109075470,
+      "n": 2
+    },
+    {
+      "op": "setStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795109075471,
+      "n": 1
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795109076372,
+      "n": 3
+    }
+  ],
+  "counts": {
+    "getStorage:shelf-life-manager-v1_todo": 3,
+    "setStorage:shelf-life-manager-v1_todo": 1
+  },
+  "pending": [],
+  "clipboard": []
+}

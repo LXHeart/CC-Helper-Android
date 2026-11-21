@@ -1,0 +1,16 @@
+{
+  "timestamp": "2026-11-20T17:12:29.752072+08:00",
+  "checks": [
+    {
+      "path": "docs/testing/cycles/TEST-review-20261119-01/inputs/regression-test15-20261120/handoff-dev.md",
+      "matches_final_delivery": true,
+      "sha256": "00461353785a6cb40a2be67742191fb0e20fb4d873600832e62f2fa28e4e2dab"
+    },
+    {
+      "path": "docs/testing/cycles/TEST-review-20261119-01/inputs/regression-test15-20261120/test15-verdict-recheck-2.md",
+      "matches_final_delivery": true,
+      "sha256": "a4ecfb73e823be48627ac3a06b219433af7ed2a9ba8bb7c19381f820bd2b1ace"
+    }
+  ],
+  "ok": true
+}

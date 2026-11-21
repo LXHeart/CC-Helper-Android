@@ -1,0 +1,10 @@
+{
+  "time": "2026-11-19T16:11:42.360967+00:00",
+  "pid": 40726,
+  "sessionId": 73951,
+  "activeChildren": [],
+  "completedZombieChildCount": 1,
+  "verifiedFile": "explore-switch-verified.json",
+  "action": "SIGTERM and SIGCONT at independently verified cold restoration boundary",
+  "excludedPauseStart": "2026-11-19T16:09:07.052955+00:00"
+}

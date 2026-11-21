@@ -1,0 +1,23 @@
+[
+  "miniprogram/app.js",
+  "miniprogram/pages/add/index.js",
+  "miniprogram/pages/alert/index.js",
+  "miniprogram/pages/category/index.js",
+  "miniprogram/pages/detail/index.js",
+  "miniprogram/pages/home/index.js",
+  "miniprogram/pages/ledger/detail.js",
+  "miniprogram/pages/ledger/index.js",
+  "miniprogram/pages/ledger/stats.js",
+  "miniprogram/pages/overview/index.js",
+  "miniprogram/pages/settings/index.js",
+  "miniprogram/pages/todo/index.js",
+  "miniprogram/pages/weight/index.js",
+  "miniprogram/pages/weight/list.js",
+  "miniprogram/pages/weight/stats.js",
+  "miniprogram/utils/alerts.js",
+  "miniprogram/utils/storage-runtime.js",
+  "miniprogram/utils/storage.js",
+  "miniprogram/utils/todo-store.js",
+  "miniprogram/utils/track.js",
+  "project.config.json"
+]

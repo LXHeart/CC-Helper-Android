@@ -1,0 +1,28 @@
+{
+  "name": "impact",
+  "cwd": "/Users/LXH/claude/CC Helper",
+  "command": [
+    "node",
+    "--test",
+    "miniprogram/tests/review-test15-telemetry.test.js",
+    "miniprogram/tests/review-test15-data.test.js",
+    "miniprogram/tests/review-cr1-session.test.js",
+    "miniprogram/tests/review-cr3-state.test.js",
+    "miniprogram/tests/t-expiry-001-continuity.test.js",
+    "miniprogram/tests/t-weight-001-pages.test.js",
+    "miniprogram/tests/t-ledger-001-pages.test.js",
+    "miniprogram/tests/t-todo-001-pages.test.js",
+    "miniprogram/tests/review-a3-lifecycle.test.js",
+    "miniprogram/tests/device-id.test.js",
+    "miniprogram/tests/clear-results.test.js",
+    "miniprogram/tests/storage-queue.test.js"
+  ],
+  "started_at": "2026-11-20T13:19:03.916235+08:00",
+  "track_sha256": "f856adecaba8e1737f30e548e050decc2b09c7d9ff62734b5674b006837a0ae5",
+  "pid": 90593,
+  "ended_at": "2026-11-20T13:19:05.202965+08:00",
+  "exit_code": 0,
+  "process_reaped": true,
+  "log": "qa-telemetry-impact.tap",
+  "log_sha256": "31f2bd85443f1be4c147b749e06ea99c5d9731365d5cb94681c951bb75747eb7"
+}

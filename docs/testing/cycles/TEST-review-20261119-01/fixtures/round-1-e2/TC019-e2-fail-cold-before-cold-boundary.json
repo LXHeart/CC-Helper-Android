@@ -1,0 +1,92 @@
+{
+  "log": [
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795122215401,
+      "n": 1
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795122217226,
+      "n": 2
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795122217230,
+      "n": 3
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795122218005,
+      "n": 4
+    },
+    {
+      "op": "modal-held",
+      "at": 1795122218935
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795122219858,
+      "n": 1
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795122224725,
+      "n": 2
+    },
+    {
+      "op": "setStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795122224725,
+      "n": 1
+    },
+    {
+      "op": "modal-release",
+      "at": 1795122224834,
+      "mode": "fail"
+    },
+    {
+      "op": "removeStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795122224834,
+      "n": 1,
+      "rule": "todo-clear-fail"
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795122224834,
+      "n": 3
+    },
+    {
+      "op": "toast",
+      "title": "清空待办失败，请重试",
+      "at": 1795122224834
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795122224979,
+      "n": 4
+    },
+    {
+      "op": "setStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795122224980,
+      "n": 2
+    }
+  ],
+  "counts": {
+    "getStorage:shelf-life-manager-v1_todo": 4,
+    "setStorage:shelf-life-manager-v1_todo": 2,
+    "removeStorage:shelf-life-manager-v1_todo": 1
+  },
+  "pending": [],
+  "clipboard": []
+}

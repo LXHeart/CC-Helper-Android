@@ -1,0 +1,67 @@
+{
+  "log": [
+    {
+      "at": 1795172533163,
+      "seq": 0,
+      "op": "getStorageSync",
+      "key": "shelf-life-manager-v1_aikey"
+    },
+    {
+      "at": 1795172533165,
+      "seq": 1,
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "rule": "",
+      "label": ""
+    },
+    {
+      "at": 1795172533167,
+      "seq": 2,
+      "op": "getStorageCallback",
+      "key": "shelf-life-manager-v1_todo",
+      "type": "success"
+    },
+    {
+      "at": 1795172536457,
+      "seq": 3,
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "rule": "",
+      "label": ""
+    },
+    {
+      "at": 1795172536459,
+      "seq": 4,
+      "op": "getStorageCallback",
+      "key": "shelf-life-manager-v1_todo",
+      "type": "success"
+    },
+    {
+      "at": 1795172539904,
+      "seq": 5,
+      "op": "setStorage",
+      "key": "shelf-life-manager-v1",
+      "rule": "",
+      "label": "",
+      "data": "{\"schemaVersion\":5,\"threshold\":15,\"notify\":false,\"dnd\":false,\"analytics\":false,\"continuousMode\":false,\"categories\":[{\"id\":\"c_food\",\"name\":\"食品\",\"def\":true,\"order\":1}],\"items\":[{\"id\":\"TR19-R15-notify-A\",\"name\":\"TR19-R15-notify-A\",\"cat\":\"c_food\",\"directExpiry\":\"2026-11-22\",\"createdAt\":1795132800000,\"alerted\":\"3|T15\",\"ackAt\":null,\"handledAt\":null,\"demo\":false}],\"weights\":[],\"ledgerEntries\":[],\"weightSettings\":{\"unit\":\"kg\",\"heightCm\":null,\"targetWeightG\":null,\"targetDate\":\"\",\"onboarded\":true},\"deviceId\":\"TR19-R15-segment2\",\"lastCategory\":null,\"lastShelfByCat\":{}}"
+    },
+    {
+      "at": 1795172539905,
+      "seq": 6,
+      "op": "setStorageCallback",
+      "key": "shelf-life-manager-v1",
+      "type": "success"
+    },
+    {
+      "at": 1795172539905,
+      "seq": 7,
+      "op": "setStorageSync",
+      "key": "shelf-life-manager-v1_prefs"
+    }
+  ],
+  "pending": 0,
+  "holds": 0,
+  "rules": [],
+  "privacy": "success",
+  "outbound": 0
+}

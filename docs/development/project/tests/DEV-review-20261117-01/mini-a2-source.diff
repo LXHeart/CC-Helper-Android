@@ -1,0 +1,2291 @@
+--- a/miniprogram/app.js
++++ b/miniprogram/app.js
+@@ -48,66 +48,39 @@
+   },
+ 
+   onLaunch(){
++    return this.reloadData({ readOnly: false });
++  },
++
++  // Every completed retry gets a new read. Only concurrent requests share a promise.
++  reloadData(options){
++    if (this._reloadPending) return this._reloadPending;
+     const self = this;
+-    // ⚠️ **读盘是异步的** → 页面必须等它兑现，不能在 onLaunch 里同步猜。
+-    this.globalData.ready = storage.load().then(function(res){
+-      const db = res.db;
+-      core.setDB(db);
+-
+-      // —— 损坏兜底（§6.5 / DoD 20）：留副本 + 重置为空白 + **必须让用户知道** ——
+-      if (res.corrupted){
+-        self.globalData.corrupted = true;
+-        storage.writeCorruptedCopy(res.raw).then(function(){
+-          // 重置后的空库也要落盘（quiet：这是恢复动作，不是用户主动保存）；
+-          // 这一次落盘同时把「沿用旧 deviceId / 恢复后的隐私偏好」一并固化（CR-014）。
+-          // ⚠️ keepCorrupted（CR-015 复审修正）：刚写下的 `_corrupted` 副本是本次损坏的
+-          //   **唯一原始线索**（v1.0 无云备份）—— PRD §6.5 验收场景①明确「冷启动…损坏副本保留」，
+-          //   重置落盘不是「下一次成功写入主键」；之后的**用户正常保存**才按约定清理副本。
+-          return storage.save(db, true, { keepCorrupted: true });
+-        });
+-        setTimeout(function(){
+-          wx.showToast({ title: i18n.t("toast.dataCorrupted"), icon: "none", duration: 2000 });
+-        }, 0);
++    const startup = !!(options && options.readOnly === false);
++    const beforeLoad = startup ? storage.recoverPendingClear() : Promise.resolve();
++    let version;
++    const pending = beforeLoad.then(function(){
++      version = self._dataVersion || 0;
++      return storage.load({ recoverCorrupted: startup });
++    }).then(function(res){
++      if (version !== (self._dataVersion || 0)) return self.globalData.ready;
++      self.globalData.maintenance = res.maintenance || null;
++      self.globalData.loadError = !!res.loadError;
++      self.globalData.corrupted = !!res.corrupted;
++      if (startup && res.recovered){
++        wx.showToast({ title: i18n.t("toast.dataCorrupted"), icon: "none", duration: 2000 });
+       }
+-
+-      // —— 首次生成的设备标识必须立刻落盘（CR-014）——
+-      //   旧实现只浏览不保存 → 标识只在内存里，冷启动后又生成一个新的 → 设备关联不稳定。
+-      //   ⚠️ quiet 写：这是初始化动作，不是用户操作，失败不弹「保存失败」打扰用户；
+-      //   失败降级路径：console.warn 留痕，之后的任何一次成功保存都会带上该标识（DB 整体落盘），
+-      //   再不济下次冷启动 load 会再次标记 fresh 并重试 —— 不存在「静默丢失后永不重试」。
+-      //   ⚠️ 损坏分支已在上面 save 过（含 deviceId），不重复发起。
+-      if (!res.corrupted && res.deviceIdFresh){
+-        storage.save(db, true);
++      if (startup && res.writable && res.deviceIdFresh){
++        return storage.save(res.db, true, { keepCorrupted: true }).then(function(){ return res; });
+       }
+-
+-      // ⚠️ **D-186 · 冷启动落点不再由这里决定**（T-project-003）：
+-      //   今日总览是 `app.json` 的 `pages[0]` → 平台**自己**把第一页当冷启动首页 →
+-      //   → 这里**既不分流、也不跳转**（原来那段「按落点分流再 reLaunch」已整段删除）。
+-      return { db: db, corrupted: res.corrupted };
+-    }).catch(function(err){
+-      // ⚠️ **r39 · 读盘失败的源头兜底**（体验规范 §2.5「改法 1（根治，一处）」）：
+-      //   这一处 `.catch` 是**所有 34 条 `ready.then` 链不再 reject 的前提**。
+-      //   ⚠️ **为什么必须在这里兜底，而不是只靠页面侧各补 `.catch`**：
+-      //     页面侧补的 `.catch` 只能让**那一页**知道「出错了」；
+-      //     而 `globalData.ready` 一旦 reject，**所有挂在它后面的链全部进 catch 分支**
+-      //     → 那些页面的 `loadError` 会被**同一时刻**置位（其实是正确的）。
+-      //   ⚠️ **兜底后必须返回一个可用的兑现物**，否则 `this.globalData.ready.then(...)`
+-      //     里的 `r.db` 会读到 `undefined` → 页面拿不到库 → 整页空转。
+-      //   → 这里返回「空库」：读不出来时页面显示**错误态 + 重试**，而不是空白。
+-      console.error("读盘失败:", err);
++      return res;
++    }).catch(function(){
+       self.globalData.loadError = true;
+-      // ⚠️ **必须深拷贝**（`core.js` 对 `DEFAULTS` 的注释明确警告过这个坑）：
+-      //   `DEFAULTS` 是**共享对象引用** → 直接 `setDB(DEFAULTS)` 会让全局 DB 与默认值
+-      //   指向同一个 `categories` / `weightSettings` 对象 → 后续任何 `push` / 改字段
+-      //   都会**污染全局默认值**（下一个冷启动的用户会拿到被上一个用户改过的默认值）。
+-      const emptyDb = JSON.parse(JSON.stringify(core.DEFAULTS));
+-      core.setDB(emptyDb);
+-      return { db: emptyDb, corrupted: false, loadError: true };
++      return { db: core.getDB(), state: "ioError", writable: false, loadError: true, corrupted: false };
+     });
+-    // ⚠️ **D-186 · 这里不再有冷启动跳转**（T-project-003）：
+-    //   落点恒为**今日总览**（`app.json` 的 `pages[0]`）→ 原来的「按落点分流再 `wx.reLaunch`」
+-    //   **恒为空操作** → 整段删除；**落点由平台的页面栈决定** → 本文件不做跳转。
+-    //   ⚠️ **不得**在这里重新引入分流（那会把「默认工具」语义复活，且与 §4.4.2 冲突）。
++    this._reloadPending = pending;
++    this.globalData.ready = pending;
++    pending.then(function(){ if (self._reloadPending === pending) self._reloadPending = null; });
++    return pending;
+   },
+ 
+   onShow(){ /* 切回前台：各页 onShow 自己重算剩余天数（§5.1 F1.7） */ },
+--- a/miniprogram/i18n/index.js
++++ b/miniprogram/i18n/index.js
+@@ -1206,8 +1206,15 @@
+     /** 成功后的完成状态（原型 `settings-complete`）。 */
+     clearDone: "已清空全部数据：保质期物品与分类、记账账目、待办、体重记录、识别密钥，以及本次会话的草稿与语音临时结果，都已清掉。",
+     /** 有失败项时的标题（**此时不得显示完成状态**）。 */
+-    clearFailedTitle: "部分数据未能清除",
+-    clearFailedHint: "下面这些还留在设备上。再点一次「清空全部数据」重试即可。",
++    clearFailedTitle: "数据未清空",
++    clearFailedHint: "原有数据与草稿已保留。以下项目未能完成清空，请稍后重试。",
++    clearRecoveryTitle: "数据维护中",
++    clearWorking: "正在处理数据，请稍候。原有草稿暂时保留。",
++    clearRecoveryHint: "数据恢复未完成，暂时无法保存或导出。原有草稿已保留，请重试恢复。",
++    clearOutcomeUnknown: "清空结果尚未确认，暂时无法保存或导出。请重试恢复以确认数据状态。",
++    clearRecoveryRetry: "重试恢复",
++    clearPreserved: "原有数据与草稿已保留",
++    clearFailJournal: "数据恢复记录",
+     /** 失败项的人话标签（键名 → 人话；**只给键名，不给任何数据内容**）。 */
+     clearFailMain: "物品数据与设置",
+     clearFailPrefs: "偏好设置",
+--- a/miniprogram/pages/add/index.js
++++ b/miniprogram/pages/add/index.js
+@@ -195,12 +195,9 @@
+   onRetry(){
+     this.setData({ loading: true, loadError: false });
+     const app = getApp();
+-    if (!app.globalData.ready){
+-      this.setData({ loading: false, loadError: true });
+-      return;
+-    }
++
+     // ⚠️ 本页的初始化入口是 `init()`（不是 `render()`）—— 表单重建走这里。
+-    app.globalData.ready.then(() => this.init())
++    return app.reloadData({ readOnly: true }).then(() => this.init())
+       .catch(() => this.setData({ loading: false, loadError: true }));
+   },
+ 
+@@ -317,6 +314,8 @@
+   },
+ 
+   init(){
++    if (getApp().globalData.loadError){ this.setData({ loading: false, loadError: true }); return; }
++    if (this.data.loadError) this.setData({ loadError: false });
+     // ⚠️ **表单生命周期 +1（CR-006）**：编辑载入 / 重新初始化 → 之前在飞的识别结果全部作废
+     this.bumpFormVersion();
+     const db = core.getDB();
+@@ -1142,25 +1141,29 @@
+   },
+ 
+   onCreateCat(){
++    if (this._creatingCategory) return;
+     const L = i18n.ns("category");
+     const name = (this.data.newCatName || "").trim();
+     if (!name) { wx.showToast({ title: L.nameEmpty, icon: "none" }); return; }
+     if (name.length > 10) { wx.showToast({ title: L.nameTooLong, icon: "none" }); return; }
+-    const db = core.getDB();
+-    const dup = db.categories.some(function(c){ return c.name === name; });
+-    if (dup) { wx.showToast({ title: L.nameDup, icon: "none" }); return; }
+     const self = this;
+     const id = "c_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+-    storage.commit(function(){
++    this._creatingCategory = true;
++    return storage.commit(function(){
+       const d = core.getDB();
++      if (d.categories.some(function(c){ return c.name === name; })){
++        wx.showToast({ title: L.nameDup, icon: "none" }); return false;
++      }
+       d.categories = d.categories.concat([{ id: id, name: name, def: false, order: d.categories.length + 1 }]);
+       return storage.save(d);
+     }, function(){ return i18n.fmt(L.created, { name: name }); })
+       .then(function(ok){
+-        if (!ok) return;
++        self._creatingCategory = false;
++        if (!ok) return false;
+         self.setData({ "form.cat": id, newCatOpen: false, newCatName: "" });
+         self.setData({ cats: self.buildCats() });
+         track.track("category_create", { name_len: name.length });
++        return true;
+       });
+   },
+ 
+--- a/miniprogram/pages/alert/index.js
++++ b/miniprogram/pages/alert/index.js
+@@ -66,22 +66,21 @@
+   onRetry(){
+     this.setData({ loading: true, loadError: false });
+     const app = getApp();
+-    if (!app.globalData.ready){
+-      this.setData({ loading: false, loadError: true });
+-      return;
+-    }
+-    app.globalData.ready.then(() => this.render())
++
++    return app.reloadData({ readOnly: true }).then(() => this.render(true))
+       .catch(() => this.setData({ loading: false, loadError: true }));
+   },
+ 
+-  render(){
++  render(readOnly){
++    if (getApp().globalData.loadError){ this.setData({ loading: false, loadError: true }); return; }
++    if (this.data.loadError) this.setData({ loadError: false });
+     const db = core.getDB();
+     const L = i18n.ns("alert");
+     const U = i18n.ns("unit");
+     const H = i18n.ns("home");
+ 
+     // 扫描（置位去重位 + 终局提示）
+-    const scan = alerts.scanAll();
++    const scan = readOnly ? { alerts: [], finals: [] } : alerts.scanAll();
+ 
+     const all = db.items.map(core.decorate);
+     const unread = core.unreadAlerts();
+--- a/miniprogram/pages/category/index.js
++++ b/miniprogram/pages/category/index.js
+@@ -53,15 +53,14 @@
+   onRetry(){
+     this.setData({ loading: true, loadError: false });
+     const app = getApp();
+-    if (!app.globalData.ready){
+-      this.setData({ loading: false, loadError: true });
+-      return;
+-    }
+-    app.globalData.ready.then(() => this.render())
++
++    return app.reloadData({ readOnly: true }).then(() => this.render())
+       .catch(() => this.setData({ loading: false, loadError: true }));
+   },
+ 
+   render(){
++    if (getApp().globalData.loadError){ this.setData({ loading: false, loadError: true }); return; }
++    if (this.data.loadError) this.setData({ loadError: false });
+     const db = core.getDB();
+     const L = i18n.ns("category");
+     const cats = db.categories.slice().sort(function(a, b){
+@@ -105,44 +104,34 @@
+   },
+ 
+   onConfirm(){
++    if (this._submitting) return;
+     const L = i18n.ns("category");
+     const name = (this.data.inputName || "").trim();
+     if (!name){ wx.showToast({ title: L.nameEmpty, icon: "none" }); return; }
+     if (name.length > 10){ wx.showToast({ title: L.nameTooLong, icon: "none" }); return; }
+     const self = this;
+     const editingId = this.data.editingId;
+-
+-    if (!editingId){
+-      // —— 新建 ——
+-      const db = core.getDB();
+-      if (db.categories.some(function(c){ return c.name === name; })){
+-        wx.showToast({ title: L.nameDup, icon: "none" }); return;
++    const id = editingId || ("c_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6));
++    this._submitting = true;
++    return storage.commit(function(){
++      const d = core.getDB();
++      if (d.categories.some(function(c){ return c.name === name && c.id !== editingId; })){
++        wx.showToast({ title: L.nameDup, icon: "none" }); return false;
+       }
+-      const id = "c_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+-      storage.commit(function(){
+-        const d = core.getDB();
++      if (editingId){
++        const target = d.categories.find(function(c){ return c.id === editingId; });
++        if (!target || target.def) return false;
++        d.categories = d.categories.map(function(c){ return c.id === editingId ? Object.assign({}, c, { name: name }) : c; });
++      }else{
+         d.categories = d.categories.concat([{ id: id, name: name, def: false, order: d.categories.length + 1 }]);
+-        return storage.save(d);
+-      }, function(){ return i18n.fmt(L.created, { name: name }); })
+-        .then(function(ok){ if (ok){ self.setData({ editing: false, editingId: "", inputName: "" }); self.render(); } });
+-      return;
+-    }
+-
+-    // —— 重命名 ——
+-    // ⚠️ **重命名同样要查重**（r37 修）—— 新建有 `nameDup` 检查而重命名没有 →
+-    //   可把 B 改成与 A 同名 → 列表 / chips 出现两个同名分类，且此后新建该名字反而被拒。
+-    {
+-      const db = core.getDB();
+-      if (db.categories.some(function(c){ return c.name === name && c.id !== editingId; })){
+-        wx.showToast({ title: L.nameDup, icon: "none" }); return;
+       }
+-    }
+-    storage.commit(function(){
+-      const d = core.getDB();
+-      d.categories = d.categories.map(function(c){ return c.id === editingId ? Object.assign({}, c, { name: name }) : c; });
+       return storage.save(d);
+-    }, function(){ return i18n.fmt(L.renamed, { name: name }); })
+-      .then(function(ok){ if (ok){ self.setData({ editing: false, editingId: "", inputName: "" }); self.render(); } });
++    }, function(){ return i18n.fmt(editingId ? L.renamed : L.created, { name: name }); })
++      .then(function(ok){
++        self._submitting = false;
++        if (ok){ self.setData({ editing: false, editingId: "", inputName: "" }); self.render(); }
++        return ok;
++      });
+   },
+ 
+   onDelete(e){
+@@ -168,6 +157,7 @@
+         if (!res.confirm) return;
+         storage.commit(function(){
+           const d = core.getDB();
++          if (!core.canDeleteCategory(id).ok) return false;
+           d.categories = d.categories.filter(function(x){ return x.id !== id; });
+           // ⚠️ **悬空引用清理（CR-010）**：分类删了，但 `lastCategory`（连续录入预填）与
+           //   `lastShelfByCat[id]`（保质期建议）还指向它 → 下一次连续录入静默挂上已删分类。
+--- a/miniprogram/pages/detail/index.js
++++ b/miniprogram/pages/detail/index.js
+@@ -116,15 +116,14 @@
+   onRetry(){
+     this.setData({ loading: true, loadError: false });
+     const app = getApp();
+-    if (!app.globalData.ready){
+-      this.setData({ loading: false, loadError: true });
+-      return;
+-    }
+-    app.globalData.ready.then(() => this.render())
++
++    return app.reloadData({ readOnly: true }).then(() => this.render())
+       .catch(() => this.setData({ loading: false, loadError: true }));
+   },
+ 
+   render(){
++    if (getApp().globalData.loadError){ this.setData({ loading: false, loadError: true }); return; }
++    if (this.data.loadError) this.setData({ loadError: false });
+     const db = core.getDB();
+     const raw = db.items.filter(function(x){ return x.id === this.itemId; }, this)[0];
+     if (!raw){
+--- a/miniprogram/pages/home/index.js
++++ b/miniprogram/pages/home/index.js
+@@ -180,15 +180,14 @@
+   onRetry(){
+     this.setData({ loading: true, loadError: false });
+     const app = getApp();
+-    if (!app.globalData.ready){
+-      this.setData({ loading: false, loadError: true });
+-      return;
+-    }
+-    app.globalData.ready.then(() => this.render())
++
++    return app.reloadData({ readOnly: true }).then(() => this.render())
+       .catch(() => this.setData({ loading: false, loadError: true }));
+   },
+ 
+   render(){
++    if (getApp().globalData.loadError){ this.setData({ loading: false, loadError: true }); return; }
++    if (this.data.loadError) this.setData({ loadError: false });
+     const db = core.getDB();
+     const L = i18n.ns("home");
+     const U = i18n.ns("unit");
+--- a/miniprogram/pages/ledger/detail.js
++++ b/miniprogram/pages/ledger/detail.js
+@@ -163,16 +163,15 @@
+       cancelText: i18n.t("common.cancel"),
+       success: function(res){
+         if (!res.confirm) return;
+-        const db = core.getDB();
+-        const arr = Array.isArray(db.ledgerEntries) ? db.ledgerEntries : [];
+-        const target = findEntry(arr, self.entryId);
+-        if (!target){ wx.showToast({ title: L.detail.notFound, icon: "none" }); return; }
+-        const next = [];
+-        for (let i = 0; i < arr.length; i++){
+-          if (!arr[i] || String(arr[i].id) !== String(self.entryId)) next.push(arr[i]);
+-        }
+-        db.ledgerEntries = next;
+-        storage.commit(function(){ return storage.save(db); }, "")
++        let target;
++        storage.commit(function(){
++          const db = core.getDB();
++          const arr = Array.isArray(db.ledgerEntries) ? db.ledgerEntries : [];
++          target = findEntry(arr, self.entryId);
++          if (!target){ wx.showToast({ title: L.detail.notFound, icon: "none" }); return false; }
++          db.ledgerEntries = arr.filter(function(entry){ return !entry || String(entry.id) !== String(self.entryId); });
++          return storage.save(db);
++        }, "")
+           .then(function(ok){
+             if (!ok) return;                       // ⚠️ 失败：commit 内部已弹失败提示，这条账目还在
+             track.track("ledger_entry_delete", { source: String(target.source || ledger.LEDGER_SOURCE_MANUAL) });
+--- a/miniprogram/pages/ledger/index.js
++++ b/miniprogram/pages/ledger/index.js
+@@ -64,7 +64,7 @@
+  */
+ function dbBroken(){
+   const app = getApp();
+-  return !!(app && app.globalData && app.globalData.corrupted);
++  return !!(app && app.globalData && (app.globalData.corrupted || app.globalData.loadError));
+ }
+ 
+ /**
+@@ -312,14 +312,8 @@
+   onRetry(){
+     this.setData({ loading: true, loadError: false });
+     const self = this;
+-    // ⚠️ **重试必须真的重新读盘**（不是把内存里那份再渲染一遍）：
+-    //   主库损坏时 `app.js` 已经留了副本并把库重置成空白落盘 →
+-    //   只有**重新读一次**才知道现在读不读得出来（读得出来 → 显示当前真实状态；
+-    //   读不出来 → 继续留在错误态，**绝不假装「没有账目」**）。
+-    storage.load().then(function(res){
+-      core.setDB(res.db);
+-      const app = getApp();
+-      if (app && app.globalData) app.globalData.corrupted = !!res.corrupted;
++    return getApp().reloadData({ readOnly: true }).then(function(res){
++      if (res.loadError){ self.setData({ loading: false, loadError: true }); return; }
+       self.render();
+     }).catch(function(){
+       self.setData({ loading: false, loadError: true });
+--- a/miniprogram/pages/ledger/stats.js
++++ b/miniprogram/pages/ledger/stats.js
+@@ -170,11 +170,8 @@
+     this.setData({ loading: true, loadError: false });
+     const self = this;
+     const app = getApp();
+-    if (!app.globalData.ready){
+-      this.setData({ loading: false, loadError: true });
+-      return;
+-    }
+-    app.globalData.ready.then(function(){ self.render(); })
++
++    return app.reloadData({ readOnly: true }).then(function(){ self.render(); })
+       .catch(function(){ self.setData({ loading: false, loadError: true, neverUsed: false }); });
+   },
+ 
+@@ -193,6 +190,8 @@
+   /* ---------------- 渲染 ---------------- */
+ 
+   render(){
++    if (getApp().globalData.loadError){ this.setData({ loading: false, loadError: true }); return; }
++    if (this.data.loadError) this.setData({ loadError: false });
+     const L = i18n.ns("ledger");
+     let db = null;
+     try{ db = core.getDB(); }catch(e){ db = null; }
+--- a/miniprogram/pages/overview/index.js
++++ b/miniprogram/pages/overview/index.js
+@@ -20,6 +20,7 @@
+  *   全部物品出口、底栏引入与 `syncTabBar` —— **本页不再有这些**。
+  */
+ const core = require("../../utils/core.js");
++const storage = require("../../utils/storage.js");
+ const fmt = require("../../utils/format.js");
+ const i18n = require("../../i18n/index.js");
+ const ledgerUtil = require("../../utils/ledger.js");
+@@ -110,6 +111,10 @@
+      *   **不许**落进任何空态分支（说「还没有」= 谎报 = 用户以为是自己没记过）。
+      */
+     loadError: false,
++    maintenance: false,
++    maintenanceBusy: false,
++    maintenanceText: "",
++    R: {},
+     /** i18n 文案（`overview` 命名空间）。 */
+     L: {},
+ 
+@@ -176,6 +181,7 @@
+     app.globalData.ready.then(function(res){
+       // ⚠️ **源头兜底（app.js 的 catch）会兑现一个「空库 + loadError」** →
+       //   那不是「没有数据」，是**读不出来** → 显示错误态（**不许**显示空态 = 谎报）。
++      if (self.renderMaintenance()) return;
+       if (res && res.loadError){
+         self.setData({ loading: false, loadError: true });
+         return;
+@@ -208,11 +214,8 @@
+     this.setData({ loading: true, loadError: false });
+     const self = this;
+     const app = getApp();
+-    if (!app.globalData.ready){
+-      this.setData({ loading: false, loadError: true });
+-      return;
+-    }
+-    app.globalData.ready.then(function(res){
++    return app.reloadData({ readOnly: true }).then(function(res){
++      if (self.renderMaintenance()) return;
+       if (res && res.loadError){
+         self.setData({ loading: false, loadError: true });
+         return;
+@@ -221,9 +224,26 @@
+     }).catch(function(){ self.setData({ loading: false, loadError: true }); });
+   },
+ 
++  renderMaintenance(){
++    const state = storage.getMaintenanceState(), R = i18n.ns("settings");
++    const busy = state.blocked && state.status !== "recoveryRequired" && state.status !== "outcomeUnknown";
++    this.setData({ maintenance: state.blocked, maintenanceBusy: busy, R: R,
++      maintenanceText: state.status === "outcomeUnknown" ? R.clearOutcomeUnknown : (busy ? R.clearWorking : R.clearRecoveryHint) });
++    if (state.blocked) this.setData({ loading: false });
++    return state.blocked;
++  },
++
++  onRecoverClear(){
++    if (this.data.maintenanceBusy) return;
++    const work = storage.recoverPendingClear();
++    this.renderMaintenance();
++    return work.then(() => this.onRetry());
++  },
++
+   /* ---------------- 渲染 ---------------- */
+ 
+   render(){
++    if (this.renderMaintenance()) return;
+     const L = i18n.ns("overview");
+     // ⚠️ **本次渲染捕获的唯一本地日期 D**（F9.3）→ 页头与四张概览**用同一个 D**。
+     const today = core.today();
+--- a/miniprogram/pages/overview/index.wxml
++++ b/miniprogram/pages/overview/index.wxml
+@@ -8,6 +8,11 @@
+   <!-- ⚠️ **r39 · 读盘失败态**（体验规范 §2.5 · 判据 D-1/D-4/D-6）：
+    *   必须**排在 `loading` 之后、内容之前**，且**不得**复用空态文案
+    *   （说「没有」= 谎报 = 用户以为是自己没记过）。 -->
++  <view wx:elif="{{maintenance}}" class="card err-card">
++    <view class="err-t">{{R.clearRecoveryTitle}}</view>
++    <view class="err-h">{{maintenanceText}}</view>
++    <button class="btn-ghost retry-btn" loading="{{maintenanceBusy}}" disabled="{{maintenanceBusy}}" bindtap="onRecoverClear">{{R.clearRecoveryRetry}}</button>
++  </view>
+   <view wx:elif="{{loadError}}" class="card err-card">
+     <view class="err-t">{{L.loadError}}</view>
+     <view class="err-h">{{L.loadErrorHint}}</view>
+--- a/miniprogram/pages/settings/index.js
++++ b/miniprogram/pages/settings/index.js
+@@ -42,7 +42,6 @@
+ const todoStore = require("../../utils/todo-store.js");
+ /* ⚠️ **瘦了么语音交接的临时值**（T-project-004 · IF-project-03）：全量清空后必须失效
+    （「还没保存的体重」绝不能被清空动作之外的东西带出去）。 */
+-const weightHandoff = require("../../utils/weight-handoff.js");
+ 
+ /**
+  * 分组键（**同时是 `?focus=` 的合法值** · IF-project-02）。
+@@ -119,6 +118,9 @@
+     /** 全量清空的完成状态（**只有全部成功才有**）。 */
+     clearDone: "",
+     /** 全量清空的失败明细（**有失败项时不显示完成状态**）。 */
++    maintenance: false,
++    maintenanceBusy: false,
++    maintenanceText: "",
+     clearFailures: []
+   },
+ 
+@@ -145,15 +147,20 @@
+   onRetry(){
+     this.setData({ loading: true, loadError: false });
+     const app = getApp();
+-    if (!app.globalData.ready){
+-      this.setData({ loading: false, loadError: true });
+-      return;
+-    }
+-    app.globalData.ready.then(() => this.render())
++
++    return app.reloadData({ readOnly: true }).then(() => this.render())
+       .catch(() => this.setData({ loading: false, loadError: true }));
+   },
+ 
+   render(){
++    const maintenance = storage.getMaintenanceState();
++    const labels = i18n.ns("settings");
++    const busy = maintenance.blocked && maintenance.status !== "recoveryRequired" && maintenance.status !== "outcomeUnknown";
++    this.setData({ maintenance: maintenance.blocked, maintenanceBusy: busy,
++      maintenanceText: maintenance.status === "outcomeUnknown" ? labels.clearOutcomeUnknown : (busy ? labels.clearWorking : labels.clearRecoveryHint) });
++    if (maintenance.blocked){ this.setData({ loading: false, clearDone: "" }); return; }
++    if (getApp().globalData.loadError){ this.setData({ loading: false, loadError: true }); return; }
++    if (this.data.loadError) this.setData({ loadError: false });
+     const db = core.getDB();
+     const L = i18n.ns("settings");
+     // ⚠️ **示例数据入口按包版本决定**（develop / trial 才渲染）
+@@ -188,7 +195,7 @@
+       // ⚠️ **识别密钥状态**（DoD 98）：已配置 → **掩码**（绝不明文回显）；未配置 → **明说不可用**
+       aiKeyStatus: ai.hasKey() ? i18n.fmt(L.aiKeyConfigured, { mask: ai.maskKey() }) : L.aiKeyNotConfigured,
+       aiChannelStatus: ai.hasKey() ? L.aiChannelOn : L.aiChannelOff,
+-      aiKeyInputValue: "",
++      aiKeyInputValue: this.aiKeyDraft || "",
+       showDemo: envVersion === "develop" || envVersion === "trial",
+       privacyDetail: [
+         { t: L.privacyDetailTitle, b: L.privacyDetail1 },
+@@ -279,7 +286,6 @@
+             wx.showToast({ title: L.todoClearFailed, icon: "none", duration: 2000 });
+             return;
+           }
+-          self.invalidateSessionState();
+           wx.showToast({ title: L.todoCleared, icon: "none" });
+           self.loadTodo();
+         }).catch(function(){
+@@ -398,13 +404,12 @@
+       return;
+     }
+     const cleared = ai.clearKey();          // 返回「密钥是否真的不在了」
++    if (!cleared){
++      wx.showToast({ title: i18n.t("toast.aiKeyClearFailed"), icon: "none", duration: 2000 });
++      return;
++    }
+     this.aiKeyDraft = "";
+     this.setData({ aiKeyInputValue: "" });
+-    if (!cleared){
+-      wx.showToast({ title: i18n.t("toast.aiKeyClearFailed"), icon: "none", duration: 2000 });
+-      this.render();                        // 回读真实状态：仍显示「已配置」
+-      return;
+-    }
+     wx.showToast({ title: i18n.t("toast.aiKeyCleared"), icon: "none" });
+     this.render();
+   },
+@@ -506,103 +511,56 @@
+     wx.showToast({ title: i18n.ns("settings").privacyRejected, icon: "none", duration: 2000 });
+   },
+ 
+-  /** 清空全部数据（**二次确认**；覆盖四模块 + 共享密钥 + 会话临时态）。
+-   *  ⚠️ **按真实删除结果如实提示**（CR-009）：主键删成但附属键有残留 → 「部分未能清除」，
+-   *    **不显示完成状态**，改显示失败明细与重试（重试入口就是**再次点击清空**，`clearAll` 幂等）；
+-   *    主键删除失败 → 原数据完好，只报失败，不埋点、不谎报「已清空」。 */
++  /** IF-project-03: recovery is a separate explicit action, never another clear. */
+   onClear(){
+-    const self = this;
+-    const L = i18n.ns("settings");
++    if (storage.getMaintenanceState().blocked){ this.render(); return; }
++    const self = this;
+     wx.showModal({
+       title: i18n.ns("common").confirmClearTitle,
+-      // ⚠️ **确认框用它自己的文案**（`confirmClearBody`）→ 里面写明「不可恢复，也暂时无法从导出的文件找回」
+-      //   （DoD 61③：删除是**单向门**）；**不要**用行内提示 `clearHint` 顶替（那是「清除缓存不会删数据」那一句）。
+-      // ⚠️ **T-project-004**：文案已扩到**四模块 + 共享密钥 + 会话临时态**的全量范围（expiry F-07-AC-11）。
+       content: i18n.ns("common").confirmClearBody,
+       confirmColor: "#a5463d",
+       success: function(res){
+         if (!res.confirm) return;
+         const count = core.getDB().items.length;
+-        storage.clearAll().then(function(result){
+-          if (!result.mainDeleted){
+-            wx.showToast({ title: i18n.t("toast.clearFailed"), icon: "none", duration: 2000 });
+-            return;                         // 主键没删成：数据还在，什么都不谎报
+-          }
+-          const failures = result.failures || [];
+-          if (!result.ok || failures.length){
+-            // ⚠️ **有失败项 → 绝不显示完成状态**（界面说「已清空」= 说谎 · expiry F-07-AC-12~14）。
+-            self.setData({
+-              clearDone: "",
+-              clearFailures: failures.map(function(k){ return { name: self.failureLabel(k) }; })
+-            });
+-            // ⚠️ **toast 沿用既有口径**（`toast.clearPartial`：明说「部分未能清除」+ 重试入口）。
+-            wx.showToast({ title: i18n.t("toast.clearPartial"), icon: "none", duration: 2000 });
+-            self.render();                  // 主库已清，界面回到空态；残留键等用户重试
+-            return;
+-          }
+-          track.track("data_clear", { count: count });
+-          self.invalidateSessionState();
+-          self.setData({ clearDone: L.clearDone, clearFailures: [] });
+-          wx.showToast({ title: i18n.t("toast.cleared"), icon: "none" });
+-          self.render();
++        const work = storage.clearAll();
++        self.setData({ clearDone: "", clearFailures: [] });
++        self.render();
++        work.then(function(result){
++          if (result.ok) track.track("data_clear", { count: count });
++          self.showClearResult(result);
+         });
+       }
+     });
+   },
+ 
+-  /** 失败键名 → 人话标签（**只给键名，绝不给任何数据内容 / 密钥**）。 */
++  onRecoverClear(){
++    if (this.data.maintenanceBusy) return;
++    const work = storage.recoverPendingClear();
++    this.render();
++    return work.then(result => this.showClearResult(result));
++  },
++
++  showClearResult(result){
++    const L = i18n.ns("settings");
++    this.setData({ clearDone: result.ok ? L.clearDone : "",
++      clearFailures: result.status === "failed" && result.reason !== "restored" && result.reason !== "noPendingClear"
++        ? (result.failures || []).map(key => ({ name: this.failureLabel(key) })) : [] });
++    if (result.ok) wx.showToast({ title: i18n.t("toast.cleared"), icon: "none" });
++    else if (result.status === "failed") wx.showToast({ title: L.clearPreserved, icon: "none", duration: 2000 });
++    this.render();
++  },
++
+   failureLabel(key){
+     const L = i18n.ns("settings");
+-    if (key === storage.LS_KEY) return L.clearFailMain;
+-    if (key === storage.PREFS_KEY) return L.clearFailPrefs;
+-    if (key === storage.CORRUPTED_KEY) return L.clearFailCorrupted;
+-    if (key === ai.KEY_STORAGE) return L.clearFailKey;
+-    if (key === todoStore.TODO_KEY) return L.clearFailTodo;
+-    return String(key);
+-  },
+-
+-  /**
+-   * 让**本次会话**里残留的临时态失效（清空待办 / 全量清空之后）。
+-   *
+-   * ⚠️ **挂接点契约**（T-project-004 定；各模块任务在模块侧实现）：
+-   *   ① **应用级临时态**（语音识别结果的跨页交接）：本页**直接清**（`globalData` 里拿得到）；
+-   *   ② **模块级临时态**（瘦了么语音交接值）：走模块自己的 API（`weightHandoff.takePending()`）；
+-   *   ③ **页面实例上的会话草稿 / 撤销上下文**：待办相关页面实现 `invalidateSessionState()`
+-   *      时由本页调用；**还没实现时跳过**（不得抛错、不得因此放弃清空）。
+-   */
+-  invalidateSessionState(){
+-    // ⚠️ **`getApp()` 在闸门 / 单测桩里可能不存在** → 必须容错（不许让清空动作因取不到 app 而崩）。
+-    const app = (typeof getApp === "function") ? getApp() : null;
+-    if (app && app.globalData){
+-      app.globalData.todoVoiceFill = null;
+-      app.globalData.ledgerVoiceFill = null;
+-      // ⚠️ **「保存后定位」的交接值也要作废**（BUG-QA2-2 同类点）：
+-      //   它指向一条**刚被清掉的**待办 → 列表页会照着它切 tab + 提示「已移至以后」
+-      //   → 用户看见一条根本不存在的条目的去向提示（界面说谎）。
+-      app.globalData.todoLocate = null;
+-    }
+-    weightHandoff.takePending();
+-    // ⚠️ **待办的会话草稿表**（BUG-QA2-2）：草稿表在 `todoStore` 里（模块级）→
+-    //   **栈外**残留的草稿（页面已卸载、只留在内存里）也必须作废 →
+-    //   否则清空待办后再进「新建待办」仍显示「继续上一笔草稿」+ 旧标题（F-07-AC-10）。
+-    todoStore.clearDrafts();
+-    try{
+-      if (typeof getCurrentPages === "function"){
+-        const pages = getCurrentPages();
+-        for (let i = 0; i < pages.length; i++){
+-          const p = pages[i];
+-          // ⚠️ **不许调自己**（R-1 修复轮实测）：**本页也在页面栈里** →
+-          //   自己调自己 → 每层都重跑一遍失效逻辑 → 递归到栈溢出（几千层）。
+-          //   轻则白跑几千层；**重则把「清空全部数据」卡住十几秒**（每一层都跟着
+-          //   重画一遍栈内页面的表单）→ 用户以为界面死了。
+-          if (!p || p === this) continue;
+-          if (typeof p.invalidateSessionState === "function"){
+-            try{ p.invalidateSessionState(); }catch(e){}
+-          }
+-        }
+-      }
+-    }catch(e){}
+-  },
++    if (key === "main" || key === storage.LS_KEY) return L.clearFailMain;
++    if (key === "prefs" || key === storage.PREFS_KEY) return L.clearFailPrefs;
++    if (key === "corrupted" || key === storage.CORRUPTED_KEY) return L.clearFailCorrupted;
++    if (key === "aiKey" || key === ai.KEY_STORAGE) return L.clearFailKey;
++    if (key === "todo" || key === todoStore.TODO_KEY) return L.clearFailTodo;
++    return L.clearFailJournal;
++  },
++
++  invalidateSessionState(scope){ storage.invalidateSessionState(scope || "all"); },
+ 
+   /** 载入示例数据（**追加**，绝不覆盖用户数据）。 */
+   onLoadDemo(){
+--- a/miniprogram/pages/settings/index.wxml
++++ b/miniprogram/pages/settings/index.wxml
+@@ -7,6 +7,11 @@
+   <!-- ⚠️ **r39 · 读盘失败态**（体验规范 §2.5 · 判据 D-1/D-4/D-6）：
+    *   必须**排在 `loading` 之后、内容之前**，且**不得**复用空态文案
+    *   （说「没有」= 谎报 = 用户以为是自己没记过 → 会重记一遍 → 污染真数据）。 -->
++  <view wx:elif="{{maintenance}}" class="card err-card">
++    <view class="err-t">{{L.clearRecoveryTitle}}</view>
++    <view class="err-h">{{maintenanceText}}</view>
++    <button class="btn-ghost retry-btn" loading="{{maintenanceBusy}}" disabled="{{maintenanceBusy}}" bindtap="onRecoverClear">{{L.clearRecoveryRetry}}</button>
++  </view>
+   <view wx:elif="{{loadError}}" class="card err-card">
+     <view class="err-t">{{L.loadError}}</view>
+     <view class="err-h">{{L.loadErrorHint}}</view>
+--- a/miniprogram/pages/todo/export.js
++++ b/miniprogram/pages/todo/export.js
+@@ -71,7 +71,9 @@
+   load(){
+     const L = i18n.ns("todo");
+     const self = this;
++    const version = this._loadVersion = (this._loadVersion || 0) + 1;
+     todoStore.loadState().then(function(res){
++      if (version !== self._loadVersion) return;
+       if (todoStore.isReadError(res.state)){
+         self.setData({
+           loading: false,
+@@ -96,6 +98,7 @@
+         hasTasks: tasks.length > 0
+       });
+     }).catch(function(){
++      if (version !== self._loadVersion) return;
+       self.setData({ loading: false, loadError: true, countText: "", hasTasks: false });
+     });
+   },
+@@ -116,8 +119,10 @@
+    */
+   buildExport(){
+     const L = i18n.ns("todo");
++    const self = this, version = this._exportVersion || 0;
++    if (!todoStore.canExport()) return Promise.resolve({ ok: false, msg: L.toast.loadFailed });
+     return todoStore.loadState().then(function(res){
+-      if (todoStore.isReadError(res.state)){
++      if (!todoStore.canExport() || version !== (self._exportVersion || 0) || todoStore.isReadError(res.state)){
+         return { ok: false, msg: L.toast.loadFailed };
+       }
+       const tasks = res.tasks || [];
+@@ -238,7 +243,9 @@
+    *   （否则页面上还写着「本机有 12 条待办」而库里已经空了 → 界面说谎）。
+    */
+   invalidateSessionState(){
+-    this.load();
++    this._loadVersion = (this._loadVersion || 0) + 1;
++    this._exportVersion = (this._exportVersion || 0) + 1;
++    this.setData({ loading: false, loadError: false, countText: i18n.fmt(i18n.ns("todo").export.count, { n: 0 }), hasTasks: false });
+   }
+ });
+ 
+--- a/miniprogram/pages/todo/index.js
++++ b/miniprogram/pages/todo/index.js
+@@ -163,6 +163,8 @@
+   onUnload(){
+     if (this.undoTimer) clearTimeout(this.undoTimer);
+     if (this.noticeTimer) clearTimeout(this.noticeTimer);
++    this.undoState = null;
++    this._actionVersion = (this._actionVersion || 0) + 1;
+   },
+ 
+   /**
+@@ -179,6 +181,7 @@
+     this.undoTimer = null;
+     this.noticeTimer = null;
+     this.undoState = null;
++    this._actionVersion = (this._actionVersion || 0) + 1;
+     // ⚠️ **会话草稿表**（模块级 · BUG-QA2-2）：清空待办后草稿必须一起作废 →
+     //   否则「再进新建待办」还显示上一笔草稿（F-07-AC-10「草稿全清、新增空表」）。
+     todoStore.clearDrafts();
+@@ -553,16 +556,29 @@
+     const res = todo.completeTask(this.tasks, id, today, Date.now());
+     if (!res.ok) return;                       // 找不到 / 已完成 → 什么都不做
+     this.tasks = res.tasks;
+-    // ⚠️ **repeat 无重复时上报 "none"**（数据模型里是空串 → 上报空串会落在枚举闭集外 → 被丢弃）。
+-    track.track("todo_task_complete", { repeat: res.task.repeat || "none" });
+-    // ⚠️ **立即从该段消失**（不等落盘：界面先给反馈，落盘失败再回滚并提示）。
+     this.render();
+     this.showUndo(res);
+-    if (res.generated){
+-      // ⚠️ **自动生成了下一条** → 顶部给一句提示（F-03-AC-04 / F-05-AC-01）。
+-      this.showNotice(i18n.fmt(i18n.ns("todo").list.generated, { name: res.generated.title }));
+-    }
+-    this.persist();
++    const undo = this.undoState;
++    const self = this;
++    let committed;
++    return this.persist(function(tasks){
++      committed = todo.completeTask(tasks, id, today, Date.now());
++      if (!committed.ok) return null;
++      // An undo clicked while this write is pending must target the actual generated row.
++      undo.generatedId = committed.generated ? committed.generated.id : "";
++      return committed.tasks;
++    }, function(){
++      track.track("todo_task_complete", { repeat: committed.task.repeat || "none" });
++      if (committed.generated && self.undoState === undo){
++        self.showNotice(i18n.fmt(i18n.ns("todo").list.generated, { name: committed.generated.title }));
++      }
++    }, function(){
++      if (self.undoState === undo){
++        self.undoState = null;
++        if (self.undoTimer) clearTimeout(self.undoTimer);
++        self.setData({ undo: null });
++      }
++    });
+   },
+ 
+   /**
+@@ -571,17 +587,35 @@
+    */
+   onUndo(){
+     const st = this.undoState;
+-    if (!st) return;
++    if (!st || st.pending) return;
+     const res = todo.undoComplete(this.tasks, st.taskId, st.generatedId);
+     if (!res.ok) return;
++    const self = this;
++    st.pending = true;
+     this.tasks = res.tasks;
+-    this.undoState = null;
+     if (this.undoTimer) clearTimeout(this.undoTimer);
+-    this.setData({ undo: null });
+-    track.track("todo_task_undo", { repeat: st.repeat || "none" });
+-    // ⚠️ 撤销后**聚合提示条也要跟着回退**（F-04-AC-05）。
++    this.undoTimer = null;
+     this.render();
+-    this.persist();
++    return this.persist(function(tasks){
++      const current = todo.undoComplete(tasks, st.taskId, st.generatedId);
++      return current.ok ? current.tasks : null;
++    }, function(){ track.track("todo_task_undo", { repeat: st.repeat || "none" }); })
++      .then(function(ok){
++        st.pending = false;
++        // A later completion/clear/unload owns its own undo state. Never restore this one over it.
++        if (self.undoState !== st) return ok;
++        const target = self.find(st.taskId);
++        if (ok || !target || !target.done){
++          if (self.undoTimer) clearTimeout(self.undoTimer);
++          self.undoTimer = null;
++          self.undoState = null;
++          self.setData({ undo: null });
++        }else{
++          // The failed request consumed the old deadline. Give the same task/child a retry window.
++          self.armUndoTimer(st);
++        }
++        return ok;
++      });
+   },
+ 
+   /**
+@@ -596,9 +630,11 @@
+     // ⚠️ **切到它该在的那个 tab** → 用户看得见这条回到哪一段（原型同口径）。
+     const st = todo.dueStatus(res.task.dueISO, todo.todayISO());
+     this.setData({ expandedId: "", tab: st.status === "later" ? "later" : "today" });
+-    track.track("todo_task_undo", { repeat: res.task.repeat || "none" });
+     this.render();
+-    this.persist();
++    return this.persist(function(tasks){
++      const current = todo.uncompleteTask(tasks, id);
++      return current.ok ? current.tasks : null;
++    }, function(){ track.track("todo_task_undo", { repeat: res.task.repeat || "none" }); });
+   },
+ 
+   /**
+@@ -620,9 +656,8 @@
+         if (!res.confirm) return;               // 取消 → 什么都不动
+         self.tasks = todo.clearDone(self.tasks);
+         self.setData({ expandedId: "" });
+-        self.dropUndoIfGone();
+         self.render();
+-        self.persist();
++        self.persist(function(tasks){ return todo.clearDone(tasks); });
+       }
+     });
+   },
+@@ -650,21 +685,31 @@
+   },
+ 
+   /** 落盘（**失败必须提示且不假装成功** · F-07-AC-07）。 */
+-  persist(){
+-    const self = this;
+-    todoStore.save(this.tasks).then(function(ok){
+-      if (ok) return;
++  persist(action, onSuccess, onFailure){
++    const self = this;
++    const version = this._actionVersion = (this._actionVersion || 0) + 1;
++    return todoStore.mutate(action).then(function(result){
++      if (result.ok){
++        if (onSuccess) onSuccess();
++        if (version === self._actionVersion){
++          self.tasks = result.tasks;
++          self.dropUndoIfGone();
++          self.render();
++        }
++        return true;
++      }
++      if (onFailure) onFailure();
+       wx.showToast({ title: i18n.ns("todo").toast.saveFailed, icon: "none", duration: 2000 });
+-      // ⚠️ 落盘失败 → **重新读一遍**（界面不许显示没存住的东西）。
+-      //   ⚠️ **重读也用 `loadState`**：读出来是「坏了」→ 走**错误态**，
+-      //   不能因为重读拿到空数组就显示成「没有待办」（那还是在说谎）。
+-      todoStore.loadState().then(function(res){
++      return todoStore.loadState().then(function(res){
++        if (version !== self._actionVersion) return false;
+         if (todoStore.isReadError(res.state)){
+           self.setData({ loadError: true, empty: false, sections: [] });
+-          return;
++          return false;
+         }
+-        self.tasks = res.tasks || [];
++        self.tasks = res.tasks;
++        self.dropUndoIfGone();
+         self.render();
++        return false;
+       });
+     });
+   },
+@@ -672,7 +717,6 @@
+   /** 撤销条（**5 秒** · F-03-AC-02/03）。 */
+   showUndo(res){
+     const L = i18n.ns("todo");
+-    const self = this;
+     this.undoState = {
+       taskId: res.task.id,
+       generatedId: res.generated ? res.generated.id : "",
+@@ -680,9 +724,16 @@
+       ts: Date.now()
+     };
+     this.setData({ undo: { text: i18n.fmt(L.list.undoText, { name: res.task.title }) } });
++    this.armUndoTimer(this.undoState);
++  },
++
++  armUndoTimer(st){
++    const self = this;
+     if (this.undoTimer) clearTimeout(this.undoTimer);
+     // ⚠️ **超过 5 秒 → 撤销条消失，数据不回滚**（F-03-AC-03）。
+     this.undoTimer = setTimeout(function(){
++      if (self.undoState !== st || st.pending) return;
++      self.undoTimer = null;
+       self.undoState = null;
+       self.setData({ undo: null });
+     }, todo.TODO_UNDO_MS);
+--- a/miniprogram/pages/weight/index.js
++++ b/miniprogram/pages/weight/index.js
+@@ -182,6 +182,8 @@
+   },
+ 
+   render(){
++    if (getApp().globalData.loadError){ this.setData({ loading: false, loadError: true }); return; }
++    if (this.data.loadError) this.setData({ loadError: false });
+     const L = i18n.ns("weight");
+     let db = null;
+     try{ db = core.getDB(); }catch(e){ db = null; }
+@@ -368,11 +370,8 @@
+     this.setData({ loading: true, loadError: false });
+     const self = this;
+     const app = getApp();
+-    if (!app.globalData.ready){
+-      this.setData({ loading: false, loadError: true });
+-      return;
+-    }
+-    app.globalData.ready.then(function(){ self.render(); })
++
++    return app.reloadData({ readOnly: true }).then(function(){ self.render(); })
+       .catch(function(){ self.setData({ loading: false, loadError: true }); });
+   },
+ 
+--- a/miniprogram/pages/weight/list.js
++++ b/miniprogram/pages/weight/list.js
+@@ -115,15 +115,14 @@
+     this.setData({ loading: true, loadError: false });
+     const self = this;
+     const app = getApp();
+-    if (!app.globalData.ready){
+-      this.setData({ loading: false, loadError: true });
+-      return;
+-    }
+-    app.globalData.ready.then(function(){ self.render(); })
++
++    return app.reloadData({ readOnly: true }).then(function(){ self.render(); })
+       .catch(function(){ self.setData({ loading: false, loadError: true, empty: false }); });
+   },
+ 
+   render(){
++    if (getApp().globalData.loadError){ this.setData({ loading: false, loadError: true }); return; }
++    if (this.data.loadError) this.setData({ loadError: false });
+     const L = i18n.ns("weight");
+     let db = null;
+     try{ db = core.getDB(); }catch(e){ db = null; }
+--- a/miniprogram/pages/weight/stats.js
++++ b/miniprogram/pages/weight/stats.js
+@@ -171,11 +171,8 @@
+     this.setData({ loading: true, loadError: false });
+     const self = this;
+     const app = getApp();
+-    if (!app.globalData.ready){
+-      this.setData({ loading: false, loadError: true });
+-      return;
+-    }
+-    app.globalData.ready.then(function(){ self.render(); })
++
++    return app.reloadData({ readOnly: true }).then(function(){ self.render(); })
+       .catch(function(){ self.setData({ loading: false, loadError: true, empty: false }); });
+   },
+ 
+@@ -201,6 +198,8 @@
+   /* ---------------- 渲染 ---------------- */
+ 
+   render(){
++    if (getApp().globalData.loadError){ this.setData({ loading: false, loadError: true }); return; }
++    if (this.data.loadError) this.setData({ loadError: false });
+     const L = i18n.ns("weight");
+     let db = null;
+     try{ db = core.getDB(); }catch(e){ db = null; }
+--- a/miniprogram/utils/ai.js
++++ b/miniprogram/utils/ai.js
+@@ -74,6 +74,7 @@
+ ].join("");
+ /** 密钥的**独立** storage key（§7.3）—— 不并进 `DB` → 结构上就进不了导出。 */
+ const KEY_STORAGE = "shelf-life-manager-v1_aikey";
++const storageRuntime = require("./storage-runtime.js");
+ 
+ /* ---------------- 密钥（设备本地） ---------------- */
+ 
+@@ -83,7 +84,15 @@
+  */
+ function getKey(){
+   let k = "";
+-  try { k = wx.getStorageSync(KEY_STORAGE) || ""; } catch(e){ k = ""; }
++  if (!storageRuntime.isOpen()){
++    const saved = storageRuntime.view(KEY_STORAGE);
++    k = saved.state === storageRuntime.PRESENT ? saved.raw : "";
++  }else{
++    try {
++      k = wx.getStorageSync(KEY_STORAGE) || "";
++      storageRuntime.remember(KEY_STORAGE, { state: storageRuntime.PRESENT, raw: k });
++    } catch(e){ k = ""; }
++  }
+   if (typeof k !== "string") return "";
+   k = k.trim();
+   if (!k || !/^sk-/.test(k)) return "";
+@@ -110,6 +119,7 @@
+  * @returns {{ok:boolean, msg?:string}} 失败时给出**可读**的原因（不静默）
+  */
+ function setKey(raw){
++  if (!storageRuntime.isOpen()) return { ok: false, msg: storageRuntime.reason() };
+   const k = typeof raw === "string" ? raw.trim() : "";
+   if (!k) return { ok: false, msg: "empty" };
+   if (!/^sk-/.test(k)) return { ok: false, msg: "format" };
+@@ -125,8 +135,14 @@
+  *  ⚠️ 返回「密钥是否真的不在了」（CR-009）：同步删除抛错**不得**被吞成成功 ——
+  *    删完回读一次，还在就返回 false，调用方（设置页）据此如实提示并展示真实配置状态。 */
+ function clearKey(){
+-  try{ wx.removeStorageSync(KEY_STORAGE); }catch(e){ /* 抛错不中断：回读确认才是裁决 */ }
+-  return !getKey();
++  if (!storageRuntime.isOpen()) return false;
++  try{ wx.removeStorageSync(KEY_STORAGE); return true; }catch(e){
++    // Only confirmed key absence can turn a reported failure into success.
++    try{
++      const info = wx.getStorageInfoSync();
++      return !!info && Array.isArray(info.keys) && info.keys.indexOf(KEY_STORAGE) < 0;
++    }catch(ignore){ return false; }
++  }
+ }
+ 
+ /* ---------------- 语音识别 ---------------- */
+--- a/miniprogram/utils/alerts.js
++++ b/miniprogram/utils/alerts.js
+@@ -65,6 +65,7 @@
+  * @returns {Array} 新触发的提醒（装饰后的物品；同步返回，页面当同步对象用）
+  */
+ function scanAlerts(){
++  if (!storage.canWrite()) return [];
+   const fresh = [];
+   const changed = passAlerts(core.getDB(), fresh);  // ① 同步段：乐观置位（幂等）
+   if (changed){
+@@ -112,6 +113,7 @@
+  * @returns {Array} 终局提示列表（同步返回，页面当同步对象用）
+  */
+ function scanFinals(){
++  if (!storage.canWrite()) return [];
+   const finals = [];
+   const changed = passFinals(core.getDB(), finals); // ① 同步段：乐观归档（幂等）
+   if (changed){
+--- a/miniprogram/utils/storage-runtime.js
++++ b/miniprogram/utils/storage-runtime.js
+@@ -0,0 +1,100 @@
++"use strict";
++
++// IF-project-05: only a successful key enumeration proves absence.
++const PRESENT = "present";
++const ABSENT = "absent";
++const IO_ERROR = "ioError";
++
++// One maintenance gate shared by the two existing queues and synchronous key IO.
++// Admission happens before enqueueing; closing the gate never revokes an admitted task.
++let phase = "ready";
++let active = 0;
++let drained = null;
++let views = Object.create(null);
++let sessionInvalidator = null;
++function setSessionInvalidator(fn){ sessionInvalidator = fn; }
++function invalidate(scope){ if (sessionInvalidator) sessionInvalidator(scope); }
++function isOpen(){ return phase === "ready"; }
++function reason(){ return phase === "recoveryRequired" || phase === "outcomeUnknown" ? "recoveryRequired" : "busy"; }
++function status(){ return { status: phase, blocked: !isOpen(), reason: isOpen() ? "" : reason() }; }
++function admit(){
++  if (!isOpen()) return null;
++  active++;
++  let released = false;
++  return function(){
++    if (released) return;
++    released = true;
++    active--;
++    if (!active && drained){ const done = drained; drained = null; done(); }
++  };
++}
++function close(next){
++  phase = next;
++  return active ? new Promise(function(resolve){ drained = resolve; }) : Promise.resolve();
++}
++function setPhase(next){ phase = next; }
++function open(){ phase = "ready"; views = Object.create(null); }
++function remember(key, value){ views[key] = value; }
++function view(key){ return views[key] || { state: IO_ERROR }; }
++
++function readRaw(key){
++  return new Promise(function(resolve){
++    function verifyAbsence(){
++      try{
++        wx.getStorageInfo({
++          success: function(res){
++            const absent = res && Array.isArray(res.keys) && res.keys.indexOf(key) < 0;
++            resolve({ state: absent ? ABSENT : IO_ERROR });
++          },
++          fail: function(){ resolve({ state: IO_ERROR }); }
++        });
++      }catch(e){ resolve({ state: IO_ERROR }); }
++    }
++    try{
++      wx.getStorage({
++        key: key,
++        success: function(res){ resolve({ state: PRESENT, raw: res && res.data }); },
++        fail: verifyAbsence
++      });
++    }catch(e){ verifyAbsence(); }
++  });
++}
++
++function writeRaw(key, value){
++  return new Promise(function(resolve){
++    try{
++      wx.setStorage({ key: key, data: value,
++        success: function(){ resolve(true); }, fail: function(){ resolve(false); } });
++    }catch(e){ resolve(false); }
++  });
++}
++
++function removeRawState(key){
++  return new Promise(function(resolve){
++    function verify(){
++      readRaw(key).then(function(res){ resolve(res.state); });
++    }
++    try{
++      wx.removeStorage({ key: key, success: function(){ resolve(ABSENT); }, fail: verify });
++    }catch(e){ verify(); }
++  });
++}
++function removeRaw(key){ return removeRawState(key).then(function(state){ return state === ABSENT; }); }
++
++function sameRaw(a, b){
++  if (Object.is(a, b)) return true;
++  if (!a || !b || typeof a !== "object" || typeof b !== "object") return false;
++  if (Array.isArray(a) !== Array.isArray(b)) return false;
++  if (Object.prototype.toString.call(a) !== Object.prototype.toString.call(b)) return false;
++  if (!Array.isArray(a) && Object.prototype.toString.call(a) !== "[object Object]") return false;
++  const ak = Object.keys(a), bk = Object.keys(b);
++  return ak.length === bk.length && ak.every(function(k){
++    return Object.prototype.hasOwnProperty.call(b, k) && sameRaw(a[k], b[k]);
++  });
++}
++
++module.exports = { PRESENT: PRESENT, ABSENT: ABSENT, IO_ERROR: IO_ERROR,
++  readRaw: readRaw, writeRaw: writeRaw, removeRaw: removeRaw, removeRawState: removeRawState, sameRaw: sameRaw,
++  isOpen: isOpen, reason: reason, status: status, admit: admit, close: close,
++  setPhase: setPhase, open: open, remember: remember, view: view,
++  setSessionInvalidator: setSessionInvalidator, invalidate: invalidate };
+--- a/miniprogram/utils/storage.js
++++ b/miniprogram/utils/storage.js
+@@ -45,6 +45,17 @@
+    `todo-store.js` 只 require `./todo.js`（纯 L1），**不回头 require 本文件**。 */
+ const todo = require("./todo.js");
+ const todoStore = require("./todo-store.js");
++const runtime = require("./storage-runtime.js");
++
++let readState = "initializing";
++let moduleErrors = {};
++function canWrite(){ return (runtime.isOpen() || inSyncNest) && (readState === "ok" || readState === "empty") && !Object.keys(moduleErrors).length; }
++function getReadState(){ return { state: readState, writable: canWrite(), moduleErrors: moduleErrors }; }
++function readFailure(state){
++  readState = state;
++  return { db: core.getDB() || JSON.parse(JSON.stringify(core.DEFAULTS)), state: state,
++    writable: false, loadError: true, corrupted: state === "corrupted", deviceIdFresh: false, moduleErrors: moduleErrors };
++}
+ 
+ /** 主键（与原型同一个 key —— 将来若做 H5↔小程序数据互导，可直接复用）。 */
+ const LS_KEY = "shelf-life-manager-v1";
+@@ -53,6 +64,7 @@
+ /** 损坏副本（§14.4 ④ / DoD 63）：检测到主键损坏时留一份供事后诊断；
+  *  **「清空全部数据」必须同时删掉它** —— 否则用户以为清干净了，设备上还留着完整副本。 */
+ const CORRUPTED_KEY = LS_KEY + "_corrupted";
++const CLEAR_UNDO_KEY = LS_KEY + "_clear_undo";
+ 
+ /** 提醒阈值的合法闭集（§6.2 / §16.2 #1）：只有这四个值合法。 */
+ const THRESHOLD_SET = [3, 7, 15, 30];
+@@ -71,9 +83,9 @@
+ 
+ function getEverAdded(){ return EVER_ADDED; }
+ /** ⚠️ **必须走 `setEverAdded` 而不是自减** —— 回滚要的是「操作前的值」，不是「减一」。 */
+-function setEverAdded(v){ EVER_ADDED = Number(v) || 0; return EVER_ADDED; }
++function setEverAdded(v){ if (runtime.isOpen() || inSyncNest) EVER_ADDED = Number(v) || 0; return EVER_ADDED; }
+ function getFavHintOff(){ return FAV_HINT_OFF; }
+-function setFavHintOff(v){ FAV_HINT_OFF = !!v; return FAV_HINT_OFF; }
++function setFavHintOff(v){ if (runtime.isOpen() || inSyncNest) FAV_HINT_OFF = !!v; return FAV_HINT_OFF; }
+ 
+ /** 本地随机设备内标识（§12）：小程序逻辑层**没有 Web Crypto** → 用 `Math.random()`。
+  *  它是**去重标识、不是安全令牌**，无需密码学强度。 */
+@@ -87,31 +99,26 @@
+ 
+ /**
+  * 异步读主键。**失败也要 resolve**（不能 reject）——
+- * 「读不到」在 v1.0 的语义是「首次启动或数据损坏」，不是「程序出错」。
+- */
+-function readMain(){
+-  return new Promise(function(resolve){
+-    wx.getStorage({
+-      key: LS_KEY,
+-      success: function(res){ resolve({ ok:true, raw: res.data }); },
+-      fail: function(){ resolve({ ok:false, raw:null }); }
+-    });
+-  });
+-}
+-
+-/** 异步读影子键（同为主键**异步**读 —— 官方「注意」里同步读写会拖慢启动）。 */
+-function readPrefs(){
+-  return new Promise(function(resolve){
+-    wx.getStorage({
+-      key: PREFS_KEY,
+-      success: function(res){
+-        let p = {};
+-        try{ p = (typeof res.data === "string" ? JSON.parse(res.data) : res.data) || {}; }catch(e){ p = {}; }
+-        resolve(p);
+-      },
+-      fail: function(){ resolve({}); }
+-    });
+-  });
++ * IF-project-05 区分缺键、内容与 IO 未知；失败不授予普通写资格。
++ */
++function readMain(){ return runtime.readRaw(LS_KEY); }
++
++function readPrefs(){ return runtime.readRaw(PREFS_KEY); }
++
++function load(options){
++  return enqueueWrite(function(){
++    return loadNow().then(function(res){
++      if (res.state === "corrupted" && options && options.recoverCorrupted){
++        return recoverCorruptedNow(res);
++      }
++      return res;
++    }).catch(function(){ return readFailure("ioError"); });
++  }, maintenanceRead);
++}
++
++function maintenanceRead(){
++  return { db: core.getDB(), state: readState === "initializing" ? "ioError" : readState, writable: false, moduleErrors: moduleErrors,
++    loadError: readState !== "ok" && readState !== "empty", maintenance: runtime.status(), deviceIdFresh: false };
+ }
+ 
+ /**
+@@ -120,24 +127,40 @@
+  *   `deviceIdFresh`：本次加载**新生成**了设备标识（主键与影子键里都没有）——
+  *   调用方（app.js）必须立刻把它落盘，否则下次冷启动会再生成一个新标识（CR-014）。
+  */
+-function load(){
++function loadNow(){
++  readState = "initializing";
+   return Promise.all([readMain(), readPrefs()]).then(function(r){
+-    const main = r[0], prefs = r[1];
++    const main = r[0], prefsRead = r[1];
++    moduleErrors = {};
++    if (main.state === runtime.IO_ERROR || prefsRead.state === runtime.IO_ERROR) return readFailure("ioError");
++    let prefs = {};
++    if (prefsRead.state === runtime.PRESENT){
++      try{ prefs = typeof prefsRead.raw === "string" ? JSON.parse(prefsRead.raw) : prefsRead.raw; }catch(e){}
++      if (!prefs || typeof prefs !== "object" || Array.isArray(prefs)) prefs = {};
++    }
+     let parsed = null, raw = null, corrupted = false;
+-    if (main.ok && main.raw !== null && main.raw !== undefined && main.raw !== ""){
+-      raw = typeof main.raw === "string" ? main.raw : JSON.stringify(main.raw);
+-      try{ parsed = JSON.parse(raw); }
+-      catch(e){ console.warn("读取本地数据失败:", e && e.message); corrupted = true; }
+-    }
++    if (main.state === runtime.PRESENT){
++      raw = main.raw;
++      try{ parsed = typeof raw === "string" ? JSON.parse(raw) : raw; }
++      catch(e){ corrupted = true; }
++      if (!parsed || typeof parsed !== "object") corrupted = true;
++    }
++    if (!corrupted && parsed && parsed.schemaVersion !== undefined
++        && (!Number.isInteger(Number(parsed.schemaVersion)) || Number(parsed.schemaVersion) < 1
++          || Number(parsed.schemaVersion) > core.DEFAULTS.schemaVersion)) return readFailure("badVersion");
+     // ⚠️ **合法 JSON ≠ 合法数据库**：结构错（items 不是数组等）同样是「数据损坏」，
+     //   必须走同一条兜底路径（留副本 + 提示），不能静默清空用户真实数据（§6.5 / DoD 20）
+-    if (!corrupted && raw){
++    if (!corrupted && main.state === runtime.PRESENT){
+       const structurallyBad = !(parsed && typeof parsed === "object" && !Array.isArray(parsed)
+         && Array.isArray(parsed.items)
+         && (parsed.categories === undefined || Array.isArray(parsed.categories)));
+       if (structurallyBad) corrupted = true;
+     }
++
+     if (!corrupted && parsed && Array.isArray(parsed.items)){
++      ["weights", "ledgerEntries"].forEach(function(key){
++        if (parsed[key] !== undefined && !Array.isArray(parsed[key])) moduleErrors[key] = "invalidCollection";
++      });
+       // 「曾录入件数」**只在主键有效时恢复**：数据损坏被重置 ≠「用户删光了」——
+       //   此时对用户说「你删掉了 N 件物品」，是**把用户没做过的事说成他做过**。
+       EVER_ADDED = Number(prefs.everAdded) || 0;
+@@ -172,12 +195,14 @@
+           ? parsed.lastShelfByCat : {}
+       };
+       migrate(db);
+-      return { db: db, corrupted: false, deviceIdFresh: !hadDeviceId };
++      readState = "ok";
++      core.setDB(db);
++      return { db: db, state: readState, writable: canWrite(), moduleErrors: moduleErrors,
++        corrupted: false, deviceIdFresh: !hadDeviceId };
+     }
+     // ⚠️ **恢复用户的关键选择**（§7.5 / DoD 58）—— 主键坏了不等于用户的选择作废。
+     //   尤其 `analytics`：它是隐私开关，静默复位为「开启」= 用户在不知情下重新开始上报。
+-    EVER_ADDED = 0;
+-    FAV_HINT_OFF = !!prefs.favHintOff;
++    if (!corrupted){ EVER_ADDED = 0; FAV_HINT_OFF = !!prefs.favHintOff; }
+     const freshFromPrefs = !prefs.deviceId;
+     const fresh = {
+       schemaVersion: core.DEFAULTS.schemaVersion,
+@@ -202,7 +227,11 @@
+       //   §7.5「恒为 14 键」这条不变量就退化成伪不变量（DoD 58）。
+       ledgerEntries: []
+     };
+-    return { db: fresh, corrupted: corrupted, raw: raw, deviceIdFresh: freshFromPrefs };
++    readState = corrupted ? "corrupted" : "empty";
++    if (!corrupted) core.setDB(fresh);
++    return { db: corrupted ? (core.getDB() || fresh) : fresh, recoveryDB: corrupted ? fresh : null,
++      state: readState, writable: canWrite(), moduleErrors: moduleErrors, loadError: corrupted, recoveryFavHintOff: !!prefs.favHintOff,
++      corrupted: corrupted, raw: raw, deviceIdFresh: !corrupted && freshFromPrefs };
+   });
+ }
+ 
+@@ -215,18 +244,37 @@
+  *   副本写随后落地 → 已报告「全部清除」的设备上残留含用户数据的副本（DoD 63 的隐私漏洞）。
+  *   排队后顺序可保证：副本写完成 → 清空才出队（或反过来），不再交叉。
+  */
++function copyCorruptedNow(raw){
++  return runtime.writeRaw(CORRUPTED_KEY, raw).then(function(ok){
++    if (!ok) return false;
++    return runtime.readRaw(CORRUPTED_KEY).then(function(copy){
++      return copy.state === runtime.PRESENT && runtime.sameRaw(copy.raw, raw);
++    });
++  });
++}
++
+ function writeCorruptedCopy(raw){
+   return enqueueWrite(function(){
+-    return new Promise(function(resolve){
+-      wx.setStorage({
+-        key: CORRUPTED_KEY,
+-        data: raw || "",
+-        success: function(){ resolve(true); },
+-        fail: function(err){
+-          console.warn("损坏副本写入失败:", err && (err.errMsg || err.message));
+-          resolve(false);
+-        }
+-      });
++    if (readState !== "corrupted") return false;
++    return readMain().then(function(main){
++      if (main.state !== runtime.PRESENT || !runtime.sameRaw(main.raw, raw)) return false;
++      return copyCorruptedNow(raw);
++    });
++  });
++}
++
++function recoverCorruptedNow(res){
++  return copyCorruptedNow(res.raw).then(function(copied){
++    if (!copied) return res;
++    return runtime.writeRaw(LS_KEY, JSON.stringify(res.recoveryDB)).then(function(written){
++      if (!written) return res;
++      core.setDB(res.recoveryDB);
++      EVER_ADDED = 0;
++      FAV_HINT_OFF = res.recoveryFavHintOff;
++      readState = "ok";
++      writePrefs();
++      return { db: core.getDB(), state: readState, writable: true, moduleErrors: {},
++        corrupted: true, recovered: true, loadError: false, deviceIdFresh: false };
+     });
+   });
+ }
+@@ -329,82 +377,38 @@
+  * @param {Function} task () => Promise<result>（任务自身不得 reject；内部错误自行 catch）
+  * @returns {Promise<result>} 任务的结果
+  */
+-function enqueueWrite(task){
+-  if (inSyncNest) return Promise.resolve().then(task);   // 同步栈内嵌套：它就是当前任务的一部分
+-  const run = writeChain.then(function(){
++function enqueueWrite(task, rejected){
++  function invoke(){
+     inSyncNest = true;
+-    let started;
+-    try{ started = task(); }             // 同步执行段：嵌套 enqueue 在此窗口内直接执行
+-    finally{ inSyncNest = false; }       // 同步段一结束就复位 —— 之后到达的都是「别的调用」，必须排队
+-    return Promise.resolve(started).then(
+-      function(v){ return v; },
+-      function(e){ throw e; }
+-    );
+-  });
+-  writeChain = run.then(swallow, swallow);
+-  return run;
++    try{ return task(); }finally{ inSyncNest = false; }
++  }
++  if (inSyncNest) return Promise.resolve().then(invoke);
++  const release = runtime.admit();
++  if (!release) return Promise.resolve(typeof rejected === "function" ? rejected() : false);
++  const run = writeChain.then(invoke);
++  const settled = run.then(function(v){ release(); return v; }, function(e){ release(); throw e; });
++  writeChain = settled.then(swallow, swallow);
++  return settled;
+ }
+ 
+ /** 复查一个键是否仍存在（删除失败后的幂等确认；**只探测存在性，不读内容**）。 */
+ function keyStillExists(key){
+-  return new Promise(function(resolve){
+-    wx.getStorage({
+-      key: key,
+-      success: function(){ resolve(true); },
+-      fail: function(){ resolve(false); }
+-    });
+-  });
+-}
+-
+-/**
+- * 删一个键并**等待真实结果**（CR-009）。
+- * ⚠️ 失败必须复查键是否真的还在 —— 「删除一个不存在的键」在部分平台/桩下走 fail
+- *   （errMsg 带 data not found），那**不是失败**：复查不在 = 已删（清空重试的幂等靠它）。
+- * ⚠️ 日志在复查**之后**才打（r1 复审修正）：not-found 是幂等成功，若先 warn 再反转，
+- *   清空重试的排障者会被一条「删除失败」的噪音带偏 —— 只有复查仍在（真没删掉）才留痕。
+- * @returns {Promise<boolean>} true = 该键已确认不存在
+- */
++  return runtime.readRaw(key).then(function(res){
++    return res.state === runtime.ABSENT ? false : (res.state === runtime.PRESENT ? true : null);
++  });
++}
++
+ function removeKeyReliably(key){
+-  return new Promise(function(resolve){
+-    wx.removeStorage({
+-      key: key,
+-      success: function(){ resolve(true); },
+-      fail: function(err){
+-        keyStillExists(key).then(function(exists){
+-          if (exists){
+-            console.warn("删除 " + key + " 失败:", err && (err.errMsg || err.message));
+-            resolve(false);                     // 复查仍在 = 真没删掉
+-          } else {
+-            resolve(true);                      // 平台 not found → 幂等成功（不算失败、不留噪音）
+-          }
+-        });
+-      }
+-    });
+-  });
+-}
+-
+-/**
+- * 损坏副本清理（CR-015 / PRD §6.5）：副本保留到「下一次主键成功写入」为止。
+- * ⚠️ **只在主键落盘成功之后调用**（主键失败时副本是唯一线索，绝不能提前删）。
+- * ⚠️ 清理失败**不撤销**已成功的主保存，也**不谎报已删**：
+- *   console.warn 留痕，下次任何成功保存都会再试一次。
+- * @returns {Promise<boolean>} true = 副本已确认不存在
+- */
++  return runtime.removeRaw(key).then(function(ok){
++    if (!ok) console.warn("storageRemoveFailed", key);
++    return ok;
++  });
++}
++
+ function cleanupCorruptedQuiet(){
+-  return keyStillExists(CORRUPTED_KEY).then(function(exists){
+-    if (!exists) return true;
+-    return new Promise(function(resolve){
+-      wx.removeStorage({
+-        key: CORRUPTED_KEY,
+-        success: function(){ resolve(true); },
+-        fail: function(err){
+-          keyStillExists(CORRUPTED_KEY).then(function(still){
+-            if (still) console.warn("损坏副本清理失败:", err && (err.errMsg || err.message));
+-            resolve(!still);
+-          });
+-        }
+-      });
+-    });
++  return removeKeyReliably(CORRUPTED_KEY).then(function(ok){
++    if (!ok) console.warn("损坏副本清理失败: storageRemoveFailed");
++    return ok;
+   });
+ }
+ 
+@@ -427,12 +431,14 @@
+  *   排队期间调用方持有的旧引用可能已被回滚换掉，序列化旧引用会把「已撤销的状态」写回磁盘。
+  */
+ function save(db, quiet, opts){
+-  core.setDB(db);
+-  const keepCorrupted = !!(opts && opts.keepCorrupted);
++  if (!canWrite()){ if (!quiet) toastFail(); return Promise.resolve(false); }
++  // Only a user save retires the recovery copy; internal reminder/seed writes retain it.
++  const keepCorrupted = !!quiet || !!(opts && opts.keepCorrupted);
+   return enqueueWrite(function(){
++    if (!canWrite()) return false;
+     const dbNow = core.getDB() || db;   // 出队时的确定状态（队列串行 → 不含后续任务的改动）
+     return new Promise(function(resolve){
+-      wx.setStorage({
++      try{ wx.setStorage({
+         key: LS_KEY,
+         data: JSON.stringify(dbNow),    // ⚠️ 显式存 JSON 串 → 与原型的「主键是 JSON 文本」完全同构
+         success: function(){
+@@ -451,19 +457,19 @@
+           }catch(e){
+             // ⚠️ 影子键写失败**不影响本次保存**（主键才是真相源），但**必须留痕**：
+             //   原型的 `catch(e){}` 完全无日志 → 影子键长期陈旧且无人知晓（§14.4 ①）。
+-            console.warn("偏好影子键写入失败:", e && e.message);
++            console.warn("prefsWriteFailed");
+           }
+           // ── 主键成功 → 按约定清理损坏副本（CR-015；恢复路径 keepCorrupted 豁免）；
+           //    清理完才放行队列（可确定性验证）──
+           const done = keepCorrupted ? Promise.resolve(true) : cleanupCorruptedQuiet();
+-          done.then(function(){ resolve(true); });
++          done.then(function(){ resolve(true); }, function(){ resolve(true); });
+         },
+         fail: function(err){
+-          console.warn("保存失败:", err && (err.errMsg || err.message));
++          console.warn("保存失败: storageWriteFailed");
+           if (!quiet) toastFail();
+           resolve(false);
+         }
+-      });
++      }); }catch(e){ if (!quiet) toastFail(); resolve(false); }
+     });
+   });
+ }
+@@ -487,12 +493,13 @@
+  *
+  * @param {Function} apply 改动内存并调用 `save()`，返回 `save()` 的 Promise
+  * @param {string|Function} [okMsg] 成功提示（**只在 success 分支弹**）
+- * @param {string} [snap] 可选：内存快照（调用方须在**任何改动之前**取）
+  * @returns {Promise<boolean>}
+  */
+-function commit(apply, okMsg, snap){
++function commit(apply, okMsg){
++  if (!canWrite()){ toastFail(); return Promise.resolve(false); }
+   return enqueueWrite(function(){
+-    const s = (snap !== undefined) ? snap : JSON.stringify(core.getDB());
++    if (!canWrite()){ toastFail(); return false; }
++    const s = JSON.stringify(core.getDB());
+     const everBefore = EVER_ADDED;        // ⚠️ 模块级计数单独快照（不在 DB 里）
+     const favBefore = FAV_HINT_OFF;       // 引导条关闭位同理（模块级，不在 DB 里）
+     let p;
+@@ -515,6 +522,12 @@
+       const msg = (typeof okMsg === "function") ? okMsg() : okMsg;
+       if (msg) wx.showToast({ title: msg, icon: "none", duration: 2000 });
+       return true;
++    }, function(){
++      core.setDB(JSON.parse(s));
++      EVER_ADDED = everBefore;
++      FAV_HINT_OFF = favBefore;
++      toastFail();
++      return false;
+     });
+   });
+ }
+@@ -540,96 +553,248 @@
+  * @returns {Promise<boolean>} 落盘结果
+  */
+ function commitInternal(apply){
++  if (!canWrite()) return Promise.resolve(false);
+   return enqueueWrite(function(){
++    if (!canWrite()) return false;
+     let p;
+     try{ p = apply(); }
+     catch(e){
+       console.warn("内部写操作异常:", e && e.message);
+       return Promise.resolve(false);
+     }
+-    return Promise.resolve(p);
+-  });
+-}
+-
+-/**
+- * 「清空全部数据」（§5.7 / §6.5 / DoD 63 · CR-001/CR-009 修订）。
+- * ⚠️ **必须同时删掉 `_corrupted` 副本** —— 否则用户以为清干净了，
+- *   设备上却还留着完整台账的副本（这是**隐私承诺的漏洞**，不是单纯的清理问题，§14.4 ④）。
+- *
+- * 新语义（排入统一写队列）：
+- *   ① **先删主键（真相源），删除成功之前绝不动内存**（CR-001）——
+- *      旧实现先清内存再删，删除失败后内存已是空库，下一次保存把空库覆盖到磁盘 → 原数据丢失。
+- *   ② 主键删成后才清内存（items 归零、默认分类保留、deviceId 保留、计数归零）。
+- *   ③ 附属键（影子键 / 损坏副本 / 识别密钥）**逐个删除并等待真实结果**，汇总部分失败（CR-009）——
+- *      旧实现不等待就返回 true → 主库删了、密钥还留在设备上，界面却说「已清空」。
+- *   ④ **重试幂等**：主键已不存在时跳过删除、继续清残留（重试入口 = 再次执行清空）。
+- *
+- * @returns {Promise<{ok:boolean, mainDeleted:boolean, failures:string[]}>}
+- *   - `ok`：主键与全部附属键都删成功才为 true（**部分失败不得谎报全部清除**）；
+- *   - `mainDeleted`：主键已确认不存在（失败重试时仍为 true，内存保持清空态）；
+- *   - `failures`：仍残留的键名列表（只含键名，**不含任何数据内容/密钥**）。
+- */
++    return Promise.resolve(p).catch(function(){ return false; });
++  });
++}
++
++/** D-221: one immutable, complete undo journal; its removal commits the clear. */
++const CLEAR_SLOTS = [
++  { slot: "main", key: LS_KEY }, { slot: "prefs", key: PREFS_KEY },
++  { slot: "aiKey", key: ai.KEY_STORAGE }, { slot: "todo", key: todoStore.TODO_KEY },
++  { slot: "corrupted", key: CORRUPTED_KEY }
++];
++let maintenancePending = null;
++let unresolved = "";
++let memoryBeforeClear = null;
++
++function clearResult(status, reason, failures){
++  return { ok: status === "cleared", mainDeleted: status === "cleared", status: status, reason: reason || "",
++    failures: failures || [], recoveryRequired: status === "recoveryRequired" || status === "outcomeUnknown" };
++}
++function pendingResult(status, reason, failures){
++  runtime.setPhase(status);
++  return clearResult(status, reason, failures);
++}
++function getMaintenanceState(){ return runtime.status(); }
++function removeForClear(key){
++  return runtime.removeRawState(key).then(function(state){
++    if (state !== runtime.ABSENT) console.warn("storageRemoveFailed", key);
++    return state;
++  });
++}
++
++function decodeJournal(raw){
++  let journal;
++  try{ journal = typeof raw === "string" ? JSON.parse(raw) : raw; }catch(e){ return null; }
++  if (!journal || journal.version !== 1 || journal.kind !== "clearAllUndo"
++      || typeof journal.operationId !== "string" || !journal.operationId
++      || !Number.isFinite(journal.createdAt) || !Array.isArray(journal.entries)
++      || journal.entries.length !== CLEAR_SLOTS.length) return null;
++  for (let i = 0; i < CLEAR_SLOTS.length; i++){
++    const entry = journal.entries[i];
++    if (!entry || entry.slot !== CLEAR_SLOTS[i].slot || typeof entry.present !== "boolean"
++        || Object.prototype.hasOwnProperty.call(entry, "value") !== entry.present) return null;
++  }
++  // Reject values that cannot survive the single JSON journal unchanged.
++  try{ if (!runtime.sameRaw(journal, JSON.parse(JSON.stringify(journal)))) return null; }
++  catch(e){ return null; }
++  return journal;
++}
++function rememberJournal(journal){
++  journal.entries.forEach(function(entry, i){
++    runtime.remember(CLEAR_SLOTS[i].key, entry.present
++      ? { state: runtime.PRESENT, raw: entry.value } : { state: runtime.ABSENT });
++  });
++}
++function matchesEntry(read, entry){
++  return entry.present ? read.state === runtime.PRESENT && runtime.sameRaw(read.raw, entry.value)
++    : read.state === runtime.ABSENT;
++}
++
++function invalidateSessionState(scope){
++  scope = scope || "all";
++  const all = scope === "all";
++  const app = typeof getApp === "function" ? getApp() : null;
++  if (all || scope === "todo"){
++    todoStore.clearDrafts();
++    if (app && app.globalData){ app.globalData.todoVoiceFill = null; app.globalData.todoLocate = null; }
++  }
++  if (all || scope === "ledger"){
++    if (app && app.globalData) app.globalData.ledgerVoiceFill = null;
++  }
++  if (all) require("./weight-handoff.js").takePending();
++  if (typeof getCurrentPages !== "function") return;
++  getCurrentPages().forEach(function(page){
++    const route = String(page && page.route || "").replace(/^\//, "");
++    if (!page || route === "pages/settings/index" || typeof page.onRecoverClear === "function") return;
++    if (!all && route.indexOf("pages/" + scope + "/") !== 0) return;
++    if (typeof page.invalidateSessionState === "function") page.invalidateSessionState();
++  });
++}
++runtime.setSessionInvalidator(invalidateSessionState);
++
++function publishReady(res){
++  const app = typeof getApp === "function" ? getApp() : null;
++  if (!app || !app.globalData) return;
++  // Invalidate any previous read's publication before releasing maintenance.
++  app._dataVersion = (app._dataVersion || 0) + 1;
++  app.globalData.loadError = !!res.loadError;
++  app.globalData.corrupted = !!res.corrupted;
++  app.globalData.maintenance = null;
++  app.globalData.ready = Promise.resolve(res);
++}
++function finishCleared(){
++  core.setDB({
++    schemaVersion: core.DEFAULTS.schemaVersion, threshold: core.DEFAULTS.threshold,
++    notify: core.DEFAULTS.notify, dnd: core.DEFAULTS.dnd, analytics: core.DEFAULTS.analytics,
++    continuousMode: core.DEFAULTS.continuousMode, lastCategory: null, lastShelfByCat: {},
++    deviceId: (core.getDB() && core.getDB().deviceId) || newDeviceId(),
++    categories: core.DEFAULTS.categories.map(function(c){ return Object.assign({}, c); }),
++    items: [], weights: [], weightSettings: weight.normSettings(null), ledgerEntries: []
++  });
++  EVER_ADDED = 0;
++  FAV_HINT_OFF = false;
++  readState = "empty";
++  moduleErrors = {};
++  CLEAR_SLOTS.forEach(function(target){ runtime.remember(target.key, { state: runtime.ABSENT }); });
++  publishReady({ db: core.getDB(), state: "empty", writable: true, moduleErrors: {}, loadError: false });
++  // The gate remains closed until all old callbacks and page drafts are invalidated.
++  invalidateSessionState("all");
++  unresolved = "";
++  memoryBeforeClear = null;
++  runtime.open();
++  return clearResult("cleared");
++}
++async function finishRestored(reason, failures){
++  // A real reread refreshes read qualification; never write/seed here.
++  const res = await loadNow();
++  if (memoryBeforeClear){
++    core.setDB(memoryBeforeClear.db);
++    EVER_ADDED = memoryBeforeClear.ever;
++    FAV_HINT_OFF = memoryBeforeClear.fav;
++    res.db = core.getDB();
++  }
++  res.writable = (readState === "ok" || readState === "empty") && !Object.keys(moduleErrors).length;
++  publishReady(res);
++  unresolved = "";
++  memoryBeforeClear = null;
++  runtime.open();
++  return clearResult("failed", reason || "restored", failures);
++}
++async function restoreJournal(journal, reason, failures){
++  runtime.setPhase("rollingBack");
++  rememberJournal(journal);
++  unresolved = "rollback";
++  for (let i = 0; i < CLEAR_SLOTS.length; i++){
++    const entry = journal.entries[i], key = CLEAR_SLOTS[i].key;
++    let read = await runtime.readRaw(key);
++    if (!matchesEntry(read, entry)){
++      // A reported failed write may still have landed; only readback decides equivalence.
++      if (entry.present) await runtime.writeRaw(key, entry.value);
++      else await runtime.removeRawState(key);
++      read = await runtime.readRaw(key);
++    }
++    if (!matchesEntry(read, entry)) return pendingResult("recoveryRequired", "restoreFailed", [entry.slot]);
++  }
++  const removed = await removeForClear(CLEAR_UNDO_KEY);
++  if (removed !== runtime.ABSENT) return pendingResult("recoveryRequired", "journalCleanupFailed", ["journal"]);
++  return finishRestored(reason, failures);
++}
++async function recoverNow(){
++  const log = await runtime.readRaw(CLEAR_UNDO_KEY);
++  if (log.state === runtime.IO_ERROR) return pendingResult(unresolved === "commit" ? "outcomeUnknown" : "recoveryRequired", "journalReadFailed", ["journal"]);
++  if (log.state === runtime.PRESENT){
++    const journal = decodeJournal(log.raw);
++    if (!journal) return pendingResult("recoveryRequired", "journalInvalid", ["journal"]);
++    return restoreJournal(journal);
++  }
++  if (unresolved === "commit"){
++    for (const target of CLEAR_SLOTS){
++      if ((await runtime.readRaw(target.key)).state !== runtime.ABSENT){
++        return pendingResult("outcomeUnknown", "clearUnconfirmed", [target.slot]);
++      }
++    }
++    return finishCleared();
++  }
++  if (unresolved === "rollback") return finishRestored();
++  unresolved = "";
++  runtime.open();
++  return clearResult("failed", "noPendingClear");
++}
++function maintenanceRun(next, action){
++  if (maintenancePending) return Promise.resolve(clearResult("busy", "busy"));
++  // Synchronous closure is deliberately before the first await.
++  const idle = runtime.close(next);
++  const run = idle.then(action).catch(function(){
++    return pendingResult(unresolved === "commit" ? "outcomeUnknown" : "recoveryRequired", "maintenanceFailed", ["journal"]);
++  });
++  maintenancePending = run;
++  run.then(function(){ if (maintenancePending === run) maintenancePending = null; });
++  return run;
++}
++function recoverPendingClear(){ return maintenanceRun("rollingBack", recoverNow); }
++
+ function clearAll(){
+-  return enqueueWrite(function(){
+-    return removeKeyReliably(LS_KEY).then(function(mainOk){
+-      if (!mainOk){
+-        // 主键没删成 → 内存/磁盘/模块计数全部保持原状（下一次保存仍基于完整原库）
+-        return { ok: false, mainDeleted: false, failures: [LS_KEY] };
++  if (!runtime.isOpen() || maintenancePending) return Promise.resolve(clearResult("busy", runtime.reason()));
++  // Preserve the key's confirmed read view before any physical deletion.
++  ai.getKey();
++  return maintenanceRun("preparing", async function(){
++    const prior = await runtime.readRaw(CLEAR_UNDO_KEY);
++    if (prior.state !== runtime.ABSENT) return recoverNow();
++    memoryBeforeClear = { db: JSON.parse(JSON.stringify(core.getDB())), ever: EVER_ADDED, fav: FAV_HINT_OFF };
++    const entries = [];
++    for (const target of CLEAR_SLOTS){
++      const read = await runtime.readRaw(target.key);
++      if (read.state === runtime.IO_ERROR){
++        memoryBeforeClear = null;
++        runtime.open();
++        return clearResult("failed", "snapshotReadFailed", [target.slot]);
+       }
+-      core.setDB({
+-        schemaVersion: core.DEFAULTS.schemaVersion,
+-        threshold: core.DEFAULTS.threshold,
+-        notify: core.DEFAULTS.notify,
+-        dnd: core.DEFAULTS.dnd,
+-        analytics: core.DEFAULTS.analytics,
+-        continuousMode: core.DEFAULTS.continuousMode,
+-        lastCategory: null,
+-        lastShelfByCat: {},
+-        deviceId: (core.getDB() && core.getDB().deviceId) || newDeviceId(),
+-        categories: core.DEFAULTS.categories.map(function(c){ return Object.assign({}, c); }),
+-        items: [],
+-        // ⚠️ **r55 · 瘦了么体重记录**（模块 PRD B6.3）：清空数据时，
+-        //   体重记录与保质期管家台账**一并清空**（同一存储根对象的语义）→
+-        //   漏了 → 用户以为「清空了全部数据」，设备上还留着体重记录 = **隐私承诺的漏洞**（同 DoD 63 的口径）。
+-        weights: [],
+-        // ⚠️ 工具设置（目标 / 身高 / 显示单位）**一并清空** → 清空后回到「未设目标」的出厂态
+-        weightSettings: weight.normSettings(null),
+-        // ⚠️ **r62 · 记账账目**（模块 PRD B5.1~B5.6）：清空数据时账目**一并清空**
+-        //   → 漏了 → 用户以为「清空了全部数据」，设备上还留着账目 = **隐私承诺的漏洞**（同 DoD 63 的口径）。
+-        //   ⚠️ **这个键此前是缺的**（重置对象少了账目）→ 根对象键集合**按路径而异**（伪不变量，DoD 58）。
+-        ledgerEntries: []
+-      });
+-      EVER_ADDED = 0;
+-      FAV_HINT_OFF = false;
+-      // 附属键：影子键 → 损坏副本 → 识别密钥（顺序删、逐个等待真实结果）
+-      const failures = [];
+-      const aux = [PREFS_KEY, CORRUPTED_KEY, ai.KEY_STORAGE];
+-      let chain = Promise.resolve();
+-      for (const key of aux){
+-        chain = chain.then(function(){
+-          return removeKeyReliably(key).then(function(deleted){
+-            if (!deleted) failures.push(key);
+-          });
+-        });
++      entries.push(read.state === runtime.PRESENT
++        ? { slot: target.slot, present: true, value: read.raw } : { slot: target.slot, present: false });
++    }
++    const journal = { version: 1, kind: "clearAllUndo",
++      operationId: "clear-" + Date.now() + "-" + Math.random().toString(16).slice(2), createdAt: Date.now(), entries: entries };
++    let serialized;
++    try{
++      serialized = JSON.stringify(journal);
++      if (!decodeJournal(journal) || !runtime.sameRaw(journal, JSON.parse(serialized))) throw new Error("unserializable");
++    }catch(e){ memoryBeforeClear = null; runtime.open(); return clearResult("failed", "snapshotUnsupported"); }
++    rememberJournal(journal);
++    unresolved = "prepare";
++    const written = await runtime.writeRaw(CLEAR_UNDO_KEY, serialized);
++    const verified = await runtime.readRaw(CLEAR_UNDO_KEY);
++    if (verified.state === runtime.ABSENT){
++      unresolved = "";
++      memoryBeforeClear = null;
++      runtime.open();
++      return clearResult("failed", "journalWriteFailed", ["journal"]);
++    }
++    if (verified.state !== runtime.PRESENT || !runtime.sameRaw(verified.raw, serialized)){
++      return pendingResult("recoveryRequired", "journalVerifyFailed", ["journal"]);
++    }
++    if (!written) return restoreJournal(journal, "journalWriteFailed", ["journal"]);
++    runtime.setPhase("deleting");
++    for (const target of CLEAR_SLOTS){
++      if ((await removeForClear(target.key)) !== runtime.ABSENT){
++        return restoreJournal(journal, "deleteFailed", [target.key]);
+       }
+-      // ⚠️ **待办独立键**（IF-project-03 · expiry F-07-AC-12~14）：
+-      //   待办**不在主库根对象里**（独立 storage key）→ 不清它 =
+-      //   用户以为「清空了全部数据」、设备上还留着待办 = **隐私承诺的漏洞**（同 DoD 63 的口径）。
+-      //   → 经 `todoStore.clear()`（**同一份删除逻辑**：键名与删除语义都在它那儿，本文件不复制）。
+-      chain = chain.then(function(){
+-        return todoStore.clear().then(function(ok){
+-          if (ok) return;
+-          // ⚠️ **平台「键不存在」也走 fail** → **复查键是否真的还在**（与 `removeKeyReliably` 同一口径）
+-          //   → 不在了 = 幂等成功（清一台本来就没有待办的设备**不算失败**）。
+-          return keyStillExists(todoStore.TODO_KEY).then(function(exists){
+-            if (exists) failures.push(todoStore.TODO_KEY);
+-          });
+-        });
+-      });
+-      return chain.then(function(){
+-        return { ok: failures.length === 0, mainDeleted: true, failures: failures };
+-      });
+-    });
++    }
++    runtime.setPhase("committing");
++    unresolved = "commit";
++    const removed = await removeForClear(CLEAR_UNDO_KEY);
++    if (removed === runtime.IO_ERROR) return pendingResult("outcomeUnknown", "commitUnconfirmed", ["journal"]);
++    if (removed === runtime.PRESENT) return restoreJournal(journal, "journalDeleteFailed", ["journal"]);
++    return finishCleared();
+   });
+ }
+ 
+@@ -654,7 +819,9 @@
+  *   - `todoState` = 待办读盘状态（`ok`/`empty`/`corrupted`/`badVersion`）→ 排查用
+  */
+ function exportBackup(now){
+-  return todoStore.loadState().then(function(res){
++  return enqueueWrite(function(){
++    if (!canWrite()) return { ok: false, reason: "mainReadFailed", json: null, todoState: null };
++    return todoStore.loadState().then(function(res){
+     // ⚠️ **错误态 → 失败退出**（`isReadError` 是唯一判据 · 页面层不许自己写 `state !== READ_OK`）
+     if (todoStore.isReadError(res.state)){
+       // ⚠️ **日志里用函数名**（`exportBackup`）而不是中文功能名 → 第四闸 DoD 61 的
+@@ -678,7 +845,8 @@
+       updatedAt: (res.envelope && res.envelope.updatedAt) || 0
+     });
+     return { ok: true, reason: "", json: JSON.stringify(payload), todoState: res.state };
+-  });
++    });
++  }, function(){ return { ok: false, reason: runtime.reason(), json: null, todoState: null }; });
+ }
+ 
+ /** 写影子键（**同步**）：只在主键成功之后调用。 */
+@@ -696,7 +864,7 @@
+   };
+   Object.assign(payload, extra || {});
+   try{ wx.setStorageSync(PREFS_KEY, JSON.stringify(payload)); }
+-  catch(e){ console.warn("偏好影子键写入失败:", e && e.message); }
++  catch(e){ console.warn("prefsWriteFailed"); }
+ }
+ 
+ /**
+@@ -707,7 +875,9 @@
+  *   它会和队列里 `save` 的影子键写入互相覆盖（后写的赢 → 丢掉先写的那份偏好）。
+  */
+ function savePrefsQuiet(extra){
+-  enqueueWrite(function(){
++  if (!canWrite()) return Promise.resolve(false);
++  return enqueueWrite(function(){
++    if (!canWrite()) return false;
+     writePrefs(extra);
+     return true;
+   });
+@@ -719,11 +889,17 @@
+   CORRUPTED_KEY: CORRUPTED_KEY,
+   THRESHOLD_SET: THRESHOLD_SET,
+   load: load,
++  canWrite: canWrite,
++  getReadState: getReadState,
+   migrate: migrate,
+   save: save,
+   commit: commit,
+   commitInternal: commitInternal,
+   clearAll: clearAll,
++  recoverPendingClear: recoverPendingClear,
++  getMaintenanceState: getMaintenanceState,
++  invalidateSessionState: invalidateSessionState,
++  CLEAR_UNDO_KEY: CLEAR_UNDO_KEY,
+   /** App 组合备份（12 键 · IF-project-01）：调用方 = 设置中心导出按钮。 */
+   exportBackup: exportBackup,
+   writeCorruptedCopy: writeCorruptedCopy,
+--- a/miniprogram/utils/todo-store.js
++++ b/miniprogram/utils/todo-store.js
+@@ -35,6 +35,7 @@
+  * ⚠️ 本文件**不碰**业务规则 → 只负责「读出来 / 写回去 / 清空」三件事。
+  */
+ const todo = require("./todo.js");
++const runtime = require("./storage-runtime.js");
+ 
+ /**
+  * 本机待办数据的结构版本（形状变了要 bump → 读盘时按版本兜底）。
+@@ -108,17 +109,21 @@
+ 
+ /** 写链尾部（Promise 链）。所有写操作排进同一条链，逐个执行。 */
+ let writeChain = Promise.resolve();
++let clearing = false;
+ 
+ /**
+  * 把一个写任务排进串行队列。
+  * @param {Function} task () => Promise<result>（任务自身不得 reject）
+  * @returns {Promise<result>} 任务的结果
+  */
+-function enqueueWrite(task){
++function enqueueWrite(task, rejected){
++  const release = runtime.admit();
++  if (!release) return Promise.resolve(typeof rejected === "function" ? rejected() : false);
+   const run = writeChain.then(function(){ return Promise.resolve(task()); });
++  const settled = run.then(function(v){ release(); return v; }, function(e){ release(); throw e; });
+   // 断链会让后续写全部卡死 → 尾部接续成「永不 reject」
+-  writeChain = run.then(function(){}, function(){});
+-  return run;
++  writeChain = settled.then(function(){}, function(){});
++  return settled;
+ }
+ 
+ /* ---------------------------------------------------------------- 读盘状态（四态） */
+@@ -134,6 +139,7 @@
+ const READ_EMPTY = "empty";             // 本机没有待办（首次使用 / 清空之后）
+ const READ_OK = "ok";                   // 正常读到
+ const READ_CORRUPTED = "corrupted";     // 内容坏了（JSON 解析失败 / 结构不对）
++const READ_IO_ERROR = "ioError";
+ const READ_BAD_VERSION = "badVersion";  // 版本不认识（形状可能变了 → **不猜**）
+ 
+ /* ---------------------------------------------------------------- 读 */
+@@ -142,17 +148,9 @@
+  * 异步读本机待办的**原始内容**（**不解析**）。
+  * ⚠️ **失败也要 resolve**（不能 reject）：「读不到」不是「程序出错」。
+  * ⚠️ **解析失败必须能被发现** → 所以这里**不吞解析异常**，把原始值原样交出去。
+- * @returns {Promise<{ok:boolean, data:*}>}
+- */
+-function readRaw(){
+-  return new Promise(function(resolve){
+-    wx.getStorage({
+-      key: TODO_KEY,
+-      success: function(res){ resolve({ ok:true, data: res.data }); },
+-      fail: function(){ resolve({ ok:false, data:null }); }
+-    });
+-  });
+-}
++ * @returns {Promise<{state:string, raw:*}>}
++ */
++function readRaw(){ return runtime.readRaw(TODO_KEY); }
+ 
+ /**
+  * 读本机待办 + **读盘状态**（四态 · F-07 异常表）。
+@@ -169,16 +167,32 @@
+  * @returns {Promise<{state:string, tasks:Array, envelope:(Object|null)}>}
+  */
+ function loadState(){
++  return enqueueWrite(loadStateNow, function(){
++    return decodeRaw(runtime.view(TODO_KEY)).then(function(res){
++      res.maintenance = runtime.status();
++      return res;
++    });
++  });
++}
++
++function loadStateNow(){
+   return readRaw().then(function(r){
+-    // ⚠️ **「键不存在」与「读不到」在本层同口径**：与主库一致（`utils/storage.js` 的 fresh 分支）
+-    //   → 首次使用 = 空态，**不是错误态**（否则新用户第一次进待办就看到「读取失败」）。
+-    if (!r.ok || r.data === null || r.data === undefined || r.data === ""){
++    runtime.remember(TODO_KEY, r);
++    return decodeRaw(r);
++  });
++}
++
++function decodeRaw(raw){
++  return Promise.resolve(raw).then(function(r){
++    // Only confirmed absence is an empty store; unknown IO stays read-only.
++    if (r.state === runtime.ABSENT){
+       return { state: READ_EMPTY, tasks: [], envelope: emptyEnvelope() };
+     }
++    if (r.state === runtime.IO_ERROR) return { state: READ_IO_ERROR, tasks: [], envelope: null };
+     let parsed = null;
+     let broken = false;
+     try{
+-      parsed = (typeof r.data === "string" ? JSON.parse(r.data) : r.data);
++      parsed = (typeof r.raw === "string" ? JSON.parse(r.raw) : r.raw);
+     }catch(e){
+       broken = true;                 // ⚠️ **JSON 解析失败 = 数据坏了**（不是「没有待办」）
+     }
+@@ -212,7 +226,7 @@
+     return { state: READ_OK, tasks: tasks, envelope: envelope };
+   }).catch(function(){
+     // ⚠️ **兜底也是「坏了」而不是「空」** —— 读盘链路自己出错时更不能显示空态。
+-    return { state: READ_CORRUPTED, tasks: [], envelope: null };
++    return { state: READ_IO_ERROR, tasks: [], envelope: null };
+   });
+ }
+ 
+@@ -273,91 +287,43 @@
+  *   `reason`：`""`（成功）/ `"readFailed"`（读不出来 → **没写**）/ `"notFound"`（`fn` 返回 `null`）/ `"saveFailed"`（写失败）
+  */
+ function mutate(fn){
+-  return loadState().then(function(res){
+-    if (isReadError(res.state)){
+-      // ⚠️ **读不出来 → 一律不写**（宁可什么都不做，也不覆盖用户的数据）
+-      return { ok:false, reason:"readFailed", tasks:[] };
+-    }
+-    // ⚠️ **`READ_EMPTY` 走这里**：本机没有待办 → `res.tasks` 是空数组 → 直接写新数据
+-    //   （空库没有「用户原有数据」可丢 → 写是安全的，也是**必须的**）。
+-    const next = fn(res.tasks);
+-    if (next === null || next === undefined) return { ok:false, reason:"notFound", tasks:[] };
+-    return save(next).then(function(written){
+-      return { ok:!!written, reason: written ? "" : "saveFailed", tasks: next };
+-    });
+-  });
+-}
+-
+-/* ---------------------------------------------------------------- 写 */
+-
+-/**
+- * 落盘本机待办。
+- * ⚠️ **失败必须 resolve 成 false**（不 reject）：调用方据此提示「保存失败，请重试」
+- *   且**不假装成功**（F-07-AC-07：界面不说谎）。
+- * @param {Array} tasks 已归一化的待办数组
+- * @returns {Promise<boolean>} true = 真的写成功了
+- */
+-function save(tasks){
+-  const list = Array.isArray(tasks) ? tasks : [];
++  if (clearing) return Promise.resolve({ ok: false, reason: "busy", tasks: [] });
+   return enqueueWrite(function(){
+-    return new Promise(function(resolve){
+-      wx.setStorage({
+-        key: TODO_KEY,
+-        data: { version: TODO_VERSION, tasks: list, updatedAt: Date.now() },
+-        success: function(){ resolve(true); },
+-        fail: function(err){
+-          // ⚠️ 只留痕**分类**，不落上游返回体 / 错误堆栈（可能含用户数据）
+-          console.warn("待办写入失败:", err && (err.errMsg || err.message));
+-          resolve(false);
+-        }
++    return loadStateNow().then(function(res){
++      if (isReadError(res.state)) return { ok: false, reason: "readFailed", tasks: [] };
++      const before = res.tasks;
++      let next;
++      try{ next = fn(before); }catch(e){ return { ok: false, reason: "saveFailed", tasks: [] }; }
++      if (!Array.isArray(next)) return { ok: false, reason: "notFound", tasks: [] };
++      return saveNow(next).then(function(ok){
++        return { ok: ok, reason: ok ? "" : "saveFailed", tasks: ok ? next : [] };
+       });
+     });
++  }, function(){ return { ok: false, reason: runtime.reason(), tasks: [] }; });
++}
++
++// Only mutate owns this raw write: no public stale full-list replacement.
++function saveNow(tasks){
++  const envelope = { version: TODO_VERSION, tasks: tasks, updatedAt: Date.now() };
++  return runtime.writeRaw(TODO_KEY, envelope).then(function(ok){
++    if (ok) runtime.remember(TODO_KEY, { state: runtime.PRESENT, raw: envelope });
++    return ok;
+   });
+ }
+ 
+-/**
+- * 清空本机待办（**只清待办**：不动识别密钥、不动其他工具的数据 · F-07-AC-04）。
+- * ⚠️ **空库必须算成功**（R-2 · 与 `storage.removeKeyReliably` 同一口径）：
+- *   平台删一个**不存在的键**也可能走 fail（errMsg 带 data not found）→
+- *   那**不是失败**（清一台本来就没有待办的设备不算失败）→ 复查键是否真的还在，
+- *   不在了 = 幂等成功 → 调用方（设置中心）才不必弹「清空失败」（界面不许说谎 · F-07-AC-07）。
+- * @returns {Promise<boolean>} true = 该键已确认不存在
+- */
+ function clear(){
++  if (clearing || !runtime.isOpen()) return Promise.resolve(false);
++  clearing = true;
+   return enqueueWrite(function(){
+-    return new Promise(function(resolve){
+-      wx.removeStorage({
+-        key: TODO_KEY,
+-        success: function(){ resolve(true); },
+-        fail: function(err){
+-          keyStillExists().then(function(exists){
+-            if (exists){
+-              // ⚠️ **复查仍在才留痕**（not-found 是幂等成功，先 warn 会把排障者带偏）。
+-              console.warn("待办清空失败:", err && (err.errMsg || err.message));
+-              resolve(false);                     // 复查仍在 = 真没删掉
+-            } else {
+-              resolve(true);                      // 平台 not found → 幂等成功
+-            }
+-          });
+-        }
+-      });
++    return runtime.removeRaw(TODO_KEY).then(function(ok){
++      if (ok){
++        runtime.remember(TODO_KEY, { state: runtime.ABSENT });
++        clearDrafts();
++        runtime.invalidate("todo");
++      }
++      return ok;
+     });
+-  });
+-}
+-
+-/**
+- * 复查待办键是否仍存在（删除失败后的幂等确认；**只探测存在性，不读内容**）。
+- * ⚠️ **本文件不能 require `storage.js`**（`storage.js` require 本文件 → 循环依赖）→
+- *   这里自己写一份最小实现（与 `storage.keyStillExists` 同一判据、同一形状）。
+- */
+-function keyStillExists(){
+-  return new Promise(function(resolve){
+-    wx.getStorage({
+-      key: TODO_KEY,
+-      success: function(){ resolve(true); },
+-      fail: function(){ resolve(false); }
+-    });
+-  });
++  }).then(function(ok){ clearing = false; return ok; }, function(){ clearing = false; return false; });
+ }
+ 
+ module.exports = {
+@@ -369,6 +335,7 @@
+   READ_OK: READ_OK,
+   READ_CORRUPTED: READ_CORRUPTED,
+   READ_BAD_VERSION: READ_BAD_VERSION,
++  READ_IO_ERROR: READ_IO_ERROR,
+   // ⚠️ **页面层判「读不出来」只能用这一个函数**（不许自己写 `state !== READ_OK` ——
+   //   那样会把 `READ_EMPTY`（本机没有待办 = 正常态）当成错误 → 新用户看到「读取失败」，
+   //   且写路径一律拒绝 → **新设备上待办整个不可用**。r63 实测的 P0 缺陷。
+@@ -376,8 +343,8 @@
+   load: load,
+   loadState: loadState,
+   mutate: mutate,
+-  save: save,
+   clear: clear,
++  canExport: function(){ return runtime.isOpen() && !clearing; },
+   countPending: countPending,
+   // ⚠️ **会话草稿表**（进程内内存 · 不落盘）—— BUG-QA2-2：
+   //   设置中心清空后由设置页直接调 `clearDrafts()` → **栈外**残留草稿也作废。
+--- a/miniprogram/utils/track.js
++++ b/miniprogram/utils/track.js
+@@ -30,6 +30,7 @@
+ "use strict";
+ 
+ const core = require("./core.js");
++const storage = require("./storage.js");
+ const i18n = require("../i18n/index.js");
+ 
+ /** 本次启动的会话标识（§12：每个事件统一附带 `session_id`）。 */
+@@ -63,6 +64,7 @@
+  * @returns {boolean} 是否真的发了（false = 被某道门拦下）
+  */
+ function track(name, data, opts){
++  if (!storage.canWrite()) return false;
+   const o = opts || {};
+   const db = core.getDB();
+   // ① 使用数据开关（唯一例外是 `analytics_toggle`，用 `opts.force` 旁路这一道门）
+--- a/project.config.json
++++ b/project.config.json
+@@ -32,8 +32,8 @@
+     "miniprogram": {
+       "list": [
+         {
+-          "name": "工具箱（冷启动 · 未设默认工具）",
+-          "pathName": "pages/tools/index",
++          "name": "今日总览（冷启动）",
++          "pathName": "pages/overview/index",
+           "query": "",
+           "scene": null
+         },

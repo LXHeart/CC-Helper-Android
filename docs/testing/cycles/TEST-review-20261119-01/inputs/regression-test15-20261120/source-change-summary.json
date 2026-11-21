@@ -1,0 +1,185 @@
+{
+  "timestamp": "2026-11-20T17:10:57.628746+08:00",
+  "old_production_count": 198,
+  "current_directory_count": 262,
+  "production_changes": [
+    {
+      "path": "miniprogram/i18n/index.js",
+      "before_sha256": "b27d046178a5ff63a78aaac6b2c6efee3e7e86d6a61605ce5178dde8af854f4a",
+      "after_sha256": "fa9db8327d4c551a9276c8288adda8536c456b1cb9502638edf04eb445d39aa7"
+    },
+    {
+      "path": "miniprogram/i18n/ledger-data.js",
+      "before_sha256": "a1cf72bd64cdc8e8748bba22c820405fc97b57b3f2eeb80ba58028f3f3a13cb9",
+      "after_sha256": "3cc6b370d9ad4661d43805e02c39e53834e5e4d1127a16699b10d6f8fc2ea04f"
+    },
+    {
+      "path": "miniprogram/i18n/weight-data.js",
+      "before_sha256": "42dffa13d134e0ae4c6b92cefe304e9a5202e309d33c0be365c533c92622d1d6",
+      "after_sha256": "38f5a8ea416fe929e2a8509ec368be97cc4e481f4b4c14d691aa655d7f8aef5d"
+    },
+    {
+      "path": "miniprogram/pages/alert/index.js",
+      "before_sha256": "2958101ad1b12678be762120c6d1563268252391c8b8e93ba03f2eef24af2791",
+      "after_sha256": "2b8f4d6e1659c711aa1f8f5387b5369427981cae7792f760d9bc41985903e510"
+    },
+    {
+      "path": "miniprogram/pages/home/index.js",
+      "before_sha256": "4ec072ac4142bb210213d187d7234e46b1abd7dc177f99b5579becc18ff0ed70",
+      "after_sha256": "b9ce1c4d884f7775788b01ad0084057e13da654a8a18766df86ebe7d84bd07c5"
+    },
+    {
+      "path": "miniprogram/pages/kit/collage.js",
+      "before_sha256": "0bc96e64d8c535c7e07505e47b38b703f8a9a4a08a14ad50527344562c88574d",
+      "after_sha256": "a1460b8330935f47b041243c87f267cdcdc78b8dd243661c091fb3e61db503b8"
+    },
+    {
+      "path": "miniprogram/pages/kit/img.js",
+      "before_sha256": "99eb056ab01834bcc809bcd997cca633cc7177e90bae045ce51caab913479881",
+      "after_sha256": "2ac270bb6da383dffb3d62fc2f205de271d6c8dca26032c538dc6c7b1a02f282"
+    },
+    {
+      "path": "miniprogram/pages/kit/img.wxml",
+      "before_sha256": "01f0ed4be1ec7a37fc670bf72a294e8d592869394437388dd8f4714494c10f32",
+      "after_sha256": "6969aa23010b1d18915964c6c44c13b17ca3fa924eb9cbb133f548ae107ac5b6"
+    },
+    {
+      "path": "miniprogram/pages/ledger/add.js",
+      "before_sha256": "8cec135543e27420d8926a9e0f37bb7217e30ef412c7ff40ed952fbf7c27b547",
+      "after_sha256": "1d5a1b51e2604786bc8c4c532a6926050995c5548a121a6e192dd503fb7652e0"
+    },
+    {
+      "path": "miniprogram/pages/ledger/add.wxml",
+      "before_sha256": "d4948d55d99fdc43fc7a0f211a4a11ca7cd627312cb59a0678e198ccf5803363",
+      "after_sha256": "935f5cf968b3368ef5c172ea00532e6e8b80b6dd99a45430c50217a81cb1f810"
+    },
+    {
+      "path": "miniprogram/pages/ledger/detail.js",
+      "before_sha256": "91234184e272718f7a9ef6ee6e99518292063e4f18b742a92e79ba643c048b4d",
+      "after_sha256": "e8b4200a4fd1ef34257d0972e31beb855ce9f07e6fe5abf1610989d8f1214044"
+    },
+    {
+      "path": "miniprogram/pages/ledger/detail.wxml",
+      "before_sha256": "748d5da9fe1648f4caced0c4f5a7403accd7189518da13cb3d734e9f334bdccd",
+      "after_sha256": "d56e26ad908a1965ff824076bd247c11208b0ed3bc0a89e5739eeabac2bdf81e"
+    },
+    {
+      "path": "miniprogram/pages/ledger/index.js",
+      "before_sha256": "548cf3b96000669d175f475f1ddb17b1004627f254c22360180c64f66a23554e",
+      "after_sha256": "7a2ca111c60781e926818e02597143c9355f0392fd7fb3237bcb506db353643f"
+    },
+    {
+      "path": "miniprogram/pages/ledger/index.wxml",
+      "before_sha256": "92e2920e493f146ab42d73dd5edbb07d8382cf8df0d46b017f79217f8ffab9c8",
+      "after_sha256": "9bd937fa7b89039707581d830030108ee2c56e108b00a0a57f7fc27dd9681154"
+    },
+    {
+      "path": "miniprogram/pages/ledger/stats.js",
+      "before_sha256": "b11ee1e90799a9401f5ce9e9f2328dc7dee362e1046076a9ac04b4c87cc503f8",
+      "after_sha256": "64e5bf90caaac5ad2f53d3ccb3f2de7728f1c83ff8de5a5f63651e0a394f55a0"
+    },
+    {
+      "path": "miniprogram/pages/ledger/stats.wxml",
+      "before_sha256": "6708583cc7c335a5ac6c17ecdc0705c58efd904c84adda0f36baa377bdefffde",
+      "after_sha256": "485378eff08af72a910fb8053003529f87513e77a768e308be56b9623d09a8f4"
+    },
+    {
+      "path": "miniprogram/pages/todo/index.js",
+      "before_sha256": "7d4e305a769b7bf1e0452ff4efa52d1d15825ea22e4fd6b3b43df0978b435144",
+      "after_sha256": "8ac683cc5621cbddf46bce587b198e04fa4612d02e2753b8bf945af236310e40"
+    },
+    {
+      "path": "miniprogram/pages/weight/add.js",
+      "before_sha256": "8b2a5f01c5bdd418c4d357d2e88b2b8e290f6504089b62da6c466b70a815c245",
+      "after_sha256": "ee7f0c4b992f435d3ed6636776f560d2feca75d8ba4a9f44e68c7e649221ad5e"
+    },
+    {
+      "path": "miniprogram/pages/weight/add.wxml",
+      "before_sha256": "06e4507816a7405687e22e7672ba44e9364167497ee41eb6e4bea2c73d781e45",
+      "after_sha256": "a417db1b84169b6fb2efc8aef8699a75d62bb3ba1995a7d0be4e82ecd5e769c1"
+    },
+    {
+      "path": "miniprogram/pages/weight/detail.js",
+      "before_sha256": "d13d308d3daeb60a478a54ce88d8dec775e25b7fa258580ae70eb5b4cf632af2",
+      "after_sha256": "80ef0193f44fb5c65ccbc7ca2597184beb63facb84b7edec7ec847f8dee01e98"
+    },
+    {
+      "path": "miniprogram/pages/weight/detail.wxml",
+      "before_sha256": "866fb2007dc74a3dfbe74e353077ef3f4a584aba2f023659664b0bade1429efe",
+      "after_sha256": "6f58569133ef968b6dcf0ef01f6db92526a362b49e2355c85b9d82a0aec686e2"
+    },
+    {
+      "path": "miniprogram/pages/weight/index.js",
+      "before_sha256": "fa0bd59c63ed34a56a76924304257d3e5d6513c9799bdd3633e6ef87a8063626",
+      "after_sha256": "ae4616a4e629118f5318e1531a51dcdaa638bf4ba0587daafac8009e7f90eb2b"
+    },
+    {
+      "path": "miniprogram/pages/weight/list.js",
+      "before_sha256": "9a42f82ae623ffb2f9210c3214673f8a66607c3244b1a01e7a2e236c01adf209",
+      "after_sha256": "6f8b5bd04435ea0328f314892eaeab24a156c1b53ca18992b477bff3b1ea7aff"
+    },
+    {
+      "path": "miniprogram/pages/weight/list.wxml",
+      "before_sha256": "edf40b2e1604c0c10c95cb37cf5a8912ae0763e3ddac12245c14f9c550877cab",
+      "after_sha256": "5c2b1883196558d7c06e9b63c29304377bf3d1b58c6a575503c1572adb960a34"
+    },
+    {
+      "path": "miniprogram/pages/weight/list.wxss",
+      "before_sha256": "c74a2995867513639f6ac6e6c4bad3928d3627a757f053542280c62bb4223c52",
+      "after_sha256": "772530f4bec45ca1fc69e6963419f8865ed5aabd940330275cce0bc6ddce2971"
+    },
+    {
+      "path": "miniprogram/pages/weight/stats.js",
+      "before_sha256": "8b3b92c620cdf5c0779510d30cdc8f3cc02b075cd7d3632f361ea5e4394e2441",
+      "after_sha256": "b0ca67b2a3f1f0b17757e1f5b7f436741bc00cff249827f530b4e01e488df596"
+    },
+    {
+      "path": "miniprogram/utils/alerts.js",
+      "before_sha256": "dcf62f1928bac992db5ea8fc1e6096efa7320e2a3cc625558465d50dd5586ed1",
+      "after_sha256": "807cbd6f9a4b23b25a66a136d281d2a598305d3e60eb3a3b7f5c8ba07876e0bb"
+    },
+    {
+      "path": "miniprogram/utils/kit-img.js",
+      "before_sha256": "f8b739c01cdd42aa4f9782b8b40eaf22eb415ee544289d90cdb1380ffa5216e2",
+      "after_sha256": "61cd0a4abfeb2b7b3ffdd274c3c38060429a2f9121ac42ae14fbc8b7743f6a60"
+    },
+    {
+      "path": "miniprogram/utils/ledger.js",
+      "before_sha256": "fe1a369742629efd84bd889c87ac899385b5a1358e47ddab4080bbc1749f9ad5",
+      "after_sha256": "b11f7475f2ec3faa87bac320bbb69b18b46014923511b30835932afd8100799e"
+    },
+    {
+      "path": "miniprogram/utils/storage.js",
+      "before_sha256": "e3037973eac51db5b1764fc24573720aa8699d30ce630db2e4041722da871ce3",
+      "after_sha256": "12ba0c155fd9eebd0edd0e244286f7b85e0db7b393c03bb996f00c3af2b5c54b"
+    },
+    {
+      "path": "miniprogram/utils/todo-store.js",
+      "before_sha256": "6b5ca0459633b8337cbd34ce6140d32bfacef5f064ccf36b947cb5d610351558",
+      "after_sha256": "9d4b2a131988cbc2a923f78b3d3d93c31c3baca3b2bdfd6b0f2c4c8fc0bd4747"
+    },
+    {
+      "path": "miniprogram/utils/todo.js",
+      "before_sha256": "621a72821e1178812ccecf077d3d2c5c7e9ff1b2efc1d4d21c9a86a93f375d42",
+      "after_sha256": "60efb6326773735f373cf62c59b3f09685dcf5284dfa2a0ee0f98a56b225a80f"
+    },
+    {
+      "path": "miniprogram/utils/track.js",
+      "before_sha256": "ae17164bc75b033a833a4411c48b3103b03f758ee3e5e69561647d3ab459338b",
+      "after_sha256": "f856adecaba8e1737f30e548e050decc2b09c7d9ff62734b5674b006837a0ae5"
+    },
+    {
+      "path": "miniprogram/utils/weight.js",
+      "before_sha256": "f7e6d127c89a224df81ddc8174fe0161f1bcc37934582a55bd098443dc73c243",
+      "after_sha256": "9e1d5ebd9405e14c931e450cde3e3d95dc6b23e4ad13a41152d202c7dae5802a"
+    },
+    {
+      "path": "miniprogram/utils/work-files.js",
+      "before_sha256": "b89a4f6d6a786d88b8c9c5cb6354d42785f50290eb14939175c7fc36719f5c25",
+      "after_sha256": "30b628309b318d650518525609a5895b1ad814ffcd66fd8cf3960eeae9d505df"
+    }
+  ],
+  "changed_count": 35,
+  "directory_extra_count": 64,
+  "note": "262包含正式测试等；35项生产变化按原198生产口径独立核对，不将工程测试文件计作生产变更。"
+}

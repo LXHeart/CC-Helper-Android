@@ -1,0 +1,16 @@
+⚙️ 子集模式：本次只跑 2 / 661 条
+变异检查器   2026-11-20 05:37:53
+工作副本     /var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/expiry-mutation-EogBJo
+
+✓ 基线自检全绿（未变异）
+
+✓ M209 变异被抓到：`analytics_toggle` 带了 `item_count`（omitItemCount 失效）→ 「关闭后不再上报台账件数」这句对外承诺是**假的**（DoD 51）
+    node --test miniprogram/tests/ 全绿（零依赖，Node 内置 node:test） → L1 单测未通过：not ok 698 - CR1 AD013 ordinary ledger onS
+✓ M263 变异被抓到：埋点 `item_count` **不剔除示例件** → 北极星口径把 45 件示例算成用户的物品（DoD 42 / §1.5）
+    node --test miniprogram/tests/ 全绿（零依赖，Node 内置 node:test） → L1 单测未通过：not ok 698 - CR1 AD013 ordinary ledger onS
+
+========================================================
+变异 2 条 | 抓到 2 条 | 漏网 0 条
+变异产物可解析性：坏了 0 条（崩溃式抓到 = 对目标守卫没有区分力，必须为 0）
+锚点质量：失配/不唯一 0 条（变异没打上 = 这条变异是死的，零区分力，必须为 0）
+

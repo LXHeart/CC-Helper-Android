@@ -1,0 +1,142 @@
+REVERSE MUTATION IN TEMPORARY COPY
+FILE: pages/todo/index.js
+BEFORE:       if (self.undoState !== st || st.pending) return;
+AFTER:       // reverse mutation: removed timer guard
+COMMAND: ['node', '--test', '--test-name-pattern=A102-01|A102-03', '/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/qa-a1-02-sensitivity-7io4q331/miniprogram/tests/review-a1-02-retry.test.js']
+TAP version 13
+# Subtest: TC-review-004-A102-01 slow failed undo preserves same child and 5-second retry, double click sends one operation
+not ok 1 - TC-review-004-A102-01 slow failed undo preserves same child and 5-second retry, double click sends one operation
+  ---
+  duration_ms: 73.777208
+  type: 'test'
+  location: '/private/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/qa-a1-02-sensitivity-7io4q331/miniprogram/tests/review-a1-02-retry.test.js:22:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + null
+    - {
+    -   generatedId: 't1794868436075n1',
+    -   pending: true,
+    -   repeat: 'weekly',
+    -   taskId: 'A',
+    -   ts: 1794868436074
+    - }
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    taskId: 'A'
+    generatedId: 't1794868436075n1'
+    repeat: 'weekly'
+    ts: 1794868436074
+    pending: true
+  actual: ~
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (/private/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/qa-a1-02-sensitivity-7io4q331/miniprogram/tests/review-a1-02-retry.test.js:29:12)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: TC-review-004-A102-03 older undo success=false cannot replace or clear newer B undo
+not ok 2 - TC-review-004-A102-03 older undo success=false cannot replace or clear newer B undo
+  ---
+  duration_ms: 6.14075
+  type: 'test'
+  location: '/private/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/qa-a1-02-sensitivity-7io4q331/miniprogram/tests/review-a1-02-retry.test.js:49:38'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + null
+    - {
+    -   generatedId: 't1794868436083n2',
+    -   repeat: 'weekly',
+    -   taskId: 'B',
+    -   ts: 1794868436083
+    - }
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    taskId: 'B'
+    generatedId: 't1794868436083n2'
+    repeat: 'weekly'
+    ts: 1794868436083
+  actual: ~
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (/private/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/qa-a1-02-sensitivity-7io4q331/miniprogram/tests/review-a1-02-retry.test.js:54:26)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: TC-review-004-A102-03 older undo success=true cannot replace or clear newer B undo
+not ok 3 - TC-review-004-A102-03 older undo success=true cannot replace or clear newer B undo
+  ---
+  duration_ms: 4.119375
+  type: 'test'
+  location: '/private/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/qa-a1-02-sensitivity-7io4q331/miniprogram/tests/review-a1-02-retry.test.js:49:38'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + null
+    - {
+    -   generatedId: 't1794868436087n2',
+    -   repeat: 'weekly',
+    -   taskId: 'B',
+    -   ts: 1794868436088
+    - }
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    taskId: 'B'
+    generatedId: 't1794868436087n2'
+    repeat: 'weekly'
+    ts: 1794868436088
+  actual: ~
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (/private/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/qa-a1-02-sensitivity-7io4q331/miniprogram/tests/review-a1-02-retry.test.js:54:26)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: TC-review-A1-LOG-A102-01 main failure emits safe code/key only and never raw values/error body
+ok 4 - TC-review-A1-LOG-A102-01 main failure emits safe code/key only and never raw values/error body
+  ---
+  duration_ms: 3.362541
+  type: 'test'
+  ...
+# Subtest: TC-review-A1-LOG-A102-01 prefs failure emits safe code/key only and never raw values/error body
+ok 5 - TC-review-A1-LOG-A102-01 prefs failure emits safe code/key only and never raw values/error body
+  ---
+  duration_ms: 1.925542
+  type: 'test'
+  ...
+# Subtest: TC-review-A1-LOG-A102-01 corrupted failure emits safe code/key only and never raw values/error body
+ok 6 - TC-review-A1-LOG-A102-01 corrupted failure emits safe code/key only and never raw values/error body
+  ---
+  duration_ms: 1.621167
+  type: 'test'
+  ...
+# Subtest: TC-review-A1-LOG-A102-01 aikey failure emits safe code/key only and never raw values/error body
+ok 7 - TC-review-A1-LOG-A102-01 aikey failure emits safe code/key only and never raw values/error body
+  ---
+  duration_ms: 2.15125
+  type: 'test'
+  ...
+1..7
+# tests 7
+# suites 0
+# pass 4
+# fail 3
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 153.979917
+
+EXIT_CODE: 1

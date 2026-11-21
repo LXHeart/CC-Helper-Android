@@ -1,0 +1,17 @@
+{
+  "command": [
+    "/usr/local/bin/wechatide",
+    "-c",
+    "Codex",
+    "automation_evaluate",
+    "--project",
+    "/Users/LXH/claude/CC Helper/miniprogram",
+    "--fn-source",
+    "function(){getApp().__qaB1.failMeasure=false;return {injectedFailure:false};}"
+  ],
+  "cwd": "/Users/LXH/claude/CC Helper",
+  "start": "2026-11-17T11:18:05.846773+08:00",
+  "end": "2026-11-17T11:18:06.660203+08:00",
+  "exit": 1,
+  "identity_redacted": false
+}

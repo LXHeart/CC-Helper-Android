@@ -1,0 +1,10 @@
+# AD016-R4-CP1-resume incremental evidence manifest
+# This checkpoint supplements evidence-sha256.txt. It does not replace or mutate the original 61-line freeze.
+6d7ae8d2ed45746e1f689579db06148e6c3a1d8f8677ae7cc61668b8fcd9b443  docs/development/project/tests/DEV-review-20261117-01/ad016-r4/runtime.jsonl
+0cc8e2b3d4e13997f8b8d339e38cd65c1700823bc4d5b568183ff1bddf768349  docs/development/project/tests/DEV-review-20261117-01/ad016-r4/runtime-frozen.jsonl
+5374aba3c7a5d7b727af26c0db9800b9d479f07bc0cb1af08c5ac38bbd70ef56  docs/development/project/tests/DEV-review-20261117-01/ad016-r4/runtime-resume-20261119.jsonl
+0c6dc7c38879c98abc816746ab811377a6af0eb783149287edfd0ee378e4f7ee  docs/development/project/tests/DEV-review-20261117-01/ad016-r4/R4-resume-modal-observe.png
+fb553e8cb66070098ab3315e055d4828af4f01378fe56e9973b79621cb68aae2  docs/development/project/tests/DEV-review-20261117-01/ad016-r4/r4-resume-source-check.json
+4c39ae584f3a2a1c3b77781305563c8e12209480b9fa80d09455b6a798e45d40  docs/development/project/tests/DEV-review-20261117-01/ad016-r4/evidence-sha256.txt
+a60df8a7b110dac618706acda407e36b9a323c4adc27db66a8efd40a59890abc  docs/development/project/tests/DEV-review-20261117-01/ad016-r4/run.py
+fa40bc324864c002f3159408618aeceb7d68a560007bc48a269da28a672992dd  docs/development/project/tests/DEV-review-20261117-01/ad016-tc006-r4-node.log

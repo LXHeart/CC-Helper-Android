@@ -1,0 +1,35 @@
+{
+  "time": "2026-11-17T07:13:46.668733+08:00",
+  "results": [
+    {
+      "name": "skip-aiKey-restore",
+      "sourceMutation": "utils/storage.js",
+      "before": "if (entry.present) await runtime.writeRaw(key, entry.value);",
+      "after": "if (entry.present && entry.slot !== \"aiKey\") await runtime.writeRaw(key, entry.value);",
+      "test": "review-a2-protocol.test.js",
+      "pattern": "original delete failure corrupted",
+      "exit_code": 1,
+      "assertion_detected": true
+    },
+    {
+      "name": "skip-journal-verification",
+      "sourceMutation": "utils/storage.js",
+      "before": "if (verified.state !== runtime.PRESENT || !runtime.sameRaw(verified.raw, serialized)){",
+      "after": "if (false){",
+      "test": "review-a2-protocol.test.js",
+      "pattern": "journal prepare verifyMismatch",
+      "exit_code": 1,
+      "assertion_detected": true
+    },
+    {
+      "name": "todo-invalidates-all",
+      "sourceMutation": "utils/todo-store.js",
+      "before": "runtime.invalidate(\"todo\");",
+      "after": "runtime.invalidate(\"all\");",
+      "test": "review-a2-pages.test.js",
+      "pattern": "TC006 todo success: real input",
+      "exit_code": 1,
+      "assertion_detected": true
+    }
+  ]
+}

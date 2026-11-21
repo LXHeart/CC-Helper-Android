@@ -1,0 +1,8 @@
+[
+  "miniprogram/i18n/index.js",
+  "miniprogram/pages/kit/collage.js",
+  "miniprogram/pages/kit/img.js",
+  "miniprogram/pages/kit/img.wxml",
+  "miniprogram/utils/kit-img.js",
+  "miniprogram/utils/work-files.js"
+]

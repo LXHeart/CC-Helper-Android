@@ -1,0 +1,13 @@
+{
+  "queue": "todo",
+  "outcome": "fail",
+  "admittedHeld": 1,
+  "secondClearDuringHold": true,
+  "blockNewKeyByUI": true,
+  "firstPendingCleared": true,
+  "done": "",
+  "maintenance": false,
+  "sixAbsent": false,
+  "keyPreserved": true,
+  "admittedFinal": true
+}

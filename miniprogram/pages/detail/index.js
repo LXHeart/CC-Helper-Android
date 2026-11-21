@@ -116,15 +116,14 @@ Page({
   onRetry(){
     this.setData({ loading: true, loadError: false });
     const app = getApp();
-    if (!app.globalData.ready){
-      this.setData({ loading: false, loadError: true });
-      return;
-    }
-    app.globalData.ready.then(() => this.render())
+
+    return app.reloadData({ readOnly: true }).then(() => this.render())
       .catch(() => this.setData({ loading: false, loadError: true }));
   },
 
   render(){
+    if (getApp().globalData.loadError){ this.setData({ loading: false, loadError: true }); return; }
+    if (this.data.loadError) this.setData({ loadError: false });
     const db = core.getDB();
     const raw = db.items.filter(function(x){ return x.id === this.itemId; }, this)[0];
     if (!raw){

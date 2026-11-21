@@ -1,0 +1,25 @@
+{
+  "at": "2026-11-19T20:57:09.750009+00:00",
+  "originalCheck": "TC022-e2-final-absent-check.json",
+  "coldSource": "TC022-e2-final-absent-cold-read.json",
+  "originalAssertion": "six keys remain absent after cold",
+  "correction": "Successful all-clear is immediately six-absent. Cold bootstrap creates default main/prefs, without business records. Raw cold six-absent is an invalid asset expectation, not product failure. Original evidence preserved.",
+  "coldExistence": [
+    true,
+    true,
+    false,
+    false,
+    false,
+    false
+  ],
+  "emptyRecordArrays": {
+    "items": true,
+    "weights": true,
+    "ledgerEntries": true
+  },
+  "todoKeyAbsent": true,
+  "corruptedKeyAbsent": true,
+  "recognitionKeyAbsent": true,
+  "journalAbsent": true,
+  "correctedColdBusinessEmpty": true
+}

@@ -1,0 +1,23 @@
+S9 CASE overview-hints-removed expected=FAIL selected=1 in-memory patched files=1
+小程序守卫（minicheck）  2026-11-17 07:14:28
+仓库根     /Users/LXH/claude/CC Helper
+
+【A1 骨架齐全】
+
+【A2 L1 等价且可测】
+
+【A3 存储层合规（§14.4 ①③④⑤）】
+
+【A4 迁移清单逐行落地（§14.4）】
+
+【A5 禁止项守卫】
+
+【A6 三闸不退步】
+  ✗ UX-A-21 · 禁用态必须有非颜色线索：置灰 / 禁用元素附近必须有可见文字、图标变化、描边加粗或文字装饰 → 这些禁用 / 置灰元素没有非颜色线索（§6.1 的 UX-A-21）：
+    - miniprogram/pages/overview/index.wxml:14 的 .btn-ghost.retry-btn 是禁用 / 置灰态，但附近没有任何非颜色线索（可见说明文字 / 图标变化 / 描边加粗 / 文字装饰）→ 色弱用户与读屏用户看不出它点不动（§6.1 的 UX-A-21 / DoD 38）
+S9 FINITE: executed=1 excluded=187; not a whole-gate PASS
+
+==============================================
+❌ 小程序守卫失败 1 项：
+   - UX-A-21 · 禁用态必须有非颜色线索：置灰 / 禁用元素附近必须有可见文字、图标变化、描边加粗或文字装饰 → 这些禁用 / 置灰元素没有非颜色线索（§6.1 的 UX-A-21）：
+    - miniprogram/pages/overview/index.wxml:14 的 .btn-ghost.retry-btn 是禁用 / 置灰态，但附近没有任何非颜色线索（可见说明文字 / 图标变化 / 描边加粗 / 文字装饰）→ 色弱用户与读屏用户看不出它点不动（§6.1 的 UX-A-21 / DoD 38）

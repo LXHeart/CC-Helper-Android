@@ -1,0 +1,8 @@
+{
+  "cancelExact": true,
+  "failedExact": true,
+  "secondEntriesExact": true,
+  "coldEntriesExact": true,
+  "successOnlyTargetRemoved": true,
+  "returnPath": "pages/ledger/index"
+}

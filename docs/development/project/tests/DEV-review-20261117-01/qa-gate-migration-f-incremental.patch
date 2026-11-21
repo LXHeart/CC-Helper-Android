@@ -1,0 +1,703 @@
+--- before/tools/minicheck.js
++++ after/tools/minicheck.js
+@@ -16,6 +16,9 @@
+  *   变异闸会把代码复制到临时目录跑 → 用「我在哪个目录」切换口径会误判。
+  */
+ "use strict";
++
++// F18: await only the migrated read fixtures; every check still runs in source order.
++(async function runMinicheck(){
+ 
+ const fs = require("fs");
+ const path = require("path");
+@@ -108,15 +111,22 @@
+ function check(name, fn){
+   CHECKS++;
+   const t0 = TIMING ? Date.now() : 0;
+-  try{ fn(); console.log("  ✓ " + name); }
+-  catch(e){ failures.push(name + " → " + e.message); console.log("  ✗ " + name + " → " + e.message); }
+-  finally{
++  const finish = function(error, rejected){
++    if (rejected){
++      const message = error && error.message || String(error);
++      failures.push(name + " → " + message); console.log("  ✗ " + name + " → " + message);
++    }
++    else console.log("  ✓ " + name);
+     if (TIMING){
+       const ms = Date.now() - t0;
+-      // ⚠️ 只打「超过 1 秒」的 —— 慢的才是问题，逐条打会把输出淹掉
+       if (ms >= 1000) console.log("    ⏱ " + ms + "ms  ← " + name.slice(0, 60));
+     }
+-  }
++  };
++  try{
++    const pending = fn();
++    if (pending && typeof pending.then === "function") return pending.then(function(){ finish(); }, function(e){ finish(e, true); });
++    finish();
++  }catch(e){ finish(e, true); }
+ }
+ function assert(cond, msg){
+   if (!cond) throw new Error(msg || "断言失败");
+@@ -2006,7 +2016,92 @@
+  */
+ const { prd12Fields, prd12Table } = require("./prd12.js");
+ 
+-check("埋点上报**载荷**守卫：用户自填内容零泄漏 + 值域闭集 + 不得出现真 boolean / null（PRD §12 / DoD 35）", () => {
++/** F18 external IO fixture. Production load/queue/eligibility remain untouched. */
++function createMiniReadFixture(){
++  const previousWx = global.wx;
++  const storage = require(path.join(MINI, "utils", "storage.js"));
++  const store = Object.create(null), reads = [], writes = [];
++  let failedRead = false;
++  const copy = function(value){ return value === undefined ? undefined : JSON.parse(JSON.stringify(value)); };
++  const io = {
++    getStorage: function(o){
++      reads.push(o.key);
++      if ((failedRead && o.key === storage.LS_KEY) || !Object.prototype.hasOwnProperty.call(store, o.key)){
++        if (o.fail) o.fail({ errMsg: "synthetic read failure" });
++      }else if (o.success) o.success({ data: copy(store[o.key]) });
++    },
++    getStorageInfo: function(o){ if (o.success) o.success({ keys: Object.keys(store) }); },
++    setStorage: function(o){ writes.push(o.key); store[o.key] = copy(o.data); if (o.success) o.success({}); },
++    setStorageSync: function(key, value){ writes.push(key); store[key] = copy(value); },
++    removeStorage: function(o){ writes.push(o.key); delete store[o.key]; if (o.success) o.success({}); },
++    removeStorageSync: function(key){ writes.push(key); delete store[key]; },
++    getStorageSync: function(key){
++      if (Object.prototype.hasOwnProperty.call(store, key)) return copy(store[key]);
++      return previousWx && previousWx.getStorageSync ? previousWx.getStorageSync(key) : "";
++    }
++  };
++  global.wx = new Proxy(io, { get: function(target, key){
++    return Object.prototype.hasOwnProperty.call(target, key) ? target[key] : previousWx && previousWx[key];
++  } });
++  function seed(db){ store[storage.LS_KEY] = JSON.stringify(db); }
++  return {
++    store: store, reads: reads, writes: writes, seed: seed,
++    prepare: async function(db, options){
++      seed(db);
++      failedRead = !!(options && options.readFailure);
++      const result = await storage.load();
++      if (!failedRead) assert(result.writable === true, "F18 external DB read must establish writable eligibility: " + result.state);
++      return result;
++    },
++    dispose: async function(){
++      try{
++        // Join the production queue before restoring wx; this task changes no data.
++        await storage.commitInternal(function(){ return true; });
++      }finally{ global.wx = previousWx; }
++    }
++  };
++}
++
++/** Both invalid prerequisites must suppress forced telemetry, finals and writes. */
++async function verifyReadPrerequisites(base){
++  for (const state of ["initializing", "ioError"]){
++    const h = loadMiniPage("pages/home/index.js");
++    try{
++      const storage = require(path.join(MINI, "utils", "storage.js"));
++      const track = require(path.join(MINI, "utils", "track.js"));
++      const alerts = require(path.join(MINI, "utils", "alerts.js"));
++      const db = base({ items: [{ id:"f18-final", name:"F18 terminal", cat:"c_food",
++        prod:h.core.toISO(h.core.addDays(h.core.today(), -12)), shelfVal:10, shelfUnit:"d",
++        openDate:"", openVal:"", openUnit:"m", directExpiry:"", note:"", createdAt:1, ackAt:1 }] });
++      const io = h.readFixture();
++      io.seed(db);
++      h.core.setDB(db); // Deliberately insufficient: valid memory is not a successful read.
++      if (state === "ioError"){
++        const result = await h.prepareRead(db, { readFailure:true });
++        assert(result.state === "ioError" && result.writable === false, "F18 failed existing-key read must remain IO unknown and nonwritable");
++        assert(io.reads.indexOf(storage.LS_KEY) >= 0, "F18 failure control did not attempt the main-key read");
++      }
++      assert(storage.getReadState().state === state && storage.canWrite() === false, "F18 prerequisite state was not reached: " + state);
++      const raw = io.store[storage.LS_KEY], n = track.EVENT_LOG.length;
++      for (const ev of track.EVENT_IDS){ track.track(ev, {}); track.track(ev, {}, { force:true }); }
++      assert(track.EVENT_LOG.length === n, "F18 " + state + " must suppress even forced telemetry");
++      assert(alerts.scanFinals().length === 0 && !h.core.getDB().items[0].handledAt, "F18 " + state + " must not announce or archive a terminal item");
++      let applied = false;
++      assert(await storage.commit(function(){ applied = true; return true; }) === false && !applied, "F18 " + state + " must refuse business mutation before apply");
++      assert(await storage.save(h.core.getDB(), true) === false, "F18 " + state + " must refuse save");
++      assert(await storage.savePrefsQuiet({ analytics:false }) === false, "F18 " + state + " must refuse preference writes");
++      assert(io.writes.length === 0 && io.store[storage.LS_KEY] === raw, "F18 " + state + " changed external storage");
++      await h.prepareRead(db);
++      assert(track.track("home_view", {}) === true && track.EVENT_LOG.length === n + 1, "F18 successful reread must re-enable telemetry");
++      assert(alerts.scanFinals().length === 1 && alerts.scanFinals().length === 0, "F18 successful reread must announce terminal exactly once");
++      console.log("  ℹ️ F18 negative control " + state + ": no events/finals/writes; genuine reread restores one event and one terminal");
++    }finally{ await h.disposeRead(); }
++  }
++}
++
++await check("埋点上报**载荷**守卫：用户自填内容零泄漏 + 值域闭集 + 不得出现真 boolean / null（PRD §12 / DoD 35）", async () => {
++  const readFixture = createMiniReadFixture();
++  try{
+   const track = require(path.join(MINI, "utils", "track.js"));
+   const core = require(path.join(MINI, "utils", "core.js"));
+ 
+@@ -2021,7 +2116,7 @@
+               shelfVal: 10, shelfUnit: "d", openDate: "", openVal: "", openUnit: "m",
+               note: SECRETS[1], createdAt: Date.now() }]
+   };
+-  core.setDB(db);
++  await readFixture.prepare(db);
+ 
+   // —— ① 用户自填内容零泄漏：**用敏感值去撞白名单**（而不是查字段名）——
+   //   ⚠️ **为什么要用值而不是字段名**：字段名可以随便起（`item_title` / `label` …），
+@@ -2166,6 +2261,7 @@
+   assert(nullLeak.length === 0,
+     "null / undefined 被上报了（PRD §12 / DoD 35：字段无值时**不上报该字段**）：\n    - " +
+     nullLeak.slice(0, 20).join("\n    - "));
++  } finally { await readFixture.dispose(); }
+ });
+ 
+ check("埋点上报**字段名**白名单与 PRD §12 逐事件**双向**对账（不多不少，DoD 35）", () => {
+@@ -2196,7 +2292,9 @@
+  *   （规格写了、没人查、而且改坏了不会有人知道）。
+  *   这三条全是**隐私承诺**：用户关了「使用数据」就必须真的不再出网。
+  * ============================================================ */
+-check("埋点的**「使用数据」开关 / 数据未就绪**必须真的不上报（DoD 36 / DoD 51 / DoD 62 · 不变量 5）", () => {
++await check("埋点的**「使用数据」开关 / 数据未就绪**必须真的不上报（DoD 36 / DoD 51 / DoD 62 · 不变量 5）", async () => {
++  const readFixture = createMiniReadFixture();
++  try{
+   const track = require(path.join(MINI, "utils", "track.js"));
+   const core = require(path.join(MINI, "utils", "core.js"));
+   const base = function(patch){
+@@ -2209,7 +2307,7 @@
+ 
+   // —— ① 用户关了「使用数据」→ **任何事件都不许产生上报** ——
+   //   ⚠️ 连 `analytics_toggle` 也不例外 —— 它必须**显式 force** 才照发。
+-  core.setDB(base({ analytics: false }));
++  await readFixture.prepare(base({ analytics: false }));
+   const n0 = track.EVENT_LOG.length;
+   for (const ev of track.EVENT_IDS) track.track(ev, {});
+   const afterOff = track.EVENT_LOG.length - n0;
+@@ -2247,6 +2345,8 @@
+   track.track("definitely_not_registered_event", { anything: "x" });
+   assert(track.EVENT_LOG.length - n3 === 0,
+     "未在 §12 登记的事件被发出去了（拼错事件名会静默出网）");
++  await verifyReadPrerequisites(base);
++  } finally { await readFixture.dispose(); }
+ });
+ 
+ /* ============================================================ 页面层行为守卫（r26 续）
+@@ -2263,9 +2363,10 @@
+ /**
+  * 在 Node 里加载**真实的**页面（stub `wx` / `Page` / `getApp`），返回可驱动的句柄。
+  *
+- * ⚠️ **为什么用「同步 thenable」而不是真 Promise**：`check()` 是**同步**的（`try/catch` 不接 promise），
+- *   而页面的 `globalData.ready.then(...)` 天然是异步的 → 用一个**可手动 flush 的同步 thenable**，
+- *   才能在**同一个断言**里对比「未就绪」与「已就绪」两种状态（DoD 47 的核心判据）。
++ * F18 now awaits real storage reads. The manually flushed ready thenable is retained
++ * to compare before/after page-render readiness; it never grants storage eligibility.
++ * Legacy synchronous recognition callback doubles below still drive their original
++ * branches; this fixture migration does not claim live network or platform coverage.
+  * ⚠️ **globals 必须一直装到断言结束**（页面方法在**调用时**才查全局 `wx`）→ 调用方必须 `dispose()`。
+  * ⚠️ **页面与它的依赖都要全新加载** → 否则拿到的是上一条断言留下的 DB / EVENT_LOG。
+  */
+@@ -2276,6 +2377,11 @@
+   const actions = [];          // 动作序列（setData / report / toast / modal）→ 用来判「先后顺序」
+   const store = {};            // 桩里的同步存储（r27：写/删必须**真的**生效，否则密钥链路验不到）
+   const touched = {};          // 「这个键被写过」→ 写过又被删 → 读成空，而不是回落默认假密钥
++  let readFixture = null;
++  const useReadFixture = function(){
++    if (!readFixture) readFixture = createMiniReadFixture();
++    return readFixture;
++  };
+   let captured = null;
+   let readyCb = null, readyDone = false;
+   // ⚠️ **r59：`then` 必须返回自身 + 必须有 `catch`** —— 真 Promise 两者都有，
+@@ -2547,6 +2653,12 @@
+       /** 页面当前用的 core 实例（与页面 require 到的是同一个）。 */
+       core: require(path.join(MINI, "utils", "core.js")),
+       trackLog: function(){ return require(path.join(MINI, "utils", "track.js")).EVENT_LOG; },
++      // Opt-in: seed external storage, then run the production read path.
++      readFixture: useReadFixture,
++      prepareRead: function(db, options){ return useReadFixture().prepare(db, options); },
++      disposeRead: async function(){
++        try{ if (readFixture) await readFixture.dispose(); }finally{ restore(); }
++      },
+       dispose: restore
+     };
+   } catch(e){
+@@ -2555,10 +2667,10 @@
+   }
+ }
+ 
+-check("首页 `home_view` **只在数据就绪并完成首次渲染后上报一次**（DoD 47 / 不变量 9：加载态 ≠ 空态）", () => {
++await check("首页 `home_view` **只在数据就绪并完成首次渲染后上报一次**（DoD 47 / 不变量 9：加载态 ≠ 空态）", async () => {
+   const h = loadMiniPage("pages/home/index.js");
+   try{
+-    h.core.setDB({
++    await h.prepareRead({
+       schemaVersion: 2, threshold: 7, notify: true, dnd: false, analytics: true,
+       continuousMode: true, defaultTool: null, deviceId: "d-probe-00000000",
+       categories: [{ id: "c_med", name: "药品", def: true, order: 3 }], items: []
+@@ -2583,7 +2695,7 @@
+     assert(listIdx >= 0, "首页没有渲染出列表（setData 里没有 `list`）→ 判据可能已经空转（防恒真）");
+     assert(repIdx > listIdx,
+       "home_view 在首次渲染**之前**就上报了（DoD 47：只在数据就绪并完成首次渲染后上报一次）");
+-  } finally { h.dispose(); }
++  } finally { await h.disposeRead(); }
+ });
+ 
+ check("提醒中心空态**按原因分叉**：已关闭提醒 / 全部已静音 / 真的没有（DoD 18 / DoD 44）", () => {
+@@ -4023,12 +4135,12 @@
+   } finally { am.dispose(); }
+ });
+ 
+-check("到期终局提示：**恰好一次** + 归档后不计入任何统计卡、默认折叠「已处理」（DoD 16 / 37）", () => {
++await check("到期终局提示：**恰好一次** + 归档后不计入任何统计卡、默认折叠「已处理」（DoD 16 / 37）", async () => {
+   const hm = loadMiniPage("pages/home/index.js");
+   try{
+     const core = hm.core;
+     const dayISO = function(n){ return core.toISO(core.addDays(core.today(), n)); };
+-    core.setDB({
++    await hm.prepareRead({
+       schemaVersion: 2, threshold: 7, notify: true, dnd: false, analytics: true,
+       continuousMode: true, defaultTool: null, deviceId: "d-probe-00000000",
+       categories: [{ id: "c_food", name: "食品", def: true, order: 2 }],
+@@ -4072,10 +4184,10 @@
+     hm.resolveReady();
+     assert(finalToasts().length === 1,
+       "终局提示**只给一次**，却又弹了 " + (finalToasts().length - 1) + " 条（DoD 37）");
+-  } finally { hm.dispose(); }
+-});
+-
+-check("埋点口径剔除示例数据：`item_count` 与 `home_view` 三态计数都不含示例件（DoD 42）", () => {
++  } finally { await hm.disposeRead(); }
++});
++
++await check("埋点口径剔除示例数据：`item_count` 与 `home_view` 三态计数都不含示例件（DoD 42）", async () => {
+   const hm = loadMiniPage("pages/home/index.js");
+   try{
+     const core = hm.core;
+@@ -4091,7 +4203,7 @@
+         openDate: "", openVal: "", openUnit: "m", directExpiry: "", note: "",
+         createdAt: 1792563514379, demo: true }
+     ];
+-    core.setDB({
++    await hm.prepareRead({
+       schemaVersion: 2, threshold: 7, notify: true, dnd: false, analytics: true,
+       continuousMode: true, defaultTool: null, deviceId: "d-probe-00000000",
+       categories: [{ id: "c_food", name: "食品", def: true, order: 2 }],
+@@ -4123,7 +4235,7 @@
+     assert(hv.expired === 0 && hv.expiring === 0 && hv.normal === 1,
+       "home_view 的三态计数必须剔除示例件，实得 expired=" + hv.expired +
+       " expiring=" + hv.expiring + " normal=" + hv.normal + "（DoD 42）");
+-  } finally { hm.dispose(); }
++  } finally { await hm.disposeRead(); }
+ });
+ 
+ check("语音录入：入口**先展示示例**才录音；麦克风被拒**不阻塞手填**、不丢已填内容（DoD 73 / 76）", () => {
+@@ -4944,7 +5056,7 @@
+   } finally { amb.dispose(); }
+ });
+ 
+-check("图片识别（OCR）：选图 → 压缩 → 识别 → **复用语音那套解析器**回填；埋点只报长度与枚举（DoD 99 / 100 / §5.2 F2.8）", () => {
++await check("图片识别（OCR）：选图 → 压缩 → 识别 → **复用语音那套解析器**回填；埋点只报长度与枚举（DoD 99 / 100 / §5.2 F2.8）", async () => {
+   const am = loadMiniPage("pages/add/index.js", { chooseMedia: "ok" });
+   try{
+     const aiMod = require(path.join(MINI, "utils", "ai.js"));
+@@ -4962,7 +5074,7 @@
+       };
+     };
+     try{
+-      am.core.setDB({
++      await am.prepareRead({
+         schemaVersion: 2, threshold: 7, notify: true, dnd: false, analytics: true,
+         continuousMode: true, defaultTool: null, deviceId: "d-probe-00000000",
+         categories: [{ id: "c_food", name: "食品", def: true, order: 2 }],
+@@ -5001,7 +5113,7 @@
+       assert(Number(p.text_len) > 0, "ocr_result 必须报 text_len");
+       assert(Number(p.filled) >= 1, "ocr_result 必须报 filled");
+     } finally { aiMod.ocr = orig; }
+-  } finally { am.dispose(); }
++  } finally { await am.disposeRead(); }
+ });
+ 
+ check("语音识别（ASR）：**设备直连**后回填，且**无标点**也能抽出名称（DoD 100 / §14.6 实测）", () => {
+@@ -5122,13 +5234,13 @@
+   } finally { storageMod.commit = realCommit; a.dispose(); }
+ });
+ 
+-check("r29 · 校验失败必须上报 add_fail，且 fail_field = **具体出错字段**【§12】", () => {
++await check("r29 · 校验失败必须上报 add_fail，且 fail_field = **具体出错字段**【§12】", async () => {
+   // ⚠️ **r29 前**：小程序端**只在写盘失败时报**（恒为 "form"）→ 枚举里 5 个取值全是**死值**。
+   const a = loadMiniPage("pages/add/index.js");
+   try{
+     const core = require(path.join(MINI, "utils", "core.js"));
+     const today = core.toISO(core.today());
+-    a.core.setDB({ schemaVersion:2, threshold:7, notify:true, dnd:false, analytics:true,
++    await a.prepareRead({ schemaVersion:2, threshold:7, notify:true, dnd:false, analytics:true,
+       continuousMode:false, defaultTool:null, deviceId:"d-probe-00000000",
+       categories:[{ id:"c_med", name:"药品", def:true, order:3 }], items:[] });
+     a.page.data.form = { cat:"c_med", name:"", prod:today, shelfVal:"6", shelfUnit:"d",
+@@ -5140,17 +5252,17 @@
+     assert(ff === "name", "fail_field 必须是**具体出错字段**（此处 name），实际：" + JSON.stringify(ff));
+     assert(["cat","name","prod","shelf","open","form"].indexOf(ff) >= 0,
+       "fail_field 必须落在 §12 的枚举闭集 {cat,name,prod,shelf,open,form} 内");
+-  } finally { a.dispose(); }
+-});
+-
+-check("r29 · detail_view：日期无效时**不上报 remaining_days**【§12 总则】", () => {
++  } finally { await a.disposeRead(); }
++});
++
++await check("r29 · detail_view：日期无效时**不上报 remaining_days**【§12 总则】", async () => {
+   // ⚠️ **r29 前**：小程序端恒报 `remaining_days: 0` → 后台会读成「剩余 0 天」（原型一直是不报的）。
+   const dm = loadMiniPage("pages/detail/index.js");
+   try{
+     const bad = { id:"inv1", name:"无效件", cat:"c_med", prod:"", shelfVal:"", shelfUnit:"m",
+                   openDate:"", openVal:"", openUnit:"m", directExpiry:"", note:"", createdAt:Date.now() };
+     dm.page.onLoad({ id:"inv1" });
+-    dm.core.setDB({ schemaVersion:2, threshold:7, notify:true, dnd:false, analytics:true,
++    await dm.prepareRead({ schemaVersion:2, threshold:7, notify:true, dnd:false, analytics:true,
+       continuousMode:false, defaultTool:null, deviceId:"d-probe-00000000",
+       categories:[{ id:"c_med", name:"药品", def:true, order:3 }], items:[bad] });
+     dm.resolveReady();
+@@ -5159,7 +5271,7 @@
+     assert(!("remaining_days" in reps[0].payload),
+       "日期无效时**不得**上报 remaining_days（上报 0 会被后台读成「剩余 0 天」），实际：" +
+       JSON.stringify(reps[0].payload));
+-  } finally { dm.dispose(); }
++  } finally { await dm.disposeRead(); }
+ });
+ 
+ check("r29 · 小程序端语音 / OCR 结果文案必须逐字等于 PRD §5.2 F2.7.4 ④", () => {
+@@ -5266,7 +5378,7 @@
+     "真实的 ai.asr() 在「域名不在白名单」时必须 reject 成 domain_blocked，实得：" + out.trim());
+ });
+ 
+-check("r33 · 识别失败**必须上报**（result=error + err=原因分类）且浮层**按原因给因**【DoD 104】", () => {
++await check("r33 · 识别失败**必须上报**（result=error + err=原因分类）且浮层**按原因给因**【DoD 104】", async () => {
+   const am = loadMiniPage("pages/add/index.js");
+   const aiMod = require(path.join(MINI, "utils", "ai.js"));
+   const orig = aiMod.asr;
+@@ -5275,7 +5387,7 @@
+     aiMod.asr = function(){
+       return { then: function(){ return { catch: function(fn){ fn(new Error("domain_blocked")); } }; } };
+     };
+-    am.core.setDB({
++    await am.prepareRead({
+       schemaVersion: 2, threshold: 7, notify: true, dnd: false, analytics: true,
+       continuousMode: true, defaultTool: null, deviceId: "d-probe-00000000",
+       categories: [{ id: "c_food", name: "食品", def: true, order: 2 }],
+@@ -5309,10 +5421,10 @@
+         "失败上报带了不在白名单里的字段「" + k + "」（§12）");
+     }
+     assert(String(p.text_len) === "0", "失败时没有识别文本 → text_len 必须是 0，实得 " + JSON.stringify(p.text_len));
+-  } finally { aiMod.asr = orig; am.dispose(); }
+-});
+-
+-check("r33 · 上游返回空文本必须判成 `empty`（「没听清」），不得判成 `error`【DoD 104】", () => {
++  } finally { aiMod.asr = orig; await am.disposeRead(); }
++});
++
++await check("r33 · 上游返回空文本必须判成 `empty`（「没听清」），不得判成 `error`【DoD 104】", async () => {
+   const am = loadMiniPage("pages/add/index.js");
+   const aiMod = require(path.join(MINI, "utils", "ai.js"));
+   const orig = aiMod.asr;
+@@ -5320,7 +5432,7 @@
+     aiMod.asr = function(){
+       return { then: function(fn){ fn({ text: "", duration: 1000 }); return { catch: function(){} }; } };
+     };
+-    am.core.setDB({
++    await am.prepareRead({
+       schemaVersion: 2, threshold: 7, notify: true, dnd: false, analytics: true,
+       continuousMode: true, defaultTool: null, deviceId: "d-probe-00000000",
+       categories: [{ id: "c_food", name: "食品", def: true, order: 2 }],
+@@ -5339,10 +5451,10 @@
+     const p = evs[0].payload || evs[0];
+     assert(p.result === "empty", "空文本上报的 result 必须是 empty，实得 " + JSON.stringify(p.result));
+     assert(!p.err, "空文本**不是失败** → 不得带 err，实得 " + JSON.stringify(p.err));
+-  } finally { aiMod.asr = orig; am.dispose(); }
+-});
+-
+-check("r33 · 图片通道的空文本**也必须上报**（此前 OCR 的 empty 是死枚举）【DoD 104】", () => {
++  } finally { aiMod.asr = orig; await am.disposeRead(); }
++});
++
++await check("r33 · 图片通道的空文本**也必须上报**（此前 OCR 的 empty 是死枚举）【DoD 104】", async () => {
+   const am = loadMiniPage("pages/add/index.js", { chooseMedia: "ok" });
+   const aiMod = require(path.join(MINI, "utils", "ai.js"));
+   const orig = aiMod.ocr;
+@@ -5352,7 +5464,7 @@
+     aiMod.ocr = function(){
+       return { then: function(fn){ fn({ text: "" }); return { catch: function(){} }; } };
+     };
+-    am.core.setDB({
++    await am.prepareRead({
+       schemaVersion: 2, threshold: 7, notify: true, dnd: false, analytics: true,
+       continuousMode: true, defaultTool: null, deviceId: "d-probe-00000000",
+       categories: [{ id: "c_food", name: "食品", def: true, order: 2 }],
+@@ -5368,13 +5480,13 @@
+       "图片通道空文本**必须上报** 1 次 ocr_result（此前是死枚举 → 后台看不到「拍了但没认出来」），实得 " + evs.length);
+     const p = evs[0].payload || evs[0];
+     assert(p.result === "empty", "空文本上报的 result 必须是 empty，实得 " + JSON.stringify(p.result));
+-  } finally { aiMod.ocr = orig; am.dispose(); }
+-});
+-
+-check("r33 · 未配置密钥时这次尝试**也必须上报**（err=no_key）【DoD 104】", () => {
++  } finally { aiMod.ocr = orig; await am.disposeRead(); }
++});
++
++await check("r33 · 未配置密钥时这次尝试**也必须上报**（err=no_key）【DoD 104】", async () => {
+   const am = loadMiniPage("pages/add/index.js", { noKey: true });
+   try{
+-    am.core.setDB({
++    await am.prepareRead({
+       schemaVersion: 2, threshold: 7, notify: true, dnd: false, analytics: true,
+       continuousMode: true, defaultTool: null, deviceId: "d-probe-00000000",
+       categories: [{ id: "c_food", name: "食品", def: true, order: 2 }],
+@@ -5391,7 +5503,7 @@
+     // 不得申请麦克风（DoD 76 的既有口径，不能被这次上报改坏）
+     assert(!am.actions.some(function(a){ return a.kind === "authorize"; }),
+       "未配置密钥时**不得**申请麦克风权限");
+-  } finally { am.dispose(); }
++  } finally { await am.disposeRead(); }
+ });
+ 
+ check("r33 · 识别失败的**文案闭环**：每个失败原因都必须有一句人话 + 一个合法动作【DoD 104】", () => {
+@@ -5441,10 +5553,10 @@
+   assert(coreSrc.indexOf("AI_ERROR_KINDS") >= 0, "core.js 必须持有分类闭集（两端共用的单一事实源）");
+ });
+ 
+-check("r29 · 小程序端 home_view 必须带 unread_count【§12 / §1.5 分母】", () => {
++await check("r29 · 小程序端 home_view 必须带 unread_count【§12 / §1.5 分母】", async () => {
+   const h = loadMiniPage("pages/home/index.js");
+   try{
+-    h.core.setDB({ schemaVersion:2, threshold:7, notify:true, dnd:false, analytics:true,
++    await h.prepareRead({ schemaVersion:2, threshold:7, notify:true, dnd:false, analytics:true,
+       continuousMode:true, defaultTool:null, deviceId:"d-probe-00000000",
+       categories:[{ id:"c_med", name:"药品", def:true, order:3 }], items:[] });
+     h.page.onShow();
+@@ -5454,7 +5566,7 @@
+     assert(typeof reps[0].payload.unread_count === "number",
+       "home_view 必须带 unread_count（§1.5 点击率分母的唯一来源），实际：" +
+       JSON.stringify(reps[0].payload));
+-  } finally { h.dispose(); }
++  } finally { await h.disposeRead(); }
+ });
+ 
+ 
+@@ -5493,7 +5605,7 @@
+  *      （与 PRD「主路径优先、兜底补空」正好相反）。
+  * ⚠️ **灵敏度**：每条都要能区分真实现与假实现 —— 喂「已知坏样本」必须红。
+  * ===================================================================================== */
+-check("r36 · 一次尝试只上报 1 次 + 抽取失败静默兜底（不得上报 error）【DoD 106】", () => {
++await check("r36 · 一次尝试只上报 1 次 + 抽取失败静默兜底（不得上报 error）【DoD 106】", async () => {
+   const am = loadMiniPage("pages/add/index.js");     // ⚠️ 默认桩 = 大模型不可用（reject）
+   const aiMod = require(path.join(MINI, "utils", "ai.js"));
+   const origAsr = aiMod.asr;
+@@ -5504,7 +5616,7 @@
+         return { catch: function(){} };
+       } };
+     };
+-    am.core.setDB({
++    await am.prepareRead({
+       schemaVersion: 2, threshold: 7, notify: true, dnd: false, analytics: true,
+       continuousMode: true, defaultTool: null, deviceId: "d-probe-00000000",
+       categories: [{ id: "c_food", name: "食品", def: true, order: 2 }],
+@@ -5529,10 +5641,10 @@
+       "filled 必须是本次实际填入的字段数（r36 实测：只数第二次新填的 → 偏小），实得 " + p.filled);
+     // ⚠️ **duration_ms 不在这里断言** —— 它来自 `RecorderManager.onStop` 的回调（录音机桩不提供时长），
+     //   那条守卫是 r29 的**静态**断言（`duration_ms` 不得写死 0）。
+-  } finally { aiMod.asr = origAsr; am.dispose(); }
+-});
+-
+-check("r36 · 主路径优先 + 结算后**一次性**回填（兜底不得占住字段）【DoD 106】", () => {
++  } finally { aiMod.asr = origAsr; await am.disposeRead(); }
++});
++
++await check("r36 · 主路径优先 + 结算后**一次性**回填（兜底不得占住字段）【DoD 106】", async () => {
+   // ⚠️ **灵敏度样本**：规则解析器从这句里抽出生产日期 2026-10-24；
+   //   大模型给的是 **2026-10-25** → 若实现是「兜底先行 → 再覆盖」，
+   //   兜底先把 `prod` 占住 → 大模型的值**填不进去** → 实得 2026-10-24（错）。
+@@ -5548,7 +5660,7 @@
+         return { catch: function(){} };
+       } };
+     };
+-    am.core.setDB({
++    await am.prepareRead({
+       schemaVersion: 2, threshold: 7, notify: true, dnd: false, analytics: true,
+       continuousMode: true, defaultTool: null, deviceId: "d-probe-00000000",
+       categories: [{ id: "c_food", name: "食品", def: true, order: 2 }],
+@@ -5570,10 +5682,10 @@
+     const p = evs[0].payload || evs[0];
+     assert(p.result === "filled" && Number(p.filled) === 3,
+       "抽取成功 → `filled` 且 filled=3（本次实际填入的字段数），实得 " + p.result + "/" + p.filled);
+-  } finally { aiMod.asr = origAsr; am.dispose(); }
+-});
+-
+-check("r36 · 规则兜底路径也必须能判出 `no_field`（**不是** `not_extracted`）【DoD 106】", () => {
++  } finally { aiMod.asr = origAsr; await am.disposeRead(); }
++});
++
++await check("r36 · 规则兜底路径也必须能判出 `no_field`（**不是** `not_extracted`）【DoD 106】", async () => {
+   const am = loadMiniPage("pages/add/index.js");
+   const aiMod = require(path.join(MINI, "utils", "ai.js"));
+   const origAsr = aiMod.asr;
+@@ -5584,7 +5696,7 @@
+         return { catch: function(){} };
+       } };
+     };
+-    am.core.setDB({
++    await am.prepareRead({
+       schemaVersion: 2, threshold: 7, notify: true, dnd: false, analytics: true,
+       continuousMode: true, defaultTool: null, deviceId: "d-probe-00000000",
+       categories: [{ id: "c_food", name: "食品", def: true, order: 2 }],
+@@ -5613,7 +5725,7 @@
+     const p = evs[0].payload || evs[0];
+     assert(p.result === "no_field",
+       "上报的 result 必须是 `no_field`（与浮层同一口径），实得 " + p.result);
+-  } finally { aiMod.asr = origAsr; am.dispose(); }
++  } finally { aiMod.asr = origAsr; await am.disposeRead(); }
+ });
+ 
+ check("r36 · 抽取请求必须带**超时上限**（否则网络不通时用户干等 60 秒）【DoD 106】", () => {
+@@ -7543,7 +7655,7 @@
+  * ⚠️ **期望值独立手算**（135 斤 = 135 × 500 g = 67500 g = 67.5 kg）。
+  * ========================================================================== */
+ 
+-check("r59 · 瘦了么语音页面（DoD 120）：**示例前置是硬前置** + **未配密钥 = 通道不启动**", () => {
++await check("r59 · 瘦了么语音页面（DoD 120）：**示例前置是硬前置** + **未配密钥 = 通道不启动**", async () => {
+   // ① **首页入口：有密钥才解灰、才跳页；没密钥不跳页**
+   {
+     const h = loadMiniPage("pages/weight/index.js", { noKey: true });
+@@ -7556,7 +7668,7 @@
+       // ⚠️ **首页绝不申请麦克风**（申请麦克风是语音页的事）
+       assert(!h.actions.some(function(a){ return a.kind === "authorize" || a.kind === "recorder"; }),
+         "瘦了么首页**不得**申请麦克风 / 开始录音（首页只负责跳转）");
+-    } finally { h.dispose(); }
++    } finally { await h.disposeRead(); }
+   }
+   {
+     const h = loadMiniPage("pages/weight/index.js");   // 默认给假密钥 = 已配置
+@@ -7566,14 +7678,14 @@
+       assert(nav.length === 1, "已配置密钥时点语音入口必须跳到语音页一次，实得 " + nav.length + " 次");
+       assert(/pages\/weight\/voice\?from=home/.test(nav[0].url),
+         "语音入口必须跳到 /pages/weight/voice?from=home（from 决定「确认并保存」是落库还是回填），实得 " + nav[0].url);
+-    } finally { h.dispose(); }
++    } finally { await h.disposeRead(); }
+   }
+ 
+   // ② **语音页：进页面先展示示例，绝不直接开录**（F03-B2）
+   {
+     const v = loadMiniPage("pages/weight/voice.js", { noKey: true });
+     try{
+-      v.core.setDB({ schemaVersion: 3, analytics: true, deviceId: "d-probe-00000000", items: [], weights: [], weightSettings: null });
++      await v.prepareRead({ schemaVersion: 3, analytics: true, deviceId: "d-probe-00000000", items: [], weights: [], weightSettings: null });
+       v.page.onLoad({ from: "home" });
+       assert(v.page.data.stage === "example",
+         "语音页进页面必须是**示例态**（示例前置是硬前置，F03-B2），实得 " + v.page.data.stage);
+@@ -7590,14 +7702,14 @@
+         "未配置密钥时点「开始录音」**不得申请麦克风**（F03-B1：用户白授权了一次却用不了）");
+       assert(!v.actions.some(function(a){ return a.kind === "recorder"; }),
+         "未配置密钥时点「开始录音」**不得开始录音**（F03-B1）");
+-    } finally { v.dispose(); }
++    } finally { await v.disposeRead(); }
+   }
+ 
+   // ④ **麦克风权限被拒 → 提示 + 不开始录音**（F03-B11 / 异常表）
+   {
+     const v = loadMiniPage("pages/weight/voice.js", { authorize: "deny" });
+     try{
+-      v.core.setDB({ schemaVersion: 3, analytics: true, deviceId: "d-probe-00000000", items: [], weights: [], weightSettings: null });
++      await v.prepareRead({ schemaVersion: 3, analytics: true, deviceId: "d-probe-00000000", items: [], weights: [], weightSettings: null });
+       v.page.onLoad({ from: "home" });
+       v.page.onStart();
+       assert(v.actions.some(function(a){ return a.kind === "authorize"; }), "点「开始录音」必须申请麦克风权限");
+@@ -7605,11 +7717,11 @@
+         "麦克风被拒必须弹一个说明 + 给「改用手动填」的出口（不能毫无反馈）");
+       assert(!v.actions.some(function(a){ return a.kind === "recorder"; }),
+         "麦克风被拒**不得**开始录音（没权限录不出东西）");
+-    } finally { v.dispose(); }
+-  }
+-});
+-
+-check("r59 · 瘦了么语音页面（DoD 120）：**核对浮层同时给「听到的」与「理解成的」** + **恰好上报 1 次**", () => {
++    } finally { await v.disposeRead(); }
++  }
++});
++
++await check("r59 · 瘦了么语音页面（DoD 120）：**核对浮层同时给「听到的」与「理解成的」** + **恰好上报 1 次**", async () => {
+   const TEXT = "今天早上称了 135 斤";
+ 
+   // ① **模型主路径**：浮层必须同时有原文与字段清单；换算说明必须显示
+@@ -7619,7 +7731,7 @@
+       extractRaw: { value: 135, unit: "斤", relDate: "今天", date: "", note: "" }
+     });
+     try{
+-      v.core.setDB({ schemaVersion: 3, analytics: true, deviceId: "d-probe-00000000", items: [], weights: [], weightSettings: null });
++      await v.prepareRead({ schemaVersion: 3, analytics: true, deviceId: "d-probe-00000000", items: [], weights: [], weightSettings: null });
+       v.page.onLoad({ from: "home" });
+       v.page.extractAndSettle(TEXT, v.page.stampRecog());
+       const rv = v.page.data.review;
+@@ -7640,14 +7752,14 @@
+         "只报识别原文的**长度**（绝不报原文），实得 text_len=" + JSON.stringify(ev[0] && ev[0].text_len));
+       assert(!("text" in (ev[0] || {})) && !("heard" in (ev[0] || {})),
+         "上报里**绝不允许**出现识别原文（F03-B15）");
+-    } finally { v.dispose(); }
++    } finally { await v.disposeRead(); }
+   }
+ 
+   // ③ **模型失败 → 规则兜底 → result = fallback（**不是 error**）**（F03-B12）
+   {
+     const v = loadMiniPage("pages/weight/voice.js", { asrText: TEXT, extractFail: true });
+     try{
+-      v.core.setDB({ schemaVersion: 3, analytics: true, deviceId: "d-probe-00000000", items: [], weights: [], weightSettings: null });
++      await v.prepareRead({ schemaVersion: 3, analytics: true, deviceId: "d-probe-00000000", items: [], weights: [], weightSettings: null });
+       v.page.onLoad({ from: "home" });
+       v.page.extractAndSettle(TEXT, v.page.stampRecog());
+       const ev = v.trackLog().filter(function(e){ return e.name === "weight_voice_result"; });
+@@ -7657,14 +7769,14 @@
+         JSON.stringify(ev[0]));
+       assert(v.page.data.stage === "review",
+         "兜底抽到字段后仍要进核对浮层（用户照样得看见「理解成了什么」），实得 " + v.page.data.stage);
+-    } finally { v.dispose(); }
++    } finally { await v.disposeRead(); }
+   }
+ 
+   // ④ **识别通道失败（ASR 失败）→ result = error**（这是**唯一**报 error 的地方）
+   {
+     const v = loadMiniPage("pages/weight/voice.js", { asrText: TEXT });
+     try{
+-      v.core.setDB({ schemaVersion: 3, analytics: true, deviceId: "d-probe-00000000", items: [], weights: [], weightSettings: null });
++      await v.prepareRead({ schemaVersion: 3, analytics: true, deviceId: "d-probe-00000000", items: [], weights: [], weightSettings: null });
+       v.page.onLoad({ from: "home" });
+       v.page.finishError("network");
+       assert(v.page.data.stage === "error", "识别失败必须进失败态（给可读原因 + 重试），实得 " + v.page.data.stage);
+@@ -7672,7 +7784,7 @@
+       assert(ev.length === 1, "识别失败也必须上报 1 次（否则后台看不到失败率），实得 " + ev.length + " 次");
+       assert(ev[0] && ev[0].result === "error",
+         "识别通道失败 → result 必须是 error，实得 " + JSON.stringify(ev[0]));
+-    } finally { v.dispose(); }
++    } finally { await v.disposeRead(); }
+   }
+ 
+   // ⑤ **越界 / 未来日期：丢弃该字段并说明原因**（F03-B13 / B14）
+@@ -7682,7 +7794,7 @@
+       extractRaw: { value: 600, unit: "公斤", relDate: "", date: "", note: "" }
+     });
+     try{
+-      v.core.setDB({ schemaVersion: 3, analytics: true, deviceId: "d-probe-00000000", items: [], weights: [], weightSettings: null });
++      await v.prepareRead({ schemaVersion: 3, analytics: true, deviceId: "d-probe-00000000", items: [], weights: [], weightSettings: null });
+       v.page.onLoad({ from: "home" });
+       v.page.extractAndSettle("六百公斤", v.page.stampRecog());
+       const rv = v.page.data.review;
+@@ -7691,7 +7803,7 @@
+       assert(rv && rv.dropWeight,
+         "越界必须**说明原因**（用户要知道为什么不填），实得 " + JSON.stringify(rv && rv.dropWeight));
+       assert(rv && rv.canSave === false, "没有体重时「确认并保存」必须不可用");
+-    } finally { v.dispose(); }
++    } finally { await v.disposeRead(); }
+   }
+ });
+ 
+@@ -11822,3 +11934,8 @@
+   process.exit(1);
+ }
+ console.log("✅ 小程序守卫全部通过");
++
++})().catch(function(e){
++  console.error("minicheck runner failed:", e && e.stack || e);
++  process.exitCode = 1;
++});

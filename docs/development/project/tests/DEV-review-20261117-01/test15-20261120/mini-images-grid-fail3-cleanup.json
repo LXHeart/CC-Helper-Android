@@ -1,0 +1,21 @@
+{
+  "files": [],
+  "sources": [
+    {
+      "name": "grid",
+      "path": "http://usr/TEST15-author-images-grid.png",
+      "exists": true
+    },
+    {
+      "name": "water",
+      "path": "http://usr/TEST15-author-images-water.png",
+      "exists": true
+    },
+    {
+      "name": "alpha",
+      "path": "http://usr/TEST15-author-images-alpha.png",
+      "exists": true
+    }
+  ],
+  "pending": 0
+}

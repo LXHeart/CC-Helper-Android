@@ -1,0 +1,57 @@
+--- before/tools/mutation-check.js
++++ after/tools/mutation-check.js
+@@ -1429,8 +1429,8 @@
+     id: "M191",
+     desc: "提醒扫描入口 scanAll() 改回返回 Promise（页面把它当同步对象用 → scan.finals 是 undefined → .map/.length 直接崩 → 提醒中心页整页渲染不出来、首页扫描提示抛异常）",
+     file: "miniprogram/utils/alerts.js",
+-    from: "function scanAll(){\n  const freshAlerts = scanAlerts();\n  const freshFinals = scanFinals();\n  return { alerts: freshAlerts, finals: freshFinals };\n}",
+-    to:   "function scanAll(){\n  return Promise.resolve().then(function(){\n    const freshAlerts = scanAlerts();\n    const freshFinals = scanFinals();\n    return { alerts: freshAlerts, finals: freshFinals };\n  });\n}"
++    from: "function scanAll(onSettled){\n  return scan(true, true, onSettled);\n}",
++    to:   "function scanAll(onSettled){\n  return Promise.resolve(scan(true, true, onSettled));\n}"
+   },
+   {
+     id: "M192",
+@@ -1574,8 +1574,8 @@
+     id: "M209",
+     desc: "`analytics_toggle` 带了 `item_count`（omitItemCount 失效）→ 「关闭后不再上报台账件数」这句对外承诺是**假的**（DoD 51）",
+     file: "miniprogram/utils/track.js",
+-    from: "  if (o.omitItemCount) delete payload.item_count;",
+-    to:   "  if (false) delete payload.item_count;"
++    from: "  if (!o.omitItemCount && allow.indexOf(\"item_count\") >= 0){",
++    to:   "  if (name === \"analytics_toggle\" || (!o.omitItemCount && allow.indexOf(\"item_count\") >= 0)){"
+   },
+   {
+     id: "M210",
+@@ -1602,8 +1602,8 @@
+     id: "M212",
+     desc: "`home_view` 被挪到**加载态**上报（从 ready 回调里提到 onShow 的同步路径）→ 北极星被一批假 0 污染（DoD 47 / 不变量 9：`home_view` 只在数据就绪并完成首次渲染后上报一次）",
+     file: "miniprogram/pages/home/index.js",
+-    from: "    app.globalData.ready.then(() => {\n      // ⚠️ **打开时全量扫描**（§5.6）：置位提醒去重位 + 终局提示。",
+-    to:   "    track.track(\"home_view\", { filter: this.catFilter, expired: 0, expiring: 0, normal: 0 });\n    app.globalData.ready.then(() => {\n      // ⚠️ **打开时全量扫描**（§5.6）：置位提醒去重位 + 终局提示。"
++    from: "    app.globalData.ready.then(() => {\n      if (!this._visible || showVersion !== this._showVersion) return;",
++    to:   "    track.track(\"home_view\", { filter: this.catFilter, expired: 0, expiring: 0, normal: 0 });\n    app.globalData.ready.then(() => {\n      if (!this._visible || showVersion !== this._showVersion) return;"
+   },
+   {
+     id: "M213",
+@@ -1982,8 +1982,8 @@
+     id: "M263",
+     desc: "埋点 `item_count` **不剔除示例件** → 北极星口径把 45 件示例算成用户的物品（DoD 42 / §1.5）",
+     file: "miniprogram/utils/track.js",
+-    from: "    item_count: db.items.filter(function(x){ return x.demo !== true; }).length",
+-    to:   "    item_count: db.items.filter(function(x){ return true; }).length   // 变异：不剔除 demo"
++    from: "    payload.item_count = db.items.filter(function(x){ return x.demo !== true; }).length;",
++    to:   "    payload.item_count = db.items.filter(function(x){ return true; }).length;"
+   },
+   {
+     id: "M264",
+@@ -2105,8 +2105,8 @@
+     id: "M280",
+     desc: "首页 **onShow 不重算** → 改完阈值回到首页，统计卡 / 状态胶囊 / 列表全是旧的（DoD 9）",
+     file: "miniprogram/pages/home/index.js",
+-    from: "      const scan = alerts.scanAll();\n      this.render();",
+-    to:   "      const scan = alerts.scanAll();"
++    from: "        try{\n          this.render();\n          if (scan.ok) this.showScanTips(scan);",
++    to:   "        try{\n          if (scan.ok) this.showScanTips(scan);"
+   },
+   {
+     id: "M281",

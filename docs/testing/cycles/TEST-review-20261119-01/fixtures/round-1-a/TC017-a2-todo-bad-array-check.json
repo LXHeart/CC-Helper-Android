@@ -1,0 +1,14 @@
+{
+  "label": "todo-bad-array",
+  "flags": {
+    "global": false,
+    "item": false,
+    "ledger": false,
+    "todo": true,
+    "weight": false
+  },
+  "mainRawSame": true,
+  "todoRawSame": true,
+  "modulePath": "pages/todo/index",
+  "moduleLoadError": true
+}

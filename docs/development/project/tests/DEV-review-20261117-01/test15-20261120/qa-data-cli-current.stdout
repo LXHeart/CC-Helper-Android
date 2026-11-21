@@ -1,0 +1,15 @@
+{
+  "ok": true,
+  "tool": "automation_runtime_info",
+  "clientName": "Codex",
+  "result": {
+    "success": true,
+    "currentPage": {
+      "pageId": 5294,
+      "path": "pages/overview/index",
+      "query": {},
+      "route": "/pages/overview/index",
+      "title": "今日总览"
+    }
+  }
+}

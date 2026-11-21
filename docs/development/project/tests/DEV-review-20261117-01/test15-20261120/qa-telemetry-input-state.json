@@ -1,0 +1,20 @@
+{
+  "at": "2026-11-20T13:12:41.339330+08:00",
+  "source_manifest": "mini-telemetry-production-baseline.json",
+  "full_manifest": "mini-telemetry-full-baseline.json",
+  "staged_sha256": "ac21981b4ae32af921415e1f5607a58e0f8560c6265b597591f0130b8fe7ed08",
+  "test_files": [
+    {
+      "path": "miniprogram/tests/review-test15-data.test.js",
+      "sha256": "093122f15164757f8ece637b7b467ccef49e806d83cb4bdba556611037e74bd0"
+    },
+    {
+      "path": "miniprogram/tests/review-cr1-session.test.js",
+      "sha256": "bfe35f8423bb742bf4ae06c7a28aba809b5e06f261d5d27ab3aed73af98d6244"
+    },
+    {
+      "path": "miniprogram/tests/review-cr3-state.test.js",
+      "sha256": "2bf1fd70c025cace6f0e87de0ec19bcd81853423f916a692bc50ad9bc78102fa"
+    }
+  ]
+}

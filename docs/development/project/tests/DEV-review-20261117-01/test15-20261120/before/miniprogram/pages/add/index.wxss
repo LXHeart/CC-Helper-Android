@@ -1,0 +1,228 @@
+/* P2 添加物品（PRD §5.2 / §8.1） */
+.page{ padding-bottom:200rpx; }
+.sec-title.sm{ font-size:32rpx; margin:0 0 20rpx; }
+.card{ margin-bottom:28rpx; }
+
+/* —— 分类选择（选中态：绿描边 + 浅绿底 + 右上角对勾徽标） —— */
+.cselect{
+  position:relative; display:inline-flex; align-items:center; justify-content:center;
+  /* ⚠️ **热区 ≥ 44×44**（PRD DoD 39 点名 `.cselect` 分类选择）→ 88rpx。此前 80rpx（40px）。 */
+  /* ⚠️ **r34**：此前 padding 0 32rpx（=0 16pt）、圆角 16rpx（=8pt）→
+   *   与 PRD §8.2「Chip（分类选择）」（内边距 11px 20px、圆角 14px，原型实测）不符 → 已拉齐。 */
+  min-height:44px; padding:22rpx 40rpx; margin:0 20rpx 20rpx 0;
+  border-radius:28rpx; border:2rpx solid #e8dfd1; background:#fffdfa;
+  font-size:28rpx; color:#29251f;
+}
+.cselect.on{ border-color:#4d3045; background:#e8dfe5; color:#3d2537; font-weight:600; }
+.cselect.dashed{ border-style:dashed; border-color:#917d6d; color:#3d2537; }
+.tick{
+  position:absolute; top:-14rpx; right:-14rpx;
+  width:36rpx; height:36rpx; border-radius:18rpx; background:#4d3045;
+  display:flex; align-items:center; justify-content:center;
+}
+.tick-ico{ width:22rpx; height:22rpx; }
+
+/* —— 行（标签列固定宽 + 值列右对齐） —— */
+.row{
+  display:flex; align-items:center; justify-content:space-between;
+  min-height:96rpx; padding:16rpx 0; border-bottom:2rpx solid #917d6d;
+}
+.row:last-of-type{ border-bottom:none; }
+.lbl{ width:192rpx; font-size:30rpx; font-weight:700; color:#29251f; flex-shrink:0; }
+.val{ flex:1; min-width:0; text-align:right; font-size:28rpx; color:#6a635a; }
+.val .ph{ color:#6a635a; }
+.name-in{min-height:44px;  text-align:right; font-size:30rpx; color:#29251f; }
+.num-row{ display:flex; align-items:center; justify-content:flex-end; }
+.num-in{
+  width:80px; height:44px; text-align:right; font-size:30rpx; color:#29251f;
+  border-bottom:2rpx solid #917d6d;                 /* ⚠️ 输入控件边界 ≥3:1（§8.1） */
+}
+/** ⚠️ **热区 ≥ 44×44**（PRD DoD 39 点名 `.datebtn` 日期按钮 → 本页等价物 `.date`）：
+ *    此前 `.date` 没有高度声明 → 实际热区 = 里面的 32rpx 图标（16px）→ 移动端点不中。
+ *    88rpx = 44px。 */
+.date{ display:flex; align-items:center; justify-content:flex-end; min-height:44px; }
+.cal-ico{ width:32rpx; height:32rpx; margin-left:12rpx; }
+/* —— 日期「清除」/ 整组「清空这一组」（CR-011）——
+   ⚠️ 两者都是可点元素 → 热区 ≥ 88rpx（DoD 39）；视觉做弱（次级绿字），不与主操作抢注意力。 */
+.date-clear{
+  margin-left:20rpx; padding:0 16rpx; min-height:44px; line-height:44px;
+  font-size:26rpx; color:#3d2537; text-decoration:underline;
+}
+.group-clear{
+  margin-top:8rpx; min-height:44px; line-height:44px; text-align:right;
+  font-size:26rpx; color:#3d2537; text-decoration:underline;
+}
+
+/* —— 单位分段 —— */
+.unit-seg{ display:flex; background:#efe9e0; border-radius:12rpx; padding:4rpx; margin-left:16rpx; }
+.unit{ min-width:44px; height:44px; line-height:44px; text-align:center; border-radius:10rpx; font-size:26rpx; color:#6a635a; }
+.unit.on{ background:#fffdfa; color:#3d2537; font-weight:700; box-shadow:0 2rpx 6rpx rgba(63,48,36,.08); }
+
+/* —— 录入方式分段 —— */
+.seg{ display:flex; background:#efe9e0; border-radius:12rpx; padding:6rpx; margin:24rpx 0 12rpx; }
+.seg-item{
+  flex:1; min-width:0; height:44px; line-height:44px; text-align:center; border-radius:10rpx;
+  font-size:26rpx; color:#6a635a;
+}
+.seg-item.on{ background:#fffdfa; color:#3d2537; font-weight:700; box-shadow:0 2rpx 6rpx rgba(63,48,36,.08); }
+/* ⚠️ **来源标记**（PRD §5.2 F2.7.4 ③ / F2.8.3）——
+   「来自语音」/「来自图片」**一行 12px 灰字** → 24rpx（≈12px）。
+   ⚠️ **小程序端此前完全没有这个标记**（原型有）→ 用户看不出哪个字段是自动填的。 */
+.from-src{ font-size:24rpx; color:#6a635a; line-height:1.6; padding:4rpx 0 0; }
+.hint{ font-size:24rpx; color:#6a635a; line-height:1.6; margin-bottom:8rpx; }
+/** ⚠️ **热区 ≥ 44×44**（PRD DoD 39 点名 `.hintlink` 建议链接 → 本页等价物 `.suggest`）：
+ *    此前只有 padding 撑出 ≈60rpx（30px）。 */
+.suggest{ min-height:44px; margin-top:16rpx; padding:16rpx 20rpx; background:#e8dfe5; border-radius:12rpx; font-size:24rpx; color:#3d2537; }
+
+/* —— 语音入口 —— */
+.voice-entry{min-height:44px;  display:flex; align-items:center; justify-content:center; padding:32rpx; }
+.voice-hover{ background:#e8dfe5; }
+.voice-ico{ width:40rpx; height:40rpx; margin-right:16rpx; }
+.voice-txt{ font-size:30rpx; color:#3d2537; font-weight:600; }
+
+/* —— 底部 CTA —— */
+.save{ margin-top:32rpx; }
+.finish{ margin-top:20rpx; }
+
+/* —— 浮层（底部弹出） —— */
+.mask{ position:fixed; left:0; right:0; top:0; bottom:0; background:rgba(41,37,31,.42); z-index:200; }
+/* ⚠️ **r35 · SA-08**：底部浮层三件套（`docs/requirements/project/prototypes/ux-spec.md` §4.2.2 / §4.3）
+ *   ① `position:fixed`（原 `absolute` 是相对 `.mask` 定位 → 页面滚动时浮层跟着跑）
+ *   ② `max-height:78vh` → 全工程统一值（上限 85vh；78vh 在 iPhone SE 568pt 上 = 443pt）
+ *   ③ flex 三段式 → 内容超长时**底部按钮始终可见**（§4.3「底部按钮必须始终可见」）
+ *      ⚠️ **不许加 `overflow-y:auto`**（PRD §14.4：不得造内层滚动容器；iOS 上会滚动穿透到底层页面）
+ *      → 超长内容按 §4.3 方案③「分页 / 折叠」处理，不靠造滚动层
+ *   ⚠️ 本页有 **6 个浮层实例**（`.sheet.cal` ×1 + `.sheet.voice` ×5），共用同一套类名 → 一次改全中。 */
+.sheet{
+  position:fixed; left:0; right:0; bottom:0;
+  background:#fffdfa; border-radius:28rpx 28rpx 0 0;
+  padding:32rpx 32rpx calc(32rpx + env(safe-area-inset-bottom));
+  max-height:78vh;
+  display:flex; flex-direction:column;
+}
+/* 内容区：`flex:1` + `min-height:0`（允许在 max-height 内收缩）→ 按钮不被推出屏幕
+   ⚠️ `overflow:hidden`（**不是** `overflow:auto`）：A-25 只禁 `auto/scroll` 这类**内层滚动容器**，
+   `hidden` 不造滚动条、不违反 PRD §14.4 → 作用是「内容超出时干净裁切」，
+   而不是「内容溢出后盖在底部按钮上」（后者会让按钮看起来被文字压住、像是坏掉了）。
+   ⚠️ 残留项（**未闭环**）：语音/识别结果浮层内容长（原文 + 6 行核对清单 + 按钮），
+   在 iPhone SE（568pt）上仍可能被裁切 → §4.3 方案③「分页 / 折叠」尚未落地 → 已登记进 L3 真机验收清单。 */
+.sheet-body{ flex:1; min-height:0; min-width:0; overflow:hidden; }
+
+/* —— 自绘日历（flex 逐格，类名 .cd-cell） —— */
+.cal-head{ display:flex; align-items:center; justify-content:space-between; margin-bottom:16rpx; }
+.cal-title{ font-size:32rpx; font-weight:700; color:#29251f; flex:0 0 auto; }
+.cal-nav{
+  width:44px; height:44px;                 /* 热区 ≥ 44×44 */
+  display:flex; align-items:center; justify-content:center; border-radius:44rpx;
+  /* ⚠️ **预留描边位**（正常态透明）：禁用态要加 3rpx 的置灰描边当**非颜色线索**
+   *   （§6.1 的 UX-A-21 / §2.6 的 B-13 / DoD 38）→ 不预留的话两个状态切换时按钮会跳 1.5px。 */
+  border:3rpx solid transparent;
+}
+/* ⚠️ **UX-A-21 + UX-A-28（§6.1 / §2.6 的 B-13 / §3.4.6 的 C-13 · DoD 38）**：
+ *   到边界（`.off`）时**不得只靠「变淡」表意** → 除了文字换置灰色，还加**一圈置灰描边**
+ *   （**形状线索**，不是颜色线索）→ `#6a635b` on `#fffdfa`（浮层底）= **5.83:1** ≥ 3:1。
+ *   ⚠️ `aria-label` 那条是**读屏层面**的线索（另一个人加的）→ 视觉层面靠这圈描边，两者不重复。 */
+.cal-nav.off{ color:#6a635b; border:3rpx solid #6a635b; }
+.cal-ico-s{ width:32rpx; height:32rpx; }
+.cal-ico-s.flip{ transform:rotate(180deg); }
+.cd-grid{ display:flex; flex-wrap:wrap; }
+.cd-wd{
+  width:14.2857%; height:56rpx; line-height:56rpx; text-align:center;
+  font-size:24rpx; color:#6a635a;
+}
+.cd-cell{
+  width:14.2857%; height:88rpx; line-height:88rpx; text-align:center;   /* ⚠️ 格高 44×44（§11） */
+  font-size:28rpx; color:#29251f;
+  /* ⚠️ **预留描边位**（正常态透明）：不可选格要加 3rpx 的置灰描边当**非颜色线索**
+   *   （§2.6 的 B-13 / §6.1 的 UX-A-28）→ 不预留的话「可选 ↔ 不可选」切换时文字会跳 1.5px。 */
+  border:3rpx solid transparent;
+}
+/* ⚠️ **「非本月但可选」**（`.out`）→ 只是**弱一点**，**不画框**（它是可点的，不能被误读成不可选）。 */
+.cd-cell.out{ color:#6a635a; }
+/* ⚠️ **UX-A-21 + UX-A-28（§6.1 / §2.6 的 B-13 · DoD 38）**：不可选格**不得只靠颜色表意**
+ *   → 加**置灰描边**（形状线索）→ `#6a635b` on `#fffdfa` = **5.83:1** ≥ 3:1（图形边界）。
+ *   ⚠️ **必须与 `.cd-cell.out` 的声明不同** —— 否则用户分不清「点不动」和「不是本月」
+ *      （§2.6 的 B-13 明写「必须与 .cd-cell.out 区分开」；UX-A-28 也判这条）。 */
+.cd-cell.disabled{ color:#6a635b; border:3rpx solid #6a635b; }
+.cd-cell.on{ background:#4d3045; color:#FFFFFF; border-radius:12rpx; }
+.cal-ok{ margin-top:24rpx; flex:0 0 auto; }
+
+/* —— 语音「识别中…」波纹（**6 个，逐个延迟**）——
+   ⚠️ 原型用 `.wave i:nth-child(2)…(7)` 做延迟 → **WXSS 不支持带参数的伪类**（§14.4）→
+   改成 `wx:for` 生成 6 个元素 + 行内 `animation-delay`（逐个错开 → 依次起伏）。 */
+.wave{ display:flex; justify-content:center; align-items:flex-end; height:120rpx; margin:32rpx 0 8rpx; }
+.wave-i{
+  width:16rpx; height:40rpx; margin:0 10rpx; border-radius:8rpx; background:#4d3045;
+  animation:wave 1s ease-in-out infinite alternate;
+}
+@keyframes wave{
+  from{ height:32rpx; opacity:.6; }
+  to{ height:96rpx; opacity:1; }
+}
+
+/* —— 语音浮层 —— */
+/* ⚠️ **r35 · SA-08**：标题与按钮固定（`flex:0 0 auto`）→ 内容再长也不把它们挤出屏幕 */
+.v-title{ font-size:36rpx; font-weight:700; color:#29251f; margin-bottom:12rpx; flex:0 0 auto; }
+.v-desc{ font-size:26rpx; color:#6a635a; line-height:1.6; margin-bottom:12rpx; }
+.v-example{
+  background:#e8dfe5; border-radius:12rpx; padding:24rpx; margin:12rpx 0 20rpx;
+  font-size:30rpx; color:#3d2537; font-weight:600; line-height:1.6;
+}
+.v-point{ font-size:26rpx; color:#6a635a; line-height:1.7; }
+.v-point.warn{ color:#7e5e34; margin-top:16rpx; }
+.v-btn{ margin-top:24rpx; flex:0 0 auto; }
+/* ⚠️ **重试入口**（r29 · 与原型「再录一次 / 再拍一张」同一口径）——
+   识别结果不对时的**唯一出路**是重来一次，不能让用户退出页面再进来。
+   视觉上刻意做弱（次文字色 + 下划线），不与主按钮抢注意力。 */
+.v-retry{
+  margin-top:20rpx; font-size:26rpx; color:#3d2537; text-decoration:underline;
+  /* ⚠️ 热区按 §11 取 **88rpx**（750rpx = 375px → 88rpx = 44px）—— 44rpx 只有 22px，够不到。 */
+  text-align:center; min-height:44px; line-height:44px;
+}
+/* —— 识别结果的「听到」+「理解成」核对区（CR-012 · PRD §5.2 F2.7.8 ⑥）——
+   ⚠️ 结果浮层内容变长（原文 + 6 行清单 + 按钮）→ **不许把「关闭」按钮顶出屏幕**。
+   ⚠️ **r35 · SA-08**：原 `.sheet.voice{ overflow-y:auto; }` **已删除**（PRD §14.4 禁造内层滚动容器；
+   iOS 上会滚动穿透到底层页面）→ 改为 `.sheet` 的 flex 三段式 + `.sheet-body{ overflow:hidden }`。 */
+.v-heard{
+  margin:8rpx 0 12rpx; padding:16rpx 20rpx; background:#f2ece3; border-radius:12rpx;
+  font-size:26rpx; color:#6a635a; line-height:1.7; word-break:break-all;
+}
+.rv-head{ display:flex; align-items:baseline; justify-content:space-between; margin:12rpx 0 4rpx; }
+.rv-title{ font-size:28rpx; font-weight:700; color:#29251f; }
+.rv-group{ font-size:24rpx; color:#3d2537; }
+/* ⚠️ 每一行都可点（定位到表单字段）→ 热区 ≥ 88rpx（DoD 39） */
+.rv-row{
+  display:flex; align-items:center; min-height:44px; padding:8rpx 0;
+  border-bottom:2rpx solid #e8dfd1;
+}
+.rv-lbl{ width:176rpx; flex-shrink:0; font-size:26rpx; color:#29251f; font-weight:600; }
+.rv-main{ flex:1; min-width:0; display:flex; flex-direction:column; align-items:flex-end; text-align:right; }
+.rv-val{ font-size:28rpx; color:#29251f; }
+.rv-val.filled{ color:#3d2537; font-weight:700; }
+.rv-val.none{ color:#6a635a; }
+.rv-val.compound{ color:#7e5e34; }
+.rv-reason{ font-size:22rpx; color:#6a635a; line-height:1.6; }
+.rv-hint{ font-size:24rpx; color:#6a635a; line-height:1.6; margin-top:8rpx; text-align:right; }
+
+/* —— 新建分类内联输入 —— */
+.input{
+  height:44px; border-bottom:2rpx solid #917d6d; font-size:30rpx; color:#29251f;
+}
+.row-btns{ display:flex; margin-top:28rpx; }
+.row-btns .btn-ghost{ flex:1; min-width:0; margin-right:20rpx; }
+.row-btns .btn-primary{ flex:1; min-width:0; }
+/** ⚠️ **热区 ≥ 44×44**（PRD §8.2 次级 44px / 主按钮 56px）→ 88rpx = 44px。
+ *    此前 `.sm` 变体写 80rpx（40px）→ **比标准按钮矮一档，热区不达标**。 */
+.btn-ghost.sm, .btn-primary.sm{ height:44px; line-height:44px; font-size:28rpx; }
+
+/* —— 焦点态（UX-A-07 · §3.2）——
+ * ⚠️ **每个 `<input>` / `<textarea>` 都带 `focus-class="input-focus"`** → 键盘弹出时
+ *   用户能看到焦点在哪（原先 58 个输入框零焦点样式）。
+ * ⚠️ **颜色取 `app.wxss` 的 `page{}` 令牌字面量**（不得写 `var(--x)`：小程序 WXSS 的
+ *   变量展开无官方承诺 → 令牌化只认字面量）：
+ *   - `border-color:#4d3045` = `--primary`（梅子紫主色）
+ *   - `box-shadow` 里的 `rgba(63,48,36,.24)` = `--shadow-e3` 已登记的暖棕阴影色
+ * ⚠️ **不写 `color:`** —— 焦点态只改描边与焦点环，不碰文字通道（J1/J2 红线）。
+ * ⚠️ **放在文件末尾** → 同特异性下后出现者胜 → 覆盖各页 `.input` / `.area` 的 border 简写。
+ */
+.input-focus{ border-color:#4d3045; box-shadow:0 0 0 4rpx rgba(63,48,36,.24); }

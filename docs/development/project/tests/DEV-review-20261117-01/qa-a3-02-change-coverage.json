@@ -1,0 +1,20 @@
+{
+  "changed_tests": [
+    "miniprogram/tests/review-a3-02-intent.test.js",
+    "miniprogram/tests/review-a3-lifecycle.test.js"
+  ],
+  "unchanged_production_verify": true,
+  "only_implementation_delta": [
+    "miniprogram/pages/weight/add.js"
+  ],
+  "syntax_checks_exit": 0,
+  "diff_check_exit": 0,
+  "node_counts": {
+    "tests": 72,
+    "pass": 72,
+    "fail": 0,
+    "skipped": 0
+  },
+  "mutations_caught": 3,
+  "effective_failure_this_attempt": 0
+}

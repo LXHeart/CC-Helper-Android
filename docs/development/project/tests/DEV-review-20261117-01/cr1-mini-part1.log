@@ -1,0 +1,1285 @@
+TAP version 13
+# Subtest: TC006 todo cancel: real input, modal callback, raw values and same-instance return
+ok 1 - TC006 todo cancel: real input, modal callback, raw values and same-instance return
+  ---
+  duration_ms: 83.57
+  type: 'test'
+  ...
+# Subtest: TC006 todo fail: real input, modal callback, raw values and same-instance return
+ok 2 - TC006 todo fail: real input, modal callback, raw values and same-instance return
+  ---
+  duration_ms: 10.15375
+  type: 'test'
+  ...
+# Subtest: TC006 todo success: real input, modal callback, raw values and same-instance return
+ok 3 - TC006 todo success: real input, modal callback, raw values and same-instance return
+  ---
+  duration_ms: 8.9985
+  type: 'test'
+  ...
+# Subtest: TC006 all cancel: real input, modal callback, raw values and same-instance return
+ok 4 - TC006 all cancel: real input, modal callback, raw values and same-instance return
+  ---
+  duration_ms: 6.94025
+  type: 'test'
+  ...
+# storageRemoveFailed shelf-life-manager-v1_aikey
+# Subtest: TC006 all fail: real input, modal callback, raw values and same-instance return
+ok 5 - TC006 all fail: real input, modal callback, raw values and same-instance return
+  ---
+  duration_ms: 13.13875
+  type: 'test'
+  ...
+# Subtest: TC006 all success: real input, modal callback, raw values and same-instance return
+ok 6 - TC006 all success: real input, modal callback, raw values and same-instance return
+  ---
+  duration_ms: 11.39975
+  type: 'test'
+  ...
+# Subtest: TC006 todo fail: real completion undo context stays on failure, invalidates on success
+ok 7 - TC006 todo fail: real completion undo context stays on failure, invalidates on success
+  ---
+  duration_ms: 3.946541
+  type: 'test'
+  ...
+# Subtest: TC006 todo success: real completion undo context stays on failure, invalidates on success
+ok 8 - TC006 todo success: real completion undo context stays on failure, invalidates on success
+  ---
+  duration_ms: 4.261
+  type: 'test'
+  ...
+# storageRemoveFailed shelf-life-manager-v1_aikey
+# Subtest: TC006 all fail: real completion undo context stays on failure, invalidates on success
+ok 9 - TC006 all fail: real completion undo context stays on failure, invalidates on success
+  ---
+  duration_ms: 4.90225
+  type: 'test'
+  ...
+# Subtest: TC006 all success: real completion undo context stays on failure, invalidates on success
+ok 10 - TC006 all success: real completion undo context stays on failure, invalidates on success
+  ---
+  duration_ms: 3.924708
+  type: 'test'
+  ...
+# storageRemoveFailed shelf-life-manager-v1_clear_undo
+# Subtest: DQ pages/settings/index.js explicit recovery retry preserves AI input and never performs new clear
+ok 11 - DQ pages/settings/index.js explicit recovery retry preserves AI input and never performs new clear
+  ---
+  duration_ms: 4.650416
+  type: 'test'
+  ...
+# storageRemoveFailed shelf-life-manager-v1_clear_undo
+# Subtest: DQ pages/overview/index.js explicit recovery retry preserves AI input and never performs new clear
+ok 12 - DQ pages/overview/index.js explicit recovery retry preserves AI input and never performs new clear
+  ---
+  duration_ms: 7.885834
+  type: 'test'
+  ...
+# storageRemoveFailed shelf-life-manager-v1_aikey
+# Subtest: DQ late real network extraction fail: failure preserves valid callback; success rejects stale callback
+ok 13 - DQ late real network extraction fail: failure preserves valid callback; success rejects stale callback
+  ---
+  duration_ms: 5.651625
+  type: 'test'
+  ...
+# Subtest: DQ late real network extraction success: failure preserves valid callback; success rejects stale callback
+ok 14 - DQ late real network extraction success: failure preserves valid callback; success rejects stale callback
+  ---
+  duration_ms: 3.510417
+  type: 'test'
+  ...
+# storageRemoveFailed shelf-life-manager-v1
+# Subtest: DQ maintenance prohibits both exports, normal exports exclude journal/secret after recovery
+ok 15 - DQ maintenance prohibits both exports, normal exports exclude journal/secret after recovery
+  ---
+  duration_ms: 2.99925
+  type: 'test'
+  ...
+# Subtest: DQ slow todo export page read admitted before clear cannot republish old count after successful clear
+ok 16 - DQ slow todo export page read admitted before clear cannot republish old count after successful clear
+  ---
+  duration_ms: 3.515667
+  type: 'test'
+  ...
+# Subtest: DQ app read started in final-delete callback cannot overwrite the new ready result
+ok 17 - DQ app read started in final-delete callback cannot overwrite the new ready result
+  ---
+  duration_ms: 2.302
+  type: 'test'
+  ...
+# storageRemoveFailed shelf-life-manager-v1
+# storageRemoveFailed shelf-life-manager-v1_prefs
+# storageRemoveFailed shelf-life-manager-v1_aikey
+# storageRemoveFailed shelf-life-manager-v1_todo
+# storageRemoveFailed shelf-life-manager-v1_corrupted
+# storageRemoveFailed shelf-life-manager-v1_clear_undo
+# storageRemoveFailed shelf-life-manager-v1_clear_undo
+# storageRemoveFailed shelf-life-manager-v1_clear_undo
+# storageRemoveFailed shelf-life-manager-v1_clear_undo
+# storageRemoveFailed shelf-life-manager-v1_clear_undo
+# storageRemoveFailed shelf-life-manager-v1_clear_undo
+# storageRemoveFailed shelf-life-manager-v1_clear_undo
+# storageRemoveFailed shelf-life-manager-v1_clear_undo
+# storageRemoveFailed shelf-life-manager-v1_clear_undo
+# storageRemoveFailed shelf-life-manager-v1_clear_undo
+# storageRemoveFailed shelf-life-manager-v1_aikey
+# storageRemoveFailed shelf-life-manager-v1_clear_undo
+# storageRemoveFailed shelf-life-manager-v1_clear_undo
+# storageRemoveFailed shelf-life-manager-v1_clear_undo
+# storageRemoveFailed shelf-life-manager-v1_corrupted
+# Subtest: DQ success: complete immutable journal precedes deletion; six absences before invalidation and opening gate
+ok 18 - DQ success: complete immutable journal precedes deletion; six absences before invalidation and opening gate
+  ---
+  duration_ms: 52.583334
+  type: 'test'
+  ...
+# Subtest: DQ snapshot read fault main: zero deletion and no journal
+ok 19 - DQ snapshot read fault main: zero deletion and no journal
+  ---
+  duration_ms: 2.616208
+  type: 'test'
+  ...
+# Subtest: DQ snapshot read fault prefs: zero deletion and no journal
+ok 20 - DQ snapshot read fault prefs: zero deletion and no journal
+  ---
+  duration_ms: 2.707333
+  type: 'test'
+  ...
+# Subtest: DQ snapshot read fault aiKey: zero deletion and no journal
+ok 21 - DQ snapshot read fault aiKey: zero deletion and no journal
+  ---
+  duration_ms: 4.895042
+  type: 'test'
+  ...
+# Subtest: DQ snapshot read fault todo: zero deletion and no journal
+ok 22 - DQ snapshot read fault todo: zero deletion and no journal
+  ---
+  duration_ms: 4.923
+  type: 'test'
+  ...
+# Subtest: DQ snapshot read fault corrupted: zero deletion and no journal
+ok 23 - DQ snapshot read fault corrupted: zero deletion and no journal
+  ---
+  duration_ms: 2.102708
+  type: 'test'
+  ...
+# Subtest: DQ journal prepare perKeyQuota: zero original deletion; no unsupported success
+ok 24 - DQ journal prepare perKeyQuota: zero original deletion; no unsupported success
+  ---
+  duration_ms: 5.920375
+  type: 'test'
+  ...
+# Subtest: DQ journal prepare totalQuota: zero original deletion; no unsupported success
+ok 25 - DQ journal prepare totalQuota: zero original deletion; no unsupported success
+  ---
+  duration_ms: 4.262333
+  type: 'test'
+  ...
+# Subtest: DQ journal prepare throw: zero original deletion; no unsupported success
+ok 26 - DQ journal prepare throw: zero original deletion; no unsupported success
+  ---
+  duration_ms: 4.842166
+  type: 'test'
+  ...
+# Subtest: DQ journal prepare reportedFailAfterWrite: zero original deletion; no unsupported success
+ok 27 - DQ journal prepare reportedFailAfterWrite: zero original deletion; no unsupported success
+  ---
+  duration_ms: 4.232333
+  type: 'test'
+  ...
+# Subtest: DQ journal prepare verifyUnknown: zero original deletion; no unsupported success
+ok 28 - DQ journal prepare verifyUnknown: zero original deletion; no unsupported success
+  ---
+  duration_ms: 4.2855
+  type: 'test'
+  ...
+# Subtest: DQ journal prepare verifyMismatch: zero original deletion; no unsupported success
+ok 29 - DQ journal prepare verifyMismatch: zero original deletion; no unsupported success
+  ---
+  duration_ms: 4.373292
+  type: 'test'
+  ...
+# Subtest: DQ non-JSON-preservable raw undefined (undefined) fails before writes
+ok 30 - DQ non-JSON-preservable raw undefined (undefined) fails before writes
+  ---
+  duration_ms: 1.758584
+  type: 'test'
+  ...
+# Subtest: DQ non-JSON-preservable raw NaN (number) fails before writes
+ok 31 - DQ non-JSON-preservable raw NaN (number) fails before writes
+  ---
+  duration_ms: 1.706208
+  type: 'test'
+  ...
+# Subtest: DQ non-JSON-preservable raw Infinity (number) fails before writes
+ok 32 - DQ non-JSON-preservable raw Infinity (number) fails before writes
+  ---
+  duration_ms: 1.75
+  type: 'test'
+  ...
+# Subtest: DQ non-JSON-preservable raw 0 (number) fails before writes
+ok 33 - DQ non-JSON-preservable raw 0 (number) fails before writes
+  ---
+  duration_ms: 2.498083
+  type: 'test'
+  ...
+# Subtest: DQ non-JSON-preservable raw 1 (bigint) fails before writes
+ok 34 - DQ non-JSON-preservable raw 1 (bigint) fails before writes
+  ---
+  duration_ms: 1.927542
+  type: 'test'
+  ...
+# Subtest: DQ non-JSON-preservable raw Thu Jan 01 2026 08:00:00 GMT+0800 (China Standard Time) (object) fails before writes
+ok 35 - DQ non-JSON-preservable raw Thu Jan 01 2026 08:00:00 GMT+0800 (China Standard Time) (object) fails before writes
+  ---
+  duration_ms: 1.829917
+  type: 'test'
+  ...
+# Subtest: DQ non-JSON-preservable raw [object Object] (object) fails before writes
+ok 36 - DQ non-JSON-preservable raw [object Object] (object) fails before writes
+  ---
+  duration_ms: 1.665459
+  type: 'test'
+  ...
+# Subtest: DQ original delete failure main restores all exact raw values and next legitimate writes survive cold read
+ok 37 - DQ original delete failure main restores all exact raw values and next legitimate writes survive cold read
+  ---
+  duration_ms: 5.534334
+  type: 'test'
+  ...
+# Subtest: DQ original delete failure prefs restores all exact raw values and next legitimate writes survive cold read
+ok 38 - DQ original delete failure prefs restores all exact raw values and next legitimate writes survive cold read
+  ---
+  duration_ms: 5.575167
+  type: 'test'
+  ...
+# Subtest: DQ original delete failure aiKey restores all exact raw values and next legitimate writes survive cold read
+ok 39 - DQ original delete failure aiKey restores all exact raw values and next legitimate writes survive cold read
+  ---
+  duration_ms: 3.848584
+  type: 'test'
+  ...
+# Subtest: DQ original delete failure todo restores all exact raw values and next legitimate writes survive cold read
+ok 40 - DQ original delete failure todo restores all exact raw values and next legitimate writes survive cold read
+  ---
+  duration_ms: 3.969083
+  type: 'test'
+  ...
+# Subtest: DQ original delete failure corrupted restores all exact raw values and next legitimate writes survive cold read
+ok 41 - DQ original delete failure corrupted restores all exact raw values and next legitimate writes survive cold read
+  ---
+  duration_ms: 3.834709
+  type: 'test'
+  ...
+# Subtest: DQ restoreWrite main keeps complete journal and gate until explicit recovery
+ok 42 - DQ restoreWrite main keeps complete journal and gate until explicit recovery
+  ---
+  duration_ms: 4.548916
+  type: 'test'
+  ...
+# Subtest: DQ restoreVerify main keeps complete journal and gate until explicit recovery
+ok 43 - DQ restoreVerify main keeps complete journal and gate until explicit recovery
+  ---
+  duration_ms: 3.696083
+  type: 'test'
+  ...
+# Subtest: DQ restoreWrite prefs keeps complete journal and gate until explicit recovery
+ok 44 - DQ restoreWrite prefs keeps complete journal and gate until explicit recovery
+  ---
+  duration_ms: 3.606708
+  type: 'test'
+  ...
+# Subtest: DQ restoreVerify prefs keeps complete journal and gate until explicit recovery
+ok 45 - DQ restoreVerify prefs keeps complete journal and gate until explicit recovery
+  ---
+  duration_ms: 4.842708
+  type: 'test'
+  ...
+# Subtest: DQ restoreWrite aiKey keeps complete journal and gate until explicit recovery
+ok 46 - DQ restoreWrite aiKey keeps complete journal and gate until explicit recovery
+  ---
+  duration_ms: 3.632333
+  type: 'test'
+  ...
+# Subtest: DQ restoreVerify aiKey keeps complete journal and gate until explicit recovery
+ok 47 - DQ restoreVerify aiKey keeps complete journal and gate until explicit recovery
+  ---
+  duration_ms: 4.339458
+  type: 'test'
+  ...
+# Subtest: DQ restoreWrite todo keeps complete journal and gate until explicit recovery
+ok 48 - DQ restoreWrite todo keeps complete journal and gate until explicit recovery
+  ---
+  duration_ms: 3.879958
+  type: 'test'
+  ...
+# Subtest: DQ restoreVerify todo keeps complete journal and gate until explicit recovery
+ok 49 - DQ restoreVerify todo keeps complete journal and gate until explicit recovery
+  ---
+  duration_ms: 3.416959
+  type: 'test'
+  ...
+# Subtest: DQ restoreWrite corrupted keeps complete journal and gate until explicit recovery
+ok 50 - DQ restoreWrite corrupted keeps complete journal and gate until explicit recovery
+  ---
+  duration_ms: 4.171291
+  type: 'test'
+  ...
+# Subtest: DQ restoreVerify corrupted keeps complete journal and gate until explicit recovery
+ok 51 - DQ restoreVerify corrupted keeps complete journal and gate until explicit recovery
+  ---
+  duration_ms: 3.839458
+  type: 'test'
+  ...
+# Subtest: DQ rollback journal cleanup failure retains old data and blocks new writes; later recovery does not clear data
+ok 52 - DQ rollback journal cleanup failure retains old data and blocks new writes; later recovery does not clear data
+  ---
+  duration_ms: 4.008334
+  type: 'test'
+  ...
+# Subtest: DQ final delete unknown landed=false: keep view and gate; retry resolves by actual existence
+ok 53 - DQ final delete unknown landed=false: keep view and gate; retry resolves by actual existence
+  ---
+  duration_ms: 2.181833
+  type: 'test'
+  ...
+# Subtest: DQ final delete unknown landed=true: keep view and gate; retry resolves by actual existence
+ok 54 - DQ final delete unknown landed=true: keep view and gate; retry resolves by actual existence
+  ---
+  duration_ms: 2.533417
+  type: 'test'
+  ...
+# Subtest: DQ cold runtime after journal plus 0 original deletes restores before normal load/seed
+ok 55 - DQ cold runtime after journal plus 0 original deletes restores before normal load/seed
+  ---
+  duration_ms: 5.430584
+  type: 'test'
+  ...
+# Subtest: DQ cold runtime after journal plus 1 original deletes restores before normal load/seed
+ok 56 - DQ cold runtime after journal plus 1 original deletes restores before normal load/seed
+  ---
+  duration_ms: 5.844125
+  type: 'test'
+  ...
+# Subtest: DQ cold runtime after journal plus 2 original deletes restores before normal load/seed
+ok 57 - DQ cold runtime after journal plus 2 original deletes restores before normal load/seed
+  ---
+  duration_ms: 4.894125
+  type: 'test'
+  ...
+# Subtest: DQ cold runtime after journal plus 3 original deletes restores before normal load/seed
+ok 58 - DQ cold runtime after journal plus 3 original deletes restores before normal load/seed
+  ---
+  duration_ms: 4.975209
+  type: 'test'
+  ...
+# Subtest: DQ cold runtime after journal plus 4 original deletes restores before normal load/seed
+ok 59 - DQ cold runtime after journal plus 4 original deletes restores before normal load/seed
+  ---
+  duration_ms: 5.380041
+  type: 'test'
+  ...
+# Subtest: DQ cold runtime after journal plus 5 original deletes restores before normal load/seed
+ok 60 - DQ cold runtime after journal plus 5 original deletes restores before normal load/seed
+  ---
+  duration_ms: 4.573792
+  type: 'test'
+  ...
+# Subtest: DQ cold ioUnknown journal remains untouched; no seed/business writes
+ok 61 - DQ cold ioUnknown journal remains untouched; no seed/business writes
+  ---
+  duration_ms: 2.97325
+  type: 'test'
+  ...
+# Subtest: DQ cold badJSON journal remains untouched; no seed/business writes
+ok 62 - DQ cold badJSON journal remains untouched; no seed/business writes
+  ---
+  duration_ms: 3.270792
+  type: 'test'
+  ...
+# Subtest: DQ cold badVersion journal remains untouched; no seed/business writes
+ok 63 - DQ cold badVersion journal remains untouched; no seed/business writes
+  ---
+  duration_ms: 2.654833
+  type: 'test'
+  ...
+# Subtest: DQ cold duplicateSlot journal remains untouched; no seed/business writes
+ok 64 - DQ cold duplicateSlot journal remains untouched; no seed/business writes
+  ---
+  duration_ms: 3.456541
+  type: 'test'
+  ...
+# Subtest: DQ cold missingValue journal remains untouched; no seed/business writes
+ok 65 - DQ cold missingValue journal remains untouched; no seed/business writes
+  ---
+  duration_ms: 2.8585
+  type: 'test'
+  ...
+# Subtest: DQ cold absentWithValue journal remains untouched; no seed/business writes
+ok 66 - DQ cold absentWithValue journal remains untouched; no seed/business writes
+  ---
+  duration_ms: 2.811958
+  type: 'test'
+  ...
+# Subtest: DQ cold unknownSlot journal remains untouched; no seed/business writes
+ok 67 - DQ cold unknownSlot journal remains untouched; no seed/business writes
+  ---
+  duration_ms: 2.833917
+  type: 'test'
+  ...
+# Subtest: DQ preserves absent/null/empty/object raw including corrupted slot across rollback
+ok 68 - DQ preserves absent/null/empty/object raw including corrupted slot across rollback
+  ---
+  duration_ms: 1.717041
+  type: 'test'
+  ...
+# Subtest: DQ both admitted queues drain; new main/todo/key/prefs/alerts calls are refused before first await
+ok 69 - DQ both admitted queues drain; new main/todo/key/prefs/alerts calls are refused before first await
+  ---
+  duration_ms: 12.194542
+  type: 'test'
+  ...
+# Subtest: DQ existing valid journal at clear entry is recovered without initiating another deletion
+ok 70 - DQ existing valid journal at clear entry is recovered without initiating another deletion
+  ---
+  duration_ms: 2.050958
+  type: 'test'
+  ...
+# storageRemoveFailed shelf-life-manager-v1_corrupted
+# Subtest: DQ maintenance reads retain confirmed todo/key/main after physical deletion, then fail rollback retains them
+ok 71 - DQ maintenance reads retain confirmed todo/key/main after physical deletion, then fail rollback retains them
+  ---
+  duration_ms: 3.718708
+  type: 'test'
+  ...
+# Subtest: DQ explicit restoration of originally absent key handles remove failure, preserves journal until confirmed absent
+ok 72 - DQ explicit restoration of originally absent key handles remove failure, preserves journal until confirmed absent
+  ---
+  duration_ms: 1.93825
+  type: 'test'
+  ...
+# Subtest: DQ cold after commit marker removed starts empty and never replays deleted records
+ok 73 - DQ cold after commit marker removed starts empty and never replays deleted records
+  ---
+  duration_ms: 2.869708
+  type: 'test'
+  ...
+# Subtest: TC003-02 explicit kg candidate same locks empty whole group
+ok 74 - TC003-02 explicit kg candidate same locks empty whole group
+  ---
+  duration_ms: 34.038958
+  type: 'test'
+  ...
+# Subtest: TC003-02 explicit kg candidate different locks empty whole group
+ok 75 - TC003-02 explicit kg candidate different locks empty whole group
+  ---
+  duration_ms: 6.784917
+  type: 'test'
+  ...
+# Subtest: TC003-02 explicit jin candidate same locks empty whole group
+ok 76 - TC003-02 explicit jin candidate same locks empty whole group
+  ---
+  duration_ms: 5.326458
+  type: 'test'
+  ...
+# Subtest: TC003-02 explicit jin candidate different locks empty whole group
+ok 77 - TC003-02 explicit jin candidate different locks empty whole group
+  ---
+  duration_ms: 5.714917
+  type: 'test'
+  ...
+# Subtest: TC003-02 explicit lb candidate same locks empty whole group
+ok 78 - TC003-02 explicit lb candidate same locks empty whole group
+  ---
+  duration_ms: 6.604917
+  type: 'test'
+  ...
+# Subtest: TC003-02 explicit lb candidate different locks empty whole group
+ok 79 - TC003-02 explicit lb candidate different locks empty whole group
+  ---
+  duration_ms: 5.308167
+  type: 'test'
+  ...
+# 保存失败: storageWriteFailed
+# Subtest: TC003-02 note cleared survives real confirm, setting return, retry and cold saved record
+ok 80 - TC003-02 note cleared survives real confirm, setting return, retry and cold saved record
+  ---
+  duration_ms: 20.3415
+  type: 'test'
+  ...
+# 保存失败: storageWriteFailed
+# Subtest: TC003-02 note whitespace survives real confirm, setting return, retry and cold saved record
+ok 81 - TC003-02 note whitespace survives real confirm, setting return, retry and cold saved record
+  ---
+  duration_ms: 10.17925
+  type: 'test'
+  ...
+# 保存失败: storageWriteFailed
+# Subtest: TC003-02 note existing survives real confirm, setting return, retry and cold saved record
+ok 82 - TC003-02 note existing survives real confirm, setting return, retry and cold saved record
+  ---
+  duration_ms: 9.411292
+  type: 'test'
+  ...
+# 保存失败: storageWriteFailed
+# Subtest: TC003-02 note untouched survives real confirm, setting return, retry and cold saved record
+ok 83 - TC003-02 note untouched survives real confirm, setting return, retry and cold saved record
+  ---
+  duration_ms: 9.732792
+  type: 'test'
+  ...
+# Subtest: TC003-02 unit layer and note toggles without selection/input leave fill eligibility
+ok 84 - TC003-02 unit layer and note toggles without selection/input leave fill eligibility
+  ---
+  duration_ms: 7.308375
+  type: 'test'
+  ...
+# Subtest: TC003-02 truly new form restores eligibility after cancelled intent-protected form
+ok 85 - TC003-02 truly new form restores eligibility after cancelled intent-protected form
+  ---
+  duration_ms: 6.073834
+  type: 'test'
+  ...
+# Subtest: TC003-02 full-clear cancel only success resets intent via production invalidation
+ok 86 - TC003-02 full-clear cancel only success resets intent via production invalidation
+  ---
+  duration_ms: 6.686875
+  type: 'test'
+  ...
+# storageRemoveFailed shelf-life-manager-v1
+# Subtest: TC003-02 full-clear fail only success resets intent via production invalidation
+ok 87 - TC003-02 full-clear fail only success resets intent via production invalidation
+  ---
+  duration_ms: 5.741292
+  type: 'test'
+  ...
+# Subtest: TC003-02 full-clear success only success resets intent via production invalidation
+ok 88 - TC003-02 full-clear success only success resets intent via production invalidation
+  ---
+  duration_ms: 7.013917
+  type: 'test'
+  ...
+# Subtest: TC003-02 unrelated successful todo clear cannot reset weight intent
+ok 89 - TC003-02 unrelated successful todo clear cannot reset weight intent
+  ---
+  duration_ms: 4.443875
+  type: 'test'
+  ...
+# Subtest: TC003-02 date default-valid respects independent selection eligibility
+ok 90 - TC003-02 date default-valid respects independent selection eligibility
+  ---
+  duration_ms: 3.832458
+  type: 'test'
+  ...
+# Subtest: TC003-02 date missing respects independent selection eligibility
+ok 91 - TC003-02 date missing respects independent selection eligibility
+  ---
+  duration_ms: 3.661084
+  type: 'test'
+  ...
+# Subtest: TC003-02 date invalid respects independent selection eligibility
+ok 92 - TC003-02 date invalid respects independent selection eligibility
+  ---
+  duration_ms: 3.935167
+  type: 'test'
+  ...
+# Subtest: TC003-02 date future respects independent selection eligibility
+ok 93 - TC003-02 date future respects independent selection eligibility
+  ---
+  duration_ms: 4.155667
+  type: 'test'
+  ...
+# Subtest: TC003-02 date explicit-today respects independent selection eligibility
+ok 94 - TC003-02 date explicit-today respects independent selection eligibility
+  ---
+  duration_ms: 2.987167
+  type: 'test'
+  ...
+# Subtest: TC003-02 date explicit-history respects independent selection eligibility
+ok 95 - TC003-02 date explicit-history respects independent selection eligibility
+  ---
+  duration_ms: 2.921917
+  type: 'test'
+  ...
+# Subtest: TC003-02 date invalid-selection respects independent selection eligibility
+ok 96 - TC003-02 date invalid-selection respects independent selection eligibility
+  ---
+  duration_ms: 3.39375
+  type: 'test'
+  ...
+# Subtest: TC003-02 date protected-then-invalid respects independent selection eligibility
+ok 97 - TC003-02 date protected-then-invalid respects independent selection eligibility
+  ---
+  duration_ms: 3.10975
+  type: 'test'
+  ...
+# Subtest: TC003-02 invalid candidate group missing does not acquire intent or clear independent fields
+ok 98 - TC003-02 invalid candidate group missing does not acquire intent or clear independent fields
+  ---
+  duration_ms: 3.422667
+  type: 'test'
+  ...
+# Subtest: TC003-02 invalid candidate group invalid does not acquire intent or clear independent fields
+ok 99 - TC003-02 invalid candidate group invalid does not acquire intent or clear independent fields
+  ---
+  duration_ms: 4.598458
+  type: 'test'
+  ...
+# Subtest: TC003-02 invalid candidate group raw-below-min does not acquire intent or clear independent fields
+ok 100 - TC003-02 invalid candidate group raw-below-min does not acquire intent or clear independent fields
+  ---
+  duration_ms: 4.436167
+  type: 'test'
+  ...
+# Subtest: TC003-02 invalid candidate group unknown-unit does not acquire intent or clear independent fields
+ok 101 - TC003-02 invalid candidate group unknown-unit does not acquire intent or clear independent fields
+  ---
+  duration_ms: 3.289583
+  type: 'test'
+  ...
+# Subtest: TC003 voice kg + jin preference survives full lifecycle before-reader-ready
+ok 102 - TC003 voice kg + jin preference survives full lifecycle before-reader-ready
+  ---
+  duration_ms: 37.4255
+  type: 'test'
+  ...
+# Subtest: TC003 voice kg + jin preference survives full lifecycle after-loaded
+ok 103 - TC003 voice kg + jin preference survives full lifecycle after-loaded
+  ---
+  duration_ms: 8.306166
+  type: 'test'
+  ...
+# Subtest: TC003 manual numeric-unit/date/note survive voice and actual preference reread; key refresh remains
+ok 104 - TC003 manual numeric-unit/date/note survive voice and actual preference reread; key refresh remains
+  ---
+  duration_ms: 8.227958
+  type: 'test'
+  ...
+# Subtest: TC003 pristine preference refresh and explicit same/different empty unit survive onShow
+ok 105 - TC003 pristine preference refresh and explicit same/different empty unit survive onShow
+  ---
+  duration_ms: 6.369375
+  type: 'test'
+  ...
+# Subtest: TC003 F03 B9 explicit cleared note remains empty after confirmed voice return
+ok 106 - TC003 F03 B9 explicit cleared note remains empty after confirmed voice return
+  ---
+  duration_ms: 4.41525
+  type: 'test'
+  ...
+# Subtest: TC003 F02 explicit empty unit choice remains protected against voice fill
+ok 107 - TC003 F02 explicit empty unit choice remains protected against voice fill
+  ---
+  duration_ms: 6.937167
+  type: 'test'
+  ...
+# 保存失败: storageWriteFailed
+# Subtest: TC003 AC11 unit switch cancel retains 135jin; confirm persists 135kg only after retry
+ok 108 - TC003 AC11 unit switch cancel retains 135jin; confirm persists 135kg only after retry
+  ---
+  duration_ms: 11.208584
+  type: 'test'
+  ...
+# Subtest: TC007 source overview cancel/child/save/new isolation
+ok 109 - TC007 source overview cancel/child/save/new isolation
+  ---
+  duration_ms: 9.064167
+  type: 'test'
+  ...
+# Subtest: TC007 source home cancel/child/save/new isolation
+ok 110 - TC007 source home cancel/child/save/new isolation
+  ---
+  duration_ms: 6.991041
+  type: 'test'
+  ...
+# Subtest: TC007 source list cancel/child/save/new isolation
+ok 111 - TC007 source list cancel/child/save/new isolation
+  ---
+  duration_ms: 7.01425
+  type: 'test'
+  ...
+# Subtest: TC007 source stats cancel/child/save/new isolation
+ok 112 - TC007 source stats cancel/child/save/new isolation
+  ---
+  duration_ms: 5.654459
+  type: 'test'
+  ...
+# Subtest: TC007 source edit cancel/child/save/new isolation
+ok 113 - TC007 source edit cancel/child/save/new isolation
+  ---
+  duration_ms: 9.385125
+  type: 'test'
+  ...
+# Subtest: TC007 isolated overview cancel fallback has zero writes and reaches overview
+ok 114 - TC007 isolated overview cancel fallback has zero writes and reaches overview
+  ---
+  duration_ms: 3.829333
+  type: 'test'
+  ...
+# Subtest: TC008 ledgerEntries amountFen=null isolates raw/export and recovers via new read
+ok 115 - TC008 ledgerEntries amountFen=null isolates raw/export and recovers via new read
+  ---
+  duration_ms: 33.712667
+  type: 'test'
+  ...
+# Subtest: TC008 ledgerEntries amountFen=12345 isolates raw/export and recovers via new read
+ok 116 - TC008 ledgerEntries amountFen=12345 isolates raw/export and recovers via new read
+  ---
+  duration_ms: 6.531292
+  type: 'test'
+  ...
+# Subtest: TC008 ledgerEntries amountFen=0 isolates raw/export and recovers via new read
+ok 117 - TC008 ledgerEntries amountFen=0 isolates raw/export and recovers via new read
+  ---
+  duration_ms: 5.946917
+  type: 'test'
+  ...
+# Subtest: TC008 ledgerEntries amountFen=-1 isolates raw/export and recovers via new read
+ok 118 - TC008 ledgerEntries amountFen=-1 isolates raw/export and recovers via new read
+  ---
+  duration_ms: 6.315375
+  type: 'test'
+  ...
+# Subtest: TC008 ledgerEntries amountFen=1.5 isolates raw/export and recovers via new read
+ok 119 - TC008 ledgerEntries amountFen=1.5 isolates raw/export and recovers via new read
+  ---
+  duration_ms: 5.63675
+  type: 'test'
+  ...
+# Subtest: TC008 ledgerEntries amountFen=1000000000 isolates raw/export and recovers via new read
+ok 120 - TC008 ledgerEntries amountFen=1000000000 isolates raw/export and recovers via new read
+  ---
+  duration_ms: 10.500208
+  type: 'test'
+  ...
+# Subtest: TC008 ledgerEntries amountFen=9007199254740992 isolates raw/export and recovers via new read
+ok 121 - TC008 ledgerEntries amountFen=9007199254740992 isolates raw/export and recovers via new read
+  ---
+  duration_ms: 6.354708
+  type: 'test'
+  ...
+# Subtest: TC008 ledgerEntries {"id":""} isolates raw/export and recovers via new read
+ok 122 - TC008 ledgerEntries {"id":""} isolates raw/export and recovers via new read
+  ---
+  duration_ms: 5.758583
+  type: 'test'
+  ...
+# Subtest: TC008 ledgerEntries {"id":"  "} isolates raw/export and recovers via new read
+ok 123 - TC008 ledgerEntries {"id":"  "} isolates raw/export and recovers via new read
+  ---
+  duration_ms: 6.881709
+  type: 'test'
+  ...
+# Subtest: TC008 ledgerEntries {"type":"other"} isolates raw/export and recovers via new read
+ok 124 - TC008 ledgerEntries {"type":"other"} isolates raw/export and recovers via new read
+  ---
+  duration_ms: 4.739583
+  type: 'test'
+  ...
+# Subtest: TC008 ledgerEntries {"date":"2026-02-30"} isolates raw/export and recovers via new read
+ok 125 - TC008 ledgerEntries {"date":"2026-02-30"} isolates raw/export and recovers via new read
+  ---
+  duration_ms: 5.104083
+  type: 'test'
+  ...
+# Subtest: TC008 ledgerEntries {"date":null} isolates raw/export and recovers via new read
+ok 126 - TC008 ledgerEntries {"date":null} isolates raw/export and recovers via new read
+  ---
+  duration_ms: 4.164667
+  type: 'test'
+  ...
+# Subtest: TC008 ledgerEntries null item isolates raw/export and recovers via new read
+ok 127 - TC008 ledgerEntries null item isolates raw/export and recovers via new read
+  ---
+  duration_ms: 4.680208
+  type: 'test'
+  ...
+# Subtest: TC008 ledgerEntries object collection isolates raw/export and recovers via new read
+ok 128 - TC008 ledgerEntries object collection isolates raw/export and recovers via new read
+  ---
+  duration_ms: 4.379166
+  type: 'test'
+  ...
+# Subtest: TC008 ledgerEntries null collection isolates raw/export and recovers via new read
+ok 129 - TC008 ledgerEntries null collection isolates raw/export and recovers via new read
+  ---
+  duration_ms: 5.799959
+  type: 'test'
+  ...
+# Subtest: TC008 weights weightG=null isolates raw/export and recovers via new read
+ok 130 - TC008 weights weightG=null isolates raw/export and recovers via new read
+  ---
+  duration_ms: 5.271292
+  type: 'test'
+  ...
+# Subtest: TC008 weights weightG=67500 isolates raw/export and recovers via new read
+ok 131 - TC008 weights weightG=67500 isolates raw/export and recovers via new read
+  ---
+  duration_ms: 5.151458
+  type: 'test'
+  ...
+# Subtest: TC008 weights weightG=9999 isolates raw/export and recovers via new read
+ok 132 - TC008 weights weightG=9999 isolates raw/export and recovers via new read
+  ---
+  duration_ms: 4.198417
+  type: 'test'
+  ...
+# Subtest: TC008 weights weightG=500001 isolates raw/export and recovers via new read
+ok 133 - TC008 weights weightG=500001 isolates raw/export and recovers via new read
+  ---
+  duration_ms: 4.533375
+  type: 'test'
+  ...
+# Subtest: TC008 weights weightG=67500.5 isolates raw/export and recovers via new read
+ok 134 - TC008 weights weightG=67500.5 isolates raw/export and recovers via new read
+  ---
+  duration_ms: 5.659
+  type: 'test'
+  ...
+# Subtest: TC008 weights weightG=9007199254740992 isolates raw/export and recovers via new read
+ok 135 - TC008 weights weightG=9007199254740992 isolates raw/export and recovers via new read
+  ---
+  duration_ms: 6.16025
+  type: 'test'
+  ...
+# Subtest: TC008 weights {"id":""} isolates raw/export and recovers via new read
+ok 136 - TC008 weights {"id":""} isolates raw/export and recovers via new read
+  ---
+  duration_ms: 3.973625
+  type: 'test'
+  ...
+# Subtest: TC008 weights {"id":"  "} isolates raw/export and recovers via new read
+ok 137 - TC008 weights {"id":"  "} isolates raw/export and recovers via new read
+  ---
+  duration_ms: 4.118417
+  type: 'test'
+  ...
+# Subtest: TC008 weights {"date":"2026-02-30"} isolates raw/export and recovers via new read
+ok 138 - TC008 weights {"date":"2026-02-30"} isolates raw/export and recovers via new read
+  ---
+  duration_ms: 4.178667
+  type: 'test'
+  ...
+# Subtest: TC008 weights {"createdAt":null} isolates raw/export and recovers via new read
+ok 139 - TC008 weights {"createdAt":null} isolates raw/export and recovers via new read
+  ---
+  duration_ms: 4.05775
+  type: 'test'
+  ...
+# Subtest: TC008 weights {"createdAt":"1"} isolates raw/export and recovers via new read
+ok 140 - TC008 weights {"createdAt":"1"} isolates raw/export and recovers via new read
+  ---
+  duration_ms: 4.392375
+  type: 'test'
+  ...
+# Subtest: TC008 weights {"createdAt":-1} isolates raw/export and recovers via new read
+ok 141 - TC008 weights {"createdAt":-1} isolates raw/export and recovers via new read
+  ---
+  duration_ms: 4.020333
+  type: 'test'
+  ...
+# Subtest: TC008 weights {"createdAt":1.5} isolates raw/export and recovers via new read
+ok 142 - TC008 weights {"createdAt":1.5} isolates raw/export and recovers via new read
+  ---
+  duration_ms: 4.512208
+  type: 'test'
+  ...
+# Subtest: TC008 weights {"unit":"stone"} isolates raw/export and recovers via new read
+ok 143 - TC008 weights {"unit":"stone"} isolates raw/export and recovers via new read
+  ---
+  duration_ms: 4.243041
+  type: 'test'
+  ...
+# Subtest: TC008 weights null item isolates raw/export and recovers via new read
+ok 144 - TC008 weights null item isolates raw/export and recovers via new read
+  ---
+  duration_ms: 4.795292
+  type: 'test'
+  ...
+# Subtest: TC008 weights object collection isolates raw/export and recovers via new read
+ok 145 - TC008 weights object collection isolates raw/export and recovers via new read
+  ---
+  duration_ms: 4.884042
+  type: 'test'
+  ...
+# Subtest: TC008 weights string collection isolates raw/export and recovers via new read
+ok 146 - TC008 weights string collection isolates raw/export and recovers via new read
+  ---
+  duration_ms: 3.762916
+  type: 'test'
+  ...
+# Subtest: TC008 valid positive control empty
+ok 147 - TC008 valid positive control empty
+  ---
+  duration_ms: 3.648833
+  type: 'test'
+  ...
+# Subtest: TC008 valid positive control integers
+ok 148 - TC008 valid positive control integers
+  ---
+  duration_ms: 3.266
+  type: 'test'
+  ...
+# Subtest: TC008 valid positive control lower-bounds
+ok 149 - TC008 valid positive control lower-bounds
+  ---
+  duration_ms: 3.521542
+  type: 'test'
+  ...
+# Subtest: TC008 valid positive control upper-bounds
+ok 150 - TC008 valid positive control upper-bounds
+  ---
+  duration_ms: 4.042042
+  type: 'test'
+  ...
+# Subtest: TC008 valid positive control old-schema
+ok 151 - TC008 valid positive control old-schema
+  ---
+  duration_ms: 3.33275
+  type: 'test'
+  ...
+# Subtest: TC008 existing key IO_ERROR stays page error until actual retry obtains valid bytes
+ok 152 - TC008 existing key IO_ERROR stays page error until actual retry obtains valid bytes
+  ---
+  duration_ms: 3.312542
+  type: 'test'
+  ...
+# Subtest: 首页 · 摘要卡**不绑跳转**，只有卡内那个明确的「查看统计」按钮能跳（F-01-AC-07 / F01-B8）
+ok 153 - 首页 · 摘要卡**不绑跳转**，只有卡内那个明确的「查看统计」按钮能跳（F-01-AC-07 / F01-B8）
+  ---
+  duration_ms: 1.108375
+  type: 'test'
+  ...
+# Subtest: 首页 · 唯一主操作是整宽「记一笔」，识别两入口是次级（D-200）
+ok 154 - 首页 · 唯一主操作是整宽「记一笔」，识别两入口是次级（D-200）
+  ---
+  duration_ms: 0.284583
+  type: 'test'
+  ...
+# Subtest: 首页 · 往月入口**在列表之前**（D-200 / F-01-AC-11）
+ok 155 - 首页 · 往月入口**在列表之前**（D-200 / F-01-AC-11）
+  ---
+  duration_ms: 0.124583
+  type: 'test'
+  ...
+# Subtest: 首页 · 上月支出只在**上月确有支出**时出现（F-01-AC-16 · 判据 = expenseFen > 0）
+ok 156 - 首页 · 上月支出只在**上月确有支出**时出现（F-01-AC-16 · 判据 = expenseFen > 0）
+  ---
+  duration_ms: 3.747
+  type: 'test'
+  ...
+# Subtest: 首页 · 摘要写明月份、结余口径与笔数（D-200 / F-01 §入口与交互 2）
+ok 157 - 首页 · 摘要写明月份、结余口径与笔数（D-200 / F-01 §入口与交互 2）
+  ---
+  duration_ms: 1.299417
+  type: 'test'
+  ...
+# Subtest: 记一笔 · 备注弹窗：取消 / 遮罩**不写表单**，原备注保持不变（F-02-AC-22）
+ok 158 - 记一笔 · 备注弹窗：取消 / 遮罩**不写表单**，原备注保持不变（F-02-AC-22）
+  ---
+  duration_ms: 2.78625
+  type: 'test'
+  ...
+# Subtest: 记一笔 · 备注弹窗：确定才写表单；确定空文本 = 清备注；**保存才落库**（F-02-AC-23）
+ok 159 - 记一笔 · 备注弹窗：确定才写表单；确定空文本 = 清备注；**保存才落库**（F-02-AC-23）
+  ---
+  duration_ms: 2.341834
+  type: 'test'
+  ...
+# Subtest: 记一笔 · 备注上限：`LEDGER_NOTE_MAX` 截断并提示（F-02-AC-14 · 截断行为不回归）
+ok 160 - 记一笔 · 备注上限：`LEDGER_NOTE_MAX` 截断并提示（F-02-AC-14 · 截断行为不回归）
+  ---
+  duration_ms: 0.888667
+  type: 'test'
+  ...
+# Subtest: 记一笔 · 缺项原因在按钮旁：先金额、再分类（**按钮固定叫「保存账目」** · F-02-AC-16）
+ok 161 - 记一笔 · 缺项原因在按钮旁：先金额、再分类（**按钮固定叫「保存账目」** · F-02-AC-16）
+  ---
+  duration_ms: 1.184709
+  type: 'test'
+  ...
+# Subtest: 记一笔 · 缺密钥时「去设置」进的是设置中心的**通用**组（F-02-AC-21 / D-210）
+ok 162 - 记一笔 · 缺密钥时「去设置」进的是设置中心的**通用**组（F-02-AC-21 / D-210）
+  ---
+  duration_ms: 1.492125
+  type: 'test'
+  ...
+# Subtest: 统计 · 逐月浏览边界：正常范围 = [最早有账月, 当前月]（F-05-AC-07 / AC-08）
+ok 163 - 统计 · 逐月浏览边界：正常范围 = [最早有账月, 当前月]（F-05-AC-07 / AC-08）
+  ---
+  duration_ms: 3.504583
+  type: 'test'
+  ...
+# Subtest: 统计 · D-201 情形①：最早月被移走后**保留原月**，相邻月**箭头禁用**（F-05-AC-08）
+ok 164 - 统计 · D-201 情形①：最早月被移走后**保留原月**，相邻月**箭头禁用**（F-05-AC-08）
+  ---
+  duration_ms: 1.620375
+  type: 'test'
+  ...
+# Subtest: 统计 · D-201 情形②：相邻月不可达时**不静默跳月**，只给一句话（F-05-AC-08）
+ok 165 - 统计 · D-201 情形②：相邻月不可达时**不静默跳月**，只给一句话（F-05-AC-08）
+  ---
+  duration_ms: 0.774292
+  type: 'test'
+  ...
+# Subtest: 统计 · D-201 情形③：「查看有账月份」**显式**恢复到最早有账月，收支类型不变（F-05-AC-13 / AC-18）
+ok 166 - 统计 · D-201 情形③：「查看有账月份」**显式**恢复到最早有账月，收支类型不变（F-05-AC-13 / AC-18）
+  ---
+  duration_ms: 0.705708
+  type: 'test'
+  ...
+# Subtest: 统计 · 趋势**以所选月为基准**（所选月 + 向前 5 个自然月 · F-05-AC-06 / D-200）
+ok 167 - 统计 · 趋势**以所选月为基准**（所选月 + 向前 5 个自然月 · F-05-AC-06 / D-200）
+  ---
+  duration_ms: 0.70275
+  type: 'test'
+  ...
+# Subtest: 统计 · 趋势柱标：1200 元 → `1.2k`（**不是 12k**）且写明 k = 千元（F-05-AC-17）
+ok 168 - 统计 · 趋势柱标：1200 元 → `1.2k`（**不是 12k**）且写明 k = 千元（F-05-AC-17）
+  ---
+  duration_ms: 0.628292
+  type: 'test'
+  ...
+# Subtest: 统计 · 收支分段**始终可见**，类型空时也能一键换向（F-05-AC-16）
+ok 169 - 统计 · 收支分段**始终可见**，类型空时也能一键换向（F-05-AC-16）
+  ---
+  duration_ms: 0.567917
+  type: 'test'
+  ...
+# Subtest: 统计 · 分类下钻 → 详情 → 返回：**月份 / 收支 / 分类**三个条件都还在（F-01-AC-12 / F-05-AC-13）
+ok 170 - 统计 · 分类下钻 → 详情 → 返回：**月份 / 收支 / 分类**三个条件都还在（F-01-AC-12 / F-05-AC-13）
+  ---
+  duration_ms: 0.835
+  type: 'test'
+  ...
+# Subtest: 统计 · 摘要卡与「分类占比」区**不在同一条 if/else 链**上（否则有账时占比卡整块不渲染）
+ok 171 - 统计 · 摘要卡与「分类占比」区**不在同一条 if/else 链**上（否则有账时占比卡整块不渲染）
+  ---
+  duration_ms: 0.542167
+  type: 'test'
+  ...
+# Subtest: 统计 · 有账时**分类占比数据齐备**（环形图扇区 + 排行榜行 · F-05-AC-02）
+ok 172 - 统计 · 有账时**分类占比数据齐备**（环形图扇区 + 排行榜行 · F-05-AC-02）
+  ---
+  duration_ms: 1.550625
+  type: 'test'
+  ...
+# Subtest: 详情 · **主编辑次删除**（D-200）：编辑是主按钮，删除是低强调次动作
+ok 173 - 详情 · **主编辑次删除**（D-200）：编辑是主按钮，删除是低强调次动作
+  ---
+  duration_ms: 0.627958
+  type: 'test'
+  ...
+# Subtest: 详情 · 删除成功后**回来源页**（从统计进来 → 回统计，不回首页 · F-01-AC-13）
+ok 174 - 详情 · 删除成功后**回来源页**（从统计进来 → 回统计，不回首页 · F-01-AC-13）
+  ---
+  duration_ms: 903.712875
+  type: 'test'
+  ...
+# Subtest: 记账设置 · B3 两行：本机账目数量读**真实条数**，备份说明**不承诺恢复**（D-210）
+ok 175 - 记账设置 · B3 两行：本机账目数量读**真实条数**，备份说明**不承诺恢复**（D-210）
+  ---
+  duration_ms: 1.6785
+  type: 'test'
+  ...
+# Subtest: i18n · 记账命名空间里**不许出现**内部术语「台账」（DoD 95）
+ok 176 - i18n · 记账命名空间里**不许出现**内部术语「台账」（DoD 95）
+  ---
+  duration_ms: 0.251542
+  type: 'test'
+  ...
+# Subtest: 首页 · **设置入口常驻**（空态 / 加载态 / 错误态都够得着）· T-004 移交项（F-01-AC-16）
+ok 177 - 首页 · **设置入口常驻**（空态 / 加载态 / 错误态都够得着）· T-004 移交项（F-01-AC-16）
+  ---
+  duration_ms: 1.459125
+  type: 'test'
+  ...
+# Subtest: 首页 · 空态也有「全部记录」出口 + 底部双通道固定可达（F-01-AC-15 · D-204）
+ok 178 - 首页 · 空态也有「全部记录」出口 + 底部双通道固定可达（F-01-AC-15 · D-204）
+  ---
+  duration_ms: 0.299584
+  type: 'test'
+  ...
+# Subtest: 首页 · **有目标但一条记录都没有** → 说清楚，且**不显示假进度**（F-01-AC-16）
+ok 179 - 首页 · **有目标但一条记录都没有** → 说清楚，且**不显示假进度**（F-01-AC-16）
+  ---
+  duration_ms: 5.64725
+  type: 'test'
+  ...
+# Subtest: 首页 · 双通道与设置入口**都带对来源**（F-02-AC-22 · D-210）
+ok 180 - 首页 · 双通道与设置入口**都带对来源**（F-02-AC-22 · D-210）
+  ---
+  duration_ms: 0.580667
+  type: 'test'
+  ...
+# Subtest: 记一笔 · **原值越界拒绝**，不被取整「救活」（F-02-AC-24）
+ok 181 - 记一笔 · **原值越界拒绝**，不被取整「救活」（F-02-AC-24）
+  ---
+  duration_ms: 1.440333
+  type: 'test'
+  ...
+# Subtest: 记一笔 · **取整口径不回归**（D-164）：135.55 斤 → 67800 g 且提示；148 磅 → 67132 g 不量化
+ok 182 - 记一笔 · **取整口径不回归**（D-164）：135.55 斤 → 67800 g 且提示；148 磅 → 67132 g 不量化
+  ---
+  duration_ms: 1.425375
+  type: 'test'
+  ...
+# Subtest: 记一笔 · **取消**按来源回，且**不落库**（F-02-AC-22 · D-203）
+ok 183 - 记一笔 · **取消**按来源回，且**不落库**（F-02-AC-22 · D-203）
+  ---
+  duration_ms: 1.006292
+  type: 'test'
+  ...
+# Subtest: 记一笔 · 保存**按来源返回**并**落一条**（F-02-AC-22 / F-02-AC-25）
+ok 184 - 记一笔 · 保存**按来源返回**并**落一条**（F-02-AC-22 / F-02-AC-25）
+  ---
+  duration_ms: 5.7495
+  type: 'test'
+  ...
+# Subtest: 语音 · **权限被拒三件套**：原因 + 「去设置」+ 手动出口，且**不反复申请**（D-168）
+ok 185 - 语音 · **权限被拒三件套**：原因 + 「去设置」+ 手动出口，且**不反复申请**（D-168）
+  ---
+  duration_ms: 3.184875
+  type: 'test'
+  ...
+# Subtest: 语音 · 权限被拒的**手动出口**回手填（D-168 三件套③ · F-03-AC-17）
+ok 186 - 语音 · 权限被拒的**手动出口**回手填（D-168 三件套③ · F-03-AC-17）
+  ---
+  duration_ms: 0.970875
+  type: 'test'
+  ...
+# Subtest: 语音 · **首页直存必须有日期**，**不暗补今天**（F-03-AC-18 · D-204）
+ok 187 - 语音 · **首页直存必须有日期**，**不暗补今天**（F-03-AC-18 · D-204）
+  ---
+  duration_ms: 0.706625
+  type: 'test'
+  ...
+# Subtest: 语音 · **两条路径的提交方式不同**（F-03-AC-17 · D-204）
+ok 188 - 语音 · **两条路径的提交方式不同**（F-03-AC-17 · D-204）
+  ---
+  duration_ms: 0.970291
+  type: 'test'
+  ...
+# Subtest: 语音 · **缺密钥返回后流程态保留**（T-003 接线）：`stage` 不变，只刷密钥状态
+ok 189 - 语音 · **缺密钥返回后流程态保留**（T-003 接线）：`stage` 不变，只刷密钥状态
+  ---
+  duration_ms: 0.490083
+  type: 'test'
+  ...
+# Subtest: 记一笔 · **语音回填：数值与单位同进同出**，且**不覆盖已手填**（F-03-AC-19 · F03-B9）
+ok 190 - 记一笔 · **语音回填：数值与单位同进同出**，且**不覆盖已手填**（F-03-AC-19 · F03-B9）
+  ---
+  duration_ms: 2.490208
+  type: 'test'
+  ...
+# Subtest: 趋势 · **记录次数随窗口**（F-04-AC-16 · D-204：标签写明口径）
+ok 191 - 趋势 · **记录次数随窗口**（F-04-AC-16 · D-204：标签写明口径）
+  ---
+  duration_ms: 2.908917
+  type: 'test'
+  ...
+# Subtest: 趋势 · **窗口空态**不称全库空，且**有恢复出口**（F-04-AC-17 · D-203）
+ok 192 - 趋势 · **窗口空态**不称全库空，且**有恢复出口**（F-04-AC-17 · D-203）
+  ---
+  duration_ms: 1.467208
+  type: 'test'
+  ...
+# Subtest: 趋势 · **缺测断线**：两点之间缺了日 → 画成两段（F-04-AC-18）
+ok 193 - 趋势 · **缺测断线**：两点之间缺了日 → 画成两段（F-04-AC-18）
+  ---
+  duration_ms: 1.613541
+  type: 'test'
+  ...
+# Subtest: 趋势 · **同日两条照常连**（缺测 ≠ 同一天两条 · F-04-AC-10）
+ok 194 - 趋势 · **同日两条照常连**（缺测 ≠ 同一天两条 · F-04-AC-10）
+  ---
+  duration_ms: 0.5685
+  type: 'test'
+  ...
+# Subtest: BUG-QA2-4 · 趋势主图有 **MA7 虚线参考线 + 图例**（F-04 §主图③ · 不足 2 条不画）
+ok 195 - BUG-QA2-4 · 趋势主图有 **MA7 虚线参考线 + 图例**（F-04 §主图③ · 不足 2 条不画）
+  ---
+  duration_ms: 0.960416
+  type: 'test'
+  ...
+# Subtest: E2E-BUG-weight-001 · 趋势页有**「设置」入口**，且**常驻**（不在状态分支里 · F-07-AC-17）
+ok 196 - E2E-BUG-weight-001 · 趋势页有**「设置」入口**，且**常驻**（不在状态分支里 · F-07-AC-17）
+  ---
+  duration_ms: 0.472334
+  type: 'test'
+  ...
+# Subtest: E2E-BUG-weight-001 · **「趋势→设置」来源链路**：去设置中心 → 返回回**原窗口与原滚动**（F-07-AC-14 / AC-17）
+ok 197 - E2E-BUG-weight-001 · **「趋势→设置」来源链路**：去设置中心 → 返回回**原窗口与原滚动**（F-07-AC-14 / AC-17）
+  ---
+  duration_ms: 0.76
+  type: 'test'
+  ...
+# Subtest: E2E-BUG-weight-001 · 设置入口的**落点分组**正确（`?focus=weight` → 设置中心的「瘦了么」组 · IF-project-02）
+ok 198 - E2E-BUG-weight-001 · 设置入口的**落点分组**正确（`?focus=weight` → 设置中心的「瘦了么」组 · IF-project-02）
+  ---
+  duration_ms: 1.415292
+  type: 'test'
+  ...
+# Subtest: 设置 · **目标草稿隔离**：改身高 / 切单位**不许冲掉**目标草稿（F-05-AC-15 · D-203）
+ok 199 - 设置 · **目标草稿隔离**：改身高 / 切单位**不许冲掉**目标草稿（F-05-AC-15 · D-203）
+  ---
+  duration_ms: 4.987
+  type: 'test'
+  ...
+# Subtest: 设置 · **取消目标编辑**丢草稿、回已保存值（**绝不提交** · F-05-AC-15）
+ok 200 - 设置 · **取消目标编辑**丢草稿、回已保存值（**绝不提交** · F-05-AC-15）
+  ---
+  duration_ms: 0.750459
+  type: 'test'
+  ...
+# Subtest: 设置 · **清除目标**先取消再确认：取消保目标，确认清空（F-05-AC-16）
+ok 201 - 设置 · **清除目标**先取消再确认：取消保目标，确认清空（F-05-AC-16）
+  ---
+  duration_ms: 2.379292
+  type: 'test'
+  ...
+# Subtest: 设置 · **清空输入框再「保存目标」也走二次确认**（不许绕过 F-05-AC-16 静默清目标）
+ok 202 - 设置 · **清空输入框再「保存目标」也走二次确认**（不许绕过 F-05-AC-16 静默清目标）
+  ---
+  duration_ms: 1.687834
+  type: 'test'
+  ...
+# Subtest: 详情 · **每个可改字段都有可见的「修改」入口**（D-204 · 字段核对）
+ok 203 - 详情 · **每个可改字段都有可见的「修改」入口**（D-204 · 字段核对）
+  ---
+  duration_ms: 0.682708
+  type: 'test'
+  ...
+# Subtest: 详情 · 「修改」进**同一套表单**并**定位到那一项**（D-204）
+ok 204 - 详情 · 「修改」进**同一套表单**并**定位到那一项**（D-204）
+  ---
+  duration_ms: 1.028
+  type: 'test'
+  ...
+# Subtest: 列表 · **改期后定位并说清去了哪**（F-02-AC-23 / F-06-AC-14）
+ok 205 - 列表 · **改期后定位并说清去了哪**（F-02-AC-23 / F-06-AC-14）
+  ---
+  duration_ms: 2.041958
+  type: 'test'
+  ...
+# Subtest: 列表 · 删除后回**相邻行**，不是空白页（F-06-AC-15）
+ok 206 - 列表 · 删除后回**相邻行**，不是空白页（F-06-AC-15）
+  ---
+  duration_ms: 0.566292
+  type: 'test'
+  ...
+# Subtest: F-07-AC-16/19 · **七个页面都实现 `invalidateSessionState`**（设置中心清空后旧态失效）
+ok 207 - F-07-AC-16/19 · **七个页面都实现 `invalidateSessionState`**（设置中心清空后旧态失效）
+  ---
+  duration_ms: 1.59175
+  type: 'test'
+  ...
+1..207
+# tests 207
+# suites 0
+# pass 207
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1035.644167

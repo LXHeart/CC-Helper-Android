@@ -1,0 +1,110 @@
+[
+  {
+    "testName": "CR-007 · 静音物品的新档位**照常置位去重位**（档位到达/去重记录 与 是否发通知分离）",
+    "classification": "old synchronous mutation/timing expectation; requires QA migration to onSettled"
+  },
+  {
+    "testName": "CR-007 · 已终局归档（handledAt）的物品同样不产生普通提醒",
+    "classification": "old synchronous mutation/timing expectation; requires QA migration to onSettled"
+  },
+  {
+    "testName": "CR-007 · 「恢复提醒」后**不补发**静默期间越过的档位，到达新档位才再提醒",
+    "classification": "old synchronous mutation/timing expectation; requires QA migration to onSettled"
+  },
+  {
+    "testName": "CR-008 · 退出时段后：下一次扫描**补提示恰好一次**并归档，之后不再重复",
+    "classification": "old synchronous mutation/timing expectation; requires QA migration to onSettled"
+  },
+  {
+    "testName": "CR-008 · 提醒页 `render`：免打扰期间不弹终局 toast、挂起物品留在「已停止提醒」分区；退出时段后补弹并归档",
+    "classification": "page harness/render observes before settled and/or copied method fixture; QA must validate final consumer independently"
+  },
+  {
+    "testName": "扫描：一次**只发一条**提醒（取最紧迫档位），越过的档位**一并置位、不补发**（§5.6）",
+    "classification": "old synchronous mutation/timing expectation; requires QA migration to onSettled"
+  },
+  {
+    "testName": "跨档打开（5 天 → 3 天 → 1 天）**不漏档、也不重复**（§5.6 / §7.4）",
+    "classification": "old synchronous mutation/timing expectation; requires QA migration to onSettled"
+  },
+  {
+    "testName": "提醒总开关关闭 → **不弹提示**，但 `alerted` **照常记录**，重开**不补发**（DoD 13）",
+    "classification": "old synchronous mutation/timing expectation; requires QA migration to onSettled"
+  },
+  {
+    "testName": "终局提示**恰好一次**：先别提醒过 + 已过期 → 提示一次并归档（DoD 16）",
+    "classification": "old synchronous mutation/timing expectation; requires QA migration to onSettled"
+  },
+  {
+    "testName": "归档后（`handledAt`）：不再出现在提醒中心、**不计入任何统计卡**（DoD 16）",
+    "classification": "old synchronous mutation/timing expectation; requires QA migration to onSettled"
+  },
+  {
+    "testName": "CR-007 · 首页 onShow 真实路径：静音物品跨档不进 toast，toast 件数 = 铃铛角标 = 仅正常物品",
+    "classification": "page harness/render observes before settled and/or copied method fixture; QA must validate final consumer independently"
+  },
+  {
+    "testName": "CR-008 · 探针 FINAL_IGNORES_DND 期望行为：免打扰期间 `home.showScanTips(alerts.scanAll())` 不弹、内存与磁盘均无 handledAt；退出后补提示恰好一次并落盘",
+    "classification": "old synchronous mutation/timing expectation; requires QA migration to onSettled"
+  },
+  {
+    "testName": "CR-008 · 提醒页重复进入：免打扰期间多次 render 始终挂起（无 toast、无横幅、留在 muted、磁盘无 handledAt）；退出后恰好一次",
+    "classification": "page harness/render observes before settled and/or copied method fixture; QA must validate final consumer independently"
+  },
+  {
+    "testName": "CR-008 · 通知关闭：终局既不提示也不归档（机会不丢）；重开提醒后补提示恰好一次",
+    "classification": "old synchronous mutation/timing expectation; requires QA migration to onSettled"
+  },
+  {
+    "testName": "CR-007/008 · 跨日推进：静音物品 T7→3→1→0→E 全程 0 条普通提醒、角标 0，到期当天终局恰好一次，去重位连续落盘",
+    "classification": "old synchronous mutation/timing expectation; requires QA migration to onSettled"
+  },
+  {
+    "testName": "exportBackup：L1 导出产物生成异常 → 失败退出（reason = exportFailed），不得抛未捕获异常",
+    "classification": "core.setDB(null) cache invalidation no longer simulates disk export failure; fresh load recovers real healthy storage"
+  },
+  {
+    "testName": "CR-002（r1）：用户写失败回滚不得丢掉在飞窗口内扫描置位的去重位（反向交错）",
+    "classification": "old synchronous mutation/timing expectation; requires QA migration to onSettled"
+  },
+  {
+    "testName": "CR-002（r1）：终局归档（handledAt）在同样的反向交错中不丢失",
+    "classification": "cancelled after failed old synchronous assertion; downstream not run"
+  },
+  {
+    "testName": "CR-002（r1）：仅扫描发生（无其他写者）→ 去重位必须落盘（冷启动后不得重复提醒）",
+    "classification": "cancelled after failed old synchronous assertion; downstream not run"
+  },
+  {
+    "testName": "CR-015：主键成功写入 → `_corrupted` 副本按约定删除",
+    "classification": "cancelled after failed old synchronous assertion; downstream not run"
+  },
+  {
+    "testName": "CR-015：主键写入失败 → 副本必须保留（它可能是唯一线索，绝不能提前删）",
+    "classification": "cancelled after failed old synchronous assertion; downstream not run"
+  },
+  {
+    "testName": "CR-015：副本清理失败 → 不撤销已成功的主保存、不谎报已删（留痕），下次成功保存重试删除",
+    "classification": "cancelled after failed old synchronous assertion; downstream not run"
+  },
+  {
+    "testName": "CR-002（复审）：A 的写在飞期间 B 入队 → B 不发起写；A 失败回滚后 B 基于回滚态成功 → 无分叉",
+    "classification": "cancelled after failed old synchronous assertion; downstream not run"
+  },
+  {
+    "testName": "CR-002（复审）：真实 setTimeout 回调在飞期间入队的新写同样排队（不与在飞写并发）",
+    "classification": "cancelled after failed old synchronous assertion; downstream not run"
+  },
+  {
+    "testName": "CR-001 / D-221：clearAll 删除在飞时的新 save 被拒绝；完成后新提交才可保存",
+    "classification": "cancelled after failed old synchronous assertion; downstream not run"
+  },
+  {
+    "testName": "CR-002/CR-015（复审）：损坏副本写（writeCorruptedCopy）在飞期间清空 → 清空必须排队等它完成，副本不得在「已清空」之后落地",
+    "classification": "cancelled after failed old synchronous assertion; downstream not run"
+  },
+  {
+    "testName": "CR-015（复审）：save(db, quiet, {keepCorrupted:true}) 成功后副本保留；之后的正常保存才按约定清理",
+    "classification": "cancelled after failed old synchronous assertion; downstream not run"
+  }
+]

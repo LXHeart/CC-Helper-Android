@@ -1,0 +1,52 @@
+{
+  "log": [
+    {
+      "at": 1795172444709,
+      "seq": 0,
+      "op": "setStorage",
+      "key": "shelf-life-manager-v1",
+      "rule": "",
+      "label": "",
+      "data": "{\"schemaVersion\":5,\"threshold\":15,\"notify\":true,\"dnd\":false,\"analytics\":false,\"continuousMode\":false,\"categories\":[{\"id\":\"c_food\",\"name\":\"食品\",\"def\":true,\"order\":1}],\"items\":[{\"id\":\"TR19-R15-ack-A\",\"name\":\"TR19-R15-ack-A\",\"cat\":\"c_food\",\"directExpiry\":\"2026-11-22\",\"createdAt\":1795132800000,\"alerted\":\"E|3|T3|T7|T15|T30\",\"ackAt\":1795172444709,\"handledAt\":null,\"demo\":false},{\"id\":\"TR19-R15-ack-B\",\"name\":\"TR19-R15-ack-B\",\"cat\":\"c_food\",\"directExpiry\":\"2026-11-22\",\"createdAt\":1795132800000,\"alerted\":\"E|3|T3|T7|T15|T30\",\"ackAt\":null,\"handledAt\":null,\"demo\":false},{\"id\":\"TR19-R15-ack-C\",\"name\":\"TR19-R15-ack-C\",\"cat\":\"c_food\",\"directExpiry\":\"2026-11-22\",\"createdAt\":1795132800000,\"alerted\":\"E|3|T3|T7|T15|T30\",\"ackAt\":1795172407498,\"handledAt\":null,\"demo\":false}],\"weights\":[],\"ledgerEntries\":[],\"weightSettings\":{\"unit\":\"kg\",\"heightCm\":null,\"targetWeightG\":null,\"targetDate\":\"\",\"onboarded\":true},\"deviceId\":\"TR19-R15-segment2\",\"lastCategory\":null,\"lastShelfByCat\":{}}"
+    },
+    {
+      "at": 1795172444711,
+      "seq": 1,
+      "op": "setStorageCallback",
+      "key": "shelf-life-manager-v1",
+      "type": "success"
+    },
+    {
+      "at": 1795172444711,
+      "seq": 2,
+      "op": "setStorageSync",
+      "key": "shelf-life-manager-v1_prefs"
+    },
+    {
+      "at": 1795172444712,
+      "seq": 3,
+      "op": "removeStorage",
+      "key": "shelf-life-manager-v1_corrupted",
+      "rule": "",
+      "label": ""
+    },
+    {
+      "at": 1795172444712,
+      "seq": 4,
+      "op": "removeStorageCallback",
+      "key": "shelf-life-manager-v1_corrupted",
+      "type": "success"
+    },
+    {
+      "at": 1795172444712,
+      "seq": 5,
+      "op": "toast",
+      "title": "已停止提醒这件物品"
+    }
+  ],
+  "pending": 0,
+  "holds": 0,
+  "rules": [],
+  "privacy": "success",
+  "outbound": 0
+}

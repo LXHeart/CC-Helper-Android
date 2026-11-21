@@ -1,0 +1,85 @@
+{
+  "author": "/root/visual_review_smoke",
+  "agent_type": "fused-mp-test-visual-judge",
+  "stored_verbatim_by": "/root",
+  "channel": "functions.view_image native pixels, attested in raw response",
+  "baseline": "inputs/source-baseline.json",
+  "manifest": "dispatch/visual-e1-v2.json",
+  "sha256": "c71758c12b2d9eedafd86b55e630f75c04dae2ed88d5ff1fd5c26be919dad3e1",
+  "business_criteria": 6,
+  "counts": {
+    "pass": 5,
+    "fail": 1
+  },
+  "ancillary": [
+    "045/pollution-observation"
+  ],
+  "gui": "not acquired",
+  "images": [
+    {
+      "caseId": "045",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/round-1-e1/TC045-e1-norm-invalid-V01.png",
+      "sha256": "fdd391f623c488f9396f18b9dac1be0d5915107d88291515ae3bd9d31154e71e",
+      "width": 608,
+      "height": 1316,
+      "actualStateAndTiming": "规范对象日期组全空，真实食品列表进入日期信息不足详情；不是bad污染",
+      "framingSource": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-e1/TC045-e1-norm-invalid-invalid.json",
+      "stateTime": "2026-11-19T20:02:37.182Z",
+      "page": "pages/detail/index",
+      "captureEvidence": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-e1/TC045-e1-norm-invalid-V01-capture.json",
+      "selfCheck": "执行席已用view_image实际读取；目标页面/可见状态匹配，无遮挡产品目标的无关工具层；产品本身内容完整保留。仅截图自检，未作专业视觉判定。"
+    },
+    {
+      "caseId": "045",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/round-1-e1/TC045-e1-norm-invalid-V02.png",
+      "sha256": "817c608bd120377353f7bfd3e70f27f42599d67755e22966c5a9559b726a55bd",
+      "width": 608,
+      "height": 1316,
+      "actualStateAndTiming": "上述同id真实自绘日历选择2026-11-23，保存后详情；业务日2026-11-20",
+      "framingSource": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-e1/TC045-e1-norm-invalid-saved.json",
+      "stateTime": "2026-11-19T20:02:43.647Z",
+      "page": "pages/detail/index",
+      "captureEvidence": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-e1/TC045-e1-norm-invalid-V02-capture.json",
+      "selfCheck": "执行席已用view_image实际读取；目标页面/可见状态匹配，无遮挡产品目标的无关工具层；产品本身内容完整保留。仅截图自检，未作专业视觉判定。"
+    },
+    {
+      "caseId": "045",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/round-1-e1/TC045-e1-invalid-calendar-V02.png",
+      "sha256": "9ec6a56b4fe915829271d59b33cd31c1a9d0ac75d8a938f36804d6959bd8b488",
+      "width": 608,
+      "height": 1316,
+      "actualStateAndTiming": "三日期组含bad字符串的持久化污染样本，真实打开direct日历；不是规范invalid主例",
+      "framingSource": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-e1/TC045-e1-invalid-calendar-observed.json",
+      "stateTime": null,
+      "page": "pages/add/index",
+      "captureEvidence": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-e1/TC045-e1-invalid-calendar-V02-capture.json",
+      "selfCheck": "执行席已用view_image实际读取；目标页面/可见状态匹配，无遮挡产品目标的无关工具层；产品本身内容完整保留。仅截图自检，未作专业视觉判定。"
+    },
+    {
+      "caseId": "046",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/round-1-e1/TC046-e1-alerts-V01.png",
+      "sha256": "02269ba5f67c5fd0f48b5a478032525789c6bfed5328eae5551f1dcd6c35516e",
+      "width": 608,
+      "height": 1316,
+      "actualStateAndTiming": "受控confirm重试删除A成功，实际返回提醒中心，仅药品B保留",
+      "framingSource": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-e1/TC046-e1-alerts-deleted.json",
+      "stateTime": "2026-11-19T19:45:56.860Z",
+      "page": "pages/alert/index",
+      "captureEvidence": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-e1/TC046-e1-alerts-V01-capture.json",
+      "selfCheck": "执行席已用view_image实际读取；目标页面/可见状态匹配，无遮挡产品目标的无关工具层；产品本身内容完整保留。仅截图自检，未作专业视觉判定。"
+    },
+    {
+      "caseId": "046",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/round-1-e1/TC046-e1-last-V01.png",
+      "sha256": "f5526972132a783fb4a5a01359e2559f495b93e111bff68a65d222e12fd03b96",
+      "width": 608,
+      "height": 1316,
+      "actualStateAndTiming": "全库末条删除后返回保留食品筛选的首页；截图为筛选空态，非清除筛选后的空态",
+      "framingSource": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-e1/TC046-e1-last-deleted.json",
+      "stateTime": "2026-11-19T19:46:55.541Z",
+      "page": "pages/home/index",
+      "captureEvidence": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-e1/TC046-e1-last-V01-capture.json",
+      "selfCheck": "执行席已用view_image实际读取；目标页面/可见状态匹配，无遮挡产品目标的无关工具层；产品本身内容完整保留。仅截图自检，未作专业视觉判定。"
+    }
+  ]
+}

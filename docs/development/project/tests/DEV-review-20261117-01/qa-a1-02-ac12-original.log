@@ -1,0 +1,27 @@
+START: 2026-11-17T06:29:10.075797+08:00
+COMMAND: ['node', '--test', '--test-name-pattern=F03-AC12', 'miniprogram/tests/review-a1-pages.test.js']
+TAP version 13
+# Subtest: TC-review-004 F03-AC12 undo write failure preserves task/child/count and permits retry
+ok 1 - TC-review-004 F03-AC12 undo write failure preserves task/child/count and permits retry
+  ---
+  duration_ms: 69.730667
+  type: 'test'
+  ...
+# Subtest: TC-review-004 F03-AC12 uncomplete write failure preserves task/child/count and permits retry
+ok 2 - TC-review-004 F03-AC12 uncomplete write failure preserves task/child/count and permits retry
+  ---
+  duration_ms: 5.648
+  type: 'test'
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 2
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 134.143833
+
+EXIT_CODE: 0
+END: 2026-11-17T06:29:10.343872+08:00

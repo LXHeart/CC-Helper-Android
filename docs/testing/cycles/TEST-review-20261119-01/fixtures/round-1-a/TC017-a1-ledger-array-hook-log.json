@@ -1,0 +1,17 @@
+[
+  {
+    "op": "getStorage",
+    "key": "shelf-life-manager-v1",
+    "at": 1795092663914
+  },
+  {
+    "op": "getStorage",
+    "key": "shelf-life-manager-v1_prefs",
+    "at": 1795092663915
+  },
+  {
+    "op": "getStorage",
+    "key": "shelf-life-manager-v1_todo",
+    "at": 1795092664815
+  }
+]

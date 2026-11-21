@@ -1,0 +1,15 @@
+{
+  "time": "2026-11-20T00:44:14.000517+08:00",
+  "tc": 48,
+  "uniqueTC": 48,
+  "assertionRows": 132,
+  "assertionStatuses": {
+    "PASS": 23,
+    "NOT-RUN": 59,
+    "BLOCKED": 40,
+    "FAIL": 8,
+    "N/A": 2
+  },
+  "old97MappingChanges": [],
+  "unknownTCRefs": []
+}

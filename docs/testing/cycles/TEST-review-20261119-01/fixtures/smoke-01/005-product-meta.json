@@ -1,0 +1,11 @@
+{
+  "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/smoke-01/005-product.jpg",
+  "runtimePath": "http://usr/cc-helper-work/work-1795088871532-1-m4cd0tt583b.jpg",
+  "w": 4000,
+  "h": 3000,
+  "bytes": 73268,
+  "sha256": "b20ce656c7ba31b29d95462ed2bb796337cbb57f5ce672cc684e2af1d6f09dc8",
+  "display": "实测：71.6 KB / 目标 200 KB",
+  "actualKB": 71.6,
+  "tries": 1
+}

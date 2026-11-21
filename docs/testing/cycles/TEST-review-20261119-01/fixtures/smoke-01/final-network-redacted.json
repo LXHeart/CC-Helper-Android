@@ -1,0 +1,13 @@
+{
+  "tool": "get_simulator_network",
+  "observation": "Final cold refresh buffer only",
+  "requests": [
+    {
+      "url": "https://report-online.sh.wxgateway.com/SdkReport",
+      "method": "POST",
+      "status": 200,
+      "classification": "WeChat SDK telemetry"
+    }
+  ],
+  "headers_payload": "omitted from report; restricted raw file retained, no recognition request visible in final buffer"
+}

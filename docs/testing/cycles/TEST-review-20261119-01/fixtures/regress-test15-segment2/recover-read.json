@@ -1,0 +1,70 @@
+{
+  "time": "2026-11-20T10:43:46.136Z",
+  "page": "pages/overview/index",
+  "stack": [
+    {
+      "path": "pages/overview/index",
+      "id": 6001
+    }
+  ],
+  "runtime": {
+    "hooks": [],
+    "maintenance": null,
+    "reloadPending": null,
+    "window": {
+      "pixelRatio": 3,
+      "safeArea": {
+        "top": 47,
+        "left": 0,
+        "right": 375,
+        "bottom": 778,
+        "width": 375,
+        "height": 731
+      },
+      "screenWidth": 375,
+      "screenHeight": 812,
+      "screenTop": 91,
+      "windowWidth": 375,
+      "windowHeight": 721,
+      "statusBarHeight": 47
+    }
+  },
+  "storage": [
+    {
+      "key": "shelf-life-manager-v1",
+      "exists": true,
+      "type": "string",
+      "value": "{\"schemaVersion\":5,\"threshold\":7,\"notify\":false,\"dnd\":false,\"analytics\":false,\"continuousMode\":false,\"categories\":[{\"id\":\"c_food\",\"name\":\"食品\",\"def\":true,\"order\":1}],\"items\":[],\"weights\":[],\"weightSettings\":{\"unit\":\"kg\",\"heightCm\":null,\"targetWeightG\":null,\"targetDate\":\"\",\"onboarded\":true},\"ledgerEntries\":[],\"deviceId\":\"TR19-R15-segment2\",\"lastCategory\":null,\"lastShelfByCat\":{}}"
+    },
+    {
+      "key": "shelf-life-manager-v1_prefs",
+      "exists": false,
+      "type": "string",
+      "value": ""
+    },
+    {
+      "key": "shelf-life-manager-v1_todo",
+      "exists": true,
+      "type": "string",
+      "value": "{\"version\":1,\"tasks\":[{\"id\":\"TR19-R15-mixed-todo\",\"title\":\"TR19-R15-mixed-todo\",\"dueISO\":\"2026-11-20\",\"repeat\":\"\",\"note\":\"TR19-R15\",\"source\":\"manual\",\"done\":false,\"doneAt\":null,\"createdAt\":\"2026-11-20T00:00:00.000Z\"}],\"updatedAt\":1795132800123}"
+    },
+    {
+      "key": "shelf-life-manager-v1_corrupted",
+      "exists": false,
+      "type": "string",
+      "value": ""
+    },
+    {
+      "key": "shelf-life-manager-v1_aikey",
+      "exists": false,
+      "type": "string",
+      "value": ""
+    },
+    {
+      "key": "shelf-life-manager-v1_clear_undo",
+      "exists": false,
+      "type": "string",
+      "value": ""
+    }
+  ]
+}

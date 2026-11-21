@@ -1,0 +1,59 @@
+{
+  "time": "2026-11-20T18:24:15.603Z",
+  "ok": false,
+  "detail": {
+    "tapAt": 1795199054195,
+    "pending": 1,
+    "holds": 1,
+    "writes": [
+      {
+        "at": 1795199045444,
+        "seq": 10,
+        "op": "setStorage",
+        "key": "shelf-life-manager-v1_todo",
+        "rule": "hold",
+        "label": "R15-013-T02-dual-a2-A-first-write",
+        "data": {
+          "version": 1,
+          "tasks": [
+            {
+              "id": "TR19-R15-013-dual-a2-A",
+              "title": "TR19-R15-013-dual-a2-A",
+              "dueISO": "2026-11-21",
+              "repeat": "",
+              "note": "TR19-R15",
+              "source": "manual",
+              "done": true,
+              "doneAt": "2026-11-20T18:24:05.444Z",
+              "createdAt": "2026-11-20T00:00:00.000Z"
+            },
+            {
+              "id": "TR19-R15-013-dual-a2-B",
+              "title": "TR19-R15-013-dual-a2-B",
+              "dueISO": "2026-11-21",
+              "repeat": "",
+              "note": "TR19-R15",
+              "source": "manual",
+              "done": false,
+              "doneAt": null,
+              "createdAt": "2026-11-20T00:00:00.000Z"
+            }
+          ],
+          "updatedAt": 1795199045444
+        }
+      }
+    ],
+    "callbacks": [],
+    "pageId": 6807,
+    "stack": [
+      {
+        "path": "pages/overview/index",
+        "id": 6806
+      },
+      {
+        "path": "pages/todo/index",
+        "id": 6807
+      }
+    ]
+  }
+}

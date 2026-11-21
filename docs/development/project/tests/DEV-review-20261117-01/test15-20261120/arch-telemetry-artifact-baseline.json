@@ -1,0 +1,64 @@
+{
+  "schema": "fused-file-baseline-v1",
+  "algorithm": "sha256(utf8(LF.join(sorted_path + \":\" + sha256(file_bytes))));no-final-LF",
+  "path_base": "project-root",
+  "root": "/Users/LXH/claude/CC Helper",
+  "files": [
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/arch-telemetry-baseline-begin.json",
+      "size": 9820,
+      "sha256": "efa7ca206702f2a4547f42b3b2a14746802a0bffadf2631c542058feedec428b"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/arch-telemetry-baseline-end.json",
+      "size": 11575,
+      "sha256": "fbccfc7870e4275904ed5e7b1e3599980f869935da015b1a302cd5d8fa70a17f"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/arch-telemetry-before/docs/development/project/architecture.md",
+      "size": 35363,
+      "sha256": "dabc544b898811f8247e3d87a889a8d70b3ecd93a3098a0d9d3edc4c0b74f24d"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/arch-telemetry-before/docs/development/project/data-model.md",
+      "size": 14847,
+      "sha256": "f2d71906cc76a314cc3331005fc8b8627b6d49068249da2e4187628cb2d1adb0"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/arch-telemetry-before/docs/development/project/tasks/T-review-001-test15-contract.md",
+      "size": 29560,
+      "sha256": "197de82e53b8126a1203b3dc48bf91753b58396cc4ba77653c88a6fd4114ea77"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/arch-telemetry-contract.patch",
+      "size": 13650,
+      "sha256": "3b316ca5df4aa51b4571a7bac06a18ad2febf7a58650588c3db5cd1146d33de7"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/arch-telemetry-events.json",
+      "size": 24346,
+      "sha256": "9cc3cf97b4552027d37f2a3745d347206583f8ffbf91033dc9162e6d38142c7d"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/arch-telemetry-input-baseline.json",
+      "size": 237866,
+      "sha256": "90f02794604be226daf8119aa2ddf9a35a6b6c9083fe756b229299c077e1155c"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/arch-telemetry-receipt.md",
+      "size": 17461,
+      "sha256": "4001de4e3076ba5eef6718b697161d20c30b50d5eab67dde7971b5c01f952c94"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/arch-telemetry-source-evidence.json",
+      "size": 3972,
+      "sha256": "2612104145b02de24f18cd1f856e6550615718a8dadde43647f3382a0be16125"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/arch-telemetry-track-initial-to-review.patch",
+      "size": 972,
+      "sha256": "743c1578175c49d57399c89058d52a678edc810ae4ec5f7bbb9d0f81fc9a7ae3"
+    }
+  ],
+  "aggregate_sha256": "8e3b960bbea87047c33756896f6f6a74f89a32553273261b301a7c4a99b7ba76"
+}

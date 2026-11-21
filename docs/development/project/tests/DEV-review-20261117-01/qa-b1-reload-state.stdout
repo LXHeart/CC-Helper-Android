@@ -1,0 +1,16 @@
+{
+  "ok": true,
+  "tool": "automation_evaluate",
+  "clientName": "Codex",
+  "result": {
+    "success": true,
+    "result": {
+      "result": {
+        "route": "pages/overview/index",
+        "pageCount": 1,
+        "probe": false,
+        "sourceExists": true
+      }
+    }
+  }
+}

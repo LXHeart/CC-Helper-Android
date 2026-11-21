@@ -1,0 +1,58 @@
+{
+  "time": "2026-11-17T12:01:15.981015+08:00",
+  "checks": [
+    {
+      "command": [
+        "node",
+        "--check",
+        "miniprogram/pages/kit/collage.js"
+      ],
+      "exit": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "node",
+        "--check",
+        "miniprogram/utils/kit-img.js"
+      ],
+      "exit": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "node",
+        "--check",
+        "miniprogram/i18n/index.js"
+      ],
+      "exit": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "git",
+        "diff",
+        "--check",
+        "--",
+        "miniprogram/pages/kit/collage.js",
+        "miniprogram/pages/kit/collage.wxml",
+        "miniprogram/utils/kit-img.js",
+        "miniprogram/i18n/index.js"
+      ],
+      "exit": 0,
+      "stdout": "",
+      "stderr": ""
+    }
+  ],
+  "changes": [
+    "miniprogram/i18n/index.js",
+    "miniprogram/pages/kit/collage.js",
+    "miniprogram/pages/kit/collage.wxml",
+    "miniprogram/utils/kit-img.js"
+  ],
+  "formalTestsUnchanged": true,
+  "note": "final WXML width fix after Node pass; JS/kit-img unchanged since 20/138 run"
+}

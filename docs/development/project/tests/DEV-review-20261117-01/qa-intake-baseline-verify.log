@@ -1,0 +1,8 @@
+{
+  "schema": "fused-file-baseline-v1",
+  "ok": false,
+  "changed_files": [
+    "docs/requirements/WORKING-CONTEXT.md"
+  ],
+  "aggregate_sha256": "dc3889c6c583039506d4cbdda2eda889e2665b0c1cac6316375e2b7ff71c77c4"
+}

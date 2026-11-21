@@ -27,6 +27,7 @@ function makeWx(opts){
       if (store[arg.key] === undefined){ if (arg.fail) arg.fail({ errMsg: "getStorage:fail" }); return; }
       if (arg.success) arg.success({ data: store[arg.key] });
     },
+    getStorageInfo(arg){ arg.success({ keys: Object.keys(store) }); },
     setStorage(arg){
       calls.asyncWrites.push(arg.key);
       if (o.failKey && o.failKey === arg.key){ if (arg.fail) arg.fail({ errMsg: "setStorage:fail" }); return; }
@@ -71,10 +72,16 @@ function baseDB(items){
   };
 }
 
+async function loadFixture(wx, db){
+  wx.store[storage.LS_KEY] = JSON.stringify(db || baseDB());
+  const state = await storage.load();
+  assert.equal(state.writable, true, "write fixtures must pass production load");
+}
+
 test("save：主键走**异步** wx.setStorage，影子键走**同步** wx.setStorageSync", async () => {
   const wx = makeWx();
   await withWx(wx, async function(){
-    core.setDB(baseDB());
+    await loadFixture(wx);
     const ok = await storage.save(core.getDB());
     assert.equal(ok, true);
     assert.ok(wx.calls.asyncWrites.includes(storage.LS_KEY), "主键必须用 wx.setStorage（异步）");
@@ -90,7 +97,7 @@ test("save：**影子键写入在主键成功之后**（顺序是可保证的事
   wx.setStorage = function(arg){ order.push("async:" + arg.key); return origSet(arg); };
   wx.setStorageSync = function(k, d){ order.push("sync:" + k); return origSync(k, d); };
   await withWx(wx, async function(){
-    core.setDB(baseDB());
+    await loadFixture(wx);
     await storage.save(core.getDB());
     assert.ok(order.indexOf("async:" + storage.LS_KEY) < order.indexOf("sync:" + storage.PREFS_KEY),
               "影子键必须**后**写：" + order.join(" → "));
@@ -100,7 +107,7 @@ test("save：**影子键写入在主键成功之后**（顺序是可保证的事
 test("save：主键失败 → 返回 false + 弹「保存失败，请重试」（icon:'none'），且**不弹成功提示**", async () => {
   const wx = makeWx({ failKey: storage.LS_KEY });
   await withWx(wx, async function(){
-    core.setDB(baseDB());
+    await loadFixture(wx);
     const ok = await storage.save(core.getDB());
     assert.equal(ok, false);
     assert.equal(wx.calls.toasts.length, 1);
@@ -118,7 +125,7 @@ test("save(quiet)：失败**不弹 toast**，但**必须 console.warn**", async 
   console.warn = function(){ warns.push(Array.prototype.slice.call(arguments).join(" ")); };
   try {
     await withWx(wx, async function(){
-      core.setDB(baseDB());
+      await loadFixture(wx);
       const ok = await storage.save(core.getDB(), true);
       assert.equal(ok, false);
     });
@@ -130,7 +137,7 @@ test("save(quiet)：失败**不弹 toast**，但**必须 console.warn**", async 
 test("commit：成功 → 只在 success 分支弹 okMsg", async () => {
   const wx = makeWx();
   await withWx(wx, async function(){
-    core.setDB(baseDB());
+    await loadFixture(wx);
     const ok = await storage.commit(function(){
       const db = core.getDB();
       db.threshold = 30;
@@ -146,7 +153,7 @@ test("commit：成功 → 只在 success 分支弹 okMsg", async () => {
 test("commit：失败 → 回滚（**快照式**）+ 不弹 okMsg + 弹失败提示", async () => {
   const wx = makeWx({ failKey: storage.LS_KEY });
   await withWx(wx, async function(){
-    core.setDB(baseDB());
+    await loadFixture(wx);
     const before = core.getDB().threshold;
     const ok = await storage.commit(function(){
       const db = core.getDB();
@@ -165,7 +172,7 @@ test("commit：失败 → 回滚（**快照式**）+ 不弹 okMsg + 弹失败提
 test("commit：回滚是**快照式**，不是自减（EVER_ADDED 从 7 被改成 100 → 回滚后仍是 7）", async () => {
   const wx = makeWx({ failKey: storage.LS_KEY });
   await withWx(wx, async function(){
-    core.setDB(baseDB());
+    await loadFixture(wx);
     storage.setEverAdded(7);
     const ok = await storage.commit(function(){
       storage.setEverAdded(100);            // ⚠️ **不是** 7 + 1
@@ -179,7 +186,7 @@ test("commit：回滚是**快照式**，不是自减（EVER_ADDED 从 7 被改�
 test("commit：apply 抛异常 → 同样回滚 + 弹失败提示（不吞异常、不崩页面）", async () => {
   const wx = makeWx();
   await withWx(wx, async function(){
-    core.setDB(baseDB());
+    await loadFixture(wx);
     const before = core.getDB().threshold;
     const ok = await storage.commit(function(){
       const db = core.getDB();
@@ -245,16 +252,23 @@ test("load：主键有效 → 恢复物品与设置；`everAdded` 从影子键�
   });
 });
 
-test("load：主键损坏 → corrupted=true + 重置为空 + **沿用旧 deviceId**（DoD 64）", async () => {
+test("load：损坏只读不可写；受保护恢复成功才重置并沿用 deviceId（IF-project-05 / DoD 64）", async () => {
   const wx = makeWx();
   wx.store[storage.LS_KEY] = "{ 不是 JSON";
   wx.store[storage.PREFS_KEY] = JSON.stringify({ everAdded: 0, deviceId: "d-old" });
   await withWx(wx, async function(){
     const res = await storage.load();
     assert.equal(res.corrupted, true);
-    assert.equal(res.db.items.length, 0);
-    assert.equal(res.db.deviceId, "d-old", "主键损坏时不得重新生成 deviceId");
-    assert.equal(storage.getEverAdded(), 0, "损坏重置 ≠ 用户删光了 → 曾录入件数归零");
+    assert.equal(res.writable, false);
+    assert.equal(wx.store[storage.LS_KEY], "{ 不是 JSON", "只读load不能覆盖坏原文");
+    assert.equal(wx.calls.asyncWrites.length, 0);
+    const recovered = await storage.load({ recoverCorrupted: true });
+    assert.equal(recovered.recovered, true);
+    assert.equal(recovered.writable, true);
+    assert.equal(recovered.db.items.length, 0);
+    assert.equal(recovered.db.deviceId, "d-old", "恢复成功时不得重新生成deviceId");
+    assert.equal(wx.store[storage.CORRUPTED_KEY], "{ 不是 JSON");
+    assert.equal(storage.getEverAdded(), 0, "已确认恢复重置才归零");
   });
 });
 

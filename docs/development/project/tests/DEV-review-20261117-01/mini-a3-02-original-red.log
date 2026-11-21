@@ -1,0 +1,56 @@
+TAP version 13
+# Subtest: TC003 F03 B9 explicit cleared note remains empty after confirmed voice return
+not ok 1 - TC003 F03 B9 explicit cleared note remains empty after confirmed voice return
+  ---
+  duration_ms: 27.261959
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/review-a3-lifecycle.test.js:45:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    explicit empty is protected by F02 source rules/F03 B9
+    + actual - expected
+    
+    + 'voice must not restore note'
+    - ''
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: ''
+  actual: 'voice must not restore note'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (/Users/LXH/claude/CC Helper/miniprogram/tests/review-a3-lifecycle.test.js:48:9)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: TC003 F02 explicit empty unit choice remains protected against voice fill
+not ok 2 - TC003 F02 explicit empty unit choice remains protected against voice fill
+  ---
+  duration_ms: 4.015083
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/review-a3-lifecycle.test.js:51:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    explicit selection must remain protected; numeric/unit pair may only fill consistently
+    
+    'kg' !== 'lb'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'lb'
+  actual: 'kg'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (/Users/LXH/claude/CC Helper/miniprogram/tests/review-a3-lifecycle.test.js:53:9)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 0
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 81.520208

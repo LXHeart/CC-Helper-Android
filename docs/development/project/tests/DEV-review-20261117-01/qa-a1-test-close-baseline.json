@@ -1,0 +1,84 @@
+{
+  "time": "2026-11-17T06:16:16.670121+08:00",
+  "fix_attempt_id": "DEV-review-20261117-01-A1-01",
+  "final_result": "FAIL",
+  "additional_run": "qa-a1-todo-failure-retry.log",
+  "prior_run": "qa-a1-final-focused.log",
+  "changes_since_prior_run": [
+    "miniprogram/tests/review-a1-pages.test.js"
+  ],
+  "original_test_prefix_unchanged": true,
+  "current_test_files": [
+    {
+      "path": "miniprogram/tests/storage.test.js",
+      "sha256": "8559bc95561bcd81407ec6d0245c91626d98ff304e4858dcabd523877252e83f"
+    },
+    {
+      "path": "miniprogram/tests/todo-store.test.js",
+      "sha256": "e09e1f4fbffd3b7278edb43f7f0724af0e1f9dbe40065c72c29b7460aaa93317"
+    },
+    {
+      "path": "miniprogram/tests/t-todo-001-pages.test.js",
+      "sha256": "a337923461e08e21a466bf1c43795f37cb0e93e4f0788c95769db939beddae7c"
+    },
+    {
+      "path": "miniprogram/tests/t-ledger-001-pages.test.js",
+      "sha256": "72ddfe5229f8497368412a2ec337e10d833da1d581d8645f24158381bfe7b410"
+    },
+    {
+      "path": "miniprogram/tests/cr010-category-refs.test.js",
+      "sha256": "366d3a2662b095d22424062c920c3f6e4baf177048d58c093a3dfd6097397177"
+    },
+    {
+      "path": "miniprogram/tests/review-a1-storage.test.js",
+      "sha256": "073d05a5e74532f9f272a61dcf284101169ab4ae832f8aa04765acdd71d5cd06"
+    },
+    {
+      "path": "miniprogram/tests/review-a1-pages.test.js",
+      "sha256": "c3d2668a58ee0c8a9321a071c8c141e5e39d295d8e867a9fce5f66fd26ad789d"
+    },
+    {
+      "path": "miniprogram/tests/alerts.test.js",
+      "sha256": "82b022b02ae95b867584721850836338b3951e2c2a24f2b2e07e3701563556a7"
+    },
+    {
+      "path": "miniprogram/tests/storage-queue.test.js",
+      "sha256": "bace68a64f28e708bf5a7de2f4c28d8b0651616f05ce765be58e3e25775c37b4"
+    },
+    {
+      "path": "miniprogram/tests/schema-v5-migration.test.js",
+      "sha256": "1a326e1a4a9f9d7d95b60a53be6e4346714b9f92096efb706c905496e181cb49"
+    },
+    {
+      "path": "miniprogram/tests/clear-results.test.js",
+      "sha256": "5a455d3edeaa7f441ae4bbb091a67104bcdd926bc31dcaacac1b0966f6b84610"
+    },
+    {
+      "path": "miniprogram/tests/cr007-cr008-alerts-persist.test.js",
+      "sha256": "f4df7d0a7d1cbc3bd87b9c03fb95d0f6e1fce0abb3766eb59c3e8a8872a3c24c"
+    },
+    {
+      "path": "miniprogram/tests/device-id.test.js",
+      "sha256": "0d69c4b7274fb05c069b6763d6a7f1d6a4e99cbb7012ec9d700718662522ad15"
+    },
+    {
+      "path": "miniprogram/tests/export-backup.test.js",
+      "sha256": "a920ff19727010c9c7ce546e27c2f287aa527069ffde6f2d6c20d067a4aa21a9"
+    },
+    {
+      "path": "miniprogram/tests/alerts-muted-dnd.test.js",
+      "sha256": "4a74feb8419a0c3eafd14e99fe330a81f5f0a4672c3deb00760ef44504da930b"
+    },
+    {
+      "path": "miniprogram/tests/_page-helpers.js",
+      "sha256": "a6fdef7808fd49ffa309f4373ea499064a20cf6d346bb523c9a264b61204ec9d"
+    },
+    {
+      "path": "miniprogram/tests/_review-a1-fixture.cjs",
+      "sha256": "c74627e3dcc622a5579ecfc868134d0b271727977b4789e2153adb9284118e44"
+    }
+  ],
+  "source_verification_exit": 0,
+  "original_evidence_changed": [],
+  "aggregate_sha256": "85df777eaf58b92b31dbae4046906fb8f880e3c9260fd67ba36bb6cf1fb9ebcb"
+}

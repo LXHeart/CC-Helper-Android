@@ -1,0 +1,11 @@
+{
+  "queue": "todo",
+  "outcome": "success",
+  "held": 1,
+  "maintenanceDuring": true,
+  "keyBlocked": true,
+  "pendingCleared": true,
+  "clearDone": "已清空全部数据：保质期物品与分类、记账账目、待办、体重记录、识别密钥，以及本次会话的草稿与语音临时结果，都已清掉。",
+  "sixAbsent": true,
+  "coldExact": false
+}

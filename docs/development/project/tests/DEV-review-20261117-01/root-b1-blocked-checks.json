@@ -1,0 +1,29 @@
+{
+  "time": "2026-11-17 09:19:24 Asia/Shanghai",
+  "service_error": "429 Too Many Requests / exceeded retry limit",
+  "request_id": "c9260fb9-5163-4559-a166-292b125da70a",
+  "quota_type_balance_reset": "unknown",
+  "agent": "/root/mini_review_fixes",
+  "agent_status": "errored",
+  "active_children": 0,
+  "reserved_slots": 0,
+  "source_verify": {
+    "schema": "fused-file-baseline-v1",
+    "ok": true,
+    "changed_files": [],
+    "aggregate_sha256": "b39a539f6e9fd9558d355c22f6551cd7d77bf5b25cad300c568cb7d99fef8e60"
+  },
+  "staged_diff_matches_initial_bytes": true,
+  "image_source_diff_empty": true,
+  "source_test_diff_check": {
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  "new_b_artifacts": [
+    "mini-b1-ide-status.stdout",
+    "mini-b1-ide-status.stderr"
+  ],
+  "gui_check": "root-b1-rate-limit-gui-check.json",
+  "next": "Resume original mini B1 then B2 after service recovery or explicit user recovery instruction; retain N=2 and cycle."
+}

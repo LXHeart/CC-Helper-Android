@@ -1,0 +1,126 @@
+{
+  "aggregate_sha256": "5c5ca167ca7fc1af553c379c6641c0c030f26861101d0612ca8f4fcba5b9f242",
+  "verify": true,
+  "files": [
+    {
+      "path": "miniprogram/app.js",
+      "match": true
+    },
+    {
+      "path": "miniprogram/i18n/index.js",
+      "match": true
+    },
+    {
+      "path": "miniprogram/pages/add/index.js",
+      "match": true
+    },
+    {
+      "path": "miniprogram/pages/alert/index.js",
+      "match": true
+    },
+    {
+      "path": "miniprogram/pages/category/index.js",
+      "match": true
+    },
+    {
+      "path": "miniprogram/pages/detail/index.js",
+      "match": true
+    },
+    {
+      "path": "miniprogram/pages/home/index.js",
+      "match": true
+    },
+    {
+      "path": "miniprogram/pages/ledger/detail.js",
+      "match": true
+    },
+    {
+      "path": "miniprogram/pages/ledger/index.js",
+      "match": true
+    },
+    {
+      "path": "miniprogram/pages/ledger/stats.js",
+      "match": true
+    },
+    {
+      "path": "miniprogram/pages/overview/index.js",
+      "match": true
+    },
+    {
+      "path": "miniprogram/pages/overview/index.wxml",
+      "match": true
+    },
+    {
+      "path": "miniprogram/pages/settings/index.js",
+      "match": true
+    },
+    {
+      "path": "miniprogram/pages/settings/index.wxml",
+      "match": true
+    },
+    {
+      "path": "miniprogram/pages/todo/export.js",
+      "match": true
+    },
+    {
+      "path": "miniprogram/pages/todo/index.js",
+      "match": true
+    },
+    {
+      "path": "miniprogram/pages/weight/add.js",
+      "match": true
+    },
+    {
+      "path": "miniprogram/pages/weight/add.wxml",
+      "match": true
+    },
+    {
+      "path": "miniprogram/pages/weight/index.js",
+      "match": true
+    },
+    {
+      "path": "miniprogram/pages/weight/list.js",
+      "match": true
+    },
+    {
+      "path": "miniprogram/pages/weight/stats.js",
+      "match": true
+    },
+    {
+      "path": "miniprogram/utils/ai.js",
+      "match": true
+    },
+    {
+      "path": "miniprogram/utils/alerts.js",
+      "match": true
+    },
+    {
+      "path": "miniprogram/utils/ledger.js",
+      "match": true
+    },
+    {
+      "path": "miniprogram/utils/storage-runtime.js",
+      "match": true
+    },
+    {
+      "path": "miniprogram/utils/storage.js",
+      "match": true
+    },
+    {
+      "path": "miniprogram/utils/todo-store.js",
+      "match": true
+    },
+    {
+      "path": "miniprogram/utils/track.js",
+      "match": true
+    },
+    {
+      "path": "miniprogram/utils/weight.js",
+      "match": true
+    },
+    {
+      "path": "project.config.json",
+      "match": true
+    }
+  ]
+}

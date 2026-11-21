@@ -1,0 +1,24 @@
+{"at":"2026-11-20T01:34:20.149Z","step":"private-snapshot","keys":6,"extra":1}
+{"at":"2026-11-20T01:34:23.517Z","step":"grid-compiled-refresh","exitCode":0}
+{"at":"2026-11-20T01:34:25.895Z","step":"tap","path":"pages/overview/index","selector":".modbtn"}
+{"at":"2026-11-20T01:34:26.605Z","step":"tap","path":"pages/overview/index","selector":".drawer-row[data-id=\"kit\"]"}
+{"at":"2026-11-20T01:34:27.581Z","step":"tap","path":"pages/kit/index","selector":".item[data-id=\"grid\"]"}
+{"at":"2026-11-20T01:34:28.601Z","step":"tap","path":"pages/kit/collage","selector":".btn-primary"}
+{"at":"2026-11-20T01:34:42.607Z","step":"tap","path":"pages/overview/index","selector":".modbtn"}
+{"at":"2026-11-20T01:34:43.306Z","step":"tap","path":"pages/overview/index","selector":".drawer-row[data-id=\"kit\"]"}
+{"at":"2026-11-20T01:34:44.262Z","step":"tap","path":"pages/kit/index","selector":".item[data-id=\"grid\"]"}
+{"at":"2026-11-20T01:34:45.155Z","step":"tap","path":"pages/kit/collage","selector":".btn-primary"}
+{"at":"2026-11-20T01:34:52.986Z","step":"restoration","k6Exact":true,"extraExact":true,"page":"pages/overview/index","stack":["pages/overview/index"],"restorationMethod":"readOnly reload and fresh key reads; original analytics=true, no cold startup","runtime":{"hook":"undefined","maintenance":null}}
+{"at":"2026-11-20T01:36:12.347Z","step":"private-snapshot","keys":6,"extra":1}
+{"at":"2026-11-20T01:36:15.535Z","step":"owned-cleanup-refresh","exitCode":0}
+{"at":"2026-11-20T01:36:17.636Z","step":"restoration","k6Exact":true,"extraExact":true,"page":"pages/overview/index","stack":["pages/overview/index"],"restorationMethod":"readOnly reload and fresh key reads; original analytics=true, no cold startup","runtime":{"hook":"undefined","maintenance":null}}
+{"at":"2026-11-20T01:37:25.542Z","step":"private-snapshot","keys":6,"extra":1}
+{"at":"2026-11-20T01:37:25.808Z","step":"tap","path":"pages/overview/index","selector":".modbtn"}
+{"at":"2026-11-20T01:37:26.510Z","step":"tap","path":"pages/overview/index","selector":".drawer-row[data-id=\"kit\"]"}
+{"at":"2026-11-20T01:37:27.879Z","step":"tap","path":"pages/kit/index","selector":".item[data-id=\"watermark\"]"}
+{"at":"2026-11-20T01:37:28.838Z","step":"tap","path":"pages/kit/img","selector":".btn-primary"}
+{"at":"2026-11-20T01:37:30.007Z","step":"tap","path":"pages/kit/img","selector":".seg-item[data-v=\"tile\"]"}
+{"at":"2026-11-20T01:37:32.807Z","step":"tap","path":"pages/kit/img","selector":".seg-item[data-v=\"tile\"]"}
+{"at":"2026-11-20T01:37:37.446Z","step":"tap","path":"pages/kit/img","selector":".seg-item[data-v=\"tr\"]"}
+{"at":"2026-11-20T01:37:41.116Z","step":"tap","path":"pages/kit/img","selector":".seg-item[data-v=\"tile\"]"}
+{"at":"2026-11-20T01:37:48.959Z","step":"restoration","k6Exact":true,"extraExact":true,"page":"pages/overview/index","stack":["pages/overview/index"],"restorationMethod":"readOnly reload and fresh key reads; original analytics=true, no cold startup","runtime":{"hook":"undefined","maintenance":null}}

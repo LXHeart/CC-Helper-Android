@@ -1,0 +1,26 @@
+{
+  "failedPath": "pages/ledger/detail",
+  "failedRecord": {
+    "id": "TR19-L",
+    "type": "expense",
+    "amountFen": 12345,
+    "categoryId": "food",
+    "date": "2026-11-19",
+    "note": "TR19-delete",
+    "source": "manual",
+    "createdAt": 1795094755905
+  },
+  "secondDnd": true,
+  "coldDnd": true,
+  "coldRecord": {
+    "id": "TR19-L",
+    "type": "expense",
+    "amountFen": 12345,
+    "categoryId": "food",
+    "date": "2026-11-19",
+    "note": "TR19-delete",
+    "source": "manual",
+    "createdAt": 1795094755905
+  },
+  "nativeConfirmed": false
+}

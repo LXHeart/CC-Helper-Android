@@ -1,0 +1,13 @@
+{
+  "file": "/Users/LXH/.nvm/versions/node/v22.22.3/bin/node",
+  "args": [
+    "--test",
+    "miniprogram/tests/*.test.js"
+  ],
+  "cwd": "/Users/LXH/claude/CC Helper",
+  "start": "2026-11-17T08:50:01.623Z",
+  "caller_pid": 32679,
+  "exit": 0,
+  "end": "2026-11-17T08:50:03.693Z",
+  "stderr_boundary": "original execFileSync behavior; stderr only captured from thrown errors"
+}

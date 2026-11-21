@@ -1,0 +1,6 @@
+{
+  "time": "2026-11-19T16:09:07.052955+00:00",
+  "label": "EXP-B-07-restore-refresh",
+  "parentPid": 40726,
+  "phase": "original K6 written; official cold refresh completed; parent paused before reconnect"
+}

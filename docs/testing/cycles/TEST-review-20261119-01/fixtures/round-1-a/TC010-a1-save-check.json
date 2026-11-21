@@ -1,0 +1,25 @@
+{
+  "failedPath": "pages/todo/add",
+  "failedForm": {
+    "title": "",
+    "note": "",
+    "dueISO": "",
+    "repeat": ""
+  },
+  "failedError": "",
+  "failedCount": 0,
+  "successPath": "pages/overview/index",
+  "saved": [
+    {
+      "id": "t1795092430166n1",
+      "title": "TR19-F",
+      "dueISO": "",
+      "repeat": "",
+      "note": "TR19失败保留",
+      "source": "manual",
+      "done": false,
+      "doneAt": null,
+      "createdAt": "2026-11-19T12:47:10.166Z"
+    }
+  ]
+}

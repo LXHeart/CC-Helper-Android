@@ -1,0 +1,21 @@
+{
+  "time": "2026-11-20T19:35:54.524423+08:00",
+  "originalAssertionCount": 140,
+  "currentAssertionCount": 141,
+  "originalExpectedOrTCMappingChanged": [],
+  "newAssertionIds": [
+    "expiry/PRD-6.5-写盘失败/a1"
+  ],
+  "originalPackageCount": 88,
+  "currentPackageCount": 89,
+  "originalPackageDefinitionChanged": [],
+  "segmentCounts": {
+    "1": 21,
+    "2": 28,
+    "3": 28,
+    "4": 12
+  },
+  "newPackageIds": [
+    "R15-047-E09"
+  ]
+}

@@ -1,0 +1,47 @@
+{
+  "log": [
+    {
+      "op": "modal",
+      "title": "删除这条记录？",
+      "content": "删除后不可恢复，确认删除这条记录？",
+      "at": 1795118343264,
+      "outcome": "confirm"
+    },
+    {
+      "op": "setStorage",
+      "key": "shelf-life-manager-v1",
+      "at": 1795118343265,
+      "n": 1
+    },
+    {
+      "op": "removeStorage",
+      "key": "shelf-life-manager-v1_corrupted",
+      "at": 1795118343265,
+      "n": 1
+    },
+    {
+      "op": "toast",
+      "title": "已删除",
+      "at": 1795118343265
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795118350703,
+      "n": 1
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795118363202,
+      "n": 2
+    }
+  ],
+  "counts": {
+    "setStorage:shelf-life-manager-v1": 1,
+    "removeStorage:shelf-life-manager-v1_corrupted": 1,
+    "getStorage:shelf-life-manager-v1_todo": 2
+  },
+  "pending": [],
+  "clipboard": []
+}

@@ -1,0 +1,166 @@
+{
+  "log": [
+    {
+      "at": 1795167381205,
+      "seq": 0,
+      "op": "getStorageSync",
+      "key": "shelf-life-manager-v1_aikey"
+    },
+    {
+      "at": 1795167381206,
+      "seq": 1,
+      "op": "getStorageSync",
+      "key": "shelf-life-manager-v1_aikey"
+    },
+    {
+      "at": 1795167381208,
+      "seq": 2,
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "rule": "",
+      "label": ""
+    },
+    {
+      "at": 1795167381210,
+      "seq": 3,
+      "op": "getStorageCallback",
+      "key": "shelf-life-manager-v1_todo",
+      "type": "success"
+    },
+    {
+      "at": 1795167382103,
+      "seq": 4,
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "rule": "",
+      "label": ""
+    },
+    {
+      "at": 1795167382105,
+      "seq": 5,
+      "op": "getStorageCallback",
+      "key": "shelf-life-manager-v1_todo",
+      "type": "success"
+    },
+    {
+      "at": 1795167382106,
+      "seq": 6,
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "rule": "",
+      "label": ""
+    },
+    {
+      "at": 1795167382107,
+      "seq": 7,
+      "op": "getStorageCallback",
+      "key": "shelf-life-manager-v1_todo",
+      "type": "success"
+    },
+    {
+      "at": 1795167446534,
+      "seq": 8,
+      "op": "getStorageSync",
+      "key": "shelf-life-manager-v1_aikey"
+    },
+    {
+      "at": 1795167446538,
+      "seq": 9,
+      "op": "getStorageSync",
+      "key": "shelf-life-manager-v1_aikey"
+    },
+    {
+      "at": 1795167446541,
+      "seq": 10,
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "rule": "",
+      "label": ""
+    },
+    {
+      "at": 1795167446544,
+      "seq": 11,
+      "op": "getStorageCallback",
+      "key": "shelf-life-manager-v1_todo",
+      "type": "success"
+    },
+    {
+      "at": 1795167447131,
+      "seq": 12,
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "rule": "",
+      "label": ""
+    },
+    {
+      "at": 1795167447132,
+      "seq": 13,
+      "op": "getStorageCallback",
+      "key": "shelf-life-manager-v1_todo",
+      "type": "success"
+    },
+    {
+      "at": 1795167447132,
+      "seq": 14,
+      "op": "setStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "rule": "",
+      "label": "",
+      "data": {
+        "version": 1,
+        "tasks": [
+          {
+            "id": "TR19-R15-T04-A",
+            "title": "TR19-R15-legacy-edit",
+            "dueISO": "",
+            "repeat": "",
+            "note": "",
+            "source": "manual",
+            "done": false,
+            "doneAt": null,
+            "createdAt": "2026-11-20T00:00:00.000Z"
+          },
+          {
+            "id": "TR19-R15-T04-B",
+            "title": "TR19-R15-T04-B",
+            "dueISO": "",
+            "repeat": "",
+            "note": "TR19-R15",
+            "source": "manual",
+            "done": false,
+            "doneAt": null,
+            "createdAt": "2026-11-20T00:00:00.000Z"
+          }
+        ],
+        "updatedAt": 1795167447132
+      }
+    },
+    {
+      "at": 1795167447132,
+      "seq": 15,
+      "op": "setStorageCallback",
+      "key": "shelf-life-manager-v1_todo",
+      "type": "success"
+    },
+    {
+      "at": 1795167447143,
+      "seq": 16,
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "rule": "",
+      "label": ""
+    },
+    {
+      "at": 1795167447146,
+      "seq": 17,
+      "op": "getStorageCallback",
+      "key": "shelf-life-manager-v1_todo",
+      "type": "success"
+    }
+  ],
+  "pending": 0,
+  "holds": 0,
+  "rules": [],
+  "privacy": "success",
+  "outbound": 0
+}

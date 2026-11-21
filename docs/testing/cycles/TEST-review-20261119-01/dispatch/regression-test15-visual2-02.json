@@ -1,0 +1,83 @@
+{
+  "schema": 1,
+  "batchId": "test15-segment2-02",
+  "baseline": {
+    "sourceBaseline": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/inputs/regression-test15-20261120/source-baseline.json",
+    "sourceBaselineSha256": "aa07cafb5a62aba6ab0bd184de39d64dab41d275cf13291e89dbabfeda9c80e5",
+    "runtime": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment2/compiled-runtime.json",
+    "environment": "IDE20224 / official automator0.13.0 / SDK3.18.0 / window375x721; actual TEST15 build; no code fixes"
+  },
+  "reader": "/root/test15_regression_visual1",
+  "imageChannel": "functions.view_image: 同席segment1已实际读像素，当前每图仍须实际读",
+  "criteria": [
+    {
+      "caseId": "047E06-return-list-visible",
+      "criterion": "详情返回后的提醒中心画面显示原滚动区间对象TR19-R15-scroll-5。",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/regress-test15/segment2/R15-047-E06-a2-a1-V01.png",
+      "imageSha256": "debe13b8de0e04a18954a0b1c32b9e791c2c912f5e775eaed55ab0ef31e9f94e",
+      "expectedSource": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/inputs/regression-test15-20261120/design-v1.7/regression-test15-selection.md | expiry/F-06-AC-05/a1",
+      "sourceAC": "expiry/F-06-AC-05/a1",
+      "captureSource": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/rounds/regress-test15/results-mini-segment2-20261120.md | /Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment2/R15-047-E06-a2-back.json; /Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment2/R15-047-E06-a2-scroll-before.json; /Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment2/R15-047-E06-a2-scroll-check.json",
+      "baseline": {
+        "sourceBaseline": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/inputs/regression-test15-20261120/source-baseline.json",
+        "sourceBaselineSha256": "aa07cafb5a62aba6ab0bd184de39d64dab41d275cf13291e89dbabfeda9c80e5",
+        "runtime": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment2/compiled-runtime.json",
+        "environment": "IDE20224 / official automator0.13.0 / SDK3.18.0 / window375x721; actual TEST15 build; no code fixes"
+      },
+      "references": [],
+      "executorSelfCheck": "目标页/对象/时点已核；原生view_image已读，仅取景自检，非独立视觉判定"
+    },
+    {
+      "caseId": "047E07-stopped-count-visible",
+      "criterion": "全部停止提醒成功后，提醒中心明确显示已停止提醒3件。",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/regress-test15/segment2/R15-047-E07-all-a1-V01.png",
+      "imageSha256": "2e467a66cc8f1b6af087dd540bb625a4fc912b33ec10bbdce5c71d219b828b9d",
+      "expectedSource": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/inputs/regression-test15-20261120/design-v1.7/regression-test15-selection.md | expiry/F-06-AC-06/a1; expiry/F-06-AC-07/a1",
+      "sourceAC": "expiry/F-06-AC-06/a1; expiry/F-06-AC-07/a1",
+      "captureSource": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/rounds/regress-test15/results-mini-segment2-20261120.md | /Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment2/R15-047-E07-all-retry.json",
+      "baseline": {
+        "sourceBaseline": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/inputs/regression-test15-20261120/source-baseline.json",
+        "sourceBaselineSha256": "aa07cafb5a62aba6ab0bd184de39d64dab41d275cf13291e89dbabfeda9c80e5",
+        "runtime": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment2/compiled-runtime.json",
+        "environment": "IDE20224 / official automator0.13.0 / SDK3.18.0 / window375x721; actual TEST15 build; no code fixes"
+      },
+      "references": [],
+      "executorSelfCheck": "目标页/对象/时点已核；原生view_image已读，仅取景自检，非独立视觉判定"
+    },
+    {
+      "caseId": "047E08-failed-switch-on",
+      "criterion": "首次关闭写入失败后，即将到期提醒开关仍呈开启外观。",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/regress-test15/segment2/R15-047-E08-notify-a2-attribute-a2-V01.png",
+      "imageSha256": "9f52bb2aaa802ec188253f46c8bdcaf5c8d312a93030b76ba1b11b78ca4024cb",
+      "expectedSource": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/inputs/regression-test15-20261120/design-v1.7/regression-test15-selection.md | expiry/F-06-AC-04/a1; expiry PRD:680 写盘失败界面开关与落盘保持一致",
+      "sourceAC": "expiry/F-06-AC-04/a1; expiry PRD:680 写盘失败界面开关与落盘保持一致",
+      "captureSource": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/rounds/regress-test15/results-mini-segment2-20261120.md | /Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment2/R15-047-E08-notify-a2-attribute-failed.json; /Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment2/R15-047-E08-notify-a2-attribute-control.json",
+      "baseline": {
+        "sourceBaseline": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/inputs/regression-test15-20261120/source-baseline.json",
+        "sourceBaselineSha256": "aa07cafb5a62aba6ab0bd184de39d64dab41d275cf13291e89dbabfeda9c80e5",
+        "runtime": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment2/compiled-runtime.json",
+        "environment": "IDE20224 / official automator0.13.0 / SDK3.18.0 / window375x721; actual TEST15 build; no code fixes"
+      },
+      "references": [],
+      "executorSelfCheck": "目标页/对象/时点已核；原生view_image已读，仅取景自检，非独立视觉判定"
+    },
+    {
+      "caseId": "047E08-stable-switch-on",
+      "criterion": "同页失败后的稳定状态，即将到期提醒开关仍呈开启外观。",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/regress-test15/segment2/R15-047-E08-notify-a2-stable-a2-V02.png",
+      "imageSha256": "83332efab35d9d59618cdca4e7eb7966309d3e8b1bc0acfd1b466d4c68e45825",
+      "expectedSource": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/inputs/regression-test15-20261120/design-v1.7/regression-test15-selection.md | expiry/F-06-AC-04/a1; expiry PRD:680 写盘失败界面开关与落盘保持一致",
+      "sourceAC": "expiry/F-06-AC-04/a1; expiry PRD:680 写盘失败界面开关与落盘保持一致",
+      "captureSource": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/rounds/regress-test15/results-mini-segment2-20261120.md | /Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment2/R15-047-E08-notify-a2-stable-state.json; /Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment2/R15-047-E08-notify-a2-stable-control.json",
+      "baseline": {
+        "sourceBaseline": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/inputs/regression-test15-20261120/source-baseline.json",
+        "sourceBaselineSha256": "aa07cafb5a62aba6ab0bd184de39d64dab41d275cf13291e89dbabfeda9c80e5",
+        "runtime": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment2/compiled-runtime.json",
+        "environment": "IDE20224 / official automator0.13.0 / SDK3.18.0 / window375x721; actual TEST15 build; no code fixes"
+      },
+      "references": [],
+      "executorSelfCheck": "目标页/对象/时点已核；原生view_image已读，仅取景自检，非独立视觉判定"
+    }
+  ],
+  "dispatchCheckedAt": "2026-11-20T19:23:05.120312+08:00"
+}

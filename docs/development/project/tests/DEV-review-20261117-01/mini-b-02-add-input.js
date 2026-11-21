@@ -1,0 +1,1 @@
+function(label,base64){var s=getApp().__miniB02,p=wx.env.USER_DATA_PATH+'/mini-b-02-'+label+'.png';if(s.sources[label])throw Error('source exists');wx.getFileSystemManager().writeFileSync(p,base64,'base64');s.sources[label]=p;s.selection=[label];s.failAt=0;return {source:p,bytes:wx.getFileSystemManager().statSync(p).size,selection:s.selection};}

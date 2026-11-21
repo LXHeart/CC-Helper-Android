@@ -1,0 +1,11 @@
+{
+  "ok": true,
+  "tool": "simulator_screenshot",
+  "clientName": "Codex",
+  "result": {
+    "success": true,
+    "path": "/Users/LXH/claude/CC Helper/docs/development/project/tests/DEV-review-20261117-01/qa-b1-native-error-run2.png",
+    "imageWidth": 608,
+    "imageHeight": 1316
+  }
+}

@@ -1,0 +1,537 @@
+{
+  "schema": "qa-evidence-index-v1",
+  "scope": "AD020/AD021 complete QA current evidence + cited prior originals; root numeric edits included; external full mutant export separately hash-mapped",
+  "created_at": "2026-11-20T13:43:45.678189+08:00",
+  "files": [
+    {
+      "path": "arch-telemetry-receipt.md",
+      "size": 17461,
+      "sha256": "4001de4e3076ba5eef6718b697161d20c30b50d5eab67dde7971b5c01f952c94"
+    },
+    {
+      "path": "mini-telemetry-before-track.js",
+      "size": 6496,
+      "sha256": "adae7e5d61b6bd48e869b5492d3f93a770de4a89c538ef2ef9171ea52c9bd796"
+    },
+    {
+      "path": "mini-telemetry-full-baseline.json",
+      "size": 237866,
+      "sha256": "658648c8ef48a3e0e211f56c5b936145dcd6ca3ad1e7e76be00b5094976d4979"
+    },
+    {
+      "path": "mini-telemetry-production-baseline.json",
+      "size": 6114,
+      "sha256": "9e04d82e48e9e1c04110451731dac2c3e1e02417257789bd7906b9536239d688"
+    },
+    {
+      "path": "mini-telemetry-receipt.md",
+      "size": 8741,
+      "sha256": "dfa9a4b7b4f4491fd0784b15338e214737594644ceb94b796fc93e0ec3489213"
+    },
+    {
+      "path": "mini-telemetry-track.diff",
+      "size": 492,
+      "sha256": "01ff86b17043f0ea03f3e7cfabf42b33fdf01c52d6525653752e8e245bf3908b"
+    },
+    {
+      "path": "qa-fields-migration.md",
+      "size": 5034,
+      "sha256": "9d84e8c53e52818ed441d537ea843a242044f356e8e7d4bf90cad8738d5f5907"
+    },
+    {
+      "path": "qa-gates-06-optimize-run1.json",
+      "size": 697,
+      "sha256": "464c2adfcdb3b0c5f09319a1acd5685284748ad9464f6a428d2a4ed1cfccbed5"
+    },
+    {
+      "path": "qa-gates-06-optimize-run1.log",
+      "size": 2794,
+      "sha256": "2baff12eb92ba27376f789e388d3769a93eccd156a09e78f48cf4ccb84d95234"
+    },
+    {
+      "path": "qa-gates-input-run3-baseline.json",
+      "size": 78839,
+      "sha256": "92d0b471dc4baff17df167a5a65390171d90508b7d031db3d6d192aa59e5f45a"
+    },
+    {
+      "path": "qa-gates-repair-07-targeted-mutation-run1.json",
+      "size": 832,
+      "sha256": "58b28c604fc32731707261245f0c203fbcf6a9c42abc21bd61889f9a789a23d4"
+    },
+    {
+      "path": "qa-gates-repair-07-targeted-mutation-run1.log",
+      "size": 2419,
+      "sha256": "39239ff57c518652d691140155c0c8b21e79359031400e6ef0c5851da9ab0cb2"
+    },
+    {
+      "path": "qa-gates-repair-final-input-baseline.json",
+      "size": 78839,
+      "sha256": "5c531647c3a1bd375814763871297aea2bc1bfc6c1b3df938717032dac89dac6"
+    },
+    {
+      "path": "qa-gates-repair-five-export.json",
+      "size": 3824,
+      "sha256": "66bff9a72c85b723587b4a23d9384f05a85c831306494150b9d7090b5b8792eb"
+    },
+    {
+      "path": "qa-gates-repair-five-target-M191.log",
+      "size": 727,
+      "sha256": "06094c577c02a5f17d7ec783802b439c45f8cb62479b36fb90719f29c5664e99"
+    },
+    {
+      "path": "qa-gates-repair-five-target-M212.log",
+      "size": 909,
+      "sha256": "44e8cceaa9b768d9a2ac540cf1dcb6fb0b37d980f7a9319ed9de3052fe2e9361"
+    },
+    {
+      "path": "qa-gates-repair-five-target-M280.log",
+      "size": 1316,
+      "sha256": "1adf81ae38388aeab316d7b843fab542b22656e41388218bbdacdfe7bb368058"
+    },
+    {
+      "path": "qa-gates-repair-five-target-results.json",
+      "size": 6482,
+      "sha256": "9188c889e75a55121867901ec5f9e0a8a4fc7859c8c33d4daeefaddbb7ec01f3"
+    },
+    {
+      "path": "qa-images-checkpoint2-release.json",
+      "size": 292,
+      "sha256": "8f3600fcbc9409f355a5bf761de0ce58f3d9744c2caee2dcf611a808feb7de0f"
+    },
+    {
+      "path": "qa-telemetry-02-selfcheck-run1.json",
+      "size": 736,
+      "sha256": "98f427c5fff5b22871e9dd6e42d55147383e23934b15d6e0e84edc1caf113c58"
+    },
+    {
+      "path": "qa-telemetry-02-selfcheck-run1.log",
+      "size": 32021,
+      "sha256": "abac0483580c0b4ff1ef8aec86213c009de897d3d02d32d1d693268d42dc3647"
+    },
+    {
+      "path": "qa-telemetry-02-selfcheck-run2.json",
+      "size": 741,
+      "sha256": "9354784442dab98eb5331746947d1c7ba21d6c59a353976b50b9aa0405cf4680"
+    },
+    {
+      "path": "qa-telemetry-02-selfcheck-run2.log",
+      "size": 31327,
+      "sha256": "b626dd41ef2fbbc35dde4c74d1f8944221fedd046f0dfabbdb83195551af6a3f"
+    },
+    {
+      "path": "qa-telemetry-02-selfcheck-run3.json",
+      "size": 741,
+      "sha256": "30d0f27ea1b22a42a707ef4e423f8f6238fdd1f3733efbd5c11efde9cbb362a9"
+    },
+    {
+      "path": "qa-telemetry-02-selfcheck-run3.log",
+      "size": 30161,
+      "sha256": "5da6d4165d3d0c436b051d74ea64818d65caf013bf686794d68a45c1a0ede8c7"
+    },
+    {
+      "path": "qa-telemetry-03-dod-run1.json",
+      "size": 738,
+      "sha256": "3fecfe8039577a5dfb75ed55830c88f3ee6ae7c5f45d8aa2a71816e236235462"
+    },
+    {
+      "path": "qa-telemetry-03-dod-run1.log",
+      "size": 4182,
+      "sha256": "15dfb514ad0f37765900d1503154f58405745432dcaa2d1a3cd0b07555dcdf83"
+    },
+    {
+      "path": "qa-telemetry-04-minicheck-run1.json",
+      "size": 741,
+      "sha256": "a9e7b30154c610f977656fb0701e393a53a261a46f8bf10c76f9e03ff1722cb9"
+    },
+    {
+      "path": "qa-telemetry-04-minicheck-run1.log",
+      "size": 29505,
+      "sha256": "97e3fd63371b019ce3bf0d1b930de5d3ecc873a153cc414ac4481221bec42599"
+    },
+    {
+      "path": "qa-telemetry-05-mutation-precheck-run1.json",
+      "size": 765,
+      "sha256": "8c2a0b7dd5fd444fcbcc91419d087a0df08014cdb381a04653f90aafa966769a"
+    },
+    {
+      "path": "qa-telemetry-05-mutation-precheck-run1.log",
+      "size": 10114,
+      "sha256": "f190da952f9793570b8fcf73727e9a8303c60b51eee6182cb69403a04fa6fda7"
+    },
+    {
+      "path": "qa-telemetry-07-targeted-mutation-run1.json",
+      "size": 828,
+      "sha256": "292cc61a308952717e871ce887812fb120e5443539e7b81cc7237d8fe799fc28"
+    },
+    {
+      "path": "qa-telemetry-07-targeted-mutation-run1.log",
+      "size": 1159,
+      "sha256": "c1f1cfa2aec93c0804f468484745b50af61676b54b10eff2e1f7558dbe0846c6"
+    },
+    {
+      "path": "qa-telemetry-ad021-erratum.md",
+      "size": 1815,
+      "sha256": "32186fa9cc23685931183b578adb87f8f3e96fa15aad587c734489e38c89f42f"
+    },
+    {
+      "path": "qa-telemetry-ad021-preservation.json",
+      "size": 607,
+      "sha256": "3e09fae226fe582786b3ef4d24eac3cb25497c236b0827978d10b92c12fb415a"
+    },
+    {
+      "path": "qa-telemetry-ad021.diff",
+      "size": 3898,
+      "sha256": "83eb2dff3555d7e392a03d0d40b4ebc22356d77e7ce76b2986ff98eb2d6faef8"
+    },
+    {
+      "path": "qa-telemetry-before-fields-migration.md",
+      "size": 4411,
+      "sha256": "c81be593150dc8d8f894aaaf080fc4e0e70d08b01355d09f96be7405e0101dc2"
+    },
+    {
+      "path": "qa-telemetry-before-isolation.json",
+      "size": 9973,
+      "sha256": "6f35b0d1775c8d566f83ee5087fb72dc63450a9411ff92b6c3cc8f5625e15bce"
+    },
+    {
+      "path": "qa-telemetry-before-mutation-check.js",
+      "size": 417591,
+      "sha256": "e20ebed54480b656397be1fc3c2c3a00bcce7d5e2186878e5756477b31a80719"
+    },
+    {
+      "path": "qa-telemetry-before-review-cr1-session.test.js.txt",
+      "size": 19550,
+      "sha256": "bfe35f8423bb742bf4ae06c7a28aba809b5e06f261d5d27ab3aed73af98d6244"
+    },
+    {
+      "path": "qa-telemetry-before-review-cr3-state.test.js.txt",
+      "size": 6166,
+      "sha256": "2bf1fd70c025cace6f0e87de0ec19bcd81853423f916a692bc50ad9bc78102fa"
+    },
+    {
+      "path": "qa-telemetry-before-review-test15-data.test.js.txt",
+      "size": 16459,
+      "sha256": "093122f15164757f8ece637b7b467ccef49e806d83cb4bdba556611037e74bd0"
+    },
+    {
+      "path": "qa-telemetry-checkpoint1.md",
+      "size": 7963,
+      "sha256": "7cf0ba12cef38c21b18bb7b5f4a5bab1bcbbdd44b27832b54ce67a0ebf1dd28c"
+    },
+    {
+      "path": "qa-telemetry-current-contracts-baseline.json",
+      "size": 859,
+      "sha256": "e4e78defeb2d387c9f4793de5d4f9c67974b3d067937c8b349560fe549543d93"
+    },
+    {
+      "path": "qa-telemetry-current-contracts-files.json",
+      "size": 161,
+      "sha256": "80f179f2111ee372e3c6c5d18657bedb56b8e81e9302d7bafc535ae9b0d4c021"
+    },
+    {
+      "path": "qa-telemetry-current-gate-authority.json",
+      "size": 6001,
+      "sha256": "5563a7a896e2d1730b428788034157f77a95c6f93532a5df2f5bad0e1d057601"
+    },
+    {
+      "path": "qa-telemetry-current-input-delta.json",
+      "size": 2067,
+      "sha256": "de381267dae57d07ceaef4d5464ff0c0cca24da13b5b30da83e86a344d06beff"
+    },
+    {
+      "path": "qa-telemetry-current-production-baseline.json",
+      "size": 6114,
+      "sha256": "9e04d82e48e9e1c04110451731dac2c3e1e02417257789bd7906b9536239d688"
+    },
+    {
+      "path": "qa-telemetry-current-production-files.json",
+      "size": 1304,
+      "sha256": "5f1e01a214d967670587fba1445ba051374850b71c513dd8ba41b5e6c0be0c8c"
+    },
+    {
+      "path": "qa-telemetry-current-tests-baseline.json",
+      "size": 2278,
+      "sha256": "68481a6186d46a2ac6c8d9650f18c06416dfd3431e0647a6835c197aac6c5916"
+    },
+    {
+      "path": "qa-telemetry-current-tests-files.json",
+      "size": 550,
+      "sha256": "7ac73d9f3e34522aaaeab9a08908453f84268343c2f70c924f6ab1509303bf0c"
+    },
+    {
+      "path": "qa-telemetry-current-tools-baseline.json",
+      "size": 627,
+      "sha256": "e7c68c962553e76a1490e0d61615afb73e22a61b92fd6f4882827cb80f361269"
+    },
+    {
+      "path": "qa-telemetry-current-tools-files.json",
+      "size": 56,
+      "sha256": "e5a5415fd35540e340a1e7ba9c4f614abb0672d2d71ff4f7eb678e642c8669ef"
+    },
+    {
+      "path": "qa-telemetry-current-verification.json",
+      "size": 4186,
+      "sha256": "ef590471b6c8a9e5c02c6f686878f90d7dfb3470844e33ef06ffe3402b4b38eb"
+    },
+    {
+      "path": "qa-telemetry-engineering-full-baseline.json",
+      "size": 238049,
+      "sha256": "9d176668496bb1f7f75face7613b88754da09d8b16c05f6938a161062a9eead1"
+    },
+    {
+      "path": "qa-telemetry-engineering-full-files.json",
+      "size": 89779,
+      "sha256": "f488e00d90c36ba7e0a4c74766a87c87120f83bd0de352592d3c17a15b19dcb0"
+    },
+    {
+      "path": "qa-telemetry-engineering-full-run2-baseline.json",
+      "size": 238049,
+      "sha256": "1710227e493323c85dab6f3bca966956fdb9ca38b9c7f3cf5aba065ee51a7afb"
+    },
+    {
+      "path": "qa-telemetry-engineering-full-run3-baseline.json",
+      "size": 238049,
+      "sha256": "eead15ee9823456ef616212fc762f3f46aaa0d59f2abc1fb7b83f612d246e2fc"
+    },
+    {
+      "path": "qa-telemetry-engineering-input-baseline.json",
+      "size": 79022,
+      "sha256": "b4acc764022cd321e8823871b2481057a2b405763a00759564f082017d8d9911"
+    },
+    {
+      "path": "qa-telemetry-engineering-input-files.json",
+      "size": 18462,
+      "sha256": "0c94183853255271c85fb36370c28da8a8931aab2870d3a4adb343c36580f57a"
+    },
+    {
+      "path": "qa-telemetry-engineering-input-run2-baseline.json",
+      "size": 79022,
+      "sha256": "5339f73370ee1df388048c072b6cb21eadfe1143a74af6e3fa3a1d2339c4acd2"
+    },
+    {
+      "path": "qa-telemetry-engineering-input-run3-baseline.json",
+      "size": 79022,
+      "sha256": "81ad52386301114ae97dc2e7e25a7cc656ff21e94ba5bbd759af1473bbe4b9bf"
+    },
+    {
+      "path": "qa-telemetry-engineering-run.py",
+      "size": 3032,
+      "sha256": "b2f812c5d0c0330271344560b790d5801490508e5931cc37e32ec116e4c135f0"
+    },
+    {
+      "path": "qa-telemetry-export-preservation.json",
+      "size": 875,
+      "sha256": "0a948bf6973445b33d49843b440a009b87bf3e67ea91f5d508af2c64968a1585"
+    },
+    {
+      "path": "qa-telemetry-impact.json",
+      "size": 1088,
+      "sha256": "a57fd6cdc9453e0b2a39c7f6fedf3cbf0fdb2f5377d82bf3cced3b5befc5069b"
+    },
+    {
+      "path": "qa-telemetry-impact.tap",
+      "size": 54817,
+      "sha256": "31f2bd85443f1be4c147b749e06ea99c5d9731365d5cb94681c951bb75747eb7"
+    },
+    {
+      "path": "qa-telemetry-input-state.json",
+      "size": 748,
+      "sha256": "5e28bfa67c5ac3fc4a0d5671ac6a10f0e1b37bf4e8debaae002af3a094ef0485"
+    },
+    {
+      "path": "qa-telemetry-input-verification.json",
+      "size": 168,
+      "sha256": "9b3d1e4557453f3cbde886d136a5604b20c3f234aaee9d930d531d82bbd97dfa"
+    },
+    {
+      "path": "qa-telemetry-npm-full.json",
+      "size": 477,
+      "sha256": "7f458683d5f2f0c2e34a3d49379c26c5aaa7848e1271f2c26b5cfa0a16234d5b"
+    },
+    {
+      "path": "qa-telemetry-npm-full.tap",
+      "size": 261853,
+      "sha256": "08ae37c562cc30367fe500a9deddf284b274192e161447371b0b298a40f298c6"
+    },
+    {
+      "path": "qa-telemetry-npm-input-equivalence.json",
+      "size": 39436,
+      "sha256": "5718d08e7c997e11bd46f39213d3862277904c86d31c572f574e7e35412bab86"
+    },
+    {
+      "path": "qa-telemetry-optimize-reuse.json",
+      "size": 2035,
+      "sha256": "a7800fc1c2e135b5003e2e3fdcb2d61ad0d9a5b7f9a17f3f0bbf2abcfde441c8"
+    },
+    {
+      "path": "qa-telemetry-record.md",
+      "size": 12901,
+      "sha256": "ff426c6e3f1471fc902dcd59198b4dda0f8427cefb49d8cbe6c7dd6a192e3323"
+    },
+    {
+      "path": "qa-telemetry-run.py",
+      "size": 1089,
+      "sha256": "b10cc333ace890f66dd470b5d71e1d7ca8edf9c22a6eded447fb269c742ba088"
+    },
+    {
+      "path": "qa-telemetry-step1-evidence-index.json",
+      "size": 3981,
+      "sha256": "6b0e8e5248ece641a35ed0b9a52644589f8e551f1fcc4aff8315f968c425f48e"
+    },
+    {
+      "path": "qa-telemetry-step1-full-baseline.json",
+      "size": 238071,
+      "sha256": "6bcfa26e92031b1279abad5e26c8ecc86e980d657482f371daae5072aa326a35"
+    },
+    {
+      "path": "qa-telemetry-step1-tests-baseline.json",
+      "size": 1031,
+      "sha256": "bf0a4b6b04fc5b508e14c560960f4030a09dadbdcf4d5d058ba70582f4ba3d38"
+    },
+    {
+      "path": "qa-telemetry-step1-verification.json",
+      "size": 1899,
+      "sha256": "7bef1e0a0b704d838b5d31b5bd8d142152c5192964f305693c70c9a2f296a8c8"
+    },
+    {
+      "path": "qa-telemetry-target-before.json",
+      "size": 913,
+      "sha256": "c64f6b106b3f7f3e136edc00be8f24824ae39bbf2ff5398a783ee66a6a903f17"
+    },
+    {
+      "path": "qa-telemetry-target-before.tap",
+      "size": 11654,
+      "sha256": "d0214c20c3429b09bc020f99daaf6bf46e1e3bcfefafdbf159a41ebf18828fbb"
+    },
+    {
+      "path": "qa-telemetry-target-current.json",
+      "size": 861,
+      "sha256": "677a0371445f057516b02102f8b24baef0580028d3e5bcec255065af35cd9665"
+    },
+    {
+      "path": "qa-telemetry-target-current.tap",
+      "size": 4277,
+      "sha256": "f5cb0157af7171aed683592b80a274e546dbe73ee27c0a3d7991fd59f409bfcb"
+    },
+    {
+      "path": "qa-telemetry-tests.diff",
+      "size": 15000,
+      "sha256": "7d0c97538db367c9a0dc608e811837fc91021d760de8e31e4eab815d7785e08b"
+    },
+    {
+      "path": "qa-telemetry-three-reuse.json",
+      "size": 952,
+      "sha256": "47d7a26fe6a1325a2d51ab26f7a8d9ae1bf73023a18b86a57af0cf29f6136eeb"
+    },
+    {
+      "path": "qa-telemetry-tools.diff",
+      "size": 595,
+      "sha256": "140b86a2b22bcf47a7df38333de138c4de38b47e6035ce927e54fbe048cad7f1"
+    },
+    {
+      "path": "qa-telemetry-two-export.json",
+      "size": 1803,
+      "sha256": "32fba12e76d3fc94210796e47dfb1271d6bbcd9d6af5a2b832145466a2531ff1"
+    },
+    {
+      "path": "qa-telemetry-two-target-M209.log",
+      "size": 958,
+      "sha256": "4e8ae5ae5cd90684190a1146f02e6d0f4e1689977d7997b207b5aab37624dbe7"
+    },
+    {
+      "path": "qa-telemetry-two-target-M209.patch",
+      "size": 332,
+      "sha256": "a2943ff9c0b9d2afa0e6a4dc3be0d4d6fceed0c91249ccd00d0cef0c30819934"
+    },
+    {
+      "path": "qa-telemetry-two-target-M263.log",
+      "size": 810,
+      "sha256": "9e239cfef69ade92b1d7ff95c865192b4dbffc474ea9ec69e7c974984f5bdc0b"
+    },
+    {
+      "path": "qa-telemetry-two-target-M263.patch",
+      "size": 402,
+      "sha256": "c26ab4061d1f5e81a2cff8ad7e56eee30313211e36f851f277c22a2291e7cb07"
+    },
+    {
+      "path": "qa-telemetry-two-target-controls.py",
+      "size": 3944,
+      "sha256": "c32890c90255985f697224323814d584a36724b3231efdb2fa4df1098f117991"
+    },
+    {
+      "path": "qa-telemetry-two-target-green.log",
+      "size": 914,
+      "sha256": "3cc51c21556ef4c64fb9269ba4479caa9fdc02937f45646f8c7fb547428937ba"
+    },
+    {
+      "path": "qa-telemetry-two-target-results.json",
+      "size": 2958,
+      "sha256": "8c92d6f64e388aebed1d95924aff9762d4c98436813b98bf8f41edd6ad83c94b"
+    },
+    {
+      "path": "root-telemetry-ad021-verification.json",
+      "size": 632,
+      "sha256": "c816bd0fecfdcac01e9f25ebc4a2fd9549af42241ef37f1f13f1c70efb22a755"
+    },
+    {
+      "path": "root-telemetry-before-README.md",
+      "size": 54536,
+      "sha256": "ed5e398d29f63185af7113439a82c91ba3b92a42d4e5e9d38872a5170520563e"
+    },
+    {
+      "path": "root-telemetry-before-handoff.md",
+      "size": 61549,
+      "sha256": "d9f453db13be55014801e55f41917b7eaf8bf7d28a67ec3f9d4ec5635018820b"
+    },
+    {
+      "path": "root-telemetry-before-source-count-README.md",
+      "size": 54536,
+      "sha256": "49105323420d8d6f213e6e3883cf2aeff4088b791e50667aa67c891687333716"
+    },
+    {
+      "path": "root-telemetry-before-source-count-handoff.md",
+      "size": 61549,
+      "sha256": "886d39a9123513d55c47aaf4d58308cf4ae48011167c59de0c5a646221287740"
+    },
+    {
+      "path": "root-telemetry-before-test-table-handoff.md",
+      "size": 61549,
+      "sha256": "02364b3e809fadec9f7c54398c4cadff76a25b4c3147494b489940861f34de9c"
+    },
+    {
+      "path": "root-telemetry-doc-counts.diff",
+      "size": 6118,
+      "sha256": "f59fe5549d79676e2463b21031819dde87d848e29e06efb3fb732880ea4c6121"
+    },
+    {
+      "path": "root-telemetry-doc-counts.json",
+      "size": 660,
+      "sha256": "93c6c25d3bb001edfaf6dd97e613530c1d90c7a74199a99c3d90617b87990d58"
+    },
+    {
+      "path": "root-telemetry-source-counts.diff",
+      "size": 6921,
+      "sha256": "5dc7ccff1d0b7fa0d73e17d0406009b1a6411e5795d8fb9c3cb48b69d2aaa02a"
+    },
+    {
+      "path": "root-telemetry-source-counts.json",
+      "size": 664,
+      "sha256": "af79a05e2c1ed68877ff4337631582eebe590c193289e13dbb8edf0a9cfc429b"
+    },
+    {
+      "path": "root-telemetry-test-table-count.diff",
+      "size": 901,
+      "sha256": "b3fd4886b0eb22cb10807c693aeae9a5f2bef0f0de4a86c9747bd04574c3d67f"
+    },
+    {
+      "path": "root-telemetry-test-table-count.json",
+      "size": 328,
+      "sha256": "5daedcecd8b56ac8e1da13059077c7f7e218a42739910931cf5be5425e81ba90"
+    }
+  ],
+  "aggregate_sha256": "7a147ae7b5af2b48178785c0e6634b4f8ecc2bde9adbd9d8104f42adb2ae60a9",
+  "external_preserved_export": {
+    "path": "/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/test15-telemetry-export-h84m7gss/qa-telemetry-mutation-export-all.json",
+    "sha256": "e8985f8321c8bdca55bf631179f6d7288add9495d0dae19be9a15e80d035f3ba"
+  }
+}

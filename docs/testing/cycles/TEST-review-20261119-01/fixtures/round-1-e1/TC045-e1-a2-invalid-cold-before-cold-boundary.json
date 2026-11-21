@@ -1,0 +1,64 @@
+{
+  "log": [
+    {
+      "op": "setStorage",
+      "key": "shelf-life-manager-v1",
+      "at": 1795116928712,
+      "n": 1,
+      "rule": "TC045-e1-a2-invalid-fail"
+    },
+    {
+      "op": "toast",
+      "title": "保存失败，请重试",
+      "at": 1795116928713
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795116939341,
+      "n": 1
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795116944334,
+      "n": 2
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795116946148,
+      "n": 3
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795116946152,
+      "n": 4
+    },
+    {
+      "op": "setStorage",
+      "key": "shelf-life-manager-v1",
+      "at": 1795116947855,
+      "n": 2
+    },
+    {
+      "op": "removeStorage",
+      "key": "shelf-life-manager-v1_corrupted",
+      "at": 1795116947857,
+      "n": 1
+    },
+    {
+      "op": "toast",
+      "title": "提醒阈值已改为 15 天",
+      "at": 1795116947858
+    }
+  ],
+  "counts": {
+    "setStorage:shelf-life-manager-v1": 2,
+    "getStorage:shelf-life-manager-v1_todo": 4,
+    "removeStorage:shelf-life-manager-v1_corrupted": 1
+  },
+  "pending": [],
+  "clipboard": []
+}

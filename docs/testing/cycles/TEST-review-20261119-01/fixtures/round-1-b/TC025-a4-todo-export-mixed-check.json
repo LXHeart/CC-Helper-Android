@@ -1,0 +1,30 @@
+{
+  "path": "pages/todo/export",
+  "clipboardCount": 1,
+  "log": [
+    {
+      "op": "privacy-request",
+      "at": 1795104077949
+    },
+    {
+      "op": "privacy-success",
+      "at": 1795104078417
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795104078418,
+      "n": 1
+    },
+    {
+      "op": "clipboard",
+      "at": 1795104078419
+    },
+    {
+      "op": "toast",
+      "title": "已复制到剪贴板",
+      "at": 1795104078419
+    }
+  ],
+  "hasTasks": true
+}

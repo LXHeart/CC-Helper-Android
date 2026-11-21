@@ -1,0 +1,244 @@
+--- a/miniprogram/pages/overview/index.js
++++ b/miniprogram/pages/overview/index.js
+@@ -375,10 +375,13 @@
+    * ⚠️ **本机一笔账都没有** 与 **今天没有账目** 是两句话（后者要说「今天」）。
+    */
+   ledgerCard(L, todayISO){
++    const failed = { ledgerError: true, ledgerExpense: "", ledgerIncome: "", ledgerCountText: "", ledgerHint: "" };
++    try{
+     const db = core.getDB();
+     const entries = db && db.ledgerEntries;
+-    if (!Array.isArray(entries)){
+-      return { ledgerError: true, ledgerExpense: "", ledgerIncome: "", ledgerCountText: "", ledgerHint: "" };
++    const errors = storage.getReadState().moduleErrors || {};
++    if (errors.ledgerEntries || !Array.isArray(entries) || !entries.every(ledgerUtil.isValidSummaryEntry)){
++      return failed;
+     }
+     const sum = ledgerUtil.daySummary(entries, todayISO);
+     let hint = "";
+@@ -392,6 +395,7 @@
+       ledgerCountText: i18n.fmt(L.ledgerCount, { n: sum.count }),
+       ledgerHint: hint
+     };
++    }catch(e){ return failed; }
+   },
+ 
+   /**
+@@ -427,16 +431,19 @@
+    * ⚠️ **本机一条体重记录都没有** → 空态（**不显示 0 体重、不显示差值**）。
+    */
+   weightCard(L, todayISO){
++    const failed = { weightError: true, weightLabel: "", weightValue: "", weightUnit: "", weightDate: "", weightDeltaText: "", weightHint: "" };
++    try{
+     const db = core.getDB();
+     const records = db && db.weights;
+-    if (!Array.isArray(records)){
+-      return { weightError: true, weightLabel: "", weightValue: "", weightUnit: "", weightDate: "", weightDeltaText: "", weightHint: "" };
++    const errors = storage.getReadState().moduleErrors || {};
++    if (errors.weights || !Array.isArray(records) || !records.every(weightUtil.isValidSummaryRecord)){
++      return failed;
+     }
+     let settings = null;
+     try{ settings = weightUtil.normSettings(db.weightSettings); }catch(e){ settings = null; }
+     // ⚠️ **显示单位取不到 → 该卡失败**（不许猜一个单位）。
+     if (!settings){
+-      return { weightError: true, weightLabel: "", weightValue: "", weightUnit: "", weightDate: "", weightDeltaText: "", weightHint: "" };
++      return failed;
+     }
+     const unit = settings.unit;
+     const unitName = (i18n.ns("weight").unit || {})[unit] || "";
+@@ -468,6 +475,7 @@
+       weightDeltaText: deltaText,
+       weightHint: isToday ? "" : L.weightNoToday
+     };
++    }catch(e){ return failed; }
+   },
+ 
+   /**
+--- a/miniprogram/pages/weight/add.js
++++ b/miniprogram/pages/weight/add.js
+@@ -133,13 +133,14 @@
+     this.editingId = (query && query.id) || "";
+     /**
+      * ⚠️ **来源标记**（F-02-AC-22 · D-203）：`home` / `list` / `stats` / **缺省 = 总览快捷入口**。
+-     *   保存与取消**都按来源回**（回错页 = 用户以为没保存）。
++     *   保存按模块规则返回；取消回原页面实例（总览保存与取消的去向不同）。
+      */
+     this.from = (query && query.from) ? String(query.from) : "";
+     /** ⚠️ **字段定位**（D-204 · 详情页每个字段的「修改」入口）：进表单后滚到那一行。 */
+     this.focusField = (query && query.focus) ? String(query.focus) : "";
+     /** ⚠️ **输入草稿不放 data**：回写 value 会让输入法光标跳到末尾。 */
+     this.valueDraft = "";
++    this.unitTouched = false;
+     /** ⚠️ **用户动过日期**（默认的「今天」不算已手填 · F03-B9）。 */
+     this.dateTouched = false;
+     /** ⚠️ **这条记录来自语音**（落库时 `source` 记 voice）。 */
+@@ -161,7 +162,7 @@
+     if (this.data.loaded) this.applyPendingVoice();
+     // ⚠️ **密钥可能在设置页被配好 / 取消** → 每次回页面都要重算置灰状态。
+     this.refreshVoiceEntry();
+-    // ⚠️ **从详情页返回时刷新单位偏好**（设置里换了显示单位 → 默认录入单位跟着变 · B1.7）。
++    // 仅未形成数值/单位草稿的新表刷新偏好；回填与用户选择不能被 ready 微任务改写。
+     const self = this;
+     const app = getApp();
+     if (!app.globalData.ready) return;
+@@ -209,6 +210,7 @@
+       this.valueDraft = String(p.text);
+       form.text = String(p.text);
+       form.unit = p.unit || "kg";
++      this.unitTouched = true;
+       form.unitShort = L.unit[form.unit];
+       form.unitName = unitNameOf(L, form.unit);
+       changed = true;
+@@ -326,7 +328,8 @@
+     const L = i18n.ns("weight");
+     const db = core.getDB();
+     const settings = weight.normSettings(db.weightSettings);
+-    if (this.data.editing) return;           // 编辑态**不换单位**（回显的是录入时的单位 · F02-B6）
++    if (this.editingId || this.data.editing || this.unitTouched || this.pendingVoice
++        || String(this.valueDraft || "").trim()) return;
+     this.setData({ "form.unit": settings.unit, "form.unitName": unitNameOf(L, settings.unit), "form.unitShort": L.unit[settings.unit] });
+     this.refresh();
+   },
+@@ -427,9 +430,11 @@
+     const key = e.currentTarget.dataset.key;
+     const L = i18n.ns("weight");
+     this.setData({ unitOpen: false });
+-    if (!key || key === this.data.form.unit) return;
++    if (!key) return;
++    if (key === this.data.form.unit){ this.unitTouched = true; return; }
+     const text = String(this.valueDraft || "").trim();
+     if (!text){
++      this.unitTouched = true;
+       this.setData({ "form.unit": key, "form.unitName": unitNameOf(L, key), "form.unitShort": L.unit[key] });
+       this.refresh();
+       return;
+@@ -442,6 +447,7 @@
+       cancelText: L.add.cancel,
+       success: function(res){
+         if (!res.confirm) return;             // 取消 → 单位与数值都不变
++        self.unitTouched = true;
+         self.setData({ "form.unit": key, "form.unitName": unitNameOf(L, key), "form.unitShort": L.unit[key] });
+         self.refresh();
+       }
+@@ -533,7 +539,7 @@
+   /* ---------------- 导航 ---------------- */
+ 
+   /**
+-   * **按来源返回**（F-02-AC-22 · D-203 · 保存与取消**走同一条路**）。
++   * 保存成功后的去向（F-02-AC-22 · D-203）。取消使用原页面栈。
+    * ============================================================================
+    * - **编辑** → 回**详情页**（F-02-AC-23「编辑…保存 → 详情返回」）；
+    * - **有来源标记**（`home` / `list` / `stats`）→ 回**来源页**
+@@ -561,7 +567,14 @@
+    * ⚠️ 取消**不写盘**（一条记录都不产生），也不清空来源页的状态。
+    */
+   onCancel(){
+-    this.goBackBySource();
++    if (this.data.unitOpen){ this.onCloseUnit(); return; }
++    const pages = (typeof getCurrentPages === "function") ? getCurrentPages() : [];
++    if (pages.length > 1){ wx.navigateBack(); return; }
++    if (this.editingId || this.from === "home" || this.from === "list" || this.from === "stats"){
++      this.goBackBySource();
++      return;
++    }
++    wx.redirectTo({ url: "/pages/overview/index" });
+   },
+ 
+   /**
+@@ -592,6 +605,7 @@
+     this.pendingVoice = null;
+     this.voiceSource = "";
+     this.dateTouched = false;
++    this.unitTouched = false;
+     this.setData({
+       form: Object.assign({}, this.data.form, { text: "", note: "", err: "", notice: "" }),
+       canSave: false
+--- a/miniprogram/pages/weight/add.wxml
++++ b/miniprogram/pages/weight/add.wxml
+@@ -81,6 +81,8 @@
+   </view>
+ 
+   <!-- 单位选择浮层（**单击即选中即关闭**） -->
++  <!-- 原生返回先关闭单位子层；浮层视觉仍由既有 sheet/mask 承载。 -->
++  <page-container show="{{unitOpen}}" overlay="{{false}}" duration="{{0}}" bindbeforeleave="onCloseUnit"></page-container>
+   <view wx:if="{{unitOpen}}" class="sheet-mask" bindtap="onCloseUnit"></view>
+   <view wx:if="{{unitOpen}}" class="sheet">
+     <view class="sheet-t">{{L.add.unitLabel}}</view>
+--- a/miniprogram/utils/ledger.js
++++ b/miniprogram/utils/ledger.js
+@@ -342,6 +342,16 @@
+     return { ok:false, err:LEDGER_ERR.categoryInvalid };
+   }
+   return { ok:true };
++}
++
++/** 持久记录的聚合字段必须原本合法，不对坏金额取整、转型或补零。 */
++function isValidSummaryEntry(entry){
++  return !!entry && typeof entry === "object" && !Array.isArray(entry)
++    && typeof entry.id === "string" && !!entry.id.trim()
++    && (entry.type === LEDGER_TYPE_EXPENSE || entry.type === LEDGER_TYPE_INCOME)
++    && typeof entry.date === "string" && validateDate(entry.date).ok
++    && Number.isSafeInteger(entry.amountFen)
++    && entry.amountFen >= LEDGER_MIN_FEN && entry.amountFen <= LEDGER_MAX_FEN;
+ }
+ 
+ /**
+@@ -735,6 +745,7 @@
+   addMonthsISO: addMonthsISO,
+   // 账目
+   validateEntry: validateEntry,
++  isValidSummaryEntry: isValidSummaryEntry,
+   makeEntry: makeEntry,
+   editEntry: editEntry,
+   // 列表与统计
+--- a/miniprogram/utils/storage.js
++++ b/miniprogram/utils/storage.js
+@@ -35,6 +35,7 @@
+  *   且**原型没有瘦了么界面** → 那边的设置项只做「有就用、没有就用默认值」的兜底。
+  */
+ const weight = require("./weight.js");
++const ledger = require("./ledger.js");
+ const i18n = require("../i18n/index.js");
+ /* ⚠️ **识别密钥的 storage key 只有一个定义处**（§7.3 / DoD 98）——
+    `ai.js` 是唯一权威；这里直接引它，**不复制字符串常量**（复制 = 迟早漂）。 */
+@@ -821,6 +822,12 @@
+ function exportBackup(now){
+   return enqueueWrite(function(){
+     if (!canWrite()) return { ok: false, reason: "mainReadFailed", json: null, todoState: null };
++    const db = core.getDB();
++    if (!db) return { ok: false, reason: "exportFailed", json: null, todoState: null };
++    if (!Array.isArray(db.weights) || !db.weights.every(weight.isValidSummaryRecord)
++        || !Array.isArray(db.ledgerEntries) || !db.ledgerEntries.every(ledger.isValidSummaryEntry)){
++      return { ok: false, reason: "mainReadFailed", json: null, todoState: null };
++    }
+     return todoStore.loadState().then(function(res){
+     // ⚠️ **错误态 → 失败退出**（`isReadError` 是唯一判据 · 页面层不许自己写 `state !== READ_OK`）
+     if (todoStore.isReadError(res.state)){
+--- a/miniprogram/utils/weight.js
++++ b/miniprogram/utils/weight.js
+@@ -247,6 +247,16 @@
+   return { ok:true };
+ }
+ 
++/** 总览排序、单位显示与差值所需的持久字段；不把坏值转换成 null/零。 */
++function isValidSummaryRecord(record){
++  return !!record && typeof record === "object" && !Array.isArray(record)
++    && typeof record.id === "string" && !!record.id.trim()
++    && typeof record.date === "string" && validateDate(record.date).ok
++    && Number.isSafeInteger(record.createdAt) && record.createdAt >= 0
++    && Number.isSafeInteger(record.weightG) && record.weightG >= WT_MIN_G && record.weightG <= WT_MAX_G
++    && WT_UNITS.indexOf(record.unit) >= 0;
++}
++
+ /**
+  * 构造一条记录（B3.1 **一天多条** → 同一天再次记录**直接新增，不询问、不覆盖**）。
+  * @param {{text:string, unit:string, date:string, today:string, source?:string,
+@@ -1004,6 +1014,7 @@
+   validateDate: validateDate,
+   relativeDate: relativeDate,
+   validateNote: validateNote,
++  isValidSummaryRecord: isValidSummaryRecord,
+   validateTarget: validateTarget,
+   validateHeight: validateHeight,
+   makeRecord: makeRecord,

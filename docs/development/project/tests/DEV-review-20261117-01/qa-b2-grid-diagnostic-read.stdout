@@ -1,0 +1,251 @@
+{
+  "ok": true,
+  "tool": "automation_evaluate",
+  "clientName": "Codex",
+  "result": {
+    "success": true,
+    "result": {
+      "result": {
+        "diagnostic": [
+          {
+            "physicalWidth": 101,
+            "physicalHeight": 61,
+            "displayWidth": 260,
+            "displayHeight": 156,
+            "topRedRun": 22,
+            "source": "http://usr/qa-b2-G.png",
+            "sourceW": 301,
+            "sourceH": 181,
+            "request": {
+              "x": 0,
+              "y": 0,
+              "width": 101,
+              "height": 61,
+              "destWidth": 101,
+              "destHeight": 61
+            }
+          },
+          {
+            "physicalWidth": 100,
+            "physicalHeight": 61,
+            "displayWidth": 260,
+            "displayHeight": 156,
+            "topRedRun": 0,
+            "source": "http://usr/qa-b2-G.png",
+            "sourceW": 301,
+            "sourceH": 181,
+            "request": {
+              "x": 0,
+              "y": 0,
+              "width": 100,
+              "height": 61,
+              "destWidth": 100,
+              "destHeight": 61
+            }
+          },
+          {
+            "physicalWidth": 100,
+            "physicalHeight": 61,
+            "displayWidth": 260,
+            "displayHeight": 156,
+            "topRedRun": 0,
+            "source": "http://usr/qa-b2-G.png",
+            "sourceW": 301,
+            "sourceH": 181,
+            "request": {
+              "x": 0,
+              "y": 0,
+              "width": 100,
+              "height": 61,
+              "destWidth": 100,
+              "destHeight": 61
+            }
+          },
+          {
+            "physicalWidth": 101,
+            "physicalHeight": 60,
+            "displayWidth": 260,
+            "displayHeight": 156,
+            "topRedRun": 0,
+            "source": "http://usr/qa-b2-G.png",
+            "sourceW": 301,
+            "sourceH": 181,
+            "request": {
+              "x": 0,
+              "y": 0,
+              "width": 101,
+              "height": 60,
+              "destWidth": 101,
+              "destHeight": 60
+            }
+          },
+          {
+            "physicalWidth": 100,
+            "physicalHeight": 60,
+            "displayWidth": 260,
+            "displayHeight": 156,
+            "topRedRun": 0,
+            "source": "http://usr/qa-b2-G.png",
+            "sourceW": 301,
+            "sourceH": 181,
+            "request": {
+              "x": 0,
+              "y": 0,
+              "width": 100,
+              "height": 60,
+              "destWidth": 100,
+              "destHeight": 60
+            }
+          },
+          {
+            "physicalWidth": 100,
+            "physicalHeight": 60,
+            "displayWidth": 260,
+            "displayHeight": 156,
+            "topRedRun": 0,
+            "source": "http://usr/qa-b2-G.png",
+            "sourceW": 301,
+            "sourceH": 181,
+            "request": {
+              "x": 0,
+              "y": 0,
+              "width": 100,
+              "height": 60,
+              "destWidth": 100,
+              "destHeight": 60
+            }
+          },
+          {
+            "physicalWidth": 101,
+            "physicalHeight": 60,
+            "displayWidth": 260,
+            "displayHeight": 156,
+            "topRedRun": 0,
+            "source": "http://usr/qa-b2-G.png",
+            "sourceW": 301,
+            "sourceH": 181,
+            "request": {
+              "x": 0,
+              "y": 0,
+              "width": 101,
+              "height": 60,
+              "destWidth": 101,
+              "destHeight": 60
+            }
+          },
+          {
+            "physicalWidth": 100,
+            "physicalHeight": 60,
+            "displayWidth": 260,
+            "displayHeight": 156,
+            "topRedRun": 0,
+            "source": "http://usr/qa-b2-G.png",
+            "sourceW": 301,
+            "sourceH": 181,
+            "request": {
+              "x": 0,
+              "y": 0,
+              "width": 100,
+              "height": 60,
+              "destWidth": 100,
+              "destHeight": 60
+            }
+          },
+          {
+            "physicalWidth": 100,
+            "physicalHeight": 60,
+            "displayWidth": 260,
+            "displayHeight": 156,
+            "topRedRun": 0,
+            "source": "http://usr/qa-b2-G.png",
+            "sourceW": 301,
+            "sourceH": 181,
+            "request": {
+              "x": 0,
+              "y": 0,
+              "width": 100,
+              "height": 60,
+              "destWidth": 100,
+              "destHeight": 60
+            }
+          }
+        ],
+        "sourceBase64": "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",
+        "firstRepeat": {
+          "parameters": {
+            "x": 0,
+            "y": 0,
+            "width": 101,
+            "height": 61,
+            "destWidth": 101,
+            "destHeight": 61,
+            "fileType": "png",
+            "quality": 1,
+            "path": "http://tmp/qlZW5mTWtVyxfc709bf9ca8a3895d54221fd75a5b58c.png"
+          },
+          "base64": "iVBORw0KGgoAAAANSUhEUgAAAGUAAAA9CAYAAAC0oadVAAAAAXNSR0IArs4c6QAAAa5JREFUeF7t3D9KwwAYhvEvBf+AjYLgLCJOOug1dOigS3H3cF7CA3gNZ8FJLCbxBMILgadpeDp/4aXPL9CtzVA11Ew/Q7usn/WqNutVdVcXO/MtG1GmZyXK9ExKFFHYAv6msL2jNVGiTOyRKGzvaE2UKBN7JArbO1oTJcrEHonC9o7WRIkysUeisL2jNVGiTOyRKGzvaE2UKBN7JArbO1oTJcrEHonC9o7WRIkysUeisL2jNVGiTOyRKGzvaE2UKBN7JArbO1oTJcrEHonC9o7WRIkysUeisL2jNVGiTOyRKGzvaE2UKBN7JArbO1oTJcrEHonC9o7WRIkysUeisL2jNVGiTOyRKGzvaE2UKBN7JArbO1oTJcrEHonC9o7WRIkysUeisL2jNVGiTOyRKGzvaE2UKBN7JArbO1oTJcrEHonC9o7WRIkysUeisL2jNVGiTOzRzqL07XLGf4F7VJunh9o83ld3ec6+ESPWmu+X59mi1OFB/d5dV3d7U/3Z6YhM7KPN19vrfFEWixqO2+pP2qr9PbbsiLXm8+N9vigjwmzzUVG2Wf+fbVEmiPIHrGHBeZwX5K8AAAAASUVORK5CYII="
+        },
+        "totalExports": 18,
+        "totalSaves": 18,
+        "summary": "成功 8 张 / 失败 1 张",
+        "results": [
+          {
+            "index": 1,
+            "status": "saved",
+            "reason": "",
+            "text": "第 1 张：保存成功"
+          },
+          {
+            "index": 2,
+            "status": "saved",
+            "reason": "",
+            "text": "第 2 张：保存成功"
+          },
+          {
+            "index": 3,
+            "status": "failed",
+            "reason": "saveFailed",
+            "text": "第 3 张：保存失败，请重试"
+          },
+          {
+            "index": 4,
+            "status": "saved",
+            "reason": "",
+            "text": "第 4 张：保存成功"
+          },
+          {
+            "index": 5,
+            "status": "saved",
+            "reason": "",
+            "text": "第 5 张：保存成功"
+          },
+          {
+            "index": 6,
+            "status": "saved",
+            "reason": "",
+            "text": "第 6 张：保存成功"
+          },
+          {
+            "index": 7,
+            "status": "saved",
+            "reason": "",
+            "text": "第 7 张：保存成功"
+          },
+          {
+            "index": 8,
+            "status": "saved",
+            "reason": "",
+            "text": "第 8 张：保存成功"
+          },
+          {
+            "index": 9,
+            "status": "saved",
+            "reason": "",
+            "text": "第 9 张：保存成功"
+          }
+        ],
+        "exporting": false
+      }
+    }
+  }
+}

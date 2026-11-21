@@ -1,0 +1,125 @@
+{
+  "trace": [
+    {
+      "kind": "quick",
+      "id": "add",
+      "path": "pages/add/index",
+      "counts": [
+        932,
+        137,
+        239
+      ]
+    },
+    {
+      "kind": "returned",
+      "id": "add",
+      "path": "pages/overview/index"
+    },
+    {
+      "kind": "quick",
+      "id": "ledger",
+      "path": "pages/ledger/add",
+      "counts": [
+        932,
+        137,
+        239
+      ]
+    },
+    {
+      "kind": "returned",
+      "id": "ledger",
+      "path": "pages/overview/index"
+    },
+    {
+      "kind": "quick",
+      "id": "todo",
+      "path": "pages/todo/add",
+      "counts": [
+        932,
+        137,
+        239
+      ]
+    },
+    {
+      "kind": "returned",
+      "id": "todo",
+      "path": "pages/overview/index"
+    },
+    {
+      "kind": "quick",
+      "id": "weight",
+      "path": "pages/weight/add",
+      "counts": [
+        932,
+        137,
+        239
+      ]
+    },
+    {
+      "kind": "returned",
+      "id": "weight",
+      "path": "pages/overview/index"
+    },
+    {
+      "kind": "module",
+      "id": "expiry",
+      "path": "pages/home/index"
+    },
+    {
+      "kind": "rootReturn",
+      "id": "expiry",
+      "path": "pages/overview/index"
+    },
+    {
+      "kind": "module",
+      "id": "ledger",
+      "path": "pages/ledger/index"
+    },
+    {
+      "kind": "rootReturn",
+      "id": "ledger",
+      "path": "pages/overview/index"
+    },
+    {
+      "kind": "module",
+      "id": "todo",
+      "path": "pages/todo/index"
+    },
+    {
+      "kind": "rootReturn",
+      "id": "todo",
+      "path": "pages/overview/index"
+    },
+    {
+      "kind": "module",
+      "id": "weight",
+      "path": "pages/weight/index"
+    },
+    {
+      "kind": "rootReturn",
+      "id": "weight",
+      "path": "pages/overview/index"
+    },
+    {
+      "kind": "module",
+      "id": "kit",
+      "path": "pages/kit/index"
+    },
+    {
+      "kind": "rootReturn",
+      "id": "kit",
+      "path": "pages/overview/index"
+    }
+  ],
+  "probe": [
+    {
+      "k": "getRecorderManager",
+      "time": 1795086075512
+    },
+    {
+      "k": "getRecorderManager",
+      "time": 1795086075512
+    }
+  ],
+  "storageEqual": true
+}

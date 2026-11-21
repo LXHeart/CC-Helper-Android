@@ -1,0 +1,32 @@
+{
+  "log": [
+    {
+      "op": "setStorage",
+      "key": "shelf-life-manager-v1",
+      "at": 1795120812312,
+      "n": 1
+    },
+    {
+      "op": "removeStorage",
+      "key": "shelf-life-manager-v1_corrupted",
+      "at": 1795120812314,
+      "n": 1
+    },
+    {
+      "op": "toast",
+      "title": "已创建分类：E2新增分类",
+      "at": 1795120812314
+    },
+    {
+      "op": "toast",
+      "title": "分类名称已存在",
+      "at": 1795120814277
+    }
+  ],
+  "counts": {
+    "setStorage:shelf-life-manager-v1": 1,
+    "removeStorage:shelf-life-manager-v1_corrupted": 1
+  },
+  "pending": [],
+  "clipboard": []
+}

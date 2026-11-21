@@ -1,0 +1,45 @@
+{
+  "checked_at": "2026-11-17T10:59:49.748878+08:00",
+  "production_file_count": 32,
+  "production_unchanged": true,
+  "production_aggregate_sha256": "8601da7c699890cf9a0e63a95bfd9109abe64ab86f303222b4aca7f74c85fcc0",
+  "executable_input_count": 434,
+  "input_aggregate_sha256": "de0c26aa0c9cee89f1c944b5eacc82dce8f36176b660ead68f6a4c0ecbc07fa4",
+  "output_aggregate_sha256": "e90e52f40a80d3371aad829dd7addcd1f6f3de525fbf8570a761d738acc55e5c",
+  "changed_file_count": 6,
+  "changes": [
+    {
+      "path": "miniprogram/tests/cr005-save-reentry.test.js",
+      "before": "4c7c3c0ec82308cca264f8c49502d6a6f20f18996aa9a83b9dd617f931d6373a",
+      "after": "5ed8157e7bb74743a1006fa731e02c9b32a53e8e0a30adf39c9393479650a34e"
+    },
+    {
+      "path": "miniprogram/tests/cr011-date-clear-locate.test.js",
+      "before": "061181feb052e79441b1025b6cbebc09ee85d6812ba71f0c193d28b622e81419",
+      "after": "ee11842dd4f0692f14ae79fd9579b26ec350fef8001dbc63ec94647860cd2b69"
+    },
+    {
+      "path": "miniprogram/tests/cr013-form-mode.test.js",
+      "before": "d440eb8034903bb25f5deb499d26ccdb2ffb28b8467eb7159abdc83cd30a99d0",
+      "after": "dc48b522ed4a85406dc9c8d228f1b4e66d9fa50d605d44e90d83a4a010c5fe2a"
+    },
+    {
+      "path": "miniprogram/tests/r001-recorder-listeners.test.js",
+      "before": "67ef426ab82ccc0ab51be80b10c5621aef7daabd557bb2bf0c7bb621b101e036",
+      "after": "8024ffd9cde056e39670a6524ddb383d4f1423643081612a0da9df115069e8ea"
+    },
+    {
+      "path": "miniprogram/tests/review-a1-storage.test.js",
+      "before": "7a9f79631da71d4561ffc33579e4741daad22f4012c52f0a5a231f0e5c191c81",
+      "after": "1b9727ff1490547bc52ee7009ea6142de99f7c1c3b7fb52a45becd02b2725a8b"
+    },
+    {
+      "path": "miniprogram/tests/t-expiry-001-continuity.test.js",
+      "before": "65b90c11b50e6734aac798b879de43abecfee7c7bdb85a041b71ed9a8735705d",
+      "after": "d36390934ab4eb61bd8df13ae03212e95079a009fee37d2ae9a2e457500e0b97"
+    }
+  ],
+  "shared_helper_unchanged": true,
+  "test_aggregate_sha256": "8b0e967594d1e2cfe1c2f5db8d82d59b57ab725ec5be5fdc41d1c56421a4b9ab",
+  "requirements_aggregate_sha256": "cb6807694e83c50c9d09292ae82b20aa05ee50d9eb8779a58762a39206d1ae54"
+}

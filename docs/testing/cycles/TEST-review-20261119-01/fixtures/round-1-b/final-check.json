@@ -1,0 +1,35 @@
+{
+  "time": "2026-11-19T16:25:13.824Z",
+  "businessDay": "2026-11-20",
+  "sourceCount": 198,
+  "sourceChanged": [],
+  "K6Exact": true,
+  "extraExact": true,
+  "extraCount": 1,
+  "runtime": {
+    "B": "undefined",
+    "A": "undefined",
+    "clock": "undefined",
+    "TR19": "undefined",
+    "TR19R": "undefined",
+    "TR19IMG": "undefined",
+    "maintenance": false,
+    "reloadPending": false,
+    "dateNow": 1795105513821,
+    "dateConstructed": 1795105513821
+  },
+  "path": "pages/overview/index",
+  "stack": [
+    "pages/overview/index"
+  ],
+  "pendingTask": [],
+  "unknownWrites": [],
+  "externalRequests": 0,
+  "activeChildren": [],
+  "processAuditTime": "2026-11-19T16:26:31.113026+00:00",
+  "syntheticMedia": {
+    "createdPhysicalMedia": false,
+    "recorderBoundary": "callback-only wxfile://TR19-B-controlled.aac; no actual recording file",
+    "outbound": 0
+  }
+}

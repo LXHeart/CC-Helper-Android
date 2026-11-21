@@ -1,0 +1,8 @@
+{
+  "samePage": true,
+  "scrollBefore": 800,
+  "scrollAfter": 800,
+  "mutedBefore": 5,
+  "mutedAfter": 4,
+  "onlyTargetChanged": true
+}

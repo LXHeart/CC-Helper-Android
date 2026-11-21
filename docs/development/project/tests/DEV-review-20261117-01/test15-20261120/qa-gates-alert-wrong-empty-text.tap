@@ -1,0 +1,40 @@
+TAP version 13
+# Subtest: F-06-AC-06 · 队列为空**不得**写「所有物品都有效」类文案（已归档 / 日期无效也在内）
+not ok 1 - F-06-AC-06 · 队列为空**不得**写「所有物品都有效」类文案（已归档 / 日期无效也在内）
+  ---
+  duration_ms: 6.784583
+  type: 'test'
+  location: '/private/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/test15-gates-alert-controls-hwv3792j/miniprogram/tests/t-expiry-001-continuity.test.js:463:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    普通空态必须写「当前没有待提醒物品」，实得 "所有物品都在保质期内"
+    + actual - expected
+    
+    + '所有物品都在保质期内'
+    - '当前没有待提醒物品'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: '当前没有待提醒物品'
+  actual: '所有物品都在保质期内'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (/private/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/test15-gates-alert-controls-hwv3792j/miniprogram/tests/t-expiry-001-continuity.test.js:478:12)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: F-06-AC-06 · 队列空但有已停止提醒物品 → 空态**带件数**，仍不推断全部有效
+ok 2 - F-06-AC-06 · 队列空但有已停止提醒物品 → 空态**带件数**，仍不推断全部有效
+  ---
+  duration_ms: 2.618333
+  type: 'test'
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 1
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 71.750167

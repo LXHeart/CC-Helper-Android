@@ -1,0 +1,178 @@
+TAP version 13
+# Subtest: TC012-01 reorder/delete agree in source, plan, preview and exported draw
+ok 1 - TC012-01 reorder/delete agree in source, plan, preview and exported draw
+  ---
+  duration_ms: 13.508083
+  type: 'test'
+  ...
+# Subtest: TC012-02 deletion and moves during decode cannot resurrect removed source
+ok 2 - TC012-02 deletion and moves during decode cannot resurrect removed source
+  ---
+  duration_ms: 1.179958
+  type: 'test'
+  ...
+# Subtest: TC012-03 remove all then select again reacquires ready Canvas; one image can export
+ok 3 - TC012-03 remove all then select again reacquires ready Canvas; one image can export
+  ---
+  duration_ms: 1.576458
+  type: 'test'
+  ...
+# Subtest: TC012-04 pending/failed decode cannot export and source remains selectable
+ok 4 - TC012-04 pending/failed decode cannot export and source remains selectable
+  ---
+  duration_ms: 1.242583
+  type: 'test'
+  ...
+# Subtest: TC012-05 append respects remaining slots and hard cap even if external chooser returns too many
+ok 5 - TC012-05 append respects remaining slots and hard cap even if external chooser returns too many
+  ---
+  duration_ms: 2.501708
+  type: 'test'
+  ...
+# Subtest: TC013 gap=0 reaches geometry, preview and export
+ok 6 - TC013 gap=0 reaches geometry, preview and export
+  ---
+  duration_ms: 0.891792
+  type: 'test'
+  ...
+# Subtest: TC013 gap=10 reaches geometry, preview and export
+ok 7 - TC013 gap=10 reaches geometry, preview and export
+  ---
+  duration_ms: 1.10425
+  type: 'test'
+  ...
+# Subtest: TC013 gap=20 reaches geometry, preview and export
+ok 8 - TC013 gap=20 reaches geometry, preview and export
+  ---
+  duration_ms: 0.924166
+  type: 'test'
+  ...
+# Subtest: TC013 gap=40 reaches geometry, preview and export
+ok 9 - TC013 gap=40 reaches geometry, preview and export
+  ---
+  duration_ms: 1.3375
+  type: 'test'
+  ...
+# Subtest: TC014-01 1000-to-640 scales every coordinate and dimension by 0.64
+ok 10 - TC014-01 1000-to-640 scales every coordinate and dimension by 0.64
+  ---
+  duration_ms: 2.036708
+  type: 'test'
+  ...
+# Subtest: TC014-02 non-square sources and narrow requested width retain aspect geometry
+ok 11 - TC014-02 non-square sources and narrow requested width retain aspect geometry
+  ---
+  duration_ms: 1.02425
+  type: 'test'
+  ...
+# Subtest: TC014-03 exact design height 8000 is exportable
+ok 12 - TC014-03 exact design height 8000 is exportable
+  ---
+  duration_ms: 1.066334
+  type: 'test'
+  ...
+# Subtest: TC014-03 exact design height 8001 is blocked
+ok 13 - TC014-03 exact design height 8001 is blocked
+  ---
+  duration_ms: 0.737125
+  type: 'test'
+  ...
+# Subtest: TC015-01 ordinary failure at cell 1 still attempts all nine once
+ok 14 - TC015-01 ordinary failure at cell 1 still attempts all nine once
+  ---
+  duration_ms: 1.849083
+  type: 'test'
+  ...
+# Subtest: TC015-01 ordinary failure at cell 3 still attempts all nine once
+ok 15 - TC015-01 ordinary failure at cell 3 still attempts all nine once
+  ---
+  duration_ms: 1.04325
+  type: 'test'
+  ...
+# Subtest: TC015-02 all successes accurate totals and one final summary
+ok 16 - TC015-02 all successes accurate totals and one final summary
+  ---
+  duration_ms: 1.015375
+  type: 'test'
+  ...
+# Subtest: TC015-02 all failures accurate totals and one final summary
+ok 17 - TC015-02 all failures accurate totals and one final summary
+  ---
+  duration_ms: 1.270083
+  type: 'test'
+  ...
+# Subtest: TC015-03 export failure has own reason, skips its album save and continues
+ok 18 - TC015-03 export failure has own reason, skips its album save and continues
+  ---
+  duration_ms: 1.158333
+  type: 'test'
+  ...
+# Subtest: TC015-04 permission on third: 2 saved 1 failed 6 unattempted; settings only after confirmation
+ok 19 - TC015-04 permission on third: 2 saved 1 failed 6 unattempted; settings only after confirmation
+  ---
+  duration_ms: 1.150417
+  type: 'test'
+  ...
+# Subtest: TC015-05 in-flight save locks controls; original spec and source are used through completion
+ok 20 - TC015-05 in-flight save locks controls; original spec and source are used through completion
+  ---
+  duration_ms: 2.336208
+  type: 'test'
+  ...
+# Subtest: TC015-06 stitch locks move/remove/gap/width/pick and duplicate export
+ok 21 - TC015-06 stitch locks move/remove/gap/width/pick and duplicate export
+  ---
+  duration_ms: 1.053416
+  type: 'test'
+  ...
+# Subtest: TC015-07 unloading during export stops late album side effect and next cell
+ok 22 - TC015-07 unloading during export stops late album side effect and next cell
+  ---
+  duration_ms: 0.884292
+  type: 'test'
+  ...
+# Subtest: TC015-08 4000x3000 crop rectangles span original image and restore full preview
+ok 23 - TC015-08 4000x3000 crop rectangles span original image and restore full preview
+  ---
+  duration_ms: 1.461791
+  type: 'test'
+  ...
+# Subtest: TC015-08 8192x4096 crop rectangles span original image and restore full preview
+ok 24 - TC015-08 8192x4096 crop rectangles span original image and restore full preview
+  ---
+  duration_ms: 1.262042
+  type: 'test'
+  ...
+# Subtest: IF08 shared export jpg uses physical dimensions, independent of DPR
+ok 25 - IF08 shared export jpg uses physical dimensions, independent of DPR
+  ---
+  duration_ms: 0.141916
+  type: 'test'
+  ...
+# Subtest: IF08 shared export png uses physical dimensions, independent of DPR
+ok 26 - IF08 shared export png uses physical dimensions, independent of DPR
+  ---
+  duration_ms: 0.031416
+  type: 'test'
+  ...
+# Subtest: IF08 shared export webp uses physical dimensions, independent of DPR
+ok 27 - IF08 shared export webp uses physical dimensions, independent of DPR
+  ---
+  duration_ms: 0.023667
+  type: 'test'
+  ...
+# Subtest: IF08 shared qrcode consumer exports physical 290-square and restores 300-square preview
+ok 28 - IF08 shared qrcode consumer exports physical 290-square and restores 300-square preview
+  ---
+  duration_ms: 4.279125
+  type: 'test'
+  ...
+1..28
+# tests 28
+# suites 0
+# pass 28
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 130.9715

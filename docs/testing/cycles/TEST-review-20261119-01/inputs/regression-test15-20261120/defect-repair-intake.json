@@ -1,0 +1,127 @@
+{
+  "timestamp": "2026-11-20T17:02:13.142247+08:00",
+  "bugs": [
+    {
+      "bug": "E2E-BUG-expiry-001",
+      "status": "ready-for-regression",
+      "development_status": "closed",
+      "fix_attempt_group": "TEST15-DATA-FIX-02（原FIX-01保留）",
+      "regression_result": "NOT-RUN",
+      "chain_closed": false
+    },
+    {
+      "bug": "E2E-BUG-expiry-003",
+      "status": "ready-for-regression",
+      "development_status": "closed",
+      "fix_attempt_group": "TEST15-DATA-FIX-02（原FIX-01保留）",
+      "regression_result": "NOT-RUN",
+      "chain_closed": false
+    },
+    {
+      "bug": "E2E-BUG-expiry-004",
+      "status": "ready-for-regression",
+      "development_status": "closed",
+      "fix_attempt_group": "TEST15-DATA-FIX-02（原FIX-01保留）",
+      "regression_result": "NOT-RUN",
+      "chain_closed": false
+    },
+    {
+      "bug": "E2E-BUG-kit-001",
+      "status": "ready-for-regression",
+      "development_status": "closed",
+      "fix_attempt_group": "TEST15-IMAGES-FIX-01",
+      "regression_result": "NOT-RUN",
+      "chain_closed": false
+    },
+    {
+      "bug": "E2E-BUG-kit-002",
+      "status": "ready-for-regression",
+      "development_status": "closed",
+      "fix_attempt_group": "TEST15-IMAGES-FIX-01",
+      "regression_result": "NOT-RUN",
+      "chain_closed": false
+    },
+    {
+      "bug": "E2E-BUG-ledger-001",
+      "status": "ready-for-regression",
+      "development_status": "closed",
+      "fix_attempt_group": "TEST15-FIELDS-FIX-02（原FIX-01保留）",
+      "regression_result": "NOT-RUN",
+      "chain_closed": false
+    },
+    {
+      "bug": "E2E-BUG-ledger-002",
+      "status": "ready-for-regression",
+      "development_status": "closed",
+      "fix_attempt_group": "TEST15-FIELDS-FIX-02（原FIX-01保留）",
+      "regression_result": "NOT-RUN",
+      "chain_closed": false
+    },
+    {
+      "bug": "E2E-BUG-ledger-003",
+      "status": "ready-for-regression",
+      "development_status": "closed",
+      "fix_attempt_group": "TEST15-FIELDS-FIX-02（原FIX-01保留）",
+      "regression_result": "NOT-RUN",
+      "chain_closed": false
+    },
+    {
+      "bug": "E2E-BUG-todo-001",
+      "status": "ready-for-regression",
+      "development_status": "closed",
+      "fix_attempt_group": "TEST15-DATA-FIX-02（原FIX-01保留）",
+      "regression_result": "NOT-RUN",
+      "chain_closed": false
+    },
+    {
+      "bug": "E2E-BUG-todo-002",
+      "status": "ready-for-regression",
+      "development_status": "closed",
+      "fix_attempt_group": "TEST15-DATA-FIX-02（原FIX-01保留）",
+      "regression_result": "NOT-RUN",
+      "chain_closed": false
+    },
+    {
+      "bug": "E2E-BUG-todo-003",
+      "status": "ready-for-regression",
+      "development_status": "closed",
+      "fix_attempt_group": "TEST15-DATA-FIX-02（原FIX-01保留）",
+      "regression_result": "NOT-RUN",
+      "chain_closed": false
+    },
+    {
+      "bug": "E2E-BUG-weight-002",
+      "status": "ready-for-regression",
+      "development_status": "closed",
+      "fix_attempt_group": "TEST15-FIELDS-FIX-02（原FIX-01保留）",
+      "regression_result": "NOT-RUN",
+      "chain_closed": false
+    },
+    {
+      "bug": "E2E-BUG-weight-003",
+      "status": "ready-for-regression",
+      "development_status": "closed",
+      "fix_attempt_group": "TEST15-FIELDS-FIX-02（原FIX-01保留）",
+      "regression_result": "NOT-RUN",
+      "chain_closed": false
+    },
+    {
+      "bug": "E2E-BUG-weight-004",
+      "status": "ready-for-regression",
+      "development_status": "closed",
+      "fix_attempt_group": "TEST15-FIELDS-FIX-02（原FIX-01保留）",
+      "regression_result": "NOT-RUN",
+      "chain_closed": false
+    },
+    {
+      "bug": "E2E-BUG-weight-005",
+      "status": "ready-for-regression",
+      "development_status": "closed",
+      "fix_attempt_group": "TEST15-FIELDS-FIX-02（原FIX-01保留）",
+      "regression_result": "NOT-RUN",
+      "chain_closed": false
+    }
+  ],
+  "count": 15,
+  "note": "Development close is not independent regression; original A/C retained; original documents archived."
+}

@@ -1,0 +1,83 @@
+{
+  "time": "2026-11-17 10:45:15 Asia/Shanghai",
+  "request_id": "b21c444b-427e-42c7-ac4b-ad131b5aa418",
+  "error": "429 Too Many Requests / exceeded retry limit",
+  "quota_type_balance_reset": "unknown",
+  "source_verify": {
+    "schema": "fused-file-baseline-v1",
+    "ok": true,
+    "changed_files": [],
+    "aggregate_sha256": "de0c26aa0c9cee89f1c944b5eacc82dce8f36176b660ead68f6a4c0ecbc07fa4"
+  },
+  "initial_index_unchanged": true,
+  "active_children": 0,
+  "reserved_slots": 0,
+  "runtime_observations": {
+    "img_page_navigation": "success",
+    "pick_button_binding": "read successfully",
+    "fixture_request": "MCP protocol status 500",
+    "actual_fixture_side_effects": "probe and 3 wrappers installed; synthetic fixture existed",
+    "exports": 0,
+    "saves": 0,
+    "root_recovery": "3 original wx references restored; owned fixture removed; probe removed; storage untouched",
+    "page_left": "pages/kit/img",
+    "real_compressed_artifact": "NOT-OBTAINED"
+  },
+  "artifacts": [
+    {
+      "path": "mini-b1-current-run-101931.stdout",
+      "bytes": 294,
+      "sha256": "df333049d2f7eea5fafb319fa7686cf578161d89f5ad260a3f3bdca00973e185"
+    },
+    {
+      "path": "mini-b1-runtime-run-101932.stdout",
+      "bytes": 283,
+      "sha256": "25ebdec48082276be45b01d6b0dc01f14f6d622f0a9894542c7e7c29d23bc07a"
+    },
+    {
+      "path": "mini-b1-navigate-run-102230.stdout",
+      "bytes": 114,
+      "sha256": "85b3dd4e790ef27f00acc08277721d26201f46f054347a8e9a42e83b3941231d"
+    },
+    {
+      "path": "mini-b1-bindings-run-102231.stdout",
+      "bytes": 191,
+      "sha256": "9eb890e1bdc231faead224cd03dee73147c58307908ff9c6292db1eea1440f1a"
+    },
+    {
+      "path": "mini-b1-native-fixture-run2.js",
+      "bytes": 1106,
+      "sha256": "3384425dd10def9db426916cf3ae80644b944757b47ff8dc313d0cf84c8994e3"
+    },
+    {
+      "path": "mini-b1-fixture-run-102406.stdout",
+      "bytes": 279,
+      "sha256": "67ebfc8bf1f16e0e697f0915d3f307793d68306505b8964b953d439a8da3dcfa"
+    },
+    {
+      "path": "mini-b1-source-run2.jpg",
+      "bytes": 699845,
+      "sha256": "a2e8a9de029ad3e7fdca4189fda30ba01a8ba311314df99d70b2b859fb90d1e3"
+    },
+    {
+      "path": "mini-b1-source-args-run2.json",
+      "bytes": 933132,
+      "sha256": "18745a8cefddf3719ca44f3d3dedef1851dc0c6db2a511d6467136b78cdca0cb"
+    },
+    {
+      "path": "root-b1-resume-1043-gui-check.json",
+      "bytes": 1836,
+      "sha256": "54fa0d3c158d0f0a4b767b0e827f493b73b312d245fbde0210ed1ca4cee56547"
+    },
+    {
+      "path": "root-b1-resume-1043-recovery.json",
+      "bytes": 1779,
+      "sha256": "f2b52f16c076c08aa5830f9a915b483a49e2798aa1d886e83ac32f4972f88575"
+    }
+  ],
+  "erratum": {
+    "time": "2026-11-17 10:48:43 Asia/Shanghai",
+    "path": "root-b1-native-timeline-correction.md",
+    "correction": "10:26 small fixture setup success can explain observed probe; side effects of 10:24 status500 alone unproven. 10:27 imageReady256x192 recorded, no final compressed artifact."
+  }
+}

@@ -59,6 +59,7 @@ function makeWx(opts){
       }
       if (arg.success) arg.success({ data: store[arg.key] });
     },
+    getStorageInfo(arg){ arg.success({keys:Object.keys(store)}); },
     setStorage(arg){
       if (o.failKey && o.failKey === arg.key){
         if (arg.fail) arg.fail({ errMsg: "setStorage:fail" });
@@ -147,6 +148,7 @@ test("M9 · exportBackup：输出恰 12 键（L1 的 11 键 + todo），todo 与
   wx.store[todoStore.TODO_KEY] = todoEnvelope(tasks, updatedAt);
 
   await withWx(wx, async function(){
+    assert.equal((await storage.load()).writable,true);
     core.setDB(baseDB([{ id: "i1", name: "牛奶", cat: "c_food" }]));
     const res = await storage.exportBackup(1767225600000);
 
@@ -194,6 +196,7 @@ test("M10 · exportBackup：待办读盘**错误态**（损坏）→ 备份失�
   wx.store[todoStore.TODO_KEY] = "{ 这不是合法 JSON";
 
   await withWx(wx, async function(){
+    assert.equal((await storage.load()).writable,true);
     core.setDB(baseDB());
     const res = await storage.exportBackup(1767225600000);
     assert.equal(res.ok, false, "待办读不出来时备份**必须失败**（不得假装成功）");
@@ -210,6 +213,7 @@ test("M10 · exportBackup：待办**版本不认识** → 同样失败退出（�
   wx.store[todoStore.TODO_KEY] = { version: 99, tasks: [oneTask("t1")], updatedAt: 1700000000000 };
 
   await withWx(wx, async function(){
+    assert.equal((await storage.load()).writable,true);
     core.setDB(baseDB());
     const res = await storage.exportBackup(1767225600000);
     assert.equal(res.ok, false, "版本不认识时备份**必须失败**");
@@ -226,6 +230,7 @@ test("M10 · exportBackup：待办**合法空态**（本机没有待办）→ �
   // ⚠️ **不塞待办键** → 读盘是合法空态（不是错误态）
 
   await withWx(wx, async function(){
+    assert.equal((await storage.load()).writable,true);
     core.setDB(baseDB());
     const res = await storage.exportBackup(1767225600000);
     assert.equal(res.ok, true, "合法空态**可以**备份（它是正常态，不是错误）");
@@ -239,20 +244,22 @@ test("M10 · exportBackup：待办**合法空态**（本机没有待办）→ �
   });
 });
 
-test("exportBackup：L1 导出产物生成异常 → 失败退出（reason = exportFailed），不得抛未捕获异常", async () => {
+test("exportBackup：失效缓存不能替代真实读取；健康盘恢复，非法JSON读取结构化拒绝", async () => {
   const wx = makeWx();
   wx.store[storage.LS_KEY] = JSON.stringify(baseDB());
   wx.store[storage.PREFS_KEY] = JSON.stringify({});
-
   await withWx(wx, async function(){
-    // ⚠️ **L1 库还没建立**（`core.getDB()` 为 null）→ `core.exportPayload()` 会抛异常
-    //   → 备份**必须**把异常收成结构化失败（页面不该接一个 reject 也不知道该提示什么）。
+    assert.equal((await storage.load()).writable,true);
     core.setDB(null);
+    const recovered = await storage.exportBackup(1767225600000);
+    assert.equal(recovered.ok,true,"IF01 v3: actual healthy storage repairs stale cache");
+    assert.equal(Object.keys(JSON.parse(recovered.json)).length,12);
+    wx.store[storage.LS_KEY] = "{invalid json";
     const res = await storage.exportBackup(1767225600000);
-    assert.equal(res.ok, false, "L1 导出失败时备份**必须失败**");
-    assert.equal(res.json, null, "失败时不得给出 JSON");
-    assert.equal(res.reason, "exportFailed", "失败原因码必须是 exportFailed");
-    core.setDB(baseDB());
+    assert.equal(res.ok,false);
+    assert.equal(res.json,null);
+    assert.equal(res.reason,"mainReadFailed");
+    assert.equal(wx.store[storage.LS_KEY],"{invalid json","read-only export must not reset corrupt source");
   });
 });
 
@@ -268,6 +275,7 @@ test("M11 · clearAll：全量清空**必须连待办独立键一起清掉**（�
   wx.store[todoStore.TODO_KEY] = todoEnvelope([oneTask("t1")], 1700000000000);
 
   await withWx(wx, async function(){
+    assert.equal((await storage.load()).writable,true);
     core.setDB(baseDB([{ id: "i1", name: "牛奶", cat: "c_food" }]));
     const res = await storage.clearAll();
 
@@ -290,11 +298,15 @@ test("M11 · clearAll：待办键**删除失败** → failures 如实列出该�
   wx.store[todoStore.TODO_KEY] = todoEnvelope([oneTask("t1")], 1700000000000);
 
   await withWx(wx, async function(){
+    assert.equal((await storage.load()).writable,true);
     core.setDB(baseDB());
+    const before=structuredClone(wx.store);
     const res = await storage.clearAll();
 
     assert.equal(res.ok, false, "有删除失败项时**不得**报成功");
-    assert.equal(res.mainDeleted, true, "主键确实删掉了（这一项要如实分开报）");
+    assert.equal(res.mainDeleted, false, "IF03v2 / D-221: restored main is not a partial success");
+    assert.equal(res.status,"failed");
+    assert.deepEqual(wx.store,before,"M11 now proves all original values restored, no journal remains");
     assert.deepEqual(res.failures, [todoStore.TODO_KEY],
       "failures 必须如实列出待办键，实得：" + JSON.stringify(res.failures));
     assert.equal(wx.store[todoStore.TODO_KEY] !== undefined, true, "待办键还在（删失败）");

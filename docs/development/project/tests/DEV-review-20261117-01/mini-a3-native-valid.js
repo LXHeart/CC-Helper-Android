@@ -1,0 +1,1 @@
+function(){var a=getApp(),s=a._miniA3;s.map[s.keys[0]]=s.validDb;return a.reloadData({readOnly:true}).then(function(r){return {state:r.state,writable:r.writable};});}

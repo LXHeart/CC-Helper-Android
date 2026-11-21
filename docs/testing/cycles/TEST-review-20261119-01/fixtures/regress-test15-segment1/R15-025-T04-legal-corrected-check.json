@@ -1,0 +1,9 @@
+{
+  "one": true,
+  "keys4": true,
+  "version": true,
+  "updatedAt": true,
+  "tasks": true,
+  "exportedAt": true,
+  "zeroWrites": true
+}

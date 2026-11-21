@@ -1,0 +1,370 @@
+TAP version 13
+# Subtest: TC-review-011-01 original 600/600/180KB counterexample: measured third file is saved without re-export
+ok 1 - TC-review-011-01 original 600/600/180KB counterexample: measured third file is saved without re-export
+  ---
+  duration_ms: 16.448166
+  type: 'test'
+  ...
+# Subtest: TC-review-011-02 five attempts select smallest artifact even if it is not last; honest display and advice
+ok 2 - TC-review-011-02 five attempts select smallest artifact even if it is not last; honest display and advice
+  ---
+  duration_ms: 2.496042
+  type: 'test'
+  ...
+# Subtest: TC-review-011-03 raw byte threshold cannot round an oversized file into success
+ok 3 - TC-review-011-03 raw byte threshold cannot round an oversized file into success
+  ---
+  duration_ms: 1.959792
+  type: 'test'
+  ...
+# Subtest: TC-review-011-04 invalid measurement 0 never yields 0KB or a savable result
+ok 4 - TC-review-011-04 invalid measurement 0 never yields 0KB or a savable result
+  ---
+  duration_ms: 1.627875
+  type: 'test'
+  ...
+# Subtest: TC-review-011-04 invalid measurement -1 never yields 0KB or a savable result
+ok 5 - TC-review-011-04 invalid measurement -1 never yields 0KB or a savable result
+  ---
+  duration_ms: 1.4505
+  type: 'test'
+  ...
+# Subtest: TC-review-011-04 invalid measurement NaN never yields 0KB or a savable result
+ok 6 - TC-review-011-04 invalid measurement NaN never yields 0KB or a savable result
+  ---
+  duration_ms: 2.0305
+  type: 'test'
+  ...
+# Subtest: TC-review-011-04 invalid measurement Infinity never yields 0KB or a savable result
+ok 7 - TC-review-011-04 invalid measurement Infinity never yields 0KB or a savable result
+  ---
+  duration_ms: 1.384791
+  type: 'test'
+  ...
+# Subtest: TC-review-011-04 invalid measurement 184320 never yields 0KB or a savable result
+ok 8 - TC-review-011-04 invalid measurement 184320 never yields 0KB or a savable result
+  ---
+  duration_ms: 1.436833
+  type: 'test'
+  ...
+# Subtest: TC-review-011-05 measureFail is observable and retry uses the same selected image
+ok 9 - TC-review-011-05 measureFail is observable and retry uses the same selected image
+  ---
+  duration_ms: 2.5565
+  type: 'test'
+  ...
+# Subtest: TC-review-011-05 exportFail is observable and retry uses the same selected image
+ok 10 - TC-review-011-05 exportFail is observable and retry uses the same selected image
+  ---
+  duration_ms: 3.178
+  type: 'test'
+  ...
+# Subtest: TC-review-011-06 target edits invalidate old result and invalid targets perform no export
+ok 11 - TC-review-011-06 target edits invalidate old result and invalid targets perform no export
+  ---
+  duration_ms: 4.031292
+  type: 'test'
+  ...
+# Subtest: TC-review-011-07 late export after target change is discarded and cannot enable save
+ok 12 - TC-review-011-07 late export after target change is discarded and cannot enable save
+  ---
+  duration_ms: 2.184084
+  type: 'test'
+  ...
+# Subtest: TC-review-011-08 late measurement cannot replace the later generation
+ok 13 - TC-review-011-08 late measurement cannot replace the later generation
+  ---
+  duration_ms: 1.700083
+  type: 'test'
+  ...
+# Subtest: TC-review-011-09 reselect invalidates old result; late old decoding cannot attach to new selection
+ok 14 - TC-review-011-09 reselect invalidates old result; late old decoding cannot attach to new selection
+  ---
+  duration_ms: 2.098583
+  type: 'test'
+  ...
+# Subtest: TC-review-011-10 repeated compress while export is in flight starts one pipeline; next attempt resets count
+ok 15 - TC-review-011-10 repeated compress while export is in flight starts one pipeline; next attempt resets count
+  ---
+  duration_ms: 1.732625
+  type: 'test'
+  ...
+# Subtest: TC-review-011-11 missing output at save preserves source, blocks album, and allows regeneration
+ok 16 - TC-review-011-11 missing output at save preserves source, blocks album, and allows regeneration
+  ---
+  duration_ms: 2.476875
+  type: 'test'
+  ...
+# Subtest: TC-review-011-11 changed output at save preserves source, blocks album, and allows regeneration
+ok 17 - TC-review-011-11 changed output at save preserves source, blocks album, and allows regeneration
+  ---
+  duration_ms: 2.490292
+  type: 'test'
+  ...
+# Subtest: TC-review-011-12 unloading during save measurement never invokes album
+ok 18 - TC-review-011-12 unloading during save measurement never invokes album
+  ---
+  duration_ms: 1.387417
+  type: 'test'
+  ...
+# Subtest: TC-review-011-13 failure class saveImageToPhotosAlbum:fail auth deny retains the measured result
+ok 19 - TC-review-011-13 failure class saveImageToPhotosAlbum:fail auth deny retains the measured result
+  ---
+  duration_ms: 2.321291
+  type: 'test'
+  ...
+# Subtest: TC-review-011-13 failure class saveImageToPhotosAlbum:fail system error retains the measured result
+ok 20 - TC-review-011-13 failure class saveImageToPhotosAlbum:fail system error retains the measured result
+  ---
+  duration_ms: 1.932167
+  type: 'test'
+  ...
+# Subtest: TC-review-011-14 shared resize path still exports and saves through real kit-img
+ok 21 - TC-review-011-14 shared resize path still exports and saves through real kit-img
+  ---
+  duration_ms: 1.397417
+  type: 'test'
+  ...
+# Subtest: TC-review-011-14 shared watermark path still exports and saves through real kit-img
+ok 22 - TC-review-011-14 shared watermark path still exports and saves through real kit-img
+  ---
+  duration_ms: 1.09725
+  type: 'test'
+  ...
+# Subtest: CR1 AD007 accepted compression image still decodes after reselect cancel
+ok 23 - CR1 AD007 accepted compression image still decodes after reselect cancel
+  ---
+  duration_ms: 2.32
+  type: 'test'
+  ...
+# Subtest: CR1 AD007 compression late first decode cannot revive unloaded page
+ok 24 - CR1 AD007 compression late first decode cannot revive unloaded page
+  ---
+  duration_ms: 0.934541
+  type: 'test'
+  ...
+# Subtest: TC012-01 reorder/delete agree in source, plan, preview and exported draw
+ok 25 - TC012-01 reorder/delete agree in source, plan, preview and exported draw
+  ---
+  duration_ms: 15.3275
+  type: 'test'
+  ...
+# Subtest: TC012-02 deletion and moves during decode cannot resurrect removed source
+ok 26 - TC012-02 deletion and moves during decode cannot resurrect removed source
+  ---
+  duration_ms: 1.256
+  type: 'test'
+  ...
+# Subtest: TC012-03 remove all then select again reacquires ready Canvas; one image can export
+ok 27 - TC012-03 remove all then select again reacquires ready Canvas; one image can export
+  ---
+  duration_ms: 1.177792
+  type: 'test'
+  ...
+# Subtest: TC012-04 pending/failed decode cannot export and source remains selectable
+ok 28 - TC012-04 pending/failed decode cannot export and source remains selectable
+  ---
+  duration_ms: 1.894917
+  type: 'test'
+  ...
+# Subtest: TC012-05 append respects remaining slots and hard cap even if external chooser returns too many
+ok 29 - TC012-05 append respects remaining slots and hard cap even if external chooser returns too many
+  ---
+  duration_ms: 1.831459
+  type: 'test'
+  ...
+# Subtest: TC013 gap=0 reaches geometry, preview and export
+ok 30 - TC013 gap=0 reaches geometry, preview and export
+  ---
+  duration_ms: 0.8755
+  type: 'test'
+  ...
+# Subtest: TC013 gap=10 reaches geometry, preview and export
+ok 31 - TC013 gap=10 reaches geometry, preview and export
+  ---
+  duration_ms: 0.792833
+  type: 'test'
+  ...
+# Subtest: TC013 gap=20 reaches geometry, preview and export
+ok 32 - TC013 gap=20 reaches geometry, preview and export
+  ---
+  duration_ms: 1.042042
+  type: 'test'
+  ...
+# Subtest: TC013 gap=40 reaches geometry, preview and export
+ok 33 - TC013 gap=40 reaches geometry, preview and export
+  ---
+  duration_ms: 2.066375
+  type: 'test'
+  ...
+# Subtest: TC014-01 1000-to-640 scales every coordinate and dimension by 0.64
+ok 34 - TC014-01 1000-to-640 scales every coordinate and dimension by 0.64
+  ---
+  duration_ms: 1.289
+  type: 'test'
+  ...
+# Subtest: TC014-02 non-square sources and narrow requested width retain aspect geometry
+ok 35 - TC014-02 non-square sources and narrow requested width retain aspect geometry
+  ---
+  duration_ms: 1.079208
+  type: 'test'
+  ...
+# Subtest: TC014-03 exact design height 8000 is exportable
+ok 36 - TC014-03 exact design height 8000 is exportable
+  ---
+  duration_ms: 1.137292
+  type: 'test'
+  ...
+# Subtest: TC014-03 exact design height 8001 is blocked
+ok 37 - TC014-03 exact design height 8001 is blocked
+  ---
+  duration_ms: 1.027708
+  type: 'test'
+  ...
+# Subtest: TC015-01 ordinary failure at cell 1 still attempts all nine once
+ok 38 - TC015-01 ordinary failure at cell 1 still attempts all nine once
+  ---
+  duration_ms: 3.254208
+  type: 'test'
+  ...
+# Subtest: TC015-01 ordinary failure at cell 3 still attempts all nine once
+ok 39 - TC015-01 ordinary failure at cell 3 still attempts all nine once
+  ---
+  duration_ms: 1.204708
+  type: 'test'
+  ...
+# Subtest: TC015-02 all successes accurate totals and one final summary
+ok 40 - TC015-02 all successes accurate totals and one final summary
+  ---
+  duration_ms: 1.256625
+  type: 'test'
+  ...
+# Subtest: TC015-02 all failures accurate totals and one final summary
+ok 41 - TC015-02 all failures accurate totals and one final summary
+  ---
+  duration_ms: 1.180541
+  type: 'test'
+  ...
+# Subtest: TC015-03 export failure has own reason, skips its album save and continues
+ok 42 - TC015-03 export failure has own reason, skips its album save and continues
+  ---
+  duration_ms: 1.595959
+  type: 'test'
+  ...
+# Subtest: TC015-04 permission on third: 2 saved 1 failed 6 unattempted; settings only after confirmation
+ok 43 - TC015-04 permission on third: 2 saved 1 failed 6 unattempted; settings only after confirmation
+  ---
+  duration_ms: 2.115875
+  type: 'test'
+  ...
+# Subtest: TC015-05 in-flight save locks controls; original spec and source are used through completion
+ok 44 - TC015-05 in-flight save locks controls; original spec and source are used through completion
+  ---
+  duration_ms: 1.620208
+  type: 'test'
+  ...
+# Subtest: TC015-06 stitch locks move/remove/gap/width/pick and duplicate export
+ok 45 - TC015-06 stitch locks move/remove/gap/width/pick and duplicate export
+  ---
+  duration_ms: 0.941583
+  type: 'test'
+  ...
+# Subtest: TC015-07 unloading during export stops late album side effect and next cell
+ok 46 - TC015-07 unloading during export stops late album side effect and next cell
+  ---
+  duration_ms: 0.867917
+  type: 'test'
+  ...
+# Subtest: TC015-08 4000x3000 crop rectangles span original image and restore full preview
+ok 47 - TC015-08 4000x3000 crop rectangles span original image and restore full preview
+  ---
+  duration_ms: 1.16925
+  type: 'test'
+  ...
+# Subtest: TC015-08 8192x4096 crop rectangles span original image and restore full preview
+ok 48 - TC015-08 8192x4096 crop rectangles span original image and restore full preview
+  ---
+  duration_ms: 1.198583
+  type: 'test'
+  ...
+# Subtest: IF08 shared export jpg uses physical dimensions, independent of DPR
+ok 49 - IF08 shared export jpg uses physical dimensions, independent of DPR
+  ---
+  duration_ms: 0.1365
+  type: 'test'
+  ...
+# Subtest: IF08 shared export png uses physical dimensions, independent of DPR
+ok 50 - IF08 shared export png uses physical dimensions, independent of DPR
+  ---
+  duration_ms: 0.036042
+  type: 'test'
+  ...
+# Subtest: IF08 shared export webp uses physical dimensions, independent of DPR
+ok 51 - IF08 shared export webp uses physical dimensions, independent of DPR
+  ---
+  duration_ms: 0.025167
+  type: 'test'
+  ...
+# Subtest: IF08 shared qrcode consumer exports physical 290-square and restores 300-square preview
+ok 52 - IF08 shared qrcode consumer exports physical 290-square and restores 300-square preview
+  ---
+  duration_ms: 4.330208
+  type: 'test'
+  ...
+# Subtest: BUG016 full output corners when physical 101x61 differs from display 260x156
+ok 53 - BUG016 full output corners when physical 101x61 differs from display 260x156
+  ---
+  duration_ms: 0.133125
+  type: 'test'
+  ...
+# Subtest: BUG016 full output corners when physical 1334x1000 differs from display 260x195
+ok 54 - BUG016 full output corners when physical 1334x1000 differs from display 260x195
+  ---
+  duration_ms: 0.032167
+  type: 'test'
+  ...
+# Subtest: CR1 AD007 grid accepted decode survives canceled replacement and exports all nine
+ok 55 - CR1 AD007 grid accepted decode survives canceled replacement and exports all nine
+  ---
+  duration_ms: 1.832625
+  type: 'test'
+  ...
+# Subtest: CR1 AD008 different widths delete determines actual export dimensions
+ok 56 - CR1 AD008 different widths delete determines actual export dimensions
+  ---
+  duration_ms: 2.204083
+  type: 'test'
+  ...
+# Subtest: CR1 AD008 different widths reorder determines actual export dimensions
+ok 57 - CR1 AD008 different widths reorder determines actual export dimensions
+  ---
+  duration_ms: 0.885584
+  type: 'test'
+  ...
+# Subtest: CR1 AD008 different widths explicitWidth determines actual export dimensions
+ok 58 - CR1 AD008 different widths explicitWidth determines actual export dimensions
+  ---
+  duration_ms: 0.774083
+  type: 'test'
+  ...
+# Subtest: CR1 AD009 two nine-cell batches and leaving during third album call retain source and release exactly the owned inputs
+ok 59 - CR1 AD009 two nine-cell batches and leaving during third album call retain source and release exactly the owned inputs
+  ---
+  duration_ms: 3.21375
+  type: 'test'
+  ...
+# Subtest: CR1 AD007 grid late old decode cannot replace new current source or revive unloaded page
+ok 60 - CR1 AD007 grid late old decode cannot replace new current source or revive unloaded page
+  ---
+  duration_ms: 1.093875
+  type: 'test'
+  ...
+1..60
+# tests 60
+# suites 0
+# pass 60
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 144.675292

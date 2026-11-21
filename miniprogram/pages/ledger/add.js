@@ -383,11 +383,11 @@ Page({
         editing = true;
         form.type = (old.type === ledger.LEDGER_TYPE_INCOME) ? ledger.LEDGER_TYPE_INCOME : ledger.LEDGER_TYPE_EXPENSE;
         // ⚠️ **回显用 2 位小数**（与列表口径一致 · F-02-AC-03）。
-        this.amountText = ledger.formatFen(Number(old.amountFen) || 0);
+        this.amountText = ledger.isReadableEntry(old) ? ledger.formatFen(Number(old.amountFen)) : "";
         form.amount = this.amountText;
         form.categoryId = String(old.categoryId || "");
         form.categoryName = this.catName(form.categoryId);
-        form.date = String(old.date || today);
+        form.date = ledger.isRealDate(old.date) ? old.date : "";
         form.note = String(old.note || "");
       }
     }
@@ -794,8 +794,13 @@ Page({
       if (editId){
         const arr = db.ledgerEntries;
         for (let i = 0; i < arr.length; i++){
-          if (arr[i] && arr[i].id === editId){ arr[i] = entry; break; }
+          if (arr[i] && arr[i].id === editId){
+            entry = ledger.editEntry(arr[i], { type: form.type, amountFen: parsed.fen, categoryId: form.categoryId, date: form.date, note: note });
+            arr[i] = entry;
+            return storage.save(db);
+          }
         }
+        return false;
       } else {
         db.ledgerEntries.push(entry);
       }
@@ -818,8 +823,11 @@ Page({
 
   /** 回首页（**新条目置顶显示** · F02-B8：列表按日期倒序、同日按创建时间倒序）。 */
   backHome(){
-    if (getCurrentPages().length > 1) wx.navigateBack();
-    else wx.reLaunch({ url: "/pages/ledger/index" });
+    const pages = getCurrentPages();
+    if (this.editingId && pages.length > 1){ wx.navigateBack(); return; }
+    const previous = pages[pages.length - 2];
+    if (previous && previous.route === "pages/ledger/index"){ wx.navigateBack(); return; }
+    wx.redirectTo({ url: "/pages/ledger/index" });
   },
 
   /** 回列表（账目已不存在时的出口）。 */

@@ -1,0 +1,41 @@
+{
+  "log": [
+    {
+      "op": "modal",
+      "title": "确认删除",
+      "content": "删除后不可恢复，也暂时无法从导出的文件找回（v1.0 不支持导入）。确定要删除吗？",
+      "at": 1795117555963,
+      "outcome": "confirm"
+    },
+    {
+      "op": "setStorage",
+      "key": "shelf-life-manager-v1",
+      "at": 1795117555963,
+      "n": 1
+    },
+    {
+      "op": "removeStorage",
+      "key": "shelf-life-manager-v1_corrupted",
+      "at": 1795117555963,
+      "n": 1
+    },
+    {
+      "op": "toast",
+      "title": "已删除 1 件物品",
+      "at": 1795117555964
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795117563566,
+      "n": 1
+    }
+  ],
+  "counts": {
+    "setStorage:shelf-life-manager-v1": 1,
+    "removeStorage:shelf-life-manager-v1_corrupted": 1,
+    "getStorage:shelf-life-manager-v1_todo": 1
+  },
+  "pending": [],
+  "clipboard": []
+}

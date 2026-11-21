@@ -1,0 +1,173 @@
+TAP version 13
+# 保存失败: storageWriteFailed
+# Subtest: M1 · v4 库经 load()：schemaVersion → 5、无「默认工具」那个键、其余 14 键与输入逐一相等
+ok 1 - M1 · v4 库经 load()：schemaVersion → 5、无「默认工具」那个键、其余 14 键与输入逐一相等
+  ---
+  duration_ms: 2.8935
+  type: 'test'
+  ...
+# Subtest: M2 · 幂等：对已经是 v5 的库再跑 migrate()，结果深度相等（不重复执行 v<5 段）
+ok 2 - M2 · 幂等：对已经是 v5 的库再跑 migrate()，结果深度相等（不重复执行 v<5 段）
+  ---
+  duration_ms: 0.162083
+  type: 'test'
+  ...
+# Subtest: M3 · v1 / v2 / v3 旧库长链迁移：终态恒为 v5 + 14 键，业务数据不丢
+ok 3 - M3 · v1 / v2 / v3 旧库长链迁移：终态恒为 v5 + 14 键，业务数据不丢
+  ---
+  duration_ms: 0.721333
+  type: 'test'
+  ...
+# Subtest: M4 · 直接调 migrate() 传带「默认工具」那个旧键的 v4 对象：键被删、版本为 5、其余键原样透传
+ok 4 - M4 · 直接调 migrate() 传带「默认工具」那个旧键的 v4 对象：键被删、版本为 5、其余键原样透传
+  ---
+  duration_ms: 0.141083
+  type: 'test'
+  ...
+# Subtest: M5 · 回退边界：v5 的 14 键是 v4 白名单 15 键的子集（且只少「默认工具」那个键）
+ok 5 - M5 · 回退边界：v5 的 14 键是 v4 白名单 15 键的子集（且只少「默认工具」那个键）
+  ---
+  duration_ms: 0.504875
+  type: 'test'
+  ...
+# Subtest: M6 · 往返：v5 库带「默认工具」那个残留键经 load() → 内存库无该键（白名单收窄把它丢掉）
+ok 6 - M6 · 往返：v5 库带「默认工具」那个残留键经 load() → 内存库无该键（白名单收窄把它丢掉）
+  ---
+  duration_ms: 0.170667
+  type: 'test'
+  ...
+# Subtest: M7 · 迁移后首次 save 失败：存储原值不变；重试成功后落盘为 v5（无「默认工具」那个键）
+ok 7 - M7 · 迁移后首次 save 失败：存储原值不变；重试成功后落盘为 v5（无「默认工具」那个键）
+  ---
+  duration_ms: 0.8075
+  type: 'test'
+  ...
+# Subtest: M8 · 三处根对象键集合必须彼此相等且恰为 14 键（load 白名单 / 损坏分支 / clearAll 重置）
+ok 8 - M8 · 三处根对象键集合必须彼此相等且恰为 14 键（load 白名单 / 损坏分支 / clearAll 重置）
+  ---
+  duration_ms: 0.736958
+  type: 'test'
+  ...
+# Subtest: CR-001：主键删除失败 → 返回 {ok:false, mainDeleted:false}，内存/磁盘/计数/提示位全部保持原状
+ok 9 - CR-001：主键删除失败 → 返回 {ok:false, mainDeleted:false}，内存/磁盘/计数/提示位全部保持原状
+  ---
+  duration_ms: 4.490542
+  type: 'test'
+  ...
+# Subtest: CR-001：清空失败后紧接着保存设置 → 不丢物品（下一次保存仍基于完整原库）
+ok 10 - CR-001：清空失败后紧接着保存设置 → 不丢物品（下一次保存仍基于完整原库）
+  ---
+  duration_ms: 1.056791
+  type: 'test'
+  ...
+# Subtest: CR-001/CR-002：待处理保存在前、清空在后 → 清空成功后不再有旧写挂起（不会把已清空数据写回）
+ok 11 - CR-001/CR-002：待处理保存在前、清空在后 → 清空成功后不再有旧写挂起（不会把已清空数据写回）
+  ---
+  duration_ms: 0.762083
+  type: 'test'
+  ...
+# Subtest: CR-002：成功/成功 → 内存与磁盘含两次修改，主键/影子键/计数一致
+ok 12 - CR-002：成功/成功 → 内存与磁盘含两次修改，主键/影子键/计数一致
+  ---
+  duration_ms: 0.882042
+  type: 'test'
+  ...
+# Subtest: CR-002：失败/成功 → A 回滚自己的改动，B 的成功不被旧快照回滚（内存=磁盘=B 的状态）
+ok 13 - CR-002：失败/成功 → A 回滚自己的改动，B 的成功不被旧快照回滚（内存=磁盘=B 的状态）
+  ---
+  duration_ms: 2.043292
+  type: 'test'
+  ...
+# Subtest: CR-002：成功/失败 → A 的成功保留，B 只回滚自己的改动
+ok 14 - CR-002：成功/失败 → A 的成功保留，B 只回滚自己的改动
+  ---
+  duration_ms: 0.546792
+  type: 'test'
+  ...
+# Subtest: CR-002：失败/失败 → 内存与磁盘回到原状，模块级计数一并回滚
+ok 15 - CR-002：失败/失败 → 内存与磁盘回到原状，模块级计数一并回滚
+  ---
+  duration_ms: 0.578
+  type: 'test'
+  ...
+# Subtest: CR-002：后台扫描静默保存与用户提交交错 → 互不覆盖，置位与用户修改都落盘
+ok 16 - CR-002：后台扫描静默保存与用户提交交错 → 互不覆盖，置位与用户修改都落盘
+  ---
+  duration_ms: 4.854458
+  type: 'test'
+  ...
+# Subtest: CR-002（r1）：用户写失败回滚不得丢掉在飞窗口内扫描置位的去重位（反向交错）
+ok 17 - CR-002（r1）：用户写失败回滚不得丢掉在飞窗口内扫描置位的去重位（反向交错）
+  ---
+  duration_ms: 1.173
+  type: 'test'
+  ...
+# Subtest: CR-002（r1）：终局归档（handledAt）在同样的反向交错中不丢失
+ok 18 - CR-002（r1）：终局归档（handledAt）在同样的反向交错中不丢失
+  ---
+  duration_ms: 1.249459
+  type: 'test'
+  ...
+# Subtest: CR-002（r1）：仅扫描发生（无其他写者）→ 去重位必须落盘（冷启动后不得重复提醒）
+ok 19 - CR-002（r1）：仅扫描发生（无其他写者）→ 去重位必须落盘（冷启动后不得重复提醒）
+  ---
+  duration_ms: 0.58125
+  type: 'test'
+  ...
+# Subtest: CR-015：主键成功写入 → `_corrupted` 副本按约定删除
+ok 20 - CR-015：主键成功写入 → `_corrupted` 副本按约定删除
+  ---
+  duration_ms: 0.520709
+  type: 'test'
+  ...
+# Subtest: CR-015：主键写入失败 → 副本必须保留（它可能是唯一线索，绝不能提前删）
+ok 21 - CR-015：主键写入失败 → 副本必须保留（它可能是唯一线索，绝不能提前删）
+  ---
+  duration_ms: 0.311167
+  type: 'test'
+  ...
+# Subtest: CR-015：副本清理失败 → 不撤销已成功的主保存、不谎报已删（留痕），下次成功保存重试删除
+ok 22 - CR-015：副本清理失败 → 不撤销已成功的主保存、不谎报已删（留痕），下次成功保存重试删除
+  ---
+  duration_ms: 0.502417
+  type: 'test'
+  ...
+# Subtest: CR-002（复审）：A 的写在飞期间 B 入队 → B 不发起写；A 失败回滚后 B 基于回滚态成功 → 无分叉
+ok 23 - CR-002（复审）：A 的写在飞期间 B 入队 → B 不发起写；A 失败回滚后 B 基于回滚态成功 → 无分叉
+  ---
+  duration_ms: 0.50225
+  type: 'test'
+  ...
+# Subtest: CR-002（复审）：真实 setTimeout 回调在飞期间入队的新写同样排队（不与在飞写并发）
+ok 24 - CR-002（复审）：真实 setTimeout 回调在飞期间入队的新写同样排队（不与在飞写并发）
+  ---
+  duration_ms: 23.338542
+  type: 'test'
+  ...
+# Subtest: CR-001（复审）：clearAll 等待删主键回调期间 save 入队 → 不并发；清空完成后落盘的是清空态（不写回旧库）
+ok 25 - CR-001（复审）：clearAll 等待删主键回调期间 save 入队 → 不并发；清空完成后落盘的是清空态（不写回旧库）
+  ---
+  duration_ms: 0.537
+  type: 'test'
+  ...
+# Subtest: CR-002/CR-015（复审）：损坏副本写（writeCorruptedCopy）在飞期间清空 → 清空必须排队等它完成，副本不得在「已清空」之后落地
+ok 26 - CR-002/CR-015（复审）：损坏副本写（writeCorruptedCopy）在飞期间清空 → 清空必须排队等它完成，副本不得在「已清空」之后落地
+  ---
+  duration_ms: 0.693625
+  type: 'test'
+  ...
+# Subtest: CR-015（复审）：save(db, quiet, {keepCorrupted:true}) 成功后副本保留；之后的正常保存才按约定清理
+ok 27 - CR-015（复审）：save(db, quiet, {keepCorrupted:true}) 成功后副本保留；之后的正常保存才按约定清理
+  ---
+  duration_ms: 0.452
+  type: 'test'
+  ...
+1..27
+# tests 27
+# suites 0
+# pass 27
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 116.429

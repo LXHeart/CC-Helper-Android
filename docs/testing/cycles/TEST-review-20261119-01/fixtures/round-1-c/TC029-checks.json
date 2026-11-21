@@ -1,0 +1,277 @@
+[
+  {
+    "kind": "edit-cancel",
+    "sameStorage": true,
+    "path": "pages/weight/detail"
+  },
+  {
+    "kind": "edit-save",
+    "failedSame": true,
+    "failedForm": {
+      "text": "134.6",
+      "unit": "kg",
+      "unitName": "公斤 kg",
+      "unitShort": "公斤",
+      "date": "2026-11-20",
+      "note": "TR19-C编辑保存",
+      "err": "",
+      "notice": ""
+    },
+    "input": {
+      "text": "134.6",
+      "unit": "kg",
+      "unitName": "公斤 kg",
+      "unitShort": "公斤",
+      "date": "2026-11-20",
+      "note": "TR19-C编辑保存",
+      "err": "",
+      "notice": ""
+    },
+    "unrelatedPreserved": true,
+    "returnedForm": {
+      "text": "134.6",
+      "unit": "kg",
+      "unitName": "公斤 kg",
+      "unitShort": "公斤",
+      "date": "2026-11-20",
+      "note": "TR19-C编辑保存",
+      "err": "",
+      "notice": ""
+    },
+    "holdingSaving": true,
+    "holdingCanSave": true,
+    "savedPath": "pages/weight/detail",
+    "listPath": "pages/weight/list",
+    "groups": [
+      {
+        "key": "today_2026-11-20",
+        "header": "今天",
+        "items": [
+          {
+            "id": "TR19-C-029-voice",
+            "valueText": "134.6 公斤（269.2 斤）",
+            "timeText": "",
+            "tag": "已修改",
+            "note": "TR19-C编辑保存"
+          }
+        ]
+      },
+      {
+        "key": "date_2026-11-18",
+        "header": "11 月 18 日",
+        "items": [
+          {
+            "id": "TR19-C-029-side",
+            "valueText": "68 公斤（136 斤）",
+            "timeText": "",
+            "tag": "",
+            "note": "TR19-C旁记录"
+          }
+        ]
+      }
+    ],
+    "sameId": true,
+    "sourcePreserved": true,
+    "rawTextPreserved": true,
+    "createdAtPreserved": true,
+    "edited": true,
+    "weightG": 134600,
+    "date": "2026-11-20",
+    "sidePreserved": true,
+    "count": 2
+  },
+  {
+    "kind": "after-edit-new",
+    "editing": false,
+    "form": {
+      "text": "",
+      "unit": "kg",
+      "unitName": "公斤 kg",
+      "unitShort": "公斤",
+      "date": "2026-11-20",
+      "note": "",
+      "err": "",
+      "notice": ""
+    }
+  },
+  {
+    "kind": "new-overview",
+    "failedForm": {
+      "text": "135",
+      "unit": "jin",
+      "unitName": "斤",
+      "unitShort": "斤",
+      "date": "2026-11-20",
+      "note": "TR19-C-overview",
+      "err": "",
+      "notice": ""
+    },
+    "failedSame": true,
+    "holdingSaving": true,
+    "holdingCanSave": true,
+    "returnPath": "pages/weight/index",
+    "added": [
+      {
+        "id": "w_1795107990374_3g5jr9",
+        "weightG": 67500,
+        "unit": "jin",
+        "date": "2026-11-20",
+        "note": "TR19-C-overview",
+        "source": "manual",
+        "edited": false,
+        "rawText": "",
+        "createdAt": 1795107990374
+      }
+    ]
+  },
+  {
+    "kind": "new-home",
+    "failedForm": {
+      "text": "135",
+      "unit": "jin",
+      "unitName": "斤",
+      "unitShort": "斤",
+      "date": "2026-11-20",
+      "note": "TR19-C-home",
+      "err": "",
+      "notice": ""
+    },
+    "failedSame": true,
+    "holdingSaving": true,
+    "holdingCanSave": true,
+    "returnPath": "pages/weight/index",
+    "added": [
+      {
+        "id": "w_1795108010688_htrbue",
+        "weightG": 67500,
+        "unit": "jin",
+        "date": "2026-11-20",
+        "note": "TR19-C-home",
+        "source": "manual",
+        "edited": false,
+        "rawText": "",
+        "createdAt": 1795108010688
+      }
+    ]
+  },
+  {
+    "kind": "new-empty-list",
+    "failedForm": {
+      "text": "135",
+      "unit": "jin",
+      "unitName": "斤",
+      "unitShort": "斤",
+      "date": "2026-11-20",
+      "note": "TR19-C-empty-list",
+      "err": "",
+      "notice": ""
+    },
+    "failedSame": true,
+    "holdingSaving": true,
+    "holdingCanSave": true,
+    "returnPath": "pages/weight/list",
+    "added": [
+      {
+        "id": "w_1795108031634_8gjjd6",
+        "weightG": 67500,
+        "unit": "jin",
+        "date": "2026-11-20",
+        "note": "TR19-C-empty-list",
+        "source": "manual",
+        "edited": false,
+        "rawText": "",
+        "createdAt": 1795108031634
+      }
+    ],
+    "groups": [
+      {
+        "key": "today_2026-11-20",
+        "header": "今天",
+        "items": [
+          {
+            "id": "w_1795108031634_8gjjd6",
+            "valueText": "135 斤（67.5 公斤）",
+            "timeText": "",
+            "tag": "",
+            "note": "TR19-C-empty-list"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "new-stats",
+    "failedForm": {
+      "text": "135",
+      "unit": "jin",
+      "unitName": "斤",
+      "unitShort": "斤",
+      "date": "2026-11-20",
+      "note": "TR19-C-stats",
+      "err": "",
+      "notice": ""
+    },
+    "failedSame": true,
+    "holdingSaving": true,
+    "holdingCanSave": true,
+    "returnPath": "pages/weight/stats",
+    "added": [
+      {
+        "id": "w_1795108053126_9wkewg",
+        "weightG": 67500,
+        "unit": "jin",
+        "date": "2026-11-20",
+        "note": "TR19-C-stats",
+        "source": "manual",
+        "edited": false,
+        "rawText": "",
+        "createdAt": 1795108053126
+      }
+    ],
+    "range": "30"
+  },
+  {
+    "kind": "badsource-new",
+    "path": "pages/weight/index",
+    "original": [
+      null,
+      {
+        "id": "TR19-C-029-badside",
+        "weightG": 67500,
+        "unit": "kg",
+        "date": "2026-11-20",
+        "note": "TR19-C旁记录",
+        "source": "manual",
+        "rawText": "",
+        "createdAt": 1795104000000,
+        "edited": false
+      }
+    ],
+    "current": [
+      null,
+      {
+        "id": "TR19-C-029-badside",
+        "weightG": 67500,
+        "unit": "kg",
+        "date": "2026-11-20",
+        "note": "TR19-C旁记录",
+        "source": "manual",
+        "rawText": "",
+        "createdAt": 1795104000000,
+        "edited": false
+      },
+      {
+        "id": "w_1795108069573_taaelr",
+        "weightG": 68000,
+        "unit": "jin",
+        "date": "2026-11-20",
+        "note": "",
+        "source": "manual",
+        "edited": false,
+        "rawText": "",
+        "createdAt": 1795108069573
+      }
+    ],
+    "containsNull": true
+  }
+]

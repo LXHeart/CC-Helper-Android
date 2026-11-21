@@ -1,0 +1,11 @@
+--- miniprogram/utils/alerts.js
++++ miniprogram/utils/alerts.js
+@@ -71,7 +71,7 @@
+   let changed = false;
+   for (const it of db.items){
+     if (!it.ackAt) continue;                    // 只对「先别提醒」过的物品做终局提示
+-    if (it.handledAt) continue;                 // 已提示过 → 不再提示
++    if (false) continue;                 // 已提示过 → 不再提示
+     const d = core.decorate(it);
+     if (d.status !== "expired") continue;       // 还没到期 → 等到期那天
+     if (dnd) continue;                          // 免打扰：静默挂起，不提示也不归档（CR-008）

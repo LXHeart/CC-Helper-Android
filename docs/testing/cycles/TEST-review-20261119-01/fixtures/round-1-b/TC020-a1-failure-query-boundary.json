@@ -1,0 +1,20 @@
+{
+  "log": [
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795102337977,
+      "n": 1
+    },
+    {
+      "op": "toast",
+      "title": "还没配置识别密钥，先去设置里配置",
+      "at": 1795102338733
+    }
+  ],
+  "counts": {
+    "getStorage:shelf-life-manager-v1_todo": 1
+  },
+  "pending": [],
+  "clipboard": []
+}

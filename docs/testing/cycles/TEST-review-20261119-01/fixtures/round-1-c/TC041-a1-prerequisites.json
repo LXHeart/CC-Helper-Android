@@ -1,0 +1,30 @@
+{
+  "time": "2026-11-19T17:17:05.394Z",
+  "appid": "wxf4ae013f03f2847c",
+  "sourceBaseline": "inputs/source-baseline.json/198",
+  "sdk": "3.18.0",
+  "runtime": "原开发工程同版本模拟器",
+  "originalCredentialPresent": false,
+  "actualCredentialConfigured": false,
+  "realRecordingAuthorized": false,
+  "realPaidRequestAuthorized": false,
+  "externalRequestsIssued": 0,
+  "syntheticControlledProof": "TC027受控客户端PASS不可替代真实服务",
+  "required": {
+    "operator": "用户或已授权测试员",
+    "device": "可真实录音/联网的明确设备",
+    "key": "设备内或安全凭据引用，不发聊天明文",
+    "limit": "待授权最小批次建议：四模块正常+迟到各1次，最多8请求；不是完整041预算、不是已授权次数。todo局部cancel/fail/success及各全清补充参数须另列场景、估算请求量后授权。",
+    "steps": [
+      "每模块真实入口录合成短语，正常回填正控",
+      "第二次识别在途时按规定局部/全清，随后回原表单等真实响应",
+      "核旧回调无回填/库不增；体重67.5kg或135斤确认后新读67500g"
+    ],
+    "returnEvidence": [
+      "执行人、Asia/Shanghai时间、AppID/构建/198源摘要或替代构建标识",
+      "入口动作/清理确认及回调时间截图或录屏，脱敏请求结果",
+      "同对象业务id、新读、Mock关闭证明、环境/请求次数"
+    ],
+    "scope": "todo局部清理cancel/fail/success及全清四模块真实迟到边界，所需次数需与授权明确"
+  }
+}

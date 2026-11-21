@@ -1,0 +1,3 @@
+{
+  "stack": "TypeError: Cannot read properties of null (reading 'text')\n    at /Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment2/navigation-diagnose.cjs:1:626\n    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)"
+}

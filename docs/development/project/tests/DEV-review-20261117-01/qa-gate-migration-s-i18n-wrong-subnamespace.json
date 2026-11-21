@@ -1,0 +1,15 @@
+{
+  "id": "i18n-wrong-subnamespace",
+  "started_at": "2026-11-17T15:14:26.580149+08:00",
+  "ended_at": "2026-11-17T15:14:26.664200+08:00",
+  "exit": 1,
+  "expected": "FAIL",
+  "actual": "FAIL",
+  "selected": 1,
+  "excluded": 187,
+  "pass_lines": [],
+  "fail_lines": [
+    "  ✗ i18n 字典覆盖：页面里引用的每个文案键都必须在字典里存在 → miniprogram/pages/kit/collage.js 引用了字典里不存在的文案键 kit.settings"
+  ],
+  "control_passed": true
+}

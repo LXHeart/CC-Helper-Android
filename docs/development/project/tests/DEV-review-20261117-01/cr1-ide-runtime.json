@@ -1,0 +1,15 @@
+{
+  "cmd": [
+    "wechatide",
+    "-c",
+    "Codex",
+    "automation_evaluate",
+    "--project",
+    "/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/cc-helper-cr1-ide-auvh0ncf",
+    "--fn-source",
+    "function(){const a=getApp();return Promise.resolve(a.globalData.ready).then(function(){const p=getCurrentPages().slice(-1)[0];return {route:p&&p.route,labKeySeen:wx.getStorageInfoSync().keys.some(k=>k.indexOf(\"cr1_lab_9c0ef590ec00d60f_\")===0),loadError:!!a.globalData.loadError,sdk:wx.getSystemInfoSync().SDKVersion};});}"
+  ],
+  "rc": 1,
+  "stdout": "{\n  \"ok\": false,\n  \"errorType\": \"MCP_TOOL_ERROR\",\n  \"message\": \"timeout waiting for automator response\",\n  \"source\": \"mcp_business\",\n  \"detail\": {\n    \"rawResult\": {\n      \"success\": false,\n      \"error\": \"timeout waiting for automator response\"\n    }\n  },\n  \"reason\": \"mcp_business_fail\",\n  \"tool\": \"automation_evaluate\",\n  \"clientName\": \"Codex\",\n  \"suggestions\": \"查看该工具完整参数, wechatide -c Codex automation_evaluate -h\"\n}\n",
+  "stderr": "[wechatide] skill-call: client=Codex tool=automation_evaluate\n"
+}

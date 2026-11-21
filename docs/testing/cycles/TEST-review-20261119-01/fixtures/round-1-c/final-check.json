@@ -1,0 +1,55 @@
+{
+  "time": "2026-11-19T17:50:42.201Z",
+  "businessDay": "2026-11-20",
+  "sourceCount": 198,
+  "sourceChanged": [],
+  "K6Exact": true,
+  "extraExact": true,
+  "extraCount": 1,
+  "runtime": {
+    "hooks": [
+      {
+        "key": "__A",
+        "type": "undefined"
+      },
+      {
+        "key": "__B",
+        "type": "undefined"
+      },
+      {
+        "key": "__C",
+        "type": "undefined"
+      },
+      {
+        "key": "__ACLOCK",
+        "type": "undefined"
+      },
+      {
+        "key": "__TR19",
+        "type": "undefined"
+      },
+      {
+        "key": "__TR19R",
+        "type": "undefined"
+      },
+      {
+        "key": "__TR19IMG",
+        "type": "undefined"
+      }
+    ],
+    "maintenance": false,
+    "reloadPending": false,
+    "sdk": "3.18.0",
+    "appid": "wxf4ae013f03f2847c"
+  },
+  "page": "pages/overview/index",
+  "stack": [
+    "pages/overview/index"
+  ],
+  "pendingTask": [],
+  "unknownWrites": [],
+  "activeChildren": [],
+  "mediaCreated": [],
+  "mediaBoundary": "wx录音/上传均受控，只有不可访问的合成tempFilePath；无实际录音文件、无相册保存、无真实识别外发；截图为获准本地证据",
+  "externalBusinessRequests": 0
+}

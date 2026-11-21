@@ -1,0 +1,14 @@
+{
+  "ok": true,
+  "tool": "automation_evaluate",
+  "clientName": "Codex",
+  "result": {
+    "success": true,
+    "result": {
+      "result": {
+        "label": "T0",
+        "path": "http://usr/qa-b-02-T0.png"
+      }
+    }
+  }
+}

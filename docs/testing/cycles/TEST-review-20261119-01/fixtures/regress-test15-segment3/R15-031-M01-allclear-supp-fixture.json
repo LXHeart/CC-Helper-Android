@@ -1,0 +1,163 @@
+{
+  "db": {
+    "schemaVersion": 5,
+    "threshold": 7,
+    "notify": false,
+    "dnd": false,
+    "analytics": false,
+    "continuousMode": false,
+    "categories": [
+      {
+        "id": "c_food",
+        "name": "食品",
+        "def": true,
+        "order": 1
+      }
+    ],
+    "items": [
+      {
+        "id": "TR19-R15-031-expired",
+        "name": "TR19-R15-031-expired",
+        "cat": "c_food",
+        "directExpiry": "2026-11-19",
+        "createdAt": 1795132800000,
+        "alerted": "",
+        "ackAt": null,
+        "handledAt": null,
+        "demo": false
+      },
+      {
+        "id": "TR19-R15-031-soon",
+        "name": "TR19-R15-031-soon",
+        "cat": "c_food",
+        "directExpiry": "2026-11-22",
+        "createdAt": 1795132800000,
+        "alerted": "",
+        "ackAt": null,
+        "handledAt": null,
+        "demo": false
+      },
+      {
+        "id": "TR19-R15-031-later",
+        "name": "TR19-R15-031-later",
+        "cat": "c_food",
+        "directExpiry": "2026-12-20",
+        "createdAt": 1795132800000,
+        "alerted": "",
+        "ackAt": null,
+        "handledAt": null,
+        "demo": false
+      }
+    ],
+    "weights": [
+      {
+        "id": "TR19-R15-031-old",
+        "weightG": 68000,
+        "unit": "kg",
+        "date": "2026-11-19",
+        "note": "TR19-R15",
+        "source": "manual",
+        "rawText": "",
+        "createdAt": 1795132800000,
+        "edited": false
+      },
+      {
+        "id": "TR19-R15-031-new",
+        "weightG": 67500,
+        "unit": "kg",
+        "date": "2026-11-20",
+        "note": "TR19-R15",
+        "source": "manual",
+        "rawText": "",
+        "createdAt": 1795132800000,
+        "edited": false
+      }
+    ],
+    "weightSettings": {
+      "unit": "kg",
+      "heightCm": null,
+      "targetWeightG": null,
+      "targetDate": "",
+      "onboarded": true
+    },
+    "ledgerEntries": [
+      {
+        "id": "TR19-R15-031-expense",
+        "type": "expense",
+        "amountFen": 12345,
+        "categoryId": "food",
+        "categoryName": "餐饮",
+        "date": "2026-11-20",
+        "note": "TR19-R15",
+        "source": "manual",
+        "rawText": "",
+        "createdAt": 1795132800000,
+        "edited": false
+      },
+      {
+        "id": "TR19-R15-031-income",
+        "type": "income",
+        "amountFen": 123,
+        "categoryId": "food",
+        "categoryName": "餐饮",
+        "date": "2026-11-20",
+        "note": "TR19-R15",
+        "source": "manual",
+        "rawText": "",
+        "createdAt": 1795132800000,
+        "edited": false
+      },
+      {
+        "id": "TR19-R15-031-history",
+        "type": "expense",
+        "amountFen": 100,
+        "categoryId": "food",
+        "categoryName": "餐饮",
+        "date": "2026-10-01",
+        "note": "TR19-R15",
+        "source": "manual",
+        "rawText": "",
+        "createdAt": 1795132800000,
+        "edited": false
+      }
+    ],
+    "deviceId": "TR19-R15-segment3",
+    "lastCategory": null,
+    "lastShelfByCat": {}
+  },
+  "todo": [
+    {
+      "id": "TR19-R15-031-A",
+      "title": "TR19-R15-031-A",
+      "dueISO": "2026-11-20",
+      "repeat": "",
+      "note": "TR19-R15",
+      "source": "manual",
+      "done": false,
+      "doneAt": null,
+      "createdAt": "2026-11-20T00:00:00.000Z"
+    },
+    {
+      "id": "TR19-R15-031-B",
+      "title": "TR19-R15-031-B",
+      "dueISO": "2026-11-20",
+      "repeat": "",
+      "note": "TR19-R15",
+      "source": "manual",
+      "done": false,
+      "doneAt": null,
+      "createdAt": "2026-11-20T00:00:00.000Z"
+    },
+    {
+      "id": "TR19-R15-031-overdue",
+      "title": "TR19-R15-031-overdue",
+      "dueISO": "2026-11-19",
+      "repeat": "",
+      "note": "TR19-R15",
+      "source": "manual",
+      "done": false,
+      "doneAt": null,
+      "createdAt": "2026-11-20T00:00:00.000Z"
+    }
+  ]
+}

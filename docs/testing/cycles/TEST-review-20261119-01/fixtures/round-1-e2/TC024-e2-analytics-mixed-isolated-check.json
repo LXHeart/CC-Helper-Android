@@ -1,0 +1,31 @@
+{
+  "beforeRawAnalytics": true,
+  "beforeRenderedAnalytics": true,
+  "afterRawAnalytics": false,
+  "afterRenderedAnalytics": true,
+  "beforeMaintenance": false,
+  "afterMaintenance": false,
+  "events": [],
+  "allBusinessCalls": [
+    {
+      "op": "setStorage",
+      "key": "shelf-life-manager-v1",
+      "at": 1795122484028,
+      "n": 1
+    },
+    {
+      "op": "removeStorage",
+      "key": "shelf-life-manager-v1_corrupted",
+      "at": 1795122484029,
+      "n": 1
+    },
+    {
+      "op": "toast",
+      "title": "已关闭使用数据统计",
+      "at": 1795122484029
+    }
+  ],
+  "requestCount": 0,
+  "recordsExact": true,
+  "consoleExit": 0
+}

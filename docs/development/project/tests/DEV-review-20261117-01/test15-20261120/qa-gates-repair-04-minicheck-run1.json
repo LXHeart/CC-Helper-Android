@@ -1,0 +1,21 @@
+{
+  "run_id": "04-minicheck-run1",
+  "command": [
+    "node",
+    "tools/minicheck.js"
+  ],
+  "cwd": "/Users/LXH/claude/CC Helper",
+  "owner": "/root/qa_test15_intake",
+  "started_at": "2026-11-20T11:09:39.904777+08:00",
+  "input_manifest": "qa-gates-repair-step1-baseline.json",
+  "input_aggregate": "d8e39a31f848988166df9b34beaff6f2ac86913d473b10cfaa593bb06a4671e9",
+  "removed_environment_overrides": [],
+  "status": "FAIL",
+  "log": "qa-gates-repair-04-minicheck-run1.log",
+  "pid": 55313,
+  "ended_at": "2026-11-20T11:10:12.046851+08:00",
+  "exit_code": 1,
+  "input_changes_after": [],
+  "process_reaped": true,
+  "log_sha256": "85c087b876aaaf7722e5db2e7f7e2add866af7d3513092635b14fa0f0510775b"
+}

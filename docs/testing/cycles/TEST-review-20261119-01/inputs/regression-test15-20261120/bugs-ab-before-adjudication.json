@@ -1,0 +1,129 @@
+{
+  "frozenAt": "2026-11-20T22:57:37.222568+08:00",
+  "author": "root",
+  "count": 17,
+  "originalCount": 15,
+  "newCount": 2,
+  "separator": "## C.",
+  "records": [
+    {
+      "id": "E2E-BUG-ledger-001",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/bugs/E2E-BUG-ledger-001.md",
+      "abSnapshot": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/inputs/regression-test15-20261120/bugs-ab-before-adjudication/E2E-BUG-ledger-001.md",
+      "abSha256": "778cbccb526c5af39fadbdf459be9224c3e601562f4ec9ab375d774fc7923802",
+      "wholeBeforeSha256": "e02992c9512818adc9de51def97d85795c9433f4f424c6c17a06623e7ed316c3"
+    },
+    {
+      "id": "E2E-BUG-ledger-002",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/bugs/E2E-BUG-ledger-002.md",
+      "abSnapshot": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/inputs/regression-test15-20261120/bugs-ab-before-adjudication/E2E-BUG-ledger-002.md",
+      "abSha256": "8d3268d313b8413039243ed16691fcbb12d923cd65978a530ef2adcd17681901",
+      "wholeBeforeSha256": "31c2f51ef428e5e665ec37c476c9bb6140660b90bffbfa7b9b3afe74ab59038c"
+    },
+    {
+      "id": "E2E-BUG-ledger-003",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/bugs/E2E-BUG-ledger-003.md",
+      "abSnapshot": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/inputs/regression-test15-20261120/bugs-ab-before-adjudication/E2E-BUG-ledger-003.md",
+      "abSha256": "1b9b0a1b742d6d8e9a30bdb0873bf4ae51947261564676ac1b6a7c0cc3bb2f1b",
+      "wholeBeforeSha256": "35ab2c3a292964112b6deba332cd1007889f331737fabb001ceb419a932c2fb7"
+    },
+    {
+      "id": "E2E-BUG-todo-001",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/bugs/E2E-BUG-todo-001.md",
+      "abSnapshot": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/inputs/regression-test15-20261120/bugs-ab-before-adjudication/E2E-BUG-todo-001.md",
+      "abSha256": "70184dd65c5578f92caffda4cb0205bdb137237c5395d79322ec4f888781e124",
+      "wholeBeforeSha256": "8122271c606664cd1fe68a6a5f23af9b61a28bc75eec5fef5398f0937709acba"
+    },
+    {
+      "id": "E2E-BUG-todo-002",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/bugs/E2E-BUG-todo-002.md",
+      "abSnapshot": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/inputs/regression-test15-20261120/bugs-ab-before-adjudication/E2E-BUG-todo-002.md",
+      "abSha256": "f95702c88177f0cd1fb7be0b63d1fa02feeee07547ced99ddd303f3875e7d25f",
+      "wholeBeforeSha256": "004c5a1ab234f98f0b91e4cf39e10e7681d5087d6413ae42265e228772ac07cf"
+    },
+    {
+      "id": "E2E-BUG-todo-003",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/bugs/E2E-BUG-todo-003.md",
+      "abSnapshot": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/inputs/regression-test15-20261120/bugs-ab-before-adjudication/E2E-BUG-todo-003.md",
+      "abSha256": "af3b6f355eb2bdff637c3741a2dcdf04f981b1a80ff2f8943b648f9bb3a34e3f",
+      "wholeBeforeSha256": "558469833437e4e06fb1c684ccfd909086c4f0c3d84b1da2ccf6d83d6a7be325"
+    },
+    {
+      "id": "E2E-BUG-expiry-001",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/bugs/E2E-BUG-expiry-001.md",
+      "abSnapshot": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/inputs/regression-test15-20261120/bugs-ab-before-adjudication/E2E-BUG-expiry-001.md",
+      "abSha256": "1928952c4e15da92b75d275ece548c8dc36cb2d8a0d82d81af3fd4438c322b0e",
+      "wholeBeforeSha256": "a376bf8b02d92afec083502a11c88e8332b7543b2b23a223798a1c4457983aef"
+    },
+    {
+      "id": "E2E-BUG-expiry-003",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/bugs/E2E-BUG-expiry-003.md",
+      "abSnapshot": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/inputs/regression-test15-20261120/bugs-ab-before-adjudication/E2E-BUG-expiry-003.md",
+      "abSha256": "c15528131a7bb1a91af1e1fd426ebcc878fe564d8c50c4cbdc3b1f9cb9b1f4c4",
+      "wholeBeforeSha256": "4c9d400ab83a9ccfd86cc70186839e7267c44e0954ad6c709afd160701a402d9"
+    },
+    {
+      "id": "E2E-BUG-expiry-004",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/bugs/E2E-BUG-expiry-004.md",
+      "abSnapshot": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/inputs/regression-test15-20261120/bugs-ab-before-adjudication/E2E-BUG-expiry-004.md",
+      "abSha256": "ae221dd82f3b10691a01071492c8f0b137f6bbe980975a33d395db28c4442902",
+      "wholeBeforeSha256": "af3c6ac2cb1857b9f8665a019f18438099c0902858238c4dc81b28064ee2df6e"
+    },
+    {
+      "id": "E2E-BUG-weight-002",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/bugs/E2E-BUG-weight-002.md",
+      "abSnapshot": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/inputs/regression-test15-20261120/bugs-ab-before-adjudication/E2E-BUG-weight-002.md",
+      "abSha256": "a3ae36d1fa2c69a28f32aeeb2b87c08ca2cb5fe3520ea461fa0cef6076d101d5",
+      "wholeBeforeSha256": "e745e4f899f1588fe5f77f6e23cc2844190e43072beeb2b91521263eddab81a1"
+    },
+    {
+      "id": "E2E-BUG-weight-003",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/bugs/E2E-BUG-weight-003.md",
+      "abSnapshot": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/inputs/regression-test15-20261120/bugs-ab-before-adjudication/E2E-BUG-weight-003.md",
+      "abSha256": "bfe2586d2a24da2544660ce1c8588154602a9904da720a945dffd19378dfbbb7",
+      "wholeBeforeSha256": "faa73718a4da5597d0e250d22bb7d20e6716074b1b69678fd7499fdaf5c68795"
+    },
+    {
+      "id": "E2E-BUG-weight-004",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/bugs/E2E-BUG-weight-004.md",
+      "abSnapshot": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/inputs/regression-test15-20261120/bugs-ab-before-adjudication/E2E-BUG-weight-004.md",
+      "abSha256": "e8ecc9883be894ffd197b53f91814865588cdd45258d4bc9e9ab85aa142db036",
+      "wholeBeforeSha256": "afbffc33ec5d15d3b5c23ad8c20ad33411038ca0439f5a6fb07d7e842e1d86fc"
+    },
+    {
+      "id": "E2E-BUG-weight-005",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/bugs/E2E-BUG-weight-005.md",
+      "abSnapshot": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/inputs/regression-test15-20261120/bugs-ab-before-adjudication/E2E-BUG-weight-005.md",
+      "abSha256": "fc87e00dbe4c634ca374acfeff775911d9926c490699713f3d43c9ec1fd05523",
+      "wholeBeforeSha256": "d6b02c389db690d7dec7dc8db75839ecef3769f675e72f013b0b919d5be00c5e"
+    },
+    {
+      "id": "E2E-BUG-kit-001",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/bugs/E2E-BUG-kit-001.md",
+      "abSnapshot": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/inputs/regression-test15-20261120/bugs-ab-before-adjudication/E2E-BUG-kit-001.md",
+      "abSha256": "f4abc35a440efbcc916df01ce53bec0c7850e6a671f1635936f2e20c7832a26d",
+      "wholeBeforeSha256": "517e9416cb4d1da1feefdbc11127dd8ad77ea8791af3246f2317f66af1e1b900"
+    },
+    {
+      "id": "E2E-BUG-kit-002",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/bugs/E2E-BUG-kit-002.md",
+      "abSnapshot": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/inputs/regression-test15-20261120/bugs-ab-before-adjudication/E2E-BUG-kit-002.md",
+      "abSha256": "59f646dd7f558b8dac061ff8f60f5d6aae1557a82c28455347d441343f590899",
+      "wholeBeforeSha256": "d77a378cfc1773d880ed4ef894d9289d251af335a3ea8903068f2cf39922d9c9"
+    },
+    {
+      "id": "E2E-BUG-todo-004",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/bugs/E2E-BUG-todo-004.md",
+      "abSnapshot": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/inputs/regression-test15-20261120/bugs-ab-before-adjudication/E2E-BUG-todo-004.md",
+      "abSha256": "badf89042823d20edb525da16eb5ac2e2ce454fed9259588fb515d137bfc8f30",
+      "wholeBeforeSha256": "d6c7dd0cdbaf05ca27bccf401dbc65bdb06dcb0a647a38c8208cbc93252d954a"
+    },
+    {
+      "id": "E2E-BUG-expiry-005",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/bugs/E2E-BUG-expiry-005.md",
+      "abSnapshot": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/inputs/regression-test15-20261120/bugs-ab-before-adjudication/E2E-BUG-expiry-005.md",
+      "abSha256": "c1ec0b8a6a79b4cd12c19da12c6a2ca54ffd2abef91447b727aa9b9429236699",
+      "wholeBeforeSha256": "a9053d6ef644b5b80db5d771ed6ff849d88bcdada28a27046eada1f6ad15b0f8"
+    }
+  ]
+}

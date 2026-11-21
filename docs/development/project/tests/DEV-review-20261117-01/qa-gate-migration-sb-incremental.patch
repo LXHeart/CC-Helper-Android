@@ -1,0 +1,363 @@
+--- S9a/tools/minicheck.js
++++ S9b/tools/minicheck.js
+@@ -750,7 +750,72 @@
+          "clearAll() 没有删 _corrupted 副本 → 用户以为清干净了，设备上还留着完整台账的副本");
+ });
+ 
+-check("save(DB, quiet) 的 fail 分支**不弹 toast** 但**必须 console.warn**", () => {
++/** S9b: isolated real App/storage/page modules; only external wx IO is replaced. */
++function miniStorageScenario(){
++  const globalNames = ["wx", "App", "Page", "getApp", "getCurrentPages"];
++  const savedGlobals = globalNames.map(function(k){ return [k, Object.getOwnPropertyDescriptor(global, k)]; });
++  const cached = Object.keys(require.cache).filter(function(k){ return k.startsWith(MINI + path.sep); })
++    .map(function(k){ return [k, require.cache[k]]; });
++  cached.forEach(function(pair){ delete require.cache[pair[0]]; });
++  const H = require(path.join(MINI, "tests", "_page-helpers.js"));
++  const core = require(path.join(MINI, "utils", "core.js"));
++  const storage = require(path.join(MINI, "utils", "storage.js"));
++  const todo = require(path.join(MINI, "utils", "todo-store.js"));
++  const ai = require(path.join(MINI, "utils", "ai.js"));
++  const wx = H.makeWxStub(), events = [], pages = [];
++  const copy = function(x){ return x === undefined ? undefined : structuredClone(x); };
++  const own = function(o, k){ return Object.prototype.hasOwnProperty.call(o, k); };
++  let hook = function(){ return false; }, app;
++  function io(type, key, data, o, normal){
++    const event = { type:type, key:key, data:copy(data), o:o, normal:normal };
++    events.push(event);
++    if (!hook(event)) normal();
++  }
++  wx.getStorage = function(o){ io("get", o.key, undefined, o, function(){
++    if (own(wx.store, o.key)) o.success({ data:copy(wx.store[o.key]) });
++    else o.fail({ errMsg:"S9b synthetic absent" });
++  }); };
++  wx.getStorageInfo = function(o){ io("info", "", undefined, o, function(){ o.success({ keys:Object.keys(wx.store) }); }); };
++  wx.setStorage = function(o){ io("set", o.key, o.data, o, function(){ wx.store[o.key] = copy(o.data); o.success({}); }); };
++  wx.removeStorage = function(o){ io("remove", o.key, undefined, o, function(){ delete wx.store[o.key]; o.success({}); }); };
++  wx.setStorageSync = function(k,v){ io("setSync", k, v, null, function(){ wx.store[k] = copy(v); }); };
++  wx.removeStorageSync = function(k){ io("removeSync", k, undefined, null, function(){ delete wx.store[k]; }); };
++  wx.getStorageSync = function(k){ return own(wx.store,k) ? copy(wx.store[k]) : ""; };
++  wx.getStorageInfoSync = function(){ return { keys:Object.keys(wx.store) }; };
++  wx.nextTick = function(fn){ fn(); };
++  global.wx = wx; global.App = function(def){ app = def; };
++  global.getCurrentPages = function(){ return pages; };
++  require(path.join(MINI, "app.js")); global.getApp = function(){ return app; };
++  const keys = [storage.LS_KEY, storage.PREFS_KEY, ai.KEY_STORAGE, todo.TODO_KEY, storage.CORRUPTED_KEY];
++  const h = { H:H, core:core, storage:storage, todo:todo, ai:ai, app:app, wx:wx,
++    events:events, keys:keys, pages:pages, copy:copy, own:own,
++    hook:function(fn){ hook = fn || function(){ return false; }; },
++    raw:function(){ return copy(wx.store); },
++    same:function(a,b,message){ require("assert").deepStrictEqual(a,b,message); },
++    writes:function(){ return events.filter(function(e){ return /^(set|remove)/.test(e.type); }); },
++    mainReads:function(){ return events.filter(function(e){ return e.type === "get" && e.key === storage.LS_KEY; }).length; },
++    db:function(extra){ return Object.assign({ schemaVersion:5, threshold:7, notify:true, dnd:false,
++      analytics:true, continuousMode:false, deviceId:"d-s9b-0001", categories:[{id:"c_food",name:"食品",def:true,order:1}],
++      items:[], weights:[], weightSettings:{unit:"kg"}, ledgerEntries:[], lastCategory:null, lastShelfByCat:{} },extra || {}); },
++    seed:async function(db){ wx.store[storage.LS_KEY] = JSON.stringify(db || h.db());
++      const result = await app.onLaunch(); assert(result.writable === true, "S9b seed must establish real readable state"); return result; },
++    page:async function(rel,query){ const p = H.loadPage(rel); p.route = rel.replace(/\.js$/, ""); pages.push(p);
++      if (p.onLoad) p.onLoad(query || {}); if (p.onShow) p.onShow(); await H.tick(2); return p; },
++    wait:async function(predicate,label){ for (let n=0;n<30;n++){ if (predicate()) return; await H.tick(); }
++      assert(false,"S9b expected boundary not reached: " + label); },
++    dispose:async function(){
++      try{ pages.forEach(function(p){ if(p.onUnload) p.onUnload(); }); await H.tick(2); }
++      finally{
++        Object.keys(require.cache).filter(function(k){ return k.startsWith(MINI + path.sep); }).forEach(function(k){ delete require.cache[k]; });
++        cached.forEach(function(pair){ require.cache[pair[0]] = pair[1]; });
++        savedGlobals.forEach(function(pair){ if(pair[1]) Object.defineProperty(global,pair[0],pair[1]); else delete global[pair[0]]; });
++      }
++    }
++  };
++  return h;
++}
++
++await check("save(DB, quiet) 的 fail 分支**不弹 toast** 但**必须 console.warn**", async () => {
+   const code = stripComments(read("miniprogram/utils/storage.js"));
+   const saveBody = fnBody(code, "save");
+   const failIdx = saveBody.indexOf("fail: function");
+@@ -758,11 +823,31 @@
+   const failBody = saveBody.slice(failIdx, failBodyEnd(saveBody, failIdx));
+   assert(/console\.warn/.test(failBody), "fail 分支里没有 console.warn（quiet 写失败必须留痕）");
+   assert(/if\s*\(\s*!\s*quiet\s*\)/.test(failBody), "fail 分支没有区分 quiet → quiet 写也会弹 toast");
+-  // quiet 写必须走 console.warn（不能静默）—— **调用点在页面层**（storage.js 里没有自调用）
+-  const quietCall = MINI_SRC.filter(function(f){ return /\.js$/.test(f); }).map(function(f){
+-    return stripComments(read(f));
+-  }).join("\n").match(/\.save\s*\([^,)]*,\s*true\s*\)/g);
+-  assert(quietCall && quietCall.length > 0, "全项目找不到 quiet 写（save(db, true)）的调用点 → quiet 语义无处落地");
++  const h = miniStorageScenario(), warnings = [], oldWarn = console.warn;
++  try{
++    await h.seed();
++    const before = h.raw();
++    console.warn = function(){ warnings.push([...arguments]); };
++    h.hook(function(e){ if(e.type === "set" && e.key === h.storage.LS_KEY){ e.o.fail({errMsg:"S9b-private-IO-detail"}); return true; } return false; });
++    const toasts = h.wx.pending.toasts.length, writes = h.writes().length;
++    assert(await h.storage.save(h.core.getDB(), true) === false, "quiet 写失败必须返回 false");
++    assert(h.writes().length === writes + 1, "quiet 负控必须实际进入主键写 fail 回调");
++    assert(warnings.length > 0 && !JSON.stringify(warnings).includes("S9b-private-IO-detail"), "quiet fail 必须留下安全告警且不泄漏异常正文");
++    assert(h.wx.pending.toasts.length === toasts, "quiet 写失败不得弹 toast");
++    h.same(h.raw(),before,"quiet 失败不能改外部数据");
++    assert(await h.storage.save(h.core.getDB(), false) === false && h.wx.pending.toasts.length === toasts + 1,
++      "非 quiet 写失败必须保留用户提示");
++    h.hook();
++    assert(await h.storage.save(h.core.getDB(), true) === true, "quiet 正常写必须仍能成功");
++    // 真正生产调用点：新设备启动会用 quiet 保存，第三实参不能使检查漏掉它。
++    const fresh = h.db(); delete fresh.deviceId;
++    h.wx.store[h.storage.LS_KEY] = JSON.stringify(fresh); delete h.wx.store[h.storage.PREFS_KEY];
++    const n = h.writes().length, t = h.wx.pending.toasts.length, w = warnings.length;
++    h.hook(function(e){ if(e.type === "set" && e.key === h.storage.LS_KEY){ e.o.fail({errMsg:"S9b-private-IO-detail"}); return true; } return false; });
++    await h.app.onLaunch();
++    assert(h.writes().length === n + 1 && warnings.length > w && h.wx.pending.toasts.length === t,
++      "app 新设备生产 quiet 调用必须实际写入、失败留告警、不弹 toast");
++  }finally{ console.warn = oldWarn; h.hook(); await h.dispose(); }
+ });
+ 
+ /* ============================================================ A4 迁移清单逐行落地 */
+@@ -5064,14 +5149,13 @@
+     "OCR 的图片必须用 data URL（实测：image_url 不接受普通 https URL）");
+ });
+ 
+-check("识别密钥：**独立** storage key、不并进 `DB`、不进导出、不进埋点、清空数据连带清（DoD 98 / §7.3）", () => {
++await check("识别密钥：**独立** storage key、不并进 `DB`、不进导出、不进埋点、清空数据连带清（DoD 98 / §7.3）", async () => {
+   const aiMod = require(path.join(MINI, "utils", "ai.js"));
+   const store = stripComments(read("miniprogram/utils/storage.js"));
+   // ① 密钥的 key 必须**独立**（不是 DB 主键），且 storage 层**不得**把密钥并进 DB
+   assert(aiMod.KEY_STORAGE && aiMod.KEY_STORAGE !== "shelf-life-manager-v1",
+     "识别密钥必须用**独立**的 storage key（实得 " + aiMod.KEY_STORAGE + "）");
+-  assert(!/aiKey|aikey/.test(store),
+-    "storage.js 里出现了 aiKey 字段 —— 密钥**不得**并进 DB（否则会被导出）");
++  // 清空撤销日志必须登记密钥槽；按实际 DB/导出/埋点边界验证，不禁合法槽名字符串。
+   // ② 导出**不得**带上密钥（**运行时验**：往 DB 里塞一个假密钥字段，看导出产物带不带）
+   const core = require(path.join(MINI, "utils", "core.js"));
+   const prev = core.getDB ? core.getDB() : null;
+@@ -5089,11 +5173,42 @@
+   // ③ 埋点白名单**不得**出现密钥字段
+   const trackSrc = stripComments(read("miniprogram/utils/track.js"));
+   assert(!/aiKey|aikey|apiKey/.test(trackSrc), "埋点层**不得**出现识别密钥相关字段（DoD 98 / §12）");
+-  // ④ 「清空全部数据」必须**连带清掉**密钥
+-  // ⚠️ `fnBody` 的参数是**函数名**（它自己拼 "function "）—— 传 "function clearAll" 会找不到
+-  const clearBody = fnBody(store, "clearAll");
+-  assert(clearBody && /ai\.KEY_STORAGE/.test(clearBody),
+-    "clearAll() 必须连带清掉识别密钥（DoD 98 / §5.5）");
++  // ④ 真读取白名单 / 组合备份 / 真埋点出口 / 失败可恢复的五槽清空。
++  const h = miniStorageScenario(), secret = "sk-SYNTHETIC-S9B-PRIVATE-0001";
++  try{
++    await h.seed(h.db({aiKey:secret,aikey:secret,apiKey:secret}));
++    assert(!/aiKey|aikey|apiKey/.test(JSON.stringify(h.core.getDB())) && !JSON.stringify(h.core.getDB()).includes(secret),
++      "真实 storage.load 不得把输入附加密钥字段带入 DB");
++    h.wx.store[h.ai.KEY_STORAGE] = secret;
++    h.wx.store[h.storage.PREFS_KEY] = '{ "deviceId":"d-s9b-0001", "everAdded":2 }';
++    h.wx.store[h.todo.TODO_KEY] = {version:1,tasks:[],updatedAt:1};
++    h.wx.store[h.storage.CORRUPTED_KEY] = "S9b-damaged-raw-not-for-export";
++    const backup = await h.storage.exportBackup(1);
++    assert(backup.ok && Object.keys(JSON.parse(backup.json)).length === 12, "真实组合备份必须成功生成12键信封");
++    assert(!backup.json.includes(secret) && !/aiKey|aikey|apiKey|clearAllUndo|S9b-damaged-raw-not-for-export/.test(backup.json),
++      "真实组合备份不得包含密钥、撤销日志或损坏副本");
++    const track = require(path.join(MINI,"utils","track.js")), n = h.wx.pending.events.length;
++    assert(track.track("home_view",{aiKey:secret,aikey:secret,apiKey:secret}),"密钥出口控制必须实际触发上报");
++    assert(h.wx.pending.events.length === n + 1,"埋点出口未命中，不能空集判隐私通过");
++    assert(!JSON.stringify(h.wx.pending.events.slice(n)).includes(secret) && !/aiKey|aikey|apiKey/.test(JSON.stringify(h.wx.pending.events.slice(n))),
++      "真实 wx.reportEvent 载荷不得包含密钥");
++    const before = h.raw();
++    for (const failKey of [h.ai.KEY_STORAGE,h.storage.CORRUPTED_KEY]){
++      let failed = 0;
++      h.hook(function(e){ if(e.type === "remove" && e.key === failKey){ failed++; e.o.fail({errMsg:"S9b remove failure"}); return true; } return false; });
++      const rejected = await h.storage.clearAll();
++      assert(failed === 1 && !rejected.ok && rejected.status === "failed","密钥槽/后续槽删除失败必须命中真实回滚分支");
++      h.same(h.raw(),before,"清空失败必须逐值恢复全部原始槽，包括已删除的密钥");
++      assert(h.ai.getKey() === secret && h.storage.canWrite(),"回滚后密钥和读取资格必须恢复");
++    }
++    h.hook(); const start = h.events.length;
++    assert((await h.storage.clearAll()).ok,"完整清空必须成功");
++    assert(h.keys.every(function(k){ return !h.own(h.wx.store,k); }) && !h.own(h.wx.store,h.storage.CLEAR_UNDO_KEY),
++      "全清成功必须实际删除五槽及撤销日志，包括独立密钥");
++    assert(h.ai.getKey() === "","清空后同一密钥模块不能返回旧值");
++    const removals = h.events.slice(start).filter(function(e){ return e.type === "remove"; }).map(function(e){ return e.key; });
++    h.same(removals.slice(-6),h.keys.concat(h.storage.CLEAR_UNDO_KEY),"必须先删除五个目标槽，最后删除撤销日志提交");
++  }finally{ h.hook(); await h.dispose(); }
+   // ⑤ 掩码显示：**绝不明文回显**，但保留末 4 位
+   const masked = aiMod.maskKey("sk-abcdefghijklmnop");
+   assert(masked.indexOf("abcdefghijklmnop") < 0, "掩码**不得**回显完整密钥，实得 " + masked);
+@@ -5917,14 +6032,44 @@
+     }).join("\n    - "));
+ });
+ 
+-check("UX-A-29 · app.js 源头 `globalData.ready` 链已兜底（白名单的前提）", function(){
+-  const scanner = require(path.join(__dirname, "scan_ready_then.js"));
+-  const appCode = scanner.stripCommentsAndStrings(read("miniprogram/app.js"));
+-  assert(/globalData\.ready\s*=\s*storage\.load\(\)\s*\.then\(/.test(appCode),
+-    "app.js 里找不到 `globalData.ready = storage.load().then(...)` 的源头链 → 白名单的前提没了");
+-  assert(/globalData\.ready\s*=\s*storage\.load\(\)[\s\S]{0,6000}?\.catch\s*\(/.test(appCode),
+-    "app.js 的 `globalData.ready` 源头链**没有 `.catch`** → 读盘失败会 reject 到所有 34 条链" +
+-    "（体验规范 §2.5「改法 1（根治，一处）」：白名单的前提是源头已兜底）");
++await check("UX-A-29 · app.js 源头 `globalData.ready` 链已兜底（白名单的前提）", async function(){
++  const h = miniStorageScenario(); let held = null;
++  try{
++    await h.seed(); assert(h.mainReads() > 0,"app 启动必须真实读取主键");
++    const beforeWrites = h.writes().length, reads = h.mainReads();
++    h.wx.store[h.storage.LS_KEY] = JSON.stringify(h.db({threshold:15}));
++    h.hook(function(e){ if(e.type === "get" && e.key === h.storage.LS_KEY){ held = e; return true; } return false; });
++    const one = h.app.reloadData({readOnly:true}), two = h.app.reloadData({readOnly:true});
++    assert(one === two && h.app.globalData.ready === one,"并发 reload 必须共享当前 pending ready");
++    await h.wait(function(){ return held; },"app main read");
++    assert(h.mainReads() === reads + 1,"两个并发 reload 只能实际读取一次主键");
++    h.hook(); const reading = held; held = null; reading.normal();
++    const result = await one;
++    assert(result.state === "ok" && result.writable && h.core.getDB().threshold === 15,"ready 必须发布实际新读到的DB");
++    const nextReads = h.mainReads();
++    await h.app.reloadData({readOnly:true});
++    assert(h.mainReads() === nextReads + 1,"完成后的 reload 不能复用旧 ready，必须新读");
++    const raw = h.raw();
++    h.hook(function(e){ if(e.type === "get" && e.key === h.storage.LS_KEY){ e.o.fail({errMsg:"S9b existing-key read failure"}); return true; } return false; });
++    const failed = await h.app.reloadData({readOnly:true});
++    assert(failed.state === "ioError" && failed.writable === false && failed.loadError && h.app.globalData.loadError && !h.storage.canWrite(),
++      "已有主键读取失败必须兑现 ioError/不可写，不能吞成正常空库");
++    h.same(h.raw(),raw,"只读重试失败不得改原数据");
++    // load 会自行归一普通 IO 失败；另注入一次明确的意外拒绝，验证 app 源头兜底。
++    const load = h.storage.load; let injected = 0;
++    try{
++      h.storage.load = function(){ injected++; return Promise.reject(new Error("S9b unexpected loader rejection")); };
++      const pending = h.app.reloadData({readOnly:true});
++      assert(h.app.globalData.ready === pending,"拒绝控制也必须经过实际 app ready 链");
++      const settled = await pending.then(function(value){ return {value:value}; },function(error){ return {error:error}; });
++      assert(injected === 1 && !settled.error && settled.value.state === "ioError" && settled.value.writable === false && settled.value.loadError && h.app.globalData.loadError,
++        "app 源头必须接住 loader 拒绝，兑现不可写错误态而不是 reject/成功空态");
++    }finally{ h.storage.load = load; }
++    h.hook(); const recoveryReads = h.mainReads();
++    const recovered = await h.app.reloadData({readOnly:true});
++    assert(h.mainReads() === recoveryReads + 1 && recovered.writable && !h.app.globalData.loadError,"错误完成后必须还能真实新读恢复");
++    assert(h.writes().length === beforeWrites,"所有 readOnly reload（成功/失败/拒绝/恢复）必须零写");
++  }finally{ h.hook(); if(held) held.normal(); await h.dispose(); }
+ });
+ 
+ check("UX-A-29 · 读盘失败态：7 个页面都必须有 loadError 字段 + WXML 分支 + 可点重试（判据 D-1/D-4）", function(){
+@@ -8360,7 +8505,7 @@
+     "C17 / C18 必须断言列表页「不是错误态」（读不出来不许显示成「没有」）");
+ });
+ 
+-check("r62 · 记账首页必须在**主库损坏**时显示错误态，不许显示成「还没有账目」（F-01-AC-09）", () => {
++await check("r62 · 记账首页必须在**主库损坏**时显示错误态，不许显示成「还没有账目」（F-01-AC-09）", async () => {
+   // ⚠️ **这条守的是「可达性」**：主库损坏时 `app.js` 会留副本并把库**重置成空白**（DoD 20）→
+   //   `core.getDB()` 拿到的那份空库**结构完全合法** → 只看结构的错误态**永远不可达** →
+   //   「读坏了」被显示成「还没有账目」= **界面说谎**（用户以为账没了）。
+@@ -8371,8 +8516,37 @@
+   assert(m, "记账首页必须有 dbBroken()（主库损坏判据的唯一出口）");
+   assert(/globalData\.corrupted/.test(m[1]),
+     "dbBroken() 必须读 app.globalData.corrupted（否则「读坏了」会被显示成「还没有账目」）");
+-  assert(/storage\.load\s*\(/.test(c),
+-    "记账首页的「重试」必须真的重新读盘（storage.load()）—— 重渲染内存里那份不算重试");
++  const h = miniStorageScenario();
++  try{
++    const db = h.db({ledgerEntries:[{id:"s9b-ledger",type:"expense",date:new Date().toLocaleDateString("en-CA"),
++      amountFen:321,category:"food",note:"S9b synthetic",createdAt:1}]});
++    await h.seed(db); const writes = h.writes().length;
++    h.wx.store[h.storage.LS_KEY] = "{S9b corrupt";
++    await h.app.reloadData({readOnly:true});
++    const page = await h.page("pages/ledger/index.js");
++    assert(page.data.loadError && !page.data.empty && !page.data.loading,"损坏库首次进入记账必须显示错误态，不能显示空态");
++    for (const state of ["corrupted","badVersion","ioError","ioError"]){
++      h.hook(); h.wx.store[h.storage.LS_KEY] = JSON.stringify(db);
++      let n = h.mainReads(); await page.onRetry(); await h.H.tick();
++      assert(h.writes().length === writes,"记账成功重试也必须零写");
++      assert(h.mainReads() === n + 1 && !page.data.loadError && !page.data.empty && JSON.stringify(page.data.groups).includes("s9b-ledger"),
++        "记账页面重试必须实际新读并在同一页面发布账目");
++      h.wx.store[h.storage.LS_KEY] = state === "corrupted" ? "{S9b corrupt" : JSON.stringify(state === "badVersion" ? Object.assign({},db,{schemaVersion:999}) : db);
++      h.hook(function(e){ if(state === "ioError" && e.type === "get" && e.key === h.storage.LS_KEY){ e.o.fail({errMsg:"S9b existing-key read failure"}); return true; } return false; });
++      const raw = h.raw(); n = h.mainReads(); await page.onRetry(); await h.H.tick();
++      assert(h.writes().length === writes,"记账失败重试必须零写");
++      assert(h.mainReads() === n + 1 && h.storage.getReadState().state === state,"记账重试必须命中实际读取失败分类 " + state);
++      assert(page.data.loadError && !page.data.loading && !page.data.empty,"记账重试 " + state + " 必须停在错误态，不能谎报空态");
++      h.same(h.raw(),raw,"记账失败重试不得恢复/覆盖原始库");
++    }
++    const reload = h.app.reloadData; let rejected = 0;
++    try{
++      h.app.reloadData = function(){ rejected++; return Promise.reject(new Error("S9b unexpected app rejection")); };
++      const outcome = await page.onRetry().then(function(){ return true; },function(){ return false; });
++      assert(rejected === 1 && outcome && page.data.loadError && !page.data.loading,"记账页面必须接住意外 reload 拒绝并保留错误态");
++    }finally{ h.app.reloadData = reload; }
++    assert(h.writes().length === writes,"记账页面全部重试必须零写（含损坏/未来版本/重复IO失败）");
++  }finally{ h.hook(); await h.dispose(); }
+ });
+ 
+ /* ============================================================ A7 令牌化守卫（UI 重设计 B0）
+@@ -11985,7 +12159,7 @@
+  *        仍看到「继续上一笔草稿」+ 旧标题（BUG-QA2-2 的原症状）。
+  *   → **静态守卫是这条倒退唯一的低成本防线**（L2 无此场景 · 动态护栏恒绿）。
+  */
+-check("BUG-QA2-2/SUGGEST-2 · 待办的会话草稿表**不许回迁到页面模块**（必须留在 todo-store.js）", () => {
++await check("BUG-QA2-2/SUGGEST-2 · 待办的会话草稿表**不许回迁到页面模块**（必须留在 todo-store.js）", async () => {
+   const addPage = read("miniprogram/pages/todo/add.js");
+   assert(!/^\s*(?:const|let|var)\s+DRAFTS\b/m.test(addPage),
+     "pages/todo/add.js 又出现了模块级 DRAFTS 草稿表 → 草稿回到页面模块里 → 栈外草稿清不掉" +
+@@ -11994,10 +12168,69 @@
+   const store = read("miniprogram/utils/todo-store.js");
+   assert(/\bDRAFTS\b/.test(store) && /clearDrafts\s*\(/.test(store),
+     "utils/todo-store.js 里找不到会话草稿表（DRAFTS / clearDrafts）→ 草稿表不知去哪了 → 判据可能已失效");
+-  // —— 判据自检 ②：设置中心的清空入口**必须调 clearDrafts**（栈外草稿作废的那一步）——
+-  const settings = read("miniprogram/pages/settings/index.js");
+-  assert(/todoStore\.clearDrafts\s*\(/.test(settings),
+-    "pages/settings/index.js 没有调 todoStore.clearDrafts() → 设置中心清空后栈外草稿不作废");
++  // IF03/IF07：设置页经公共 clear 提交点失效；提前搬回页面会破坏取消/失败全保留。
++  const h = miniStorageScenario(); let held = null;
++  try{
++    await h.seed();
++    h.wx.store[h.storage.PREFS_KEY] = '{ "deviceId":"d-s9b-0001", "custom":"raw spacing" }';
++    h.wx.store[h.ai.KEY_STORAGE] = "sk-SYNTHETIC-S9B-CLEAR";
++    h.wx.store[h.todo.TODO_KEY] = {version:1,tasks:[],updatedAt:1};
++    h.wx.store[h.storage.CORRUPTED_KEY] = "{S9b original damaged raw";
++    const ledger = await h.page("pages/ledger/add.js",{from:"overview"});
++    const weight = await h.page("pages/weight/add.js"), expiry = await h.page("pages/add/index.js");
++    const todo = await h.page("pages/todo/add.js"), settings = await h.page("pages/settings/index.js");
++    ledger.onAmountInput({detail:{value:"123.45"}}); weight.onValueInput({detail:{value:"67.5"}});
++    expiry.onNameInput({detail:{value:"S9b expiry draft"}}); todo.onTitleInput({detail:{value:"S9b todo draft"}});
++    const off = {title:"S9b off-stack",note:"keep"}; h.todo.setDraft("s9b-off-stack",off);
++    h.app.globalData.todoVoiceFill = {title:"S9b late fill"}; h.app.globalData.ledgerVoiceFill = {amountFen:333};
++    const handoff = require(path.join(MINI,"utils","weight-handoff.js")); handoff.setPending({text:"68",unit:"kg"});
++    function drafts(){ return {ledger:h.copy(ledger.data.form),amount:ledger.amountText,
++      weight:h.copy(weight.data.form),value:weight.valueDraft,expiry:h.copy(expiry.data.form),stamp:expiry.formVersion,
++      todo:h.copy(todo.draft),off:h.copy(h.todo.getDraft("s9b-off-stack")),todoFill:h.copy(h.app.globalData.todoVoiceFill),
++      ledgerFill:h.copy(h.app.globalData.ledgerVoiceFill),weightFill:handoff.hasPending()}; }
++    const original = drafts(), raw = h.raw(); let modal = null;
++    h.wx.showModal = function(o){ modal = o; };
++    function open(){
++      modal = null; settings.onClear(); assert(modal && typeof modal.success === "function","设置清空必须先打开确认框");
++      h.same(h.raw(),raw,"打开确认框不得改存储"); h.same(drafts(),original,"打开确认框不得失效草稿");
++    }
++    const writes = h.writes().length;
++    open(); modal.success({confirm:false,cancel:true}); await h.H.tick(2);
++    h.same(h.raw(),raw,"取消清空必须保留所有原始数据"); h.same(drafts(),original,"取消清空必须保留同对象草稿");
++    assert(h.writes().length === writes && h.todo.getDraft("s9b-off-stack") === off && !settings.data.clearDone,"取消清空必须零写、保留栈外对象且不报成功");
++    let failure = 0;
++    h.hook(function(e){ if(e.type === "remove" && e.key === h.ai.KEY_STORAGE){ failure++; e.o.fail({errMsg:"S9b delete failure"}); return true; } return false; });
++    open(); modal.success({confirm:true,cancel:false});
++    await h.wait(function(){ return !h.storage.getMaintenanceState().blocked; },"failed clear rollback complete"); await h.H.tick();
++    assert(failure === 1 && !settings.data.clearDone,"真实部分删除失败必须回滚且不报成功");
++    h.same(h.raw(),raw,"失败清空必须恢复全部原始字节/值"); h.same(drafts(),original,"失败清空不得提前清除四模块草稿或回填");
++    assert(h.todo.getDraft("s9b-off-stack") === off,"失败后栈外草稿必须仍是同一对象");
++    h.hook(function(e){ if(e.type === "remove" && e.key === h.storage.CLEAR_UNDO_KEY){ held = e; return true; } return false; });
++    open(); modal.success({confirm:true,cancel:false});
++    await h.wait(function(){ return held; },"final journal removal");
++    assert(h.keys.every(function(k){ return !h.own(h.wx.store,k); }) && h.own(h.wx.store,h.storage.CLEAR_UNDO_KEY),"提交屏障必须处于五槽已删、日志尚在的真实状态");
++    h.same(drafts(),original,"最后日志删除确认前仍不得失效任何草稿");
++    assert(!settings.data.clearDone,"尚未提交不得显示清空成功");
++    h.hook(); const commit = held; held = null; commit.normal();
++    await h.wait(function(){ return !h.storage.getMaintenanceState().blocked; },"successful clear commit"); await h.H.tick();
++    assert(settings.data.clearDone && Object.keys(h.wx.store).length === 0,"提交成功后才显示成功且外部五槽/日志均消失");
++    assert(h.todo.getDraft("s9b-off-stack") === null && todo.draft.title === "" && ledger.amountText === "" &&
++      ledger.data.form.amount === "" && weight.valueDraft === "" && expiry.data.form.name === "" && expiry.formVersion !== original.stamp,
++      "成功清空必须在同一页面实例失效四模块草稿和栈外待办草稿");
++    assert(h.app.globalData.todoVoiceFill === null && h.app.globalData.ledgerVoiceFill === null && !handoff.hasPending(),"成功提交必须清理旧会话回填");
++    const ready = await h.app.globalData.ready;
++    assert(ready.state === "empty" && ready.writable && !h.app.globalData.loadError,"成功清空发布的 ready 必须是可写空库");
++    todo.onShow(); ledger.onShow(); await h.H.tick();
++    assert(todo.draft.title === "" && ledger.data.form.amount === "" && h.todo.getDraft("s9b-off-stack") === null,"返回同一页面不得复活旧草稿");
++    // 栈外场景必须真的没有 todo 页面；否则页内 invalidator 会掩盖中央清理缺失。
++    global.getCurrentPages = function(){ return [settings]; };
++    h.todo.setDraft("s9b-only-off-stack",{title:"S9b retained without mounted todo page"});
++    modal = null; settings.onClear();
++    assert(modal && h.todo.getDraft("s9b-only-off-stack"),"仅设置页在栈时打开确认框仍必须保留栈外草稿");
++    modal.success({confirm:true,cancel:false});
++    await h.wait(function(){ return !h.storage.getMaintenanceState().blocked; },"off-stack clear complete"); await h.H.tick();
++    assert(settings.data.clearDone && h.todo.getDraft("s9b-only-off-stack") === null,"没有待办页面在栈时成功清空也必须清除栈外草稿");
++  }finally{ h.hook(); if(held) held.normal(); await h.dispose(); }
+ });
+ 
+ /* ============================================================ r66 · 7 日日历条的两端口径对账

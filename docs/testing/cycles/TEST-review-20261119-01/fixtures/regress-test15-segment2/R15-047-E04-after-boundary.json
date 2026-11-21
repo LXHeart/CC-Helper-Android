@@ -1,0 +1,75 @@
+{
+  "log": [
+    {
+      "at": 1795171987752,
+      "seq": 0,
+      "op": "setStorage",
+      "key": "shelf-life-manager-v1",
+      "rule": "hold",
+      "label": "R15-047-E04",
+      "data": "{\"schemaVersion\":5,\"threshold\":15,\"notify\":true,\"dnd\":false,\"analytics\":false,\"continuousMode\":false,\"categories\":[{\"id\":\"c_food\",\"name\":\"食品\",\"def\":true,\"order\":1}],\"items\":[{\"id\":\"TR19-R15-threshold-10days\",\"name\":\"TR19-R15-threshold-10days\",\"cat\":\"c_food\",\"directExpiry\":\"2026-11-30\",\"createdAt\":1795132800000,\"alerted\":\"\",\"ackAt\":null,\"handledAt\":null,\"demo\":false}],\"weights\":[],\"ledgerEntries\":[],\"weightSettings\":{\"unit\":\"kg\",\"heightCm\":null,\"targetWeightG\":null,\"targetDate\":\"\",\"onboarded\":true},\"deviceId\":\"TR19-R15-segment2\",\"lastCategory\":null,\"lastShelfByCat\":{}}"
+    },
+    {
+      "at": 1795171987854,
+      "seq": 1,
+      "op": "getStorageSync",
+      "key": "shelf-life-manager-v1_aikey"
+    },
+    {
+      "at": 1795171987855,
+      "seq": 2,
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "rule": "",
+      "label": ""
+    },
+    {
+      "at": 1795171987857,
+      "seq": 3,
+      "op": "getStorageCallback",
+      "key": "shelf-life-manager-v1_todo",
+      "type": "success"
+    },
+    {
+      "at": 1795171991162,
+      "seq": 4,
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "rule": "",
+      "label": ""
+    },
+    {
+      "at": 1795171991164,
+      "seq": 5,
+      "op": "getStorageCallback",
+      "key": "shelf-life-manager-v1_todo",
+      "type": "success"
+    },
+    {
+      "at": 1795171995147,
+      "seq": 6,
+      "op": "setStorageCallback",
+      "key": "shelf-life-manager-v1",
+      "type": "fail"
+    },
+    {
+      "at": 1795171995148,
+      "seq": 7,
+      "op": "toast",
+      "title": "保存失败，请重试"
+    }
+  ],
+  "pending": 0,
+  "holds": 0,
+  "rules": [
+    {
+      "api": "setStorage",
+      "key": "shelf-life-manager-v1",
+      "mode": "hold",
+      "left": 0,
+      "label": "R15-047-E04"
+    }
+  ],
+  "privacy": "success",
+  "outbound": 0
+}

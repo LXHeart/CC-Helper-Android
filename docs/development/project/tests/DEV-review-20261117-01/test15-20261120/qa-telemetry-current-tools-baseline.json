@@ -1,0 +1,19 @@
+{
+  "schema": "fused-file-baseline-v1",
+  "algorithm": "sha256(utf8(LF.join(sorted_path + \":\" + sha256(file_bytes))));no-final-LF",
+  "path_base": "project-root",
+  "root": "/Users/LXH/claude/CC Helper",
+  "files": [
+    {
+      "path": "tools/minicheck.js",
+      "size": 774564,
+      "sha256": "a1ca1b725789a892e49d2760801505905c41c7a3cc05b016d83c7deb0b3471b6"
+    },
+    {
+      "path": "tools/mutation-check.js",
+      "size": 417481,
+      "sha256": "c8254101bf35580fe5c88fb6d4556199c53536ac6f9fcc04ea9e77946b0f96ee"
+    }
+  ],
+  "aggregate_sha256": "5a5744853591710264998d19352b136ca67f33a243573698978ba24305a23b34"
+}

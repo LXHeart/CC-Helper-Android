@@ -1,0 +1,96 @@
+{
+  "at": "2026-11-20T05:37:27.956660+08:00",
+  "count": 15,
+  "files": [
+    {
+      "id": "E2E-BUG-ledger-001",
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/bugs/E2E-BUG-ledger-001.md",
+      "abSha256": "711621da0df1168274aeeeba5c4e46048f875a60b99bcd21405ebd3a2670a3f3",
+      "cSectionExists": true
+    },
+    {
+      "id": "E2E-BUG-ledger-002",
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/bugs/E2E-BUG-ledger-002.md",
+      "abSha256": "fb8a3a827390b22c6092d853241475f6b33fb23fff196a2c45863f4dd9c8dd19",
+      "cSectionExists": true
+    },
+    {
+      "id": "E2E-BUG-ledger-003",
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/bugs/E2E-BUG-ledger-003.md",
+      "abSha256": "c7ebe3e019e2cbbabb6d1144ff4b543556b780c88590176094004f2fa5389e76",
+      "cSectionExists": true
+    },
+    {
+      "id": "E2E-BUG-todo-001",
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/bugs/E2E-BUG-todo-001.md",
+      "abSha256": "164979b3c25ec4f7006fa7100de947c9f3e1b4928e5024fd94181930958501e1",
+      "cSectionExists": true
+    },
+    {
+      "id": "E2E-BUG-todo-002",
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/bugs/E2E-BUG-todo-002.md",
+      "abSha256": "e28b3171c317cb6f58a29cc447218455c181a9d53febd0ec4cd3f1b736ea39cb",
+      "cSectionExists": true
+    },
+    {
+      "id": "E2E-BUG-todo-003",
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/bugs/E2E-BUG-todo-003.md",
+      "abSha256": "6ac093382e23a76d6774ddf404085dda70b5b6dea580ba7074243a30dd3077ae",
+      "cSectionExists": true
+    },
+    {
+      "id": "E2E-BUG-weight-002",
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/bugs/E2E-BUG-weight-002.md",
+      "abSha256": "8afb2e449981738e3e3d374f1bf55e051bd5b50514e15ddc3fca02cb54c7ed8e",
+      "cSectionExists": true
+    },
+    {
+      "id": "E2E-BUG-weight-003",
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/bugs/E2E-BUG-weight-003.md",
+      "abSha256": "29badf47c4198ad37b6132f9cdb8669b019041f9614f6436e4c7118c84229666",
+      "cSectionExists": true
+    },
+    {
+      "id": "E2E-BUG-weight-004",
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/bugs/E2E-BUG-weight-004.md",
+      "abSha256": "5e56e10ec956bad26f90814713f1d53180ac1981e9e2bf0d1371fc7163a89ac1",
+      "cSectionExists": true
+    },
+    {
+      "id": "E2E-BUG-weight-005",
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/bugs/E2E-BUG-weight-005.md",
+      "abSha256": "362c4bfabcef45ab7660f2a7671d9686ec440ada440a4737b89bae8c707349b8",
+      "cSectionExists": true
+    },
+    {
+      "id": "E2E-BUG-kit-001",
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/bugs/E2E-BUG-kit-001.md",
+      "abSha256": "60f2b8ff3e84507de6799ef689c205c3d231c9ab1f616920bb620d31d78de9a8",
+      "cSectionExists": true
+    },
+    {
+      "id": "E2E-BUG-kit-002",
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/bugs/E2E-BUG-kit-002.md",
+      "abSha256": "3a5877bdc387a5d810a623bc0e65fa40bf38a48bf00cf2a4e4afee4dd1b1801b",
+      "cSectionExists": true
+    },
+    {
+      "id": "E2E-BUG-expiry-003",
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/bugs/E2E-BUG-expiry-003.md",
+      "abSha256": "5b7fbced10e24613bfcaa006d24e5465568944b6f8e14be9a2703dcb8bb02463",
+      "cSectionExists": true
+    },
+    {
+      "id": "E2E-BUG-expiry-001",
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/bugs/E2E-BUG-expiry-001.md",
+      "abSha256": "154954f5166e27c9679bb5e28d9aa6ee5150808e2ca1e15fc67e28cea4ab6a33",
+      "cSectionExists": true
+    },
+    {
+      "id": "E2E-BUG-expiry-004",
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/bugs/E2E-BUG-expiry-004.md",
+      "abSha256": "1bf4779d45e8125ec80b1f186d373c10f3c72e38d1caccf7324fb6dc8a545f8e",
+      "cSectionExists": true
+    }
+  ]
+}

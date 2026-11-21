@@ -1,0 +1,11 @@
+{
+  "time": "2026-11-20T17:00:29.666424+08:00",
+  "exit_code": 0,
+  "parsed": true,
+  "success": true,
+  "loginExpired": false,
+  "tokenRequired": false,
+  "cliTokenRequired": false,
+  "mcpTokenRequired": true,
+  "versionRelation": "equal"
+}

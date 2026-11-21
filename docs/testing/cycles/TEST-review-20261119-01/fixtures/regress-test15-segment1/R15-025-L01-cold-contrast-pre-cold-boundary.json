@@ -1,0 +1,73 @@
+{
+  "log": [
+    {
+      "at": 1795168007145,
+      "seq": 0,
+      "op": "privacy",
+      "mode": "success"
+    },
+    {
+      "at": 1795168007145,
+      "seq": 1,
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1",
+      "rule": "",
+      "label": ""
+    },
+    {
+      "at": 1795168007145,
+      "seq": 2,
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_prefs",
+      "rule": "",
+      "label": ""
+    },
+    {
+      "at": 1795168007145,
+      "seq": 3,
+      "op": "getStorageCallback",
+      "key": "shelf-life-manager-v1",
+      "type": "success"
+    },
+    {
+      "at": 1795168007145,
+      "seq": 4,
+      "op": "getStorageCallback",
+      "key": "shelf-life-manager-v1_prefs",
+      "type": "fail"
+    },
+    {
+      "at": 1795168007146,
+      "seq": 5,
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "rule": "",
+      "label": ""
+    },
+    {
+      "at": 1795168007146,
+      "seq": 6,
+      "op": "getStorageCallback",
+      "key": "shelf-life-manager-v1_todo",
+      "type": "success"
+    },
+    {
+      "at": 1795168007146,
+      "seq": 7,
+      "op": "clipboard",
+      "data": "{\"schemaVersion\":5,\"exportedAt\":\"2026-11-20T09:46:47.145Z\",\"threshold\":7,\"notify\":false,\"dnd\":false,\"analytics\":false,\"categories\":[{\"id\":\"c_food\",\"name\":\"食品\",\"def\":true,\"order\":1}],\"items\":[],\"weights\":[],\"weightSettings\":{\"unit\":\"kg\",\"heightCm\":null,\"targetWeightG\":null,\"targetDate\":\"\",\"onboarded\":true},\"ledgerEntries\":[{\"id\":\"TR19-R15-L01-target\",\"type\":\"expense\",\"amountFen\":12345,\"categoryId\":\"food\",\"date\":\"2026-11-20\",\"note\":\"R15\",\"source\":\"manual\",\"createdAt\":1795132800000},{\"id\":\"TR19-R15-L01-side\",\"type\":\"expense\",\"amountFen\":500,\"categoryId\":\"food\",\"date\":\"2026-11-20\",\"note\":\"R15\",\"source\":\"manual\",\"createdAt\":1795132800000}],\"todo\":{\"version\":1,\"updatedAt\":1795132800123,\"tasks\":[{\"id\":\"TR19-R15-L01-todo\",\"title\":\"TR19-R15-L01-todo\",\"dueISO\":\"\",\"repeat\":\"\",\"note\":\"TR19-R15\",\"source\":\"manual\",\"done\":false,\"doneAt\":null,\"createdAt\":\"2026-11-20T00:00:00.000Z\"}]}}",
+      "controlled": true
+    },
+    {
+      "at": 1795168007146,
+      "seq": 8,
+      "op": "toast",
+      "title": "已复制到剪贴板"
+    }
+  ],
+  "pending": 0,
+  "holds": 0,
+  "rules": [],
+  "privacy": "success",
+  "outbound": 0
+}

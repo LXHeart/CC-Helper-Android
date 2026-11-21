@@ -1,0 +1,38 @@
+{
+ "path": "pages/add/index",
+ "sel": {
+  ".page": [
+   {
+    "left": 0,
+    "top": 0,
+    "width": 375,
+    "height": 1013.5859375,
+    "text": "物品分类化妆品食品药品+ 添加分类基础信息物品名称填写物品名称，方便下次查找按生",
+    "cls": "page"
+   }
+  ],
+  ".field": [],
+  ".label": [],
+  ".btn-primary": [
+   {
+    "left": 16,
+    "top": 803.5859375,
+    "width": 343,
+    "height": 56,
+    "text": "保存物品",
+    "cls": "btn-primary save"
+   }
+  ],
+  ".chips": [
+   {
+    "left": 34,
+    "top": 62,
+    "width": 307,
+    "height": 110,
+    "text": "化妆品食品药品+ 添加分类",
+    "cls": "chips"
+   }
+  ],
+  ".chip": []
+ }
+}

@@ -1,0 +1,76 @@
+[
+  {
+    "key": "shelf-life-manager-v1",
+    "exists": true,
+    "type": "string",
+    "value": "{\"schemaVersion\":5,\"threshold\":7,\"notify\":false,\"dnd\":false,\"analytics\":false,\"continuousMode\":false,\"categories\":[{\"id\":\"c_food\",\"name\":\"食品\",\"def\":true,\"order\":1}],\"items\":[],\"weights\":[],\"weightSettings\":{\"unit\":\"kg\",\"heightCm\":null,\"targetWeightG\":null,\"targetDate\":\"\",\"onboarded\":true},\"ledgerEntries\":[],\"deviceId\":\"TR19-R15-segment2\",\"lastCategory\":null,\"lastShelfByCat\":{}}"
+  },
+  {
+    "key": "shelf-life-manager-v1_prefs",
+    "exists": false,
+    "type": "string",
+    "value": ""
+  },
+  {
+    "key": "shelf-life-manager-v1_todo",
+    "exists": true,
+    "type": "object",
+    "value": {
+      "version": 1,
+      "tasks": [
+        {
+          "id": "TR19-R15-014-a2-A",
+          "title": "TR19-R15-014-a2-A",
+          "dueISO": "2026-11-20",
+          "repeat": "weekly",
+          "note": "TR19-R15",
+          "source": "manual",
+          "done": true,
+          "doneAt": "2026-11-20T10:35:23.183Z",
+          "createdAt": "2026-11-20T00:00:00.000Z"
+        },
+        {
+          "id": "TR19-R15-014-a2-C",
+          "title": "TR19-R15-014-a2-C",
+          "dueISO": "2026-11-20",
+          "repeat": "",
+          "note": "TR19-R15",
+          "source": "manual",
+          "done": false,
+          "doneAt": null,
+          "createdAt": "2026-11-20T00:00:00.000Z"
+        },
+        {
+          "id": "t1795170923183n0",
+          "title": "TR19-R15-014-a2-A",
+          "dueISO": "2026-11-27",
+          "repeat": "weekly",
+          "note": "TR19-R15",
+          "source": "repeat",
+          "done": false,
+          "doneAt": null,
+          "createdAt": "2026-11-20T10:35:23.183Z"
+        }
+      ],
+      "updatedAt": 1795170923184
+    }
+  },
+  {
+    "key": "shelf-life-manager-v1_corrupted",
+    "exists": false,
+    "type": "string",
+    "value": ""
+  },
+  {
+    "key": "shelf-life-manager-v1_aikey",
+    "exists": false,
+    "type": "string",
+    "value": ""
+  },
+  {
+    "key": "shelf-life-manager-v1_clear_undo",
+    "exists": false,
+    "type": "string",
+    "value": ""
+  }
+]

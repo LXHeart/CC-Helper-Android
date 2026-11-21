@@ -114,6 +114,11 @@ module.exports = {
     titleEdit: "编辑记录",
     /** 数值区标签。 */
     valueLabel: "体重",
+    valuePlaceholder: "输入体重",
+    valueTooLong: "数值过长，请检查单位与范围",
+    deleteDigit: "删除最后一位",
+    decimalPoint: "小数点",
+    selectedUnit: "当前选中",
     /** 单位行标签。 */
     unitLabel: "单位",
     /** 日期行标签。 */
@@ -122,6 +127,7 @@ module.exports = {
     noteLabel: "备注",
     /** 备注输入占位。 */
     notePlaceholder: "最多 50 字",
+    noteTruncated: "备注最多 50 字，已截断",
     /** 展开备注。 */
     noteAdd: "加备注",
     /** 收起备注。 */

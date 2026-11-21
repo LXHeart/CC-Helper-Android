@@ -1,0 +1,152 @@
+<!-- P33 待办 · 语音抽取与核对（F-06） -->
+<view class="page td-page">
+
+  <!-- ⚠️ **无障碍（UX-A-16 · 体验规范 §2.4 C-01 · §3.3.3）**：状态播报元素。
+       *   → **值随 `stage` 更新**（`stage ? stageNames[stage] : ''` → 表达式引用了状态字段）。
+       *   → 读屏聚焦到这一行时能听到「现在是哪个态」（示例 / 录音 / 识别 / 核对 / 失败 / 空）。
+       *   ⚠️ **不用 `aria-live`**（小程序不支持 · §3.6）→ 状态名挂在**随状态更新的元素**上。
+       *   ⚠️ **用 `.sr-only` 而不是给可见标题挂 `aria-label`** → `aria-label` 会**覆盖**
+       *     可见文本作为可访问名称 → 读屏就听不到「点这里开始说」这类标题了（**少读比多读更糟**）。
+       *   ⚠️ **`.sr-only` 的视觉隐藏样式已在 `app.wxss` 定义（复用，不新建）。** -->
+  <view class="sr-only" aria-label="{{stage ? stageNames[stage] : ''}}"></view>
+
+  <!-- ============ 示例态（**示例前置是硬前置** → 没看过示例不许开录） ============ -->
+  <block wx:if="{{stage === 'example'}}">
+    <view class="card td-example">
+      <view class="td-ex-t">{{L.capture.exampleTitle}}</view>
+      <view class="td-ex-s">{{L.capture.exampleSentence}}</view>
+      <view class="td-ex-f">{{L.capture.exampleFields}}</view>
+    </view>
+
+    <!-- ⚠️ **未配密钥 = 通道不启动**：说清楚，**不申请麦克风、不发请求** -->
+    <view class="card td-needkey" wx:if="{{!hasKey}}">
+      <view class="td-nk-t">{{L.capture.needKey}}</view>
+      <button class="btn-ghost td-nk-btn" bindtap="onGoSetting">{{L.capture.goSetting}}</button>
+    </view>
+
+    <!-- ⚠️ **麦克风权限被拒**（D-168 三件套）：入口**置灰** + 原因说明
+         + 「去设置」（`wx.openSetting`）+ **手动出口**（手填完全不受影响）。 -->
+    <view class="card td-needkey" wx:if="{{recordDenied}}">
+      <view class="td-nk-t">{{L.capture.recordDeniedHint}}</view>
+      <view class="td-nk-row">
+        <button class="btn-ghost td-nk-btn td-nk-btn1" bindtap="onOpenSetting">{{L.capture.goSetting}}</button>
+        <button class="btn-ghost td-nk-btn td-nk-btn2" bindtap="onManual">{{L.capture.manualEntry}}</button>
+      </view>
+    </view>
+
+    <button class="btn-primary td-main-btn" bindtap="onStart">{{L.capture.start}}</button>
+  </block>
+
+  <!-- ============ 录音态（**30 秒到点自动结束**） ============ -->
+  <block wx:elif="{{stage === 'recording'}}">
+    <view class="td-rec">
+      <view class="td-rec-title">{{L.capture.recording}}</view>
+      <view class="td-rec-timer">{{timerText}}</view>
+      <!-- ⚠️ **麦克风动效 = 装饰性动画**（一期不做真实实时波形） -->
+      <view class="td-mic"><view class="td-mic-in"></view></view>
+    </view>
+    <button class="btn-primary td-main-btn" bindtap="onStopRecord">{{L.capture.stop}}</button>
+    <!-- ⚠️ **取消 = 回上一屏**，不产生任何待办 -->
+    <view class="td-cancel" bindtap="onCancel">{{L.add.cancel}}</view>
+  </block>
+
+  <!-- ============ 识别态 ============ -->
+  <block wx:elif="{{stage === 'extracting'}}">
+    <view class="td-ext">
+      <view class="td-mic td-mic-wait"><view class="td-mic-in"></view></view>
+      <view class="td-ext-t">{{L.capture.extracting}}</view>
+      <view class="td-ext-d">{{L.capture.extractingHint}}</view>
+    </view>
+  </block>
+
+  <!-- ============ 失败态（**给可读原因 + 手动输入出口**） ============ -->
+  <block wx:elif="{{stage === 'error'}}">
+    <view class="card err-card">
+      <view class="err-t">{{errHint}}</view>
+      <button class="btn-primary td-main-btn" bindtap="onAgain">{{L.capture.again}}</button>
+      <button class="btn-ghost td-main-btn" bindtap="onManual">{{L.capture.manualEntry}}</button>
+    </view>
+  </block>
+
+  <!-- ============ 空结果态（**识别成功但没抽到字段** → 不是失败） ============ -->
+  <block wx:elif="{{stage === 'empty'}}">
+    <view class="card err-card">
+      <view class="err-t-muted">{{L.capture.empty}}</view>
+      <button class="btn-primary td-main-btn" bindtap="onAgain">{{L.capture.again}}</button>
+      <button class="btn-ghost td-main-btn" bindtap="onManual">{{L.capture.manualEntry}}</button>
+    </view>
+  </block>
+
+  <!-- ============ 核对浮层（**页面内浮层**） ============ -->
+  <block wx:if="{{stage === 'review'}}">
+    <view class="td-mask"></view>
+    <view class="td-sheet">
+      <view class="td-sheet-t">{{L.capture.understood}}</view>
+
+      <!-- ⚠️ **r35 · SA-01**：内容区包一层（`flex:1;min-height:0`）
+           → 浮层 `display:flex` 时，内容与底部按钮分属两段 → **按钮始终可见**（§4.3）
+           ⚠️ 若要再加内容（列表项 / 折叠区），**加在这一层里面**，不要加在标题与本层之间 -->
+      <view class="td-sheet-body">
+
+      <!-- ⚠️ **兜底说明**（只在真走了规则兜底时出现；**不提示成「服务坏了」**） -->
+      <view class="td-fallback" wx:if="{{review.fallbackHint}}">{{review.fallbackHint}}</view>
+
+      <!-- ① **识别原文**（只显示原文不够：原文只证明「听到了什么」） -->
+      <view class="td-heard">
+        <view class="td-heard-l">{{L.capture.heard}}</view>
+        <view class="td-heard-t">{{review.heard}}</view>
+      </view>
+
+      <!-- ② **「理解成」结构化字段清单**（**每条可改**） -->
+      <view class="td-row" bindtap="onEditTitle">
+        <view class="td-lbl">{{L.capture.fieldTitle}}</view>
+        <view class="td-main">
+          <view class="td-val">{{review.title || L.capture.emptyValue}}</view>
+        </view>
+      </view>
+
+      <view class="td-row" bindtap="onEditDue">
+        <view class="td-lbl">{{L.capture.fieldDue}}</view>
+        <view class="td-main">
+          <view class="td-val">{{review.dueText || L.due.none}}</view>
+        </view>
+      </view>
+
+      <view class="td-row" bindtap="onEditRepeat">
+        <view class="td-lbl">{{L.capture.fieldRepeat}}</view>
+        <view class="td-main">
+          <view class="td-val">{{review.repeatText}}</view>
+        </view>
+      </view>
+
+      <view class="td-row" bindtap="onEditNote">
+        <view class="td-lbl">{{L.capture.fieldNote}}</view>
+        <view class="td-main">
+          <view class="td-val">{{review.note || L.capture.emptyValue}}</view>
+        </view>
+      </view>
+
+      <!-- 改字段（**就地改，改完立即回显在上面的清单里**） -->
+      <view class="td-editor" wx:if="{{editing}}">
+        <input wx:if="{{editing === 'title'}}" class="td-input" value="{{editValue}}" bindinput="onTitleInput" focus-class="input-focus" />
+        <input wx:if="{{editing === 'note'}}" class="td-input" value="{{editValue}}" bindinput="onNoteInput" focus-class="input-focus" />
+        <block wx:if="{{editing === 'due'}}">
+          <picker class="td-pick" mode="date" value="{{pickDate}}" start="{{minDate}}" bindchange="onDueChange">
+            <view class="td-input td-pick-val">{{pickDate}}</view>
+          </picker>
+          <view class="td-done" bindtap="onClearDue">{{L.add.dueNone}}</view>
+        </block>
+        <picker wx:if="{{editing === 'repeat'}}" class="td-pick" mode="selector" range="{{repeatOptions}}" range-key="label" value="{{repeatIndex}}" bindchange="onRepeatChange">
+          <view class="td-input td-pick-val">{{repeatOptions[repeatIndex].label}}</view>
+        </picker>
+        <view class="td-done" bindtap="onCloseEdit">{{L.capture.editDone}}</view>
+      </view>
+
+      <view class="td-actions">
+        <button class="btn-ghost td-btn" bindtap="onAgain">{{L.capture.again}}</button>
+        <button class="btn-primary td-btn" bindtap="onApply">{{L.capture.apply}}</button>
+      </view>
+      </view>
+    </view>
+  </block>
+</view>

@@ -1,0 +1,221 @@
+{
+  "status": "preparation only; final QA source/tools baseline pending",
+  "production_manifest": "mini-ux-source-baseline.json",
+  "production_count": 36,
+  "production_paths": [
+    "miniprogram/app.js",
+    "miniprogram/i18n/index.js",
+    "miniprogram/pages/add/index.js",
+    "miniprogram/pages/alert/index.js",
+    "miniprogram/pages/category/index.js",
+    "miniprogram/pages/detail/index.js",
+    "miniprogram/pages/home/index.js",
+    "miniprogram/pages/kit/collage.js",
+    "miniprogram/pages/kit/collage.wxml",
+    "miniprogram/pages/kit/collage.wxss",
+    "miniprogram/pages/kit/img.js",
+    "miniprogram/pages/kit/img.wxml",
+    "miniprogram/pages/ledger/detail.js",
+    "miniprogram/pages/ledger/index.js",
+    "miniprogram/pages/ledger/stats.js",
+    "miniprogram/pages/overview/index.js",
+    "miniprogram/pages/overview/index.wxml",
+    "miniprogram/pages/settings/index.js",
+    "miniprogram/pages/settings/index.wxml",
+    "miniprogram/pages/todo/export.js",
+    "miniprogram/pages/todo/index.js",
+    "miniprogram/pages/weight/add.js",
+    "miniprogram/pages/weight/add.wxml",
+    "miniprogram/pages/weight/index.js",
+    "miniprogram/pages/weight/list.js",
+    "miniprogram/pages/weight/stats.js",
+    "miniprogram/utils/ai.js",
+    "miniprogram/utils/alerts.js",
+    "miniprogram/utils/kit-img.js",
+    "miniprogram/utils/ledger.js",
+    "miniprogram/utils/storage-runtime.js",
+    "miniprogram/utils/storage.js",
+    "miniprogram/utils/todo-store.js",
+    "miniprogram/utils/track.js",
+    "miniprogram/utils/weight.js",
+    "project.config.json"
+  ],
+  "test_changes_from_initial_manifest": [
+    {
+      "path": "miniprogram/tests/_page-helpers.js",
+      "status": "added",
+      "delivered_sha256": "a6fdef7808fd49ffa309f4373ea499064a20cf6d346bb523c9a264b61204ec9d"
+    },
+    {
+      "path": "miniprogram/tests/_review-a1-fixture.cjs",
+      "status": "added",
+      "delivered_sha256": "c74627e3dcc622a5579ecfc868134d0b271727977b4789e2153adb9284118e44"
+    },
+    {
+      "path": "miniprogram/tests/_review-a2-fixture.cjs",
+      "status": "added",
+      "delivered_sha256": "4241963721fd7730e94d1c876d9c9bfde89509bf04c3130a88c7edd37602ce6b"
+    },
+    {
+      "path": "miniprogram/tests/_wxml-events.js",
+      "status": "added",
+      "delivered_sha256": "d8fcbf92954fe781ecdd0ef805490b68e1e754b1c692e0f171e453c324e4bb7d"
+    },
+    {
+      "path": "miniprogram/tests/alerts-muted-dnd.test.js",
+      "status": "changed",
+      "delivered_sha256": "4a74feb8419a0c3eafd14e99fe330a81f5f0a4672c3deb00760ef44504da930b"
+    },
+    {
+      "path": "miniprogram/tests/alerts.test.js",
+      "status": "changed",
+      "delivered_sha256": "82b022b02ae95b867584721850836338b3951e2c2a24f2b2e07e3701563556a7"
+    },
+    {
+      "path": "miniprogram/tests/clear-results.test.js",
+      "status": "changed",
+      "delivered_sha256": "e3667e7b533e3c4f424dc241aad28b488c393ec7adf3663abdde884f60f331a9"
+    },
+    {
+      "path": "miniprogram/tests/cr005-save-reentry.test.js",
+      "status": "changed",
+      "delivered_sha256": "5ed8157e7bb74743a1006fa731e02c9b32a53e8e0a30adf39c9393479650a34e"
+    },
+    {
+      "path": "miniprogram/tests/cr006-stale-recognition.test.js",
+      "status": "changed",
+      "delivered_sha256": "d1701eed280b5ceadb6aa257b067b070e6a700d6c92d097f8a426b95df2dde19"
+    },
+    {
+      "path": "miniprogram/tests/cr007-cr008-alerts-persist.test.js",
+      "status": "changed",
+      "delivered_sha256": "f4df7d0a7d1cbc3bd87b9c03fb95d0f6e1fce0abb3766eb59c3e8a8872a3c24c"
+    },
+    {
+      "path": "miniprogram/tests/cr010-category-refs.test.js",
+      "status": "changed",
+      "delivered_sha256": "366d3a2662b095d22424062c920c3f6e4baf177048d58c093a3dfd6097397177"
+    },
+    {
+      "path": "miniprogram/tests/cr011-date-clear-locate.test.js",
+      "status": "changed",
+      "delivered_sha256": "ee11842dd4f0692f14ae79fd9579b26ec350fef8001dbc63ec94647860cd2b69"
+    },
+    {
+      "path": "miniprogram/tests/cr013-form-mode.test.js",
+      "status": "changed",
+      "delivered_sha256": "dc48b522ed4a85406dc9c8d228f1b4e66d9fa50d605d44e90d83a4a010c5fe2a"
+    },
+    {
+      "path": "miniprogram/tests/device-id.test.js",
+      "status": "changed",
+      "delivered_sha256": "0d69c4b7274fb05c069b6763d6a7f1d6a4e99cbb7012ec9d700718662522ad15"
+    },
+    {
+      "path": "miniprogram/tests/export-backup.test.js",
+      "status": "changed",
+      "delivered_sha256": "5b9c7b2173ce5c21352dad7965232f9dbe67afbc9c6d3127344f46be1d79fc7e"
+    },
+    {
+      "path": "miniprogram/tests/fix-wf3-session-invalidate.test.js",
+      "status": "changed",
+      "delivered_sha256": "3cae725e70716542b7533e720d787b45602ad733dd5307bc2d15bcd9b5583741"
+    },
+    {
+      "path": "miniprogram/tests/r001-recorder-listeners.test.js",
+      "status": "changed",
+      "delivered_sha256": "8024ffd9cde056e39670a6524ddb383d4f1423643081612a0da9df115069e8ea"
+    },
+    {
+      "path": "miniprogram/tests/review-a1-02-retry.test.js",
+      "status": "added",
+      "delivered_sha256": "3019226e56150a72e2c19f82ee502a7dba28b3c8d443e583030312166ce0fd85"
+    },
+    {
+      "path": "miniprogram/tests/review-a1-pages.test.js",
+      "status": "added",
+      "delivered_sha256": "c3d2668a58ee0c8a9321a071c8c141e5e39d295d8e867a9fce5f66fd26ad789d"
+    },
+    {
+      "path": "miniprogram/tests/review-a1-storage.test.js",
+      "status": "added",
+      "delivered_sha256": "1b9727ff1490547bc52ee7009ea6142de99f7c1c3b7fb52a45becd02b2725a8b"
+    },
+    {
+      "path": "miniprogram/tests/review-a2-pages.test.js",
+      "status": "added",
+      "delivered_sha256": "5700a53ed5d4b6a66de20bb1e12ff1acf2dc0e13ff1d8614c1cbfd32404b530d"
+    },
+    {
+      "path": "miniprogram/tests/review-a2-protocol.test.js",
+      "status": "added",
+      "delivered_sha256": "10d247f1443c8199330ee1120b627a0900ec31c7eaea04da11261552dbace80c"
+    },
+    {
+      "path": "miniprogram/tests/review-a3-02-intent.test.js",
+      "status": "added",
+      "delivered_sha256": "af904de092be839c40080dd6b03beaad0f07421f202503f787053704fb9ed10e"
+    },
+    {
+      "path": "miniprogram/tests/review-a3-lifecycle.test.js",
+      "status": "added",
+      "delivered_sha256": "55064906fb97b7fd275274dfb0e88df4d1965787c89a40ad70d3ab92076487c0"
+    },
+    {
+      "path": "miniprogram/tests/review-a3-overview.test.js",
+      "status": "added",
+      "delivered_sha256": "933c10007d54de60198a8787997d817484c6356dff78ed8402fa59422174adf3"
+    },
+    {
+      "path": "miniprogram/tests/review-b1-compression.test.js",
+      "status": "added",
+      "delivered_sha256": "8a58019df75b00b49370bbea2a87e37c0b2fd05a8ebddd3d545bec06a7920756"
+    },
+    {
+      "path": "miniprogram/tests/review-b2-collage.test.js",
+      "status": "added",
+      "delivered_sha256": "f87ce0267fc863c24fa8c69f2f88dcce51cdcc2ca4f241697187d9c37d35a5b8"
+    },
+    {
+      "path": "miniprogram/tests/schema-v5-migration.test.js",
+      "status": "changed",
+      "delivered_sha256": "1a326e1a4a9f9d7d95b60a53be6e4346714b9f92096efb706c905496e181cb49"
+    },
+    {
+      "path": "miniprogram/tests/storage-queue.test.js",
+      "status": "changed",
+      "delivered_sha256": "81905cd1e2e49e2636144719326451a5a531cb090658d6d757cf1048abba0e2f"
+    },
+    {
+      "path": "miniprogram/tests/storage.test.js",
+      "status": "changed",
+      "delivered_sha256": "8559bc95561bcd81407ec6d0245c91626d98ff304e4858dcabd523877252e83f"
+    },
+    {
+      "path": "miniprogram/tests/t-expiry-001-continuity.test.js",
+      "status": "changed",
+      "delivered_sha256": "d36390934ab4eb61bd8df13ae03212e95079a009fee37d2ae9a2e457500e0b97"
+    },
+    {
+      "path": "miniprogram/tests/t-ledger-001-pages.test.js",
+      "status": "changed",
+      "delivered_sha256": "72ddfe5229f8497368412a2ec337e10d833da1d581d8645f24158381bfe7b410"
+    },
+    {
+      "path": "miniprogram/tests/t-weight-001-pages.test.js",
+      "status": "changed",
+      "delivered_sha256": "62df329e7cf7fec5525109e7704823c5b75182a74b9388ac2a0872fe26ace732"
+    },
+    {
+      "path": "miniprogram/tests/todo-store.test.js",
+      "status": "changed",
+      "delivered_sha256": "e09e1f4fbffd3b7278edb43f7f0724af0e1f9dbe40065c72c29b7460aaa93317"
+    }
+  ],
+  "explicit_exclusions": [
+    "pre-existing user requirements edits",
+    "docs/testing staged renames and user edits",
+    "ongoing root activity documents"
+  ],
+  "verification": "actual final manifest and diff to be supplied when QA gate migration completes"
+}

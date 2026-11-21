@@ -1,0 +1,145 @@
+{
+ "path": "pages/weight/stats",
+ "sel": {
+  ".ranges": [
+   {
+    "left": 16,
+    "top": 12,
+    "width": 343,
+    "height": 44,
+    "text": "30 天90 天全部",
+    "cls": "ranges"
+   }
+  ],
+  ".range": [
+   {
+    "left": 16,
+    "top": 12,
+    "width": 109,
+    "height": 44,
+    "text": "30 天",
+    "cls": "range on"
+   },
+   {
+    "left": 133,
+    "top": 12,
+    "width": 109,
+    "height": 44,
+    "text": "90 天",
+    "cls": "range"
+   },
+   {
+    "left": 250,
+    "top": 12,
+    "width": 109,
+    "height": 44,
+    "text": "全部",
+    "cls": "range"
+   }
+  ],
+  ".chart-card": [
+   {
+    "left": 16,
+    "top": 66,
+    "width": 343,
+    "height": 251.5,
+    "text": "每次记录最近7次参考均值6767.56868.5体重（公斤）11 月 10 日1",
+    "cls": "card chart-card"
+   }
+  ],
+  ".chart-row": [
+   {
+    "left": 28,
+    "top": 105.5,
+    "width": 319,
+    "height": 180.5,
+    "text": "6767.56868.5体重（公斤）",
+    "cls": "chart-row"
+   }
+  ],
+  ".chart-y": [
+   {
+    "left": 28,
+    "top": 105.5,
+    "width": 55,
+    "height": 160,
+    "text": "6767.56868.5",
+    "cls": "chart-y"
+   }
+  ],
+  ".chart-y-tick": [
+   {
+    "left": 28,
+    "top": 111.5,
+    "width": 49,
+    "height": 16.5,
+    "text": "67",
+    "cls": "chart-y-tick"
+   },
+   {
+    "left": 28,
+    "top": 155.328125,
+    "width": 49,
+    "height": 16.5,
+    "text": "67.5",
+    "cls": "chart-y-tick"
+   },
+   {
+    "left": 28,
+    "top": 199.15625,
+    "width": 49,
+    "height": 16.5,
+    "text": "68",
+    "cls": "chart-y-tick"
+   },
+   {
+    "left": 28,
+    "top": 242.984375,
+    "width": 49,
+    "height": 16.5,
+    "text": "68.5",
+    "cls": "chart-y-tick"
+   }
+  ],
+  ".chart-plot": [
+   {
+    "left": 83,
+    "top": 105.5,
+    "width": 264,
+    "height": 180.5,
+    "text": "体重（公斤）",
+    "cls": "chart-plot"
+   }
+  ],
+  ".chart-cv": [
+   {
+    "left": 83,
+    "top": 105.5,
+    "width": 264,
+    "height": 160,
+    "text": "",
+    "cls": "chart-cv"
+   }
+  ],
+  ".chart-unit": [
+   {
+    "left": 83,
+    "top": 269.5,
+    "width": 264,
+    "height": 16.5,
+    "text": "体重（公斤）",
+    "cls": "chart-unit"
+   }
+  ],
+  ".chart-legend": [
+   {
+    "left": 28,
+    "top": 80,
+    "width": 319,
+    "height": 19.5,
+    "text": "每次记录最近7次参考均值",
+    "cls": "chart-legend"
+   }
+  ]
+ }
+}

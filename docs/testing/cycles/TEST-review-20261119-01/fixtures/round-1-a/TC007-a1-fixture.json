@@ -1,0 +1,78 @@
+{
+  "db": {
+    "schemaVersion": 5,
+    "threshold": 7,
+    "notify": false,
+    "dnd": false,
+    "analytics": false,
+    "continuousMode": false,
+    "categories": [
+      {
+        "id": "c_food",
+        "name": "食品",
+        "def": true,
+        "order": 2
+      },
+      {
+        "id": "c_cos",
+        "name": "化妆品",
+        "def": true,
+        "order": 1
+      },
+      {
+        "id": "c_med",
+        "name": "药品",
+        "def": true,
+        "order": 3
+      },
+      {
+        "id": "TR19-old",
+        "name": "TR19旧类",
+        "def": false,
+        "order": 1
+      },
+      {
+        "id": "TR19-newer",
+        "name": "TR19较新",
+        "def": false,
+        "order": 2
+      }
+    ],
+    "items": [
+      {
+        "id": "TR19-i1",
+        "name": "TR19食品",
+        "cat": "c_food",
+        "directExpiry": "2026-12-31",
+        "createdAt": "2026-11-19T10:00:00.000Z"
+      },
+      {
+        "id": "TR19-i2",
+        "name": "TR19旧1",
+        "cat": "TR19-old",
+        "directExpiry": "2026-12-31",
+        "createdAt": "2026-11-19T10:00:00.000Z"
+      },
+      {
+        "id": "TR19-i3",
+        "name": "TR19旧2",
+        "cat": "TR19-old",
+        "directExpiry": "2026-12-31",
+        "createdAt": "2026-11-19T10:00:00.000Z"
+      }
+    ],
+    "weights": [],
+    "weightSettings": {
+      "unit": "jin",
+      "heightCm": null,
+      "targetWeightG": null,
+      "targetDate": "",
+      "onboarded": true
+    },
+    "ledgerEntries": [],
+    "deviceId": "TR19-A",
+    "lastCategory": null,
+    "lastShelfByCat": {}
+  },
+  "tasks": []
+}

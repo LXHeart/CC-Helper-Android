@@ -1,0 +1,20 @@
+[
+  {
+    "i": 4,
+    "path": "http://usr/cc-helper-work/work-1795182426940-15-0fbc69ws5u47.jpg",
+    "at": 1795182426953,
+    "mode": "success",
+    "error": null,
+    "bytes": 6242,
+    "readable": true,
+    "meta": {
+      "path": "http://usr/cc-helper-work/work-1795182426940-15-0fbc69ws5u47.jpg",
+      "local": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-039-I03-water-output-01.jpg",
+      "width": 300,
+      "height": 200,
+      "bytes": 6242,
+      "format": "jpg",
+      "sha256": "96fedbb796df5b02875af26e061ddb70219903075ea8e460fc42423b09a08cb0"
+    }
+  }
+]

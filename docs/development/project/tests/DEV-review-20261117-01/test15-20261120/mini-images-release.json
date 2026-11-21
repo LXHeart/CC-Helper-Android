@@ -1,0 +1,12 @@
+{
+  "at": "2026-11-20T01:41:43.624Z",
+  "k6Exact": true,
+  "extraExact": true,
+  "hook": "undefined",
+  "mediaHook": "undefined",
+  "maintenance": null,
+  "reloadPending": false,
+  "stack": [
+    "pages/overview/index"
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "time": "2026-11-20T12:29:10.945Z",
+  "k6Exact": true,
+  "extraExact": true,
+  "outbound": 0,
+  "pending": 0,
+  "holds": 0,
+  "runtime": {
+    "hooks": [],
+    "maintenance": null,
+    "reloadPending": null
+  },
+  "stack": [
+    "pages/overview/index"
+  ],
+  "originalCold": false,
+  "method": "original analytics=true: exact restore/readOnly reload/fresh reads with reportEvent controlled; synthetic cold separate"
+}

@@ -1,0 +1,24 @@
+{
+  "schema": "fused-file-baseline-v1",
+  "algorithm": "sha256(utf8(LF.join(sorted_path + \":\" + sha256(file_bytes))));no-final-LF",
+  "path_base": "project-root",
+  "root": "/Users/LXH/claude/CC Helper",
+  "files": [
+    {
+      "path": "README.md",
+      "size": 54534,
+      "sha256": "804e4f0105d33508314dfc6f3cd5c9d01cfb5f2dafe9406ab6e2dbaebddb6181"
+    },
+    {
+      "path": "docs/requirements/GLOSSARY.md",
+      "size": 69582,
+      "sha256": "071ef54705ef16316535d3ad5e651542a4e1ddfafc79fc7c38ccb455f63808d9"
+    },
+    {
+      "path": "docs/requirements/handoff.md",
+      "size": 61547,
+      "sha256": "67ccbc2ea0235f6bdfa5dcce945956b89b232b2c9191d7a413310a81b16b752c"
+    }
+  ],
+  "aggregate_sha256": "243c05f05c1b8715069ecaaa84181b543b772ad8fda6c55d79de1fc59e72d57d"
+}

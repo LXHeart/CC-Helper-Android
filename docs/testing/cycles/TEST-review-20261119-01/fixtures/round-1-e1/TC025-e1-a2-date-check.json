@@ -1,0 +1,78 @@
+{
+  "samePage": true,
+  "reads": [
+    [
+      {
+        "op": "getStorage",
+        "key": "shelf-life-manager-v1_todo",
+        "at": 1795115245724
+      },
+      {
+        "op": "getStorage",
+        "key": "shelf-life-manager-v1_todo",
+        "at": 1795115247537
+      },
+      {
+        "op": "getStorage",
+        "key": "shelf-life-manager-v1_todo",
+        "at": 1795115247541
+      }
+    ],
+    [
+      {
+        "op": "getStorage",
+        "key": "shelf-life-manager-v1_todo",
+        "at": 1795115245724
+      },
+      {
+        "op": "getStorage",
+        "key": "shelf-life-manager-v1_todo",
+        "at": 1795115247537
+      },
+      {
+        "op": "getStorage",
+        "key": "shelf-life-manager-v1_todo",
+        "at": 1795115247541
+      }
+    ],
+    [
+      {
+        "op": "getStorage",
+        "key": "shelf-life-manager-v1_todo",
+        "at": 1795115245724
+      },
+      {
+        "op": "getStorage",
+        "key": "shelf-life-manager-v1_todo",
+        "at": 1795115247537
+      },
+      {
+        "op": "getStorage",
+        "key": "shelf-life-manager-v1_todo",
+        "at": 1795115247541
+      }
+    ]
+  ],
+  "clipboard": [
+    0,
+    0,
+    0
+  ],
+  "toasts": [
+    {
+      "op": "toast",
+      "title": "导出失败，请重试",
+      "at": 1795115249608
+    },
+    {
+      "op": "toast",
+      "title": "导出失败，请重试",
+      "at": 1795115250146
+    },
+    {
+      "op": "toast",
+      "title": "导出失败，请重试",
+      "at": 1795115251114
+    }
+  ]
+}

@@ -1,0 +1,67 @@
+--- before/docs/development/project/architecture.md
++++ after/docs/development/project/architecture.md
+@@ -1,10 +1,10 @@
+ # 项目外壳（project）架构设计
+ 
+-当前版本：**v2.2**。周期：**DEV-review-20261117-01 / TEST15**。状态：D-223授权的15BUG实现已完成，三组独立QA限定回归PASS；本稿合并已实现本地契约，不替代最终工程门槛、C/S/T独立审查或③验收。恢复入口：`docs/requirements/WORKING-CONTEXT.md` 顶 C-021。沿D-220/D-221及旧CR/ARCHITECT计数，不开新升级轮。架构作者「立得住」；v2.0→v2.1历史见 [A3澄清记录](history/architecture-A3-clarification.md)，本次合稿见 `tests/DEV-review-20261117-01/test15-20261120/arch-close-receipt.md`。
++当前版本：**v2.3**。周期：**DEV-review-20261117-01 / TEST15**。本次仅更正§3.8统计公共字段解释：AD020源码尚未修正，待原C定向判断及后续实现/QA，不代C/S或③验收。原v2.2三组独立QA限定PASS及合稿事实保留，不能作为AD020通过证据。恢复入口：`docs/requirements/WORKING-CONTEXT.md` 顶 C-021；沿D-220/D-221/D-223及旧CR/ARCHITECT计数，不开新升级轮。架构作者「立得住」；本次前字节/差异/依据见 `tests/DEV-review-20261117-01/test15-20261120/arch-telemetry-receipt.md`；原合稿与A3历史分别保留在`arch-close-receipt.md`和 [A3澄清记录](history/architecture-A3-clarification.md)。
+ 
+ 输入：project/expiry/ledger/weight需求2026-11-16-4、todo/kit2026-11-06-3；原型 `prototype/index.html` 2026-11-06-4修订1。TEST15输入为同证据目录的 `qa-intake.md`、三份 `mini-{data,fields,images}-receipt.md` 及准确分段diff、三份 `qa-{data,fields,images}-record.md`。35生产文件整体基线 `test15-production-baseline.json` aggregate `24a3b80490a01103ed61b98918240e22bb82c205ac25c47cb9855952a82ca213`；HEAD `9000bd6402f5e5ab037e79ccf58f4644b5e257bd` 加既有脏工作区，不能只用HEAD代替。此前20反例/15CR+DQ初始输入仍属历史，不覆写为本次通过。
+ 
+-独立 **api-contract.md 为 N/A**：沿 D-010 零后端、零云函数、零账号决定，本次没有新增对接 API。既有设备直连识别由 `ai.js` 承接，本次不改其网络协议；不能把“本次无后端契约”说成全项目无网络请求。实际本地 JS / wx 回调契约以 §3.9 的 IF-ID 版本为准。模型见 `data-model.md` v2.1；TEST15任务入口为 `tasks/T-review-001-test15-contract.md` v1.1，原任务 `tasks/T-review-001.md` 保留周期回链。旧 11 份任务属于已结束周期，不再作为本次排队清单。
++独立 **api-contract.md 为 N/A**：沿 D-010 零后端、零云函数、零账号决定，本次没有新增对接 API。既有设备直连识别由 `ai.js` 承接，本次不改其网络协议；不能把“本次无后端契约”说成全项目无网络请求。实际本地 JS / wx 回调契约以 §3.9 的 IF-ID 版本为准。模型见 `data-model.md` v2.1（其所引v2.2 §3.9与本版相同，模型无需改版）；TEST15任务入口为 `tasks/T-review-001-test15-contract.md` v1.2，原任务 `tasks/T-review-001.md` 保留周期回链。旧 11 份任务属于已结束周期，不再作为本次排队清单。
+ 
+ ## 1. 端组合、当前基线与范围
+ 
+@@ -117,7 +117,9 @@
+ 
+ 业务日期继续本地 `YYYY-MM-DD`；存储时间戳毫秒；App组合导出顶层 `exportedAt` 为 ISO 8601、todo独立导出的 `exportedAt` 沿现行毫秒值；金额整数分、体重整数克。内部错误码使用枚举，i18n负责用户文案；原始 error/body、用户业务数据、密钥不入遥测。无分页/服务鉴权，业务写入准入由读取状态和维护闸门判断，不能信任按钮disabled。清空失败后重试首先恢复旧状态，不能把恢复重试解释为再次授权删除。
+ 
+-关闭统计事件沿expiry F05-AC04/DoD57：成功持久化后唯一`analytics_toggle`，对外payload只有session_id/device_id/enabled（关闭为字符串false），不带item_count。track先识别白名单/omit再决定是否访问items，关闭分支完全不读items。force只旁路同意开关；保读取资格、deviceId和字段白名单。hold/失败不上报，reportEvent抛错不阻render；本地日志name/ts不混入对外payload。
++统计公共字段沿expiry PRD §12:1362/1393–1396：所有已登记普通事件统一由track生成session_id/device_id/item_count，件数为当前合法items中非demo记录数，零件为0；逐事件TRACK_ALLOWED/TRACK_ENUMS约束业务字段/枚举，不因某行未列item_count取消公共字段。调用方data不得覆盖三项保留字段，omitItemCount不得成为普通事件的新例外。保持原50事件集与同意/读取资格，不增加敏感业务字段、持久状态或网络接口。
++
++`analytics_toggle`是唯一件数例外，开/关都不带item_count，且在任何items求值前分支排除、完全不读items。成功关闭恰一次，对外payload仅session_id/device_id/enabled（关闭为字符串false）；force只旁路同意开关，仍保读取资格/deviceId/事件名及业务字段白名单。hold/失败不上报，开启持久化前普通事件不发，reportEvent抛错不阻render；本地日志name/ts不混入对外payload。AD010清前同意及data_clear.count语义、AD013持久化后发布开启状态保持，详见TEST15任务契约§5 v1.2。
+ 
+ ### 3.9 本地接口契约表
+ 
+--- before/docs/development/project/tasks/T-review-001-test15-contract.md
++++ after/docs/development/project/tasks/T-review-001-test15-contract.md
+@@ -1,8 +1,8 @@
+ # T-review-001-TEST15 有限技术契约补充（mini-frontend）
+ 
+-周期：**DEV-review-20261117-01 / TEST15**；日期：2026-11-20；作者：架构师 `/root/arch_test15_contract`。按 task-brief 模板适配为三个技术问题及关闭事件的合并任务书。本稿 **v1.1，已实现契约合稿/勘误**，当前映射architecture v2.2/data-model v2.1；v1.0设计时点及原字节保存在 `tests/DEV-review-20261117-01/test15-20261120/arch-close-before/`。三组限定QA结果见§9，最终工程与独立审查待完成，不是新的正式 ARCHITECT 升级或独立验收。
++周期：**DEV-review-20261117-01 / TEST15**；日期：2026-11-20；初稿作者：架构师 `/root/arch_test15_contract`；本次语义修订：`/root/arch_test15_telemetry`。本稿 **v1.2，AD020公共统计字段契约更正**，当前映射architecture v2.3/data-model v2.1；本次仅更正§5普通事件公共字段与toggle唯一例外的关系，源码尚未修正，待原C定向判断及后续实现/QA。v1.1精确前字节及修订依据见 `tests/DEV-review-20261117-01/test15-20261120/arch-telemetry-before/`、`arch-telemetry-receipt.md`；v1.0原字节仍在`arch-close-before/`。§9为v1.1历史合稿结果，不是本次AD020通过证据；不重开正式 ARCHITECT 升级或独立验收。
+ 
+-授权/恢复入口：D-223、`docs/requirements/WORKING-CONTEXT.md` 顶部 C-021；接入：`tests/DEV-review-20261117-01/test15-20261120/qa-intake.md`（尤其 §5/6）。需求 project/expiry/ledger/weight `2026-11-16-4`、todo/kit `2026-11-06-3`；沿 architecture v2.1 §3.2/3.6/3.9、data-model v2.0。原v1.0增量已合入architecture v2.2 §3.9作为当前IF目录；本稿保留设计推导、回归义务和计数归属。主理人同步mini、QA、C/S/T；本次仅文档合稿，不改变源码行为或增加验证门槛。
++授权/恢复入口：D-223、`docs/requirements/WORKING-CONTEXT.md` 顶部 C-021；接入：`tests/DEV-review-20261117-01/test15-20261120/qa-intake.md`（尤其 §5/6）及`tasks/T-review-001-test15-telemetry-dispatch.md`。需求 project/expiry/ledger/weight `2026-11-16-4`、todo/kit `2026-11-06-3`；原v1.0增量已合入architecture §3.9，v2.3未改IF01～09。主理人同步mini、QA、C/S/T；本次按源PRD更正§5而非改源规则，旧普通事件符合性结论须按AD020定向复核，其余已有效证据依影响范围引用。
+ 
+ v1.0初始代码基线（以下为当时核验历史，当前35生产基线见§9）：HEAD `9000bd6402f5e5ab037e79ccf58f4644b5e257bd` + 已有脏工作区；本次 264 项 `initial-baseline.json` verify PASS，aggregate `4dca28aeb4fba9c1e9070bbb1d7b5b3f6f88a8fbdb0ab79f176bbbe3a8f024fa`，`changed_files=[]`。原字节在同目录 `before/`。不是只按 HEAD 标版本。包磁盘 `2026-11-19-evidence-closure-v1`，角色热加载版本 unknown；实际已读 arch-grill、coding、documents、runtime、delivery 和 task-brief 模板。N=2 含 root，本席未再委派；v1.0仅本文件可写，v1.1按arch-close-dispatch只写三份架构文档及arch-close证据；生产/测试只读，无 GUI/CLI、提交或进程操作。
+ 
+@@ -97,11 +97,15 @@
+ 
+ 导出只读失败→后续正常业务写→冷读同样检查保全。旧导出缓存成功测试须按新读前置设置真实存储，不再只 `core.setDB` 伪装读取成功。不新建通用loader、第三队列或缓存版本库。
+ 
+-## 5. expiry004：关闭事件白名单无需新增政策
++## 5. expiry004 / AD020：公共字段与关闭事件唯一例外（v1.2）
+ 
+-源规则 expiry F05-AC04 / DoD57 和PRD统计字段已明确。成功关闭唯一事件字段为 `session_id/device_id/enabled='false'`，无item_count；本地 EVENT_LOG 的 name/ts 是日志元信息，不视为 reportEvent payload字段。
++源规则 expiry PRD §12:1296/1362/1393–1396、F05-AC04 / DoD51/57已明确：所有已登记普通事件统一附带由track生成的 `session_id/device_id/item_count`；合法items的件数按当前数组中 `demo !== true` 的记录计，零件必须为数字0。逐事件 `core.TRACK_ALLOWED` / `TRACK_ENUMS` 控制调用方业务字段与枚举，不以普通事件行未列item_count撤销公共字段（表中同样未列session_id/device_id）。home_view重复列item_count不授予调用方覆盖权。既有50个事件中，49个普通事件均适用；不新增事件，也不把item_count改成体重笔数/待办数/账目数。
+ 
+-`track.track` 应先构造 session/device 基础字段，**只有该事件允许件数且未 omit 时才计算 item_count**；关闭分支绝不访问 items，也不能计算后再删除。已成功关闭后事件与render都能执行，reportEvent抛错不阻断主流程。`force`只旁路同意开关，不旁路读资格/deviceId/事件名白名单；data不能覆盖保留字段。开启持久化前不发事件，失败/hold不发，普通阈值变更不误发 analytics_toggle。必要消费者是settings toggle、track共有字段构造及原AD010/013同意窗口，不扩展全遥测系统。
++`analytics_toggle`是唯一不带item_count的事件，开/关均适用。成功关闭恰一次，对外payload仅 `session_id/device_id/enabled='false'`；本地EVENT_LOG的name/ts不属于对外payload。track先校验原读取资格、同意、deviceId与事件名，再按事件身份确定公共字段：**普通事件计算件数；analytics_toggle在任何items求值前排除件数，完全不读items，不能算完再删。** 既有`omitItemCount`保留为toggle调用标记，不允许调用方通过该选项制造另一个普通事件例外；data也不能覆盖session_id/device_id/item_count。不得给48个业务字段表逐项补公共字段来掩盖共有层混淆，亦不在单一threshold handler补字段。
++
++原隐私保证保持：`force`仅为toggle旁路同意开关，不旁路读取资格/deviceId/事件名及业务字段白名单；开启持久化前普通事件0、失败/hold0、成功后原正控1，再关闭后普通事件0；toggle只在持久化成功后上报，reportEvent抛错不阻render。AD010的清前持久同意与`data_clear.count`取值时点保持；它与清后当前库的公共item_count是两个字段，不合并或重算清前count。本次只恢复合法普通事件既有公共件数，不新增损坏普通事件的过滤/伪零策略。
++
++最小增量验证：真实settings阈值成功保存后事件含正确1/0非demo件数（含demo-only为0），普通事件保留字段不可覆盖；共享入口覆盖现有49普通事件及1个toggle例外，普通事件期望独立来自上述源规则，不能由被测ALLOWED是否含item_count倒推出期望。复用原关闭fail/hold/成功三字段、禁止items getter、reportEvent抛错与AD010/013用例作受影响回归；无需真实外发、全GUI重跑或661全量变异。详细事件/调用点及原证据适用边界见`arch-telemetry-events.json`和`arch-telemetry-receipt.md`。架构解释不代C/S独立判断，修复轮次由root沿原账结算。
+ 
+ ## 6. 最小验证、先交可运行结果与退出条件
+ 
+@@ -151,7 +155,7 @@
+ 
+ 下一步：root同步本稿IF版本并派mini按G1→G2→G3（G6可随共享段）实施，达到各首段闭合标准即交QA；G4/G5按qa-intake并入总15BUG闭环。本稿不分配未知development_bug_id、不自造fix_attempt_id、不改变旧CR/升级账、不改③结论。
+ 
+-## 9. v1.1 当前合稿回执（2026-11-20）
++## 9. v1.1 合稿回执（2026-11-20历史时点）
+ 
+ 15BUG已实施：数据8文件、字段21文件、图片6文件；35生产整体manifest aggregate `24a3b80490a01103ed61b98918240e22bb82c205ac25c47cb9855952a82ca213`。三组独立QA记录分别为 `qa-data-record.md`（6BUG、256自动测试限定PASS）、`qa-fields-record.md`（7BUG、254自动测试限定PASS）、`qa-images-record.md`（2BUG、180影响PASS；最后仅4目标重跑PASS，未再次运行其余176）。各组原生方法/受控边界/视觉范围见原记录，不相加为全仓通过，不据本稿关闭③BUG。
+ 

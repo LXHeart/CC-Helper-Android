@@ -1,0 +1,9 @@
+{
+  "id": "S9B-METHOD-02",
+  "source_sha256": "d9eac7f62ceec6eedfdd152d6a32e78472e8fdbd2058f85d01d50b78c8156754",
+  "negative": "clear-success-no-offstack",
+  "observed": "unexpected PASS exit0; mutated storage module loaded once",
+  "cause": "Real mounted todo page invalidator clears todo-store drafts even when central clearDrafts call removed; fixture did not exercise no todo page on current stack",
+  "resolution": "Add same settings object real confirm/clear with only settings on page stack and nonempty off-stack draft; retain run1 negative survivor and rerun only affected check/control group and 28 isolation impact",
+  "production_bug": false
+}

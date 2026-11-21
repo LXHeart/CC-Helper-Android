@@ -1,0 +1,48 @@
+{
+  "run_id": "TEST15-IMAGES-FIX-01",
+  "at": "2026-11-20T02:17:38.059139+00:00",
+  "scope": "offline integrity and handoff consistency only; no GUI or test rerun",
+  "checks": {
+    "qa-images-private-original.json": {
+      "mode": "0o600",
+      "privateExcludedFromIndex": true
+    },
+    "qa-images-status.json": {
+      "mode": "0o600",
+      "privateExcludedFromIndex": true
+    },
+    "captureIntegrity": {
+      "result": "PASS",
+      "capturedFiles": 43,
+      "checks": [
+        "bytes",
+        "sha256"
+      ],
+      "notNewNativeExecution": true
+    },
+    "manifestVerificationRecord": {
+      "result": "PASS",
+      "manifests": 9,
+      "evidence": "qa-images-final-verification.json"
+    },
+    "indexStillExact": true,
+    "restorationAndBoundaries": {
+      "result": "PASS",
+      "k6AndExtraExact": true,
+      "pending": 0,
+      "recordedRequestOrUpload": false
+    },
+    "frozenReleaseRecord": {
+      "result": "PASS",
+      "path": "pages/overview/index",
+      "controller": "disconnect finally; exit0",
+      "at": "2026-11-20T01:57:49.863Z"
+    },
+    "documentReferences": {
+      "result": "PASS",
+      "checked": 59,
+      "utf8": true,
+      "scope": "exact single-file inline references; wildcard families are listed in evidence index"
+    }
+  }
+}

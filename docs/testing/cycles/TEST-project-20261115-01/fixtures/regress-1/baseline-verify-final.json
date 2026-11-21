@@ -1,0 +1,31 @@
+{
+ "keys_current": [
+  "__qa_toasts__",
+  "shelf-life-manager-v1",
+  "shelf-life-manager-v1_prefs"
+ ],
+ "keys_baseline": [
+  "__qa_toasts__",
+  "shelf-life-manager-v1",
+  "shelf-life-manager-v1_prefs"
+ ],
+ "keys_equal": true,
+ "per_key": {
+  "__qa_toasts__": {
+   "equal": true,
+   "cur_sha": "bac93295f94fac75",
+   "base_sha": "bac93295f94fac75"
+  },
+  "shelf-life-manager-v1": {
+   "equal": true,
+   "cur_sha": "3df72b81361c59e3",
+   "base_sha": "3df72b81361c59e3"
+  },
+  "shelf-life-manager-v1_prefs": {
+   "equal": true,
+   "cur_sha": "670d77503e3c9252",
+   "base_sha": "670d77503e3c9252"
+  }
+ },
+ "all_equal": true
+}

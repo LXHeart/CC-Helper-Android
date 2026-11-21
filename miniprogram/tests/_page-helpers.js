@@ -31,6 +31,10 @@ function makeWxStub(opts){
       if (store[arg.key] === undefined){ arg.fail && arg.fail({ errMsg: "getStorage:fail data not found" }); return; }
       arg.success && arg.success({ data: store[arg.key] });
     },
+    getStorageInfo(arg){
+      if (opts.failStorageInfo){ arg.fail && arg.fail({ errMsg: "getStorageInfo:fail synthetic" }); return; }
+      arg.success && arg.success({ keys: Object.keys(store) });
+    },
     setStorage(arg){
       if (opts.gateWrites){ pending.writes.push(arg); return; }   // 手动 gate：交错可控
       store[arg.key] = arg.data;
@@ -158,6 +162,16 @@ function resetModules(db){
   storage.setFavHintOff(false);
 }
 
+/** Seed the external store, then obtain write eligibility through production load.
+ * resetModules intentionally remains memory-only: it must not bypass IF-project-05. */
+async function loadStoredDB(wxStub, db){
+  global.wx = wxStub;
+  wxStub.store[storage.LS_KEY] = JSON.stringify(db);
+  const result = await storage.load();
+  if (!result.writable) throw new Error("Fixture did not establish writable storage: " + result.state);
+  return result;
+}
+
 function tick(n){
   n = n || 1;
   let p = Promise.resolve();
@@ -177,5 +191,5 @@ function openAddPage(wxStub, query){
 }
 
 module.exports = { makeWxStub: makeWxStub, loadPage: loadPage, stubGetApp: stubGetApp,
-                   baseDB: baseDB, resetModules: resetModules, tick: tick,
+                   baseDB: baseDB, resetModules: resetModules, loadStoredDB: loadStoredDB, tick: tick,
                    openAddPage: openAddPage, ROOT: ROOT };

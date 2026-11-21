@@ -1,0 +1,285 @@
+{
+ "t0": "2026-11-15 21:06:24",
+ "seed": "[\"rm:shelf-life-manager-v1_todo\", \"rm:shelf-life-manager-v1_aikey\", \"main\", \"prefs\"]",
+ "refresh": {
+  "success": true
+ },
+ "inject": {
+  "modal": "function",
+  "toast": "function"
+ },
+ "afterDrawer": {
+  "success": true,
+  "currentPage": {
+   "pageId": 675,
+   "path": "pages/overview/index",
+   "query": {},
+   "route": "/pages/overview/index",
+   "title": "今日总览"
+  }
+ },
+ "entry": {
+  "success": true,
+  "currentPage": {
+   "pageId": 676,
+   "path": "pages/home/index",
+   "query": {},
+   "route": "/pages/home/index",
+   "title": "保质期管家"
+  }
+ },
+ "tapChip": {
+  "steps": [],
+  "page": {
+   "path": "pages/home/index",
+   "query": {}
+  },
+  "count": 5,
+  "text": "E2ET",
+  "tapped": 4,
+  "after": {
+   "path": "pages/home/index",
+   "query": {}
+  }
+ },
+ "afterChip": {
+  "filterText": "E2ET · 全部状态",
+  "chipsOn": [
+   {
+    "id": "c_e2et",
+    "name": "E2ET",
+    "on": true
+   }
+  ],
+  "total": 0,
+  "emptyKind": "filtered",
+  "emptyTitle": "该筛选下暂无物品"
+ },
+ "shot1": {
+  "success": true,
+  "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-project-20261115-01/screenshots/round-2/expiry-004/attempt-3/01-home-filtered-by-E2ET-category.png",
+  "imageWidth": 593,
+  "imageHeight": 1280
+ },
+ "tapSettings": {
+  "page": "pages/home/index",
+  "count": 1,
+  "text": "设置",
+  "tapped": true,
+  "after": {
+   "path": "pages/settings/index",
+   "query": {
+    "focus": "expiry"
+   }
+  }
+ },
+ "tapCatRow": {
+  "success": true
+ },
+ "catPage": {
+  "success": true,
+  "currentPage": {
+   "pageId": 679,
+   "path": "pages/category/index",
+   "query": {},
+   "route": "/pages/category/index",
+   "title": "分类管理"
+  }
+ },
+ "shot2": {
+  "success": true,
+  "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-project-20261115-01/screenshots/round-2/expiry-004/attempt-3/02-category-manage-before-delete.png",
+  "imageWidth": 593,
+  "imageHeight": 1280
+ },
+ "tapDelete": {
+  "steps": [],
+  "page": {
+   "path": "pages/category/index",
+   "query": {}
+  },
+  "count": 1,
+  "text": "删除",
+  "tapped": 0,
+  "after": {
+   "path": "pages/category/index",
+   "query": {}
+  }
+ },
+ "recorded": {
+  "modals": [
+   {
+    "title": "确认删除",
+    "content": "E2ET"
+   }
+  ],
+  "toasts": [
+   {
+    "title": "1 件物品即将到期，点右上角铃铛查看",
+    "icon": "none"
+   },
+   {
+    "title": "已删除分类「E2ET」",
+    "icon": "none"
+   }
+  ]
+ },
+ "catsAfter": [
+  {
+   "id": "c_cos",
+   "name": "化妆品",
+   "def": true,
+   "count": 0,
+   "countText": "0 件",
+   "defBadge": "默认",
+   "renameBtn": "重命名",
+   "deleteBtn": "删除"
+  },
+  {
+   "id": "c_food",
+   "name": "食品",
+   "def": true,
+   "count": 1,
+   "countText": "1 件",
+   "defBadge": "默认",
+   "renameBtn": "重命名",
+   "deleteBtn": "删除"
+  },
+  {
+   "id": "c_med",
+   "name": "药品",
+   "def": true,
+   "count": 0,
+   "countText": "0 件",
+   "defBadge": "默认",
+   "renameBtn": "重命名",
+   "deleteBtn": "删除"
+  }
+ ],
+ "storage": {
+  "lastCategory": null,
+  "lastShelfByCat": {},
+  "cats": [
+   "c_cos",
+   "c_food",
+   "c_med"
+  ],
+  "keys": [
+   "__qa_toasts__",
+   "shelf-life-manager-v1",
+   "shelf-life-manager-v1_prefs"
+  ]
+ },
+ "stackBefore": [
+  "pages/overview/index",
+  "pages/home/index",
+  "pages/settings/index",
+  "pages/category/index"
+ ],
+ "back": {
+  "steps": [
+   "pages/settings/index",
+   "pages/home/index"
+  ],
+  "shot": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-project-20261115-01/screenshots/round-2/expiry-004/attempt-3/03-home-filter-corrected-to-all.png",
+  "toasts": [
+   {
+    "title": "1 件物品即将到期，点右上角铃铛查看",
+    "icon": "none"
+   },
+   {
+    "title": "已删除分类「E2ET」",
+    "icon": "none"
+   },
+   {
+    "title": "原分类已删除，已显示全部分类",
+    "icon": "none"
+   }
+  ],
+  "stack": [
+   "pages/overview/index",
+   "pages/home/index"
+  ]
+ },
+ "homeAfter": {
+  "filterText": "全部 · 全部状态",
+  "chips": [
+   {
+    "id": "all",
+    "name": "全部",
+    "on": true
+   },
+   {
+    "id": "c_cos",
+    "name": "化妆品",
+    "on": false
+   },
+   {
+    "id": "c_food",
+    "name": "食品",
+    "on": false
+   },
+   {
+    "id": "c_med",
+    "name": "药品",
+    "on": false
+   }
+  ],
+  "emptyKind": "",
+  "emptyTitle": "",
+  "total": 1,
+  "listIds": [
+   "i_e2et_food_1"
+  ],
+  "stats": [
+   {
+    "key": "expired",
+    "label": "已到期",
+    "n": 0,
+    "zero": true
+   },
+   {
+    "key": "expiring",
+    "label": "即将到期",
+    "n": 1,
+    "zero": false
+   },
+   {
+    "key": "normal",
+    "label": "时间充足",
+    "n": 0,
+    "zero": true
+   }
+  ]
+ },
+ "storageAfter": {
+  "lastCategory": null,
+  "lastShelfByCat": {},
+  "cats": [
+   "c_cos",
+   "c_food",
+   "c_med"
+  ],
+  "keys": [
+   "__qa_toasts__",
+   "shelf-life-manager-v1",
+   "shelf-life-manager-v1_prefs"
+  ]
+ },
+ "consoleCli": {
+  "grep -n .": "1:[\"[info]\",\"[system]\",\"WeChatLib: 3.18.0 (2026.11.12 21:14:23)\"]\n--\n4:[\"[info]\",\"Lazy code loading is enabled. Only injecting required components.\"]",
+  "grep -i warn": "",
+  "grep -i error": "",
+  "grep -i fail": "",
+  "grep -i exception": "",
+  "grep -i uncaught": "",
+  "grep -i Error": ""
+ },
+ "t1": "2026-11-15 21:07:12",
+ "consoleNode": [],
+ "restore": {
+  "modal": "function",
+  "toast": "function",
+  "origLeft": "undefined"
+ }
+}

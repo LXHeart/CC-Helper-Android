@@ -1,0 +1,55 @@
+{
+  "db": {
+    "schemaVersion": 5,
+    "threshold": 7,
+    "notify": false,
+    "dnd": false,
+    "analytics": false,
+    "continuousMode": false,
+    "categories": [
+      {
+        "id": "c_food",
+        "name": "食品",
+        "def": true,
+        "order": 2
+      },
+      {
+        "id": "c_cos",
+        "name": "化妆品",
+        "def": true,
+        "order": 1
+      },
+      {
+        "id": "c_med",
+        "name": "药品",
+        "def": true,
+        "order": 3
+      }
+    ],
+    "items": [],
+    "weights": [],
+    "weightSettings": {
+      "unit": "jin",
+      "heightCm": null,
+      "targetWeightG": null,
+      "targetDate": "",
+      "onboarded": true
+    },
+    "ledgerEntries": [
+      {
+        "id": "TR19-L",
+        "type": "expense",
+        "amountFen": 12345,
+        "categoryId": "food",
+        "date": "2026-11-19",
+        "note": "TR19-delete",
+        "source": "manual",
+        "createdAt": 1795094755905
+      }
+    ],
+    "deviceId": "TR19-A",
+    "lastCategory": null,
+    "lastShelfByCat": {}
+  },
+  "tasks": []
+}

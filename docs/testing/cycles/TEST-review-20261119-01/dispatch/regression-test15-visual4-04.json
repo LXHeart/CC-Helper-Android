@@ -1,0 +1,56 @@
+{
+  "schema": 1,
+  "batchId": "R15-segment4-visual-04",
+  "baseline": "TEST15-IMAGES-FIX-01 / source-final262 exact / selection v1.8",
+  "reader": "/root/test15_regression_visual1",
+  "imageChannel": "functions.view_image native pixel channel verified by prior segment1/2/3 independent runs",
+  "inputImageOccurrencesIncludingReferences": 5,
+  "criteria": [
+    {
+      "caseId": "R15-039-I03-resize-white",
+      "criterion": "尺寸格式JPEG中原透明背景呈白色。",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-039-I03-resize-output-01.jpg",
+      "imageSha256": "7166fbaa29865a9a6131233e0f4e4eb0fb4f1420dd981db2fd61b36393d6af72",
+      "expectedSource": "docs/testing/test-cases.md v1.8 + dispatch/regression-test15-selection.md v1.8; kit需求2026-11-06-3 / kit/F-03-AC-03/a1",
+      "captureSource": "受控选择本轮300×200 alpha源，红色中心矩形外透明；实际JPEG保存出口复制，多点见transparent-jpeg-multipoint.json",
+      "references": []
+    },
+    {
+      "caseId": "R15-039-I03-resize-no-black",
+      "criterion": "尺寸格式JPEG四周无黑边。",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-039-I03-resize-output-01.jpg",
+      "imageSha256": "7166fbaa29865a9a6131233e0f4e4eb0fb4f1420dd981db2fd61b36393d6af72",
+      "expectedSource": "docs/testing/test-cases.md v1.8 + dispatch/regression-test15-selection.md v1.8; kit需求2026-11-06-3 / kit/F-03-AC-03/a1",
+      "captureSource": "同真实300×200成品，周边4px全扫描3936点黑点0",
+      "references": []
+    },
+    {
+      "caseId": "R15-039-I03-water-white",
+      "criterion": "透明源经过平铺水印生成的JPEG背景呈白色。",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-039-I03-water-output-01.jpg",
+      "imageSha256": "96fedbb796df5b02875af26e061ddb70219903075ea8e460fc42423b09a08cb0",
+      "expectedSource": "docs/testing/test-cases.md v1.8 + dispatch/regression-test15-selection.md v1.8; kit需求2026-11-06-3 / kit/F-03-AC-03/a1",
+      "captureSource": "本轮透明源，真实watermark tile/TR19生成实际JPEG；保留可见水印灰描边",
+      "references": []
+    },
+    {
+      "caseId": "R15-039-I03-water-no-black",
+      "criterion": "透明源水印JPEG四周无黑边。",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-039-I03-water-output-01.jpg",
+      "imageSha256": "96fedbb796df5b02875af26e061ddb70219903075ea8e460fc42423b09a08cb0",
+      "expectedSource": "docs/testing/test-cases.md v1.8 + dispatch/regression-test15-selection.md v1.8; kit需求2026-11-06-3 / kit/F-03-AC-03/a1",
+      "captureSource": "同真实300×200成品，周边4px3936点黑点0，不把正常灰水印轮廓当黑边",
+      "references": []
+    },
+    {
+      "caseId": "R15-039-I03-white-note",
+      "criterion": "尺寸格式界面可见“输出为JPG时透明区域会自动填白”说明。",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/regress-test15/segment4/R15-039-I03-a1-jpeg-note.png",
+      "imageSha256": "c72ea12b9cdf66c24be405e0097292862f94bb6e1f7c5df01042fdd09a15e075",
+      "expectedSource": "docs/testing/test-cases.md v1.8 + dispatch/regression-test15-selection.md v1.8; kit需求2026-11-06-3 / kit/F-03-AC-03/a1",
+      "captureSource": "R15-039-I03-resize-before.json，选透明300×200后默认JPG，说明区域在画面内",
+      "references": []
+    }
+  ],
+  "dispatchCheckedAt": "2026-11-20T22:46:14.378570+08:00"
+}

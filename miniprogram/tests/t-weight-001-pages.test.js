@@ -32,7 +32,7 @@ const weight = require("../utils/weight.js");
 const i18n = require("../i18n/index.js");
 const weightData = require("../i18n/weight-data.js");
 const handoff = require("../utils/weight-handoff.js");
-const { makeWxStub, loadPage, stubGetApp, tick } = require("./_page-helpers.js");
+const { makeWxStub, loadPage, stubGetApp, loadStoredDB, tick } = require("./_page-helpers.js");
 
 const MINI = path.resolve(__dirname, "..");
 const L = i18n.ns("weight");
@@ -257,16 +257,17 @@ test("记一笔 · **取消**按来源回，且**不落库**（F-02-AC-22 · D-2
   assert.equal(navs.length, 1, "取消没有产生导航");
   assert.equal(navs[0].type, "navigateBack", "来源=首页时取消应回上一页：" + navs[0].type);
   assert.equal(core.getDB().weights.length, 0, "取消却写了一条记录");
-  // 缺省来源（总览快捷入口）→ **回瘦了么首页**（F-02-AC-22「总览保存回首页」）。
+  // F-02-AC-22 来源表：总览取消回原实例；保存才去体重首页。
   const page2 = openPage("pages/weight/add.js", [], {}, {});
   page2.onCancel();
   const navs2 = global.wx.pending.navs;
-  assert.equal(navs2[0].type, "redirectTo", "总览来源的取消应 redirectTo 瘦了么首页：" + navs2[0].type);
-  assert.equal(navs2[0].url, "/pages/weight/index", "总览来源的取消回错页：" + navs2[0].url);
+  assert.equal(navs2[0].type, "navigateBack", "总览来源取消应回原实例：" + navs2[0].type);
+  assert.equal(core.getDB().weights.length, 0, "总览取消却写了一条记录");
 });
 
 test("记一笔 · 保存**按来源返回**并**落一条**（F-02-AC-22 / F-02-AC-25）", async () => {
   const page = openPage("pages/weight/add.js", [], {}, { from: "list" });
+  await loadStoredDB(global.wx, core.getDB()); // IF05: production read qualifies this write.
   page.onValueInput({ detail: { value: "67.5" } });
   page.onSave();
   await tick(3);
@@ -565,6 +566,7 @@ test("设置 · **取消目标编辑**丢草稿、回已保存值（**绝不提�
 
 test("设置 · **清除目标**先取消再确认：取消保目标，确认清空（F-05-AC-16）", async () => {
   const page = openPage("pages/weight/settings.js", [], { targetWeightG: 60000, targetDate: "2026-12-01", unit: "kg" });
+  await loadStoredDB(global.wx, core.getDB()); // IF05: direct setDB alone is not write eligibility.
   page.onClearTarget();
   const modal = global.wx.pending.modals[0];
   assert(modal, "清除目标没有二次确认（F-05-AC-16）");

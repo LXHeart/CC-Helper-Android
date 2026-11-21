@@ -1,0 +1,42 @@
+[
+  {
+    "name": "large",
+    "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/smoke-01/TR19-large.png",
+    "w": 4000,
+    "h": 3000,
+    "bytes": 52600,
+    "sha256": "02fd8163e54989b4ccb5159aa77dadbfcc0e8d213520e5cd3860ba09641d26f5"
+  },
+  {
+    "name": "A",
+    "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/smoke-01/TR19-A.png",
+    "w": 100,
+    "h": 100,
+    "bytes": 876,
+    "sha256": "132d74c964bbb5876456c2da5abdd8a881586b238d4d51d32a1a71f403626c55"
+  },
+  {
+    "name": "B",
+    "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/smoke-01/TR19-B.png",
+    "w": 100,
+    "h": 100,
+    "bytes": 774,
+    "sha256": "0c7945e1a694b066532d54d7cff431b9b65763998f8baef37873c737903b921b"
+  },
+  {
+    "name": "C",
+    "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/smoke-01/TR19-C.png",
+    "w": 100,
+    "h": 100,
+    "bytes": 1002,
+    "sha256": "a1b7da0387bc8a4dd17eea3d8576ab78303cb0bf610d7d517ef5293c58a22af6"
+  },
+  {
+    "name": "wide",
+    "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/smoke-01/TR19-wide.png",
+    "w": 1000,
+    "h": 600,
+    "bytes": 5249,
+    "sha256": "d356070ce8926ff294bef0f0f292f5509b04df183ea8ef5ca6cd60c9773c55ed"
+  }
+]

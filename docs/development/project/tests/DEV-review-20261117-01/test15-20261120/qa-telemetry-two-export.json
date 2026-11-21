@@ -1,0 +1,32 @@
+{
+  "raw_export": "/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/test15-telemetry-export-h84m7gss/qa-telemetry-mutation-export-all.json",
+  "raw_sha256": "e8985f8321c8bdca55bf631179f6d7288add9495d0dae19be9a15e80d035f3ba",
+  "format_note": "Raw export has __MUTATION_EXPORT__ line prefix; first generic json.loads attempt failed before mutation execution; parsed by official prefix rule, no new export required.",
+  "registry_count": 661,
+  "mutations": [
+    {
+      "id": "M209",
+      "desc": "`analytics_toggle` 带了 `item_count`（omitItemCount 失效）→ 「关闭后不再上报台账件数」这句对外承诺是**假的**（DoD 51）",
+      "file": "miniprogram/utils/track.js",
+      "from": "  if (name !== \"analytics_toggle\"){",
+      "to": "  if (true){",
+      "anchor_count": 1,
+      "parse_exit_code": 0,
+      "original_sha256": "f856adecaba8e1737f30e548e050decc2b09c7d9ff62734b5674b006837a0ae5",
+      "mutant_sha256": "3206a3cdb544b756b22ea0c520ef4206336fb620d814ae1cdcd054d3ae2f9d31"
+    },
+    {
+      "id": "M263",
+      "desc": "埋点 `item_count` **不剔除示例件** → 北极星口径把 45 件示例算成用户的物品（DoD 42 / §1.5）",
+      "file": "miniprogram/utils/track.js",
+      "from": "    payload.item_count = db.items.filter(function(x){ return x.demo !== true; }).length;",
+      "to": "    payload.item_count = db.items.filter(function(x){ return true; }).length;",
+      "anchor_count": 1,
+      "parse_exit_code": 0,
+      "original_sha256": "f856adecaba8e1737f30e548e050decc2b09c7d9ff62734b5674b006837a0ae5",
+      "mutant_sha256": "245508f12e3a266e10fa8bbcc7a6758a90ee214c4c8dd54a037fe2041169b997"
+    }
+  ],
+  "parse_temp": "/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/test15-telemetry-anchor-l6ro3av0",
+  "process_reaped": true
+}

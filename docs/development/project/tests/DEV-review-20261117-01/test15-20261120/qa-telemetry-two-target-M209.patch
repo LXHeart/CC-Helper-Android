@@ -1,0 +1,11 @@
+--- miniprogram/utils/track.js
++++ miniprogram/utils/track.js
+@@ -80,7 +80,7 @@
+     device_id: devId
+   };
+   // Count is common to ordinary events; toggles must never inspect items.
+-  if (name !== "analytics_toggle"){
++  if (true){
+     payload.item_count = db.items.filter(function(x){ return x.demo !== true; }).length;
+   }
+ 

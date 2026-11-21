@@ -1,0 +1,21 @@
+{
+  "time": "2026-11-17T07:24:30.288271+08:00",
+  "source_manifest_verified": true,
+  "test_manifest_verified": true,
+  "syntax_checks": {
+    "commands": [
+      "node --check miniprogram/tests/_review-a2-fixture.cjs",
+      "node --check miniprogram/tests/review-a2-protocol.test.js",
+      "node --check miniprogram/tests/review-a2-pages.test.js"
+    ],
+    "prior_exec_time": "2026-11-17T07:20+08:00",
+    "exit_code": 0
+  },
+  "git_diff_check": {
+    "scope": "six migrated formal test files",
+    "prior_exec_time": "2026-11-17T07:20+08:00",
+    "exit_code": 0
+  },
+  "native_log_frozen": true,
+  "gui_released": true
+}

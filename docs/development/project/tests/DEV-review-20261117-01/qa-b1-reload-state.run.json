@@ -1,0 +1,17 @@
+{
+  "command": [
+    "/usr/local/bin/wechatide",
+    "-c",
+    "Codex",
+    "automation_evaluate",
+    "--project",
+    "/Users/LXH/claude/CC Helper/miniprogram",
+    "--fn-source",
+    "function(){var p=getCurrentPages().slice(-1)[0],app=getApp(),fs=wx.getFileSystemManager(),source=wx.env.USER_DATA_PATH+\"/qa-b1-synthetic-1112.jpg\";var exists;try{fs.accessSync(source);exists=true;}catch(e){exists=false;}return {route:p.route,pageCount:getCurrentPages().length,probe:!!app.__qaB1,sourceExists:exists,hasImg:p.data.hasImg};}"
+  ],
+  "cwd": "/Users/LXH/claude/CC Helper",
+  "start": "2026-11-17T11:18:25.496678+08:00",
+  "end": "2026-11-17T11:18:26.554731+08:00",
+  "exit": 0,
+  "identity_redacted": false
+}

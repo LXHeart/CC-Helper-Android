@@ -7,6 +7,11 @@
   <!-- ⚠️ **r39 · 读盘失败态**（体验规范 §2.5 · 判据 D-1/D-4/D-6）：
    *   必须**排在 `loading` 之后、内容之前**，且**不得**复用空态文案
    *   （说「没有」= 谎报 = 用户以为是自己没记过 → 会重记一遍 → 污染真数据）。 -->
+  <view wx:elif="{{maintenance}}" class="card err-card">
+    <view class="err-t">{{L.clearRecoveryTitle}}</view>
+    <view class="err-h">{{maintenanceText}}</view>
+    <button class="btn-ghost retry-btn" loading="{{maintenanceBusy}}" disabled="{{maintenanceBusy}}" bindtap="onRecoverClear">{{L.clearRecoveryRetry}}</button>
+  </view>
   <view wx:elif="{{loadError}}" class="card err-card">
     <view class="err-t">{{L.loadError}}</view>
     <view class="err-h">{{L.loadErrorHint}}</view>

@@ -42,7 +42,6 @@ const ai = require("../../utils/ai.js");
 const todoStore = require("../../utils/todo-store.js");
 /* ⚠️ **瘦了么语音交接的临时值**（T-project-004 · IF-project-03）：全量清空后必须失效
    （「还没保存的体重」绝不能被清空动作之外的东西带出去）。 */
-const weightHandoff = require("../../utils/weight-handoff.js");
 
 /**
  * 分组键（**同时是 `?focus=` 的合法值** · IF-project-02）。
@@ -119,6 +118,9 @@ Page({
     /** 全量清空的完成状态（**只有全部成功才有**）。 */
     clearDone: "",
     /** 全量清空的失败明细（**有失败项时不显示完成状态**）。 */
+    maintenance: false,
+    maintenanceBusy: false,
+    maintenanceText: "",
     clearFailures: []
   },
 
@@ -145,15 +147,20 @@ Page({
   onRetry(){
     this.setData({ loading: true, loadError: false });
     const app = getApp();
-    if (!app.globalData.ready){
-      this.setData({ loading: false, loadError: true });
-      return;
-    }
-    app.globalData.ready.then(() => this.render())
+
+    return app.reloadData({ readOnly: true }).then(() => this.render())
       .catch(() => this.setData({ loading: false, loadError: true }));
   },
 
   render(){
+    const maintenance = storage.getMaintenanceState();
+    const labels = i18n.ns("settings");
+    const busy = maintenance.blocked && maintenance.status !== "recoveryRequired" && maintenance.status !== "outcomeUnknown";
+    this.setData({ maintenance: maintenance.blocked, maintenanceBusy: busy,
+      maintenanceText: maintenance.status === "outcomeUnknown" ? labels.clearOutcomeUnknown : (busy ? labels.clearWorking : labels.clearRecoveryHint) });
+    if (maintenance.blocked){ this.setData({ loading: false, clearDone: "" }); return; }
+    if (getApp().globalData.loadError){ this.setData({ loading: false, loadError: true }); return; }
+    if (this.data.loadError) this.setData({ loadError: false });
     const db = core.getDB();
     const L = i18n.ns("settings");
     // ⚠️ **示例数据入口按包版本决定**（develop / trial 才渲染）
@@ -188,7 +195,7 @@ Page({
       // ⚠️ **识别密钥状态**（DoD 98）：已配置 → **掩码**（绝不明文回显）；未配置 → **明说不可用**
       aiKeyStatus: ai.hasKey() ? i18n.fmt(L.aiKeyConfigured, { mask: ai.maskKey() }) : L.aiKeyNotConfigured,
       aiChannelStatus: ai.hasKey() ? L.aiChannelOn : L.aiChannelOff,
-      aiKeyInputValue: "",
+      aiKeyInputValue: this.aiKeyDraft || "",
       showDemo: envVersion === "develop" || envVersion === "trial",
       privacyDetail: [
         { t: L.privacyDetailTitle, b: L.privacyDetail1 },
@@ -279,7 +286,6 @@ Page({
             wx.showToast({ title: L.todoClearFailed, icon: "none", duration: 2000 });
             return;
           }
-          self.invalidateSessionState();
           wx.showToast({ title: L.todoCleared, icon: "none" });
           self.loadTodo();
         }).catch(function(){
@@ -344,14 +350,13 @@ Page({
   onToggleAnalytics(e){
     const next = !!e.detail.value;
     const self = this;
-    const from = core.getDB().analytics !== false;
     storage.commit(function(){
       const db = core.getDB();
-      db.analytics = next;
-      return storage.save(db);
+      if (!next) db.analytics = false;
+      return storage.save(db, false, { grantAnalytics: next });
     }, function(){ return next ? i18n.t("toast.analyticsOn") : i18n.t("toast.analyticsOff"); })
       .then(function(ok){
-        if (!ok) return;                      // ⚠️ 落盘失败 → **不上报**
+        if (!ok){ self.render(); return; }
         // ⚠️ **只带 device_id，不带 item_count**（§12：否则对外承诺是假的）
         track.track("analytics_toggle", { enabled: next }, { force: true, omitItemCount: true });
         self.render();
@@ -398,13 +403,12 @@ Page({
       return;
     }
     const cleared = ai.clearKey();          // 返回「密钥是否真的不在了」
-    this.aiKeyDraft = "";
-    this.setData({ aiKeyInputValue: "" });
     if (!cleared){
       wx.showToast({ title: i18n.t("toast.aiKeyClearFailed"), icon: "none", duration: 2000 });
-      this.render();                        // 回读真实状态：仍显示「已配置」
       return;
     }
+    this.aiKeyDraft = "";
+    this.setData({ aiKeyInputValue: "" });
     wx.showToast({ title: i18n.t("toast.aiKeyCleared"), icon: "none" });
     this.render();
   },
@@ -506,102 +510,59 @@ Page({
     wx.showToast({ title: i18n.ns("settings").privacyRejected, icon: "none", duration: 2000 });
   },
 
-  /** 清空全部数据（**二次确认**；覆盖四模块 + 共享密钥 + 会话临时态）。
-   *  ⚠️ **按真实删除结果如实提示**（CR-009）：主键删成但附属键有残留 → 「部分未能清除」，
-   *    **不显示完成状态**，改显示失败明细与重试（重试入口就是**再次点击清空**，`clearAll` 幂等）；
-   *    主键删除失败 → 原数据完好，只报失败，不埋点、不谎报「已清空」。 */
+  /** IF-project-03: recovery is a separate explicit action, never another clear. */
   onClear(){
+    if (storage.getMaintenanceState().blocked){ this.render(); return; }
     const self = this;
-    const L = i18n.ns("settings");
     wx.showModal({
       title: i18n.ns("common").confirmClearTitle,
-      // ⚠️ **确认框用它自己的文案**（`confirmClearBody`）→ 里面写明「不可恢复，也暂时无法从导出的文件找回」
-      //   （DoD 61③：删除是**单向门**）；**不要**用行内提示 `clearHint` 顶替（那是「清除缓存不会删数据」那一句）。
-      // ⚠️ **T-project-004**：文案已扩到**四模块 + 共享密钥 + 会话临时态**的全量范围（expiry F-07-AC-11）。
       content: i18n.ns("common").confirmClearBody,
       confirmColor: "#a5463d",
       success: function(res){
         if (!res.confirm) return;
-        const count = core.getDB().items.length;
-        storage.clearAll().then(function(result){
-          if (!result.mainDeleted){
-            wx.showToast({ title: i18n.t("toast.clearFailed"), icon: "none", duration: 2000 });
-            return;                         // 主键没删成：数据还在，什么都不谎报
-          }
-          const failures = result.failures || [];
-          if (!result.ok || failures.length){
-            // ⚠️ **有失败项 → 绝不显示完成状态**（界面说「已清空」= 说谎 · expiry F-07-AC-12~14）。
-            self.setData({
-              clearDone: "",
-              clearFailures: failures.map(function(k){ return { name: self.failureLabel(k) }; })
-            });
-            // ⚠️ **toast 沿用既有口径**（`toast.clearPartial`：明说「部分未能清除」+ 重试入口）。
-            wx.showToast({ title: i18n.t("toast.clearPartial"), icon: "none", duration: 2000 });
-            self.render();                  // 主库已清，界面回到空态；残留键等用户重试
-            return;
-          }
-          track.track("data_clear", { count: count });
-          self.invalidateSessionState();
-          self.setData({ clearDone: L.clearDone, clearFailures: [] });
-          wx.showToast({ title: i18n.t("toast.cleared"), icon: "none" });
-          self.render();
+        const work = storage.clearAll();
+        self.setData({ clearDone: "", clearFailures: [] });
+        self.render();
+        work.then(function(result){
+          if (result.ok && Number.isInteger(result.reportCount)) track.track("data_clear", { count: result.reportCount });
+          self.showClearResult(result);
         });
       }
     });
   },
 
-  /** 失败键名 → 人话标签（**只给键名，绝不给任何数据内容 / 密钥**）。 */
-  failureLabel(key){
-    const L = i18n.ns("settings");
-    if (key === storage.LS_KEY) return L.clearFailMain;
-    if (key === storage.PREFS_KEY) return L.clearFailPrefs;
-    if (key === storage.CORRUPTED_KEY) return L.clearFailCorrupted;
-    if (key === ai.KEY_STORAGE) return L.clearFailKey;
-    if (key === todoStore.TODO_KEY) return L.clearFailTodo;
-    return String(key);
+  onRecoverClear(){
+    if (this.data.maintenanceBusy) return;
+    const work = storage.recoverPendingClear();
+    this.render();
+    return work.then(result => this.showClearResult(result));
   },
 
-  /**
-   * 让**本次会话**里残留的临时态失效（清空待办 / 全量清空之后）。
-   *
-   * ⚠️ **挂接点契约**（T-project-004 定；各模块任务在模块侧实现）：
-   *   ① **应用级临时态**（语音识别结果的跨页交接）：本页**直接清**（`globalData` 里拿得到）；
-   *   ② **模块级临时态**（瘦了么语音交接值）：走模块自己的 API（`weightHandoff.takePending()`）；
-   *   ③ **页面实例上的会话草稿 / 撤销上下文**：待办相关页面实现 `invalidateSessionState()`
-   *      时由本页调用；**还没实现时跳过**（不得抛错、不得因此放弃清空）。
-   */
-  invalidateSessionState(){
-    // ⚠️ **`getApp()` 在闸门 / 单测桩里可能不存在** → 必须容错（不许让清空动作因取不到 app 而崩）。
-    const app = (typeof getApp === "function") ? getApp() : null;
-    if (app && app.globalData){
-      app.globalData.todoVoiceFill = null;
-      app.globalData.ledgerVoiceFill = null;
-      // ⚠️ **「保存后定位」的交接值也要作废**（BUG-QA2-2 同类点）：
-      //   它指向一条**刚被清掉的**待办 → 列表页会照着它切 tab + 提示「已移至以后」
-      //   → 用户看见一条根本不存在的条目的去向提示（界面说谎）。
-      app.globalData.todoLocate = null;
-    }
-    weightHandoff.takePending();
-    // ⚠️ **待办的会话草稿表**（BUG-QA2-2）：草稿表在 `todoStore` 里（模块级）→
-    //   **栈外**残留的草稿（页面已卸载、只留在内存里）也必须作废 →
-    //   否则清空待办后再进「新建待办」仍显示「继续上一笔草稿」+ 旧标题（F-07-AC-10）。
-    todoStore.clearDrafts();
-    try{
-      if (typeof getCurrentPages === "function"){
-        const pages = getCurrentPages();
-        for (let i = 0; i < pages.length; i++){
-          const p = pages[i];
-          // ⚠️ **不许调自己**（R-1 修复轮实测）：**本页也在页面栈里** →
-          //   自己调自己 → 每层都重跑一遍失效逻辑 → 递归到栈溢出（几千层）。
-          //   轻则白跑几千层；**重则把「清空全部数据」卡住十几秒**（每一层都跟着
-          //   重画一遍栈内页面的表单）→ 用户以为界面死了。
-          if (!p || p === this) continue;
-          if (typeof p.invalidateSessionState === "function"){
-            try{ p.invalidateSessionState(); }catch(e){}
-          }
-        }
-      }
-    }catch(e){}
+  showClearResult(result){
+    const L = i18n.ns("settings");
+    this.setData({ clearDone: result.ok ? L.clearDone : "",
+      clearFailures: result.status === "failed" && result.reason !== "restored" && result.reason !== "noPendingClear"
+        ? (result.failures || []).map(key => ({ name: this.failureLabel(key) })) : [] });
+    if (result.ok) wx.showToast({ title: i18n.t("toast.cleared"), icon: "none" });
+    else if (result.status === "failed") wx.showToast({ title: L.clearPreserved, icon: "none", duration: 2000 });
+    this.render();
+  },
+
+  failureLabel(key){
+    const L = i18n.ns("settings");
+    if (key === "main" || key === storage.LS_KEY) return L.clearFailMain;
+    if (key === "prefs" || key === storage.PREFS_KEY) return L.clearFailPrefs;
+    if (key === "corrupted" || key === storage.CORRUPTED_KEY) return L.clearFailCorrupted;
+    if (key === "aiKey" || key === ai.KEY_STORAGE) return L.clearFailKey;
+    if (key === "todo" || key === todoStore.TODO_KEY) return L.clearFailTodo;
+    return L.clearFailJournal;
+  },
+
+  invalidateSessionState(scope){ storage.invalidateSessionState(scope || "all"); },
+
+  clearKeyDraft(){
+    this.aiKeyDraft = "";
+    this.setData({ aiKeyInputValue: "" });
   },
 
   /** 载入示例数据（**追加**，绝不覆盖用户数据）。 */

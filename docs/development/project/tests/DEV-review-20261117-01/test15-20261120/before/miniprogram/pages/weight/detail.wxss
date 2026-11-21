@@ -1,0 +1,46 @@
+/* P22 瘦了么 · 记录详情 */
+
+/* ⚠️ **热区纪律**：动作按钮（`.btn-ghost` 88rpx / `.btn-danger` 100rpx）与返回按钮都 ≥ 88rpx。 */
+
+/* —— 记录内容 —— */
+.detail-card{ padding:36rpx; }
+/* ⚠️ **体重行**：主数值 + **可见的「修改」入口**（D-204） */
+.detail-v-row{ display:flex; align-items:flex-start; justify-content:space-between; }
+.detail-v{ font-size:56rpx; font-weight:700; color:#29251f; margin-bottom:20rpx; }
+.detail-row{
+  display:flex; align-items:flex-start; justify-content:space-between;
+  padding:16rpx 0; border-top:2rpx solid #ded5c8;
+}
+.detail-k{ font-size:26rpx; color:#6a635a; flex:0 0 auto; }
+.detail-val{
+  font-size:28rpx; color:#29251f; flex:1; min-width:0; text-align:right; margin-left:24rpx;
+  word-break:break-all;
+}
+/* ⚠️ **「修改」入口**（D-204 · 每个可改字段一个**看得见**的入口）
+   → 次级色 + 下划线（弱但可辨）；热区由 `.detail-mod` 自己声明（≥ 44px）。 */
+.detail-mod{
+  min-height:44px; line-height:44px; flex:0 0 auto; margin-left:16rpx; padding:0 8rpx;
+  color:#3d2537; font-size:26rpx; text-decoration:underline;
+}
+
+/* —— 危险动作（**独立区域** · D-204：删除不与普通动作并排） —— */
+.danger-zone{ margin-top:40rpx; padding-top:24rpx; border-top:2rpx solid #ded5c8; }
+.danger-hint{ font-size:24rpx; color:#6a635a; margin-bottom:16rpx; }
+.danger-btn{ margin:0 auto; }
+
+/* —— 语音原文（**仅本机**） —— */
+.raw-t{ font-size:28rpx; font-weight:600; color:#4a443c; }
+.raw-b{
+  font-size:26rpx; color:#29251f; margin-top:12rpx; line-height:1.6;
+  word-break:break-all;
+}
+.raw-h{ font-size:22rpx; color:#6a635a; margin-top:10rpx; }
+
+/* —— 动作 —— */
+.ops{ display:flex; margin-top:24rpx; }
+.op-btn{ flex:1; min-width:0; margin-right:20rpx; }
+.op-btn:last-child{ margin-right:0; }
+
+/* —— 记录已不存在 —— */
+.err-card{ text-align:center; padding:48rpx 40rpx; }
+.back-btn{ margin-top:28rpx; }

@@ -1,0 +1,48 @@
+{
+  "fix_attempt_id": "DEV-review-20261117-01-A1-02",
+  "start": "2026-11-17T06:33:56.410528+08:00",
+  "end": "2026-11-17T06:33:57.330927+08:00",
+  "command": [
+    "node",
+    "--test",
+    "miniprogram/tests/review-a1-pages.test.js",
+    "miniprogram/tests/t-todo-001-pages.test.js",
+    "miniprogram/tests/storage-queue.test.js",
+    "miniprogram/tests/clear-results.test.js",
+    "miniprogram/tests/review-a1-02-retry.test.js"
+  ],
+  "node": "v22.22.3",
+  "exit": 0,
+  "files": [
+    {
+      "path": "miniprogram/tests/review-a1-pages.test.js",
+      "sha256": "c3d2668a58ee0c8a9321a071c8c141e5e39d295d8e867a9fce5f66fd26ad789d"
+    },
+    {
+      "path": "miniprogram/tests/t-todo-001-pages.test.js",
+      "sha256": "a337923461e08e21a466bf1c43795f37cb0e93e4f0788c95769db939beddae7c"
+    },
+    {
+      "path": "miniprogram/tests/storage-queue.test.js",
+      "sha256": "bace68a64f28e708bf5a7de2f4c28d8b0651616f05ce765be58e3e25775c37b4"
+    },
+    {
+      "path": "miniprogram/tests/clear-results.test.js",
+      "sha256": "5a455d3edeaa7f441ae4bbb091a67104bcdd926bc31dcaacac1b0966f6b84610"
+    },
+    {
+      "path": "miniprogram/tests/review-a1-02-retry.test.js",
+      "sha256": "3019226e56150a72e2c19f82ee502a7dba28b3c8d443e583030312166ce0fd85"
+    },
+    {
+      "path": "miniprogram/tests/_page-helpers.js",
+      "sha256": "a6fdef7808fd49ffa309f4373ea499064a20cf6d346bb523c9a264b61204ec9d"
+    },
+    {
+      "path": "miniprogram/tests/_review-a1-fixture.cjs",
+      "sha256": "c74627e3dcc622a5579ecfc868134d0b271727977b4789e2153adb9284118e44"
+    }
+  ],
+  "prior_test_files_changed": [],
+  "aggregate_sha256": "8b0445f4fd57833b4de4ce9fc49947648bc44e53241b0e467b48180a334f4068"
+}

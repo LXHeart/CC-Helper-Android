@@ -1,0 +1,322 @@
+/* ============================================================================
+ * app.wxss —— 全局样式 + 设计令牌
+ * ----------------------------------------------------------------------------
+ * ⚠️ **`:root` → `page{}`**（PRD §14.4 迁移清单「CSS 自定义属性」行）：
+ *   小程序**没有 `:root`**（根选择器是 `page`），且官方 WXSS 文档**未对 `var()` 能否展开作承诺**
+ *   —— 有的基础库版本整条 `--x` 声明被**静默跳过**、**不报错**。
+ *   → 27 个令牌**全部落在 `page{}`**（不多不少，与原型 `:root` 的 27 个逐名一致）。
+ *   → **不得运行时降级**：小程序没有 `document.documentElement`、没有 `style.setProperty`，
+ *     所以「运行时兜底」这条路**不存在**，只能靠「令牌落地 + 真机实测展开」。
+ *   → 真机验证责任见 §14.5 L3 清单第 11 行（WXSS 变量与伪类 · 真机）。
+ *
+ * ⚠️ **`:nth-child(n)` 一律不用**（官方明确「不支持带参数的伪类和伪元素选择器」）——
+ *   语音「识别中…」的 6 个波纹改成 `wx:for` + `animation-delay`（见 add 页）。
+ *
+ * ⚠️ **不写 `overflow:auto` 造滚动层**：小程序是页面级滚动（`page` 容器），
+ *   没有 H5 那种内部滚动层 → 横向滚动用 `<scroll-view scroll-x>`。
+ *
+ * ⚠️ **安全区**：`env(safe-area-inset-bottom)` 逐机型实测（L3 清单第 6 行）。
+ * ========================================================================== */
+
+page{
+  /* —— 背景（暖纸） —— */
+  --bg:#f5f0e8; --bg2:#efe8dc; --bg-grad:linear-gradient(180deg,#f5f0e8 0%,#efe8dc 100%);
+  /* —— 卡片 —— */
+  --surface:#fffdfa; --surface-2:#faf7f2; --surface-sunken:#f2ece3; --surface-note:#f3e9d8;
+  /* —— 主色（梅子紫） —— */
+  --primary:#4d3045; --primary-deep:#3d2537; --primary-grad:linear-gradient(135deg,#4d3045,#3d2537);
+  /* —— 品牌浅底 / 分类标签底字 —— */
+  --tag-bg:#e8dfe5; --label-bg:#efe9e0; --label-fg:#6b6157;
+  /* —— 文字 ——
+   * ⚠️ `--text-disabled` 是**置灰文字色**（#6a635b）。
+   *   现状的置灰用 `opacity:.28~.45` 弱化 → 实测 1.45~1.89:1，远低于 4.5:1
+   *   → 改为**换色**而不是加 opacity（PRD §8.1 描边/文字审计口径）。
+   *   ⚠️ `--text-sub` = #6a635a（暖纸调性修正值，全底 ≥4.5:1）—— 变异闸 M3 的锚点字面量是它。 */
+  --text:#29251f; --text-2:#4a443c; --text-sub:#6a635a; --text-disabled:#6a635b; --hint:#6b5a48;
+  /* —— 危险 / 警告 / 正常 —— */
+  --danger:#a5463d; --danger-bg:#f3dfd6;
+  /* ⚠️ **危险色的深一档**（体验规范 §2.5 读盘失败态的说明文字）：
+   *   `--danger` #a7473e 在 `--danger-bg` #f3dfd6 上是 **4.52:1**（正文 ≥4.5:1 合格），
+   *   但**标题与说明用同一个色会失去层次**（说明读起来像又一个标题）。
+   *   → 加一档更深的 `#8f3d33`（同底色 **5.67:1**）专供**说明文字**。
+   *   ⚠️ **必须与原型 `:root` 同名同值**（第四闸的令牌表双向对账）→ 两侧都改了才算数。 */
+  --danger-deep:#8f3d33;
+  --warn:#7e5e34; --warn-bg:#f7ecdb;
+  --ok:#436d54; --ok-bg:#dfe8df;
+  /* —— 分割线 / 描边 ——
+   * ⚠️ `--line-input` 与 `--line-check` **同值不同义**（值都是 #988575）：
+   *   前者是输入控件边界、后者是待勾选框边界 —— 语义独立，但守卫用 Set 收集 → 同值不冲突。 */
+  --line:#ded5c8; --line-2:#e8dfd1;
+  /* ⚠️ 输入控件边界专用（受管描边 ≥3:1，WCAG 1.4.11） */
+  --line-input:#917d6d; --line-check:#917d6d;
+  /* 受管描边：次级按钮 / 标记虚线 / 危险按钮 / 警告 / 禁用 / 中性提示块 */
+  --line-btn:#917d6d; --line-mark:#917d6d; --line-danger:#b96c5c;
+  --line-warn:#dcc9a8; --line-disabled:#cdc2b4; --line-mark-warn:#c3b8a8;
+  /* —— 图表 / 色阶 —— */
+  --track-bg:#eee7dd; --chart-art:#cdc2b4; --chart-text:#FFFFFF;
+  /* BMI 中性色阶 5 档（**不借用状态色底** —— 绿≠好、红≠危险） */
+  --band-1:#f2ece3; --band-2:#e5dccf; --band-3:#d5c8b6; --band-4:#c2b19b; --band-5:#a8997f;
+  /* —— 身份色（A + B 全面版 · 5 个活工具各一个）——
+   * ⚠️ **红线：身份色不进任何文字通道**（`color:`）→ 只许出现在 background / border / stroke。
+   *   ⚠️ **这 12 个值一个都不许改**（设计系统 §2.3 硬约束）——
+   *   `--accent-1` = 保质期管家，其余四个是百宝箱 / 瘦了么 / 记账 / 待办。 */
+  --accent-1:#3F8265; --accent-2:#3C7E9A; --accent-3:#2B2B82; --accent-4:#8A6A2F; --accent-5:#955D98;
+  --accent-bg-1:#E8F2EC; --accent-bg-2:#EAEFF1; --accent-bg-3:#E9E9F1;
+  --accent-bg-4:#F1EEE9; --accent-bg-5:#EFEBEF;
+  /* 占位工具（倒计时）的中性色 —— 不可点，不给身份色 */
+  --accent-planned:#C6D2CB; --accent-planned-bg:#F1F5F2;
+  /* —— 遮罩（半透明 · 暖调）—— */
+  --mask:rgba(41,37,31,.35); --mask-strong:rgba(41,37,31,.42);
+  /* —— 圆角（6 档）—— */
+  --r-xs:8px; --r-sm:12px; --r-md:16px; --r-lg:20px; --r-xl:22px; --r-pill:999px;
+  /* —— 阴影（4 级 elevation + 4 处专项）——
+   * ⚠️ 阴影令牌是**整串**（不是单值）→ 替换时必须整串匹配，不能按单色值匹配。
+   * ⚠️ 里面的 `rgba()` 必须登记进令牌表 → 否则 A7 守卫会把整站阴影判成「裸颜色函数」。 */
+  --shadow-e1:0 1px 2px rgba(63,48,36,.05);
+  --shadow-e2:0 4px 16px rgba(63,48,36,.08);
+  --shadow-e3:0 10px 22px rgba(63,48,36,.24);
+  --shadow-e4:0 16px 40px rgba(63,48,36,.10);
+  --shadow-seg:0 2px 6px rgba(63,48,36,.08);
+  --shadow-card-legacy:0 4px 18px rgba(63,48,36,.06);
+  --shadow-fab:0 8px 20px rgba(63,48,36,.28);
+  --shadow-float:0 8px 24px rgba(63,48,36,.22);
+
+  background: linear-gradient(180deg, #f5f0e8 0%, #efe8dc 100%);
+  background-color: #f5f0e8;
+  color: #29251f;
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", "Microsoft YaHei", sans-serif;
+  font-size: 28rpx;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ⚠️ **衬线标题栈（暖纸调性 · 2026-10-29）**
+ *   「衬线标题 + 无衬线正文」是本次换调性的排版语言（设计系统 §4.2 / §4.3）。
+ *   ⚠️ **不能全局改 `page{}` 的 font-family** —— 全局改会把正文也变衬线。
+ *   ⚠️ `"Songti SC"` **只在 iOS 存在** → 必须写全回退（STSong / Noto Serif SC / Georgia / serif），
+ *     最坏情况落到 `serif` → 仍然是有衬线的，**不会退化成黑体**。
+ *   ⚠️ **数字不用衬线**（V2：衬线数字宽度不齐 → 跳动会左右抖）→ `.num` 走无衬线 + tabular-nums。 */
+.h1, .h2, .h3{
+  font-family: "Songti SC", "STSong", "Noto Serif SC", Georgia, "Times New Roman", serif;
+  font-weight: 700;
+}
+/* ⚠️ **数字必须等宽**（设计系统 §4.4）：统计卡 / 倒计时 / 金额 / 百分比变化时不左右抖动。 */
+.num{ font-variant-numeric: tabular-nums; }
+
+view, text, button, input, scroll-view, image, canvas { box-sizing: border-box; }
+
+/* 按钮：去掉小程序默认样式，统一成设计令牌里的胶囊按钮 */
+button { margin: 0; padding: 0; background: transparent; line-height: normal; }
+button::after { border: none; }
+
+/* ---------- 通用零件 ---------- */
+.page{ padding: 24rpx 32rpx 160rpx; }
+
+/** 卡片 */
+.card{
+  /* ⚠️ **r34**：圆角此前写 `20px`，而 `.item` 写 `20rpx`（=10px）→ 两个卡片类差了一倍 → 统一 40rpx。 */
+  background:#fffdfa; border-radius:40rpx; padding:32rpx 36rpx;
+  box-shadow:0 4px 18px rgba(63,48,36,.06);
+}
+
+/** 主按钮（高 56px = 112rpx，圆角 999，白字 17px=34rpx/700 · PRD §8.2「主按钮」行） */
+.btn-primary{
+  height:56px; line-height:56px; border-radius:999rpx;
+  background:linear-gradient(135deg,#4d3045,#3d2537); color:#FFFFFF;
+  font-size:34rpx; font-weight:700; text-align:center;
+  /* ⚠️ **预留描边位**（正常态透明）：禁用态要加 3rpx 的置灰描边当**非颜色线索**
+   *   （§6.1 的 UX-A-21 / DoD 38）→ 若正常态没有描边，两个状态切换时按钮会宽 3px（跳动）
+   *   → 这里先占位（`box-sizing:border-box` 已在全局声明 → 内容区缩 1.5px，宽度不变）。 */
+  border:3rpx solid transparent;
+}
+/* ⚠️ **UX-A-21（§6.1 / §2.3.3 / E-06 · DoD 38）**：禁用态**不得只靠颜色（或透明度）表意**
+ *   → 必须给出**视觉层面**的非颜色线索，否则色弱用户与读屏用户看不出它点不动。
+ *   ① **不再用 `opacity` 弱化** —— 40% 透明把整颗按钮压成「几乎看不见」，
+ *      连带把描边与文字一起淡掉 → 非颜色线索等于没有。
+ *      PRD §8.1 的口径是「置灰**换色**而不是加 opacity」（本文件 `page{}` 的 `--text-disabled` 注释同此）。
+ *   ② **换色**：底色换 sunken 面、文字换置灰色（`#6a635b` on `#f2ece3` = 5.04:1，达标）。
+ *   ③ **加粗描边**（3rpx = 1.5px 的圆环）→ 这是**形状线索**，不是颜色线索
+ *      → WCAG 1.4.11 的图形边界 ≥3:1 由 `#6a635b` on `#f2ece3` = 5.04:1 满足。
+ *   ⚠️ §8.2 组件规格写「禁用态 40% 透明」→ 与 §8.1 的文字审计口径冲突
+ *      → 取后者（更细，且是禁用态可辨识性的唯一出路）。 */
+.btn-primary.disabled{
+  background:#f2ece3; color:#6a635b;
+  border:3rpx solid #6a635b;
+}
+
+/** 次级按钮（高 44px = 88rpx，描边 #917d6d，白底 3.03:1 · PRD §8.2「次级按钮」行）
+ *  ⚠️ **r34**：原型的中性次级按钮是**空态 CTA** `.emptytxt .go`（实测 44px）；
+ *  原型 `.btn-ghost`（50px）是**危险按钮**，不是次级 —— 别再把两者当同一个东西。 */
+.btn-ghost{
+  height:44px; line-height:44px; border-radius:999rpx;
+  background:#fffdfa; border:2rpx solid #917d6d; color:#3d2537;
+  font-size:30rpx; font-weight:600; text-align:center;
+}
+
+/** 危险按钮（高 50px = 100rpx，1px 红边 #b96c5c（白底 3.14:1），文字 #a5463d · PRD §8.2「危险按钮」行）
+ *  ⚠️ **r34 修**：此前**只有红色文字、既无高度也无描边** →
+ *  「危险操作」在视觉上完全不像危险操作，且 §8.1 的 **3.14:1** 对比度要求整条落空。 */
+.btn-danger{
+  height:50px; line-height:50px; border-radius:999rpx;
+  background:#fffdfa; border:2rpx solid #b96c5c;
+  color:#a5463d; font-size:30rpx; font-weight:600; text-align:center;
+}
+
+/** 分类 chip */
+/** ⚠️ **热区 ≥ 44×44**（PRD DoD 39 明确点名 `.chip` 分类筛选）→
+ *    88rpx = 44px（750rpx = 375px 基准，与本文件 `.btn-ghost{height:88rpx}` 同一口径）。
+ *    ⚠️ 此前写的是 **72rpx（=36px）** —— 迁移时把原型 44px 的热区**缩到了 36px**，
+ *    而小程序端**没有任何热区守卫** → 没人发现。 */
+.chip{
+  display:inline-flex; align-items:center; justify-content:center;
+  min-height:44px; padding:18rpx 34rpx; margin:0 20rpx 20rpx 0;
+  /* ⚠️ **r34**：圆角此前写 `12px`，而首页 `.chip` 写 `12rpx`（=6px）→ 同一个类两套值。
+   *   统一为 **24rpx**（= 12px，与 PRD §8.2「Chip（筛选）12px 圆角」等效）。 */
+  border-radius:24rpx; border:2rpx solid #e8dfd1; background:#fffdfa;
+  color:#29251f; font-size:28rpx;
+}
+/* ⚠️ **无障碍（UX-A-18 · 体验规范 §3.3.5 · DoD 38）**：选中态**不能只靠颜色**表意
+ *   → 追加**加粗**作为非颜色线索（读屏用户靠 `.sr-only` 之外的形状/字重差异区分当前项）。
+ *   ⚠️ **不新增色值**：底/框/字仍是原来的三个颜色，加粗不改变对比度。 */
+.chip.on{ background:#4d3045; border-color:#4d3045; color:#FFFFFF; font-weight:700; }
+.chip.dashed{ border-style:dashed; border-color:#917d6d; color:#3d2537; }
+
+/** 分类标签（原型 `.tag` · PRD §8.2「分类标签」行）
+ *  ⚠️ **r34 新增**：小程序端此前**没有分类标签这个类**，分类名沿用了 `.pill.label`（胶囊形状）——
+ *  而 `.pill.label` 同时被「计划提醒 / 默认」两个**标记类**复用 → 一个类干三件事、形状全错。
+ *  → 分类标签独立成 `.tag`：**实心 + 8px 小圆角**（与状态胶囊的 999px 胶囊形状**不同**）。 */
+.tag{
+  display:inline-block; background:#efe9e0; color:#6b6157;
+  font-size:24rpx; padding:6rpx 20rpx; border-radius:16rpx; font-weight:500;
+}
+
+/** 胶囊标签（状态胶囊 / 标记类） */
+.pill{
+  display:inline-block; padding:8rpx 22rpx; border-radius:999rpx;
+  font-size:24rpx; line-height:1.5;
+}
+.pill.normal{ background:#dfe8df; color:#436d54; }
+.pill.expiring{ background:#f7ecdb; color:#7e5e34; }
+.pill.expired{ background:#f3dfd6; color:#a5463d; }
+.pill.invalid{ background:#efe9e0; color:#6b6157; }
+.pill.label{ background:#efe9e0; color:#6b6157; }
+.pill.demo{ background:#efe9e0; color:#6a635a; }
+
+/**
+ * 标记类信息（示例 / 已停止提醒）—— PRD DoD 38 / §8.2：
+ *   与「实体内容」（分类标签）语义相反 → **用虚线描边区分形状**，
+ *   **不新增色值**（描边色沿用原型的 #917d6d，对白底 3.05:1，图形元素 ≥3:1 · DoD 59）。
+ *   ⚠️ **标记类不能做成实心胶囊** —— 那就和分类标签同形状了，「形状不同」等于没有。
+ */
+.tagmark{
+  display:inline-block; background:transparent; border:2rpx dashed #917d6d;
+  color:#6a635a; font-size:24rpx; line-height:1.5; padding:6rpx 20rpx;
+  border-radius:16rpx; font-weight:500;
+}
+
+/** 行内错误提示（§6.4 的逐字提示） */
+.err{ color:#a5463d; font-size:26rpx; margin-top:10rpx; }
+
+/**
+ * ⚠️ **r40 · 行内错误提示（成块型）**（§4.2 字段区模板 line 193）
+ * ============================================================================
+ * **为什么提到全局**：
+ *   `.err-box` 此前**只在 `pages/kit/kinship.wxss` 定义过**，
+ *   而 `pages/kit/lunar.wxml` **也在用 `.err-box`** → 小程序**页面级样式隔离**
+ *   → lunar 页的错误提示**完全没有样式**（不显红、不成块、贴着正文）
+ *   → 这是 r40 顺带暴露出来的**真缺陷**（不是判据问题，是代码问题）。
+ *   `.form-err` 此前**在 3 个页面的 WXSS 里各写一份**，内容都是同一条
+ *   `margin-top:20rpx` → 三份重复定义 = 三处漂移的起点。
+ *
+ * **语义分层（别混）**：
+ *   - `.err`       → **纯文字**行内提示（无底色、无边框）
+ *   - `.err-box`   → **成块**行内提示（有淡红底 + 圆角，但**不描边**）
+ *   - `.err-card`  → **整页 / 浮层**级错误卡片（淡红底 + 危险色描边 + 标题 + 说明）
+ *   三者都是「错误态」，但**层级不同** → 各自独立，不该互相覆盖。
+ *
+ * **对比度**（祖先底色链 = 页面底 --bg #f5f0e8）：
+ *   - `.err` 文字 #a5463d on #f5f0e8 → **5.07:1** ✅（正文 ≥4.5:1）
+ *   - `.err-box` 底 #f3dfd6 on #f5f0e8 → 1.09:1（**色块**，非控件线索 → 豁免）
+ *   - `.err-box` 内文字走 `.err-t` #a5463d on #f3dfd6 → **4.72:1** ✅
+ *   ⚠️ `.err-box` **不给描边** → 不触发 UX-A-14 的 3:1 图形边界判据
+ *     （它不是「控件的唯一识别线索」，有底色 + 文案 + 结构三重线索）。
+ */
+.err-box{
+  margin-top:8rpx; padding:20rpx 24rpx; border-radius:16rpx; background:#f3dfd6;
+}
+/**
+ * ⚠️ **表单字段级行内提示**（§4.2 字段区模板里的 `.err / .form-err` 模式）
+ *   规格 §4.2 line 193 明确写「每个字段：label + 控件 + 行内错误提示（.err / .form-err）」
+ *   → **`.form-err` 是规格认可的模式**，不是私有名 → 不属 UX-A-13 的规整对象。
+ *   → 这里只做**间距统一**（三页各写一份 `margin-top:20rpx` → 收到全局一份）。
+ *   ⚠️ **不设底色 / 不设边框** → 字段级提示保持「轻量」，不与整页错误卡片抢视觉。
+ */
+.form-err{ margin-top:20rpx; }
+
+/** 分组标题 */
+.sec-title{ font-size:34rpx; font-weight:700; color:#29251f; margin:32rpx 0 20rpx; }
+.sec-sub{ font-size:26rpx; color:#6a635a; }
+
+/** 加载态（**不是**空态 —— §14.5：数据未就绪不得显示空态） */
+.loading{ padding:120rpx 0; text-align:center; color:#6a635a; font-size:28rpx; }
+
+/**
+ * ⚠️ **r39 · 读盘失败态零件**（体验规范 §2.5 改法 2 / 判据 D-1 D-4 D-6）
+ * ============================================================================
+ * **为什么放在全局**（而不是每页各写一份）：
+ *   `.err-card` / `.err-t` / `.err-h` / `.retry-btn` 这组类在 r39 之前**只有 5 个页面
+ *   局部定义过**（`weight/index` 等），`.err-h` 更是**一个地方都没有** ——
+ *   规格 §2.4 A-01 写的 `.err-h`（错误说明文案）**从来没被实现过**。
+ *   → 7 个新接入错误态的页面各写一份 = 7 套值 = 迟早漂（两套真相原则）。
+ *   → 放全局 = **一份定义，7 页共用**。
+ *
+ * **状态语义铁律（判据 D-6）**：
+ *   读盘失败**不得**复用空态的任何类名 / 文案 ——
+ *   对用户说「还没有物品」= **谎报**（用户以为是自己没记过 → 会重新记一遍 → 污染真数据）。
+ *   所以这里用**独立的** `.err-card` 视觉（危险色描边 + 淡红底），与 `.empty-card` 明显不同。
+ *
+ * **对比度**（WCAG 2.1 · §3.4 · **r70 按实算修正**）：
+ *   - `.err-t` #a5463d on #f3dfd6 → **4.61:1** ✅（正文 ≥4.5:1）
+ *   - `.err-h` #6b5a48 on #f3dfd6 → **5.14:1** ✅（比标题更深，说明文字要更易读）
+ *   - `.err-card` 描边 #a5463d on #f3dfd6 → **4.61:1** ✅（图形 ≥3:1）
+ *   ⚠️ **描边色不能是 `#b96c5c`**（= `--line-danger`，红边按钮专用）：
+ *     它在**白底**上是 3.14:1（合格），但在**浅红底 #f3dfd6** 上只有 **2.72:1** ❌
+ *     → 同一个色值在不同底色上结论不同 → 必须按**实际底色**算（§3.4.1 祖先底色链）。
+ *     → 改用 `--danger` #a5463d（4.72:1），且它**已在令牌表内** → 不新增裸色值（A7）。
+ *   ⚠️ **身份色 / 工具色一律不进这里**（§5.2 封闭清单）—— 错误态是**全局语义**，不属于任何模块。
+ */
+.err-card{
+  background:#f3dfd6; border:2rpx solid #a5463d; border-radius:40rpx; padding:32rpx 36rpx;
+}
+/**
+ * ⚠️ **r40 · `.err-t` 的值统一到全局**（UX-A-13「类名统一」的**第二层**）
+ * ============================================================================
+ * **落地前的实测**：全工程 **14 个 WXSS** 各自定义了一份 `.err-t`，
+ *   共 **7 套不同的声明值**（26rpx/30rpx/32rpx 三种字号 × 400/600/700 三种字重
+ *   × 红/深灰/浅灰三种颜色）→ **同一个语义、14 套真相**。
+ *   → 类名统一了但**值没统一** = 换个地方继续漂 → 这一层不收口，UX-A-13 只算做了一半。
+ *
+ * **处置原则（按语义分三层，不是按页面分）**：
+ *   ① `.err-t`      → **错误标题**（真错误）→ 危险红 #a5463d（**唯一语义**）
+ *   ② `.err-t-muted` → **非错误的标题**（识别成功但没抽到字段 / 条目已不存在）
+ *      → 深灰 #29251f（**刻意不报红** —— 没发生错误却报红 = 惊吓用户）
+ *   ③ `.err-t-sub`  → **次级说明** → 浅灰 #6a635a
+ *
+ * **为什么给修饰类而不是让各页继续改 `.err-t` 的值**：
+ *   各页改 `.err-t` 的值 = **14 个页面级覆盖** → 谁最后加载谁赢 → 顺序敏感。
+ *   改成修饰类 = **语义写在类名里** → 读代码就知道这是错误还是非错误标题。
+ */
+.err-t{ color:#a5463d; font-size:32rpx; font-weight:700; margin-bottom:12rpx; }
+.err-t-muted{ color:#29251f; font-size:32rpx; font-weight:700; margin-bottom:12rpx; }
+.err-t-sub{ color:#6a635a; font-size:30rpx; margin-bottom:12rpx; }
+/* ⚠️ **`.err-h` 用 `--hint` #6b5a48 而不是 `--danger-deep` #8f3d33**（r70 · J1/J2 清零）：
+ *   - **J1/J2 红线**：小程序端 `color:` 只允许 11 个合法色（`--danger-deep` **不在其中**）→ 判红。
+ *   - **层级意图保留**：说明文字要比标题更深 → `--hint`（5.14:1）比 `--danger`（4.61:1）深 ✅
+ *     → 「标题 700 + 浅红底 / 说明 400 + 更深棕红」的对比度梯度不变。
+ *   - ⚠️ **不能用 `--primary-deep` / `--text`**：那两个是中性墨色，会丢掉「这是错误态」的语义。 */
+.err-h{ color:#6b5a48; font-size:26rpx; line-height:1.5; margin-bottom:24rpx; }
+/* ⚠️ **`.err-h` 的色值必须落在令牌表内**（A7「不得出现裸色值」）→ 用令牌表里的 `--hint`。 */
+.retry-btn{ margin-top:0; }
+
+/** 屏幕阅读器专用 */
+.sr-only{ position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); }

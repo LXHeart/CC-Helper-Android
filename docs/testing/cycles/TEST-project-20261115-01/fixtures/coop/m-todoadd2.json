@@ -1,0 +1,117 @@
+{
+ "path": "pages/todo/add",
+ "sel": {
+  ".td-input": [
+   {
+    "left": 16,
+    "top": 39,
+    "width": 343,
+    "height": 44,
+    "text": "",
+    "cls": "td-input"
+   }
+  ],
+  ".td-note": [],
+  ".td-textarea": [
+   {
+    "left": 16,
+    "top": 386.5,
+    "width": 343,
+    "height": 100,
+    "text": "",
+    "cls": "td-textarea"
+   }
+  ],
+  ".td-quick": [],
+  ".quick-item": [],
+  ".td-repeat": [],
+  ".td-chip": [
+   {
+    "left": 16,
+    "top": 235.5,
+    "width": 73,
+    "height": 46,
+    "text": "不重复",
+    "cls": "td-chip td-chip-on"
+   },
+   {
+    "left": 97,
+    "top": 235.5,
+    "width": 60,
+    "height": 46,
+    "text": "每日",
+    "cls": "td-chip"
+   },
+   {
+    "left": 165,
+    "top": 235.5,
+    "width": 60,
+    "height": 46,
+    "text": "每周",
+    "cls": "td-chip"
+   },
+   {
+    "left": 233,
+    "top": 235.5,
+    "width": 60,
+    "height": 46,
+    "text": "每月",
+    "cls": "td-chip"
+   },
+   {
+    "left": 16,
+    "top": 289.5,
+    "width": 60,
+    "height": 46,
+    "text": "每年",
+    "cls": "td-chip"
+   }
+  ],
+  ".td-actions": [
+   {
+    "left": 0,
+    "top": 614,
+    "width": 375,
+    "height": 107,
+    "text": "\n        保存\n      ",
+    "cls": "td-actions"
+   }
+  ],
+  ".td-save": [
+   {
+    "left": 95.5,
+    "top": 623,
+    "width": 184,
+    "height": 56,
+    "text": "\n        保存\n      ",
+    "cls": "btn-primary td-save"
+   }
+  ],
+  ".td-hint": [
+   {
+    "left": 16,
+    "top": 87,
+    "width": 343,
+    "height": 16.5,
+    "text": "最多 50 字",
+    "cls": "td-hint"
+   },
+   {
+    "left": 16,
+    "top": 490.5,
+    "width": 343,
+    "height": 16.5,
+    "text": "最多 200 字",
+    "cls": "td-hint"
+   },
+   {
+    "left": 16,
+    "top": 571,
+    "width": 343,
+    "height": 16.5,
+    "text": "还没配置识别密钥，先去设置里配置",
+    "cls": "td-hint"
+   }
+  ]
+ }
+}

@@ -1,0 +1,748 @@
+TAP version 13
+# Subtest: TC-review-004-A102-01 slow failed undo preserves same child and 5-second retry, double click sends one operation
+ok 1 - TC-review-004-A102-01 slow failed undo preserves same child and 5-second retry, double click sends one operation
+  ---
+  duration_ms: 66.57075
+  type: 'test'
+  ...
+# Subtest: TC-review-004-A102-02 failed undo retry expires at five seconds without another write
+ok 2 - TC-review-004-A102-02 failed undo retry expires at five seconds without another write
+  ---
+  duration_ms: 4.778958
+  type: 'test'
+  ...
+# Subtest: TC-review-004-A102-03 older undo success=false cannot replace or clear newer B undo
+ok 3 - TC-review-004-A102-03 older undo success=false cannot replace or clear newer B undo
+  ---
+  duration_ms: 5.157625
+  type: 'test'
+  ...
+# Subtest: TC-review-004-A102-03 older undo success=true cannot replace or clear newer B undo
+ok 4 - TC-review-004-A102-03 older undo success=true cannot replace or clear newer B undo
+  ---
+  duration_ms: 4.683958
+  type: 'test'
+  ...
+# Subtest: TC-review-004-A102-04 onUnload prevents late undo success=false from restoring page or timer
+ok 5 - TC-review-004-A102-04 onUnload prevents late undo success=false from restoring page or timer
+  ---
+  duration_ms: 4.447875
+  type: 'test'
+  ...
+# Subtest: TC-review-004-A102-04 onUnload prevents late undo success=true from restoring page or timer
+ok 6 - TC-review-004-A102-04 onUnload prevents late undo success=true from restoring page or timer
+  ---
+  duration_ms: 3.961166
+  type: 'test'
+  ...
+# Subtest: TC-review-004-A102-04 invalidateSessionState prevents late undo success=false from restoring page or timer
+ok 7 - TC-review-004-A102-04 invalidateSessionState prevents late undo success=false from restoring page or timer
+  ---
+  duration_ms: 4.450917
+  type: 'test'
+  ...
+# Subtest: TC-review-004-A102-04 invalidateSessionState prevents late undo success=true from restoring page or timer
+ok 8 - TC-review-004-A102-04 invalidateSessionState prevents late undo success=true from restoring page or timer
+  ---
+  duration_ms: 3.718167
+  type: 'test'
+  ...
+# Subtest: TC-review-004-A102-05 clear-done behind failed undo removes target and invalidates old retry
+ok 9 - TC-review-004-A102-05 clear-done behind failed undo removes target and invalidates old retry
+  ---
+  duration_ms: 5.680166
+  type: 'test'
+  ...
+# Subtest: TC-review-A1-LOG-A102-01 main failure emits safe code/key only and never raw values/error body
+not ok 10 - TC-review-A1-LOG-A102-01 main failure emits safe code/key only and never raw values/error body
+  ---
+  duration_ms: 6.493334
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/review-a1-02-retry.test.js:87:56'
+  failureType: 'testCodeFailure'
+  error: |-
+    The expression evaluated to a falsy value:
+    
+      assert(r.failures.includes(key))
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (/Users/LXH/claude/CC Helper/miniprogram/tests/review-a1-02-retry.test.js:94:65)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: TC-review-A1-LOG-A102-01 prefs failure emits safe code/key only and never raw values/error body
+not ok 11 - TC-review-A1-LOG-A102-01 prefs failure emits safe code/key only and never raw values/error body
+  ---
+  duration_ms: 1.690459
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/review-a1-02-retry.test.js:87:56'
+  failureType: 'testCodeFailure'
+  error: |-
+    The expression evaluated to a falsy value:
+    
+      assert(r.failures.includes(key))
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (/Users/LXH/claude/CC Helper/miniprogram/tests/review-a1-02-retry.test.js:94:65)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: TC-review-A1-LOG-A102-01 corrupted failure emits safe code/key only and never raw values/error body
+not ok 12 - TC-review-A1-LOG-A102-01 corrupted failure emits safe code/key only and never raw values/error body
+  ---
+  duration_ms: 1.574
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/review-a1-02-retry.test.js:87:56'
+  failureType: 'testCodeFailure'
+  error: |-
+    The expression evaluated to a falsy value:
+    
+      assert(r.failures.includes(key))
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (/Users/LXH/claude/CC Helper/miniprogram/tests/review-a1-02-retry.test.js:94:65)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: TC-review-A1-LOG-A102-01 aikey failure emits safe code/key only and never raw values/error body
+not ok 13 - TC-review-A1-LOG-A102-01 aikey failure emits safe code/key only and never raw values/error body
+  ---
+  duration_ms: 1.586917
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/review-a1-02-retry.test.js:87:56'
+  failureType: 'testCodeFailure'
+  error: |-
+    The expression evaluated to a falsy value:
+    
+      assert(r.failures.includes(key))
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (/Users/LXH/claude/CC Helper/miniprogram/tests/review-a1-02-retry.test.js:94:65)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: TC-review-A1-LOG-A102-02 confirmed missing deletion stays idempotent without failure warnings
+ok 14 - TC-review-A1-LOG-A102-02 confirmed missing deletion stays idempotent without failure warnings
+  ---
+  duration_ms: 2.511375
+  type: 'test'
+  ...
+# 保存失败: storageWriteFailed
+# Subtest: TC-review-002 ledger confirm/fail -> unrelated successful write -> production cold load; real successful deletion control
+ok 15 - TC-review-002 ledger confirm/fail -> unrelated successful write -> production cold load; real successful deletion control
+  ---
+  duration_ms: 723.183416
+  type: 'test'
+  ...
+# Subtest: TC-review-004 independent list A/detail B competition, first write failure=false
+ok 16 - TC-review-004 independent list A/detail B competition, first write failure=false
+  ---
+  duration_ms: 22.671667
+  type: 'test'
+  ...
+# Subtest: TC-review-004 independent list A/detail B competition, first write failure=true
+ok 17 - TC-review-004 independent list A/detail B competition, first write failure=true
+  ---
+  duration_ms: 7.928042
+  type: 'test'
+  ...
+# Subtest: TC-review-004 pending repeated completion then undo targets actual generated child, preserves B
+ok 18 - TC-review-004 pending repeated completion then undo targets actual generated child, preserves B
+  ---
+  duration_ms: 6.104375
+  type: 'test'
+  ...
+# Subtest: TC-review-004 cancel-complete and clear-done serialize as actions against latest tasks
+ok 19 - TC-review-004 cancel-complete and clear-done serialize as actions against latest tasks
+  ---
+  duration_ms: 6.945
+  type: 'test'
+  ...
+# Subtest: TC-review-004 editThenClear: no stale edit resurrects cleared tasks
+ok 20 - TC-review-004 editThenClear: no stale edit resurrects cleared tasks
+  ---
+  duration_ms: 5.729792
+  type: 'test'
+  ...
+# Subtest: TC-review-004 clearThenEdit: no stale edit resurrects cleared tasks
+ok 21 - TC-review-004 clearThenEdit: no stale edit resurrects cleared tasks
+  ---
+  duration_ms: 3.959583
+  type: 'test'
+  ...
+# Subtest: TC-review-004 todo new form positive control, write failure keeps input; legitimate retry writes once
+ok 22 - TC-review-004 todo new form positive control, write failure keeps input; legitimate retry writes once
+  ---
+  duration_ms: 4.50775
+  type: 'test'
+  ...
+# Subtest: TC-review-009 category/add actual competition custom/custom
+ok 23 - TC-review-009 category/add actual competition custom/custom
+  ---
+  duration_ms: 7.125875
+  type: 'test'
+  ...
+# Subtest: TC-review-009 category/add actual competition custom/other
+ok 24 - TC-review-009 category/add actual competition custom/other
+  ---
+  duration_ms: 4.011333
+  type: 'test'
+  ...
+# 保存失败: storageWriteFailed
+# Subtest: TC-review-009 same-page double confirm one write; failed create preserves input and allows retry
+ok 25 - TC-review-009 same-page double confirm one write; failed create preserves input and allows retry
+  ---
+  duration_ms: 3.738375
+  type: 'test'
+  ...
+# Subtest: TC-review-009 two existing categories renamed to same name compete inside commit, loser unchanged
+ok 26 - TC-review-009 two existing categories renamed to same name compete inside commit, loser unchanged
+  ---
+  duration_ms: 3.057583
+  type: 'test'
+  ...
+# Subtest: TC-review-010 overview/index error -> page retry performs new read, clears shared error, zero business writes
+ok 27 - TC-review-010 overview/index error -> page retry performs new read, clears shared error, zero business writes
+  ---
+  duration_ms: 8.245459
+  type: 'test'
+  ...
+# Subtest: TC-review-010 home/index error -> page retry performs new read, clears shared error, zero business writes
+ok 28 - TC-review-010 home/index error -> page retry performs new read, clears shared error, zero business writes
+  ---
+  duration_ms: 4.096583
+  type: 'test'
+  ...
+# Subtest: TC-review-010 detail/index error -> page retry performs new read, clears shared error, zero business writes
+ok 29 - TC-review-010 detail/index error -> page retry performs new read, clears shared error, zero business writes
+  ---
+  duration_ms: 2.963541
+  type: 'test'
+  ...
+# Subtest: TC-review-010 add/index error -> page retry performs new read, clears shared error, zero business writes
+ok 30 - TC-review-010 add/index error -> page retry performs new read, clears shared error, zero business writes
+  ---
+  duration_ms: 2.635209
+  type: 'test'
+  ...
+# Subtest: TC-review-010 category/index error -> page retry performs new read, clears shared error, zero business writes
+ok 31 - TC-review-010 category/index error -> page retry performs new read, clears shared error, zero business writes
+  ---
+  duration_ms: 2.481209
+  type: 'test'
+  ...
+# Subtest: TC-review-010 alert/index error -> page retry performs new read, clears shared error, zero business writes
+ok 32 - TC-review-010 alert/index error -> page retry performs new read, clears shared error, zero business writes
+  ---
+  duration_ms: 2.49075
+  type: 'test'
+  ...
+# Subtest: TC-review-010 settings/index error -> page retry performs new read, clears shared error, zero business writes
+ok 33 - TC-review-010 settings/index error -> page retry performs new read, clears shared error, zero business writes
+  ---
+  duration_ms: 3.026334
+  type: 'test'
+  ...
+# Subtest: TC-review-010 ledger/index error -> page retry performs new read, clears shared error, zero business writes
+ok 34 - TC-review-010 ledger/index error -> page retry performs new read, clears shared error, zero business writes
+  ---
+  duration_ms: 2.945625
+  type: 'test'
+  ...
+# Subtest: TC-review-010 ledger/stats error -> page retry performs new read, clears shared error, zero business writes
+ok 35 - TC-review-010 ledger/stats error -> page retry performs new read, clears shared error, zero business writes
+  ---
+  duration_ms: 3.768083
+  type: 'test'
+  ...
+# Subtest: TC-review-010 weight/index error -> page retry performs new read, clears shared error, zero business writes
+ok 36 - TC-review-010 weight/index error -> page retry performs new read, clears shared error, zero business writes
+  ---
+  duration_ms: 3.126708
+  type: 'test'
+  ...
+# Subtest: TC-review-010 weight/list error -> page retry performs new read, clears shared error, zero business writes
+ok 37 - TC-review-010 weight/list error -> page retry performs new read, clears shared error, zero business writes
+  ---
+  duration_ms: 2.36225
+  type: 'test'
+  ...
+# Subtest: TC-review-010 weight/stats error -> page retry performs new read, clears shared error, zero business writes
+ok 38 - TC-review-010 weight/stats error -> page retry performs new read, clears shared error, zero business writes
+  ---
+  duration_ms: 2.472375
+  type: 'test'
+  ...
+# Subtest: TC-review-001/010 alerts and track cannot mutate/report an old view while load qualification is unknown; positive controls survive
+ok 39 - TC-review-001/010 alerts and track cannot mutate/report an old view while load qualification is unknown; positive controls survive
+  ---
+  duration_ms: 4.205
+  type: 'test'
+  ...
+# Subtest: TC-review-004 F03-AC12 undo write failure preserves task/child/count and permits retry
+ok 40 - TC-review-004 F03-AC12 undo write failure preserves task/child/count and permits retry
+  ---
+  duration_ms: 6.063542
+  type: 'test'
+  ...
+# Subtest: TC-review-004 F03-AC12 uncomplete write failure preserves task/child/count and permits retry
+ok 41 - TC-review-004 F03-AC12 uncomplete write failure preserves task/child/count and permits retry
+  ---
+  duration_ms: 3.96225
+  type: 'test'
+  ...
+# Subtest: TC-review-001 main fail, prefs=false: startup and second write cannot replace old data; retry/cold read
+ok 42 - TC-review-001 main fail, prefs=false: startup and second write cannot replace old data; retry/cold read
+  ---
+  duration_ms: 22.271042
+  type: 'test'
+  ...
+# Subtest: TC-review-001 main throw, prefs=false: startup and second write cannot replace old data; retry/cold read
+ok 43 - TC-review-001 main throw, prefs=false: startup and second write cannot replace old data; retry/cold read
+  ---
+  duration_ms: 3.851792
+  type: 'test'
+  ...
+# Subtest: TC-review-001 main fail, prefs=true: startup and second write cannot replace old data; retry/cold read
+ok 44 - TC-review-001 main fail, prefs=true: startup and second write cannot replace old data; retry/cold read
+  ---
+  duration_ms: 3.504583
+  type: 'test'
+  ...
+# Subtest: TC-review-001 main throw, prefs=true: startup and second write cannot replace old data; retry/cold read
+ok 45 - TC-review-001 main throw, prefs=true: startup and second write cannot replace old data; retry/cold read
+  ---
+  duration_ms: 3.203833
+  type: 'test'
+  ...
+# Subtest: TC-review-001 absence requires successful enumeration; empty startup/new todo positive controls
+ok 46 - TC-review-001 absence requires successful enumeration; empty startup/new todo positive controls
+  ---
+  duration_ms: 23.784084
+  type: 'test'
+  ...
+# Subtest: TC-review-001 unknown absence (fail) refuses main/todo writes
+not ok 47 - TC-review-001 unknown absence (fail) refuses main/todo writes
+  ---
+  duration_ms: 2.31175
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/review-a1-storage.test.js:26:51'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + 'initializing'
+    - 'ioError'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'ioError'
+  actual: 'initializing'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (/Users/LXH/claude/CC Helper/miniprogram/tests/review-a1-storage.test.js:29:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: TC-review-001 unknown absence (missing) refuses main/todo writes
+not ok 48 - TC-review-001 unknown absence (missing) refuses main/todo writes
+  ---
+  duration_ms: 1.497666
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/review-a1-storage.test.js:26:51'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + 'initializing'
+    - 'ioError'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'ioError'
+  actual: 'initializing'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (/Users/LXH/claude/CC Helper/miniprogram/tests/review-a1-storage.test.js:29:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: TC-review-001 unknown absence (malformed) refuses main/todo writes
+not ok 49 - TC-review-001 unknown absence (malformed) refuses main/todo writes
+  ---
+  duration_ms: 1.366625
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/review-a1-storage.test.js:26:51'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + 'initializing'
+    - 'ioError'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'ioError'
+  actual: 'initializing'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (/Users/LXH/claude/CC Helper/miniprogram/tests/review-a1-storage.test.js:29:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: TC-review-001 success content "" is damaged, never absent
+ok 50 - TC-review-001 success content "" is damaged, never absent
+  ---
+  duration_ms: 2.196792
+  type: 'test'
+  ...
+# Subtest: TC-review-001 success content null is damaged, never absent
+ok 51 - TC-review-001 success content null is damaged, never absent
+  ---
+  duration_ms: 1.900916
+  type: 'test'
+  ...
+# Subtest: TC-review-001 success content 42 is damaged, never absent
+ok 52 - TC-review-001 success content 42 is damaged, never absent
+  ---
+  duration_ms: 1.47625
+  type: 'test'
+  ...
+# Subtest: TC-review-001 todo IO failure preserves existing, recovered legitimate addition retains both on cold read
+ok 53 - TC-review-001 todo IO failure preserves existing, recovered legitimate addition retains both on cold read
+  ---
+  duration_ms: 2.964791
+  type: 'test'
+  ...
+# Subtest: TC-review-001 remove failure + unknown verification never reports success (main and todo); absent is idempotent
+not ok 54 - TC-review-001 remove failure + unknown verification never reports success (main and todo); absent is idempotent
+  ---
+  duration_ms: 1.84975
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/review-a1-storage.test.js:43:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + undefined
+    - false
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: false
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (/Users/LXH/claude/CC Helper/miniprogram/tests/review-a1-storage.test.js:46:111)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: TC-review-005 backupWrite: retain raw, block second write, protected recovery and cold read
+ok 55 - TC-review-005 backupWrite: retain raw, block second write, protected recovery and cold read
+  ---
+  duration_ms: 2.644708
+  type: 'test'
+  ...
+# Subtest: TC-review-005 backupRead: retain raw, block second write, protected recovery and cold read
+ok 56 - TC-review-005 backupRead: retain raw, block second write, protected recovery and cold read
+  ---
+  duration_ms: 2.502334
+  type: 'test'
+  ...
+# Subtest: TC-review-005 mismatch: retain raw, block second write, protected recovery and cold read
+ok 57 - TC-review-005 mismatch: retain raw, block second write, protected recovery and cold read
+  ---
+  duration_ms: 2.567875
+  type: 'test'
+  ...
+# Subtest: TC-review-005 mainWrite: retain raw, block second write, protected recovery and cold read
+ok 58 - TC-review-005 mainWrite: retain raw, block second write, protected recovery and cold read
+  ---
+  duration_ms: 2.0725
+  type: 'test'
+  ...
+# Subtest: TC-review-005 object raw retains type/structure; ready waits for backup + verification + reset; quiet preserves copy
+ok 59 - TC-review-005 object raw retains type/structure; ready waits for backup + verification + reset; quiet preserves copy
+  ---
+  duration_ms: 8.221209
+  type: 'test'
+  ...
+# Subtest: TC-review-002 Promise reject rolls back DB and counters, queue allows next unrelated write and cold read
+ok 60 - TC-review-002 Promise reject rolls back DB and counters, queue allows next unrelated write and cold read
+  ---
+  duration_ms: 2.413333
+  type: 'test'
+  ...
+# exportBackup 失败：待办读盘状态 ioError
+# Subtest: TC-review-010 in-flight main commit and readonly reload serialize; concurrent retries coalesce, later retry reads again
+ok 61 - TC-review-010 in-flight main commit and readonly reload serialize; concurrent retries coalesce, later retry reads again
+  ---
+  duration_ms: 2.604417
+  type: 'test'
+  ...
+# Subtest: TC-review-001/010 export refuses unknown main/todo; recovered complete backup uses existing envelope
+ok 62 - TC-review-001/010 export refuses unknown main/todo; recovered complete backup uses existing envelope
+  ---
+  duration_ms: 2.105583
+  type: 'test'
+  ...
+# Subtest: CR-001：主键删除失败 → 返回 {ok:false, mainDeleted:false}，内存/磁盘/计数/提示位全部保持原状
+not ok 63 - CR-001：主键删除失败 → 返回 {ok:false, mainDeleted:false}，内存/磁盘/计数/提示位全部保持原状
+  ---
+  duration_ms: 14.005666
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/storage-queue.test.js:144:1'
+  failureType: 'cancelledByParent'
+  error: 'Promise resolution is still pending but the event loop has already resolved'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    process.emit (node:events:519:28)
+  ...
+# Subtest: CR-001：清空失败后紧接着保存设置 → 不丢物品（下一次保存仍基于完整原库）
+not ok 64 - CR-001：清空失败后紧接着保存设置 → 不丢物品（下一次保存仍基于完整原库）
+  ---
+  duration_ms: 0
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/storage-queue.test.js:173:1'
+  failureType: 'cancelledByParent'
+  error: 'Promise resolution is still pending but the event loop has already resolved'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    process.emit (node:events:519:28)
+  ...
+# Subtest: CR-001/CR-002：待处理保存在前、清空在后 → 清空成功后不再有旧写挂起（不会把已清空数据写回）
+not ok 65 - CR-001/CR-002：待处理保存在前、清空在后 → 清空成功后不再有旧写挂起（不会把已清空数据写回）
+  ---
+  duration_ms: 0
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/storage-queue.test.js:206:1'
+  failureType: 'cancelledByParent'
+  error: 'Promise resolution is still pending but the event loop has already resolved'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    process.emit (node:events:519:28)
+  ...
+# Subtest: CR-002：成功/成功 → 内存与磁盘含两次修改，主键/影子键/计数一致
+not ok 66 - CR-002：成功/成功 → 内存与磁盘含两次修改，主键/影子键/计数一致
+  ---
+  duration_ms: 0
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/storage-queue.test.js:252:1'
+  failureType: 'cancelledByParent'
+  error: 'Promise resolution is still pending but the event loop has already resolved'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    process.emit (node:events:519:28)
+  ...
+# Subtest: CR-002：失败/成功 → A 回滚自己的改动，B 的成功不被旧快照回滚（内存=磁盘=B 的状态）
+not ok 67 - CR-002：失败/成功 → A 回滚自己的改动，B 的成功不被旧快照回滚（内存=磁盘=B 的状态）
+  ---
+  duration_ms: 0
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/storage-queue.test.js:280:1'
+  failureType: 'cancelledByParent'
+  error: 'Promise resolution is still pending but the event loop has already resolved'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    process.emit (node:events:519:28)
+  ...
+# Subtest: CR-002：成功/失败 → A 的成功保留，B 只回滚自己的改动
+not ok 68 - CR-002：成功/失败 → A 的成功保留，B 只回滚自己的改动
+  ---
+  duration_ms: 0
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/storage-queue.test.js:310:1'
+  failureType: 'cancelledByParent'
+  error: 'Promise resolution is still pending but the event loop has already resolved'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    process.emit (node:events:519:28)
+  ...
+# Subtest: CR-002：失败/失败 → 内存与磁盘回到原状，模块级计数一并回滚
+not ok 69 - CR-002：失败/失败 → 内存与磁盘回到原状，模块级计数一并回滚
+  ---
+  duration_ms: 0
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/storage-queue.test.js:336:1'
+  failureType: 'cancelledByParent'
+  error: 'Promise resolution is still pending but the event loop has already resolved'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    process.emit (node:events:519:28)
+  ...
+# Subtest: CR-002：后台扫描静默保存与用户提交交错 → 互不覆盖，置位与用户修改都落盘
+not ok 70 - CR-002：后台扫描静默保存与用户提交交错 → 互不覆盖，置位与用户修改都落盘
+  ---
+  duration_ms: 0
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/storage-queue.test.js:362:1'
+  failureType: 'cancelledByParent'
+  error: 'Promise resolution is still pending but the event loop has already resolved'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    process.emit (node:events:519:28)
+  ...
+# Subtest: CR-002（r1）：用户写失败回滚不得丢掉在飞窗口内扫描置位的去重位（反向交错）
+not ok 71 - CR-002（r1）：用户写失败回滚不得丢掉在飞窗口内扫描置位的去重位（反向交错）
+  ---
+  duration_ms: 0
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/storage-queue.test.js:412:1'
+  failureType: 'cancelledByParent'
+  error: 'Promise resolution is still pending but the event loop has already resolved'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    process.emit (node:events:519:28)
+  ...
+# Subtest: CR-002（r1）：终局归档（handledAt）在同样的反向交错中不丢失
+not ok 72 - CR-002（r1）：终局归档（handledAt）在同样的反向交错中不丢失
+  ---
+  duration_ms: 0
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/storage-queue.test.js:458:1'
+  failureType: 'cancelledByParent'
+  error: 'Promise resolution is still pending but the event loop has already resolved'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    process.emit (node:events:519:28)
+  ...
+# Subtest: CR-002（r1）：仅扫描发生（无其他写者）→ 去重位必须落盘（冷启动后不得重复提醒）
+not ok 73 - CR-002（r1）：仅扫描发生（无其他写者）→ 去重位必须落盘（冷启动后不得重复提醒）
+  ---
+  duration_ms: 0
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/storage-queue.test.js:501:1'
+  failureType: 'cancelledByParent'
+  error: 'Promise resolution is still pending but the event loop has already resolved'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    process.emit (node:events:519:28)
+  ...
+# Subtest: CR-015：主键成功写入 → `_corrupted` 副本按约定删除
+not ok 74 - CR-015：主键成功写入 → `_corrupted` 副本按约定删除
+  ---
+  duration_ms: 0
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/storage-queue.test.js:527:1'
+  failureType: 'cancelledByParent'
+  error: 'Promise resolution is still pending but the event loop has already resolved'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    process.emit (node:events:519:28)
+  ...
+# Subtest: CR-015：主键写入失败 → 副本必须保留（它可能是唯一线索，绝不能提前删）
+not ok 75 - CR-015：主键写入失败 → 副本必须保留（它可能是唯一线索，绝不能提前删）
+  ---
+  duration_ms: 0
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/storage-queue.test.js:546:1'
+  failureType: 'cancelledByParent'
+  error: 'Promise resolution is still pending but the event loop has already resolved'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    process.emit (node:events:519:28)
+  ...
+# Subtest: CR-015：副本清理失败 → 不撤销已成功的主保存、不谎报已删（留痕），下次成功保存重试删除
+not ok 76 - CR-015：副本清理失败 → 不撤销已成功的主保存、不谎报已删（留痕），下次成功保存重试删除
+  ---
+  duration_ms: 0
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/storage-queue.test.js:564:1'
+  failureType: 'cancelledByParent'
+  error: 'Promise resolution is still pending but the event loop has already resolved'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    process.emit (node:events:519:28)
+  ...
+# Subtest: CR-002（复审）：A 的写在飞期间 B 入队 → B 不发起写；A 失败回滚后 B 基于回滚态成功 → 无分叉
+not ok 77 - CR-002（复审）：A 的写在飞期间 B 入队 → B 不发起写；A 失败回滚后 B 基于回滚态成功 → 无分叉
+  ---
+  duration_ms: 0
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/storage-queue.test.js:595:1'
+  failureType: 'cancelledByParent'
+  error: 'Promise resolution is still pending but the event loop has already resolved'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    process.emit (node:events:519:28)
+  ...
+# Subtest: CR-002（复审）：真实 setTimeout 回调在飞期间入队的新写同样排队（不与在飞写并发）
+not ok 78 - CR-002（复审）：真实 setTimeout 回调在飞期间入队的新写同样排队（不与在飞写并发）
+  ---
+  duration_ms: 0
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/storage-queue.test.js:641:1'
+  failureType: 'cancelledByParent'
+  error: 'Promise resolution is still pending but the event loop has already resolved'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    process.emit (node:events:519:28)
+  ...
+# Subtest: CR-001（复审）：clearAll 等待删主键回调期间 save 入队 → 不并发；清空完成后落盘的是清空态（不写回旧库）
+not ok 79 - CR-001（复审）：clearAll 等待删主键回调期间 save 入队 → 不并发；清空完成后落盘的是清空态（不写回旧库）
+  ---
+  duration_ms: 0
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/storage-queue.test.js:679:1'
+  failureType: 'cancelledByParent'
+  error: 'Promise resolution is still pending but the event loop has already resolved'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    process.emit (node:events:519:28)
+  ...
+# Subtest: CR-002/CR-015（复审）：损坏副本写（writeCorruptedCopy）在飞期间清空 → 清空必须排队等它完成，副本不得在「已清空」之后落地
+not ok 80 - CR-002/CR-015（复审）：损坏副本写（writeCorruptedCopy）在飞期间清空 → 清空必须排队等它完成，副本不得在「已清空」之后落地
+  ---
+  duration_ms: 0
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/storage-queue.test.js:716:1'
+  failureType: 'cancelledByParent'
+  error: 'Promise resolution is still pending but the event loop has already resolved'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    process.emit (node:events:519:28)
+  ...
+# Subtest: CR-015（复审）：save(db, quiet, {keepCorrupted:true}) 成功后副本保留；之后的正常保存才按约定清理
+not ok 81 - CR-015（复审）：save(db, quiet, {keepCorrupted:true}) 成功后副本保留；之后的正常保存才按约定清理
+  ---
+  duration_ms: 0
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/storage-queue.test.js:756:1'
+  failureType: 'cancelledByParent'
+  error: 'Promise resolution is still pending but the event loop has already resolved'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    process.emit (node:events:519:28)
+  ...
+1..81
+# tests 81
+# suites 0
+# pass 54
+# fail 8
+# cancelled 19
+# skipped 0
+# todo 0
+# duration_ms 910.287083

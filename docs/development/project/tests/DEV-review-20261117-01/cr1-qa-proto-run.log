@@ -1,0 +1,14 @@
+browserType.launch: Executable doesn't exist at /Users/LXH/Library/Caches/ms-playwright/chromium_headless_shell-1234/chrome-headless-shell-mac-arm64/chrome-headless-shell
+╔════════════════════════════════════════════════════════════╗
+║ Looks like Playwright was just installed or updated.       ║
+║ Please run the following command to download new browsers: ║
+║                                                            ║
+║     npx playwright install                                 ║
+║                                                            ║
+║ <3 Playwright Team                                         ║
+╚════════════════════════════════════════════════════════════╝
+    at /Users/LXH/claude/CC Helper/docs/development/project/tests/DEV-review-20261117-01/cr1-qa-proto.cjs:3:41
+    at Object.<anonymous> (/Users/LXH/claude/CC Helper/docs/development/project/tests/DEV-review-20261117-01/cr1-qa-proto.cjs:5:683) {
+  log: [],
+  name: 'Error'
+}

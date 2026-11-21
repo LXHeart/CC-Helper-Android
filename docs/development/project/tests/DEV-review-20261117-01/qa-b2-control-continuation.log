@@ -1,0 +1,58 @@
+TAP version 13
+# Loaded in-memory inverse: continuation
+# Loaded in-memory inverse: continuation
+# Subtest: TC015-01 ordinary failure at cell 1 still attempts all nine once
+not ok 1 - TC015-01 ordinary failure at cell 1 still attempts all nine once
+  ---
+  duration_ms: 7.597666
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/review-b2-collage.test.js:64:27'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    1 !== 9
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 9
+  actual: 1
+  operator: 'strictEqual'
+  stack: |-
+    /Users/LXH/claude/CC Helper/miniprogram/tests/review-b2-collage.test.js:65:53
+    async using (/Users/LXH/claude/CC Helper/miniprogram/tests/review-b2-collage.test.js:22:57)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: TC015-01 ordinary failure at cell 3 still attempts all nine once
+not ok 2 - TC015-01 ordinary failure at cell 3 still attempts all nine once
+  ---
+  duration_ms: 1.82625
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/review-b2-collage.test.js:64:27'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    3 !== 9
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 9
+  actual: 3
+  operator: 'strictEqual'
+  stack: |-
+    /Users/LXH/claude/CC Helper/miniprogram/tests/review-b2-collage.test.js:65:53
+    async using (/Users/LXH/claude/CC Helper/miniprogram/tests/review-b2-collage.test.js:22:57)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 0
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 66.765875

@@ -1,0 +1,72 @@
+{
+  "temp_directory": "/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/test15-telemetry-controls-oq298ffw",
+  "method": "temporary check dispatch selection; selected check bodies/production APIs unchanged except explicit defect",
+  "baseline": "6c46a42e074c90473cd888857ab38ae29632773e8fcfbb5253801d4f8bc339f3",
+  "records": [
+    {
+      "id": "green",
+      "selected": [
+        "埋点的**「使用数据」",
+        "埋点口径剔除示例数据"
+      ],
+      "expected_failure": "",
+      "status": "PASS",
+      "exit_code": 0,
+      "started_at": "2026-11-20T13:36:06.463835+08:00",
+      "ended_at": "2026-11-20T13:36:06.540580+08:00",
+      "parse_exit": null,
+      "failures": [],
+      "pass_count": 2,
+      "log": "qa-telemetry-two-target-green.log",
+      "log_sha256": "3cc51c21556ef4c64fb9269ba4479caa9fdc02937f45646f8c7fb547428937ba",
+      "patch": null,
+      "source_file": null,
+      "source_after_sha256": null,
+      "process_reaped": true
+    },
+    {
+      "id": "M209",
+      "selected": [
+        "埋点的**「使用数据」"
+      ],
+      "expected_failure": "带了 `item_count`",
+      "status": "PASS",
+      "exit_code": 1,
+      "started_at": "2026-11-20T13:36:06.572967+08:00",
+      "ended_at": "2026-11-20T13:36:06.628610+08:00",
+      "parse_exit": 0,
+      "failures": [
+        "  ✗ 埋点的**「使用数据」开关 / 数据未就绪**必须真的不上报（DoD 36 / DoD 51 / DoD 62 · 不变量 5） → `analytics_toggle` 带了 `item_count` → 「关闭后不再上报台账件数」这句对外承诺是**假的**（DoD 51）"
+      ],
+      "pass_count": 0,
+      "log": "qa-telemetry-two-target-M209.log",
+      "log_sha256": "4e8ae5ae5cd90684190a1146f02e6d0f4e1689977d7997b207b5aab37624dbe7",
+      "patch": "qa-telemetry-two-target-M209.patch",
+      "source_file": "miniprogram/utils/track.js",
+      "source_after_sha256": "3206a3cdb544b756b22ea0c520ef4206336fb620d814ae1cdcd054d3ae2f9d31",
+      "process_reaped": true
+    },
+    {
+      "id": "M263",
+      "selected": [
+        "埋点口径剔除示例数据"
+      ],
+      "expected_failure": "`item_count` 应剔除示例件",
+      "status": "PASS",
+      "exit_code": 1,
+      "started_at": "2026-11-20T13:36:06.659386+08:00",
+      "ended_at": "2026-11-20T13:36:06.719463+08:00",
+      "parse_exit": 0,
+      "failures": [
+        "  ✗ 埋点口径剔除示例数据：`item_count` 与 `home_view` 三态计数都不含示例件（DoD 42） → `item_count` 应剔除示例件（期望 1），实得 3（DoD 42）"
+      ],
+      "pass_count": 0,
+      "log": "qa-telemetry-two-target-M263.log",
+      "log_sha256": "9e239cfef69ade92b1d7ff95c865192b4dbffc474ea9ec69e7c974984f5bdc0b",
+      "patch": "qa-telemetry-two-target-M263.patch",
+      "source_file": "miniprogram/utils/track.js",
+      "source_after_sha256": "245508f12e3a266e10fa8bbcc7a6758a90ee214c4c8dd54a037fe2041169b997",
+      "process_reaped": true
+    }
+  ]
+}

@@ -1,0 +1,126 @@
+{
+  "time": "2026-11-20T11:01:00.110Z",
+  "path": "pages/alert/index",
+  "pageId": 6189,
+  "scroll": 0,
+  "controls": {},
+  "data": {
+    "loading": false,
+    "loadError": false,
+    "L": {
+      "title": "提醒中心",
+      "expiringTitle": "即将到期",
+      "expiredTitle": "已过期",
+      "ackBtn": "先别提醒",
+      "ackAllBtn": "全部停止提醒",
+      "ackDone": "已停止提醒 {n} 件",
+      "restoreBtn": "恢复提醒",
+      "restoreDone": "已恢复提醒",
+      "mutedTitle": "已停止提醒（{n} 件）",
+      "mutedDesc": "这些物品在到期前不会再打扰你",
+      "emptyNormal": "当前没有待提醒物品",
+      "emptyMuted": "没有需要提醒的物品（{n} 件已停止提醒，可在下方恢复）",
+      "emptyNotifyOff": "已关闭到期提醒",
+      "emptyIcoLabel": "空状态插画",
+      "loadError": "提醒数据读取失败",
+      "loadErrorHint": "数据可能已损坏。重试一下，或清空后重新开始",
+      "retry": "重试",
+      "finalTitle": "终局提示",
+      "finalBody": "你 {days} 天前停止提醒的「{name}」已过期",
+      "handledBadge": "已处理",
+      "dayUnit": "天前"
+    },
+    "expiring": [
+      {
+        "id": "TR19-R15-ack-A",
+        "name": "TR19-R15-ack-A",
+        "catName": "食品",
+        "num": "2",
+        "unit": "天",
+        "status": "expiring",
+        "statusLabel": "即将到期",
+        "bucket": "3",
+        "ackBtn": "先别提醒"
+      },
+      {
+        "id": "TR19-R15-ack-B",
+        "name": "TR19-R15-ack-B",
+        "catName": "食品",
+        "num": "2",
+        "unit": "天",
+        "status": "expiring",
+        "statusLabel": "即将到期",
+        "bucket": "3",
+        "ackBtn": "先别提醒"
+      }
+    ],
+    "expired": [],
+    "muted": [
+      {
+        "id": "TR19-R15-ack-C",
+        "name": "TR19-R15-ack-C",
+        "catName": "食品",
+        "num": "2",
+        "unit": "天",
+        "restoreBtn": "恢复提醒"
+      }
+    ],
+    "mutedTitle": "已停止提醒（1 件）",
+    "emptyKind": "",
+    "emptyText": "",
+    "finals": [],
+    "__webviewId__": 6189
+  },
+  "stack": [
+    {
+      "path": "pages/overview/index",
+      "id": 6186
+    },
+    {
+      "path": "pages/home/index",
+      "id": 6187
+    },
+    {
+      "path": "pages/alert/index",
+      "id": 6189
+    }
+  ],
+  "storage": [
+    {
+      "key": "shelf-life-manager-v1",
+      "exists": true,
+      "type": "string",
+      "value": "{\"schemaVersion\":5,\"threshold\":7,\"notify\":true,\"dnd\":false,\"analytics\":false,\"continuousMode\":false,\"categories\":[{\"id\":\"c_food\",\"name\":\"食品\",\"def\":true,\"order\":1}],\"items\":[{\"id\":\"TR19-R15-ack-A\",\"name\":\"TR19-R15-ack-A\",\"cat\":\"c_food\",\"directExpiry\":\"2026-11-22\",\"createdAt\":1795132800000,\"alerted\":\"E|3|T3|T7|T15|T30\",\"ackAt\":null,\"handledAt\":null,\"demo\":false},{\"id\":\"TR19-R15-ack-B\",\"name\":\"TR19-R15-ack-B\",\"cat\":\"c_food\",\"directExpiry\":\"2026-11-22\",\"createdAt\":1795132800000,\"alerted\":\"E|3|T3|T7|T15|T30\",\"ackAt\":null,\"handledAt\":null,\"demo\":false},{\"id\":\"TR19-R15-ack-C\",\"name\":\"TR19-R15-ack-C\",\"cat\":\"c_food\",\"directExpiry\":\"2026-11-22\",\"createdAt\":1795132800000,\"alerted\":\"E|3|T3|T7|T15|T30\",\"ackAt\":1795172435824,\"handledAt\":null,\"demo\":false}],\"weights\":[],\"weightSettings\":{\"unit\":\"kg\",\"heightCm\":null,\"targetWeightG\":null,\"targetDate\":\"\",\"onboarded\":true},\"ledgerEntries\":[],\"deviceId\":\"TR19-R15-segment2\",\"lastCategory\":null,\"lastShelfByCat\":{}}"
+    },
+    {
+      "key": "shelf-life-manager-v1_prefs",
+      "exists": false,
+      "type": "string",
+      "value": ""
+    },
+    {
+      "key": "shelf-life-manager-v1_todo",
+      "exists": true,
+      "type": "string",
+      "value": "{\"version\":1,\"tasks\":[],\"updatedAt\":1795132800123}"
+    },
+    {
+      "key": "shelf-life-manager-v1_corrupted",
+      "exists": false,
+      "type": "string",
+      "value": ""
+    },
+    {
+      "key": "shelf-life-manager-v1_aikey",
+      "exists": false,
+      "type": "string",
+      "value": ""
+    },
+    {
+      "key": "shelf-life-manager-v1_clear_undo",
+      "exists": false,
+      "type": "string",
+      "value": ""
+    }
+  ]
+}

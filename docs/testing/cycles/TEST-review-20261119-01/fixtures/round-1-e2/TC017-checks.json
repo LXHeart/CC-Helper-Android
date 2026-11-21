@@ -1,0 +1,174 @@
+[
+  {
+    "label": "ledger-amount-mixed",
+    "flags": {
+      "item": false,
+      "ledger": true,
+      "todo": false,
+      "weight": false
+    },
+    "rawUnchanged": true,
+    "hasRetry": false,
+    "samePage": false,
+    "recoveredLoadError": false,
+    "newReadCount": 1,
+    "businessWrites": 0,
+    "sourceRepairOnly": true
+  },
+  {
+    "label": "ledger-date-mixed",
+    "flags": {
+      "item": false,
+      "ledger": true,
+      "todo": false,
+      "weight": false
+    },
+    "rawUnchanged": true,
+    "hasRetry": false,
+    "samePage": false,
+    "recoveredLoadError": false,
+    "newReadCount": 1,
+    "businessWrites": 0,
+    "sourceRepairOnly": true
+  },
+  {
+    "label": "ledger-feb30-mixed",
+    "flags": {
+      "item": false,
+      "ledger": true,
+      "todo": false,
+      "weight": false
+    },
+    "rawUnchanged": true,
+    "hasRetry": false,
+    "samePage": false,
+    "recoveredLoadError": false,
+    "newReadCount": 1,
+    "businessWrites": 0,
+    "sourceRepairOnly": true
+  },
+  {
+    "label": "weight-value-mixed",
+    "flags": {
+      "item": false,
+      "ledger": false,
+      "todo": false,
+      "weight": true
+    },
+    "rawUnchanged": true,
+    "hasRetry": false,
+    "samePage": false,
+    "recoveredLoadError": false,
+    "newReadCount": 1,
+    "businessWrites": 0,
+    "sourceRepairOnly": true
+  },
+  {
+    "label": "weight-date-mixed",
+    "flags": {
+      "item": false,
+      "ledger": false,
+      "todo": false,
+      "weight": true
+    },
+    "rawUnchanged": true,
+    "hasRetry": false,
+    "samePage": false,
+    "recoveredLoadError": false,
+    "newReadCount": 1,
+    "businessWrites": 0,
+    "sourceRepairOnly": true
+  },
+  {
+    "label": "item-null-mixed",
+    "flags": {
+      "item": true,
+      "ledger": false,
+      "todo": false,
+      "weight": false
+    },
+    "rawUnchanged": true,
+    "hasRetry": true,
+    "samePage": true,
+    "recoveredLoadError": false,
+    "newReadCount": 2,
+    "businessWrites": 0,
+    "sourceRepairOnly": true
+  },
+  {
+    "label": "item-date-mixed",
+    "flags": {
+      "item": false,
+      "ledger": false,
+      "todo": false,
+      "weight": false
+    },
+    "rawUnchanged": true,
+    "hasRetry": false,
+    "samePage": false,
+    "recoveredLoadError": false,
+    "newReadCount": 1,
+    "businessWrites": 0,
+    "sourceRepairOnly": true
+  },
+  {
+    "label": "todo-null-mixed",
+    "flags": {
+      "item": false,
+      "ledger": false,
+      "todo": false,
+      "weight": false
+    },
+    "rawUnchanged": true,
+    "hasRetry": false,
+    "samePage": false,
+    "recoveredLoadError": false,
+    "newReadCount": 2,
+    "businessWrites": 0,
+    "sourceRepairOnly": true
+  },
+  {
+    "label": "ledger-control-1-12345-str-history",
+    "flags": {
+      "item": false,
+      "ledger": true,
+      "todo": false,
+      "weight": false
+    },
+    "rawMainUnchanged": true,
+    "tasksExact": true,
+    "moduleError": false,
+    "summary": {
+      "expenseText": "123.46",
+      "incomeText": "0.00",
+      "balanceSign": "-",
+      "balanceText": "123.46",
+      "countText": "2 笔",
+      "prevText": ""
+    }
+  },
+  {
+    "label": "todo-null-empty-due-control",
+    "flags": {
+      "item": false,
+      "ledger": false,
+      "todo": false,
+      "weight": false
+    },
+    "rawMainUnchanged": true,
+    "tasksExact": true,
+    "moduleError": false
+  },
+  {
+    "label": "all-empty-control",
+    "flags": {
+      "item": false,
+      "ledger": false,
+      "todo": false,
+      "weight": false
+    },
+    "rawMainUnchanged": true,
+    "tasksExact": true,
+    "moduleError": false
+  }
+]

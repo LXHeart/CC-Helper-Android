@@ -1,0 +1,39 @@
+ISOLATED REVERSE MUTATION: skip-copy-precondition
+FILE: utils/storage.js
+BEFORE: if (!copied) return res;
+AFTER: if (false) return res;
+COMMAND: ['node', '--test', '--test-name-pattern=backupWrite', '/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/qa-a1-sensitivity-70uxgyw9/miniprogram/tests/review-a1-storage.test.js']
+TAP version 13
+# Subtest: TC-review-005 backupWrite: retain raw, block second write, protected recovery and cold read
+not ok 1 - TC-review-005 backupWrite: retain raw, block second write, protected recovery and cold read
+  ---
+  duration_ms: 12.7885
+  type: 'test'
+  location: '/private/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/qa-a1-sensitivity-70uxgyw9/miniprogram/tests/review-a1-storage.test.js:49:73'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    true !== false
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: false
+  actual: true
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (/private/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/qa-a1-sensitivity-70uxgyw9/miniprogram/tests/review-a1-storage.test.js:54:41)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 61.818625
+
+EXIT_CODE: 1

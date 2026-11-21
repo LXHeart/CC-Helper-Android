@@ -1,0 +1,8 @@
+{
+  "disabled": "false",
+  "attribute": "false",
+  "text": "保存中",
+  "wxml": "<button class=\"btn-primary save-btn\" disabled=\"false\">保存中</button>",
+  "saving": true,
+  "canSave": true
+}

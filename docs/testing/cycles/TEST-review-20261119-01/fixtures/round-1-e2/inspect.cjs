@@ -1,0 +1,1 @@
+const h=require('./e.cjs');(async()=>{let m=await h.connect();try{let s=await h.state(m,'interruption-inspect');let b=await h.logs(m,'interruption-inspect');console.log(JSON.stringify({path:s.path,storageTodo:h.parsed(s.storage,2),pending:b.pending,boundary:b.log.slice(-8)}))}finally{await m.disconnect()}})()

@@ -1,0 +1,26 @@
+{
+  "log": [
+    {
+      "at": 1795168147216,
+      "seq": 0,
+      "op": "setStorage",
+      "key": "shelf-life-manager-v1",
+      "rule": "hold",
+      "label": "R15-025-Q02",
+      "data": "{\"schemaVersion\":5,\"threshold\":15,\"notify\":false,\"dnd\":false,\"analytics\":false,\"continuousMode\":false,\"categories\":[{\"id\":\"c_food\",\"name\":\"食品\",\"def\":true,\"order\":1}],\"items\":[],\"weights\":[],\"ledgerEntries\":[],\"weightSettings\":{\"unit\":\"kg\",\"heightCm\":null,\"targetWeightG\":null,\"targetDate\":\"\",\"onboarded\":true},\"deviceId\":\"TR19-R15-segment1\",\"lastCategory\":null,\"lastShelfByCat\":{}}"
+    }
+  ],
+  "pending": 1,
+  "holds": 1,
+  "rules": [
+    {
+      "api": "setStorage",
+      "key": "shelf-life-manager-v1",
+      "mode": "hold",
+      "left": 0,
+      "label": "R15-025-Q02"
+    }
+  ],
+  "privacy": "success",
+  "outbound": 0
+}

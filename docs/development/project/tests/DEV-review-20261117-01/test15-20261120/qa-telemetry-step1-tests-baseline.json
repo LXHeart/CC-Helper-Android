@@ -1,0 +1,29 @@
+{
+  "schema": "fused-file-baseline-v1",
+  "algorithm": "sha256(utf8(LF.join(sorted_path + \":\" + sha256(file_bytes))));no-final-LF",
+  "path_base": "project-root",
+  "root": "/Users/LXH/claude/CC Helper",
+  "files": [
+    {
+      "path": "miniprogram/tests/review-test15-data.test.js",
+      "size": 16557,
+      "sha256": "226d640102820167860ad6c46ac5cec4cc6802e3bc5db12043c5190c61fd9ce2"
+    },
+    {
+      "path": "miniprogram/tests/review-cr1-session.test.js",
+      "size": 20056,
+      "sha256": "f5c91350f8d07d1638849a369354df55c2ac98e13d4a4a97876c1a105ce78139"
+    },
+    {
+      "path": "miniprogram/tests/review-cr3-state.test.js",
+      "size": 6377,
+      "sha256": "2ef33378871a7825ef7249cab88f71d1d025b9977b59fc57a4919ae2bea497dc"
+    },
+    {
+      "path": "miniprogram/tests/review-test15-telemetry.test.js",
+      "size": 7056,
+      "sha256": "5fcb21facaa24736a4891fbe1a986a56dd542f47bfa93cd39fed2ba1e05c065b"
+    }
+  ],
+  "aggregate_sha256": "99b7730c0ea68b0e40548461740ee1a66af601272ab0d9ff047737c1be891806"
+}

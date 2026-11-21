@@ -1,0 +1,246 @@
+<!-- P8 百宝箱 · 计算页（单位换算 / 日期间隔 / 选择困难 / BMI / 房贷 / 复利定投） -->
+<view class="page">
+
+  <!-- ============ 页首模式切换器（体验规范 §2.4 E-05 · UX-A-20）============
+       *   ⚠️ **六个工具共用这一页** → 用户必须能在**页内**切换，否则只能退出重进。
+       *   ⚠️ **不得新增路由**（PRD DoD 108）：模式挂在既有计算页上，只切 `mode`。
+       *   ⚠️ **文案复用目录项的 i18n 名**（`kit.items.<id>.name`）→ 不新造文案。
+       *   ⚠️ **无障碍（UX-A-18 · 体验规范 §3.3.5）**：这是**可切换控件**
+       *     → 容器 `aria-role="tablist"`、每项 `aria-role="tab"`；
+       *       不用 `aria-selected`（小程序不支持）→ 当前项靠**加粗**（`.seg-item.on`）。 -->
+  <scroll-view class="chips-scroll" scroll-x enable-flex>
+    <view class="tabs">
+      <view class="seg-item {{mode === 'unit' ? 'on' : ''}}" aria-role="tab"
+            data-mode="unit" bindtap="onTapMode">{{L.items.unit.name}}</view>
+      <view class="seg-item {{mode === 'datediff' ? 'on' : ''}}" aria-role="tab"
+            data-mode="datediff" bindtap="onTapMode">{{L.items.datediff.name}}</view>
+      <view class="seg-item {{mode === 'choose' ? 'on' : ''}}" aria-role="tab"
+            data-mode="choose" bindtap="onTapMode">{{L.items.choose.name}}</view>
+      <view class="seg-item {{mode === 'bmi' ? 'on' : ''}}" aria-role="tab"
+            data-mode="bmi" bindtap="onTapMode">{{L.items.bmi.name}}</view>
+      <view class="seg-item {{mode === 'mortgage' ? 'on' : ''}}" aria-role="tab"
+            data-mode="mortgage" bindtap="onTapMode">{{L.items.mortgage.name}}</view>
+      <view class="seg-item {{mode === 'invest' ? 'on' : ''}}" aria-role="tab"
+            data-mode="invest" bindtap="onTapMode">{{L.items.invest.name}}</view>
+    </view>
+  </scroll-view>
+
+  <!-- ============ 单位换算 ============ -->
+  <block wx:if="{{mode === 'unit'}}">
+    <view class="card">
+      <view class="row">
+        <view class="label">{{L.calc.catLabel}}</view>
+        <picker class="pick" mode="selector" range="{{unitCatNames}}" value="{{unitCatIdx}}"
+                bindchange="onUnitCat">{{unitCatNames[unitCatIdx]}}</picker>
+      </view>
+      <view class="row">
+        <view class="label">{{L.calc.valueLabel}}</view>
+        <input class="input" type="digit" value="{{unitValue}}" bindinput="onUnitValue" focus-class="input-focus" />
+      </view>
+      <view class="row">
+        <view class="label">{{L.calc.fromLabel}}</view>
+        <picker class="pick" mode="selector" range="{{fromList}}" value="{{fromIdx}}"
+                bindchange="onFrom">{{fromList[fromIdx]}}</picker>
+      </view>
+      <view class="row">
+        <view class="label">{{L.calc.toLabel}}</view>
+        <picker class="pick" mode="selector" range="{{toList}}" value="{{toIdx}}"
+                bindchange="onTo">{{toList[toIdx]}}</picker>
+      </view>
+      <view class="res">
+        <view class="res-v">{{unitResult}}</view>
+        <view class="res-k">{{unitResultName}}</view>
+      </view>
+      <view class="hint">{{L.calc.noFxNote}}</view>
+    </view>
+  </block>
+
+  <!-- ============ 日期间隔 ============ -->
+  <block wx:if="{{mode === 'datediff'}}">
+    <view class="card">
+      <view class="row">
+        <view class="label">{{L.calc.startLabel}}</view>
+        <picker class="pick" mode="date" value="{{start}}" bindchange="onStart">{{start}}</picker>
+      </view>
+      <view class="row">
+        <view class="label">{{L.calc.endLabel}}</view>
+        <picker class="pick" mode="date" value="{{end}}" bindchange="onEnd">{{end}}</picker>
+      </view>
+      <view class="res">
+        <view class="res-v">{{days}} {{L.calc.daysUnit}}</view>
+        <view class="res-k">{{L.calc.daysCaption}}</view>
+      </view>
+      <view class="res flat">
+        <view class="res-v2">{{workdays}} {{L.calc.workdaysUnit}}</view>
+        <view class="res-k">{{L.calc.workdaysCaption}}</view>
+      </view>
+    </view>
+    <view class="card">
+      <view class="row">
+        <view class="label">{{L.calc.birthdayLabel}}</view>
+        <picker class="pick" mode="date" value="{{birthday}}" bindchange="onBirthday">{{birthday}}</picker>
+      </view>
+      <view class="hint" wx:if="{{daysToBday}}">{{bdayCaption}}</view>
+    </view>
+  </block>
+
+  <!-- ============ 选择困难 ============ -->
+  <block wx:if="{{mode === 'choose'}}">
+    <view class="card">
+      <view class="label">{{L.calc.candidatesLabel}}</view>
+      <input class="input" placeholder="{{L.calc.candidatesPlaceholder}}" value="{{candText}}"
+             bindinput="onCandText" maxlength="200" focus-class="input-focus" />
+      <view class="hint" wx:if="{{candCappedText}}">{{candCappedText}}</view>
+
+      <!-- 种子（r49）：PRD 输入表写明「种子（可留空）」→ 必须**能填回去**，
+           否则「同种子同结果」对用户只是一句空话 -->
+      <view class="label seed-label">{{L.calc.seedLabel}}</view>
+      <view class="seed-row">
+        <input class="input seed-input" type="number" placeholder="{{L.calc.seedPlaceholder}}"
+               value="{{seedText}}" bindinput="onSeedText" bindblur="onSeedBlur" maxlength="10" focus-class="input-focus" />
+        <view class="btn-ghost seed-btn" bindtap="onRandomSeed">{{L.calc.randomSeed}}</view>
+      </view>
+      <view class="err" wx:if="{{seedInvalid}}">{{seedInvalid}}</view>
+
+      <view class="empty" wx:if="{{!picked}}">{{L.calc.candidatesEmpty}}</view>
+      <block wx:else>
+        <view class="res">
+          <view class="res-v">{{picked}}</view>
+          <view class="res-k">{{pickIndex}}</view>
+        </view>
+        <view class="ops">
+          <view class="btn-ghost {{canRepick ? '' : 'off'}}" bindtap="onRepick">{{L.calc.repick}}</view>
+          <view class="btn-ghost" bindtap="onCopy">{{L.calc.copy}}</view>
+        </view>
+        <view class="hint" wx:if="{{!canRepick}}">{{L.calc.pickOnlyOne}}</view>
+      </block>
+
+      <!-- 三条口径（r49）：不写清楚 = 用户把「可复现」当成「防作弊」 -->
+      <view class="notes">
+        <view class="note">{{L.calc.pickNote1}}</view>
+        <view class="note">{{L.calc.pickNote2}}</view>
+        <view class="note">{{L.calc.pickNote3}}</view>
+      </view>
+    </view>
+  </block>
+
+  <!-- ============ BMI ============ -->
+  <block wx:if="{{mode === 'bmi'}}">
+    <view class="card">
+      <view class="row">
+        <view class="label">{{L.calc.kgLabel}}</view>
+        <input class="input" type="digit" value="{{kg}}" bindinput="onKg" focus-class="input-focus" />
+      </view>
+      <view class="row">
+        <view class="label">{{L.calc.cmLabel}}</view>
+        <input class="input" type="digit" value="{{cm}}" bindinput="onCm" focus-class="input-focus" />
+      </view>
+      <view class="err" wx:if="{{bmiInvalid}}">{{bmiInvalid}}</view>
+      <block wx:else>
+        <view class="res">
+          <view class="res-v">{{bmi}}</view>
+          <view class="res-k">{{L.calc.bmiTitle}}</view>
+        </view>
+        <view class="res flat">
+          <view class="res-v2">{{levelName}}</view>
+          <view class="res-k">{{levelRange}}（{{L.bmiStandard}}）</view>
+        </view>
+        <view class="hint">{{L.bmiWaistNote}}</view>
+      </block>
+    </view>
+  </block>
+
+  <!-- ============ 房贷（二期第一批） ============ -->
+  <block wx:if="{{mode === 'mortgage'}}">
+    <view class="card">
+      <view class="row">
+        <view class="label">{{L.calc.principalLabel}}</view>
+        <input class="input" type="digit" value="{{mPrincipal}}" bindinput="onMPrincipal" focus-class="input-focus" />
+      </view>
+      <view class="row">
+        <view class="label">{{L.calc.yearsLabel}}</view>
+        <input class="input" type="digit" value="{{mYears}}" bindinput="onMYears" focus-class="input-focus" />
+      </view>
+      <view class="row">
+        <view class="label">{{L.calc.rateLabel}}</view>
+        <input class="input" type="digit" value="{{mRate}}" bindinput="onMRate" focus-class="input-focus" />
+      </view>
+      <view class="row">
+        <view class="label">{{L.calc.methodLabel}}</view>
+        <picker class="pick" mode="selector" range="{{mMethodNames}}" value="{{mMethodIdx}}"
+                bindchange="onMMethod">{{mMethodNames[mMethodIdx]}}</picker>
+      </view>
+      <view class="err" wx:if="{{mInvalid}}">{{mInvalid}}</view>
+      <block wx:else>
+        <view class="res">
+          <view class="res-v">{{mMonthly}}</view>
+          <view class="res-k">{{mMonthlyCaption}}</view>
+        </view>
+        <view class="res flat">
+          <view class="res-v2">{{mLast}}</view>
+          <view class="res-k">{{L.calc.lastPayLabel}}</view>
+        </view>
+        <view class="res flat">
+          <view class="res-v2">{{mTotalPay}}</view>
+          <view class="res-k">{{L.calc.totalPayLabel}}</view>
+        </view>
+        <view class="res flat">
+          <view class="res-v2">{{mTotalInterest}}</view>
+          <view class="res-k">{{L.calc.totalInterestLabel}}</view>
+        </view>
+        <view class="hint">{{mNote}}</view>
+      </block>
+    </view>
+  </block>
+
+  <!-- ============ 复利定投（二期第一批） ============ -->
+  <block wx:if="{{mode === 'invest'}}">
+    <view class="card">
+      <view class="row">
+        <view class="label">{{L.calc.investMonthlyLabel}}</view>
+        <input class="input" type="digit" value="{{iMonthly}}" bindinput="onIMonthly" focus-class="input-focus" />
+      </view>
+      <view class="row">
+        <view class="label">{{L.calc.yearsLabel}}</view>
+        <input class="input" type="digit" value="{{iYears}}" bindinput="onIYears" focus-class="input-focus" />
+      </view>
+      <view class="row">
+        <view class="label">{{L.calc.investRateLabel}}</view>
+        <input class="input" type="digit" value="{{iRate}}" bindinput="onIRate" focus-class="input-focus" />
+      </view>
+      <view class="err" wx:if="{{iInvalid}}">{{iInvalid}}</view>
+      <block wx:else>
+        <view class="res">
+          <view class="res-v">{{iFuture}}</view>
+          <view class="res-k">{{L.calc.futureLabel}}</view>
+        </view>
+        <view class="res flat">
+          <view class="res-v2">{{iContributed}}</view>
+          <view class="res-k">{{L.calc.contributedLabel}}</view>
+        </view>
+        <view class="res flat">
+          <view class="res-v2">{{iGain}}</view>
+          <view class="res-k">{{L.calc.gainLabel}}</view>
+        </view>
+        <view class="sec-title">{{L.calc.yearlyTitle}}</view>
+        <view class="yr" wx:for="{{iYearly}}" wx:key="year">
+          <view>{{item.year}}</view>
+          <view>{{item.value}}</view>
+        </view>
+      </block>
+    </view>
+    <view class="card">
+      <view class="row">
+        <view class="label">{{L.calc.targetLabel}}</view>
+        <input class="input" type="digit" value="{{iTarget}}" bindinput="onITarget" focus-class="input-focus" />
+      </view>
+      <!-- ⚠️ **目标的错误单独显示**（不复用主结果的 iInvalid）——
+           共用一个字段 → 目标填错会连**整个结果区**一起藏掉（用户连终值都看不到）。 -->
+      <view class="err" wx:if="{{iTargetInvalid}}">{{iTargetInvalid}}</view>
+      <view class="res" wx:if="{{iTargetMonthly}}">
+        <view class="res-v">{{iTargetMonthly}}</view>
+        <view class="res-k">{{L.calc.targetMonthlyLabel}}</view>
+      </view>
+    </view>
+  </block>
+</view>

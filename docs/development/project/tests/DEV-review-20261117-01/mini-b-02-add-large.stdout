@@ -1,0 +1,17 @@
+{
+  "ok": true,
+  "tool": "automation_evaluate",
+  "clientName": "Codex",
+  "result": {
+    "success": true,
+    "result": {
+      "result": {
+        "source": "http://usr/mini-b-02-L.png",
+        "bytes": 42634,
+        "selection": [
+          "L"
+        ]
+      }
+    }
+  }
+}

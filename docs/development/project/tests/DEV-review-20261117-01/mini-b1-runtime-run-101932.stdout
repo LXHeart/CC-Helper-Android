@@ -1,0 +1,17 @@
+{
+  "ok": true,
+  "tool": "automation_evaluate",
+  "clientName": "Codex",
+  "result": {
+    "success": true,
+    "result": {
+      "result": {
+        "SDKVersion": "3.18.0",
+        "width": 375,
+        "height": 721,
+        "ratio": 3,
+        "probe": false
+      }
+    }
+  }
+}

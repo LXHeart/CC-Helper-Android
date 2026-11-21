@@ -19,6 +19,7 @@
  *   （不显示「0」也不显示「—」· F04-AC-02 / F04-AC-05）。
  */
 const core = require("../../utils/core.js");
+const storage = require("../../utils/storage.js");
 const fmt = require("../../utils/format.js");
 const track = require("../../utils/track.js");
 const i18n = require("../../i18n/index.js");
@@ -171,11 +172,8 @@ Page({
     this.setData({ loading: true, loadError: false });
     const self = this;
     const app = getApp();
-    if (!app.globalData.ready){
-      this.setData({ loading: false, loadError: true });
-      return;
-    }
-    app.globalData.ready.then(function(){ self.render(); })
+
+    return app.reloadData({ readOnly: true }).then(function(){ self.render(); })
       .catch(function(){ self.setData({ loading: false, loadError: true, empty: false }); });
   },
 
@@ -201,12 +199,18 @@ Page({
   /* ---------------- 渲染 ---------------- */
 
   render(){
+    if (getApp().globalData.loadError){ this.setData({ loading: false, loadError: true }); return; }
+    if (this.data.loadError) this.setData({ loadError: false });
     const L = i18n.ns("weight");
     let db = null;
     try{ db = core.getDB(); }catch(e){ db = null; }
     // ⚠️ **r39 · 拿不到库 = 读盘失败**（不是「没有记录」）→ 走错误态，**不许**置 `empty:true`。
-    if (!db){ this.setData({ loading: false, loadError: true, empty: false }); return; }
+    if (!db || storage.getReadState().moduleErrors.weights){ this.setData({ loading: false, loadError: true, empty: false }); return; }
     const records = db.weights || [];
+    if (!weight.isReadableRecords(records)){
+      this.setData({ loading: false, loadError: true, empty: false, card: null, goal: null, recent: [], groups: [], points: [], hasChart: false, trendHas: false });
+      return;
+    }
     const settings = weight.normSettings(db.weightSettings);
     const today = todayISO();
     const unit = settings.unit;

@@ -7,6 +7,11 @@
   <!-- ⚠️ **加载态 ≠ 空态 ≠ 找不到**（DoD 47） -->
   <view wx:if="{{loading}}" class="loading">{{L.stats.loading}}</view>
 
+  <view wx:elif="{{loadError}}" class="card err-card">
+    <view class="err-t">{{L.home.loadError}}</view>
+    <button class="btn-ghost lg-back" bindtap="onRetry">{{L.home.retry}}</button>
+  </view>
+
   <!-- 这条账目不存在（id 缺失 / 已被删除）—— **如实说，给返回入口** -->
   <view wx:elif="{{notFound}}" class="lg-card lg-missing">
     <view class="lg-missing-t">{{L.detail.notFound}}</view>

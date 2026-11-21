@@ -1,0 +1,208 @@
+{
+  "log": [
+    {
+      "at": 1795177763349,
+      "seq": 0,
+      "op": "modal",
+      "title": "删除这条账目？",
+      "controlled": true,
+      "response": "confirm"
+    },
+    {
+      "at": 1795177763349,
+      "seq": 1,
+      "op": "setStorage",
+      "key": "shelf-life-manager-v1",
+      "rule": "fail",
+      "label": "R15-012-L02",
+      "data": "{\"schemaVersion\":5,\"threshold\":7,\"notify\":false,\"dnd\":false,\"analytics\":false,\"continuousMode\":false,\"categories\":[{\"id\":\"c_food\",\"name\":\"食品\",\"def\":true,\"order\":1}],\"items\":[],\"weights\":[],\"ledgerEntries\":[{\"id\":\"TR19-R15-L-bad\",\"type\":\"expense\",\"amountFen\":\"bad\",\"categoryId\":\"food\",\"categoryName\":\"餐饮\",\"date\":\"2026-11-20\",\"note\":\"TR19-R15\",\"source\":\"manual\",\"rawText\":\"\",\"createdAt\":1795132800000,\"edited\":false}],\"weightSettings\":{\"unit\":\"kg\",\"heightCm\":null,\"targetWeightG\":null,\"targetDate\":\"\",\"onboarded\":true},\"deviceId\":\"TR19-R15-segment3\",\"lastCategory\":null,\"lastShelfByCat\":{}}"
+    },
+    {
+      "at": 1795177763350,
+      "seq": 2,
+      "op": "setStorageCallback",
+      "key": "shelf-life-manager-v1",
+      "type": "fail"
+    },
+    {
+      "at": 1795177763350,
+      "seq": 3,
+      "op": "toast",
+      "title": "保存失败，请重试"
+    },
+    {
+      "at": 1795177764182,
+      "seq": 4,
+      "op": "getStorageSync",
+      "key": "shelf-life-manager-v1_aikey"
+    },
+    {
+      "at": 1795177767478,
+      "seq": 5,
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "rule": "",
+      "label": ""
+    },
+    {
+      "at": 1795177767479,
+      "seq": 6,
+      "op": "getStorageCallback",
+      "key": "shelf-life-manager-v1_todo",
+      "type": "success"
+    },
+    {
+      "at": 1795177771326,
+      "seq": 7,
+      "op": "getStorageSync",
+      "key": "shelf-life-manager-v1_aikey"
+    },
+    {
+      "at": 1795177771328,
+      "seq": 8,
+      "op": "getStorageSync",
+      "key": "shelf-life-manager-v1_aikey"
+    },
+    {
+      "at": 1795177771330,
+      "seq": 9,
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "rule": "",
+      "label": ""
+    },
+    {
+      "at": 1795177771332,
+      "seq": 10,
+      "op": "getStorageCallback",
+      "key": "shelf-life-manager-v1_todo",
+      "type": "success"
+    },
+    {
+      "at": 1795177772716,
+      "seq": 11,
+      "op": "getStorageSync",
+      "key": "shelf-life-manager-v1_aikey"
+    },
+    {
+      "at": 1795177772717,
+      "seq": 12,
+      "op": "getStorageSync",
+      "key": "shelf-life-manager-v1_aikey"
+    },
+    {
+      "at": 1795177772723,
+      "seq": 13,
+      "op": "getStorageSync",
+      "key": "shelf-life-manager-v1_aikey"
+    },
+    {
+      "at": 1795177772723,
+      "seq": 14,
+      "op": "getStorageSync",
+      "key": "shelf-life-manager-v1_aikey"
+    },
+    {
+      "at": 1795177772727,
+      "seq": 15,
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "rule": "",
+      "label": ""
+    },
+    {
+      "at": 1795177772729,
+      "seq": 16,
+      "op": "getStorageCallback",
+      "key": "shelf-life-manager-v1_todo",
+      "type": "success"
+    },
+    {
+      "at": 1795177772732,
+      "seq": 17,
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "rule": "",
+      "label": ""
+    },
+    {
+      "at": 1795177772732,
+      "seq": 18,
+      "op": "getStorageCallback",
+      "key": "shelf-life-manager-v1_todo",
+      "type": "success"
+    },
+    {
+      "at": 1795177774104,
+      "seq": 19,
+      "op": "getStorageSync",
+      "key": "shelf-life-manager-v1_aikey"
+    },
+    {
+      "at": 1795177774104,
+      "seq": 20,
+      "op": "getStorageSync",
+      "key": "shelf-life-manager-v1_aikey"
+    },
+    {
+      "at": 1795177775324,
+      "seq": 21,
+      "op": "setStorage",
+      "key": "shelf-life-manager-v1",
+      "rule": "",
+      "label": "",
+      "data": "{\"schemaVersion\":5,\"threshold\":7,\"notify\":false,\"dnd\":true,\"analytics\":false,\"continuousMode\":false,\"categories\":[{\"id\":\"c_food\",\"name\":\"食品\",\"def\":true,\"order\":1}],\"items\":[],\"weights\":[],\"ledgerEntries\":[{\"id\":\"TR19-R15-L-delete\",\"type\":\"expense\",\"amountFen\":12345,\"categoryId\":\"food\",\"categoryName\":\"餐饮\",\"date\":\"2026-11-20\",\"note\":\"TR19-R15\",\"source\":\"manual\",\"rawText\":\"\",\"createdAt\":1795132800000,\"edited\":false},{\"id\":\"TR19-R15-L-bad\",\"type\":\"expense\",\"amountFen\":\"bad\",\"categoryId\":\"food\",\"categoryName\":\"餐饮\",\"date\":\"2026-11-20\",\"note\":\"TR19-R15\",\"source\":\"manual\",\"rawText\":\"\",\"createdAt\":1795132800000,\"edited\":false}],\"weightSettings\":{\"unit\":\"kg\",\"heightCm\":null,\"targetWeightG\":null,\"targetDate\":\"\",\"onboarded\":true},\"deviceId\":\"TR19-R15-segment3\",\"lastCategory\":null,\"lastShelfByCat\":{}}"
+    },
+    {
+      "at": 1795177775325,
+      "seq": 22,
+      "op": "setStorageCallback",
+      "key": "shelf-life-manager-v1",
+      "type": "success"
+    },
+    {
+      "at": 1795177775325,
+      "seq": 23,
+      "op": "setStorageSync",
+      "key": "shelf-life-manager-v1_prefs"
+    },
+    {
+      "at": 1795177775325,
+      "seq": 24,
+      "op": "removeStorage",
+      "key": "shelf-life-manager-v1_corrupted",
+      "rule": "",
+      "label": ""
+    },
+    {
+      "at": 1795177775326,
+      "seq": 25,
+      "op": "removeStorageCallback",
+      "key": "shelf-life-manager-v1_corrupted",
+      "type": "success"
+    },
+    {
+      "at": 1795177775326,
+      "seq": 26,
+      "op": "toast",
+      "title": "已开启免打扰时段"
+    },
+    {
+      "at": 1795177775328,
+      "seq": 27,
+      "op": "getStorageSync",
+      "key": "shelf-life-manager-v1_aikey"
+    },
+    {
+      "at": 1795177775328,
+      "seq": 28,
+      "op": "getStorageSync",
+      "key": "shelf-life-manager-v1_aikey"
+    }
+  ],
+  "pending": 0,
+  "holds": 0,
+  "rules": [],
+  "privacy": "success",
+  "outbound": 0
+}

@@ -1,0 +1,23 @@
+[
+  "miniprogram/pages/ledger/add.js",
+  "miniprogram/pages/ledger/add.wxml",
+  "miniprogram/pages/ledger/detail.js",
+  "miniprogram/pages/ledger/detail.wxml",
+  "miniprogram/pages/ledger/index.js",
+  "miniprogram/pages/ledger/index.wxml",
+  "miniprogram/pages/ledger/stats.js",
+  "miniprogram/pages/ledger/stats.wxml",
+  "miniprogram/pages/weight/add.js",
+  "miniprogram/pages/weight/add.wxml",
+  "miniprogram/pages/weight/detail.js",
+  "miniprogram/pages/weight/detail.wxml",
+  "miniprogram/pages/weight/index.js",
+  "miniprogram/pages/weight/list.js",
+  "miniprogram/pages/weight/list.wxml",
+  "miniprogram/pages/weight/list.wxss",
+  "miniprogram/pages/weight/stats.js",
+  "miniprogram/utils/ledger.js",
+  "miniprogram/utils/weight.js",
+  "miniprogram/i18n/ledger-data.js",
+  "miniprogram/i18n/weight-data.js"
+]

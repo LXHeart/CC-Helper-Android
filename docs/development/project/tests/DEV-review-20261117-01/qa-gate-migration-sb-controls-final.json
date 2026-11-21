@@ -1,0 +1,652 @@
+{
+  "task": "PROJECT-GATES-02-S9b",
+  "reviewed_at": "2026-11-17T16:27:26.297728+08:00",
+  "total": 28,
+  "effective": 28,
+  "unresolved": 0,
+  "adoption": "19 unchanged controls from run1;6 clear controls from run2;3 method-corrected controls from run3. See preservation proof for unchanged source regions.",
+  "controls": [
+    {
+      "id": "quiet-warning-removed",
+      "started_at": "2026-11-17T15:53:04.618629+08:00",
+      "ended_at": "2026-11-17T15:53:04.671087+08:00",
+      "source_sha256": "d9eac7f62ceec6eedfdd152d6a32e78472e8fdbd2058f85d01d50b78c8156754",
+      "exit": 1,
+      "expected": "FAIL",
+      "actual": "FAIL",
+      "selected": 1,
+      "excluded": 187,
+      "pass_lines": [],
+      "fail_lines": [
+        "  ✗ save(DB, quiet) 的 fail 分支**不弹 toast** 但**必须 console.warn** → fail 分支里没有 console.warn（quiet 写失败必须留痕）"
+      ],
+      "mutated_modules_loaded": {},
+      "control_passed": true,
+      "adopted_run": 1,
+      "evidence_prefix": "qa-gate-migration-sb-quiet-warning-removed",
+      "stderr": "",
+      "professional_result": "PASS: intended negative rejected by target check"
+    },
+    {
+      "id": "quiet-warning-only-loud",
+      "started_at": "2026-11-17T15:53:04.671397+08:00",
+      "ended_at": "2026-11-17T15:53:04.735399+08:00",
+      "source_sha256": "d9eac7f62ceec6eedfdd152d6a32e78472e8fdbd2058f85d01d50b78c8156754",
+      "exit": 1,
+      "expected": "FAIL",
+      "actual": "FAIL",
+      "selected": 1,
+      "excluded": 187,
+      "pass_lines": [],
+      "fail_lines": [
+        "  ✗ save(DB, quiet) 的 fail 分支**不弹 toast** 但**必须 console.warn** → quiet fail 必须留下安全告警且不泄漏异常正文"
+      ],
+      "mutated_modules_loaded": {
+        "miniprogram/utils/storage.js": 1
+      },
+      "control_passed": true,
+      "adopted_run": 1,
+      "evidence_prefix": "qa-gate-migration-sb-quiet-warning-only-loud",
+      "stderr": "",
+      "professional_result": "PASS: intended negative rejected by target check"
+    },
+    {
+      "id": "quiet-toast-leak",
+      "started_at": "2026-11-17T15:53:04.735704+08:00",
+      "ended_at": "2026-11-17T15:53:04.798242+08:00",
+      "source_sha256": "d9eac7f62ceec6eedfdd152d6a32e78472e8fdbd2058f85d01d50b78c8156754",
+      "exit": 1,
+      "expected": "FAIL",
+      "actual": "FAIL",
+      "selected": 1,
+      "excluded": 187,
+      "pass_lines": [],
+      "fail_lines": [
+        "  ✗ save(DB, quiet) 的 fail 分支**不弹 toast** 但**必须 console.warn** → quiet 写失败不得弹 toast"
+      ],
+      "mutated_modules_loaded": {
+        "miniprogram/utils/storage.js": 1
+      },
+      "control_passed": true,
+      "adopted_run": 1,
+      "evidence_prefix": "qa-gate-migration-sb-quiet-toast-leak",
+      "stderr": "",
+      "professional_result": "PASS: intended negative rejected by target check"
+    },
+    {
+      "id": "quiet-error-detail-leak",
+      "started_at": "2026-11-17T15:53:04.798561+08:00",
+      "ended_at": "2026-11-17T15:53:04.862281+08:00",
+      "source_sha256": "d9eac7f62ceec6eedfdd152d6a32e78472e8fdbd2058f85d01d50b78c8156754",
+      "exit": 1,
+      "expected": "FAIL",
+      "actual": "FAIL",
+      "selected": 1,
+      "excluded": 187,
+      "pass_lines": [],
+      "fail_lines": [
+        "  ✗ save(DB, quiet) 的 fail 分支**不弹 toast** 但**必须 console.warn** → quiet fail 必须留下安全告警且不泄漏异常正文"
+      ],
+      "mutated_modules_loaded": {
+        "miniprogram/utils/storage.js": 1
+      },
+      "control_passed": true,
+      "adopted_run": 1,
+      "evidence_prefix": "qa-gate-migration-sb-quiet-error-detail-leak",
+      "stderr": "",
+      "professional_result": "PASS: intended negative rejected by target check"
+    },
+    {
+      "id": "quiet-production-call-removed",
+      "started_at": "2026-11-17T15:53:04.862614+08:00",
+      "ended_at": "2026-11-17T15:53:04.927538+08:00",
+      "source_sha256": "d9eac7f62ceec6eedfdd152d6a32e78472e8fdbd2058f85d01d50b78c8156754",
+      "exit": 1,
+      "expected": "FAIL",
+      "actual": "FAIL",
+      "selected": 1,
+      "excluded": 187,
+      "pass_lines": [],
+      "fail_lines": [
+        "  ✗ save(DB, quiet) 的 fail 分支**不弹 toast** 但**必须 console.warn** → app 新设备生产 quiet 调用必须实际写入、失败留告警、不弹 toast"
+      ],
+      "mutated_modules_loaded": {
+        "miniprogram/app.js": 1
+      },
+      "control_passed": true,
+      "adopted_run": 1,
+      "evidence_prefix": "qa-gate-migration-sb-quiet-production-call-removed",
+      "stderr": "",
+      "professional_result": "PASS: intended negative rejected by target check"
+    },
+    {
+      "id": "secret-load-extra-field",
+      "started_at": "2026-11-17T15:53:04.927898+08:00",
+      "ended_at": "2026-11-17T15:53:04.994497+08:00",
+      "source_sha256": "d9eac7f62ceec6eedfdd152d6a32e78472e8fdbd2058f85d01d50b78c8156754",
+      "exit": 1,
+      "expected": "FAIL",
+      "actual": "FAIL",
+      "selected": 1,
+      "excluded": 187,
+      "pass_lines": [],
+      "fail_lines": [
+        "  ✗ 识别密钥：**独立** storage key、不并进 `DB`、不进导出、不进埋点、清空数据连带清（DoD 98 / §7.3） → 真实 storage.load 不得把输入附加密钥字段带入 DB"
+      ],
+      "mutated_modules_loaded": {
+        "miniprogram/utils/storage.js": 1
+      },
+      "control_passed": true,
+      "adopted_run": 1,
+      "evidence_prefix": "qa-gate-migration-sb-secret-load-extra-field",
+      "stderr": "",
+      "professional_result": "PASS: intended negative rejected by target check"
+    },
+    {
+      "id": "secret-core-export-leak",
+      "started_at": "2026-11-17T15:53:04.994865+08:00",
+      "ended_at": "2026-11-17T15:53:05.052621+08:00",
+      "source_sha256": "d9eac7f62ceec6eedfdd152d6a32e78472e8fdbd2058f85d01d50b78c8156754",
+      "exit": 1,
+      "expected": "FAIL",
+      "actual": "FAIL",
+      "selected": 1,
+      "excluded": 187,
+      "pass_lines": [],
+      "fail_lines": [
+        "  ✗ 识别密钥：**独立** storage key、不并进 `DB`、不进导出、不进埋点、清空数据连带清（DoD 98 / §7.3） → 导出产物**带上了**密钥 —— 密钥绝不能进导出（DoD 98 / §7.3）"
+      ],
+      "mutated_modules_loaded": {
+        "miniprogram/utils/core.js": 1
+      },
+      "control_passed": true,
+      "adopted_run": 1,
+      "evidence_prefix": "qa-gate-migration-sb-secret-core-export-leak",
+      "stderr": "",
+      "professional_result": "PASS: intended negative rejected by target check"
+    },
+    {
+      "id": "secret-backup-export-leak",
+      "evidence_prefix": "qa-gate-migration-sb-run3-secret-backup-export-leak",
+      "started_at": "2026-11-17T16:25:29.533383+08:00",
+      "ended_at": "2026-11-17T16:25:29.600169+08:00",
+      "source_sha256": "2987ca6e2f03040e664e48139a11e519820156230a6272d7aeea2f32d502ac08",
+      "exit": 1,
+      "expected": "FAIL",
+      "actual": "FAIL",
+      "selected": 1,
+      "excluded": 187,
+      "pass_lines": [],
+      "fail_lines": [
+        "  ✗ 识别密钥：**独立** storage key、不并进 `DB`、不进导出、不进埋点、清空数据连带清（DoD 98 / §7.3） → 真实组合备份不得包含密钥、撤销日志或损坏副本"
+      ],
+      "mutated_modules_loaded": {
+        "miniprogram/utils/storage.js": 1
+      },
+      "control_passed": true,
+      "adopted_run": 3,
+      "stderr": "",
+      "professional_result": "PASS: intended negative rejected by target check"
+    },
+    {
+      "id": "secret-telemetry-leak",
+      "started_at": "2026-11-17T15:53:05.120587+08:00",
+      "ended_at": "2026-11-17T15:53:05.187957+08:00",
+      "source_sha256": "d9eac7f62ceec6eedfdd152d6a32e78472e8fdbd2058f85d01d50b78c8156754",
+      "exit": 1,
+      "expected": "FAIL",
+      "actual": "FAIL",
+      "selected": 1,
+      "excluded": 187,
+      "pass_lines": [],
+      "fail_lines": [
+        "  ✗ 识别密钥：**独立** storage key、不并进 `DB`、不进导出、不进埋点、清空数据连带清（DoD 98 / §7.3） → 真实 wx.reportEvent 载荷不得包含密钥"
+      ],
+      "mutated_modules_loaded": {
+        "miniprogram/utils/track.js": 1
+      },
+      "control_passed": true,
+      "adopted_run": 1,
+      "evidence_prefix": "qa-gate-migration-sb-secret-telemetry-leak",
+      "stderr": "",
+      "professional_result": "PASS: intended negative rejected by target check"
+    },
+    {
+      "id": "secret-clear-slot-omitted",
+      "started_at": "2026-11-17T15:53:05.188329+08:00",
+      "ended_at": "2026-11-17T15:53:05.254623+08:00",
+      "source_sha256": "d9eac7f62ceec6eedfdd152d6a32e78472e8fdbd2058f85d01d50b78c8156754",
+      "exit": 1,
+      "expected": "FAIL",
+      "actual": "FAIL",
+      "selected": 1,
+      "excluded": 187,
+      "pass_lines": [],
+      "fail_lines": [
+        "  ✗ 识别密钥：**独立** storage key、不并进 `DB`、不进导出、不进埋点、清空数据连带清（DoD 98 / §7.3） → 密钥槽/后续槽删除失败必须命中真实回滚分支"
+      ],
+      "mutated_modules_loaded": {
+        "miniprogram/utils/storage.js": 1
+      },
+      "control_passed": true,
+      "adopted_run": 1,
+      "evidence_prefix": "qa-gate-migration-sb-secret-clear-slot-omitted",
+      "stderr": "",
+      "professional_result": "PASS: intended negative rejected by target check"
+    },
+    {
+      "id": "secret-rollback-key-not-restored",
+      "started_at": "2026-11-17T15:53:05.255014+08:00",
+      "ended_at": "2026-11-17T15:53:05.328061+08:00",
+      "source_sha256": "d9eac7f62ceec6eedfdd152d6a32e78472e8fdbd2058f85d01d50b78c8156754",
+      "exit": 1,
+      "expected": "FAIL",
+      "actual": "FAIL",
+      "selected": 1,
+      "excluded": 187,
+      "pass_lines": [],
+      "fail_lines": [
+        "  ✗ 识别密钥：**独立** storage key、不并进 `DB`、不进导出、不进埋点、清空数据连带清（DoD 98 / §7.3） → 密钥槽/后续槽删除失败必须命中真实回滚分支"
+      ],
+      "mutated_modules_loaded": {
+        "miniprogram/utils/storage.js": 1
+      },
+      "control_passed": true,
+      "adopted_run": 1,
+      "evidence_prefix": "qa-gate-migration-sb-secret-rollback-key-not-restored",
+      "stderr": "storageRemoveFailed shelf-life-manager-v1_aikey\nstorageRemoveFailed shelf-life-manager-v1_corrupted\n",
+      "professional_result": "PASS: intended negative rejected by target check"
+    },
+    {
+      "id": "app-no-real-load",
+      "started_at": "2026-11-17T15:53:05.328530+08:00",
+      "ended_at": "2026-11-17T15:53:05.388584+08:00",
+      "source_sha256": "d9eac7f62ceec6eedfdd152d6a32e78472e8fdbd2058f85d01d50b78c8156754",
+      "exit": 1,
+      "expected": "FAIL",
+      "actual": "FAIL",
+      "selected": 1,
+      "excluded": 187,
+      "pass_lines": [],
+      "fail_lines": [
+        "  ✗ UX-A-29 · app.js 源头 `globalData.ready` 链已兜底（白名单的前提） → app 启动必须真实读取主键"
+      ],
+      "mutated_modules_loaded": {
+        "miniprogram/app.js": 1
+      },
+      "control_passed": true,
+      "adopted_run": 1,
+      "evidence_prefix": "qa-gate-migration-sb-app-no-real-load",
+      "stderr": "",
+      "professional_result": "PASS: intended negative rejected by target check"
+    },
+    {
+      "id": "app-reuses-completed-ready",
+      "started_at": "2026-11-17T15:53:05.388996+08:00",
+      "ended_at": "2026-11-17T15:53:05.447695+08:00",
+      "source_sha256": "d9eac7f62ceec6eedfdd152d6a32e78472e8fdbd2058f85d01d50b78c8156754",
+      "exit": 1,
+      "expected": "FAIL",
+      "actual": "FAIL",
+      "selected": 1,
+      "excluded": 187,
+      "pass_lines": [],
+      "fail_lines": [
+        "  ✗ UX-A-29 · app.js 源头 `globalData.ready` 链已兜底（白名单的前提） → S9b expected boundary not reached: app main read"
+      ],
+      "mutated_modules_loaded": {
+        "miniprogram/app.js": 1
+      },
+      "control_passed": true,
+      "adopted_run": 1,
+      "evidence_prefix": "qa-gate-migration-sb-app-reuses-completed-ready",
+      "stderr": "",
+      "professional_result": "PASS: intended negative rejected by target check"
+    },
+    {
+      "id": "app-does-not-coalesce",
+      "started_at": "2026-11-17T15:53:05.448197+08:00",
+      "ended_at": "2026-11-17T15:53:05.517581+08:00",
+      "source_sha256": "d9eac7f62ceec6eedfdd152d6a32e78472e8fdbd2058f85d01d50b78c8156754",
+      "exit": 1,
+      "expected": "FAIL",
+      "actual": "FAIL",
+      "selected": 1,
+      "excluded": 187,
+      "pass_lines": [],
+      "fail_lines": [
+        "  ✗ UX-A-29 · app.js 源头 `globalData.ready` 链已兜底（白名单的前提） → 并发 reload 必须共享当前 pending ready"
+      ],
+      "mutated_modules_loaded": {
+        "miniprogram/app.js": 1
+      },
+      "control_passed": true,
+      "adopted_run": 1,
+      "evidence_prefix": "qa-gate-migration-sb-app-does-not-coalesce",
+      "stderr": "",
+      "professional_result": "PASS: intended negative rejected by target check"
+    },
+    {
+      "id": "app-swallow-io-error-flag",
+      "started_at": "2026-11-17T15:53:05.518076+08:00",
+      "ended_at": "2026-11-17T15:53:05.582796+08:00",
+      "source_sha256": "d9eac7f62ceec6eedfdd152d6a32e78472e8fdbd2058f85d01d50b78c8156754",
+      "exit": 1,
+      "expected": "FAIL",
+      "actual": "FAIL",
+      "selected": 1,
+      "excluded": 187,
+      "pass_lines": [],
+      "fail_lines": [
+        "  ✗ UX-A-29 · app.js 源头 `globalData.ready` 链已兜底（白名单的前提） → 已有主键读取失败必须兑现 ioError/不可写，不能吞成正常空库"
+      ],
+      "mutated_modules_loaded": {
+        "miniprogram/app.js": 1
+      },
+      "control_passed": true,
+      "adopted_run": 1,
+      "evidence_prefix": "qa-gate-migration-sb-app-swallow-io-error-flag",
+      "stderr": "",
+      "professional_result": "PASS: intended negative rejected by target check"
+    },
+    {
+      "id": "app-catch-removed",
+      "evidence_prefix": "qa-gate-migration-sb-run3-app-catch-removed",
+      "started_at": "2026-11-17T16:25:29.199185+08:00",
+      "ended_at": "2026-11-17T16:25:29.425964+08:00",
+      "source_sha256": "2987ca6e2f03040e664e48139a11e519820156230a6272d7aeea2f32d502ac08",
+      "exit": 1,
+      "expected": "FAIL",
+      "actual": "FAIL",
+      "selected": 1,
+      "excluded": 187,
+      "pass_lines": [],
+      "fail_lines": [
+        "  ✗ UX-A-29 · app.js 源头 `globalData.ready` 链已兜底（白名单的前提） → app 源头必须接住 loader 拒绝，兑现不可写错误态而不是 reject/成功空态"
+      ],
+      "mutated_modules_loaded": {
+        "miniprogram/app.js": 1
+      },
+      "control_passed": true,
+      "adopted_run": 3,
+      "stderr": "S9B EXPECTED SECONDARY UNHANDLED S9b unexpected loader rejection\n",
+      "professional_result": "PASS: intended negative rejected by target check"
+    },
+    {
+      "id": "app-catch-fakes-empty",
+      "started_at": "2026-11-17T15:53:05.643164+08:00",
+      "ended_at": "2026-11-17T15:53:05.706153+08:00",
+      "source_sha256": "d9eac7f62ceec6eedfdd152d6a32e78472e8fdbd2058f85d01d50b78c8156754",
+      "exit": 1,
+      "expected": "FAIL",
+      "actual": "FAIL",
+      "selected": 1,
+      "excluded": 187,
+      "pass_lines": [],
+      "fail_lines": [
+        "  ✗ UX-A-29 · app.js 源头 `globalData.ready` 链已兜底（白名单的前提） → app 源头必须接住 loader 拒绝，兑现不可写错误态而不是 reject/成功空态"
+      ],
+      "mutated_modules_loaded": {
+        "miniprogram/app.js": 1
+      },
+      "control_passed": true,
+      "adopted_run": 1,
+      "evidence_prefix": "qa-gate-migration-sb-app-catch-fakes-empty",
+      "stderr": "",
+      "professional_result": "PASS: intended negative rejected by target check"
+    },
+    {
+      "id": "ledger-no-new-read",
+      "started_at": "2026-11-17T15:53:05.706747+08:00",
+      "ended_at": "2026-11-17T15:53:05.779263+08:00",
+      "source_sha256": "d9eac7f62ceec6eedfdd152d6a32e78472e8fdbd2058f85d01d50b78c8156754",
+      "exit": 1,
+      "expected": "FAIL",
+      "actual": "FAIL",
+      "selected": 1,
+      "excluded": 187,
+      "pass_lines": [],
+      "fail_lines": [
+        "  ✗ r62 · 记账首页必须在**主库损坏**时显示错误态，不许显示成「还没有账目」（F-01-AC-09） → 记账页面重试必须实际新读并在同一页面发布账目"
+      ],
+      "mutated_modules_loaded": {
+        "miniprogram/pages/ledger/index.js": 1
+      },
+      "control_passed": true,
+      "adopted_run": 1,
+      "evidence_prefix": "qa-gate-migration-sb-ledger-no-new-read",
+      "stderr": "",
+      "professional_result": "PASS: intended negative rejected by target check"
+    },
+    {
+      "id": "ledger-retry-writes",
+      "started_at": "2026-11-17T15:53:05.779685+08:00",
+      "ended_at": "2026-11-17T15:53:05.854136+08:00",
+      "source_sha256": "d9eac7f62ceec6eedfdd152d6a32e78472e8fdbd2058f85d01d50b78c8156754",
+      "exit": 1,
+      "expected": "FAIL",
+      "actual": "FAIL",
+      "selected": 1,
+      "excluded": 187,
+      "pass_lines": [],
+      "fail_lines": [
+        "  ✗ r62 · 记账首页必须在**主库损坏**时显示错误态，不许显示成「还没有账目」（F-01-AC-09） → 记账成功重试也必须零写"
+      ],
+      "mutated_modules_loaded": {
+        "miniprogram/pages/ledger/index.js": 1
+      },
+      "control_passed": true,
+      "adopted_run": 1,
+      "evidence_prefix": "qa-gate-migration-sb-ledger-retry-writes",
+      "stderr": "",
+      "professional_result": "PASS: intended negative rejected by target check"
+    },
+    {
+      "id": "ledger-error-shown-empty",
+      "started_at": "2026-11-17T15:53:05.854563+08:00",
+      "ended_at": "2026-11-17T15:53:05.927762+08:00",
+      "source_sha256": "d9eac7f62ceec6eedfdd152d6a32e78472e8fdbd2058f85d01d50b78c8156754",
+      "exit": 1,
+      "expected": "FAIL",
+      "actual": "FAIL",
+      "selected": 1,
+      "excluded": 187,
+      "pass_lines": [],
+      "fail_lines": [
+        "  ✗ r62 · 记账首页必须在**主库损坏**时显示错误态，不许显示成「还没有账目」（F-01-AC-09） → 记账重试 corrupted 必须停在错误态，不能谎报空态"
+      ],
+      "mutated_modules_loaded": {
+        "miniprogram/pages/ledger/index.js": 1
+      },
+      "control_passed": true,
+      "adopted_run": 1,
+      "evidence_prefix": "qa-gate-migration-sb-ledger-error-shown-empty",
+      "stderr": "",
+      "professional_result": "PASS: intended negative rejected by target check"
+    },
+    {
+      "id": "ledger-broken-predicate-false",
+      "started_at": "2026-11-17T15:53:05.928209+08:00",
+      "ended_at": "2026-11-17T15:53:06.004306+08:00",
+      "source_sha256": "d9eac7f62ceec6eedfdd152d6a32e78472e8fdbd2058f85d01d50b78c8156754",
+      "exit": 1,
+      "expected": "FAIL",
+      "actual": "FAIL",
+      "selected": 1,
+      "excluded": 187,
+      "pass_lines": [],
+      "fail_lines": [
+        "  ✗ r62 · 记账首页必须在**主库损坏**时显示错误态，不许显示成「还没有账目」（F-01-AC-09） → 损坏库首次进入记账必须显示错误态，不能显示空态"
+      ],
+      "mutated_modules_loaded": {
+        "miniprogram/pages/ledger/index.js": 1
+      },
+      "control_passed": true,
+      "adopted_run": 1,
+      "evidence_prefix": "qa-gate-migration-sb-ledger-broken-predicate-false",
+      "stderr": "",
+      "professional_result": "PASS: intended negative rejected by target check"
+    },
+    {
+      "id": "ledger-retry-catch-removed",
+      "evidence_prefix": "qa-gate-migration-sb-run3-ledger-retry-catch-removed",
+      "started_at": "2026-11-17T16:25:29.426480+08:00",
+      "ended_at": "2026-11-17T16:25:29.532992+08:00",
+      "source_sha256": "2987ca6e2f03040e664e48139a11e519820156230a6272d7aeea2f32d502ac08",
+      "exit": 1,
+      "expected": "FAIL",
+      "actual": "FAIL",
+      "selected": 1,
+      "excluded": 187,
+      "pass_lines": [],
+      "fail_lines": [
+        "  ✗ r62 · 记账首页必须在**主库损坏**时显示错误态，不许显示成「还没有账目」（F-01-AC-09） → 记账页面必须接住意外 reload 拒绝并保留错误态"
+      ],
+      "mutated_modules_loaded": {
+        "miniprogram/pages/ledger/index.js": 1
+      },
+      "control_passed": true,
+      "adopted_run": 3,
+      "stderr": "",
+      "professional_result": "PASS: intended negative rejected by target check"
+    },
+    {
+      "id": "clear-invalidates-before-confirm",
+      "evidence_prefix": "qa-gate-migration-sb-run2-clear-invalidates-before-confirm",
+      "started_at": "2026-11-17T15:54:59.870395+08:00",
+      "ended_at": "2026-11-17T15:54:59.938177+08:00",
+      "source_sha256": "2987ca6e2f03040e664e48139a11e519820156230a6272d7aeea2f32d502ac08",
+      "exit": 1,
+      "expected": "FAIL",
+      "actual": "FAIL",
+      "selected": 1,
+      "excluded": 187,
+      "pass_lines": [],
+      "fail_lines": [
+        "  ✗ BUG-QA2-2/SUGGEST-2 · 待办的会话草稿表**不许回迁到页面模块**（必须留在 todo-store.js） → 打开确认框不得失效草稿"
+      ],
+      "mutated_modules_loaded": {
+        "miniprogram/pages/settings/index.js": 1
+      },
+      "control_passed": true,
+      "adopted_run": 2,
+      "stderr": "",
+      "professional_result": "PASS: intended negative rejected by target check"
+    },
+    {
+      "id": "clear-ignores-cancel",
+      "evidence_prefix": "qa-gate-migration-sb-run2-clear-ignores-cancel",
+      "started_at": "2026-11-17T15:54:59.938383+08:00",
+      "ended_at": "2026-11-17T15:55:00.005855+08:00",
+      "source_sha256": "2987ca6e2f03040e664e48139a11e519820156230a6272d7aeea2f32d502ac08",
+      "exit": 1,
+      "expected": "FAIL",
+      "actual": "FAIL",
+      "selected": 1,
+      "excluded": 187,
+      "pass_lines": [],
+      "fail_lines": [
+        "  ✗ BUG-QA2-2/SUGGEST-2 · 待办的会话草稿表**不许回迁到页面模块**（必须留在 todo-store.js） → 取消清空必须保留所有原始数据"
+      ],
+      "mutated_modules_loaded": {
+        "miniprogram/pages/settings/index.js": 1
+      },
+      "control_passed": true,
+      "adopted_run": 2,
+      "stderr": "",
+      "professional_result": "PASS: intended negative rejected by target check"
+    },
+    {
+      "id": "clear-invalidates-on-entry",
+      "evidence_prefix": "qa-gate-migration-sb-run2-clear-invalidates-on-entry",
+      "started_at": "2026-11-17T15:55:00.006057+08:00",
+      "ended_at": "2026-11-17T15:55:00.076625+08:00",
+      "source_sha256": "2987ca6e2f03040e664e48139a11e519820156230a6272d7aeea2f32d502ac08",
+      "exit": 1,
+      "expected": "FAIL",
+      "actual": "FAIL",
+      "selected": 1,
+      "excluded": 187,
+      "pass_lines": [],
+      "fail_lines": [
+        "  ✗ BUG-QA2-2/SUGGEST-2 · 待办的会话草稿表**不许回迁到页面模块**（必须留在 todo-store.js） → 失败清空不得提前清除四模块草稿或回填"
+      ],
+      "mutated_modules_loaded": {
+        "miniprogram/utils/storage.js": 1
+      },
+      "control_passed": true,
+      "adopted_run": 2,
+      "stderr": "storageRemoveFailed shelf-life-manager-v1_aikey\n",
+      "professional_result": "PASS: intended negative rejected by target check"
+    },
+    {
+      "id": "clear-invalidates-before-commit",
+      "evidence_prefix": "qa-gate-migration-sb-run2-clear-invalidates-before-commit",
+      "started_at": "2026-11-17T15:55:00.076799+08:00",
+      "ended_at": "2026-11-17T15:55:00.147637+08:00",
+      "source_sha256": "2987ca6e2f03040e664e48139a11e519820156230a6272d7aeea2f32d502ac08",
+      "exit": 1,
+      "expected": "FAIL",
+      "actual": "FAIL",
+      "selected": 1,
+      "excluded": 187,
+      "pass_lines": [],
+      "fail_lines": [
+        "  ✗ BUG-QA2-2/SUGGEST-2 · 待办的会话草稿表**不许回迁到页面模块**（必须留在 todo-store.js） → 最后日志删除确认前仍不得失效任何草稿"
+      ],
+      "mutated_modules_loaded": {
+        "miniprogram/utils/storage.js": 1
+      },
+      "control_passed": true,
+      "adopted_run": 2,
+      "stderr": "storageRemoveFailed shelf-life-manager-v1_aikey\n",
+      "professional_result": "PASS: intended negative rejected by target check"
+    },
+    {
+      "id": "clear-success-no-invalidation",
+      "evidence_prefix": "qa-gate-migration-sb-run2-clear-success-no-invalidation",
+      "started_at": "2026-11-17T15:55:00.147825+08:00",
+      "ended_at": "2026-11-17T15:55:00.216926+08:00",
+      "source_sha256": "2987ca6e2f03040e664e48139a11e519820156230a6272d7aeea2f32d502ac08",
+      "exit": 1,
+      "expected": "FAIL",
+      "actual": "FAIL",
+      "selected": 1,
+      "excluded": 187,
+      "pass_lines": [],
+      "fail_lines": [
+        "  ✗ BUG-QA2-2/SUGGEST-2 · 待办的会话草稿表**不许回迁到页面模块**（必须留在 todo-store.js） → 成功清空必须在同一页面实例失效四模块草稿和栈外待办草稿"
+      ],
+      "mutated_modules_loaded": {
+        "miniprogram/utils/storage.js": 1
+      },
+      "control_passed": true,
+      "adopted_run": 2,
+      "stderr": "storageRemoveFailed shelf-life-manager-v1_aikey\n",
+      "professional_result": "PASS: intended negative rejected by target check"
+    },
+    {
+      "id": "clear-success-no-offstack",
+      "evidence_prefix": "qa-gate-migration-sb-run2-clear-success-no-offstack",
+      "started_at": "2026-11-17T15:55:00.217114+08:00",
+      "ended_at": "2026-11-17T15:55:00.288377+08:00",
+      "source_sha256": "2987ca6e2f03040e664e48139a11e519820156230a6272d7aeea2f32d502ac08",
+      "exit": 1,
+      "expected": "FAIL",
+      "actual": "FAIL",
+      "selected": 1,
+      "excluded": 187,
+      "pass_lines": [],
+      "fail_lines": [
+        "  ✗ BUG-QA2-2/SUGGEST-2 · 待办的会话草稿表**不许回迁到页面模块**（必须留在 todo-store.js） → 没有待办页面在栈时成功清空也必须清除栈外草稿"
+      ],
+      "mutated_modules_loaded": {
+        "miniprogram/utils/storage.js": 1
+      },
+      "control_passed": true,
+      "adopted_run": 2,
+      "stderr": "storageRemoveFailed shelf-life-manager-v1_aikey\n",
+      "professional_result": "PASS: intended negative rejected by target check"
+    }
+  ]
+}

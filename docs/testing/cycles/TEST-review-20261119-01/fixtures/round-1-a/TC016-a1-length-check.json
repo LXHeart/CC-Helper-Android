@@ -1,0 +1,55 @@
+[
+  {
+    "length": 0,
+    "inputValue": "",
+    "editing": true,
+    "categories": [
+      "食品",
+      "化妆品",
+      "药品",
+      "TR19一",
+      "TR19改名"
+    ]
+  },
+  {
+    "length": 1,
+    "inputValue": "Z",
+    "editing": false,
+    "categories": [
+      "食品",
+      "化妆品",
+      "药品",
+      "TR19一",
+      "TR19改名",
+      "Z"
+    ]
+  },
+  {
+    "length": 10,
+    "inputValue": "ABCDEFGHIJ",
+    "editing": false,
+    "categories": [
+      "食品",
+      "化妆品",
+      "药品",
+      "TR19一",
+      "TR19改名",
+      "Z",
+      "ABCDEFGHIJ"
+    ]
+  },
+  {
+    "length": 11,
+    "inputValue": "ABCDEFGHIJ",
+    "editing": true,
+    "categories": [
+      "食品",
+      "化妆品",
+      "药品",
+      "TR19一",
+      "TR19改名",
+      "Z",
+      "ABCDEFGHIJ"
+    ]
+  }
+]

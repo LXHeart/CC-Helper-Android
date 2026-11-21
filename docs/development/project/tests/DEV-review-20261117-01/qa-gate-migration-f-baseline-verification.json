@@ -1,0 +1,16 @@
+{
+  "fix_attempt_id": "PROJECT-GATES-02-F18",
+  "source_files": 36,
+  "source_aggregate": "0abc14af62bdfb494562d37f642a04a7b6c86cde2c0e911e72940b25c85936b8",
+  "production_changed": [],
+  "execution_files": 436,
+  "execution_output_aggregate": "622eff1a53375dc18db5f2f1a650b28c55cea7c818854c07dbfeb4c1540b8cdb",
+  "frozen_input_files": 440,
+  "input_aggregate": "61e3a71069c8ed0ca46aa77546349370a7df1155fc9df87e6e7e5916fd7edcd5",
+  "output_aggregate": "89889db6f52f1b6ce93b8731478f22704f724b942a8be60601d1564b2b9bcfb7",
+  "changed": [
+    "tools/minicheck.js"
+  ],
+  "before_minicheck_sha256": "ecab46514ce77a34f898c9f9ac8ce5962782182c4f4196efd3b36b9af447b8d8",
+  "after_minicheck_sha256": "24887cf8781f51f887df1a4d4e573fabb867d576d8b7386909cabd0344e67201"
+}

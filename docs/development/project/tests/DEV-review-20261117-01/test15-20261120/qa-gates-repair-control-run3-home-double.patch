@@ -1,0 +1,11 @@
+--- miniprogram/pages/home/index.js
++++ miniprogram/pages/home/index.js
+@@ -131,7 +131,7 @@
+           this.render();
+           if (scan.ok) this.showScanTips(scan);
+           // Report only after the confirmed state is available.
+-          track.track("home_view", {
++          track.track("home_view", {}); track.track("home_view", {
+             filter: this.catFilter,
+             expired: core.statCount(this.catFilter, "expired", true),
+             expiring: core.statCount(this.catFilter, "expiring", true),

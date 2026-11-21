@@ -1,0 +1,22 @@
+[
+  "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/mini-data-receipt.md",
+  "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/mini-fields-receipt.md",
+  "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/mini-images-receipt.md",
+  "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/mini-data-initial-to-current.patch",
+  "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/mini-fields-diff.patch",
+  "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/mini-images-diff.patch",
+  "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-record.md",
+  "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-record.md",
+  "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-images-record.md",
+  "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/test15-production-baseline.json",
+  "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/mini-data-code-baseline.json",
+  "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-code-baseline.json",
+  "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-images-code-baseline.json",
+  "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-test-baseline.json",
+  "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-run-baseline.json",
+  "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-test-baseline.json",
+  "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-test-input-baseline.json",
+  "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-images-test-baseline.json",
+  "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-images-test-input-baseline.json",
+  "docs/development/project/tasks/T-review-001-test15-arch-close-dispatch.md"
+]

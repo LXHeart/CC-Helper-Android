@@ -1,0 +1,121 @@
+{
+  "before": [
+    {
+      "key": "shelf-life-manager-v1",
+      "exists": true,
+      "type": "string",
+      "value": "{\"schemaVersion\":5,\"threshold\":7,\"notify\":false,\"dnd\":false,\"analytics\":false,\"continuousMode\":false,\"categories\":[{\"id\":\"c_food\",\"name\":\"食品\",\"def\":true,\"order\":1}],\"items\":[],\"weights\":[],\"weightSettings\":{\"unit\":\"kg\",\"heightCm\":null,\"targetWeightG\":null,\"targetDate\":\"\",\"onboarded\":true},\"ledgerEntries\":[],\"deviceId\":\"TR19-R15-segment1\",\"lastCategory\":null,\"lastShelfByCat\":{}}"
+    },
+    {
+      "key": "shelf-life-manager-v1_prefs",
+      "exists": false,
+      "type": "string",
+      "value": ""
+    },
+    {
+      "key": "shelf-life-manager-v1_todo",
+      "exists": true,
+      "type": "string",
+      "value": "{\"version\":1,\"tasks\":[{\"id\":\"TR19-R15-copy-1\",\"title\":\"TR19-R15-copy-1\",\"dueISO\":\"\",\"repeat\":\"\",\"note\":\"TR19-R15\",\"source\":\"manual\",\"done\":false,\"doneAt\":null,\"createdAt\":\"2026-11-20T00:00:00.000Z\"},{\"id\":\"TR19-R15-copy-2\",\"title\":\"TR19-R15-copy-2\",\"dueISO\":\"\",\"repeat\":\"\",\"note\":\"TR19-R15\",\"source\":\"manual\",\"done\":false,\"doneAt\":null,\"createdAt\":\"2026-11-20T00:00:00.000Z\"},{\"id\":\"TR19-R15-copy-3\",\"title\":\"TR19-R15-copy-3\",\"dueISO\":\"\",\"repeat\":\"\",\"note\":\"TR19-R15\",\"source\":\"manual\",\"done\":false,\"doneAt\":null,\"createdAt\":\"2026-11-20T00:00:00.000Z\"}],\"updatedAt\":1795132800123}"
+    },
+    {
+      "key": "shelf-life-manager-v1_corrupted",
+      "exists": false,
+      "type": "string",
+      "value": ""
+    },
+    {
+      "key": "shelf-life-manager-v1_aikey",
+      "exists": false,
+      "type": "string",
+      "value": ""
+    },
+    {
+      "key": "shelf-life-manager-v1_clear_undo",
+      "exists": false,
+      "type": "string",
+      "value": ""
+    }
+  ],
+  "after": [
+    {
+      "key": "shelf-life-manager-v1",
+      "exists": true,
+      "type": "string",
+      "value": "{\"schemaVersion\":5,\"threshold\":7,\"notify\":false,\"dnd\":false,\"analytics\":false,\"continuousMode\":false,\"categories\":[{\"id\":\"c_food\",\"name\":\"食品\",\"def\":true,\"order\":1}],\"items\":[],\"weights\":[],\"weightSettings\":{\"unit\":\"kg\",\"heightCm\":null,\"targetWeightG\":null,\"targetDate\":\"\",\"onboarded\":true},\"ledgerEntries\":[],\"deviceId\":\"TR19-R15-segment1\",\"lastCategory\":null,\"lastShelfByCat\":{}}"
+    },
+    {
+      "key": "shelf-life-manager-v1_prefs",
+      "exists": false,
+      "type": "string",
+      "value": ""
+    },
+    {
+      "key": "shelf-life-manager-v1_todo",
+      "exists": true,
+      "type": "string",
+      "value": "{\"version\":1,\"tasks\":[{\"id\":\"TR19-R15-copy-1\",\"title\":\"TR19-R15-copy-1\",\"dueISO\":\"\",\"repeat\":\"\",\"note\":\"TR19-R15\",\"source\":\"manual\",\"done\":false,\"doneAt\":null,\"createdAt\":\"2026-11-20T00:00:00.000Z\"},{\"id\":\"TR19-R15-copy-2\",\"title\":\"TR19-R15-copy-2\",\"dueISO\":\"\",\"repeat\":\"\",\"note\":\"TR19-R15\",\"source\":\"manual\",\"done\":false,\"doneAt\":null,\"createdAt\":\"2026-11-20T00:00:00.000Z\"},{\"id\":\"TR19-R15-copy-3\",\"title\":\"TR19-R15-copy-3\",\"dueISO\":\"\",\"repeat\":\"\",\"note\":\"TR19-R15\",\"source\":\"manual\",\"done\":false,\"doneAt\":null,\"createdAt\":\"2026-11-20T00:00:00.000Z\"}],\"updatedAt\":1795132800123}"
+    },
+    {
+      "key": "shelf-life-manager-v1_corrupted",
+      "exists": false,
+      "type": "string",
+      "value": ""
+    },
+    {
+      "key": "shelf-life-manager-v1_aikey",
+      "exists": false,
+      "type": "string",
+      "value": ""
+    },
+    {
+      "key": "shelf-life-manager-v1_clear_undo",
+      "exists": false,
+      "type": "string",
+      "value": ""
+    }
+  ],
+  "pageId": 5696,
+  "outputs": [
+    {
+      "version": 1,
+      "updatedAt": 1795132800123,
+      "tasks": [
+        {
+          "id": "TR19-R15-copy-1",
+          "title": "TR19-R15-copy-1",
+          "dueISO": "",
+          "repeat": "",
+          "note": "TR19-R15",
+          "source": "manual",
+          "done": false,
+          "doneAt": null,
+          "createdAt": "2026-11-20T00:00:00.000Z"
+        },
+        {
+          "id": "TR19-R15-copy-2",
+          "title": "TR19-R15-copy-2",
+          "dueISO": "",
+          "repeat": "",
+          "note": "TR19-R15",
+          "source": "manual",
+          "done": false,
+          "doneAt": null,
+          "createdAt": "2026-11-20T00:00:00.000Z"
+        },
+        {
+          "id": "TR19-R15-copy-3",
+          "title": "TR19-R15-copy-3",
+          "dueISO": "",
+          "repeat": "",
+          "note": "TR19-R15",
+          "source": "manual",
+          "done": false,
+          "doneAt": null,
+          "createdAt": "2026-11-20T00:00:00.000Z"
+        }
+      ],
+      "exportedAt": 1795167993754
+    }
+  ]
+}

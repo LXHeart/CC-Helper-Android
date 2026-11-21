@@ -1,0 +1,29 @@
+{
+  "schema": "fused-file-baseline-v1",
+  "algorithm": "sha256(utf8(LF.join(sorted_path + \":\" + sha256(file_bytes))));no-final-LF",
+  "path_base": "project-root",
+  "root": "/Users/LXH/claude/CC Helper",
+  "files": [
+    {
+      "path": "miniprogram/pages/settings/index.js",
+      "size": 28489,
+      "sha256": "cae03d35d4759bef9730efde74b4e0e290ecea4c5fa10f5303cac8fae89e10da"
+    },
+    {
+      "path": "miniprogram/pages/todo/index.js",
+      "size": 31744,
+      "sha256": "7d4e305a769b7bf1e0452ff4efa52d1d15825ea22e4fd6b3b43df0978b435144"
+    },
+    {
+      "path": "miniprogram/pages/todo/index.wxml",
+      "size": 8809,
+      "sha256": "cd53089ed4fb070c016bc1675858d6ac27c4bfd93ed49bca9ff1055bbda76081"
+    },
+    {
+      "path": "miniprogram/utils/storage.js",
+      "size": 50113,
+      "sha256": "e3037973eac51db5b1764fc24573720aa8699d30ce630db2e4041722da871ce3"
+    }
+  ],
+  "aggregate_sha256": "4134c3c24bda4f40f28187d1148164c63b270dd0e3e3ed4ebcab946b6ad1eb19"
+}

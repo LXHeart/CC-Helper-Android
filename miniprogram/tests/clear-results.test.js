@@ -7,7 +7,7 @@
  *
  * - **场景 A（清空附属键）**：主键删成后，附属键（影子键 / 损坏副本 / 识别密钥）
  *   **逐个删除并等待真实结果**，逐一注入失败 → 不得谎报「已清空全部数据」；
- *   重试（再次 clearAll）幂等：主键已不在则继续清残留，残留键最终消失。
+ *   IF03 v2 / D-221：任一失败完整回滚；恢复完毕后新的确认清空才允许删除。
  * - **场景 B（单独清密钥）**：设置页 `onClearAiKey` 必须核对 `ai.clearKey()` 的真实结果；
  *   底层删除失败 → 提示「清除失败」并展示**真实**配置状态（仍已配置）；
  *   重试成功 → 「已清除」+ 未配置状态。日志/提示不含密钥内容。
@@ -37,6 +37,7 @@ function makeGateWx(){
       if (store[arg.key] === undefined){ arg.fail && arg.fail({ errMsg: "getStorage:fail data not found" }); return; }
       arg.success && arg.success({ data: store[arg.key] });
     },
+    getStorageInfo(arg){ arg.success({keys:Object.keys(store)}); },
     setStorage(arg){ pending.writes.push(arg); },
     setStorageSync(key, data){ store[key] = data; },
     removeStorage(arg){ pending.removes.push(arg); },
@@ -53,19 +54,24 @@ function makeGateWx(){
 }
 
 function withWx(wx, fn){
-  const prev = global.wx;
+  const prev = global.wx, prevGetApp = global.getApp;
   global.wx = wx;
+  const app={globalData:{loadError:false,ready:Promise.resolve()}};
+  global.getApp=()=>app;
   return Promise.resolve()
     .then(fn)
-    .then(function(v){ global.wx = prev; return v; },
-          function(e){ global.wx = prev; throw e; });
+    .then(function(v){ global.wx = prev; global.getApp=prevGetApp; return v; },
+          function(e){ global.wx = prev; global.getApp=prevGetApp; throw e; });
 }
 
 const tick = function(){ return new Promise(function(r){ setImmediate(r); }); };
 
 /** 逐个完成挂起的删除；decide(r) -> "ok" | "fail"；不传则「键在→删成功，不在→平台 not found」。 */
 async function settleRemoves(wx, decide){
-  while (wx.pending.removes.length){
+  while (wx.pending.removes.length || wx.pending.writes.length){
+    // D-221 adds a journal preparation write and rollback writes; drive actual IO, not business mocks.
+    await settleWrites(wx);
+    if (!wx.pending.removes.length) continue;
     const r = wx.pending.removes.shift();
     const verdict = (typeof decide === "function")
       ? decide(r)
@@ -96,13 +102,13 @@ function baseDB(items){
 }
 
 /** 预置一个「什么都有」的设备：主库、影子键、损坏副本、识别密钥（**合成假值**，非真实密钥）。 */
-function seedAllKeys(wx){
+async function seedAllKeys(wx){
   const db = baseDB([{ id: "i1", name: "牛奶", cat: "c_cos" }]);
-  core.setDB(db);
   wx.store[storage.LS_KEY] = JSON.stringify(db);
   wx.store[storage.PREFS_KEY] = JSON.stringify({ everAdded: 4, deviceId: "d-test" });
   wx.store[storage.CORRUPTED_KEY] = "raw corrupted snapshot";
   wx.store[ai.KEY_STORAGE] = "sk-test-fake-key-0001";   // 合成桩值：仅用于验证「删没删掉」
+  assert.equal((await storage.load()).writable,true);
   storage.setEverAdded(4);
   storage.setFavHintOff(false);
 }
@@ -114,16 +120,19 @@ for (const stuck of [storage.PREFS_KEY, storage.CORRUPTED_KEY, ai.KEY_STORAGE]){
     const wx = makeGateWx();
     try {
       await withWx(wx, async function(){
-        seedAllKeys(wx);
+        await seedAllKeys(wx);
+        const before = structuredClone(wx.store);
         const p = storage.clearAll();
         await tick();
         await settleRemoves(wx, function(r){ return r.key === stuck ? "fail" : "ok"; });
         const res = await p;
 
-        assert.equal(res.mainDeleted, true, "主键确实删掉了");
+        assert.equal(res.mainDeleted, false, "IF03v2: failed restores main; diagnostic is not success");
+        assert.equal(res.status, "failed");
+        assert.deepEqual(wx.store, before, "all raw keys and journal absence restored");
         assert.equal(res.ok, false, "有附属键残留 → 整体不得报告成功");
         assert.deepEqual(res.failures, [stuck], "failures 必须精确点名残留键（实得 " + JSON.stringify(res.failures) + "）");
-        assert.equal(wx.store[storage.LS_KEY], undefined, "主键已删");
+        assert.equal(wx.store[storage.LS_KEY], before[storage.LS_KEY], "主键已恢复原文");
         assert.notEqual(wx.store[stuck], undefined, "被注入失败的键确实还在");
         assert.ok(wx.pending.warns.some(function(w){ return w.indexOf(stuck) >= 0; }),
           "删除失败必须 console.warn 留痕（只含键名）");
@@ -132,13 +141,14 @@ for (const stuck of [storage.PREFS_KEY, storage.CORRUPTED_KEY, ai.KEY_STORAGE]){
   });
 }
 
-test("CR-009A：全部附属键删除失败 → failures 全点名；重试（再次 clearAll）后残留全部清掉（幂等）", async () => {
+test("CR-009A / D-221：首个附属删除失败即停止并回滚；新确认清空后全部清掉", async () => {
   const wx = makeGateWx();
   try {
     await withWx(wx, async function(){
-      seedAllKeys(wx);
+      await seedAllKeys(wx);
 
-      // 第一次：主键删成，三个附属键全部删失败（键保留）
+      const before = structuredClone(wx.store);
+      // IF03v2: first reached failure stops deleting; all values roll back.
       const p1 = storage.clearAll();
       await tick();
       await settleRemoves(wx, function(r){
@@ -148,11 +158,12 @@ test("CR-009A：全部附属键删除失败 → failures 全点名；重试（�
       });
       const res1 = await p1;
       assert.equal(res1.ok, false);
-      assert.equal(res1.mainDeleted, true);
-      assert.deepEqual(res1.failures.sort(),
-        [storage.PREFS_KEY, storage.CORRUPTED_KEY, ai.KEY_STORAGE].sort());
+      assert.equal(res1.mainDeleted, false);
+      assert.equal(res1.status,"failed");
+      assert.deepEqual(res1.failures,[storage.PREFS_KEY]);
+      assert.deepEqual(wx.store,before);
 
-      // 重试：不再注入失败。主键已不在 → 平台报 not found → 复查不在 = 已删（幂等跳过）→ 继续清残留
+      // New confirmed clear after full rollback; no residual/partial-clear state.
       const p2 = storage.clearAll();
       await tick();
       await settleRemoves(wx, "ok");
@@ -174,7 +185,7 @@ test("CR-009A：主键删除失败 → failures=[主键]，全部附属键都还
   const wx = makeGateWx();
   try {
     await withWx(wx, async function(){
-      seedAllKeys(wx);
+      await seedAllKeys(wx);
       const p = storage.clearAll();
       await tick();
       // 只让主键删除失败；若实现先删了附属键，settle 时它们的请求会一起出现并成功 → 断言抓到
@@ -196,7 +207,7 @@ test("CR-009A：删除留痕不泄漏密钥内容（warn 只含键名与错误�
   const wx = makeGateWx();
   try {
     await withWx(wx, async function(){
-      seedAllKeys(wx);
+      await seedAllKeys(wx);
       const p = storage.clearAll();
       await tick();
       await settleRemoves(wx, function(r){ return r.key === ai.KEY_STORAGE ? "fail" : "ok"; });
@@ -234,7 +245,7 @@ test("CR-009B：onClearAiKey 底层删除失败 → 提示「清除失败」且�
   const wx = makeGateWx();
   try {
     await withWx(wx, async function(){
-      seedAllKeys(wx);
+      await seedAllKeys(wx);
       assert.equal(ai.hasKey(), true, "前置：已配置密钥");
 
       // 注入：底层同步删除抛错（探针场景：removeStorageSync 直接 throw）
@@ -242,6 +253,7 @@ test("CR-009B：onClearAiKey 底层删除失败 → 提示「清除失败」且�
       wx.removeStorageSync = function(){ throw new Error("injected sync remove failure"); };
 
       const page = loadPage("settings");
+      page.render(); // real entry renders before user taps; failure preserves existing status/input
       page.onClearAiKey();
 
       assert.ok(wx.pending.toasts.indexOf("密钥清除失败，请重试") >= 0,
@@ -268,7 +280,7 @@ test("CR-009B：未配置密钥时点清除 → 提示「还没有配置密钥�
   const wx = makeGateWx();
   try {
     await withWx(wx, async function(){
-      seedAllKeys(wx);
+      await seedAllKeys(wx);
       delete wx.store[ai.KEY_STORAGE];      // 未配置
       const page = loadPage("settings");
       page.onClearAiKey();
@@ -278,11 +290,11 @@ test("CR-009B：未配置密钥时点清除 → 提示「还没有配置密钥�
   } finally { wx.restoreWarn(); }
 });
 
-test("CR-009B：onClear 部分失败 → 「部分数据未能清除」提示（重试入口=再次清空），不弹「已清空」不埋点", async () => {
+test("CR-009B / D-221：onClear 删除失败完整回滚、提示保留、不弹已清空不埋点", async () => {
   const wx = makeGateWx();
   try {
     await withWx(wx, async function(){
-      seedAllKeys(wx);
+      await seedAllKeys(wx);
       const tracked = [];
       wx.reportEvent = function(name, payload){ tracked.push([name, payload]); };
       let modalCb = null;
@@ -298,11 +310,13 @@ test("CR-009B：onClear 部分失败 → 「部分数据未能清除」提示（
       await settleRemoves(wx, function(r){ return r.key === storage.CORRUPTED_KEY ? "fail" : "ok"; });
       await tick();
 
-      assert.ok(wx.pending.toasts.indexOf("部分数据未能清除，请再次点击清空") >= 0,
-        "部分失败必须如实提示并给出重试入口，实得 " + JSON.stringify(wx.pending.toasts));
+      assert.ok(wx.pending.toasts.indexOf("原有数据与草稿已保留") >= 0,
+        "失败须如实显示原数据保留，实得 " + JSON.stringify(wx.pending.toasts));
       assert.equal(wx.pending.toasts.indexOf("已清空全部数据") < 0, true, "部分失败不得弹「已清空全部数据」");
       assert.deepEqual(tracked, [], "部分失败不得上报 data_clear（那是「全部清除成功」的事件）");
-      assert.equal(core.getDB().items.length, 0, "主库确实已清（内存为空态）");
+      assert.equal(core.getDB().items.length, 1, "失败后主库保持旧视图");
+      assert.equal(JSON.parse(wx.store[storage.LS_KEY]).items.length,1);
+      assert.equal(wx.store[storage.CLEAR_UNDO_KEY],undefined);
       assert.notEqual(wx.store[storage.CORRUPTED_KEY], undefined, "损坏副本残留（如实可见）");
 
       // 重试（不再注入失败）→ 完全成功 → 「已清空全部数据」+ 埋点
@@ -323,7 +337,7 @@ test("CR-009B：onClear 主键删除失败 → 「清空失败」提示，原数
   const wx = makeGateWx();
   try {
     await withWx(wx, async function(){
-      seedAllKeys(wx);
+      await seedAllKeys(wx);
       const tracked = [];
       wx.reportEvent = function(name, payload){ tracked.push([name, payload]); };
       let modalCb = null;
@@ -336,7 +350,7 @@ test("CR-009B：onClear 主键删除失败 → 「清空失败」提示，原数
       await settleRemoves(wx, function(r){ return r.key === storage.LS_KEY ? "fail" : "ok"; });
       await tick();
 
-      assert.ok(wx.pending.toasts.indexOf("清空失败，请重试") >= 0);
+      assert.ok(wx.pending.toasts.indexOf("原有数据与草稿已保留") >= 0);
       assert.deepEqual(tracked, [], "主键失败不上报 data_clear");
       assert.equal(core.getDB().items.length, 1, "原库完好");
     });

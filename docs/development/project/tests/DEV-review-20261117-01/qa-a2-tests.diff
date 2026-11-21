@@ -1,0 +1,557 @@
+--- a/miniprogram/tests/clear-results.test.js
++++ b/miniprogram/tests/clear-results.test.js
+@@ -7,7 +7,7 @@
+  *
+  * - **场景 A（清空附属键）**：主键删成后，附属键（影子键 / 损坏副本 / 识别密钥）
+  *   **逐个删除并等待真实结果**，逐一注入失败 → 不得谎报「已清空全部数据」；
+- *   重试（再次 clearAll）幂等：主键已不在则继续清残留，残留键最终消失。
++ *   IF03 v2 / D-221：任一失败完整回滚；恢复完毕后新的确认清空才允许删除。
+  * - **场景 B（单独清密钥）**：设置页 `onClearAiKey` 必须核对 `ai.clearKey()` 的真实结果；
+  *   底层删除失败 → 提示「清除失败」并展示**真实**配置状态（仍已配置）；
+  *   重试成功 → 「已清除」+ 未配置状态。日志/提示不含密钥内容。
+@@ -68,7 +68,10 @@
+ 
+ /** 逐个完成挂起的删除；decide(r) -> "ok" | "fail"；不传则「键在→删成功，不在→平台 not found」。 */
+ async function settleRemoves(wx, decide){
+-  while (wx.pending.removes.length){
++  while (wx.pending.removes.length || wx.pending.writes.length){
++    // D-221 adds a journal preparation write and rollback writes; drive actual IO, not business mocks.
++    await settleWrites(wx);
++    if (!wx.pending.removes.length) continue;
+     const r = wx.pending.removes.shift();
+     const verdict = (typeof decide === "function")
+       ? decide(r)
+@@ -118,15 +121,18 @@
+     try {
+       await withWx(wx, async function(){
+         await seedAllKeys(wx);
++        const before = structuredClone(wx.store);
+         const p = storage.clearAll();
+         await tick();
+         await settleRemoves(wx, function(r){ return r.key === stuck ? "fail" : "ok"; });
+         const res = await p;
+ 
+-        assert.equal(res.mainDeleted, true, "主键确实删掉了");
++        assert.equal(res.mainDeleted, false, "IF03v2: failed restores main; diagnostic is not success");
++        assert.equal(res.status, "failed");
++        assert.deepEqual(wx.store, before, "all raw keys and journal absence restored");
+         assert.equal(res.ok, false, "有附属键残留 → 整体不得报告成功");
+         assert.deepEqual(res.failures, [stuck], "failures 必须精确点名残留键（实得 " + JSON.stringify(res.failures) + "）");
+-        assert.equal(wx.store[storage.LS_KEY], undefined, "主键已删");
++        assert.equal(wx.store[storage.LS_KEY], before[storage.LS_KEY], "主键已恢复原文");
+         assert.notEqual(wx.store[stuck], undefined, "被注入失败的键确实还在");
+         assert.ok(wx.pending.warns.some(function(w){ return w.indexOf(stuck) >= 0; }),
+           "删除失败必须 console.warn 留痕（只含键名）");
+@@ -135,13 +141,14 @@
+   });
+ }
+ 
+-test("CR-009A：全部附属键删除失败 → failures 全点名；重试（再次 clearAll）后残留全部清掉（幂等）", async () => {
+-  const wx = makeGateWx();
+-  try {
+-    await withWx(wx, async function(){
+-      await seedAllKeys(wx);
+-
+-      // 第一次：主键删成，三个附属键全部删失败（键保留）
++test("CR-009A / D-221：首个附属删除失败即停止并回滚；新确认清空后全部清掉", async () => {
++  const wx = makeGateWx();
++  try {
++    await withWx(wx, async function(){
++      await seedAllKeys(wx);
++
++      const before = structuredClone(wx.store);
++      // IF03v2: first reached failure stops deleting; all values roll back.
+       const p1 = storage.clearAll();
+       await tick();
+       await settleRemoves(wx, function(r){
+@@ -151,11 +158,12 @@
+       });
+       const res1 = await p1;
+       assert.equal(res1.ok, false);
+-      assert.equal(res1.mainDeleted, true);
+-      assert.deepEqual(res1.failures.sort(),
+-        [storage.PREFS_KEY, storage.CORRUPTED_KEY, ai.KEY_STORAGE].sort());
+-
+-      // 重试：不再注入失败。主键已不在 → 平台报 not found → 复查不在 = 已删（幂等跳过）→ 继续清残留
++      assert.equal(res1.mainDeleted, false);
++      assert.equal(res1.status,"failed");
++      assert.deepEqual(res1.failures,[storage.PREFS_KEY]);
++      assert.deepEqual(wx.store,before);
++
++      // New confirmed clear after full rollback; no residual/partial-clear state.
+       const p2 = storage.clearAll();
+       await tick();
+       await settleRemoves(wx, "ok");
+@@ -245,6 +253,7 @@
+       wx.removeStorageSync = function(){ throw new Error("injected sync remove failure"); };
+ 
+       const page = loadPage("settings");
++      page.render(); // real entry renders before user taps; failure preserves existing status/input
+       page.onClearAiKey();
+ 
+       assert.ok(wx.pending.toasts.indexOf("密钥清除失败，请重试") >= 0,
+@@ -281,7 +290,7 @@
+   } finally { wx.restoreWarn(); }
+ });
+ 
+-test("CR-009B：onClear 部分失败 → 「部分数据未能清除」提示（重试入口=再次清空），不弹「已清空」不埋点", async () => {
++test("CR-009B / D-221：onClear 删除失败完整回滚、提示保留、不弹已清空不埋点", async () => {
+   const wx = makeGateWx();
+   try {
+     await withWx(wx, async function(){
+@@ -301,11 +310,13 @@
+       await settleRemoves(wx, function(r){ return r.key === storage.CORRUPTED_KEY ? "fail" : "ok"; });
+       await tick();
+ 
+-      assert.ok(wx.pending.toasts.indexOf("部分数据未能清除，请再次点击清空") >= 0,
+-        "部分失败必须如实提示并给出重试入口，实得 " + JSON.stringify(wx.pending.toasts));
++      assert.ok(wx.pending.toasts.indexOf("原有数据与草稿已保留") >= 0,
++        "失败须如实显示原数据保留，实得 " + JSON.stringify(wx.pending.toasts));
+       assert.equal(wx.pending.toasts.indexOf("已清空全部数据") < 0, true, "部分失败不得弹「已清空全部数据」");
+       assert.deepEqual(tracked, [], "部分失败不得上报 data_clear（那是「全部清除成功」的事件）");
+-      assert.equal(core.getDB().items.length, 0, "主库确实已清（内存为空态）");
++      assert.equal(core.getDB().items.length, 1, "失败后主库保持旧视图");
++      assert.equal(JSON.parse(wx.store[storage.LS_KEY]).items.length,1);
++      assert.equal(wx.store[storage.CLEAR_UNDO_KEY],undefined);
+       assert.notEqual(wx.store[storage.CORRUPTED_KEY], undefined, "损坏副本残留（如实可见）");
+ 
+       // 重试（不再注入失败）→ 完全成功 → 「已清空全部数据」+ 埋点
+@@ -339,7 +350,7 @@
+       await settleRemoves(wx, function(r){ return r.key === storage.LS_KEY ? "fail" : "ok"; });
+       await tick();
+ 
+-      assert.ok(wx.pending.toasts.indexOf("清空失败，请重试") >= 0);
++      assert.ok(wx.pending.toasts.indexOf("原有数据与草稿已保留") >= 0);
+       assert.deepEqual(tracked, [], "主键失败不上报 data_clear");
+       assert.equal(core.getDB().items.length, 1, "原库完好");
+     });
+--- a/miniprogram/tests/storage-queue.test.js
++++ b/miniprogram/tests/storage-queue.test.js
+@@ -105,7 +105,10 @@
+ 
+ /** 逐个完成挂起的删除。decide(r) -> "ok" | "fail"；键已不在时默认模拟平台 not found。 */
+ async function settleRemoves(wx, decide){
+-  while (wx.pending.removes.length){
++  while (wx.pending.removes.length || wx.pending.writes.length){
++    // IF03v2: drain the new journal and any compensating writes, preserving real queue code.
++    await settleWrites(wx, "ok");
++    if (!wx.pending.removes.length) continue;
+     const r = wx.pending.removes.shift();
+     const verdict = (typeof decide === "function")
+       ? decide(r)
+@@ -676,7 +679,7 @@
+   } finally { wx.restoreWarn(); }
+ });
+ 
+-test("CR-001（复审）：clearAll 等待删主键回调期间 save 入队 → 不并发；清空完成后落盘的是清空态（不写回旧库）", async () => {
++test("CR-001 / D-221：clearAll 删除在飞时的新 save 被拒绝；完成后新提交才可保存", async () => {
+   const wx = makeGateWx();
+   try {
+     await withWx(wx, async function(){
+@@ -686,10 +689,14 @@
+       wx.store[storage.LS_KEY] = JSON.stringify(db);
+ 
+       const pClear = storage.clearAll();
+-      await tick();                                   // clearAll 出队：删主键已发起（挂起）
+-
+-      // —— 删主键回调在飞期间来了一个保存 → 必须排队，不得与删除并发 ——
++      await tick();
++      await settleWrites(wx,"ok"); // journal first, then hold main removal
++      assert.equal(wx.pending.removes[0].key,storage.LS_KEY);
++
++      // D-221: new operations after maintenance admission closes are rejected, not replayed.
++      let applied=false;
+       const pSave = storage.commit(function(){
++        applied=true;
+         core.getDB().threshold = 15;
+         return storage.save(core.getDB());
+       }, null);
+@@ -702,10 +709,14 @@
+       assert.equal(res.ok, true);
+       assert.equal(wx.store[storage.LS_KEY], undefined);
+ 
+-      // save 这才出队：落盘的是清空后的确定状态（空库 + 本次改动），不含任何旧物品
+-      await tick();
+-      await settleWrites(wx, "ok");
+-      assert.equal(await pSave, true);
++      assert.equal(await pSave,false);
++      assert.equal(applied,false,"rejected old callback never runs");
++      assert.equal(wx.pending.writes.length,0);
++      // A separate legitimate request after success remains supported.
++      const pSaveAfter=storage.commit(function(){core.getDB().threshold=15;return storage.save(core.getDB());});
++      await tick();
++      await settleWrites(wx, "ok");
++      assert.equal(await pSaveAfter, true);
+       const onDisk = diskDB(wx);
+       assert.equal(onDisk.items.length, 0, "清空后到达的保存不得把旧库写回");
+       assert.equal(onDisk.threshold, 15, "该保存自身的改动正常生效");
+--- a/miniprogram/tests/review-a1-storage.test.js
++++ b/miniprogram/tests/review-a1-storage.test.js
+@@ -27,7 +27,7 @@
+   const h=harness();if(info==='missing')delete h.w.getStorageInfo;
+   else h.w.getStorageInfo=o=>info==='fail'?o.fail({}):o.success({keys:null});
+   assert.equal((await h.app.onLaunch()).state,'ioError');assert.equal(await h.storage.save(h.core.getDB(),true),false);
+-  let called=false;const r=await h.todo.mutate(a=>{called=true;return a.concat(task('new'));});assert.equal(r.reason,'readFailed');assert.equal(called,false);assert.equal(h.calls.writes.length,0);
++  let called=false;const r=await h.todo.mutate(a=>{called=true;return a.concat(task('new'));});assert.equal(r.reason,'recoveryRequired');assert.equal(called,false);assert.equal(h.calls.writes.length,0); // D-221: startup cannot establish journal absence
+ });
+ for(const raw of ['',null,42]) test(`TC-review-001 success content ${JSON.stringify(raw)} is damaged, never absent`,async()=>{
+   const h=harness();h.w.store[h.storage.LS_KEY]=raw;h.w.store[h.todo.TODO_KEY]=raw;
+@@ -44,7 +44,8 @@
+   const h=harness();await h.seed(kept(),[task('existing')]);const before=clone(h.w.store);const read=h.w.getStorage,remove=h.w.removeStorage;
+   h.w.removeStorage=o=>o.fail({errMsg:'system'});h.w.getStorage=o=>o.fail({errMsg:'system'});h.w.getStorageInfo=o=>o.fail({errMsg:'system'});
+   assert.equal(await h.todo.clear(),false);const r=await h.storage.clearAll();assert.equal(r.ok,false);assert.equal(r.mainDeleted,false);assert.deepEqual(h.w.store,before);
+-  h.w.getStorage=read;h.w.getStorageInfo=o=>o.success({keys:Object.keys(h.w.store)});delete h.w.store[h.todo.TODO_KEY];assert.equal(await h.todo.clear(),true);h.w.removeStorage=remove;
++  h.w.getStorage=read;h.w.getStorageInfo=o=>o.success({keys:Object.keys(h.w.store)});delete h.w.store[h.todo.TODO_KEY];assert.equal(await h.todo.clear(),false,'unknown journal keeps maintenance closed');
++  assert.equal((await h.storage.recoverPendingClear()).reason,'noPendingClear');assert.equal(await h.todo.clear(),true);h.w.removeStorage=remove;
+ });
+ for(const fault of ['backupWrite','backupRead','mismatch','mainWrite']) test(`TC-review-005 ${fault}: retain raw, block second write, protected recovery and cold read`,async()=>{
+   const h=harness(),s=h.storage,w=h.w;const raw='{ "items":[{"id":"recoverable-fragment"}';w.store[s.LS_KEY]=raw;w.store[s.PREFS_KEY]=JSON.stringify({deviceId:'d-old',analytics:false});
+--- a/miniprogram/tests/export-backup.test.js
++++ b/miniprogram/tests/export-backup.test.js
+@@ -299,10 +299,13 @@
+   await withWx(wx, async function(){
+     assert.equal((await storage.load()).writable,true);
+     core.setDB(baseDB());
++    const before=structuredClone(wx.store);
+     const res = await storage.clearAll();
+ 
+     assert.equal(res.ok, false, "有删除失败项时**不得**报成功");
+-    assert.equal(res.mainDeleted, true, "主键确实删掉了（这一项要如实分开报）");
++    assert.equal(res.mainDeleted, false, "IF03v2 / D-221: restored main is not a partial success");
++    assert.equal(res.status,"failed");
++    assert.deepEqual(wx.store,before,"M11 now proves all original values restored, no journal remains");
+     assert.deepEqual(res.failures, [todoStore.TODO_KEY],
+       "failures 必须如实列出待办键，实得：" + JSON.stringify(res.failures));
+     assert.equal(wx.store[todoStore.TODO_KEY] !== undefined, true, "待办键还在（删失败）");
+--- a/miniprogram/tests/fix-wf3-session-invalidate.test.js
++++ b/miniprogram/tests/fix-wf3-session-invalidate.test.js
+@@ -51,6 +51,7 @@
+ function wxNotFound(){
+   return {
+     getStorage(arg){ if (arg.fail) arg.fail({ errMsg: "getStorage:fail data not found" }); },
++    getStorageInfo(arg){ arg.success({keys:[]}); }, // IF05: only successful enumeration establishes absence
+     setStorage(arg){ arg.success && arg.success({}); },
+     removeStorage(arg){ if (arg.fail) arg.fail({ errMsg: "removeStorage:fail data not found" }); }
+   };
+@@ -203,7 +204,7 @@
+   const prevWx = global.wx;
+   global.wx = w;
+   try{
+-    core.setDB(dbWith([{ id: "e_1", type: "expense", amountFen: 1250, categoryId: "c_food",
++    await helpers.loadStoredDB(w,dbWith([{ id: "e_1", type: "expense", amountFen: 1250, categoryId: "c_food",
+                          date: "2026-01-01", note: "", source: "manual", edited: false,
+                          rawText: "", createdAt: 1 }]));
+     appStub();
+--- a/miniprogram/tests/cr006-stale-recognition.test.js
++++ b/miniprogram/tests/cr006-stale-recognition.test.js
+@@ -37,7 +37,7 @@
+   const origExtract = ai.extract;
+   global.wx = wxStub;
+   try{
+-    helpers.resetModules();                          // continuousMode 默认开
++    await helpers.loadStoredDB(wxStub,helpers.baseDB());                          // continuousMode 默认开
+     let resolveExtract;
+     ai.extract = function(){ return new Promise(function(r){ resolveExtract = r; }); };
+     const page = helpers.openAddPage(wxStub);
+@@ -69,7 +69,7 @@
+   const origExtract = ai.extract;
+   global.wx = wxStub;
+   try{
+-    helpers.resetModules();
++    await helpers.loadStoredDB(wxStub,helpers.baseDB());
+     let resolveExtract;
+     ai.extract = function(){ return new Promise(function(r){ resolveExtract = r; }); };
+     const page = helpers.openAddPage(wxStub);
+@@ -94,7 +94,7 @@
+   const origExtract = ai.extract;
+   global.wx = wxStub;
+   try{
+-    helpers.resetModules();
++    await helpers.loadStoredDB(wxStub,helpers.baseDB());
+     let resolveOld;
+     ai.extract = function(text){
+       if (text === "旧请求") return new Promise(function(r){ resolveOld = r; });
+@@ -125,7 +125,7 @@
+   const origExtract = ai.extract;
+   global.wx = wxStub;
+   try{
+-    helpers.resetModules();
++    await helpers.loadStoredDB(wxStub,helpers.baseDB());
+     let resolveExtract;
+     ai.extract = function(){ return new Promise(function(r){ resolveExtract = r; }); };
+     const page = helpers.openAddPage(wxStub);
+@@ -153,7 +153,7 @@
+   const origExtract = ai.extract;
+   global.wx = wxStub;
+   try{
+-    helpers.resetModules();
++    await helpers.loadStoredDB(wxStub,helpers.baseDB());
+     // ① 主路径成功：只填空字段（用户已手填的名称不被覆盖）
+     ai.extract = function(){ return Promise.resolve({ raw: { name: "模型给的名字", prodDate: "2028-02-29", shelfVal: 6, shelfUnit: "m" } }); };
+     let page = helpers.openAddPage(wxStub);
+@@ -191,7 +191,7 @@
+   const origExtract = ai.extract;
+   global.wx = wxStub;
+   try{
+-    helpers.resetModules();
++    await helpers.loadStoredDB(wxStub,helpers.baseDB());
+     let resolveOld;
+     ai.extract = function(text){
+       if (text === "第一次") return new Promise(function(r){ resolveOld = r; });
+--- /dev/null
++++ b/miniprogram/tests/_review-a2-fixture.cjs
+@@ -0,0 +1,55 @@
++'use strict';
++// QA D-221 fixture: only external wx storage boundaries replaced; expected journal
++// shape and recovered values are authored from model v2.0, not production helpers.
++const assert=require('node:assert/strict');
++const {harness,fixture,task,clone}=require('./_review-a1-fixture.cjs');
++const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
++const copy=x=>structuredClone(x);
++const slots=['main','prefs','aiKey','todo','corrupted'];
++function make(){
++  const h=harness(),{w,storage:s}=h;
++  const ai=require('../utils/ai.js');
++  const keys=[s.LS_KEY,s.PREFS_KEY,ai.KEY_STORAGE,h.todo.TODO_KEY,s.CORRUPTED_KEY];
++  const journal=s.CLEAR_UNDO_KEY,events=[];
++  let hook=()=>false;
++  function io(type,key,data,normal,o){
++    events.push({type,key});
++    if(!hook({type,key,data,o,normal}))normal();
++  }
++  w.getStorage=o=>io('get',o.key,undefined,()=>own(w.store,o.key)?o.success({data:copy(w.store[o.key])}):o.fail({errMsg:'synthetic absent'}),o);
++  w.getStorageInfo=o=>io('info','',undefined,()=>o.success({keys:Object.keys(w.store)}),o);
++  w.setStorage=o=>io('set',o.key,o.data,()=>{w.store[o.key]=copy(o.data);o.success({});},o);
++  w.removeStorage=o=>io('remove',o.key,undefined,()=>{delete w.store[o.key];o.success({});},o);
++  w.setStorageSync=(k,v)=>io('setSync',k,v,()=>{w.store[k]=copy(v);});
++  w.removeStorageSync=k=>io('removeSync',k,undefined,()=>{delete w.store[k];});
++  w.getStorageSync=k=>own(w.store,k)?copy(w.store[k]):'';
++  w.getStorageInfoSync=()=>({keys:Object.keys(w.store)});
++  h.ai=ai;h.keys=keys;h.journal=journal;h.events=events;h.hook=fn=>{hook=fn||(()=>false);};
++  h.raw=()=>copy(w.store);
++  h.journalOf=(state)=>JSON.stringify({version:1,kind:'clearAllUndo',operationId:'qa-independent-001',createdAt:1,entries:keys.map((key,i)=>own(state,key)?{slot:slots[i],present:true,value:copy(state[key])}:{slot:slots[i],present:false})});
++  h.seedAll=async()=>{
++    await h.seed(fixture({analytics:false,items:[{id:'expiry-1',name:'保留物品',cat:'c_food',prod:'2026-11-01',shelfVal:2,shelfUnit:'m',createdAt:1}],ledgerEntries:[{id:'ledger-1',type:'expense',date:'2026-11-17',amountFen:12345,category:'food',note:'合成账目',createdAt:1}],weights:[{id:'weight-1',date:'2026-11-17',weightG:67500,unit:'kg',createdAt:1}]}),[task('todo-1')]);
++    w.store[s.PREFS_KEY]='{ "deviceId":"d-qa-a1", "everAdded":7, "favHintOff":true, "custom":"原始空格" }';
++    w.store[ai.KEY_STORAGE]='sk-SYNTHETIC-QA-A2';w.store[s.CORRUPTED_KEY]='{synthetic damaged raw';
++    s.setEverAdded(7);s.setFavHintOff(true);events.length=0;return h.raw();
++  };
++  h.assertBlocked=async()=>{
++    const n=events.length;let applied=0;
++    assert.equal(await s.commit(()=>{applied++;return s.save(h.core.getDB());}),false);
++    assert.equal(await s.commitInternal(()=>{applied++;return s.save(h.core.getDB());}),false);
++    assert.equal(await s.savePrefsQuiet({analytics:true}),false);
++    assert.equal((await h.todo.mutate(a=>{applied++;return a.concat(task('forbidden'));})).ok,false);
++    assert.equal(await h.todo.clear(),false);assert.equal(ai.setKey('sk-REJECTED').ok,false);assert.equal(ai.clearKey(),false);
++    assert.equal((await s.clearAll()).ok,false);assert.equal((await s.exportBackup()).json,null);
++    assert.equal(applied,0);assert.equal(events.slice(n).some(e=>['set','remove','setSync','removeSync'].includes(e.type)),false);
++  };
++  h.secondWrite=async()=>{
++    assert.equal(await s.commit(()=>{h.core.getDB().dnd=true;return s.save(h.core.getDB(),true);}),true);
++    assert.equal((await h.todo.mutate(a=>a.concat(task('new-valid')))).ok,true);
++    const fresh=make();Object.assign(fresh.w.store,h.raw());assert.equal((await fresh.app.onLaunch()).writable,true);
++    assert.equal(fresh.core.getDB().items[0].id,'expiry-1');assert.equal(fresh.core.getDB().ledgerEntries[0].amountFen,12345);assert.equal(fresh.core.getDB().weights[0].weightG,67500);
++    assert.deepEqual((await fresh.todo.loadState()).tasks.map(x=>x.id),['todo-1','new-valid']);assert.equal(fresh.core.getDB().dnd,true);assert.equal(own(fresh.w.store,journal),false);
++  };
++  return h;
++}
++module.exports={make,own,copy,slots,task};
+--- /dev/null
++++ b/miniprogram/tests/review-a2-protocol.test.js
+@@ -0,0 +1,117 @@
++'use strict';
++// TC-review-DQ-001: expiry F05 AC11/12, F07 AC13/14; IF03 v2, D-221.
++const test=require('node:test'),assert=require('node:assert/strict');
++const {make,own,copy,slots,task}=require('./_review-a2-fixture.cjs');
++const writes=h=>h.events.filter(e=>['set','remove','setSync','removeSync'].includes(e.type));
++
++test('DQ success: complete immutable journal precedes deletion; six absences before invalidation and opening gate',async()=>{
++  const h=make(),before=await h.seedAll();let observedJournal,invalidated=0;
++  global.getCurrentPages=()=>[{route:'pages/ledger/add',invalidateSessionState(){invalidated++;assert.equal(h.storage.getMaintenanceState().blocked,true);for(const k of [...h.keys,h.journal])assert.equal(own(h.w.store,k),false);}}];
++  h.hook(e=>{if(e.type==='set'&&e.key===h.journal){observedJournal=JSON.parse(e.data);assert.deepEqual(observedJournal.entries,h.keys.map((k,i)=>({slot:slots[i],present:true,value:before[k]})));}if(e.type==='remove'&&e.key!==h.journal){assert(observedJournal);assert.deepEqual(JSON.parse(h.w.store[h.journal]),observedJournal);}return false;});
++  const result=await h.storage.clearAll();assert.equal(result.status,'cleared');assert.equal(result.ok,true);assert.equal(invalidated,1);assert.equal(h.storage.getMaintenanceState().blocked,false);
++  assert.deepEqual(writes(h).map(e=>[e.type,e.key]),[['set',h.journal],...h.keys.map(k=>['remove',k]),['remove',h.journal]]);
++  assert.equal(h.core.getDB().items.length,0);assert.equal(h.storage.getEverAdded(),0);assert.equal(h.storage.getFavHintOff(),false);assert.equal((await h.app.globalData.ready).state,'empty');
++  assert.equal((await h.storage.exportBackup()).ok,true);assert.equal((await h.todo.loadState()).state,'empty');
++});
++for(let i=0;i<5;i++)test(`DQ snapshot read fault ${slots[i]}: zero deletion and no journal`,async()=>{
++  const h=make(),before=await h.seedAll();let hit=0;
++  h.hook(e=>e.type==='get'&&e.key===h.keys[i]?(hit++,e.o.fail({}),true):false);
++  assert.equal((await h.storage.clearAll()).status,'failed');assert(hit);assert.deepEqual(h.raw(),before);assert.deepEqual(writes(h),[]);assert.equal(h.storage.getMaintenanceState().blocked,false);
++});
++for(const mode of ['perKeyQuota','totalQuota','throw','reportedFailAfterWrite','verifyUnknown','verifyMismatch'])test(`DQ journal prepare ${mode}: zero original deletion; no unsupported success`,async()=>{
++  const h=make(),before=await h.seedAll();let writesSeen=0,readFault=false,hit=0;
++  const perKeyMax=Math.max(...Object.values(before).map(x=>Buffer.byteLength(JSON.stringify(x))))+20;
++  const totalMax=Object.values(before).reduce((n,x)=>n+Buffer.byteLength(JSON.stringify(x)),0)+100;
++  h.hook(e=>{
++    if(e.type==='set'&&e.key===h.journal){writesSeen++;if(mode==='perKeyQuota'||mode==='totalQuota'){const bytes=Buffer.byteLength(JSON.stringify(e.data));assert(mode==='perKeyQuota'?bytes>perKeyMax:bytes+totalMax-100>totalMax);hit++;e.o.fail({errMsg:'synthetic quota'});return true;}if(mode==='throw'){hit++;throw Error('synthetic IO');}if(mode==='reportedFailAfterWrite'){hit++;h.w.store[e.key]=copy(e.data);e.o.fail({});return true;}}
++    if(writesSeen&&e.type==='get'&&e.key===h.journal&&mode==='verifyUnknown'){hit++;readFault=true;e.o.fail({});return true;}
++    if(readFault&&e.type==='info'){e.o.fail({});return true;}
++    if(writesSeen&&e.type==='get'&&e.key===h.journal&&mode==='verifyMismatch'){hit++;e.o.success({data:'synthetic mismatch'});return true;}return false;
++  });
++  const r=await h.storage.clearAll();assert(hit);assert.equal(r.ok,false);assert.equal(h.events.some(e=>e.type==='remove'&&h.keys.includes(e.key)),false);
++  h.keys.forEach(k=>assert.deepEqual(h.w.store[k],before[k]));
++  if(mode==='verifyUnknown'||mode==='verifyMismatch'){assert.equal(r.status,'recoveryRequired');assert(own(h.w.store,h.journal));await h.assertBlocked();h.hook();assert.equal((await h.storage.recoverPendingClear()).status,'failed');}
++  else assert.equal(r.status,'failed');
++  assert.deepEqual(h.raw(),before);assert.equal(h.storage.getMaintenanceState().blocked,false);await h.secondWrite();
++});
++for(const value of [undefined,NaN,Infinity,-0,1n,new Date('2026-01-01'),{bad:undefined}])test(`DQ non-JSON-preservable raw ${String(value)} (${typeof value}) fails before writes`,async()=>{
++  const h=make();await h.seedAll();h.w.store[h.keys[4]]=value;const before=h.raw();const r=await h.storage.clearAll();assert.equal(r.reason,'snapshotUnsupported');assert.deepEqual(h.raw(),before);assert.deepEqual(writes(h),[]);
++});
++for(let i=0;i<5;i++)test(`DQ original delete failure ${slots[i]} restores all exact raw values and next legitimate writes survive cold read`,async()=>{
++  const h=make(),before=await h.seedAll();let hit=0,invalidated=0;
++  global.getCurrentPages=()=>[{route:'pages/ledger/add',invalidateSessionState(){invalidated++;}}];
++  h.hook(e=>e.type==='remove'&&e.key===h.keys[i]?(hit++,e.o.fail({}),true):false);
++  const r=await h.storage.clearAll();assert.equal(hit,1);assert.equal(r.status,'failed');assert.deepEqual(r.failures,[h.keys[i]]);assert.deepEqual(h.raw(),before);assert.equal(invalidated,0);assert.equal(h.storage.getEverAdded(),7);assert.equal(h.storage.getFavHintOff(),true);
++  assert.deepEqual(h.events.filter(e=>e.type==='remove'&&h.keys.includes(e.key)).map(e=>e.key),h.keys.slice(0,i+1));
++  h.hook();await h.secondWrite();
++});
++for(let i=0;i<5;i++)for(const failure of ['restoreWrite','restoreVerify'])test(`DQ ${failure} ${slots[i]} keeps complete journal and gate until explicit recovery`,async()=>{
++  const h=make(),before=await h.seedAll();let journalRemove=0,restorePhase=false,hit=0;
++  h.hook(e=>{
++    if(e.type==='remove'&&e.key===h.journal&&!journalRemove++){restorePhase=true;e.o.fail({});return true;}
++    if(restorePhase&&e.key===h.keys[i]){
++      if(failure==='restoreWrite'&&e.type==='set'){hit++;e.o.fail({});return true;}
++      if(failure==='restoreVerify'&&e.type==='get'&&own(h.w.store,e.key)){hit++;e.o.success({data:'synthetic read mismatch'});return true;}
++    }return false;
++  });
++  const r=await h.storage.clearAll();assert(hit>0);assert.equal(r.status,'recoveryRequired');const journal=h.w.store[h.journal];assert.deepEqual(JSON.parse(journal).entries,h.keys.map((k,n)=>({slot:slots[n],present:true,value:before[k]})));
++  assert.equal(h.core.getDB().ledgerEntries[0].amountFen,12345);assert.equal(h.storage.getEverAdded(),7);await h.assertBlocked();assert.equal(h.w.store[h.journal],journal);
++  h.hook();assert.equal((await h.storage.recoverPendingClear()).status,'failed');assert.deepEqual(h.raw(),before);await h.secondWrite();
++});
++test('DQ rollback journal cleanup failure retains old data and blocks new writes; later recovery does not clear data',async()=>{
++  const h=make(),before=await h.seedAll();let hit=0;
++  h.hook(e=>e.type==='remove'&&(e.key===h.keys[2]||e.key===h.journal)?(hit++,e.o.fail({}),true):false);
++  const r=await h.storage.clearAll();assert.equal(hit,2);assert.equal(r.reason,'journalCleanupFailed');h.keys.forEach(k=>assert.deepEqual(h.w.store[k],before[k]));await h.assertBlocked();h.hook();assert.equal((await h.storage.recoverPendingClear()).status,'failed');assert.deepEqual(h.raw(),before);await h.secondWrite();
++});
++for(const landed of [false,true])test(`DQ final delete unknown landed=${landed}: keep view and gate; retry resolves by actual existence`,async()=>{
++  const h=make(),before=await h.seedAll();let fault=false,invalidated=0;
++  global.getCurrentPages=()=>[{route:'pages/ledger/add',invalidateSessionState(){invalidated++;}}];
++  h.hook(e=>{if(e.type==='remove'&&e.key===h.journal){fault=true;if(landed)delete h.w.store[e.key];e.o.fail({});return true;}if(fault&&e.type==='get'&&e.key===h.journal){e.o.fail({});return true;}if(fault&&e.type==='info'){e.o.fail({});return true;}return false;});
++  const r=await h.storage.clearAll();assert.equal(r.status,'outcomeUnknown');assert.equal(r.ok,false);assert.equal(invalidated,0);assert.equal(h.core.getDB().items[0].id,'expiry-1');await h.assertBlocked();
++  h.hook();const recovered=await h.storage.recoverPendingClear();assert.equal(recovered.status,landed?'cleared':'failed');assert.equal(invalidated,landed?1:0);assert.equal(h.storage.getMaintenanceState().blocked,false);assert.deepEqual(h.raw(),landed?{}:before);
++});
++for(let cut=0;cut<=5;cut++)test(`DQ cold runtime after journal plus ${cut} original deletes restores before normal load/seed`,async()=>{
++  const h=make(),before=await h.seedAll();let snapshot;let removed=0;
++  h.hook(e=>{if((cut===0&&e.type==='set'&&e.key===h.journal)||(e.type==='remove'&&h.keys.includes(e.key)&&++removed===cut)){e.normal();snapshot=h.raw();return true;}return false;});
++  assert.equal((await h.storage.clearAll()).ok,true);assert(snapshot&&snapshot[h.journal]);
++  const cold=make();Object.assign(cold.w.store,snapshot);assert.equal((await cold.app.onLaunch()).writable,true);assert.deepEqual(cold.raw(),before);
++  assert.deepEqual(cold.events[0],{type:'get',key:cold.journal});assert.equal(cold.events.filter(e=>e.type==='set'&&e.key===cold.journal).length,0);assert.equal(cold.events.filter(e=>e.type==='remove').at(-1).key,cold.journal);await cold.secondWrite();
++});
++for(const kind of ['ioUnknown','badJSON','badVersion','duplicateSlot','missingValue','absentWithValue','unknownSlot'])test(`DQ cold ${kind} journal remains untouched; no seed/business writes`,async()=>{
++  const h=make(),before=await h.seedAll(),cold=make();Object.assign(cold.w.store,before);let j=JSON.parse(cold.journalOf(before));
++  if(kind==='badVersion')j.version=9;if(kind==='duplicateSlot')j.entries[1].slot='main';if(kind==='missingValue')delete j.entries[0].value;if(kind==='absentWithValue')j.entries[0].present=false;if(kind==='unknownSlot')j.entries[0].slot='arbitrary-user-key';
++  cold.w.store[cold.journal]=kind==='badJSON'?'{broken':JSON.stringify(j);const raw=cold.raw();
++  if(kind==='ioUnknown')cold.hook(e=>e.type==='get'&&e.key===cold.journal?(e.o.fail({}),true):false);
++  const r=await cold.app.onLaunch();assert.equal(r.writable,false);assert.equal(cold.storage.getMaintenanceState().blocked,true);assert.deepEqual(cold.raw(),raw);assert.deepEqual(writes(cold),[]);await cold.assertBlocked();assert.deepEqual(cold.raw(),raw);
++});
++test('DQ preserves absent/null/empty/object raw including corrupted slot across rollback',async()=>{
++  const h=make();await h.seedAll();delete h.w.store[h.keys[1]];h.w.store[h.keys[2]]='';h.w.store[h.keys[3]]=null;h.w.store[h.keys[4]]={nested:[null,0,''],keep:true};const before=h.raw();
++  h.hook(e=>e.type==='remove'&&e.key===h.keys[4]?(e.o.fail({}),true):false);assert.equal((await h.storage.clearAll()).status,'failed');assert.deepEqual(h.raw(),before);assert.equal(own(h.w.store,h.keys[1]),false);
++});
++
++test('DQ both admitted queues drain; new main/todo/key/prefs/alerts calls are refused before first await',async()=>{
++  const h=make();await h.seedAll();const pending=[];let block=true,journal;
++  h.hook(e=>{if(block&&e.type==='set'&&[h.keys[0],h.keys[3]].includes(e.key)){pending.push(e);return true;}if(e.type==='set'&&e.key===h.journal)journal=JSON.parse(e.data);return false;});
++  const a=h.storage.commit(()=>{h.core.getDB().dnd=true;return h.storage.save(h.core.getDB(),true);});const b=h.todo.mutate(ts=>ts.concat(task('admitted')));await h.H.tick();assert.equal(pending.length,2);
++  const clear=h.storage.clearAll();assert.equal(h.storage.getMaintenanceState().blocked,true);assert.equal(h.ai.setKey('sk-LATE').ok,false);await h.assertBlocked();assert.equal(journal,undefined);
++  const alerts=require('../utils/alerts.js'),old=copy(h.core.getDB());assert.deepEqual(alerts.scanAlerts(),[]);assert.deepEqual(alerts.scanFinals(),[]);assert.deepEqual(h.core.getDB(),old);
++  block=false;pending[0].normal();await h.H.tick();assert.equal(journal,undefined);pending[1].normal();assert.equal(await a,true);assert.equal((await b).ok,true);assert.equal((await clear).ok,true);
++  assert.equal(JSON.parse(journal.entries[0].value).dnd,true);assert.deepEqual(journal.entries[3].value.tasks.map(t=>t.id),['todo-1','admitted']);assert.deepEqual(h.raw(),{});
++});
++
++test('DQ existing valid journal at clear entry is recovered without initiating another deletion',async()=>{
++  const h=make(),before=await h.seedAll();h.w.store[h.journal]=h.journalOf(before);delete h.w.store[h.keys[0]];h.events.length=0;
++  assert.equal((await h.storage.clearAll()).status,'failed');assert.deepEqual(h.raw(),before);assert.deepEqual(h.events.filter(e=>e.type==='remove').map(e=>e.key),[h.journal]);
++});
++test('DQ maintenance reads retain confirmed todo/key/main after physical deletion, then fail rollback retains them',async()=>{
++  const h=make(),before=await h.seedAll();await h.todo.loadState();let pending;
++  h.hook(e=>e.type==='remove'&&e.key===h.keys[4]?(pending=e,true):false);const clear=h.storage.clearAll();await h.H.tick();assert(pending);assert.equal(own(h.w.store,h.keys[2]),false);assert.equal(own(h.w.store,h.keys[3]),false);
++  assert.equal(h.ai.getKey(),before[h.keys[2]]);assert.equal((await h.todo.loadState()).tasks[0].id,'todo-1');assert.equal((await h.storage.load()).db.items[0].id,'expiry-1');h.hook();pending.o.fail({});assert.equal((await clear).status,'failed');assert.deepEqual(h.raw(),before);
++});
++test('DQ explicit restoration of originally absent key handles remove failure, preserves journal until confirmed absent',async()=>{
++  const h=make();await h.seedAll();delete h.w.store[h.keys[4]];const before=h.raw();h.w.store[h.journal]=h.journalOf(before);h.w.store[h.keys[4]]='synthetic interrupted mismatch';let hit=0;
++  h.hook(e=>e.type==='remove'&&e.key===h.keys[4]?(hit++,e.o.fail({}),true):false);assert.equal((await h.storage.recoverPendingClear()).status,'recoveryRequired');assert.equal(hit,1);assert(own(h.w.store,h.journal));await h.assertBlocked();h.hook();assert.equal((await h.storage.recoverPendingClear()).status,'failed');assert.deepEqual(h.raw(),before);
++});
++test('DQ cold after commit marker removed starts empty and never replays deleted records',async()=>{
++  const h=make();await h.seedAll();assert.equal((await h.storage.clearAll()).status,'cleared');const after=h.raw(),cold=make();Object.assign(cold.w.store,after);const r=await cold.app.onLaunch();assert.equal(r.state,'empty');assert.equal(r.writable,true);assert.equal(cold.core.getDB().items.length,0);assert.equal((await cold.todo.loadState()).tasks.length,0);assert.equal(own(cold.w.store,cold.journal),false);
++});
+--- /dev/null
++++ b/miniprogram/tests/review-a2-pages.test.js
+@@ -0,0 +1,76 @@
++'use strict';
++// TC-review-006 / DQ001: actual page methods, external wx IO/modal/network only.
++const test=require('node:test'),assert=require('node:assert/strict');
++const {make,copy,own}=require('./_review-a2-fixture.cjs');
++async function pages(h){
++  const ledger=await h.page('pages/ledger/add.js',{from:'overview'}),weight=await h.page('pages/weight/add.js'),expiry=await h.page('pages/add/index.js'),todo=await h.page('pages/todo/add.js'),list=await h.page('pages/todo/index.js'),exp=await h.page('pages/todo/export.js'),settings=await h.page('pages/settings/index.js',{focus:'todo'});
++  ledger.onAmountInput({detail:{value:'123.45'}});weight.onValueInput({detail:{value:'67.5'}});expiry.onNameInput({detail:{value:'保留草稿'}});todo.onTitleInput({detail:{value:'待办草稿'}});
++  h.todo.setDraft('off-stack',{title:'栈外草稿',note:'keep'});h.app.globalData.ledgerVoiceFill={amountFen:333};h.app.globalData.todoVoiceFill={title:'合成待回填'};h.app.globalData.todoLocate={id:'todo-1'};
++  const handoff=require('../utils/weight-handoff.js');handoff.setPending({text:'68',unit:'kg'});
++  global.getCurrentPages=()=>[ledger,weight,expiry,todo,list,exp,settings];
++  return {ledger,weight,expiry,todo,list,exp,settings,handoff};
++}
++function draftState(p,h){return {ledger:copy(p.ledger.data.form),amount:p.ledger.amountText,weight:copy(p.weight.data.form),value:p.weight.valueDraft,expiry:copy(p.expiry.data.form),todo:copy(p.todo.draft),off:copy(h.todo.getDraft('off-stack')),ledgerFill:copy(h.app.globalData.ledgerVoiceFill),todoFill:copy(h.app.globalData.todoVoiceFill),locate:copy(h.app.globalData.todoLocate),weightPending:p.handoff.hasPending(),stamp:p.expiry.formVersion};}
++for(const scope of ['todo','all'])for(const result of ['cancel','fail','success'])test(`TC006 ${scope} ${result}: real input, modal callback, raw values and same-instance return`,async t=>{
++  const h=make();await h.seedAll();t.after(()=>h.stop());const p=await pages(h);const before=h.raw(),draft=draftState(p,h);let modal;
++  h.w.showModal=o=>{modal=o;};
++  if(result==='fail')h.hook(e=>e.type==='remove'&&e.key===(scope==='todo'?h.keys[3]:h.keys[2])?(e.o.fail({}),true):false);
++  const events=h.events.length;(scope==='todo'?p.settings.onClearTodo():p.settings.onClear());assert(modal,'confirmation requested');
++  assert.deepEqual(h.raw(),before,'opening modal cannot mutate storage');assert.deepEqual(draftState(p,h),draft,'opening modal cannot invalidate drafts');
++  modal.success({confirm:result!=='cancel',cancel:result==='cancel'});await h.H.tick(3);
++  if(result!=='success'){
++    assert.deepEqual(h.raw(),before);assert.deepEqual(draftState(p,h),draft);assert.equal(p.settings.data.clearDone,'');
++    if(result==='cancel')assert.equal(h.events.slice(events).some(e=>['set','remove','setSync','removeSync'].includes(e.type)),false);
++  }else if(scope==='todo'){
++    h.keys.forEach((k,i)=>i===3?assert.equal(own(h.w.store,k),false):assert.deepEqual(h.w.store[k],before[k]));
++    assert.deepEqual(p.ledger.data.form,draft.ledger);assert.equal(p.ledger.amountText,'123.45');assert.deepEqual(p.weight.data.form,draft.weight);assert.equal(p.weight.valueDraft,'67.5');assert.deepEqual(p.expiry.data.form,draft.expiry);
++    assert.deepEqual(h.app.globalData.ledgerVoiceFill,draft.ledgerFill);assert.equal(p.handoff.hasPending(),true);assert.equal(p.expiry.formVersion,draft.stamp);
++    assert.equal(p.todo.draft.title,'');assert.equal(h.todo.getDraft('off-stack'),null);assert.equal(h.app.globalData.todoVoiceFill,null);assert.equal(h.app.globalData.todoLocate,null);assert.equal(p.exp.data.hasTasks,false);
++  }else{
++    assert.deepEqual(h.raw(),{});assert.equal(p.ledger.amountText,'');assert.equal(p.ledger.data.form.amount,'');assert.equal(p.weight.valueDraft,'');assert.equal(p.expiry.data.form.name,'');assert.equal(p.todo.draft.title,'');assert.equal(h.todo.getDraft('off-stack'),null);
++    assert.equal(h.app.globalData.ledgerVoiceFill,null);assert.equal(h.app.globalData.todoVoiceFill,null);assert.equal(p.handoff.hasPending(),false);assert.notEqual(p.expiry.formVersion,draft.stamp);assert(p.settings.data.clearDone);assert.equal(p.exp.data.hasTasks,false);
++  }
++  // Return to the same ledger page object (no reconstruction), without consuming unrelated voice handoff.
++  const voice=h.app.globalData.ledgerVoiceFill;h.app.globalData.ledgerVoiceFill=null;p.ledger.onShow();await h.H.tick();h.app.globalData.ledgerVoiceFill=voice;
++  assert.equal(p.ledger.data.form.amount,result==='success'&&scope==='all'?'':'123.45');
++});
++for(const scope of ['todo','all'])for(const result of ['fail','success'])test(`TC006 ${scope} ${result}: real completion undo context stays on failure, invalidates on success`,async t=>{
++  const h=make();await h.seedAll();t.after(()=>h.stop());const list=await h.page('pages/todo/index.js');global.getCurrentPages=()=>[list];
++  await list.onToggle({currentTarget:{dataset:{id:'todo-1'}}});await h.H.tick();assert(list.undoState);const before=h.raw(),undo=list.undoState;
++  if(result==='fail')h.hook(e=>e.type==='remove'&&e.key===(scope==='todo'?h.keys[3]:h.keys[2])?(e.o.fail({}),true):false);
++  const r=scope==='todo'?await h.todo.clear():await h.storage.clearAll();assert.equal(typeof r==='boolean'?r:r.ok,result==='success');
++  if(result==='fail'){assert.equal(list.undoState,undo);assert.deepEqual(h.raw(),before);h.hook();await list.onUndo();assert.equal((await h.todo.loadState()).tasks[0].done,false);}
++  else{assert.equal(list.undoState,null);const n=h.events.length;await list.onUndo();assert.equal(h.events.slice(n).some(e=>e.type==='set'),false);assert.equal((await h.todo.loadState()).tasks.length,0);}
++});
++for(const route of ['pages/settings/index.js','pages/overview/index.js'])test(`DQ ${route} explicit recovery retry preserves AI input and never performs new clear`,async t=>{
++  const h=make(),before=await h.seedAll();t.after(()=>h.stop());const p=await h.page(route);if(p.onAiKeyInput)p.onAiKeyInput({detail:{value:'sk-SYNTHETIC-DRAFT'}});
++  let rollback=false;h.hook(e=>{if(e.type==='remove'&&e.key===h.journal){rollback=true;e.o.fail({});return true;}if(rollback&&e.type==='set'&&e.key===h.keys[0]){e.o.fail({});return true;}return false;});
++  assert.equal((await h.storage.clearAll()).status,'recoveryRequired');p.onShow();await h.H.tick();assert.equal(p.data.maintenance,true);assert.equal(p.data.maintenanceBusy,false);assert.equal(p.data.loading,false);
++  const n=h.events.length;await h.app.reloadData({readOnly:true});assert.equal(h.events.slice(n).some(e=>['set','remove'].includes(e.type)),false);
++  h.hook();const start=h.events.length;await p.onRecoverClear();await h.H.tick();assert.deepEqual(h.raw(),before);assert.equal(p.data.maintenance,false);assert.equal(p.data.loadError,false);
++  assert.deepEqual(h.events.slice(start).filter(e=>e.type==='remove').map(e=>e.key),[h.journal]);
++  if(p.onAiKeyInput){assert.equal(p.aiKeyDraft,'sk-SYNTHETIC-DRAFT');assert.equal(p.data.aiKeyInputValue,'sk-SYNTHETIC-DRAFT');assert.equal(p.data.clearDone,'');}
++});
++for(const clearResult of ['fail','success'])test(`DQ late real network extraction ${clearResult}: failure preserves valid callback; success rejects stale callback`,async t=>{
++  const h=make();await h.seedAll();t.after(()=>h.stop());const p=await h.page('pages/add/index.js');global.getCurrentPages=()=>[p];let request;
++  h.w.request=o=>{request=o;};p.applyVoice('牛奶',1000);await h.H.tick();assert(request,'real ai.extract reached external request');
++  if(clearResult==='fail')h.hook(e=>e.type==='remove'&&e.key===h.keys[2]?(e.o.fail({}),true):false);
++  assert.equal((await h.storage.clearAll()).ok,clearResult==='success');request.success({statusCode:200,data:{choices:[{message:{content:JSON.stringify({name:'迟到牛奶'})}}]}});await h.H.tick();
++  assert.equal(p.data.form.name,clearResult==='success'?'':'迟到牛奶');if(clearResult==='success')assert.equal(p.data.voiceResult,null);
++});
++test('DQ maintenance prohibits both exports, normal exports exclude journal/secret after recovery',async t=>{
++  const h=make(),before=await h.seedAll();t.after(()=>h.stop());const exp=await h.page('pages/todo/export.js');global.getCurrentPages=()=>[exp];
++  let pause;h.hook(e=>e.type==='remove'&&e.key===h.keys[0]?(pause=e,true):false);const pending=h.storage.clearAll();await h.H.tick();assert(pause);
++  assert.equal((await exp.buildExport()).ok,false);assert.equal((await h.storage.exportBackup()).json,null);h.hook();pause.o.fail({});assert.equal((await pending).status,'failed');assert.deepEqual(h.raw(),before);
++  const app=await h.storage.exportBackup(),todo=await exp.buildExport();assert.equal(app.ok,true);assert.equal(todo.ok,true);assert.equal(Object.keys(JSON.parse(app.json)).length,12);
++  for(const json of [app.json,todo.json]){assert(!json.includes('sk-SYNTHETIC'));assert(!json.includes('clearAllUndo'));assert(!json.includes('synthetic damaged raw'));}
++});
++
++test('DQ slow todo export page read admitted before clear cannot republish old count after successful clear',async t=>{
++  const h=make();await h.seedAll();t.after(()=>h.stop());const p=await h.page('pages/todo/export.js');global.getCurrentPages=()=>[p];let held,once=true;
++  h.hook(e=>{if(once&&e.type==='get'&&e.key===h.keys[3]){once=false;held=e;return true;}return false;});p.load();await h.H.tick();assert(held);const clear=h.storage.clearAll();await h.H.tick();assert.equal(own(h.w.store,h.journal),false,'clear waits for admitted read');held.normal();assert.equal((await clear).ok,true);await h.H.tick();assert.equal(p.data.hasTasks,false);assert.match(p.data.countText,/0/);assert.equal((await p.buildExport()).count,0);
++});
++test('DQ app read started in final-delete callback cannot overwrite the new ready result',async()=>{
++  const h=make();await h.seedAll();let oldReload;
++  h.hook(e=>{if(e.type==='remove'&&e.key===h.journal)oldReload=h.app.reloadData({readOnly:true});return false;});assert.equal((await h.storage.clearAll()).ok,true);assert(oldReload);await oldReload;await h.H.tick();const ready=await h.app.globalData.ready;assert.equal(ready.state,'empty');assert.equal(ready.writable,true);assert.equal(h.app.globalData.loadError,false);assert.equal(h.app.globalData.maintenance,null);
++});

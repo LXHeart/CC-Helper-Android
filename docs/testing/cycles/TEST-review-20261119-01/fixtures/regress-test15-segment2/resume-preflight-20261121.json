@@ -1,0 +1,17 @@
+{
+  "time": "2026-11-20T18:17:32.928Z",
+  "pendingEmpty": true,
+  "k6Count": 6,
+  "extraCount": 1,
+  "k6Exact": false,
+  "extraExact": true,
+  "pageStack": [
+    {
+      "path": "pages/overview/index",
+      "id": 6801
+    }
+  ],
+  "hooks": [],
+  "maintenance": null,
+  "reloadPending": null
+}

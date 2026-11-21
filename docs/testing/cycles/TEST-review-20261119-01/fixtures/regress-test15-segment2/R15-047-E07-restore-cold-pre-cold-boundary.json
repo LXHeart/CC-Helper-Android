@@ -1,0 +1,202 @@
+{
+  "log": [
+    {
+      "at": 1795172459015,
+      "seq": 0,
+      "op": "setStorage",
+      "key": "shelf-life-manager-v1",
+      "rule": "fail",
+      "label": "R15-047-E07-restore",
+      "data": "{\"schemaVersion\":5,\"threshold\":7,\"notify\":true,\"dnd\":false,\"analytics\":false,\"continuousMode\":false,\"categories\":[{\"id\":\"c_food\",\"name\":\"食品\",\"def\":true,\"order\":1}],\"items\":[{\"id\":\"TR19-R15-ack-A\",\"name\":\"TR19-R15-ack-A\",\"cat\":\"c_food\",\"directExpiry\":\"2026-11-22\",\"createdAt\":1795132800000,\"alerted\":\"E|3|T3|T7|T15|T30\",\"ackAt\":null,\"handledAt\":null,\"demo\":false},{\"id\":\"TR19-R15-ack-B\",\"name\":\"TR19-R15-ack-B\",\"cat\":\"c_food\",\"directExpiry\":\"2026-11-22\",\"createdAt\":1795132800000,\"alerted\":\"E|3|T3|T7|T15|T30\",\"ackAt\":null,\"handledAt\":null,\"demo\":false},{\"id\":\"TR19-R15-ack-C\",\"name\":\"TR19-R15-ack-C\",\"cat\":\"c_food\",\"directExpiry\":\"2026-11-22\",\"createdAt\":1795132800000,\"alerted\":\"E|3|T3|T7|T15|T30\",\"ackAt\":null,\"handledAt\":null,\"demo\":false}],\"weights\":[],\"ledgerEntries\":[],\"weightSettings\":{\"unit\":\"kg\",\"heightCm\":null,\"targetWeightG\":null,\"targetDate\":\"\",\"onboarded\":true},\"deviceId\":\"TR19-R15-segment2\",\"lastCategory\":null,\"lastShelfByCat\":{}}"
+    },
+    {
+      "at": 1795172459016,
+      "seq": 1,
+      "op": "setStorageCallback",
+      "key": "shelf-life-manager-v1",
+      "type": "fail"
+    },
+    {
+      "at": 1795172459016,
+      "seq": 2,
+      "op": "toast",
+      "title": "保存失败，请重试"
+    },
+    {
+      "at": 1795172463435,
+      "seq": 3,
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "rule": "",
+      "label": ""
+    },
+    {
+      "at": 1795172463437,
+      "seq": 4,
+      "op": "getStorageCallback",
+      "key": "shelf-life-manager-v1_todo",
+      "type": "success"
+    },
+    {
+      "at": 1795172466850,
+      "seq": 5,
+      "op": "getStorageSync",
+      "key": "shelf-life-manager-v1_aikey"
+    },
+    {
+      "at": 1795172466851,
+      "seq": 6,
+      "op": "getStorageSync",
+      "key": "shelf-life-manager-v1_aikey"
+    },
+    {
+      "at": 1795172466854,
+      "seq": 7,
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "rule": "",
+      "label": ""
+    },
+    {
+      "at": 1795172466855,
+      "seq": 8,
+      "op": "getStorageCallback",
+      "key": "shelf-life-manager-v1_todo",
+      "type": "success"
+    },
+    {
+      "at": 1795172467786,
+      "seq": 9,
+      "op": "getStorageSync",
+      "key": "shelf-life-manager-v1_aikey"
+    },
+    {
+      "at": 1795172467787,
+      "seq": 10,
+      "op": "getStorageSync",
+      "key": "shelf-life-manager-v1_aikey"
+    },
+    {
+      "at": 1795172467792,
+      "seq": 11,
+      "op": "getStorageSync",
+      "key": "shelf-life-manager-v1_aikey"
+    },
+    {
+      "at": 1795172467792,
+      "seq": 12,
+      "op": "getStorageSync",
+      "key": "shelf-life-manager-v1_aikey"
+    },
+    {
+      "at": 1795172467796,
+      "seq": 13,
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "rule": "",
+      "label": ""
+    },
+    {
+      "at": 1795172467798,
+      "seq": 14,
+      "op": "getStorageCallback",
+      "key": "shelf-life-manager-v1_todo",
+      "type": "success"
+    },
+    {
+      "at": 1795172467800,
+      "seq": 15,
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "rule": "",
+      "label": ""
+    },
+    {
+      "at": 1795172467801,
+      "seq": 16,
+      "op": "getStorageCallback",
+      "key": "shelf-life-manager-v1_todo",
+      "type": "success"
+    },
+    {
+      "at": 1795172469056,
+      "seq": 17,
+      "op": "getStorageSync",
+      "key": "shelf-life-manager-v1_aikey"
+    },
+    {
+      "at": 1795172469057,
+      "seq": 18,
+      "op": "getStorageSync",
+      "key": "shelf-life-manager-v1_aikey"
+    },
+    {
+      "at": 1795172470161,
+      "seq": 19,
+      "op": "setStorage",
+      "key": "shelf-life-manager-v1",
+      "rule": "",
+      "label": "",
+      "data": "{\"schemaVersion\":5,\"threshold\":15,\"notify\":true,\"dnd\":false,\"analytics\":false,\"continuousMode\":false,\"categories\":[{\"id\":\"c_food\",\"name\":\"食品\",\"def\":true,\"order\":1}],\"items\":[{\"id\":\"TR19-R15-ack-A\",\"name\":\"TR19-R15-ack-A\",\"cat\":\"c_food\",\"directExpiry\":\"2026-11-22\",\"createdAt\":1795132800000,\"alerted\":\"E|3|T3|T7|T15|T30\",\"ackAt\":null,\"handledAt\":null,\"demo\":false},{\"id\":\"TR19-R15-ack-B\",\"name\":\"TR19-R15-ack-B\",\"cat\":\"c_food\",\"directExpiry\":\"2026-11-22\",\"createdAt\":1795132800000,\"alerted\":\"E|3|T3|T7|T15|T30\",\"ackAt\":null,\"handledAt\":null,\"demo\":false},{\"id\":\"TR19-R15-ack-C\",\"name\":\"TR19-R15-ack-C\",\"cat\":\"c_food\",\"directExpiry\":\"2026-11-22\",\"createdAt\":1795132800000,\"alerted\":\"E|3|T3|T7|T15|T30\",\"ackAt\":1795172435824,\"handledAt\":null,\"demo\":false}],\"weights\":[],\"ledgerEntries\":[],\"weightSettings\":{\"unit\":\"kg\",\"heightCm\":null,\"targetWeightG\":null,\"targetDate\":\"\",\"onboarded\":true},\"deviceId\":\"TR19-R15-segment2\",\"lastCategory\":null,\"lastShelfByCat\":{}}"
+    },
+    {
+      "at": 1795172470162,
+      "seq": 20,
+      "op": "setStorageCallback",
+      "key": "shelf-life-manager-v1",
+      "type": "success"
+    },
+    {
+      "at": 1795172470162,
+      "seq": 21,
+      "op": "setStorageSync",
+      "key": "shelf-life-manager-v1_prefs"
+    },
+    {
+      "at": 1795172470162,
+      "seq": 22,
+      "op": "removeStorage",
+      "key": "shelf-life-manager-v1_corrupted",
+      "rule": "",
+      "label": ""
+    },
+    {
+      "at": 1795172470163,
+      "seq": 23,
+      "op": "removeStorageCallback",
+      "key": "shelf-life-manager-v1_corrupted",
+      "type": "success"
+    },
+    {
+      "at": 1795172470163,
+      "seq": 24,
+      "op": "toast",
+      "title": "提醒阈值已改为 15 天"
+    },
+    {
+      "at": 1795172470169,
+      "seq": 25,
+      "op": "getStorageSync",
+      "key": "shelf-life-manager-v1_aikey"
+    },
+    {
+      "at": 1795172470169,
+      "seq": 26,
+      "op": "getStorageSync",
+      "key": "shelf-life-manager-v1_aikey"
+    }
+  ],
+  "pending": 0,
+  "holds": 0,
+  "rules": [
+    {
+      "api": "setStorage",
+      "key": "shelf-life-manager-v1",
+      "mode": "fail",
+      "left": 0,
+      "label": "R15-047-E07-restore"
+    }
+  ],
+  "privacy": "success",
+  "outbound": 0
+}

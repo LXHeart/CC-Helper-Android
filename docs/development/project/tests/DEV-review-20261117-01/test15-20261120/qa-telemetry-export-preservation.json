@@ -1,0 +1,14 @@
+{
+  "at": "2026-11-20T13:32:33.427256+08:00",
+  "original_project_path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-telemetry-mutation-export-all.json",
+  "retained_exact_path": "/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/test15-telemetry-export-h84m7gss/qa-telemetry-mutation-export-all.json",
+  "sha256": "e8985f8321c8bdca55bf631179f6d7288add9495d0dae19be9a15e80d035f3ba",
+  "bytes": 251669,
+  "cause": "All-mutation export contains M111 deliberate fake-key negative-control to-string; DoD77 correctly refuses keeping this synthetic bad specimen as repository text. Official precheck already uses temporary export files; same method applied here without changing scanner.",
+  "matching_mutations": [
+    "M111"
+  ],
+  "changed_scanner": false,
+  "original_red": "qa-telemetry-02-selfcheck-run2.log",
+  "source_credential_read": false
+}

@@ -1,0 +1,1 @@
+function(){var a=getApp(),p=getCurrentPages().slice(-1)[0],s=a._miniA3;return {route:p.route,unitOpen:p.data.unitOpen,stack:getCurrentPages().map(function(p){return p.route;}),probe:!!s,backedUp:s&&!!s.before,mapCount:s&&Object.keys(s.map).length,pending:s&&s.pending,SDK:wx.getSystemInfoSync().SDKVersion};}

@@ -1,0 +1,12 @@
+{
+  "at": "2026-11-20T05:04:17.112478+00:00",
+  "cycle": "DEV-review-20261117-01",
+  "fix_attempt_id": "TEST15-DATA-FIX-02",
+  "input_aggregate": "460f1d766f3fb8fd8f2dd159ce49e5badd4b5325d56f6c133db125d24eabbb05",
+  "track_sha256": "adae7e5d61b6bd48e869b5492d3f93a770de4a89c538ef2ef9171ea52c9bd796",
+  "staged_patch_sha256": "ac21981b4ae32af921415e1f5607a58e0f8560c6265b597591f0130b8fe7ed08",
+  "head": "9000bd6402f5e5ab037e79ccf58f4644b5e257bd",
+  "branch": "main",
+  "node": "v22.22.3",
+  "platform": "Darwin arm64"
+}

@@ -20,6 +20,7 @@
  *   全部物品出口、底栏引入与 `syncTabBar` —— **本页不再有这些**。
  */
 const core = require("../../utils/core.js");
+const storage = require("../../utils/storage.js");
 const fmt = require("../../utils/format.js");
 const i18n = require("../../i18n/index.js");
 const ledgerUtil = require("../../utils/ledger.js");
@@ -110,6 +111,10 @@ Page({
      *   **不许**落进任何空态分支（说「还没有」= 谎报 = 用户以为是自己没记过）。
      */
     loadError: false,
+    maintenance: false,
+    maintenanceBusy: false,
+    maintenanceText: "",
+    R: {},
     /** i18n 文案（`overview` 命名空间）。 */
     L: {},
 
@@ -176,6 +181,7 @@ Page({
     app.globalData.ready.then(function(res){
       // ⚠️ **源头兜底（app.js 的 catch）会兑现一个「空库 + loadError」** →
       //   那不是「没有数据」，是**读不出来** → 显示错误态（**不许**显示空态 = 谎报）。
+      if (self.renderMaintenance()) return;
       if (res && res.loadError){
         self.setData({ loading: false, loadError: true });
         return;
@@ -208,11 +214,8 @@ Page({
     this.setData({ loading: true, loadError: false });
     const self = this;
     const app = getApp();
-    if (!app.globalData.ready){
-      this.setData({ loading: false, loadError: true });
-      return;
-    }
-    app.globalData.ready.then(function(res){
+    return app.reloadData({ readOnly: true }).then(function(res){
+      if (self.renderMaintenance()) return;
       if (res && res.loadError){
         self.setData({ loading: false, loadError: true });
         return;
@@ -221,9 +224,26 @@ Page({
     }).catch(function(){ self.setData({ loading: false, loadError: true }); });
   },
 
+  renderMaintenance(){
+    const state = storage.getMaintenanceState(), R = i18n.ns("settings");
+    const busy = state.blocked && state.status !== "recoveryRequired" && state.status !== "outcomeUnknown";
+    this.setData({ maintenance: state.blocked, maintenanceBusy: busy, R: R,
+      maintenanceText: state.status === "outcomeUnknown" ? R.clearOutcomeUnknown : (busy ? R.clearWorking : R.clearRecoveryHint) });
+    if (state.blocked) this.setData({ loading: false });
+    return state.blocked;
+  },
+
+  onRecoverClear(){
+    if (this.data.maintenanceBusy) return;
+    const work = storage.recoverPendingClear();
+    this.renderMaintenance();
+    return work.then(() => this.onRetry());
+  },
+
   /* ---------------- 渲染 ---------------- */
 
   render(){
+    if (this.renderMaintenance()) return;
     const L = i18n.ns("overview");
     // ⚠️ **本次渲染捕获的唯一本地日期 D**（F9.3）→ 页头与四张概览**用同一个 D**。
     const today = core.today();
@@ -355,10 +375,13 @@ Page({
    * ⚠️ **本机一笔账都没有** 与 **今天没有账目** 是两句话（后者要说「今天」）。
    */
   ledgerCard(L, todayISO){
+    const failed = { ledgerError: true, ledgerExpense: "", ledgerIncome: "", ledgerCountText: "", ledgerHint: "" };
+    try{
     const db = core.getDB();
     const entries = db && db.ledgerEntries;
-    if (!Array.isArray(entries)){
-      return { ledgerError: true, ledgerExpense: "", ledgerIncome: "", ledgerCountText: "", ledgerHint: "" };
+    const errors = storage.getReadState().moduleErrors || {};
+    if (errors.ledgerEntries || !Array.isArray(entries) || !entries.every(ledgerUtil.isValidSummaryEntry)){
+      return failed;
     }
     const sum = ledgerUtil.daySummary(entries, todayISO);
     let hint = "";
@@ -372,6 +395,7 @@ Page({
       ledgerCountText: i18n.fmt(L.ledgerCount, { n: sum.count }),
       ledgerHint: hint
     };
+    }catch(e){ return failed; }
   },
 
   /**
@@ -407,16 +431,19 @@ Page({
    * ⚠️ **本机一条体重记录都没有** → 空态（**不显示 0 体重、不显示差值**）。
    */
   weightCard(L, todayISO){
+    const failed = { weightError: true, weightLabel: "", weightValue: "", weightUnit: "", weightDate: "", weightDeltaText: "", weightHint: "" };
+    try{
     const db = core.getDB();
     const records = db && db.weights;
-    if (!Array.isArray(records)){
-      return { weightError: true, weightLabel: "", weightValue: "", weightUnit: "", weightDate: "", weightDeltaText: "", weightHint: "" };
+    const errors = storage.getReadState().moduleErrors || {};
+    if (errors.weights || !Array.isArray(records) || !records.every(weightUtil.isValidSummaryRecord)){
+      return failed;
     }
     let settings = null;
     try{ settings = weightUtil.normSettings(db.weightSettings); }catch(e){ settings = null; }
     // ⚠️ **显示单位取不到 → 该卡失败**（不许猜一个单位）。
     if (!settings){
-      return { weightError: true, weightLabel: "", weightValue: "", weightUnit: "", weightDate: "", weightDeltaText: "", weightHint: "" };
+      return failed;
     }
     const unit = settings.unit;
     const unitName = (i18n.ns("weight").unit || {})[unit] || "";
@@ -448,6 +475,7 @@ Page({
       weightDeltaText: deltaText,
       weightHint: isToday ? "" : L.weightNoToday
     };
+    }catch(e){ return failed; }
   },
 
   /**

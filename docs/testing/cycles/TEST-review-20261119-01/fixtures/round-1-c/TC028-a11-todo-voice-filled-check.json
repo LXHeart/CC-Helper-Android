@@ -1,0 +1,9 @@
+{
+  "sameForm": true,
+  "valueBefore": "TR19-C辅助保输入",
+  "valueAfter": "TR19-C辅助保输入",
+  "valueReopen": "TR19-C辅助保输入",
+  "returnPath": "pages/overview/index",
+  "storageUnchanged": true,
+  "pageDataFormMayLag": true
+}

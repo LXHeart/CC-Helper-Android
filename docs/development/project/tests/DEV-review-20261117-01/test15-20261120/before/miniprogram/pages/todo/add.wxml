@@ -1,0 +1,91 @@
+<!-- P32 待办 · 录入（新建 / 编辑共用一套表单 · F-01 / F-05） -->
+<!-- ⚠️ **A5：页面层零中文字面量** —— 所有用户可见文案都走 i18n 命名空间 `todo`）。 -->
+<!-- ⚠️ **类名一律带 `td-` 前缀** —— 第四闸的「热区 ≥88rpx」判据按**类名跨页汇总**，
+     不加前缀会与保质期管家 / 瘦了么页面的同名类撞车 → 把别页的老样式一起判红。 -->
+<view class="page todo-add-page">
+
+  <!-- ⚠️ **加载态 ≠ 空态**：读盘未就绪只显示加载态（DoD 47） -->
+  <view wx:if="{{loading}}" class="loading">{{L.common.loading}}</view>
+
+  <block wx:else>
+    <!-- —— 会话草稿（**显式「继续同一草稿 / 重新开始」** · F-01-AC-15 / AC-16 / D-203） ——
+         ⚠️ **不许默称「空白新建」**：再次进入新增入口时必须**明确显示在继续哪一笔**。
+         ⚠️ **「重新开始」先确认**（F-01-AC-16：取消确认 → 原值不变；确认 → 空表）。 -->
+    <view wx:if="{{hasDraft}}" class="td-draft">
+      <view class="td-draft-t">{{L.add.draftContinue}}</view>
+      <button class="td-draft-btn" bindtap="onRestart">{{L.add.draftRestart}}</button>
+    </view>
+
+    <!-- —— 标题（**必填**） —— -->
+    <view class="td-field">
+      <view class="td-label">
+        <text class="td-label-t">{{L.add.fieldTitle}}</text>
+        <!-- ⚠️ **「来自语音」只在录入页字段标签旁**（列表页不显示来源标记 · F-02-AC-11） -->
+        <text wx:if="{{fromVoice.title}}" class="td-from">{{L.add.fromVoice}}</text>
+      </view>
+      <input class="td-input" value="{{form.title}}" maxlength="{{titleMax}}"
+             placeholder="{{L.add.titlePlaceholder}}" bindinput="onTitleInput" focus-class="input-focus" />
+      <view class="td-hint">{{L.add.titleMaxHint}}</view>
+    </view>
+
+    <!-- —— 到期日（**只有日期选择器 + 「不设日期」**；不提供「今天/明天/下周」快捷项 · F-01-AC-11） —— -->
+    <view class="td-field">
+      <view class="td-label">
+        <text class="td-label-t">{{L.add.fieldDue}}</text>
+        <text wx:if="{{fromVoice.due}}" class="td-from">{{L.add.fromVoice}}</text>
+      </view>
+      <view class="td-row">
+        <picker class="td-picker" mode="date" value="{{form.dueISO}}" bindchange="onPickDate">
+          <view class="td-picker-in">{{dueDisplay}}</view>
+        </picker>
+        <button class="btn-ghost td-clear" bindtap="onClearDue">{{L.add.dueNone}}</button>
+      </view>
+    </view>
+
+    <!-- —— 重复（四档 + 不重复 · A-04） —— -->
+    <view class="td-field">
+      <view class="td-label">
+        <text class="td-label-t">{{L.add.fieldRepeat}}</text>
+        <text wx:if="{{fromVoice.repeat}}" class="td-from">{{L.add.fromVoice}}</text>
+      </view>
+      <view class="td-chips">
+        <view class="td-chip {{form.repeat === item.key ? 'td-chip-on' : ''}}"
+              wx:for="{{repeatOptions}}" wx:key="key"
+              data-key="{{item.key}}" bindtap="onPickRepeat">{{item.name}}</view>
+      </view>
+    </view>
+
+    <!-- —— 备注 —— -->
+    <view class="td-field">
+      <view class="td-label">
+        <text class="td-label-t">{{L.add.fieldNote}}</text>
+        <text wx:if="{{fromVoice.note}}" class="td-from">{{L.add.fromVoice}}</text>
+      </view>
+      <textarea class="td-textarea" value="{{form.note}}" maxlength="{{noteMax}}"
+                placeholder="{{L.add.notePlaceholder}}" bindinput="onNoteInput" focus-class="input-focus"></textarea>
+      <view class="td-hint">{{L.add.noteMaxHint}}</view>
+    </view>
+
+    <!-- —— 就地报错（**不静默过滤**） —— -->
+    <view wx:if="{{formErr}}" class="err-box err-box-inline">{{formErr}}</view>
+
+    <!-- —— 次要动作行（**语音入口** + **取消**） ——
+         ⚠️ 「取消」**不在吸底行里**：吸底行只留「保存」一个按钮，
+           否则保存键不可能相对内容区水平居中（D-207 · F-01-AC-21）。 -->
+    <view class="td-subrow">
+      <button class="btn-ghost td-voice {{voiceOff ? 'td-off' : ''}}" bindtap="onVoice">{{L.add.voiceEntry}}</button>
+      <button class="btn-ghost td-cancel" bindtap="goBack">{{L.add.cancel}}</button>
+    </view>
+    <view wx:if="{{voiceOff}}" class="td-hint">{{L.add.voiceNeedKeyHint}}</view>
+
+    <!-- —— 保存（**吸底**：375×812 上内容放不下，跟随内容流的保存键会落到折叠线以下 → 用户点不到） ——
+         ⚠️ **D-207**：按钮盒与文字**相对内容区水平居中**、左右留白相等（口径见 `add.wxss`）。
+         ⚠️ **禁用态的非颜色线索**（UX-A-21 · §6.1）：保存中给按钮加状态类 `td-off`
+           → 描边**加粗**（不只靠颜色置灰）+ 文字从「保存」变成「保存中」。 -->
+    <view class="td-actions">
+      <button class="btn-primary td-save {{saving ? 'td-off' : ''}}" bindtap="onSave" disabled="{{saving}}">
+        {{saving ? L.add.saving : L.add.save}}
+      </button>
+    </view>
+  </block>
+</view>

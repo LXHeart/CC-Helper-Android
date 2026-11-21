@@ -1,0 +1,43 @@
+{
+  "checkedAt": "2026-11-20T04:25:12.758652+08:00",
+  "kind": "root integrity only, original professional JSON authoritative",
+  "checks": [
+    {
+      "source": "rounds/round-1/visual-judge-e1-20261120-01.jsonl",
+      "rawHash": "28303315460be166cbc4923b2d30bd1cebaa223f322101482b3ca8c93d56f37c",
+      "criteria": 6,
+      "images": 6,
+      "counts": {
+        "fail": 1,
+        "pass": 5
+      },
+      "ancillary": [
+        "025/null-display",
+        "029/note-display"
+      ]
+    },
+    {
+      "source": "rounds/round-1/visual-judge-e1-20261120-02.jsonl",
+      "rawHash": "c71758c12b2d9eedafd86b55e630f75c04dae2ed88d5ff1fd5c26be919dad3e1",
+      "criteria": 6,
+      "images": 5,
+      "counts": {
+        "pass": 5,
+        "fail": 1
+      },
+      "ancillary": [
+        "045/pollution-observation"
+      ]
+    },
+    {
+      "source": "rounds/round-1/visual-judge-e1-20261120-03.jsonl",
+      "rawHash": "0ac29e8ca48c8ca06c8144a6054f042c7f0731da071d3062d83dde5bd7ebf8ee",
+      "criteria": 5,
+      "images": 5,
+      "counts": {
+        "pass": 5
+      },
+      "ancillary": []
+    }
+  ]
+}

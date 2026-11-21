@@ -1,0 +1,39 @@
+{
+  "log": [
+    {
+      "at": 1795177305400,
+      "seq": 0,
+      "op": "getStorageSync",
+      "key": "shelf-life-manager-v1_aikey"
+    },
+    {
+      "at": 1795177305402,
+      "seq": 1,
+      "op": "getStorageSync",
+      "key": "shelf-life-manager-v1_aikey"
+    },
+    {
+      "at": 1795177309547,
+      "seq": 2,
+      "op": "getStorageSync",
+      "key": "shelf-life-manager-v1_aikey"
+    },
+    {
+      "at": 1795177309551,
+      "seq": 3,
+      "op": "getStorageSync",
+      "key": "shelf-life-manager-v1_aikey"
+    },
+    {
+      "at": 1795177314518,
+      "seq": 4,
+      "op": "getStorageSync",
+      "key": "shelf-life-manager-v1_aikey"
+    }
+  ],
+  "pending": 0,
+  "holds": 0,
+  "rules": [],
+  "privacy": "success",
+  "outbound": 0
+}

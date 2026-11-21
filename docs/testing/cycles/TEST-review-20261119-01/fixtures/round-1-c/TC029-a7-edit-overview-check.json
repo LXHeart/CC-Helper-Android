@@ -1,0 +1,18 @@
+{
+  "path": "pages/overview/index",
+  "backToSameOverview": true,
+  "weightG": 67300,
+  "date": "2026-11-20",
+  "sourcePreserved": true,
+  "rawTextPreserved": true,
+  "createdAtPreserved": true,
+  "edited": true,
+  "unitBefore": "kg",
+  "unitAfter": "kg",
+  "weightsCount": 2,
+  "sidePreserved": true,
+  "overview": "67.3",
+  "overviewDate": "11月20日",
+  "detailPath": "pages/weight/detail",
+  "listPath": "pages/weight/list"
+}

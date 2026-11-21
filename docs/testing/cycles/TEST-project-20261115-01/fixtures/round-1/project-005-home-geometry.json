@@ -1,0 +1,190 @@
+{
+  "ok": true,
+  "out": {
+    "path": "pages/home/index",
+    "blocks": {
+      "stats": [
+        {
+          "left": 16,
+          "top": 129,
+          "width": 358,
+          "height": 91.796875
+        }
+      ],
+      "weekhead": [
+        {
+          "left": 16,
+          "top": 236.796875,
+          "width": 358,
+          "height": 55
+        }
+      ],
+      "weekstrip": [
+        {
+          "left": 16,
+          "top": 301.796875,
+          "width": 358,
+          "height": 69.796875
+        }
+      ],
+      "weekday": [
+        {
+          "left": 16,
+          "top": 301.796875,
+          "width": 47.7109375,
+          "height": 69.796875
+        },
+        {
+          "left": 67.7109375,
+          "top": 301.796875,
+          "width": 47.7109375,
+          "height": 69.796875
+        },
+        {
+          "left": 119.421875,
+          "top": 301.796875,
+          "width": 47.7109375,
+          "height": 69.796875
+        },
+        {
+          "left": 171.1328125,
+          "top": 301.796875,
+          "width": 47.7109375,
+          "height": 69.796875
+        },
+        {
+          "left": 222.84375,
+          "top": 301.796875,
+          "width": 47.7109375,
+          "height": 69.796875
+        },
+        {
+          "left": 274.5546875,
+          "top": 301.796875,
+          "width": 47.7109375,
+          "height": 69.796875
+        },
+        {
+          "left": 326.265625,
+          "top": 301.796875,
+          "width": 47.7109375,
+          "height": 69.796875
+        }
+      ],
+      "listhead": [
+        {
+          "left": 16,
+          "top": 510.59375,
+          "width": 358,
+          "height": 51.5
+        }
+      ],
+      "items": [
+        {
+          "left": 16,
+          "top": 616.09375,
+          "width": 358,
+          "height": 949.15625
+        }
+      ],
+      "item": [
+        {
+          "left": 16,
+          "top": 616.09375,
+          "width": 358,
+          "height": 123.59375
+        },
+        {
+          "left": 16,
+          "top": 753.6875,
+          "width": 358,
+          "height": 123.59375
+        },
+        {
+          "left": 16,
+          "top": 891.28125,
+          "width": 358,
+          "height": 123.59375
+        },
+        {
+          "left": 16,
+          "top": 1028.875,
+          "width": 358,
+          "height": 123.59375
+        },
+        {
+          "left": 16,
+          "top": 1166.46875,
+          "width": 358,
+          "height": 123.59375
+        },
+        {
+          "left": 16,
+          "top": 1304.0625,
+          "width": 358,
+          "height": 123.59375
+        },
+        {
+          "left": 16,
+          "top": 1441.65625,
+          "width": 358,
+          "height": 123.59375
+        }
+      ],
+      "chipsScroll": [
+        {
+          "left": 16,
+          "top": 452.59375,
+          "width": 358,
+          "height": 58
+        }
+      ],
+      "brandhead": [
+        {
+          "left": 16,
+          "top": 12,
+          "width": 358,
+          "height": 61
+        }
+      ]
+    },
+    "weekCells": [
+      {
+        "wxml": "weekday past",
+        "aria": "11月12日 已过 到期 1 件",
+        "text": "四121 件"
+      },
+      {
+        "wxml": "weekday past",
+        "aria": "11月13日 已过 无到期",
+        "text": "五13已过"
+      },
+      {
+        "wxml": "weekday past",
+        "aria": "11月14日 已过 无到期",
+        "text": "六14已过"
+      },
+      {
+        "wxml": "weekday today",
+        "aria": "11月15日 今天 无到期",
+        "text": "日15今天"
+      },
+      {
+        "wxml": "weekday future",
+        "aria": "11月16日 将至 无到期",
+        "text": "一16—"
+      },
+      {
+        "wxml": "weekday future",
+        "aria": "11月17日 将至 无到期",
+        "text": "二17—"
+      },
+      {
+        "wxml": "weekday future",
+        "aria": "11月18日 将至 到期 2 件",
+        "text": "三182 件"
+      }
+    ]
+  },
+  "consoleIssues": []
+}

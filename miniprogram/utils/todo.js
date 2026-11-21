@@ -726,10 +726,14 @@ function undoActive(state, now){
  */
 function exportTasksPayload(tasks, opts){
   const o = opts || {};
+  const normalized = normTasks(tasks, o.now == null ? o.updatedAt : o.now);
+  if (!Array.isArray(tasks) || normalized.length !== tasks.length){
+    throw new Error("todo_export_incomplete");
+  }
   const payload = {
     version: TODO_SCHEMA_VERSION,
     updatedAt: o.updatedAt == null ? null : toMillis(o.updatedAt),
-    tasks: normTasks(tasks, o.now == null ? o.updatedAt : o.now)
+    tasks: normalized
   };
   if (o.exportedAt !== undefined && o.exportedAt !== null){
     payload.exportedAt = toMillis(o.exportedAt);

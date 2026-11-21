@@ -1,0 +1,66 @@
+{
+  "db": {
+    "schemaVersion": 5,
+    "threshold": 7,
+    "notify": false,
+    "dnd": false,
+    "analytics": false,
+    "continuousMode": false,
+    "categories": [
+      {
+        "id": "c_food",
+        "name": "食品",
+        "def": true,
+        "order": 1
+      }
+    ],
+    "items": [],
+    "weights": [],
+    "weightSettings": {
+      "unit": "kg",
+      "heightCm": null,
+      "targetWeightG": null,
+      "targetDate": "",
+      "onboarded": true
+    },
+    "ledgerEntries": [],
+    "deviceId": "TR19-R15-segment2",
+    "lastCategory": null,
+    "lastShelfByCat": {}
+  },
+  "todo": [
+    {
+      "id": "TR19-R15-old-done-1",
+      "title": "TR19-R15-old-done-1",
+      "dueISO": "2026-11-10",
+      "repeat": "",
+      "note": "TR19-R15",
+      "source": "manual",
+      "done": true,
+      "doneAt": "2026-11-10T11:07:55.986Z",
+      "createdAt": "2026-11-20T00:00:00.000Z"
+    },
+    {
+      "id": "TR19-R15-old-done-2",
+      "title": "TR19-R15-old-done-2",
+      "dueISO": "2026-11-10",
+      "repeat": "",
+      "note": "TR19-R15",
+      "source": "manual",
+      "done": true,
+      "doneAt": "2026-11-10T11:07:55.986Z",
+      "createdAt": "2026-11-20T00:00:00.000Z"
+    },
+    {
+      "id": "TR19-R15-old-keep",
+      "title": "TR19-R15-old-keep",
+      "dueISO": "2026-11-20",
+      "repeat": "",
+      "note": "TR19-R15",
+      "source": "manual",
+      "done": false,
+      "doneAt": null,
+      "createdAt": "2026-11-20T00:00:00.000Z"
+    }
+  ]
+}

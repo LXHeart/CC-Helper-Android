@@ -1,0 +1,60 @@
+{
+  "checkedAt": "2026-11-20T23:04:31.970510+08:00",
+  "batches": [
+    {
+      "index": "visual-judge-segment1-index.json",
+      "rows": 7
+    },
+    {
+      "index": "visual-judge-segment2-01-index.json",
+      "rows": 6
+    },
+    {
+      "index": "visual-judge-segment2-02-index.json",
+      "rows": 4
+    },
+    {
+      "index": "visual-judge-segment3-01-index.json",
+      "rows": 4
+    },
+    {
+      "index": "visual-judge-segment3-02-index.json",
+      "rows": 7
+    },
+    {
+      "index": "visual-judge-segment3-03-index.json",
+      "rows": 4
+    },
+    {
+      "index": "visual-judge-segment4-01-index.json",
+      "rows": 4
+    },
+    {
+      "index": "visual-judge-segment4-02-index.json",
+      "rows": 3
+    },
+    {
+      "index": "visual-judge-segment4-03-index.json",
+      "rows": 5
+    },
+    {
+      "index": "visual-judge-segment4-04-index.json",
+      "rows": 5
+    }
+  ],
+  "totalRows": 49,
+  "businessRows": 48,
+  "businessCounts": {
+    "pass": 43,
+    "fail": 5
+  },
+  "selfcheckRows": [
+    {
+      "caseId": "R15-channel-known",
+      "verdict": "fail",
+      "index": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/rounds/regress-test15/visual-judge-segment1-index.json"
+    }
+  ],
+  "mismatches": [],
+  "boundary": "mechanical hash/mapping check only; native pixel judgements remain named visual agent raw JSONL"
+}

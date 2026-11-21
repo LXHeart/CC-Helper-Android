@@ -1,0 +1,337 @@
+TAP version 13
+# Subtest: CR-005 · 探针场景改写：写在飞时连点两次底部保存 → 只有一件
+ok 1 - CR-005 · 探针场景改写：写在飞时连点两次底部保存 → 只有一件
+  ---
+  duration_ms: 14.897083
+  type: 'test'
+  ...
+# Subtest: CR-005 · 底部 / 顶部交替点击共用同一保护
+ok 2 - CR-005 · 底部 / 顶部交替点击共用同一保护
+  ---
+  duration_ms: 7.010333
+  type: 'test'
+  ...
+# 保存失败: storageWriteFailed
+# Subtest: CR-005 · 写盘失败可靠释放锁 → 同一表单可重试
+ok 3 - CR-005 · 写盘失败可靠释放锁 → 同一表单可重试
+  ---
+  duration_ms: 3.316875
+  type: 'test'
+  ...
+# Subtest: CR-005 · 校验失败路径释放锁 → 补全后可再保存
+ok 4 - CR-005 · 校验失败路径释放锁 → 补全后可再保存
+  ---
+  duration_ms: 1.800959
+  type: 'test'
+  ...
+# Subtest: CR-005 · 连续录入成功后锁释放 → 下一件可正常保存
+ok 5 - CR-005 · 连续录入成功后锁释放 → 下一件可正常保存
+  ---
+  duration_ms: 4.181792
+  type: 'test'
+  ...
+# Subtest: CR-005 · 编辑态不重复写入
+ok 6 - CR-005 · 编辑态不重复写入
+  ---
+  duration_ms: 3.291167
+  type: 'test'
+  ...
+# Subtest: CR-011 · 触发路径：隐藏的生产组半组错误 → 保存被拦并切到生产组；清除误选日期后直填组可保存
+ok 7 - CR-011 · 触发路径：隐藏的生产组半组错误 → 保存被拦并切到生产组；清除误选日期后直填组可保存
+  ---
+  duration_ms: 15.659208
+  type: 'test'
+  ...
+# Subtest: CR-011 · 多组编辑：「清空这一组」移除开封组，生产组原样保留；直填组单字段清除即清组
+ok 8 - CR-011 · 多组编辑：「清空这一组」移除开封组，生产组原样保留；直填组单字段清除即清组
+  ---
+  duration_ms: 6.29575
+  type: 'test'
+  ...
+# Subtest: CR-011 · 清空生产组：日期 + 保质期值一起清，开封 / 直填不动；清除同时清「来自语音」标记
+ok 9 - CR-011 · 清空生产组：日期 + 保质期值一起清，开封 / 直填不动；清除同时清「来自语音」标记
+  ---
+  duration_ms: 0.967625
+  type: 'test'
+  ...
+# Subtest: CR-011 · 定位规则：当前组自己有错不切走；只有分类 / 名称错不切组；第一个有错的隐藏组按 生产→开封→直填
+ok 10 - CR-011 · 定位规则：当前组自己有错不切走；只有分类 / 名称错不切组；第一个有错的隐藏组按 生产→开封→直填
+  ---
+  duration_ms: 2.450792
+  type: 'test'
+  ...
+# Subtest: CR-011 · WXML：三组日期都有清除入口（catchtap，不冒泡到整行开日历）；生产 / 开封组有「清空这一组」
+ok 11 - CR-011 · WXML：三组日期都有清除入口（catchtap，不冒泡到整行开日历）；生产 / 开封组有「清空这一组」
+  ---
+  duration_ms: 6.246416
+  type: 'test'
+  ...
+# Subtest: CR-013 · 探针场景改写：三种模式下「仅识别到名称」均保留当前分组
+ok 12 - CR-013 · 探针场景改写：三种模式下「仅识别到名称」均保留当前分组
+  ---
+  duration_ms: 29.179959
+  type: 'test'
+  ...
+# Subtest: CR-013 · 识别到有效日期组仍按规则切换（不因修 CR-013 而失去 F2.7.8③）
+ok 13 - CR-013 · 识别到有效日期组仍按规则切换（不因修 CR-013 而失去 F2.7.8③）
+  ---
+  duration_ms: 7.508875
+  type: 'test'
+  ...
+# Subtest: CR-013 · 编辑初始化：根级 mode 与推断结果一致（form.mode 同步）
+ok 14 - CR-013 · 编辑初始化：根级 mode 与推断结果一致（form.mode 同步）
+  ---
+  duration_ms: 2.456916
+  type: 'test'
+  ...
+# Subtest: CR-013 · 连续录入重置：新表单的根级 mode 与 form.mode 一起回默认
+ok 15 - CR-013 · 连续录入重置：新表单的根级 mode 与 form.mode 一起回默认
+  ---
+  duration_ms: 4.349917
+  type: 'test'
+  ...
+# Subtest: R-001 · 连续三次录音：监听只注册一组，每次停止事件恰好一次识别请求
+ok 16 - R-001 · 连续三次录音：监听只注册一组，每次停止事件恰好一次识别请求
+  ---
+  duration_ms: 22.072666
+  type: 'test'
+  ...
+# Subtest: R-001 · 离开再进入页面：旧页面回调不再写旧页面，识别只发生一次
+ok 17 - R-001 · 离开再进入页面：旧页面回调不再写旧页面，识别只发生一次
+  ---
+  duration_ms: 5.889666
+  type: 'test'
+  ...
+# Subtest: R-001 · 录音进行中离页：主动停止录音，迟到的停止事件不触发识别
+ok 18 - R-001 · 录音进行中离页：主动停止录音，迟到的停止事件不触发识别
+  ---
+  duration_ms: 1.872666
+  type: 'test'
+  ...
+# Subtest: R-001 · onError 同规则：三次录音后一次错误事件只报一次「没听清」
+ok 19 - R-001 · onError 同规则：三次录音后一次错误事件只报一次「没听清」
+  ---
+  duration_ms: 2.563208
+  type: 'test'
+  ...
+# Subtest: TC-review-001 main fail, prefs=false: startup and second write cannot replace old data; retry/cold read
+ok 20 - TC-review-001 main fail, prefs=false: startup and second write cannot replace old data; retry/cold read
+  ---
+  duration_ms: 47.375709
+  type: 'test'
+  ...
+# Subtest: TC-review-001 main throw, prefs=false: startup and second write cannot replace old data; retry/cold read
+ok 21 - TC-review-001 main throw, prefs=false: startup and second write cannot replace old data; retry/cold read
+  ---
+  duration_ms: 12.564792
+  type: 'test'
+  ...
+# Subtest: TC-review-001 main fail, prefs=true: startup and second write cannot replace old data; retry/cold read
+ok 22 - TC-review-001 main fail, prefs=true: startup and second write cannot replace old data; retry/cold read
+  ---
+  duration_ms: 3.001125
+  type: 'test'
+  ...
+# Subtest: TC-review-001 main throw, prefs=true: startup and second write cannot replace old data; retry/cold read
+ok 23 - TC-review-001 main throw, prefs=true: startup and second write cannot replace old data; retry/cold read
+  ---
+  duration_ms: 3.366917
+  type: 'test'
+  ...
+# Subtest: TC-review-001 absence requires successful enumeration; empty startup/new todo positive controls
+ok 24 - TC-review-001 absence requires successful enumeration; empty startup/new todo positive controls
+  ---
+  duration_ms: 38.494333
+  type: 'test'
+  ...
+# Subtest: TC-review-001 unknown absence (fail) refuses main/todo writes
+ok 25 - TC-review-001 unknown absence (fail) refuses main/todo writes
+  ---
+  duration_ms: 1.6335
+  type: 'test'
+  ...
+# Subtest: TC-review-001 unknown absence (missing) refuses main/todo writes
+ok 26 - TC-review-001 unknown absence (missing) refuses main/todo writes
+  ---
+  duration_ms: 1.468458
+  type: 'test'
+  ...
+# Subtest: TC-review-001 unknown absence (malformed) refuses main/todo writes
+ok 27 - TC-review-001 unknown absence (malformed) refuses main/todo writes
+  ---
+  duration_ms: 2.051709
+  type: 'test'
+  ...
+# Subtest: TC-review-001 success content "" is damaged, never absent
+ok 28 - TC-review-001 success content "" is damaged, never absent
+  ---
+  duration_ms: 1.903708
+  type: 'test'
+  ...
+# Subtest: TC-review-001 success content null is damaged, never absent
+ok 29 - TC-review-001 success content null is damaged, never absent
+  ---
+  duration_ms: 1.687167
+  type: 'test'
+  ...
+# Subtest: TC-review-001 success content 42 is damaged, never absent
+ok 30 - TC-review-001 success content 42 is damaged, never absent
+  ---
+  duration_ms: 1.549875
+  type: 'test'
+  ...
+# Subtest: TC-review-001 todo IO failure preserves existing, recovered legitimate addition retains both on cold read
+ok 31 - TC-review-001 todo IO failure preserves existing, recovered legitimate addition retains both on cold read
+  ---
+  duration_ms: 3.134625
+  type: 'test'
+  ...
+# Subtest: TC-review-001 remove failure + unknown verification never reports success (main and todo); absent is idempotent
+ok 32 - TC-review-001 remove failure + unknown verification never reports success (main and todo); absent is idempotent
+  ---
+  duration_ms: 2.122666
+  type: 'test'
+  ...
+# Subtest: TC-review-005 backupWrite: retain raw, block second write, protected recovery and cold read
+ok 33 - TC-review-005 backupWrite: retain raw, block second write, protected recovery and cold read
+  ---
+  duration_ms: 2.427917
+  type: 'test'
+  ...
+# Subtest: TC-review-005 backupRead: retain raw, block second write, protected recovery and cold read
+ok 34 - TC-review-005 backupRead: retain raw, block second write, protected recovery and cold read
+  ---
+  duration_ms: 2.718375
+  type: 'test'
+  ...
+# Subtest: TC-review-005 mismatch: retain raw, block second write, protected recovery and cold read
+ok 35 - TC-review-005 mismatch: retain raw, block second write, protected recovery and cold read
+  ---
+  duration_ms: 2.6915
+  type: 'test'
+  ...
+# Subtest: TC-review-005 mainWrite: retain raw, block second write, protected recovery and cold read
+ok 36 - TC-review-005 mainWrite: retain raw, block second write, protected recovery and cold read
+  ---
+  duration_ms: 2.239834
+  type: 'test'
+  ...
+# Subtest: TC-review-005 object raw retains type/structure; ready waits for backup + verification + reset; quiet preserves copy
+ok 37 - TC-review-005 object raw retains type/structure; ready waits for backup + verification + reset; quiet preserves copy
+  ---
+  duration_ms: 7.042541
+  type: 'test'
+  ...
+# Subtest: TC-review-002 Promise reject rolls back DB and counters, queue allows next unrelated write and cold read
+ok 38 - TC-review-002 Promise reject rolls back DB and counters, queue allows next unrelated write and cold read
+  ---
+  duration_ms: 3.605666
+  type: 'test'
+  ...
+# exportBackup 失败：待办读盘状态 ioError
+# Subtest: TC-review-010 in-flight main commit and readonly reload serialize; concurrent retries coalesce, later retry reads again
+ok 39 - TC-review-010 in-flight main commit and readonly reload serialize; concurrent retries coalesce, later retry reads again
+  ---
+  duration_ms: 3.416291
+  type: 'test'
+  ...
+# Subtest: TC-review-001/010 export refuses unknown main/todo; recovered complete backup uses existing envelope
+ok 40 - TC-review-001/010 export refuses unknown main/todo; recovered complete backup uses existing envelope
+  ---
+  duration_ms: 2.183666
+  type: 'test'
+  ...
+# Subtest: F-01-AC-11 · 筛选摘要**同时**显示分类与状态（展开已处理再追加「含已处理」）
+ok 41 - F-01-AC-11 · 筛选摘要**同时**显示分类与状态（展开已处理再追加「含已处理」）
+  ---
+  duration_ms: 11.544084
+  type: 'test'
+  ...
+# Subtest: F-01-AC-12 / F-04-AC-05 · 分类被删 → 首页筛选回「全部」并给**一次**说明（不显示失效筛选）
+ok 42 - F-01-AC-12 / F-04-AC-05 · 分类被删 → 首页筛选回「全部」并给**一次**说明（不显示失效筛选）
+  ---
+  duration_ms: 2.235417
+  type: 'test'
+  ...
+# Subtest: F-01-AC-13 · 「已处理」入口**前置**到列表标题附近（不在整页末尾）
+ok 43 - F-01-AC-13 · 「已处理」入口**前置**到列表标题附近（不在整页末尾）
+  ---
+  duration_ms: 0.928
+  type: 'test'
+  ...
+# Subtest: F-02-AC-22 · 再次进入新建表单：名称与三组日期/期限**都不带上一笔**
+ok 44 - F-02-AC-22 · 再次进入新建表单：名称与三组日期/期限**都不带上一笔**
+  ---
+  duration_ms: 8.4825
+  type: 'test'
+  ...
+# Subtest: F-02-AC-25 · 新记录不匹配当前筛选 → 首页给「查看刚保存的物品」出口，**原筛选保留**
+ok 45 - F-02-AC-25 · 新记录不匹配当前筛选 → 首页给「查看刚保存的物品」出口，**原筛选保留**
+  ---
+  duration_ms: 7.213833
+  type: 'test'
+  ...
+# Subtest: BUG-QA2-1 · **连续录入**保存后首页也拿到刚保存的 id → 点「完成」回首页给提示（F-02-AC-25）
+ok 46 - BUG-QA2-1 · **连续录入**保存后首页也拿到刚保存的 id → 点「完成」回首页给提示（F-02-AC-25）
+  ---
+  duration_ms: 4.848708
+  type: 'test'
+  ...
+# Subtest: F-03-AC-03 · 编辑保存 → **先回同一 id 详情**（不回首页），再由详情回原来源
+ok 47 - F-03-AC-03 · 编辑保存 → **先回同一 id 详情**（不回首页），再由详情回原来源
+  ---
+  duration_ms: 4.686875
+  type: 'test'
+  ...
+# Subtest: F-03-AC-05 · 删除成功 → 回**进入来源**（从提醒中心进来就回提醒中心）
+ok 48 - F-03-AC-05 · 删除成功 → 回**进入来源**（从提醒中心进来就回提醒中心）
+  ---
+  duration_ms: 3.976542
+  type: 'test'
+  ...
+# 保存失败: storageWriteFailed
+# Subtest: F-03-AC-04 · 删除取消 / 写盘失败 → **留在详情**，不谎报已删除
+ok 49 - F-03-AC-04 · 删除取消 / 写盘失败 → **留在详情**，不谎报已删除
+  ---
+  duration_ms: 2.007875
+  type: 'test'
+  ...
+# Subtest: F-03-AC-06 · 日期无效物品：显示「日期无效」+ 修正入口，**不显示虚构倒计时**，无恢复提醒入口
+ok 50 - F-03-AC-06 · 日期无效物品：显示「日期无效」+ 修正入口，**不显示虚构倒计时**，无恢复提醒入口
+  ---
+  duration_ms: 1.211625
+  type: 'test'
+  ...
+# Subtest: F-04-AC-03 · 分类新建浮层：取消**不动草稿**；写盘失败**保留名称**可重试
+ok 51 - F-04-AC-03 · 分类新建浮层：取消**不动草稿**；写盘失败**保留名称**可重试
+  ---
+  duration_ms: 1.765584
+  type: 'test'
+  ...
+# Subtest: F-04-AC-05 · 删除空分类：清理悬空引用（lastCategory / 保质期建议）
+ok 52 - F-04-AC-05 · 删除空分类：清理悬空引用（lastCategory / 保质期建议）
+  ---
+  duration_ms: 1.557584
+  type: 'test'
+  ...
+# Subtest: F-06-AC-06 · 队列为空**不得**写「所有物品都有效」类文案（已归档 / 日期无效也在内）
+ok 53 - F-06-AC-06 · 队列为空**不得**写「所有物品都有效」类文案（已归档 / 日期无效也在内）
+  ---
+  duration_ms: 0.593042
+  type: 'test'
+  ...
+# Subtest: F-06-AC-06 · 队列空但有已停止提醒物品 → 空态**带件数**，仍不推断全部有效
+ok 54 - F-06-AC-06 · 队列空但有已停止提醒物品 → 空态**带件数**，仍不推断全部有效
+  ---
+  duration_ms: 0.483334
+  type: 'test'
+  ...
+1..54
+# tests 54
+# suites 0
+# pass 54
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 246.025584

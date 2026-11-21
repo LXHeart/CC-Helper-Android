@@ -1,0 +1,24 @@
+{
+  "calls": 9,
+  "saved": 0,
+  "failed": 9,
+  "expect": [
+    0,
+    9
+  ],
+  "summary": "成功 0 张 / 失败 9 张",
+  "hasPreview": true,
+  "gridIndices": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+  ],
+  "workRemain": [],
+  "readable": true
+}

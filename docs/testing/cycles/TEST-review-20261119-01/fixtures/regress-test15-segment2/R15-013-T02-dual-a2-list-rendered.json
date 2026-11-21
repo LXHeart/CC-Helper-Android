@@ -1,0 +1,18 @@
+{
+  "time": "2026-11-20T18:23:59.394Z",
+  "ok": true,
+  "detail": {
+    "path": "pages/todo/index",
+    "pageId": 6807,
+    "stack": [
+      {
+        "path": "pages/overview/index",
+        "id": 6806
+      },
+      {
+        "path": "pages/todo/index",
+        "id": 6807
+      }
+    ]
+  }
+}

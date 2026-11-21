@@ -1,0 +1,74 @@
+{
+  "generated": [
+    {
+      "id": "TR19-RA",
+      "title": "TR19-RA",
+      "dueISO": "2026-11-19",
+      "repeat": "weekly",
+      "note": "TR19",
+      "source": "manual",
+      "done": true,
+      "doneAt": "2026-11-19T13:00:36.973Z",
+      "createdAt": "2026-11-19T13:00:29.350Z"
+    },
+    {
+      "id": "TR19-RB",
+      "title": "TR19-RB",
+      "dueISO": "2026-11-19",
+      "repeat": "weekly",
+      "note": "TR19",
+      "source": "manual",
+      "done": false,
+      "doneAt": null,
+      "createdAt": "2026-11-19T13:00:29.350Z"
+    },
+    {
+      "id": "t1795093236973n0",
+      "title": "TR19-RA",
+      "dueISO": "2026-11-26",
+      "repeat": "weekly",
+      "note": "TR19",
+      "source": "repeat",
+      "done": false,
+      "doneAt": null,
+      "createdAt": "2026-11-19T13:00:36.973Z"
+    }
+  ],
+  "notice": "已生成下一条：TR19-RA",
+  "latest": [
+    {
+      "id": "TR19-RA",
+      "title": "TR19-RA",
+      "dueISO": "2026-11-19",
+      "repeat": "weekly",
+      "note": "TR19",
+      "source": "manual",
+      "done": true,
+      "doneAt": "2026-11-19T13:00:38.852Z",
+      "createdAt": "2026-11-19T13:00:29.350Z"
+    },
+    {
+      "id": "TR19-RB",
+      "title": "TR19-RB",
+      "dueISO": "2026-11-19",
+      "repeat": "weekly",
+      "note": "TR19",
+      "source": "manual",
+      "done": false,
+      "doneAt": null,
+      "createdAt": "2026-11-19T13:00:29.350Z"
+    },
+    {
+      "id": "t1795093238852n1",
+      "title": "TR19-RA",
+      "dueISO": "2026-11-26",
+      "repeat": "weekly",
+      "note": "TR19",
+      "source": "repeat",
+      "done": false,
+      "doneAt": null,
+      "createdAt": "2026-11-19T13:00:38.852Z"
+    }
+  ],
+  "doneCheckboxUnchanged": true
+}

@@ -1,6 +1,164 @@
 # 工作共识（WORKING-CONTEXT）
 
-## C-015 当前恢复点 · ②开发周期 DEV-project-20261113-01（2026-11-13，Asia/Shanghai）
+## C-022 ③TEST15限定回归 · TEST-review-20261119-01
+
+- 用户D-224“按此基线限定回归”，续C020原测试周期TEST-review-20261119-01，关联DEV-review-20261117-01；范围原15BUG+直接影响+核心冒烟，D-222本机可逆授权/N2沿用，旧未完成义务保留。
+- 当前phase=smoke-regress/status=active/task_status=active/verdict=pending；执行及独立视觉已完成，正在最终设计逐用例/断言对账，随后fresh独立裁决。原不通过冻结保留，本轮尚未终裁。
+- 唯一恢复入口[state](../testing/cycles/TEST-review-20261119-01/state.md)，本轮参数权威[对账](../testing/cycles/TEST-review-20261119-01/rounds/regress-test15/report.md)。详细阶段事实在state与原results，不以旧检查点当当前值。
+- N=2含root，宿主总4/生效子上限1；当前唯一活动/root/test15_regression_design，预留0，禁止再委派。四执行段与独立视觉均completed/已消费；GUI无人持有。
+- 设计v1.8选30TC/未选18，89参数包+3额外检查；源95编号AC+1真实PRD条款=96源验收项/141断言（原140预期映射保持）。当前包74PASS/4FAIL/11BLOCKED/0NOT-RUN，3检查PASS；完整48TC/AC/断言的当前结算待设计与裁决，不按包数替代。
+- 本轮业务视觉48判据43PASS/5FAIL（段4十七判全部PASS）；另故意差异通道自验1FAIL排除。全周期原67判据保历史，不混加为本轮结果。原样JSON、图像/响应摘要与作者在rounds/regress-test15。
+- 当前确认身份17=原15+新todo004/expiry005。原expiry004的清理交错仍漏统计关闭事件、reopened；新todo004总览快捷保存返程、新expiry005三开关写失败不回滚/原地retry不兑现意图均open。其余14旧BUG待独立核适用回归，root不预关。DATA-FIX02③有效失败1/1；②DATA/FIELDS原组失败及升级不重置/不均摊；两新BUG无修复尝试0。
+- 源码基线262目录文件、生产198口径35改动，原1255输入接入exact；三份用户交接当前仍与冻结字节一致。root22:36:57核262与原cached diff exact，未修改业务源码或原暂存；原件见root-after-segment4-check。
+- 运行恢复：段4 22:32:08 fresh K6+extra精确恢复，原analytics=true受控reportEvent/readOnly且未cold，原user/work/source差额恢复exact，work为空；47业务canvas tmp不存在。2本轮观察preview tmp因两次精确unlink permission denied仍残留，原件tmp-final-readback/tmp-cleanup-result，不能称无任何残留；负责人root/IDE用户，需官方支持清理或平台回收后再回读。controller-release-3于22:41:11断开，hooks空/无业务在途，原IDE20224/9420保留。
+- 17条BUG A/B已冻结于inputs/regression-test15-20261120/bugs-ab-before-adjudication.json，裁决官只写C/验收报告。下一步：设计核全部旧义务与本轮差额、本地遗漏→fresh裁决→root原样登记逐BUG/周期三态及限定任务完成；不自动启动②或发布。
+
+## C-021 ②测试缺陷修复最终交接 · DEV-review-20261117-01 / TEST15
+
+- 更新时间：2026-11-20T14:24:05.517206+08:00（Asia/Shanghai）。用户D-223“根据测试出的问题进行修复，并发2”已完成本批授权范围：③ TEST-review-20261119-01的15项确认BUG及工程新增BUG-TEST15-GATE-01均在限定开发修复范围闭环；AD020、AD021已闭环。本批COMPLETE，整个DEV周期仍PARTIAL，旧AD016/017及需求/平台边界保留；③原open/不通过未改判。
+- 唯一交接：docs/development/project/handoff-dev.md。最终专业依据为R/test15-worklist-recheck-2.md与test15-verdict-recheck-2.md，root已全文消费并完成适用四要件汇总；无需再派本批修复/QA/评审席。下一步由用户发起fused-mp-test-team按当前基线限定回归并继续原独立验收义务，本会话未自动启动③或发布。
+- 固定路径：project_root=/Users/LXH/claude/CC Helper；package_root=/Users/LXH/.codex/skills/fused-mp-dev-team；context_path=本文件；decision_log_path={docs/requirements/}history/decisions.md；conversation_log_path={docs/requirements/}history/conversations/2026-11-20-test15-fixes.md；development_root=docs/development/project。E=development_root/tests/DEV-review-20261117-01/test15-20261120；R=development_root/reviews/DEV-review-20261117-01。
+- 输入与版本：③report/state及15个E2E-BUG；requirements_path={docs/requirements/}{project,expiry,ledger,weight,todo,kit}/prd.md，对应handoff.md、platform-risks.md与prototypes/design-direction.md、design-tokens.md，prototype/index.html。project/expiry/ledger/weight需求2026-11-16-4，todo/kit2026-11-06-3，原型2026-11-06-4修订1；当前architecture v2.3、data-model v2.1、TEST15契约v1.2。源业务需求未变。
+- 包与并发：磁盘包2026-11-19-evidence-closure-v1；入口及适用concurrency/runtime/review/testing/delivery/orchestration/documents与交接模板已读，实际角色热加载版本unknown。N=2含root、子上限1、宿主总4、生效总2；所有专业子席completed、结论已消费，无活动子席/预留；未再委派。独立C/S/T首次为精确role+fork_turns=none，后续同维技术复核，不称新盲审或技术文件隔离。
+- 当前共同基线：E/test15-telemetry-recheck-baseline.json及test15-telemetry-recheck-files.json，1255项，aggregate 4203f60e16eab1f7e77d07776570766fe8375a720f7a8249cf302067adc9cbf5。root/C/S/T/评审官首末核验exact；本轮root交接末验见E/root-test15-final-delivery-verification.json。1255是完整性池，不表示逐席全读。
+- 当前分项：生产35=0f6f6a3c99b564a6c215d6a4214040ac06d6397cb818c9ed615aeeecdc299b06；正式测试11=c5c884fc56879d16b85b296087f26849a033b3e06df789161893353fb0681332；工具2=5a5744853591710264998d19352b136ca67f33a243573698978ba24305a23b34；契约3=2bb6bf972b73ca41bd4a8aa7ca7cf696b582ebe07b8e8e7e50b316f4d99c1ca3；工程470=6c46a42e074c90473cd888857ab38ae29632773e8fcfbb5253801d4f8bc339f3；执行/事实1156=fe2f9fc0297c280ef5e5382c341a9cf60c151e1e04c9d9ce2731dcdfaa98f75b。各manifest均E/qa-telemetry-*；精确本批diff为test15-telemetry-{production,tests,tools}-initial-to-current.patch，契约用arch-close-docs.patch+arch-telemetry-contract.patch。
+- Git保护：main/HEAD9000bd6402f5e5ab037e79ccf58f4644b5e257bd；任务开始大量未提交内容及3项已暂存测试文档改名保持。cached diff SHA ac21981b4ae32af921415e1f5607a58e0f8560c6265b597591f0130b8fe7ed08，与E/initial-index.patch逐字节一致。initial264、before原字节及initial-worktree.patch保留；无stage/commit/push/reset/stash/clean操作。
+- 责任：mini生产35；QA正式测试11与tools/minicheck.js、mutation-check.js；arch三契约；root共识/台账/交接/Git和纯文档计数。专业源码、测试、工程事实均冻结；root只汇总与机械核验，不代专业结论。
+- 数据6：todo001/002/003、expiry001/003/004，DATA-FIX01。256自动通过（38+51+167），新21例before18红3绿；坏todo整条报错/拒写/两出口拒绝不完整导出、合法源失败第二写cold保全、扫描预览不污染库/提交失败回滚、同页备份每次新读12键/零写、统计关闭hold/fail0成功1均有适用原生链。原qa-data-record/migration/visual/index已消费，关联公共字段回归由DATA-FIX02闭环。
+- 字段7：ledger001/002/003、weight002/003/004/005，FIELDS-FIX01。254自动=236旧+18新，before5绿13红；6原生组覆盖来源/保存/取消、未知日期同id修正和失败恢复、坏金额/体重同页新读、非空新增/保存hold禁用、备注0/50/51/60与清空。GATE01=UX-A05 min-width88rpx违规，FIELDS-FIX02仅改44px；四宽度静态等效、旧88×44原生图有据复用，QA/C/T认可；新CSS编译图NOT-RUN保留。
+- 图片2：kit001/002，IMAGES-FIX01。180影响=176旧+4新，新4 before全红/当前全绿；四批36张503×307真实PNG的格号/像素/路径唯一性，真实800×600平铺水印/改参重试/单点/透明JPEG、失败继续/权限停止/在途与冷清理均有证据。原alpha末断言选到文字笔划exit1保留，同JPEG38568背景像素及实读另PASS获T接受；真实系统相册/最终文件名/真机大图未验。
+- AD020完整链：首裁14原BUG+GATE01闭环、expiry004因AD020 DISPUTE受阻→架构澄清公共字段→原C intake独立生产FAIL→DATA-FIX02两行修正→QA→原C/S/T修后PASS→最终评审官AD020采纳-阻塞/闭环，expiry004闭环。普通49事件公共item_count恢复，analytics_toggle求值前排除items，白名单/同意及公共字段不可覆盖保持；不是旧AD010/013时序再次失败。当前track SHA f856adecaba8e1737f30e548e050decc2b09c7d9ff62734b5674b006837a0ae5。
+- telemetry QA：当前目标16/16，旧track同法7PASS/9FAIL，九红实际缺公共件数；影响206/206，新增6正式test及增强3旧文件，总58测试文件。49普通事件×3夹具×2omit为294共享入口调用，非49GUI；settings真实handler/storage/track异步成功后1/0/0，toggle2×4 getter0，AD013同意0/0/1与AD010清前业务count/清后公共0均获原C/S/T认可。108原件run2索引f357db9ecfce8b52a7ca987d0fe43c3c21f88d60209f0e88adc00298b33291d2已核exact。
+- AD021：QA仅勘误TF11 before两红停在n0返回undefined≠空串，不能称自动命中51/60截断；原③实际60字红与当前原生绿承载AC19，TF12独立60字未写另列。原5PASS/13FAIL、TAP/TF11与旧报告保全，root五项机械核验true，原T接受，评审官采纳-非阻塞/闭环。旧字段索引报告hash映射到保存原文，不宣称更正文档与旧hash相等。
+- 当前工程权威：E/qa-telemetry-current-gate-authority.json、qa-telemetry-record.md。2026-11-20 +08：npm1051/1051（13:23:27–30），selfcheck272/272（13:33:33–42），DoD默认非strict无阻塞/保6info（13:34:34–43），minicheck188/188（13:35:09–44），mutation-precheck661唯一可用0失配（13:36:23–37:10），optimize28/28沿10:49:44–46原执行按直接输入/依赖exact复用。六闸=5本次+1复用；npm运行后262相关输入exact。
+- 实际变异：MUTATION_ONLY=M209,M263 MUTATION_PARALLEL=1 node tools/mutation-check.js，13:37:53–39:29实际2抓到/0漏网/坏产物/失配，同导出产物目标守卫精确红/正控绿。M191/M212/M280旧actual按源/定义/守卫exact与影响依据复用；完整661 actual NOT-RUN。M209仅同语义锚更新，不改runner/守卫；T已独立审计108原件/13运行绑定。
+- 失败历史：DATA-FIX01有效源码失败1（AD020），FIELDS-FIX01有效源码失败1（GATE01），IMAGES-FIX01有效源码失败0；修2成功不抹历史。原CR1/CR2/ARCHITECT已用/CR3和额度不重置，AD020有限契约解释非重复正式升级。原11方法迁移25目标反控/4基线及coverage失误、文档260/58/1051数字派生红、M111故意假密钥负控安置红、图片探针方法错误全部保留，不混计生产失败。
+- 审查与四要件：R/test15-recheck-2-{correct,security,testing}.md全文消费，相关行为/安全/方法PASS，新阻塞0。最终两裁定文件支持本批CR清零、必需QA、适用客户端平台断言及15BUG逐AC/TC回链；root已在handoff汇总。本地API/受控外部IO不是远端收件或真机结论。S增量§4纠正原016017混夹相册措辞，未扩原关闭条件；原首裁/三审原件保留。
+- 资源释放：官方CLI0.3.11/Codex、SDK3.18.0、automator0.13.0；最后原生QA释放09:57:49.863+08（原件事实，非当前GUI采样），overview单栈/K6+extra exact/hook清/maintenance null/reloadPending false/pending0，工作文件空/3合成源已清，控制器断开；原IDE PID20224/9420保留。原analytics=true在受控上报后readOnly恢复，未cold原库；私密0600快照不输出。原工程8进程及telemetry11runner已回收，各审查席无在途；root未重连GUI。
+- 全周期保留：AD016缺组合cancel/fail/success各返回原ledger/add并生命周期后新读显示、成功清后旧实际撤销及原指定识别迟到链；AD017缺目标“记体重”的可区分控件焦点观测，R3/R4局部PASS与运行包身份限制保持。Q-TR-001 items非数组终态冲突、S1工具箱剪贴板后台声明/授权选择、OBS1/2原队列及旧账目支出负号未纳本15修复。真实AI/录音/HTTPS、相册/后台声明/最终文件名、物理介质/配额/大图/多设备/读屏、最终新包IDE/真机编译与远端收件未验；详细选择/影响/恢复边界见handoff末表。
+- 历史与恢复：本节最终改写前快照为development_root/history/2026-11-20-test15-before/working-context-c021-before-final-delivery.md，先前review-close/telemetry-stage2快照保留。C020及更早内容逐字节保持；专业原件与失败记录均不覆写。当前本批无剩余必需工作，交接和机械末验完成后结束，不擅开下一周期。
+
+## C-020 ③独立测试 · TEST-review-20261119-01
+
+用户2026-11-19明确启动“根据开发内容开始做测试吧。并发2”，后续继续指令沿同任务。唯一恢复入口[state](../testing/cycles/TEST-review-20261119-01/state.md)，关联②DEV-review-20261117-01；D-222授权与[沟通记录](history/conversations/2026-11-19-test-review-start.md)。范围CR001–015/DQ001及公共依赖core全周期；N=2含root、最多1活动子席，目前活动0/预留0，与下方②历史预算区分。
+
+**当前独立裁决：不通过。** [验收报告](../testing/acceptance-report.md)由/root/final_adjudication签署；phase=round-1-fix，status=blocked，完整周期未完成。已完成当前授权/能力下可执行测试、扩测、视觉、探索、最后两项统计补证及独立裁决。48TC=14PASS/16FAIL/18BLOCKED；v1.5 93AC=15满足/20不满足/56待验证/2NA，138断言=67PASS/23FAIL/46BLOCKED/2NA。15确认未解决BUG（4P1/11P2），全部C区完成，A/B原始事实未改，无新修复基线/有效修复尝试0。
+
+所有专业席已completed/回传消费，GUI/CLI/automator无人持有；05:28:39最后运行恢复K6+extra exact、11hooks解除、pending/unknown空，05:30:06控制器释放，原IDE保留总览单栈。root与裁决官均核198源码/原暂存未变。没有业务代码修改、工程门禁或真实付费AI/相册写入。
+
+下一步由用户转15BUG给②，取得修复基线/影响说明/attempt-ID；Q-TR-001 items非数组终态交①/用户澄清；提供原生交互、首读故障、精确撤销时钟、焦点及真机/真实AI等必需条件。③再续原复现+影响集+核心冒烟/尚未完成义务并独立裁决。缺陷与具体解除条件见[周期索引](../testing/cycles/TEST-review-20261119-01/report.md)，不自动派②，不置done/completed。
+
+## C-019 ②审查优化历史检查点 · DEV-review-20261117-01
+
+本节截至2026-11-19的旧检查点和过程均保留历史身份；当前开发恢复以顶部C-021为准，旧活动席/并发/待执行状态不可覆盖C-021。
+
+- **总目标与授权**：按用户关联审查会话01a1e5f2-fd56-77a1-b58c-5ee23f06e49e处理CR001–015及DQ001，完成必要工程验证、三维独立审查和开发交接。D-220授权范围、D-221全清恢复协议；[活动记录](history/conversations/2026-11-17-review-optimization.md)保存全部原失败、派发和恢复事件。
+- **根路径与输入**：project_root=/Users/LXH/claude/CC Helper；package_root=/Users/LXH/.codex/skills/fused-mp-dev-team；context_path=本文件；decision_log_path=docs/requirements/history/decisions.md；development_root=docs/development/project；handoff_path=其下handoff-dev.md。初始审查.e2e/reviews/2026-11-17-full-project-review.md及.evidence只读。六模块requirements/handoff/prototype/design/platform映射沿本文件历史登记，不另建根入口。
+- **规范版本**：package磁盘2026-11-16-channel-boundaries-v4；已实读SKILL/concurrency/orchestration/documents/runtime/delivery/review/testing/wechatide/visual；实际角色热加载版本unknown。architecture v2.1、data-model v2.0；T-review-001 v1.0为设计时任务书，其初始状态/旧架构v2.0引用不代表当前执行。IF由architecture §3.9承载，无新增HTTP契约，独立api-contract.md N/A。需求project/expiry/ledger/weight=2026-11-16-4、todo/kit=2026-11-06-3，prototype/index.html=2026-11-06-4修订1。
+- **并发和职责**：用户于 2026-11-19 09:23 明确将本任务总并发更新为 N=10（含主会话）；宿主实际总容量为 4，当前生效上限 4。该上限不要求占满，本检查点主会话承担主理人职责，当前只有原 testing 审查员的 AD016 R4 定向复核席活动（1 个子代理）；本席不再委派。R4 QA 已结束并释放 GUI/CLI 操作权，现场业务清理/六键恢复的 QA 结果已成文；完整 TC-review-006 的 testing 复核及评审官裁定仍待完成。AD016-R3 窄项 testing PASS，整体 AD016 未关闭；真实识别仍因无授权 AI key 为 BLOCKED，清理后旧撤销动作是 NOT-RUN。AD017 焦点仍待控件级证据。正确性复核通过 AD001/005，安全复核通过 AD010，测试有效性已签 AD014/015/018/019。
+- **生产代码排查（2026-11-19）**：对照原始 CR-001–015 报告、CR3 修改与复核、明确回归记录及当前源码后，未发现 CR3 后仍成立的生产代码反例；npm test 为 1002/1002，退出码 0。13:32 +08:00 再验送审清单 530 项无漂移，aggregate SHA-256 `3c1390ec034bcdbdbe73c7b2529c290ca7685d47569c42827caeaeea6fb46aca`；`git diff --check` 通过。该结论不改变 AD016/AD017 的验证状态。
+- **Git与基线**：main，HEAD9000bd6402f5e5ab037e79ccf58f4644b5e257bd；初始源码clean、用户需求/③测试编辑和3个staged重命名已保留。initial-*在本周期tests目录；最近核index与初始逐字一致。未commit/push/reset/stash。基线用包内baseline_manifest.py，schema fused-file-baseline-v1，清单与核验命令随专业报告。
+- **当前生产**：CR3-FIX 改动存储、设置及待办 JS/WXML，4 文件 4134c3c2…；独立 QA 新增 10 个正式测试，修后定向 PASS，工程六项全部 exit 0（1002 单测、443 个输入 8c7b941c…）。当前送审 530 文件 3c1390ec…，见 cr3-recheck-baseline.json。下文旧基线及执行数字属各次历史版本。
+- **A完成证据**：A1-02 QA97/97+3反控、原生失败撤销→保入口→重试；A2 QA222/222+3反控、冷runtime恢复/维护/草稿；A3-02 QA72/72+3反控、显式单位整组/备注意图及原生保存67500g新读。各report在本周期tests；CR3 已补系统确认、返回顺序与滚动。焦点仍只读到 AXWebArea，物理进程/IO 与完整视觉仍有限制。QA-impact对旧907中16红逐项归因，仅6测试迁移，54/54；审testing待核方法。
+- **B完成证据**：B1独立22+kit116及真实字节/同path；B-01曾BUG016真实九格放大裁切。B-02原生同G旧原件0/9红→新9/9逐通道相等；作者4000×3000原件由QA独立逐像素采信，明确非QA重跑。压缩/拼接/8000-8001/20张/四gap/44px与页面权限2/1/6边界已核，真实相册/系统授权/真机仍未验。11旧crop断言有据迁移保原红，新增2模型反控，正式168/168。qa-b-02-record/migration/visual，421证据1848c9c5；BUG016建议关闭待三审/裁定。
+- **UX独立QA通过**：`qa-ux-record.md` 记录了微信模拟器新图验证：结果路径、名称和角色一致；两组局部提示、7个44×44按钮、忙时禁改、成功或普通失败后可再调均成立。5张新截图完成适用原型对照；真实读屏及系统相册未验。GUI回到总览并释放。
+- **工程首轮**：PROJECT-GATES-01 npm959/959、DoD覆盖、optimize28/28 PASS；selfcheck3 FAIL、minicheck31 FAIL、precheck661中13锚失配。完整报告/classification/bugs和42证据7be96932保留。precheck-run1与minicheck重叠属方法无效，停自己子树后有效run2已完成。976原输入仅root活动history严格追加，原0cd0bebe/结束ece79110保留，执行436当时不变，追加非门禁判据；后续清单排除活动文档。不盲开数小时661全量mutation。
+- **F18已消费**：原18最终实际check全部PASS，113原assert调用点保留、170非目标check主体字节一致；initializing/ioError零事件/终局/写、真实再读恢复负控PASS。完整188首次176/12属于辅助v1；自查发现空值Promise拒绝误绿，原红保留并修独立rejected标志，最终5探针按预期3失败、18定向重跑通过（170显式排除，非最终整闸PASS）。37证据a6c2bff3已verify。仅tools/minicheck.js改变，无新生产缺陷。
+- **数字同步已核**：README 4处、需求交接8处，仅登记数字；核验975输出 `e0d1e2bb…`、66证据 `04ca16f6…` 一致。后检零漂移，内置minicheck 188/188、自检272/272、单测959/959、kit 4162，exit 0。不是最终六门槛。
+- **进入WF3**：`qa-anchors-record.md`：15组基线通过，13种定向变体均命中目标错误，未跑全量变异。`qa-project-gates-02-record.md`：最终六项全部 exit 0（单测959、自检272、DoD 122条无阻塞、小程序守卫188、锚预检661、专项28）；最终执行436文件 `3ad61170…`。独立三审共用 `review-input-baseline.json`，525文件 `9fc23002…`，按正确性→安全→测试有效性→裁定串行。
+- **计数**：A1有效失败1后A1-02PASS，A2=0，A3有效失败1后A3-02PASS；B-01有效失败1后B-02QA PASS。BUG017/018独立UX首发现不并入BUG016第二次同因失败。integration=0。CR1-FIX-01 有效失败一次（018 以及原修复 001/005/010），不同维度不重复扣次。CR-FIX-02 的 018 QA PASS。三项经架构收敛后 CR3-FIX 已实施，QA 通过，原维度核证中。纯取证受阻不计修复失败。
+- **资源**：wechatide 0.3.11/Codex，SDK 3.18.0。AD016 隔离副本 `/private/tmp/cc-helper-ad016-r3-10_kehja` 运行于窗口 8501；198 项生产文件核对通过。R3 三支结果及六键恢复沿用原冻结记录。R4 部分原件见 `docs/development/project/tests/DEV-review-20261117-01/ad016-r4/runtime.jsonl`：真实撤销后新读、栈外 todo 草稿重新进入、expiry/weight/ledger 三表单同栈均有执行记录；清待办弹窗实际打开，但受锁屏桌面影响无法可靠操作系统控件。R4 截至 13:14 +08:00 未有取消/失败/成功回调、识别回填或迟到回调证据；六键最终恢复和 r4Probe 清除也未完成。不得刷新、关闭或另起窗口；解锁并恢复可操作桌面后从原弹窗续跑。R4 运行日志 SHA-256 `0cc8e2b3d4e13997f8b8d339e38cd65c1700823bc4d5b568183ff1bddf768349`。AD017 观测仍只到 AXWebArea；相册和系统权限保留真机边界。
+- **服务恢复**：此前429原件及逐次恢复见本节历史与活动记录。用户明确续跑后原QA已完成S9b并回传，无当前429阻塞、无在途门禁、无未知副作用。历史服务故障不计生产失败、不重置计数；若发生新故障按runtime保护现场。
+- **待决与排除**：DQ001已按D-221完整单键撤销日志执行，失败全保留，未恢复日志存在不得降级；schema5/todo1未改。C018 OBS1空态FAB/OBS2到期副标题另队列，本次未纳入；S1剪贴板落档历史用户选择仍未答，不代选。本次不改技能包、不自动③独立验收/上线/提审。必需验证缺口最终由相应专业审查判断，root不自行降N/A；整体仍未完成。
+
+- **AD016 R4 补证状态（2026-11-19）**：隔离副本版本核验与离线 A2 页面回归 17/17 PASS。原生执行已证明 todo 完成后真实撤销并从新读恢复、栈外 todo 草稿退出后重入仍在、expiry/weight `67.5 kg`/ledger `123.45` 三表单同栈。清待办确认弹窗已真实显示并截图，但 macOS 前台为 `loginwindow`、IDE 窗口不在前台；现有工具无法可靠命中取消/确定按钮，QA 已停在弹窗且未盲点、刷新或关闭。R4 当前仍缺弹窗 cancel/fail/success、栈外草稿清除后的断言、授权识别输入下的回填/迟到回调及完整 testing 复核。AI key 不存在，真实识别未测；六键恢复和 r4Probe 清理尚待验证。日志哈希为 `0cc8e2b3d4e13997f8b8d339e38cd65c1700823bc4d5b568183ff1bddf768349`，详情以 R4 QA 报告为准。评审官维持 AD016“采纳-阻塞/证据受阻”；总计 17 闭环、2 证据受阻。续验需桌面解锁并恢复该隔离 IDE 的可操作前台，之后从原弹窗继续；识别相关仍须可用且获授权的测试输入。
+- **AD016 R4 续接核对（2026-11-19 13:48 +08:00）**：QA 于 13:37:46 通过官方 CLI 对原窗口 8501 / settings pageId 35 作只读新读，13:38:48 保存模拟器截图，原生清待办确认框仍未决。回读显示三张未保存表单对象仍 exact、测试六键与 seeded fixture 逐键相等、待办 1 条、modal callback=null、删除调用 0、失败注入未启用、pending/maintenance=false、AI key 不存在且 r4Probe=true；不属于清理通过或六键恢复。原生控件暂无可靠操作途径，页面选择器不能操作系统弹窗；所有写入、导航、刷新保持暂停。
+  - 只读续接日志 runtime-resume-20261119.jsonl 为 2 行，SHA-256 5374aba3c7a5d7b727af26c0db9800b9d479f07bc0cb1af08c5ac38bbd70ef56；活动 runtime.jsonl 为 63 行，SHA-256 6d7ae8d2ed45746e1f689579db06148e6c3a1d8f8677ae7cc61668b8fcd9b443。原 61 行 runtime-frozen.jsonl 冻结件未变，SHA-256 0cc8e2b3d4e13997f8b8d339e38cd65c1700823bc4d5b568183ff1bddf768349；既有证据清单对列明的冻结日志及产物 8/8 通过，不含新增观察文件或截图，不能把冻结清单摘要称作活动日志摘要。530 项送审基线无漂移。用户解锁桌面并将原窗口置前后，由当前持权 QA 从同一弹窗续跑；识别仍需另行取得获授权输入。等待 QA 完整续接报告和原 testing 维度复核，再由评审官更新结论。
+
+- **AD016 R4 续跑检查点（2026-11-19 14:19 +08:00）**：主理人收到用户明确确认 Mac 已解锁、原隔离测试窗口已置前。QA 随后报告已在同一窗口实点完成取消、受控失败和成功三分支；成功后仅 todo 键移除，其他五键与三张原表单保留，失败 hook 已关闭，modal/pending 均为 false。该内容是 QA 检查点转述，完整原生报告、日志冻结及哈希清单尚待完成，不提前作为 TC-review-006 最终 PASS 或 AD016 关闭依据。QA 正从真实待办入口重入，核对栈外草稿清理后不复活；随后按 0600 初始快照恢复六键、逐键新读并清理 R4 probe/hook。隔离环境 AI key 缺失，真实识别仍 BLOCKED；原 testing 复核及评审官裁定未完成。QA 继续独占 GUI/CLI，主理人不操作窗口。
+
+- **AD016 R4 续跑检查点（2026-11-19 14:29 +08:00）**：QA 报告成功分支后的状态已保存；曾误开 IDE 场景值面板，已关闭并确认焦点回到 overview，未改变业务数据。当前为原 overview pageId 27，todo 清理后对应键仍是测试现场状态，pending/modal 均为 false；通过已核的官方返回路径回到真实首页。下一步经“查看待办”与“新建待办”真实入口检查新页面 `hasDraft=false`，证明先前栈外草稿在清理后不会复活。六键 0600 原快照恢复尚未开始，QA 仍独占 GUI/CLI。
+
+- **AD016 R4 草稿清理断言（2026-11-19 14:42–14:46 +08:00）**：QA 经真实“查看待办”入口到列表 pageId 36，再实点新增进入 todo 新建页 pageId 37；新实例原生运行态读到标题为空、hasDraft=false，列表页仍留栈，支持成功清理后栈外 todo 草稿未复活。截图与完整运行日志/哈希待 QA 冻结核验。QA 后续按原生取消控件再执行一次空草稿离页正控，以覆盖明确交互路径；当前无弹窗/在途写，pending=false、hook 已复位。随后执行六键 0600 原快照恢复和逐键新读。
+
+- **AD016 R4 原快照恢复检查点（2026-11-19 14:53 +08:00）**：QA 报告真实取消离开空待办新增页后返回列表 pageId 38，再返回 overview pageId 27；无未决弹窗，armed/pending/maintenance 均为 false。按 0600 原快照恢复后六槽运行态 exact=[true×6]，存在位回到 [true,true,false,false,false,false]；QA 已记录六槽存在/值的 SHA-256 摘要而未写原值。模拟器冷刷新及新 runtime 的逐键复读、probe/hook 清理验证尚未完成；完整报告与哈希清单待冻结。
+
+- **AD016 R4 冷刷新与现场恢复检查点（2026-11-19 14:57 +08:00）**：QA 报告模拟器冷刷新最终成功，首调于 14:55:12 返回 rc=1，14:55:48 重试返回 rc=0；失败原始原因及重试安全性待报告核验。新 runtime pageId 42 仍在 overview；release/clean 新读显示六键逐项 exact=true、存在位回到 [true,true,false,false,false,false]，stack 仅 overview，writable=true、loadError/pending/maintenance=false，r3Probe/r4Probe/pendingTodoFill 均 false，todoRows 为空，无 modal/removals/notices/armed hook，AI key 仍缺失。原冻结日志、续接日志、新增段与活动总日志仍需分别冻结并核 SHA-256；QA 完整报告和独立 testing 复核待完成，AD016 维持证据受阻。
+
+- **2026-11-19 15:47 +08:00 恢复检查点**：已核 package `2026-11-16-channel-boundaries-v4`、wechatide skill `0.3.11`，CLI 状态检查返回 `loginExpired=false`、`versionRelation=equal`；QA 报告与 R4 11 项 manifest 已落盘，QA 执行席结束。新派原 testing 角色以 `fork_turns=none` 仅复核 AD016 R4 / TC-review-006，正在写 `recheck-4-testing.md`，只读 R4 证据、不操作 GUI/CLI/源码。主理人通过 CUA 获取到开发者工具进程在运行，但 ScreenCaptureKit 流捕捉失败；wechatide `project_list` 不含隔离副本路径，`automation_runtime_info` 对已记录隔离路径回报找不到 runtime。System Events 当前读到前台为哔哩哔哩；Electron 的单个可见窗口标题为 `cc-helper` 且非前台，不能确认其为 R4 隔离窗口。所有检查均未发送 UI 输入或更改存储；没有重开/刷新窗口。先完成离线 testing 复核。AD016 整体保持证据受阻，待 testing 回传后交原评审官作定向增量裁定；AD017 焦点观测同样等待可靠的控件级观测通道。
+
+
+- 2026-11-17T14:34:24.865426+08:00 当前总体PARTIAL：F18已完成并消费，S9/数字13锚/UX独立QA/统一门槛/三审裁定仍待完成。新429为服务故障，不增加development/integration/CR轮次；没有未知副作用或未消费的专业成果。
+
+
+- 2026-11-17T14:46:44.911770+08:00 本次恢复核验：436622eff1a逐文件一致、HEAD/index不变、无门禁进程、S9仍未开工。沿用户本次明确继续，恢复原QA S9有限真实段；不推定服务容量已经恢复。
+
+
+- 2026-11-17T14:48:15.899402+08:00 最新恢复尝试仍未开工即429，request-id 1abc133e-2f68-4a41-bf48-0712580f5310；原错误另存qa-gate-migration-s-dispatch-error-02.json不覆盖此前。事后再次verify436622eff1a一致、S9零新产物、index保持、无在途门禁。服务未提供恢复时间/余额/具体限制，停止新派发；已完成F18与UX源码全部保留，整体未完成，下一仍原QA S9，不重做F18。
+
+
+- 2026-11-17T14:59:59.447690+08:00 新一次明确续跑授权：436622eff1a/HEAD/index核验一致、S9仍零工作产物、无在途门禁。预留原QA单槽恢复S9，不改变N2或已通过F18的证据身份。
+
+
+- 2026-11-17T15:05:58.110468+08:00 S9实质恢复确认：原QA已核输入hash；按段2自然分为S9a五项CSS/i18n/fmt/ready/overview解析先交检查点，quiet/密钥/app reload/ledger retry/clear提交点五项S9b后续。同一任务/计数，不拆成新业务批，不扩通用解析框架，正负控/原红保留。
+
+
+- 2026-11-17T15:18:07.499323+08:00 最新中断：原QA S9a在代码和运行已落盘后429，request-id1678afcf-833c-4d38-aafa-ed64d1bd9ecf。仅tools/minicheck.js变化，SHA9c925f28044e5fac35916908f2c7f7681399f2051fc4f98937fcd377e06d9b8c；生产36/index未变、无在途门禁/GUI。原五项exit1→当前五项exit0（排除183），controls-run1共22组全部reported_expected_match（4预期通过、18预期失败，含4项相邻检查），root仅机械读取不代QA判方法有效或签收。专业record/最终证据索引/本段收口未完成；不得称S9全PASS。root已保存原件/增量/current436快照聚合a3956a9cd43245a6c64fab0aab4bad24d987b97e5ec96ac9282890dc87c1077b；证据root-s9a-interruption-*。恢复后先原QA收尾S9a、消费现有日志避免重跑，再S9b其他5行为项、数字13锚、UX独立、统一门槛/三审。按runtime停派，未知限额/恢复时间，不换席探测；服务错误不计生产失败。
+
+
+- 2026-11-17T15:24:54.165316+08:00 本次恢复核验：当前S9a中断436清单a3956a9c及85证据9b5b923f均verify一致，HEAD/index保持、无在途门禁；保留已改工具及5/22运行。用户明确继续后续原QA只收尾S9a，完整消费再S9b，不覆盖半成品或重做已有运行。
+
+
+- 2026-11-17T15:34:48.806238+08:00 原QA专业判读检查点：S9a原5FAIL→新5PASS，22控制为3正/18目标负/1组邻接4项，183非目标检查体逐字相同。代码不再改/不重跑。F18旧440内dispatch-qa-project-migration.md因root追加恢复分段说明漂移，436执行一致，旧440不覆盖；该编排文本不改AC/行为，不触发业务重跑。正式报告/清单待冻结，仍占单槽。
+
+
+- 2026-11-17T15:36:17.598038+08:00 S9a正式record/index已完整消费；436执行a3956a9c、90证据89cc047e均verify一致。5原检查PASS、22控制（3正/18目标负/1组邻接4项）有据，183未变；有限语法识别边界保留交testing。无进程/GUI/服务副作用，停写。续原QA S9b五行为项quiet/密钥/app reload/ledger retry/clear成功点，数字/13锚和真实UX另段。
+
+
+- 2026-11-17T15:45:37.735918+08:00 S9b已保存before/selection/input，tools/minicheck.js发生在途修改；当前仍执行阶段，未宣称新PASS，不以S9a旧436清单证明当前全部一致。完成后另冻结输出；生产源码保持责任边界只读。
+
+
+- 2026-11-17T16:18:22.477195+08:00 最新S9b中断：QA五项正向通过，首轮28负控27抓到/1栈外草稿遗漏存活，原green反例保留；补settings独占栈/栈外todo草稿后run2原五PASS、清空6负控均拒绝、F18+S9a+S9b28项影响PASS。QA随后429，request040a0ed1-511e-45d4-a06c-0a25761374ac；专业收口/完整保留审计/证据索引未完成，root仅机械汇总原输出，不签S9b完成。仅minicheck变SHA2987ca6e2f03040e664e48139a11e519820156230a6272d7aeea2f32d502ac08，生产36/index未变，无在途门禁/GUI。当前436中断清单root-s9b-interruption-executable-baseline.json=090927dfff9004055113e8d9230955e1de3c6f0420fc700213097989a1d2874a，源码/增量/原输出保全在root-s9b-interruption-*。恢复后先原QA核证收尾S9b，不覆盖半成品、不盲重跑；之后数字13锚/UX独立/统一门槛/三审。限制/余额/恢复时间未知，按runtime停派、不换席探测，故障不计生产失败。
+
+
+- 2026-11-17T16:19:34.957299+08:00 恢复核验：当前436中断清单090927df/139证据a6130569均verify一致，HEAD/index不变、无门禁进程。用户明确继续，原QA单槽恢复S9b专业核证收尾，已有run1/run2优先消费，不覆盖当前修改或重复已完整用例。
+
+- 2026-11-17T16:41:17.789860+08:00 S9b正式完成并停写：原5FAIL→5PASS，最终28/28有效负控拒绝目标错误（19 run1+6 run2+3 run3），合并F18/S9a/S9b定向28项PASS，183非目标检查体逐字不变，非整闸通过。三项方法修正原件保留：真实移除app/ledger catch、12键保持下既有字段泄密；前序阈值夹具与栈外草稿遗漏亦保留。record/index已全文消费，436执行090927df、159证据2504ce64已verify；生产36、HEAD/index未变，无GUI/服务/进程副作用。下一原QA段3数字机械同步与13锚，N2单槽；独立UX/统一门槛/三审未完成。
+
+## C-018 ①需求周期恢复点 · REQ-project-20261116-01（2026-11-16 发起；进行中）
+
+- 当前任务：**③转交验收后需求侧待办**（cycle-id `REQ-project-20261116-01`）：AC 微调 2 条（F-02-AC-06/F-01-AC-13）+ OBS-1 补 AC 转②（F-01-AC-14）+ OBS-2 环心文案口径（含 DoD 25 重定义）+ S-1 平台查证 + 知悉项备案（OBS-R1-02/R1-03）。用户 2026-11-16 经 /fused-mp-req-team 入口转交发起；裁决 **D-216~D-219**；记录见 [C-018](history/conversations/2026-11-16-req-cycle-start.md)。
+- 并发预算：**N=6**（含主会话；用户 2026-11-16 启动询问答复）；子代理上限 **5**；任务树根=本①周期；成员不得再委派（如需先报主理人）。当前占用：分析师（席位1）+ 平台席（席位2）并行。
+- 路线：分析师落 AC 微调+F-01-AC-14+F-03 环心口径（副标题改承载日期，DoD 25 三处一致重定义、与到期日全称行去重）+备案 → 文档闸门六项绿；平台席查微信剪贴板隐私官方口径 → 回用户定备案/转②；主理人核验+U+FFFD 扫描+收口。②实现（OBS-1 布局/OBS-2 副标题+锚重锚）与①原型同步（index.html）归②下一周期，以本轮需求新版为基线。
+- 关键事实：F-02-AC-06/F-01-AC-13 字面编辑无闸门锚引用（grep 实测）；**OBS-2 副标题受 DoD 25 + minicheck:3430/:3514 + selfcheck:2570 + mutation:1822-1843 守卫**——①侧只改需求正文与 DoD 定义，锚点不动（当前实现仍合规），重锚归②实现轮。
+- 基线：HEAD `f58189c`（②修复周期 CLOSED 后未动）；需求 **2026-11-16-4**（本轮升版，ledger/expiry/project/weight 四模块；todo/kit 仍 2026-11-06-3）/ 原型 2026-11-06-4 修订1（本轮不动）；工作区③测试文档未提交改动（属③/用户，①不碰、提交由用户随③批次决定）。
+- **执行终态（2026-11-16）**：席位1 分析师 15 文件落地（F-02-AC-06 两分支/F-01-AC-13 对齐+AC-14 新增/F-03 环心口径+新增 F-03-AC-07/prd DoD 25 重定义行数守恒 3462/project·weight 备案两行/四模块 handoff+CHG）；席位2 平台席 S-1 查证回执 `kit/history/2026-11-16-s1-clipboard-privacy-research.md`（推荐备案不补+mp 后台核实前提）；主理人六闸实跑全绿（exit 0×6、661 锚 0 死变异）+U+FFFD 全树 0+关键落点逐字复核。**唯一余项=S-1 落档选择（用户未答，不代选，kit/platform-risks.md 未动）**。
+- ②下一周期输入（以需求 2026-11-16-4 为基线）：① F-01-AC-14 空态首屏 fab 不遮挡布局修复；② F-03 环心副标题改「MM-DD 到期」+DoD 25 新口径实现+锚重锚（minicheck:3473-3491/selfcheck:2585/mutation M1822-1864 族）+③原型同步；③ expiry/handoff:3 已注「实现滞后于新口径，③不应按 F-03-AC-07/新 DoD 25 判 FAIL」过渡口径。
+- 边界：本轮零生产代码改动、不动 prototype/、不跑 npm test（miniprogram 零改）；S-1 落档仍经用户；③档案只读。
+
+## C-017 ②缺陷修复周期恢复点 · DEV-fix-20261115-01（2026-11-15 发起；2026-11-16 ③回归+复裁通过、②行政关单完成，周期 CLOSED 历史保留）
+
+- 当前任务：**②缺陷修复**（cycle-id `DEV-fix-20261115-01`）：修复③转交的 P1 缺陷 **E2E-BUG-weight-001**（weight 趋势页缺设置入口 → AC F-07-AC-14/17 来源链路不可达；恢复机制 saveScroll/restoreScroll〔stats.js:484/493〕与重算③已验有效→失效点=入口缺失）。用户 2026-11-15 发起；授权 **D-215**；记录见 [C-017](history/conversations/2026-11-15-dev-fix-cycle-start.md)（含派发简报底稿）。
+- 路线（轻量路径，预判待开发影响分析确认）：mini-frontend 修复（stats 页补「设置」入口→`/pages/settings/index?focus=weight`，先例=模块首页 topbar-btn + ①原型 index.html:12384；同批补 t-weight-001「趋势→设置」来源用例）→ 正确性「挑得细」+测试有效性「疑得深」复核（省评审官，沿 BUG-ID 闭环）→ ②QA 回归（六闸+模拟器真实点击新入口往返）→ 主理人核验+提交（唯一提交人，仅②文件）→ ②修复交接（改动文件/影响面/关联②TC/新基线 fix_attempt_id=DEV-fix-20261115-01-R1）→ 用户转③按预定选集回归复裁（weight-007 原路径+weight-002/004+冒烟 weight-001+project-014）。
+- 并发预算：**N=6**（含主会话；用户 2026-11-16 于续接会话答复「并发设置为6，按照这个会话ID继续」sess_01178381-dd43-466d-bda9-6d0d33c64cfd）；子代理上限 **5**；任务树根=本②修复周期 DEV-fix-20261115-01；成员不得再委派（如需先报主理人）。2026-11-16 续跑资源复核：HEAD `e848f53` 未变、③文档改动仍在（勿动）、9420 无监听（QA 开窗重核）、开发者工具应用在跑、无遗留 node 进程、Docker 不适用。
+- 执行状态（2026-11-16）：**席位1（mini-frontend 修复）完成已消费**——IS_PASS=是，六闸绿（npm test 693/693 含新增 3 用例、selfcheck 272、dod 阻塞 0、minicheck 188 未弱化、变异 661/661 抓到、verify-optimize 28），证据 `docs/development/project/tests/DEV-fix-20261115-01/`（gate-0~6 + red-test 11 日志 + EVIDENCE-INDEX）。主理人核验毕：diff 与回执一致；越权改动 2 处（README.md/handoff.md 各 2 处 690→693 数字同步，DoD 103 守卫驱动，仅数字未动散文）**裁定采纳**（上周期 8e2ab07 同模式）；U+FFFD 扫描 7 文件 0 命中+严格解码全过。修复要点：stats.wxml 状态分支外常驻 fixed 顶栏+`stats-topbar-btn`→stats.js `onSettings()`（saveScroll+navigateTo ?focus=weight）→stats.wxss（44px px 热区/不透明/#3d2537/`.page.stats-page` padding-top:56px）→weight-data.js `stats.settingsEntry`；同批修 wx 桩 scrollOffset 回调洞+3 新用例+4 转红实验。**席位2/3（正确性+测试有效性复核）2026-11-16 并行派发完成**：双 PASS（正确性 0 阻塞/0 建议/3 💭 R-C-001~003；测试有效性 0 阻塞/0 建议/4 💭 R-T-001~004，单文件实跑 31/31 绿；报告 reviews/DEV-fix-20261115-01/recheck-1-{correct,testing}.md）。**席位4 QA 模拟器回归 PASS**（12/12 TC、0 FAIL：原反例复现通过/返回同实例 pageId 不变/rangeKey 90 保持/scrollTop 120 精确恢复/数值按 175/斤重算与手算吻合/15 条历史逐字段一致/console 零 error/同页族冒烟/视觉 5 截图实读全过/独立 npm test 693/693/storage 写回③基线逐字节 ALL MATCH/窗口已关 GUI 已释放；证据 tests/DEV-fix-20261115-01/qa/）。**主理人已提交②文件**（commit **`f58189c`**〔49 文件，pathspec 限定避开③暂存重命名与 WORKING-CONTEXT，不 push；③的 R 暂存条目与未跟踪文件原样保留〕）。**②修复交接=tests/DEV-fix-20261115-01/fix-handoff.md**（fix_attempt_id=DEV-fix-20261115-01-R1，改动 7 文件/影响面/关联 TC/验证证据/💭提示项移交清单）——原下一动作「用户转③按预定选集复裁」**已完成**。
+- **关单终态（2026-11-16，主理人登记）**：③回归 run 20261116-01（regress-1 轮，results-mini-20261116-01.md）回归选集 5 TC 全 PASS/必需断言 24/24/零新增缺陷（weight-007 A~D 以新顶栏入口实测：同实例 pageId 13/rangeKey 90/scrollTop 120 逐像素恢复/重算与独立手算逐项吻合/历史 12 条 EXACT MATCH/console 0 error）；③周期复裁 verdict=**通过**（verdict-20261116-reverdict.md：66 TC=PASS 66/FAIL 0、AC 104/104、未解决产品缺陷 0）。**②行政关单核对完成**：自家记录（fix_attempt_id R1/提交 f58189c=HEAD 49 文件/六闸+双维复核+QA 回归证据在库）与③档案（E2E-BUG-weight-001.md 状态=regressed、整链 closed=否待②回执）逐项一致 → **周期 CLOSED**；回执已交用户，③侧唯一待办=登记整链 closed（③文件②不代改）。随关单收口三件：① `*-final.txt` 勘误=tests/DEV-project-20261113-01/README.md 机械加注（wf3-verdict SUGGEST-4 勘误裁决+③ credit-audit §三.1 同指）；② 观察项 OBS-1（待①口径）/OBS-2 确认/OBS-13/OBS-14+OBS-R1-04+💭7 条并入 handoff-dev §四；③ fix-handoff.md 补 §七。**②周期全闭，无待办**；待用户→③登记整链 closed。
+- 资源盘点（2026-11-15 定点）：Docker daemon 未运行（本项目零后端不适用）；开发者工具应用在跑、项目窗口已关、**9420 当前无监听**（开窗后重核）；wechatide CLI 可用（clientName=ZCode 沿用）；无遗留 node 构建/测试进程。包版本：fused-mp-dev-team SKILL.md 无版本字段（2026-11-15 包根直读）。
+- 基线：修复前=`e848f53`（③裁决基线、②交接 8e2ab07 同链）；修复后=②提交 `f58189c`=当前 HEAD（未 push）。工作区仍含③测试文档未提交改动（docs/testing/**、本文件 C-016/C-017 增量、conversations/2026-11-15-test-cycle-start.md——属③/用户，**②提交逐文件避开，待用户随③档案批次一并提交**）。需求 2026-11-06-3 / 原型 2026-11-06-4 修订1。
+- 边界：③侧缺陷状态链（open→handed-off→…）由③复裁时更新，②不代改；生产上线/提审/push 由用户执行。
+
+## C-016 ③测试周期恢复点 · TEST-project-20261115-01（2026-11-15 发起；**2026-11-16 复裁通过，周期 done**）
+
+- 当前任务：**③独立验收**（cycle-id `TEST-project-20261115-01`，对齐② DEV-project-20261113-01 适用范围）：②交付后的功能验收、限定回归与三态裁决。用户 2026-11-15 发起；记录见 [C-016](history/conversations/2026-11-15-test-cycle-start.md)。
+- **周期结果（2026-11-16 复裁终态）**：verdict=**通过**——2026-11-15 首裁不通过（唯一原因=P1 E2E-BUG-weight-001）；②修复（DEV-fix-20261115-01-R1，f58189c，D-215）→③回归 run 20261116-01（weight-007 A~D 4/4+同页族+冒烟+project-014 共 5 TC 全 PASS、24/24 断言、零新增缺陷）→复裁 **66 TC=PASS 66（③实测 60+②采信 6）/FAIL 0、AC 104/104、P0 21/21、P1 32/32、未解决产品缺陷 0**；报告 [verdict-20261116-reverdict.md](../testing/cycles/TEST-project-20261115-01/verdict-20261116-reverdict.md)（首裁 verdict-20261115.md 保留为历史）。N/A 12 项与观察项维持原口径。
+- 遗留转交（不阻塞周期）：①E2E-BUG-weight-001 ②行政关单+整链 closed 登记（③侧已 regressed，经用户）；②观察项 OBS-1/2/13/14+S-1+OBS-R1-01~05 →①/②下一周期；③AC 微调 2 条（F-02-AC-06/F-01-AC-13）→①；④②交接反馈 1 条（tests 根目录 *-final.txt 命名误导）→②收口；⑤coverage v1.2 数字同步（设计师，进行中）。
+- 并发预算：**N=6**（含主会话；用户 2026-11-15 答复，来源 C-016）；子代理上限 **5**；任务树根=本③周期；GUI（模拟器/开发者工具）单席独占串行。
+- 基线：需求 **2026-11-06-3** / 原型 **2026-11-06-4 修订1**；②交接 [handoff-dev.md](../development/project/handoff-dev.md)（基线 8e2ab07）+②修复交接 [fix-handoff.md](../development/project/tests/DEV-fix-20261115-01/fix-handoff.md)（f58189c）；code=HEAD `f58189c` 工作区含③测试文档改动未提交（提交由用户决定）；三件套 v1.1+coverage v1.2（复裁数字同步）。
+- state：[docs/testing/cycles/TEST-project-20261115-01/state.md](../testing/cycles/TEST-project-20261115-01/state.md)（phase=done/status=completed/verdict=通过；旧周期 2026-10-28-defect-fix-e2e 已 done 归档，根三件套迁 history/）。
+- 环境：开发者工具应用在跑（未 quit）、**项目窗口已关**（复裁后 close_project_window 释放，9420 未监听实测）；模拟器数据=②等效基线（fixtures/baseline-storage-20261115-01.json，回归收尾逐键 SHA-256 全等恢复验证）。
+- 边界：③不修业务代码/不做白盒单测构建门禁/不碰提审；缺陷经用户转交②；L3 真机清单由用户执行（H-04）。
+
+## C-015 ②开发周期恢复点 · DEV-project-20261113-01（2026-11-13，Asia/Shanghai；周期 COMPLETE，历史保留）
 
 - 当前任务：**IMPL-② 首个②周期**（cycle-id `DEV-project-20261113-01`，project 外壳承担跨模块周期、模块产物挂同一 cycle-id）：按需求 **2026-11-06-3** / 原型 **2026-11-06-4 修订1**（15144 行）把 C-006~C-014 增量落进生产 `miniprogram/`。授权 **D-212**；执行记录见 [C-015](history/conversations/2026-11-13-dev-cycle-start.md)。
 - 并发预算：**N=6**（含主会话；用户 2026-11-13 答复，来源 C-015）；子代理上限 **5**；任务树根=本②周期；宿主容量按需核验；当前占用见下表。
@@ -95,7 +253,7 @@
 | ② 开发团包根 | `/Users/LXH/.zcode/skills/fused-mp-dev-team` |
 | ③ 测试团包根 | `/Users/LXH/.zcode/skills/fused-mp-test-team` |
 | context_path | 本文件 `docs/requirements/WORKING-CONTEXT.md` |
-| decision_log_path | `docs/requirements/history/decisions.md`（D-001 起，批 A 建立 148 条，批 E 末追加 D-149~D-163，迁移后直接写入 D-164 起，现 204 条〔D-182~D-184 = C-004；D-185~D-187 = C-006 IA 重构三件；D-188/D-189 = C-007 五原型合并与三则裁决；D-190 = C-008 round-7 实点复查与修复轮；D-191~D-193 = C-010 首页重设计；D-194~D-198 = C-011 程序总览〕） |
+| decision_log_path | `docs/requirements/history/decisions.md`（D-001 起，批 A 建立 148 条，批 E 末追加 D-149~D-163，迁移后直接写入 D-164 起，现 219 条〔D-182~D-184 = C-004；D-185~D-187 = C-006 IA 重构三件；D-188/D-189 = C-007 五原型合并与三则裁决；D-190 = C-008 round-7 实点复查与修复轮；D-191~D-193 = C-010 首页重设计；D-194~D-198 = C-011 程序总览；D-216~D-219 = C-018 ③转交裁决〕） |
 | conversation_log_path | `docs/requirements/history/conversations/`（迁移：`2026-11-01-doc-migration.md`；整体梳理评审与 A 档：`2026-11-03-overall-review.md`〔C-001~C-008〕；首页重设计：`2026-11-05-home-redesign.md`〔C-010〕） |
 | 术语表 | `docs/requirements/GLOSSARY.md`（**已落位**·批 C，`wc -l` 801 行） |
 | 回滚依据 | `.zcode/doc-migration/backup-2026-11-01/`（目录备份；**无 git 级回滚**——D-004/Q2 用户未授权 commit） |
@@ -120,14 +278,14 @@
 | 字段 | 值 | 说明/依据 |
 |---|---|---|
 | development_root | `docs/development/`（**已落位**：批 C #51/#52 迁入 `project/history/`，批 E #56–#59 迁入 `kit/tests/{r48,r49,r50-r51}/` 与 `weight/tests/r52/`，本席 `find -type d` 实测齐全） | 现状：kit/weight 的 `tests/{r轮次}/` 验证记录（②tests 性质）与 `project/history/`（含 snapshots/ r61、r62 闸门证据；批 C 迁入的闸门基线轮次记录与变异闸技术总结两份；**`2026-11-01-工程教训摘录.md`——方案 #67/T36 批 E 遗漏未建，2026-11-03 复核发现后由本席补建**，34 条编号+2 条未编号教训逐字摘自 `.workbuddy/memory/2026-10-31.md`、另 10-29 通用教训 6 条/10-30 踩坑 6 条，引文逐行 `grep -F` 核对一致；原文留 .workbuddy）。**无②架构/契约/任务书/周期产物**（本项目零后端、无②周期）。项目级②档案统一放 `docs/development/project/history/`，与 dev 规范树 `{模块}/…` 的偏差在此登记（方案 S5） |
-| development_handoff_path | **unknown** | 无②交接。理由：本项目开发走 WorkBuddy/评审轮，非 fused-mp-dev-team ②周期 |
+| development_handoff_path | `docs/development/project/handoff-dev.md`（**2026-11-15 ③接入更新**：② DEV-project-20261113-01 周期 COMPLETE，交接基线 8e2ab07） | 2026-11-03 时点「无②交接」为当时事实，已被 C-015 周期取代 |
 | contract_path | **N/A** | 零后端无接口契约。评估人：fused-mp-dev-architect；依据 PRD §14 零云函数（D-010） |
-| development_reviews_path | **unknown** | handoff-contract:17 定义为②评审 `docs/development/{模块}/reviews/{development_cycle}/`；本项目无②评审周期。**验证记录（tests/）不是评审产物，不得冒填**（方案 B5） |
+| development_reviews_path | `docs/development/project/reviews/DEV-project-20261113-01/`（**2026-11-15 ③接入更新**：WF3 三审报告+评审官终审 CONDITIONAL-PASS） | 验证证据 `docs/development/project/tests/DEV-project-20261113-01/`；「验证记录不是评审产物」纪律不变 |
 | testing_root | `docs/testing/`（**已落位**：批 D 迁入 L3 清单+更正链、批 E #62 迁入 .e2e 全部 34 文件并删空目录，D-006；本席 `find` 实测 cycles/L3/test-plan/test-cases/coverage/history 齐全） | ⚠️ `docs/testing/L3真机验收清单.md` 是**人工真机验收执行清单：由用户执行、agent 不得代填已验**；它不是③周期 coverage 资产，**不得归档进 cycles/**（方案 §4.1 S5） |
-| state_path | `docs/testing/cycles/2026-10-28-defect-fix-e2e/state.md`（**已落位**·批 E #62） | 周期已 **done**（verdict: pass，34/34；fullstack-e2e 协议） |
-| development_cycle | **无关联 DEV 周期** | 该周期为 fullstack-e2e 协议自收口，无③裁决官、无②周期（cycles/report.md 已注明协议来源，批 E 新汇编） |
+| state_path | `docs/testing/cycles/TEST-project-20261115-01/state.md`（**2026-11-15 ③接入更新**：当前③周期唯一状态文件） | 旧周期 2026-10-28-defect-fix-e2e 已 done（verdict: pass，34/34；fullstack-e2e 协议），state 与 rounds 原样保留在其 cycles/ 目录 |
+| development_cycle | **DEV-project-20261113-01**（**2026-11-15 ③接入更新**） | 旧「无关联」指 2026-10-28 周期（fullstack-e2e 自收口）；当前③周期对齐② DEV-project-20261113-01 |
 | legacy_code_review_path | `docs/testing/cycles/2026-10-28-defect-fix-e2e/inputs/code-review/2026-10-25-full-review-handoff.md`（**已落位**·批 E #62） | 2026-10-25 全项目审查交接（CR-001~016+R-001+B-001），保留原文件名 |
-| runtime_capabilities | 见「产物与恢复指针·本会话实测」 | 迁移会话实测记录，随批次更新 |
+| runtime_capabilities | 见「产物与恢复指针·本会话实测」；**2026-11-15 ③现场核验**：wechatide CLI v0.3.11 skill-call（clientName=ZCode，loginExpired=false，versionRelation=equal，cliTokenRequired=false；本会话无微信 MCP 走 CLI）；详见③ state | 迁移会话实测记录，随批次更新 |
 
 ## 个人协作偏好
 

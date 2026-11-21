@@ -1,0 +1,6 @@
+{
+  "navigationBarTitleText": "保质期管家",
+  "usingComponents": {
+    "ov-tabbar": "/custom-tab-bar/index"
+  }
+}

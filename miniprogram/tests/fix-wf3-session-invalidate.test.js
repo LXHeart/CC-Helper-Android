@@ -51,6 +51,7 @@ function dbWith(entries){
 function wxNotFound(){
   return {
     getStorage(arg){ if (arg.fail) arg.fail({ errMsg: "getStorage:fail data not found" }); },
+    getStorageInfo(arg){ arg.success({keys:[]}); }, // IF05: only successful enumeration establishes absence
     setStorage(arg){ arg.success && arg.success({}); },
     removeStorage(arg){ if (arg.fail) arg.fail({ errMsg: "removeStorage:fail data not found" }); }
   };
@@ -203,7 +204,7 @@ test("R-1 · 记账模块级「清空账目」→ **只清账目模块的会话�
   const prevWx = global.wx;
   global.wx = w;
   try{
-    core.setDB(dbWith([{ id: "e_1", type: "expense", amountFen: 1250, categoryId: "c_food",
+    await helpers.loadStoredDB(w,dbWith([{ id: "e_1", type: "expense", amountFen: 1250, categoryId: "c_food",
                          date: "2026-01-01", note: "", source: "manual", edited: false,
                          rawText: "", createdAt: 1 }]));
     appStub();

@@ -1,0 +1,23 @@
+{
+  "labels": 21,
+  "uniqueLabels": 21,
+  "allFaultRulesHit": true,
+  "preservedCount": 19,
+  "allPreservedFiveRawExact": true,
+  "allPreservedSecondWriteAndCold": true,
+  "landedImmediateSixAbsent": true,
+  "landedColdBusinessEmpty": true,
+  "unknownNoFalseSuccess": true,
+  "unknownRealRetryResolved": true,
+  "interruptStages": 6,
+  "heldAllOnce": true,
+  "prepareJournalActuallyAbsent": true,
+  "allInterruptedRecoveredFiveRawExact": true,
+  "invalidJournalBothBlockAndKeepLog": true,
+  "productVerdict": "受控客户端矩阵已实证；真实原生确认仍BLOCKED",
+  "source": [
+    "TC022-matrix-summary.json",
+    "TC022-e2-final-absent-cold-explanation.json",
+    "TC023-summary.json"
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "diagnostic": "read prerequisite",
+  "before": {
+    "readState": {
+      "state": "initializing",
+      "writable": false,
+      "moduleErrors": {}
+    },
+    "events": 0,
+    "terminal": 0,
+    "handled": false
+  },
+  "after": {
+    "readState": {
+      "state": "ok",
+      "writable": true,
+      "moduleErrors": {}
+    },
+    "events": 50,
+    "terminal": 1,
+    "duplicateTerminal": 0,
+    "handled": true
+  },
+  "eventsRegistered": 50,
+  "secretInRead": false,
+  "secretInExport": false,
+  "readyScanner": {
+    "files": 116,
+    "totalThen": 32,
+    "compliant": 32,
+    "violations": []
+  },
+  "boundary": "Node + memory wx IO; original minicheck cases not rerun; no GUI or live platform"
+}

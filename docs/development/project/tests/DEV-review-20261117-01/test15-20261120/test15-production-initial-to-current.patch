@@ -1,0 +1,1192 @@
+--- TEST15-before/miniprogram/i18n/index.js
++++ TEST15-current/miniprogram/i18n/index.js
+@@ -390,6 +390,7 @@
+       jpgAlphaNote: "输出为 JPG 时透明区域会自动填白（否则会变黑）。",
+       watermarkText: "水印文字",
+       posLabel: "位置",
++      tileLabel: "平铺",
+       opacityLabel: "透明度",
+       sizeLabel: "字号",
+       opacityUnit: "%",
+--- TEST15-before/miniprogram/i18n/ledger-data.js
++++ TEST15-current/miniprogram/i18n/ledger-data.js
+@@ -98,6 +98,7 @@
+ 
+   /* ---------------- 日期 / 月份标签 ---------------- */
+   dateLabel: {
++    unknown: "日期未知",
+     /** 今天。 */
+     today: "今天",
+     /** 昨天。 */
+@@ -193,6 +194,7 @@
+     /** 统计入口（**摘要卡内唯一的跳转动作** · F-01-AC-07）。 */
+     statsEntry: "查看统计 ›",
+     /** 读盘失败（**错误态 ≠ 空态** · F-01-AC-09）。 */
++    correctDate: "请打开账目编辑校正日期",
+     loadError: "账目读取失败",
+     /** 重试。 */
+     retry: "重试",
+--- TEST15-before/miniprogram/i18n/weight-data.js
++++ TEST15-current/miniprogram/i18n/weight-data.js
+@@ -127,6 +127,7 @@
+     noteLabel: "备注",
+     /** 备注输入占位。 */
+     notePlaceholder: "最多 50 字",
++    noteTruncated: "备注最多 50 字，已截断",
+     /** 展开备注。 */
+     noteAdd: "加备注",
+     /** 收起备注。 */
+--- TEST15-before/miniprogram/pages/alert/index.js
++++ TEST15-current/miniprogram/pages/alert/index.js
+@@ -48,19 +48,20 @@
+ 
+   onLoad(){
+     this.setData({ L: i18n.ns("alert") });
+-    // ⚠️ **r39 · 补 `.catch`**（UX-A-29 / 判据 D-5）：读盘失败 → 错误态 + 重试，**不许**显示空态。
+-    getApp().globalData.ready.then(() => this.render())
+-      .catch(() => this.setData({ loading: false, loadError: true }));
+   },
+ 
+   onShow(){
++    this._visible = true;
+     fmt.setNavTitle("alert.title");
+     // ⚠️ **不再有「取 TabBar 实例」的页面 API**（AS-1 方案 A · D-213）：全仓已无 tab 页 → 框架不再挂载 TabBar
+     //   → 原来的「隐藏底栏」是**空操作** → 直接删（提醒中心本就无底栏）。
+     if (!getApp().globalData.ready) return;
+-    getApp().globalData.ready.then(() => this.render())
++    getApp().globalData.ready.then(() => { if (this._visible) this.render(); })
+       .catch(() => this.setData({ loading: false, loadError: true }));
+   },
++
++  onHide(){ this._visible = false; this._scanVersion = (this._scanVersion || 0) + 1; },
++  onUnload(){ this._visible = false; this._scanVersion = (this._scanVersion || 0) + 1; },
+ 
+   /** ⚠️ **r39 · 重试**（判据 D-4：错误态必须有可点的「重试」元素）。 */
+   onRetry(){
+@@ -74,13 +75,21 @@
+   render(readOnly){
+     if (getApp().globalData.loadError){ this.setData({ loading: false, loadError: true }); return; }
+     if (this.data.loadError) this.setData({ loadError: false });
++    if (!readOnly){
++      const version = this._scanVersion = (this._scanVersion || 0) + 1;
++      alerts.scanAll((scan) => {
++        if (this._visible === false || version !== this._scanVersion) return;
++        try{
++          this.render(true);
++          if (scan.ok) this.showScanTips(scan);
++        }catch(e){ this.setData({ loading: false, loadError: true }); }
++      });
++      return;
++    }
+     const db = core.getDB();
+     const L = i18n.ns("alert");
+     const U = i18n.ns("unit");
+     const H = i18n.ns("home");
+-
+-    // 扫描（置位去重位 + 终局提示）
+-    const scan = readOnly ? { alerts: [], finals: [] } : alerts.scanAll();
+ 
+     const all = db.items.map(core.decorate);
+     const unread = core.unreadAlerts();
+@@ -140,14 +149,7 @@
+       mutedTitle: i18n.fmt(L.mutedTitle, { n: muted.length }),
+       emptyKind: emptyKind,
+       emptyText: emptyText,
+-      finals: scan.finals.map(function(f){
+-        const days = Math.abs(f.days || 0);
+-        return {
+-          name: f.name,
+-          days: days,
+-          text: i18n.fmt(L.finalBody, { name: f.name, days: days })
+-        };
+-      })
++      finals: []
+     });
+ 
+     track.track("alert_center_view", {
+@@ -155,6 +157,14 @@
+       expired: expired.length,
+       expiring: expiring.length
+     });
++  },
++
++  showScanTips(scan){
++    const L = i18n.ns("alert");
++    this.setData({ finals: scan.finals.map(function(f){
++      const days = Math.abs(f.days || 0);
++      return { name: f.name, days: days, text: i18n.fmt(L.finalBody, { name: f.name, days: days }) };
++    }) });
+ 
+     // 终局提示（**优先于**普通提醒提示）
+     // ⚠️ 统一免打扰调度（CR-008）：免打扰期间不弹终局 toast。
+--- TEST15-before/miniprogram/pages/home/index.js
++++ TEST15-current/miniprogram/pages/home/index.js
+@@ -113,6 +113,8 @@
+   },
+ 
+   onShow(){
++    const showVersion = this._showVersion = (this._showVersion || 0) + 1;
++    this._visible = true;
+     fmt.setNavTitle("home.title");
+     const app = getApp();
+     // ⚠️ **不再有「取 TabBar 实例」的页面 API**（AS-1 方案 A · D-213 / T-project-003）：
+@@ -120,23 +122,29 @@
+     //   底栏改为**显式引入组件**（`index.json` 的 `usingComponents`）→ 首项恒为已选中 → 无需设态。
+     if (!app.globalData.ready) return;
+     app.globalData.ready.then(() => {
++      if (!this._visible || showVersion !== this._showVersion) return;
+       // ⚠️ **打开时全量扫描**（§5.6）：置位提醒去重位 + 终局提示。
+       //   扫描要写盘 → 属存储层（`utils/alerts.js`），这里只负责**展示**提示。
+-      const scan = alerts.scanAll();
+-      this.render();
+-      // ⚠️ **home_view 只在数据就绪后上报**（DoD 47：加载态不得上报）
+-      track.track("home_view", {
+-        filter: this.catFilter,
+-        expired: core.statCount(this.catFilter, "expired", true),
+-        expiring: core.statCount(this.catFilter, "expiring", true),
+-        normal: core.statCount(this.catFilter, "normal", true),
+-        // ⚠️ **未读提醒数**（§1.5「提醒中心点击率」的分母 = 「存在未读提醒的会话数」）——
+-        //   此前 `home_view` 不带这个字段 → **该分母算不出来**（r29 补上）。口径 = 全局（与铃铛角标同源）。
+-        unread_count: core.unreadAlerts().length
++      alerts.scanAll((scan) => {
++        if (!this._visible || showVersion !== this._showVersion) return;
++        try{
++          this.render();
++          if (scan.ok) this.showScanTips(scan);
++          // Report only after the confirmed state is available.
++          track.track("home_view", {
++            filter: this.catFilter,
++            expired: core.statCount(this.catFilter, "expired", true),
++            expiring: core.statCount(this.catFilter, "expiring", true),
++            normal: core.statCount(this.catFilter, "normal", true),
++            unread_count: core.unreadAlerts().length
++          });
++        }catch(e){ this.setData({ loading: false, loadError: true }); }
+       });
+-      this.showScanTips(scan);
+     }).catch(() => this.setData({ loading: false, loadError: true }));
+   },
++
++  onHide(){ this._visible = false; },
++  onUnload(){ this._visible = false; this._showVersion = (this._showVersion || 0) + 1; },
+ 
+   /**
+    * 扫描后的提示（§5.6）：
+--- TEST15-before/miniprogram/pages/kit/collage.js
++++ TEST15-current/miniprogram/pages/kit/collage.js
+@@ -213,8 +213,8 @@
+     }
+   },
+   batchCurrent(batch){ return this._alive && this._batch===batch; },
+-  async saveBatchCanvas(batch){
+-    const path = await kitimg.exportWorkCanvas(this.canvas, "png", 1);
++  async saveBatchCanvas(batch, gridIndex){
++    const path = await kitimg.exportWorkCanvas(this.canvas, "png", 1, gridIndex);
+     try{
+       if (this.batchCurrent(batch)) await kitimg.saveToAlbum(path);
+     }finally{
+@@ -229,7 +229,7 @@
+     this.canvas.width=c.w;this.canvas.height=c.h;ctx.clearRect(0,0,c.w,c.h);
+     // 格子使用降采样后的几何；源矩形按相同比例回到原图坐标。
+     ctx.drawImage(batch.image,c.x*batch.w/batch.fit.w,c.y*batch.h/batch.fit.h,c.w*batch.w/batch.fit.w,c.h*batch.h/batch.fit.h,0,0,c.w,c.h);
+-    this.saveBatchCanvas(batch).then(function(){
++    this.saveBatchCanvas(batch,c.index).then(function(){
+       if(self.batchCurrent(batch)) batch.results.push({index:c.index,status:"saved",reason:""});
+     }).catch(function(err){
+       if(!self.batchCurrent(batch)) return;
+--- TEST15-before/miniprogram/pages/kit/img.js
++++ TEST15-current/miniprogram/pages/kit/img.js
+@@ -45,7 +45,7 @@
+     keep: true,
+     /** —— 水印 —— */
+     wtext: "", pos: "br", opacity: 35, size: 5,
+-    positions: ["tl","tc","tr","ml","mc","mr","bl","bc","br"]
++    positions: ["tl","tc","tr","ml","mc","mr","bl","bc","br","tile"]
+   },
+ 
+   onLoad(options){
+@@ -63,7 +63,7 @@
+       presets: kit.SIZE_PRESETS.map(function(p){
+         return { id: p.id, name: L.sizePresets[p.id] || p.id, w: p.w, h: p.h };
+       }),
+-      positions: ["tl","tc","tr","ml","mc","mr","bl","bc","br"]
++      positions: ["tl","tc","tr","ml","mc","mr","bl","bc","br","tile"]
+     });
+   },
+ 
+@@ -188,7 +188,7 @@
+     this.setData({ canvasW: Math.round(w * scale), canvasH: Math.round(h * scale) });
+   },
+ 
+-  /** 水印：位置码 = 「行 + 列」两字母（tl/tc/tr/ml/mc/mr/bl/bc/br）。 */
++  /** 水印：九宫格单点，或固定30度、隔行错半列的平铺。 */
+   drawWatermark(ctx, w, h){
+     const text = this.data.wtext;
+     if (!text) return;
+@@ -203,6 +203,24 @@
+     ctx.textBaseline = "middle";
+     const m = size;
+     const tw = ctx.measureText(text).width;
++    if (this.data.pos === "tile"){
++      const stepX = tw + size * 2, stepY = size * 3;
++      // 在旋转后的坐标系覆盖整张图，长图/横图也不会漏掉边角。
++      const halfW = (w * Math.cos(Math.PI / 6) + h * Math.sin(Math.PI / 6)) / 2;
++      const halfH = (w * Math.sin(Math.PI / 6) + h * Math.cos(Math.PI / 6)) / 2;
++      ctx.translate(w / 2, h / 2);
++      ctx.rotate(-Math.PI / 6);
++      let rowIndex = 0;
++      for (let y = -halfH - size; y <= halfH + size; y += stepY, rowIndex++){
++        const offset = (rowIndex % 2) * stepX / 2;
++        for (let x = -halfW - stepX + offset; x <= halfW + stepX; x += stepX){
++          ctx.strokeText(text, x, y);
++          ctx.fillText(text, x, y);
++        }
++      }
++      ctx.restore();
++      return;
++    }
+     let x = m, y = h - m - size / 2;
+     if (row === "t") y = m + size / 2;
+     else if (row === "m") y = (h - size) / 2;
+--- TEST15-before/miniprogram/pages/kit/img.wxml
++++ TEST15-current/miniprogram/pages/kit/img.wxml
+@@ -96,7 +96,7 @@
+              *   ⚠️ **不用 `aria-selected`**（小程序不支持）→ 选中态靠**加粗**（`.seg-item.on`）。 -->
+         <view class="seg wrap" aria-role="tablist">
+           <view class="seg-item {{pos === item ? 'on' : ''}}" aria-role="tab" wx:for="{{positions}}" wx:key="*this"
+-                data-v="{{item}}" bindtap="onPos">{{item}}</view>
++                data-v="{{item}}" bindtap="onPos">{{item === 'tile' ? L.img.tileLabel : item}}</view>
+         </view>
+       </view>
+       <view class="row">
+--- TEST15-before/miniprogram/pages/ledger/add.js
++++ TEST15-current/miniprogram/pages/ledger/add.js
+@@ -383,11 +383,11 @@
+         editing = true;
+         form.type = (old.type === ledger.LEDGER_TYPE_INCOME) ? ledger.LEDGER_TYPE_INCOME : ledger.LEDGER_TYPE_EXPENSE;
+         // ⚠️ **回显用 2 位小数**（与列表口径一致 · F-02-AC-03）。
+-        this.amountText = ledger.formatFen(Number(old.amountFen) || 0);
++        this.amountText = ledger.isReadableEntry(old) ? ledger.formatFen(Number(old.amountFen)) : "";
+         form.amount = this.amountText;
+         form.categoryId = String(old.categoryId || "");
+         form.categoryName = this.catName(form.categoryId);
+-        form.date = String(old.date || today);
++        form.date = ledger.isRealDate(old.date) ? old.date : "";
+         form.note = String(old.note || "");
+       }
+     }
+@@ -794,8 +794,13 @@
+       if (editId){
+         const arr = db.ledgerEntries;
+         for (let i = 0; i < arr.length; i++){
+-          if (arr[i] && arr[i].id === editId){ arr[i] = entry; break; }
++          if (arr[i] && arr[i].id === editId){
++            entry = ledger.editEntry(arr[i], { type: form.type, amountFen: parsed.fen, categoryId: form.categoryId, date: form.date, note: note });
++            arr[i] = entry;
++            return storage.save(db);
++          }
+         }
++        return false;
+       } else {
+         db.ledgerEntries.push(entry);
+       }
+@@ -818,8 +823,11 @@
+ 
+   /** 回首页（**新条目置顶显示** · F02-B8：列表按日期倒序、同日按创建时间倒序）。 */
+   backHome(){
+-    if (getCurrentPages().length > 1) wx.navigateBack();
+-    else wx.reLaunch({ url: "/pages/ledger/index" });
++    const pages = getCurrentPages();
++    if (this.editingId && pages.length > 1){ wx.navigateBack(); return; }
++    const previous = pages[pages.length - 2];
++    if (previous && previous.route === "pages/ledger/index"){ wx.navigateBack(); return; }
++    wx.redirectTo({ url: "/pages/ledger/index" });
+   },
+ 
+   /** 回列表（账目已不存在时的出口）。 */
+--- TEST15-before/miniprogram/pages/ledger/add.wxml
++++ TEST15-current/miniprogram/pages/ledger/add.wxml
+@@ -53,7 +53,7 @@
+       <view class="row">
+         <view class="label">{{L.add.dateLabel}}</view>
+         <picker class="field-pick" mode="date" value="{{form.date}}" start="{{minDate}}" end="{{today}}" bindchange="onPickDate">
+-          <view class="field-val">{{form.date}}</view>
++          <view class="field-val">{{form.date || L.dateLabel.unknown}}</view>
+         </picker>
+       </view>
+       <view class="quick-dates">
+--- TEST15-before/miniprogram/pages/ledger/detail.js
++++ TEST15-current/miniprogram/pages/ledger/detail.js
+@@ -40,6 +40,7 @@
+  * @returns {string}
+  */
+ function dateText(iso, L){
++  if (!ledger.isRealDate(iso)) return L.dateLabel.unknown;
+   const p = String(iso || "").split("-");
+   if (p.length !== 3) return String(iso || "");
+   const y = Number(p[0]), m = Number(p[1]), d = Number(p[2]);
+@@ -54,6 +55,7 @@
+     L: {},
+     /** 加载态（**不是空态**）。 */
+     loading: true,
++    loadError: false,
+     /** 这条账目不存在（id 缺失 / 已被删除）。 */
+     notFound: false,
+     /** 金额（**符号与数字分开** → 渲染成 `-¥12.30` 而不是 `¥-12.30`）。 */
+@@ -85,9 +87,9 @@
+     this.source = (query && query.from) ? String(query.from) : "";
+     const self = this;
+     const app = getApp();
+-    if (!app.globalData.ready){ this.setData({ loading: false, notFound: true }); return; }
++    if (!app.globalData.ready){ this.setData({ loading: false, loadError: true }); return; }
+     app.globalData.ready.then(function(){ self.render(); })
+-      .catch(function(){ self.setData({ loading: false, notFound: true }); });
++      .catch(function(){ self.setData({ loading: false, loadError: true }); });
+   },
+ 
+   onShow(){
+@@ -100,18 +102,31 @@
+ 
+   /* ---------------- 渲染 ---------------- */
+ 
++  onRetry(){
++    this.setData({ loading: true, loadError: false });
++    return getApp().reloadData({ readOnly: true }).then(() => this.render())
++      .catch(() => this.setData({ loading: false, loadError: true }));
++  },
++
+   render(){
+     const L = i18n.ns("ledger");
+     let db = null;
+     try{ db = core.getDB(); }catch(e){ db = null; }
++    if (!db || getApp().globalData.loadError || getApp().globalData.corrupted || storage.getReadState().moduleErrors.ledgerEntries || !Array.isArray(db.ledgerEntries)){
++      this.setData({ loading: false, loadError: true, notFound: false }); return;
++    }
++    this.setData({ loadError: false });
+     const entries = db && Array.isArray(db.ledgerEntries) ? db.ledgerEntries : [];
+     const e = this.entryId ? findEntry(entries, this.entryId) : null;
+     if (!e){
+-      this.setData({ loading: false, notFound: true });
++      this.setData({ loading: false, loadError: false, notFound: true });
+       return;
+     }
++    if (!ledger.isReadableEntry(e)){
++      this.setData({ loading: false, loadError: true, notFound: false }); return;
++    }
+     const income = e.type === ledger.LEDGER_TYPE_INCOME;
+-    const money = ledger.formatFen(Number(e.amountFen) || 0);
++    const money = ledger.formatFen(Number(e.amountFen));
+     // ⚠️ **收入带「+」**（与首页列表同一口径：`-¥12.30` / `+¥12.30`）→ 符号与数字**分开渲染**。
+     const signed = income ? "+" + money : money;
+     // ⚠️ **分类 id 不在 16 类里**（数据异常）→ 归到兜底类照常显示，**不得整页报错**。
+--- TEST15-before/miniprogram/pages/ledger/detail.wxml
++++ TEST15-current/miniprogram/pages/ledger/detail.wxml
+@@ -6,6 +6,11 @@
+ 
+   <!-- ⚠️ **加载态 ≠ 空态 ≠ 找不到**（DoD 47） -->
+   <view wx:if="{{loading}}" class="loading">{{L.stats.loading}}</view>
++
++  <view wx:elif="{{loadError}}" class="card err-card">
++    <view class="err-t">{{L.home.loadError}}</view>
++    <button class="btn-ghost lg-back" bindtap="onRetry">{{L.home.retry}}</button>
++  </view>
+ 
+   <!-- 这条账目不存在（id 缺失 / 已被删除）—— **如实说，给返回入口** -->
+   <view wx:elif="{{notFound}}" class="lg-card lg-missing">
+--- TEST15-before/miniprogram/pages/ledger/index.js
++++ TEST15-current/miniprogram/pages/ledger/index.js
+@@ -93,7 +93,7 @@
+ function entryView(e, L){
+   const type = (e && e.type === ledger.LEDGER_TYPE_INCOME) ? ledger.LEDGER_TYPE_INCOME : ledger.LEDGER_TYPE_EXPENSE;
+   const income = type === ledger.LEDGER_TYPE_INCOME;
+-  const money = moneyParts(Number(e && e.amountFen) || 0, income);
++  const money = moneyParts(Number(e.amountFen), income);
+   // ⚠️ **分类 id 不在 16 类里**（数据异常）→ 归到兜底类照常显示，**不得整页报错**（F-01 异常表）。
+   const rawCat = String((e && e.categoryId) || "");
+   const known = ledger.isCategory(rawCat, type);
+@@ -187,7 +187,7 @@
+     //   → 只看结构的话，这一条**错误态永远不可达** → 损坏被显示成「还没有账目」= **界面说谎**
+     //     （用户以为账没了，实际上是「读坏了」）→ 必须**看 `dbBroken()` 这条真判据**。
+     const broken = dbBroken() || storage.getReadState().moduleErrors.ledgerEntries;
+-    if (broken || !db || (db.ledgerEntries !== undefined && db.ledgerEntries !== null && !Array.isArray(db.ledgerEntries))){
++    if (broken || !db || (db.ledgerEntries !== undefined && db.ledgerEntries !== null && !Array.isArray(db.ledgerEntries)) || !ledger.isReadableEntries(db.ledgerEntries || [])){
+       this.setData({ loading: false, loadError: true, empty: false, monthEmpty: false, summary: null, groups: [], monthCountText: "", monthText: "" });
+       return;
+     }
+@@ -236,6 +236,13 @@
+       };
+     });
+ 
++    const unknown = entries.filter(function(e){ return !ledger.isRealDate(e.date); });
++    if (unknown.length) groups.push({
++      date: "unknown", label: L.dateLabel.unknown, expenseText: L.home.correctDate,
++      countText: i18n.fmt(L.home.countLabel, { n: unknown.length }),
++      items: ledger.entryListOrder(unknown).map(function(e){ return entryView(e, L); })
++    });
++
+     // —— 往月入口（**前置到列表标题行** · D-200 / F-01-AC-11）——
+     //   标题行「本月明细 · N 笔」+「查看往月」在**列表之前** →
+     //   当月没账也能找历史（**不伪造历史月份**）。
+--- TEST15-before/miniprogram/pages/ledger/index.wxml
++++ TEST15-current/miniprogram/pages/ledger/index.wxml
+@@ -87,7 +87,7 @@
+       </view>
+     </block>
+ 
+-    <block wx:elif="{{!empty}}">
++    <block wx:if="{{groups.length}}">
+       <view class="card list-card">
+         <view class="grp" wx:for="{{groups}}" wx:for-item="group" wx:key="date">
+           <view class="grp-head">
+--- TEST15-before/miniprogram/pages/ledger/stats.js
++++ TEST15-current/miniprogram/pages/ledger/stats.js
+@@ -197,6 +197,15 @@
+     let db = null;
+     try{ db = core.getDB(); }catch(e){ db = null; }
+     const entries = (db && Array.isArray(db.ledgerEntries)) ? db.ledgerEntries : [];
++    if (!db || !ledger.isReadableEntries(db.ledgerEntries == null ? [] : db.ledgerEntries)){
++      this.entries = [];
++      this.setData({ loading: false, loadError: true, neverUsed: false, summary: null, shares: [], trend: [], drill: null, unknownEntries: [] });
++      return;
++    }
++    this.setData({ unknownEntries: entries.filter(function(e){ return !ledger.isRealDate(e.date); }).map(function(e){
++      const category = ledger.normalizeCategory(e.categoryId, e.type).id;
++      return { id: e.id, category: L.cat[category], note: e.note || "", amountText: (e.type === "income" ? "+" : "-") + money(e.amountFen, L) };
++    }) });
+     this.entries = entries;
+     const today = ledger.todayISO();
+     const curKey = ledger.monthKey(today);
+--- TEST15-before/miniprogram/pages/ledger/stats.wxml
++++ TEST15-current/miniprogram/pages/ledger/stats.wxml
+@@ -165,5 +165,14 @@
+       <view class="st-trend-sel">{{trendSelText}}</view>
+       <view class="st-trend-total">{{trendTotal}}</view>
+     </view>
++    <view wx:if="{{unknownEntries.length}}" class="card st-card">
++      <view class="st-card-t">{{L.dateLabel.unknown}}</view>
++      <view class="st-trend-range">{{L.home.correctDate}}</view>
++      <view class="st-di" wx:for="{{unknownEntries}}" wx:key="id" data-id="{{item.id}}" bindtap="onDrillEntry">
++        <view class="st-di-l">{{item.category}}</view>
++        <view class="st-di-n">{{item.note}}</view>
++        <view class="st-di-a">{{item.amountText}}</view>
++      </view>
++    </view>
+   </block>
+ </view>
+--- TEST15-before/miniprogram/pages/todo/index.js
++++ TEST15-current/miniprogram/pages/todo/index.js
+@@ -711,7 +711,8 @@
+         return true;
+       }
+       if (onFailure) onFailure();
+-      wx.showToast({ title: i18n.ns("todo").toast.saveFailed, icon: "none", duration: 2000 });
++      const messages = i18n.ns("todo").toast;
++      wx.showToast({ title: result.reason === "readFailed" ? messages.loadFailed : messages.saveFailed, icon: "none", duration: 2000 });
+       if (id && result.reason === "saveFailed"){ self.render(); return false; }
+       return todoStore.loadState().then(function(res){
+         if (version !== self._actionVersion) return false;
+--- TEST15-before/miniprogram/pages/weight/add.js
++++ TEST15-current/miniprogram/pages/weight/add.js
+@@ -431,8 +431,12 @@
+ 
+   onNoteInput(e){
+     this.noteTouched = true;
+-    this.setData({ "form.note": String(e.detail.value == null ? "" : e.detail.value) });
+-    this.refresh();
++    const raw = String(e.detail.value == null ? "" : e.detail.value);
++    const note = raw.slice(0, weight.WT_NOTE_MAX);
++    this.setData({ "form.note": note });
++    this.refresh();
++    if (raw.length > weight.WT_NOTE_MAX) wx.showToast({ title: this.data.L.add.noteTruncated, icon: "none" });
++    return note;
+   },
+ 
+   onToggleNote(){
+@@ -562,8 +566,16 @@
+       if (editId){
+         const arr = db.weights;
+         for (let i = 0; i < arr.length; i++){
+-          if (arr[i] && arr[i].id === editId){ arr[i] = record; break; }
++          if (arr[i] && arr[i].id === editId){
++            const latest = weight.editRecord(arr[i], { text: text, unit: form.unit, date: form.date, note: form.note });
++            if (!latest.ok) return false;
++            record = latest.record;
++            source = arr[i].source;
++            arr[i] = record;
++            return storage.save(db);
++          }
+         }
++        return false;
+       } else {
+         // ⚠️ **一天多条 → 直接新增**（不询问、不覆盖 · B3.1）
+         db.weights.push(record);
+--- TEST15-before/miniprogram/pages/weight/add.wxml
++++ TEST15-current/miniprogram/pages/weight/add.wxml
+@@ -47,14 +47,14 @@
+       </view>
+     </view>
+ 
+-    <!-- 备注（≤ 50 字；**超长报错，不静默截断**） -->
++    <!-- 备注（≤ 50 字；超长输入由事件截断并提示） -->
+     <view class="card" id="f-note">
+       <view class="row">
+         <view class="label">{{L.add.noteLabel}}</view>
+         <view class="note-toggle" bindtap="onToggleNote">{{noteToggleText}}</view>
+       </view>
+       <view wx:if="{{noteOpen}}" class="note-box">
+-        <input class="field-input" value="{{form.note}}" placeholder="{{L.add.notePlaceholder}}" bindinput="onNoteInput" adjust-position="{{false}}" bindkeyboardheightchange="onNoteKeyboardHeight" bindblur="onNoteBlur" focus-class="input-focus" />
++        <input class="field-input" maxlength="-1" value="{{form.note}}" placeholder="{{L.add.notePlaceholder}}" bindinput="onNoteInput" adjust-position="{{false}}" bindkeyboardheightchange="onNoteKeyboardHeight" bindblur="onNoteBlur" focus-class="input-focus" />
+         <view class="note-count">{{noteMaxText}}</view>
+       </view>
+     </view>
+@@ -79,7 +79,7 @@
+     </view>
+     <view class="save-row">
+       <button class="btn-ghost save-cancel" bindtap="onCancel">{{L.add.cancel}}</button>
+-      <button class="btn-primary save-btn {{canSave ? '' : 'disabled'}}" disabled="{{!canSave}}" bindtap="onSave">{{saving ? L.add.saving : L.add.save}}</button>
++      <button class="btn-primary save-btn {{canSave && !saving ? '' : 'disabled'}}" disabled="{{!canSave || saving}}" bindtap="onSave">{{saving ? L.add.saving : L.add.save}}</button>
+     </view>
+     <view class="save-hint">{{L.add.cancelHint}}</view>
+   </view>
+--- TEST15-before/miniprogram/pages/weight/detail.js
++++ TEST15-current/miniprogram/pages/weight/detail.js
+@@ -33,6 +33,7 @@
+     L: {},
+     /** 加载态。 */
+     loading: true,
++    loadError: false,
+     /** 记录已不存在（被删了 / id 不对）。 */
+     notFound: false,
+     /** 记录内容。 */
+@@ -51,7 +52,7 @@
+     const app = getApp();
+     if (!app.globalData.ready) return;
+     app.globalData.ready.then(function(){ self.render(); })
+-      .catch(function(){ self.setData({ loading: false, notFound: true }); });
++      .catch(function(){ self.setData({ loading: false, loadError: true }); });
+   },
+ 
+   onShow(){
+@@ -60,14 +61,24 @@
+     const app = getApp();
+     if (!app.globalData.ready) return;
+     app.globalData.ready.then(function(){ self.render(); })
+-      .catch(function(){ self.setData({ loading: false, notFound: true }); });
++      .catch(function(){ self.setData({ loading: false, loadError: true }); });
++  },
++
++  onRetry(){
++    this.setData({ loading: true, loadError: false });
++    return getApp().reloadData({ readOnly: true }).then(() => this.render())
++      .catch(() => this.setData({ loading: false, loadError: true }));
+   },
+ 
+   render(){
+     const L = i18n.ns("weight");
+     let db = null;
+     try{ db = core.getDB(); }catch(e){ db = null; }
+-    if (!db){ this.setData({ loading: false, notFound: true }); return; }
++    if (!db || getApp().globalData.loadError || getApp().globalData.corrupted || storage.getReadState().moduleErrors.weights || !Array.isArray(db.weights)){
++      this.setData({ loading: false, loadError: true, notFound: false }); return;
++    }
++    this.setData({ loadError: false });
++
+     const settings = weight.normSettings(db.weightSettings);
+     const unit = settings.unit;
+     const records = db.weights || [];
+@@ -82,6 +93,9 @@
+       return;
+     }
+ 
++    if (!weight.isReadableRecord(rec)){
++      this.setData({ loading: false, loadError: true, notFound: false }); return;
++    }
+     const pair = weight.formatPair(rec.weightG, unit);
+     const primary = String(pair.primary.value) + " " + L.unit[pair.primary.unit];
+     const secondary = String(pair.secondary.value) + " " + L.unit[pair.secondary.unit];
+--- TEST15-before/miniprogram/pages/weight/detail.wxml
++++ TEST15-current/miniprogram/pages/weight/detail.wxml
+@@ -3,6 +3,11 @@
+ 
+   <!-- 加载态（**不是空态**） -->
+   <view wx:if="{{loading}}" class="loading">{{L.common.loading}}</view>
++
++  <view wx:elif="{{loadError}}" class="card err-card">
++    <view class="err-t">{{L.list.loadError}}</view>
++    <button class="btn-ghost back-btn" bindtap="onRetry">{{L.list.retry}}</button>
++  </view>
+ 
+   <!-- 记录已不存在（被删了 / id 不对） -->
+   <view wx:elif="{{notFound}}" class="card err-card">
+--- TEST15-before/miniprogram/pages/weight/index.js
++++ TEST15-current/miniprogram/pages/weight/index.js
+@@ -193,6 +193,10 @@
+       return;
+     }
+     const records = db.weights || [];
++    if (!weight.isReadableRecords(records)){
++      this.setData({ loading: false, loadError: true, empty: false, card: null, goal: null, recent: [], groups: [], points: [], hasChart: false, trendHas: false });
++      return;
++    }
+     let settings = null;
+     try{ settings = weight.normSettings(db.weightSettings); }catch(e){ settings = null; }
+     if (!settings){
+--- TEST15-before/miniprogram/pages/weight/list.js
++++ TEST15-current/miniprogram/pages/weight/list.js
+@@ -130,6 +130,10 @@
+     // ⚠️ **r39 · 拿不到库 = 读盘失败**（不是「没有记录」）→ 走错误态，**不许**置 `empty:true`。
+     if (!db || storage.getReadState().moduleErrors.weights){ this.setData({ loading: false, loadError: true, empty: false, groups: [] }); return; }
+     const records = db.weights || [];
++    if (!weight.isReadableRecords(records)){
++      this.setData({ loading: false, loadError: true, empty: false, card: null, goal: null, recent: [], groups: [], points: [], hasChart: false, trendHas: false });
++      return;
++    }
+     const settings = weight.normSettings(db.weightSettings);
+     const unit = settings.unit;
+     const today = todayISO();
+--- TEST15-before/miniprogram/pages/weight/list.wxml
++++ TEST15-current/miniprogram/pages/weight/list.wxml
+@@ -22,6 +22,9 @@
+   </view>
+ 
+   <block wx:else>
++    <view class="list-toolbar">
++      <button class="list-add" bindtap="onAdd">{{L.list.addEntry}}</button>
++    </view>
+     <view class="group" wx:for="{{groups}}" wx:key="key">
+       <view class="group-h">{{item.header}}</view>
+       <view class="card group-card">
+--- TEST15-before/miniprogram/pages/weight/list.wxss
++++ TEST15-current/miniprogram/pages/weight/list.wxss
+@@ -39,3 +39,8 @@
+   min-height:44px; line-height:44px; margin-top:20rpx;
+   color:#3d2537; font-size:28rpx; text-decoration:underline;
+ }
++
++/* 非空列表的页头动作保持可达；留在内容流中，不覆盖列表行。 */
++.list-toolbar{ position:sticky; top:0; z-index:2; display:flex; align-items:center; justify-content:flex-end; background:#f5f0e8; min-height:44px; padding:8rpx 0; margin-bottom:16rpx; }
++.list-add{ width:88px !important; flex:none; margin:0 !important; min-width:88rpx; min-height:44px; padding:0 24rpx; line-height:44px; font-size:28rpx; color:#3d2537; background:transparent; }
++.list-add::after{ border:none; }
+--- TEST15-before/miniprogram/pages/weight/stats.js
++++ TEST15-current/miniprogram/pages/weight/stats.js
+@@ -207,6 +207,10 @@
+     // ⚠️ **r39 · 拿不到库 = 读盘失败**（不是「没有记录」）→ 走错误态，**不许**置 `empty:true`。
+     if (!db || storage.getReadState().moduleErrors.weights){ this.setData({ loading: false, loadError: true, empty: false }); return; }
+     const records = db.weights || [];
++    if (!weight.isReadableRecords(records)){
++      this.setData({ loading: false, loadError: true, empty: false, card: null, goal: null, recent: [], groups: [], points: [], hasChart: false, trendHas: false });
++      return;
++    }
+     const settings = weight.normSettings(db.weightSettings);
+     const today = todayISO();
+     const unit = settings.unit;
+--- TEST15-before/miniprogram/utils/alerts.js
++++ TEST15-current/miniprogram/utils/alerts.js
+@@ -9,16 +9,8 @@
+  *   - 一次扫描**只发一条**提醒（取最紧迫档位），越过的档位**一并置位**、**不补发**。
+  *   → 跨档打开不会漏提醒，也不会轰炸。
+  *
+- * **置位与落盘的时序（CR-002 收口 · r1 复审）—— 乐观更新 + 排队复核重放**：
+- *   `scanAlerts()/scanFinals()` 必须同步返回提示列表（页面当同步对象用），但「同步置位 +
+- *   只把 save 排队」曾是全仓唯一在队列任务外改共享内存的写：用户任务失败回滚快照时会把
+- *   置位连带抹掉（去重位/handledAt 丢失 → 重复提醒）。现在置位分两段：
+- *   ① **同步段**（`passAlerts`/`passFinals`）乐观置位并给出本次提示列表（幂等，可重入）；
+- *   ② **排队段**（`storage.commitInternal`）出队时**幂等复核**——被回滚抹掉就基于出队时的
+- *      确定状态补置位（失败重放）——然后**必然落盘**（扫描是唯一写者时去重事实也要到磁盘）。
+- *   内部写仍**静默**（quiet）：失败时宁可下次多提醒一次（**宁可多提醒不可漏提醒**），
+- *   也不要让用户仅因为打开应用就弹一条「保存失败，请重试」（那是在说一件用户没做的事）。
+- *   ⚠️ quiet 的 fail 分支**必须 console.warn**（`storage.save` 已保证）。
++ * 同步结果仅是局部副本上的预览；持久修改在主库队列出队后重新计算。
++ * 页面通过完成回调取得已提交提示；失败回滚并返回空提示，不能由无关写补盘。
+  */
+ "use strict";
+ 
+@@ -64,18 +56,8 @@
+  *
+  * @returns {Array} 新触发的提醒（装饰后的物品；同步返回，页面当同步对象用）
+  */
+-function scanAlerts(){
+-  if (!storage.canWrite()) return [];
+-  const fresh = [];
+-  const changed = passAlerts(core.getDB(), fresh);  // ① 同步段：乐观置位（幂等）
+-  if (changed){
+-    storage.commitInternal(function(){              // ② 排队段：复核（被回滚抹掉则补置位）+ 必然落盘
+-      const repair = [];                            //    （复核不再产生提示 —— 提示已在同步段给过）
+-      passAlerts(core.getDB(), repair);
+-      return storage.save(core.getDB(), true);      //    静默写（内部状态）
+-    });
+-  }
+-  return fresh;
++function scanAlerts(onSettled){
++  return scan(true, false, onSettled).alerts;
+ }
+ 
+ /**
+@@ -112,18 +94,44 @@
+  *
+  * @returns {Array} 终局提示列表（同步返回，页面当同步对象用）
+  */
+-function scanFinals(){
+-  if (!storage.canWrite()) return [];
+-  const finals = [];
+-  const changed = passFinals(core.getDB(), finals); // ① 同步段：乐观归档（幂等）
+-  if (changed){
+-    storage.commitInternal(function(){              // ② 排队段：复核补归档 + 必然落盘
+-      const repair = [];
+-      passFinals(core.getDB(), repair);
+-      return storage.save(core.getDB(), true);      // 静默写（内部状态）
+-    });
++function scanFinals(onSettled){
++  return scan(false, true, onSettled).finals;
++}
++
++function scan(withAlerts, withFinals, onSettled){
++  function pass(db){
++    const result = { alerts: [], finals: [] };
++    let changed = false;
++    if (withAlerts) changed = passAlerts(db, result.alerts) || changed;
++    if (withFinals) changed = passFinals(db, result.finals) || changed;
++    return { changed: changed, result: result };
+   }
+-  return finals;
++  function settled(ok, result){
++    if (typeof onSettled !== "function") return;
++    const value = ok ? JSON.parse(JSON.stringify(result)) : { alerts: [], finals: [] };
++    try{ onSettled(Object.assign({ ok: !!ok }, value)); }
++    catch(e){ console.warn("scanCallbackFailed"); }
++  }
++  const empty = { alerts: [], finals: [] };
++  if (!storage.canWrite()){
++    Promise.resolve().then(function(){ settled(false, empty); });
++    return empty;
++  }
++  let preview;
++  try{ preview = pass(JSON.parse(JSON.stringify(core.getDB()))).result; }
++  catch(e){
++    console.warn("scanPreviewFailed");
++    Promise.resolve().then(function(){ settled(false, empty); });
++    return empty;
++  }
++  let actual = empty;
++  storage.commitInternal(function(){
++    const next = pass(core.getDB());
++    actual = next.result;
++    // save is invoked inside this synchronous apply stack, never after an await.
++    return next.changed ? storage.save(core.getDB(), true) : true;
++  }).then(function(ok){ settled(ok, actual); }, function(){ settled(false, empty); });
++  return preview;
+ }
+ 
+ /**
+@@ -137,10 +145,8 @@
+  *
+  * @returns {{alerts:Array, finals:Array}} 本次新触发的提醒 + 终局提示
+  */
+-function scanAll(){
+-  const freshAlerts = scanAlerts();
+-  const freshFinals = scanFinals();
+-  return { alerts: freshAlerts, finals: freshFinals };
++function scanAll(onSettled){
++  return scan(true, true, onSettled);
+ }
+ 
+ module.exports = {
+--- TEST15-before/miniprogram/utils/kit-img.js
++++ TEST15-current/miniprogram/utils/kit-img.js
+@@ -193,13 +193,13 @@
+ 
+ const workFiles = require("./work-files.js");
+ 
+-async function exportWorkCanvas(canvas, format, quality){
++async function exportWorkCanvas(canvas, format, quality, gridIndex){
+   const tmp = await exportCanvas(canvas, format, quality);
+   const fs = wx.getFileSystemManager();
+   if (typeof fs.saveFile !== "function") return tmp;
+   let path;
+   try{
+-    path = workFiles.reserve(format);
++    path = workFiles.reserve(format, gridIndex);
+     await new Promise(function(resolve, reject){
+       fs.saveFile({ tempFilePath: tmp, filePath: path, success: function(result){
+         if (result.savedFilePath === path) resolve();
+--- TEST15-before/miniprogram/utils/ledger.js
++++ TEST15-current/miniprogram/utils/ledger.js
+@@ -316,9 +316,9 @@
+ 
+ /** 把任意输入规整成**整数分**（不合法的 → `null`）。 */
+ function toIntFen(v){
++  if (typeof v !== "number" && (typeof v !== "string" || !v.trim())) return null;
+   const n = Number(v);
+-  if (!isFinite(n)) return null;
+-  return Math.round(n);
++  return Number.isSafeInteger(n) && n >= LEDGER_MIN_FEN && n <= LEDGER_MAX_FEN ? n : null;
+ }
+ 
+ /**
+@@ -342,6 +342,25 @@
+     return { ok:false, err:LEDGER_ERR.categoryInvalid };
+   }
+   return { ok:true };
++}
++
++/** 模块允许可靠数字字符串与待校正日期；总览仍使用严格持久记录资格。 */
++function isReadableEntry(entry){
++  return !!entry && typeof entry === "object" && !Array.isArray(entry)
++    && typeof entry.id === "string" && !!entry.id.trim()
++    && (entry.type === LEDGER_TYPE_EXPENSE || entry.type === LEDGER_TYPE_INCOME)
++    && Number.isSafeInteger(entry.createdAt) && entry.createdAt >= 0
++    && toIntFen(entry.amountFen) !== null;
++}
++
++function isReadableEntries(entries){
++  if (!Array.isArray(entries)) return false;
++  const ids = new Set();
++  return entries.every(function(entry){
++    if (!isReadableEntry(entry) || ids.has(entry.id)) return false;
++    ids.add(entry.id);
++    return true;
++  });
+ }
+ 
+ /** 持久记录的聚合字段必须原本合法，不对坏金额取整、转型或补零。 */
+@@ -496,7 +515,7 @@
+     const items = entryListOrder(byDate[date]);
+     let expenseFen = 0;
+     items.forEach(function(e){
+-      if (e && e.type === LEDGER_TYPE_EXPENSE) expenseFen += Number(e.amountFen) || 0;
++      if (e && e.type === LEDGER_TYPE_EXPENSE) expenseFen += Number(e.amountFen);
+     });
+     let key = "date";
+     if (date && date === today) key = "today";
+@@ -516,7 +535,7 @@
+   const k = (mKey == null) ? "" : String(mKey);
+   if (!/^\d{4}-\d{2}$/.test(k)) return [];
+   return (entries || []).filter(function(e){
+-    return String((e && e.date) || "").slice(0, 7) === k;
++    return !!e && monthKey(e.date) === k;
+   });
+ }
+ 
+@@ -532,7 +551,7 @@
+   let expenseFen = 0;
+   let incomeFen = 0;
+   list.forEach(function(e){
+-    const v = Number((e && e.amountFen) || 0);
++    const v = Number(e.amountFen);
+     if (e && e.type === LEDGER_TYPE_INCOME) incomeFen += v;
+     else expenseFen += v;
+   });
+@@ -563,7 +582,7 @@
+   let expenseFen = 0;
+   let incomeFen = 0;
+   list.forEach(function(e){
+-    const v = Number((e && e.amountFen) || 0);
++    const v = Number(e.amountFen);
+     if (e && e.type === LEDGER_TYPE_INCOME) incomeFen += v;
+     else expenseFen += v;
+   });
+@@ -595,7 +614,7 @@
+   list.forEach(function(e){
+     const id = String((e && e.categoryId) || "");
+     if (!byCat[id]) byCat[id] = { categoryId: id, amountFen: 0, count: 0 };
+-    byCat[id].amountFen += Number(e.amountFen) || 0;
++    byCat[id].amountFen += Number(e.amountFen);
+     byCat[id].count += 1;
+   });
+   const rows = Object.keys(byCat).map(function(k){ return byCat[k]; });
+@@ -675,8 +694,8 @@
+     let incomeFen = 0;
+     list.forEach(function(e){
+       if (!e) return;
+-      if (String(e.date || "").slice(0, 7) !== key) return;
+-      const v = Number(e.amountFen) || 0;
++      if (monthKey(e.date) !== key) return;
++      const v = Number(e.amountFen);
+       if (e.type === LEDGER_TYPE_INCOME) incomeFen += v;
+       else expenseFen += v;
+     });
+@@ -746,6 +765,8 @@
+   // 账目
+   validateEntry: validateEntry,
+   isValidSummaryEntry: isValidSummaryEntry,
++  isReadableEntry: isReadableEntry,
++  isReadableEntries: isReadableEntries,
+   makeEntry: makeEntry,
+   editEntry: editEntry,
+   // 列表与统计
+--- TEST15-before/miniprogram/utils/storage.js
++++ TEST15-current/miniprogram/utils/storage.js
+@@ -536,37 +536,24 @@
+   });
+ }
+ 
+-/**
+- * 内部状态写（提醒扫描置位 / 终局归档）的统一排队入口（CR-002 收口 · r1 复审）。
+- * ============================================================================
+- * 背景：`alerts.scanAlerts() / scanFinals()` 必须**同步返回**提示列表（两个页面都把
+- * 返回值当同步对象用，改成 Promise 是实测抓过的整页渲染 bug），但置位若只做
+- * 「同步改共享内存 + 把 save 排队」，它就成了**唯一在队列任务外改内存的写**——
+- * 任意用户任务的在飞窗口内一旦发生，该任务失败回滚快照时会把置位**连带抹掉**
+- * （去重位丢失 → 同物品同档位下次扫描重复提醒；终局则是 handledAt 丢失 → 重复终局提示）。
+- *
+- * 收口方式（**乐观更新 + 出队复核重放**，即 CR-002 建议里的「明确版本和失败重放策略」）：
+- *   ① 扫描**同步**置位（乐观）：页面与既有同步契约立即可见；
+- *   ② 落盘经本入口排进队列：任务**出队时幂等复核** —— 若乐观置位已被前序任务的失败
+- *      回滚抹掉，基于出队时的确定状态**补置位**再落盘（失败重放），且**必然落盘**——
+- *      扫描是唯一写者时去重事实也必须到达磁盘（否则冷启动后同档位再提醒一次）；
+- *   ③ 写盘失败**不回滚**置位（与旧 quiet 语义一致：内存保留「已经提示过」的事实，
+- *      避免会话内重复提示；落盘由下次扫描/任何成功写盘补上）。
+- *
+- * @param {Function} apply () => Promise<boolean>|boolean（改内存 + 返回 save 的 Promise；不得弹 toast）
+- * @returns {Promise<boolean>} 落盘结果
+- */
++/** Internal transactions share the main queue and restore every mutable snapshot on failure. */
+ function commitInternal(apply){
+   if (!canWrite()) return Promise.resolve(false);
+   return enqueueWrite(function(){
+     if (!canWrite()) return false;
+-    let p;
+-    try{ p = apply(); }
+-    catch(e){
+-      console.warn("内部写操作异常:", e && e.message);
+-      return Promise.resolve(false);
+-    }
+-    return Promise.resolve(p).catch(function(){ return false; });
++    const snapshot = JSON.stringify(core.getDB());
++    const everBefore = EVER_ADDED;
++    const favBefore = FAV_HINT_OFF;
++    function rollback(){
++      core.setDB(JSON.parse(snapshot));
++      EVER_ADDED = everBefore;
++      FAV_HINT_OFF = favBefore;
++      console.warn("internalCommitFailed");
++      return false;
++    }
++    let result;
++    try{ result = apply(); }catch(e){ return rollback(); }
++    return Promise.resolve(result).then(function(ok){ return ok ? true : rollback(); }, rollback);
+   });
+ }
+ 
+@@ -843,40 +830,37 @@
+  *   - `todoState` = 待办读盘状态（`ok`/`empty`/`corrupted`/`badVersion`）→ 排查用
+  */
+ function exportBackup(now){
++  function failed(reason, todoState){
++    return { ok: false, reason: reason, json: null, todoState: todoState || null };
++  }
+   return enqueueWrite(function(){
+-    if (!canWrite()) return { ok: false, reason: "mainReadFailed", json: null, todoState: null };
+-    const db = core.getDB();
+-    if (!db) return { ok: false, reason: "exportFailed", json: null, todoState: null };
+-    if (!Array.isArray(db.weights) || !db.weights.every(weight.isValidSummaryRecord)
+-        || !Array.isArray(db.ledgerEntries) || !db.ledgerEntries.every(ledger.isValidSummaryEntry)){
+-      return { ok: false, reason: "mainReadFailed", json: null, todoState: null };
+-    }
+-    return todoStore.loadState().then(function(res){
+-    // ⚠️ **错误态 → 失败退出**（`isReadError` 是唯一判据 · 页面层不许自己写 `state !== READ_OK`）
+-    if (todoStore.isReadError(res.state)){
+-      // ⚠️ **日志里用函数名**（`exportBackup`）而不是中文功能名 → 第四闸 DoD 61 的
+-      //   「不得用『备份』一词」文本守卫扫的是**去注释后的源码**（用户可见文案不许承诺备份功能）。
+-      console.warn("exportBackup 失败：待办读盘状态 " + res.state);
+-      return { ok: false, reason: "todoReadFailed", json: null, todoState: res.state };
+-    }
+-    let payload = null;
+-    try{
+-      // ⚠️ **L1 信封是唯一事实源**（本文件不另拼一份 11 键）
+-      payload = JSON.parse(core.exportPayload());
+-    }catch(e){
+-      console.warn("exportBackup 失败：L1 导出产物生成异常:", e && e.message);
+-      return { ok: false, reason: "exportFailed", json: null, todoState: res.state };
+-    }
+-    // ⚠️ **顶层 `exportedAt` = 导出时刻**（调用方给了 `now` 就用它 → 单测可确定）
+-    const t = Number(now);
+-    if (isFinite(t)) payload.exportedAt = new Date(t).toISOString();
+-    // ⚠️ **`todo` = 存储信封的同构副本**（`updatedAt` 取存储原值）
+-    payload.todo = todo.exportTasksPayload(res.tasks, {
+-      updatedAt: (res.envelope && res.envelope.updatedAt) || 0
+-    });
+-    return { ok: true, reason: "", json: JSON.stringify(payload), todoState: res.state };
+-    });
+-  }, function(){ return { ok: false, reason: runtime.reason(), json: null, todoState: null }; });
++    if (!runtime.isOpen()) return failed(runtime.reason());
++    // This already owns the main queue: loadNow must not enqueue another load.
++    return loadNow().then(function(read){
++      publishReady(read);
++      if (!runtime.isOpen()) return failed(runtime.reason());
++      if (!canWrite()) return failed("mainReadFailed");
++      const db = core.getDB();
++      if (!db || !Array.isArray(db.weights) || !db.weights.every(weight.isValidSummaryRecord)
++          || !Array.isArray(db.ledgerEntries) || !db.ledgerEntries.every(ledger.isValidSummaryEntry)){
++        return failed("mainReadFailed");
++      }
++      return todoStore.loadState().then(function(res){
++        if (!runtime.isOpen() || res.maintenance) return failed(runtime.reason());
++        if (todoStore.isReadError(res.state)) return failed("todoReadFailed", res.state);
++        const payload = JSON.parse(core.exportPayload());
++        const t = Number(now);
++        if (isFinite(t)) payload.exportedAt = new Date(t).toISOString();
++        payload.todo = todo.exportTasksPayload(res.tasks, {
++          updatedAt: (res.envelope && res.envelope.updatedAt) || 0
++        });
++        return { ok: true, reason: "", json: JSON.stringify(payload), todoState: res.state };
++      });
++    }, function(){
++      publishReady(readFailure("ioError"));
++      return failed("mainReadFailed");
++    }).catch(function(){ return failed("exportFailed"); });
++  }, function(){ return failed(runtime.reason()); });
+ }
+ 
+ /** 写影子键（**同步**）：只在主键成功之后调用。 */
+--- TEST15-before/miniprogram/utils/todo-store.js
++++ TEST15-current/miniprogram/utils/todo-store.js
+@@ -4,10 +4,8 @@
+  * **为什么单独一个文件**（待办模块 PRD §6.1 / F-07）：
+  *   待办**用独立的 storage key**，**不并进**保质期管家的存储根对象 →
+  *   - 「清空待办」**不影响**保质期管家的台账（F-07-AC-04）；
+- *   - 待办**不并进**保质期管家的导出（§6.1）→ 导出内容里**没有**待办，
+- *     也没有识别密钥 / 默认工具 / 其他工具数据（F-07-AC-08 / F-08-AC-06）；
+- *   - 「清空全部数据」时待办**也不受影响**（它根本不在那个根对象里）→ 这一点在
+- *     记账设置页的「清空账目」文案里必须说清楚，否则用户以为清干净了。
++ *   - App 完整备份按 D-214 组合独立待办信封；独立导出仍只有待办数据；
++ *   - 「清空全部数据」按统一维护协议同时清理独立待办键。
+  *
+  * ⚠️ **与记账的差别**：账目**与保质期台账共用根对象**（记账模块 PRD B5.6：
+  *   「清空全部数据时账目与台账一并清空」）→ 账目走 `storage.js`，**不在本文件**。
+@@ -215,6 +213,10 @@
+     // ⚠️ **归一化必须走 L1 的 `normTasks`**（唯一一份）：脏数据（非法 repeat、
+     //   超长标题、缺 id）必须在**进内存前**收敛 → 页面层拿到的永远是合法条目。
+     const tasks = todo.normTasks(list);
++    // Compatible field normalization is allowed; silently dropping a record is not.
++    if (tasks.length !== list.length){
++      return { state: READ_CORRUPTED, tasks: [], envelope: null };
++    }
+     // ⚠️ **信封的 `updatedAt` = 存储原值**（数据最后更新时间）：
+     //   裸数组的旧格式没有信封 → `updatedAt` 记 0（**未知**，不是「刚刚」）。
+     const envelope = {
+@@ -232,7 +234,7 @@
+ 
+ /**
+  * 读本机待办（**已归一化**；**不区分状态**）。
+- * ⚠️ **只给「不需要区分空 / 损坏」的场景用**（角标计数、导出前的取数）。
++ * ⚠️ **只给「不需要区分空 / 损坏」的场景用**（非关键角标计数）。
+  *   要区分的页面（列表页 / 导出页）**必须用 `loadState()`** ——
+  *   否则「读不出来」会被当成「没有待办」→ 界面说谎（F-07 异常表）。
+  * @returns {Promise<Array>} 读失败时返回空数组
+--- TEST15-before/miniprogram/utils/todo.js
++++ TEST15-current/miniprogram/utils/todo.js
+@@ -726,10 +726,14 @@
+  */
+ function exportTasksPayload(tasks, opts){
+   const o = opts || {};
++  const normalized = normTasks(tasks, o.now == null ? o.updatedAt : o.now);
++  if (!Array.isArray(tasks) || normalized.length !== tasks.length){
++    throw new Error("todo_export_incomplete");
++  }
+   const payload = {
+     version: TODO_SCHEMA_VERSION,
+     updatedAt: o.updatedAt == null ? null : toMillis(o.updatedAt),
+-    tasks: normTasks(tasks, o.now == null ? o.updatedAt : o.now)
++    tasks: normalized
+   };
+   if (o.exportedAt !== undefined && o.exportedAt !== null){
+     payload.exportedAt = toMillis(o.exportedAt);
+--- TEST15-before/miniprogram/utils/track.js
++++ TEST15-current/miniprogram/utils/track.js
+@@ -77,13 +77,12 @@
+ 
+   const payload = {
+     session_id: SESSION_ID,
+-    device_id: devId,
+-    // ⚠️ **所有事件的 `item_count` 均剔除 `demo: true` 的示例物品**（§1.5 北极星口径）
+-    item_count: db.items.filter(function(x){ return x.demo !== true; }).length
++    device_id: devId
+   };
+-  // ⚠️ `analytics_toggle`（「我关掉了」这条）**不得带物品件数** ——
+-  //   否则「关闭后不再上报台账件数」这句对外承诺是**假的**（关闭这一次恰恰报了件数）。
+-  if (o.omitItemCount) delete payload.item_count;
++  // Do not even inspect items for events whose whitelist excludes the count.
++  if (!o.omitItemCount && allow.indexOf("item_count") >= 0){
++    payload.item_count = db.items.filter(function(x){ return x.demo !== true; }).length;
++  }
+ 
+   const src = data || {};
+   for (const key in src){
+--- TEST15-before/miniprogram/utils/weight.js
++++ TEST15-current/miniprogram/utils/weight.js
+@@ -247,6 +247,29 @@
+   return { ok:true };
+ }
+ 
++/** 模块兼容可靠数字字符串；不改原记录，聚合持久资格另行判断。 */
++function isReadableRecord(record){
++  if (!record || typeof record !== "object" || Array.isArray(record)) return false;
++  const value = record.weightG;
++  if (typeof value !== "number" && (typeof value !== "string" || !value.trim())) return false;
++  const grams = Number(value);
++  return typeof record.id === "string" && !!record.id.trim()
++    && typeof record.date === "string" && validateDate(record.date).ok
++    && Number.isSafeInteger(record.createdAt) && record.createdAt >= 0
++    && Number.isSafeInteger(grams) && grams >= WT_MIN_G && grams <= WT_MAX_G
++    && WT_UNITS.indexOf(record.unit) >= 0;
++}
++
++function isReadableRecords(records){
++  if (!Array.isArray(records)) return false;
++  const ids = new Set();
++  return records.every(function(record){
++    if (!isReadableRecord(record) || ids.has(record.id)) return false;
++    ids.add(record.id);
++    return true;
++  });
++}
++
+ /** 总览排序、单位显示与差值所需的持久字段；不把坏值转换成 null/零。 */
+ function isValidSummaryRecord(record){
+   return !!record && typeof record === "object" && !Array.isArray(record)
+@@ -419,7 +442,7 @@
+   if (ord.length < 2) return null;
+   const tail = ord.slice(-7);
+   let sum = 0;
+-  for (let i = 0; i < tail.length; i++) sum += tail[i].weightG;
++  for (let i = 0; i < tail.length; i++) sum += Number(tail[i].weightG);
+   return Math.round(sum / tail.length);
+ }
+ 
+@@ -1015,6 +1038,8 @@
+   relativeDate: relativeDate,
+   validateNote: validateNote,
+   isValidSummaryRecord: isValidSummaryRecord,
++  isReadableRecord: isReadableRecord,
++  isReadableRecords: isReadableRecords,
+   validateTarget: validateTarget,
+   validateHeight: validateHeight,
+   makeRecord: makeRecord,
+--- TEST15-before/miniprogram/utils/work-files.js
++++ TEST15-current/miniprogram/utils/work-files.js
+@@ -6,12 +6,13 @@
+   return wx.env.USER_DATA_PATH + "/cc-helper-work";
+ }
+ 
+-function reserve(extension){
++function reserve(extension, gridIndex){
+   const fs = wx.getFileSystemManager();
+   const dir = directory();
+   if (typeof fs.unlink !== "function") throw new Error("workCleanupUnavailable");
+   try{ fs.accessSync(dir); }catch(error){ fs.mkdirSync(dir, true); }
+-  const path = dir + "/work-" + Date.now() + "-" + (++serial) + "-" + Math.random().toString(36).slice(2) + "." + extension;
++  const suffix = Number.isInteger(gridIndex) && gridIndex >= 1 && gridIndex <= 16 ? "-grid-" + gridIndex : "";
++  const path = dir + "/work-" + Date.now() + "-" + (++serial) + "-" + Math.random().toString(36).slice(2) + suffix + "." + extension;
+   active.add(path);
+   return path;
+ }
+@@ -37,7 +38,7 @@
+     const dir = directory();
+     wx.getFileSystemManager().readdir({ dirPath: dir, success: function(result){
+       result.files.forEach(function(name){
+-        if (!/^work-\d+-\d+-[a-z0-9]*\.(json|jpg|png|webp)$/.test(name)) return;
++        if (!/^work-\d+-\d+-[a-z0-9]*(?:-grid-(?:[1-9]|1[0-6]))?\.(json|jpg|png|webp)$/.test(name)) return;
+         const path = dir + "/" + name;
+         if (!active.has(path)) remove(path);
+       });

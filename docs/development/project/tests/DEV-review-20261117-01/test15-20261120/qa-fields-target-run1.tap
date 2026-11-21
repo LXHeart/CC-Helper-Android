@@ -1,0 +1,172 @@
+TAP version 13
+# Subtest: TF01 ledger bad amounts single error without fake summaries; healthy other module
+ok 1 - TF01 ledger bad amounts single error without fake summaries; healthy other module
+  ---
+  duration_ms: 53.217375
+  type: 'test'
+  ...
+# Subtest: TF01 ledger bad amounts mixed error without fake summaries; healthy other module
+ok 2 - TF01 ledger bad amounts mixed error without fake summaries; healthy other module
+  ---
+  duration_ms: 15.381125
+  type: 'test'
+  ...
+# Subtest: TF02 reliable ledger numeric string gives module123.45 but strict overview/export refuse without rewriting
+not ok 3 - TF02 reliable ledger numeric string gives module123.45 but strict overview/export refuse without rewriting
+  ---
+  duration_ms: 9.883125
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/review-test15-fields.test.js:34:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    false !== true
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (/Users/LXH/claude/CC Helper/miniprogram/tests/review-test15-fields.test.js:37:58)
+    runNextTicks (node:internal/process/task_queues:64:5)
+    process.processImmediate (node:internal/timers:452:9)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: TF02 ledger healthy integer bounds accepted, invalid sorting identity refused
+ok 4 - TF02 ledger healthy integer bounds accepted, invalid sorting identity refused
+  ---
+  duration_ms: 13.615417
+  type: 'test'
+  ...
+# Subtest: TF03 both impossible dates bottom/current/history, excluded count and total; edit empty date and cancel zero writes
+ok 5 - TF03 both impossible dates bottom/current/history, excluded count and total; edit empty date and cancel zero writes
+  ---
+  duration_ms: 8.484084
+  type: 'test'
+  ...
+# 保存失败: storageWriteFailed
+# Subtest: TF04 explicit date failure -> unrelated write -> cold preserves not-a-date
+ok 6 - TF04 explicit date failure -> unrelated write -> cold preserves not-a-date
+  ---
+  duration_ms: 4.47175
+  type: 'test'
+  ...
+# 保存失败: storageWriteFailed
+# Subtest: TF04 explicit date failure -> unrelated write -> cold preserves 2026-02-30
+ok 7 - TF04 explicit date failure -> unrelated write -> cold preserves 2026-02-30
+  ---
+  duration_ms: 4.32025
+  type: 'test'
+  ...
+# Subtest: TF05 queued ledger edit uses latest target: metadata
+ok 8 - TF05 queued ledger edit uses latest target: metadata
+  ---
+  duration_ms: 2.979583
+  type: 'test'
+  ...
+# Subtest: TF05 queued ledger edit uses latest target: deleted
+not ok 9 - TF05 queued ledger edit uses latest target: deleted
+  ---
+  duration_ms: 4.677834
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/review-test15-fields.test.js:59:42'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    1 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 1
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (/Users/LXH/claude/CC Helper/miniprogram/tests/review-test15-fields.test.js:62:130)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: TF06 ledger save/cancel routes overview, home, history, edit independently
+ok 10 - TF06 ledger save/cancel routes overview, home, history, edit independently
+  ---
+  duration_ms: 6.359542
+  type: 'test'
+  ...
+# Subtest: TF07 weight bad previous rejects every consumer; same page retry reads130/-5
+ok 11 - TF07 weight bad previous rejects every consumer; same page retry reads130/-5
+  ---
+  duration_ms: 6.04675
+  type: 'test'
+  ...
+# Subtest: TF07 weight bad latest rejects every consumer; same page retry reads130/-5
+ok 12 - TF07 weight bad latest rejects every consumer; same page retry reads130/-5
+  ---
+  duration_ms: 3.862792
+  type: 'test'
+  ...
+# Subtest: TF08 weight 0/1/multiple and kg/jin positive views, string MA7 numeric; strict overview/export unchanged
+not ok 13 - TF08 weight 0/1/multiple and kg/jin positive views, string MA7 numeric; strict overview/export unchanged
+  ---
+  duration_ms: 3.929333
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/review-test15-fields.test.js:74:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /-2\.5.*kg/. Input:
+    
+    '较上次 -2.5 公斤'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: '较上次 -2.5 公斤'
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (/Users/LXH/claude/CC Helper/miniprogram/tests/review-test15-fields.test.js:76:349)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: TF09 weight source routes return list/home/stats/edit; overview saves home and cancellation stays origin
+ok 14 - TF09 weight source routes return list/home/stats/edit; overview saves home and cancellation stays origin
+  ---
+  duration_ms: 6.765292
+  type: 'test'
+  ...
+# Subtest: TF11 notes0/50/51/60 preserve fields, feedback and cancel zero write new
+ok 15 - TF11 notes0/50/51/60 preserve fields, feedback and cancel zero write new
+  ---
+  duration_ms: 2.909
+  type: 'test'
+  ...
+# Subtest: TF11 notes0/50/51/60 preserve fields, feedback and cancel zero write edit
+ok 16 - TF11 notes0/50/51/60 preserve fields, feedback and cancel zero write edit
+  ---
+  duration_ms: 2.617625
+  type: 'test'
+  ...
+# 保存失败: storageWriteFailed
+# Subtest: TF12 weight edited note fail -> unrelated write -> cold keeps bad neighbor and metadata exact
+ok 17 - TF12 weight edited note fail -> unrelated write -> cold keeps bad neighbor and metadata exact
+  ---
+  duration_ms: 3.590417
+  type: 'test'
+  ...
+# 保存失败: storageWriteFailed
+# Subtest: TF10/12 fail then retry same-id fifty note, then clear; unique record, latest metadata and neighbors survive cold
+ok 18 - TF10/12 fail then retry same-id fifty note, then clear; unique record, latest metadata and neighbors survive cold
+  ---
+  duration_ms: 4.520584
+  type: 'test'
+  ...
+1..18
+# tests 18
+# suites 0
+# pass 15
+# fail 3
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 213.825209

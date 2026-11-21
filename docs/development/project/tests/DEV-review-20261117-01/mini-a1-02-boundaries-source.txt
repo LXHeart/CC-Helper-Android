@@ -1,0 +1,23 @@
+'use strict';
+const assert=require('node:assert/strict');
+const {harness,fixture,task}=require('/Users/LXH/claude/CC Helper/miniprogram/tests/_review-a1-fixture.cjs');
+const event=id=>({currentTarget:{dataset:{id}}});
+const originalSet=global.setTimeout,originalClear=global.clearTimeout;
+async function scenario(name,fn){const h=harness();try{await h.seed(fixture(),[task('A',{repeat:'weekly'}),task('B',{repeat:'weekly'})]);const p=await h.page('pages/todo/index.js');const timers=[];global.setTimeout=(fn,ms)=>{const timer={fn,ms,cancelled:false};timers.push(timer);return timer;};global.clearTimeout=t=>{if(t&&typeof t==='object')t.cancelled=true;};await fn(h,p,timers);console.log('PASS '+name);}finally{h.stop();global.setTimeout=originalSet;global.clearTimeout=originalClear;}}
+(async()=>{
+ await scenario('pending undo double tap is one write; original expiry cannot remove pending retry; failure rearms 5000ms',async(h,p,timers)=>{
+  await p.onToggle(event('A'));const state=p.undoState,child=state.generatedId,oldTimer=p.undoTimer;
+  const gate=h.hold(h.todo.TODO_KEY),request=p.onUndo();await h.H.tick();assert.equal(gate.pending.length,1);assert.equal(p.onUndo(),undefined);await h.H.tick();assert.equal(gate.pending.length,1);oldTimer.fn();assert.equal(p.undoState,state);assert(p.data.undo);
+  gate.release(false);assert.equal(await request,false);assert.equal(p.undoState,state);assert.equal(state.generatedId,child);assert.equal(state.pending,false);assert(p.data.undo);assert.notEqual(p.undoTimer,oldTimer);assert.equal(p.undoTimer.ms,5000);gate.stop();assert.equal(await p.onUndo(),true);assert.equal(p.undoState,null);assert.equal(p.data.undo,null);const list=(await h.todo.loadState()).tasks;assert.equal(list.length,2);assert(!list.find(x=>x.id==='A').done);
+ });
+ await scenario('failed old undo never replaces newer B undo; stale timer cannot expire B; undo B preserves A child',async(h,p)=>{
+  await p.onToggle(event('A'));const aState=p.undoState,oldTimer=p.undoTimer,aChild=aState.generatedId;
+  const gate=h.hold(h.todo.TODO_KEY),aUndo=p.onUndo();await h.H.tick();const bComplete=p.onToggle(event('B'));const bState=p.undoState,bTimer=p.undoTimer;assert.notEqual(aState,bState);oldTimer.fn();assert.equal(p.undoState,bState);gate.release(false);await h.H.tick();assert.equal(gate.pending.length,1);gate.release(true);await Promise.all([aUndo,bComplete]);assert.equal(p.undoState,bState);assert.equal(p.undoTimer,bTimer);assert(p.data.undo);gate.stop();assert.equal(await p.onUndo(),true);const list=(await h.todo.loadState()).tasks;assert(list.find(x=>x.id==='A').done);assert(!list.find(x=>x.id==='B').done);assert(list.find(x=>x.id===aChild));assert.equal(list.length,3);
+ });
+ await scenario('failed undo retry expires normally; session invalidation does not resurrect its context',async(h,p)=>{
+  await p.onToggle(event('A'));const gate=h.hold(h.todo.TODO_KEY),pending=p.onUndo();await h.H.tick();gate.release(false);await pending;p.undoTimer.fn();assert.equal(p.undoState,null);assert.equal(p.data.undo,null);gate.stop();await p.onToggle(event('B'));const nextGate=h.hold(h.todo.TODO_KEY),retry=p.onUndo();await h.H.tick();p.invalidateSessionState();nextGate.release(false);await retry;assert.equal(p.undoState,null);assert.equal(p.data.undo,null);nextGate.stop();
+ });
+ {
+  const h=harness(),warn=console.warn,rows=[];try{await h.seed(fixture());const keys=[h.storage.PREFS_KEY,h.storage.CORRUPTED_KEY,require('/Users/LXH/claude/CC Helper/miniprogram/utils/ai.js').KEY_STORAGE];for(const key of keys)h.w.store[key]='PRIVATE_VALUE_SENTINEL';const remove=h.w.removeStorage;h.w.removeStorage=o=>keys.includes(o.key)?o.fail({errMsg:'PRIVATE_ERROR_SENTINEL',message:'PRIVATE_ERROR_SENTINEL'}):remove(o);console.warn=(...args)=>rows.push(args.join(' '));const res=await h.storage.clearAll();assert.equal(res.ok,false);for(const key of keys)assert(rows.some(line=>line.includes(key)&&line.includes('storageRemoveFailed')));assert(rows.every(line=>!line.includes('PRIVATE_')));console.log('PASS deletion warns use fixed code/key only; raw value/error sentinels absent');}finally{console.warn=warn;h.stop();}
+ }
+})().catch(e=>{console.error(e);process.exitCode=1;});

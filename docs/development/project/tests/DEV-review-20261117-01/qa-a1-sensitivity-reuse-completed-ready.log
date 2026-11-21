@@ -1,0 +1,39 @@
+ISOLATED REVERSE MUTATION: reuse-completed-ready
+FILE: app.js
+BEFORE: if (this._reloadPending) return this._reloadPending;
+AFTER: if (this.globalData.ready) return this.globalData.ready;
+COMMAND: ['node', '--test', '--test-name-pattern=overview/index error', '/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/qa-a1-sensitivity-70uxgyw9/miniprogram/tests/review-a1-pages.test.js']
+TAP version 13
+# Subtest: TC-review-010 overview/index error -> page retry performs new read, clears shared error, zero business writes
+not ok 1 - TC-review-010 overview/index error -> page retry performs new read, clears shared error, zero business writes
+  ---
+  duration_ms: 19.339833
+  type: 'test'
+  location: '/private/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/qa-a1-sensitivity-70uxgyw9/miniprogram/tests/review-a1-pages.test.js:70:30'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    false !== true
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (/private/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/qa-a1-sensitivity-70uxgyw9/miniprogram/tests/review-a1-pages.test.js:72:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 67.235084
+
+EXIT_CODE: 1

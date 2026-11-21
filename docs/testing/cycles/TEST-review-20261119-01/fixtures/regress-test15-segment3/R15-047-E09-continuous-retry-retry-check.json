@@ -1,0 +1,8 @@
+{
+  "samePage": true,
+  "expectedIntent": false,
+  "checkedMatches": true,
+  "oneSuccessfulWrite": true,
+  "sideItems": true,
+  "sideWeights": true
+}

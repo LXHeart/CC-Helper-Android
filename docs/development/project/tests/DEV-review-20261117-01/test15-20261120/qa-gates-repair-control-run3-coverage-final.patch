@@ -1,0 +1,11 @@
+--- miniprogram/tests/storage-queue.test.js
++++ miniprogram/tests/storage-queue.test.js
+@@ -478,7 +478,7 @@
+       }, null);
+       await tick();
+ 
+-      const finals = alerts.scanFinals();
++      const finals = [];
+       assert.equal(finals.length, 1, "同步段：终局提示 1 条");
+       assert.equal(core.getDB().items[0].handledAt, null, "IF09：同步预览不得提前归档");
+ 

@@ -1,0 +1,17 @@
+'use strict';
+const path=require('node:path'),assert=require('node:assert/strict');
+const root=process.env.CC_REVIEW_ROOT || path.resolve(__dirname, '../../..');
+const H=require(path.join(root,'miniprogram/tests/_page-helpers.js'));
+const core=require(path.join(root,'miniprogram/utils/core.js'));
+const storage=require(path.join(root,'miniprogram/utils/storage.js'));
+const ts=require(path.join(root,'miniprogram/utils/todo-store.js'));
+function fixture(){return H.baseDB({schemaVersion:5,items:[{id:'keep',name:'existing'}],weights:[],ledgerEntries:[],weightSettings:{unit:'kg'}});}
+function launch(){let app;global.App=x=>app=x;const f=path.join(root,'miniprogram/app.js');delete require.cache[require.resolve(f)];require(f);global.getApp=()=>app;app.onLaunch();return app;}
+function log(id,e){console.log(JSON.stringify({id,...e}));}
+async function main(){
+ global.wx=H.makeWxStub();const db=fixture();wx.store[storage.LS_KEY]=JSON.stringify(db);wx.store[storage.PREFS_KEY]=JSON.stringify({deviceId:db.deviceId});const read=wx.getStorage;let fault=true;wx.getStorage=o=>{if(o.key===storage.LS_KEY&&fault){fault=false;o.fail({errMsg:'getStorage:fail system error'});}else read(o);};const app=launch();const state=await app.globalData.ready;await H.tick(3);const before=JSON.parse(wx.store[storage.LS_KEY]).items.length;await storage.commit(()=>{core.getDB().dnd=true;return storage.save(core.getDB());});const after=JSON.parse(wx.store[storage.LS_KEY]).items.length;assert.equal(before,1);assert.equal(after,0);log('R1-read-failure-with-prefs',{loadError:!!state.loadError,memoryItems:core.getDB().items.length,diskBeforeWrite:before,diskAfterWrite:after});
+ global.wx=H.makeWxStub();wx.store[storage.LS_KEY]=JSON.stringify(fixture());const r2=wx.getStorage;let thrown=false,reads=0;wx.getStorage=o=>{reads++;if(!thrown&&o.key===storage.LS_KEY){thrown=true;throw new Error('synthetic initialization IO exception');}r2(o);};const failed=launch();await failed.globalData.ready;const page=H.loadPage('pages/overview/index.js');page.onLoad();await H.tick(2);const first=reads;page.onRetry();await H.tick(3);assert.equal(reads-first,0);assert.equal(page.data.loadError,true);log('R9-startup-retry',{startupLoadError:failed.globalData.loadError,retryReadCalls:reads-first,stillLoadError:page.data.loadError,diskItems:JSON.parse(wx.store[storage.LS_KEY]).items.length});
+ global.wx=H.makeWxStub();wx.store[storage.LS_KEY]='{"items":[{"id":"recoverable-fragment"}';const set=wx.setStorage;wx.setStorage=o=>o.key===storage.CORRUPTED_KEY?o.fail({errMsg:'setStorage:fail quota exceeded'}):set(o);const broken=launch();await broken.globalData.ready;await H.tick(5);assert.equal(wx.store[storage.CORRUPTED_KEY],undefined);assert.deepEqual(JSON.parse(wx.store[storage.LS_KEY]).items,[]);log('R16-backup-fails-raw-overwritten',{backupExists:wx.store[storage.CORRUPTED_KEY]!==undefined,mainItems:JSON.parse(wx.store[storage.LS_KEY]).items,corrupted:broken.globalData.corrupted});
+ global.wx=H.makeWxStub();wx.store[ts.TODO_KEY]={version:1,tasks:[{id:'survivor',title:'still here'}],updatedAt:1};wx.removeStorage=o=>o.fail({errMsg:'removeStorage:fail system error'});wx.getStorage=o=>o.fail({errMsg:'getStorage:fail system error'});const cleared=await ts.clear();assert.equal(cleared,true);assert.equal(wx.store[ts.TODO_KEY].tasks.length,1);log('R1-clear-read-failure-false-success',{reportedSuccess:cleared,remainingTasks:wx.store[ts.TODO_KEY].tasks.length});
+}
+main().catch(e=>{console.error(e);process.exitCode=1;});

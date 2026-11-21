@@ -1,0 +1,187 @@
+{
+  "time": "2026-11-20T14:24:56.957665+00:00",
+  "method": "read-only source inspection and reverse documented image diff in memory, verified against original198 SHA where applicable; no test/build gate",
+  "closure": {
+    "miniprogram/pages/kit/img.js": {
+      "sha256": "2ac270bb6da383dffb3d62fc2f205de271d6c8dca26032c538dc6c7b1a02f282",
+      "dependencies": [
+        "miniprogram/utils/kit.js",
+        "miniprogram/utils/kit-img.js",
+        "miniprogram/i18n/index.js",
+        "miniprogram/utils/format.js"
+      ],
+      "externalHits": []
+    },
+    "miniprogram/pages/kit/collage.js": {
+      "sha256": "a1460b8330935f47b041243c87f267cdcdc78b8dd243661c091fb3e61db503b8",
+      "dependencies": [
+        "miniprogram/utils/kit.js",
+        "miniprogram/utils/kit-img.js",
+        "miniprogram/i18n/index.js",
+        "miniprogram/utils/format.js"
+      ],
+      "externalHits": []
+    },
+    "miniprogram/utils/kit.js": {
+      "sha256": "f6118d799f5f2379312c90d92df4607b7f0b1ee8d13c133291c95fb6e4e1db5f",
+      "dependencies": [],
+      "externalHits": []
+    },
+    "miniprogram/utils/kit-img.js": {
+      "sha256": "61cd0a4abfeb2b7b3ffdd274c3c38060429a2f9121ac42ae14fbc8b7743f6a60",
+      "dependencies": [
+        "miniprogram/utils/work-files.js"
+      ],
+      "externalHits": []
+    },
+    "miniprogram/i18n/index.js": {
+      "sha256": "fa9db8327d4c551a9276c8288adda8536c456b1cb9502638edf04eb445d39aa7",
+      "dependencies": [
+        "miniprogram/i18n/kinship-data.js",
+        "miniprogram/i18n/lunar-data.js",
+        "miniprogram/i18n/weight-data.js",
+        "miniprogram/i18n/ledger-data.js",
+        "miniprogram/i18n/todo-data.js"
+      ],
+      "externalHits": []
+    },
+    "miniprogram/utils/format.js": {
+      "sha256": "d4e4565c345dca506f0d3972d46821ffa4e9ee30ea1da2f1a1d4a17ce37cf200",
+      "dependencies": [
+        "miniprogram/utils/core.js",
+        "miniprogram/i18n/index.js"
+      ],
+      "externalHits": []
+    },
+    "miniprogram/utils/work-files.js": {
+      "sha256": "30b628309b318d650518525609a5895b1ad814ffcd66fd8cf3960eeae9d505df",
+      "dependencies": [],
+      "externalHits": []
+    },
+    "miniprogram/i18n/kinship-data.js": {
+      "sha256": "58face707472381b9adecdffe06eacc7a8d19ac201ed9003bafe6e2dcef1a880",
+      "dependencies": [],
+      "externalHits": []
+    },
+    "miniprogram/i18n/lunar-data.js": {
+      "sha256": "004fcd69210bf36d64fd2e4aa0fe6a90aa9fbb69091bddf5942664ed202f6305",
+      "dependencies": [],
+      "externalHits": []
+    },
+    "miniprogram/i18n/weight-data.js": {
+      "sha256": "38f5a8ea416fe929e2a8509ec368be97cc4e481f4b4c14d691aa655d7f8aef5d",
+      "dependencies": [],
+      "externalHits": []
+    },
+    "miniprogram/i18n/ledger-data.js": {
+      "sha256": "3cc6b370d9ad4661d43805e02c39e53834e5e4d1127a16699b10d6f8fc2ea04f",
+      "dependencies": [],
+      "externalHits": []
+    },
+    "miniprogram/i18n/todo-data.js": {
+      "sha256": "cc21166e3eb1022f4247656d914f9a4d5df237eba5ff4f34a924eef5cf4fb37e",
+      "dependencies": [],
+      "externalHits": []
+    },
+    "miniprogram/utils/core.js": {
+      "sha256": "33256758c0324b28271bbe04b2cc9e2d41fd364afa223485c598bd764fd66723",
+      "dependencies": [],
+      "externalHits": []
+    }
+  },
+  "closureFiles": 13,
+  "zeroNetworkAndAI": true,
+  "reverseDiff": [
+    {
+      "path": "miniprogram/i18n/index.js",
+      "currentSha256": "fa9db8327d4c551a9276c8288adda8536c456b1cb9502638edf04eb445d39aa7",
+      "reconstructedBeforeSha256": "b27d046178a5ff63a78aaac6b2c6efee3e7e86d6a61605ce5178dde8af854f4a",
+      "original198Sha256": "b27d046178a5ff63a78aaac6b2c6efee3e7e86d6a61605ce5178dde8af854f4a",
+      "matchesOriginal198": true
+    },
+    {
+      "path": "miniprogram/pages/kit/collage.js",
+      "currentSha256": "a1460b8330935f47b041243c87f267cdcdc78b8dd243661c091fb3e61db503b8",
+      "reconstructedBeforeSha256": "0bc96e64d8c535c7e07505e47b38b703f8a9a4a08a14ad50527344562c88574d",
+      "original198Sha256": "0bc96e64d8c535c7e07505e47b38b703f8a9a4a08a14ad50527344562c88574d",
+      "matchesOriginal198": true
+    },
+    {
+      "path": "miniprogram/pages/kit/img.js",
+      "currentSha256": "2ac270bb6da383dffb3d62fc2f205de271d6c8dca26032c538dc6c7b1a02f282",
+      "reconstructedBeforeSha256": "99eb056ab01834bcc809bcd997cca633cc7177e90bae045ce51caab913479881",
+      "original198Sha256": "99eb056ab01834bcc809bcd997cca633cc7177e90bae045ce51caab913479881",
+      "matchesOriginal198": true
+    },
+    {
+      "path": "miniprogram/pages/kit/img.wxml",
+      "currentSha256": "6969aa23010b1d18915964c6c44c13b17ca3fa924eb9cbb133f548ae107ac5b6",
+      "reconstructedBeforeSha256": "01f0ed4be1ec7a37fc670bf72a294e8d592869394437388dd8f4714494c10f32",
+      "original198Sha256": "01f0ed4be1ec7a37fc670bf72a294e8d592869394437388dd8f4714494c10f32",
+      "matchesOriginal198": true
+    },
+    {
+      "path": "miniprogram/utils/kit-img.js",
+      "currentSha256": "61cd0a4abfeb2b7b3ffdd274c3c38060429a2f9121ac42ae14fbc8b7743f6a60",
+      "reconstructedBeforeSha256": "f8b739c01cdd42aa4f9782b8b40eaf22eb415ee544289d90cdb1380ffa5216e2",
+      "original198Sha256": "f8b739c01cdd42aa4f9782b8b40eaf22eb415ee544289d90cdb1380ffa5216e2",
+      "matchesOriginal198": true
+    },
+    {
+      "path": "miniprogram/utils/work-files.js",
+      "currentSha256": "30b628309b318d650518525609a5895b1ad814ffcd66fd8cf3960eeae9d505df",
+      "reconstructedBeforeSha256": "b89a4f6d6a786d88b8c9c5cb6354d42785f50290eb14939175c7fc36719f5c25",
+      "original198Sha256": "b89a4f6d6a786d88b8c9c5cb6354d42785f50290eb14939175c7fc36719f5c25",
+      "matchesOriginal198": true
+    }
+  ],
+  "unchanged": {
+    "compressionIteration": true,
+    "collagePlanAndDrawing": true,
+    "kitPureGeometry": true
+  },
+  "sharedExitCallsites": [
+    {
+      "file": "miniprogram/pages/kit/img.js",
+      "line": 283,
+      "use": "compress exportWorkCanvas(canvas,jpg,quality); no gridIndex"
+    },
+    {
+      "file": "miniprogram/pages/kit/img.js",
+      "line": 411,
+      "use": "resize/watermark exportWorkCanvas(canvas,format,0.92); no gridIndex"
+    },
+    {
+      "file": "miniprogram/pages/kit/img.js",
+      "line": 420,
+      "use": "compress/resize/watermark kitimg.saveToAlbum(actual path)"
+    },
+    {
+      "file": "miniprogram/pages/kit/collage.js",
+      "line": 217,
+      "use": "saveBatchCanvas optional gridIndex to exportWorkCanvas"
+    },
+    {
+      "file": "miniprogram/pages/kit/collage.js",
+      "line": 219,
+      "use": "grid/stitch common kitimg.saveToAlbum(actual path)"
+    },
+    {
+      "file": "miniprogram/pages/kit/collage.js",
+      "line": 232,
+      "use": "grid explicitly c.index"
+    },
+    {
+      "file": "miniprogram/pages/kit/collage.js",
+      "line": 273,
+      "use": "stitch omits gridIndex; reserve suffix empty"
+    },
+    {
+      "file": "miniprogram/utils/kit-img.js",
+      "line": 125,
+      "use": "single wx.saveImageToPhotosAlbum filePath=tempPath; live endpoint captures correlate"
+    }
+  ],
+  "defaultNaming": "reserve suffix empty unless integer gridIndex1..16; ordinary outputs proven by037I03 and039I03",
+  "runtimeEvidence": "R15-037-I02-before-cold.json probe network request/upload/connectSocket all zero, 48 intercepted saves; actual files are captures"
+}

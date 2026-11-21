@@ -1,0 +1,42 @@
+{
+  "run": "d-20261119-01",
+  "cases": {
+    "032": "BLOCKED",
+    "033": "PASS",
+    "034": "BLOCKED",
+    "035": "FAIL",
+    "036": "BLOCKED",
+    "037": "PASS",
+    "038": "PASS",
+    "039": "FAIL",
+    "040": "BLOCKED"
+  },
+  "count": {
+    "PASS": 3,
+    "FAIL": 2,
+    "BLOCKED": 4,
+    "NOT-RUN": 0,
+    "N/A": 0
+  },
+  "bugs": [
+    "E2E-BUG-kit-001",
+    "E2E-BUG-kit-002"
+  ],
+  "visualManifest": "visual-manifest.json",
+  "privatePermissionsInvalid": [],
+  "release": {
+    "GUI": "root",
+    "CLI": "root",
+    "Node": "root",
+    "pendingTask": [],
+    "unknownWrites": [],
+    "residual": []
+  },
+  "finalCheck": "final-check.json",
+  "exploration": {
+    "activeMs": 601701,
+    "variants": 74,
+    "start": "2026-11-19T18:34:26.747Z",
+    "end": "2026-11-19T18:44:31.888Z"
+  }
+}

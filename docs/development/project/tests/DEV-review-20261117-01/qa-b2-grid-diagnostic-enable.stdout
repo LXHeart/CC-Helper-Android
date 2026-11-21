@@ -1,0 +1,16 @@
+{
+  "ok": true,
+  "tool": "automation_evaluate",
+  "clientName": "Codex",
+  "result": {
+    "success": true,
+    "result": {
+      "result": {
+        "ready": true,
+        "currentExports": 9,
+        "currentSaves": 9,
+        "source": "http://usr/qa-b2-G.png"
+      }
+    }
+  }
+}

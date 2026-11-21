@@ -1,0 +1,189 @@
+{
+  "invalid": [
+    {
+      "v": "9",
+      "targetError": "请输入 10–5000 的整数（KB）",
+      "buttons": [
+        {
+          "text": "重新选择图片",
+          "disabled": "false"
+        },
+        {
+          "text": "试压一次",
+          "disabled": "true"
+        },
+        {
+          "text": "保存到相册",
+          "disabled": "true"
+        }
+      ]
+    },
+    {
+      "v": "10",
+      "targetError": "",
+      "buttons": [
+        {
+          "text": "重新选择图片",
+          "disabled": "false"
+        },
+        {
+          "text": "试压一次",
+          "disabled": "false"
+        },
+        {
+          "text": "保存到相册",
+          "disabled": "true"
+        }
+      ]
+    },
+    {
+      "v": "200",
+      "targetError": "",
+      "buttons": [
+        {
+          "text": "重新选择图片",
+          "disabled": "false"
+        },
+        {
+          "text": "试压一次",
+          "disabled": "false"
+        },
+        {
+          "text": "保存到相册",
+          "disabled": "true"
+        }
+      ]
+    },
+    {
+      "v": "5000",
+      "targetError": "",
+      "buttons": [
+        {
+          "text": "重新选择图片",
+          "disabled": "false"
+        },
+        {
+          "text": "试压一次",
+          "disabled": "false"
+        },
+        {
+          "text": "保存到相册",
+          "disabled": "true"
+        }
+      ]
+    },
+    {
+      "v": "5001",
+      "targetError": "请输入 10–5000 的整数（KB）",
+      "buttons": [
+        {
+          "text": "重新选择图片",
+          "disabled": "false"
+        },
+        {
+          "text": "试压一次",
+          "disabled": "true"
+        },
+        {
+          "text": "保存到相册",
+          "disabled": "true"
+        }
+      ]
+    },
+    {
+      "v": "20.5",
+      "targetError": "请输入 10–5000 的整数（KB）",
+      "buttons": [
+        {
+          "text": "重新选择图片",
+          "disabled": "false"
+        },
+        {
+          "text": "试压一次",
+          "disabled": "true"
+        },
+        {
+          "text": "保存到相册",
+          "disabled": "true"
+        }
+      ]
+    },
+    {
+      "v": "abc",
+      "targetError": "请输入 10–5000 的整数（KB）",
+      "buttons": [
+        {
+          "text": "重新选择图片",
+          "disabled": "false"
+        },
+        {
+          "text": "试压一次",
+          "disabled": "true"
+        },
+        {
+          "text": "保存到相册",
+          "disabled": "true"
+        }
+      ]
+    }
+  ],
+  "product": {
+    "local": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/TC032-real-noise-product.jpg",
+    "remote": "http://usr/cc-helper-work/work-1795112332060-5-nyf2w5ciihn.jpg",
+    "w": 4000,
+    "h": 3000,
+    "bytes": 2136053,
+    "sha256": "fe87a460af3c0021fb459362c959b5c1cdedfbf2ccad0c11057ba2db1f43d759"
+  },
+  "actualKB": 2086,
+  "ok": false,
+  "tries": 5,
+  "sameSavePath": true,
+  "canvasExports": [
+    {
+      "op": "canvas",
+      "w": 4000,
+      "h": 3000,
+      "quality": 0.9,
+      "type": "jpg",
+      "at": 1795112330968,
+      "path": "http://tmp/XiMAuAxGqeT1ea9f288f809399f452955cd683dd2710.jpg"
+    },
+    {
+      "op": "canvas",
+      "w": 4000,
+      "h": 3000,
+      "quality": 0.75,
+      "type": "jpg",
+      "at": 1795112331292,
+      "path": "http://tmp/h4gIwQ8IPbts9783fc2e8a229ef979d70088a19aa0d6.jpg"
+    },
+    {
+      "op": "canvas",
+      "w": 4000,
+      "h": 3000,
+      "quality": 0.6,
+      "type": "jpg",
+      "at": 1795112331522,
+      "path": "http://tmp/NlIc8J8vNREA4d001908a1e27162114c3c1ec1581d10.jpg"
+    },
+    {
+      "op": "canvas",
+      "w": 4000,
+      "h": 3000,
+      "quality": 0.45,
+      "type": "jpg",
+      "at": 1795112331709,
+      "path": "http://tmp/xmlAkrL6xgyz648d8402d4d6ac925aa4866cb3dcb2b2.jpg"
+    },
+    {
+      "op": "canvas",
+      "w": 4000,
+      "h": 3000,
+      "quality": 0.3,
+      "type": "jpg",
+      "at": 1795112331919,
+      "path": "http://tmp/wTiMlMtIeNdK947c85ea2b3e1226e551e81fcf79b56c.jpg"
+    }
+  ]
+}

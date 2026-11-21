@@ -1,0 +1,11 @@
+[
+  {
+    "path": "http://usr/cc-helper-work/work-1795139625265-1-a08ji106uo.jpg",
+    "bytes": 39126,
+    "fail": false,
+    "w": 800,
+    "h": 600,
+    "sha256": "d249b99c16e51d03fa6d5090bf55871c7a584ec6eca8503273c6dffb07d7fc59",
+    "local": "qa-images-watermark-tile-1.jpg"
+  }
+]

@@ -1,0 +1,15 @@
+{
+  "log": [
+    {
+      "at": 1795178618289,
+      "seq": 0,
+      "op": "toast",
+      "title": "备注最多 50 字，已截断"
+    }
+  ],
+  "pending": 0,
+  "holds": 0,
+  "rules": [],
+  "privacy": "success",
+  "outbound": 0
+}

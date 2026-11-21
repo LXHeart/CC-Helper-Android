@@ -1,0 +1,1 @@
+function(it){var s=getApp().__qaB02,path=wx.env.USER_DATA_PATH+"/qa-b-02-"+it.label+".png";wx.getFileSystemManager().writeFileSync(path,it.base64,"base64");s.sources[it.label]=path;return {label:it.label,path:path};}

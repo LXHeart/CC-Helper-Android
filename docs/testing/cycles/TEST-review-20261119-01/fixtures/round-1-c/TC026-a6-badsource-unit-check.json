@@ -1,0 +1,32 @@
+{
+  "before": [
+    null,
+    {
+      "id": "TR19-C-026-side",
+      "weightG": 67500,
+      "unit": "kg",
+      "date": "2026-11-20",
+      "note": "TR19-C旁记录",
+      "source": "manual",
+      "rawText": "",
+      "createdAt": 1795104000000,
+      "edited": false
+    }
+  ],
+  "after": [
+    null,
+    {
+      "id": "TR19-C-026-side",
+      "weightG": 67500,
+      "unit": "kg",
+      "date": "2026-11-20",
+      "note": "TR19-C旁记录",
+      "source": "manual",
+      "rawText": "",
+      "createdAt": 1795104000000,
+      "edited": false
+    }
+  ],
+  "rawPreserved": true,
+  "unit": "kg"
+}

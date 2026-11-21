@@ -1,0 +1,5811 @@
+TAP version 13
+# Subtest: 错误码 → 分类：11 种原因必须各自映射到正确的分类
+ok 1 - 错误码 → 分类：11 种原因必须各自映射到正确的分类
+  ---
+  duration_ms: 1.464208
+  type: 'test'
+  ...
+# Subtest: 分类必须是**全函数**：任何输入都落到闭集内，且不认识的一律 unknown
+ok 2 - 分类必须是**全函数**：任何输入都落到闭集内，且不认识的一律 unknown
+  ---
+  duration_ms: 0.224042
+  type: 'test'
+  ...
+# Subtest: 闭集是**单一事实源**：埋点枚举必须直接引用它（不得另抄一份）
+ok 3 - 闭集是**单一事实源**：埋点枚举必须直接引用它（不得另抄一份）
+  ---
+  duration_ms: 0.084167
+  type: 'test'
+  ...
+# Subtest: 域名未配置必须能与「网络不通」区分开（发布前置的唯一信号）
+ok 4 - 域名未配置必须能与「网络不通」区分开（发布前置的唯一信号）
+  ---
+  duration_ms: 0.074291
+  type: 'test'
+  ...
+# Subtest: CR-007 · 已「先别提醒」的物品跨入新档位：**不产生普通提醒**，角标与提示一致
+ok 5 - CR-007 · 已「先别提醒」的物品跨入新档位：**不产生普通提醒**，角标与提示一致
+  ---
+  duration_ms: 5.504458
+  type: 'test'
+  ...
+# Subtest: CR-007 · 静音物品的新档位**照常置位去重位**（档位到达/去重记录 与 是否发通知分离）
+ok 6 - CR-007 · 静音物品的新档位**照常置位去重位**（档位到达/去重记录 与 是否发通知分离）
+  ---
+  duration_ms: 2.05125
+  type: 'test'
+  ...
+# Subtest: CR-007 · 已终局归档（handledAt）的物品同样不产生普通提醒
+ok 7 - CR-007 · 已终局归档（handledAt）的物品同样不产生普通提醒
+  ---
+  duration_ms: 1.233416
+  type: 'test'
+  ...
+# Subtest: CR-007 · 静音与正常物品同库：正常物品**仍按档位提醒一次**（不误伤）
+ok 8 - CR-007 · 静音与正常物品同库：正常物品**仍按档位提醒一次**（不误伤）
+  ---
+  duration_ms: 1.034917
+  type: 'test'
+  ...
+# Subtest: CR-007 · 「恢复提醒」后**不补发**静默期间越过的档位，到达新档位才再提醒
+ok 9 - CR-007 · 「恢复提醒」后**不补发**静默期间越过的档位，到达新档位才再提醒
+  ---
+  duration_ms: 0.825791
+  type: 'test'
+  ...
+# Subtest: CR-008 · 免打扰期间：终局提示**不弹、不提前归档**，物品保留「已停止提醒」待终局状态
+ok 10 - CR-008 · 免打扰期间：终局提示**不弹、不提前归档**，物品保留「已停止提醒」待终局状态
+  ---
+  duration_ms: 2.026917
+  type: 'test'
+  ...
+# Subtest: CR-008 · 退出时段后：下一次扫描**补提示恰好一次**并归档，之后不再重复
+ok 11 - CR-008 · 退出时段后：下一次扫描**补提示恰好一次**并归档，之后不再重复
+  ---
+  duration_ms: 2.001375
+  type: 'test'
+  ...
+# Subtest: CR-008 · 首页 `showScanTips`：免打扰期间普通与终局提示均不弹，退出时段后终局补弹
+ok 12 - CR-008 · 首页 `showScanTips`：免打扰期间普通与终局提示均不弹，退出时段后终局补弹
+  ---
+  duration_ms: 1.823792
+  type: 'test'
+  ...
+# Subtest: CR-008 · 提醒页 `render`：免打扰期间不弹终局 toast、挂起物品留在「已停止提醒」分区；退出时段后补弹并归档
+ok 13 - CR-008 · 提醒页 `render`：免打扰期间不弹终局 toast、挂起物品留在「已停止提醒」分区；退出时段后补弹并归档
+  ---
+  duration_ms: 2.227458
+  type: 'test'
+  ...
+# Subtest: 扫描：一次**只发一条**提醒（取最紧迫档位），越过的档位**一并置位、不补发**（§5.6）
+ok 14 - 扫描：一次**只发一条**提醒（取最紧迫档位），越过的档位**一并置位、不补发**（§5.6）
+  ---
+  duration_ms: 4.940334
+  type: 'test'
+  ...
+# Subtest: 跨档打开（5 天 → 3 天 → 1 天）**不漏档、也不重复**（§5.6 / §7.4）
+ok 15 - 跨档打开（5 天 → 3 天 → 1 天）**不漏档、也不重复**（§5.6 / §7.4）
+  ---
+  duration_ms: 0.519
+  type: 'test'
+  ...
+# Subtest: 提醒总开关关闭 → **不弹提示**，但 `alerted` **照常记录**，重开**不补发**（DoD 13）
+ok 16 - 提醒总开关关闭 → **不弹提示**，但 `alerted` **照常记录**，重开**不补发**（DoD 13）
+  ---
+  duration_ms: 0.40325
+  type: 'test'
+  ...
+# Subtest: 终局提示**恰好一次**：先别提醒过 + 已过期 → 提示一次并归档（DoD 16）
+ok 17 - 终局提示**恰好一次**：先别提醒过 + 已过期 → 提示一次并归档（DoD 16）
+  ---
+  duration_ms: 0.4285
+  type: 'test'
+  ...
+# Subtest: 归档后（`handledAt`）：不再出现在提醒中心、**不计入任何统计卡**（DoD 16）
+ok 18 - 归档后（`handledAt`）：不再出现在提醒中心、**不计入任何统计卡**（DoD 16）
+  ---
+  duration_ms: 0.378042
+  type: 'test'
+  ...
+# Subtest: 终局提示**只对「先别提醒过」的物品**；没先别提醒过的过期物品不产生终局提示（DoD 16）
+ok 19 - 终局提示**只对「先别提醒过」的物品**；没先别提醒过的过期物品不产生终局提示（DoD 16）
+  ---
+  duration_ms: 0.341334
+  type: 'test'
+  ...
+# Subtest: 提醒总开关关闭 → **不产生终局提示**（DoD 13 / DoD 16）
+ok 20 - 提醒总开关关闭 → **不产生终局提示**（DoD 13 / DoD 16）
+  ---
+  duration_ms: 0.221375
+  type: 'test'
+  ...
+# Subtest: 扫描会**静默落盘**（quiet 写）：不弹任何 toast（用户没做任何操作，不该看到保存失败）
+ok 21 - 扫描会**静默落盘**（quiet 写）：不弹任何 toast（用户没做任何操作，不该看到保存失败）
+  ---
+  duration_ms: 2.883125
+  type: 'test'
+  ...
+# Subtest: 汉字区间表必须与 Unicode 18.0.0 官方 PropList 逐段一致（抄错一个字当场被抓）
+ok 22 - 汉字区间表必须与 Unicode 18.0.0 官方 PropList 逐段一致（抄错一个字当场被抓）
+  ---
+  duration_ms: 0.911083
+  type: 'test'
+  ...
+# Subtest: 反例：CJK 部首 / 々 / 〇 / 杭州数字 **不算汉字**（部首是部件，不是表意文字）
+ok 23 - 反例：CJK 部首 / 々 / 〇 / 杭州数字 **不算汉字**（部首是部件，不是表意文字）
+  ---
+  duration_ms: 1.308
+  type: 'test'
+  ...
+# Subtest: 已知版本边界钉死：U+2B81E（Unicode 18 新增、Python 16.0 未收录）算汉字
+ok 24 - 已知版本边界钉死：U+2B81E（Unicode 18 新增、Python 16.0 未收录）算汉字
+  ---
+  duration_ms: 0.105292
+  type: 'test'
+  ...
+# Subtest: 汉字数：日常样例（基本区 + 扩展 A + 兼容表意文字）
+ok 25 - 汉字数：日常样例（基本区 + 扩展 A + 兼容表意文字）
+  ---
+  duration_ms: 0.086708
+  type: 'test'
+  ...
+# Subtest: 码点数 / UTF-16 长度 / UTF-8 字节数必须与 Node 运行时一致（emoji 是分水岭）
+ok 26 - 码点数 / UTF-16 长度 / UTF-8 字节数必须与 Node 运行时一致（emoji 是分水岭）
+  ---
+  duration_ms: 0.204041
+  type: 'test'
+  ...
+# Subtest: 孤立代理对：UTF-8 字节数按 U+FFFD 的 3 字节算（与 Node 一致）
+ok 27 - 孤立代理对：UTF-8 字节数按 U+FFFD 的 3 字节算（与 Node 一致）
+  ---
+  duration_ms: 0.057375
+  type: 'test'
+  ...
+# Subtest: 空白码位表必须与 JavaScript `\\s` 的口径一致（逐码位核对 0x0000–0xFFFF）
+ok 28 - 空白码位表必须与 JavaScript `\\s` 的口径一致（逐码位核对 0x0000–0xFFFF）
+  ---
+  duration_ms: 17.243208
+  type: 'test'
+  ...
+# Subtest: 空白 / 不含空白 / 词数：口径必须自洽
+ok 29 - 空白 / 不含空白 / 词数：口径必须自洽
+  ---
+  duration_ms: 0.091125
+  type: 'test'
+  ...
+# Subtest: 行数 = 换行符个数 + 1（\\r\\n 与单独的 \\r 都算换行；空串 = 0 行）
+ok 30 - 行数 = 换行符个数 + 1（\\r\\n 与单独的 \\r 都算换行；空串 = 0 行）
+  ---
+  duration_ms: 0.284583
+  type: 'test'
+  ...
+# Subtest: 输入上限就是 10 万码元（规格写死 —— 上限被改大/改小都必须变红）
+ok 31 - 输入上限就是 10 万码元（规格写死 —— 上限被改大/改小都必须变红）
+  ---
+  duration_ms: 0.736959
+  type: 'test'
+  ...
+# Subtest: 输入太长要如实报错（八个口径全部归零，不许给半截结果）
+ok 32 - 输入太长要如实报错（八个口径全部归零，不许给半截结果）
+  ---
+  duration_ms: 0.509083
+  type: 'test'
+  ...
+# Subtest: CR-009A：主键删成但「shelf-life-manager-v1_prefs」删除失败 → ok=false、failures 精确点名、不谎报已清空
+ok 33 - CR-009A：主键删成但「shelf-life-manager-v1_prefs」删除失败 → ok=false、failures 精确点名、不谎报已清空
+  ---
+  duration_ms: 7.783667
+  type: 'test'
+  ...
+# Subtest: CR-009A：主键删成但「shelf-life-manager-v1_corrupted」删除失败 → ok=false、failures 精确点名、不谎报已清空
+ok 34 - CR-009A：主键删成但「shelf-life-manager-v1_corrupted」删除失败 → ok=false、failures 精确点名、不谎报已清空
+  ---
+  duration_ms: 4.720333
+  type: 'test'
+  ...
+# Subtest: CR-009A：主键删成但「shelf-life-manager-v1_aikey」删除失败 → ok=false、failures 精确点名、不谎报已清空
+ok 35 - CR-009A：主键删成但「shelf-life-manager-v1_aikey」删除失败 → ok=false、failures 精确点名、不谎报已清空
+  ---
+  duration_ms: 2.320541
+  type: 'test'
+  ...
+# Subtest: CR-009A / D-221：首个附属删除失败即停止并回滚；新确认清空后全部清掉
+ok 36 - CR-009A / D-221：首个附属删除失败即停止并回滚；新确认清空后全部清掉
+  ---
+  duration_ms: 5.873958
+  type: 'test'
+  ...
+# Subtest: CR-009A：主键删除失败 → failures=[主键]，全部附属键都还在（不得先删附属再删主键）
+ok 37 - CR-009A：主键删除失败 → failures=[主键]，全部附属键都还在（不得先删附属再删主键）
+  ---
+  duration_ms: 3.462208
+  type: 'test'
+  ...
+# Subtest: CR-009A：删除留痕不泄漏密钥内容（warn 只含键名与错误码）
+ok 38 - CR-009A：删除留痕不泄漏密钥内容（warn 只含键名与错误码）
+  ---
+  duration_ms: 2.342792
+  type: 'test'
+  ...
+# Subtest: CR-009B：onClearAiKey 底层删除失败 → 提示「清除失败」且界面仍显示已配置（真实状态）
+ok 39 - CR-009B：onClearAiKey 底层删除失败 → 提示「清除失败」且界面仍显示已配置（真实状态）
+  ---
+  duration_ms: 1.997583
+  type: 'test'
+  ...
+# Subtest: CR-009B：未配置密钥时点清除 → 提示「还没有配置密钥」（不得谎报已清除）
+ok 40 - CR-009B：未配置密钥时点清除 → 提示「还没有配置密钥」（不得谎报已清除）
+  ---
+  duration_ms: 0.468334
+  type: 'test'
+  ...
+# Subtest: CR-009B / D-221：onClear 删除失败完整回滚、提示保留、不弹已清空不埋点
+ok 41 - CR-009B / D-221：onClear 删除失败完整回滚、提示保留、不弹已清空不埋点
+  ---
+  duration_ms: 9.314459
+  type: 'test'
+  ...
+# Subtest: CR-009B：onClear 主键删除失败 → 「清空失败」提示，原数据完好、不埋点
+ok 42 - CR-009B：onClear 主键删除失败 → 「清空失败」提示，原数据完好、不埋点
+  ---
+  duration_ms: 5.144916
+  type: 'test'
+  ...
+# Subtest: CR-003 · isoFromCn：中文规则解析拒绝不存在的日历日，接受闰年 2/29
+ok 43 - CR-003 · isoFromCn：中文规则解析拒绝不存在的日历日，接受闰年 2/29
+  ---
+  duration_ms: 1.316917
+  type: 'test'
+  ...
+# Subtest: CR-003 · normalizeExtracted：模型 ISO 与中文日期同样走严格判读
+ok 44 - CR-003 · normalizeExtracted：模型 ISO 与中文日期同样走严格判读
+  ---
+  duration_ms: 0.451958
+  type: 'test'
+  ...
+# Subtest: CR-003 · parseVoiceText：语音规则解析不再产出非法日期
+ok 45 - CR-003 · parseVoiceText：语音规则解析不再产出非法日期
+  ---
+  duration_ms: 0.917958
+  type: 'test'
+  ...
+# Subtest: CR-003 · validDirectExpiry：直填判读保持严格（闰 2/29 过，2/30 拒）
+ok 46 - CR-003 · validDirectExpiry：直填判读保持严格（闰 2/29 过，2/30 拒）
+  ---
+  duration_ms: 0.169542
+  type: 'test'
+  ...
+# Subtest: CR-003 · 探针场景改写：识别返回 2026-02-30 → 回填不到表单、保存不落库、不变成另一天
+ok 47 - CR-003 · 探针场景改写：识别返回 2026-02-30 → 回填不到表单、保存不落库、不变成另一天
+  ---
+  duration_ms: 7.435875
+  type: 'test'
+  ...
+# Subtest: CR-003 · 保存入口三组统一：直填 / 开封的非法日历日就地上报，不静默清组
+ok 48 - CR-003 · 保存入口三组统一：直填 / 开封的非法日历日就地上报，不静默清组
+  ---
+  duration_ms: 2.405375
+  type: 'test'
+  ...
+# Subtest: CR-003 · 合法到期算法不回归：闰年生产日 + 期限仍准确
+ok 49 - CR-003 · 合法到期算法不回归：闰年生产日 + 期限仍准确
+  ---
+  duration_ms: 0.165375
+  type: 'test'
+  ...
+# Subtest: CR-003 · 两端同源：miniprogram 与 prototype 的 core.js 逐字节一致
+ok 50 - CR-003 · 两端同源：miniprogram 与 prototype 的 core.js 逐字节一致
+  ---
+  duration_ms: 0.354458
+  type: 'test'
+  ...
+# Subtest: CR-004 · 静态：容器的 catchtap 不再是 onCloseCal，且该处理函数不动 calOpen
+ok 51 - CR-004 · 静态：容器的 catchtap 不再是 onCloseCal，且该处理函数不动 calOpen
+  ---
+  duration_ms: 5.042833
+  type: 'test'
+  ...
+# Subtest: CR-004 · 探针场景改写：按微信冒泡语义连续翻月，日历保持打开（旧行为：月份变了同时 calOpen=false）
+ok 52 - CR-004 · 探针场景改写：按微信冒泡语义连续翻月，日历保持打开（旧行为：月份变了同时 calOpen=false）
+  ---
+  duration_ms: 3.017458
+  type: 'test'
+  ...
+# Subtest: CR-004 · 关闭只由三处触发：遮罩 / 关闭按钮 / 选中有效日期；禁用日期不关闭不回填
+ok 53 - CR-004 · 关闭只由三处触发：遮罩 / 关闭按钮 / 选中有效日期；禁用日期不关闭不回填
+  ---
+  duration_ms: 3.531458
+  type: 'test'
+  ...
+# Subtest: CR-004 · 页面上再没有任何弹层容器把「关闭」绑成 catchtap 的默认动作
+ok 54 - CR-004 · 页面上再没有任何弹层容器把「关闭」绑成 catchtap 的默认动作
+  ---
+  duration_ms: 0.562125
+  type: 'test'
+  ...
+# Subtest: CR-005 · 探针场景改写：写在飞时连点两次底部保存 → 只有一件
+ok 55 - CR-005 · 探针场景改写：写在飞时连点两次底部保存 → 只有一件
+  ---
+  duration_ms: 9.15075
+  type: 'test'
+  ...
+# Subtest: CR-005 · 底部 / 顶部交替点击共用同一保护
+ok 56 - CR-005 · 底部 / 顶部交替点击共用同一保护
+  ---
+  duration_ms: 4.756125
+  type: 'test'
+  ...
+# 保存失败: storageWriteFailed
+# Subtest: CR-005 · 写盘失败可靠释放锁 → 同一表单可重试
+ok 57 - CR-005 · 写盘失败可靠释放锁 → 同一表单可重试
+  ---
+  duration_ms: 4.643667
+  type: 'test'
+  ...
+# Subtest: CR-005 · 校验失败路径释放锁 → 补全后可再保存
+ok 58 - CR-005 · 校验失败路径释放锁 → 补全后可再保存
+  ---
+  duration_ms: 2.985125
+  type: 'test'
+  ...
+# Subtest: CR-005 · 连续录入成功后锁释放 → 下一件可正常保存
+ok 59 - CR-005 · 连续录入成功后锁释放 → 下一件可正常保存
+  ---
+  duration_ms: 5.365125
+  type: 'test'
+  ...
+# Subtest: CR-005 · 编辑态不重复写入
+ok 60 - CR-005 · 编辑态不重复写入
+  ---
+  duration_ms: 2.058459
+  type: 'test'
+  ...
+# Subtest: CR-006 · 探针场景改写：识别在飞时保存换件 → 迟到结果不回填、不弹、不谎报
+ok 61 - CR-006 · 探针场景改写：识别在飞时保存换件 → 迟到结果不回填、不弹、不谎报
+  ---
+  duration_ms: 9.721583
+  type: 'test'
+  ...
+# Subtest: CR-006 · 卸载后旧结果失效
+ok 62 - CR-006 · 卸载后旧结果失效
+  ---
+  duration_ms: 2.8305
+  type: 'test'
+  ...
+# Subtest: CR-006 · 新请求顶掉旧请求：旧回调不覆盖新请求的回填与状态
+ok 63 - CR-006 · 新请求顶掉旧请求：旧回调不覆盖新请求的回填与状态
+  ---
+  duration_ms: 2.915417
+  type: 'test'
+  ...
+# Subtest: CR-006 · OCR 通道同一规则：换件后迟到的 OCR 结果作废
+ok 64 - CR-006 · OCR 通道同一规则：换件后迟到的 OCR 结果作废
+  ---
+  duration_ms: 2.191584
+  type: 'test'
+  ...
+# Subtest: CR-006 · 有效请求不回归：同一表单仍「只填空字段」+ 恰好上报一次（含抽取失败兜底）
+ok 65 - CR-006 · 有效请求不回归：同一表单仍「只填空字段」+ 恰好上报一次（含抽取失败兜底）
+  ---
+  duration_ms: 4.057375
+  type: 'test'
+  ...
+# Subtest: CR-006 · 重试（再录一次）走同一套失效规则：重试后旧请求的结果作废
+ok 66 - CR-006 · 重试（再录一次）走同一套失效规则：重试后旧请求的结果作废
+  ---
+  duration_ms: 2.460917
+  type: 'test'
+  ...
+# Subtest: CR-007 · 探针 MUTED_STILL_TRIGGERS_NEW_ALERT 期望行为：静音跨档 → 0 条普通提醒、角标 0，且去重位**落盘**
+ok 67 - CR-007 · 探针 MUTED_STILL_TRIGGERS_NEW_ALERT 期望行为：静音跨档 → 0 条普通提醒、角标 0，且去重位**落盘**
+  ---
+  duration_ms: 5.126
+  type: 'test'
+  ...
+# Subtest: CR-007 · 首页 onShow 真实路径：静音物品跨档不进 toast，toast 件数 = 铃铛角标 = 仅正常物品
+ok 68 - CR-007 · 首页 onShow 真实路径：静音物品跨档不进 toast，toast 件数 = 铃铛角标 = 仅正常物品
+  ---
+  duration_ms: 5.050917
+  type: 'test'
+  ...
+# Subtest: CR-008 · 探针 FINAL_IGNORES_DND 期望行为：免打扰期间 `home.showScanTips(alerts.scanAll())` 不弹、内存与磁盘均无 handledAt；退出后补提示恰好一次并落盘
+ok 69 - CR-008 · 探针 FINAL_IGNORES_DND 期望行为：免打扰期间 `home.showScanTips(alerts.scanAll())` 不弹、内存与磁盘均无 handledAt；退出后补提示恰好一次并落盘
+  ---
+  duration_ms: 2.266917
+  type: 'test'
+  ...
+# Subtest: CR-008 · 提醒页重复进入：免打扰期间多次 render 始终挂起（无 toast、无横幅、留在 muted、磁盘无 handledAt）；退出后恰好一次
+ok 70 - CR-008 · 提醒页重复进入：免打扰期间多次 render 始终挂起（无 toast、无横幅、留在 muted、磁盘无 handledAt）；退出后恰好一次
+  ---
+  duration_ms: 3.286417
+  type: 'test'
+  ...
+# Subtest: CR-008 · 通知关闭：终局既不提示也不归档（机会不丢）；重开提醒后补提示恰好一次
+ok 71 - CR-008 · 通知关闭：终局既不提示也不归档（机会不丢）；重开提醒后补提示恰好一次
+  ---
+  duration_ms: 1.597083
+  type: 'test'
+  ...
+# Subtest: CR-007/008 · 跨日推进：静音物品 T7→3→1→0→E 全程 0 条普通提醒、角标 0，到期当天终局恰好一次，去重位连续落盘
+ok 72 - CR-007/008 · 跨日推进：静音物品 T7→3→1→0→E 全程 0 条普通提醒、角标 0，到期当天终局恰好一次，去重位连续落盘
+  ---
+  duration_ms: 1.5475
+  type: 'test'
+  ...
+# Subtest: CR-010 · 删除分类时清理 lastCategory 与 lastShelfByCat 引用
+ok 73 - CR-010 · 删除分类时清理 lastCategory 与 lastShelfByCat 引用
+  ---
+  duration_ms: 5.805
+  type: 'test'
+  ...
+# Subtest: CR-010 · 探针场景改写：悬空 lastCategory 不被采用、保存被拦、不静默建分类
+ok 74 - CR-010 · 探针场景改写：悬空 lastCategory 不被采用、保存被拦、不静默建分类
+  ---
+  duration_ms: 4.996042
+  type: 'test'
+  ...
+# Subtest: CR-010 · 完整操作链：新建分类 → 录入 → 删物品 → 删分类 → 连续录入下一件不选中已删分类
+ok 75 - CR-010 · 完整操作链：新建分类 → 录入 → 删物品 → 删分类 → 连续录入下一件不选中已删分类
+  ---
+  duration_ms: 6.393958
+  type: 'test'
+  ...
+# Subtest: CR-010 · 合法分类的预填与建议仍有效（防御不误伤）
+ok 76 - CR-010 · 合法分类的预填与建议仍有效（防御不误伤）
+  ---
+  duration_ms: 0.87125
+  type: 'test'
+  ...
+# Subtest: CR-010 · 共享层 applyBatchDefaults：悬空 lastCategory 不预填（两端同一实现）
+ok 77 - CR-010 · 共享层 applyBatchDefaults：悬空 lastCategory 不预填（两端同一实现）
+  ---
+  duration_ms: 0.141
+  type: 'test'
+  ...
+# Subtest: CR-011 · 触发路径：隐藏的生产组半组错误 → 保存被拦并切到生产组；清除误选日期后直填组可保存
+ok 78 - CR-011 · 触发路径：隐藏的生产组半组错误 → 保存被拦并切到生产组；清除误选日期后直填组可保存
+  ---
+  duration_ms: 8.216583
+  type: 'test'
+  ...
+# Subtest: CR-011 · 多组编辑：「清空这一组」移除开封组，生产组原样保留；直填组单字段清除即清组
+ok 79 - CR-011 · 多组编辑：「清空这一组」移除开封组，生产组原样保留；直填组单字段清除即清组
+  ---
+  duration_ms: 2.865708
+  type: 'test'
+  ...
+# Subtest: CR-011 · 清空生产组：日期 + 保质期值一起清，开封 / 直填不动；清除同时清「来自语音」标记
+ok 80 - CR-011 · 清空生产组：日期 + 保质期值一起清，开封 / 直填不动；清除同时清「来自语音」标记
+  ---
+  duration_ms: 1.0165
+  type: 'test'
+  ...
+# Subtest: CR-011 · 定位规则：当前组自己有错不切走；只有分类 / 名称错不切组；第一个有错的隐藏组按 生产→开封→直填
+ok 81 - CR-011 · 定位规则：当前组自己有错不切走；只有分类 / 名称错不切组；第一个有错的隐藏组按 生产→开封→直填
+  ---
+  duration_ms: 1.946167
+  type: 'test'
+  ...
+# Subtest: CR-011 · WXML：三组日期都有清除入口（catchtap，不冒泡到整行开日历）；生产 / 开封组有「清空这一组」
+ok 82 - CR-011 · WXML：三组日期都有清除入口（catchtap，不冒泡到整行开日历）；生产 / 开封组有「清空这一组」
+  ---
+  duration_ms: 3.219125
+  type: 'test'
+  ...
+# Subtest: CR-012 · 成功识别：每个字段「理解成 / 实际填了 / 原因 / 分组」可核对，且与最终表单一致
+ok 83 - CR-012 · 成功识别：每个字段「理解成 / 实际填了 / 原因 / 分组」可核对，且与最终表单一致
+  ---
+  duration_ms: 7.288625
+  type: 'test'
+  ...
+# Subtest: CR-012 · 字段已有值（no_field）：理解成的值可见、表单原值不被覆盖、原因写明
+ok 84 - CR-012 · 字段已有值（no_field）：理解成的值可见、表单原值不被覆盖、原因写明
+  ---
+  duration_ms: 1.843667
+  type: 'test'
+  ...
+# Subtest: CR-012 · 组合期限：该字段行标 compound 并说明留空原因；其他字段照常
+ok 85 - CR-012 · 组合期限：该字段行标 compound 并说明留空原因；其他字段照常
+  ---
+  duration_ms: 1.764333
+  type: 'test'
+  ...
+# Subtest: CR-012 · 无可用字段（not_extracted）：六行全部「未识别到」，仍可核对
+ok 86 - CR-012 · 无可用字段（not_extracted）：六行全部「未识别到」，仍可核对
+  ---
+  duration_ms: 1.19675
+  type: 'test'
+  ...
+# Subtest: CR-012 · OCR 通道同一结构（部分识别：直填组）
+ok 87 - CR-012 · OCR 通道同一结构（部分识别：直填组）
+  ---
+  duration_ms: 1.666875
+  type: 'test'
+  ...
+# Subtest: CR-012 · 点一行 → 关浮层（照常反馈）并定位到字段：切组 + 日期字段开日历；名称行只切回表单
+ok 88 - CR-012 · 点一行 → 关浮层（照常反馈）并定位到字段：切组 + 日期字段开日历；名称行只切回表单
+  ---
+  duration_ms: 2.301083
+  type: 'test'
+  ...
+# Subtest: CR-012 · WXML：两个结果浮层都渲染清单且每行可点；点行按冒泡语义不会被容器关层再丢上下文
+ok 89 - CR-012 · WXML：两个结果浮层都渲染清单且每行可点；点行按冒泡语义不会被容器关层再丢上下文
+  ---
+  duration_ms: 7.4375
+  type: 'test'
+  ...
+# Subtest: CR-013 · 探针场景改写：三种模式下「仅识别到名称」均保留当前分组
+ok 90 - CR-013 · 探针场景改写：三种模式下「仅识别到名称」均保留当前分组
+  ---
+  duration_ms: 20.83975
+  type: 'test'
+  ...
+# Subtest: CR-013 · 识别到有效日期组仍按规则切换（不因修 CR-013 而失去 F2.7.8③）
+ok 91 - CR-013 · 识别到有效日期组仍按规则切换（不因修 CR-013 而失去 F2.7.8③）
+  ---
+  duration_ms: 8.2945
+  type: 'test'
+  ...
+# Subtest: CR-013 · 编辑初始化：根级 mode 与推断结果一致（form.mode 同步）
+ok 92 - CR-013 · 编辑初始化：根级 mode 与推断结果一致（form.mode 同步）
+  ---
+  duration_ms: 3.673084
+  type: 'test'
+  ...
+# Subtest: CR-013 · 连续录入重置：新表单的根级 mode 与 form.mode 一起回默认
+ok 93 - CR-013 · 连续录入重置：新表单的根级 mode 与 form.mode 一起回默认
+  ---
+  duration_ms: 4.124083
+  type: 'test'
+  ...
+# Subtest: CR-016 · 探针场景改写：1900-01 视图里 1899 年的补位格全部 disabled（旧行为：可选）
+ok 94 - CR-016 · 探针场景改写：1900-01 视图里 1899 年的补位格全部 disabled（旧行为：可选）
+  ---
+  duration_ms: 1.648167
+  type: 'test'
+  ...
+# Subtest: CR-016 · 上界：9999-12 视图里 10000 年的补位格 disabled（直填允许未来也不例外）
+ok 95 - CR-016 · 上界：9999-12 视图里 10000 年的补位格 disabled（直填允许未来也不例外）
+  ---
+  duration_ms: 0.20425
+  type: 'test'
+  ...
+# Subtest: CR-016 · 字段日期规则不变：生产 / 开封目标禁未来，直填目标允许未来；界内补位格保持可用
+ok 96 - CR-016 · 字段日期规则不变：生产 / 开封目标禁未来，直填目标允许未来；界内补位格保持可用
+  ---
+  duration_ms: 0.203041
+  type: 'test'
+  ...
+# Subtest: CR-016 · isSelectable：与格子 disabled 同源的防御判读
+ok 97 - CR-016 · isSelectable：与格子 disabled 同源的防御判读
+  ---
+  duration_ms: 0.256375
+  type: 'test'
+  ...
+# Subtest: CR-016 · 页面 onCalPick：越界 ISO 即使格子数据被改成可选也不回填、不关层
+ok 98 - CR-016 · 页面 onCalPick：越界 ISO 即使格子数据被改成可选也不回填、不关层
+  ---
+  duration_ms: 3.058042
+  type: 'test'
+  ...
+# Subtest: 月末 clamp：1/31 + 1 个月 = 2/28（平年）
+ok 99 - 月末 clamp：1/31 + 1 个月 = 2/28（平年）
+  ---
+  duration_ms: 2.103833
+  type: 'test'
+  ...
+# Subtest: 月末 clamp：1/31 + 1 个月 = 2/29（闰年 2028）
+ok 100 - 月末 clamp：1/31 + 1 个月 = 2/29（闰年 2028）
+  ---
+  duration_ms: 0.129167
+  type: 'test'
+  ...
+# Subtest: 月末 clamp：1/30 + 1 个月 = 2/28
+ok 101 - 月末 clamp：1/30 + 1 个月 = 2/28
+  ---
+  duration_ms: 0.056709
+  type: 'test'
+  ...
+# Subtest: 闰年 2/29 + 1 年 = 2/28（不滚到 3/1）
+ok 102 - 闰年 2/29 + 1 年 = 2/28（不滚到 3/1）
+  ---
+  duration_ms: 0.066917
+  type: 'test'
+  ...
+# Subtest: 闰年 2/29 + 4 年 = 2/29（仍是闰年）
+ok 103 - 闰年 2/29 + 4 年 = 2/29（仍是闰年）
+  ---
+  duration_ms: 0.114167
+  type: 'test'
+  ...
+# Subtest: 非闰年 2/28 + 1 年 = 2/28
+ok 104 - 非闰年 2/28 + 1 年 = 2/28
+  ---
+  duration_ms: 0.047125
+  type: 'test'
+  ...
+# Subtest: 加月份跨年：11/15 + 3 个月 = 次年 2/15
+ok 105 - 加月份跨年：11/15 + 3 个月 = 次年 2/15
+  ---
+  duration_ms: 0.104625
+  type: 'test'
+  ...
+# Subtest: 减月份跨年：1/15 − 2 个月 = 上年 11/15
+ok 106 - 减月份跨年：1/15 − 2 个月 = 上年 11/15
+  ---
+  duration_ms: 0.045833
+  type: 'test'
+  ...
+# Subtest: 加天数跨月跨年
+ok 107 - 加天数跨月跨年
+  ---
+  duration_ms: 0.296291
+  type: 'test'
+  ...
+# Subtest: ISO 往返：toISO(fromISO(s)) === s
+ok 108 - ISO 往返：toISO(fromISO(s)) === s
+  ---
+  duration_ms: 0.346542
+  type: 'test'
+  ...
+# Subtest: daysBetween 是精确天数差（不跨月漂移）
+ok 109 - daysBetween 是精确天数差（不跨月漂移）
+  ---
+  duration_ms: 0.130833
+  type: 'test'
+  ...
+# Subtest: today() 归零到当天 00:00（不受当前时分秒影响）
+ok 110 - today() 归零到当天 00:00（不受当前时分秒影响）
+  ---
+  duration_ms: 0.049708
+  type: 'test'
+  ...
+# Subtest: calcExpiry：单位年/月/天各自换算正确
+ok 111 - calcExpiry：单位年/月/天各自换算正确
+  ---
+  duration_ms: 0.063083
+  type: 'test'
+  ...
+# Subtest: calcExpiry：非法值返回 null（不产生 NaN 日期）
+ok 112 - calcExpiry：非法值返回 null（不产生 NaN 日期）
+  ---
+  duration_ms: 0.0405
+  type: 'test'
+  ...
+# Subtest: UTF-8 字节序判据：排序结果必须等于按字节序排的结果（大批用例）
+ok 113 - UTF-8 字节序判据：排序结果必须等于按字节序排的结果（大批用例）
+  ---
+  duration_ms: 1.726375
+  type: 'test'
+  ...
+# Subtest: 码元序反例：emoji 的位置必须按**码位序**（不是 JS 默认 sort 的码元序）
+ok 114 - 码元序反例：emoji 的位置必须按**码位序**（不是 JS 默认 sort 的码元序）
+  ---
+  duration_ms: 0.104291
+  type: 'test'
+  ...
+# Subtest: 排列性质：输出必须是输入行的排列（不丢行、不多行、保留第一次出现的写法）
+ok 115 - 排列性质：输出必须是输入行的排列（不丢行、不多行、保留第一次出现的写法）
+  ---
+  duration_ms: 0.186208
+  type: 'test'
+  ...
+# Subtest: 开关：忽略大小写（默认开）
+ok 116 - 开关：忽略大小写（默认开）
+  ---
+  duration_ms: 0.080167
+  type: 'test'
+  ...
+# Subtest: 开关：去首尾空白（默认开）
+ok 117 - 开关：去首尾空白（默认开）
+  ---
+  duration_ms: 0.132917
+  type: 'test'
+  ...
+# Subtest: 行尾规范化：\\r\\n 与单独的 \\r 都算换行（不能把一行拆成两行）
+ok 118 - 行尾规范化：\\r\\n 与单独的 \\r 都算换行（不能把一行拆成两行）
+  ---
+  duration_ms: 0.057584
+  type: 'test'
+  ...
+# Subtest: 空行丢弃：去空白后为空的行不算内容
+ok 119 - 空行丢弃：去空白后为空的行不算内容
+  ---
+  duration_ms: 0.055792
+  type: 'test'
+  ...
+# Subtest: 特殊键（__proto__ / constructor / toString）不许污染原型
+ok 120 - 特殊键（__proto__ / constructor / toString）不许污染原型
+  ---
+  duration_ms: 0.059209
+  type: 'test'
+  ...
+# Subtest: 输入上限就是 10 万码元（规格写死 —— 上限被改大/改小都必须变红）
+ok 121 - 输入上限就是 10 万码元（规格写死 —— 上限被改大/改小都必须变红）
+  ---
+  duration_ms: 0.257
+  type: 'test'
+  ...
+# Subtest: 输入太长要如实报错（不许截断）
+ok 122 - 输入太长要如实报错（不许截断）
+  ---
+  duration_ms: 0.32475
+  type: 'test'
+  ...
+# Subtest: 空串：0 行、0 结果（不是 1 行）
+ok 123 - 空串：0 行、0 结果（不是 1 行）
+  ---
+  duration_ms: 0.829708
+  type: 'test'
+  ...
+# Subtest: CR-014：仅浏览（不录任何物品）→ 首次冷启动标识已落盘，第二次冷启动标识稳定
+ok 124 - CR-014：仅浏览（不录任何物品）→ 首次冷启动标识已落盘，第二次冷启动标识稳定
+  ---
+  duration_ms: 6.140958
+  type: 'test'
+  ...
+# Subtest: CR-014：storage.load 契约 —— 空存储返回 deviceIdFresh:true；落盘后再 load 同一标识且 fresh:false
+ok 125 - CR-014：storage.load 契约 —— 空存储返回 deviceIdFresh:true；落盘后再 load 同一标识且 fresh:false
+  ---
+  duration_ms: 0.435042
+  type: 'test'
+  ...
+# Subtest: CR-014：损坏恢复 → 沿用影子键里的既有标识与隐私偏好，重置落盘后仍保留
+ok 126 - CR-014：损坏恢复 → 沿用影子键里的既有标识与隐私偏好，重置落盘后仍保留
+  ---
+  duration_ms: 0.3905
+  type: 'test'
+  ...
+# Subtest: CR-015（复审）：损坏冷启动（app.onLaunch 全链路）完成后 `_corrupted` 副本仍在；之后的正常保存才清理
+ok 127 - CR-015（复审）：损坏冷启动（app.onLaunch 全链路）完成后 `_corrupted` 副本仍在；之后的正常保存才清理
+  ---
+  duration_ms: 1.838833
+  type: 'test'
+  ...
+# Subtest: CR-014：全新设备但影子键已有隐私偏好 → 初始化落盘不覆盖用户选择
+ok 128 - CR-014：全新设备但影子键已有隐私偏好 → 初始化落盘不覆盖用户选择
+  ---
+  duration_ms: 0.41875
+  type: 'test'
+  ...
+# Subtest: CR-014：首次落盘失败 → console.warn 留痕（有明确降级路径，不静默）
+ok 129 - CR-014：首次落盘失败 → console.warn 留痕（有明确降级路径，不静默）
+  ---
+  duration_ms: 0.364583
+  type: 'test'
+  ...
+# Subtest: 只填生产组 → 到期日 = 生产日期 + 保质期，来源 shelf
+ok 130 - 只填生产组 → 到期日 = 生产日期 + 保质期，来源 shelf
+  ---
+  duration_ms: 3.002166
+  type: 'test'
+  ...
+# Subtest: 只填开封组 → 到期日 = 开封日期 + 开封后期限，来源 open
+ok 131 - 只填开封组 → 到期日 = 开封日期 + 开封后期限，来源 open
+  ---
+  duration_ms: 0.217083
+  type: 'test'
+  ...
+# Subtest: 只填直填组 → 到期日 = 直填值，来源 direct（§6.1.6）
+ok 132 - 只填直填组 → 到期日 = 直填值，来源 direct（§6.1.6）
+  ---
+  duration_ms: 0.114
+  type: 'test'
+  ...
+# Subtest: 生产组 + 直填组 → 取 min（直填更晚时 shelf 胜出）
+ok 133 - 生产组 + 直填组 → 取 min（直填更晚时 shelf 胜出）
+  ---
+  duration_ms: 0.097833
+  type: 'test'
+  ...
+# Subtest: 生产组 + 直填组 → 取 min（直填更早时 direct 胜出）
+ok 134 - 生产组 + 直填组 → 取 min（直填更早时 direct 胜出）
+  ---
+  duration_ms: 0.149333
+  type: 'test'
+  ...
+# Subtest: 三组同填 → 取最早者
+ok 135 - 三组同填 → 取最早者
+  ---
+  duration_ms: 0.131958
+  type: 'test'
+  ...
+# Subtest: 同日并列 → 来源优先级 open > direct > shelf
+ok 136 - 同日并列 → 来源优先级 open > direct > shelf
+  ---
+  duration_ms: 0.067375
+  type: 'test'
+  ...
+# Subtest: 直填值非法（2 月 30 日 / 年越界）→ 按未填处理，不参与取 min
+ok 137 - 直填值非法（2 月 30 日 / 年越界）→ 按未填处理，不参与取 min
+  ---
+  duration_ms: 0.138875
+  type: 'test'
+  ...
+# Subtest: 直填允许早于今天（如实记录已过期）
+ok 138 - 直填允许早于今天（如实记录已过期）
+  ---
+  duration_ms: 0.294833
+  type: 'test'
+  ...
+# Subtest: 三组皆空 → 没有有效到期日（decorate 的 status = invalid）
+ok 139 - 三组皆空 → 没有有效到期日（decorate 的 status = invalid）
+  ---
+  duration_ms: 0.494208
+  type: 'test'
+  ...
+# Subtest: 到期日年份 > 9999 → invalid（§6.2 硬判据）
+ok 140 - 到期日年份 > 9999 → invalid（§6.2 硬判据）
+  ---
+  duration_ms: 0.212083
+  type: 'test'
+  ...
+# Subtest: decorate 的来源标注：openBased / directBased 与胜出一致
+ok 141 - decorate 的来源标注：openBased / directBased 与胜出一致
+  ---
+  duration_ms: 0.137042
+  type: 'test'
+  ...
+# exportBackup 失败：待办读盘状态 corrupted
+# exportBackup 失败：待办读盘状态 badVersion
+# storageRemoveFailed shelf-life-manager-v1_todo
+# Subtest: M9 · exportBackup：输出恰 12 键（L1 的 11 键 + todo），todo 与待办存储信封同构、不含密钥
+ok 142 - M9 · exportBackup：输出恰 12 键（L1 的 11 键 + todo），todo 与待办存储信封同构、不含密钥
+  ---
+  duration_ms: 3.228542
+  type: 'test'
+  ...
+# Subtest: M10 · exportBackup：待办读盘**错误态**（损坏）→ 备份失败退出，不得以空数组冒充完整备份
+ok 143 - M10 · exportBackup：待办读盘**错误态**（损坏）→ 备份失败退出，不得以空数组冒充完整备份
+  ---
+  duration_ms: 0.552416
+  type: 'test'
+  ...
+# Subtest: M10 · exportBackup：待办**版本不认识** → 同样失败退出（形状变了不猜）
+ok 144 - M10 · exportBackup：待办**版本不认识** → 同样失败退出（形状变了不猜）
+  ---
+  duration_ms: 0.283666
+  type: 'test'
+  ...
+# Subtest: M10 · exportBackup：待办**合法空态**（本机没有待办）→ 备份成功，tasks 为空数组
+ok 145 - M10 · exportBackup：待办**合法空态**（本机没有待办）→ 备份成功，tasks 为空数组
+  ---
+  duration_ms: 0.296542
+  type: 'test'
+  ...
+# Subtest: exportBackup：L1 导出产物生成异常 → 失败退出（reason = exportFailed），不得抛未捕获异常
+ok 146 - exportBackup：L1 导出产物生成异常 → 失败退出（reason = exportFailed），不得抛未捕获异常
+  ---
+  duration_ms: 0.199042
+  type: 'test'
+  ...
+# Subtest: M11 · clearAll：全量清空**必须连待办独立键一起清掉**（它不在主库根对象里）
+ok 147 - M11 · clearAll：全量清空**必须连待办独立键一起清掉**（它不在主库根对象里）
+  ---
+  duration_ms: 1.047875
+  type: 'test'
+  ...
+# Subtest: M11 · clearAll：待办键**删除失败** → failures 如实列出该项、ok 为假（不得谎报清空完成）
+ok 148 - M11 · clearAll：待办键**删除失败** → failures 如实列出该项、ok 为假（不得谎报清空完成）
+  ---
+  duration_ms: 0.831041
+  type: 'test'
+  ...
+# Subtest: 独立导出：updatedAt = **数据更新时间**（存储原值），exportedAt = **导出时刻**（两者各归其位）
+ok 149 - 独立导出：updatedAt = **数据更新时间**（存储原值），exportedAt = **导出时刻**（两者各归其位）
+  ---
+  duration_ms: 0.149792
+  type: 'test'
+  ...
+# Subtest: 信封构造是**同一份**（组合备份的 todo 与独立导出共用 `exportTasksPayload`）
+ok 150 - 信封构造是**同一份**（组合备份的 todo 与独立导出共用 `exportTasksPayload`）
+  ---
+  duration_ms: 0.421666
+  type: 'test'
+  ...
+# Subtest: 导出产物顶层恰好 11 键（§5.7 / DoD 43 · r62 起含 ledgerEntries）
+ok 151 - 导出产物顶层恰好 11 键（§5.7 / DoD 43 · r62 起含 ledgerEntries）
+  ---
+  duration_ms: 3.899417
+  type: 'test'
+  ...
+# Subtest: 导出**必须**带 ledgerEntries（否则账目不随备份走 = 备份恢复后账目全没了 · 记账 PRD B5.5）
+ok 152 - 导出**必须**带 ledgerEntries（否则账目不随备份走 = 备份恢复后账目全没了 · 记账 PRD B5.5）
+  ---
+  duration_ms: 0.218584
+  type: 'test'
+  ...
+# Subtest: 导出**必须**带 weights（否则备份恢复时体重记录不会被带走 = 静默失败 · 模块 PRD B6.2）
+ok 153 - 导出**必须**带 weights（否则备份恢复时体重记录不会被带走 = 静默失败 · 模块 PRD B6.2）
+  ---
+  duration_ms: 0.0845
+  type: 'test'
+  ...
+# Subtest: 导出**必须**带 weightSettings（否则备份恢复后目标 / 身高 / 单位静默清空 = 用户白设了一次 · F07-B8）
+ok 154 - 导出**必须**带 weightSettings（否则备份恢复后目标 / 身高 / 单位静默清空 = 用户白设了一次 · F07-B8）
+  ---
+  duration_ms: 0.141917
+  type: 'test'
+  ...
+# Subtest: 导出在 `DB.weightSettings` **缺失**时也必须带这个键（否则顶层键集合按路径而异）
+ok 155 - 导出在 `DB.weightSettings` **缺失**时也必须带这个键（否则顶层键集合按路径而异）
+  ---
+  duration_ms: 0.100542
+  type: 'test'
+  ...
+# Subtest: 导出在 `DB.weights` **缺失**时也必须带这个键（否则顶层键集合按路径而异）
+ok 156 - 导出在 `DB.weights` **缺失**时也必须带这个键（否则顶层键集合按路径而异）
+  ---
+  duration_ms: 0.080125
+  type: 'test'
+  ...
+# Subtest: 导出**必须**带 analytics（否则回导会把「关闭埋点」静默复位为开启）
+ok 157 - 导出**必须**带 analytics（否则回导会把「关闭埋点」静默复位为开启）
+  ---
+  duration_ms: 0.125375
+  type: 'test'
+  ...
+# Subtest: 导出 / 回导往返：物品、分类、设置逐字一致（DoD 22）
+ok 158 - 导出 / 回导往返：物品、分类、设置逐字一致（DoD 22）
+  ---
+  duration_ms: 0.094041
+  type: 'test'
+  ...
+# Subtest: 往返后**直填到期日**不丢（§6.1.6 / DoD 92⑤）
+ok 159 - 往返后**直填到期日**不丢（§6.1.6 / DoD 92⑤）
+  ---
+  duration_ms: 0.329625
+  type: 'test'
+  ...
+# Subtest: 旧导出**缺 directExpiry 键** → 按空串容错（不报错、不丢数据）
+ok 160 - 旧导出**缺 directExpiry 键** → 按空串容错（不报错、不丢数据）
+  ---
+  duration_ms: 0.3855
+  type: 'test'
+  ...
+# Subtest: findTool：找不到返回 null；工具注册表是**代码内置常量**（3 个工具 · D-185 起）
+ok 161 - findTool：找不到返回 null；工具注册表是**代码内置常量**（3 个工具 · D-185 起）
+  ---
+  duration_ms: 0.141042
+  type: 'test'
+  ...
+# Subtest: 注册表：**多页工具**（记账 / 待办）必须声明落点路由并标 `multi`
+ok 162 - 注册表：**多页工具**（记账 / 待办）必须声明落点路由并标 `multi`
+  ---
+  duration_ms: 0.049417
+  type: 'test'
+  ...
+# Subtest: 工具注册表 / 设备状态**不进导出**（它们不是用户数据，§4.4.1）
+ok 163 - 工具注册表 / 设备状态**不进导出**（它们不是用户数据，§4.4.1）
+  ---
+  duration_ms: 0.843584
+  type: 'test'
+  ...
+# Subtest: R-1 · 全量清空 → **保质期新增页的表单草稿失效**（F-07:141 / F-07-AC-14）
+ok 164 - R-1 · 全量清空 → **保质期新增页的表单草稿失效**（F-07:141 / F-07-AC-14）
+  ---
+  duration_ms: 5.6695
+  type: 'test'
+  ...
+# Subtest: R-1 · 全量清空 → **编辑态的新增页不留旧 id**（保存不会去改一条不存在的记录）
+ok 165 - R-1 · 全量清空 → **编辑态的新增页不留旧 id**（保存不会去改一条不存在的记录）
+  ---
+  duration_ms: 2.031625
+  type: 'test'
+  ...
+# Subtest: R-1 附带 · 全量清空后 **编辑态的标题跟着回「添加」**（标题不许还写着「编辑」）
+ok 166 - R-1 附带 · 全量清空后 **编辑态的标题跟着回「添加」**（标题不许还写着「编辑」）
+  ---
+  duration_ms: 1.626792
+  type: 'test'
+  ...
+# Subtest: R-1 · 全量清空 → **记账「记一笔」的表单草稿失效**（ledger B5.6 / F-07-AC-14）
+ok 167 - R-1 · 全量清空 → **记账「记一笔」的表单草稿失效**（ledger B5.6 / F-07-AC-14）
+  ---
+  duration_ms: 3.237834
+  type: 'test'
+  ...
+# Subtest: R-1 · 全量清空 → **记账采集页的识别临时态失效**（在飞识别 / 核对浮层 / 草稿）
+ok 168 - R-1 · 全量清空 → **记账采集页的识别临时态失效**（在飞识别 / 核对浮层 / 草稿）
+  ---
+  duration_ms: 2.311084
+  type: 'test'
+  ...
+# Subtest: R-1 · 记账模块级「清空账目」→ **只清账目模块的会话态**（待办草稿不动 · F-06-AC-07）
+ok 169 - R-1 · 记账模块级「清空账目」→ **只清账目模块的会话态**（待办草稿不动 · F-06-AC-07）
+  ---
+  duration_ms: 7.48
+  type: 'test'
+  ...
+# Subtest: R-1 附带 · 设置中心的失效链路**不许自递归**（否则「清空全部数据」会卡住十几秒）
+ok 170 - R-1 附带 · 设置中心的失效链路**不许自递归**（否则「清空全部数据」会卡住十几秒）
+  ---
+  duration_ms: 0.534583
+  type: 'test'
+  ...
+# Subtest: R-1 附带 · 记账设置页的模块级失效**不许自递归**
+ok 171 - R-1 附带 · 记账设置页的模块级失效**不许自递归**
+  ---
+  duration_ms: 0.269708
+  type: 'test'
+  ...
+# Subtest: R-2 · `todoStore.clear()`：**空库幂等成功**（不许谎报「清空失败」）
+ok 172 - R-2 · `todoStore.clear()`：**空库幂等成功**（不许谎报「清空失败」）
+  ---
+  duration_ms: 0.42125
+  type: 'test'
+  ...
+# Subtest: R-2 · `todoStore.clear()`：**键真的还在** → 必须报失败（不许把真失败说成成功）
+ok 173 - R-2 · `todoStore.clear()`：**键真的还在** → 必须报失败（不许把真失败说成成功）
+  ---
+  duration_ms: 0.387209
+  type: 'test'
+  ...
+# Subtest: R-2 · 设置中心「清空待办」：**本机 0 条 → 入口置灰 + 不弹确认框 + 如实说明**
+ok 174 - R-2 · 设置中心「清空待办」：**本机 0 条 → 入口置灰 + 不弹确认框 + 如实说明**
+  ---
+  duration_ms: 2.141208
+  type: 'test'
+  ...
+# Subtest: R-2 · 设置中心「清空待办」：**有 1 条 → 入口可点**（不许把正常路径也置灰）
+ok 175 - R-2 · 设置中心「清空待办」：**有 1 条 → 入口可点**（不许把正常路径也置灰）
+  ---
+  duration_ms: 3.386375
+  type: 'test'
+  ...
+# Subtest: format.remainParts ≡ core.daysParts（逐日比对，防漂移）
+ok 176 - format.remainParts ≡ core.daysParts（逐日比对，防漂移）
+  ---
+  duration_ms: 0.744875
+  type: 'test'
+  ...
+# Subtest: format.remainParts：null → 「日期无效」
+ok 177 - format.remainParts：null → 「日期无效」
+  ---
+  duration_ms: 0.188666
+  type: 'test'
+  ...
+# Subtest: visibleItems：已到期 → 即将到期 → 时间充足 → 日期无效（分组置顶）
+ok 178 - visibleItems：已到期 → 即将到期 → 时间充足 → 日期无效（分组置顶）
+  ---
+  duration_ms: 0.453542
+  type: 'test'
+  ...
+# Subtest: visibleItems：组内按剩余天数升序；同天数按创建时间倒序
+ok 179 - visibleItems：组内按剩余天数升序；同天数按创建时间倒序
+  ---
+  duration_ms: 0.073167
+  type: 'test'
+  ...
+# Subtest: visibleItems：分类筛选 / 状态筛选都生效
+ok 180 - visibleItems：分类筛选 / 状态筛选都生效
+  ---
+  duration_ms: 0.199417
+  type: 'test'
+  ...
+# Subtest: 内置分类名与工具名走 i18n，且与 L1 注册表**逐字一致**（防漂移）
+ok 181 - 内置分类名与工具名走 i18n，且与 L1 注册表**逐字一致**（防漂移）
+  ---
+  duration_ms: 0.171708
+  type: 'test'
+  ...
+# Subtest: 用户自建分类用用户自己的名字（不是内置名）
+ok 182 - 用户自建分类用用户自己的名字（不是内置名）
+  ---
+  duration_ms: 0.107333
+  type: 'test'
+  ...
+# Subtest: monthCells：恒 42 格（6 行 × 7 列）
+ok 183 - monthCells：恒 42 格（6 行 × 7 列）
+  ---
+  duration_ms: 1.569667
+  type: 'test'
+  ...
+# Subtest: monthCells：月首偏移正确（2026-01-01 是周四 → 首格偏移 4）
+ok 184 - monthCells：月首偏移正确（2026-01-01 是周四 → 首格偏移 4）
+  ---
+  duration_ms: 0.353916
+  type: 'test'
+  ...
+# Subtest: monthCells：闰年二月有 29 天
+ok 185 - monthCells：闰年二月有 29 天
+  ---
+  duration_ms: 0.373042
+  type: 'test'
+  ...
+# Subtest: monthCells：生产/开封目标**拒绝未来日期**（disabled），直填目标允许
+ok 186 - monthCells：生产/开封目标**拒绝未来日期**（disabled），直填目标允许
+  ---
+  duration_ms: 0.236
+  type: 'test'
+  ...
+# Subtest: shiftMonth：跨年翻页正确
+ok 187 - shiftMonth：跨年翻页正确
+  ---
+  duration_ms: 0.077333
+  type: 'test'
+  ...
+# Subtest: shiftMonth：年界夹在 [1900, 9999]（§6.4）
+ok 188 - shiftMonth：年界夹在 [1900, 9999]（§6.4）
+  ---
+  duration_ms: 0.09125
+  type: 'test'
+  ...
+# Subtest: canShift：到边界就停
+ok 189 - canShift：到边界就停
+  ---
+  duration_ms: 0.041916
+  type: 'test'
+  ...
+# Subtest: i18n：字典里不得出现「台账」（DoD 95 的小程序端同构）
+ok 190 - i18n：字典里不得出现「台账」（DoD 95 的小程序端同构）
+  ---
+  duration_ms: 0.40925
+  type: 'test'
+  ...
+# Subtest: i18n：占位符格式化的缺键不吞掉原文（留给断言发现）
+ok 191 - i18n：占位符格式化的缺键不吞掉原文（留给断言发现）
+  ---
+  duration_ms: 0.096042
+  type: 'test'
+  ...
+# Subtest: i18n：点号路径取不到时返回键名本身（不返回 undefined）
+ok 192 - i18n：点号路径取不到时返回键名本身（不返回 undefined）
+  ---
+  duration_ms: 0.040417
+  type: 'test'
+  ...
+# Subtest: NFKC 逐码位裁判：U+FF01–U+FF5E 与 U+3000 的分解结果必须等于本实现
+ok 193 - NFKC 逐码位裁判：U+FF01–U+FF5E 与 U+3000 的分解结果必须等于本实现
+  ---
+  duration_ms: 2.85575
+  type: 'test'
+  ...
+# Subtest: NFKC 不能当整体裁判：半角片假名、℃ 等「本工具故意不动」的码位，NFKC 却会改（反例钉死）
+ok 194 - NFKC 不能当整体裁判：半角片假名、℃ 等「本工具故意不动」的码位，NFKC 却会改（反例钉死）
+  ---
+  duration_ms: 0.148375
+  type: 'test'
+  ...
+# Subtest: 算术不变量：全角→半角必须恰好是 −0xFEE0（区间内）/ U+3000→U+0020
+ok 195 - 算术不变量：全角→半角必须恰好是 −0xFEE0（区间内）/ U+3000→U+0020
+  ---
+  duration_ms: 0.58575
+  type: 'test'
+  ...
+# Subtest: 表意空格必须单独一条规则：它**不在** U+FF01–U+FF5E 区间内（区间判断覆盖不到）
+ok 196 - 表意空格必须单独一条规则：它**不在** U+FF01–U+FF5E 区间内（区间判断覆盖不到）
+  ---
+  duration_ms: 0.085958
+  type: 'test'
+  ...
+# Subtest: 明确不覆盖的码位必须**原样不动**（逐条钉死，不许「看着像就转」）
+ok 197 - 明确不覆盖的码位必须**原样不动**（逐条钉死，不许「看着像就转」）
+  ---
+  duration_ms: 0.205292
+  type: 'test'
+  ...
+# Subtest: 往返恒等：纯全角样本 全→半→全 必须回到原样
+ok 198 - 往返恒等：纯全角样本 全→半→全 必须回到原样
+  ---
+  duration_ms: 0.056959
+  type: 'test'
+  ...
+# Subtest: 往返恒等：纯半角样本 半→全→半 必须回到原样
+ok 199 - 往返恒等：纯半角样本 半→全→半 必须回到原样
+  ---
+  duration_ms: 0.102375
+  type: 'test'
+  ...
+# Subtest: ⚠️ 已知行为钉死：半角→全角会把 ASCII 字母数字也转成全角（与中文输入法一致）
+ok 200 - ⚠️ 已知行为钉死：半角→全角会把 ASCII 字母数字也转成全角（与中文输入法一致）
+  ---
+  duration_ms: 0.983708
+  type: 'test'
+  ...
+# Subtest: 孤立代理对不许被破坏（UTF-16 的半个字符）
+ok 201 - 孤立代理对不许被破坏（UTF-16 的半个字符）
+  ---
+  duration_ms: 0.326417
+  type: 'test'
+  ...
+# Subtest: 输入上限就是 10 万码元（规格写死 —— 上限被改大/改小都必须变红）
+ok 202 - 输入上限就是 10 万码元（规格写死 —— 上限被改大/改小都必须变红）
+  ---
+  duration_ms: 0.32075
+  type: 'test'
+  ...
+# Subtest: 输入太长要如实报错（不许截断 —— 截断 = 结果是错的）
+ok 203 - 输入太长要如实报错（不许截断 —— 截断 = 结果是错的）
+  ---
+  duration_ms: 0.119042
+  type: 'test'
+  ...
+# Subtest: 空串与普通文本：changed 必须是「被转换的码位数」
+ok 204 - 空串与普通文本：changed 必须是「被转换的码位数」
+  ---
+  duration_ms: 0.057625
+  type: 'test'
+  ...
+# Subtest: groupComplete：日期 + 正整数 = 完整
+ok 205 - groupComplete：日期 + 正整数 = 完整
+  ---
+  duration_ms: 1.5415
+  type: 'test'
+  ...
+# Subtest: groupComplete：无日期 / 非正整数 / 小数 = 不完整
+ok 206 - groupComplete：无日期 / 非正整数 / 小数 = 不完整
+  ---
+  duration_ms: 0.140167
+  type: 'test'
+  ...
+# Subtest: groupHasValue：只有「携带信息」才算有值
+ok 207 - groupHasValue：只有「携带信息」才算有值
+  ---
+  duration_ms: 0.075708
+  type: 'test'
+  ...
+# Subtest: isHalfGroup：有日期无期限 / 有期限无日期 = 半组
+ok 208 - isHalfGroup：有日期无期限 / 有期限无日期 = 半组
+  ---
+  duration_ms: 0.141167
+  type: 'test'
+  ...
+# Subtest: isHalfGroup：两字段皆空 = **不是**半组（惰性记录，合法）
+ok 209 - isHalfGroup：两字段皆空 = **不是**半组（惰性记录，合法）
+  ---
+  duration_ms: 0.064042
+  type: 'test'
+  ...
+# Subtest: isHalfGroup：完整组 = 不是半组
+ok 210 - isHalfGroup：完整组 = 不是半组
+  ---
+  duration_ms: 0.048125
+  type: 'test'
+  ...
+# Subtest: reachedBuckets：区间口径（≤ 档位值即到达）
+ok 211 - reachedBuckets：区间口径（≤ 档位值即到达）
+  ---
+  duration_ms: 0.4855
+  type: 'test'
+  ...
+# Subtest: reachedBuckets：阈值可调 → 档位名带值（T7 / T15 / T30）
+ok 212 - reachedBuckets：阈值可调 → 档位名带值（T7 / T15 / T30）
+  ---
+  duration_ms: 0.110584
+  type: 'test'
+  ...
+# Subtest: hasBit：**位集合匹配**，不是子串匹配（T15 不得命中 1 档）
+ok 213 - hasBit：**位集合匹配**，不是子串匹配（T15 不得命中 1 档）
+  ---
+  duration_ms: 0.295208
+  type: 'test'
+  ...
+# Subtest: addBit：幂等追加
+ok 214 - addBit：幂等追加
+  ---
+  duration_ms: 0.637125
+  type: 'test'
+  ...
+# Subtest: alertBucket：取最紧迫档位；空串 = 未到任何档位
+ok 215 - alertBucket：取最紧迫档位；空串 = 未到任何档位
+  ---
+  duration_ms: 0.162833
+  type: 'test'
+  ...
+# Subtest: 档位去重：同一物品同一档位只触发一次（置位后不再命中）
+ok 216 - 档位去重：同一物品同一档位只触发一次（置位后不再命中）
+  ---
+  duration_ms: 0.0925
+  type: 'test'
+  ...
+# Subtest: 跨档不漏档：剩 5 天 → 剩 3 天 → 剩 1 天，各触发一次新档位
+ok 217 - 跨档不漏档：剩 5 天 → 剩 3 天 → 剩 1 天，各触发一次新档位
+  ---
+  duration_ms: 0.07275
+  type: 'test'
+  ...
+# Subtest: 阈值从 7 改 15 → T15 是新档位，且不误判 1/3/0 里程碑
+ok 218 - 阈值从 7 改 15 → T15 是新档位，且不误判 1/3/0 里程碑
+  ---
+  duration_ms: 0.060875
+  type: 'test'
+  ...
+# Subtest: RFC 一手向量：MD5 / SHA-1 / SHA-256 必须逐条命中
+ok 219 - RFC 一手向量：MD5 / SHA-1 / SHA-256 必须逐条命中
+  ---
+  duration_ms: 139.804083
+  type: 'test'
+  ...
+# Subtest: 与 Node crypto（OpenSSL，另一套实现）逐字节对拍
+ok 220 - 与 Node crypto（OpenSSL，另一套实现）逐字节对拍
+  ---
+  duration_ms: 1.649542
+  type: 'test'
+  ...
+# Subtest: 常数表的**独立推导**：MD5 的 T 表 = floor(2³²×|sin i|)
+ok 221 - 常数表的**独立推导**：MD5 的 T 表 = floor(2³²×|sin i|)
+  ---
+  duration_ms: 0.814125
+  type: 'test'
+  ...
+# Subtest: 常数表的**独立推导**：SHA-256 的 K 表 = 前 64 个质数立方根的分数部分 ×2³²
+ok 222 - 常数表的**独立推导**：SHA-256 的 K 表 = 前 64 个质数立方根的分数部分 ×2³²
+  ---
+  duration_ms: 0.734708
+  type: 'test'
+  ...
+# Subtest: 字节数按 UTF-8 算（中文 3 字节 / emoji 4 字节）
+ok 223 - 字节数按 UTF-8 算（中文 3 字节 / emoji 4 字节）
+  ---
+  duration_ms: 0.244792
+  type: 'test'
+  ...
+# Subtest: 单算法入口与批量入口必须一致
+ok 224 - 单算法入口与批量入口必须一致
+  ---
+  duration_ms: 0.204959
+  type: 'test'
+  ...
+# Subtest: 不认识算法 → E_HASH_ALG（不得给出半个结果）
+ok 225 - 不认识算法 → E_HASH_ALG（不得给出半个结果）
+  ---
+  duration_ms: 0.495125
+  type: 'test'
+  ...
+# Subtest: 目录项 29 个（v1.0 的 10 个 + 二期增量 19 个），二维码 r46 起**已转上线**（不再占位）
+ok 226 - 目录项 29 个（v1.0 的 10 个 + 二期增量 19 个），二维码 r46 起**已转上线**（不再占位）
+  ---
+  duration_ms: 1.004708
+  type: 'test'
+  ...
+# Subtest: 目录项 ≠ 工具注册项：百宝箱的工具描述独立导出
+ok 227 - 目录项 ≠ 工具注册项：百宝箱的工具描述独立导出
+  ---
+  duration_ms: 1.277542
+  type: 'test'
+  ...
+# Subtest: 分类：图片 6 项 / 拼图 2 项 / 计算 6 项 / 其他 3 项 / 开发 12 项
+ok 228 - 分类：图片 6 项 / 拼图 2 项 / 计算 6 项 / 其他 3 项 / 开发 12 项
+  ---
+  duration_ms: 1.65175
+  type: 'test'
+  ...
+# Subtest: 搜索：名称 / 说明 / 关键词三处命中即算命中；不区分大小写
+ok 229 - 搜索：名称 / 说明 / 关键词三处命中即算命中；不区分大小写
+  ---
+  duration_ms: 0.279833
+  type: 'test'
+  ...
+# Subtest: 推荐区：只推已上线的（占位项不该出现在推荐位），最多 n 条
+ok 230 - 推荐区：只推已上线的（占位项不该出现在推荐位），最多 n 条
+  ---
+  duration_ms: 0.17825
+  type: 'test'
+  ...
+# Subtest: 单位换算：只做同类单位互换（独立手算）
+ok 231 - 单位换算：只做同类单位互换（独立手算）
+  ---
+  duration_ms: 0.113708
+  type: 'test'
+  ...
+# Subtest: 温度：摄氏 / 华氏 / 开尔文（不是倍率，单独算）
+ok 232 - 温度：摄氏 / 华氏 / 开尔文（不是倍率，单独算）
+  ---
+  duration_ms: 0.142833
+  type: 'test'
+  ...
+# Subtest: 数字展示：去尾零、默认 4 位、温度 1 位
+ok 233 - 数字展示：去尾零、默认 4 位、温度 1 位
+  ---
+  duration_ms: 0.158333
+  type: 'test'
+  ...
+# Subtest: BMI：70kg/175cm ≈ 22.86；85kg/170cm ≈ 29.41
+ok 234 - BMI：70kg/175cm ≈ 22.86；85kg/170cm ≈ 29.41
+  ---
+  duration_ms: 0.331958
+  type: 'test'
+  ...
+# Subtest: BMI 分级边界：18.4 / 18.5 / 24.0 / 28.0 各自落在哪一档
+ok 235 - BMI 分级边界：18.4 / 18.5 / 24.0 / 28.0 各自落在哪一档
+  ---
+  duration_ms: 0.371
+  type: 'test'
+  ...
+# Subtest: BMI 越界：身高不在 30–250cm、体重不在 2–300kg → null（不就近取整）
+ok 236 - BMI 越界：身高不在 30–250cm、体重不在 2–300kg → null（不就近取整）
+  ---
+  duration_ms: 0.117541
+  type: 'test'
+  ...
+# Subtest: 日期间隔：结束日 − 开始日（不含开始日、含结束日）
+ok 237 - 日期间隔：结束日 − 开始日（不含开始日、含结束日）
+  ---
+  duration_ms: 1.062917
+  type: 'test'
+  ...
+# Subtest: 工作日：只算周一~周五（2026-10-01 是周四 → 10/2~10/8 含 5 个工作日）
+ok 238 - 工作日：只算周一~周五（2026-10-01 是周四 → 10/2~10/8 含 5 个工作日）
+  ---
+  duration_ms: 0.071125
+  type: 'test'
+  ...
+# Subtest: 距今天数 / 生日倒计时：跨年自动处理
+ok 239 - 距今天数 / 生日倒计时：跨年自动处理
+  ---
+  duration_ms: 0.095417
+  type: 'test'
+  ...
+# Subtest: 选择困难：同种子同结果；候选去重（保序）
+ok 240 - 选择困难：同种子同结果；候选去重（保序）
+  ---
+  duration_ms: 0.20475
+  type: 'test'
+  ...
+# Subtest: 【F05-AC-04】点「换一个」→ 结果**必须**变化（旧实现 n=2 时 48.71% 的概率换不掉）
+ok 241 - 【F05-AC-04】点「换一个」→ 结果**必须**变化（旧实现 n=2 时 48.71% 的概率换不掉）
+  ---
+  duration_ms: 53.353667
+  type: 'test'
+  ...
+# Subtest: 【F05-AC-04】同种子连点两次 → 结果相同（可复现）；同一起点连点整条链也一致
+ok 242 - 【F05-AC-04】同种子连点两次 → 结果相同（可复现）；同一起点连点整条链也一致
+  ---
+  duration_ms: 0.132958
+  type: 'test'
+  ...
+# Subtest: 【r49】把界面显示的种子填回去 → 必须复现同一项（否则「可复现」只是一句空话）
+ok 243 - 【r49】把界面显示的种子填回去 → 必须复现同一项（否则「可复现」只是一句空话）
+  ---
+  duration_ms: 0.083291
+  type: 'test'
+  ...
+# Subtest: 【r49】连点不得出现可见周期（旧实现 n=3 是 0 1 2 0 1 2 的完美周期 3）
+ok 244 - 【r49】连点不得出现可见周期（旧实现 n=3 是 0 1 2 0 1 2 的完美周期 3）
+  ---
+  duration_ms: 0.379916
+  type: 'test'
+  ...
+# Subtest: 【r49】「换一个」的落点分布仍均匀（不能因为「保证换得掉」而偏置）
+ok 245 - 【r49】「换一个」的落点分布仍均匀（不能因为「保证换得掉」而偏置）
+  ---
+  duration_ms: 11.605167
+  type: 'test'
+  ...
+# Subtest: 【r49】候选上限 20：超出部分不参与抽取，且总数如实上报（界面据此明说）
+ok 246 - 【r49】候选上限 20：超出部分不参与抽取，且总数如实上报（界面据此明说）
+  ---
+  duration_ms: 0.15475
+  type: 'test'
+  ...
+# Subtest: 【r49】种子输入解析：空 = 随机；非数字 / 越界 = 非法（界面要提示并保留上一次的种子）
+ok 247 - 【r49】种子输入解析：空 = 随机；非数字 / 越界 = 非法（界面要提示并保留上一次的种子）
+  ---
+  duration_ms: 0.147875
+  type: 'test'
+  ...
+# Subtest: 换种子必须换得出不同结果（退化哈希会挂；这条**不能**写成恒真）
+ok 248 - 换种子必须换得出不同结果（退化哈希会挂；这条**不能**写成恒真）
+  ---
+  duration_ms: 0.17775
+  type: 'test'
+  ...
+# Subtest: 降采样：长边 > 4096 等比缩小；小图不缩
+ok 249 - 降采样：长边 > 4096 等比缩小；小图不缩
+  ---
+  duration_ms: 0.076333
+  type: 'test'
+  ...
+# Subtest: 切图：9 格、面积守恒、余数像素分给靠前的格子、序号连续
+ok 250 - 切图：9 格、面积守恒、余数像素分给靠前的格子、序号连续
+  ---
+  duration_ms: 0.112959
+  type: 'test'
+  ...
+# Subtest: 拼接：统一宽度 + 间距；总高超上限标记 overflow
+ok 251 - 拼接：统一宽度 + 间距；总高超上限标记 overflow
+  ---
+  duration_ms: 0.124875
+  type: 'test'
+  ...
+# Subtest: 常用尺寸预设：4 档，数值固定（改了就等于改了规格）
+ok 252 - 常用尺寸预设：4 档，数值固定（改了就等于改了规格）
+  ---
+  duration_ms: 0.05525
+  type: 'test'
+  ...
+# Subtest: 压缩策略：最多 5 次迭代；非法目标返回 null
+ok 253 - 压缩策略：最多 5 次迭代；非法目标返回 null
+  ---
+  duration_ms: 1.023417
+  type: 'test'
+  ...
+# Subtest: 输出格式闭集：jpg / png / webp
+ok 254 - 输出格式闭集：jpg / png / webp
+  ---
+  duration_ms: 0.106583
+  type: 'test'
+  ...
+# Subtest: 房贷：0% 利率退化成 P/n（等额本息不除零、不出 NaN）
+ok 255 - 房贷：0% 利率退化成 P/n（等额本息不除零、不出 NaN）
+  ---
+  duration_ms: 0.262625
+  type: 'test'
+  ...
+# Subtest: 房贷：等额本息的封闭解（手算 P=1000、i=1%、n=12 → 月供 88.8487887）
+ok 256 - 房贷：等额本息的封闭解（手算 P=1000、i=1%、n=12 → 月供 88.8487887）
+  ---
+  duration_ms: 0.078792
+  type: 'test'
+  ...
+# Subtest: 房贷：等额本金逐月递减，总利息可手算（1200/1年/12% → 总利息 78 元）
+ok 257 - 房贷：等额本金逐月递减，总利息可手算（1200/1年/12% → 总利息 78 元）
+  ---
+  duration_ms: 0.059833
+  type: 'test'
+  ...
+# Subtest: 房贷：末期一次结清尾差 → **期末剩余本金精确为 0**
+ok 258 - 房贷：末期一次结清尾差 → **期末剩余本金精确为 0**
+  ---
+  duration_ms: 0.144875
+  type: 'test'
+  ...
+# Subtest: 房贷：同样条件下，等额本金的总利息**小于**等额本息
+ok 259 - 房贷：同样条件下，等额本金的总利息**小于**等额本息
+  ---
+  duration_ms: 0.124541
+  type: 'test'
+  ...
+# Subtest: 房贷：还款方式认默认值（未知值当等额本息）
+ok 260 - 房贷：还款方式认默认值（未知值当等额本息）
+  ---
+  duration_ms: 0.206
+  type: 'test'
+  ...
+# Subtest: 定投：0 利率终值 = 月投 × 期数（无收益也无损耗）
+ok 261 - 定投：0 利率终值 = 月投 × 期数（无收益也无损耗）
+  ---
+  duration_ms: 0.099583
+  type: 'test'
+  ...
+# Subtest: 定投：用**几何月率**而不是 r/12 线性近似（12%/1年 → 12646.4979）
+ok 262 - 定投：用**几何月率**而不是 r/12 线性近似（12%/1年 → 12646.4979）
+  ---
+  duration_ms: 0.065542
+  type: 'test'
+  ...
+# Subtest: 定投：逐年曲线的分桶正确（累计投入 = 12×月投×年数）
+ok 263 - 定投：逐年曲线的分桶正确（累计投入 = 12×月投×年数）
+  ---
+  duration_ms: 0.0455
+  type: 'test'
+  ...
+# Subtest: 定投：目标倒推是定投的**反函数**（100万/10年/5% → 约 6478/月）
+ok 264 - 定投：目标倒推是定投的**反函数**（100万/10年/5% → 约 6478/月）
+  ---
+  duration_ms: 0.084292
+  type: 'test'
+  ...
+# Subtest: 房贷 / 定投：输入越界一律返回 null（不返回 NaN、不静默算错）
+ok 265 - 房贷 / 定投：输入越界一律返回 null（不返回 NaN、不静默算错）
+  ---
+  duration_ms: 0.062792
+  type: 'test'
+  ...
+# Subtest: 房贷 / 定投：输入框来的是**字符串**也要能算（数字串 = 同值数字）
+ok 266 - 房贷 / 定投：输入框来的是**字符串**也要能算（数字串 = 同值数字）
+  ---
+  duration_ms: 0.440625
+  type: 'test'
+  ...
+# Subtest: 定投：每月投 0 块是合法的（结果全 0，不是错）
+ok 267 - 定投：每月投 0 块是合法的（结果全 0，不是错）
+  ---
+  duration_ms: 0.036375
+  type: 'test'
+  ...
+# Subtest: 输入边界常量已导出（页面要拿它们拼提示文案，不能写死另一套数）
+ok 268 - 输入边界常量已导出（页面要拿它们拼提示文案，不能写死另一套数）
+  ---
+  duration_ms: 0.035084
+  type: 'test'
+  ...
+# Subtest: 证件照：mm→px 按 300dpi 换算（25mm→295px、35mm→413px；非法输入返回 0）
+ok 269 - 证件照：mm→px 按 300dpi 换算（25mm→295px、35mm→413px；非法输入返回 0）
+  ---
+  duration_ms: 0.060875
+  type: 'test'
+  ...
+# Subtest: 证件照：标准尺寸表只存 mm，取像素时现算（7 个尺寸 / 3 种相纸 / 4 个底色）
+ok 270 - 证件照：标准尺寸表只存 mm，取像素时现算（7 个尺寸 / 3 种相纸 / 4 个底色）
+  ---
+  duration_ms: 0.117458
+  type: 'test'
+  ...
+# Subtest: 证件照：cover 裁切**保持源图比例**（不得拉伸 = 人变形 = 证件照作废）
+ok 271 - 证件照：cover 裁切**保持源图比例**（不得拉伸 = 人变形 = 证件照作废）
+  ---
+  duration_ms: 0.079416
+  type: 'test'
+  ...
+# Subtest: 证件照：背景色估计取**四边中位色**（纯色图估出来就是那个色）
+ok 272 - 证件照：背景色估计取**四边中位色**（纯色图估出来就是那个色）
+  ---
+  duration_ms: 0.166333
+  type: 'test'
+  ...
+# Subtest: 证件照：底色替换只换**容差带内**的像素，比例必须如实上报
+ok 273 - 证件照：底色替换只换**容差带内**的像素，比例必须如实上报
+  ---
+  duration_ms: 0.21325
+  type: 'test'
+  ...
+# Subtest: 证件照：羽化带是**线性过渡**（人像边缘不该出现硬锯齿）
+ok 274 - 证件照：羽化带是**线性过渡**（人像边缘不该出现硬锯齿）
+  ---
+  duration_ms: 0.064875
+  type: 'test'
+  ...
+# Subtest: 证件照：相纸排版的**张数只跟物理尺寸有关**（五寸 10 张 / 六寸 12 张 / A4 64 张）
+ok 275 - 证件照：相纸排版的**张数只跟物理尺寸有关**（五寸 10 张 / 六寸 12 张 / A4 64 张）
+  ---
+  duration_ms: 0.385708
+  type: 'test'
+  ...
+# Subtest: 证件照：背景替换比例下限是 **L1 常量**（页面写死 = 改了一边另一边对不上）
+ok 276 - 证件照：背景替换比例下限是 **L1 常量**（页面写死 = 改了一边另一边对不上）
+  ---
+  duration_ms: 0.03275
+  type: 'test'
+  ...
+# Subtest: 证件照：目录项 photo / printsheet 挂在同一张证件照页，且**仍不进 core.TOOLS**
+ok 277 - 证件照：目录项 photo / printsheet 挂在同一张证件照页，且**仍不进 core.TOOLS**
+  ---
+  duration_ms: 0.059375
+  type: 'test'
+  ...
+# Subtest: 拼豆：色卡 221 色 + 各系色数 + 抽查 hex（与一手来源逐色一致）
+ok 278 - 拼豆：色卡 221 色 + 各系色数 + 抽查 hex（与一手来源逐色一致）
+  ---
+  duration_ms: 0.321416
+  type: 'test'
+  ...
+# Subtest: 拼豆：色卡校验和 = 1644299012（任何一处 hex 转录错 → 校验和必变）
+ok 279 - 拼豆：色卡校验和 = 1644299012（任何一处 hex 转录错 → 校验和必变）
+  ---
+  duration_ms: 0.163084
+  type: 'test'
+  ...
+# Subtest: 拼豆：221 个色**各自匹配回自己**（最近色算法没退化成常数）
+ok 280 - 拼豆：221 个色**各自匹配回自己**（最近色算法没退化成常数）
+  ---
+  duration_ms: 8.810584
+  type: 'test'
+  ...
+# Subtest: 拼豆：格数几何（长边 = 板型边长，短边按比例四舍五入）+ 非法输入返回 null
+ok 281 - 拼豆：格数几何（长边 = 板型边长，短边按比例四舍五入）+ 非法输入返回 null
+  ---
+  duration_ms: 0.144834
+  type: 'test'
+  ...
+# Subtest: 拼豆：色差 ΔE76（同色 = 0；相近色 < 合并上限；明显不同的色 ≫ 上限）
+ok 282 - 拼豆：色差 ΔE76（同色 = 0；相近色 < 合并上限；明显不同的色 ≫ 上限）
+  ---
+  duration_ms: 0.096708
+  type: 'test'
+  ...
+# Subtest: 拼豆：色差**不能退化成只比亮度**（亮度几乎相同、色相完全不同的两个色必须分得开）
+ok 283 - 拼豆：色差**不能退化成只比亮度**（亮度几乎相同、色相完全不同的两个色必须分得开）
+  ---
+  duration_ms: 0.06075
+  type: 'test'
+  ...
+# Subtest: 拼豆：纯色图 → 1 色 / 48 颗 / 图例 = 该色号
+ok 284 - 拼豆：纯色图 → 1 色 / 48 颗 / 图例 = 该色号
+  ---
+  duration_ms: 0.480584
+  type: 'test'
+  ...
+# Subtest: 拼豆：两色图（左半浅黄 / 右半黑）→ 2 色 / 各 24 颗
+ok 285 - 拼豆：两色图（左半浅黄 / 右半黑）→ 2 色 / 各 24 颗
+  ---
+  duration_ms: 0.189416
+  type: 'test'
+  ...
+# Subtest: 拼豆：用色上限 1 + 两个**相近**色 → 合并成 1 色（merged = 1）
+ok 286 - 拼豆：用色上限 1 + 两个**相近**色 → 合并成 1 色（merged = 1）
+  ---
+  duration_ms: 0.18
+  type: 'test'
+  ...
+# Subtest: 拼豆：用色上限 1 + 两个**明显不同**的色 → **合并不了就如实上报 excess**（不许硬合）
+ok 287 - 拼豆：用色上限 1 + 两个**明显不同**的色 → **合并不了就如实上报 excess**（不许硬合）
+  ---
+  duration_ms: 0.153291
+  type: 'test'
+  ...
+# Subtest: 拼豆：非法输入 → null（不抛异常）
+ok 288 - 拼豆：非法输入 → null（不抛异常）
+  ---
+  duration_ms: 0.052375
+  type: 'test'
+  ...
+# Subtest: 拼豆：板型 5 种（14/15/29/56/57）+ 用色上限区间 4~60（页面输入框按这个校验）
+ok 289 - 拼豆：板型 5 种（14/15/29/56/57）+ 用色上限区间 4~60（页面输入框按这个校验）
+  ---
+  duration_ms: 0.041792
+  type: 'test'
+  ...
+# Subtest: 拼豆：用色上限**归一化**（清空/非数字 → 默认 20；越界 → 夹到 4~60）
+ok 290 - 拼豆：用色上限**归一化**（清空/非数字 → 默认 20；越界 → 夹到 4~60）
+  ---
+  duration_ms: 0.056709
+  type: 'test'
+  ...
+# Subtest: 拼豆：目录项 beads 在目录里（图片分类），但**仍不进 core.TOOLS**
+ok 291 - 拼豆：目录项 beads 在目录里（图片分类），但**仍不进 core.TOOLS**
+  ---
+  duration_ms: 0.054459
+  type: 'test'
+  ...
+# Subtest: 拼豆：搜索「beads」只命中拼豆目录项，且能按分类过滤
+ok 292 - 拼豆：搜索「beads」只命中拼豆目录项，且能按分类过滤
+  ---
+  duration_ms: 0.085625
+  type: 'test'
+  ...
+# Subtest: L1 层**零宿主 API**（可裸 require；不碰 document / wx / 定时器）
+ok 293 - L1 层**零宿主 API**（可裸 require；不碰 document / wx / 定时器）
+  ---
+  duration_ms: 9.738333
+  type: 'test'
+  ...
+# Subtest: L1 层**零中文字面量**（用户可见文案一律走 i18n 字典）
+ok 294 - L1 层**零中文字面量**（用户可见文案一律走 i18n 字典）
+  ---
+  duration_ms: 6.395291
+  type: 'test'
+  ...
+# Subtest: JSON 格式化：2 空格（缺省）/ 0 空格（压缩）/ 4 空格
+ok 295 - JSON 格式化：2 空格（缺省）/ 0 空格（压缩）/ 4 空格
+  ---
+  duration_ms: 0.192917
+  type: 'test'
+  ...
+# Subtest: JSON 错误行列 == **V8 自己报的**（跨端一致：只取 position，行列自己算）
+ok 296 - JSON 错误行列 == **V8 自己报的**（跨端一致：只取 position，行列自己算）
+  ---
+  duration_ms: 0.265542
+  type: 'test'
+  ...
+# Subtest: JSON 非法输入一律 ok:false（截断 / 空串 / 尾逗号）
+ok 297 - JSON 非法输入一律 ok:false（截断 / 空串 / 尾逗号）
+  ---
+  duration_ms: 0.103083
+  type: 'test'
+  ...
+# Subtest: Base64 编码 == **Node Buffer**（UTF-8 安全）
+ok 298 - Base64 编码 == **Node Buffer**（UTF-8 安全）
+  ---
+  duration_ms: 0.352625
+  type: 'test'
+  ...
+# Subtest: Base64 解码 == Buffer 往返（多字节 / 表情 / 换行）
+ok 299 - Base64 解码 == Buffer 往返（多字节 / 表情 / 换行）
+  ---
+  duration_ms: 0.308875
+  type: 'test'
+  ...
+# Subtest: Base64 URL-safe：与 Buffer 的 base64url 语义对齐（+ → -、/ → _、去补位）
+ok 300 - Base64 URL-safe：与 Buffer 的 base64url 语义对齐（+ → -、/ → _、去补位）
+  ---
+  duration_ms: 0.175334
+  type: 'test'
+  ...
+# Subtest: Base64 非法输入：非法字符 / 长度余 1 → E_B64；非法 UTF-8 → E_B64_UTF8
+ok 301 - Base64 非法输入：非法字符 / 长度余 1 → E_B64；非法 UTF-8 → E_B64_UTF8
+  ---
+  duration_ms: 0.049458
+  type: 'test'
+  ...
+# Subtest: Base64：孤立代理 → U+FFFD（不能产出 CESU-8）
+ok 302 - Base64：孤立代理 → U+FFFD（不能产出 CESU-8）
+  ---
+  duration_ms: 0.042333
+  type: 'test'
+  ...
+# Subtest: URL 编解码 == encodeURIComponent / decodeURIComponent；非法百分号 → E_URL
+ok 303 - URL 编解码 == encodeURIComponent / decodeURIComponent；非法百分号 → E_URL
+  ---
+  duration_ms: 0.074333
+  type: 'test'
+  ...
+# Subtest: URL query：保序 + 重复键保留 + `+` 还原成空格 + 不吃 \# 之后
+ok 304 - URL query：保序 + 重复键保留 + `+` 还原成空格 + 不吃 \# 之后
+  ---
+  duration_ms: 0.150959
+  type: 'test'
+  ...
+# Subtest: URL query 遇到解不开的段：整条 ok:false，但**该段仍保留**（标 bad，不静默丢弃）
+ok 305 - URL query 遇到解不开的段：整条 ok:false，但**该段仍保留**（标 bad，不静默丢弃）
+  ---
+  duration_ms: 0.051083
+  type: 'test'
+  ...
+# Subtest: 时间戳位数规则写死：≤10 位按秒，>10 位按毫秒（可显式覆盖）
+ok 306 - 时间戳位数规则写死：≤10 位按秒，>10 位按毫秒（可显式覆盖）
+  ---
+  duration_ms: 0.104292
+  type: 'test'
+  ...
+# Subtest: 时间戳 → 墙上时间：**显式时区**（UTC+8 手算 / UTC 纪元）
+ok 307 - 时间戳 → 墙上时间：**显式时区**（UTC+8 手算 / UTC 纪元）
+  ---
+  duration_ms: 0.089458
+  type: 'test'
+  ...
+# Subtest: 日期时间 → 毫秒（显式时区）；**不存在的日历日如实报错**（2026-02-30）
+ok 308 - 日期时间 → 毫秒（显式时区）；**不存在的日历日如实报错**（2026-02-30）
+  ---
+  duration_ms: 0.149042
+  type: 'test'
+  ...
+# Subtest: 相对时间：月/年按**墙上日历**算（不是 30/365 天近似）
+ok 309 - 相对时间：月/年按**墙上日历**算（不是 30/365 天近似）
+  ---
+  duration_ms: 0.105958
+  type: 'test'
+  ...
+# Subtest: 相对时间：**过去方向与未来方向必须对称**（r45 实测缺陷：昨天曾被算成「1 个月」）
+ok 310 - 相对时间：**过去方向与未来方向必须对称**（r45 实测缺陷：昨天曾被算成「1 个月」）
+  ---
+  duration_ms: 0.171041
+  type: 'test'
+  ...
+# Subtest: Cron 解析：只支持 5 段 + 越界/反向区间/步长 0 一律报错
+ok 311 - Cron 解析：只支持 5 段 + 越界/反向区间/步长 0 一律报错
+  ---
+  duration_ms: 0.290666
+  type: 'test'
+  ...
+# Subtest: Cron 下次运行 == **暴力逐分钟扫描**（8 个表达式 × 3 个时区）
+ok 312 - Cron 下次运行 == **暴力逐分钟扫描**（8 个表达式 × 3 个时区）
+  ---
+  duration_ms: 44.045417
+  type: 'test'
+  ...
+# Subtest: Cron：**日/周同时限定取「或」**（crontab 标准语义，能区分「或」与「且」两种实现）
+ok 313 - Cron：**日/周同时限定取「或」**（crontab 标准语义，能区分「或」与「且」两种实现）
+  ---
+  duration_ms: 0.132625
+  type: 'test'
+  ...
+# Subtest: Cron：4 年内无匹配 → 如实报错 E_CRON_NONE（不返回空数组充数）
+ok 314 - Cron：4 年内无匹配 → 如实报错 E_CRON_NONE（不返回空数组充数）
+  ---
+  duration_ms: 0.219542
+  type: 'test'
+  ...
+# Subtest: Cron：取 N 次 + 周 7 == 周日（都归一到 0）
+ok 315 - Cron：取 N 次 + 周 7 == 周日（都归一到 0）
+  ---
+  duration_ms: 0.08925
+  type: 'test'
+  ...
+# Subtest: 颜色解析：\#RGB / \#RRGGBB / 无\# / rgb() / hsl()；非法一律报错
+ok 316 - 颜色解析：\#RGB / \#RRGGBB / 无\# / rgb() / hsl()；非法一律报错
+  ---
+  duration_ms: 0.735833
+  type: 'test'
+  ...
+# Subtest: 颜色 HSL 往返（手算 6 色：红/绿/蓝/黄/品红/青/灰）
+ok 317 - 颜色 HSL 往返（手算 6 色：红/绿/蓝/黄/品红/青/灰）
+  ---
+  duration_ms: 0.083167
+  type: 'test'
+  ...
+# Subtest: 颜色对色（色相 + 180°）：红 → 青
+ok 318 - 颜色对色（色相 + 180°）：红 → 青
+  ---
+  duration_ms: 0.081333
+  type: 'test'
+  ...
+# Subtest: 颜色 → Mard 色号：221 色**逐色匹配回自己**，delta 是真实 ΔE76
+ok 319 - 颜色 → Mard 色号：221 色**逐色匹配回自己**，delta 是真实 ΔE76
+  ---
+  duration_ms: 0.865667
+  type: 'test'
+  ...
+# Subtest: 二维码：与独立裁判逐格一致（12 组元数据 + 3 组整幅矩阵）
+ok 320 - 二维码：与独立裁判逐格一致（12 组元数据 + 3 组整幅矩阵）
+  ---
+  duration_ms: 16.201375
+  type: 'test'
+  ...
+# Subtest: 二维码：错误码守恒（空内容 / 超容量），且**不截断不偷换内容**
+ok 321 - 二维码：错误码守恒（空内容 / 超容量），且**不截断不偷换内容**
+  ---
+  duration_ms: 3.027333
+  type: 'test'
+  ...
+# Subtest: 二维码：**不偷偷升纠错等级**（选 L 就是 L；参考实现默认会升）
+ok 322 - 二维码：**不偷偷升纠错等级**（选 L 就是 L；参考实现默认会升）
+  ---
+  duration_ms: 1.44025
+  type: 'test'
+  ...
+# Subtest: 二维码：容量登记表与编码器**互相锁死**（ISO/IEC 18004 官方表，逐版 20 组）
+ok 323 - 二维码：容量登记表与编码器**互相锁死**（ISO/IEC 18004 官方表，逐版 20 组）
+  ---
+  duration_ms: 44.943917
+  type: 'test'
+  ...
+# Subtest: 二维码：ISO/IEC 18004 的**结构规定**（定位图形 / 定时图形 / 固定深色模块）
+ok 324 - 二维码：ISO/IEC 18004 的**结构规定**（定位图形 / 定时图形 / 固定深色模块）
+  ---
+  duration_ms: 0.460291
+  type: 'test'
+  ...
+# Subtest: 二维码：布局几何 —— 模块宽**整数**、**装得下**、且是**能装下的最大整数**
+ok 325 - 二维码：布局几何 —— 模块宽**整数**、**装得下**、且是**能装下的最大整数**
+  ---
+  duration_ms: 0.326709
+  type: 'test'
+  ...
+# Subtest: 亲戚：直系祖先 ——「外」标记挂在**母系环节**上（f,f,f=曾祖父 · f,m,f=曾外祖父 · m,f,f=外曾祖父 · m,m,f=外曾外祖父）
+ok 326 - 亲戚：直系祖先 ——「外」标记挂在**母系环节**上（f,f,f=曾祖父 · f,m,f=曾外祖父 · m,f,f=外曾祖父 · m,m,f=外曾外祖父）
+  ---
+  duration_ms: 7.442625
+  type: 'test'
+  ...
+# Subtest: 亲戚：**归并** —— 同一父母的兄弟姐妹共享父母（爸爸的哥哥的妈妈 = 奶奶，不是「伯奶奶」）
+ok 327 - 亲戚：**归并** —— 同一父母的兄弟姐妹共享父母（爸爸的哥哥的妈妈 = 奶奶，不是「伯奶奶」）
+  ---
+  duration_ms: 0.89675
+  type: 'test'
+  ...
+# Subtest: 亲戚：旁系长辈 —— **通称优先**（伯父 / 叔叔 / 姑姑 / 舅舅 / 姨妈，不是「大姑 / 大舅 / 大姨」）
+ok 328 - 亲戚：旁系长辈 —— **通称优先**（伯父 / 叔叔 / 姑姑 / 舅舅 / 姨妈，不是「大姑 / 大舅 / 大姨」）
+  ---
+  duration_ms: 2.206375
+  type: 'test'
+  ...
+# Subtest: 亲戚：旁系长辈的配偶 —— 伯母 / 婶婶 / 姑父 / 舅妈 / 姨父
+ok 329 - 亲戚：旁系长辈的配偶 —— 伯母 / 婶婶 / 姑父 / 舅妈 / 姨父
+  ---
+  duration_ms: 0.682375
+  type: 'test'
+  ...
+# Subtest: 亲戚：平辈 —— 兄弟姐妹（长幼未知 → **两个都列**，不许只挑一个）
+ok 330 - 亲戚：平辈 —— 兄弟姐妹（长幼未知 → **两个都列**，不许只挑一个）
+  ---
+  duration_ms: 0.768167
+  type: 'test'
+  ...
+# Subtest: 亲戚：表兄弟姐妹 —— **堂 / 姑表 / 舅表 / 姨表必须分清**（分错就是叫错人）
+ok 331 - 亲戚：表兄弟姐妹 —— **堂 / 姑表 / 舅表 / 姨表必须分清**（分错就是叫错人）
+  ---
+  duration_ms: 1.005375
+  type: 'test'
+  ...
+# Subtest: 亲戚：晚辈 —— 侄 / 外甥 / 孙 / 外孙
+ok 332 - 亲戚：晚辈 —— 侄 / 外甥 / 孙 / 外孙
+  ---
+  duration_ms: 1.193
+  type: 'test'
+  ...
+# Subtest: 亲戚：姻亲 —— 配偶 / 公婆 / 岳父母 / 嫂子弟媳 / 姐夫妹夫 / 儿媳女婿
+ok 333 - 亲戚：姻亲 —— 配偶 / 公婆 / 岳父母 / 嫂子弟媳 / 姐夫妹夫 / 儿媳女婿
+  ---
+  duration_ms: 1.279
+  type: 'test'
+  ...
+# Subtest: 亲戚：**反向**（他该叫我什么）—— 长幼未知时**两种读法的反向都要算**（只算主答案 = 漏解）
+ok 334 - 亲戚：**反向**（他该叫我什么）—— 长幼未知时**两种读法的反向都要算**（只算主答案 = 漏解）
+  ---
+  duration_ms: 3.608416
+  type: 'test'
+  ...
+# Subtest: 亲戚：反向**不许多列一个不可能的那个**（长幼已定 → 只给一个；性别已定 → 只给该性别）
+ok 335 - 亲戚：反向**不许多列一个不可能的那个**（长幼已定 → 只给一个；性别已定 → 只给该性别）
+  ---
+  duration_ms: 0.063416
+  type: 'test'
+  ...
+# Subtest: 亲戚：**算不了就如实说算不了**（四个错误码 + 深度上限 + 曾祖辈反向留空）
+ok 336 - 亲戚：**算不了就如实说算不了**（四个错误码 + 深度上限 + 曾祖辈反向留空）
+  ---
+  duration_ms: 0.076959
+  type: 'test'
+  ...
+# Subtest: 亲戚：**空链与「兄弟姐妹的兄弟姐妹」必须仍算得出自己**（词表守卫不许把「空串」误判成「没有」）
+ok 337 - 亲戚：**空链与「兄弟姐妹的兄弟姐妹」必须仍算得出自己**（词表守卫不许把「空串」误判成「没有」）
+  ---
+  duration_ms: 0.0535
+  type: 'test'
+  ...
+# Subtest: 亲戚：**长链不许被静默截断**（链必须被完整消费，否则如实报算不了）
+ok 338 - 亲戚：**长链不许被静默截断**（链必须被完整消费，否则如实报算不了）
+  ---
+  duration_ms: 11.381166
+  type: 'test'
+  ...
+# Subtest: 亲戚：**算得出 id ≠ 算得出称呼** —— 任何链算出的词条都必须在词表里有词（否则页面渲染成空白）
+ok 339 - 亲戚：**算得出 id ≠ 算得出称呼** —— 任何链算出的词条都必须在词表里有词（否则页面渲染成空白）
+  ---
+  duration_ms: 18.576875
+  type: 'test'
+  ...
+# Subtest: 亲戚：**词条 id 两端必须一一对应**（L1 的 KIN_ROLE_CHAINS ↔ i18n 的 terms）
+ok 340 - 亲戚：**词条 id 两端必须一一对应**（L1 的 KIN_ROLE_CHAINS ↔ i18n 的 terms）
+  ---
+  duration_ms: 0.437667
+  type: 'test'
+  ...
+# Subtest: 亲戚：按称呼**反查**（词条 id → 关系链）必须走 L1 的 kinshipChainOfTerm
+ok 341 - 亲戚：按称呼**反查**（词条 id → 关系链）必须走 L1 的 kinshipChainOfTerm
+  ---
+  duration_ms: 0.1265
+  type: 'test'
+  ...
+# Subtest: 常量：契约 §3.1 逐个钉死（收支类型 / 来源 / 区间 / 上限 / Top 5 / 近 6 个月）
+ok 342 - 常量：契约 §3.1 逐个钉死（收支类型 / 来源 / 区间 / 上限 / Top 5 / 近 6 个月）
+  ---
+  duration_ms: 0.700583
+  type: 'test'
+  ...
+# Subtest: 账目字段表（§6.6）：10 个字段、类型与取值域都对（**字段名逐字照抄**）
+ok 343 - 账目字段表（§6.6）：10 个字段、类型与取值域都对（**字段名逐字照抄**）
+  ---
+  duration_ms: 0.350417
+  type: 'test'
+  ...
+# Subtest: 固定 16 类：支出 11 + 收入 5，id 唯一，兜底类在最后（B2.2 / B2.3 / B2.4）
+ok 344 - 固定 16 类：支出 11 + 收入 5，id 唯一，兜底类在最后（B2.2 / B2.3 / B2.4）
+  ---
+  duration_ms: 0.42125
+  type: 'test'
+  ...
+# Subtest: 兜底分类：按收支类型给「其他支出 / 其他收入」（B2.4）
+ok 345 - 兜底分类：按收支类型给「其他支出 / 其他收入」（B2.4）
+  ---
+  duration_ms: 0.161292
+  type: 'test'
+  ...
+# Subtest: 集外分类 → 映射到兜底类并置 mapped = true（B2.7 · **宁可落到其他，也不许写集外分类**）
+ok 346 - 集外分类 → 映射到兜底类并置 mapped = true（B2.7 · **宁可落到其他，也不许写集外分类**）
+  ---
+  duration_ms: 1.109417
+  type: 'test'
+  ...
+# Subtest: 金额解析：整数「分」存储，**全程整数运算**（B1.2 · F-02-AC-03：38.5 → 3850 分）
+ok 347 - 金额解析：整数「分」存储，**全程整数运算**（B1.2 · F-02-AC-03：38.5 → 3850 分）
+  ---
+  duration_ms: 0.817458
+  type: 'test'
+  ...
+# Subtest: 金额解析：空 / 非法字符 / 多个小数点 / 超过 2 位小数 → **报错，不静默丢弃**（B1.4 · F-02-AC-04）
+ok 348 - 金额解析：空 / 非法字符 / 多个小数点 / 超过 2 位小数 → **报错，不静默丢弃**（B1.4 · F-02-AC-04）
+  ---
+  duration_ms: 0.34825
+  type: 'test'
+  ...
+# Subtest: 金额范围：0 元与超上限都拒绝（B1.3 · F-02-AC-05：10000000 → 拒）
+ok 349 - 金额范围：0 元与超上限都拒绝（B1.3 · F-02-AC-05：10000000 → 拒）
+  ---
+  duration_ms: 0.187583
+  type: 'test'
+  ...
+# Subtest: 金额展示：始终 2 位小数（F-02-AC-03：3850 → 「38.50」，不是「38.5」）
+ok 350 - 金额展示：始终 2 位小数（F-02-AC-03：3850 → 「38.50」，不是「38.5」）
+  ---
+  duration_ms: 1.075958
+  type: 'test'
+  ...
+# Subtest: 真实日历日：拒 2 月 30 日 / 非闰年 2 月 29 日 / 非零填充
+ok 351 - 真实日历日：拒 2 月 30 日 / 非闰年 2 月 29 日 / 非零填充
+  ---
+  duration_ms: 0.894542
+  type: 'test'
+  ...
+# Subtest: 日期校验：**未来日期一律拒绝**（B3.3 · F-02-AC-08 → date_future）
+ok 352 - 日期校验：**未来日期一律拒绝**（B3.3 · F-02-AC-08 → date_future）
+  ---
+  duration_ms: 0.2
+  type: 'test'
+  ...
+# Subtest: 设备本地日期 + 月键 + 月末对齐加月（B3.x）
+ok 353 - 设备本地日期 + 月键 + 月末对齐加月（B3.x）
+  ---
+  duration_ms: 0.960916
+  type: 'test'
+  ...
+# Subtest: 构造账目：字段齐全且**字段名逐字照抄** §6.6（type/amountFen/categoryId/date/note/source/edited/rawText/createdAt）
+ok 354 - 构造账目：字段齐全且**字段名逐字照抄** §6.6（type/amountFen/categoryId/date/note/source/edited/rawText/createdAt）
+  ---
+  duration_ms: 0.147375
+  type: 'test'
+  ...
+# Subtest: 构造账目：缺省 source = manual；集外分类自动落到兜底类；非法入参返回 null（不落脏账目）
+ok 355 - 构造账目：缺省 source = manual；集外分类自动落到兜底类；非法入参返回 null（不落脏账目）
+  ---
+  duration_ms: 0.121417
+  type: 'test'
+  ...
+# Subtest: 编辑账目：**source 保留、edited 置真**，id / createdAt 不变（B5.3 · F-01-AC-05 · F-02-AC-13）
+ok 356 - 编辑账目：**source 保留、edited 置真**，id / createdAt 不变（B5.3 · F-01-AC-05 · F-02-AC-13）
+  ---
+  duration_ms: 0.114125
+  type: 'test'
+  ...
+# Subtest: 校验入口：给页面的错误码（金额越界 / 未来日期 / 备注超长 / 集外分类）
+ok 357 - 校验入口：给页面的错误码（金额越界 / 未来日期 / 备注超长 / 集外分类）
+  ---
+  duration_ms: 0.088292
+  type: 'test'
+  ...
+# Subtest: 列表排序：日期倒序，同日按创建时间倒序（F01-B3）
+ok 358 - 列表排序：日期倒序，同日按创建时间倒序（F01-B3）
+  ---
+  duration_ms: 0.099042
+  type: 'test'
+  ...
+# Subtest: 按日期分组：组头有当日支出合计与笔数；今天在最上；跨年用带年份的键（F01-B3 / F01-B4）
+ok 359 - 按日期分组：组头有当日支出合计与笔数；今天在最上；跨年用带年份的键（F01-B3 / F01-B4）
+  ---
+  duration_ms: 0.203583
+  type: 'test'
+  ...
+# Subtest: 月度汇总：结余 = 收入 − 支出，笔数只算当月（B1.5 · F-05-AC-01）
+ok 360 - 月度汇总：结余 = 收入 − 支出，笔数只算当月（B1.5 · F-05-AC-01）
+  ---
+  duration_ms: 0.225583
+  type: 'test'
+  ...
+# Subtest: 分类占比：**按金额降序**、百分比 1 位小数（F-05-AC-02）
+ok 361 - 分类占比：**按金额降序**、百分比 1 位小数（F-05-AC-02）
+  ---
+  duration_ms: 0.134459
+  type: 'test'
+  ...
+# Subtest: 分类占比：**各项相加 = 100.0**（F-05-AC-03 · 尾差被最大项吸收）
+ok 362 - 分类占比：**各项相加 = 100.0**（F-05-AC-03 · 尾差被最大项吸收）
+  ---
+  duration_ms: 0.121958
+  type: 'test'
+  ...
+# Subtest: 占比**默认只统计支出**（F05-B3），要看收入占比得显式要（F-05-AC-01）
+ok 363 - 占比**默认只统计支出**（F05-B3），要看收入占比得显式要（F-05-AC-01）
+  ---
+  duration_ms: 0.072084
+  type: 'test'
+  ...
+# Subtest: Top 5 + 「其他（合并 N 类）」桶：桶不是分类、不可下钻（F05-B5 · F-05-AC-14 / AC-15）
+ok 364 - Top 5 + 「其他（合并 N 类）」桶：桶不是分类、不可下钻（F05-B5 · F-05-AC-14 / AC-15）
+  ---
+  duration_ms: 1.272
+  type: 'test'
+  ...
+# Subtest: 近 6 个月趋势：含当月、按时间升序、无数据月 = 0（F05-B6 · F-05-AC-06）
+ok 365 - 近 6 个月趋势：含当月、按时间升序、无数据月 = 0（F05-B6 · F-05-AC-06）
+  ---
+  duration_ms: 0.182458
+  type: 'test'
+  ...
+# Subtest: 抽取提示词：只输出 JSON、抽不到就留空、相对日期不换算、分类只能 16 类（契约 §4.1）
+ok 366 - 抽取提示词：只输出 JSON、抽不到就留空、相对日期不换算、分类只能 16 类（契约 §4.1）
+  ---
+  duration_ms: 0.070542
+  type: 'test'
+  ...
+# Subtest: 抽取提示词里的 16 个分类名必须与 i18n 的 `cat` **逐字一致**（防两处各维护一份）
+ok 367 - 抽取提示词里的 16 个分类名必须与 i18n 的 `cat` **逐字一致**（防两处各维护一份）
+  ---
+  duration_ms: 0.13425
+  type: 'test'
+  ...
+# Subtest: 语音抽取归一化：金额 / 分类 / 日期 / 备注都落到字段里（契约 §4.2）
+ok 368 - 语音抽取归一化：金额 / 分类 / 日期 / 备注都落到字段里（契约 §4.2）
+  ---
+  duration_ms: 0.422541
+  type: 'test'
+  ...
+# Subtest: 语音抽取：**集外分类 → 兜底类 + 显式说明**（B2.7 · F-03-AC-10）
+ok 369 - 语音抽取：**集外分类 → 兜底类 + 显式说明**（B2.7 · F-03-AC-10）
+  ---
+  duration_ms: 0.155709
+  type: 'test'
+  ...
+# Subtest: 语音抽取：**未来日期丢弃留空 + 说明**（B3.4 · F-03-AC-11）
+ok 370 - 语音抽取：**未来日期丢弃留空 + 说明**（B3.4 · F-03-AC-11）
+  ---
+  duration_ms: 0.159458
+  type: 'test'
+  ...
+# Subtest: 语音抽取：**金额抽不准 → 留空 + 说明**，不许填错值（契约 §4.2 · F-03-AC-09）
+ok 371 - 语音抽取：**金额抽不准 → 留空 + 说明**，不许填错值（契约 §4.2 · F-03-AC-09）
+  ---
+  duration_ms: 0.208375
+  type: 'test'
+  ...
+# Subtest: 语音抽取：**相对日期由客户端按设备本地日期算**（B3.3 · F-03-B12）
+ok 372 - 语音抽取：**相对日期由客户端按设备本地日期算**（B3.3 · F-03-B12）
+  ---
+  duration_ms: 0.10475
+  type: 'test'
+  ...
+# Subtest: 识图抽取：**千分位金额清洗** → 128800 分（F-04-AC-04）+ 商户带出备注（F-04-AC-07）+ kind（F-04-AC-14）
+ok 373 - 识图抽取：**千分位金额清洗** → 128800 分（F-04-AC-04）+ 商户带出备注（F-04-AC-07）+ kind（F-04-AC-14）
+  ---
+  duration_ms: 0.301042
+  type: 'test'
+  ...
+# Subtest: 规则兜底：中文口语 → 金额 / 日期 / 分类 / 备注（F-03-B6 · F-03-B14）
+ok 374 - 规则兜底：中文口语 → 金额 / 日期 / 分类 / 备注（F-03-B6 · F-03-B14）
+  ---
+  duration_ms: 0.794167
+  type: 'test'
+  ...
+# Subtest: 规则兜底：**未来日期丢弃留空 + 说明**（B3.4）
+ok 375 - 规则兜底：**未来日期丢弃留空 + 说明**（B3.4）
+  ---
+  duration_ms: 0.076459
+  type: 'test'
+  ...
+# Subtest: 空账目：分组 / 汇总 / 占比 / 趋势都不得炸（页面据此显示空态 · F-01-AC-02 / F-05-AC-10）
+ok 376 - 空账目：分组 / 汇总 / 占比 / 趋势都不得炸（页面据此显示空态 · F-01-AC-02 / F-05-AC-10）
+  ---
+  duration_ms: 0.152542
+  type: 'test'
+  ...
+# Subtest: 收入账目：类型是 income、兜底类也不同（**收入/支出两套分类不混用** · B2.1）
+ok 377 - 收入账目：类型是 income、兜底类也不同（**收入/支出两套分类不混用** · B2.1）
+  ---
+  duration_ms: 0.142
+  type: 'test'
+  ...
+# Subtest: 埋点枚举与契约 §9 的闭集**逐字一致**（页面照抄它上报 → 不会被白名单丢弃）
+ok 378 - 埋点枚举与契约 §9 的闭集**逐字一致**（页面照抄它上报 → 不会被白名单丢弃）
+  ---
+  duration_ms: 0.049542
+  type: 'test'
+  ...
+# Subtest: i18n 命名空间：分类名齐全（16 个）、错误码齐全、无「台账」、无评价性措辞（契约 §7.1）
+ok 379 - i18n 命名空间：分类名齐全（16 个）、错误码齐全、无「台账」、无评价性措辞（契约 §7.1）
+  ---
+  duration_ms: 0.449666
+  type: 'test'
+  ...
+# Subtest: i18n 词表：分类别名的值必须都是 16 类里的 id（防写错 id → 静默归兜底）
+ok 380 - i18n 词表：分类别名的值必须都是 16 类里的 id（防写错 id → 静默归兜底）
+  ---
+  duration_ms: 0.094041
+  type: 'test'
+  ...
+# Subtest: L1 纪律守卫：`utils/ledger.js` **零中文、零 wx、零 require**（契约 §0.2.3）
+ok 381 - L1 纪律守卫：`utils/ledger.js` **零中文、零 wx、零 require**（契约 §0.2.3）
+  ---
+  duration_ms: 0.487625
+  type: 'test'
+  ...
+# Subtest: 选图失败分类：取消静默 / 权限被拒给去设置 / 其他失败给原因（F-04 异常表 · LP-02 · D-165）
+ok 382 - 选图失败分类：取消静默 / 权限被拒给去设置 / 其他失败给原因（F-04 异常表 · LP-02 · D-165）
+  ---
+  duration_ms: 0.107125
+  type: 'test'
+  ...
+# Subtest: AI 层纪律守卫：`utils/ledger-ai.js` 的中文**只有抽取提示词**，且**不发网络请求**（契约 §0.2.2）
+ok 383 - AI 层纪律守卫：`utils/ledger-ai.js` 的中文**只有抽取提示词**，且**不发网络请求**（契约 §0.2.2）
+  ---
+  duration_ms: 0.339792
+  type: 'test'
+  ...
+# Subtest: 覆盖范围：1900-01-31 ~ 2100-12-31；超出如实报 E_LUNAR_RANGE
+ok 384 - 覆盖范围：1900-01-31 ~ 2100-12-31；超出如实报 E_LUNAR_RANGE
+  ---
+  duration_ms: 1.824958
+  type: 'test'
+  ...
+# Subtest: 非法公历日期如实报 E_LUNAR_DATE（不静默顺延）
+ok 385 - 非法公历日期如实报 E_LUNAR_DATE（不静默顺延）
+  ---
+  duration_ms: 0.347083
+  type: 'test'
+  ...
+# Subtest: 干支序号公式 n = (g - z) * 6 + z (mod 60)：60 干支必须与序号一一对应
+ok 386 - 干支序号公式 n = (g - z) * 6 + z (mod 60)：60 干支必须与序号一一对应
+  ---
+  duration_ms: 0.172708
+  type: 'test'
+  ...
+# Subtest: 年干支：(农历年 - 4) mod 60，且 60 年一循环
+ok 387 - 年干支：(农历年 - 4) mod 60，且 60 年一循环
+  ---
+  duration_ms: 0.060458
+  type: 'test'
+  ...
+# Subtest: 五虎遁映射是「年干 % 5」（甲己/乙庚/丙辛/丁壬/戊癸），不是 floor(年干/2)
+ok 388 - 五虎遁映射是「年干 % 5」（甲己/乙庚/丙辛/丁壬/戊癸），不是 floor(年干/2)
+  ---
+  duration_ms: 0.093792
+  type: 'test'
+  ...
+# Subtest: 日干支基准：1900-01-01 = 甲戌（序号 10），逐日 +1
+ok 389 - 日干支基准：1900-01-01 = 甲戌（序号 10），逐日 +1
+  ---
+  duration_ms: 0.052584
+  type: 'test'
+  ...
+# Subtest: 星座分界：按「月/日」比较，闰年不许整体错位一天
+ok 390 - 星座分界：按「月/日」比较，闰年不许整体错位一天
+  ---
+  duration_ms: 0.208541
+  type: 'test'
+  ...
+# Subtest: 节气索引 = 公历年内时间序（0 小寒 … 23 冬至），每年 24 个
+ok 391 - 节气索引 = 公历年内时间序（0 小寒 … 23 冬至），每年 24 个
+  ---
+  duration_ms: 0.435667
+  type: 'test'
+  ...
+# Subtest: 节气月柱的月支由节气定（立春→寅 … ），且年干 % 5 的五虎遁生效
+ok 392 - 节气月柱的月支由节气定（立春→寅 … ），且年干 % 5 的五虎遁生效
+  ---
+  duration_ms: 0.483333
+  type: 'test'
+  ...
+# Subtest: 闰月映射：闰 M 月 = **紧随 M 月之后**的那一槽（月号仍是 M）
+ok 393 - 闰月映射：闰 M 月 = **紧随 M 月之后**的那一槽（月号仍是 M）
+  ---
+  duration_ms: 0.350292
+  type: 'test'
+  ...
+# Subtest: 无闰月的年份：12 个月，月号 1..12 各一次
+ok 394 - 无闰月的年份：12 个月，月号 1..12 各一次
+  ---
+  duration_ms: 0.11675
+  type: 'test'
+  ...
+# Subtest: 已知答案：几个手工核对过的农历日期
+ok 395 - 已知答案：几个手工核对过的农历日期
+  ---
+  duration_ms: 0.380083
+  type: 'test'
+  ...
+# Subtest: 干支年 / 生肖按正月初一为界（不是立春）
+ok 396 - 干支年 / 生肖按正月初一为界（不是立春）
+  ---
+  duration_ms: 0.117792
+  type: 'test'
+  ...
+# Subtest: 穷举 1901-01-01 ~ 2100-12-31：农历日 / 月号 / 闰月 / 月首序列 全部自洽
+ok 397 - 穷举 1901-01-01 ~ 2100-12-31：农历日 / 月号 / 闰月 / 月首序列 全部自洽
+  ---
+  duration_ms: 1372.097917
+  type: 'test'
+  ...
+# Subtest: 穷举：每天的节气索引与表一致；上下一个节气必须**夹住**当天
+ok 398 - 穷举：每天的节气索引与表一致；上下一个节气必须**夹住**当天
+  ---
+  duration_ms: 176.074291
+  type: 'test'
+  ...
+# Subtest: R-001 · 连续三次录音：监听只注册一组，每次停止事件恰好一次识别请求
+ok 399 - R-001 · 连续三次录音：监听只注册一组，每次停止事件恰好一次识别请求
+  ---
+  duration_ms: 14.994666
+  type: 'test'
+  ...
+# Subtest: R-001 · 离开再进入页面：旧页面回调不再写旧页面，识别只发生一次
+ok 400 - R-001 · 离开再进入页面：旧页面回调不再写旧页面，识别只发生一次
+  ---
+  duration_ms: 3.80775
+  type: 'test'
+  ...
+# Subtest: R-001 · 录音进行中离页：主动停止录音，迟到的停止事件不触发识别
+ok 401 - R-001 · 录音进行中离页：主动停止录音，迟到的停止事件不触发识别
+  ---
+  duration_ms: 2.633166
+  type: 'test'
+  ...
+# Subtest: R-001 · onError 同规则：三次录音后一次错误事件只报一次「没听清」
+ok 402 - R-001 · onError 同规则：三次录音后一次错误事件只报一次「没听清」
+  ---
+  duration_ms: 2.796
+  type: 'test'
+  ...
+# Subtest: 手算值：进制转换必须逐条命中
+ok 403 - 手算值：进制转换必须逐条命中
+  ---
+  duration_ms: 1.804875
+  type: 'test'
+  ...
+# Subtest: **任意精度**：超过 2⁵³ 的整数必须一位不差
+ok 404 - **任意精度**：超过 2⁵³ 的整数必须一位不差
+  ---
+  duration_ms: 0.855
+  type: 'test'
+  ...
+# Subtest: BigInt 裁判：随机 2000 组大整数往返必须全对
+ok 405 - BigInt 裁判：随机 2000 组大整数往返必须全对
+  ---
+  duration_ms: 370.955042
+  type: 'test'
+  ...
+# Subtest: **只做整数**：小数点 / 非法字符 / 越界数位都必须如实报错
+ok 406 - **只做整数**：小数点 / 非法字符 / 越界数位都必须如实报错
+  ---
+  duration_ms: 0.641666
+  type: 'test'
+  ...
+# Subtest: 不支持的进制 → E_RADIX
+ok 407 - 不支持的进制 → E_RADIX
+  ---
+  duration_ms: 14.93475
+  type: 'test'
+  ...
+# Subtest: 一次给出全部 6 个进制（顺序与 idx 固定）
+ok 408 - 一次给出全部 6 个进制（顺序与 idx 固定）
+  ---
+  duration_ms: 0.290208
+  type: 'test'
+  ...
+# Subtest: 负数：符号在每个进制里都在，且位数不含符号
+ok 409 - 负数：符号在每个进制里都在，且位数不含符号
+  ---
+  duration_ms: 0.133875
+  type: 'test'
+  ...
+# Subtest: **往返一致**：任意进制 → 十进制 → 原进制必须回到原值
+ok 410 - **往返一致**：任意进制 → 十进制 → 原进制必须回到原值
+  ---
+  duration_ms: 1.516209
+  type: 'test'
+  ...
+# Subtest: base32 / base36 的字母表是大写 A~Z
+ok 411 - base32 / base36 的字母表是大写 A~Z
+  ---
+  duration_ms: 0.373792
+  type: 'test'
+  ...
+# Subtest: TC-review-004-A102-01 slow failed undo preserves same child and 5-second retry, double click sends one operation
+ok 412 - TC-review-004-A102-01 slow failed undo preserves same child and 5-second retry, double click sends one operation
+  ---
+  duration_ms: 39.614958
+  type: 'test'
+  ...
+# Subtest: TC-review-004-A102-02 failed undo retry expires at five seconds without another write
+ok 413 - TC-review-004-A102-02 failed undo retry expires at five seconds without another write
+  ---
+  duration_ms: 7.443458
+  type: 'test'
+  ...
+# Subtest: TC-review-004-A102-03 older undo success=false cannot replace or clear newer B undo
+ok 414 - TC-review-004-A102-03 older undo success=false cannot replace or clear newer B undo
+  ---
+  duration_ms: 12.469083
+  type: 'test'
+  ...
+# Subtest: TC-review-004-A102-03 older undo success=true cannot replace or clear newer B undo
+ok 415 - TC-review-004-A102-03 older undo success=true cannot replace or clear newer B undo
+  ---
+  duration_ms: 10.355459
+  type: 'test'
+  ...
+# Subtest: TC-review-004-A102-04 onUnload prevents late undo success=false from restoring page or timer
+ok 416 - TC-review-004-A102-04 onUnload prevents late undo success=false from restoring page or timer
+  ---
+  duration_ms: 11.163792
+  type: 'test'
+  ...
+# Subtest: TC-review-004-A102-04 onUnload prevents late undo success=true from restoring page or timer
+ok 417 - TC-review-004-A102-04 onUnload prevents late undo success=true from restoring page or timer
+  ---
+  duration_ms: 8.284458
+  type: 'test'
+  ...
+# Subtest: TC-review-004-A102-04 invalidateSessionState prevents late undo success=false from restoring page or timer
+ok 418 - TC-review-004-A102-04 invalidateSessionState prevents late undo success=false from restoring page or timer
+  ---
+  duration_ms: 6.816792
+  type: 'test'
+  ...
+# Subtest: TC-review-004-A102-04 invalidateSessionState prevents late undo success=true from restoring page or timer
+ok 419 - TC-review-004-A102-04 invalidateSessionState prevents late undo success=true from restoring page or timer
+  ---
+  duration_ms: 6.1285
+  type: 'test'
+  ...
+# Subtest: TC-review-004-A102-05 clear-done behind failed undo removes target and invalidates old retry
+ok 420 - TC-review-004-A102-05 clear-done behind failed undo removes target and invalidates old retry
+  ---
+  duration_ms: 7.711875
+  type: 'test'
+  ...
+# Subtest: TC-review-A1-LOG-A102-01 main failure emits safe code/key only and never raw values/error body
+ok 421 - TC-review-A1-LOG-A102-01 main failure emits safe code/key only and never raw values/error body
+  ---
+  duration_ms: 2.917542
+  type: 'test'
+  ...
+# Subtest: TC-review-A1-LOG-A102-01 prefs failure emits safe code/key only and never raw values/error body
+ok 422 - TC-review-A1-LOG-A102-01 prefs failure emits safe code/key only and never raw values/error body
+  ---
+  duration_ms: 1.865666
+  type: 'test'
+  ...
+# Subtest: TC-review-A1-LOG-A102-01 corrupted failure emits safe code/key only and never raw values/error body
+ok 423 - TC-review-A1-LOG-A102-01 corrupted failure emits safe code/key only and never raw values/error body
+  ---
+  duration_ms: 2.481959
+  type: 'test'
+  ...
+# Subtest: TC-review-A1-LOG-A102-01 aikey failure emits safe code/key only and never raw values/error body
+ok 424 - TC-review-A1-LOG-A102-01 aikey failure emits safe code/key only and never raw values/error body
+  ---
+  duration_ms: 1.669334
+  type: 'test'
+  ...
+# Subtest: TC-review-A1-LOG-A102-02 confirmed missing deletion stays idempotent without failure warnings
+ok 425 - TC-review-A1-LOG-A102-02 confirmed missing deletion stays idempotent without failure warnings
+  ---
+  duration_ms: 3.40875
+  type: 'test'
+  ...
+# 保存失败: storageWriteFailed
+# Subtest: TC-review-002 ledger confirm/fail -> unrelated successful write -> production cold load; real successful deletion control
+ok 426 - TC-review-002 ledger confirm/fail -> unrelated successful write -> production cold load; real successful deletion control
+  ---
+  duration_ms: 713.868709
+  type: 'test'
+  ...
+# Subtest: TC-review-004 independent list A/detail B competition, first write failure=false
+ok 427 - TC-review-004 independent list A/detail B competition, first write failure=false
+  ---
+  duration_ms: 8.31975
+  type: 'test'
+  ...
+# Subtest: TC-review-004 independent list A/detail B competition, first write failure=true
+ok 428 - TC-review-004 independent list A/detail B competition, first write failure=true
+  ---
+  duration_ms: 5.298584
+  type: 'test'
+  ...
+# Subtest: TC-review-004 pending repeated completion then undo targets actual generated child, preserves B
+ok 429 - TC-review-004 pending repeated completion then undo targets actual generated child, preserves B
+  ---
+  duration_ms: 4.746333
+  type: 'test'
+  ...
+# Subtest: TC-review-004 cancel-complete and clear-done serialize as actions against latest tasks
+ok 430 - TC-review-004 cancel-complete and clear-done serialize as actions against latest tasks
+  ---
+  duration_ms: 5.720584
+  type: 'test'
+  ...
+# Subtest: TC-review-004 editThenClear: no stale edit resurrects cleared tasks
+ok 431 - TC-review-004 editThenClear: no stale edit resurrects cleared tasks
+  ---
+  duration_ms: 4.207958
+  type: 'test'
+  ...
+# Subtest: TC-review-004 clearThenEdit: no stale edit resurrects cleared tasks
+ok 432 - TC-review-004 clearThenEdit: no stale edit resurrects cleared tasks
+  ---
+  duration_ms: 3.258541
+  type: 'test'
+  ...
+# Subtest: TC-review-004 todo new form positive control, write failure keeps input; legitimate retry writes once
+ok 433 - TC-review-004 todo new form positive control, write failure keeps input; legitimate retry writes once
+  ---
+  duration_ms: 5.1
+  type: 'test'
+  ...
+# Subtest: TC-review-009 category/add actual competition custom/custom
+ok 434 - TC-review-009 category/add actual competition custom/custom
+  ---
+  duration_ms: 5.506917
+  type: 'test'
+  ...
+# Subtest: TC-review-009 category/add actual competition custom/other
+ok 435 - TC-review-009 category/add actual competition custom/other
+  ---
+  duration_ms: 4.966458
+  type: 'test'
+  ...
+# 保存失败: storageWriteFailed
+# Subtest: TC-review-009 same-page double confirm one write; failed create preserves input and allows retry
+ok 436 - TC-review-009 same-page double confirm one write; failed create preserves input and allows retry
+  ---
+  duration_ms: 3.517916
+  type: 'test'
+  ...
+# Subtest: TC-review-009 two existing categories renamed to same name compete inside commit, loser unchanged
+ok 437 - TC-review-009 two existing categories renamed to same name compete inside commit, loser unchanged
+  ---
+  duration_ms: 3.172541
+  type: 'test'
+  ...
+# Subtest: TC-review-010 overview/index error -> page retry performs new read, clears shared error, zero business writes
+ok 438 - TC-review-010 overview/index error -> page retry performs new read, clears shared error, zero business writes
+  ---
+  duration_ms: 6.766334
+  type: 'test'
+  ...
+# Subtest: TC-review-010 home/index error -> page retry performs new read, clears shared error, zero business writes
+ok 439 - TC-review-010 home/index error -> page retry performs new read, clears shared error, zero business writes
+  ---
+  duration_ms: 3.251375
+  type: 'test'
+  ...
+# Subtest: TC-review-010 detail/index error -> page retry performs new read, clears shared error, zero business writes
+ok 440 - TC-review-010 detail/index error -> page retry performs new read, clears shared error, zero business writes
+  ---
+  duration_ms: 2.43125
+  type: 'test'
+  ...
+# Subtest: TC-review-010 add/index error -> page retry performs new read, clears shared error, zero business writes
+ok 441 - TC-review-010 add/index error -> page retry performs new read, clears shared error, zero business writes
+  ---
+  duration_ms: 3.129375
+  type: 'test'
+  ...
+# Subtest: TC-review-010 category/index error -> page retry performs new read, clears shared error, zero business writes
+ok 442 - TC-review-010 category/index error -> page retry performs new read, clears shared error, zero business writes
+  ---
+  duration_ms: 2.186542
+  type: 'test'
+  ...
+# Subtest: TC-review-010 alert/index error -> page retry performs new read, clears shared error, zero business writes
+ok 443 - TC-review-010 alert/index error -> page retry performs new read, clears shared error, zero business writes
+  ---
+  duration_ms: 2.896334
+  type: 'test'
+  ...
+# Subtest: TC-review-010 settings/index error -> page retry performs new read, clears shared error, zero business writes
+ok 444 - TC-review-010 settings/index error -> page retry performs new read, clears shared error, zero business writes
+  ---
+  duration_ms: 3.235416
+  type: 'test'
+  ...
+# Subtest: TC-review-010 ledger/index error -> page retry performs new read, clears shared error, zero business writes
+ok 445 - TC-review-010 ledger/index error -> page retry performs new read, clears shared error, zero business writes
+  ---
+  duration_ms: 3.538875
+  type: 'test'
+  ...
+# Subtest: TC-review-010 ledger/stats error -> page retry performs new read, clears shared error, zero business writes
+ok 446 - TC-review-010 ledger/stats error -> page retry performs new read, clears shared error, zero business writes
+  ---
+  duration_ms: 3.574958
+  type: 'test'
+  ...
+# Subtest: TC-review-010 weight/index error -> page retry performs new read, clears shared error, zero business writes
+ok 447 - TC-review-010 weight/index error -> page retry performs new read, clears shared error, zero business writes
+  ---
+  duration_ms: 2.8605
+  type: 'test'
+  ...
+# Subtest: TC-review-010 weight/list error -> page retry performs new read, clears shared error, zero business writes
+ok 448 - TC-review-010 weight/list error -> page retry performs new read, clears shared error, zero business writes
+  ---
+  duration_ms: 2.518083
+  type: 'test'
+  ...
+# Subtest: TC-review-010 weight/stats error -> page retry performs new read, clears shared error, zero business writes
+ok 449 - TC-review-010 weight/stats error -> page retry performs new read, clears shared error, zero business writes
+  ---
+  duration_ms: 3.690833
+  type: 'test'
+  ...
+# Subtest: TC-review-001/010 alerts and track cannot mutate/report an old view while load qualification is unknown; positive controls survive
+ok 450 - TC-review-001/010 alerts and track cannot mutate/report an old view while load qualification is unknown; positive controls survive
+  ---
+  duration_ms: 4.554375
+  type: 'test'
+  ...
+# Subtest: TC-review-004 F03-AC12 undo write failure preserves task/child/count and permits retry
+ok 451 - TC-review-004 F03-AC12 undo write failure preserves task/child/count and permits retry
+  ---
+  duration_ms: 4.209334
+  type: 'test'
+  ...
+# Subtest: TC-review-004 F03-AC12 uncomplete write failure preserves task/child/count and permits retry
+ok 452 - TC-review-004 F03-AC12 uncomplete write failure preserves task/child/count and permits retry
+  ---
+  duration_ms: 3.951166
+  type: 'test'
+  ...
+# Subtest: TC-review-001 main fail, prefs=false: startup and second write cannot replace old data; retry/cold read
+ok 453 - TC-review-001 main fail, prefs=false: startup and second write cannot replace old data; retry/cold read
+  ---
+  duration_ms: 23.467
+  type: 'test'
+  ...
+# Subtest: TC-review-001 main throw, prefs=false: startup and second write cannot replace old data; retry/cold read
+ok 454 - TC-review-001 main throw, prefs=false: startup and second write cannot replace old data; retry/cold read
+  ---
+  duration_ms: 3.451417
+  type: 'test'
+  ...
+# Subtest: TC-review-001 main fail, prefs=true: startup and second write cannot replace old data; retry/cold read
+ok 455 - TC-review-001 main fail, prefs=true: startup and second write cannot replace old data; retry/cold read
+  ---
+  duration_ms: 2.847625
+  type: 'test'
+  ...
+# Subtest: TC-review-001 main throw, prefs=true: startup and second write cannot replace old data; retry/cold read
+ok 456 - TC-review-001 main throw, prefs=true: startup and second write cannot replace old data; retry/cold read
+  ---
+  duration_ms: 4.477167
+  type: 'test'
+  ...
+# Subtest: TC-review-001 absence requires successful enumeration; empty startup/new todo positive controls
+ok 457 - TC-review-001 absence requires successful enumeration; empty startup/new todo positive controls
+  ---
+  duration_ms: 17.475458
+  type: 'test'
+  ...
+# Subtest: TC-review-001 unknown absence (fail) refuses main/todo writes
+ok 458 - TC-review-001 unknown absence (fail) refuses main/todo writes
+  ---
+  duration_ms: 2.482791
+  type: 'test'
+  ...
+# Subtest: TC-review-001 unknown absence (missing) refuses main/todo writes
+ok 459 - TC-review-001 unknown absence (missing) refuses main/todo writes
+  ---
+  duration_ms: 1.7005
+  type: 'test'
+  ...
+# Subtest: TC-review-001 unknown absence (malformed) refuses main/todo writes
+ok 460 - TC-review-001 unknown absence (malformed) refuses main/todo writes
+  ---
+  duration_ms: 2.383375
+  type: 'test'
+  ...
+# Subtest: TC-review-001 success content "" is damaged, never absent
+ok 461 - TC-review-001 success content "" is damaged, never absent
+  ---
+  duration_ms: 1.981166
+  type: 'test'
+  ...
+# Subtest: TC-review-001 success content null is damaged, never absent
+ok 462 - TC-review-001 success content null is damaged, never absent
+  ---
+  duration_ms: 1.83325
+  type: 'test'
+  ...
+# Subtest: TC-review-001 success content 42 is damaged, never absent
+ok 463 - TC-review-001 success content 42 is damaged, never absent
+  ---
+  duration_ms: 1.621375
+  type: 'test'
+  ...
+# Subtest: TC-review-001 todo IO failure preserves existing, recovered legitimate addition retains both on cold read
+ok 464 - TC-review-001 todo IO failure preserves existing, recovered legitimate addition retains both on cold read
+  ---
+  duration_ms: 2.7765
+  type: 'test'
+  ...
+# Subtest: TC-review-001 remove failure + unknown verification never reports success (main and todo); absent is idempotent
+ok 465 - TC-review-001 remove failure + unknown verification never reports success (main and todo); absent is idempotent
+  ---
+  duration_ms: 2.7695
+  type: 'test'
+  ...
+# Subtest: TC-review-005 backupWrite: retain raw, block second write, protected recovery and cold read
+ok 466 - TC-review-005 backupWrite: retain raw, block second write, protected recovery and cold read
+  ---
+  duration_ms: 2.881667
+  type: 'test'
+  ...
+# Subtest: TC-review-005 backupRead: retain raw, block second write, protected recovery and cold read
+ok 467 - TC-review-005 backupRead: retain raw, block second write, protected recovery and cold read
+  ---
+  duration_ms: 2.553875
+  type: 'test'
+  ...
+# Subtest: TC-review-005 mismatch: retain raw, block second write, protected recovery and cold read
+ok 468 - TC-review-005 mismatch: retain raw, block second write, protected recovery and cold read
+  ---
+  duration_ms: 2.624042
+  type: 'test'
+  ...
+# Subtest: TC-review-005 mainWrite: retain raw, block second write, protected recovery and cold read
+ok 469 - TC-review-005 mainWrite: retain raw, block second write, protected recovery and cold read
+  ---
+  duration_ms: 3.271917
+  type: 'test'
+  ...
+# Subtest: TC-review-005 object raw retains type/structure; ready waits for backup + verification + reset; quiet preserves copy
+ok 470 - TC-review-005 object raw retains type/structure; ready waits for backup + verification + reset; quiet preserves copy
+  ---
+  duration_ms: 8.484875
+  type: 'test'
+  ...
+# Subtest: TC-review-002 Promise reject rolls back DB and counters, queue allows next unrelated write and cold read
+ok 471 - TC-review-002 Promise reject rolls back DB and counters, queue allows next unrelated write and cold read
+  ---
+  duration_ms: 2.730542
+  type: 'test'
+  ...
+# exportBackup 失败：待办读盘状态 ioError
+# Subtest: TC-review-010 in-flight main commit and readonly reload serialize; concurrent retries coalesce, later retry reads again
+ok 472 - TC-review-010 in-flight main commit and readonly reload serialize; concurrent retries coalesce, later retry reads again
+  ---
+  duration_ms: 4.769
+  type: 'test'
+  ...
+# Subtest: TC-review-001/010 export refuses unknown main/todo; recovered complete backup uses existing envelope
+ok 473 - TC-review-001/010 export refuses unknown main/todo; recovered complete backup uses existing envelope
+  ---
+  duration_ms: 2.768625
+  type: 'test'
+  ...
+# Subtest: TC006 todo cancel: real input, modal callback, raw values and same-instance return
+ok 474 - TC006 todo cancel: real input, modal callback, raw values and same-instance return
+  ---
+  duration_ms: 47.746
+  type: 'test'
+  ...
+# Subtest: TC006 todo fail: real input, modal callback, raw values and same-instance return
+ok 475 - TC006 todo fail: real input, modal callback, raw values and same-instance return
+  ---
+  duration_ms: 8.32875
+  type: 'test'
+  ...
+# Subtest: TC006 todo success: real input, modal callback, raw values and same-instance return
+ok 476 - TC006 todo success: real input, modal callback, raw values and same-instance return
+  ---
+  duration_ms: 7.793792
+  type: 'test'
+  ...
+# Subtest: TC006 all cancel: real input, modal callback, raw values and same-instance return
+ok 477 - TC006 all cancel: real input, modal callback, raw values and same-instance return
+  ---
+  duration_ms: 13.432917
+  type: 'test'
+  ...
+# storageRemoveFailed shelf-life-manager-v1_aikey
+# Subtest: TC006 all fail: real input, modal callback, raw values and same-instance return
+ok 478 - TC006 all fail: real input, modal callback, raw values and same-instance return
+  ---
+  duration_ms: 11.86875
+  type: 'test'
+  ...
+# Subtest: TC006 all success: real input, modal callback, raw values and same-instance return
+ok 479 - TC006 all success: real input, modal callback, raw values and same-instance return
+  ---
+  duration_ms: 15.515625
+  type: 'test'
+  ...
+# Subtest: TC006 todo fail: real completion undo context stays on failure, invalidates on success
+ok 480 - TC006 todo fail: real completion undo context stays on failure, invalidates on success
+  ---
+  duration_ms: 5.49925
+  type: 'test'
+  ...
+# Subtest: TC006 todo success: real completion undo context stays on failure, invalidates on success
+ok 481 - TC006 todo success: real completion undo context stays on failure, invalidates on success
+  ---
+  duration_ms: 4.286917
+  type: 'test'
+  ...
+# storageRemoveFailed shelf-life-manager-v1_aikey
+# Subtest: TC006 all fail: real completion undo context stays on failure, invalidates on success
+ok 482 - TC006 all fail: real completion undo context stays on failure, invalidates on success
+  ---
+  duration_ms: 5.344625
+  type: 'test'
+  ...
+# Subtest: TC006 all success: real completion undo context stays on failure, invalidates on success
+ok 483 - TC006 all success: real completion undo context stays on failure, invalidates on success
+  ---
+  duration_ms: 4.549583
+  type: 'test'
+  ...
+# storageRemoveFailed shelf-life-manager-v1_clear_undo
+# Subtest: DQ pages/settings/index.js explicit recovery retry preserves AI input and never performs new clear
+ok 484 - DQ pages/settings/index.js explicit recovery retry preserves AI input and never performs new clear
+  ---
+  duration_ms: 6.914
+  type: 'test'
+  ...
+# storageRemoveFailed shelf-life-manager-v1_clear_undo
+# Subtest: DQ pages/overview/index.js explicit recovery retry preserves AI input and never performs new clear
+ok 485 - DQ pages/overview/index.js explicit recovery retry preserves AI input and never performs new clear
+  ---
+  duration_ms: 10.175625
+  type: 'test'
+  ...
+# storageRemoveFailed shelf-life-manager-v1_aikey
+# Subtest: DQ late real network extraction fail: failure preserves valid callback; success rejects stale callback
+ok 486 - DQ late real network extraction fail: failure preserves valid callback; success rejects stale callback
+  ---
+  duration_ms: 7.487459
+  type: 'test'
+  ...
+# Subtest: DQ late real network extraction success: failure preserves valid callback; success rejects stale callback
+ok 487 - DQ late real network extraction success: failure preserves valid callback; success rejects stale callback
+  ---
+  duration_ms: 3.883542
+  type: 'test'
+  ...
+# storageRemoveFailed shelf-life-manager-v1
+# Subtest: DQ maintenance prohibits both exports, normal exports exclude journal/secret after recovery
+ok 488 - DQ maintenance prohibits both exports, normal exports exclude journal/secret after recovery
+  ---
+  duration_ms: 3.271125
+  type: 'test'
+  ...
+# Subtest: DQ slow todo export page read admitted before clear cannot republish old count after successful clear
+ok 489 - DQ slow todo export page read admitted before clear cannot republish old count after successful clear
+  ---
+  duration_ms: 4.010833
+  type: 'test'
+  ...
+# Subtest: DQ app read started in final-delete callback cannot overwrite the new ready result
+ok 490 - DQ app read started in final-delete callback cannot overwrite the new ready result
+  ---
+  duration_ms: 4.261541
+  type: 'test'
+  ...
+# storageRemoveFailed shelf-life-manager-v1
+# storageRemoveFailed shelf-life-manager-v1_prefs
+# storageRemoveFailed shelf-life-manager-v1_aikey
+# storageRemoveFailed shelf-life-manager-v1_todo
+# storageRemoveFailed shelf-life-manager-v1_corrupted
+# storageRemoveFailed shelf-life-manager-v1_clear_undo
+# storageRemoveFailed shelf-life-manager-v1_clear_undo
+# storageRemoveFailed shelf-life-manager-v1_clear_undo
+# storageRemoveFailed shelf-life-manager-v1_clear_undo
+# storageRemoveFailed shelf-life-manager-v1_clear_undo
+# storageRemoveFailed shelf-life-manager-v1_clear_undo
+# storageRemoveFailed shelf-life-manager-v1_clear_undo
+# storageRemoveFailed shelf-life-manager-v1_clear_undo
+# storageRemoveFailed shelf-life-manager-v1_clear_undo
+# storageRemoveFailed shelf-life-manager-v1_clear_undo
+# storageRemoveFailed shelf-life-manager-v1_aikey
+# storageRemoveFailed shelf-life-manager-v1_clear_undo
+# storageRemoveFailed shelf-life-manager-v1_clear_undo
+# storageRemoveFailed shelf-life-manager-v1_clear_undo
+# storageRemoveFailed shelf-life-manager-v1_corrupted
+# Subtest: DQ success: complete immutable journal precedes deletion; six absences before invalidation and opening gate
+ok 491 - DQ success: complete immutable journal precedes deletion; six absences before invalidation and opening gate
+  ---
+  duration_ms: 28.105458
+  type: 'test'
+  ...
+# Subtest: DQ snapshot read fault main: zero deletion and no journal
+ok 492 - DQ snapshot read fault main: zero deletion and no journal
+  ---
+  duration_ms: 2.734125
+  type: 'test'
+  ...
+# Subtest: DQ snapshot read fault prefs: zero deletion and no journal
+ok 493 - DQ snapshot read fault prefs: zero deletion and no journal
+  ---
+  duration_ms: 1.832791
+  type: 'test'
+  ...
+# Subtest: DQ snapshot read fault aiKey: zero deletion and no journal
+ok 494 - DQ snapshot read fault aiKey: zero deletion and no journal
+  ---
+  duration_ms: 3.4495
+  type: 'test'
+  ...
+# Subtest: DQ snapshot read fault todo: zero deletion and no journal
+ok 495 - DQ snapshot read fault todo: zero deletion and no journal
+  ---
+  duration_ms: 1.705667
+  type: 'test'
+  ...
+# Subtest: DQ snapshot read fault corrupted: zero deletion and no journal
+ok 496 - DQ snapshot read fault corrupted: zero deletion and no journal
+  ---
+  duration_ms: 1.722542
+  type: 'test'
+  ...
+# Subtest: DQ journal prepare perKeyQuota: zero original deletion; no unsupported success
+ok 497 - DQ journal prepare perKeyQuota: zero original deletion; no unsupported success
+  ---
+  duration_ms: 5.7845
+  type: 'test'
+  ...
+# Subtest: DQ journal prepare totalQuota: zero original deletion; no unsupported success
+ok 498 - DQ journal prepare totalQuota: zero original deletion; no unsupported success
+  ---
+  duration_ms: 3.821208
+  type: 'test'
+  ...
+# Subtest: DQ journal prepare throw: zero original deletion; no unsupported success
+ok 499 - DQ journal prepare throw: zero original deletion; no unsupported success
+  ---
+  duration_ms: 4.683458
+  type: 'test'
+  ...
+# Subtest: DQ journal prepare reportedFailAfterWrite: zero original deletion; no unsupported success
+ok 500 - DQ journal prepare reportedFailAfterWrite: zero original deletion; no unsupported success
+  ---
+  duration_ms: 4.051
+  type: 'test'
+  ...
+# Subtest: DQ journal prepare verifyUnknown: zero original deletion; no unsupported success
+ok 501 - DQ journal prepare verifyUnknown: zero original deletion; no unsupported success
+  ---
+  duration_ms: 3.981667
+  type: 'test'
+  ...
+# Subtest: DQ journal prepare verifyMismatch: zero original deletion; no unsupported success
+ok 502 - DQ journal prepare verifyMismatch: zero original deletion; no unsupported success
+  ---
+  duration_ms: 4.739542
+  type: 'test'
+  ...
+# Subtest: DQ non-JSON-preservable raw undefined (undefined) fails before writes
+ok 503 - DQ non-JSON-preservable raw undefined (undefined) fails before writes
+  ---
+  duration_ms: 1.812042
+  type: 'test'
+  ...
+# Subtest: DQ non-JSON-preservable raw NaN (number) fails before writes
+ok 504 - DQ non-JSON-preservable raw NaN (number) fails before writes
+  ---
+  duration_ms: 1.636
+  type: 'test'
+  ...
+# Subtest: DQ non-JSON-preservable raw Infinity (number) fails before writes
+ok 505 - DQ non-JSON-preservable raw Infinity (number) fails before writes
+  ---
+  duration_ms: 1.635333
+  type: 'test'
+  ...
+# Subtest: DQ non-JSON-preservable raw 0 (number) fails before writes
+ok 506 - DQ non-JSON-preservable raw 0 (number) fails before writes
+  ---
+  duration_ms: 2.543167
+  type: 'test'
+  ...
+# Subtest: DQ non-JSON-preservable raw 1 (bigint) fails before writes
+ok 507 - DQ non-JSON-preservable raw 1 (bigint) fails before writes
+  ---
+  duration_ms: 1.67625
+  type: 'test'
+  ...
+# Subtest: DQ non-JSON-preservable raw Thu Jan 01 2026 08:00:00 GMT+0800 (China Standard Time) (object) fails before writes
+ok 508 - DQ non-JSON-preservable raw Thu Jan 01 2026 08:00:00 GMT+0800 (China Standard Time) (object) fails before writes
+  ---
+  duration_ms: 1.971333
+  type: 'test'
+  ...
+# Subtest: DQ non-JSON-preservable raw [object Object] (object) fails before writes
+ok 509 - DQ non-JSON-preservable raw [object Object] (object) fails before writes
+  ---
+  duration_ms: 1.755042
+  type: 'test'
+  ...
+# Subtest: DQ original delete failure main restores all exact raw values and next legitimate writes survive cold read
+ok 510 - DQ original delete failure main restores all exact raw values and next legitimate writes survive cold read
+  ---
+  duration_ms: 5.582166
+  type: 'test'
+  ...
+# Subtest: DQ original delete failure prefs restores all exact raw values and next legitimate writes survive cold read
+ok 511 - DQ original delete failure prefs restores all exact raw values and next legitimate writes survive cold read
+  ---
+  duration_ms: 4.441417
+  type: 'test'
+  ...
+# Subtest: DQ original delete failure aiKey restores all exact raw values and next legitimate writes survive cold read
+ok 512 - DQ original delete failure aiKey restores all exact raw values and next legitimate writes survive cold read
+  ---
+  duration_ms: 3.7985
+  type: 'test'
+  ...
+# Subtest: DQ original delete failure todo restores all exact raw values and next legitimate writes survive cold read
+ok 513 - DQ original delete failure todo restores all exact raw values and next legitimate writes survive cold read
+  ---
+  duration_ms: 4.414291
+  type: 'test'
+  ...
+# Subtest: DQ original delete failure corrupted restores all exact raw values and next legitimate writes survive cold read
+ok 514 - DQ original delete failure corrupted restores all exact raw values and next legitimate writes survive cold read
+  ---
+  duration_ms: 3.96225
+  type: 'test'
+  ...
+# Subtest: DQ restoreWrite main keeps complete journal and gate until explicit recovery
+ok 515 - DQ restoreWrite main keeps complete journal and gate until explicit recovery
+  ---
+  duration_ms: 5.395208
+  type: 'test'
+  ...
+# Subtest: DQ restoreVerify main keeps complete journal and gate until explicit recovery
+ok 516 - DQ restoreVerify main keeps complete journal and gate until explicit recovery
+  ---
+  duration_ms: 3.561792
+  type: 'test'
+  ...
+# Subtest: DQ restoreWrite prefs keeps complete journal and gate until explicit recovery
+ok 517 - DQ restoreWrite prefs keeps complete journal and gate until explicit recovery
+  ---
+  duration_ms: 3.683042
+  type: 'test'
+  ...
+# Subtest: DQ restoreVerify prefs keeps complete journal and gate until explicit recovery
+ok 518 - DQ restoreVerify prefs keeps complete journal and gate until explicit recovery
+  ---
+  duration_ms: 4.338625
+  type: 'test'
+  ...
+# Subtest: DQ restoreWrite aiKey keeps complete journal and gate until explicit recovery
+ok 519 - DQ restoreWrite aiKey keeps complete journal and gate until explicit recovery
+  ---
+  duration_ms: 3.647959
+  type: 'test'
+  ...
+# Subtest: DQ restoreVerify aiKey keeps complete journal and gate until explicit recovery
+ok 520 - DQ restoreVerify aiKey keeps complete journal and gate until explicit recovery
+  ---
+  duration_ms: 4.903041
+  type: 'test'
+  ...
+# Subtest: DQ restoreWrite todo keeps complete journal and gate until explicit recovery
+ok 521 - DQ restoreWrite todo keeps complete journal and gate until explicit recovery
+  ---
+  duration_ms: 4.012458
+  type: 'test'
+  ...
+# Subtest: DQ restoreVerify todo keeps complete journal and gate until explicit recovery
+ok 522 - DQ restoreVerify todo keeps complete journal and gate until explicit recovery
+  ---
+  duration_ms: 4.161833
+  type: 'test'
+  ...
+# Subtest: DQ restoreWrite corrupted keeps complete journal and gate until explicit recovery
+ok 523 - DQ restoreWrite corrupted keeps complete journal and gate until explicit recovery
+  ---
+  duration_ms: 4.661083
+  type: 'test'
+  ...
+# Subtest: DQ restoreVerify corrupted keeps complete journal and gate until explicit recovery
+ok 524 - DQ restoreVerify corrupted keeps complete journal and gate until explicit recovery
+  ---
+  duration_ms: 3.837042
+  type: 'test'
+  ...
+# Subtest: DQ rollback journal cleanup failure retains old data and blocks new writes; later recovery does not clear data
+ok 525 - DQ rollback journal cleanup failure retains old data and blocks new writes; later recovery does not clear data
+  ---
+  duration_ms: 3.933875
+  type: 'test'
+  ...
+# Subtest: DQ final delete unknown landed=false: keep view and gate; retry resolves by actual existence
+ok 526 - DQ final delete unknown landed=false: keep view and gate; retry resolves by actual existence
+  ---
+  duration_ms: 2.065042
+  type: 'test'
+  ...
+# Subtest: DQ final delete unknown landed=true: keep view and gate; retry resolves by actual existence
+ok 527 - DQ final delete unknown landed=true: keep view and gate; retry resolves by actual existence
+  ---
+  duration_ms: 1.995709
+  type: 'test'
+  ...
+# Subtest: DQ cold runtime after journal plus 0 original deletes restores before normal load/seed
+ok 528 - DQ cold runtime after journal plus 0 original deletes restores before normal load/seed
+  ---
+  duration_ms: 5.700916
+  type: 'test'
+  ...
+# Subtest: DQ cold runtime after journal plus 1 original deletes restores before normal load/seed
+ok 529 - DQ cold runtime after journal plus 1 original deletes restores before normal load/seed
+  ---
+  duration_ms: 6.894792
+  type: 'test'
+  ...
+# Subtest: DQ cold runtime after journal plus 2 original deletes restores before normal load/seed
+ok 530 - DQ cold runtime after journal plus 2 original deletes restores before normal load/seed
+  ---
+  duration_ms: 5.000834
+  type: 'test'
+  ...
+# Subtest: DQ cold runtime after journal plus 3 original deletes restores before normal load/seed
+ok 531 - DQ cold runtime after journal plus 3 original deletes restores before normal load/seed
+  ---
+  duration_ms: 5.313541
+  type: 'test'
+  ...
+# Subtest: DQ cold runtime after journal plus 4 original deletes restores before normal load/seed
+ok 532 - DQ cold runtime after journal plus 4 original deletes restores before normal load/seed
+  ---
+  duration_ms: 6.745291
+  type: 'test'
+  ...
+# Subtest: DQ cold runtime after journal plus 5 original deletes restores before normal load/seed
+ok 533 - DQ cold runtime after journal plus 5 original deletes restores before normal load/seed
+  ---
+  duration_ms: 5.70875
+  type: 'test'
+  ...
+# Subtest: DQ cold ioUnknown journal remains untouched; no seed/business writes
+ok 534 - DQ cold ioUnknown journal remains untouched; no seed/business writes
+  ---
+  duration_ms: 3.173125
+  type: 'test'
+  ...
+# Subtest: DQ cold badJSON journal remains untouched; no seed/business writes
+ok 535 - DQ cold badJSON journal remains untouched; no seed/business writes
+  ---
+  duration_ms: 3.128084
+  type: 'test'
+  ...
+# Subtest: DQ cold badVersion journal remains untouched; no seed/business writes
+ok 536 - DQ cold badVersion journal remains untouched; no seed/business writes
+  ---
+  duration_ms: 3.332584
+  type: 'test'
+  ...
+# Subtest: DQ cold duplicateSlot journal remains untouched; no seed/business writes
+ok 537 - DQ cold duplicateSlot journal remains untouched; no seed/business writes
+  ---
+  duration_ms: 4.269792
+  type: 'test'
+  ...
+# Subtest: DQ cold missingValue journal remains untouched; no seed/business writes
+ok 538 - DQ cold missingValue journal remains untouched; no seed/business writes
+  ---
+  duration_ms: 4.036625
+  type: 'test'
+  ...
+# Subtest: DQ cold absentWithValue journal remains untouched; no seed/business writes
+ok 539 - DQ cold absentWithValue journal remains untouched; no seed/business writes
+  ---
+  duration_ms: 5.167458
+  type: 'test'
+  ...
+# Subtest: DQ cold unknownSlot journal remains untouched; no seed/business writes
+ok 540 - DQ cold unknownSlot journal remains untouched; no seed/business writes
+  ---
+  duration_ms: 3.120375
+  type: 'test'
+  ...
+# Subtest: DQ preserves absent/null/empty/object raw including corrupted slot across rollback
+ok 541 - DQ preserves absent/null/empty/object raw including corrupted slot across rollback
+  ---
+  duration_ms: 2.458584
+  type: 'test'
+  ...
+# Subtest: DQ both admitted queues drain; new main/todo/key/prefs/alerts calls are refused before first await
+ok 542 - DQ both admitted queues drain; new main/todo/key/prefs/alerts calls are refused before first await
+  ---
+  duration_ms: 15.064042
+  type: 'test'
+  ...
+# Subtest: DQ existing valid journal at clear entry is recovered without initiating another deletion
+ok 543 - DQ existing valid journal at clear entry is recovered without initiating another deletion
+  ---
+  duration_ms: 2.259459
+  type: 'test'
+  ...
+# storageRemoveFailed shelf-life-manager-v1_corrupted
+# Subtest: DQ maintenance reads retain confirmed todo/key/main after physical deletion, then fail rollback retains them
+ok 544 - DQ maintenance reads retain confirmed todo/key/main after physical deletion, then fail rollback retains them
+  ---
+  duration_ms: 5.844875
+  type: 'test'
+  ...
+# Subtest: DQ explicit restoration of originally absent key handles remove failure, preserves journal until confirmed absent
+ok 545 - DQ explicit restoration of originally absent key handles remove failure, preserves journal until confirmed absent
+  ---
+  duration_ms: 2.235
+  type: 'test'
+  ...
+# Subtest: DQ cold after commit marker removed starts empty and never replays deleted records
+ok 546 - DQ cold after commit marker removed starts empty and never replays deleted records
+  ---
+  duration_ms: 3.677125
+  type: 'test'
+  ...
+# Subtest: TC003-02 explicit kg candidate same locks empty whole group
+ok 547 - TC003-02 explicit kg candidate same locks empty whole group
+  ---
+  duration_ms: 27.040458
+  type: 'test'
+  ...
+# Subtest: TC003-02 explicit kg candidate different locks empty whole group
+ok 548 - TC003-02 explicit kg candidate different locks empty whole group
+  ---
+  duration_ms: 5.749291
+  type: 'test'
+  ...
+# Subtest: TC003-02 explicit jin candidate same locks empty whole group
+ok 549 - TC003-02 explicit jin candidate same locks empty whole group
+  ---
+  duration_ms: 4.424666
+  type: 'test'
+  ...
+# Subtest: TC003-02 explicit jin candidate different locks empty whole group
+ok 550 - TC003-02 explicit jin candidate different locks empty whole group
+  ---
+  duration_ms: 8.31975
+  type: 'test'
+  ...
+# Subtest: TC003-02 explicit lb candidate same locks empty whole group
+ok 551 - TC003-02 explicit lb candidate same locks empty whole group
+  ---
+  duration_ms: 5.608625
+  type: 'test'
+  ...
+# Subtest: TC003-02 explicit lb candidate different locks empty whole group
+ok 552 - TC003-02 explicit lb candidate different locks empty whole group
+  ---
+  duration_ms: 4.268333
+  type: 'test'
+  ...
+# 保存失败: storageWriteFailed
+# Subtest: TC003-02 note cleared survives real confirm, setting return, retry and cold saved record
+ok 553 - TC003-02 note cleared survives real confirm, setting return, retry and cold saved record
+  ---
+  duration_ms: 13.261375
+  type: 'test'
+  ...
+# 保存失败: storageWriteFailed
+# Subtest: TC003-02 note whitespace survives real confirm, setting return, retry and cold saved record
+ok 554 - TC003-02 note whitespace survives real confirm, setting return, retry and cold saved record
+  ---
+  duration_ms: 13.187375
+  type: 'test'
+  ...
+# 保存失败: storageWriteFailed
+# Subtest: TC003-02 note existing survives real confirm, setting return, retry and cold saved record
+ok 555 - TC003-02 note existing survives real confirm, setting return, retry and cold saved record
+  ---
+  duration_ms: 11.959417
+  type: 'test'
+  ...
+# 保存失败: storageWriteFailed
+# Subtest: TC003-02 note untouched survives real confirm, setting return, retry and cold saved record
+ok 556 - TC003-02 note untouched survives real confirm, setting return, retry and cold saved record
+  ---
+  duration_ms: 9.617166
+  type: 'test'
+  ...
+# Subtest: TC003-02 unit layer and note toggles without selection/input leave fill eligibility
+ok 557 - TC003-02 unit layer and note toggles without selection/input leave fill eligibility
+  ---
+  duration_ms: 6.013708
+  type: 'test'
+  ...
+# Subtest: TC003-02 truly new form restores eligibility after cancelled intent-protected form
+ok 558 - TC003-02 truly new form restores eligibility after cancelled intent-protected form
+  ---
+  duration_ms: 4.430333
+  type: 'test'
+  ...
+# Subtest: TC003-02 full-clear cancel only success resets intent via production invalidation
+ok 559 - TC003-02 full-clear cancel only success resets intent via production invalidation
+  ---
+  duration_ms: 8.028791
+  type: 'test'
+  ...
+# storageRemoveFailed shelf-life-manager-v1
+# Subtest: TC003-02 full-clear fail only success resets intent via production invalidation
+ok 560 - TC003-02 full-clear fail only success resets intent via production invalidation
+  ---
+  duration_ms: 5.46925
+  type: 'test'
+  ...
+# Subtest: TC003-02 full-clear success only success resets intent via production invalidation
+ok 561 - TC003-02 full-clear success only success resets intent via production invalidation
+  ---
+  duration_ms: 7.660542
+  type: 'test'
+  ...
+# Subtest: TC003-02 unrelated successful todo clear cannot reset weight intent
+ok 562 - TC003-02 unrelated successful todo clear cannot reset weight intent
+  ---
+  duration_ms: 4.594041
+  type: 'test'
+  ...
+# Subtest: TC003-02 date default-valid respects independent selection eligibility
+ok 563 - TC003-02 date default-valid respects independent selection eligibility
+  ---
+  duration_ms: 3.609333
+  type: 'test'
+  ...
+# Subtest: TC003-02 date missing respects independent selection eligibility
+ok 564 - TC003-02 date missing respects independent selection eligibility
+  ---
+  duration_ms: 5.698334
+  type: 'test'
+  ...
+# Subtest: TC003-02 date invalid respects independent selection eligibility
+ok 565 - TC003-02 date invalid respects independent selection eligibility
+  ---
+  duration_ms: 6.637667
+  type: 'test'
+  ...
+# Subtest: TC003-02 date future respects independent selection eligibility
+ok 566 - TC003-02 date future respects independent selection eligibility
+  ---
+  duration_ms: 6.900875
+  type: 'test'
+  ...
+# Subtest: TC003-02 date explicit-today respects independent selection eligibility
+ok 567 - TC003-02 date explicit-today respects independent selection eligibility
+  ---
+  duration_ms: 3.762167
+  type: 'test'
+  ...
+# Subtest: TC003-02 date explicit-history respects independent selection eligibility
+ok 568 - TC003-02 date explicit-history respects independent selection eligibility
+  ---
+  duration_ms: 5.468708
+  type: 'test'
+  ...
+# Subtest: TC003-02 date invalid-selection respects independent selection eligibility
+ok 569 - TC003-02 date invalid-selection respects independent selection eligibility
+  ---
+  duration_ms: 4.241208
+  type: 'test'
+  ...
+# Subtest: TC003-02 date protected-then-invalid respects independent selection eligibility
+ok 570 - TC003-02 date protected-then-invalid respects independent selection eligibility
+  ---
+  duration_ms: 5.787416
+  type: 'test'
+  ...
+# Subtest: TC003-02 invalid candidate group missing does not acquire intent or clear independent fields
+ok 571 - TC003-02 invalid candidate group missing does not acquire intent or clear independent fields
+  ---
+  duration_ms: 6.129625
+  type: 'test'
+  ...
+# Subtest: TC003-02 invalid candidate group invalid does not acquire intent or clear independent fields
+ok 572 - TC003-02 invalid candidate group invalid does not acquire intent or clear independent fields
+  ---
+  duration_ms: 6.273375
+  type: 'test'
+  ...
+# Subtest: TC003-02 invalid candidate group raw-below-min does not acquire intent or clear independent fields
+ok 573 - TC003-02 invalid candidate group raw-below-min does not acquire intent or clear independent fields
+  ---
+  duration_ms: 6.704834
+  type: 'test'
+  ...
+# Subtest: TC003-02 invalid candidate group unknown-unit does not acquire intent or clear independent fields
+ok 574 - TC003-02 invalid candidate group unknown-unit does not acquire intent or clear independent fields
+  ---
+  duration_ms: 4.308541
+  type: 'test'
+  ...
+# Subtest: TC003 voice kg + jin preference survives full lifecycle before-reader-ready
+ok 575 - TC003 voice kg + jin preference survives full lifecycle before-reader-ready
+  ---
+  duration_ms: 25.578208
+  type: 'test'
+  ...
+# Subtest: TC003 voice kg + jin preference survives full lifecycle after-loaded
+ok 576 - TC003 voice kg + jin preference survives full lifecycle after-loaded
+  ---
+  duration_ms: 6.897708
+  type: 'test'
+  ...
+# Subtest: TC003 manual numeric-unit/date/note survive voice and actual preference reread; key refresh remains
+ok 577 - TC003 manual numeric-unit/date/note survive voice and actual preference reread; key refresh remains
+  ---
+  duration_ms: 7.250334
+  type: 'test'
+  ...
+# Subtest: TC003 pristine preference refresh and explicit same/different empty unit survive onShow
+ok 578 - TC003 pristine preference refresh and explicit same/different empty unit survive onShow
+  ---
+  duration_ms: 3.621875
+  type: 'test'
+  ...
+# Subtest: TC003 F03 B9 explicit cleared note remains empty after confirmed voice return
+ok 579 - TC003 F03 B9 explicit cleared note remains empty after confirmed voice return
+  ---
+  duration_ms: 3.358958
+  type: 'test'
+  ...
+# Subtest: TC003 F02 explicit empty unit choice remains protected against voice fill
+ok 580 - TC003 F02 explicit empty unit choice remains protected against voice fill
+  ---
+  duration_ms: 3.194708
+  type: 'test'
+  ...
+# 保存失败: storageWriteFailed
+# Subtest: TC003 AC11 unit switch cancel retains 135jin; confirm persists 135kg only after retry
+ok 581 - TC003 AC11 unit switch cancel retains 135jin; confirm persists 135kg only after retry
+  ---
+  duration_ms: 6.06775
+  type: 'test'
+  ...
+# Subtest: TC007 source overview cancel/child/save/new isolation
+ok 582 - TC007 source overview cancel/child/save/new isolation
+  ---
+  duration_ms: 7.677208
+  type: 'test'
+  ...
+# Subtest: TC007 source home cancel/child/save/new isolation
+ok 583 - TC007 source home cancel/child/save/new isolation
+  ---
+  duration_ms: 8.4515
+  type: 'test'
+  ...
+# Subtest: TC007 source list cancel/child/save/new isolation
+ok 584 - TC007 source list cancel/child/save/new isolation
+  ---
+  duration_ms: 8.619916
+  type: 'test'
+  ...
+# Subtest: TC007 source stats cancel/child/save/new isolation
+ok 585 - TC007 source stats cancel/child/save/new isolation
+  ---
+  duration_ms: 11.620875
+  type: 'test'
+  ...
+# Subtest: TC007 source edit cancel/child/save/new isolation
+ok 586 - TC007 source edit cancel/child/save/new isolation
+  ---
+  duration_ms: 8.690083
+  type: 'test'
+  ...
+# Subtest: TC007 isolated overview cancel fallback has zero writes and reaches overview
+ok 587 - TC007 isolated overview cancel fallback has zero writes and reaches overview
+  ---
+  duration_ms: 2.96225
+  type: 'test'
+  ...
+# Subtest: TC008 ledgerEntries amountFen=null isolates raw/export and recovers via new read
+ok 588 - TC008 ledgerEntries amountFen=null isolates raw/export and recovers via new read
+  ---
+  duration_ms: 23.721791
+  type: 'test'
+  ...
+# Subtest: TC008 ledgerEntries amountFen=12345 isolates raw/export and recovers via new read
+ok 589 - TC008 ledgerEntries amountFen=12345 isolates raw/export and recovers via new read
+  ---
+  duration_ms: 6.849042
+  type: 'test'
+  ...
+# Subtest: TC008 ledgerEntries amountFen=0 isolates raw/export and recovers via new read
+ok 590 - TC008 ledgerEntries amountFen=0 isolates raw/export and recovers via new read
+  ---
+  duration_ms: 8.217416
+  type: 'test'
+  ...
+# Subtest: TC008 ledgerEntries amountFen=-1 isolates raw/export and recovers via new read
+ok 591 - TC008 ledgerEntries amountFen=-1 isolates raw/export and recovers via new read
+  ---
+  duration_ms: 5.914
+  type: 'test'
+  ...
+# Subtest: TC008 ledgerEntries amountFen=1.5 isolates raw/export and recovers via new read
+ok 592 - TC008 ledgerEntries amountFen=1.5 isolates raw/export and recovers via new read
+  ---
+  duration_ms: 7.225833
+  type: 'test'
+  ...
+# Subtest: TC008 ledgerEntries amountFen=1000000000 isolates raw/export and recovers via new read
+ok 593 - TC008 ledgerEntries amountFen=1000000000 isolates raw/export and recovers via new read
+  ---
+  duration_ms: 5.369042
+  type: 'test'
+  ...
+# Subtest: TC008 ledgerEntries amountFen=9007199254740992 isolates raw/export and recovers via new read
+ok 594 - TC008 ledgerEntries amountFen=9007199254740992 isolates raw/export and recovers via new read
+  ---
+  duration_ms: 5.941167
+  type: 'test'
+  ...
+# Subtest: TC008 ledgerEntries {"id":""} isolates raw/export and recovers via new read
+ok 595 - TC008 ledgerEntries {"id":""} isolates raw/export and recovers via new read
+  ---
+  duration_ms: 5.025042
+  type: 'test'
+  ...
+# Subtest: TC008 ledgerEntries {"id":"  "} isolates raw/export and recovers via new read
+ok 596 - TC008 ledgerEntries {"id":"  "} isolates raw/export and recovers via new read
+  ---
+  duration_ms: 6.552375
+  type: 'test'
+  ...
+# Subtest: TC008 ledgerEntries {"type":"other"} isolates raw/export and recovers via new read
+ok 597 - TC008 ledgerEntries {"type":"other"} isolates raw/export and recovers via new read
+  ---
+  duration_ms: 5.870916
+  type: 'test'
+  ...
+# Subtest: TC008 ledgerEntries {"date":"2026-02-30"} isolates raw/export and recovers via new read
+ok 598 - TC008 ledgerEntries {"date":"2026-02-30"} isolates raw/export and recovers via new read
+  ---
+  duration_ms: 5.798917
+  type: 'test'
+  ...
+# Subtest: TC008 ledgerEntries {"date":null} isolates raw/export and recovers via new read
+ok 599 - TC008 ledgerEntries {"date":null} isolates raw/export and recovers via new read
+  ---
+  duration_ms: 4.399375
+  type: 'test'
+  ...
+# Subtest: TC008 ledgerEntries null item isolates raw/export and recovers via new read
+ok 600 - TC008 ledgerEntries null item isolates raw/export and recovers via new read
+  ---
+  duration_ms: 4.680583
+  type: 'test'
+  ...
+# Subtest: TC008 ledgerEntries object collection isolates raw/export and recovers via new read
+ok 601 - TC008 ledgerEntries object collection isolates raw/export and recovers via new read
+  ---
+  duration_ms: 8.753625
+  type: 'test'
+  ...
+# Subtest: TC008 ledgerEntries null collection isolates raw/export and recovers via new read
+ok 602 - TC008 ledgerEntries null collection isolates raw/export and recovers via new read
+  ---
+  duration_ms: 5.059917
+  type: 'test'
+  ...
+# Subtest: TC008 weights weightG=null isolates raw/export and recovers via new read
+ok 603 - TC008 weights weightG=null isolates raw/export and recovers via new read
+  ---
+  duration_ms: 5.183083
+  type: 'test'
+  ...
+# Subtest: TC008 weights weightG=67500 isolates raw/export and recovers via new read
+ok 604 - TC008 weights weightG=67500 isolates raw/export and recovers via new read
+  ---
+  duration_ms: 4.102958
+  type: 'test'
+  ...
+# Subtest: TC008 weights weightG=9999 isolates raw/export and recovers via new read
+ok 605 - TC008 weights weightG=9999 isolates raw/export and recovers via new read
+  ---
+  duration_ms: 4.876708
+  type: 'test'
+  ...
+# Subtest: TC008 weights weightG=500001 isolates raw/export and recovers via new read
+ok 606 - TC008 weights weightG=500001 isolates raw/export and recovers via new read
+  ---
+  duration_ms: 4.242708
+  type: 'test'
+  ...
+# Subtest: TC008 weights weightG=67500.5 isolates raw/export and recovers via new read
+ok 607 - TC008 weights weightG=67500.5 isolates raw/export and recovers via new read
+  ---
+  duration_ms: 5.198916
+  type: 'test'
+  ...
+# Subtest: TC008 weights weightG=9007199254740992 isolates raw/export and recovers via new read
+ok 608 - TC008 weights weightG=9007199254740992 isolates raw/export and recovers via new read
+  ---
+  duration_ms: 4.4645
+  type: 'test'
+  ...
+# Subtest: TC008 weights {"id":""} isolates raw/export and recovers via new read
+ok 609 - TC008 weights {"id":""} isolates raw/export and recovers via new read
+  ---
+  duration_ms: 6.763292
+  type: 'test'
+  ...
+# Subtest: TC008 weights {"id":"  "} isolates raw/export and recovers via new read
+ok 610 - TC008 weights {"id":"  "} isolates raw/export and recovers via new read
+  ---
+  duration_ms: 4.050542
+  type: 'test'
+  ...
+# Subtest: TC008 weights {"date":"2026-02-30"} isolates raw/export and recovers via new read
+ok 611 - TC008 weights {"date":"2026-02-30"} isolates raw/export and recovers via new read
+  ---
+  duration_ms: 4.257667
+  type: 'test'
+  ...
+# Subtest: TC008 weights {"createdAt":null} isolates raw/export and recovers via new read
+ok 612 - TC008 weights {"createdAt":null} isolates raw/export and recovers via new read
+  ---
+  duration_ms: 4.494667
+  type: 'test'
+  ...
+# Subtest: TC008 weights {"createdAt":"1"} isolates raw/export and recovers via new read
+ok 613 - TC008 weights {"createdAt":"1"} isolates raw/export and recovers via new read
+  ---
+  duration_ms: 4.752666
+  type: 'test'
+  ...
+# Subtest: TC008 weights {"createdAt":-1} isolates raw/export and recovers via new read
+ok 614 - TC008 weights {"createdAt":-1} isolates raw/export and recovers via new read
+  ---
+  duration_ms: 6.945584
+  type: 'test'
+  ...
+# Subtest: TC008 weights {"createdAt":1.5} isolates raw/export and recovers via new read
+ok 615 - TC008 weights {"createdAt":1.5} isolates raw/export and recovers via new read
+  ---
+  duration_ms: 4.181417
+  type: 'test'
+  ...
+# Subtest: TC008 weights {"unit":"stone"} isolates raw/export and recovers via new read
+ok 616 - TC008 weights {"unit":"stone"} isolates raw/export and recovers via new read
+  ---
+  duration_ms: 4.002
+  type: 'test'
+  ...
+# Subtest: TC008 weights null item isolates raw/export and recovers via new read
+ok 617 - TC008 weights null item isolates raw/export and recovers via new read
+  ---
+  duration_ms: 3.95275
+  type: 'test'
+  ...
+# Subtest: TC008 weights object collection isolates raw/export and recovers via new read
+ok 618 - TC008 weights object collection isolates raw/export and recovers via new read
+  ---
+  duration_ms: 4.001583
+  type: 'test'
+  ...
+# Subtest: TC008 weights string collection isolates raw/export and recovers via new read
+ok 619 - TC008 weights string collection isolates raw/export and recovers via new read
+  ---
+  duration_ms: 5.063291
+  type: 'test'
+  ...
+# Subtest: TC008 valid positive control empty
+ok 620 - TC008 valid positive control empty
+  ---
+  duration_ms: 4.017834
+  type: 'test'
+  ...
+# Subtest: TC008 valid positive control integers
+ok 621 - TC008 valid positive control integers
+  ---
+  duration_ms: 4.112208
+  type: 'test'
+  ...
+# Subtest: TC008 valid positive control lower-bounds
+ok 622 - TC008 valid positive control lower-bounds
+  ---
+  duration_ms: 4.726708
+  type: 'test'
+  ...
+# Subtest: TC008 valid positive control upper-bounds
+ok 623 - TC008 valid positive control upper-bounds
+  ---
+  duration_ms: 3.833375
+  type: 'test'
+  ...
+# Subtest: TC008 valid positive control old-schema
+ok 624 - TC008 valid positive control old-schema
+  ---
+  duration_ms: 4.947625
+  type: 'test'
+  ...
+# Subtest: TC008 existing key IO_ERROR stays page error until actual retry obtains valid bytes
+ok 625 - TC008 existing key IO_ERROR stays page error until actual retry obtains valid bytes
+  ---
+  duration_ms: 4.167583
+  type: 'test'
+  ...
+# Subtest: TC-review-011-01 original 600/600/180KB counterexample: measured third file is saved without re-export
+ok 626 - TC-review-011-01 original 600/600/180KB counterexample: measured third file is saved without re-export
+  ---
+  duration_ms: 11.578
+  type: 'test'
+  ...
+# Subtest: TC-review-011-02 five attempts select smallest artifact even if it is not last; honest display and advice
+ok 627 - TC-review-011-02 five attempts select smallest artifact even if it is not last; honest display and advice
+  ---
+  duration_ms: 2.94375
+  type: 'test'
+  ...
+# Subtest: TC-review-011-03 raw byte threshold cannot round an oversized file into success
+ok 628 - TC-review-011-03 raw byte threshold cannot round an oversized file into success
+  ---
+  duration_ms: 2.428875
+  type: 'test'
+  ...
+# Subtest: TC-review-011-04 invalid measurement 0 never yields 0KB or a savable result
+ok 629 - TC-review-011-04 invalid measurement 0 never yields 0KB or a savable result
+  ---
+  duration_ms: 1.887958
+  type: 'test'
+  ...
+# Subtest: TC-review-011-04 invalid measurement -1 never yields 0KB or a savable result
+ok 630 - TC-review-011-04 invalid measurement -1 never yields 0KB or a savable result
+  ---
+  duration_ms: 1.622375
+  type: 'test'
+  ...
+# Subtest: TC-review-011-04 invalid measurement NaN never yields 0KB or a savable result
+ok 631 - TC-review-011-04 invalid measurement NaN never yields 0KB or a savable result
+  ---
+  duration_ms: 2.363209
+  type: 'test'
+  ...
+# Subtest: TC-review-011-04 invalid measurement Infinity never yields 0KB or a savable result
+ok 632 - TC-review-011-04 invalid measurement Infinity never yields 0KB or a savable result
+  ---
+  duration_ms: 2.074333
+  type: 'test'
+  ...
+# Subtest: TC-review-011-04 invalid measurement 184320 never yields 0KB or a savable result
+ok 633 - TC-review-011-04 invalid measurement 184320 never yields 0KB or a savable result
+  ---
+  duration_ms: 2.397542
+  type: 'test'
+  ...
+# Subtest: TC-review-011-05 measureFail is observable and retry uses the same selected image
+ok 634 - TC-review-011-05 measureFail is observable and retry uses the same selected image
+  ---
+  duration_ms: 2.153
+  type: 'test'
+  ...
+# Subtest: TC-review-011-05 exportFail is observable and retry uses the same selected image
+ok 635 - TC-review-011-05 exportFail is observable and retry uses the same selected image
+  ---
+  duration_ms: 6.098709
+  type: 'test'
+  ...
+# Subtest: TC-review-011-06 target edits invalidate old result and invalid targets perform no export
+ok 636 - TC-review-011-06 target edits invalidate old result and invalid targets perform no export
+  ---
+  duration_ms: 4.427584
+  type: 'test'
+  ...
+# Subtest: TC-review-011-07 late export after target change is discarded and cannot enable save
+ok 637 - TC-review-011-07 late export after target change is discarded and cannot enable save
+  ---
+  duration_ms: 2.815542
+  type: 'test'
+  ...
+# Subtest: TC-review-011-08 late measurement cannot replace the later generation
+ok 638 - TC-review-011-08 late measurement cannot replace the later generation
+  ---
+  duration_ms: 2.429042
+  type: 'test'
+  ...
+# Subtest: TC-review-011-09 reselect invalidates old result; late old decoding cannot attach to new selection
+ok 639 - TC-review-011-09 reselect invalidates old result; late old decoding cannot attach to new selection
+  ---
+  duration_ms: 2.214
+  type: 'test'
+  ...
+# Subtest: TC-review-011-10 repeated compress while export is in flight starts one pipeline; next attempt resets count
+ok 640 - TC-review-011-10 repeated compress while export is in flight starts one pipeline; next attempt resets count
+  ---
+  duration_ms: 1.41725
+  type: 'test'
+  ...
+# Subtest: TC-review-011-11 missing output at save preserves source, blocks album, and allows regeneration
+ok 641 - TC-review-011-11 missing output at save preserves source, blocks album, and allows regeneration
+  ---
+  duration_ms: 3.809792
+  type: 'test'
+  ...
+# Subtest: TC-review-011-11 changed output at save preserves source, blocks album, and allows regeneration
+ok 642 - TC-review-011-11 changed output at save preserves source, blocks album, and allows regeneration
+  ---
+  duration_ms: 5.427875
+  type: 'test'
+  ...
+# Subtest: TC-review-011-12 unloading during save measurement never invokes album
+ok 643 - TC-review-011-12 unloading during save measurement never invokes album
+  ---
+  duration_ms: 2.144583
+  type: 'test'
+  ...
+# Subtest: TC-review-011-13 failure class saveImageToPhotosAlbum:fail auth deny retains the measured result
+ok 644 - TC-review-011-13 failure class saveImageToPhotosAlbum:fail auth deny retains the measured result
+  ---
+  duration_ms: 2.694875
+  type: 'test'
+  ...
+# Subtest: TC-review-011-13 failure class saveImageToPhotosAlbum:fail system error retains the measured result
+ok 645 - TC-review-011-13 failure class saveImageToPhotosAlbum:fail system error retains the measured result
+  ---
+  duration_ms: 3.712792
+  type: 'test'
+  ...
+# Subtest: TC-review-011-14 shared resize path still exports and saves through real kit-img
+ok 646 - TC-review-011-14 shared resize path still exports and saves through real kit-img
+  ---
+  duration_ms: 2.167709
+  type: 'test'
+  ...
+# Subtest: TC-review-011-14 shared watermark path still exports and saves through real kit-img
+ok 647 - TC-review-011-14 shared watermark path still exports and saves through real kit-img
+  ---
+  duration_ms: 1.299958
+  type: 'test'
+  ...
+# Subtest: TC012-01 reorder/delete agree in source, plan, preview and exported draw
+ok 648 - TC012-01 reorder/delete agree in source, plan, preview and exported draw
+  ---
+  duration_ms: 10.009208
+  type: 'test'
+  ...
+# Subtest: TC012-02 deletion and moves during decode cannot resurrect removed source
+ok 649 - TC012-02 deletion and moves during decode cannot resurrect removed source
+  ---
+  duration_ms: 1.0435
+  type: 'test'
+  ...
+# Subtest: TC012-03 remove all then select again reacquires ready Canvas; one image can export
+ok 650 - TC012-03 remove all then select again reacquires ready Canvas; one image can export
+  ---
+  duration_ms: 1.089958
+  type: 'test'
+  ...
+# Subtest: TC012-04 pending/failed decode cannot export and source remains selectable
+ok 651 - TC012-04 pending/failed decode cannot export and source remains selectable
+  ---
+  duration_ms: 1.281041
+  type: 'test'
+  ...
+# Subtest: TC012-05 append respects remaining slots and hard cap even if external chooser returns too many
+ok 652 - TC012-05 append respects remaining slots and hard cap even if external chooser returns too many
+  ---
+  duration_ms: 2.332583
+  type: 'test'
+  ...
+# Subtest: TC013 gap=0 reaches geometry, preview and export
+ok 653 - TC013 gap=0 reaches geometry, preview and export
+  ---
+  duration_ms: 1.05525
+  type: 'test'
+  ...
+# Subtest: TC013 gap=10 reaches geometry, preview and export
+ok 654 - TC013 gap=10 reaches geometry, preview and export
+  ---
+  duration_ms: 0.973209
+  type: 'test'
+  ...
+# Subtest: TC013 gap=20 reaches geometry, preview and export
+ok 655 - TC013 gap=20 reaches geometry, preview and export
+  ---
+  duration_ms: 0.856666
+  type: 'test'
+  ...
+# Subtest: TC013 gap=40 reaches geometry, preview and export
+ok 656 - TC013 gap=40 reaches geometry, preview and export
+  ---
+  duration_ms: 1.1615
+  type: 'test'
+  ...
+# Subtest: TC014-01 1000-to-640 scales every coordinate and dimension by 0.64
+ok 657 - TC014-01 1000-to-640 scales every coordinate and dimension by 0.64
+  ---
+  duration_ms: 4.724125
+  type: 'test'
+  ...
+# Subtest: TC014-02 non-square sources and narrow requested width retain aspect geometry
+ok 658 - TC014-02 non-square sources and narrow requested width retain aspect geometry
+  ---
+  duration_ms: 2.43675
+  type: 'test'
+  ...
+# Subtest: TC014-03 exact design height 8000 is exportable
+ok 659 - TC014-03 exact design height 8000 is exportable
+  ---
+  duration_ms: 1.476625
+  type: 'test'
+  ...
+# Subtest: TC014-03 exact design height 8001 is blocked
+ok 660 - TC014-03 exact design height 8001 is blocked
+  ---
+  duration_ms: 0.847375
+  type: 'test'
+  ...
+# Subtest: TC015-01 ordinary failure at cell 1 still attempts all nine once
+ok 661 - TC015-01 ordinary failure at cell 1 still attempts all nine once
+  ---
+  duration_ms: 2.042333
+  type: 'test'
+  ...
+# Subtest: TC015-01 ordinary failure at cell 3 still attempts all nine once
+ok 662 - TC015-01 ordinary failure at cell 3 still attempts all nine once
+  ---
+  duration_ms: 1.569
+  type: 'test'
+  ...
+# Subtest: TC015-02 all successes accurate totals and one final summary
+ok 663 - TC015-02 all successes accurate totals and one final summary
+  ---
+  duration_ms: 1.939083
+  type: 'test'
+  ...
+# Subtest: TC015-02 all failures accurate totals and one final summary
+ok 664 - TC015-02 all failures accurate totals and one final summary
+  ---
+  duration_ms: 1.700083
+  type: 'test'
+  ...
+# Subtest: TC015-03 export failure has own reason, skips its album save and continues
+ok 665 - TC015-03 export failure has own reason, skips its album save and continues
+  ---
+  duration_ms: 1.184416
+  type: 'test'
+  ...
+# Subtest: TC015-04 permission on third: 2 saved 1 failed 6 unattempted; settings only after confirmation
+ok 666 - TC015-04 permission on third: 2 saved 1 failed 6 unattempted; settings only after confirmation
+  ---
+  duration_ms: 1.0465
+  type: 'test'
+  ...
+# Subtest: TC015-05 in-flight save locks controls; original spec and source are used through completion
+ok 667 - TC015-05 in-flight save locks controls; original spec and source are used through completion
+  ---
+  duration_ms: 5.818
+  type: 'test'
+  ...
+# Subtest: TC015-06 stitch locks move/remove/gap/width/pick and duplicate export
+ok 668 - TC015-06 stitch locks move/remove/gap/width/pick and duplicate export
+  ---
+  duration_ms: 2.551833
+  type: 'test'
+  ...
+# Subtest: TC015-07 unloading during export stops late album side effect and next cell
+ok 669 - TC015-07 unloading during export stops late album side effect and next cell
+  ---
+  duration_ms: 1.192
+  type: 'test'
+  ...
+# Subtest: TC015-08 4000x3000 crop rectangles span original image and restore full preview
+ok 670 - TC015-08 4000x3000 crop rectangles span original image and restore full preview
+  ---
+  duration_ms: 1.419458
+  type: 'test'
+  ...
+# Subtest: TC015-08 8192x4096 crop rectangles span original image and restore full preview
+ok 671 - TC015-08 8192x4096 crop rectangles span original image and restore full preview
+  ---
+  duration_ms: 1.960083
+  type: 'test'
+  ...
+# Subtest: IF08 shared export jpg uses physical dimensions, independent of DPR
+ok 672 - IF08 shared export jpg uses physical dimensions, independent of DPR
+  ---
+  duration_ms: 0.169167
+  type: 'test'
+  ...
+# Subtest: IF08 shared export png uses physical dimensions, independent of DPR
+ok 673 - IF08 shared export png uses physical dimensions, independent of DPR
+  ---
+  duration_ms: 0.033292
+  type: 'test'
+  ...
+# Subtest: IF08 shared export webp uses physical dimensions, independent of DPR
+ok 674 - IF08 shared export webp uses physical dimensions, independent of DPR
+  ---
+  duration_ms: 0.024583
+  type: 'test'
+  ...
+# Subtest: IF08 shared qrcode consumer exports physical 290-square and restores 300-square preview
+ok 675 - IF08 shared qrcode consumer exports physical 290-square and restores 300-square preview
+  ---
+  duration_ms: 3.733166
+  type: 'test'
+  ...
+# Subtest: BUG016 full output corners when physical 101x61 differs from display 260x156
+ok 676 - BUG016 full output corners when physical 101x61 differs from display 260x156
+  ---
+  duration_ms: 0.173959
+  type: 'test'
+  ...
+# Subtest: BUG016 full output corners when physical 1334x1000 differs from display 260x195
+ok 677 - BUG016 full output corners when physical 1334x1000 differs from display 260x195
+  ---
+  duration_ms: 0.035
+  type: 'test'
+  ...
+# 保存失败: storageWriteFailed
+# Subtest: M1 · v4 库经 load()：schemaVersion → 5、无「默认工具」那个键、其余 14 键与输入逐一相等
+ok 678 - M1 · v4 库经 load()：schemaVersion → 5、无「默认工具」那个键、其余 14 键与输入逐一相等
+  ---
+  duration_ms: 1.516
+  type: 'test'
+  ...
+# Subtest: M2 · 幂等：对已经是 v5 的库再跑 migrate()，结果深度相等（不重复执行 v<5 段）
+ok 679 - M2 · 幂等：对已经是 v5 的库再跑 migrate()，结果深度相等（不重复执行 v<5 段）
+  ---
+  duration_ms: 0.11425
+  type: 'test'
+  ...
+# Subtest: M3 · v1 / v2 / v3 旧库长链迁移：终态恒为 v5 + 14 键，业务数据不丢
+ok 680 - M3 · v1 / v2 / v3 旧库长链迁移：终态恒为 v5 + 14 键，业务数据不丢
+  ---
+  duration_ms: 0.559167
+  type: 'test'
+  ...
+# Subtest: M4 · 直接调 migrate() 传带「默认工具」那个旧键的 v4 对象：键被删、版本为 5、其余键原样透传
+ok 681 - M4 · 直接调 migrate() 传带「默认工具」那个旧键的 v4 对象：键被删、版本为 5、其余键原样透传
+  ---
+  duration_ms: 0.102417
+  type: 'test'
+  ...
+# Subtest: M5 · 回退边界：v5 的 14 键是 v4 白名单 15 键的子集（且只少「默认工具」那个键）
+ok 682 - M5 · 回退边界：v5 的 14 键是 v4 白名单 15 键的子集（且只少「默认工具」那个键）
+  ---
+  duration_ms: 0.249958
+  type: 'test'
+  ...
+# Subtest: M6 · 往返：v5 库带「默认工具」那个残留键经 load() → 内存库无该键（白名单收窄把它丢掉）
+ok 683 - M6 · 往返：v5 库带「默认工具」那个残留键经 load() → 内存库无该键（白名单收窄把它丢掉）
+  ---
+  duration_ms: 0.153792
+  type: 'test'
+  ...
+# Subtest: M7 · 迁移后首次 save 失败：存储原值不变；重试成功后落盘为 v5（无「默认工具」那个键）
+ok 684 - M7 · 迁移后首次 save 失败：存储原值不变；重试成功后落盘为 v5（无「默认工具」那个键）
+  ---
+  duration_ms: 0.829583
+  type: 'test'
+  ...
+# Subtest: M8 · 三处根对象键集合必须彼此相等且恰为 14 键（load 白名单 / 损坏分支 / clearAll 重置）
+ok 685 - M8 · 三处根对象键集合必须彼此相等且恰为 14 键（load 白名单 / 损坏分支 / clearAll 重置）
+  ---
+  duration_ms: 1.31875
+  type: 'test'
+  ...
+# Subtest: CR-001：主键删除失败 → 返回 {ok:false, mainDeleted:false}，内存/磁盘/计数/提示位全部保持原状
+ok 686 - CR-001：主键删除失败 → 返回 {ok:false, mainDeleted:false}，内存/磁盘/计数/提示位全部保持原状
+  ---
+  duration_ms: 5.620458
+  type: 'test'
+  ...
+# Subtest: CR-001：清空失败后紧接着保存设置 → 不丢物品（下一次保存仍基于完整原库）
+ok 687 - CR-001：清空失败后紧接着保存设置 → 不丢物品（下一次保存仍基于完整原库）
+  ---
+  duration_ms: 1.836583
+  type: 'test'
+  ...
+# Subtest: CR-001/CR-002：待处理保存在前、清空在后 → 清空成功后不再有旧写挂起（不会把已清空数据写回）
+ok 688 - CR-001/CR-002：待处理保存在前、清空在后 → 清空成功后不再有旧写挂起（不会把已清空数据写回）
+  ---
+  duration_ms: 2.453042
+  type: 'test'
+  ...
+# Subtest: CR-002：成功/成功 → 内存与磁盘含两次修改，主键/影子键/计数一致
+ok 689 - CR-002：成功/成功 → 内存与磁盘含两次修改，主键/影子键/计数一致
+  ---
+  duration_ms: 1.767583
+  type: 'test'
+  ...
+# Subtest: CR-002：失败/成功 → A 回滚自己的改动，B 的成功不被旧快照回滚（内存=磁盘=B 的状态）
+ok 690 - CR-002：失败/成功 → A 回滚自己的改动，B 的成功不被旧快照回滚（内存=磁盘=B 的状态）
+  ---
+  duration_ms: 0.940292
+  type: 'test'
+  ...
+# Subtest: CR-002：成功/失败 → A 的成功保留，B 只回滚自己的改动
+ok 691 - CR-002：成功/失败 → A 的成功保留，B 只回滚自己的改动
+  ---
+  duration_ms: 0.663792
+  type: 'test'
+  ...
+# Subtest: CR-002：失败/失败 → 内存与磁盘回到原状，模块级计数一并回滚
+ok 692 - CR-002：失败/失败 → 内存与磁盘回到原状，模块级计数一并回滚
+  ---
+  duration_ms: 0.668083
+  type: 'test'
+  ...
+# Subtest: CR-002：后台扫描静默保存与用户提交交错 → 互不覆盖，置位与用户修改都落盘
+ok 693 - CR-002：后台扫描静默保存与用户提交交错 → 互不覆盖，置位与用户修改都落盘
+  ---
+  duration_ms: 2.679041
+  type: 'test'
+  ...
+# Subtest: CR-002（r1）：用户写失败回滚不得丢掉在飞窗口内扫描置位的去重位（反向交错）
+ok 694 - CR-002（r1）：用户写失败回滚不得丢掉在飞窗口内扫描置位的去重位（反向交错）
+  ---
+  duration_ms: 1.574542
+  type: 'test'
+  ...
+# Subtest: CR-002（r1）：终局归档（handledAt）在同样的反向交错中不丢失
+ok 695 - CR-002（r1）：终局归档（handledAt）在同样的反向交错中不丢失
+  ---
+  duration_ms: 3.142917
+  type: 'test'
+  ...
+# Subtest: CR-002（r1）：仅扫描发生（无其他写者）→ 去重位必须落盘（冷启动后不得重复提醒）
+ok 696 - CR-002（r1）：仅扫描发生（无其他写者）→ 去重位必须落盘（冷启动后不得重复提醒）
+  ---
+  duration_ms: 1.244333
+  type: 'test'
+  ...
+# Subtest: CR-015：主键成功写入 → `_corrupted` 副本按约定删除
+ok 697 - CR-015：主键成功写入 → `_corrupted` 副本按约定删除
+  ---
+  duration_ms: 0.7595
+  type: 'test'
+  ...
+# Subtest: CR-015：主键写入失败 → 副本必须保留（它可能是唯一线索，绝不能提前删）
+ok 698 - CR-015：主键写入失败 → 副本必须保留（它可能是唯一线索，绝不能提前删）
+  ---
+  duration_ms: 1.325125
+  type: 'test'
+  ...
+# Subtest: CR-015：副本清理失败 → 不撤销已成功的主保存、不谎报已删（留痕），下次成功保存重试删除
+ok 699 - CR-015：副本清理失败 → 不撤销已成功的主保存、不谎报已删（留痕），下次成功保存重试删除
+  ---
+  duration_ms: 1.344625
+  type: 'test'
+  ...
+# Subtest: CR-002（复审）：A 的写在飞期间 B 入队 → B 不发起写；A 失败回滚后 B 基于回滚态成功 → 无分叉
+ok 700 - CR-002（复审）：A 的写在飞期间 B 入队 → B 不发起写；A 失败回滚后 B 基于回滚态成功 → 无分叉
+  ---
+  duration_ms: 1.695084
+  type: 'test'
+  ...
+# Subtest: CR-002（复审）：真实 setTimeout 回调在飞期间入队的新写同样排队（不与在飞写并发）
+ok 701 - CR-002（复审）：真实 setTimeout 回调在飞期间入队的新写同样排队（不与在飞写并发）
+  ---
+  duration_ms: 23.292917
+  type: 'test'
+  ...
+# Subtest: CR-001 / D-221：clearAll 删除在飞时的新 save 被拒绝；完成后新提交才可保存
+ok 702 - CR-001 / D-221：clearAll 删除在飞时的新 save 被拒绝；完成后新提交才可保存
+  ---
+  duration_ms: 2.177667
+  type: 'test'
+  ...
+# Subtest: CR-002/CR-015（复审）：损坏副本写（writeCorruptedCopy）在飞期间清空 → 清空必须排队等它完成，副本不得在「已清空」之后落地
+ok 703 - CR-002/CR-015（复审）：损坏副本写（writeCorruptedCopy）在飞期间清空 → 清空必须排队等它完成，副本不得在「已清空」之后落地
+  ---
+  duration_ms: 1.259
+  type: 'test'
+  ...
+# Subtest: CR-015（复审）：save(db, quiet, {keepCorrupted:true}) 成功后副本保留；之后的正常保存才按约定清理
+ok 704 - CR-015（复审）：save(db, quiet, {keepCorrupted:true}) 成功后副本保留；之后的正常保存才按约定清理
+  ---
+  duration_ms: 0.747583
+  type: 'test'
+  ...
+# 保存失败: storageWriteFailed
+# 保存失败: storageWriteFailed
+# 保存失败: storageWriteFailed
+# 写操作异常: boom
+# Subtest: save：主键走**异步** wx.setStorage，影子键走**同步** wx.setStorageSync
+ok 705 - save：主键走**异步** wx.setStorage，影子键走**同步** wx.setStorageSync
+  ---
+  duration_ms: 1.309625
+  type: 'test'
+  ...
+# Subtest: save：**影子键写入在主键成功之后**（顺序是可保证的事实）
+ok 706 - save：**影子键写入在主键成功之后**（顺序是可保证的事实）
+  ---
+  duration_ms: 0.258875
+  type: 'test'
+  ...
+# Subtest: save：主键失败 → 返回 false + 弹「保存失败，请重试」（icon:'none'），且**不弹成功提示**
+ok 707 - save：主键失败 → 返回 false + 弹「保存失败，请重试」（icon:'none'），且**不弹成功提示**
+  ---
+  duration_ms: 0.522834
+  type: 'test'
+  ...
+# Subtest: save(quiet)：失败**不弹 toast**，但**必须 console.warn**
+ok 708 - save(quiet)：失败**不弹 toast**，但**必须 console.warn**
+  ---
+  duration_ms: 0.229709
+  type: 'test'
+  ...
+# Subtest: commit：成功 → 只在 success 分支弹 okMsg
+ok 709 - commit：成功 → 只在 success 分支弹 okMsg
+  ---
+  duration_ms: 0.394584
+  type: 'test'
+  ...
+# Subtest: commit：失败 → 回滚（**快照式**）+ 不弹 okMsg + 弹失败提示
+ok 710 - commit：失败 → 回滚（**快照式**）+ 不弹 okMsg + 弹失败提示
+  ---
+  duration_ms: 0.213875
+  type: 'test'
+  ...
+# Subtest: commit：回滚是**快照式**，不是自减（EVER_ADDED 从 7 被改成 100 → 回滚后仍是 7）
+ok 711 - commit：回滚是**快照式**，不是自减（EVER_ADDED 从 7 被改成 100 → 回滚后仍是 7）
+  ---
+  duration_ms: 0.238583
+  type: 'test'
+  ...
+# Subtest: commit：apply 抛异常 → 同样回滚 + 弹失败提示（不吞异常、不崩页面）
+ok 712 - commit：apply 抛异常 → 同样回滚 + 弹失败提示（不吞异常、不崩页面）
+  ---
+  duration_ms: 0.188792
+  type: 'test'
+  ...
+# Subtest: clearAll：**同时删掉 `_corrupted` 副本**（DoD 63 / §14.4 ④；CR-009：返回结构化结果）
+ok 713 - clearAll：**同时删掉 `_corrupted` 副本**（DoD 63 / §14.4 ④；CR-009：返回结构化结果）
+  ---
+  duration_ms: 1.701917
+  type: 'test'
+  ...
+# Subtest: clearAll：items **归零**，但**默认分类保留**（DoD 23）——清空后应用仍可用
+ok 714 - clearAll：items **归零**，但**默认分类保留**（DoD 23）——清空后应用仍可用
+  ---
+  duration_ms: 0.569416
+  type: 'test'
+  ...
+# Subtest: load：主键有效 → 恢复物品与设置；`everAdded` 从影子键恢复
+ok 715 - load：主键有效 → 恢复物品与设置；`everAdded` 从影子键恢复
+  ---
+  duration_ms: 0.269334
+  type: 'test'
+  ...
+# Subtest: load：损坏只读不可写；受保护恢复成功才重置并沿用 deviceId（IF-project-05 / DoD 64）
+ok 716 - load：损坏只读不可写；受保护恢复成功才重置并沿用 deviceId（IF-project-05 / DoD 64）
+  ---
+  duration_ms: 0.393875
+  type: 'test'
+  ...
+# Subtest: load：JSON 合法但**结构错**（items 不是数组）→ 同样判损坏
+ok 717 - load：JSON 合法但**结构错**（items 不是数组）→ 同样判损坏
+  ---
+  duration_ms: 0.112625
+  type: 'test'
+  ...
+# Subtest: F-01-AC-11 · 筛选摘要**同时**显示分类与状态（展开已处理再追加「含已处理」）
+ok 718 - F-01-AC-11 · 筛选摘要**同时**显示分类与状态（展开已处理再追加「含已处理」）
+  ---
+  duration_ms: 4.570208
+  type: 'test'
+  ...
+# Subtest: F-01-AC-12 / F-04-AC-05 · 分类被删 → 首页筛选回「全部」并给**一次**说明（不显示失效筛选）
+ok 719 - F-01-AC-12 / F-04-AC-05 · 分类被删 → 首页筛选回「全部」并给**一次**说明（不显示失效筛选）
+  ---
+  duration_ms: 0.66175
+  type: 'test'
+  ...
+# Subtest: F-01-AC-13 · 「已处理」入口**前置**到列表标题附近（不在整页末尾）
+ok 720 - F-01-AC-13 · 「已处理」入口**前置**到列表标题附近（不在整页末尾）
+  ---
+  duration_ms: 0.144709
+  type: 'test'
+  ...
+# Subtest: F-02-AC-22 · 再次进入新建表单：名称与三组日期/期限**都不带上一笔**
+ok 721 - F-02-AC-22 · 再次进入新建表单：名称与三组日期/期限**都不带上一笔**
+  ---
+  duration_ms: 2.848291
+  type: 'test'
+  ...
+# Subtest: F-02-AC-25 · 新记录不匹配当前筛选 → 首页给「查看刚保存的物品」出口，**原筛选保留**
+ok 722 - F-02-AC-25 · 新记录不匹配当前筛选 → 首页给「查看刚保存的物品」出口，**原筛选保留**
+  ---
+  duration_ms: 5.8915
+  type: 'test'
+  ...
+# Subtest: BUG-QA2-1 · **连续录入**保存后首页也拿到刚保存的 id → 点「完成」回首页给提示（F-02-AC-25）
+ok 723 - BUG-QA2-1 · **连续录入**保存后首页也拿到刚保存的 id → 点「完成」回首页给提示（F-02-AC-25）
+  ---
+  duration_ms: 3.443542
+  type: 'test'
+  ...
+# Subtest: F-03-AC-03 · 编辑保存 → **先回同一 id 详情**（不回首页），再由详情回原来源
+ok 724 - F-03-AC-03 · 编辑保存 → **先回同一 id 详情**（不回首页），再由详情回原来源
+  ---
+  duration_ms: 2.6685
+  type: 'test'
+  ...
+# 保存失败: storageWriteFailed
+# Subtest: F-03-AC-05 · 删除成功 → 回**进入来源**（从提醒中心进来就回提醒中心）
+ok 725 - F-03-AC-05 · 删除成功 → 回**进入来源**（从提醒中心进来就回提醒中心）
+  ---
+  duration_ms: 3.213167
+  type: 'test'
+  ...
+# 保存失败: storageWriteFailed
+# Subtest: F-03-AC-04 · 删除取消 / 写盘失败 → **留在详情**，不谎报已删除
+ok 726 - F-03-AC-04 · 删除取消 / 写盘失败 → **留在详情**，不谎报已删除
+  ---
+  duration_ms: 4.047125
+  type: 'test'
+  ...
+# Subtest: F-03-AC-06 · 日期无效物品：显示「日期无效」+ 修正入口，**不显示虚构倒计时**，无恢复提醒入口
+ok 727 - F-03-AC-06 · 日期无效物品：显示「日期无效」+ 修正入口，**不显示虚构倒计时**，无恢复提醒入口
+  ---
+  duration_ms: 0.923708
+  type: 'test'
+  ...
+# Subtest: F-04-AC-03 · 分类新建浮层：取消**不动草稿**；写盘失败**保留名称**可重试
+ok 728 - F-04-AC-03 · 分类新建浮层：取消**不动草稿**；写盘失败**保留名称**可重试
+  ---
+  duration_ms: 2.57775
+  type: 'test'
+  ...
+# Subtest: F-04-AC-05 · 删除空分类：清理悬空引用（lastCategory / 保质期建议）
+ok 729 - F-04-AC-05 · 删除空分类：清理悬空引用（lastCategory / 保质期建议）
+  ---
+  duration_ms: 1.271333
+  type: 'test'
+  ...
+# Subtest: F-06-AC-06 · 队列为空**不得**写「所有物品都有效」类文案（已归档 / 日期无效也在内）
+ok 730 - F-06-AC-06 · 队列为空**不得**写「所有物品都有效」类文案（已归档 / 日期无效也在内）
+  ---
+  duration_ms: 0.529792
+  type: 'test'
+  ...
+# Subtest: F-06-AC-06 · 队列空但有已停止提醒物品 → 空态**带件数**，仍不推断全部有效
+ok 731 - F-06-AC-06 · 队列空但有已停止提醒物品 → 空态**带件数**，仍不推断全部有效
+  ---
+  duration_ms: 0.629917
+  type: 'test'
+  ...
+# Subtest: 首页 · 摘要卡**不绑跳转**，只有卡内那个明确的「查看统计」按钮能跳（F-01-AC-07 / F01-B8）
+ok 732 - 首页 · 摘要卡**不绑跳转**，只有卡内那个明确的「查看统计」按钮能跳（F-01-AC-07 / F01-B8）
+  ---
+  duration_ms: 0.77275
+  type: 'test'
+  ...
+# Subtest: 首页 · 唯一主操作是整宽「记一笔」，识别两入口是次级（D-200）
+ok 733 - 首页 · 唯一主操作是整宽「记一笔」，识别两入口是次级（D-200）
+  ---
+  duration_ms: 0.23225
+  type: 'test'
+  ...
+# Subtest: 首页 · 往月入口**在列表之前**（D-200 / F-01-AC-11）
+ok 734 - 首页 · 往月入口**在列表之前**（D-200 / F-01-AC-11）
+  ---
+  duration_ms: 0.118583
+  type: 'test'
+  ...
+# Subtest: 首页 · 上月支出只在**上月确有支出**时出现（F-01-AC-16 · 判据 = expenseFen > 0）
+ok 735 - 首页 · 上月支出只在**上月确有支出**时出现（F-01-AC-16 · 判据 = expenseFen > 0）
+  ---
+  duration_ms: 2.729417
+  type: 'test'
+  ...
+# Subtest: 首页 · 摘要写明月份、结余口径与笔数（D-200 / F-01 §入口与交互 2）
+ok 736 - 首页 · 摘要写明月份、结余口径与笔数（D-200 / F-01 §入口与交互 2）
+  ---
+  duration_ms: 0.591875
+  type: 'test'
+  ...
+# Subtest: 记一笔 · 备注弹窗：取消 / 遮罩**不写表单**，原备注保持不变（F-02-AC-22）
+ok 737 - 记一笔 · 备注弹窗：取消 / 遮罩**不写表单**，原备注保持不变（F-02-AC-22）
+  ---
+  duration_ms: 1.962166
+  type: 'test'
+  ...
+# Subtest: 记一笔 · 备注弹窗：确定才写表单；确定空文本 = 清备注；**保存才落库**（F-02-AC-23）
+ok 738 - 记一笔 · 备注弹窗：确定才写表单；确定空文本 = 清备注；**保存才落库**（F-02-AC-23）
+  ---
+  duration_ms: 1.161166
+  type: 'test'
+  ...
+# Subtest: 记一笔 · 备注上限：`LEDGER_NOTE_MAX` 截断并提示（F-02-AC-14 · 截断行为不回归）
+ok 739 - 记一笔 · 备注上限：`LEDGER_NOTE_MAX` 截断并提示（F-02-AC-14 · 截断行为不回归）
+  ---
+  duration_ms: 0.737334
+  type: 'test'
+  ...
+# Subtest: 记一笔 · 缺项原因在按钮旁：先金额、再分类（**按钮固定叫「保存账目」** · F-02-AC-16）
+ok 740 - 记一笔 · 缺项原因在按钮旁：先金额、再分类（**按钮固定叫「保存账目」** · F-02-AC-16）
+  ---
+  duration_ms: 1.848416
+  type: 'test'
+  ...
+# Subtest: 记一笔 · 缺密钥时「去设置」进的是设置中心的**通用**组（F-02-AC-21 / D-210）
+ok 741 - 记一笔 · 缺密钥时「去设置」进的是设置中心的**通用**组（F-02-AC-21 / D-210）
+  ---
+  duration_ms: 0.9885
+  type: 'test'
+  ...
+# Subtest: 统计 · 逐月浏览边界：正常范围 = [最早有账月, 当前月]（F-05-AC-07 / AC-08）
+ok 742 - 统计 · 逐月浏览边界：正常范围 = [最早有账月, 当前月]（F-05-AC-07 / AC-08）
+  ---
+  duration_ms: 2.048292
+  type: 'test'
+  ...
+# Subtest: 统计 · D-201 情形①：最早月被移走后**保留原月**，相邻月**箭头禁用**（F-05-AC-08）
+ok 743 - 统计 · D-201 情形①：最早月被移走后**保留原月**，相邻月**箭头禁用**（F-05-AC-08）
+  ---
+  duration_ms: 0.968792
+  type: 'test'
+  ...
+# Subtest: 统计 · D-201 情形②：相邻月不可达时**不静默跳月**，只给一句话（F-05-AC-08）
+ok 744 - 统计 · D-201 情形②：相邻月不可达时**不静默跳月**，只给一句话（F-05-AC-08）
+  ---
+  duration_ms: 0.700167
+  type: 'test'
+  ...
+# Subtest: 统计 · D-201 情形③：「查看有账月份」**显式**恢复到最早有账月，收支类型不变（F-05-AC-13 / AC-18）
+ok 745 - 统计 · D-201 情形③：「查看有账月份」**显式**恢复到最早有账月，收支类型不变（F-05-AC-13 / AC-18）
+  ---
+  duration_ms: 0.659375
+  type: 'test'
+  ...
+# Subtest: 统计 · 趋势**以所选月为基准**（所选月 + 向前 5 个自然月 · F-05-AC-06 / D-200）
+ok 746 - 统计 · 趋势**以所选月为基准**（所选月 + 向前 5 个自然月 · F-05-AC-06 / D-200）
+  ---
+  duration_ms: 0.835667
+  type: 'test'
+  ...
+# Subtest: 统计 · 趋势柱标：1200 元 → `1.2k`（**不是 12k**）且写明 k = 千元（F-05-AC-17）
+ok 747 - 统计 · 趋势柱标：1200 元 → `1.2k`（**不是 12k**）且写明 k = 千元（F-05-AC-17）
+  ---
+  duration_ms: 0.475666
+  type: 'test'
+  ...
+# Subtest: 统计 · 收支分段**始终可见**，类型空时也能一键换向（F-05-AC-16）
+ok 748 - 统计 · 收支分段**始终可见**，类型空时也能一键换向（F-05-AC-16）
+  ---
+  duration_ms: 0.616125
+  type: 'test'
+  ...
+# Subtest: 统计 · 分类下钻 → 详情 → 返回：**月份 / 收支 / 分类**三个条件都还在（F-01-AC-12 / F-05-AC-13）
+ok 749 - 统计 · 分类下钻 → 详情 → 返回：**月份 / 收支 / 分类**三个条件都还在（F-01-AC-12 / F-05-AC-13）
+  ---
+  duration_ms: 0.811083
+  type: 'test'
+  ...
+# Subtest: 统计 · 摘要卡与「分类占比」区**不在同一条 if/else 链**上（否则有账时占比卡整块不渲染）
+ok 750 - 统计 · 摘要卡与「分类占比」区**不在同一条 if/else 链**上（否则有账时占比卡整块不渲染）
+  ---
+  duration_ms: 0.120875
+  type: 'test'
+  ...
+# Subtest: 统计 · 有账时**分类占比数据齐备**（环形图扇区 + 排行榜行 · F-05-AC-02）
+ok 751 - 统计 · 有账时**分类占比数据齐备**（环形图扇区 + 排行榜行 · F-05-AC-02）
+  ---
+  duration_ms: 0.517875
+  type: 'test'
+  ...
+# Subtest: 详情 · **主编辑次删除**（D-200）：编辑是主按钮，删除是低强调次动作
+ok 752 - 详情 · **主编辑次删除**（D-200）：编辑是主按钮，删除是低强调次动作
+  ---
+  duration_ms: 0.157583
+  type: 'test'
+  ...
+# Subtest: 详情 · 删除成功后**回来源页**（从统计进来 → 回统计，不回首页 · F-01-AC-13）
+ok 753 - 详情 · 删除成功后**回来源页**（从统计进来 → 回统计，不回首页 · F-01-AC-13）
+  ---
+  duration_ms: 902.8855
+  type: 'test'
+  ...
+# Subtest: 记账设置 · B3 两行：本机账目数量读**真实条数**，备份说明**不承诺恢复**（D-210）
+ok 754 - 记账设置 · B3 两行：本机账目数量读**真实条数**，备份说明**不承诺恢复**（D-210）
+  ---
+  duration_ms: 1.4175
+  type: 'test'
+  ...
+# Subtest: i18n · 记账命名空间里**不许出现**内部术语「台账」（DoD 95）
+ok 755 - i18n · 记账命名空间里**不许出现**内部术语「台账」（DoD 95）
+  ---
+  duration_ms: 0.199792
+  type: 'test'
+  ...
+# Subtest: D-207 · 列表页：固定「新建待办」按钮**盒与文字相对内容区水平居中**、左右留白相等
+ok 756 - D-207 · 列表页：固定「新建待办」按钮**盒与文字相对内容区水平居中**、左右留白相等
+  ---
+  duration_ms: 1.41075
+  type: 'test'
+  ...
+# Subtest: D-207 · 录入页：「保存」按钮**居中同口径**，且吸底行**只留保存**（取消不挤占居中）
+ok 757 - D-207 · 录入页：「保存」按钮**居中同口径**，且吸底行**只留保存**（取消不挤占居中）
+  ---
+  duration_ms: 0.526541
+  type: 'test'
+  ...
+# Subtest: D-203 · 会话草稿：**显式「继续同一草稿」**，并给「重新开始」（F-01-AC-15 / AC-16）
+ok 758 - D-203 · 会话草稿：**显式「继续同一草稿」**，并给「重新开始」（F-01-AC-15 / AC-16）
+  ---
+  duration_ms: 1.897666
+  type: 'test'
+  ...
+# Subtest: D-203 · 「重新开始」：**先确认**；取消保原值，确认后空表（F-01-AC-16）
+ok 759 - D-203 · 「重新开始」：**先确认**；取消保原值，确认后空表（F-01-AC-16）
+  ---
+  duration_ms: 0.812792
+  type: 'test'
+  ...
+# Subtest: D-203 · **按 id 隔离**：编辑 B 的草稿**不影响**新建草稿 A（F-01-AC-17）
+ok 760 - D-203 · **按 id 隔离**：编辑 B 的草稿**不影响**新建草稿 A（F-01-AC-17）
+  ---
+  duration_ms: 0.524042
+  type: 'test'
+  ...
+# Subtest: D-203 · 保存成功后**下一次新增是空表**（F-01-AC-16 / AC-15）
+ok 761 - D-203 · 保存成功后**下一次新增是空表**（F-01-AC-16 / AC-15）
+  ---
+  duration_ms: 6.104042
+  type: 'test'
+  ...
+# Subtest: F-01-AC-20 · **保存失败保输入**、不报成功、也不新增条目
+ok 762 - F-01-AC-20 · **保存失败保输入**、不报成功、也不新增条目
+  ---
+  duration_ms: 1.090834
+  type: 'test'
+  ...
+# Subtest: F-01-AC-20 · **编辑对象已消失** → 提示并回列表，**不偷偷另建记录**
+ok 763 - F-01-AC-20 · **编辑对象已消失** → 提示并回列表，**不偷偷另建记录**
+  ---
+  duration_ms: 1.796333
+  type: 'test'
+  ...
+# Subtest: F-01-AC-18 · **手填与显式选择受保护**：语音不得覆盖，且**有反馈**
+ok 764 - F-01-AC-18 · **手填与显式选择受保护**：语音不得覆盖，且**有反馈**
+  ---
+  duration_ms: 1.407958
+  type: 'test'
+  ...
+# Subtest: F-02-AC-13 · 筛选空态**给出路**：「查看以后 ›」/「查看已完成 ›」
+ok 765 - F-02-AC-13 · 筛选空态**给出路**：「查看以后 ›」/「查看已完成 ›」
+  ---
+  duration_ms: 3.017333
+  type: 'test'
+  ...
+# Subtest: D-204 · 列表页有**显名「设置」入口** → 设置中心的**待办分组**（D-210）
+ok 766 - D-204 · 列表页有**显名「设置」入口** → 设置中心的**待办分组**（D-210）
+  ---
+  duration_ms: 0.610042
+  type: 'test'
+  ...
+# Subtest: F-02-AC-16 · 设置往返**保来源**：离开前记滚动位置，回来后恢复
+ok 767 - F-02-AC-16 · 设置往返**保来源**：离开前记滚动位置，回来后恢复
+  ---
+  duration_ms: 0.394542
+  type: 'test'
+  ...
+# Subtest: D-168 · 麦克风权限被拒**三件套**：原因 + 「去设置」(`wx.openSetting`) + 手动出口
+ok 768 - D-168 · 麦克风权限被拒**三件套**：原因 + 「去设置」(`wx.openSetting`) + 手动出口
+  ---
+  duration_ms: 1.728167
+  type: 'test'
+  ...
+# Subtest: D-168 · 权限被拒后**入口置灰**并说明原因（不再反复弹权限框）
+ok 769 - D-168 · 权限被拒后**入口置灰**并说明原因（不再反复弹权限框）
+  ---
+  duration_ms: 0.536
+  type: 'test'
+  ...
+# Subtest: F-07 · 导出执行页**只剩导出两个动作**（清除已完成 / 清空待办已移出）
+ok 770 - F-07 · 导出执行页**只剩导出两个动作**（清除已完成 / 清空待办已移出）
+  ---
+  duration_ms: 0.1865
+  type: 'test'
+  ...
+# Subtest: F-07 · 导出**用统一信封**：`updatedAt` = 存储原值、`exportedAt` = 导出时刻（移交核对 a）
+ok 771 - F-07 · 导出**用统一信封**：`updatedAt` = 存储原值、`exportedAt` = 导出时刻（移交核对 a）
+  ---
+  duration_ms: 2.4265
+  type: 'test'
+  ...
+# Subtest: F-07 · **复制失败不提示已复制**，并给「分享文件」这个替代出口
+ok 772 - F-07 · **复制失败不提示已复制**，并给「分享文件」这个替代出口
+  ---
+  duration_ms: 0.895167
+  type: 'test'
+  ...
+# Subtest: F-07 · **分享失败不提示已分享**（D-207）
+ok 773 - F-07 · **分享失败不提示已分享**（D-207）
+  ---
+  duration_ms: 0.715458
+  type: 'test'
+  ...
+# Subtest: F-07 · **读盘失败态不复用空态文案**（`isReadError()` 是唯一判据）
+ok 774 - F-07 · **读盘失败态不复用空态文案**（`isReadError()` 是唯一判据）
+  ---
+  duration_ms: 0.495792
+  type: 'test'
+  ...
+# Subtest: 移交核对 b · 设置中心清空后：**撤销上下文作废**（旧撤销不许复活）
+ok 775 - 移交核对 b · 设置中心清空后：**撤销上下文作废**（旧撤销不许复活）
+  ---
+  duration_ms: 2.526416
+  type: 'test'
+  ...
+# Subtest: 移交核对 b · 设置中心清空后：**会话草稿与语音临时态失效**
+ok 776 - 移交核对 b · 设置中心清空后：**会话草稿与语音临时态失效**
+  ---
+  duration_ms: 1.697625
+  type: 'test'
+  ...
+# Subtest: BUG-QA2-2 · 清空待办 → **栈外**残留草稿也作废（再进新增页是**空表** · F-07-AC-10）
+ok 777 - BUG-QA2-2 · 清空待办 → **栈外**残留草稿也作废（再进新增页是**空表** · F-07-AC-10）
+  ---
+  duration_ms: 1.404792
+  type: 'test'
+  ...
+# Subtest: BUG-QA2-2 同类点 · 清空后「保存后定位」交接值作废（不许对已清掉的待办报去向）
+ok 778 - BUG-QA2-2 同类点 · 清空后「保存后定位」交接值作废（不许对已清掉的待办报去向）
+  ---
+  duration_ms: 0.3805
+  type: 'test'
+  ...
+# Subtest: BUG-QA2-2 同类点 · 列表页「清除损坏数据」→ 撤销上下文 + 栈外草稿一并作废
+ok 779 - BUG-QA2-2 同类点 · 列表页「清除损坏数据」→ 撤销上下文 + 栈外草稿一并作废
+  ---
+  duration_ms: 2.27475
+  type: 'test'
+  ...
+# Subtest: F-01 · 已完成详情**不给编辑入口**（只读与取消完成）
+ok 780 - F-01 · 已完成详情**不给编辑入口**（只读与取消完成）
+  ---
+  duration_ms: 0.169416
+  type: 'test'
+  ...
+# Subtest: F-01-AC-19 · 语音的**手动出口回原表单**（不是固定跳今天 / 总览）
+ok 781 - F-01-AC-19 · 语音的**手动出口回原表单**（不是固定跳今天 / 总览）
+  ---
+  duration_ms: 0.537584
+  type: 'test'
+  ...
+# Subtest: F-01-AC-17 · 保存后**定位到那条真正归属的 tab**（不能被旧筛选藏住）
+ok 782 - F-01-AC-17 · 保存后**定位到那条真正归属的 tab**（不能被旧筛选藏住）
+  ---
+  duration_ms: 1.12825
+  type: 'test'
+  ...
+# Subtest: 首页 · **设置入口常驻**（空态 / 加载态 / 错误态都够得着）· T-004 移交项（F-01-AC-16）
+ok 783 - 首页 · **设置入口常驻**（空态 / 加载态 / 错误态都够得着）· T-004 移交项（F-01-AC-16）
+  ---
+  duration_ms: 0.716
+  type: 'test'
+  ...
+# Subtest: 首页 · 空态也有「全部记录」出口 + 底部双通道固定可达（F-01-AC-15 · D-204）
+ok 784 - 首页 · 空态也有「全部记录」出口 + 底部双通道固定可达（F-01-AC-15 · D-204）
+  ---
+  duration_ms: 0.25175
+  type: 'test'
+  ...
+# Subtest: 首页 · **有目标但一条记录都没有** → 说清楚，且**不显示假进度**（F-01-AC-16）
+ok 785 - 首页 · **有目标但一条记录都没有** → 说清楚，且**不显示假进度**（F-01-AC-16）
+  ---
+  duration_ms: 3.394667
+  type: 'test'
+  ...
+# Subtest: 首页 · 双通道与设置入口**都带对来源**（F-02-AC-22 · D-210）
+ok 786 - 首页 · 双通道与设置入口**都带对来源**（F-02-AC-22 · D-210）
+  ---
+  duration_ms: 0.554417
+  type: 'test'
+  ...
+# Subtest: 记一笔 · **原值越界拒绝**，不被取整「救活」（F-02-AC-24）
+ok 787 - 记一笔 · **原值越界拒绝**，不被取整「救活」（F-02-AC-24）
+  ---
+  duration_ms: 1.449417
+  type: 'test'
+  ...
+# Subtest: 记一笔 · **取整口径不回归**（D-164）：135.55 斤 → 67800 g 且提示；148 磅 → 67132 g 不量化
+ok 788 - 记一笔 · **取整口径不回归**（D-164）：135.55 斤 → 67800 g 且提示；148 磅 → 67132 g 不量化
+  ---
+  duration_ms: 1.279292
+  type: 'test'
+  ...
+# Subtest: 记一笔 · **取消**按来源回，且**不落库**（F-02-AC-22 · D-203）
+ok 789 - 记一笔 · **取消**按来源回，且**不落库**（F-02-AC-22 · D-203）
+  ---
+  duration_ms: 1.390167
+  type: 'test'
+  ...
+# Subtest: 记一笔 · 保存**按来源返回**并**落一条**（F-02-AC-22 / F-02-AC-25）
+ok 790 - 记一笔 · 保存**按来源返回**并**落一条**（F-02-AC-22 / F-02-AC-25）
+  ---
+  duration_ms: 5.924584
+  type: 'test'
+  ...
+# Subtest: 语音 · **权限被拒三件套**：原因 + 「去设置」+ 手动出口，且**不反复申请**（D-168）
+ok 791 - 语音 · **权限被拒三件套**：原因 + 「去设置」+ 手动出口，且**不反复申请**（D-168）
+  ---
+  duration_ms: 1.960125
+  type: 'test'
+  ...
+# Subtest: 语音 · 权限被拒的**手动出口**回手填（D-168 三件套③ · F-03-AC-17）
+ok 792 - 语音 · 权限被拒的**手动出口**回手填（D-168 三件套③ · F-03-AC-17）
+  ---
+  duration_ms: 0.909292
+  type: 'test'
+  ...
+# Subtest: 语音 · **首页直存必须有日期**，**不暗补今天**（F-03-AC-18 · D-204）
+ok 793 - 语音 · **首页直存必须有日期**，**不暗补今天**（F-03-AC-18 · D-204）
+  ---
+  duration_ms: 0.676334
+  type: 'test'
+  ...
+# Subtest: 语音 · **两条路径的提交方式不同**（F-03-AC-17 · D-204）
+ok 794 - 语音 · **两条路径的提交方式不同**（F-03-AC-17 · D-204）
+  ---
+  duration_ms: 0.606
+  type: 'test'
+  ...
+# Subtest: 语音 · **缺密钥返回后流程态保留**（T-003 接线）：`stage` 不变，只刷密钥状态
+ok 795 - 语音 · **缺密钥返回后流程态保留**（T-003 接线）：`stage` 不变，只刷密钥状态
+  ---
+  duration_ms: 0.433667
+  type: 'test'
+  ...
+# Subtest: 记一笔 · **语音回填：数值与单位同进同出**，且**不覆盖已手填**（F-03-AC-19 · F03-B9）
+ok 796 - 记一笔 · **语音回填：数值与单位同进同出**，且**不覆盖已手填**（F-03-AC-19 · F03-B9）
+  ---
+  duration_ms: 2.058375
+  type: 'test'
+  ...
+# Subtest: 趋势 · **记录次数随窗口**（F-04-AC-16 · D-204：标签写明口径）
+ok 797 - 趋势 · **记录次数随窗口**（F-04-AC-16 · D-204：标签写明口径）
+  ---
+  duration_ms: 2.022291
+  type: 'test'
+  ...
+# Subtest: 趋势 · **窗口空态**不称全库空，且**有恢复出口**（F-04-AC-17 · D-203）
+ok 798 - 趋势 · **窗口空态**不称全库空，且**有恢复出口**（F-04-AC-17 · D-203）
+  ---
+  duration_ms: 0.584709
+  type: 'test'
+  ...
+# Subtest: 趋势 · **缺测断线**：两点之间缺了日 → 画成两段（F-04-AC-18）
+ok 799 - 趋势 · **缺测断线**：两点之间缺了日 → 画成两段（F-04-AC-18）
+  ---
+  duration_ms: 0.632709
+  type: 'test'
+  ...
+# Subtest: 趋势 · **同日两条照常连**（缺测 ≠ 同一天两条 · F-04-AC-10）
+ok 800 - 趋势 · **同日两条照常连**（缺测 ≠ 同一天两条 · F-04-AC-10）
+  ---
+  duration_ms: 0.461834
+  type: 'test'
+  ...
+# Subtest: BUG-QA2-4 · 趋势主图有 **MA7 虚线参考线 + 图例**（F-04 §主图③ · 不足 2 条不画）
+ok 801 - BUG-QA2-4 · 趋势主图有 **MA7 虚线参考线 + 图例**（F-04 §主图③ · 不足 2 条不画）
+  ---
+  duration_ms: 0.841042
+  type: 'test'
+  ...
+# Subtest: E2E-BUG-weight-001 · 趋势页有**「设置」入口**，且**常驻**（不在状态分支里 · F-07-AC-17）
+ok 802 - E2E-BUG-weight-001 · 趋势页有**「设置」入口**，且**常驻**（不在状态分支里 · F-07-AC-17）
+  ---
+  duration_ms: 1.157042
+  type: 'test'
+  ...
+# Subtest: E2E-BUG-weight-001 · **「趋势→设置」来源链路**：去设置中心 → 返回回**原窗口与原滚动**（F-07-AC-14 / AC-17）
+ok 803 - E2E-BUG-weight-001 · **「趋势→设置」来源链路**：去设置中心 → 返回回**原窗口与原滚动**（F-07-AC-14 / AC-17）
+  ---
+  duration_ms: 1.365417
+  type: 'test'
+  ...
+# Subtest: E2E-BUG-weight-001 · 设置入口的**落点分组**正确（`?focus=weight` → 设置中心的「瘦了么」组 · IF-project-02）
+ok 804 - E2E-BUG-weight-001 · 设置入口的**落点分组**正确（`?focus=weight` → 设置中心的「瘦了么」组 · IF-project-02）
+  ---
+  duration_ms: 1.067125
+  type: 'test'
+  ...
+# Subtest: 设置 · **目标草稿隔离**：改身高 / 切单位**不许冲掉**目标草稿（F-05-AC-15 · D-203）
+ok 805 - 设置 · **目标草稿隔离**：改身高 / 切单位**不许冲掉**目标草稿（F-05-AC-15 · D-203）
+  ---
+  duration_ms: 2.607459
+  type: 'test'
+  ...
+# Subtest: 设置 · **取消目标编辑**丢草稿、回已保存值（**绝不提交** · F-05-AC-15）
+ok 806 - 设置 · **取消目标编辑**丢草稿、回已保存值（**绝不提交** · F-05-AC-15）
+  ---
+  duration_ms: 0.480333
+  type: 'test'
+  ...
+# Subtest: 设置 · **清除目标**先取消再确认：取消保目标，确认清空（F-05-AC-16）
+ok 807 - 设置 · **清除目标**先取消再确认：取消保目标，确认清空（F-05-AC-16）
+  ---
+  duration_ms: 1.190708
+  type: 'test'
+  ...
+# Subtest: 设置 · **清空输入框再「保存目标」也走二次确认**（不许绕过 F-05-AC-16 静默清目标）
+ok 808 - 设置 · **清空输入框再「保存目标」也走二次确认**（不许绕过 F-05-AC-16 静默清目标）
+  ---
+  duration_ms: 1.31575
+  type: 'test'
+  ...
+# Subtest: 详情 · **每个可改字段都有可见的「修改」入口**（D-204 · 字段核对）
+ok 809 - 详情 · **每个可改字段都有可见的「修改」入口**（D-204 · 字段核对）
+  ---
+  duration_ms: 0.881459
+  type: 'test'
+  ...
+# Subtest: 详情 · 「修改」进**同一套表单**并**定位到那一项**（D-204）
+ok 810 - 详情 · 「修改」进**同一套表单**并**定位到那一项**（D-204）
+  ---
+  duration_ms: 0.886792
+  type: 'test'
+  ...
+# Subtest: 列表 · **改期后定位并说清去了哪**（F-02-AC-23 / F-06-AC-14）
+ok 811 - 列表 · **改期后定位并说清去了哪**（F-02-AC-23 / F-06-AC-14）
+  ---
+  duration_ms: 1.639541
+  type: 'test'
+  ...
+# Subtest: 列表 · 删除后回**相邻行**，不是空白页（F-06-AC-15）
+ok 812 - 列表 · 删除后回**相邻行**，不是空白页（F-06-AC-15）
+  ---
+  duration_ms: 0.462208
+  type: 'test'
+  ...
+# Subtest: F-07-AC-16/19 · **七个页面都实现 `invalidateSessionState`**（设置中心清空后旧态失效）
+ok 813 - F-07-AC-16/19 · **七个页面都实现 `invalidateSessionState`**（设置中心清空后旧态失效）
+  ---
+  duration_ms: 1.353584
+  type: 'test'
+  ...
+# Subtest: 读盘状态 · 键不存在 → **empty**（不是错误态：新用户第一次进不该看到「读取失败」）
+ok 814 - 读盘状态 · 键不存在 → **empty**（不是错误态：新用户第一次进不该看到「读取失败」）
+  ---
+  duration_ms: 1.191916
+  type: 'test'
+  ...
+# Subtest: 读盘状态 · 正常数据 → **ok** + 条目已归一化
+ok 815 - 读盘状态 · 正常数据 → **ok** + 条目已归一化
+  ---
+  duration_ms: 0.430541
+  type: 'test'
+  ...
+# Subtest: 读盘状态 · **JSON 解析失败 → corrupted**（绝不能落到 empty：那是在说谎）
+ok 816 - 读盘状态 · **JSON 解析失败 → corrupted**（绝不能落到 empty：那是在说谎）
+  ---
+  duration_ms: 0.239083
+  type: 'test'
+  ...
+# Subtest: 读盘状态 · **结构不对（tasks 不是数组）→ corrupted**（合法 JSON ≠ 合法待办数据）
+ok 817 - 读盘状态 · **结构不对（tasks 不是数组）→ corrupted**（合法 JSON ≠ 合法待办数据）
+  ---
+  duration_ms: 0.13925
+  type: 'test'
+  ...
+# Subtest: 读盘状态 · **版本不认识 → badVersion**（形状可能变了 → 不猜、不当空）
+ok 818 - 读盘状态 · **版本不认识 → badVersion**（形状可能变了 → 不猜、不当空）
+  ---
+  duration_ms: 0.167417
+  type: 'test'
+  ...
+# Subtest: 读盘状态 · 旧格式（裸数组）→ **ok**（向后兼容，不误判成损坏）
+ok 819 - 读盘状态 · 旧格式（裸数组）→ **ok**（向后兼容，不误判成损坏）
+  ---
+  duration_ms: 0.139417
+  type: 'test'
+  ...
+# Subtest: 脏条目必须在**进内存前**归一化（走 L1 的 `normTasks`，唯一一份）
+ok 820 - 脏条目必须在**进内存前**归一化（走 L1 的 `normTasks`，唯一一份）
+  ---
+  duration_ms: 0.201917
+  type: 'test'
+  ...
+# Subtest: `load()` 是**宽容版**：坏数据也返回数组（角标计数等场景用），但**状态仍由 `loadState()` 给**
+ok 821 - `load()` 是**宽容版**：坏数据也返回数组（角标计数等场景用），但**状态仍由 `loadState()` 给**
+  ---
+  duration_ms: 0.206875
+  type: 'test'
+  ...
+# Subtest: 写入：**独立 key** + 带版本号（`version` / `tasks` / `updatedAt`）
+ok 822 - 写入：**独立 key** + 带版本号（`version` / `tasks` / `updatedAt`）
+  ---
+  duration_ms: 1.083666
+  type: 'test'
+  ...
+# Subtest: 写入失败 → **返回 false**（页面据此提示「保存失败」，不假装成功）
+ok 823 - 写入失败 → **返回 false**（页面据此提示「保存失败」，不假装成功）
+  ---
+  duration_ms: 0.393167
+  type: 'test'
+  ...
+# Subtest: 清空：**只删待办那一个 key**（其他工具的数据与识别密钥不受影响 · F-07-AC-04）
+ok 824 - 清空：**只删待办那一个 key**（其他工具的数据与识别密钥不受影响 · F-07-AC-04）
+  ---
+  duration_ms: 0.24575
+  type: 'test'
+  ...
+# Subtest: 角标计数：`countPending()` 只数**未完成**（今日总览概览卡用）
+ok 825 - 角标计数：`countPending()` 只数**未完成**（今日总览概览卡用）
+  ---
+  duration_ms: 0.195292
+  type: 'test'
+  ...
+# Subtest: **L1 口径对拍**：存储层归一化出来的条目，与 L1 `normTasks` 的结果逐字相同
+ok 826 - **L1 口径对拍**：存储层归一化出来的条目，与 L1 `normTasks` 的结果逐字相同
+  ---
+  duration_ms: 0.149834
+  type: 'test'
+  ...
+# Subtest: `mutate`：读盘**正常** → 改完写回（写路径的正常闭环）
+ok 827 - `mutate`：读盘**正常** → 改完写回（写路径的正常闭环）
+  ---
+  duration_ms: 0.204167
+  type: 'test'
+  ...
+# Subtest: ⚠️ **`mutate`：存储坏了 → 一条都不许写**（否则「删一条」会把它余下的全覆盖掉）
+ok 828 - ⚠️ **`mutate`：存储坏了 → 一条都不许写**（否则「删一条」会把它余下的全覆盖掉）
+  ---
+  duration_ms: 0.093875
+  type: 'test'
+  ...
+# Subtest: ⚠️ **`mutate`：版本不认识 → 一条都不许写**（旧数据其实还在，只是形状变了）
+ok 829 - ⚠️ **`mutate`：版本不认识 → 一条都不许写**（旧数据其实还在，只是形状变了）
+  ---
+  duration_ms: 0.078417
+  type: 'test'
+  ...
+# Subtest: `mutate`：改写函数返回 `null` → **不写**（找不到那条 → 什么都不做）
+ok 830 - `mutate`：改写函数返回 `null` → **不写**（找不到那条 → 什么都不做）
+  ---
+  duration_ms: 0.077333
+  type: 'test'
+  ...
+# Subtest: `mutate`：写盘失败 → `ok=false` / `reason='saveFailed'`（界面据此提示，不假装成功）
+ok 831 - `mutate`：写盘失败 → `ok=false` / `reason='saveFailed'`（界面据此提示，不假装成功）
+  ---
+  duration_ms: 0.078125
+  type: 'test'
+  ...
+# Subtest: `isReadError()`：**corrupted / badVersion / ioError 算「读不出来」**（empty / ok 都不算）
+ok 832 - `isReadError()`：**corrupted / badVersion / ioError 算「读不出来」**（empty / ok 都不算）
+  ---
+  duration_ms: 0.0395
+  type: 'test'
+  ...
+# Subtest: ⚠️ **`mutate`：空库（键不存在）→ 必须能写**（r63 P0：否则新用户一条待办都存不进去）
+ok 833 - ⚠️ **`mutate`：空库（键不存在）→ 必须能写**（r63 P0：否则新用户一条待办都存不进去）
+  ---
+  duration_ms: 0.115417
+  type: 'test'
+  ...
+# Subtest: ⚠️ **`mutate`：空库时改写函数**必须被调用**（不许被「读不出来」的分支提前挡掉）
+ok 834 - ⚠️ **`mutate`：空库时改写函数**必须被调用**（不许被「读不出来」的分支提前挡掉）
+  ---
+  duration_ms: 0.232458
+  type: 'test'
+  ...
+# Subtest: 常量：四档重复 / 三种来源 / 上限 / 撤销窗口（契约 §5.1）
+ok 835 - 常量：四档重复 / 三种来源 / 上限 / 撤销窗口（契约 §5.1）
+  ---
+  duration_ms: 0.9675
+  type: 'test'
+  ...
+# Subtest: 错误码：四个键名与值逐字照抄契约 §5.2
+ok 836 - 错误码：四个键名与值逐字照抄契约 §5.2
+  ---
+  duration_ms: 0.112875
+  type: 'test'
+  ...
+# Subtest: isRealDate：真实日历日 / 非法日期（2026-02-30 → false）
+ok 837 - isRealDate：真实日历日 / 非法日期（2026-02-30 → false）
+  ---
+  duration_ms: 0.157708
+  type: 'test'
+  ...
+# Subtest: todayISO：设备本地日期（不是 UTC）
+ok 838 - todayISO：设备本地日期（不是 UTC）
+  ---
+  duration_ms: 0.854667
+  type: 'test'
+  ...
+# Subtest: 加月：月末对齐（1-31 → 2-28；1-30 → 2-28；2-28 → 3-28 不漂移）
+ok 839 - 加月：月末对齐（1-31 → 2-28；1-30 → 2-28；2-28 → 3-28 不漂移）
+  ---
+  duration_ms: 0.106209
+  type: 'test'
+  ...
+# Subtest: 【复刻 date-assert.js】每年四档 + 顺延到今天之后
+ok 840 - 【复刻 date-assert.js】每年四档 + 顺延到今天之后
+  ---
+  duration_ms: 0.183916
+  type: 'test'
+  ...
+# Subtest: 【复刻 date-assert.js】nextDue 统一语义：今天之后（含今天）的第一个符合规则的日子
+ok 841 - 【复刻 date-assert.js】nextDue 统一语义：今天之后（含今天）的第一个符合规则的日子
+  ---
+  duration_ms: 0.165959
+  type: 'test'
+  ...
+# Subtest: 【复刻 date-assert.js】顺延时「日号不漂移」
+ok 842 - 【复刻 date-assert.js】顺延时「日号不漂移」
+  ---
+  duration_ms: 0.064875
+  type: 'test'
+  ...
+# Subtest: 【复刻 date-assert.js】月末对齐（在「今天」之前的场景下单独验）
+ok 843 - 【复刻 date-assert.js】月末对齐（在「今天」之前的场景下单独验）
+  ---
+  duration_ms: 0.263125
+  type: 'test'
+  ...
+# Subtest: 【复刻 date-assert.js】边界：无到期日 / 不重复
+ok 844 - 【复刻 date-assert.js】边界：无到期日 / 不重复
+  ---
+  duration_ms: 0.319041
+  type: 'test'
+  ...
+# Subtest: F-05-AC-01：每周重复、到期日 = 本周一 → 完成生成 1 条，到期日 = +7 天，source = repeat
+ok 845 - F-05-AC-01：每周重复、到期日 = 本周一 → 完成生成 1 条，到期日 = +7 天，source = repeat
+  ---
+  duration_ms: 0.5735
+  type: 'test'
+  ...
+# Subtest: F-05-AC-03：逾期 3 周的每周任务 → **只生成 1 条**，落在今天之后的最近一个周几
+ok 846 - F-05-AC-03：逾期 3 周的每周任务 → **只生成 1 条**，落在今天之后的最近一个周几
+  ---
+  duration_ms: 0.103334
+  type: 'test'
+  ...
+# Subtest: F-05-AC-04：每月重复、到期日 = 1 月 31 日 → 下一条 = 2 月 28 日
+ok 847 - F-05-AC-04：每月重复、到期日 = 1 月 31 日 → 下一条 = 2 月 28 日
+  ---
+  duration_ms: 0.037792
+  type: 'test'
+  ...
+# Subtest: F-05-AC-05：每日重复、到期日 = 今天 → 下一条 = 明天
+ok 848 - F-05-AC-05：每日重复、到期日 = 今天 → 下一条 = 明天
+  ---
+  duration_ms: 0.03275
+  type: 'test'
+  ...
+# Subtest: F-05-AC-06 / F-01-AC-05：选了重复但没设到期日 → 报 repeat_need_due，**不创建条目**
+ok 849 - F-05-AC-06 / F-01-AC-05：选了重复但没设到期日 → 报 repeat_need_due，**不创建条目**
+  ---
+  duration_ms: 0.074167
+  type: 'test'
+  ...
+# Subtest: F-05-AC-07：再完成原条目一次 → 又生成 1 条；**不做同名去重**
+ok 850 - F-05-AC-07：再完成原条目一次 → 又生成 1 条；**不做同名去重**
+  ---
+  duration_ms: 0.25125
+  type: 'test'
+  ...
+# Subtest: F-05-AC-08 / AC-12：重复徽标（四档）→ i18n 键 = todo.repeat.<key>
+ok 851 - F-05-AC-08 / AC-12：重复徽标（四档）→ i18n 键 = todo.repeat.<key>
+  ---
+  duration_ms: 0.1205
+  type: 'test'
+  ...
+# Subtest: F-05-AC-09：每年重复、到期日 = 2026-12-31 → 下一条 = 2027-12-31，repeat = yearly
+ok 852 - F-05-AC-09：每年重复、到期日 = 2026-12-31 → 下一条 = 2027-12-31，repeat = yearly
+  ---
+  duration_ms: 0.110917
+  type: 'test'
+  ...
+# Subtest: F-05-AC-10：每年重复、到期日 = 2024-02-29 → 下一条 = 2025-02-28（平年月末对齐）
+ok 853 - F-05-AC-10：每年重复、到期日 = 2024-02-29 → 下一条 = 2025-02-28（平年月末对齐）
+  ---
+  duration_ms: 0.037917
+  type: 'test'
+  ...
+# Subtest: F-05-AC-11：每月重复、到期日 = 1 月 31 日且已逾期 → 日号**仍是 31**（不漂移成 28）
+ok 854 - F-05-AC-11：每月重复、到期日 = 1 月 31 日且已逾期 → 日号**仍是 31**（不漂移成 28）
+  ---
+  duration_ms: 0.0415
+  type: 'test'
+  ...
+# Subtest: F-05 §其他规则：生成的是普通待办（可再次编辑 / 取消重复）
+ok 855 - F-05 §其他规则：生成的是普通待办（可再次编辑 / 取消重复）
+  ---
+  duration_ms: 0.117417
+  type: 'test'
+  ...
+# Subtest: F-02-AC-01：三段分组（已逾期 / 今天到期 / 没定日期）各归各位
+ok 856 - F-02-AC-01：三段分组（已逾期 / 今天到期 / 没定日期）各归各位
+  ---
+  duration_ms: 0.174916
+  type: 'test'
+  ...
+# Subtest: F-02-AC-08：dueISO 为空的条目在「今天」tab 内**可见**（归在「没定日期」段）
+ok 857 - F-02-AC-08：dueISO 为空的条目在「今天」tab 内**可见**（归在「没定日期」段）
+  ---
+  duration_ms: 0.471125
+  type: 'test'
+  ...
+# Subtest: F-02-AC-02：「以后」按到期日升序
+ok 858 - F-02-AC-02：「以后」按到期日升序
+  ---
+  duration_ms: 0.076542
+  type: 'test'
+  ...
+# Subtest: F-02-AC-01：逾期段按到期日升序；今天段 / 没定日期段按**录入顺序**
+ok 859 - F-02-AC-01：逾期段按到期日升序；今天段 / 没定日期段按**录入顺序**
+  ---
+  duration_ms: 0.198208
+  type: 'test'
+  ...
+# Subtest: F-02-AC-03 / A-05：已完成**只保留最近 7 天**（3 天前的看得见，8 天前的看不见）
+ok 860 - F-02-AC-03 / A-05：已完成**只保留最近 7 天**（3 天前的看得见，8 天前的看不见）
+  ---
+  duration_ms: 0.109584
+  type: 'test'
+  ...
+# Subtest: F-02-AC-05 / dueStatus：逾期文案与天数（today → 0）
+ok 861 - F-02-AC-05 / dueStatus：逾期文案与天数（today → 0）
+  ---
+  duration_ms: 0.169708
+  type: 'test'
+  ...
+# Subtest: 聚合提示条计数：N = 逾期 + 今天到期（F-04 / PRD §5.2）
+ok 862 - 聚合提示条计数：N = 逾期 + 今天到期（F-04 / PRD §5.2）
+  ---
+  duration_ms: 0.086083
+  type: 'test'
+  ...
+# Subtest: F-03-AC-04：完成重复待办 → 自动新增一条（source = repeat）
+ok 863 - F-03-AC-04：完成重复待办 → 自动新增一条（source = repeat）
+  ---
+  duration_ms: 0.129
+  type: 'test'
+  ...
+# Subtest: F-03-AC-06 / F-05-AC-02：5 秒内撤销 → **自动生成的下一条一并消失**
+ok 864 - F-03-AC-06 / F-05-AC-02：5 秒内撤销 → **自动生成的下一条一并消失**
+  ---
+  duration_ms: 0.10975
+  type: 'test'
+  ...
+# Subtest: F-03-AC-02 / AC-03：撤销窗口 5 秒（超时不回滚）
+ok 865 - F-03-AC-02 / AC-03：撤销窗口 5 秒（超时不回滚）
+  ---
+  duration_ms: 0.048459
+  type: 'test'
+  ...
+# Subtest: F-03-AC-05：取消完成 → 回到未完成段（按其 dueISO 归段）
+ok 866 - F-03-AC-05：取消完成 → 回到未完成段（按其 dueISO 归段）
+  ---
+  duration_ms: 0.059208
+  type: 'test'
+  ...
+# Subtest: F-02-AC-07 / F-07-AC-03：清除已完成 → 未完成条目不受影响
+ok 867 - F-02-AC-07 / F-07-AC-03：清除已完成 → 未完成条目不受影响
+  ---
+  duration_ms: 0.047375
+  type: 'test'
+  ...
+# Subtest: F-03-AC-07：完成是 1 步 —— completeTask **不返回任何需要确认的标记**
+ok 868 - F-03-AC-07：完成是 1 步 —— completeTask **不返回任何需要确认的标记**
+  ---
+  duration_ms: 0.085208
+  type: 'test'
+  ...
+# Subtest: makeTask：字段齐全（id/title/dueISO/repeat/note/source/done/doneAt/createdAt）
+ok 869 - makeTask：字段齐全（id/title/dueISO/repeat/note/source/done/doneAt/createdAt）
+  ---
+  duration_ms: 0.284875
+  type: 'test'
+  ...
+# Subtest: makeTask：dueISO 可为空（没定日期）；非法日期 → 当作没定日期
+ok 870 - makeTask：dueISO 可为空（没定日期）；非法日期 → 当作没定日期
+  ---
+  duration_ms: 0.07075
+  type: 'test'
+  ...
+# Subtest: makeTask：source 缺省 = manual；集外来源 → manual
+ok 871 - makeTask：source 缺省 = manual；集外来源 → manual
+  ---
+  duration_ms: 0.045417
+  type: 'test'
+  ...
+# Subtest: makeTask：标题裁剪到 50 字；备注裁剪到 200 字
+ok 872 - makeTask：标题裁剪到 50 字；备注裁剪到 200 字
+  ---
+  duration_ms: 0.066708
+  type: 'test'
+  ...
+# Subtest: validateTask：标题空 / 标题超长 / 日期非法 / 重复缺到期日（四个错误码）
+ok 873 - validateTask：标题空 / 标题超长 / 日期非法 / 重复缺到期日（四个错误码）
+  ---
+  duration_ms: 0.054584
+  type: 'test'
+  ...
+# Subtest: editTask：id / createdAt 不变；改标题与到期日生效
+ok 874 - editTask：id / createdAt 不变；改标题与到期日生效
+  ---
+  duration_ms: 0.057917
+  type: 'test'
+  ...
+# Subtest: editTask：改成「重复但没到期日」→ 重复规则清空（不生效）
+ok 875 - editTask：改成「重复但没到期日」→ 重复规则清空（不生效）
+  ---
+  duration_ms: 0.04325
+  type: 'test'
+  ...
+# Subtest: normTasks：脏数据收敛（丢非法条目 / 非法 repeat / 裁剪 / 补 id 与 createdAt）
+ok 876 - normTasks：脏数据收敛（丢非法条目 / 非法 repeat / 裁剪 / 补 id 与 createdAt）
+  ---
+  duration_ms: 0.129375
+  type: 'test'
+  ...
+# Subtest: normTasks：非数组 → 空数组；不修改原数组
+ok 877 - normTasks：非数组 → 空数组；不修改原数组
+  ---
+  duration_ms: 0.341584
+  type: 'test'
+  ...
+# Subtest: normTasks：done = true 但没有 doneAt → doneAt = null；done = false 时丢掉 doneAt
+ok 878 - normTasks：done = true 但没有 doneAt → doneAt = null；done = false 时丢掉 doneAt
+  ---
+  duration_ms: 0.132917
+  type: 'test'
+  ...
+# Subtest: F-07-AC-05：导出 JSON 与本地存储**同构**（字段名不另起一套）
+ok 879 - F-07-AC-05：导出 JSON 与本地存储**同构**（字段名不另起一套）
+  ---
+  duration_ms: 0.172083
+  type: 'test'
+  ...
+# Subtest: 导出：旧的「数字」调用形状（过渡兼容）→ 落到 exportedAt，updatedAt 留 null（未知）
+ok 880 - 导出：旧的「数字」调用形状（过渡兼容）→ 落到 exportedAt，updatedAt 留 null（未知）
+  ---
+  duration_ms: 0.069875
+  type: 'test'
+  ...
+# Subtest: F-07-AC-08：导出内容**不含**识别密钥 / 默认工具 / 其他工具数据
+ok 881 - F-07-AC-08：导出内容**不含**识别密钥 / 默认工具 / 其他工具数据
+  ---
+  duration_ms: 0.0625
+  type: 'test'
+  ...
+# Subtest: i18n：命名空间是纯数据，且**不含**「台账」、不承诺推送
+ok 882 - i18n：命名空间是纯数据，且**不含**「台账」、不承诺推送
+  ---
+  duration_ms: 0.268792
+  type: 'test'
+  ...
+# Subtest: i18n：占位符只用 {n} {m} {d} {name}（**都已有调用点** → 不会成孤儿）
+ok 883 - i18n：占位符只用 {n} {m} {d} {name}（**都已有调用点** → 不会成孤儿）
+  ---
+  duration_ms: 0.154292
+  type: 'test'
+  ...
+# Subtest: 抽取提示词：要求「只输出 JSON」「相对日期原样返回」「抽不到就留空」
+ok 884 - 抽取提示词：要求「只输出 JSON」「相对日期原样返回」「抽不到就留空」
+  ---
+  duration_ms: 0.05125
+  type: 'test'
+  ...
+# Subtest: parseExtract：抽到的字段归一化（标题 / 相对日期 / 重复 / 备注）
+ok 885 - parseExtract：抽到的字段归一化（标题 / 相对日期 / 重复 / 备注）
+  ---
+  duration_ms: 0.267416
+  type: 'test'
+  ...
+# Subtest: parseExtract：抽不准就留空（**绝不填错值**）
+ok 886 - parseExtract：抽不准就留空（**绝不填错值**）
+  ---
+  duration_ms: 0.296541
+  type: 'test'
+  ...
+# Subtest: parseExtract：模型返回的字符串 JSON 也能解析；坏 JSON → 空结果 + 原因
+ok 887 - parseExtract：模型返回的字符串 JSON 也能解析；坏 JSON → 空结果 + 原因
+  ---
+  duration_ms: 0.061167
+  type: 'test'
+  ...
+# Subtest: parseExtract：**客户端扫到的相对日期优先于**模型给的 ISO 日期（R-03）
+ok 888 - parseExtract：**客户端扫到的相对日期优先于**模型给的 ISO 日期（R-03）
+  ---
+  duration_ms: 0.061209
+  type: 'test'
+  ...
+# Subtest: 相对日期换算在**客户端**（模型只转述）：今天 / 明天 / 后天 / 大后天 / 昨天 / 前天
+ok 889 - 相对日期换算在**客户端**（模型只转述）：今天 / 明天 / 后天 / 大后天 / 昨天 / 前天
+  ---
+  duration_ms: 0.105875
+  type: 'test'
+  ...
+# Subtest: 相对日期：星期几（今天 = 周日）→ 本周 / 下周
+ok 890 - 相对日期：星期几（今天 = 周日）→ 本周 / 下周
+  ---
+  duration_ms: 0.084041
+  type: 'test'
+  ...
+# Subtest: 跨年：12 月 31 日说「明天」= 次年 1 月 1 日（**设备本地日期**）
+ok 891 - 跨年：12 月 31 日说「明天」= 次年 1 月 1 日（**设备本地日期**）
+  ---
+  duration_ms: 0.033083
+  type: 'test'
+  ...
+# Subtest: 规则兜底：从中文口语里抽标题 / 相对日期 / 重复（原型示例句）
+ok 892 - 规则兜底：从中文口语里抽标题 / 相对日期 / 重复（原型示例句）
+  ---
+  duration_ms: 0.262208
+  type: 'test'
+  ...
+# Subtest: 规则兜底：没有日期就留空（**不编日期**）
+ok 893 - 规则兜底：没有日期就留空（**不编日期**）
+  ---
+  duration_ms: 0.147583
+  type: 'test'
+  ...
+# Subtest: 规则兜底：空文本 → 空结果 + 原因（页面据此给「手动输入」出口）
+ok 894 - 规则兜底：空文本 → 空结果 + 原因（页面据此给「手动输入」出口）
+  ---
+  duration_ms: 0.0365
+  type: 'test'
+  ...
+# Subtest: 纪律：L1 **零中文字面量**（剥注释后逐条扫）+ 零 wx.* + 零 require
+ok 895 - 纪律：L1 **零中文字面量**（剥注释后逐条扫）+ 零 wx.* + 零 require
+  ---
+  duration_ms: 1.175625
+  type: 'test'
+  ...
+# Subtest: 纪律：todo-ai.js 的中文**只有**抽取提示词那一段
+ok 896 - 纪律：todo-ai.js 的中文**只有**抽取提示词那一段
+  ---
+  duration_ms: 1.41625
+  type: 'test'
+  ...
+# Subtest: 纪律：todo-ai.js **不得**出现 wx.request / wx.uploadFile（识别通道只在 utils/ai.js）
+ok 897 - 纪律：todo-ai.js **不得**出现 wx.request / wx.uploadFile（识别通道只在 utils/ai.js）
+  ---
+  duration_ms: 0.182916
+  type: 'test'
+  ...
+# Subtest: 版本位与变体位必须被钉死（**不靠随机字节碰巧对**）
+ok 898 - 版本位与变体位必须被钉死（**不靠随机字节碰巧对**）
+  ---
+  duration_ms: 0.536
+  type: 'test'
+  ...
+# Subtest: 版本位只在第 7 字节、变体位只在第 9 字节（**其余字节必须原样保留**）
+ok 899 - 版本位只在第 7 字节、变体位只在第 9 字节（**其余字节必须原样保留**）
+  ---
+  duration_ms: 0.0785
+  type: 'test'
+  ...
+# Subtest: 随机 5000 个：结构必须全合法
+ok 900 - 随机 5000 个：结构必须全合法
+  ---
+  duration_ms: 13.388834
+  type: 'test'
+  ...
+# Subtest: 随机 5000 个：不得重复（真随机源下的碰撞率应约等于 0）
+ok 901 - 随机 5000 个：不得重复（真随机源下的碰撞率应约等于 0）
+  ---
+  duration_ms: 8.477208
+  type: 'test'
+  ...
+# Subtest: 随机字节不合法 → E_UUID（不得给出半个 UUID）
+ok 902 - 随机字节不合法 → E_UUID（不得给出半个 UUID）
+  ---
+  duration_ms: 0.217166
+  type: 'test'
+  ...
+# Subtest: 结构校验：只认 v4（版本位 / 变体位 / 格式任一不符都要判否）
+ok 903 - 结构校验：只认 v4（版本位 / 变体位 / 格式任一不符都要判否）
+  ---
+  duration_ms: 0.072625
+  type: 'test'
+  ...
+# Subtest: 换算：公斤 / 斤 / 磅 → 整数克（手算）
+ok 904 - 换算：公斤 / 斤 / 磅 → 整数克（手算）
+  ---
+  duration_ms: 0.692541
+  type: 'test'
+  ...
+# Subtest: 与 kit.js 的单位换算**同源**（不是两套真相）
+ok 905 - 与 kit.js 的单位换算**同源**（不是两套真相）
+  ---
+  duration_ms: 0.149083
+  type: 'test'
+  ...
+# Subtest: 展示换算：克 → 公斤 / 斤 / 磅（B1.7 不重算历史，只改展示）
+ok 906 - 展示换算：克 → 公斤 / 斤 / 磅（B1.7 不重算历史，只改展示）
+  ---
+  duration_ms: 0.081791
+  type: 'test'
+  ...
+# Subtest: 输入解析：空 / 非法字符 / 多个小数点都要报错，**不得静默过滤**
+ok 907 - 输入解析：空 / 非法字符 / 多个小数点都要报错，**不得静默过滤**
+  ---
+  duration_ms: 0.174125
+  type: 'test'
+  ...
+# Subtest: 录入归一化：合法值落到整数克（B1.1 / F-02-AC-03 / AC-04）
+ok 908 - 录入归一化：合法值落到整数克（B1.1 / F-02-AC-03 / AC-04）
+  ---
+  duration_ms: 0.098375
+  type: 'test'
+  ...
+# Subtest: 录入归一化：磅按 B1.3 四舍五入到克（F-02-AC-05 = 67132）
+ok 909 - 录入归一化：磅按 B1.3 四舍五入到克（F-02-AC-05 = 67132）
+  ---
+  duration_ms: 0.113833
+  type: 'test'
+  ...
+# Subtest: 精度取整：**四舍五入**到 0.1 kg（F-02-AC-08：67.55 → 67.6，不是截断的 67.5 · D-164）
+ok 910 - 精度取整：**四舍五入**到 0.1 kg（F-02-AC-08：67.55 → 67.6，不是截断的 67.5 · D-164）
+  ---
+  duration_ms: 0.113791
+  type: 'test'
+  ...
+# Subtest: 区间：10.0 ~ 500.0 kg 含端点，越界拒绝（B1.4 / F-02-AC-06 / AC-07）
+ok 911 - 区间：10.0 ~ 500.0 kg 含端点，越界拒绝（B1.4 / F-02-AC-06 / AC-07）
+  ---
+  duration_ms: 0.060584
+  type: 'test'
+  ...
+# Subtest: 目标体重：不套记录区间，但 > 0 且 ≤ 500 kg（F05-B3 / F-05-AC-08 / AC-09 / AC-10）
+ok 912 - 目标体重：不套记录区间，但 > 0 且 ≤ 500 kg（F05-B3 / F-05-AC-08 / AC-09 / AC-10）
+  ---
+  duration_ms: 0.318167
+  type: 'test'
+  ...
+# Subtest: 身高：50 ~ 250 cm；**可空**（F-07-AC-05 / F07-Q2）
+ok 913 - 身高：50 ~ 250 cm；**可空**（F-07-AC-05 / F07-Q2）
+  ---
+  duration_ms: 0.308041
+  type: 'test'
+  ...
+# Subtest: 日期校验：未来拒绝、回填允许、非法日历日拒绝（B2.2 / B2.3）
+ok 914 - 日期校验：未来拒绝、回填允许、非法日历日拒绝（B2.2 / B2.3）
+  ---
+  duration_ms: 0.182958
+  type: 'test'
+  ...
+# Subtest: 相对日期在客户端解析（B2.5 / F-03-AC-06 / AC-08）
+ok 915 - 相对日期在客户端解析（B2.5 / F-03-AC-06 / AC-08）
+  ---
+  duration_ms: 0.852709
+  type: 'test'
+  ...
+# Subtest: 构造记录：字段齐全、source 区分手动/语音（B3.3 / §6.6 字段表）
+ok 916 - 构造记录：字段齐全、source 区分手动/语音（B3.3 / §6.6 字段表）
+  ---
+  duration_ms: 0.114458
+  type: 'test'
+  ...
+# Subtest: 构造记录：越界 / 未来日期 / 超长备注都要拒绝（不落脏数据）
+ok 917 - 构造记录：越界 / 未来日期 / 超长备注都要拒绝（不落脏数据）
+  ---
+  duration_ms: 0.065375
+  type: 'test'
+  ...
+# Subtest: 编辑：source 保留、edited 置真，且**不改原记录**（B3.4）
+ok 918 - 编辑：source 保留、edited 置真，且**不改原记录**（B3.4）
+  ---
+  duration_ms: 0.078542
+  type: 'test'
+  ...
+# Subtest: 排序：趋势口径 = date 升序；列表口径 = 记录时间倒序（B3.1）
+ok 919 - 排序：趋势口径 = date 升序；列表口径 = 记录时间倒序（B3.1）
+  ---
+  duration_ms: 0.814167
+  type: 'test'
+  ...
+# Subtest: 分组：按日期分组、组内倒序，跨年的组必须用带年份的键（F06-B1 / F06-B2 / AC-03）
+ok 920 - 分组：按日期分组、组内倒序，跨年的组必须用带年份的键（F06-B1 / F06-B2 / AC-03）
+  ---
+  duration_ms: 0.1955
+  type: 'test'
+  ...
+# Subtest: 今日卡片：今日体重 = 当日最新一条（F01-B1 / F-01-AC-02 / AC-03）
+ok 921 - 今日卡片：今日体重 = 当日最新一条（F01-B1 / F-01-AC-02 / AC-03）
+  ---
+  duration_ms: 0.068417
+  type: 'test'
+  ...
+# Subtest: 变化量 Δ = 最近一条 − 上一条；只有 1 条不显示（B5.3 / F-04-AC-02）
+ok 922 - 变化量 Δ = 最近一条 − 上一条；只有 1 条不显示（B5.3 / F-04-AC-02）
+  ---
+  duration_ms: 0.05
+  type: 'test'
+  ...
+# Subtest: MA7 = 最近 7 条均值；不足 7 按实际；不足 2 条不显示（B5.4 / F-04-AC-04）
+ok 923 - MA7 = 最近 7 条均值；不足 7 按实际；不足 2 条不显示（B5.4 / F-04-AC-04）
+  ---
+  duration_ms: 0.073334
+  type: 'test'
+  ...
+# Subtest: 区间变化 = 最晚 − 最早；只含 1 条时整块不显示（B5.5 / F-04-AC-05）
+ok 924 - 区间变化 = 最晚 − 最早；只含 1 条时整块不显示（B5.5 / F-04-AC-05）
+  ---
+  duration_ms: 0.080833
+  type: 'test'
+  ...
+# Subtest: 趋势点：同一天 2 条 → 2 个点；**缺测不补零**（B5.2 / F-04-AC-03 / AC-10）
+ok 925 - 趋势点：同一天 2 条 → 2 个点；**缺测不补零**（B5.2 / F-04-AC-03 / AC-10）
+  ---
+  duration_ms: 0.072125
+  type: 'test'
+  ...
+# Subtest: 区间窗口：30 天 = 含今天在内的最近 30 个自然日（F04-AC-09 / F01-B4）
+ok 926 - 区间窗口：30 天 = 含今天在内的最近 30 个自然日（F04-AC-09 / F01-B4）
+  ---
+  duration_ms: 0.050167
+  type: 'test'
+  ...
+# Subtest: BMI：未设身高整块不出现；数值 = kg ÷ m²（B5.6 / F-04-AC-06 / AC-07）
+ok 927 - BMI：未设身高整块不出现；数值 = kg ÷ m²（B5.6 / F-04-AC-06 / AC-07）
+  ---
+  duration_ms: 0.059083
+  type: 'test'
+  ...
+# Subtest: 坐标轴刻度：必须有刻度且覆盖首尾（B5.8）
+ok 928 - 坐标轴刻度：必须有刻度且覆盖首尾（B5.8）
+  ---
+  duration_ms: 0.0815
+  type: 'test'
+  ...
+# Subtest: 目标进度：起始值 = 最早一条；达 100% 即止；还差多少（B5.x / F05-AC-03 / AC-04 / AC-14）
+ok 929 - 目标进度：起始值 = 最早一条；达 100% 即止；还差多少（B5.x / F05-AC-03 / AC-04 / AC-14）
+  ---
+  duration_ms: 0.080583
+  type: 'test'
+  ...
+# Subtest: 剩余天数：N ≥ 0；目标日期已过去 → 不显示（F05-AC-06 / AC-07）
+ok 930 - 剩余天数：N ≥ 0；目标日期已过去 → 不显示（F05-AC-06 / AC-07）
+  ---
+  duration_ms: 0.049334
+  type: 'test'
+  ...
+# Subtest: 双单位显示：公斤为主括号里给斤；显示单位是斤则反过来（F06-B3 / F-06-AC-02）
+ok 931 - 双单位显示：公斤为主括号里给斤；显示单位是斤则反过来（F06-B3 / F-06-AC-02）
+  ---
+  duration_ms: 0.054166
+  type: 'test'
+  ...
+# Subtest: 规则兜底抽取：数值 + 单位；抽不准就留空（F03-B4 / F03-B9 / AC-05 / AC-07）
+ok 932 - 规则兜底抽取：数值 + 单位；抽不准就留空（F03-B4 / F03-B9 / AC-05 / AC-07）
+  ---
+  duration_ms: 0.422333
+  type: 'test'
+  ...
+# Subtest: L1 的中文转义必须与仓库既有字典**逐字相同**（防手写 \\uXXXX 打错码位）
+ok 933 - L1 的中文转义必须与仓库既有字典**逐字相同**（防手写 \\uXXXX 打错码位）
+  ---
+  duration_ms: 0.8005
+  type: 'test'
+  ...
+# Subtest: normSettings：合法设置原样保留（单位/身高/目标/目标日期/首启标记）
+ok 934 - normSettings：合法设置原样保留（单位/身高/目标/目标日期/首启标记）
+  ---
+  duration_ms: 0.083625
+  type: 'test'
+  ...
+# Subtest: normSettings：脏值一律收敛（单位非法 → kg；身高越界 → null；目标非法 → null；日期不真实 → 空）
+ok 935 - normSettings：脏值一律收敛（单位非法 → kg；身高越界 → null；目标非法 → null；日期不真实 → 空）
+  ---
+  duration_ms: 0.039666
+  type: 'test'
+  ...
+# Subtest: normSettings：目标体重**不套记录区间**（F05-B3：60 kg 合法；0 与 600 kg 非法）
+ok 936 - normSettings：目标体重**不套记录区间**（F05-B3：60 kg 合法；0 与 600 kg 非法）
+  ---
+  duration_ms: 0.044791
+  type: 'test'
+  ...
+# Subtest: normSettings：目标日期**允许过去**，但必须是**真实日历日**
+ok 937 - normSettings：目标日期**允许过去**，但必须是**真实日历日**
+  ---
+  duration_ms: 0.12775
+  type: 'test'
+  ...
+# Subtest: normSettings：空/脏输入 → 出厂设置（**不得抛错**）
+ok 938 - normSettings：空/脏输入 → 出厂设置（**不得抛错**）
+  ---
+  duration_ms: 0.080917
+  type: 'test'
+  ...
+# Subtest: normSettings：每次都返回**新对象**（不得返回共享引用 → 否则改一处污染全局）
+ok 939 - normSettings：每次都返回**新对象**（不得返回共享引用 → 否则改一处污染全局）
+  ---
+  duration_ms: 0.057625
+  type: 'test'
+  ...
+# Subtest: **跨源对账**：L1 的常量与共享层 `core.DEFAULTS.weightSettings` 必须逐项一致（防两份真相漂移）
+ok 940 - **跨源对账**：L1 的常量与共享层 `core.DEFAULTS.weightSettings` 必须逐项一致（防两份真相漂移）
+  ---
+  duration_ms: 0.063667
+  type: 'test'
+  ...
+# Subtest: 语音结算：**单位换算在客户端**（135 斤 → 67500 克 → 记为 67.5 公斤）
+ok 941 - 语音结算：**单位换算在客户端**（135 斤 → 67500 克 → 记为 67.5 公斤）
+  ---
+  duration_ms: 0.1945
+  type: 'test'
+  ...
+# Subtest: 语音结算：**磅也走客户端换算**（148 磅 → 148 × 453.59237 = 67131.67 → 67132 克）
+ok 942 - 语音结算：**磅也走客户端换算**（148 磅 → 148 × 453.59237 = 67131.67 → 67132 克）
+  ---
+  duration_ms: 0.145375
+  type: 'test'
+  ...
+# Subtest: 语音结算：**克不是录入单位但允许被听到**（67500 克 → 67500 克）
+ok 943 - 语音结算：**克不是录入单位但允许被听到**（67500 克 → 67500 克）
+  ---
+  duration_ms: 0.104917
+  type: 'test'
+  ...
+# Subtest: 语音结算：**没听到单位就用设置里的显示单位**，且 `heardUnit` 为 null（页面据此不显示换算说明）
+ok 944 - 语音结算：**没听到单位就用设置里的显示单位**，且 `heardUnit` 为 null（页面据此不显示换算说明）
+  ---
+  duration_ms: 0.148458
+  type: 'test'
+  ...
+# Subtest: 语音结算：**相对日期在客户端按设备本地日期解析**（昨天 → 2026-10-25）
+ok 945 - 语音结算：**相对日期在客户端按设备本地日期解析**（昨天 → 2026-10-25）
+  ---
+  duration_ms: 0.048167
+  type: 'test'
+  ...
+# Subtest: 语音结算：**模型的相对日期词优先于模型自己算出来的日期**（客户端从原文读到的才算数）
+ok 946 - 语音结算：**模型的相对日期词优先于模型自己算出来的日期**（客户端从原文读到的才算数）
+  ---
+  duration_ms: 0.044875
+  type: 'test'
+  ...
+# Subtest: 语音结算：原文里的「M 月 D 日」**补当前年份**（10 月 25 日 → 2026-10-25）
+ok 947 - 语音结算：原文里的「M 月 D 日」**补当前年份**（10 月 25 日 → 2026-10-25）
+  ---
+  duration_ms: 0.123792
+  type: 'test'
+  ...
+# Subtest: 语音结算：**越界的体重被丢弃并留空**，并说明原因（600 公斤 → 不落一个看起来合理的错值）
+ok 948 - 语音结算：**越界的体重被丢弃并留空**，并说明原因（600 公斤 → 不落一个看起来合理的错值）
+  ---
+  duration_ms: 0.05525
+  type: 'test'
+  ...
+# Subtest: 语音结算：**区间含端点**（500 公斤 = 500000 克 → 在边界内，接受）
+ok 949 - 语音结算：**区间含端点**（500 公斤 = 500000 克 → 在边界内，接受）
+  ---
+  duration_ms: 0.247333
+  type: 'test'
+  ...
+# Subtest: 语音结算：**未来的日期被丢弃并留空**，并说明原因（明天 → 未来日期不可记录）
+ok 950 - 语音结算：**未来的日期被丢弃并留空**，并说明原因（明天 → 未来日期不可记录）
+  ---
+  duration_ms: 0.060542
+  type: 'test'
+  ...
+# Subtest: 语音结算：**模型失败 → 规则兜底**（result = fallback，**不是 error**）
+ok 951 - 语音结算：**模型失败 → 规则兜底**（result = fallback，**不是 error**）
+  ---
+  duration_ms: 0.04975
+  type: 'test'
+  ...
+# Subtest: 语音结算：**什么都没抽到 → empty**（不是 error；只抽到一个日期也不算「记到了什么」）
+ok 952 - 语音结算：**什么都没抽到 → empty**（不是 error；只抽到一个日期也不算「记到了什么」）
+  ---
+  duration_ms: 0.136291
+  type: 'test'
+  ...
+# Subtest: 语音结算：**模型给了值却没给单位 → 改用原文那一对**（值与单位必须自洽）
+ok 953 - 语音结算：**模型给了值却没给单位 → 改用原文那一对**（值与单位必须自洽）
+  ---
+  duration_ms: 0.039333
+  type: 'test'
+  ...
+# Subtest: 语音结算：**规则兜底按文本先后找单位词**（「135 斤，2 公斤」取 135 斤，不是 2 公斤）
+ok 954 - 语音结算：**规则兜底按文本先后找单位词**（「135 斤，2 公斤」取 135 斤，不是 2 公斤）
+  ---
+  duration_ms: 0.033958
+  type: 'test'
+  ...
+# Subtest: 语音结算：**备注抽不准就留空**（模型没给 → 空串）
+ok 955 - 语音结算：**备注抽不准就留空**（模型没给 → 空串）
+  ---
+  duration_ms: 0.036333
+  type: 'test'
+  ...
+# Subtest: 语音结算：**超长的备注被丢弃留空**（超过 50 字 → 不截断、不硬塞）
+ok 956 - 语音结算：**超长的备注被丢弃留空**（超过 50 字 → 不截断、不硬塞）
+  ---
+  duration_ms: 0.049666
+  type: 'test'
+  ...
+# Subtest: **跨源对账**：语音结果枚举必须与埋点白名单 `core.TRACK_ENUMS` 逐字一致
+ok 957 - **跨源对账**：语音结果枚举必须与埋点白名单 `core.TRACK_ENUMS` 逐字一致
+  ---
+  duration_ms: 0.048625
+  type: 'test'
+  ...
+# Subtest: 语音：**录音上限是 30 秒**（F03-B3 / ADR-002 成本闸门）
+ok 958 - 语音：**录音上限是 30 秒**（F03-B3 / ADR-002 成本闸门）
+  ---
+  duration_ms: 0.031917
+  type: 'test'
+  ...
+# Subtest: 语音：**结果枚举只有四个取值**，且 `error` 不由 L1 产生（它表示「识别通道失败」）
+ok 959 - 语音：**结果枚举只有四个取值**，且 `error` 不由 L1 产生（它表示「识别通道失败」）
+  ---
+  duration_ms: 0.07
+  type: 'test'
+  ...
+1..959
+# tests 959
+# suites 0
+# pass 959
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1893.749208

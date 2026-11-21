@@ -1,0 +1,16 @@
+TAP version 13
+# Subtest: TC003-02 explicit kg candidate same locks empty whole group
+ok 1 - TC003-02 explicit kg candidate same locks empty whole group
+  ---
+  duration_ms: 17.177959
+  type: 'test'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 63.739458

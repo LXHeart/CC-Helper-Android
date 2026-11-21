@@ -1,0 +1,11 @@
+{
+  "ok": true,
+  "tool": "simulator_screenshot",
+  "clientName": "Codex",
+  "result": {
+    "success": true,
+    "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/regress-test15/segment3/ledger-method-diagnostic-a1.png",
+    "imageWidth": 608,
+    "imageHeight": 1316
+  }
+}

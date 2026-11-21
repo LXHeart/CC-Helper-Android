@@ -1,0 +1,5 @@
+{
+  "time": "2026-11-20T18:32:09.524Z",
+  "message": "screenshot fail",
+  "stack": "Error: screenshot fail\n    at Object.shot (/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment2/h.cjs:22:345)\n    at /Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment2/R15-013-T02-dual-page-race-a3.cjs:48:11\n    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)"
+}

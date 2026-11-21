@@ -1,0 +1,639 @@
+{
+  "cycle": "DEV-review-20261117-01/TEST15",
+  "fix_attempt_id": "TEST15-FIELDS-FIX-01",
+  "result": "QA PASS for seven required bugs; independent review pending",
+  "files": [
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-before-run.json",
+      "bytes": 306,
+      "sha256": "7fc22fd650226c04da06b728d2f6bb047c907321fe1b765c1ea6d50fceec70c5"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-before-target.tap",
+      "bytes": 15014,
+      "sha256": "6cc5229dc1227e8d199a782e69850aaf53f329e95a06ce4381c2cd9d3efe4516"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-boundary-audit.json",
+      "bytes": 2229,
+      "sha256": "d6c055fc43e311f95f63e7fde136ef20f00cc1bea004aff53599d6a47cc012fc"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-checkpoint1-restoration.json",
+      "bytes": 295,
+      "sha256": "03fcab0a475e3f27adba1a2524b45f008defd38ffa3ff31592370b5b45f83274"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-checkpoint1-restore-boundary.json",
+      "bytes": 2150,
+      "sha256": "74b58237877bbdf05e1a494d20ce0664194a7e16da68cdad5c443d48723d51a8"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-checkpoint1-runtime.jsonl",
+      "bytes": 4389,
+      "sha256": "b2ef2ab1cb250d5d11b988326aadb2e2e17769e1158984d711d10f796cde71cd"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-checkpoint2-final-boundary.json",
+      "bytes": 383,
+      "sha256": "dd1f075fd0bbf87a053bcc1e4986b2297d40d2b1a6bdb73b8e82d6483a9aa47a"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-checkpoint2-restoration.json",
+      "bytes": 295,
+      "sha256": "03fcab0a475e3f27adba1a2524b45f008defd38ffa3ff31592370b5b45f83274"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-checkpoint2-restore-boundary.json",
+      "bytes": 622,
+      "sha256": "40550b30d0746640549f051537cd688124da2455f9f603d14cdb85cae03c719a"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-checkpoint2-run1-native-checkpoint2.cjs",
+      "bytes": 9806,
+      "sha256": "85325dd7c6c97418137d65276da129dcef99bc0eb816adf2733891c9e76e1032"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-checkpoint2-run1-native-weight-error.json",
+      "bytes": 947,
+      "sha256": "137fb4cc6a961db54a29541d49afdce53f26f25633745c47d539aa912f7f05ab"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-checkpoint2-run1-restoration.json",
+      "bytes": 295,
+      "sha256": "03fcab0a475e3f27adba1a2524b45f008defd38ffa3ff31592370b5b45f83274"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-checkpoint2-run1-runtime.jsonl",
+      "bytes": 5965,
+      "sha256": "c8728af60010f12b32578f1a787703071bc5d5580d0fed27aa5107fff93675dc"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-checkpoint2-runtime.jsonl",
+      "bytes": 10776,
+      "sha256": "22de10c172fe3c2e9a34ee3061848e26c5685e4098394b28a99c730b995f273c"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-code-baseline.json",
+      "bytes": 3825,
+      "sha256": "ae422460ab75acc8dd9281b54806199d1e2b8732be56b0161b8de1a706e89a53"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-current-page.json",
+      "bytes": 295,
+      "sha256": "1e1b19008022ae4de566a7fd9a6e5dd0473993721108b4dabb27995da4212231"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-final-index.patch",
+      "bytes": 693,
+      "sha256": "ac21981b4ae32af921415e1f5607a58e0f8560c6265b597591f0130b8fe7ed08"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-final-verification.json",
+      "bytes": 1682,
+      "sha256": "af050141fdc43c2f9b86cfcab6cf2b0a114225c7ceadf6cff822cc1ed5254fbe"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-impact.tap",
+      "bytes": 64375,
+      "sha256": "bcf5c750f95e6a29b3cb8fac795288f84b46559969d52b395fce08f6cf0f9e86"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-independent-evidence-check.json",
+      "bytes": 199,
+      "sha256": "90b036e508411199b40f120ebe9743e53e36c6d0e98e5e938463a1f8f0954517"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-ledger-amount-error-shot.json",
+      "bytes": 310,
+      "sha256": "282a4b6fad23aa0e9a97eee09a5a4f24cb65ed1ea34a9b9c531c9048a063cd3f"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-ledger-amount-error.json",
+      "bytes": 20466,
+      "sha256": "c038bb74e43b3a715b1b94f6bd884f3c9ab9d2fdb746e28133f01aad3091793f"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-ledger-amount-error.png",
+      "bytes": 41819,
+      "sha256": "0bbfdb2e8c4b7bd291d4818409e71021d8f88fe8b7a724e4e9404e9dafa86639"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-ledger-amount-retry.json",
+      "bytes": 21382,
+      "sha256": "172ea244394d5fcf8a27f92d0e6fe2f3eaec38ce1f9154837343c728b5053971"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-ledger-date-cold.json",
+      "bytes": 14965,
+      "sha256": "314823bf890f1e47e0fb377b324f71095f480e637ccc39ac4f6ce0b8dc235049"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-ledger-date-failed-boundary.json",
+      "bytes": 1040,
+      "sha256": "f05f90b3d307b07a4b60009e2b5e1f2e44445a1c612dadc91be356a684480c9a"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-ledger-date-failed.json",
+      "bytes": 22583,
+      "sha256": "784766015801cd50edc2dc2a09b20b6e99e2993c17f07f6e5c797fd504a90b02"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-ledger-date-saved-detail.json",
+      "bytes": 21046,
+      "sha256": "799f3098757480a322ba99c19cb09024f7d2e83b48216d2dc435678535ee9212"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-ledger-date-second-write-refresh.stderr",
+      "bytes": 60,
+      "sha256": "71d4a82ff3f658d8fd13232286fe02145598dff6d0308fa65e8986829936aa37"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-ledger-date-second-write-refresh.stdout",
+      "bytes": 112,
+      "sha256": "0d3845742847e1ff9afaac4a8af00b8cb92a82d6ed54b7a0db690513804112b2"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-ledger-edit-date-required-shot.json",
+      "bytes": 316,
+      "sha256": "740163bee6141d19e4e1e8574aa16a371320b105c290abbd678bde4663d7a4ab"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-ledger-edit-date-required.png",
+      "bytes": 107930,
+      "sha256": "b51ce41640d7bc217a6bcbbe9e73c1c76ca82426602dfe2b97e7812ad0a3652a"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-ledger-edit-unknown.json",
+      "bytes": 22580,
+      "sha256": "2231959a7ed7f49d55590a96bade2bbe2b66059ca5a196c8a9596959e8bb71a7"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-ledger-final-refresh.stderr",
+      "bytes": 60,
+      "sha256": "71d4a82ff3f658d8fd13232286fe02145598dff6d0308fa65e8986829936aa37"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-ledger-final-refresh.stdout",
+      "bytes": 112,
+      "sha256": "0d3845742847e1ff9afaac4a8af00b8cb92a82d6ed54b7a0db690513804112b2"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-ledger-history-unknown-shot.json",
+      "bytes": 313,
+      "sha256": "c2ecbc1ca77b1f8eb3f430e254e4e823529c2392b577292adf476d0defa6cab4"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-ledger-history-unknown.json",
+      "bytes": 23583,
+      "sha256": "5c84886908c31ac30cd69e901022013e5d7664b39fb13818f577b13d7f3826e1"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-ledger-history-unknown.png",
+      "bytes": 97890,
+      "sha256": "1501d88f72da5a81bfa0193c79ba067fb2d2ec9ff95f6192a8957d6982b10b70"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-ledger-overview-cancel.json",
+      "bytes": 319,
+      "sha256": "aa34d33e612b365f53f4f0e781b6da986c280e4d02b9a343a60f805243ee3d53"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-ledger-overview-saved.json",
+      "bytes": 20871,
+      "sha256": "50324f79f79445946ae205041df9fbfa5bbcedf0b998bbbe064917c314eaf647"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-ledger-retry-after-boundary.json",
+      "bytes": 945,
+      "sha256": "992f0db7577275d7a4096135ce0bebc4bbfb328e436dac0fbfa8546b17c8a999"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-ledger-retry-before-boundary.json",
+      "bytes": 787,
+      "sha256": "22795b49f49d351d274afeea822031bb398a9ef676e6fff788355f66ed798d61"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-ledger-saved-shot.json",
+      "bytes": 303,
+      "sha256": "42b270b857f5977159939fe063ab46e28f58d48d512d6a5cbea1803c5c737858"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-ledger-saved.png",
+      "bytes": 119968,
+      "sha256": "dce2d5b5e74547470ab2b8b80c38af24e14fcb52e8ae8af7115a4c783ce3e0e7"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-ledger-unknown-shot.json",
+      "bytes": 305,
+      "sha256": "0d783124428d4872163fdd09495dca1951f3104c8c321a5af86bd1a81a639b3a"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-ledger-unknown.json",
+      "bytes": 22345,
+      "sha256": "01cbd64e6fc55b2a78754098978eb4d2f140649f0c84e42fa3f5ccdfa252bc4f"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-ledger-unknown.png",
+      "bytes": 145462,
+      "sha256": "7a334b12a93d5a5443c4ae37d9c68f63398fffa48c910180549ed938dc45a9f8"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-migration.md",
+      "bytes": 4411,
+      "sha256": "c81be593150dc8d8f894aaaf080fc4e0e70d08b01355d09f96be7405e0101dc2"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-native-checkpoint1.cjs",
+      "bytes": 8438,
+      "sha256": "e91f45d547e091326781ddedcba0067f7356cae79552c9db22f71c57bf3586b0"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-native-checkpoint1.log",
+      "bytes": 449,
+      "sha256": "2b9cc82c0aeeb230c8e01bec7bc0b5ffb2094178b916abad440eb09939143045"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-native-checkpoint2-run2.log",
+      "bytes": 223,
+      "sha256": "ca0282e64fd650daa4c11d6ea2dd7835c73d03fbbfbb0e94c9ca8b427ecfbde4"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-native-checkpoint2.cjs",
+      "bytes": 9976,
+      "sha256": "53518a74dd3f9f31c9a3f9dd72ed6158ce8ea39979db56ba234b31e3b2d87553"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-native-checkpoint2.log",
+      "bytes": 904,
+      "sha256": "cf536f24251fa04a33bb8081cc686b58ec93a5a3e1a0e44f28f96456c512cd06"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-native-ledger-result.json",
+      "bytes": 575,
+      "sha256": "13b971a7ec8270c3591f3966bf623b0c0fcd5d763f077fd53be68705671365fc"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-native-weight-error.json",
+      "bytes": 947,
+      "sha256": "137fb4cc6a961db54a29541d49afdce53f26f25633745c47d539aa912f7f05ab"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-native-weight-result.json",
+      "bytes": 289,
+      "sha256": "947b2a1a278cb29e7136600159a76ac071ca1befeff2bd81356cb87ec4c74812"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-record.md",
+      "bytes": 14877,
+      "sha256": "8bc1d8472cf239b620c6433a03d4581d837d71e17b3f8a5943a9292688d5c4fb"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-release.json",
+      "bytes": 1086,
+      "sha256": "89a8254909cc07e69a6cac7ee3f347437ff199ed1a7852c4e398af287a9c0b0c"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-restoration.json",
+      "bytes": 295,
+      "sha256": "03fcab0a475e3f27adba1a2524b45f008defd38ffa3ff31592370b5b45f83274"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-restore-boundary.json",
+      "bytes": 622,
+      "sha256": "40550b30d0746640549f051537cd688124da2455f9f603d14cdb85cae03c719a"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-runtime-cli.json",
+      "bytes": 240,
+      "sha256": "a96da605fbe87276dcfee8752bc9e9ae10814cd1d24ebcf802ddf6c83f481e07"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-runtime-cli.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-runtime.cjs",
+      "bytes": 8021,
+      "sha256": "42765138bbe343a18b046fca589499340c1d1db169e72adf1e28a3e04c3b96a0"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-runtime.jsonl",
+      "bytes": 10776,
+      "sha256": "22de10c172fe3c2e9a34ee3061848e26c5685e4098394b28a99c730b995f273c"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-target-run1.tap",
+      "bytes": 6425,
+      "sha256": "721e4ec10d52908865a7e1f46642d03bd9cfb6105baa20e1b9d1039e57443f8d"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-target-run2.tap",
+      "bytes": 4531,
+      "sha256": "ae9afa76bad17b9ce1aa1cf9cb799fa5270ef11bba8a3b85dc3b6be79a4cef66"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-test-baseline.json",
+      "bytes": 495,
+      "sha256": "8ee0cf65db7d03f28d304dd4dc98f36620d4a5cf57e2cebdb4374ab40e3b2543"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-test-diff.patch",
+      "bytes": 14502,
+      "sha256": "24a8c9070f8da25580c48c39b30887bb9fb052560448404b8b108807d0fd5e13"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-test-files.json",
+      "bytes": 55,
+      "sha256": "7c3fc252561a62e0b57093b774334bcc063398f9e2d4b80676fdd5d1164a278e"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-test-input-baseline.json",
+      "bytes": 2236,
+      "sha256": "1ab28a6fc6e6a9f30aedbca25875a21f88694ba5cab274e2b560aeaf6d1c08e5"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-test-input-files.json",
+      "bytes": 511,
+      "sha256": "aaa64abd4f5c9e3168bb883ada88760436b6487b680508125163a40b8ad62071"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-visual.md",
+      "bytes": 4370,
+      "sha256": "135e31d1a846b43554e570494c358c2c4b2a274c061176ceaf25f25547c44abe"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-weight-edit-cleared.json",
+      "bytes": 18845,
+      "sha256": "4ee84e8e56ee2d8fc48fd00f757e378c563b0a1ca2ad8e6867a9ac5db571cda7"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-weight-edit-fifty.json",
+      "bytes": 19145,
+      "sha256": "2a3042eeeae37b86b5248d63f127814ada1b3cae2196d9b5550f6c5540710832"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-weight-error-shot.json",
+      "bytes": 303,
+      "sha256": "b4fe340c864fa7a1cb5c0249fe727000dbf2a0fefb370659cbafbdfd8b9f7efc"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-weight-error.png",
+      "bytes": 52269,
+      "sha256": "e15d5bc5c0f87b324fecfed83fac08021db5d40ecb1cd1aaf903806912a0988b"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-weight-fail-enabled.json",
+      "bytes": 31,
+      "sha256": "0cc7a5849260d8678b5bea3c71814731ba865b301934329b7bdbf35acf06a110"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-weight-latest-error.json",
+      "bytes": 14092,
+      "sha256": "c70c1535a004eda27623d0ec9fd8cbf53832a660d2248539038ab9ea6659e40f"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-weight-list-cancel-scroll.json",
+      "bytes": 116,
+      "sha256": "7576c5ca6dee5f3eaefa1b4eef1b5afd8850c5797988f89159e8e9fbaa384f41"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-weight-list-control.json",
+      "bytes": 260,
+      "sha256": "945e540feb037567441a393afb3edc6ef0a429cabc7d9fcbc0c519c3e82ca37c"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-weight-list-new.json",
+      "bytes": 19758,
+      "sha256": "2c1136b8e5358d4a0cbcb780c2e9abafbe5cc79612cf7ca0a39e24a9edb32091"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-weight-list-reopen.json",
+      "bytes": 19756,
+      "sha256": "824245823336909185250fe28428df868b4884fb7dc427f8971fca19628e45a5"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-weight-list-saved-shot.json",
+      "bytes": 308,
+      "sha256": "17f23971c502eb47720bb0f04beb0685ae9bccd394837ee57c5fc2698b5f1836"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-weight-list-saved.json",
+      "bytes": 25725,
+      "sha256": "582a5ef1da1616c10cf38de541612157b6ef6c54750836af6d4348f340f8fc71"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-weight-list-saved.png",
+      "bytes": 131699,
+      "sha256": "f631f9f592621af5d74c801056aab65e21f9c5885f85d59c8cf1a2819c07a2fa"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-weight-list-scrolled-shot.json",
+      "bytes": 311,
+      "sha256": "671862f329fc5e24c0e4b7685033a57a973311346796efd31a3f99e63a50bb15"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-weight-list-scrolled.png",
+      "bytes": 132737,
+      "sha256": "f64ed4886520096d626fc4d64ea0a26f9c57424db10ac531b95e792a42ead7fd"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-weight-note-0-after-boundary.json",
+      "bytes": 373,
+      "sha256": "81a66174806deceaee8f3da3cfaa8ea06de392ac9ee7f280c4632bfaf8a402fc"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-weight-note-0-before-boundary.json",
+      "bytes": 373,
+      "sha256": "81a66174806deceaee8f3da3cfaa8ea06de392ac9ee7f280c4632bfaf8a402fc"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-weight-note-0.json",
+      "bytes": 193,
+      "sha256": "f15c81980496d5241f7b219cb0bea3ac61fa00e746f5df9ce72b8cd312503346"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-weight-note-50-after-boundary.json",
+      "bytes": 373,
+      "sha256": "81a66174806deceaee8f3da3cfaa8ea06de392ac9ee7f280c4632bfaf8a402fc"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-weight-note-50-before-boundary.json",
+      "bytes": 373,
+      "sha256": "81a66174806deceaee8f3da3cfaa8ea06de392ac9ee7f280c4632bfaf8a402fc"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-weight-note-50.json",
+      "bytes": 493,
+      "sha256": "6f245f48b42ec4b11c822367abd51265b2841921c6c289fb4b387865d4501fdf"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-weight-note-51-after-boundary.json",
+      "bytes": 456,
+      "sha256": "1e6ede73612f12cba369b97d48e7865417b12d2fbbae393b7e4c0ccdc64c6333"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-weight-note-51-before-boundary.json",
+      "bytes": 373,
+      "sha256": "81a66174806deceaee8f3da3cfaa8ea06de392ac9ee7f280c4632bfaf8a402fc"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-weight-note-51.json",
+      "bytes": 493,
+      "sha256": "6f245f48b42ec4b11c822367abd51265b2841921c6c289fb4b387865d4501fdf"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-weight-note-60-after-boundary.json",
+      "bytes": 539,
+      "sha256": "a5ace42a521c4fce5d4cbc8c279e9dc7404186c1ddf3de0c3a11addc93b52e29"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-weight-note-60-before-boundary.json",
+      "bytes": 456,
+      "sha256": "1e6ede73612f12cba369b97d48e7865417b12d2fbbae393b7e4c0ccdc64c6333"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-weight-note-60.json",
+      "bytes": 493,
+      "sha256": "6f245f48b42ec4b11c822367abd51265b2841921c6c289fb4b387865d4501fdf"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-weight-note-truncated-shot.json",
+      "bytes": 312,
+      "sha256": "d8372155a64c7d95ebbbf46e5d81a709bb57e542790c4231e45e60a46ba40e75"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-weight-note-truncated.png",
+      "bytes": 106843,
+      "sha256": "f0d53ebd6fd06940c5af8b679c693f8c19a107edd2fd505987937f92122dcc15"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-weight-overview-new.json",
+      "bytes": 19950,
+      "sha256": "cebecdf17ed3581769cb14069c28a821ff8a092f5fee016449ff5e510ee37dc0"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-weight-overview-saved.json",
+      "bytes": 22546,
+      "sha256": "c076c2ac9ec96628b9f91ffaa6ed93a10efa73c6bd7fe77d3901514ce630615e"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-weight-previous-error.json",
+      "bytes": 14092,
+      "sha256": "84e5e040a39c2917f25fdbb860224d27cc573c8e42908342faa5219f616c6dde"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-weight-recovered-shot.json",
+      "bytes": 307,
+      "sha256": "8e9b5de5cff364cf3962cf98486a7c6c8cb8a1e3279b60f9167c7780ca1cd834"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-weight-recovered.json",
+      "bytes": 14723,
+      "sha256": "87f3322aae37982df732849222a0f3324fcc6433f42e3722fc346685efffa5c8"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-weight-recovered.png",
+      "bytes": 94557,
+      "sha256": "39dc1db5a9787a122436c74e26c5aa5eef1de5fbd83b562476c5d635515afcaf"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-weight-retry-after-boundary.json",
+      "bytes": 1507,
+      "sha256": "1474dd6b290ddd87474694f77003c001faa410dcfe50cd2f2471618ec057a168"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-weight-retry-before-boundary.json",
+      "bytes": 1349,
+      "sha256": "a11d58c255d278bd9a5847c200b29d6d1ccecc2a7f6f0e979b7bdb2ab00e310f"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-weight-save-cold-refresh.stderr",
+      "bytes": 60,
+      "sha256": "71d4a82ff3f658d8fd13232286fe02145598dff6d0308fa65e8986829936aa37"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-weight-save-cold-refresh.stdout",
+      "bytes": 112,
+      "sha256": "0d3845742847e1ff9afaac4a8af00b8cb92a82d6ed54b7a0db690513804112b2"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-weight-save-failed.json",
+      "bytes": 19904,
+      "sha256": "7802b702f129fa3664fafc02c77fec08300feec6b948ccbb979127d05b8bd18f"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-weight-saved-cold.json",
+      "bytes": 19207,
+      "sha256": "e16d89b8f4be682ebd81726e27fc717670041cc1b8c9ba73cc2ebaad4cddbf28"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-weight-saved-location.json",
+      "bytes": 227,
+      "sha256": "4ccd7654dad64ab10f5019278643dba12fc8b121186c587f23c3ce8fbdd5d22a"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-weight-saving-control.json",
+      "bytes": 13720,
+      "sha256": "6322fc00e0674cb2e2bf6ddb75ceb35339fbac7d2ae215888be25c511e6eb610"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-weight-saving-shot.json",
+      "bytes": 304,
+      "sha256": "8c56d3ce34f9ee762f5d199735f052676d816eebf9bfe1d58c7e17c2a93b345f"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-weight-saving.png",
+      "bytes": 98983,
+      "sha256": "26e89e1a4b02567f4373e17e371ca28f03bbccd45e4f2cb50f3b272c51480fc2"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-weight-unit-cancel.json",
+      "bytes": 19758,
+      "sha256": "2c1136b8e5358d4a0cbcb780c2e9abafbe5cc79612cf7ca0a39e24a9edb32091"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-weight-voice-return.json",
+      "bytes": 19772,
+      "sha256": "a1f68a7ad26eef073690a677396038acbb4750f970c04e8683f670234c6892d0"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-weight-voice-review-shot.json",
+      "bytes": 310,
+      "sha256": "862dacb25f91ef2621466908e592d4946369e164f49ec5cebdd76bee3cb6f40b"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-weight-voice-review.json",
+      "bytes": 19373,
+      "sha256": "60f7abfbd3dc5feff2708aad4a0b6aa31c49f7b57caad1a4f983f9fc2e9ee1ef"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-weight-voice-review.png",
+      "bytes": 74448,
+      "sha256": "fe7534334b28c7996e91594f14917e5739faa7bb42bbd7dc80687769084b4c0f"
+    }
+  ],
+  "privateExcluded": [
+    "qa-fields-private-original.json",
+    "qa-fields-status.json"
+  ],
+  "sourceManifest": "qa-fields-code-baseline.json",
+  "testManifest": "qa-fields-test-baseline.json",
+  "formalResults": {
+    "current": {
+      "pass": 254,
+      "fail": 0,
+      "skip": 0
+    },
+    "newOnly": {
+      "pass": 18,
+      "fail": 0
+    },
+    "before": {
+      "pass": 5,
+      "fail": 13
+    }
+  },
+  "runtimeRelease": "qa-fields-release.json"
+}

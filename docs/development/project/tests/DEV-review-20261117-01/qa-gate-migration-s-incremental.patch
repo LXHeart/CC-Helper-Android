@@ -1,0 +1,236 @@
+--- F18/tools/minicheck.js
++++ S9a/tools/minicheck.js
+@@ -1013,6 +1013,14 @@
+   //   那不是「残留的 H5 写法」，是 L1 的公开 API；反向判据只查**页面层**。
+   const allMini = MINI_SRC.filter(function(f){ return f !== "miniprogram/utils/core.js"; })
+     .map(function(f){ return stripComments(read(f)); }).join("\n");
++  // IF08 的 stitchPlan({gap: ...}) 是 JS 参数；此迁移行约束的是 CSS 声明。
++  const gapStyles = MINI_SRC.flatMap(function(f){
++    const code = stripComments(read(f));
++    if (/\.wxss$/.test(f)) return [{ file:f, css:code }];
++    if (!/\.wxml$/.test(f)) return [];
++    return [...code.matchAll(/\bstyle\s*=\s*(["'])([\s\S]*?)\1/g)]
++      .map(function(m){ return { file:f, css:m[2] }; });
++  });
+   const LANDING = [
+     ["内联 <svg> 图标", "<canvas", /<canvas[^>]*type="2d"/],
+     ["CSS 自定义属性", ":root", null],                       // 反向：page{} 里有 27 个 token
+@@ -1051,6 +1059,11 @@
+   for (const [label, token, mustMatch] of LANDING){
+     if (mustMatch === null){
+       // 反向判据：miniprogram/ 里不得出现这个 H5 专属写法
++      if (token === "gap:"){
++        const bad = gapStyles.filter(function(s){ return /(?:^|[;{])\s*gap\s*:/i.test(s.css); });
++        assert(bad.length === 0, "miniprogram/ 仍残留 CSS gap 声明：" + bad.map(function(s){ return s.file; }).join(", "));
++        continue;
++      }
+       const hit = allMini.indexOf(token);
+       assert(hit < 0, "miniprogram/ 仍残留 H5 专属写法「" + token + "」（§14.4 的「" + label + "」行）");
+     } else {
+@@ -1242,6 +1255,18 @@
+   assert(/i18n\.ns\("tab"\)/.test(tab), "自定义 TabBar 的标签没有走 i18n");
+ });
+ 
++// S9：只补当前代码实际使用的明确 this.data.L 绑定，不推断任意运行时对象。
++const MINI_METHOD_START = /^\s*(?:async\s+)?function\s+[A-Za-z_$][\w$]*\s*\(|^\s{2}[A-Za-z_$][\w$]*\s*\([^)]*\)\s*\{/;
++function miniLiteralDataNamespace(src, field){
++  const re = new RegExp("\\b" + field + "\\s*:\\s*i18n\\.ns\\(\\s*[\"']([^\"']+)[\"']\\s*\\)", "g");
++  const values = new Set([...src.matchAll(re)].map(function(m){ return m[1]; }));
++  return values.size === 1 ? [...values][0] : null;
++}
++function miniLocalLNamespace(line, dataNS){
++  const m = /(?:\b(?:const|let|var)\s+|,\s*)L\s*=\s*this\.data\.L((?:\.[A-Za-z_$][\w$]*)*)\s*(?=[,;])/g.exec(line);
++  return m && dataNS ? dataNS + m[1] : null;
++}
++
+ check("i18n 字典覆盖：页面里引用的每个文案键都必须在字典里存在", () => {
+   const i18n = require(path.join(MINI, "i18n", "index.js"));
+   const keys = new Set(i18n.KEYS);
+@@ -1265,12 +1290,19 @@
+   const NS_ALL = Object.keys(i18n.DICT);
+   const files = MINI_SRC.filter(function(f){ return /\.(wxml|js)$/.test(f); });
+   for (const f of files){
+-    const c = read(f);
+-    for (const m of c.matchAll(/\bL\.([A-Za-z0-9_]+)/g)){
+-      const hit = NS.some(function(ns){
+-        return keys.has(ns + "." + m[1]) || objKeys.has(ns + "." + m[1]);
+-      });
+-      assert(hit, f + " 引用了字典里不存在的文案键 L." + m[1]);
++    const c = stripComments(read(f));
++    const dataNS = miniLiteralDataNamespace(c, "L");
++    let localNS = null;
++    for (const line of c.split("\n")){
++      if (MINI_METHOD_START.test(line)) localNS = null;
++      localNS = miniLocalLNamespace(line, dataNS) || localNS;
++      for (const m of line.matchAll(/\bL\.([A-Za-z0-9_]+(?:\.[A-Za-z0-9_]+)*)/g)){
++        // this.data.L 是页面根；局部 L 可明确缩到 kit.collage 等子命名空间。
++        const bound = line[m.index - 1] === "." ? dataNS : localNS;
++        const hit = bound ? keys.has(bound + "." + m[1]) || objKeys.has(bound + "." + m[1]) :
++          NS.some(function(ns){ return keys.has(ns + "." + m[1].split(".")[0]) || objKeys.has(ns + "." + m[1].split(".")[0]); });
++        assert(hit, f + " 引用了字典里不存在的文案键 " + (bound || "L") + "." + m[1]);
++      }
+     }
+     for (const m of c.matchAll(/i18n\.t\(\s*"([^"]+)"/g)){
+       assert(keys.has(m[1]), f + " 引用了字典里不存在的文案键 " + m[1]);
+@@ -1471,6 +1503,30 @@
+     const c = read(f);
+     for (const m of c.matchAll(/i18n\.fmt\(\s*[^,)]+,\s*\{([^}]*)\}/g)){
+       for (const k of m[1].matchAll(/([A-Za-z_$][\w$]*)\s*:/g)) used.add(k[1]);
++    }
++    // 显式局部对象（counts={saved:0,failed:0,...}）可作 fmt 参数。
++    // 同时对该调用逐字段验证；别处也使用 saved 不能掩盖当前调用漏字段。
++    const dataNS = miniLiteralDataNamespace(c, "L");
++    let localNS = null, objects = new Map();
++    for (const line of stripComments(c).split("\n")){
++      if (MINI_METHOD_START.test(line)){ localNS = null; objects = new Map(); }
++      localNS = miniLocalLNamespace(line, dataNS) || localNS;
++      for (const m of line.matchAll(/(?:\b(?:const|let|var)\s+|,\s*)([A-Za-z_$][\w$]*)\s*=\s*\{([^{}]*)\}/g)){
++        const props = m[2].split(",").map(function(p){ return /^\s*([A-Za-z_$][\w$]*)\s*:[^:]+$/.exec(p); });
++        if (props.length && props.every(Boolean)) objects.set(m[1], new Set(props.map(function(p){ return p[1]; })));
++      }
++      for (const m of line.matchAll(/i18n\.fmt\(\s*((?:this\.data\.)?L)\.([A-Za-z_$][\w$.]*)\s*,\s*([A-Za-z_$][\w$]*)\s*\)/g)){
++        const ns = m[1] === "L" ? localNS : dataNS;
++        if (!ns) continue;
++        const key = ns + "." + m[2], template = i18n.FLAT[key];
++        assert(typeof template === "string", f + " fmt 模板未解析到字典：" + key);
++        const fields = objects.get(m[3]);
++        assert(fields, f + " fmt 参数 " + m[3] + " 不是当前方法中明确的对象字面量");
++        for (const p of template.matchAll(/\{(\w+)\}/g)){
++          assert(fields.has(p[1]), f + " fmt(" + key + ", " + m[3] + ") 缺字段 " + p[1]);
++          used.add(p[1]);
++        }
++      }
+     }
+   }
+   // ⚠️ **D-186 · 退役命名空间豁免**（T-project-003）：`tools` 命名空间随**工具箱页退役**而
+@@ -5805,9 +5861,43 @@
+   // ① 扫到的 JS 文件数下限（扫描器失效 → 扫到 0 个文件 → 后面全绿假象）
+   assert(res.files >= 90,
+     "UX-A-29 只扫到 " + res.files + " 个 JS 文件（应 ≥90）→ 扫描范围或扫描器本身已经失效");
+-  // ② `ready.then` 语句数下限（口径坏掉 → 认不出链 → 恒绿）
+-  assert(res.totalThen >= 35,
+-    "UX-A-29 只认出 " + res.totalThen + " 条 ready.then 语句（应 ≥35）→ 识别口径坏了");
++  // ② 从完整文件集独立枚举 token 位置；与扫描器逐文件/逐行多重集对账。
++  // 链可随公共 reloadData 收敛，但漏扫文件、漏链或重复计数仍必须红。
++  const files = listFiles("miniprogram").filter(function(f){ return /\.js$/.test(f) && !f.split("/").includes("node_modules"); });
++  const expected = [];
++  for (const f of files){
++    const code = scanner.stripCommentsAndStrings(read(f));
++    const tokens = [...code.matchAll(/[A-Za-z_$][\w$]*|[^\s]/g)];
++    for (let i = 0; i + 3 < tokens.length; i++){
++      if (tokens.slice(i, i + 4).map(function(t){ return t[0]; }).join(" ") !== "ready . then (") continue;
++      expected.push(f + ":" + (code.slice(0, tokens[i].index).split("\n").length));
++    }
++  }
++  const actual = res.compliant.concat(res.violations).map(function(r){ return r.file + ":" + r.line; });
++  assert(res.files === files.length && expected.length > 0 && res.totalThen === expected.length &&
++    JSON.stringify(actual.sort()) === JSON.stringify(expected.sort()),
++    "UX-A-29 扫描范围/链位置不完整：独立枚举 " + files.length + " 文件 / " + expected.length + " 链；扫描器 " + res.files + " / " + res.totalThen);
++  // 有界自检直接执行同一 scanner；内存 fs 只有一个虚拟文件，不改生产文件。
++  const Module = require("module");
++  function probe(source){
++    const filename = path.join(__dirname, "scan_ready_then.js");
++    const mod = new Module(filename, module);
++    mod.filename = filename; mod.paths = Module._nodeModulePaths(__dirname);
++    const realRequire = mod.require.bind(mod);
++    mod.require = function(id){
++      return id === "fs" ? {
++        readdirSync:function(){ return [{ name:"probe.js", isDirectory:function(){ return false; } }]; },
++        readFileSync:function(){ return source; }
++      } : realRequire(id);
++    };
++    mod._compile(read("tools/scan_ready_then.js"), filename);
++    return mod.exports.scan();
++  }
++  const good = probe('app.globalData.ready.then(function(){ work(); }).catch(onError); app.globalData.ready.then(onReady, onError); // ready.then(fake)\n"ready.then(fake)";');
++  const bad = probe('app.globalData.ready.then(function(){ work(); });');
++  assert(good.totalThen === 2 && good.compliant.length === 2 && good.violations.length === 0 &&
++    bad.totalThen === 1 && bad.violations.length === 1,
++    "UX-A-29 扫描器正负控失效：必须识别 catch/二参、忽略注释字符串、拒绝漏 catch");
+   // ③ 合规数 + 违规数 == 总数（分母完整性 —— 防止某条语句被两个分支同时算或都不算）
+   assert(res.compliant.length + res.violations.length === res.totalThen,
+     "UX-A-29 的计数不自洽：合规 " + res.compliant.length + " + 违规 " + res.violations.length +
+@@ -9501,7 +9591,7 @@
+  * **元素的「可见内容片段」** —— 每段带 `known` 标记（`known=true` 表示是从源码/i18n 确定下来的字面量）。
+  * @returns {Array<{t:string, known:boolean}>}
+  */
+-function uxVisibleFragments(src, el, nsObj){
++function uxVisibleFragments(src, el, nsObj, knownBindings){
+   const frags = [];
+   const nodes = [el].concat(uxDescendants(el));
+   for (const n of nodes){
+@@ -9516,7 +9606,8 @@
+     let im;
+     while ((im = ire.exec(inner))){
+       const expr = im[1].trim();
+-      const v = uxResolveI18nExpr(nsObj, expr);
++      const v = knownBindings && Object.prototype.hasOwnProperty.call(knownBindings, expr) ?
++        knownBindings[expr] : uxResolveI18nExpr(nsObj, expr);
+       if (typeof v === "string") frags.push({ t:v, known:true });
+       else frags.push({ t:expr, known:false });
+     }
+@@ -10871,6 +10962,46 @@
+     "    ⚠️ **不得新增路由**（PRD DoD 108：模式挂在既有计算页）");
+ });
+ 
++// A21 有限绑定：方法内 i18n.ns → setData 的直接别名；或三个明确字典叶子的二层条件式。
++// 不把任意变量、未知字段或只在部分条件成立的文案认作提示。
++function uxA21KnownBindings(js){
++  const chunks = [], result = Object.create(null), fields = new Map();
++  let lines = [];
++  for (const line of stripComments(js).split("\n")){
++    if (MINI_METHOD_START.test(line)){ chunks.push(lines.join("\n")); lines = []; }
++    lines.push(line);
++  }
++  chunks.push(lines.join("\n"));
++  function record(field, value){
++    if (fields.has(field) && JSON.stringify(fields.get(field)) !== JSON.stringify(value)) fields.set(field, null);
++    else fields.set(field, value);
++  }
++  for (const chunk of chunks){
++    const aliases = Object.create(null);
++    for (const m of chunk.matchAll(/(?:\b(?:const|let|var)\s+|,\s*)([A-Za-z_$][\w$]*)\s*=\s*i18n\.ns\(\s*["']([^"']+)["']\s*\)/g)) aliases[m[1]] = uxI18nDict()[m[2]];
++    for (const m of chunk.matchAll(/\b(?:this|self)\.setData\(\s*\{([^{}]*)\}\s*(?=[,)])/g)){
++      for (const prop of m[1].split(",")){
++        const kv = /^\s*([A-Za-z_$][\w$]*)\s*:\s*([\s\S]+?)\s*$/.exec(prop);
++        if (!kv) continue;
++        const direct = /^[A-Za-z_$][\w$]*$/.test(kv[2]) ? aliases[kv[2]] : null;
++        if (direct){ record(kv[1], { namespace:direct }); continue; }
++        const choice = /^[^?{}:]+\?\s*([A-Za-z_$][\w$]*)\.([A-Za-z_$][\w$]*)\s*:\s*\(\s*[^?{}:]+\?\s*\1\.([A-Za-z_$][\w$]*)\s*:\s*\1\.([A-Za-z_$][\w$]*)\s*\)$/.exec(kv[2]);
++        const texts = choice ? choice.slice(2).map(function(key){ return uxResolveI18nPath(aliases[choice[1]], key); }) : [];
++        record(kv[1], texts.length === 3 && texts.every(function(t){ return typeof t === "string" && UX_NAME_TEXT_RE.test(t); }) ? { text:texts.join(" / ") } : null);
++      }
++    }
++  }
++  for (const [field, value] of fields){
++    if (!value) continue;
++    if (value.text) result[field] = value.text;
++    else for (const key of Object.keys(value.namespace)){
++      const text = uxResolveI18nPath(value.namespace, key);
++      if (text) result[field + "." + key] = text;
++    }
++  }
++  return result;
++}
++
+ check("UX-A-21 · 禁用态必须有非颜色线索：置灰 / 禁用元素附近必须有可见文字、图标变化、描边加粗或文字装饰", () => {
+   const OFF_CLS = new Set(["off", "disabled", "quick-off", "voice-off", "lg-off", "td-off"]);
+   const files = UX.wxmlFiles();
+@@ -10885,6 +11016,8 @@
+     const wxssFile = f.replace(/\.wxml$/, ".wxss");
+     const rules = exists(wxssFile) ? UX.parseWxss(read(wxssFile)) : [];
+     const appRules = UX.parseWxss(read("miniprogram/app.wxss"));
++    const js = read(f.replace(/\.wxml$/, ".js"));
++    const knownBindings = uxA21KnownBindings(js);
+ 
+     uxWalk(root, function(el, anc){
+       const cls = [...el.cls];
+@@ -10906,7 +11039,7 @@
+           const lit = inner.replace(/\{\{[\s\S]*?\}\}/g, "").replace(/<[^>]*>/g, "").trim();
+           if (lit){ hint = "同一容器内有可见说明文字「" + lit.slice(0, 20) + "」"; break; }
+           // i18n 插值 → 解析出文案也算「说明文字」
+-          const frags = uxVisibleFragments(src, sib, nsObj);
++          const frags = uxVisibleFragments(src, sib, nsObj, knownBindings);
+           const known = frags.filter(function(fr){ return fr.known && UX_NAME_TEXT_RE.test(fr.t); });
+           if (known.length){ hint = "同一容器内有说明文字「" + known[0].t.slice(0, 20) + "」"; break; }
+           // 图标变化：兄弟里有 `<image>` 或 icon 类

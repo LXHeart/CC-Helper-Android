@@ -1,0 +1,49 @@
+{
+  "log": [
+    {
+      "op": "authorize",
+      "scope": "scope.record",
+      "at": 1795104200626,
+      "controlled": true
+    },
+    {
+      "op": "rec-start",
+      "at": 1795104200626
+    },
+    {
+      "op": "rec-stop",
+      "at": 1795104200943
+    },
+    {
+      "op": "asr-intercept",
+      "at": 1795104200947,
+      "outbound": false
+    },
+    {
+      "op": "rec-stop",
+      "at": 1795104200948
+    },
+    {
+      "op": "asr-intercept",
+      "at": 1795104200950,
+      "outbound": false
+    },
+    {
+      "op": "extract-held",
+      "at": 1795104200952,
+      "outbound": false
+    },
+    {
+      "op": "extract-release",
+      "at": 1795104202190
+    },
+    {
+      "op": "toast",
+      "title": "已填入 1 项，请核对后再保存",
+      "at": 1795104202544
+    }
+  ],
+  "counts": {},
+  "pending": [],
+  "clipboard": []
+}

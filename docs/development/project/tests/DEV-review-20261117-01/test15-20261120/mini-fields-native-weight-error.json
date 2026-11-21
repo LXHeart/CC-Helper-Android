@@ -1,0 +1,17 @@
+{
+  "error": "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n+ actual - expected\n\n+ 'pages/weight/stats'\n- 'pages/weight/list'\n                ^\n\n    at waitPage (/Users/LXH/claude/CC Helper/docs/development/project/tests/DEV-review-20261117-01/test15-20261120/mini-fields-native-weight.cjs:4:129)\n    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)\n    at async /Users/LXH/claude/CC Helper/docs/development/project/tests/DEV-review-20261117-01/test15-20261120/mini-fields-native-weight.cjs:9:326",
+  "results": [
+    {
+      "name": "bad-latest-same-page-retry",
+      "result": "PASS",
+      "page": 5400,
+      "mainReads": 1,
+      "value": "130",
+      "delta": "较上次 -5 斤"
+    },
+    {
+      "name": "bad-previous",
+      "result": "PASS"
+    }
+  ]
+}

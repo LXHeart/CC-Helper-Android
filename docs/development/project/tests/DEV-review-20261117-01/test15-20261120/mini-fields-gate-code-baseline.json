@@ -1,0 +1,14 @@
+{
+  "schema": "fused-file-baseline-v1",
+  "algorithm": "sha256(utf8(LF.join(sorted_path + \":\" + sha256(file_bytes))));no-final-LF",
+  "path_base": "project-root",
+  "root": "/Users/LXH/claude/CC Helper",
+  "files": [
+    {
+      "path": "miniprogram/pages/weight/list.wxss",
+      "size": 2112,
+      "sha256": "772530f4bec45ca1fc69e6963419f8865ed5aabd940330275cce0bc6ddce2971"
+    }
+  ],
+  "aggregate_sha256": "1bb44190be477e46bf5f80eaa4e4f99e33ae52a71785dd054fcfa338368d32e5"
+}

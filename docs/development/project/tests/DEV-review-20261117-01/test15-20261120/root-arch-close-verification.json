@@ -1,0 +1,42 @@
+[
+  {
+    "manifest": "arch-close-output-baseline.json",
+    "exit": 0,
+    "result": {
+      "schema": "fused-file-baseline-v1",
+      "ok": true,
+      "changed_files": [],
+      "aggregate_sha256": "20119de7aac2d69b6c882bef42fac9d3eeff15bd58dca374be1fcc694bc56c24"
+    }
+  },
+  {
+    "manifest": "arch-close-doc-baseline.json",
+    "exit": 0,
+    "result": {
+      "schema": "fused-file-baseline-v1",
+      "ok": true,
+      "changed_files": [],
+      "aggregate_sha256": "31667f86d5aa219ae99b6463ac05d394c2e64306ed961787ad69380a39c02b2b"
+    }
+  },
+  {
+    "manifest": "test15-production-baseline.json",
+    "exit": 0,
+    "result": {
+      "schema": "fused-file-baseline-v1",
+      "ok": true,
+      "changed_files": [],
+      "aggregate_sha256": "24a3b80490a01103ed61b98918240e22bb82c205ac25c47cb9855952a82ca213"
+    }
+  },
+  {
+    "manifest": "test15-tests-baseline.json",
+    "exit": 0,
+    "result": {
+      "schema": "fused-file-baseline-v1",
+      "ok": true,
+      "changed_files": [],
+      "aggregate_sha256": "4b3bb2c5aba33907f85f5db5f618e7187e3b0f82f7232d3bc8f160802e9e165b"
+    }
+  }
+]

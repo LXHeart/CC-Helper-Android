@@ -1,0 +1,83 @@
+{
+  "time": "2026-11-19T20:39:36.919Z",
+  "path": "pages/category/index",
+  "pageId": 4429,
+  "scrollTop": 0,
+  "query": {},
+  "stack": [
+    "pages/overview/index",
+    "pages/todo/index",
+    "pages/settings/index",
+    "pages/category/index"
+  ],
+  "data": {
+    "loading": false,
+    "loadError": true,
+    "L": {
+      "title": "分类管理",
+      "countSuffix": "{n} 件",
+      "defBadge": "默认",
+      "newBtn": "+ 新建分类",
+      "inputPlaceholder": "分类名称",
+      "cancelBtn": "取消",
+      "confirmBtn": "确定",
+      "renameBtn": "重命名",
+      "deleteBtn": "删除",
+      "defCannotDelete": "默认分类不可删除",
+      "defCannotRename": "默认分类名称不可修改",
+      "hasItems": "该分类下还有 {n} 件物品，无法删除",
+      "created": "已创建分类：{name}",
+      "renamed": "已重命名为「{name}」",
+      "deleted": "已删除分类「{name}」",
+      "nameEmpty": "请输入分类名称",
+      "nameTooLong": "分类名称不能超过 10 个字",
+      "nameDup": "分类名称已存在",
+      "loadError": "分类数据读取失败",
+      "loadErrorHint": "数据可能已损坏，暂时读不出来",
+      "retry": "重试"
+    },
+    "cats": [],
+    "editing": false,
+    "editingId": "",
+    "inputName": "",
+    "__webviewId__": 4429
+  },
+  "storage": [
+    {
+      "key": "shelf-life-manager-v1",
+      "exists": true,
+      "type": "string",
+      "value": "{\"schemaVersion\":5,\"threshold\":7,\"notify\":false,\"dnd\":false,\"analytics\":false,\"continuousMode\":false,\"categories\":[{\"id\":\"c_food\",\"name\":\"食品\",\"def\":true,\"order\":2},{\"id\":\"c_cos\",\"name\":\"化妆品\",\"def\":true,\"order\":1},{\"id\":\"c_med\",\"name\":\"药品\",\"def\":true,\"order\":3},{\"id\":\"TR19-E2-custom\",\"name\":\"E2原分类\",\"def\":false,\"createdAt\":1795120680654}],\"items\":[null,{\"id\":\"TR19-E2-cat-side\",\"name\":\"TR19-E2-cat-side\",\"cat\":\"c_food\",\"directExpiry\":\"2026-11-22\",\"createdAt\":1795104000000,\"alerted\":\"3|T3|T7|T15|T30\",\"ackAt\":null,\"handledAt\":null,\"demo\":false}],\"weights\":[],\"weightSettings\":{\"unit\":\"jin\",\"heightCm\":null,\"targetWeightG\":null,\"targetDate\":\"\",\"onboarded\":true},\"ledgerEntries\":[],\"deviceId\":\"TR19-E2\",\"lastCategory\":null,\"lastShelfByCat\":{}}"
+    },
+    {
+      "key": "shelf-life-manager-v1_prefs",
+      "exists": true,
+      "type": "string",
+      "value": "{\"analytics\":false,\"continuousMode\":false,\"notify\":false,\"dnd\":false,\"threshold\":7,\"deviceId\":\"TR19-E2\"}"
+    },
+    {
+      "key": "shelf-life-manager-v1_todo",
+      "exists": true,
+      "type": "string",
+      "value": "{\"version\":1,\"tasks\":[],\"updatedAt\":1795120680669}"
+    },
+    {
+      "key": "shelf-life-manager-v1_corrupted",
+      "exists": false,
+      "type": "string",
+      "value": ""
+    },
+    {
+      "key": "shelf-life-manager-v1_aikey",
+      "exists": false,
+      "type": "string",
+      "value": ""
+    },
+    {
+      "key": "shelf-life-manager-v1_clear_undo",
+      "exists": false,
+      "type": "string",
+      "value": ""
+    }
+  ]
+}

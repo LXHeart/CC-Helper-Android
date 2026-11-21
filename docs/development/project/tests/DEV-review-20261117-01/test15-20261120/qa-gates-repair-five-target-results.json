@@ -1,0 +1,149 @@
+{
+  "temp_directory": "/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/test15-gates-repair-controls-rl1filpo",
+  "method": "temporary check dispatch selection; selected check bodies/production APIs unchanged except explicit defect",
+  "baseline": "1601472312c27ee93ba7f910e9f13c6cf29426eca8700870b3c8ee630155f00c",
+  "records": [
+    {
+      "id": "green",
+      "selected": [
+        "L1 单测**至少覆盖八组",
+        "i18n 键完整性（**按作用域**",
+        "提醒扫描入口 `scanAll()`",
+        "埋点的**「使用数据」",
+        "首页 `home_view` **只在",
+        "提醒中心空态**按原因",
+        "「先别提醒」是物品级",
+        "到期终局提示：",
+        "埋点口径剔除示例数据",
+        "修改阈值后：",
+        "r29 · 小程序端 home_view"
+      ],
+      "expected_failure": "",
+      "status": "PASS",
+      "exit_code": 0,
+      "started_at": "2026-11-20T11:19:09.346616+08:00",
+      "ended_at": "2026-11-20T11:19:09.570423+08:00",
+      "parse_exit": null,
+      "failures": [],
+      "pass_count": 11,
+      "log": "qa-gates-repair-five-target-green.log",
+      "log_sha256": "fea0d595586c475e547380577a0400743e32dcd62f90d5a65e09272d95b198d1",
+      "patch": null,
+      "source_file": null,
+      "source_after_sha256": null,
+      "process_reaped": true
+    },
+    {
+      "id": "M191",
+      "selected": [
+        "提醒扫描入口 `scanAll()`"
+      ],
+      "expected_failure": "非 Promise",
+      "status": "PASS",
+      "exit_code": 1,
+      "started_at": "2026-11-20T11:19:09.603652+08:00",
+      "ended_at": "2026-11-20T11:19:09.662167+08:00",
+      "parse_exit": 0,
+      "failures": [
+        "  ✗ 提醒扫描入口 `scanAll()` 必须**同步**（页面把它当同步对象用） → scanAll() 必须同步返回非 Promise 对象"
+      ],
+      "pass_count": 0,
+      "log": "qa-gates-repair-five-target-M191.log",
+      "log_sha256": "06094c577c02a5f17d7ec783802b439c45f8cb62479b36fb90719f29c5664e99",
+      "patch": "qa-gates-repair-five-target-M191.patch",
+      "source_file": "miniprogram/utils/alerts.js",
+      "source_after_sha256": "e944d6d243871ac03bc0e68a86c214c25ea2a043d946b0f896f238cde01b6e73",
+      "process_reaped": true
+    },
+    {
+      "id": "M209",
+      "selected": [
+        "埋点的**「使用数据」"
+      ],
+      "expected_failure": "带了 `item_count`",
+      "status": "PASS",
+      "exit_code": 1,
+      "started_at": "2026-11-20T11:19:09.693770+08:00",
+      "ended_at": "2026-11-20T11:19:09.783562+08:00",
+      "parse_exit": 0,
+      "failures": [
+        "  ✗ 埋点的**「使用数据」开关 / 数据未就绪**必须真的不上报（DoD 36 / DoD 51 / DoD 62 · 不变量 5） → `analytics_toggle` 带了 `item_count` → 「关闭后不再上报台账件数」这句对外承诺是**假的**（DoD 51）"
+      ],
+      "pass_count": 0,
+      "log": "qa-gates-repair-five-target-M209.log",
+      "log_sha256": "8559178c43e66d8e61b757fa8cfd8e7f260206f5243b9474725becb8a62ee45a",
+      "patch": "qa-gates-repair-five-target-M209.patch",
+      "source_file": "miniprogram/utils/track.js",
+      "source_after_sha256": "ab848a86e752bf4a80ec8584d1ef9bd45e7254665dd548a419c757560784ed3e",
+      "process_reaped": true
+    },
+    {
+      "id": "M212",
+      "selected": [
+        "首页 `home_view` **只在"
+      ],
+      "expected_failure": "加载态",
+      "status": "PASS",
+      "exit_code": 1,
+      "started_at": "2026-11-20T11:19:09.840892+08:00",
+      "ended_at": "2026-11-20T11:19:09.906042+08:00",
+      "parse_exit": 0,
+      "failures": [
+        "  ✗ 首页 `home_view` **只在数据就绪并完成首次渲染后上报一次**（DoD 47 / 不变量 9：加载态 ≠ 空态） → 数据未就绪（加载态）就上报了 home_view 1 次（DoD 47：加载态不得上报）"
+      ],
+      "pass_count": 0,
+      "log": "qa-gates-repair-five-target-M212.log",
+      "log_sha256": "44e8cceaa9b768d9a2ac540cf1dcb6fb0b37d980f7a9319ed9de3052fe2e9361",
+      "patch": "qa-gates-repair-five-target-M212.patch",
+      "source_file": "miniprogram/pages/home/index.js",
+      "source_after_sha256": "1ca3df251ee215a1fd00ce50cccba0294d716c5b4d55cbf5797d836a2672519d",
+      "process_reaped": true
+    },
+    {
+      "id": "M263",
+      "selected": [
+        "埋点口径剔除示例数据"
+      ],
+      "expected_failure": "`item_count` 应剔除示例件",
+      "status": "PASS",
+      "exit_code": 1,
+      "started_at": "2026-11-20T11:19:09.936281+08:00",
+      "ended_at": "2026-11-20T11:19:10.000189+08:00",
+      "parse_exit": 0,
+      "failures": [
+        "  ✗ 埋点口径剔除示例数据：`item_count` 与 `home_view` 三态计数都不含示例件（DoD 42） → `item_count` 应剔除示例件（期望 1），实得 3（DoD 42）"
+      ],
+      "pass_count": 0,
+      "log": "qa-gates-repair-five-target-M263.log",
+      "log_sha256": "367504be3fdf74355bbcba96267feed03c07d9d03ee48d7e4343ec3545dee1a5",
+      "patch": "qa-gates-repair-five-target-M263.patch",
+      "source_file": "miniprogram/utils/track.js",
+      "source_after_sha256": "35e23c732d9342a66348c68b3ebbc76a29ceb259b1092137e75740703df2b83f",
+      "process_reaped": true
+    },
+    {
+      "id": "M280",
+      "selected": [
+        "首页 `home_view` **只在",
+        "修改阈值后："
+      ],
+      "expected_failure": "没有渲染出列表",
+      "status": "PASS",
+      "exit_code": 1,
+      "started_at": "2026-11-20T11:19:10.032551+08:00",
+      "ended_at": "2026-11-20T11:19:10.334359+08:00",
+      "parse_exit": 0,
+      "failures": [
+        "  ✗ 首页 `home_view` **只在数据就绪并完成首次渲染后上报一次**（DoD 47 / 不变量 9：加载态 ≠ 空态） → 首页没有渲染出列表（setData 里没有 `list`）→ 判据可能已经空转（防恒真）",
+        "  ✗ 修改阈值后：**统计卡 / 状态胶囊 / 列表内容**同步重算（DoD 9 / §5.1） → 阈值 7 时三张统计卡应为「已到期 0 / 即将到期 0 / 时间充足 2」，实得 "
+      ],
+      "pass_count": 0,
+      "log": "qa-gates-repair-five-target-M280.log",
+      "log_sha256": "1adf81ae38388aeab316d7b843fab542b22656e41388218bbdacdfe7bb368058",
+      "patch": "qa-gates-repair-five-target-M280.patch",
+      "source_file": "miniprogram/pages/home/index.js",
+      "source_after_sha256": "0b9f9f2d003ae4c81ef4a7d14532f32944e9383db4ab2bc77572c9a0aa1ab384",
+      "process_reaped": true
+    }
+  ]
+}

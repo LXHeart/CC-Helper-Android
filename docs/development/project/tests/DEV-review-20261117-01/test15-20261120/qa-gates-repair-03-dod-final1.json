@@ -1,0 +1,22 @@
+{
+  "run_id": "03-dod-final1",
+  "command": [
+    "node",
+    "tools/dod_coverage_check.js"
+  ],
+  "cwd": "/Users/LXH/claude/CC Helper",
+  "owner": "/root/qa_test15_intake",
+  "started_at": "2026-11-20T11:25:25.679739+08:00",
+  "input_manifest": "qa-gates-repair-step2-baseline.json",
+  "input_aggregate": "1601472312c27ee93ba7f910e9f13c6cf29426eca8700870b3c8ee630155f00c",
+  "removed_environment_overrides": [],
+  "mutation_overrides": {},
+  "status": "PASS",
+  "log": "qa-gates-repair-03-dod-final1.log",
+  "pid": 62630,
+  "ended_at": "2026-11-20T11:25:33.934890+08:00",
+  "exit_code": 0,
+  "input_changes_after": [],
+  "process_reaped": true,
+  "log_sha256": "e14b9a0cfeb51eec629b142460a23f09e5eb0a22f99b183fafe0d0a1840c12d7"
+}

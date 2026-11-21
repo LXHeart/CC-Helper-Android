@@ -1,0 +1,58 @@
+{
+  "log": [
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795120353997,
+      "n": 1
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795120354996,
+      "n": 2
+    },
+    {
+      "op": "setStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795120354996,
+      "n": 1,
+      "rule": "TC010-e2-add-mixed-first-write-fail"
+    },
+    {
+      "op": "toast",
+      "title": "保存失败，请重试",
+      "at": 1795120354996
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795120355937,
+      "n": 3
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795120360928,
+      "n": 4
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795120362641,
+      "n": 5
+    },
+    {
+      "op": "setStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795120362642,
+      "n": 2
+    }
+  ],
+  "counts": {
+    "getStorage:shelf-life-manager-v1_todo": 5,
+    "setStorage:shelf-life-manager-v1_todo": 2
+  },
+  "pending": [],
+  "clipboard": []
+}

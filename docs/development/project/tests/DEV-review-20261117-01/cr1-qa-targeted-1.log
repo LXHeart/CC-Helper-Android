@@ -1,0 +1,208 @@
+start 2026-11-18T20:39:34+08:00 
+command node --test --test-name-pattern=CR1 miniprogram/tests/review-cr1-session.test.js miniprogram/tests/review-b1-compression.test.js miniprogram/tests/review-b2-collage.test.js 
+node v22.22.3
+{
+  "schema": "fused-file-baseline-v1",
+  "ok": true,
+  "changed_files": [],
+  "aggregate_sha256": "0bdb3d36afaf78e2e4c8217e99bb6f20ac8b785aa969ec29e1a4076c615697f8"
+}
+TAP version 13
+# Subtest: CR1 AD007 accepted compression image still decodes after reselect cancel
+ok 1 - CR1 AD007 accepted compression image still decodes after reselect cancel
+  ---
+  duration_ms: 16.533167
+  type: 'test'
+  ...
+# Subtest: CR1 AD007 grid accepted decode survives canceled replacement and exports all nine
+ok 2 - CR1 AD007 grid accepted decode survives canceled replacement and exports all nine
+  ---
+  duration_ms: 15.251625
+  type: 'test'
+  ...
+# Subtest: CR1 AD008 different widths delete determines actual export dimensions
+not ok 3 - CR1 AD008 different widths delete determines actual export dimensions
+  ---
+  duration_ms: 2.291625
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/review-b2-collage.test.js:129:64'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    0 !== 1
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 1
+  actual: 0
+  operator: 'strictEqual'
+  stack: |-
+    /Users/LXH/claude/CC Helper/miniprogram/tests/review-b2-collage.test.js:133:110
+    async using (/Users/LXH/claude/CC Helper/miniprogram/tests/review-b2-collage.test.js:22:57)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: CR1 AD008 different widths reorder determines actual export dimensions
+not ok 4 - CR1 AD008 different widths reorder determines actual export dimensions
+  ---
+  duration_ms: 1.835459
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/review-b2-collage.test.js:129:64'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    0 !== 1
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 1
+  actual: 0
+  operator: 'strictEqual'
+  stack: |-
+    /Users/LXH/claude/CC Helper/miniprogram/tests/review-b2-collage.test.js:133:110
+    async using (/Users/LXH/claude/CC Helper/miniprogram/tests/review-b2-collage.test.js:22:57)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: CR1 AD008 different widths explicitWidth determines actual export dimensions
+not ok 5 - CR1 AD008 different widths explicitWidth determines actual export dimensions
+  ---
+  duration_ms: 1.883791
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/review-b2-collage.test.js:129:64'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    0 !== 1
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 1
+  actual: 0
+  operator: 'strictEqual'
+  stack: |-
+    /Users/LXH/claude/CC Helper/miniprogram/tests/review-b2-collage.test.js:133:110
+    async using (/Users/LXH/claude/CC Helper/miniprogram/tests/review-b2-collage.test.js:22:57)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# storageRemoveFailed shelf-life-manager-v1_prefs
+# Subtest: CR1 AD001 rollback restored, last business read and explicit retry fail, next retry qualifies actual unrelated write
+ok 6 - CR1 AD001 rollback restored, last business read and explicit retry fail, next retry qualifies actual unrelated write
+  ---
+  duration_ms: 72.929417
+  type: 'test'
+  ...
+# storageRemoveFailed shelf-life-manager-v1_clear_undo
+# Subtest: CR1 AD014 journal gone, one protected target ioError on recovery, release only on confirmed five absences
+ok 7 - CR1 AD014 journal gone, one protected target ioError on recovery, release only on confirmed five absences
+  ---
+  duration_ms: 6.489875
+  type: 'test'
+  ...
+# storageRemoveFailed shelf-life-manager-v1_clear_undo
+# (node:14016) ExperimentalWarning: The MockTimers API is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: CR1 AD014 journal gone, one protected target present on recovery, release only on confirmed five absences
+ok 8 - CR1 AD014 journal gone, one protected target present on recovery, release only on confirmed five absences
+  ---
+  duration_ms: 4.260833
+  type: 'test'
+  ...
+# Subtest: CR1 AD002/003/016 dual settings, selected weight date/unit and four live details cancel
+ok 9 - CR1 AD002/003/016 dual settings, selected weight date/unit and four live details cancel
+  ---
+  duration_ms: 10.784583
+  type: 'test'
+  ...
+# storageRemoveFailed shelf-life-manager-v1_prefs
+# Subtest: CR1 AD002/003/016 dual settings, selected weight date/unit and four live details fail
+ok 10 - CR1 AD002/003/016 dual settings, selected weight date/unit and four live details fail
+  ---
+  duration_ms: 7.831541
+  type: 'test'
+  ...
+# Subtest: CR1 AD002/003/016 dual settings, selected weight date/unit and four live details todo
+ok 11 - CR1 AD002/003/016 dual settings, selected weight date/unit and four live details todo
+  ---
+  duration_ms: 7.070333
+  type: 'test'
+  ...
+# Subtest: CR1 AD002/003/016 dual settings, selected weight date/unit and four live details all
+ok 12 - CR1 AD002/003/016 dual settings, selected weight date/unit and four live details all
+  ---
+  duration_ms: 9.073459
+  type: 'test'
+  ...
+# Subtest: CR1 AD010 pre-clear consent and actual clear result determine event absentConsent
+ok 13 - CR1 AD010 pre-clear consent and actual clear result determine event absentConsent
+  ---
+  duration_ms: 3.470417
+  type: 'test'
+  ...
+# Subtest: CR1 AD010 pre-clear consent and actual clear result determine event committed
+ok 14 - CR1 AD010 pre-clear consent and actual clear result determine event committed
+  ---
+  duration_ms: 3.259
+  type: 'test'
+  ...
+# Subtest: CR1 AD010 pre-clear consent and actual clear result determine event cancel
+ok 15 - CR1 AD010 pre-clear consent and actual clear result determine event cancel
+  ---
+  duration_ms: 2.944791
+  type: 'test'
+  ...
+# storageRemoveFailed shelf-life-manager-v1
+# Subtest: CR1 AD010 pre-clear consent and actual clear result determine event failure
+ok 16 - CR1 AD010 pre-clear consent and actual clear result determine event failure
+  ---
+  duration_ms: 4.010417
+  type: 'test'
+  ...
+# AD013 enabling held / same ledger onShow / ordinary=0
+# 保存失败: storageWriteFailed
+# AD013 fail callback / same ledger onShow / ordinary=0
+# AD013 successful write / analytics_toggle / same ledger onShow / ledger_home_view=1
+# Subtest: CR1 AD013 ordinary ledger onShow during enabling, rollback and committed positive control
+ok 17 - CR1 AD013 ordinary ledger onShow during enabling, rollback and committed positive control
+  ---
+  duration_ms: 4.7345
+  type: 'test'
+  ...
+# Subtest: CR1 AD004 ledger broken collection on overview View, affected consumers and per-page retry
+ok 18 - CR1 AD004 ledger broken collection on overview View, affected consumers and per-page retry
+  ---
+  duration_ms: 10.801584
+  type: 'test'
+  ...
+# Subtest: CR1 AD004 weight broken collection on overview View, affected consumers and per-page retry
+ok 19 - CR1 AD004 weight broken collection on overview View, affected consumers and per-page retry
+  ---
+  duration_ms: 7.197917
+  type: 'test'
+  ...
+# Subtest: CR1 AD005/006 slow commit across midnight, undo at 4999 ms and exact row
+ok 20 - CR1 AD005/006 slow commit across midnight, undo at 4999 ms and exact row
+  ---
+  duration_ms: 6.245834
+  type: 'test'
+  ...
+# Subtest: CR1 AD005/006 slow commit across midnight, undo at 5000 ms and exact row
+ok 21 - CR1 AD005/006 slow commit across midnight, undo at 5000 ms and exact row
+  ---
+  duration_ms: 3.555209
+  type: 'test'
+  ...
+1..21
+# tests 21
+# suites 0
+# pass 18
+# fail 3
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 221.48225
+end 2026-11-18T20:39:34+08:00 exit 1

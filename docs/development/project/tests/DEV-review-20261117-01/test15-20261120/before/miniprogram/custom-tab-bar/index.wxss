@@ -1,0 +1,54 @@
+/* 自定义 TabBar 样式（PRD §4.3 / §8.1） */
+.tabbar{
+  position:fixed;
+  left:0; right:0; bottom:0;
+  height:112rpx;
+  padding-bottom:env(safe-area-inset-bottom);
+  display:flex;
+  align-items:center;
+  background:#fffdfa;
+  box-shadow:0 -2rpx 16rpx rgba(63,48,36,.06);
+  z-index:100;
+}
+
+/* 每个槽位：热区 ≥ 44×44（88rpx） */
+.slot{
+  flex:1; min-width:0;
+  height:56px;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+}
+.slot-hover{ background:#f5f0e8; }
+.ico{ width:44rpx; height:44rpx; opacity:.55; }
+.ico-on{ opacity:1; }
+.lbl{ font-size:22rpx; color:#6a635a; margin-top:6rpx; }
+/* ⚠️ **r40 · J1 红线修正**：`#4d3045` 同时是 `--primary` 和 `--accent-1`（身份色）。
+ *   规范 §2.4 红线：「身份色不得直接作为 `color` 值出现在任何文本节点上」
+ *   → 文字通道合法取值**仅限 11 个**，其中主色系只有 `--primary-deep`（#3d2537）。
+ *   → 且本行是 **22rpx = 11px 的小字** → 严格 ≥4.5:1：
+ *     #4d3045 on 白 = 4.57:1（勉强）→ #3d2537 on 白 = **5.69:1** ✅
+ *   → 且 `--primary-deep` 已是全站 20 个文件的标准链接/强调文字色 → 统一到既有惯例。
+ *   ⚠️ **注意**：`.ico-on` 的图标是位图（颜色烤进 PNG）→ 标签色与图标色不必强行一致。 */
+.lbl-on{ color:#3d2537; font-weight:700; }
+
+/* 中央悬浮按钮：视觉上浮出 TabBar（PRD §4.3） */
+.fab-slot{
+  width:140rpx;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+}
+.fab{
+  /* ⚠️ **r34**：此前 104rpx（=52pt）、圆角 52rpx、上移 36rpx（=18pt）→
+   *   与 PRD §8.2「悬浮 + 按钮」（58×58、圆形、上移 26px，原型实测）不符 → 已拉齐。 */
+  width:58px; height:58px;
+  margin-top:-52rpx;
+  border-radius:58rpx;
+  background:linear-gradient(135deg,#4d3045,#3d2537);
+  box-shadow:0 8rpx 20rpx rgba(63,48,36,.28);
+  display:flex; align-items:center; justify-content:center;
+}
+.fab-hover{ opacity:.85; }
+.fab-ico{ width:44rpx; height:44rpx; }

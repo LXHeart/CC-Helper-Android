@@ -1,0 +1,32 @@
+{
+  "samePage": true,
+  "heldRawAnalytics": true,
+  "heldEvents": 0,
+  "writeCallbackEnterSeq": 15,
+  "writeCallbackExitSeq": 17,
+  "eventSeq": 19,
+  "callbackEnterBeforeEvent": true,
+  "callbackExitBeforeEvent": true,
+  "callbackRawAnalytics": false,
+  "eventRawAnalytics": false,
+  "eventCount": 1,
+  "eventName": "analytics_toggle",
+  "payload": {
+    "session_id": "s-30fc06a1",
+    "device_id": "TR19-E2-final-device",
+    "enabled": "false"
+  },
+  "deviceIdCorrect": true,
+  "enabledCorrect": true,
+  "noItemCount": true,
+  "noBusinessContentOrKey": true,
+  "rawAnalytics": false,
+  "uiChecked": false,
+  "recordsExact": true,
+  "otherKeysExact": true,
+  "ordinaryThreshold": 15,
+  "ordinaryAnalytics": false,
+  "ordinaryEvents": [],
+  "externalAttempts": [],
+  "pending": null
+}

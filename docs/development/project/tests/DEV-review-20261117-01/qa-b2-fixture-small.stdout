@@ -1,0 +1,33 @@
+{
+  "ok": true,
+  "tool": "automation_evaluate",
+  "clientName": "Codex",
+  "result": {
+    "success": true,
+    "result": {
+      "result": {
+        "sources": {
+          "A": "http://usr/qa-b2-A.png",
+          "B": "http://usr/qa-b2-B.png",
+          "C": "http://usr/qa-b2-C.png",
+          "G": "http://usr/qa-b2-G.png"
+        },
+        "selection": [
+          "G"
+        ],
+        "failAt": 3,
+        "real": [
+          "decode",
+          "canvas",
+          "canvasToTempFilePath",
+          "file read"
+        ],
+        "mock": [
+          "chooseMedia",
+          "saveImageToPhotosAlbum"
+        ],
+        "storageTouched": false
+      }
+    }
+  }
+}

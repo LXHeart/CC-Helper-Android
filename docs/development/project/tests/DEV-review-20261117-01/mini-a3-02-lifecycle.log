@@ -1,0 +1,275 @@
+TAP version 13
+# Subtest: TC003 voice kg + jin preference survives full lifecycle before-reader-ready
+ok 1 - TC003 voice kg + jin preference survives full lifecycle before-reader-ready
+  ---
+  duration_ms: 33.023292
+  type: 'test'
+  ...
+# Subtest: TC003 voice kg + jin preference survives full lifecycle after-loaded
+ok 2 - TC003 voice kg + jin preference survives full lifecycle after-loaded
+  ---
+  duration_ms: 5.602041
+  type: 'test'
+  ...
+# Subtest: TC003 manual numeric-unit/date/note survive voice and actual preference reread; key refresh remains
+ok 3 - TC003 manual numeric-unit/date/note survive voice and actual preference reread; key refresh remains
+  ---
+  duration_ms: 6.287042
+  type: 'test'
+  ...
+# Subtest: TC003 pristine preference refresh and explicit same/different empty unit survive onShow
+ok 4 - TC003 pristine preference refresh and explicit same/different empty unit survive onShow
+  ---
+  duration_ms: 3.553458
+  type: 'test'
+  ...
+# Subtest: TC003 F03 B9 explicit cleared note remains empty after confirmed voice return
+ok 5 - TC003 F03 B9 explicit cleared note remains empty after confirmed voice return
+  ---
+  duration_ms: 3.085625
+  type: 'test'
+  ...
+# Subtest: TC003 F02 explicit empty unit choice remains protected against voice fill
+ok 6 - TC003 F02 explicit empty unit choice remains protected against voice fill
+  ---
+  duration_ms: 3.347292
+  type: 'test'
+  ...
+# 保存失败: storageWriteFailed
+# Subtest: TC003 AC11 unit switch cancel retains 135jin; confirm persists 135kg only after retry
+ok 7 - TC003 AC11 unit switch cancel retains 135jin; confirm persists 135kg only after retry
+  ---
+  duration_ms: 7.488292
+  type: 'test'
+  ...
+# Subtest: TC007 source overview cancel/child/save/new isolation
+ok 8 - TC007 source overview cancel/child/save/new isolation
+  ---
+  duration_ms: 6.667416
+  type: 'test'
+  ...
+# Subtest: TC007 source home cancel/child/save/new isolation
+ok 9 - TC007 source home cancel/child/save/new isolation
+  ---
+  duration_ms: 6.146167
+  type: 'test'
+  ...
+# Subtest: TC007 source list cancel/child/save/new isolation
+ok 10 - TC007 source list cancel/child/save/new isolation
+  ---
+  duration_ms: 5.580541
+  type: 'test'
+  ...
+# Subtest: TC007 source stats cancel/child/save/new isolation
+ok 11 - TC007 source stats cancel/child/save/new isolation
+  ---
+  duration_ms: 4.996375
+  type: 'test'
+  ...
+# Subtest: TC007 source edit cancel/child/save/new isolation
+ok 12 - TC007 source edit cancel/child/save/new isolation
+  ---
+  duration_ms: 5.379291
+  type: 'test'
+  ...
+# Subtest: TC007 isolated overview cancel fallback has zero writes and reaches overview
+ok 13 - TC007 isolated overview cancel fallback has zero writes and reaches overview
+  ---
+  duration_ms: 2.172708
+  type: 'test'
+  ...
+# Subtest: 首页 · **设置入口常驻**（空态 / 加载态 / 错误态都够得着）· T-004 移交项（F-01-AC-16）
+ok 14 - 首页 · **设置入口常驻**（空态 / 加载态 / 错误态都够得着）· T-004 移交项（F-01-AC-16）
+  ---
+  duration_ms: 1.224708
+  type: 'test'
+  ...
+# Subtest: 首页 · 空态也有「全部记录」出口 + 底部双通道固定可达（F-01-AC-15 · D-204）
+ok 15 - 首页 · 空态也有「全部记录」出口 + 底部双通道固定可达（F-01-AC-15 · D-204）
+  ---
+  duration_ms: 0.3085
+  type: 'test'
+  ...
+# Subtest: 首页 · **有目标但一条记录都没有** → 说清楚，且**不显示假进度**（F-01-AC-16）
+ok 16 - 首页 · **有目标但一条记录都没有** → 说清楚，且**不显示假进度**（F-01-AC-16）
+  ---
+  duration_ms: 7.261084
+  type: 'test'
+  ...
+# Subtest: 首页 · 双通道与设置入口**都带对来源**（F-02-AC-22 · D-210）
+ok 17 - 首页 · 双通道与设置入口**都带对来源**（F-02-AC-22 · D-210）
+  ---
+  duration_ms: 0.684125
+  type: 'test'
+  ...
+# Subtest: 记一笔 · **原值越界拒绝**，不被取整「救活」（F-02-AC-24）
+ok 18 - 记一笔 · **原值越界拒绝**，不被取整「救活」（F-02-AC-24）
+  ---
+  duration_ms: 2.103709
+  type: 'test'
+  ...
+# Subtest: 记一笔 · **取整口径不回归**（D-164）：135.55 斤 → 67800 g 且提示；148 磅 → 67132 g 不量化
+ok 19 - 记一笔 · **取整口径不回归**（D-164）：135.55 斤 → 67800 g 且提示；148 磅 → 67132 g 不量化
+  ---
+  duration_ms: 2.106625
+  type: 'test'
+  ...
+# Subtest: 记一笔 · **取消**按来源回，且**不落库**（F-02-AC-22 · D-203）
+ok 20 - 记一笔 · **取消**按来源回，且**不落库**（F-02-AC-22 · D-203）
+  ---
+  duration_ms: 1.063458
+  type: 'test'
+  ...
+# Subtest: 记一笔 · 保存**按来源返回**并**落一条**（F-02-AC-22 / F-02-AC-25）
+ok 21 - 记一笔 · 保存**按来源返回**并**落一条**（F-02-AC-22 / F-02-AC-25）
+  ---
+  duration_ms: 5.582042
+  type: 'test'
+  ...
+# Subtest: 语音 · **权限被拒三件套**：原因 + 「去设置」+ 手动出口，且**不反复申请**（D-168）
+ok 22 - 语音 · **权限被拒三件套**：原因 + 「去设置」+ 手动出口，且**不反复申请**（D-168）
+  ---
+  duration_ms: 3.0885
+  type: 'test'
+  ...
+# Subtest: 语音 · 权限被拒的**手动出口**回手填（D-168 三件套③ · F-03-AC-17）
+ok 23 - 语音 · 权限被拒的**手动出口**回手填（D-168 三件套③ · F-03-AC-17）
+  ---
+  duration_ms: 0.920584
+  type: 'test'
+  ...
+# Subtest: 语音 · **首页直存必须有日期**，**不暗补今天**（F-03-AC-18 · D-204）
+ok 24 - 语音 · **首页直存必须有日期**，**不暗补今天**（F-03-AC-18 · D-204）
+  ---
+  duration_ms: 0.683125
+  type: 'test'
+  ...
+# Subtest: 语音 · **两条路径的提交方式不同**（F-03-AC-17 · D-204）
+ok 25 - 语音 · **两条路径的提交方式不同**（F-03-AC-17 · D-204）
+  ---
+  duration_ms: 0.808167
+  type: 'test'
+  ...
+# Subtest: 语音 · **缺密钥返回后流程态保留**（T-003 接线）：`stage` 不变，只刷密钥状态
+ok 26 - 语音 · **缺密钥返回后流程态保留**（T-003 接线）：`stage` 不变，只刷密钥状态
+  ---
+  duration_ms: 0.427042
+  type: 'test'
+  ...
+# Subtest: 记一笔 · **语音回填：数值与单位同进同出**，且**不覆盖已手填**（F-03-AC-19 · F03-B9）
+ok 27 - 记一笔 · **语音回填：数值与单位同进同出**，且**不覆盖已手填**（F-03-AC-19 · F03-B9）
+  ---
+  duration_ms: 2.005667
+  type: 'test'
+  ...
+# Subtest: 趋势 · **记录次数随窗口**（F-04-AC-16 · D-204：标签写明口径）
+ok 28 - 趋势 · **记录次数随窗口**（F-04-AC-16 · D-204：标签写明口径）
+  ---
+  duration_ms: 2.138959
+  type: 'test'
+  ...
+# Subtest: 趋势 · **窗口空态**不称全库空，且**有恢复出口**（F-04-AC-17 · D-203）
+ok 29 - 趋势 · **窗口空态**不称全库空，且**有恢复出口**（F-04-AC-17 · D-203）
+  ---
+  duration_ms: 0.57775
+  type: 'test'
+  ...
+# Subtest: 趋势 · **缺测断线**：两点之间缺了日 → 画成两段（F-04-AC-18）
+ok 30 - 趋势 · **缺测断线**：两点之间缺了日 → 画成两段（F-04-AC-18）
+  ---
+  duration_ms: 0.593709
+  type: 'test'
+  ...
+# Subtest: 趋势 · **同日两条照常连**（缺测 ≠ 同一天两条 · F-04-AC-10）
+ok 31 - 趋势 · **同日两条照常连**（缺测 ≠ 同一天两条 · F-04-AC-10）
+  ---
+  duration_ms: 0.4515
+  type: 'test'
+  ...
+# Subtest: BUG-QA2-4 · 趋势主图有 **MA7 虚线参考线 + 图例**（F-04 §主图③ · 不足 2 条不画）
+ok 32 - BUG-QA2-4 · 趋势主图有 **MA7 虚线参考线 + 图例**（F-04 §主图③ · 不足 2 条不画）
+  ---
+  duration_ms: 0.801792
+  type: 'test'
+  ...
+# Subtest: E2E-BUG-weight-001 · 趋势页有**「设置」入口**，且**常驻**（不在状态分支里 · F-07-AC-17）
+ok 33 - E2E-BUG-weight-001 · 趋势页有**「设置」入口**，且**常驻**（不在状态分支里 · F-07-AC-17）
+  ---
+  duration_ms: 0.437083
+  type: 'test'
+  ...
+# Subtest: E2E-BUG-weight-001 · **「趋势→设置」来源链路**：去设置中心 → 返回回**原窗口与原滚动**（F-07-AC-14 / AC-17）
+ok 34 - E2E-BUG-weight-001 · **「趋势→设置」来源链路**：去设置中心 → 返回回**原窗口与原滚动**（F-07-AC-14 / AC-17）
+  ---
+  duration_ms: 1.441083
+  type: 'test'
+  ...
+# Subtest: E2E-BUG-weight-001 · 设置入口的**落点分组**正确（`?focus=weight` → 设置中心的「瘦了么」组 · IF-project-02）
+ok 35 - E2E-BUG-weight-001 · 设置入口的**落点分组**正确（`?focus=weight` → 设置中心的「瘦了么」组 · IF-project-02）
+  ---
+  duration_ms: 1.407833
+  type: 'test'
+  ...
+# Subtest: 设置 · **目标草稿隔离**：改身高 / 切单位**不许冲掉**目标草稿（F-05-AC-15 · D-203）
+ok 36 - 设置 · **目标草稿隔离**：改身高 / 切单位**不许冲掉**目标草稿（F-05-AC-15 · D-203）
+  ---
+  duration_ms: 3.024209
+  type: 'test'
+  ...
+# Subtest: 设置 · **取消目标编辑**丢草稿、回已保存值（**绝不提交** · F-05-AC-15）
+ok 37 - 设置 · **取消目标编辑**丢草稿、回已保存值（**绝不提交** · F-05-AC-15）
+  ---
+  duration_ms: 0.6555
+  type: 'test'
+  ...
+# Subtest: 设置 · **清除目标**先取消再确认：取消保目标，确认清空（F-05-AC-16）
+ok 38 - 设置 · **清除目标**先取消再确认：取消保目标，确认清空（F-05-AC-16）
+  ---
+  duration_ms: 1.348959
+  type: 'test'
+  ...
+# Subtest: 设置 · **清空输入框再「保存目标」也走二次确认**（不许绕过 F-05-AC-16 静默清目标）
+ok 39 - 设置 · **清空输入框再「保存目标」也走二次确认**（不许绕过 F-05-AC-16 静默清目标）
+  ---
+  duration_ms: 0.846584
+  type: 'test'
+  ...
+# Subtest: 详情 · **每个可改字段都有可见的「修改」入口**（D-204 · 字段核对）
+ok 40 - 详情 · **每个可改字段都有可见的「修改」入口**（D-204 · 字段核对）
+  ---
+  duration_ms: 0.42875
+  type: 'test'
+  ...
+# Subtest: 详情 · 「修改」进**同一套表单**并**定位到那一项**（D-204）
+ok 41 - 详情 · 「修改」进**同一套表单**并**定位到那一项**（D-204）
+  ---
+  duration_ms: 0.962208
+  type: 'test'
+  ...
+# Subtest: 列表 · **改期后定位并说清去了哪**（F-02-AC-23 / F-06-AC-14）
+ok 42 - 列表 · **改期后定位并说清去了哪**（F-02-AC-23 / F-06-AC-14）
+  ---
+  duration_ms: 1.352833
+  type: 'test'
+  ...
+# Subtest: 列表 · 删除后回**相邻行**，不是空白页（F-06-AC-15）
+ok 43 - 列表 · 删除后回**相邻行**，不是空白页（F-06-AC-15）
+  ---
+  duration_ms: 0.400084
+  type: 'test'
+  ...
+# Subtest: F-07-AC-16/19 · **七个页面都实现 `invalidateSessionState`**（设置中心清空后旧态失效）
+ok 44 - F-07-AC-16/19 · **七个页面都实现 `invalidateSessionState`**（设置中心清空后旧态失效）
+  ---
+  duration_ms: 1.371959
+  type: 'test'
+  ...
+1..44
+# tests 44
+# suites 0
+# pass 44
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 154.64275

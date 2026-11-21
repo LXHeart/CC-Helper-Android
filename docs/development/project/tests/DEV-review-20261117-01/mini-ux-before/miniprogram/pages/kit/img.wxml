@@ -1,0 +1,121 @@
+<!-- P8 百宝箱 · 图片工具页（压缩 / 尺寸格式 / 水印） -->
+<view class="page">
+  <!-- 空态：选图 -->
+  <view class="card" wx:if="{{!hasImg}}">
+    <view class="empty">
+      <!-- ⚠️ **无障碍（UX-A-04 · 体验规范 §3.3.2）**：空态插画是**装饰图**
+           *   → 小程序**不支持 `aria-hidden`** → **躲不掉** → 自己带名称。 -->
+      <image class="empty-big" src="/assets/icons/img.png" mode="aspectFit"
+             aria-role="img" aria-label="{{L.emptyImgLabel}}" />
+      <view class="empty-title">{{L.img.pickOne}}</view>
+      <view class="hint center">{{L.img.pickHint}}</view>
+      <button class="btn-primary" bindtap="onPick" disabled="{{picking}}" loading="{{picking}}">{{L.img.pickOne}}</button>
+    </view>
+  </view>
+
+  <block wx:else>
+    <!-- 预览 -->
+    <view class="card">
+      <image wx:if="{{resultPath}}" class="cv" src="{{resultPath}}" mode="aspectFit" style="width:{{canvasW}}px;height:{{canvasH}}px;" />
+      <canvas type="2d" id="cv" class="cv" hidden="{{!!resultPath}}"
+              style="width:{{canvasW}}px;height:{{canvasH}}px;"></canvas>
+      <view class="meta">{{origText}}</view>
+      <button class="btn-ghost" bindtap="onPick" disabled="{{picking || saving}}" loading="{{picking}}">{{L.img.pickAgain}}</button>
+      <view class="err" wx:if="{{shrunkText}}">{{shrunkText}}</view>
+    </view>
+
+    <!-- 压缩 -->
+    <view class="card" wx:if="{{mode === 'compress'}}">
+      <view class="row">
+        <view class="label">{{L.img.targetLabel}}</view>
+        <input class="input" type="number" value="{{targetKB}}" bindinput="onTargetKB" disabled="{{saving}}" focus-class="input-focus" />
+        <view class="unit">{{L.img.kbUnit}}</view>
+      </view>
+      <view class="err" wx:if="{{targetError}}">{{targetError}}</view>
+      <view class="hint">{{compressHint}}</view>
+      <button class="btn-ghost" bindtap="onTryCompress" disabled="{{!imageReady || picking || compressing || saving || !!targetError}}" loading="{{compressing}}">{{compressing ? L.img.compressBusy : L.img.tryCompress}}</button>
+      <view class="err" wx:if="{{compressError}}">{{compressError}}</view>
+
+      <view class="res" wx:if="{{actualKB !== null}}">
+        <view class="res-v2">{{actualText}}</view>
+        <view class="ok" wx:if="{{ok}}">{{resultText}}</view>
+        <view class="bad" wx:else>{{resultText}}</view>
+        <view class="hint" wx:if="{{adviceText}}">{{adviceText}}</view>
+        <view class="hint">{{triesText}}</view>
+      </view>
+    </view>
+
+    <!-- 尺寸格式 -->
+    <view class="card" wx:if="{{mode === 'resize'}}">
+      <view class="row">
+        <view class="label">{{L.img.widthLabel}}</view>
+        <input class="input" type="number" value="{{rw}}" bindinput="onWidth" focus-class="input-focus" />
+      </view>
+      <view class="row">
+        <view class="label">{{L.img.heightLabel}}</view>
+        <input class="input" type="number" value="{{rh}}" bindinput="onHeight" focus-class="input-focus" />
+      </view>
+      <view class="row">
+        <view class="label">{{L.img.fmtLabel}}</view>
+        <picker class="pick" mode="selector" range="{{fmtList}}" value="{{fmtIdx}}" bindchange="onFormat">
+          {{fmtList[fmtIdx]}}
+        </picker>
+      </view>
+      <view class="row">
+        <view class="label">{{L.img.presetsLabel}}</view>
+        <scroll-view class="chips" scroll-x="{{true}}">
+          <view class="chip sm" wx:for="{{presets}}" wx:key="id" data-id="{{item.id}}" bindtap="onPreset">
+            {{item.name}}
+          </view>
+        </scroll-view>
+      </view>
+      <view class="row">
+        <view class="label">{{L.img.keepLabel}}</view>
+        <!-- ⚠️ **无障碍（UX-A-18 · 体验规范 §3.3.5 #10）**：这是**可切换控件**
+             *   → 容器 `aria-role="tablist"`、每项 `aria-role="tab"`。
+             *   ⚠️ **不用 `aria-selected`**（小程序不支持）→ 选中态靠**加粗**（`.seg-item.on`）。 -->
+        <view class="seg" aria-role="tablist">
+          <view class="seg-item {{keep ? 'on' : ''}}" aria-role="tab" data-v="1" bindtap="onKeep">{{L.img.keepOn}}</view>
+          <view class="seg-item {{!keep ? 'on' : ''}}" aria-role="tab" data-v="0" bindtap="onKeep">{{L.img.keepOff}}</view>
+        </view>
+      </view>
+      <view class="hint">{{L.img.jpgAlphaNote}}</view>
+    </view>
+
+    <!-- 水印 -->
+    <view class="card" wx:if="{{mode === 'watermark'}}">
+      <view class="row">
+        <view class="label">{{L.img.watermarkText}}</view>
+        <input class="input" value="{{wtext}}" bindinput="onWText" maxlength="20" focus-class="input-focus" />
+      </view>
+      <view class="row">
+        <view class="label">{{L.img.posLabel}}</view>
+        <!-- ⚠️ **无障碍（UX-A-18 · 体验规范 §3.3.5 #10）**：位置切换是**可切换控件**
+             *   → 容器 `aria-role="tablist"`、每项 `aria-role="tab"`。
+             *   ⚠️ **不用 `aria-selected`**（小程序不支持）→ 选中态靠**加粗**（`.seg-item.on`）。 -->
+        <view class="seg wrap" aria-role="tablist">
+          <view class="seg-item {{pos === item ? 'on' : ''}}" aria-role="tab" wx:for="{{positions}}" wx:key="*this"
+                data-v="{{item}}" bindtap="onPos">{{item}}</view>
+        </view>
+      </view>
+      <view class="row">
+        <view class="label">{{L.img.opacityLabel}}</view>
+        <input class="input" type="number" value="{{opacity}}" bindinput="onOpacity" focus-class="input-focus" />
+        <view class="unit">{{L.img.opacityUnit}}</view>
+      </view>
+      <view class="row">
+        <view class="label">{{L.img.sizeLabel}}</view>
+        <input class="input" type="number" value="{{size}}" bindinput="onSize" focus-class="input-focus" />
+        <view class="unit">{{L.img.sizeUnit}}</view>
+      </view>
+      <view class="hint">{{L.img.tileNote}}</view>
+    </view>
+
+    <!-- 链路说明 + 导出 -->
+    <view class="card">
+      <view class="hint">{{L.img.chainNote}}</view>
+      <view class="hint">{{L.img.noOutNote}}</view>
+      <button class="btn-primary {{!imageReady || picking || saving || (mode === 'compress' && !resultPath) ? 'disabled' : ''}}" bindtap="onSave" disabled="{{!imageReady || picking || saving || (mode === 'compress' && !resultPath)}}" loading="{{saving}}">{{L.img.save}}</button>
+    </view>
+  </block>
+</view>

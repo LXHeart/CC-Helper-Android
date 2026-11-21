@@ -1,0 +1,36 @@
+{
+  "author": "/root",
+  "reason": "取景描述笔误；原manifest/图像/回传保留，不变更预期判据",
+  "images": [
+    {
+      "id": "C-V05-R1",
+      "tc": "E2E-TC-review-042",
+      "run": "C-20261119-01",
+      "attempt": "a1",
+      "imageSequence": 1,
+      "imagePath": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/round-1-c/TC042-a1-01-visible.png",
+      "sha256": "2f59e4379ace9deac246e4d99d358b8b70f5a59abd703a3200616af41296cbd9",
+      "capturedFileMtime": "2026-11-19T17:15:50.749198+00:00",
+      "sourceAC": "weight/F-02-AC-20/a1",
+      "criterion": "375×812设备口径下保存按钮在当前首屏完整可见",
+      "captureState": "真实新建67.5公斤已输入，scrollTop=0、尚未滚动、点击保存前。原manifest误写135斤，本补充依据同一attempt原始before.json data.form.text=67.5/unit=kg、results第375行及check.json unit=kg更正。",
+      "expectedSource": "docs/testing/test-cases.md + 对应docs/requirements/weight/requirements/F-02或F-03",
+      "supportingEvidence": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-c/TC042-a1-rect.json",
+      "selfCheck": {
+        "objectAndPage": true,
+        "requiredTiming": true,
+        "unrelatedToolOverlay": false,
+        "readImageActually": true,
+        "uniquePath": true
+      },
+      "limitations": "仅判按钮视觉可见；rect和无预滚动实点行为另证",
+      "visualVerdict": "PENDING-independent-judge",
+      "correctionEvidence": [
+        "fixtures/round-1-c/TC042-a1-before.json",
+        "fixtures/round-1-c/TC042-a1-check.json",
+        "rounds/round-1/results-mini-c-20261119-01.md:375"
+      ]
+    }
+  ],
+  "count": 1
+}

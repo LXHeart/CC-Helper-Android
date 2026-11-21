@@ -1,0 +1,625 @@
+[
+  {
+    "label": "prepare-write",
+    "allRulesHit": true,
+    "ruleHits": [
+      {
+        "op": "setStorage",
+        "key": "shelf-life-manager-v1_clear_undo",
+        "at": 1795121336930,
+        "n": 1,
+        "rule": "prepare-write-0"
+      }
+    ],
+    "expected": "preserved",
+    "firstMaintenance": false,
+    "firstDone": "",
+    "recoveredMaintenance": false,
+    "recoveredDone": "",
+    "fiveExact": true,
+    "sixAbsent": false,
+    "journalPresent": false,
+    "noFalseDone": true,
+    "secondThreshold": 15,
+    "secondRecordsExact": true,
+    "secondTodoExact": true,
+    "coldRecordsExact": true
+  },
+  {
+    "label": "prepare-readback",
+    "allRulesHit": true,
+    "ruleHits": [
+      {
+        "op": "getStorage",
+        "key": "shelf-life-manager-v1_clear_undo",
+        "at": 1795121360764,
+        "n": 2,
+        "rule": "prepare-readback-0"
+      }
+    ],
+    "expected": "preserved",
+    "firstMaintenance": true,
+    "firstDone": "",
+    "recoveredMaintenance": false,
+    "recoveredDone": "",
+    "fiveExact": true,
+    "sixAbsent": false,
+    "journalPresent": true,
+    "noFalseDone": true,
+    "secondThreshold": 15,
+    "secondRecordsExact": true,
+    "secondTodoExact": true,
+    "coldRecordsExact": true
+  },
+  {
+    "label": "prepare-capacity",
+    "allRulesHit": true,
+    "ruleHits": [
+      {
+        "op": "setStorage",
+        "key": "shelf-life-manager-v1_clear_undo",
+        "at": 1795121384956,
+        "n": 1,
+        "rule": "prepare-capacity-0"
+      }
+    ],
+    "expected": "preserved",
+    "firstMaintenance": false,
+    "firstDone": "",
+    "recoveredMaintenance": false,
+    "recoveredDone": "",
+    "fiveExact": true,
+    "sixAbsent": false,
+    "journalPresent": false,
+    "noFalseDone": true,
+    "secondThreshold": 15,
+    "secondRecordsExact": true,
+    "secondTodoExact": true,
+    "coldRecordsExact": true
+  },
+  {
+    "label": "delete-0",
+    "allRulesHit": true,
+    "ruleHits": [
+      {
+        "op": "removeStorage",
+        "key": "shelf-life-manager-v1",
+        "at": 1795121408403,
+        "n": 1,
+        "rule": "delete-0-0"
+      }
+    ],
+    "expected": "preserved",
+    "firstMaintenance": false,
+    "firstDone": "",
+    "recoveredMaintenance": false,
+    "recoveredDone": "",
+    "fiveExact": true,
+    "sixAbsent": false,
+    "journalPresent": false,
+    "noFalseDone": true,
+    "secondThreshold": 15,
+    "secondRecordsExact": true,
+    "secondTodoExact": true,
+    "coldRecordsExact": true
+  },
+  {
+    "label": "delete-1",
+    "allRulesHit": true,
+    "ruleHits": [
+      {
+        "op": "removeStorage",
+        "key": "shelf-life-manager-v1_prefs",
+        "at": 1795121432208,
+        "n": 1,
+        "rule": "delete-1-0"
+      }
+    ],
+    "expected": "preserved",
+    "firstMaintenance": false,
+    "firstDone": "",
+    "recoveredMaintenance": false,
+    "recoveredDone": "",
+    "fiveExact": true,
+    "sixAbsent": false,
+    "journalPresent": false,
+    "noFalseDone": true,
+    "secondThreshold": 15,
+    "secondRecordsExact": true,
+    "secondTodoExact": true,
+    "coldRecordsExact": true
+  },
+  {
+    "label": "delete-4",
+    "allRulesHit": true,
+    "ruleHits": [
+      {
+        "op": "removeStorage",
+        "key": "shelf-life-manager-v1_aikey",
+        "at": 1795121455229,
+        "n": 1,
+        "rule": "delete-4-0"
+      }
+    ],
+    "expected": "preserved",
+    "firstMaintenance": false,
+    "firstDone": "",
+    "recoveredMaintenance": false,
+    "recoveredDone": "",
+    "fiveExact": true,
+    "sixAbsent": false,
+    "journalPresent": false,
+    "noFalseDone": true,
+    "secondThreshold": 15,
+    "secondRecordsExact": true,
+    "secondTodoExact": true,
+    "coldRecordsExact": true
+  },
+  {
+    "label": "delete-2",
+    "allRulesHit": true,
+    "ruleHits": [
+      {
+        "op": "removeStorage",
+        "key": "shelf-life-manager-v1_todo",
+        "at": 1795121478574,
+        "n": 1,
+        "rule": "delete-2-0"
+      }
+    ],
+    "expected": "preserved",
+    "firstMaintenance": false,
+    "firstDone": "",
+    "recoveredMaintenance": false,
+    "recoveredDone": "",
+    "fiveExact": true,
+    "sixAbsent": false,
+    "journalPresent": false,
+    "noFalseDone": true,
+    "secondThreshold": 15,
+    "secondRecordsExact": true,
+    "secondTodoExact": true,
+    "coldRecordsExact": true
+  },
+  {
+    "label": "delete-3",
+    "allRulesHit": true,
+    "ruleHits": [
+      {
+        "op": "removeStorage",
+        "key": "shelf-life-manager-v1_corrupted",
+        "at": 1795121501709,
+        "n": 1,
+        "rule": "delete-3-0"
+      }
+    ],
+    "expected": "preserved",
+    "firstMaintenance": false,
+    "firstDone": "",
+    "recoveredMaintenance": false,
+    "recoveredDone": "",
+    "fiveExact": true,
+    "sixAbsent": false,
+    "journalPresent": false,
+    "noFalseDone": true,
+    "secondThreshold": 15,
+    "secondRecordsExact": true,
+    "secondTodoExact": true,
+    "coldRecordsExact": true
+  },
+  {
+    "label": "restore-write-0",
+    "allRulesHit": true,
+    "ruleHits": [
+      {
+        "op": "removeStorage",
+        "key": "shelf-life-manager-v1_clear_undo",
+        "at": 1795121524724,
+        "n": 1,
+        "rule": "restore-write-0-0"
+      },
+      {
+        "op": "setStorage",
+        "key": "shelf-life-manager-v1",
+        "at": 1795121524739,
+        "n": 1,
+        "rule": "restore-write-0-1"
+      }
+    ],
+    "expected": "preserved",
+    "firstMaintenance": true,
+    "firstDone": "",
+    "recoveredMaintenance": false,
+    "recoveredDone": "",
+    "fiveExact": true,
+    "sixAbsent": false,
+    "journalPresent": true,
+    "noFalseDone": true,
+    "secondThreshold": 15,
+    "secondRecordsExact": true,
+    "secondTodoExact": true,
+    "coldRecordsExact": true
+  },
+  {
+    "label": "restore-write-1",
+    "allRulesHit": true,
+    "ruleHits": [
+      {
+        "op": "removeStorage",
+        "key": "shelf-life-manager-v1_clear_undo",
+        "at": 1795121549251,
+        "n": 1,
+        "rule": "restore-write-1-0"
+      },
+      {
+        "op": "setStorage",
+        "key": "shelf-life-manager-v1_prefs",
+        "at": 1795121549288,
+        "n": 1,
+        "rule": "restore-write-1-1"
+      }
+    ],
+    "expected": "preserved",
+    "firstMaintenance": true,
+    "firstDone": "",
+    "recoveredMaintenance": false,
+    "recoveredDone": "",
+    "fiveExact": true,
+    "sixAbsent": false,
+    "journalPresent": true,
+    "noFalseDone": true,
+    "secondThreshold": 15,
+    "secondRecordsExact": true,
+    "secondTodoExact": true,
+    "coldRecordsExact": true
+  },
+  {
+    "label": "restore-write-4",
+    "allRulesHit": true,
+    "ruleHits": [
+      {
+        "op": "removeStorage",
+        "key": "shelf-life-manager-v1_clear_undo",
+        "at": 1795121573446,
+        "n": 1,
+        "rule": "restore-write-4-0"
+      },
+      {
+        "op": "setStorage",
+        "key": "shelf-life-manager-v1_aikey",
+        "at": 1795121573503,
+        "n": 1,
+        "rule": "restore-write-4-1"
+      }
+    ],
+    "expected": "preserved",
+    "firstMaintenance": true,
+    "firstDone": "",
+    "recoveredMaintenance": false,
+    "recoveredDone": "",
+    "fiveExact": true,
+    "sixAbsent": false,
+    "journalPresent": true,
+    "noFalseDone": true,
+    "secondThreshold": 15,
+    "secondRecordsExact": true,
+    "secondTodoExact": true,
+    "coldRecordsExact": true
+  },
+  {
+    "label": "restore-write-2",
+    "allRulesHit": true,
+    "ruleHits": [
+      {
+        "op": "removeStorage",
+        "key": "shelf-life-manager-v1_clear_undo",
+        "at": 1795121597501,
+        "n": 1,
+        "rule": "restore-write-2-0"
+      },
+      {
+        "op": "setStorage",
+        "key": "shelf-life-manager-v1_todo",
+        "at": 1795121597579,
+        "n": 1,
+        "rule": "restore-write-2-1"
+      }
+    ],
+    "expected": "preserved",
+    "firstMaintenance": true,
+    "firstDone": "",
+    "recoveredMaintenance": false,
+    "recoveredDone": "",
+    "fiveExact": true,
+    "sixAbsent": false,
+    "journalPresent": true,
+    "noFalseDone": true,
+    "secondThreshold": 15,
+    "secondRecordsExact": true,
+    "secondTodoExact": true,
+    "coldRecordsExact": true
+  },
+  {
+    "label": "restore-write-3",
+    "allRulesHit": true,
+    "ruleHits": [
+      {
+        "op": "removeStorage",
+        "key": "shelf-life-manager-v1_clear_undo",
+        "at": 1795121621572,
+        "n": 1,
+        "rule": "restore-write-3-0"
+      },
+      {
+        "op": "setStorage",
+        "key": "shelf-life-manager-v1_corrupted",
+        "at": 1795121621669,
+        "n": 1,
+        "rule": "restore-write-3-1"
+      }
+    ],
+    "expected": "preserved",
+    "firstMaintenance": true,
+    "firstDone": "",
+    "recoveredMaintenance": false,
+    "recoveredDone": "",
+    "fiveExact": true,
+    "sixAbsent": false,
+    "journalPresent": true,
+    "noFalseDone": true,
+    "secondThreshold": 15,
+    "secondRecordsExact": true,
+    "secondTodoExact": true,
+    "coldRecordsExact": true
+  },
+  {
+    "label": "restore-verify-0",
+    "allRulesHit": true,
+    "ruleHits": [
+      {
+        "op": "removeStorage",
+        "key": "shelf-life-manager-v1_clear_undo",
+        "at": 1795121645618,
+        "n": 1,
+        "rule": "restore-verify-0-0"
+      },
+      {
+        "op": "getStorage",
+        "key": "shelf-life-manager-v1",
+        "at": 1795121645638,
+        "n": 3,
+        "rule": "restore-verify-0-1"
+      }
+    ],
+    "expected": "preserved",
+    "firstMaintenance": true,
+    "firstDone": "",
+    "recoveredMaintenance": false,
+    "recoveredDone": "",
+    "fiveExact": true,
+    "sixAbsent": false,
+    "journalPresent": true,
+    "noFalseDone": true,
+    "secondThreshold": 15,
+    "secondRecordsExact": true,
+    "secondTodoExact": true,
+    "coldRecordsExact": true
+  },
+  {
+    "label": "restore-verify-1",
+    "allRulesHit": true,
+    "ruleHits": [
+      {
+        "op": "removeStorage",
+        "key": "shelf-life-manager-v1_clear_undo",
+        "at": 1795121669837,
+        "n": 1,
+        "rule": "restore-verify-1-0"
+      },
+      {
+        "op": "getStorage",
+        "key": "shelf-life-manager-v1_prefs",
+        "at": 1795121669879,
+        "n": 3,
+        "rule": "restore-verify-1-1"
+      }
+    ],
+    "expected": "preserved",
+    "firstMaintenance": true,
+    "firstDone": "",
+    "recoveredMaintenance": false,
+    "recoveredDone": "",
+    "fiveExact": true,
+    "sixAbsent": false,
+    "journalPresent": true,
+    "noFalseDone": true,
+    "secondThreshold": 15,
+    "secondRecordsExact": true,
+    "secondTodoExact": true,
+    "coldRecordsExact": true
+  },
+  {
+    "label": "restore-verify-4",
+    "allRulesHit": true,
+    "ruleHits": [
+      {
+        "op": "removeStorage",
+        "key": "shelf-life-manager-v1_clear_undo",
+        "at": 1795121694421,
+        "n": 1,
+        "rule": "restore-verify-4-0"
+      },
+      {
+        "op": "getStorage",
+        "key": "shelf-life-manager-v1_aikey",
+        "at": 1795121694482,
+        "n": 3,
+        "rule": "restore-verify-4-1"
+      }
+    ],
+    "expected": "preserved",
+    "firstMaintenance": true,
+    "firstDone": "",
+    "recoveredMaintenance": false,
+    "recoveredDone": "",
+    "fiveExact": true,
+    "sixAbsent": false,
+    "journalPresent": true,
+    "noFalseDone": true,
+    "secondThreshold": 15,
+    "secondRecordsExact": true,
+    "secondTodoExact": true,
+    "coldRecordsExact": true
+  },
+  {
+    "label": "restore-verify-2",
+    "allRulesHit": true,
+    "ruleHits": [
+      {
+        "op": "removeStorage",
+        "key": "shelf-life-manager-v1_clear_undo",
+        "at": 1795121719190,
+        "n": 1,
+        "rule": "restore-verify-2-0"
+      },
+      {
+        "op": "getStorage",
+        "key": "shelf-life-manager-v1_todo",
+        "at": 1795121719274,
+        "n": 3,
+        "rule": "restore-verify-2-1"
+      }
+    ],
+    "expected": "preserved",
+    "firstMaintenance": true,
+    "firstDone": "",
+    "recoveredMaintenance": false,
+    "recoveredDone": "",
+    "fiveExact": true,
+    "sixAbsent": false,
+    "journalPresent": true,
+    "noFalseDone": true,
+    "secondThreshold": 15,
+    "secondRecordsExact": true,
+    "secondTodoExact": true,
+    "coldRecordsExact": true
+  },
+  {
+    "label": "restore-verify-3",
+    "allRulesHit": true,
+    "ruleHits": [
+      {
+        "op": "removeStorage",
+        "key": "shelf-life-manager-v1_clear_undo",
+        "at": 1795121743774,
+        "n": 1,
+        "rule": "restore-verify-3-0"
+      },
+      {
+        "op": "getStorage",
+        "key": "shelf-life-manager-v1_corrupted",
+        "at": 1795121743877,
+        "n": 3,
+        "rule": "restore-verify-3-1"
+      }
+    ],
+    "expected": "preserved",
+    "firstMaintenance": true,
+    "firstDone": "",
+    "recoveredMaintenance": false,
+    "recoveredDone": "",
+    "fiveExact": true,
+    "sixAbsent": false,
+    "journalPresent": true,
+    "noFalseDone": true,
+    "secondThreshold": 15,
+    "secondRecordsExact": true,
+    "secondTodoExact": true,
+    "coldRecordsExact": true
+  },
+  {
+    "label": "final-exists",
+    "allRulesHit": true,
+    "ruleHits": [
+      {
+        "op": "removeStorage",
+        "key": "shelf-life-manager-v1_clear_undo",
+        "at": 1795121767984,
+        "n": 1,
+        "rule": "final-exists-0"
+      }
+    ],
+    "expected": "preserved",
+    "firstMaintenance": false,
+    "firstDone": "",
+    "recoveredMaintenance": false,
+    "recoveredDone": "",
+    "fiveExact": true,
+    "sixAbsent": false,
+    "journalPresent": false,
+    "noFalseDone": true,
+    "secondThreshold": 15,
+    "secondRecordsExact": true,
+    "secondTodoExact": true,
+    "coldRecordsExact": true
+  },
+  {
+    "label": "final-absent",
+    "allRulesHit": true,
+    "ruleHits": [
+      {
+        "op": "removeStorage",
+        "key": "shelf-life-manager-v1_clear_undo",
+        "at": 1795121791329,
+        "n": 1,
+        "rule": "final-absent-0"
+      }
+    ],
+    "expected": "cleared",
+    "firstMaintenance": false,
+    "firstDone": "已清空全部数据：保质期物品与分类、记账账目、待办、体重记录、识别密钥，以及本次会话的草稿与语音临时结果，都已清掉。",
+    "recoveredMaintenance": false,
+    "recoveredDone": "已清空全部数据：保质期物品与分类、记账账目、待办、体重记录、识别密钥，以及本次会话的草稿与语音临时结果，都已清掉。",
+    "fiveExact": false,
+    "sixAbsent": true,
+    "journalPresent": false,
+    "noFalseDone": true,
+    "coldRecordsExact": false
+  },
+  {
+    "label": "final-unknown",
+    "allRulesHit": true,
+    "ruleHits": [
+      {
+        "op": "removeStorage",
+        "key": "shelf-life-manager-v1_clear_undo",
+        "at": 1795121839746,
+        "n": 1,
+        "rule": "final-unknown-0"
+      },
+      {
+        "op": "getStorage",
+        "key": "shelf-life-manager-v1_clear_undo",
+        "at": 1795121839751,
+        "n": 3,
+        "rule": "final-unknown-1"
+      },
+      {
+        "op": "getStorageInfo",
+        "at": 1795121839751,
+        "n": 2,
+        "rule": "final-unknown-2"
+      }
+    ],
+    "expected": "cleared",
+    "firstMaintenance": true,
+    "firstDone": "",
+    "recoveredMaintenance": false,
+    "recoveredDone": "已清空全部数据：保质期物品与分类、记账账目、待办、体重记录、识别密钥，以及本次会话的草稿与语音临时结果，都已清掉。",
+    "fiveExact": false,
+    "sixAbsent": true,
+    "journalPresent": false,
+    "noFalseDone": true,
+    "coldRecordsExact": true
+  }
+]

@@ -1,0 +1,143 @@
+{
+  "sourceBaseline": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/inputs/source-baseline.json",
+  "actualBuild": "原IDE运行工程；AppID wxf4ae013f03f2847c / SDK3.18.0 / 未build；preflight+final-check同198源码",
+  "readChannel": "functions.view_image native pixels, validated earlier by visual_review_smoke",
+  "batchLimit": 8,
+  "batch": "E1-V1",
+  "images": [
+    {
+      "caseId": "025",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/round-1-e1/TC025-e1-todo-null-V01.png",
+      "sha256": "cad7bc975afb2a9daf7540d0adf08744dfab950870fd1a16b6ebcf886442b367",
+      "width": 608,
+      "height": 1316,
+      "actualStateAndTiming": "todo纯null异常存储；独立导出页无可复制控件",
+      "framingSource": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-e1/TC025-e1-todo-null-after-unavailable.json",
+      "stateTime": "2026-11-19T19:06:40.704Z",
+      "page": "pages/todo/export",
+      "captureEvidence": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-e1/TC025-e1-todo-null-V01-capture.json",
+      "selfCheck": "执行席已用view_image实际读取；目标页面/可见状态匹配，无遮挡产品目标的无关工具层；产品本身内容完整保留。仅截图自检，未作专业视觉判定。"
+    },
+    {
+      "caseId": "029",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/round-1-e1/TC029-e1-50-V01.png",
+      "sha256": "25dc1ca60ad338c3f62aa0246ad5ab01a0729d3e4802130942fb41db995165fc",
+      "width": 608,
+      "height": 1316,
+      "actualStateAndTiming": "同id编辑60字取消后改为新字50次，实际保存后详情",
+      "framingSource": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-e1/TC029-e1-50-edited.json",
+      "stateTime": "2026-11-19T19:08:37.248Z",
+      "page": "pages/weight/detail",
+      "captureEvidence": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-e1/TC029-e1-50-V01-capture.json",
+      "selfCheck": "执行席已用view_image实际读取；目标页面/可见状态匹配，无遮挡产品目标的无关工具层；产品本身内容完整保留。仅截图自检，未作专业视觉判定。"
+    },
+    {
+      "caseId": "043",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/round-1-e1/TC043-e1-current-V01.png",
+      "sha256": "235e3cb595e609c0b32a42086df57b0c5af03a406c3bc0ceb492409f1dd828df",
+      "width": 608,
+      "height": 1316,
+      "actualStateAndTiming": "语音账A改234.56/当日/交通后返回当前月首页",
+      "framingSource": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-e1/TC043-e1-current-source.json",
+      "stateTime": "2026-11-19T19:10:33.070Z",
+      "page": "pages/ledger/index",
+      "captureEvidence": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-e1/TC043-e1-current-V01-capture.json",
+      "selfCheck": "执行席已用view_image实际读取；目标页面/可见状态匹配，无遮挡产品目标的无关工具层；产品本身内容完整保留。仅截图自检，未作专业视觉判定。"
+    },
+    {
+      "caseId": "043",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/round-1-e1/TC043-e1-history-V01.png",
+      "sha256": "bc7fc10ff53f9b585ba5a5841cd10e01203ef41da2b5c2871918406d49fd4494",
+      "width": 608,
+      "height": 1316,
+      "actualStateAndTiming": "从上一月餐饮钻取编辑后移至本月；返回上一月整月为空，钻取区不再显示",
+      "framingSource": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-e1/TC043-e1-history-source.json",
+      "stateTime": "2026-11-19T19:11:57.255Z",
+      "page": "pages/ledger/stats",
+      "captureEvidence": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-e1/TC043-e1-history-V01-capture.json",
+      "selfCheck": "执行席已用view_image实际读取；目标页面/可见状态匹配，无遮挡产品目标的无关工具层；产品本身内容完整保留。仅截图自检，未作专业视觉判定。"
+    },
+    {
+      "caseId": "044",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/round-1-e1/TC044-e1-input-control-V03.png",
+      "sha256": "56bf314d45cf427d901d94c3aadfe73a2e7fae252e263c64ecdebe07902618d6",
+      "width": 608,
+      "height": 1316,
+      "actualStateAndTiming": "标题备注实际控件输入最新值后，受控首写失败仍在编辑页；控件value另有原件",
+      "framingSource": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-e1/TC044-e1-input-control-failed.json",
+      "stateTime": "2026-11-19T19:19:04.773Z",
+      "page": "pages/todo/add",
+      "captureEvidence": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-e1/TC044-e1-input-control-V03-capture.json",
+      "selfCheck": "执行席已用view_image实际读取；目标页面/可见状态匹配，无遮挡产品目标的无关工具层；产品本身内容完整保留。仅截图自检，未作专业视觉判定。"
+    },
+    {
+      "caseId": "044",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/round-1-e1/TC044-e1-vanished-V02.png",
+      "sha256": "dcb8996f841f8ef34083ddd47f668b15e9536be3f81c514add7b48d2ed046d9b",
+      "width": 608,
+      "height": 1316,
+      "actualStateAndTiming": "编辑中授权夹具移除该id，真实点击保存返回缺失详情；无重造对象",
+      "framingSource": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-e1/TC044-e1-vanished-after.json",
+      "stateTime": "2026-11-19T19:16:41.732Z",
+      "page": "pages/todo/detail",
+      "captureEvidence": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-e1/TC044-e1-vanished-V02-capture.json",
+      "selfCheck": "执行席已用view_image实际读取；目标页面/可见状态匹配，无遮挡产品目标的无关工具层；产品本身内容完整保留。仅截图自检，未作专业视觉判定。"
+    }
+  ],
+  "criteria": [
+    {
+      "caseId": "025/null-display",
+      "case": "025",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/round-1-e1/TC025-e1-todo-null-V01.png",
+      "mandatory": false,
+      "expectedSource": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/inputs/design-v1.3/test-cases.md :: E2E-TC-review-025 :: todo坏源显示已知todo001；TC025坏源导出a2无payload边界",
+      "framingSource": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-e1/TC025-e1-todo-null-after-unavailable.json",
+      "criterion": "纯null异常源不应呈现为正常的本机0条待办；仅判断当前可见空态，不推断存在复制或导出成功。"
+    },
+    {
+      "caseId": "029/note-display",
+      "case": "029",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/round-1-e1/TC029-e1-50-V01.png",
+      "mandatory": false,
+      "expectedSource": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/inputs/design-v1.3/test-cases.md :: E2E-TC-review-029 :: weight/F-02-AC-19/a2，边界保存功能辅助图；计数与同id以持久化原件为准",
+      "framingSource": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-e1/TC029-e1-50-edited.json",
+      "criterion": "详情能看到已保存备注和已修改来源；不由截图估算50字或证明截断。"
+    },
+    {
+      "caseId": "043/edited",
+      "case": "043",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/round-1-e1/TC043-e1-current-V01.png",
+      "mandatory": true,
+      "expectedSource": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/inputs/design-v1.3/test-cases.md :: E2E-TC-review-043 :: ledger/F-02-AC-13/a1",
+      "framingSource": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-e1/TC043-e1-current-source.json",
+      "criterion": "当前月列表目标234.56元账可见已修改标记。"
+    },
+    {
+      "caseId": "043/history-empty",
+      "case": "043",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/round-1-e1/TC043-e1-history-V01.png",
+      "mandatory": true,
+      "expectedSource": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/inputs/design-v1.3/test-cases.md :: E2E-TC-review-043 :: ledger/F-02-AC-20/a1",
+      "framingSource": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-e1/TC043-e1-history-source.json",
+      "criterion": "仍为2026年10月，月空态有记一笔出口；不要求截图显示隐藏的分类钻取框。"
+    },
+    {
+      "caseId": "044/retained-fields",
+      "case": "044",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/round-1-e1/TC044-e1-input-control-V03.png",
+      "mandatory": true,
+      "expectedSource": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/inputs/design-v1.3/test-cases.md :: E2E-TC-review-044 :: todo/F-01-AC-20/a1",
+      "framingSource": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-e1/TC044-e1-input-control-failed.json",
+      "criterion": "编辑页可见E1失败后最新标题与E1失败后最新备注。"
+    },
+    {
+      "caseId": "044/missing",
+      "case": "044",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/round-1-e1/TC044-e1-vanished-V02.png",
+      "mandatory": true,
+      "expectedSource": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/inputs/design-v1.3/test-cases.md :: E2E-TC-review-044 :: todo/F-01-AC-20/a1",
+      "framingSource": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-e1/TC044-e1-vanished-after.json",
+      "criterion": "明确提示这条待办已经不在了，并可见回到列表出口。"
+    }
+  ]
+}

@@ -1,0 +1,50 @@
+{
+  "author": "/root/visual_review_smoke",
+  "agent_type": "fused-mp-test-visual-judge",
+  "stored_verbatim_by": "/root",
+  "channel": "functions.view_image native pixels, as attested in raw response",
+  "baseline": "inputs/source-baseline.json",
+  "sha256": "1e6d5c4b518cedd1003ab765899211b0659f2f58b5af381f2511057701c311f3",
+  "business_criteria": 7,
+  "business_pass": 6,
+  "business_fail": 1,
+  "gui": "not acquired",
+  "manifest": "fixtures/round-1-b/visual-candidates.json",
+  "images": [
+    {
+      "caseId": "BV01",
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/round-1-b/TC018-a4-visible-cancel-01.png",
+      "sha256": "d45a2b7a0753bd93c1509f9424b85309228442e943e26e365f92cc6f92eb2ae8"
+    },
+    {
+      "caseId": "BV02",
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/round-1-b/TC018-a3-success-01-overview.png",
+      "sha256": "56243d0aa40cccc5f6b8f086b48a323d3a63c524acfcd29bdfc5f493f3b84c06"
+    },
+    {
+      "caseId": "BV03",
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/round-1-b/TC021-a1-01-success.png",
+      "sha256": "95d4e508d051b99ea04e1d55dbb66ecabf863a5a70efb0a534068a359673cddf"
+    },
+    {
+      "caseId": "BV04",
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/round-1-b/TC022-a3-visible-failure-01.png",
+      "sha256": "f4daf3fd1c802c25c07ac70ecd819f952dbec68b27491bca7774ee5441a8c0e0"
+    },
+    {
+      "caseId": "BV05",
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/round-1-b/TC022-a2-final-unknown-01-outcome-unknown.png",
+      "sha256": "eb0c66ca95aa1c04b116575763f2334b76be7fca3e15eb29539eb75cdf1016e5"
+    },
+    {
+      "caseId": "BV06",
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/round-1-b/TC020-a3-todo-new-session-01-candidate.png",
+      "sha256": "05339842e3073b324140f60000ad90d482cfff1c16b4b7e546539883bcc9456a"
+    },
+    {
+      "caseId": "BV07",
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/round-1-b/TC025-a5-app-visible-mixed-01.png",
+      "sha256": "537b2410947da49e5587503ad7ee987cc6a9132f1b8d2e40ec493865baf38829"
+    }
+  ]
+}

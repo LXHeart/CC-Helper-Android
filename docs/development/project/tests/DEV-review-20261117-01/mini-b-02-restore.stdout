@@ -1,0 +1,44 @@
+{
+  "ok": true,
+  "tool": "automation_evaluate",
+  "clientName": "Codex",
+  "result": {
+    "success": true,
+    "result": {
+      "result": {
+        "restored": {
+          "chooseMedia": true,
+          "canvasToTempFilePath": true,
+          "saveImageToPhotosAlbum": true
+        },
+        "cleanup": [
+          {
+            "path": "http://usr/mini-b-02-A.png",
+            "absent": true
+          },
+          {
+            "path": "http://usr/mini-b-02-B.png",
+            "absent": true
+          },
+          {
+            "path": "http://usr/mini-b-02-C.png",
+            "absent": true
+          },
+          {
+            "path": "http://usr/mini-b-02-G.png",
+            "absent": true
+          },
+          {
+            "path": "http://usr/mini-b-02-L.png",
+            "absent": true
+          }
+        ],
+        "temporaryExportCount": 20,
+        "temporaryExportsPolicy": "platform-managed http://tmp paths retained; no unlink attempts",
+        "businessStorageTouched": false,
+        "navigateBackDelta": 3,
+        "probeAbsent": true
+      }
+    }
+  }
+}

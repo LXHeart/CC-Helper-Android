@@ -1,0 +1,8 @@
+{
+  "local": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/TC039-a2-watermark-01.jpg",
+  "remote": "http://usr/cc-helper-work/work-1795113091848-1-cayrkveh20m.jpg",
+  "w": 800,
+  "h": 600,
+  "bytes": 6382,
+  "sha256": "172683346a3792ebc253fd2fb957b1eabbded26d1d8b6385e9b63bc256d48af7"
+}

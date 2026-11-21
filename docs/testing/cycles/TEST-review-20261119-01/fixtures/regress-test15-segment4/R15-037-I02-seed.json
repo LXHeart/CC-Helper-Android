@@ -1,0 +1,34 @@
+{
+  "paths": [
+    "http://usr/cc-helper-work/work-1795182186205-1-tw6p99lqvok-grid-1.png",
+    "http://usr/cc-helper-work/work-1795180000000-99-tr19s4.png"
+  ],
+  "files": [
+    "TR19R15S4-foreign.png",
+    "work-1795180000000-99-tr19s4.png",
+    "work-1795182186205-1-tw6p99lqvok-grid-1.png"
+  ],
+  "sources": [
+    {
+      "name": "grid",
+      "path": "http://usr/TR19R15S4-grid.png"
+    },
+    {
+      "name": "water",
+      "path": "http://usr/TR19R15S4-water.png"
+    },
+    {
+      "name": "alpha",
+      "path": "http://usr/TR19R15S4-alpha.png"
+    },
+    {
+      "name": "A",
+      "path": "http://usr/TR19R15S4-A.png"
+    },
+    {
+      "name": "B",
+      "path": "http://usr/TR19R15S4-B.png"
+    }
+  ],
+  "foreign": "http://usr/cc-helper-work/TR19R15S4-foreign.png"
+}

@@ -1,0 +1,88 @@
+{
+  "ok": true,
+  "out": {
+    "path": "pages/overview/index",
+    "blocks": {
+      "ovhead": [
+        {
+          "left": 16,
+          "top": 12,
+          "width": 358,
+          "height": 61.6953125
+        }
+      ],
+      "quickgrid": [
+        {
+          "left": 12,
+          "top": 116.1953125,
+          "width": 366,
+          "height": 64
+        }
+      ],
+      "ovcard": [
+        {
+          "left": 16,
+          "top": 192.1953125,
+          "width": 358,
+          "height": 155.3984375
+        },
+        {
+          "left": 16,
+          "top": 359.59375,
+          "width": 358,
+          "height": 200.5
+        },
+        {
+          "left": 16,
+          "top": 572.09375,
+          "width": 175,
+          "height": 169.75
+        },
+        {
+          "left": 199,
+          "top": 572.09375,
+          "width": 175,
+          "height": 169.75
+        }
+      ],
+      "ovpair": [
+        {
+          "left": 12,
+          "top": 560.09375,
+          "width": 366,
+          "height": 181.75
+        }
+      ],
+      "ovcardSm": [
+        {
+          "left": 16,
+          "top": 572.09375,
+          "width": 175,
+          "height": 169.75
+        },
+        {
+          "left": 199,
+          "top": 572.09375,
+          "width": 175,
+          "height": 169.75
+        }
+      ]
+    },
+    "absent": {
+      ".weekstrip": 0,
+      ".weekday": 0,
+      ".stats": 0,
+      ".stat": 0,
+      ".items": 0,
+      ".item": 0,
+      ".score": 0,
+      ".ring": 0,
+      ".kitcard": 0,
+      ".chips": 0,
+      ".handled-toggle": 0,
+      ".drawer-row": 0,
+      ".drawer": 0
+    }
+  },
+  "consoleIssues": []
+}

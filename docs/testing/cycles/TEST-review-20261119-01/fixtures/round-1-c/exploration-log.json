@@ -1,0 +1,1324 @@
+{
+  "start": "2026-11-19T17:32:42.362Z",
+  "latest": "2026-11-19T17:47:45.303Z",
+  "activeInteractionSeconds": 600.794,
+  "preparationAndCleanupExcluded": true,
+  "rows": [
+    {
+      "variant": "kg-lower",
+      "originType": "overview",
+      "hypothesis": "公斤下边界输入能否保持并给出不可保存；辅助返回不丢值",
+      "start": "2026-11-19T17:32:47.646Z",
+      "end": "2026-11-19T17:33:07.550Z",
+      "activeInteractionSeconds": 19.904,
+      "totalActiveSeconds": 19.904,
+      "before": {
+        "text": "9.9",
+        "unit": "kg",
+        "unitName": "公斤 kg",
+        "unitShort": "公斤",
+        "date": "2026-11-19",
+        "note": "TR19-C-kg-lower",
+        "err": "请输入 10 ~ 500 公斤之间的体重",
+        "notice": ""
+      },
+      "after": {
+        "text": "9.9",
+        "unit": "kg",
+        "unitName": "公斤 kg",
+        "unitShort": "公斤",
+        "date": "2026-11-19",
+        "note": "TR19-C-kg-lower",
+        "err": "请输入 10 ~ 500 公斤之间的体重",
+        "notice": ""
+      },
+      "canSave": false,
+      "button": {
+        "text": "保存",
+        "disabled": "true"
+      },
+      "cancelPath": "pages/overview/index",
+      "newForm": {
+        "text": "",
+        "unit": "jin",
+        "unitName": "斤",
+        "unitShort": "斤",
+        "date": "2026-11-20",
+        "note": "",
+        "err": "",
+        "notice": ""
+      },
+      "newEditing": false,
+      "storageWeights": []
+    },
+    {
+      "variant": "kg-lower-valid",
+      "originType": "home",
+      "hypothesis": "公斤10边界合法，备注折叠与日期往返不破坏",
+      "start": "2026-11-19T17:33:18.393Z",
+      "end": "2026-11-19T17:33:39.083Z",
+      "activeInteractionSeconds": 20.69,
+      "totalActiveSeconds": 40.594,
+      "before": {
+        "text": "10",
+        "unit": "kg",
+        "unitName": "公斤 kg",
+        "unitShort": "公斤",
+        "date": "2026-11-19",
+        "note": "TR19-C-kg-lower-valid",
+        "err": "",
+        "notice": ""
+      },
+      "after": {
+        "text": "10",
+        "unit": "kg",
+        "unitName": "公斤 kg",
+        "unitShort": "公斤",
+        "date": "2026-11-19",
+        "note": "TR19-C-kg-lower-valid",
+        "err": "",
+        "notice": ""
+      },
+      "canSave": true,
+      "button": {
+        "text": "保存",
+        "disabled": "false"
+      },
+      "cancelPath": "pages/weight/index",
+      "newForm": {
+        "text": "",
+        "unit": "jin",
+        "unitName": "斤",
+        "unitShort": "斤",
+        "date": "2026-11-20",
+        "note": "",
+        "err": "",
+        "notice": ""
+      },
+      "newEditing": false,
+      "storageWeights": []
+    },
+    {
+      "variant": "kg-upper",
+      "originType": "empty-list",
+      "hypothesis": "公斤500边界与再追加0的超界提示",
+      "start": "2026-11-19T17:33:49.920Z",
+      "end": "2026-11-19T17:34:13.367Z",
+      "activeInteractionSeconds": 23.446,
+      "totalActiveSeconds": 64.04,
+      "before": {
+        "text": "500",
+        "unit": "kg",
+        "unitName": "公斤 kg",
+        "unitShort": "公斤",
+        "date": "2026-11-19",
+        "note": "TR19-C-kg-upper",
+        "err": "",
+        "notice": ""
+      },
+      "after": {
+        "text": "5000",
+        "unit": "kg",
+        "unitName": "公斤 kg",
+        "unitShort": "公斤",
+        "date": "2026-11-19",
+        "note": "TR19-C-kg-upper",
+        "err": "请输入 10 ~ 500 公斤之间的体重",
+        "notice": ""
+      },
+      "canSave": false,
+      "button": {
+        "text": "保存",
+        "disabled": "true"
+      },
+      "cancelPath": "pages/weight/list",
+      "newForm": {
+        "text": "",
+        "unit": "jin",
+        "unitName": "斤",
+        "unitShort": "斤",
+        "date": "2026-11-20",
+        "note": "",
+        "err": "",
+        "notice": ""
+      },
+      "newEditing": false,
+      "storageWeights": []
+    },
+    {
+      "variant": "jin-lower",
+      "originType": "overview",
+      "hypothesis": "斤20折合10000g，下边界保持",
+      "start": "2026-11-19T17:34:24.615Z",
+      "end": "2026-11-19T17:34:43.487Z",
+      "activeInteractionSeconds": 18.872,
+      "totalActiveSeconds": 82.912,
+      "before": {
+        "text": "20",
+        "unit": "jin",
+        "unitName": "斤",
+        "unitShort": "斤",
+        "date": "2026-11-19",
+        "note": "TR19-C-jin-lower",
+        "err": "",
+        "notice": ""
+      },
+      "after": {
+        "text": "20",
+        "unit": "jin",
+        "unitName": "斤",
+        "unitShort": "斤",
+        "date": "2026-11-19",
+        "note": "TR19-C-jin-lower",
+        "err": "",
+        "notice": ""
+      },
+      "canSave": true,
+      "button": {
+        "text": "保存",
+        "disabled": "false"
+      },
+      "cancelPath": "pages/overview/index",
+      "newForm": {
+        "text": "",
+        "unit": "jin",
+        "unitName": "斤",
+        "unitShort": "斤",
+        "date": "2026-11-20",
+        "note": "",
+        "err": "",
+        "notice": ""
+      },
+      "newEditing": false,
+      "storageWeights": []
+    },
+    {
+      "variant": "jin-upper",
+      "originType": "overview",
+      "hypothesis": "斤1000折合500000g，上边界保持",
+      "start": "2026-11-19T17:34:54.732Z",
+      "end": "2026-11-19T17:35:15.445Z",
+      "activeInteractionSeconds": 20.713,
+      "totalActiveSeconds": 103.625,
+      "before": {
+        "text": "1000",
+        "unit": "jin",
+        "unitName": "斤",
+        "unitShort": "斤",
+        "date": "2026-11-19",
+        "note": "TR19-C-jin-upper",
+        "err": "",
+        "notice": ""
+      },
+      "after": {
+        "text": "1000",
+        "unit": "jin",
+        "unitName": "斤",
+        "unitShort": "斤",
+        "date": "2026-11-19",
+        "note": "TR19-C-jin-upper",
+        "err": "",
+        "notice": ""
+      },
+      "canSave": true,
+      "button": {
+        "text": "保存",
+        "disabled": "false"
+      },
+      "cancelPath": "pages/overview/index",
+      "newForm": {
+        "text": "",
+        "unit": "jin",
+        "unitName": "斤",
+        "unitShort": "斤",
+        "date": "2026-11-20",
+        "note": "",
+        "err": "",
+        "notice": ""
+      },
+      "newEditing": false,
+      "storageWeights": []
+    },
+    {
+      "variant": "lb-148",
+      "originType": "home",
+      "hypothesis": "磅148显示换算，辅助往返保留单位",
+      "start": "2026-11-19T17:35:26.243Z",
+      "end": "2026-11-19T17:35:47.867Z",
+      "activeInteractionSeconds": 21.624,
+      "totalActiveSeconds": 125.249,
+      "before": {
+        "text": "148",
+        "unit": "lb",
+        "unitName": "磅 lb",
+        "unitShort": "磅",
+        "date": "2026-11-19",
+        "note": "TR19-C-lb-148",
+        "err": "",
+        "notice": ""
+      },
+      "after": {
+        "text": "148",
+        "unit": "lb",
+        "unitName": "磅 lb",
+        "unitShort": "磅",
+        "date": "2026-11-19",
+        "note": "TR19-C-lb-148",
+        "err": "",
+        "notice": ""
+      },
+      "canSave": true,
+      "button": {
+        "text": "保存",
+        "disabled": "false"
+      },
+      "cancelPath": "pages/weight/index",
+      "newForm": {
+        "text": "",
+        "unit": "jin",
+        "unitName": "斤",
+        "unitShort": "斤",
+        "date": "2026-11-20",
+        "note": "",
+        "err": "",
+        "notice": ""
+      },
+      "newEditing": false,
+      "storageWeights": []
+    },
+    {
+      "variant": "decimal-round",
+      "originType": "empty-list",
+      "hypothesis": "多小数输入应有明确精度反馈，不抹掉日期备注",
+      "start": "2026-11-19T17:35:59.319Z",
+      "end": "2026-11-19T17:36:23.657Z",
+      "activeInteractionSeconds": 24.338,
+      "totalActiveSeconds": 149.587,
+      "before": {
+        "text": "67.55",
+        "unit": "kg",
+        "unitName": "公斤 kg",
+        "unitShort": "公斤",
+        "date": "2026-11-19",
+        "note": "TR19-C-decimal-round",
+        "err": "",
+        "notice": "已按 0.1 公斤取整为 67.6 公斤"
+      },
+      "after": {
+        "text": "67.55",
+        "unit": "kg",
+        "unitName": "公斤 kg",
+        "unitShort": "公斤",
+        "date": "2026-11-19",
+        "note": "TR19-C-decimal-round",
+        "err": "",
+        "notice": "已按 0.1 公斤取整为 67.6 公斤"
+      },
+      "canSave": true,
+      "button": {
+        "text": "保存",
+        "disabled": "false"
+      },
+      "cancelPath": "pages/weight/list",
+      "newForm": {
+        "text": "",
+        "unit": "jin",
+        "unitName": "斤",
+        "unitShort": "斤",
+        "date": "2026-11-20",
+        "note": "",
+        "err": "",
+        "notice": ""
+      },
+      "newEditing": false,
+      "storageWeights": []
+    },
+    {
+      "variant": "leading-zero",
+      "originType": "overview",
+      "hypothesis": "前导零与退格重输是否改变数值解释",
+      "start": "2026-11-19T17:36:34.724Z",
+      "end": "2026-11-19T17:37:03.797Z",
+      "activeInteractionSeconds": 29.073,
+      "totalActiveSeconds": 178.66,
+      "before": {
+        "text": "67.5",
+        "unit": "kg",
+        "unitName": "公斤 kg",
+        "unitShort": "公斤",
+        "date": "2026-11-19",
+        "note": "TR19-C-leading-zero",
+        "err": "",
+        "notice": ""
+      },
+      "after": {
+        "text": "67.5",
+        "unit": "kg",
+        "unitName": "公斤 kg",
+        "unitShort": "公斤",
+        "date": "2026-11-19",
+        "note": "TR19-C-leading-zero",
+        "err": "",
+        "notice": ""
+      },
+      "canSave": true,
+      "button": {
+        "text": "保存",
+        "disabled": "false"
+      },
+      "cancelPath": "pages/overview/index",
+      "newForm": {
+        "text": "",
+        "unit": "jin",
+        "unitName": "斤",
+        "unitShort": "斤",
+        "date": "2026-11-20",
+        "note": "",
+        "err": "",
+        "notice": ""
+      },
+      "newEditing": false,
+      "storageWeights": []
+    },
+    {
+      "variant": "trailing-dot",
+      "originType": "overview",
+      "hypothesis": "小数点结尾经过子层往返如何保持",
+      "start": "2026-11-19T17:37:15.062Z",
+      "end": "2026-11-19T17:37:35.855Z",
+      "activeInteractionSeconds": 20.793,
+      "totalActiveSeconds": 199.453,
+      "before": {
+        "text": "135.",
+        "unit": "jin",
+        "unitName": "斤",
+        "unitShort": "斤",
+        "date": "2026-11-19",
+        "note": "TR19-C-trailing-dot",
+        "err": "",
+        "notice": ""
+      },
+      "after": {
+        "text": "135.",
+        "unit": "jin",
+        "unitName": "斤",
+        "unitShort": "斤",
+        "date": "2026-11-19",
+        "note": "TR19-C-trailing-dot",
+        "err": "",
+        "notice": ""
+      },
+      "canSave": true,
+      "button": {
+        "text": "保存",
+        "disabled": "false"
+      },
+      "cancelPath": "pages/overview/index",
+      "newForm": {
+        "text": "",
+        "unit": "jin",
+        "unitName": "斤",
+        "unitShort": "斤",
+        "date": "2026-11-20",
+        "note": "",
+        "err": "",
+        "notice": ""
+      },
+      "newEditing": false,
+      "storageWeights": []
+    },
+    {
+      "variant": "decimal-first",
+      "originType": "home",
+      "hypothesis": "先按小数点输入是否得到清晰边界反馈",
+      "start": "2026-11-19T17:37:47.014Z",
+      "end": "2026-11-19T17:38:07.713Z",
+      "activeInteractionSeconds": 20.699,
+      "totalActiveSeconds": 220.15200000000002,
+      "before": {
+        "text": "0.5",
+        "unit": "kg",
+        "unitName": "公斤 kg",
+        "unitShort": "公斤",
+        "date": "2026-11-19",
+        "note": "TR19-C-decimal-first",
+        "err": "请输入 10 ~ 500 公斤之间的体重",
+        "notice": ""
+      },
+      "after": {
+        "text": "0.5",
+        "unit": "kg",
+        "unitName": "公斤 kg",
+        "unitShort": "公斤",
+        "date": "2026-11-19",
+        "note": "TR19-C-decimal-first",
+        "err": "请输入 10 ~ 500 公斤之间的体重",
+        "notice": ""
+      },
+      "canSave": false,
+      "button": {
+        "text": "保存",
+        "disabled": "true"
+      },
+      "cancelPath": "pages/weight/index",
+      "newForm": {
+        "text": "",
+        "unit": "jin",
+        "unitName": "斤",
+        "unitShort": "斤",
+        "date": "2026-11-20",
+        "note": "",
+        "err": "",
+        "notice": ""
+      },
+      "newEditing": false,
+      "storageWeights": []
+    },
+    {
+      "variant": "note-50",
+      "originType": "empty-list",
+      "hypothesis": "50字符备注与折叠/辅助返回保持",
+      "start": "2026-11-19T17:38:18.378Z",
+      "end": "2026-11-19T17:38:41.859Z",
+      "activeInteractionSeconds": 23.481,
+      "totalActiveSeconds": 243.633,
+      "before": {
+        "text": "67.5",
+        "unit": "kg",
+        "unitName": "公斤 kg",
+        "unitShort": "公斤",
+        "date": "2026-11-19",
+        "note": "备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备",
+        "err": "",
+        "notice": ""
+      },
+      "after": {
+        "text": "67.5",
+        "unit": "kg",
+        "unitName": "公斤 kg",
+        "unitShort": "公斤",
+        "date": "2026-11-19",
+        "note": "备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备",
+        "err": "",
+        "notice": ""
+      },
+      "canSave": true,
+      "button": {
+        "text": "保存",
+        "disabled": "false"
+      },
+      "cancelPath": "pages/weight/list",
+      "newForm": {
+        "text": "",
+        "unit": "jin",
+        "unitName": "斤",
+        "unitShort": "斤",
+        "date": "2026-11-20",
+        "note": "",
+        "err": "",
+        "notice": ""
+      },
+      "newEditing": false,
+      "storageWeights": []
+    },
+    {
+      "variant": "note-51",
+      "originType": "overview",
+      "hypothesis": "51字符备注的错误/截断行为与数值保护",
+      "start": "2026-11-19T17:38:52.892Z",
+      "end": "2026-11-19T17:39:13.621Z",
+      "activeInteractionSeconds": 20.729,
+      "totalActiveSeconds": 264.362,
+      "before": {
+        "text": "67.5",
+        "unit": "kg",
+        "unitName": "公斤 kg",
+        "unitShort": "公斤",
+        "date": "2026-11-19",
+        "note": "备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备",
+        "err": "备注最多 50 字",
+        "notice": ""
+      },
+      "after": {
+        "text": "67.5",
+        "unit": "kg",
+        "unitName": "公斤 kg",
+        "unitShort": "公斤",
+        "date": "2026-11-19",
+        "note": "备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备",
+        "err": "备注最多 50 字",
+        "notice": ""
+      },
+      "canSave": false,
+      "button": {
+        "text": "保存",
+        "disabled": "true"
+      },
+      "cancelPath": "pages/overview/index",
+      "newForm": {
+        "text": "",
+        "unit": "jin",
+        "unitName": "斤",
+        "unitShort": "斤",
+        "date": "2026-11-20",
+        "note": "",
+        "err": "",
+        "notice": ""
+      },
+      "newEditing": false,
+      "storageWeights": []
+    },
+    {
+      "variant": "note-emoji",
+      "originType": "overview",
+      "hypothesis": "含emoji备注长度及保留行为",
+      "start": "2026-11-19T17:39:24.472Z",
+      "end": "2026-11-19T17:39:44.259Z",
+      "activeInteractionSeconds": 19.787,
+      "totalActiveSeconds": 284.149,
+      "before": {
+        "text": "135",
+        "unit": "jin",
+        "unitName": "斤",
+        "unitShort": "斤",
+        "date": "2026-11-19",
+        "note": "备🙂备🙂备🙂备🙂备🙂备🙂备🙂备🙂备🙂备🙂备🙂备🙂备🙂备🙂备🙂备🙂备🙂",
+        "err": "备注最多 50 字",
+        "notice": ""
+      },
+      "after": {
+        "text": "135",
+        "unit": "jin",
+        "unitName": "斤",
+        "unitShort": "斤",
+        "date": "2026-11-19",
+        "note": "备🙂备🙂备🙂备🙂备🙂备🙂备🙂备🙂备🙂备🙂备🙂备🙂备🙂备🙂备🙂备🙂备🙂",
+        "err": "备注最多 50 字",
+        "notice": ""
+      },
+      "canSave": false,
+      "button": {
+        "text": "保存",
+        "disabled": "true"
+      },
+      "cancelPath": "pages/overview/index",
+      "newForm": {
+        "text": "",
+        "unit": "jin",
+        "unitName": "斤",
+        "unitShort": "斤",
+        "date": "2026-11-20",
+        "note": "",
+        "err": "",
+        "notice": ""
+      },
+      "newEditing": false,
+      "storageWeights": []
+    },
+    {
+      "variant": "unit-cancel-confirm",
+      "originType": "home",
+      "hypothesis": "单位转换取消与确认对同一数字的两种结果",
+      "start": "2026-11-19T17:39:55.285Z",
+      "end": "2026-11-19T17:40:20.603Z",
+      "activeInteractionSeconds": 25.318,
+      "totalActiveSeconds": 309.467,
+      "before": {
+        "text": "135",
+        "unit": "jin",
+        "unitName": "斤",
+        "unitShort": "斤",
+        "date": "2026-11-19",
+        "note": "TR19-C-unit-cancel-confirm",
+        "err": "",
+        "notice": ""
+      },
+      "after": {
+        "text": "135",
+        "unit": "kg",
+        "unitName": "公斤 kg",
+        "unitShort": "公斤",
+        "date": "2026-11-19",
+        "note": "TR19-C-unit-cancel-confirm",
+        "err": "",
+        "notice": ""
+      },
+      "canSave": true,
+      "button": {
+        "text": "保存",
+        "disabled": "false"
+      },
+      "cancelPath": "pages/weight/index",
+      "newForm": {
+        "text": "",
+        "unit": "jin",
+        "unitName": "斤",
+        "unitShort": "斤",
+        "date": "2026-11-20",
+        "note": "",
+        "err": "",
+        "notice": ""
+      },
+      "newEditing": false,
+      "storageWeights": []
+    },
+    {
+      "variant": "quick-date",
+      "originType": "empty-list",
+      "hypothesis": "昨天/今天连续快捷选择，最终意图在候选回填中受保护",
+      "start": "2026-11-19T17:40:31.469Z",
+      "end": "2026-11-19T17:40:54.187Z",
+      "activeInteractionSeconds": 22.718,
+      "totalActiveSeconds": 332.185,
+      "before": {
+        "text": "67.5",
+        "unit": "kg",
+        "unitName": "公斤 kg",
+        "unitShort": "公斤",
+        "date": "2026-11-19",
+        "note": "TR19-C-quick-date",
+        "err": "",
+        "notice": ""
+      },
+      "after": {
+        "text": "67.5",
+        "unit": "kg",
+        "unitName": "公斤 kg",
+        "unitShort": "公斤",
+        "date": "2026-11-20",
+        "note": "TR19-C-quick-date",
+        "err": "",
+        "notice": ""
+      },
+      "canSave": true,
+      "button": {
+        "text": "保存",
+        "disabled": "false"
+      },
+      "cancelPath": "pages/weight/list",
+      "newForm": {
+        "text": "",
+        "unit": "jin",
+        "unitName": "斤",
+        "unitShort": "斤",
+        "date": "2026-11-20",
+        "note": "",
+        "err": "",
+        "notice": ""
+      },
+      "newEditing": false,
+      "storageWeights": []
+    },
+    {
+      "variant": "voice-empty-note",
+      "originType": "overview",
+      "hypothesis": "主动删空备注后候选备注不能重新填入",
+      "start": "2026-11-19T17:41:05.224Z",
+      "end": "2026-11-19T17:41:24.263Z",
+      "activeInteractionSeconds": 19.039,
+      "totalActiveSeconds": 351.224,
+      "before": {
+        "text": "67.5",
+        "unit": "kg",
+        "unitName": "公斤 kg",
+        "unitShort": "公斤",
+        "date": "2026-11-19",
+        "note": "TR19-C-voice-empty-note",
+        "err": "",
+        "notice": ""
+      },
+      "after": {
+        "text": "67.5",
+        "unit": "kg",
+        "unitName": "公斤 kg",
+        "unitShort": "公斤",
+        "date": "2026-11-19",
+        "note": "",
+        "err": "",
+        "notice": ""
+      },
+      "canSave": true,
+      "button": {
+        "text": "保存",
+        "disabled": "false"
+      },
+      "cancelPath": "pages/overview/index",
+      "newForm": {
+        "text": "",
+        "unit": "jin",
+        "unitName": "斤",
+        "unitShort": "斤",
+        "date": "2026-11-20",
+        "note": "",
+        "err": "",
+        "notice": ""
+      },
+      "newEditing": false,
+      "storageWeights": []
+    },
+    {
+      "variant": "voice-current-unit",
+      "originType": "overview",
+      "hypothesis": "显式当前单位而数值空，应保护整组",
+      "start": "2026-11-19T17:41:35.214Z",
+      "end": "2026-11-19T17:41:50.441Z",
+      "activeInteractionSeconds": 15.227,
+      "totalActiveSeconds": 366.45099999999996,
+      "before": {
+        "text": "",
+        "unit": "jin",
+        "unitName": "斤",
+        "unitShort": "斤",
+        "date": "2026-11-19",
+        "note": "TR19-C-voice-current-unit",
+        "err": "",
+        "notice": ""
+      },
+      "after": {
+        "text": "",
+        "unit": "jin",
+        "unitName": "斤",
+        "unitShort": "斤",
+        "date": "2026-11-19",
+        "note": "TR19-C-voice-current-unit",
+        "err": "",
+        "notice": ""
+      },
+      "canSave": false,
+      "button": {
+        "text": "保存",
+        "disabled": "true"
+      },
+      "cancelPath": "pages/overview/index",
+      "newForm": {
+        "text": "",
+        "unit": "jin",
+        "unitName": "斤",
+        "unitShort": "斤",
+        "date": "2026-11-20",
+        "note": "",
+        "err": "",
+        "notice": ""
+      },
+      "newEditing": false,
+      "storageWeights": []
+    },
+    {
+      "variant": "voice-untouched",
+      "originType": "home",
+      "hypothesis": "未触碰字段可以接受公斤候选并编辑备注",
+      "start": "2026-11-19T17:42:01.255Z",
+      "end": "2026-11-19T17:42:17.945Z",
+      "activeInteractionSeconds": 16.69,
+      "totalActiveSeconds": 383.14099999999996,
+      "before": {
+        "text": "",
+        "unit": "jin",
+        "unitName": "斤",
+        "unitShort": "斤",
+        "date": "2026-11-19",
+        "note": "TR19-C-voice-untouched",
+        "err": "",
+        "notice": ""
+      },
+      "after": {
+        "text": "67.5",
+        "unit": "kg",
+        "unitName": "公斤 kg",
+        "unitShort": "公斤",
+        "date": "2026-11-19",
+        "note": "TR19-C-voice-untouched",
+        "err": "",
+        "notice": ""
+      },
+      "canSave": true,
+      "button": {
+        "text": "保存",
+        "disabled": "false"
+      },
+      "cancelPath": "pages/weight/index",
+      "newForm": {
+        "text": "",
+        "unit": "jin",
+        "unitName": "斤",
+        "unitShort": "斤",
+        "date": "2026-11-20",
+        "note": "",
+        "err": "",
+        "notice": ""
+      },
+      "newEditing": false,
+      "storageWeights": []
+    },
+    {
+      "variant": "failure-note",
+      "originType": "empty-list",
+      "hypothesis": "保存失败后长备注和日期能否再次经历辅助往返",
+      "start": "2026-11-19T17:42:28.549Z",
+      "end": "2026-11-19T17:42:52.850Z",
+      "activeInteractionSeconds": 24.301,
+      "totalActiveSeconds": 407.44199999999995,
+      "before": {
+        "text": "67.5",
+        "unit": "kg",
+        "unitName": "公斤 kg",
+        "unitShort": "公斤",
+        "date": "2026-11-19",
+        "note": "TR19-C-failure-note",
+        "err": "",
+        "notice": ""
+      },
+      "after": {
+        "text": "67.5",
+        "unit": "kg",
+        "unitName": "公斤 kg",
+        "unitShort": "公斤",
+        "date": "2026-11-19",
+        "note": "TR19-C-failure-note",
+        "err": "",
+        "notice": ""
+      },
+      "canSave": true,
+      "button": {
+        "text": "保存",
+        "disabled": "false"
+      },
+      "cancelPath": "pages/weight/list",
+      "newForm": {
+        "text": "",
+        "unit": "jin",
+        "unitName": "斤",
+        "unitShort": "斤",
+        "date": "2026-11-20",
+        "note": "",
+        "err": "",
+        "notice": ""
+      },
+      "newEditing": false,
+      "storageWeights": []
+    },
+    {
+      "variant": "settings-existing",
+      "originType": "overview",
+      "hypothesis": "已填kg表单在全局单位变jin后仍以kg解释",
+      "start": "2026-11-19T17:43:03.887Z",
+      "end": "2026-11-19T17:43:28.122Z",
+      "activeInteractionSeconds": 24.235,
+      "totalActiveSeconds": 431.67699999999996,
+      "before": {
+        "text": "67.5",
+        "unit": "kg",
+        "unitName": "公斤 kg",
+        "unitShort": "公斤",
+        "date": "2026-11-19",
+        "note": "TR19-C-settings-existing",
+        "err": "",
+        "notice": ""
+      },
+      "after": {
+        "text": "67.5",
+        "unit": "kg",
+        "unitName": "公斤 kg",
+        "unitShort": "公斤",
+        "date": "2026-11-19",
+        "note": "TR19-C-settings-existing",
+        "err": "",
+        "notice": ""
+      },
+      "canSave": true,
+      "button": {
+        "text": "保存",
+        "disabled": "false"
+      },
+      "cancelPath": "pages/overview/index",
+      "newForm": {
+        "text": "",
+        "unit": "jin",
+        "unitName": "斤",
+        "unitShort": "斤",
+        "date": "2026-11-20",
+        "note": "",
+        "err": "",
+        "notice": ""
+      },
+      "newEditing": false,
+      "storageWeights": []
+    },
+    {
+      "variant": "settings-empty",
+      "originType": "overview",
+      "hypothesis": "未触碰空表应采用全局新单位",
+      "start": "2026-11-19T17:43:39.012Z",
+      "end": "2026-11-19T17:43:57.820Z",
+      "activeInteractionSeconds": 18.808,
+      "totalActiveSeconds": 450.48499999999996,
+      "before": {
+        "text": "",
+        "unit": "jin",
+        "unitName": "斤",
+        "unitShort": "斤",
+        "date": "2026-11-19",
+        "note": "TR19-C-settings-empty",
+        "err": "",
+        "notice": ""
+      },
+      "after": {
+        "text": "",
+        "unit": "kg",
+        "unitName": "公斤 kg",
+        "unitShort": "公斤",
+        "date": "2026-11-19",
+        "note": "TR19-C-settings-empty",
+        "err": "",
+        "notice": ""
+      },
+      "canSave": false,
+      "button": {
+        "text": "保存",
+        "disabled": "true"
+      },
+      "cancelPath": "pages/overview/index",
+      "newForm": {
+        "text": "",
+        "unit": "kg",
+        "unitName": "公斤 kg",
+        "unitShort": "公斤",
+        "date": "2026-11-20",
+        "note": "",
+        "err": "",
+        "notice": ""
+      },
+      "newEditing": false,
+      "storageWeights": []
+    },
+    {
+      "variant": "new-session",
+      "originType": "home",
+      "hypothesis": "取消有备注旧表后新建必须清空",
+      "start": "2026-11-19T17:44:08.398Z",
+      "end": "2026-11-19T17:44:29.975Z",
+      "activeInteractionSeconds": 21.577,
+      "totalActiveSeconds": 472.06199999999995,
+      "before": {
+        "text": "135",
+        "unit": "jin",
+        "unitName": "斤",
+        "unitShort": "斤",
+        "date": "2026-11-19",
+        "note": "TR19-C-new-session",
+        "err": "",
+        "notice": ""
+      },
+      "after": {
+        "text": "135",
+        "unit": "jin",
+        "unitName": "斤",
+        "unitShort": "斤",
+        "date": "2026-11-19",
+        "note": "TR19-C-new-session",
+        "err": "",
+        "notice": ""
+      },
+      "canSave": true,
+      "button": {
+        "text": "保存",
+        "disabled": "false"
+      },
+      "cancelPath": "pages/weight/index",
+      "newForm": {
+        "text": "",
+        "unit": "jin",
+        "unitName": "斤",
+        "unitShort": "斤",
+        "date": "2026-11-20",
+        "note": "",
+        "err": "",
+        "notice": ""
+      },
+      "newEditing": false,
+      "storageWeights": []
+    },
+    {
+      "variant": "repeat-unit",
+      "originType": "empty-list",
+      "hypothesis": "同单位重复选择与子层取消不重解释数字",
+      "start": "2026-11-19T17:44:40.900Z",
+      "end": "2026-11-19T17:45:04.298Z",
+      "activeInteractionSeconds": 23.398,
+      "totalActiveSeconds": 495.46,
+      "before": {
+        "text": "67.5",
+        "unit": "kg",
+        "unitName": "公斤 kg",
+        "unitShort": "公斤",
+        "date": "2026-11-19",
+        "note": "TR19-C-repeat-unit",
+        "err": "",
+        "notice": ""
+      },
+      "after": {
+        "text": "67.5",
+        "unit": "kg",
+        "unitName": "公斤 kg",
+        "unitShort": "公斤",
+        "date": "2026-11-19",
+        "note": "TR19-C-repeat-unit",
+        "err": "",
+        "notice": ""
+      },
+      "canSave": true,
+      "button": {
+        "text": "保存",
+        "disabled": "false"
+      },
+      "cancelPath": "pages/weight/list",
+      "newForm": {
+        "text": "",
+        "unit": "jin",
+        "unitName": "斤",
+        "unitShort": "斤",
+        "date": "2026-11-20",
+        "note": "",
+        "err": "",
+        "notice": ""
+      },
+      "newEditing": false,
+      "storageWeights": []
+    },
+    {
+      "variant": "voice-date-yesterday",
+      "originType": "overview",
+      "hypothesis": "手选昨天、候选今天仍保手选日期",
+      "start": "2026-11-19T17:45:15.374Z",
+      "end": "2026-11-19T17:45:33.521Z",
+      "activeInteractionSeconds": 18.147,
+      "totalActiveSeconds": 513.607,
+      "before": {
+        "text": "135",
+        "unit": "jin",
+        "unitName": "斤",
+        "unitShort": "斤",
+        "date": "2026-11-19",
+        "note": "TR19-C-voice-date-yesterday",
+        "err": "",
+        "notice": ""
+      },
+      "after": {
+        "text": "135",
+        "unit": "jin",
+        "unitName": "斤",
+        "unitShort": "斤",
+        "date": "2026-11-19",
+        "note": "TR19-C-voice-date-yesterday",
+        "err": "",
+        "notice": ""
+      },
+      "canSave": true,
+      "button": {
+        "text": "保存",
+        "disabled": "false"
+      },
+      "cancelPath": "pages/overview/index",
+      "newForm": {
+        "text": "",
+        "unit": "jin",
+        "unitName": "斤",
+        "unitShort": "斤",
+        "date": "2026-11-20",
+        "note": "",
+        "err": "",
+        "notice": ""
+      },
+      "newEditing": false,
+      "storageWeights": []
+    },
+    {
+      "variant": "zero-kg",
+      "originType": "overview",
+      "hypothesis": "零输入错误与辅助返回内容",
+      "start": "2026-11-19T17:45:44.354Z",
+      "end": "2026-11-19T17:46:02.218Z",
+      "activeInteractionSeconds": 17.864,
+      "totalActiveSeconds": 531.471,
+      "before": {
+        "text": "0",
+        "unit": "kg",
+        "unitName": "公斤 kg",
+        "unitShort": "公斤",
+        "date": "2026-11-19",
+        "note": "TR19-C-zero-kg",
+        "err": "请输入 10 ~ 500 公斤之间的体重",
+        "notice": ""
+      },
+      "after": {
+        "text": "0",
+        "unit": "kg",
+        "unitName": "公斤 kg",
+        "unitShort": "公斤",
+        "date": "2026-11-19",
+        "note": "TR19-C-zero-kg",
+        "err": "请输入 10 ~ 500 公斤之间的体重",
+        "notice": ""
+      },
+      "canSave": false,
+      "button": {
+        "text": "保存",
+        "disabled": "true"
+      },
+      "cancelPath": "pages/overview/index",
+      "newForm": {
+        "text": "",
+        "unit": "jin",
+        "unitName": "斤",
+        "unitShort": "斤",
+        "date": "2026-11-20",
+        "note": "",
+        "err": "",
+        "notice": ""
+      },
+      "newEditing": false,
+      "storageWeights": []
+    },
+    {
+      "variant": "over-kg",
+      "originType": "home",
+      "hypothesis": "公斤上界外值不会因辅助返回而合法",
+      "start": "2026-11-19T17:46:13.847Z",
+      "end": "2026-11-19T17:46:37.246Z",
+      "activeInteractionSeconds": 23.399,
+      "totalActiveSeconds": 554.87,
+      "before": {
+        "text": "500.1",
+        "unit": "kg",
+        "unitName": "公斤 kg",
+        "unitShort": "公斤",
+        "date": "2026-11-19",
+        "note": "TR19-C-over-kg",
+        "err": "请输入 10 ~ 500 公斤之间的体重",
+        "notice": ""
+      },
+      "after": {
+        "text": "500.1",
+        "unit": "kg",
+        "unitName": "公斤 kg",
+        "unitShort": "公斤",
+        "date": "2026-11-19",
+        "note": "TR19-C-over-kg",
+        "err": "请输入 10 ~ 500 公斤之间的体重",
+        "notice": ""
+      },
+      "canSave": false,
+      "button": {
+        "text": "保存",
+        "disabled": "true"
+      },
+      "cancelPath": "pages/weight/index",
+      "newForm": {
+        "text": "",
+        "unit": "jin",
+        "unitName": "斤",
+        "unitShort": "斤",
+        "date": "2026-11-20",
+        "note": "",
+        "err": "",
+        "notice": ""
+      },
+      "newEditing": false,
+      "storageWeights": []
+    },
+    {
+      "variant": "under-jin",
+      "originType": "empty-list",
+      "hypothesis": "斤下界外值保留与提示",
+      "start": "2026-11-19T17:46:48.356Z",
+      "end": "2026-11-19T17:47:11.698Z",
+      "activeInteractionSeconds": 23.342,
+      "totalActiveSeconds": 578.212,
+      "before": {
+        "text": "19.9",
+        "unit": "jin",
+        "unitName": "斤",
+        "unitShort": "斤",
+        "date": "2026-11-19",
+        "note": "TR19-C-under-jin",
+        "err": "请输入 10 ~ 500 公斤之间的体重",
+        "notice": ""
+      },
+      "after": {
+        "text": "19.9",
+        "unit": "jin",
+        "unitName": "斤",
+        "unitShort": "斤",
+        "date": "2026-11-19",
+        "note": "TR19-C-under-jin",
+        "err": "请输入 10 ~ 500 公斤之间的体重",
+        "notice": ""
+      },
+      "canSave": false,
+      "button": {
+        "text": "保存",
+        "disabled": "true"
+      },
+      "cancelPath": "pages/weight/list",
+      "newForm": {
+        "text": "",
+        "unit": "jin",
+        "unitName": "斤",
+        "unitShort": "斤",
+        "date": "2026-11-20",
+        "note": "",
+        "err": "",
+        "notice": ""
+      },
+      "newEditing": false,
+      "storageWeights": []
+    },
+    {
+      "variant": "over-jin",
+      "originType": "overview",
+      "hypothesis": "斤上界外值保留与提示",
+      "start": "2026-11-19T17:47:22.721Z",
+      "end": "2026-11-19T17:47:45.303Z",
+      "activeInteractionSeconds": 22.582,
+      "totalActiveSeconds": 600.794,
+      "before": {
+        "text": "1000.1",
+        "unit": "jin",
+        "unitName": "斤",
+        "unitShort": "斤",
+        "date": "2026-11-19",
+        "note": "TR19-C-over-jin",
+        "err": "请输入 10 ~ 500 公斤之间的体重",
+        "notice": ""
+      },
+      "after": {
+        "text": "1000.1",
+        "unit": "jin",
+        "unitName": "斤",
+        "unitShort": "斤",
+        "date": "2026-11-19",
+        "note": "TR19-C-over-jin",
+        "err": "请输入 10 ~ 500 公斤之间的体重",
+        "notice": ""
+      },
+      "canSave": false,
+      "button": {
+        "text": "保存",
+        "disabled": "true"
+      },
+      "cancelPath": "pages/overview/index",
+      "newForm": {
+        "text": "",
+        "unit": "jin",
+        "unitName": "斤",
+        "unitShort": "斤",
+        "date": "2026-11-20",
+        "note": "",
+        "err": "",
+        "notice": ""
+      },
+      "newEditing": false,
+      "storageWeights": []
+    }
+  ]
+}

@@ -1,0 +1,75 @@
+{
+  "log": [
+    {
+      "at": 1795172066802,
+      "seq": 0,
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "rule": "",
+      "label": ""
+    },
+    {
+      "at": 1795172066802,
+      "seq": 1,
+      "op": "getStorageCallback",
+      "key": "shelf-life-manager-v1_todo",
+      "type": "success"
+    },
+    {
+      "at": 1795172066802,
+      "seq": 2,
+      "op": "setStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "rule": "hold",
+      "label": "R15-024-Q01-legal-admit",
+      "data": {
+        "version": 1,
+        "tasks": [
+          {
+            "id": "TR19-R15-queue-A",
+            "title": "TR19-R15-queue-A",
+            "dueISO": "2026-11-20",
+            "repeat": "",
+            "note": "TR19-R15",
+            "source": "manual",
+            "done": true,
+            "doneAt": "2026-11-20T10:54:26.802Z",
+            "createdAt": "2026-11-20T00:00:00.000Z"
+          },
+          {
+            "id": "TR19-R15-queue-C",
+            "title": "TR19-R15-queue-C",
+            "dueISO": "2026-11-20",
+            "repeat": "",
+            "note": "TR19-R15",
+            "source": "manual",
+            "done": false,
+            "doneAt": null,
+            "createdAt": "2026-11-20T00:00:00.000Z"
+          }
+        ],
+        "updatedAt": 1795172066802
+      }
+    }
+  ],
+  "pending": 1,
+  "holds": 1,
+  "rules": [
+    {
+      "api": "setStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "mode": "hold",
+      "left": 0,
+      "label": "R15-024-Q01-legal-admit"
+    },
+    {
+      "api": "removeStorage",
+      "key": "shelf-life-manager-v1",
+      "mode": "fail",
+      "left": 1,
+      "label": "R15-024-Q01-legal-clear-fail"
+    }
+  ],
+  "privacy": "success",
+  "outbound": 0
+}

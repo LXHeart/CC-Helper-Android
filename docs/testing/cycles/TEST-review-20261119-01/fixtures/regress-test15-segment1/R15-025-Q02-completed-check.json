@@ -1,0 +1,10 @@
+{
+  "resolved": true,
+  "oneOutput": true,
+  "threshold": true,
+  "mainAfterCallback": true,
+  "rawThreshold": true,
+  "complete12": true,
+  "allTodo": true,
+  "onlyPredecessorMainWrite": true
+}

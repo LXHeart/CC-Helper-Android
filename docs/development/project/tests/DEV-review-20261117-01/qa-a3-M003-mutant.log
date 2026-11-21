@@ -1,0 +1,54 @@
+TAP version 13
+# Subtest: TC003 voice kg + jin preference survives full lifecycle before-reader-ready
+not ok 1 - TC003 voice kg + jin preference survives full lifecycle before-reader-ready
+  ---
+  duration_ms: 17.627833
+  type: 'test'
+  location: '/private/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/qa-a3-M003-deUkN3/tests/review-a3-lifecycle.test.js:16:60'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    'jin' !== 'kg'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'kg'
+  actual: 'jin'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (/private/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/qa-a3-M003-deUkN3/tests/review-a3-lifecycle.test.js:26:43)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: TC003 voice kg + jin preference survives full lifecycle after-loaded
+not ok 2 - TC003 voice kg + jin preference survives full lifecycle after-loaded
+  ---
+  duration_ms: 5.151167
+  type: 'test'
+  location: '/private/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/qa-a3-M003-deUkN3/tests/review-a3-lifecycle.test.js:16:60'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    'jin' !== 'kg'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'kg'
+  actual: 'jin'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (/private/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/qa-a3-M003-deUkN3/tests/review-a3-lifecycle.test.js:26:43)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 0
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 69.839375

@@ -1,0 +1,16 @@
+{
+  "pages": [
+    "pages/overview/index"
+  ],
+  "hooks": [
+    "undefined",
+    "undefined",
+    "undefined"
+  ],
+  "maintenance": null,
+  "system": {
+    "SDKVersion": "3.18.0",
+    "windowWidth": 375,
+    "windowHeight": 721
+  }
+}

@@ -1,0 +1,21 @@
+REPRODUCED R1-main-read-failure
+REPRODUCED R1-todo-read-failure
+REPRODUCED R1-read-failure-with-prefs
+REPRODUCED R1-clear-read-failure-false-success
+REPRODUCED R15-ledger-failed-delete
+REPRODUCED R5-voice-unit-overwrite
+REPRODUCED R4-todo-stale-rmw
+REPRODUCED R16-backup-fails-raw-overwritten
+REPRODUCED R2-todo-clear-cross-module
+REPRODUCED R6-overview-cancel
+REPRODUCED R7-corrupt-card
+REPRODUCED R8-category-double-submit
+REPRODUCED R9-retry-no-read
+REPRODUCED R9-startup-retry
+REPRODUCED R10-compress-wrong-file
+REPRODUCED R11-stitch-reorder-delete
+REPRODUCED R12-stitch-gap
+REPRODUCED R13-stitch-export-ratio
+REPRODUCED R14-grid-aborts-on-failure
+REPRODUCED R3-partial-clear-stale-draft
+Observed 20 synthetic scenarios covering 15 confirmed findings and one known contract conflict. This is defect reproduction, not product acceptance PASS.

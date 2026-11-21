@@ -1,0 +1,4 @@
+{
+  "path": "pages/todo/index",
+  "wxml": "<view class=\"page todo-page\"><view class=\"topbar\"><view class=\"topbar-l\"><view class=\"topbar-t\">待办</view><view class=\"topbar-s\">打开就能看到今天该做什么</view></view><view class=\"topbar-btn\">说一句话</view><view class=\"topbar-btn td-set-btn\">设置</view></view><view class=\"card err-card\"><view class=\"err-t\">待办数据读取失败</view><view class=\"err-h\">数据可能已损坏。重试一下，或清空后重新开始</view><button class=\"btn-primary empty-btn\">重试</button><button class=\"btn-ghost empty-btn empty-btn2\">清空待办</button></view></view>"
+}

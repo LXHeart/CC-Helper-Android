@@ -1,0 +1,26 @@
+{
+  "log": [
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795102031932,
+      "n": 1
+    },
+    {
+      "op": "clipboard",
+      "at": 1795102031933
+    },
+    {
+      "op": "toast",
+      "title": "已复制到剪贴板",
+      "at": 1795102031933
+    }
+  ],
+  "counts": {
+    "getStorage:shelf-life-manager-v1_todo": 1
+  },
+  "pending": [],
+  "clipboard": [
+    "{\"schemaVersion\":5,\"exportedAt\":\"2026-11-19T15:27:11.931Z\",\"threshold\":7,\"notify\":false,\"dnd\":false,\"analytics\":false,\"categories\":[{\"id\":\"c_cos\",\"name\":\"化妆品\",\"def\":true,\"order\":1},{\"id\":\"c_food\",\"name\":\"食品\",\"def\":true,\"order\":2},{\"id\":\"c_med\",\"name\":\"药品\",\"def\":true,\"order\":3}],\"items\":[],\"weights\":[],\"weightSettings\":{\"unit\":\"kg\",\"heightCm\":null,\"targetWeightG\":null,\"targetDate\":\"\",\"onboarded\":false},\"ledgerEntries\":[],\"todo\":{\"version\":1,\"updatedAt\":1795102016869,\"tasks\":[{\"id\":\"TR19-B-todo\",\"title\":\"TR19-B-todo\",\"dueISO\":\"2026-11-19\",\"repeat\":\"\",\"note\":\"TR19\",\"source\":\"manual\",\"done\":false,\"doneAt\":null,\"createdAt\":\"2026-11-19T15:26:56.862Z\"}]}}"
+  ]
+}

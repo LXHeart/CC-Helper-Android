@@ -1,0 +1,21 @@
+{
+  "ok": true,
+  "tool": "automation_evaluate",
+  "clientName": "Codex",
+  "result": {
+    "success": true,
+    "result": {
+      "result": {
+        "route": "pages/kit/img",
+        "hasImg": false,
+        "imageReady": false,
+        "compressing": false,
+        "saving": false,
+        "sourceFeatures": {
+          "generation": "function",
+          "saveChecks": false
+        }
+      }
+    }
+  }
+}

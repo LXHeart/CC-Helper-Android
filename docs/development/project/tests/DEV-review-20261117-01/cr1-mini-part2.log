@@ -1,0 +1,609 @@
+TAP version 13
+# Subtest: TC-review-004-A102-01 slow failed undo preserves same child and 5-second retry, double click sends one operation
+ok 1 - TC-review-004-A102-01 slow failed undo preserves same child and 5-second retry, double click sends one operation
+  ---
+  duration_ms: 75.68975
+  type: 'test'
+  ...
+# Subtest: TC-review-004-A102-02 failed undo retry expires at five seconds without another write
+ok 2 - TC-review-004-A102-02 failed undo retry expires at five seconds without another write
+  ---
+  duration_ms: 5.453
+  type: 'test'
+  ...
+# Subtest: TC-review-004-A102-03 older undo success=false cannot replace or clear newer B undo
+ok 3 - TC-review-004-A102-03 older undo success=false cannot replace or clear newer B undo
+  ---
+  duration_ms: 5.769583
+  type: 'test'
+  ...
+# Subtest: TC-review-004-A102-03 older undo success=true cannot replace or clear newer B undo
+ok 4 - TC-review-004-A102-03 older undo success=true cannot replace or clear newer B undo
+  ---
+  duration_ms: 5.159125
+  type: 'test'
+  ...
+# Subtest: TC-review-004-A102-04 onUnload prevents late undo success=false from restoring page or timer
+ok 5 - TC-review-004-A102-04 onUnload prevents late undo success=false from restoring page or timer
+  ---
+  duration_ms: 4.167167
+  type: 'test'
+  ...
+# Subtest: TC-review-004-A102-04 onUnload prevents late undo success=true from restoring page or timer
+ok 6 - TC-review-004-A102-04 onUnload prevents late undo success=true from restoring page or timer
+  ---
+  duration_ms: 4.447792
+  type: 'test'
+  ...
+# Subtest: TC-review-004-A102-04 invalidateSessionState prevents late undo success=false from restoring page or timer
+ok 7 - TC-review-004-A102-04 invalidateSessionState prevents late undo success=false from restoring page or timer
+  ---
+  duration_ms: 4.458417
+  type: 'test'
+  ...
+# Subtest: TC-review-004-A102-04 invalidateSessionState prevents late undo success=true from restoring page or timer
+ok 8 - TC-review-004-A102-04 invalidateSessionState prevents late undo success=true from restoring page or timer
+  ---
+  duration_ms: 4.914542
+  type: 'test'
+  ...
+# Subtest: TC-review-004-A102-05 clear-done behind failed undo removes target and invalidates old retry
+ok 9 - TC-review-004-A102-05 clear-done behind failed undo removes target and invalidates old retry
+  ---
+  duration_ms: 5.091292
+  type: 'test'
+  ...
+# Subtest: TC-review-A1-LOG-A102-01 main failure emits safe code/key only and never raw values/error body
+ok 10 - TC-review-A1-LOG-A102-01 main failure emits safe code/key only and never raw values/error body
+  ---
+  duration_ms: 3.031792
+  type: 'test'
+  ...
+# Subtest: TC-review-A1-LOG-A102-01 prefs failure emits safe code/key only and never raw values/error body
+ok 11 - TC-review-A1-LOG-A102-01 prefs failure emits safe code/key only and never raw values/error body
+  ---
+  duration_ms: 2.258166
+  type: 'test'
+  ...
+# Subtest: TC-review-A1-LOG-A102-01 corrupted failure emits safe code/key only and never raw values/error body
+ok 12 - TC-review-A1-LOG-A102-01 corrupted failure emits safe code/key only and never raw values/error body
+  ---
+  duration_ms: 1.612583
+  type: 'test'
+  ...
+# Subtest: TC-review-A1-LOG-A102-01 aikey failure emits safe code/key only and never raw values/error body
+ok 13 - TC-review-A1-LOG-A102-01 aikey failure emits safe code/key only and never raw values/error body
+  ---
+  duration_ms: 1.598625
+  type: 'test'
+  ...
+# Subtest: TC-review-A1-LOG-A102-02 confirmed missing deletion stays idempotent without failure warnings
+ok 14 - TC-review-A1-LOG-A102-02 confirmed missing deletion stays idempotent without failure warnings
+  ---
+  duration_ms: 2.213917
+  type: 'test'
+  ...
+# 保存失败: storageWriteFailed
+# Subtest: TC-review-002 ledger confirm/fail -> unrelated successful write -> production cold load; real successful deletion control
+ok 15 - TC-review-002 ledger confirm/fail -> unrelated successful write -> production cold load; real successful deletion control
+  ---
+  duration_ms: 730.887083
+  type: 'test'
+  ...
+# Subtest: TC-review-004 independent list A/detail B competition, first write failure=false
+ok 16 - TC-review-004 independent list A/detail B competition, first write failure=false
+  ---
+  duration_ms: 21.549375
+  type: 'test'
+  ...
+# Subtest: TC-review-004 independent list A/detail B competition, first write failure=true
+ok 17 - TC-review-004 independent list A/detail B competition, first write failure=true
+  ---
+  duration_ms: 8.038208
+  type: 'test'
+  ...
+# Subtest: TC-review-004 pending repeated completion then undo targets actual generated child, preserves B
+not ok 18 - TC-review-004 pending repeated completion then undo targets actual generated child, preserves B
+  ---
+  duration_ms: 5.291875
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/review-a1-pages.test.js:27:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    0 !== 1
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 1
+  actual: 0
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (/Users/LXH/claude/CC Helper/miniprogram/tests/review-a1-pages.test.js:30:119)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: TC-review-004 cancel-complete and clear-done serialize as actions against latest tasks
+ok 19 - TC-review-004 cancel-complete and clear-done serialize as actions against latest tasks
+  ---
+  duration_ms: 7.615416
+  type: 'test'
+  ...
+# Subtest: TC-review-004 editThenClear: no stale edit resurrects cleared tasks
+ok 20 - TC-review-004 editThenClear: no stale edit resurrects cleared tasks
+  ---
+  duration_ms: 4.940084
+  type: 'test'
+  ...
+# Subtest: TC-review-004 clearThenEdit: no stale edit resurrects cleared tasks
+ok 21 - TC-review-004 clearThenEdit: no stale edit resurrects cleared tasks
+  ---
+  duration_ms: 4.240625
+  type: 'test'
+  ...
+# Subtest: TC-review-004 todo new form positive control, write failure keeps input; legitimate retry writes once
+ok 22 - TC-review-004 todo new form positive control, write failure keeps input; legitimate retry writes once
+  ---
+  duration_ms: 4.455958
+  type: 'test'
+  ...
+# Subtest: TC-review-009 category/add actual competition custom/custom
+ok 23 - TC-review-009 category/add actual competition custom/custom
+  ---
+  duration_ms: 7.129959
+  type: 'test'
+  ...
+# Subtest: TC-review-009 category/add actual competition custom/other
+ok 24 - TC-review-009 category/add actual competition custom/other
+  ---
+  duration_ms: 4.565792
+  type: 'test'
+  ...
+# 保存失败: storageWriteFailed
+# Subtest: TC-review-009 same-page double confirm one write; failed create preserves input and allows retry
+ok 25 - TC-review-009 same-page double confirm one write; failed create preserves input and allows retry
+  ---
+  duration_ms: 3.190875
+  type: 'test'
+  ...
+# Subtest: TC-review-009 two existing categories renamed to same name compete inside commit, loser unchanged
+ok 26 - TC-review-009 two existing categories renamed to same name compete inside commit, loser unchanged
+  ---
+  duration_ms: 3.082292
+  type: 'test'
+  ...
+# Subtest: TC-review-010 overview/index error -> page retry performs new read, clears shared error, zero business writes
+ok 27 - TC-review-010 overview/index error -> page retry performs new read, clears shared error, zero business writes
+  ---
+  duration_ms: 7.782459
+  type: 'test'
+  ...
+# Subtest: TC-review-010 home/index error -> page retry performs new read, clears shared error, zero business writes
+ok 28 - TC-review-010 home/index error -> page retry performs new read, clears shared error, zero business writes
+  ---
+  duration_ms: 4.322083
+  type: 'test'
+  ...
+# Subtest: TC-review-010 detail/index error -> page retry performs new read, clears shared error, zero business writes
+ok 29 - TC-review-010 detail/index error -> page retry performs new read, clears shared error, zero business writes
+  ---
+  duration_ms: 2.65725
+  type: 'test'
+  ...
+# Subtest: TC-review-010 add/index error -> page retry performs new read, clears shared error, zero business writes
+ok 30 - TC-review-010 add/index error -> page retry performs new read, clears shared error, zero business writes
+  ---
+  duration_ms: 3.141625
+  type: 'test'
+  ...
+# Subtest: TC-review-010 category/index error -> page retry performs new read, clears shared error, zero business writes
+ok 31 - TC-review-010 category/index error -> page retry performs new read, clears shared error, zero business writes
+  ---
+  duration_ms: 2.393291
+  type: 'test'
+  ...
+# Subtest: TC-review-010 alert/index error -> page retry performs new read, clears shared error, zero business writes
+ok 32 - TC-review-010 alert/index error -> page retry performs new read, clears shared error, zero business writes
+  ---
+  duration_ms: 3.33625
+  type: 'test'
+  ...
+# Subtest: TC-review-010 settings/index error -> page retry performs new read, clears shared error, zero business writes
+ok 33 - TC-review-010 settings/index error -> page retry performs new read, clears shared error, zero business writes
+  ---
+  duration_ms: 2.969833
+  type: 'test'
+  ...
+# Subtest: TC-review-010 ledger/index error -> page retry performs new read, clears shared error, zero business writes
+ok 34 - TC-review-010 ledger/index error -> page retry performs new read, clears shared error, zero business writes
+  ---
+  duration_ms: 3.847791
+  type: 'test'
+  ...
+# Subtest: TC-review-010 ledger/stats error -> page retry performs new read, clears shared error, zero business writes
+ok 35 - TC-review-010 ledger/stats error -> page retry performs new read, clears shared error, zero business writes
+  ---
+  duration_ms: 3.859667
+  type: 'test'
+  ...
+# Subtest: TC-review-010 weight/index error -> page retry performs new read, clears shared error, zero business writes
+ok 36 - TC-review-010 weight/index error -> page retry performs new read, clears shared error, zero business writes
+  ---
+  duration_ms: 3.484708
+  type: 'test'
+  ...
+# Subtest: TC-review-010 weight/list error -> page retry performs new read, clears shared error, zero business writes
+ok 37 - TC-review-010 weight/list error -> page retry performs new read, clears shared error, zero business writes
+  ---
+  duration_ms: 2.945167
+  type: 'test'
+  ...
+# Subtest: TC-review-010 weight/stats error -> page retry performs new read, clears shared error, zero business writes
+ok 38 - TC-review-010 weight/stats error -> page retry performs new read, clears shared error, zero business writes
+  ---
+  duration_ms: 4.295416
+  type: 'test'
+  ...
+# Subtest: TC-review-001/010 alerts and track cannot mutate/report an old view while load qualification is unknown; positive controls survive
+ok 39 - TC-review-001/010 alerts and track cannot mutate/report an old view while load qualification is unknown; positive controls survive
+  ---
+  duration_ms: 5.114208
+  type: 'test'
+  ...
+# Subtest: TC-review-004 F03-AC12 undo write failure preserves task/child/count and permits retry
+ok 40 - TC-review-004 F03-AC12 undo write failure preserves task/child/count and permits retry
+  ---
+  duration_ms: 4.777834
+  type: 'test'
+  ...
+# Subtest: TC-review-004 F03-AC12 uncomplete write failure preserves task/child/count and permits retry
+ok 41 - TC-review-004 F03-AC12 uncomplete write failure preserves task/child/count and permits retry
+  ---
+  duration_ms: 4.052666
+  type: 'test'
+  ...
+# Subtest: TC-review-001 main fail, prefs=false: startup and second write cannot replace old data; retry/cold read
+ok 42 - TC-review-001 main fail, prefs=false: startup and second write cannot replace old data; retry/cold read
+  ---
+  duration_ms: 27.677084
+  type: 'test'
+  ...
+# Subtest: TC-review-001 main throw, prefs=false: startup and second write cannot replace old data; retry/cold read
+ok 43 - TC-review-001 main throw, prefs=false: startup and second write cannot replace old data; retry/cold read
+  ---
+  duration_ms: 7.677416
+  type: 'test'
+  ...
+# Subtest: TC-review-001 main fail, prefs=true: startup and second write cannot replace old data; retry/cold read
+ok 44 - TC-review-001 main fail, prefs=true: startup and second write cannot replace old data; retry/cold read
+  ---
+  duration_ms: 3.599833
+  type: 'test'
+  ...
+# Subtest: TC-review-001 main throw, prefs=true: startup and second write cannot replace old data; retry/cold read
+ok 45 - TC-review-001 main throw, prefs=true: startup and second write cannot replace old data; retry/cold read
+  ---
+  duration_ms: 2.700209
+  type: 'test'
+  ...
+# Subtest: TC-review-001 absence requires successful enumeration; empty startup/new todo positive controls
+ok 46 - TC-review-001 absence requires successful enumeration; empty startup/new todo positive controls
+  ---
+  duration_ms: 22.721375
+  type: 'test'
+  ...
+# Subtest: TC-review-001 unknown absence (fail) refuses main/todo writes
+ok 47 - TC-review-001 unknown absence (fail) refuses main/todo writes
+  ---
+  duration_ms: 2.245958
+  type: 'test'
+  ...
+# Subtest: TC-review-001 unknown absence (missing) refuses main/todo writes
+ok 48 - TC-review-001 unknown absence (missing) refuses main/todo writes
+  ---
+  duration_ms: 3.381083
+  type: 'test'
+  ...
+# Subtest: TC-review-001 unknown absence (malformed) refuses main/todo writes
+ok 49 - TC-review-001 unknown absence (malformed) refuses main/todo writes
+  ---
+  duration_ms: 4.443167
+  type: 'test'
+  ...
+# Subtest: TC-review-001 success content "" is damaged, never absent
+ok 50 - TC-review-001 success content "" is damaged, never absent
+  ---
+  duration_ms: 2.068458
+  type: 'test'
+  ...
+# Subtest: TC-review-001 success content null is damaged, never absent
+ok 51 - TC-review-001 success content null is damaged, never absent
+  ---
+  duration_ms: 1.881542
+  type: 'test'
+  ...
+# Subtest: TC-review-001 success content 42 is damaged, never absent
+ok 52 - TC-review-001 success content 42 is damaged, never absent
+  ---
+  duration_ms: 1.6515
+  type: 'test'
+  ...
+# Subtest: TC-review-001 todo IO failure preserves existing, recovered legitimate addition retains both on cold read
+ok 53 - TC-review-001 todo IO failure preserves existing, recovered legitimate addition retains both on cold read
+  ---
+  duration_ms: 3.260583
+  type: 'test'
+  ...
+# Subtest: TC-review-001 remove failure + unknown verification never reports success (main and todo); absent is idempotent
+ok 54 - TC-review-001 remove failure + unknown verification never reports success (main and todo); absent is idempotent
+  ---
+  duration_ms: 2.077083
+  type: 'test'
+  ...
+# Subtest: TC-review-005 backupWrite: retain raw, block second write, protected recovery and cold read
+ok 55 - TC-review-005 backupWrite: retain raw, block second write, protected recovery and cold read
+  ---
+  duration_ms: 2.525167
+  type: 'test'
+  ...
+# Subtest: TC-review-005 backupRead: retain raw, block second write, protected recovery and cold read
+ok 56 - TC-review-005 backupRead: retain raw, block second write, protected recovery and cold read
+  ---
+  duration_ms: 2.699708
+  type: 'test'
+  ...
+# Subtest: TC-review-005 mismatch: retain raw, block second write, protected recovery and cold read
+ok 57 - TC-review-005 mismatch: retain raw, block second write, protected recovery and cold read
+  ---
+  duration_ms: 2.652417
+  type: 'test'
+  ...
+# Subtest: TC-review-005 mainWrite: retain raw, block second write, protected recovery and cold read
+ok 58 - TC-review-005 mainWrite: retain raw, block second write, protected recovery and cold read
+  ---
+  duration_ms: 2.288
+  type: 'test'
+  ...
+# Subtest: TC-review-005 object raw retains type/structure; ready waits for backup + verification + reset; quiet preserves copy
+ok 59 - TC-review-005 object raw retains type/structure; ready waits for backup + verification + reset; quiet preserves copy
+  ---
+  duration_ms: 6.746625
+  type: 'test'
+  ...
+# Subtest: TC-review-002 Promise reject rolls back DB and counters, queue allows next unrelated write and cold read
+ok 60 - TC-review-002 Promise reject rolls back DB and counters, queue allows next unrelated write and cold read
+  ---
+  duration_ms: 3.265375
+  type: 'test'
+  ...
+# exportBackup 失败：待办读盘状态 ioError
+# Subtest: TC-review-010 in-flight main commit and readonly reload serialize; concurrent retries coalesce, later retry reads again
+ok 61 - TC-review-010 in-flight main commit and readonly reload serialize; concurrent retries coalesce, later retry reads again
+  ---
+  duration_ms: 3.357333
+  type: 'test'
+  ...
+# Subtest: TC-review-001/010 export refuses unknown main/todo; recovered complete backup uses existing envelope
+ok 62 - TC-review-001/010 export refuses unknown main/todo; recovered complete backup uses existing envelope
+  ---
+  duration_ms: 2.322208
+  type: 'test'
+  ...
+# Subtest: D-207 · 列表页：固定「新建待办」按钮**盒与文字相对内容区水平居中**、左右留白相等
+ok 63 - D-207 · 列表页：固定「新建待办」按钮**盒与文字相对内容区水平居中**、左右留白相等
+  ---
+  duration_ms: 2.502791
+  type: 'test'
+  ...
+# Subtest: D-207 · 录入页：「保存」按钮**居中同口径**，且吸底行**只留保存**（取消不挤占居中）
+ok 64 - D-207 · 录入页：「保存」按钮**居中同口径**，且吸底行**只留保存**（取消不挤占居中）
+  ---
+  duration_ms: 1.205792
+  type: 'test'
+  ...
+# Subtest: D-203 · 会话草稿：**显式「继续同一草稿」**，并给「重新开始」（F-01-AC-15 / AC-16）
+ok 65 - D-203 · 会话草稿：**显式「继续同一草稿」**，并给「重新开始」（F-01-AC-15 / AC-16）
+  ---
+  duration_ms: 4.967
+  type: 'test'
+  ...
+# Subtest: D-203 · 「重新开始」：**先确认**；取消保原值，确认后空表（F-01-AC-16）
+ok 66 - D-203 · 「重新开始」：**先确认**；取消保原值，确认后空表（F-01-AC-16）
+  ---
+  duration_ms: 2.203792
+  type: 'test'
+  ...
+# Subtest: D-203 · **按 id 隔离**：编辑 B 的草稿**不影响**新建草稿 A（F-01-AC-17）
+ok 67 - D-203 · **按 id 隔离**：编辑 B 的草稿**不影响**新建草稿 A（F-01-AC-17）
+  ---
+  duration_ms: 1.592
+  type: 'test'
+  ...
+# Subtest: D-203 · 保存成功后**下一次新增是空表**（F-01-AC-16 / AC-15）
+ok 68 - D-203 · 保存成功后**下一次新增是空表**（F-01-AC-16 / AC-15）
+  ---
+  duration_ms: 10.744709
+  type: 'test'
+  ...
+# Subtest: F-01-AC-20 · **保存失败保输入**、不报成功、也不新增条目
+ok 69 - F-01-AC-20 · **保存失败保输入**、不报成功、也不新增条目
+  ---
+  duration_ms: 1.09725
+  type: 'test'
+  ...
+# Subtest: F-01-AC-20 · **编辑对象已消失** → 提示并回列表，**不偷偷另建记录**
+ok 70 - F-01-AC-20 · **编辑对象已消失** → 提示并回列表，**不偷偷另建记录**
+  ---
+  duration_ms: 1.745833
+  type: 'test'
+  ...
+# Subtest: F-01-AC-18 · **手填与显式选择受保护**：语音不得覆盖，且**有反馈**
+ok 71 - F-01-AC-18 · **手填与显式选择受保护**：语音不得覆盖，且**有反馈**
+  ---
+  duration_ms: 1.378042
+  type: 'test'
+  ...
+# Subtest: F-02-AC-13 · 筛选空态**给出路**：「查看以后 ›」/「查看已完成 ›」
+ok 72 - F-02-AC-13 · 筛选空态**给出路**：「查看以后 ›」/「查看已完成 ›」
+  ---
+  duration_ms: 3.521333
+  type: 'test'
+  ...
+# Subtest: D-204 · 列表页有**显名「设置」入口** → 设置中心的**待办分组**（D-210）
+ok 73 - D-204 · 列表页有**显名「设置」入口** → 设置中心的**待办分组**（D-210）
+  ---
+  duration_ms: 0.55425
+  type: 'test'
+  ...
+# Subtest: F-02-AC-16 · 设置往返**保来源**：离开前记滚动位置，回来后恢复
+ok 74 - F-02-AC-16 · 设置往返**保来源**：离开前记滚动位置，回来后恢复
+  ---
+  duration_ms: 0.356833
+  type: 'test'
+  ...
+# Subtest: D-168 · 麦克风权限被拒**三件套**：原因 + 「去设置」(`wx.openSetting`) + 手动出口
+ok 75 - D-168 · 麦克风权限被拒**三件套**：原因 + 「去设置」(`wx.openSetting`) + 手动出口
+  ---
+  duration_ms: 2.484875
+  type: 'test'
+  ...
+# Subtest: D-168 · 权限被拒后**入口置灰**并说明原因（不再反复弹权限框）
+ok 76 - D-168 · 权限被拒后**入口置灰**并说明原因（不再反复弹权限框）
+  ---
+  duration_ms: 0.767458
+  type: 'test'
+  ...
+# Subtest: F-07 · 导出执行页**只剩导出两个动作**（清除已完成 / 清空待办已移出）
+ok 77 - F-07 · 导出执行页**只剩导出两个动作**（清除已完成 / 清空待办已移出）
+  ---
+  duration_ms: 0.489291
+  type: 'test'
+  ...
+# Subtest: F-07 · 导出**用统一信封**：`updatedAt` = 存储原值、`exportedAt` = 导出时刻（移交核对 a）
+ok 78 - F-07 · 导出**用统一信封**：`updatedAt` = 存储原值、`exportedAt` = 导出时刻（移交核对 a）
+  ---
+  duration_ms: 2.553792
+  type: 'test'
+  ...
+# Subtest: F-07 · **复制失败不提示已复制**，并给「分享文件」这个替代出口
+ok 79 - F-07 · **复制失败不提示已复制**，并给「分享文件」这个替代出口
+  ---
+  duration_ms: 1.001875
+  type: 'test'
+  ...
+# Subtest: F-07 · **分享失败不提示已分享**（D-207）
+not ok 80 - F-07 · **分享失败不提示已分享**（D-207）
+  ---
+  duration_ms: 1.013417
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/t-todo-001-pages.test.js:548:1'
+  failureType: 'testCodeFailure'
+  error: '分享失败的提示不对：文件准备失败，请重试'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: '分享失败，请重试'
+  actual: '文件准备失败，请重试'
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (/Users/LXH/claude/CC Helper/miniprogram/tests/t-todo-001-pages.test.js:565:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: F-07 · **读盘失败态不复用空态文案**（`isReadError()` 是唯一判据）
+ok 81 - F-07 · **读盘失败态不复用空态文案**（`isReadError()` 是唯一判据）
+  ---
+  duration_ms: 0.8455
+  type: 'test'
+  ...
+# Subtest: 移交核对 b · 设置中心清空后：**撤销上下文作废**（旧撤销不许复活）
+ok 82 - 移交核对 b · 设置中心清空后：**撤销上下文作废**（旧撤销不许复活）
+  ---
+  duration_ms: 3.694916
+  type: 'test'
+  ...
+# Subtest: 移交核对 b · 设置中心清空后：**会话草稿与语音临时态失效**
+ok 83 - 移交核对 b · 设置中心清空后：**会话草稿与语音临时态失效**
+  ---
+  duration_ms: 2.113916
+  type: 'test'
+  ...
+# Subtest: BUG-QA2-2 · 清空待办 → **栈外**残留草稿也作废（再进新增页是**空表** · F-07-AC-10）
+not ok 84 - BUG-QA2-2 · 清空待办 → **栈外**残留草稿也作废（再进新增页是**空表** · F-07-AC-10）
+  ---
+  duration_ms: 2.156875
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/t-todo-001-pages.test.js:642:1'
+  failureType: 'testCodeFailure'
+  error: '清空后新进新增页仍提示「继续上一笔草稿」（BUG-QA2-2）'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: false
+  actual: true
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (/Users/LXH/claude/CC Helper/miniprogram/tests/t-todo-001-pages.test.js:657:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: BUG-QA2-2 同类点 · 清空后「保存后定位」交接值作废（不许对已清掉的待办报去向）
+not ok 85 - BUG-QA2-2 同类点 · 清空后「保存后定位」交接值作废（不许对已清掉的待办报去向）
+  ---
+  duration_ms: 0.839834
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/t-todo-001-pages.test.js:668:1'
+  failureType: 'testCodeFailure'
+  error: '清空后「保存后定位」交接值还在（列表页会照它报一条已被清掉的待办的去向）'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: ~
+  actual:
+    id: 't_x'
+    tab: 'later'
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (/Users/LXH/claude/CC Helper/miniprogram/tests/t-todo-001-pages.test.js:674:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: BUG-QA2-2 同类点 · 列表页「清除损坏数据」→ 撤销上下文 + 栈外草稿一并作废
+ok 86 - BUG-QA2-2 同类点 · 列表页「清除损坏数据」→ 撤销上下文 + 栈外草稿一并作废
+  ---
+  duration_ms: 2.499375
+  type: 'test'
+  ...
+# Subtest: F-01 · 已完成详情**不给编辑入口**（只读与取消完成）
+ok 87 - F-01 · 已完成详情**不给编辑入口**（只读与取消完成）
+  ---
+  duration_ms: 0.371042
+  type: 'test'
+  ...
+# Subtest: F-01-AC-19 · 语音的**手动出口回原表单**（不是固定跳今天 / 总览）
+ok 88 - F-01-AC-19 · 语音的**手动出口回原表单**（不是固定跳今天 / 总览）
+  ---
+  duration_ms: 0.416
+  type: 'test'
+  ...
+# Subtest: F-01-AC-17 · 保存后**定位到那条真正归属的 tab**（不能被旧筛选藏住）
+ok 89 - F-01-AC-17 · 保存后**定位到那条真正归属的 tab**（不能被旧筛选藏住）
+  ---
+  duration_ms: 0.911625
+  type: 'test'
+  ...
+1..89
+# tests 89
+# suites 0
+# pass 85
+# fail 4
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 5839.502583

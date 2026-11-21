@@ -1,0 +1,11 @@
+{
+  "command": [
+    "node",
+    "--test",
+    "miniprogram/tests/review-b2-collage.test.js",
+    "miniprogram/tests/review-b1-compression.test.js",
+    "miniprogram/tests/kit.test.js"
+  ],
+  "end": "2026-11-17T12:27:50.365701+08:00",
+  "exit": 1
+}

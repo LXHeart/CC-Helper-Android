@@ -1,0 +1,8 @@
+[
+  "miniprogram/tests/alerts-muted-dnd.test.js",
+  "miniprogram/tests/alerts.test.js",
+  "miniprogram/tests/cr007-cr008-alerts-persist.test.js",
+  "miniprogram/tests/export-backup.test.js",
+  "miniprogram/tests/review-test15-data.test.js",
+  "miniprogram/tests/storage-queue.test.js"
+]

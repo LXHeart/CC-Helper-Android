@@ -1,0 +1,4 @@
+const h=require('./w.cjs');
+(async()=>{let m=await h.connect();try{
+{let id='R15-009-T01',n=id+'-a3',d=h.db(),ts=[h.task('TR19-R15-T-A'),h.task('TR19-R15-T-B')];m=await h.seed(m,n,d,[null,...ts]);await h.go(m,'todo');await h.ready(m,'.empty-btn');let pid=(await m.currentPage()).id;await h.replace(m,n+'-repair',2,h.envelope(ts));await h.config(m,{log:[]});await h.tap(m,'.empty-btn');await h.ready(m,'.body');let s=await h.state(m,n+'-retry'),b=await h.boundary(m,n+'-retry');h.ck(id,'same-page-retry',{samePage:s.pageId===pid,targetTodoRead:b.log.some(x=>x.op==='getStorage'&&x.key===h.keys()[2]),both:JSON.stringify(s.data).includes('TR19-R15-T-A')&&JSON.stringify(s.data).includes('TR19-R15-T-B'),zeroWrites:!b.log.some(x=>x.op==='setStorage'),rawTasks:h.eq(h.tasklist(s.storage),ts)},n+'-check');await h.freshRestore(m,n)}
+}finally{await m.disconnect()}})().catch(e=>{h.save('read-last-supp-error',{stack:e.stack});console.error(e);process.exitCode=1});

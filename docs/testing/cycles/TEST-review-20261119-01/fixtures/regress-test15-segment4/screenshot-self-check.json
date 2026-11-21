@@ -1,0 +1,51 @@
+{
+  "time": "2026-11-20T14:44:19.205457+00:00",
+  "method": "executor actual functions.view_image native pixel read",
+  "accepted": [
+    {
+      "manifest": "visual-manifest-01.json",
+      "caseIds": [
+        "R15-035-I01-preview-numbers",
+        "R15-035-I01-row-order",
+        "R15-035-I02-row-order",
+        "R15-035-I03-row-order"
+      ]
+    },
+    {
+      "manifest": "visual-manifest-02.json",
+      "caseIds": [
+        "R15-035-I04-row-order",
+        "R15-035-I04-visible-summary",
+        "R15-036-I01-visible-summary"
+      ]
+    },
+    {
+      "manifest": "visual-manifest-03.json",
+      "caseIds": [
+        "R15-039-I01-tiled",
+        "R15-039-I01-preview-match",
+        "R15-039-I02-retry-text",
+        "R15-039-I02-single-tr",
+        "R15-039-I02-failure-kept"
+      ]
+    },
+    {
+      "manifest": "visual-manifest-04.json",
+      "caseIds": [
+        "R15-039-I03-resize-white",
+        "R15-039-I03-resize-no-black",
+        "R15-039-I03-water-white",
+        "R15-039-I03-water-no-black",
+        "R15-039-I03-white-note"
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/regress-test15/segment4/R15-035-I04-a1-preview-preserved.png",
+      "sha256": "ccb5343cf9285756c071dc0948fbcb26ed43b11bdb5aed7f870a50bb0c6a2b36",
+      "reason": "pageScrollTo(0)后canvas位置尚未稳定，不能用于完整预览判据，原件保留。稳定summary图仅证汇总及局部预览，I01完整预览不得冒充I04全幅。"
+    }
+  ],
+  "boundary": "I04 hasImg/ready及drawGrid完成、稳定summary局部canvas支持预览仍存在；I04完整1–9预览外观未捕获；不判该全幅外观PASS。"
+}

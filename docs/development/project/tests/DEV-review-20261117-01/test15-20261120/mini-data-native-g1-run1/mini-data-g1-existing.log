@@ -1,0 +1,514 @@
+TAP version 13
+# Subtest: 读盘状态 · 键不存在 → **empty**（不是错误态：新用户第一次进不该看到「读取失败」）
+ok 1 - 读盘状态 · 键不存在 → **empty**（不是错误态：新用户第一次进不该看到「读取失败」）
+  ---
+  duration_ms: 1.702541
+  type: 'test'
+  ...
+# Subtest: 读盘状态 · 正常数据 → **ok** + 条目已归一化
+ok 2 - 读盘状态 · 正常数据 → **ok** + 条目已归一化
+  ---
+  duration_ms: 0.467375
+  type: 'test'
+  ...
+# Subtest: 读盘状态 · **JSON 解析失败 → corrupted**（绝不能落到 empty：那是在说谎）
+ok 3 - 读盘状态 · **JSON 解析失败 → corrupted**（绝不能落到 empty：那是在说谎）
+  ---
+  duration_ms: 0.971166
+  type: 'test'
+  ...
+# Subtest: 读盘状态 · **结构不对（tasks 不是数组）→ corrupted**（合法 JSON ≠ 合法待办数据）
+ok 4 - 读盘状态 · **结构不对（tasks 不是数组）→ corrupted**（合法 JSON ≠ 合法待办数据）
+  ---
+  duration_ms: 0.171959
+  type: 'test'
+  ...
+# Subtest: 读盘状态 · **版本不认识 → badVersion**（形状可能变了 → 不猜、不当空）
+ok 5 - 读盘状态 · **版本不认识 → badVersion**（形状可能变了 → 不猜、不当空）
+  ---
+  duration_ms: 0.365958
+  type: 'test'
+  ...
+# Subtest: 读盘状态 · 旧格式（裸数组）→ **ok**（向后兼容，不误判成损坏）
+ok 6 - 读盘状态 · 旧格式（裸数组）→ **ok**（向后兼容，不误判成损坏）
+  ---
+  duration_ms: 0.15575
+  type: 'test'
+  ...
+# Subtest: 脏条目必须在**进内存前**归一化（走 L1 的 `normTasks`，唯一一份）
+ok 7 - 脏条目必须在**进内存前**归一化（走 L1 的 `normTasks`，唯一一份）
+  ---
+  duration_ms: 0.577292
+  type: 'test'
+  ...
+# Subtest: `load()` 是**宽容版**：坏数据也返回数组（角标计数等场景用），但**状态仍由 `loadState()` 给**
+ok 8 - `load()` 是**宽容版**：坏数据也返回数组（角标计数等场景用），但**状态仍由 `loadState()` 给**
+  ---
+  duration_ms: 0.350959
+  type: 'test'
+  ...
+# Subtest: 写入：**独立 key** + 带版本号（`version` / `tasks` / `updatedAt`）
+ok 9 - 写入：**独立 key** + 带版本号（`version` / `tasks` / `updatedAt`）
+  ---
+  duration_ms: 1.493666
+  type: 'test'
+  ...
+# Subtest: 写入失败 → **返回 false**（页面据此提示「保存失败」，不假装成功）
+ok 10 - 写入失败 → **返回 false**（页面据此提示「保存失败」，不假装成功）
+  ---
+  duration_ms: 0.506083
+  type: 'test'
+  ...
+# Subtest: 清空：**只删待办那一个 key**（其他工具的数据与识别密钥不受影响 · F-07-AC-04）
+ok 11 - 清空：**只删待办那一个 key**（其他工具的数据与识别密钥不受影响 · F-07-AC-04）
+  ---
+  duration_ms: 0.32325
+  type: 'test'
+  ...
+# Subtest: 角标计数：`countPending()` 只数**未完成**（今日总览概览卡用）
+ok 12 - 角标计数：`countPending()` 只数**未完成**（今日总览概览卡用）
+  ---
+  duration_ms: 0.247458
+  type: 'test'
+  ...
+# Subtest: **L1 口径对拍**：存储层归一化出来的条目，与 L1 `normTasks` 的结果逐字相同
+ok 13 - **L1 口径对拍**：存储层归一化出来的条目，与 L1 `normTasks` 的结果逐字相同
+  ---
+  duration_ms: 0.194459
+  type: 'test'
+  ...
+# Subtest: `mutate`：读盘**正常** → 改完写回（写路径的正常闭环）
+ok 14 - `mutate`：读盘**正常** → 改完写回（写路径的正常闭环）
+  ---
+  duration_ms: 0.243667
+  type: 'test'
+  ...
+# Subtest: ⚠️ **`mutate`：存储坏了 → 一条都不许写**（否则「删一条」会把它余下的全覆盖掉）
+ok 15 - ⚠️ **`mutate`：存储坏了 → 一条都不许写**（否则「删一条」会把它余下的全覆盖掉）
+  ---
+  duration_ms: 0.125416
+  type: 'test'
+  ...
+# Subtest: ⚠️ **`mutate`：版本不认识 → 一条都不许写**（旧数据其实还在，只是形状变了）
+ok 16 - ⚠️ **`mutate`：版本不认识 → 一条都不许写**（旧数据其实还在，只是形状变了）
+  ---
+  duration_ms: 0.105375
+  type: 'test'
+  ...
+# Subtest: `mutate`：改写函数返回 `null` → **不写**（找不到那条 → 什么都不做）
+ok 17 - `mutate`：改写函数返回 `null` → **不写**（找不到那条 → 什么都不做）
+  ---
+  duration_ms: 0.091417
+  type: 'test'
+  ...
+# Subtest: `mutate`：写盘失败 → `ok=false` / `reason='saveFailed'`（界面据此提示，不假装成功）
+ok 18 - `mutate`：写盘失败 → `ok=false` / `reason='saveFailed'`（界面据此提示，不假装成功）
+  ---
+  duration_ms: 0.237042
+  type: 'test'
+  ...
+# Subtest: `isReadError()`：**corrupted / badVersion / ioError 算「读不出来」**（empty / ok 都不算）
+ok 19 - `isReadError()`：**corrupted / badVersion / ioError 算「读不出来」**（empty / ok 都不算）
+  ---
+  duration_ms: 0.06025
+  type: 'test'
+  ...
+# Subtest: ⚠️ **`mutate`：空库（键不存在）→ 必须能写**（r63 P0：否则新用户一条待办都存不进去）
+ok 20 - ⚠️ **`mutate`：空库（键不存在）→ 必须能写**（r63 P0：否则新用户一条待办都存不进去）
+  ---
+  duration_ms: 0.143125
+  type: 'test'
+  ...
+# Subtest: ⚠️ **`mutate`：空库时改写函数**必须被调用**（不许被「读不出来」的分支提前挡掉）
+ok 21 - ⚠️ **`mutate`：空库时改写函数**必须被调用**（不许被「读不出来」的分支提前挡掉）
+  ---
+  duration_ms: 5.902959
+  type: 'test'
+  ...
+# Subtest: 常量：四档重复 / 三种来源 / 上限 / 撤销窗口（契约 §5.1）
+ok 22 - 常量：四档重复 / 三种来源 / 上限 / 撤销窗口（契约 §5.1）
+  ---
+  duration_ms: 1.089291
+  type: 'test'
+  ...
+# Subtest: 错误码：四个键名与值逐字照抄契约 §5.2
+ok 23 - 错误码：四个键名与值逐字照抄契约 §5.2
+  ---
+  duration_ms: 0.123875
+  type: 'test'
+  ...
+# Subtest: isRealDate：真实日历日 / 非法日期（2026-02-30 → false）
+ok 24 - isRealDate：真实日历日 / 非法日期（2026-02-30 → false）
+  ---
+  duration_ms: 0.147
+  type: 'test'
+  ...
+# Subtest: todayISO：设备本地日期（不是 UTC）
+ok 25 - todayISO：设备本地日期（不是 UTC）
+  ---
+  duration_ms: 3.425375
+  type: 'test'
+  ...
+# Subtest: 加月：月末对齐（1-31 → 2-28；1-30 → 2-28；2-28 → 3-28 不漂移）
+ok 26 - 加月：月末对齐（1-31 → 2-28；1-30 → 2-28；2-28 → 3-28 不漂移）
+  ---
+  duration_ms: 0.124375
+  type: 'test'
+  ...
+# Subtest: 【复刻 date-assert.js】每年四档 + 顺延到今天之后
+ok 27 - 【复刻 date-assert.js】每年四档 + 顺延到今天之后
+  ---
+  duration_ms: 0.257125
+  type: 'test'
+  ...
+# Subtest: 【复刻 date-assert.js】nextDue 统一语义：今天之后（含今天）的第一个符合规则的日子
+ok 28 - 【复刻 date-assert.js】nextDue 统一语义：今天之后（含今天）的第一个符合规则的日子
+  ---
+  duration_ms: 0.224709
+  type: 'test'
+  ...
+# Subtest: 【复刻 date-assert.js】顺延时「日号不漂移」
+ok 29 - 【复刻 date-assert.js】顺延时「日号不漂移」
+  ---
+  duration_ms: 0.085542
+  type: 'test'
+  ...
+# Subtest: 【复刻 date-assert.js】月末对齐（在「今天」之前的场景下单独验）
+ok 30 - 【复刻 date-assert.js】月末对齐（在「今天」之前的场景下单独验）
+  ---
+  duration_ms: 0.3115
+  type: 'test'
+  ...
+# Subtest: 【复刻 date-assert.js】边界：无到期日 / 不重复
+ok 31 - 【复刻 date-assert.js】边界：无到期日 / 不重复
+  ---
+  duration_ms: 0.339708
+  type: 'test'
+  ...
+# Subtest: F-05-AC-01：每周重复、到期日 = 本周一 → 完成生成 1 条，到期日 = +7 天，source = repeat
+ok 32 - F-05-AC-01：每周重复、到期日 = 本周一 → 完成生成 1 条，到期日 = +7 天，source = repeat
+  ---
+  duration_ms: 5.178
+  type: 'test'
+  ...
+# Subtest: F-05-AC-03：逾期 3 周的每周任务 → **只生成 1 条**，落在今天之后的最近一个周几
+ok 33 - F-05-AC-03：逾期 3 周的每周任务 → **只生成 1 条**，落在今天之后的最近一个周几
+  ---
+  duration_ms: 0.133
+  type: 'test'
+  ...
+# Subtest: F-05-AC-04：每月重复、到期日 = 1 月 31 日 → 下一条 = 2 月 28 日
+ok 34 - F-05-AC-04：每月重复、到期日 = 1 月 31 日 → 下一条 = 2 月 28 日
+  ---
+  duration_ms: 0.044292
+  type: 'test'
+  ...
+# Subtest: F-05-AC-05：每日重复、到期日 = 今天 → 下一条 = 明天
+ok 35 - F-05-AC-05：每日重复、到期日 = 今天 → 下一条 = 明天
+  ---
+  duration_ms: 0.046333
+  type: 'test'
+  ...
+# Subtest: F-05-AC-06 / F-01-AC-05：选了重复但没设到期日 → 报 repeat_need_due，**不创建条目**
+ok 36 - F-05-AC-06 / F-01-AC-05：选了重复但没设到期日 → 报 repeat_need_due，**不创建条目**
+  ---
+  duration_ms: 0.0855
+  type: 'test'
+  ...
+# Subtest: F-05-AC-07：再完成原条目一次 → 又生成 1 条；**不做同名去重**
+ok 37 - F-05-AC-07：再完成原条目一次 → 又生成 1 条；**不做同名去重**
+  ---
+  duration_ms: 0.147958
+  type: 'test'
+  ...
+# Subtest: F-05-AC-08 / AC-12：重复徽标（四档）→ i18n 键 = todo.repeat.<key>
+ok 38 - F-05-AC-08 / AC-12：重复徽标（四档）→ i18n 键 = todo.repeat.<key>
+  ---
+  duration_ms: 0.158625
+  type: 'test'
+  ...
+# Subtest: F-05-AC-09：每年重复、到期日 = 2026-12-31 → 下一条 = 2027-12-31，repeat = yearly
+ok 39 - F-05-AC-09：每年重复、到期日 = 2026-12-31 → 下一条 = 2027-12-31，repeat = yearly
+  ---
+  duration_ms: 0.08875
+  type: 'test'
+  ...
+# Subtest: F-05-AC-10：每年重复、到期日 = 2024-02-29 → 下一条 = 2025-02-28（平年月末对齐）
+ok 40 - F-05-AC-10：每年重复、到期日 = 2024-02-29 → 下一条 = 2025-02-28（平年月末对齐）
+  ---
+  duration_ms: 0.042709
+  type: 'test'
+  ...
+# Subtest: F-05-AC-11：每月重复、到期日 = 1 月 31 日且已逾期 → 日号**仍是 31**（不漂移成 28）
+ok 41 - F-05-AC-11：每月重复、到期日 = 1 月 31 日且已逾期 → 日号**仍是 31**（不漂移成 28）
+  ---
+  duration_ms: 0.047792
+  type: 'test'
+  ...
+# Subtest: F-05 §其他规则：生成的是普通待办（可再次编辑 / 取消重复）
+ok 42 - F-05 §其他规则：生成的是普通待办（可再次编辑 / 取消重复）
+  ---
+  duration_ms: 0.667417
+  type: 'test'
+  ...
+# Subtest: F-02-AC-01：三段分组（已逾期 / 今天到期 / 没定日期）各归各位
+ok 43 - F-02-AC-01：三段分组（已逾期 / 今天到期 / 没定日期）各归各位
+  ---
+  duration_ms: 0.223333
+  type: 'test'
+  ...
+# Subtest: F-02-AC-08：dueISO 为空的条目在「今天」tab 内**可见**（归在「没定日期」段）
+ok 44 - F-02-AC-08：dueISO 为空的条目在「今天」tab 内**可见**（归在「没定日期」段）
+  ---
+  duration_ms: 0.049708
+  type: 'test'
+  ...
+# Subtest: F-02-AC-02：「以后」按到期日升序
+ok 45 - F-02-AC-02：「以后」按到期日升序
+  ---
+  duration_ms: 0.072125
+  type: 'test'
+  ...
+# Subtest: F-02-AC-01：逾期段按到期日升序；今天段 / 没定日期段按**录入顺序**
+ok 46 - F-02-AC-01：逾期段按到期日升序；今天段 / 没定日期段按**录入顺序**
+  ---
+  duration_ms: 0.206458
+  type: 'test'
+  ...
+# Subtest: F-02-AC-03 / A-05：已完成**只保留最近 7 天**（3 天前的看得见，8 天前的看不见）
+ok 47 - F-02-AC-03 / A-05：已完成**只保留最近 7 天**（3 天前的看得见，8 天前的看不见）
+  ---
+  duration_ms: 0.108417
+  type: 'test'
+  ...
+# Subtest: F-02-AC-05 / dueStatus：逾期文案与天数（today → 0）
+ok 48 - F-02-AC-05 / dueStatus：逾期文案与天数（today → 0）
+  ---
+  duration_ms: 0.171958
+  type: 'test'
+  ...
+# Subtest: 聚合提示条计数：N = 逾期 + 今天到期（F-04 / PRD §5.2）
+ok 49 - 聚合提示条计数：N = 逾期 + 今天到期（F-04 / PRD §5.2）
+  ---
+  duration_ms: 0.086292
+  type: 'test'
+  ...
+# Subtest: F-03-AC-04：完成重复待办 → 自动新增一条（source = repeat）
+ok 50 - F-03-AC-04：完成重复待办 → 自动新增一条（source = repeat）
+  ---
+  duration_ms: 0.13325
+  type: 'test'
+  ...
+# Subtest: F-03-AC-06 / F-05-AC-02：5 秒内撤销 → **自动生成的下一条一并消失**
+ok 51 - F-03-AC-06 / F-05-AC-02：5 秒内撤销 → **自动生成的下一条一并消失**
+  ---
+  duration_ms: 0.112916
+  type: 'test'
+  ...
+# Subtest: F-03-AC-02 / AC-03：撤销窗口 5 秒（超时不回滚）
+ok 52 - F-03-AC-02 / AC-03：撤销窗口 5 秒（超时不回滚）
+  ---
+  duration_ms: 0.048416
+  type: 'test'
+  ...
+# Subtest: F-03-AC-05：取消完成 → 回到未完成段（按其 dueISO 归段）
+ok 53 - F-03-AC-05：取消完成 → 回到未完成段（按其 dueISO 归段）
+  ---
+  duration_ms: 0.05875
+  type: 'test'
+  ...
+# Subtest: F-02-AC-07 / F-07-AC-03：清除已完成 → 未完成条目不受影响
+ok 54 - F-02-AC-07 / F-07-AC-03：清除已完成 → 未完成条目不受影响
+  ---
+  duration_ms: 0.047709
+  type: 'test'
+  ...
+# Subtest: F-03-AC-07：完成是 1 步 —— completeTask **不返回任何需要确认的标记**
+ok 55 - F-03-AC-07：完成是 1 步 —— completeTask **不返回任何需要确认的标记**
+  ---
+  duration_ms: 0.093959
+  type: 'test'
+  ...
+# Subtest: makeTask：字段齐全（id/title/dueISO/repeat/note/source/done/doneAt/createdAt）
+ok 56 - makeTask：字段齐全（id/title/dueISO/repeat/note/source/done/doneAt/createdAt）
+  ---
+  duration_ms: 0.094125
+  type: 'test'
+  ...
+# Subtest: makeTask：dueISO 可为空（没定日期）；非法日期 → 当作没定日期
+ok 57 - makeTask：dueISO 可为空（没定日期）；非法日期 → 当作没定日期
+  ---
+  duration_ms: 0.052959
+  type: 'test'
+  ...
+# Subtest: makeTask：source 缺省 = manual；集外来源 → manual
+ok 58 - makeTask：source 缺省 = manual；集外来源 → manual
+  ---
+  duration_ms: 0.046417
+  type: 'test'
+  ...
+# Subtest: makeTask：标题裁剪到 50 字；备注裁剪到 200 字
+ok 59 - makeTask：标题裁剪到 50 字；备注裁剪到 200 字
+  ---
+  duration_ms: 0.058667
+  type: 'test'
+  ...
+# Subtest: validateTask：标题空 / 标题超长 / 日期非法 / 重复缺到期日（四个错误码）
+ok 60 - validateTask：标题空 / 标题超长 / 日期非法 / 重复缺到期日（四个错误码）
+  ---
+  duration_ms: 0.054583
+  type: 'test'
+  ...
+# Subtest: editTask：id / createdAt 不变；改标题与到期日生效
+ok 61 - editTask：id / createdAt 不变；改标题与到期日生效
+  ---
+  duration_ms: 0.053333
+  type: 'test'
+  ...
+# Subtest: editTask：改成「重复但没到期日」→ 重复规则清空（不生效）
+ok 62 - editTask：改成「重复但没到期日」→ 重复规则清空（不生效）
+  ---
+  duration_ms: 0.044916
+  type: 'test'
+  ...
+# Subtest: normTasks：脏数据收敛（丢非法条目 / 非法 repeat / 裁剪 / 补 id 与 createdAt）
+ok 63 - normTasks：脏数据收敛（丢非法条目 / 非法 repeat / 裁剪 / 补 id 与 createdAt）
+  ---
+  duration_ms: 0.123375
+  type: 'test'
+  ...
+# Subtest: normTasks：非数组 → 空数组；不修改原数组
+ok 64 - normTasks：非数组 → 空数组；不修改原数组
+  ---
+  duration_ms: 0.246333
+  type: 'test'
+  ...
+# Subtest: normTasks：done = true 但没有 doneAt → doneAt = null；done = false 时丢掉 doneAt
+ok 65 - normTasks：done = true 但没有 doneAt → doneAt = null；done = false 时丢掉 doneAt
+  ---
+  duration_ms: 0.056916
+  type: 'test'
+  ...
+# Subtest: F-07-AC-05：导出 JSON 与本地存储**同构**（字段名不另起一套）
+ok 66 - F-07-AC-05：导出 JSON 与本地存储**同构**（字段名不另起一套）
+  ---
+  duration_ms: 0.62175
+  type: 'test'
+  ...
+# Subtest: 导出：旧的「数字」调用形状（过渡兼容）→ 落到 exportedAt，updatedAt 留 null（未知）
+ok 67 - 导出：旧的「数字」调用形状（过渡兼容）→ 落到 exportedAt，updatedAt 留 null（未知）
+  ---
+  duration_ms: 0.121792
+  type: 'test'
+  ...
+# Subtest: F-07-AC-08：导出内容**不含**识别密钥 / 默认工具 / 其他工具数据
+ok 68 - F-07-AC-08：导出内容**不含**识别密钥 / 默认工具 / 其他工具数据
+  ---
+  duration_ms: 0.086791
+  type: 'test'
+  ...
+# Subtest: i18n：命名空间是纯数据，且**不含**「台账」、不承诺推送
+ok 69 - i18n：命名空间是纯数据，且**不含**「台账」、不承诺推送
+  ---
+  duration_ms: 0.316583
+  type: 'test'
+  ...
+# Subtest: i18n：占位符只用 {n} {m} {d} {name}（**都已有调用点** → 不会成孤儿）
+ok 70 - i18n：占位符只用 {n} {m} {d} {name}（**都已有调用点** → 不会成孤儿）
+  ---
+  duration_ms: 0.246833
+  type: 'test'
+  ...
+# Subtest: 抽取提示词：要求「只输出 JSON」「相对日期原样返回」「抽不到就留空」
+ok 71 - 抽取提示词：要求「只输出 JSON」「相对日期原样返回」「抽不到就留空」
+  ---
+  duration_ms: 0.120333
+  type: 'test'
+  ...
+# Subtest: parseExtract：抽到的字段归一化（标题 / 相对日期 / 重复 / 备注）
+ok 72 - parseExtract：抽到的字段归一化（标题 / 相对日期 / 重复 / 备注）
+  ---
+  duration_ms: 0.406708
+  type: 'test'
+  ...
+# Subtest: parseExtract：抽不准就留空（**绝不填错值**）
+ok 73 - parseExtract：抽不准就留空（**绝不填错值**）
+  ---
+  duration_ms: 0.367583
+  type: 'test'
+  ...
+# Subtest: parseExtract：模型返回的字符串 JSON 也能解析；坏 JSON → 空结果 + 原因
+ok 74 - parseExtract：模型返回的字符串 JSON 也能解析；坏 JSON → 空结果 + 原因
+  ---
+  duration_ms: 0.080333
+  type: 'test'
+  ...
+# Subtest: parseExtract：**客户端扫到的相对日期优先于**模型给的 ISO 日期（R-03）
+ok 75 - parseExtract：**客户端扫到的相对日期优先于**模型给的 ISO 日期（R-03）
+  ---
+  duration_ms: 0.061292
+  type: 'test'
+  ...
+# Subtest: 相对日期换算在**客户端**（模型只转述）：今天 / 明天 / 后天 / 大后天 / 昨天 / 前天
+ok 76 - 相对日期换算在**客户端**（模型只转述）：今天 / 明天 / 后天 / 大后天 / 昨天 / 前天
+  ---
+  duration_ms: 0.231833
+  type: 'test'
+  ...
+# Subtest: 相对日期：星期几（今天 = 周日）→ 本周 / 下周
+ok 77 - 相对日期：星期几（今天 = 周日）→ 本周 / 下周
+  ---
+  duration_ms: 0.095875
+  type: 'test'
+  ...
+# Subtest: 跨年：12 月 31 日说「明天」= 次年 1 月 1 日（**设备本地日期**）
+ok 78 - 跨年：12 月 31 日说「明天」= 次年 1 月 1 日（**设备本地日期**）
+  ---
+  duration_ms: 0.041334
+  type: 'test'
+  ...
+# Subtest: 规则兜底：从中文口语里抽标题 / 相对日期 / 重复（原型示例句）
+ok 79 - 规则兜底：从中文口语里抽标题 / 相对日期 / 重复（原型示例句）
+  ---
+  duration_ms: 0.490667
+  type: 'test'
+  ...
+# Subtest: 规则兜底：没有日期就留空（**不编日期**）
+ok 80 - 规则兜底：没有日期就留空（**不编日期**）
+  ---
+  duration_ms: 0.636542
+  type: 'test'
+  ...
+# Subtest: 规则兜底：空文本 → 空结果 + 原因（页面据此给「手动输入」出口）
+ok 81 - 规则兜底：空文本 → 空结果 + 原因（页面据此给「手动输入」出口）
+  ---
+  duration_ms: 0.091333
+  type: 'test'
+  ...
+# Subtest: 纪律：L1 **零中文字面量**（剥注释后逐条扫）+ 零 wx.* + 零 require
+ok 82 - 纪律：L1 **零中文字面量**（剥注释后逐条扫）+ 零 wx.* + 零 require
+  ---
+  duration_ms: 2.532125
+  type: 'test'
+  ...
+# Subtest: 纪律：todo-ai.js 的中文**只有**抽取提示词那一段
+ok 83 - 纪律：todo-ai.js 的中文**只有**抽取提示词那一段
+  ---
+  duration_ms: 1.864375
+  type: 'test'
+  ...
+# Subtest: 纪律：todo-ai.js **不得**出现 wx.request / wx.uploadFile（识别通道只在 utils/ai.js）
+ok 84 - 纪律：todo-ai.js **不得**出现 wx.request / wx.uploadFile（识别通道只在 utils/ai.js）
+  ---
+  duration_ms: 0.36025
+  type: 'test'
+  ...
+1..84
+# tests 84
+# suites 0
+# pass 84
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 121.44525

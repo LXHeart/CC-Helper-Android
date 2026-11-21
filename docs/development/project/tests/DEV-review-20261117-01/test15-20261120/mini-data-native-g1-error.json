@@ -1,0 +1,3 @@
+{
+  "error": "SyntaxError: \"[object Object]\" is not valid JSON\n    at JSON.parse (<anonymous>)\n    at /Users/LXH/claude/CC Helper/docs/development/project/tests/DEV-review-20261117-01/test15-20261120/mini-data-native-g1.cjs:12:410\n    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)"
+}

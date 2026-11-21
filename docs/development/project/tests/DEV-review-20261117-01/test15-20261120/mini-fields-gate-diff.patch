@@ -1,0 +1,9 @@
+--- before/miniprogram/pages/weight/list.wxss
++++ miniprogram/pages/weight/list.wxss
+@@ -42,5 +42,5 @@
+ 
+ /* 非空列表的页头动作保持可达；留在内容流中，不覆盖列表行。 */
+ .list-toolbar{ position:sticky; top:0; z-index:2; display:flex; align-items:center; justify-content:flex-end; background:#f5f0e8; min-height:44px; padding:8rpx 0; margin-bottom:16rpx; }
+-.list-add{ width:88px !important; flex:none; margin:0 !important; min-width:88rpx; min-height:44px; padding:0 24rpx; line-height:44px; font-size:28rpx; color:#3d2537; background:transparent; }
++.list-add{ width:88px !important; flex:none; margin:0 !important; min-width:44px; min-height:44px; padding:0 24rpx; line-height:44px; font-size:28rpx; color:#3d2537; background:transparent; }
+ .list-add::after{ border:none; }

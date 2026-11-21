@@ -1,0 +1,1058 @@
+{
+  "tools": [
+    {
+      "name": "__pycache__",
+      "type": "directory"
+    },
+    {
+      "name": "_apply_proto_paper.js",
+      "type": "file"
+    },
+    {
+      "name": "_apply_warm_paper.js",
+      "type": "file"
+    },
+    {
+      "name": "_chief_dbg_unit.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_dup_lines.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_fix_mut_comma.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_fixdup_check.js",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch0_dod.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch1.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch100_write_points.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch101_dedupe_dod63.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch102_sec144_assert.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch103_fix_mut_placement.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch104_dedupe_proto.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch105_mechanism_defects.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch106_readme.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch107_dedup.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch108_remaining.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch109_spec.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch10_r5_check.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch110_r12_blockers.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch111_readme.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch112_r13b.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch113_baseline.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch114_delta.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch115_r13c.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch116_final_sync.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch117_delta_c.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch118_r13d.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch119_fix_r13d.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch11_r6_code.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch120_reanchor.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch121_final.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch122_baseline.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch12_r6_prd.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch13_r7_prd.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch14_r7_code.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch15_r7_check.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch16_r7b_prd.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch17_r7b_check.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch18_r7b_readme.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch19_r8_prd.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch2.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch20_r8_code.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch21_r8_check.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch22_r8b_check.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch23_r9_code.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch24_r9_prd.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch25_r9_check.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch26_r9_readme.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch27_r10_prd.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch28_r10_code.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch29_r10_check.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch3.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch30_r11_check.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch31_r11_code.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch32_r11b_check.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch33_r11c_fix.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch34_r11d_code.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch35_r11_readme.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch36_r12_code.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch37_r12_check.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch38_proto.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch39_selfcheck.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch4.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch40_prd.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch41_selfcheck.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch42_mutation.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch43_mutation.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch44_coverage.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch45_coverage.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch46_readme.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch47_promise.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch48_arch9.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch49_arch9_check.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch5.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch50_r9.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch51_r9_check.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch52_r9_voice.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch52_state.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch53_r9_voice_prd.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch54_emptystate3.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch55_r9_assertions.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch56_r1_m30.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch57_readme.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch58_atomic_write.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch59_privacy_truth.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch6.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch60_judgment_holes.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch61_fix_patch60.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch62_fix_escape.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch63_fix_mutation_syntax.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch64_detector_negative_control.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch64b_fix_mut_targets.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch65_fix_taut_deadcode.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch65b_fix_m46_control.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch66_prd_copy.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch67_proto_copy.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch68_align_empty_state.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch69_dod54_61.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch69b_fix_judges.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch70_add_dod61.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch71_sync_map_mut.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch72_tech_specs.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch73_analytics.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch74_dod62.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch75_fix_dod62.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch76_mut_dod62.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch77_fix_m15.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch77b_repair_m15.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch78_fix_m15_design.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch79_arch.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch7_code.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch80_date_validity.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch81_arch_full.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch82_dod53_denominator.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch83_norm.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch84_capture_bound.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch85_mut_arch.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch86_fix_item4.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch87_tester.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch88_visual.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch89_multibg.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch8_r5_dod.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch90_mut_color.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch91_readme.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch92_privacy_decision.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch93_dod52_residual.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch94_truthful_disclosure.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch95_truthful_promise.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch96_analytics_toggle_order.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch96b_fix_mutation_insert.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch96c_restore_mutation_loop.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch97_fix_mutation_anchors.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch98_spec_gaps.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch99_fix_sec15_block.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch9_r5_code.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_patch_selftest.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_probe_devid.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_probe_diff.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_probe_diff2.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_probe_dod53.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_probe_hotzone.js",
+      "type": "file"
+    },
+    {
+      "name": "_chief_probe_hotzone2.js",
+      "type": "file"
+    },
+    {
+      "name": "_chief_probe_m46.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_probe_m46b.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_probe_r1.js",
+      "type": "file"
+    },
+    {
+      "name": "_chief_probe_toggle_save.js",
+      "type": "file"
+    },
+    {
+      "name": "_chief_scan_dup.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_show.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_snapshot_r11.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_snapshot_r14.py",
+      "type": "file"
+    },
+    {
+      "name": "_chief_snapshot_r15.py",
+      "type": "file"
+    },
+    {
+      "name": "_probe_dup_id.js",
+      "type": "file"
+    },
+    {
+      "name": "apply_r39_ready_catch.js",
+      "type": "file"
+    },
+    {
+      "name": "apply_r39_wxml.js",
+      "type": "file"
+    },
+    {
+      "name": "apply_r40_err_t.js",
+      "type": "file"
+    },
+    {
+      "name": "asr-proxy.js",
+      "type": "file"
+    },
+    {
+      "name": "asr-selftest.js",
+      "type": "file"
+    },
+    {
+      "name": "chief_patch.py",
+      "type": "file"
+    },
+    {
+      "name": "docnums.js",
+      "type": "file"
+    },
+    {
+      "name": "dod_coverage_check.js",
+      "type": "file"
+    },
+    {
+      "name": "dom_probe.js",
+      "type": "file"
+    },
+    {
+      "name": "export_prototype.js",
+      "type": "file"
+    },
+    {
+      "name": "fix_hotzone_units.js",
+      "type": "file"
+    },
+    {
+      "name": "l2-smoke.js",
+      "type": "file"
+    },
+    {
+      "name": "make_empty_icons.js",
+      "type": "file"
+    },
+    {
+      "name": "make_tool_icons.js",
+      "type": "file"
+    },
+    {
+      "name": "minicheck.js",
+      "type": "file"
+    },
+    {
+      "name": "mutation-check.js",
+      "type": "file"
+    },
+    {
+      "name": "mutation-precheck.js",
+      "type": "file"
+    },
+    {
+      "name": "mutation-worker.js",
+      "type": "file"
+    },
+    {
+      "name": "prd12.js",
+      "type": "file"
+    },
+    {
+      "name": "recolor_icon.js",
+      "type": "file"
+    },
+    {
+      "name": "scan_ready_then.js",
+      "type": "file"
+    },
+    {
+      "name": "selfcheck.js",
+      "type": "file"
+    },
+    {
+      "name": "shot_prototype.js",
+      "type": "file"
+    },
+    {
+      "name": "sync_docnums.js",
+      "type": "file"
+    },
+    {
+      "name": "tokenize.py",
+      "type": "file"
+    },
+    {
+      "name": "verify-optimize.js",
+      "type": "file"
+    },
+    {
+      "name": "wxml_balance.js",
+      "type": "file"
+    }
+  ],
+  "miniprogram/tests": [
+    {
+      "name": "_page-helpers.js",
+      "type": "file"
+    },
+    {
+      "name": "_review-a1-fixture.cjs",
+      "type": "file"
+    },
+    {
+      "name": "_review-a2-fixture.cjs",
+      "type": "file"
+    },
+    {
+      "name": "_wxml-events.js",
+      "type": "file"
+    },
+    {
+      "name": "ai-errors.test.js",
+      "type": "file"
+    },
+    {
+      "name": "alerts-muted-dnd.test.js",
+      "type": "file"
+    },
+    {
+      "name": "alerts.test.js",
+      "type": "file"
+    },
+    {
+      "name": "charcount.test.js",
+      "type": "file"
+    },
+    {
+      "name": "clear-results.test.js",
+      "type": "file"
+    },
+    {
+      "name": "cr003-strict-dates.test.js",
+      "type": "file"
+    },
+    {
+      "name": "cr004-calendar-sheet-bubbling.test.js",
+      "type": "file"
+    },
+    {
+      "name": "cr005-save-reentry.test.js",
+      "type": "file"
+    },
+    {
+      "name": "cr006-stale-recognition.test.js",
+      "type": "file"
+    },
+    {
+      "name": "cr007-cr008-alerts-persist.test.js",
+      "type": "file"
+    },
+    {
+      "name": "cr010-category-refs.test.js",
+      "type": "file"
+    },
+    {
+      "name": "cr011-date-clear-locate.test.js",
+      "type": "file"
+    },
+    {
+      "name": "cr012-recog-review.test.js",
+      "type": "file"
+    },
+    {
+      "name": "cr013-form-mode.test.js",
+      "type": "file"
+    },
+    {
+      "name": "cr016-calendar-bounds.test.js",
+      "type": "file"
+    },
+    {
+      "name": "date-engine.test.js",
+      "type": "file"
+    },
+    {
+      "name": "dedupe.test.js",
+      "type": "file"
+    },
+    {
+      "name": "device-id.test.js",
+      "type": "file"
+    },
+    {
+      "name": "expiry.test.js",
+      "type": "file"
+    },
+    {
+      "name": "export-backup.test.js",
+      "type": "file"
+    },
+    {
+      "name": "export-default-tool.test.js",
+      "type": "file"
+    },
+    {
+      "name": "fix-wf3-session-invalidate.test.js",
+      "type": "file"
+    },
+    {
+      "name": "format-calendar.test.js",
+      "type": "file"
+    },
+    {
+      "name": "fullwidth.test.js",
+      "type": "file"
+    },
+    {
+      "name": "groups-alerts.test.js",
+      "type": "file"
+    },
+    {
+      "name": "hash.test.js",
+      "type": "file"
+    },
+    {
+      "name": "kit.test.js",
+      "type": "file"
+    },
+    {
+      "name": "ledger.test.js",
+      "type": "file"
+    },
+    {
+      "name": "lunar.test.js",
+      "type": "file"
+    },
+    {
+      "name": "r001-recorder-listeners.test.js",
+      "type": "file"
+    },
+    {
+      "name": "radix.test.js",
+      "type": "file"
+    },
+    {
+      "name": "review-a1-02-retry.test.js",
+      "type": "file"
+    },
+    {
+      "name": "review-a1-pages.test.js",
+      "type": "file"
+    },
+    {
+      "name": "review-a1-storage.test.js",
+      "type": "file"
+    },
+    {
+      "name": "review-a2-pages.test.js",
+      "type": "file"
+    },
+    {
+      "name": "review-a2-protocol.test.js",
+      "type": "file"
+    },
+    {
+      "name": "review-a3-02-intent.test.js",
+      "type": "file"
+    },
+    {
+      "name": "review-a3-lifecycle.test.js",
+      "type": "file"
+    },
+    {
+      "name": "review-a3-overview.test.js",
+      "type": "file"
+    },
+    {
+      "name": "review-b1-compression.test.js",
+      "type": "file"
+    },
+    {
+      "name": "review-b2-collage.test.js",
+      "type": "file"
+    },
+    {
+      "name": "review-cr1-session.test.js",
+      "type": "file"
+    },
+    {
+      "name": "review-cr3-state.test.js",
+      "type": "file"
+    },
+    {
+      "name": "review-test15-data.test.js",
+      "type": "file"
+    },
+    {
+      "name": "review-test15-fields.test.js",
+      "type": "file"
+    },
+    {
+      "name": "review-test15-images.test.js",
+      "type": "file"
+    },
+    {
+      "name": "schema-v5-migration.test.js",
+      "type": "file"
+    },
+    {
+      "name": "storage-queue.test.js",
+      "type": "file"
+    },
+    {
+      "name": "storage.test.js",
+      "type": "file"
+    },
+    {
+      "name": "t-expiry-001-continuity.test.js",
+      "type": "file"
+    },
+    {
+      "name": "t-ledger-001-pages.test.js",
+      "type": "file"
+    },
+    {
+      "name": "t-todo-001-pages.test.js",
+      "type": "file"
+    },
+    {
+      "name": "t-weight-001-pages.test.js",
+      "type": "file"
+    },
+    {
+      "name": "todo-store.test.js",
+      "type": "file"
+    },
+    {
+      "name": "todo.test.js",
+      "type": "file"
+    },
+    {
+      "name": "uuid.test.js",
+      "type": "file"
+    },
+    {
+      "name": "weight.test.js",
+      "type": "file"
+    }
+  ],
+  "docs/requirements/expiry/history/snapshots": [
+    {
+      "name": "2026-11-06-before-navigation-settings-handoff.md",
+      "type": "file"
+    },
+    {
+      "name": "r10-20261022-1103",
+      "type": "directory"
+    },
+    {
+      "name": "r11-20261022-1200",
+      "type": "directory"
+    },
+    {
+      "name": "r12-20261022-1310",
+      "type": "directory"
+    },
+    {
+      "name": "r13-20261022-1349",
+      "type": "directory"
+    },
+    {
+      "name": "r14-20261022-1530",
+      "type": "directory"
+    },
+    {
+      "name": "r15-20261022-1700",
+      "type": "directory"
+    },
+    {
+      "name": "r16-20261022-1745",
+      "type": "directory"
+    },
+    {
+      "name": "r17-20261022-1900",
+      "type": "directory"
+    },
+    {
+      "name": "r18-20261022-1930",
+      "type": "directory"
+    },
+    {
+      "name": "r19-20261022-2030",
+      "type": "directory"
+    },
+    {
+      "name": "r20-20261022-2105",
+      "type": "directory"
+    },
+    {
+      "name": "r21-20261022-2140",
+      "type": "directory"
+    },
+    {
+      "name": "r22-20261022-2236",
+      "type": "directory"
+    },
+    {
+      "name": "r23-20261022-2312",
+      "type": "directory"
+    },
+    {
+      "name": "r24-20261023-0339",
+      "type": "directory"
+    },
+    {
+      "name": "r8-20261022-0850",
+      "type": "directory"
+    },
+    {
+      "name": "r9-20261022-1020",
+      "type": "directory"
+    }
+  ],
+  "docs/development/project/history/snapshots": [
+    {
+      "name": "r61-20261027-1840",
+      "type": "directory"
+    },
+    {
+      "name": "r62-20261028-0955",
+      "type": "directory"
+    }
+  ]
+}

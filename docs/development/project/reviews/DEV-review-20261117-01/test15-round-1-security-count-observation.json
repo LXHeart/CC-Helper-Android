@@ -1,0 +1,31 @@
+{
+  "method": "controlled Node synthetic persistence and telemetry; no outbound",
+  "observed": [
+    {
+      "name": "home_view",
+      "keys": [
+        "session_id",
+        "device_id",
+        "item_count"
+      ],
+      "item_count": 1
+    },
+    {
+      "name": "threshold_change",
+      "keys": [
+        "session_id",
+        "device_id",
+        "from",
+        "to"
+      ]
+    },
+    {
+      "name": "analytics_toggle",
+      "keys": [
+        "session_id",
+        "device_id",
+        "enabled"
+      ]
+    }
+  ]
+}

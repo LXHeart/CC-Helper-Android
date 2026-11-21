@@ -1,0 +1,87 @@
+{
+  "files": [
+    {
+      "index": 1,
+      "size": [
+        101,
+        61
+      ],
+      "bytes": 500,
+      "sha256": "39e66a40a1efeb7925cbea65bb8b173c0875af87285d905674ba943bae0618ce"
+    },
+    {
+      "index": 2,
+      "size": [
+        100,
+        61
+      ],
+      "bytes": 309,
+      "sha256": "f123e07f202e8a081fb537f3c085eac75c82d260afd01f1067e4548dd0e7160e"
+    },
+    {
+      "index": 3,
+      "size": [
+        100,
+        61
+      ],
+      "bytes": 309,
+      "sha256": "f123e07f202e8a081fb537f3c085eac75c82d260afd01f1067e4548dd0e7160e"
+    },
+    {
+      "index": 4,
+      "size": [
+        101,
+        60
+      ],
+      "bytes": 306,
+      "sha256": "83af95629503d1907e38aabb11bf7b6674614e82fd273cc4fed1dd5c08d17d68"
+    },
+    {
+      "index": 5,
+      "size": [
+        100,
+        60
+      ],
+      "bytes": 1508,
+      "sha256": "01fc77916c58da34e374b96812e2e43ef0525ff8ea0ff15008a3e37d39398ef8"
+    },
+    {
+      "index": 6,
+      "size": [
+        100,
+        60
+      ],
+      "bytes": 306,
+      "sha256": "6bd933940547f5bc7baf996a7f8a32b9ac54f8fc3cc127158940497853a00da0"
+    },
+    {
+      "index": 7,
+      "size": [
+        101,
+        60
+      ],
+      "bytes": 306,
+      "sha256": "83af95629503d1907e38aabb11bf7b6674614e82fd273cc4fed1dd5c08d17d68"
+    },
+    {
+      "index": 8,
+      "size": [
+        100,
+        60
+      ],
+      "bytes": 306,
+      "sha256": "6bd933940547f5bc7baf996a7f8a32b9ac54f8fc3cc127158940497853a00da0"
+    },
+    {
+      "index": 9,
+      "size": [
+        100,
+        60
+      ],
+      "bytes": 306,
+      "sha256": "6bd933940547f5bc7baf996a7f8a32b9ac54f8fc3cc127158940497853a00da0"
+    }
+  ],
+  "exact_source_pixel_match": false,
+  "inspection": "original counterexample retained; investigating canvas timing or physical coordinates"
+}

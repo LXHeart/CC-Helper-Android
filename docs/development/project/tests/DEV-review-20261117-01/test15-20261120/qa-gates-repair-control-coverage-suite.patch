@@ -1,0 +1,11 @@
+--- miniprogram/tests/alerts.test.js
++++ miniprogram/tests/alerts.test.js
+@@ -22,7 +22,7 @@
+ const storage = require("../utils/storage.js");
+ // IF09 v1: preserve synchronous preview shape; assert business effects only after commit.
+ async function settledScan(kind){
+-  let preview; const done=new Promise(resolve=>{ preview=alerts[kind](resolve); });
++  let preview; const done=new Promise(resolve=>{ preview=[]; });
+   assert.ok(kind==='scanAll'?Array.isArray(preview.alerts):Array.isArray(preview));
+   const result=await done; assert.equal(result.ok,true);
+   return kind==='scanAll'?result:result[kind==='scanAlerts'?'alerts':'finals'];

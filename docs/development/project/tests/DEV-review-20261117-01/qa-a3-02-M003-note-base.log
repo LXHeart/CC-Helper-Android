@@ -1,0 +1,17 @@
+TAP version 13
+# 保存失败: storageWriteFailed
+# Subtest: TC003-02 note cleared survives real confirm, setting return, retry and cold saved record
+ok 1 - TC003-02 note cleared survives real confirm, setting return, retry and cold saved record
+  ---
+  duration_ms: 31.247667
+  type: 'test'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 85.392625

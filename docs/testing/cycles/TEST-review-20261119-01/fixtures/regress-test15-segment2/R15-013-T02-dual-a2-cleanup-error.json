@@ -1,0 +1,5 @@
+{
+  "time": "2026-11-20T18:24:19.465Z",
+  "message": "restoration verification failed",
+  "stack": "Error: restoration verification failed\n    at restoreUnique (/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment2/R15-013-T02-dual-page-race-a2.cjs:22:185)\n    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)\n    at async /Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment2/R15-013-T02-dual-page-race-a2.cjs:82:322"
+}

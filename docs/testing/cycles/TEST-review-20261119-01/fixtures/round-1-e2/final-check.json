@@ -1,0 +1,64 @@
+{
+  "at": "2026-11-19T21:08:49.920Z",
+  "K6Exact": true,
+  "extraExact": true,
+  "sourceCount": 198,
+  "sourceChanged": [],
+  "indexUnchanged": true,
+  "runtime": {
+    "hooks": [
+      {
+        "key": "__A",
+        "type": "undefined"
+      },
+      {
+        "key": "__B",
+        "type": "undefined"
+      },
+      {
+        "key": "__C",
+        "type": "undefined"
+      },
+      {
+        "key": "__D",
+        "type": "undefined"
+      },
+      {
+        "key": "__E1",
+        "type": "undefined"
+      },
+      {
+        "key": "__E2",
+        "type": "undefined"
+      },
+      {
+        "key": "__ACLOCK",
+        "type": "undefined"
+      },
+      {
+        "key": "__TR19",
+        "type": "undefined"
+      },
+      {
+        "key": "__TR19R",
+        "type": "undefined"
+      },
+      {
+        "key": "__TR19IMG",
+        "type": "undefined"
+      }
+    ],
+    "maintenance": null,
+    "appid": "wxf4ae013f03f2847c",
+    "sdk": "3.18.0"
+  },
+  "page": "pages/overview/index",
+  "stack": [
+    "pages/overview/index"
+  ],
+  "pendingTask": [],
+  "unknownWrites": [],
+  "observedExternalAlbumWrites": 0,
+  "observedExternalBusinessRequests": 0,
+  "networkBoundary": "受控wx日志与真实操作未调用AI/相册/分享；不声称冷启动前全部底层网络抓包"
+}

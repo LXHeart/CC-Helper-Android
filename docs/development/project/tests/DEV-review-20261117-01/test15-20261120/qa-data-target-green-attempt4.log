@@ -1,0 +1,254 @@
+TAP version 13
+# Subtest: TC006 todo cancel: real input, modal callback, raw values and same-instance return
+ok 1 - TC006 todo cancel: real input, modal callback, raw values and same-instance return
+  ---
+  duration_ms: 111.569375
+  type: 'test'
+  ...
+# Subtest: TC006 todo fail: real input, modal callback, raw values and same-instance return
+ok 2 - TC006 todo fail: real input, modal callback, raw values and same-instance return
+  ---
+  duration_ms: 7.996417
+  type: 'test'
+  ...
+# Subtest: TC006 todo success: real input, modal callback, raw values and same-instance return
+ok 3 - TC006 todo success: real input, modal callback, raw values and same-instance return
+  ---
+  duration_ms: 8.035167
+  type: 'test'
+  ...
+# Subtest: TC006 all cancel: real input, modal callback, raw values and same-instance return
+ok 4 - TC006 all cancel: real input, modal callback, raw values and same-instance return
+  ---
+  duration_ms: 8.105958
+  type: 'test'
+  ...
+# storageRemoveFailed shelf-life-manager-v1_aikey
+# Subtest: TC006 all fail: real input, modal callback, raw values and same-instance return
+ok 5 - TC006 all fail: real input, modal callback, raw values and same-instance return
+  ---
+  duration_ms: 9.020667
+  type: 'test'
+  ...
+# Subtest: TC006 all success: real input, modal callback, raw values and same-instance return
+ok 6 - TC006 all success: real input, modal callback, raw values and same-instance return
+  ---
+  duration_ms: 10.014292
+  type: 'test'
+  ...
+# Subtest: TC006 todo fail: real completion undo context stays on failure, invalidates on success
+ok 7 - TC006 todo fail: real completion undo context stays on failure, invalidates on success
+  ---
+  duration_ms: 4.146708
+  type: 'test'
+  ...
+# Subtest: TC006 todo success: real completion undo context stays on failure, invalidates on success
+ok 8 - TC006 todo success: real completion undo context stays on failure, invalidates on success
+  ---
+  duration_ms: 3.392459
+  type: 'test'
+  ...
+# storageRemoveFailed shelf-life-manager-v1_aikey
+# Subtest: TC006 all fail: real completion undo context stays on failure, invalidates on success
+ok 9 - TC006 all fail: real completion undo context stays on failure, invalidates on success
+  ---
+  duration_ms: 3.935583
+  type: 'test'
+  ...
+# Subtest: TC006 all success: real completion undo context stays on failure, invalidates on success
+ok 10 - TC006 all success: real completion undo context stays on failure, invalidates on success
+  ---
+  duration_ms: 7.082042
+  type: 'test'
+  ...
+# storageRemoveFailed shelf-life-manager-v1_clear_undo
+# Subtest: DQ pages/settings/index.js explicit recovery retry preserves AI input and never performs new clear
+ok 11 - DQ pages/settings/index.js explicit recovery retry preserves AI input and never performs new clear
+  ---
+  duration_ms: 5.904583
+  type: 'test'
+  ...
+# storageRemoveFailed shelf-life-manager-v1_clear_undo
+# Subtest: DQ pages/overview/index.js explicit recovery retry preserves AI input and never performs new clear
+ok 12 - DQ pages/overview/index.js explicit recovery retry preserves AI input and never performs new clear
+  ---
+  duration_ms: 10.44025
+  type: 'test'
+  ...
+# storageRemoveFailed shelf-life-manager-v1_aikey
+# Subtest: DQ late real network extraction fail: failure preserves valid callback; success rejects stale callback
+ok 13 - DQ late real network extraction fail: failure preserves valid callback; success rejects stale callback
+  ---
+  duration_ms: 6.436834
+  type: 'test'
+  ...
+# Subtest: DQ late real network extraction success: failure preserves valid callback; success rejects stale callback
+ok 14 - DQ late real network extraction success: failure preserves valid callback; success rejects stale callback
+  ---
+  duration_ms: 3.804583
+  type: 'test'
+  ...
+# storageRemoveFailed shelf-life-manager-v1
+# Subtest: DQ maintenance prohibits both exports, normal exports exclude journal/secret after recovery
+ok 15 - DQ maintenance prohibits both exports, normal exports exclude journal/secret after recovery
+  ---
+  duration_ms: 3.764333
+  type: 'test'
+  ...
+# Subtest: DQ slow todo export page read admitted before clear cannot republish old count after successful clear
+ok 16 - DQ slow todo export page read admitted before clear cannot republish old count after successful clear
+  ---
+  duration_ms: 7.398583
+  type: 'test'
+  ...
+# Subtest: DQ app read started in final-delete callback cannot overwrite the new ready result
+ok 17 - DQ app read started in final-delete callback cannot overwrite the new ready result
+  ---
+  duration_ms: 4.520542
+  type: 'test'
+  ...
+# Subtest: DATA-A01 / todo001–003: pure/mixed bad records reject read, both export constructors and all mutate callbacks; raw exact
+ok 18 - DATA-A01 / todo001–003: pure/mixed bad records reject read, both export constructors and all mutate callbacks; raw exact
+  ---
+  duration_ms: 93.590333
+  type: 'test'
+  ...
+# Subtest: DATA-A02 / IF06: no-loss legacy compatibility stays readable and read-only; failed edit then independent completion and cold
+ok 19 - DATA-A02 / IF06: no-loss legacy compatibility stays readable and read-only; failed edit then independent completion and cold
+  ---
+  duration_ms: 10.318834
+  type: 'test'
+  ...
+# Subtest: DATA-A03 / todo002: each export independently rejects pure/mixed loss instead of returning a shortened success
+ok 20 - DATA-A03 / todo002: each export independently rejects pure/mixed loss instead of returning a shortened success
+  ---
+  duration_ms: 3.047958
+  type: 'test'
+  ...
+# Subtest: DATA-A04 / todo003: damaged-source public mutate denies callback and next ordinary write, preserving bytes on cold read
+ok 21 - DATA-A04 / todo003: damaged-source public mutate denies callback and next ordinary write, preserving bytes on cold read
+  ---
+  duration_ms: 3.688417
+  type: 'test'
+  ...
+# 保存失败: storageWriteFailed
+# internalCommitFailed
+# Subtest: DATA-B01 / expiry003 ordinary: failed scan cannot be carried by next unrelated write/cold
+ok 22 - DATA-B01 / expiry003 ordinary: failed scan cannot be carried by next unrelated write/cold
+  ---
+  duration_ms: 5.233875
+  type: 'test'
+  ...
+# 保存失败: storageWriteFailed
+# internalCommitFailed
+# Subtest: DATA-B01 / expiry003 finals: failed scan cannot be carried by next unrelated write/cold
+ok 23 - DATA-B01 / expiry003 finals: failed scan cannot be carried by next unrelated write/cold
+  ---
+  duration_ms: 4.0575
+  type: 'test'
+  ...
+# Subtest: DATA-B02 / IF09: duplicate previews do not prewrite shared DB; settled notifications exactly once
+ok 24 - DATA-B02 / IF09: duplicate previews do not prewrite shared DB; settled notifications exactly once
+  ---
+  duration_ms: 3.31725
+  type: 'test'
+  ...
+# internalCommitFailed
+# Subtest: DATA-B03 / IF09 false: internal rollback includes counters; next transaction remains live
+ok 25 - DATA-B03 / IF09 false: internal rollback includes counters; next transaction remains live
+  ---
+  duration_ms: 2.743166
+  type: 'test'
+  ...
+# internalCommitFailed
+# Subtest: DATA-B03 / IF09 throw: internal rollback includes counters; next transaction remains live
+ok 26 - DATA-B03 / IF09 throw: internal rollback includes counters; next transaction remains live
+  ---
+  duration_ms: 3.261875
+  type: 'test'
+  ...
+# internalCommitFailed
+# Subtest: DATA-B03 / IF09 reject: internal rollback includes counters; next transaction remains live
+ok 27 - DATA-B03 / IF09 reject: internal rollback includes counters; next transaction remains live
+  ---
+  duration_ms: 2.864333
+  type: 'test'
+  ...
+# Subtest: DATA-B04 / IF09: admitted user write succeeds then scan recalculates and persists
+ok 28 - DATA-B04 / IF09: admitted user write succeeds then scan recalculates and persists
+  ---
+  duration_ms: 3.475541
+  type: 'test'
+  ...
+# 保存失败: storageWriteFailed
+# Subtest: DATA-B04 / IF09: admitted user write fails then scan recalculates and persists
+ok 29 - DATA-B04 / IF09: admitted user write fails then scan recalculates and persists
+  ---
+  duration_ms: 2.695458
+  type: 'test'
+  ...
+# Subtest: DATA-B06 / home: actual consumer waits for commit, hides late tips, catches final render failure
+ok 30 - DATA-B06 / home: actual consumer waits for commit, hides late tips, catches final render failure
+  ---
+  duration_ms: 5.594417
+  type: 'test'
+  ...
+# Subtest: DATA-B06 / alert: actual consumer waits for commit, hides late tips, catches final render failure
+ok 31 - DATA-B06 / alert: actual consumer waits for commit, hides late tips, catches final render failure
+  ---
+  duration_ms: 7.54525
+  type: 'test'
+  ...
+# Subtest: DATA-C01 / expiry001 amountFen: each export re-reads main; repaired third succeeds without business writes
+ok 32 - DATA-C01 / expiry001 amountFen: each export re-reads main; repaired third succeeds without business writes
+  ---
+  duration_ms: 2.93075
+  type: 'test'
+  ...
+# Subtest: DATA-C01 / expiry001 date: each export re-reads main; repaired third succeeds without business writes
+ok 33 - DATA-C01 / expiry001 date: each export re-reads main; repaired third succeeds without business writes
+  ---
+  duration_ms: 2.5385
+  type: 'test'
+  ...
+# Subtest: DATA-C02 / IF01: maintenance requested during admitted export read drains without a partial artifact or deadlock
+ok 34 - DATA-C02 / IF01: maintenance requested during admitted export read drains without a partial artifact or deadlock
+  ---
+  duration_ms: 3.401333
+  type: 'test'
+  ...
+# storageRemoveFailed shelf-life-manager-v1
+# Subtest: DATA-B05 / IF09: actual maintenance rejects scan with no write, failed clear restores and normal scan remains usable
+ok 35 - DATA-B05 / IF09: actual maintenance rejects scan with no write, failed clear restores and normal scan remains usable
+  ---
+  duration_ms: 4.225167
+  type: 'test'
+  ...
+# Subtest: DATA-B07 / IF09: real alert ack, restore and all keep records and refresh after committed writes
+ok 36 - DATA-B07 / IF09: real alert ack, restore and all keep records and refresh after committed writes
+  ---
+  duration_ms: 8.394125
+  type: 'test'
+  ...
+# Subtest: DATA-C03 / IF01: export is serialized after prior write and before following write
+ok 37 - DATA-C03 / IF01: export is serialized after prior write and before following write
+  ---
+  duration_ms: 3.646584
+  type: 'test'
+  ...
+# 保存失败: storageWriteFailed
+# Subtest: DATA-C04 / expiry004: mixed close hold/failure/success; three-field payload, no items access, event throw does not stop UI
+ok 38 - DATA-C04 / expiry004: mixed close hold/failure/success; three-field payload, no items access, event throw does not stop UI
+  ---
+  duration_ms: 9.92475
+  type: 'test'
+  ...
+1..38
+# tests 38
+# suites 0
+# pass 38
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 275.310042

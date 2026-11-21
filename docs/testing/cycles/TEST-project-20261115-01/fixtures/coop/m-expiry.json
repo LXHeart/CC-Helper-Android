@@ -1,0 +1,162 @@
+{
+ "path": "pages/home/index",
+ "sel": {
+  ".page": [
+   {
+    "left": 0,
+    "top": 0,
+    "width": 375,
+    "height": 1215.9921875,
+    "text": "保质期管家3添加到「我的小程序」，下次回来查看更方便1已到期2即将到期1时间充足",
+    "cls": "page"
+   }
+  ],
+  ".weekstrip": [
+   {
+    "left": 16,
+    "top": 299.6953125,
+    "width": 343,
+    "height": 69.796875,
+    "text": "四12已过五13已过六14已过日151 件一161 件二17—三18—",
+    "cls": "weekstrip"
+   }
+  ],
+  ".weekday": [
+   {
+    "left": 16,
+    "top": 299.6953125,
+    "width": 45.5703125,
+    "height": 69.796875,
+    "text": "四12已过",
+    "cls": "weekday past"
+   },
+   {
+    "left": 65.5703125,
+    "top": 299.6953125,
+    "width": 45.5703125,
+    "height": 69.796875,
+    "text": "五13已过",
+    "cls": "weekday past"
+   },
+   {
+    "left": 115.140625,
+    "top": 299.6953125,
+    "width": 45.5703125,
+    "height": 69.796875,
+    "text": "六14已过",
+    "cls": "weekday past"
+   },
+   {
+    "left": 164.7109375,
+    "top": 299.6953125,
+    "width": 45.5703125,
+    "height": 69.796875,
+    "text": "日151 件",
+    "cls": "weekday today"
+   },
+   {
+    "left": 214.28125,
+    "top": 299.6953125,
+    "width": 45.5703125,
+    "height": 69.796875,
+    "text": "一161 件",
+    "cls": "weekday future"
+   },
+   {
+    "left": 263.8515625,
+    "top": 299.6953125,
+    "width": 45.5703125,
+    "height": 69.796875,
+    "text": "二17—",
+    "cls": "weekday future"
+   },
+   {
+    "left": 313.421875,
+    "top": 299.6953125,
+    "width": 45.5703125,
+    "height": 69.796875,
+    "text": "三18—",
+    "cls": "weekday future"
+   }
+  ],
+  ".weekhead": [
+   {
+    "left": 16,
+    "top": 234.6953125,
+    "width": 343,
+    "height": 55,
+    "text": "前后 7 天每天有多少东西到期",
+    "cls": "weekhead"
+   }
+  ],
+  ".item": [
+   {
+    "left": 16,
+    "top": 569.9921875,
+    "width": 343,
+    "height": 122.5,
+    "text": "E2ET-已过期物药品保质期倒计时9天前已过期",
+    "cls": "item"
+   },
+   {
+    "left": 16,
+    "top": 706.4921875,
+    "width": 343,
+    "height": 122.5,
+    "text": "E2ET-今日到期物化妆品保质期倒计时今天到期即将到期",
+    "cls": "item"
+   },
+   {
+    "left": 16,
+    "top": 842.9921875,
+    "width": 343,
+    "height": 122.5,
+    "text": "E2ET-即将到期物食品保质期倒计时1天即将到期",
+    "cls": "item"
+   },
+   {
+    "left": 16,
+    "top": 979.4921875,
+    "width": 343,
+    "height": 122.5,
+    "text": "E2ET-管理中物化妆品保质期倒计时181天时间充足",
+    "cls": "item"
+   }
+  ],
+  ".chip": [
+   {
+    "left": 16,
+    "top": 450.4921875,
+    "width": 64,
+    "height": 44,
+    "text": "全部",
+    "cls": "chip on"
+   },
+   {
+    "left": 90,
+    "top": 450.4921875,
+    "width": 78,
+    "height": 44,
+    "text": "化妆品",
+    "cls": "chip"
+   },
+   {
+    "left": 178,
+    "top": 450.4921875,
+    "width": 64,
+    "height": 44,
+    "text": "食品",
+    "cls": "chip"
+   },
+   {
+    "left": 252,
+    "top": 450.4921875,
+    "width": 64,
+    "height": 44,
+    "text": "药品",
+    "cls": "chip"
+   }
+  ],
+  ".list": []
+ }
+}

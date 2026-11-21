@@ -1,0 +1,2 @@
+{"case":"read-qualification","before":{"state":"initializing","writable":false,"moduleErrors":{}},"after":{"state":"ok","writable":true,"moduleErrors":{}},"beforeWrites":0,"afterMainWrites":1,"afterItems":1,"reportEvents":1}
+{"case":"invalid-positive-export-fixture","originalResult":"mainReadFailed","originalTodoReads":0,"repairedResult":true,"repairedTodoReads":1,"envelopeKeys":12,"recordsKept":{"amountFen":12300,"weightG":67500}}

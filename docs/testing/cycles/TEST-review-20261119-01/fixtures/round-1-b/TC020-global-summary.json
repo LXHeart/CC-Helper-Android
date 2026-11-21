@@ -1,0 +1,484 @@
+[
+  {
+    "module": "todo",
+    "action": "all-cancel",
+    "pendingHeld": 1,
+    "released": {
+      "released": true,
+      "pending": 0
+    },
+    "expectedInvalid": false,
+    "stage": "review",
+    "review": {
+      "heard": "明天买牛奶",
+      "title": "TR19-B-候选待办",
+      "dueISO": "2026-11-20",
+      "dueText": "2026年11月20日",
+      "repeat": "",
+      "repeatText": "不重复",
+      "note": "",
+      "fallbackHint": ""
+    },
+    "voiceResult": null,
+    "form": null,
+    "rawStorageSameAsClear": true,
+    "networkIntercepts": [
+      {
+        "op": "asr-intercept",
+        "at": 1795103127588,
+        "outbound": false
+      },
+      {
+        "op": "extract-held",
+        "at": 1795103127589,
+        "outbound": false
+      }
+    ],
+    "oldPath": "pages/todo/capture",
+    "returnPath": "pages/todo/capture"
+  },
+  {
+    "module": "todo",
+    "action": "all-fail",
+    "pendingHeld": 1,
+    "released": {
+      "released": true,
+      "pending": 0
+    },
+    "expectedInvalid": false,
+    "stage": "review",
+    "review": {
+      "heard": "明天买牛奶",
+      "title": "TR19-B-候选待办",
+      "dueISO": "2026-11-20",
+      "dueText": "2026年11月20日",
+      "repeat": "",
+      "repeatText": "不重复",
+      "note": "",
+      "fallbackHint": ""
+    },
+    "voiceResult": null,
+    "form": null,
+    "rawStorageSameAsClear": true,
+    "networkIntercepts": [
+      {
+        "op": "asr-intercept",
+        "at": 1795103151652,
+        "outbound": false
+      },
+      {
+        "op": "extract-held",
+        "at": 1795103151654,
+        "outbound": false
+      }
+    ],
+    "oldPath": "pages/todo/capture",
+    "returnPath": "pages/todo/capture"
+  },
+  {
+    "module": "weight",
+    "action": "all-cancel",
+    "pendingHeld": 1,
+    "released": {
+      "released": true,
+      "pending": 0
+    },
+    "expectedInvalid": false,
+    "stage": "review",
+    "review": {
+      "heard": "今天体重67.5公斤",
+      "weightText": "67.5",
+      "weightUnit": "公斤",
+      "convText": "",
+      "dateISO": "2026-11-19",
+      "dateText": "今天（11 月 19 日）",
+      "noteText": "",
+      "dropWeight": "",
+      "dropDate": "",
+      "dateMissing": false,
+      "canSave": true
+    },
+    "voiceResult": null,
+    "form": null,
+    "rawStorageSameAsClear": true,
+    "networkIntercepts": [
+      {
+        "op": "asr-intercept",
+        "at": 1795103176561,
+        "outbound": false
+      },
+      {
+        "op": "extract-held",
+        "at": 1795103176561,
+        "outbound": false
+      }
+    ],
+    "oldPath": "pages/weight/voice",
+    "returnPath": "pages/weight/voice"
+  },
+  {
+    "module": "weight",
+    "action": "all-fail",
+    "pendingHeld": 1,
+    "released": {
+      "released": true,
+      "pending": 0
+    },
+    "expectedInvalid": false,
+    "stage": "review",
+    "review": {
+      "heard": "今天体重67.5公斤",
+      "weightText": "67.5",
+      "weightUnit": "公斤",
+      "convText": "",
+      "dateISO": "2026-11-19",
+      "dateText": "今天（11 月 19 日）",
+      "noteText": "",
+      "dropWeight": "",
+      "dropDate": "",
+      "dateMissing": false,
+      "canSave": true
+    },
+    "voiceResult": null,
+    "form": null,
+    "rawStorageSameAsClear": true,
+    "networkIntercepts": [
+      {
+        "op": "asr-intercept",
+        "at": 1795103200731,
+        "outbound": false
+      },
+      {
+        "op": "extract-held",
+        "at": 1795103200732,
+        "outbound": false
+      }
+    ],
+    "oldPath": "pages/weight/voice",
+    "returnPath": "pages/weight/voice"
+  },
+  {
+    "module": "ledger",
+    "action": "all-cancel",
+    "pendingHeld": 1,
+    "released": {
+      "released": true,
+      "pending": 0
+    },
+    "expectedInvalid": false,
+    "stage": "review",
+    "review": {
+      "title": "核对一下",
+      "hint": "看看系统理解成了什么 —— 每条都能改",
+      "editTitle": "改一下",
+      "editDone": "改好了",
+      "heard": "今天午饭花了23.45元",
+      "imgPath": "",
+      "kindText": "",
+      "typeKey": "expense",
+      "typeLabel": "支出",
+      "amountText": "¥23.45",
+      "categoryId": "food",
+      "categoryName": "餐饮",
+      "dateISO": "2026-11-19",
+      "dateText": "11 月 19 日",
+      "noteText": "",
+      "reasonAmount": "",
+      "reasonCategory": "",
+      "reasonDate": "",
+      "reasonNote": ""
+    },
+    "voiceResult": null,
+    "form": null,
+    "rawStorageSameAsClear": true,
+    "networkIntercepts": [
+      {
+        "op": "asr-intercept",
+        "at": 1795103224749,
+        "outbound": false
+      },
+      {
+        "op": "extract-held",
+        "at": 1795103224750,
+        "outbound": false
+      }
+    ],
+    "oldPath": "pages/ledger/capture",
+    "returnPath": "pages/ledger/capture"
+  },
+  {
+    "module": "ledger",
+    "action": "all-fail",
+    "pendingHeld": 1,
+    "released": {
+      "released": true,
+      "pending": 0
+    },
+    "expectedInvalid": false,
+    "stage": "review",
+    "review": {
+      "title": "核对一下",
+      "hint": "看看系统理解成了什么 —— 每条都能改",
+      "editTitle": "改一下",
+      "editDone": "改好了",
+      "heard": "今天午饭花了23.45元",
+      "imgPath": "",
+      "kindText": "",
+      "typeKey": "expense",
+      "typeLabel": "支出",
+      "amountText": "¥23.45",
+      "categoryId": "food",
+      "categoryName": "餐饮",
+      "dateISO": "2026-11-19",
+      "dateText": "11 月 19 日",
+      "noteText": "",
+      "reasonAmount": "",
+      "reasonCategory": "",
+      "reasonDate": "",
+      "reasonNote": ""
+    },
+    "voiceResult": null,
+    "form": null,
+    "rawStorageSameAsClear": true,
+    "networkIntercepts": [
+      {
+        "op": "asr-intercept",
+        "at": 1795103249166,
+        "outbound": false
+      },
+      {
+        "op": "extract-held",
+        "at": 1795103249167,
+        "outbound": false
+      }
+    ],
+    "oldPath": "pages/ledger/capture",
+    "returnPath": "pages/ledger/capture"
+  },
+  {
+    "module": "expiry",
+    "action": "all-cancel",
+    "pendingHeld": 1,
+    "released": {
+      "released": true,
+      "pending": 0
+    },
+    "expectedInvalid": false,
+    "review": null,
+    "voiceResult": {
+      "kind": "filled",
+      "n": 1,
+      "compound": false,
+      "text": "牛奶2026年12月31日到期",
+      "rows": [
+        {
+          "key": "name",
+          "label": "物品名称",
+          "group": "",
+          "got": "TR19-B-候选牛奶",
+          "val": "TR19-B-候选牛奶",
+          "status": "filled",
+          "reason": "已填入"
+        },
+        {
+          "key": "prod",
+          "label": "生产日期",
+          "group": "shelf",
+          "got": "",
+          "val": "",
+          "status": "none",
+          "reason": "未识别到，已留空"
+        },
+        {
+          "key": "shelf",
+          "label": "保质期",
+          "group": "shelf",
+          "got": "",
+          "val": "",
+          "status": "none",
+          "reason": "未识别到，已留空"
+        },
+        {
+          "key": "openDate",
+          "label": "开封日期",
+          "group": "open",
+          "got": "",
+          "val": "",
+          "status": "none",
+          "reason": "未识别到，已留空"
+        },
+        {
+          "key": "openVal",
+          "label": "开封后期限",
+          "group": "open",
+          "got": "",
+          "val": "",
+          "status": "none",
+          "reason": "未识别到，已留空"
+        },
+        {
+          "key": "directExpiry",
+          "label": "到期日",
+          "group": "direct",
+          "got": "",
+          "val": "",
+          "status": "none",
+          "reason": "未识别到，已留空"
+        }
+      ],
+      "groupKey": "shelf",
+      "groupLabel": "按生产日期",
+      "groupChanged": false
+    },
+    "form": {
+      "cat": "",
+      "name": "TR19-B-候选牛奶",
+      "prod": "",
+      "shelfVal": "",
+      "shelfUnit": "m",
+      "openDate": "",
+      "openVal": "",
+      "openUnit": "m",
+      "directExpiry": "",
+      "note": "",
+      "mode": "shelf",
+      "errors": {},
+      "fromVoice": {
+        "name": true
+      }
+    },
+    "rawStorageSameAsClear": true,
+    "networkIntercepts": [
+      {
+        "op": "asr-intercept",
+        "at": 1795103272818,
+        "outbound": false
+      },
+      {
+        "op": "asr-intercept",
+        "at": 1795103272821,
+        "outbound": false
+      },
+      {
+        "op": "extract-held",
+        "at": 1795103272823,
+        "outbound": false
+      }
+    ],
+    "oldPath": "pages/add/index",
+    "returnPath": "pages/add/index"
+  },
+  {
+    "module": "expiry",
+    "action": "all-fail",
+    "pendingHeld": 1,
+    "released": {
+      "released": true,
+      "pending": 0
+    },
+    "expectedInvalid": false,
+    "review": null,
+    "voiceResult": {
+      "kind": "filled",
+      "n": 1,
+      "compound": false,
+      "text": "牛奶2026年12月31日到期",
+      "rows": [
+        {
+          "key": "name",
+          "label": "物品名称",
+          "group": "",
+          "got": "TR19-B-候选牛奶",
+          "val": "TR19-B-候选牛奶",
+          "status": "filled",
+          "reason": "已填入"
+        },
+        {
+          "key": "prod",
+          "label": "生产日期",
+          "group": "shelf",
+          "got": "",
+          "val": "",
+          "status": "none",
+          "reason": "未识别到，已留空"
+        },
+        {
+          "key": "shelf",
+          "label": "保质期",
+          "group": "shelf",
+          "got": "",
+          "val": "",
+          "status": "none",
+          "reason": "未识别到，已留空"
+        },
+        {
+          "key": "openDate",
+          "label": "开封日期",
+          "group": "open",
+          "got": "",
+          "val": "",
+          "status": "none",
+          "reason": "未识别到，已留空"
+        },
+        {
+          "key": "openVal",
+          "label": "开封后期限",
+          "group": "open",
+          "got": "",
+          "val": "",
+          "status": "none",
+          "reason": "未识别到，已留空"
+        },
+        {
+          "key": "directExpiry",
+          "label": "到期日",
+          "group": "direct",
+          "got": "",
+          "val": "",
+          "status": "none",
+          "reason": "未识别到，已留空"
+        }
+      ],
+      "groupKey": "shelf",
+      "groupLabel": "按生产日期",
+      "groupChanged": false
+    },
+    "form": {
+      "cat": "",
+      "name": "TR19-B-候选牛奶",
+      "prod": "",
+      "shelfVal": "",
+      "shelfUnit": "m",
+      "openDate": "",
+      "openVal": "",
+      "openUnit": "m",
+      "directExpiry": "",
+      "note": "",
+      "mode": "shelf",
+      "errors": {},
+      "fromVoice": {
+        "name": true
+      }
+    },
+    "rawStorageSameAsClear": true,
+    "networkIntercepts": [
+      {
+        "op": "asr-intercept",
+        "at": 1795103296468,
+        "outbound": false
+      },
+      {
+        "op": "asr-intercept",
+        "at": 1795103296470,
+        "outbound": false
+      },
+      {
+        "op": "extract-held",
+        "at": 1795103296471,
+        "outbound": false
+      }
+    ],
+    "oldPath": "pages/add/index",
+    "returnPath": "pages/add/index"
+  }
+]

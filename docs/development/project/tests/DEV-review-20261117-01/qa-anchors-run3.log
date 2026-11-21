@@ -1,0 +1,1009 @@
+start=2026-11-18T10:48:42.407Z node=v22.22.3 temp=/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/qa-13-epwzQJ production=36
+
+BASE-M171 ["/Users/LXH/claude/CC Helper/docs/development/project/tests/DEV-review-20261117-01/qa-anchors-run.cjs","mini","save(DB, quiet)"]
+小程序守卫（minicheck）  2026-11-18 10:48:42
+仓库根     /private/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/qa-13-epwzQJ
+
+【A1 骨架齐全】
+
+【A2 L1 等价且可测】
+
+【A3 存储层合规（§14.4 ①③④⑤）】
+  ✓ save(DB, quiet) 的 fail 分支**不弹 toast** 但**必须 console.warn**
+
+【A4 迁移清单逐行落地（§14.4）】
+
+【A5 禁止项守卫】
+
+【A6 三闸不退步】
+
+==============================================
+✅ 小程序守卫全部通过
+BASE-M171 exit=0 signal=null
+
+BASE-M174 ["/Users/LXH/claude/CC Helper/docs/development/project/tests/DEV-review-20261117-01/qa-anchors-run.cjs","mini","「清空全部数据」**同时删除"]
+小程序守卫（minicheck）  2026-11-18 10:48:42
+仓库根     /private/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/qa-13-epwzQJ
+
+【A1 骨架齐全】
+
+【A2 L1 等价且可测】
+
+【A3 存储层合规（§14.4 ①③④⑤）】
+  ✓ 「清空全部数据」**同时删除 _corrupted 副本**（DoD 63 / §14.4 ④）
+
+【A4 迁移清单逐行落地（§14.4）】
+
+【A5 禁止项守卫】
+
+【A6 三闸不退步】
+
+==============================================
+✅ 小程序守卫全部通过
+BASE-M174 exit=0 signal=null
+
+BASE-M174 ["--test","--test-reporter=tap","--test-name-pattern=同时删掉.*corrupted","miniprogram/tests/storage.test.js"]
+TAP version 13
+# Subtest: clearAll：**同时删掉 `_corrupted` 副本**（DoD 63 / §14.4 ④；CR-009：返回结构化结果）
+ok 1 - clearAll：**同时删掉 `_corrupted` 副本**（DoD 63 / §14.4 ④；CR-009：返回结构化结果）
+  ---
+  duration_ms: 2.452625
+  type: 'test'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 78.07875
+BASE-M174 exit=0 signal=null
+
+BASE-M174 ["--test","--test-reporter=tap","--test-name-pattern=original delete failure corrupted","miniprogram/tests/review-a2-protocol.test.js"]
+TAP version 13
+# storageRemoveFailed shelf-life-manager-v1_corrupted
+# Subtest: DQ original delete failure corrupted restores all exact raw values and next legitimate writes survive cold read
+ok 1 - DQ original delete failure corrupted restores all exact raw values and next legitimate writes survive cold read
+  ---
+  duration_ms: 62.027916
+  type: 'test'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 122.045459
+BASE-M174 exit=0 signal=null
+
+BASE-M176 ["/Users/LXH/claude/CC Helper/docs/development/project/tests/DEV-review-20261117-01/qa-anchors-run.cjs","mini","主键用 wx.setStorage"]
+小程序守卫（minicheck）  2026-11-18 10:48:42
+仓库根     /private/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/qa-13-epwzQJ
+
+【A1 骨架齐全】
+
+【A2 L1 等价且可测】
+
+【A3 存储层合规（§14.4 ①③④⑤）】
+  ✓ 主键用 wx.setStorage（异步）、影子键用 wx.setStorageSync（同步）—— 顺序可保证
+
+【A4 迁移清单逐行落地（§14.4）】
+
+【A5 禁止项守卫】
+
+【A6 三闸不退步】
+
+==============================================
+✅ 小程序守卫全部通过
+BASE-M176 exit=0 signal=null
+
+BASE-M178 ["/Users/LXH/claude/CC Helper/docs/development/project/tests/DEV-review-20261117-01/qa-anchors-run.cjs","mini","冷启动落点恒定"]
+小程序守卫（minicheck）  2026-11-18 10:48:43
+仓库根     /private/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/qa-13-epwzQJ
+
+【A1 骨架齐全】
+
+【A2 L1 等价且可测】
+
+【A3 存储层合规（§14.4 ①③④⑤）】
+
+【A4 迁移清单逐行落地（§14.4）】
+  ✓ 冷启动落点恒定 = `app.json` 的 `pages[0]`（今日总览）；app.js **不做任何分流/跳转**
+
+【A5 禁止项守卫】
+
+【A6 三闸不退步】
+
+==============================================
+✅ 小程序守卫全部通过
+BASE-M178 exit=0 signal=null
+
+BASE-M178 ["/Users/LXH/claude/CC Helper/docs/development/project/tests/DEV-review-20261117-01/qa-anchors-run.cjs","routes"]
+routes=[[],[],[],[]]
+BASE-M178 exit=0 signal=null
+
+BASE-M218 ["--test","--test-reporter=tap","--test-name-pattern=默认分类保留","miniprogram/tests/storage.test.js"]
+TAP version 13
+# Subtest: clearAll：items **归零**，但**默认分类保留**（DoD 23）——清空后应用仍可用
+ok 1 - clearAll：items **归零**，但**默认分类保留**（DoD 23）——清空后应用仍可用
+  ---
+  duration_ms: 2.032
+  type: 'test'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 69.126208
+BASE-M218 exit=0 signal=null
+
+BASE-M297 ["/Users/LXH/claude/CC Helper/docs/development/project/tests/DEV-review-20261117-01/qa-anchors-run.cjs","mini","零云函数：全仓"]
+小程序守卫（minicheck）  2026-11-18 10:48:43
+仓库根     /private/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/qa-13-epwzQJ
+
+【A1 骨架齐全】
+
+【A2 L1 等价且可测】
+
+【A3 存储层合规（§14.4 ①③④⑤）】
+
+【A4 迁移清单逐行落地（§14.4）】
+
+【A5 禁止项守卫】
+
+【A6 三闸不退步】
+  ✓ 零云函数：全仓**不得**出现 `wx.cloud` / 云环境常量 / cloudfunctions 目录（DoD 97）
+
+==============================================
+✅ 小程序守卫全部通过
+BASE-M297 exit=0 signal=null
+
+BASE-M338 ["/Users/LXH/claude/CC Helper/docs/development/project/tests/DEV-review-20261117-01/qa-anchors-run.cjs","docs"]
+{"ok":true,"label":"L1 单测条数（目录树）","why":"","claimed":959,"measured":959}
+BASE-M338 exit=0 signal=null
+
+BASE-M390 ["/Users/LXH/claude/CC Helper/docs/development/project/tests/DEV-review-20261117-01/qa-anchors-run.cjs","mini","r42 · 二期第二批（证件照族）"]
+小程序守卫（minicheck）  2026-11-18 10:48:45
+仓库根     /private/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/qa-13-epwzQJ
+
+【A1 骨架齐全】
+
+【A2 L1 等价且可测】
+
+【A3 存储层合规（§14.4 ①③④⑤）】
+
+【A4 迁移清单逐行落地（§14.4）】
+
+【A5 禁止项守卫】
+
+【A6 三闸不退步】
+  ✓ r42 · 二期第二批（证件照族）：页面两个 mode 真的接上了 + 判据一律走 L1 + 不引入模型【DoD 109】
+
+==============================================
+✅ 小程序守卫全部通过
+BASE-M390 exit=0 signal=null
+
+BASE-M644 ["--test","--test-reporter=tap","--test-name-pattern=TC003-02 note (cleared|whitespace|existing|untouched)","miniprogram/tests/review-a3-02-intent.test.js"]
+TAP version 13
+# 保存失败: storageWriteFailed
+# Subtest: TC003-02 note cleared survives real confirm, setting return, retry and cold saved record
+ok 1 - TC003-02 note cleared survives real confirm, setting return, retry and cold saved record
+  ---
+  duration_ms: 29.193625
+  type: 'test'
+  ...
+# 保存失败: storageWriteFailed
+# Subtest: TC003-02 note whitespace survives real confirm, setting return, retry and cold saved record
+ok 2 - TC003-02 note whitespace survives real confirm, setting return, retry and cold saved record
+  ---
+  duration_ms: 10.335459
+  type: 'test'
+  ...
+# 保存失败: storageWriteFailed
+# Subtest: TC003-02 note existing survives real confirm, setting return, retry and cold saved record
+ok 3 - TC003-02 note existing survives real confirm, setting return, retry and cold saved record
+  ---
+  duration_ms: 9.535208
+  type: 'test'
+  ...
+# 保存失败: storageWriteFailed
+# Subtest: TC003-02 note untouched survives real confirm, setting return, retry and cold saved record
+ok 4 - TC003-02 note untouched survives real confirm, setting return, retry and cold saved record
+  ---
+  duration_ms: 9.296333
+  type: 'test'
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 4
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 113.878209
+BASE-M644 exit=0 signal=null
+
+BASE-M657 ["/Users/LXH/claude/CC Helper/docs/development/project/tests/DEV-review-20261117-01/qa-anchors-run.cjs","mini","r62 · 记账首页必须在"]
+小程序守卫（minicheck）  2026-11-18 10:48:46
+仓库根     /private/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/qa-13-epwzQJ
+
+【A1 骨架齐全】
+
+【A2 L1 等价且可测】
+
+【A3 存储层合规（§14.4 ①③④⑤）】
+
+【A4 迁移清单逐行落地（§14.4）】
+
+【A5 禁止项守卫】
+
+【A6 三闸不退步】
+  ✓ r62 · 记账首页必须在**主库损坏**时显示错误态，不许显示成「还没有账目」（F-01-AC-09）
+
+==============================================
+✅ 小程序守卫全部通过
+BASE-M657 exit=0 signal=null
+
+BASE-M657 ["--test","--test-reporter=tap","--test-name-pattern=TC-review-010 ledger/index error","miniprogram/tests/review-a1-pages.test.js"]
+TAP version 13
+# Subtest: TC-review-010 ledger/index error -> page retry performs new read, clears shared error, zero business writes
+ok 1 - TC-review-010 ledger/index error -> page retry performs new read, clears shared error, zero business writes
+  ---
+  duration_ms: 19.317666
+  type: 'test'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 73.542042
+BASE-M657 exit=0 signal=null
+
+BASE-M658 ["--test","--test-reporter=tap","--test-name-pattern=读盘\\*\\*正常|存储坏了|版本不认识 → 一条|空库（键不存在）","miniprogram/tests/todo-store.test.js"]
+TAP version 13
+# Subtest: `mutate`：读盘**正常** → 改完写回（写路径的正常闭环）
+ok 1 - `mutate`：读盘**正常** → 改完写回（写路径的正常闭环）
+  ---
+  duration_ms: 1.587875
+  type: 'test'
+  ...
+# Subtest: ⚠️ **`mutate`：存储坏了 → 一条都不许写**（否则「删一条」会把它余下的全覆盖掉）
+ok 2 - ⚠️ **`mutate`：存储坏了 → 一条都不许写**（否则「删一条」会把它余下的全覆盖掉）
+  ---
+  duration_ms: 0.537083
+  type: 'test'
+  ...
+# Subtest: ⚠️ **`mutate`：版本不认识 → 一条都不许写**（旧数据其实还在，只是形状变了）
+ok 3 - ⚠️ **`mutate`：版本不认识 → 一条都不许写**（旧数据其实还在，只是形状变了）
+  ---
+  duration_ms: 0.139667
+  type: 'test'
+  ...
+# Subtest: ⚠️ **`mutate`：空库（键不存在）→ 必须能写**（r63 P0：否则新用户一条待办都存不进去）
+ok 4 - ⚠️ **`mutate`：空库（键不存在）→ 必须能写**（r63 P0：否则新用户一条待办都存不进去）
+  ---
+  duration_ms: 0.259333
+  type: 'test'
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 4
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 60.364292
+BASE-M658 exit=0 signal=null
+M171 file=miniprogram/utils/storage.js original=19ffee133573fba60afc7d1fe93af16f08f823570b14e274b613c0f3635aece0 variant=3b5905270fd17d57b9ea4d41bcf0757efdc9524a20ca1ece1d7769e95768a12e
+
+M171 ["/Users/LXH/claude/CC Helper/docs/development/project/tests/DEV-review-20261117-01/qa-anchors-run.cjs","mini","save(DB, quiet)"]
+小程序守卫（minicheck）  2026-11-18 10:48:46
+仓库根     /private/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/qa-13-epwzQJ
+
+【A1 骨架齐全】
+
+【A2 L1 等价且可测】
+
+【A3 存储层合规（§14.4 ①③④⑤）】
+  ✗ save(DB, quiet) 的 fail 分支**不弹 toast** 但**必须 console.warn** → fail 分支里没有 console.warn（quiet 写失败必须留痕）
+
+【A4 迁移清单逐行落地（§14.4）】
+
+【A5 禁止项守卫】
+
+【A6 三闸不退步】
+
+==============================================
+❌ 小程序守卫失败 1 项：
+   - save(DB, quiet) 的 fail 分支**不弹 toast** 但**必须 console.warn** → fail 分支里没有 console.warn（quiet 写失败必须留痕）
+M171 exit=1 signal=null
+TARGET KILLED M171
+M174 file=miniprogram/utils/storage.js original=19ffee133573fba60afc7d1fe93af16f08f823570b14e274b613c0f3635aece0 variant=2b5244a9e7d69bea28503da886166b5af3aba29ca38da414eb1442955b058c65
+
+LEGACY-M174 ["/Users/LXH/claude/CC Helper/docs/development/project/tests/DEV-review-20261117-01/qa-anchors-run.cjs","mini","「清空全部数据」**同时删除","/Users/LXH/claude/CC Helper/docs/development/project/tests/DEV-review-20261117-01/qa-gate-migration-sb-output-minicheck.js"]
+小程序守卫（minicheck）  2026-11-18 10:48:46
+仓库根     /private/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/qa-13-epwzQJ
+
+【A1 骨架齐全】
+
+【A2 L1 等价且可测】
+
+【A3 存储层合规（§14.4 ①③④⑤）】
+  ✓ 「清空全部数据」**同时删除 _corrupted 副本**（DoD 63 / §14.4 ④）
+
+【A4 迁移清单逐行落地（§14.4）】
+
+【A5 禁止项守卫】
+
+【A6 三闸不退步】
+
+==============================================
+✅ 小程序守卫全部通过
+LEGACY-M174 exit=0 signal=null
+
+M174 ["/Users/LXH/claude/CC Helper/docs/development/project/tests/DEV-review-20261117-01/qa-anchors-run.cjs","mini","「清空全部数据」**同时删除"]
+小程序守卫（minicheck）  2026-11-18 10:48:46
+仓库根     /private/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/qa-13-epwzQJ
+
+【A1 骨架齐全】
+
+【A2 L1 等价且可测】
+
+【A3 存储层合规（§14.4 ①③④⑤）】
+  ✗ 「清空全部数据」**同时删除 _corrupted 副本**（DoD 63 / §14.4 ④） → clearAll() 必须成功并实际删除 _corrupted 副本
+
+【A4 迁移清单逐行落地（§14.4）】
+
+【A5 禁止项守卫】
+
+【A6 三闸不退步】
+
+==============================================
+❌ 小程序守卫失败 1 项：
+   - 「清空全部数据」**同时删除 _corrupted 副本**（DoD 63 / §14.4 ④） → clearAll() 必须成功并实际删除 _corrupted 副本
+M174 exit=1 signal=null
+
+M174 ["--test","--test-reporter=tap","--test-name-pattern=同时删掉.*corrupted","miniprogram/tests/storage.test.js"]
+TAP version 13
+# Subtest: clearAll：**同时删掉 `_corrupted` 副本**（DoD 63 / §14.4 ④；CR-009：返回结构化结果）
+not ok 1 - clearAll：**同时删掉 `_corrupted` 副本**（DoD 63 / §14.4 ④；CR-009：返回结构化结果）
+  ---
+  duration_ms: 2.507125
+  type: 'test'
+  location: '/private/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/qa-13-epwzQJ/miniprogram/tests/storage.test.js:202:1'
+  failureType: 'testCodeFailure'
+  error: '损坏副本必须一起删'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    /private/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/qa-13-epwzQJ/miniprogram/tests/storage.test.js:216:12
+    async TestContext.<anonymous> (/private/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/qa-13-epwzQJ/miniprogram/tests/storage.test.js:207:3)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 70.222417
+M174 exit=1 signal=null
+
+M174 ["--test","--test-reporter=tap","--test-name-pattern=original delete failure corrupted","miniprogram/tests/review-a2-protocol.test.js"]
+TAP version 13
+# Subtest: DQ original delete failure corrupted restores all exact raw values and next legitimate writes survive cold read
+not ok 1 - DQ original delete failure corrupted restores all exact raw values and next legitimate writes survive cold read
+  ---
+  duration_ms: 32.381583
+  type: 'test'
+  location: '/private/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/qa-13-epwzQJ/miniprogram/tests/review-a2-protocol.test.js:40:21'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    0 !== 1
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 1
+  actual: 0
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (/private/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/qa-13-epwzQJ/miniprogram/tests/review-a2-protocol.test.js:44:45)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 93.164459
+M174 exit=1 signal=null
+TARGET KILLED M174
+M176 file=miniprogram/utils/storage.js original=19ffee133573fba60afc7d1fe93af16f08f823570b14e274b613c0f3635aece0 variant=e42040272f97aa9441d093bb4ae9b3a0bd6236a299b74fbebcf8da0e96b67a56
+
+M176 ["/Users/LXH/claude/CC Helper/docs/development/project/tests/DEV-review-20261117-01/qa-anchors-run.cjs","mini","主键用 wx.setStorage"]
+小程序守卫（minicheck）  2026-11-18 10:48:46
+仓库根     /private/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/qa-13-epwzQJ
+
+【A1 骨架齐全】
+
+【A2 L1 等价且可测】
+
+【A3 存储层合规（§14.4 ①③④⑤）】
+  ✗ 主键用 wx.setStorage（异步）、影子键用 wx.setStorageSync（同步）—— 顺序可保证 → miniprogram/utils/storage.js 出现 wx.getStorageSync（同步读）→ 启动耗时受影响，且违反 A5「零全量读」
+
+【A4 迁移清单逐行落地（§14.4）】
+
+【A5 禁止项守卫】
+
+【A6 三闸不退步】
+
+==============================================
+❌ 小程序守卫失败 1 项：
+   - 主键用 wx.setStorage（异步）、影子键用 wx.setStorageSync（同步）—— 顺序可保证 → miniprogram/utils/storage.js 出现 wx.getStorageSync（同步读）→ 启动耗时受影响，且违反 A5「零全量读」
+M176 exit=1 signal=null
+TARGET KILLED M176
+M178 file=miniprogram/app.js original=1cbcd85102215828e410a2530a74d57d968af30be1e9453692e23c70f75c40e9 variant=be8bbabc30251d419a60aef6f1be13e70b0d6ded6805aba21742c2c0058bd0a4
+
+M178 ["/Users/LXH/claude/CC Helper/docs/development/project/tests/DEV-review-20261117-01/qa-anchors-run.cjs","mini","冷启动落点恒定"]
+小程序守卫（minicheck）  2026-11-18 10:48:47
+仓库根     /private/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/qa-13-epwzQJ
+
+【A1 骨架齐全】
+
+【A2 L1 等价且可测】
+
+【A3 存储层合规（§14.4 ①③④⑤）】
+
+【A4 迁移清单逐行落地（§14.4）】
+  ✗ 冷启动落点恒定 = `app.json` 的 `pages[0]`（今日总览）；app.js **不做任何分流/跳转** → 用了 getLaunchOptionsSync（启动参数里的 path（页面路径））→ 冷启动落点会随启动参数漂 → 用户看到的是没预期的页面
+
+【A5 禁止项守卫】
+
+【A6 三闸不退步】
+
+==============================================
+❌ 小程序守卫失败 1 项：
+   - 冷启动落点恒定 = `app.json` 的 `pages[0]`（今日总览）；app.js **不做任何分流/跳转** → 用了 getLaunchOptionsSync（启动参数里的 path（页面路径））→ 冷启动落点会随启动参数漂 → 用户看到的是没预期的页面
+M178 exit=1 signal=null
+
+M178 ["/Users/LXH/claude/CC Helper/docs/development/project/tests/DEV-review-20261117-01/qa-anchors-run.cjs","routes"]
+routes=[[],["/pages/kit/img"],[],[]]
+AssertionError [ERR_ASSERTION]: cold launch must keep pages[0] for every input
++ actual - expected
+
+  [
+    [],
++   [
++     '/pages/kit/img'
++   ],
+    [],
+    [],
+-   []
+  ]
+
+    at /Users/LXH/claude/CC Helper/docs/development/project/tests/DEV-review-20261117-01/qa-anchors-run.cjs:33:12 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: [Array],
+  expected: [Array],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+M178 exit=1 signal=null
+TARGET KILLED M178
+M185 file=miniprogram/app.js original=1cbcd85102215828e410a2530a74d57d968af30be1e9453692e23c70f75c40e9 variant=c6673cc20da380fba218545998e76dcaa0b81bb7215d76bd4793505dab5bb0d7
+
+M185 ["/Users/LXH/claude/CC Helper/docs/development/project/tests/DEV-review-20261117-01/qa-anchors-run.cjs","mini","冷启动落点恒定"]
+小程序守卫（minicheck）  2026-11-18 10:48:47
+仓库根     /private/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/qa-13-epwzQJ
+
+【A1 骨架齐全】
+
+【A2 L1 等价且可测】
+
+【A3 存储层合规（§14.4 ①③④⑤）】
+
+【A4 迁移清单逐行落地（§14.4）】
+  ✗ 冷启动落点恒定 = `app.json` 的 `pages[0]`（今日总览）；app.js **不做任何分流/跳转** → app.js 里出现了冷启动跳转 → 落点不再是 `app.json` 的 pages[0]（会闪一下、层级说谎）
+
+【A5 禁止项守卫】
+
+【A6 三闸不退步】
+
+==============================================
+❌ 小程序守卫失败 1 项：
+   - 冷启动落点恒定 = `app.json` 的 `pages[0]`（今日总览）；app.js **不做任何分流/跳转** → app.js 里出现了冷启动跳转 → 落点不再是 `app.json` 的 pages[0]（会闪一下、层级说谎）
+M185 exit=1 signal=null
+
+M185 ["/Users/LXH/claude/CC Helper/docs/development/project/tests/DEV-review-20261117-01/qa-anchors-run.cjs","routes"]
+routes=[[],[],["/pages/home/index"],["/pages/home/index"]]
+AssertionError [ERR_ASSERTION]: cold launch must keep pages[0] for every input
++ actual - expected
+
+  [
+    [],
+    [],
++   [
++     '/pages/home/index'
++   ],
++   [
++     '/pages/home/index'
++   ]
+-   [],
+-   []
+  ]
+
+    at /Users/LXH/claude/CC Helper/docs/development/project/tests/DEV-review-20261117-01/qa-anchors-run.cjs:33:12 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: [Array],
+  expected: [Array],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+M185 exit=1 signal=null
+TARGET KILLED M185
+M186 file=miniprogram/app.js original=1cbcd85102215828e410a2530a74d57d968af30be1e9453692e23c70f75c40e9 variant=e09ab694c44b7a2a2f710c9f7a89e13d97dc5302bca7cc4745c98c8af164ee4c
+
+M186 ["/Users/LXH/claude/CC Helper/docs/development/project/tests/DEV-review-20261117-01/qa-anchors-run.cjs","mini","冷启动落点恒定"]
+小程序守卫（minicheck）  2026-11-18 10:48:47
+仓库根     /private/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/qa-13-epwzQJ
+
+【A1 骨架齐全】
+
+【A2 L1 等价且可测】
+
+【A3 存储层合规（§14.4 ①③④⑤）】
+
+【A4 迁移清单逐行落地（§14.4）】
+  ✗ 冷启动落点恒定 = `app.json` 的 `pages[0]`（今日总览）；app.js **不做任何分流/跳转** → app.js 里出现了冷启动跳转 → 落点不再是 `app.json` 的 pages[0]（会闪一下、层级说谎）
+
+【A5 禁止项守卫】
+
+【A6 三闸不退步】
+
+==============================================
+❌ 小程序守卫失败 1 项：
+   - 冷启动落点恒定 = `app.json` 的 `pages[0]`（今日总览）；app.js **不做任何分流/跳转** → app.js 里出现了冷启动跳转 → 落点不再是 `app.json` 的 pages[0]（会闪一下、层级说谎）
+M186 exit=1 signal=null
+
+M186 ["/Users/LXH/claude/CC Helper/docs/development/project/tests/DEV-review-20261117-01/qa-anchors-run.cjs","routes"]
+routes=[[],[],["/pages/detail/index?id=a1"],["/pages/detail/index?id=b2"]]
+AssertionError [ERR_ASSERTION]: cold launch must keep pages[0] for every input
++ actual - expected
+
+  [
+    [],
+    [],
++   [
++     '/pages/detail/index?id=a1'
++   ],
++   [
++     '/pages/detail/index?id=b2'
++   ]
+-   [],
+-   []
+  ]
+
+    at /Users/LXH/claude/CC Helper/docs/development/project/tests/DEV-review-20261117-01/qa-anchors-run.cjs:33:12 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: [Array],
+  expected: [Array],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+M186 exit=1 signal=null
+TARGET KILLED M186
+M218 file=miniprogram/utils/storage.js original=19ffee133573fba60afc7d1fe93af16f08f823570b14e274b613c0f3635aece0 variant=2404f45aabc14c84a609a1c0c955bbd396b6a93f94fc03cd1f948d663abe771e
+
+M218 ["--test","--test-reporter=tap","--test-name-pattern=默认分类保留","miniprogram/tests/storage.test.js"]
+TAP version 13
+# Subtest: clearAll：items **归零**，但**默认分类保留**（DoD 23）——清空后应用仍可用
+not ok 1 - clearAll：items **归零**，但**默认分类保留**（DoD 23）——清空后应用仍可用
+  ---
+  duration_ms: 2.295167
+  type: 'test'
+  location: '/private/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/qa-13-epwzQJ/miniprogram/tests/storage.test.js:221:1'
+  failureType: 'testCodeFailure'
+  error: '清空后**默认分类必须保留**（DoD 23）—— 否则用户清个数据就得把分类重建一遍'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    /private/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/qa-13-epwzQJ/miniprogram/tests/storage.test.js:229:12
+    async TestContext.<anonymous> (/private/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/qa-13-epwzQJ/miniprogram/tests/storage.test.js:223:3)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 68.584
+M218 exit=1 signal=null
+TARGET KILLED M218
+M297 file=miniprogram/app.js original=1cbcd85102215828e410a2530a74d57d968af30be1e9453692e23c70f75c40e9 variant=dbd369fe13a70ef00d2ea58d982f37af5670da7546647b6aacaf9a2d7f46c313
+
+M297 ["/Users/LXH/claude/CC Helper/docs/development/project/tests/DEV-review-20261117-01/qa-anchors-run.cjs","mini","零云函数：全仓"]
+小程序守卫（minicheck）  2026-11-18 10:48:47
+仓库根     /private/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/qa-13-epwzQJ
+
+【A1 骨架齐全】
+
+【A2 L1 等价且可测】
+
+【A3 存储层合规（§14.4 ①③④⑤）】
+
+【A4 迁移清单逐行落地（§14.4）】
+
+【A5 禁止项守卫】
+
+【A6 三闸不退步】
+  ✗ 零云函数：全仓**不得**出现 `wx.cloud` / 云环境常量 / cloudfunctions 目录（DoD 97） → miniprogram/app.js 出现 wx.cloud —— 本项目**零云函数**（DoD 97）
+
+==============================================
+❌ 小程序守卫失败 1 项：
+   - 零云函数：全仓**不得**出现 `wx.cloud` / 云环境常量 / cloudfunctions 目录（DoD 97） → miniprogram/app.js 出现 wx.cloud —— 本项目**零云函数**（DoD 97）
+M297 exit=1 signal=null
+TARGET KILLED M297
+M338 file=README.md original=4956af9ff0ff1cc9b644213eb1df3b8c97771d78a888d2512fe1d83feac5fb7b variant=fa025683e79edf7b6b133a345e54f7cf548504df12672f3d6757622ca769cc08
+
+M338 ["/Users/LXH/claude/CC Helper/docs/development/project/tests/DEV-review-20261117-01/qa-anchors-run.cjs","docs"]
+{"ok":false,"label":"L1 单测条数（目录树）","why":"文档写 **1**，实测 **959**（口径：countL1Tests）","claimed":1,"measured":959}
+node:internal/assert/utils:77
+    throw err;
+    ^
+
+AssertionError [ERR_ASSERTION]: 文档写 **1**，实测 **959**（口径：countL1Tests）
+    at Object.<anonymous> (/Users/LXH/claude/CC Helper/docs/development/project/tests/DEV-review-20261117-01/qa-anchors-run.cjs:17:47)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Object..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Function._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+    at node:internal/main/run_main_module:36:49 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v22.22.3
+M338 exit=1 signal=null
+TARGET KILLED M338
+M390 file=miniprogram/pages/kit/img.js original=fdbb7067ea81fbeb9ed6de422dd0cbfcac61a3a948d71dc125699e8d91451bc3 variant=9f4a73a581260b78ad0bd40ba791b2e1d51c29b9470bf2b18f6c069530c1d87f
+
+M390 ["/Users/LXH/claude/CC Helper/docs/development/project/tests/DEV-review-20261117-01/qa-anchors-run.cjs","mini","r42 · 二期第二批（证件照族）"]
+小程序守卫（minicheck）  2026-11-18 10:48:50
+仓库根     /private/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/qa-13-epwzQJ
+
+【A1 骨架齐全】
+
+【A2 L1 等价且可测】
+
+【A3 存储层合规（§14.4 ①③④⑤）】
+
+【A4 迁移清单逐行落地（§14.4）】
+
+【A5 禁止项守卫】
+
+【A6 三闸不退步】
+  ✗ r42 · 二期第二批（证件照族）：页面两个 mode 真的接上了 + 判据一律走 L1 + 不引入模型【DoD 109】 → miniprogram/pages/kit/img.js 仍用「initCanvas 后直接 return」的旧写法 → **首次选图时解码不执行 → 预览一片空白**（r42 实测）
+
+==============================================
+❌ 小程序守卫失败 1 项：
+   - r42 · 二期第二批（证件照族）：页面两个 mode 真的接上了 + 判据一律走 L1 + 不引入模型【DoD 109】 → miniprogram/pages/kit/img.js 仍用「initCanvas 后直接 return」的旧写法 → **首次选图时解码不执行 → 预览一片空白**（r42 实测）
+M390 exit=1 signal=null
+TARGET KILLED M390
+M644 file=miniprogram/pages/weight/add.js original=47328d04c7a3b0d671c192843586743d078209c5ec2d3939a634803069d19a54 variant=f8f2f238fd1716bcf35d7a38c70fec0cb84a72ab3cbcb4f8f3431b0aaec65927
+
+M644 ["--test","--test-reporter=tap","--test-name-pattern=TC003-02 note (cleared|whitespace|existing|untouched)","miniprogram/tests/review-a3-02-intent.test.js"]
+TAP version 13
+# Subtest: TC003-02 note cleared survives real confirm, setting return, retry and cold saved record
+not ok 1 - TC003-02 note cleared survives real confirm, setting return, retry and cold saved record
+  ---
+  duration_ms: 25.115
+  type: 'test'
+  location: '/private/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/qa-13-epwzQJ/miniprogram/tests/review-a3-02-intent.test.js:36:67'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+        '67.5',
+        'kg',
+    +   'candidate note'
+    -   ''
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: '67.5'
+    1: 'kg'
+    2: ''
+  actual:
+    0: '67.5'
+    1: 'kg'
+    2: 'candidate note'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (/private/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/qa-13-epwzQJ/miniprogram/tests/review-a3-02-intent.test.js:42:28)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: TC003-02 note whitespace survives real confirm, setting return, retry and cold saved record
+not ok 2 - TC003-02 note whitespace survives real confirm, setting return, retry and cold saved record
+  ---
+  duration_ms: 7.254833
+  type: 'test'
+  location: '/private/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/qa-13-epwzQJ/miniprogram/tests/review-a3-02-intent.test.js:36:67'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+        '67.5',
+        'kg',
+    +   'candidate note'
+    -   '   '
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: '67.5'
+    1: 'kg'
+    2: '   '
+  actual:
+    0: '67.5'
+    1: 'kg'
+    2: 'candidate note'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (/private/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/qa-13-epwzQJ/miniprogram/tests/review-a3-02-intent.test.js:42:28)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: TC003-02 note existing survives real confirm, setting return, retry and cold saved record
+not ok 3 - TC003-02 note existing survives real confirm, setting return, retry and cold saved record
+  ---
+  duration_ms: 6.211125
+  type: 'test'
+  location: '/private/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/qa-13-epwzQJ/miniprogram/tests/review-a3-02-intent.test.js:36:67'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+        '67.5',
+        'kg',
+    +   'candidate note'
+    -   'user note'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: '67.5'
+    1: 'kg'
+    2: 'user note'
+  actual:
+    0: '67.5'
+    1: 'kg'
+    2: 'candidate note'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (/private/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/qa-13-epwzQJ/miniprogram/tests/review-a3-02-intent.test.js:42:28)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: TC003-02 note untouched survives real confirm, setting return, retry and cold saved record
+not ok 4 - TC003-02 note untouched survives real confirm, setting return, retry and cold saved record
+  ---
+  duration_ms: 6.8035
+  type: 'test'
+  location: '/private/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/qa-13-epwzQJ/miniprogram/tests/review-a3-02-intent.test.js:36:67'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + 'second candidate'
+    - 'candidate note'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'candidate note'
+  actual: 'second candidate'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (/private/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/qa-13-epwzQJ/miniprogram/tests/review-a3-02-intent.test.js:43:88)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 0
+# fail 4
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 103.402834
+M644 exit=1 signal=null
+TARGET KILLED M644
+M657 file=miniprogram/pages/ledger/index.js original=458c87c4cd2568ea74ab8797c98e9f1e8d3de8e6055fac0534fc6f194256f63b variant=60ff917b5377288f869c9213fcc86c15d493179db805e4bb07144913fa0901c6
+
+M657 ["/Users/LXH/claude/CC Helper/docs/development/project/tests/DEV-review-20261117-01/qa-anchors-run.cjs","mini","r62 · 记账首页必须在"]
+小程序守卫（minicheck）  2026-11-18 10:48:50
+仓库根     /private/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/qa-13-epwzQJ
+
+【A1 骨架齐全】
+
+【A2 L1 等价且可测】
+
+【A3 存储层合规（§14.4 ①③④⑤）】
+
+【A4 迁移清单逐行落地（§14.4）】
+
+【A5 禁止项守卫】
+
+【A6 三闸不退步】
+  ✗ r62 · 记账首页必须在**主库损坏**时显示错误态，不许显示成「还没有账目」（F-01-AC-09） → dbBroken() 必须读 app.globalData.corrupted（否则「读坏了」会被显示成「还没有账目」）
+
+==============================================
+❌ 小程序守卫失败 1 项：
+   - r62 · 记账首页必须在**主库损坏**时显示错误态，不许显示成「还没有账目」（F-01-AC-09） → dbBroken() 必须读 app.globalData.corrupted（否则「读坏了」会被显示成「还没有账目」）
+M657 exit=1 signal=null
+
+M657 ["--test","--test-reporter=tap","--test-name-pattern=TC-review-010 ledger/index error","miniprogram/tests/review-a1-pages.test.js"]
+TAP version 13
+# Subtest: TC-review-010 ledger/index error -> page retry performs new read, clears shared error, zero business writes
+not ok 1 - TC-review-010 ledger/index error -> page retry performs new read, clears shared error, zero business writes
+  ---
+  duration_ms: 20.120416
+  type: 'test'
+  location: '/private/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/qa-13-epwzQJ/miniprogram/tests/review-a1-pages.test.js:70:30'
+  failureType: 'testCodeFailure'
+  error: |-
+    must reach page error branch
+    
+    false !== true
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (/private/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/qa-13-epwzQJ/miniprogram/tests/review-a1-pages.test.js:72:56)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 76.25975
+M657 exit=1 signal=null
+TARGET KILLED M657
+M658 file=miniprogram/utils/todo-store.js original=6b5ca0459633b8337cbd34ce6140d32bfacef5f064ccf36b947cb5d610351558 variant=5a0f08673956231f9d142b86b0179b4f1f31cfcfa890b2789df7d4e2c7ae0c13
+
+M658 ["--test","--test-reporter=tap","--test-name-pattern=读盘\\*\\*正常|存储坏了|版本不认识 → 一条|空库（键不存在）","miniprogram/tests/todo-store.test.js"]
+TAP version 13
+# Subtest: `mutate`：读盘**正常** → 改完写回（写路径的正常闭环）
+ok 1 - `mutate`：读盘**正常** → 改完写回（写路径的正常闭环）
+  ---
+  duration_ms: 1.561667
+  type: 'test'
+  ...
+# Subtest: ⚠️ **`mutate`：存储坏了 → 一条都不许写**（否则「删一条」会把它余下的全覆盖掉）
+not ok 2 - ⚠️ **`mutate`：存储坏了 → 一条都不许写**（否则「删一条」会把它余下的全覆盖掉）
+  ---
+  duration_ms: 0.685167
+  type: 'test'
+  location: '/private/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/qa-13-epwzQJ/miniprogram/tests/todo-store.test.js:249:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    true !== false
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: false
+  actual: true
+  operator: 'strictEqual'
+  stack: |-
+    /private/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/qa-13-epwzQJ/miniprogram/tests/todo-store.test.js:258:12
+    async TestContext.<anonymous> (/private/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/qa-13-epwzQJ/miniprogram/tests/todo-store.test.js:252:3)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: ⚠️ **`mutate`：版本不认识 → 一条都不许写**（旧数据其实还在，只是形状变了）
+not ok 3 - ⚠️ **`mutate`：版本不认识 → 一条都不许写**（旧数据其实还在，只是形状变了）
+  ---
+  duration_ms: 0.270167
+  type: 'test'
+  location: '/private/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/qa-13-epwzQJ/miniprogram/tests/todo-store.test.js:266:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    true !== false
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: false
+  actual: true
+  operator: 'strictEqual'
+  stack: |-
+    /private/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/qa-13-epwzQJ/miniprogram/tests/todo-store.test.js:271:12
+    async TestContext.<anonymous> (/private/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/qa-13-epwzQJ/miniprogram/tests/todo-store.test.js:269:3)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: ⚠️ **`mutate`：空库（键不存在）→ 必须能写**（r63 P0：否则新用户一条待办都存不进去）
+ok 4 - ⚠️ **`mutate`：空库（键不存在）→ 必须能写**（r63 P0：否则新用户一条待办都存不进去）
+  ---
+  duration_ms: 0.564583
+  type: 'test'
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 2
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 61.695
+M658 exit=1 signal=null
+TARGET KILLED M658
+COMPLETE targets=13 baseline_commands=15 end=2026-11-18T10:48:50.513Z
+runner_exit=0

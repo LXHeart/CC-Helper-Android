@@ -1,0 +1,13 @@
+[
+  {
+    "at": 1795092841516,
+    "op": "set",
+    "key": "shelf-life-manager-v1",
+    "fail": true
+  },
+  {
+    "at": 1795092841517,
+    "op": "toast",
+    "title": "保存失败，请重试"
+  }
+]

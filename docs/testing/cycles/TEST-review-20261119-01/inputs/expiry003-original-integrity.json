@@ -1,0 +1,92 @@
+{
+  "checkedAt": "2026-11-20T04:01:56.605359+08:00",
+  "kind": "root original evidence existence and integrity only, no independent functional verdict",
+  "defect": "E2E-BUG-expiry-003",
+  "files": [
+    {
+      "path": "fixtures/round-1-e1/TC047-e1-scan-fixture.json",
+      "sha256": "7313118e3f4ba2a27fdefe2bedcfc6e4b3f5948f7844047c433a6a158289bda2",
+      "bytes": 1969
+    },
+    {
+      "path": "fixtures/round-1-e1/TC047-e1-scan-failed.json",
+      "sha256": "d8d300c7fbd9a666cf7673edc61e68f6f24a494967e84243ca29dfd017201fca",
+      "bytes": 9724
+    },
+    {
+      "path": "fixtures/round-1-e1/TC047-e1-scan-second-threshold.json",
+      "sha256": "2fa1beaa69a0f2a3d69992fcbe7eaecf12b827498c4a43de2fb546bddffad3c8",
+      "bytes": 13053
+    },
+    {
+      "path": "fixtures/round-1-e1/TC047-e1-scan-cold-read.json",
+      "sha256": "9452623ac9edc486f492f83712a5fca3ce4fb9db7bae83a2e27d9cdb6a34421c",
+      "bytes": 15201
+    },
+    {
+      "path": "fixtures/round-1-e1/TC047-e1-scan-retry.json",
+      "sha256": "6d747d022b0b6c72334ee807a10491474e3a3ac7771342e648618c5b4b623f0d",
+      "bytes": 9770
+    },
+    {
+      "path": "fixtures/round-1-e1/TC047-e1-scan-failure-boundary.json",
+      "sha256": "2d0514da3e68ed1a5c63bae46c7645de9ea41b17e54754305da604e8059e78ff",
+      "bytes": 405
+    },
+    {
+      "path": "fixtures/round-1-e1/TC047-e1-scan-cold-before-cold-boundary.json",
+      "sha256": "de124d638c22017fe6d3c57dcf18fea005c6a530374324f4ed7513d3acadc79a",
+      "bytes": 1351
+    },
+    {
+      "path": "fixtures/round-1-e1/TC047-e1-scan-restoration.json",
+      "sha256": "b292ed5b0395d7b1fa6dff073a5e8f0091810cfcd2120aa31c01b09ca0286480",
+      "bytes": 159
+    },
+    {
+      "path": "fixtures/round-1-e1/TC047-e1-finals-fixture.json",
+      "sha256": "878ac3c7e39f73414b86a1626805fbe5cdc1ca6a855e3965bb72082060a12fad",
+      "bytes": 1970
+    },
+    {
+      "path": "fixtures/round-1-e1/TC047-e1-finals-failed.json",
+      "sha256": "1d5ac7fb08a7e11c1ca11aa0038a3f49c01deecebae9111b20923b908dfd853a",
+      "bytes": 9370
+    },
+    {
+      "path": "fixtures/round-1-e1/TC047-e1-finals-second-threshold.json",
+      "sha256": "40db4c441fa56d53fd80c70ea2ec194f163aa33d0d337456a798f7fd2014da8d",
+      "bytes": 13059
+    },
+    {
+      "path": "fixtures/round-1-e1/TC047-e1-finals-cold-read.json",
+      "sha256": "d9604f91c1784195aa3e8e3479ea73197ef80f40d5a109cadb09c0fd9bb87f0c",
+      "bytes": 15207
+    },
+    {
+      "path": "fixtures/round-1-e1/TC047-e1-finals-retry.json",
+      "sha256": "4dff983592404aa01b9d0f27247f372dffbb50870235c526f55fa225b2ecf158",
+      "bytes": 9417
+    },
+    {
+      "path": "fixtures/round-1-e1/TC047-e1-finals-failure-boundary.json",
+      "sha256": "4de3403808aa4c6224001043fb61b046cd4abb6a391f5040a60d736990449280",
+      "bytes": 385
+    },
+    {
+      "path": "fixtures/round-1-e1/TC047-e1-finals-cold-before-cold-boundary.json",
+      "sha256": "e7978d01e897eae1b5c8df6e09b1a23ce266102461a6c87a6fb0749009040d85",
+      "bytes": 1331
+    },
+    {
+      "path": "fixtures/round-1-e1/TC047-e1-finals-restoration.json",
+      "sha256": "e85e71ce3a8738b7aa231ef4619bdfb4683a7cdd33466e9517904db9f1d3f65e",
+      "bytes": 159
+    },
+    {
+      "path": "fixtures/round-1-e1/TC047-internal-confirmation.json",
+      "sha256": "6db5a969616baece316f315baaa78ca280cf6605dabdb6372bb37f116ffcff67",
+      "bytes": 3725
+    }
+  ]
+}

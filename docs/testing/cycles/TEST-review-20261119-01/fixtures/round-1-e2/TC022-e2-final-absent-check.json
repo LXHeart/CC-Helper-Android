@@ -1,0 +1,23 @@
+{
+  "label": "final-absent",
+  "allRulesHit": true,
+  "ruleHits": [
+    {
+      "op": "removeStorage",
+      "key": "shelf-life-manager-v1_clear_undo",
+      "at": 1795121791329,
+      "n": 1,
+      "rule": "final-absent-0"
+    }
+  ],
+  "expected": "cleared",
+  "firstMaintenance": false,
+  "firstDone": "已清空全部数据：保质期物品与分类、记账账目、待办、体重记录、识别密钥，以及本次会话的草稿与语音临时结果，都已清掉。",
+  "recoveredMaintenance": false,
+  "recoveredDone": "已清空全部数据：保质期物品与分类、记账账目、待办、体重记录、识别密钥，以及本次会话的草稿与语音临时结果，都已清掉。",
+  "fiveExact": false,
+  "sixAbsent": true,
+  "journalPresent": false,
+  "noFalseDone": true,
+  "coldRecordsExact": false
+}

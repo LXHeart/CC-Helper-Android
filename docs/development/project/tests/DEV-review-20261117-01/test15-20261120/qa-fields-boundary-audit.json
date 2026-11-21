@@ -1,0 +1,91 @@
+{
+  "result": "PASS",
+  "method": "offline complete saved boundary log scan; no real service assertion",
+  "boundaries": [
+    {
+      "file": "qa-fields-checkpoint1-restore-boundary.json",
+      "pending": 0,
+      "requestUploadCalls": 0
+    },
+    {
+      "file": "qa-fields-checkpoint2-final-boundary.json",
+      "pending": 0,
+      "requestUploadCalls": 0
+    },
+    {
+      "file": "qa-fields-checkpoint2-restore-boundary.json",
+      "pending": 0,
+      "requestUploadCalls": 0
+    },
+    {
+      "file": "qa-fields-ledger-date-failed-boundary.json",
+      "pending": 0,
+      "requestUploadCalls": 0
+    },
+    {
+      "file": "qa-fields-ledger-retry-after-boundary.json",
+      "pending": 0,
+      "requestUploadCalls": 0
+    },
+    {
+      "file": "qa-fields-ledger-retry-before-boundary.json",
+      "pending": 0,
+      "requestUploadCalls": 0
+    },
+    {
+      "file": "qa-fields-restore-boundary.json",
+      "pending": 0,
+      "requestUploadCalls": 0
+    },
+    {
+      "file": "qa-fields-weight-note-0-after-boundary.json",
+      "pending": 0,
+      "requestUploadCalls": 0
+    },
+    {
+      "file": "qa-fields-weight-note-0-before-boundary.json",
+      "pending": 0,
+      "requestUploadCalls": 0
+    },
+    {
+      "file": "qa-fields-weight-note-50-after-boundary.json",
+      "pending": 0,
+      "requestUploadCalls": 0
+    },
+    {
+      "file": "qa-fields-weight-note-50-before-boundary.json",
+      "pending": 0,
+      "requestUploadCalls": 0
+    },
+    {
+      "file": "qa-fields-weight-note-51-after-boundary.json",
+      "pending": 0,
+      "requestUploadCalls": 0
+    },
+    {
+      "file": "qa-fields-weight-note-51-before-boundary.json",
+      "pending": 0,
+      "requestUploadCalls": 0
+    },
+    {
+      "file": "qa-fields-weight-note-60-after-boundary.json",
+      "pending": 0,
+      "requestUploadCalls": 0
+    },
+    {
+      "file": "qa-fields-weight-note-60-before-boundary.json",
+      "pending": 0,
+      "requestUploadCalls": 0
+    },
+    {
+      "file": "qa-fields-weight-retry-after-boundary.json",
+      "pending": 0,
+      "requestUploadCalls": 0
+    },
+    {
+      "file": "qa-fields-weight-retry-before-boundary.json",
+      "pending": 0,
+      "requestUploadCalls": 0
+    }
+  ]
+}

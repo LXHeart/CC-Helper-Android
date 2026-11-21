@@ -1,0 +1,11 @@
+--- before/docs/requirements/handoff.md
++++ after/docs/requirements/handoff.md
+@@ -110,7 +110,7 @@
+ └── tools/                        180 个文件
+     ├── selfcheck.js              9504 行 / 272 项断言（D-188 断言作用域化 + 整合原型断言改写 · 2026-11-04-1）
+     ├── mutation-check.js         6383 行 / 661 条变异（D-188 重锚 M63 / M99 / M107 / M653 · 2026-11-04-1；T-weight-001 重锚 M635 / M640 / M604 / M606 · 2026-11-14）
+-    ├── minicheck.js              12307 行 / **第四闸** / 188 项断言（小程序端结构与合规守卫）
++    ├── minicheck.js              12372 行 / **第四闸** / 188 项断言（小程序端结构与合规守卫）
+     ├── prd12.js                  74 行 / PRD §12 事件表的**唯一解析口径**（自检与第四闸共用同一份）
+     ├── docnums.js                808 行 / **文档数字登记表 + 口径执行器**（PRD §13 DoD 103 的唯一事实源）
+     ├── l2-smoke.js               **L2 页面级冒烟**（开发者工具 CLI + miniprogram-automator · 18 项）

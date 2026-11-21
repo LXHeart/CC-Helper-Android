@@ -1,0 +1,100 @@
+{
+  "db": {
+    "schemaVersion": 5,
+    "threshold": 7,
+    "notify": false,
+    "dnd": false,
+    "analytics": false,
+    "continuousMode": false,
+    "categories": [
+      {
+        "id": "c_food",
+        "name": "食品",
+        "def": true,
+        "order": 2
+      },
+      {
+        "id": "c_cos",
+        "name": "化妆品",
+        "def": true,
+        "order": 1
+      },
+      {
+        "id": "c_med",
+        "name": "药品",
+        "def": true,
+        "order": 3
+      }
+    ],
+    "items": [],
+    "weights": [],
+    "weightSettings": {
+      "unit": "jin",
+      "heightCm": null,
+      "targetWeightG": null,
+      "targetDate": "",
+      "onboarded": true
+    },
+    "ledgerEntries": [],
+    "deviceId": "TR19-smoke-01",
+    "lastCategory": null,
+    "lastShelfByCat": {}
+  },
+  "tasks": [
+    {
+      "id": "TR19-A",
+      "title": "TR19-A",
+      "dueISO": "2026-11-19",
+      "repeat": "none",
+      "note": "TR19",
+      "source": "manual",
+      "done": false,
+      "doneAt": null,
+      "createdAt": "2026-11-19T11:19:28.686Z"
+    },
+    {
+      "id": "TR19-O",
+      "title": "TR19-O",
+      "dueISO": "2026-11-18",
+      "repeat": "none",
+      "note": "TR19",
+      "source": "manual",
+      "done": false,
+      "doneAt": null,
+      "createdAt": "2026-11-19T11:19:28.686Z"
+    },
+    {
+      "id": "TR19-N",
+      "title": "TR19-N",
+      "dueISO": "",
+      "repeat": "none",
+      "note": "TR19",
+      "source": "manual",
+      "done": false,
+      "doneAt": null,
+      "createdAt": "2026-11-19T11:19:28.686Z"
+    },
+    {
+      "id": "TR19-F",
+      "title": "TR19-F",
+      "dueISO": "2026-11-20",
+      "repeat": "none",
+      "note": "TR19",
+      "source": "manual",
+      "done": false,
+      "doneAt": null,
+      "createdAt": "2026-11-19T11:19:28.686Z"
+    },
+    {
+      "id": "TR19-Done",
+      "title": "TR19-Done",
+      "dueISO": "2026-11-19",
+      "repeat": "none",
+      "note": "TR19",
+      "source": "manual",
+      "done": true,
+      "doneAt": "2026-11-19T11:19:28.686Z",
+      "createdAt": "2026-11-19T11:19:28.686Z"
+    }
+  ]
+}

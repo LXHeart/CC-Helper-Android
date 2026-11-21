@@ -1,0 +1,30 @@
+{
+  "before": {
+    "id": "TR19-R15-T04-B",
+    "title": "TR19-R15-T04-B",
+    "dueISO": "",
+    "repeat": "",
+    "note": "TR19-R15",
+    "source": "manual",
+    "done": false,
+    "createdAt": "2026-11-20T00:00:00.000Z"
+  },
+  "after": {
+    "id": "TR19-R15-T04-B",
+    "title": "TR19-R15-T04-B",
+    "dueISO": "",
+    "repeat": "",
+    "note": "TR19-R15",
+    "source": "manual",
+    "done": false,
+    "doneAt": null,
+    "createdAt": "2026-11-20T00:00:00.000Z"
+  },
+  "semanticPreserved": true,
+  "addedKeys": [
+    "doneAt"
+  ],
+  "exact": false,
+  "contract": "TEST15 §2.4 compatible normalization read does not write",
+  "resolution": "root/design pending exact-only-target interpretation"
+}

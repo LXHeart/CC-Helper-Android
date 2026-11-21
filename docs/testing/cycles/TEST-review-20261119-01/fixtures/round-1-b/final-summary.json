@@ -1,0 +1,766 @@
+{
+  "runId": "B-20261119-01",
+  "time": "2026-11-19T16:26:50.094Z",
+  "counts": {
+    "PASS": 1,
+    "FAIL": 1,
+    "BLOCKED": 6,
+    "NOT_RUN": 0,
+    "SKIPPED": 0
+  },
+  "scope": "018-025, original eight TC; controlled client verification and exploration",
+  "cases": [
+    {
+      "tc": "018",
+      "status": "BLOCKED",
+      "assertions": [
+        "project/F-01-A30/a1",
+        "project/F-01-A35/a1",
+        "todo/F-07-AC-04/a1",
+        "todo/F-07-AC-10/a1",
+        "todo/F-07-AC-10/a2"
+      ],
+      "verified": "a3取消/删除失败/成功：其他五键精确相等；weight67.5kg、ledger123.45、expiry名称逐页回真实栈顶均原样；todo取消/失败恢复草稿，成功键缺/新建空；同对象总览todo空、其他卡匹配未变数据。有效撤销取消/失败由019-a2贡献。",
+      "blocked": [
+        "原生系统确认完整交互不可操作；已知能力障碍，受控wx.showModal仅证明客户端分支。"
+      ],
+      "evidence": [
+        "TC018-a3-cancel-check",
+        "TC018-a3-fail-check",
+        "TC018-a3-success-check",
+        "TC019-a2-cancel-check",
+        "TC019-a2-fail-check"
+      ]
+    },
+    {
+      "tc": "019",
+      "status": "BLOCKED",
+      "assertions": [
+        "expiry/F-05-AC-12/a2",
+        "expiry/F-07-AC-14/a1",
+        "todo/F-03-AC-11/a2",
+        "todo/F-07-AC-10/a3",
+        "todo/F-07-AC-14/a1"
+      ],
+      "verified": "真实完成/撤销正控；a2先真实清理入口hold平台回调，再真实完成daily待办，释放cancel/fail后当前可见undo分别370/340ms内有效，目标done=false且后继撤回。",
+      "blocked": [
+        "局部/全清成功后没有保有可实际进入处理链的合法旧撤销事件，目标及后继不复活断言仍未证；expiry相关旧撤销贡献同样未证。",
+        "原生确认完整交互不可操作。"
+      ],
+      "evidence": [
+        "TC019-a2-cancel-check",
+        "TC019-a2-fail-check"
+      ],
+      "invalidAttempts": [
+        "a1旧元素tap在7448–7465ms后，不是有效5秒旧撤销证据；成功回执和undo消失均不作PASS或FAIL。"
+      ]
+    },
+    {
+      "tc": "020",
+      "status": "PASS",
+      "assertions": [
+        "expiry/F-05-AC-12/a2",
+        "expiry/F-07-AC-14/a1",
+        "todo/F-07-AC-10/a1",
+        "todo/F-07-AC-10/a3",
+        "todo/F-07-AC-14/a1",
+        "weight/F-03-AC-20/a1"
+      ],
+      "verified": "四模块×局部取消/失败/成功、全量取消/失败/成功=24有效组合。实际录入/录音按钮进入，wx录音/ASR/抽取受控，旧回调hold在清理后释放；局部只失效todo，全清成功失效四模块，取消失败保留。所有组存储与清理点相等、外发0。a3全清后4新会话接受新候选；a5四页面真实核对确认/关闭回表单，todo标题/明日、weight67.5kg/今日、ledger23.45/今日、expiry名称回填且存储零新增；expiry日期不作本次候选完整性断言。",
+      "blocked": [],
+      "boundary": "仅TC020明示受控客户端验收范围；不证明原生录音授权/真实AI或TC041。通用旧result()追加的原生确认BLOCKED不适用本TC的受控范围，正式撤回。",
+      "evidence": [
+        "TC020-completed-index",
+        "TC020-a3-todo-new-session-check",
+        "TC020-a3-weight-new-session-check",
+        "TC020-a3-ledger-new-session-check",
+        "TC020-a3-expiry-new-session-check",
+        "TC020-a5-todo-apply-check",
+        "TC020-a5-weight-apply-check",
+        "TC020-a5-ledger-apply-check",
+        "TC020-a5-expiry-apply-check"
+      ]
+    },
+    {
+      "tc": "021",
+      "status": "BLOCKED",
+      "assertions": [
+        "project/F-01-A30/a1",
+        "expiry/F-05-AC-11/a1",
+        "expiry/F-05-AC-12/a1",
+        "expiry/F-05-AC-12/a2",
+        "expiry/F-07-AC-10/a1",
+        "expiry/F-07-AC-13/a1",
+        "expiry/F-07-AC-14/a1",
+        "todo/F-07-AC-14/a1"
+      ],
+      "verified": "取消K6精确相等；成功点六键全部不存在，停留设置且有完成文案；四草稿/新建为空，expiry仅默认3分类，四总览卡真实空。a2四模块×取消/失败/成功12组旧详情实际返回栈顶：取消失败原文/编辑保留，成功notFound且编辑不可用。a3进入真实weight设置核默认单位/身高/目标，无默认数据偷偷写回。",
+      "blocked": [
+        "原生确认文案的实际展示/取消/确认完整交互不可操作；捕获wx参数不能替代。"
+      ],
+      "evidence": [
+        "TC021-a1-check",
+        "TC021-022-details-summary",
+        "TC021-a3-default-settings-check"
+      ]
+    },
+    {
+      "tc": "022",
+      "status": "BLOCKED",
+      "assertions": [
+        "expiry/F-05-AC-11/a2",
+        "expiry/F-07-AC-10/a1",
+        "expiry/F-07-AC-13/a1"
+      ],
+      "verified": "21故障标签：准备写/读回/容量3，五原键delete5/恢复write5/恢复verify5，final日志删除复查存在/已无/unknown3；20个a1有效组+final-unknown的a2。补偿组五原键/损坏副本/草稿精确保全，无假完成；真实retry后解除维护，合法第二写threshold15成功且业务记录不变。unknown先查不重放，解除后retry按六键空的真实结果成功；旧详情失败保留由a2四模块实返补足。",
+      "blocked": [
+        "原生确认完整交互不可操作。"
+      ],
+      "evidence": [
+        "TC022-matrix-summary",
+        "TC022-a2-final-unknown-check",
+        "TC021-022-details-summary"
+      ],
+      "invalidAttempts": [
+        "a1-final-unknown故障提前消费，allRulesHit=false，仅资产错位；用a2有效定点补证替代结论，保留原件。"
+      ]
+    },
+    {
+      "tc": "023",
+      "status": "BLOCKED",
+      "assertions": [
+        "expiry/F-05-AC-11/a2",
+        "expiry/F-07-AC-13/a1",
+        "expiry/F-07-AC-14/a1"
+      ],
+      "verified": "prepare首日志尚未持久的hold，以及已生成完整journal后的delete/rollback/commit三阶段真实冷刷新；已持久日志均由产品生成并含operationId/kind/5entries。冷启恢复五原键精确相等、日志消失/维护解除。真实生成日志受控破坏或version999后冷启保日志/维护且无清理按钮；回原有效日志→真实retry恢复。unknown由022a2证明不伪成功与查明后恢复。",
+      "blocked": [
+        "原生确认完整交互不可操作。"
+      ],
+      "evidence": [
+        "TC023-summary",
+        "TC023-a1-prepare-held",
+        "TC023-a1-bad-journal-reboot",
+        "TC023-a1-unknown-version-reboot",
+        "TC022-a2-final-unknown-check"
+      ],
+      "corrections": [
+        "prepare-held.storage[5].exists=false；早期journal-safety catch误写exists=true，正式撤回该字段推断；未持久首写与持久后删除前阶段区分记录。",
+        "计划没有023独立外观判据；坏/未知日志用实际维护页状态、无清理入口、真实重试与存储证明，不再称细分提示视觉为永久障碍。"
+      ]
+    },
+    {
+      "tc": "024",
+      "status": "BLOCKED",
+      "assertions": [
+        "expiry/F-05-AC-11/a2"
+      ],
+      "verified": "主库/todo在途真实写hold未完成时进入清理维护闸门，key保存入口不可达。a3主库正确delete阶段失败后已准入threshold15保留；维护期真实weight输入70保存被拒且输入保留。todo失败保已准入done=true；两队列成功六键空。统计开→关闭写hold×清理失败/成功2组和真实home提醒内部写hold×失败/成功2组均执行：失败保关闭状态/提醒标记，成功六键空；reportEvent受控，关闭后无新业务统计事件。",
+      "blocked": [
+        "原生确认完整交互不可操作。"
+      ],
+      "evidence": [
+        "TC024-summary",
+        "TC024-a3-main-fail-check",
+        "TC024-a3-main-fail-new-write-check",
+        "TC024-a2-analytics-fail-check",
+        "TC024-a2-analytics-success-check",
+        "TC024-a4-reminder-fail-check",
+        "TC024-a4-reminder-success-check"
+      ],
+      "invalidAttempts": [
+        "a1-main-fail的corrupted故障被首业务写内部清理提前消费，不能证明清理失败；a3改正确main删除阶段补证。"
+      ]
+    },
+    {
+      "tc": "025",
+      "status": "FAIL",
+      "assertions": [
+        "expiry/F-07-AC-04/a2",
+        "expiry/F-07-AC-12/a1"
+      ],
+      "verified": "应用全量导出：todo tasks=[null]或[null,合法]被过滤为空/只剩合法仍复制并toast成功。独立todo mixed导出a4真实文字“复制”、原生隐私自然success，产物同样漏null且toast成功。原库未改。ledger坏金额/日期单条和mixed4组均拒导出/原文不变；todo坏JSON/IO明确拒绝并指向恢复；主库IO a3设置retry有效命中，导出入口隐藏且解除后合法备份完整。维护态无导出入口，有恢复。合法正控不含key/journal/损坏副本。",
+      "blocked": [],
+      "defect": "E2E-BUG-todo-002（主理人登记）；无修复，不称修复回归。",
+      "evidence": [
+        "TC025-summary",
+        "TC025-a4-todo-export-mixed-check",
+        "TC025-a4-todo-export-mixed-boundary",
+        "TC025-a3-main-io-check",
+        "TC025-a5-app-visible-mixed-after"
+      ],
+      "corrections": [
+        "a2独立导出只有count/按钮无payload，不作导出完整性结论；a4成功拿到自然授权后的真实产物，才扩大同缺陷出口范围。",
+        "主库坏JSON启动把原文精确保存在corrupted后恢复合法空库，不因恢复后空导出另判假成功。",
+        "a1-main-io未击中IO，结论用a3替代；本TC无需原生清理确认，早期通用BLOCKED文字撤回。"
+      ],
+      "remainingObservation": "ledger结构坏字段拒导出但仅通用“导出失败，请重试”，hasRetry=false；不把此项写成恢复出口已PASS，交主理人据源AC评估。"
+    }
+  ],
+  "normalizedEvidence": {
+    "tc022": [
+      {
+        "label": "prepare-write",
+        "allRulesHit": true,
+        "expected": "preserved",
+        "firstMaintenance": false,
+        "firstDone": "",
+        "recoveredMaintenance": false,
+        "recoveredDone": "",
+        "fiveExact": true,
+        "sixAbsent": false,
+        "journalPresent": false,
+        "noFalseDone": true,
+        "secondWriteThreshold": 15,
+        "secondWriteRecordsPreserved": true,
+        "draftName": "TR19-B-preserve-prepare-write",
+        "draftPreserved": true
+      },
+      {
+        "label": "prepare-readback",
+        "allRulesHit": true,
+        "expected": "preserved",
+        "firstMaintenance": true,
+        "firstDone": "",
+        "recoveredMaintenance": false,
+        "recoveredDone": "",
+        "fiveExact": true,
+        "sixAbsent": false,
+        "journalPresent": true,
+        "noFalseDone": true,
+        "secondWriteThreshold": 15,
+        "secondWriteRecordsPreserved": true,
+        "draftName": "TR19-B-preserve-prepare-readback",
+        "draftPreserved": true
+      },
+      {
+        "label": "prepare-capacity",
+        "allRulesHit": true,
+        "expected": "preserved",
+        "firstMaintenance": false,
+        "firstDone": "",
+        "recoveredMaintenance": false,
+        "recoveredDone": "",
+        "fiveExact": true,
+        "sixAbsent": false,
+        "journalPresent": false,
+        "noFalseDone": true,
+        "secondWriteThreshold": 15,
+        "secondWriteRecordsPreserved": true,
+        "draftName": "TR19-B-preserve-prepare-capacity",
+        "draftPreserved": true
+      },
+      {
+        "label": "delete-0",
+        "allRulesHit": true,
+        "expected": "preserved",
+        "firstMaintenance": false,
+        "firstDone": "",
+        "recoveredMaintenance": false,
+        "recoveredDone": "",
+        "fiveExact": true,
+        "sixAbsent": false,
+        "journalPresent": false,
+        "noFalseDone": true,
+        "secondWriteThreshold": 15,
+        "secondWriteRecordsPreserved": true,
+        "draftName": "TR19-B-preserve-delete-0",
+        "draftPreserved": true
+      },
+      {
+        "label": "delete-1",
+        "allRulesHit": true,
+        "expected": "preserved",
+        "firstMaintenance": false,
+        "firstDone": "",
+        "recoveredMaintenance": false,
+        "recoveredDone": "",
+        "fiveExact": true,
+        "sixAbsent": false,
+        "journalPresent": false,
+        "noFalseDone": true,
+        "secondWriteThreshold": 15,
+        "secondWriteRecordsPreserved": true,
+        "draftName": "TR19-B-preserve-delete-1",
+        "draftPreserved": true
+      },
+      {
+        "label": "delete-4",
+        "allRulesHit": true,
+        "expected": "preserved",
+        "firstMaintenance": false,
+        "firstDone": "",
+        "recoveredMaintenance": false,
+        "recoveredDone": "",
+        "fiveExact": true,
+        "sixAbsent": false,
+        "journalPresent": false,
+        "noFalseDone": true,
+        "secondWriteThreshold": 15,
+        "secondWriteRecordsPreserved": true,
+        "draftName": "TR19-B-preserve-delete-4",
+        "draftPreserved": true
+      },
+      {
+        "label": "delete-2",
+        "allRulesHit": true,
+        "expected": "preserved",
+        "firstMaintenance": false,
+        "firstDone": "",
+        "recoveredMaintenance": false,
+        "recoveredDone": "",
+        "fiveExact": true,
+        "sixAbsent": false,
+        "journalPresent": false,
+        "noFalseDone": true,
+        "secondWriteThreshold": 15,
+        "secondWriteRecordsPreserved": true,
+        "draftName": "TR19-B-preserve-delete-2",
+        "draftPreserved": true
+      },
+      {
+        "label": "delete-3",
+        "allRulesHit": true,
+        "expected": "preserved",
+        "firstMaintenance": false,
+        "firstDone": "",
+        "recoveredMaintenance": false,
+        "recoveredDone": "",
+        "fiveExact": true,
+        "sixAbsent": false,
+        "journalPresent": false,
+        "noFalseDone": true,
+        "secondWriteThreshold": 15,
+        "secondWriteRecordsPreserved": true,
+        "draftName": "TR19-B-preserve-delete-3",
+        "draftPreserved": true
+      },
+      {
+        "label": "restore-write-0",
+        "allRulesHit": true,
+        "expected": "preserved",
+        "firstMaintenance": true,
+        "firstDone": "",
+        "recoveredMaintenance": false,
+        "recoveredDone": "",
+        "fiveExact": true,
+        "sixAbsent": false,
+        "journalPresent": true,
+        "noFalseDone": true,
+        "secondWriteThreshold": 15,
+        "secondWriteRecordsPreserved": true,
+        "draftName": "TR19-B-preserve-restore-write-0",
+        "draftPreserved": true
+      },
+      {
+        "label": "restore-write-1",
+        "allRulesHit": true,
+        "expected": "preserved",
+        "firstMaintenance": true,
+        "firstDone": "",
+        "recoveredMaintenance": false,
+        "recoveredDone": "",
+        "fiveExact": true,
+        "sixAbsent": false,
+        "journalPresent": true,
+        "noFalseDone": true,
+        "secondWriteThreshold": 15,
+        "secondWriteRecordsPreserved": true,
+        "draftName": "TR19-B-preserve-restore-write-1",
+        "draftPreserved": true
+      },
+      {
+        "label": "restore-write-4",
+        "allRulesHit": true,
+        "expected": "preserved",
+        "firstMaintenance": true,
+        "firstDone": "",
+        "recoveredMaintenance": false,
+        "recoveredDone": "",
+        "fiveExact": true,
+        "sixAbsent": false,
+        "journalPresent": true,
+        "noFalseDone": true,
+        "secondWriteThreshold": 15,
+        "secondWriteRecordsPreserved": true,
+        "draftName": "TR19-B-preserve-restore-write-4",
+        "draftPreserved": true
+      },
+      {
+        "label": "restore-write-2",
+        "allRulesHit": true,
+        "expected": "preserved",
+        "firstMaintenance": true,
+        "firstDone": "",
+        "recoveredMaintenance": false,
+        "recoveredDone": "",
+        "fiveExact": true,
+        "sixAbsent": false,
+        "journalPresent": true,
+        "noFalseDone": true,
+        "secondWriteThreshold": 15,
+        "secondWriteRecordsPreserved": true,
+        "draftName": "TR19-B-preserve-restore-write-2",
+        "draftPreserved": true
+      },
+      {
+        "label": "restore-write-3",
+        "allRulesHit": true,
+        "expected": "preserved",
+        "firstMaintenance": true,
+        "firstDone": "",
+        "recoveredMaintenance": false,
+        "recoveredDone": "",
+        "fiveExact": true,
+        "sixAbsent": false,
+        "journalPresent": true,
+        "noFalseDone": true,
+        "secondWriteThreshold": 15,
+        "secondWriteRecordsPreserved": true,
+        "draftName": "TR19-B-preserve-restore-write-3",
+        "draftPreserved": true
+      },
+      {
+        "label": "restore-verify-0",
+        "allRulesHit": true,
+        "expected": "preserved",
+        "firstMaintenance": true,
+        "firstDone": "",
+        "recoveredMaintenance": false,
+        "recoveredDone": "",
+        "fiveExact": true,
+        "sixAbsent": false,
+        "journalPresent": true,
+        "noFalseDone": true,
+        "secondWriteThreshold": 15,
+        "secondWriteRecordsPreserved": true,
+        "draftName": "TR19-B-preserve-restore-verify-0",
+        "draftPreserved": true
+      },
+      {
+        "label": "restore-verify-1",
+        "allRulesHit": true,
+        "expected": "preserved",
+        "firstMaintenance": true,
+        "firstDone": "",
+        "recoveredMaintenance": false,
+        "recoveredDone": "",
+        "fiveExact": true,
+        "sixAbsent": false,
+        "journalPresent": true,
+        "noFalseDone": true,
+        "secondWriteThreshold": 15,
+        "secondWriteRecordsPreserved": true,
+        "draftName": "TR19-B-preserve-restore-verify-1",
+        "draftPreserved": true
+      },
+      {
+        "label": "restore-verify-4",
+        "allRulesHit": true,
+        "expected": "preserved",
+        "firstMaintenance": true,
+        "firstDone": "",
+        "recoveredMaintenance": false,
+        "recoveredDone": "",
+        "fiveExact": true,
+        "sixAbsent": false,
+        "journalPresent": true,
+        "noFalseDone": true,
+        "secondWriteThreshold": 15,
+        "secondWriteRecordsPreserved": true,
+        "draftName": "TR19-B-preserve-restore-verify-4",
+        "draftPreserved": true
+      },
+      {
+        "label": "restore-verify-2",
+        "allRulesHit": true,
+        "expected": "preserved",
+        "firstMaintenance": true,
+        "firstDone": "",
+        "recoveredMaintenance": false,
+        "recoveredDone": "",
+        "fiveExact": true,
+        "sixAbsent": false,
+        "journalPresent": true,
+        "noFalseDone": true,
+        "secondWriteThreshold": 15,
+        "secondWriteRecordsPreserved": true,
+        "draftName": "TR19-B-preserve-restore-verify-2",
+        "draftPreserved": true
+      },
+      {
+        "label": "restore-verify-3",
+        "allRulesHit": true,
+        "expected": "preserved",
+        "firstMaintenance": true,
+        "firstDone": "",
+        "recoveredMaintenance": false,
+        "recoveredDone": "",
+        "fiveExact": true,
+        "sixAbsent": false,
+        "journalPresent": true,
+        "noFalseDone": true,
+        "secondWriteThreshold": 15,
+        "secondWriteRecordsPreserved": true,
+        "draftName": "TR19-B-preserve-restore-verify-3",
+        "draftPreserved": true
+      },
+      {
+        "label": "final-exists",
+        "allRulesHit": true,
+        "expected": "preserved",
+        "firstMaintenance": false,
+        "firstDone": "",
+        "recoveredMaintenance": false,
+        "recoveredDone": "",
+        "fiveExact": true,
+        "sixAbsent": false,
+        "journalPresent": false,
+        "noFalseDone": true,
+        "secondWriteThreshold": 15,
+        "secondWriteRecordsPreserved": true,
+        "draftName": "TR19-B-preserve-final-exists",
+        "draftPreserved": true
+      },
+      {
+        "label": "final-absent",
+        "allRulesHit": true,
+        "expected": "cleared",
+        "firstMaintenance": false,
+        "firstDone": "已清空全部数据：保质期物品与分类、记账账目、待办、体重记录、识别密钥，以及本次会话的草稿与语音临时结果，都已清掉。",
+        "recoveredMaintenance": false,
+        "recoveredDone": "已清空全部数据：保质期物品与分类、记账账目、待办、体重记录、识别密钥，以及本次会话的草稿与语音临时结果，都已清掉。",
+        "fiveExact": false,
+        "sixAbsent": true,
+        "journalPresent": false,
+        "noFalseDone": true,
+        "draftName": "",
+        "draftPreserved": true
+      },
+      {
+        "label": "final-unknown",
+        "allRulesHit": true,
+        "firstMaintenance": true,
+        "firstDone": "",
+        "firstText": "清空结果尚未确认，暂时无法保存或导出。请重试恢复以确认数据状态。",
+        "sixAbsent": true,
+        "recoveredDone": "已清空全部数据：保质期物品与分类、记账账目、待办、体重记录、识别密钥，以及本次会话的草稿与语音临时结果，都已清掉。",
+        "recoveredMaintenance": false,
+        "recoveredSixAbsent": true,
+        "attempt": "a2"
+      }
+    ],
+    "tc023": [
+      {
+        "label": "prepare",
+        "heldCount": 1,
+        "journalSafety": {
+          "exists": false,
+          "source": "TC023-a1-prepare-held.json storage[5]"
+        },
+        "rebootMaintenance": false,
+        "rebootRawFiveExact": true,
+        "journalAfterReboot": false,
+        "recoveredFiveExact": true,
+        "correction": true
+      },
+      {
+        "label": "delete",
+        "heldCount": 1,
+        "journalSafety": {
+          "exists": true,
+          "operationId": "clear-1795101042944-6db28214d805a8",
+          "kind": "clearAllUndo",
+          "entryCount": 5
+        },
+        "rebootMaintenance": false,
+        "rebootRawFiveExact": true,
+        "journalAfterReboot": false,
+        "recoveredFiveExact": true
+      },
+      {
+        "label": "rollback",
+        "heldCount": 1,
+        "journalSafety": {
+          "exists": true,
+          "operationId": "clear-1795101065351-766142d7703ed8",
+          "kind": "clearAllUndo",
+          "entryCount": 5
+        },
+        "rebootMaintenance": false,
+        "rebootRawFiveExact": true,
+        "journalAfterReboot": false,
+        "recoveredFiveExact": true
+      },
+      {
+        "label": "commit",
+        "heldCount": 1,
+        "journalSafety": {
+          "exists": true,
+          "operationId": "clear-1795101087879-872ee91a462fc8",
+          "kind": "clearAllUndo",
+          "entryCount": 5
+        },
+        "rebootMaintenance": false,
+        "rebootRawFiveExact": true,
+        "journalAfterReboot": false,
+        "recoveredFiveExact": true
+      },
+      {
+        "label": "bad-journal",
+        "heldCount": 1,
+        "journalSafety": {
+          "exists": true,
+          "operationId": "clear-1795101111478-00cc1df87a74e8",
+          "kind": "clearAllUndo",
+          "entryCount": 5
+        },
+        "rebootMaintenance": true,
+        "rebootRawFiveExact": false,
+        "journalAfterReboot": true,
+        "noClearButton": true,
+        "recoveredFiveExact": true,
+        "recoveredMaintenance": false
+      },
+      {
+        "label": "unknown-version",
+        "heldCount": 1,
+        "journalSafety": {
+          "exists": true,
+          "operationId": "clear-1795101135191-2ff1514d91afb8",
+          "kind": "clearAllUndo",
+          "entryCount": 5
+        },
+        "rebootMaintenance": true,
+        "rebootRawFiveExact": false,
+        "journalAfterReboot": true,
+        "noClearButton": true,
+        "recoveredFiveExact": true,
+        "recoveredMaintenance": false
+      }
+    ],
+    "tc024Queues": [
+      {
+        "queue": "main",
+        "outcome": "success",
+        "admittedHeld": 1,
+        "secondClearDuringHold": true,
+        "blockNewKeyByUI": true,
+        "firstPendingCleared": true,
+        "done": "已清空全部数据：保质期物品与分类、记账账目、待办、体重记录、识别密钥，以及本次会话的草稿与语音临时结果，都已清掉。",
+        "maintenance": false,
+        "sixAbsent": true,
+        "keyPreserved": false,
+        "admittedFinal": null
+      },
+      {
+        "queue": "todo",
+        "outcome": "fail",
+        "admittedHeld": 1,
+        "secondClearDuringHold": true,
+        "blockNewKeyByUI": true,
+        "firstPendingCleared": true,
+        "done": "",
+        "maintenance": false,
+        "sixAbsent": false,
+        "keyPreserved": true,
+        "admittedFinal": true
+      },
+      {
+        "queue": "todo",
+        "outcome": "success",
+        "admittedHeld": 1,
+        "secondClearDuringHold": true,
+        "blockNewKeyByUI": true,
+        "firstPendingCleared": true,
+        "done": "已清空全部数据：保质期物品与分类、记账账目、待办、体重记录、识别密钥，以及本次会话的草稿与语音临时结果，都已清掉。",
+        "maintenance": false,
+        "sixAbsent": true,
+        "keyPreserved": false,
+        "admittedFinal": null
+      },
+      {
+        "queue": "main",
+        "outcome": "fail",
+        "admittedHeld": 1,
+        "secondClearDuringHold": true,
+        "blockNewKeyByUI": true,
+        "firstPendingCleared": true,
+        "done": "",
+        "maintenance": false,
+        "sixAbsent": false,
+        "keyPreserved": true,
+        "admittedFinal": 15
+      }
+    ]
+  },
+  "exploration": {
+    "firstStart": "2026-11-19T16:04:04.350Z",
+    "secondStart": "2026-11-19T16:13:16.753Z",
+    "end": "2026-11-19T16:23:41.013Z",
+    "totalActiveMs": 924054,
+    "rounds": 21,
+    "excludedPauseAndPreparation": true,
+    "failedChecks": [],
+    "newConfirmedDefects": []
+  },
+  "visual": {
+    "manifest": "visual-candidates.json",
+    "count": 7,
+    "status": "PENDING independent judge; executor precheck only"
+  },
+  "finalRestoration": {
+    "time": "2026-11-19T16:25:13.824Z",
+    "businessDay": "2026-11-20",
+    "sourceCount": 198,
+    "sourceChanged": [],
+    "K6Exact": true,
+    "extraExact": true,
+    "extraCount": 1,
+    "runtime": {
+      "B": "undefined",
+      "A": "undefined",
+      "clock": "undefined",
+      "TR19": "undefined",
+      "TR19R": "undefined",
+      "TR19IMG": "undefined",
+      "maintenance": false,
+      "reloadPending": false,
+      "dateNow": 1795105513821,
+      "dateConstructed": 1795105513821
+    },
+    "path": "pages/overview/index",
+    "stack": [
+      "pages/overview/index"
+    ],
+    "pendingTask": [],
+    "unknownWrites": [],
+    "externalRequests": 0,
+    "activeChildren": [],
+    "processAuditTime": "2026-11-19T16:26:31.113026+00:00",
+    "syntheticMedia": {
+      "createdPhysicalMedia": false,
+      "recorderBoundary": "callback-only wxfile://TR19-B-controlled.aac; no actual recording file",
+      "outbound": 0
+    }
+  },
+  "unfinished": {
+    "knownCapabilityBlocked": [
+      "Native confirmation controls (018/019/021-024)",
+      "Reachable old undo event after successful local/all clear (019)"
+    ],
+    "scheduledInThisBatchNotRun": [],
+    "outsideScope": [
+      "real AI041",
+      "other batches C/D and root-assigned expanded tests"
+    ]
+  },
+  "resource": {
+    "gui": "released after final verification",
+    "mock": "none",
+    "pendingTask": [],
+    "unknownWrites": [],
+    "originalProject": "left open at overview",
+    "localAssets": "authorized evidence retained under this batch only"
+  }
+}

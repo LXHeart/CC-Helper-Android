@@ -1,0 +1,61 @@
+ISOLATED REVERSE MUTATION: remove-todo-serialization
+FILE: utils/todo-store.js
+BEFORE: const run = writeChain.then(function(){ return Promise.resolve(task()); });
+AFTER: const run = Promise.resolve().then(function(){ return Promise.resolve(task()); });
+COMMAND: ['node', '--test', '--test-name-pattern=independent list A/detail B competition', '/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/qa-a1-sensitivity-70uxgyw9/miniprogram/tests/review-a1-pages.test.js']
+TAP version 13
+# Subtest: TC-review-004 independent list A/detail B competition, first write failure=false
+not ok 1 - TC-review-004 independent list A/detail B competition, first write failure=false
+  ---
+  duration_ms: 51.224709
+  type: 'test'
+  location: '/private/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/qa-a1-sensitivity-70uxgyw9/miniprogram/tests/review-a1-pages.test.js:20:38'
+  failureType: 'testCodeFailure'
+  error: |-
+    second page reached action but read waits for first write
+    
+    7 !== 6
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 6
+  actual: 7
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (/private/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/qa-a1-sensitivity-70uxgyw9/miniprogram/tests/review-a1-pages.test.js:23:112)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: TC-review-004 independent list A/detail B competition, first write failure=true
+not ok 2 - TC-review-004 independent list A/detail B competition, first write failure=true
+  ---
+  duration_ms: 5.519583
+  type: 'test'
+  location: '/private/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/qa-a1-sensitivity-70uxgyw9/miniprogram/tests/review-a1-pages.test.js:20:38'
+  failureType: 'testCodeFailure'
+  error: |-
+    second page reached action but read waits for first write
+    
+    7 !== 6
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 6
+  actual: 7
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (/private/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/qa-a1-sensitivity-70uxgyw9/miniprogram/tests/review-a1-pages.test.js:23:112)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 0
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 5109.999417
+
+EXIT_CODE: 1

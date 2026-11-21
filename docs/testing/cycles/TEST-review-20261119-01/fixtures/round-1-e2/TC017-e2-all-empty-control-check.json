@@ -1,0 +1,12 @@
+{
+  "label": "all-empty-control",
+  "flags": {
+    "item": false,
+    "ledger": false,
+    "todo": false,
+    "weight": false
+  },
+  "rawMainUnchanged": true,
+  "tasksExact": true,
+  "moduleError": false
+}

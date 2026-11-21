@@ -1,0 +1,25 @@
+{
+  "ok": true,
+  "tool": "automation_evaluate",
+  "clientName": "Codex",
+  "result": {
+    "success": true,
+    "result": {
+      "result": {
+        "hasImg": true,
+        "imageReady": true,
+        "resultPath": "",
+        "actualKB": null,
+        "compressError": "压缩文件已失效，请重新试压后保存。",
+        "saving": false,
+        "saves": [],
+        "lastMeasure": [
+          {
+            "path": "http://tmp/ukZHpWtzmJFh21bd9a13f5c7919f15998763867e6f29.jpg",
+            "injectedFailure": true
+          }
+        ]
+      }
+    }
+  }
+}

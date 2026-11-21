@@ -1,0 +1,10 @@
+{
+  "prior_count": 435,
+  "current_count": 436,
+  "changed": [],
+  "added": [
+    "miniprogram/tests/review-b2-collage.test.js"
+  ],
+  "prior_aggregate": "ae076b75efaf0aff0be60e7b43629d12f24139c725d0b42ba373778c186423fe",
+  "output_aggregate": "70098c53c72d06fce85fe5290f7df4c4b00beea662eb26afaa330f9ba49033d2"
+}

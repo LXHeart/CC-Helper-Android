@@ -1,0 +1,8 @@
+{
+  "hit1": true,
+  "error": true,
+  "mainRead": true,
+  "samePage": true,
+  "sum": true,
+  "noWrites": true
+}

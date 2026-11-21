@@ -1,0 +1,35 @@
+{
+  "checked_at": "2026-11-17T11:40:11.586368+08:00",
+  "artifacts": [
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-b1-artifact-200.jpg",
+      "bytes": 36089,
+      "sha256": "5d814c648d0ae9d04fa7638524ab82451652db708f7d640606038593e2598e15",
+      "command": [
+        "sips",
+        "-g",
+        "pixelWidth",
+        "-g",
+        "pixelHeight",
+        "docs/development/project/tests/DEV-review-20261117-01/qa-b1-artifact-200.jpg"
+      ],
+      "exit": 0,
+      "output": "/Users/LXH/claude/CC Helper/docs/development/project/tests/DEV-review-20261117-01/qa-b1-artifact-200.jpg\n  pixelWidth: 256\n  pixelHeight: 192\n"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-b1-artifact-10.jpg",
+      "bytes": 12057,
+      "sha256": "436c701f744a75430c66d7db66fb6979d77837c57db40524b770411feb7275cb",
+      "command": [
+        "sips",
+        "-g",
+        "pixelWidth",
+        "-g",
+        "pixelHeight",
+        "docs/development/project/tests/DEV-review-20261117-01/qa-b1-artifact-10.jpg"
+      ],
+      "exit": 0,
+      "output": "/Users/LXH/claude/CC Helper/docs/development/project/tests/DEV-review-20261117-01/qa-b1-artifact-10.jpg\n  pixelWidth: 256\n  pixelHeight: 192\n"
+    }
+  ]
+}

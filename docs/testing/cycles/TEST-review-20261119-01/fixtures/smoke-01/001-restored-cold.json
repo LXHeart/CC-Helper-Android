@@ -1,0 +1,46 @@
+{
+  "equal": true,
+  "read": [
+    {
+      "key": "shelf-life-manager-v1",
+      "exists": true,
+      "type": "string",
+      "value": "{\"schemaVersion\":5,\"threshold\":7,\"notify\":true,\"dnd\":false,\"analytics\":true,\"continuousMode\":true,\"categories\":[{\"id\":\"c_cos\",\"name\":\"化妆品\",\"def\":true,\"order\":1},{\"id\":\"c_food\",\"name\":\"食品\",\"def\":true,\"order\":2},{\"id\":\"c_med\",\"name\":\"药品\",\"def\":true,\"order\":3}],\"items\":[{\"id\":\"i_mwgqq9sq5ivl\",\"name\":\"牛奶\",\"cat\":\"c_cos\",\"prod\":\"2026-11-15\",\"shelfVal\":6,\"shelfUnit\":\"m\",\"openDate\":\"\",\"openVal\":\"\",\"openUnit\":\"m\",\"directExpiry\":\"\",\"note\":\"\",\"createdAt\":1794680999450,\"alerted\":\"\",\"ackAt\":null,\"handledAt\":null,\"demo\":false}],\"weights\":[{\"id\":\"w_1794681009733_0bzwt4\",\"weightG\":67500,\"unit\":\"kg\",\"date\":\"2026-11-15\",\"note\":\"\",\"source\":\"manual\",\"edited\":false,\"rawText\":\"\",\"createdAt\":1794681009733},{\"id\":\"w_1794681017378_44plkx\",\"weightG\":67800,\"unit\":\"kg\",\"date\":\"2026-11-15\",\"note\":\"\",\"source\":\"manual\",\"edited\":false,\"rawText\":\"\",\"createdAt\":1794681017378},{\"id\":\"w_1794681025034_pb4sxz\",\"weightG\":68000,\"unit\":\"kg\",\"date\":\"2026-11-15\",\"note\":\"\",\"source\":\"manual\",\"edited\":false,\"rawText\":\"\",\"createdAt\":1794681025034}],\"ledgerEntries\":[{\"id\":\"led_1794681760411_1\",\"type\":\"expense\",\"amountFen\":2500,\"categoryId\":\"food\",\"date\":\"2026-11-15\",\"note\":\"\",\"source\":\"manual\",\"edited\":false,\"rawText\":\"\",\"createdAt\":1794681760411}],\"weightSettings\":{\"unit\":\"kg\",\"heightCm\":170,\"targetWeightG\":null,\"targetDate\":\"\",\"onboarded\":false},\"deviceId\":\"d-68bac02c\",\"lastCategory\":\"c_cos\",\"lastShelfByCat\":{\"c_cos\":{\"v\":6,\"u\":\"m\",\"at\":1794681244272,\"name\":\"牛奶\"}}}"
+    },
+    {
+      "key": "shelf-life-manager-v1_prefs",
+      "exists": true,
+      "type": "string",
+      "value": "{\"analytics\":true,\"continuousMode\":true,\"notify\":true,\"dnd\":false,\"threshold\":7,\"everAdded\":3,\"favHintOff\":false,\"deviceId\":\"d-68bac02c\"}"
+    },
+    {
+      "key": "shelf-life-manager-v1_todo",
+      "exists": false,
+      "type": "string",
+      "value": ""
+    },
+    {
+      "key": "shelf-life-manager-v1_corrupted",
+      "exists": false,
+      "type": "string",
+      "value": ""
+    },
+    {
+      "key": "shelf-life-manager-v1_aikey",
+      "exists": false,
+      "type": "string",
+      "value": ""
+    },
+    {
+      "key": "shelf-life-manager-v1_clear_undo",
+      "exists": false,
+      "type": "string",
+      "value": ""
+    }
+  ],
+  "probe": {
+    "tr19": "undefined",
+    "tr19r": "undefined",
+    "maintenance": false
+  }
+}

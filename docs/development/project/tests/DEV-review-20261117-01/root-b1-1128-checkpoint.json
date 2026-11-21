@@ -1,0 +1,23 @@
+{
+  "time": "2026-11-17T11:30:33.682135+08:00",
+  "agent": "/root/qa_review_intake",
+  "status": "errored",
+  "error": "429 Too Many Requests / exceeded retry limit",
+  "request_id": "d7eb9377-fb20-467b-a84f-88e1c3329923",
+  "active_children": 0,
+  "reserved_children": 0,
+  "input_count": 435,
+  "input_aggregate": "47a8f2b31872e2d39b2e1ea72b4405f8c1f3b90c9869c9cb6f8cf97b23b99436",
+  "previous_434_changed": [],
+  "new_tests": [
+    "miniprogram/tests/review-b1-compression.test.js"
+  ],
+  "production32_unchanged": true,
+  "index_initial_unchanged": true,
+  "evidence_count": 210,
+  "evidence_aggregate": "cdb3d65301acc378db5be37504a7a256fb2fb0d2e44428b99e466a73d050ef27",
+  "qa_final_report_exists": false,
+  "gui_readonly_check": "root-b1-1128-gui-check.stdout",
+  "quota_reset_or_balance": "unknown",
+  "product_failure_increment": 0
+}

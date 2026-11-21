@@ -1,0 +1,7 @@
+{
+  "at": "2026-11-20T13:32:52.529164+08:00",
+  "basis": "qa-telemetry-02-selfcheck-run2 DoD91 table test file count",
+  "before": "02364b3e809fadec9f7c54398c4cadff76a25b4c3147494b489940861f34de9c",
+  "after": "0488d5f43f1da84a746be3d7f30b938c20b4b921e9367c9b3324c1e3a5b88d2c",
+  "change": "handoff baseline table only57->58"
+}

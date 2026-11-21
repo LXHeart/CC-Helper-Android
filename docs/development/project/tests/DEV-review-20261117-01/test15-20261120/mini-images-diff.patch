@@ -1,0 +1,142 @@
+--- before/miniprogram/i18n/index.js
++++ miniprogram/i18n/index.js
+@@ -390,6 +390,7 @@
+       jpgAlphaNote: "输出为 JPG 时透明区域会自动填白（否则会变黑）。",
+       watermarkText: "水印文字",
+       posLabel: "位置",
++      tileLabel: "平铺",
+       opacityLabel: "透明度",
+       sizeLabel: "字号",
+       opacityUnit: "%",
+--- before/miniprogram/pages/kit/collage.js
++++ miniprogram/pages/kit/collage.js
+@@ -213,8 +213,8 @@
+     }
+   },
+   batchCurrent(batch){ return this._alive && this._batch===batch; },
+-  async saveBatchCanvas(batch){
+-    const path = await kitimg.exportWorkCanvas(this.canvas, "png", 1);
++  async saveBatchCanvas(batch, gridIndex){
++    const path = await kitimg.exportWorkCanvas(this.canvas, "png", 1, gridIndex);
+     try{
+       if (this.batchCurrent(batch)) await kitimg.saveToAlbum(path);
+     }finally{
+@@ -229,7 +229,7 @@
+     this.canvas.width=c.w;this.canvas.height=c.h;ctx.clearRect(0,0,c.w,c.h);
+     // 格子使用降采样后的几何；源矩形按相同比例回到原图坐标。
+     ctx.drawImage(batch.image,c.x*batch.w/batch.fit.w,c.y*batch.h/batch.fit.h,c.w*batch.w/batch.fit.w,c.h*batch.h/batch.fit.h,0,0,c.w,c.h);
+-    this.saveBatchCanvas(batch).then(function(){
++    this.saveBatchCanvas(batch,c.index).then(function(){
+       if(self.batchCurrent(batch)) batch.results.push({index:c.index,status:"saved",reason:""});
+     }).catch(function(err){
+       if(!self.batchCurrent(batch)) return;
+--- before/miniprogram/pages/kit/img.js
++++ miniprogram/pages/kit/img.js
+@@ -45,7 +45,7 @@
+     keep: true,
+     /** —— 水印 —— */
+     wtext: "", pos: "br", opacity: 35, size: 5,
+-    positions: ["tl","tc","tr","ml","mc","mr","bl","bc","br"]
++    positions: ["tl","tc","tr","ml","mc","mr","bl","bc","br","tile"]
+   },
+ 
+   onLoad(options){
+@@ -63,7 +63,7 @@
+       presets: kit.SIZE_PRESETS.map(function(p){
+         return { id: p.id, name: L.sizePresets[p.id] || p.id, w: p.w, h: p.h };
+       }),
+-      positions: ["tl","tc","tr","ml","mc","mr","bl","bc","br"]
++      positions: ["tl","tc","tr","ml","mc","mr","bl","bc","br","tile"]
+     });
+   },
+ 
+@@ -188,7 +188,7 @@
+     this.setData({ canvasW: Math.round(w * scale), canvasH: Math.round(h * scale) });
+   },
+ 
+-  /** 水印：位置码 = 「行 + 列」两字母（tl/tc/tr/ml/mc/mr/bl/bc/br）。 */
++  /** 水印：九宫格单点，或固定30度、隔行错半列的平铺。 */
+   drawWatermark(ctx, w, h){
+     const text = this.data.wtext;
+     if (!text) return;
+@@ -203,6 +203,24 @@
+     ctx.textBaseline = "middle";
+     const m = size;
+     const tw = ctx.measureText(text).width;
++    if (this.data.pos === "tile"){
++      const stepX = tw + size * 2, stepY = size * 3;
++      // 在旋转后的坐标系覆盖整张图，长图/横图也不会漏掉边角。
++      const halfW = (w * Math.cos(Math.PI / 6) + h * Math.sin(Math.PI / 6)) / 2;
++      const halfH = (w * Math.sin(Math.PI / 6) + h * Math.cos(Math.PI / 6)) / 2;
++      ctx.translate(w / 2, h / 2);
++      ctx.rotate(-Math.PI / 6);
++      let rowIndex = 0;
++      for (let y = -halfH - size; y <= halfH + size; y += stepY, rowIndex++){
++        const offset = (rowIndex % 2) * stepX / 2;
++        for (let x = -halfW - stepX + offset; x <= halfW + stepX; x += stepX){
++          ctx.strokeText(text, x, y);
++          ctx.fillText(text, x, y);
++        }
++      }
++      ctx.restore();
++      return;
++    }
+     let x = m, y = h - m - size / 2;
+     if (row === "t") y = m + size / 2;
+     else if (row === "m") y = (h - size) / 2;
+--- before/miniprogram/pages/kit/img.wxml
++++ miniprogram/pages/kit/img.wxml
+@@ -96,7 +96,7 @@
+              *   ⚠️ **不用 `aria-selected`**（小程序不支持）→ 选中态靠**加粗**（`.seg-item.on`）。 -->
+         <view class="seg wrap" aria-role="tablist">
+           <view class="seg-item {{pos === item ? 'on' : ''}}" aria-role="tab" wx:for="{{positions}}" wx:key="*this"
+-                data-v="{{item}}" bindtap="onPos">{{item}}</view>
++                data-v="{{item}}" bindtap="onPos">{{item === 'tile' ? L.img.tileLabel : item}}</view>
+         </view>
+       </view>
+       <view class="row">
+--- before/miniprogram/utils/kit-img.js
++++ miniprogram/utils/kit-img.js
+@@ -193,13 +193,13 @@
+ 
+ const workFiles = require("./work-files.js");
+ 
+-async function exportWorkCanvas(canvas, format, quality){
++async function exportWorkCanvas(canvas, format, quality, gridIndex){
+   const tmp = await exportCanvas(canvas, format, quality);
+   const fs = wx.getFileSystemManager();
+   if (typeof fs.saveFile !== "function") return tmp;
+   let path;
+   try{
+-    path = workFiles.reserve(format);
++    path = workFiles.reserve(format, gridIndex);
+     await new Promise(function(resolve, reject){
+       fs.saveFile({ tempFilePath: tmp, filePath: path, success: function(result){
+         if (result.savedFilePath === path) resolve();
+--- before/miniprogram/utils/work-files.js
++++ miniprogram/utils/work-files.js
+@@ -6,12 +6,13 @@
+   return wx.env.USER_DATA_PATH + "/cc-helper-work";
+ }
+ 
+-function reserve(extension){
++function reserve(extension, gridIndex){
+   const fs = wx.getFileSystemManager();
+   const dir = directory();
+   if (typeof fs.unlink !== "function") throw new Error("workCleanupUnavailable");
+   try{ fs.accessSync(dir); }catch(error){ fs.mkdirSync(dir, true); }
+-  const path = dir + "/work-" + Date.now() + "-" + (++serial) + "-" + Math.random().toString(36).slice(2) + "." + extension;
++  const suffix = Number.isInteger(gridIndex) && gridIndex >= 1 && gridIndex <= 16 ? "-grid-" + gridIndex : "";
++  const path = dir + "/work-" + Date.now() + "-" + (++serial) + "-" + Math.random().toString(36).slice(2) + suffix + "." + extension;
+   active.add(path);
+   return path;
+ }
+@@ -37,7 +38,7 @@
+     const dir = directory();
+     wx.getFileSystemManager().readdir({ dirPath: dir, success: function(result){
+       result.files.forEach(function(name){
+-        if (!/^work-\d+-\d+-[a-z0-9]*\.(json|jpg|png|webp)$/.test(name)) return;
++        if (!/^work-\d+-\d+-[a-z0-9]*(?:-grid-(?:[1-9]|1[0-6]))?\.(json|jpg|png|webp)$/.test(name)) return;
+         const path = dir + "/" + name;
+         if (!active.has(path)) remove(path);
+       });

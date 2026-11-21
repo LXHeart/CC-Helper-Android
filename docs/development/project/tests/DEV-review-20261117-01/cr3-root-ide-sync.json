@@ -1,0 +1,22 @@
+[
+  {
+    "path": "miniprogram/pages/settings/index.js",
+    "production": "cae03d35d4759bef9730efde74b4e0e290ecea4c5fa10f5303cac8fae89e10da",
+    "isolated": "cae03d35d4759bef9730efde74b4e0e290ecea4c5fa10f5303cac8fae89e10da"
+  },
+  {
+    "path": "miniprogram/pages/todo/index.js",
+    "production": "7d4e305a769b7bf1e0452ff4efa52d1d15825ea22e4fd6b3b43df0978b435144",
+    "isolated": "7d4e305a769b7bf1e0452ff4efa52d1d15825ea22e4fd6b3b43df0978b435144"
+  },
+  {
+    "path": "miniprogram/pages/todo/index.wxml",
+    "production": "cd53089ed4fb070c016bc1675858d6ac27c4bfd93ed49bca9ff1055bbda76081",
+    "isolated": "cd53089ed4fb070c016bc1675858d6ac27c4bfd93ed49bca9ff1055bbda76081"
+  },
+  {
+    "path": "miniprogram/utils/storage.js",
+    "production": "e3037973eac51db5b1764fc24573720aa8699d30ce630db2e4041722da871ce3",
+    "isolated": "b8f3f201639f24925ce8f12f8f887bad4177a14c42414a36e2e106057dab6b4a"
+  }
+]

@@ -1,0 +1,1 @@
+[{"name":"scan","result":"PASS","failHits":1,"secondWriteColdExact":true,"retryPersisted":true,"homeAndAlertConsumers":true},{"name":"finals","result":"PASS","failHits":1,"secondWriteColdExact":true,"retryPersisted":true,"homeAndAlertConsumers":true},{"name":"alert-own-final-scan","result":"PASS","oneWrite":true,"oneTip":true,"finals":1,"muted":0}]

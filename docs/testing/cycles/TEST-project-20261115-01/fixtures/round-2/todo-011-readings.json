@@ -1,0 +1,375 @@
+{
+ "seed1": "[\"rm:shelf-life-manager-v1_todo\", \"main\", \"prefs\", \"aikey\"]",
+ "refresh1": {
+  "success": true
+ },
+ "inject1": {
+  "modal": "function",
+  "toast": "function",
+  "authorize": "function",
+  "openSetting": "function"
+ },
+ "listPage": {
+  "success": true,
+  "currentPage": {
+   "pageId": 719,
+   "path": "pages/todo/index",
+   "query": {},
+   "route": "/pages/todo/index",
+   "title": "待办"
+  }
+ },
+ "tapNew": {
+  "success": true
+ },
+ "addPage": {
+  "success": true,
+  "currentPage": {
+   "pageId": 721,
+   "path": "pages/todo/add",
+   "query": {},
+   "route": "/pages/todo/add",
+   "title": "新建待办"
+  }
+ },
+ "addData": {
+  "voiceOff": false,
+  "form": {
+   "title": "",
+   "note": "",
+   "dueISO": "",
+   "repeat": ""
+  }
+ },
+ "voiceBtnClass": "btn-ghost td-voice",
+ "voiceBtnText": "说一句话",
+ "voiceHint": "最多 50 字",
+ "tapVoice": {
+  "success": true
+ },
+ "capturePage": {
+  "success": true,
+  "currentPage": {
+   "pageId": 722,
+   "path": "pages/todo/capture",
+   "query": {
+    "mode": "voice"
+   },
+   "route": "/pages/todo/capture?mode=voice",
+   "title": "说一句话"
+  }
+ },
+ "captureData": {
+  "stage": "example",
+  "hasKey": true,
+  "recordDenied": false
+ },
+ "tapStart": {
+  "success": true
+ },
+ "afterDeny": {
+  "stage": "example",
+  "recordDenied": true,
+  "hasKey": true
+ },
+ "callsAfterDeny": {
+  "authorize": 1,
+  "openSetting": 1,
+  "getRecorderManager": 0,
+  "start": 0
+ },
+ "recordedAfterDeny": {
+  "modals": [
+   {
+    "title": "没有麦克风权限",
+    "content": "可以在设置里打开麦克风权限，也可以直接手动输入",
+    "confirmText": "去设置",
+    "cancelText": "手动输入"
+   }
+  ],
+  "toasts": []
+ },
+ "deniedCardText": "麦克风权限没开，先用手动添加去设置手动输入",
+ "goSettingBtn": {
+  "steps": [],
+  "page": {
+   "path": "pages/todo/capture",
+   "query": {
+    "mode": "voice"
+   }
+  },
+  "count": 2,
+  "items": [
+   {
+    "i": 0,
+    "text": "去设置",
+    "data-id": null
+   },
+   {
+    "i": 1,
+    "text": "手动输入",
+    "data-id": null
+   }
+  ]
+ },
+ "shotDenied": {
+  "success": true,
+  "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-project-20261115-01/screenshots/round-2/todo-011/attempt-1/01-record-denied-three-piece.png",
+  "imageWidth": 593,
+  "imageHeight": 1280
+ },
+ "tapGoSetting": {
+  "success": true
+ },
+ "callsAfterGoSetting": {
+  "authorize": 1,
+  "openSetting": 2,
+  "getRecorderManager": 0,
+  "start": 0
+ },
+ "tapStart2": {
+  "success": true
+ },
+ "callsAfterSecondStart": {
+  "authorize": 1,
+  "openSetting": 3,
+  "getRecorderManager": 0,
+  "start": 0
+ },
+ "recordedAfterSecondStart": {
+  "modals": [
+   {
+    "title": "没有麦克风权限",
+    "content": "可以在设置里打开麦克风权限，也可以直接手动输入",
+    "confirmText": "去设置",
+    "cancelText": "手动输入"
+   },
+   {
+    "title": "没有麦克风权限",
+    "content": "可以在设置里打开麦克风权限，也可以直接手动输入",
+    "confirmText": "去设置",
+    "cancelText": "手动输入"
+   }
+  ],
+  "toasts": []
+ },
+ "tapManual": {
+  "success": true
+ },
+ "afterManualPage": {
+  "success": true,
+  "currentPage": {
+   "pageId": 721,
+   "path": "pages/todo/add",
+   "query": {},
+   "route": "/pages/todo/add",
+   "title": "新建待办"
+  }
+ },
+ "afterManualForm": {
+  "title": "",
+  "note": "",
+  "dueISO": "",
+  "repeat": ""
+ },
+ "manualTitle": {
+  "success": true
+ },
+ "manualFormAfterInput": {
+  "title": "",
+  "note": "",
+  "dueISO": "",
+  "repeat": ""
+ },
+ "shotManual": {
+  "success": true,
+  "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-project-20261115-01/screenshots/round-2/todo-011/attempt-1/02-manual-entry-form-kept.png",
+  "imageWidth": 593,
+  "imageHeight": 1280
+ },
+ "tapSave": {
+  "success": true
+ },
+ "afterSavePage": {
+  "success": true,
+  "currentPage": {
+   "pageId": 719,
+   "path": "pages/todo/index",
+   "query": {},
+   "route": "/pages/todo/index",
+   "title": "待办"
+  }
+ },
+ "afterSaveToasts": {
+  "modals": [
+   {
+    "title": "没有麦克风权限",
+    "content": "可以在设置里打开麦克风权限，也可以直接手动输入",
+    "confirmText": "去设置",
+    "cancelText": "手动输入"
+   },
+   {
+    "title": "没有麦克风权限",
+    "content": "可以在设置里打开麦克风权限，也可以直接手动输入",
+    "confirmText": "去设置",
+    "cancelText": "手动输入"
+   }
+  ],
+  "toasts": []
+ },
+ "savedTasks": [
+  "t1794748525733n0:E2ET-手填完成:due=:done=false"
+ ],
+ "console1": {
+  "grep -n .": "1:[\"[info]\",\"[system]\",\"WeChatLib: 3.18.0 (2026.11.12 21:14:23)\"]\n--\n4:[\"[info]\",\"Lazy code loading is enabled. Only injecting required components.\"]",
+  "grep -i warn": "",
+  "grep -i error": "",
+  "grep -i fail": "",
+  "grep -i exception": "",
+  "grep -i uncaught": "",
+  "grep -i Error": ""
+ },
+ "seed2": "[\"rm:shelf-life-manager-v1_todo\", \"rm:shelf-life-manager-v1_aikey\", \"main\", \"prefs\"]",
+ "refresh2": {
+  "success": true
+ },
+ "inject2": {
+  "modal": "function",
+  "toast": "function",
+  "authorize": "function",
+  "openSetting": "function"
+ },
+ "listPage2": {
+  "success": true,
+  "currentPage": {
+   "pageId": 726,
+   "path": "pages/todo/index",
+   "query": {},
+   "route": "/pages/todo/index",
+   "title": "待办"
+  }
+ },
+ "listVoiceBtn": {
+  "steps": [],
+  "page": {
+   "path": "pages/todo/index",
+   "query": {}
+  },
+  "count": 2,
+  "items": [
+   {
+    "i": 0,
+    "text": "说一句话",
+    "data-id": null
+   },
+   {
+    "i": 1,
+    "text": "设置",
+    "data-id": null
+   }
+  ]
+ },
+ "tapListVoice": {
+  "success": true
+ },
+ "afterListVoicePage": {
+  "success": true,
+  "currentPage": {
+   "pageId": 726,
+   "path": "pages/todo/index",
+   "query": {},
+   "route": "/pages/todo/index",
+   "title": "待办"
+  }
+ },
+ "callsAfterListVoice": {
+  "authorize": 0,
+  "openSetting": 0,
+  "getRecorderManager": 0,
+  "start": 0
+ },
+ "recordedAfterListVoice": {
+  "modals": [],
+  "toasts": [
+   {
+    "title": "还没配置识别密钥，先去设置里配置",
+    "icon": "none"
+   }
+  ]
+ },
+ "shotNoKeyList": {
+  "success": true,
+  "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-project-20261115-01/screenshots/round-2/todo-011/attempt-1/03-no-key-list-voice-entry.png",
+  "imageWidth": 593,
+  "imageHeight": 1280
+ },
+ "tapNew2": {
+  "success": true
+ },
+ "addDataNoKey": {
+  "voiceOff": true,
+  "form": {
+   "title": "",
+   "note": "",
+   "dueISO": "",
+   "repeat": ""
+  }
+ },
+ "voiceBtnClassNoKey": "btn-ghost td-voice td-off",
+ "voiceHintNoKey": "最多 50 字",
+ "shotNoKeyAdd": {
+  "success": true,
+  "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-project-20261115-01/screenshots/round-2/todo-011/attempt-1/04-no-key-add-voice-greyed.png",
+  "imageWidth": 593,
+  "imageHeight": 1280
+ },
+ "tapVoiceNoKey": {
+  "success": true
+ },
+ "callsAfterNoKeyVoice": {
+  "authorize": 0,
+  "openSetting": 0,
+  "getRecorderManager": 0,
+  "start": 0
+ },
+ "recordedAfterNoKeyVoice": {
+  "modals": [],
+  "toasts": [
+   {
+    "title": "还没配置识别密钥，先去设置里配置",
+    "icon": "none"
+   },
+   {
+    "title": "还没配置识别密钥，先去设置里配置",
+    "icon": "none"
+   }
+  ]
+ },
+ "afterNoKeyVoicePage": {
+  "success": true,
+  "currentPage": {
+   "pageId": 728,
+   "path": "pages/todo/add",
+   "query": {},
+   "route": "/pages/todo/add",
+   "title": "新建待办"
+  }
+ },
+ "console2": {
+  "grep -n .": "1:[\"[info]\",\"[system]\",\"WeChatLib: 3.18.0 (2026.11.12 21:14:23)\"]\n--\n4:[\"[info]\",\"Lazy code loading is enabled. Only injecting required components.\"]",
+  "grep -i warn": "",
+  "grep -i error": "",
+  "grep -i fail": "",
+  "grep -i exception": "",
+  "grep -i uncaught": "",
+  "grep -i Error": ""
+ },
+ "t1": "2026-11-15 21:16:15",
+ "cleanup": {
+  "showModal": "function",
+  "showToast": "function",
+  "authorize": "function",
+  "openSetting": "function",
+  "getRecorderManager": "function"
+ }
+}

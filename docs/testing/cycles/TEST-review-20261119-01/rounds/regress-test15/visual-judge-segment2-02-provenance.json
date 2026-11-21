@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "reader": "/root/test15_regression_visual1",
+  "savedBy": "/root",
+  "imageChannel": "functions.view_image native pixels actually read",
+  "baseline": {
+    "sourceBaseline": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/inputs/regression-test15-20261120/source-baseline.json",
+    "sourceBaselineSha256": "aa07cafb5a62aba6ab0bd184de39d64dab41d275cf13291e89dbabfeda9c80e5",
+    "runtime": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment2/compiled-runtime.json",
+    "environment": "IDE20224 / official automator0.13.0 / SDK3.18.0 / window375x721; actual TEST15 build; no code fixes"
+  },
+  "manifest": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/dispatch/regression-test15-visual2-02.json",
+  "manifestSha256": "c10a31b32b687eb9a2073efeb7a7e353940b1a093d07486a0490540f7c99b3a3",
+  "response": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/rounds/regress-test15/visual-judge-segment2-02-20261120.jsonl",
+  "responseSha256": "7dd2b6dada131b5c96cd9babbc8183cfb4c72e95c57f7cf2103cb92ed4c231cc",
+  "counts": {
+    "pass": 2,
+    "fail": 2
+  },
+  "checkedAt": "2026-11-20T19:42:39.503729+08:00"
+}

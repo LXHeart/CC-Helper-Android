@@ -1,0 +1,34 @@
+[
+  {
+    "log": "qa-impact-six-before.log",
+    "tests": 54,
+    "pass": 38,
+    "fail": 16,
+    "cancelled": 0,
+    "skipped": 0
+  },
+  {
+    "log": "qa-impact-qualified-first.log",
+    "tests": 54,
+    "pass": 54,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0
+  },
+  {
+    "log": "qa-impact-negative-hit-before.log",
+    "tests": 2,
+    "pass": 1,
+    "fail": 1,
+    "cancelled": 0,
+    "skipped": 0
+  },
+  {
+    "log": "qa-impact-six-after.log",
+    "tests": 54,
+    "pass": 54,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0
+  }
+]

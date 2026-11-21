@@ -1,0 +1,22 @@
+{
+  "log": [
+    {
+      "op": "setStorage",
+      "key": "shelf-life-manager-v1",
+      "at": 1795104022227,
+      "n": 1,
+      "rule": "reminder-inflight"
+    }
+  ],
+  "counts": {
+    "setStorage:shelf-life-manager-v1": 1
+  },
+  "pending": [
+    {
+      "api": "setStorage",
+      "key": "shelf-life-manager-v1",
+      "label": "reminder-inflight"
+    }
+  ],
+  "clipboard": []
+}

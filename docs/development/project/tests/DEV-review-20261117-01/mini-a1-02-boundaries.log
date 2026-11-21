@@ -1,0 +1,6 @@
+COMMAND: node /tmp/mini-a1-02-boundaries.cjs
+EXIT_CODE: 0
+PASS pending undo double tap is one write; original expiry cannot remove pending retry; failure rearms 5000ms
+PASS failed old undo never replaces newer B undo; stale timer cannot expire B; undo B preserves A child
+PASS failed undo retry expires normally; session invalidation does not resurrect its context
+PASS deletion warns use fixed code/key only; raw value/error sentinels absent

@@ -1,0 +1,95 @@
+{
+  "scan": {
+    "inputs": [
+      "qa-data-g2-scan-failed.json",
+      "qa-data-g2-scan-second-write.json",
+      "qa-data-g2-scan-cold-read.json"
+    ],
+    "items_failed_second_cold_exact": true,
+    "threshold": [
+      7,
+      15,
+      15
+    ],
+    "alerted": [
+      "",
+      "",
+      ""
+    ],
+    "handledAt": [
+      null,
+      null,
+      null
+    ]
+  },
+  "finals": {
+    "inputs": [
+      "qa-data-g2-finals-failed.json",
+      "qa-data-g2-finals-second-write.json",
+      "qa-data-g2-finals-cold-read.json"
+    ],
+    "items_failed_second_cold_exact": true,
+    "threshold": [
+      7,
+      15,
+      15
+    ],
+    "alerted": [
+      "E",
+      "E",
+      "E"
+    ],
+    "handledAt": [
+      null,
+      null,
+      null
+    ]
+  },
+  "amountFen": {
+    "new_main_reads": 3,
+    "clipboard_count": 1,
+    "top_level_keys": [
+      "analytics",
+      "categories",
+      "dnd",
+      "exportedAt",
+      "items",
+      "ledgerEntries",
+      "notify",
+      "schemaVersion",
+      "threshold",
+      "todo",
+      "weightSettings",
+      "weights"
+    ],
+    "business_writes": 0
+  },
+  "date": {
+    "new_main_reads": 3,
+    "clipboard_count": 1,
+    "top_level_keys": [
+      "analytics",
+      "categories",
+      "dnd",
+      "exportedAt",
+      "items",
+      "ledgerEntries",
+      "notify",
+      "schemaVersion",
+      "threshold",
+      "todo",
+      "weightSettings",
+      "weights"
+    ],
+    "business_writes": 0
+  },
+  "analytics": {
+    "event_count": 1,
+    "payload_keys": [
+      "device_id",
+      "enabled",
+      "session_id"
+    ],
+    "enabled": "false"
+  }
+}

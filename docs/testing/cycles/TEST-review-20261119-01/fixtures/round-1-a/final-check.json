@@ -1,0 +1,28 @@
+{
+  "time": "2026-11-19T13:44:45.797Z",
+  "sourceCount": 198,
+  "sourceChanged": [],
+  "K6Exact": true,
+  "runtime": {
+    "A": "undefined",
+    "clock": "undefined",
+    "TR19": "undefined",
+    "TR19R": "undefined",
+    "TR19IMG": "undefined",
+    "maintenance": false,
+    "reloadPending": false,
+    "dateNow": 1795095885793,
+    "dateConstructed": 1795095885793,
+    "storageKeys": [
+      "__qa_toasts__",
+      "shelf-life-manager-v1_prefs",
+      "shelf-life-manager-v1"
+    ]
+  },
+  "path": "pages/overview/index",
+  "stack": [
+    "pages/overview/index"
+  ],
+  "pendingTask": [],
+  "unknownWrites": []
+}

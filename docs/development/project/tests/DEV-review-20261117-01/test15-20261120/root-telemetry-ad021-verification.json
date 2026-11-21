@@ -1,0 +1,14 @@
+{
+  "at": "2026-11-20T13:26:59.901317+08:00",
+  "authority": "R/test15-worklist-round-1.md section3; originalT R-TEST15-T-001",
+  "scope": "mechanical wording check only",
+  "checks": {
+    "original_tap_exact": true,
+    "formal_tf11_exact": true,
+    "original_report_saved": true,
+    "corrected_report_bound": true,
+    "cached_diff_exact": true
+  },
+  "status": "AD021 wording correction meets existing factual mapping; no new professional judgement",
+  "historical_index_note": "qa-fields-migration.md intentionally changes; qa-fields-evidence-index historical entry maps to saved original report, not current report exact"
+}

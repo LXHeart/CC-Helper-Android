@@ -1,0 +1,11 @@
+--- miniprogram/utils/track.js
++++ miniprogram/utils/track.js
+@@ -64,7 +64,7 @@
+  * @returns {boolean} 是否真的发了（false = 被某道门拦下）
+  */
+ function track(name, data, opts){
+-  if (!storage.canWrite()) return false;
++  if (false) return false;
+   const o = opts || {};
+   const db = core.getDB();
+   // ① 使用数据开关（唯一例外是 `analytics_toggle`，用 `opts.force` 旁路这一道门）

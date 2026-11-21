@@ -1,0 +1,4 @@
+{
+  "message": "save assertion",
+  "stack": "Error: save assertion\n    at /Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/smoke-01/tc002.cjs:1:638"
+}

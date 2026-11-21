@@ -1,0 +1,34 @@
+{
+  "schema": "fused-file-baseline-v1",
+  "algorithm": "sha256(utf8(LF.join(sorted_path + \":\" + sha256(file_bytes))));no-final-LF",
+  "path_base": "project-root",
+  "root": "/Users/LXH/claude/CC Helper",
+  "files": [
+    {
+      "path": "docs/development/project/architecture.md",
+      "size": 27105,
+      "sha256": "45650d0b23936401da817024ccaf4c5cde68bfa6b3ccabd61b0c60f01208bdb5"
+    },
+    {
+      "path": "docs/requirements/expiry/prd.md",
+      "size": 408040,
+      "sha256": "d5beb9e99775cfc1a6abc426ebf391886b62d078b97379e4de0a9a3292ad3264"
+    },
+    {
+      "path": "docs/requirements/expiry/requirements/F-02-添加与识别.md",
+      "size": 48203,
+      "sha256": "5ab626a519ee5fa2dd96e02d1abb9ad7b3198e1993a6c22a4aab7a9e0c6eff72"
+    },
+    {
+      "path": "docs/requirements/expiry/requirements/F-03-详情.md",
+      "size": 8771,
+      "sha256": "f0aef5172df67fa07cbfd228c23e132fabf9377a6a456faac4ee29448c6bc64c"
+    },
+    {
+      "path": "docs/requirements/expiry/requirements/F-04-分类.md",
+      "size": 4580,
+      "sha256": "6885de637c55bc4a253d4f2ce118551dc08559759556b78ca4f8596b5eb8bc06"
+    }
+  ],
+  "aggregate_sha256": "cb6807694e83c50c9d09292ae82b20aa05ee50d9eb8779a58762a39206d1ae54"
+}

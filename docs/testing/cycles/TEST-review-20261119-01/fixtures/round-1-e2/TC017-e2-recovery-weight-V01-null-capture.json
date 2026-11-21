@@ -1,0 +1,11 @@
+{
+  "ok": true,
+  "tool": "simulator_screenshot",
+  "clientName": "Codex",
+  "result": {
+    "success": true,
+    "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/round-1-e2/TC017-e2-recovery-weight-V01-null.png",
+    "imageWidth": 608,
+    "imageHeight": 1316
+  }
+}

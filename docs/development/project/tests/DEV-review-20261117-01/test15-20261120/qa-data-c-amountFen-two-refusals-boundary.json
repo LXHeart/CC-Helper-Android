@@ -1,0 +1,72 @@
+{
+  "log": [
+    {
+      "op": "setStorageSync",
+      "key": "shelf-life-manager-v1"
+    },
+    {
+      "op": "setStorageSync",
+      "key": "shelf-life-manager-v1_todo"
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1"
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_prefs"
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo"
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo"
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo"
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1"
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_prefs"
+    },
+    {
+      "op": "privacySuccess"
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1"
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_prefs"
+    },
+    {
+      "op": "toast",
+      "title": "导出失败，请重试"
+    },
+    {
+      "op": "privacySuccess"
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1"
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_prefs"
+    },
+    {
+      "op": "toast",
+      "title": "导出失败，请重试"
+    }
+  ],
+  "pending": 0,
+  "failKey": ""
+}

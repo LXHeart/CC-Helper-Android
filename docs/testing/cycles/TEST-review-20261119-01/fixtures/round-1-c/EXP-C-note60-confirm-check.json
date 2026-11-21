@@ -1,0 +1,13 @@
+{
+  "source": "docs/requirements/weight/requirements/F-02-手动记一次体重.md F02-B8 / F-02-AC-19",
+  "expected": "输入60字停在第50字并提示上限",
+  "input60": true,
+  "inputValue": "备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备",
+  "inputMaxlength": 140,
+  "formNote": "备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备备",
+  "formLength": 60,
+  "error": "备注最多 50 字",
+  "canSave": false,
+  "buttonDisabled": "true",
+  "storageWeights": []
+}

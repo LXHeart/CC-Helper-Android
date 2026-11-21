@@ -1,0 +1,47 @@
+{
+  "ok": true,
+  "tool": "automation_evaluate",
+  "clientName": "Codex",
+  "result": {
+    "success": true,
+    "result": {
+      "result": {
+        "pages": [
+          {
+            "route": "pages/overview/index"
+          },
+          {
+            "route": "pages/kit/collage",
+            "exporting": false,
+            "picking": false,
+            "decoding": false
+          },
+          {
+            "route": "pages/kit/img",
+            "saving": false,
+            "compressing": false,
+            "picking": false
+          },
+          {
+            "route": "pages/kit/collage",
+            "exporting": false,
+            "picking": false,
+            "decoding": false
+          }
+        ],
+        "sources": {
+          "A": "http://usr/qa-b-02-A.png",
+          "B": "http://usr/qa-b-02-B.png",
+          "C": "http://usr/qa-b-02-C.png",
+          "G": "http://usr/qa-b-02-G.png",
+          "T0": "http://usr/qa-b-02-T0.png",
+          "T1": "http://usr/qa-b-02-T1.png"
+        },
+        "exportCount": 15,
+        "saveCount": 15,
+        "modals": 1,
+        "settings": 1
+      }
+    }
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "name": "TC029-a7-edit-overview-overview",
+  "expected": {
+    "items": {
+      "expired": 1,
+      "expiring": 1,
+      "active": 3
+    },
+    "itemsDirectOnly": true,
+    "expense": 0.3,
+    "income": 100,
+    "count": 3,
+    "todoDue": 2,
+    "todoOverdue": 1,
+    "weightLatestId": "TR19-C-029-overview-voice",
+    "weightValue": 67.3,
+    "weightDelta": -0.7,
+    "unit": "kg",
+    "latestDate": "2026-11-20"
+  },
+  "actual": {
+    "itemExpired": 1,
+    "itemExpiring": 1,
+    "itemActive": 3,
+    "ledgerExpense": "¥0.30",
+    "ledgerIncome": "今日收入 ¥100.00",
+    "ledgerCountText": "今日 3 笔",
+    "todoDue": 2,
+    "todoOverdue": 1,
+    "weightValue": "67.3",
+    "weightUnit": "公斤",
+    "weightDate": "11月20日",
+    "weightDeltaText": "较上次 -0.7 公斤",
+    "weightHint": "",
+    "weightError": false,
+    "todoError": false
+  },
+  "itemsMatch": true,
+  "amountsMatch": true,
+  "countMatch": true,
+  "todoMatch": true,
+  "weightValueMatch": true,
+  "emptyDeltaMatch": null
+}

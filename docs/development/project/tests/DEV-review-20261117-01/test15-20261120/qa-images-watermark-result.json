@@ -1,0 +1,65 @@
+{
+  "result": "PASS",
+  "method": "native successful branches before alpha sampling assertion, plus offline same original artifact analysis; no replay",
+  "first": {
+    "path": "http://usr/cc-helper-work/work-1795139625265-1-a08ji106uo.jpg",
+    "bytes": 39126,
+    "fail": false,
+    "w": 800,
+    "h": 600,
+    "sha256": "d249b99c16e51d03fa6d5090bf55871c7a584ec6eca8503273c6dffb07d7fc59",
+    "local": "qa-images-watermark-tile-1.jpg"
+  },
+  "failed": {
+    "path": "http://usr/cc-helper-work/work-1795139625883-2-4l81gt7i3o.jpg",
+    "bytes": 39126,
+    "fail": true,
+    "w": 800,
+    "h": 600,
+    "sha256": "d249b99c16e51d03fa6d5090bf55871c7a584ec6eca8503273c6dffb07d7fc59",
+    "local": "qa-images-watermark-failed-1.jpg"
+  },
+  "retry": {
+    "path": "http://usr/cc-helper-work/work-1795139626944-3-mp7rgrzzd7j.jpg",
+    "bytes": 50671,
+    "fail": false,
+    "w": 800,
+    "h": 600,
+    "sha256": "3323ab22753cb17b6c8be756ade68ead04fcfd45a1ad57b8606fd88e57c060f1",
+    "local": "qa-images-watermark-retry-1.jpg"
+  },
+  "single": {
+    "path": "http://usr/cc-helper-work/work-1795139630087-4-b07h44qum88.jpg",
+    "bytes": 7847,
+    "fail": false,
+    "w": 800,
+    "h": 600,
+    "sha256": "2c31c0035e3c848f62a1c3b58b0495291d554e7495e1b80b82e66fcf26f55263",
+    "local": "qa-images-watermark-single-1.jpg"
+  },
+  "alpha": {
+    "path": "http://usr/cc-helper-work/work-1795139631898-5-he1iucv0il.jpg",
+    "bytes": 9713,
+    "fail": false,
+    "w": 300,
+    "h": 200,
+    "sha256": "b482d4af18f2ce525d8f68356a6ae30b85b60b0d8e976cac0006509a087fd717",
+    "local": "qa-images-watermark-alpha-1.jpg"
+  },
+  "white": {
+    "pixels": 38568,
+    "min": 223,
+    "median": 255,
+    "fractionNearWhite": 0.9820317361543248
+  },
+  "traceRows": 9,
+  "angleDegrees": -30,
+  "originalSinglePixel": {
+    "at": [
+      20,
+      20
+    ],
+    "value": 240,
+    "reason": "watermark stroke at this location; not a white-fill failure"
+  }
+}

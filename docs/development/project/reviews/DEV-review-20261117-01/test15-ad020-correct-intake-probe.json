@@ -1,0 +1,144 @@
+{
+  "startedAt": "2026-11-20T04:56:00.604Z",
+  "node": "v22.22.3",
+  "purpose": "AD020 current production reproduction and root-cause isolation; not a repaired-build PASS",
+  "method": "Real settings/storage/current track with synthetic asynchronous wx IO; shared ordinary-entry probe; initial track loaded only in memory",
+  "settingsCases": [
+    {
+      "label": "one real plus one demo",
+      "production_status": "FAIL",
+      "expectedItemCount": 1,
+      "actualItemCount": "ABSENT",
+      "persistedThreshold": 15,
+      "thresholdPayload": {
+        "session_id": "s-fa752be0",
+        "device_id": "d-qa-a1",
+        "from": 7,
+        "to": 15
+      },
+      "homeControl": {
+        "session_id": "s-fa752be0",
+        "device_id": "d-qa-a1",
+        "item_count": 1
+      },
+      "closingControl": {
+        "session_id": "s-fa752be0",
+        "device_id": "d-qa-a1",
+        "enabled": "false"
+      },
+      "disabledOrdinaryCalls": 0
+    },
+    {
+      "label": "demo only",
+      "production_status": "FAIL",
+      "expectedItemCount": 0,
+      "actualItemCount": "ABSENT",
+      "persistedThreshold": 15,
+      "thresholdPayload": {
+        "session_id": "s-3da66ff2",
+        "device_id": "d-qa-a1",
+        "from": 7,
+        "to": 15
+      },
+      "homeControl": {
+        "session_id": "s-3da66ff2",
+        "device_id": "d-qa-a1",
+        "item_count": 0
+      },
+      "closingControl": {
+        "session_id": "s-3da66ff2",
+        "device_id": "d-qa-a1",
+        "enabled": "false"
+      },
+      "disabledOrdinaryCalls": 0
+    }
+  ],
+  "commonBoundary": {
+    "production_status": "FAIL",
+    "registeredOrdinaryEvents": 49,
+    "independentlyExpectedCount": 1,
+    "currentMissingCount": 48,
+    "currentMissingEvents": [
+      "filter_tap",
+      "filter_clear",
+      "bell_click",
+      "alert_center_view",
+      "ack_item",
+      "ack_all",
+      "add_start",
+      "add_success",
+      "add_fail",
+      "voice_example_view",
+      "voice_record",
+      "voice_result",
+      "ocr_result",
+      "detail_view",
+      "item_delete",
+      "category_create",
+      "threshold_change",
+      "notify_toggle",
+      "data_export",
+      "data_clear",
+      "weight_home_view",
+      "weight_record_create",
+      "weight_record_edit",
+      "weight_record_delete",
+      "weight_stats_view",
+      "weight_target_set",
+      "weight_voice_example_view",
+      "weight_voice_record",
+      "weight_voice_result",
+      "ledger_home_view",
+      "ledger_entry_create",
+      "ledger_entry_edit",
+      "ledger_entry_delete",
+      "ledger_voice_example_view",
+      "ledger_voice_record",
+      "ledger_voice_result",
+      "ledger_image_result",
+      "ledger_stats_view",
+      "todo_home_view",
+      "todo_task_create",
+      "todo_task_edit",
+      "todo_task_delete",
+      "todo_task_complete",
+      "todo_task_undo",
+      "todo_voice_example_view",
+      "todo_voice_record",
+      "todo_voice_result",
+      "todo_export"
+    ],
+    "currentControl": [
+      "home_view",
+      1
+    ],
+    "initialTrackWithCurrentDependencies": {
+      "ordinary": 49,
+      "correctCommonCounts": 49
+    },
+    "reservedFieldOverwriteBlocked": true,
+    "unlistedNoteBlocked": true
+  },
+  "sourceChecks": {
+    "unchangedOldConsentSpans": [
+      {
+        "name": "AD010 consentedClearCount and clearAll",
+        "exact": true,
+        "sha256": "c05f0623d9934825ea4a938c2d3238295f97185ae6670dbabeac7df7ae5dcea4"
+      },
+      {
+        "name": "AD013 grantAnalytics success publication (700 chars)",
+        "exact": true,
+        "sha256": "631cc18a3bf8734cf64b486035a8478772c846472be3cd3ed81b4a6f5c06fba4"
+      }
+    ],
+    "coreInitialExact": true,
+    "coreSha256": "33256758c0324b28271bbe04b2cc9e2d41fd364afa223485c598bd764fd66723",
+    "inventoriedNames": 50,
+    "independentlyCheckedStaticCallSites": 61,
+    "limitation": "Static call-site verification is not runtime execution of 61 page actions."
+  },
+  "result": "REPRODUCED",
+  "currentProductionStatus": "FAIL",
+  "finishedAt": "2026-11-20T04:56:00.660Z"
+}

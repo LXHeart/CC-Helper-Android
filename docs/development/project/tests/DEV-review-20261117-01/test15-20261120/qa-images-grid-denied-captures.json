@@ -1,0 +1,11 @@
+[
+  {
+    "path": "http://usr/cc-helper-work/work-1795139346948-38-n32sy287ff-grid-1.png",
+    "bytes": 1001,
+    "fail": true,
+    "w": 168,
+    "h": 103,
+    "sha256": "3b9c10b635bcfe20585d621d180c231fd5e494e5327394eaab765d1def0ce0b6",
+    "local": "qa-images-grid-denied-1.png"
+  }
+]

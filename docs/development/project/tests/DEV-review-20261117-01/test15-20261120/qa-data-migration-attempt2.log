@@ -1,0 +1,317 @@
+TAP version 13
+# Subtest: CR-007 · 已「先别提醒」的物品跨入新档位：**不产生普通提醒**，角标与提示一致
+ok 1 - CR-007 · 已「先别提醒」的物品跨入新档位：**不产生普通提醒**，角标与提示一致
+  ---
+  duration_ms: 6.001167
+  type: 'test'
+  ...
+# Subtest: CR-007 · 静音物品的新档位**照常置位去重位**（档位到达/去重记录 与 是否发通知分离）
+ok 2 - CR-007 · 静音物品的新档位**照常置位去重位**（档位到达/去重记录 与 是否发通知分离）
+  ---
+  duration_ms: 1.92475
+  type: 'test'
+  ...
+# Subtest: CR-007 · 已终局归档（handledAt）的物品同样不产生普通提醒
+ok 3 - CR-007 · 已终局归档（handledAt）的物品同样不产生普通提醒
+  ---
+  duration_ms: 2.153916
+  type: 'test'
+  ...
+# Subtest: CR-007 · 静音与正常物品同库：正常物品**仍按档位提醒一次**（不误伤）
+ok 4 - CR-007 · 静音与正常物品同库：正常物品**仍按档位提醒一次**（不误伤）
+  ---
+  duration_ms: 2.32575
+  type: 'test'
+  ...
+# Subtest: CR-007 · 「恢复提醒」后**不补发**静默期间越过的档位，到达新档位才再提醒
+ok 5 - CR-007 · 「恢复提醒」后**不补发**静默期间越过的档位，到达新档位才再提醒
+  ---
+  duration_ms: 1.378416
+  type: 'test'
+  ...
+# Subtest: CR-008 · 免打扰期间：终局提示**不弹、不提前归档**，物品保留「已停止提醒」待终局状态
+ok 6 - CR-008 · 免打扰期间：终局提示**不弹、不提前归档**，物品保留「已停止提醒」待终局状态
+  ---
+  duration_ms: 1.947709
+  type: 'test'
+  ...
+# Subtest: CR-008 · 退出时段后：下一次扫描**补提示恰好一次**并归档，之后不再重复
+ok 7 - CR-008 · 退出时段后：下一次扫描**补提示恰好一次**并归档，之后不再重复
+  ---
+  duration_ms: 2.128083
+  type: 'test'
+  ...
+# Subtest: CR-008 · 首页 `showScanTips`：免打扰期间普通与终局提示均不弹，退出时段后终局补弹
+ok 8 - CR-008 · 首页 `showScanTips`：免打扰期间普通与终局提示均不弹，退出时段后终局补弹
+  ---
+  duration_ms: 1.805625
+  type: 'test'
+  ...
+# Subtest: CR-008 · 提醒页 `render`：免打扰期间不弹终局 toast、挂起物品留在「已停止提醒」分区；退出时段后补弹并归档
+ok 9 - CR-008 · 提醒页 `render`：免打扰期间不弹终局 toast、挂起物品留在「已停止提醒」分区；退出时段后补弹并归档
+  ---
+  duration_ms: 6.205375
+  type: 'test'
+  ...
+# Subtest: 扫描：一次**只发一条**提醒（取最紧迫档位），越过的档位**一并置位、不补发**（§5.6）
+ok 10 - 扫描：一次**只发一条**提醒（取最紧迫档位），越过的档位**一并置位、不补发**（§5.6）
+  ---
+  duration_ms: 4.377792
+  type: 'test'
+  ...
+# Subtest: 跨档打开（5 天 → 3 天 → 1 天）**不漏档、也不重复**（§5.6 / §7.4）
+ok 11 - 跨档打开（5 天 → 3 天 → 1 天）**不漏档、也不重复**（§5.6 / §7.4）
+  ---
+  duration_ms: 0.869375
+  type: 'test'
+  ...
+# Subtest: 提醒总开关关闭 → **不弹提示**，但 `alerted` **照常记录**，重开**不补发**（DoD 13）
+ok 12 - 提醒总开关关闭 → **不弹提示**，但 `alerted` **照常记录**，重开**不补发**（DoD 13）
+  ---
+  duration_ms: 0.462125
+  type: 'test'
+  ...
+# Subtest: 终局提示**恰好一次**：先别提醒过 + 已过期 → 提示一次并归档（DoD 16）
+ok 13 - 终局提示**恰好一次**：先别提醒过 + 已过期 → 提示一次并归档（DoD 16）
+  ---
+  duration_ms: 0.570333
+  type: 'test'
+  ...
+# Subtest: 归档后（`handledAt`）：不再出现在提醒中心、**不计入任何统计卡**（DoD 16）
+ok 14 - 归档后（`handledAt`）：不再出现在提醒中心、**不计入任何统计卡**（DoD 16）
+  ---
+  duration_ms: 0.643209
+  type: 'test'
+  ...
+# Subtest: 终局提示**只对「先别提醒过」的物品**；没先别提醒过的过期物品不产生终局提示（DoD 16）
+ok 15 - 终局提示**只对「先别提醒过」的物品**；没先别提醒过的过期物品不产生终局提示（DoD 16）
+  ---
+  duration_ms: 0.354792
+  type: 'test'
+  ...
+# Subtest: 提醒总开关关闭 → **不产生终局提示**（DoD 13 / DoD 16）
+ok 16 - 提醒总开关关闭 → **不产生终局提示**（DoD 13 / DoD 16）
+  ---
+  duration_ms: 0.352833
+  type: 'test'
+  ...
+# Subtest: 扫描会**静默落盘**（quiet 写）：不弹任何 toast（用户没做任何操作，不该看到保存失败）
+ok 17 - 扫描会**静默落盘**（quiet 写）：不弹任何 toast（用户没做任何操作，不该看到保存失败）
+  ---
+  duration_ms: 3.435375
+  type: 'test'
+  ...
+# Subtest: CR-007 · 探针 MUTED_STILL_TRIGGERS_NEW_ALERT 期望行为：静音跨档 → 0 条普通提醒、角标 0，且去重位**落盘**
+ok 18 - CR-007 · 探针 MUTED_STILL_TRIGGERS_NEW_ALERT 期望行为：静音跨档 → 0 条普通提醒、角标 0，且去重位**落盘**
+  ---
+  duration_ms: 3.816
+  type: 'test'
+  ...
+# Subtest: CR-007 · 首页 onShow 真实路径：静音物品跨档不进 toast，toast 件数 = 铃铛角标 = 仅正常物品
+ok 19 - CR-007 · 首页 onShow 真实路径：静音物品跨档不进 toast，toast 件数 = 铃铛角标 = 仅正常物品
+  ---
+  duration_ms: 4.928959
+  type: 'test'
+  ...
+# Subtest: CR-008 · 探针 FINAL_IGNORES_DND 期望行为：免打扰期间 `home.showScanTips(alerts.scanAll())` 不弹、内存与磁盘均无 handledAt；退出后补提示恰好一次并落盘
+ok 20 - CR-008 · 探针 FINAL_IGNORES_DND 期望行为：免打扰期间 `home.showScanTips(alerts.scanAll())` 不弹、内存与磁盘均无 handledAt；退出后补提示恰好一次并落盘
+  ---
+  duration_ms: 1.919833
+  type: 'test'
+  ...
+# Subtest: CR-008 · 提醒页重复进入：免打扰期间多次 render 始终挂起（无 toast、无横幅、留在 muted、磁盘无 handledAt）；退出后恰好一次
+ok 21 - CR-008 · 提醒页重复进入：免打扰期间多次 render 始终挂起（无 toast、无横幅、留在 muted、磁盘无 handledAt）；退出后恰好一次
+  ---
+  duration_ms: 6.533708
+  type: 'test'
+  ...
+# Subtest: CR-008 · 通知关闭：终局既不提示也不归档（机会不丢）；重开提醒后补提示恰好一次
+ok 22 - CR-008 · 通知关闭：终局既不提示也不归档（机会不丢）；重开提醒后补提示恰好一次
+  ---
+  duration_ms: 1.2995
+  type: 'test'
+  ...
+# Subtest: CR-007/008 · 跨日推进：静音物品 T7→3→1→0→E 全程 0 条普通提醒、角标 0，到期当天终局恰好一次，去重位连续落盘
+ok 23 - CR-007/008 · 跨日推进：静音物品 T7→3→1→0→E 全程 0 条普通提醒、角标 0，到期当天终局恰好一次，去重位连续落盘
+  ---
+  duration_ms: 1.828959
+  type: 'test'
+  ...
+# storageRemoveFailed shelf-life-manager-v1_todo
+# Subtest: M9 · exportBackup：输出恰 12 键（L1 的 11 键 + todo），todo 与待办存储信封同构、不含密钥
+ok 24 - M9 · exportBackup：输出恰 12 键（L1 的 11 键 + todo），todo 与待办存储信封同构、不含密钥
+  ---
+  duration_ms: 7.402584
+  type: 'test'
+  ...
+# Subtest: M10 · exportBackup：待办读盘**错误态**（损坏）→ 备份失败退出，不得以空数组冒充完整备份
+ok 25 - M10 · exportBackup：待办读盘**错误态**（损坏）→ 备份失败退出，不得以空数组冒充完整备份
+  ---
+  duration_ms: 0.332208
+  type: 'test'
+  ...
+# Subtest: M10 · exportBackup：待办**版本不认识** → 同样失败退出（形状变了不猜）
+ok 26 - M10 · exportBackup：待办**版本不认识** → 同样失败退出（形状变了不猜）
+  ---
+  duration_ms: 0.214375
+  type: 'test'
+  ...
+# Subtest: M10 · exportBackup：待办**合法空态**（本机没有待办）→ 备份成功，tasks 为空数组
+ok 27 - M10 · exportBackup：待办**合法空态**（本机没有待办）→ 备份成功，tasks 为空数组
+  ---
+  duration_ms: 0.316625
+  type: 'test'
+  ...
+# Subtest: exportBackup：失效缓存不能替代真实读取；健康盘恢复，非法JSON读取结构化拒绝
+ok 28 - exportBackup：失效缓存不能替代真实读取；健康盘恢复，非法JSON读取结构化拒绝
+  ---
+  duration_ms: 0.545209
+  type: 'test'
+  ...
+# Subtest: M11 · clearAll：全量清空**必须连待办独立键一起清掉**（它不在主库根对象里）
+ok 29 - M11 · clearAll：全量清空**必须连待办独立键一起清掉**（它不在主库根对象里）
+  ---
+  duration_ms: 1.142209
+  type: 'test'
+  ...
+# Subtest: M11 · clearAll：待办键**删除失败** → failures 如实列出该项、ok 为假（不得谎报清空完成）
+ok 30 - M11 · clearAll：待办键**删除失败** → failures 如实列出该项、ok 为假（不得谎报清空完成）
+  ---
+  duration_ms: 1.322708
+  type: 'test'
+  ...
+# Subtest: 独立导出：updatedAt = **数据更新时间**（存储原值），exportedAt = **导出时刻**（两者各归其位）
+ok 31 - 独立导出：updatedAt = **数据更新时间**（存储原值），exportedAt = **导出时刻**（两者各归其位）
+  ---
+  duration_ms: 0.162584
+  type: 'test'
+  ...
+# Subtest: 信封构造是**同一份**（组合备份的 todo 与独立导出共用 `exportTasksPayload`）
+ok 32 - 信封构造是**同一份**（组合备份的 todo 与独立导出共用 `exportTasksPayload`）
+  ---
+  duration_ms: 0.366292
+  type: 'test'
+  ...
+# Subtest: CR-001：主键删除失败 → 返回 {ok:false, mainDeleted:false}，内存/磁盘/计数/提示位全部保持原状
+ok 33 - CR-001：主键删除失败 → 返回 {ok:false, mainDeleted:false}，内存/磁盘/计数/提示位全部保持原状
+  ---
+  duration_ms: 7.300458
+  type: 'test'
+  ...
+# Subtest: CR-001：清空失败后紧接着保存设置 → 不丢物品（下一次保存仍基于完整原库）
+ok 34 - CR-001：清空失败后紧接着保存设置 → 不丢物品（下一次保存仍基于完整原库）
+  ---
+  duration_ms: 1.0985
+  type: 'test'
+  ...
+# Subtest: CR-001/CR-002：待处理保存在前、清空在后 → 清空成功后不再有旧写挂起（不会把已清空数据写回）
+ok 35 - CR-001/CR-002：待处理保存在前、清空在后 → 清空成功后不再有旧写挂起（不会把已清空数据写回）
+  ---
+  duration_ms: 2.047584
+  type: 'test'
+  ...
+# Subtest: CR-002：成功/成功 → 内存与磁盘含两次修改，主键/影子键/计数一致
+ok 36 - CR-002：成功/成功 → 内存与磁盘含两次修改，主键/影子键/计数一致
+  ---
+  duration_ms: 0.750459
+  type: 'test'
+  ...
+# Subtest: CR-002：失败/成功 → A 回滚自己的改动，B 的成功不被旧快照回滚（内存=磁盘=B 的状态）
+ok 37 - CR-002：失败/成功 → A 回滚自己的改动，B 的成功不被旧快照回滚（内存=磁盘=B 的状态）
+  ---
+  duration_ms: 0.628833
+  type: 'test'
+  ...
+# Subtest: CR-002：成功/失败 → A 的成功保留，B 只回滚自己的改动
+ok 38 - CR-002：成功/失败 → A 的成功保留，B 只回滚自己的改动
+  ---
+  duration_ms: 0.51875
+  type: 'test'
+  ...
+# Subtest: CR-002：失败/失败 → 内存与磁盘回到原状，模块级计数一并回滚
+ok 39 - CR-002：失败/失败 → 内存与磁盘回到原状，模块级计数一并回滚
+  ---
+  duration_ms: 0.736334
+  type: 'test'
+  ...
+# Subtest: CR-002：后台扫描静默保存与用户提交交错 → 互不覆盖，置位与用户修改都落盘
+ok 40 - CR-002：后台扫描静默保存与用户提交交错 → 互不覆盖，置位与用户修改都落盘
+  ---
+  duration_ms: 2.083208
+  type: 'test'
+  ...
+# Subtest: CR-002（r1）：用户写失败回滚不得丢掉在飞窗口内扫描置位的去重位（反向交错）
+ok 41 - CR-002（r1）：用户写失败回滚不得丢掉在飞窗口内扫描置位的去重位（反向交错）
+  ---
+  duration_ms: 1.310875
+  type: 'test'
+  ...
+# Subtest: CR-002（r1）：终局归档（handledAt）在同样的反向交错中不丢失
+ok 42 - CR-002（r1）：终局归档（handledAt）在同样的反向交错中不丢失
+  ---
+  duration_ms: 1.465542
+  type: 'test'
+  ...
+# Subtest: CR-002（r1）：仅扫描发生（无其他写者）→ 去重位必须落盘（冷启动后不得重复提醒）
+ok 43 - CR-002（r1）：仅扫描发生（无其他写者）→ 去重位必须落盘（冷启动后不得重复提醒）
+  ---
+  duration_ms: 0.6455
+  type: 'test'
+  ...
+# Subtest: CR-015：主键成功写入 → `_corrupted` 副本按约定删除
+ok 44 - CR-015：主键成功写入 → `_corrupted` 副本按约定删除
+  ---
+  duration_ms: 0.946458
+  type: 'test'
+  ...
+# Subtest: CR-015：主键写入失败 → 副本必须保留（它可能是唯一线索，绝不能提前删）
+ok 45 - CR-015：主键写入失败 → 副本必须保留（它可能是唯一线索，绝不能提前删）
+  ---
+  duration_ms: 0.361958
+  type: 'test'
+  ...
+# Subtest: CR-015：副本清理失败 → 不撤销已成功的主保存、不谎报已删（留痕），下次成功保存重试删除
+ok 46 - CR-015：副本清理失败 → 不撤销已成功的主保存、不谎报已删（留痕），下次成功保存重试删除
+  ---
+  duration_ms: 0.495834
+  type: 'test'
+  ...
+# Subtest: CR-002（复审）：A 的写在飞期间 B 入队 → B 不发起写；A 失败回滚后 B 基于回滚态成功 → 无分叉
+ok 47 - CR-002（复审）：A 的写在飞期间 B 入队 → B 不发起写；A 失败回滚后 B 基于回滚态成功 → 无分叉
+  ---
+  duration_ms: 0.484708
+  type: 'test'
+  ...
+# Subtest: CR-002（复审）：真实 setTimeout 回调在飞期间入队的新写同样排队（不与在飞写并发）
+ok 48 - CR-002（复审）：真实 setTimeout 回调在飞期间入队的新写同样排队（不与在飞写并发）
+  ---
+  duration_ms: 24.03525
+  type: 'test'
+  ...
+# Subtest: CR-001 / D-221：clearAll 删除在飞时的新 save 被拒绝；完成后新提交才可保存
+ok 49 - CR-001 / D-221：clearAll 删除在飞时的新 save 被拒绝；完成后新提交才可保存
+  ---
+  duration_ms: 0.8725
+  type: 'test'
+  ...
+# Subtest: CR-002/CR-015（复审）：损坏副本写（writeCorruptedCopy）在飞期间清空 → 清空必须排队等它完成，副本不得在「已清空」之后落地
+ok 50 - CR-002/CR-015（复审）：损坏副本写（writeCorruptedCopy）在飞期间清空 → 清空必须排队等它完成，副本不得在「已清空」之后落地
+  ---
+  duration_ms: 0.963166
+  type: 'test'
+  ...
+# Subtest: CR-015（复审）：save(db, quiet, {keepCorrupted:true}) 成功后副本保留；之后的正常保存才按约定清理
+ok 51 - CR-015（复审）：save(db, quiet, {keepCorrupted:true}) 成功后副本保留；之后的正常保存才按约定清理
+  ---
+  duration_ms: 0.388417
+  type: 'test'
+  ...
+1..51
+# tests 51
+# suites 0
+# pass 51
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 123.563666

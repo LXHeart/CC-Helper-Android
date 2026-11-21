@@ -1,0 +1,21 @@
+{
+  "run_id": "01-npm-test-run2",
+  "command": [
+    "npm",
+    "test"
+  ],
+  "cwd": "/Users/LXH/claude/CC Helper",
+  "owner": "/root/qa_test15_intake",
+  "started_at": "2026-11-20T10:43:01.401597+08:00",
+  "input_manifest": "qa-gates-input-run2-baseline.json",
+  "input_aggregate": "2edeb5adb2844efe0378fc0e03e1a995432c716ee3ff48cf422c896ca509260d",
+  "removed_environment_overrides": [],
+  "status": "PASS",
+  "log": "qa-gates-01-npm-test-run2.log",
+  "pid": 47525,
+  "ended_at": "2026-11-20T10:43:03.942834+08:00",
+  "exit_code": 0,
+  "input_changes_after": [],
+  "process_reaped": true,
+  "log_sha256": "d4c77741c71b0bdf197ce100ca713a9958c3e62c99f8d20d924e272da3a01ac3"
+}

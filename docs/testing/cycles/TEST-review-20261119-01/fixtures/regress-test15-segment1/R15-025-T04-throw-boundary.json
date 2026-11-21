@@ -1,0 +1,21 @@
+{
+  "log": [
+    {
+      "at": 1795167995579,
+      "seq": 0,
+      "op": "privacy",
+      "mode": "throw"
+    },
+    {
+      "at": 1795167995579,
+      "seq": 1,
+      "op": "toast",
+      "title": "复制需要先通过隐私授权，可以改用分享文件"
+    }
+  ],
+  "pending": 0,
+  "holds": 0,
+  "rules": [],
+  "privacy": "throw",
+  "outbound": 0
+}

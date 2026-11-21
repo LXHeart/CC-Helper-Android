@@ -37,7 +37,7 @@ test("CR-006 · 探针场景改写：识别在飞时保存换件 → 迟到结�
   const origExtract = ai.extract;
   global.wx = wxStub;
   try{
-    helpers.resetModules();                          // continuousMode 默认开
+    await helpers.loadStoredDB(wxStub,helpers.baseDB());                          // continuousMode 默认开
     let resolveExtract;
     ai.extract = function(){ return new Promise(function(r){ resolveExtract = r; }); };
     const page = helpers.openAddPage(wxStub);
@@ -69,7 +69,7 @@ test("CR-006 · 卸载后旧结果失效", async () => {
   const origExtract = ai.extract;
   global.wx = wxStub;
   try{
-    helpers.resetModules();
+    await helpers.loadStoredDB(wxStub,helpers.baseDB());
     let resolveExtract;
     ai.extract = function(){ return new Promise(function(r){ resolveExtract = r; }); };
     const page = helpers.openAddPage(wxStub);
@@ -94,7 +94,7 @@ test("CR-006 · 新请求顶掉旧请求：旧回调不覆盖新请求的回填�
   const origExtract = ai.extract;
   global.wx = wxStub;
   try{
-    helpers.resetModules();
+    await helpers.loadStoredDB(wxStub,helpers.baseDB());
     let resolveOld;
     ai.extract = function(text){
       if (text === "旧请求") return new Promise(function(r){ resolveOld = r; });
@@ -125,7 +125,7 @@ test("CR-006 · OCR 通道同一规则：换件后迟到的 OCR 结果作废", a
   const origExtract = ai.extract;
   global.wx = wxStub;
   try{
-    helpers.resetModules();
+    await helpers.loadStoredDB(wxStub,helpers.baseDB());
     let resolveExtract;
     ai.extract = function(){ return new Promise(function(r){ resolveExtract = r; }); };
     const page = helpers.openAddPage(wxStub);
@@ -153,7 +153,7 @@ test("CR-006 · 有效请求不回归：同一表单仍「只填空字段」+ �
   const origExtract = ai.extract;
   global.wx = wxStub;
   try{
-    helpers.resetModules();
+    await helpers.loadStoredDB(wxStub,helpers.baseDB());
     // ① 主路径成功：只填空字段（用户已手填的名称不被覆盖）
     ai.extract = function(){ return Promise.resolve({ raw: { name: "模型给的名字", prodDate: "2028-02-29", shelfVal: 6, shelfUnit: "m" } }); };
     let page = helpers.openAddPage(wxStub);
@@ -191,7 +191,7 @@ test("CR-006 · 重试（再录一次）走同一套失效规则：重试后旧�
   const origExtract = ai.extract;
   global.wx = wxStub;
   try{
-    helpers.resetModules();
+    await helpers.loadStoredDB(wxStub,helpers.baseDB());
     let resolveOld;
     ai.extract = function(text){
       if (text === "第一次") return new Promise(function(r){ resolveOld = r; });

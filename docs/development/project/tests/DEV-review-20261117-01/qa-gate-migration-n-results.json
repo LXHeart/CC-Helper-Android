@@ -1,0 +1,286 @@
+{
+  "fix_attempt_id": "PROJECT-GATES-02",
+  "segment": "3 numbers-only",
+  "result": "PASS",
+  "checks": {
+    "TC-N-01-independent-counts": "PASS",
+    "TC-N-02-check-no-write": "PASS",
+    "TC-N-03-authorised-numeric-diff": "PASS",
+    "TC-N-04-after-convergence": "PASS",
+    "TC-N-05-real-child-results": "PASS",
+    "TC-N-06-source-preservation": "PASS"
+  },
+  "runs": {
+    "check-before": {
+      "start": "2026-11-17T16:48:00.463932+08:00",
+      "end": "2026-11-17T16:48:51.645881+08:00",
+      "exit": 0,
+      "stdout": "qa-gate-migration-n-check-before.stdout",
+      "stderr": "qa-gate-migration-n-check-before.stderr",
+      "children": [
+        {
+          "id": 1,
+          "arguments": [
+            "/Users/LXH/claude/CC Helper/tools/minicheck.js"
+          ],
+          "exit": 1,
+          "counts": {
+            "pass": 186,
+            "fail": 2,
+            "total": 188
+          },
+          "stdout": "qa-gate-migration-n-check-before-child-1.stdout",
+          "metadata": "qa-gate-migration-n-check-before-child-1.json",
+          "stderr_boundary": "discarded by original tool; unavailable"
+        },
+        {
+          "id": 2,
+          "arguments": [
+            "/Users/LXH/claude/CC Helper/tools/selfcheck.js"
+          ],
+          "exit": 1,
+          "counts": {
+            "pass": 269,
+            "fail": 3,
+            "total": 272
+          },
+          "stdout": "qa-gate-migration-n-check-before-child-2.stdout",
+          "metadata": "qa-gate-migration-n-check-before-child-2.json",
+          "stderr_boundary": "discarded by original tool; unavailable"
+        },
+        {
+          "id": 3,
+          "arguments": [
+            "/Users/LXH/claude/CC Helper/tools/selfcheck.js"
+          ],
+          "exit": 1,
+          "counts": {
+            "pass": 269,
+            "fail": 3,
+            "total": 272
+          },
+          "stdout": "qa-gate-migration-n-check-before-child-3.stdout",
+          "metadata": "qa-gate-migration-n-check-before-child-3.json",
+          "stderr_boundary": "original execFileSync behavior; stderr only captured from thrown errors"
+        },
+        {
+          "id": 4,
+          "arguments": [
+            "--test",
+            "miniprogram/tests/*.test.js"
+          ],
+          "exit": 0,
+          "counts": {
+            "tests": 959,
+            "pass": 959,
+            "fail": 0,
+            "cancelled": 0,
+            "skipped": 0,
+            "todo": 0
+          },
+          "stdout": "qa-gate-migration-n-check-before-child-4.stdout",
+          "metadata": "qa-gate-migration-n-check-before-child-4.json",
+          "stderr_boundary": "original execFileSync behavior; stderr only captured from thrown errors"
+        },
+        {
+          "id": 5,
+          "arguments": [
+            "/Users/LXH/claude/CC Helper/docs/requirements/kit/tools/kit-assert.js"
+          ],
+          "exit": 0,
+          "counts": {
+            "passed_assertions": 4162
+          },
+          "stdout": "qa-gate-migration-n-check-before-child-5.stdout",
+          "metadata": "qa-gate-migration-n-check-before-child-5.json",
+          "stderr_boundary": "original execFileSync behavior; stderr only captured from thrown errors"
+        }
+      ]
+    },
+    "write": {
+      "start": "2026-11-17T16:49:20.155958+08:00",
+      "end": "2026-11-17T16:50:05.475209+08:00",
+      "exit": 0,
+      "stdout": "qa-gate-migration-n-write.stdout",
+      "stderr": "qa-gate-migration-n-write.stderr",
+      "children": [
+        {
+          "id": 1,
+          "arguments": [
+            "/Users/LXH/claude/CC Helper/tools/minicheck.js"
+          ],
+          "exit": 1,
+          "counts": {
+            "pass": 186,
+            "fail": 2,
+            "total": 188
+          },
+          "stdout": "qa-gate-migration-n-write-child-1.stdout",
+          "metadata": "qa-gate-migration-n-write-child-1.json",
+          "stderr_boundary": "discarded by original tool; unavailable"
+        },
+        {
+          "id": 2,
+          "arguments": [
+            "/Users/LXH/claude/CC Helper/tools/selfcheck.js"
+          ],
+          "exit": 1,
+          "counts": {
+            "pass": 269,
+            "fail": 3,
+            "total": 272
+          },
+          "stdout": "qa-gate-migration-n-write-child-2.stdout",
+          "metadata": "qa-gate-migration-n-write-child-2.json",
+          "stderr_boundary": "discarded by original tool; unavailable"
+        },
+        {
+          "id": 3,
+          "arguments": [
+            "/Users/LXH/claude/CC Helper/tools/selfcheck.js"
+          ],
+          "exit": 1,
+          "counts": {
+            "pass": 269,
+            "fail": 3,
+            "total": 272
+          },
+          "stdout": "qa-gate-migration-n-write-child-3.stdout",
+          "metadata": "qa-gate-migration-n-write-child-3.json",
+          "stderr_boundary": "original execFileSync behavior; stderr only captured from thrown errors"
+        },
+        {
+          "id": 4,
+          "arguments": [
+            "--test",
+            "miniprogram/tests/*.test.js"
+          ],
+          "exit": 0,
+          "counts": {
+            "tests": 959,
+            "pass": 959,
+            "fail": 0,
+            "cancelled": 0,
+            "skipped": 0,
+            "todo": 0
+          },
+          "stdout": "qa-gate-migration-n-write-child-4.stdout",
+          "metadata": "qa-gate-migration-n-write-child-4.json",
+          "stderr_boundary": "original execFileSync behavior; stderr only captured from thrown errors"
+        },
+        {
+          "id": 5,
+          "arguments": [
+            "/Users/LXH/claude/CC Helper/docs/requirements/kit/tools/kit-assert.js"
+          ],
+          "exit": 0,
+          "counts": {
+            "passed_assertions": 4162
+          },
+          "stdout": "qa-gate-migration-n-write-child-5.stdout",
+          "metadata": "qa-gate-migration-n-write-child-5.json",
+          "stderr_boundary": "original execFileSync behavior; stderr only captured from thrown errors"
+        }
+      ]
+    },
+    "check-after": {
+      "start": "2026-11-17T16:51:06.007781+08:00",
+      "end": "2026-11-17T16:51:51.919139+08:00",
+      "exit": 0,
+      "stdout": "qa-gate-migration-n-check-after.stdout",
+      "stderr": "qa-gate-migration-n-check-after.stderr",
+      "children": [
+        {
+          "id": 1,
+          "arguments": [
+            "/Users/LXH/claude/CC Helper/tools/minicheck.js"
+          ],
+          "exit": 0,
+          "counts": {
+            "pass": 188,
+            "fail": 0,
+            "total": 188
+          },
+          "stdout": "qa-gate-migration-n-check-after-child-1.stdout",
+          "metadata": "qa-gate-migration-n-check-after-child-1.json",
+          "stderr_boundary": "discarded by original tool; unavailable"
+        },
+        {
+          "id": 2,
+          "arguments": [
+            "/Users/LXH/claude/CC Helper/tools/selfcheck.js"
+          ],
+          "exit": 0,
+          "counts": {
+            "pass": 272,
+            "fail": 0,
+            "total": 272
+          },
+          "stdout": "qa-gate-migration-n-check-after-child-2.stdout",
+          "metadata": "qa-gate-migration-n-check-after-child-2.json",
+          "stderr_boundary": "discarded by original tool; unavailable"
+        },
+        {
+          "id": 3,
+          "arguments": [
+            "/Users/LXH/claude/CC Helper/tools/selfcheck.js"
+          ],
+          "exit": 0,
+          "counts": {
+            "pass": 272,
+            "fail": 0,
+            "total": 272
+          },
+          "stdout": "qa-gate-migration-n-check-after-child-3.stdout",
+          "metadata": "qa-gate-migration-n-check-after-child-3.json",
+          "stderr_boundary": "original execFileSync behavior; stderr only captured from thrown errors"
+        },
+        {
+          "id": 4,
+          "arguments": [
+            "--test",
+            "miniprogram/tests/*.test.js"
+          ],
+          "exit": 0,
+          "counts": {
+            "tests": 959,
+            "pass": 959,
+            "fail": 0,
+            "cancelled": 0,
+            "skipped": 0,
+            "todo": 0
+          },
+          "stdout": "qa-gate-migration-n-check-after-child-4.stdout",
+          "metadata": "qa-gate-migration-n-check-after-child-4.json",
+          "stderr_boundary": "original execFileSync behavior; stderr only captured from thrown errors"
+        },
+        {
+          "id": 5,
+          "arguments": [
+            "/Users/LXH/claude/CC Helper/docs/requirements/kit/tools/kit-assert.js"
+          ],
+          "exit": 0,
+          "counts": {
+            "passed_assertions": 4162
+          },
+          "stdout": "qa-gate-migration-n-check-after-child-5.stdout",
+          "metadata": "qa-gate-migration-n-check-after-child-5.json",
+          "stderr_boundary": "original execFileSync behavior; stderr only captured from thrown errors"
+        }
+      ]
+    }
+  },
+  "incremental_changed_paths": [
+    "README.md",
+    "docs/requirements/handoff.md"
+  ],
+  "output_manifest_aggregate": "e0d1e2bb558fef04f7d3cb9ebd726bb89d63b46789da70a595803900cf348e7c",
+  "not_run": [
+    "13 mutation anchors",
+    "full mutation",
+    "final six-gate sequence",
+    "native UX QA",
+    "independent testing review"
+  ],
+  "method_issue": "Independent diff lookup initially omitted #main-only suffix; corrected using docnums.js:749-752; not a product failure."
+}

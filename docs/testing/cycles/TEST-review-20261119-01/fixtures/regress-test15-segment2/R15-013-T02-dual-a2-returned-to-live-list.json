@@ -1,0 +1,24 @@
+{
+  "time": "2026-11-20T18:24:12.288Z",
+  "ok": true,
+  "detail": {
+    "listId": 6807,
+    "listPage": "pages/todo/index",
+    "backId": 6807,
+    "backPath": "pages/todo/index",
+    "stackBeforeBack": [
+      {
+        "path": "pages/overview/index",
+        "id": 6806
+      },
+      {
+        "path": "pages/todo/index",
+        "id": 6807
+      },
+      {
+        "path": "pages/todo/detail",
+        "id": 6809
+      }
+    ]
+  }
+}

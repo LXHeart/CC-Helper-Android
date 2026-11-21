@@ -1,0 +1,8 @@
+{
+  "oneHeld": true,
+  "writes1": true,
+  "oneNew": true,
+  "amount": true,
+  "sideExact": true,
+  "returnLedger": true
+}

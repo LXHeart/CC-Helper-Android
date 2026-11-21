@@ -1,0 +1,19 @@
+{
+  "ok": true,
+  "tool": "automation_evaluate",
+  "clientName": "Codex",
+  "result": {
+    "success": true,
+    "result": {
+      "result": {
+        "route": "pages/overview/index",
+        "oldProbe": false,
+        "qaProbe": false,
+        "sdk": "3.18.0",
+        "width": 375,
+        "height": 721,
+        "pixelRatio": 3
+      }
+    }
+  }
+}

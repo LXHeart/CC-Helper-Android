@@ -247,6 +247,39 @@ function validateNote(note){
   return { ok:true };
 }
 
+/** 模块兼容可靠数字字符串；不改原记录，聚合持久资格另行判断。 */
+function isReadableRecord(record){
+  if (!record || typeof record !== "object" || Array.isArray(record)) return false;
+  const value = record.weightG;
+  if (typeof value !== "number" && (typeof value !== "string" || !value.trim())) return false;
+  const grams = Number(value);
+  return typeof record.id === "string" && !!record.id.trim()
+    && typeof record.date === "string" && validateDate(record.date).ok
+    && Number.isSafeInteger(record.createdAt) && record.createdAt >= 0
+    && Number.isSafeInteger(grams) && grams >= WT_MIN_G && grams <= WT_MAX_G
+    && WT_UNITS.indexOf(record.unit) >= 0;
+}
+
+function isReadableRecords(records){
+  if (!Array.isArray(records)) return false;
+  const ids = new Set();
+  return records.every(function(record){
+    if (!isReadableRecord(record) || ids.has(record.id)) return false;
+    ids.add(record.id);
+    return true;
+  });
+}
+
+/** 总览排序、单位显示与差值所需的持久字段；不把坏值转换成 null/零。 */
+function isValidSummaryRecord(record){
+  return !!record && typeof record === "object" && !Array.isArray(record)
+    && typeof record.id === "string" && !!record.id.trim()
+    && typeof record.date === "string" && validateDate(record.date).ok
+    && Number.isSafeInteger(record.createdAt) && record.createdAt >= 0
+    && Number.isSafeInteger(record.weightG) && record.weightG >= WT_MIN_G && record.weightG <= WT_MAX_G
+    && WT_UNITS.indexOf(record.unit) >= 0;
+}
+
 /**
  * 构造一条记录（B3.1 **一天多条** → 同一天再次记录**直接新增，不询问、不覆盖**）。
  * @param {{text:string, unit:string, date:string, today:string, source?:string,
@@ -409,7 +442,7 @@ function ma7(records){
   if (ord.length < 2) return null;
   const tail = ord.slice(-7);
   let sum = 0;
-  for (let i = 0; i < tail.length; i++) sum += tail[i].weightG;
+  for (let i = 0; i < tail.length; i++) sum += Number(tail[i].weightG);
   return Math.round(sum / tail.length);
 }
 
@@ -1004,6 +1037,9 @@ module.exports = {
   validateDate: validateDate,
   relativeDate: relativeDate,
   validateNote: validateNote,
+  isValidSummaryRecord: isValidSummaryRecord,
+  isReadableRecord: isReadableRecord,
+  isReadableRecords: isReadableRecords,
   validateTarget: validateTarget,
   validateHeight: validateHeight,
   makeRecord: makeRecord,

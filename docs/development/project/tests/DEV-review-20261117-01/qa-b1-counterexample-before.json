@@ -1,0 +1,11 @@
+{
+  "command": [
+    "node",
+    "docs/development/project/tests/DEV-review-20261117-01/qa-b1-original-counterexample.cjs",
+    "docs/development/project/tests/DEV-review-20261117-01/mini-b1-before/miniprogram/pages/kit/img.js"
+  ],
+  "cwd": "/Users/LXH/claude/CC Helper",
+  "start": "2026-11-17T11:25:40.938884+08:00",
+  "end": "2026-11-17T11:25:41.159752+08:00",
+  "exit": 1
+}

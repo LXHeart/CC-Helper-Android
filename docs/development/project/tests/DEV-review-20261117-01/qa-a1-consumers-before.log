@@ -1,0 +1,744 @@
+COMMAND: ['node', '--test', 'miniprogram/tests/clear-results.test.js', 'miniprogram/tests/cr007-cr008-alerts-persist.test.js', 'miniprogram/tests/device-id.test.js', 'miniprogram/tests/export-backup.test.js', 'miniprogram/tests/alerts-muted-dnd.test.js']
+TAP version 13
+# Subtest: CR-007 · 已「先别提醒」的物品跨入新档位：**不产生普通提醒**，角标与提示一致
+ok 1 - CR-007 · 已「先别提醒」的物品跨入新档位：**不产生普通提醒**，角标与提示一致
+  ---
+  duration_ms: 5.742875
+  type: 'test'
+  ...
+# Subtest: CR-007 · 静音物品的新档位**照常置位去重位**（档位到达/去重记录 与 是否发通知分离）
+not ok 2 - CR-007 · 静音物品的新档位**照常置位去重位**（档位到达/去重记录 与 是否发通知分离）
+  ---
+  duration_ms: 0.409708
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/alerts-muted-dnd.test.js:128:1'
+  failureType: 'testCodeFailure'
+  error: '静音期间越过的 1 / 3 档必须**照常置位**（否则恢复提醒后会补发历史提醒），实得 alerted=T7'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    /Users/LXH/claude/CC Helper/miniprogram/tests/alerts-muted-dnd.test.js:134:12
+    async TestContext.<anonymous> (/Users/LXH/claude/CC Helper/miniprogram/tests/alerts-muted-dnd.test.js:130:3)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: CR-007 · 已终局归档（handledAt）的物品同样不产生普通提醒
+not ok 3 - CR-007 · 已终局归档（handledAt）的物品同样不产生普通提醒
+  ---
+  duration_ms: 0.139625
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/alerts-muted-dnd.test.js:141:1'
+  failureType: 'testCodeFailure'
+  error: '归档物品的新档位仍照常置位（去重记录连续），实得 alerted=T7'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    /Users/LXH/claude/CC Helper/miniprogram/tests/alerts-muted-dnd.test.js:149:12
+    async TestContext.<anonymous> (/Users/LXH/claude/CC Helper/miniprogram/tests/alerts-muted-dnd.test.js:143:3)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: CR-007 · 静音与正常物品同库：正常物品**仍按档位提醒一次**（不误伤）
+not ok 4 - CR-007 · 静音与正常物品同库：正常物品**仍按档位提醒一次**（不误伤）
+  ---
+  duration_ms: 0.348458
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/alerts-muted-dnd.test.js:155:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    同库的正常物品应照常触发 1 条普通提醒，实得 0 条
+    
+    0 !== 1
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 1
+  actual: 0
+  operator: 'strictEqual'
+  stack: |-
+    /Users/LXH/claude/CC Helper/miniprogram/tests/alerts-muted-dnd.test.js:162:12
+    async TestContext.<anonymous> (/Users/LXH/claude/CC Helper/miniprogram/tests/alerts-muted-dnd.test.js:157:3)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: CR-007 · 「恢复提醒」后**不补发**静默期间越过的档位，到达新档位才再提醒
+not ok 5 - CR-007 · 「恢复提醒」后**不补发**静默期间越过的档位，到达新档位才再提醒
+  ---
+  duration_ms: 0.55025
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/alerts-muted-dnd.test.js:169:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    恢复提醒后到达**新**档位（0 档）应正常提醒一次，实得 0 条
+    
+    0 !== 1
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 1
+  actual: 0
+  operator: 'strictEqual'
+  stack: |-
+    /Users/LXH/claude/CC Helper/miniprogram/tests/alerts-muted-dnd.test.js:180:12
+    async TestContext.<anonymous> (/Users/LXH/claude/CC Helper/miniprogram/tests/alerts-muted-dnd.test.js:171:3)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: CR-008 · 免打扰期间：终局提示**不弹、不提前归档**，物品保留「已停止提醒」待终局状态
+ok 6 - CR-008 · 免打扰期间：终局提示**不弹、不提前归档**，物品保留「已停止提醒」待终局状态
+  ---
+  duration_ms: 1.941292
+  type: 'test'
+  ...
+# Subtest: CR-008 · 退出时段后：下一次扫描**补提示恰好一次**并归档，之后不再重复
+not ok 7 - CR-008 · 退出时段后：下一次扫描**补提示恰好一次**并归档，之后不再重复
+  ---
+  duration_ms: 0.311834
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/alerts-muted-dnd.test.js:207:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    退出时段后的下一次扫描应补终局提示恰好 1 次，实得 0 条
+    
+    0 !== 1
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 1
+  actual: 0
+  operator: 'strictEqual'
+  stack: |-
+    /Users/LXH/claude/CC Helper/miniprogram/tests/alerts-muted-dnd.test.js:215:14
+    async /Users/LXH/claude/CC Helper/miniprogram/tests/alerts-muted-dnd.test.js:213:5
+    async TestContext.<anonymous> (/Users/LXH/claude/CC Helper/miniprogram/tests/alerts-muted-dnd.test.js:209:3)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: CR-008 · 首页 `showScanTips`：免打扰期间普通与终局提示均不弹，退出时段后终局补弹
+ok 8 - CR-008 · 首页 `showScanTips`：免打扰期间普通与终局提示均不弹，退出时段后终局补弹
+  ---
+  duration_ms: 2.93375
+  type: 'test'
+  ...
+# Subtest: CR-008 · 提醒页 `render`：免打扰期间不弹终局 toast、挂起物品留在「已停止提醒」分区；退出时段后补弹并归档
+not ok 9 - CR-008 · 提醒页 `render`：免打扰期间不弹终局 toast、挂起物品留在「已停止提醒」分区；退出时段后补弹并归档
+  ---
+  duration_ms: 1.467542
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/alerts-muted-dnd.test.js:251:1'
+  failureType: 'testCodeFailure'
+  error: 'getApp is not defined'
+  code: 'ERR_TEST_FAILURE'
+  name: 'ReferenceError'
+  stack: |-
+    Object.render (/Users/LXH/claude/CC Helper/miniprogram/pages/alert/index.js:75:5)
+    /Users/LXH/claude/CC Helper/miniprogram/tests/alerts-muted-dnd.test.js:261:12
+    async /Users/LXH/claude/CC Helper/miniprogram/tests/alerts-muted-dnd.test.js:259:5
+  ...
+# Subtest: CR-009A：主键删成但「shelf-life-manager-v1_prefs」删除失败 → ok=false、failures 精确点名、不谎报已清空
+not ok 10 - CR-009A：主键删成但「shelf-life-manager-v1_prefs」删除失败 → ok=false、failures 精确点名、不谎报已清空
+  ---
+  duration_ms: 5.815875
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/clear-results.test.js:113:3'
+  failureType: 'testCodeFailure'
+  error: '删除失败必须 console.warn 留痕（只含键名）'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    /Users/LXH/claude/CC Helper/miniprogram/tests/clear-results.test.js:128:16
+    async TestContext.<anonymous> (/Users/LXH/claude/CC Helper/miniprogram/tests/clear-results.test.js:116:7)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: CR-009A：主键删成但「shelf-life-manager-v1_corrupted」删除失败 → ok=false、failures 精确点名、不谎报已清空
+not ok 11 - CR-009A：主键删成但「shelf-life-manager-v1_corrupted」删除失败 → ok=false、failures 精确点名、不谎报已清空
+  ---
+  duration_ms: 1.478
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/clear-results.test.js:113:3'
+  failureType: 'testCodeFailure'
+  error: '删除失败必须 console.warn 留痕（只含键名）'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    /Users/LXH/claude/CC Helper/miniprogram/tests/clear-results.test.js:128:16
+    async TestContext.<anonymous> (/Users/LXH/claude/CC Helper/miniprogram/tests/clear-results.test.js:116:7)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: CR-009A：主键删成但「shelf-life-manager-v1_aikey」删除失败 → ok=false、failures 精确点名、不谎报已清空
+not ok 12 - CR-009A：主键删成但「shelf-life-manager-v1_aikey」删除失败 → ok=false、failures 精确点名、不谎报已清空
+  ---
+  duration_ms: 0.637709
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/clear-results.test.js:113:3'
+  failureType: 'testCodeFailure'
+  error: '删除失败必须 console.warn 留痕（只含键名）'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    /Users/LXH/claude/CC Helper/miniprogram/tests/clear-results.test.js:128:16
+    async TestContext.<anonymous> (/Users/LXH/claude/CC Helper/miniprogram/tests/clear-results.test.js:116:7)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: CR-009A：全部附属键删除失败 → failures 全点名；重试（再次 clearAll）后残留全部清掉（幂等）
+ok 13 - CR-009A：全部附属键删除失败 → failures 全点名；重试（再次 clearAll）后残留全部清掉（幂等）
+  ---
+  duration_ms: 2.625917
+  type: 'test'
+  ...
+# Subtest: CR-009A：主键删除失败 → failures=[主键]，全部附属键都还在（不得先删附属再删主键）
+ok 14 - CR-009A：主键删除失败 → failures=[主键]，全部附属键都还在（不得先删附属再删主键）
+  ---
+  duration_ms: 2.215791
+  type: 'test'
+  ...
+# Subtest: CR-009A：删除留痕不泄漏密钥内容（warn 只含键名与错误码）
+ok 15 - CR-009A：删除留痕不泄漏密钥内容（warn 只含键名与错误码）
+  ---
+  duration_ms: 0.797584
+  type: 'test'
+  ...
+# Subtest: CR-009B：onClearAiKey 底层删除失败 → 提示「清除失败」且界面仍显示已配置（真实状态）
+not ok 16 - CR-009B：onClearAiKey 底层删除失败 → 提示「清除失败」且界面仍显示已配置（真实状态）
+  ---
+  duration_ms: 2.256209
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/clear-results.test.js:233:1'
+  failureType: 'testCodeFailure'
+  error: 'getApp is not defined'
+  code: 'ERR_TEST_FAILURE'
+  name: 'ReferenceError'
+  stack: |-
+    Object.render (/Users/LXH/claude/CC Helper/miniprogram/pages/settings/index.js:154:5)
+    Object.onClearAiKey (/Users/LXH/claude/CC Helper/miniprogram/pages/settings/index.js:404:12)
+    /Users/LXH/claude/CC Helper/miniprogram/tests/clear-results.test.js:245:12
+    async TestContext.<anonymous> (/Users/LXH/claude/CC Helper/miniprogram/tests/clear-results.test.js:236:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: CR-009B：未配置密钥时点清除 → 提示「还没有配置密钥」（不得谎报已清除）
+ok 17 - CR-009B：未配置密钥时点清除 → 提示「还没有配置密钥」（不得谎报已清除）
+  ---
+  duration_ms: 0.781208
+  type: 'test'
+  ...
+# Subtest: CR-009B：onClear 部分失败 → 「部分数据未能清除」提示（重试入口=再次清空），不弹「已清空」不埋点
+not ok 18 - CR-009B：onClear 部分失败 → 「部分数据未能清除」提示（重试入口=再次清空），不弹「已清空」不埋点
+  ---
+  duration_ms: 3.074
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/clear-results.test.js:281:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    完全成功才上报 data_clear
+    
+    0 !== 1
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 1
+  actual: 0
+  operator: 'strictEqual'
+  stack: |-
+    /Users/LXH/claude/CC Helper/miniprogram/tests/clear-results.test.js:315:14
+    async TestContext.<anonymous> (/Users/LXH/claude/CC Helper/miniprogram/tests/clear-results.test.js:284:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: CR-009B：onClear 主键删除失败 → 「清空失败」提示，原数据完好、不埋点
+ok 19 - CR-009B：onClear 主键删除失败 → 「清空失败」提示，原数据完好、不埋点
+  ---
+  duration_ms: 1.204125
+  type: 'test'
+  ...
+# Error: A resource generated asynchronous activity after the test ended. This activity created the error "ReferenceError: getApp is not defined" which triggered an unhandledRejection event, caught by the test runner.
+# Error: A resource generated asynchronous activity after the test ended. This activity created the error "ReferenceError: getApp is not defined" which triggered an unhandledRejection event, caught by the test runner.
+# Subtest: CR-007 · 探针 MUTED_STILL_TRIGGERS_NEW_ALERT 期望行为：静音跨档 → 0 条普通提醒、角标 0，且去重位**落盘**
+not ok 20 - CR-007 · 探针 MUTED_STILL_TRIGGERS_NEW_ALERT 期望行为：静音跨档 → 0 条普通提醒、角标 0，且去重位**落盘**
+  ---
+  duration_ms: 6.172709
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/cr007-cr008-alerts-persist.test.js:72:1'
+  failureType: 'testCodeFailure'
+  error: '去重位必须到达磁盘（否则冷启动后同档位再提醒一次），磁盘 alerted=T7'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    /Users/LXH/claude/CC Helper/miniprogram/tests/cr007-cr008-alerts-persist.test.js:85:12
+    async withEnv (/Users/LXH/claude/CC Helper/miniprogram/tests/cr007-cr008-alerts-persist.test.js:66:9)
+    async TestContext.<anonymous> (/Users/LXH/claude/CC Helper/miniprogram/tests/cr007-cr008-alerts-persist.test.js:74:3)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: CR-007 · 首页 onShow 真实路径：静音物品跨档不进 toast，toast 件数 = 铃铛角标 = 仅正常物品
+not ok 21 - CR-007 · 首页 onShow 真实路径：静音物品跨档不进 toast，toast 件数 = 铃铛角标 = 仅正常物品
+  ---
+  duration_ms: 6.280208
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/cr007-cr008-alerts-persist.test.js:94:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    应恰好弹 1 条聚合提示，实得 []
+    
+    0 !== 1
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 1
+  actual: 0
+  operator: 'strictEqual'
+  stack: |-
+    /Users/LXH/claude/CC Helper/miniprogram/tests/cr007-cr008-alerts-persist.test.js:105:12
+    withEnv (/Users/LXH/claude/CC Helper/miniprogram/tests/cr007-cr008-alerts-persist.test.js:66:15)
+    TestContext.<anonymous> (/Users/LXH/claude/CC Helper/miniprogram/tests/cr007-cr008-alerts-persist.test.js:96:9)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: CR-008 · 探针 FINAL_IGNORES_DND 期望行为：免打扰期间 `home.showScanTips(alerts.scanAll())` 不弹、内存与磁盘均无 handledAt；退出后补提示恰好一次并落盘
+not ok 22 - CR-008 · 探针 FINAL_IGNORES_DND 期望行为：免打扰期间 `home.showScanTips(alerts.scanAll())` 不弹、内存与磁盘均无 handledAt；退出后补提示恰好一次并落盘
+  ---
+  duration_ms: 1.706541
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/cr007-cr008-alerts-persist.test.js:119:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    退出时段后应补终局提示恰好 1 次，实得 []
+    
+    0 !== 1
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 1
+  actual: 0
+  operator: 'strictEqual'
+  stack: |-
+    /Users/LXH/claude/CC Helper/miniprogram/tests/cr007-cr008-alerts-persist.test.js:140:12
+    async withEnv (/Users/LXH/claude/CC Helper/miniprogram/tests/cr007-cr008-alerts-persist.test.js:66:9)
+    async TestContext.<anonymous> (/Users/LXH/claude/CC Helper/miniprogram/tests/cr007-cr008-alerts-persist.test.js:121:3)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: CR-008 · 提醒页重复进入：免打扰期间多次 render 始终挂起（无 toast、无横幅、留在 muted、磁盘无 handledAt）；退出后恰好一次
+not ok 23 - CR-008 · 提醒页重复进入：免打扰期间多次 render 始终挂起（无 toast、无横幅、留在 muted、磁盘无 handledAt）；退出后恰好一次
+  ---
+  duration_ms: 2.432083
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/cr007-cr008-alerts-persist.test.js:153:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    退出时段后补终局 toast 恰好 1 次，实得 []
+    
+    0 !== 1
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 1
+  actual: 0
+  operator: 'strictEqual'
+  stack: |-
+    /Users/LXH/claude/CC Helper/miniprogram/tests/cr007-cr008-alerts-persist.test.js:173:12
+    async withEnv (/Users/LXH/claude/CC Helper/miniprogram/tests/cr007-cr008-alerts-persist.test.js:66:9)
+    async TestContext.<anonymous> (/Users/LXH/claude/CC Helper/miniprogram/tests/cr007-cr008-alerts-persist.test.js:155:3)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: CR-008 · 通知关闭：终局既不提示也不归档（机会不丢）；重开提醒后补提示恰好一次
+not ok 24 - CR-008 · 通知关闭：终局既不提示也不归档（机会不丢）；重开提醒后补提示恰好一次
+  ---
+  duration_ms: 1.056208
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/cr007-cr008-alerts-persist.test.js:186:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    重开后补终局提示恰好 1 次，实得 []
+    
+    0 !== 1
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 1
+  actual: 0
+  operator: 'strictEqual'
+  stack: |-
+    /Users/LXH/claude/CC Helper/miniprogram/tests/cr007-cr008-alerts-persist.test.js:202:12
+    async withEnv (/Users/LXH/claude/CC Helper/miniprogram/tests/cr007-cr008-alerts-persist.test.js:66:9)
+    async TestContext.<anonymous> (/Users/LXH/claude/CC Helper/miniprogram/tests/cr007-cr008-alerts-persist.test.js:188:3)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: CR-007/008 · 跨日推进：静音物品 T7→3→1→0→E 全程 0 条普通提醒、角标 0，到期当天终局恰好一次，去重位连续落盘
+not ok 25 - CR-007/008 · 跨日推进：静音物品 T7→3→1→0→E 全程 0 条普通提醒、角标 0，到期当天终局恰好一次，去重位连续落盘
+  ---
+  duration_ms: 0.678
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/cr007-cr008-alerts-persist.test.js:212:1'
+  failureType: 'testCodeFailure'
+  error: '跨日越过的 T7 档必须已置位并落盘，磁盘 alerted='
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    /Users/LXH/claude/CC Helper/miniprogram/tests/cr007-cr008-alerts-persist.test.js:231:14
+    Array.forEach (<anonymous>)
+    /Users/LXH/claude/CC Helper/miniprogram/tests/cr007-cr008-alerts-persist.test.js:230:27
+    async withEnv (/Users/LXH/claude/CC Helper/miniprogram/tests/cr007-cr008-alerts-persist.test.js:66:9)
+    async TestContext.<anonymous> (/Users/LXH/claude/CC Helper/miniprogram/tests/cr007-cr008-alerts-persist.test.js:214:3)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: CR-014：仅浏览（不录任何物品）→ 首次冷启动标识已落盘，第二次冷启动标识稳定
+not ok 26 - CR-014：仅浏览（不录任何物品）→ 首次冷启动标识已落盘，第二次冷启动标识稳定
+  ---
+  duration_ms: 4.246333
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/device-id.test.js:78:1'
+  failureType: 'testCodeFailure'
+  error: '首次启动必须已有设备标识'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  operator: '=='
+  stack: |-
+    /Users/LXH/claude/CC Helper/miniprogram/tests/device-id.test.js:84:14
+    async TestContext.<anonymous> (/Users/LXH/claude/CC Helper/miniprogram/tests/device-id.test.js:81:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: CR-014：storage.load 契约 —— 空存储返回 deviceIdFresh:true；落盘后再 load 同一标识且 fresh:false
+not ok 27 - CR-014：storage.load 契约 —— 空存储返回 deviceIdFresh:true；落盘后再 load 同一标识且 fresh:false
+  ---
+  duration_ms: 1.017125
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/device-id.test.js:99:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    空存储首次加载必然是新标识
+    
+    false !== true
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: 'strictEqual'
+  stack: |-
+    /Users/LXH/claude/CC Helper/miniprogram/tests/device-id.test.js:104:14
+    async TestContext.<anonymous> (/Users/LXH/claude/CC Helper/miniprogram/tests/device-id.test.js:102:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: CR-014：损坏恢复 → 沿用影子键里的既有标识与隐私偏好，重置落盘后仍保留
+not ok 28 - CR-014：损坏恢复 → 沿用影子键里的既有标识与隐私偏好，重置落盘后仍保留
+  ---
+  duration_ms: 0.622791
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/device-id.test.js:121:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    重置落盘后主键有效
+    
+    true !== false
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: false
+  actual: true
+  operator: 'strictEqual'
+  stack: |-
+    /Users/LXH/claude/CC Helper/miniprogram/tests/device-id.test.js:141:14
+    async TestContext.<anonymous> (/Users/LXH/claude/CC Helper/miniprogram/tests/device-id.test.js:124:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: CR-015（复审）：损坏冷启动（app.onLaunch 全链路）完成后 `_corrupted` 副本仍在；之后的正常保存才清理
+not ok 29 - CR-015（复审）：损坏冷启动（app.onLaunch 全链路）完成后 `_corrupted` 副本仍在；之后的正常保存才清理
+  ---
+  duration_ms: 2.752292
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/device-id.test.js:148:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    下一次成功写入主键（用户正常保存）后副本按 PRD §6.5 清理
+    + actual - expected
+    
+    + '{ 这不是 JSON'
+    - undefined
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  actual: '{ 这不是 JSON'
+  operator: 'strictEqual'
+  stack: |-
+    /Users/LXH/claude/CC Helper/miniprogram/tests/device-id.test.js:167:14
+    async TestContext.<anonymous> (/Users/LXH/claude/CC Helper/miniprogram/tests/device-id.test.js:151:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: CR-014：全新设备但影子键已有隐私偏好 → 初始化落盘不覆盖用户选择
+not ok 30 - CR-014：全新设备但影子键已有隐私偏好 → 初始化落盘不覆盖用户选择
+  ---
+  duration_ms: 0.48775
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/device-id.test.js:173:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    主键缺失 → 标识是新生的
+    
+    false !== true
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: 'strictEqual'
+  stack: |-
+    /Users/LXH/claude/CC Helper/miniprogram/tests/device-id.test.js:180:14
+    async TestContext.<anonymous> (/Users/LXH/claude/CC Helper/miniprogram/tests/device-id.test.js:176:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: CR-014：首次落盘失败 → console.warn 留痕（有明确降级路径，不静默）
+not ok 31 - CR-014：首次落盘失败 → console.warn 留痕（有明确降级路径，不静默）
+  ---
+  duration_ms: 0.293708
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/device-id.test.js:193:1'
+  failureType: 'testCodeFailure'
+  error: '失败必须 console.warn 留痕（降级路径可观测），实得 []'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    /Users/LXH/claude/CC Helper/miniprogram/tests/device-id.test.js:211:14
+    async TestContext.<anonymous> (/Users/LXH/claude/CC Helper/miniprogram/tests/device-id.test.js:196:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: M9 · exportBackup：输出恰 12 键（L1 的 11 键 + todo），todo 与待办存储信封同构、不含密钥
+not ok 32 - M9 · exportBackup：输出恰 12 键（L1 的 11 键 + todo），todo 与待办存储信封同构、不含密钥
+  ---
+  duration_ms: 7.158833
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/export-backup.test.js:141:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    备份必须成功（待办读盘正常）
+    
+    false !== true
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: 'strictEqual'
+  stack: |-
+    /Users/LXH/claude/CC Helper/miniprogram/tests/export-backup.test.js:153:12
+    async TestContext.<anonymous> (/Users/LXH/claude/CC Helper/miniprogram/tests/export-backup.test.js:149:3)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: M10 · exportBackup：待办读盘**错误态**（损坏）→ 备份失败退出，不得以空数组冒充完整备份
+not ok 33 - M10 · exportBackup：待办读盘**错误态**（损坏）→ 备份失败退出，不得以空数组冒充完整备份
+  ---
+  duration_ms: 0.327375
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/export-backup.test.js:190:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    失败原因码必须是 todoReadFailed（页面据此给提示）
+    + actual - expected
+    
+    + 'mainReadFailed'
+    - 'todoReadFailed'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'todoReadFailed'
+  actual: 'mainReadFailed'
+  operator: 'strictEqual'
+  stack: |-
+    /Users/LXH/claude/CC Helper/miniprogram/tests/export-backup.test.js:201:12
+    async TestContext.<anonymous> (/Users/LXH/claude/CC Helper/miniprogram/tests/export-backup.test.js:196:3)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: M10 · exportBackup：待办**版本不认识** → 同样失败退出（形状变了不猜）
+not ok 34 - M10 · exportBackup：待办**版本不认识** → 同样失败退出（形状变了不猜）
+  ---
+  duration_ms: 0.182917
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/export-backup.test.js:206:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + 'mainReadFailed'
+    - 'todoReadFailed'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'todoReadFailed'
+  actual: 'mainReadFailed'
+  operator: 'strictEqual'
+  stack: |-
+    /Users/LXH/claude/CC Helper/miniprogram/tests/export-backup.test.js:217:12
+    async TestContext.<anonymous> (/Users/LXH/claude/CC Helper/miniprogram/tests/export-backup.test.js:212:3)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: M10 · exportBackup：待办**合法空态**（本机没有待办）→ 备份成功，tasks 为空数组
+not ok 35 - M10 · exportBackup：待办**合法空态**（本机没有待办）→ 备份成功，tasks 为空数组
+  ---
+  duration_ms: 0.202542
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/export-backup.test.js:222:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    合法空态**可以**备份（它是正常态，不是错误）
+    
+    false !== true
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: 'strictEqual'
+  stack: |-
+    /Users/LXH/claude/CC Helper/miniprogram/tests/export-backup.test.js:231:12
+    async TestContext.<anonymous> (/Users/LXH/claude/CC Helper/miniprogram/tests/export-backup.test.js:228:3)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: exportBackup：L1 导出产物生成异常 → 失败退出（reason = exportFailed），不得抛未捕获异常
+not ok 36 - exportBackup：L1 导出产物生成异常 → 失败退出（reason = exportFailed），不得抛未捕获异常
+  ---
+  duration_ms: 0.511458
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/export-backup.test.js:242:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    失败原因码必须是 exportFailed
+    + actual - expected
+    
+    + 'mainReadFailed'
+    - 'exportFailed'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'exportFailed'
+  actual: 'mainReadFailed'
+  operator: 'strictEqual'
+  stack: |-
+    /Users/LXH/claude/CC Helper/miniprogram/tests/export-backup.test.js:254:12
+    async TestContext.<anonymous> (/Users/LXH/claude/CC Helper/miniprogram/tests/export-backup.test.js:247:3)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: M11 · clearAll：全量清空**必须连待办独立键一起清掉**（它不在主库根对象里）
+not ok 37 - M11 · clearAll：全量清空**必须连待办独立键一起清掉**（它不在主库根对象里）
+  ---
+  duration_ms: 0.687458
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/export-backup.test.js:263:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    全量清空必须成功
+    
+    false !== true
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: 'strictEqual'
+  stack: |-
+    /Users/LXH/claude/CC Helper/miniprogram/tests/export-backup.test.js:274:12
+    async TestContext.<anonymous> (/Users/LXH/claude/CC Helper/miniprogram/tests/export-backup.test.js:270:3)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: M11 · clearAll：待办键**删除失败** → failures 如实列出该项、ok 为假（不得谎报清空完成）
+not ok 38 - M11 · clearAll：待办键**删除失败** → failures 如实列出该项、ok 为假（不得谎报清空完成）
+  ---
+  duration_ms: 0.804792
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/export-backup.test.js:286:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    failures 必须如实列出待办键，实得：["shelf-life-manager-v1_corrupted","shelf-life-manager-v1_aikey","shelf-life-manager-v1_todo"]
+    + actual - expected
+    
+      [
+    +   'shelf-life-manager-v1_corrupted',
+    +   'shelf-life-manager-v1_aikey',
+        'shelf-life-manager-v1_todo'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'shelf-life-manager-v1_todo'
+  actual:
+    0: 'shelf-life-manager-v1_corrupted'
+    1: 'shelf-life-manager-v1_aikey'
+    2: 'shelf-life-manager-v1_todo'
+  operator: 'deepStrictEqual'
+  stack: |-
+    /Users/LXH/claude/CC Helper/miniprogram/tests/export-backup.test.js:298:12
+    async TestContext.<anonymous> (/Users/LXH/claude/CC Helper/miniprogram/tests/export-backup.test.js:292:3)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: 独立导出：updatedAt = **数据更新时间**（存储原值），exportedAt = **导出时刻**（两者各归其位）
+ok 39 - 独立导出：updatedAt = **数据更新时间**（存储原值），exportedAt = **导出时刻**（两者各归其位）
+  ---
+  duration_ms: 0.609167
+  type: 'test'
+  ...
+# Subtest: 信封构造是**同一份**（组合备份的 todo 与独立导出共用 `exportTasksPayload`）
+ok 40 - 信封构造是**同一份**（组合备份的 todo 与独立导出共用 `exportTasksPayload`）
+  ---
+  duration_ms: 0.504875
+  type: 'test'
+  ...
+1..40
+# tests 40
+# suites 0
+# pass 10
+# fail 30
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 104.341
+
+EXIT_CODE: 1

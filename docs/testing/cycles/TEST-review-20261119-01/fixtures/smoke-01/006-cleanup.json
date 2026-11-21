@@ -1,0 +1,30 @@
+{
+  "files": [
+    {
+      "path": "http://usr/TR19-large.png",
+      "existed": true,
+      "remains": false
+    },
+    {
+      "path": "http://usr/TR19-A.png",
+      "existed": true,
+      "remains": false
+    },
+    {
+      "path": "http://usr/TR19-B.png",
+      "existed": true,
+      "remains": false
+    },
+    {
+      "path": "http://usr/TR19-C.png",
+      "existed": true,
+      "remains": false
+    },
+    {
+      "path": "http://usr/TR19-wide.png",
+      "existed": true,
+      "remains": false
+    }
+  ],
+  "probe": "undefined"
+}

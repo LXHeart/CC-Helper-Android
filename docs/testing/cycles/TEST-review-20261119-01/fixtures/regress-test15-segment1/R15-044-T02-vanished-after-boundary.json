@@ -1,0 +1,53 @@
+{
+  "log": [
+    {
+      "at": 1795167857222,
+      "seq": 0,
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "rule": "",
+      "label": ""
+    },
+    {
+      "at": 1795167857222,
+      "seq": 1,
+      "op": "getStorageCallback",
+      "key": "shelf-life-manager-v1_todo",
+      "type": "success"
+    },
+    {
+      "at": 1795167857224,
+      "seq": 2,
+      "op": "toast",
+      "title": "这条待办已经不在了"
+    },
+    {
+      "at": 1795167857239,
+      "seq": 3,
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "rule": "",
+      "label": ""
+    },
+    {
+      "at": 1795167857241,
+      "seq": 4,
+      "op": "getStorageCallback",
+      "key": "shelf-life-manager-v1_todo",
+      "type": "success"
+    }
+  ],
+  "pending": 0,
+  "holds": 0,
+  "rules": [
+    {
+      "api": "setStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "mode": "fail",
+      "left": 0,
+      "label": "R15-044-T02-same-page"
+    }
+  ],
+  "privacy": "success",
+  "outbound": 0
+}

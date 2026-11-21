@@ -1,0 +1,21 @@
+{
+  "label": "ledger-array",
+  "flags": {
+    "item": false,
+    "ledger": true,
+    "todo": false,
+    "weight": false
+  },
+  "modulePath": "pages/ledger/index",
+  "moduleError": true,
+  "badRawUnchanged": true,
+  "retry": true,
+  "recovered": {
+    "item": false,
+    "ledger": false,
+    "todo": false,
+    "weight": false
+  },
+  "newReads": 3,
+  "writes": 0
+}

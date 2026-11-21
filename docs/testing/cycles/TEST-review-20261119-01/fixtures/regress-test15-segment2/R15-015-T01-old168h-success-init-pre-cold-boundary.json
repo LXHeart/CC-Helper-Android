@@ -1,0 +1,109 @@
+{
+  "log": [
+    {
+      "at": 1795172869483,
+      "seq": 0,
+      "op": "modal",
+      "title": "确认清空待办",
+      "controlled": true,
+      "response": "confirm"
+    },
+    {
+      "at": 1795172869484,
+      "seq": 1,
+      "op": "removeStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "rule": "fail",
+      "label": "R15-018-T01-a4-list-fail"
+    },
+    {
+      "at": 1795172869484,
+      "seq": 2,
+      "op": "removeStorageCallback",
+      "key": "shelf-life-manager-v1_todo",
+      "type": "fail"
+    },
+    {
+      "at": 1795172869484,
+      "seq": 3,
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "rule": "",
+      "label": ""
+    },
+    {
+      "at": 1795172869485,
+      "seq": 4,
+      "op": "getStorageCallback",
+      "key": "shelf-life-manager-v1_todo",
+      "type": "success"
+    },
+    {
+      "at": 1795172869485,
+      "seq": 5,
+      "op": "toast",
+      "title": "清空待办失败，请重试"
+    },
+    {
+      "at": 1795172870122,
+      "seq": 6,
+      "op": "getStorageSync",
+      "key": "shelf-life-manager-v1_aikey"
+    },
+    {
+      "at": 1795172870124,
+      "seq": 7,
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "rule": "",
+      "label": ""
+    },
+    {
+      "at": 1795172870126,
+      "seq": 8,
+      "op": "getStorageCallback",
+      "key": "shelf-life-manager-v1_todo",
+      "type": "success"
+    },
+    {
+      "at": 1795172874034,
+      "seq": 9,
+      "op": "getStorageSync",
+      "key": "shelf-life-manager-v1_aikey"
+    },
+    {
+      "at": 1795172874037,
+      "seq": 10,
+      "op": "getStorageSync",
+      "key": "shelf-life-manager-v1_aikey"
+    },
+    {
+      "at": 1795172874039,
+      "seq": 11,
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "rule": "",
+      "label": ""
+    },
+    {
+      "at": 1795172874041,
+      "seq": 12,
+      "op": "getStorageCallback",
+      "key": "shelf-life-manager-v1_todo",
+      "type": "success"
+    }
+  ],
+  "pending": 0,
+  "holds": 0,
+  "rules": [
+    {
+      "api": "removeStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "mode": "fail",
+      "left": 0,
+      "label": "R15-018-T01-a4-list-fail"
+    }
+  ],
+  "privacy": "success",
+  "outbound": 0
+}

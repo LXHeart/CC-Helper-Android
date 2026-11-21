@@ -1,0 +1,6 @@
+  ✓ sync-pass
+  ✗ sync-fail → sentinel sync
+  ✓ async-pass
+  ✗ async-fail → sentinel async
+  ✗ async-empty-rejection → undefined
+{"checks":5,"expectedFailures":3,"order":["sync","async","after-await"],"result":"PASS"}

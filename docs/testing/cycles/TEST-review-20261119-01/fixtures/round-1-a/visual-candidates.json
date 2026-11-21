@@ -1,0 +1,150 @@
+{
+  "run": "round-1-a-20261119-01",
+  "batch_size": 8,
+  "images": [
+    {
+      "criterion_id": "V-A-01",
+      "tc": "E2E-TC-review-007",
+      "batch": "A-visual-1",
+      "image": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/round-1-a/TC007-a1-01-categories.png",
+      "sha256": "39fde6b40b0c49ae00c203dd45e39c1fb746631c17e70269c08439a399b4804a",
+      "criterion": "默认三类行前置且不出现重命名/删除控件，自定义行有操作入口",
+      "expected_source": "expiry F04 AC01/a1",
+      "capture_facts": "分类管理真实入口，5类/0,1,0,0,2计数；截图位于新建之前",
+      "self_check": {
+        "actual_image_read": true,
+        "correct_page_and_object": true,
+        "unrelated_overlay": false,
+        "product_toast_or_modal_preserved": true,
+        "criterion_moment": true
+      },
+      "visual_status": "PENDING_INDEPENDENT_JUDGE"
+    },
+    {
+      "criterion_id": "V-A-02",
+      "tc": "E2E-TC-review-008",
+      "batch": "A-visual-1",
+      "image": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/round-1-a/TC008-a1-01-todo-settings.png",
+      "sha256": "a65bd2dd12de451b7962a41532350853452b2eaeaca3eb172fcd2261687867d5",
+      "criterion": "待办分组可见3条数量、导出待办JSON与清空待办两个动作",
+      "expected_source": "todo F07 AC01/a1",
+      "capture_facts": "真实待办设置分组；首轮夹具时间戳错误不影响三条数量/控件可见性",
+      "self_check": {
+        "actual_image_read": true,
+        "correct_page_and_object": true,
+        "unrelated_overlay": false,
+        "product_toast_or_modal_preserved": true,
+        "criterion_moment": true
+      },
+      "visual_status": "PENDING_INDEPENDENT_JUDGE"
+    },
+    {
+      "criterion_id": "V-A-03",
+      "tc": "E2E-TC-review-010",
+      "batch": "A-visual-1",
+      "image": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/round-1-a/TC010-a1-01-write-failure.png",
+      "sha256": "ed0a09f718a510e01d38f2ff8829c7281073a8daf164c3da2cb7c712d3381b5d",
+      "criterion": "保存失败时标题TR19-F与备注TR19失败保留仍可见，并有保存失败提示",
+      "expected_source": "todo F07 AC07/a1",
+      "capture_facts": "真实保存首wx写失败后的表单；产品toast保留不移除",
+      "self_check": {
+        "actual_image_read": true,
+        "correct_page_and_object": true,
+        "unrelated_overlay": false,
+        "product_toast_or_modal_preserved": true,
+        "criterion_moment": true
+      },
+      "visual_status": "PENDING_INDEPENDENT_JUDGE"
+    },
+    {
+      "criterion_id": "V-A-04",
+      "tc": "E2E-TC-review-011",
+      "batch": "A-visual-1",
+      "image": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/round-1-a/TC011-a1-01-recovery.png",
+      "sha256": "e9df6bff4d1945ba52a589f2c0e126aab0dff0ecae90a6c666532b0518e838ed",
+      "criterion": "非法JSON首次恢复显示“数据读取异常，已重置”提示",
+      "expected_source": "expiry F01 AC03/a1",
+      "capture_facts": "官方冷刷新后首次截图；产品toast在画面内；不能证明第二次不提示",
+      "self_check": {
+        "actual_image_read": true,
+        "correct_page_and_object": true,
+        "unrelated_overlay": false,
+        "product_toast_or_modal_preserved": true,
+        "criterion_moment": true
+      },
+      "visual_status": "PENDING_INDEPENDENT_JUDGE"
+    },
+    {
+      "criterion_id": "V-A-05",
+      "tc": "E2E-TC-review-015",
+      "batch": "A-visual-1",
+      "image": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/round-1-a/TC015-a1-01-native-confirm.png",
+      "sha256": "2654d2f5ed62bd232566b54d72077f1c56ff0038eda5d29fb3b1ba6ed8ab130a",
+      "criterion": "系统确认提示明确清除3条已完成待办并提供取消/确定",
+      "expected_source": "todo F07 AC11/a1",
+      "capture_facts": "真实清除已完成按钮打开原生modal；确认按钮未执行，不等同通过确认链",
+      "self_check": {
+        "actual_image_read": true,
+        "correct_page_and_object": true,
+        "unrelated_overlay": false,
+        "product_toast_or_modal_preserved": true,
+        "criterion_moment": true
+      },
+      "visual_status": "PENDING_INDEPENDENT_JUDGE"
+    },
+    {
+      "criterion_id": "V-A-06",
+      "tc": "E2E-TC-review-017",
+      "batch": "A-visual-1",
+      "image": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/round-1-a/TC017-a1-ledger-amount-01.png",
+      "sha256": "5a66bd591dee27d7571b9aad8fdb3d9b6aff8b92edd295e961beaf0ebb5affbc",
+      "criterion": "单一坏账目源时记账卡显示读取失败及查看出口，其他三卡显示正常数据",
+      "expected_source": "project A29/a1",
+      "capture_facts": "四卡同屏、ledger卡失败；其余物品1/待办3/体重135斤",
+      "self_check": {
+        "actual_image_read": true,
+        "correct_page_and_object": true,
+        "unrelated_overlay": false,
+        "product_toast_or_modal_preserved": true,
+        "criterion_moment": true
+      },
+      "visual_status": "PENDING_INDEPENDENT_JUDGE"
+    },
+    {
+      "criterion_id": "V-A-07",
+      "tc": "E2E-TC-review-017",
+      "batch": "A-visual-1",
+      "image": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/round-1-a/TC017-a2-ledger-unparseable-date-01.png",
+      "sha256": "fec15a18b74659c6be3a673557a23980e2e684f4df2561794f09a509f587d7ec",
+      "criterion": "有不可解析日期账目时应出现日期未知分组及校正提示",
+      "expected_source": "ledger F01 异常与边界第77行",
+      "capture_facts": "真实ledger模块全当前页面截图与对应WXML；原date=not-a-date；预期判据，不预填判定",
+      "self_check": {
+        "actual_image_read": true,
+        "correct_page_and_object": true,
+        "unrelated_overlay": false,
+        "product_toast_or_modal_preserved": true,
+        "criterion_moment": true
+      },
+      "visual_status": "PENDING_INDEPENDENT_JUDGE"
+    },
+    {
+      "criterion_id": "V-A-08",
+      "tc": "E2E-TC-review-017",
+      "batch": "A-visual-1",
+      "image": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/round-1-a/TC017-a2-ledger-uncalculable-amount-01.png",
+      "sha256": "9679993637628432510d365bbb722e5ba390f821c3e24d7bcfdfad86a20cc376",
+      "criterion": "无法可靠计算金额时应显示读取异常，不把该账目显示为0元",
+      "expected_source": "ledger F01 异常与边界第77行/AC09",
+      "capture_facts": "真实ledger模块；原amountFen=bad；当前页展示记录与汇总，产品状态未移除",
+      "self_check": {
+        "actual_image_read": true,
+        "correct_page_and_object": true,
+        "unrelated_overlay": false,
+        "product_toast_or_modal_preserved": true,
+        "criterion_moment": true
+      },
+      "visual_status": "PENDING_INDEPENDENT_JUDGE"
+    }
+  ]
+}

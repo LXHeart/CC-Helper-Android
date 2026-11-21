@@ -1,0 +1,61 @@
+{
+  "paths": [
+    {
+      "path": "http://usr/TR19D-A.png",
+      "existed": true,
+      "exists": false
+    },
+    {
+      "path": "http://usr/TR19D-B.png",
+      "existed": true,
+      "exists": false
+    },
+    {
+      "path": "http://usr/TR19D-small.png",
+      "existed": true,
+      "exists": false
+    },
+    {
+      "path": "http://usr/TR19D-wide.png",
+      "existed": true,
+      "exists": false
+    },
+    {
+      "path": "http://usr/TR19D-h8000.png",
+      "existed": true,
+      "exists": false
+    },
+    {
+      "path": "http://usr/TR19D-plus1.png",
+      "existed": true,
+      "exists": false
+    },
+    {
+      "path": "http://usr/TR19D-grid.png",
+      "existed": true,
+      "exists": false
+    },
+    {
+      "path": "http://usr/TR19D-alpha.png",
+      "existed": true,
+      "exists": false
+    },
+    {
+      "path": "http://usr/TR19D-water.png",
+      "existed": true,
+      "exists": false
+    },
+    {
+      "path": "http://tmp/YwIncKc9i0SZ403c3f02b4913c8a88c267b496b0d39b.jpg",
+      "existed": false,
+      "exists": false
+    },
+    {
+      "path": "http://usr/cc-helper-work/work-1795113091848-1-cayrkveh20m.jpg",
+      "existed": false,
+      "exists": false
+    }
+  ],
+  "remaining": [],
+  "pending": []
+}

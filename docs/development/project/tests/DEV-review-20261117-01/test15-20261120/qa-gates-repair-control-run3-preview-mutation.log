@@ -1,0 +1,19 @@
+小程序守卫（minicheck）  2026-11-20 03:13:26
+仓库根     /private/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/test15-gates-repair-controls-6keabfnl
+
+【A1 骨架齐全】
+
+【A2 L1 等价且可测】
+
+【A3 存储层合规（§14.4 ①③④⑤）】
+
+【A4 迁移清单逐行落地（§14.4）】
+
+【A5 禁止项守卫】
+
+【A6 三闸不退步】
+  ✗ 埋点的**「使用数据」开关 / 数据未就绪**必须真的不上报（DoD 36 / DoD 51 / DoD 62 · 不变量 5） → F18 synchronous previews must not mutate memory
+
+==============================================
+❌ 小程序守卫失败 1 项：
+   - 埋点的**「使用数据」开关 / 数据未就绪**必须真的不上报（DoD 36 / DoD 51 / DoD 62 · 不变量 5） → F18 synchronous previews must not mutate memory

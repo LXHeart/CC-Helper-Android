@@ -1,0 +1,89 @@
+{
+  "schema": "fused-file-baseline-v1",
+  "algorithm": "sha256(utf8(LF.join(sorted_path + \":\" + sha256(file_bytes))));no-final-LF",
+  "path_base": "project-root",
+  "root": "/Users/LXH/claude/CC Helper",
+  "files": [
+    {
+      "path": "miniprogram/tests/_page-helpers.js",
+      "size": 8666,
+      "sha256": "a6fdef7808fd49ffa309f4373ea499064a20cf6d346bb523c9a264b61204ec9d"
+    },
+    {
+      "path": "miniprogram/tests/_review-a1-fixture.cjs",
+      "size": 3361,
+      "sha256": "c74627e3dcc622a5579ecfc868134d0b271727977b4789e2153adb9284118e44"
+    },
+    {
+      "path": "miniprogram/tests/_review-a2-fixture.cjs",
+      "size": 4113,
+      "sha256": "4241963721fd7730e94d1c876d9c9bfde89509bf04c3130a88c7edd37602ce6b"
+    },
+    {
+      "path": "miniprogram/tests/alerts-muted-dnd.test.js",
+      "size": 15330,
+      "sha256": "b7f80bb5f4f64c511138fdbb4d420706d775fe834deb9832e0e171c3e24b56b3"
+    },
+    {
+      "path": "miniprogram/tests/alerts.test.js",
+      "size": 10869,
+      "sha256": "764c2a750a8b5fb0ceb38de65771cac7c1a31911e51418cccfd9e0c2190195c3"
+    },
+    {
+      "path": "miniprogram/tests/cr007-cr008-alerts-persist.test.js",
+      "size": 14530,
+      "sha256": "2e6391325b9d0a556b5da8b24d022de8330c488f8d2ed2a0cfb3a713b6a3e000"
+    },
+    {
+      "path": "miniprogram/tests/export-backup.test.js",
+      "size": 17824,
+      "sha256": "3cfdb04ebbf9df98c0f88d3924b6267b828f0f58f3e072bc3cf2d5c17c944579"
+    },
+    {
+      "path": "miniprogram/tests/review-a1-storage.test.js",
+      "size": 10673,
+      "sha256": "1b9727ff1490547bc52ee7009ea6142de99f7c1c3b7fb52a45becd02b2725a8b"
+    },
+    {
+      "path": "miniprogram/tests/review-a2-pages.test.js",
+      "size": 10185,
+      "sha256": "5700a53ed5d4b6a66de20bb1e12ff1acf2dc0e13ff1d8614c1cbfd32404b530d"
+    },
+    {
+      "path": "miniprogram/tests/review-cr1-session.test.js",
+      "size": 19550,
+      "sha256": "bfe35f8423bb742bf4ae06c7a28aba809b5e06f261d5d27ab3aed73af98d6244"
+    },
+    {
+      "path": "miniprogram/tests/review-cr3-state.test.js",
+      "size": 6166,
+      "sha256": "2bf1fd70c025cace6f0e87de0ec19bcd81853423f916a692bc50ad9bc78102fa"
+    },
+    {
+      "path": "miniprogram/tests/review-test15-data.test.js",
+      "size": 16459,
+      "sha256": "093122f15164757f8ece637b7b467ccef49e806d83cb4bdba556611037e74bd0"
+    },
+    {
+      "path": "miniprogram/tests/storage-queue.test.js",
+      "size": 35640,
+      "sha256": "e24379bc03e53e04f22868ad62766acf60b4a9c792e44e639619101169c368b2"
+    },
+    {
+      "path": "miniprogram/tests/t-todo-001-pages.test.js",
+      "size": 39761,
+      "sha256": "9038b2f317ecc0dd7d52f1564ec2a5ba98c556c22f62677c8f797ce4e5902293"
+    },
+    {
+      "path": "miniprogram/tests/todo-store.test.js",
+      "size": 15726,
+      "sha256": "e09e1f4fbffd3b7278edb43f7f0724af0e1f9dbe40065c72c29b7460aaa93317"
+    },
+    {
+      "path": "miniprogram/tests/todo.test.js",
+      "size": 37949,
+      "sha256": "3857e1b542033b51adc8da890e36322d9b9a0d5940fb538d62d37cc13df0702c"
+    }
+  ],
+  "aggregate_sha256": "d068cdec20fab0c6ebb7e93ee97e66b9891e6ddbbc8ea2acd043ce2537cdd016"
+}

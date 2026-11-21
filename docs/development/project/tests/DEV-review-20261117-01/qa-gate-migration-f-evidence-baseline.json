@@ -1,0 +1,195 @@
+{
+  "schema": "fused-file-baseline-v1",
+  "algorithm": "sha256(utf8(LF.join(sorted_path + \":\" + sha256(file_bytes))));no-final-LF",
+  "path_base": "project-root",
+  "root": "/Users/LXH/claude/CC Helper",
+  "files": [
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-gate-migration-f-baseline-verification.json",
+      "size": 759,
+      "sha256": "9c07ac7dacf16131a0a9179b3723ec56158eb8e02fd9daddbd8730cbf5326b51"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-gate-migration-f-before-minicheck.js",
+      "size": 737163,
+      "sha256": "ecab46514ce77a34f898c9f9ac8ce5962782182c4f4196efd3b36b9af447b8d8"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-gate-migration-f-diff-check-final.json",
+      "size": 470,
+      "sha256": "a4c4b45697499ff0f1b3da1fc2dd5b5eb1e07334d59b5939723b36a51b34931c"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-gate-migration-f-diff-check-final.stderr",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-gate-migration-f-diff-check-final.stdout",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-gate-migration-f-dispatch-error.json",
+      "size": 869,
+      "sha256": "67a9794d3d943572264fc0765dc90cb03362c64de415d5069e2cc8e2055b68db"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-gate-migration-f-evidence-index.md",
+      "size": 2018,
+      "sha256": "69542e78d002ddfc4ee28bc4d99769365d0625990e19660bc661c0d92cec27b5"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-gate-migration-f-executable-baseline.json",
+      "size": 73246,
+      "sha256": "7cf89c9ec057b2b0b22229528becaab8dc4addff643c2a9133532d5f47455d98"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-gate-migration-f-incremental-run1.patch",
+      "size": 37379,
+      "sha256": "b44329c6aec74fd83e958e605be1f0a5e34588183fd55301002e48ff291b15a5"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-gate-migration-f-incremental.patch",
+      "size": 38612,
+      "sha256": "7eef641f163b8017fdbf6e89e8cc94350a07aa366a74bf526f6b530f322dc0cd"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-gate-migration-f-input-baseline.json",
+      "size": 74002,
+      "sha256": "28c722cbfd953c424aa5d7e4c0f21251f4b4f06d1f2393062d0d93a0039c4056"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-gate-migration-f-mapping.json",
+      "size": 14416,
+      "sha256": "2de16474a8eef92e5f0767de332b19809412e4dbd2cf7d8e2cf029226d89fc73"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-gate-migration-f-minicheck-run1.json",
+      "size": 434,
+      "sha256": "01703dbd9f6bf5a9e0e9b370a077606ee662dceb75a57aa874adac47acb8452d"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-gate-migration-f-minicheck-run1.stderr",
+      "size": 7287,
+      "sha256": "58b2a79846f4d0811cc44f550e7c281f0e1fab56e5938119d0a4353cfaa28559"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-gate-migration-f-minicheck-run1.stdout",
+      "size": 29752,
+      "sha256": "2e90a952cb872f37dd20ce2de08502aaa303dd6ba0d930bcd5cbd6d8d8dca389"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-gate-migration-f-output-baseline.json",
+      "size": 74006,
+      "sha256": "91ca0409eb8168e67e3c7b835e17093c774d86dbe75c8a74c2bc5f74c3d69690"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-gate-migration-f-output-minicheck.js",
+      "size": 744082,
+      "sha256": "24887cf8781f51f887df1a4d4e573fabb867d576d8b7386909cabd0344e67201"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-gate-migration-f-preservation.json",
+      "size": 36752,
+      "sha256": "650366852d87322d9e382de14144f0af188c30e3ca4d9ccdfcf3ee384c90b652"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-gate-migration-f-record.md",
+      "size": 8422,
+      "sha256": "815bfdcfdccd2fe275d3b0207144ef56615e88e4fa804d6bc7cf3c42286cc583"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-gate-migration-f-release.json",
+      "size": 602,
+      "sha256": "15e88a69a0eb6090d8681a127d1a1876939788fe8c1393f10841425ac23968d7"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-gate-migration-f-results.json",
+      "size": 5593,
+      "sha256": "1453cb89192ad6fa0452f7c4750603dc09e9758f6040a0153dc2082e97ad3bfa"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-gate-migration-f-run.py",
+      "size": 1226,
+      "sha256": "9ffbb1e01e35b6bd7b5163a029de913070ed5b7b5b2457cdf6bae0ef17c195e1"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-gate-migration-f-run1-minicheck.js",
+      "size": 744006,
+      "sha256": "f46615a026af4e47f642f49316faabd0d07afb425c8163ef29f8da6dbdfcd063"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-gate-migration-f-runner-probe-green.json",
+      "size": 506,
+      "sha256": "f1aa38e21c432c527028658e32ffd23b78046952d13c86675d314f0f12fbc1b3"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-gate-migration-f-runner-probe-green.stderr",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-gate-migration-f-runner-probe-green.stdout",
+      "size": 234,
+      "sha256": "bb248654b284ec1aa9aaac4f980ec0d217f5be6dffbf09d479cabf46727d6afb"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-gate-migration-f-runner-probe-red.json",
+      "size": 506,
+      "sha256": "8266db90ff558d35e0e7045ce405a160882af83383484faad1f221829ad1c8b4"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-gate-migration-f-runner-probe-red.stderr",
+      "size": 300,
+      "sha256": "69dbb1ac6f226af736b5a7be61f1a3739925fc5a2cbcb3bbb624018932366e61"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-gate-migration-f-runner-probe-red.stdout",
+      "size": 131,
+      "sha256": "e3fe19a6a53c9c05b5708659144908b21791887bf0ea9858de2a162318512c7c"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-gate-migration-f-runner-probe.cjs",
+      "size": 1214,
+      "sha256": "8a679d9cb19e2977cd83a88c289bddcd534fab17d09c90e73ed00e8952e91a9a"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-gate-migration-f-selected-final.json",
+      "size": 502,
+      "sha256": "397c6ac5e06070026fad37448beab3f30656a1bca1f26859b2cb3aa3af24ddc7"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-gate-migration-f-selected-final.stderr",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-gate-migration-f-selected-final.stdout",
+      "size": 2737,
+      "sha256": "8685c0cd23510aa9a296e355320983e8f84dcf5011b41abb9079dd0f88fd418f"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-gate-migration-f-selected.cjs",
+      "size": 1344,
+      "sha256": "1dca3ec63157219d95156a57e0a5a6545d605ab64332a03965657336565ae684"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-gate-migration-f-syntax-final.json",
+      "size": 449,
+      "sha256": "26ee54b4aff96be93c88ba4e33aae3b8356093e93ca01dd4a903f48d5b2ecfe3"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-gate-migration-f-syntax-final.stderr",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-gate-migration-f-syntax-final.stdout",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "aggregate_sha256": "a6c2bff332653fb5a924e05a7a05871d770475bfdfe054ea56745b22674a61ba",
+  "captured_at": "2026-11-17T14:20:47.632269+08:00"
+}

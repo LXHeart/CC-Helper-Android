@@ -1,0 +1,335 @@
+[
+  {
+    "id": "css-js-gap-valid",
+    "started_at": "2026-11-17T15:14:25.483825+08:00",
+    "ended_at": "2026-11-17T15:14:25.897330+08:00",
+    "exit": 0,
+    "expected": "PASS",
+    "actual": "PASS",
+    "selected": 1,
+    "excluded": 187,
+    "pass_lines": [
+      "  ✓ 迁移清单逐行对账：§14.4 每一行「原型用法 → 迁移做法」在小程序端都有落点"
+    ],
+    "fail_lines": [],
+    "control_passed": true
+  },
+  {
+    "id": "css-wxss-gap-invalid",
+    "started_at": "2026-11-17T15:14:25.897507+08:00",
+    "ended_at": "2026-11-17T15:14:26.158072+08:00",
+    "exit": 1,
+    "expected": "FAIL",
+    "actual": "FAIL",
+    "selected": 1,
+    "excluded": 187,
+    "pass_lines": [],
+    "fail_lines": [
+      "  ✗ 迁移清单逐行对账：§14.4 每一行「原型用法 → 迁移做法」在小程序端都有落点 → miniprogram/ 仍残留 CSS gap 声明：miniprogram/pages/kit/collage.wxss"
+    ],
+    "control_passed": true
+  },
+  {
+    "id": "css-inline-gap-invalid",
+    "started_at": "2026-11-17T15:14:26.158245+08:00",
+    "ended_at": "2026-11-17T15:14:26.411527+08:00",
+    "exit": 1,
+    "expected": "FAIL",
+    "actual": "FAIL",
+    "selected": 1,
+    "excluded": 187,
+    "pass_lines": [],
+    "fail_lines": [
+      "  ✗ 迁移清单逐行对账：§14.4 每一行「原型用法 → 迁移做法」在小程序端都有落点 → miniprogram/ 仍残留 CSS gap 声明：miniprogram/pages/overview/index.wxml"
+    ],
+    "control_passed": true
+  },
+  {
+    "id": "i18n-missing-leaf",
+    "started_at": "2026-11-17T15:14:26.411689+08:00",
+    "ended_at": "2026-11-17T15:14:26.493882+08:00",
+    "exit": 1,
+    "expected": "FAIL",
+    "actual": "FAIL",
+    "selected": 1,
+    "excluded": 187,
+    "pass_lines": [],
+    "fail_lines": [
+      "  ✗ i18n 字典覆盖：页面里引用的每个文案键都必须在字典里存在 → miniprogram/pages/kit/collage.js 引用了字典里不存在的文案键 kit.collage.imageInvalidTypo"
+    ],
+    "control_passed": true
+  },
+  {
+    "id": "i18n-wrong-namespace-leaf",
+    "started_at": "2026-11-17T15:14:26.494044+08:00",
+    "ended_at": "2026-11-17T15:14:26.579996+08:00",
+    "exit": 1,
+    "expected": "FAIL",
+    "actual": "FAIL",
+    "selected": 1,
+    "excluded": 187,
+    "pass_lines": [],
+    "fail_lines": [
+      "  ✗ i18n 字典覆盖：页面里引用的每个文案键都必须在字典里存在 → miniprogram/pages/kit/collage.js 引用了字典里不存在的文案键 kit.collage.clearRecoveryTitle"
+    ],
+    "control_passed": true
+  },
+  {
+    "id": "i18n-wrong-subnamespace",
+    "started_at": "2026-11-17T15:14:26.580149+08:00",
+    "ended_at": "2026-11-17T15:14:26.664200+08:00",
+    "exit": 1,
+    "expected": "FAIL",
+    "actual": "FAIL",
+    "selected": 1,
+    "excluded": 187,
+    "pass_lines": [],
+    "fail_lines": [
+      "  ✗ i18n 字典覆盖：页面里引用的每个文案键都必须在字典里存在 → miniprogram/pages/kit/collage.js 引用了字典里不存在的文案键 kit.settings"
+    ],
+    "control_passed": true
+  },
+  {
+    "id": "fmt-missing-field-even-with-other-call",
+    "started_at": "2026-11-17T15:14:26.664357+08:00",
+    "ended_at": "2026-11-17T15:14:26.747074+08:00",
+    "exit": 1,
+    "expected": "FAIL",
+    "actual": "FAIL",
+    "selected": 1,
+    "excluded": 187,
+    "pass_lines": [],
+    "fail_lines": [
+      "  ✗ 占位符纪律：字典里的每个 {n} 占位符都必须有对应文案使用它（防拼写漂移） → miniprogram/pages/kit/collage.js fmt(kit.collage.exportSummary, counts) 缺字段 saved"
+    ],
+    "control_passed": true
+  },
+  {
+    "id": "fmt-misspelled-field",
+    "started_at": "2026-11-17T15:14:26.747251+08:00",
+    "ended_at": "2026-11-17T15:14:26.828762+08:00",
+    "exit": 1,
+    "expected": "FAIL",
+    "actual": "FAIL",
+    "selected": 1,
+    "excluded": 187,
+    "pass_lines": [],
+    "fail_lines": [
+      "  ✗ 占位符纪律：字典里的每个 {n} 占位符都必须有对应文案使用它（防拼写漂移） → miniprogram/pages/kit/collage.js fmt(kit.collage.exportSummary, counts) 缺字段 failed"
+    ],
+    "control_passed": true
+  },
+  {
+    "id": "fmt-dynamic-object",
+    "started_at": "2026-11-17T15:14:26.828913+08:00",
+    "ended_at": "2026-11-17T15:14:26.912044+08:00",
+    "exit": 1,
+    "expected": "FAIL",
+    "actual": "FAIL",
+    "selected": 1,
+    "excluded": 187,
+    "pass_lines": [],
+    "fail_lines": [
+      "  ✗ 占位符纪律：字典里的每个 {n} 占位符都必须有对应文案使用它（防拼写漂移） → miniprogram/pages/kit/collage.js fmt 参数 counts 不是当前方法中明确的对象字面量"
+    ],
+    "control_passed": true
+  },
+  {
+    "id": "fmt-out-of-scope-object",
+    "started_at": "2026-11-17T15:14:26.912217+08:00",
+    "ended_at": "2026-11-17T15:14:27.000255+08:00",
+    "exit": 1,
+    "expected": "FAIL",
+    "actual": "FAIL",
+    "selected": 1,
+    "excluded": 187,
+    "pass_lines": [],
+    "fail_lines": [
+      "  ✗ 占位符纪律：字典里的每个 {n} 占位符都必须有对应文案使用它（防拼写漂移） → miniprogram/pages/kit/collage.js fmt 参数 counts 不是当前方法中明确的对象字面量"
+    ],
+    "control_passed": true
+  },
+  {
+    "id": "ready-missing-catch",
+    "started_at": "2026-11-17T15:14:27.000563+08:00",
+    "ended_at": "2026-11-17T15:14:27.332893+08:00",
+    "exit": 1,
+    "expected": "FAIL",
+    "actual": "FAIL",
+    "selected": 1,
+    "excluded": 187,
+    "pass_lines": [],
+    "fail_lines": [
+      "  ✗ UX-A-29 · `ready.then` 链必须有 `.catch`（除 app.js 源头那 1 处） → UX-A-29 · `ready.then` 链必须有 `.catch`：以下 1 处链**缺错误处理** → 读盘失败会变成未处理的 Promise 拒绝（体验规范 §2.1 D-5 / §2.5 改法 2 / §6.1 UX-A-29）："
+    ],
+    "control_passed": true
+  },
+  {
+    "id": "ready-scanner-omits-record",
+    "started_at": "2026-11-17T15:14:27.333063+08:00",
+    "ended_at": "2026-11-17T15:14:27.650157+08:00",
+    "exit": 1,
+    "expected": "FAIL",
+    "actual": "FAIL",
+    "selected": 1,
+    "excluded": 187,
+    "pass_lines": [],
+    "fail_lines": [
+      "  ✗ UX-A-29 · `ready.then` 链必须有 `.catch`（除 app.js 源头那 1 处） → UX-A-29 扫描范围/链位置不完整：独立枚举 116 文件 / 32 链；扫描器 116 / 32"
+    ],
+    "control_passed": true
+  },
+  {
+    "id": "ready-extra-unhandled-chain",
+    "started_at": "2026-11-17T15:14:27.650314+08:00",
+    "ended_at": "2026-11-17T15:14:27.957851+08:00",
+    "exit": 1,
+    "expected": "FAIL",
+    "actual": "FAIL",
+    "selected": 1,
+    "excluded": 187,
+    "pass_lines": [],
+    "fail_lines": [
+      "  ✗ UX-A-29 · `ready.then` 链必须有 `.catch`（除 app.js 源头那 1 处） → UX-A-29 · `ready.then` 链必须有 `.catch`：以下 1 处链**缺错误处理** → 读盘失败会变成未处理的 Promise 拒绝（体验规范 §2.1 D-5 / §2.5 改法 2 / §6.1 UX-A-29）："
+    ],
+    "control_passed": true
+  },
+  {
+    "id": "overview-known-R-only",
+    "started_at": "2026-11-17T15:14:27.958011+08:00",
+    "ended_at": "2026-11-17T15:14:28.114057+08:00",
+    "exit": 0,
+    "expected": "PASS",
+    "actual": "PASS",
+    "selected": 1,
+    "excluded": 187,
+    "pass_lines": [
+      "  ✓ UX-A-21 · 禁用态必须有非颜色线索：置灰 / 禁用元素附近必须有可见文字、图标变化、描边加粗或文字装饰"
+    ],
+    "fail_lines": [],
+    "control_passed": true
+  },
+  {
+    "id": "overview-known-choice-only",
+    "started_at": "2026-11-17T15:14:28.114238+08:00",
+    "ended_at": "2026-11-17T15:14:28.279432+08:00",
+    "exit": 0,
+    "expected": "PASS",
+    "actual": "PASS",
+    "selected": 1,
+    "excluded": 187,
+    "pass_lines": [
+      "  ✓ UX-A-21 · 禁用态必须有非颜色线索：置灰 / 禁用元素附近必须有可见文字、图标变化、描边加粗或文字装饰"
+    ],
+    "fail_lines": [],
+    "control_passed": true
+  },
+  {
+    "id": "overview-hints-removed",
+    "started_at": "2026-11-17T15:14:28.279640+08:00",
+    "ended_at": "2026-11-17T15:14:28.456441+08:00",
+    "exit": 1,
+    "expected": "FAIL",
+    "actual": "FAIL",
+    "selected": 1,
+    "excluded": 187,
+    "pass_lines": [],
+    "fail_lines": [
+      "  ✗ UX-A-21 · 禁用态必须有非颜色线索：置灰 / 禁用元素附近必须有可见文字、图标变化、描边加粗或文字装饰 → 这些禁用 / 置灰元素没有非颜色线索（§6.1 的 UX-A-21）："
+    ],
+    "control_passed": true
+  },
+  {
+    "id": "overview-unknown-runtime-hints",
+    "started_at": "2026-11-17T15:14:28.456632+08:00",
+    "ended_at": "2026-11-17T15:14:28.603625+08:00",
+    "exit": 1,
+    "expected": "FAIL",
+    "actual": "FAIL",
+    "selected": 1,
+    "excluded": 187,
+    "pass_lines": [],
+    "fail_lines": [
+      "  ✗ UX-A-21 · 禁用态必须有非颜色线索：置灰 / 禁用元素附近必须有可见文字、图标变化、描边加粗或文字装饰 → 这些禁用 / 置灰元素没有非颜色线索（§6.1 的 UX-A-21）："
+    ],
+    "control_passed": true
+  },
+  {
+    "id": "overview-wrong-namespace",
+    "started_at": "2026-11-17T15:14:28.603806+08:00",
+    "ended_at": "2026-11-17T15:14:28.741484+08:00",
+    "exit": 1,
+    "expected": "FAIL",
+    "actual": "FAIL",
+    "selected": 1,
+    "excluded": 187,
+    "pass_lines": [],
+    "fail_lines": [
+      "  ✗ UX-A-21 · 禁用态必须有非颜色线索：置灰 / 禁用元素附近必须有可见文字、图标变化、描边加粗或文字装饰 → 这些禁用 / 置灰元素没有非颜色线索（§6.1 的 UX-A-21）："
+    ],
+    "control_passed": true
+  },
+  {
+    "id": "overview-unpublished-alias",
+    "started_at": "2026-11-17T15:14:28.741658+08:00",
+    "ended_at": "2026-11-17T15:14:28.877906+08:00",
+    "exit": 1,
+    "expected": "FAIL",
+    "actual": "FAIL",
+    "selected": 1,
+    "excluded": 187,
+    "pass_lines": [],
+    "fail_lines": [
+      "  ✗ UX-A-21 · 禁用态必须有非颜色线索：置灰 / 禁用元素附近必须有可见文字、图标变化、描边加粗或文字装饰 → 这些禁用 / 置灰元素没有非颜色线索（§6.1 的 UX-A-21）："
+    ],
+    "control_passed": true
+  },
+  {
+    "id": "overview-choice-missing-leaf",
+    "started_at": "2026-11-17T15:14:28.878075+08:00",
+    "ended_at": "2026-11-17T15:14:29.017309+08:00",
+    "exit": 1,
+    "expected": "FAIL",
+    "actual": "FAIL",
+    "selected": 1,
+    "excluded": 187,
+    "pass_lines": [],
+    "fail_lines": [
+      "  ✗ UX-A-21 · 禁用态必须有非颜色线索：置灰 / 禁用元素附近必须有可见文字、图标变化、描边加粗或文字装饰 → 这些禁用 / 置灰元素没有非颜色线索（§6.1 的 UX-A-21）："
+    ],
+    "control_passed": true
+  },
+  {
+    "id": "overview-choice-runtime-leaf",
+    "started_at": "2026-11-17T15:14:29.017516+08:00",
+    "ended_at": "2026-11-17T15:14:29.157913+08:00",
+    "exit": 1,
+    "expected": "FAIL",
+    "actual": "FAIL",
+    "selected": 1,
+    "excluded": 187,
+    "pass_lines": [],
+    "fail_lines": [
+      "  ✗ UX-A-21 · 禁用态必须有非颜色线索：置灰 / 禁用元素附近必须有可见文字、图标变化、描边加粗或文字装饰 → 这些禁用 / 置灰元素没有非颜色线索（§6.1 的 UX-A-21）："
+    ],
+    "control_passed": true
+  },
+  {
+    "id": "impact-adjacent",
+    "started_at": "2026-11-17T15:14:29.158177+08:00",
+    "ended_at": "2026-11-17T15:14:29.369034+08:00",
+    "exit": 0,
+    "expected": "PASS",
+    "actual": "PASS",
+    "selected": 4,
+    "excluded": 184,
+    "pass_lines": [
+      "  ✓ i18n 键完整性（**按作用域**绑定命名空间：L 到底指哪个 ns 要判出来）",
+      "  ✓ WXML 里的每个 `{{L.xxx}}` 必须存在于**该页面的 L 命名空间**（一次覆盖 14 个页面）",
+      "  ✓ UX-A-03 · 纯图标 / 纯符号可点元素必须有可访问名称（aria-label）",
+      "  ✓ UX-A-16 · 动态状态元素必须有动态 aria-label（值来自状态字段）"
+    ],
+    "fail_lines": [],
+    "control_passed": true
+  }
+]

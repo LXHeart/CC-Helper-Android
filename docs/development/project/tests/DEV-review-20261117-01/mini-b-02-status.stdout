@@ -1,0 +1,16 @@
+{
+  "ok": true,
+  "tool": "check_wechatide_status",
+  "clientName": "Codex",
+  "result": {
+    "success": true,
+    "loginExpired": false,
+    "loginUser": "[redacted identity]",
+    "skillVersion": "0.3.11",
+    "skillPath": "/Applications/wechatwebdevtools.app/Contents/Resources/app.asar.unpacked/wechatide-skill",
+    "tokenRequired": false,
+    "cliTokenRequired": false,
+    "mcpTokenRequired": true,
+    "versionRelation": "equal"
+  }
+}

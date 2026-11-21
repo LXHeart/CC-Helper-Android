@@ -1,0 +1,914 @@
+{
+  "schema": "fused-file-baseline-v1",
+  "algorithm": "sha256(utf8(LF.join(sorted_path + \":\" + sha256(file_bytes))));no-final-LF",
+  "path_base": "project-root",
+  "root": "/Users/LXH/claude/CC Helper",
+  "files": [
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-artifact-checks.json",
+      "size": 1490,
+      "sha256": "ec152b78d6d0c4ab1af60f4429f12d998dadad24d6b3bac5ee9c1674247d74b1"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-artifact-ordered.png",
+      "size": 27939,
+      "sha256": "31d495e7ecc26ca04c4d6722e226fe4eeca994bd6da1ca71e5c96bba7d1803e4"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-artifact-original.png",
+      "size": 37240,
+      "sha256": "4de0a09724c13409a6e15fcce05c6fd7cddef997e3fbb8dedbacb4d0b1acd75a"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-author-check.cjs",
+      "size": 8317,
+      "sha256": "c35563a231c363362dd8d747c6cd22da227570d33da5d103921d71ae208372cd"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-author-run1.json",
+      "size": 225,
+      "sha256": "5e3c13a86c3d19834d99d802cfa5cde5a5a22906a5930522a9ca5198343c391f"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-author-run1.log",
+      "size": 1401,
+      "sha256": "203fb3803f88d0bbdae261b3d20260452f64df1bd5ab6f3cf778628690670978"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-cli.py",
+      "size": 1743,
+      "sha256": "d1ffe97082babeed184d123071aaeaff415eeff4543490e3c1ea0ee7ddf8272f"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-current-after-reload.run.json",
+      "size": 563,
+      "sha256": "778bc90e08ef5d771f996e1944fd23623c84433081e70f4a917c3c3d2658a20a"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-current-after-reload.stderr",
+      "size": 62,
+      "sha256": "da0c3353700bd7137d8d173519e47003bbe67e1b2116d8e97432fd4af5528f8f"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-current-after-reload.stdout",
+      "size": 303,
+      "sha256": "c148725c39f3b9fe9b396307e143b14018744c8424940b013f710e760891f3f2"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-current-mode.run.json",
+      "size": 502,
+      "sha256": "9884e7e651a36b8abcce7dbd88c62f67f7a65e747b565c0ef06d0c91fb898926"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-current-mode.stderr",
+      "size": 62,
+      "sha256": "da0c3353700bd7137d8d173519e47003bbe67e1b2116d8e97432fd4af5528f8f"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-current-mode.stdout",
+      "size": 255,
+      "sha256": "2eda79fd1d398911976a3690e1c5d7e03f77ddfc3028b42119ca75a8afa56a8c"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-current.run.json",
+      "size": 382,
+      "sha256": "c4c9e320f0e6398e91a27a92adf30fbcea44f5cf576856c8d235cc8b30b76a88"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-current.stderr",
+      "size": 66,
+      "sha256": "e71e5d295133a5818f37a70bed348cc38e49057cf65d446ed069055d35838056"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-current.stdout",
+      "size": 294,
+      "sha256": "75ac1a6cbdf11e6a80a837706b7c1bb8c32d4d3038ced8e0b4793de5550b48ac"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-delete-b-final.run.json",
+      "size": 430,
+      "sha256": "bb8db374696eaf7a76514c56ddd91cee3d5fcda3a51ba828eee048b1869c79e5"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-delete-b-final.stderr",
+      "size": 68,
+      "sha256": "08eb5b88a42fff3f161429f89e305a57790bc79365725c6656082ba4c13704b7"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-delete-b-final.stdout",
+      "size": 120,
+      "sha256": "d9767d41f89ffb702bdcfbfaa2cf2747ccca164cd31c1537f6cd8c0882bb4aab"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-final-static.json",
+      "size": 1199,
+      "sha256": "d93c916696e1c1d808f065481c1d788ddcb1540437e261c35b349dfb994417af"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-fixture-grid-run2.run.json",
+      "size": 1786,
+      "sha256": "487f123caa639d6cd87c66bc689248d36c25d641b27e4177f1d65f9d06470702"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-fixture-grid-run2.stderr",
+      "size": 62,
+      "sha256": "da0c3353700bd7137d8d173519e47003bbe67e1b2116d8e97432fd4af5528f8f"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-fixture-grid-run2.stdout",
+      "size": 477,
+      "sha256": "e4d451fc7cd974e46f340364c88a76865738c514be28e5f061a3d2532afa887c"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-fixture-grid.run.json",
+      "size": 1786,
+      "sha256": "376f3b7dffdfa0b339f183cd4abddaee80d66be8cf8d8dee71f1f0ba4d1f82ce"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-fixture-grid.stderr",
+      "size": 62,
+      "sha256": "da0c3353700bd7137d8d173519e47003bbe67e1b2116d8e97432fd4af5528f8f"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-fixture-grid.stdout",
+      "size": 440,
+      "sha256": "e9efbe3c0c6f1ea1ccc6c2f5ed4bd0a0dfd3f076e320633c389a9335497cc3a2"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-fixture.run.json",
+      "size": 1786,
+      "sha256": "f91277ce339cda399ffbbec4b01d3d173765460edc9e8dfbc171d91d1bd92d1f"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-fixture.stderr",
+      "size": 62,
+      "sha256": "da0c3353700bd7137d8d173519e47003bbe67e1b2116d8e97432fd4af5528f8f"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-fixture.stdout",
+      "size": 477,
+      "sha256": "e4d451fc7cd974e46f340364c88a76865738c514be28e5f061a3d2532afa887c"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-gap40.run.json",
+      "size": 426,
+      "sha256": "8746b5965d5d6fde17b11f71136b324b28388cb87c93c8fc425de92eece4daa4"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-gap40.stderr",
+      "size": 68,
+      "sha256": "08eb5b88a42fff3f161429f89e305a57790bc79365725c6656082ba4c13704b7"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-gap40.stdout",
+      "size": 120,
+      "sha256": "d9767d41f89ffb702bdcfbfaa2cf2747ccca164cd31c1537f6cd8c0882bb4aab"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-grid-buttons.run.json",
+      "size": 418,
+      "sha256": "7ef07816623410d88f7af1d874793d05ce05a7cf3e73fef5da5b25c251f46a9a"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-grid-buttons.stderr",
+      "size": 65,
+      "sha256": "322271f486057232c757660c38a4dd9f9b0b2027ead0652cae9e706045054d79"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-grid-buttons.stdout",
+      "size": 446,
+      "sha256": "c92dc013c43acbc989c8af23214462afd39b19ddb4643f14e109539bc8c82475"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-grid-debug-state.run.json",
+      "size": 594,
+      "sha256": "d041f50224df83c6dac196512a810c24cc788e66a33045f911df4b10995447eb"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-grid-debug-state.stderr",
+      "size": 62,
+      "sha256": "da0c3353700bd7137d8d173519e47003bbe67e1b2116d8e97432fd4af5528f8f"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-grid-debug-state.stdout",
+      "size": 366,
+      "sha256": "11f98953236031be7a22f623fca02e47391ed887c88147f71667a20e24d4f2a7"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-grid-export-run2.run.json",
+      "size": 420,
+      "sha256": "6e48d66f994ed898f2cd70bc066ceefae4d8b4abf038460dba72ca9539aa9bcf"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-grid-export-run2.stderr",
+      "size": 68,
+      "sha256": "08eb5b88a42fff3f161429f89e305a57790bc79365725c6656082ba4c13704b7"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-grid-export-run2.stdout",
+      "size": 452,
+      "sha256": "db309dd19414450479a29845c163b4c3de882eb686601a9cea97453ae12941c0"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-grid-export.run.json",
+      "size": 420,
+      "sha256": "21dd5857abcccaa15573deecbde25e217d0fd8fe5cb626934405842bb7e757de"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-grid-export.stderr",
+      "size": 68,
+      "sha256": "08eb5b88a42fff3f161429f89e305a57790bc79365725c6656082ba4c13704b7"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-grid-export.stdout",
+      "size": 452,
+      "sha256": "db309dd19414450479a29845c163b4c3de882eb686601a9cea97453ae12941c0"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-grid-fail-third.run.json",
+      "size": 488,
+      "sha256": "a70b625682890262629a154ae677c332cb2ebecb4c98dcb491559312a2da2f90"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-grid-fail-third.stderr",
+      "size": 62,
+      "sha256": "da0c3353700bd7137d8d173519e47003bbe67e1b2116d8e97432fd4af5528f8f"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-grid-fail-third.stdout",
+      "size": 488,
+      "sha256": "4c6139c1ea97855f68ddd882a421e5d723c33d1601f00baff8f79ae5f3952824"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-grid-final-control.run.json",
+      "size": 420,
+      "sha256": "0e3f7881244f8d0dfec883b1932998aab5745d3e0a816a3e7949b4634bcb981e"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-grid-final-control.stderr",
+      "size": 68,
+      "sha256": "08eb5b88a42fff3f161429f89e305a57790bc79365725c6656082ba4c13704b7"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-grid-final-control.stdout",
+      "size": 452,
+      "sha256": "db309dd19414450479a29845c163b4c3de882eb686601a9cea97453ae12941c0"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-grid-final-navigate.run.json",
+      "size": 426,
+      "sha256": "d9b5f519c008635e5c9031aaece6791bdb84181acc7b9a2bfc835a5c67cc9916"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-grid-final-navigate.stderr",
+      "size": 62,
+      "sha256": "3fd193ac48a36d0b8b527339cb18aa64c69aa2ae8958e406673d2641eec2c1c7"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-grid-final-navigate.stdout",
+      "size": 114,
+      "sha256": "85b3dd4e790ef27f00acc08277721d26201f46f054347a8e9a42e83b3941231d"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-grid-navigate.run.json",
+      "size": 426,
+      "sha256": "b42c793152047a899e83e0ebd46a8c20405fc8f7b33c07cae76ab52109cd3fdf"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-grid-navigate.stderr",
+      "size": 62,
+      "sha256": "3fd193ac48a36d0b8b527339cb18aa64c69aa2ae8958e406673d2641eec2c1c7"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-grid-navigate.stdout",
+      "size": 114,
+      "sha256": "85b3dd4e790ef27f00acc08277721d26201f46f054347a8e9a42e83b3941231d"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-grid-pick-run2.run.json",
+      "size": 420,
+      "sha256": "7dde457bf11a2941ece6cec446e6d36d1c82fe91e862c2ba0392b99624bae85c"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-grid-pick-run2.stderr",
+      "size": 68,
+      "sha256": "08eb5b88a42fff3f161429f89e305a57790bc79365725c6656082ba4c13704b7"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-grid-pick-run2.stdout",
+      "size": 452,
+      "sha256": "db309dd19414450479a29845c163b4c3de882eb686601a9cea97453ae12941c0"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-grid-pick.run.json",
+      "size": 414,
+      "sha256": "428baf8b6901d29056d86407442efd652eaf966e59a576588140e668e4e3f5ea"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-grid-pick.stderr",
+      "size": 68,
+      "sha256": "08eb5b88a42fff3f161429f89e305a57790bc79365725c6656082ba4c13704b7"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-grid-pick.stdout",
+      "size": 452,
+      "sha256": "db309dd19414450479a29845c163b4c3de882eb686601a9cea97453ae12941c0"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-grid-ready-run2.run.json",
+      "size": 555,
+      "sha256": "c6e6a1b0aa50850890c7854177f59b97e6ef6201d3649f6277afe825da494b18"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-grid-ready-run2.stderr",
+      "size": 62,
+      "sha256": "da0c3353700bd7137d8d173519e47003bbe67e1b2116d8e97432fd4af5528f8f"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-grid-ready-run2.stdout",
+      "size": 488,
+      "sha256": "50d3314cc3a4c7dbb3fbfbf8e244aaee9447431cdaf3470683c90ebc1f77548d"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-grid-result-run2.run.json",
+      "size": 804,
+      "sha256": "337832a578d4c8c6725f8e724aaedba8cda75af67b59a4d207eeae35fdbd86a4"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-grid-result-run2.stderr",
+      "size": 62,
+      "sha256": "da0c3353700bd7137d8d173519e47003bbe67e1b2116d8e97432fd4af5528f8f"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-grid-result-run2.stdout",
+      "size": 362,
+      "sha256": "22399c9bc89a4b82357cf20111f16142bc43c8d47f75988498e9da685fd37574"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-grid-result.run.json",
+      "size": 804,
+      "sha256": "dfddf3eed74a31f8fa80003ea3d7cb1e8ebdd0d046545b8f4b0be5ca3737054f"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-grid-result.stderr",
+      "size": 62,
+      "sha256": "da0c3353700bd7137d8d173519e47003bbe67e1b2116d8e97432fd4af5528f8f"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-grid-result.stdout",
+      "size": 492,
+      "sha256": "eb2caa5e8c2e2dc2ea9d814f9a4f43705f66a64edd560d5a41e67268cb92d11b"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-grid-screen.run.json",
+      "size": 495,
+      "sha256": "59122c8e13f0f664e4ac47f69f6179c0e702773b20717d2299f63bcc7d758b19"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-grid-screen.stderr",
+      "size": 63,
+      "sha256": "c27c6ab9d3f4c8bd2f578ca82314d04dfb6c6de878dd4514b2c65a3426bad4ba"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-grid-screen.stdout",
+      "size": 277,
+      "sha256": "e321643211bcbf07971cd818b929dc7b8473574e325937faf4cd0752c6026fa6"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-grid.png",
+      "size": 54703,
+      "sha256": "478a08c21fed61e34a78aa076f2f9d02f7cdf91cd20ef56666f490b45a08fc73"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-impact-run1.json",
+      "size": 245,
+      "sha256": "ac8535455b2977ffed02dc38f1841324c582a2df691d7ce4b6b897bc7cbbcf98"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-impact-run1.log",
+      "size": 33793,
+      "sha256": "68c4cfa7c05f83dae95ade0820784659b2d1ce74a34f86c7fade9cdf5cf83e4c"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-incremental.patch",
+      "size": 33089,
+      "sha256": "95e3c6d95ba1616a0555b495c321a0fdbb09ed3cddbc66193d7ca91a50ac602c"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-input-baseline.json",
+      "size": 72920,
+      "sha256": "5d09b7ab67aab35823bbdb74172d767ddf2852f9e0c2f853e4c87e533eae31be"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-input-verify.json",
+      "size": 168,
+      "sha256": "eb4ca68fc2c83d84d0408afd5559bd8e0f65948fd8fc7222869f0827fc0edb43"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-leave.run.json",
+      "size": 403,
+      "sha256": "0cfcd85bf77b8c5bc7176e09e6c21f5db1bb98f9375f8ef5ecaf880c044c4d84"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-leave.stderr",
+      "size": 62,
+      "sha256": "3fd193ac48a36d0b8b527339cb18aa64c69aa2ae8958e406673d2641eec2c1c7"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-leave.stdout",
+      "size": 114,
+      "sha256": "85b3dd4e790ef27f00acc08277721d26201f46f054347a8e9a42e83b3941231d"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-move-c1.run.json",
+      "size": 446,
+      "sha256": "2fd6d21f1510780c461873e444c4f35d9cc6be8576654bd438bc88864881152f"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-move-c1.stderr",
+      "size": 68,
+      "sha256": "08eb5b88a42fff3f161429f89e305a57790bc79365725c6656082ba4c13704b7"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-move-c1.stdout",
+      "size": 120,
+      "sha256": "d9767d41f89ffb702bdcfbfaa2cf2747ccca164cd31c1537f6cd8c0882bb4aab"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-move-c2.run.json",
+      "size": 446,
+      "sha256": "ce27a6a184fce172d3eaf69bb9ac81143a780891008460dd08dd72e91d4c4fef"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-move-c2.stderr",
+      "size": 68,
+      "sha256": "08eb5b88a42fff3f161429f89e305a57790bc79365725c6656082ba4c13704b7"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-move-c2.stdout",
+      "size": 120,
+      "sha256": "d9767d41f89ffb702bdcfbfaa2cf2747ccca164cd31c1537f6cd8c0882bb4aab"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-native-args.json",
+      "size": 6800,
+      "sha256": "4864a9978d65b469309949d2c481688d3418ab6beffad84acac4ec7e4962ee47"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-native-fixture.js",
+      "size": 1274,
+      "sha256": "42a8173a067c0d79ff93210f93ea24696649bbb3d64cf6c440d0d1ec21f706f4"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-native-read.js",
+      "size": 429,
+      "sha256": "b21ac3eb5887dcdb9076abdc3c9bc27bfa2897592f1c9ae5278b3e091320c2bf"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-navigate-grid-run2.run.json",
+      "size": 426,
+      "sha256": "6cf836c32f648932b93e81866cca21d3a3f04f9cc977e49782cdd5756098bd2d"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-navigate-grid-run2.stderr",
+      "size": 62,
+      "sha256": "3fd193ac48a36d0b8b527339cb18aa64c69aa2ae8958e406673d2641eec2c1c7"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-navigate-grid-run2.stdout",
+      "size": 114,
+      "sha256": "85b3dd4e790ef27f00acc08277721d26201f46f054347a8e9a42e83b3941231d"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-navigate-stitch.run.json",
+      "size": 428,
+      "sha256": "0a5719e726f563f7d8134686e72b392d83388391c6deeba4f473e5a12ed032af"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-navigate-stitch.stderr",
+      "size": 62,
+      "sha256": "3fd193ac48a36d0b8b527339cb18aa64c69aa2ae8958e406673d2641eec2c1c7"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-navigate-stitch.stdout",
+      "size": 114,
+      "sha256": "85b3dd4e790ef27f00acc08277721d26201f46f054347a8e9a42e83b3941231d"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-op-minwidth.run.json",
+      "size": 473,
+      "sha256": "8e18271a43fd40cb2a877ccc14ff91ca20f9605e2d750668ab6a3cf9a7d8bb72"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-op-minwidth.stderr",
+      "size": 68,
+      "sha256": "08eb5b88a42fff3f161429f89e305a57790bc79365725c6656082ba4c13704b7"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-op-minwidth.stdout",
+      "size": 101,
+      "sha256": "454e1bbf3999b9f701723e84643a4b4588265e0028fb54d09184c2789f247fe7"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-op-size.run.json",
+      "size": 441,
+      "sha256": "dda0e26cd094c568182bf69f70935ae2bc98c631ece7bc7aff372efb5d417814"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-op-size.stderr",
+      "size": 68,
+      "sha256": "08eb5b88a42fff3f161429f89e305a57790bc79365725c6656082ba4c13704b7"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-op-size.stdout",
+      "size": 156,
+      "sha256": "9f8fe049dba61c66d8e6c605d632f3800ec468b682e867d19154c5c383f7909e"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-op-width.run.json",
+      "size": 469,
+      "sha256": "55bddcbe0871e434b5cc9ed8a3d8d43958eb8c4edd22c4553b16036156bdde13"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-op-width.stderr",
+      "size": 68,
+      "sha256": "08eb5b88a42fff3f161429f89e305a57790bc79365725c6656082ba4c13704b7"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-op-width.stdout",
+      "size": 102,
+      "sha256": "64f2daa622be8b489f51cee8f69f0d2e01841d9c311a596ba8c145a48286efb9"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-ops.run.json",
+      "size": 419,
+      "sha256": "676e21f3510ed06b6bca1cec0d95a2c9f364cac25a657d6dd4e457b1d89f0817"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-ops.stderr",
+      "size": 68,
+      "sha256": "08eb5b88a42fff3f161429f89e305a57790bc79365725c6656082ba4c13704b7"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-ops.stdout",
+      "size": 500,
+      "sha256": "10569c6b0c999f84184669fc78f28523000922d691485d4204d5f3cb074dc3ad"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-ordered-export.run.json",
+      "size": 420,
+      "sha256": "c352480785a9acf54f1c3fbe65748dde8d6f1898b8c015328eb86ba0823e6c9d"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-ordered-export.stderr",
+      "size": 68,
+      "sha256": "08eb5b88a42fff3f161429f89e305a57790bc79365725c6656082ba4c13704b7"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-ordered-export.stdout",
+      "size": 120,
+      "sha256": "d9767d41f89ffb702bdcfbfaa2cf2747ccca164cd31c1537f6cd8c0882bb4aab"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-ordered-file-only.run.json",
+      "size": 560,
+      "sha256": "3796ce7eb45c2bc44ff4525a265975d097d8217fa50a5946e90360a84a8c5503"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-ordered-file-only.stderr",
+      "size": 62,
+      "sha256": "da0c3353700bd7137d8d173519e47003bbe67e1b2116d8e97432fd4af5528f8f"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-ordered-file-only.stdout",
+      "size": 37539,
+      "sha256": "31304acb2c25540b7d6580fc5dd3cc1bcd886b82f0697eb71cf54d3878fb0aa1"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-ordered-result.run.json",
+      "size": 804,
+      "sha256": "d11a5f102d8ab0afddee2f7ce06814d7e109bd9e3f9ed80aba3f1aa33ab447ca"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-ordered-result.stderr",
+      "size": 62,
+      "sha256": "da0c3353700bd7137d8d173519e47003bbe67e1b2116d8e97432fd4af5528f8f"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-ordered-result.stdout",
+      "size": 65536,
+      "sha256": "6d98fe39e3ab9d47ddcafa43851009a9691da18672cdfaa37a869a1eef91338a"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-output-baseline.json",
+      "size": 72920,
+      "sha256": "7cb133553d2d630dd3148044cee01c3f1f54a2de0016d6519e05503430f3a463"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-pick.run.json",
+      "size": 414,
+      "sha256": "7d86fc34766a1c8bf7abe9cd225a6d55f53767305e528a9d60e97d7bbeac2980"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-pick.stderr",
+      "size": 68,
+      "sha256": "08eb5b88a42fff3f161429f89e305a57790bc79365725c6656082ba4c13704b7"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-pick.stdout",
+      "size": 120,
+      "sha256": "d9767d41f89ffb702bdcfbfaa2cf2747ccca164cd31c1537f6cd8c0882bb4aab"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-picked.run.json",
+      "size": 567,
+      "sha256": "3af1449b09f611ba21a02885296f1aeeac1b4833f0f92adbb51ecafb29031a64"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-picked.stderr",
+      "size": 62,
+      "sha256": "da0c3353700bd7137d8d173519e47003bbe67e1b2116d8e97432fd4af5528f8f"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-picked.stdout",
+      "size": 1230,
+      "sha256": "ce909c8c8c5ca3389ae2207609bf51727227227349f9470ab1ac4885ea36fbed"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-prototype-check.cjs",
+      "size": 1442,
+      "sha256": "aa5b1ecbd790ce90f7171692defeec279411deabb749567164f1e6c7d8d1a4d7"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-prototype-ordered.png",
+      "size": 35065,
+      "sha256": "e6360a187f9f018064e980d6c33b66bdae262c58fd49f1463343e44354d1462b"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-prototype-run.json",
+      "size": 227,
+      "sha256": "29bd5b3d1e5f1ecc4007477365b17aacaa53eaf4008493f774acb22967554fa5"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-prototype-run.log",
+      "size": 39,
+      "sha256": "e23c775beb8f09b1818ea9276574da5ae64e8cab920cdb77c1f42efc11ce7727"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-receipt.md",
+      "size": 11890,
+      "sha256": "aaf0baf52cdbca32ead8fffda726c156ccd3d53bff203ac3a7589e70871e415b"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-recovery-pre-edit.run.json",
+      "size": 792,
+      "sha256": "0e300c490cd26f4d074a2346a439d0e25feb1cee2e741dd52154d5315786de19"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-recovery-pre-edit.stderr",
+      "size": 62,
+      "sha256": "da0c3353700bd7137d8d173519e47003bbe67e1b2116d8e97432fd4af5528f8f"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-recovery-pre-edit.stdout",
+      "size": 295,
+      "sha256": "8173b7c3d6221cf85864feb7c3d3144cde8c304237abca57ec62034608cbba15"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-relaunch-overview.run.json",
+      "size": 417,
+      "sha256": "1eff42a6a4447fabd55910db2a182147f44c28a6f48313dcc2fec8afd1f16974"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-relaunch-overview.stderr",
+      "size": 62,
+      "sha256": "3fd193ac48a36d0b8b527339cb18aa64c69aa2ae8958e406673d2641eec2c1c7"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-relaunch-overview.stdout",
+      "size": 114,
+      "sha256": "85b3dd4e790ef27f00acc08277721d26201f46f054347a8e9a42e83b3941231d"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-released.run.json",
+      "size": 835,
+      "sha256": "ff34b4a594df97ca4812cc05e317b14b437a69e02cc67cf8aac334afb149618f"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-released.stderr",
+      "size": 62,
+      "sha256": "da0c3353700bd7137d8d173519e47003bbe67e1b2116d8e97432fd4af5528f8f"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-released.stdout",
+      "size": 432,
+      "sha256": "99ecdf9e7f3bebf3f1a530a763d4cb3be05e458e3074d279c25f18f3f8c2b9a0"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-remove-b.run.json",
+      "size": 429,
+      "sha256": "a4c9365380a1c710bc120caa5bbcc7ad578f7c98cccfbcbd5f5374e5581702eb"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-remove-b.stderr",
+      "size": 68,
+      "sha256": "08eb5b88a42fff3f161429f89e305a57790bc79365725c6656082ba4c13704b7"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-remove-b.stdout",
+      "size": 120,
+      "sha256": "d9767d41f89ffb702bdcfbfaa2cf2747ccca164cd31c1537f6cd8c0882bb4aab"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-restore-grid-timeout.run.json",
+      "size": 714,
+      "sha256": "4f206429316efeacea15dc73e9f33a13315812bd7bc253e9d8110e584f52cc50"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-restore-grid-timeout.stderr",
+      "size": 62,
+      "sha256": "da0c3353700bd7137d8d173519e47003bbe67e1b2116d8e97432fd4af5528f8f"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-restore-grid-timeout.stdout",
+      "size": 230,
+      "sha256": "66534f3aa0ca6cf2ba6dd67bee70bb8cb94773ae06ae17dd50d71303f68fb2da"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-source-A.png",
+      "size": 1606,
+      "sha256": "6e2bcdffbd8334b631476717b4137e66279aa73f7526c46feda036b0993287ae"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-source-B.png",
+      "size": 1344,
+      "sha256": "6a9f7c559d727adeb1e5d7f0c9d175001fdf3867e873701762bb567d59319378"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-source-C.png",
+      "size": 2079,
+      "sha256": "e55cbeb67d94925a69e214137aa35a1f62db24d2ef5037514bd5c5d1721354c8"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-source-baseline.json",
+      "size": 6095,
+      "sha256": "53383dd0c47cda7898b20b78c13c36aa8d6dc070e6620a8be9fb9f5eb54e448c"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-source-files.json",
+      "size": 1282,
+      "sha256": "8dcf34f797433d06d2a2b558f5efb3d9a79287a2b1abc6c2191d2aa9ba859af5"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-source-tests-files.json",
+      "size": 16872,
+      "sha256": "b199b89adb03a808da610f8f30e55e0f4da4ba9df04e48e39401b2a12d04ccf5"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-status.run.json",
+      "size": 318,
+      "sha256": "72dd398aa1682430d0acf7b6a3012db62600fdd8fe4a48ebac94cbb87b654d0b"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-status.stderr",
+      "size": 65,
+      "sha256": "17aec37cda878459de7957f5d17e06f4e185705a7dbc3b2806e178e58b137b77"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-status.stdout",
+      "size": 444,
+      "sha256": "8af4be4ef7718aaaf9e2c66e7444825256f40df8e3e5a10fe61174e0034d906b"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-stitch-before-export.run.json",
+      "size": 549,
+      "sha256": "cd1b0d2ae0d5bfc02ac1b2b9d367f08933a4d395db3f81b894dda1a8ca18d816"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-stitch-before-export.stderr",
+      "size": 62,
+      "sha256": "da0c3353700bd7137d8d173519e47003bbe67e1b2116d8e97432fd4af5528f8f"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-stitch-before-export.stdout",
+      "size": 1195,
+      "sha256": "98372b826ec110c6c561f1382d0e375581d4a6ea341e2afa5f94d74068417a0a"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-stitch-export.run.json",
+      "size": 420,
+      "sha256": "c754bb53344a79a1639c8beab3e538ab4fd008ae4f56f080d5bf8065c20d2fdf"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-stitch-export.stderr",
+      "size": 68,
+      "sha256": "08eb5b88a42fff3f161429f89e305a57790bc79365725c6656082ba4c13704b7"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-stitch-export.stdout",
+      "size": 120,
+      "sha256": "d9767d41f89ffb702bdcfbfaa2cf2747ccca164cd31c1537f6cd8c0882bb4aab"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-stitch-result.run.json",
+      "size": 804,
+      "sha256": "3d187ef53f7808de512a970e42a1d952fe3dd066dbdd509548595720ee0cea86"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-stitch-result.stderr",
+      "size": 62,
+      "sha256": "da0c3353700bd7137d8d173519e47003bbe67e1b2116d8e97432fd4af5528f8f"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-stitch-result.stdout",
+      "size": 50498,
+      "sha256": "d0043abe1a133d0d09339ae2d8866fd17596920a2ef558f476d9ef464d8d5522"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-stitch-screen.run.json",
+      "size": 497,
+      "sha256": "cf7b3285552c641c6682ae9443be9e94100fa75dad92ce9cd28e9acb163d6207"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-stitch-screen.stderr",
+      "size": 63,
+      "sha256": "c27c6ab9d3f4c8bd2f578ca82314d04dfb6c6de878dd4514b2c65a3426bad4ba"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-stitch-screen.stdout",
+      "size": 279,
+      "sha256": "47384540b60887aa868936ca91bd7325f0a4604573d90b5b636ecabaeaa8d26b"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-stitch.png",
+      "size": 65174,
+      "sha256": "bfabb1621ad1b1c67322e38b4c762b82bb33225ed9927edefe87ef6c4643f43f"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-up-c-exact.run.json",
+      "size": 440,
+      "sha256": "05af4c31f6ec614d787384688d8c621098110636d3d48cc7fa001bd97d0ff9a3"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-up-c-exact.stderr",
+      "size": 68,
+      "sha256": "08eb5b88a42fff3f161429f89e305a57790bc79365725c6656082ba4c13704b7"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-up-c-exact.stdout",
+      "size": 120,
+      "sha256": "d9767d41f89ffb702bdcfbfaa2cf2747ccca164cd31c1537f6cd8c0882bb4aab"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-up-c-final.run.json",
+      "size": 440,
+      "sha256": "6c3b0b4a343ac23ae9dfb23ee4c9d34c730ae0421e48400dc9b7861ee2b0ab54"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-up-c-final.stderr",
+      "size": 68,
+      "sha256": "08eb5b88a42fff3f161429f89e305a57790bc79365725c6656082ba4c13704b7"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-up-c-final.stdout",
+      "size": 120,
+      "sha256": "d9767d41f89ffb702bdcfbfaa2cf2747ccca164cd31c1537f6cd8c0882bb4aab"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-up-c-state.run.json",
+      "size": 472,
+      "sha256": "5b9bf51e524077d319a34d799a0dfa2cef1b51db6fee8834b3bfa1a8443f9704"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-up-c-state.stderr",
+      "size": 62,
+      "sha256": "da0c3353700bd7137d8d173519e47003bbe67e1b2116d8e97432fd4af5528f8f"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-up-c-state.stdout",
+      "size": 647,
+      "sha256": "580c41e3c8609571a12f966bc9566a3407637c21179ef53de986d723ff1213a5"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-visual.md",
+      "size": 2064,
+      "sha256": "a1afbff0e8058be077b5bf6d527dffaf8dbc50b3758387303f149c00dae8aec4"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-width1000.run.json",
+      "size": 437,
+      "sha256": "404caabcdc3a286cb180d952aa31fa73f547ec1c9f708177f2de75078a1a6786"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-width1000.stderr",
+      "size": 68,
+      "sha256": "08eb5b88a42fff3f161429f89e305a57790bc79365725c6656082ba4c13704b7"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-width1000.stdout",
+      "size": 120,
+      "sha256": "d9767d41f89ffb702bdcfbfaa2cf2747ccca164cd31c1537f6cd8c0882bb4aab"
+    }
+  ],
+  "aggregate_sha256": "59597cfd73015bb33f364fc8de7dd9942ebc02400edf5cfe4e07862d84985466"
+}

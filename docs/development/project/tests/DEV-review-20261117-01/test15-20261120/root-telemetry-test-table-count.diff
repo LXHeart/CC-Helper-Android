@@ -1,0 +1,11 @@
+--- before/docs/requirements/handoff.md
++++ after/docs/requirements/handoff.md
+@@ -221,7 +221,7 @@
+ | 只读快照数（开发档案） | 2 | `lsdir:docs/development/project/history/snapshots#main-only` |
+ | 小程序源码文件数 | 260 | `countFiles:miniprogram#main-only` |
+ | 小程序页面目录数 | 11 | `lsdir:miniprogram/pages#main-only` |
+-| 小程序 L1 测试文件数 | 57 | `countTest:miniprogram/tests#main-only` |
++| 小程序 L1 测试文件数 | 58 | `countTest:miniprogram/tests#main-only` |
+ 
+ > ⚠️ **小程序侧另计**（r25 时点；2026-11-04-2 · R7-D-23 更正数字）：上表后三行是**小程序端**的实测指标 ——
+ > **原型的 `save(DB)` 现为 21 处**（D-186/D-187 后 −2，2026-11-03-7 原型实测，见上表 `saveCallSites` 行；r25 时点原为 23；那是 H5 侧的规模依据，**不因小程序端另有一套存储层而改数**）；

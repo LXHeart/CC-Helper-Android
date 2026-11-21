@@ -1,0 +1,25 @@
+{
+  "ok": true,
+  "tool": "automation_evaluate",
+  "clientName": "Codex",
+  "result": {
+    "success": true,
+    "result": {
+      "result": {
+        "ready": true,
+        "source": {
+          "w": 301,
+          "h": 181
+        },
+        "display": {
+          "w": 260,
+          "h": 156
+        },
+        "canvas": {
+          "w": 301,
+          "h": 181
+        }
+      }
+    }
+  }
+}

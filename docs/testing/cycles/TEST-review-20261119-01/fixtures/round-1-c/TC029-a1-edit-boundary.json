@@ -1,0 +1,63 @@
+{
+  "log": [
+    {
+      "op": "setStorage",
+      "key": "shelf-life-manager-v1",
+      "at": 1795107950209,
+      "n": 1,
+      "rule": "TC029-a1-edit-first-fail"
+    },
+    {
+      "op": "toast",
+      "title": "保存失败，请重试",
+      "at": 1795107950210
+    },
+    {
+      "op": "setStorage",
+      "key": "shelf-life-manager-v1",
+      "at": 1795107954844,
+      "n": 2
+    },
+    {
+      "op": "removeStorage",
+      "key": "shelf-life-manager-v1_corrupted",
+      "at": 1795107954845,
+      "n": 1
+    },
+    {
+      "op": "setStorage",
+      "key": "shelf-life-manager-v1",
+      "at": 1795107960683,
+      "n": 3,
+      "rule": "TC029-a1-edit-retry-hold"
+    },
+    {
+      "op": "release",
+      "at": 1795107960911,
+      "key": "shelf-life-manager-v1",
+      "mode": "success"
+    },
+    {
+      "op": "removeStorage",
+      "key": "shelf-life-manager-v1_corrupted",
+      "at": 1795107960912,
+      "n": 2
+    },
+    {
+      "op": "toast",
+      "title": "已保存",
+      "at": 1795107960912
+    },
+    {
+      "op": "toast",
+      "title": "已移到 11 月 20 日",
+      "at": 1795107962629
+    }
+  ],
+  "counts": {
+    "setStorage:shelf-life-manager-v1": 3,
+    "removeStorage:shelf-life-manager-v1_corrupted": 2
+  },
+  "pending": [],
+  "clipboard": []
+}

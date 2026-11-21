@@ -1,0 +1,37 @@
+{
+  "time": "2026-11-20T11:13:09.339Z",
+  "operation": "read-only; no tap, no seed, no retry",
+  "oldPageId": 6336,
+  "pageId": 6336,
+  "samePage": true,
+  "path": "pages/settings/index",
+  "elapsedMs": 293910,
+  "firstFreshQuery": {
+    "attribute": "false",
+    "property": false,
+    "attributeType": "string",
+    "propertyType": "boolean"
+  },
+  "secondFreshQuery": {
+    "attribute": "false",
+    "property": false,
+    "attributeType": "string",
+    "propertyType": "boolean"
+  },
+  "pageData": true,
+  "raw": true,
+  "pending": 0,
+  "holds": 0,
+  "runtime": {
+    "hooks": [
+      "__R15"
+    ],
+    "modalPending": false,
+    "hourOriginalPresent": false,
+    "hourFunction": "function(...o){return t(this instanceof n?Reflect.construct(e,r(o),e):Reflect.apply(e,r(this),r(o)))}",
+    "hour": 19,
+    "navigateOriginalPresent": false,
+    "maintenance": null,
+    "reloadPending": null
+  }
+}

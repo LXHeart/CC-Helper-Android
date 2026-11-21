@@ -1,0 +1,64 @@
+S9B CASE clear-invalidates-before-confirm expected=FAIL selected=1 in-memory patched files=1
+小程序守卫（minicheck）  2026-11-17 07:54:59
+仓库根     /Users/LXH/claude/CC Helper
+
+【A1 骨架齐全】
+
+【A2 L1 等价且可测】
+
+【A3 存储层合规（§14.4 ①③④⑤）】
+
+【A4 迁移清单逐行落地（§14.4）】
+
+【A5 禁止项守卫】
+
+【A6 三闸不退步】
+  ✗ BUG-QA2-2/SUGGEST-2 · 待办的会话草稿表**不许回迁到页面模块**（必须留在 todo-store.js） → 打开确认框不得失效草稿
++ actual - expected
+... Skipped lines
+
+  {
+    amount: '123.45',
+    expiry: {
+      cat: '',
+      directExpiry: '',
+...
+    },
++   off: null,
+-   off: {
+-     note: 'keep',
+-     title: 'S9b off-stack'
+-   },
+    stamp: 1,
+    todo: {
+      dueISO: '',
+      explicit: {
+        due: false,
+
+S9B FINITE: executed=1 excluded=187; not a whole-gate PASS
+
+==============================================
+❌ 小程序守卫失败 1 项：
+   - BUG-QA2-2/SUGGEST-2 · 待办的会话草稿表**不许回迁到页面模块**（必须留在 todo-store.js） → 打开确认框不得失效草稿
++ actual - expected
+... Skipped lines
+
+  {
+    amount: '123.45',
+    expiry: {
+      cat: '',
+      directExpiry: '',
+...
+    },
++   off: null,
+-   off: {
+-     note: 'keep',
+-     title: 'S9b off-stack'
+-   },
+    stamp: 1,
+    todo: {
+      dueISO: '',
+      explicit: {
+        due: false,
+
+S9B MUTATED MODULE LOADS {"miniprogram/pages/settings/index.js":1}

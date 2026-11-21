@@ -1,0 +1,552 @@
+{
+  "created_at": "2026-11-19T20:38:36.726481+08:00",
+  "purpose": "主理人冻结已完成冒烟原始证据文件身份；不替代专业断言核验",
+  "excluded": "private original-value snapshots; active markdown results",
+  "count": 136,
+  "files": [
+    {
+      "path": "fixtures/smoke-01/001-after-error.json",
+      "sha256": "67ff55e9720bee048146bb651b456080b2e831f9ef724bb4ac915168802dfeb5"
+    },
+    {
+      "path": "fixtures/smoke-01/001-end.json",
+      "sha256": "ed0f3e86a46250363174187c362d5fcf6f043ea570a0c776cbde456ff3ea27d3"
+    },
+    {
+      "path": "fixtures/smoke-01/001-error.json",
+      "sha256": "cda12566abd2b0e46a810f795784e326936d5390897688f7fc7f6c9fb62ab610"
+    },
+    {
+      "path": "fixtures/smoke-01/001-final-check.json",
+      "sha256": "fcba552f1371e1273fdb83e26556f49112f71e77bede2c0333842c2608c22bb8"
+    },
+    {
+      "path": "fixtures/smoke-01/001-fixture.json",
+      "sha256": "cbeb1d64587c73a6fde808a21cf696b9142540bb2a97675559e9373b9c244e4f"
+    },
+    {
+      "path": "fixtures/smoke-01/001-quick-add.json",
+      "sha256": "8eb220f1e99a861af54e035d7fcdd38425f646e6ec303f2b69ecc41d986e0512"
+    },
+    {
+      "path": "fixtures/smoke-01/001-quick-ledger.json",
+      "sha256": "dffaccbeceeee61d6e73c973708a622403cab61cb580fcef3a5a737fc521c2f9"
+    },
+    {
+      "path": "fixtures/smoke-01/001-quick-todo.json",
+      "sha256": "93f9d85161217aaec965fbe339faf0a1845e8c7a41a4a06852ddd72d19bd5eda"
+    },
+    {
+      "path": "fixtures/smoke-01/001-quick-weight.json",
+      "sha256": "bde9efb3529e482ebb8a0cc69ddf7fa7e4a9a59092bd9f7c830bb9d1a99713ab"
+    },
+    {
+      "path": "fixtures/smoke-01/001-recording-probe.json",
+      "sha256": "0d35554d65b2ff8210935634be666c8fc720b5d7bed23335b08325f4244bbdcb"
+    },
+    {
+      "path": "fixtures/smoke-01/001-restored-cold.json",
+      "sha256": "6cd4ab4021026a56d6283d3201975fc21f029ea7481e8ae0159174c2452158ab"
+    },
+    {
+      "path": "fixtures/smoke-01/001-seed-read.json",
+      "sha256": "e5eee2387aeff9434c6eea8a3738d6213705e825abb9878d7837280d44db9f81"
+    },
+    {
+      "path": "fixtures/smoke-01/001-start.json",
+      "sha256": "8a249c816087104873b0c85756b4125a82caf11646ef1be195d3e63c62f0d0e6"
+    },
+    {
+      "path": "fixtures/smoke-01/001-supp-end.json",
+      "sha256": "843990a63de9cf14782865532124cb177d79c9c6c19a88f65b22f388ea376398"
+    },
+    {
+      "path": "fixtures/smoke-01/001-trace.json",
+      "sha256": "2d4a4332318017248b03a8e31a6ec4a6cf8d1e1dd1e193c8ee03d4ca02d2cfa2"
+    },
+    {
+      "path": "fixtures/smoke-01/002-after-save-settled.json",
+      "sha256": "cc4bc7cbc18477badc254ae4d0d99849a34b9513085051c8df69233579393331"
+    },
+    {
+      "path": "fixtures/smoke-01/002-canceled.json",
+      "sha256": "874ad080085439a0934fc67f2078961db1bc95a43ab544734d05eee139edb39e"
+    },
+    {
+      "path": "fixtures/smoke-01/002-delete-settled.json",
+      "sha256": "eab203efdb5ec58d04375670eee2c733211f8bbc2cda79b57a9be9817c1a67e1"
+    },
+    {
+      "path": "fixtures/smoke-01/002-deleted.json",
+      "sha256": "5bd9588d7cd2f9071ea1f1969fdc39ae94fc48661407bb56375047bd71e597ff"
+    },
+    {
+      "path": "fixtures/smoke-01/002-error.json",
+      "sha256": "582448b8ac630812c1e8c170bd27b1951b5612d76b564691ce6b0922e8f15d69"
+    },
+    {
+      "path": "fixtures/smoke-01/002-fixture.json",
+      "sha256": "33640252a04427cb7fd5cddb7c54d083b6609def57ef1b9e1317f76d45306a03"
+    },
+    {
+      "path": "fixtures/smoke-01/002-form.json",
+      "sha256": "3d2f85a87cf973b8fe584295b139c7e521476412c8130a4dbe4504a1b120a162"
+    },
+    {
+      "path": "fixtures/smoke-01/002-list-entered.json",
+      "sha256": "3de60b1b083619e1a6c9e21bd42ea39d424f2100500158a8a37fc40c2ba4c01e"
+    },
+    {
+      "path": "fixtures/smoke-01/002-restored-cold.json",
+      "sha256": "f4ec8714a5241a6168955dd6b55a3efb4ca51fa186fd79e28ff5ec70cb7f8623"
+    },
+    {
+      "path": "fixtures/smoke-01/002-saved.json",
+      "sha256": "d540490a26724c5b06cfb0e3e9e84f46851f58a02f74e7ab715f6c272f9285f4"
+    },
+    {
+      "path": "fixtures/smoke-01/002-seed-read.json",
+      "sha256": "2166f89968884da90da8364da44a2f75a5b4999a95fca03063ca0207e25c5a44"
+    },
+    {
+      "path": "fixtures/smoke-01/003-a2-cold-read.json",
+      "sha256": "3c18699fb51ca4115cb7f05c99ebbcacf5197887738a528f499396d056461fe0"
+    },
+    {
+      "path": "fixtures/smoke-01/003-a2-completed.json",
+      "sha256": "83d132a0e00b6f0178533ce3f9ced55028234c1e2d49a02a9cd6fc938db1c53e"
+    },
+    {
+      "path": "fixtures/smoke-01/003-a2-done-list.json",
+      "sha256": "eec620aa0e3c70eb8534c9a71f952f5ac374432cf62e8372e8fef835e43a314d"
+    },
+    {
+      "path": "fixtures/smoke-01/003-a2-fixture.json",
+      "sha256": "4cb7617cad4d5e619e9946b696b01592eddf5a1faf403c6cb98acd10ffd16dd0"
+    },
+    {
+      "path": "fixtures/smoke-01/003-a2-seed-read.json",
+      "sha256": "7507bbd52ea47603e494b187d4f7104d2aeb8e399f434cc40e366f38057ff45d"
+    },
+    {
+      "path": "fixtures/smoke-01/003-complete.json",
+      "sha256": "67fe3e5413a8d388743194f72baf58b3d2155c07b3f9957373168d01c22382a6"
+    },
+    {
+      "path": "fixtures/smoke-01/003-error.json",
+      "sha256": "e39395f8236f48d2b25c18654304558c68c675600b53bbd2f2d8d1e013b10a95"
+    },
+    {
+      "path": "fixtures/smoke-01/003-fixture.json",
+      "sha256": "d8a8431dab25d614d040cc1a7936a6fa3444a2915d42d4aa65a43001b0539cda"
+    },
+    {
+      "path": "fixtures/smoke-01/003-independent-fixture.json",
+      "sha256": "c941fddbd8a7e71836608c613bbed875df9eb483ebdf55801127973dbbbefa11"
+    },
+    {
+      "path": "fixtures/smoke-01/003-independent-seed-read.json",
+      "sha256": "b7ac7ce4d645ef34fdda6ff963faeb1c894808ea53151cff0db0d55b67934eef"
+    },
+    {
+      "path": "fixtures/smoke-01/003-overview-completed.json",
+      "sha256": "b828449c00b681af6c8efa2ca2cdc9eb8219613bd8572c8b87f6d2c440573bf4"
+    },
+    {
+      "path": "fixtures/smoke-01/003-overview-initial.json",
+      "sha256": "8f12cf7d41789f8a4cf6e823c7d460b559049ed0bc9fce7afb8e714a9198eec2"
+    },
+    {
+      "path": "fixtures/smoke-01/003-overview-undone.json",
+      "sha256": "188f2350032197c50fbce863cd0b26d0f3c254c73439561cfc18f0fc0a7836b7"
+    },
+    {
+      "path": "fixtures/smoke-01/003-picker-open.json",
+      "sha256": "bc0b7016bf811a6f22ec9abb2cd2110a6651963f4feffd013179bb9f6d999f8d"
+    },
+    {
+      "path": "fixtures/smoke-01/003-seed-read.json",
+      "sha256": "0de2069205b92815cb3470ff50507814ff899d78e9a474a5e4f5761b371b9f95"
+    },
+    {
+      "path": "fixtures/smoke-01/003-undone.json",
+      "sha256": "3156f8644f81fa22ee4c548c4a6c88f7c40dc9dfb9b490f12945dc82e589ca85"
+    },
+    {
+      "path": "fixtures/smoke-01/004-fixture.json",
+      "sha256": "33640252a04427cb7fd5cddb7c54d083b6609def57ef1b9e1317f76d45306a03"
+    },
+    {
+      "path": "fixtures/smoke-01/004-fresh-0.json",
+      "sha256": "c286f9d19d573d990b31182e009fc0c6be484e745d82343e153827818235ec68"
+    },
+    {
+      "path": "fixtures/smoke-01/004-fresh-1.json",
+      "sha256": "1a32faabd4a7ba73d7448fb668970d784ea2011162c89809b0ffbe89bdfb3407"
+    },
+    {
+      "path": "fixtures/smoke-01/004-input-0.json",
+      "sha256": "0928facba62fa31ffcfe53328c9eb68c46aa9ebc0aab7ea24a41a7b26798983e"
+    },
+    {
+      "path": "fixtures/smoke-01/004-input-1.json",
+      "sha256": "dd96282f8c4061fe386a8bbe599d43b2d9f6cf15c89a8560aa7593928785e1a6"
+    },
+    {
+      "path": "fixtures/smoke-01/004-restored-cold.json",
+      "sha256": "427639b569d98729c72478b407cd064034bc6d93bc20e1a813d77eebefc80a86"
+    },
+    {
+      "path": "fixtures/smoke-01/004-saved-0.json",
+      "sha256": "d4d1f13f218a503b8a5736d4fc43a74e4d6b922f9419a1598042cead460dde7a"
+    },
+    {
+      "path": "fixtures/smoke-01/004-saved-1.json",
+      "sha256": "c572a1b51fdb6dc7cc7cfee7c0bfada018ce774ea5b962f970c69d6217832f19"
+    },
+    {
+      "path": "fixtures/smoke-01/004-seed-read.json",
+      "sha256": "26282b4633a53ad3b7958eebdc8fcd4de77a0fb9ed34f88b7d6e05dcc47c051b"
+    },
+    {
+      "path": "fixtures/smoke-01/005-after-timeout-query.json",
+      "sha256": "eab9e7d7fa0bfad6169c71e2214eccadd46322966b6a9452be2d653411faa8fb"
+    },
+    {
+      "path": "fixtures/smoke-01/005-before-fixture.json",
+      "sha256": "258b0040f3ce883e279ac4e4c06d73ab1488fde38dcc867035870237adaa7c90"
+    },
+    {
+      "path": "fixtures/smoke-01/005-error.json",
+      "sha256": "85bd64194422142bb5bbf82fb4b85adffe0ddc8462e52925b879d2544f11fce5"
+    },
+    {
+      "path": "fixtures/smoke-01/005-generated-read.json",
+      "sha256": "6451a700e4816a19b9bcb394110f97cee63e09b38568fd79ac1e38deb9c71143"
+    },
+    {
+      "path": "fixtures/smoke-01/005-generated.json",
+      "sha256": "3e13b9adf04a62579e0f8fd8c552491aaa13154f88c49c48d9a9f3c057c18cdd"
+    },
+    {
+      "path": "fixtures/smoke-01/005-picker-open.json",
+      "sha256": "8145ff4577063f32094e49f09c1c241a78c43dcf7780f848e8dd93e92fb1f04a"
+    },
+    {
+      "path": "fixtures/smoke-01/005-product-meta.json",
+      "sha256": "a4acc872b077ea5c70d3506f71ab26cc477de83aa9e11b64e94f0d9724ac72f0"
+    },
+    {
+      "path": "fixtures/smoke-01/005-product.jpg",
+      "sha256": "b20ce656c7ba31b29d95462ed2bb796337cbb57f5ce672cc684e2af1d6f09dc8"
+    },
+    {
+      "path": "fixtures/smoke-01/005-save-boundary.json",
+      "sha256": "dede651b4739d5538174f7a3ac86b7b6689324cb402a0abaeb28ae1c353fddfa"
+    },
+    {
+      "path": "fixtures/smoke-01/006-after-export.json",
+      "sha256": "d3908a7681d7841e16eabf37e0ec7166984b0e381e2be8d42ebe310909191e30"
+    },
+    {
+      "path": "fixtures/smoke-01/006-cleanup.json",
+      "sha256": "377e44b15920fe2ebc0291c707d8851441da773ae53b44c0e251e70da215fca2"
+    },
+    {
+      "path": "fixtures/smoke-01/006-error.json",
+      "sha256": "30bd66af9c74590f8b70bbffeab978b26ae2f382b079cfef9722309b16e8c97f"
+    },
+    {
+      "path": "fixtures/smoke-01/006-gap0-meta.json",
+      "sha256": "d2bbb707c7ac952cc9b2384e3aa9438a9c06fa6e448bc5d0ea6fce42261e755d"
+    },
+    {
+      "path": "fixtures/smoke-01/006-gap0-state.json",
+      "sha256": "13fdadf026dc804cf66892de4a535dfcf84418fe6f4c87f6e52028908ee83820"
+    },
+    {
+      "path": "fixtures/smoke-01/006-gap0.png",
+      "sha256": "5bb21c31194e6c5f9aba868ce6d65d353d21164d08eebb77778b1274b3e7f1c5"
+    },
+    {
+      "path": "fixtures/smoke-01/006-gap10-meta.json",
+      "sha256": "f919cd92ae958a327bfe0f5556582fe7a27518ba0cef125f4a137d85d90d548c"
+    },
+    {
+      "path": "fixtures/smoke-01/006-gap10-state.json",
+      "sha256": "b3a177151dc9d4cc68a11e0c00a63519caef3cffb54dadf92d1edce247d46d99"
+    },
+    {
+      "path": "fixtures/smoke-01/006-gap10.png",
+      "sha256": "91b23e4e9a4349464f707e6fe284159bb876d7779e7724ec72204fb22899a97c"
+    },
+    {
+      "path": "fixtures/smoke-01/006-gap20-meta.json",
+      "sha256": "b9d8ab6acfe321ca600b2f786a7c6023544927ff3c935d7cda1609d9d3185cdf"
+    },
+    {
+      "path": "fixtures/smoke-01/006-gap20-state.json",
+      "sha256": "26752c332ecb18526fae80765a05ee6d3ca32369061f30d83fb8552c31c17180"
+    },
+    {
+      "path": "fixtures/smoke-01/006-gap20.png",
+      "sha256": "19ae3f0bfc97fa6de88a24ce7ed668ac602c216dd0f9d2ba9c46a3d10dbe4a42"
+    },
+    {
+      "path": "fixtures/smoke-01/006-gap40-meta.json",
+      "sha256": "64717e83c1dfa5a6f1b8b4a596b0f0996cba44f2870b0c06c19f9b12f1fb9482"
+    },
+    {
+      "path": "fixtures/smoke-01/006-gap40-state.json",
+      "sha256": "5dc4ece9601ced2ee3a4955e2da5981a728e95b2b831eb1b0a74ce3b5586b002"
+    },
+    {
+      "path": "fixtures/smoke-01/006-gap40.png",
+      "sha256": "74b1ad25042cffc8a33b256ec7ef67f0beac00f58ca45cd716c805da530ad111"
+    },
+    {
+      "path": "fixtures/smoke-01/006-pixel-measurements.json",
+      "sha256": "030251497dd0e232150bfee7dfeb228a4a818a1e8ac9ad0c095669571e23ac7e"
+    },
+    {
+      "path": "fixtures/smoke-01/006-removed-CB.json",
+      "sha256": "f3e417fa0fb8a00627fa8a837c854733ec2f9745b203ce39d885b0a2915ff3bf"
+    },
+    {
+      "path": "fixtures/smoke-01/006-reordered-CAB.json",
+      "sha256": "c5b822e4e873d36269146f42a6f8e3a0c1bfd883d82ad74fd1fe608350129c37"
+    },
+    {
+      "path": "fixtures/smoke-01/006-restored-cold.json",
+      "sha256": "7de08a9f0c8a33a3e12da77c08a854606382e2c51579c71e4096e4b186aec78d"
+    },
+    {
+      "path": "fixtures/smoke-01/006-summary.json",
+      "sha256": "2dd669ea61b1c00655d90b04ba2de16b6095c8edc59d4b5fb07f7621976a6ead"
+    },
+    {
+      "path": "fixtures/smoke-01/006-wide640-meta.json",
+      "sha256": "45536973f8e1f3c213c7f8f4bec95a25b7604382afe1c84e957e6c004532c603"
+    },
+    {
+      "path": "fixtures/smoke-01/006-wide640-state.json",
+      "sha256": "71b8c3982719e0fa1b5e3d5e9d46a9aba56ce61539e78b661f06abb4fe66dd56"
+    },
+    {
+      "path": "fixtures/smoke-01/006-wide640.png",
+      "sha256": "393c7ce61a50d759e1ef80c67e37e9cd7adc78ee3c8c9076d786dcd796877eb8"
+    },
+    {
+      "path": "fixtures/smoke-01/TR19-A.png",
+      "sha256": "132d74c964bbb5876456c2da5abdd8a881586b238d4d51d32a1a71f403626c55"
+    },
+    {
+      "path": "fixtures/smoke-01/TR19-B.png",
+      "sha256": "0c7945e1a694b066532d54d7cff431b9b65763998f8baef37873c737903b921b"
+    },
+    {
+      "path": "fixtures/smoke-01/TR19-C.png",
+      "sha256": "a1b7da0387bc8a4dd17eea3d8576ab78303cb0bf610d7d517ef5293c58a22af6"
+    },
+    {
+      "path": "fixtures/smoke-01/TR19-large.png",
+      "sha256": "02fd8163e54989b4ccb5159aa77dadbfcc0e8d213520e5cd3860ba09641d26f5"
+    },
+    {
+      "path": "fixtures/smoke-01/TR19-wide.png",
+      "sha256": "d356070ce8926ff294bef0f0f292f5509b04df183ea8ef5ca6cd60c9773c55ed"
+    },
+    {
+      "path": "fixtures/smoke-01/console-start.json",
+      "sha256": "755de47ae9803a4fa2794e034c9c407fa6cbc77d0825e58f656da139aa501366"
+    },
+    {
+      "path": "fixtures/smoke-01/final-cold-restoration.json",
+      "sha256": "e8f00bea1c9d646ae3609e9dec80436c8250eb4e7558c6e05b4d5a234fde1016"
+    },
+    {
+      "path": "fixtures/smoke-01/final-console.json",
+      "sha256": "755de47ae9803a4fa2794e034c9c407fa6cbc77d0825e58f656da139aa501366"
+    },
+    {
+      "path": "fixtures/smoke-01/final-network-redacted.json",
+      "sha256": "a678685201fbdf290e083360c9616fcbc04b4009473331e3956de7a7cabb0043"
+    },
+    {
+      "path": "fixtures/smoke-01/images-manifest.json",
+      "sha256": "85de30b8f2c244c5b783fdfd0a864862a2fd8c3b1a1a0cc29a6097534dce7a32"
+    },
+    {
+      "path": "fixtures/smoke-01/preflight.json",
+      "sha256": "9088884a47b2bacc862c7acfbf5eb2a18d18cabd7f386880c5e6da647803793b"
+    },
+    {
+      "path": "fixtures/smoke-01/refresh001-probe-recovery.json",
+      "sha256": "48c247289f2815f2c8387808ddf37ff9021f6d2bd192f53d5844f779665c6a2a"
+    },
+    {
+      "path": "fixtures/smoke-01/refresh001.json",
+      "sha256": "48c247289f2815f2c8387808ddf37ff9021f6d2bd192f53d5844f779665c6a2a"
+    },
+    {
+      "path": "fixtures/smoke-01/refresh002.json",
+      "sha256": "48c247289f2815f2c8387808ddf37ff9021f6d2bd192f53d5844f779665c6a2a"
+    },
+    {
+      "path": "fixtures/smoke-01/refresh003-a2-persist.json",
+      "sha256": "48c247289f2815f2c8387808ddf37ff9021f6d2bd192f53d5844f779665c6a2a"
+    },
+    {
+      "path": "fixtures/smoke-01/refresh003-a2.json",
+      "sha256": "48c247289f2815f2c8387808ddf37ff9021f6d2bd192f53d5844f779665c6a2a"
+    },
+    {
+      "path": "fixtures/smoke-01/refresh003-independent.json",
+      "sha256": "48c247289f2815f2c8387808ddf37ff9021f6d2bd192f53d5844f779665c6a2a"
+    },
+    {
+      "path": "fixtures/smoke-01/refresh003-persist.json",
+      "sha256": "48c247289f2815f2c8387808ddf37ff9021f6d2bd192f53d5844f779665c6a2a"
+    },
+    {
+      "path": "fixtures/smoke-01/refresh003.json",
+      "sha256": "48c247289f2815f2c8387808ddf37ff9021f6d2bd192f53d5844f779665c6a2a"
+    },
+    {
+      "path": "fixtures/smoke-01/refresh004.json",
+      "sha256": "48c247289f2815f2c8387808ddf37ff9021f6d2bd192f53d5844f779665c6a2a"
+    },
+    {
+      "path": "fixtures/smoke-01/refresh005-dismiss-picker.json",
+      "sha256": "48c247289f2815f2c8387808ddf37ff9021f6d2bd192f53d5844f779665c6a2a"
+    },
+    {
+      "path": "fixtures/smoke-01/restore-001.json",
+      "sha256": "ec8126f5b11ecca45a40c9845cba873fae32103ad59d6da8f401516738d01b56"
+    },
+    {
+      "path": "fixtures/smoke-01/restore-002.json",
+      "sha256": "fa5476006daafeb9d047f71b8d6a6fdf7c3429d61d367b071570e9500a7d0a8e"
+    },
+    {
+      "path": "fixtures/smoke-01/restore-003.json",
+      "sha256": "954435cf68f6e8229ef073c63df0926cdc2482c34320b5f7bc85c84e41ad684d"
+    },
+    {
+      "path": "fixtures/smoke-01/restore-004.json",
+      "sha256": "03616b563356b2f837d6f45592eb792e6ba3a28636948a57c96b8f0c327ec219"
+    },
+    {
+      "path": "fixtures/smoke-01/restore-006.json",
+      "sha256": "a851c8d3c85a2ec95d89a2ba67d05dad18345c8ece4f9d179c8423a74684bde5"
+    },
+    {
+      "path": "fixtures/smoke-01/restore-final-cold.json",
+      "sha256": "48c247289f2815f2c8387808ddf37ff9021f6d2bd192f53d5844f779665c6a2a"
+    },
+    {
+      "path": "fixtures/smoke-01/restore-final.json",
+      "sha256": "e6d0eefe0627870632ad3cbc19ff1664abe4570e85af2aead8ff702f4c6b4c86"
+    },
+    {
+      "path": "fixtures/smoke-01/restore001-cold.json",
+      "sha256": "48c247289f2815f2c8387808ddf37ff9021f6d2bd192f53d5844f779665c6a2a"
+    },
+    {
+      "path": "fixtures/smoke-01/restore002-cold.json",
+      "sha256": "48c247289f2815f2c8387808ddf37ff9021f6d2bd192f53d5844f779665c6a2a"
+    },
+    {
+      "path": "fixtures/smoke-01/restore003-cold.json",
+      "sha256": "48c247289f2815f2c8387808ddf37ff9021f6d2bd192f53d5844f779665c6a2a"
+    },
+    {
+      "path": "fixtures/smoke-01/restore004-cold.json",
+      "sha256": "48c247289f2815f2c8387808ddf37ff9021f6d2bd192f53d5844f779665c6a2a"
+    },
+    {
+      "path": "fixtures/smoke-01/restore006-cold.json",
+      "sha256": "48c247289f2815f2c8387808ddf37ff9021f6d2bd192f53d5844f779665c6a2a"
+    },
+    {
+      "path": "fixtures/smoke-01/resume-after-003.json",
+      "sha256": "8dc1b0683d64557544729f4bce9364632f31454d3e558aaefcacf97adecc7dae"
+    },
+    {
+      "path": "fixtures/smoke-01/runtime-after-auto.json",
+      "sha256": "4f074bf42e54d6b0b980a35bbf08c6bde41d9e56e3fdc18fdcc762263fb4f79e"
+    },
+    {
+      "path": "fixtures/smoke-01/runtime-image-paths.json",
+      "sha256": "a6daab55becc15a2cb49f91087df02c411a588028e17e5e5fa1c6fb46ad67c00"
+    },
+    {
+      "path": "fixtures/smoke-01/runtime.json",
+      "sha256": "4f074bf42e54d6b0b980a35bbf08c6bde41d9e56e3fdc18fdcc762263fb4f79e"
+    },
+    {
+      "path": "fixtures/smoke-01/source-recheck.json",
+      "sha256": "0265808709f69d2901528636700be238c1eb8282ad5d63308989186f1687987e"
+    },
+    {
+      "path": "fixtures/smoke-01/visual-candidates.json",
+      "sha256": "9a4bc9548c32920a0f308121dbb10f366daacc2a9a0a265ebfe9c69e0252e848"
+    },
+    {
+      "path": "screenshots/smoke/001-a1-01-overview.png",
+      "sha256": "614096d89330a8707e110f5defba6be319aacb3d018a8de2891ee65a233c827f"
+    },
+    {
+      "path": "screenshots/smoke/001-a2-01-overview.png",
+      "sha256": "5d61fa87b10c60213ae7b64827c0d96593cac3293fb42a5101366264d45897df"
+    },
+    {
+      "path": "screenshots/smoke/002-a1-01-saved.png",
+      "sha256": "59d2a1ffc9afbf7a4ea1c3b95cadd857c9a868dcd55711d5b132ce30ab7edc5c"
+    },
+    {
+      "path": "screenshots/smoke/002-a1-02-confirm.png",
+      "sha256": "0168f95f7e1773af0dbbb81a36739a582d7aac498d751841522fa5fffe9ab668"
+    },
+    {
+      "path": "screenshots/smoke/002-a1-03-empty.png",
+      "sha256": "0168f95f7e1773af0dbbb81a36739a582d7aac498d751841522fa5fffe9ab668"
+    },
+    {
+      "path": "screenshots/smoke/002-a1-04-native-after.png",
+      "sha256": "0168f95f7e1773af0dbbb81a36739a582d7aac498d751841522fa5fffe9ab668"
+    },
+    {
+      "path": "screenshots/smoke/003-a1-01-picker.png",
+      "sha256": "98a63536a03c47457b5e0a37270d1c2fbff9cf57202985c7640aa2c9d94fa53b"
+    },
+    {
+      "path": "screenshots/smoke/003-a1-02-undo.png",
+      "sha256": "d1de3bd82ade97ce4bc37c4cd96a14167dd3cce207e38f6de65a1273e7f32c3a"
+    },
+    {
+      "path": "screenshots/smoke/003-a2-01-persisted.png",
+      "sha256": "84b3dec38991aafa8e91c5cdd2ac670ed5140b9839d09d4420b11ed4d8191426"
+    },
+    {
+      "path": "screenshots/smoke/004-a1-01-saved.png",
+      "sha256": "34a1a39f735ec7ab94f4d94674767d7516c9f973147117d1a9eacd4ff2e7c973"
+    },
+    {
+      "path": "screenshots/smoke/004-a1-02-saved.png",
+      "sha256": "9d5b68d30b1f5ab82f8896ddcee8013f052025f33a30a66d18e5ea28ab5bc839"
+    },
+    {
+      "path": "screenshots/smoke/005-a2-01-result.png",
+      "sha256": "63e9dea844ed279888a8ada469502b963fc6e5424e0bb414841d94d4e218d1e7"
+    },
+    {
+      "path": "screenshots/smoke/006-a1-01-CB-gap40.png",
+      "sha256": "ed824909f3c82d1a6b35358642935e7f8130e3d8f07d66d28ab9fd3f1109b154"
+    },
+    {
+      "path": "screenshots/smoke/006-a1-02-wide640.png",
+      "sha256": "c4920d620caf955a0fe8cf9cd7cc02c49bcb3d2272d424e058be7eab654f1999"
+    }
+  ]
+}

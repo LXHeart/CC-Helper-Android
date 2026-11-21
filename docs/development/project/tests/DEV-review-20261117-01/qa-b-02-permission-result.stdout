@@ -1,0 +1,289 @@
+{
+  "ok": true,
+  "tool": "automation_evaluate",
+  "clientName": "Codex",
+  "result": {
+    "success": true,
+    "result": {
+      "result": {
+        "route": "pages/kit/collage",
+        "data": {
+          "mode": "grid",
+          "hasImg": true,
+          "cols": 3,
+          "colOpts": [
+            2,
+            3,
+            4
+          ],
+          "imgs": [],
+          "gapPx": 0,
+          "gapOpts": [
+            0,
+            10,
+            20,
+            40
+          ],
+          "stitchWidth": 0,
+          "canvasW": 260,
+          "canvasH": 156,
+          "countText": "",
+          "sizeText": "",
+          "imageError": "",
+          "picking": false,
+          "decoding": false,
+          "ready": true,
+          "overflow": false,
+          "exporting": false,
+          "exportSummary": "成功 2 张 / 失败 1 张 / 未尝试 6 张（相册权限被拒）",
+          "exportResults": [
+            {
+              "index": 1,
+              "status": "saved",
+              "reason": "",
+              "text": "第 1 张：保存成功"
+            },
+            {
+              "index": 2,
+              "status": "saved",
+              "reason": "",
+              "text": "第 2 张：保存成功"
+            },
+            {
+              "index": 3,
+              "status": "failed",
+              "reason": "noPermission",
+              "text": "第 3 张：未授权相册"
+            },
+            {
+              "index": 4,
+              "status": "unattempted",
+              "reason": "noPermission",
+              "text": "第 4 张：未尝试（相册权限被拒）"
+            },
+            {
+              "index": 5,
+              "status": "unattempted",
+              "reason": "noPermission",
+              "text": "第 5 张：未尝试（相册权限被拒）"
+            },
+            {
+              "index": 6,
+              "status": "unattempted",
+              "reason": "noPermission",
+              "text": "第 6 张：未尝试（相册权限被拒）"
+            },
+            {
+              "index": 7,
+              "status": "unattempted",
+              "reason": "noPermission",
+              "text": "第 7 张：未尝试（相册权限被拒）"
+            },
+            {
+              "index": 8,
+              "status": "unattempted",
+              "reason": "noPermission",
+              "text": "第 8 张：未尝试（相册权限被拒）"
+            },
+            {
+              "index": 9,
+              "status": "unattempted",
+              "reason": "noPermission",
+              "text": "第 9 张：未尝试（相册权限被拒）"
+            }
+          ],
+          "progressText": "",
+          "__webviewId__": 259
+        },
+        "plan": null,
+        "source": {
+          "path": "http://usr/qa-b-02-G.png",
+          "w": 301,
+          "h": 181,
+          "fit": {
+            "w": 301,
+            "h": 181,
+            "scale": 1,
+            "shrunk": false
+          }
+        },
+        "canvas": {
+          "width": 301,
+          "height": 181
+        },
+        "exports": [
+          {
+            "physicalWidth": 101,
+            "physicalHeight": 61,
+            "destWidth": 101,
+            "destHeight": 61,
+            "fileType": "png",
+            "quality": 1,
+            "path": "http://tmp/gXMWkVb5gHtJ170199983fe5982eb8b5c7168239b9f6.png"
+          },
+          {
+            "physicalWidth": 100,
+            "physicalHeight": 61,
+            "destWidth": 100,
+            "destHeight": 61,
+            "fileType": "png",
+            "quality": 1,
+            "path": "http://tmp/uuIoeVe3i27M62b67f53c0a03ea9f972c0f995ab00d2.png"
+          },
+          {
+            "physicalWidth": 100,
+            "physicalHeight": 61,
+            "destWidth": 100,
+            "destHeight": 61,
+            "fileType": "png",
+            "quality": 1,
+            "path": "http://tmp/HsC5GOnxyxgwdd3008e4c53232a6b33d6991436322df.png"
+          },
+          {
+            "physicalWidth": 101,
+            "physicalHeight": 60,
+            "destWidth": 101,
+            "destHeight": 60,
+            "fileType": "png",
+            "quality": 1,
+            "path": "http://tmp/76CVTCxwjH0X986026c7bc26087cda191e1b826f82c8.png"
+          },
+          {
+            "physicalWidth": 100,
+            "physicalHeight": 60,
+            "destWidth": 100,
+            "destHeight": 60,
+            "fileType": "png",
+            "quality": 1,
+            "path": "http://tmp/pqWRCexrwkJa37093f39d2e5f87c90c34a90bb7e290b.png"
+          },
+          {
+            "physicalWidth": 100,
+            "physicalHeight": 60,
+            "destWidth": 100,
+            "destHeight": 60,
+            "fileType": "png",
+            "quality": 1,
+            "path": "http://tmp/pLMY7qHz1pye412509762e242019f86896a56bfb0bc9.png"
+          },
+          {
+            "physicalWidth": 101,
+            "physicalHeight": 60,
+            "destWidth": 101,
+            "destHeight": 60,
+            "fileType": "png",
+            "quality": 1,
+            "path": "http://tmp/hAraDmkOsDGy8ccf23c0b06f9badfb006312bc6eeb64.png"
+          },
+          {
+            "physicalWidth": 100,
+            "physicalHeight": 60,
+            "destWidth": 100,
+            "destHeight": 60,
+            "fileType": "png",
+            "quality": 1,
+            "path": "http://tmp/PLmCKUtQmuR8c5bccba54754c1dffeb88e2c460ba102.png"
+          },
+          {
+            "physicalWidth": 100,
+            "physicalHeight": 60,
+            "destWidth": 100,
+            "destHeight": 60,
+            "fileType": "png",
+            "quality": 1,
+            "path": "http://tmp/yTsTkgay6V6g97958e5455948e965a25d5a01025ed8b.png"
+          },
+          {
+            "physicalWidth": 101,
+            "physicalHeight": 61,
+            "destWidth": 101,
+            "destHeight": 61,
+            "fileType": "png",
+            "quality": 1,
+            "path": "http://tmp/qTPSMS7wenfm170199983fe5982eb8b5c7168239b9f6.png"
+          },
+          {
+            "physicalWidth": 100,
+            "physicalHeight": 61,
+            "destWidth": 100,
+            "destHeight": 61,
+            "fileType": "png",
+            "quality": 1,
+            "path": "http://tmp/PmQJiWPOjvv062b67f53c0a03ea9f972c0f995ab00d2.png"
+          },
+          {
+            "physicalWidth": 100,
+            "physicalHeight": 61,
+            "destWidth": 100,
+            "destHeight": 61,
+            "fileType": "png",
+            "quality": 1,
+            "path": "http://tmp/3ivizcFfpyRBdd3008e4c53232a6b33d6991436322df.png"
+          }
+        ],
+        "saves": [
+          {
+            "path": "http://tmp/gXMWkVb5gHtJ170199983fe5982eb8b5c7168239b9f6.png",
+            "attempt": 1,
+            "result": "saved"
+          },
+          {
+            "path": "http://tmp/uuIoeVe3i27M62b67f53c0a03ea9f972c0f995ab00d2.png",
+            "attempt": 2,
+            "result": "saved"
+          },
+          {
+            "path": "http://tmp/HsC5GOnxyxgwdd3008e4c53232a6b33d6991436322df.png",
+            "attempt": 3,
+            "result": "failed"
+          },
+          {
+            "path": "http://tmp/76CVTCxwjH0X986026c7bc26087cda191e1b826f82c8.png",
+            "attempt": 4,
+            "result": "saved"
+          },
+          {
+            "path": "http://tmp/pqWRCexrwkJa37093f39d2e5f87c90c34a90bb7e290b.png",
+            "attempt": 5,
+            "result": "saved"
+          },
+          {
+            "path": "http://tmp/pLMY7qHz1pye412509762e242019f86896a56bfb0bc9.png",
+            "attempt": 6,
+            "result": "saved"
+          },
+          {
+            "path": "http://tmp/hAraDmkOsDGy8ccf23c0b06f9badfb006312bc6eeb64.png",
+            "attempt": 7,
+            "result": "saved"
+          },
+          {
+            "path": "http://tmp/PLmCKUtQmuR8c5bccba54754c1dffeb88e2c460ba102.png",
+            "attempt": 8,
+            "result": "saved"
+          },
+          {
+            "path": "http://tmp/yTsTkgay6V6g97958e5455948e965a25d5a01025ed8b.png",
+            "attempt": 9,
+            "result": "saved"
+          },
+          {
+            "path": "http://tmp/qTPSMS7wenfm170199983fe5982eb8b5c7168239b9f6.png",
+            "attempt": 10,
+            "result": "saved"
+          },
+          {
+            "path": "http://tmp/PmQJiWPOjvv062b67f53c0a03ea9f972c0f995ab00d2.png",
+            "attempt": 11,
+            "result": "saved"
+          },
+          {
+            "path": "http://tmp/3ivizcFfpyRBdd3008e4c53232a6b33d6991436322df.png",
+            "attempt": 12,
+            "result": "permission"
+          }
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,98 @@
+{
+  "schema": "test15-root-final-delivery-mechanical-verification-v1",
+  "timestamp": "2026-11-20T14:24:44.843471+08:00",
+  "scope": "Root mechanical bookkeeping verification only; professional conclusions remain in final C/S/T and adjudication reports.",
+  "checks": {
+    "common_1255_manifest_exact": true,
+    "initial_staged_patch_byte_identical": true,
+    "staged_sha256_unchanged": true,
+    "head_unchanged": true,
+    "branch_unchanged": true,
+    "worktree_diff_check_pass": true,
+    "index_diff_check_pass": true,
+    "final_docs_utf8_no_replacement_characters": true,
+    "all_local_markdown_links_resolve": true,
+    "c020_and_earlier_preserved": true
+  },
+  "ok": true,
+  "common_manifest_verification": {
+    "exit_code": 0,
+    "result": {
+      "schema": "fused-file-baseline-v1",
+      "ok": true,
+      "changed_files": [],
+      "aggregate_sha256": "4203f60e16eab1f7e77d07776570766fe8375a720f7a8249cf302067adc9cbf5"
+    }
+  },
+  "git": {
+    "branch": "main",
+    "head": "9000bd6402f5e5ab037e79ccf58f4644b5e257bd",
+    "cached_diff_sha256": "ac21981b4ae32af921415e1f5607a58e0f8560c6265b597591f0130b8fe7ed08",
+    "diff_check_exit_code": 0,
+    "cached_diff_check_exit_code": 0
+  },
+  "final_docs": [
+    {
+      "path": "docs/requirements/WORKING-CONTEXT.md",
+      "bytes": 114405,
+      "sha256": "b84d18997b571e1f574f1c8c0142af4757cb51e5269f0a3da0630aeda09513df"
+    },
+    {
+      "path": "docs/requirements/history/conversations/2026-11-20-test15-fixes.md",
+      "bytes": 24050,
+      "sha256": "444959e0203ab3d357f3fbdea41c014ade1161d9a8816d24f5f0a942c61acdfe"
+    },
+    {
+      "path": "docs/development/project/handoff-dev.md",
+      "bytes": 28095,
+      "sha256": "00461353785a6cb40a2be67742191fb0e20fb4d873600832e62f2fa28e4e2dab"
+    },
+    {
+      "path": "docs/development/project/reviews/DEV-review-20261117-01/worklist-round-1.md",
+      "bytes": 47492,
+      "sha256": "63516ef0b378bafaa1237101a59a9ffa01e65a78391de4ae589850129afebf2f"
+    },
+    {
+      "path": "docs/development/project/reviews/DEV-review-20261117-01/test15-worklist-recheck-2.md",
+      "bytes": 19258,
+      "sha256": "2e28655d95415b74cf22d8b00852a039829f855d4f7730ff840a46266f1b4231"
+    },
+    {
+      "path": "docs/development/project/reviews/DEV-review-20261117-01/test15-verdict-recheck-2.md",
+      "bytes": 7122,
+      "sha256": "a4ecfb73e823be48627ac3a06b219433af7ed2a9ba8bb7c19381f820bd2b1ace"
+    },
+    {
+      "path": "docs/development/project/reviews/DEV-review-20261117-01/test15-worklist-recheck-2-baseline-end.json",
+      "bytes": 168,
+      "sha256": "0593461be05db50dcee058dfa51fed64c3f0d179a0c9e7a5c8cad7eb8fd7ba87"
+    },
+    {
+      "path": "docs/development/project/reviews/DEV-review-20261117-01/test15-recheck-2-correct.md",
+      "bytes": 14723,
+      "sha256": "221acab157310d658018fb8c7102f558f693bcc1b010d5261a6c7d3ede2efbfa"
+    },
+    {
+      "path": "docs/development/project/reviews/DEV-review-20261117-01/test15-recheck-2-security.md",
+      "bytes": 12750,
+      "sha256": "62ee4c4dc2c02ec7eb894dab3eb7e1002fc2180362496fb8feba8aaf07f33e83"
+    },
+    {
+      "path": "docs/development/project/reviews/DEV-review-20261117-01/test15-recheck-2-testing.md",
+      "bytes": 14890,
+      "sha256": "db032e04dca2b70ff2c98fb6de4527fb302419b6c443236c94120948194bf0f9"
+    },
+    {
+      "path": "docs/development/project/reviews/DEV-review-20261117-01/test15-recheck-2-testing-evidence-audit.json",
+      "bytes": 13476,
+      "sha256": "105f15e9ef4ed5bf3533eccd40bbd049290f5871a3502bb846e895d6cf3a7690"
+    }
+  ],
+  "local_markdown_links": {
+    "count": 212,
+    "missing": []
+  },
+  "context_preservation_basis": "C020 onward compared byte-for-byte in the final context rewrite command; pre-final C021 saved separately.",
+  "resource_status_basis": "Live collaboration list: root running, remaining three child seats completed; other role completion receipts already consumed. No GUI resampling; QA resource release evidence retained.",
+  "no_self_hash": true
+}

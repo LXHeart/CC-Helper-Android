@@ -1,0 +1,66 @@
+[
+  {
+    "test": "not ok 55 - CR-005 · 探针场景改写：写在飞时连点两次底部保存 → 只有一件",
+    "detail": "  ---\n  duration_ms: 7.003709\n  type: 'test'\n  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/cr005-save-reentry.test.js:39:1'\n  failureType: 'testCodeFailure'\n  error: |-\n    只发起一次主键写（第二次点击被丢弃）\n    \n    0 !== 1\n    \n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected: 1\n  actual: 0\n  operator: 'strictEqual'\n  stack: |-\n    TestContext.<anonymous> (/Users/LXH/claude/CC Helper/miniprogram/tests/cr005-save-reentry.test.js:50:12)\n    async Test.run (node:internal/test_runner/test:1054:7)\n    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)\n  ..."
+  },
+  {
+    "test": "not ok 56 - CR-005 · 底部 / 顶部交替点击共用同一保护",
+    "detail": "  ---\n  duration_ms: 35.450167\n  type: 'test'\n  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/cr005-save-reentry.test.js:58:1'\n  failureType: 'testCodeFailure'\n  error: |-\n    三个入口只发起一次主键写\n    \n    0 !== 1\n    \n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected: 1\n  actual: 0\n  operator: 'strictEqual'\n  stack: |-\n    TestContext.<anonymous> (/Users/LXH/claude/CC Helper/miniprogram/tests/cr005-save-reentry.test.js:70:12)\n    async Test.run (node:internal/test_runner/test:1054:7)\n    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)\n  ..."
+  },
+  {
+    "test": "not ok 57 - CR-005 · 写盘失败可靠释放锁 → 同一表单可重试",
+    "detail": "  ---\n  duration_ms: 7.336542\n  type: 'test'\n  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/cr005-save-reentry.test.js:76:1'\n  failureType: 'testCodeFailure'\n  error: '应当有一个挂起的写'\n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected: true\n  actual: false\n  operator: '=='\n  stack: |-\n    settleWrite (/Users/LXH/claude/CC Helper/miniprogram/tests/cr005-save-reentry.test.js:32:10)\n    TestContext.<anonymous> (/Users/LXH/claude/CC Helper/miniprogram/tests/cr005-save-reentry.test.js:87:11)\n    async Test.run (node:internal/test_runner/test:1054:7)\n    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)\n  ..."
+  },
+  {
+    "test": "not ok 58 - CR-005 · 校验失败路径释放锁 → 补全后可再保存",
+    "detail": "  ---\n  duration_ms: 4.221208\n  type: 'test'\n  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/cr005-save-reentry.test.js:99:1'\n  failureType: 'testCodeFailure'\n  error: |-\n    补全后可正常保存\n    \n    0 !== 1\n    \n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected: 1\n  actual: 0\n  operator: 'strictEqual'\n  stack: |-\n    TestContext.<anonymous> (/Users/LXH/claude/CC Helper/miniprogram/tests/cr005-save-reentry.test.js:112:12)\n    async Test.run (node:internal/test_runner/test:1054:7)\n    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)\n  ..."
+  },
+  {
+    "test": "not ok 59 - CR-005 · 连续录入成功后锁释放 → 下一件可正常保存",
+    "detail": "  ---\n  duration_ms: 3.512459\n  type: 'test'\n  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/cr005-save-reentry.test.js:116:1'\n  failureType: 'testCodeFailure'\n  error: |-\n    Expected values to be strictly equal:\n    \n    0 !== 1\n    \n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected: 1\n  actual: 0\n  operator: 'strictEqual'\n  stack: |-\n    TestContext.<anonymous> (/Users/LXH/claude/CC Helper/miniprogram/tests/cr005-save-reentry.test.js:126:12)\n    async Test.run (node:internal/test_runner/test:1054:7)\n    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)\n  ..."
+  },
+  {
+    "test": "not ok 60 - CR-005 · 编辑态不重复写入",
+    "detail": "  ---\n  duration_ms: 3.52525\n  type: 'test'\n  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/cr005-save-reentry.test.js:137:1'\n  failureType: 'testCodeFailure'\n  error: '应当有一个挂起的写'\n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected: true\n  actual: false\n  operator: '=='\n  stack: |-\n    settleWrite (/Users/LXH/claude/CC Helper/miniprogram/tests/cr005-save-reentry.test.js:32:10)\n    TestContext.<anonymous> (/Users/LXH/claude/CC Helper/miniprogram/tests/cr005-save-reentry.test.js:155:11)\n    async Test.run (node:internal/test_runner/test:1054:7)\n    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)\n  ..."
+  },
+  {
+    "test": "not ok 78 - CR-011 · 触发路径：隐藏的生产组半组错误 → 保存被拦并切到生产组；清除误选日期后直填组可保存",
+    "detail": "  ---\n  duration_ms: 9.79975\n  type: 'test'\n  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/cr011-date-clear-locate.test.js:27:1'\n  failureType: 'testCodeFailure'\n  error: |-\n    清除误选日期后可以保存\n    \n    0 !== 1\n    \n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected: 1\n  actual: 0\n  operator: 'strictEqual'\n  stack: |-\n    TestContext.<anonymous> (/Users/LXH/claude/CC Helper/miniprogram/tests/cr011-date-clear-locate.test.js:61:12)\n    async Test.run (node:internal/test_runner/test:1054:7)\n    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)\n  ..."
+  },
+  {
+    "test": "not ok 79 - CR-011 · 多组编辑：「清空这一组」移除开封组，生产组原样保留；直填组单字段清除即清组",
+    "detail": "  ---\n  duration_ms: 2.943625\n  type: 'test'\n  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/cr011-date-clear-locate.test.js:68:1'\n  failureType: 'testCodeFailure'\n  error: |-\n    开封组已移除\n    \n    '2026-11-07' !== ''\n    \n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected: ''\n  actual: '2026-11-07'\n  operator: 'strictEqual'\n  stack: |-\n    TestContext.<anonymous> (/Users/LXH/claude/CC Helper/miniprogram/tests/cr011-date-clear-locate.test.js:99:12)\n    async Test.run (node:internal/test_runner/test:1054:7)\n    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)\n  ..."
+  },
+  {
+    "test": "not ok 93 - CR-013 · 连续录入重置：新表单的根级 mode 与 form.mode 一起回默认",
+    "detail": "  ---\n  duration_ms: 5.998375\n  type: 'test'\n  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/cr013-form-mode.test.js:119:1'\n  failureType: 'testCodeFailure'\n  error: |-\n    已保存第一件\n    \n    0 !== 1\n    \n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected: 1\n  actual: 0\n  operator: 'strictEqual'\n  stack: |-\n    TestContext.<anonymous> (/Users/LXH/claude/CC Helper/miniprogram/tests/cr013-form-mode.test.js:133:12)\n    async Test.run (node:internal/test_runner/test:1054:7)\n    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)\n  ..."
+  },
+  {
+    "test": "not ok 402 - R-001 · onError 同规则：三次录音后一次错误事件只报一次「没听清」",
+    "detail": "  ---\n  duration_ms: 9.553208\n  type: 'test'\n  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/r001-recorder-listeners.test.js:157:1'\n  failureType: 'testCodeFailure'\n  error: |-\n    一次错误事件恰好一次 empty 上报（旧行为：累积 3 个回调报 3 次）\n    \n    0 !== 1\n    \n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected: 1\n  actual: 0\n  operator: 'strictEqual'\n  stack: |-\n    TestContext.<anonymous> (/Users/LXH/claude/CC Helper/miniprogram/tests/r001-recorder-listeners.test.js:171:12)\n    async Test.run (node:internal/test_runner/test:1054:7)\n    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)\n  ..."
+  },
+  {
+    "test": "not ok 473 - TC-review-001/010 export refuses unknown main/todo; recovered complete backup uses existing envelope",
+    "detail": "  ---\n  duration_ms: 3.940208\n  type: 'test'\n  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/review-a1-storage.test.js:80:1'\n  failureType: 'testCodeFailure'\n  error: |-\n    Expected values to be strictly equal:\n    \n    false !== true\n    \n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected: true\n  actual: false\n  operator: 'strictEqual'\n  stack: |-\n    TestContext.<anonymous> (/Users/LXH/claude/CC Helper/miniprogram/tests/review-a1-storage.test.js:84:69)\n    async Test.run (node:internal/test_runner/test:1054:7)\n    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)\n  ..."
+  },
+  {
+    "test": "not ok 670 - F-02-AC-25 · 新记录不匹配当前筛选 → 首页给「查看刚保存的物品」出口，**原筛选保留**",
+    "detail": "  ---\n  duration_ms: 5.332459\n  type: 'test'\n  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/t-expiry-001-continuity.test.js:184:1'\n  failureType: 'testCodeFailure'\n  error: |-\n    保存后应有一次导航，实得 []\n    \n    0 !== 1\n    \n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected: 1\n  actual: 0\n  operator: 'strictEqual'\n  stack: |-\n    TestContext.<anonymous> (/Users/LXH/claude/CC Helper/miniprogram/tests/t-expiry-001-continuity.test.js:205:12)\n    async Test.run (node:internal/test_runner/test:1054:7)\n    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)\n  ..."
+  },
+  {
+    "test": "not ok 671 - BUG-QA2-1 · **连续录入**保存后首页也拿到刚保存的 id → 点「完成」回首页给提示（F-02-AC-25）",
+    "detail": "  ---\n  duration_ms: 3.17675\n  type: 'test'\n  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/t-expiry-001-continuity.test.js:230:1'\n  failureType: 'testCodeFailure'\n  error: '连续录入保存后首页没收到刚保存的物品 id（BUG-QA2-1）'\n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected: true\n  actual: ''\n  operator: '=='\n  stack: |-\n    TestContext.<anonymous> (/Users/LXH/claude/CC Helper/miniprogram/tests/t-expiry-001-continuity.test.js:253:12)\n    async Test.run (node:internal/test_runner/test:1054:7)\n    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)\n  ..."
+  },
+  {
+    "test": "not ok 672 - F-03-AC-03 · 编辑保存 → **先回同一 id 详情**（不回首页），再由详情回原来源",
+    "detail": "  ---\n  duration_ms: 3.587209\n  type: 'test'\n  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/t-expiry-001-continuity.test.js:268:1'\n  failureType: 'testCodeFailure'\n  error: |-\n    编辑保存只应有一次导航，实得 []\n    \n    0 !== 1\n    \n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected: 1\n  actual: 0\n  operator: 'strictEqual'\n  stack: |-\n    TestContext.<anonymous> (/Users/LXH/claude/CC Helper/miniprogram/tests/t-expiry-001-continuity.test.js:290:12)\n    async Test.run (node:internal/test_runner/test:1054:7)\n    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)\n  ..."
+  },
+  {
+    "test": "not ok 673 - F-03-AC-05 · 删除成功 → 回**进入来源**（从提醒中心进来就回提醒中心）",
+    "detail": "  ---\n  duration_ms: 2.210792\n  type: 'test'\n  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/t-expiry-001-continuity.test.js:297:1'\n  failureType: 'testCodeFailure'\n  error: |-\n    物品已删除\n    \n    1 !== 0\n    \n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected: 0\n  actual: 1\n  operator: 'strictEqual'\n  stack: |-\n    TestContext.<anonymous> (/Users/LXH/claude/CC Helper/miniprogram/tests/t-expiry-001-continuity.test.js:316:12)\n    async Test.run (node:internal/test_runner/test:1054:7)\n    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)\n  ..."
+  },
+  {
+    "test": "not ok 677 - F-04-AC-05 · 删除空分类：清理悬空引用（lastCategory / 保质期建议）",
+    "detail": "  ---\n  duration_ms: 1.789\n  type: 'test'\n  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/t-expiry-001-continuity.test.js:409:1'\n  failureType: 'testCodeFailure'\n  error: |-\n    分类已删\n    \n    true !== false\n    \n  code: 'ERR_ASSERTION'\n  name: 'AssertionError'\n  expected: false\n  actual: true\n  operator: 'strictEqual'\n  stack: |-\n    TestContext.<anonymous> (/Users/LXH/claude/CC Helper/miniprogram/tests/t-expiry-001-continuity.test.js:424:12)\n    async Test.run (node:internal/test_runner/test:1054:7)\n    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)\n  ..."
+  }
+]

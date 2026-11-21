@@ -1,0 +1,458 @@
+--- before/miniprogram/pages/alert/index.js
++++ miniprogram/pages/alert/index.js
+@@ -48,19 +48,20 @@
+ 
+   onLoad(){
+     this.setData({ L: i18n.ns("alert") });
+-    // ⚠️ **r39 · 补 `.catch`**（UX-A-29 / 判据 D-5）：读盘失败 → 错误态 + 重试，**不许**显示空态。
+-    getApp().globalData.ready.then(() => this.render())
+-      .catch(() => this.setData({ loading: false, loadError: true }));
+   },
+ 
+   onShow(){
++    this._visible = true;
+     fmt.setNavTitle("alert.title");
+     // ⚠️ **不再有「取 TabBar 实例」的页面 API**（AS-1 方案 A · D-213）：全仓已无 tab 页 → 框架不再挂载 TabBar
+     //   → 原来的「隐藏底栏」是**空操作** → 直接删（提醒中心本就无底栏）。
+     if (!getApp().globalData.ready) return;
+-    getApp().globalData.ready.then(() => this.render())
++    getApp().globalData.ready.then(() => { if (this._visible) this.render(); })
+       .catch(() => this.setData({ loading: false, loadError: true }));
+   },
++
++  onHide(){ this._visible = false; this._scanVersion = (this._scanVersion || 0) + 1; },
++  onUnload(){ this._visible = false; this._scanVersion = (this._scanVersion || 0) + 1; },
+ 
+   /** ⚠️ **r39 · 重试**（判据 D-4：错误态必须有可点的「重试」元素）。 */
+   onRetry(){
+@@ -74,13 +75,21 @@
+   render(readOnly){
+     if (getApp().globalData.loadError){ this.setData({ loading: false, loadError: true }); return; }
+     if (this.data.loadError) this.setData({ loadError: false });
++    if (!readOnly){
++      const version = this._scanVersion = (this._scanVersion || 0) + 1;
++      alerts.scanAll((scan) => {
++        if (this._visible === false || version !== this._scanVersion) return;
++        try{
++          this.render(true);
++          if (scan.ok) this.showScanTips(scan);
++        }catch(e){ this.setData({ loading: false, loadError: true }); }
++      });
++      return;
++    }
+     const db = core.getDB();
+     const L = i18n.ns("alert");
+     const U = i18n.ns("unit");
+     const H = i18n.ns("home");
+-
+-    // 扫描（置位去重位 + 终局提示）
+-    const scan = readOnly ? { alerts: [], finals: [] } : alerts.scanAll();
+ 
+     const all = db.items.map(core.decorate);
+     const unread = core.unreadAlerts();
+@@ -140,14 +149,7 @@
+       mutedTitle: i18n.fmt(L.mutedTitle, { n: muted.length }),
+       emptyKind: emptyKind,
+       emptyText: emptyText,
+-      finals: scan.finals.map(function(f){
+-        const days = Math.abs(f.days || 0);
+-        return {
+-          name: f.name,
+-          days: days,
+-          text: i18n.fmt(L.finalBody, { name: f.name, days: days })
+-        };
+-      })
++      finals: []
+     });
+ 
+     track.track("alert_center_view", {
+@@ -155,6 +157,14 @@
+       expired: expired.length,
+       expiring: expiring.length
+     });
++  },
++
++  showScanTips(scan){
++    const L = i18n.ns("alert");
++    this.setData({ finals: scan.finals.map(function(f){
++      const days = Math.abs(f.days || 0);
++      return { name: f.name, days: days, text: i18n.fmt(L.finalBody, { name: f.name, days: days }) };
++    }) });
+ 
+     // 终局提示（**优先于**普通提醒提示）
+     // ⚠️ 统一免打扰调度（CR-008）：免打扰期间不弹终局 toast。
+--- before/miniprogram/pages/home/index.js
++++ miniprogram/pages/home/index.js
+@@ -113,6 +113,8 @@
+   },
+ 
+   onShow(){
++    const showVersion = this._showVersion = (this._showVersion || 0) + 1;
++    this._visible = true;
+     fmt.setNavTitle("home.title");
+     const app = getApp();
+     // ⚠️ **不再有「取 TabBar 实例」的页面 API**（AS-1 方案 A · D-213 / T-project-003）：
+@@ -120,23 +122,29 @@
+     //   底栏改为**显式引入组件**（`index.json` 的 `usingComponents`）→ 首项恒为已选中 → 无需设态。
+     if (!app.globalData.ready) return;
+     app.globalData.ready.then(() => {
++      if (!this._visible || showVersion !== this._showVersion) return;
+       // ⚠️ **打开时全量扫描**（§5.6）：置位提醒去重位 + 终局提示。
+       //   扫描要写盘 → 属存储层（`utils/alerts.js`），这里只负责**展示**提示。
+-      const scan = alerts.scanAll();
+-      this.render();
+-      // ⚠️ **home_view 只在数据就绪后上报**（DoD 47：加载态不得上报）
+-      track.track("home_view", {
+-        filter: this.catFilter,
+-        expired: core.statCount(this.catFilter, "expired", true),
+-        expiring: core.statCount(this.catFilter, "expiring", true),
+-        normal: core.statCount(this.catFilter, "normal", true),
+-        // ⚠️ **未读提醒数**（§1.5「提醒中心点击率」的分母 = 「存在未读提醒的会话数」）——
+-        //   此前 `home_view` 不带这个字段 → **该分母算不出来**（r29 补上）。口径 = 全局（与铃铛角标同源）。
+-        unread_count: core.unreadAlerts().length
++      alerts.scanAll((scan) => {
++        if (!this._visible || showVersion !== this._showVersion) return;
++        try{
++          this.render();
++          if (scan.ok) this.showScanTips(scan);
++          // Report only after the confirmed state is available.
++          track.track("home_view", {
++            filter: this.catFilter,
++            expired: core.statCount(this.catFilter, "expired", true),
++            expiring: core.statCount(this.catFilter, "expiring", true),
++            normal: core.statCount(this.catFilter, "normal", true),
++            unread_count: core.unreadAlerts().length
++          });
++        }catch(e){ this.setData({ loading: false, loadError: true }); }
+       });
+-      this.showScanTips(scan);
+     }).catch(() => this.setData({ loading: false, loadError: true }));
+   },
++
++  onHide(){ this._visible = false; },
++  onUnload(){ this._visible = false; this._showVersion = (this._showVersion || 0) + 1; },
+ 
+   /**
+    * 扫描后的提示（§5.6）：
+--- before/miniprogram/pages/todo/index.js
++++ miniprogram/pages/todo/index.js
+@@ -711,7 +711,8 @@
+         return true;
+       }
+       if (onFailure) onFailure();
+-      wx.showToast({ title: i18n.ns("todo").toast.saveFailed, icon: "none", duration: 2000 });
++      const messages = i18n.ns("todo").toast;
++      wx.showToast({ title: result.reason === "readFailed" ? messages.loadFailed : messages.saveFailed, icon: "none", duration: 2000 });
+       if (id && result.reason === "saveFailed"){ self.render(); return false; }
+       return todoStore.loadState().then(function(res){
+         if (version !== self._actionVersion) return false;
+--- before/miniprogram/utils/alerts.js
++++ miniprogram/utils/alerts.js
+@@ -9,16 +9,8 @@
+  *   - 一次扫描**只发一条**提醒（取最紧迫档位），越过的档位**一并置位**、**不补发**。
+  *   → 跨档打开不会漏提醒，也不会轰炸。
+  *
+- * **置位与落盘的时序（CR-002 收口 · r1 复审）—— 乐观更新 + 排队复核重放**：
+- *   `scanAlerts()/scanFinals()` 必须同步返回提示列表（页面当同步对象用），但「同步置位 +
+- *   只把 save 排队」曾是全仓唯一在队列任务外改共享内存的写：用户任务失败回滚快照时会把
+- *   置位连带抹掉（去重位/handledAt 丢失 → 重复提醒）。现在置位分两段：
+- *   ① **同步段**（`passAlerts`/`passFinals`）乐观置位并给出本次提示列表（幂等，可重入）；
+- *   ② **排队段**（`storage.commitInternal`）出队时**幂等复核**——被回滚抹掉就基于出队时的
+- *      确定状态补置位（失败重放）——然后**必然落盘**（扫描是唯一写者时去重事实也要到磁盘）。
+- *   内部写仍**静默**（quiet）：失败时宁可下次多提醒一次（**宁可多提醒不可漏提醒**），
+- *   也不要让用户仅因为打开应用就弹一条「保存失败，请重试」（那是在说一件用户没做的事）。
+- *   ⚠️ quiet 的 fail 分支**必须 console.warn**（`storage.save` 已保证）。
++ * 同步结果仅是局部副本上的预览；持久修改在主库队列出队后重新计算。
++ * 页面通过完成回调取得已提交提示；失败回滚并返回空提示，不能由无关写补盘。
+  */
+ "use strict";
+ 
+@@ -64,18 +56,8 @@
+  *
+  * @returns {Array} 新触发的提醒（装饰后的物品；同步返回，页面当同步对象用）
+  */
+-function scanAlerts(){
+-  if (!storage.canWrite()) return [];
+-  const fresh = [];
+-  const changed = passAlerts(core.getDB(), fresh);  // ① 同步段：乐观置位（幂等）
+-  if (changed){
+-    storage.commitInternal(function(){              // ② 排队段：复核（被回滚抹掉则补置位）+ 必然落盘
+-      const repair = [];                            //    （复核不再产生提示 —— 提示已在同步段给过）
+-      passAlerts(core.getDB(), repair);
+-      return storage.save(core.getDB(), true);      //    静默写（内部状态）
+-    });
+-  }
+-  return fresh;
++function scanAlerts(onSettled){
++  return scan(true, false, onSettled).alerts;
+ }
+ 
+ /**
+@@ -112,18 +94,44 @@
+  *
+  * @returns {Array} 终局提示列表（同步返回，页面当同步对象用）
+  */
+-function scanFinals(){
+-  if (!storage.canWrite()) return [];
+-  const finals = [];
+-  const changed = passFinals(core.getDB(), finals); // ① 同步段：乐观归档（幂等）
+-  if (changed){
+-    storage.commitInternal(function(){              // ② 排队段：复核补归档 + 必然落盘
+-      const repair = [];
+-      passFinals(core.getDB(), repair);
+-      return storage.save(core.getDB(), true);      // 静默写（内部状态）
+-    });
++function scanFinals(onSettled){
++  return scan(false, true, onSettled).finals;
++}
++
++function scan(withAlerts, withFinals, onSettled){
++  function pass(db){
++    const result = { alerts: [], finals: [] };
++    let changed = false;
++    if (withAlerts) changed = passAlerts(db, result.alerts) || changed;
++    if (withFinals) changed = passFinals(db, result.finals) || changed;
++    return { changed: changed, result: result };
+   }
+-  return finals;
++  function settled(ok, result){
++    if (typeof onSettled !== "function") return;
++    const value = ok ? JSON.parse(JSON.stringify(result)) : { alerts: [], finals: [] };
++    try{ onSettled(Object.assign({ ok: !!ok }, value)); }
++    catch(e){ console.warn("scanCallbackFailed"); }
++  }
++  const empty = { alerts: [], finals: [] };
++  if (!storage.canWrite()){
++    Promise.resolve().then(function(){ settled(false, empty); });
++    return empty;
++  }
++  let preview;
++  try{ preview = pass(JSON.parse(JSON.stringify(core.getDB()))).result; }
++  catch(e){
++    console.warn("scanPreviewFailed");
++    Promise.resolve().then(function(){ settled(false, empty); });
++    return empty;
++  }
++  let actual = empty;
++  storage.commitInternal(function(){
++    const next = pass(core.getDB());
++    actual = next.result;
++    // save is invoked inside this synchronous apply stack, never after an await.
++    return next.changed ? storage.save(core.getDB(), true) : true;
++  }).then(function(ok){ settled(ok, actual); }, function(){ settled(false, empty); });
++  return preview;
+ }
+ 
+ /**
+@@ -137,10 +145,8 @@
+  *
+  * @returns {{alerts:Array, finals:Array}} 本次新触发的提醒 + 终局提示
+  */
+-function scanAll(){
+-  const freshAlerts = scanAlerts();
+-  const freshFinals = scanFinals();
+-  return { alerts: freshAlerts, finals: freshFinals };
++function scanAll(onSettled){
++  return scan(true, true, onSettled);
+ }
+ 
+ module.exports = {
+--- before/miniprogram/utils/storage.js
++++ miniprogram/utils/storage.js
+@@ -536,37 +536,24 @@
+   });
+ }
+ 
+-/**
+- * 内部状态写（提醒扫描置位 / 终局归档）的统一排队入口（CR-002 收口 · r1 复审）。
+- * ============================================================================
+- * 背景：`alerts.scanAlerts() / scanFinals()` 必须**同步返回**提示列表（两个页面都把
+- * 返回值当同步对象用，改成 Promise 是实测抓过的整页渲染 bug），但置位若只做
+- * 「同步改共享内存 + 把 save 排队」，它就成了**唯一在队列任务外改内存的写**——
+- * 任意用户任务的在飞窗口内一旦发生，该任务失败回滚快照时会把置位**连带抹掉**
+- * （去重位丢失 → 同物品同档位下次扫描重复提醒；终局则是 handledAt 丢失 → 重复终局提示）。
+- *
+- * 收口方式（**乐观更新 + 出队复核重放**，即 CR-002 建议里的「明确版本和失败重放策略」）：
+- *   ① 扫描**同步**置位（乐观）：页面与既有同步契约立即可见；
+- *   ② 落盘经本入口排进队列：任务**出队时幂等复核** —— 若乐观置位已被前序任务的失败
+- *      回滚抹掉，基于出队时的确定状态**补置位**再落盘（失败重放），且**必然落盘**——
+- *      扫描是唯一写者时去重事实也必须到达磁盘（否则冷启动后同档位再提醒一次）；
+- *   ③ 写盘失败**不回滚**置位（与旧 quiet 语义一致：内存保留「已经提示过」的事实，
+- *      避免会话内重复提示；落盘由下次扫描/任何成功写盘补上）。
+- *
+- * @param {Function} apply () => Promise<boolean>|boolean（改内存 + 返回 save 的 Promise；不得弹 toast）
+- * @returns {Promise<boolean>} 落盘结果
+- */
++/** Internal transactions share the main queue and restore every mutable snapshot on failure. */
+ function commitInternal(apply){
+   if (!canWrite()) return Promise.resolve(false);
+   return enqueueWrite(function(){
+     if (!canWrite()) return false;
+-    let p;
+-    try{ p = apply(); }
+-    catch(e){
+-      console.warn("内部写操作异常:", e && e.message);
+-      return Promise.resolve(false);
+-    }
+-    return Promise.resolve(p).catch(function(){ return false; });
++    const snapshot = JSON.stringify(core.getDB());
++    const everBefore = EVER_ADDED;
++    const favBefore = FAV_HINT_OFF;
++    function rollback(){
++      core.setDB(JSON.parse(snapshot));
++      EVER_ADDED = everBefore;
++      FAV_HINT_OFF = favBefore;
++      console.warn("internalCommitFailed");
++      return false;
++    }
++    let result;
++    try{ result = apply(); }catch(e){ return rollback(); }
++    return Promise.resolve(result).then(function(ok){ return ok ? true : rollback(); }, rollback);
+   });
+ }
+ 
+@@ -843,40 +830,37 @@
+  *   - `todoState` = 待办读盘状态（`ok`/`empty`/`corrupted`/`badVersion`）→ 排查用
+  */
+ function exportBackup(now){
++  function failed(reason, todoState){
++    return { ok: false, reason: reason, json: null, todoState: todoState || null };
++  }
+   return enqueueWrite(function(){
+-    if (!canWrite()) return { ok: false, reason: "mainReadFailed", json: null, todoState: null };
+-    const db = core.getDB();
+-    if (!db) return { ok: false, reason: "exportFailed", json: null, todoState: null };
+-    if (!Array.isArray(db.weights) || !db.weights.every(weight.isValidSummaryRecord)
+-        || !Array.isArray(db.ledgerEntries) || !db.ledgerEntries.every(ledger.isValidSummaryEntry)){
+-      return { ok: false, reason: "mainReadFailed", json: null, todoState: null };
+-    }
+-    return todoStore.loadState().then(function(res){
+-    // ⚠️ **错误态 → 失败退出**（`isReadError` 是唯一判据 · 页面层不许自己写 `state !== READ_OK`）
+-    if (todoStore.isReadError(res.state)){
+-      // ⚠️ **日志里用函数名**（`exportBackup`）而不是中文功能名 → 第四闸 DoD 61 的
+-      //   「不得用『备份』一词」文本守卫扫的是**去注释后的源码**（用户可见文案不许承诺备份功能）。
+-      console.warn("exportBackup 失败：待办读盘状态 " + res.state);
+-      return { ok: false, reason: "todoReadFailed", json: null, todoState: res.state };
+-    }
+-    let payload = null;
+-    try{
+-      // ⚠️ **L1 信封是唯一事实源**（本文件不另拼一份 11 键）
+-      payload = JSON.parse(core.exportPayload());
+-    }catch(e){
+-      console.warn("exportBackup 失败：L1 导出产物生成异常:", e && e.message);
+-      return { ok: false, reason: "exportFailed", json: null, todoState: res.state };
+-    }
+-    // ⚠️ **顶层 `exportedAt` = 导出时刻**（调用方给了 `now` 就用它 → 单测可确定）
+-    const t = Number(now);
+-    if (isFinite(t)) payload.exportedAt = new Date(t).toISOString();
+-    // ⚠️ **`todo` = 存储信封的同构副本**（`updatedAt` 取存储原值）
+-    payload.todo = todo.exportTasksPayload(res.tasks, {
+-      updatedAt: (res.envelope && res.envelope.updatedAt) || 0
+-    });
+-    return { ok: true, reason: "", json: JSON.stringify(payload), todoState: res.state };
+-    });
+-  }, function(){ return { ok: false, reason: runtime.reason(), json: null, todoState: null }; });
++    if (!runtime.isOpen()) return failed(runtime.reason());
++    // This already owns the main queue: loadNow must not enqueue another load.
++    return loadNow().then(function(read){
++      publishReady(read);
++      if (!runtime.isOpen()) return failed(runtime.reason());
++      if (!canWrite()) return failed("mainReadFailed");
++      const db = core.getDB();
++      if (!db || !Array.isArray(db.weights) || !db.weights.every(weight.isValidSummaryRecord)
++          || !Array.isArray(db.ledgerEntries) || !db.ledgerEntries.every(ledger.isValidSummaryEntry)){
++        return failed("mainReadFailed");
++      }
++      return todoStore.loadState().then(function(res){
++        if (!runtime.isOpen() || res.maintenance) return failed(runtime.reason());
++        if (todoStore.isReadError(res.state)) return failed("todoReadFailed", res.state);
++        const payload = JSON.parse(core.exportPayload());
++        const t = Number(now);
++        if (isFinite(t)) payload.exportedAt = new Date(t).toISOString();
++        payload.todo = todo.exportTasksPayload(res.tasks, {
++          updatedAt: (res.envelope && res.envelope.updatedAt) || 0
++        });
++        return { ok: true, reason: "", json: JSON.stringify(payload), todoState: res.state };
++      });
++    }, function(){
++      publishReady(readFailure("ioError"));
++      return failed("mainReadFailed");
++    }).catch(function(){ return failed("exportFailed"); });
++  }, function(){ return failed(runtime.reason()); });
+ }
+ 
+ /** 写影子键（**同步**）：只在主键成功之后调用。 */
+--- before/miniprogram/utils/todo-store.js
++++ miniprogram/utils/todo-store.js
+@@ -4,10 +4,8 @@
+  * **为什么单独一个文件**（待办模块 PRD §6.1 / F-07）：
+  *   待办**用独立的 storage key**，**不并进**保质期管家的存储根对象 →
+  *   - 「清空待办」**不影响**保质期管家的台账（F-07-AC-04）；
+- *   - 待办**不并进**保质期管家的导出（§6.1）→ 导出内容里**没有**待办，
+- *     也没有识别密钥 / 默认工具 / 其他工具数据（F-07-AC-08 / F-08-AC-06）；
+- *   - 「清空全部数据」时待办**也不受影响**（它根本不在那个根对象里）→ 这一点在
+- *     记账设置页的「清空账目」文案里必须说清楚，否则用户以为清干净了。
++ *   - App 完整备份按 D-214 组合独立待办信封；独立导出仍只有待办数据；
++ *   - 「清空全部数据」按统一维护协议同时清理独立待办键。
+  *
+  * ⚠️ **与记账的差别**：账目**与保质期台账共用根对象**（记账模块 PRD B5.6：
+  *   「清空全部数据时账目与台账一并清空」）→ 账目走 `storage.js`，**不在本文件**。
+@@ -215,6 +213,10 @@
+     // ⚠️ **归一化必须走 L1 的 `normTasks`**（唯一一份）：脏数据（非法 repeat、
+     //   超长标题、缺 id）必须在**进内存前**收敛 → 页面层拿到的永远是合法条目。
+     const tasks = todo.normTasks(list);
++    // Compatible field normalization is allowed; silently dropping a record is not.
++    if (tasks.length !== list.length){
++      return { state: READ_CORRUPTED, tasks: [], envelope: null };
++    }
+     // ⚠️ **信封的 `updatedAt` = 存储原值**（数据最后更新时间）：
+     //   裸数组的旧格式没有信封 → `updatedAt` 记 0（**未知**，不是「刚刚」）。
+     const envelope = {
+@@ -232,7 +234,7 @@
+ 
+ /**
+  * 读本机待办（**已归一化**；**不区分状态**）。
+- * ⚠️ **只给「不需要区分空 / 损坏」的场景用**（角标计数、导出前的取数）。
++ * ⚠️ **只给「不需要区分空 / 损坏」的场景用**（非关键角标计数）。
+  *   要区分的页面（列表页 / 导出页）**必须用 `loadState()`** ——
+  *   否则「读不出来」会被当成「没有待办」→ 界面说谎（F-07 异常表）。
+  * @returns {Promise<Array>} 读失败时返回空数组
+--- before/miniprogram/utils/todo.js
++++ miniprogram/utils/todo.js
+@@ -726,10 +726,14 @@
+  */
+ function exportTasksPayload(tasks, opts){
+   const o = opts || {};
++  const normalized = normTasks(tasks, o.now == null ? o.updatedAt : o.now);
++  if (!Array.isArray(tasks) || normalized.length !== tasks.length){
++    throw new Error("todo_export_incomplete");
++  }
+   const payload = {
+     version: TODO_SCHEMA_VERSION,
+     updatedAt: o.updatedAt == null ? null : toMillis(o.updatedAt),
+-    tasks: normTasks(tasks, o.now == null ? o.updatedAt : o.now)
++    tasks: normalized
+   };
+   if (o.exportedAt !== undefined && o.exportedAt !== null){
+     payload.exportedAt = toMillis(o.exportedAt);
+--- before/miniprogram/utils/track.js
++++ miniprogram/utils/track.js
+@@ -77,13 +77,12 @@
+ 
+   const payload = {
+     session_id: SESSION_ID,
+-    device_id: devId,
+-    // ⚠️ **所有事件的 `item_count` 均剔除 `demo: true` 的示例物品**（§1.5 北极星口径）
+-    item_count: db.items.filter(function(x){ return x.demo !== true; }).length
++    device_id: devId
+   };
+-  // ⚠️ `analytics_toggle`（「我关掉了」这条）**不得带物品件数** ——
+-  //   否则「关闭后不再上报台账件数」这句对外承诺是**假的**（关闭这一次恰恰报了件数）。
+-  if (o.omitItemCount) delete payload.item_count;
++  // Do not even inspect items for events whose whitelist excludes the count.
++  if (!o.omitItemCount && allow.indexOf("item_count") >= 0){
++    payload.item_count = db.items.filter(function(x){ return x.demo !== true; }).length;
++  }
+ 
+   const src = data || {};
+   for (const key in src){

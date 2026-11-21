@@ -1,0 +1,20 @@
+{
+  "id": "ledger-retry-catch-removed",
+  "evidence_prefix": "qa-gate-migration-sb-run3-ledger-retry-catch-removed",
+  "started_at": "2026-11-17T16:25:29.426480+08:00",
+  "ended_at": "2026-11-17T16:25:29.532992+08:00",
+  "source_sha256": "2987ca6e2f03040e664e48139a11e519820156230a6272d7aeea2f32d502ac08",
+  "exit": 1,
+  "expected": "FAIL",
+  "actual": "FAIL",
+  "selected": 1,
+  "excluded": 187,
+  "pass_lines": [],
+  "fail_lines": [
+    "  ✗ r62 · 记账首页必须在**主库损坏**时显示错误态，不许显示成「还没有账目」（F-01-AC-09） → 记账页面必须接住意外 reload 拒绝并保留错误态"
+  ],
+  "mutated_modules_loaded": {
+    "miniprogram/pages/ledger/index.js": 1
+  },
+  "control_passed": true
+}

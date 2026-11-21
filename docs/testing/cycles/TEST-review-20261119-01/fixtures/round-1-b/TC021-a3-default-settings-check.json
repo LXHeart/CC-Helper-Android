@@ -1,0 +1,23 @@
+{
+  "path": "pages/weight/settings",
+  "successSixAbsent": true,
+  "stillSixAbsent": true,
+  "selected": [
+    "kg"
+  ],
+  "heightText": "",
+  "targetText": "",
+  "targetDate": "",
+  "allDataKeys": [
+    "loading",
+    "unit",
+    "unitOptions",
+    "heightText",
+    "targetText",
+    "targetDate",
+    "err",
+    "minDate",
+    "maxDate",
+    "__webviewId__"
+  ]
+}

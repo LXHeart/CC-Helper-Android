@@ -1,0 +1,21 @@
+{
+  "unit": "jin",
+  "opts": [
+    {
+      "text": "公斤 kg1 公斤 = 1000 克",
+      "class": "unit-opt",
+      "wxml": "<view><view class=\"unit-opt-n\">公斤 kg</view><view class=\"unit-opt-h\">1 公斤 = 1000 克</view></view>"
+    },
+    {
+      "text": "斤1 斤 = 0.5 公斤✓",
+      "class": "unit-opt unit-current",
+      "wxml": "<view><view class=\"unit-opt-n\">斤</view><view class=\"unit-opt-h\">1 斤 = 0.5 公斤</view></view><text class=\"unit-mark\">✓</text>"
+    },
+    {
+      "text": "磅 lb1 磅 ≈ 0.4536 公斤",
+      "class": "unit-opt",
+      "wxml": "<view><view class=\"unit-opt-n\">磅 lb</view><view class=\"unit-opt-h\">1 磅 ≈ 0.4536 公斤</view></view>"
+    }
+  ],
+  "expectation": "test-plan视觉表026：当前单位选中标记可辨；当前jin"
+}

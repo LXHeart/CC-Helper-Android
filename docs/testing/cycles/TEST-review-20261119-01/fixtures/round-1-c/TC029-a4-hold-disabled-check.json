@@ -1,0 +1,30 @@
+{
+  "property": {
+    "disabled": "false",
+    "attribute": "false",
+    "text": "保存中",
+    "wxml": "<button class=\"btn-primary save-btn\" disabled=\"false\">保存中</button>",
+    "saving": true,
+    "canSave": true
+  },
+  "onePendingWrite": true,
+  "weights": [
+    {
+      "id": "w_1795108136114_luf1te",
+      "weightG": 67500,
+      "unit": "jin",
+      "date": "2026-11-20",
+      "note": "",
+      "source": "manual",
+      "edited": false,
+      "rawText": "",
+      "createdAt": 1795108136114
+    }
+  ],
+  "overview": {
+    "value": "135",
+    "unit": "斤",
+    "date": "11月20日"
+  },
+  "returnPath": "pages/overview/index"
+}

@@ -1,0 +1,141 @@
+TAP version 13
+# Subtest: TC006 todo cancel: real input, modal callback, raw values and same-instance return
+ok 1 - TC006 todo cancel: real input, modal callback, raw values and same-instance return
+  ---
+  duration_ms: 87.133458
+  type: 'test'
+  ...
+# Subtest: TC006 todo fail: real input, modal callback, raw values and same-instance return
+ok 2 - TC006 todo fail: real input, modal callback, raw values and same-instance return
+  ---
+  duration_ms: 7.389167
+  type: 'test'
+  ...
+# Subtest: TC006 todo success: real input, modal callback, raw values and same-instance return
+ok 3 - TC006 todo success: real input, modal callback, raw values and same-instance return
+  ---
+  duration_ms: 6.67625
+  type: 'test'
+  ...
+# Subtest: TC006 all cancel: real input, modal callback, raw values and same-instance return
+ok 4 - TC006 all cancel: real input, modal callback, raw values and same-instance return
+  ---
+  duration_ms: 5.769708
+  type: 'test'
+  ...
+# storageRemoveFailed shelf-life-manager-v1_aikey
+# Subtest: TC006 all fail: real input, modal callback, raw values and same-instance return
+ok 5 - TC006 all fail: real input, modal callback, raw values and same-instance return
+  ---
+  duration_ms: 8.249917
+  type: 'test'
+  ...
+# Subtest: TC006 all success: real input, modal callback, raw values and same-instance return
+ok 6 - TC006 all success: real input, modal callback, raw values and same-instance return
+  ---
+  duration_ms: 7.672792
+  type: 'test'
+  ...
+# Subtest: TC006 todo fail: real completion undo context stays on failure, invalidates on success
+not ok 7 - TC006 todo fail: real completion undo context stays on failure, invalidates on success
+  ---
+  duration_ms: 2.781084
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/review-a2-pages.test.js:37:74'
+  failureType: 'testCodeFailure'
+  error: 'list.onCheck is not a function'
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    TestContext.<anonymous> (/Users/LXH/claude/CC Helper/miniprogram/tests/review-a2-pages.test.js:39:14)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: TC006 todo success: real completion undo context stays on failure, invalidates on success
+not ok 8 - TC006 todo success: real completion undo context stays on failure, invalidates on success
+  ---
+  duration_ms: 3.287166
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/review-a2-pages.test.js:37:74'
+  failureType: 'testCodeFailure'
+  error: 'list.onCheck is not a function'
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    TestContext.<anonymous> (/Users/LXH/claude/CC Helper/miniprogram/tests/review-a2-pages.test.js:39:14)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: TC006 all fail: real completion undo context stays on failure, invalidates on success
+not ok 9 - TC006 all fail: real completion undo context stays on failure, invalidates on success
+  ---
+  duration_ms: 3.201084
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/review-a2-pages.test.js:37:74'
+  failureType: 'testCodeFailure'
+  error: 'list.onCheck is not a function'
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    TestContext.<anonymous> (/Users/LXH/claude/CC Helper/miniprogram/tests/review-a2-pages.test.js:39:14)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: TC006 all success: real completion undo context stays on failure, invalidates on success
+not ok 10 - TC006 all success: real completion undo context stays on failure, invalidates on success
+  ---
+  duration_ms: 2.5655
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/review-a2-pages.test.js:37:74'
+  failureType: 'testCodeFailure'
+  error: 'list.onCheck is not a function'
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    TestContext.<anonymous> (/Users/LXH/claude/CC Helper/miniprogram/tests/review-a2-pages.test.js:39:14)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# storageRemoveFailed shelf-life-manager-v1_clear_undo
+# Subtest: DQ pages/settings/index.js explicit recovery retry preserves AI input and never performs new clear
+ok 11 - DQ pages/settings/index.js explicit recovery retry preserves AI input and never performs new clear
+  ---
+  duration_ms: 3.239125
+  type: 'test'
+  ...
+# storageRemoveFailed shelf-life-manager-v1_clear_undo
+# Subtest: DQ pages/overview/index.js explicit recovery retry preserves AI input and never performs new clear
+ok 12 - DQ pages/overview/index.js explicit recovery retry preserves AI input and never performs new clear
+  ---
+  duration_ms: 8.709042
+  type: 'test'
+  ...
+# storageRemoveFailed shelf-life-manager-v1_aikey
+# Subtest: DQ late real network extraction fail: failure preserves valid callback; success rejects stale callback
+ok 13 - DQ late real network extraction fail: failure preserves valid callback; success rejects stale callback
+  ---
+  duration_ms: 4.401958
+  type: 'test'
+  ...
+# Subtest: DQ late real network extraction success: failure preserves valid callback; success rejects stale callback
+ok 14 - DQ late real network extraction success: failure preserves valid callback; success rejects stale callback
+  ---
+  duration_ms: 3.729792
+  type: 'test'
+  ...
+# storageRemoveFailed shelf-life-manager-v1
+# Subtest: DQ maintenance prohibits both exports, normal exports exclude journal/secret after recovery
+ok 15 - DQ maintenance prohibits both exports, normal exports exclude journal/secret after recovery
+  ---
+  duration_ms: 3.750417
+  type: 'test'
+  ...
+1..15
+# tests 15
+# suites 0
+# pass 11
+# fail 4
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 220.366625

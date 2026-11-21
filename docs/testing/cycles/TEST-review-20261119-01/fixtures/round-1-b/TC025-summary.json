@@ -1,0 +1,317 @@
+[
+  {
+    "label": "ledger-amount",
+    "entryAvailable": true,
+    "loadError": false,
+    "maintenance": false,
+    "clipboardCount": 0,
+    "toasts": [
+      "导出失败，请重试"
+    ],
+    "rawMainUnchanged": true,
+    "rawTodoUnchanged": true,
+    "hasRetry": false,
+    "outTodo": null,
+    "outLedger": null,
+    "allTodoPreserved": null,
+    "allLedgerPreserved": null,
+    "forbiddenAbsent": true
+  },
+  {
+    "label": "ledger-amount-mixed",
+    "entryAvailable": true,
+    "loadError": false,
+    "maintenance": false,
+    "clipboardCount": 0,
+    "toasts": [
+      "导出失败，请重试"
+    ],
+    "rawMainUnchanged": true,
+    "rawTodoUnchanged": true,
+    "hasRetry": false,
+    "outTodo": null,
+    "outLedger": null,
+    "allTodoPreserved": null,
+    "allLedgerPreserved": null,
+    "forbiddenAbsent": true
+  },
+  {
+    "label": "ledger-date",
+    "entryAvailable": true,
+    "loadError": false,
+    "maintenance": false,
+    "clipboardCount": 0,
+    "toasts": [
+      "导出失败，请重试"
+    ],
+    "rawMainUnchanged": true,
+    "rawTodoUnchanged": true,
+    "hasRetry": false,
+    "outTodo": null,
+    "outLedger": null,
+    "allTodoPreserved": null,
+    "allLedgerPreserved": null,
+    "forbiddenAbsent": true
+  },
+  {
+    "label": "ledger-date-mixed",
+    "entryAvailable": true,
+    "loadError": false,
+    "maintenance": false,
+    "clipboardCount": 0,
+    "toasts": [
+      "导出失败，请重试"
+    ],
+    "rawMainUnchanged": true,
+    "rawTodoUnchanged": true,
+    "hasRetry": false,
+    "outTodo": null,
+    "outLedger": null,
+    "allTodoPreserved": null,
+    "allLedgerPreserved": null,
+    "forbiddenAbsent": true
+  },
+  {
+    "label": "todo-null",
+    "entryAvailable": true,
+    "loadError": false,
+    "maintenance": false,
+    "clipboardCount": 1,
+    "toasts": [
+      "已复制到剪贴板"
+    ],
+    "rawMainUnchanged": true,
+    "rawTodoUnchanged": true,
+    "hasRetry": false,
+    "outTodo": {
+      "version": 1,
+      "updatedAt": 1795101914142,
+      "tasks": []
+    },
+    "outLedger": [
+      {
+        "id": "TR19-B-ledger",
+        "type": "expense",
+        "amountFen": 12345,
+        "categoryId": "food",
+        "date": "2026-11-19",
+        "note": "TR19A",
+        "source": "manual",
+        "createdAt": 1795091997750
+      }
+    ],
+    "allTodoPreserved": false,
+    "allLedgerPreserved": true,
+    "forbiddenAbsent": true
+  },
+  {
+    "label": "todo-null-mixed",
+    "entryAvailable": true,
+    "loadError": false,
+    "maintenance": false,
+    "clipboardCount": 1,
+    "toasts": [
+      "已复制到剪贴板"
+    ],
+    "rawMainUnchanged": true,
+    "rawTodoUnchanged": true,
+    "hasRetry": false,
+    "outTodo": {
+      "version": 1,
+      "updatedAt": 1795101934914,
+      "tasks": [
+        {
+          "id": "TR19-B-todo",
+          "title": "TR19-B-todo",
+          "dueISO": "2026-11-19",
+          "repeat": "",
+          "note": "TR19",
+          "source": "manual",
+          "done": false,
+          "doneAt": null,
+          "createdAt": "2026-11-19T15:25:34.908Z"
+        }
+      ]
+    },
+    "outLedger": [
+      {
+        "id": "TR19-B-ledger",
+        "type": "expense",
+        "amountFen": 12345,
+        "categoryId": "food",
+        "date": "2026-11-19",
+        "note": "TR19A",
+        "source": "manual",
+        "createdAt": 1795091997750
+      }
+    ],
+    "allTodoPreserved": false,
+    "allLedgerPreserved": true,
+    "forbiddenAbsent": true
+  },
+  {
+    "label": "todo-badjson",
+    "entryAvailable": true,
+    "loadError": false,
+    "maintenance": false,
+    "clipboardCount": 0,
+    "toasts": [
+      "待办数据读取失败，这次没有导出。请先到待办工具确认数据能读出来，再回来导出。"
+    ],
+    "rawMainUnchanged": true,
+    "rawTodoUnchanged": true,
+    "hasRetry": false,
+    "outTodo": null,
+    "outLedger": null,
+    "allTodoPreserved": null,
+    "allLedgerPreserved": null,
+    "forbiddenAbsent": true
+  },
+  {
+    "label": "todo-io",
+    "entryAvailable": true,
+    "loadError": false,
+    "maintenance": false,
+    "clipboardCount": 0,
+    "toasts": [
+      "待办数据读取失败，这次没有导出。请先到待办工具确认数据能读出来，再回来导出。"
+    ],
+    "rawMainUnchanged": true,
+    "rawTodoUnchanged": true,
+    "hasRetry": false,
+    "outTodo": null,
+    "outLedger": null,
+    "allTodoPreserved": null,
+    "allLedgerPreserved": null,
+    "forbiddenAbsent": true
+  },
+  {
+    "label": "main-badjson",
+    "entryAvailable": true,
+    "loadError": false,
+    "maintenance": false,
+    "clipboardCount": 1,
+    "toasts": [
+      "已复制到剪贴板"
+    ],
+    "rawMainUnchanged": true,
+    "rawTodoUnchanged": true,
+    "hasRetry": false,
+    "outTodo": {
+      "version": 1,
+      "updatedAt": 1795101996499,
+      "tasks": [
+        {
+          "id": "TR19-B-todo",
+          "title": "TR19-B-todo",
+          "dueISO": "2026-11-19",
+          "repeat": "",
+          "note": "TR19",
+          "source": "manual",
+          "done": false,
+          "doneAt": null,
+          "createdAt": "2026-11-19T15:26:36.492Z"
+        }
+      ]
+    },
+    "outLedger": [],
+    "allTodoPreserved": true,
+    "allLedgerPreserved": false,
+    "forbiddenAbsent": true
+  },
+  {
+    "label": "main-io",
+    "entryAvailable": true,
+    "loadError": false,
+    "maintenance": false,
+    "clipboardCount": 1,
+    "toasts": [
+      "已复制到剪贴板"
+    ],
+    "rawMainUnchanged": true,
+    "rawTodoUnchanged": true,
+    "hasRetry": false,
+    "outTodo": {
+      "version": 1,
+      "updatedAt": 1795102016869,
+      "tasks": [
+        {
+          "id": "TR19-B-todo",
+          "title": "TR19-B-todo",
+          "dueISO": "2026-11-19",
+          "repeat": "",
+          "note": "TR19",
+          "source": "manual",
+          "done": false,
+          "doneAt": null,
+          "createdAt": "2026-11-19T15:26:56.862Z"
+        }
+      ]
+    },
+    "outLedger": [],
+    "allTodoPreserved": true,
+    "allLedgerPreserved": false,
+    "forbiddenAbsent": true
+  },
+  {
+    "label": "maintenance",
+    "entryAvailable": false,
+    "loadError": false,
+    "maintenance": true,
+    "clipboardCount": 0,
+    "toasts": [],
+    "rawMainUnchanged": true,
+    "rawTodoUnchanged": true,
+    "hasRetry": true,
+    "outTodo": null,
+    "outLedger": null,
+    "allTodoPreserved": null,
+    "allLedgerPreserved": null,
+    "forbiddenAbsent": true
+  },
+  {
+    "label": "legal",
+    "entryAvailable": true,
+    "loadError": false,
+    "maintenance": false,
+    "clipboardCount": 1,
+    "toasts": [
+      "已复制到剪贴板"
+    ],
+    "rawMainUnchanged": true,
+    "rawTodoUnchanged": true,
+    "hasRetry": false,
+    "outTodo": {
+      "version": 1,
+      "updatedAt": 1795102057238,
+      "tasks": [
+        {
+          "id": "TR19-B-todo",
+          "title": "TR19-B-todo",
+          "dueISO": "2026-11-19",
+          "repeat": "",
+          "note": "TR19",
+          "source": "manual",
+          "done": false,
+          "doneAt": null,
+          "createdAt": "2026-11-19T15:27:37.231Z"
+        }
+      ]
+    },
+    "outLedger": [
+      {
+        "id": "TR19-B-ledger",
+        "type": "expense",
+        "amountFen": 12345,
+        "categoryId": "food",
+        "date": "2026-11-19",
+        "note": "TR19A",
+        "source": "manual",
+        "createdAt": 1795091997750
+      }
+    ],
+    "allTodoPreserved": true,
+    "allLedgerPreserved": true,
+    "forbiddenAbsent": true
+  }
+]

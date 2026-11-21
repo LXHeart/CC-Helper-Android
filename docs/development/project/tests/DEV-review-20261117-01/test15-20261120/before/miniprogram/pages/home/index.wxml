@@ -1,0 +1,160 @@
+<!-- P1 首页（PRD §5.1） -->
+<view class="page">
+  <!-- ⚠️ **加载态 ≠ 空态**：读盘未就绪时只显示加载态，不得显示空态 -->
+  <view class="loading" wx:if="{{loading}}">{{L.title}}</view>
+  <!-- ⚠️ **r39 · 读盘失败态**（体验规范 §2.5 · 判据 D-1/D-4/D-6）：
+   *   必须**排在 `loading` 之后、内容之前**，且**不得**复用空态文案
+   *   （说「没有」= 谎报 = 用户以为是自己没记过 → 会重记一遍 → 污染真数据）。 -->
+  <view wx:elif="{{loadError}}" class="card err-card">
+    <view class="err-t">{{L.loadError}}</view>
+    <view class="err-h">{{L.loadErrorHint}}</view>
+    <button class="btn-ghost retry-btn" bindtap="onRetry">{{L.retry}}</button>
+  </view>
+
+  <block wx:else>
+    <!-- 品牌区：品牌图标 + 标题 + 铃铛角标
+     *   ⚠️ **左上角自绘「返回」按钮已删除**（AS-1 方案 A · D-213 / T-project-003）：
+     *   ① 原按钮回的是**原工具箱页**（P7 · D-186 已退役，生产路由删除）→ 回不去；
+     *   ② 页面内**不自绘返回**（architecture.md §3.1）→ 返回由**原生导航栏**承担：
+     *   本页成为栈底时平台自动显示「返回首页」→ 回 `pages[0]` = 今日总览。 -->
+    <view class="brandhead">
+      <!-- ⚠️ **无障碍（UX-A-04 · 体验规范 §3.3.2）**：品牌图标是**装饰图**，
+       *   且**不在任何可点祖先内** → 小程序不支持 `aria-hidden` → **躲不掉** → 自己带名称。 -->
+      <view class="brandlogo">
+        <image class="logo" src="/assets/icons/clock.png" mode="aspectFit" aria-role="img" aria-label="{{L.logoLabel}}" />
+      </view>
+      <view class="title">{{L.title}}</view>
+      <!-- ⚠️ **无障碍（UX-A-03 · 体验规范 §3.3.1 #2）**：铃铛是**纯图标**
+       *   → 父级挂 `aria-label`。⚠️ **角标件数必须进无障碍名**（`bellLabel` 带 `{n}`）
+       *   → 角标对读屏无效 → 用户不知道有几条待处理。
+       *   → `{n}` 由页面 JS 用 `i18n.fmt()` 算好 → 作为普通 data 字段传下来
+       *     （字典里的 `{n}` 不会被 WXML 替换）。 -->
+      <view class="iconbtn bell" bindtap="onTapBell" hover-class="iconbtn-hover" aria-label="{{bellAria}}">
+        <image class="ico" src="/assets/icons/bell.png" mode="aspectFit" />
+        <text class="badge" wx:if="{{badge > 0}}">{{badge}}</text>
+      </view>
+    </view>
+
+    <!-- 「添加到我的小程序」回访引导条（§5.1 F1.8） -->
+    <view class="favbar" wx:if="{{showFav}}">
+      <text class="fav-txt">{{L.favHint}}</text>
+      <!-- ⚠️ **无障碍（UX-A-03 · 体验规范 §3.3.1 #3）**：关闭按钮是**纯图标** → 父级挂 `aria-label`。 -->
+      <view class="fav-close" bindtap="onCloseFav" hover-class="iconbtn-hover" aria-label="{{L.favClose}}">
+        <image class="ico-s" src="/assets/icons/close.png" mode="aspectFit" />
+      </view>
+    </view>
+
+    <!-- 三态统计卡（点击 = 按状态筛选） -->
+    <view class="stats">
+      <view class="stat {{item.key}} {{item.zero ? 'zero' : ''}}"
+            wx:for="{{stats}}" wx:key="key"
+            bindtap="onTapStat" data-key="{{item.key}}">
+        <view class="n">{{item.n}}</view>
+        <view class="t">{{item.label}}</view>
+      </view>
+    </view>
+
+    <!-- 「其中 N 件按开封后期限计算」（PRD DoD 85 / §16.2 #18 · **N=0 时不出现**） -->
+    <view class="statnote" wx:if="{{openNote}}">{{openNote}}</view>
+
+    <!-- 7 日日历条（PRD §5.9 F9.2 块④ · 与原型 `weekStripHTML()` 同口径）——
+         *   7 列等宽平铺：**前后各 3 天 + 今天** → 今天在**正中间**（唯一反白）。
+         *   ⚠️ **禁横向滚动**（`overflow:auto` / `scroll-view`）：7 列 `flex:1` 天然不溢出。
+         *   ⚠️ **状态不得只靠颜色表意**（DoD 38 / UX-A-28）：
+         *     过去 = 虚线描边 + 数字删除线；未来 = 实线描边；计数行有文字（「已过」/「—」）。
+         *   ⚠️ **每格带 `aria-label`**：虚线 / 删除线对读屏完全无效 → 状态词必须进无障碍名。 -->
+    <view class="weekhead">
+      <view class="sec-title">{{L.weekTitle}}</view>
+      <view class="sec-sub">{{L.weekHint}}</view>
+    </view>
+    <view class="weekstrip">
+      <view class="weekday {{item.cls}}"
+            wx:for="{{week}}" wx:key="iso"
+            bindtap="onTapWeekday" data-iso="{{item.iso}}"
+            aria-label="{{item.aria}}">
+        <view class="wd">{{item.wd}}</view>
+        <view class="wnum">{{item.day}}</view>
+        <view class="wcnt">{{item.cnt}}</view>
+      </view>
+    </view>
+
+    <!-- 分类筛选区 -->
+    <view class="sec-title">{{L.catTitle}}</view>
+    <view class="sec-sub">{{L.catHint}}</view>
+    <!-- ⚠️ **横向滚动用 `<scroll-view scroll-x>`**（§14.4：小程序没有 H5 那种内部滚动层） -->
+    <scroll-view class="chips-scroll" scroll-x enable-flex>
+      <view class="chips">
+        <view class="chip {{item.on ? 'on' : ''}}" wx:for="{{chips}}" wx:key="id"
+              bindtap="onTapChip" data-id="{{item.id}}">{{item.name}}</view>
+      </view>
+    </scroll-view>
+
+    <!-- 物品倒计时列表 -->
+    <view class="listhead">
+      <view class="sec-title">{{L.listTitle}}</view>
+      <view class="sec-sub">{{L.filterPrefix}}{{filterText}}</view>
+    </view>
+
+    <!-- ⚠️ **已处理入口前置到列表标题附近**（F-01-AC-13 · D-211「入口可达性」）：
+         *   此前这个开关在**整页末尾** → 列表一长，用户要滑到底才知道还有「已处理」分区。
+         *   原型口径（`prototype/index.html:3477`）：紧跟「物品倒计时」标题。
+         *   ⚠️ 展开后只显示已处理灰态，**不改变提醒角标**（角标是全局提醒口径）。 -->
+    <view class="handled-toggle" wx:if="{{handledCount > 0}}" bindtap="onToggleHandled">
+      <text class="sec-sub">{{handledToggleText}}</text>
+    </view>
+
+    <!-- ⚠️ **刚保存的物品在当前筛选下看不见**（F-02-AC-25）：
+         *   新记录不匹配当前筛选时**不许静默消失** → 提示 + 「查看刚保存的物品」入口。
+         *   ⚠️ **原筛选保持不动**（不清除用户自己选的筛选）。 -->
+    <view class="saved-note" wx:if="{{savedNotice}}">
+      <text class="saved-txt">{{L.savedNotShown}}</text>
+      <view class="saved-btn" bindtap="onTapSaved">{{L.savedNotShownBtn}}</view>
+    </view>
+
+    <view class="items" wx:if="{{list.length > 0}}">
+      <view class="item {{item.handled ? 'handled' : ''}}" wx:for="{{list}}" wx:key="id"
+            bindtap="onTapItem" data-id="{{item.id}}">
+        <view class="left">
+          <view class="n-row">
+            <text class="name">{{item.name}}</text>
+            <!-- ⚠️ **标记类信息 = 虚线描边**（DoD 38：与分类标签形状不同）；「已停止提醒」必须**看得见** -->
+            <text class="tagmark" wx:if="{{item.demo}}">{{L.demoBadge}}</text>
+            <text class="tagmark" wx:if="{{item.muted}}">{{L.mutedBadge}}</text>
+          </view>
+          <text class="tag">{{item.catName}}</text>
+          <view class="src">{{item.source}}</view>
+        </view>
+        <view class="right">
+          <view class="num {{item.cls}} {{item.muted ? 'muted' : ''}}">{{item.num}}</view>
+          <view class="unit {{item.cls}} {{item.muted ? 'muted' : ''}}">{{item.unit}}</view>
+          <text class="pill handled-pill" wx:if="{{item.handled}}">{{L.handledBadge}}</text>
+          <text class="pill {{item.cls}}" wx:else>{{item.statusLabel}}</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- ⚠️ **分片提示（§14.4 · UX-A-10）**：列表按 20 条一片渲染（`setData` 单次 ≤1024kB），
+     *   **还有更多时必须让用户知道** —— 否则用户以为列表就这么长（翻不到底 = 以为东西丢了）。
+     *   → `hasMore` 由 JS 在 `appendChunk()` 里算出 → 这里渲染成一句可见说明。
+     *   ⚠️ **文案必须带件数**（「还有 N 件」）→ 用户知道往下滑还有多少。
+     *   ⚠️ **`{n}` 由页面 JS 用 `i18n.fmt()` 算好**（字典里的 `{n}` 不会被 WXML 替换）。 -->
+    <view class="more-hint" wx:if="{{hasMore}}">{{moreHint}}</view>
+
+    <!-- 空态（三叉 + 筛选后为空） -->
+    <view class="empty" wx:if="{{!list.length}}">
+      <!-- ⚠️ **无障碍（UX-A-04 · 体验规范 §3.3.2）**：空态插画是**装饰图**
+       *   → 小程序不支持 `aria-hidden` → **躲不掉** → 自己带名称（「空状态插画」）。 -->
+      <image class="empty-ico" src="/assets/icons/box.png" mode="aspectFit" aria-role="img" aria-label="{{L.emptyIcoLabel}}" />
+      <view class="t1">{{emptyTitle}}</view>
+      <view class="t2">{{emptyDesc}}</view>
+      <view class="btn-primary go" wx:if="{{emptyKind !== 'filtered'}}" bindtap="onGoAdd">{{L.addItem}}</view>
+      <view class="btn-ghost go" wx:else bindtap="onClearFilter">{{L.clearFilter}}</view>
+    </view>
+  </block>
+
+  <!-- ═══ 自绘底栏（AS-1 方案 A · D-213）═══
+   *   ⚠️ **不再经 `app.json` 的 `tabBar` 挂载** → 框架**不会**自动渲染 →
+   *     必须**显式 `usingComponents` 引入**（`index.json` 里的 `ov-tabbar`）。
+   *   ⚠️ **只在本页出现**：设置中心、今日总览等页**都没有**底栏（§4.3）。 -->
+  <ov-tabbar></ov-tabbar>
+</view>

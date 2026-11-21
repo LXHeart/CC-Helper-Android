@@ -1,0 +1,23 @@
+S9 CASE ready-missing-catch expected=FAIL selected=1 in-memory patched files=1
+小程序守卫（minicheck）  2026-11-17 07:14:27
+仓库根     /Users/LXH/claude/CC Helper
+
+【A1 骨架齐全】
+
+【A2 L1 等价且可测】
+
+【A3 存储层合规（§14.4 ①③④⑤）】
+
+【A4 迁移清单逐行落地（§14.4）】
+
+【A5 禁止项守卫】
+
+【A6 三闸不退步】
+  ✗ UX-A-29 · `ready.then` 链必须有 `.catch`（除 app.js 源头那 1 处） → UX-A-29 · `ready.then` 链必须有 `.catch`：以下 1 处链**缺错误处理** → 读盘失败会变成未处理的 Promise 拒绝（体验规范 §2.1 D-5 / §2.5 改法 2 / §6.1 UX-A-29）：
+    - miniprogram/pages/add/index.js:190  getApp().globalData.ready.then(() => this.init())
+S9 FINITE: executed=1 excluded=187; not a whole-gate PASS
+
+==============================================
+❌ 小程序守卫失败 1 项：
+   - UX-A-29 · `ready.then` 链必须有 `.catch`（除 app.js 源头那 1 处） → UX-A-29 · `ready.then` 链必须有 `.catch`：以下 1 处链**缺错误处理** → 读盘失败会变成未处理的 Promise 拒绝（体验规范 §2.1 D-5 / §2.5 改法 2 / §6.1 UX-A-29）：
+    - miniprogram/pages/add/index.js:190  getApp().globalData.ready.then(() => this.init())

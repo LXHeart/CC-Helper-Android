@@ -1,0 +1,197 @@
+TAP version 13
+# Subtest: CR-001：主键删除失败 → 返回 {ok:false, mainDeleted:false}，内存/磁盘/计数/提示位全部保持原状
+ok 1 - CR-001：主键删除失败 → 返回 {ok:false, mainDeleted:false}，内存/磁盘/计数/提示位全部保持原状
+  ---
+  duration_ms: 7.568833
+  type: 'test'
+  ...
+# Subtest: CR-001：清空失败后紧接着保存设置 → 不丢物品（下一次保存仍基于完整原库）
+ok 2 - CR-001：清空失败后紧接着保存设置 → 不丢物品（下一次保存仍基于完整原库）
+  ---
+  duration_ms: 1.292583
+  type: 'test'
+  ...
+# Subtest: CR-001/CR-002：待处理保存在前、清空在后 → 清空成功后不再有旧写挂起（不会把已清空数据写回）
+ok 3 - CR-001/CR-002：待处理保存在前、清空在后 → 清空成功后不再有旧写挂起（不会把已清空数据写回）
+  ---
+  duration_ms: 2.476083
+  type: 'test'
+  ...
+# Subtest: CR-002：成功/成功 → 内存与磁盘含两次修改，主键/影子键/计数一致
+ok 4 - CR-002：成功/成功 → 内存与磁盘含两次修改，主键/影子键/计数一致
+  ---
+  duration_ms: 0.607542
+  type: 'test'
+  ...
+# Subtest: CR-002：失败/成功 → A 回滚自己的改动，B 的成功不被旧快照回滚（内存=磁盘=B 的状态）
+ok 5 - CR-002：失败/成功 → A 回滚自己的改动，B 的成功不被旧快照回滚（内存=磁盘=B 的状态）
+  ---
+  duration_ms: 0.492167
+  type: 'test'
+  ...
+# Subtest: CR-002：成功/失败 → A 的成功保留，B 只回滚自己的改动
+ok 6 - CR-002：成功/失败 → A 的成功保留，B 只回滚自己的改动
+  ---
+  duration_ms: 0.450542
+  type: 'test'
+  ...
+# Subtest: CR-002：失败/失败 → 内存与磁盘回到原状，模块级计数一并回滚
+ok 7 - CR-002：失败/失败 → 内存与磁盘回到原状，模块级计数一并回滚
+  ---
+  duration_ms: 0.573625
+  type: 'test'
+  ...
+# Subtest: CR-002：后台扫描静默保存与用户提交交错 → 互不覆盖，置位与用户修改都落盘
+ok 8 - CR-002：后台扫描静默保存与用户提交交错 → 互不覆盖，置位与用户修改都落盘
+  ---
+  duration_ms: 4.096708
+  type: 'test'
+  ...
+# Subtest: CR-002（r1）：用户写失败回滚不得丢掉在飞窗口内扫描置位的去重位（反向交错）
+not ok 9 - CR-002（r1）：用户写失败回滚不得丢掉在飞窗口内扫描置位的去重位（反向交错）
+  ---
+  duration_ms: 1.297459
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/storage-queue.test.js:415:1'
+  failureType: 'testCodeFailure'
+  error: '同步段：乐观置位立即可见（页面同步契约）'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: ''
+  operator: '=='
+  stack: |-
+    /Users/LXH/claude/CC Helper/miniprogram/tests/storage-queue.test.js:435:14
+    async TestContext.<anonymous> (/Users/LXH/claude/CC Helper/miniprogram/tests/storage-queue.test.js:418:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: CR-002（r1）：终局归档（handledAt）在同样的反向交错中不丢失
+not ok 10 - CR-002（r1）：终局归档（handledAt）在同样的反向交错中不丢失
+  ---
+  duration_ms: 0.93625
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/storage-queue.test.js:461:1'
+  failureType: 'cancelledByParent'
+  error: 'Promise resolution is still pending but the event loop has already resolved'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    process.emit (node:events:519:28)
+  ...
+# Subtest: CR-002（r1）：仅扫描发生（无其他写者）→ 去重位必须落盘（冷启动后不得重复提醒）
+not ok 11 - CR-002（r1）：仅扫描发生（无其他写者）→ 去重位必须落盘（冷启动后不得重复提醒）
+  ---
+  duration_ms: 0
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/storage-queue.test.js:504:1'
+  failureType: 'cancelledByParent'
+  error: 'Promise resolution is still pending but the event loop has already resolved'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    process.emit (node:events:519:28)
+  ...
+# Subtest: CR-015：主键成功写入 → `_corrupted` 副本按约定删除
+not ok 12 - CR-015：主键成功写入 → `_corrupted` 副本按约定删除
+  ---
+  duration_ms: 0
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/storage-queue.test.js:530:1'
+  failureType: 'cancelledByParent'
+  error: 'Promise resolution is still pending but the event loop has already resolved'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    process.emit (node:events:519:28)
+  ...
+# Subtest: CR-015：主键写入失败 → 副本必须保留（它可能是唯一线索，绝不能提前删）
+not ok 13 - CR-015：主键写入失败 → 副本必须保留（它可能是唯一线索，绝不能提前删）
+  ---
+  duration_ms: 0
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/storage-queue.test.js:549:1'
+  failureType: 'cancelledByParent'
+  error: 'Promise resolution is still pending but the event loop has already resolved'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    process.emit (node:events:519:28)
+  ...
+# Subtest: CR-015：副本清理失败 → 不撤销已成功的主保存、不谎报已删（留痕），下次成功保存重试删除
+not ok 14 - CR-015：副本清理失败 → 不撤销已成功的主保存、不谎报已删（留痕），下次成功保存重试删除
+  ---
+  duration_ms: 0
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/storage-queue.test.js:567:1'
+  failureType: 'cancelledByParent'
+  error: 'Promise resolution is still pending but the event loop has already resolved'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    process.emit (node:events:519:28)
+  ...
+# Subtest: CR-002（复审）：A 的写在飞期间 B 入队 → B 不发起写；A 失败回滚后 B 基于回滚态成功 → 无分叉
+not ok 15 - CR-002（复审）：A 的写在飞期间 B 入队 → B 不发起写；A 失败回滚后 B 基于回滚态成功 → 无分叉
+  ---
+  duration_ms: 0
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/storage-queue.test.js:598:1'
+  failureType: 'cancelledByParent'
+  error: 'Promise resolution is still pending but the event loop has already resolved'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    process.emit (node:events:519:28)
+  ...
+# Subtest: CR-002（复审）：真实 setTimeout 回调在飞期间入队的新写同样排队（不与在飞写并发）
+not ok 16 - CR-002（复审）：真实 setTimeout 回调在飞期间入队的新写同样排队（不与在飞写并发）
+  ---
+  duration_ms: 0
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/storage-queue.test.js:644:1'
+  failureType: 'cancelledByParent'
+  error: 'Promise resolution is still pending but the event loop has already resolved'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    process.emit (node:events:519:28)
+  ...
+# Subtest: CR-001 / D-221：clearAll 删除在飞时的新 save 被拒绝；完成后新提交才可保存
+not ok 17 - CR-001 / D-221：clearAll 删除在飞时的新 save 被拒绝；完成后新提交才可保存
+  ---
+  duration_ms: 0
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/storage-queue.test.js:682:1'
+  failureType: 'cancelledByParent'
+  error: 'Promise resolution is still pending but the event loop has already resolved'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    process.emit (node:events:519:28)
+  ...
+# Subtest: CR-002/CR-015（复审）：损坏副本写（writeCorruptedCopy）在飞期间清空 → 清空必须排队等它完成，副本不得在「已清空」之后落地
+not ok 18 - CR-002/CR-015（复审）：损坏副本写（writeCorruptedCopy）在飞期间清空 → 清空必须排队等它完成，副本不得在「已清空」之后落地
+  ---
+  duration_ms: 0
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/storage-queue.test.js:727:1'
+  failureType: 'cancelledByParent'
+  error: 'Promise resolution is still pending but the event loop has already resolved'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    process.emit (node:events:519:28)
+  ...
+# Subtest: CR-015（复审）：save(db, quiet, {keepCorrupted:true}) 成功后副本保留；之后的正常保存才按约定清理
+not ok 19 - CR-015（复审）：save(db, quiet, {keepCorrupted:true}) 成功后副本保留；之后的正常保存才按约定清理
+  ---
+  duration_ms: 0
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/storage-queue.test.js:767:1'
+  failureType: 'cancelledByParent'
+  error: 'Promise resolution is still pending but the event loop has already resolved'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    process.emit (node:events:519:28)
+  ...
+1..19
+# tests 19
+# suites 0
+# pass 8
+# fail 1
+# cancelled 10
+# skipped 0
+# todo 0
+# duration_ms 90.889541

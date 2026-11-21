@@ -1,0 +1,100 @@
+--- A1-01/miniprogram/pages/todo/index.js
++++ A1-02/miniprogram/pages/todo/index.js
+@@ -163,6 +163,8 @@
+   onUnload(){
+     if (this.undoTimer) clearTimeout(this.undoTimer);
+     if (this.noticeTimer) clearTimeout(this.noticeTimer);
++    this.undoState = null;
++    this._actionVersion = (this._actionVersion || 0) + 1;
+   },
+ 
+   /**
+@@ -179,6 +181,7 @@
+     this.undoTimer = null;
+     this.noticeTimer = null;
+     this.undoState = null;
++    this._actionVersion = (this._actionVersion || 0) + 1;
+     // ⚠️ **会话草稿表**（模块级 · BUG-QA2-2）：清空待办后草稿必须一起作废 →
+     //   否则「再进新建待办」还显示上一笔草稿（F-07-AC-10「草稿全清、新增空表」）。
+     todoStore.clearDrafts();
+@@ -584,18 +587,35 @@
+    */
+   onUndo(){
+     const st = this.undoState;
+-    if (!st) return;
++    if (!st || st.pending) return;
+     const res = todo.undoComplete(this.tasks, st.taskId, st.generatedId);
+     if (!res.ok) return;
++    const self = this;
++    st.pending = true;
+     this.tasks = res.tasks;
+-    this.undoState = null;
+     if (this.undoTimer) clearTimeout(this.undoTimer);
+-    this.setData({ undo: null });
++    this.undoTimer = null;
+     this.render();
+     return this.persist(function(tasks){
+       const current = todo.undoComplete(tasks, st.taskId, st.generatedId);
+       return current.ok ? current.tasks : null;
+-    }, function(){ track.track("todo_task_undo", { repeat: st.repeat || "none" }); });
++    }, function(){ track.track("todo_task_undo", { repeat: st.repeat || "none" }); })
++      .then(function(ok){
++        st.pending = false;
++        // A later completion/clear/unload owns its own undo state. Never restore this one over it.
++        if (self.undoState !== st) return ok;
++        const target = self.find(st.taskId);
++        if (ok || !target || !target.done){
++          if (self.undoTimer) clearTimeout(self.undoTimer);
++          self.undoTimer = null;
++          self.undoState = null;
++          self.setData({ undo: null });
++        }else{
++          // The failed request consumed the old deadline. Give the same task/child a retry window.
++          self.armUndoTimer(st);
++        }
++        return ok;
++      });
+   },
+ 
+   /**
+@@ -697,7 +717,6 @@
+   /** 撤销条（**5 秒** · F-03-AC-02/03）。 */
+   showUndo(res){
+     const L = i18n.ns("todo");
+-    const self = this;
+     this.undoState = {
+       taskId: res.task.id,
+       generatedId: res.generated ? res.generated.id : "",
+@@ -705,9 +724,16 @@
+       ts: Date.now()
+     };
+     this.setData({ undo: { text: i18n.fmt(L.list.undoText, { name: res.task.title }) } });
++    this.armUndoTimer(this.undoState);
++  },
++
++  armUndoTimer(st){
++    const self = this;
+     if (this.undoTimer) clearTimeout(this.undoTimer);
+     // ⚠️ **超过 5 秒 → 撤销条消失，数据不回滚**（F-03-AC-03）。
+     this.undoTimer = setTimeout(function(){
++      if (self.undoState !== st || st.pending) return;
++      self.undoTimer = null;
+       self.undoState = null;
+       self.setData({ undo: null });
+     }, todo.TODO_UNDO_MS);
+--- A1-01/miniprogram/utils/storage.js
++++ A1-02/miniprogram/utils/storage.js
+@@ -394,7 +394,12 @@
+   });
+ }
+ 
+-function removeKeyReliably(key){ return runtime.removeRaw(key); }
++function removeKeyReliably(key){
++  return runtime.removeRaw(key).then(function(ok){
++    if (!ok) console.warn("storageRemoveFailed", key);
++    return ok;
++  });
++}
+ 
+ function cleanupCorruptedQuiet(){
+   return removeKeyReliably(CORRUPTED_KEY).then(function(ok){

@@ -1,0 +1,34 @@
+{
+  "time": "2026-11-17T12:59:53.039285+08:00",
+  "checks": [
+    {
+      "command": [
+        "python3",
+        "/Users/LXH/.codex/skills/fused-mp-dev-team/scripts/baseline_manifest.py",
+        "--root",
+        "/Users/LXH/claude/CC Helper",
+        "--verify",
+        "docs/development/project/tests/DEV-review-20261117-01/mini-b-02-source-baseline.json"
+      ],
+      "exit": 0,
+      "stdout": "{\n  \"schema\": \"fused-file-baseline-v1\",\n  \"ok\": true,\n  \"changed_files\": [],\n  \"aggregate_sha256\": \"0298b237c81c3736d2af906bba84706c9cf52a520a99e8c018ddb2a5edbb114c\"\n}\n"
+    },
+    {
+      "command": [
+        "python3",
+        "/Users/LXH/.codex/skills/fused-mp-dev-team/scripts/baseline_manifest.py",
+        "--root",
+        "/Users/LXH/claude/CC Helper",
+        "--verify",
+        "docs/development/project/tests/DEV-review-20261117-01/mini-b-02-evidence-baseline.json"
+      ],
+      "exit": 0,
+      "stdout": "{\n  \"schema\": \"fused-file-baseline-v1\",\n  \"ok\": true,\n  \"changed_files\": [],\n  \"aggregate_sha256\": \"83f20bf275f2989c967e05c79c6fcdb4f4d9354364b96dfdf0315ec7a88922bf\"\n}\n"
+    }
+  ],
+  "changed": [
+    "miniprogram/tests/review-b2-collage.test.js"
+  ],
+  "input": "4efae6b49d5e98932944ddffb0965db71d81c8538be6cc5ef772b6bf637fbc30",
+  "output": "bb5eaf8dc2f347ef873c05ebe6c39137735b49838f36302b2813e0ca40279777"
+}

@@ -1,0 +1,22 @@
+=== 文档数字同步 ===
+第四闸断言总数（实测）= 188 / 第一闸断言总数（实测）= 272
+模式：只检查不写盘 / 最大迭代 5 轮
+
+第 1 轮：待同步 9 处
+  · [README.md] 小程序源码文件数（目录树）： 255 → 256
+  · [README.md] 小程序 L1 单测文件数（目录树）： 53 → 54
+  · [README.md] L1 单测条数（目录树）： 992 → 1002
+  · [README.md] L1 单测条数（命令说明）： 992 → 1002
+  · [docs/requirements/handoff.md] §3.1 小程序源码文件数： 255 → 256
+  · [docs/requirements/handoff.md] §3.1 L1 单测文件数： 53 → 54
+  · [docs/requirements/handoff.md] §3.1 L1 单测条数： 992 → 1002
+  · [docs/requirements/handoff.md] §七 小程序源码文件数： 255 → 256
+  · [docs/requirements/handoff.md] §七 L1 单测条数： 992 → 1002
+
+（--check 模式：不写盘）
+
+基线表（§3.3 实测基线）待同步 2 处：
+  · 小程序源码文件数： 255 → 256
+  · 小程序 L1 测试文件数： 53 → 54
+
+（--check 模式：不写盘）

@@ -1,0 +1,11 @@
+--- miniprogram/pages/home/index.js
++++ miniprogram/pages/home/index.js
+@@ -136,7 +136,7 @@
+             expired: core.statCount(this.catFilter, "expired", true),
+             expiring: core.statCount(this.catFilter, "expiring", true),
+             normal: core.statCount(this.catFilter, "normal", true),
+-            unread_count: core.unreadAlerts().length
++            ignored_count: core.unreadAlerts().length
+           });
+         }catch(e){ this.setData({ loading: false, loadError: true }); }
+       });

@@ -1,0 +1,111 @@
+{
+  "retained": true,
+  "changed": true,
+  "single": true,
+  "trDraw": [
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19-R2",
+        591.0400390625,
+        60
+      ],
+      "at": 1795182406840,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19-R2",
+        591.0400390625,
+        60
+      ],
+      "at": 1795182406840,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19-R2",
+        591.0400390625,
+        60
+      ],
+      "at": 1795182408465,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19-R2",
+        591.0400390625,
+        60
+      ],
+      "at": 1795182408465,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    }
+  ],
+  "failOutput": [
+    {
+      "i": 1,
+      "path": "http://usr/cc-helper-work/work-1795182401827-11-v9h3esz4sj.jpg",
+      "at": 1795182401838,
+      "mode": "fail1",
+      "error": "saveImageToPhotosAlbum:fail controlled ordinary",
+      "bytes": 35321,
+      "readable": true,
+      "meta": {
+        "path": "http://usr/cc-helper-work/work-1795182401827-11-v9h3esz4sj.jpg",
+        "local": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-039-I02-fail-output-01.jpg",
+        "width": 800,
+        "height": 600,
+        "bytes": 35321,
+        "format": "jpg",
+        "sha256": "98a89c9bb461dba478bfddd2a030b27c4baa0c68e50a5c23dcbb94aad1439aed"
+      }
+    }
+  ],
+  "retryOutput": [
+    {
+      "i": 1,
+      "path": "http://usr/cc-helper-work/work-1795182405736-12-lrngl4urfq.jpg",
+      "at": 1795182405752,
+      "mode": "success",
+      "error": null,
+      "bytes": 39860,
+      "readable": true,
+      "meta": {
+        "path": "http://usr/cc-helper-work/work-1795182405736-12-lrngl4urfq.jpg",
+        "local": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-039-I02-retry-output-01.jpg",
+        "width": 800,
+        "height": 600,
+        "bytes": 39860,
+        "format": "jpg",
+        "sha256": "9b6733eadcd4c9995f4dee4da1ccb6e4c9059e8d70648b3d18ba09d63b3ab92d"
+      }
+    }
+  ],
+  "trOutput": [
+    {
+      "i": 2,
+      "path": "http://usr/cc-helper-work/work-1795182408508-13-k5c7478es6g.jpg",
+      "at": 1795182408520,
+      "mode": "success",
+      "error": null,
+      "bytes": 5783,
+      "readable": true,
+      "meta": {
+        "path": "http://usr/cc-helper-work/work-1795182408508-13-k5c7478es6g.jpg",
+        "local": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-039-I02-tr-output-01.jpg",
+        "width": 800,
+        "height": 600,
+        "bytes": 5783,
+        "format": "jpg",
+        "sha256": "1980fced0302a413b3666e4d8697305bcdc8f55738bc208eb6f5b5fc9e017cb7"
+      }
+    }
+  ]
+}

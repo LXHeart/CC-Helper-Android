@@ -1,0 +1,17 @@
+{
+  "time": "2026-11-20T02:12:31.282633+08:00",
+  "files": [
+    {
+      "file": "test-plan.md",
+      "sha256": "bac7844904aaa388c8b5b8fcb67502b5b75eea6864b37d0e1454c55fc779a33d"
+    },
+    {
+      "file": "test-cases.md",
+      "sha256": "7654a1740eee1b426097989e49cc0bf203250ee01729a12d07a5754ceaf872bb"
+    },
+    {
+      "file": "coverage.md",
+      "sha256": "28996599fcc0c5c3f70f82bc961c5a374ecccce6cdf470405bf9165a86b0609b"
+    }
+  ]
+}

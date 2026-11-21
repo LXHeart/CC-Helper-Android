@@ -1,0 +1,156 @@
+{
+  "log": [
+    {
+      "op": "setStorageSync",
+      "key": "shelf-life-manager-v1"
+    },
+    {
+      "op": "setStorageSync",
+      "key": "shelf-life-manager-v1_todo"
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1"
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_prefs"
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo"
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo"
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo"
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1"
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_prefs"
+    },
+    {
+      "op": "privacySuccess"
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1"
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_prefs"
+    },
+    {
+      "op": "toast",
+      "title": "导出失败，请重试"
+    },
+    {
+      "op": "privacySuccess"
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1"
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_prefs"
+    },
+    {
+      "op": "toast",
+      "title": "导出失败，请重试"
+    },
+    {
+      "op": "privacySuccess"
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1"
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_prefs"
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo"
+    },
+    {
+      "op": "clipboard",
+      "data": "{\"schemaVersion\":5,\"exportedAt\":\"2026-11-20T00:12:36.383Z\",\"threshold\":7,\"notify\":false,\"dnd\":false,\"analytics\":false,\"categories\":[{\"id\":\"c_food\",\"name\":\"食品\",\"def\":true,\"order\":1}],\"items\":[],\"weights\":[],\"weightSettings\":{\"unit\":\"jin\",\"heightCm\":null,\"targetWeightG\":null,\"targetDate\":\"\",\"onboarded\":true},\"ledgerEntries\":[{\"id\":\"QA-C-TARGET\",\"type\":\"expense\",\"amountFen\":12345,\"categoryId\":\"food\",\"categoryName\":\"餐饮\",\"date\":\"2026-11-20\",\"note\":\"\",\"source\":\"manual\",\"rawText\":\"\",\"createdAt\":123,\"edited\":false},{\"id\":\"QA-C-NEIGHBOR\",\"type\":\"expense\",\"amountFen\":76543,\"categoryId\":\"food\",\"categoryName\":\"餐饮\",\"date\":\"2026-11-20\",\"note\":\"\",\"source\":\"manual\",\"rawText\":\"\",\"createdAt\":123,\"edited\":false}],\"todo\":{\"version\":1,\"updatedAt\":123,\"tasks\":[{\"id\":\"QA-C-TODO\",\"title\":\"购买打印纸\",\"dueISO\":\"\",\"repeat\":\"\",\"note\":\"TEST15\",\"source\":\"manual\",\"done\":false,\"doneAt\":null,\"createdAt\":\"2026-11-20T00:00:00.000Z\"}]}}"
+    },
+    {
+      "op": "toast",
+      "title": "已复制到剪贴板"
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1"
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_prefs"
+    },
+    {
+      "op": "privacySuccess"
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1"
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_prefs"
+    },
+    {
+      "op": "toast",
+      "title": "导出失败，请重试"
+    },
+    {
+      "op": "privacySuccess"
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1"
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_prefs"
+    },
+    {
+      "op": "toast",
+      "title": "导出失败，请重试"
+    },
+    {
+      "op": "privacySuccess"
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1"
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_prefs"
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo"
+    },
+    {
+      "op": "clipboard",
+      "data": "{\"schemaVersion\":5,\"exportedAt\":\"2026-11-20T00:12:38.180Z\",\"threshold\":7,\"notify\":false,\"dnd\":false,\"analytics\":false,\"categories\":[{\"id\":\"c_food\",\"name\":\"食品\",\"def\":true,\"order\":1}],\"items\":[],\"weights\":[],\"weightSettings\":{\"unit\":\"jin\",\"heightCm\":null,\"targetWeightG\":null,\"targetDate\":\"\",\"onboarded\":true},\"ledgerEntries\":[{\"id\":\"QA-C-TARGET\",\"type\":\"expense\",\"amountFen\":12345,\"categoryId\":\"food\",\"categoryName\":\"餐饮\",\"date\":\"2026-11-20\",\"note\":\"\",\"source\":\"manual\",\"rawText\":\"\",\"createdAt\":123,\"edited\":false},{\"id\":\"QA-C-NEIGHBOR\",\"type\":\"expense\",\"amountFen\":76543,\"categoryId\":\"food\",\"categoryName\":\"餐饮\",\"date\":\"2026-11-20\",\"note\":\"\",\"source\":\"manual\",\"rawText\":\"\",\"createdAt\":123,\"edited\":false}],\"todo\":{\"version\":1,\"updatedAt\":123,\"tasks\":[{\"id\":\"QA-C-TODO\",\"title\":\"购买打印纸\",\"dueISO\":\"\",\"repeat\":\"\",\"note\":\"TEST15\",\"source\":\"manual\",\"done\":false,\"doneAt\":null,\"createdAt\":\"2026-11-20T00:00:00.000Z\"}]}}"
+    },
+    {
+      "op": "toast",
+      "title": "已复制到剪贴板"
+    }
+  ],
+  "pending": 0,
+  "failKey": ""
+}

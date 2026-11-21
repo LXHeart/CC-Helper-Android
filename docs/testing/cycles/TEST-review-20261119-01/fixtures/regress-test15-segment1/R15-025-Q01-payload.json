@@ -1,0 +1,45 @@
+[
+  {
+    "schemaVersion": 5,
+    "exportedAt": "2026-11-20T09:48:51.492Z",
+    "threshold": 15,
+    "notify": false,
+    "dnd": false,
+    "analytics": false,
+    "categories": [
+      {
+        "id": "c_food",
+        "name": "食品",
+        "def": true,
+        "order": 1
+      }
+    ],
+    "items": [],
+    "weights": [],
+    "weightSettings": {
+      "unit": "kg",
+      "heightCm": null,
+      "targetWeightG": null,
+      "targetDate": "",
+      "onboarded": true
+    },
+    "ledgerEntries": [],
+    "todo": {
+      "version": 1,
+      "updatedAt": 1795132800123,
+      "tasks": [
+        {
+          "id": "TR19-R15-R15-025-Q01-task",
+          "title": "TR19-R15-R15-025-Q01-task",
+          "dueISO": "",
+          "repeat": "",
+          "note": "TR19-R15",
+          "source": "manual",
+          "done": false,
+          "doneAt": null,
+          "createdAt": "2026-11-20T00:00:00.000Z"
+        }
+      ]
+    }
+  }
+]

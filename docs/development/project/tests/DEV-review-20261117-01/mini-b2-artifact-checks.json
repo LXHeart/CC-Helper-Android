@@ -1,0 +1,77 @@
+{
+  "files": [
+    {
+      "file": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-artifact-original.png",
+      "bytes": 37240,
+      "width": 640,
+      "height": 1204,
+      "sha256": "4de0a09724c13409a6e15fcce05c6fd7cddef997e3fbb8dedbacb4d0b1acd75a",
+      "corners": {
+        "tl": [
+          255,
+          0,
+          0,
+          255
+        ],
+        "tr": [
+          0,
+          255,
+          0,
+          255
+        ],
+        "bl": [
+          255,
+          255,
+          255,
+          255
+        ],
+        "br": [
+          255,
+          255,
+          255,
+          255
+        ]
+      }
+    },
+    {
+      "file": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-artifact-ordered.png",
+      "bytes": 27939,
+      "width": 640,
+      "height": 922,
+      "sha256": "31d495e7ecc26ca04c4d6722e226fe4eeca994bd6da1ca71e5c96bba7d1803e4",
+      "corners": {
+        "tl": [
+          255,
+          0,
+          0,
+          255
+        ],
+        "tr": [
+          0,
+          255,
+          0,
+          255
+        ],
+        "bl": [
+          102,
+          102,
+          255,
+          255
+        ],
+        "br": [
+          255,
+          255,
+          102,
+          255
+        ]
+      }
+    }
+  ],
+  "orderedChecks": {
+    "upperC": true,
+    "lowerA": true,
+    "gapWhite": true,
+    "cornersPreserved": true
+  },
+  "basis": "Pillow decoding actual runtime file bytes; independent expected dimensions and source colors"
+}

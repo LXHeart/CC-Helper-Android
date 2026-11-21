@@ -1,0 +1,83 @@
+{
+  "schema": 1,
+  "kind": "derived-visual-index",
+  "batchId": "R15-segment4-visual-03",
+  "baseline": "TEST15-IMAGES-FIX-01 / source-final262 exact / selection v1.8",
+  "reader": "/root/test15_regression_visual1",
+  "imageChannel": "functions.view_image native pixel channel verified by prior segment1/2/3 independent runs",
+  "manifestFile": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/dispatch/regression-test15-visual4-03.json",
+  "manifestSha256": "597ea9bce11ebd1e9074d3210b612ad29875959e5e2bf0ff07914efc15a77f78",
+  "verificationBoundary": "File identity and response mapping only; not pixel-reading or business acceptance proof.",
+  "criteria": [
+    {
+      "caseId": "R15-039-I01-tiled",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-039-I01-output-01.jpg",
+      "imageSha256": "98a89c9bb461dba478bfddd2a030b27c4baa0c68e50a5c23dcbb94aad1439aed",
+      "references": [],
+      "verdict": "pass",
+      "evidence": "已原生读取图像。蓝色背景上有多行斜向排列的浅色TR19水印，覆盖画面各区域；相邻斜行的文字沿行方向交错分布，可见错位平铺，符合判据。",
+      "expectedSource": "docs/testing/test-cases.md v1.8 + dispatch/regression-test15-selection.md v1.8; kit需求2026-11-06-3 / kit/F-03-AC-04/a1",
+      "captureSource": "实际800×600 JPEG，相册受控出口回调前读字节，tile/TR19/35/5；R15-039-I01-check.json",
+      "responseFile": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/rounds/regress-test15/visual-judge-segment4-03-20261120.jsonl",
+      "responseLine": 1,
+      "responseSha256": "b898e4edf19471f1460d8e8e1a7267d06769fe35c23c721f684a6dea0ac949cd"
+    },
+    {
+      "caseId": "R15-039-I01-preview-match",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-039-I01-output-01.jpg",
+      "imageSha256": "98a89c9bb461dba478bfddd2a030b27c4baa0c68e50a5c23dcbb94aad1439aed",
+      "references": [
+        {
+          "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-039-I01-preview-canvas.png",
+          "imageSha256": "ef04853d01f1624a852d42096b2297a634a65a8971ba6ce49b9db3705f851564"
+        }
+      ],
+      "verdict": "pass",
+      "evidence": "已原生读取保存JPEG及配对预览图/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-039-I01-preview-canvas.png。两图中央、四周的TR19斜向水印及边缘可见文字片段位置对应，行间交错排列一致，未见排布位置差异，符合允许JPEG细小压缩差异的判据。",
+      "expectedSource": "docs/testing/test-cases.md v1.8 + dispatch/regression-test15-selection.md v1.8; kit需求2026-11-06-3 / kit/F-03-AC-04/a1",
+      "captureSource": "R15-039-I01-preview-canvas-meta.json和output-captures.json，真实同页相同参数，preview在save前",
+      "responseFile": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/rounds/regress-test15/visual-judge-segment4-03-20261120.jsonl",
+      "responseLine": 2,
+      "responseSha256": "b898e4edf19471f1460d8e8e1a7267d06769fe35c23c721f684a6dea0ac949cd"
+    },
+    {
+      "caseId": "R15-039-I02-retry-text",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-039-I02-retry-output-01.jpg",
+      "imageSha256": "9b6733eadcd4c9995f4dee4da1ccb6e4c9059e8d70648b3d18ba09d63b3ab92d",
+      "references": [],
+      "verdict": "pass",
+      "evidence": "已原生读取图像。蓝色背景中央及左右多个完整水印均清楚显示“TR19-R2”，以浅色文字斜向平铺，符合改参后水印文字判据。",
+      "expectedSource": "docs/testing/test-cases.md v1.8 + dispatch/regression-test15-selection.md v1.8; kit需求2026-11-06-3 / kit/F-03-AC-04/a1",
+      "captureSource": "普通fail后同页真实输入TR19-R2、重存成功回调前实际字节；R15-039-I02-check.json",
+      "responseFile": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/rounds/regress-test15/visual-judge-segment4-03-20261120.jsonl",
+      "responseLine": 3,
+      "responseSha256": "b898e4edf19471f1460d8e8e1a7267d06769fe35c23c721f684a6dea0ac949cd"
+    },
+    {
+      "caseId": "R15-039-I02-single-tr",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-039-I02-tr-output-01.jpg",
+      "imageSha256": "1980fced0302a413b3666e4d8697305bcdc8f55738bc208eb6f5b5fc9e017cb7",
+      "references": [],
+      "verdict": "pass",
+      "evidence": "已原生读取图像。蓝色画面右上方仅有一处水平浅色“TR19-R2”水印，其余区域未见重复水印或多行平铺，符合右上单处水印判据。",
+      "expectedSource": "docs/testing/test-cases.md v1.8 + dispatch/regression-test15-selection.md v1.8; kit需求2026-11-06-3 / kit/F-03-AC-04/a1",
+      "captureSource": "真实tap tr后保存实际JPEG；R15-039-I02-tr/check.json",
+      "responseFile": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/rounds/regress-test15/visual-judge-segment4-03-20261120.jsonl",
+      "responseLine": 4,
+      "responseSha256": "b898e4edf19471f1460d8e8e1a7267d06769fe35c23c721f684a6dea0ac949cd"
+    },
+    {
+      "caseId": "R15-039-I02-failure-kept",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/regress-test15/segment4/R15-039-I02-a1-failed-kept.png",
+      "imageSha256": "5aa3d67650394227a3bf7ce2642a756bc437c982923bc8682a63a7ccb041960c",
+      "references": [],
+      "verdict": "pass",
+      "evidence": "已原生读取图像。“加水印”页上半部蓝色预览中清楚显示多行斜向平铺的TR19水印；下方水印文字框显示TR19，“平铺”选项呈紫色选中外观，符合给定失败后状态中仍显示TR19平铺预览的可见判据。",
+      "expectedSource": "docs/testing/test-cases.md v1.8 + dispatch/regression-test15-selection.md v1.8; kit需求2026-11-06-3 / kit/F-03-AC-04/a1",
+      "captureSource": "fail1回调命中、saving=false后；R15-039-I02-failed.json，同源/图/文/位置由运行数据交叉",
+      "responseFile": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/rounds/regress-test15/visual-judge-segment4-03-20261120.jsonl",
+      "responseLine": 5,
+      "responseSha256": "b898e4edf19471f1460d8e8e1a7267d06769fe35c23c721f684a6dea0ac949cd"
+    }
+  ]
+}

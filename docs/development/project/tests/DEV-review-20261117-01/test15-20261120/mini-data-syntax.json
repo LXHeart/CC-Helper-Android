@@ -1,0 +1,50 @@
+[
+  {
+    "file": "miniprogram/pages/alert/index.js",
+    "exitCode": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "file": "miniprogram/pages/home/index.js",
+    "exitCode": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "file": "miniprogram/pages/todo/index.js",
+    "exitCode": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "file": "miniprogram/utils/alerts.js",
+    "exitCode": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "file": "miniprogram/utils/storage.js",
+    "exitCode": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "file": "miniprogram/utils/todo-store.js",
+    "exitCode": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "file": "miniprogram/utils/todo.js",
+    "exitCode": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "file": "miniprogram/utils/track.js",
+    "exitCode": 0,
+    "stdout": "",
+    "stderr": ""
+  }
+]

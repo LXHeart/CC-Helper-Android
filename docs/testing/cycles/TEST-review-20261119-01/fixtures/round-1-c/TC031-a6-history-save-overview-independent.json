@@ -1,0 +1,44 @@
+{
+  "name": "TC031-a6-history-save-overview",
+  "expected": {
+    "items": {
+      "expired": 1,
+      "expiring": 1,
+      "active": 3
+    },
+    "itemsDirectOnly": true,
+    "expense": 0.3,
+    "income": 100,
+    "count": 3,
+    "todoDue": 2,
+    "todoOverdue": 1,
+    "weightLatestId": "TR19-C-031-latest",
+    "weightValue": 134.6,
+    "weightDelta": -0.4,
+    "unit": "jin",
+    "latestDate": "2026-11-20"
+  },
+  "actual": {
+    "itemExpired": 1,
+    "itemExpiring": 1,
+    "itemActive": 3,
+    "ledgerExpense": "¥0.30",
+    "ledgerIncome": "今日收入 ¥100.00",
+    "ledgerCountText": "今日 3 笔",
+    "todoDue": 2,
+    "todoOverdue": 1,
+    "weightValue": "134.6",
+    "weightUnit": "斤",
+    "weightDate": "11月20日",
+    "weightDeltaText": "较上次 -0.4 斤",
+    "weightHint": "",
+    "weightError": false,
+    "todoError": false
+  },
+  "itemsMatch": true,
+  "amountsMatch": true,
+  "countMatch": true,
+  "todoMatch": true,
+  "weightValueMatch": true,
+  "emptyDeltaMatch": null
+}

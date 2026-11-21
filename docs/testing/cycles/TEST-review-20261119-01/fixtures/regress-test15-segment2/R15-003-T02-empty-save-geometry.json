@@ -1,0 +1,29 @@
+{
+  "rect": {
+    "id": "td-row-t1795170007116n0",
+    "dataset": {},
+    "left": 16,
+    "right": 359,
+    "top": 303.5,
+    "bottom": 367.5,
+    "width": 343,
+    "height": 64
+  },
+  "window": {
+    "pixelRatio": 3,
+    "safeArea": {
+      "top": 47,
+      "left": 0,
+      "right": 375,
+      "bottom": 778,
+      "width": 375,
+      "height": 731
+    },
+    "screenWidth": 375,
+    "screenHeight": 812,
+    "screenTop": 91,
+    "windowWidth": 375,
+    "windowHeight": 721,
+    "statusBarHeight": 47
+  }
+}

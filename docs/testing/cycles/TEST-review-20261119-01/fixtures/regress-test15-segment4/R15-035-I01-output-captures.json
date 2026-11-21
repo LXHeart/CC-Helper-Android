@@ -1,0 +1,164 @@
+[
+  {
+    "i": 1,
+    "path": "http://usr/cc-helper-work/work-1795182186205-1-tw6p99lqvok-grid-1.png",
+    "at": 1795182186216,
+    "mode": "success",
+    "error": null,
+    "bytes": 958,
+    "readable": true,
+    "meta": {
+      "path": "http://usr/cc-helper-work/work-1795182186205-1-tw6p99lqvok-grid-1.png",
+      "local": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-035-I01-output-01.png",
+      "width": 168,
+      "height": 103,
+      "bytes": 958,
+      "format": "png",
+      "sha256": "22d4628827220efc641e0bc40930dd95a8f9d0e2f47f28cfb800c8344af06dd3"
+    }
+  },
+  {
+    "i": 2,
+    "path": "http://usr/cc-helper-work/work-1795182186239-2-62otzul1lh-grid-2.png",
+    "at": 1795182186247,
+    "mode": "success",
+    "error": null,
+    "bytes": 1236,
+    "readable": true,
+    "meta": {
+      "path": "http://usr/cc-helper-work/work-1795182186239-2-62otzul1lh-grid-2.png",
+      "local": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-035-I01-output-02.png",
+      "width": 168,
+      "height": 103,
+      "bytes": 1236,
+      "format": "png",
+      "sha256": "f84f6a2e538b19187d515a1b8c1b99b4c63eb62636c5ed1ed17a04251111c7fe"
+    }
+  },
+  {
+    "i": 3,
+    "path": "http://usr/cc-helper-work/work-1795182186274-3-3tsvt3e90yj-grid-3.png",
+    "at": 1795182186281,
+    "mode": "success",
+    "error": null,
+    "bytes": 1280,
+    "readable": true,
+    "meta": {
+      "path": "http://usr/cc-helper-work/work-1795182186274-3-3tsvt3e90yj-grid-3.png",
+      "local": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-035-I01-output-03.png",
+      "width": 167,
+      "height": 103,
+      "bytes": 1280,
+      "format": "png",
+      "sha256": "cbd8a67581fa073811f26c0800d7e504355dcc1f89184b23929161eb573a31fa"
+    }
+  },
+  {
+    "i": 4,
+    "path": "http://usr/cc-helper-work/work-1795182186301-4-9z1x4q8k7zo-grid-4.png",
+    "at": 1795182186308,
+    "mode": "success",
+    "error": null,
+    "bytes": 1141,
+    "readable": true,
+    "meta": {
+      "path": "http://usr/cc-helper-work/work-1795182186301-4-9z1x4q8k7zo-grid-4.png",
+      "local": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-035-I01-output-04.png",
+      "width": 168,
+      "height": 102,
+      "bytes": 1141,
+      "format": "png",
+      "sha256": "b653c0bbe8fb09f26fd42acb23e5aa57bb091265af8fba00e24c6c848847e519"
+    }
+  },
+  {
+    "i": 5,
+    "path": "http://usr/cc-helper-work/work-1795182186328-5-7b8uohdar2v-grid-5.png",
+    "at": 1795182186336,
+    "mode": "success",
+    "error": null,
+    "bytes": 1232,
+    "readable": true,
+    "meta": {
+      "path": "http://usr/cc-helper-work/work-1795182186328-5-7b8uohdar2v-grid-5.png",
+      "local": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-035-I01-output-05.png",
+      "width": 168,
+      "height": 102,
+      "bytes": 1232,
+      "format": "png",
+      "sha256": "4815c7199d5cefb1550165e527aba5fff460f481ae1214a32637173c8d483da3"
+    }
+  },
+  {
+    "i": 6,
+    "path": "http://usr/cc-helper-work/work-1795182186360-6-oebl8jf56g-grid-6.png",
+    "at": 1795182186369,
+    "mode": "success",
+    "error": null,
+    "bytes": 1352,
+    "readable": true,
+    "meta": {
+      "path": "http://usr/cc-helper-work/work-1795182186360-6-oebl8jf56g-grid-6.png",
+      "local": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-035-I01-output-06.png",
+      "width": 167,
+      "height": 102,
+      "bytes": 1352,
+      "format": "png",
+      "sha256": "16f96a615b3540318a196c62a654d9f77dc398805bb14947a0ffde9d3fd08a48"
+    }
+  },
+  {
+    "i": 7,
+    "path": "http://usr/cc-helper-work/work-1795182186390-7-5vodra94abe-grid-7.png",
+    "at": 1795182186397,
+    "mode": "success",
+    "error": null,
+    "bytes": 1099,
+    "readable": true,
+    "meta": {
+      "path": "http://usr/cc-helper-work/work-1795182186390-7-5vodra94abe-grid-7.png",
+      "local": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-035-I01-output-07.png",
+      "width": 168,
+      "height": 102,
+      "bytes": 1099,
+      "format": "png",
+      "sha256": "54557d0b80f281f05c2ae115d72b6116830f20b552d22de83a99cdd31c129e34"
+    }
+  },
+  {
+    "i": 8,
+    "path": "http://usr/cc-helper-work/work-1795182186419-8-oqy4yhvef6-grid-8.png",
+    "at": 1795182186427,
+    "mode": "success",
+    "error": null,
+    "bytes": 1328,
+    "readable": true,
+    "meta": {
+      "path": "http://usr/cc-helper-work/work-1795182186419-8-oqy4yhvef6-grid-8.png",
+      "local": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-035-I01-output-08.png",
+      "width": 168,
+      "height": 102,
+      "bytes": 1328,
+      "format": "png",
+      "sha256": "ac0411d3b1c4d80481eae9894c0b68264e63fbe25e31157b598a47c4290a2bf9"
+    }
+  },
+  {
+    "i": 9,
+    "path": "http://usr/cc-helper-work/work-1795182186447-9-tqz4544umg8-grid-9.png",
+    "at": 1795182186454,
+    "mode": "success",
+    "error": null,
+    "bytes": 1269,
+    "readable": true,
+    "meta": {
+      "path": "http://usr/cc-helper-work/work-1795182186447-9-tqz4544umg8-grid-9.png",
+      "local": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-035-I01-output-09.png",
+      "width": 167,
+      "height": 102,
+      "bytes": 1269,
+      "format": "png",
+      "sha256": "9718df7f76055c179c6ffef3628d80219e8c422eb82188895c4d7ae1b0f6cf06"
+    }
+  }
+]

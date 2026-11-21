@@ -1,0 +1,1769 @@
+{
+  "at": "2026-11-19T18:22:06.794Z",
+  "path": "pages/kit/collage",
+  "stack": [
+    "pages/overview/index",
+    "pages/kit/index",
+    "pages/kit/collage"
+  ],
+  "data": {
+    "L": {
+      "title": "百宝箱",
+      "hint": "搜一下，或者按分类挑",
+      "searchPlaceholder": "搜工具，如：压缩 / 换算 / 切图",
+      "catAll": "全部",
+      "cats": {
+        "image": "图片",
+        "collage": "拼图",
+        "calc": "计算",
+        "other": "其他",
+        "dev": "开发"
+      },
+      "recommendTitle": "推荐",
+      "listTitle": "全部工具",
+      "emptyTitle": "没找到",
+      "emptyAction": "清空搜索",
+      "emptyAll": "看全部工具",
+      "emptyImgLabel": "空状态插画",
+      "plannedBadge": "开发中",
+      "plannedToast": "{name} 正在开发中",
+      "items": {
+        "compress": {
+          "name": "图片压缩",
+          "desc": "压到你要的大小",
+          "kw": [
+            "压缩",
+            "压",
+            "体积",
+            "大小"
+          ]
+        },
+        "resize": {
+          "name": "尺寸格式",
+          "desc": "改宽高与输出格式",
+          "kw": [
+            "尺寸",
+            "宽高",
+            "格式",
+            "证件照",
+            "一寸",
+            "二寸"
+          ]
+        },
+        "watermark": {
+          "name": "加水印",
+          "desc": "给证件和材料加用途水印",
+          "kw": [
+            "水印",
+            "文字水印",
+            "证件",
+            "用途"
+          ]
+        },
+        "grid": {
+          "name": "九宫格切图",
+          "desc": "一键切朋友圈九宫格",
+          "kw": [
+            "切图",
+            "九宫格",
+            "切分",
+            "朋友圈"
+          ]
+        },
+        "stitch": {
+          "name": "长图拼接",
+          "desc": "聊天记录拼成一张长图",
+          "kw": [
+            "拼接",
+            "长图",
+            "合并",
+            "截图",
+            "聊天记录"
+          ]
+        },
+        "unit": {
+          "name": "单位换算",
+          "desc": "长度面积体积温度",
+          "kw": [
+            "换算",
+            "单位",
+            "米",
+            "厘米",
+            "斤",
+            "公斤"
+          ]
+        },
+        "datediff": {
+          "name": "日期间隔",
+          "desc": "差多少天 / 工作日",
+          "kw": [
+            "日期",
+            "间隔",
+            "天数",
+            "工作日",
+            "倒计时",
+            "差多少"
+          ]
+        },
+        "choose": {
+          "name": "选择困难",
+          "desc": "纠结就让它替您选",
+          "kw": [
+            "选择",
+            "纠结",
+            "决定",
+            "随机",
+            "帮我选"
+          ]
+        },
+        "bmi": {
+          "name": "BMI",
+          "desc": "体重指数与中国标准分级",
+          "kw": [
+            "bmi",
+            "体重",
+            "身高",
+            "肥胖",
+            "超重",
+            "胖瘦"
+          ]
+        },
+        "mortgage": {
+          "name": "房贷计算",
+          "desc": "月供多少 · 总利息多少",
+          "kw": [
+            "房贷",
+            "月供",
+            "贷款",
+            "利息",
+            "还款",
+            "等额本息",
+            "等额本金"
+          ]
+        },
+        "invest": {
+          "name": "复利定投",
+          "desc": "每月投多少能到目标",
+          "kw": [
+            "定投",
+            "复利",
+            "理财",
+            "储蓄",
+            "目标",
+            "每月投"
+          ]
+        },
+        "photo": {
+          "name": "证件照换底色",
+          "desc": "纯色背景换成证件底色",
+          "kw": [
+            "证件照",
+            "换底色",
+            "底色",
+            "蓝底",
+            "白底",
+            "红底",
+            "换背景"
+          ]
+        },
+        "printsheet": {
+          "name": "相纸排版",
+          "desc": "排到相纸上打印",
+          "kw": [
+            "排版",
+            "相纸",
+            "打印",
+            "五寸",
+            "六寸",
+            "a4",
+            "裁切线",
+            "冲印"
+          ]
+        },
+        "beads": {
+          "name": "拼豆图纸",
+          "desc": "照片转拼豆图纸与用料清单",
+          "kw": [
+            "拼豆",
+            "拼豆图纸",
+            "图纸",
+            "色号",
+            "用料",
+            "豆子",
+            "拼图纸",
+            "拼"
+          ]
+        },
+        "jsonfmt": {
+          "name": "JSON 格式化",
+          "desc": "排版 JSON 并定位语法错误",
+          "kw": [
+            "json",
+            "格式化",
+            "美化",
+            "缩进",
+            "美化工具",
+            "转义",
+            "校验"
+          ]
+        },
+        "base64": {
+          "name": "Base64",
+          "desc": "文本与 Base64 互转",
+          "kw": [
+            "base64",
+            "编码",
+            "解码",
+            "转码",
+            "url safe",
+            "加密",
+            "base64编码"
+          ]
+        },
+        "urlcode": {
+          "name": "URL 编解码",
+          "desc": "转义链接并拆出参数",
+          "kw": [
+            "url",
+            "链接",
+            "编码",
+            "解码",
+            "转义",
+            "参数",
+            "query",
+            "百分号"
+          ]
+        },
+        "timestamp": {
+          "name": "时间戳",
+          "desc": "时间戳与日期互转",
+          "kw": [
+            "时间戳",
+            "timestamp",
+            "unix",
+            "毫秒",
+            "秒",
+            "时间",
+            "日期转换",
+            "相对时间"
+          ]
+        },
+        "cron": {
+          "name": "Cron 解析",
+          "desc": "算出下几次运行时间",
+          "kw": [
+            "cron",
+            "定时",
+            "计划任务",
+            "调度",
+            "crontab",
+            "表达式",
+            "下次运行"
+          ]
+        },
+        "colorconv": {
+          "name": "颜色转换",
+          "desc": "HEX / RGB / HSL 与拼豆色号",
+          "kw": [
+            "颜色",
+            "色值",
+            "hex",
+            "rgb",
+            "hsl",
+            "取色",
+            "调色",
+            "色号",
+            "对比色",
+            "配色"
+          ]
+        },
+        "qr": {
+          "name": "二维码生成",
+          "desc": "文本一键生成二维码",
+          "kw": [
+            "二维码",
+            "qr",
+            "条码",
+            "链接"
+          ]
+        },
+        "kinship": {
+          "name": "亲戚关系",
+          "desc": "算清楚该叫什么",
+          "kw": [
+            "亲戚",
+            "称呼",
+            "关系",
+            "辈分",
+            "伯父",
+            "叔叔",
+            "姑姑",
+            "舅舅",
+            "姨妈",
+            "堂",
+            "表",
+            "七大姑八大姨"
+          ]
+        },
+        "lunar": {
+          "name": "农历干支",
+          "desc": "查农历、干支、节气与星座",
+          "kw": [
+            "农历",
+            "干支",
+            "生肖",
+            "属相",
+            "节气",
+            "星座",
+            "阴历",
+            "黄历",
+            "立春",
+            "八字",
+            "属马",
+            "属狗"
+          ]
+        },
+        "hash": {
+          "name": "哈希校验",
+          "desc": "算 MD5 / SHA-1 / SHA-256",
+          "kw": [
+            "哈希",
+            "hash",
+            "md5",
+            "sha1",
+            "sha256",
+            "sha-256",
+            "摘要",
+            "指纹",
+            "散列",
+            "checksum"
+          ]
+        },
+        "uuid": {
+          "name": "UUID",
+          "desc": "生成随机唯一标识",
+          "kw": [
+            "uuid",
+            "guid",
+            "唯一标识",
+            "唯一id",
+            "标识符",
+            "v4"
+          ]
+        },
+        "radix": {
+          "name": "进制转换",
+          "desc": "二进制 / 八进制 / 十六进制互转",
+          "kw": [
+            "进制",
+            "进制转换",
+            "二进制",
+            "八进制",
+            "十进制",
+            "十六进制",
+            "hex",
+            "binary",
+            "octal",
+            "radix",
+            "整型"
+          ]
+        },
+        "fullwidth": {
+          "name": "全角半角",
+          "desc": "全角与半角互转",
+          "kw": [
+            "全角",
+            "半角",
+            "全角半角",
+            "全角转半角",
+            "半角转全角",
+            "全角空格",
+            "fullwidth",
+            "halfwidth"
+          ]
+        },
+        "dedupe": {
+          "name": "去重排序",
+          "desc": "按行去重并排序",
+          "kw": [
+            "去重",
+            "去重排序",
+            "重复行",
+            "行去重",
+            "dedupe",
+            "去重复"
+          ]
+        },
+        "charcount": {
+          "name": "字数统计",
+          "desc": "字、词、行、字节一次数清",
+          "kw": [
+            "字数",
+            "字数统计",
+            "字符数",
+            "字符统计",
+            "词数",
+            "字数计算",
+            "charcount"
+          ]
+        }
+      },
+      "unitCats": {
+        "length": "长度",
+        "weight": "重量",
+        "area": "面积",
+        "volume": "体积",
+        "storage": "存储",
+        "time": "时间"
+      },
+      "units": {
+        "length": {
+          "mm": "毫米",
+          "cm": "厘米",
+          "m": "米",
+          "km": "千米",
+          "in": "英寸",
+          "ft": "英尺",
+          "li": "市尺",
+          "chi": "市寸"
+        },
+        "weight": {
+          "g": "克",
+          "kg": "千克",
+          "t": "吨",
+          "jin": "斤",
+          "liang": "两",
+          "lb": "磅",
+          "oz": "盎司"
+        },
+        "area": {
+          "mm2": "平方毫米",
+          "cm2": "平方厘米",
+          "m2": "平方米",
+          "km2": "平方千米",
+          "mu": "亩",
+          "ft2": "平方英尺"
+        },
+        "volume": {
+          "ml": "毫升",
+          "l": "升",
+          "m3": "立方米",
+          "gal": "加仑",
+          "cup": "杯"
+        },
+        "storage": {
+          "b": "字节",
+          "kb": "KB",
+          "mb": "MB",
+          "gb": "GB",
+          "tb": "TB"
+        },
+        "time": {
+          "ms": "毫秒",
+          "s": "秒",
+          "min": "分钟",
+          "h": "小时",
+          "d": "天",
+          "wk": "周"
+        }
+      },
+      "sizePresets": {
+        "p1": "一寸照",
+        "p2": "二寸照",
+        "av": "头像",
+        "wall": "手机壁纸"
+      },
+      "bmiLevels": {
+        "light": "体重过轻",
+        "normal": "正常",
+        "heavy": "超重",
+        "obese": "肥胖"
+      },
+      "bmiStandard": "中国成人标准 WS/T 428-2013",
+      "bmiWaistNote": "腰围标准（男 ≥ 90cm / 女 ≥ 85cm 为中心型肥胖）一期未做。",
+      "calc": {
+        "catLabel": "类别",
+        "valueLabel": "数值",
+        "fromLabel": "从",
+        "toLabel": "到",
+        "noFxNote": "换算表在本地常量表里；一期不含汇率（汇率要联网）。",
+        "startLabel": "开始",
+        "endLabel": "结束",
+        "daysUnit": "天",
+        "daysCaption": "相差自然日（结束日 − 开始日，不含开始日、含结束日）",
+        "workdaysUnit": "个工作日",
+        "workdaysCaption": "只算周一~周五，不含法定节假日",
+        "birthdayLabel": "生日",
+        "birthdayCaption": "距离生日还有 {n} 天",
+        "invalidDate": "日期不合法。",
+        "candidatesLabel": "候选项",
+        "candidatesPlaceholder": "用空格或逗号分开",
+        "candidatesEmpty": "先加几个选项吧（最多 20 个）。",
+        "pickIndex": "{i} / {n} · 种子 {seed}（同种子同结果）",
+        "repick": "换一个",
+        "seedLabel": "种子（可留空 · 同样的数字 → 同样的结果）",
+        "seedPlaceholder": "留空 = 随机",
+        "seedInvalid": "种子得是 0 ~ 4294967295 的数字。",
+        "randomSeed": "随机种子",
+        "pickOnlyOne": "只有一个选项，换不了。",
+        "pickCapped": "超过 20 个，已按前 20 个抽取（去重后共 {n} 个）。",
+        "pickNote1": "同种子 + 同一批候选 → 同一个结果（可复现）。",
+        "pickNote2": "候选 ≥ 2 时，「换一个」保证换得掉。",
+        "pickNote3": "可复现 ≠ 防作弊：种子就写在上面，谁都能算出同一个结果。",
+        "copy": "复制结果",
+        "copied": "已复制",
+        "copyFailed": "复制失败",
+        "copyUnsupported": "当前环境不支持剪贴板",
+        "kgLabel": "体重(kg)",
+        "cmLabel": "身高(cm)",
+        "bmiTitle": "BMI 体重指数",
+        "bmiInvalid": "身高需在 {min}–{max} cm 之间。",
+        "principalLabel": "贷款总额(元)",
+        "yearsLabel": "年限(年)",
+        "rateLabel": "年利率(%)",
+        "methodLabel": "还款方式",
+        "methodEqual": "等额本息",
+        "methodPrincipal": "等额本金",
+        "monthlyPayLabel": "每月还款",
+        "firstPayLabel": "首月还款",
+        "lastPayLabel": "末月还款",
+        "totalPayLabel": "总还款",
+        "totalInterestLabel": "总利息",
+        "equalNote": "每月还款固定；最后一期一次性结清尾差。",
+        "principalNote": "每月本金固定，利息逐月递减。",
+        "mortgageInvalid": "贷款额需大于 0，年限 {min}–{max} 年，年利率 0–{rate}%。",
+        "investMonthlyLabel": "每月投入(元)",
+        "investRateLabel": "年化收益率(%)",
+        "futureLabel": "期末总额",
+        "contributedLabel": "累计投入",
+        "gainLabel": "累计收益",
+        "targetLabel": "目标金额(元)",
+        "targetMonthlyLabel": "每月需存",
+        "yearlyTitle": "逐年余额",
+        "investInvalid": "年限需 1–{max} 年，年化 0–{rate}%。",
+        "targetInvalid": "目标金额需大于 0。"
+      },
+      "devtool": {
+        "copy": "复制",
+        "copied": "已复制",
+        "copyFailed": "复制失败",
+        "errUnknown": "处理失败",
+        "errPos": "第 {line} 行第 {col} 列",
+        "json": {
+          "inputLabel": "粘贴 JSON",
+          "spaces2": "2 空格",
+          "spaces4": "4 空格",
+          "minified": "压成一行",
+          "note": "解析不了就告诉你第几行第几列，不会给你半成品。"
+        },
+        "base64": {
+          "inputLabel": "粘贴文本",
+          "urlSafeLabel": "URL 安全（- _ 且不带补位）",
+          "note": "按 UTF-8 处理，中文不会乱码；解码遇到非法字符会直接报错。"
+        },
+        "url": {
+          "inputLabel": "粘贴 URL 或文本",
+          "decodeLabel": "解码（否则编码）",
+          "queryLabel": "拆出参数",
+          "note": "参数按出现顺序列出，同名参数会保留多个。"
+        },
+        "time": {
+          "tsLabel": "时间戳",
+          "dtLabel": "日期时间",
+          "tzLabel": "时区偏移",
+          "tzHint": "留空 = 用手机当前时区；东为正（480 = UTC+8，-300 = UTC-5）",
+          "tzUsed": "按时区 {tz} 计算",
+          "now": "就是现在",
+          "ago": "{n}{u}前",
+          "later": "{n}{u}后",
+          "note": "10 位按秒、13 位按毫秒；日期按你手机当前的时区解释。",
+          "units": {
+            "second": "秒",
+            "minute": "分钟",
+            "hour": "小时",
+            "day": "天",
+            "month": "个月",
+            "year": "年"
+          }
+        },
+        "cron": {
+          "exprLabel": "Cron 表达式（分 时 日 月 周）",
+          "countLabel": "算几次",
+          "note": "只支持 5 段（分钟级）。",
+          "orNote": "日和星期同时被限定时按「或」算（crontab 标准语义）。"
+        },
+        "color": {
+          "inputLabel": "颜色值",
+          "compLabel": "对比色",
+          "beadLabel": "最接近的拼豆色号",
+          "deltaLabel": "色差（Lab ΔE76）",
+          "note": "色差用的是拼豆那套 Lab ΔE76，数值越小越接近。"
+        },
+        "hash": {
+          "inputLabel": "粘贴文本",
+          "md5Label": "MD5",
+          "sha1Label": "SHA-1",
+          "sha256Label": "SHA-256",
+          "bytesLabel": "按 UTF-8 编码，共 {n} 字节",
+          "note": "只做校验和内容指纹，不做安全用途：MD5 / SHA-1 都能被造出碰撞，别拿来当签名。"
+        },
+        "uuid": {
+          "countLabel": "生成几个",
+          "countNames": [
+            "1 个",
+            "5 个",
+            "10 个"
+          ],
+          "generateLabel": "生成 UUID",
+          "copyLabel": "复制",
+          "sourcePending": "还没生成：生成时会优先用平台的密码学安全随机（wx.getRandomValues）；当前环境没有它时会回落到 Math.random —— 那不是密码学强度。",
+          "sourceStrong": "随机源：平台的密码学安全随机（wx.getRandomValues）。",
+          "sourceWeak": "当前环境没有 wx.getRandomValues，已回落到 Math.random —— 那不是密码学强度，别拿它当密钥。",
+          "note": "UUID v4 的版本位与变体位已按 RFC 9562 钉死；随机值没法逐字节对拍，只能验结构。"
+        },
+        "radix": {
+          "inputLabel": "要转换的数",
+          "fromLabel": "它是",
+          "bases": [
+            "二进制",
+            "八进制",
+            "十进制",
+            "十六进制",
+            "三十二进制",
+            "三十六进制"
+          ],
+          "digitsLabel": "共 {n} 位十进制",
+          "note": "只做整数；超过 2^53 也一位不差（内部按十进制字符串算，不走 Number）。字母一律大写。"
+        },
+        "fullwidth": {
+          "inputLabel": "粘贴文本",
+          "dirLabel": "转换方向",
+          "dirs": [
+            "全角 → 半角",
+            "半角 → 全角"
+          ],
+          "changedLabel": "改了 {n} 处",
+          "note": "只转 U+FF01–FF5E（！～）和表意空格（　→ 空格）；全角假名、中文标点、℃ ㎡ 这类一律不动。转全角时 ASCII 字母数字也会变成全角（跟中文输入法一个习惯）。"
+        },
+        "dedupe": {
+          "inputLabel": "粘贴多行文本（一行一条）",
+          "ignoreCaseLabel": "忽略大小写",
+          "trimLabel": "去首尾空白",
+          "statLabel": "共 {total} 行 → 保留 {unique} 行（去掉重复 {dup} 条、空行 {blank} 条）",
+          "note": "按 Unicode 码位序排，不是本地化排序（中文不按拼音排）；去重保留第一次出现的那一行，空行会被丢掉。"
+        },
+        "charcount": {
+          "inputLabel": "粘贴文本",
+          "codePoints": "字数（Unicode 码点）",
+          "utf16": "UTF-16 长度",
+          "chars": "不含空白的字数",
+          "spaces": "空白字符数",
+          "words": "词数",
+          "han": "汉字数",
+          "lines": "行数",
+          "bytes": "UTF-8 字节数",
+          "note": "「字数」按 Unicode 码点算：emoji 算 1 个；UTF-16 长度里 emoji 算 2。「汉字」只算表意文字，不算部首、々、〇。中文没有空格，所以「词数」按空格分段算，不是按词。"
+        },
+        "err": {
+          "E_JSON": "JSON 格式有误",
+          "E_B64": "不是合法的 Base64",
+          "E_B64_UTF8": "解码结果不是合法 UTF-8",
+          "E_URL": "URL 编码有误",
+          "E_TS": "时间或日期写错了",
+          "E_CRON": "Cron 表达式不合法",
+          "E_CRON_NONE": "四年内没有匹配的时间",
+          "E_COLOR": "颜色值不合法",
+          "E_HASH_ALG": "不认识这个哈希算法",
+          "E_UUID": "随机字节不合法，生成不了 UUID",
+          "E_RADIX": "这个数不合法（只做整数，且不能带小数点）",
+          "E_TEXT": "文本太长，处理不了"
+        }
+      },
+      "img": {
+        "pickOne": "选择一张图片",
+        "pickMany": "选择多张图片（最多 20 张）",
+        "pickHint": "原型里选本机图片；真机走系统选择器（不申请相册读取权限）",
+        "manyHint": "典型场景：把聊天记录、订单截图拼成一张长图",
+        "original": "原图：{w} × {h} px",
+        "shrunk": "（长边超 {max}，已按比例降采样）",
+        "targetLabel": "目标大小",
+        "kbUnit": "KB",
+        "pickAgain": "重新选择图片",
+        "targetInvalid": "请输入 10–5000 的整数（KB）",
+        "compressBusy": "正在压缩…",
+        "compressPreviewLabel": "压缩结果预览",
+        "compressError": "压缩或文件测量失败，请重新试压。",
+        "compressRegenerate": "压缩文件已失效，请重新试压后保存。",
+        "tryCompress": "试压一次",
+        "compressHint": "最多迭代 {n} 次；压不到就如实告诉你最接近多少。",
+        "compressActual": "实测：{actual} KB / 目标 {target} KB",
+        "compressOk": "✓ 已压到目标以内",
+        "compressFail": "✗ 压不到 {target} KB",
+        "compressClosest": "最接近 {actual} KB。建议：把长边从 {w} 调到 {w2} px 左右，或裁掉多余画面。",
+        "compressTries": "迭代 {n} 次（已按 JPG 输出）。",
+        "widthLabel": "宽(px)",
+        "heightLabel": "高(px)",
+        "fmtLabel": "输出格式",
+        "presetsLabel": "常用尺寸",
+        "keepLabel": "保持比例",
+        "keepOn": "开",
+        "keepOff": "关",
+        "jpgAlphaNote": "输出为 JPG 时透明区域会自动填白（否则会变黑）。",
+        "watermarkText": "水印文字",
+        "posLabel": "位置",
+        "opacityLabel": "透明度",
+        "sizeLabel": "字号",
+        "opacityUnit": "%",
+        "sizeUnit": "%（相对图宽）",
+        "tileNote": "位置选「平铺」时会错位排布，不呆板对齐。",
+        "save": "保存到相册",
+        "export": "导出图片",
+        "chainNote": "处理链路：选图 → 解码（必要时降采样）→ 变换 → 体积控制 → 预览 → 导出。",
+        "noOutNote": "不调用任何识别通道，图片不出网。"
+      },
+      "collage": {
+        "addImages": "继续添加图片",
+        "imageInvalid": "图片已失效，请删除后重新选择。",
+        "imagesLoading": "正在读取图片…",
+        "imageLimit": "已达 20 张上限",
+        "singleImage": "只选了 1 张",
+        "totalHeight": "总高度：{n} px",
+        "exportProgress": "正在导出 {n}/{total} 张…",
+        "exportLocked": "正在导出，完成后可调整。",
+        "exportSummary": "成功 {saved} 张 / 失败 {failed} 张",
+        "unattemptedSummary": " / 未尝试 {n} 张（相册权限被拒）",
+        "cellResult": "第 {n} 张：{result}",
+        "cellSaved": "保存成功",
+        "cellUnattempted": "未尝试（相册权限被拒）",
+        "cellExportFailed": "图片生成失败",
+        "splitLabel": "切分",
+        "splitHint": "等分切分，余数像素分给靠前的格子；预览里能看到序号。",
+        "gapLabel": "间距",
+        "widthLabel": "统一宽度",
+        "widthHint": "等比缩放到统一宽度，不裁切、不变形。",
+        "count": "共 {n} 张",
+        "overflow": "图太长了，请分批拼接。",
+        "moveUp": "上移",
+        "moveDown": "下移",
+        "remove": "删除",
+        "tile": "平铺"
+      },
+      "photo": {
+        "pickOne": "选择一张照片",
+        "pickHint": "在纯色墙或布前拍，背景越干净越好换；照片全程留在本机。",
+        "pickAgain": "换一张",
+        "sizeLabel": "证件照尺寸",
+        "colorLabel": "底色",
+        "paperLabel": "相纸",
+        "toleranceLabel": "容差",
+        "toleranceUnit": "/255",
+        "toleranceHint": "容差越大越容易把人像也换掉；背景不干净时调小。",
+        "bgLabel": "自动估计的背景色",
+        "bgText": "估算背景色：RGB({r}, {g}, {b})",
+        "outText": "输出 {mmw} × {mmh} mm（{w} × {h} px，{dpi} dpi）",
+        "runLabel": "换底色",
+        "ratioText": "已换掉 {pct}% 的画面（{replaced} / {total} 像素）",
+        "okText": "背景已换成 {color}。",
+        "lowRatio": "换上的比例偏低 —— 背景可能不是纯色，换出来的效果可能不干净。",
+        "paperText": "{paper} 可排 {cols} × {rows} = {count} 张",
+        "dpiText": "相纸导出按 {dpi} dpi（照片尺寸仍按标准毫米换算）。",
+        "cutNote": "已画好裁切线，打印后沿线裁开即可。",
+        "needImg": "先选一张照片",
+        "save": "保存到相册",
+        "noOutNote": "不调用任何识别通道，照片不出网。",
+        "sizes": {
+          "p1": "一寸照",
+          "p15": "小一寸",
+          "p2": "二寸照",
+          "p25": "小二寸",
+          "idcard": "身份证",
+          "visa": "签证照",
+          "dl": "驾照照"
+        },
+        "papers": {
+          "p5": "五寸",
+          "p6": "六寸",
+          "a4": "A4"
+        },
+        "colors": {
+          "white": "白底",
+          "blue": "蓝底",
+          "red": "红底",
+          "gray": "灰底"
+        }
+      },
+      "beads": {
+        "pickOne": "选择一张照片",
+        "pickHint": "照片全程留在本机，不上传；越接近正方形的照片，成品越接近原图比例。",
+        "pickAgain": "换一张",
+        "boardLabel": "豆板格数",
+        "boardHint": "按你手里那块板的格数选。这里只决定图纸能画多大，不同品牌的板孔距可能不一样。",
+        "colorsLabel": "用色上限",
+        "colorsUnit": "色",
+        "colorsHint": "色太多会难拼也难买；超限的颜色会尽量并成肉眼几乎看不出差别的相近色。",
+        "runLabel": "生成图纸",
+        "sizeText": "图纸 {cols} × {rows} 格 · 共 {total} 颗",
+        "colorText": "用色 {n} 色",
+        "mergedText": "已把 {n} 种相近色并掉（色差肉眼几乎看不出）",
+        "excessText": "还有 {n} 种色差太大，没法并 —— 想要更少颜色就把上限调高，或换一张图",
+        "legendTitle": "用料清单",
+        "legendItem": "{code} · {n} 颗",
+        "legendSeries": "{code} {series} · {n} 颗",
+        "brandNote": "色号是 Mard 的（A~M 九系共 221 色）。Perler / Hama 是另一套色号，别照着这个买。",
+        "deltaNote": "配色按 Lab ΔE76 取最近色（不是 CIEDE2000）—— 两种算法会选到不同色号。",
+        "printNote": "打印后按格子数对照豆板；想要一格对一豆，请按你豆子的实际直径调整打印比例。",
+        "needImg": "先选一张照片",
+        "save": "保存图纸到相册",
+        "noOutNote": "不联网、不上传，色卡与换算都在本机。",
+        "series": {
+          "A": "黄橙",
+          "B": "绿",
+          "C": "蓝青",
+          "D": "蓝紫",
+          "E": "粉玫",
+          "F": "红",
+          "G": "棕肤",
+          "H": "黑白",
+          "M": "大地"
+        }
+      },
+      "qrcode": {
+        "inputLabel": "内容（文字或链接）",
+        "eccLabel": "纠错等级",
+        "eccL": "L（容错约 7%）",
+        "eccM": "M（容错约 15%）",
+        "emptyHint": "先在上面写点内容",
+        "save": "保存到相册",
+        "infoText": "版本 {version} · {size}×{size} · 掩模 {mask} · 内容 {bytes} 字节（本版最多 {cap} 字节）",
+        "eccNote": "等级越高越耐污损，但同样的内容要占更多格子。",
+        "modeNote": "内容按 UTF-8 字节编码（中文一个字算 3 字节）；只生成，不做识别。",
+        "maxNote": "最多到版本 {max}（{maxSize}×{maxSize}）；超出的内容会直接报错，不会偷偷截断。",
+        "noOutNote": "不联网、不上传，生成与保存都在本机。",
+        "err": {
+          "E_QR_EMPTY": "内容是空的",
+          "E_QR_TOO_LONG": "内容太长，这一版放不下"
+        }
+      },
+      "toast": {
+        "pickFailed": "这张图片读不出来",
+        "unsupported": "暂不支持这种格式",
+        "saveFailed": "保存失败，请重试",
+        "noPermission": "未授权相册",
+        "goSetting": "去设置",
+        "exportFailed": "导出失败，请重试",
+        "nothingToSave": "还没有可导出的结果"
+      },
+      "kinship": {
+        "title": "亲戚关系",
+        "hint": "一层层往上叠，看清楚怎么称呼",
+        "buildTitle": "先选关系",
+        "chainTitle": "现在叠到",
+        "chainEmpty": "还没选关系",
+        "resultTitle": "结果",
+        "callTitle": "我该叫他",
+        "callTitleF": "我该叫她",
+        "reverseTitle": "他该叫我",
+        "reverseTitleF": "她该叫我",
+        "chainLabel": "关系链",
+        "join": "的",
+        "sexTitle": "我是",
+        "sexAny": "不限",
+        "sexMale": "男",
+        "sexFemale": "女",
+        "undo": "撤销",
+        "reset": "清空",
+        "searchTitle": "按称呼反查",
+        "searchPlaceholder": "输入称呼，如：伯父",
+        "searchBtn": "查",
+        "searchEmpty": "没这个词",
+        "searchHit": "这个词是",
+        "multiHint": "可能是其中一种",
+        "noteAssumption": "按「同一父母的兄弟姐妹共享父母」的常见家庭情况归并",
+        "errEmpty": "先选一个关系再算",
+        "errUnsupported": "这种关系算不了",
+        "errDepth": "层数太深了",
+        "errAtom": "关系里有不认识的部分",
+        "errChain": "关系格式不对",
+        "err": {
+          "E_KIN_CHAIN": "关系格式不对",
+          "E_KIN_ATOM": "关系里有不认识的部分",
+          "E_KIN_DEPTH": "层数太深了",
+          "E_KIN_UNSUPPORTED": "这种关系算不了"
+        },
+        "reverseNone": "这一层暂时不支持反查",
+        "stepHint": "点一下就叠一层",
+        "terms": {
+          "K.SELF": "自己",
+          "K.FATHER": "爸爸",
+          "K.MOTHER": "妈妈",
+          "K.ANC_FF": "爷爷",
+          "K.ANC_FM": "奶奶",
+          "K.ANC_MF": "外公",
+          "K.ANC_MM": "外婆",
+          "K.ANC_FFF": "曾祖父",
+          "K.ANC_FFM": "曾祖母",
+          "K.ANC_FMF": "曾外祖父",
+          "K.ANC_FMM": "曾外祖母",
+          "K.ANC_MFF": "外曾祖父",
+          "K.ANC_MFM": "外曾祖母",
+          "K.ANC_MMF": "外曾外祖父",
+          "K.ANC_MMM": "外曾外祖母",
+          "K.PAT_UNCLE_E": "伯父",
+          "K.PAT_UNCLE_Y": "叔叔",
+          "K.PAT_AUNT": "姑姑",
+          "K.JIU_UNCLE": "舅舅",
+          "K.YI_AUNT": "姨妈",
+          "K.PAT_UNCLE_W_E": "伯母",
+          "K.PAT_UNCLE_W_Y": "婶婶",
+          "K.GU_AUNT_H": "姑父",
+          "K.JIU_UNCLE_W": "舅妈",
+          "K.YI_AUNT_H": "姨父",
+          "K.SIB_M_E": "哥哥",
+          "K.SIB_M_Y": "弟弟",
+          "K.SIB_F_E": "姐姐",
+          "K.SIB_F_Y": "妹妹",
+          "K.C_PAT_M_E": "堂哥",
+          "K.C_PAT_M_Y": "堂弟",
+          "K.C_PAT_F_E": "堂姐",
+          "K.C_PAT_F_Y": "堂妹",
+          "K.C_GU_M_E": "姑表哥",
+          "K.C_GU_M_Y": "姑表弟",
+          "K.C_GU_F_E": "姑表姐",
+          "K.C_GU_F_Y": "姑表妹",
+          "K.C_JIU_M_E": "舅表哥",
+          "K.C_JIU_M_Y": "舅表弟",
+          "K.C_JIU_F_E": "舅表姐",
+          "K.C_JIU_F_Y": "舅表妹",
+          "K.C_YI_M_E": "姨表哥",
+          "K.C_YI_M_Y": "姨表弟",
+          "K.C_YI_F_E": "姨表姐",
+          "K.C_YI_F_Y": "姨表妹",
+          "K.SON": "儿子",
+          "K.DAUGHTER": "女儿",
+          "K.NEPHEW": "侄子",
+          "K.NIECE": "侄女",
+          "K.MAT_NEPHEW": "外甥",
+          "K.MAT_NIECE": "外甥女",
+          "K.GRANDSON": "孙子",
+          "K.GRANDDAUGHTER": "孙女",
+          "K.MAT_GRANDSON": "外孙",
+          "K.MAT_GRANDDAUGHTER": "外孙女",
+          "K.HUSBAND": "老公",
+          "K.WIFE": "老婆",
+          "K.FATHER_IN_LAW": "公公",
+          "K.MOTHER_IN_LAW": "婆婆",
+          "K.FATHER_IN_LAW_W": "岳父",
+          "K.MOTHER_IN_LAW_W": "岳母",
+          "K.SIB_M_W_E": "嫂子",
+          "K.SIB_M_W_Y": "弟媳",
+          "K.SIB_F_H_E": "姐夫",
+          "K.SIB_F_H_Y": "妹夫",
+          "K.DAUGHTER_IN_LAW": "儿媳",
+          "K.SON_IN_LAW": "女婿",
+          "K.IW_SIB_M_E": "小叔子",
+          "K.IW_SIB_M_Y": "大伯子",
+          "K.IW_SIB_F_E": "小舅子",
+          "K.IW_SIB_F_Y": "大舅子",
+          "K.IW_SIB_M_E_F": "小姑子",
+          "K.IW_SIB_M_Y_F": "大姑子",
+          "K.IW_SIB_F_E_F": "小姨子",
+          "K.IW_SIB_F_Y_F": "大姨子"
+        },
+        "aliases": {
+          "父亲": "K.FATHER",
+          "母亲": "K.MOTHER",
+          "祖父": "K.ANC_FF",
+          "祖母": "K.ANC_FM",
+          "姥爷": "K.ANC_MF",
+          "姥娘": "K.ANC_MM",
+          "姥姥": "K.ANC_MM",
+          "伯伯": "K.PAT_UNCLE_E",
+          "伯": "K.PAT_UNCLE_E",
+          "姑妈": "K.PAT_AUNT",
+          "姑母": "K.PAT_AUNT",
+          "舅父": "K.JIU_UNCLE",
+          "舅": "K.JIU_UNCLE",
+          "姨母": "K.YI_AUNT",
+          "小姨": "K.YI_AUNT",
+          "姑丈": "K.GU_AUNT_H",
+          "姨丈": "K.YI_AUNT_H",
+          "丈夫": "K.HUSBAND",
+          "妻子": "K.WIFE",
+          "侄": "K.NEPHEW",
+          "甥": "K.MAT_NEPHEW",
+          "堂兄弟": "K.C_PAT_M_E",
+          "堂姐妹": "K.C_PAT_F_E",
+          "表兄弟": "K.C_GU_M_E",
+          "表姐妹": "K.C_GU_F_E"
+        },
+        "atoms": {
+          "f": "爸爸",
+          "m": "妈妈",
+          "ob": "哥哥",
+          "lb": "弟弟",
+          "os": "姐姐",
+          "ls": "妹妹",
+          "xb": "兄弟",
+          "xs": "姐妹",
+          "h": "老公",
+          "w": "老婆",
+          "s": "儿子",
+          "d": "女儿"
+        }
+      },
+      "lunar": {
+        "pickTitle": "查哪一天",
+        "today": "今天",
+        "prevDay": "前一天",
+        "nextDay": "后一天",
+        "gregTitle": "公历",
+        "lunarTitle": "农历",
+        "gregFormat": "{y}年{m}月{d}日",
+        "lunarYearFormat": "{y}年{lunar}",
+        "ganzhiTitle": "干支",
+        "yearGanzhi": "年柱",
+        "monthGanzhi": "月柱",
+        "dayGanzhi": "日柱",
+        "zodiacLabel": "生肖",
+        "constellationLabel": "星座",
+        "termTitle": "节气",
+        "termToday": "今天是节气",
+        "termNone": "今天不是节气",
+        "nextTerm": "下一个节气",
+        "prevTerm": "上一个节气",
+        "leapPrefix": "闰",
+        "termInDays": "{term} · 还有 {n} 天",
+        "termAgoDays": "{term} · 已过 {n} 天",
+        "err": {
+          "E_LUNAR_DATE": "这一天不存在，换个日期看看",
+          "E_LUNAR_RANGE": "只支持 1900 年到 2100 年之间的日期"
+        },
+        "errUnknown": "算不出来，换个日期试试",
+        "noteScope": "农历年与生肖以正月初一为界；干支月按节气（八字口径），年柱与月柱的年界不同。星座分界按主流口径，边界日各网站略有差异。",
+        "noteSource": "数据表覆盖 1900-01-31 ~ 2100-12-31，逐年逐日核对过官方农历对照表与国标历法，超出范围会如实报不支持。",
+        "noteNoYiJi": "只给日期、干支、生肖、节气与星座；宜忌、八字、择日这类民俗内容没有权威依据，不做。",
+        "ganzhi": [
+          "甲子",
+          "乙丑",
+          "丙寅",
+          "丁卯",
+          "戊辰",
+          "己巳",
+          "庚午",
+          "辛未",
+          "壬申",
+          "癸酉",
+          "甲戌",
+          "乙亥",
+          "丙子",
+          "丁丑",
+          "戊寅",
+          "己卯",
+          "庚辰",
+          "辛巳",
+          "壬午",
+          "癸未",
+          "甲申",
+          "乙酉",
+          "丙戌",
+          "丁亥",
+          "戊子",
+          "己丑",
+          "庚寅",
+          "辛卯",
+          "壬辰",
+          "癸巳",
+          "甲午",
+          "乙未",
+          "丙申",
+          "丁酉",
+          "戊戌",
+          "己亥",
+          "庚子",
+          "辛丑",
+          "壬寅",
+          "癸卯",
+          "甲辰",
+          "乙巳",
+          "丙午",
+          "丁未",
+          "戊申",
+          "己酉",
+          "庚戌",
+          "辛亥",
+          "壬子",
+          "癸丑",
+          "甲寅",
+          "乙卯",
+          "丙辰",
+          "丁巳",
+          "戊午",
+          "己未",
+          "庚申",
+          "辛酉",
+          "壬戌",
+          "癸亥"
+        ],
+        "zodiac": [
+          "鼠",
+          "牛",
+          "虎",
+          "兔",
+          "龙",
+          "蛇",
+          "马",
+          "羊",
+          "猴",
+          "鸡",
+          "狗",
+          "猪"
+        ],
+        "terms": [
+          "小寒",
+          "大寒",
+          "立春",
+          "雨水",
+          "惊蛰",
+          "春分",
+          "清明",
+          "谷雨",
+          "立夏",
+          "小满",
+          "芒种",
+          "夏至",
+          "小暑",
+          "大暑",
+          "立秋",
+          "处暑",
+          "白露",
+          "秋分",
+          "寒露",
+          "霜降",
+          "立冬",
+          "小雪",
+          "大雪",
+          "冬至"
+        ],
+        "monthNames": [
+          "",
+          "正月",
+          "二月",
+          "三月",
+          "四月",
+          "五月",
+          "六月",
+          "七月",
+          "八月",
+          "九月",
+          "十月",
+          "冬月",
+          "腊月"
+        ],
+        "dayNames": [
+          "",
+          "初一",
+          "初二",
+          "初三",
+          "初四",
+          "初五",
+          "初六",
+          "初七",
+          "初八",
+          "初九",
+          "初十",
+          "十一",
+          "十二",
+          "十三",
+          "十四",
+          "十五",
+          "十六",
+          "十七",
+          "十八",
+          "十九",
+          "二十",
+          "廿一",
+          "廿二",
+          "廿三",
+          "廿四",
+          "廿五",
+          "廿六",
+          "廿七",
+          "廿八",
+          "廿九",
+          "三十"
+        ],
+        "constellations": [
+          "白羊",
+          "金牛",
+          "双子",
+          "巨蟹",
+          "狮子",
+          "处女",
+          "天秤",
+          "天蝎",
+          "射手",
+          "摩羯",
+          "水瓶",
+          "双鱼"
+        ],
+        "weekdays": [
+          "星期日",
+          "星期一",
+          "星期二",
+          "星期三",
+          "星期四",
+          "星期五",
+          "星期六"
+        ]
+      }
+    },
+    "mode": "stitch",
+    "hasImg": false,
+    "cols": 3,
+    "colOpts": [
+      2,
+      3,
+      4
+    ],
+    "imgs": [
+      {
+        "id": "img-1",
+        "path": "http://usr/TR19D-h8000.png",
+        "w": 100,
+        "h": 400
+      },
+      {
+        "id": "img-2",
+        "path": "http://usr/TR19D-h8000.png",
+        "w": 100,
+        "h": 400
+      },
+      {
+        "id": "img-3",
+        "path": "http://usr/TR19D-h8000.png",
+        "w": 100,
+        "h": 400
+      },
+      {
+        "id": "img-4",
+        "path": "http://usr/TR19D-h8000.png",
+        "w": 100,
+        "h": 400
+      },
+      {
+        "id": "img-5",
+        "path": "http://usr/TR19D-h8000.png",
+        "w": 100,
+        "h": 400
+      },
+      {
+        "id": "img-6",
+        "path": "http://usr/TR19D-h8000.png",
+        "w": 100,
+        "h": 400
+      },
+      {
+        "id": "img-7",
+        "path": "http://usr/TR19D-h8000.png",
+        "w": 100,
+        "h": 400
+      },
+      {
+        "id": "img-8",
+        "path": "http://usr/TR19D-h8000.png",
+        "w": 100,
+        "h": 400
+      },
+      {
+        "id": "img-9",
+        "path": "http://usr/TR19D-h8000.png",
+        "w": 100,
+        "h": 400
+      },
+      {
+        "id": "img-10",
+        "path": "http://usr/TR19D-h8000.png",
+        "w": 100,
+        "h": 400
+      },
+      {
+        "id": "img-11",
+        "path": "http://usr/TR19D-h8000.png",
+        "w": 100,
+        "h": 400
+      },
+      {
+        "id": "img-12",
+        "path": "http://usr/TR19D-h8000.png",
+        "w": 100,
+        "h": 400
+      },
+      {
+        "id": "img-13",
+        "path": "http://usr/TR19D-h8000.png",
+        "w": 100,
+        "h": 400
+      },
+      {
+        "id": "img-14",
+        "path": "http://usr/TR19D-h8000.png",
+        "w": 100,
+        "h": 400
+      },
+      {
+        "id": "img-15",
+        "path": "http://usr/TR19D-h8000.png",
+        "w": 100,
+        "h": 400
+      },
+      {
+        "id": "img-16",
+        "path": "http://usr/TR19D-h8000.png",
+        "w": 100,
+        "h": 400
+      },
+      {
+        "id": "img-17",
+        "path": "http://usr/TR19D-h8000.png",
+        "w": 100,
+        "h": 400
+      },
+      {
+        "id": "img-18",
+        "path": "http://usr/TR19D-h8000.png",
+        "w": 100,
+        "h": 400
+      },
+      {
+        "id": "img-19",
+        "path": "http://usr/TR19D-h8000.png",
+        "w": 100,
+        "h": 400
+      },
+      {
+        "id": "img-21",
+        "path": "http://usr/TR19D-plus1.png",
+        "w": 100,
+        "h": 401
+      }
+    ],
+    "gapPx": 0,
+    "gapOpts": [
+      0,
+      10,
+      20,
+      40
+    ],
+    "stitchWidth": 100,
+    "canvasW": 100,
+    "canvasH": 8000,
+    "countText": "共 20 张",
+    "sizeText": "总高度：8001 px",
+    "imageError": "",
+    "picking": false,
+    "decoding": false,
+    "ready": true,
+    "overflow": true,
+    "exporting": false,
+    "exportSummary": "",
+    "exportResults": [],
+    "progressText": "",
+    "__webviewId__": 3270
+  },
+  "buttons": [
+    {
+      "text": "已达 20 张上限",
+      "disabled": "true"
+    },
+    {
+      "text": "↑",
+      "disabled": "true"
+    },
+    {
+      "text": "↓",
+      "disabled": "false"
+    },
+    {
+      "text": "✕",
+      "disabled": "false"
+    },
+    {
+      "text": "↑",
+      "disabled": "false"
+    },
+    {
+      "text": "↓",
+      "disabled": "false"
+    },
+    {
+      "text": "✕",
+      "disabled": "false"
+    },
+    {
+      "text": "↑",
+      "disabled": "false"
+    },
+    {
+      "text": "↓",
+      "disabled": "false"
+    },
+    {
+      "text": "✕",
+      "disabled": "false"
+    },
+    {
+      "text": "↑",
+      "disabled": "false"
+    },
+    {
+      "text": "↓",
+      "disabled": "false"
+    },
+    {
+      "text": "✕",
+      "disabled": "false"
+    },
+    {
+      "text": "↑",
+      "disabled": "false"
+    },
+    {
+      "text": "↓",
+      "disabled": "false"
+    },
+    {
+      "text": "✕",
+      "disabled": "false"
+    },
+    {
+      "text": "↑",
+      "disabled": "false"
+    },
+    {
+      "text": "↓",
+      "disabled": "false"
+    },
+    {
+      "text": "✕",
+      "disabled": "false"
+    },
+    {
+      "text": "↑",
+      "disabled": "false"
+    },
+    {
+      "text": "↓",
+      "disabled": "false"
+    },
+    {
+      "text": "✕",
+      "disabled": "false"
+    },
+    {
+      "text": "↑",
+      "disabled": "false"
+    },
+    {
+      "text": "↓",
+      "disabled": "false"
+    },
+    {
+      "text": "✕",
+      "disabled": "false"
+    },
+    {
+      "text": "↑",
+      "disabled": "false"
+    },
+    {
+      "text": "↓",
+      "disabled": "false"
+    },
+    {
+      "text": "✕",
+      "disabled": "false"
+    },
+    {
+      "text": "↑",
+      "disabled": "false"
+    },
+    {
+      "text": "↓",
+      "disabled": "false"
+    },
+    {
+      "text": "✕",
+      "disabled": "false"
+    },
+    {
+      "text": "↑",
+      "disabled": "false"
+    },
+    {
+      "text": "↓",
+      "disabled": "false"
+    },
+    {
+      "text": "✕",
+      "disabled": "false"
+    },
+    {
+      "text": "↑",
+      "disabled": "false"
+    },
+    {
+      "text": "↓",
+      "disabled": "false"
+    },
+    {
+      "text": "✕",
+      "disabled": "false"
+    },
+    {
+      "text": "↑",
+      "disabled": "false"
+    },
+    {
+      "text": "↓",
+      "disabled": "false"
+    },
+    {
+      "text": "✕",
+      "disabled": "false"
+    },
+    {
+      "text": "↑",
+      "disabled": "false"
+    },
+    {
+      "text": "↓",
+      "disabled": "false"
+    },
+    {
+      "text": "✕",
+      "disabled": "false"
+    },
+    {
+      "text": "↑",
+      "disabled": "false"
+    },
+    {
+      "text": "↓",
+      "disabled": "false"
+    },
+    {
+      "text": "✕",
+      "disabled": "false"
+    },
+    {
+      "text": "↑",
+      "disabled": "false"
+    },
+    {
+      "text": "↓",
+      "disabled": "false"
+    },
+    {
+      "text": "✕",
+      "disabled": "false"
+    },
+    {
+      "text": "↑",
+      "disabled": "false"
+    },
+    {
+      "text": "↓",
+      "disabled": "false"
+    },
+    {
+      "text": "✕",
+      "disabled": "false"
+    },
+    {
+      "text": "↑",
+      "disabled": "false"
+    },
+    {
+      "text": "↓",
+      "disabled": "false"
+    },
+    {
+      "text": "✕",
+      "disabled": "false"
+    },
+    {
+      "text": "↑",
+      "disabled": "false"
+    },
+    {
+      "text": "↓",
+      "disabled": "false"
+    },
+    {
+      "text": "✕",
+      "disabled": "false"
+    },
+    {
+      "text": "↑",
+      "disabled": "false"
+    },
+    {
+      "text": "↓",
+      "disabled": "true"
+    },
+    {
+      "text": "✕",
+      "disabled": "false"
+    },
+    {
+      "text": "0px",
+      "disabled": "false"
+    },
+    {
+      "text": "10px",
+      "disabled": "false"
+    },
+    {
+      "text": "20px",
+      "disabled": "false"
+    },
+    {
+      "text": "40px",
+      "disabled": "false"
+    },
+    {
+      "text": "导出图片",
+      "disabled": "true"
+    }
+  ],
+  "probe": {
+    "log": [
+      {
+        "op": "choose",
+        "count": 20,
+        "paths": [
+          "http://usr/TR19D-h8000.png"
+        ],
+        "at": 1795112520565
+      },
+      {
+        "op": "toast",
+        "title": "保存到相册",
+        "at": 1795112521373
+      },
+      {
+        "op": "choose",
+        "count": 19,
+        "paths": [
+          "http://usr/TR19D-h8000.png",
+          "http://usr/TR19D-h8000.png",
+          "http://usr/TR19D-h8000.png",
+          "http://usr/TR19D-h8000.png",
+          "http://usr/TR19D-h8000.png",
+          "http://usr/TR19D-h8000.png",
+          "http://usr/TR19D-h8000.png",
+          "http://usr/TR19D-h8000.png",
+          "http://usr/TR19D-h8000.png"
+        ],
+        "at": 1795112521887
+      },
+      {
+        "op": "choose",
+        "count": 10,
+        "paths": [
+          "http://usr/TR19D-h8000.png",
+          "http://usr/TR19D-h8000.png",
+          "http://usr/TR19D-h8000.png",
+          "http://usr/TR19D-h8000.png",
+          "http://usr/TR19D-h8000.png",
+          "http://usr/TR19D-h8000.png",
+          "http://usr/TR19D-h8000.png",
+          "http://usr/TR19D-h8000.png",
+          "http://usr/TR19D-h8000.png",
+          "http://usr/TR19D-h8000.png"
+        ],
+        "at": 1795112522572
+      },
+      {
+        "op": "toast",
+        "title": "保存到相册",
+        "at": 1795112523565
+      },
+      {
+        "op": "choose",
+        "count": 1,
+        "paths": [
+          "http://usr/TR19D-plus1.png"
+        ],
+        "at": 1795112526128
+      }
+    ],
+    "exports": [
+      {
+        "op": "canvas",
+        "w": 100,
+        "h": 400,
+        "quality": 1,
+        "type": "png",
+        "at": 1795112521344,
+        "path": "http://tmp/S5Qogs5PfQPza5eab3ec68d08974abefa135a34da8ac.png",
+        "bytes": 2549
+      },
+      {
+        "op": "canvas",
+        "w": 100,
+        "h": 8000,
+        "quality": 1,
+        "type": "png",
+        "at": 1795112523518,
+        "path": "http://tmp/Yl1WgsI22EC04e326640cc594a0d5e442ab2d81218c9.png",
+        "bytes": 47758
+      }
+    ],
+    "saves": [],
+    "pending": 0,
+    "network": {
+      "request": 0,
+      "uploadFile": 0,
+      "connectSocket": 0
+    },
+    "sourcePaths": [
+      {
+        "name": "A",
+        "path": "http://usr/TR19D-A.png"
+      },
+      {
+        "name": "B",
+        "path": "http://usr/TR19D-B.png"
+      },
+      {
+        "name": "small",
+        "path": "http://usr/TR19D-small.png"
+      },
+      {
+        "name": "wide",
+        "path": "http://usr/TR19D-wide.png"
+      },
+      {
+        "name": "h8000",
+        "path": "http://usr/TR19D-h8000.png"
+      },
+      {
+        "name": "plus1",
+        "path": "http://usr/TR19D-plus1.png"
+      },
+      {
+        "name": "grid",
+        "path": "http://usr/TR19D-grid.png"
+      },
+      {
+        "name": "alpha",
+        "path": "http://usr/TR19D-alpha.png"
+      },
+      {
+        "name": "water",
+        "path": "http://usr/TR19D-water.png"
+      }
+    ]
+  }
+}

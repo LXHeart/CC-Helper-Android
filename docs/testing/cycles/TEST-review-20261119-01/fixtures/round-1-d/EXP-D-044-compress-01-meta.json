@@ -1,0 +1,8 @@
+{
+  "local": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/EXP-D-044-compress-01.jpg",
+  "remote": "http://usr/cc-helper-work/work-1795113620851-243-sduw9ywwxba.jpg",
+  "w": 1000,
+  "h": 600,
+  "bytes": 5829,
+  "sha256": "416e1df834463640ca2ebe9f6e6f4463962df874dbd123b710b8f6c24c1128ca"
+}

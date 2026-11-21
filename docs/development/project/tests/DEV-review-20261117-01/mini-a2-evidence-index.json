@@ -1,0 +1,178 @@
+{
+  "cycle_id": "DEV-review-20261117-01",
+  "fix_attempt_id": "DEV-review-20261117-01-A2-01",
+  "frozen_at": "2026-11-17T07:02:34.956826+08:00",
+  "source_aggregate": "721e4be1a3dd0cbcae93d9f2747cf940e650d32631469fb8fc2114238790998b",
+  "files": [
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-a2-baseline-verify.log",
+      "bytes": 168,
+      "sha256": "a604a429e4d935a1645e76a2e618f4515b5ba24e9b80dd978378ff583e812e95"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-a2-changed-files.json",
+      "bytes": 406,
+      "sha256": "7d0354dba002135b6d30ededd30ca88a52e332af6e3148e794fa8aa57aa699a4"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-a2-focused.log",
+      "bytes": 17554,
+      "sha256": "64340e1ac21c1cad192a02309c81fe64ceade318531cf090645ab4659b179545"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-a2-ide-status.stderr",
+      "bytes": 65,
+      "sha256": "17aec37cda878459de7957f5d17e06f4e185705a7dbc3b2806e178e58b137b77"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-a2-ide-status.stdout",
+      "bytes": 680,
+      "sha256": "7c71f66f29007a3f201016f92417c495f5d7a9bf3bad0812f2b44d20a2b9032e"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-a2-impact-first.log",
+      "bytes": 32092,
+      "sha256": "96dfc8519dd393587f8493498a28b97b0f6fd9cde316e2349271c4b6d83a7b7b"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-a2-impact.log",
+      "bytes": 18840,
+      "sha256": "ffbdf3cab63071c21744b7e381713cacd13717948909a1cd706e14c648b5f3ab"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-a2-incremental.diff",
+      "bytes": 50218,
+      "sha256": "45156334bca47a3dedcf805b9c274ea22aabf89dd107ff05c9896c5564cdb4a1"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-a2-native-allow.js",
+      "bytes": 145,
+      "sha256": "af7b80006aa2e743b640f5a93aabb5c649b5d9a022c0d286f30a2093f0b6f942"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-a2-native-final.js",
+      "bytes": 421,
+      "sha256": "57355ce0df41a27b32ac23558ebac5a91c2c4e9f970b644fec92f6fe7476cdff"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-a2-native-fixture.js",
+      "bytes": 3383,
+      "sha256": "dce54feb7fca01803cbc9f3366af5410d2042f34f943cce41a1beaebe8494dba"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-a2-native-rearm.js",
+      "bytes": 330,
+      "sha256": "91ce1d60a38b4477a5bb835ec75699976fd05737852a052a151e1c109725cbc7"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-a2-native-restore.js",
+      "bytes": 1124,
+      "sha256": "4028a00d4ec29407a81e0fa4335eecf51753d67e3f6bfe4747c71345112ef9e2"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-a2-native-settle.js",
+      "bytes": 247,
+      "sha256": "c7d6d11119984e75717f6dcf040e244dea69d46453ead1b2d5e458443598ce98"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-a2-native-state.js",
+      "bytes": 487,
+      "sha256": "13039778186dec6d43782f0982d08b2105c6f3cc3731b8337ac61e6fa1e082f4"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-a2-native-verified.js",
+      "bytes": 539,
+      "sha256": "a2bdd37ffa6a25e40c78486476b8a8367f166eca7276e34a955ece7c429c8363"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-a2-native.log",
+      "bytes": 19255,
+      "sha256": "75ea4646455705565834fe5d41476e7d354a1f49e1dff25f2dd48ee42f5f7dfe"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-a2-native.py",
+      "bytes": 684,
+      "sha256": "09e39e7eb1a1442cfac6580e257e3b02ee47f67425633c53f4a1eb51624a59f9"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-a2-overview-recovery.png",
+      "bytes": 59848,
+      "sha256": "72b7b8b84b522661c3ff4edbabbf7ee466d371484ca739b09dcd5ab733f638a7"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-a2-probes-complete-source.txt",
+      "bytes": 20967,
+      "sha256": "7f3ee93e0c17b99ba8991325323b83ec4a1aeffd389da3d9e7de14117a4390ca"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-a2-probes-complete.log",
+      "bytes": 4852,
+      "sha256": "8accb081f2f5820fac9c73a0a4225f2a8f6521a3373c0d199c18886f84c9e411"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-a2-probes-first.log",
+      "bytes": 4236,
+      "sha256": "29a2d5e4ebdefd1aa2e7e6a799763f84f3c39b6d1a848be1b070beca180ca9da"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-a2-probes-source.txt",
+      "bytes": 19316,
+      "sha256": "7845da480a483653980be9f4ed5a32676dbc9bef9d29917f34bfe5cbf30522eb"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-a2-probes-ui-first.log",
+      "bytes": 4771,
+      "sha256": "c69de66b9ce934262b31991f5aba685f588646606f46d62b81d8427dbd1363c4"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-a2-probes.log",
+      "bytes": 4736,
+      "sha256": "0694d319512c5d06274eb3c63ac09d5bd3a8b2556fe961b57272f539d72d2946"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-a2-qa-tests-schema-check.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-a2-qa-tests-verify.json",
+      "bytes": 147,
+      "sha256": "dc24727c79b3dc437a6cc8156308cefa7ea89601b867ea56b2311d90c4fa1727"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-a2-receipt.md",
+      "bytes": 12103,
+      "sha256": "f5b56de856f9ac71af2c92fb68976397af25a9320caa7f24952e9e0f1161cbb2"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-a2-settings-recovery.png",
+      "bytes": 59152,
+      "sha256": "13b72c5c8e1f2d8f936d6814de78f9ba65d5a38be35a9124bed55636848de60d"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-a2-source-baseline.json",
+      "bytes": 4614,
+      "sha256": "09f9ac3ca9fece0b8f566fed4c21fe31485c158fd4cdea8f1ca4dc25592f2eea"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-a2-source-files.json",
+      "bytes": 958,
+      "sha256": "610b4d0c2977e5ed19214797872339e84739c9d9c9c4b921897cb4f4e65f1497"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-a2-source.diff",
+      "bytes": 104613,
+      "sha256": "be9826577b840901ce1a054324538f25df4b986eb2875c984529828649bc929a"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-a2-syntax.json",
+      "bytes": 1798,
+      "sha256": "7de7fe9440b05ee6c143cf041d4ea79a57cff748424dc4c47a63f73d55993887"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-a2-todo-pages.log",
+      "bytes": 7023,
+      "sha256": "12476e4b2e714a3d9f8df1d04bd27c6b87d5d47b3b647f43f52abe7a52eb0212"
+    }
+  ]
+}

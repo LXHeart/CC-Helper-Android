@@ -1,0 +1,19 @@
+{
+  "file": "/Users/LXH/.nvm/versions/node/v22.22.3/bin/node",
+  "args": [
+    "/Users/LXH/claude/CC Helper/tools/selfcheck.js"
+  ],
+  "cwd": "/Users/LXH/claude/CC Helper",
+  "stdio": [
+    "ignore",
+    "pipe",
+    "ignore"
+  ],
+  "start": "2026-11-17T08:48:31.681Z",
+  "caller_pid": 31643,
+  "exit": 1,
+  "signal": null,
+  "error_message": "Command failed: /Users/LXH/.nvm/versions/node/v22.22.3/bin/node /Users/LXH/claude/CC Helper/tools/selfcheck.js",
+  "end": "2026-11-17T08:48:39.542Z",
+  "stderr_boundary": "discarded by original tool; unavailable"
+}

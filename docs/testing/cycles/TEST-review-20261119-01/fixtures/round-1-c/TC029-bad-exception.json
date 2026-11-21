@@ -1,0 +1,3 @@
+{
+  "error": "Error: missing pages/weight/index .recent-row[data-id=\"TR19-C-029-bad-target\"]\n    at Object.tap (/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-c/driver.cjs:9:139)\n    at async /Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-c/tc029-bad-resume.cjs:1:457"
+}

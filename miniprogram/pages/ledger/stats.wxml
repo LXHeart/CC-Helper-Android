@@ -165,5 +165,14 @@
       <view class="st-trend-sel">{{trendSelText}}</view>
       <view class="st-trend-total">{{trendTotal}}</view>
     </view>
+    <view wx:if="{{unknownEntries.length}}" class="card st-card">
+      <view class="st-card-t">{{L.dateLabel.unknown}}</view>
+      <view class="st-trend-range">{{L.home.correctDate}}</view>
+      <view class="st-di" wx:for="{{unknownEntries}}" wx:key="id" data-id="{{item.id}}" bindtap="onDrillEntry">
+        <view class="st-di-l">{{item.category}}</view>
+        <view class="st-di-n">{{item.note}}</view>
+        <view class="st-di-a">{{item.amountText}}</view>
+      </view>
+    </view>
   </block>
 </view>

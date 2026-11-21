@@ -1,0 +1,126 @@
+{
+  "ok": true,
+  "tool": "automation_evaluate",
+  "clientName": "Codex",
+  "result": {
+    "success": true,
+    "result": {
+      "result": {
+        "route": "pages/kit/img",
+        "wrappers": [
+          {
+            "name": "chooseMedia",
+            "restored": true
+          },
+          {
+            "name": "saveImageToPhotosAlbum",
+            "restored": true
+          },
+          {
+            "name": "canvasToTempFilePath",
+            "restored": true
+          },
+          {
+            "name": "getFileInfo",
+            "restored": true
+          }
+        ],
+        "sourceDeleted": true,
+        "probeDeleted": true,
+        "storageTouched": false,
+        "physicalTempDeletion": "simulator tmp paths deny unlink; no alternate deletion attempted",
+        "remainingRuntimeTempPaths": [
+          "http://tmp/ddepj6OA6as8656fb080559f15173aea1d6915fc55d5.jpg",
+          "http://tmp/SVZvlo9KdaJ2656fb080559f15173aea1d6915fc55d5.jpg",
+          "http://tmp/RjkNJ3UjaIOD656fb080559f15173aea1d6915fc55d5.jpg",
+          "http://tmp/jEReJgl6gPZZa6abe5317eab1dba43f7cb4906795440.jpg",
+          "http://tmp/DFRIs0kaz4SV7e2e73ec2bd5a9a8ef009cd9856455f1.jpg",
+          "http://tmp/hs5ECw66tDYZb0bbfff5584a56d1a2c3c10edeacbb63.jpg",
+          "http://tmp/ukZHpWtzmJFh21bd9a13f5c7919f15998763867e6f29.jpg"
+        ],
+        "exports": [
+          {
+            "quality": 0.9,
+            "width": 256,
+            "height": 192,
+            "path": "http://tmp/ddepj6OA6as8656fb080559f15173aea1d6915fc55d5.jpg"
+          },
+          {
+            "quality": 0.9,
+            "width": 256,
+            "height": 192,
+            "path": "http://tmp/SVZvlo9KdaJ2656fb080559f15173aea1d6915fc55d5.jpg"
+          },
+          {
+            "quality": 0.9,
+            "width": 256,
+            "height": 192,
+            "path": "http://tmp/RjkNJ3UjaIOD656fb080559f15173aea1d6915fc55d5.jpg"
+          },
+          {
+            "quality": 0.75,
+            "width": 256,
+            "height": 192,
+            "path": "http://tmp/jEReJgl6gPZZa6abe5317eab1dba43f7cb4906795440.jpg"
+          },
+          {
+            "quality": 0.6,
+            "width": 256,
+            "height": 192,
+            "path": "http://tmp/DFRIs0kaz4SV7e2e73ec2bd5a9a8ef009cd9856455f1.jpg"
+          },
+          {
+            "quality": 0.45,
+            "width": 256,
+            "height": 192,
+            "path": "http://tmp/hs5ECw66tDYZb0bbfff5584a56d1a2c3c10edeacbb63.jpg"
+          },
+          {
+            "quality": 0.3,
+            "width": 256,
+            "height": 192,
+            "path": "http://tmp/ukZHpWtzmJFh21bd9a13f5c7919f15998763867e6f29.jpg"
+          }
+        ],
+        "measures": [
+          {
+            "path": "http://tmp/ddepj6OA6as8656fb080559f15173aea1d6915fc55d5.jpg",
+            "injectedFailure": true
+          },
+          {
+            "path": "http://tmp/SVZvlo9KdaJ2656fb080559f15173aea1d6915fc55d5.jpg",
+            "bytes": 36089
+          },
+          {
+            "path": "http://tmp/RjkNJ3UjaIOD656fb080559f15173aea1d6915fc55d5.jpg",
+            "bytes": 36089
+          },
+          {
+            "path": "http://tmp/jEReJgl6gPZZa6abe5317eab1dba43f7cb4906795440.jpg",
+            "bytes": 24282
+          },
+          {
+            "path": "http://tmp/DFRIs0kaz4SV7e2e73ec2bd5a9a8ef009cd9856455f1.jpg",
+            "bytes": 19393
+          },
+          {
+            "path": "http://tmp/hs5ECw66tDYZb0bbfff5584a56d1a2c3c10edeacbb63.jpg",
+            "bytes": 16600
+          },
+          {
+            "path": "http://tmp/ukZHpWtzmJFh21bd9a13f5c7919f15998763867e6f29.jpg",
+            "bytes": 12057
+          },
+          {
+            "path": "http://tmp/ukZHpWtzmJFh21bd9a13f5c7919f15998763867e6f29.jpg",
+            "injectedFailure": true
+          }
+        ],
+        "saves": [],
+        "compressing": false,
+        "saving": false,
+        "picking": false
+      }
+    }
+  }
+}

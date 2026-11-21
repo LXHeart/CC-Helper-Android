@@ -1,0 +1,23 @@
+S9 CASE impact-adjacent expected=PASS selected=4 in-memory patched files=0
+小程序守卫（minicheck）  2026-11-17 07:14:29
+仓库根     /Users/LXH/claude/CC Helper
+
+【A1 骨架齐全】
+
+【A2 L1 等价且可测】
+
+【A3 存储层合规（§14.4 ①③④⑤）】
+
+【A4 迁移清单逐行落地（§14.4）】
+
+【A5 禁止项守卫】
+  ✓ i18n 键完整性（**按作用域**绑定命名空间：L 到底指哪个 ns 要判出来）
+
+【A6 三闸不退步】
+  ✓ WXML 里的每个 `{{L.xxx}}` 必须存在于**该页面的 L 命名空间**（一次覆盖 14 个页面）
+  ✓ UX-A-03 · 纯图标 / 纯符号可点元素必须有可访问名称（aria-label）
+  ✓ UX-A-16 · 动态状态元素必须有动态 aria-label（值来自状态字段）
+S9 FINITE: executed=4 excluded=184; not a whole-gate PASS
+
+==============================================
+✅ 小程序守卫全部通过

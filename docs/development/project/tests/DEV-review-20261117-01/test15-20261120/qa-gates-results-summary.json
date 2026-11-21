@@ -1,0 +1,104 @@
+{
+  "runs": [
+    {
+      "metadata": "qa-gates-01-npm-test-run1.json",
+      "exit_code": 1,
+      "log_sha256": "b9d68c27a2c37e8d1928132880c91f90fc6a538581ec92611ff0f35abf494ed0",
+      "counters": {
+        "tests": 1045,
+        "suites": 0,
+        "pass": 1043,
+        "fail": 2,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0
+      }
+    },
+    {
+      "metadata": "qa-gates-01-npm-test-run2.json",
+      "exit_code": 0,
+      "log_sha256": "d4c77741c71b0bdf197ce100ca713a9958c3e62c99f8d20d924e272da3a01ac3",
+      "counters": {
+        "tests": 1045,
+        "suites": 0,
+        "pass": 1045,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0
+      }
+    },
+    {
+      "metadata": "qa-gates-02-selfcheck-run1.json",
+      "exit_code": 1,
+      "log_sha256": "02772271491382b49fc277b6ff5f5c5208cfcaa3589d1b8a46b537f9c455c95b",
+      "counters": {
+        "pass": 268,
+        "fail": 4,
+        "skipMechanism": "none in these runners"
+      }
+    },
+    {
+      "metadata": "qa-gates-02-selfcheck-run2.json",
+      "exit_code": 0,
+      "log_sha256": "5da6d4165d3d0c436b051d74ea64818d65caf013bf686794d68a45c1a0ede8c7",
+      "counters": {
+        "pass": 272,
+        "fail": 0,
+        "skipMechanism": "none in these runners"
+      }
+    },
+    {
+      "metadata": "qa-gates-03-dod-run1.json",
+      "exit_code": 0,
+      "log_sha256": "ab5dd0442da17a21e321e7e606553c306b487f9529e84b639c8eb33be623b3ff",
+      "counters": {
+        "blocking": 0,
+        "informational": 6,
+        "strictMode": false
+      }
+    },
+    {
+      "metadata": "qa-gates-04-minicheck-run1.json",
+      "exit_code": 1,
+      "log_sha256": "1badf64970035013bb2cbdb7ad9cf143a65700d35d9681ace769db0972c3a417",
+      "counters": {
+        "pass": 176,
+        "fail": 12,
+        "skipMechanism": "none in these runners"
+      }
+    },
+    {
+      "metadata": "qa-gates-05-mutation-precheck-run1.json",
+      "exit_code": 1,
+      "log_sha256": "eb411ce705f0418fe6afb2171666fb16f5f474ccfce6aff909f1c50cb8747f36",
+      "counters": {
+        "total": 661,
+        "available": 656,
+        "mismatch": 5,
+        "notUnique": 0,
+        "missing": 0,
+        "fullMutationExecuted": false
+      }
+    },
+    {
+      "metadata": "qa-gates-06-optimize-run1.json",
+      "exit_code": 0,
+      "log_sha256": "2baff12eb92ba27376f789e388d3769a93eccd156a09e78f48cf4ccb84d95234",
+      "counters": {
+        "pass": 28,
+        "fail": 0,
+        "skipMechanism": "none in these runners"
+      }
+    }
+  ],
+  "referenceAudit": {
+    "result": "PASS",
+    "checked": 42
+  },
+  "sixFinalGates": {
+    "PASS": 4,
+    "FAIL": 2
+  },
+  "note": "A passing command remains limited to its actual checks; precheck is not mutation execution"
+}

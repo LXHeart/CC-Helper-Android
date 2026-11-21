@@ -1,0 +1,48 @@
+{
+  "ok": true,
+  "tool": "automation_evaluate",
+  "clientName": "Codex",
+  "result": {
+    "success": true,
+    "result": {
+      "result": {
+        "page": "pages/kit/collage",
+        "exporting": false,
+        "imgs": [
+          {
+            "id": "img-3",
+            "path": "http://usr/mini-b-02-C.png",
+            "w": 300,
+            "h": 240
+          },
+          {
+            "id": "img-1",
+            "path": "http://usr/mini-b-02-A.png",
+            "w": 300,
+            "h": 180
+          }
+        ],
+        "export": {
+          "physicalWidth": 640,
+          "physicalHeight": 922,
+          "displayWidth": 260,
+          "displayHeight": 375,
+          "topRedRun": 63,
+          "destWidth": 640,
+          "destHeight": 922,
+          "fileType": "png",
+          "quality": 1,
+          "path": "http://tmp/yusjUDfpGzrg2e529b23afd6606f5dda1aa66c4902a2.png"
+        },
+        "save": {
+          "path": "http://tmp/yusjUDfpGzrg2e529b23afd6606f5dda1aa66c4902a2.png",
+          "attempt": 20,
+          "result": "saved"
+        },
+        "samePath": true,
+        "exports": 20,
+        "saves": 20
+      }
+    }
+  }
+}

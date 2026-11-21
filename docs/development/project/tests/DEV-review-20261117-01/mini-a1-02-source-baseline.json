@@ -1,0 +1,114 @@
+{
+  "schema": "fused-file-baseline-v1",
+  "algorithm": "sha256(utf8(LF.join(sorted_path + \":\" + sha256(file_bytes))));no-final-LF",
+  "path_base": "project-root",
+  "root": "/Users/LXH/claude/CC Helper",
+  "files": [
+    {
+      "path": "miniprogram/app.js",
+      "size": 4547,
+      "sha256": "f46bbc21320f8802b1de4b9cc167e8451778ef06956cfeb998713261b62d5ea1"
+    },
+    {
+      "path": "miniprogram/pages/add/index.js",
+      "size": 77759,
+      "sha256": "3cb4bd725dfbfcb48c01a6c31dd4d2b451995bea0ad60d4ff98172739531f1c5"
+    },
+    {
+      "path": "miniprogram/pages/alert/index.js",
+      "size": 9205,
+      "sha256": "2958101ad1b12678be762120c6d1563268252391c8b8e93ba03f2eef24af2791"
+    },
+    {
+      "path": "miniprogram/pages/category/index.js",
+      "size": 7526,
+      "sha256": "bf3ae8c669f82df4cccb7c3fdc6345e1422bf033356d7c635b31482e407a991e"
+    },
+    {
+      "path": "miniprogram/pages/detail/index.js",
+      "size": 12923,
+      "sha256": "febff0df0fe25d14bc9638e690dee7e50a2341b8afe30690ef85dd49af7492ab"
+    },
+    {
+      "path": "miniprogram/pages/home/index.js",
+      "size": 25830,
+      "sha256": "4ec072ac4142bb210213d187d7234e46b1abd7dc177f99b5579becc18ff0ed70"
+    },
+    {
+      "path": "miniprogram/pages/ledger/detail.js",
+      "size": 8798,
+      "sha256": "91234184e272718f7a9ef6ee6e99518292063e4f18b742a92e79ba643c048b4d"
+    },
+    {
+      "path": "miniprogram/pages/ledger/index.js",
+      "size": 15012,
+      "sha256": "458c87c4cd2568ea74ab8797c98e9f1e8d3de8e6055fac0534fc6f194256f63b"
+    },
+    {
+      "path": "miniprogram/pages/ledger/stats.js",
+      "size": 27130,
+      "sha256": "ce517189666262b734484e7d906072a923ab90c328ca164caf9a7d401be2504e"
+    },
+    {
+      "path": "miniprogram/pages/overview/index.js",
+      "size": 21289,
+      "sha256": "135613b48f8ac9d7ee29cab5598ab1069e1906de197f4d4ea27bb3d786958ba6"
+    },
+    {
+      "path": "miniprogram/pages/settings/index.js",
+      "size": 31586,
+      "sha256": "46629cf60c5b7739713379ec30c4e880a29d620f061b9561d40b5440af30465d"
+    },
+    {
+      "path": "miniprogram/pages/todo/index.js",
+      "size": 31272,
+      "sha256": "24977042b2f1f162e57616c30849082507928f19f935fc2b27af0831ee7086f4"
+    },
+    {
+      "path": "miniprogram/pages/weight/index.js",
+      "size": 17052,
+      "sha256": "c5a1063867356a038878a80a1bfad4f70360be876a8dbf21b6d042b6f06710d2"
+    },
+    {
+      "path": "miniprogram/pages/weight/list.js",
+      "size": 11744,
+      "sha256": "0771112928f84b114ee5cbdf483e6fe856a1e671ed3e460048f75c7b472db05e"
+    },
+    {
+      "path": "miniprogram/pages/weight/stats.js",
+      "size": 23214,
+      "sha256": "3b979c01d3894935c5942f1219f124ac1fff6579152f1f354a4c735b330f8084"
+    },
+    {
+      "path": "miniprogram/utils/alerts.js",
+      "size": 7910,
+      "sha256": "dcf62f1928bac992db5ea8fc1e6096efa7320e2a3cc625558465d50dd5586ed1"
+    },
+    {
+      "path": "miniprogram/utils/storage-runtime.js",
+      "size": 1933,
+      "sha256": "8e2b4a75dd81172ca4a07e368c9591bceaefe9ffbc78cfe74224a1cd011b3f19"
+    },
+    {
+      "path": "miniprogram/utils/storage.js",
+      "size": 42344,
+      "sha256": "d3306f200c4273ded855ba446838722f6187d41203dadb0e1ba3b102de97ed1d"
+    },
+    {
+      "path": "miniprogram/utils/todo-store.js",
+      "size": 16598,
+      "sha256": "c5e6eb500e68d957f7ef465ec4cbef9d1f4dbf51451735e628dfa3ba231eabd4"
+    },
+    {
+      "path": "miniprogram/utils/track.js",
+      "size": 6726,
+      "sha256": "ae17164bc75b033a833a4411c48b3103b03f758ee3e5e69561647d3ab459338b"
+    },
+    {
+      "path": "project.config.json",
+      "size": 1897,
+      "sha256": "2ea960d78d025a37ec13a99f942ad36be5d422660eb313af5a7820b10effacf3"
+    }
+  ],
+  "aggregate_sha256": "67c24fbd56c53cbd782569a1604757104b31bb5d627a9f74f8125a3461137291"
+}

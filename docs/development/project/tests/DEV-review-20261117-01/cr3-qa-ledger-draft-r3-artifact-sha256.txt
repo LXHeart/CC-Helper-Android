@@ -1,0 +1,16 @@
+bacda08ae1a73ebdcc0e701e8c8df9ef75be79ee56a59becc0534a5b19d54c97  cr3-qa-ledger-draft-r3-runtime-frozen.jsonl
+9b886c00ee2e626aa47784735ed5df44444891d144d3a634ab2635e53279545f  cr3-qa-ledger-draft-r3-desktop.log
+fadb75dc8f5ba39b625726ed205307a18aa2650054f724a8cf5b2f86d7bcf214  cr3-qa-ledger-draft-r3-run.py
+d0f86de35f3e62dc00aa03b20be40a32d314ca538204978330983e0ca1cd7177  cr3-qa-ledger-draft-r3-window.swift
+1351c0a59b621f2672acfce1d2689c9562bc6c4a4cee6c998d9b01f08687ec47  cr3-qa-ledger-draft-r3-storage-audit.md
+5b07af5e4f64dcf99a959a8f7e7a137298686bfbad56700255e46dae7d0dd338  cr3-qa-ledger-draft-r3-isolation.json
+ebb2cf6b3085783f183d7c8feb5e597a073adaa004ed73fb2bf5325ff7e824e2  cr3-qa-ledger-draft-r3-file-hashes.json
+009bd1efe978302ab4cfd72224f20b4efffb84732febba6f891afec553e7b062  cr3-qa-ledger-draft-r3-cancel-modal.png
+7c1051a842506a46d7df102621f272100e8bdef6f15031e54b23e86a7dcb705b  cr3-qa-ledger-draft-r3-cancel-return.png
+3562974d0b7941e6c19b5d9423f077ed71553053703f6226f877de0e88d259cf  cr3-qa-ledger-draft-r3-fail-modal.png
+c8bdca41e14f6e4dabaeb71793de7f86b993d5242946212074f1139d47f4e59b  cr3-qa-ledger-draft-r3-fail-result.png
+60a96d2f0404d94554a2ef9133e7d785e980145d464ac4c1d788eab41f3062d3  cr3-qa-ledger-draft-r3-fail-return.png
+945c768f50ae963a7f9eb6bf431a9f5497fde62ea9c761a66b6e4b67e35fe114  cr3-qa-ledger-draft-r3-success-modal.png
+985bbcbb9df051c40f76723d66461e0d66790ecb79bc6cadbaf3173a7dc0afea  cr3-qa-ledger-draft-r3-success-result.png
+720353592c8364ff3ce8b57fe2e632811d36e5b409feddca0ceea4ec46ae6673  cr3-qa-ledger-draft-r3-success-return.png
+b92ae9348a1989266b553321f27543818e7d603eb454dde58a9cf3a2731ec78c  cr3-qa-ledger-draft-r3-old-window-preserved.png

@@ -1,0 +1,44 @@
+[
+  {
+    "op": "getStorage",
+    "key": "shelf-life-manager-v1",
+    "at": 1795093724588,
+    "fault": true
+  },
+  {
+    "op": "getStorageInfo",
+    "at": 1795093724588
+  },
+  {
+    "op": "getStorage",
+    "key": "shelf-life-manager-v1_prefs",
+    "at": 1795093724589,
+    "fault": false
+  },
+  {
+    "op": "getStorageInfo",
+    "at": 1795093724589
+  },
+  {
+    "op": "getStorage",
+    "key": "shelf-life-manager-v1",
+    "at": 1795093725534,
+    "fault": false
+  },
+  {
+    "op": "getStorage",
+    "key": "shelf-life-manager-v1_prefs",
+    "at": 1795093725535,
+    "fault": false
+  },
+  {
+    "op": "getStorageInfo",
+    "at": 1795093725535
+  },
+  {
+    "op": "getStorage",
+    "key": "shelf-life-manager-v1_todo",
+    "at": 1795093725536,
+    "fault": false
+  }
+]

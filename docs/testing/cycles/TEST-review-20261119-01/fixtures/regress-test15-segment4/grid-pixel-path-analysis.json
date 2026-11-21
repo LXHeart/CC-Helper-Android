@@ -1,0 +1,3500 @@
+{
+  "method": "decode original saved PNG, compare all RGBA pixels against independently generated source crop; contact sheets preserve each original pixel with 10px white gap; no file alteration",
+  "files": [
+    {
+      "id": "R15-035-I01",
+      "gridIndex": 1,
+      "path": "http://usr/cc-helper-work/work-1795182186205-1-tw6p99lqvok-grid-1.png",
+      "width": 168,
+      "height": 103,
+      "expected": [
+        168,
+        103
+      ],
+      "basenameIndex": 1,
+      "pixelMaxDifference": 0,
+      "pixelMeanDifference": 0,
+      "samples": [
+        {
+          "x": 5,
+          "y": 5,
+          "actual": {
+            "r": 239,
+            "g": 83,
+            "b": 80,
+            "a": 255
+          },
+          "expected": {
+            "r": 239,
+            "g": 83,
+            "b": 80,
+            "a": 255
+          }
+        },
+        {
+          "x": 162,
+          "y": 5,
+          "actual": {
+            "r": 239,
+            "g": 83,
+            "b": 80,
+            "a": 255
+          },
+          "expected": {
+            "r": 239,
+            "g": 83,
+            "b": 80,
+            "a": 255
+          }
+        },
+        {
+          "x": 5,
+          "y": 97,
+          "actual": {
+            "r": 239,
+            "g": 83,
+            "b": 80,
+            "a": 255
+          },
+          "expected": {
+            "r": 239,
+            "g": 83,
+            "b": 80,
+            "a": 255
+          }
+        },
+        {
+          "x": 162,
+          "y": 97,
+          "actual": {
+            "r": 239,
+            "g": 83,
+            "b": 80,
+            "a": 255
+          },
+          "expected": {
+            "r": 239,
+            "g": 83,
+            "b": 80,
+            "a": 255
+          }
+        },
+        {
+          "x": 84,
+          "y": 95,
+          "actual": {
+            "r": 239,
+            "g": 83,
+            "b": 80,
+            "a": 255
+          },
+          "expected": {
+            "r": 239,
+            "g": 83,
+            "b": 80,
+            "a": 255
+          }
+        }
+      ],
+      "exactPixels": true
+    },
+    {
+      "id": "R15-035-I01",
+      "gridIndex": 2,
+      "path": "http://usr/cc-helper-work/work-1795182186239-2-62otzul1lh-grid-2.png",
+      "width": 168,
+      "height": 103,
+      "expected": [
+        168,
+        103
+      ],
+      "basenameIndex": 2,
+      "pixelMaxDifference": 0,
+      "pixelMeanDifference": 0,
+      "samples": [
+        {
+          "x": 5,
+          "y": 5,
+          "actual": {
+            "r": 255,
+            "g": 167,
+            "b": 38,
+            "a": 255
+          },
+          "expected": {
+            "r": 255,
+            "g": 167,
+            "b": 38,
+            "a": 255
+          }
+        },
+        {
+          "x": 162,
+          "y": 5,
+          "actual": {
+            "r": 255,
+            "g": 167,
+            "b": 38,
+            "a": 255
+          },
+          "expected": {
+            "r": 255,
+            "g": 167,
+            "b": 38,
+            "a": 255
+          }
+        },
+        {
+          "x": 5,
+          "y": 97,
+          "actual": {
+            "r": 255,
+            "g": 167,
+            "b": 38,
+            "a": 255
+          },
+          "expected": {
+            "r": 255,
+            "g": 167,
+            "b": 38,
+            "a": 255
+          }
+        },
+        {
+          "x": 162,
+          "y": 97,
+          "actual": {
+            "r": 255,
+            "g": 167,
+            "b": 38,
+            "a": 255
+          },
+          "expected": {
+            "r": 255,
+            "g": 167,
+            "b": 38,
+            "a": 255
+          }
+        },
+        {
+          "x": 84,
+          "y": 95,
+          "actual": {
+            "r": 255,
+            "g": 167,
+            "b": 38,
+            "a": 255
+          },
+          "expected": {
+            "r": 255,
+            "g": 167,
+            "b": 38,
+            "a": 255
+          }
+        }
+      ],
+      "exactPixels": true
+    },
+    {
+      "id": "R15-035-I01",
+      "gridIndex": 3,
+      "path": "http://usr/cc-helper-work/work-1795182186274-3-3tsvt3e90yj-grid-3.png",
+      "width": 167,
+      "height": 103,
+      "expected": [
+        167,
+        103
+      ],
+      "basenameIndex": 3,
+      "pixelMaxDifference": 0,
+      "pixelMeanDifference": 0,
+      "samples": [
+        {
+          "x": 5,
+          "y": 5,
+          "actual": {
+            "r": 255,
+            "g": 238,
+            "b": 88,
+            "a": 255
+          },
+          "expected": {
+            "r": 255,
+            "g": 238,
+            "b": 88,
+            "a": 255
+          }
+        },
+        {
+          "x": 161,
+          "y": 5,
+          "actual": {
+            "r": 255,
+            "g": 238,
+            "b": 88,
+            "a": 255
+          },
+          "expected": {
+            "r": 255,
+            "g": 238,
+            "b": 88,
+            "a": 255
+          }
+        },
+        {
+          "x": 5,
+          "y": 97,
+          "actual": {
+            "r": 255,
+            "g": 238,
+            "b": 88,
+            "a": 255
+          },
+          "expected": {
+            "r": 255,
+            "g": 238,
+            "b": 88,
+            "a": 255
+          }
+        },
+        {
+          "x": 161,
+          "y": 97,
+          "actual": {
+            "r": 255,
+            "g": 238,
+            "b": 88,
+            "a": 255
+          },
+          "expected": {
+            "r": 255,
+            "g": 238,
+            "b": 88,
+            "a": 255
+          }
+        },
+        {
+          "x": 83,
+          "y": 95,
+          "actual": {
+            "r": 255,
+            "g": 238,
+            "b": 88,
+            "a": 255
+          },
+          "expected": {
+            "r": 255,
+            "g": 238,
+            "b": 88,
+            "a": 255
+          }
+        }
+      ],
+      "exactPixels": true
+    },
+    {
+      "id": "R15-035-I01",
+      "gridIndex": 4,
+      "path": "http://usr/cc-helper-work/work-1795182186301-4-9z1x4q8k7zo-grid-4.png",
+      "width": 168,
+      "height": 102,
+      "expected": [
+        168,
+        102
+      ],
+      "basenameIndex": 4,
+      "pixelMaxDifference": 0,
+      "pixelMeanDifference": 0,
+      "samples": [
+        {
+          "x": 5,
+          "y": 5,
+          "actual": {
+            "r": 102,
+            "g": 187,
+            "b": 106,
+            "a": 255
+          },
+          "expected": {
+            "r": 102,
+            "g": 187,
+            "b": 106,
+            "a": 255
+          }
+        },
+        {
+          "x": 162,
+          "y": 5,
+          "actual": {
+            "r": 102,
+            "g": 187,
+            "b": 106,
+            "a": 255
+          },
+          "expected": {
+            "r": 102,
+            "g": 187,
+            "b": 106,
+            "a": 255
+          }
+        },
+        {
+          "x": 5,
+          "y": 96,
+          "actual": {
+            "r": 102,
+            "g": 187,
+            "b": 106,
+            "a": 255
+          },
+          "expected": {
+            "r": 102,
+            "g": 187,
+            "b": 106,
+            "a": 255
+          }
+        },
+        {
+          "x": 162,
+          "y": 96,
+          "actual": {
+            "r": 102,
+            "g": 187,
+            "b": 106,
+            "a": 255
+          },
+          "expected": {
+            "r": 102,
+            "g": 187,
+            "b": 106,
+            "a": 255
+          }
+        },
+        {
+          "x": 84,
+          "y": 94,
+          "actual": {
+            "r": 102,
+            "g": 187,
+            "b": 106,
+            "a": 255
+          },
+          "expected": {
+            "r": 102,
+            "g": 187,
+            "b": 106,
+            "a": 255
+          }
+        }
+      ],
+      "exactPixels": true
+    },
+    {
+      "id": "R15-035-I01",
+      "gridIndex": 5,
+      "path": "http://usr/cc-helper-work/work-1795182186328-5-7b8uohdar2v-grid-5.png",
+      "width": 168,
+      "height": 102,
+      "expected": [
+        168,
+        102
+      ],
+      "basenameIndex": 5,
+      "pixelMaxDifference": 0,
+      "pixelMeanDifference": 0,
+      "samples": [
+        {
+          "x": 5,
+          "y": 5,
+          "actual": {
+            "r": 38,
+            "g": 198,
+            "b": 218,
+            "a": 255
+          },
+          "expected": {
+            "r": 38,
+            "g": 198,
+            "b": 218,
+            "a": 255
+          }
+        },
+        {
+          "x": 162,
+          "y": 5,
+          "actual": {
+            "r": 38,
+            "g": 198,
+            "b": 218,
+            "a": 255
+          },
+          "expected": {
+            "r": 38,
+            "g": 198,
+            "b": 218,
+            "a": 255
+          }
+        },
+        {
+          "x": 5,
+          "y": 96,
+          "actual": {
+            "r": 38,
+            "g": 198,
+            "b": 218,
+            "a": 255
+          },
+          "expected": {
+            "r": 38,
+            "g": 198,
+            "b": 218,
+            "a": 255
+          }
+        },
+        {
+          "x": 162,
+          "y": 96,
+          "actual": {
+            "r": 38,
+            "g": 198,
+            "b": 218,
+            "a": 255
+          },
+          "expected": {
+            "r": 38,
+            "g": 198,
+            "b": 218,
+            "a": 255
+          }
+        },
+        {
+          "x": 84,
+          "y": 94,
+          "actual": {
+            "r": 38,
+            "g": 198,
+            "b": 218,
+            "a": 255
+          },
+          "expected": {
+            "r": 38,
+            "g": 198,
+            "b": 218,
+            "a": 255
+          }
+        }
+      ],
+      "exactPixels": true
+    },
+    {
+      "id": "R15-035-I01",
+      "gridIndex": 6,
+      "path": "http://usr/cc-helper-work/work-1795182186360-6-oebl8jf56g-grid-6.png",
+      "width": 167,
+      "height": 102,
+      "expected": [
+        167,
+        102
+      ],
+      "basenameIndex": 6,
+      "pixelMaxDifference": 0,
+      "pixelMeanDifference": 0,
+      "samples": [
+        {
+          "x": 5,
+          "y": 5,
+          "actual": {
+            "r": 66,
+            "g": 165,
+            "b": 245,
+            "a": 255
+          },
+          "expected": {
+            "r": 66,
+            "g": 165,
+            "b": 245,
+            "a": 255
+          }
+        },
+        {
+          "x": 161,
+          "y": 5,
+          "actual": {
+            "r": 66,
+            "g": 165,
+            "b": 245,
+            "a": 255
+          },
+          "expected": {
+            "r": 66,
+            "g": 165,
+            "b": 245,
+            "a": 255
+          }
+        },
+        {
+          "x": 5,
+          "y": 96,
+          "actual": {
+            "r": 66,
+            "g": 165,
+            "b": 245,
+            "a": 255
+          },
+          "expected": {
+            "r": 66,
+            "g": 165,
+            "b": 245,
+            "a": 255
+          }
+        },
+        {
+          "x": 161,
+          "y": 96,
+          "actual": {
+            "r": 66,
+            "g": 165,
+            "b": 245,
+            "a": 255
+          },
+          "expected": {
+            "r": 66,
+            "g": 165,
+            "b": 245,
+            "a": 255
+          }
+        },
+        {
+          "x": 83,
+          "y": 94,
+          "actual": {
+            "r": 66,
+            "g": 165,
+            "b": 245,
+            "a": 255
+          },
+          "expected": {
+            "r": 66,
+            "g": 165,
+            "b": 245,
+            "a": 255
+          }
+        }
+      ],
+      "exactPixels": true
+    },
+    {
+      "id": "R15-035-I01",
+      "gridIndex": 7,
+      "path": "http://usr/cc-helper-work/work-1795182186390-7-5vodra94abe-grid-7.png",
+      "width": 168,
+      "height": 102,
+      "expected": [
+        168,
+        102
+      ],
+      "basenameIndex": 7,
+      "pixelMaxDifference": 0,
+      "pixelMeanDifference": 0,
+      "samples": [
+        {
+          "x": 5,
+          "y": 5,
+          "actual": {
+            "r": 126,
+            "g": 87,
+            "b": 194,
+            "a": 255
+          },
+          "expected": {
+            "r": 126,
+            "g": 87,
+            "b": 194,
+            "a": 255
+          }
+        },
+        {
+          "x": 162,
+          "y": 5,
+          "actual": {
+            "r": 126,
+            "g": 87,
+            "b": 194,
+            "a": 255
+          },
+          "expected": {
+            "r": 126,
+            "g": 87,
+            "b": 194,
+            "a": 255
+          }
+        },
+        {
+          "x": 5,
+          "y": 96,
+          "actual": {
+            "r": 126,
+            "g": 87,
+            "b": 194,
+            "a": 255
+          },
+          "expected": {
+            "r": 126,
+            "g": 87,
+            "b": 194,
+            "a": 255
+          }
+        },
+        {
+          "x": 162,
+          "y": 96,
+          "actual": {
+            "r": 126,
+            "g": 87,
+            "b": 194,
+            "a": 255
+          },
+          "expected": {
+            "r": 126,
+            "g": 87,
+            "b": 194,
+            "a": 255
+          }
+        },
+        {
+          "x": 84,
+          "y": 94,
+          "actual": {
+            "r": 126,
+            "g": 87,
+            "b": 194,
+            "a": 255
+          },
+          "expected": {
+            "r": 126,
+            "g": 87,
+            "b": 194,
+            "a": 255
+          }
+        }
+      ],
+      "exactPixels": true
+    },
+    {
+      "id": "R15-035-I01",
+      "gridIndex": 8,
+      "path": "http://usr/cc-helper-work/work-1795182186419-8-oqy4yhvef6-grid-8.png",
+      "width": 168,
+      "height": 102,
+      "expected": [
+        168,
+        102
+      ],
+      "basenameIndex": 8,
+      "pixelMaxDifference": 0,
+      "pixelMeanDifference": 0,
+      "samples": [
+        {
+          "x": 5,
+          "y": 5,
+          "actual": {
+            "r": 171,
+            "g": 71,
+            "b": 188,
+            "a": 255
+          },
+          "expected": {
+            "r": 171,
+            "g": 71,
+            "b": 188,
+            "a": 255
+          }
+        },
+        {
+          "x": 162,
+          "y": 5,
+          "actual": {
+            "r": 171,
+            "g": 71,
+            "b": 188,
+            "a": 255
+          },
+          "expected": {
+            "r": 171,
+            "g": 71,
+            "b": 188,
+            "a": 255
+          }
+        },
+        {
+          "x": 5,
+          "y": 96,
+          "actual": {
+            "r": 171,
+            "g": 71,
+            "b": 188,
+            "a": 255
+          },
+          "expected": {
+            "r": 171,
+            "g": 71,
+            "b": 188,
+            "a": 255
+          }
+        },
+        {
+          "x": 162,
+          "y": 96,
+          "actual": {
+            "r": 171,
+            "g": 71,
+            "b": 188,
+            "a": 255
+          },
+          "expected": {
+            "r": 171,
+            "g": 71,
+            "b": 188,
+            "a": 255
+          }
+        },
+        {
+          "x": 84,
+          "y": 94,
+          "actual": {
+            "r": 171,
+            "g": 71,
+            "b": 188,
+            "a": 255
+          },
+          "expected": {
+            "r": 171,
+            "g": 71,
+            "b": 188,
+            "a": 255
+          }
+        }
+      ],
+      "exactPixels": true
+    },
+    {
+      "id": "R15-035-I01",
+      "gridIndex": 9,
+      "path": "http://usr/cc-helper-work/work-1795182186447-9-tqz4544umg8-grid-9.png",
+      "width": 167,
+      "height": 102,
+      "expected": [
+        167,
+        102
+      ],
+      "basenameIndex": 9,
+      "pixelMaxDifference": 0,
+      "pixelMeanDifference": 0,
+      "samples": [
+        {
+          "x": 5,
+          "y": 5,
+          "actual": {
+            "r": 236,
+            "g": 64,
+            "b": 122,
+            "a": 255
+          },
+          "expected": {
+            "r": 236,
+            "g": 64,
+            "b": 122,
+            "a": 255
+          }
+        },
+        {
+          "x": 161,
+          "y": 5,
+          "actual": {
+            "r": 236,
+            "g": 64,
+            "b": 122,
+            "a": 255
+          },
+          "expected": {
+            "r": 236,
+            "g": 64,
+            "b": 122,
+            "a": 255
+          }
+        },
+        {
+          "x": 5,
+          "y": 96,
+          "actual": {
+            "r": 236,
+            "g": 64,
+            "b": 122,
+            "a": 255
+          },
+          "expected": {
+            "r": 236,
+            "g": 64,
+            "b": 122,
+            "a": 255
+          }
+        },
+        {
+          "x": 161,
+          "y": 96,
+          "actual": {
+            "r": 236,
+            "g": 64,
+            "b": 122,
+            "a": 255
+          },
+          "expected": {
+            "r": 236,
+            "g": 64,
+            "b": 122,
+            "a": 255
+          }
+        },
+        {
+          "x": 83,
+          "y": 94,
+          "actual": {
+            "r": 236,
+            "g": 64,
+            "b": 122,
+            "a": 255
+          },
+          "expected": {
+            "r": 236,
+            "g": 64,
+            "b": 122,
+            "a": 255
+          }
+        }
+      ],
+      "exactPixels": true
+    },
+    {
+      "id": "R15-035-I02",
+      "gridIndex": 1,
+      "path": "http://usr/cc-helper-work/work-1795182617541-16-xpc058af7ts-grid-1.png",
+      "width": 168,
+      "height": 103,
+      "expected": [
+        168,
+        103
+      ],
+      "basenameIndex": 1,
+      "pixelMaxDifference": 0,
+      "pixelMeanDifference": 0,
+      "samples": [
+        {
+          "x": 5,
+          "y": 5,
+          "actual": {
+            "r": 239,
+            "g": 83,
+            "b": 80,
+            "a": 255
+          },
+          "expected": {
+            "r": 239,
+            "g": 83,
+            "b": 80,
+            "a": 255
+          }
+        },
+        {
+          "x": 162,
+          "y": 5,
+          "actual": {
+            "r": 239,
+            "g": 83,
+            "b": 80,
+            "a": 255
+          },
+          "expected": {
+            "r": 239,
+            "g": 83,
+            "b": 80,
+            "a": 255
+          }
+        },
+        {
+          "x": 5,
+          "y": 97,
+          "actual": {
+            "r": 239,
+            "g": 83,
+            "b": 80,
+            "a": 255
+          },
+          "expected": {
+            "r": 239,
+            "g": 83,
+            "b": 80,
+            "a": 255
+          }
+        },
+        {
+          "x": 162,
+          "y": 97,
+          "actual": {
+            "r": 239,
+            "g": 83,
+            "b": 80,
+            "a": 255
+          },
+          "expected": {
+            "r": 239,
+            "g": 83,
+            "b": 80,
+            "a": 255
+          }
+        },
+        {
+          "x": 84,
+          "y": 95,
+          "actual": {
+            "r": 239,
+            "g": 83,
+            "b": 80,
+            "a": 255
+          },
+          "expected": {
+            "r": 239,
+            "g": 83,
+            "b": 80,
+            "a": 255
+          }
+        }
+      ],
+      "exactPixels": true
+    },
+    {
+      "id": "R15-035-I02",
+      "gridIndex": 2,
+      "path": "http://usr/cc-helper-work/work-1795182617574-17-topccbqxbve-grid-2.png",
+      "width": 168,
+      "height": 103,
+      "expected": [
+        168,
+        103
+      ],
+      "basenameIndex": 2,
+      "pixelMaxDifference": 0,
+      "pixelMeanDifference": 0,
+      "samples": [
+        {
+          "x": 5,
+          "y": 5,
+          "actual": {
+            "r": 255,
+            "g": 167,
+            "b": 38,
+            "a": 255
+          },
+          "expected": {
+            "r": 255,
+            "g": 167,
+            "b": 38,
+            "a": 255
+          }
+        },
+        {
+          "x": 162,
+          "y": 5,
+          "actual": {
+            "r": 255,
+            "g": 167,
+            "b": 38,
+            "a": 255
+          },
+          "expected": {
+            "r": 255,
+            "g": 167,
+            "b": 38,
+            "a": 255
+          }
+        },
+        {
+          "x": 5,
+          "y": 97,
+          "actual": {
+            "r": 255,
+            "g": 167,
+            "b": 38,
+            "a": 255
+          },
+          "expected": {
+            "r": 255,
+            "g": 167,
+            "b": 38,
+            "a": 255
+          }
+        },
+        {
+          "x": 162,
+          "y": 97,
+          "actual": {
+            "r": 255,
+            "g": 167,
+            "b": 38,
+            "a": 255
+          },
+          "expected": {
+            "r": 255,
+            "g": 167,
+            "b": 38,
+            "a": 255
+          }
+        },
+        {
+          "x": 84,
+          "y": 95,
+          "actual": {
+            "r": 255,
+            "g": 167,
+            "b": 38,
+            "a": 255
+          },
+          "expected": {
+            "r": 255,
+            "g": 167,
+            "b": 38,
+            "a": 255
+          }
+        }
+      ],
+      "exactPixels": true
+    },
+    {
+      "id": "R15-035-I02",
+      "gridIndex": 3,
+      "path": "http://usr/cc-helper-work/work-1795182617601-18-2ydobx2nzjk-grid-3.png",
+      "width": 167,
+      "height": 103,
+      "expected": [
+        167,
+        103
+      ],
+      "basenameIndex": 3,
+      "pixelMaxDifference": 0,
+      "pixelMeanDifference": 0,
+      "samples": [
+        {
+          "x": 5,
+          "y": 5,
+          "actual": {
+            "r": 255,
+            "g": 238,
+            "b": 88,
+            "a": 255
+          },
+          "expected": {
+            "r": 255,
+            "g": 238,
+            "b": 88,
+            "a": 255
+          }
+        },
+        {
+          "x": 161,
+          "y": 5,
+          "actual": {
+            "r": 255,
+            "g": 238,
+            "b": 88,
+            "a": 255
+          },
+          "expected": {
+            "r": 255,
+            "g": 238,
+            "b": 88,
+            "a": 255
+          }
+        },
+        {
+          "x": 5,
+          "y": 97,
+          "actual": {
+            "r": 255,
+            "g": 238,
+            "b": 88,
+            "a": 255
+          },
+          "expected": {
+            "r": 255,
+            "g": 238,
+            "b": 88,
+            "a": 255
+          }
+        },
+        {
+          "x": 161,
+          "y": 97,
+          "actual": {
+            "r": 255,
+            "g": 238,
+            "b": 88,
+            "a": 255
+          },
+          "expected": {
+            "r": 255,
+            "g": 238,
+            "b": 88,
+            "a": 255
+          }
+        },
+        {
+          "x": 83,
+          "y": 95,
+          "actual": {
+            "r": 255,
+            "g": 238,
+            "b": 88,
+            "a": 255
+          },
+          "expected": {
+            "r": 255,
+            "g": 238,
+            "b": 88,
+            "a": 255
+          }
+        }
+      ],
+      "exactPixels": true
+    },
+    {
+      "id": "R15-035-I02",
+      "gridIndex": 4,
+      "path": "http://usr/cc-helper-work/work-1795182617627-19-qyho37dkq5-grid-4.png",
+      "width": 168,
+      "height": 102,
+      "expected": [
+        168,
+        102
+      ],
+      "basenameIndex": 4,
+      "pixelMaxDifference": 0,
+      "pixelMeanDifference": 0,
+      "samples": [
+        {
+          "x": 5,
+          "y": 5,
+          "actual": {
+            "r": 102,
+            "g": 187,
+            "b": 106,
+            "a": 255
+          },
+          "expected": {
+            "r": 102,
+            "g": 187,
+            "b": 106,
+            "a": 255
+          }
+        },
+        {
+          "x": 162,
+          "y": 5,
+          "actual": {
+            "r": 102,
+            "g": 187,
+            "b": 106,
+            "a": 255
+          },
+          "expected": {
+            "r": 102,
+            "g": 187,
+            "b": 106,
+            "a": 255
+          }
+        },
+        {
+          "x": 5,
+          "y": 96,
+          "actual": {
+            "r": 102,
+            "g": 187,
+            "b": 106,
+            "a": 255
+          },
+          "expected": {
+            "r": 102,
+            "g": 187,
+            "b": 106,
+            "a": 255
+          }
+        },
+        {
+          "x": 162,
+          "y": 96,
+          "actual": {
+            "r": 102,
+            "g": 187,
+            "b": 106,
+            "a": 255
+          },
+          "expected": {
+            "r": 102,
+            "g": 187,
+            "b": 106,
+            "a": 255
+          }
+        },
+        {
+          "x": 84,
+          "y": 94,
+          "actual": {
+            "r": 102,
+            "g": 187,
+            "b": 106,
+            "a": 255
+          },
+          "expected": {
+            "r": 102,
+            "g": 187,
+            "b": 106,
+            "a": 255
+          }
+        }
+      ],
+      "exactPixels": true
+    },
+    {
+      "id": "R15-035-I02",
+      "gridIndex": 5,
+      "path": "http://usr/cc-helper-work/work-1795182617651-20-hycw5zuyze7-grid-5.png",
+      "width": 168,
+      "height": 102,
+      "expected": [
+        168,
+        102
+      ],
+      "basenameIndex": 5,
+      "pixelMaxDifference": 0,
+      "pixelMeanDifference": 0,
+      "samples": [
+        {
+          "x": 5,
+          "y": 5,
+          "actual": {
+            "r": 38,
+            "g": 198,
+            "b": 218,
+            "a": 255
+          },
+          "expected": {
+            "r": 38,
+            "g": 198,
+            "b": 218,
+            "a": 255
+          }
+        },
+        {
+          "x": 162,
+          "y": 5,
+          "actual": {
+            "r": 38,
+            "g": 198,
+            "b": 218,
+            "a": 255
+          },
+          "expected": {
+            "r": 38,
+            "g": 198,
+            "b": 218,
+            "a": 255
+          }
+        },
+        {
+          "x": 5,
+          "y": 96,
+          "actual": {
+            "r": 38,
+            "g": 198,
+            "b": 218,
+            "a": 255
+          },
+          "expected": {
+            "r": 38,
+            "g": 198,
+            "b": 218,
+            "a": 255
+          }
+        },
+        {
+          "x": 162,
+          "y": 96,
+          "actual": {
+            "r": 38,
+            "g": 198,
+            "b": 218,
+            "a": 255
+          },
+          "expected": {
+            "r": 38,
+            "g": 198,
+            "b": 218,
+            "a": 255
+          }
+        },
+        {
+          "x": 84,
+          "y": 94,
+          "actual": {
+            "r": 38,
+            "g": 198,
+            "b": 218,
+            "a": 255
+          },
+          "expected": {
+            "r": 38,
+            "g": 198,
+            "b": 218,
+            "a": 255
+          }
+        }
+      ],
+      "exactPixels": true
+    },
+    {
+      "id": "R15-035-I02",
+      "gridIndex": 6,
+      "path": "http://usr/cc-helper-work/work-1795182617676-21-uf13uu32gvj-grid-6.png",
+      "width": 167,
+      "height": 102,
+      "expected": [
+        167,
+        102
+      ],
+      "basenameIndex": 6,
+      "pixelMaxDifference": 0,
+      "pixelMeanDifference": 0,
+      "samples": [
+        {
+          "x": 5,
+          "y": 5,
+          "actual": {
+            "r": 66,
+            "g": 165,
+            "b": 245,
+            "a": 255
+          },
+          "expected": {
+            "r": 66,
+            "g": 165,
+            "b": 245,
+            "a": 255
+          }
+        },
+        {
+          "x": 161,
+          "y": 5,
+          "actual": {
+            "r": 66,
+            "g": 165,
+            "b": 245,
+            "a": 255
+          },
+          "expected": {
+            "r": 66,
+            "g": 165,
+            "b": 245,
+            "a": 255
+          }
+        },
+        {
+          "x": 5,
+          "y": 96,
+          "actual": {
+            "r": 66,
+            "g": 165,
+            "b": 245,
+            "a": 255
+          },
+          "expected": {
+            "r": 66,
+            "g": 165,
+            "b": 245,
+            "a": 255
+          }
+        },
+        {
+          "x": 161,
+          "y": 96,
+          "actual": {
+            "r": 66,
+            "g": 165,
+            "b": 245,
+            "a": 255
+          },
+          "expected": {
+            "r": 66,
+            "g": 165,
+            "b": 245,
+            "a": 255
+          }
+        },
+        {
+          "x": 83,
+          "y": 94,
+          "actual": {
+            "r": 66,
+            "g": 165,
+            "b": 245,
+            "a": 255
+          },
+          "expected": {
+            "r": 66,
+            "g": 165,
+            "b": 245,
+            "a": 255
+          }
+        }
+      ],
+      "exactPixels": true
+    },
+    {
+      "id": "R15-035-I02",
+      "gridIndex": 7,
+      "path": "http://usr/cc-helper-work/work-1795182617700-22-0pq8jag4qc9-grid-7.png",
+      "width": 168,
+      "height": 102,
+      "expected": [
+        168,
+        102
+      ],
+      "basenameIndex": 7,
+      "pixelMaxDifference": 0,
+      "pixelMeanDifference": 0,
+      "samples": [
+        {
+          "x": 5,
+          "y": 5,
+          "actual": {
+            "r": 126,
+            "g": 87,
+            "b": 194,
+            "a": 255
+          },
+          "expected": {
+            "r": 126,
+            "g": 87,
+            "b": 194,
+            "a": 255
+          }
+        },
+        {
+          "x": 162,
+          "y": 5,
+          "actual": {
+            "r": 126,
+            "g": 87,
+            "b": 194,
+            "a": 255
+          },
+          "expected": {
+            "r": 126,
+            "g": 87,
+            "b": 194,
+            "a": 255
+          }
+        },
+        {
+          "x": 5,
+          "y": 96,
+          "actual": {
+            "r": 126,
+            "g": 87,
+            "b": 194,
+            "a": 255
+          },
+          "expected": {
+            "r": 126,
+            "g": 87,
+            "b": 194,
+            "a": 255
+          }
+        },
+        {
+          "x": 162,
+          "y": 96,
+          "actual": {
+            "r": 126,
+            "g": 87,
+            "b": 194,
+            "a": 255
+          },
+          "expected": {
+            "r": 126,
+            "g": 87,
+            "b": 194,
+            "a": 255
+          }
+        },
+        {
+          "x": 84,
+          "y": 94,
+          "actual": {
+            "r": 126,
+            "g": 87,
+            "b": 194,
+            "a": 255
+          },
+          "expected": {
+            "r": 126,
+            "g": 87,
+            "b": 194,
+            "a": 255
+          }
+        }
+      ],
+      "exactPixels": true
+    },
+    {
+      "id": "R15-035-I02",
+      "gridIndex": 8,
+      "path": "http://usr/cc-helper-work/work-1795182617725-23-twp9gbglrpe-grid-8.png",
+      "width": 168,
+      "height": 102,
+      "expected": [
+        168,
+        102
+      ],
+      "basenameIndex": 8,
+      "pixelMaxDifference": 0,
+      "pixelMeanDifference": 0,
+      "samples": [
+        {
+          "x": 5,
+          "y": 5,
+          "actual": {
+            "r": 171,
+            "g": 71,
+            "b": 188,
+            "a": 255
+          },
+          "expected": {
+            "r": 171,
+            "g": 71,
+            "b": 188,
+            "a": 255
+          }
+        },
+        {
+          "x": 162,
+          "y": 5,
+          "actual": {
+            "r": 171,
+            "g": 71,
+            "b": 188,
+            "a": 255
+          },
+          "expected": {
+            "r": 171,
+            "g": 71,
+            "b": 188,
+            "a": 255
+          }
+        },
+        {
+          "x": 5,
+          "y": 96,
+          "actual": {
+            "r": 171,
+            "g": 71,
+            "b": 188,
+            "a": 255
+          },
+          "expected": {
+            "r": 171,
+            "g": 71,
+            "b": 188,
+            "a": 255
+          }
+        },
+        {
+          "x": 162,
+          "y": 96,
+          "actual": {
+            "r": 171,
+            "g": 71,
+            "b": 188,
+            "a": 255
+          },
+          "expected": {
+            "r": 171,
+            "g": 71,
+            "b": 188,
+            "a": 255
+          }
+        },
+        {
+          "x": 84,
+          "y": 94,
+          "actual": {
+            "r": 171,
+            "g": 71,
+            "b": 188,
+            "a": 255
+          },
+          "expected": {
+            "r": 171,
+            "g": 71,
+            "b": 188,
+            "a": 255
+          }
+        }
+      ],
+      "exactPixels": true
+    },
+    {
+      "id": "R15-035-I02",
+      "gridIndex": 9,
+      "path": "http://usr/cc-helper-work/work-1795182617750-24-ho41raivj3e-grid-9.png",
+      "width": 167,
+      "height": 102,
+      "expected": [
+        167,
+        102
+      ],
+      "basenameIndex": 9,
+      "pixelMaxDifference": 0,
+      "pixelMeanDifference": 0,
+      "samples": [
+        {
+          "x": 5,
+          "y": 5,
+          "actual": {
+            "r": 236,
+            "g": 64,
+            "b": 122,
+            "a": 255
+          },
+          "expected": {
+            "r": 236,
+            "g": 64,
+            "b": 122,
+            "a": 255
+          }
+        },
+        {
+          "x": 161,
+          "y": 5,
+          "actual": {
+            "r": 236,
+            "g": 64,
+            "b": 122,
+            "a": 255
+          },
+          "expected": {
+            "r": 236,
+            "g": 64,
+            "b": 122,
+            "a": 255
+          }
+        },
+        {
+          "x": 5,
+          "y": 96,
+          "actual": {
+            "r": 236,
+            "g": 64,
+            "b": 122,
+            "a": 255
+          },
+          "expected": {
+            "r": 236,
+            "g": 64,
+            "b": 122,
+            "a": 255
+          }
+        },
+        {
+          "x": 161,
+          "y": 96,
+          "actual": {
+            "r": 236,
+            "g": 64,
+            "b": 122,
+            "a": 255
+          },
+          "expected": {
+            "r": 236,
+            "g": 64,
+            "b": 122,
+            "a": 255
+          }
+        },
+        {
+          "x": 83,
+          "y": 94,
+          "actual": {
+            "r": 236,
+            "g": 64,
+            "b": 122,
+            "a": 255
+          },
+          "expected": {
+            "r": 236,
+            "g": 64,
+            "b": 122,
+            "a": 255
+          }
+        }
+      ],
+      "exactPixels": true
+    },
+    {
+      "id": "R15-035-I03",
+      "gridIndex": 1,
+      "path": "http://usr/cc-helper-work/work-1795182618835-25-5hg6ayairnx-grid-1.png",
+      "width": 168,
+      "height": 103,
+      "expected": [
+        168,
+        103
+      ],
+      "basenameIndex": 1,
+      "pixelMaxDifference": 0,
+      "pixelMeanDifference": 0,
+      "samples": [
+        {
+          "x": 5,
+          "y": 5,
+          "actual": {
+            "r": 239,
+            "g": 83,
+            "b": 80,
+            "a": 255
+          },
+          "expected": {
+            "r": 239,
+            "g": 83,
+            "b": 80,
+            "a": 255
+          }
+        },
+        {
+          "x": 162,
+          "y": 5,
+          "actual": {
+            "r": 239,
+            "g": 83,
+            "b": 80,
+            "a": 255
+          },
+          "expected": {
+            "r": 239,
+            "g": 83,
+            "b": 80,
+            "a": 255
+          }
+        },
+        {
+          "x": 5,
+          "y": 97,
+          "actual": {
+            "r": 239,
+            "g": 83,
+            "b": 80,
+            "a": 255
+          },
+          "expected": {
+            "r": 239,
+            "g": 83,
+            "b": 80,
+            "a": 255
+          }
+        },
+        {
+          "x": 162,
+          "y": 97,
+          "actual": {
+            "r": 239,
+            "g": 83,
+            "b": 80,
+            "a": 255
+          },
+          "expected": {
+            "r": 239,
+            "g": 83,
+            "b": 80,
+            "a": 255
+          }
+        },
+        {
+          "x": 84,
+          "y": 95,
+          "actual": {
+            "r": 239,
+            "g": 83,
+            "b": 80,
+            "a": 255
+          },
+          "expected": {
+            "r": 239,
+            "g": 83,
+            "b": 80,
+            "a": 255
+          }
+        }
+      ],
+      "exactPixels": true
+    },
+    {
+      "id": "R15-035-I03",
+      "gridIndex": 2,
+      "path": "http://usr/cc-helper-work/work-1795182618867-26-3aosw8cong7-grid-2.png",
+      "width": 168,
+      "height": 103,
+      "expected": [
+        168,
+        103
+      ],
+      "basenameIndex": 2,
+      "pixelMaxDifference": 0,
+      "pixelMeanDifference": 0,
+      "samples": [
+        {
+          "x": 5,
+          "y": 5,
+          "actual": {
+            "r": 255,
+            "g": 167,
+            "b": 38,
+            "a": 255
+          },
+          "expected": {
+            "r": 255,
+            "g": 167,
+            "b": 38,
+            "a": 255
+          }
+        },
+        {
+          "x": 162,
+          "y": 5,
+          "actual": {
+            "r": 255,
+            "g": 167,
+            "b": 38,
+            "a": 255
+          },
+          "expected": {
+            "r": 255,
+            "g": 167,
+            "b": 38,
+            "a": 255
+          }
+        },
+        {
+          "x": 5,
+          "y": 97,
+          "actual": {
+            "r": 255,
+            "g": 167,
+            "b": 38,
+            "a": 255
+          },
+          "expected": {
+            "r": 255,
+            "g": 167,
+            "b": 38,
+            "a": 255
+          }
+        },
+        {
+          "x": 162,
+          "y": 97,
+          "actual": {
+            "r": 255,
+            "g": 167,
+            "b": 38,
+            "a": 255
+          },
+          "expected": {
+            "r": 255,
+            "g": 167,
+            "b": 38,
+            "a": 255
+          }
+        },
+        {
+          "x": 84,
+          "y": 95,
+          "actual": {
+            "r": 255,
+            "g": 167,
+            "b": 38,
+            "a": 255
+          },
+          "expected": {
+            "r": 255,
+            "g": 167,
+            "b": 38,
+            "a": 255
+          }
+        }
+      ],
+      "exactPixels": true
+    },
+    {
+      "id": "R15-035-I03",
+      "gridIndex": 3,
+      "path": "http://usr/cc-helper-work/work-1795182618892-27-zlexfv704f-grid-3.png",
+      "width": 167,
+      "height": 103,
+      "expected": [
+        167,
+        103
+      ],
+      "basenameIndex": 3,
+      "pixelMaxDifference": 0,
+      "pixelMeanDifference": 0,
+      "samples": [
+        {
+          "x": 5,
+          "y": 5,
+          "actual": {
+            "r": 255,
+            "g": 238,
+            "b": 88,
+            "a": 255
+          },
+          "expected": {
+            "r": 255,
+            "g": 238,
+            "b": 88,
+            "a": 255
+          }
+        },
+        {
+          "x": 161,
+          "y": 5,
+          "actual": {
+            "r": 255,
+            "g": 238,
+            "b": 88,
+            "a": 255
+          },
+          "expected": {
+            "r": 255,
+            "g": 238,
+            "b": 88,
+            "a": 255
+          }
+        },
+        {
+          "x": 5,
+          "y": 97,
+          "actual": {
+            "r": 255,
+            "g": 238,
+            "b": 88,
+            "a": 255
+          },
+          "expected": {
+            "r": 255,
+            "g": 238,
+            "b": 88,
+            "a": 255
+          }
+        },
+        {
+          "x": 161,
+          "y": 97,
+          "actual": {
+            "r": 255,
+            "g": 238,
+            "b": 88,
+            "a": 255
+          },
+          "expected": {
+            "r": 255,
+            "g": 238,
+            "b": 88,
+            "a": 255
+          }
+        },
+        {
+          "x": 83,
+          "y": 95,
+          "actual": {
+            "r": 255,
+            "g": 238,
+            "b": 88,
+            "a": 255
+          },
+          "expected": {
+            "r": 255,
+            "g": 238,
+            "b": 88,
+            "a": 255
+          }
+        }
+      ],
+      "exactPixels": true
+    },
+    {
+      "id": "R15-035-I03",
+      "gridIndex": 4,
+      "path": "http://usr/cc-helper-work/work-1795182618925-28-9vcykoizbcw-grid-4.png",
+      "width": 168,
+      "height": 102,
+      "expected": [
+        168,
+        102
+      ],
+      "basenameIndex": 4,
+      "pixelMaxDifference": 0,
+      "pixelMeanDifference": 0,
+      "samples": [
+        {
+          "x": 5,
+          "y": 5,
+          "actual": {
+            "r": 102,
+            "g": 187,
+            "b": 106,
+            "a": 255
+          },
+          "expected": {
+            "r": 102,
+            "g": 187,
+            "b": 106,
+            "a": 255
+          }
+        },
+        {
+          "x": 162,
+          "y": 5,
+          "actual": {
+            "r": 102,
+            "g": 187,
+            "b": 106,
+            "a": 255
+          },
+          "expected": {
+            "r": 102,
+            "g": 187,
+            "b": 106,
+            "a": 255
+          }
+        },
+        {
+          "x": 5,
+          "y": 96,
+          "actual": {
+            "r": 102,
+            "g": 187,
+            "b": 106,
+            "a": 255
+          },
+          "expected": {
+            "r": 102,
+            "g": 187,
+            "b": 106,
+            "a": 255
+          }
+        },
+        {
+          "x": 162,
+          "y": 96,
+          "actual": {
+            "r": 102,
+            "g": 187,
+            "b": 106,
+            "a": 255
+          },
+          "expected": {
+            "r": 102,
+            "g": 187,
+            "b": 106,
+            "a": 255
+          }
+        },
+        {
+          "x": 84,
+          "y": 94,
+          "actual": {
+            "r": 102,
+            "g": 187,
+            "b": 106,
+            "a": 255
+          },
+          "expected": {
+            "r": 102,
+            "g": 187,
+            "b": 106,
+            "a": 255
+          }
+        }
+      ],
+      "exactPixels": true
+    },
+    {
+      "id": "R15-035-I03",
+      "gridIndex": 5,
+      "path": "http://usr/cc-helper-work/work-1795182618949-29-7of3k6tjvhf-grid-5.png",
+      "width": 168,
+      "height": 102,
+      "expected": [
+        168,
+        102
+      ],
+      "basenameIndex": 5,
+      "pixelMaxDifference": 0,
+      "pixelMeanDifference": 0,
+      "samples": [
+        {
+          "x": 5,
+          "y": 5,
+          "actual": {
+            "r": 38,
+            "g": 198,
+            "b": 218,
+            "a": 255
+          },
+          "expected": {
+            "r": 38,
+            "g": 198,
+            "b": 218,
+            "a": 255
+          }
+        },
+        {
+          "x": 162,
+          "y": 5,
+          "actual": {
+            "r": 38,
+            "g": 198,
+            "b": 218,
+            "a": 255
+          },
+          "expected": {
+            "r": 38,
+            "g": 198,
+            "b": 218,
+            "a": 255
+          }
+        },
+        {
+          "x": 5,
+          "y": 96,
+          "actual": {
+            "r": 38,
+            "g": 198,
+            "b": 218,
+            "a": 255
+          },
+          "expected": {
+            "r": 38,
+            "g": 198,
+            "b": 218,
+            "a": 255
+          }
+        },
+        {
+          "x": 162,
+          "y": 96,
+          "actual": {
+            "r": 38,
+            "g": 198,
+            "b": 218,
+            "a": 255
+          },
+          "expected": {
+            "r": 38,
+            "g": 198,
+            "b": 218,
+            "a": 255
+          }
+        },
+        {
+          "x": 84,
+          "y": 94,
+          "actual": {
+            "r": 38,
+            "g": 198,
+            "b": 218,
+            "a": 255
+          },
+          "expected": {
+            "r": 38,
+            "g": 198,
+            "b": 218,
+            "a": 255
+          }
+        }
+      ],
+      "exactPixels": true
+    },
+    {
+      "id": "R15-035-I03",
+      "gridIndex": 6,
+      "path": "http://usr/cc-helper-work/work-1795182618973-30-syo0n6t1zm-grid-6.png",
+      "width": 167,
+      "height": 102,
+      "expected": [
+        167,
+        102
+      ],
+      "basenameIndex": 6,
+      "pixelMaxDifference": 0,
+      "pixelMeanDifference": 0,
+      "samples": [
+        {
+          "x": 5,
+          "y": 5,
+          "actual": {
+            "r": 66,
+            "g": 165,
+            "b": 245,
+            "a": 255
+          },
+          "expected": {
+            "r": 66,
+            "g": 165,
+            "b": 245,
+            "a": 255
+          }
+        },
+        {
+          "x": 161,
+          "y": 5,
+          "actual": {
+            "r": 66,
+            "g": 165,
+            "b": 245,
+            "a": 255
+          },
+          "expected": {
+            "r": 66,
+            "g": 165,
+            "b": 245,
+            "a": 255
+          }
+        },
+        {
+          "x": 5,
+          "y": 96,
+          "actual": {
+            "r": 66,
+            "g": 165,
+            "b": 245,
+            "a": 255
+          },
+          "expected": {
+            "r": 66,
+            "g": 165,
+            "b": 245,
+            "a": 255
+          }
+        },
+        {
+          "x": 161,
+          "y": 96,
+          "actual": {
+            "r": 66,
+            "g": 165,
+            "b": 245,
+            "a": 255
+          },
+          "expected": {
+            "r": 66,
+            "g": 165,
+            "b": 245,
+            "a": 255
+          }
+        },
+        {
+          "x": 83,
+          "y": 94,
+          "actual": {
+            "r": 66,
+            "g": 165,
+            "b": 245,
+            "a": 255
+          },
+          "expected": {
+            "r": 66,
+            "g": 165,
+            "b": 245,
+            "a": 255
+          }
+        }
+      ],
+      "exactPixels": true
+    },
+    {
+      "id": "R15-035-I03",
+      "gridIndex": 7,
+      "path": "http://usr/cc-helper-work/work-1795182618999-31-utxn1q5ldf-grid-7.png",
+      "width": 168,
+      "height": 102,
+      "expected": [
+        168,
+        102
+      ],
+      "basenameIndex": 7,
+      "pixelMaxDifference": 0,
+      "pixelMeanDifference": 0,
+      "samples": [
+        {
+          "x": 5,
+          "y": 5,
+          "actual": {
+            "r": 126,
+            "g": 87,
+            "b": 194,
+            "a": 255
+          },
+          "expected": {
+            "r": 126,
+            "g": 87,
+            "b": 194,
+            "a": 255
+          }
+        },
+        {
+          "x": 162,
+          "y": 5,
+          "actual": {
+            "r": 126,
+            "g": 87,
+            "b": 194,
+            "a": 255
+          },
+          "expected": {
+            "r": 126,
+            "g": 87,
+            "b": 194,
+            "a": 255
+          }
+        },
+        {
+          "x": 5,
+          "y": 96,
+          "actual": {
+            "r": 126,
+            "g": 87,
+            "b": 194,
+            "a": 255
+          },
+          "expected": {
+            "r": 126,
+            "g": 87,
+            "b": 194,
+            "a": 255
+          }
+        },
+        {
+          "x": 162,
+          "y": 96,
+          "actual": {
+            "r": 126,
+            "g": 87,
+            "b": 194,
+            "a": 255
+          },
+          "expected": {
+            "r": 126,
+            "g": 87,
+            "b": 194,
+            "a": 255
+          }
+        },
+        {
+          "x": 84,
+          "y": 94,
+          "actual": {
+            "r": 126,
+            "g": 87,
+            "b": 194,
+            "a": 255
+          },
+          "expected": {
+            "r": 126,
+            "g": 87,
+            "b": 194,
+            "a": 255
+          }
+        }
+      ],
+      "exactPixels": true
+    },
+    {
+      "id": "R15-035-I03",
+      "gridIndex": 8,
+      "path": "http://usr/cc-helper-work/work-1795182619023-32-lm54jm8v9lj-grid-8.png",
+      "width": 168,
+      "height": 102,
+      "expected": [
+        168,
+        102
+      ],
+      "basenameIndex": 8,
+      "pixelMaxDifference": 0,
+      "pixelMeanDifference": 0,
+      "samples": [
+        {
+          "x": 5,
+          "y": 5,
+          "actual": {
+            "r": 171,
+            "g": 71,
+            "b": 188,
+            "a": 255
+          },
+          "expected": {
+            "r": 171,
+            "g": 71,
+            "b": 188,
+            "a": 255
+          }
+        },
+        {
+          "x": 162,
+          "y": 5,
+          "actual": {
+            "r": 171,
+            "g": 71,
+            "b": 188,
+            "a": 255
+          },
+          "expected": {
+            "r": 171,
+            "g": 71,
+            "b": 188,
+            "a": 255
+          }
+        },
+        {
+          "x": 5,
+          "y": 96,
+          "actual": {
+            "r": 171,
+            "g": 71,
+            "b": 188,
+            "a": 255
+          },
+          "expected": {
+            "r": 171,
+            "g": 71,
+            "b": 188,
+            "a": 255
+          }
+        },
+        {
+          "x": 162,
+          "y": 96,
+          "actual": {
+            "r": 171,
+            "g": 71,
+            "b": 188,
+            "a": 255
+          },
+          "expected": {
+            "r": 171,
+            "g": 71,
+            "b": 188,
+            "a": 255
+          }
+        },
+        {
+          "x": 84,
+          "y": 94,
+          "actual": {
+            "r": 171,
+            "g": 71,
+            "b": 188,
+            "a": 255
+          },
+          "expected": {
+            "r": 171,
+            "g": 71,
+            "b": 188,
+            "a": 255
+          }
+        }
+      ],
+      "exactPixels": true
+    },
+    {
+      "id": "R15-035-I03",
+      "gridIndex": 9,
+      "path": "http://usr/cc-helper-work/work-1795182619046-33-vjiaqchvxw-grid-9.png",
+      "width": 167,
+      "height": 102,
+      "expected": [
+        167,
+        102
+      ],
+      "basenameIndex": 9,
+      "pixelMaxDifference": 0,
+      "pixelMeanDifference": 0,
+      "samples": [
+        {
+          "x": 5,
+          "y": 5,
+          "actual": {
+            "r": 236,
+            "g": 64,
+            "b": 122,
+            "a": 255
+          },
+          "expected": {
+            "r": 236,
+            "g": 64,
+            "b": 122,
+            "a": 255
+          }
+        },
+        {
+          "x": 161,
+          "y": 5,
+          "actual": {
+            "r": 236,
+            "g": 64,
+            "b": 122,
+            "a": 255
+          },
+          "expected": {
+            "r": 236,
+            "g": 64,
+            "b": 122,
+            "a": 255
+          }
+        },
+        {
+          "x": 5,
+          "y": 96,
+          "actual": {
+            "r": 236,
+            "g": 64,
+            "b": 122,
+            "a": 255
+          },
+          "expected": {
+            "r": 236,
+            "g": 64,
+            "b": 122,
+            "a": 255
+          }
+        },
+        {
+          "x": 161,
+          "y": 96,
+          "actual": {
+            "r": 236,
+            "g": 64,
+            "b": 122,
+            "a": 255
+          },
+          "expected": {
+            "r": 236,
+            "g": 64,
+            "b": 122,
+            "a": 255
+          }
+        },
+        {
+          "x": 83,
+          "y": 94,
+          "actual": {
+            "r": 236,
+            "g": 64,
+            "b": 122,
+            "a": 255
+          },
+          "expected": {
+            "r": 236,
+            "g": 64,
+            "b": 122,
+            "a": 255
+          }
+        }
+      ],
+      "exactPixels": true
+    },
+    {
+      "id": "R15-035-I04",
+      "gridIndex": 1,
+      "path": "http://usr/cc-helper-work/work-1795182620109-34-2it2f8kjy4v-grid-1.png",
+      "width": 168,
+      "height": 103,
+      "expected": [
+        168,
+        103
+      ],
+      "basenameIndex": 1,
+      "pixelMaxDifference": 0,
+      "pixelMeanDifference": 0,
+      "samples": [
+        {
+          "x": 5,
+          "y": 5,
+          "actual": {
+            "r": 239,
+            "g": 83,
+            "b": 80,
+            "a": 255
+          },
+          "expected": {
+            "r": 239,
+            "g": 83,
+            "b": 80,
+            "a": 255
+          }
+        },
+        {
+          "x": 162,
+          "y": 5,
+          "actual": {
+            "r": 239,
+            "g": 83,
+            "b": 80,
+            "a": 255
+          },
+          "expected": {
+            "r": 239,
+            "g": 83,
+            "b": 80,
+            "a": 255
+          }
+        },
+        {
+          "x": 5,
+          "y": 97,
+          "actual": {
+            "r": 239,
+            "g": 83,
+            "b": 80,
+            "a": 255
+          },
+          "expected": {
+            "r": 239,
+            "g": 83,
+            "b": 80,
+            "a": 255
+          }
+        },
+        {
+          "x": 162,
+          "y": 97,
+          "actual": {
+            "r": 239,
+            "g": 83,
+            "b": 80,
+            "a": 255
+          },
+          "expected": {
+            "r": 239,
+            "g": 83,
+            "b": 80,
+            "a": 255
+          }
+        },
+        {
+          "x": 84,
+          "y": 95,
+          "actual": {
+            "r": 239,
+            "g": 83,
+            "b": 80,
+            "a": 255
+          },
+          "expected": {
+            "r": 239,
+            "g": 83,
+            "b": 80,
+            "a": 255
+          }
+        }
+      ],
+      "exactPixels": true
+    },
+    {
+      "id": "R15-035-I04",
+      "gridIndex": 2,
+      "path": "http://usr/cc-helper-work/work-1795182620133-35-f366jqqymuf-grid-2.png",
+      "width": 168,
+      "height": 103,
+      "expected": [
+        168,
+        103
+      ],
+      "basenameIndex": 2,
+      "pixelMaxDifference": 0,
+      "pixelMeanDifference": 0,
+      "samples": [
+        {
+          "x": 5,
+          "y": 5,
+          "actual": {
+            "r": 255,
+            "g": 167,
+            "b": 38,
+            "a": 255
+          },
+          "expected": {
+            "r": 255,
+            "g": 167,
+            "b": 38,
+            "a": 255
+          }
+        },
+        {
+          "x": 162,
+          "y": 5,
+          "actual": {
+            "r": 255,
+            "g": 167,
+            "b": 38,
+            "a": 255
+          },
+          "expected": {
+            "r": 255,
+            "g": 167,
+            "b": 38,
+            "a": 255
+          }
+        },
+        {
+          "x": 5,
+          "y": 97,
+          "actual": {
+            "r": 255,
+            "g": 167,
+            "b": 38,
+            "a": 255
+          },
+          "expected": {
+            "r": 255,
+            "g": 167,
+            "b": 38,
+            "a": 255
+          }
+        },
+        {
+          "x": 162,
+          "y": 97,
+          "actual": {
+            "r": 255,
+            "g": 167,
+            "b": 38,
+            "a": 255
+          },
+          "expected": {
+            "r": 255,
+            "g": 167,
+            "b": 38,
+            "a": 255
+          }
+        },
+        {
+          "x": 84,
+          "y": 95,
+          "actual": {
+            "r": 255,
+            "g": 167,
+            "b": 38,
+            "a": 255
+          },
+          "expected": {
+            "r": 255,
+            "g": 167,
+            "b": 38,
+            "a": 255
+          }
+        }
+      ],
+      "exactPixels": true
+    },
+    {
+      "id": "R15-035-I04",
+      "gridIndex": 3,
+      "path": "http://usr/cc-helper-work/work-1795182620159-36-dr3obqrxk0f-grid-3.png",
+      "width": 167,
+      "height": 103,
+      "expected": [
+        167,
+        103
+      ],
+      "basenameIndex": 3,
+      "pixelMaxDifference": 0,
+      "pixelMeanDifference": 0,
+      "samples": [
+        {
+          "x": 5,
+          "y": 5,
+          "actual": {
+            "r": 255,
+            "g": 238,
+            "b": 88,
+            "a": 255
+          },
+          "expected": {
+            "r": 255,
+            "g": 238,
+            "b": 88,
+            "a": 255
+          }
+        },
+        {
+          "x": 161,
+          "y": 5,
+          "actual": {
+            "r": 255,
+            "g": 238,
+            "b": 88,
+            "a": 255
+          },
+          "expected": {
+            "r": 255,
+            "g": 238,
+            "b": 88,
+            "a": 255
+          }
+        },
+        {
+          "x": 5,
+          "y": 97,
+          "actual": {
+            "r": 255,
+            "g": 238,
+            "b": 88,
+            "a": 255
+          },
+          "expected": {
+            "r": 255,
+            "g": 238,
+            "b": 88,
+            "a": 255
+          }
+        },
+        {
+          "x": 161,
+          "y": 97,
+          "actual": {
+            "r": 255,
+            "g": 238,
+            "b": 88,
+            "a": 255
+          },
+          "expected": {
+            "r": 255,
+            "g": 238,
+            "b": 88,
+            "a": 255
+          }
+        },
+        {
+          "x": 83,
+          "y": 95,
+          "actual": {
+            "r": 255,
+            "g": 238,
+            "b": 88,
+            "a": 255
+          },
+          "expected": {
+            "r": 255,
+            "g": 238,
+            "b": 88,
+            "a": 255
+          }
+        }
+      ],
+      "exactPixels": true
+    },
+    {
+      "id": "R15-035-I04",
+      "gridIndex": 4,
+      "path": "http://usr/cc-helper-work/work-1795182620183-37-2pu8mvudyi9-grid-4.png",
+      "width": 168,
+      "height": 102,
+      "expected": [
+        168,
+        102
+      ],
+      "basenameIndex": 4,
+      "pixelMaxDifference": 0,
+      "pixelMeanDifference": 0,
+      "samples": [
+        {
+          "x": 5,
+          "y": 5,
+          "actual": {
+            "r": 102,
+            "g": 187,
+            "b": 106,
+            "a": 255
+          },
+          "expected": {
+            "r": 102,
+            "g": 187,
+            "b": 106,
+            "a": 255
+          }
+        },
+        {
+          "x": 162,
+          "y": 5,
+          "actual": {
+            "r": 102,
+            "g": 187,
+            "b": 106,
+            "a": 255
+          },
+          "expected": {
+            "r": 102,
+            "g": 187,
+            "b": 106,
+            "a": 255
+          }
+        },
+        {
+          "x": 5,
+          "y": 96,
+          "actual": {
+            "r": 102,
+            "g": 187,
+            "b": 106,
+            "a": 255
+          },
+          "expected": {
+            "r": 102,
+            "g": 187,
+            "b": 106,
+            "a": 255
+          }
+        },
+        {
+          "x": 162,
+          "y": 96,
+          "actual": {
+            "r": 102,
+            "g": 187,
+            "b": 106,
+            "a": 255
+          },
+          "expected": {
+            "r": 102,
+            "g": 187,
+            "b": 106,
+            "a": 255
+          }
+        },
+        {
+          "x": 84,
+          "y": 94,
+          "actual": {
+            "r": 102,
+            "g": 187,
+            "b": 106,
+            "a": 255
+          },
+          "expected": {
+            "r": 102,
+            "g": 187,
+            "b": 106,
+            "a": 255
+          }
+        }
+      ],
+      "exactPixels": true
+    },
+    {
+      "id": "R15-035-I04",
+      "gridIndex": 5,
+      "path": "http://usr/cc-helper-work/work-1795182620208-38-duac696dart-grid-5.png",
+      "width": 168,
+      "height": 102,
+      "expected": [
+        168,
+        102
+      ],
+      "basenameIndex": 5,
+      "pixelMaxDifference": 0,
+      "pixelMeanDifference": 0,
+      "samples": [
+        {
+          "x": 5,
+          "y": 5,
+          "actual": {
+            "r": 38,
+            "g": 198,
+            "b": 218,
+            "a": 255
+          },
+          "expected": {
+            "r": 38,
+            "g": 198,
+            "b": 218,
+            "a": 255
+          }
+        },
+        {
+          "x": 162,
+          "y": 5,
+          "actual": {
+            "r": 38,
+            "g": 198,
+            "b": 218,
+            "a": 255
+          },
+          "expected": {
+            "r": 38,
+            "g": 198,
+            "b": 218,
+            "a": 255
+          }
+        },
+        {
+          "x": 5,
+          "y": 96,
+          "actual": {
+            "r": 38,
+            "g": 198,
+            "b": 218,
+            "a": 255
+          },
+          "expected": {
+            "r": 38,
+            "g": 198,
+            "b": 218,
+            "a": 255
+          }
+        },
+        {
+          "x": 162,
+          "y": 96,
+          "actual": {
+            "r": 38,
+            "g": 198,
+            "b": 218,
+            "a": 255
+          },
+          "expected": {
+            "r": 38,
+            "g": 198,
+            "b": 218,
+            "a": 255
+          }
+        },
+        {
+          "x": 84,
+          "y": 94,
+          "actual": {
+            "r": 38,
+            "g": 198,
+            "b": 218,
+            "a": 255
+          },
+          "expected": {
+            "r": 38,
+            "g": 198,
+            "b": 218,
+            "a": 255
+          }
+        }
+      ],
+      "exactPixels": true
+    },
+    {
+      "id": "R15-035-I04",
+      "gridIndex": 6,
+      "path": "http://usr/cc-helper-work/work-1795182620233-39-2c3nlyfjkwh-grid-6.png",
+      "width": 167,
+      "height": 102,
+      "expected": [
+        167,
+        102
+      ],
+      "basenameIndex": 6,
+      "pixelMaxDifference": 0,
+      "pixelMeanDifference": 0,
+      "samples": [
+        {
+          "x": 5,
+          "y": 5,
+          "actual": {
+            "r": 66,
+            "g": 165,
+            "b": 245,
+            "a": 255
+          },
+          "expected": {
+            "r": 66,
+            "g": 165,
+            "b": 245,
+            "a": 255
+          }
+        },
+        {
+          "x": 161,
+          "y": 5,
+          "actual": {
+            "r": 66,
+            "g": 165,
+            "b": 245,
+            "a": 255
+          },
+          "expected": {
+            "r": 66,
+            "g": 165,
+            "b": 245,
+            "a": 255
+          }
+        },
+        {
+          "x": 5,
+          "y": 96,
+          "actual": {
+            "r": 66,
+            "g": 165,
+            "b": 245,
+            "a": 255
+          },
+          "expected": {
+            "r": 66,
+            "g": 165,
+            "b": 245,
+            "a": 255
+          }
+        },
+        {
+          "x": 161,
+          "y": 96,
+          "actual": {
+            "r": 66,
+            "g": 165,
+            "b": 245,
+            "a": 255
+          },
+          "expected": {
+            "r": 66,
+            "g": 165,
+            "b": 245,
+            "a": 255
+          }
+        },
+        {
+          "x": 83,
+          "y": 94,
+          "actual": {
+            "r": 66,
+            "g": 165,
+            "b": 245,
+            "a": 255
+          },
+          "expected": {
+            "r": 66,
+            "g": 165,
+            "b": 245,
+            "a": 255
+          }
+        }
+      ],
+      "exactPixels": true
+    },
+    {
+      "id": "R15-035-I04",
+      "gridIndex": 7,
+      "path": "http://usr/cc-helper-work/work-1795182620257-40-iuwfcyccprn-grid-7.png",
+      "width": 168,
+      "height": 102,
+      "expected": [
+        168,
+        102
+      ],
+      "basenameIndex": 7,
+      "pixelMaxDifference": 0,
+      "pixelMeanDifference": 0,
+      "samples": [
+        {
+          "x": 5,
+          "y": 5,
+          "actual": {
+            "r": 126,
+            "g": 87,
+            "b": 194,
+            "a": 255
+          },
+          "expected": {
+            "r": 126,
+            "g": 87,
+            "b": 194,
+            "a": 255
+          }
+        },
+        {
+          "x": 162,
+          "y": 5,
+          "actual": {
+            "r": 126,
+            "g": 87,
+            "b": 194,
+            "a": 255
+          },
+          "expected": {
+            "r": 126,
+            "g": 87,
+            "b": 194,
+            "a": 255
+          }
+        },
+        {
+          "x": 5,
+          "y": 96,
+          "actual": {
+            "r": 126,
+            "g": 87,
+            "b": 194,
+            "a": 255
+          },
+          "expected": {
+            "r": 126,
+            "g": 87,
+            "b": 194,
+            "a": 255
+          }
+        },
+        {
+          "x": 162,
+          "y": 96,
+          "actual": {
+            "r": 126,
+            "g": 87,
+            "b": 194,
+            "a": 255
+          },
+          "expected": {
+            "r": 126,
+            "g": 87,
+            "b": 194,
+            "a": 255
+          }
+        },
+        {
+          "x": 84,
+          "y": 94,
+          "actual": {
+            "r": 126,
+            "g": 87,
+            "b": 194,
+            "a": 255
+          },
+          "expected": {
+            "r": 126,
+            "g": 87,
+            "b": 194,
+            "a": 255
+          }
+        }
+      ],
+      "exactPixels": true
+    },
+    {
+      "id": "R15-035-I04",
+      "gridIndex": 8,
+      "path": "http://usr/cc-helper-work/work-1795182620281-41-zte987pevh-grid-8.png",
+      "width": 168,
+      "height": 102,
+      "expected": [
+        168,
+        102
+      ],
+      "basenameIndex": 8,
+      "pixelMaxDifference": 0,
+      "pixelMeanDifference": 0,
+      "samples": [
+        {
+          "x": 5,
+          "y": 5,
+          "actual": {
+            "r": 171,
+            "g": 71,
+            "b": 188,
+            "a": 255
+          },
+          "expected": {
+            "r": 171,
+            "g": 71,
+            "b": 188,
+            "a": 255
+          }
+        },
+        {
+          "x": 162,
+          "y": 5,
+          "actual": {
+            "r": 171,
+            "g": 71,
+            "b": 188,
+            "a": 255
+          },
+          "expected": {
+            "r": 171,
+            "g": 71,
+            "b": 188,
+            "a": 255
+          }
+        },
+        {
+          "x": 5,
+          "y": 96,
+          "actual": {
+            "r": 171,
+            "g": 71,
+            "b": 188,
+            "a": 255
+          },
+          "expected": {
+            "r": 171,
+            "g": 71,
+            "b": 188,
+            "a": 255
+          }
+        },
+        {
+          "x": 162,
+          "y": 96,
+          "actual": {
+            "r": 171,
+            "g": 71,
+            "b": 188,
+            "a": 255
+          },
+          "expected": {
+            "r": 171,
+            "g": 71,
+            "b": 188,
+            "a": 255
+          }
+        },
+        {
+          "x": 84,
+          "y": 94,
+          "actual": {
+            "r": 171,
+            "g": 71,
+            "b": 188,
+            "a": 255
+          },
+          "expected": {
+            "r": 171,
+            "g": 71,
+            "b": 188,
+            "a": 255
+          }
+        }
+      ],
+      "exactPixels": true
+    },
+    {
+      "id": "R15-035-I04",
+      "gridIndex": 9,
+      "path": "http://usr/cc-helper-work/work-1795182620305-42-4zmk8jg2853-grid-9.png",
+      "width": 167,
+      "height": 102,
+      "expected": [
+        167,
+        102
+      ],
+      "basenameIndex": 9,
+      "pixelMaxDifference": 0,
+      "pixelMeanDifference": 0,
+      "samples": [
+        {
+          "x": 5,
+          "y": 5,
+          "actual": {
+            "r": 236,
+            "g": 64,
+            "b": 122,
+            "a": 255
+          },
+          "expected": {
+            "r": 236,
+            "g": 64,
+            "b": 122,
+            "a": 255
+          }
+        },
+        {
+          "x": 161,
+          "y": 5,
+          "actual": {
+            "r": 236,
+            "g": 64,
+            "b": 122,
+            "a": 255
+          },
+          "expected": {
+            "r": 236,
+            "g": 64,
+            "b": 122,
+            "a": 255
+          }
+        },
+        {
+          "x": 5,
+          "y": 96,
+          "actual": {
+            "r": 236,
+            "g": 64,
+            "b": 122,
+            "a": 255
+          },
+          "expected": {
+            "r": 236,
+            "g": 64,
+            "b": 122,
+            "a": 255
+          }
+        },
+        {
+          "x": 161,
+          "y": 96,
+          "actual": {
+            "r": 236,
+            "g": 64,
+            "b": 122,
+            "a": 255
+          },
+          "expected": {
+            "r": 236,
+            "g": 64,
+            "b": 122,
+            "a": 255
+          }
+        },
+        {
+          "x": 83,
+          "y": 94,
+          "actual": {
+            "r": 236,
+            "g": 64,
+            "b": 122,
+            "a": 255
+          },
+          "expected": {
+            "r": 236,
+            "g": 64,
+            "b": 122,
+            "a": 255
+          }
+        }
+      ],
+      "exactPixels": true
+    }
+  ],
+  "uniquePaths": 36,
+  "count": 36,
+  "allExact": true
+}

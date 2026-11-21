@@ -1,0 +1,23 @@
+[
+  {
+    "manifest": "mini-fields-gate-production-baseline.json",
+    "aggregate": "b6c7aa7a147f76577b5704b3c7352c11c0fc1220eb482ad6ef47ccae006e79cd",
+    "count": 35,
+    "changed": [],
+    "status": "PASS"
+  },
+  {
+    "manifest": "test15-gates-tests-baseline.json",
+    "aggregate": "d52836ab5097e6c8b0663a518512e066c4210c038d19f6e246055d8509a76d4e",
+    "count": 10,
+    "changed": [],
+    "status": "PASS"
+  },
+  {
+    "manifest": "arch-close-doc-baseline.json",
+    "aggregate": "31667f86d5aa219ae99b6463ac05d394c2e64306ed961787ad69380a39c02b2b",
+    "count": 3,
+    "changed": [],
+    "status": "PASS"
+  }
+]

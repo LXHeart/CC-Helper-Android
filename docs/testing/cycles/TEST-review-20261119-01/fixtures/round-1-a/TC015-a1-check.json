@@ -1,0 +1,60 @@
+{
+  "liveUndo": {
+    "text": "已完成「TR19-undo-target」"
+  },
+  "prompt": [
+    {
+      "title": "清除已完成",
+      "content": "确定清除 3 条已完成的待办？",
+      "at": 1795094255825
+    }
+  ],
+  "tasks": [
+    {
+      "id": "TR19-old-done1",
+      "title": "TR19-old-done1",
+      "dueISO": "2026-11-01",
+      "repeat": "",
+      "note": "TR19",
+      "source": "manual",
+      "done": true,
+      "doneAt": "2026-11-01T00:00:00.000Z",
+      "createdAt": "2026-11-19T13:17:24.620Z"
+    },
+    {
+      "id": "TR19-old-done2",
+      "title": "TR19-old-done2",
+      "dueISO": "2026-11-01",
+      "repeat": "",
+      "note": "TR19",
+      "source": "manual",
+      "done": true,
+      "doneAt": "2026-11-01T00:00:00.000Z",
+      "createdAt": "2026-11-19T13:17:24.620Z"
+    },
+    {
+      "id": "TR19-keep-pending",
+      "title": "TR19-keep-pending",
+      "dueISO": "2026-11-19",
+      "repeat": "",
+      "note": "TR19",
+      "source": "manual",
+      "done": false,
+      "doneAt": null,
+      "createdAt": "2026-11-19T13:17:24.620Z"
+    },
+    {
+      "id": "TR19-undo-target",
+      "title": "TR19-undo-target",
+      "dueISO": "2026-11-19",
+      "repeat": "",
+      "note": "TR19",
+      "source": "manual",
+      "done": true,
+      "doneAt": "2026-11-19T13:17:33.961Z",
+      "createdAt": "2026-11-19T13:17:24.620Z"
+    }
+  ],
+  "confirmed": false,
+  "reason": "existing native-confirm capability blocker; no mock confirmation"
+}

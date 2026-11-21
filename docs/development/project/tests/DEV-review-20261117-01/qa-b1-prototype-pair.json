@@ -1,0 +1,10 @@
+{
+  "command": [
+    "node",
+    "docs/development/project/tests/DEV-review-20261117-01/qa-b1-prototype-pair.cjs"
+  ],
+  "cwd": "/Users/LXH/claude/CC Helper",
+  "start": "2026-11-17T11:37:04.104975+08:00",
+  "end": "2026-11-17T11:37:14.479263+08:00",
+  "exit": 1
+}

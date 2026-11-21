@@ -47,9 +47,17 @@ function makeGateWx(){
       if (store[arg.key] === undefined){ arg.fail && arg.fail({ errMsg: "getStorage:fail data not found" }); return; }
       arg.success && arg.success({ data: store[arg.key] });
     },
+    getStorageInfo(arg){ arg.success({keys:Object.keys(store)}); },
     setStorage(arg){ pending.writes.push(arg); },          // 不自动完成 → 测试手动 gate
     setStorageSync(key, data){ store[key] = data; },
-    removeStorage(arg){ pending.removes.push(arg); },      // 不自动完成 → 测试手动 gate
+    removeStorage(arg){
+      // 不存在的键即时返回平台缺键；有值删除仍由测试 gate，保留删除交错判据。
+      if (!Object.prototype.hasOwnProperty.call(store, arg.key)){
+        arg.fail && arg.fail({errMsg:"removeStorage:fail data not found"});
+        return;
+      }
+      pending.removes.push(arg);
+    },
     getStorageSync(key){ return store[key] === undefined ? "" : store[key]; },
     removeStorageSync(key){ delete store[key]; },
     showToast(arg){ pending.toasts.push(arg.title); },
@@ -65,6 +73,12 @@ function withWx(wx, fn){
     .then(fn)
     .then(function(v){ global.wx = prev; return v; },
           function(e){ global.wx = prev; throw e; });
+}
+
+async function loadFixture(wx, db){
+  wx.store[storage.LS_KEY]=JSON.stringify(db);
+  const state=await storage.load();
+  assert.equal(state.writable,true,"queue fixtures must qualify through real load");
 }
 
 const tick = function(){ return new Promise(function(r){ setImmediate(r); }); };
@@ -91,7 +105,10 @@ async function settleWrites(wx, decide){
 
 /** 逐个完成挂起的删除。decide(r) -> "ok" | "fail"；键已不在时默认模拟平台 not found。 */
 async function settleRemoves(wx, decide){
-  while (wx.pending.removes.length){
+  while (wx.pending.removes.length || wx.pending.writes.length){
+    // IF03v2: drain the new journal and any compensating writes, preserving real queue code.
+    await settleWrites(wx, "ok");
+    if (!wx.pending.removes.length) continue;
     const r = wx.pending.removes.shift();
     const verdict = (typeof decide === "function")
       ? decide(r)
@@ -133,7 +150,7 @@ test("CR-001：主键删除失败 → 返回 {ok:false, mainDeleted:false}，内
     await withWx(wx, async function(){
       resetModuleState();
       const db = baseDB([{ id: "i1", name: "牛奶", cat: "c_cos" }]);
-      core.setDB(db);
+      await loadFixture(wx, db);
       wx.store[storage.LS_KEY] = JSON.stringify(db);
       storage.setEverAdded(4);
       storage.setFavHintOff(true);
@@ -162,7 +179,7 @@ test("CR-001：清空失败后紧接着保存设置 → 不丢物品（下一次
     await withWx(wx, async function(){
       resetModuleState();
       const db = baseDB([{ id: "i1", name: "牛奶", cat: "c_cos" }]);
-      core.setDB(db);
+      await loadFixture(wx, db);
       wx.store[storage.LS_KEY] = JSON.stringify(db);
       storage.setEverAdded(4);
 
@@ -194,7 +211,7 @@ test("CR-001/CR-002：待处理保存在前、清空在后 → 清空成功后�
   try {
     await withWx(wx, async function(){
       resetModuleState();
-      core.setDB(baseDB([{ id: "i1", name: "牛奶", cat: "c_cos" }]));
+      await loadFixture(wx, baseDB([{ id: "i1", name: "牛奶", cat: "c_cos" }]));
 
       // 用户提交先入队（写发起后**故意不触发**），清空随后入队（必须排队等待）
       const pSave = storage.commit(function(){
@@ -240,7 +257,7 @@ test("CR-002：成功/成功 → 内存与磁盘含两次修改，主键/影子�
   try {
     await withWx(wx, async function(){
       resetModuleState();
-      core.setDB(baseDB());
+      await loadFixture(wx, baseDB());
       storage.setEverAdded(7);
       wx.store[storage.LS_KEY] = JSON.stringify(core.getDB());
 
@@ -268,7 +285,7 @@ test("CR-002：失败/成功 → A 回滚自己的改动，B 的成功不被旧�
   try {
     await withWx(wx, async function(){
       resetModuleState();
-      core.setDB(baseDB());
+      await loadFixture(wx, baseDB());
       storage.setEverAdded(7);
 
       const pair = overlappingPair();
@@ -298,7 +315,7 @@ test("CR-002：成功/失败 → A 的成功保留，B 只回滚自己的改动"
   try {
     await withWx(wx, async function(){
       resetModuleState();
-      core.setDB(baseDB());
+      await loadFixture(wx, baseDB());
       storage.setEverAdded(7);
 
       const pair = overlappingPair();
@@ -325,7 +342,7 @@ test("CR-002：失败/失败 → 内存与磁盘回到原状，模块级计数�
     await withWx(wx, async function(){
       resetModuleState();
       const original = baseDB();
-      core.setDB(original);
+      await loadFixture(wx, original);
       wx.store[storage.LS_KEY] = JSON.stringify(original);
       storage.setEverAdded(7);
       const diskBefore = wx.store[storage.LS_KEY];
@@ -357,7 +374,7 @@ test("CR-002：后台扫描静默保存与用户提交交错 → 互不覆盖，
         openDate: "", openVal: "", openUnit: "m", directExpiry: "", note: "",
         createdAt: Date.now(), alerted: "", ackAt: null, handledAt: null
       };
-      core.setDB(baseDB([item]));
+      await loadFixture(wx, baseDB([item]));
       wx.store[storage.LS_KEY] = JSON.stringify(core.getDB());
 
       // 扫描同步置位去重位 + 静默落盘入队；用户的阈值修改随后入队
@@ -401,7 +418,7 @@ test("CR-002（r1）：用户写失败回滚不得丢掉在飞窗口内扫描置
     await withWx(wx, async function(){
       resetModuleState();
       const alerts = require("../utils/alerts.js");
-      core.setDB(baseDB([expiringItem()]));
+      await loadFixture(wx, baseDB([expiringItem()]));
       wx.store[storage.LS_KEY] = JSON.stringify(core.getDB());
 
       // 用户阈值修改先出队、写在飞（= 真实环境的「回调未回」窗口）
@@ -415,7 +432,7 @@ test("CR-002（r1）：用户写失败回滚不得丢掉在飞窗口内扫描置
       // —— 反向交错：A 的写在飞期间后台扫描（同步段乐观置位 + 排队复核任务）——
       const fresh = alerts.scanAlerts();
       assert.equal(fresh.length, 1, "同步段：本次应提示 1 条");
-      assert.ok(core.getDB().items[0].alerted, "同步段：乐观置位立即可见（页面同步契约）");
+      assert.equal(core.getDB().items[0].alerted, "", "IF09：同步预览不得改共享去重位，提交后再发布");
 
       // A 的写失败 → 快照式回滚（窗口内的乐观置位即使被连带抹掉，也由排队复核任务补回）
       await settleOneWrite(wx, "fail");
@@ -448,7 +465,7 @@ test("CR-002（r1）：终局归档（handledAt）在同样的反向交错中不
       resetModuleState();
       const alerts = require("../utils/alerts.js");
       // 曾「先别提醒」+ 已过期 3 天（dnd:false → inDND() 恒 false，测试与运行时钟无关）
-      core.setDB(baseDB([expiringItem({
+      await loadFixture(wx, baseDB([expiringItem({
         directExpiry: core.toISO(core.addDays(core.today(), -3)),
         prod: "", shelfVal: "", shelfUnit: "m",
         ackAt: Date.now() - 5000, alerted: "0|1|3|T7"
@@ -463,7 +480,7 @@ test("CR-002（r1）：终局归档（handledAt）在同样的反向交错中不
 
       const finals = alerts.scanFinals();
       assert.equal(finals.length, 1, "同步段：终局提示 1 条");
-      assert.ok(core.getDB().items[0].handledAt, "同步段：乐观归档立即可见");
+      assert.equal(core.getDB().items[0].handledAt, null, "IF09：同步预览不得提前归档");
 
       await settleOneWrite(wx, "fail");
       assert.equal(await pA, false);
@@ -490,7 +507,7 @@ test("CR-002（r1）：仅扫描发生（无其他写者）→ 去重位必须�
     await withWx(wx, async function(){
       resetModuleState();
       const alerts = require("../utils/alerts.js");
-      core.setDB(baseDB([expiringItem()]));
+      await loadFixture(wx, baseDB([expiringItem()]));
       wx.store[storage.LS_KEY] = JSON.stringify(core.getDB());
 
       const fresh = alerts.scanAlerts();
@@ -515,7 +532,7 @@ test("CR-015：主键成功写入 → `_corrupted` 副本按约定删除", async
   try {
     await withWx(wx, async function(){
       resetModuleState();
-      core.setDB(baseDB());
+      await loadFixture(wx, baseDB());
       wx.store[storage.CORRUPTED_KEY] = "private raw backup";
 
       const p = storage.save(core.getDB());
@@ -534,7 +551,7 @@ test("CR-015：主键写入失败 → 副本必须保留（它可能是唯一线
   try {
     await withWx(wx, async function(){
       resetModuleState();
-      core.setDB(baseDB());
+      await loadFixture(wx, baseDB());
       wx.store[storage.CORRUPTED_KEY] = "private raw backup";
 
       const p = storage.save(core.getDB());
@@ -552,7 +569,7 @@ test("CR-015：副本清理失败 → 不撤销已成功的主保存、不谎报
   try {
     await withWx(wx, async function(){
       resetModuleState();
-      core.setDB(baseDB());
+      await loadFixture(wx, baseDB());
       wx.store[storage.CORRUPTED_KEY] = "private raw backup";
 
       // 第一次保存：主键成功，但副本删除失败（键仍真在 → 复查确认残留）
@@ -583,7 +600,7 @@ test("CR-002（复审）：A 的写在飞期间 B 入队 → B 不发起写；A 
   try {
     await withWx(wx, async function(){
       resetModuleState();
-      core.setDB(baseDB());
+      await loadFixture(wx, baseDB());
       storage.setEverAdded(7);
 
       // A 出队、A 的写挂起（= 真实环境的「回调未完成」窗口）
@@ -629,7 +646,7 @@ test("CR-002（复审）：真实 setTimeout 回调在飞期间入队的新写�
   try {
     await withWx(wx, async function(){
       resetModuleState();
-      core.setDB(baseDB());
+      await loadFixture(wx, baseDB());
       const launched = [];
 
       // A 的写：平台回调延迟 10ms（真实异步回调，不由测试手动 gate）
@@ -662,20 +679,24 @@ test("CR-002（复审）：真实 setTimeout 回调在飞期间入队的新写�
   } finally { wx.restoreWarn(); }
 });
 
-test("CR-001（复审）：clearAll 等待删主键回调期间 save 入队 → 不并发；清空完成后落盘的是清空态（不写回旧库）", async () => {
+test("CR-001 / D-221：clearAll 删除在飞时的新 save 被拒绝；完成后新提交才可保存", async () => {
   const wx = makeGateWx();
   try {
     await withWx(wx, async function(){
       resetModuleState();
       const db = baseDB([{ id: "i1", name: "牛奶", cat: "c_cos" }]);
-      core.setDB(db);
+      await loadFixture(wx, db);
       wx.store[storage.LS_KEY] = JSON.stringify(db);
 
       const pClear = storage.clearAll();
-      await tick();                                   // clearAll 出队：删主键已发起（挂起）
+      await tick();
+      await settleWrites(wx,"ok"); // journal first, then hold main removal
+      assert.equal(wx.pending.removes[0].key,storage.LS_KEY);
 
-      // —— 删主键回调在飞期间来了一个保存 → 必须排队，不得与删除并发 ——
+      // D-221: new operations after maintenance admission closes are rejected, not replayed.
+      let applied=false;
       const pSave = storage.commit(function(){
+        applied=true;
         core.getDB().threshold = 15;
         return storage.save(core.getDB());
       }, null);
@@ -688,10 +709,14 @@ test("CR-001（复审）：clearAll 等待删主键回调期间 save 入队 → 
       assert.equal(res.ok, true);
       assert.equal(wx.store[storage.LS_KEY], undefined);
 
-      // save 这才出队：落盘的是清空后的确定状态（空库 + 本次改动），不含任何旧物品
+      assert.equal(await pSave,false);
+      assert.equal(applied,false,"rejected old callback never runs");
+      assert.equal(wx.pending.writes.length,0);
+      // A separate legitimate request after success remains supported.
+      const pSaveAfter=storage.commit(function(){core.getDB().threshold=15;return storage.save(core.getDB());});
       await tick();
       await settleWrites(wx, "ok");
-      assert.equal(await pSave, true);
+      assert.equal(await pSaveAfter, true);
       const onDisk = diskDB(wx);
       assert.equal(onDisk.items.length, 0, "清空后到达的保存不得把旧库写回");
       assert.equal(onDisk.threshold, 15, "该保存自身的改动正常生效");
@@ -705,15 +730,17 @@ test("CR-002/CR-015（复审）：损坏副本写（writeCorruptedCopy）在飞�
     await withWx(wx, async function(){
       resetModuleState();
       const db = baseDB([{ id: "i1", name: "牛奶", cat: "c_cos" }]);
-      core.setDB(db);
+      await loadFixture(wx, db);
       wx.store[storage.LS_KEY] = JSON.stringify(db);
 
       // 损坏冷启动链路的第一步：副本写发起（挂起 = 真实环境「回调未回」窗口）
+      wx.store[storage.LS_KEY] = "raw private snapshot";
+      assert.equal((await storage.load()).state,"corrupted");
       const pCopy = storage.writeCorruptedCopy("raw private snapshot");
       await tick();
       assert.equal(wx.pending.writes.length, 1, "前置：副本写已发起");
 
-      // —— 副本写在飞期间用户执行清空（ready 先于副本写兑现，这是可达时序）——
+      // —— 直接维护原语竞争；当前启动ready已等待恢复，不再声称UI可先于ready清空 ——
       const pClear = storage.clearAll();
       await tick(); await tick();
       assert.equal(wx.pending.removes.length, 0,
@@ -742,7 +769,7 @@ test("CR-015（复审）：save(db, quiet, {keepCorrupted:true}) 成功后副本
   try {
     await withWx(wx, async function(){
       resetModuleState();
-      core.setDB(baseDB());
+      await loadFixture(wx, baseDB());
 
       // 损坏恢复路径的落盘：keepCorrupted 豁免（副本是本次损坏的唯一线索，PRD §6.5 验收场景①）
       // 顺序与 app.js 一致：先 writeCorruptedCopy（此处直接预置），再 save(..., {keepCorrupted:true})
@@ -757,7 +784,7 @@ test("CR-015（复审）：save(db, quiet, {keepCorrupted:true}) 成功后副本
       assert.equal(wx.pending.removes.length, 0, "keepCorrupted 路径不得发起任何副本删除");
 
       // 用户之后的正常保存（不带 opts）→ 按 PRD §6.5 清理副本
-      const p2 = storage.save(core.getDB(), true);
+      const p2 = storage.save(core.getDB(), false);
       await tick();
       await settleWrites(wx, "ok");
       await settleRemoves(wx, "ok");

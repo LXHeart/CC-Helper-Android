@@ -40,6 +40,7 @@ function findEntry(list, id){
  * @returns {string}
  */
 function dateText(iso, L){
+  if (!ledger.isRealDate(iso)) return L.dateLabel.unknown;
   const p = String(iso || "").split("-");
   if (p.length !== 3) return String(iso || "");
   const y = Number(p[0]), m = Number(p[1]), d = Number(p[2]);
@@ -54,6 +55,7 @@ Page({
     L: {},
     /** 加载态（**不是空态**）。 */
     loading: true,
+    loadError: false,
     /** 这条账目不存在（id 缺失 / 已被删除）。 */
     notFound: false,
     /** 金额（**符号与数字分开** → 渲染成 `-¥12.30` 而不是 `¥-12.30`）。 */
@@ -85,9 +87,9 @@ Page({
     this.source = (query && query.from) ? String(query.from) : "";
     const self = this;
     const app = getApp();
-    if (!app.globalData.ready){ this.setData({ loading: false, notFound: true }); return; }
+    if (!app.globalData.ready){ this.setData({ loading: false, loadError: true }); return; }
     app.globalData.ready.then(function(){ self.render(); })
-      .catch(function(){ self.setData({ loading: false, notFound: true }); });
+      .catch(function(){ self.setData({ loading: false, loadError: true }); });
   },
 
   onShow(){
@@ -100,18 +102,31 @@ Page({
 
   /* ---------------- 渲染 ---------------- */
 
+  onRetry(){
+    this.setData({ loading: true, loadError: false });
+    return getApp().reloadData({ readOnly: true }).then(() => this.render())
+      .catch(() => this.setData({ loading: false, loadError: true }));
+  },
+
   render(){
     const L = i18n.ns("ledger");
     let db = null;
     try{ db = core.getDB(); }catch(e){ db = null; }
+    if (!db || getApp().globalData.loadError || getApp().globalData.corrupted || storage.getReadState().moduleErrors.ledgerEntries || !Array.isArray(db.ledgerEntries)){
+      this.setData({ loading: false, loadError: true, notFound: false }); return;
+    }
+    this.setData({ loadError: false });
     const entries = db && Array.isArray(db.ledgerEntries) ? db.ledgerEntries : [];
     const e = this.entryId ? findEntry(entries, this.entryId) : null;
     if (!e){
-      this.setData({ loading: false, notFound: true });
+      this.setData({ loading: false, loadError: false, notFound: true });
       return;
     }
+    if (!ledger.isReadableEntry(e)){
+      this.setData({ loading: false, loadError: true, notFound: false }); return;
+    }
     const income = e.type === ledger.LEDGER_TYPE_INCOME;
-    const money = ledger.formatFen(Number(e.amountFen) || 0);
+    const money = ledger.formatFen(Number(e.amountFen));
     // ⚠️ **收入带「+」**（与首页列表同一口径：`-¥12.30` / `+¥12.30`）→ 符号与数字**分开渲染**。
     const signed = income ? "+" + money : money;
     // ⚠️ **分类 id 不在 16 类里**（数据异常）→ 归到兜底类照常显示，**不得整页报错**。
@@ -163,16 +178,15 @@ Page({
       cancelText: i18n.t("common.cancel"),
       success: function(res){
         if (!res.confirm) return;
-        const db = core.getDB();
-        const arr = Array.isArray(db.ledgerEntries) ? db.ledgerEntries : [];
-        const target = findEntry(arr, self.entryId);
-        if (!target){ wx.showToast({ title: L.detail.notFound, icon: "none" }); return; }
-        const next = [];
-        for (let i = 0; i < arr.length; i++){
-          if (!arr[i] || String(arr[i].id) !== String(self.entryId)) next.push(arr[i]);
-        }
-        db.ledgerEntries = next;
-        storage.commit(function(){ return storage.save(db); }, "")
+        let target;
+        storage.commit(function(){
+          const db = core.getDB();
+          const arr = Array.isArray(db.ledgerEntries) ? db.ledgerEntries : [];
+          target = findEntry(arr, self.entryId);
+          if (!target){ wx.showToast({ title: L.detail.notFound, icon: "none" }); return false; }
+          db.ledgerEntries = arr.filter(function(entry){ return !entry || String(entry.id) !== String(self.entryId); });
+          return storage.save(db);
+        }, "")
           .then(function(ok){
             if (!ok) return;                       // ⚠️ 失败：commit 内部已弹失败提示，这条账目还在
             track.track("ledger_entry_delete", { source: String(target.source || ledger.LEDGER_SOURCE_MANUAL) });

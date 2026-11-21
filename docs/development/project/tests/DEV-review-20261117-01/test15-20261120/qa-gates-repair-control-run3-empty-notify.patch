@@ -1,0 +1,11 @@
+--- miniprogram/pages/alert/index.js
++++ miniprogram/pages/alert/index.js
+@@ -130,7 +130,7 @@
+     let emptyKind = "", emptyText = "";
+     if (!unread.length){
+       if (!db.notify){
+-        emptyKind = "notifyOff";
++        emptyKind = "normal";
+         emptyText = L.emptyNotifyOff;
+       } else if (muted.length){
+         emptyKind = "muted";

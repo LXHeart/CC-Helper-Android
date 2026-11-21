@@ -1,0 +1,299 @@
+--- entry/miniprogram/tests/cr005-save-reentry.test.js
++++ qa-impact/miniprogram/tests/cr005-save-reentry.test.js
+@@ -18,6 +18,7 @@
+ const assert = require("node:assert/strict");
+ 
+ const core = require("../utils/core.js");
++const storage = require("../utils/storage.js");
+ const helpers = require("./_page-helpers.js");
+ 
+ function validForm(){
+@@ -31,6 +32,7 @@
+ async function settleWrite(wxStub, verdict){
+   assert.ok(wxStub.pending.writes.length > 0, "应当有一个挂起的写");
+   const w = wxStub.pending.writes.shift();
++  assert.equal(w.key, storage.LS_KEY, "barrier must hold the business main-key write");
+   if (verdict === "fail"){ w.fail && w.fail({ errMsg: "injected quota" }); }
+   else { wxStub.store[w.key] = w.data; w.success && w.success({}); }
+   await helpers.tick(4);
+@@ -42,6 +44,7 @@
+   global.wx = wxStub;
+   try{
+     helpers.resetModules();
++    await helpers.loadStoredDB(wxStub, core.getDB()); // IF05: qualify through the production reader.
+     const page = helpers.openAddPage(wxStub);
+     page.data.form = validForm();
+     page.onSave();
+@@ -52,6 +55,8 @@
+     await settleWrite(wxStub, "ok");
+     assert.equal(core.getDB().items.length, 1, "落定后只有一件（探针旧行为：两件）");
+     assert.equal(page.saving, false, "成功路径释放重入锁");
++    const fresh = await storage.load();
++    assert.equal(fresh.db.items.length, 1, "fresh read sees exactly one persisted item");
+   } finally { global.wx = prevWx; }
+ });
+ 
+@@ -61,6 +66,7 @@
+   global.wx = wxStub;
+   try{
+     helpers.resetModules();
++    await helpers.loadStoredDB(wxStub, core.getDB()); // IF05: qualify through the production reader.
+     const page = helpers.openAddPage(wxStub);
+     page.data.form = validForm();
+     page.onSave();          // 底部
+@@ -79,20 +85,27 @@
+   global.wx = wxStub;
+   try{
+     helpers.resetModules();
++    await helpers.loadStoredDB(wxStub, core.getDB()); // IF05: qualify through the production reader.
+     const page = helpers.openAddPage(wxStub);
+     page.data.form = validForm();
++    const beforeForm = JSON.parse(JSON.stringify(page.data.form));
++    const beforeRaw = wxStub.store[storage.LS_KEY];
+     page.onSave();
+     page.onSave();                                  // 在飞期间的重复点击被丢
+     await helpers.tick(1);
+     await settleWrite(wxStub, "fail");              // 写失败
+     assert.equal(page.saving, false, "失败路径释放重入锁");
+     assert.equal(core.getDB().items.length, 0, "失败不落库");
++    assert.deepEqual(page.data.form, beforeForm, "write failure preserves the actual draft");
++    assert.equal(wxStub.store[storage.LS_KEY], beforeRaw, "failed write cannot replace raw storage");
+     // 失败后重试（表单保留是既有契约，这里直接再保存同一表单）
+     page.onSave();
+     await helpers.tick(1);
+     assert.equal(wxStub.pending.writes.length, 1, "重试真正进入保存流程（锁已释放）");
+     await settleWrite(wxStub, "ok");
+     assert.equal(core.getDB().items.length, 1, "重试成功，共一件");
++    const fresh = await storage.load();
++    assert.equal(fresh.db.items.length, 1, "retry survives a production reread");
+   } finally { global.wx = prevWx; }
+ });
+ 
+@@ -102,6 +115,7 @@
+   global.wx = wxStub;
+   try{
+     helpers.resetModules();
++    await helpers.loadStoredDB(wxStub, core.getDB()); // IF05: qualify through the production reader.
+     const page = helpers.openAddPage(wxStub);
+     page.data.form = Object.assign({}, core.blankForm(), { cat: "", name: "" });   // 必然校验失败
+     page.onSave();
+@@ -119,6 +133,7 @@
+   global.wx = wxStub;
+   try{
+     helpers.resetModules();                          // continuousMode 默认 true
++    await helpers.loadStoredDB(wxStub, core.getDB());
+     const page = helpers.openAddPage(wxStub);
+     page.data.form = validForm();
+     page.onSave();
+@@ -146,6 +161,7 @@
+       createdAt: 1700000000000, alerted: "", ackAt: null, handledAt: null, demo: false
+     }] });
+     helpers.resetModules(db);
++    await helpers.loadStoredDB(wxStub, core.getDB());
+     const page = helpers.openAddPage(wxStub, { id: "i_edit1" });
+     assert.equal(page.data.editing, true, "编辑态装载");
+     page.data.form.name = "新名字";
+--- entry/miniprogram/tests/cr011-date-clear-locate.test.js
++++ qa-impact/miniprogram/tests/cr011-date-clear-locate.test.js
+@@ -30,6 +30,7 @@
+   global.wx = wxStub;
+   try{
+     helpers.resetModules();
++    await helpers.loadStoredDB(wxStub, core.getDB()); // IF05: valid save precondition.
+     const page = helpers.openAddPage(wxStub);
+     page.onTapCat({ currentTarget: { dataset: { id: "c_food" } } });
+     page.onNameInput({ detail: { value: "误选生产日期的物品" } });
+@@ -75,6 +76,7 @@
+       openDate: daysAgo(10), openVal: 3, openUnit: "m",
+       directExpiry: daysLater(400), note: "", createdAt: 1700000000000, alerted: "", ackAt: null, handledAt: null };
+     helpers.resetModules(helpers.baseDB({ items: [item] }));
++    await helpers.loadStoredDB(wxStub, core.getDB());
+     const page = helpers.openAddPage(wxStub, { id: "i_multi" });
+     assert.equal(page.data.editing, true);
+     assert.equal(page.data.mode, "shelf", "多组同填 → 编辑态按生产日期");
+--- entry/miniprogram/tests/cr013-form-mode.test.js
++++ qa-impact/miniprogram/tests/cr013-form-mode.test.js
+@@ -122,6 +122,7 @@
+   global.wx = wxStub;
+   try{
+     helpers.resetModules();                          // continuousMode 默认开
++    await helpers.loadStoredDB(wxStub, core.getDB()); // IF05: a memory object is not write qualification.
+     const page = helpers.openAddPage(wxStub);
+     page.onTapMode({ currentTarget: { dataset: { mode: "direct" } } });
+     assert.equal(page.data.mode, "direct");
+--- entry/miniprogram/tests/r001-recorder-listeners.test.js
++++ qa-impact/miniprogram/tests/r001-recorder-listeners.test.js
+@@ -79,6 +79,7 @@
+   global.wx = wxStub;
+   try{
+     helpers.resetModules();
++    await helpers.loadStoredDB(wxStub, require("../utils/core.js").getDB()); // IF05: reporting requires confirmed readable data.
+     wxStub.store[ai.KEY_STORAGE] = "sk-test";        // 假探针密钥（非真实），仅使 aiEnabled 为真
+     const page = helpers.openAddPage(wxStub);
+     for (let i = 0; i < 3; i++){
+@@ -106,6 +107,7 @@
+   global.wx = wxStub;
+   try{
+     helpers.resetModules();
++    await helpers.loadStoredDB(wxStub, require("../utils/core.js").getDB()); // IF05: reporting requires confirmed readable data.
+     wxStub.store[ai.KEY_STORAGE] = "sk-test";
+     const page1 = helpers.openAddPage(wxStub);
+     startVoice(page1);
+@@ -137,6 +139,7 @@
+   global.wx = wxStub;
+   try{
+     helpers.resetModules();
++    await helpers.loadStoredDB(wxStub, require("../utils/core.js").getDB()); // IF05: reporting requires confirmed readable data.
+     wxStub.store[ai.KEY_STORAGE] = "sk-test";
+     const page = helpers.openAddPage(wxStub);
+     startVoice(page);
+@@ -161,6 +164,7 @@
+   global.wx = wxStub;
+   try{
+     helpers.resetModules();
++    await helpers.loadStoredDB(wxStub, require("../utils/core.js").getDB()); // IF05: reporting requires confirmed readable data.
+     wxStub.store[ai.KEY_STORAGE] = "sk-test";
+     const page = helpers.openAddPage(wxStub);
+     for (let i = 0; i < 3; i++) startVoice(page);
+--- entry/miniprogram/tests/review-a1-storage.test.js
++++ qa-impact/miniprogram/tests/review-a1-storage.test.js
+@@ -78,8 +78,11 @@
+   await h.app.reloadData({readOnly:true});assert(h.calls.reads.length>reads);assert.equal(h.calls.writes.length,writes);assert.equal((await h.cold()).main.db.dnd,true);
+ });
+ test('TC-review-001/010 export refuses unknown main/todo; recovered complete backup uses existing envelope',async()=>{
+-  const h=harness();await h.seed(kept(),[task('existing')]);const read=h.w.getStorage;
+-  h.w.getStorage=o=>o.key===h.storage.LS_KEY?o.fail({}):read(o);await h.app.reloadData({readOnly:true});assert.equal((await h.storage.exportBackup()).json,null);
+-  h.w.getStorage=read;await h.app.reloadData({readOnly:true});h.w.getStorage=o=>o.key===h.todo.TODO_KEY?o.fail({}):read(o);assert.equal((await h.storage.exportBackup()).json,null);
+-  h.w.getStorage=read;const r=await h.storage.exportBackup();assert.equal(r.ok,true);const p=JSON.parse(r.json);assert.equal(p.ledgerEntries[0].amountFen,12300);assert.equal(p.todo.tasks[0].id,'existing');assert.equal(Object.hasOwn(p,'deviceId'),false);
++  // architecture 3.6 / IF01: recovered export needs valid required record fields.
++  // Other kept() callers intentionally preserve sparse raw records and stay unchanged.
++  const db=kept(),date='2026-11-01';db.ledgerEntries[0]={...db.ledgerEntries[0],type:'expense',date};db.weights[0]={...db.weights[0],unit:'kg',date,createdAt:1};
++  const h=harness();await h.seed(db,[task('existing')]);const read=h.w.getStorage,raw=h.w.store[h.storage.LS_KEY];let mainFaults=0,todoFaults=0;
++  h.w.getStorage=o=>o.key===h.storage.LS_KEY?(mainFaults++,o.fail({})):read(o);await h.app.reloadData({readOnly:true});assert.equal(mainFaults,1);assert.equal((await h.storage.exportBackup()).json,null);
++  h.w.getStorage=read;const reads=h.calls.reads.length;await h.app.reloadData({readOnly:true});assert(h.calls.reads.length>reads);h.w.getStorage=o=>o.key===h.todo.TODO_KEY?(todoFaults++,o.fail({})):read(o);assert.equal((await h.storage.exportBackup()).json,null);assert.equal(todoFaults,1,'valid main must reach the independent todo read failure');
++  h.w.getStorage=read;const r=await h.storage.exportBackup();assert.equal(r.ok,true);const p=JSON.parse(r.json);assert.equal(p.ledgerEntries[0].amountFen,12300);assert.equal(p.weights[0].weightG,67500);assert.equal(p.todo.tasks[0].id,'existing');assert.equal(Object.keys(p).length,12);assert.equal(Object.hasOwn(p,'deviceId'),false);assert.equal(h.w.store[h.storage.LS_KEY],raw);assert.equal(h.calls.writes.length,0);assert.equal(h.calls.syncWrites.length,0);
+ });
+--- entry/miniprogram/tests/t-expiry-001-continuity.test.js
++++ qa-impact/miniprogram/tests/t-expiry-001-continuity.test.js
+@@ -24,6 +24,7 @@
+ const path = require("node:path");
+ 
+ const core = require("../utils/core.js");
++const storage = require("../utils/storage.js");
+ const helpers = require("./_page-helpers.js");
+ 
+ /** 给 wx 桩补上导航记录（`_page-helpers.js` 的桩不含导航 API）。 */
+@@ -187,6 +188,7 @@
+   global.wx = wxStub;
+   try{
+     helpers.resetModules(catsDB({ items: [] }));
++    await helpers.loadStoredDB(wxStub, core.getDB()); // IF05: actual reader establishes write eligibility.
+     helpers.stubGetApp();
+     const home = asRoute(helpers.loadPage("pages/home/index.js"), "pages/home/index");
+     home.onLoad({});
+@@ -233,6 +235,7 @@
+   global.wx = wxStub;
+   try{
+     helpers.resetModules(catsDB({ items: [] }));
++    await helpers.loadStoredDB(wxStub, core.getDB()); // IF05: actual reader establishes write eligibility.
+     helpers.stubGetApp();
+     const home = asRoute(helpers.loadPage("pages/home/index.js"), "pages/home/index");
+     home.onLoad({});
+@@ -271,6 +274,7 @@
+   global.wx = wxStub;
+   try{
+     helpers.resetModules(catsDB({ items: [itemOf({ id: "i_edit" })] }));
++    await helpers.loadStoredDB(wxStub, core.getDB()); // IF05: actual reader establishes write eligibility.
+     helpers.stubGetApp();
+     const home = asRoute(helpers.loadPage("pages/home/index.js"), "pages/home/index");
+     home.onLoad({});
+@@ -300,6 +304,7 @@
+   global.wx = wxStub;
+   try{
+     helpers.resetModules(catsDB({ items: [itemOf({ id: "i_del" })] }));
++    await helpers.loadStoredDB(wxStub, core.getDB()); // IF05: actual reader establishes write eligibility.
+     helpers.stubGetApp();
+     const home = asRoute(helpers.loadPage("pages/home/index.js"), "pages/home/index");
+     home.onLoad({});
+@@ -326,6 +331,7 @@
+   global.wx = wxStub;
+   try{
+     helpers.resetModules(catsDB({ items: [itemOf({ id: "i_keep" })] }));
++    await helpers.loadStoredDB(wxStub, core.getDB()); // IF05: actual reader establishes write eligibility.
+     helpers.stubGetApp();
+     const home = asRoute(helpers.loadPage("pages/home/index.js"), "pages/home/index");
+     home.onLoad({});
+@@ -333,13 +339,23 @@
+     setStack([home, detail]);
+     detail.onLoad({ id: "i_keep" });
+ 
+-    // —— 写盘失败 ——
+-    wxStub.setStorage = function(arg){ arg.fail && arg.fail({ errMsg: "setStorage:fail" }); };
++    // —— 写盘失败：fault counter proves the real commit reached external IO. ——
++    const write = wxStub.setStorage, raw = wxStub.store[storage.LS_KEY];
++    let faultHits = 0;
++    wxStub.setStorage = function(arg){ assert.equal(arg.key, storage.LS_KEY); faultHits++; arg.fail && arg.fail({ errMsg: "setStorage:fail" }); };
+     detail.onDelete({});
+     await helpers.tick(8);
++    assert.equal(faultHits, 1, "delete negative must reach exactly one main write failure");
+     assert.equal(core.getDB().items.length, 1, "写盘失败时物品不得消失");
+     assert.equal(wxStub.navs.length, 0, "写盘失败不得跳页（实得 " + JSON.stringify(wxStub.navs) + "）");
+     assert.ok(detail.data.item && detail.data.item.id === "i_keep", "详情页数据仍在");
++    assert.equal(wxStub.store[storage.LS_KEY], raw, "failed delete retains persisted raw");
++    assert.equal((await storage.load()).db.items[0].id, "i_keep", "fresh read still has the retained item");
++    wxStub.setStorage = write;
++    detail.onDelete({});
++    await helpers.tick(8);
++    assert.equal((await storage.load()).db.items.length, 0, "same-instance retry really persists deletion");
++    assert.equal(wxStub.navs.length, 1, "successful retry returns only once");
+   } finally { global.wx = prevWx; }
+ });
+ 
+@@ -378,6 +394,7 @@
+   global.wx = wxStub;
+   try{
+     helpers.resetModules(catsDB({ items: [] }));
++    await helpers.loadStoredDB(wxStub, core.getDB()); // IF05: actual reader establishes write eligibility.
+     const page = helpers.openAddPage(wxStub);
+     const today = core.toISO(core.today());
+     page.data.form = Object.assign({}, core.blankForm(),
+@@ -394,15 +411,28 @@
+     assert.equal(core.getDB().categories.length, 4, "取消**不得**创建分类");
+ 
+     // —— 创建失败 → 保留名称可重试，不创建分类 ——
+-    wxStub.setStorage = function(arg){ arg.fail && arg.fail({ errMsg: "setStorage:fail" }); };
++    const write = wxStub.setStorage, raw = wxStub.store[storage.LS_KEY];
++    let faultHits = 0;
++    wxStub.setStorage = function(arg){ assert.equal(arg.key, storage.LS_KEY); faultHits++; arg.fail && arg.fail({ errMsg: "setStorage:fail" }); };
+     page.onOpenNewCat();
+-    page.setData({ newCatName: "母婴" });
++    page.setData({ newCatName: "饮品" });
+     page.onCreateCat();
+     await helpers.tick(8);
++    assert.equal(faultHits, 1, "category negative must reach the actual write fault, not duplicate validation");
+     assert.equal(page.data.newCatOpen, true, "写盘失败时浮层**不关**（用户可直接重试）");
+-    assert.equal(page.data.newCatName, "母婴", "写盘失败时**保留分类名称**");
++    assert.equal(page.data.newCatName, "饮品", "写盘失败时**保留分类名称**");
+     assert.equal(core.getDB().categories.length, 4, "写盘失败**不得**创建分类");
+     assert.equal(page.data.form.cat, "c_food", "写盘失败**不得**改已选分类");
++    assert.equal(wxStub.store[storage.LS_KEY], raw, "failed category creation preserves raw");
++    assert.equal((await storage.load()).db.categories.length, 4, "fresh read has no phantom category");
++    wxStub.setStorage = write;
++    page.onCreateCat();
++    await helpers.tick(8);
++    const db = (await storage.load()).db;
++    assert.equal(db.categories.length, 5, "retry persists exactly one new category");
++    assert.equal(page.data.newCatOpen, false, "successful retry closes layer");
++    assert.equal(db.categories.at(-1).id, page.data.form.cat, "new category immediately selected");
++    assert.equal(page.data.form.name, "牛奶", "retry preserves item draft");
+   } finally { global.wx = prevWx; }
+ });
+ 
+@@ -415,6 +445,7 @@
+       lastCategory: "c_user1",
+       lastShelfByCat: { c_user1: { v: 6, u: "m", at: Date.now(), name: "旧物" } }
+     }));
++    await helpers.loadStoredDB(wxStub, core.getDB()); // IF05: actual reader establishes write eligibility.
+     helpers.stubGetApp();
+     const cat = helpers.loadPage("pages/category/index.js");
+     cat.onLoad({});

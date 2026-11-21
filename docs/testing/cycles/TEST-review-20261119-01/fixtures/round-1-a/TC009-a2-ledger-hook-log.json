@@ -1,0 +1,26 @@
+[
+  {
+    "op": "get",
+    "key": "shelf-life-manager-v1",
+    "at": 1795095023638,
+    "fault": true
+  },
+  {
+    "op": "get",
+    "key": "shelf-life-manager-v1_prefs",
+    "at": 1795095023638,
+    "fault": false
+  },
+  {
+    "op": "get",
+    "key": "shelf-life-manager-v1",
+    "at": 1795095024588,
+    "fault": false
+  },
+  {
+    "op": "get",
+    "key": "shelf-life-manager-v1_prefs",
+    "at": 1795095024588,
+    "fault": false
+  }
+]

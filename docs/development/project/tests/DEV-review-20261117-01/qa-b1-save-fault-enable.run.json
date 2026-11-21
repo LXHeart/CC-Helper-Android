@@ -1,0 +1,17 @@
+{
+  "command": [
+    "/usr/local/bin/wechatide",
+    "-c",
+    "Codex",
+    "automation_evaluate",
+    "--project",
+    "/Users/LXH/claude/CC Helper/miniprogram",
+    "--fn-source",
+    "function(){var p=getCurrentPages().slice(-1)[0],s=getApp().__qaB1;if(!p.compressedResult)throw new Error(\"no actual result\");s.failMeasure=true;return {result:p.compressedResult,simulate:\"missing file read at save boundary\"};}"
+  ],
+  "cwd": "/Users/LXH/claude/CC Helper",
+  "start": "2026-11-17T11:23:08.198844+08:00",
+  "end": "2026-11-17T11:23:09.373946+08:00",
+  "exit": 0,
+  "identity_redacted": false
+}

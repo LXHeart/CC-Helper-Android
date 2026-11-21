@@ -1,0 +1,12 @@
+{
+  "time": "2026-11-17T13:25:12.755834+08:00",
+  "path": "docs/requirements/history/conversations/2026-11-17-review-optimization.md",
+  "old_size": 30614,
+  "old_sha256": "7ccf7d579f37162cc63c6718405ed0defe1d1484aa562ef025eb3bb7b8a14598",
+  "new_size": 31891,
+  "new_sha256": "f7a52c336dfb1392db200522f11c59aa16c2f89ac7d060100b1af1248705034f",
+  "strict_append": true,
+  "owner": "root confirmed its authorized activity-history append; no AC/prototype/production/test/tool changes",
+  "gate_input_role": "activity record, not acceptance specification; no direct gate content read identified by static inspection, not OS trace",
+  "snapshot": "qa-project-history-end-snapshot.md"
+}

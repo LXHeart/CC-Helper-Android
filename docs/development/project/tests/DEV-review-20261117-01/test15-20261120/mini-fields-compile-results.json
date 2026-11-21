@@ -1,0 +1,134 @@
+{
+  "at": "2026-11-20T01:01:34.261460+00:00",
+  "scope": "7 changed WXML and 1 WXSS; local compiler, not full package upload/build",
+  "results": [
+    {
+      "file": "miniprogram/pages/ledger/add.wxml",
+      "command": [
+        "/usr/local/bin/wechatide",
+        "-c",
+        "Codex",
+        "compile_wxml",
+        "--project",
+        "/Users/LXH/claude/CC Helper/miniprogram",
+        "--file-path",
+        "pages/ledger/add.wxml"
+      ],
+      "exitCode": 0,
+      "stdout": "mini-fields-compile-pages-ledger-add.wxml.stdout",
+      "stderr": "mini-fields-compile-pages-ledger-add.wxml.stderr"
+    },
+    {
+      "file": "miniprogram/pages/ledger/detail.wxml",
+      "command": [
+        "/usr/local/bin/wechatide",
+        "-c",
+        "Codex",
+        "compile_wxml",
+        "--project",
+        "/Users/LXH/claude/CC Helper/miniprogram",
+        "--file-path",
+        "pages/ledger/detail.wxml"
+      ],
+      "exitCode": 0,
+      "stdout": "mini-fields-compile-pages-ledger-detail.wxml.stdout",
+      "stderr": "mini-fields-compile-pages-ledger-detail.wxml.stderr"
+    },
+    {
+      "file": "miniprogram/pages/ledger/index.wxml",
+      "command": [
+        "/usr/local/bin/wechatide",
+        "-c",
+        "Codex",
+        "compile_wxml",
+        "--project",
+        "/Users/LXH/claude/CC Helper/miniprogram",
+        "--file-path",
+        "pages/ledger/index.wxml"
+      ],
+      "exitCode": 0,
+      "stdout": "mini-fields-compile-pages-ledger-index.wxml.stdout",
+      "stderr": "mini-fields-compile-pages-ledger-index.wxml.stderr"
+    },
+    {
+      "file": "miniprogram/pages/ledger/stats.wxml",
+      "command": [
+        "/usr/local/bin/wechatide",
+        "-c",
+        "Codex",
+        "compile_wxml",
+        "--project",
+        "/Users/LXH/claude/CC Helper/miniprogram",
+        "--file-path",
+        "pages/ledger/stats.wxml"
+      ],
+      "exitCode": 0,
+      "stdout": "mini-fields-compile-pages-ledger-stats.wxml.stdout",
+      "stderr": "mini-fields-compile-pages-ledger-stats.wxml.stderr"
+    },
+    {
+      "file": "miniprogram/pages/weight/add.wxml",
+      "command": [
+        "/usr/local/bin/wechatide",
+        "-c",
+        "Codex",
+        "compile_wxml",
+        "--project",
+        "/Users/LXH/claude/CC Helper/miniprogram",
+        "--file-path",
+        "pages/weight/add.wxml"
+      ],
+      "exitCode": 0,
+      "stdout": "mini-fields-compile-pages-weight-add.wxml.stdout",
+      "stderr": "mini-fields-compile-pages-weight-add.wxml.stderr"
+    },
+    {
+      "file": "miniprogram/pages/weight/detail.wxml",
+      "command": [
+        "/usr/local/bin/wechatide",
+        "-c",
+        "Codex",
+        "compile_wxml",
+        "--project",
+        "/Users/LXH/claude/CC Helper/miniprogram",
+        "--file-path",
+        "pages/weight/detail.wxml"
+      ],
+      "exitCode": 0,
+      "stdout": "mini-fields-compile-pages-weight-detail.wxml.stdout",
+      "stderr": "mini-fields-compile-pages-weight-detail.wxml.stderr"
+    },
+    {
+      "file": "miniprogram/pages/weight/list.wxml",
+      "command": [
+        "/usr/local/bin/wechatide",
+        "-c",
+        "Codex",
+        "compile_wxml",
+        "--project",
+        "/Users/LXH/claude/CC Helper/miniprogram",
+        "--file-path",
+        "pages/weight/list.wxml"
+      ],
+      "exitCode": 0,
+      "stdout": "mini-fields-compile-pages-weight-list.wxml.stdout",
+      "stderr": "mini-fields-compile-pages-weight-list.wxml.stderr"
+    },
+    {
+      "file": "miniprogram/pages/weight/list.wxss",
+      "command": [
+        "/usr/local/bin/wechatide",
+        "-c",
+        "Codex",
+        "compile_wxss",
+        "--project",
+        "/Users/LXH/claude/CC Helper/miniprogram",
+        "--file-path",
+        "pages/weight/list.wxss"
+      ],
+      "exitCode": 0,
+      "stdout": "mini-fields-compile-pages-weight-list.wxss.stdout",
+      "stderr": "mini-fields-compile-pages-weight-list.wxss.stderr"
+    }
+  ]
+}

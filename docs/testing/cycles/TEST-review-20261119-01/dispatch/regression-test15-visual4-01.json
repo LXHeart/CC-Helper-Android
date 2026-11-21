@@ -1,0 +1,287 @@
+{
+  "schema": 1,
+  "batchId": "R15-segment4-visual-01",
+  "baseline": "TEST15-IMAGES-FIX-01 / source-final262 exact / selection v1.8",
+  "reader": "/root/test15_regression_visual1",
+  "imageChannel": "functions.view_image native pixel channel verified by prior segment1/2/3 independent runs",
+  "inputImageOccurrencesIncludingReferences": 7,
+  "criteria": [
+    {
+      "caseId": "R15-035-I01-preview-numbers",
+      "criterion": "九格预览左上角小号叠加序号1至9均可辨。",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/regress-test15/segment4/R15-035-I01-a1-preview.png",
+      "imageSha256": "fed5c438a01aa20bd8619160dbcda6901fabecafb9b7ebbbb32509262c7b6efc",
+      "expectedSource": "docs/testing/test-cases.md v1.8 + dispatch/regression-test15-selection.md v1.8; kit需求2026-11-06-3 / kit/F-04-AC-01/a1",
+      "captureSource": "R15-035-I01-preview.json：真实选503×307、3×3、ready=true，首批导出前",
+      "references": []
+    },
+    {
+      "caseId": "R15-035-I01-row-order",
+      "criterion": "实际保存出口九文件按调用序号原样拼排后，内容数字从左到右、从上到下为1至9，颜色顺序与配对合成源一致。",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-035-I01-contact-sheet.png",
+      "imageSha256": "dd64e985a2b6246ab06154144abc324a0ff8b9c793f69c4dd46e80df99a470fe",
+      "expectedSource": "docs/testing/test-cases.md v1.8 + dispatch/regression-test15-selection.md v1.8; kit需求2026-11-06-3 / kit/F-04-AC-01/a1",
+      "captureSource": "R15-035-I01-output-captures.json; grid-pixel-path-analysis.json; analyze.cjs，解码原实际PNG后无缩放无裁剪按1-9排3x3、格间新增10px白间距，仅用于同时查看成品",
+      "references": [
+        {
+          "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/source-grid.png",
+          "imageSha256": "6640d098f2f82dbddd7cd0e886e1105dccd2424882fcfe0e106d4da445846f87"
+        }
+      ],
+      "originalImageAssets": [
+        {
+          "callIndex": 1,
+          "actualProductPath": "http://usr/cc-helper-work/work-1795182186205-1-tw6p99lqvok-grid-1.png",
+          "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-035-I01-output-01.png",
+          "imageSha256": "22d4628827220efc641e0bc40930dd95a8f9d0e2f47f28cfb800c8344af06dd3",
+          "width": 168,
+          "height": 103
+        },
+        {
+          "callIndex": 2,
+          "actualProductPath": "http://usr/cc-helper-work/work-1795182186239-2-62otzul1lh-grid-2.png",
+          "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-035-I01-output-02.png",
+          "imageSha256": "f84f6a2e538b19187d515a1b8c1b99b4c63eb62636c5ed1ed17a04251111c7fe",
+          "width": 168,
+          "height": 103
+        },
+        {
+          "callIndex": 3,
+          "actualProductPath": "http://usr/cc-helper-work/work-1795182186274-3-3tsvt3e90yj-grid-3.png",
+          "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-035-I01-output-03.png",
+          "imageSha256": "cbd8a67581fa073811f26c0800d7e504355dcc1f89184b23929161eb573a31fa",
+          "width": 167,
+          "height": 103
+        },
+        {
+          "callIndex": 4,
+          "actualProductPath": "http://usr/cc-helper-work/work-1795182186301-4-9z1x4q8k7zo-grid-4.png",
+          "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-035-I01-output-04.png",
+          "imageSha256": "b653c0bbe8fb09f26fd42acb23e5aa57bb091265af8fba00e24c6c848847e519",
+          "width": 168,
+          "height": 102
+        },
+        {
+          "callIndex": 5,
+          "actualProductPath": "http://usr/cc-helper-work/work-1795182186328-5-7b8uohdar2v-grid-5.png",
+          "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-035-I01-output-05.png",
+          "imageSha256": "4815c7199d5cefb1550165e527aba5fff460f481ae1214a32637173c8d483da3",
+          "width": 168,
+          "height": 102
+        },
+        {
+          "callIndex": 6,
+          "actualProductPath": "http://usr/cc-helper-work/work-1795182186360-6-oebl8jf56g-grid-6.png",
+          "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-035-I01-output-06.png",
+          "imageSha256": "16f96a615b3540318a196c62a654d9f77dc398805bb14947a0ffde9d3fd08a48",
+          "width": 167,
+          "height": 102
+        },
+        {
+          "callIndex": 7,
+          "actualProductPath": "http://usr/cc-helper-work/work-1795182186390-7-5vodra94abe-grid-7.png",
+          "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-035-I01-output-07.png",
+          "imageSha256": "54557d0b80f281f05c2ae115d72b6116830f20b552d22de83a99cdd31c129e34",
+          "width": 168,
+          "height": 102
+        },
+        {
+          "callIndex": 8,
+          "actualProductPath": "http://usr/cc-helper-work/work-1795182186419-8-oqy4yhvef6-grid-8.png",
+          "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-035-I01-output-08.png",
+          "imageSha256": "ac0411d3b1c4d80481eae9894c0b68264e63fbe25e31157b598a47c4290a2bf9",
+          "width": 168,
+          "height": 102
+        },
+        {
+          "callIndex": 9,
+          "actualProductPath": "http://usr/cc-helper-work/work-1795182186447-9-tqz4544umg8-grid-9.png",
+          "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-035-I01-output-09.png",
+          "imageSha256": "9718df7f76055c179c6ffef3628d80219e8c422eb82188895c4d7ae1b0f6cf06",
+          "width": 167,
+          "height": 102
+        }
+      ],
+      "originalAssetPolicy": "以上九原图为出处/hash映射；本批送判像素为contact sheet和reference source。没有把九原图作为额外待读图；若须逐原图再判需另分批。"
+    },
+    {
+      "caseId": "R15-035-I02-row-order",
+      "criterion": "实际保存出口九文件按调用序号原样拼排后，内容数字从左到右、从上到下为1至9，颜色顺序与配对合成源一致。",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-035-I02-contact-sheet.png",
+      "imageSha256": "dd64e985a2b6246ab06154144abc324a0ff8b9c793f69c4dd46e80df99a470fe",
+      "expectedSource": "docs/testing/test-cases.md v1.8 + dispatch/regression-test15-selection.md v1.8; kit需求2026-11-06-3 / kit/F-04-AC-01/a1",
+      "captureSource": "R15-035-I02-output-captures.json; grid-pixel-path-analysis.json; analyze.cjs，解码原实际PNG后无缩放无裁剪按1-9排3x3、格间新增10px白间距，仅用于同时查看成品",
+      "references": [
+        {
+          "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/source-grid.png",
+          "imageSha256": "6640d098f2f82dbddd7cd0e886e1105dccd2424882fcfe0e106d4da445846f87"
+        }
+      ],
+      "originalImageAssets": [
+        {
+          "callIndex": 1,
+          "actualProductPath": "http://usr/cc-helper-work/work-1795182617541-16-xpc058af7ts-grid-1.png",
+          "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-035-I02-output-01.png",
+          "imageSha256": "22d4628827220efc641e0bc40930dd95a8f9d0e2f47f28cfb800c8344af06dd3",
+          "width": 168,
+          "height": 103
+        },
+        {
+          "callIndex": 2,
+          "actualProductPath": "http://usr/cc-helper-work/work-1795182617574-17-topccbqxbve-grid-2.png",
+          "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-035-I02-output-02.png",
+          "imageSha256": "f84f6a2e538b19187d515a1b8c1b99b4c63eb62636c5ed1ed17a04251111c7fe",
+          "width": 168,
+          "height": 103
+        },
+        {
+          "callIndex": 3,
+          "actualProductPath": "http://usr/cc-helper-work/work-1795182617601-18-2ydobx2nzjk-grid-3.png",
+          "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-035-I02-output-03.png",
+          "imageSha256": "cbd8a67581fa073811f26c0800d7e504355dcc1f89184b23929161eb573a31fa",
+          "width": 167,
+          "height": 103
+        },
+        {
+          "callIndex": 4,
+          "actualProductPath": "http://usr/cc-helper-work/work-1795182617627-19-qyho37dkq5-grid-4.png",
+          "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-035-I02-output-04.png",
+          "imageSha256": "b653c0bbe8fb09f26fd42acb23e5aa57bb091265af8fba00e24c6c848847e519",
+          "width": 168,
+          "height": 102
+        },
+        {
+          "callIndex": 5,
+          "actualProductPath": "http://usr/cc-helper-work/work-1795182617651-20-hycw5zuyze7-grid-5.png",
+          "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-035-I02-output-05.png",
+          "imageSha256": "4815c7199d5cefb1550165e527aba5fff460f481ae1214a32637173c8d483da3",
+          "width": 168,
+          "height": 102
+        },
+        {
+          "callIndex": 6,
+          "actualProductPath": "http://usr/cc-helper-work/work-1795182617676-21-uf13uu32gvj-grid-6.png",
+          "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-035-I02-output-06.png",
+          "imageSha256": "16f96a615b3540318a196c62a654d9f77dc398805bb14947a0ffde9d3fd08a48",
+          "width": 167,
+          "height": 102
+        },
+        {
+          "callIndex": 7,
+          "actualProductPath": "http://usr/cc-helper-work/work-1795182617700-22-0pq8jag4qc9-grid-7.png",
+          "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-035-I02-output-07.png",
+          "imageSha256": "54557d0b80f281f05c2ae115d72b6116830f20b552d22de83a99cdd31c129e34",
+          "width": 168,
+          "height": 102
+        },
+        {
+          "callIndex": 8,
+          "actualProductPath": "http://usr/cc-helper-work/work-1795182617725-23-twp9gbglrpe-grid-8.png",
+          "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-035-I02-output-08.png",
+          "imageSha256": "ac0411d3b1c4d80481eae9894c0b68264e63fbe25e31157b598a47c4290a2bf9",
+          "width": 168,
+          "height": 102
+        },
+        {
+          "callIndex": 9,
+          "actualProductPath": "http://usr/cc-helper-work/work-1795182617750-24-ho41raivj3e-grid-9.png",
+          "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-035-I02-output-09.png",
+          "imageSha256": "9718df7f76055c179c6ffef3628d80219e8c422eb82188895c4d7ae1b0f6cf06",
+          "width": 167,
+          "height": 102
+        }
+      ],
+      "originalAssetPolicy": "以上九原图为出处/hash映射；本批送判像素为contact sheet和reference source。没有把九原图作为额外待读图；若须逐原图再判需另分批。"
+    },
+    {
+      "caseId": "R15-035-I03-row-order",
+      "criterion": "实际保存出口九文件按调用序号原样拼排后，内容数字从左到右、从上到下为1至9，颜色顺序与配对合成源一致。",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-035-I03-contact-sheet.png",
+      "imageSha256": "dd64e985a2b6246ab06154144abc324a0ff8b9c793f69c4dd46e80df99a470fe",
+      "expectedSource": "docs/testing/test-cases.md v1.8 + dispatch/regression-test15-selection.md v1.8; kit需求2026-11-06-3 / kit/F-04-AC-01/a1",
+      "captureSource": "R15-035-I03-output-captures.json; grid-pixel-path-analysis.json; analyze.cjs，解码原实际PNG后无缩放无裁剪按1-9排3x3、格间新增10px白间距，仅用于同时查看成品",
+      "references": [
+        {
+          "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/source-grid.png",
+          "imageSha256": "6640d098f2f82dbddd7cd0e886e1105dccd2424882fcfe0e106d4da445846f87"
+        }
+      ],
+      "originalImageAssets": [
+        {
+          "callIndex": 1,
+          "actualProductPath": "http://usr/cc-helper-work/work-1795182618835-25-5hg6ayairnx-grid-1.png",
+          "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-035-I03-output-01.png",
+          "imageSha256": "22d4628827220efc641e0bc40930dd95a8f9d0e2f47f28cfb800c8344af06dd3",
+          "width": 168,
+          "height": 103
+        },
+        {
+          "callIndex": 2,
+          "actualProductPath": "http://usr/cc-helper-work/work-1795182618867-26-3aosw8cong7-grid-2.png",
+          "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-035-I03-output-02.png",
+          "imageSha256": "f84f6a2e538b19187d515a1b8c1b99b4c63eb62636c5ed1ed17a04251111c7fe",
+          "width": 168,
+          "height": 103
+        },
+        {
+          "callIndex": 3,
+          "actualProductPath": "http://usr/cc-helper-work/work-1795182618892-27-zlexfv704f-grid-3.png",
+          "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-035-I03-output-03.png",
+          "imageSha256": "cbd8a67581fa073811f26c0800d7e504355dcc1f89184b23929161eb573a31fa",
+          "width": 167,
+          "height": 103
+        },
+        {
+          "callIndex": 4,
+          "actualProductPath": "http://usr/cc-helper-work/work-1795182618925-28-9vcykoizbcw-grid-4.png",
+          "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-035-I03-output-04.png",
+          "imageSha256": "b653c0bbe8fb09f26fd42acb23e5aa57bb091265af8fba00e24c6c848847e519",
+          "width": 168,
+          "height": 102
+        },
+        {
+          "callIndex": 5,
+          "actualProductPath": "http://usr/cc-helper-work/work-1795182618949-29-7of3k6tjvhf-grid-5.png",
+          "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-035-I03-output-05.png",
+          "imageSha256": "4815c7199d5cefb1550165e527aba5fff460f481ae1214a32637173c8d483da3",
+          "width": 168,
+          "height": 102
+        },
+        {
+          "callIndex": 6,
+          "actualProductPath": "http://usr/cc-helper-work/work-1795182618973-30-syo0n6t1zm-grid-6.png",
+          "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-035-I03-output-06.png",
+          "imageSha256": "16f96a615b3540318a196c62a654d9f77dc398805bb14947a0ffde9d3fd08a48",
+          "width": 167,
+          "height": 102
+        },
+        {
+          "callIndex": 7,
+          "actualProductPath": "http://usr/cc-helper-work/work-1795182618999-31-utxn1q5ldf-grid-7.png",
+          "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-035-I03-output-07.png",
+          "imageSha256": "54557d0b80f281f05c2ae115d72b6116830f20b552d22de83a99cdd31c129e34",
+          "width": 168,
+          "height": 102
+        },
+        {
+          "callIndex": 8,
+          "actualProductPath": "http://usr/cc-helper-work/work-1795182619023-32-lm54jm8v9lj-grid-8.png",
+          "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-035-I03-output-08.png",
+          "imageSha256": "ac0411d3b1c4d80481eae9894c0b68264e63fbe25e31157b598a47c4290a2bf9",
+          "width": 168,
+          "height": 102
+        },
+        {
+          "callIndex": 9,
+          "actualProductPath": "http://usr/cc-helper-work/work-1795182619046-33-vjiaqchvxw-grid-9.png",
+          "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-035-I03-output-09.png",
+          "imageSha256": "9718df7f76055c179c6ffef3628d80219e8c422eb82188895c4d7ae1b0f6cf06",
+          "width": 167,
+          "height": 102
+        }
+      ],
+      "originalAssetPolicy": "以上九原图为出处/hash映射；本批送判像素为contact sheet和reference source。没有把九原图作为额外待读图；若须逐原图再判需另分批。"
+    }
+  ],
+  "dispatchCheckedAt": "2026-11-20T22:46:14.378570+08:00"
+}

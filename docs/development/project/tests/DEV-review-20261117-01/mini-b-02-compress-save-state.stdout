@@ -1,0 +1,32 @@
+{
+  "ok": true,
+  "tool": "automation_evaluate",
+  "clientName": "Codex",
+  "result": {
+    "success": true,
+    "result": {
+      "result": {
+        "result": {
+          "path": "http://tmp/Bgxo0cTj0wwf748b92b6ece25529f6058cb4e6205ed1.jpg",
+          "bytes": 4837,
+          "width": 301,
+          "height": 181,
+          "quality": 0.9,
+          "tries": 1,
+          "generation": 2,
+          "targetKB": 200
+        },
+        "saving": false,
+        "exports": 19,
+        "saves": [
+          {
+            "path": "http://tmp/Bgxo0cTj0wwf748b92b6ece25529f6058cb4e6205ed1.jpg",
+            "attempt": 19,
+            "result": "saved"
+          }
+        ],
+        "samePath": true
+      }
+    }
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "file": "/Users/LXH/.nvm/versions/node/v22.22.3/bin/node",
+  "args": [
+    "/Users/LXH/claude/CC Helper/tools/selfcheck.js"
+  ],
+  "cwd": "/Users/LXH/claude/CC Helper",
+  "start": "2026-11-17T08:48:39.544Z",
+  "caller_pid": 31643,
+  "exit": 1,
+  "signal": null,
+  "error_message": "Command failed: /Users/LXH/.nvm/versions/node/v22.22.3/bin/node /Users/LXH/claude/CC Helper/tools/selfcheck.js\n[D-188] 模块 todo 初始化异常： TypeError: document.querySelectorAll is not a function\n    at prototype.js:8887:10\n    at prototype.js:8951:3\n    at Script.runInContext (node:vm:149:12)\n    at Object.runInContext (node:vm:301:6)\n    at Object.<anonymous> (/Users/LXH/claude/CC Helper/tools/selfcheck.js:221:6)\n    at Module._compile (node:internal/modules/cjs/loader:1781:14)\n    at Object..js (node:internal/modules/cjs/loader:1913:10)\n    at Module.load (node:internal/modules/cjs/loader:1505:32)\n    at Function._load (node:internal/modules/cjs/loader:1309:12)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)\n[D-188] 模块 kit 初始化异常： TypeError: bar.remove is not a function\n    at mountSticky (prototype.js:12454:16)\n    at render (prototype.js:12503:3)\n    at prototype.js:12530:1\n    at prototype.js:12535:3\n    at prototype.js:12540:3\n    at Script.runInContext (node:vm:149:12)\n    at Object.runInContext (node:vm:301:6)\n    at Object.<anonymous> (/Users/LXH/claude/CC Helper/tools/selfcheck.js:221:6)\n    at Module._compile (node:internal/modules/cjs/loader:1781:14)\n    at Object..js (node:internal/modules/cjs/loader:1913:10)\n保存失败: QuotaExceededError\n读取本地数据失败: Expected property name or '}' in JSON at position 1 (line 1 column 2)\n保存失败: QuotaExceededError\n读取本地数据失败: Expected property name or '}' in JSON at position 1 (line 1 column 2)\n保存失败: QuotaExceededError\n读取本地数据失败: Expected property name or '}' in JSON at position 1 (line 1 column 2)\n读取本地数据失败: Expected property name or '}' in JSON at position 1 (line 1 column 2)\n读取本地数据失败: Expected property name or '}' in JSON at position 2 (line 1 column 3)\n保存失败: QuotaExceededError\n保存失败: QuotaExceededError\n保存失败: QuotaExceededError\n保存失败: QuotaExceededError\n保存失败: QuotaExceededError\n保存失败: QuotaExceededError\n读取本地数据失败: Expected property name or '}' in JSON at position 2 (line 1 column 3)\n读取本地数据失败: Expected property name or '}' in JSON at position 2 (line 1 column 3)\n读取本地数据失败: Expected property name or '}' in JSON at position 2 (line 1 column 3)\n读取本地数据失败: Expected property name or '}' in JSON at position 2 (line 1 column 3)\n读取本地数据失败: Expected property name or '}' in JSON at position 1 (line 1 column 2)\n",
+  "end": "2026-11-17T08:48:47.290Z",
+  "stderr_boundary": "original execFileSync behavior; stderr only captured from thrown errors"
+}

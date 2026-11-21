@@ -1,0 +1,1 @@
+"<view class=\"card err-card\"><view class=\"err-t\">体重记录读取失败</view><view class=\"err-h\">数据可能已损坏。重试一下</view><button class=\"btn-ghost retry-btn\">重试</button></view>"

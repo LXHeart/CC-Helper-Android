@@ -1,0 +1,14 @@
+{
+  "schema": "fused-file-baseline-v1",
+  "algorithm": "sha256(utf8(LF.join(sorted_path + \":\" + sha256(file_bytes))));no-final-LF",
+  "path_base": "project-root",
+  "root": "/Users/LXH/claude/CC Helper",
+  "files": [
+    {
+      "path": "miniprogram/tests/review-test15-fields.test.js",
+      "size": 14191,
+      "sha256": "c956581a0491da56b47750229d87eaa36a1c25a1012791b05a5eb3f1f37c6338"
+    }
+  ],
+  "aggregate_sha256": "c204c19f210ba5c10a6a5b54f47f56934c77f8d4c7c4e87d40f19190995a5c9f"
+}

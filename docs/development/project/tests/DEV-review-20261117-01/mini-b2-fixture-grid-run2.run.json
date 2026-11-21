@@ -1,0 +1,19 @@
+{
+  "command": [
+    "/usr/local/bin/wechatide",
+    "-c",
+    "Codex",
+    "automation_evaluate",
+    "--project",
+    "/Users/LXH/claude/CC Helper/miniprogram",
+    "--fn-source",
+    "function(items){\n var app=getApp();if(app.__miniB2)throw Error('probe exists');\n var s={original:{chooseMedia:wx.chooseMedia,canvasToTempFilePath:wx.canvasToTempFilePath,saveImageToPhotosAlbum:wx.saveImageToPhotosAlbum},sources:[],exports:[],saves:[],failAt:0};\n items.forEach(function(it){var p=wx.env.USER_DATA_PATH+'/mini-b2-'+it.label+'.png';wx.getFileSystemManager().writeFileSync(p,it.base64,'base64');s.sources.push(p);});app.__miniB2=s;\n wx.chooseMedia=function(o){o.success({tempFiles:s.sources.slice(0,o.count).map(function(p){return {tempFilePath:p,fileType:'image'};})});};\n wx.canvasToTempFilePath=function(o){var e={width:o.width,height:o.height,destWidth:o.destWidth,destHeight:o.destHeight};s.exports.push(e);return s.original.canvasToTempFilePath.call(wx,Object.assign({},o,{success:function(r){e.path=r.tempFilePath;o.success&&o.success(r);},fail:function(r){e.error=r.errMsg;o.fail&&o.fail(r);}}));};\n wx.saveImageToPhotosAlbum=function(o){s.saves.push(o.filePath);if(s.failAt===s.saves.length)o.fail({errMsg:'saveImageToPhotosAlbum:fail synthetic system failure'});else o.success({errMsg:'mock album boundary only'});};\n return {sources:s.sources,mocks:['chooseMedia','saveImageToPhotosAlbum'],realWrapper:'canvasToTempFilePath',storageTouched:false};\n}\n",
+    "--args-file",
+    "/Users/LXH/claude/CC Helper/docs/development/project/tests/DEV-review-20261117-01/mini-b2-native-args.json"
+  ],
+  "cwd": "/Users/LXH/claude/CC Helper",
+  "start": "2026-11-17T11:58:16.249825+08:00",
+  "end": "2026-11-17T11:58:17.440520+08:00",
+  "exit": 0,
+  "identity_redacted": false
+}

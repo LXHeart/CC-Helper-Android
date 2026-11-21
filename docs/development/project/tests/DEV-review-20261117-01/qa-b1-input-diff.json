@@ -1,0 +1,8 @@
+{
+  "existing_changed": [],
+  "added": [
+    "miniprogram/tests/review-b1-compression.test.js"
+  ],
+  "input": "e90e52f40a80d3371aad829dd7addcd1f6f3de525fbf8570a761d738acc55e5c",
+  "output": "47a8f2b31872e2d39b2e1ea72b4405f8c1f3b90c9869c9cb6f8cf97b23b99436"
+}

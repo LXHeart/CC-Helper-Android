@@ -1,0 +1,20 @@
+[
+  {
+    "i": 1,
+    "path": "http://usr/cc-helper-work/work-1795182405736-12-lrngl4urfq.jpg",
+    "at": 1795182405752,
+    "mode": "success",
+    "error": null,
+    "bytes": 39860,
+    "readable": true,
+    "meta": {
+      "path": "http://usr/cc-helper-work/work-1795182405736-12-lrngl4urfq.jpg",
+      "local": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-039-I02-retry-output-01.jpg",
+      "width": 800,
+      "height": 600,
+      "bytes": 39860,
+      "format": "jpg",
+      "sha256": "9b6733eadcd4c9995f4dee4da1ccb6e4c9059e8d70648b3d18ba09d63b3ab92d"
+    }
+  }
+]

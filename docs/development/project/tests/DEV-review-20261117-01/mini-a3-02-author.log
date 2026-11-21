@@ -1,0 +1,24 @@
+PASS locked empty jin + candidate jin keeps entire group, independent fields fill
+PASS locked empty jin + candidate kg keeps entire group, independent fields fill
+PASS locked empty kg + candidate kg keeps entire group, independent fields fill
+PASS locked empty kg + candidate lb keeps entire group, independent fields fill
+PASS locked empty lb + candidate lb keeps entire group, independent fields fill
+PASS locked empty lb + candidate kg keeps entire group, independent fields fill
+保存失败: storageWriteFailed
+PASS note "" survives reread/voice/save failure/retry + cold 67500g
+保存失败: storageWriteFailed
+PASS note "   " survives reread/voice/save failure/retry + cold 67500g
+保存失败: storageWriteFailed
+PASS note "manual note" survives reread/voice/save failure/retry + cold 67500g
+PASS open/close creates no intent; success invalidation and new page reset flags
+PASS missing/invalid/future candidate date preserves default undefined
+PASS missing/invalid/future candidate date preserves default 
+PASS missing/invalid/future candidate date preserves default 2026-02-30
+PASS missing/invalid/future candidate date preserves default 9999-01-01
+PASS explicit date protected 2026-11-17
+PASS explicit date protected 2026-11-15
+PASS invalid/missing candidate weight does not claim group {"text":"9.999","unit":"kg"}
+PASS invalid/missing candidate weight does not claim group {"text":"oops","unit":"kg"}
+PASS invalid/missing candidate weight does not claim group {"text":"67.5","unit":"stone"}
+PASS invalid/missing candidate weight does not claim group {"text":"","unit":"kg"}
+{"result":"PASS","scenarioGroups":20,"node":"v22.22.3"}

@@ -1,0 +1,33 @@
+{
+  "noScrollBeforeSave": true,
+  "scrollTop": 0,
+  "rect": {
+    "id": "",
+    "dataset": {},
+    "left": 131,
+    "right": 359,
+    "top": 598,
+    "bottom": 654,
+    "width": 228,
+    "height": 56
+  },
+  "windowHeight": 721,
+  "screenWidth": 375,
+  "screenHeight": 812,
+  "fullyInside": true,
+  "canSave": true,
+  "weights": [
+    {
+      "id": "w_1795108550781_v1galg",
+      "weightG": 67500,
+      "unit": "kg",
+      "date": "2026-11-20",
+      "note": "",
+      "source": "manual",
+      "edited": false,
+      "rawText": "",
+      "createdAt": 1795108550781
+    }
+  ],
+  "returnPath": "pages/weight/index"
+}

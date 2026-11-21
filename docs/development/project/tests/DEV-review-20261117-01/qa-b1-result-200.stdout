@@ -1,0 +1,51 @@
+{
+  "ok": true,
+  "tool": "automation_evaluate",
+  "clientName": "Codex",
+  "result": {
+    "success": true,
+    "result": {
+      "result": {
+        "route": "pages/kit/img",
+        "data": {
+          "targetKB": "200",
+          "actualKB": 35.3,
+          "ok": true,
+          "tries": 1,
+          "actualText": "实测：35.3 KB / 目标 200 KB",
+          "resultText": "✓ 已压到目标以内",
+          "adviceText": "",
+          "triesText": "迭代 1 次（已按 JPG 输出）。",
+          "resultPath": "http://tmp/mnsgQjQHQhC0656fb080559f15173aea1d6915fc55d5.jpg",
+          "compressing": false,
+          "compressError": ""
+        },
+        "result": {
+          "path": "http://tmp/mnsgQjQHQhC0656fb080559f15173aea1d6915fc55d5.jpg",
+          "bytes": 36089,
+          "width": 256,
+          "height": 192,
+          "quality": 0.9,
+          "tries": 1,
+          "generation": 2,
+          "targetKB": 200
+        },
+        "exports": [
+          {
+            "quality": 0.9,
+            "width": 256,
+            "height": 192,
+            "path": "http://tmp/mnsgQjQHQhC0656fb080559f15173aea1d6915fc55d5.jpg"
+          }
+        ],
+        "measures": [
+          {
+            "path": "http://tmp/mnsgQjQHQhC0656fb080559f15173aea1d6915fc55d5.jpg",
+            "bytes": 36089
+          }
+        ],
+        "saves": []
+      }
+    }
+  }
+}

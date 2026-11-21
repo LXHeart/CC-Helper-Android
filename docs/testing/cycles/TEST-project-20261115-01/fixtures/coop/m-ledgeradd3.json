@@ -1,0 +1,55 @@
+{
+ "path": "pages/ledger/add",
+ "sel": {
+  ".save-bar": [
+   {
+    "left": 0,
+    "top": 587,
+    "width": 375,
+    "height": 134,
+    "text": "确认金额、分类和日期后保存保存账目",
+    "cls": "save-bar"
+   }
+  ],
+  ".save-btn": [
+   {
+    "left": 95.5,
+    "top": 621,
+    "width": 184,
+    "height": 56,
+    "text": "保存账目",
+    "cls": "btn-primary save-btn"
+   }
+  ],
+  ".note-row": [
+   {
+    "left": 34,
+    "top": 411,
+    "width": 307,
+    "height": 44,
+    "text": "备注选填加备注",
+    "cls": "row note-row"
+   }
+  ],
+  ".field-val": [
+   {
+    "left": 262.5234375,
+    "top": 288.5,
+    "width": 74.4765625,
+    "height": 21,
+    "text": "2026-11-15",
+    "cls": "field-val"
+   }
+  ],
+  ".cat-pick": [
+   {
+    "left": 291,
+    "top": 189,
+    "width": 50,
+    "height": 44,
+    "text": "餐饮",
+    "cls": "cat-pick"
+   }
+  ]
+ }
+}

@@ -1,0 +1,94 @@
+{
+  "schemaVersion": 5,
+  "exportedAt": "2026-11-20T09:33:23.839Z",
+  "threshold": 7,
+  "notify": false,
+  "dnd": false,
+  "analytics": false,
+  "categories": [
+    {
+      "id": "c_food",
+      "name": "食品",
+      "def": true,
+      "order": 1
+    }
+  ],
+  "items": [
+    {
+      "id": "TR19-R15-item",
+      "name": "R15",
+      "cat": "c_food",
+      "directExpiry": "2026-12-31",
+      "createdAt": 1795167194358
+    }
+  ],
+  "weights": [
+    {
+      "id": "TR19-R15-weight",
+      "weightG": 67500,
+      "unit": "kg",
+      "date": "2026-11-20",
+      "note": "R15",
+      "source": "manual",
+      "createdAt": 1795167194360
+    }
+  ],
+  "weightSettings": {
+    "unit": "kg",
+    "heightCm": null,
+    "targetWeightG": null,
+    "targetDate": "",
+    "onboarded": true
+  },
+  "ledgerEntries": [
+    {
+      "id": "TR19-R15-ledger",
+      "type": "expense",
+      "amountFen": 12345,
+      "categoryId": "food",
+      "date": "2026-11-20",
+      "note": "R15",
+      "source": "manual",
+      "createdAt": 1795167194360
+    }
+  ],
+  "todo": {
+    "version": 1,
+    "updatedAt": 1795132800123,
+    "tasks": [
+      {
+        "id": "TR19-R15-todo1",
+        "title": "TR19-R15-todo1",
+        "dueISO": "",
+        "repeat": "",
+        "note": "TR19-R15",
+        "source": "manual",
+        "done": false,
+        "doneAt": null,
+        "createdAt": "2026-11-20T00:00:00.000Z"
+      },
+      {
+        "id": "TR19-R15-todo2",
+        "title": "TR19-R15-todo2",
+        "dueISO": "",
+        "repeat": "",
+        "note": "TR19-R15",
+        "source": "manual",
+        "done": false,
+        "doneAt": null,
+        "createdAt": "2026-11-20T00:00:00.000Z"
+      },
+      {
+        "id": "TR19-R15-todo3",
+        "title": "TR19-R15-todo3",
+        "dueISO": "",
+        "repeat": "",
+        "note": "TR19-R15",
+        "source": "manual",
+        "done": false,
+        "doneAt": null,
+        "createdAt": "2026-11-20T00:00:00.000Z"
+      }
+    ]
+  }
+}

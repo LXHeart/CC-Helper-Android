@@ -1,0 +1,120 @@
+{
+  "batch": "D-V5",
+  "baseline": "198 production files inputs/source-baseline.json; HEAD9000bd6402f5e5ab037e79ccf58f4644b5e257bd",
+  "nativeChannel": "functions.view_image; verified by same visual agent",
+  "authoritativeManifest": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/visual-manifest.json",
+  "images": [
+    {
+      "caseId": "039",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/TR19D-alpha.png",
+      "sha256": "c25786f20b614bb8a41015fc6c6162d3f92b5d40642586fa1e0f59e964f304ab",
+      "purpose": "transparent source",
+      "actualStateAndTiming": "PNG alpha; dark viewer background is transparency, not baked black",
+      "selfCheck": "native view_image inspected: intended object present; no unrelated tool overlay; product toast if any retained; execution self-check only, no independent visual verdict"
+    },
+    {
+      "caseId": "039",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/TC039-jpeg-01.jpg",
+      "sha256": "5b9811d90e6ec17af2c3954d4b75b36b6bbce9699d9f6c2828e094022abe4343",
+      "purpose": "real defaultJPG output",
+      "actualStateAndTiming": "300x200,3439bytes; captured at album boundary before callback cleanup",
+      "selfCheck": "native view_image inspected: intended object present; no unrelated tool overlay; product toast if any retained; execution self-check only, no independent visual verdict"
+    },
+    {
+      "caseId": "039",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/round-1-d/TC039-a1-01-jpeg-preview.png",
+      "sha256": "e79c44fcd3d00fe42698f7f00b717e0ea0bcb5f139e66de5057a0d22be9833e5",
+      "purpose": "JPG fill-white hint",
+      "actualStateAndTiming": "before save; defaultJPG, source300x200",
+      "selfCheck": "native view_image inspected: intended object present; no unrelated tool overlay; product toast if any retained; execution self-check only, no independent visual verdict"
+    },
+    {
+      "caseId": "039",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/TR19D-water.png",
+      "sha256": "a78587c70a03ff3ffc34f196b7ec8e1e6e56e6bb12bcb9d6e1a412d10abcb564",
+      "purpose": "original watermark source",
+      "actualStateAndTiming": "800x600 source, noTR19",
+      "selfCheck": "native view_image inspected: intended object present; no unrelated tool overlay; product toast if any retained; execution self-check only, no independent visual verdict"
+    },
+    {
+      "caseId": "039",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/TC039-a2-watermark-01.jpg",
+      "sha256": "172683346a3792ebc253fd2fb957b1eabbded26d1d8b6385e9b63bc256d48af7",
+      "purpose": "real single-position watermark output",
+      "actualStateAndTiming": "a2 clean restart no failed rect probe; TR19 posbr opacity35 size5;800x600/6382bytes",
+      "selfCheck": "native view_image inspected: intended object present; no unrelated tool overlay; product toast if any retained; execution self-check only, no independent visual verdict"
+    },
+    {
+      "caseId": "039",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/round-1-d/TC039-a1-02-watermark-positions.png",
+      "sha256": "40e48a534c9700ffed1b09f9811b3440cf96b54653508734cd479b3220a5a52f",
+      "purpose": "complete position options",
+      "actualStateAndTiming": "a1 after scroll before save; all9 options and own tile hint visible; no save result implied",
+      "selfCheck": "native view_image inspected: intended object present; no unrelated tool overlay; product toast if any retained; execution self-check only, no independent visual verdict"
+    },
+    {
+      "caseId": "039",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/round-1-d/TC039-a2-01-preview.png",
+      "sha256": "0fae0b88dacc018160761e3095ca1738b859e7f74bbf1752eb5aae9f4d8915ed",
+      "purpose": "actual a2 preview pair",
+      "actualStateAndTiming": "after successful controlled save; product toast retained over reselect button, preview and position controls unaffected",
+      "selfCheck": "native view_image inspected: intended object present; no unrelated tool overlay; product toast if any retained; execution self-check only, no independent visual verdict"
+    }
+  ],
+  "criteria": [
+    {
+      "id": "D-V12",
+      "case": "039",
+      "expectedSource": "kit F03-AC03",
+      "images": [
+        "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/TR19D-alpha.png",
+        "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/TC039-jpeg-01.jpg"
+      ],
+      "criterion": "transparent source area becomes white in realJPG"
+    },
+    {
+      "id": "D-V13",
+      "case": "039",
+      "expectedSource": "kit F03-AC03",
+      "image": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/TC039-jpeg-01.jpg",
+      "criterion": "realJPG has no black border from transparency"
+    },
+    {
+      "id": "D-V14",
+      "case": "039",
+      "expectedSource": "kit F03-AC03",
+      "image": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/round-1-d/TC039-a1-01-jpeg-preview.png",
+      "criterion": "page visibly statesJPG transparency fills white"
+    },
+    {
+      "id": "D-V15",
+      "case": "039",
+      "expectedSource": "kit F03:19/39/51/70; TC039-full-runtime.wxml excludes hidden alternative",
+      "image": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/round-1-d/TC039-a1-02-watermark-positions.png",
+      "criterion": "position options show9 single positions and no tile option despite own tile instruction; screenshot alone limited to visible region"
+    },
+    {
+      "id": "D-V16",
+      "case": "039",
+      "expectedSource": "kit F03-AC04",
+      "images": [
+        "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/TR19D-water.png",
+        "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/TC039-a2-watermark-01.jpg"
+      ],
+      "criterion": "按kit F03-AC04，成品水印应为逐行错位平铺。当前实际入口仅能单点，需判此成品是否达到该可见预期；单点是前置功能缺失的结果，不声称平铺生成被执行。"
+    },
+    {
+      "id": "D-V17",
+      "case": "039",
+      "expectedSource": "TC039 a2 actual preview/output consistency ancillary contribution",
+      "images": [
+        "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/TC039-a2-watermark-01.jpg",
+        "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/round-1-d/TC039-a2-01-preview.png"
+      ],
+      "criterion": "singleTR19 position in actual output agrees with preview",
+      "mandatory": false,
+      "boundary": "辅助单点预览/导出一致性正证，不新增验收门槛，不抵销AC04平铺失败。"
+    }
+  ],
+  "resultBoundary": "Visible criteria only. Read all images native pixels. For group comparison file=first actual output path and name all source/output comparisons in evidence. No GUI or file writes."
+}

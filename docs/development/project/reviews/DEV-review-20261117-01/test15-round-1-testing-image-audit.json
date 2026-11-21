@@ -1,0 +1,300 @@
+{
+  "method": "offline read existing frozen image bytes only; no native execution, no image edits",
+  "grid": [
+    {
+      "batch": "success",
+      "cell": 1,
+      "pathNumber": 1,
+      "hash": true,
+      "dimensions": true,
+      "pixels": true
+    },
+    {
+      "batch": "success",
+      "cell": 2,
+      "pathNumber": 2,
+      "hash": true,
+      "dimensions": true,
+      "pixels": true
+    },
+    {
+      "batch": "success",
+      "cell": 3,
+      "pathNumber": 3,
+      "hash": true,
+      "dimensions": true,
+      "pixels": true
+    },
+    {
+      "batch": "success",
+      "cell": 4,
+      "pathNumber": 4,
+      "hash": true,
+      "dimensions": true,
+      "pixels": true
+    },
+    {
+      "batch": "success",
+      "cell": 5,
+      "pathNumber": 5,
+      "hash": true,
+      "dimensions": true,
+      "pixels": true
+    },
+    {
+      "batch": "success",
+      "cell": 6,
+      "pathNumber": 6,
+      "hash": true,
+      "dimensions": true,
+      "pixels": true
+    },
+    {
+      "batch": "success",
+      "cell": 7,
+      "pathNumber": 7,
+      "hash": true,
+      "dimensions": true,
+      "pixels": true
+    },
+    {
+      "batch": "success",
+      "cell": 8,
+      "pathNumber": 8,
+      "hash": true,
+      "dimensions": true,
+      "pixels": true
+    },
+    {
+      "batch": "success",
+      "cell": 9,
+      "pathNumber": 9,
+      "hash": true,
+      "dimensions": true,
+      "pixels": true
+    },
+    {
+      "batch": "fail1",
+      "cell": 1,
+      "pathNumber": 1,
+      "hash": true,
+      "dimensions": true,
+      "pixels": true
+    },
+    {
+      "batch": "fail1",
+      "cell": 2,
+      "pathNumber": 2,
+      "hash": true,
+      "dimensions": true,
+      "pixels": true
+    },
+    {
+      "batch": "fail1",
+      "cell": 3,
+      "pathNumber": 3,
+      "hash": true,
+      "dimensions": true,
+      "pixels": true
+    },
+    {
+      "batch": "fail1",
+      "cell": 4,
+      "pathNumber": 4,
+      "hash": true,
+      "dimensions": true,
+      "pixels": true
+    },
+    {
+      "batch": "fail1",
+      "cell": 5,
+      "pathNumber": 5,
+      "hash": true,
+      "dimensions": true,
+      "pixels": true
+    },
+    {
+      "batch": "fail1",
+      "cell": 6,
+      "pathNumber": 6,
+      "hash": true,
+      "dimensions": true,
+      "pixels": true
+    },
+    {
+      "batch": "fail1",
+      "cell": 7,
+      "pathNumber": 7,
+      "hash": true,
+      "dimensions": true,
+      "pixels": true
+    },
+    {
+      "batch": "fail1",
+      "cell": 8,
+      "pathNumber": 8,
+      "hash": true,
+      "dimensions": true,
+      "pixels": true
+    },
+    {
+      "batch": "fail1",
+      "cell": 9,
+      "pathNumber": 9,
+      "hash": true,
+      "dimensions": true,
+      "pixels": true
+    },
+    {
+      "batch": "fail3",
+      "cell": 1,
+      "pathNumber": 1,
+      "hash": true,
+      "dimensions": true,
+      "pixels": true
+    },
+    {
+      "batch": "fail3",
+      "cell": 2,
+      "pathNumber": 2,
+      "hash": true,
+      "dimensions": true,
+      "pixels": true
+    },
+    {
+      "batch": "fail3",
+      "cell": 3,
+      "pathNumber": 3,
+      "hash": true,
+      "dimensions": true,
+      "pixels": true
+    },
+    {
+      "batch": "fail3",
+      "cell": 4,
+      "pathNumber": 4,
+      "hash": true,
+      "dimensions": true,
+      "pixels": true
+    },
+    {
+      "batch": "fail3",
+      "cell": 5,
+      "pathNumber": 5,
+      "hash": true,
+      "dimensions": true,
+      "pixels": true
+    },
+    {
+      "batch": "fail3",
+      "cell": 6,
+      "pathNumber": 6,
+      "hash": true,
+      "dimensions": true,
+      "pixels": true
+    },
+    {
+      "batch": "fail3",
+      "cell": 7,
+      "pathNumber": 7,
+      "hash": true,
+      "dimensions": true,
+      "pixels": true
+    },
+    {
+      "batch": "fail3",
+      "cell": 8,
+      "pathNumber": 8,
+      "hash": true,
+      "dimensions": true,
+      "pixels": true
+    },
+    {
+      "batch": "fail3",
+      "cell": 9,
+      "pathNumber": 9,
+      "hash": true,
+      "dimensions": true,
+      "pixels": true
+    },
+    {
+      "batch": "allfail",
+      "cell": 1,
+      "pathNumber": 1,
+      "hash": true,
+      "dimensions": true,
+      "pixels": true
+    },
+    {
+      "batch": "allfail",
+      "cell": 2,
+      "pathNumber": 2,
+      "hash": true,
+      "dimensions": true,
+      "pixels": true
+    },
+    {
+      "batch": "allfail",
+      "cell": 3,
+      "pathNumber": 3,
+      "hash": true,
+      "dimensions": true,
+      "pixels": true
+    },
+    {
+      "batch": "allfail",
+      "cell": 4,
+      "pathNumber": 4,
+      "hash": true,
+      "dimensions": true,
+      "pixels": true
+    },
+    {
+      "batch": "allfail",
+      "cell": 5,
+      "pathNumber": 5,
+      "hash": true,
+      "dimensions": true,
+      "pixels": true
+    },
+    {
+      "batch": "allfail",
+      "cell": 6,
+      "pathNumber": 6,
+      "hash": true,
+      "dimensions": true,
+      "pixels": true
+    },
+    {
+      "batch": "allfail",
+      "cell": 7,
+      "pathNumber": 7,
+      "hash": true,
+      "dimensions": true,
+      "pixels": true
+    },
+    {
+      "batch": "allfail",
+      "cell": 8,
+      "pathNumber": 8,
+      "hash": true,
+      "dimensions": true,
+      "pixels": true
+    },
+    {
+      "batch": "allfail",
+      "cell": 9,
+      "pathNumber": 9,
+      "hash": true,
+      "dimensions": true,
+      "pixels": true
+    }
+  ],
+  "all36": true,
+  "alphaHashExact": true,
+  "viewed": [
+    "qa-images-watermark-alpha-1.jpg",
+    "qa-images-watermark-tile-1.jpg",
+    "qa-fields-weight-list-scrolled.png"
+  ]
+}

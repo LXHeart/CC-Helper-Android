@@ -1,0 +1,62 @@
+PASS 1 full clear removes five keys and journal; invalidation happens while gate closed
+PASS 2 cancel whole clear and module clear preserve raw data and all drafts; zero mutations
+PASS 3 journal preparation quota never deletes original keys
+PASS 4 journal preparation throw never deletes original keys
+PASS 5 journal preparation lostCallback never deletes original keys
+PASS 6 journal preparation readbackUnknown never deletes original keys
+PASS 7 unsupported raw value and unknown snapshot read abort before journal/deletes
+storageRemoveFailed shelf-life-manager-v1
+PASS 8 deletion fail at slot 0 restores complete raw values and subsequent save preserves records
+storageRemoveFailed shelf-life-manager-v1_prefs
+PASS 9 deletion fail at slot 1 restores complete raw values and subsequent save preserves records
+storageRemoveFailed shelf-life-manager-v1_aikey
+PASS 10 deletion fail at slot 2 restores complete raw values and subsequent save preserves records
+storageRemoveFailed shelf-life-manager-v1_todo
+PASS 11 deletion fail at slot 3 restores complete raw values and subsequent save preserves records
+storageRemoveFailed shelf-life-manager-v1_corrupted
+PASS 12 deletion fail at slot 4 restores complete raw values and subsequent save preserves records
+storageRemoveFailed shelf-life-manager-v1_clear_undo
+PASS 13 recovery write fail at slot 0 retains journal/gate, then explicit recovery preserves data
+storageRemoveFailed shelf-life-manager-v1_clear_undo
+PASS 14 recovery write fail at slot 1 retains journal/gate, then explicit recovery preserves data
+storageRemoveFailed shelf-life-manager-v1_clear_undo
+PASS 15 recovery write fail at slot 2 retains journal/gate, then explicit recovery preserves data
+storageRemoveFailed shelf-life-manager-v1_clear_undo
+PASS 16 recovery write fail at slot 3 retains journal/gate, then explicit recovery preserves data
+storageRemoveFailed shelf-life-manager-v1_clear_undo
+PASS 17 recovery write fail at slot 4 retains journal/gate, then explicit recovery preserves data
+storageRemoveFailed shelf-life-manager-v1_clear_undo
+PASS 18 recovery verify fail at slot 0 retains journal/gate, then explicit recovery preserves data
+storageRemoveFailed shelf-life-manager-v1_clear_undo
+PASS 19 recovery verify fail at slot 1 retains journal/gate, then explicit recovery preserves data
+storageRemoveFailed shelf-life-manager-v1_clear_undo
+PASS 20 recovery verify fail at slot 2 retains journal/gate, then explicit recovery preserves data
+storageRemoveFailed shelf-life-manager-v1_clear_undo
+PASS 21 recovery verify fail at slot 3 retains journal/gate, then explicit recovery preserves data
+storageRemoveFailed shelf-life-manager-v1_clear_undo
+PASS 22 recovery verify fail at slot 4 retains journal/gate, then explicit recovery preserves data
+storageRemoveFailed shelf-life-manager-v1_clear_undo
+storageRemoveFailed shelf-life-manager-v1_clear_undo
+PASS 23 rollback journal cleanup failure blocks new writes until confirmed absent
+storageRemoveFailed shelf-life-manager-v1_clear_undo
+PASS 24 final journal deletion unknown, physically deleted=false; retry distinguishes rollback/commit
+storageRemoveFailed shelf-life-manager-v1_clear_undo
+PASS 25 final journal deletion unknown, physically deleted=true; retry distinguishes rollback/commit
+storageRemoveFailed shelf-life-manager-v1_clear_undo
+PASS 26 absent entries preserved and raw null/empty/string/object are not confused with absence
+PASS 27 cold starts from journal preparation and each deletion boundary all restore originals
+PASS 28 cold invalid/unknown journal unknown never seeds, deletes, or overwrites
+PASS 29 cold invalid/unknown journal json never seeds, deletes, or overwrites
+PASS 30 cold invalid/unknown journal version never seeds, deletes, or overwrites
+PASS 31 both admitted queues drain; new main/todo/key/prefs writes reject; latest admitted values enter journal
+storageRemoveFailed shelf-life-manager-v1_clear_undo
+PASS 32 cold interrupted recovery retries from the immutable full journal
+PASS 33 module clear success invalidates todo only; actual ledger/expiry/weight page draft state remains
+PASS 34 synchronous key delete failure plus unknown read never reports success
+PASS 35 module failure keeps actual form drafts, off-stack todo draft, key and recognition handoffs
+PASS 36 independent todo export rejects maintenance; full clear invalidates prior export view
+storageRemoveFailed shelf-life-manager-v1_clear_undo
+PASS 37 cold overview exposes explicit recovery; ordinary retry zero writes; recovery restores original records
+storageRemoveFailed shelf-life-manager-v1_clear_undo
+PASS 38 settings keeps typed key draft after failed clear and while recovery is pending
+SUMMARY 38/38 author scenario groups passed; synthetic IO only

@@ -1,0 +1,111 @@
+{
+  "schema": 1,
+  "batchId": "R15-segment1-visual-01",
+  "baseline": "source-baseline262 same; compiled TEST15 current behavior checked",
+  "reader": "root待派独立视觉席",
+  "imageChannel": "待独立席核验；执行侧view_image已读6原图只核取景",
+  "criteria": [
+    {
+      "caseId": "R15-008-E01-a1-V01-criterion",
+      "parameterId": "R15-008-E01",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/regress-test15/segment1/R15-008-E01-a1-V01.png",
+      "imageSha256": "203509259d2c71ea545b87c3ab3e3545c8c9db5777a5f6401763a27272ac1fb0",
+      "criterion": "待办设置分组可见“本机有 3 条待办”文字",
+      "expectedSource": "todo/F-07-AC-01/a1; todo需求2026-11-06-3",
+      "captureSource": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-008-E01-group.json",
+      "references": [],
+      "captureSelfCheck": {
+        "method": "executor native view_image",
+        "targetPresent": true,
+        "unrelatedOverlay": false,
+        "productToastRetained": false,
+        "note": "仅核对象/时点/取景，不作视觉pass判定"
+      }
+    },
+    {
+      "caseId": "R15-017-T01-a1-V01-criterion",
+      "parameterId": "R15-017-T01",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/regress-test15/segment1/R15-017-T01-a1-V01.png",
+      "imageSha256": "00728cc76b811f265ead5c7b27510b86ed82730a39a23249b5a5ea5ac0e3ca4b",
+      "criterion": "列表可见“待办数据读取失败”错误标题",
+      "expectedSource": "project/F-01-A29/a1; project2026-11-16-4",
+      "captureSource": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-017-T01-list.json",
+      "references": [],
+      "captureSelfCheck": {
+        "method": "executor native view_image",
+        "targetPresent": true,
+        "unrelatedOverlay": false,
+        "productToastRetained": false,
+        "note": "仅核对象/时点/取景，不作视觉pass判定"
+      }
+    },
+    {
+      "caseId": "R15-017-T02-a1-V01-criterion",
+      "parameterId": "R15-017-T02",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/regress-test15/segment1/R15-017-T02-a1-V01.png",
+      "imageSha256": "2613cdcbbc2a449c5be917cf71688a52830b9fce06a3495274906d6da741cbb4",
+      "criterion": "列表可见“待办数据读取失败”错误标题",
+      "expectedSource": "project/F-01-A29/a1; project2026-11-16-4",
+      "captureSource": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-017-T02-list.json",
+      "references": [],
+      "captureSelfCheck": {
+        "method": "executor native view_image",
+        "targetPresent": true,
+        "unrelatedOverlay": false,
+        "productToastRetained": false,
+        "note": "仅核对象/时点/取景，不作视觉pass判定"
+      }
+    },
+    {
+      "caseId": "R15-010-T01-a2-V01-criterion",
+      "parameterId": "R15-010-T01",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/regress-test15/segment1/R15-010-T01-a2-V01.png",
+      "imageSha256": "8689d7c2ecfa605c0e4d4fab98f21ccb81e505cf855727ef6413ea11d09bbedf",
+      "criterion": "保存拒绝后的标题输入框可见完整TR19-R15-visible-retained文本",
+      "expectedSource": "todo/F-01-AC-20/a1; todo2026-11-06-3",
+      "captureSource": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-010-T01-input-supp-failed.json",
+      "references": [],
+      "captureSelfCheck": {
+        "method": "executor native view_image",
+        "targetPresent": true,
+        "unrelatedOverlay": false,
+        "productToastRetained": false,
+        "note": "仅核对象/时点/取景，不作视觉pass判定"
+      }
+    },
+    {
+      "caseId": "R15-010-T02-a2-V01-criterion",
+      "parameterId": "R15-010-T02",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/regress-test15/segment1/R15-010-T02-a2-V01.png",
+      "imageSha256": "7d361b82de224910ae550e151b924cd73164c6093bec71006028b2a474328552",
+      "criterion": "保存失败后的标题输入框可见完整TR19-R15-visible-retained文本",
+      "expectedSource": "todo/F-01-AC-20/a1; todo2026-11-06-3",
+      "captureSource": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-010-T02-input-supp-failed.json",
+      "references": [],
+      "captureSelfCheck": {
+        "method": "executor native view_image",
+        "targetPresent": true,
+        "unrelatedOverlay": false,
+        "productToastRetained": true,
+        "note": "仅核对象/时点/取景，不作视觉pass判定"
+      }
+    },
+    {
+      "caseId": "R15-025-T03-a1-V01-criterion",
+      "parameterId": "R15-025-T03",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/regress-test15/segment1/R15-025-T03-a1-V01.png",
+      "imageSha256": "795d944bfcdb6b59674c48a62564c7e6d1e3c0eaa4036819014d87e2df7be4c7",
+      "criterion": "独立导出页可见“待办数据读取失败”错误标题",
+      "expectedSource": "todo/F-07-AC-05/a2; todo2026-11-06-3",
+      "captureSource": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-T03-error.json",
+      "references": [],
+      "captureSelfCheck": {
+        "method": "executor native view_image",
+        "targetPresent": true,
+        "unrelatedOverlay": false,
+        "productToastRetained": false,
+        "note": "仅核对象/时点/取景，不作视觉pass判定"
+      }
+    }
+  ]
+}

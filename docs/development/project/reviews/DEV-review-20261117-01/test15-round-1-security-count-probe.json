@@ -1,0 +1,35 @@
+{
+  "result": "REPRODUCED",
+  "method": "actual settings handler and production modules; asynchronous controlled wx IO",
+  "persistedThreshold": 15,
+  "observed": [
+    {
+      "name": "threshold_change",
+      "keys": [
+        "device_id",
+        "from",
+        "session_id",
+        "to"
+      ],
+      "item_count": "ABSENT"
+    },
+    {
+      "name": "home_view",
+      "keys": [
+        "device_id",
+        "item_count",
+        "session_id"
+      ],
+      "item_count": 1
+    },
+    {
+      "name": "analytics_toggle",
+      "keys": [
+        "device_id",
+        "enabled",
+        "session_id"
+      ],
+      "item_count": "ABSENT"
+    }
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "log": [
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795115214850,
+      "n": 1
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795115216666,
+      "n": 2
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795115216671,
+      "n": 3
+    },
+    {
+      "op": "toast",
+      "title": "导出失败，请重试",
+      "at": 1795115218831
+    },
+    {
+      "op": "toast",
+      "title": "导出失败，请重试",
+      "at": 1795115219267
+    },
+    {
+      "op": "toast",
+      "title": "导出失败，请重试",
+      "at": 1795115220236
+    }
+  ],
+  "counts": {
+    "getStorage:shelf-life-manager-v1_todo": 3
+  },
+  "pending": [],
+  "clipboard": []
+}

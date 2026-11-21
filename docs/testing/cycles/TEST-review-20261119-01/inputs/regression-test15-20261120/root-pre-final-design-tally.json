@@ -1,0 +1,18 @@
+{
+  "time": "2026-11-20T22:57:06.703967+08:00",
+  "source": "rounds/regress-test15/report.md",
+  "packageCount": 89,
+  "uniquePackageCount": 89,
+  "selectedTCCount": 30,
+  "states": {
+    "PASS": 74,
+    "FAIL": 4,
+    "BLOCKED": 11
+  },
+  "rawVisualRowCountIncludingSelfcheck": 49,
+  "rawVisualCountsIncludingSelfcheck": {
+    "fail": 6,
+    "pass": 43
+  },
+  "notAcceptanceVerdict": true
+}

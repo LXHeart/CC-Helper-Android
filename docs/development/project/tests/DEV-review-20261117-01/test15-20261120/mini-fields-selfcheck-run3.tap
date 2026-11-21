@@ -1,0 +1,47 @@
+TAP version 13
+# Subtest: ledger bad amount single/mixed errors across home/stats/detail; numeric strings preserve strict summary distinction
+ok 1 - ledger bad amount single/mixed errors across home/stats/detail; numeric strings preserve strict summary distinction
+  ---
+  duration_ms: 58.32025
+  type: 'test'
+  ...
+# Subtest: ledger two invalid dates stay accessible in current/history, excluded from totals and editable only after explicit date
+ok 2 - ledger two invalid dates stay accessible in current/history, excluded from totals and editable only after explicit date
+  ---
+  duration_ms: 6.465666
+  type: 'test'
+  ...
+# 保存失败: storageWriteFailed
+# Subtest: ledger explicit date correction failure then unrelated write and cold retains original damaged array
+ok 3 - ledger explicit date correction failure then unrelated write and cold retains original damaged array
+  ---
+  duration_ms: 6.771
+  type: 'test'
+  ...
+# Subtest: ledger successful correction merges latest target at dequeue preserving order metadata and neighbors
+ok 4 - ledger successful correction merges latest target at dequeue preserving order metadata and neighbors
+  ---
+  duration_ms: 3.691292
+  type: 'test'
+  ...
+# Subtest: weight bad latest/previous errors all consumers and retry reads corrected source giving 130/-5
+ok 5 - weight bad latest/previous errors all consumers and retry reads corrected source giving 130/-5
+  ---
+  duration_ms: 8.769917
+  type: 'test'
+  ...
+# Subtest: weight reliable strings calculate MA7 numerically without altering original types or strict summary eligibility
+ok 6 - weight reliable strings calculate MA7 numerically without altering original types or strict summary eligibility
+  ---
+  duration_ms: 3.182959
+  type: 'test'
+  ...
+1..6
+# tests 6
+# suites 0
+# pass 6
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 144.834875

@@ -1,0 +1,23 @@
+{
+  "module": "expiry",
+  "path": "pages/add/index",
+  "form": {
+    "cat": "",
+    "name": "TR19-B-候选牛奶",
+    "prod": "",
+    "shelfVal": "",
+    "shelfUnit": "m",
+    "openDate": "",
+    "openVal": "",
+    "openUnit": "m",
+    "directExpiry": "",
+    "note": "",
+    "mode": "shelf",
+    "errors": {},
+    "fromVoice": {
+      "name": true
+    }
+  },
+  "storageUnchanged": true,
+  "candidate": true
+}

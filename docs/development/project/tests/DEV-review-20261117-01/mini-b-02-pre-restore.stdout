@@ -1,0 +1,66 @@
+{
+  "ok": true,
+  "tool": "automation_evaluate",
+  "clientName": "Codex",
+  "result": {
+    "success": true,
+    "result": {
+      "result": {
+        "pages": [
+          {
+            "route": "pages/overview/index"
+          },
+          {
+            "route": "pages/kit/collage",
+            "exporting": false,
+            "picking": false,
+            "decoding": false
+          },
+          {
+            "route": "pages/kit/img",
+            "saving": false,
+            "compressing": false,
+            "picking": false
+          },
+          {
+            "route": "pages/kit/collage",
+            "exporting": false,
+            "picking": false,
+            "decoding": false
+          }
+        ],
+        "sources": {
+          "A": "http://usr/mini-b-02-A.png",
+          "B": "http://usr/mini-b-02-B.png",
+          "C": "http://usr/mini-b-02-C.png",
+          "G": "http://usr/mini-b-02-G.png",
+          "L": "http://usr/mini-b-02-L.png"
+        },
+        "exports": [
+          "http://tmp/fkpv6aIe95z4170199983fe5982eb8b5c7168239b9f6.png",
+          "http://tmp/pxGekPpRGowW62b67f53c0a03ea9f972c0f995ab00d2.png",
+          "http://tmp/bMDcRndSc7pRdd3008e4c53232a6b33d6991436322df.png",
+          "http://tmp/yrXBFKv1i64W986026c7bc26087cda191e1b826f82c8.png",
+          "http://tmp/K5bAL4J05P8237093f39d2e5f87c90c34a90bb7e290b.png",
+          "http://tmp/KOq0eYBHqVtq412509762e242019f86896a56bfb0bc9.png",
+          "http://tmp/2EeppOB6gMSd8ccf23c0b06f9badfb006312bc6eeb64.png",
+          "http://tmp/QRXW5FIALg3Ac5bccba54754c1dffeb88e2c460ba102.png",
+          "http://tmp/qc3W7zkm5Ae297958e5455948e965a25d5a01025ed8b.png",
+          "http://tmp/uHzMkDeW3Xife4482959a53b693cec7f9c7e10e6bcda.png",
+          "http://tmp/gHgAnlR3zbne2287c21a012646372ffca76a2db00be8.png",
+          "http://tmp/nNgddbf3KI9J1d04554495c5380892c0d25fdf8610dc.png",
+          "http://tmp/GuhSre2mgx0h79bbaccafdc079237f3e0e01a1fe932c.png",
+          "http://tmp/ncJp9D72hMHn6c2a9c79bc38963f1a2ffb0eff9878ca.png",
+          "http://tmp/umhwIuy1GEob2287c21a012646372ffca76a2db00be8.png",
+          "http://tmp/7zUzzD0QWmv33ef651b72dccea29f3c00a90ba38da24.png",
+          "http://tmp/e6MIoWrkjycU2287c21a012646372ffca76a2db00be8.png",
+          "http://tmp/1RksT5ctjqry26a934996920011b60212a3bffda5bdd.png",
+          "http://tmp/Bgxo0cTj0wwf748b92b6ece25529f6058cb4e6205ed1.jpg",
+          "http://tmp/yusjUDfpGzrg2e529b23afd6606f5dda1aa66c4902a2.png"
+        ],
+        "exportCount": 20,
+        "saveCount": 20
+      }
+    }
+  }
+}

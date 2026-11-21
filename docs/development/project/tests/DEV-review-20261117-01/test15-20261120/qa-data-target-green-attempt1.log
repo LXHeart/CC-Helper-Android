@@ -1,0 +1,115 @@
+TAP version 13
+# Subtest: DATA-A01 / todo001–003: pure/mixed bad records reject read, both export constructors and all mutate callbacks; raw exact
+ok 1 - DATA-A01 / todo001–003: pure/mixed bad records reject read, both export constructors and all mutate callbacks; raw exact
+  ---
+  duration_ms: 54.550792
+  type: 'test'
+  ...
+# Subtest: DATA-A02 / IF06: no-loss legacy compatibility stays readable and read-only; failed edit then independent completion and cold
+ok 2 - DATA-A02 / IF06: no-loss legacy compatibility stays readable and read-only; failed edit then independent completion and cold
+  ---
+  duration_ms: 4.906375
+  type: 'test'
+  ...
+# 保存失败: storageWriteFailed
+# internalCommitFailed
+# Subtest: DATA-B01 / expiry003 ordinary: failed scan cannot be carried by next unrelated write/cold
+ok 3 - DATA-B01 / expiry003 ordinary: failed scan cannot be carried by next unrelated write/cold
+  ---
+  duration_ms: 3.9235
+  type: 'test'
+  ...
+# 保存失败: storageWriteFailed
+# internalCommitFailed
+# Subtest: DATA-B01 / expiry003 finals: failed scan cannot be carried by next unrelated write/cold
+ok 4 - DATA-B01 / expiry003 finals: failed scan cannot be carried by next unrelated write/cold
+  ---
+  duration_ms: 3.379375
+  type: 'test'
+  ...
+# Subtest: DATA-B02 / IF09: duplicate previews do not prewrite shared DB; settled notifications exactly once
+ok 5 - DATA-B02 / IF09: duplicate previews do not prewrite shared DB; settled notifications exactly once
+  ---
+  duration_ms: 2.56625
+  type: 'test'
+  ...
+# internalCommitFailed
+# Subtest: DATA-B03 / IF09 false: internal rollback includes counters; next transaction remains live
+ok 6 - DATA-B03 / IF09 false: internal rollback includes counters; next transaction remains live
+  ---
+  duration_ms: 2.888875
+  type: 'test'
+  ...
+# internalCommitFailed
+# Subtest: DATA-B03 / IF09 throw: internal rollback includes counters; next transaction remains live
+ok 7 - DATA-B03 / IF09 throw: internal rollback includes counters; next transaction remains live
+  ---
+  duration_ms: 2.374875
+  type: 'test'
+  ...
+# internalCommitFailed
+# Subtest: DATA-B03 / IF09 reject: internal rollback includes counters; next transaction remains live
+ok 8 - DATA-B03 / IF09 reject: internal rollback includes counters; next transaction remains live
+  ---
+  duration_ms: 2.605333
+  type: 'test'
+  ...
+# Subtest: DATA-B04 / IF09: admitted user write succeeds then scan recalculates and persists
+ok 9 - DATA-B04 / IF09: admitted user write succeeds then scan recalculates and persists
+  ---
+  duration_ms: 2.902875
+  type: 'test'
+  ...
+# 保存失败: storageWriteFailed
+# Subtest: DATA-B04 / IF09: admitted user write fails then scan recalculates and persists
+ok 10 - DATA-B04 / IF09: admitted user write fails then scan recalculates and persists
+  ---
+  duration_ms: 2.405167
+  type: 'test'
+  ...
+# Subtest: DATA-B06 / home: actual consumer waits for commit, hides late tips, catches final render failure
+ok 11 - DATA-B06 / home: actual consumer waits for commit, hides late tips, catches final render failure
+  ---
+  duration_ms: 5.473916
+  type: 'test'
+  ...
+# Subtest: DATA-B06 / alert: actual consumer waits for commit, hides late tips, catches final render failure
+ok 12 - DATA-B06 / alert: actual consumer waits for commit, hides late tips, catches final render failure
+  ---
+  duration_ms: 4.41325
+  type: 'test'
+  ...
+# Subtest: DATA-C01 / expiry001 amountFen: each export re-reads main; repaired third succeeds without business writes
+ok 13 - DATA-C01 / expiry001 amountFen: each export re-reads main; repaired third succeeds without business writes
+  ---
+  duration_ms: 2.329667
+  type: 'test'
+  ...
+# Subtest: DATA-C01 / expiry001 date: each export re-reads main; repaired third succeeds without business writes
+ok 14 - DATA-C01 / expiry001 date: each export re-reads main; repaired third succeeds without business writes
+  ---
+  duration_ms: 2.43125
+  type: 'test'
+  ...
+# Subtest: DATA-C03 / IF01: export is serialized after prior write and before following write
+ok 15 - DATA-C03 / IF01: export is serialized after prior write and before following write
+  ---
+  duration_ms: 2.642542
+  type: 'test'
+  ...
+# 保存失败: storageWriteFailed
+# Subtest: DATA-C04 / expiry004: mixed close hold/failure/success; three-field payload, no items access, event throw does not stop UI
+ok 16 - DATA-C04 / expiry004: mixed close hold/failure/success; three-field payload, no items access, event throw does not stop UI
+  ---
+  duration_ms: 6.009208
+  type: 'test'
+  ...
+1..16
+# tests 16
+# suites 0
+# pass 16
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 158.061542

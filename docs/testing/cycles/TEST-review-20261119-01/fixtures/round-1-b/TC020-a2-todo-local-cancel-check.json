@@ -1,0 +1,38 @@
+{
+  "module": "todo",
+  "action": "local-cancel",
+  "pendingHeld": 1,
+  "released": {
+    "released": true,
+    "pending": 0
+  },
+  "expectedInvalid": false,
+  "stage": "review",
+  "review": {
+    "heard": "明天买牛奶",
+    "title": "TR19-B-候选待办",
+    "dueISO": "2026-11-20",
+    "dueText": "2026年11月20日",
+    "repeat": "",
+    "repeatText": "不重复",
+    "note": "",
+    "fallbackHint": ""
+  },
+  "voiceResult": null,
+  "form": null,
+  "rawStorageSameAsClear": true,
+  "networkIntercepts": [
+    {
+      "op": "asr-intercept",
+      "at": 1795102555080,
+      "outbound": false
+    },
+    {
+      "op": "extract-held",
+      "at": 1795102555083,
+      "outbound": false
+    }
+  ],
+  "oldPath": "pages/todo/capture",
+  "returnPath": "pages/todo/capture"
+}

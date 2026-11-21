@@ -1,0 +1,117 @@
+{
+  "time": "2026-11-19T19:50:32.928Z",
+  "path": "pages/alert/index",
+  "pageId": 3890,
+  "scrollTop": 0,
+  "query": {},
+  "stack": [
+    "pages/overview/index",
+    "pages/home/index",
+    "pages/alert/index"
+  ],
+  "data": {
+    "loading": false,
+    "loadError": false,
+    "L": {
+      "title": "提醒中心",
+      "expiringTitle": "即将到期",
+      "expiredTitle": "已过期",
+      "ackBtn": "先别提醒",
+      "ackAllBtn": "全部停止提醒",
+      "ackDone": "已停止提醒 {n} 件",
+      "restoreBtn": "恢复提醒",
+      "restoreDone": "已恢复提醒",
+      "mutedTitle": "已停止提醒（{n} 件）",
+      "mutedDesc": "这些物品在到期前不会再打扰你",
+      "emptyNormal": "当前没有待提醒物品",
+      "emptyMuted": "没有需要提醒的物品（{n} 件已停止提醒，可在下方恢复）",
+      "emptyNotifyOff": "已关闭到期提醒",
+      "emptyIcoLabel": "空状态插画",
+      "loadError": "提醒数据读取失败",
+      "loadErrorHint": "数据可能已损坏。重试一下，或清空后重新开始",
+      "retry": "重试",
+      "finalTitle": "终局提示",
+      "finalBody": "你 {days} 天前停止提醒的「{name}」已过期",
+      "handledBadge": "已处理",
+      "dayUnit": "天前"
+    },
+    "expiring": [
+      {
+        "id": "TR19-E1-047-A",
+        "name": "TR19-E1-047-A",
+        "catName": "食品",
+        "num": "2",
+        "unit": "天",
+        "status": "expiring",
+        "statusLabel": "即将到期",
+        "bucket": "3",
+        "ackBtn": "先别提醒"
+      },
+      {
+        "id": "TR19-E1-047-B",
+        "name": "TR19-E1-047-B",
+        "catName": "药品",
+        "num": "2",
+        "unit": "天",
+        "status": "expiring",
+        "statusLabel": "即将到期",
+        "bucket": "3",
+        "ackBtn": "先别提醒"
+      }
+    ],
+    "expired": [],
+    "muted": [
+      {
+        "id": "TR19-E1-047-C",
+        "name": "TR19-E1-047-C",
+        "catName": "食品",
+        "num": "2",
+        "unit": "天",
+        "restoreBtn": "恢复提醒"
+      }
+    ],
+    "mutedTitle": "已停止提醒（1 件）",
+    "emptyKind": "",
+    "emptyText": "",
+    "finals": [],
+    "__webviewId__": 3890
+  },
+  "storage": [
+    {
+      "key": "shelf-life-manager-v1",
+      "exists": true,
+      "type": "string",
+      "value": "{\"schemaVersion\":5,\"threshold\":7,\"notify\":true,\"dnd\":false,\"analytics\":false,\"continuousMode\":false,\"categories\":[{\"id\":\"c_food\",\"name\":\"食品\",\"def\":true,\"order\":2},{\"id\":\"c_cos\",\"name\":\"化妆品\",\"def\":true,\"order\":1},{\"id\":\"c_med\",\"name\":\"药品\",\"def\":true,\"order\":3}],\"items\":[{\"id\":\"TR19-E1-047-A\",\"name\":\"TR19-E1-047-A\",\"cat\":\"c_food\",\"directExpiry\":\"2026-11-22\",\"createdAt\":1795104000000,\"alerted\":\"3|T3|T7|T15|T30\",\"ackAt\":null,\"handledAt\":null,\"demo\":false},{\"id\":\"TR19-E1-047-B\",\"name\":\"TR19-E1-047-B\",\"cat\":\"c_med\",\"directExpiry\":\"2026-11-22\",\"createdAt\":1795104000000,\"alerted\":\"3|T3|T7|T15|T30\",\"ackAt\":null,\"handledAt\":null,\"demo\":false},{\"id\":\"TR19-E1-047-C\",\"name\":\"TR19-E1-047-C\",\"cat\":\"c_food\",\"directExpiry\":\"2026-11-22\",\"createdAt\":1795104000000,\"alerted\":\"3|T3|T7|T15|T30\",\"ackAt\":1795117807621,\"handledAt\":null,\"demo\":false},{\"id\":\"TR19-E1-047-invalid\",\"name\":\"TR19-E1-047-invalid\",\"cat\":\"c_food\",\"directExpiry\":\"bad\",\"createdAt\":1795104000000,\"alerted\":\"3|T3|T7|T15|T30\",\"ackAt\":null,\"handledAt\":null,\"demo\":false},{\"id\":\"TR19-E1-047-handled\",\"name\":\"TR19-E1-047-handled\",\"cat\":\"c_food\",\"directExpiry\":\"2026-11-22\",\"createdAt\":1795104000000,\"alerted\":\"3|T3|T7|T15|T30\",\"ackAt\":null,\"handledAt\":1795117807621,\"demo\":false}],\"weights\":[],\"weightSettings\":{\"unit\":\"jin\",\"heightCm\":null,\"targetWeightG\":null,\"targetDate\":\"\",\"onboarded\":true},\"ledgerEntries\":[],\"deviceId\":\"TR19-E1\",\"lastCategory\":null,\"lastShelfByCat\":{}}"
+    },
+    {
+      "key": "shelf-life-manager-v1_prefs",
+      "exists": true,
+      "type": "string",
+      "value": "{\"analytics\":false,\"continuousMode\":false,\"notify\":false,\"dnd\":false,\"threshold\":7,\"deviceId\":\"TR19-E1\"}"
+    },
+    {
+      "key": "shelf-life-manager-v1_todo",
+      "exists": true,
+      "type": "string",
+      "value": "{\"version\":1,\"tasks\":[],\"updatedAt\":1795117817633}"
+    },
+    {
+      "key": "shelf-life-manager-v1_corrupted",
+      "exists": false,
+      "type": "string",
+      "value": ""
+    },
+    {
+      "key": "shelf-life-manager-v1_aikey",
+      "exists": false,
+      "type": "string",
+      "value": ""
+    },
+    {
+      "key": "shelf-life-manager-v1_clear_undo",
+      "exists": false,
+      "type": "string",
+      "value": ""
+    }
+  ]
+}

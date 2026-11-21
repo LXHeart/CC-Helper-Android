@@ -1,0 +1,39 @@
+{
+  "log": [
+    {
+      "at": 1795178324852,
+      "seq": 0,
+      "op": "setStorage",
+      "key": "shelf-life-manager-v1",
+      "rule": "fail",
+      "label": "R15-029-W01",
+      "data": "{\"schemaVersion\":5,\"threshold\":7,\"notify\":false,\"dnd\":false,\"analytics\":false,\"continuousMode\":false,\"categories\":[{\"id\":\"c_food\",\"name\":\"食品\",\"def\":true,\"order\":1}],\"items\":[],\"weights\":[{\"id\":\"TR19-R15-W-0\",\"weightG\":67500,\"unit\":\"kg\",\"date\":\"2026-11-20\",\"note\":\"TR19-R15\",\"source\":\"manual\",\"rawText\":\"\",\"createdAt\":1795132800000,\"edited\":false},{\"id\":\"TR19-R15-W-1\",\"weightG\":67600,\"unit\":\"kg\",\"date\":\"2026-11-19\",\"note\":\"TR19-R15\",\"source\":\"manual\",\"rawText\":\"\",\"createdAt\":1795132800000,\"edited\":false},{\"id\":\"TR19-R15-W-2\",\"weightG\":67700,\"unit\":\"kg\",\"date\":\"2026-11-18\",\"note\":\"TR19-R15\",\"source\":\"manual\",\"rawText\":\"\",\"createdAt\":1795132800000,\"edited\":false},{\"id\":\"TR19-R15-W-3\",\"weightG\":67800,\"unit\":\"kg\",\"date\":\"2026-11-17\",\"note\":\"TR19-R15\",\"source\":\"manual\",\"rawText\":\"\",\"createdAt\":1795132800000,\"edited\":false},{\"id\":\"TR19-R15-W-4\",\"weightG\":67900,\"unit\":\"kg\",\"date\":\"2026-11-16\",\"note\":\"TR19-R15\",\"source\":\"manual\",\"rawText\":\"\",\"createdAt\":1795132800000,\"edited\":false},{\"id\":\"TR19-R15-W-5\",\"weightG\":68000,\"unit\":\"kg\",\"date\":\"2026-11-15\",\"note\":\"TR19-R15\",\"source\":\"manual\",\"rawText\":\"\",\"createdAt\":1795132800000,\"edited\":false},{\"id\":\"TR19-R15-W-6\",\"weightG\":68100,\"unit\":\"kg\",\"date\":\"2026-11-14\",\"note\":\"TR19-R15\",\"source\":\"manual\",\"rawText\":\"\",\"createdAt\":1795132800000,\"edited\":false},{\"id\":\"TR19-R15-W-7\",\"weightG\":68200,\"unit\":\"kg\",\"date\":\"2026-11-13\",\"note\":\"TR19-R15\",\"source\":\"manual\",\"rawText\":\"\",\"createdAt\":1795132800000,\"edited\":false},{\"id\":\"TR19-R15-W-8\",\"weightG\":68300,\"unit\":\"kg\",\"date\":\"2026-11-12\",\"note\":\"TR19-R15\",\"source\":\"manual\",\"rawText\":\"\",\"createdAt\":1795132800000,\"edited\":false},{\"id\":\"TR19-R15-W-9\",\"weightG\":68400,\"unit\":\"kg\",\"date\":\"2026-11-11\",\"note\":\"TR19-R15\",\"source\":\"manual\",\"rawText\":\"\",\"createdAt\":1795132800000,\"edited\":false},{\"id\":\"TR19-R15-W-10\",\"weightG\":68500,\"unit\":\"kg\",\"date\":\"2026-11-10\",\"note\":\"TR19-R15\",\"source\":\"manual\",\"rawText\":\"\",\"createdAt\":1795132800000,\"edited\":false},{\"id\":\"TR19-R15-W-11\",\"weightG\":68600,\"unit\":\"kg\",\"date\":\"2026-11-09\",\"note\":\"TR19-R15\",\"source\":\"manual\",\"rawText\":\"\",\"createdAt\":1795132800000,\"edited\":false},{\"id\":\"TR19-R15-W-12\",\"weightG\":68700,\"unit\":\"kg\",\"date\":\"2026-11-08\",\"note\":\"TR19-R15\",\"source\":\"manual\",\"rawText\":\"\",\"createdAt\":1795132800000,\"edited\":false},{\"id\":\"TR19-R15-W-13\",\"weightG\":68800,\"unit\":\"kg\",\"date\":\"2026-11-07\",\"note\":\"TR19-R15\",\"source\":\"manual\",\"rawText\":\"\",\"createdAt\":1795132800000,\"edited\":false},{\"id\":\"TR19-R15-W-14\",\"weightG\":68900,\"unit\":\"kg\",\"date\":\"2026-11-06\",\"note\":\"TR19-R15\",\"source\":\"manual\",\"rawText\":\"\",\"createdAt\":1795132800000,\"edited\":false},{\"id\":\"TR19-R15-W-15\",\"weightG\":69000,\"unit\":\"kg\",\"date\":\"2026-11-05\",\"note\":\"TR19-R15\",\"source\":\"manual\",\"rawText\":\"\",\"createdAt\":1795132800000,\"edited\":false},{\"id\":\"TR19-R15-W-16\",\"weightG\":69100,\"unit\":\"kg\",\"date\":\"2026-11-04\",\"note\":\"TR19-R15\",\"source\":\"manual\",\"rawText\":\"\",\"createdAt\":1795132800000,\"edited\":false},{\"id\":\"TR19-R15-W-17\",\"weightG\":69200,\"unit\":\"kg\",\"date\":\"2026-11-03\",\"note\":\"TR19-R15\",\"source\":\"manual\",\"rawText\":\"\",\"createdAt\":1795132800000,\"edited\":false},{\"id\":\"TR19-R15-W-18\",\"weightG\":69300,\"unit\":\"kg\",\"date\":\"2026-11-02\",\"note\":\"TR19-R15\",\"source\":\"manual\",\"rawText\":\"\",\"createdAt\":1795132800000,\"edited\":false},{\"id\":\"TR19-R15-W-19\",\"weightG\":69400,\"unit\":\"kg\",\"date\":\"2026-11-01\",\"note\":\"TR19-R15\",\"source\":\"manual\",\"rawText\":\"\",\"createdAt\":1795132800000,\"edited\":false},{\"id\":\"TR19-R15-W-20\",\"weightG\":69500,\"unit\":\"kg\",\"date\":\"2026-10-31\",\"note\":\"TR19-R15\",\"source\":\"manual\",\"rawText\":\"\",\"createdAt\":1795132800000,\"edited\":false},{\"id\":\"TR19-R15-W-21\",\"weightG\":69600,\"unit\":\"kg\",\"date\":\"2026-10-30\",\"note\":\"TR19-R15\",\"source\":\"manual\",\"rawText\":\"\",\"createdAt\":1795132800000,\"edited\":false},{\"id\":\"TR19-R15-W-22\",\"weightG\":69700,\"unit\":\"kg\",\"date\":\"2026-10-29\",\"note\":\"TR19-R15\",\"source\":\"manual\",\"rawText\":\"\",\"createdAt\":1795132800000,\"edited\":false},{\"id\":\"TR19-R15-W-23\",\"weightG\":69800,\"unit\":\"kg\",\"date\":\"2026-10-28\",\"note\":\"TR19-R15\",\"source\":\"manual\",\"rawText\":\"\",\"createdAt\":1795132800000,\"edited\":false},{\"id\":\"w_1795178324848_p2t7to\",\"weightG\":67500,\"unit\":\"jin\",\"date\":\"2026-11-20\",\"note\":\"TR19-R15-list-new\",\"source\":\"manual\",\"edited\":false,\"rawText\":\"\",\"createdAt\":1795178324847}],\"ledgerEntries\":[],\"weightSettings\":{\"unit\":\"jin\",\"heightCm\":null,\"targetWeightG\":null,\"targetDate\":\"\",\"onboarded\":true},\"deviceId\":\"TR19-R15-segment3\",\"lastCategory\":null,\"lastShelfByCat\":{}}"
+    },
+    {
+      "at": 1795178324853,
+      "seq": 1,
+      "op": "setStorageCallback",
+      "key": "shelf-life-manager-v1",
+      "type": "fail"
+    },
+    {
+      "at": 1795178324853,
+      "seq": 2,
+      "op": "toast",
+      "title": "保存失败，请重试"
+    }
+  ],
+  "pending": 0,
+  "holds": 0,
+  "rules": [
+    {
+      "api": "setStorage",
+      "key": "shelf-life-manager-v1",
+      "mode": "fail",
+      "left": 0,
+      "label": "R15-029-W01"
+    }
+  ],
+  "privacy": "success",
+  "outbound": 0
+}

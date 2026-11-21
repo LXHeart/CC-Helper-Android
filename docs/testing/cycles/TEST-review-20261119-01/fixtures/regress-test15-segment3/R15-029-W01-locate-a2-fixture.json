@@ -1,0 +1,297 @@
+{
+  "db": {
+    "schemaVersion": 5,
+    "threshold": 7,
+    "notify": false,
+    "dnd": false,
+    "analytics": false,
+    "continuousMode": false,
+    "categories": [
+      {
+        "id": "c_food",
+        "name": "食品",
+        "def": true,
+        "order": 1
+      }
+    ],
+    "items": [],
+    "weights": [
+      {
+        "id": "TR19-R15-locate-0",
+        "weightG": 68000,
+        "unit": "kg",
+        "date": "2026-11-19",
+        "note": "TR19-R15",
+        "source": "manual",
+        "rawText": "",
+        "createdAt": 1795132800000,
+        "edited": false
+      },
+      {
+        "id": "TR19-R15-locate-1",
+        "weightG": 68100,
+        "unit": "kg",
+        "date": "2026-11-18",
+        "note": "TR19-R15",
+        "source": "manual",
+        "rawText": "",
+        "createdAt": 1795132800000,
+        "edited": false
+      },
+      {
+        "id": "TR19-R15-locate-2",
+        "weightG": 68200,
+        "unit": "kg",
+        "date": "2026-11-17",
+        "note": "TR19-R15",
+        "source": "manual",
+        "rawText": "",
+        "createdAt": 1795132800000,
+        "edited": false
+      },
+      {
+        "id": "TR19-R15-locate-3",
+        "weightG": 68300,
+        "unit": "kg",
+        "date": "2026-11-16",
+        "note": "TR19-R15",
+        "source": "manual",
+        "rawText": "",
+        "createdAt": 1795132800000,
+        "edited": false
+      },
+      {
+        "id": "TR19-R15-locate-4",
+        "weightG": 68400,
+        "unit": "kg",
+        "date": "2026-11-15",
+        "note": "TR19-R15",
+        "source": "manual",
+        "rawText": "",
+        "createdAt": 1795132800000,
+        "edited": false
+      },
+      {
+        "id": "TR19-R15-locate-5",
+        "weightG": 68500,
+        "unit": "kg",
+        "date": "2026-11-14",
+        "note": "TR19-R15",
+        "source": "manual",
+        "rawText": "",
+        "createdAt": 1795132800000,
+        "edited": false
+      },
+      {
+        "id": "TR19-R15-locate-6",
+        "weightG": 68600,
+        "unit": "kg",
+        "date": "2026-11-13",
+        "note": "TR19-R15",
+        "source": "manual",
+        "rawText": "",
+        "createdAt": 1795132800000,
+        "edited": false
+      },
+      {
+        "id": "TR19-R15-locate-7",
+        "weightG": 68700,
+        "unit": "kg",
+        "date": "2026-11-12",
+        "note": "TR19-R15",
+        "source": "manual",
+        "rawText": "",
+        "createdAt": 1795132800000,
+        "edited": false
+      },
+      {
+        "id": "TR19-R15-locate-8",
+        "weightG": 68800,
+        "unit": "kg",
+        "date": "2026-11-11",
+        "note": "TR19-R15",
+        "source": "manual",
+        "rawText": "",
+        "createdAt": 1795132800000,
+        "edited": false
+      },
+      {
+        "id": "TR19-R15-locate-9",
+        "weightG": 68900,
+        "unit": "kg",
+        "date": "2026-11-10",
+        "note": "TR19-R15",
+        "source": "manual",
+        "rawText": "",
+        "createdAt": 1795132800000,
+        "edited": false
+      },
+      {
+        "id": "TR19-R15-locate-10",
+        "weightG": 69000,
+        "unit": "kg",
+        "date": "2026-11-09",
+        "note": "TR19-R15",
+        "source": "manual",
+        "rawText": "",
+        "createdAt": 1795132800000,
+        "edited": false
+      },
+      {
+        "id": "TR19-R15-locate-11",
+        "weightG": 69100,
+        "unit": "kg",
+        "date": "2026-11-08",
+        "note": "TR19-R15",
+        "source": "manual",
+        "rawText": "",
+        "createdAt": 1795132800000,
+        "edited": false
+      },
+      {
+        "id": "TR19-R15-locate-12",
+        "weightG": 69200,
+        "unit": "kg",
+        "date": "2026-11-07",
+        "note": "TR19-R15",
+        "source": "manual",
+        "rawText": "",
+        "createdAt": 1795132800000,
+        "edited": false
+      },
+      {
+        "id": "TR19-R15-locate-13",
+        "weightG": 69300,
+        "unit": "kg",
+        "date": "2026-11-06",
+        "note": "TR19-R15",
+        "source": "manual",
+        "rawText": "",
+        "createdAt": 1795132800000,
+        "edited": false
+      },
+      {
+        "id": "TR19-R15-locate-14",
+        "weightG": 69400,
+        "unit": "kg",
+        "date": "2026-11-05",
+        "note": "TR19-R15",
+        "source": "manual",
+        "rawText": "",
+        "createdAt": 1795132800000,
+        "edited": false
+      },
+      {
+        "id": "TR19-R15-locate-15",
+        "weightG": 69500,
+        "unit": "kg",
+        "date": "2026-11-04",
+        "note": "TR19-R15",
+        "source": "manual",
+        "rawText": "",
+        "createdAt": 1795132800000,
+        "edited": false
+      },
+      {
+        "id": "TR19-R15-locate-16",
+        "weightG": 69600,
+        "unit": "kg",
+        "date": "2026-11-03",
+        "note": "TR19-R15",
+        "source": "manual",
+        "rawText": "",
+        "createdAt": 1795132800000,
+        "edited": false
+      },
+      {
+        "id": "TR19-R15-locate-17",
+        "weightG": 69700,
+        "unit": "kg",
+        "date": "2026-11-02",
+        "note": "TR19-R15",
+        "source": "manual",
+        "rawText": "",
+        "createdAt": 1795132800000,
+        "edited": false
+      },
+      {
+        "id": "TR19-R15-locate-18",
+        "weightG": 69800,
+        "unit": "kg",
+        "date": "2026-11-01",
+        "note": "TR19-R15",
+        "source": "manual",
+        "rawText": "",
+        "createdAt": 1795132800000,
+        "edited": false
+      },
+      {
+        "id": "TR19-R15-locate-19",
+        "weightG": 69900,
+        "unit": "kg",
+        "date": "2026-10-31",
+        "note": "TR19-R15",
+        "source": "manual",
+        "rawText": "",
+        "createdAt": 1795132800000,
+        "edited": false
+      },
+      {
+        "id": "TR19-R15-locate-20",
+        "weightG": 70000,
+        "unit": "kg",
+        "date": "2026-10-30",
+        "note": "TR19-R15",
+        "source": "manual",
+        "rawText": "",
+        "createdAt": 1795132800000,
+        "edited": false
+      },
+      {
+        "id": "TR19-R15-locate-21",
+        "weightG": 70100,
+        "unit": "kg",
+        "date": "2026-10-29",
+        "note": "TR19-R15",
+        "source": "manual",
+        "rawText": "",
+        "createdAt": 1795132800000,
+        "edited": false
+      },
+      {
+        "id": "TR19-R15-locate-22",
+        "weightG": 70200,
+        "unit": "kg",
+        "date": "2026-10-28",
+        "note": "TR19-R15",
+        "source": "manual",
+        "rawText": "",
+        "createdAt": 1795132800000,
+        "edited": false
+      },
+      {
+        "id": "TR19-R15-locate-23",
+        "weightG": 70300,
+        "unit": "kg",
+        "date": "2026-10-27",
+        "note": "TR19-R15",
+        "source": "manual",
+        "rawText": "",
+        "createdAt": 1795132800000,
+        "edited": false
+      }
+    ],
+    "weightSettings": {
+      "unit": "jin",
+      "heightCm": null,
+      "targetWeightG": null,
+      "targetDate": "",
+      "onboarded": true
+    },
+    "ledgerEntries": [],
+    "deviceId": "TR19-R15-segment3",
+    "lastCategory": null,
+    "lastShelfByCat": {}
+  },
+  "todo": []
+}

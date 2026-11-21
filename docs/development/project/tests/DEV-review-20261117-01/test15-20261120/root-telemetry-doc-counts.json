@@ -1,0 +1,17 @@
+{
+  "at": "2026-11-20T13:26:09.587518+08:00",
+  "basis": "qa-telemetry-npm-full.json/tap",
+  "files": [
+    {
+      "path": "README.md",
+      "before_sha256": "ed5e398d29f63185af7113439a82c91ba3b92a42d4e5e9d38872a5170520563e",
+      "after_sha256": "49105323420d8d6f213e6e3883cf2aeff4088b791e50667aa67c891687333716"
+    },
+    {
+      "path": "docs/requirements/handoff.md",
+      "before_sha256": "d9f453db13be55014801e55f41917b7eaf8bf7d28a67ec3f9d4ec5635018820b",
+      "after_sha256": "886d39a9123513d55c47aaf4d58308cf4ae48011167c59de0c5a646221287740"
+    }
+  ],
+  "change": "mechanical 57 -> 58 test files, 1045 -> 1051 tests only; source259 unchanged"
+}

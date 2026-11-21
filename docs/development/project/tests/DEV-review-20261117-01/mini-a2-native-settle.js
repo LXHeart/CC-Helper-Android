@@ -1,0 +1,1 @@
+function(){var a=getApp();return a.globalData.ready.then(function(r){getCurrentPages().slice(-1)[0].onShow();return {state:r.state,writable:r.writable,maintenance:r.maintenance,pending:a._miniA2.pending,SDK:wx.getSystemInfoSync().SDKVersion};});}

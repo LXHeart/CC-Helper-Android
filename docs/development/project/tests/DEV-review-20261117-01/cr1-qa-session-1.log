@@ -1,0 +1,135 @@
+start 2026-11-18T20:35:00+08:00 
+command node --test miniprogram/tests/review-cr1-session.test.js 
+node v22.22.3
+{
+  "schema": "fused-file-baseline-v1",
+  "ok": true,
+  "changed_files": [],
+  "aggregate_sha256": "0bdb3d36afaf78e2e4c8217e99bb6f20ac8b785aa969ec29e1a4076c615697f8"
+}
+TAP version 13
+# storageRemoveFailed shelf-life-manager-v1_prefs
+# Subtest: CR1 AD001 rollback restored, last business read and explicit retry fail, next retry qualifies actual unrelated write
+ok 1 - CR1 AD001 rollback restored, last business read and explicit retry fail, next retry qualifies actual unrelated write
+  ---
+  duration_ms: 72.733917
+  type: 'test'
+  ...
+# storageRemoveFailed shelf-life-manager-v1_clear_undo
+# Subtest: CR1 AD014 journal gone, one protected target ioError on recovery, release only on confirmed five absences
+not ok 2 - CR1 AD014 journal gone, one protected target ioError on recovery, release only on confirmed five absences
+  ---
+  duration_ms: 6.381667
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/review-cr1-session.test.js:51:46'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    2 !== 1
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 1
+  actual: 2
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (/Users/LXH/claude/CC Helper/miniprogram/tests/review-cr1-session.test.js:75:69)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# storageRemoveFailed shelf-life-manager-v1_clear_undo
+# (node:12312) ExperimentalWarning: The MockTimers API is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: CR1 AD014 journal gone, one protected target present on recovery, release only on confirmed five absences
+not ok 3 - CR1 AD014 journal gone, one protected target present on recovery, release only on confirmed five absences
+  ---
+  duration_ms: 4.732666
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/review-cr1-session.test.js:51:46'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    2 !== 1
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 1
+  actual: 2
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (/Users/LXH/claude/CC Helper/miniprogram/tests/review-cr1-session.test.js:75:69)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: CR1 AD002/003/016 dual settings, selected weight date/unit and four live details cancel
+ok 4 - CR1 AD002/003/016 dual settings, selected weight date/unit and four live details cancel
+  ---
+  duration_ms: 11.338584
+  type: 'test'
+  ...
+# storageRemoveFailed shelf-life-manager-v1_prefs
+# Subtest: CR1 AD002/003/016 dual settings, selected weight date/unit and four live details fail
+ok 5 - CR1 AD002/003/016 dual settings, selected weight date/unit and four live details fail
+  ---
+  duration_ms: 8.811416
+  type: 'test'
+  ...
+# Subtest: CR1 AD002/003/016 dual settings, selected weight date/unit and four live details todo
+ok 6 - CR1 AD002/003/016 dual settings, selected weight date/unit and four live details todo
+  ---
+  duration_ms: 7.607708
+  type: 'test'
+  ...
+# Subtest: CR1 AD002/003/016 dual settings, selected weight date/unit and four live details all
+ok 7 - CR1 AD002/003/016 dual settings, selected weight date/unit and four live details all
+  ---
+  duration_ms: 10.526417
+  type: 'test'
+  ...
+# Subtest: CR1 AD010 pre-clear consent and actual clear result determine event absentConsent
+ok 8 - CR1 AD010 pre-clear consent and actual clear result determine event absentConsent
+  ---
+  duration_ms: 4.113458
+  type: 'test'
+  ...
+# Subtest: CR1 AD010 pre-clear consent and actual clear result determine event committed
+ok 9 - CR1 AD010 pre-clear consent and actual clear result determine event committed
+  ---
+  duration_ms: 3.781375
+  type: 'test'
+  ...
+# Subtest: CR1 AD010 pre-clear consent and actual clear result determine event cancel
+ok 10 - CR1 AD010 pre-clear consent and actual clear result determine event cancel
+  ---
+  duration_ms: 3.170667
+  type: 'test'
+  ...
+# storageRemoveFailed shelf-life-manager-v1
+# Subtest: CR1 AD010 pre-clear consent and actual clear result determine event failure
+ok 11 - CR1 AD010 pre-clear consent and actual clear result determine event failure
+  ---
+  duration_ms: 5.363125
+  type: 'test'
+  ...
+# AD013 enabling held / same ledger onShow / ordinary=0
+# 保存失败: storageWriteFailed
+# AD013 fail callback / same ledger onShow / ordinary=0
+# AD013 successful write / analytics_toggle / same ledger onShow / ledger_home_view=1
+# Subtest: CR1 AD013 ordinary ledger onShow during enabling, rollback and committed positive control
+ok 12 - CR1 AD013 ordinary ledger onShow during enabling, rollback and committed positive control
+  ---
+  duration_ms: 6.111625
+  type: 'test'
+  ...
+1..12
+# tests 12
+# suites 0
+# pass 10
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 204.087792
+end 2026-11-18T20:35:00+08:00 exit 1

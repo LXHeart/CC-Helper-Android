@@ -1,0 +1,9 @@
+{
+  "at": "2026-11-20T11:07:08.789023+08:00",
+  "staged_sha256": "ac21981b4ae32af921415e1f5607a58e0f8560c6265b597591f0130b8fe7ed08",
+  "staged_names": "R100\tdocs/testing/coverage.md\tdocs/testing/history/2026-10-28-defect-fix-e2e/coverage.md\nR100\tdocs/testing/test-cases.md\tdocs/testing/history/2026-10-28-defect-fix-e2e/test-cases.md\nR100\tdocs/testing/test-plan.md\tdocs/testing/history/2026-10-28-defect-fix-e2e/test-plan.md\n",
+  "tools_before": {
+    "minicheck": "1d2549c3fa541288f597c3bf951be8bcca2adb41e7127e3970995debbc3589bd",
+    "mutation-check": "02d63ecec8228483e26337c7d7b46bdcbe3f94d02ea2425e11599fda3931e778"
+  }
+}

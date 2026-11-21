@@ -1,0 +1,115 @@
+{
+ "path": "pages/ledger/add",
+ "sel": {
+  ".cat-opt": [
+   {
+    "left": 16,
+    "top": 351,
+    "width": 171.5,
+    "height": 44,
+    "text": "餐饮",
+    "cls": "cat-opt"
+   },
+   {
+    "left": 187.5,
+    "top": 351,
+    "width": 171.5,
+    "height": 44,
+    "text": "交通",
+    "cls": "cat-opt"
+   },
+   {
+    "left": 16,
+    "top": 395,
+    "width": 171.5,
+    "height": 44,
+    "text": "购物",
+    "cls": "cat-opt"
+   },
+   {
+    "left": 187.5,
+    "top": 395,
+    "width": 171.5,
+    "height": 44,
+    "text": "日用",
+    "cls": "cat-opt"
+   },
+   {
+    "left": 16,
+    "top": 439,
+    "width": 171.5,
+    "height": 44,
+    "text": "居家",
+    "cls": "cat-opt"
+   },
+   {
+    "left": 187.5,
+    "top": 439,
+    "width": 171.5,
+    "height": 44,
+    "text": "医疗",
+    "cls": "cat-opt"
+   },
+   {
+    "left": 16,
+    "top": 483,
+    "width": 171.5,
+    "height": 44,
+    "text": "娱乐",
+    "cls": "cat-opt"
+   },
+   {
+    "left": 187.5,
+    "top": 483,
+    "width": 171.5,
+    "height": 44,
+    "text": "通信",
+    "cls": "cat-opt"
+   },
+   {
+    "left": 16,
+    "top": 527,
+    "width": 171.5,
+    "height": 44,
+    "text": "学习",
+    "cls": "cat-opt"
+   },
+   {
+    "left": 187.5,
+    "top": 527,
+    "width": 171.5,
+    "height": 44,
+    "text": "人情",
+    "cls": "cat-opt"
+   },
+   {
+    "left": 16,
+    "top": 571,
+    "width": 171.5,
+    "height": 44,
+    "text": "其他支出",
+    "cls": "cat-opt"
+   }
+  ],
+  ".sheet": [
+   {
+    "left": 0,
+    "top": 306.5,
+    "width": 375,
+    "height": 414.5,
+    "text": "选分类餐饮交通购物日用居家医疗娱乐通信学习人情其他支出取消",
+    "cls": "sheet"
+   }
+  ],
+  ".cat-list": [
+   {
+    "left": 16,
+    "top": 351,
+    "width": 343,
+    "height": 264,
+    "text": "餐饮交通购物日用居家医疗娱乐通信学习人情其他支出",
+    "cls": "cat-list"
+   }
+  ]
+ }
+}

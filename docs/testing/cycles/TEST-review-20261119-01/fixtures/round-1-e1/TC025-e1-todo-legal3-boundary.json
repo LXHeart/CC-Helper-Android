@@ -1,0 +1,62 @@
+{
+  "log": [
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795115119578,
+      "n": 1
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795115121403,
+      "n": 2
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795115121407,
+      "n": 3
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795115122188,
+      "n": 4
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795115123258,
+      "n": 5
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795115123260,
+      "n": 6
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795115124484,
+      "n": 7
+    },
+    {
+      "op": "clipboard",
+      "at": 1795115124485
+    },
+    {
+      "op": "toast",
+      "title": "已复制到剪贴板",
+      "at": 1795115124485
+    }
+  ],
+  "counts": {
+    "getStorage:shelf-life-manager-v1_todo": 7
+  },
+  "pending": [],
+  "clipboard": [
+    "{\n  \"version\": 1,\n  \"updatedAt\": 1795115113795,\n  \"tasks\": [\n    {\n      \"id\": \"TR19-E1-025-T1\",\n      \"title\": \"TR19-E1-025-T1\",\n      \"dueISO\": \"2026-11-20\",\n      \"repeat\": \"\",\n      \"note\": \"TR19\",\n      \"source\": \"manual\",\n      \"done\": false,\n      \"doneAt\": null,\n      \"createdAt\": \"2026-11-19T19:05:13.776Z\"\n    },\n    {\n      \"id\": \"TR19-E1-025-T2\",\n      \"title\": \"TR19-E1-025-T2\",\n      \"dueISO\": \"\",\n      \"repeat\": \"\",\n      \"note\": \"TR19\",\n      \"source\": \"manual\",\n      \"done\": false,\n      \"doneAt\": null,\n      \"createdAt\": \"2026-11-19T19:05:13.776Z\"\n    },\n    {\n      \"id\": \"TR19-E1-025-T3\",\n      \"title\": \"TR19-E1-025-T3\",\n      \"dueISO\": \"2026-11-19\",\n      \"repeat\": \"\",\n      \"note\": \"TR19\",\n      \"source\": \"manual\",\n      \"done\": true,\n      \"doneAt\": \"2026-11-19T19:05:13.776Z\",\n      \"createdAt\": \"2026-11-19T19:05:13.776Z\"\n    }\n  ],\n  \"exportedAt\": 1795115124485\n}"
+  ]
+}

@@ -1,0 +1,43 @@
+{
+  "db": {
+    "schemaVersion": 1,
+    "threshold": 7,
+    "notify": false,
+    "dnd": false,
+    "analytics": false,
+    "continuousMode": false,
+    "categories": [
+      {
+        "id": "c_food",
+        "name": "食品",
+        "def": true,
+        "order": 2
+      },
+      {
+        "id": "c_cos",
+        "name": "化妆品",
+        "def": true,
+        "order": 1
+      },
+      {
+        "id": "c_med",
+        "name": "药品",
+        "def": true,
+        "order": 3
+      }
+    ],
+    "items": [
+      {
+        "id": "TR19-A-item",
+        "name": "TR19A",
+        "cat": "c_food",
+        "directExpiry": "2026-12-31",
+        "createdAt": 1795091997750
+      }
+    ],
+    "deviceId": "TR19-A",
+    "lastCategory": null,
+    "lastShelfByCat": {}
+  },
+  "tasks": []
+}

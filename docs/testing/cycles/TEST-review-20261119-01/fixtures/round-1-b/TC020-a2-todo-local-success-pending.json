@@ -1,0 +1,35 @@
+{
+  "pending": 1,
+  "log": [
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795102600766,
+      "n": 1
+    },
+    {
+      "op": "authorize",
+      "scope": "scope.record",
+      "at": 1795102602393,
+      "controlled": true
+    },
+    {
+      "op": "rec-start",
+      "at": 1795102602393
+    },
+    {
+      "op": "rec-stop",
+      "at": 1795102603317
+    },
+    {
+      "op": "asr-intercept",
+      "at": 1795102603324,
+      "outbound": false
+    },
+    {
+      "op": "extract-held",
+      "at": 1795102603325,
+      "outbound": false
+    }
+  ]
+}

@@ -1,0 +1,66 @@
+{
+  "source": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment3/R15-043-L02-overview-after.json",
+  "sha256": "788d639f49c58b69ab1f0eeeef6351e66a070fee079c22176ef5ec34dab4b179",
+  "time": "2026-11-20T12:36:50.329Z",
+  "localDate": "2026-11-20",
+  "pageId": 6603,
+  "expected": {
+    "itemError": false,
+    "itemActive": 0,
+    "itemExpired": 0,
+    "itemExpiring": 0,
+    "ledgerError": false,
+    "ledgerExpense": "¥123.45",
+    "ledgerIncome": "今日收入 ¥0.00",
+    "ledgerCountText": "今日 1 笔",
+    "todoError": false,
+    "todoDue": 0,
+    "todoOverdue": 0,
+    "weightError": false,
+    "weightValue": "",
+    "weightDeltaText": ""
+  },
+  "actual": {
+    "itemError": false,
+    "itemActive": 0,
+    "itemExpired": 0,
+    "itemExpiring": 0,
+    "ledgerError": false,
+    "ledgerExpense": "¥123.45",
+    "ledgerIncome": "今日收入 ¥0.00",
+    "ledgerCountText": "今日 1 笔",
+    "todoError": false,
+    "todoDue": 0,
+    "todoOverdue": 0,
+    "weightError": false,
+    "weightValue": "",
+    "weightDeltaText": ""
+  },
+  "independentValues": {
+    "ledgerIntegerFen": {
+      "expense": 12345,
+      "income": 0,
+      "todayCount": 1,
+      "historyCount": 1
+    }
+  },
+  "checks": {
+    "actualOverview": true,
+    "itemError": true,
+    "itemActive": true,
+    "itemExpired": true,
+    "itemExpiring": true,
+    "ledgerError": true,
+    "ledgerExpense": true,
+    "ledgerIncome": true,
+    "ledgerCountText": true,
+    "todoError": true,
+    "todoDue": true,
+    "todoOverdue": true,
+    "weightError": true,
+    "weightValue": true,
+    "weightDeltaText": true
+  },
+  "status": "PASS",
+  "member": "ledger-repair-impossible-date"
+}

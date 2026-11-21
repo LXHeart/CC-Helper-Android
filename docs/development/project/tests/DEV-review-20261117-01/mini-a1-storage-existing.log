@@ -1,0 +1,369 @@
+TAP version 13
+# Subtest: save：主键走**异步** wx.setStorage，影子键走**同步** wx.setStorageSync
+not ok 1 - save：主键走**异步** wx.setStorage，影子键走**同步** wx.setStorageSync
+  ---
+  duration_ms: 1.311958
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/storage.test.js:74:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    false !== true
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: 'strictEqual'
+  stack: |-
+    /Users/LXH/claude/CC Helper/miniprogram/tests/storage.test.js:79:12
+  ...
+# Subtest: save：**影子键写入在主键成功之后**（顺序是可保证的事实）
+not ok 2 - save：**影子键写入在主键成功之后**（顺序是可保证的事实）
+  ---
+  duration_ms: 0.262375
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/storage.test.js:85:1'
+  failureType: 'testCodeFailure'
+  error: '影子键必须**后**写：'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    /Users/LXH/claude/CC Helper/miniprogram/tests/storage.test.js:95:12
+  ...
+# Subtest: save：主键失败 → 返回 false + 弹「保存失败，请重试」（icon:'none'），且**不弹成功提示**
+ok 3 - save：主键失败 → 返回 false + 弹「保存失败，请重试」（icon:'none'），且**不弹成功提示**
+  ---
+  duration_ms: 0.143583
+  type: 'test'
+  ...
+# Subtest: save(quiet)：失败**不弹 toast**，但**必须 console.warn**
+not ok 4 - save(quiet)：失败**不弹 toast**，但**必须 console.warn**
+  ---
+  duration_ms: 0.158542
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/storage.test.js:114:1'
+  failureType: 'testCodeFailure'
+  error: 'quiet 写失败必须 console.warn 留痕'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (/Users/LXH/claude/CC Helper/miniprogram/tests/storage.test.js:127:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: commit：成功 → 只在 success 分支弹 okMsg
+not ok 5 - commit：成功 → 只在 success 分支弹 okMsg
+  ---
+  duration_ms: 0.246083
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/storage.test.js:130:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    false !== true
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: 'strictEqual'
+  stack: |-
+    /Users/LXH/claude/CC Helper/miniprogram/tests/storage.test.js:139:12
+  ...
+# Subtest: commit：失败 → 回滚（**快照式**）+ 不弹 okMsg + 弹失败提示
+ok 6 - commit：失败 → 回滚（**快照式**）+ 不弹 okMsg + 弹失败提示
+  ---
+  duration_ms: 0.106584
+  type: 'test'
+  ...
+# Subtest: commit：回滚是**快照式**，不是自减（EVER_ADDED 从 7 被改成 100 → 回滚后仍是 7）
+ok 7 - commit：回滚是**快照式**，不是自减（EVER_ADDED 从 7 被改成 100 → 回滚后仍是 7）
+  ---
+  duration_ms: 0.148875
+  type: 'test'
+  ...
+# Subtest: commit：apply 抛异常 → 同样回滚 + 弹失败提示（不吞异常、不崩页面）
+ok 8 - commit：apply 抛异常 → 同样回滚 + 弹失败提示（不吞异常、不崩页面）
+  ---
+  duration_ms: 0.0865
+  type: 'test'
+  ...
+# Subtest: clearAll：**同时删掉 `_corrupted` 副本**（DoD 63 / §14.4 ④；CR-009：返回结构化结果）
+ok 9 - clearAll：**同时删掉 `_corrupted` 副本**（DoD 63 / §14.4 ④；CR-009：返回结构化结果）
+  ---
+  duration_ms: 0.915834
+  type: 'test'
+  ...
+# Subtest: clearAll：items **归零**，但**默认分类保留**（DoD 23）——清空后应用仍可用
+ok 10 - clearAll：items **归零**，但**默认分类保留**（DoD 23）——清空后应用仍可用
+  ---
+  duration_ms: 0.485084
+  type: 'test'
+  ...
+# Subtest: load：主键有效 → 恢复物品与设置；`everAdded` 从影子键恢复
+ok 11 - load：主键有效 → 恢复物品与设置；`everAdded` 从影子键恢复
+  ---
+  duration_ms: 1.079125
+  type: 'test'
+  ...
+# Subtest: load：主键损坏 → corrupted=true + 重置为空 + **沿用旧 deviceId**（DoD 64）
+not ok 12 - load：主键损坏 → corrupted=true + 重置为空 + **沿用旧 deviceId**（DoD 64）
+  ---
+  duration_ms: 0.207167
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/storage.test.js:248:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    1 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 1
+  operator: 'strictEqual'
+  stack: |-
+    /Users/LXH/claude/CC Helper/miniprogram/tests/storage.test.js:255:12
+    async TestContext.<anonymous> (/Users/LXH/claude/CC Helper/miniprogram/tests/storage.test.js:252:3)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: load：JSON 合法但**结构错**（items 不是数组）→ 同样判损坏
+ok 13 - load：JSON 合法但**结构错**（items 不是数组）→ 同样判损坏
+  ---
+  duration_ms: 0.117167
+  type: 'test'
+  ...
+# Subtest: 读盘状态 · 键不存在 → **empty**（不是错误态：新用户第一次进不该看到「读取失败」）
+not ok 14 - 读盘状态 · 键不存在 → **empty**（不是错误态：新用户第一次进不该看到「读取失败」）
+  ---
+  duration_ms: 1.735875
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/todo-store.test.js:74:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    'ioError' !== 'empty'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'empty'
+  actual: 'ioError'
+  operator: 'strictEqual'
+  stack: |-
+    /Users/LXH/claude/CC Helper/miniprogram/tests/todo-store.test.js:78:12
+    async TestContext.<anonymous> (/Users/LXH/claude/CC Helper/miniprogram/tests/todo-store.test.js:76:3)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: 读盘状态 · 正常数据 → **ok** + 条目已归一化
+ok 15 - 读盘状态 · 正常数据 → **ok** + 条目已归一化
+  ---
+  duration_ms: 0.447916
+  type: 'test'
+  ...
+# Subtest: 读盘状态 · **JSON 解析失败 → corrupted**（绝不能落到 empty：那是在说谎）
+ok 16 - 读盘状态 · **JSON 解析失败 → corrupted**（绝不能落到 empty：那是在说谎）
+  ---
+  duration_ms: 1.37275
+  type: 'test'
+  ...
+# Subtest: 读盘状态 · **结构不对（tasks 不是数组）→ corrupted**（合法 JSON ≠ 合法待办数据）
+ok 17 - 读盘状态 · **结构不对（tasks 不是数组）→ corrupted**（合法 JSON ≠ 合法待办数据）
+  ---
+  duration_ms: 0.131458
+  type: 'test'
+  ...
+# Subtest: 读盘状态 · **版本不认识 → badVersion**（形状可能变了 → 不猜、不当空）
+ok 18 - 读盘状态 · **版本不认识 → badVersion**（形状可能变了 → 不猜、不当空）
+  ---
+  duration_ms: 0.109125
+  type: 'test'
+  ...
+# Subtest: 读盘状态 · 旧格式（裸数组）→ **ok**（向后兼容，不误判成损坏）
+ok 19 - 读盘状态 · 旧格式（裸数组）→ **ok**（向后兼容，不误判成损坏）
+  ---
+  duration_ms: 0.159709
+  type: 'test'
+  ...
+# Subtest: 脏条目必须在**进内存前**归一化（走 L1 的 `normTasks`，唯一一份）
+ok 20 - 脏条目必须在**进内存前**归一化（走 L1 的 `normTasks`，唯一一份）
+  ---
+  duration_ms: 0.66425
+  type: 'test'
+  ...
+# Subtest: `load()` 是**宽容版**：坏数据也返回数组（角标计数等场景用），但**状态仍由 `loadState()` 给**
+ok 21 - `load()` 是**宽容版**：坏数据也返回数组（角标计数等场景用），但**状态仍由 `loadState()` 给**
+  ---
+  duration_ms: 0.203708
+  type: 'test'
+  ...
+# Subtest: 写入：**独立 key** + 带版本号（`version` / `tasks` / `updatedAt`）
+not ok 22 - 写入：**独立 key** + 带版本号（`version` / `tasks` / `updatedAt`）
+  ---
+  duration_ms: 1.182625
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/todo-store.test.js:164:1'
+  failureType: 'testCodeFailure'
+  error: 'todoStore.save is not a function'
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    /Users/LXH/claude/CC Helper/miniprogram/tests/todo-store.test.js:167:32
+    async TestContext.<anonymous> (/Users/LXH/claude/CC Helper/miniprogram/tests/todo-store.test.js:166:3)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: 写入失败 → **返回 false**（页面据此提示「保存失败」，不假装成功）
+not ok 23 - 写入失败 → **返回 false**（页面据此提示「保存失败」，不假装成功）
+  ---
+  duration_ms: 0.478375
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/todo-store.test.js:181:1'
+  failureType: 'testCodeFailure'
+  error: 'todoStore.save is not a function'
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    /Users/LXH/claude/CC Helper/miniprogram/tests/todo-store.test.js:184:32
+    async TestContext.<anonymous> (/Users/LXH/claude/CC Helper/miniprogram/tests/todo-store.test.js:183:3)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: 清空：**只删待办那一个 key**（其他工具的数据与识别密钥不受影响 · F-07-AC-04）
+not ok 24 - 清空：**只删待办那一个 key**（其他工具的数据与识别密钥不受影响 · F-07-AC-04）
+  ---
+  duration_ms: 0.376708
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/todo-store.test.js:189:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    清空后是空态，不是错误态
+    
+    'ioError' !== 'empty'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'empty'
+  actual: 'ioError'
+  operator: 'strictEqual'
+  stack: |-
+    /Users/LXH/claude/CC Helper/miniprogram/tests/todo-store.test.js:199:12
+    async TestContext.<anonymous> (/Users/LXH/claude/CC Helper/miniprogram/tests/todo-store.test.js:193:3)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: 角标计数：`countPending()` 只数**未完成**（今日总览概览卡用）
+ok 25 - 角标计数：`countPending()` 只数**未完成**（今日总览概览卡用）
+  ---
+  duration_ms: 0.195334
+  type: 'test'
+  ...
+# Subtest: **L1 口径对拍**：存储层归一化出来的条目，与 L1 `normTasks` 的结果逐字相同
+ok 26 - **L1 口径对拍**：存储层归一化出来的条目，与 L1 `normTasks` 的结果逐字相同
+  ---
+  duration_ms: 0.230417
+  type: 'test'
+  ...
+# Subtest: `mutate`：读盘**正常** → 改完写回（写路径的正常闭环）
+ok 27 - `mutate`：读盘**正常** → 改完写回（写路径的正常闭环）
+  ---
+  duration_ms: 0.336833
+  type: 'test'
+  ...
+# Subtest: ⚠️ **`mutate`：存储坏了 → 一条都不许写**（否则「删一条」会把它余下的全覆盖掉）
+ok 28 - ⚠️ **`mutate`：存储坏了 → 一条都不许写**（否则「删一条」会把它余下的全覆盖掉）
+  ---
+  duration_ms: 0.087792
+  type: 'test'
+  ...
+# Subtest: ⚠️ **`mutate`：版本不认识 → 一条都不许写**（旧数据其实还在，只是形状变了）
+ok 29 - ⚠️ **`mutate`：版本不认识 → 一条都不许写**（旧数据其实还在，只是形状变了）
+  ---
+  duration_ms: 0.072958
+  type: 'test'
+  ...
+# Subtest: `mutate`：改写函数返回 `null` → **不写**（找不到那条 → 什么都不做）
+ok 30 - `mutate`：改写函数返回 `null` → **不写**（找不到那条 → 什么都不做）
+  ---
+  duration_ms: 0.076
+  type: 'test'
+  ...
+# Subtest: `mutate`：写盘失败 → `ok=false` / `reason='saveFailed'`（界面据此提示，不假装成功）
+ok 31 - `mutate`：写盘失败 → `ok=false` / `reason='saveFailed'`（界面据此提示，不假装成功）
+  ---
+  duration_ms: 0.083458
+  type: 'test'
+  ...
+# Subtest: `isReadError()`：**只有 corrupted / badVersion 算「读不出来」**（empty / ok 都不算）
+ok 32 - `isReadError()`：**只有 corrupted / badVersion 算「读不出来」**（empty / ok 都不算）
+  ---
+  duration_ms: 0.036458
+  type: 'test'
+  ...
+# Subtest: ⚠️ **`mutate`：空库（键不存在）→ 必须能写**（r63 P0：否则新用户一条待办都存不进去）
+not ok 33 - ⚠️ **`mutate`：空库（键不存在）→ 必须能写**（r63 P0：否则新用户一条待办都存不进去）
+  ---
+  duration_ms: 0.131584
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/todo-store.test.js:313:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    空库必须允许写（空库里**没有任何东西可覆盖**）
+    
+    false !== true
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: 'strictEqual'
+  stack: |-
+    /Users/LXH/claude/CC Helper/miniprogram/tests/todo-store.test.js:323:12
+    async TestContext.<anonymous> (/Users/LXH/claude/CC Helper/miniprogram/tests/todo-store.test.js:317:3)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: ⚠️ **`mutate`：空库时改写函数**必须被调用**（不许被「读不出来」的分支提前挡掉）
+not ok 34 - ⚠️ **`mutate`：空库时改写函数**必须被调用**（不许被「读不出来」的分支提前挡掉）
+  ---
+  duration_ms: 0.101458
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/todo-store.test.js:333:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    空库不是读不出来 → 改写函数必须跑
+    
+    false !== true
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: 'strictEqual'
+  stack: |-
+    /Users/LXH/claude/CC Helper/miniprogram/tests/todo-store.test.js:338:12
+    async TestContext.<anonymous> (/Users/LXH/claude/CC Helper/miniprogram/tests/todo-store.test.js:335:3)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..34
+# tests 34
+# suites 0
+# pass 23
+# fail 11
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 86.719542

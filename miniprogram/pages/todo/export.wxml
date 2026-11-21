@@ -29,7 +29,7 @@
       <view wx:if="{{!hasTasks}}" class="td-exp-none">{{L.export.empty}}</view>
       <block wx:else>
         <!-- ① 复制到剪贴板（**剪贴板是隐私接口** → 内部先过隐私授权） -->
-        <button class="btn-primary td-btn-full" bindtap="onCopy">{{L.export.copy}}</button>
+        <button class="btn-primary td-btn-full" id="agree-btn" open-type="agreePrivacyAuthorization" bindagreeprivacyauthorization="onAgreePrivacy" bindtap="onCopy">{{L.export.copy}}</button>
         <!-- ② 分享文件（**失败不许提示「已分享」** · F-07 / D-207） -->
         <button class="btn-ghost td-btn-full td-btn-gap" bindtap="onShare">{{L.export.share}}</button>
       </block>

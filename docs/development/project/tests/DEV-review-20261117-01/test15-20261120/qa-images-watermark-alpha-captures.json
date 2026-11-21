@@ -1,0 +1,11 @@
+[
+  {
+    "path": "http://usr/cc-helper-work/work-1795139631898-5-he1iucv0il.jpg",
+    "bytes": 9713,
+    "fail": false,
+    "w": 300,
+    "h": 200,
+    "sha256": "b482d4af18f2ce525d8f68356a6ae30b85b60b0d8e976cac0006509a087fd717",
+    "local": "qa-images-watermark-alpha-1.jpg"
+  }
+]

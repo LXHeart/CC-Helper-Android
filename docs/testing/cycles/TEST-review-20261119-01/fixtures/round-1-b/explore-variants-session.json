@@ -1,0 +1,590 @@
+{
+  "start": "2026-11-19T16:13:16.753Z",
+  "now": "2026-11-19T16:23:34.807Z",
+  "priorActiveMs": 299794,
+  "segmentElapsedMs": 618054,
+  "totalActiveMs": 917848,
+  "steps": [
+    {
+      "n": "EXP-B-V01",
+      "source": "ledger",
+      "scope": "todo",
+      "mode": "cancel",
+      "businessDay": "2026-11-20",
+      "hypothesis": "ledger来源经过快速设置分组及子页后todo/cancel，应回原来源；草稿按清理范围保留或失效，其他记录不受无关切组影响。",
+      "rapidGroups": [
+        "common",
+        "weight",
+        "expiry",
+        "todo",
+        "ledger"
+      ],
+      "rapidMs": 211,
+      "subReturns": [
+        {
+          "expected": "weight",
+          "actual": "weight",
+          "path": "pages/settings/index"
+        },
+        {
+          "expected": "ledger",
+          "actual": "ledger",
+          "path": "pages/settings/index"
+        }
+      ],
+      "undo": null,
+      "checks": {
+        "sourceReturned": true,
+        "subgroupReturned": true,
+        "todoDraftLifecycle": true,
+        "newDraftSurvivesReturn": true,
+        "noNewPending": true,
+        "storageExact": true,
+        "ledgerDraftPreserved": true
+      },
+      "overviewTodoDue": 1,
+      "fixtureDue": "2026-11-20",
+      "evidencePrefix": "EXP-B-V01"
+    },
+    {
+      "n": "EXP-B-V02",
+      "source": "weight",
+      "scope": "todo",
+      "mode": "fail",
+      "businessDay": "2026-11-20",
+      "hypothesis": "weight来源经过快速设置分组及子页后todo/fail，应回原来源；草稿按清理范围保留或失效，其他记录不受无关切组影响。",
+      "rapidGroups": [
+        "ledger",
+        "todo",
+        "expiry",
+        "common",
+        "weight"
+      ],
+      "rapidMs": 228,
+      "subReturns": [
+        {
+          "expected": "ledger",
+          "actual": "ledger",
+          "path": "pages/settings/index"
+        },
+        {
+          "expected": "weight",
+          "actual": "weight",
+          "path": "pages/settings/index"
+        }
+      ],
+      "undo": null,
+      "checks": {
+        "sourceReturned": true,
+        "subgroupReturned": true,
+        "todoDraftLifecycle": true,
+        "newDraftSurvivesReturn": true,
+        "noNewPending": true,
+        "storageExact": true
+      },
+      "overviewTodoDue": 1,
+      "fixtureDue": "2026-11-20",
+      "evidencePrefix": "EXP-B-V02"
+    },
+    {
+      "n": "EXP-B-V03",
+      "source": "todo",
+      "scope": "todo",
+      "mode": "success",
+      "businessDay": "2026-11-20",
+      "hypothesis": "todo来源经过快速设置分组及子页后todo/success，应回原来源；草稿按清理范围保留或失效，其他记录不受无关切组影响。",
+      "rapidGroups": [
+        "common",
+        "weight",
+        "expiry",
+        "todo",
+        "ledger"
+      ],
+      "rapidMs": 237,
+      "subReturns": [
+        {
+          "expected": "weight",
+          "actual": "weight",
+          "path": "pages/settings/index"
+        },
+        {
+          "expected": "ledger",
+          "actual": "ledger",
+          "path": "pages/settings/index"
+        }
+      ],
+      "undo": {
+        "elapsedMs": 270,
+        "done": false
+      },
+      "checks": {
+        "sourceReturned": true,
+        "subgroupReturned": true,
+        "todoDraftLifecycle": true,
+        "newDraftSurvivesReturn": true,
+        "noNewPending": true,
+        "otherFiveExact": true,
+        "undoEffective": true
+      },
+      "overviewTodoDue": 0,
+      "fixtureDue": "2026-11-20",
+      "evidencePrefix": "EXP-B-V03"
+    },
+    {
+      "n": "EXP-B-V04",
+      "source": "ledger",
+      "scope": "all",
+      "mode": "cancel",
+      "businessDay": "2026-11-20",
+      "hypothesis": "ledger来源经过快速设置分组及子页后all/cancel，应回原来源；草稿按清理范围保留或失效，其他记录不受无关切组影响。",
+      "rapidGroups": [
+        "ledger",
+        "todo",
+        "expiry",
+        "common",
+        "weight"
+      ],
+      "rapidMs": 212,
+      "subReturns": [
+        {
+          "expected": "ledger",
+          "actual": "ledger",
+          "path": "pages/settings/index"
+        },
+        {
+          "expected": "weight",
+          "actual": "weight",
+          "path": "pages/settings/index"
+        }
+      ],
+      "undo": null,
+      "checks": {
+        "sourceReturned": true,
+        "subgroupReturned": true,
+        "todoDraftLifecycle": true,
+        "newDraftSurvivesReturn": true,
+        "noNewPending": true,
+        "storageExact": true,
+        "ledgerDraftPreserved": true
+      },
+      "overviewTodoDue": 1,
+      "fixtureDue": "2026-11-20",
+      "evidencePrefix": "EXP-B-V04"
+    },
+    {
+      "n": "EXP-B-V05",
+      "source": "weight",
+      "scope": "all",
+      "mode": "fail",
+      "businessDay": "2026-11-20",
+      "hypothesis": "weight来源经过快速设置分组及子页后all/fail，应回原来源；草稿按清理范围保留或失效，其他记录不受无关切组影响。",
+      "rapidGroups": [
+        "common",
+        "weight",
+        "expiry",
+        "todo",
+        "ledger"
+      ],
+      "rapidMs": 250,
+      "subReturns": [
+        {
+          "expected": "weight",
+          "actual": "weight",
+          "path": "pages/settings/index"
+        },
+        {
+          "expected": "ledger",
+          "actual": "ledger",
+          "path": "pages/settings/index"
+        }
+      ],
+      "undo": null,
+      "checks": {
+        "sourceReturned": true,
+        "subgroupReturned": true,
+        "todoDraftLifecycle": true,
+        "newDraftSurvivesReturn": true,
+        "noNewPending": true,
+        "storageExact": true
+      },
+      "overviewTodoDue": 1,
+      "fixtureDue": "2026-11-20",
+      "evidencePrefix": "EXP-B-V05"
+    },
+    {
+      "n": "EXP-B-V06",
+      "source": "todo",
+      "scope": "all",
+      "mode": "success",
+      "businessDay": "2026-11-20",
+      "hypothesis": "todo来源经过快速设置分组及子页后all/success，应回原来源；草稿按清理范围保留或失效，其他记录不受无关切组影响。",
+      "rapidGroups": [
+        "ledger",
+        "todo",
+        "expiry",
+        "common",
+        "weight"
+      ],
+      "rapidMs": 240,
+      "subReturns": [
+        {
+          "expected": "ledger",
+          "actual": "ledger",
+          "path": "pages/settings/index"
+        },
+        {
+          "expected": "weight",
+          "actual": "weight",
+          "path": "pages/settings/index"
+        }
+      ],
+      "undo": {
+        "elapsedMs": 245,
+        "done": false
+      },
+      "checks": {
+        "sourceReturned": true,
+        "subgroupReturned": true,
+        "todoDraftLifecycle": true,
+        "newDraftSurvivesReturn": true,
+        "noNewPending": true,
+        "sixAbsent": true,
+        "undoEffective": true
+      },
+      "overviewTodoDue": 0,
+      "fixtureDue": "2026-11-20",
+      "evidencePrefix": "EXP-B-V06"
+    },
+    {
+      "n": "EXP-B-V07",
+      "source": "ledger",
+      "scope": "todo",
+      "mode": "success",
+      "businessDay": "2026-11-20",
+      "hypothesis": "ledger来源经过快速设置分组及子页后todo/success，应回原来源；草稿按清理范围保留或失效，其他记录不受无关切组影响。",
+      "rapidGroups": [
+        "common",
+        "weight",
+        "expiry",
+        "todo",
+        "ledger"
+      ],
+      "rapidMs": 211,
+      "subReturns": [
+        {
+          "expected": "weight",
+          "actual": "weight",
+          "path": "pages/settings/index"
+        },
+        {
+          "expected": "ledger",
+          "actual": "ledger",
+          "path": "pages/settings/index"
+        }
+      ],
+      "undo": null,
+      "checks": {
+        "sourceReturned": true,
+        "subgroupReturned": true,
+        "todoDraftLifecycle": true,
+        "newDraftSurvivesReturn": true,
+        "noNewPending": true,
+        "otherFiveExact": true,
+        "ledgerDraftPreserved": true
+      },
+      "overviewTodoDue": 0,
+      "fixtureDue": "2026-11-20",
+      "evidencePrefix": "EXP-B-V07"
+    },
+    {
+      "n": "EXP-B-V08",
+      "source": "weight",
+      "scope": "todo",
+      "mode": "cancel",
+      "businessDay": "2026-11-20",
+      "hypothesis": "weight来源经过快速设置分组及子页后todo/cancel，应回原来源；草稿按清理范围保留或失效，其他记录不受无关切组影响。",
+      "rapidGroups": [
+        "ledger",
+        "todo",
+        "expiry",
+        "common",
+        "weight"
+      ],
+      "rapidMs": 214,
+      "subReturns": [
+        {
+          "expected": "ledger",
+          "actual": "ledger",
+          "path": "pages/settings/index"
+        },
+        {
+          "expected": "weight",
+          "actual": "weight",
+          "path": "pages/settings/index"
+        }
+      ],
+      "undo": null,
+      "checks": {
+        "sourceReturned": true,
+        "subgroupReturned": true,
+        "todoDraftLifecycle": true,
+        "newDraftSurvivesReturn": true,
+        "noNewPending": true,
+        "storageExact": true
+      },
+      "overviewTodoDue": 1,
+      "fixtureDue": "2026-11-20",
+      "evidencePrefix": "EXP-B-V08"
+    },
+    {
+      "n": "EXP-B-V09",
+      "source": "todo",
+      "scope": "all",
+      "mode": "fail",
+      "businessDay": "2026-11-20",
+      "hypothesis": "todo来源经过快速设置分组及子页后all/fail，应回原来源；草稿按清理范围保留或失效，其他记录不受无关切组影响。",
+      "rapidGroups": [
+        "common",
+        "weight",
+        "expiry",
+        "todo",
+        "ledger"
+      ],
+      "rapidMs": 238,
+      "subReturns": [
+        {
+          "expected": "weight",
+          "actual": "weight",
+          "path": "pages/settings/index"
+        },
+        {
+          "expected": "ledger",
+          "actual": "ledger",
+          "path": "pages/settings/index"
+        }
+      ],
+      "undo": {
+        "elapsedMs": 251,
+        "done": false
+      },
+      "checks": {
+        "sourceReturned": true,
+        "subgroupReturned": true,
+        "todoDraftLifecycle": true,
+        "newDraftSurvivesReturn": true,
+        "noNewPending": true,
+        "storageExact": true,
+        "undoEffective": true
+      },
+      "overviewTodoDue": 1,
+      "fixtureDue": "2026-11-20",
+      "evidencePrefix": "EXP-B-V09"
+    },
+    {
+      "n": "EXP-B-V10",
+      "source": "ledger",
+      "scope": "all",
+      "mode": "fail",
+      "businessDay": "2026-11-20",
+      "hypothesis": "ledger来源经过快速设置分组及子页后all/fail，应回原来源；草稿按清理范围保留或失效，其他记录不受无关切组影响。",
+      "rapidGroups": [
+        "ledger",
+        "todo",
+        "expiry",
+        "common",
+        "weight"
+      ],
+      "rapidMs": 215,
+      "subReturns": [
+        {
+          "expected": "ledger",
+          "actual": "ledger",
+          "path": "pages/settings/index"
+        },
+        {
+          "expected": "weight",
+          "actual": "weight",
+          "path": "pages/settings/index"
+        }
+      ],
+      "undo": null,
+      "checks": {
+        "sourceReturned": true,
+        "subgroupReturned": true,
+        "todoDraftLifecycle": true,
+        "newDraftSurvivesReturn": true,
+        "noNewPending": true,
+        "storageExact": true,
+        "ledgerDraftPreserved": true
+      },
+      "overviewTodoDue": 1,
+      "fixtureDue": "2026-11-20",
+      "evidencePrefix": "EXP-B-V10"
+    },
+    {
+      "n": "EXP-B-V11",
+      "source": "weight",
+      "scope": "all",
+      "mode": "success",
+      "businessDay": "2026-11-20",
+      "hypothesis": "weight来源经过快速设置分组及子页后all/success，应回原来源；草稿按清理范围保留或失效，其他记录不受无关切组影响。",
+      "rapidGroups": [
+        "common",
+        "weight",
+        "expiry",
+        "todo",
+        "ledger"
+      ],
+      "rapidMs": 245,
+      "subReturns": [
+        {
+          "expected": "weight",
+          "actual": "weight",
+          "path": "pages/settings/index"
+        },
+        {
+          "expected": "ledger",
+          "actual": "ledger",
+          "path": "pages/settings/index"
+        }
+      ],
+      "undo": null,
+      "checks": {
+        "sourceReturned": true,
+        "subgroupReturned": true,
+        "todoDraftLifecycle": true,
+        "newDraftSurvivesReturn": true,
+        "noNewPending": true,
+        "sixAbsent": true
+      },
+      "overviewTodoDue": 0,
+      "fixtureDue": "2026-11-20",
+      "evidencePrefix": "EXP-B-V11"
+    },
+    {
+      "n": "EXP-B-V12",
+      "source": "todo",
+      "scope": "all",
+      "mode": "cancel",
+      "businessDay": "2026-11-20",
+      "hypothesis": "todo来源经过快速设置分组及子页后all/cancel，应回原来源；草稿按清理范围保留或失效，其他记录不受无关切组影响。",
+      "rapidGroups": [
+        "ledger",
+        "todo",
+        "expiry",
+        "common",
+        "weight"
+      ],
+      "rapidMs": 223,
+      "subReturns": [
+        {
+          "expected": "ledger",
+          "actual": "ledger",
+          "path": "pages/settings/index"
+        },
+        {
+          "expected": "weight",
+          "actual": "weight",
+          "path": "pages/settings/index"
+        }
+      ],
+      "undo": {
+        "elapsedMs": 268,
+        "done": false
+      },
+      "checks": {
+        "sourceReturned": true,
+        "subgroupReturned": true,
+        "todoDraftLifecycle": true,
+        "newDraftSurvivesReturn": true,
+        "noNewPending": true,
+        "storageExact": true,
+        "undoEffective": true
+      },
+      "overviewTodoDue": 1,
+      "fixtureDue": "2026-11-20",
+      "evidencePrefix": "EXP-B-V12"
+    },
+    {
+      "n": "EXP-B-V13",
+      "source": "ledger",
+      "scope": "todo",
+      "mode": "cancel",
+      "businessDay": "2026-11-20",
+      "hypothesis": "ledger来源经过快速设置分组及子页后todo/cancel，应回原来源；草稿按清理范围保留或失效，其他记录不受无关切组影响。",
+      "rapidGroups": [
+        "common",
+        "weight",
+        "expiry",
+        "todo",
+        "ledger"
+      ],
+      "rapidMs": 211,
+      "subReturns": [
+        {
+          "expected": "weight",
+          "actual": "weight",
+          "path": "pages/settings/index"
+        },
+        {
+          "expected": "ledger",
+          "actual": "ledger",
+          "path": "pages/settings/index"
+        }
+      ],
+      "undo": null,
+      "checks": {
+        "sourceReturned": true,
+        "subgroupReturned": true,
+        "todoDraftLifecycle": true,
+        "newDraftSurvivesReturn": true,
+        "noNewPending": true,
+        "storageExact": true,
+        "ledgerDraftPreserved": true
+      },
+      "overviewTodoDue": 1,
+      "fixtureDue": "2026-11-20",
+      "evidencePrefix": "EXP-B-V13"
+    },
+    {
+      "n": "EXP-B-V14",
+      "source": "weight",
+      "scope": "todo",
+      "mode": "fail",
+      "businessDay": "2026-11-20",
+      "hypothesis": "weight来源经过快速设置分组及子页后todo/fail，应回原来源；草稿按清理范围保留或失效，其他记录不受无关切组影响。",
+      "rapidGroups": [
+        "ledger",
+        "todo",
+        "expiry",
+        "common",
+        "weight"
+      ],
+      "rapidMs": 230,
+      "subReturns": [
+        {
+          "expected": "ledger",
+          "actual": "ledger",
+          "path": "pages/settings/index"
+        },
+        {
+          "expected": "weight",
+          "actual": "weight",
+          "path": "pages/settings/index"
+        }
+      ],
+      "undo": null,
+      "checks": {
+        "sourceReturned": true,
+        "subgroupReturned": true,
+        "todoDraftLifecycle": true,
+        "newDraftSurvivesReturn": true,
+        "noNewPending": true,
+        "storageExact": true
+      },
+      "overviewTodoDue": 1,
+      "fixtureDue": "2026-11-20",
+      "evidencePrefix": "EXP-B-V14"
+    }
+  ]
+}

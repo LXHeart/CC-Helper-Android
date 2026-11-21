@@ -1,0 +1,191 @@
+{
+  "temp_directory": "/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/test15-gates-repair-controls-jk9wc7fj",
+  "method": "temporary check dispatch selection; selected check bodies/production APIs unchanged except explicit defect",
+  "baseline": "3a561c76dcda46145b7939483236493ed324682b941f8715d675bf63773abb43",
+  "records": [
+    {
+      "id": "green",
+      "selected": [
+        "L1 单测**至少覆盖八组",
+        "i18n 键完整性（**按作用域**",
+        "提醒扫描入口 `scanAll()`",
+        "埋点的**「使用数据」",
+        "首页 `home_view` **只在",
+        "提醒中心空态**按原因",
+        "「先别提醒」是物品级",
+        "到期终局提示：",
+        "埋点口径剔除示例数据",
+        "修改阈值后：",
+        "r29 · 小程序端 home_view"
+      ],
+      "expected_failure": "",
+      "status": "PASS",
+      "exit_code": 0,
+      "started_at": "2026-11-20T11:14:10.653658+08:00",
+      "ended_at": "2026-11-20T11:14:10.833518+08:00",
+      "parse_exit": null,
+      "failures": [],
+      "pass_count": 11,
+      "log": "qa-gates-repair-control-run5-green.log",
+      "log_sha256": "5a3b0ee82bcee2aa6de53bff6e4af464933015cb7e3bb80eea821fdc13be2510",
+      "patch": null,
+      "source_file": null,
+      "source_after_sha256": null,
+      "process_reaped": true
+    },
+    {
+      "id": "ack-noop",
+      "selected": [
+        "「先别提醒」是物品级"
+      ],
+      "expected_failure": "角标应减到 0",
+      "status": "PASS",
+      "exit_code": 1,
+      "started_at": "2026-11-20T11:14:10.866683+08:00",
+      "ended_at": "2026-11-20T11:14:10.927451+08:00",
+      "parse_exit": 0,
+      "failures": [
+        "  ✗ 「先别提醒」是物品级临时抑制：角标与提醒中心 −1，物品仍在列表与统计卡，且**可撤销**（DoD 14 / 15 / 17） → 点了「先别提醒」后角标应减到 0，实得 1（DoD 14 / 17）"
+      ],
+      "pass_count": 0,
+      "log": "qa-gates-repair-control-run5-ack-noop.log",
+      "log_sha256": "a44b7cf222b646f708d66ef5a6ffcd6074ce116c22f10e4443ed09ae0f121e37",
+      "patch": "qa-gates-repair-control-run5-ack-noop.patch",
+      "source_file": "miniprogram/pages/alert/index.js",
+      "source_after_sha256": "cad9a039170c33527ec88f58b7d24cece3c967348cd2aee8f5b5b122e52f69c3",
+      "process_reaped": true
+    },
+    {
+      "id": "restore-noop",
+      "selected": [
+        "「先别提醒」是物品级"
+      ],
+      "expected_failure": "角标应回到 1",
+      "status": "PASS",
+      "exit_code": 1,
+      "started_at": "2026-11-20T11:14:10.955904+08:00",
+      "ended_at": "2026-11-20T11:14:11.019493+08:00",
+      "parse_exit": 0,
+      "failures": [
+        "  ✗ 「先别提醒」是物品级临时抑制：角标与提醒中心 −1，物品仍在列表与统计卡，且**可撤销**（DoD 14 / 15 / 17） → 「恢复提醒」后角标应回到 1，实得 0（DoD 15）"
+      ],
+      "pass_count": 0,
+      "log": "qa-gates-repair-control-run5-restore-noop.log",
+      "log_sha256": "516c7de9d914ecab1c4b38f8a06dc1d5e663c9ca13d228cf26a7900c1e2fa5e9",
+      "patch": "qa-gates-repair-control-run5-restore-noop.patch",
+      "source_file": "miniprogram/pages/alert/index.js",
+      "source_after_sha256": "95914e4d84b3398187e5e6fc1b2819ef1c97fc1091c4090414d0e9dfef2c63f0",
+      "process_reaped": true
+    },
+    {
+      "id": "final-noarchive",
+      "selected": [
+        "到期终局提示："
+      ],
+      "expected_failure": "必须写 `handledAt`",
+      "status": "PASS",
+      "exit_code": 1,
+      "started_at": "2026-11-20T11:14:11.048549+08:00",
+      "ended_at": "2026-11-20T11:14:11.105847+08:00",
+      "parse_exit": 0,
+      "failures": [
+        "  ✗ 到期终局提示：**恰好一次** + 归档后不计入任何统计卡、默认折叠「已处理」（DoD 16 / 37） → 终局提示后必须写 `handledAt`（归档），实得 undefined"
+      ],
+      "pass_count": 0,
+      "log": "qa-gates-repair-control-run5-final-noarchive.log",
+      "log_sha256": "a1a233f97ec36b3cc9f50ada2ddbca39ec49e17cb4c2e8c400b5b6ca74110186",
+      "patch": "qa-gates-repair-control-run5-final-noarchive.patch",
+      "source_file": "miniprogram/utils/alerts.js",
+      "source_after_sha256": "d324c492dded207ee55fc80f651182fb2a283472674941031d13e9e1427127a9",
+      "process_reaped": true
+    },
+    {
+      "id": "demo-item-count",
+      "selected": [
+        "埋点口径剔除示例数据"
+      ],
+      "expected_failure": "item_count",
+      "status": "PASS",
+      "exit_code": 1,
+      "started_at": "2026-11-20T11:14:11.135438+08:00",
+      "ended_at": "2026-11-20T11:14:11.194152+08:00",
+      "parse_exit": 0,
+      "failures": [
+        "  ✗ 埋点口径剔除示例数据：`item_count` 与 `home_view` 三态计数都不含示例件（DoD 42） → `item_count` 应剔除示例件（期望 1），实得 3（DoD 42）"
+      ],
+      "pass_count": 0,
+      "log": "qa-gates-repair-control-run5-demo-item-count.log",
+      "log_sha256": "9c367b0bce36c4aa33557ce8cc644d4f2d9ea5f6c9917a82cbb358ec7cac351e",
+      "patch": "qa-gates-repair-control-run5-demo-item-count.patch",
+      "source_file": "miniprogram/utils/track.js",
+      "source_after_sha256": "35e23c732d9342a66348c68b3ebbc76a29ceb259b1092137e75740703df2b83f",
+      "process_reaped": true
+    },
+    {
+      "id": "demo-state-count",
+      "selected": [
+        "埋点口径剔除示例数据"
+      ],
+      "expected_failure": "三态计数必须剔除",
+      "status": "PASS",
+      "exit_code": 1,
+      "started_at": "2026-11-20T11:14:11.226335+08:00",
+      "ended_at": "2026-11-20T11:14:11.282235+08:00",
+      "parse_exit": 0,
+      "failures": [
+        "  ✗ 埋点口径剔除示例数据：`item_count` 与 `home_view` 三态计数都不含示例件（DoD 42） → home_view 的三态计数必须剔除示例件，实得 expired=1 expiring=0 normal=1（DoD 42）"
+      ],
+      "pass_count": 0,
+      "log": "qa-gates-repair-control-run5-demo-state-count.log",
+      "log_sha256": "be6a77303c61eadd83e3df243b5eeb41fcffe4d00b83080e1598c6d20fe8c2bf",
+      "patch": "qa-gates-repair-control-run5-demo-state-count.patch",
+      "source_file": "miniprogram/pages/home/index.js",
+      "source_after_sha256": "6af0c686f2974881617f013a245dba0af10e36524d071aac2ac3bfb69c961506",
+      "process_reaped": true
+    },
+    {
+      "id": "threshold-save",
+      "selected": [
+        "修改阈值后："
+      ],
+      "expected_failure": "阈值必须实际落盘为 15",
+      "status": "PASS",
+      "exit_code": 1,
+      "started_at": "2026-11-20T11:14:11.315177+08:00",
+      "ended_at": "2026-11-20T11:14:11.374743+08:00",
+      "parse_exit": 0,
+      "failures": [
+        "  ✗ 修改阈值后：**统计卡 / 状态胶囊 / 列表内容**同步重算（DoD 9 / §5.1） → 阈值必须实际落盘为 15"
+      ],
+      "pass_count": 0,
+      "log": "qa-gates-repair-control-run5-threshold-save.log",
+      "log_sha256": "54732bfa9d25d4fbcdd53fbb8186c72e6c424e2b6eeecf766797dff4cda322b5",
+      "patch": "qa-gates-repair-control-run5-threshold-save.patch",
+      "source_file": "miniprogram/pages/settings/index.js",
+      "source_after_sha256": "87d4657bb8c39fdc3a057b87684f272c860dff6dd46a5ca4b09ff74b7a388034",
+      "process_reaped": true
+    },
+    {
+      "id": "unread-count",
+      "selected": [
+        "r29 · 小程序端 home_view"
+      ],
+      "expected_failure": "必须带 unread_count",
+      "status": "PASS",
+      "exit_code": 1,
+      "started_at": "2026-11-20T11:14:11.404860+08:00",
+      "ended_at": "2026-11-20T11:14:11.462013+08:00",
+      "parse_exit": 0,
+      "failures": [
+        "  ✗ r29 · 小程序端 home_view 必须带 unread_count【§12 / §1.5 分母】 → home_view 必须带 unread_count（§1.5 点击率分母的唯一来源），实际：{\"session_id\":\"s-e97716ba\",\"device_id\":\"d-probe-00000000\",\"item_count\":0,\"filter\":\"all\",\"expired\":0,\"expiring\":0,\"normal\":0}"
+      ],
+      "pass_count": 0,
+      "log": "qa-gates-repair-control-run5-unread-count.log",
+      "log_sha256": "945aadfdc7908a9ae8de16380db8cd0b38631031f8f9829e466e9dfa9baac7c0",
+      "patch": "qa-gates-repair-control-run5-unread-count.patch",
+      "source_file": "miniprogram/pages/home/index.js",
+      "source_after_sha256": "1acd01782a126c3404fe58bb32aca67360fe1fcbf74d285fb20ab8c7be4ab22d",
+      "process_reaped": true
+    }
+  ]
+}

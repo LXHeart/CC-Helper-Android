@@ -1,0 +1,166 @@
+{
+  "date": "2026-11-17T14:16:36.697959+08:00",
+  "rows": [
+    {
+      "old_ordinal": 6,
+      "name": "埋点上报**载荷**守卫：用户自填内容零泄漏 + 值域闭集 + 不得出现真 boolean / null（PRD §12 / DoD 35）",
+      "original_fail_line": 67,
+      "full_run_pass_line": 67,
+      "final_selected_pass_line": 15,
+      "result": "PASS"
+    },
+    {
+      "old_ordinal": 7,
+      "name": "埋点的**「使用数据」开关 / 数据未就绪**必须真的不上报（DoD 36 / DoD 51 / DoD 62 · 不变量 5）",
+      "original_fail_line": 69,
+      "full_run_pass_line": 71,
+      "final_selected_pass_line": 18,
+      "result": "PASS"
+    },
+    {
+      "old_ordinal": 8,
+      "name": "首页 `home_view` **只在数据就绪并完成首次渲染后上报一次**（DoD 47 / 不变量 9：加载态 ≠ 空态）",
+      "original_fail_line": 70,
+      "full_run_pass_line": 72,
+      "final_selected_pass_line": 19,
+      "result": "PASS"
+    },
+    {
+      "old_ordinal": 9,
+      "name": "到期终局提示：**恰好一次** + 归档后不计入任何统计卡、默认折叠「已处理」（DoD 16 / 37）",
+      "original_fail_line": 90,
+      "full_run_pass_line": 92,
+      "final_selected_pass_line": 20,
+      "result": "PASS"
+    },
+    {
+      "old_ordinal": 10,
+      "name": "埋点口径剔除示例数据：`item_count` 与 `home_view` 三态计数都不含示例件（DoD 42）",
+      "original_fail_line": 91,
+      "full_run_pass_line": 93,
+      "final_selected_pass_line": 21,
+      "result": "PASS"
+    },
+    {
+      "old_ordinal": 12,
+      "name": "图片识别（OCR）：选图 → 压缩 → 识别 → **复用语音那套解析器**回填；埋点只报长度与枚举（DoD 99 / 100 / §5.2 F2.8）",
+      "original_fail_line": 107,
+      "full_run_pass_line": 109,
+      "final_selected_pass_line": 22,
+      "result": "PASS"
+    },
+    {
+      "old_ordinal": 13,
+      "name": "r29 · 校验失败必须上报 add_fail，且 fail_field = **具体出错字段**【§12】",
+      "original_fail_line": 111,
+      "full_run_pass_line": 113,
+      "final_selected_pass_line": 23,
+      "result": "PASS"
+    },
+    {
+      "old_ordinal": 14,
+      "name": "r29 · detail_view：日期无效时**不上报 remaining_days**【§12 总则】",
+      "original_fail_line": 112,
+      "full_run_pass_line": 114,
+      "final_selected_pass_line": 24,
+      "result": "PASS"
+    },
+    {
+      "old_ordinal": 15,
+      "name": "r33 · 识别失败**必须上报**（result=error + err=原因分类）且浮层**按原因给因**【DoD 104】",
+      "original_fail_line": 117,
+      "full_run_pass_line": 119,
+      "final_selected_pass_line": 25,
+      "result": "PASS"
+    },
+    {
+      "old_ordinal": 16,
+      "name": "r33 · 上游返回空文本必须判成 `empty`（「没听清」），不得判成 `error`【DoD 104】",
+      "original_fail_line": 118,
+      "full_run_pass_line": 120,
+      "final_selected_pass_line": 26,
+      "result": "PASS"
+    },
+    {
+      "old_ordinal": 17,
+      "name": "r33 · 图片通道的空文本**也必须上报**（此前 OCR 的 empty 是死枚举）【DoD 104】",
+      "original_fail_line": 119,
+      "full_run_pass_line": 121,
+      "final_selected_pass_line": 27,
+      "result": "PASS"
+    },
+    {
+      "old_ordinal": 18,
+      "name": "r33 · 未配置密钥时这次尝试**也必须上报**（err=no_key）【DoD 104】",
+      "original_fail_line": 120,
+      "full_run_pass_line": 122,
+      "final_selected_pass_line": 28,
+      "result": "PASS"
+    },
+    {
+      "old_ordinal": 19,
+      "name": "r29 · 小程序端 home_view 必须带 unread_count【§12 / §1.5 分母】",
+      "original_fail_line": 123,
+      "full_run_pass_line": 125,
+      "final_selected_pass_line": 29,
+      "result": "PASS"
+    },
+    {
+      "old_ordinal": 20,
+      "name": "r36 · 一次尝试只上报 1 次 + 抽取失败静默兜底（不得上报 error）【DoD 106】",
+      "original_fail_line": 126,
+      "full_run_pass_line": 128,
+      "final_selected_pass_line": 30,
+      "result": "PASS"
+    },
+    {
+      "old_ordinal": 21,
+      "name": "r36 · 主路径优先 + 结算后**一次性**回填（兜底不得占住字段）【DoD 106】",
+      "original_fail_line": 127,
+      "full_run_pass_line": 129,
+      "final_selected_pass_line": 31,
+      "result": "PASS"
+    },
+    {
+      "old_ordinal": 22,
+      "name": "r36 · 规则兜底路径也必须能判出 `no_field`（**不是** `not_extracted`）【DoD 106】",
+      "original_fail_line": 128,
+      "full_run_pass_line": 130,
+      "final_selected_pass_line": 32,
+      "result": "PASS"
+    },
+    {
+      "old_ordinal": 25,
+      "name": "r59 · 瘦了么语音页面（DoD 120）：**示例前置是硬前置** + **未配密钥 = 通道不启动**",
+      "original_fail_line": 157,
+      "full_run_pass_line": 159,
+      "final_selected_pass_line": 33,
+      "result": "PASS"
+    },
+    {
+      "old_ordinal": 26,
+      "name": "r59 · 瘦了么语音页面（DoD 120）：**核对浮层同时给「听到的」与「理解成的」** + **恰好上报 1 次**",
+      "original_fail_line": 158,
+      "full_run_pass_line": 160,
+      "final_selected_pass_line": 34,
+      "result": "PASS"
+    }
+  ],
+  "original_target_result": "18 FAIL",
+  "full_run": {
+    "pass": 176,
+    "fail": 12,
+    "exit": 1
+  },
+  "final_selected": {
+    "pass": 18,
+    "fail": 0,
+    "excluded": 170,
+    "exit": 0
+  },
+  "negative_controls": [
+    "initializing",
+    "ioError"
+  ],
+  "business_assert_calls_preserved": 113
+}

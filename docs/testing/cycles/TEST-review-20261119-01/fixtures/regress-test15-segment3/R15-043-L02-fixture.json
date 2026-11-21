@@ -1,0 +1,59 @@
+{
+  "db": {
+    "schemaVersion": 5,
+    "threshold": 7,
+    "notify": false,
+    "dnd": false,
+    "analytics": false,
+    "continuousMode": false,
+    "categories": [
+      {
+        "id": "c_food",
+        "name": "食品",
+        "def": true,
+        "order": 1
+      }
+    ],
+    "items": [],
+    "weights": [],
+    "weightSettings": {
+      "unit": "kg",
+      "heightCm": null,
+      "targetWeightG": null,
+      "targetDate": "",
+      "onboarded": true
+    },
+    "ledgerEntries": [
+      {
+        "id": "TR19-R15-repair",
+        "type": "expense",
+        "amountFen": 12345,
+        "categoryId": "food",
+        "categoryName": "餐饮",
+        "date": "2026-02-30",
+        "note": "TR19-R15",
+        "source": "voice",
+        "rawText": "原始账目",
+        "createdAt": 1795100000000,
+        "edited": false
+      },
+      {
+        "id": "TR19-R15-side",
+        "type": "expense",
+        "amountFen": 100,
+        "categoryId": "food",
+        "categoryName": "餐饮",
+        "date": "2026-10-01",
+        "note": "TR19-R15",
+        "source": "manual",
+        "rawText": "",
+        "createdAt": 1795132800000,
+        "edited": false
+      }
+    ],
+    "deviceId": "TR19-R15-segment3",
+    "lastCategory": null,
+    "lastShelfByCat": {}
+  },
+  "todo": []
+}

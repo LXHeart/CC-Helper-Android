@@ -1,0 +1,15 @@
+{
+  "author": "/root/test15_regression_visual1",
+  "role": "fused-mp-test-visual-judge",
+  "freshContext": true,
+  "receivedAt": "2026-11-20T18:16:49.798282+08:00",
+  "recordedBy": "root verbatim",
+  "imageChannel": "functions.view_image; known sample actual pixels confirmed",
+  "businessCriteria": 6,
+  "businessPass": 6,
+  "selfChecks": 1,
+  "selfCheckExpectedDifferenceFail": 1,
+  "responseSha256": "461e5b8a86f95b6bf9ac801ec518dd46a42f185d8ee19cc70962c8e16ed906c7",
+  "manifest": "dispatch/regression-test15-visual1.json",
+  "index": "rounds/regress-test15/visual-judge-segment1-index.json"
+}

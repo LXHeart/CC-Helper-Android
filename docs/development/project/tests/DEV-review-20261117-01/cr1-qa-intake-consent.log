@@ -1,0 +1,9 @@
+{"sequence":1,"event":"persisted disabled","accepted":false,"ordinary":0}
+{"sequence":2,"event":"write refused","accepted":true,"persisted":false}
+保存失败: storageWriteFailed
+{"sequence":3,"event":"after rollback","accepted":false,"persisted":false,"ordinary":0}
+{"sequence":4,"event":"mock reportEvent","name":"analytics_toggle","persisted":true}
+{"sequence":5,"event":"mock reportEvent","name":"ledger_home_view","persisted":true}
+{"sequence":6,"event":"committed positive control","ordinary":1,"persisted":true}
+{"sequence":7,"event":"read-only observation","consentAheadOfPersistence":true,"scope":"ordinary events exercised only in settled states"}
+exit=0

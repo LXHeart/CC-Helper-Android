@@ -1,0 +1,11 @@
+--- miniprogram/pages/alert/index.js
++++ miniprogram/pages/alert/index.js
+@@ -137,7 +137,7 @@
+         emptyText = i18n.fmt(L.emptyMuted, { n: muted.length });
+       } else {
+         emptyKind = "normal";
+-        emptyText = L.emptyNormal;
++        emptyText = "都在保质期内";
+       }
+     }
+ 

@@ -1,0 +1,14 @@
+{
+  "command": [
+    "node",
+    "--require",
+    "/Users/LXH/claude/CC Helper/docs/development/project/tests/DEV-review-20261117-01/qa-b2-negative-control.cjs",
+    "--test",
+    "--test-name-pattern=TC014-01",
+    "miniprogram/tests/review-b2-collage.test.js"
+  ],
+  "control": "scale",
+  "start": "2026-11-17T12:12:59.736433+08:00",
+  "end": "2026-11-17T12:12:59.840523+08:00",
+  "exit": 1
+}

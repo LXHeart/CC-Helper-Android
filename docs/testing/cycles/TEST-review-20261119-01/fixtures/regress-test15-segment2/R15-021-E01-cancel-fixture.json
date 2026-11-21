@@ -1,0 +1,108 @@
+{
+  "db": {
+    "schemaVersion": 5,
+    "threshold": 7,
+    "notify": false,
+    "dnd": false,
+    "analytics": false,
+    "continuousMode": false,
+    "categories": [
+      {
+        "id": "c_food",
+        "name": "食品",
+        "def": true,
+        "order": 1
+      }
+    ],
+    "items": [
+      null,
+      {
+        "id": "TR19-R15-mixed-item",
+        "name": "TR19-R15-mixed-item",
+        "cat": "c_food",
+        "directExpiry": "2026-11-22",
+        "createdAt": 1795132800000,
+        "alerted": "",
+        "ackAt": null,
+        "handledAt": null,
+        "demo": false
+      }
+    ],
+    "weights": [
+      {
+        "id": "TR19-R15-bad-weight",
+        "weightG": "bad",
+        "unit": "kg",
+        "date": "2026-11-20",
+        "note": "TR19-R15",
+        "source": "manual",
+        "rawText": "",
+        "createdAt": 1795132800000,
+        "edited": false
+      },
+      {
+        "id": "TR19-R15-weight",
+        "weightG": 67500,
+        "unit": "kg",
+        "date": "2026-11-20",
+        "note": "TR19-R15",
+        "source": "manual",
+        "rawText": "",
+        "createdAt": 1795132800000,
+        "edited": false
+      }
+    ],
+    "weightSettings": {
+      "unit": "kg",
+      "heightCm": null,
+      "targetWeightG": null,
+      "targetDate": "",
+      "onboarded": true
+    },
+    "ledgerEntries": [
+      {
+        "id": "TR19-R15-bad-ledger",
+        "type": "expense",
+        "amountFen": "bad",
+        "categoryId": "food",
+        "categoryName": "餐饮",
+        "date": "2026-11-20",
+        "note": "TR19-R15",
+        "source": "manual",
+        "rawText": "",
+        "createdAt": 1795132800000,
+        "edited": false
+      },
+      {
+        "id": "TR19-R15-ledger",
+        "type": "expense",
+        "amountFen": 12345,
+        "categoryId": "food",
+        "categoryName": "餐饮",
+        "date": "2026-11-20",
+        "note": "TR19-R15",
+        "source": "manual",
+        "rawText": "",
+        "createdAt": 1795132800000,
+        "edited": false
+      }
+    ],
+    "deviceId": "TR19-R15-segment2",
+    "lastCategory": null,
+    "lastShelfByCat": {}
+  },
+  "todo": [
+    null,
+    {
+      "id": "TR19-R15-mixed-todo",
+      "title": "TR19-R15-mixed-todo",
+      "dueISO": "2026-11-20",
+      "repeat": "",
+      "note": "TR19-R15",
+      "source": "manual",
+      "done": false,
+      "doneAt": null,
+      "createdAt": "2026-11-20T00:00:00.000Z"
+    }
+  ]
+}

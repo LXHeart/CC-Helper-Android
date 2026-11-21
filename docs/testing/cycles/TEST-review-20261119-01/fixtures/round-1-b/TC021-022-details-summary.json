@@ -1,0 +1,134 @@
+[
+  {
+    "module": "expiry",
+    "action": "cancel",
+    "pathBefore": "pages/detail/index",
+    "pathAfter": "pages/detail/index",
+    "top": true,
+    "notFound": false,
+    "editAvailable": true,
+    "storageExact": true,
+    "sixAbsent": false
+  },
+  {
+    "module": "expiry",
+    "action": "fail",
+    "pathBefore": "pages/detail/index",
+    "pathAfter": "pages/detail/index",
+    "top": true,
+    "notFound": false,
+    "editAvailable": true,
+    "storageExact": true,
+    "sixAbsent": false
+  },
+  {
+    "module": "expiry",
+    "action": "success",
+    "pathBefore": "pages/detail/index",
+    "pathAfter": "pages/detail/index",
+    "top": true,
+    "notFound": true,
+    "editAvailable": false,
+    "storageExact": false,
+    "sixAbsent": true
+  },
+  {
+    "module": "ledger",
+    "action": "cancel",
+    "pathBefore": "pages/ledger/detail",
+    "pathAfter": "pages/ledger/detail",
+    "top": true,
+    "notFound": false,
+    "editAvailable": true,
+    "storageExact": true,
+    "sixAbsent": false
+  },
+  {
+    "module": "ledger",
+    "action": "fail",
+    "pathBefore": "pages/ledger/detail",
+    "pathAfter": "pages/ledger/detail",
+    "top": true,
+    "notFound": false,
+    "editAvailable": true,
+    "storageExact": true,
+    "sixAbsent": false
+  },
+  {
+    "module": "ledger",
+    "action": "success",
+    "pathBefore": "pages/ledger/detail",
+    "pathAfter": "pages/ledger/detail",
+    "top": true,
+    "notFound": true,
+    "editAvailable": false,
+    "storageExact": false,
+    "sixAbsent": true
+  },
+  {
+    "module": "todo",
+    "action": "cancel",
+    "pathBefore": "pages/todo/detail",
+    "pathAfter": "pages/todo/detail",
+    "top": true,
+    "notFound": false,
+    "editAvailable": true,
+    "storageExact": true,
+    "sixAbsent": false
+  },
+  {
+    "module": "todo",
+    "action": "fail",
+    "pathBefore": "pages/todo/detail",
+    "pathAfter": "pages/todo/detail",
+    "top": true,
+    "notFound": false,
+    "editAvailable": true,
+    "storageExact": true,
+    "sixAbsent": false
+  },
+  {
+    "module": "todo",
+    "action": "success",
+    "pathBefore": "pages/todo/detail",
+    "pathAfter": "pages/todo/detail",
+    "top": true,
+    "notFound": true,
+    "editAvailable": false,
+    "storageExact": false,
+    "sixAbsent": true
+  },
+  {
+    "module": "weight",
+    "action": "cancel",
+    "pathBefore": "pages/weight/detail",
+    "pathAfter": "pages/weight/detail",
+    "top": true,
+    "notFound": false,
+    "editAvailable": true,
+    "storageExact": true,
+    "sixAbsent": false
+  },
+  {
+    "module": "weight",
+    "action": "fail",
+    "pathBefore": "pages/weight/detail",
+    "pathAfter": "pages/weight/detail",
+    "top": true,
+    "notFound": false,
+    "editAvailable": true,
+    "storageExact": true,
+    "sixAbsent": false
+  },
+  {
+    "module": "weight",
+    "action": "success",
+    "pathBefore": "pages/weight/detail",
+    "pathAfter": "pages/weight/detail",
+    "top": true,
+    "notFound": true,
+    "editAvailable": false,
+    "storageExact": false,
+    "sixAbsent": true
+  }
+]

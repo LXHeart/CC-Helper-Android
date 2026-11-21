@@ -1,0 +1,22 @@
+{
+  "log": [
+    {
+      "op": "setStorage",
+      "key": "shelf-life-manager-v1",
+      "at": 1795101627059,
+      "n": 1,
+      "rule": "admitted-write"
+    }
+  ],
+  "counts": {
+    "setStorage:shelf-life-manager-v1": 1
+  },
+  "pending": [
+    {
+      "api": "setStorage",
+      "key": "shelf-life-manager-v1",
+      "label": "admitted-write"
+    }
+  ],
+  "clipboard": []
+}

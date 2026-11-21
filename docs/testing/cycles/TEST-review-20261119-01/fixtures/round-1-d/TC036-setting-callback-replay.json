@@ -1,0 +1,5 @@
+{
+  "method": "controlled wx.showModal success replay, NOT actual confirm button",
+  "before": 0,
+  "after": 1
+}

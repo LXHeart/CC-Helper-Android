@@ -4,10 +4,8 @@
  * **为什么单独一个文件**（待办模块 PRD §6.1 / F-07）：
  *   待办**用独立的 storage key**，**不并进**保质期管家的存储根对象 →
  *   - 「清空待办」**不影响**保质期管家的台账（F-07-AC-04）；
- *   - 待办**不并进**保质期管家的导出（§6.1）→ 导出内容里**没有**待办，
- *     也没有识别密钥 / 默认工具 / 其他工具数据（F-07-AC-08 / F-08-AC-06）；
- *   - 「清空全部数据」时待办**也不受影响**（它根本不在那个根对象里）→ 这一点在
- *     记账设置页的「清空账目」文案里必须说清楚，否则用户以为清干净了。
+ *   - App 完整备份按 D-214 组合独立待办信封；独立导出仍只有待办数据；
+ *   - 「清空全部数据」按统一维护协议同时清理独立待办键。
  *
  * ⚠️ **与记账的差别**：账目**与保质期台账共用根对象**（记账模块 PRD B5.6：
  *   「清空全部数据时账目与台账一并清空」）→ 账目走 `storage.js`，**不在本文件**。
@@ -35,6 +33,7 @@ const TODO_KEY = "shelf-life-manager-v1_todo";
  * ⚠️ 本文件**不碰**业务规则 → 只负责「读出来 / 写回去 / 清空」三件事。
  */
 const todo = require("./todo.js");
+const runtime = require("./storage-runtime.js");
 
 /**
  * 本机待办数据的结构版本（形状变了要 bump → 读盘时按版本兜底）。
@@ -108,17 +107,21 @@ function emptyEnvelope(){
 
 /** 写链尾部（Promise 链）。所有写操作排进同一条链，逐个执行。 */
 let writeChain = Promise.resolve();
+let clearing = false;
 
 /**
  * 把一个写任务排进串行队列。
  * @param {Function} task () => Promise<result>（任务自身不得 reject）
  * @returns {Promise<result>} 任务的结果
  */
-function enqueueWrite(task){
+function enqueueWrite(task, rejected){
+  const release = runtime.admit();
+  if (!release) return Promise.resolve(typeof rejected === "function" ? rejected() : false);
   const run = writeChain.then(function(){ return Promise.resolve(task()); });
+  const settled = run.then(function(v){ release(); return v; }, function(e){ release(); throw e; });
   // 断链会让后续写全部卡死 → 尾部接续成「永不 reject」
-  writeChain = run.then(function(){}, function(){});
-  return run;
+  writeChain = settled.then(function(){}, function(){});
+  return settled;
 }
 
 /* ---------------------------------------------------------------- 读盘状态（四态） */
@@ -134,6 +137,7 @@ function enqueueWrite(task){
 const READ_EMPTY = "empty";             // 本机没有待办（首次使用 / 清空之后）
 const READ_OK = "ok";                   // 正常读到
 const READ_CORRUPTED = "corrupted";     // 内容坏了（JSON 解析失败 / 结构不对）
+const READ_IO_ERROR = "ioError";
 const READ_BAD_VERSION = "badVersion";  // 版本不认识（形状可能变了 → **不猜**）
 
 /* ---------------------------------------------------------------- 读 */
@@ -142,17 +146,9 @@ const READ_BAD_VERSION = "badVersion";  // 版本不认识（形状可能变了 
  * 异步读本机待办的**原始内容**（**不解析**）。
  * ⚠️ **失败也要 resolve**（不能 reject）：「读不到」不是「程序出错」。
  * ⚠️ **解析失败必须能被发现** → 所以这里**不吞解析异常**，把原始值原样交出去。
- * @returns {Promise<{ok:boolean, data:*}>}
+ * @returns {Promise<{state:string, raw:*}>}
  */
-function readRaw(){
-  return new Promise(function(resolve){
-    wx.getStorage({
-      key: TODO_KEY,
-      success: function(res){ resolve({ ok:true, data: res.data }); },
-      fail: function(){ resolve({ ok:false, data:null }); }
-    });
-  });
-}
+function readRaw(){ return runtime.readRaw(TODO_KEY); }
 
 /**
  * 读本机待办 + **读盘状态**（四态 · F-07 异常表）。
@@ -169,16 +165,32 @@ function readRaw(){
  * @returns {Promise<{state:string, tasks:Array, envelope:(Object|null)}>}
  */
 function loadState(){
+  return enqueueWrite(loadStateNow, function(){
+    return decodeRaw(runtime.view(TODO_KEY)).then(function(res){
+      res.maintenance = runtime.status();
+      return res;
+    });
+  });
+}
+
+function loadStateNow(){
   return readRaw().then(function(r){
-    // ⚠️ **「键不存在」与「读不到」在本层同口径**：与主库一致（`utils/storage.js` 的 fresh 分支）
-    //   → 首次使用 = 空态，**不是错误态**（否则新用户第一次进待办就看到「读取失败」）。
-    if (!r.ok || r.data === null || r.data === undefined || r.data === ""){
+    runtime.remember(TODO_KEY, r);
+    return decodeRaw(r);
+  });
+}
+
+function decodeRaw(raw){
+  return Promise.resolve(raw).then(function(r){
+    // Only confirmed absence is an empty store; unknown IO stays read-only.
+    if (r.state === runtime.ABSENT){
       return { state: READ_EMPTY, tasks: [], envelope: emptyEnvelope() };
     }
+    if (r.state === runtime.IO_ERROR) return { state: READ_IO_ERROR, tasks: [], envelope: null };
     let parsed = null;
     let broken = false;
     try{
-      parsed = (typeof r.data === "string" ? JSON.parse(r.data) : r.data);
+      parsed = (typeof r.raw === "string" ? JSON.parse(r.raw) : r.raw);
     }catch(e){
       broken = true;                 // ⚠️ **JSON 解析失败 = 数据坏了**（不是「没有待办」）
     }
@@ -201,6 +213,10 @@ function loadState(){
     // ⚠️ **归一化必须走 L1 的 `normTasks`**（唯一一份）：脏数据（非法 repeat、
     //   超长标题、缺 id）必须在**进内存前**收敛 → 页面层拿到的永远是合法条目。
     const tasks = todo.normTasks(list);
+    // Compatible field normalization is allowed; silently dropping a record is not.
+    if (tasks.length !== list.length){
+      return { state: READ_CORRUPTED, tasks: [], envelope: null };
+    }
     // ⚠️ **信封的 `updatedAt` = 存储原值**（数据最后更新时间）：
     //   裸数组的旧格式没有信封 → `updatedAt` 记 0（**未知**，不是「刚刚」）。
     const envelope = {
@@ -212,13 +228,13 @@ function loadState(){
     return { state: READ_OK, tasks: tasks, envelope: envelope };
   }).catch(function(){
     // ⚠️ **兜底也是「坏了」而不是「空」** —— 读盘链路自己出错时更不能显示空态。
-    return { state: READ_CORRUPTED, tasks: [], envelope: null };
+    return { state: READ_IO_ERROR, tasks: [], envelope: null };
   });
 }
 
 /**
  * 读本机待办（**已归一化**；**不区分状态**）。
- * ⚠️ **只给「不需要区分空 / 损坏」的场景用**（角标计数、导出前的取数）。
+ * ⚠️ **只给「不需要区分空 / 损坏」的场景用**（非关键角标计数）。
  *   要区分的页面（列表页 / 导出页）**必须用 `loadState()`** ——
  *   否则「读不出来」会被当成「没有待办」→ 界面说谎（F-07 异常表）。
  * @returns {Promise<Array>} 读失败时返回空数组
@@ -273,91 +289,43 @@ function isReadError(state){
  *   `reason`：`""`（成功）/ `"readFailed"`（读不出来 → **没写**）/ `"notFound"`（`fn` 返回 `null`）/ `"saveFailed"`（写失败）
  */
 function mutate(fn){
-  return loadState().then(function(res){
-    if (isReadError(res.state)){
-      // ⚠️ **读不出来 → 一律不写**（宁可什么都不做，也不覆盖用户的数据）
-      return { ok:false, reason:"readFailed", tasks:[] };
-    }
-    // ⚠️ **`READ_EMPTY` 走这里**：本机没有待办 → `res.tasks` 是空数组 → 直接写新数据
-    //   （空库没有「用户原有数据」可丢 → 写是安全的，也是**必须的**）。
-    const next = fn(res.tasks);
-    if (next === null || next === undefined) return { ok:false, reason:"notFound", tasks:[] };
-    return save(next).then(function(written){
-      return { ok:!!written, reason: written ? "" : "saveFailed", tasks: next };
-    });
-  });
-}
-
-/* ---------------------------------------------------------------- 写 */
-
-/**
- * 落盘本机待办。
- * ⚠️ **失败必须 resolve 成 false**（不 reject）：调用方据此提示「保存失败，请重试」
- *   且**不假装成功**（F-07-AC-07：界面不说谎）。
- * @param {Array} tasks 已归一化的待办数组
- * @returns {Promise<boolean>} true = 真的写成功了
- */
-function save(tasks){
-  const list = Array.isArray(tasks) ? tasks : [];
+  if (clearing) return Promise.resolve({ ok: false, reason: "busy", tasks: [] });
   return enqueueWrite(function(){
-    return new Promise(function(resolve){
-      wx.setStorage({
-        key: TODO_KEY,
-        data: { version: TODO_VERSION, tasks: list, updatedAt: Date.now() },
-        success: function(){ resolve(true); },
-        fail: function(err){
-          // ⚠️ 只留痕**分类**，不落上游返回体 / 错误堆栈（可能含用户数据）
-          console.warn("待办写入失败:", err && (err.errMsg || err.message));
-          resolve(false);
-        }
+    return loadStateNow().then(function(res){
+      if (isReadError(res.state)) return { ok: false, reason: "readFailed", tasks: [] };
+      const before = res.tasks;
+      let next;
+      try{ next = fn(before); }catch(e){ return { ok: false, reason: "saveFailed", tasks: [] }; }
+      if (!Array.isArray(next)) return { ok: false, reason: "notFound", tasks: [] };
+      return saveNow(next).then(function(ok){
+        return { ok: ok, reason: ok ? "" : "saveFailed", tasks: ok ? next : [] };
       });
     });
+  }, function(){ return { ok: false, reason: runtime.reason(), tasks: [] }; });
+}
+
+// Only mutate owns this raw write: no public stale full-list replacement.
+function saveNow(tasks){
+  const envelope = { version: TODO_VERSION, tasks: tasks, updatedAt: Date.now() };
+  return runtime.writeRaw(TODO_KEY, envelope).then(function(ok){
+    if (ok) runtime.remember(TODO_KEY, { state: runtime.PRESENT, raw: envelope });
+    return ok;
   });
 }
 
-/**
- * 清空本机待办（**只清待办**：不动识别密钥、不动其他工具的数据 · F-07-AC-04）。
- * ⚠️ **空库必须算成功**（R-2 · 与 `storage.removeKeyReliably` 同一口径）：
- *   平台删一个**不存在的键**也可能走 fail（errMsg 带 data not found）→
- *   那**不是失败**（清一台本来就没有待办的设备不算失败）→ 复查键是否真的还在，
- *   不在了 = 幂等成功 → 调用方（设置中心）才不必弹「清空失败」（界面不许说谎 · F-07-AC-07）。
- * @returns {Promise<boolean>} true = 该键已确认不存在
- */
 function clear(){
+  if (clearing || !runtime.isOpen()) return Promise.resolve(false);
+  clearing = true;
   return enqueueWrite(function(){
-    return new Promise(function(resolve){
-      wx.removeStorage({
-        key: TODO_KEY,
-        success: function(){ resolve(true); },
-        fail: function(err){
-          keyStillExists().then(function(exists){
-            if (exists){
-              // ⚠️ **复查仍在才留痕**（not-found 是幂等成功，先 warn 会把排障者带偏）。
-              console.warn("待办清空失败:", err && (err.errMsg || err.message));
-              resolve(false);                     // 复查仍在 = 真没删掉
-            } else {
-              resolve(true);                      // 平台 not found → 幂等成功
-            }
-          });
-        }
-      });
+    return runtime.removeRaw(TODO_KEY).then(function(ok){
+      if (ok){
+        runtime.remember(TODO_KEY, { state: runtime.ABSENT });
+        clearDrafts();
+        runtime.invalidate("todo");
+      }
+      return ok;
     });
-  });
-}
-
-/**
- * 复查待办键是否仍存在（删除失败后的幂等确认；**只探测存在性，不读内容**）。
- * ⚠️ **本文件不能 require `storage.js`**（`storage.js` require 本文件 → 循环依赖）→
- *   这里自己写一份最小实现（与 `storage.keyStillExists` 同一判据、同一形状）。
- */
-function keyStillExists(){
-  return new Promise(function(resolve){
-    wx.getStorage({
-      key: TODO_KEY,
-      success: function(){ resolve(true); },
-      fail: function(){ resolve(false); }
-    });
-  });
+  }).then(function(ok){ clearing = false; return ok; }, function(){ clearing = false; return false; });
 }
 
 module.exports = {
@@ -369,6 +337,7 @@ module.exports = {
   READ_OK: READ_OK,
   READ_CORRUPTED: READ_CORRUPTED,
   READ_BAD_VERSION: READ_BAD_VERSION,
+  READ_IO_ERROR: READ_IO_ERROR,
   // ⚠️ **页面层判「读不出来」只能用这一个函数**（不许自己写 `state !== READ_OK` ——
   //   那样会把 `READ_EMPTY`（本机没有待办 = 正常态）当成错误 → 新用户看到「读取失败」，
   //   且写路径一律拒绝 → **新设备上待办整个不可用**。r63 实测的 P0 缺陷。
@@ -376,8 +345,8 @@ module.exports = {
   load: load,
   loadState: loadState,
   mutate: mutate,
-  save: save,
   clear: clear,
+  canExport: function(){ return runtime.isOpen() && !clearing; },
   countPending: countPending,
   // ⚠️ **会话草稿表**（进程内内存 · 不落盘）—— BUG-QA2-2：
   //   设置中心清空后由设置页直接调 `clearDrafts()` → **栈外**残留草稿也作废。

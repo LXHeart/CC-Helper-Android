@@ -1,0 +1,21 @@
+{
+  "name": "target-before",
+  "cwd": "/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/test15-telemetry-before-48ryrhy5",
+  "command": [
+    "node",
+    "--test",
+    "--test-name-pattern=TELEMETRY-|DATA-C04 / expiry004|CR1 AD013 ordinary ledger onShow|CR3 AD010 counts from durable consent|CR1 AD010 pre-clear consent",
+    "miniprogram/tests/review-test15-telemetry.test.js",
+    "miniprogram/tests/review-test15-data.test.js",
+    "miniprogram/tests/review-cr1-session.test.js",
+    "miniprogram/tests/review-cr3-state.test.js"
+  ],
+  "started_at": "2026-11-20T13:14:55.069634+08:00",
+  "track_sha256": "adae7e5d61b6bd48e869b5492d3f93a770de4a89c538ef2ef9171ea52c9bd796",
+  "pid": 90053,
+  "ended_at": "2026-11-20T13:14:55.351885+08:00",
+  "exit_code": 1,
+  "process_reaped": true,
+  "log": "qa-telemetry-target-before.tap",
+  "log_sha256": "d0214c20c3429b09bc020f99daaf6bf46e1e3bcfefafdbf159a41ebf18828fbb"
+}

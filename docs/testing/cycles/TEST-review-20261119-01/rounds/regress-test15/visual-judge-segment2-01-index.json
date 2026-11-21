@@ -1,0 +1,65 @@
+{
+  "schema": 1,
+  "reader": "/root/test15_regression_visual1",
+  "savedBy": "/root",
+  "imageChannel": "functions.view_image native pixels actually read",
+  "baseline": {
+    "sourceBaseline": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/inputs/regression-test15-20261120/source-baseline.json",
+    "sourceBaselineSha256": "aa07cafb5a62aba6ab0bd184de39d64dab41d275cf13291e89dbabfeda9c80e5",
+    "runtime": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment2/compiled-runtime.json",
+    "environment": "IDE20224 / official automator0.13.0 / SDK3.18.0 / window375x721; actual TEST15 build; no code fixes"
+  },
+  "manifest": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/dispatch/regression-test15-visual2-01.json",
+  "manifestSha256": "228456f461cbb6a5ea6b37647c9546ee45b333a0ad1a7a0a26bdc7ee1396440e",
+  "response": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/rounds/regress-test15/visual-judge-segment2-01-20261120.jsonl",
+  "responseSha256": "11f90aceae2a102685cd3f4e1a977a56d42a7e0a780f155e243c3470fe3b96c7",
+  "counts": {
+    "pass": 6
+  },
+  "items": [
+    {
+      "caseId": "003-list-new-visible",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/regress-test15/segment2/R15-003-T02-list-save-a1-V01.png",
+      "verdict": "pass",
+      "evidence": "原生读取图像可见“今天”标签以紫色文字及下划线选中；日期栏下方“没定日期 (1)”区域内，圆形勾选框右侧清楚显示完整标题“TR19-R15-list-save”，符合判据。",
+      "imageSha256": "f224f627fbbc030c8c7c44d0faf7d898c0163fe45a6c4e37674954d3158fcebd"
+    },
+    {
+      "caseId": "003-empty-new-visible",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/regress-test15/segment2/R15-003-T02-empty-save-a1-V01.png",
+      "verdict": "pass",
+      "evidence": "原生读取图像可见“今天”标签处于选中态；画面中部“没定日期 (1)”区域内，圆形勾选框右侧清楚显示完整标题“TR19-R15-empty-save”，符合判据。",
+      "imageSha256": "764012c7d2a4b4e6b27757d98a64ea2776f56ccc58f14add8627a116a2bee571"
+    },
+    {
+      "caseId": "028-cross-draft-visible",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/regress-test15/segment2/R15-028-T01-cross-source-cancel-a1-V01.png",
+      "verdict": "pass",
+      "evidence": "原生读取图像可见“新建待办”页顶部浅黄色提示条，左侧明确显示“继续上一笔草稿”，右侧显示“重新开始”按钮，符合继续草稿提示可见判据。",
+      "imageSha256": "b6e43583183bf7e02cef3d9ca0a0d1d551445f208772dfbaebcbfc70d42e11c6"
+    },
+    {
+      "caseId": "028-empty-draft-visible",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/regress-test15/segment2/R15-028-T01-empty-cancel-a1-V01.png",
+      "verdict": "pass",
+      "evidence": "原生读取图像可见“新建待办”页导航下方的浅黄色提示条，左侧完整显示“继续上一笔草稿”，右侧为“重新开始”按钮，符合给定状态下继续草稿提示可见判据。",
+      "imageSha256": "66d8b34ce8fc53e816758a59613f608f1c9f3ee2ca91e660408c98b88607f27c"
+    },
+    {
+      "caseId": "018-cancel-draft-visible",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/regress-test15/segment2/R15-018-T01-a4-list-cancel-a4-V01.png",
+      "verdict": "pass",
+      "evidence": "原生读取图像可见“新建待办”页上方浅黄色提示条内，左侧完整显示“继续上一笔草稿”，右侧显示“重新开始”按钮，符合给定状态下继续草稿提示可见判据。",
+      "imageSha256": "b2502dae4dd5592c9258224ffa1fc6d5d06dc8fff559f9be5dad4eb6760bcfc8"
+    },
+    {
+      "caseId": "018-fail-draft-visible",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/regress-test15/segment2/R15-018-T01-a4-list-fail-a4-V01.png",
+      "verdict": "pass",
+      "evidence": "原生读取图像可见“新建待办”页上方浅黄色提示条内，左侧清楚显示“继续上一笔草稿”，右侧显示“重新开始”按钮，符合给定状态下继续草稿提示可见判据。",
+      "imageSha256": "b2502dae4dd5592c9258224ffa1fc6d5d06dc8fff559f9be5dad4eb6760bcfc8"
+    }
+  ],
+  "checkedAt": "2026-11-20T19:39:00.558612+08:00",
+  "mechanicalNote": "Pack helper rejected object baseline; root verified original unchanged manifest manually, no altered visual response"
+}

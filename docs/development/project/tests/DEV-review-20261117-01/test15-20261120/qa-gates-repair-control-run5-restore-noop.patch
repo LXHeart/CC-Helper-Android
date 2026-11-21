@@ -1,0 +1,11 @@
+--- miniprogram/pages/alert/index.js
++++ miniprogram/pages/alert/index.js
+@@ -231,7 +231,7 @@
+     const self = this;
+     storage.commit(function(){
+       const d = core.getDB();
+-      d.items = d.items.map(function(x){ return x.id === id ? Object.assign({}, x, { ackAt: null }) : x; });
++      d.items = d.items.map(function(x){ return x.id === id ? Object.assign({}, x, { ackAt: Date.now() }) : x; });
+       return storage.save(d);
+     }, function(){ return i18n.t("toast.restored"); })
+       .then(function(ok){ if (ok) self.render(); });

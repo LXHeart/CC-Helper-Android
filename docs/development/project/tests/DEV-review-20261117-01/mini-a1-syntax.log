@@ -1,0 +1,41 @@
+miniprogram/app.js: exit=0
+
+miniprogram/pages/add/index.js: exit=0
+
+miniprogram/pages/alert/index.js: exit=0
+
+miniprogram/pages/category/index.js: exit=0
+
+miniprogram/pages/detail/index.js: exit=0
+
+miniprogram/pages/home/index.js: exit=0
+
+miniprogram/pages/ledger/detail.js: exit=0
+
+miniprogram/pages/ledger/index.js: exit=0
+
+miniprogram/pages/ledger/stats.js: exit=0
+
+miniprogram/pages/overview/index.js: exit=0
+
+miniprogram/pages/settings/index.js: exit=0
+
+miniprogram/pages/todo/index.js: exit=0
+
+miniprogram/pages/weight/index.js: exit=0
+
+miniprogram/pages/weight/list.js: exit=0
+
+miniprogram/pages/weight/stats.js: exit=0
+
+miniprogram/utils/alerts.js: exit=0
+
+miniprogram/utils/storage-runtime.js: exit=0
+
+miniprogram/utils/storage.js: exit=0
+
+miniprogram/utils/todo-store.js: exit=0
+
+miniprogram/utils/track.js: exit=0
+
+git diff --check: exit=0

@@ -1,0 +1,38 @@
+[
+  {
+    "key": "shelf-life-manager-v1",
+    "exists": true,
+    "type": "string",
+    "value": "{\"schemaVersion\":5,\"threshold\":15,\"notify\":true,\"dnd\":false,\"analytics\":false,\"continuousMode\":true,\"categories\":[{\"id\":\"c_food\",\"name\":\"食品\",\"def\":true,\"order\":1}],\"items\":[{\"id\":\"TR19-R15-E09-side\",\"name\":\"TR19-R15-E09-side\",\"cat\":\"c_food\",\"directExpiry\":\"2027-02-28\",\"createdAt\":1795132800000,\"alerted\":\"\",\"ackAt\":null,\"handledAt\":null,\"demo\":false}],\"weights\":[{\"id\":\"TR19-R15-E09-weight\",\"weightG\":67500,\"unit\":\"kg\",\"date\":\"2026-11-20\",\"note\":\"TR19-R15\",\"source\":\"manual\",\"rawText\":\"\",\"createdAt\":1795132800000,\"edited\":false}],\"ledgerEntries\":[],\"weightSettings\":{\"unit\":\"kg\",\"heightCm\":null,\"targetWeightG\":null,\"targetDate\":\"\",\"onboarded\":true},\"deviceId\":\"TR19-R15-segment3\",\"lastCategory\":null,\"lastShelfByCat\":{}}"
+  },
+  {
+    "key": "shelf-life-manager-v1_prefs",
+    "exists": true,
+    "type": "string",
+    "value": "{\"analytics\":false,\"continuousMode\":true,\"notify\":true,\"dnd\":false,\"threshold\":15,\"everAdded\":0,\"favHintOff\":false,\"deviceId\":\"TR19-R15-segment3\"}"
+  },
+  {
+    "key": "shelf-life-manager-v1_todo",
+    "exists": true,
+    "type": "string",
+    "value": "{\"version\":1,\"tasks\":[],\"updatedAt\":1795132800123}"
+  },
+  {
+    "key": "shelf-life-manager-v1_corrupted",
+    "exists": false,
+    "type": "string",
+    "value": ""
+  },
+  {
+    "key": "shelf-life-manager-v1_aikey",
+    "exists": false,
+    "type": "string",
+    "value": ""
+  },
+  {
+    "key": "shelf-life-manager-v1_clear_undo",
+    "exists": false,
+    "type": "string",
+    "value": ""
+  }
+]

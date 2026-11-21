@@ -1,0 +1,105 @@
+{
+  "ok": true,
+  "tool": "automation_evaluate",
+  "clientName": "Codex",
+  "result": {
+    "success": true,
+    "result": {
+      "result": {
+        "data": {
+          "targetKB": "10",
+          "actualKB": 11.8,
+          "ok": false,
+          "tries": 5,
+          "actualText": "实测：11.8 KB / 目标 10 KB",
+          "resultText": "✗ 压不到 10 KB",
+          "adviceText": "最接近 11.8 KB。建议：把长边从 256 调到 179 px 左右，或裁掉多余画面。",
+          "triesText": "迭代 5 次（已按 JPG 输出）。",
+          "compressing": false,
+          "compressError": ""
+        },
+        "result": {
+          "path": "http://tmp/3HoeyzrP1gFP21bd9a13f5c7919f15998763867e6f29.jpg",
+          "bytes": 12057,
+          "width": 256,
+          "height": 192,
+          "quality": 0.3,
+          "tries": 5,
+          "generation": 4,
+          "targetKB": 10
+        },
+        "exports": [
+          {
+            "quality": 0.9,
+            "width": 256,
+            "height": 192,
+            "path": "http://tmp/mnsgQjQHQhC0656fb080559f15173aea1d6915fc55d5.jpg"
+          },
+          {
+            "quality": 0.9,
+            "width": 256,
+            "height": 192,
+            "path": "http://tmp/O8Q9cZeG6VYu656fb080559f15173aea1d6915fc55d5.jpg"
+          },
+          {
+            "quality": 0.75,
+            "width": 256,
+            "height": 192,
+            "path": "http://tmp/ISBgkVcUNxyfa6abe5317eab1dba43f7cb4906795440.jpg"
+          },
+          {
+            "quality": 0.6,
+            "width": 256,
+            "height": 192,
+            "path": "http://tmp/a8IKnL8PO0qu7e2e73ec2bd5a9a8ef009cd9856455f1.jpg"
+          },
+          {
+            "quality": 0.45,
+            "width": 256,
+            "height": 192,
+            "path": "http://tmp/bf5jmj6z1l28b0bbfff5584a56d1a2c3c10edeacbb63.jpg"
+          },
+          {
+            "quality": 0.3,
+            "width": 256,
+            "height": 192,
+            "path": "http://tmp/3HoeyzrP1gFP21bd9a13f5c7919f15998763867e6f29.jpg"
+          }
+        ],
+        "measures": [
+          {
+            "path": "http://tmp/mnsgQjQHQhC0656fb080559f15173aea1d6915fc55d5.jpg",
+            "bytes": 36089
+          },
+          {
+            "path": "http://tmp/mnsgQjQHQhC0656fb080559f15173aea1d6915fc55d5.jpg",
+            "bytes": 36089
+          },
+          {
+            "path": "http://tmp/O8Q9cZeG6VYu656fb080559f15173aea1d6915fc55d5.jpg",
+            "bytes": 36089
+          },
+          {
+            "path": "http://tmp/ISBgkVcUNxyfa6abe5317eab1dba43f7cb4906795440.jpg",
+            "bytes": 24282
+          },
+          {
+            "path": "http://tmp/a8IKnL8PO0qu7e2e73ec2bd5a9a8ef009cd9856455f1.jpg",
+            "bytes": 19393
+          },
+          {
+            "path": "http://tmp/bf5jmj6z1l28b0bbfff5584a56d1a2c3c10edeacbb63.jpg",
+            "bytes": 16600
+          },
+          {
+            "path": "http://tmp/3HoeyzrP1gFP21bd9a13f5c7919f15998763867e6f29.jpg",
+            "bytes": 12057
+          }
+        ],
+        "saves": [
+          "http://tmp/mnsgQjQHQhC0656fb080559f15173aea1d6915fc55d5.jpg"
+        ]
+      }
+    }
+  }
+}

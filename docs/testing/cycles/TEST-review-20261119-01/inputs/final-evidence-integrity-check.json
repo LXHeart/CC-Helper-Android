@@ -1,0 +1,21 @@
+{
+  "at": "2026-11-20T05:40:49.868349+08:00",
+  "kind": "historical asset byte integrity; verdict remains independent",
+  "indexes": [
+    {
+      "index": "e1-evidence-index.json",
+      "checked": 1365,
+      "changedOrMissing": []
+    },
+    {
+      "index": "e2-evidence-index.json",
+      "checked": 2120,
+      "changedOrMissing": []
+    },
+    {
+      "index": "analytics-supplement-evidence-index.json",
+      "checked": 40,
+      "changedOrMissing": []
+    }
+  ]
+}

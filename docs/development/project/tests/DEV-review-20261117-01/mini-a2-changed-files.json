@@ -1,0 +1,13 @@
+[
+  "miniprogram/app.js",
+  "miniprogram/i18n/index.js",
+  "miniprogram/pages/overview/index.js",
+  "miniprogram/pages/overview/index.wxml",
+  "miniprogram/pages/settings/index.js",
+  "miniprogram/pages/settings/index.wxml",
+  "miniprogram/pages/todo/export.js",
+  "miniprogram/utils/ai.js",
+  "miniprogram/utils/storage-runtime.js",
+  "miniprogram/utils/storage.js",
+  "miniprogram/utils/todo-store.js"
+]

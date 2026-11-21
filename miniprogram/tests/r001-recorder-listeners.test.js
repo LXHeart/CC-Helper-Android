@@ -79,6 +79,7 @@ test("R-001 · 连续三次录音：监听只注册一组，每次停止事件�
   global.wx = wxStub;
   try{
     helpers.resetModules();
+    await helpers.loadStoredDB(wxStub, require("../utils/core.js").getDB()); // IF05: reporting requires confirmed readable data.
     wxStub.store[ai.KEY_STORAGE] = "sk-test";        // 假探针密钥（非真实），仅使 aiEnabled 为真
     const page = helpers.openAddPage(wxStub);
     for (let i = 0; i < 3; i++){
@@ -106,6 +107,7 @@ test("R-001 · 离开再进入页面：旧页面回调不再写旧页面，识�
   global.wx = wxStub;
   try{
     helpers.resetModules();
+    await helpers.loadStoredDB(wxStub, require("../utils/core.js").getDB()); // IF05: reporting requires confirmed readable data.
     wxStub.store[ai.KEY_STORAGE] = "sk-test";
     const page1 = helpers.openAddPage(wxStub);
     startVoice(page1);
@@ -137,6 +139,7 @@ test("R-001 · 录音进行中离页：主动停止录音，迟到的停止事�
   global.wx = wxStub;
   try{
     helpers.resetModules();
+    await helpers.loadStoredDB(wxStub, require("../utils/core.js").getDB()); // IF05: reporting requires confirmed readable data.
     wxStub.store[ai.KEY_STORAGE] = "sk-test";
     const page = helpers.openAddPage(wxStub);
     startVoice(page);
@@ -161,6 +164,7 @@ test("R-001 · onError 同规则：三次录音后一次错误事件只报一次
   global.wx = wxStub;
   try{
     helpers.resetModules();
+    await helpers.loadStoredDB(wxStub, require("../utils/core.js").getDB()); // IF05: reporting requires confirmed readable data.
     wxStub.store[ai.KEY_STORAGE] = "sk-test";
     const page = helpers.openAddPage(wxStub);
     for (let i = 0; i < 3; i++) startVoice(page);

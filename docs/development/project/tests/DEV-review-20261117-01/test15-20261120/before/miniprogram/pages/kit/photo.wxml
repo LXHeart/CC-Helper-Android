@@ -1,0 +1,88 @@
+<!-- P8 百宝箱 · 证件照页（换底色 / 相纸排版打印） -->
+<view class="page">
+  <!-- 空态：选图 -->
+  <view class="card" wx:if="{{!hasImg}}">
+    <view class="empty">
+      <!-- ⚠️ **无障碍（UX-A-04 · 体验规范 §3.3.2）**：空态插画是**装饰图**
+           *   → 小程序**不支持 `aria-hidden`** → **躲不掉** → 自己带名称。 -->
+      <image class="empty-big" src="/assets/icons/photo.png" mode="aspectFit"
+             aria-role="img" aria-label="{{L.emptyImgLabel}}" />
+      <view class="empty-title">{{L.photo.pickOne}}</view>
+      <view class="hint center">{{L.photo.pickHint}}</view>
+      <view class="btn-primary" bindtap="onPick">{{L.photo.pickOne}}</view>
+    </view>
+  </view>
+
+  <block wx:else>
+    <!-- 预览 -->
+    <view class="card">
+      <canvas type="2d" id="cv" class="cv"
+              style="width:{{canvasW}}px;height:{{canvasH}}px;"></canvas>
+      <view class="meta">{{origText}}</view>
+    </view>
+
+    <!-- 证件照尺寸（两个 mode 共用） -->
+    <view class="card">
+      <view class="row">
+        <view class="label">{{L.photo.sizeLabel}}</view>
+        <scroll-view class="chips" scroll-x="{{true}}">
+          <view class="chip sm" wx:for="{{sizes}}" wx:key="id" data-idx="{{index}}" bindtap="onSize">
+            {{item.name}}
+          </view>
+        </scroll-view>
+      </view>
+      <view class="hint">{{outText}}</view>
+    </view>
+
+    <!-- 换底色 -->
+    <view class="card" wx:if="{{mode === 'bgcolor'}}">
+      <view class="row">
+        <view class="label">{{L.photo.colorLabel}}</view>
+        <scroll-view class="chips" scroll-x="{{true}}">
+          <view class="chip sm sw" wx:for="{{colors}}" wx:key="id" data-idx="{{index}}" bindtap="onColor">
+            <view class="dot" style="background:rgb({{item.r}},{{item.g}},{{item.b}});"></view>
+            <text class="sw-t">{{item.name}}</text>
+          </view>
+        </scroll-view>
+      </view>
+      <view class="row">
+        <view class="label">{{L.photo.toleranceLabel}}</view>
+        <input class="input" type="number" value="{{tolerance}}" bindinput="onTolerance" focus-class="input-focus" />
+        <view class="unit">{{L.photo.toleranceUnit}}</view>
+      </view>
+      <view class="hint">{{L.photo.toleranceHint}}</view>
+      <view class="btn-ghost" bindtap="onApply">{{L.photo.runLabel}}</view>
+
+      <view class="res" wx:if="{{bgText || ratioText}}">
+        <view class="res-v2">{{bgText}}</view>
+        <view class="meta" wx:if="{{ratioText}}">{{ratioText}}</view>
+        <view class="ok" wx:if="{{okText}}">{{okText}}</view>
+        <view class="bad" wx:if="{{warnText}}">{{warnText}}</view>
+      </view>
+    </view>
+
+    <!-- 相纸排版 -->
+    <view class="card" wx:if="{{mode === 'print'}}">
+      <view class="row">
+        <view class="label">{{L.photo.paperLabel}}</view>
+        <scroll-view class="chips" scroll-x="{{true}}">
+          <view class="chip sm" wx:for="{{papers}}" wx:key="id" data-idx="{{index}}" bindtap="onPaper">
+            {{item.name}}
+          </view>
+        </scroll-view>
+      </view>
+      <view class="res" wx:if="{{sheetText}}">
+        <view class="res-v2">{{sheetText}}</view>
+        <view class="meta">{{dpiText}}</view>
+        <view class="hint">{{L.photo.cutNote}}</view>
+      </view>
+    </view>
+
+    <!-- 链路说明 + 导出 -->
+    <view class="card">
+      <view class="hint">{{L.photo.noOutNote}}</view>
+      <view class="btn-primary" bindtap="onSave">{{L.photo.save}}</view>
+      <view class="btn-ghost" bindtap="onPick">{{L.photo.pickAgain}}</view>
+    </view>
+  </block>
+</view>

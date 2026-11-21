@@ -1,0 +1,68 @@
+{
+  "log": [
+    {
+      "op": "setStorage",
+      "key": "shelf-life-manager-v1",
+      "at": 1795107359411,
+      "n": 1,
+      "rule": "TC027-a2-save-failure-firstwrite"
+    },
+    {
+      "op": "toast",
+      "title": "保存失败，请重试",
+      "at": 1795107359412
+    },
+    {
+      "op": "authorize",
+      "scope": "scope.record",
+      "at": 1795107361291,
+      "controlled": true
+    },
+    {
+      "op": "rec-start",
+      "at": 1795107361291
+    },
+    {
+      "op": "rec-stop",
+      "at": 1795107362207
+    },
+    {
+      "op": "asr-intercept",
+      "at": 1795107362214,
+      "outbound": false
+    },
+    {
+      "op": "extract-held",
+      "at": 1795107362214,
+      "outbound": false
+    },
+    {
+      "op": "extract-release",
+      "at": 1795107363098,
+      "outbound": false
+    },
+    {
+      "op": "setStorage",
+      "key": "shelf-life-manager-v1",
+      "at": 1795107364508,
+      "n": 2
+    },
+    {
+      "op": "removeStorage",
+      "key": "shelf-life-manager-v1_corrupted",
+      "at": 1795107364510,
+      "n": 1
+    },
+    {
+      "op": "toast",
+      "title": "已保存",
+      "at": 1795107364510
+    }
+  ],
+  "counts": {
+    "setStorage:shelf-life-manager-v1": 2,
+    "removeStorage:shelf-life-manager-v1_corrupted": 1
+  },
+  "pending": [],
+  "clipboard": []
+}

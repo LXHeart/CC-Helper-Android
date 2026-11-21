@@ -1,0 +1,189 @@
+{
+ "path": "pages/overview/index",
+ "sel": {
+  ".ovpair": [
+   {
+    "left": 12,
+    "top": 535.8984375,
+    "width": 351,
+    "height": 204.75,
+    "text": "待办今日到期2项已逾期 1 项查看待办 →瘦了么今日体重67.5公斤11月15日",
+    "cls": "ovpair"
+   }
+  ],
+  ".ovcard-title": [
+   {
+    "left": 33,
+    "top": 206,
+    "width": 64,
+    "height": 24,
+    "text": "物品概况",
+    "cls": "ovcard-title"
+   },
+   {
+    "left": 33,
+    "top": 373.3984375,
+    "width": 64,
+    "height": 24,
+    "text": "今日记账",
+    "cls": "ovcard-title"
+   },
+   {
+    "left": 29,
+    "top": 560.8984375,
+    "width": 32,
+    "height": 24,
+    "text": "待办",
+    "cls": "ovcard-title"
+   },
+   {
+    "left": 204.5,
+    "top": 560.8984375,
+    "width": 48,
+    "height": 24,
+    "text": "瘦了么",
+    "cls": "ovcard-title"
+   }
+  ],
+  ".ovmain-label": [
+   {
+    "left": 33,
+    "top": 405.3984375,
+    "width": 309,
+    "height": 18,
+    "text": "今日支出",
+    "cls": "ovmain-label"
+   },
+   {
+    "left": 29,
+    "top": 592.8984375,
+    "width": 141.5,
+    "height": 18,
+    "text": "今日到期",
+    "cls": "ovmain-label"
+   },
+   {
+    "left": 204.5,
+    "top": 592.8984375,
+    "width": 141.5,
+    "height": 18,
+    "text": "今日体重",
+    "cls": "ovmain-label"
+   }
+  ],
+  ".ovmain-v": [
+   {
+    "left": 33,
+    "top": 424.3984375,
+    "width": 309,
+    "height": 27.5,
+    "text": "¥32.00",
+    "cls": "ovmain-v num"
+   },
+   {
+    "left": 29,
+    "top": 611.8984375,
+    "width": 141.5,
+    "height": 23.75,
+    "text": "2项",
+    "cls": "ovmain-v num"
+   },
+   {
+    "left": 204.5,
+    "top": 611.8984375,
+    "width": 141.5,
+    "height": 23.75,
+    "text": "67.5公斤",
+    "cls": "ovmain-v num"
+   }
+  ],
+  ".ovmain-u": [
+   {
+    "left": 43.265625,
+    "top": 619.3984375,
+    "width": 12,
+    "height": 14,
+    "text": "项",
+    "cls": "ovmain-u"
+   },
+   {
+    "left": 249.2734375,
+    "top": 619.3984375,
+    "width": 24,
+    "height": 14,
+    "text": "公斤",
+    "cls": "ovmain-u"
+   }
+  ],
+  ".ovcopy": [
+   {
+    "left": 29,
+    "top": 640.6484375,
+    "width": 141.5,
+    "height": 18,
+    "text": "已逾期 1 项",
+    "cls": "ovcopy"
+   },
+   {
+    "left": 204.5,
+    "top": 640.6484375,
+    "width": 141.5,
+    "height": 18,
+    "text": "11月15日",
+    "cls": "ovcopy"
+   },
+   {
+    "left": 204.5,
+    "top": 663.6484375,
+    "width": 141.5,
+    "height": 18,
+    "text": "较上次 +0.1 公斤",
+    "cls": "ovcopy"
+   }
+  ],
+  ".ovview": [
+   {
+    "left": 33,
+    "top": 287.3984375,
+    "width": 309,
+    "height": 44,
+    "text": "查看物品 →",
+    "cls": "ovview"
+   },
+   {
+    "left": 33,
+    "top": 476.8984375,
+    "width": 309,
+    "height": 44,
+    "text": "查看记账 →",
+    "cls": "ovview"
+   },
+   {
+    "left": 29,
+    "top": 660.6484375,
+    "width": 141.5,
+    "height": 44,
+    "text": "查看待办 →",
+    "cls": "ovview"
+   },
+   {
+    "left": 204.5,
+    "top": 683.6484375,
+    "width": 141.5,
+    "height": 44,
+    "text": "查看体重 →",
+    "cls": "ovview"
+   }
+  ],
+  ".page": [
+   {
+    "left": 0,
+    "top": 0,
+    "width": 375,
+    "height": 764.6484375,
+    "text": "模块今日总览11月15日 · 星期日快捷记录记物品记一笔加待办记体重物品概况1件",
+    "cls": "page ov-page"
+   }
+  ]
+ }
+}

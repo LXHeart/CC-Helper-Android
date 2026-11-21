@@ -1,0 +1,63 @@
+{
+  "provenance": {
+    "schema": 1,
+    "reader": "/root/test15_regression_visual1",
+    "savedBy": "/root verbatim",
+    "imageChannel": "functions.view_image native pixels actually read",
+    "baseline": "TEST15 262 files source-baseline; SDK3.18.0",
+    "manifest": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/dispatch/regression-test15-visual3-03.json",
+    "manifestSha256": "973ac6c9e49985754003dbb5ad8a05390567b31f30475e99113eb991d58a3f2e",
+    "response": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/rounds/regress-test15/visual-judge-segment3-03-20261120.jsonl",
+    "responseSha256": "0d6c1dc6bdb4d0644721c7a9659323d8cb389d73ff83efab8b7092a5999fec19",
+    "counts": {
+      "pass": 4
+    },
+    "checkedAt": "2026-11-20T21:32:30.405876+08:00"
+  },
+  "criteria": [
+    {
+      "caseId": "R15-028-W01",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/regress-test15/segment3/R15-028-W01-list-a1-V01.png",
+      "verdict": "pass",
+      "evidence": "原生读取图像可见“记录”页中部多条体重记录；顶部导航下方、列表上方右侧清楚显示完整的“记一笔”入口文字，符合滚动后新增入口可见判据。",
+      "imageSha256": "68a94d5fabb640f67acbf2dddec6d7ffcd89812b77e9bcadb4a67a0626016e31",
+      "responseSha256": "0d6c1dc6bdb4d0644721c7a9659323d8cb389d73ff83efab8b7092a5999fec19",
+      "criterion": "滚动后的列表中“记一笔”新增入口可见",
+      "expectedSource": "weight/F-02-AC-22/a1；需求2026-11-16-4 / selection v1.8",
+      "captureSource": "24条非空list滚动500后；R15-028-W01-list-a1-V01-capture.json及同名业务原件"
+    },
+    {
+      "caseId": "R15-029-W01",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/regress-test15/segment3/R15-029-W01-retry-saving-a1-V01.png",
+      "verdict": "pass",
+      "evidence": "原生读取图像可见“记一次”页底部数字键盘下方，“取消”右侧的圆角按钮中央完整显示浅灰色文字“保存中”，符合按钮文字判据；仅判断可见外观。",
+      "imageSha256": "f6febc264d823c0ba0aa36088d436b1467469912c4bb8738218e47c5ebc3cd73",
+      "responseSha256": "0d6c1dc6bdb4d0644721c7a9659323d8cb389d73ff83efab8b7092a5999fec19",
+      "criterion": "按钮显示“保存中”文字",
+      "expectedSource": "weight/F-02-AC-17/a1；需求2026-11-16-4 / selection v1.8",
+      "captureSource": "新增首fail后same-form retry合法写hold中；R15-029-W01-retry-saving-a1-V01-capture.json及同名业务原件"
+    },
+    {
+      "caseId": "R15-029-W02",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/regress-test15/segment3/R15-029-W02-retry-saving-a1-V01.png",
+      "verdict": "pass",
+      "evidence": "原生读取图像可见“编辑记录”页底部数字键盘下方，“取消”右侧的圆角按钮中央完整显示浅灰色文字“保存中”，符合按钮文字判据；仅判断可见外观。",
+      "imageSha256": "7057eaff55c0c27f07f238e25eae0cc60b5c1bd2eedd782bbec508b2abb1a0a4",
+      "responseSha256": "0d6c1dc6bdb4d0644721c7a9659323d8cb389d73ff83efab8b7092a5999fec19",
+      "criterion": "按钮显示“保存中”文字",
+      "expectedSource": "weight/F-02-AC-17/a1；需求2026-11-16-4 / selection v1.8",
+      "captureSource": "同id编辑重试合法写hold中；R15-029-W02-retry-saving-a1-V01-capture.json及同名业务原件"
+    },
+    {
+      "caseId": "R15-042-W01",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/regress-test15/segment3/R15-042-W01-save-visible-a1-V01.png",
+      "verdict": "pass",
+      "evidence": "原生读取图像可见“记一次”页底部数字键盘下方，“取消”右侧完整显示紫色圆角“保存”按钮，按钮轮廓及白色文字均处于当前画面内，符合保存按钮可见判据。",
+      "imageSha256": "d3b773187c7f8f360487474822afe9055c99ef8338cf8ef416aaf4dec8d43ddc",
+      "responseSha256": "0d6c1dc6bdb4d0644721c7a9659323d8cb389d73ff83efab8b7092a5999fec19",
+      "criterion": "保存按钮在当前画面中可见",
+      "expectedSource": "weight/F-02-AC-20/a1；需求2026-11-16-4 / selection v1.8",
+      "captureSource": "375×812/window721合法新增未滚动保存前；R15-042-W01-save-visible-a1-V01-capture.json及同名业务原件"
+    }
+  ]
+}

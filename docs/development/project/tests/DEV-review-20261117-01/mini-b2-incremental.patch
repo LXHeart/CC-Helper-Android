@@ -1,0 +1,717 @@
+--- before/miniprogram/i18n/index.js
++++ after/miniprogram/i18n/index.js
+@@ -402,6 +402,19 @@
+ 
+     /* —— 拼图类 —— */
+     collage: {
++      addImages: "继续添加图片",
++      imageInvalid: "图片已失效，请删除后重新选择。",
++      imagesLoading: "正在读取图片…",
++      imageLimit: "已达 20 张上限",
++      singleImage: "只选了 1 张",
++      totalHeight: "总高度：{n} px",
++      exportProgress: "正在导出 {n}/{total} 张…",
++      exportSummary: "成功 {saved} 张 / 失败 {failed} 张",
++      unattemptedSummary: " / 未尝试 {n} 张（相册权限被拒）",
++      cellResult: "第 {n} 张：{result}",
++      cellSaved: "保存成功",
++      cellUnattempted: "未尝试（相册权限被拒）",
++      cellExportFailed: "图片生成失败",
+       splitLabel: "切分",
+       splitHint: "等分切分，余数像素分给靠前的格子；预览里能看到序号。",
+       gapLabel: "间距",
+--- before/miniprogram/pages/kit/collage.js
++++ after/miniprogram/pages/kit/collage.js
+@@ -1,336 +1,280 @@
+-/**
+- * P8 百宝箱 · 拼图页（`pages/kit/collage`）—— 九宫格切图 / 长图拼接
+- * ============================================================================
+- * - 两个工具**共用一个页面**，靠 `mode` 切换（`?mode=grid|stitch`）。
+- * - **全程本地**：解码 / 切分 / 拼接都在 canvas 2d 里完成，零出网、零识别通道。
+- * - 几何判据一律走 L1（`utils/kit.js`）：等分切分（余数像素分给靠前的格子）、
+- *   拼接计划（统一宽度 + 间距 + 总高上限）→ 页面层不另写一份。
+- *
+- * ⚠️ **文案全部走 i18n**（A5 断言：页面层零中文字面量）。
+- * ⚠️ **导出宽度有上限**（640px）：长图按像素预算封顶，避免手机上分配过大内存。
+- */
++/** P8 · 本地九宫格与长图拼接。几何判据来自 kit；有序源与解码映射驱动所有输出。 */
+ const kit = require("../../utils/kit.js");
+ const kitimg = require("../../utils/kit-img.js");
+ const i18n = require("../../i18n/index.js");
+ const fmt = require("../../utils/format.js");
+-
+-/** 拼接导出的最大宽度（px）—— 防止 8000px 高的画布在手机上分配过大的内存。 */
+ const EXPORT_MAX_W = 640;
+-/** 预览画布最大显示宽度（px）。 */
+ const PREVIEW_MAX_W = 260;
+ 
+ Page({
+   data: {
+-    L: {},
+-    mode: "grid",
+-    hasImg: false,
+-    /** 九宫格：格子数。 */
+-    cols: 3,
+-    colOpts: [2, 3, 4],
+-    /** 拼接：已选图列表。 */
+-    imgs: [],
+-    gapPx: 0,
+-    gapOpts: [0, 10, 20, 40],
+-    stitchWidth: 0,
+-    /** 预览画布显示尺寸。 */
+-    canvasW: 0, canvasH: 0,
+-    countText: ""
++    L: {}, mode: "grid", hasImg: false, cols: 3, colOpts: [2, 3, 4],
++    imgs: [], gapPx: 0, gapOpts: [0, 10, 20, 40], stitchWidth: 0,
++    canvasW: 0, canvasH: 0, countText: "", sizeText: "", imageError: "",
++    picking: false, decoding: false, ready: false, overflow: false, exporting: false,
++    exportSummary: "", exportResults: [], progressText: ""
+   },
+ 
+   onLoad(options){
+-    const mode = (options && options.mode) || "grid";
+-    this.setData({ L: i18n.ns("kit"), mode: mode });
+-  },
+-
++    this._alive = true;
++    this._selection = 0;
++    this._nextId = 0;
++    this._decoded = Object.create(null);
++    this._decoding = Object.create(null);
++    this._decodeErrors = Object.create(null);
++    this.setData({ L: i18n.ns("kit"), mode: (options && options.mode) || "grid" });
++  },
+   onReady(){ this.initCanvas(); },
+-
+-  onShow(){
+-    fmt.setNavTitle("kit.items." + (this.data.mode || "grid") + ".name");
+-  },
+-
+-  /**
+-   * 取 2d canvas 节点（**不用**废弃的 createCanvasContext）。
+-   * ⚠️ **画布在「已选图」分支里** —— 空态时页面里**根本没有 `#cv`** →
+-   *   首次选图时画布是**后来才出现**的，而 `createSelectorQuery` 是**异步**的 →
+-   *   `after` 回调用来把「解码」推迟到画布就绪之后（**旧写法会漏掉解码 → 预览一片空白**）。
+-   * @param {?function(boolean)} after 画布就绪后的回调（参数 = 是否就绪）
+-   */
++  onShow(){ fmt.setNavTitle("kit.items." + (this.data.mode || "grid") + ".name"); },
++  onUnload(){
++    this._alive = false;
++    this._selection++;
++    this._batch = null;
++    this.img = null;
++    this._decoded = Object.create(null);
++    this.canvas = null;
++    this.ctx = null;
++  },
++
+   initCanvas(after){
+     const self = this;
+     wx.createSelectorQuery().in(this).select("#cv").fields({ node:true, size:true }).exec(function(res){
++      if (!self._alive) return;
+       if (!res || !res[0] || !res[0].node){ if (after) after(false); return; }
+       self.canvas = res[0].node;
+       self.ctx = self.canvas.getContext("2d");
+-      if (self.imgs && self.imgs.length) self.drawStitch();
+-      else if (self.img) self.drawGrid();
+       if (after) after(true);
+     });
+   },
+ 
+-  /* ---------------- 选图 ---------------- */
+-
+   onPick(){
+-    const self = this;
+-    const many = this.data.mode === "stitch";
+-    kitimg.pickImages(many ? 20 : 1).then(function(list){
+-      if (!list || !list.length) return;
++    if (!this._alive || this.data.exporting || this.data.picking) return;
++    const self = this, many = this.data.mode === "stitch";
++    const remaining = many ? 20 - this.data.imgs.length : 1;
++    if (remaining <= 0) return;
++    const selection = ++this._selection;
++    this.setData({ picking: true, exportSummary: "", exportResults: [] });
++    kitimg.pickImages(remaining).then(function(list){
++      if (!self._alive || selection !== self._selection) return;
++      if (!list || !list.length){ self.setData({ picking:false }); return; }
+       if (!many){
+         const it = list[0];
+-        const fit = kit.fitWithin(it.w, it.h, kit.MAX_SIDE);
+-        self.img = { path: it.path, w: it.w, h: it.h, fit: fit };
+-        self.setData({ hasImg: true });
+-        self.decodeAndDraw();
++        const source = { path:it.path, w:it.w, h:it.h, fit:kit.fitWithin(it.w,it.h,kit.MAX_SIDE) };
++        self.img = source;
++        self.setData({ hasImg:true, picking:false, decoding:true, ready:false, imageError:"" }, function(){ self.decodeGrid(source,selection); });
+         return;
+       }
+-      const imgs = self.data.imgs.concat(list).slice(0, 20);
+-      const L = i18n.ns("kit");
+-      self.setData({
+-        imgs: imgs,
+-        countText: i18n.fmt(L.collage.count, { n: imgs.length })
++      const wasEmpty = !self.data.imgs.length;
++      const items = list.slice(0,remaining).map(function(it){ return { id:"img-"+(++self._nextId), path:it.path, w:it.w, h:it.h }; });
++      const imgs = self.data.imgs.concat(items);
++      const update = { imgs:imgs, picking:false, ready:false, decoding:true, countText:i18n.fmt(self.data.L.collage.count,{n:imgs.length}) };
++      if (wasEmpty) update.stitchWidth = imgs[0].w;
++      self.setData(update,function(){ self.decodeAll(); });
++    }).catch(function(err){
++      if (!self._alive || selection !== self._selection) return;
++      self.setData({ picking:false });
++      if (!err || err.message !== kitimg.ERR.PICK_CANCEL) wx.showToast({title:self.data.L.toast.pickFailed,icon:"none"});
++    });
++  },
++
++  decodeGrid(source,selection){
++    const self=this;
++    const current=function(){ return self._alive && self.img===source && self._selection===selection; };
++    const failed=function(){ if(current()) self.setData({decoding:false,ready:false,imageError:self.data.L.collage.imageInvalid}); };
++    const decode=function(){
++      if(!current()) return;
++      kitimg.decode(self.canvas,source.path).then(function(d){
++        if(!current()) return;
++        source.img=d.img;
++        self.setData({decoding:false,ready:true});
++        self.drawGrid();
++      }).catch(failed);
++    };
++    if(!this.canvas) this.initCanvas(function(ok){ if(ok) decode(); else failed(); });
++    else decode();
++  },
++
++  decodeAll(){
++    const self=this;
++    const decode=function(){
++      if(!self._alive) return;
++      self.data.imgs.forEach(function(it){
++        if(self._decoded[it.id] || self._decoding[it.id]) return;
++        self._decoding[it.id]=true;
++        kitimg.decode(self.canvas,it.path).then(function(d){
++          if(!self._alive || !self.data.imgs.some(function(x){ return x.id===it.id; })) return;
++          self._decoded[it.id]=d.img;
++          delete self._decodeErrors[it.id];
++        }).catch(function(){
++          if(self._alive && self.data.imgs.some(function(x){ return x.id===it.id; })) self._decodeErrors[it.id]=true;
++        }).then(function(){
++          delete self._decoding[it.id];
++          if(self._alive) self.refreshStitch();
++        });
+       });
+-      self.decodeAll();
++      self.refreshStitch();
++    };
++    if(!this.canvas) this.initCanvas(function(ok){
++      if(ok) decode();
++      else self.setData({decoding:false,ready:false,imageError:self.data.L.collage.imageInvalid});
++    });
++    else decode();
++  },
++
++  onCols(e){
++    if(this.data.exporting) return;
++    const cols=Number(e.currentTarget.dataset.v);
++    if(this.data.colOpts.indexOf(cols)<0) return;
++    this.setData({cols:cols,exportSummary:"",exportResults:[]});
++    this.drawGrid();
++  },
++
++  drawGrid(){
++    if(!this.ctx || !this.img || !this.img.img) return;
++    const w=this.img.fit.w,h=this.img.fit.h,ctx=this.ctx;
++    this.canvas.width=w;this.canvas.height=h;
++    ctx.clearRect(0,0,w,h);
++    ctx.drawImage(this.img.img,0,0,w,h);
++    const cells=kit.splitGrid(w,h,this.data.cols);
++    if(cells){
++      ctx.strokeStyle="rgba(255,255,255,.95)";ctx.lineWidth=2;ctx.fillStyle="rgba(0,0,0,.55)";
++      cells.forEach(function(c){ ctx.strokeRect(c.x+1,c.y+1,c.w-2,c.h-2);ctx.font="bold 14px sans-serif";ctx.fillText(String(c.index),c.x+8,c.y+22); });
++    }
++    const scale=Math.min(1,PREVIEW_MAX_W/w);
++    this.setData({canvasW:Math.max(1,Math.round(w*scale)),canvasH:Math.max(1,Math.round(h*scale))});
++  },
++
++  onGap(e){
++    if(this.data.exporting) return;
++    const gap=Number(e.currentTarget.dataset.v);
++    if(this.data.gapOpts.indexOf(gap)<0) return;
++    this.setData({gapPx:gap});this.refreshStitch();
++  },
++  onStitchWidth(e){
++    if(this.data.exporting) return;
++    const width=Number(e.detail.value);
++    this.setData({stitchWidth:Number.isFinite(width) && width>0 ? Math.floor(width) : 0});this.refreshStitch();
++  },
++  onMove(e){
++    if(this.data.exporting) return;
++    const i=Number(e.currentTarget.dataset.i),dir=e.currentTarget.dataset.dir,list=this.data.imgs.slice();
++    const j=dir==="up"?i-1:i+1;
++    if(!Number.isInteger(i)||i<0||i>=list.length||j<0||j>=list.length) return;
++    const tmp=list[i];list[i]=list[j];list[j]=tmp;
++    this.setData({imgs:list});this.refreshStitch();
++  },
++  onRemove(e){
++    if(this.data.exporting) return;
++    const i=Number(e.currentTarget.dataset.i),list=this.data.imgs.slice();
++    if(!Number.isInteger(i)||i<0||i>=list.length) return;
++    const removed=list.splice(i,1)[0];
++    delete this._decoded[removed.id];delete this._decodeErrors[removed.id];
++    if(!list.length){ this.canvas=null;this.ctx=null; }
++    this.setData({imgs:list,countText:i18n.fmt(this.data.L.collage.count,{n:list.length})});this.refreshStitch();
++  },
++  plan(){
++    return kit.stitchPlan(this.data.imgs,{gap:this.data.gapPx,width:this.data.stitchWidth || (this.data.imgs[0] && this.data.imgs[0].w)});
++  },
++  refreshStitch(){
++    const list=this.data.imgs,plan=this.plan(),L=this.data.L.collage;
++    const ready=!!list.length && list.every(function(it){ return !!this._decoded[it.id]; },this);
++    const failed=list.some(function(it){return this._decodeErrors[it.id];},this);
++    const decoding=list.some(function(it){return this._decoding[it.id];},this);
++    this.setData({ready:ready,decoding:decoding,imageError:failed?L.imageInvalid:"",overflow:!!(plan&&plan.overflow),
++      sizeText:plan?i18n.fmt(L.totalHeight,{n:plan.totalHeight}):""});
++    if(ready && !this.data.exporting) this.drawStitch(plan,list);
++  },
++  drawStitch(plan,list){
++    if(!this.ctx || !plan || !list.length) return;
++    // 预览和导出共用物理画布；溢出仅预览缩小，不改变8000设计像素的拦截判据。
++    const scale=Math.min(1,EXPORT_MAX_W/plan.width,plan.overflow?8000/plan.totalHeight:1);
++    const w=Math.max(1,Math.ceil(plan.width*scale)),h=Math.max(1,Math.ceil(plan.totalHeight*scale)),ctx=this.ctx;
++    this.canvas.width=w;this.canvas.height=h;
++    ctx.clearRect(0,0,w,h);ctx.fillStyle="#FFFFFF";ctx.fillRect(0,0,w,h);
++    plan.parts.forEach(function(p,i){ const im=this._decoded[list[i].id];if(im) ctx.drawImage(im,0,p.top*scale,p.w*scale,p.h*scale); },this);
++    const displayScale=Math.min(1,PREVIEW_MAX_W/w);
++    this.setData({canvasW:Math.max(1,Math.round(w*displayScale)),canvasH:Math.max(1,Math.round(h*displayScale))});
++  },
++
++  onExport(){
++    if(!this._alive || this.data.exporting || this.data.picking || !this.data.ready) return;
++    if(this.data.mode==="grid"){
++      const source=this.img,cells=kit.splitGrid(source.fit.w,source.fit.h,this.data.cols);
++      if(!cells || cells.some(function(c){return c.w<=0 || c.h<=0;})) return;
++      const batch={image:source.img,w:source.w,h:source.h,fit:source.fit,cells:cells,results:[]};
++      this._batch=batch;
++      this.setData({exporting:true,exportSummary:"",exportResults:[]});
++      this.exportGrid(batch,0);
++    } else {
++      const plan=this.plan();
++      if(!plan || plan.overflow) return;
++      const batch={plan:plan,imgs:this.data.imgs.slice()};
++      this._batch=batch;this.setData({exporting:true});this.exportStitch(batch);
++    }
++  },
++  batchCurrent(batch){ return this._alive && this._batch===batch; },
++  exportGrid(batch,idx){
++    if(!this.batchCurrent(batch)) return;
++    if(idx>=batch.cells.length){this.finishGrid(batch);return;}
++    const self=this,c=batch.cells[idx],ctx=this.ctx;
++    this.setData({progressText:i18n.fmt(this.data.L.collage.exportProgress,{n:idx+1,total:batch.cells.length})});
++    this.canvas.width=c.w;this.canvas.height=c.h;ctx.clearRect(0,0,c.w,c.h);
++    // 格子使用降采样后的几何；源矩形按相同比例回到原图坐标。
++    ctx.drawImage(batch.image,c.x*batch.w/batch.fit.w,c.y*batch.h/batch.fit.h,c.w*batch.w/batch.fit.w,c.h*batch.h/batch.fit.h,0,0,c.w,c.h);
++    kitimg.exportCanvas(this.canvas,"png",1).then(function(path){
++      if(!self.batchCurrent(batch)) return;
++      return kitimg.saveToAlbum(path).then(function(){
++        if(self.batchCurrent(batch)) batch.results.push({index:c.index,status:"saved",reason:""});
++      });
+     }).catch(function(err){
+-      const code = (err && err.message) || "";
+-      if (code === kitimg.ERR.PICK_CANCEL) return;
+-      wx.showToast({ title: i18n.ns("kit").toast.pickFailed, icon:"none" });
+-    });
+-  },
+-
+-  decodeAndDraw(){
+-    const self = this;
+-    const decode = function(){
+-      kitimg.decode(self.canvas, self.img.path).then(function(d){
+-        self.img.img = d.img;
+-        self.drawGrid();
+-      }).catch(function(){
+-        wx.showToast({ title: i18n.ns("kit").toast.pickFailed, icon:"none" });
+-      });
+-    };
+-    // ⚠️ **首次选图时画布还不存在**（它在条件分支里）→ 必须**等画布就绪后再解码**
+-    //   （旧写法 initCanvas 后直接 return → 解码根本没执行 → 预览一片空白）。
+-    if (!this.canvas){
+-      this.initCanvas(function(ok){
+-        if (ok) decode();
+-        else wx.showToast({ title: i18n.ns("kit").toast.pickFailed, icon:"none" });
+-      });
+-      return;
+-    }
+-    decode();
+-  },
+-
+-  decodeAll(){
+-    const self = this;
+-    const decode = function(){
+-      Promise.all(self.data.imgs.map(function(it){
+-        return kitimg.decode(self.canvas, it.path).then(function(d){
+-          return { path: it.path, w: d.w, h: d.h, img: d.img };
+-        });
+-      })).then(function(list){
+-        self.imgs = list;
+-        self.setData({ stitchWidth: Math.min(EXPORT_MAX_W, list[0].w) });
+-        self.drawStitch();
+-      }).catch(function(){
+-        wx.showToast({ title: i18n.ns("kit").toast.pickFailed, icon:"none" });
+-      });
+-    };
+-    // ⚠️ 同上：**首次选图时画布还不存在** → 等画布就绪后再解码。
+-    if (!this.canvas){
+-      this.initCanvas(function(ok){
+-        if (ok) decode();
+-        else wx.showToast({ title: i18n.ns("kit").toast.pickFailed, icon:"none" });
+-      });
+-      return;
+-    }
+-    decode();
+-  },
+-
+-  /* ---------------- 九宫格 ---------------- */
+-
+-  onCols(e){
+-    this.setData({ cols: Number(e.currentTarget.dataset.v) });
++      if(!self.batchCurrent(batch)) return;
++      const reason=err && err.message===kitimg.ERR.NO_PERMISSION?kitimg.ERR.NO_PERMISSION:
++        (err && err.message===kitimg.ERR.EXPORT_FAILED?kitimg.ERR.EXPORT_FAILED:kitimg.ERR.SAVE_FAILED);
++      batch.results.push({index:c.index,status:"failed",reason:reason});
++      if(reason===kitimg.ERR.NO_PERMISSION){
++        batch.permissionDenied=true;
++        batch.cells.slice(idx+1).forEach(function(cell){batch.results.push({index:cell.index,status:"unattempted",reason:kitimg.ERR.NO_PERMISSION});});
++      }
++    }).then(function(){
++      if(!self.batchCurrent(batch)) return;
++      if(batch.permissionDenied) self.finishGrid(batch);
++      else self.exportGrid(batch,idx+1);
++    });
++  },
++  finishGrid(batch){
++    if(!this.batchCurrent(batch)) return;
++    const L=this.data.L,counts={saved:0,failed:0,unattempted:0};
++    const results=batch.results.map(function(r){
++      counts[r.status]++;
++      const message=r.status==="saved"?L.collage.cellSaved:r.status==="unattempted"?L.collage.cellUnattempted:
++        r.reason===kitimg.ERR.NO_PERMISSION?L.toast.noPermission:r.reason===kitimg.ERR.EXPORT_FAILED?L.collage.cellExportFailed:L.toast.saveFailed;
++      return {index:r.index,status:r.status,reason:r.reason,text:i18n.fmt(L.collage.cellResult,{n:r.index,result:message})};
++    });
++    const summary=i18n.fmt(L.collage.exportSummary,counts)+(counts.unattempted?i18n.fmt(L.collage.unattemptedSummary,{n:counts.unattempted}):"");
++    this.setData({exporting:false,progressText:"",exportResults:results,exportSummary:summary});
++    this._batch=null;
+     this.drawGrid();
+-  },
+-
+-  /** 画预览：原图 + 格子边框 + 序号。 */
+-  drawGrid(){
+-    if (!this.ctx || !this.img || !this.img.img) return;
+-    const w = this.img.fit.w, h = this.img.fit.h;
+-    const cv = this.canvas;
+-    cv.width = w; cv.height = h;
+-    const ctx = this.ctx;
+-    ctx.clearRect(0, 0, w, h);
+-    ctx.drawImage(this.img.img, 0, 0, w, h);
+-    const cells = kit.splitGrid(w, h, this.data.cols);
+-    if (cells){
+-      ctx.strokeStyle = "rgba(255,255,255,.95)";
+-      ctx.lineWidth = 2;
+-      ctx.fillStyle = "rgba(0,0,0,.55)";
+-      cells.forEach(function(c){
+-        ctx.strokeRect(c.x + 1, c.y + 1, c.w - 2, c.h - 2);
+-        ctx.font = "bold 14px sans-serif";
+-        ctx.fillText(String(c.index), c.x + 8, c.y + 22);
+-      });
+-    }
+-    const scale = Math.min(1, PREVIEW_MAX_W / w);
+-    this.setData({ canvasW: Math.round(w * scale), canvasH: Math.round(h * scale) });
+-  },
+-
+-  /* ---------------- 长图拼接 ---------------- */
+-
+-  onGap(e){
+-    this.setData({ gapPx: Number(e.currentTarget.dataset.v) });
+-    this.drawStitch();
+-  },
+-
+-  onStitchWidth(e){
+-    this.setData({ stitchWidth: Number(e.detail.value) || 0 });
+-    this.drawStitch();
+-  },
+-
+-  onMove(e){
+-    const i = Number(e.currentTarget.dataset.i);
+-    const dir = e.currentTarget.dataset.dir;
+-    const list = this.data.imgs.slice();
+-    const j = dir === "up" ? i - 1 : i + 1;
+-    if (j < 0 || j >= list.length) return;
+-    const tmp = list[i];
+-    list[i] = list[j];
+-    list[j] = tmp;
+-    this.setData({ imgs: list });
+-    this.drawStitch();
+-  },
+-
+-  onRemove(e){
+-    const i = Number(e.currentTarget.dataset.i);
+-    const list = this.data.imgs.slice();
+-    list.splice(i, 1);
+-    const L = i18n.ns("kit");
+-    this.setData({
+-      imgs: list,
+-      countText: i18n.fmt(L.collage.count, { n: list.length })
+-    });
+-    this.drawStitch();
+-  },
+-
+-  plan(){
+-    if (!this.imgs || !this.imgs.length) return null;
+-    return kit.stitchPlan(this.imgs.map(function(i){ return { w:i.w, h:i.h }; }), {
+-      gapPx: this.data.gapPx,
+-      width: this.data.stitchWidth || this.imgs[0].w
+-    });
+-  },
+-
+-  drawStitch(){
+-    if (!this.ctx || !this.imgs || !this.imgs.length) return;
+-    const plan = this.plan();
+-    if (!plan) return;
+-    const w = plan.width, h = Math.min(plan.totalHeight, 4000);
+-    const cv = this.canvas;
+-    cv.width = w; cv.height = h;
+-    const ctx = this.ctx;
+-    ctx.clearRect(0, 0, w, h);
+-    ctx.fillStyle = "#FFFFFF";
+-    ctx.fillRect(0, 0, w, h);
+-    plan.parts.forEach(function(p, i){
+-      const im = this.imgs[i];
+-      if (!im || !im.img) return;
+-      ctx.drawImage(im.img, 0, p.top, p.w, p.h);
+-    }, this);
+-    const scale = Math.min(1, PREVIEW_MAX_W / w);
+-    this.setData({ canvasW: Math.round(w * scale), canvasH: Math.round(h * scale) });
+-  },
+-
+-  /* ---------------- 导出 ---------------- */
+-
+-  onExport(){
+-    const self = this;
+-    const L = i18n.ns("kit");
+-    if (this.data.mode === "grid"){
+-      if (!this.img || !this.img.img){ return; }
+-      const cells = kit.splitGrid(this.img.fit.w, this.img.fit.h, this.data.cols);
+-      if (!cells) return;
+-      this.exportGrid(cells, 0);
+-      return;
+-    }
+-    // —— 拼接 ——
+-    const plan = this.plan();
+-    if (!plan) return;
+-    if (plan.overflow){
+-      wx.showToast({ title: L.collage.overflow, icon:"none" });
+-      return;
+-    }
+-    this.exportStitch(plan);
+-  },
+-
+-  exportGrid(cells, idx){
+-    const self = this;
+-    const L = i18n.ns("kit");
+-    if (idx >= cells.length){
+-      // ⚠️ **r41 修**：此前写的是 `L.collage.export` —— **字典里没有这个键** → 标题是 `undefined`
+-      //   → 用户看到**空 toast**（还以为没导出成功）。按语义应说「没有可导出的内容」。
+-      wx.showToast({ title: L.toast.nothingToSave, icon:"none" });
+-      return;
+-    }
+-    const c = cells[idx];
+-    const cv = this.canvas;
+-    cv.width = c.w; cv.height = c.h;
+-    const ctx = this.ctx;
+-    ctx.clearRect(0, 0, c.w, c.h);
+-    ctx.drawImage(this.img.img, c.x, c.y, c.w, c.h, 0, 0, c.w, c.h);
+-    kitimg.exportCanvas(cv, "png", 1).then(function(path){
+-      return kitimg.saveToAlbum(path);
++    if(batch.permissionDenied) this.permissionPrompt(summary);
++    else wx.showToast({title:summary,icon:"none"});
++  },
++  permissionPrompt(summary){
++    const self=this,L=this.data.L;
++    wx.showModal({title:L.toast.noPermission,content:(summary?summary+"\n":"")+L.toast.goSetting,confirmText:L.toast.goSetting,
++      success:function(res){if(res.confirm && self._alive) kitimg.openSetting();}});
++  },
++  exportStitch(batch){
++    const self=this;
++    this.drawStitch(batch.plan,batch.imgs);
++    kitimg.exportCanvas(this.canvas,"png",1).then(function(path){
++      if(!self.batchCurrent(batch)) return;
++      return kitimg.saveToAlbum(path).then(function(){if(self.batchCurrent(batch)) wx.showToast({title:self.data.L.img.save,icon:"none"});});
++    }).catch(function(err){
++      if(!self.batchCurrent(batch)) return;
++      if(err && err.message===kitimg.ERR.NO_PERMISSION) self.permissionPrompt("");
++      else wx.showToast({title:self.data.L.toast.saveFailed,icon:"none"});
+     }).then(function(){
+-      self.exportGrid(cells, idx + 1);
+-    }).catch(function(err){
+-      const code = (err && err.message) || "";
+-      if (code === kitimg.ERR.NO_PERMISSION){
+-        wx.showModal({
+-          title: L.toast.noPermission,
+-          content: L.toast.goSetting,
+-          confirmText: L.toast.goSetting,
+-          success: function(res){ if (res.confirm) kitimg.openSetting(); }
+-        });
+-        return;
+-      }
+-      wx.showToast({ title: L.toast.saveFailed, icon:"none" });
+-    });
+-  },
+-
+-  exportStitch(plan){
+-    const self = this;
+-    const L = i18n.ns("kit");
+-    const w = Math.min(EXPORT_MAX_W, plan.width);
+-    const scale = w / plan.width;
+-    const h = Math.max(1, Math.round(plan.totalHeight * scale));
+-    const cv = this.canvas;
+-    cv.width = w; cv.height = h;
+-    const ctx = this.ctx;
+-    ctx.clearRect(0, 0, w, h);
+-    ctx.fillStyle = "#FFFFFF";
+-    ctx.fillRect(0, 0, w, h);
+-    plan.parts.forEach(function(p, i){
+-      const im = self.imgs[i];
+-      if (!im || !im.img) return;
+-      ctx.drawImage(im.img, 0, Math.round(p.top * scale), p.w, Math.round(p.h * scale));
+-    });
+-    kitimg.exportCanvas(cv, "png", 1).then(function(path){
+-      return kitimg.saveToAlbum(path);
+-    }).then(function(){
+-      // ⚠️ **r41 修**：同上，此前是 `L.collage.export`（字典里没有）→ 空 toast。
+-      //   存相册成功 → 与图片页同一口径（`L.img.save` = 「保存到相册」）。
+-      wx.showToast({ title: L.img.save, icon:"none" });
+-    }).catch(function(err){
+-      const code = (err && err.message) || "";
+-      if (code === kitimg.ERR.NO_PERMISSION){
+-        wx.showModal({
+-          title: L.toast.noPermission,
+-          content: L.toast.goSetting,
+-          confirmText: L.toast.goSetting,
+-          success: function(res){ if (res.confirm) kitimg.openSetting(); }
+-        });
+-        return;
+-      }
+-      wx.showToast({ title: L.toast.saveFailed, icon:"none" });
++      if(!self.batchCurrent(batch)) return;
++      self._batch=null;self.setData({exporting:false});
+     });
+   }
+ });
+--- before/miniprogram/pages/kit/collage.wxml
++++ after/miniprogram/pages/kit/collage.wxml
+@@ -8,7 +8,7 @@
+       <image class="empty-big" src="/assets/icons/collage.png" mode="aspectFit"
+              aria-role="img" aria-label="{{L.emptyImgLabel}}" />
+       <view class="empty-title">{{L.img.pickOne}}</view>
+-      <view class="btn-primary" bindtap="onPick">{{L.img.pickOne}}</view>
++      <button class="btn-primary" bindtap="onPick" disabled="{{picking}}" loading="{{picking}}">{{L.img.pickOne}}</button>
+     </view>
+   </view>
+ 
+@@ -20,10 +20,12 @@
+              aria-role="img" aria-label="{{L.emptyImgLabel}}" />
+       <view class="empty-title">{{L.img.pickMany}}</view>
+       <view class="hint center">{{L.img.manyHint}}</view>
+-      <view class="btn-primary" bindtap="onPick">{{L.img.pickMany}}</view>
++      <button class="btn-primary" bindtap="onPick" disabled="{{picking}}" loading="{{picking}}">{{L.img.pickMany}}</button>
+     </view>
+   </view>
+ 
++  <view class="hint" wx:if="{{decoding}}">{{L.collage.imagesLoading}}</view>
++  <view class="hint" wx:if="{{imageError}}">{{imageError}}</view>
+   <block wx:if="{{mode === 'grid' && hasImg}}">
+     <view class="card">
+       <canvas type="2d" id="cv" class="cv" style="width:{{canvasW}}px;height:{{canvasH}}px;"></canvas>
+@@ -32,12 +34,13 @@
+       <view class="row">
+         <view class="label">{{L.collage.splitLabel}}</view>
+         <view class="seg" aria-role="tablist">
+-          <view class="seg-item {{cols === v ? 'on' : ''}}" aria-role="tab" wx:for="{{colOpts}}" wx:key="*this"
+-                data-v="{{item}}" bindtap="onCols">{{item}}×{{item}}</view>
++          <button style="width:44px;min-width:44px;max-width:44px;padding:0;flex:0 0 44px;" disabled="{{exporting}}" class="seg-item {{cols === item ? 'on' : ''}}" aria-role="tab" wx:for="{{colOpts}}" wx:key="*this"
++                data-v="{{item}}" bindtap="onCols">{{item}}×{{item}}</button>
+         </view>
+       </view>
+       <view class="hint">{{L.collage.splitHint}}</view>
+-      <view class="btn-primary" bindtap="onExport">{{L.img.export}}</view>
++      <button class="btn-ghost" bindtap="onPick" disabled="{{picking || exporting}}">{{L.img.pickAgain}}</button>
++      <button class="btn-primary {{!ready || picking || exporting || overflow ? 'disabled' : ''}}" bindtap="onExport" disabled="{{!ready || picking || exporting || overflow}}" loading="{{exporting}}">{{L.img.export}}</button>
+     </view>
+   </block>
+ 
+@@ -45,20 +48,24 @@
+     <view class="card">
+       <canvas type="2d" id="cv" class="cv" style="width:{{canvasW}}px;height:{{canvasH}}px;"></canvas>
+     </view>
+-    <view class="meta">{{countText}}</view>
++    <view class="meta">{{countText}} · {{sizeText}}</view>
++    <view class="hint" wx:if="{{imgs.length === 1}}">{{L.collage.singleImage}}</view>
++    <view class="hint" wx:if="{{overflow}}">{{L.collage.overflow}}</view>
++    <button class="btn-ghost" bindtap="onPick" disabled="{{picking || exporting || imgs.length >= 20}}" loading="{{picking}}">{{imgs.length >= 20 ? L.collage.imageLimit : L.collage.addImages}}</button>
+     <view class="card">
+-      <view class="thumb" wx:for="{{imgs}}" wx:key="path">
++      <view class="thumb" wx:for="{{imgs}}" wx:key="id">
++        <image src="{{item.path}}" mode="aspectFit" style="width:80rpx;height:80rpx;margin-right:16rpx;" aria-label="{{index + 1}}" />
+         <view class="thumb-main">
+-          <view class="thumb-name">{{index + 1}}. {{item.path}}</view>
++          <view class="thumb-name">{{index + 1}}.</view>
+           <view class="thumb-sub">{{item.w}}×{{item.h}}</view>
+         </view>
+         <view class="ops">
+           <!-- ⚠️ **无障碍（UX-A-03 · 体验规范 §3.3.1 #8~#10）**：这三个是**纯符号**
+            *   （↑ / ↓ / ✕，没有可见文字）→ 读屏只会读到箭头 → 必须挂 `aria-label`
+            *   → 复用 `kit.collage` 里已有的同义键（值与规范建议逐字一致）。 -->
+-          <view class="op-btn" data-i="{{index}}" data-dir="up" bindtap="onMove" aria-label="{{L.collage.moveUp}}">↑</view>
+-          <view class="op-btn" data-i="{{index}}" data-dir="down" bindtap="onMove" aria-label="{{L.collage.moveDown}}">↓</view>
+-          <view class="op-btn danger" data-i="{{index}}" bindtap="onRemove" aria-label="{{L.collage.remove}}">✕</view>
++          <button disabled="{{exporting || index === 0}}" style="padding:0;width:44px;min-width:44px;max-width:44px;flex:0 0 44px;" class="op-btn" data-i="{{index}}" data-dir="up" bindtap="onMove" aria-label="{{L.collage.moveUp}}">↑</button>
++          <button disabled="{{exporting || index === imgs.length - 1}}" style="padding:0;width:44px;min-width:44px;max-width:44px;flex:0 0 44px;" class="op-btn" data-i="{{index}}" data-dir="down" bindtap="onMove" aria-label="{{L.collage.moveDown}}">↓</button>
++          <button disabled="{{exporting}}" style="padding:0;width:44px;min-width:44px;max-width:44px;flex:0 0 44px;" class="op-btn danger" data-i="{{index}}" bindtap="onRemove" aria-label="{{L.collage.remove}}">✕</button>
+         </view>
+       </view>
+     </view>
+@@ -66,16 +73,21 @@
+       <view class="row">
+         <view class="label">{{L.collage.gapLabel}}</view>
+         <view class="seg" aria-role="tablist">
+-          <view class="seg-item {{gapPx === v ? 'on' : ''}}" aria-role="tab" wx:for="{{gapOpts}}" wx:key="*this"
+-                data-v="{{item}}" bindtap="onGap">{{item}}px</view>
++          <button style="width:44px;min-width:44px;max-width:44px;padding:0;flex:0 0 44px;" disabled="{{exporting}}" class="seg-item {{gapPx === item ? 'on' : ''}}" aria-role="tab" wx:for="{{gapOpts}}" wx:key="*this"
++                data-v="{{item}}" bindtap="onGap">{{item}}px</button>
+         </view>
+       </view>
+       <view class="row">
+         <view class="label">{{L.collage.widthLabel}}</view>
+-        <input class="input" type="number" value="{{stitchWidth}}" bindinput="onStitchWidth" focus-class="input-focus" />
++        <input class="input" type="number" value="{{stitchWidth}}" disabled="{{exporting}}" bindinput="onStitchWidth" focus-class="input-focus" />
+       </view>
+       <view class="hint">{{L.collage.widthHint}}</view>
+-      <view class="btn-primary" bindtap="onExport">{{L.img.export}}</view>
++      <button class="btn-primary {{!ready || picking || exporting || overflow ? 'disabled' : ''}}" bindtap="onExport" disabled="{{!ready || picking || exporting || overflow}}" loading="{{exporting}}">{{L.img.export}}</button>
+     </view>
+   </block>
++  <view class="card" wx:if="{{progressText || exportSummary}}">
++    <view class="hint" wx:if="{{progressText}}">{{progressText}}</view>
++    <view class="meta" wx:if="{{exportSummary}}">{{exportSummary}}</view>
++    <view class="hint" wx:for="{{exportResults}}" wx:key="index">{{item.text}}</view>
++  </view>
+ </view>
+--- before/miniprogram/utils/kit-img.js
++++ after/miniprogram/utils/kit-img.js
+@@ -99,6 +99,9 @@
+     if (!canvas){ reject(new Error(ERR.EXPORT_FAILED)); return; }
+     wx.canvasToTempFilePath({
+       canvas: canvas,
++      x: 0, y: 0,
++      width: canvas.width, height: canvas.height,
++      destWidth: canvas.width, destHeight: canvas.height,
+       fileType: fmt === "jpg" ? "jpg" : (fmt === "png" ? "png" : "webp"),
+       quality: typeof quality === "number" ? quality : 0.92,
+       success: function(res){

@@ -1,0 +1,28 @@
+{
+  "id": "S9B-METHOD-03",
+  "stage": "professional closure review",
+  "source_unchanged": true,
+  "invalid_claims": [
+    {
+      "case": "app-catch-removed",
+      "old_failure": "seed failed before rejection branch",
+      "fix": "remove complete catch block; record secondary production pending.then unhandled rejection; original check must still fail its own rejected-ready assertion"
+    },
+    {
+      "case": "ledger-retry-catch-removed",
+      "old_failure": "success path failed before rejection branch",
+      "fix": "remove complete catch block while preserving success path"
+    },
+    {
+      "case": "secret-backup-export-leak",
+      "old_failure": "13th key failed shape before content assertion",
+      "fix": "inject synthetic secret into existing threshold field, preserve 12 keys"
+    }
+  ],
+  "preserved": [
+    "qa-gate-migration-sb-cases-run1.json",
+    "qa-gate-migration-sb-selected-run1.cjs",
+    "all run1 results"
+  ],
+  "next": "rerun only three existing controls; no new case, production edit or gate edit"
+}

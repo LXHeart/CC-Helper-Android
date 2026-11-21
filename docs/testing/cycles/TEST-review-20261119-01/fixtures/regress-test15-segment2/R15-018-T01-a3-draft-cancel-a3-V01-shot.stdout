@@ -1,0 +1,11 @@
+{
+  "ok": true,
+  "tool": "simulator_screenshot",
+  "clientName": "Codex",
+  "result": {
+    "success": true,
+    "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/regress-test15/segment2/R15-018-T01-a3-draft-cancel-a3-V01.png",
+    "imageWidth": 608,
+    "imageHeight": 1316
+  }
+}

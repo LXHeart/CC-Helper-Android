@@ -1,0 +1,61 @@
+{
+  "checked_at": "2026-11-17T10:59:13.048638+08:00",
+  "checks": [
+    {
+      "command": [
+        "node",
+        "--check",
+        "miniprogram/tests/cr005-save-reentry.test.js"
+      ],
+      "exit": 0,
+      "output": ""
+    },
+    {
+      "command": [
+        "node",
+        "--check",
+        "miniprogram/tests/cr011-date-clear-locate.test.js"
+      ],
+      "exit": 0,
+      "output": ""
+    },
+    {
+      "command": [
+        "node",
+        "--check",
+        "miniprogram/tests/cr013-form-mode.test.js"
+      ],
+      "exit": 0,
+      "output": ""
+    },
+    {
+      "command": [
+        "node",
+        "--check",
+        "miniprogram/tests/r001-recorder-listeners.test.js"
+      ],
+      "exit": 0,
+      "output": ""
+    },
+    {
+      "command": [
+        "node",
+        "--check",
+        "miniprogram/tests/review-a1-storage.test.js"
+      ],
+      "exit": 0,
+      "output": ""
+    },
+    {
+      "command": [
+        "node",
+        "--check",
+        "miniprogram/tests/t-expiry-001-continuity.test.js"
+      ],
+      "exit": 0,
+      "output": ""
+    }
+  ],
+  "added_line_trailing_whitespace": [],
+  "all_pass": true
+}

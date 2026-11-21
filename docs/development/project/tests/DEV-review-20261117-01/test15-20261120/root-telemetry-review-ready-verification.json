@@ -1,0 +1,51 @@
+{
+  "at": "2026-11-20T13:46:16.730708+08:00",
+  "manifests": [
+    {
+      "manifest": "qa-telemetry-engineering-full-run3-baseline.json",
+      "schema": "fused-file-baseline-v1",
+      "ok": true,
+      "changed_files": [],
+      "aggregate_sha256": "fe2f9fc0297c280ef5e5382c341a9cf60c151e1e04c9d9ce2731dcdfaa98f75b"
+    },
+    {
+      "manifest": "qa-telemetry-current-production-baseline.json",
+      "schema": "fused-file-baseline-v1",
+      "ok": true,
+      "changed_files": [],
+      "aggregate_sha256": "0f6f6a3c99b564a6c215d6a4214040ac06d6397cb818c9ed615aeeecdc299b06"
+    },
+    {
+      "manifest": "qa-telemetry-current-tests-baseline.json",
+      "schema": "fused-file-baseline-v1",
+      "ok": true,
+      "changed_files": [],
+      "aggregate_sha256": "c5c884fc56879d16b85b296087f26849a033b3e06df789161893353fb0681332"
+    },
+    {
+      "manifest": "qa-telemetry-current-tools-baseline.json",
+      "schema": "fused-file-baseline-v1",
+      "ok": true,
+      "changed_files": [],
+      "aggregate_sha256": "5a5744853591710264998d19352b136ca67f33a243573698978ba24305a23b34"
+    },
+    {
+      "manifest": "qa-telemetry-current-contracts-baseline.json",
+      "schema": "fused-file-baseline-v1",
+      "ok": true,
+      "changed_files": [],
+      "aggregate_sha256": "2bb6bf972b73ca41bd4a8aa7ca7cf696b582ebe07b8e8e7e50b316f4d99c1ca3"
+    },
+    {
+      "manifest": "qa-telemetry-engineering-input-run3-baseline.json",
+      "schema": "fused-file-baseline-v1",
+      "ok": true,
+      "changed_files": [],
+      "aggregate_sha256": "6c46a42e074c90473cd888857ab38ae29632773e8fcfbb5253801d4f8bc339f3"
+    }
+  ],
+  "evidence108_exact": true,
+  "staged_diff": "ac21981b4ae32af921415e1f5607a58e0f8560c6265b597591f0130b8fe7ed08",
+  "recheck_manifest_count": 1255,
+  "recheck_aggregate": "4203f60e16eab1f7e77d07776570766fe8375a720f7a8249cf302067adc9cbf5"
+}

@@ -1,0 +1,55 @@
+{
+  "db": {
+    "schemaVersion": 5,
+    "threshold": 7,
+    "notify": false,
+    "dnd": false,
+    "analytics": false,
+    "continuousMode": false,
+    "categories": [
+      {
+        "id": "c_food",
+        "name": "食品",
+        "def": true,
+        "order": 1
+      }
+    ],
+    "items": [],
+    "weights": [
+      {
+        "id": "TR19-R15-voice",
+        "weightG": 67500,
+        "unit": "kg",
+        "date": "2026-11-19",
+        "note": "TR19-R15",
+        "source": "voice",
+        "rawText": "体重135斤",
+        "createdAt": 1795100000000,
+        "edited": false
+      },
+      {
+        "id": "TR19-R15-weight-side",
+        "weightG": 68000,
+        "unit": "kg",
+        "date": "2026-11-18",
+        "note": "TR19-R15",
+        "source": "manual",
+        "rawText": "",
+        "createdAt": 1795132800000,
+        "edited": false
+      }
+    ],
+    "weightSettings": {
+      "unit": "jin",
+      "heightCm": null,
+      "targetWeightG": null,
+      "targetDate": "",
+      "onboarded": true
+    },
+    "ledgerEntries": [],
+    "deviceId": "TR19-R15-segment3",
+    "lastCategory": null,
+    "lastShelfByCat": {}
+  },
+  "todo": []
+}

@@ -1,0 +1,45 @@
+{
+  "id": "EXP-D-027-stitch",
+  "start": "2026-11-19T18:37:59.528Z",
+  "end": "2026-11-19T18:38:09.210Z",
+  "activeMs": 9682,
+  "totalActiveMs": 221219,
+  "steps": [
+    "目录真实点击stitch",
+    "源alpha/B/small 宽1000 gap10 格3上移",
+    "移除第二图→添加B→换gap→再导出"
+  ],
+  "meta": {
+    "family": "stitch",
+    "variant": 5
+  },
+  "observation": {
+    "path": "pages/kit/collage",
+    "mode": "stitch",
+    "ready": true,
+    "saving": false,
+    "summary": "",
+    "captures": [
+      {
+        "path": "http://usr/cc-helper-work/work-1795113482805-139-ey1tjf5r7no.png",
+        "bytes": 29615,
+        "w": 640,
+        "h": 1136,
+        "error": null
+      },
+      {
+        "path": "http://usr/cc-helper-work/work-1795113485367-140-71064fx0yh.png",
+        "bytes": 31808,
+        "w": 640,
+        "h": 1093,
+        "error": null
+      }
+    ],
+    "network": {
+      "request": 0,
+      "uploadFile": 0,
+      "connectSocket": 0
+    }
+  },
+  "confidence": "实际操作/文件测量；不替代独立视觉"
+}

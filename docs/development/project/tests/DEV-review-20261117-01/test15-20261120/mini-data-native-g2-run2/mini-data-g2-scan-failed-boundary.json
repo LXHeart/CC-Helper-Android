@@ -1,0 +1,11 @@
+{
+  "log": [
+    {
+      "op": "setStorage",
+      "key": "shelf-life-manager-v1",
+      "fail": true
+    }
+  ],
+  "pending": 0,
+  "failKey": ""
+}

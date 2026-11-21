@@ -1,0 +1,23 @@
+{
+  "ok": true,
+  "tool": "check_wechatide_status",
+  "clientName": "Codex",
+  "warnings": [
+    "未知参数 --project 已忽略，继续执行"
+  ],
+  "result": {
+    "success": true,
+    "loginExpired": false,
+    "loginUser": {
+      "openid": "o6zAJs78i6xTgr7Dj81mgbj1HHSk",
+      "nickName": "冲冲冲",
+      "headUrl": "http://wx.qlogo.cn/mmopen/vi_32/DRBic4sf5iaR04hqViaiaKkVfiaMziarxh6ewlNZ6kKfMuqzU6tOdmnJ9Sse1OETbJsC2VXE2YLEvTp1Jv726lAhsicKxIbNic1dE4N71Gg7Vk7Yarw/132"
+    },
+    "skillVersion": "0.3.11",
+    "skillPath": "/Applications/wechatwebdevtools.app/Contents/Resources/app.asar.unpacked/wechatide-skill",
+    "tokenRequired": false,
+    "cliTokenRequired": false,
+    "mcpTokenRequired": true,
+    "versionRelation": "equal"
+  }
+}

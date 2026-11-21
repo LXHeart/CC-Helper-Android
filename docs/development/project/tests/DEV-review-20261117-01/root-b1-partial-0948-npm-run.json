@@ -1,0 +1,14 @@
+{
+  "actor": "root mechanical execution of existing project command",
+  "command": [
+    "npm",
+    "test"
+  ],
+  "cwd": "/Users/LXH/claude/CC Helper",
+  "start": "2026-11-17T09:49:23.691682+08:00",
+  "status": "exited",
+  "baseline": "root-b1-partial-0948-input-baseline.json",
+  "purpose": "partial source diagnostic; not final gate or QA signoff",
+  "end": "2026-11-17T09:49:26.159039+08:00",
+  "exit": 1
+}

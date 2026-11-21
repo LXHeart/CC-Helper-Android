@@ -1,0 +1,8 @@
+{
+  "label": "commit",
+  "heldCount": 1,
+  "rebootMaintenance": false,
+  "rebootFiveExact": true,
+  "journalAfter": false,
+  "recoveredFiveExact": true
+}

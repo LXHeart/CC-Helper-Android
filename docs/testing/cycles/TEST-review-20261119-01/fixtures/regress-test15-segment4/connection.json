@@ -1,0 +1,40 @@
+{
+  "time": "2026-11-20T13:39:55.251Z",
+  "page": "pages/overview/index",
+  "listenerPid": 20224,
+  "snapshotKeys": 6,
+  "extra": 1,
+  "mode": 384,
+  "runtime": {
+    "hooks": [],
+    "maintenance": null,
+    "reloadPending": false,
+    "SDK": "3.18.0",
+    "window": {
+      "pixelRatio": 3,
+      "safeArea": {
+        "top": 47,
+        "left": 0,
+        "right": 375,
+        "bottom": 778,
+        "width": 375,
+        "height": 731
+      },
+      "screenWidth": 375,
+      "screenHeight": 812,
+      "screenTop": 91,
+      "windowWidth": 375,
+      "windowHeight": 721,
+      "statusBarHeight": 47
+    },
+    "dir": "http://usr/cc-helper-work",
+    "files": [],
+    "userFiles": [
+      "cc-helper-work",
+      "cr1_lab_9c0ef590ec00d60f_work",
+      "e2e-ocr.jpg",
+      "miniprogramLog",
+      "todo-export-1794711028416.json"
+    ]
+  }
+}

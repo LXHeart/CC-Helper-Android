@@ -1,0 +1,15 @@
+{"id":"R1-read-failure-with-prefs","loadError":false,"memoryItems":0,"diskBeforeWrite":1,"diskAfterWrite":0}
+{"id":"R9-startup-retry","startupLoadError":true,"retryReadCalls":0,"stillLoadError":true,"diskItems":1}
+{"id":"R16-backup-fails-raw-overwritten","backupExists":false,"mainItems":[],"corrupted":true}
+{"id":"R1-clear-read-failure-false-success","reportedSuccess":true,"remainingTasks":1}
+读盘失败: Error: synthetic initialization IO exception
+    at wx.getStorage (/Users/LXH/claude/CC Helper/.e2e/reviews/2026-11-17-full-project-review.evidence/probes-storage-extra.cjs:13:206)
+    at /Users/LXH/claude/CC Helper/miniprogram/utils/storage.js:94:8
+    at new Promise (<anonymous>)
+    at readMain (/Users/LXH/claude/CC Helper/miniprogram/utils/storage.js:93:10)
+    at Object.load (/Users/LXH/claude/CC Helper/miniprogram/utils/storage.js:124:23)
+    at Object.onLaunch (/Users/LXH/claude/CC Helper/miniprogram/app.js:53:37)
+    at launch (/Users/LXH/claude/CC Helper/.e2e/reviews/2026-11-17-full-project-review.evidence/probes-storage-extra.cjs:9:170)
+    at main (/Users/LXH/claude/CC Helper/.e2e/reviews/2026-11-17-full-project-review.evidence/probes-storage-extra.cjs:13:279)
+读取本地数据失败: Expected ',' or ']' after array element in JSON at position 39 (line 1 column 40)
+损坏副本写入失败: setStorage:fail quota exceeded

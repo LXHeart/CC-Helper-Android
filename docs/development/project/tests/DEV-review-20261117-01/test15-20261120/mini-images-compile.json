@@ -1,0 +1,23 @@
+{
+  "at": "2026-11-20T01:39:56.364022+00:00",
+  "command": [
+    "/usr/local/bin/wechatide",
+    "-c",
+    "Codex",
+    "compile_wxml",
+    "--project",
+    "/Users/LXH/claude/CC Helper/miniprogram",
+    "--file-path",
+    "pages/kit/img.wxml"
+  ],
+  "exitCode": 0,
+  "result": {
+    "ok": true,
+    "tool": "compile_wxml",
+    "clientName": "Codex",
+    "result": {
+      "success": true,
+      "codeLength": 32400
+    }
+  }
+}

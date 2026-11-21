@@ -1,0 +1,20 @@
+{
+  "label": "ledger-control-1-12345-str-history",
+  "flags": {
+    "item": false,
+    "ledger": true,
+    "todo": false,
+    "weight": false
+  },
+  "rawMainUnchanged": true,
+  "tasksExact": true,
+  "moduleError": false,
+  "summary": {
+    "expenseText": "123.46",
+    "incomeText": "0.00",
+    "balanceSign": "-",
+    "balanceText": "123.46",
+    "countText": "2 笔",
+    "prevText": ""
+  }
+}

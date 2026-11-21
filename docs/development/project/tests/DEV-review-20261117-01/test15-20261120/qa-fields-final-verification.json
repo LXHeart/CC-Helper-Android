@@ -1,0 +1,60 @@
+{
+  "mini-fields-code-baseline.json": {
+    "exitCode": 0,
+    "result": {
+      "schema": "fused-file-baseline-v1",
+      "ok": true,
+      "changed_files": [],
+      "aggregate_sha256": "eefc0f3c6cc4ee8483203d5ead026f99d6c0d4885dffb328b5b034b033d9d878"
+    }
+  },
+  "qa-fields-code-baseline.json": {
+    "exitCode": 0,
+    "result": {
+      "schema": "fused-file-baseline-v1",
+      "ok": true,
+      "changed_files": [],
+      "aggregate_sha256": "eefc0f3c6cc4ee8483203d5ead026f99d6c0d4885dffb328b5b034b033d9d878"
+    }
+  },
+  "qa-fields-test-baseline.json": {
+    "exitCode": 0,
+    "result": {
+      "schema": "fused-file-baseline-v1",
+      "ok": true,
+      "changed_files": [],
+      "aggregate_sha256": "c204c19f210ba5c10a6a5b54f47f56934c77f8d4c7c4e87d40f19190995a5c9f"
+    }
+  },
+  "qa-fields-test-input-baseline.json": {
+    "exitCode": 0,
+    "result": {
+      "schema": "fused-file-baseline-v1",
+      "ok": true,
+      "changed_files": [],
+      "aggregate_sha256": "04059d7285dc698691b9213f8b0b9c4bbfd2c485a8513e1d2c09a828743758c6"
+    }
+  },
+  "mini-data-code-baseline.json": {
+    "exitCode": 0,
+    "result": {
+      "schema": "fused-file-baseline-v1",
+      "ok": true,
+      "changed_files": [],
+      "aggregate_sha256": "a46292b979949a0dd014f435dd050c509efe4b25a04c953fdc413a1049d4e560"
+    }
+  },
+  "qa-data-test-baseline.json": {
+    "exitCode": 0,
+    "result": {
+      "schema": "fused-file-baseline-v1",
+      "ok": true,
+      "changed_files": [],
+      "aggregate_sha256": "240f5733860720a57cab5bc0c20fa9372834f9e43781164f5d79bfc5bdb6c172"
+    }
+  },
+  "indexExact": true,
+  "nodeVersion": "v22.22.3",
+  "automatorVersion": "0.13.0",
+  "diffCheck": 0
+}

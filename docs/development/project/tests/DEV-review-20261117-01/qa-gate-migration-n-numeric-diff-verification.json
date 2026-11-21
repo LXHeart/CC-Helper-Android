@@ -1,0 +1,136 @@
+{
+  "at": "2026-11-17T08:53:13.193Z",
+  "result": "PASS",
+  "registry_entries": 84,
+  "changed_captures": 12,
+  "documents": [
+    {
+      "doc": "README.md",
+      "numeric_mask_preservation": "PASS",
+      "changed": true
+    },
+    {
+      "doc": "docs/requirements/GLOSSARY.md",
+      "numeric_mask_preservation": "PASS",
+      "changed": false
+    },
+    {
+      "doc": "docs/requirements/handoff.md",
+      "numeric_mask_preservation": "PASS",
+      "changed": true
+    }
+  ],
+  "changes": [
+    {
+      "doc": "README.md",
+      "label": "小程序源码文件数（目录树）",
+      "kind": "REGISTRY",
+      "measure": "countMiniFiles",
+      "before": 240,
+      "after": 253
+    },
+    {
+      "doc": "README.md",
+      "label": "小程序 L1 单测文件数（目录树）",
+      "kind": "REGISTRY",
+      "measure": "countMiniTestFiles",
+      "before": 42,
+      "after": 52
+    },
+    {
+      "doc": "README.md",
+      "label": "L1 单测条数（目录树）",
+      "kind": "REGISTRY",
+      "measure": "countL1Tests",
+      "before": 693,
+      "after": 959
+    },
+    {
+      "doc": "README.md",
+      "label": "L1 单测条数（命令说明）",
+      "kind": "REGISTRY",
+      "measure": "countL1Tests",
+      "before": 693,
+      "after": 959
+    },
+    {
+      "doc": "docs/requirements/handoff.md",
+      "label": "§3.1 小程序源码文件数",
+      "kind": "REGISTRY",
+      "measure": "countMiniFiles",
+      "before": 240,
+      "after": 253
+    },
+    {
+      "doc": "docs/requirements/handoff.md",
+      "label": "§3.1 L1 单测文件数",
+      "kind": "REGISTRY",
+      "measure": "countMiniTestFiles",
+      "before": 42,
+      "after": 52
+    },
+    {
+      "doc": "docs/requirements/handoff.md",
+      "label": "§3.1 L1 单测条数",
+      "kind": "REGISTRY",
+      "measure": "countL1Tests",
+      "before": 693,
+      "after": 959
+    },
+    {
+      "doc": "docs/requirements/handoff.md",
+      "label": "§3.1 minicheck.js 行数",
+      "kind": "REGISTRY",
+      "measure": "wc:tools/minicheck.js",
+      "before": 11824,
+      "after": 12307
+    },
+    {
+      "doc": "docs/requirements/handoff.md",
+      "label": "§七 小程序源码文件数",
+      "kind": "REGISTRY",
+      "measure": "countMiniFiles",
+      "before": 240,
+      "after": 253
+    },
+    {
+      "doc": "docs/requirements/handoff.md",
+      "label": "§七 L1 单测条数",
+      "kind": "REGISTRY",
+      "measure": "countL1Tests",
+      "before": 693,
+      "after": 959
+    },
+    {
+      "doc": "docs/requirements/handoff.md",
+      "label": "小程序源码文件数",
+      "kind": "baseline-table",
+      "measure": "countFiles:miniprogram#main-only",
+      "before": 240,
+      "after": 253
+    },
+    {
+      "doc": "docs/requirements/handoff.md",
+      "label": "小程序 L1 测试文件数",
+      "kind": "baseline-table",
+      "measure": "countTest:miniprogram/tests#main-only",
+      "before": 42,
+      "after": 52
+    }
+  ],
+  "independent_values": {
+    "countMiniFiles": 253,
+    "countMiniTestFiles": 52,
+    "countL1Tests": 959,
+    "wc:tools/minicheck.js": 12307,
+    "countFiles:miniprogram": 253,
+    "countTest:miniprogram/tests": 52
+  },
+  "method_correction": {
+    "original_exit": 1,
+    "original_error": "AssertionError: countFiles:miniprogram#main-only",
+    "cause": "Independent lookup omitted documented full-repository suffix; numeric masks had already passed.",
+    "basis": "tools/docnums.js:749-752",
+    "correction": "Normalize trailing #main-only after verifying this is the complete repository; no change to allowed ranges or numerical assertions."
+  }
+}

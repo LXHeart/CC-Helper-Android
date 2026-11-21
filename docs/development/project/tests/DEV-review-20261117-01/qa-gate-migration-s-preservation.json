@@ -1,0 +1,1138 @@
+{
+  "method": "Extract each top-level check from named call to next column-zero });; compare complete byte strings and ordered full names. Helpers outside check blocks reviewed in incremental.patch.",
+  "check_count": 188,
+  "changed": 5,
+  "unchanged": 183,
+  "names_preserved": true,
+  "f18_unchanged": true,
+  "rows": [
+    {
+      "name": "app.json 存在，且 pages 数组逐条等于 PRD §4.1 的 36 条路由（顺序按导航层级）",
+      "before_sha256": "545839c1a00008a5f7b63054dd02e914be1f7202e36cb6ffc3cd253d89a690bc",
+      "after_sha256": "545839c1a00008a5f7b63054dd02e914be1f7202e36cb6ffc3cd253d89a690bc",
+      "identical": true
+    },
+    {
+      "name": "app.json 的路由必须与 PRD §4.1 的表格逐条一致（文档 ↔ 实现对账）",
+      "before_sha256": "c0c8bceb1299e441048d14ce077b3242ca4e6b95494b5b4b6eea9fd282b3556a",
+      "after_sha256": "c0c8bceb1299e441048d14ce077b3242ca4e6b95494b5b4b6eea9fd282b3556a",
+      "identical": true
+    },
+    {
+      "name": "app.json **不得**有 tabBar 块（AS-1 方案 A · D-213：全仓无 tab 页）",
+      "before_sha256": "792fb68b00087d5b3473e81908b13ffd9adffe20daeaee0607ee8ab96bed1281",
+      "after_sha256": "792fb68b00087d5b3473e81908b13ffd9adffe20daeaee0607ee8ab96bed1281",
+      "identical": true
+    },
+    {
+      "name": "根 project.config.json 的 miniprogramRoot === \"miniprogram/\"",
+      "before_sha256": "b07de28639e2e8459ee4ebd8c628a6c131a6405c3276af00d19d00019aab324b",
+      "after_sha256": "b07de28639e2e8459ee4ebd8c628a6c131a6405c3276af00d19d00019aab324b",
+      "identical": true
+    },
+    {
+      "name": "页面目录 + custom-tab-bar/ 的 .js/.json/.wxml/.wxss 四件套齐全",
+      "before_sha256": "1d22862d24b8ebbbb489184fc568edbcadf0158002e7eab4d06d2ba948299857",
+      "after_sha256": "1d22862d24b8ebbbb489184fc568edbcadf0158002e7eab4d06d2ba948299857",
+      "identical": true
+    },
+    {
+      "name": ".gitignore 含 miniprogram_npm/（构建产物不入库，§14.4）",
+      "before_sha256": "fdd8c508ee24cf08bd7f40261115311d1ebb0493bea065a2a5201f1a20fa5d9d",
+      "after_sha256": "fdd8c508ee24cf08bd7f40261115311d1ebb0493bea065a2a5201f1a20fa5d9d",
+      "identical": true
+    },
+    {
+      "name": "miniprogram/utils/core.js 的导出集合与 prototype/core.js **逐名一致**（不多不少）",
+      "before_sha256": "3f7dd1ec87ee22671431dec8fa1d4be45b330b9f5d2774014b89e17f44883af3",
+      "after_sha256": "3f7dd1ec87ee22671431dec8fa1d4be45b330b9f5d2774014b89e17f44883af3",
+      "identical": true
+    },
+    {
+      "name": "miniprogram/utils/core.js 是 prototype/core.js 的**逐字节副本**（零改动）",
+      "before_sha256": "9dcab977d02dbd787b017572919ae1dbe4f96116da7f5656bb770ad83c34c623",
+      "after_sha256": "9dcab977d02dbd787b017572919ae1dbe4f96116da7f5656bb770ad83c34c623",
+      "identical": true
+    },
+    {
+      "name": "L1 层**不含** document / window / localStorage / wx / 定时器 → 可裸 require",
+      "before_sha256": "63f6a340e96a7586ec091e1b690de45bfb7c4e26e2c4b597316af59e1d5f0f35",
+      "after_sha256": "63f6a340e96a7586ec091e1b690de45bfb7c4e26e2c4b597316af59e1d5f0f35",
+      "identical": true
+    },
+    {
+      "name": "node --test miniprogram/tests/ 全绿（零依赖，Node 内置 node:test）",
+      "before_sha256": "c10a88cba197a805d9b8206035c2a7a53c74607986eb953b60ac8b3e612d2c20",
+      "after_sha256": "c10a88cba197a805d9b8206035c2a7a53c74607986eb953b60ac8b3e612d2c20",
+      "identical": true
+    },
+    {
+      "name": "L1 单测**至少覆盖八组口径**（日期引擎 / 三组取 min / 组约束 / 档位去重 / 导出往返 / schema 迁移 / 提醒扫描）",
+      "before_sha256": "2ebf15797d06340df50c067d346fff89e0f7094cf8aa1cd1bf063552c64d7e97",
+      "after_sha256": "2ebf15797d06340df50c067d346fff89e0f7094cf8aa1cd1bf063552c64d7e97",
+      "identical": true
+    },
+    {
+      "name": "miniprogram/ 全量源码**零同步布尔回滚**（不得出现 if (!save / if (!apply / if(!commit）",
+      "before_sha256": "a48a120a2fd58638ab901462ea29af4d47e5825463f7f655e1d9bfdd108034aa",
+      "after_sha256": "a48a120a2fd58638ab901462ea29af4d47e5825463f7f655e1d9bfdd108034aa",
+      "identical": true
+    },
+    {
+      "name": "每处写盘都有 success / fail **双分支**（wx.setStorage 必须成对出现）",
+      "before_sha256": "f709671acf33e4ba448fa55f6480e2d9085cfd9cc2517754aee6541c7930701a",
+      "after_sha256": "f709671acf33e4ba448fa55f6480e2d9085cfd9cc2517754aee6541c7930701a",
+      "identical": true
+    },
+    {
+      "name": "fail 分支才提示「保存失败，请重试」，且**不出现「已保存」**（DoD 60）",
+      "before_sha256": "901605e04b6dbec63c8b9abaaa9537ce4e781f4c38bd0a4ef043289207db7699",
+      "after_sha256": "901605e04b6dbec63c8b9abaaa9537ce4e781f4c38bd0a4ef043289207db7699",
+      "identical": true
+    },
+    {
+      "name": "commit() 已 Promise 化，且 okMsg **只在 success 分支**弹",
+      "before_sha256": "1a56c971cb1d8fca907b134e359dabebd0668cc30ad3f7e0280ff68d1783a2d2",
+      "after_sha256": "1a56c971cb1d8fca907b134e359dabebd0668cc30ad3f7e0280ff68d1783a2d2",
+      "identical": true
+    },
+    {
+      "name": "计数回滚是**快照式**（取操作前值，不是自减）；EVER_ADDED 已纳入快照范围",
+      "before_sha256": "5afa4608886ee8a0351cc35ea98e81a90418decbc18e026161a607c6b919736a",
+      "after_sha256": "5afa4608886ee8a0351cc35ea98e81a90418decbc18e026161a607c6b919736a",
+      "identical": true
+    },
+    {
+      "name": "主键用 wx.setStorage（异步）、影子键用 wx.setStorageSync（同步）—— 顺序可保证",
+      "before_sha256": "2a41f4e105525240eb43350052f0d9eb2f86a14272f47c9b7b1c39926af17968",
+      "after_sha256": "2a41f4e105525240eb43350052f0d9eb2f86a14272f47c9b7b1c39926af17968",
+      "identical": true
+    },
+    {
+      "name": "小程序端 storage.js 的 migrate 真跑：v2 库必须升到 v5（补 weights / weightSettings / ledgerEntries + 删「默认工具」那个键 + bump 版本号）【DoD 27 / 119】",
+      "before_sha256": "8bc2a3e9814d943a4298aaac373d2ec2115b12372de3ca5044c15e8e99d421b5",
+      "after_sha256": "8bc2a3e9814d943a4298aaac373d2ec2115b12372de3ca5044c15e8e99d421b5",
+      "identical": true
+    },
+    {
+      "name": "「清空全部数据」**同时删除 _corrupted 副本**（DoD 63 / §14.4 ④）",
+      "before_sha256": "a5262102fe3b4de30c51c9eece75cc9f47007c1525db3af5d6a86acb62d869a2",
+      "after_sha256": "a5262102fe3b4de30c51c9eece75cc9f47007c1525db3af5d6a86acb62d869a2",
+      "identical": true
+    },
+    {
+      "name": "save(DB, quiet) 的 fail 分支**不弹 toast** 但**必须 console.warn**",
+      "before_sha256": "974e56e1da77502d85ba92a23a47efd1074018841994725757350a23d3604716",
+      "after_sha256": "974e56e1da77502d85ba92a23a47efd1074018841994725757350a23d3604716",
+      "identical": true
+    },
+    {
+      "name": "`:root` → `page{}`：设计令牌全部落地，**两端逐名逐值一致**，且**不得运行时降级**",
+      "before_sha256": "920b45c518e6e77253243e216d809a8f1b3037fb5cf224af5c24992545d3b800",
+      "after_sha256": "920b45c518e6e77253243e216d809a8f1b3037fb5cf224af5c24992545d3b800",
+      "identical": true
+    },
+    {
+      "name": "`:nth-child(n)` 零残留（6 处波纹 → wx:for + animation-delay）",
+      "before_sha256": "1bd3ed386f7b391668222ed72db35e6846a6c55ba01c9f23fc98323df9bdeb2d",
+      "after_sha256": "1bd3ed386f7b391668222ed72db35e6846a6c55ba01c9f23fc98323df9bdeb2d",
+      "identical": true
+    },
+    {
+      "name": "innerHTML 整页渲染 → WXML + setData；**不得**一次性 setData 千条（列表分片 20/20）",
+      "before_sha256": "e046a93a64699c41fa4e6c1c8d8856275ad1aa9fff2049dd9f099b37f0ed66ce",
+      "after_sha256": "e046a93a64699c41fa4e6c1c8d8856275ad1aa9fff2049dd9f099b37f0ed66ce",
+      "identical": true
+    },
+    {
+      "name": "跨模块切换一律 `navigateTo`（总览保活在栈底）；自绘底栏不得使用「切 tab」的 API",
+      "before_sha256": "a78a86055ed5d563ee174ae46fdcac562032f5531d92e24333ad770f86467b3c",
+      "after_sha256": "a78a86055ed5d563ee174ae46fdcac562032f5531d92e24333ad770f86467b3c",
+      "identical": true
+    },
+    {
+      "name": "冷启动落点恒定 = `app.json` 的 `pages[0]`（今日总览）；app.js **不做任何分流/跳转**",
+      "before_sha256": "3e80794b8f8a45d75cb8cc9faadc0ec9dfe8df085d04e59e20610e91afe7edd0",
+      "after_sha256": "3e80794b8f8a45d75cb8cc9faadc0ec9dfe8df085d04e59e20610e91afe7edd0",
+      "identical": true
+    },
+    {
+      "name": "内联 <svg> 零残留；图标走 PNG 资源；环形进度用 <canvas type=\"2d\">",
+      "before_sha256": "87cfc93c5bea26163066b7339000fe5c0c88c54e4f868c051e373e84dfffa3ef",
+      "after_sha256": "87cfc93c5bea26163066b7339000fe5c0c88c54e4f868c051e373e84dfffa3ef",
+      "identical": true
+    },
+    {
+      "name": "escapeHTML 的调用零残留（WXML {{}} 自带转义，§14.4）",
+      "before_sha256": "e68618a65e7b6df33348699a43dceb0893568a85bae596358374355a33acb880",
+      "after_sha256": "e68618a65e7b6df33348699a43dceb0893568a85bae596358374355a33acb880",
+      "identical": true
+    },
+    {
+      "name": "wx.reportAnalytics 零残留；埋点走 wx.reportEvent，**布尔转字符型**，28 事件口径不变",
+      "before_sha256": "4a558ca74f673f3daf55e21e33c5b2e8a71568d63afbe4791c634bd83c9d4f48",
+      "after_sha256": "4a558ca74f673f3daf55e21e33c5b2e8a71568d63afbe4791c634bd83c9d4f48",
+      "identical": true
+    },
+    {
+      "name": "迁移清单逐行对账：§14.4 每一行「原型用法 → 迁移做法」在小程序端都有落点",
+      "before_sha256": "895f45be4d47d96ef7667fe327cfdd8ba340763bdc872aa1f17cf64e25670798",
+      "after_sha256": "9e532c99d6d042e834af805ed0a1c0cc9f44f72134c9247fcc194a07e020f6b2",
+      "identical": false
+    },
+    {
+      "name": "miniprogram/ 零 H5 专属 API（localStorage / document. / window. / innerHTML / Blob / createObjectURL / crypto.getRandomValues / navigator.）",
+      "before_sha256": "d74907a17ce069055e23a2c1cf26fcda9b409edbcabd857a59809a46a3cc2409",
+      "after_sha256": "d74907a17ce069055e23a2c1cf26fcda9b409edbcabd857a59809a46a3cc2409",
+      "identical": true
+    },
+    {
+      "name": "miniprogram/ 零 apiKey / sk- 字面量（DoD 77 扫描口径）",
+      "before_sha256": "c63e25917bcf2243d0f13109b786e0e3efe70c19d75405ec2c9714e662c9f7d0",
+      "after_sha256": "c63e25917bcf2243d0f13109b786e0e3efe70c19d75405ec2c9714e662c9f7d0",
+      "identical": true
+    },
+    {
+      "name": "核心业务数据**零出网**；识别通道是**唯一**例外，且只允许出现在 `utils/ai.js`（DoD 97 / §14.6）",
+      "before_sha256": "55dc9060d1fb45f42fc5b42ba44dbbfd4aa7e8edda6894c551b1b1539836954d",
+      "after_sha256": "55dc9060d1fb45f42fc5b42ba44dbbfd4aa7e8edda6894c551b1b1539836954d",
+      "identical": true
+    },
+    {
+      "name": "用户可见文案全走 i18n 字典（页面层零中文字面量），且**不出现「台账」**",
+      "before_sha256": "b4b50a4c43fe56093e1a878e2b983e47851ec88729865f6d6e12a7e2f8b477be",
+      "after_sha256": "b4b50a4c43fe56093e1a878e2b983e47851ec88729865f6d6e12a7e2f8b477be",
+      "identical": true
+    },
+    {
+      "name": "app.json 的文案只是**默认值**，运行时由 i18n 覆盖（每个页面都要设导航标题）",
+      "before_sha256": "fef0dcaf7f1d31145c003168995faa954a4b5d0ad23054f7c2759e96c7598a7d",
+      "after_sha256": "fef0dcaf7f1d31145c003168995faa954a4b5d0ad23054f7c2759e96c7598a7d",
+      "identical": true
+    },
+    {
+      "name": "i18n 字典覆盖：页面里引用的每个文案键都必须在字典里存在",
+      "before_sha256": "c0a39c62754924205f6040e701f1a15b619d47edfb505852f08cad1f10886cfe",
+      "after_sha256": "efef38c2d60e93fa2c43eee6892b9169bbf686d0e179c9fba3b181b35373c5c8",
+      "identical": false
+    },
+    {
+      "name": "i18n 键完整性（**按作用域**绑定命名空间：L 到底指哪个 ns 要判出来）",
+      "before_sha256": "cf4ff1caa4d8c80f94e73ab29a74f1c6623194013135b7581bcc0b7c03698fab",
+      "after_sha256": "cf4ff1caa4d8c80f94e73ab29a74f1c6623194013135b7581bcc0b7c03698fab",
+      "identical": true
+    },
+    {
+      "name": "PRD §6.4 校验表的「失败提示」↔ i18n 字典**逐字一致**（规格↔实现防漂移）",
+      "before_sha256": "aa96227ff215b73a215adb3dc7ddc7a528b672944b00913bfafa7b06b56fa50d",
+      "after_sha256": "aa96227ff215b73a215adb3dc7ddc7a528b672944b00913bfafa7b06b56fa50d",
+      "identical": true
+    },
+    {
+      "name": "页面 setData 的字段不得是 undefined（`this.X` 必须先有赋值）",
+      "before_sha256": "bc9e582c533b5dd6e8ffbf0ad1bef668a249b479fd45a149be6a3a9225c5dc87",
+      "after_sha256": "bc9e582c533b5dd6e8ffbf0ad1bef668a249b479fd45a149be6a3a9225c5dc87",
+      "identical": true
+    },
+    {
+      "name": "页面用到的模块别名必须在本文件里 **require 过**（漏 require → 该页整页渲染不出来）",
+      "before_sha256": "174f98ede18e43ff88c4cdb1f076216fde0569cfd96419ec9cdbe1ce888eac7a",
+      "after_sha256": "174f98ede18e43ff88c4cdb1f076216fde0569cfd96419ec9cdbe1ce888eac7a",
+      "identical": true
+    },
+    {
+      "name": "提醒扫描入口 `scanAll()` 必须**同步**（页面把它当同步对象用）",
+      "before_sha256": "e3bbcf17b5b2447f9b37ece37c48e39b6fde954bdaad9089a2bb9094491a9399",
+      "after_sha256": "e3bbcf17b5b2447f9b37ece37c48e39b6fde954bdaad9089a2bb9094491a9399",
+      "identical": true
+    },
+    {
+      "name": "占位符纪律：字典里的每个 {n} 占位符都必须有对应文案使用它（防拼写漂移）",
+      "before_sha256": "d914faab4de900a084156a1e459fdea2703d9f4272290089457ab4b23856e97b",
+      "after_sha256": "1087c05ef5c0e01f76fd5da9e79bdb1242b51209916f20354e2f07b40e3bfa2b",
+      "identical": false
+    },
+    {
+      "name": "node tools/selfcheck.js ≥213 项全绿",
+      "before_sha256": "ac89209f96604d77a155479d5d6b6cda5b29b93b49ce728c35caadf58da63f02",
+      "after_sha256": "ac89209f96604d77a155479d5d6b6cda5b29b93b49ce728c35caadf58da63f02",
+      "identical": true
+    },
+    {
+      "name": "node tools/dod_coverage_check.js 0 阻塞",
+      "before_sha256": "ac521eabcdb1a1eee00738661d37f633f3c01f6665cbf40bfce5d1193a7361df",
+      "after_sha256": "ac521eabcdb1a1eee00738661d37f633f3c01f6665cbf40bfce5d1193a7361df",
+      "identical": true
+    },
+    {
+      "name": "DoD 编号升序且连续（PRD §13）",
+      "before_sha256": "2dea624fdac3bf086bf469956c5a6a96e051a6c98976fc4ca990db60287e7a2c",
+      "after_sha256": "2dea624fdac3bf086bf469956c5a6a96e051a6c98976fc4ca990db60287e7a2c",
+      "identical": true
+    },
+    {
+      "name": "三闸数字只增不减（变异 ≥165 / DoD ≥95）",
+      "before_sha256": "a87b778017764881151c19402286fb29750887391d4924ed2a9e3136006e0b9d",
+      "after_sha256": "a87b778017764881151c19402286fb29750887391d4924ed2a9e3136006e0b9d",
+      "identical": true
+    },
+    {
+      "name": "写盘失败分支**不跳页、不清空表单**（PRD §11 稳定性行）",
+      "before_sha256": "a0177f007c77e4b624591f89d08666c68218db706f103864599415c8151bcc29",
+      "after_sha256": "a0177f007c77e4b624591f89d08666c68218db706f103864599415c8151bcc29",
+      "identical": true
+    },
+    {
+      "name": "写盘失败**只弹一条 toast**（PRD DoD 19：失败后不得再弹任何其他提示）",
+      "before_sha256": "cfeb0c04107ace58c4ebe1da8b92045622c713cfca723a1c2b3cd45500bfb433",
+      "after_sha256": "cfeb0c04107ace58c4ebe1da8b92045622c713cfca723a1c2b3cd45500bfb433",
+      "identical": true
+    },
+    {
+      "name": "分片的**可执行判据**（PRD §14.4：首屏 N=20 / 每片 N=20 / 不可一次性 setData 1000 条 / 单次 ≤1024kB）",
+      "before_sha256": "a222d5b8196749290008ea36ce2ed3e5cd730f3b894253505545d7bddff9fcfe",
+      "after_sha256": "a222d5b8196749290008ea36ce2ed3e5cd730f3b894253505545d7bddff9fcfe",
+      "identical": true
+    },
+    {
+      "name": "可点元素热区 ≥ 44×44（=88rpx）：声明了更小高度的可点元素一律判红（PRD DoD 39 + §8.2）",
+      "before_sha256": "6c76e0aa544768c5eeb2648e518a5a39c7d7a27ba48c7d2aa8a75b2a1955651f",
+      "after_sha256": "6c76e0aa544768c5eeb2648e518a5a39c7d7a27ba48c7d2aa8a75b2a1955651f",
+      "identical": true
+    },
+    {
+      "name": "PRD DoD 39 / §8.2 点名的可点类，热区必须**声明** ≥88rpx（不能只靠 padding 凑）",
+      "before_sha256": "ab4edf799de1ec6d4d114de867f307a6fd8665a06a32e3cd85e1cc8f8ae86db6",
+      "after_sha256": "ab4edf799de1ec6d4d114de867f307a6fd8665a06a32e3cd85e1cc8f8ae86db6",
+      "identical": true
+    },
+    {
+      "name": "基础库 ≥ 2.32.3（PRD §11 兼容行：隐私能力自 2.32.3 起提供）",
+      "before_sha256": "59c72d7801cc5577bc26fdaa61e7e516f29304837e852e9c0b7a02a325084c61",
+      "after_sha256": "59c72d7801cc5577bc26fdaa61e7e516f29304837e852e9c0b7a02a325084c61",
+      "identical": true
+    },
+    {
+      "name": "小程序端令牌对比度 ≥ 4.5:1（实算，PRD §8.1；并与 PRD 表里的实测值对账）",
+      "before_sha256": "0b210657902ef3869434cd40f9a5f870a3279d11a62d3107c9688525c6a9fa15",
+      "after_sha256": "0b210657902ef3869434cd40f9a5f870a3279d11a62d3107c9688525c6a9fa15",
+      "identical": true
+    },
+    {
+      "name": "埋点上报**载荷**守卫：用户自填内容零泄漏 + 值域闭集 + 不得出现真 boolean / null（PRD §12 / DoD 35）",
+      "before_sha256": "bef6fd07c39b1b07e06293028e2eceb864a4954621d0f3a2bb22fb4325d41034",
+      "after_sha256": "bef6fd07c39b1b07e06293028e2eceb864a4954621d0f3a2bb22fb4325d41034",
+      "identical": true
+    },
+    {
+      "name": "埋点上报**字段名**白名单与 PRD §12 逐事件**双向**对账（不多不少，DoD 35）",
+      "before_sha256": "8db551839fd346b0c024674fc317e6591f71f003567cd230ac8cee8eeddac165",
+      "after_sha256": "8db551839fd346b0c024674fc317e6591f71f003567cd230ac8cee8eeddac165",
+      "identical": true
+    },
+    {
+      "name": "埋点的**「使用数据」开关 / 数据未就绪**必须真的不上报（DoD 36 / DoD 51 / DoD 62 · 不变量 5）",
+      "before_sha256": "86fe68000afd101e614689db92d2f8a1c7871beca7579adb97ec2825493b3e5e",
+      "after_sha256": "86fe68000afd101e614689db92d2f8a1c7871beca7579adb97ec2825493b3e5e",
+      "identical": true
+    },
+    {
+      "name": "首页 `home_view` **只在数据就绪并完成首次渲染后上报一次**（DoD 47 / 不变量 9：加载态 ≠ 空态）",
+      "before_sha256": "6a2b97670c505ba1cc49c04993d2bbe55578ac066157bf74c5ab9711fa0bc761",
+      "after_sha256": "6a2b97670c505ba1cc49c04993d2bbe55578ac066157bf74c5ab9711fa0bc761",
+      "identical": true
+    },
+    {
+      "name": "提醒中心空态**按原因分叉**：已关闭提醒 / 全部已静音 / 真的没有（DoD 18 / DoD 44）",
+      "before_sha256": "b85d30804e4e82ca48e193431e4fc82e05a7b06b15158471c9e09978677d5790",
+      "after_sha256": "b85d30804e4e82ca48e193431e4fc82e05a7b06b15158471c9e09978677d5790",
+      "identical": true
+    },
+    {
+      "name": "**全仓无 tab 页** → 只有保质期首页显式引入自绘底栏（DoD 29 / §4.3 · AS-1 方案 A）",
+      "before_sha256": "87410ddd0750715003f09443c5252f8fdb76415e20759fe6cbf5b6f9114b4bb4",
+      "after_sha256": "87410ddd0750715003f09443c5252f8fdb76415e20759fe6cbf5b6f9114b4bb4",
+      "identical": true
+    },
+    {
+      "name": "全仓**不得**使用「切 tab」的 API（AS-1 方案 A：全仓无 tab 页 → 该 API 必失败）",
+      "before_sha256": "1b9ca296552fa530b428b13c2be500aa56da758eeb5bff2aafe25e4416ab8b90",
+      "after_sha256": "1b9ca296552fa530b428b13c2be500aa56da758eeb5bff2aafe25e4416ab8b90",
+      "identical": true
+    },
+    {
+      "name": "AS-1 方案 A · 全仓零命中：切 tab 的 API / 取 TabBar 实例的 API / 工具箱页路由 / 「返回工具箱」方法",
+      "before_sha256": "fd6701974b671b7852fd15a95cfbd510072c1f03f0f27f7c08b2355081d76b28",
+      "after_sha256": "fd6701974b671b7852fd15a95cfbd510072c1f03f0f27f7c08b2355081d76b28",
+      "identical": true
+    },
+    {
+      "name": "今日总览重写契约：四快捷 / 四查看按钮 / 不上报 home_view / 无底栏 / 无撤除块 / 无演示数据标记",
+      "before_sha256": "ce9df43d17289d163eaae01abb60294ca14a8cf2b16809f466f106f23339111f",
+      "after_sha256": "ce9df43d17289d163eaae01abb60294ca14a8cf2b16809f466f106f23339111f",
+      "identical": true
+    },
+    {
+      "name": "工具箱页（P7）已**退役删除**（D-186 / D-213）：目录 / 路由 / 入口 / 返回落点四处全消失",
+      "before_sha256": "37d989d1dde16e12a22c22b1d3ac524bfef5ef0561d49adb46756eda7e96b109",
+      "after_sha256": "37d989d1dde16e12a22c22b1d3ac524bfef5ef0561d49adb46756eda7e96b109",
+      "identical": true
+    },
+    {
+      "name": "回访引导条：`everAdded ≥ 1` 且未关闭才显示 + 关闭位落**影子键** + 不进台账（DoD 93）",
+      "before_sha256": "42bf3a39342a4496738fcaa2bebdc106aa97de1247250674c423fdf48acf8b8f",
+      "after_sha256": "42bf3a39342a4496738fcaa2bebdc106aa97de1247250674c423fdf48acf8b8f",
+      "identical": true
+    },
+    {
+      "name": "本地数据可恢复性**如实告知**（DoD 61：三件用户必须知道的事都得在**用户可见文案**里）",
+      "before_sha256": "60ea687bc0c3a74e150fe10debff3895b8c137e053dc70afc7ff78990e435272",
+      "after_sha256": "60ea687bc0c3a74e150fe10debff3895b8c137e053dc70afc7ff78990e435272",
+      "identical": true
+    },
+    {
+      "name": "空态三叉文案**逐字对得上**（DoD 55：①带件数 / ②**不带件数** / ③「还没有物品」）",
+      "before_sha256": "ef58d312b22b172be88e31a3dcea45feee25afa8713d3144d35326dff81a9bb8",
+      "after_sha256": "ef58d312b22b172be88e31a3dcea45feee25afa8713d3144d35326dff81a9bb8",
+      "identical": true
+    },
+    {
+      "name": "添加页的录入校验：与原型 doSave() **逐条等价**（归属行 / 优先级 / 同时报错数）+ 文案逐字一致（DoD 4 / 7 / §6.4 · L3 #12）",
+      "before_sha256": "75f75a33281acfc7620fb05ccef00ba6a6483e1cd21e19858e6709089f1aa553",
+      "after_sha256": "75f75a33281acfc7620fb05ccef00ba6a6483e1cd21e19858e6709089f1aa553",
+      "identical": true
+    },
+    {
+      "name": "连续录入模式：保存后**停留添加页** / 预填分类 / **只给建议不自动填** / 建议**按分类取** / 出口显隐（DoD 41 / 49 · §3.1 / §5.2 F2.5）",
+      "before_sha256": "37bd44f28563edb5ce88eb0acb6fd97b9f1836a31be4264a0ec027237b477209",
+      "after_sha256": "37bd44f28563edb5ce88eb0acb6fd97b9f1836a31be4264a0ec027237b477209",
+      "identical": true
+    },
+    {
+      "name": "首页必须说明「按开封后期限计算」的件数，且 N 与列表口径一致（DoD 85 · §16.2 #18 / §8.3）",
+      "before_sha256": "bcfe4e88dd219ad541ab95383b56311dbf8c605c0edc6931e80f0c3b298f54ca",
+      "after_sha256": "bcfe4e88dd219ad541ab95383b56311dbf8c605c0edc6931e80f0c3b298f54ca",
+      "identical": true
+    },
+    {
+      "name": "详情页副标题与原型 L1 `fmtRemain` 逐条等价，且过期文案三处数量一致（DoD 25 / §5.3）",
+      "before_sha256": "39a50ad250060938cd95c23ae9f0daed323afe7e38e5ad6506da69ee30b922b8",
+      "after_sha256": "39a50ad250060938cd95c23ae9f0daed323afe7e38e5ad6506da69ee30b922b8",
+      "identical": true
+    },
+    {
+      "name": "详情页环形进度：pct 口径 / 环色随状态 / 真的画出来了（DoD 40 / §5.3 环形语义）",
+      "before_sha256": "79170ef9952f3410cad08f5a33fdf2db1d4d0367e9436bf6155cdc4130926ae3",
+      "after_sha256": "79170ef9952f3410cad08f5a33fdf2db1d4d0367e9436bf6155cdc4130926ae3",
+      "identical": true
+    },
+    {
+      "name": "首页三张统计卡：渲染数字 ≡ 口径，且随分类筛选联动（DoD 1）",
+      "before_sha256": "b2d11ddce45cbc7594b572e67d49f3ad0284004c61547d940c13ef7f6aa2f457",
+      "after_sha256": "b2d11ddce45cbc7594b572e67d49f3ad0284004c61547d940c13ef7f6aa2f457",
+      "identical": true
+    },
+    {
+      "name": "示例数据双向门：载入只追加不覆盖 / 移除只删示例件 / id 全库唯一（DoD 26 / 65）",
+      "before_sha256": "ff1ded29908543d6803abe4be975d4e29b20e69195556e04932b2af66aef388e",
+      "after_sha256": "ff1ded29908543d6803abe4be975d4e29b20e69195556e04932b2af66aef388e",
+      "identical": true
+    },
+    {
+      "name": "「先别提醒」是物品级临时抑制：角标与提醒中心 −1，物品仍在列表与统计卡，且**可撤销**（DoD 14 / 15 / 17）",
+      "before_sha256": "facbfa12b3462e9d9798f7f2b23a578868f7fb4cbb4b0b275267ac575a09096d",
+      "after_sha256": "facbfa12b3462e9d9798f7f2b23a578868f7fb4cbb4b0b275267ac575a09096d",
+      "identical": true
+    },
+    {
+      "name": "分类删除守卫：默认分类不可删 / 有物品的自定义分类不可删 / 空分类可删 + toast **逐字**（DoD 8）",
+      "before_sha256": "eec2418dd7e293d48f0ffdb578a59beba0cbea021d0016d0da83b2c92290de0f",
+      "after_sha256": "eec2418dd7e293d48f0ffdb578a59beba0cbea021d0016d0da83b2c92290de0f",
+      "identical": true
+    },
+    {
+      "name": "切换录入方式**不清空**另一组已填内容（DoD 6）",
+      "before_sha256": "99c71377456f956847240e39c6acfcf83658333c10d761b75814b3cb2a76ad93",
+      "after_sha256": "99c71377456f956847240e39c6acfcf83658333c10d761b75814b3cb2a76ad93",
+      "identical": true
+    },
+    {
+      "name": "到期终局提示：**恰好一次** + 归档后不计入任何统计卡、默认折叠「已处理」（DoD 16 / 37）",
+      "before_sha256": "b604ce9c5dbbcab061da3dc2af5f12104cc1579471237426eebcf9f15c9cf180",
+      "after_sha256": "b604ce9c5dbbcab061da3dc2af5f12104cc1579471237426eebcf9f15c9cf180",
+      "identical": true
+    },
+    {
+      "name": "埋点口径剔除示例数据：`item_count` 与 `home_view` 三态计数都不含示例件（DoD 42）",
+      "before_sha256": "7eb437861c5cbfe84d67fe65021336088211ff0870520a5463cd2c61369da0c4",
+      "after_sha256": "7eb437861c5cbfe84d67fe65021336088211ff0870520a5463cd2c61369da0c4",
+      "identical": true
+    },
+    {
+      "name": "语音录入：入口**先展示示例**才录音；麦克风被拒**不阻塞手填**、不丢已填内容（DoD 73 / 76）",
+      "before_sha256": "418557e913ce3a0f386dffc2c9af76e97e1a55ea943f1df697604ee813c06e32",
+      "after_sha256": "418557e913ce3a0f386dffc2c9af76e97e1a55ea943f1df697604ee813c06e32",
+      "identical": true
+    },
+    {
+      "name": "语音回填：**只填空字段**不覆盖手填内容；组合期限**整组留空**并如实说明（DoD 74 / 83 / 84）",
+      "before_sha256": "5f47f95ff5b5ba99aa7892c88dbb276c5a88ae0659a654ceaa1cac19e81e78e1",
+      "after_sha256": "5f47f95ff5b5ba99aa7892c88dbb276c5a88ae0659a654ceaa1cac19e81e78e1",
+      "identical": true
+    },
+    {
+      "name": "WXML 里的每个 `{{L.xxx}}` 必须存在于**该页面的 L 命名空间**（一次覆盖 14 个页面）",
+      "before_sha256": "1c1676f100e7cea3389bf9da467052406334eebd5e871254645531a11a27c68f",
+      "after_sha256": "1c1676f100e7cea3389bf9da467052406334eebd5e871254645531a11a27c68f",
+      "identical": true
+    },
+    {
+      "name": "标记类信息（示例 / 已停止提醒）用**虚线描边**、与分类标签形状不同；已停止提醒的**数字为中性色**（DoD 38 / §8.2）",
+      "before_sha256": "8e6392894a4eaaa5c125aac720d64431232af0ea0a0d327171feb0e22b762bc3",
+      "after_sha256": "8e6392894a4eaaa5c125aac720d64431232af0ea0a0d327171feb0e22b762bc3",
+      "identical": true
+    },
+    {
+      "name": "首页列表排序：**状态分组（已到期→即将到期→时间充足→日期无效）+ 组内剩余天数升序**，同天数按录入时间降序（DoD 86 / §5.1）",
+      "before_sha256": "b1fa1cf45f6c194105f40aa9983953e516476d1ab7a74eaf1bdcc37c61a31d12",
+      "after_sha256": "b1fa1cf45f6c194105f40aa9983953e516476d1ab7a74eaf1bdcc37c61a31d12",
+      "identical": true
+    },
+    {
+      "name": "修改阈值后：**统计卡 / 状态胶囊 / 列表内容**同步重算（DoD 9 / §5.1）",
+      "before_sha256": "949e8fefb07ee3c26db5efcb8ea67b30c66fb06c4e34321a0ee8991d73a931ae",
+      "after_sha256": "949e8fefb07ee3c26db5efcb8ea67b30c66fb06c4e34321a0ee8991d73a931ae",
+      "identical": true
+    },
+    {
+      "name": "日历格子：**类名与 WXSS 定义必须一致**，三个状态类齐全（DoD 48：脱钩 → 未来日期置灰 / 选中绿底 / 空白格隐藏整块失效）",
+      "before_sha256": "b5524edc4fda360368c8ba3616ef25880518fed4057e8983d916e181f6095e0f",
+      "after_sha256": "b5524edc4fda360368c8ba3616ef25880518fed4057e8983d916e181f6095e0f",
+      "identical": true
+    },
+    {
+      "name": "返回由**原生导航栏**承担：模块根页与今日总览都**不自绘返回按钮**（D-186 / D-213）",
+      "before_sha256": "e94ac7bc4a2de905486e74a637d0461a235254b6af8b16384607ebf47319a733",
+      "after_sha256": "e94ac7bc4a2de905486e74a637d0461a235254b6af8b16384607ebf47319a733",
+      "identical": true
+    },
+    {
+      "name": "隐私链路（DoD 52 v1.0 方案 A）：**导出按钮就是同意按钮** + `requirePrivacyAuthorize` **兜底** + reject **必须可读提示**",
+      "before_sha256": "b4c43fbb8b48ecbba2606280cc901745a76d23ddfac947c0dafcaca82224915e",
+      "after_sha256": "b4c43fbb8b48ecbba2606280cc901745a76d23ddfac947c0dafcaca82224915e",
+      "identical": true
+    },
+    {
+      "name": "语音通道：**设备直连** `wx.uploadFile`（multipart），**不得**再走 base64 / 云函数（DoD 97 / §14.6）",
+      "before_sha256": "b6ba3982031542251d65a27176bc2202908a60522786c2fbce7a8effa268d5c7",
+      "after_sha256": "b6ba3982031542251d65a27176bc2202908a60522786c2fbce7a8effa268d5c7",
+      "identical": true
+    },
+    {
+      "name": "零云函数：全仓**不得**出现 `wx.cloud` / 云环境常量 / cloudfunctions 目录（DoD 97）",
+      "before_sha256": "ba83a0d7a344e2aabb3ca52f8fdfeb26b94cd49027179f881514d9d1e818a596",
+      "after_sha256": "ba83a0d7a344e2aabb3ca52f8fdfeb26b94cd49027179f881514d9d1e818a596",
+      "identical": true
+    },
+    {
+      "name": "识别通道**未配置密钥**时：不得申请麦克风、不得让用户选图、更不得发请求（DoD 98 / §5.2 F2.7.6）",
+      "before_sha256": "21298b5e12c3b10d2d897ef09a452119cd6f4c42d1039e65f98bc0c585e79e1b",
+      "after_sha256": "21298b5e12c3b10d2d897ef09a452119cd6f4c42d1039e65f98bc0c585e79e1b",
+      "identical": true
+    },
+    {
+      "name": "识别通道：**配了密钥才发请求**，且端点 / 模型 / 头都对（DoD 98 / 101 / §14.6 实测）",
+      "before_sha256": "8b2755ae65de9fbfedc8172a3686fb85e8a6ac08fb7aba8c7d1925d615b2a67f",
+      "after_sha256": "8b2755ae65de9fbfedc8172a3686fb85e8a6ac08fb7aba8c7d1925d615b2a67f",
+      "identical": true
+    },
+    {
+      "name": "识别端点与模型**写死**（DoD 101 / §14.6 实测）：语音 `asr-1.0`、图片 `MiniMax-M3.1-Flash`",
+      "before_sha256": "46b95eaadd3beda2560ae194f02d0418df0576bfe461cff8424761161d191a12",
+      "after_sha256": "46b95eaadd3beda2560ae194f02d0418df0576bfe461cff8424761161d191a12",
+      "identical": true
+    },
+    {
+      "name": "识别密钥：**独立** storage key、不并进 `DB`、不进导出、不进埋点、清空数据连带清（DoD 98 / §7.3）",
+      "before_sha256": "1b61c63e91aade4b1185e14ba5db6ce7fe349fc4142fbd9bbf3285aaf36cc450",
+      "after_sha256": "1b61c63e91aade4b1185e14ba5db6ce7fe349fc4142fbd9bbf3285aaf36cc450",
+      "identical": true
+    },
+    {
+      "name": "图片识别（OCR）：选图 → 压缩 → 识别 → **复用语音那套解析器**回填；埋点只报长度与枚举（DoD 99 / 100 / §5.2 F2.8）",
+      "before_sha256": "c29ece65b19504b461836e5c166ecc646ab72a06fd5eca1afe15ab3b1755b808",
+      "after_sha256": "c29ece65b19504b461836e5c166ecc646ab72a06fd5eca1afe15ab3b1755b808",
+      "identical": true
+    },
+    {
+      "name": "语音识别（ASR）：**设备直连**后回填，且**无标点**也能抽出名称（DoD 100 / §14.6 实测）",
+      "before_sha256": "0070f74350e77d89ae0b88ee0412b5bf4cc52ba84af008ba0e03058c41855a62",
+      "after_sha256": "0070f74350e77d89ae0b88ee0412b5bf4cc52ba84af008ba0e03058c41855a62",
+      "identical": true
+    },
+    {
+      "name": "识别密钥由**用户在设置页自配**：能保存、能清除、能掩码回显，且**绝不明文**回显（DoD 98 / §5.5）",
+      "before_sha256": "214c0537c71fa7e8e93816b40d74f87e4f9dac7f7e188ea385aceb68300cd93f",
+      "after_sha256": "214c0537c71fa7e8e93816b40d74f87e4f9dac7f7e188ea385aceb68300cd93f",
+      "identical": true
+    },
+    {
+      "name": "r29 · 编辑时只有到期日**真的变了**才清 alerted/ackAt/handledAt【§7.4】",
+      "before_sha256": "7196301f6d071b2a94cbd795b5f13277756618456045a07d2a663c497105e929",
+      "after_sha256": "7196301f6d071b2a94cbd795b5f13277756618456045a07d2a663c497105e929",
+      "identical": true
+    },
+    {
+      "name": "r29 · 校验失败必须上报 add_fail，且 fail_field = **具体出错字段**【§12】",
+      "before_sha256": "f3f8dce580d2a6b95b842249700cd2273e1002d84269da61544d9f00727e1336",
+      "after_sha256": "f3f8dce580d2a6b95b842249700cd2273e1002d84269da61544d9f00727e1336",
+      "identical": true
+    },
+    {
+      "name": "r29 · detail_view：日期无效时**不上报 remaining_days**【§12 总则】",
+      "before_sha256": "e93a337cde765b7dfc15f6549f78f6c9486b043d826ca3e56973cb345a6fe7d4",
+      "after_sha256": "e93a337cde765b7dfc15f6549f78f6c9486b043d826ca3e56973cb345a6fe7d4",
+      "identical": true
+    },
+    {
+      "name": "r29 · 小程序端语音 / OCR 结果文案必须逐字等于 PRD §5.2 F2.7.4 ④",
+      "before_sha256": "f2d9769b6947a0931a68b4fabcd0eabc9255691ff97616ef2dce121bab2f8323",
+      "after_sha256": "f2d9769b6947a0931a68b4fabcd0eabc9255691ff97616ef2dce121bab2f8323",
+      "identical": true
+    },
+    {
+      "name": "r29 · 关闭识别结果浮层必须给一条反馈（含「请核对后再保存」）【§5.2 F2.7.4 ④】",
+      "before_sha256": "ca6700c23cd5cf9995b630e3aa2a756d8f8dc9ad4628cfedede4e51da1828b34",
+      "after_sha256": "ca6700c23cd5cf9995b630e3aa2a756d8f8dc9ad4628cfedede4e51da1828b34",
+      "identical": true
+    },
+    {
+      "name": "r29 · 识别结果浮层：标题按结果分 + 必须有重试入口【§5.2 F2.7.4 ④】",
+      "before_sha256": "17885176b2207ba07e4bcc660e9813735ddad65e978ab24383e9e596607bc8b6",
+      "after_sha256": "17885176b2207ba07e4bcc660e9813735ddad65e978ab24383e9e596607bc8b6",
+      "identical": true
+    },
+    {
+      "name": "r33 · 域名未配置必须能与「网络不通」区分开（发布前置的唯一信号）【DoD 104】",
+      "before_sha256": "2ae2faa644deaa2aa2d393f004cddc054fbcb6688a25f6d1da531d4c92fe74b1",
+      "after_sha256": "2ae2faa644deaa2aa2d393f004cddc054fbcb6688a25f6d1da531d4c92fe74b1",
+      "identical": true
+    },
+    {
+      "name": "r33 · 识别失败**必须上报**（result=error + err=原因分类）且浮层**按原因给因**【DoD 104】",
+      "before_sha256": "2dba044bf0d38943c90f11dda1fd22ca467264cd3ac3103847a6e99edf43cef4",
+      "after_sha256": "2dba044bf0d38943c90f11dda1fd22ca467264cd3ac3103847a6e99edf43cef4",
+      "identical": true
+    },
+    {
+      "name": "r33 · 上游返回空文本必须判成 `empty`（「没听清」），不得判成 `error`【DoD 104】",
+      "before_sha256": "f68558131e753bdf8199ef906fd38c4cf3fb2b6c1b11b2b75b2335e7e332ae1c",
+      "after_sha256": "f68558131e753bdf8199ef906fd38c4cf3fb2b6c1b11b2b75b2335e7e332ae1c",
+      "identical": true
+    },
+    {
+      "name": "r33 · 图片通道的空文本**也必须上报**（此前 OCR 的 empty 是死枚举）【DoD 104】",
+      "before_sha256": "786618ec62e7c9bdb3eb8390b01fdb302ff16557f15b61eab657d567a9e64e3b",
+      "after_sha256": "786618ec62e7c9bdb3eb8390b01fdb302ff16557f15b61eab657d567a9e64e3b",
+      "identical": true
+    },
+    {
+      "name": "r33 · 未配置密钥时这次尝试**也必须上报**（err=no_key）【DoD 104】",
+      "before_sha256": "3db367487fc1e9f5c9d02f5617ee48674f95c4f6960c64f47b8e1af66b258819",
+      "after_sha256": "3db367487fc1e9f5c9d02f5617ee48674f95c4f6960c64f47b8e1af66b258819",
+      "identical": true
+    },
+    {
+      "name": "r33 · 识别失败的**文案闭环**：每个失败原因都必须有一句人话 + 一个合法动作【DoD 104】",
+      "before_sha256": "f83f5a973197d4977df1ab2c1822bdb915f7ee876cb27226cee35dcb50f6779f",
+      "after_sha256": "f83f5a973197d4977df1ab2c1822bdb915f7ee876cb27226cee35dcb50f6779f",
+      "identical": true
+    },
+    {
+      "name": "r33 · 语音与图片两个通道的失败分类**必须同源**（不得各写一份映射）【DoD 104】",
+      "before_sha256": "e23bc38294753a39b65e5c2108610961dde17099ff72c64fa2509d2284f76c07",
+      "after_sha256": "e23bc38294753a39b65e5c2108610961dde17099ff72c64fa2509d2284f76c07",
+      "identical": true
+    },
+    {
+      "name": "r29 · 小程序端 home_view 必须带 unread_count【§12 / §1.5 分母】",
+      "before_sha256": "e8c5ffd1e249672e59e1f194de917333fb7b89465002116cd5bdf52a466e552f",
+      "after_sha256": "e8c5ffd1e249672e59e1f194de917333fb7b89465002116cd5bdf52a466e552f",
+      "identical": true
+    },
+    {
+      "name": "r29 · voice_result 的 duration_ms 必须是**真实采集值**，不得恒为 0【§12】",
+      "before_sha256": "195a5fe3c983d0984bf4145689d475f165a2aed0980f79d2308d200a6df92719",
+      "after_sha256": "195a5fe3c983d0984bf4145689d475f165a2aed0980f79d2308d200a6df92719",
+      "identical": true
+    },
+    {
+      "name": "r29 · 未配置密钥时点「清除」不得谎报「已清除识别密钥」【§5.5】",
+      "before_sha256": "88c510c787c87d2d5efbeef069c29674adcebff8e528dc1f9240a0837f42ccad",
+      "after_sha256": "88c510c787c87d2d5efbeef069c29674adcebff8e528dc1f9240a0837f42ccad",
+      "identical": true
+    },
+    {
+      "name": "r36 · 一次尝试只上报 1 次 + 抽取失败静默兜底（不得上报 error）【DoD 106】",
+      "before_sha256": "3fe58ca3f6d4a48bbffd4b923903484d7b40bcc2b8fbe33f17e29d14bd7e78b3",
+      "after_sha256": "3fe58ca3f6d4a48bbffd4b923903484d7b40bcc2b8fbe33f17e29d14bd7e78b3",
+      "identical": true
+    },
+    {
+      "name": "r36 · 主路径优先 + 结算后**一次性**回填（兜底不得占住字段）【DoD 106】",
+      "before_sha256": "b66be9971de36fe1985c160c3c2dd487c1763f9891560f6e031b8b4c3fde5da0",
+      "after_sha256": "b66be9971de36fe1985c160c3c2dd487c1763f9891560f6e031b8b4c3fde5da0",
+      "identical": true
+    },
+    {
+      "name": "r36 · 规则兜底路径也必须能判出 `no_field`（**不是** `not_extracted`）【DoD 106】",
+      "before_sha256": "e60453950bbea3f1da95fb83af37ea867ec907a9e7fc1ae510ba73e215917d9d",
+      "after_sha256": "e60453950bbea3f1da95fb83af37ea867ec907a9e7fc1ae510ba73e215917d9d",
+      "identical": true
+    },
+    {
+      "name": "r36 · 抽取请求必须带**超时上限**（否则网络不通时用户干等 60 秒）【DoD 106】",
+      "before_sha256": "1fb2e37d78f7ec073724451c18ad2958844179be3da89286dedadc5d69772ef4",
+      "after_sha256": "1fb2e37d78f7ec073724451c18ad2958844179be3da89286dedadc5d69772ef4",
+      "identical": true
+    },
+    {
+      "name": "埋点白名单必须来自共享层 core.js（track.js **不得私藏**副本）—— 两端物理同源【DoD 102】",
+      "before_sha256": "6e7ed17467ab27fee31c23d646fd0e99db179ecb52b1aa59e5c2917756acf9db",
+      "after_sha256": "6e7ed17467ab27fee31c23d646fd0e99db179ecb52b1aa59e5c2917756acf9db",
+      "identical": true
+    },
+    {
+      "name": "UX-A-29 · `ready.then` 链必须有 `.catch`（除 app.js 源头那 1 处）",
+      "before_sha256": "854853f3c4e09dd657d102dc6606d74c2b0395bd61a8852ecb9070630d153c74",
+      "after_sha256": "c0f014e9d4d7f30464dcf573bc70c56af8e80f7f1f8bf945950351ce660a10c1",
+      "identical": false
+    },
+    {
+      "name": "UX-A-29 · app.js 源头 `globalData.ready` 链已兜底（白名单的前提）",
+      "before_sha256": "8822648b7bf363b4336a444988226d62d08bf7d7e1dec67fb4bc9a63af2a97f1",
+      "after_sha256": "8822648b7bf363b4336a444988226d62d08bf7d7e1dec67fb4bc9a63af2a97f1",
+      "identical": true
+    },
+    {
+      "name": "UX-A-29 · 读盘失败态：7 个页面都必须有 loadError 字段 + WXML 分支 + 可点重试（判据 D-1/D-4）",
+      "before_sha256": "397a53b23cd3ccbf5a2b09d231ea875cab32afca6370e324a33438767db9f27f",
+      "after_sha256": "397a53b23cd3ccbf5a2b09d231ea875cab32afca6370e324a33438767db9f27f",
+      "identical": true
+    },
+    {
+      "name": "r34 · 分类标签必须是**独立类别** `.tag`，与状态胶囊形状不同（§8.2「分类标签」行 / DoD 38）【DoD 105】",
+      "before_sha256": "f9ca74bd7aba800fa14d3ed37263ee112774abda77f6c36f0383725c279482b4",
+      "after_sha256": "f9ca74bd7aba800fa14d3ed37263ee112774abda77f6c36f0383725c279482b4",
+      "identical": true
+    },
+    {
+      "name": "r34 · 详情页「编辑物品」必须是**主按钮**、「删除物品」必须是**带红边的危险按钮**（PRD §5.3 / §8.2）【DoD 105】",
+      "before_sha256": "e36a57aad9d99b9298aa5e3bdea007e974b03b91ae4483962d59948e6b95d323",
+      "after_sha256": "e36a57aad9d99b9298aa5e3bdea007e974b03b91ae4483962d59948e6b95d323",
+      "identical": true
+    },
+    {
+      "name": "r34 · 提醒中心的条目行不得叫 `.row`（与「表单行」同名不同义）【DoD 105】",
+      "before_sha256": "bbcecc3decb73057d9be8a92b2052db0f702df53b4870b74814d170c0e934a3b",
+      "after_sha256": "bbcecc3decb73057d9be8a92b2052db0f702df53b4870b74814d170c0e934a3b",
+      "identical": true
+    },
+    {
+      "name": "r36 · 抽取器必须存在且三条底线守住（客户端校验 / 拒相对日期 / 组合期限整组留空）【DoD 106】",
+      "before_sha256": "a9d6adfb12fc89b53b867f119adb03f25204562fdaefea6d398d747b04f1f90b",
+      "after_sha256": "a9d6adfb12fc89b53b867f119adb03f25204562fdaefea6d398d747b04f1f90b",
+      "identical": true
+    },
+    {
+      "name": "r36 · 大模型不可用时**必须回落规则解析器**（保底路径不得被删）【DoD 106】",
+      "before_sha256": "dae268c8c897595d42849c17985558d74d28c40e1e924f5b2f5a25ece2b5eb54",
+      "after_sha256": "dae268c8c897595d42849c17985558d74d28c40e1e924f5b2f5a25ece2b5eb54",
+      "identical": true
+    },
+    {
+      "name": "r36 · 五类结果必须真分开（`not_extracted` ≠ `no_field`）【DoD 106】",
+      "before_sha256": "6020f90b9745c0f096d23f44de2d4ec053511540bda359f4b836f234ebd3946c",
+      "after_sha256": "6020f90b9745c0f096d23f44de2d4ec053511540bda359f4b836f234ebd3946c",
+      "identical": true
+    },
+    {
+      "name": "r36 · `result` 埋点闭集必须是**五类**且两端同源【DoD 106】",
+      "before_sha256": "c188f4549fc3addd9b9e65384c25557151e7daf180bee89d1a4f9a3e0104b9a7",
+      "after_sha256": "c188f4549fc3addd9b9e65384c25557151e7daf180bee89d1a4f9a3e0104b9a7",
+      "identical": true
+    },
+    {
+      "name": "r36 · 语音通道**不得填、也不得建议**分类（r36 用户明确「这个不做」）【DoD 106】",
+      "before_sha256": "32748479fd8457547dc24ce0bb9aaf2d00c723165a435448e5bc96fb55ac8a4c",
+      "after_sha256": "32748479fd8457547dc24ce0bb9aaf2d00c723165a435448e5bc96fb55ac8a4c",
+      "identical": true
+    },
+    {
+      "name": "r39 · 百宝箱：目录项与工具注册表分离 + 不可设为默认 + 占位项只提示不跳页【DoD 107】",
+      "before_sha256": "67c386ec7b4d9297914ae61d055a4a091f95d4fbc0d25d77e93eded53a91d633",
+      "after_sha256": "67c386ec7b4d9297914ae61d055a4a091f95d4fbc0d25d77e93eded53a91d633",
+      "identical": true
+    },
+    {
+      "name": "r41 · 二期第一批（房贷 / 复利定投）：两个模式挂在既有计算页 + 越界提示用 L1 常量 + 不新增路由【DoD 108】",
+      "before_sha256": "bd8583fe0aa8bc92c8f01cbc9477ee7d538077249984ae01f84b8ae0e9c216aa",
+      "after_sha256": "bd8583fe0aa8bc92c8f01cbc9477ee7d538077249984ae01f84b8ae0e9c216aa",
+      "identical": true
+    },
+    {
+      "name": "r42 · 二期第二批（证件照族）：页面两个 mode 真的接上了 + 判据一律走 L1 + 不引入模型【DoD 109】",
+      "before_sha256": "55e7ce67099832a260c9072f7811cad3449cd6c30aeb97ecb44c38bdbefab90c",
+      "after_sha256": "55e7ce67099832a260c9072f7811cad3449cd6c30aeb97ecb44c38bdbefab90c",
+      "identical": true
+    },
+    {
+      "name": "r43 · 二期第三批（拼豆图纸）：色号真实 / 说清品牌 / 判据走 L1 / 如实上报【DoD 110】",
+      "before_sha256": "58d4d567115378e637ec8e2dc0033130eed0e1ab130813b6c99b3c680a9967b6",
+      "after_sha256": "58d4d567115378e637ec8e2dc0033130eed0e1ab130813b6c99b3c680a9967b6",
+      "identical": true
+    },
+    {
+      "name": "r45 · 二期第四批（开发者工具族）：不猜 / 判据走 L1 / 语义写明【DoD 111】",
+      "before_sha256": "39dea2d4dc573325c0a0e6ce64b98f7ff8f2225b4ea6af2c0b1a254a244c930d",
+      "after_sha256": "39dea2d4dc573325c0a0e6ce64b98f7ff8f2225b4ea6af2c0b1a254a244c930d",
+      "identical": true
+    },
+    {
+      "name": "r46 · 二期第五批（二维码生成）：只生成 / 可扫 / 不截断 / 判据走 L1【DoD 112】",
+      "before_sha256": "e425d0e50de51cdc6db596f2c98a0c65b2482976bb0aaec91e56444267328586",
+      "after_sha256": "e425d0e50de51cdc6db596f2c98a0c65b2482976bb0aaec91e56444267328586",
+      "identical": true
+    },
+    {
+      "name": "r47 · 二期第六批（亲戚关系）：判据走 L1 / 词表在 i18n / 不猜【DoD 113】",
+      "before_sha256": "6ea23be09cd3a5047c78b58a8ec28bf8bc574bc57f99bb47821a79be51dc3254",
+      "after_sha256": "6ea23be09cd3a5047c78b58a8ec28bf8bc574bc57f99bb47821a79be51dc3254",
+      "identical": true
+    },
+    {
+      "name": "r48 · 二期第七批（农历干支）：判据走 L1 / 中文表在 i18n / 口径写明【DoD 114】",
+      "before_sha256": "19d1b0b99b31979998ee7e7f93aa3661a37bfa18c04f116acca7376c19bfeb60",
+      "after_sha256": "19d1b0b99b31979998ee7e7f93aa3661a37bfa18c04f116acca7376c19bfeb60",
+      "identical": true
+    },
+    {
+      "name": "r49 · 二期第八批（选择困难做实）：换一个必换得掉 / 种子可填回 / 口径写明 / 上限如实【DoD 115】",
+      "before_sha256": "a89add30e9043f07a662a68334ddb20993e86c29f1f72693bf7e9447b8fda9d5",
+      "after_sha256": "a89add30e9043f07a662a68334ddb20993e86c29f1f72693bf7e9447b8fda9d5",
+      "identical": true
+    },
+    {
+      "name": "r50 · 二期第九批（开发者工具族扩容）：参照物是一手标准文本 / 与独立裁判对拍 / 口径写明 / 边界如实【DoD 116】",
+      "before_sha256": "968131089337c05392c699ce7789c8b1cf56169e265bf2da54efa2d8296974d8",
+      "after_sha256": "968131089337c05392c699ce7789c8b1cf56169e265bf2da54efa2d8296974d8",
+      "identical": true
+    },
+    {
+      "name": "r50 · 页面层子模式分发 / 界面不提前宣称【DoD 117】",
+      "before_sha256": "2814fd9bb167beb12ec1a9dded9506f8631ea55f09589f3c0f5d09c423a797e3",
+      "after_sha256": "2814fd9bb167beb12ec1a9dded9506f8631ea55f09589f3c0f5d09c423a797e3",
+      "identical": true
+    },
+    {
+      "name": "r57 · 瘦了么阶段二（六个页面齐备 / 一切走 L1 / 语音恒置灰 / 埋点不报体重 / BMI 不给标签）【DoD 119】",
+      "before_sha256": "6911a0b267e360bfb8618ac2f4603d385fd6008a127bb757f822e2b15645c97a",
+      "after_sha256": "6911a0b267e360bfb8618ac2f4603d385fd6008a127bb757f822e2b15645c97a",
+      "identical": true
+    },
+    {
+      "name": "r59 · 瘦了么语音（DoD 120）：**换算 / 相对日期 / 区间 / 未来日期在客户端**（L1 唯一一份）",
+      "before_sha256": "06fb4f64b9efcc9f94d79b5b343071a6353163d29bc07ccf2e084cd73a89a3b8",
+      "after_sha256": "06fb4f64b9efcc9f94d79b5b343071a6353163d29bc07ccf2e084cd73a89a3b8",
+      "identical": true
+    },
+    {
+      "name": "r59 · 瘦了么语音（DoD 120）：**通道提示词三硬要求** + `ai.extract` 的可选提示词必须真的进请求体",
+      "before_sha256": "bf799f50e885f48584097428a3fd6e06fa5086d6c1e815a006cbb318979eac94",
+      "after_sha256": "bf799f50e885f48584097428a3fd6e06fa5086d6c1e815a006cbb318979eac94",
+      "identical": true
+    },
+    {
+      "name": "r59 · 瘦了么语音（DoD 120）：**跨页交接只在进程内内存**（未保存的体重绝不落盘）",
+      "before_sha256": "66ad796dbe8539e8cffc588679865262bf1a7fd675e0f86d1b528eca10f980de",
+      "after_sha256": "66ad796dbe8539e8cffc588679865262bf1a7fd675e0f86d1b528eca10f980de",
+      "identical": true
+    },
+    {
+      "name": "r59 · 瘦了么语音页面（DoD 120）：**示例前置是硬前置** + **未配密钥 = 通道不启动**",
+      "before_sha256": "5fc6373028e8b08c69548b8bb0d8262f7c08b24bc47f5b3144021d53d1eb5553",
+      "after_sha256": "5fc6373028e8b08c69548b8bb0d8262f7c08b24bc47f5b3144021d53d1eb5553",
+      "identical": true
+    },
+    {
+      "name": "r59 · 瘦了么语音页面（DoD 120）：**核对浮层同时给「听到的」与「理解成的」** + **恰好上报 1 次**",
+      "before_sha256": "f081129f9dfdf9c2e1083b7571a4118fe1d4e5bc6127e6a333007c6add6c12f6",
+      "after_sha256": "f081129f9dfdf9c2e1083b7571a4118fe1d4e5bc6127e6a333007c6add6c12f6",
+      "identical": true
+    },
+    {
+      "name": "r59 · 瘦了么语音页面（DoD 120）：**两个入口两种保存** + **录入页只填空字段** + **录音上限走 L1**",
+      "before_sha256": "4f61fe72cf9956c7cb05857ecd2b777ca069991db0ed4809ae3a21b388102340",
+      "after_sha256": "4f61fe72cf9956c7cb05857ecd2b777ca069991db0ed4809ae3a21b388102340",
+      "identical": true
+    },
+    {
+      "name": "r59 · 瘦了么语音页面（DoD 120）：**取消不产生记录、不上报**（取消不是一次语音尝试）",
+      "before_sha256": "bfbc107c664b409d49f71a20d8c0a053fbc8456b29bdaf4eedab32eb74379b44",
+      "after_sha256": "bfbc107c664b409d49f71a20d8c0a053fbc8456b29bdaf4eedab32eb74379b44",
+      "identical": true
+    },
+    {
+      "name": "r51 · 文本工具族（映射表钉死 / 码位序 / 多口径字数 / 独立裁判）【DoD 118】",
+      "before_sha256": "91e5fe6f6dad734341cd51759b13675ebf284a878a3ce7344c6e7791353e50e9",
+      "after_sha256": "91e5fe6f6dad734341cd51759b13675ebf284a878a3ce7344c6e7791353e50e9",
+      "identical": true
+    },
+    {
+      "name": "L3 真机清单的「实需人工验 N 条」声称必须与清单实际条目数一致（r61 · 防再漏数）",
+      "before_sha256": "1f7a054d129fe0f93c792ec090f03a8bac7e5331897c8ed5588c70d020907925",
+      "after_sha256": "1f7a054d129fe0f93c792ec090f03a8bac7e5331897c8ed5588c70d020907925",
+      "identical": true
+    },
+    {
+      "name": "r62 · 待办读盘必须区分「空 / 损坏 / 版本不认识」（F-07 异常表 / F-08 异常表：**不静默清空**）",
+      "before_sha256": "885d5c4a975c1f7cd19d3ad28ceda6b53bd6f9cb498d370b0e8e5fcc2f551000",
+      "after_sha256": "885d5c4a975c1f7cd19d3ad28ceda6b53bd6f9cb498d370b0e8e5fcc2f551000",
+      "identical": true
+    },
+    {
+      "name": "r63 · 待办四态的消费端不许把「空」塌回「错误」（DoD 122⑪）",
+      "before_sha256": "7bb65af9d40636d7024127fcf919818fcfd744af7bd0244d95792733ce42f2d8",
+      "after_sha256": "7bb65af9d40636d7024127fcf919818fcfd744af7bd0244d95792733ce42f2d8",
+      "identical": true
+    },
+    {
+      "name": "r64 · 记账 / 待办各必须有一条**页面级核心闭环**检查（空库 → 录入一条 → 真落盘 → 列表出现 → 不是错误态）",
+      "before_sha256": "d80f09c62e79379beb820cfadee93d0a823b9c83028397e5233d506d8bb7597d",
+      "after_sha256": "d80f09c62e79379beb820cfadee93d0a823b9c83028397e5233d506d8bb7597d",
+      "identical": true
+    },
+    {
+      "name": "r62 · 记账首页必须在**主库损坏**时显示错误态，不许显示成「还没有账目」（F-01-AC-09）",
+      "before_sha256": "dae42e97c41e5952cff7dfb2d7f3dc99ccb16b4785af0dd73ba4aa67bf826c9a",
+      "after_sha256": "dae42e97c41e5952cff7dfb2d7f3dc99ccb16b4785af0dd73ba4aa67bf826c9a",
+      "identical": true
+    },
+    {
+      "name": "小程序端样式**不得出现裸色值**：所有颜色必须来自设计令牌（app.wxss 的 page{}）",
+      "before_sha256": "a53f0b67dbcf107d6824cddb9ef64b2ce7c97539e650eb69a2598a5ebe7437f4",
+      "after_sha256": "a53f0b67dbcf107d6824cddb9ef64b2ce7c97539e650eb69a2598a5ebe7437f4",
+      "identical": true
+    },
+    {
+      "name": "小程序端引用的令牌**必须已定义**（var(--x) 指向不存在的令牌 → 整条声明失效）",
+      "before_sha256": "e2cab098215cf94afe22fcceb2883595dfbcb63c057891aac63fe7ae14ccc727",
+      "after_sha256": "e2cab098215cf94afe22fcceb2883595dfbcb63c057891aac63fe7ae14ccc727",
+      "identical": true
+    },
+    {
+      "name": "UX-A-01 · 元素级热区判定（≥44px）：可点元素的所有 class 并集里必须有一个声明了 ≥44px 的高度",
+      "before_sha256": "f7c09741d08d62976ce12c8b87bf6b28493f9ce4e6dc9437290b4d12c8c93778",
+      "after_sha256": "f7c09741d08d62976ce12c8b87bf6b28493f9ce4e6dc9437290b4d12c8c93778",
+      "identical": true
+    },
+    {
+      "name": "UX-A-05 · 热区单位断言（禁 rpx，改 px）：可点类的热区尺寸属性不得使用 rpx",
+      "before_sha256": "4eb025fa8d42eb05f3d8463e58d89dbce0e2a4f319dbe8942723129b9e8cd767",
+      "after_sha256": "4eb025fa8d42eb05f3d8463e58d89dbce0e2a4f319dbe8942723129b9e8cd767",
+      "identical": true
+    },
+    {
+      "name": "UX-A-06 · 机型矩阵热区校验：320 / 375 / 390 / 430pt 四个屏宽下热区都必须 ≥44pt",
+      "before_sha256": "a855cf7d194f7b44797793fec2581f3d8b9ef17d726922f05900691d7178222b",
+      "after_sha256": "a855cf7d194f7b44797793fec2581f3d8b9ef17d726922f05900691d7178222b",
+      "identical": true
+    },
+    {
+      "name": "UX-A-15 · `<switch>` 必须有扩展热区：元素或其祖先必须有 ≥44px 的高度声明",
+      "before_sha256": "79ce6e9e7720bf37a6f0aa0dc46d81989f0622d2bd22abdbea7502e17c1e2519",
+      "after_sha256": "79ce6e9e7720bf37a6f0aa0dc46d81989f0622d2bd22abdbea7502e17c1e2519",
+      "identical": true
+    },
+    {
+      "name": "UX-A-02 · 全量文本对比度扫描（≥4.5:1）：正文文字与其底色的对比度必须达标",
+      "before_sha256": "4a9f157d983a0c909311eb11a431c90dd85a5eddee990648ad1f43f3c53e6557",
+      "after_sha256": "4a9f157d983a0c909311eb11a431c90dd85a5eddee990648ad1f43f3c53e6557",
+      "identical": true
+    },
+    {
+      "name": "UX-A-14 · 图形边界对比度（≥3:1）：作为控件唯一识别线索的描边与其底色必须达标",
+      "before_sha256": "f492c42f071e1cc0bf9eb7504af368d6f6d19b01e9b9586e527edc6184395389",
+      "after_sha256": "f492c42f071e1cc0bf9eb7504af368d6f6d19b01e9b9586e527edc6184395389",
+      "identical": true
+    },
+    {
+      "name": "UX-A-03 · 纯图标 / 纯符号可点元素必须有可访问名称（aria-label）",
+      "before_sha256": "b2885e4108f5caac9aabe8f931de2fedb2a2ff3e28dfcda8ad51bdc1d02a9f71",
+      "after_sha256": "b2885e4108f5caac9aabe8f931de2fedb2a2ff3e28dfcda8ad51bdc1d02a9f71",
+      "identical": true
+    },
+    {
+      "name": "UX-A-04 · `<image>` 必须有可访问名称：自带 aria-label / aria-role=\"img\"，或落在有名称的可点祖先内",
+      "before_sha256": "a8224e48518b11ced5ad0e334ec0f5e4acd5ae1831e7719d5538889885e735f4",
+      "after_sha256": "a8224e48518b11ced5ad0e334ec0f5e4acd5ae1831e7719d5538889885e735f4",
+      "identical": true
+    },
+    {
+      "name": "UX-A-07 · `<input>` / `<textarea>` 必须有焦点样式（focus-class 或 bindfocus，且 focus-class 有视觉声明）",
+      "before_sha256": "b8a09e49822e158bd48908005c031118cf972ed7d4eccfc3093299569525fb39",
+      "after_sha256": "b8a09e49822e158bd48908005c031118cf972ed7d4eccfc3093299569525fb39",
+      "identical": true
+    },
+    {
+      "name": "UX-A-16 · 动态状态元素必须有动态 aria-label（值来自状态字段）",
+      "before_sha256": "c581984b4edd0dceb017632dc5424754066dd3aa32108de0e010a5e9f65ded4d",
+      "after_sha256": "c581984b4edd0dceb017632dc5424754066dd3aa32108de0e010a5e9f65ded4d",
+      "identical": true
+    },
+    {
+      "name": "UX-A-17 · 纯数字可视图必须有单位说明（aria-label 含单位词）",
+      "before_sha256": "4186d37ef1abdcbf5fd1f1b087df2bd7d0ba61a0f8a45048e9138cb1d53b1e60",
+      "after_sha256": "4186d37ef1abdcbf5fd1f1b087df2bd7d0ba61a0f8a45048e9138cb1d53b1e60",
+      "identical": true
+    },
+    {
+      "name": "UX-A-18 · 可勾选 / 可切换控件必须有无障碍语义（aria-role=checkbox/tab + 非颜色选中线索）",
+      "before_sha256": "ab6fad3387b867c0d2f3eddbaaff205e80cbcbacfb6c7da7363d334630cce0d7",
+      "after_sha256": "ab6fad3387b867c0d2f3eddbaaff205e80cbcbacfb6c7da7363d334630cce0d7",
+      "identical": true
+    },
+    {
+      "name": "UX-A-23 · 禁用在 WXML 中使用小程序不支持的 ARIA 属性（只支持 aria-label / aria-role）",
+      "before_sha256": "5b96d3c65293a84fe47caded438691555a42e2d82136284e06c5f3cd005d45be",
+      "after_sha256": "5b96d3c65293a84fe47caded438691555a42e2d82136284e06c5f3cd005d45be",
+      "identical": true
+    },
+    {
+      "name": "UX-A-08 · 状态分支顺序（loading → loadError → empty）：loadError 必须排在 loading 之后、空态之前",
+      "before_sha256": "05e4a5cbdfff8f33aab459fe1e8c9d8854394021115579619ea92aeaf3a5428a",
+      "after_sha256": "05e4a5cbdfff8f33aab459fe1e8c9d8854394021115579619ea92aeaf3a5428a",
+      "identical": true
+    },
+    {
+      "name": "UX-A-09 · `neverUsed` 只由「数据为空」决定：不得挂在读盘失败路径上（界面不许说谎）",
+      "before_sha256": "e49082e8ab9b26ca27ecb6b5892dd2260c8a998f9d17820fcc1dc28e0c04b803",
+      "after_sha256": "e49082e8ab9b26ca27ecb6b5892dd2260c8a998f9d17820fcc1dc28e0c04b803",
+      "identical": true
+    },
+    {
+      "name": "UX-A-10 · 分片字段必须被消费：JS 里算出的「还有更多」布尔必须在对应 WXML 中出现",
+      "before_sha256": "9bc4ff4ddaa380ab7f13c4861a2f159a7cdc51ffaa2d615a238a8661881d0722",
+      "after_sha256": "9bc4ff4ddaa380ab7f13c4861a2f159a7cdc51ffaa2d615a238a8661881d0722",
+      "identical": true
+    },
+    {
+      "name": "UX-A-11 · 统计口径调用点不得被改动：统计卡跟随筛选、角标不跟随（防退化）",
+      "before_sha256": "9228c44daa2a9c387885f753ced029146fca2669770d511ed3885ce55cd67fc1",
+      "after_sha256": "9228c44daa2a9c387885f753ced029146fca2669770d511ed3885ce55cd67fc1",
+      "identical": true
+    },
+    {
+      "name": "UX-A-12 · 同页分区标题不得同名：两个分区标题的 i18n 解析值必须不同",
+      "before_sha256": "0efd9951d32fc74d725aa5b30da81cd8a208c06ab4c19aa6694de4be9f227bdf",
+      "after_sha256": "0efd9951d32fc74d725aa5b30da81cd8a208c06ab4c19aa6694de4be9f227bdf",
+      "identical": true
+    },
+    {
+      "name": "UX-A-13 · 错误态类名统一：错误态必须用 `.err-card` / `.err-t` / `.err-h` / `.retry-btn`，不得用私有名",
+      "before_sha256": "1cfb43ca940f5c35ce2ea14a388b49ff66671de47140c67d09a4f9ac4fc5b0f2",
+      "after_sha256": "1cfb43ca940f5c35ce2ea14a388b49ff66671de47140c67d09a4f9ac4fc5b0f2",
+      "identical": true
+    },
+    {
+      "name": "J1/J2 · 身份色不得进任何 `color:` 声明（文字通道仅限规范 §2.4 的 11 个合法色）",
+      "before_sha256": "cf266eb19ea415478ae6fde07f7e451e2df390641fd35013dc51e1db35c5ac83",
+      "after_sha256": "cf266eb19ea415478ae6fde07f7e451e2df390641fd35013dc51e1db35c5ac83",
+      "identical": true
+    },
+    {
+      "name": "J3 · 文本元素的 `background:` 若是身份色，必须同时声明 `color:#FFFFFF`",
+      "before_sha256": "cfa45be8aac032a48f5105316dd53e0dc4de29437a4f57060030bc96e7c0c324",
+      "after_sha256": "cfa45be8aac032a48f5105316dd53e0dc4de29437a4f57060030bc96e7c0c324",
+      "identical": true
+    },
+    {
+      "name": "UX-A-19 · 底部固定元素的安全区：`position:fixed` 且 `bottom ≠ 0` 的规则必须含 `env(safe-area-inset-bottom)`",
+      "before_sha256": "a64ac3ef78b3043a7974faca1ac950636a7d7d39e2bd230e1a6e24dab44b8e8d",
+      "after_sha256": "a64ac3ef78b3043a7974faca1ac950636a7d7d39e2bd230e1a6e24dab44b8e8d",
+      "identical": true
+    },
+    {
+      "name": "UX-A-20 · 计算页必须有模式切换器：`pages/kit/calc.wxml` 必须有 ≥2 个带 `bindtap` 且带模式标识属性的元素",
+      "before_sha256": "d0eedfba161895558b2212a618350921c1abe537aa8cd2665ebcb1b0a643ab4a",
+      "after_sha256": "d0eedfba161895558b2212a618350921c1abe537aa8cd2665ebcb1b0a643ab4a",
+      "identical": true
+    },
+    {
+      "name": "UX-A-21 · 禁用态必须有非颜色线索：置灰 / 禁用元素附近必须有可见文字、图标变化、描边加粗或文字装饰",
+      "before_sha256": "7aa090faf501076674fef1c0a9c41365731017da89c4363525bc93008eec936f",
+      "after_sha256": "7019ac294b39a2764f7693f80108efde924f51bdb99567b8e8e2c2a5b06c13d1",
+      "identical": false
+    },
+    {
+      "name": "UX-A-24 · 底部浮层必须有 `max-height`（≤85vh）：选择器含 sheet 且 position:fixed 的贴底规则",
+      "before_sha256": "999bba246f0b4b44cb3f610962ead42a61b91a6e49ebf80766d94e6178d58db6",
+      "after_sha256": "999bba246f0b4b44cb3f610962ead42a61b91a6e49ebf80766d94e6178d58db6",
+      "identical": true
+    },
+    {
+      "name": "UX-A-25 · 禁 `overflow:auto`（全量）：扫描所有 WXSS 规则体，出现 overflow auto/scroll 即判红",
+      "before_sha256": "e3021c1f0335c1dfbbed11d1066eb0ef78fa39bec60d426f8a006922c5d28295",
+      "after_sha256": "e3021c1f0335c1dfbbed11d1066eb0ef78fa39bec60d426f8a006922c5d28295",
+      "identical": true
+    },
+    {
+      "name": "UX-A-22 · 空态主图形不得用 emoji：空态图形位不得出现 emoji 码点（区间与 E-07 点名字形都从规范抽）",
+      "before_sha256": "d4651cff6c253d6bf47e0fad0c85deffbfcb00bc385a7c439e2bc845c1a9ced0",
+      "after_sha256": "d4651cff6c253d6bf47e0fad0c85deffbfcb00bc385a7c439e2bc845c1a9ced0",
+      "identical": true
+    },
+    {
+      "name": "UX-A-26 · 文本承载型 `flex:1` 必须有 `min-width:0`：承载文字的 flex 容器不许撑破布局",
+      "before_sha256": "736fc76e7b752f7172534fb526e3ed70a87f73d42cfd3ae92ee833a9c223ab68",
+      "after_sha256": "736fc76e7b752f7172534fb526e3ed70a87f73d42cfd3ae92ee833a9c223ab68",
+      "identical": true
+    },
+    {
+      "name": "UX-A-27 · 标记类 / 多标签容器必须可换行：可省略文本 + 不可省略标记并排，或多个 chip 并排时须能换行 / 可横滚",
+      "before_sha256": "20373f0def047ad5966bb439158082153fc52c85bd1cd3f8307ad4addfa80719",
+      "after_sha256": "20373f0def047ad5966bb439158082153fc52c85bd1cd3f8307ad4addfa80719",
+      "identical": true
+    },
+    {
+      "name": "UX-A-28 · 日历「不可选」状态必须有非颜色线索：不可选格 / 置灰翻页按钮不得只靠颜色或 opacity 表意",
+      "before_sha256": "41d721ebd9951edb13fa9df2bb2cae878177daf453138ebdfcb0f2a20e4fa8fa",
+      "after_sha256": "41d721ebd9951edb13fa9df2bb2cae878177daf453138ebdfcb0f2a20e4fa8fa",
+      "identical": true
+    },
+    {
+      "name": "F-07/R-1 · 清空链路挂接点：**保质期 / 记账三页必须实现 `invalidateSessionState`**（且真的清了草稿）",
+      "before_sha256": "8f32c0a84cbda22cc9b1fb09bf20c7d65a07692dbfb459aa4770e62b1cadb4aa",
+      "after_sha256": "8f32c0a84cbda22cc9b1fb09bf20c7d65a07692dbfb459aa4770e62b1cadb4aa",
+      "identical": true
+    },
+    {
+      "name": "BUG-QA2-2/SUGGEST-2 · 待办的会话草稿表**不许回迁到页面模块**（必须留在 todo-store.js）",
+      "before_sha256": "9f157d881882ab721a94e4c525187b0db4d5f7a78b273775ab1e52eeb6b5aa1b",
+      "after_sha256": "9f157d881882ab721a94e4c525187b0db4d5f7a78b273775ab1e52eeb6b5aa1b",
+      "identical": true
+    },
+    {
+      "name": "r66 · 7 日日历条：两端**窗口口径**与**计数算法**必须一致（前后各 3 天 + 今天）",
+      "before_sha256": "cac58c264fa95474879f5c9bdbdc30bfff6e634151035d519f0dd32960d4a097",
+      "after_sha256": "cac58c264fa95474879f5c9bdbdc30bfff6e634151035d519f0dd32960d4a097",
+      "identical": true
+    },
+    {
+      "name": "r31 · 文档里的**实测规模数字**必须与实测一致（含第四闸自己的断言数）【DoD 103】",
+      "before_sha256": "d03d48e688e3310c5f09786c6e96c3248e3c402d1179a3a434393066b01f47d9",
+      "after_sha256": "d03d48e688e3310c5f09786c6e96c3248e3c402d1179a3a434393066b01f47d9",
+      "identical": true
+    }
+  ]
+}

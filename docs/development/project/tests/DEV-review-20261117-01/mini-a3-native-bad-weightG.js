@@ -1,0 +1,1 @@
+function(){var a=getApp(),s=a._miniA3,db=JSON.parse(s.map[s.keys[0]]);if(!s.validDb)s.validDb=JSON.stringify(db);db=JSON.parse(s.validDb);db.weights[0].weightG='bad';s.map[s.keys[0]]=JSON.stringify(db);s.badRaw=s.map[s.keys[0]];s.errorStartSets=s.sets;return a.reloadData({readOnly:true}).then(function(r){return {state:r.state,writable:r.writable};});}

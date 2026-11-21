@@ -1,0 +1,16 @@
+{
+  "label": "maintenance",
+  "entryAvailable": false,
+  "loadError": false,
+  "maintenance": true,
+  "clipboardCount": 0,
+  "toasts": [],
+  "rawMainUnchanged": true,
+  "rawTodoUnchanged": true,
+  "hasRetry": true,
+  "outTodo": null,
+  "outLedger": null,
+  "allTodoPreserved": null,
+  "allLedgerPreserved": null,
+  "forbiddenAbsent": true
+}

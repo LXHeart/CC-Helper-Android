@@ -1,0 +1,119 @@
+{
+  "time": "2026-11-20T18:32:16.661Z",
+  "k6Exact": true,
+  "extraExact": true,
+  "expectedK6": [
+    {
+      "key": "shelf-life-manager-v1",
+      "exists": true,
+      "type": "string",
+      "hash": "247f37dbfe4505a6"
+    },
+    {
+      "key": "shelf-life-manager-v1_prefs",
+      "exists": true,
+      "type": "string",
+      "hash": "fc8fdf3251bfedb8"
+    },
+    {
+      "key": "shelf-life-manager-v1_todo",
+      "exists": false,
+      "type": "string",
+      "hash": null
+    },
+    {
+      "key": "shelf-life-manager-v1_corrupted",
+      "exists": false,
+      "type": "string",
+      "hash": null
+    },
+    {
+      "key": "shelf-life-manager-v1_aikey",
+      "exists": false,
+      "type": "string",
+      "hash": null
+    },
+    {
+      "key": "shelf-life-manager-v1_clear_undo",
+      "exists": false,
+      "type": "string",
+      "hash": null
+    }
+  ],
+  "actualK6": [
+    {
+      "key": "shelf-life-manager-v1",
+      "exists": true,
+      "type": "string",
+      "hash": "247f37dbfe4505a6"
+    },
+    {
+      "key": "shelf-life-manager-v1_prefs",
+      "exists": true,
+      "type": "string",
+      "hash": "fc8fdf3251bfedb8"
+    },
+    {
+      "key": "shelf-life-manager-v1_todo",
+      "exists": false,
+      "type": "string",
+      "hash": null
+    },
+    {
+      "key": "shelf-life-manager-v1_corrupted",
+      "exists": false,
+      "type": "string",
+      "hash": null
+    },
+    {
+      "key": "shelf-life-manager-v1_aikey",
+      "exists": false,
+      "type": "string",
+      "hash": null
+    },
+    {
+      "key": "shelf-life-manager-v1_clear_undo",
+      "exists": false,
+      "type": "string",
+      "hash": null
+    }
+  ],
+  "expectedExtra": [
+    {
+      "key": "__qa_toasts__",
+      "exists": true,
+      "type": "string",
+      "hash": "410ad3628180dee5"
+    }
+  ],
+  "actualExtra": [
+    {
+      "key": "__qa_toasts__",
+      "exists": true,
+      "type": "string",
+      "hash": "410ad3628180dee5"
+    }
+  ],
+  "runtime": {
+    "hooks": [],
+    "maintenance": null,
+    "reloadPending": null
+  },
+  "pendingBeforeClear": {
+    "id": "R15-013-T02-dual-a3-RESTORE",
+    "operation": "恢复本轮精确K6+extra快照；受控reportEvent下readOnly reload；不cold原analytics=true库",
+    "objects": "TR19-R15-013-dual-a3-A,TR19-R15-013-dual-a3-B",
+    "time": "2026-11-20T18:32:16.640Z",
+    "keys": [
+      "shelf-life-manager-v1",
+      "shelf-life-manager-v1_prefs",
+      "shelf-life-manager-v1_todo",
+      "shelf-life-manager-v1_corrupted",
+      "shelf-life-manager-v1_aikey",
+      "shelf-life-manager-v1_clear_undo"
+    ],
+    "original": "private-original.json",
+    "restore": "逐存在位与类型值恢复；原库readOnly零外发"
+  },
+  "pendingAfterClear": {}
+}

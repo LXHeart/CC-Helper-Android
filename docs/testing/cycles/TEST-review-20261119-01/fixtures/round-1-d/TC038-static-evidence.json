@@ -1,0 +1,172 @@
+{
+  "time": "2026-11-20T02:35:27.340253+08:00",
+  "method": "read-only targeted source constraint scan; comments removed only for call matching; import closure traversed, no tests/build invoked",
+  "files": [
+    {
+      "path": "miniprogram/pages/kit/collage.js",
+      "sha256": "0bc96e64d8c535c7e07505e47b38b703f8a9a4a08a14ad50527344562c88574d",
+      "dependencies": [
+        "miniprogram/utils/kit.js",
+        "miniprogram/utils/kit-img.js",
+        "miniprogram/i18n/index.js",
+        "miniprogram/utils/format.js"
+      ],
+      "networkOrAIHits": [],
+      "exportReferences": [
+        {
+          "line": 217,
+          "text": "const path = await kitimg.exportWorkCanvas(this.canvas, \"png\", 1);"
+        },
+        {
+          "line": 219,
+          "text": "if (this.batchCurrent(batch)) await kitimg.saveToAlbum(path);"
+        }
+      ]
+    },
+    {
+      "path": "miniprogram/utils/format.js",
+      "sha256": "d4e4565c345dca506f0d3972d46821ffa4e9ee30ea1da2f1a1d4a17ce37cf200",
+      "dependencies": [
+        "miniprogram/utils/core.js",
+        "miniprogram/i18n/index.js"
+      ],
+      "networkOrAIHits": [],
+      "exportReferences": []
+    },
+    {
+      "path": "miniprogram/i18n/index.js",
+      "sha256": "b27d046178a5ff63a78aaac6b2c6efee3e7e86d6a61605ce5178dde8af854f4a",
+      "dependencies": [
+        "miniprogram/i18n/kinship-data.js",
+        "miniprogram/i18n/lunar-data.js",
+        "miniprogram/i18n/weight-data.js",
+        "miniprogram/i18n/ledger-data.js",
+        "miniprogram/i18n/todo-data.js"
+      ],
+      "networkOrAIHits": [],
+      "exportReferences": []
+    },
+    {
+      "path": "miniprogram/i18n/todo-data.js",
+      "sha256": "cc21166e3eb1022f4247656d914f9a4d5df237eba5ff4f34a924eef5cf4fb37e",
+      "dependencies": [],
+      "networkOrAIHits": [],
+      "exportReferences": []
+    },
+    {
+      "path": "miniprogram/i18n/ledger-data.js",
+      "sha256": "a1cf72bd64cdc8e8748bba22c820405fc97b57b3f2eeb80ba58028f3f3a13cb9",
+      "dependencies": [],
+      "networkOrAIHits": [],
+      "exportReferences": []
+    },
+    {
+      "path": "miniprogram/i18n/weight-data.js",
+      "sha256": "42dffa13d134e0ae4c6b92cefe304e9a5202e309d33c0be365c533c92622d1d6",
+      "dependencies": [],
+      "networkOrAIHits": [],
+      "exportReferences": []
+    },
+    {
+      "path": "miniprogram/i18n/lunar-data.js",
+      "sha256": "004fcd69210bf36d64fd2e4aa0fe6a90aa9fbb69091bddf5942664ed202f6305",
+      "dependencies": [],
+      "networkOrAIHits": [],
+      "exportReferences": []
+    },
+    {
+      "path": "miniprogram/i18n/kinship-data.js",
+      "sha256": "58face707472381b9adecdffe06eacc7a8d19ac201ed9003bafe6e2dcef1a880",
+      "dependencies": [],
+      "networkOrAIHits": [],
+      "exportReferences": []
+    },
+    {
+      "path": "miniprogram/utils/core.js",
+      "sha256": "33256758c0324b28271bbe04b2cc9e2d41fd364afa223485c598bd764fd66723",
+      "dependencies": [],
+      "networkOrAIHits": [],
+      "exportReferences": []
+    },
+    {
+      "path": "miniprogram/utils/kit-img.js",
+      "sha256": "f8b739c01cdd42aa4f9782b8b40eaf22eb415ee544289d90cdb1380ffa5216e2",
+      "dependencies": [
+        "miniprogram/utils/work-files.js"
+      ],
+      "networkOrAIHits": [],
+      "exportReferences": [
+        {
+          "line": 121,
+          "text": "function saveToAlbum(tempPath){"
+        },
+        {
+          "line": 124,
+          "text": "wx.saveImageToPhotosAlbum({"
+        },
+        {
+          "line": 196,
+          "text": "async function exportWorkCanvas(canvas, format, quality){"
+        },
+        {
+          "line": 222,
+          "text": "exportWorkCanvas: exportWorkCanvas,"
+        },
+        {
+          "line": 224,
+          "text": "saveToAlbum: saveToAlbum,"
+        }
+      ]
+    },
+    {
+      "path": "miniprogram/utils/work-files.js",
+      "sha256": "b89a4f6d6a786d88b8c9c5cb6354d42785f50290eb14939175c7fc36719f5c25",
+      "dependencies": [],
+      "networkOrAIHits": [],
+      "exportReferences": []
+    },
+    {
+      "path": "miniprogram/utils/kit.js",
+      "sha256": "f6118d799f5f2379312c90d92df4607b7f0b1ee8d13c133291c95fb6e4e1db5f",
+      "dependencies": [],
+      "networkOrAIHits": [],
+      "exportReferences": []
+    },
+    {
+      "path": "miniprogram/pages/kit/img.js",
+      "sha256": "99eb056ab01834bcc809bcd997cca633cc7177e90bae045ce51caab913479881",
+      "dependencies": [
+        "miniprogram/utils/kit.js",
+        "miniprogram/utils/kit-img.js",
+        "miniprogram/i18n/index.js",
+        "miniprogram/utils/format.js"
+      ],
+      "networkOrAIHits": [],
+      "exportReferences": [
+        {
+          "line": 265,
+          "text": "kitimg.exportWorkCanvas(self.canvas, \"jpg\", quality).then(function(path){"
+        },
+        {
+          "line": 393,
+          "text": "output = kitimg.exportWorkCanvas(this.canvas, kit.OUTPUT_FORMATS[fmtIdx] || \"jpg\", 0.92).then(function(path){"
+        },
+        {
+          "line": 402,
+          "text": "return kitimg.saveToAlbum(path).then(function(){"
+        }
+      ]
+    }
+  ],
+  "fileCount": 13,
+  "zeroNetworkOrAICalls": true,
+  "commonSaveFlow": "img.js compress uses measured result.path; resize/watermark actual exported path; all -> kitimg.saveToAlbum -> wx.saveImageToPhotosAlbum; collage same helper",
+  "runtimeEvidence": [
+    "TC032-real-summary.json",
+    "TC033-same-path.json",
+    "TC034-8000-captures.json",
+    "TC035-summary.json",
+    "TC039-summary.json"
+  ],
+  "runtimeBoundary": "D wx network wrappers observe and block any call; counters zero in corresponding state evidence; no claim about device system network"
+}

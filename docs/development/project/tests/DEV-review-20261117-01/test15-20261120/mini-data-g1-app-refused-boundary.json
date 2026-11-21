@@ -1,0 +1,37 @@
+{
+  "log": [
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo"
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo"
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo"
+    },
+    {
+      "op": "privacySuccess"
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1"
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_prefs"
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo"
+    },
+    {
+      "op": "toast",
+      "title": "待办数据读取失败，这次没有导出。请先到待办工具确认数据能读出来，再回来导出。"
+    }
+  ],
+  "pending": 0,
+  "failKey": ""
+}

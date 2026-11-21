@@ -1,0 +1,113 @@
+{
+  "module": "expiry",
+  "action": "all-fail",
+  "pendingHeld": 1,
+  "released": {
+    "released": true,
+    "pending": 0
+  },
+  "expectedInvalid": false,
+  "review": null,
+  "voiceResult": {
+    "kind": "filled",
+    "n": 1,
+    "compound": false,
+    "text": "牛奶2026年12月31日到期",
+    "rows": [
+      {
+        "key": "name",
+        "label": "物品名称",
+        "group": "",
+        "got": "TR19-B-候选牛奶",
+        "val": "TR19-B-候选牛奶",
+        "status": "filled",
+        "reason": "已填入"
+      },
+      {
+        "key": "prod",
+        "label": "生产日期",
+        "group": "shelf",
+        "got": "",
+        "val": "",
+        "status": "none",
+        "reason": "未识别到，已留空"
+      },
+      {
+        "key": "shelf",
+        "label": "保质期",
+        "group": "shelf",
+        "got": "",
+        "val": "",
+        "status": "none",
+        "reason": "未识别到，已留空"
+      },
+      {
+        "key": "openDate",
+        "label": "开封日期",
+        "group": "open",
+        "got": "",
+        "val": "",
+        "status": "none",
+        "reason": "未识别到，已留空"
+      },
+      {
+        "key": "openVal",
+        "label": "开封后期限",
+        "group": "open",
+        "got": "",
+        "val": "",
+        "status": "none",
+        "reason": "未识别到，已留空"
+      },
+      {
+        "key": "directExpiry",
+        "label": "到期日",
+        "group": "direct",
+        "got": "",
+        "val": "",
+        "status": "none",
+        "reason": "未识别到，已留空"
+      }
+    ],
+    "groupKey": "shelf",
+    "groupLabel": "按生产日期",
+    "groupChanged": false
+  },
+  "form": {
+    "cat": "",
+    "name": "TR19-B-候选牛奶",
+    "prod": "",
+    "shelfVal": "",
+    "shelfUnit": "m",
+    "openDate": "",
+    "openVal": "",
+    "openUnit": "m",
+    "directExpiry": "",
+    "note": "",
+    "mode": "shelf",
+    "errors": {},
+    "fromVoice": {
+      "name": true
+    }
+  },
+  "rawStorageSameAsClear": true,
+  "networkIntercepts": [
+    {
+      "op": "asr-intercept",
+      "at": 1795103296468,
+      "outbound": false
+    },
+    {
+      "op": "asr-intercept",
+      "at": 1795103296470,
+      "outbound": false
+    },
+    {
+      "op": "extract-held",
+      "at": 1795103296471,
+      "outbound": false
+    }
+  ],
+  "oldPath": "pages/add/index",
+  "returnPath": "pages/add/index"
+}

@@ -1,0 +1,33 @@
+{
+  "log": [
+    {
+      "at": 1795172399448,
+      "seq": 0,
+      "op": "setStorage",
+      "key": "shelf-life-manager-v1",
+      "rule": "fail",
+      "label": "R15-047-E06-a2-home-precondition",
+      "data": "{\"schemaVersion\":5,\"threshold\":7,\"notify\":true,\"dnd\":false,\"analytics\":false,\"continuousMode\":false,\"categories\":[{\"id\":\"c_food\",\"name\":\"食品\",\"def\":true,\"order\":1}],\"items\":[{\"id\":\"TR19-R15-scroll-0\",\"name\":\"TR19-R15-scroll-0\",\"cat\":\"c_food\",\"directExpiry\":\"2026-11-22\",\"createdAt\":1795132800000,\"alerted\":\"3|T7\",\"ackAt\":null,\"handledAt\":null,\"demo\":false},{\"id\":\"TR19-R15-scroll-1\",\"name\":\"TR19-R15-scroll-1\",\"cat\":\"c_food\",\"directExpiry\":\"2026-11-22\",\"createdAt\":1795132800000,\"alerted\":\"E|3|T3|T7|T15|T30\",\"ackAt\":null,\"handledAt\":null,\"demo\":false},{\"id\":\"TR19-R15-scroll-2\",\"name\":\"TR19-R15-scroll-2\",\"cat\":\"c_food\",\"directExpiry\":\"2026-11-22\",\"createdAt\":1795132800000,\"alerted\":\"E|3|T3|T7|T15|T30\",\"ackAt\":null,\"handledAt\":null,\"demo\":false},{\"id\":\"TR19-R15-scroll-3\",\"name\":\"TR19-R15-scroll-3\",\"cat\":\"c_food\",\"directExpiry\":\"2026-11-22\",\"createdAt\":1795132800000,\"alerted\":\"E|3|T3|T7|T15|T30\",\"ackAt\":null,\"handledAt\":null,\"demo\":false},{\"id\":\"TR19-R15-scroll-4\",\"name\":\"TR19-R15-scroll-4\",\"cat\":\"c_food\",\"directExpiry\":\"2026-11-22\",\"createdAt\":1795132800000,\"alerted\":\"E|3|T3|T7|T15|T30\",\"ackAt\":null,\"handledAt\":null,\"demo\":false},{\"id\":\"TR19-R15-scroll-5\",\"name\":\"TR19-R15-scroll-5\",\"cat\":\"c_food\",\"directExpiry\":\"2026-11-22\",\"createdAt\":1795132800000,\"alerted\":\"E|3|T3|T7|T15|T30\",\"ackAt\":null,\"handledAt\":null,\"demo\":false},{\"id\":\"TR19-R15-scroll-6\",\"name\":\"TR19-R15-scroll-6\",\"cat\":\"c_food\",\"directExpiry\":\"2026-11-22\",\"createdAt\":1795132800000,\"alerted\":\"E|3|T3|T7|T15|T30\",\"ackAt\":null,\"handledAt\":null,\"demo\":false},{\"id\":\"TR19-R15-scroll-7\",\"name\":\"TR19-R15-scroll-7\",\"cat\":\"c_food\",\"directExpiry\":\"2026-11-22\",\"createdAt\":1795132800000,\"alerted\":\"E|3|T3|T7|T15|T30\",\"ackAt\":null,\"handledAt\":null,\"demo\":false},{\"id\":\"TR19-R15-scroll-8\",\"name\":\"TR19-R15-scroll-8\",\"cat\":\"c_food\",\"directExpiry\":\"2026-11-22\",\"createdAt\":1795132800000,\"alerted\":\"E|3|T3|T7|T15|T30\",\"ackAt\":null,\"handledAt\":null,\"demo\":false},{\"id\":\"TR19-R15-scroll-9\",\"name\":\"TR19-R15-scroll-9\",\"cat\":\"c_food\",\"directExpiry\":\"2026-11-22\",\"createdAt\":1795132800000,\"alerted\":\"E|3|T3|T7|T15|T30\",\"ackAt\":null,\"handledAt\":null,\"demo\":false},{\"id\":\"TR19-R15-scroll-10\",\"name\":\"TR19-R15-scroll-10\",\"cat\":\"c_food\",\"directExpiry\":\"2026-11-22\",\"createdAt\":1795132800000,\"alerted\":\"E|3|T3|T7|T15|T30\",\"ackAt\":1795172392512,\"handledAt\":null,\"demo\":false},{\"id\":\"TR19-R15-scroll-11\",\"name\":\"TR19-R15-scroll-11\",\"cat\":\"c_food\",\"directExpiry\":\"2026-11-22\",\"createdAt\":1795132800000,\"alerted\":\"E|3|T3|T7|T15|T30\",\"ackAt\":1795172392512,\"handledAt\":null,\"demo\":false},{\"id\":\"TR19-R15-scroll-12\",\"name\":\"TR19-R15-scroll-12\",\"cat\":\"c_food\",\"directExpiry\":\"2026-11-22\",\"createdAt\":1795132800000,\"alerted\":\"E|3|T3|T7|T15|T30\",\"ackAt\":1795172392512,\"handledAt\":null,\"demo\":false},{\"id\":\"TR19-R15-scroll-13\",\"name\":\"TR19-R15-scroll-13\",\"cat\":\"c_food\",\"directExpiry\":\"2026-11-22\",\"createdAt\":1795132800000,\"alerted\":\"E|3|T3|T7|T15|T30\",\"ackAt\":1795172392513,\"handledAt\":null,\"demo\":false},{\"id\":\"TR19-R15-scroll-14\",\"name\":\"TR19-R15-scroll-14\",\"cat\":\"c_food\",\"directExpiry\":\"2026-11-22\",\"createdAt\":1795132800000,\"alerted\":\"E|3|T3|T7|T15|T30\",\"ackAt\":1795172392513,\"handledAt\":null,\"demo\":false}],\"weights\":[],\"ledgerEntries\":[],\"weightSettings\":{\"unit\":\"kg\",\"heightCm\":null,\"targetWeightG\":null,\"targetDate\":\"\",\"onboarded\":true},\"deviceId\":\"TR19-R15-segment2\",\"lastCategory\":null,\"lastShelfByCat\":{}}"
+    },
+    {
+      "at": 1795172399449,
+      "seq": 1,
+      "op": "setStorageCallback",
+      "key": "shelf-life-manager-v1",
+      "type": "fail"
+    }
+  ],
+  "pending": 0,
+  "holds": 0,
+  "rules": [
+    {
+      "api": "setStorage",
+      "key": "shelf-life-manager-v1",
+      "mode": "fail",
+      "left": 0,
+      "label": "R15-047-E06-a2-home-precondition"
+    }
+  ],
+  "privacy": "success",
+  "outbound": 0
+}

@@ -1,0 +1,10 @@
+{
+  "ok": false,
+  "errorType": "INPUT_ERROR",
+  "message": "unknown tool: runtime",
+  "source": "input",
+  "reason": "unknown_tool",
+  "tool": "runtime",
+  "clientName": "Codex",
+  "suggestions": "查看全部可用工具, wechatide -h"
+}

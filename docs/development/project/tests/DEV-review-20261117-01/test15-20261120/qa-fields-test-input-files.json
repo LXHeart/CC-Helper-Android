@@ -1,0 +1,13 @@
+[
+  "miniprogram/tests/ledger.test.js",
+  "miniprogram/tests/weight.test.js",
+  "miniprogram/tests/t-ledger-001-pages.test.js",
+  "miniprogram/tests/t-weight-001-pages.test.js",
+  "miniprogram/tests/review-a2-pages.test.js",
+  "miniprogram/tests/review-a3-overview.test.js",
+  "miniprogram/tests/review-a3-02-intent.test.js",
+  "miniprogram/tests/review-test15-fields.test.js",
+  "miniprogram/tests/_review-a1-fixture.cjs",
+  "miniprogram/tests/_review-a2-fixture.cjs",
+  "miniprogram/tests/_page-helpers.js"
+]

@@ -1,0 +1,1 @@
+function(){var a=getApp(),s=a._qaA2,p=getCurrentPages().slice(-1)[0];if(p.route!=='pages/ledger/add'||p.data.form.amount!=='123.45')throw Error('native input missing');s.ledger=p;s.ledgerAmount=p.data.form.amount;return {page:p.route,amount:p.data.form.amount,recognitionOff:p.data.voiceOff,pending:s.pending,sets:s.sets,removes:s.removes};}

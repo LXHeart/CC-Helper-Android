@@ -1,0 +1,20 @@
+[
+  {
+    "from": "home",
+    "samePage": true,
+    "scrollBefore": 250,
+    "scrollAfter": 250,
+    "filterBefore": "E1自定义 · 全部状态",
+    "filterAfter": "E1自定义 · 全部状态",
+    "savedPath": "pages/detail/index",
+    "sideExact": true
+  },
+  {
+    "from": "alerts",
+    "samePage": true,
+    "scrollBefore": 250,
+    "scrollAfter": 250,
+    "savedPath": "pages/detail/index",
+    "sideExact": true
+  }
+]

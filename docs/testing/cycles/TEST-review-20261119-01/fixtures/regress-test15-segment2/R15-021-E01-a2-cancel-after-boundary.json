@@ -1,0 +1,17 @@
+{
+  "log": [
+    {
+      "at": 1795171629901,
+      "seq": 0,
+      "op": "modal",
+      "title": "确认清空全部数据",
+      "controlled": true,
+      "response": "cancel"
+    }
+  ],
+  "pending": 0,
+  "holds": 0,
+  "rules": [],
+  "privacy": "success",
+  "outbound": 0
+}

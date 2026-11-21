@@ -1,0 +1,17 @@
+{
+  "command": [
+    "node",
+    "tools/selfcheck.js"
+  ],
+  "cwd": "/Users/LXH/claude/CC Helper",
+  "start": "2026-11-17T13:07:03.167791+08:00",
+  "node_version": "v22.22.3",
+  "npm_version": "10.9.8",
+  "source_baseline": "mini-b-02-source-baseline.json",
+  "input_baseline": "qa-project-input-baseline.json",
+  "input_baseline_sha256": "9b256ba78c50c4b35bf40d95d96f705c79db187e08c5ccfaf6b4c77603c9e401",
+  "runner_pid": 48052,
+  "child_pid": 48055,
+  "end": "2026-11-17T13:07:12.064813+08:00",
+  "exit": 1
+}

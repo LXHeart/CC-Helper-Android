@@ -1,0 +1,726 @@
+{
+  "createdAt": "2026-11-20T08:26:47.085829+08:00",
+  "privateSnapshotExcluded": true,
+  "files": [
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-a-legal-failed-add.json",
+      "size": 10412,
+      "sha256": "9da85096f8d3a45e9bc6922a530ccb60d73455f1393f81128aa32126fa47b95c"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-a-pure-compile-refresh.stderr",
+      "size": 60,
+      "sha256": "71d4a82ff3f658d8fd13232286fe02145598dff6d0308fa65e8986829936aa37"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-a-pure-compile-refresh.stdout",
+      "size": 112,
+      "sha256": "0d3845742847e1ff9afaac4a8af00b8cb92a82d6ed54b7a0db690513804112b2"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-a-pure-list.json",
+      "size": 9748,
+      "sha256": "a9eb882abcbd54f3b1eed8fbdc53c4be9a1a2fd837f1e224af25560dc9e495a7"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-a-pure-overview.json",
+      "size": 14098,
+      "sha256": "f191fa6c8a0d1928519dab54d847631ff0971dfc67b55555d70831eb7099cc72"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-a-restoration.json",
+      "size": 295,
+      "sha256": "03fcab0a475e3f27adba1a2524b45f008defd38ffa3ff31592370b5b45f83274"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-a-restore-boundary.json",
+      "size": 208,
+      "sha256": "cbac074fb17d0d9ab2fefb4b9a6eb2dd69632c650e3d8c3a5b447f8bf5926e09"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-a-runtime.jsonl",
+      "size": 3301,
+      "sha256": "7ba4cc89371be24d415dd1c2a07cbf9a4d558da539f3e662e350b07b87653725"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-b-alert-before-boundary.json",
+      "size": 710,
+      "sha256": "c4bf967e7f2911654d89dc6d0228077e173eb87beb18770d55855901dd77e7f0"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-b-alert-final-settled-boundary.json",
+      "size": 966,
+      "sha256": "833c5e4e6af0aa212e6703260a90b711062013f4f1fd6cb883a57e6dd4a654c1"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-b-alert-final-settled.json",
+      "size": 3065,
+      "sha256": "162384643524363f27440191249a84b383cd8e91618372770859549cd3b8efe8"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-b-alert-final.png",
+      "size": 52889,
+      "sha256": "fe6094274c5b78adc480d69b8e46a69ac8f23c1db701b57305820573e844ae81"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-b-alert-runtime-code.json",
+      "size": 236,
+      "sha256": "40913fd88749c98b28c267bdbaa043f7cec4caaad98d462a8cdf1252a4784a17"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-b-restoration.json",
+      "size": 295,
+      "sha256": "03fcab0a475e3f27adba1a2524b45f008defd38ffa3ff31592370b5b45f83274"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-b-restore-boundary.json",
+      "size": 1205,
+      "sha256": "eba2b666aa789c27d9566c517483562f3c03aa3f15f198bb260e0c8a8daf715b"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-b-runtime.jsonl",
+      "size": 6625,
+      "sha256": "c2c3cabb8e3315563aef30a404c1c916118b44e0c6ecc452cfe97fe756d423b5"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-c-amountFen-before-boundary.json",
+      "size": 774,
+      "sha256": "5c56628f2c7476adfbdd64aa8c59bc57082f63163bcfd0866c5f38b7cd570d69"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-c-amountFen-third-success-boundary.json",
+      "size": 2833,
+      "sha256": "4b0aa495d78ba1f23e61832eb9d68e895009a1329a9624a5c45b16f84e2c2498"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-c-amountFen-third-success.json",
+      "size": 12528,
+      "sha256": "28b4d7e9d68413ca318561b0e91f15ffdb40b24c2fa188c49e8099120dbf1fe3"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-c-amountFen-two-refusals-boundary.json",
+      "size": 1326,
+      "sha256": "a488f25bec3be616e24b5c8f67f37dbd74d00b880f4ee89f737a4dd5f6ea5435"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-c-amountFen-two-refusals.json",
+      "size": 12530,
+      "sha256": "967c06d5decd76c435d7a300b773633098dc58bcda4810aba9c8cffb171dc501"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-c-analytics-off-visible.png",
+      "size": 171516,
+      "sha256": "8973c3d8934c672674230dc73c5f704834b13b4e70b1f7c67eb79a90d9ef092f"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-c-analytics-off.png",
+      "size": 173059,
+      "sha256": "ba0eb2fe16b9767b71de5ff9661ff4906133f810413e19917ff76b30ced3adc8"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-c-date-before-boundary.json",
+      "size": 2991,
+      "sha256": "e34ff15ea4df862706d4fcfdb91a02ceb0ec822dae7665a0e894ade2ffa531b1"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-c-date-third-success-boundary.json",
+      "size": 5050,
+      "sha256": "090da9c0302228858baf64a722ca43af16303e9e5f20c0cf5aa8f2bd394968be"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-c-date-third-success.json",
+      "size": 12528,
+      "sha256": "28b4d7e9d68413ca318561b0e91f15ffdb40b24c2fa188c49e8099120dbf1fe3"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-c-date-two-refusals-boundary.json",
+      "size": 3543,
+      "sha256": "f9eee1e1e95d46c1fc0a664a17880cf842da79ad9e8f1796ddef98a92d460e22"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-c-date-two-refusals.json",
+      "size": 12521,
+      "sha256": "667aacd53e333535ea7be9440ab16a39997b43f414ce377bcf8e28fc318927b9"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-c-event-throw-after-boundary.json",
+      "size": 7059,
+      "sha256": "f28321c79b88159ab771925dad72c07d089b0a12e1b241b5b06831e2a924c61a"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-c-event-throw-after.json",
+      "size": 12246,
+      "sha256": "c081873303b392470bd75a4c2b32a67b2dd33efbfae122f163e6d620523cb002"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-c-event-throw-before-boundary.json",
+      "size": 6485,
+      "sha256": "c2d756f1bb43439922bfda30d575b7ec7baecee0910c55806af96cf8be23c7a7"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-c-export-refused.png",
+      "size": 153603,
+      "sha256": "0c5c1072469e16908e56720d19a46455c735deffe898145b911300ec9ad88c78"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-c-restoration.json",
+      "size": 295,
+      "sha256": "03fcab0a475e3f27adba1a2524b45f008defd38ffa3ff31592370b5b45f83274"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-c-restore-boundary.json",
+      "size": 208,
+      "sha256": "cbac074fb17d0d9ab2fefb4b9a6eb2dd69632c650e3d8c3a5b447f8bf5926e09"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-c-runtime.jsonl",
+      "size": 10235,
+      "sha256": "0774407be5bd8b6111e9a5270774f26131cb7650a9636774bdae740b54abf590"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-c-toggle-before-boundary.json",
+      "size": 5229,
+      "sha256": "cba6a4403e1233564bc7ba16d152b72eed8f2b1254d713db9c87861a5a1c4a88"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-c-toggle-cold-read.json",
+      "size": 14469,
+      "sha256": "30d96cafa4043860fba9637739a1f5531b2fc02f0b718fb1b159ecbbb5e768d4"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-c-toggle-cold-refresh.stderr",
+      "size": 60,
+      "sha256": "71d4a82ff3f658d8fd13232286fe02145598dff6d0308fa65e8986829936aa37"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-c-toggle-cold-refresh.stdout",
+      "size": 112,
+      "sha256": "0d3845742847e1ff9afaac4a8af00b8cb92a82d6ed54b7a0db690513804112b2"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-c-toggle-failed-boundary.json",
+      "size": 5380,
+      "sha256": "cebe8d2be49e1c504553117cfbc4c3cfeb3c39a5ca8b370a6d28c2e7f7baf52a"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-c-toggle-failed.json",
+      "size": 12238,
+      "sha256": "159178e927a224edb9ce9a40dd080eef28b159ff1bf9d65ab6321a2f56c182cb"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-c-toggle-reenabled.json",
+      "size": 12243,
+      "sha256": "3bcb0e1526ca8282eaaaa1cb71959eb9d070d1340a1123b5ff38ffed06962590"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-c-toggle-second-write.json",
+      "size": 12249,
+      "sha256": "6e02eae114774402dca8b25a144bd1b1574a5fff729905b039652811abe8c3e6"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-c-toggle-success-boundary.json",
+      "size": 5933,
+      "sha256": "b6e22d70d331f586d3d3f9a2104535b36bb379563ad7bf11bf000a92a7f4cf30"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-c-toggle-success.json",
+      "size": 12246,
+      "sha256": "c081873303b392470bd75a4c2b32a67b2dd33efbfae122f163e6d620523cb002"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-cli-current.stderr",
+      "size": 66,
+      "sha256": "e71e5d295133a5818f37a70bed348cc38e49057cf65d446ed069055d35838056"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-cli-current.stdout",
+      "size": 295,
+      "sha256": "1529c90ca37d539ac8e9d708ae6c574febb133365d7a2036d0e029be4158af17"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-cli-status.stderr",
+      "size": 65,
+      "sha256": "17aec37cda878459de7957f5d17e06f4e185705a7dbc3b2806e178e58b137b77"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-cli-status.stdout",
+      "size": 680,
+      "sha256": "7c71f66f29007a3f201016f92417c495f5d7a9bf3bad0812f2b44d20a2b9032e"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-end-restoration.json",
+      "size": 295,
+      "sha256": "03fcab0a475e3f27adba1a2524b45f008defd38ffa3ff31592370b5b45f83274"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-end-restore-boundary.json",
+      "size": 774,
+      "sha256": "5c56628f2c7476adfbdd64aa8c59bc57082f63163bcfd0866c5f38b7cd570d69"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-end-runtime.jsonl",
+      "size": 10995,
+      "sha256": "19d924b4fcc49988f60730f58094890e05ece93dfe1cc8896170d3d02133532c"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-final-mechanical-checks.json",
+      "size": 1301,
+      "sha256": "3fca21ec030d3947042b19ac51027e83e1be3c6e422df632cd482776fb0af2da"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-g1-after-rejected-write-boundary.json",
+      "size": 3761,
+      "sha256": "39f20c5c49fc52c00c3e2b323ec038fc24a0a1d1e1f6a340ca69c080cfd781cb"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-g1-app-refused-boundary.json",
+      "size": 740,
+      "sha256": "ebf2537870ffdbfac4744c7d9147c6ce674241be62975575ca617bfb20aa3c1f"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-g1-app-retry-boundary.json",
+      "size": 1870,
+      "sha256": "988c76dba3149e2e1aae9cb0f8153d7743e1d2046af4adbfb1813e3a31eb93fe"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-g1-before-rejected-write-boundary.json",
+      "size": 3529,
+      "sha256": "1edb16836566269b5203e2cdfb0b64123d4fb7c7e5f64ab4cc1b047c5f691fbe"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-g1-cold-read.json",
+      "size": 14812,
+      "sha256": "30eb1d627a5bf550d474dab35f7d0d1f88e81600a4f6000a757aa2104973447d"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-g1-cold-refresh.stderr",
+      "size": 60,
+      "sha256": "71d4a82ff3f658d8fd13232286fe02145598dff6d0308fa65e8986829936aa37"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-g1-cold-refresh.stdout",
+      "size": 112,
+      "sha256": "0d3845742847e1ff9afaac4a8af00b8cb92a82d6ed54b7a0db690513804112b2"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-g1-compile-refresh.stderr",
+      "size": 60,
+      "sha256": "71d4a82ff3f658d8fd13232286fe02145598dff6d0308fa65e8986829936aa37"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-g1-compile-refresh.stdout",
+      "size": 112,
+      "sha256": "0d3845742847e1ff9afaac4a8af00b8cb92a82d6ed54b7a0db690513804112b2"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-g1-complete-boundary.json",
+      "size": 4713,
+      "sha256": "2eb68bfb2a34f43b45beac8f329e29c33af41c57770885a37f88e4ffcc852dd6"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-g1-independent-ready.json",
+      "size": 9756,
+      "sha256": "3dd9b697a0b9226ba33ea34bd0e7311678707c9ec71b3d244f49d8dfe59efb3f"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-g1-independent-refused-boundary.json",
+      "size": 2391,
+      "sha256": "de4eb14cacb6ae216e9cda8044e04901a8f57a55a9fea79e031057db1e035f14"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-g1-independent-retry-boundary.json",
+      "size": 3120,
+      "sha256": "b8d64472f4764a7fbcc99c003d971a2b27744110fa179cf3008712d522dff94c"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-g1-legal-added.json",
+      "size": 12360,
+      "sha256": "17a9cbc0aab5b5c131b160fe2ee030e05bf5966352e9f776fd65f89e96381bba"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-g1-legal-completed.json",
+      "size": 12159,
+      "sha256": "f4dd51c3896d8d22b192506119a7c7d630471638347fe32c8848da7316f3ec9f"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-g1-overview-error.json",
+      "size": 14298,
+      "sha256": "372529e4d1161d2b1958bd38fb41073fec2009ced12d0cbdc509fd6b299a1561"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-g1-overview-error.png",
+      "size": 120565,
+      "sha256": "6e2bc8a165ba944f7b7234340732f9152bfd279ef1848b224c2f67429937bf6f"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-g1-todo-error.json",
+      "size": 9948,
+      "sha256": "279097a6610657c2f4f284368579214e08722140d19415b71a64360c422d4ec2"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-g1-todo-error.png",
+      "size": 85619,
+      "sha256": "cf270075a0f654b277a089ddf0c1e35809c8733a6df27245e05bc255e771da45"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-g1-write-refused.json",
+      "size": 11210,
+      "sha256": "2ea19fca077ac2717866b6d68aae569a030f737e85a1a6512d3df3f89f19c388"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-g2-alert-center.png",
+      "size": 35085,
+      "sha256": "6e6897f90f290c8525d2e90fa9ff7b8cf6b2a4d12d5eb9041106426e819ad807"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-g2-finals-alert-center.json",
+      "size": 2926,
+      "sha256": "e70df7d9bc92867725bd112796ce058f4d3fdefa5bec3f0dbd3061db1d2c4fb6"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-g2-finals-before-cold-boundary.json",
+      "size": 822,
+      "sha256": "d544578bb3e9464c022a1d97833e4eeea6a88a26d196ec0d0e10249e967f4637"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-g2-finals-cold-read.json",
+      "size": 14274,
+      "sha256": "757d40e67aebeb859ff92bfd422b13a404bc95891e76845e7e394d94b539a5fc"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-g2-finals-cold-refresh.stderr",
+      "size": 60,
+      "sha256": "71d4a82ff3f658d8fd13232286fe02145598dff6d0308fa65e8986829936aa37"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-g2-finals-cold-refresh.stdout",
+      "size": 112,
+      "sha256": "0d3845742847e1ff9afaac4a8af00b8cb92a82d6ed54b7a0db690513804112b2"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-g2-finals-complete-boundary.json",
+      "size": 306,
+      "sha256": "b90fbac16d825e7e43f9c12d27c9d3d98b5c2cb13d190a47d8bfb717648d0e43"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-g2-finals-failed-boundary.json",
+      "size": 146,
+      "sha256": "a77aeaa2f69d031719dd37f1db52696bea30338d6f15598fc46dc1b048c63008"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-g2-finals-failed.json",
+      "size": 7526,
+      "sha256": "8d13a99a6aa1554bc50ae34f8a7b376f497286c4da8adb1f234538782aee112d"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-g2-finals-refresh.stderr",
+      "size": 60,
+      "sha256": "71d4a82ff3f658d8fd13232286fe02145598dff6d0308fa65e8986829936aa37"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-g2-finals-refresh.stdout",
+      "size": 112,
+      "sha256": "0d3845742847e1ff9afaac4a8af00b8cb92a82d6ed54b7a0db690513804112b2"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-g2-finals-retry.json",
+      "size": 7311,
+      "sha256": "ea9eea8987527647ca1d7968fe168b3f52be551f484c4d91fae839d02671cdd7"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-g2-finals-runtime-code.json",
+      "size": 119,
+      "sha256": "3eddd3f7cad6bc1835f7743c76d6791b1a7d27d5ea38d90fbacee3742ae06c3b"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-g2-finals-second-write.json",
+      "size": 12051,
+      "sha256": "edf951d77b25aba1fbb027b0d562b1a05faaa3bf67fbf3144f2dce5906607bd8"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-g2-scan-alert-center.json",
+      "size": 3162,
+      "sha256": "4bc83298c1662e47e75cecd3a199c3535a99629335cc4de67367bd0bca7471c9"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-g2-scan-before-cold-boundary.json",
+      "size": 822,
+      "sha256": "d544578bb3e9464c022a1d97833e4eeea6a88a26d196ec0d0e10249e967f4637"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-g2-scan-cold-read.json",
+      "size": 14274,
+      "sha256": "6b15484260863a7957e525f83038fe6c09383a259a431e36f2d41e38b2eef91f"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-g2-scan-cold-refresh.stderr",
+      "size": 60,
+      "sha256": "71d4a82ff3f658d8fd13232286fe02145598dff6d0308fa65e8986829936aa37"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-g2-scan-cold-refresh.stdout",
+      "size": 112,
+      "sha256": "0d3845742847e1ff9afaac4a8af00b8cb92a82d6ed54b7a0db690513804112b2"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-g2-scan-complete-boundary.json",
+      "size": 335,
+      "sha256": "3645e0ec271008d53802342486593908cc2629bcd2ddaeff3845a154724087a6"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-g2-scan-failed-boundary.json",
+      "size": 146,
+      "sha256": "a77aeaa2f69d031719dd37f1db52696bea30338d6f15598fc46dc1b048c63008"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-g2-scan-failed.json",
+      "size": 7526,
+      "sha256": "d5fd5c40a9715a54467e3fbd1b59bc80a6d003de229b2d8607e0aa1e9d45d249"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-g2-scan-refresh.stderr",
+      "size": 60,
+      "sha256": "71d4a82ff3f658d8fd13232286fe02145598dff6d0308fa65e8986829936aa37"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-g2-scan-refresh.stdout",
+      "size": 112,
+      "sha256": "0d3845742847e1ff9afaac4a8af00b8cb92a82d6ed54b7a0db690513804112b2"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-g2-scan-retry.json",
+      "size": 7538,
+      "sha256": "c8b25f59ba5e7b8d7117a72e3611f5bd3e6742b855adf82873df15ce4b0615c0"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-g2-scan-runtime-code.json",
+      "size": 119,
+      "sha256": "3eddd3f7cad6bc1835f7743c76d6791b1a7d27d5ea38d90fbacee3742ae06c3b"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-g2-scan-second-write.json",
+      "size": 12051,
+      "sha256": "8f906b7a2123552ebe477bac3e03f9d02c4c3536498d17d40f7656bab1cfc646"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-impact-attempt1.log",
+      "size": 41309,
+      "sha256": "c06ec6546425d8fcf06ca8980437647f66fbe3c63df0d57f649caa014b38f579"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-index-check.json",
+      "size": 99,
+      "sha256": "8d24acf44c474bc4fd9c88a1b172f5a180e0ffab7b1ebbdad6c1a4cf20dd7abf"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-migration-attempt1.log",
+      "size": 14366,
+      "sha256": "4be262ba06e7a6862dbccb40f29084b604ed81c71faa378228ce278fc269ee05"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-migration-attempt2.log",
+      "size": 15138,
+      "sha256": "2c6a0b114d87af82374c40e6734de9f4e4765a4ae0b7031488b18e40e6b92f5a"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-migration.md",
+      "size": 14197,
+      "sha256": "3648fda3ab4168a3d5bb7297a2e89f042736c75990ffe5ff3f1734b43b128bb0"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-native-a-attempt1.log",
+      "size": 15,
+      "sha256": "854313a1fab153447ddf860f6f92c0a7db9459255e6ced7e06ffad05dd8eba37"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-native-a.cjs",
+      "size": 4605,
+      "sha256": "d33e523fda745df9414548439d016fc0ca7212def3f448528e83ed6c86b5934e"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-native-b-attempt1.log",
+      "size": 351,
+      "sha256": "fe1b220c6fbcbca52e195481448e67ba5881903a1a51a6a015f70ac067d10fa3"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-native-b-result.json",
+      "size": 477,
+      "sha256": "8bb13b77d78b73e8c04ac8d712d2c135bdcfa7b475499f9b3299f8d0f734f593"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-native-b.cjs",
+      "size": 3879,
+      "sha256": "88ca4eccd4167157b007bc87384682b314a5f6d16606073079093972ff51ebad"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-native-c-attempt1.log",
+      "size": 440,
+      "sha256": "320a0d088710268fdcec9ecf8b8f89615c62c773ac454900ec4ca75d20ad9c81"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-native-c-result.json",
+      "size": 602,
+      "sha256": "c3e04a5e2463c84c0b1abf85a36a849f16c7b0d50a55e858a0578ca058f6c80e"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-native-c.cjs",
+      "size": 5843,
+      "sha256": "3455905876f0be35f4474ac3bd6e14d344c091aeb54b37ef6c4df703ed87790d"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-native-g1-result.json",
+      "size": 244,
+      "sha256": "cc52a324fdd8dd359393f3e25af51c41e5a9ad57349fd85d8d4e5f9a5053d4ff"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-old-before.log",
+      "size": 29824,
+      "sha256": "cda9146f026c23a3a612082d04fcfce60e94b43672fda0679a3dac78a9d8677e"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-record.md",
+      "size": 14929,
+      "sha256": "ee7ca3269236a1adfa3d748882c618f9ffac898e3443104d730250f532eb068f"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-restoration.json",
+      "size": 295,
+      "sha256": "03fcab0a475e3f27adba1a2524b45f008defd38ffa3ff31592370b5b45f83274"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-restore-boundary.json",
+      "size": 774,
+      "sha256": "5c56628f2c7476adfbdd64aa8c59bc57082f63163bcfd0866c5f38b7cd570d69"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-run-baseline.json",
+      "size": 3110,
+      "sha256": "97687d340ddcd03f5d4a4675e8401dfbd8dc6c34cfad784fd5783fbb34c901a2"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-run-files.json",
+      "size": 738,
+      "sha256": "ece2537dede324fdda15f4ca67cac89106cd724305adb5f80e66361132119184"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-runtime.cjs",
+      "size": 7511,
+      "sha256": "cd728d16b3b0e64defe84466a9b68e42853c50090307e6cebf6bf8b31a1164f4"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-runtime.jsonl",
+      "size": 10995,
+      "sha256": "19d924b4fcc49988f60730f58094890e05ece93dfe1cc8896170d3d02133532c"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-source-baseline.json",
+      "size": 34580,
+      "sha256": "79539c37aedfb9ca1d8093b5c080a447319b01f52d89765cc5beb6a0fbceb703"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-source-files.json",
+      "size": 7939,
+      "sha256": "12afddc6a812eb6a93ef868e44fc3ded69c8a48749c1491b24dfbca70034bb72"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-source-preservation.json",
+      "size": 51,
+      "sha256": "afe56a943c6f1572b53127ea248d54549d7bbf64f12e9194387ae6b80a24d773"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-source-verify-end.log",
+      "size": 168,
+      "sha256": "d1859d8b28c0a71f81ec13b60c47a8055c9e2c963af1a3d3dbd5c2e7a664b638"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-target-before-attempt2.log",
+      "size": 22537,
+      "sha256": "5db18e3eba29b01fb682810446986a82c974f5cc792abab2c5cc45da2d4eba29"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-target-before-attempt3.log",
+      "size": 23517,
+      "sha256": "24938a2c09e9c510c70951069785aa75cdd73409b1ba1a0257af430e4aea3868"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-target-before-run.json",
+      "size": 259,
+      "sha256": "1ade1f880366c7dc92653bf5b10c3ebf67b2ee9caadecf2d23f690058e0bbb31"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-target-before.log",
+      "size": 18085,
+      "sha256": "22bf70533389924de2811a422541156580eeafa1c8b1146c89e27e0d470ecb7e"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-target-green-attempt1.log",
+      "size": 4616,
+      "sha256": "9ca7f7caf74cd87892fcd6a65666dd813df13dcaf7500fe4d11f60cce2aedf37"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-target-green-attempt2.log",
+      "size": 12035,
+      "sha256": "7aa258fda750f0234549dce7e8a838de1078fa02546bb86afcdcd65ea2f82498"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-target-green-attempt3.log",
+      "size": 10700,
+      "sha256": "fa9405118e9923ee6fe29f501f204171b6c2cbdb6314858d452ef844fc126e64"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-target-green-attempt4.log",
+      "size": 10679,
+      "sha256": "1333b0cbc7419a98bb59baa57a242b97810bed1298daf499703a71155700130b"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-test-baseline.json",
+      "size": 1372,
+      "sha256": "af4bec3ac4c1371696d3ac34924c0047a89b4bc0ff9770b2b380bfaa5e3607cd"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-test-files.json",
+      "size": 286,
+      "sha256": "b2fb463f76d42ef1d9fde49a90e84ca752860d268ca1949d50378d9fe76fa7d0"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-tests.patch",
+      "size": 41052,
+      "sha256": "6b88e6fa5cebe781d74f057713e811649cf2a05948a1461ffcfae2da654222e7"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-visual-probe-attempt1.cjs",
+      "size": 1497,
+      "sha256": "b8790bb51d6990d28aff6d428d65a94bad4d853285f1caa0f818d3b22e11dbc0"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-visual-probe-attempt2.log",
+      "size": 469,
+      "sha256": "beda8b1892e6257e13dee254d9b2e5c805a4dfb52bfa5ce602b03c1063f0769a"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-visual-probe.cjs",
+      "size": 1485,
+      "sha256": "aa65a2fad89c5d29b4a0739524f022c18dbe4a4a701d6eb60e429534e206dd92"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-visual-probe.log",
+      "size": 278,
+      "sha256": "177bca7ce05c091f72b766edf8259c4ee991fc99e38f5e65c30af8be1d69c0f2"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-visual-sizes.json",
+      "size": 915,
+      "sha256": "6fc708031b8658431cdfcac6ea8e872a61792c3a8a635cd155583690f8166cf7"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-visual-switch-before-scroll.json",
+      "size": 76,
+      "sha256": "f07fc0c61a35f93d22b0b594a23214a801ebc9a3622f609e70cc7b2af34078f5"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-data-visual.md",
+      "size": 4191,
+      "sha256": "c464cd59e655e437b06c0d5900704263e78c710d214bac23e8e9d5704714f52a"
+    }
+  ]
+}

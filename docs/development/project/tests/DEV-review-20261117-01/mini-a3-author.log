@@ -1,0 +1,23 @@
+PASS voice before-ready onShow+ready persists 67500g
+PASS voice loaded onShow+ready persists 67500g
+PASS manual 135 jin survives preference/date/note return and cold reads 67500g
+PASS pristine preference refresh, explicit empty unit survives, key availability refresh
+PASS cancel closes unit then preserves overview instance; save route/count
+PASS cancel closes unit then preserves home instance; save route/count
+PASS cancel closes unit then preserves list instance; save route/count
+PASS cancel closes unit then preserves stats instance; save route/count
+PASS cancel closes unit then preserves edit instance; save route/count
+AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
++ actual - expected
+
++ undefined
+- false
+
+    at /Users/LXH/claude/CC Helper/docs/development/project/tests/DEV-review-20261117-01/mini-a3-author.cjs:37:130 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: undefined,
+  expected: false,
+  operator: 'strictEqual',
+  diff: 'simple'
+}

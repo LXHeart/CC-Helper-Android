@@ -1,0 +1,8 @@
+{
+  "local": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/EXP-D-010-resize-02.jpg",
+  "remote": "http://usr/cc-helper-work/work-1795113346437-54-a9mihh75vhp.jpg",
+  "w": 200,
+  "h": 300,
+  "bytes": 3349,
+  "sha256": "f6aceaa0d564a1c6c70372352c62485a06c202fb183a44453cf4c06e9616a6f3"
+}

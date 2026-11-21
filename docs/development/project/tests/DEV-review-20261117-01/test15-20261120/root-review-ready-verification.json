@@ -1,0 +1,57 @@
+[
+  {
+    "index": "qa-gates-evidence-index.json",
+    "count": 44,
+    "mismatches": []
+  },
+  {
+    "index": "qa-gates-repair-evidence-index.json",
+    "count": 132,
+    "mismatches": []
+  },
+  {
+    "manifest": "test15-review-production-baseline.json",
+    "result": {
+      "schema": "fused-file-baseline-v1",
+      "ok": true,
+      "changed_files": [],
+      "aggregate_sha256": "b6c7aa7a147f76577b5704b3c7352c11c0fc1220eb482ad6ef47ccae006e79cd"
+    }
+  },
+  {
+    "manifest": "test15-gates-tests-baseline.json",
+    "result": {
+      "schema": "fused-file-baseline-v1",
+      "ok": true,
+      "changed_files": [],
+      "aggregate_sha256": "d52836ab5097e6c8b0663a518512e066c4210c038d19f6e246055d8509a76d4e"
+    }
+  },
+  {
+    "manifest": "arch-close-doc-baseline.json",
+    "result": {
+      "schema": "fused-file-baseline-v1",
+      "ok": true,
+      "changed_files": [],
+      "aggregate_sha256": "31667f86d5aa219ae99b6463ac05d394c2e64306ed961787ad69380a39c02b2b"
+    }
+  },
+  {
+    "manifest": "qa-gates-repair-final-input-baseline.json",
+    "result": {
+      "schema": "fused-file-baseline-v1",
+      "ok": true,
+      "changed_files": [],
+      "aggregate_sha256": "1601472312c27ee93ba7f910e9f13c6cf29426eca8700870b3c8ee630155f00c"
+    }
+  },
+  {
+    "manifest": "qa-gates-repair-tools-baseline.json",
+    "result": {
+      "schema": "fused-file-baseline-v1",
+      "ok": true,
+      "changed_files": [],
+      "aggregate_sha256": "ef3536a86c47a150344ec4a629a81189af4a9e0c9c1ac3e0303d17fc3f54d4ff"
+    }
+  }
+]

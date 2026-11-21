@@ -1,0 +1,44 @@
+[
+  {
+    "caseId": "005-number",
+    "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/smoke/005-a2-01-result.png",
+    "criterion": "实测71.6 KB/目标200 KB文字可见；依据005-product-meta 73268 bytes/1024 round1；另判预览可见，不判断相册真实性",
+    "sourceBaseline": "inputs/source-baseline.json;198 hashes unchanged;SDK3.18.0",
+    "captureStatus": "executor framing precheck only; independent visual verdict pending"
+  },
+  {
+    "caseId": "006-CB-preview",
+    "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/smoke/006-a1-01-CB-gap40.png",
+    "criterion": "预览与两个缩略图字母顺序均C上B下；图中产品保存toast保留，不影响目标预览/缩略图",
+    "sourceBaseline": "inputs/source-baseline.json;198 hashes unchanged;SDK3.18.0",
+    "captureStatus": "executor framing precheck only; independent visual verdict pending"
+  },
+  {
+    "caseId": "006-CB-product",
+    "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/smoke-01/006-gap40.png",
+    "criterion": "实际成品字母C上B下且只有两块；gap及高度另由006-pixel-measurements证明",
+    "sourceBaseline": "inputs/source-baseline.json;198 hashes unchanged;SDK3.18.0",
+    "captureStatus": "executor framing precheck only; independent visual verdict pending"
+  },
+  {
+    "caseId": "006-wide-original",
+    "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/smoke-01/TR19-wide.png",
+    "criterion": "非方原图，四角标记基准：左上红/右上绿/左下蓝/右下白；与006-wide640成品配对",
+    "sourceBaseline": "inputs/source-baseline.json;198 hashes unchanged;SDK3.18.0",
+    "captureStatus": "executor framing precheck only; independent visual verdict pending"
+  },
+  {
+    "caseId": "006-wide-product",
+    "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/smoke-01/006-wide640.png",
+    "criterion": "与TR19-wide.png配对，四角内容保留且无裁切；等比尺寸1000x600→640x384已文件实测",
+    "sourceBaseline": "inputs/source-baseline.json;198 hashes unchanged;SDK3.18.0",
+    "captureStatus": "executor framing precheck only; independent visual verdict pending"
+  },
+  {
+    "caseId": "006-wide-preview",
+    "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/smoke/006-a1-02-wide640.png",
+    "criterion": "页面预览显示完整四角；图中产品toast保留。",
+    "sourceBaseline": "inputs/source-baseline.json;198 hashes unchanged;SDK3.18.0",
+    "captureStatus": "executor framing precheck only; independent visual verdict pending"
+  }
+]

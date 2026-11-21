@@ -1,0 +1,90 @@
+{
+  "source": "TC024-e2-todo-fail",
+  "initialTasks": [
+    null,
+    {
+      "id": "TR19-E2-clear-todo",
+      "title": "TR19-E2-clear-todo",
+      "dueISO": "2026-11-20",
+      "repeat": "",
+      "note": "TR19",
+      "source": "manual",
+      "done": false,
+      "doneAt": null,
+      "createdAt": "2026-11-19T21:00:31.090Z"
+    }
+  ],
+  "whileHeldRawTasks": [
+    null,
+    {
+      "id": "TR19-E2-clear-todo",
+      "title": "TR19-E2-clear-todo",
+      "dueISO": "2026-11-20",
+      "repeat": "",
+      "note": "TR19",
+      "source": "manual",
+      "done": false,
+      "doneAt": null,
+      "createdAt": "2026-11-19T21:00:31.090Z"
+    }
+  ],
+  "finalTasks": [
+    {
+      "id": "TR19-E2-clear-todo",
+      "title": "TR19-E2-clear-todo",
+      "dueISO": "2026-11-20",
+      "repeat": "",
+      "note": "TR19",
+      "source": "manual",
+      "done": true,
+      "doneAt": "2026-11-19T21:00:38.243Z",
+      "createdAt": "2026-11-19T21:00:31.090Z"
+    }
+  ],
+  "coldTasks": [
+    {
+      "id": "TR19-E2-clear-todo",
+      "title": "TR19-E2-clear-todo",
+      "dueISO": "2026-11-20",
+      "repeat": "",
+      "note": "TR19",
+      "source": "manual",
+      "done": true,
+      "doneAt": "2026-11-19T21:00:38.243Z",
+      "createdAt": "2026-11-19T21:00:31.090Z"
+    }
+  ],
+  "faultHits": [
+    {
+      "op": "setStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795122038243,
+      "n": 1,
+      "rule": "admitted-write"
+    },
+    {
+      "op": "removeStorage",
+      "key": "shelf-life-manager-v1",
+      "at": 1795122041427,
+      "n": 1,
+      "rule": "clear-fail"
+    }
+  ],
+  "order": {
+    "admittedHold": 1795122038243,
+    "clearConfirm": 1795122040412,
+    "releaseAdmittedWrite": 1795122041379,
+    "clearRemoveFailure": 1795122041427
+  },
+  "orderCorrect": true,
+  "whileHeldTodoRawExact": true,
+  "targetChangedKeys": [
+    "done",
+    "doneAt"
+  ],
+  "targetDone": true,
+  "nullLostAfterAdmittedComplete": true,
+  "coldSameFinal": true,
+  "mainRecordsExact": true,
+  "interpretation": "合法完成首写在hold释放后过滤null，然后全清主键删除失败并恢复已准入状态；不是清理动作自身删除null。扩大todo003。"
+}

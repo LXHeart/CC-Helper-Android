@@ -1,0 +1,20 @@
+{
+  "author": "/root/visual_review_smoke",
+  "agent_type": "fused-mp-test-visual-judge",
+  "stored_verbatim_by": "/root",
+  "channel": "functions.view_image native pixels, attested in raw response",
+  "baseline": "inputs/source-baseline.json",
+  "manifest": "dispatch/visual-c-v05-corrected.json",
+  "sha256": "ab0ef4cc66694bb8704efecb2058059dcb741aa86891f37851715767c112aaa9",
+  "business_criteria": 1,
+  "business_pass": 1,
+  "replaces_effective_criterion": "C-V05 (original inconclusive retained)",
+  "gui": "not acquired",
+  "images": [
+    {
+      "caseId": "C-V05-R1",
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/round-1-c/TC042-a1-01-visible.png",
+      "sha256": "2f59e4379ace9deac246e4d99d358b8b70f5a59abd703a3200616af41296cbd9"
+    }
+  ]
+}

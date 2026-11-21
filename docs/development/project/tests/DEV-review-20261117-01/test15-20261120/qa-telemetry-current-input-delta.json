@@ -1,0 +1,46 @@
+{
+  "from_manifest": "mini-telemetry-full-baseline.json",
+  "to_manifest": "qa-telemetry-engineering-full-run3-baseline.json",
+  "changed": [
+    {
+      "path": "README.md",
+      "before": "ed5e398d29f63185af7113439a82c91ba3b92a42d4e5e9d38872a5170520563e",
+      "after": "d16dc602f513767090b457c3493640ddcd79f5161ab1efd4dd3f2af8076b85aa"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-migration.md",
+      "before": "c81be593150dc8d8f894aaaf080fc4e0e70d08b01355d09f96be7405e0101dc2",
+      "after": "9d84e8c53e52818ed441d537ea843a242044f356e8e7d4bf90cad8738d5f5907"
+    },
+    {
+      "path": "docs/requirements/handoff.md",
+      "before": "d9f453db13be55014801e55f41917b7eaf8bf7d28a67ec3f9d4ec5635018820b",
+      "after": "0488d5f43f1da84a746be3d7f30b938c20b4b921e9367c9b3324c1e3a5b88d2c"
+    },
+    {
+      "path": "miniprogram/tests/review-cr1-session.test.js",
+      "before": "bfe35f8423bb742bf4ae06c7a28aba809b5e06f261d5d27ab3aed73af98d6244",
+      "after": "f5c91350f8d07d1638849a369354df55c2ac98e13d4a4a97876c1a105ce78139"
+    },
+    {
+      "path": "miniprogram/tests/review-cr3-state.test.js",
+      "before": "2bf1fd70c025cace6f0e87de0ec19bcd81853423f916a692bc50ad9bc78102fa",
+      "after": "2ef33378871a7825ef7249cab88f71d1d025b9977b59fc57a4919ae2bea497dc"
+    },
+    {
+      "path": "miniprogram/tests/review-test15-data.test.js",
+      "before": "093122f15164757f8ece637b7b467ccef49e806d83cb4bdba556611037e74bd0",
+      "after": "226d640102820167860ad6c46ac5cec4cc6802e3bc5db12043c5190c61fd9ce2"
+    },
+    {
+      "path": "tools/mutation-check.js",
+      "before": "e20ebed54480b656397be1fc3c2c3a00bcce7d5e2186878e5756477b31a80719",
+      "after": "c8254101bf35580fe5c88fb6d4556199c53536ac6f9fcc04ea9e77946b0f96ee"
+    }
+  ],
+  "new": [
+    "miniprogram/tests/review-test15-telemetry.test.js"
+  ],
+  "removed": [],
+  "note": "Input pool intentionally extends original1155 by the one new executable test; new evidence lives in separate frozen evidence index to avoid circular hashes."
+}

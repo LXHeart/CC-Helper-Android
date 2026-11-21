@@ -1,0 +1,49 @@
+{
+  "module": "ledger",
+  "action": "all-cancel",
+  "pendingHeld": 1,
+  "released": {
+    "released": true,
+    "pending": 0
+  },
+  "expectedInvalid": false,
+  "stage": "review",
+  "review": {
+    "title": "核对一下",
+    "hint": "看看系统理解成了什么 —— 每条都能改",
+    "editTitle": "改一下",
+    "editDone": "改好了",
+    "heard": "今天午饭花了23.45元",
+    "imgPath": "",
+    "kindText": "",
+    "typeKey": "expense",
+    "typeLabel": "支出",
+    "amountText": "¥23.45",
+    "categoryId": "food",
+    "categoryName": "餐饮",
+    "dateISO": "2026-11-19",
+    "dateText": "11 月 19 日",
+    "noteText": "",
+    "reasonAmount": "",
+    "reasonCategory": "",
+    "reasonDate": "",
+    "reasonNote": ""
+  },
+  "voiceResult": null,
+  "form": null,
+  "rawStorageSameAsClear": true,
+  "networkIntercepts": [
+    {
+      "op": "asr-intercept",
+      "at": 1795103224749,
+      "outbound": false
+    },
+    {
+      "op": "extract-held",
+      "at": 1795103224750,
+      "outbound": false
+    }
+  ],
+  "oldPath": "pages/ledger/capture",
+  "returnPath": "pages/ledger/capture"
+}

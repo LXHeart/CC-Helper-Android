@@ -1,0 +1,97 @@
+{
+  "log": [
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795120648478,
+      "n": 1
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795120649366,
+      "n": 2
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795120650441,
+      "n": 3
+    },
+    {
+      "op": "modal",
+      "title": "清除已完成",
+      "content": "确定清除 2 条已完成的待办？",
+      "at": 1795120653060,
+      "outcome": "cancel"
+    },
+    {
+      "op": "modal",
+      "title": "清除已完成",
+      "content": "确定清除 2 条已完成的待办？",
+      "at": 1795120654003,
+      "outcome": "confirm"
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795120654006,
+      "n": 4
+    },
+    {
+      "op": "setStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795120654006,
+      "n": 1,
+      "rule": "clear-done-fail"
+    },
+    {
+      "op": "toast",
+      "title": "保存失败，请重试",
+      "at": 1795120654006
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795120654006,
+      "n": 5
+    },
+    {
+      "op": "modal",
+      "title": "清除已完成",
+      "content": "确定清除 2 条已完成的待办？",
+      "at": 1795120654987,
+      "outcome": "confirm"
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795120654992,
+      "n": 6
+    },
+    {
+      "op": "setStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795120654993,
+      "n": 2
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795120655927,
+      "n": 7
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795120660939,
+      "n": 8
+    }
+  ],
+  "counts": {
+    "getStorage:shelf-life-manager-v1_todo": 8,
+    "setStorage:shelf-life-manager-v1_todo": 2
+  },
+  "pending": [],
+  "clipboard": []
+}

@@ -1,0 +1,245 @@
+{
+ "seed": "[\"rm:shelf-life-manager-v1_todo\", \"rm:shelf-life-manager-v1_aikey\", \"main\", \"prefs\"]",
+ "refresh": {
+  "success": true
+ },
+ "inject": {
+  "toast": "function"
+ },
+ "tapQuick": {
+  "success": true
+ },
+ "page": {
+  "success": true,
+  "currentPage": {
+   "pageId": 690,
+   "path": "pages/add/index",
+   "query": {},
+   "route": "/pages/add/index",
+   "title": "添加物品"
+  }
+ },
+ "cat": {
+  "success": true
+ },
+ "name": {
+  "success": true
+ },
+ "cal": {
+  "success": true
+ },
+ "calCell": {
+  "success": true
+ },
+ "shelf": {
+  "success": true
+ },
+ "formS0": {
+  "cat": "c_food",
+  "name": "E2ET-弹层负向",
+  "prod": "2026-11-15",
+  "shelfVal": "2",
+  "mode": "shelf",
+  "newCatOpen": false,
+  "newCatName": ""
+ },
+ "catsS0": [
+  "c_cos:化妆品",
+  "c_food:食品",
+  "c_med:药品"
+ ],
+ "openSheet": {
+  "success": true
+ },
+ "sheetOpen": {
+  "cat": "c_food",
+  "name": "E2ET-弹层负向",
+  "prod": "2026-11-15",
+  "shelfVal": "2",
+  "mode": "shelf",
+  "newCatOpen": true,
+  "newCatName": ""
+ },
+ "typeName": {
+  "success": true
+ },
+ "sheetTyped": {
+  "cat": "c_food",
+  "name": "E2ET-弹层负向",
+  "prod": "2026-11-15",
+  "shelfVal": "2",
+  "mode": "shelf",
+  "newCatOpen": true,
+  "newCatName": "E2ET-新分类"
+ },
+ "shotSheet": {
+  "success": true,
+  "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-project-20261115-01/screenshots/round-2/expiry-011/attempt-1/01-newcat-popup-typed.png",
+  "imageWidth": 593,
+  "imageHeight": 1280
+ },
+ "cancel": {
+  "success": true
+ },
+ "afterCancel": {
+  "cat": "c_food",
+  "name": "E2ET-弹层负向",
+  "prod": "2026-11-15",
+  "shelfVal": "2",
+  "mode": "shelf",
+  "newCatOpen": false,
+  "newCatName": ""
+ },
+ "catsAfterCancel": [
+  "c_cos:化妆品",
+  "c_food:食品",
+  "c_med:药品"
+ ],
+ "openSheet2": {
+  "success": true
+ },
+ "typeName2": {
+  "success": true
+ },
+ "maskRect": {
+  "mask": {
+   "id": "",
+   "dataset": {},
+   "left": 0,
+   "right": 390,
+   "top": 0,
+   "bottom": 753,
+   "width": 390,
+   "height": 753
+  },
+  "sheet": {
+   "id": "",
+   "dataset": {},
+   "left": 0,
+   "right": 390,
+   "top": 561,
+   "bottom": 753,
+   "width": 390,
+   "height": 192
+  }
+ },
+ "maskTouchStart": {
+  "success": true
+ },
+ "maskTouchEnd": {
+  "success": true
+ },
+ "afterMask": {
+  "cat": "c_food",
+  "name": "E2ET-弹层负向",
+  "prod": "2026-11-15",
+  "shelfVal": "2",
+  "mode": "shelf",
+  "newCatOpen": false,
+  "newCatName": ""
+ },
+ "catsAfterMask": [
+  "c_cos:化妆品",
+  "c_food:食品",
+  "c_med:药品"
+ ],
+ "shotAfterMask": {
+  "success": true,
+  "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-project-20261115-01/screenshots/round-2/expiry-011/attempt-1/02-after-mask-tap-form-kept.png",
+  "imageWidth": 593,
+  "imageHeight": 1280
+ },
+ "openSheet3": {
+  "success": true
+ },
+ "typeName3": {
+  "success": true
+ },
+ "beforeFail": {
+  "cat": "c_food",
+  "name": "E2ET-弹层负向",
+  "prod": "2026-11-15",
+  "shelfVal": "2",
+  "mode": "shelf",
+  "newCatOpen": true,
+  "newCatName": "E2ET-新分类3"
+ },
+ "injectFail": "function",
+ "create": {
+  "success": true
+ },
+ "afterFail": {
+  "cat": "c_food",
+  "name": "E2ET-弹层负向",
+  "prod": "2026-11-15",
+  "shelfVal": "2",
+  "mode": "shelf",
+  "newCatOpen": true,
+  "newCatName": "E2ET-新分类3"
+ },
+ "catsAfterFail": [
+  "c_cos:化妆品",
+  "c_food:食品",
+  "c_med:药品"
+ ],
+ "toastsAfterFail": [
+  {
+   "title": "保存失败，请重试",
+   "icon": "none"
+  }
+ ],
+ "shotFail": {
+  "success": true,
+  "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-project-20261115-01/screenshots/round-2/expiry-011/attempt-1/03-create-failed-name-kept.png",
+  "imageWidth": 593,
+  "imageHeight": 1280
+ },
+ "restoreWrite": "function",
+ "retry": {
+  "success": true
+ },
+ "afterRetry": {
+  "cat": "c_mwhuqg8tccyr",
+  "name": "E2ET-弹层负向",
+  "prod": "2026-11-15",
+  "shelfVal": "2",
+  "mode": "shelf",
+  "newCatOpen": false,
+  "newCatName": ""
+ },
+ "catsAfterRetry": [
+  "c_cos:化妆品",
+  "c_food:食品",
+  "c_med:药品",
+  "c_mwhuqg8tccyr:E2ET-新分类3"
+ ],
+ "toastsAfterRetry": [
+  {
+   "title": "保存失败，请重试",
+   "icon": "none"
+  },
+  {
+   "title": "已创建分类：E2ET-新分类3",
+   "icon": "none"
+  }
+ ],
+ "consoleCli": {
+  "grep -n .": "1:[\"[info]\",\"[system]\",\"WeChatLib: 3.18.0 (2026.11.12 21:14:23)\"]\n--\n4:[\"[info]\",\"Lazy code loading is enabled. Only injecting required components.\"]",
+  "grep -i warn": [
+   "[warn]",
+   "保存失败:",
+   "setStorage:fail e2et injected"
+  ],
+  "grep -i error": "",
+  "grep -i fail": [
+   "[warn]",
+   "保存失败:",
+   "setStorage:fail e2et injected"
+  ],
+  "grep -i exception": "",
+  "grep -i uncaught": "",
+  "grep -i Error": ""
+ },
+ "restoreToast": "function",
+ "t1": "2026-11-15 21:10:02"
+}

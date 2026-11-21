@@ -1,0 +1,8 @@
+{
+  "local": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/TC035-allfail-01.png",
+  "remote": "http://usr/cc-helper-work/work-1795112574300-28-nxodonkm72.png",
+  "w": 168,
+  "h": 103,
+  "bytes": 1001,
+  "sha256": "3b9c10b635bcfe20585d621d180c231fd5e494e5327394eaab765d1def0ce0b6"
+}

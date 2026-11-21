@@ -1,0 +1,10 @@
+{
+  "caseId": "017",
+  "criterion": "体重模块变化量和最近记录不得显示null数值",
+  "page": "pages/weight/index",
+  "objectIds": [
+    "TR19-E2-positive-w",
+    "TR19-E2-repair-w"
+  ],
+  "time": "2026-11-19T20:43:39.792Z"
+}

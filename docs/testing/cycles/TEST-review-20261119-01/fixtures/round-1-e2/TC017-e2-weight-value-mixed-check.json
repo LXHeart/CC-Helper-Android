@@ -1,0 +1,16 @@
+{
+  "label": "weight-value-mixed",
+  "flags": {
+    "item": false,
+    "ledger": false,
+    "todo": false,
+    "weight": true
+  },
+  "rawUnchanged": true,
+  "hasRetry": false,
+  "samePage": false,
+  "recoveredLoadError": false,
+  "newReadCount": 1,
+  "businessWrites": 0,
+  "sourceRepairOnly": true
+}

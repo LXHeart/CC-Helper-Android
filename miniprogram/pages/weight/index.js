@@ -182,15 +182,21 @@ Page({
   },
 
   render(){
+    if (getApp().globalData.loadError){ this.setData({ loading: false, loadError: true }); return; }
+    if (this.data.loadError) this.setData({ loadError: false });
     const L = i18n.ns("weight");
     let db = null;
     try{ db = core.getDB(); }catch(e){ db = null; }
     // ⚠️ **读盘失败 → 错误态**，不许落到空态（F-01-AC-14）。
-    if (!db || (db.weights !== undefined && !Array.isArray(db.weights))){
+    if (!db || storage.getReadState().moduleErrors.weights || (db.weights !== undefined && !Array.isArray(db.weights))){
       this.setData({ loading: false, loadError: true, empty: false, card: null, goal: null, recent: [], trendHas: false });
       return;
     }
     const records = db.weights || [];
+    if (!weight.isReadableRecords(records)){
+      this.setData({ loading: false, loadError: true, empty: false, card: null, goal: null, recent: [], groups: [], points: [], hasChart: false, trendHas: false });
+      return;
+    }
     let settings = null;
     try{ settings = weight.normSettings(db.weightSettings); }catch(e){ settings = null; }
     if (!settings){
@@ -368,11 +374,8 @@ Page({
     this.setData({ loading: true, loadError: false });
     const self = this;
     const app = getApp();
-    if (!app.globalData.ready){
-      this.setData({ loading: false, loadError: true });
-      return;
-    }
-    app.globalData.ready.then(function(){ self.render(); })
+
+    return app.reloadData({ readOnly: true }).then(function(){ self.render(); })
       .catch(function(){ self.setData({ loading: false, loadError: true }); });
   },
 

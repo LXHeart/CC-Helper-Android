@@ -1,0 +1,56 @@
+{
+  "scope": "author static check for .list-add only, not execution of whole UX gates or native rendering",
+  "result": "PASS",
+  "source": "miniprogram/pages/weight/list.wxss",
+  "changedDeclarations": 1,
+  "originalViolations": [
+    {
+      "prop": "min-width",
+      "val": 88,
+      "unit": "rpx"
+    }
+  ],
+  "currentViolations": [],
+  "parserSha256": "6dd76f7ec6c3799fae9302cda3cf15f89bb4cf9b4723e25f007cbb8a6d45ab40",
+  "criteria": {
+    "UX_A01": "min-height 44px",
+    "UX_A05": "no invalid relative touch-size declarations",
+    "UX_A06": "min-height remains44 in four widths"
+  },
+  "matrix": [
+    {
+      "screen": 320,
+      "oldMin": 37.54666666666667,
+      "newMin": 44,
+      "widthBefore": 88,
+      "widthAfter": 88,
+      "minHeight": 44
+    },
+    {
+      "screen": 375,
+      "oldMin": 44,
+      "newMin": 44,
+      "widthBefore": 88,
+      "widthAfter": 88,
+      "minHeight": 44
+    },
+    {
+      "screen": 390,
+      "oldMin": 45.76,
+      "newMin": 44,
+      "widthBefore": 88,
+      "widthAfter": 88,
+      "minHeight": 44
+    },
+    {
+      "screen": 430,
+      "oldMin": 50.45333333333333,
+      "newMin": 44,
+      "widthBefore": 88,
+      "widthAfter": 88,
+      "minHeight": 44
+    }
+  ],
+  "templateBinding": "onAdd",
+  "visualEquivalence": "fixed important width88px and min-height44px unchanged; redundant min bound <=88 at all four source matrix widths"
+}

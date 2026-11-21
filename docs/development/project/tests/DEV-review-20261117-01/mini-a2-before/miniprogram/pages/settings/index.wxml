@@ -1,0 +1,230 @@
+<!-- P4 应用设置中心（D-208 / D-210 · T-project-004） -->
+<!-- ⚠️ **A5：页面层零中文字面量** —— 所有用户可见文案都走 i18n 命名空间 `settings`。 -->
+<!-- ⚠️ **一次只渲染一个分组**（D-210「子页先回中心对应分组」）：分组 chips 切换 = **不换页**
+     → 来源页仍在页面栈里保活（方案 A · D-213）→ 返回后筛选 / tab / 滚动 / 草稿原样。 -->
+<view class="page">
+  <view class="loading" wx:if="{{loading}}">{{L.title}}</view>
+  <!-- ⚠️ **r39 · 读盘失败态**（体验规范 §2.5 · 判据 D-1/D-4/D-6）：
+   *   必须**排在 `loading` 之后、内容之前**，且**不得**复用空态文案
+   *   （说「没有」= 谎报 = 用户以为是自己没记过 → 会重记一遍 → 污染真数据）。 -->
+  <view wx:elif="{{loadError}}" class="card err-card">
+    <view class="err-t">{{L.loadError}}</view>
+    <view class="err-h">{{L.loadErrorHint}}</view>
+    <button class="btn-ghost retry-btn" bindtap="onRetry">{{L.retry}}</button>
+  </view>
+
+  <block wx:else>
+    <!-- —— 分组 chips（**一次只显示一个分组** · IF-project-02） —— -->
+    <view class="chips-bar" aria-role="tablist">
+      <view class="chip {{item.on ? 'on' : ''}}" wx:for="{{groups}}" wx:key="key"
+            aria-role="tab" data-key="{{item.key}}" bindtap="onSelectGroup">{{item.label}}</view>
+    </view>
+    <view class="hint group-hint">{{L.groupHint}}</view>
+
+    <!-- —— 全量清空的**完成状态**（**只有全部成功才有** · expiry F-07-AC-12） —— -->
+    <view class="done-box" wx:if="{{clearDone}}">{{clearDone}}</view>
+    <!-- —— 全量清空的**失败明细**（**有失败项时不显示完成状态** · expiry F-07-AC-13/14） —— -->
+    <view class="err-box" wx:if="{{clearFailures.length}}">
+      <view class="err-t">{{L.clearFailedTitle}}</view>
+      <view class="err-h">{{L.clearFailedHint}}</view>
+      <view class="fail-item" wx:for="{{clearFailures}}" wx:key="name">{{item.name}}</view>
+    </view>
+
+    <!-- ==================== 保质期组 ==================== -->
+    <block wx:if="{{showExpiry}}">
+      <view class="sec-title">{{L.groupExpiryTitle}}</view>
+      <!-- 提醒 -->
+      <view class="card">
+        <view class="row">
+          <view class="lbl">{{L.notifyLabel}}</view>
+          <!-- ⚠️ **外层 view 撑出 44×44 热区**（§14.4：不依赖伪元素撑热区） -->
+          <view class="switch-wrap">
+            <switch checked="{{notify}}" bindchange="onToggleNotify" color="#4d3045" />
+          </view>
+        </view>
+        <view class="hint" wx:if="{{!notify}}">{{L.notifyOffHint}}</view>
+
+        <view class="row">
+          <view class="lbl">{{L.thresholdLabel}}</view>
+          <view class="unit-seg">
+            <view class="unit {{item.on ? 'on' : ''}}" wx:for="{{thresholds}}" wx:key="n"
+                  bindtap="onTapThreshold" data-n="{{item.n}}">{{item.n}}</view>
+          </view>
+        </view>
+
+        <view class="row">
+          <view class="lbl">{{L.dndLabel}}</view>
+          <view class="switch-wrap">
+            <switch checked="{{dnd}}" bindchange="onToggleDnd" color="#4d3045" />
+          </view>
+        </view>
+        <view class="hint">{{L.dndHint}}</view>
+      </view>
+
+      <!-- 录入 -->
+      <view class="sec-title">{{L.groupInput}}</view>
+      <view class="card">
+        <view class="row">
+          <view class="lbl">{{L.continuousLabel}}</view>
+          <view class="switch-wrap">
+            <switch checked="{{continuousMode}}" bindchange="onToggleContinuous" color="#4d3045" />
+          </view>
+        </view>
+        <view class="hint">{{L.continuousHint}}</view>
+      </view>
+
+      <!-- 分类管理 -->
+      <view class="card">
+        <view class="row tap" bindtap="onGoCategory">
+          <view class="lbl">{{L.categoryEntry}}</view>
+          <view class="val">›</view>
+        </view>
+      </view>
+    </block>
+
+    <!-- ==================== 记账组 ==================== -->
+    <block wx:if="{{showLedger}}">
+      <view class="sec-title">{{L.groupLedger}}</view>
+      <view class="card">
+        <view class="row tap" bindtap="onGoLedgerSettings">
+          <view class="lbl">{{L.ledgerEntry}}</view>
+          <view class="val">›</view>
+        </view>
+        <view class="hint">{{L.ledgerEntryHint}}</view>
+      </view>
+    </block>
+
+    <!-- ==================== 待办组（D-167 · view-id `mp-todo-export`） ==================== -->
+    <block wx:if="{{showTodo}}">
+      <view class="sec-title">{{L.groupTodo}}</view>
+      <view class="card">
+        <!-- 条数行（**四态**：读不出来 → 错误态，**不显示「0 条」** · todo F-07 异常表） -->
+        <view class="loading" wx:if="{{todoLoading}}">{{L.todoLoading}}</view>
+        <view class="err-box" wx:elif="{{todoReadFailed}}">
+          <view class="err-t">{{L.todoReadFailed}}</view>
+          <view class="err-h">{{L.todoReadFailedHint}}</view>
+        </view>
+        <view class="row" wx:else>
+          <view class="lbl">{{todoCountText}}</view>
+        </view>
+        <view class="row tap" bindtap="onGoTodoExport">
+          <view class="lbl">{{L.todoExportEntry}}</view>
+          <view class="val">›</view>
+        </view>
+        <view class="hint">{{L.todoExportHint}}</view>
+        <view class="row tap danger {{todoEmpty ? 'off' : ''}}" bindtap="onClearTodo">
+          <view class="lbl danger">{{L.todoClearEntry}}</view>
+          <view class="val" wx:if="{{!todoEmpty}}">›</view>
+        </view>
+        <view class="hint">{{todoEmpty ? L.todoClearEmptyHint : L.todoClearHint}}</view>
+      </view>
+    </block>
+
+    <!-- ==================== 瘦了么组 ==================== -->
+    <block wx:if="{{showWeight}}">
+      <view class="sec-title">{{L.groupWeight}}</view>
+      <view class="card">
+        <view class="row tap" bindtap="onGoWeightSettings">
+          <view class="lbl">{{L.weightEntry}}</view>
+          <view class="val">›</view>
+        </view>
+        <view class="hint">{{L.weightEntryHint}}</view>
+      </view>
+    </block>
+
+    <!-- ==================== 通用组 ==================== -->
+    <block wx:if="{{showCommon}}">
+      <!-- 识别（⚠️ **密钥只落设备本地**、**掩码显示**、**不进导出 / 埋点 / 日志**（DoD 98）。
+           ⚠️ **未配置时**语音与图片识别**诚实降级**为手填（**不发请求**，语音连麦克风都不申请）。 -->
+      <view class="sec-title">{{L.groupAi}}</view>
+      <view class="card">
+        <view class="row">
+          <view class="lbl">{{L.aiKeyLabel}}</view>
+        </view>
+        <view class="hint">{{L.aiKeyHint}}</view>
+        <input class="ai-key-input" type="password" value="{{aiKeyInputValue}}"
+               placeholder="{{L.aiKeyPlaceholder}}" bindinput="onAiKeyInput" focus-class="input-focus" />
+        <view class="row">
+          <view class="lbl">{{L.aiKeySave}}</view>
+          <button class="key-btn" bindtap="onSaveAiKey">{{L.aiKeySave}}</button>
+        </view>
+        <view class="row">
+          <view class="lbl">{{L.aiKeyClear}}</view>
+          <button class="key-btn" bindtap="onClearAiKey">{{L.aiKeyClear}}</button>
+        </view>
+        <view class="hint">{{aiKeyStatus}}</view>
+        <view class="row">
+          <view class="lbl">{{L.aiChannelLabel}}</view>
+        </view>
+        <view class="hint">{{aiChannelStatus}}</view>
+      </view>
+
+      <!-- 数据（导出 = 隐私同意按钮；清空 = 二次确认） -->
+      <view class="sec-title">{{L.groupData}}</view>
+      <view class="card">
+        <!-- ⚠️ **DoD 52 v1.0 方案 A**：**导出按钮就是隐私同意按钮** ——
+             必须直接带 `open-type="agreePrivacyAuthorization"` + `id="agree-btn"` +
+             `bindagreeprivacyauthorization`（**全小写、无横线**）→
+             用户主动点它 → 官方「已轻触即免注册」例外成立 →
+             **v1.0 不注册** `wx.onNeedPrivacyAuthorization`（那是 v1.1 方案 B，§14.3 裁决）。
+             ⚠️ `open-type` **只在 `<button>` 上生效** → 这里必须是 `<button>`（不能是 `<view>`）。 -->
+        <button class="row tap export-row" id="agree-btn" open-type="agreePrivacyAuthorization"
+                bindagreeprivacyauthorization="onAgreePrivacy" bindtap="onExport">
+          <view class="lbl">{{L.exportBtn}}</view>
+          <view class="val">›</view>
+        </button>
+        <!-- ⚠️ **DoD 61①：导出行必须写明「目前只能导出、暂不支持导回」** ——
+             用户以为导出的文件能导回来 → 删了数据才发现找不回。 -->
+        <view class="hint">{{L.exportHint}}</view>
+        <!-- ⚠️ **示例数据入口按包版本决定**（develop / trial 才渲染，release 不渲染） -->
+        <block wx:if="{{showDemo}}">
+          <view class="row tap" bindtap="onLoadDemo">
+            <view class="lbl">{{L.demoLoadBtn}}</view>
+            <view class="val">›</view>
+          </view>
+          <view class="row tap" bindtap="onRemoveDemo">
+            <view class="lbl">{{L.demoRemoveBtn}}</view>
+            <view class="val">›</view>
+          </view>
+        </block>
+        <view class="row tap danger" bindtap="onClear">
+          <view class="lbl danger">{{L.clearBtn}}</view>
+          <view class="val">›</view>
+        </view>
+        <view class="hint">{{L.clearHint}}</view>
+      </view>
+
+      <!-- 隐私 -->
+      <view class="sec-title">{{L.groupPrivacy}}</view>
+      <view class="card">
+        <view class="row">
+          <view class="lbl">{{L.analyticsLabel}}</view>
+          <view class="switch-wrap">
+            <switch checked="{{analytics}}" bindchange="onToggleAnalytics" color="#4d3045" />
+          </view>
+        </view>
+        <view class="hint">{{L.analyticsHint}}</view>
+      </view>
+
+      <!-- 关于 -->
+      <view class="sec-title">{{L.groupAbout}}</view>
+      <view class="card">
+        <view class="row">
+          <view class="lbl">{{L.versionLabel}}</view>
+          <view class="val">{{L.versionValue}}</view>
+        </view>
+        <view class="row tap" bindtap="onTogglePrivacy">
+          <view class="lbl">{{L.privacyLabel}}</view>
+          <view class="val">{{privacyOpen ? '−' : '+'}}</view>
+        </view>
+        <view class="privacy-summary">{{privacySummary}}</view>
+        <view class="privacy-detail" wx:if="{{privacyOpen}}">
+          <view class="pd" wx:for="{{privacyDetail}}" wx:key="t">
+            <view class="pd-t">{{item.t}}</view>
+            <view class="pd-b">{{item.b}}</view>
+          </view>
+        </view>
+      </view>
+    </block>
+  </block>
+</view>

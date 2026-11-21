@@ -1,0 +1,26 @@
+{
+  "timeline": {
+    "commitClock": 1795093265042,
+    "tapClock": 1795093270042,
+    "delta": 5000
+  },
+  "beforeDone": true,
+  "emptySections": [],
+  "undo": {
+    "text": "已完成「TR19-last」"
+  },
+  "afterTasks": [
+    {
+      "id": "TR19-last",
+      "title": "TR19-last",
+      "dueISO": "2026-11-19",
+      "repeat": "",
+      "note": "TR19",
+      "source": "manual",
+      "done": false,
+      "doneAt": null,
+      "createdAt": "2026-11-19T13:00:57.843Z"
+    }
+  ],
+  "afterUndo": null
+}

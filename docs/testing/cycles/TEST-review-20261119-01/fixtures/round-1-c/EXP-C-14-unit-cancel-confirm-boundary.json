@@ -1,0 +1,21 @@
+{
+  "log": [
+    {
+      "op": "modal",
+      "title": "切换单位",
+      "content": "切到 公斤 后，135 将表示 135 公斤。确定？",
+      "at": 1795110007445,
+      "outcome": "cancel"
+    },
+    {
+      "op": "modal",
+      "title": "切换单位",
+      "content": "切到 公斤 后，135 将表示 135 公斤。确定？",
+      "at": 1795110009299,
+      "outcome": "confirm"
+    }
+  ],
+  "counts": {},
+  "pending": [],
+  "clipboard": []
+}

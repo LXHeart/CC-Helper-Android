@@ -1,0 +1,9 @@
+{
+  "samePage": true,
+  "freshRead": true,
+  "allTasks": true,
+  "updatedAt": true,
+  "version": true,
+  "keys4": true,
+  "zeroWrites": true
+}

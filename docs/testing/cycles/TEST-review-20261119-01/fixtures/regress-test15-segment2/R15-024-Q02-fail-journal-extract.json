@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "kind": "clearAllUndo",
+  "operationId": "clear-1795172122336-9b5118648bc3a",
+  "createdAt": 1795172122336,
+  "entries": [
+    {
+      "slot": "main",
+      "present": true,
+      "value": "{\"schemaVersion\":5,\"threshold\":7,\"notify\":true,\"dnd\":false,\"analytics\":false,\"continuousMode\":false,\"categories\":[{\"id\":\"c_food\",\"name\":\"食品\",\"def\":true,\"order\":1}],\"items\":[{\"id\":\"TR19-R15-scan-clear-fail\",\"name\":\"TR19-R15-scan-clear-fail\",\"cat\":\"c_food\",\"directExpiry\":\"2026-11-21\",\"createdAt\":1795132800000,\"alerted\":\"1|3|T7\",\"ackAt\":null,\"handledAt\":null,\"demo\":false}],\"weights\":[],\"ledgerEntries\":[],\"weightSettings\":{\"unit\":\"kg\",\"heightCm\":null,\"targetWeightG\":null,\"targetDate\":\"\",\"onboarded\":true},\"deviceId\":\"TR19-R15-segment2\",\"lastCategory\":null,\"lastShelfByCat\":{}}"
+    },
+    {
+      "slot": "prefs",
+      "present": true,
+      "value": "{\"analytics\":false,\"continuousMode\":false,\"notify\":true,\"dnd\":false,\"threshold\":7,\"everAdded\":0,\"favHintOff\":false,\"deviceId\":\"TR19-R15-segment2\"}"
+    },
+    {
+      "slot": "aiKey",
+      "present": true,
+      "value": "TR19-R15-synthetic-key"
+    },
+    {
+      "slot": "todo",
+      "present": true,
+      "value": "{\"version\":1,\"tasks\":[{\"id\":\"TR19-R15-scan-clear-side\",\"title\":\"TR19-R15-scan-clear-side\",\"dueISO\":\"\",\"repeat\":\"\",\"note\":\"TR19-R15\",\"source\":\"manual\",\"done\":false,\"doneAt\":null,\"createdAt\":\"2026-11-20T00:00:00.000Z\"}],\"updatedAt\":1795132800123}"
+    },
+    {
+      "slot": "corrupted",
+      "present": true,
+      "value": "TR19-R15-synthetic-corrupt"
+    }
+  ]
+}

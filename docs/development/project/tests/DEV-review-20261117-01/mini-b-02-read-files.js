@@ -1,0 +1,1 @@
+function(start,end){var s=getApp().__miniB02,fs=wx.getFileSystemManager();return s.exports.slice(start,end).map(function(e,i){return {index:start+i+1,path:e.path,size:fs.statSync(e.path).size,base64:fs.readFileSync(e.path,'base64')};});}

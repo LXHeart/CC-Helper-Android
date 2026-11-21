@@ -1,0 +1,40 @@
+{
+  "cancelNoChange": true,
+  "log": [
+    {
+      "title": "清除已完成",
+      "content": "确定清除 3 条已完成的待办？",
+      "confirm": false,
+      "at": 1795094422126
+    },
+    {
+      "title": "清除已完成",
+      "content": "确定清除 3 条已完成的待办？",
+      "confirm": true,
+      "at": 1795094423028
+    }
+  ],
+  "remaining": [
+    {
+      "id": "TR19-keep-pending",
+      "title": "TR19-keep-pending",
+      "dueISO": "2026-11-19",
+      "repeat": "",
+      "note": "TR19",
+      "source": "manual",
+      "done": false,
+      "doneAt": null,
+      "createdAt": "2026-11-19T13:20:10.803Z"
+    }
+  ],
+  "overviewDue": 1,
+  "draftValue": "TR19-draft-A",
+  "draftForm": {
+    "title": "TR19-draft-A",
+    "note": "",
+    "dueISO": "",
+    "repeat": ""
+  },
+  "undoStillReachable": false,
+  "oldUndoAssertion": "BLOCKED: no actual old undo element remains after clear; no synthetic page call"
+}

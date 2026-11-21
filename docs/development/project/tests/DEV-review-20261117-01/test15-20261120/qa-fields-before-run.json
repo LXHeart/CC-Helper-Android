@@ -1,0 +1,11 @@
+{
+  "temp": "/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/test15-fields-before-f8urtcvx",
+  "command": [
+    "node",
+    "--test",
+    "miniprogram/tests/review-test15-fields.test.js"
+  ],
+  "exitCode": 1,
+  "overlay": "mini-fields-before exact 21 output file paths",
+  "workingSourceUntouched": true
+}

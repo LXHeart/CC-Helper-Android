@@ -1,0 +1,141 @@
+{
+  "schema": "qa-evidence-index-v1",
+  "cycle_id": "DEV-review-20261117-01",
+  "run_id": "QA-B1-01",
+  "fix_attempt_id": "B-01",
+  "frozen_at": "2026-11-17T11:43:17.471489+08:00",
+  "executor": "QA /root/qa_review_intake",
+  "scope": "TC-review-011 core compression and scoped Node/native artifact checks; platform and full visual limits retained",
+  "report": "docs/development/project/tests/DEV-review-20261117-01/qa-b1-record.md",
+  "visual_report": "docs/development/project/tests/DEV-review-20261117-01/qa-b1-visual.md",
+  "production_aggregate": "8601da7c699890cf9a0e63a95bfd9109abe64ab86f303222b4aca7f74c85fcc0",
+  "executable_input_aggregate": "47a8f2b31872e2d39b2e1ea72b4405f8c1f3b90c9869c9cb6f8cf97b23b99436",
+  "evidence_manifest": "docs/development/project/tests/DEV-review-20261117-01/qa-b1-evidence-baseline.json",
+  "evidence_aggregate": "41bedffef584a710e0867611ec2a2d05027cc3ee19380bbf6a0b35298eabb712",
+  "evidence_count": 231,
+  "manifest_command": [
+    "python3",
+    "/Users/LXH/.codex/skills/fused-mp-dev-team/scripts/baseline_manifest.py",
+    "--root",
+    "/Users/LXH/claude/CC Helper",
+    "--files",
+    "docs/development/project/tests/DEV-review-20261117-01/qa-b1-evidence-files.json"
+  ],
+  "readonly_references": [
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b1-source-baseline.json",
+      "size": 5598,
+      "sha256": "128dce0ce53ce2b6798d3976ef003bed7437726e1fefa3a30313c78903cdd01a"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b1-incremental.patch",
+      "size": 19333,
+      "sha256": "6851e38aba350846f6203e28181e79fe6f0fb2eccfc54529b942816ee4bd3062"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b1-receipt.md",
+      "size": 11644,
+      "sha256": "e85d2a71c58eae4000480f6a8935576572add232df3f20afece9496dddcd9bb4"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b1-source-run3.jpg",
+      "size": 40809,
+      "sha256": "cb216d4057cfde026058809466a46383523e9f19a9d0805d076fa4c3271f33a4"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b1-source-args-run3.json",
+      "size": 54416,
+      "sha256": "fac533afee835e49ac5cc7b24efdbc26f6beb7f16783a26caeb291ee8a54040c"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b1-before/miniprogram/pages/kit/img.js",
+      "size": 12175,
+      "sha256": "1e20c704c6a9764198477cc01fc4131a8fd1276d49e79e65012e3cf1aba13001"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/root-b1-1128-checkpoint.md",
+      "size": 3655,
+      "sha256": "00eeceeac9b32eb59a6064f094cb2c9805052fd2e57e9b0b9418b5498befc99c"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/root-b1-1128-input-baseline.json",
+      "size": 72920,
+      "sha256": "5d09b7ab67aab35823bbdb74172d767ddf2852f9e0c2f853e4c87e533eae31be"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/root-b1-1128-gui-check.stdout",
+      "size": 368,
+      "sha256": "a6ff710458cebc8d9a635beec8393bed16363eacb9fedea75ece5273d2b355ab"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/root-saved-qa-b1-checkpoint.md",
+      "size": 880,
+      "sha256": "0a0e0c45b38752ebf2096e1fc70ea6dabff2b57cae842a626f3347bf370cbc0c"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/dispatch-qa.md",
+      "size": 3056,
+      "sha256": "7540b4d24533aa8a88a2448c0c2821468817868b3bd1d9864b8201384ba401aa"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/dispatch-qa-b1-and-impact.md",
+      "size": 4292,
+      "sha256": "9278857dd90a33da9a41ae123833b88499e986a8edc1f44eb38953a498669599"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-intake.md",
+      "size": 28279,
+      "sha256": "1027bd104215c585d00ef19bb54c2dab7021584164d7eca2f8b5f92220364fef"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-intake-probes-kit.log",
+      "size": 703,
+      "sha256": "60349a9e245d7cf4f614fd90148ed8c6aa6864c4dcacdfca25a64e71c5df4fb5"
+    },
+    {
+      "path": "docs/development/project/architecture.md",
+      "size": 27105,
+      "sha256": "45650d0b23936401da817024ccaf4c5cde68bfa6b3ccabd61b0c60f01208bdb5"
+    },
+    {
+      "path": "docs/development/project/tasks/T-review-001.md",
+      "size": 14931,
+      "sha256": "6476fffaa2bd4faa52fb61806c7ea589db97c40efcac5585b12d8a7de6bff5b7"
+    },
+    {
+      "path": "docs/requirements/kit/requirements/F-03-图片工具集.md",
+      "size": 4374,
+      "sha256": "897734be49df2bc00830621a6c0cbfaaf7f10c689994414d73af6ba09b448223"
+    },
+    {
+      "path": "docs/requirements/kit/requirements/F-02-图片处理内核.md",
+      "size": 5238,
+      "sha256": "ef43f03d866f037d4c4d6d8b2320417817758c19bc28bad66fc48dc845e53cb1"
+    },
+    {
+      "path": "docs/requirements/kit/prototypes/design-direction.md",
+      "size": 12489,
+      "sha256": "5a195ec18f828a30497c95514061aca5acc4029c3322d06a53da12d38df68c6a"
+    },
+    {
+      "path": "docs/requirements/kit/prototypes/design-tokens.md",
+      "size": 5514,
+      "sha256": "10cab44735524d2c05e3a643cc8a09514af5dc52f068b2d07cec65cf2fe73750"
+    },
+    {
+      "path": "prototype/index.html",
+      "size": 947059,
+      "sha256": "8f7e6ad39f319d56675f1b49de7f9e9abbb34e4fee22e65829ae3cdf9a8982f6"
+    },
+    {
+      "path": "miniprogram/tests/review-b1-compression.test.js",
+      "size": 10581,
+      "sha256": "8a58019df75b00b49370bbea2a87e37c0b2fd05a8ebddd3d545bec06a7920756"
+    }
+  ],
+  "notes": [
+    "Index excludes itself. Evidence manifest covers fixed bytes; does not certify all platform AC.",
+    "qa-b1-native-error.png was deleted as unrelated reloaded overview screenshot; generation receipt is marked invalid in report.",
+    "435 source/test baseline includes only one new formal test; no production edit."
+  ]
+}

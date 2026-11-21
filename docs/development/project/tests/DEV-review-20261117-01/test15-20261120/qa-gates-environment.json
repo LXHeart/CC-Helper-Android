@@ -1,0 +1,19 @@
+{
+  "at": "2026-11-20T10:37:10.494163+08:00",
+  "node": "v22.22.3",
+  "npm": "10.9.8",
+  "stableFiles": 469,
+  "stableAggregate": "f18e27fbfcf3150a524895e06314c8a671bc73e9581ffcb824e2701cf83b8609",
+  "secretScanBoundary": "selfcheck DoD77 reads all eligible <=2MiB text files recursively except .git/node_modules/__pycache__/miniprogram_npm; this activity tree and private configurations excluded from stable semantic manifest; actual gate scans unchanged",
+  "privateInputsExcluded": [
+    "miniprogram/project.config.json",
+    "miniprogram/project.private.config.json",
+    "config/*.local.json"
+  ],
+  "precheckCommand": [
+    "node",
+    "tools/mutation-precheck.js"
+  ],
+  "precheckCLI": "No CLI arguments; MUTATION_PRECHECK_CACHE unset; internal MUTATION_EXPORT=1 loads list only, no full mutation",
+  "owner": "/root/qa_test15_intake"
+}

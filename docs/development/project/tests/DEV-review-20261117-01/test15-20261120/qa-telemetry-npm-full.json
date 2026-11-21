@@ -1,0 +1,16 @@
+{
+  "name": "npm-full",
+  "cwd": "/Users/LXH/claude/CC Helper",
+  "command": [
+    "npm",
+    "test"
+  ],
+  "started_at": "2026-11-20T13:23:27.996276+08:00",
+  "track_sha256": "f856adecaba8e1737f30e548e050decc2b09c7d9ff62734b5674b006837a0ae5",
+  "pid": 91220,
+  "ended_at": "2026-11-20T13:23:30.523841+08:00",
+  "exit_code": 0,
+  "process_reaped": true,
+  "log": "qa-telemetry-npm-full.tap",
+  "log_sha256": "08ae37c562cc30367fe500a9deddf284b274192e161447371b0b298a40f298c6"
+}

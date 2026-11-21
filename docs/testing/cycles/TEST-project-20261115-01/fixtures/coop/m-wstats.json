@@ -1,0 +1,64 @@
+{
+ "path": "pages/weight/stats",
+ "sel": {
+  ".page": [
+   {
+    "left": 0,
+    "top": 0,
+    "width": 375,
+    "height": 967.5,
+    "text": "30 天90 天全部每次记录最近7次参考均值6767.56868.5体重（公斤）",
+    "cls": "page wt-page"
+   }
+  ],
+  ".stat-card": [
+   {
+    "left": 16,
+    "top": 327.5,
+    "width": 343,
+    "height": 110.5,
+    "text": "当前体重（全记录）67.5 公斤较上次（全记录） +0.1 公斤",
+    "cls": "card stat-card"
+   },
+   {
+    "left": 16,
+    "top": 448,
+    "width": 343,
+    "height": 110.5,
+    "text": "最近 7 次均值67.8 公斤最近 7 条记录的均值（全记录）",
+    "cls": "card stat-card"
+   },
+   {
+    "left": 16,
+    "top": 568.5,
+    "width": 343,
+    "height": 88.5,
+    "text": "区间变化（近 30 天）-1 公斤",
+    "cls": "card stat-card"
+   },
+   {
+    "left": 16,
+    "top": 667,
+    "width": 343,
+    "height": 132.5,
+    "text": "BMI23.418.5 ~ 23.9按中国成人标准 WS/T 428-2013 ",
+    "cls": "card stat-card"
+   },
+   {
+    "left": 16,
+    "top": 809.5,
+    "width": 343,
+    "height": 78,
+    "text": "记录次数近 30 天记了 6 次",
+    "cls": "card stat-card"
+   }
+  ],
+  ".axis": [],
+  ".y-axis": [],
+  ".ylabel": [],
+  ".chart": [],
+  ".canvas": [],
+  ".trend-box": [],
+  ".x-axis": []
+ }
+}

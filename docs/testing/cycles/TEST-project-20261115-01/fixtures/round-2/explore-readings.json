@@ -1,0 +1,444 @@
+{
+ "OBS1_seed": "[\"rm:shelf-life-manager-v1_todo\", \"rm:shelf-life-manager-v1_aikey\", \"main\", \"prefs\"]",
+ "OBS1_refresh": {
+  "success": true
+ },
+ "OBS1_page": {
+  "success": true,
+  "currentPage": {
+   "pageId": 751,
+   "path": "pages/home/index",
+   "query": {},
+   "route": "/pages/home/index",
+   "title": "保质期管家"
+  }
+ },
+ "OBS1_data": {
+  "emptyKind": "none",
+  "emptyTitle": "还没有物品",
+  "emptyDesc": "点下方 + 添加第一件\n记下家里东西的到期日，之后自动帮你倒计时",
+  "total": 0,
+  "loading": false
+ },
+ "OBS1_geo": {
+  ".page": [
+   {
+    "id": "",
+    "dataset": {},
+    "left": 0,
+    "right": 390,
+    "top": 0,
+    "bottom": 947.6875,
+    "width": 390,
+    "height": 947.6875
+   }
+  ],
+  ".empty": [
+   {
+    "id": "",
+    "dataset": {},
+    "left": 16,
+    "right": 374,
+    "top": 510.09375,
+    "bottom": 843.6875,
+    "width": 358,
+    "height": 333.59375
+   }
+  ],
+  ".empty-t": [],
+  ".empty-desc": [],
+  ".btn-primary.go": [
+   {
+    "id": "",
+    "dataset": {},
+    "left": 123,
+    "right": 267,
+    "top": 754.6875,
+    "bottom": 810.6875,
+    "width": 144,
+    "height": 56
+   }
+  ],
+  ".stats": [
+   {
+    "id": "",
+    "dataset": {},
+    "left": 16,
+    "right": 374,
+    "top": 77,
+    "bottom": 168.796875,
+    "width": 358,
+    "height": 91.796875
+   }
+  ],
+  ".weekstrip": [
+   {
+    "id": "",
+    "dataset": {},
+    "left": 16,
+    "right": 374,
+    "top": 249.796875,
+    "bottom": 319.59375,
+    "width": 358,
+    "height": 69.796875
+   }
+  ]
+ },
+ "OBS1_fab": {
+  "_raw": "",
+  "_err": "/private/tmp/e2e-r2/geo2.js:12\n      const el = Element.create(mp.connection, { id: r.elementId, pageId: page.id }, page.elementMap);\n                         ^\n\nTypeError: Cannot read properties of undefined (reading 'create')\n    at /private/tmp/e2e-r2/geo2.js:12:26\n    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)\n\nNode.js v22.22.3\n"
+ },
+ "OBS1_shot": {
+  "success": true,
+  "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-project-20261115-01/screenshots/round-2/explore/obs-1/01-expiry-empty-state-initial-viewport.png",
+  "imageWidth": 593,
+  "imageHeight": 1280
+ },
+ "OBS1_shotNode": {
+  "shot": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-project-20261115-01/screenshots/round-2/explore/obs-1/02-expiry-empty-state-node-shot.png"
+ },
+ "OBS1_sys": {
+  "windowWidth": 390,
+  "windowHeight": 753,
+  "screenWidth": 390,
+  "screenHeight": 844,
+  "pixelRatio": 3
+ },
+ "OBS2_seed": "[\"rm:shelf-life-manager-v1_todo\", \"rm:shelf-life-manager-v1_aikey\", \"main\", \"prefs\"]",
+ "OBS2_refresh": {
+  "success": true
+ },
+ "OBS2_home": {
+  "success": true,
+  "currentPage": {
+   "pageId": 756,
+   "path": "pages/home/index",
+   "query": {},
+   "route": "/pages/home/index",
+   "title": "保质期管家"
+  }
+ },
+ "OBS2_list": [
+  [
+   "i_obs2_1",
+   "E2ET-OBS2-物",
+   "今天",
+   "到期",
+   "即将到期"
+  ]
+ ],
+ "OBS2_tapItem": {
+  "success": true
+ },
+ "OBS2_detailPage": {
+  "success": true,
+  "currentPage": {
+   "pageId": 758,
+   "path": "pages/detail/index",
+   "query": {
+    "id": "i_obs2_1"
+   },
+   "route": "/pages/detail/index?id=i_obs2_1",
+   "title": "物品详情"
+  }
+ },
+ "OBS2_detail": {
+  "num": "今天",
+  "unit": "到期",
+  "sub": "今天到期",
+  "statusLabel": "即将到期",
+  "expiryText": "2026-11-15",
+  "invalidDate": false,
+  "pct": 0
+ },
+ "OBS2_ringText": {
+  "num": "今天",
+  "unit": "到期",
+  "sub": "今天到期"
+ },
+ "OBS2_geo": {
+  ".ring-wrap": [
+   {
+    "id": "",
+    "dataset": {},
+    "left": 117,
+    "right": 273,
+    "top": 74,
+    "bottom": 230,
+    "width": 156,
+    "height": 156
+   }
+  ],
+  ".ring-center": [
+   {
+    "id": "",
+    "dataset": {},
+    "left": 117,
+    "right": 273,
+    "top": 74,
+    "bottom": 230,
+    "width": 156,
+    "height": 156
+   }
+  ],
+  ".ring-num": [
+   {
+    "id": "",
+    "dataset": {},
+    "left": 158,
+    "right": 232,
+    "top": 109.1484375,
+    "bottom": 149.84375,
+    "width": 74,
+    "height": 40.6953125
+   }
+  ],
+  ".ring-unit": [
+   {
+    "id": "",
+    "dataset": {},
+    "left": 182,
+    "right": 208,
+    "top": 151.84375,
+    "bottom": 171.34375,
+    "width": 26,
+    "height": 19.5
+   }
+  ],
+  ".ring-sub": [
+   {
+    "id": "",
+    "dataset": {},
+    "left": 169,
+    "right": 221,
+    "top": 175.34375,
+    "bottom": 194.84375,
+    "width": 52,
+    "height": 19.5
+   }
+  ],
+  ".status-line": [
+   {
+    "id": "",
+    "dataset": {},
+    "left": 34,
+    "right": 356,
+    "top": 238,
+    "bottom": 264,
+    "width": 322,
+    "height": 26
+   }
+  ]
+ },
+ "OBS2_styles": {
+  "num": "37px",
+  "unit": "13px",
+  "sub": "13px"
+ },
+ "OBS2_shot": {
+  "success": true,
+  "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-project-20261115-01/screenshots/round-2/explore/obs-2/01-detail-ring-center.png",
+  "imageWidth": 593,
+  "imageHeight": 1280
+ },
+ "D12_page": {
+  "success": true,
+  "currentPage": {
+   "pageId": 759,
+   "path": "pages/weight/index",
+   "query": {},
+   "route": "/pages/weight/index",
+   "title": "瘦了么"
+  }
+ },
+ "D12_data": {
+  "trendHas": true,
+  "trendPts": [
+   {
+    "id": "w_obs_1",
+    "date": "2026-11-13",
+    "grams": 70000,
+    "v": 70
+   },
+   {
+    "id": "w_obs_2",
+    "date": "2026-11-14",
+    "grams": 69000,
+    "v": 69
+   },
+   {
+    "id": "w_obs_3",
+    "date": "2026-11-15",
+    "grams": 68000,
+    "v": 68
+   }
+  ],
+  "card": {
+   "title": "今日体重",
+   "value": "68",
+   "unit": "公斤",
+   "dateText": "11 月 15 日",
+   "countText": "",
+   "notToday": ""
+  },
+  "recent": [
+   {
+    "id": "w_obs_3",
+    "valueText": "68 公斤",
+    "dateText": "11 月 15 日"
+   },
+   {
+    "id": "w_obs_2",
+    "valueText": "69 公斤",
+    "dateText": "11 月 14 日"
+   },
+   {
+    "id": "w_obs_1",
+    "valueText": "70 公斤",
+    "dateText": "11 月 13 日"
+   }
+  ],
+  "empty": false
+ },
+ "D12_dom": {
+  "steps": [],
+  "page": {
+   "path": "pages/weight/index",
+   "query": {}
+  },
+  "count": 1,
+  "items": [
+   {
+    "i": 0,
+    "text": "",
+    "data-id": null
+   }
+  ]
+ },
+ "D12_wxml": "<view class=\"card-head\"><view class=\"card-title\">最近 30 天</view><view class=\"card-more\">查看趋势</view></view><view class=\"trend-box\"><canvas id=\"trendCv\" class=\"trend-cv\" type=\"2d\"></canvas></view>",
+ "D12_geo": {
+  ".trend-card": [
+   {
+    "id": "",
+    "dataset": {},
+    "left": 16,
+    "right": 374,
+    "top": 430.640625,
+    "bottom": 616.640625,
+    "width": 358,
+    "height": 186
+   }
+  ],
+  ".trend-box": [
+   {
+    "id": "",
+    "dataset": {},
+    "left": 34,
+    "right": 356,
+    "top": 496.640625,
+    "bottom": 600.640625,
+    "width": 322,
+    "height": 104
+   }
+  ],
+  ".trend-cv": [
+   {
+    "id": "trendCv",
+    "dataset": {},
+    "left": 34,
+    "right": 356,
+    "top": 496.640625,
+    "bottom": 600.640625,
+    "width": 322,
+    "height": 104
+   }
+  ]
+ },
+ "D12_shot": {
+  "success": true,
+  "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-project-20261115-01/screenshots/round-2/explore/d12/01-weight-home-trend-thumbnail.png",
+  "imageWidth": 593,
+  "imageHeight": 1280
+ },
+ "S1_page": {
+  "success": true,
+  "currentPage": {
+   "pageId": 760,
+   "path": "pages/kit/index",
+   "query": {},
+   "route": "/pages/kit/index",
+   "title": "百宝箱"
+  }
+ },
+ "S1_openJson": {
+  "success": true
+ },
+ "S1_jsonPage": {
+  "success": true,
+  "currentPage": {
+   "pageId": 761,
+   "path": "pages/kit/devtool",
+   "query": {
+    "mode": "json"
+   },
+   "route": "/pages/kit/devtool?mode=json",
+   "title": "JSON 格式化"
+  }
+ },
+ "S1_static": {
+  "hasGetClipboard": false,
+  "note": "仅静态读源码核对"
+ },
+ "S1_copyBtn": {
+  "steps": [],
+  "page": {
+   "path": "pages/kit/devtool",
+   "query": {
+    "mode": "json"
+   }
+  },
+  "count": 0,
+  "items": []
+ },
+ "S1_shotBefore": {
+  "success": true,
+  "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-project-20261115-01/screenshots/round-2/explore/s-1/01-devtool-json-before-copy.png",
+  "imageWidth": 593,
+  "imageHeight": 1280
+ },
+ "S1_copy": {
+  "steps": [],
+  "page": {
+   "path": "pages/kit/devtool",
+   "query": {
+    "mode": "json"
+   }
+  },
+  "count": 0,
+  "error": "no match for button"
+ },
+ "S1_shotAfter": {
+  "success": true,
+  "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-project-20261115-01/screenshots/round-2/explore/s-1/02-devtool-json-after-copy.png",
+  "imageWidth": 593,
+  "imageHeight": 1280
+ },
+ "S1_clip": {
+  "ok": true,
+  "len": 620,
+  "head": "{\n  \"version\": 1,\n  \"updatedAt\": 1794700000000,\n  \"tasks\": ["
+ },
+ "S1_console": {
+  "grep -n .": "1:[\"[info]\",\"[system]\",\"WeChatLib: 3.18.0 (2026.11.12 21:14:23)\"]\n--\n4:[\"[info]\",\"Lazy code loading is enabled. Only injecting required components.\"]\n5:[\"[warn]\",\"[Event] 21 listeners of event WindowInfoChanged have been added, possibly causing memory leak.\"]",
+  "grep -i warn": [
+   "[warn]",
+   "[Event] 21 listeners of event WindowInfoChanged have been added, possibly causing memory leak."
+  ],
+  "grep -i error": "",
+  "grep -i fail": "",
+  "grep -i exception": "",
+  "grep -i uncaught": "",
+  "grep -i Error": ""
+ },
+ "t1": "2026-11-15 21:25:57"
+}

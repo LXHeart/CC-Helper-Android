@@ -1,0 +1,75 @@
+{
+  "result": "PASS",
+  "batches": [
+    {
+      "mode": "success",
+      "summary": "成功 9 张 / 失败 0 张",
+      "count": 9,
+      "paths": [
+        "http://usr/cc-helper-work/work-1795139332336-1-0npfyusi4s2q-grid-1.png",
+        "http://usr/cc-helper-work/work-1795139332368-2-qav5cb26aa-grid-2.png",
+        "http://usr/cc-helper-work/work-1795139332395-3-8uzvl4llrgl-grid-3.png",
+        "http://usr/cc-helper-work/work-1795139332441-4-h6xn426gnmp-grid-4.png",
+        "http://usr/cc-helper-work/work-1795139332471-5-x11bsavc5-grid-5.png",
+        "http://usr/cc-helper-work/work-1795139332501-6-11azuka6fwg-grid-6.png",
+        "http://usr/cc-helper-work/work-1795139332527-7-nwm1fnja2j-grid-7.png",
+        "http://usr/cc-helper-work/work-1795139332552-8-8wdp0u02uf7-grid-8.png",
+        "http://usr/cc-helper-work/work-1795139332578-9-lkpoyg38rce-grid-9.png"
+      ],
+      "pixelExact": true
+    },
+    {
+      "mode": "fail1",
+      "summary": "成功 8 张 / 失败 1 张",
+      "count": 9,
+      "paths": [
+        "http://usr/cc-helper-work/work-1795139332920-10-isd74vf5mx-grid-1.png",
+        "http://usr/cc-helper-work/work-1795139332950-11-6nzlyud4frq-grid-2.png",
+        "http://usr/cc-helper-work/work-1795139332979-12-q15a9pg2f1f-grid-3.png",
+        "http://usr/cc-helper-work/work-1795139333005-13-ni3aleiz35j-grid-4.png",
+        "http://usr/cc-helper-work/work-1795139333032-14-j0jhqeate3-grid-5.png",
+        "http://usr/cc-helper-work/work-1795139333056-15-qov3g0y6t5-grid-6.png",
+        "http://usr/cc-helper-work/work-1795139333081-16-6nadsi013xd-grid-7.png",
+        "http://usr/cc-helper-work/work-1795139333110-17-s6yp2lw978h-grid-8.png",
+        "http://usr/cc-helper-work/work-1795139333138-18-rfz7l0mxos-grid-9.png"
+      ],
+      "pixelExact": true
+    },
+    {
+      "mode": "fail3",
+      "summary": "成功 8 张 / 失败 1 张",
+      "count": 9,
+      "paths": [
+        "http://usr/cc-helper-work/work-1795139333472-19-76zo8szrsyu-grid-1.png",
+        "http://usr/cc-helper-work/work-1795139333503-20-z0cpdcqfjmn-grid-2.png",
+        "http://usr/cc-helper-work/work-1795139333529-21-5hmt9s9kmts-grid-3.png",
+        "http://usr/cc-helper-work/work-1795139333556-22-9db8s5exlg6-grid-4.png",
+        "http://usr/cc-helper-work/work-1795139333581-23-jj34ibj9t-grid-5.png",
+        "http://usr/cc-helper-work/work-1795139333606-24-jwr4jxcwuyl-grid-6.png",
+        "http://usr/cc-helper-work/work-1795139333631-25-q5nreddwdyn-grid-7.png",
+        "http://usr/cc-helper-work/work-1795139333655-26-5tvs0kav96n-grid-8.png",
+        "http://usr/cc-helper-work/work-1795139333679-27-j1y2a6dqwm-grid-9.png"
+      ],
+      "pixelExact": true
+    },
+    {
+      "mode": "allfail",
+      "summary": "成功 0 张 / 失败 9 张",
+      "count": 9,
+      "paths": [
+        "http://usr/cc-helper-work/work-1795139335851-28-mahozxzs8t-grid-1.png",
+        "http://usr/cc-helper-work/work-1795139335884-29-pti61ydkfap-grid-2.png",
+        "http://usr/cc-helper-work/work-1795139335911-30-4vndre8zemx-grid-3.png",
+        "http://usr/cc-helper-work/work-1795139335973-31-o422b9dhstp-grid-4.png",
+        "http://usr/cc-helper-work/work-1795139335999-32-8ltq80eeaxb-grid-5.png",
+        "http://usr/cc-helper-work/work-1795139336026-33-2ft69dlhi6s-grid-6.png",
+        "http://usr/cc-helper-work/work-1795139336051-34-jw3bghq0zdb-grid-7.png",
+        "http://usr/cc-helper-work/work-1795139336077-35-lewl99v2gb-grid-8.png",
+        "http://usr/cc-helper-work/work-1795139336102-36-j0p3yet5w-grid-9.png"
+      ],
+      "pixelExact": true
+    }
+  ],
+  "uniquePaths": 36,
+  "exactCrops": 36
+}

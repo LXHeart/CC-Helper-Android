@@ -48,40 +48,48 @@ Page({
 
   onLoad(){
     this.setData({ L: i18n.ns("alert") });
-    // ⚠️ **r39 · 补 `.catch`**（UX-A-29 / 判据 D-5）：读盘失败 → 错误态 + 重试，**不许**显示空态。
-    getApp().globalData.ready.then(() => this.render())
-      .catch(() => this.setData({ loading: false, loadError: true }));
   },
 
   onShow(){
+    this._visible = true;
     fmt.setNavTitle("alert.title");
     // ⚠️ **不再有「取 TabBar 实例」的页面 API**（AS-1 方案 A · D-213）：全仓已无 tab 页 → 框架不再挂载 TabBar
     //   → 原来的「隐藏底栏」是**空操作** → 直接删（提醒中心本就无底栏）。
     if (!getApp().globalData.ready) return;
-    getApp().globalData.ready.then(() => this.render())
+    getApp().globalData.ready.then(() => { if (this._visible) this.render(); })
       .catch(() => this.setData({ loading: false, loadError: true }));
   },
+
+  onHide(){ this._visible = false; this._scanVersion = (this._scanVersion || 0) + 1; },
+  onUnload(){ this._visible = false; this._scanVersion = (this._scanVersion || 0) + 1; },
 
   /** ⚠️ **r39 · 重试**（判据 D-4：错误态必须有可点的「重试」元素）。 */
   onRetry(){
     this.setData({ loading: true, loadError: false });
     const app = getApp();
-    if (!app.globalData.ready){
-      this.setData({ loading: false, loadError: true });
-      return;
-    }
-    app.globalData.ready.then(() => this.render())
+
+    return app.reloadData({ readOnly: true }).then(() => this.render(true))
       .catch(() => this.setData({ loading: false, loadError: true }));
   },
 
-  render(){
+  render(readOnly){
+    if (getApp().globalData.loadError){ this.setData({ loading: false, loadError: true }); return; }
+    if (this.data.loadError) this.setData({ loadError: false });
+    if (!readOnly){
+      const version = this._scanVersion = (this._scanVersion || 0) + 1;
+      alerts.scanAll((scan) => {
+        if (this._visible === false || version !== this._scanVersion) return;
+        try{
+          this.render(true);
+          if (scan.ok) this.showScanTips(scan);
+        }catch(e){ this.setData({ loading: false, loadError: true }); }
+      });
+      return;
+    }
     const db = core.getDB();
     const L = i18n.ns("alert");
     const U = i18n.ns("unit");
     const H = i18n.ns("home");
-
-    // 扫描（置位去重位 + 终局提示）
-    const scan = alerts.scanAll();
 
     const all = db.items.map(core.decorate);
     const unread = core.unreadAlerts();
@@ -141,14 +149,7 @@ Page({
       mutedTitle: i18n.fmt(L.mutedTitle, { n: muted.length }),
       emptyKind: emptyKind,
       emptyText: emptyText,
-      finals: scan.finals.map(function(f){
-        const days = Math.abs(f.days || 0);
-        return {
-          name: f.name,
-          days: days,
-          text: i18n.fmt(L.finalBody, { name: f.name, days: days })
-        };
-      })
+      finals: []
     });
 
     track.track("alert_center_view", {
@@ -156,6 +157,14 @@ Page({
       expired: expired.length,
       expiring: expiring.length
     });
+  },
+
+  showScanTips(scan){
+    const L = i18n.ns("alert");
+    this.setData({ finals: scan.finals.map(function(f){
+      const days = Math.abs(f.days || 0);
+      return { name: f.name, days: days, text: i18n.fmt(L.finalBody, { name: f.name, days: days }) };
+    }) });
 
     // 终局提示（**优先于**普通提醒提示）
     // ⚠️ 统一免打扰调度（CR-008）：免打扰期间不弹终局 toast。

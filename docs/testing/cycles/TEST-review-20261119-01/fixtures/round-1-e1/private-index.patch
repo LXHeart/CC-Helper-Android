@@ -1,0 +1,12 @@
+diff --git a/docs/testing/coverage.md b/docs/testing/history/2026-10-28-defect-fix-e2e/coverage.md
+similarity index 100%
+rename from docs/testing/coverage.md
+rename to docs/testing/history/2026-10-28-defect-fix-e2e/coverage.md
+diff --git a/docs/testing/test-cases.md b/docs/testing/history/2026-10-28-defect-fix-e2e/test-cases.md
+similarity index 100%
+rename from docs/testing/test-cases.md
+rename to docs/testing/history/2026-10-28-defect-fix-e2e/test-cases.md
+diff --git a/docs/testing/test-plan.md b/docs/testing/history/2026-10-28-defect-fix-e2e/test-plan.md
+similarity index 100%
+rename from docs/testing/test-plan.md
+rename to docs/testing/history/2026-10-28-defect-fix-e2e/test-plan.md

@@ -1,0 +1,40 @@
+{
+  "schema": "fused-file-baseline-v1",
+  "algorithm": "sha256(utf8(LF.join(sorted_path + \":\" + sha256(file_bytes))));no-final-LF",
+  "path_base": "project-root",
+  "root": "/Users/LXH/claude/CC Helper",
+  "files": [
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-a3-independent.log",
+      "size": 16575,
+      "sha256": "2fd7de8dcc395b3af41a2990b0892ab1449f49ce5cbe46d6f854ee69cf198d63"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-a3-record.md",
+      "size": 11333,
+      "sha256": "fbe6e92b03483964251578a1ff566c3a4a3d67382efb443f0039e9bb32dba90c"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-a3-source-after.json",
+      "size": 7135,
+      "sha256": "ce67748f28be579bbab9ab9747a84c3ab7581fdd1367e62516fa9e76b0c1ef3c"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-a3-test-baseline.json",
+      "size": 9558,
+      "sha256": "e9fc6d085e5dc627ea0fd3c0e546bb947e9b1195d7c6a20b43925bbd78754d23"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/root-a3-02-rate-limit-checkpoint.md",
+      "size": 1697,
+      "sha256": "dac96c934e55a4032c8b936f791fafef8c28b8cf29dfec61e1c807d97ec78ef8"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/root-a3-02-recovery.jsonl",
+      "size": 5061,
+      "sha256": "2555ea4de743b0a0e0db7ea107a848c21e27a88bfe594d2c70b41ae53e872702"
+    }
+  ],
+  "aggregate_sha256": "21bd636348af7ec0159305912a2b81fa8731689d3dd68802b147cba8a943e728",
+  "reason": "Only pages/weight/add.js changed; TC008 reader/overview/export/L1/App and common fixtures unchanged. Prior 38 PASS reused, not rerun or added to current 72. Root artifacts are mechanical environment recovery evidence, not QA business verdict."
+}

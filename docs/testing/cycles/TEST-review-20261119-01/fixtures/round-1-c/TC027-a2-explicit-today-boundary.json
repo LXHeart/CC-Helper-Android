@@ -1,0 +1,36 @@
+{
+  "log": [
+    {
+      "op": "authorize",
+      "scope": "scope.record",
+      "at": 1795107323320,
+      "controlled": true
+    },
+    {
+      "op": "rec-start",
+      "at": 1795107323320
+    },
+    {
+      "op": "rec-stop",
+      "at": 1795107324232
+    },
+    {
+      "op": "asr-intercept",
+      "at": 1795107324241,
+      "outbound": false
+    },
+    {
+      "op": "extract-held",
+      "at": 1795107324242,
+      "outbound": false
+    },
+    {
+      "op": "extract-release",
+      "at": 1795107325119,
+      "outbound": false
+    }
+  ],
+  "counts": {},
+  "pending": [],
+  "clipboard": []
+}

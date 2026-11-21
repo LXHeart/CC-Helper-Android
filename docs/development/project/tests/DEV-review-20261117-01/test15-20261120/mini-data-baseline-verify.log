@@ -1,0 +1,15 @@
+{
+  "schema": "fused-file-baseline-v1",
+  "ok": false,
+  "changed_files": [
+    "miniprogram/pages/alert/index.js",
+    "miniprogram/pages/home/index.js",
+    "miniprogram/pages/todo/index.js",
+    "miniprogram/utils/alerts.js",
+    "miniprogram/utils/storage.js",
+    "miniprogram/utils/todo-store.js",
+    "miniprogram/utils/todo.js",
+    "miniprogram/utils/track.js"
+  ],
+  "aggregate_sha256": "9c46c0482af82afd6ff5c9a7e3e0b016a78a655a0b556f70004d4146799b1c07"
+}

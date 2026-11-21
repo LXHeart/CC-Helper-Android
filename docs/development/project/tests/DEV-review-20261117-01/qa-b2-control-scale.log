@@ -1,0 +1,36 @@
+TAP version 13
+# Loaded in-memory inverse: scale
+# Subtest: TC014-01 1000-to-640 scales every coordinate and dimension by 0.64
+not ok 1 - TC014-01 1000-to-640 scales every coordinate and dimension by 0.64
+  ---
+  duration_ms: 13.300833
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/review-b2-collage.test.js:52:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The expression evaluated to a falsy value:
+    
+      assert.ok(Math.abs(x-expected[j])<1e-9)
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    /Users/LXH/claude/CC Helper/miniprogram/tests/review-b2-collage.test.js:54:114
+    Array.forEach (<anonymous>)
+    /Users/LXH/claude/CC Helper/miniprogram/tests/review-b2-collage.test.js:54:92
+    async using (/Users/LXH/claude/CC Helper/miniprogram/tests/review-b2-collage.test.js:22:57)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 68.322375

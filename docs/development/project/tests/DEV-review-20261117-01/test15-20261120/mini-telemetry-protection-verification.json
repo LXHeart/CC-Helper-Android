@@ -1,0 +1,90 @@
+{
+  "code": {
+    "fileCount": 1,
+    "manifest": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/mini-telemetry-code-baseline.json",
+    "verification": {
+      "schema": "fused-file-baseline-v1",
+      "ok": true,
+      "changed_files": [],
+      "aggregate_sha256": "b2592dbe56e8752af9d7a1347252854a002337bf51ccd42d05fdd143bf4424a7"
+    }
+  },
+  "production": {
+    "fileCount": 35,
+    "manifest": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/mini-telemetry-production-baseline.json",
+    "verification": {
+      "schema": "fused-file-baseline-v1",
+      "ok": true,
+      "changed_files": [],
+      "aggregate_sha256": "0f6f6a3c99b564a6c215d6a4214040ac06d6397cb818c9ed615aeeecdc299b06"
+    }
+  },
+  "full": {
+    "fileCount": 1155,
+    "manifest": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/mini-telemetry-full-baseline.json",
+    "verification": {
+      "schema": "fused-file-baseline-v1",
+      "ok": true,
+      "changed_files": [],
+      "aggregate_sha256": "eb0ff515fece0f005506ffdd591ff33f6d6c4a7da9766014d46f153c44ac597e"
+    }
+  },
+  "input-delta": {
+    "manifest": "arch-telemetry-input-baseline.json",
+    "exitCode": 1,
+    "verification": {
+      "schema": "fused-file-baseline-v1",
+      "ok": false,
+      "changed_files": [
+        "miniprogram/utils/track.js"
+      ],
+      "aggregate_sha256": "eb0ff515fece0f005506ffdd591ff33f6d6c4a7da9766014d46f153c44ac597e"
+    }
+  },
+  "production-delta": {
+    "manifest": "test15-review-production-baseline.json",
+    "exitCode": 1,
+    "verification": {
+      "schema": "fused-file-baseline-v1",
+      "ok": false,
+      "changed_files": [
+        "miniprogram/utils/track.js"
+      ],
+      "aggregate_sha256": "0f6f6a3c99b564a6c215d6a4214040ac06d6397cb818c9ed615aeeecdc299b06"
+    }
+  },
+  "formal-tests": {
+    "manifest": "test15-gates-tests-baseline.json",
+    "exitCode": 0,
+    "verification": {
+      "schema": "fused-file-baseline-v1",
+      "ok": true,
+      "changed_files": [],
+      "aggregate_sha256": "d52836ab5097e6c8b0663a518512e066c4210c038d19f6e246055d8509a76d4e"
+    }
+  },
+  "tools": {
+    "manifest": "qa-gates-repair-tools-baseline.json",
+    "exitCode": 0,
+    "verification": {
+      "schema": "fused-file-baseline-v1",
+      "ok": true,
+      "changed_files": [],
+      "aggregate_sha256": "ef3536a86c47a150344ec4a629a81189af4a9e0c9c1ac3e0303d17fc3f54d4ff"
+    }
+  },
+  "staged": {
+    "exact": true,
+    "sha256": "ac21981b4ae32af921415e1f5607a58e0f8560c6265b597591f0130b8fe7ed08"
+  },
+  "sourceDelta": {
+    "changedFiles": [
+      "miniprogram/utils/track.js"
+    ],
+    "exactExpectedReplacement": true,
+    "unchangedInputFiles": 1154,
+    "beforeSha256": "adae7e5d61b6bd48e869b5492d3f93a770de4a89c538ef2ef9171ea52c9bd796",
+    "afterSha256": "f856adecaba8e1737f30e548e050decc2b09c7d9ff62734b5674b006837a0ae5"
+  },
+  "capturedAt": "2026-11-20T05:07:55.076903+00:00"
+}

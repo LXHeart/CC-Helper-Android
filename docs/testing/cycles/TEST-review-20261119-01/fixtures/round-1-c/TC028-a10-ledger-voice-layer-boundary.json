@@ -1,0 +1,19 @@
+{
+  "log": [
+    {
+      "op": "rec-stop",
+      "at": 1795109518367
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795109519312,
+      "n": 1
+    }
+  ],
+  "counts": {
+    "getStorage:shelf-life-manager-v1_todo": 1
+  },
+  "pending": [],
+  "clipboard": []
+}

@@ -1,0 +1,17 @@
+{
+  "label": "delete-3",
+  "allRulesHit": true,
+  "expected": "preserved",
+  "firstMaintenance": false,
+  "firstDone": "",
+  "recoveredMaintenance": false,
+  "recoveredDone": "",
+  "fiveExact": true,
+  "sixAbsent": false,
+  "journalPresent": false,
+  "noFalseDone": true,
+  "secondWriteThreshold": 15,
+  "secondWriteRecordsPreserved": true,
+  "draftName": "TR19-B-preserve-delete-3",
+  "draftPreserved": true
+}

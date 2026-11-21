@@ -1,0 +1,1 @@
+function(){var s=getApp()._miniA3;s.failRead=false;wx.getStorage=s.normalGet;delete s.normalGet;return {retryReady:true};}

@@ -316,9 +316,9 @@ function addMonthsISO(iso, n){
 
 /** 把任意输入规整成**整数分**（不合法的 → `null`）。 */
 function toIntFen(v){
+  if (typeof v !== "number" && (typeof v !== "string" || !v.trim())) return null;
   const n = Number(v);
-  if (!isFinite(n)) return null;
-  return Math.round(n);
+  return Number.isSafeInteger(n) && n >= LEDGER_MIN_FEN && n <= LEDGER_MAX_FEN ? n : null;
 }
 
 /**
@@ -342,6 +342,35 @@ function validateEntry(p, todayISO){
     return { ok:false, err:LEDGER_ERR.categoryInvalid };
   }
   return { ok:true };
+}
+
+/** 模块允许可靠数字字符串与待校正日期；总览仍使用严格持久记录资格。 */
+function isReadableEntry(entry){
+  return !!entry && typeof entry === "object" && !Array.isArray(entry)
+    && typeof entry.id === "string" && !!entry.id.trim()
+    && (entry.type === LEDGER_TYPE_EXPENSE || entry.type === LEDGER_TYPE_INCOME)
+    && Number.isSafeInteger(entry.createdAt) && entry.createdAt >= 0
+    && toIntFen(entry.amountFen) !== null;
+}
+
+function isReadableEntries(entries){
+  if (!Array.isArray(entries)) return false;
+  const ids = new Set();
+  return entries.every(function(entry){
+    if (!isReadableEntry(entry) || ids.has(entry.id)) return false;
+    ids.add(entry.id);
+    return true;
+  });
+}
+
+/** 持久记录的聚合字段必须原本合法，不对坏金额取整、转型或补零。 */
+function isValidSummaryEntry(entry){
+  return !!entry && typeof entry === "object" && !Array.isArray(entry)
+    && typeof entry.id === "string" && !!entry.id.trim()
+    && (entry.type === LEDGER_TYPE_EXPENSE || entry.type === LEDGER_TYPE_INCOME)
+    && typeof entry.date === "string" && validateDate(entry.date).ok
+    && Number.isSafeInteger(entry.amountFen)
+    && entry.amountFen >= LEDGER_MIN_FEN && entry.amountFen <= LEDGER_MAX_FEN;
 }
 
 /**
@@ -486,7 +515,7 @@ function groupByDate(entries, todayISO){
     const items = entryListOrder(byDate[date]);
     let expenseFen = 0;
     items.forEach(function(e){
-      if (e && e.type === LEDGER_TYPE_EXPENSE) expenseFen += Number(e.amountFen) || 0;
+      if (e && e.type === LEDGER_TYPE_EXPENSE) expenseFen += Number(e.amountFen);
     });
     let key = "date";
     if (date && date === today) key = "today";
@@ -506,7 +535,7 @@ function monthEntries(entries, mKey){
   const k = (mKey == null) ? "" : String(mKey);
   if (!/^\d{4}-\d{2}$/.test(k)) return [];
   return (entries || []).filter(function(e){
-    return String((e && e.date) || "").slice(0, 7) === k;
+    return !!e && monthKey(e.date) === k;
   });
 }
 
@@ -522,7 +551,7 @@ function monthSummary(entries, mKey){
   let expenseFen = 0;
   let incomeFen = 0;
   list.forEach(function(e){
-    const v = Number((e && e.amountFen) || 0);
+    const v = Number(e.amountFen);
     if (e && e.type === LEDGER_TYPE_INCOME) incomeFen += v;
     else expenseFen += v;
   });
@@ -553,7 +582,7 @@ function daySummary(entries, dateISO){
   let expenseFen = 0;
   let incomeFen = 0;
   list.forEach(function(e){
-    const v = Number((e && e.amountFen) || 0);
+    const v = Number(e.amountFen);
     if (e && e.type === LEDGER_TYPE_INCOME) incomeFen += v;
     else expenseFen += v;
   });
@@ -585,7 +614,7 @@ function categoryShare(entries, mKey, type){
   list.forEach(function(e){
     const id = String((e && e.categoryId) || "");
     if (!byCat[id]) byCat[id] = { categoryId: id, amountFen: 0, count: 0 };
-    byCat[id].amountFen += Number(e.amountFen) || 0;
+    byCat[id].amountFen += Number(e.amountFen);
     byCat[id].count += 1;
   });
   const rows = Object.keys(byCat).map(function(k){ return byCat[k]; });
@@ -665,8 +694,8 @@ function trendMonths(entries, todayISO){
     let incomeFen = 0;
     list.forEach(function(e){
       if (!e) return;
-      if (String(e.date || "").slice(0, 7) !== key) return;
-      const v = Number(e.amountFen) || 0;
+      if (monthKey(e.date) !== key) return;
+      const v = Number(e.amountFen);
       if (e.type === LEDGER_TYPE_INCOME) incomeFen += v;
       else expenseFen += v;
     });
@@ -735,6 +764,9 @@ module.exports = {
   addMonthsISO: addMonthsISO,
   // 账目
   validateEntry: validateEntry,
+  isValidSummaryEntry: isValidSummaryEntry,
+  isReadableEntry: isReadableEntry,
+  isReadableEntries: isReadableEntries,
   makeEntry: makeEntry,
   editEntry: editEntry,
   // 列表与统计

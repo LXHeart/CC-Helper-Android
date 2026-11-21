@@ -1,0 +1,4 @@
+
+2026-11-17 13:11:36 Asia/Shanghai QA工程首轮检查点：npm959/959 PASS，selfcheck3红归文档计数漂移及连带（源码240→253、tests42→52、693→959），dod无阻塞；minicheck31红待分类，多数旧读取资格fixture/静态锚，另img.wxml:19结果图缺aria-label/role为UX-A04候选源BUG，UX-A21的collage禁用与overview重试提示需区分。precheck-run1误与minicheck在途重叠，QA已仅停自己的新precheck树(-15)、保方法错，minicheck正常结束后run2串行。root要求先完成六门槛原输出和有据分类，源码a11y集中给mini，非BUG016同因不机械累加作B-02连续失败/升级。
+
+2026-11-17 13:20:08 Asia/Shanghai QA工程分类收敛：六门槛npm959全绿/DoD绿/optimize绿，selfcheck红3、mini红31、precheck661中13失配。mini31拆18前置（17埋点+1终局提醒，setDB/假ready未load）、9旧形状静态识别、2文档漂移/依赖、2生产UX检查；UX-A21内2个collage真实缺口及overview解析误报。独立真实storage.load探针对照前0/50事件/0终局→后50/50事件/1终局且二次0，只证明前置归因，不冒称原31已重跑。数字按docnums口径独立枚举/TAP核253文件/52 test.js/959，文档尚未改。BUG017/018与原始证据即将冻结。

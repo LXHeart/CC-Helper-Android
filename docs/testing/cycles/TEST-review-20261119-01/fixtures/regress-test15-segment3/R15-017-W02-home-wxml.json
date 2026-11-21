@@ -1,0 +1,1 @@
+"<view class=\"topbar\"><view class=\"topbar-l\"><view class=\"topbar-t\">瘦了么</view><view class=\"topbar-s\">记下体重，看见变化</view></view><view class=\"topbar-btn\">设置</view></view><view class=\"card err-card\"><view class=\"err-t\">读取失败</view><button class=\"btn-ghost retry-btn\">重试</button></view>"

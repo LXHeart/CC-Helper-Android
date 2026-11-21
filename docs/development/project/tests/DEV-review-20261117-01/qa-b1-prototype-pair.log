@@ -1,0 +1,32 @@
+CONTROLS [
+  { text: '‹ 总览', act: undefined, id: '', disabled: false },
+  { text: '100KB', act: 'tkb', id: '', disabled: false },
+  { text: '200KB', act: 'tkb', id: '', disabled: false },
+  { text: '500KB', act: 'tkb', id: '', disabled: false },
+  { text: '1000KB', act: 'tkb', id: '', disabled: false },
+  { text: '试压一次', act: 'compress', id: '', disabled: false },
+  { text: '保存到相册', act: 'export', id: '', disabled: false }
+]
+TEXT ‹
+图片压缩
+‹ 总览
+原图：256 × 192 px
+目标大小
+KB
+100KB
+200KB
+500KB
+1000KB
+最多迭代 5 次；压不到就如实告诉你最接近多少。
+处理链路：选图 → 解码（必要时降采样）→ 变换 → 体积控制 → 预览 → 导出。
+不调用任何识别通道，图片不出网。
+试压一次
+保存到相册
+locator.screenshot: Timeout 7000ms exceeded.
+Call log:
+[2m  - waiting for locator('#pg-kit .phone')[22m
+
+    at /Users/LXH/claude/CC Helper/docs/development/project/tests/DEV-review-20261117-01/qa-b1-prototype-pair.cjs:4:922 {
+  log: [ "  - waiting for locator('#pg-kit .phone')" ],
+  name: 'TimeoutError'
+}

@@ -1,0 +1,105 @@
+REVERSE MUTATION IN TEMPORARY COPY
+FILE: utils/storage.js
+BEFORE: if (!ok) console.warn("storageRemoveFailed", key);
+AFTER: if (!ok) console.warn("storageRemoveFailed", key, wx.getStorageSync(key));
+COMMAND: ['node', '--test', '--test-name-pattern=failure emits safe code/key', '/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/qa-a1-02-sensitivity-7io4q331/miniprogram/tests/review-a1-02-retry.test.js']
+TAP version 13
+# Subtest: TC-review-A1-LOG-A102-01 main failure emits safe code/key only and never raw values/error body
+not ok 1 - TC-review-A1-LOG-A102-01 main failure emits safe code/key only and never raw values/error body
+  ---
+  duration_ms: 19.668209
+  type: 'test'
+  location: '/private/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/qa-a1-02-sensitivity-7io4q331/miniprogram/tests/review-a1-02-retry.test.js:87:56'
+  failureType: 'testCodeFailure'
+  error: |-
+    The expression evaluated to a falsy value:
+    
+      assert(logs.some(a=>a.length===2&&a[0]==='storageRemoveFailed'&&a[1]===key))
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (/private/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/qa-a1-02-sensitivity-7io4q331/miniprogram/tests/review-a1-02-retry.test.js:95:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: TC-review-A1-LOG-A102-01 prefs failure emits safe code/key only and never raw values/error body
+not ok 2 - TC-review-A1-LOG-A102-01 prefs failure emits safe code/key only and never raw values/error body
+  ---
+  duration_ms: 2.735667
+  type: 'test'
+  location: '/private/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/qa-a1-02-sensitivity-7io4q331/miniprogram/tests/review-a1-02-retry.test.js:87:56'
+  failureType: 'testCodeFailure'
+  error: |-
+    The expression evaluated to a falsy value:
+    
+      assert(logs.some(a=>a.length===2&&a[0]==='storageRemoveFailed'&&a[1]===key))
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (/private/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/qa-a1-02-sensitivity-7io4q331/miniprogram/tests/review-a1-02-retry.test.js:95:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: TC-review-A1-LOG-A102-01 corrupted failure emits safe code/key only and never raw values/error body
+not ok 3 - TC-review-A1-LOG-A102-01 corrupted failure emits safe code/key only and never raw values/error body
+  ---
+  duration_ms: 2.079792
+  type: 'test'
+  location: '/private/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/qa-a1-02-sensitivity-7io4q331/miniprogram/tests/review-a1-02-retry.test.js:87:56'
+  failureType: 'testCodeFailure'
+  error: |-
+    The expression evaluated to a falsy value:
+    
+      assert(logs.some(a=>a.length===2&&a[0]==='storageRemoveFailed'&&a[1]===key))
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (/private/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/qa-a1-02-sensitivity-7io4q331/miniprogram/tests/review-a1-02-retry.test.js:95:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: TC-review-A1-LOG-A102-01 aikey failure emits safe code/key only and never raw values/error body
+not ok 4 - TC-review-A1-LOG-A102-01 aikey failure emits safe code/key only and never raw values/error body
+  ---
+  duration_ms: 1.932709
+  type: 'test'
+  location: '/private/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/qa-a1-02-sensitivity-7io4q331/miniprogram/tests/review-a1-02-retry.test.js:87:56'
+  failureType: 'testCodeFailure'
+  error: |-
+    The expression evaluated to a falsy value:
+    
+      assert(logs.some(a=>a.length===2&&a[0]==='storageRemoveFailed'&&a[1]===key))
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (/private/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/qa-a1-02-sensitivity-7io4q331/miniprogram/tests/review-a1-02-retry.test.js:95:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 0
+# fail 4
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 78.222709
+
+EXIT_CODE: 1

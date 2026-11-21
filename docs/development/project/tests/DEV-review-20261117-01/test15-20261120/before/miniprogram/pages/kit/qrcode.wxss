@@ -1,0 +1,43 @@
+/* P8 百宝箱 · 二维码生成页（只生成，不解码） */
+
+/* 多行输入（链接 / 短句都可能挺长 → 单行输入框装不下） */
+.area{
+  width:100%; height:120px; box-sizing:border-box; margin-top:8rpx;
+  font-size:26rpx; color:#29251f; line-height:1.5;
+  padding:20rpx; border:2rpx solid #917d6d; border-radius:16rpx; background:#fffdfa;
+}
+
+.row{ display:flex; align-items:center; justify-content:space-between; padding:20rpx 0; }
+.label{ font-size:28rpx; color:#4a443c; flex:0 0 auto; margin-right:24rpx; }
+/* ⚠️ **热区 ≥ 44×44**（PRD DoD 39 / §8.2）：选择器**显式声明** `height:88rpx` ——
+ *    不声明的话渲染高度只有「字号 + 内边距」≈29px，而闸门只查**声明值**（查不到 → 假绿）。 */
+.pick{
+  flex:1; min-width:0; height:44px; text-align:right; font-size:30rpx; color:#29251f;
+  padding:0 20rpx; border:2rpx solid #917d6d; border-radius:16rpx; background:#fffdfa;
+}
+
+/* 画布台面（白底方块；矩阵按**整数倍**缩放后居中）——
+ * ⚠️ **边框用 box-shadow 而不是 border**：border 会占掉盒子的内边距 →
+ *   画布的 CSS 尺寸就会被压成非整数倍 → 矩阵边缘被插值 → 可能扫不出。 */
+.stage-wrap{ position:relative; margin:0 auto; border-radius:16rpx; box-shadow:0 0 0 2rpx #ded5c8; }
+.cv{ display:block; }
+.stage-empty{ position:absolute; left:0; right:0; top:46%; text-align:center; font-size:24rpx; color:#6a635a; }
+
+.info{ font-size:24rpx; color:#6a635a; margin-top:20rpx; text-align:center; }
+.ops{ display:flex; margin-top:24rpx; }
+.ops .btn-ghost{ flex:1; min-width:0; }
+.hint{ font-size:24rpx; color:#6a635a; margin-top:20rpx; }
+
+.err{ margin-top:20rpx; padding:20rpx 24rpx; border-radius:16rpx; background:#f3dfd6; }
+
+/* —— 焦点态（UX-A-07 · §3.2）——
+ * ⚠️ **每个 `<input>` / `<textarea>` 都带 `focus-class="input-focus"`** → 键盘弹出时
+ *   用户能看到焦点在哪（原先 58 个输入框零焦点样式）。
+ * ⚠️ **颜色取 `app.wxss` 的 `page{}` 令牌字面量**（不得写 `var(--x)`：小程序 WXSS 的
+ *   变量展开无官方承诺 → 令牌化只认字面量）：
+ *   - `border-color:#4d3045` = `--primary`（梅子紫主色）
+ *   - `box-shadow` 里的 `rgba(63,48,36,.24)` = `--shadow-e3` 已登记的暖棕阴影色
+ * ⚠️ **不写 `color:`** —— 焦点态只改描边与焦点环，不碰文字通道（J1/J2 红线）。
+ * ⚠️ **放在文件末尾** → 同特异性下后出现者胜 → 覆盖各页 `.input` / `.area` 的 border 简写。
+ */
+.input-focus{ border-color:#4d3045; box-shadow:0 0 0 4rpx rgba(63,48,36,.24); }

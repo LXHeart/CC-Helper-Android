@@ -74,6 +74,7 @@ const EXTRACT_PROMPT = [
 ].join("");
 /** 密钥的**独立** storage key（§7.3）—— 不并进 `DB` → 结构上就进不了导出。 */
 const KEY_STORAGE = "shelf-life-manager-v1_aikey";
+const storageRuntime = require("./storage-runtime.js");
 
 /* ---------------- 密钥（设备本地） ---------------- */
 
@@ -83,7 +84,15 @@ const KEY_STORAGE = "shelf-life-manager-v1_aikey";
  */
 function getKey(){
   let k = "";
-  try { k = wx.getStorageSync(KEY_STORAGE) || ""; } catch(e){ k = ""; }
+  if (!storageRuntime.isOpen()){
+    const saved = storageRuntime.view(KEY_STORAGE);
+    k = saved.state === storageRuntime.PRESENT ? saved.raw : "";
+  }else{
+    try {
+      k = wx.getStorageSync(KEY_STORAGE) || "";
+      storageRuntime.remember(KEY_STORAGE, { state: storageRuntime.PRESENT, raw: k });
+    } catch(e){ k = ""; }
+  }
   if (typeof k !== "string") return "";
   k = k.trim();
   if (!k || !/^sk-/.test(k)) return "";
@@ -110,6 +119,7 @@ function maskKey(k){
  * @returns {{ok:boolean, msg?:string}} 失败时给出**可读**的原因（不静默）
  */
 function setKey(raw){
+  if (!storageRuntime.isOpen()) return { ok: false, msg: storageRuntime.reason() };
   const k = typeof raw === "string" ? raw.trim() : "";
   if (!k) return { ok: false, msg: "empty" };
   if (!/^sk-/.test(k)) return { ok: false, msg: "format" };
@@ -125,8 +135,14 @@ function setKey(raw){
  *  ⚠️ 返回「密钥是否真的不在了」（CR-009）：同步删除抛错**不得**被吞成成功 ——
  *    删完回读一次，还在就返回 false，调用方（设置页）据此如实提示并展示真实配置状态。 */
 function clearKey(){
-  try{ wx.removeStorageSync(KEY_STORAGE); }catch(e){ /* 抛错不中断：回读确认才是裁决 */ }
-  return !getKey();
+  if (!storageRuntime.isOpen()) return false;
+  try{ wx.removeStorageSync(KEY_STORAGE); return true; }catch(e){
+    // Only confirmed key absence can turn a reported failure into success.
+    try{
+      const info = wx.getStorageInfoSync();
+      return !!info && Array.isArray(info.keys) && info.keys.indexOf(KEY_STORAGE) < 0;
+    }catch(ignore){ return false; }
+  }
 }
 
 /* ---------------- 语音识别 ---------------- */

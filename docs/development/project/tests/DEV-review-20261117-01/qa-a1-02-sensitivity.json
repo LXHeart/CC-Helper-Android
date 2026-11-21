@@ -1,0 +1,30 @@
+{
+  "time": "2026-11-17T06:33:56.369389+08:00",
+  "productionUntouched": true,
+  "results": [
+    {
+      "mutation": "remove-timer-identity",
+      "source": "pages/todo/index.js",
+      "pattern": "A102-01|A102-03",
+      "exit": 1,
+      "assertionFailure": true,
+      "detected": true
+    },
+    {
+      "mutation": "remove-lifecycle-version",
+      "source": "pages/todo/index.js",
+      "pattern": "A102-04",
+      "exit": 1,
+      "assertionFailure": true,
+      "detected": true
+    },
+    {
+      "mutation": "log-private-raw",
+      "source": "utils/storage.js",
+      "pattern": "failure emits safe code/key",
+      "exit": 1,
+      "assertionFailure": true,
+      "detected": true
+    }
+  ]
+}

@@ -1,0 +1,205 @@
+{
+  "schema": 1,
+  "time": "2026-11-20T19:21:51.579359+08:00",
+  "scope": "TEST15 segment2 28 parameter packages plus 3 direct impact checks; not whole TC or cycle acceptance",
+  "packages": [
+    {
+      "id": "R15-003-T02",
+      "status": "BLOCKED",
+      "memberFacts": "list-save、empty-save均业务PASS：自动回同列表/今天/没定日期，新id视口rect相交、仅增1、旁项exact",
+      "remainingOrBoundary": "两成员图片独立视觉待判；总览保存todo004旧FAIL不受本包影响"
+    },
+    {
+      "id": "R15-028-T01",
+      "status": "BLOCKED",
+      "memberFacts": "cross-source-cancel：总览取消/列表续稿/原tab滚动取消/总览续稿/零写全PASS；empty-cancel：空列表取消/续稿/零写全PASS",
+      "remainingOrBoundary": "两成员继续草稿可见判据待视觉；焦点仍旧BLOCKED"
+    },
+    {
+      "id": "R15-013-T01",
+      "status": "BLOCKED",
+      "memberFacts": "A拒写及cold、独立可达C拒写及cold、修合法源真实A成功均PASS",
+      "remainingOrBoundary": "A失败后错误态隐藏C，原要求连续A→C仍不可达；拆成员方法待设计核"
+    },
+    {
+      "id": "R15-013-T02",
+      "status": "BLOCKED",
+      "memberFacts": "同页两真实行补证A hold/B排队/A fail/B success/cold/A retry均PASS",
+      "remainingOrBoundary": "双真实页面重叠未建立：第二页loading无B控件；同页不代签双页"
+    },
+    {
+      "id": "R15-014-T01",
+      "status": "PASS",
+      "memberFacts": "a2先确认重复A完成且后继1/pending0，再加null真实有效undo拒写与cold PASS；修源重建undo正控PASS",
+      "remainingOrBoundary": "原attempt后继未落盘而抢读的FAIL保留为方法无效，不是修复回归"
+    },
+    {
+      "id": "R15-014-T02",
+      "status": "BLOCKED",
+      "memberFacts": "A取消完成坏源拒写/cold、独立C拒写/cold、修源仅A恢复PASS",
+      "remainingOrBoundary": "连续A→C错误态不可达；拆成员方法待设计核"
+    },
+    {
+      "id": "R15-014-T03",
+      "status": "BLOCKED",
+      "memberFacts": "重复后继1→undo删除、连续A/B仅撤最新B、已完成checkbox无动作、展开取消、自然超时/cold全PASS",
+      "remainingOrBoundary": "精确4999/5000ms原BLOCKED保留"
+    },
+    {
+      "id": "R15-014-T04",
+      "status": "PASS",
+      "memberFacts": "合法undo首fail1→C第二正常完成→cold保A/后继→重新产生合法undo并成功均PASS",
+      "remainingOrBoundary": "本包局部正证，不代整个014"
+    },
+    {
+      "id": "R15-014-T05",
+      "status": "PASS",
+      "memberFacts": "合法取消完成首fail1→C第二正常完成→cold A未恢复→实际重试仅恢复A及计数均PASS",
+      "remainingOrBoundary": "本包局部正证，不代整个014"
+    },
+    {
+      "id": "R15-015-T01",
+      "status": "BLOCKED",
+      "memberFacts": "坏源拒写/cold；合法fail→编辑C/草稿→cold→retry；独立成功仅清done/cold；old168h近7天0但旧done2被删且保C/新草稿均PASS",
+      "remainingOrBoundary": "真实原生确认和成功清后不可达旧undo旧BLOCKED"
+    },
+    {
+      "id": "R15-018-T01",
+      "status": "BLOCKED",
+      "memberFacts": "cancel/fail/success三个成员raw与旁键、三原表单逐页回栈顶、cold均PASS；success草稿失效；a4列表入口cancel/fail续同草稿均PASS",
+      "remainingOrBoundary": "native确认及a4可见判据待判；旧快捷修源重入overview观察未解，不判丢稿或路由正常"
+    },
+    {
+      "id": "R15-019-T01",
+      "status": "BLOCKED",
+      "memberFacts": "cancel/fail两成员：已形成有效undo→null→清理结果→5秒内真实旧undo拒写/raw/cold exact均PASS",
+      "remainingOrBoundary": "原生确认、成功清后旧合法undo不可达旧BLOCKED"
+    },
+    {
+      "id": "R15-021-E01",
+      "status": "BLOCKED",
+      "memberFacts": "四模块mixed+合成key cancel/success两成员：取消exact及草稿保留，成功K6清除/草稿失效，cold空库无复活均PASS",
+      "remainingOrBoundary": "原生确认旧BLOCKED；取消草稿读取先修同id TODO合法源，随后还原mixed才cold，未用cold续草稿"
+    },
+    {
+      "id": "R15-024-Q01",
+      "status": "PASS",
+      "memberFacts": "legal已准入A完成hold→全清首删fail→release，快照含已完成A/旁项/cold；mixed A准入拒写→清理fail保null/cold，均PASS",
+      "remainingOrBoundary": "受控确认出口；单A已准入依赖独立成立，不以013同页补证代双页"
+    },
+    {
+      "id": "R15-024-Q02",
+      "status": "PASS",
+      "memberFacts": "scan hold→全清fail/success各一次；维护时新增/key入口受阻、无迟到提示、pending0；fail含已准入prefs快照恢复、success cold无复活",
+      "remainingOrBoundary": "原fail others=false为快照时点oracle错误；时间线/journal精确核正后追加PASS，原FAIL不删"
+    },
+    {
+      "id": "R15-025-Q03",
+      "status": "PASS",
+      "memberFacts": "导出main读hold→全清首删fail→release：跨维护无clipboard伪完整产物、raw/cold exact、队列终止",
+      "remainingOrBoundary": "受控导出/确认边界，零真实clipboard外发"
+    },
+    {
+      "id": "R15-024-T01",
+      "status": "PASS",
+      "memberFacts": "mixed真实开启后关闭，提交后唯一toggle、公共字段正确/enabled字符串false/无item_count或内容、实际checked/raw false；第二阈值事件0/cold false",
+      "remainingOrBoundary": "无清理交错原复现正证，与T03失败分列"
+    },
+    {
+      "id": "R15-024-T02",
+      "status": "BLOCKED",
+      "memberFacts": "关闭首fail1时实际checked/raw true/事件0；同页retry hold事件0，release后唯一toggle；第二阈值/cold false，业务逻辑PASS",
+      "remainingOrBoundary": "原截图未拍到目标控件与失败提示，必需提示外观待有效证据；不送错误图，不新增GUI重放"
+    },
+    {
+      "id": "R15-024-T03",
+      "status": "FAIL",
+      "memberFacts": "clear-fail与clear-success两成员hold阶段事件0；关闭主写提交notify之外analytics=false后队列结束，analytics_toggle均0（期望1），普通事件0；cold分支事实保留",
+      "remainingOrBoundary": "原E2E-BUG-expiry-004范围未通过，由root重开；不是新编号；成功全清后的cold默认值不代关闭提交值"
+    },
+    {
+      "id": "R15-024-T04",
+      "status": "PASS",
+      "memberFacts": "reportEvent边界throw：实际控件/raw仍false且渲染完成；下一阈值写/cold false与旁项exact",
+      "remainingOrBoundary": "受控reportEvent，不证明第三方实际投递"
+    },
+    {
+      "id": "R15-047-E01",
+      "status": "PASS",
+      "memberFacts": "普通scan首fail命中1，无假提示→不重扫真实阈值第二写→cold原alerted/ack/handled→重入成功1提示→再次0提示",
+      "remainingOrBoundary": "同因链未seed重置，受控存储故障"
+    },
+    {
+      "id": "R15-047-E02",
+      "status": "PASS",
+      "memberFacts": "终局归档首fail1→不重扫第二阈值写/cold handled空→真实重入归档1提示→再次0",
+      "remainingOrBoundary": "同因链未seed重置"
+    },
+    {
+      "id": "R15-047-E03",
+      "status": "PASS",
+      "memberFacts": "同步throw命中1→第二阈值写/cold不携失败alerted→真实重试成功/无假成功提示",
+      "remainingOrBoundary": "throw独立于异步fail成员"
+    },
+    {
+      "id": "R15-047-E04",
+      "status": "PASS",
+      "memberFacts": "阈值7→15 hold，home scan排队；前序fail后按7重算10天物品、位持久、重入无重复",
+      "remainingOrBoundary": "与成功前序E05独立"
+    },
+    {
+      "id": "R15-047-E05",
+      "status": "PASS",
+      "memberFacts": "同阈值hold前序success，scan按15重算10天物品、位持久、重入无重复",
+      "remainingOrBoundary": "与失败前序E04独立"
+    },
+    {
+      "id": "R15-047-E06",
+      "status": "BLOCKED",
+      "memberFacts": "a2真实home失败准备→bell scan hold→离页释放无迟到toast/错页；重入10正常5停/提交一致；15条scroll800→详情→原page/scroll PASS",
+      "remainingOrBoundary": "返回列表可见判据待视觉；原件R15-047-E06-a2统一映射本包；首raw改源未改内存hold0的方法无效保留"
+    },
+    {
+      "id": "R15-047-E07",
+      "status": "BLOCKED",
+      "memberFacts": "ack/restore/all三动作各fail→阈值第二写/cold原位→真实retry PASS；详情无restore/中心行可恢复；all后3物品保留/总3临期3/badge0",
+      "remainingOrBoundary": "全停状态可见判据待视觉"
+    },
+    {
+      "id": "R15-047-E08",
+      "status": "FAIL",
+      "memberFacts": "notify失败raw保持true，原链阈值15/cold保护、cold后真实关闭记位无提示/重新开启不补旧均PASS；DND内不归档/解除后归档1提示保物品PASS；a2实际switch未回滚FAIL",
+      "remainingOrBoundary": "attribute=\"false\"字符串、property=false布尔、pageData/raw=true；同page6336约294秒稳定仍关闭；root新expiry005；原控件原地即时retry未测，独立视觉待判"
+    }
+  ],
+  "extraChecks": [
+    {
+      "id": "I-024-01",
+      "status": "PASS",
+      "memberFacts": "非demo1+demo1，持久开启后阈值事件item_count:number1及session_id/device_id正确"
+    },
+    {
+      "id": "I-024-02",
+      "status": "PASS",
+      "memberFacts": "demo-only与empty两个独立成员item_count:number0及公共字段正确"
+    },
+    {
+      "id": "I-024-03",
+      "status": "PASS",
+      "memberFacts": "持久off普通事件0；enable-fail时0；enable-hold及阈值排队期间0，持久enable后才允许普通事件"
+    }
+  ],
+  "packageCounts": {
+    "BLOCKED": 13,
+    "PASS": 13,
+    "FAIL": 2
+  },
+  "extraCounts": {
+    "PASS": 3
+  },
+  "originalMembers": "member-original-index.json",
+  "source": "source-preflight.json / compiled-runtime.json / source-final.json",
+  "restoration": "restoration.json / unhook-proof.json / final-runtime-precise.json / controller-release.json",
+  "guiReleasedAt": "2026-11-20T19:15:33+08:00",
+  "newCodeFixes": 0
+}

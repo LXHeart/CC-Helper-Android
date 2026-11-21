@@ -1,0 +1,357 @@
+{
+  "at": 1795112751421,
+  "dirs": [
+    {
+      "dir": "http://usr",
+      "files": [
+        "TR19D-A.png",
+        "TR19D-B.png",
+        "TR19D-alpha.png",
+        "TR19D-grid.png",
+        "TR19D-h8000.png",
+        "TR19D-plus1.png",
+        "TR19D-small.png",
+        "TR19D-water.png",
+        "TR19D-wide.png",
+        "cc-helper-work",
+        "cr1_lab_9c0ef590ec00d60f_work",
+        "e2e-ocr.jpg",
+        "miniprogramLog",
+        "todo-export-1794711028416.json"
+      ]
+    },
+    {
+      "dir": "http://usr/cc-helper-work",
+      "files": []
+    },
+    {
+      "dir": "http://tmp",
+      "files": [
+        "0qyJYw8ovxUMc5bccba54754c1dffeb88e2c460ba102.png",
+        "1Np6q7FoOXcn418f980ea0e488aef318c5886c1a6186.png",
+        "1RksT5ctjqry26a934996920011b60212a3bffda5bdd.png",
+        "1kT7zJiNhp8rb2dc61db563aeffc886a36aa374870ab.png",
+        "2EeppOB6gMSd8ccf23c0b06f9badfb006312bc6eeb64.png",
+        "2snnALOHLRhY1ed4276c6d659e8ba6d790209251e144.png",
+        "3HoeyzrP1gFP21bd9a13f5c7919f15998763867e6f29.jpg",
+        "3ivizcFfpyRBdd3008e4c53232a6b33d6991436322df.png",
+        "3l2WDxUtoOCZ412509762e242019f86896a56bfb0bc9.png",
+        "4bLtRHdd9f7r8ccf23c0b06f9badfb006312bc6eeb64.png",
+        "4huMfT0uVx5Y4d76ba3163f420e9765dd97851fe79f9.png",
+        "50PnEHqQzikK45792652cdf263188a6932f34347ff16.png",
+        "72MVO9LRdQrqb3983479d0d3fb372bdd380d1dd8ddf9.png",
+        "76CVTCxwjH0X986026c7bc26087cda191e1b826f82c8.png",
+        "7e5g5tgOh9YCb26b54932ddc1fe476d8a3cb213156d9.png",
+        "7zUzzD0QWmv33ef651b72dccea29f3c00a90ba38da24.png",
+        "AytF8Bk4MXw25e6f2bd38d30a31f7a3c3ff6496452b1.png",
+        "BVFV2SQhv7aw986026c7bc26087cda191e1b826f82c8.png",
+        "Bgxo0cTj0wwf748b92b6ece25529f6058cb4e6205ed1.jpg",
+        "BpCbu8gvKTqD2e529b23afd6606f5dda1aa66c4902a2.png",
+        "C8vQJGzDNzbmee9c2045cd80967c4e50f5ac542ed6fc.png",
+        "DFRIs0kaz4SV7e2e73ec2bd5a9a8ef009cd9856455f1.jpg",
+        "DYTaB5NJocp41ed4276c6d659e8ba6d790209251e144.png",
+        "GuhSre2mgx0h79bbaccafdc079237f3e0e01a1fe932c.png",
+        "HALxXSBXif02748b92b6ece25529f6058cb4e6205ed1.jpg",
+        "HgcCUcQvUD2l45792652cdf263188a6932f34347ff16.png",
+        "HsC5GOnxyxgwdd3008e4c53232a6b33d6991436322df.png",
+        "ICUNbQj5NOWa09c44c5d8a521fcf09e44800ce7e57a6.png",
+        "ISBgkVcUNxyfa6abe5317eab1dba43f7cb4906795440.jpg",
+        "J0NKHsVZCiFndcc4e634125220f3ceb4f272edebfa8d.png",
+        "K5bAL4J05P8237093f39d2e5f87c90c34a90bb7e290b.png",
+        "KOq0eYBHqVtq412509762e242019f86896a56bfb0bc9.png",
+        "LW7Ajn8B2xcvb45aa925d5c56e88bc7c81e93d5e8e0d.png",
+        "LfDrzJOnnfqD62b67f53c0a03ea9f972c0f995ab00d2.png",
+        "Lq9MojtBsK4Ldf3ec8d6fbbcf6360f5519d4325c0e75.jpg",
+        "NHoF7WbbyaHSa475c623ed927ef387f714f98838e0b8.png",
+        "O8Q9cZeG6VYu656fb080559f15173aea1d6915fc55d5.jpg",
+        "OgVPbVKS70Dn45792652cdf263188a6932f34347ff16.png",
+        "OvyZxdYT3SVGd4b4cbc3031b621174fb496c8fe968c0.png",
+        "PJ8iwWK4dHbQ53c62eafecccf2588e5445f76d7e96f4.png",
+        "PLmCKUtQmuR8c5bccba54754c1dffeb88e2c460ba102.png",
+        "PmQJiWPOjvv062b67f53c0a03ea9f972c0f995ab00d2.png",
+        "QRXW5FIALg3Ac5bccba54754c1dffeb88e2c460ba102.png",
+        "RJFBrI8a9kOWf0c95ec0e852068dac2347712e55e409.png",
+        "RjkNJ3UjaIOD656fb080559f15173aea1d6915fc55d5.jpg",
+        "RxPidgIbFsA8f69e567812fac5882cefcaa86f774e19.png",
+        "S7rfUnNXXAdJ1ed4276c6d659e8ba6d790209251e144.png",
+        "SDNsas53QfLc09c44c5d8a521fcf09e44800ce7e57a6.png",
+        "SVZvlo9KdaJ2656fb080559f15173aea1d6915fc55d5.jpg",
+        "SoGTHGGYJf0a09c44c5d8a521fcf09e44800ce7e57a6.png",
+        "UqdBa7R08f5d748b92b6ece25529f6058cb4e6205ed1.jpg",
+        "Utdjc8xhOeEtdbee06cf257841f960bf18cd1436c30c.png",
+        "WZjnq2chQQq5fd05fdbef4aac50d6b7f5f26694a872e.png",
+        "Wb2mSMQaPaaJ418f980ea0e488aef318c5886c1a6186.png",
+        "YXzEHW1Px9zldcc4e634125220f3ceb4f272edebfa8d.png",
+        "YofqC5lVxFKRd8a5212f798ea81ffa72e5c0db50b8f3.png",
+        "a8IKnL8PO0qu7e2e73ec2bd5a9a8ef009cd9856455f1.jpg",
+        "bMDcRndSc7pRdd3008e4c53232a6b33d6991436322df.png",
+        "bW9Z5zytJBLO37093f39d2e5f87c90c34a90bb7e290b.png",
+        "bf5jmj6z1l28b0bbfff5584a56d1a2c3c10edeacbb63.jpg",
+        "cwJNBMwTUX8hb26b54932ddc1fe476d8a3cb213156d9.png",
+        "ddepj6OA6as8656fb080559f15173aea1d6915fc55d5.jpg",
+        "e6MIoWrkjycU2287c21a012646372ffca76a2db00be8.png",
+        "fOgXeFgWbYZY1ed4276c6d659e8ba6d790209251e144.png",
+        "fkpv6aIe95z4170199983fe5982eb8b5c7168239b9f6.png",
+        "gHgAnlR3zbne2287c21a012646372ffca76a2db00be8.png",
+        "gQfjCH4lFhDNd4dc081e06172ad284981d33d66c7b58.png",
+        "gXMWkVb5gHtJ170199983fe5982eb8b5c7168239b9f6.png",
+        "hAraDmkOsDGy8ccf23c0b06f9badfb006312bc6eeb64.png",
+        "hs5ECw66tDYZb0bbfff5584a56d1a2c3c10edeacbb63.jpg",
+        "jEReJgl6gPZZa6abe5317eab1dba43f7cb4906795440.jpg",
+        "kFpoQMhfwDWa3891ff8d52117ad23c21859ae6e37989.png",
+        "lQ2swcLbj6bFdd3008e4c53232a6b33d6991436322df.png",
+        "lakvTg4ojhydd372d77ac50607407b7e08cb3917cf9d.png",
+        "mnsgQjQHQhC0656fb080559f15173aea1d6915fc55d5.jpg",
+        "nNgddbf3KI9J1d04554495c5380892c0d25fdf8610dc.png",
+        "ncJp9D72hMHn6c2a9c79bc38963f1a2ffb0eff9878ca.png",
+        "ow9764mzlaIi45792652cdf263188a6932f34347ff16.png",
+        "pLMY7qHz1pye412509762e242019f86896a56bfb0bc9.png",
+        "pqWRCexrwkJa37093f39d2e5f87c90c34a90bb7e290b.png",
+        "prLhchgaaDq41ed4276c6d659e8ba6d790209251e144.png",
+        "pxGekPpRGowW62b67f53c0a03ea9f972c0f995ab00d2.png",
+        "qTPSMS7wenfm170199983fe5982eb8b5c7168239b9f6.png",
+        "qc3W7zkm5Ae297958e5455948e965a25d5a01025ed8b.png",
+        "qlZW5mTWtVyxfc709bf9ca8a3895d54221fd75a5b58c.png",
+        "r52F076y6g9rfc709bf9ca8a3895d54221fd75a5b58c.png",
+        "sUuC8ej3ekLJ97958e5455948e965a25d5a01025ed8b.png",
+        "sctd7GpvtLf209c44c5d8a521fcf09e44800ce7e57a6.png",
+        "uHzMkDeW3Xife4482959a53b693cec7f9c7e10e6bcda.png",
+        "uPYOXmvD8KPF170199983fe5982eb8b5c7168239b9f6.png",
+        "uejbIrVGpB2o94efb9215803a128a178684199f5fc59.png",
+        "ukZHpWtzmJFh21bd9a13f5c7919f15998763867e6f29.jpg",
+        "umhwIuy1GEob2287c21a012646372ffca76a2db00be8.png",
+        "uuIoeVe3i27M62b67f53c0a03ea9f972c0f995ab00d2.png",
+        "xG5BoHHaB2nub26b54932ddc1fe476d8a3cb213156d9.png",
+        "y12TEf38Jvd81ed4276c6d659e8ba6d790209251e144.png",
+        "yTsTkgay6V6g97958e5455948e965a25d5a01025ed8b.png",
+        "yrXBFKv1i64W986026c7bc26087cda191e1b826f82c8.png",
+        "yusjUDfpGzrg2e529b23afd6606f5dda1aa66c4902a2.png"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "name": "A",
+      "path": "http://usr/TR19D-A.png",
+      "exists": true
+    },
+    {
+      "name": "B",
+      "path": "http://usr/TR19D-B.png",
+      "exists": true
+    },
+    {
+      "name": "small",
+      "path": "http://usr/TR19D-small.png",
+      "exists": true
+    },
+    {
+      "name": "wide",
+      "path": "http://usr/TR19D-wide.png",
+      "exists": true
+    },
+    {
+      "name": "h8000",
+      "path": "http://usr/TR19D-h8000.png",
+      "exists": true
+    },
+    {
+      "name": "plus1",
+      "path": "http://usr/TR19D-plus1.png",
+      "exists": true
+    },
+    {
+      "name": "grid",
+      "path": "http://usr/TR19D-grid.png",
+      "exists": true
+    },
+    {
+      "name": "alpha",
+      "path": "http://usr/TR19D-alpha.png",
+      "exists": true
+    },
+    {
+      "name": "water",
+      "path": "http://usr/TR19D-water.png",
+      "exists": true
+    }
+  ],
+  "paths": [
+    {
+      "path": "http://tmp/yHbaCyNC93qM39428b237c7a7ffb816f82bfd581e242.jpg",
+      "exists": false
+    },
+    {
+      "path": "http://usr/cc-helper-work/work-1795112736524-1-9o2m9i4zv3s.jpg",
+      "exists": false
+    },
+    {
+      "path": "http://tmp/AEI7iIOzqHPa39428b237c7a7ffb816f82bfd581e242.jpg",
+      "exists": false
+    },
+    {
+      "path": "http://usr/cc-helper-work/work-1795112737709-2-01stcd3334vm.jpg",
+      "exists": false
+    },
+    {
+      "path": "http://tmp/HAwRnYhsMrz066a605b238b4e12d9a1bc9090f057a65.png",
+      "exists": false
+    },
+    {
+      "path": "http://usr/cc-helper-work/work-1795112743976-3-4grmwrvyw2w.png",
+      "exists": false
+    },
+    {
+      "path": "http://tmp/TefeADPIKvIj66a605b238b4e12d9a1bc9090f057a65.png",
+      "exists": false
+    },
+    {
+      "path": "http://usr/cc-helper-work/work-1795112744563-4-fxi445fkhqv.png",
+      "exists": false
+    },
+    {
+      "path": "http://tmp/gGZWDIyjUFl37c93696d1a364cbeac03053260a96fb6.png",
+      "exists": false
+    },
+    {
+      "path": "http://usr/cc-helper-work/work-1795112750282-5-ka9qvqaukp.png",
+      "exists": false
+    },
+    {
+      "path": "http://tmp/sz3mzbjU2wu6647db56260b787535ef5ef85a604bc18.png",
+      "exists": false
+    },
+    {
+      "path": "http://usr/cc-helper-work/work-1795112750313-6-lpanbeq64p.png",
+      "exists": false
+    },
+    {
+      "path": "http://tmp/AkPiCb9vDDYpefaae3bdf736677e0adc8ab3a8ca8982.png",
+      "exists": false
+    },
+    {
+      "path": "http://usr/cc-helper-work/work-1795112750336-7-wrbx1eg8kl.png",
+      "exists": false
+    },
+    {
+      "path": "http://tmp/WjMZl8t4jFCq6031291dfe0fb0ffee0b787e1ffba353.png",
+      "exists": false
+    },
+    {
+      "path": "http://usr/cc-helper-work/work-1795112750361-8-5x17gsjtnyu.png",
+      "exists": false
+    },
+    {
+      "path": "http://tmp/Om1rBjjCZVv6b53970d49e9af0f37d0aa82ce2afb330.png",
+      "exists": false
+    },
+    {
+      "path": "http://usr/cc-helper-work/work-1795112750386-9-wdkxlbo8p2.png",
+      "exists": false
+    },
+    {
+      "path": "http://tmp/xctBS7aQFnvH7232063c5bdc7d53c0254bfeb1b5b1ce.png",
+      "exists": false
+    },
+    {
+      "path": "http://usr/cc-helper-work/work-1795112750411-10-9uex5yo9v2c.png",
+      "exists": false
+    },
+    {
+      "path": "http://tmp/jrkHhK5MkGBu1eaa497c13d53db10685d3b958283f69.png",
+      "exists": false
+    },
+    {
+      "path": "http://usr/cc-helper-work/work-1795112750435-11-hjuvdk8q53.png",
+      "exists": false
+    },
+    {
+      "path": "http://tmp/6amXSd43yQNO900a67733cf3d8050d304d7e91513f73.png",
+      "exists": false
+    },
+    {
+      "path": "http://usr/cc-helper-work/work-1795112750460-12-o3dm6nxz1r.png",
+      "exists": false
+    },
+    {
+      "path": "http://tmp/HYAM1yI23FzMb81324a1239e4f3a6aa374413f156dcd.png",
+      "exists": false
+    },
+    {
+      "path": "http://usr/cc-helper-work/work-1795112750484-13-8vb6xe0c7ne.png",
+      "exists": false
+    },
+    {
+      "path": "http://tmp/Q9JPKRhrSKQo7c93696d1a364cbeac03053260a96fb6.png",
+      "exists": false
+    },
+    {
+      "path": "http://usr/cc-helper-work/work-1795112750907-14-u5lou0dneja.png",
+      "exists": false
+    },
+    {
+      "path": "http://tmp/fjx4zGYGnTSc647db56260b787535ef5ef85a604bc18.png",
+      "exists": false
+    },
+    {
+      "path": "http://usr/cc-helper-work/work-1795112750933-15-isegsal184.png",
+      "exists": false
+    },
+    {
+      "path": "http://tmp/8Xkoc7mLS6Daefaae3bdf736677e0adc8ab3a8ca8982.png",
+      "exists": false
+    },
+    {
+      "path": "http://usr/cc-helper-work/work-1795112750957-16-8zwxk5lvdt7.png",
+      "exists": false
+    },
+    {
+      "path": "http://tmp/4XZ8XzDipUfd6031291dfe0fb0ffee0b787e1ffba353.png",
+      "exists": false
+    },
+    {
+      "path": "http://usr/cc-helper-work/work-1795112750981-17-zwl2v2iscte.png",
+      "exists": false
+    },
+    {
+      "path": "http://tmp/OnH4R077Eqc9b53970d49e9af0f37d0aa82ce2afb330.png",
+      "exists": false
+    },
+    {
+      "path": "http://usr/cc-helper-work/work-1795112751007-18-d2tixmy9lkh.png",
+      "exists": false
+    },
+    {
+      "path": "http://tmp/Pgg0j2NnEVpy7232063c5bdc7d53c0254bfeb1b5b1ce.png",
+      "exists": false
+    },
+    {
+      "path": "http://usr/cc-helper-work/work-1795112751031-19-94lahl5wav6.png",
+      "exists": false
+    },
+    {
+      "path": "http://tmp/JDVhKU1yofwB1eaa497c13d53db10685d3b958283f69.png",
+      "exists": false
+    },
+    {
+      "path": "http://usr/cc-helper-work/work-1795112751056-20-omcnjmb2fui.png",
+      "exists": false
+    },
+    {
+      "path": "http://tmp/RexdpnJNxAP6900a67733cf3d8050d304d7e91513f73.png",
+      "exists": false
+    },
+    {
+      "path": "http://usr/cc-helper-work/work-1795112751081-21-3vtn6ak32d9.png",
+      "exists": false
+    },
+    {
+      "path": "http://tmp/gfriU6kgWNitb81324a1239e4f3a6aa374413f156dcd.png",
+      "exists": false
+    },
+    {
+      "path": "http://usr/cc-helper-work/work-1795112751106-22-rqwlm8dy4x.png",
+      "exists": false
+    }
+  ]
+}

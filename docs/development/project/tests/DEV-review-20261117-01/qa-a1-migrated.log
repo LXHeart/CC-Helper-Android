@@ -1,0 +1,554 @@
+TAP version 13
+# Subtest: CR-010 · 删除分类时清理 lastCategory 与 lastShelfByCat 引用
+ok 1 - CR-010 · 删除分类时清理 lastCategory 与 lastShelfByCat 引用
+  ---
+  duration_ms: 6.356667
+  type: 'test'
+  ...
+# Subtest: CR-010 · 探针场景改写：悬空 lastCategory 不被采用、保存被拦、不静默建分类
+ok 2 - CR-010 · 探针场景改写：悬空 lastCategory 不被采用、保存被拦、不静默建分类
+  ---
+  duration_ms: 5.402083
+  type: 'test'
+  ...
+# Subtest: CR-010 · 完整操作链：新建分类 → 录入 → 删物品 → 删分类 → 连续录入下一件不选中已删分类
+ok 3 - CR-010 · 完整操作链：新建分类 → 录入 → 删物品 → 删分类 → 连续录入下一件不选中已删分类
+  ---
+  duration_ms: 3.959542
+  type: 'test'
+  ...
+# Subtest: CR-010 · 合法分类的预填与建议仍有效（防御不误伤）
+ok 4 - CR-010 · 合法分类的预填与建议仍有效（防御不误伤）
+  ---
+  duration_ms: 0.784791
+  type: 'test'
+  ...
+# Subtest: CR-010 · 共享层 applyBatchDefaults：悬空 lastCategory 不预填（两端同一实现）
+ok 5 - CR-010 · 共享层 applyBatchDefaults：悬空 lastCategory 不预填（两端同一实现）
+  ---
+  duration_ms: 0.136708
+  type: 'test'
+  ...
+# 保存失败: storageWriteFailed
+# 保存失败: storageWriteFailed
+# 保存失败: storageWriteFailed
+# 写操作异常: boom
+# Subtest: save：主键走**异步** wx.setStorage，影子键走**同步** wx.setStorageSync
+ok 6 - save：主键走**异步** wx.setStorage，影子键走**同步** wx.setStorageSync
+  ---
+  duration_ms: 1.42225
+  type: 'test'
+  ...
+# Subtest: save：**影子键写入在主键成功之后**（顺序是可保证的事实）
+ok 7 - save：**影子键写入在主键成功之后**（顺序是可保证的事实）
+  ---
+  duration_ms: 0.250208
+  type: 'test'
+  ...
+# Subtest: save：主键失败 → 返回 false + 弹「保存失败，请重试」（icon:'none'），且**不弹成功提示**
+ok 8 - save：主键失败 → 返回 false + 弹「保存失败，请重试」（icon:'none'），且**不弹成功提示**
+  ---
+  duration_ms: 0.491833
+  type: 'test'
+  ...
+# Subtest: save(quiet)：失败**不弹 toast**，但**必须 console.warn**
+ok 9 - save(quiet)：失败**不弹 toast**，但**必须 console.warn**
+  ---
+  duration_ms: 0.255417
+  type: 'test'
+  ...
+# Subtest: commit：成功 → 只在 success 分支弹 okMsg
+ok 10 - commit：成功 → 只在 success 分支弹 okMsg
+  ---
+  duration_ms: 0.333792
+  type: 'test'
+  ...
+# Subtest: commit：失败 → 回滚（**快照式**）+ 不弹 okMsg + 弹失败提示
+ok 11 - commit：失败 → 回滚（**快照式**）+ 不弹 okMsg + 弹失败提示
+  ---
+  duration_ms: 0.207042
+  type: 'test'
+  ...
+# Subtest: commit：回滚是**快照式**，不是自减（EVER_ADDED 从 7 被改成 100 → 回滚后仍是 7）
+ok 12 - commit：回滚是**快照式**，不是自减（EVER_ADDED 从 7 被改成 100 → 回滚后仍是 7）
+  ---
+  duration_ms: 0.255166
+  type: 'test'
+  ...
+# Subtest: commit：apply 抛异常 → 同样回滚 + 弹失败提示（不吞异常、不崩页面）
+ok 13 - commit：apply 抛异常 → 同样回滚 + 弹失败提示（不吞异常、不崩页面）
+  ---
+  duration_ms: 0.181083
+  type: 'test'
+  ...
+# Subtest: clearAll：**同时删掉 `_corrupted` 副本**（DoD 63 / §14.4 ④；CR-009：返回结构化结果）
+ok 14 - clearAll：**同时删掉 `_corrupted` 副本**（DoD 63 / §14.4 ④；CR-009：返回结构化结果）
+  ---
+  duration_ms: 1.671125
+  type: 'test'
+  ...
+# Subtest: clearAll：items **归零**，但**默认分类保留**（DoD 23）——清空后应用仍可用
+ok 15 - clearAll：items **归零**，但**默认分类保留**（DoD 23）——清空后应用仍可用
+  ---
+  duration_ms: 0.575208
+  type: 'test'
+  ...
+# Subtest: load：主键有效 → 恢复物品与设置；`everAdded` 从影子键恢复
+ok 16 - load：主键有效 → 恢复物品与设置；`everAdded` 从影子键恢复
+  ---
+  duration_ms: 0.290167
+  type: 'test'
+  ...
+# Subtest: load：损坏只读不可写；受保护恢复成功才重置并沿用 deviceId（IF-project-05 / DoD 64）
+ok 17 - load：损坏只读不可写；受保护恢复成功才重置并沿用 deviceId（IF-project-05 / DoD 64）
+  ---
+  duration_ms: 0.550292
+  type: 'test'
+  ...
+# Subtest: load：JSON 合法但**结构错**（items 不是数组）→ 同样判损坏
+ok 18 - load：JSON 合法但**结构错**（items 不是数组）→ 同样判损坏
+  ---
+  duration_ms: 0.200125
+  type: 'test'
+  ...
+# Subtest: 首页 · 摘要卡**不绑跳转**，只有卡内那个明确的「查看统计」按钮能跳（F-01-AC-07 / F01-B8）
+ok 19 - 首页 · 摘要卡**不绑跳转**，只有卡内那个明确的「查看统计」按钮能跳（F-01-AC-07 / F01-B8）
+  ---
+  duration_ms: 1.083125
+  type: 'test'
+  ...
+# Subtest: 首页 · 唯一主操作是整宽「记一笔」，识别两入口是次级（D-200）
+ok 20 - 首页 · 唯一主操作是整宽「记一笔」，识别两入口是次级（D-200）
+  ---
+  duration_ms: 0.2865
+  type: 'test'
+  ...
+# Subtest: 首页 · 往月入口**在列表之前**（D-200 / F-01-AC-11）
+ok 21 - 首页 · 往月入口**在列表之前**（D-200 / F-01-AC-11）
+  ---
+  duration_ms: 0.127667
+  type: 'test'
+  ...
+# Subtest: 首页 · 上月支出只在**上月确有支出**时出现（F-01-AC-16 · 判据 = expenseFen > 0）
+ok 22 - 首页 · 上月支出只在**上月确有支出**时出现（F-01-AC-16 · 判据 = expenseFen > 0）
+  ---
+  duration_ms: 3.269583
+  type: 'test'
+  ...
+# Subtest: 首页 · 摘要写明月份、结余口径与笔数（D-200 / F-01 §入口与交互 2）
+ok 23 - 首页 · 摘要写明月份、结余口径与笔数（D-200 / F-01 §入口与交互 2）
+  ---
+  duration_ms: 0.610625
+  type: 'test'
+  ...
+# Subtest: 记一笔 · 备注弹窗：取消 / 遮罩**不写表单**，原备注保持不变（F-02-AC-22）
+ok 24 - 记一笔 · 备注弹窗：取消 / 遮罩**不写表单**，原备注保持不变（F-02-AC-22）
+  ---
+  duration_ms: 2.719875
+  type: 'test'
+  ...
+# Subtest: 记一笔 · 备注弹窗：确定才写表单；确定空文本 = 清备注；**保存才落库**（F-02-AC-23）
+ok 25 - 记一笔 · 备注弹窗：确定才写表单；确定空文本 = 清备注；**保存才落库**（F-02-AC-23）
+  ---
+  duration_ms: 1.34675
+  type: 'test'
+  ...
+# Subtest: 记一笔 · 备注上限：`LEDGER_NOTE_MAX` 截断并提示（F-02-AC-14 · 截断行为不回归）
+ok 26 - 记一笔 · 备注上限：`LEDGER_NOTE_MAX` 截断并提示（F-02-AC-14 · 截断行为不回归）
+  ---
+  duration_ms: 0.687167
+  type: 'test'
+  ...
+# Subtest: 记一笔 · 缺项原因在按钮旁：先金额、再分类（**按钮固定叫「保存账目」** · F-02-AC-16）
+ok 27 - 记一笔 · 缺项原因在按钮旁：先金额、再分类（**按钮固定叫「保存账目」** · F-02-AC-16）
+  ---
+  duration_ms: 1.136542
+  type: 'test'
+  ...
+# Subtest: 记一笔 · 缺密钥时「去设置」进的是设置中心的**通用**组（F-02-AC-21 / D-210）
+ok 28 - 记一笔 · 缺密钥时「去设置」进的是设置中心的**通用**组（F-02-AC-21 / D-210）
+  ---
+  duration_ms: 1.596416
+  type: 'test'
+  ...
+# Subtest: 统计 · 逐月浏览边界：正常范围 = [最早有账月, 当前月]（F-05-AC-07 / AC-08）
+ok 29 - 统计 · 逐月浏览边界：正常范围 = [最早有账月, 当前月]（F-05-AC-07 / AC-08）
+  ---
+  duration_ms: 2.766667
+  type: 'test'
+  ...
+# Subtest: 统计 · D-201 情形①：最早月被移走后**保留原月**，相邻月**箭头禁用**（F-05-AC-08）
+ok 30 - 统计 · D-201 情形①：最早月被移走后**保留原月**，相邻月**箭头禁用**（F-05-AC-08）
+  ---
+  duration_ms: 0.665416
+  type: 'test'
+  ...
+# Subtest: 统计 · D-201 情形②：相邻月不可达时**不静默跳月**，只给一句话（F-05-AC-08）
+ok 31 - 统计 · D-201 情形②：相邻月不可达时**不静默跳月**，只给一句话（F-05-AC-08）
+  ---
+  duration_ms: 0.617875
+  type: 'test'
+  ...
+# Subtest: 统计 · D-201 情形③：「查看有账月份」**显式**恢复到最早有账月，收支类型不变（F-05-AC-13 / AC-18）
+ok 32 - 统计 · D-201 情形③：「查看有账月份」**显式**恢复到最早有账月，收支类型不变（F-05-AC-13 / AC-18）
+  ---
+  duration_ms: 0.632875
+  type: 'test'
+  ...
+# Subtest: 统计 · 趋势**以所选月为基准**（所选月 + 向前 5 个自然月 · F-05-AC-06 / D-200）
+ok 33 - 统计 · 趋势**以所选月为基准**（所选月 + 向前 5 个自然月 · F-05-AC-06 / D-200）
+  ---
+  duration_ms: 0.571792
+  type: 'test'
+  ...
+# Subtest: 统计 · 趋势柱标：1200 元 → `1.2k`（**不是 12k**）且写明 k = 千元（F-05-AC-17）
+ok 34 - 统计 · 趋势柱标：1200 元 → `1.2k`（**不是 12k**）且写明 k = 千元（F-05-AC-17）
+  ---
+  duration_ms: 0.64225
+  type: 'test'
+  ...
+# Subtest: 统计 · 收支分段**始终可见**，类型空时也能一键换向（F-05-AC-16）
+ok 35 - 统计 · 收支分段**始终可见**，类型空时也能一键换向（F-05-AC-16）
+  ---
+  duration_ms: 0.6215
+  type: 'test'
+  ...
+# Subtest: 统计 · 分类下钻 → 详情 → 返回：**月份 / 收支 / 分类**三个条件都还在（F-01-AC-12 / F-05-AC-13）
+ok 36 - 统计 · 分类下钻 → 详情 → 返回：**月份 / 收支 / 分类**三个条件都还在（F-01-AC-12 / F-05-AC-13）
+  ---
+  duration_ms: 0.799791
+  type: 'test'
+  ...
+# Subtest: 统计 · 摘要卡与「分类占比」区**不在同一条 if/else 链**上（否则有账时占比卡整块不渲染）
+ok 37 - 统计 · 摘要卡与「分类占比」区**不在同一条 if/else 链**上（否则有账时占比卡整块不渲染）
+  ---
+  duration_ms: 0.370459
+  type: 'test'
+  ...
+# Subtest: 统计 · 有账时**分类占比数据齐备**（环形图扇区 + 排行榜行 · F-05-AC-02）
+ok 38 - 统计 · 有账时**分类占比数据齐备**（环形图扇区 + 排行榜行 · F-05-AC-02）
+  ---
+  duration_ms: 0.642375
+  type: 'test'
+  ...
+# Subtest: 详情 · **主编辑次删除**（D-200）：编辑是主按钮，删除是低强调次动作
+ok 39 - 详情 · **主编辑次删除**（D-200）：编辑是主按钮，删除是低强调次动作
+  ---
+  duration_ms: 0.336125
+  type: 'test'
+  ...
+# Subtest: 详情 · 删除成功后**回来源页**（从统计进来 → 回统计，不回首页 · F-01-AC-13）
+ok 40 - 详情 · 删除成功后**回来源页**（从统计进来 → 回统计，不回首页 · F-01-AC-13）
+  ---
+  duration_ms: 903.945625
+  type: 'test'
+  ...
+# Subtest: 记账设置 · B3 两行：本机账目数量读**真实条数**，备份说明**不承诺恢复**（D-210）
+ok 41 - 记账设置 · B3 两行：本机账目数量读**真实条数**，备份说明**不承诺恢复**（D-210）
+  ---
+  duration_ms: 1.4055
+  type: 'test'
+  ...
+# Subtest: i18n · 记账命名空间里**不许出现**内部术语「台账」（DoD 95）
+ok 42 - i18n · 记账命名空间里**不许出现**内部术语「台账」（DoD 95）
+  ---
+  duration_ms: 0.286916
+  type: 'test'
+  ...
+# Subtest: D-207 · 列表页：固定「新建待办」按钮**盒与文字相对内容区水平居中**、左右留白相等
+ok 43 - D-207 · 列表页：固定「新建待办」按钮**盒与文字相对内容区水平居中**、左右留白相等
+  ---
+  duration_ms: 3.551792
+  type: 'test'
+  ...
+# Subtest: D-207 · 录入页：「保存」按钮**居中同口径**，且吸底行**只留保存**（取消不挤占居中）
+ok 44 - D-207 · 录入页：「保存」按钮**居中同口径**，且吸底行**只留保存**（取消不挤占居中）
+  ---
+  duration_ms: 1.152167
+  type: 'test'
+  ...
+# Subtest: D-203 · 会话草稿：**显式「继续同一草稿」**，并给「重新开始」（F-01-AC-15 / AC-16）
+ok 45 - D-203 · 会话草稿：**显式「继续同一草稿」**，并给「重新开始」（F-01-AC-15 / AC-16）
+  ---
+  duration_ms: 2.577459
+  type: 'test'
+  ...
+# Subtest: D-203 · 「重新开始」：**先确认**；取消保原值，确认后空表（F-01-AC-16）
+ok 46 - D-203 · 「重新开始」：**先确认**；取消保原值，确认后空表（F-01-AC-16）
+  ---
+  duration_ms: 0.809334
+  type: 'test'
+  ...
+# Subtest: D-203 · **按 id 隔离**：编辑 B 的草稿**不影响**新建草稿 A（F-01-AC-17）
+ok 47 - D-203 · **按 id 隔离**：编辑 B 的草稿**不影响**新建草稿 A（F-01-AC-17）
+  ---
+  duration_ms: 0.595791
+  type: 'test'
+  ...
+# Subtest: D-203 · 保存成功后**下一次新增是空表**（F-01-AC-16 / AC-15）
+ok 48 - D-203 · 保存成功后**下一次新增是空表**（F-01-AC-16 / AC-15）
+  ---
+  duration_ms: 7.830792
+  type: 'test'
+  ...
+# Subtest: F-01-AC-20 · **保存失败保输入**、不报成功、也不新增条目
+ok 49 - F-01-AC-20 · **保存失败保输入**、不报成功、也不新增条目
+  ---
+  duration_ms: 0.926542
+  type: 'test'
+  ...
+# Subtest: F-01-AC-20 · **编辑对象已消失** → 提示并回列表，**不偷偷另建记录**
+ok 50 - F-01-AC-20 · **编辑对象已消失** → 提示并回列表，**不偷偷另建记录**
+  ---
+  duration_ms: 1.586708
+  type: 'test'
+  ...
+# Subtest: F-01-AC-18 · **手填与显式选择受保护**：语音不得覆盖，且**有反馈**
+ok 51 - F-01-AC-18 · **手填与显式选择受保护**：语音不得覆盖，且**有反馈**
+  ---
+  duration_ms: 1.418042
+  type: 'test'
+  ...
+# Subtest: F-02-AC-13 · 筛选空态**给出路**：「查看以后 ›」/「查看已完成 ›」
+ok 52 - F-02-AC-13 · 筛选空态**给出路**：「查看以后 ›」/「查看已完成 ›」
+  ---
+  duration_ms: 3.119084
+  type: 'test'
+  ...
+# Subtest: D-204 · 列表页有**显名「设置」入口** → 设置中心的**待办分组**（D-210）
+ok 53 - D-204 · 列表页有**显名「设置」入口** → 设置中心的**待办分组**（D-210）
+  ---
+  duration_ms: 0.564333
+  type: 'test'
+  ...
+# Subtest: F-02-AC-16 · 设置往返**保来源**：离开前记滚动位置，回来后恢复
+ok 54 - F-02-AC-16 · 设置往返**保来源**：离开前记滚动位置，回来后恢复
+  ---
+  duration_ms: 0.499416
+  type: 'test'
+  ...
+# Subtest: D-168 · 麦克风权限被拒**三件套**：原因 + 「去设置」(`wx.openSetting`) + 手动出口
+ok 55 - D-168 · 麦克风权限被拒**三件套**：原因 + 「去设置」(`wx.openSetting`) + 手动出口
+  ---
+  duration_ms: 2.360541
+  type: 'test'
+  ...
+# Subtest: D-168 · 权限被拒后**入口置灰**并说明原因（不再反复弹权限框）
+ok 56 - D-168 · 权限被拒后**入口置灰**并说明原因（不再反复弹权限框）
+  ---
+  duration_ms: 0.781875
+  type: 'test'
+  ...
+# Subtest: F-07 · 导出执行页**只剩导出两个动作**（清除已完成 / 清空待办已移出）
+ok 57 - F-07 · 导出执行页**只剩导出两个动作**（清除已完成 / 清空待办已移出）
+  ---
+  duration_ms: 0.484833
+  type: 'test'
+  ...
+# Subtest: F-07 · 导出**用统一信封**：`updatedAt` = 存储原值、`exportedAt` = 导出时刻（移交核对 a）
+ok 58 - F-07 · 导出**用统一信封**：`updatedAt` = 存储原值、`exportedAt` = 导出时刻（移交核对 a）
+  ---
+  duration_ms: 2.537709
+  type: 'test'
+  ...
+# Subtest: F-07 · **复制失败不提示已复制**，并给「分享文件」这个替代出口
+ok 59 - F-07 · **复制失败不提示已复制**，并给「分享文件」这个替代出口
+  ---
+  duration_ms: 1.034834
+  type: 'test'
+  ...
+# Subtest: F-07 · **分享失败不提示已分享**（D-207）
+ok 60 - F-07 · **分享失败不提示已分享**（D-207）
+  ---
+  duration_ms: 0.70175
+  type: 'test'
+  ...
+# Subtest: F-07 · **读盘失败态不复用空态文案**（`isReadError()` 是唯一判据）
+ok 61 - F-07 · **读盘失败态不复用空态文案**（`isReadError()` 是唯一判据）
+  ---
+  duration_ms: 0.483792
+  type: 'test'
+  ...
+# Subtest: 移交核对 b · 设置中心清空后：**撤销上下文作废**（旧撤销不许复活）
+ok 62 - 移交核对 b · 设置中心清空后：**撤销上下文作废**（旧撤销不许复活）
+  ---
+  duration_ms: 1.805292
+  type: 'test'
+  ...
+# Subtest: 移交核对 b · 设置中心清空后：**会话草稿与语音临时态失效**
+ok 63 - 移交核对 b · 设置中心清空后：**会话草稿与语音临时态失效**
+  ---
+  duration_ms: 0.794375
+  type: 'test'
+  ...
+# Subtest: BUG-QA2-2 · 清空待办 → **栈外**残留草稿也作废（再进新增页是**空表** · F-07-AC-10）
+ok 64 - BUG-QA2-2 · 清空待办 → **栈外**残留草稿也作废（再进新增页是**空表** · F-07-AC-10）
+  ---
+  duration_ms: 1.880708
+  type: 'test'
+  ...
+# Subtest: BUG-QA2-2 同类点 · 清空后「保存后定位」交接值作废（不许对已清掉的待办报去向）
+ok 65 - BUG-QA2-2 同类点 · 清空后「保存后定位」交接值作废（不许对已清掉的待办报去向）
+  ---
+  duration_ms: 0.277334
+  type: 'test'
+  ...
+# Subtest: BUG-QA2-2 同类点 · 列表页「清除损坏数据」→ 撤销上下文 + 栈外草稿一并作废
+ok 66 - BUG-QA2-2 同类点 · 列表页「清除损坏数据」→ 撤销上下文 + 栈外草稿一并作废
+  ---
+  duration_ms: 1.617208
+  type: 'test'
+  ...
+# Subtest: F-01 · 已完成详情**不给编辑入口**（只读与取消完成）
+ok 67 - F-01 · 已完成详情**不给编辑入口**（只读与取消完成）
+  ---
+  duration_ms: 0.276709
+  type: 'test'
+  ...
+# Subtest: F-01-AC-19 · 语音的**手动出口回原表单**（不是固定跳今天 / 总览）
+ok 68 - F-01-AC-19 · 语音的**手动出口回原表单**（不是固定跳今天 / 总览）
+  ---
+  duration_ms: 0.303625
+  type: 'test'
+  ...
+# Subtest: F-01-AC-17 · 保存后**定位到那条真正归属的 tab**（不能被旧筛选藏住）
+ok 69 - F-01-AC-17 · 保存后**定位到那条真正归属的 tab**（不能被旧筛选藏住）
+  ---
+  duration_ms: 0.731333
+  type: 'test'
+  ...
+# Subtest: 读盘状态 · 键不存在 → **empty**（不是错误态：新用户第一次进不该看到「读取失败」）
+ok 70 - 读盘状态 · 键不存在 → **empty**（不是错误态：新用户第一次进不该看到「读取失败」）
+  ---
+  duration_ms: 2.956
+  type: 'test'
+  ...
+# Subtest: 读盘状态 · 正常数据 → **ok** + 条目已归一化
+ok 71 - 读盘状态 · 正常数据 → **ok** + 条目已归一化
+  ---
+  duration_ms: 0.56825
+  type: 'test'
+  ...
+# Subtest: 读盘状态 · **JSON 解析失败 → corrupted**（绝不能落到 empty：那是在说谎）
+ok 72 - 读盘状态 · **JSON 解析失败 → corrupted**（绝不能落到 empty：那是在说谎）
+  ---
+  duration_ms: 0.512416
+  type: 'test'
+  ...
+# Subtest: 读盘状态 · **结构不对（tasks 不是数组）→ corrupted**（合法 JSON ≠ 合法待办数据）
+ok 73 - 读盘状态 · **结构不对（tasks 不是数组）→ corrupted**（合法 JSON ≠ 合法待办数据）
+  ---
+  duration_ms: 0.110792
+  type: 'test'
+  ...
+# Subtest: 读盘状态 · **版本不认识 → badVersion**（形状可能变了 → 不猜、不当空）
+ok 74 - 读盘状态 · **版本不认识 → badVersion**（形状可能变了 → 不猜、不当空）
+  ---
+  duration_ms: 0.377666
+  type: 'test'
+  ...
+# Subtest: 读盘状态 · 旧格式（裸数组）→ **ok**（向后兼容，不误判成损坏）
+ok 75 - 读盘状态 · 旧格式（裸数组）→ **ok**（向后兼容，不误判成损坏）
+  ---
+  duration_ms: 0.148708
+  type: 'test'
+  ...
+# Subtest: 脏条目必须在**进内存前**归一化（走 L1 的 `normTasks`，唯一一份）
+ok 76 - 脏条目必须在**进内存前**归一化（走 L1 的 `normTasks`，唯一一份）
+  ---
+  duration_ms: 0.744375
+  type: 'test'
+  ...
+# Subtest: `load()` 是**宽容版**：坏数据也返回数组（角标计数等场景用），但**状态仍由 `loadState()` 给**
+ok 77 - `load()` 是**宽容版**：坏数据也返回数组（角标计数等场景用），但**状态仍由 `loadState()` 给**
+  ---
+  duration_ms: 0.235459
+  type: 'test'
+  ...
+# Subtest: 写入：**独立 key** + 带版本号（`version` / `tasks` / `updatedAt`）
+ok 78 - 写入：**独立 key** + 带版本号（`version` / `tasks` / `updatedAt`）
+  ---
+  duration_ms: 1.041791
+  type: 'test'
+  ...
+# Subtest: 写入失败 → **返回 false**（页面据此提示「保存失败」，不假装成功）
+ok 79 - 写入失败 → **返回 false**（页面据此提示「保存失败」，不假装成功）
+  ---
+  duration_ms: 0.423042
+  type: 'test'
+  ...
+# Subtest: 清空：**只删待办那一个 key**（其他工具的数据与识别密钥不受影响 · F-07-AC-04）
+ok 80 - 清空：**只删待办那一个 key**（其他工具的数据与识别密钥不受影响 · F-07-AC-04）
+  ---
+  duration_ms: 0.229375
+  type: 'test'
+  ...
+# Subtest: 角标计数：`countPending()` 只数**未完成**（今日总览概览卡用）
+ok 81 - 角标计数：`countPending()` 只数**未完成**（今日总览概览卡用）
+  ---
+  duration_ms: 0.212542
+  type: 'test'
+  ...
+# Subtest: **L1 口径对拍**：存储层归一化出来的条目，与 L1 `normTasks` 的结果逐字相同
+ok 82 - **L1 口径对拍**：存储层归一化出来的条目，与 L1 `normTasks` 的结果逐字相同
+  ---
+  duration_ms: 0.157583
+  type: 'test'
+  ...
+# Subtest: `mutate`：读盘**正常** → 改完写回（写路径的正常闭环）
+ok 83 - `mutate`：读盘**正常** → 改完写回（写路径的正常闭环）
+  ---
+  duration_ms: 0.195708
+  type: 'test'
+  ...
+# Subtest: ⚠️ **`mutate`：存储坏了 → 一条都不许写**（否则「删一条」会把它余下的全覆盖掉）
+ok 84 - ⚠️ **`mutate`：存储坏了 → 一条都不许写**（否则「删一条」会把它余下的全覆盖掉）
+  ---
+  duration_ms: 0.089209
+  type: 'test'
+  ...
+# Subtest: ⚠️ **`mutate`：版本不认识 → 一条都不许写**（旧数据其实还在，只是形状变了）
+ok 85 - ⚠️ **`mutate`：版本不认识 → 一条都不许写**（旧数据其实还在，只是形状变了）
+  ---
+  duration_ms: 0.07225
+  type: 'test'
+  ...
+# Subtest: `mutate`：改写函数返回 `null` → **不写**（找不到那条 → 什么都不做）
+ok 86 - `mutate`：改写函数返回 `null` → **不写**（找不到那条 → 什么都不做）
+  ---
+  duration_ms: 0.074333
+  type: 'test'
+  ...
+# Subtest: `mutate`：写盘失败 → `ok=false` / `reason='saveFailed'`（界面据此提示，不假装成功）
+ok 87 - `mutate`：写盘失败 → `ok=false` / `reason='saveFailed'`（界面据此提示，不假装成功）
+  ---
+  duration_ms: 0.082583
+  type: 'test'
+  ...
+# Subtest: `isReadError()`：**corrupted / badVersion / ioError 算「读不出来」**（empty / ok 都不算）
+ok 88 - `isReadError()`：**corrupted / badVersion / ioError 算「读不出来」**（empty / ok 都不算）
+  ---
+  duration_ms: 0.044125
+  type: 'test'
+  ...
+# Subtest: ⚠️ **`mutate`：空库（键不存在）→ 必须能写**（r63 P0：否则新用户一条待办都存不进去）
+ok 89 - ⚠️ **`mutate`：空库（键不存在）→ 必须能写**（r63 P0：否则新用户一条待办都存不进去）
+  ---
+  duration_ms: 0.109125
+  type: 'test'
+  ...
+# Subtest: ⚠️ **`mutate`：空库时改写函数**必须被调用**（不许被「读不出来」的分支提前挡掉）
+ok 90 - ⚠️ **`mutate`：空库时改写函数**必须被调用**（不许被「读不出来」的分支提前挡掉）
+  ---
+  duration_ms: 0.078333
+  type: 'test'
+  ...
+1..90
+# tests 90
+# suites 0
+# pass 90
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1017.716958

@@ -1,0 +1,10 @@
+{
+  "time": "2026-11-20T21:08:10.790821+08:00",
+  "fileCount": 262,
+  "changed": [],
+  "cachedDiffSha256": "ac21981b4ae32af921415e1f5607a58e0f8560c6265b597591f0130b8fe7ed08",
+  "cachedDiffExpected": "ac21981b4ae32af921415e1f5607a58e0f8560c6265b597591f0130b8fe7ed08",
+  "cachedDiffExact": true,
+  "restorationEvidence": "fixtures/regress-test15-segment3/restoration.json",
+  "guiIndependentReconnection": false
+}

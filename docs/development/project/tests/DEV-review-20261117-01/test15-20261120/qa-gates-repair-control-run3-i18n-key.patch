@@ -1,0 +1,11 @@
+--- miniprogram/pages/todo/index.js
++++ miniprogram/pages/todo/index.js
+@@ -711,7 +711,7 @@
+         return true;
+       }
+       if (onFailure) onFailure();
+-      const messages = i18n.ns("todo").toast;
++      const messages = i18n.ns("todo").toast; void messages.missingKey;
+       wx.showToast({ title: result.reason === "readFailed" ? messages.loadFailed : messages.saveFailed, icon: "none", duration: 2000 });
+       if (id && result.reason === "saveFailed"){ self.render(); return false; }
+       return todoStore.loadState().then(function(res){

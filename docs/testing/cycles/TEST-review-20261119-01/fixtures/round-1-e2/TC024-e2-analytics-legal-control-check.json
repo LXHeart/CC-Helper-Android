@@ -1,0 +1,16 @@
+{
+  "beforeRawAnalytics": true,
+  "beforeRenderedAnalytics": true,
+  "afterRawAnalytics": false,
+  "afterRenderedAnalytics": false,
+  "events": [
+    {
+      "op": "reportEvent",
+      "name": "analytics_toggle",
+      "at": 1795122362000,
+      "outbound": false
+    }
+  ],
+  "requestCount": 0,
+  "recordsExact": true
+}

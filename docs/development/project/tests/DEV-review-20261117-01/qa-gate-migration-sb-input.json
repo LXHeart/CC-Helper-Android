@@ -1,0 +1,17 @@
+{
+  "task": "PROJECT-GATES-02-S9b",
+  "created_at": "2026-11-17T15:41:55.247659+08:00",
+  "source_sha256": "9c925f28044e5fac35916908f2c7f7681399f2051fc4f98937fcd377e06d9b8c",
+  "input_executable": "qa-gate-migration-s-executable-baseline.json",
+  "input_s9a_evidence": "qa-gate-migration-s-evidence-manifest.json",
+  "selection": [
+    "save(DB, quiet) 的 fail 分支**不弹 toast** 但**必须 console.warn**",
+    "识别密钥：**独立** storage key、不并进 `DB`、不进导出、不进埋点、清空数据连带清（DoD 98 / §7.3）",
+    "UX-A-29 · app.js 源头 `globalData.ready` 链已兜底（白名单的前提）",
+    "r62 · 记账首页必须在**主库损坏**时显示错误态，不许显示成「还没有账目」（F-01-AC-09）",
+    "BUG-QA2-2/SUGGEST-2 · 待办的会话草稿表**不许回迁到页面模块**（必须留在 todo-store.js）"
+  ],
+  "head": "9000bd6402f5e5ab037e79ccf58f4644b5e257bd",
+  "index_sha256": "9c64e68f3f9d577e51c1741202b02c1d67e93df768344527a1ee7b575e0b8ed3",
+  "baseline_verify": "436 execution and 90 S9a evidence files byte-identical"
+}

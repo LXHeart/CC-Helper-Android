@@ -1,0 +1,12 @@
+{
+  "label": "prepare",
+  "heldCount": 1,
+  "journalSafety": {
+    "exists": true,
+    "parse": false
+  },
+  "rebootMaintenance": false,
+  "rebootRawFiveExact": true,
+  "journalAfterReboot": false,
+  "recoveredFiveExact": true
+}

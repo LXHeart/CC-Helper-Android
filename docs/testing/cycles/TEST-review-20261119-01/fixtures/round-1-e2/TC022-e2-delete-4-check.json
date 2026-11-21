@@ -1,0 +1,26 @@
+{
+  "label": "delete-4",
+  "allRulesHit": true,
+  "ruleHits": [
+    {
+      "op": "removeStorage",
+      "key": "shelf-life-manager-v1_aikey",
+      "at": 1795121455229,
+      "n": 1,
+      "rule": "delete-4-0"
+    }
+  ],
+  "expected": "preserved",
+  "firstMaintenance": false,
+  "firstDone": "",
+  "recoveredMaintenance": false,
+  "recoveredDone": "",
+  "fiveExact": true,
+  "sixAbsent": false,
+  "journalPresent": false,
+  "noFalseDone": true,
+  "secondThreshold": 15,
+  "secondRecordsExact": true,
+  "secondTodoExact": true,
+  "coldRecordsExact": true
+}

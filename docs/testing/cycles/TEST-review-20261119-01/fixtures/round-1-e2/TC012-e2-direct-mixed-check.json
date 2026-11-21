@@ -1,0 +1,46 @@
+{
+  "kind": "ledger",
+  "savedPath": "pages/overview/index",
+  "originalPreserved": true,
+  "uniqueAdd": 1,
+  "collection": [
+    {
+      "id": "TR19-E2-direct-bad",
+      "type": "expense",
+      "amountFen": "bad",
+      "categoryId": "food",
+      "categoryName": "餐饮",
+      "date": "2026-11-20",
+      "note": "E2合成",
+      "source": "voice",
+      "rawText": "合成123.45元餐饮",
+      "createdAt": 1795104000000,
+      "edited": false
+    },
+    {
+      "id": "TR19-E2-direct-l",
+      "type": "expense",
+      "amountFen": 12345,
+      "categoryId": "food",
+      "categoryName": "餐饮",
+      "date": "2026-11-20",
+      "note": "E2合成",
+      "source": "voice",
+      "rawText": "合成123.45元餐饮",
+      "createdAt": 1795104000000,
+      "edited": false
+    },
+    {
+      "id": "led_1795122117981_1",
+      "type": "expense",
+      "amountFen": 3456,
+      "categoryId": "food",
+      "date": "2026-11-20",
+      "note": "",
+      "source": "manual",
+      "edited": false,
+      "rawText": "",
+      "createdAt": 1795122117981
+    }
+  ]
+}

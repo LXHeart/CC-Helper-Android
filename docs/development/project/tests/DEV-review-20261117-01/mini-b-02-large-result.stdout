@@ -1,0 +1,171 @@
+{
+  "ok": true,
+  "tool": "automation_evaluate",
+  "clientName": "Codex",
+  "result": {
+    "success": true,
+    "result": {
+      "result": {
+        "exporting": false,
+        "summary": "成功 9 张 / 失败 0 张",
+        "exports": [
+          {
+            "physicalWidth": 1334,
+            "physicalHeight": 1000,
+            "displayWidth": 260,
+            "displayHeight": 195,
+            "topRedRun": 375,
+            "destWidth": 1334,
+            "destHeight": 1000,
+            "fileType": "png",
+            "quality": 1,
+            "path": "http://tmp/uHzMkDeW3Xife4482959a53b693cec7f9c7e10e6bcda.png"
+          },
+          {
+            "physicalWidth": 1333,
+            "physicalHeight": 1000,
+            "displayWidth": 260,
+            "displayHeight": 195,
+            "topRedRun": 0,
+            "destWidth": 1333,
+            "destHeight": 1000,
+            "fileType": "png",
+            "quality": 1,
+            "path": "http://tmp/gHgAnlR3zbne2287c21a012646372ffca76a2db00be8.png"
+          },
+          {
+            "physicalWidth": 1333,
+            "physicalHeight": 1000,
+            "displayWidth": 260,
+            "displayHeight": 195,
+            "topRedRun": 0,
+            "destWidth": 1333,
+            "destHeight": 1000,
+            "fileType": "png",
+            "quality": 1,
+            "path": "http://tmp/nNgddbf3KI9J1d04554495c5380892c0d25fdf8610dc.png"
+          },
+          {
+            "physicalWidth": 1334,
+            "physicalHeight": 1000,
+            "displayWidth": 260,
+            "displayHeight": 195,
+            "topRedRun": 0,
+            "destWidth": 1334,
+            "destHeight": 1000,
+            "fileType": "png",
+            "quality": 1,
+            "path": "http://tmp/GuhSre2mgx0h79bbaccafdc079237f3e0e01a1fe932c.png"
+          },
+          {
+            "physicalWidth": 1333,
+            "physicalHeight": 1000,
+            "displayWidth": 260,
+            "displayHeight": 195,
+            "topRedRun": 0,
+            "destWidth": 1333,
+            "destHeight": 1000,
+            "fileType": "png",
+            "quality": 1,
+            "path": "http://tmp/ncJp9D72hMHn6c2a9c79bc38963f1a2ffb0eff9878ca.png"
+          },
+          {
+            "physicalWidth": 1333,
+            "physicalHeight": 1000,
+            "displayWidth": 260,
+            "displayHeight": 195,
+            "topRedRun": 0,
+            "destWidth": 1333,
+            "destHeight": 1000,
+            "fileType": "png",
+            "quality": 1,
+            "path": "http://tmp/umhwIuy1GEob2287c21a012646372ffca76a2db00be8.png"
+          },
+          {
+            "physicalWidth": 1334,
+            "physicalHeight": 1000,
+            "displayWidth": 260,
+            "displayHeight": 195,
+            "topRedRun": 0,
+            "destWidth": 1334,
+            "destHeight": 1000,
+            "fileType": "png",
+            "quality": 1,
+            "path": "http://tmp/7zUzzD0QWmv33ef651b72dccea29f3c00a90ba38da24.png"
+          },
+          {
+            "physicalWidth": 1333,
+            "physicalHeight": 1000,
+            "displayWidth": 260,
+            "displayHeight": 195,
+            "topRedRun": 0,
+            "destWidth": 1333,
+            "destHeight": 1000,
+            "fileType": "png",
+            "quality": 1,
+            "path": "http://tmp/e6MIoWrkjycU2287c21a012646372ffca76a2db00be8.png"
+          },
+          {
+            "physicalWidth": 1333,
+            "physicalHeight": 1000,
+            "displayWidth": 260,
+            "displayHeight": 195,
+            "topRedRun": 0,
+            "destWidth": 1333,
+            "destHeight": 1000,
+            "fileType": "png",
+            "quality": 1,
+            "path": "http://tmp/1RksT5ctjqry26a934996920011b60212a3bffda5bdd.png"
+          }
+        ],
+        "saves": [
+          {
+            "path": "http://tmp/uHzMkDeW3Xife4482959a53b693cec7f9c7e10e6bcda.png",
+            "attempt": 10,
+            "result": "saved"
+          },
+          {
+            "path": "http://tmp/gHgAnlR3zbne2287c21a012646372ffca76a2db00be8.png",
+            "attempt": 11,
+            "result": "saved"
+          },
+          {
+            "path": "http://tmp/nNgddbf3KI9J1d04554495c5380892c0d25fdf8610dc.png",
+            "attempt": 12,
+            "result": "saved"
+          },
+          {
+            "path": "http://tmp/GuhSre2mgx0h79bbaccafdc079237f3e0e01a1fe932c.png",
+            "attempt": 13,
+            "result": "saved"
+          },
+          {
+            "path": "http://tmp/ncJp9D72hMHn6c2a9c79bc38963f1a2ffb0eff9878ca.png",
+            "attempt": 14,
+            "result": "saved"
+          },
+          {
+            "path": "http://tmp/umhwIuy1GEob2287c21a012646372ffca76a2db00be8.png",
+            "attempt": 15,
+            "result": "saved"
+          },
+          {
+            "path": "http://tmp/7zUzzD0QWmv33ef651b72dccea29f3c00a90ba38da24.png",
+            "attempt": 16,
+            "result": "saved"
+          },
+          {
+            "path": "http://tmp/e6MIoWrkjycU2287c21a012646372ffca76a2db00be8.png",
+            "attempt": 17,
+            "result": "saved"
+          },
+          {
+            "path": "http://tmp/1RksT5ctjqry26a934996920011b60212a3bffda5bdd.png",
+            "attempt": 18,
+            "result": "saved"
+          }
+        ]
+      }
+    }
+  }
+}

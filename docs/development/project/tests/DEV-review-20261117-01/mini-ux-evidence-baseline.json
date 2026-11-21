@@ -1,0 +1,864 @@
+{
+  "schema": "fused-file-baseline-v1",
+  "algorithm": "sha256(utf8(LF.join(sorted_path + \":\" + sha256(file_bytes))));no-final-LF",
+  "path_base": "project-root",
+  "root": "/Users/LXH/claude/CC Helper",
+  "files": [
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-before/miniprogram/i18n/index.js",
+      "size": 86035,
+      "sha256": "fe9db6268b2f357407bb14d0d7b60d5266be4170d37f98fbfe19ca738cfe27ed"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-before/miniprogram/pages/kit/collage.wxml",
+      "size": 6141,
+      "sha256": "c59184e25b61afef0487d05b1f62d6fbc3254c2114164b595da95f64379d8ade"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-before/miniprogram/pages/kit/collage.wxss",
+      "size": 3087,
+      "sha256": "8eb0897fc530b18a2fbfa7e42981523586c8efbf720fd3c089427fad116890a3"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-before/miniprogram/pages/kit/img.wxml",
+      "size": 6404,
+      "sha256": "ebf922834a5fc38c762b569f12386de192b5e395519d8822ea94d10369ab78fb"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-cli.py",
+      "size": 1993,
+      "sha256": "53743e6d38dd2bb624c8f9b58f8e9496ae0acde6528eef2b6e9c3f7f38fd9dd1"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-compress-control.run.json",
+      "size": 440,
+      "sha256": "44c3227d1369f8484bb66277e12ff561e23e4bf9af8d49d0a553e4640fbb4b28"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-compress-control.stderr",
+      "size": 68,
+      "sha256": "08eb5b88a42fff3f161429f89e305a57790bc79365725c6656082ba4c13704b7"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-compress-control.stdout",
+      "size": 183,
+      "sha256": "673059d5de0e9a4616cfad8fe62374fa5fa31a151f5eb9096e5c841308175933"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-compress-name.run.json",
+      "size": 416,
+      "sha256": "30a35991f0116b2f4014842c1caf9d034ca497f55c3e3aba26f662481b469fbc"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-compress-name.stderr",
+      "size": 68,
+      "sha256": "08eb5b88a42fff3f161429f89e305a57790bc79365725c6656082ba4c13704b7"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-compress-name.stdout",
+      "size": 300,
+      "sha256": "9261403509ab0e8601028752ee6cdc9966a057ae5a2ac00694a394184bff37e6"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-compress-nav.run.json",
+      "size": 426,
+      "sha256": "a9482407791b7b82bd1a9de2af5e01973459979bc9c7b7e22f0e9588208432dc"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-compress-nav.stderr",
+      "size": 62,
+      "sha256": "3fd193ac48a36d0b8b527339cb18aa64c69aa2ae8958e406673d2641eec2c1c7"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-compress-nav.stdout",
+      "size": 114,
+      "sha256": "85b3dd4e790ef27f00acc08277721d26201f46f054347a8e9a42e83b3941231d"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-compress-pick.run.json",
+      "size": 414,
+      "sha256": "0ffd552f060b6fe3d2be53c42ea29f718e474c64c1296d8d21a6f6647739fadc"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-compress-pick.stderr",
+      "size": 68,
+      "sha256": "08eb5b88a42fff3f161429f89e305a57790bc79365725c6656082ba4c13704b7"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-compress-pick.stdout",
+      "size": 120,
+      "sha256": "d9767d41f89ffb702bdcfbfaa2cf2747ccca164cd31c1537f6cd8c0882bb4aab"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-compress-ready.run.json",
+      "size": 833,
+      "sha256": "4466424813aa14004bed0adcdb4bcbb6218caa4f441ed04bbb56375444b3a7f4"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-compress-ready.stderr",
+      "size": 62,
+      "sha256": "da0c3353700bd7137d8d173519e47003bbe67e1b2116d8e97432fd4af5528f8f"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-compress-ready.stdout",
+      "size": 468,
+      "sha256": "c0b020a1cf11268029dba6219aef19e0809c7a4d2c028fa44f070cef61c25c27"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-compress-result.run.json",
+      "size": 833,
+      "sha256": "5f9195fa015f24d92e81fb2319f5c3cf86ec9306049e8a337a56bcc6c0883c78"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-compress-result.stderr",
+      "size": 62,
+      "sha256": "da0c3353700bd7137d8d173519e47003bbe67e1b2116d8e97432fd4af5528f8f"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-compress-result.stdout",
+      "size": 527,
+      "sha256": "3e116b5d9e2f66e9e173682a5f164685bf842f8679441f8f5cbafe725954a938"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-compress-run.run.json",
+      "size": 434,
+      "sha256": "0322203bce66200fe5a5464486010c9e2d21e390a6c108cd05b6406730a239b1"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-compress-run.stderr",
+      "size": 68,
+      "sha256": "08eb5b88a42fff3f161429f89e305a57790bc79365725c6656082ba4c13704b7"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-compress-run.stdout",
+      "size": 120,
+      "sha256": "d9767d41f89ffb702bdcfbfaa2cf2747ccca164cd31c1537f6cd8c0882bb4aab"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-compress-shot.run.json",
+      "size": 499,
+      "sha256": "e203413d1e58a219e196eb36879ed41c5b497b41f27862abc2cd9324eed9330a"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-compress-shot.stderr",
+      "size": 63,
+      "sha256": "c27c6ab9d3f4c8bd2f578ca82314d04dfb6c6de878dd4514b2c65a3426bad4ba"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-compress-shot.stdout",
+      "size": 281,
+      "sha256": "13697c38a73b4ba0f747c3e89c392cf60cd0a631d14dca4681291e31e59bdb5f"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-compress.png",
+      "size": 156264,
+      "sha256": "73a995865eb90efba129ef61ed91dc4d488e39fbecc0a4abb57900d336379ab3"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-evidence-index.md",
+      "size": 1504,
+      "sha256": "12773212ea7b0be95ce4482b0528385db3614bc4979f856c350212fbefa9888f"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-final-static.json",
+      "size": 1485,
+      "sha256": "9ec26772652b4aa87e020d12e7280d21d73009de05d93d658ac14316691d2e85"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-fixture-args.json",
+      "size": 5477,
+      "sha256": "32ae6a4013be035e25dea702dfc8b53d299722274cfb4dd39cca4c7364fc74a2"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-fixture.js",
+      "size": 931,
+      "sha256": "9756a26690fdc24848a238674e18548a7a0e616f4193167c70defaaf327313ba"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-fixture.run.json",
+      "size": 1444,
+      "sha256": "2a5366400ea223b4c1ead68c61ead14dc922a7b4778bae3f34b4064217a0b84e"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-fixture.stderr",
+      "size": 62,
+      "sha256": "da0c3353700bd7137d8d173519e47003bbe67e1b2116d8e97432fd4af5528f8f"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-fixture.stdout",
+      "size": 458,
+      "sha256": "c8a80c2eff7903423fa520f7f0b76cbdaa4cbd8bc0f51d1cd433e946d70dbdea"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-grid-before.run.json",
+      "size": 412,
+      "sha256": "7737adf85efa0107223dc0265c316102f2948637b9e951571d97ed7c487b2fbf"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-grid-before.stderr",
+      "size": 68,
+      "sha256": "08eb5b88a42fff3f161429f89e305a57790bc79365725c6656082ba4c13704b7"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-grid-before.stdout",
+      "size": 647,
+      "sha256": "c5a9cc0cc98973484f77782d985c9264f4b1ea15f9ed3a9b2dda49fc3101417a"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-grid-busy-group.run.json",
+      "size": 412,
+      "sha256": "60673e9cd9818fc73211ea2361b38e7ee849fa5a657d742de65b2375377b02ee"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-grid-busy-group.stderr",
+      "size": 68,
+      "sha256": "08eb5b88a42fff3f161429f89e305a57790bc79365725c6656082ba4c13704b7"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-grid-busy-group.stdout",
+      "size": 717,
+      "sha256": "6c3dee1570268e99b1278cb42998696ba284fa521d24a3366c4a33cb2a21154a"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-grid-busy-shot.run.json",
+      "size": 500,
+      "sha256": "c0f104c7f3f4a485830e755c68c49bcd5497f3ba06367f7281576f9d249c7a05"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-grid-busy-shot.stderr",
+      "size": 63,
+      "sha256": "c27c6ab9d3f4c8bd2f578ca82314d04dfb6c6de878dd4514b2c65a3426bad4ba"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-grid-busy-shot.stdout",
+      "size": 282,
+      "sha256": "f740b3d9b277d8b60f55693fa3ff51a2c5c2889cd876271c5ffc63543d3717a2"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-grid-busy-size.run.json",
+      "size": 412,
+      "sha256": "81dc71ff6d6a36f2d83b932982b308e6758bcd8fb373cb0d2e77ece5536d39b3"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-grid-busy-size.stderr",
+      "size": 68,
+      "sha256": "08eb5b88a42fff3f161429f89e305a57790bc79365725c6656082ba4c13704b7"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-grid-busy-size.stdout",
+      "size": 155,
+      "sha256": "52c8892664119cff3af6e7eb04f0de7e5004051e30c9c30f70c064cf2c4d8a6d"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-grid-busy-state.run.json",
+      "size": 833,
+      "sha256": "2043acfc8ad1d7ccbf0cba4abb1ae58fac28230b65c83f5d7c2b49c3063f79ac"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-grid-busy-state.stderr",
+      "size": 62,
+      "sha256": "da0c3353700bd7137d8d173519e47003bbe67e1b2116d8e97432fd4af5528f8f"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-grid-busy-state.stdout",
+      "size": 495,
+      "sha256": "4cebfcc8496d448f0d4518d3eda3074d167e41331c445972ae3a26c3a86ba973"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-grid-busy.png",
+      "size": 83448,
+      "sha256": "9d5903318504f3d3519488796d7309786389347804387e94817d870f2081e24a"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-grid-disabled-tap.run.json",
+      "size": 425,
+      "sha256": "4f5130f6b4475afaa5ce6cdef22b68c8879f50e8f64509c844520173da3275a7"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-grid-disabled-tap.stderr",
+      "size": 68,
+      "sha256": "08eb5b88a42fff3f161429f89e305a57790bc79365725c6656082ba4c13704b7"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-grid-disabled-tap.stdout",
+      "size": 120,
+      "sha256": "d9767d41f89ffb702bdcfbfaa2cf2747ccca164cd31c1537f6cd8c0882bb4aab"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-grid-done-group.run.json",
+      "size": 412,
+      "sha256": "4bb6772f165acd23093a735675998287322b228b216fb43d63a20b3f05e8fa9e"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-grid-done-group.stderr",
+      "size": 68,
+      "sha256": "08eb5b88a42fff3f161429f89e305a57790bc79365725c6656082ba4c13704b7"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-grid-done-group.stdout",
+      "size": 647,
+      "sha256": "c5a9cc0cc98973484f77782d985c9264f4b1ea15f9ed3a9b2dda49fc3101417a"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-grid-done-shot.run.json",
+      "size": 500,
+      "sha256": "fd8c906dc4d40cc0efedd7961ab2e52f501211e58155f9c3dd0e04efe4f69177"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-grid-done-shot.stderr",
+      "size": 63,
+      "sha256": "c27c6ab9d3f4c8bd2f578ca82314d04dfb6c6de878dd4514b2c65a3426bad4ba"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-grid-done-shot.stdout",
+      "size": 282,
+      "sha256": "ff2f5109c3f8eb844c24470628ed7d7b68c7341489b667d25e2ad47abcc9f2c9"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-grid-done-state.run.json",
+      "size": 833,
+      "sha256": "921cf8335b8da1db12f675a04bdb292c0e057bbca3f630ab7dfb23dc2c4871c7"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-grid-done-state.stderr",
+      "size": 62,
+      "sha256": "da0c3353700bd7137d8d173519e47003bbe67e1b2116d8e97432fd4af5528f8f"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-grid-done-state.stdout",
+      "size": 524,
+      "sha256": "3b1ed8b09a1c4fae341d88744fd5e0024b56e160824cdc5dffa2871ec440a799"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-grid-done.png",
+      "size": 131850,
+      "sha256": "06d5483036711aade8d2f8091c4c04da2504d8fdbf8b8a83ad64927d23a7d45a"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-grid-export.run.json",
+      "size": 414,
+      "sha256": "097d92b5327943275f8e7d7880caf1fad244747dd377e41580139cffe0643fc1"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-grid-export.stderr",
+      "size": 68,
+      "sha256": "08eb5b88a42fff3f161429f89e305a57790bc79365725c6656082ba4c13704b7"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-grid-export.stdout",
+      "size": 120,
+      "sha256": "d9767d41f89ffb702bdcfbfaa2cf2747ccca164cd31c1537f6cd8c0882bb4aab"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-grid-hold.run.json",
+      "size": 546,
+      "sha256": "7d8b13a0cd5d67cf72c0da999fac4f50bb54cc74eb4c96174a8b65c118b4d317"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-grid-hold.stderr",
+      "size": 62,
+      "sha256": "da0c3353700bd7137d8d173519e47003bbe67e1b2116d8e97432fd4af5528f8f"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-grid-hold.stdout",
+      "size": 210,
+      "sha256": "ad28694001cdaa8b2440217a1933c17460daac021bc2c2da4662d095d9aa381a"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-grid-locked-state.run.json",
+      "size": 833,
+      "sha256": "edc543ea656eac4f2cc755e9c56d2b9e06798761e05f3505d3bb731836066a66"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-grid-locked-state.stderr",
+      "size": 62,
+      "sha256": "da0c3353700bd7137d8d173519e47003bbe67e1b2116d8e97432fd4af5528f8f"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-grid-locked-state.stdout",
+      "size": 495,
+      "sha256": "4cebfcc8496d448f0d4518d3eda3074d167e41331c445972ae3a26c3a86ba973"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-grid-nav.run.json",
+      "size": 426,
+      "sha256": "85f4daa4f0e470bf2815f0b174746b479b7bf3d5ff01abd59c75b0914b758819"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-grid-nav.stderr",
+      "size": 62,
+      "sha256": "3fd193ac48a36d0b8b527339cb18aa64c69aa2ae8958e406673d2641eec2c1c7"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-grid-nav.stdout",
+      "size": 114,
+      "sha256": "85b3dd4e790ef27f00acc08277721d26201f46f054347a8e9a42e83b3941231d"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-grid-pick.run.json",
+      "size": 414,
+      "sha256": "ba39057462b0f3acbd52ac85375945272d79c6827a12aed1ec34789107497004"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-grid-pick.stderr",
+      "size": 68,
+      "sha256": "08eb5b88a42fff3f161429f89e305a57790bc79365725c6656082ba4c13704b7"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-grid-pick.stdout",
+      "size": 120,
+      "sha256": "d9767d41f89ffb702bdcfbfaa2cf2747ccca164cd31c1537f6cd8c0882bb4aab"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-grid-ready.run.json",
+      "size": 833,
+      "sha256": "9cf3671824e9cc1c34c84471ac4908e454cde86a6c4dd5fa977137bd442941a6"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-grid-ready.stderr",
+      "size": 62,
+      "sha256": "da0c3353700bd7137d8d173519e47003bbe67e1b2116d8e97432fd4af5528f8f"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-grid-ready.stdout",
+      "size": 497,
+      "sha256": "99ece355a32a5de03d06873c991f9c76d5d445ea639db403643e687aff2f0981"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-grid-release.run.json",
+      "size": 535,
+      "sha256": "b0603b3cf0aab4831f9e71e75ec09eb6a3df19571542332a77693677730e366e"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-grid-release.stderr",
+      "size": 62,
+      "sha256": "da0c3353700bd7137d8d173519e47003bbe67e1b2116d8e97432fd4af5528f8f"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-grid-release.stdout",
+      "size": 214,
+      "sha256": "76d8c00ce0d073b78116657a8b4fabb6388ef137ea5ced40b423f42a55b7fde6"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-handoff-status.run.json",
+      "size": 318,
+      "sha256": "092d9d4c86850946d3fe962352722c8920b3d2d5d2fd40523a29b918fb54806b"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-handoff-status.stderr",
+      "size": 65,
+      "sha256": "17aec37cda878459de7957f5d17e06f4e185705a7dbc3b2806e178e58b137b77"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-handoff-status.stdout",
+      "size": 444,
+      "sha256": "8af4be4ef7718aaaf9e2c66e7444825256f40df8e3e5a10fe61174e0034d906b"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-incremental.patch",
+      "size": 3209,
+      "sha256": "1299863e39f0488a5bc85bd181002fbaae698fe12fe1fecd715ff5da5f5f8cb9"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-initial-state.run.json",
+      "size": 645,
+      "sha256": "a61831c5215d99fc82df8beab9146a03a583be733d1ca7165c6db9fffa7e671e"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-initial-state.stderr",
+      "size": 62,
+      "sha256": "da0c3353700bd7137d8d173519e47003bbe67e1b2116d8e97432fd4af5528f8f"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-initial-state.stdout",
+      "size": 734,
+      "sha256": "a21be51d134ca645340f499890d50a2fab0b845e1e92e961eee1ba87222a78dc"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-input-baseline.json",
+      "size": 73098,
+      "sha256": "f55f6e2ffa43ceb2abe511aa64e561201a3280eb3762bd54f4b39862b95a3670"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-input-execution-verify.json",
+      "size": 168,
+      "sha256": "cd9180ef9024502b19b58344d45ac938f5f54f3e04f1cec147a3350aac7fdc93"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-input-source-verify.json",
+      "size": 168,
+      "sha256": "e7500869086399e9be346543dfe39f8f6263a4ac695df6c62bd6c4907c4c4157"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-native-checks.json",
+      "size": 480,
+      "sha256": "4a1d983c5c7dd7dd335e427c3a583257163a210cb5f3e3e2897588f20a0569e3"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-output-baseline.json",
+      "size": 73098,
+      "sha256": "ae5ec30a44d733ecccbe0005d5ff41add50082d2f2098ceb6731c7ac6a302e4e"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-output-files.json",
+      "size": 16921,
+      "sha256": "a642a4a2680f65c4c6c6dcadf5bba9e453746d9da530cc4a9ab73350aae1c50d"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-output-verify.json",
+      "size": 168,
+      "sha256": "de08eef31774c36645a434f90c3ed3d4313e7c4e6a7bb7f007d87777a6bd2b0e"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-receipt.md",
+      "size": 8166,
+      "sha256": "ad13da5212fc8887b2d6ac92fc0c69112a28ef7fa3bc6d79c8402e434dfe2d75"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-resource-check.json",
+      "size": 220,
+      "sha256": "60d8d82b8c35647cdd5ad86781b6fab6bb4fe9aab8e2a25bdfdea05664e5e4f0"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-restore.js",
+      "size": 1049,
+      "sha256": "29cc91f61a92c3ffa85558a5b3d88e5823d569d8b0009664863345ad9f44a83f"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-restore.run.json",
+      "size": 1430,
+      "sha256": "3e5a4a907bbf9955f0dc6e40cb723def75c7fe53f8d3edb336fa2fa5cfd50239"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-restore.stderr",
+      "size": 62,
+      "sha256": "da0c3353700bd7137d8d173519e47003bbe67e1b2116d8e97432fd4af5528f8f"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-restore.stdout",
+      "size": 1816,
+      "sha256": "8d18a3f9e0a4aa99549f872646cafcd4b5e9406fa85b6d45b75ca5f0bd66a2ac"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-restored-state.run.json",
+      "size": 726,
+      "sha256": "708058a45acd664fe05adc56616141485b8c85f7221465961a4def2a7cb11a26"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-restored-state.stderr",
+      "size": 62,
+      "sha256": "da0c3353700bd7137d8d173519e47003bbe67e1b2116d8e97432fd4af5528f8f"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-restored-state.stdout",
+      "size": 305,
+      "sha256": "abb7898fd9137f56caeec3eb635b05df17fbb889d48b057e2140e87deea4fdc3"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-source-baseline.json",
+      "size": 6263,
+      "sha256": "fe7f4f1951d2a6537de96d84193c2af76716f717de957a657ab06ee9cc1c8aac"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-source-files.json",
+      "size": 1322,
+      "sha256": "21257b623dae3730ab2267899cb45054a863522cc25ecc3b4c7d81e34209f79c"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-source-verify.json",
+      "size": 168,
+      "sha256": "de1c577f5ba323b71e3a94d291d104d48f1ec6c9c2143a468fc58c83ed1141e1"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-state.js",
+      "size": 459,
+      "sha256": "5582db55ebae8818c8324d641b642a801cad65df5f91a103acbd983b7e7cbb93"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-status.run.json",
+      "size": 318,
+      "sha256": "877bce4bd9131ead80443b163b796aeb24a93f95f12efeaaaabc97484be85331"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-status.stderr",
+      "size": 65,
+      "sha256": "17aec37cda878459de7957f5d17e06f4e185705a7dbc3b2806e178e58b137b77"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-status.stdout",
+      "size": 444,
+      "sha256": "8af4be4ef7718aaaf9e2c66e7444825256f40df8e3e5a10fe61174e0034d906b"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-stitch-busy-group.run.json",
+      "size": 412,
+      "sha256": "80320b63d911b2a80ca3e55913a8a2bafe83759b8f955ecc654407e21792ef43"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-stitch-busy-group.stderr",
+      "size": 68,
+      "sha256": "08eb5b88a42fff3f161429f89e305a57790bc79365725c6656082ba4c13704b7"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-stitch-busy-group.stdout",
+      "size": 884,
+      "sha256": "f167ed58fa719539fc0a00030a3d9aececa668323aa11222688ef7b36438dd5d"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-stitch-busy-shot.run.json",
+      "size": 502,
+      "sha256": "f732254dac36aa10bea38ad16c44ac9cdf9d99bc774d188812243139c41e847d"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-stitch-busy-shot.stderr",
+      "size": 63,
+      "sha256": "c27c6ab9d3f4c8bd2f578ca82314d04dfb6c6de878dd4514b2c65a3426bad4ba"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-stitch-busy-shot.stdout",
+      "size": 284,
+      "sha256": "b4d6ee4b41632f96d434d3d5cc30f0cd512e09b7dc7fe8f6bc7790182a2e5cde"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-stitch-busy-size.run.json",
+      "size": 412,
+      "sha256": "ebad888697b7096fd9a8b0b88e2b7234c520c0d017cc12d1c2ae36ee8f1be206"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-stitch-busy-size.stderr",
+      "size": 68,
+      "sha256": "08eb5b88a42fff3f161429f89e305a57790bc79365725c6656082ba4c13704b7"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-stitch-busy-size.stdout",
+      "size": 155,
+      "sha256": "52c8892664119cff3af6e7eb04f0de7e5004051e30c9c30f70c064cf2c4d8a6d"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-stitch-busy-state.run.json",
+      "size": 833,
+      "sha256": "3975b1aa52bdb9986044a73e5ca8941e9c6c2c1f6b4b87541eb753a027feef4e"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-stitch-busy-state.stderr",
+      "size": 62,
+      "sha256": "da0c3353700bd7137d8d173519e47003bbe67e1b2116d8e97432fd4af5528f8f"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-stitch-busy-state.stdout",
+      "size": 498,
+      "sha256": "08cc229f025ac590aac2f0517d46a258c68ccaeba1bfc0370b1a4e916bfd29eb"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-stitch-busy.png",
+      "size": 129796,
+      "sha256": "fbf8c9e121d6c5b61c12f1c7aa76a9bc5a20f43a223285f5c576d0d91a265e5a"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-stitch-disabled-tap.run.json",
+      "size": 426,
+      "sha256": "38df65526a8a3df2b5736885bd38a72014b4f80e4d728dd7a400601a5b306a25"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-stitch-disabled-tap.stderr",
+      "size": 68,
+      "sha256": "08eb5b88a42fff3f161429f89e305a57790bc79365725c6656082ba4c13704b7"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-stitch-disabled-tap.stdout",
+      "size": 120,
+      "sha256": "d9767d41f89ffb702bdcfbfaa2cf2747ccca164cd31c1537f6cd8c0882bb4aab"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-stitch-export.run.json",
+      "size": 414,
+      "sha256": "a34c2ae4989d01fd447252373ddb22df55ae7999f0bb8de4741446c23a793b2f"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-stitch-export.stderr",
+      "size": 68,
+      "sha256": "08eb5b88a42fff3f161429f89e305a57790bc79365725c6656082ba4c13704b7"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-stitch-export.stdout",
+      "size": 120,
+      "sha256": "d9767d41f89ffb702bdcfbfaa2cf2747ccca164cd31c1537f6cd8c0882bb4aab"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-stitch-failed-group.run.json",
+      "size": 412,
+      "sha256": "4fe0d6cb7a3654152dd1792c986b490f13869b4c0a162d57512e0091f38ce52c"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-stitch-failed-group.stderr",
+      "size": 68,
+      "sha256": "08eb5b88a42fff3f161429f89e305a57790bc79365725c6656082ba4c13704b7"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-stitch-failed-group.stdout",
+      "size": 815,
+      "sha256": "2eed6d5ddd05c55c4e16b86a0bfc326bb2e5e462e8eda2bf02d4aa93295a342c"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-stitch-failed-shot.run.json",
+      "size": 504,
+      "sha256": "f9e2fc9eb6eacb00365e38db082e44d4c5eeaf66d8e95b76f8384a3efa1d4224"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-stitch-failed-shot.stderr",
+      "size": 63,
+      "sha256": "c27c6ab9d3f4c8bd2f578ca82314d04dfb6c6de878dd4514b2c65a3426bad4ba"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-stitch-failed-shot.stdout",
+      "size": 286,
+      "sha256": "3963b4495961c4cb30e764286586168819092c3b9ed819fe89430760f209a363"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-stitch-failed-state.run.json",
+      "size": 833,
+      "sha256": "64c1b8a5a8d047de7d9eda5729a04f9b0550f41a1b335f71e7e7c03bbaf6b8cf"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-stitch-failed-state.stderr",
+      "size": 62,
+      "sha256": "da0c3353700bd7137d8d173519e47003bbe67e1b2116d8e97432fd4af5528f8f"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-stitch-failed-state.stdout",
+      "size": 500,
+      "sha256": "86cf4d36868532bd2f1aeb7b268edfd24e96886b4e84a8ed0f13e88c0a5ee117"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-stitch-failed.png",
+      "size": 109595,
+      "sha256": "cb44fd735b745ea3ecd429812195da0ce1ee1b3a8b4254856b668e3406986e05"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-stitch-hold.run.json",
+      "size": 545,
+      "sha256": "1856708159eb192cb5d39d63c4907af221aa2d5a98d08575751f5cfd50797c23"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-stitch-hold.stderr",
+      "size": 62,
+      "sha256": "da0c3353700bd7137d8d173519e47003bbe67e1b2116d8e97432fd4af5528f8f"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-stitch-hold.stdout",
+      "size": 209,
+      "sha256": "47fe7423a91895624953e9182d89ebc9e8f2bb93e63c7348a4be583405de921a"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-stitch-locked-state.run.json",
+      "size": 833,
+      "sha256": "14e45e5e8b029ca46c393b15c8891f0cc822cef068434142d0d9fcd749c34ab1"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-stitch-locked-state.stderr",
+      "size": 62,
+      "sha256": "da0c3353700bd7137d8d173519e47003bbe67e1b2116d8e97432fd4af5528f8f"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-stitch-locked-state.stdout",
+      "size": 498,
+      "sha256": "08cc229f025ac590aac2f0517d46a258c68ccaeba1bfc0370b1a4e916bfd29eb"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-stitch-nav.run.json",
+      "size": 428,
+      "sha256": "50e3effb2522216ce1e04be4b7437caf2820259fbcdc0cf4ffeaf79177d64e40"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-stitch-nav.stderr",
+      "size": 62,
+      "sha256": "3fd193ac48a36d0b8b527339cb18aa64c69aa2ae8958e406673d2641eec2c1c7"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-stitch-nav.stdout",
+      "size": 114,
+      "sha256": "85b3dd4e790ef27f00acc08277721d26201f46f054347a8e9a42e83b3941231d"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-stitch-pick.run.json",
+      "size": 414,
+      "sha256": "e47dda4236ed532128e9585f218995aaf10b62d3ca08e4098147f922cf45569e"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-stitch-pick.stderr",
+      "size": 68,
+      "sha256": "08eb5b88a42fff3f161429f89e305a57790bc79365725c6656082ba4c13704b7"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-stitch-pick.stdout",
+      "size": 120,
+      "sha256": "d9767d41f89ffb702bdcfbfaa2cf2747ccca164cd31c1537f6cd8c0882bb4aab"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-stitch-ready.run.json",
+      "size": 833,
+      "sha256": "31468907e31477a679a0200af84c4202c11d487cd5549c5c0a1d03cfa92554c9"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-stitch-ready.stderr",
+      "size": 62,
+      "sha256": "da0c3353700bd7137d8d173519e47003bbe67e1b2116d8e97432fd4af5528f8f"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-stitch-ready.stdout",
+      "size": 499,
+      "sha256": "bfaa5b9a4189f57465cf5e2b3c2caa112dcc73a08ac151df268e559b2204845a"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-stitch-recovered-state.run.json",
+      "size": 833,
+      "sha256": "eab3d085ae721854d5829bd1189c5d6b6b8fa18362953eb37fce6b3967ef6c6e"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-stitch-recovered-state.stderr",
+      "size": 62,
+      "sha256": "da0c3353700bd7137d8d173519e47003bbe67e1b2116d8e97432fd4af5528f8f"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-stitch-recovered-state.stdout",
+      "size": 501,
+      "sha256": "41f6ec23fb66f42e9989f7324bf8c212dd81dc8529788aab06172648bd9b0ddf"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-stitch-recovered-tap.run.json",
+      "size": 426,
+      "sha256": "30313c233868746adc07d262ac54290997a0865ee67914c87568f4baf0289c7e"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-stitch-recovered-tap.stderr",
+      "size": 68,
+      "sha256": "08eb5b88a42fff3f161429f89e305a57790bc79365725c6656082ba4c13704b7"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-stitch-recovered-tap.stdout",
+      "size": 120,
+      "sha256": "d9767d41f89ffb702bdcfbfaa2cf2747ccca164cd31c1537f6cd8c0882bb4aab"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-stitch-release-failure.run.json",
+      "size": 535,
+      "sha256": "b5152eee20a2eb71587ea481d4c673bc821d55f30890828de75ac3cbcd3b4375"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-stitch-release-failure.stderr",
+      "size": 62,
+      "sha256": "da0c3353700bd7137d8d173519e47003bbe67e1b2116d8e97432fd4af5528f8f"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-stitch-release-failure.stdout",
+      "size": 213,
+      "sha256": "78c7ec91cb4635c573e0ecfd2cf542d4b32d6672b8ff5c4e75945dc624d85016"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-ux-visual.md",
+      "size": 2713,
+      "sha256": "2605271435d0e705c34b55c73e3d1663b2e0e273db80a81d84224b8f72a5fc55"
+    }
+  ],
+  "aggregate_sha256": "d554d0f16755c1c78a7377f04d529dd31585d2b4a026e9b7f541b467ceaa664b"
+}

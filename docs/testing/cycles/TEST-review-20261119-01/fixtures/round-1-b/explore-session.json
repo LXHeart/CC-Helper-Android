@@ -1,0 +1,189 @@
+{
+  "start": "2026-11-19T16:04:04.350Z",
+  "now": "2026-11-19T16:09:04.144Z",
+  "elapsedMs": 299794,
+  "steps": [
+    {
+      "round": 1,
+      "mode": "cancel",
+      "time": "2026-11-19T16:04:42.424Z",
+      "businessDay": "2026-11-20",
+      "fixtureDue": "2026-11-20",
+      "undoMs": 299,
+      "undoDone": false,
+      "returnGroup": "weight",
+      "todoExists": true,
+      "draft": {
+        "title": "EXP-B-01-draft",
+        "note": "",
+        "dueISO": "",
+        "repeat": ""
+      },
+      "overviewDue": 1,
+      "rawOtherFiveExact": true,
+      "assertions": {
+        "undoEffective": true,
+        "otherKeysExact": true,
+        "todoExistence": true,
+        "draftLifecycle": true,
+        "groupReturn": true
+      }
+    },
+    {
+      "round": 2,
+      "mode": "fail",
+      "time": "2026-11-19T16:05:26.191Z",
+      "businessDay": "2026-11-20",
+      "fixtureDue": "2026-11-20",
+      "undoMs": 319,
+      "undoDone": false,
+      "returnGroup": "weight",
+      "todoExists": true,
+      "draft": {
+        "title": "EXP-B-02-draft",
+        "note": "",
+        "dueISO": "",
+        "repeat": ""
+      },
+      "overviewDue": 1,
+      "rawOtherFiveExact": true,
+      "assertions": {
+        "undoEffective": true,
+        "otherKeysExact": true,
+        "todoExistence": true,
+        "draftLifecycle": true,
+        "groupReturn": true
+      }
+    },
+    {
+      "round": 3,
+      "mode": "success",
+      "time": "2026-11-19T16:06:09.231Z",
+      "businessDay": "2026-11-20",
+      "fixtureDue": "2026-11-20",
+      "undoMs": 296,
+      "undoDone": false,
+      "returnGroup": "weight",
+      "todoExists": false,
+      "draft": {
+        "title": "",
+        "note": "",
+        "dueISO": "",
+        "repeat": ""
+      },
+      "overviewDue": 0,
+      "rawOtherFiveExact": true,
+      "assertions": {
+        "undoEffective": true,
+        "otherKeysExact": true,
+        "todoExistence": true,
+        "draftLifecycle": true,
+        "groupReturn": true
+      }
+    },
+    {
+      "round": 4,
+      "mode": "cancel",
+      "time": "2026-11-19T16:06:53.649Z",
+      "businessDay": "2026-11-20",
+      "fixtureDue": "2026-11-20",
+      "undoMs": 300,
+      "undoDone": false,
+      "returnGroup": "weight",
+      "todoExists": true,
+      "draft": {
+        "title": "EXP-B-04-draft",
+        "note": "",
+        "dueISO": "",
+        "repeat": ""
+      },
+      "overviewDue": 1,
+      "rawOtherFiveExact": true,
+      "assertions": {
+        "undoEffective": true,
+        "otherKeysExact": true,
+        "todoExistence": true,
+        "draftLifecycle": true,
+        "groupReturn": true
+      }
+    },
+    {
+      "round": 5,
+      "mode": "fail",
+      "time": "2026-11-19T16:07:37.182Z",
+      "businessDay": "2026-11-20",
+      "fixtureDue": "2026-11-20",
+      "undoMs": 305,
+      "undoDone": false,
+      "returnGroup": "weight",
+      "todoExists": true,
+      "draft": {
+        "title": "EXP-B-05-draft",
+        "note": "",
+        "dueISO": "",
+        "repeat": ""
+      },
+      "overviewDue": 1,
+      "rawOtherFiveExact": true,
+      "assertions": {
+        "undoEffective": true,
+        "otherKeysExact": true,
+        "todoExistence": true,
+        "draftLifecycle": true,
+        "groupReturn": true
+      }
+    },
+    {
+      "round": 6,
+      "mode": "success",
+      "time": "2026-11-19T16:08:20.515Z",
+      "businessDay": "2026-11-20",
+      "fixtureDue": "2026-11-20",
+      "undoMs": 307,
+      "undoDone": false,
+      "returnGroup": "weight",
+      "todoExists": false,
+      "draft": {
+        "title": "",
+        "note": "",
+        "dueISO": "",
+        "repeat": ""
+      },
+      "overviewDue": 0,
+      "rawOtherFiveExact": true,
+      "assertions": {
+        "undoEffective": true,
+        "otherKeysExact": true,
+        "todoExistence": true,
+        "draftLifecycle": true,
+        "groupReturn": true
+      }
+    },
+    {
+      "round": 7,
+      "mode": "cancel",
+      "time": "2026-11-19T16:09:04.139Z",
+      "businessDay": "2026-11-20",
+      "fixtureDue": "2026-11-20",
+      "undoMs": 333,
+      "undoDone": false,
+      "returnGroup": "weight",
+      "todoExists": true,
+      "draft": {
+        "title": "EXP-B-07-draft",
+        "note": "",
+        "dueISO": "",
+        "repeat": ""
+      },
+      "overviewDue": 1,
+      "rawOtherFiveExact": true,
+      "assertions": {
+        "undoEffective": true,
+        "otherKeysExact": true,
+        "todoExistence": true,
+        "draftLifecycle": true,
+        "groupReturn": true
+      }
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+ISOLATED REVERSE MUTATION: remove-category-uniqueness
+FILE: pages/category/index.js
+BEFORE: if (d.categories.some(function(c){ return c.name === name && c.id !== editingId; })){
+AFTER: if (false){
+COMMAND: ['node', '--test', '--test-name-pattern=two existing categories renamed', '/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/qa-a1-sensitivity-70uxgyw9/miniprogram/tests/review-a1-pages.test.js']
+TAP version 13
+# Subtest: TC-review-009 two existing categories renamed to same name compete inside commit, loser unchanged
+not ok 1 - TC-review-009 two existing categories renamed to same name compete inside commit, loser unchanged
+  ---
+  duration_ms: 14.769375
+  type: 'test'
+  location: '/private/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/qa-a1-sensitivity-70uxgyw9/miniprogram/tests/review-a1-pages.test.js:64:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    true !== false
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: false
+  actual: true
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (/private/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/qa-a1-sensitivity-70uxgyw9/miniprogram/tests/review-a1-pages.test.js:67:64)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 61.824375
+
+EXIT_CODE: 1

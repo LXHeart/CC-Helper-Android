@@ -1,0 +1,130 @@
+[
+  {
+    "i": 0,
+    "path": "pages/settings/index",
+    "groups": [
+      {
+        "key": "expiry",
+        "label": "保质期",
+        "on": true
+      },
+      {
+        "key": "ledger",
+        "label": "记账",
+        "on": false
+      },
+      {
+        "key": "todo",
+        "label": "待办",
+        "on": false
+      },
+      {
+        "key": "weight",
+        "label": "瘦了么",
+        "on": false
+      },
+      {
+        "key": "common",
+        "label": "通用",
+        "on": false
+      }
+    ],
+    "todoCountText": ""
+  },
+  {
+    "i": 1,
+    "path": "pages/settings/index",
+    "groups": [
+      {
+        "key": "expiry",
+        "label": "保质期",
+        "on": false
+      },
+      {
+        "key": "ledger",
+        "label": "记账",
+        "on": true
+      },
+      {
+        "key": "todo",
+        "label": "待办",
+        "on": false
+      },
+      {
+        "key": "weight",
+        "label": "瘦了么",
+        "on": false
+      },
+      {
+        "key": "common",
+        "label": "通用",
+        "on": false
+      }
+    ],
+    "todoCountText": ""
+  },
+  {
+    "i": 2,
+    "path": "pages/settings/index",
+    "groups": [
+      {
+        "key": "expiry",
+        "label": "保质期",
+        "on": false
+      },
+      {
+        "key": "ledger",
+        "label": "记账",
+        "on": false
+      },
+      {
+        "key": "todo",
+        "label": "待办",
+        "on": true
+      },
+      {
+        "key": "weight",
+        "label": "瘦了么",
+        "on": false
+      },
+      {
+        "key": "common",
+        "label": "通用",
+        "on": false
+      }
+    ],
+    "todoCountText": "本机有 3 条待办"
+  },
+  {
+    "i": 3,
+    "path": "pages/settings/index",
+    "groups": [
+      {
+        "key": "expiry",
+        "label": "保质期",
+        "on": false
+      },
+      {
+        "key": "ledger",
+        "label": "记账",
+        "on": false
+      },
+      {
+        "key": "todo",
+        "label": "待办",
+        "on": false
+      },
+      {
+        "key": "weight",
+        "label": "瘦了么",
+        "on": true
+      },
+      {
+        "key": "common",
+        "label": "通用",
+        "on": false
+      }
+    ],
+    "todoCountText": ""
+  }
+]

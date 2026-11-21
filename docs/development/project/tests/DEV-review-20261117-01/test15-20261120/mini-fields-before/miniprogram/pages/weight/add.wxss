@@ -1,0 +1,150 @@
+/* P19 瘦了么 · 记一笔（新增 / 编辑共用一套表单） */
+
+/* ⚠️ **热区纪律**：所有可点元素热区 ≥ 88rpx（= 44px），声明高度时不得小于 88rpx。 */
+
+.add-page{ padding-bottom:12px; }
+
+/* —— 数值区（视觉主体） —— */
+.value-card{ padding:32rpx 36rpx; }
+.value-label{ font-size:26rpx; color:#6a635a; }
+.value-row{ display:flex; align-items:center; margin-top:8rpx; }
+.value-readout{
+  flex:1; min-width:0; min-height:60px; line-height:60px; overflow-wrap:anywhere; font-variant-numeric:tabular-nums;
+  font-size:88rpx; font-weight:700; color:#29251f; padding:0;
+}
+.value-placeholder{ font-size:64rpx; color:#6a635a; }
+.value-unit{
+  min-height:44px; line-height:44px; padding:0 24rpx; margin-left:16rpx; flex:0 0 auto;
+  border:2rpx solid #917d6d; border-radius:999rpx; background:#fffdfa;
+  color:#3d2537; font-size:28rpx;
+}
+.value-hint{ font-size:24rpx; color:#6a635a; margin-top:8rpx; }
+/* ⚠️ 取整提示：黄色系（**不是错误**，但必须让用户看见 · B1.5） */
+.value-notice{ font-size:26rpx; color:#7e5e34; margin-top:8rpx; }
+
+/* —— 通用行 —— */
+.row{ display:flex; align-items:center; justify-content:space-between; padding:12rpx 0; }
+.label{ font-size:28rpx; color:#4a443c; }
+
+/* —— 单位行 —— */
+.unit-pick{
+  min-height:44px; display:flex; align-items:center; padding:0 8rpx; flex:0 0 auto;
+}
+.unit-pick-t{ font-size:28rpx; color:#29251f; }
+.unit-arrow{
+  width:14rpx; height:14rpx; margin-left:14rpx;
+  border-right:3rpx solid #6a635a; border-bottom:3rpx solid #6a635a;
+  transform:rotate(45deg);
+}
+
+/* —— 日期 —— */
+.field-pick{ min-height:44px; display:flex; align-items:center; padding:0 8rpx; flex:0 0 auto; }
+.field-val{ font-size:28rpx; color:#29251f; }
+/* ⚠️ **`flex-wrap:wrap` 是必需的**（UX-A-27 / RS-3 · §4.4.2 的「多标签容器」行）：
+ *   `.quick-dates` 里并排 3 个 `.qdate` chip（`wx:for` → 运行时多个），
+ *   既不换行、也不在 `<scroll-view scroll-x>` 里 → 窄屏上右侧的选项被直接截断、点不到
+ *   （体检 W-01）。→ 允许换行（当前 3 个 chip 在 320pt 上仍单行 → 视觉不变，
+ *   但选项数增加或文案变长时不再被截断）。 */
+.quick-dates{ display:flex; flex-wrap:wrap; margin-top:12rpx; }
+.qdate{
+  min-height:44px; line-height:44px; padding:0 28rpx; margin-right:16rpx;
+  border:2rpx solid #e8dfd1; border-radius:999rpx; background:#fffdfa;
+  color:#3d2537; font-size:26rpx;
+}
+.qdate:last-child{ margin-right:0; }
+
+/* —— 备注 —— */
+.note-toggle{
+  min-height:44px; line-height:44px; padding:0 8rpx; flex:0 0 auto;
+  color:#3d2537; font-size:26rpx;
+}
+.note-box{ margin-top:8rpx; }
+.field-input{
+  height:44px; line-height:44px; width:100%;
+  border-bottom:2rpx solid #917d6d; background:#fffdfa;
+  font-size:28rpx; color:#29251f;
+}
+.note-count{ font-size:24rpx; color:#6a635a; margin-top:10rpx; }
+
+/* —— 错误位 —— */
+/* ⚠️ **r40**：`.form-err` 的值已提到全局 `app.wxss` → 这里不再重复定义
+ *   （此前 3 个页面各写一份同内容 = 三处漂移的起点）。 */
+
+/* —— 语音入口（阶段三 S3 · 沿用本页的次级按钮视觉语言） —— */
+.voice-entry{ margin-top:8rpx; }
+.voice-btn{ width:100%; }
+/* ⚠️ **置灰**（未配置识别密钥 · F03-B1）：颜色淡掉，但**热区不变** */
+.voice-off{ color:#6a635b; border-color:#ded5c8; background:#faf7f2; }
+.voice-hint{ font-size:24rpx; color:#6a635a; margin-top:8rpx; text-align:center; }
+
+/* —— 吸底保存条 —— */
+/* ⚠️ 小程序没有 sticky 定位（§14.4 明令禁）→ 用 fixed + 页面留白代替 */
+.save-bar{
+  position:fixed; left:0; right:0; bottom:0; z-index:20;
+  background:#fffdfa; padding:20rpx 32rpx;
+  padding-bottom:20rpx;
+  padding-bottom:calc(20rpx + env(safe-area-inset-bottom));
+  box-shadow:0 -4rpx 18rpx rgba(63,48,36,.06);
+}
+.save-bar.above-keyboard{ padding-top:4px; padding-bottom:4px; }
+.number-pad{ display:flex; flex-wrap:wrap; justify-content:space-between; margin-bottom:4px; }
+.number-key{
+  flex:0 0 32.5%; min-width:0; min-height:44px; box-sizing:border-box;
+  margin:0 0 4px; padding:0; line-height:44px; border-radius:8px;
+  background:#f2ece3; color:#29251f; font-size:20px; font-variant-numeric:tabular-nums;
+}
+.number-key.disabled{ border:3rpx dashed #917d6d; }
+/* ⚠️ **保存 / 取消成对**（D-203 · F-02-AC-22）：取消是次级、保存是主行动
+   → 主次约 1:2（取消只占三分之一，别跟主行动抢）。 */
+.save-row{ display:flex; align-items:center; }
+.save-cancel{ flex:1; min-width:0; margin-right:16rpx; }
+.save-btn{ flex:2; min-width:0; margin:0; }
+.save-hint{ font-size:24rpx; color:#6a635a; text-align:center; margin-top:10rpx; }
+
+/* —— 单位选择浮层 —— */
+.sheet-mask{ position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(41,37,31,.35); z-index:30; }
+/* ⚠️ **r35 · SA-04**：底部浮层三件套（`ux-spec.md` §4.2.2 / §4.3）
+ *   ① `padding-bottom` 叠加 `env(safe-area-inset-bottom)`
+ *   ② `max-height:78vh`（全工程统一值，上限 85vh）
+ *   ③ flex 三段式 → 内容超长时**「取消」按钮始终可见**
+ *   ⚠️ **不许加 `overflow-y:auto`**（PRD §14.4：不得造内层滚动容器） */
+.sheet{
+  position:fixed; left:0; right:0; bottom:0; z-index:31;
+  background:#fffdfa; border-radius:40rpx 40rpx 0 0;
+  padding:32rpx 32rpx calc(32rpx + env(safe-area-inset-bottom));
+  max-height:78vh;
+  display:flex; flex-direction:column;
+}
+.sheet-t{ font-size:30rpx; font-weight:700; color:#29251f; margin-bottom:12rpx; flex:0 0 auto; }
+/* 内容区：`flex:1` + `min-height:0` → 单位清单超出时「取消」不被推出屏幕 */
+.sheet-body{ flex:1; min-height:0; min-width:0; overflow:hidden; }
+.unit-opt{
+  width:100%; min-height:44px; display:flex; align-items:center; justify-content:space-between;
+  padding:12rpx 8rpx; text-align:left; border-radius:0; border-bottom:2rpx solid #ded5c8;
+}
+.sheet-body .unit-opt{ width:100%; margin:0; background:#fffdfa; }
+.unit-current .unit-opt-n,.unit-mark{ color:#3d2537; font-weight:700; }
+.unit-mark{ padding:0 12rpx; font-size:36rpx; }
+.unit-opt-n{ font-size:30rpx; color:#29251f; }
+.unit-opt-h{ font-size:24rpx; color:#6a635a; margin-top:4rpx; }
+.sheet-cancel{
+  min-height:44px; line-height:44px; text-align:center;
+  margin-top:20rpx; border-radius:999rpx; border:2rpx solid #917d6d;
+  color:#3d2537; font-size:30rpx; flex:0 0 auto;
+}
+
+/* —— 记录已不存在 —— */
+.err-card{ text-align:center; padding:48rpx 40rpx; }
+.back-btn{ margin-top:28rpx; }
+
+/* —— 焦点态（UX-A-07 · §3.2）——
+ * ⚠️ **每个 `<input>` / `<textarea>` 都带 `focus-class="input-focus"`** → 键盘弹出时
+ *   用户能看到焦点在哪（原先 58 个输入框零焦点样式）。
+ * ⚠️ **颜色取 `app.wxss` 的 `page{}` 令牌字面量**（不得写 `var(--x)`：小程序 WXSS 的
+ *   变量展开无官方承诺 → 令牌化只认字面量）：
+ *   - `border-color:#4d3045` = `--primary`（梅子紫主色）
+ *   - `box-shadow` 里的 `rgba(63,48,36,.24)` = `--shadow-e3` 已登记的暖棕阴影色
+ * ⚠️ **不写 `color:`** —— 焦点态只改描边与焦点环，不碰文字通道（J1/J2 红线）。
+ * ⚠️ **放在文件末尾** → 同特异性下后出现者胜 → 覆盖各页 `.input` / `.area` 的 border 简写。
+ */
+.input-focus{ border-color:#4d3045; box-shadow:0 0 0 4rpx rgba(63,48,36,.24); }

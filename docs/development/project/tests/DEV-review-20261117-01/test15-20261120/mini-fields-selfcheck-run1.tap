@@ -1,0 +1,92 @@
+TAP version 13
+# Subtest: ledger bad amount single/mixed errors across home/stats/detail; numeric strings preserve strict summary distinction
+ok 1 - ledger bad amount single/mixed errors across home/stats/detail; numeric strings preserve strict summary distinction
+  ---
+  duration_ms: 60.175167
+  type: 'test'
+  ...
+# Subtest: ledger two invalid dates stay accessible in current/history, excluded from totals and editable only after explicit date
+not ok 2 - ledger two invalid dates stay accessible in current/history, excluded from totals and editable only after explicit date
+  ---
+  duration_ms: 5.829792
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/docs/development/project/tests/DEV-review-20261117-01/test15-20261120/mini-fields-selfcheck.cjs:8:1'
+  failureType: 'testCodeFailure'
+  error: 'wx.createSelectorQuery is not a function'
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    Object.drawRing (/Users/LXH/claude/CC Helper/miniprogram/pages/ledger/stats.js:410:8)
+    /Users/LXH/claude/CC Helper/miniprogram/pages/ledger/stats.js:399:75
+    w.nextTick (/Users/LXH/claude/CC Helper/miniprogram/tests/_review-a1-fixture.cjs:25:97)
+    Object.render (/Users/LXH/claude/CC Helper/miniprogram/pages/ledger/stats.js:399:49)
+    TestContext.<anonymous> (/Users/LXH/claude/CC Helper/docs/development/project/tests/DEV-review-20261117-01/test15-20261120/mini-fields-selfcheck.cjs:8:663)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# 保存失败: storageWriteFailed
+# Subtest: ledger explicit date correction failure then unrelated write and cold retains original damaged array
+ok 3 - ledger explicit date correction failure then unrelated write and cold retains original damaged array
+  ---
+  duration_ms: 7.560916
+  type: 'test'
+  ...
+# Subtest: ledger successful correction merges latest target at dequeue preserving order metadata and neighbors
+ok 4 - ledger successful correction merges latest target at dequeue preserving order metadata and neighbors
+  ---
+  duration_ms: 3.66575
+  type: 'test'
+  ...
+# Subtest: weight bad latest/previous errors all consumers and retry reads corrected source giving 130/-5
+not ok 5 - weight bad latest/previous errors all consumers and retry reads corrected source giving 130/-5
+  ---
+  duration_ms: 9.134458
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/docs/development/project/tests/DEV-review-20261117-01/test15-20261120/mini-fields-selfcheck.cjs:11:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    true !== false
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: false
+  actual: true
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (/Users/LXH/claude/CC Helper/docs/development/project/tests/DEV-review-20261117-01/test15-20261120/mini-fields-selfcheck.cjs:11:713)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: weight reliable strings calculate MA7 numerically without altering original types or strict summary eligibility
+not ok 6 - weight reliable strings calculate MA7 numerically without altering original types or strict summary eligibility
+  ---
+  duration_ms: 3.841084
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/docs/development/project/tests/DEV-review-20261117-01/test15-20261120/mini-fields-selfcheck.cjs:12:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    true !== false
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: false
+  actual: true
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (/Users/LXH/claude/CC Helper/docs/development/project/tests/DEV-review-20261117-01/test15-20261120/mini-fields-selfcheck.cjs:12:555)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..6
+# tests 6
+# suites 0
+# pass 3
+# fail 3
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 147.677084

@@ -1,0 +1,19 @@
+小程序守卫（minicheck）  2026-11-20 03:14:11
+仓库根     /private/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/test15-gates-repair-controls-jk9wc7fj
+
+【A1 骨架齐全】
+
+【A2 L1 等价且可测】
+
+【A3 存储层合规（§14.4 ①③④⑤）】
+
+【A4 迁移清单逐行落地（§14.4）】
+
+【A5 禁止项守卫】
+
+【A6 三闸不退步】
+  ✗ r29 · 小程序端 home_view 必须带 unread_count【§12 / §1.5 分母】 → home_view 必须带 unread_count（§1.5 点击率分母的唯一来源），实际：{"session_id":"s-e97716ba","device_id":"d-probe-00000000","item_count":0,"filter":"all","expired":0,"expiring":0,"normal":0}
+
+==============================================
+❌ 小程序守卫失败 1 项：
+   - r29 · 小程序端 home_view 必须带 unread_count【§12 / §1.5 分母】 → home_view 必须带 unread_count（§1.5 点击率分母的唯一来源），实际：{"session_id":"s-e97716ba","device_id":"d-probe-00000000","item_count":0,"filter":"all","expired":0,"expiring":0,"normal":0}

@@ -1,0 +1,23 @@
+{
+  "newRecord": [
+    {
+      "id": "w_1795109481067_7k3psl",
+      "weightG": 60000,
+      "unit": "jin",
+      "date": "2026-11-19",
+      "note": "",
+      "source": "manual",
+      "edited": false,
+      "rawText": "",
+      "createdAt": 1795109481067
+    }
+  ],
+  "homeCard": {
+    "title": "今日体重",
+    "value": "134.6",
+    "unit": "斤",
+    "dateText": "11 月 20 日",
+    "countText": "今天第 2 次",
+    "notToday": ""
+  }
+}

@@ -30,6 +30,7 @@ test("CR-011 · 触发路径：隐藏的生产组半组错误 → 保存被拦�
   global.wx = wxStub;
   try{
     helpers.resetModules();
+    await helpers.loadStoredDB(wxStub, core.getDB()); // IF05: valid save precondition.
     const page = helpers.openAddPage(wxStub);
     page.onTapCat({ currentTarget: { dataset: { id: "c_food" } } });
     page.onNameInput({ detail: { value: "误选生产日期的物品" } });
@@ -75,6 +76,7 @@ test("CR-011 · 多组编辑：「清空这一组」移除开封组，生产组�
       openDate: daysAgo(10), openVal: 3, openUnit: "m",
       directExpiry: daysLater(400), note: "", createdAt: 1700000000000, alerted: "", ackAt: null, handledAt: null };
     helpers.resetModules(helpers.baseDB({ items: [item] }));
+    await helpers.loadStoredDB(wxStub, core.getDB());
     const page = helpers.openAddPage(wxStub, { id: "i_multi" });
     assert.equal(page.data.editing, true);
     assert.equal(page.data.mode, "shelf", "多组同填 → 编辑态按生产日期");

@@ -1,0 +1,89 @@
+{
+  "files": [
+    {
+      "index": 1,
+      "size": [
+        101,
+        61
+      ],
+      "bytes": 489,
+      "pixelsEqualSourceCrop": true
+    },
+    {
+      "index": 2,
+      "size": [
+        100,
+        61
+      ],
+      "bytes": 730,
+      "pixelsEqualSourceCrop": true
+    },
+    {
+      "index": 3,
+      "size": [
+        100,
+        61
+      ],
+      "bytes": 736,
+      "pixelsEqualSourceCrop": true
+    },
+    {
+      "index": 4,
+      "size": [
+        101,
+        60
+      ],
+      "bytes": 535,
+      "pixelsEqualSourceCrop": true
+    },
+    {
+      "index": 5,
+      "size": [
+        100,
+        60
+      ],
+      "bytes": 1961,
+      "pixelsEqualSourceCrop": true
+    },
+    {
+      "index": 6,
+      "size": [
+        100,
+        60
+      ],
+      "bytes": 741,
+      "pixelsEqualSourceCrop": true
+    },
+    {
+      "index": 7,
+      "size": [
+        101,
+        60
+      ],
+      "bytes": 615,
+      "pixelsEqualSourceCrop": true
+    },
+    {
+      "index": 8,
+      "size": [
+        100,
+        60
+      ],
+      "bytes": 746,
+      "pixelsEqualSourceCrop": true
+    },
+    {
+      "index": 9,
+      "size": [
+        100,
+        60
+      ],
+      "bytes": 827,
+      "pixelsEqualSourceCrop": true
+    }
+  ],
+  "allNineEqual": true,
+  "reassembledEqual": true,
+  "firstRedRun": 22,
+  "expectedRedRun": 22
+}

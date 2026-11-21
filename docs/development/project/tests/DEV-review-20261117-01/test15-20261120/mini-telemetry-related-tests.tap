@@ -1,0 +1,51 @@
+TAP version 13
+# AD013 enabling held / same ledger onShow / ordinary=0
+# 保存失败: storageWriteFailed
+# AD013 fail callback / same ledger onShow / ordinary=0
+# AD013 successful write / analytics_toggle / same ledger onShow / ledger_home_view=1
+# Subtest: CR1 AD013 ordinary ledger onShow during enabling, rollback and committed positive control
+ok 1 - CR1 AD013 ordinary ledger onShow during enabling, rollback and committed positive control
+  ---
+  duration_ms: 22.777667
+  type: 'test'
+  ...
+# Subtest: CR3 AD010 counts from durable consent after draining accepted writes (disable)
+ok 2 - CR3 AD010 counts from durable consent after draining accepted writes (disable)
+  ---
+  duration_ms: 21.121709
+  type: 'test'
+  ...
+# Subtest: CR3 AD010 counts from durable consent after draining accepted writes (add items)
+ok 3 - CR3 AD010 counts from durable consent after draining accepted writes (add items)
+  ---
+  duration_ms: 5.963417
+  type: 'test'
+  ...
+# Subtest: CR3 AD010 counts from durable consent after draining accepted writes (zero)
+ok 4 - CR3 AD010 counts from durable consent after draining accepted writes (zero)
+  ---
+  duration_ms: 3.719625
+  type: 'test'
+  ...
+# Subtest: CR3 AD010 counts from durable consent after draining accepted writes (unknown)
+ok 5 - CR3 AD010 counts from durable consent after draining accepted writes (unknown)
+  ---
+  duration_ms: 3.868833
+  type: 'test'
+  ...
+# 保存失败: storageWriteFailed
+# Subtest: DATA-C04 / expiry004: mixed close hold/failure/success; three-field payload, no items access, event throw does not stop UI
+ok 6 - DATA-C04 / expiry004: mixed close hold/failure/success; three-field payload, no items access, event throw does not stop UI
+  ---
+  duration_ms: 22.312834
+  type: 'test'
+  ...
+1..6
+# tests 6
+# suites 0
+# pass 6
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 87.243417

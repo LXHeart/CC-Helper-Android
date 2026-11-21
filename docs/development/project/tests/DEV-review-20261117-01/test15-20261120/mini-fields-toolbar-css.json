@@ -1,0 +1,20 @@
+{
+  ".list-toolbar": {
+    "display": "flex",
+    "width": "343px",
+    "margin-left": "0px",
+    "margin-right": "0px",
+    "justify-content": "flex-end",
+    "position": "sticky",
+    "flex": null
+  },
+  ".list-add": {
+    "display": "block",
+    "width": "184px",
+    "margin-left": "79.5px",
+    "margin-right": "79.5px",
+    "justify-content": "normal",
+    "position": "relative",
+    "flex": null
+  }
+}

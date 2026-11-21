@@ -1,0 +1,18 @@
+{
+  "ok": false,
+  "errorType": "MCP_TOOL_ERROR",
+  "message": "socket hang up",
+  "source": "mcp_business",
+  "code": "APPID_ERROR",
+  "detail": {
+    "rawResult": {
+      "success": false,
+      "error": "socket hang up",
+      "code": "APPID_ERROR"
+    }
+  },
+  "reason": "APPID_ERROR",
+  "tool": "simulator_screenshot",
+  "clientName": "Codex",
+  "suggestions": "查看该工具完整参数, wechatide -c Codex simulator_screenshot -h"
+}

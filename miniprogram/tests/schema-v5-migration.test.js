@@ -73,6 +73,7 @@ function makeWx(){
       if (store[arg.key] === undefined){ if (arg.fail) arg.fail({ errMsg: "getStorage:fail" }); return; }
       if (arg.success) arg.success({ data: store[arg.key] });
     },
+    getStorageInfo(arg){ arg.success({keys:Object.keys(store)}); },
     setStorage(arg){
       if (wx.failMain && arg.key === storage.LS_KEY){
         if (arg.fail) arg.fail({ errMsg: "setStorage:fail quota" });
@@ -420,7 +421,10 @@ test("M8 · 三处根对象键集合必须彼此相等且恰为 14 键（load �
     await withWx(wx, async function(){
       const res = await storage.load();
       assert.equal(res.corrupted, true, "坏 JSON 必须判损坏");
-      freshKeys = Object.keys(res.db).sort();
+      assert.equal(res.writable,false,"损坏占位不授写资格");
+      const recovered=await storage.load({recoverCorrupted:true});
+      assert.equal(recovered.recovered,true);
+      freshKeys = Object.keys(recovered.db).sort();
     });
   }
 

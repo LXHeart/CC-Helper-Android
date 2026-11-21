@@ -1,0 +1,74 @@
+{
+ "path": "pages/todo/index",
+ "sel": {
+  ".page": [
+   {
+    "left": 0,
+    "top": 0,
+    "width": 375,
+    "height": 420,
+    "text": "待办打开就能看到今天该做什么说一句话设置还没有待办数据只存在这台设备上说一句话手",
+    "cls": "page todo-page"
+   }
+  ],
+  ".td-bottom": [
+   {
+    "left": 0,
+    "top": 614,
+    "width": 375,
+    "height": 107,
+    "text": "新建待办",
+    "cls": "td-bottom"
+   }
+  ],
+  ".td-add-btn": [
+   {
+    "left": 95.5,
+    "top": 623,
+    "width": 184,
+    "height": 56,
+    "text": "新建待办",
+    "cls": "btn-primary td-add-btn"
+   }
+  ],
+  ".empty-card": [
+   {
+    "left": 16,
+    "top": 72,
+    "width": 343,
+    "height": 234,
+    "text": "还没有待办数据只存在这台设备上说一句话手动添加",
+    "cls": "card empty-card"
+   }
+  ],
+  ".empty-t": [
+   {
+    "left": 36,
+    "top": 100,
+    "width": 303,
+    "height": 25.5,
+    "text": "还没有待办",
+    "cls": "empty-t"
+   }
+  ],
+  ".empty-btn": [
+   {
+    "left": 95.5,
+    "top": 168,
+    "width": 184,
+    "height": 56,
+    "text": "说一句话",
+    "cls": "btn-primary empty-btn"
+   },
+   {
+    "left": 95.5,
+    "top": 234,
+    "width": 184,
+    "height": 44,
+    "text": "手动添加",
+    "cls": "btn-ghost empty-btn empty-btn2"
+   }
+  ],
+  ".tab": []
+ }
+}

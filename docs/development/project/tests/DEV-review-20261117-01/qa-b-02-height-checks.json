@@ -1,0 +1,52 @@
+{
+  "size": [
+    640,
+    5120
+  ],
+  "bytes": 75857,
+  "sha256": "9568f1a64d85e9fa400aa3b68bb2953f8d2a2ee121e4778bdef0f2d1aceaac56",
+  "corner_points": [
+    [
+      10,
+      10
+    ],
+    [
+      630,
+      10
+    ],
+    [
+      10,
+      5110
+    ],
+    [
+      630,
+      5110
+    ]
+  ],
+  "corner_values": [
+    [
+      255,
+      0,
+      0
+    ],
+    [
+      0,
+      255,
+      0
+    ],
+    [
+      0,
+      0,
+      255
+    ],
+    [
+      255,
+      255,
+      0
+    ]
+  ],
+  "mean_absolute_error_against_scaled_source": 0.0077899169921875,
+  "height8001_blocked": true,
+  "exports_after_selecting_8001": 15,
+  "button": "<button class=\"btn-primary disabled\" disabled=\"true\" loading=\"false\">导出图片</button>"
+}

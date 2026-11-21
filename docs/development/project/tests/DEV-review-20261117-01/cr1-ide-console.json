@@ -1,0 +1,15 @@
+{
+  "cmd": [
+    "wechatide",
+    "-c",
+    "Codex",
+    "get_simulator_console",
+    "--project",
+    "/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/cc-helper-cr1-ide-auvh0ncf",
+    "--command",
+    "grep -i error"
+  ],
+  "rc": 0,
+  "stdout": "{\n  \"ok\": true,\n  \"tool\": \"get_simulator_console\",\n  \"clientName\": \"Codex\",\n  \"result\": \"\"\n}\n",
+  "stderr": "[wechatide] skill-call: client=Codex tool=get_simulator_console\n"
+}

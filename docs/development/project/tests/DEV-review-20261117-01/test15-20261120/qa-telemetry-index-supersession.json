@@ -1,0 +1,12 @@
+{
+  "at": "2026-11-20T13:45:24.242104+08:00",
+  "superseded_index": "qa-telemetry-evidence-index.json",
+  "superseded_aggregate": "7a147ae7b5af2b48178785c0e6634b4f8ecc2bde9adbd9d8104f42adb2ae60a9",
+  "superseded_index_sha256": "5196b067b13af3f38cbe47dae1ae4a3e2d5eafd099238e7ebea375414f0f3fa9",
+  "changed_file": "qa-telemetry-record.md",
+  "prior_exact_record": "qa-telemetry-record-before-role-erratum.md",
+  "prior_sha256": "ff426c6e3f1471fc902dcd59198b4dda0f8427cefb49d8cbe6c7dd6a192e3323",
+  "current_sha256": "9dc75e4084bfc00d8b14903b322a55c637063ca9588a99b23da2975356d58a93",
+  "reason": "Root requested correct role wording immediately after first evidence freeze: adjudicator adjudicates; root orchestrates. No verification result/log changed. The prior index record entry resolves to the preserved exact record copy.",
+  "current_index": "qa-telemetry-evidence-index-run2.json"
+}

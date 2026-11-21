@@ -1,0 +1,26 @@
+{
+  "time": "2026-11-20T18:08:01.229Z",
+  "page": {
+    "path": "pages/overview/index",
+    "id": 6801,
+    "stack": [
+      {
+        "path": "pages/overview/index",
+        "id": 6801
+      }
+    ]
+  },
+  "k6Exact": true,
+  "extraExact": true,
+  "k6Count": 6,
+  "extraCount": 1,
+  "runtime": {
+    "hooks": [],
+    "maintenance": null,
+    "reloadPending": null,
+    "pendingWrite": 0,
+    "holds": 0
+  },
+  "project": "/Users/LXH/claude/CC Helper/miniprogram",
+  "status": "read-only preflight"
+}

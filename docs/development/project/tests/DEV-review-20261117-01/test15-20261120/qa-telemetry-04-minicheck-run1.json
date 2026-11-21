@@ -1,0 +1,22 @@
+{
+  "run_id": "04-minicheck-run1",
+  "command": [
+    "node",
+    "tools/minicheck.js"
+  ],
+  "cwd": "/Users/LXH/claude/CC Helper",
+  "owner": "/root/qa_test15_intake",
+  "started_at": "2026-11-20T13:35:09.416923+08:00",
+  "input_manifest": "qa-telemetry-engineering-input-run3-baseline.json",
+  "input_aggregate": "6c46a42e074c90473cd888857ab38ae29632773e8fcfbb5253801d4f8bc339f3",
+  "removed_environment_overrides": [],
+  "mutation_overrides": {},
+  "status": "PASS",
+  "log": "qa-telemetry-04-minicheck-run1.log",
+  "pid": 93263,
+  "ended_at": "2026-11-20T13:35:44.652372+08:00",
+  "exit_code": 0,
+  "input_changes_after": [],
+  "process_reaped": true,
+  "log_sha256": "97e3fd63371b019ce3bf0d1b930de5d3ecc873a153cc414ac4481221bec42599"
+}

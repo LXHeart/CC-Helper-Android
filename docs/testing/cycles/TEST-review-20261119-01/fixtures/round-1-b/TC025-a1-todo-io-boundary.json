@@ -1,0 +1,27 @@
+{
+  "log": [
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795101990602,
+      "n": 1,
+      "rule": "todo-io"
+    },
+    {
+      "op": "getStorageInfo",
+      "at": 1795101990602,
+      "n": 1
+    },
+    {
+      "op": "toast",
+      "title": "待办数据读取失败，这次没有导出。请先到待办工具确认数据能读出来，再回来导出。",
+      "at": 1795101990603
+    }
+  ],
+  "counts": {
+    "getStorage:shelf-life-manager-v1_todo": 1,
+    "getStorageInfo:": 1
+  },
+  "pending": [],
+  "clipboard": []
+}

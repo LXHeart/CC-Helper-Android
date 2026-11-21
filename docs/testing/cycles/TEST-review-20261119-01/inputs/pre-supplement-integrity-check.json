@@ -1,0 +1,31 @@
+{
+  "at": "2026-11-20T05:23:25.783386+08:00",
+  "sourceCount": 198,
+  "sourceChanged": [],
+  "indexUnchanged": true,
+  "effectiveVisualAssets": 67,
+  "visualHashFailures": [
+    "025/null-display",
+    "029/note-display",
+    "043/edited",
+    "043/history-empty",
+    "044/retained-fields",
+    "044/missing",
+    "045/invalid-repair",
+    "045/invalid-countdown",
+    "045/repaired-date",
+    "045/pollution-observation",
+    "046/alerts-source",
+    "046/filtered-empty",
+    "047/stopped",
+    "047/notify-off",
+    "048/home-recompute",
+    "048/group-last",
+    "048/empty-outlet",
+    "017/weight-delta-null",
+    "017/weight-delta-positive",
+    "021/mixed-clear-done",
+    "022/outcome-unknown"
+  ],
+  "kind": "read-only integrity check; not business acceptance"
+}

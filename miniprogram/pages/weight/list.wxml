@@ -22,6 +22,9 @@
   </view>
 
   <block wx:else>
+    <view class="list-toolbar">
+      <button class="list-add" bindtap="onAdd">{{L.list.addEntry}}</button>
+    </view>
     <view class="group" wx:for="{{groups}}" wx:key="key">
       <view class="group-h">{{item.header}}</view>
       <view class="card group-card">

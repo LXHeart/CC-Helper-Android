@@ -1,0 +1,24 @@
+raise isolated=cc-helper-ad016-r3-10_kehja, id=8501, priorBounds=(1280.0, 725.0, 280.0, 776.0), frontmost=true
+2026-11-19T10:23:00+08:00
+Problem(message: "cannot verify target under pointer")
+2026-11-19T10:23:16+08:00
+place isolated=cc-helper-ad016-r3-10_kehja, id=8501, priorBounds=(1280.0, 725.0, 280.0, 776.0), frontmost=true
+status isolated=cc-helper-ad016-r3-10_kehja, id=8501, priorBounds=(50.0, 58.0, 280.0, 776.0), frontmost=true
+2026-11-19T10:24:14+08:00
+click isolated=cc-helper-ad016-r3-10_kehja, id=8501, priorBounds=(50.0, 58.0, 280.0, 776.0), frontmost=true
+2026-11-19T10:24:37+08:00
+click isolated=cc-helper-ad016-r3-10_kehja, id=8501, priorBounds=(1259.0, 682.0, 280.0, 776.0), frontmost=true
+2026-11-19T10:26:40+08:00
+raise isolated=cc-helper-ad016-r3-10_kehja, id=8501, priorBounds=(1259.0, 682.0, 280.0, 776.0), frontmost=true
+place isolated=cc-helper-ad016-r3-10_kehja, id=8501, priorBounds=(1259.0, 682.0, 280.0, 776.0), frontmost=true
+click isolated=cc-helper-ad016-r3-10_kehja, id=8501, priorBounds=(50.0, 58.0, 280.0, 776.0), frontmost=true
+2026-11-19T10:27:23+08:00
+click isolated=cc-helper-ad016-r3-10_kehja, id=8501, priorBounds=(50.0, 58.0, 280.0, 776.0), frontmost=true
+2026-11-19T10:28:24+08:00
+raise isolated=cc-helper-ad016-r3-10_kehja, id=8501, priorBounds=(50.0, 58.0, 280.0, 776.0), frontmost=true
+place isolated=cc-helper-ad016-r3-10_kehja, id=8501, priorBounds=(50.0, 58.0, 280.0, 776.0), frontmost=true
+click isolated=cc-helper-ad016-r3-10_kehja, id=8501, priorBounds=(50.0, 58.0, 280.0, 776.0), frontmost=true
+2026-11-19T10:29:21+08:00
+click isolated=cc-helper-ad016-r3-10_kehja, id=8501, priorBounds=(50.0, 58.0, 280.0, 776.0), frontmost=true
+2026-11-19T10:31:24+08:00
+click isolated=cc-helper-ad016-r3-10_kehja, id=8501, priorBounds=(50.0, 58.0, 280.0, 776.0), frontmost=true

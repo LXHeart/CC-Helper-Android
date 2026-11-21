@@ -1,0 +1,82 @@
+{
+  "cycle_id": "DEV-review-20261117-01 / TEST15",
+  "scope": "selected non-private author delivery artifacts; not the complete runtime evidence set",
+  "created_at": "2026-11-20T01:04:37.488738+00:00",
+  "files": [
+    {
+      "path": "mini-fields-receipt.md",
+      "size": 10286,
+      "sha256": "f613833c2555bad25bad8a375ba46246ecc0e393cb7c3adfad53d31eca3969b2"
+    },
+    {
+      "path": "mini-fields-visual.md",
+      "size": 4698,
+      "sha256": "816dba51111c7d62ea90be2f9077fafe08cf1d03e66f2f3fd650ea2adb558828"
+    },
+    {
+      "path": "mini-fields-files.json",
+      "size": 815,
+      "sha256": "67fcffa7f9122adcd3b9cee195041ee5768fc4044217d52f0752530bac69bfcd"
+    },
+    {
+      "path": "mini-fields-input-baseline.json",
+      "size": 9737,
+      "sha256": "48af89ad806dd2b380dd856958cb312899c18b4240c8e945d7d6d6be6214a7ae"
+    },
+    {
+      "path": "mini-fields-code-baseline.json",
+      "size": 3825,
+      "sha256": "ae422460ab75acc8dd9281b54806199d1e2b8732be56b0161b8de1a706e89a53"
+    },
+    {
+      "path": "mini-fields-diff.patch",
+      "size": 25923,
+      "sha256": "2421c555629c6292deb17d88f06c1fb61f9b3ae4c79a989bfade832c32a712f3"
+    },
+    {
+      "path": "mini-fields-final-verification.json",
+      "size": 1131,
+      "sha256": "ad889a4c130d953d2bbe726d87d56c42213dae4e1a71359dfbeec74d6aa0c0c8"
+    },
+    {
+      "path": "mini-fields-final-tests.tap",
+      "size": 62276,
+      "sha256": "49c1327bafe737bf54b4b9bf091c9c15be3e69572ab57604ee97e0bc5f7fb62e"
+    },
+    {
+      "path": "mini-fields-compile-results.json",
+      "size": 3929,
+      "sha256": "1c7875a615bab5a0e31a8c313d0c17ab386d2c5f8a79f8cf79ae0d9d19094864"
+    },
+    {
+      "path": "mini-fields-native-ledger-result.json",
+      "size": 421,
+      "sha256": "2a967fe678334b0094ec14809eeb09a97acf9aeb0a95b97ab75b662cd807c71e"
+    },
+    {
+      "path": "mini-fields-native-weight-result.json",
+      "size": 187,
+      "sha256": "d70aa68ddba28d3c61f0a2e3f4f66c6a0a4d86533cd918d1537a72688334db7c"
+    },
+    {
+      "path": "mini-fields-weight-list-final2-control.json",
+      "size": 116,
+      "sha256": "63894a757fb81e7b2c965370aa655c48c95148894af8bb8bf00def6e4268ee4f"
+    },
+    {
+      "path": "mini-fields-weight-list-final2-return.json",
+      "size": 160,
+      "sha256": "08224cf3e7635847e57bda24659e4d9fbcc278e1167f25d4d43dbd9c796b06bc"
+    },
+    {
+      "path": "mini-fields-restoration.json",
+      "size": 295,
+      "sha256": "03fcab0a475e3f27adba1a2524b45f008defd38ffa3ff31592370b5b45f83274"
+    },
+    {
+      "path": "mini-fields-weight-list-scrolled-final2.png",
+      "size": 133082,
+      "sha256": "fc90d259a0556df3a237496fc40e8012e02e220fff592c27516f292b24fbfb7e"
+    }
+  ]
+}

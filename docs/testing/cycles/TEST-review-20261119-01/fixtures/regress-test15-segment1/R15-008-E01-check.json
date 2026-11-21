@@ -1,0 +1,11 @@
+{
+  "once": true,
+  "keys12": true,
+  "allFields": true,
+  "todoExact": true,
+  "forbiddenAbsent": true,
+  "rawExact": true,
+  "zeroBusinessWrite": true,
+  "mainRead": true,
+  "todoRead": true
+}

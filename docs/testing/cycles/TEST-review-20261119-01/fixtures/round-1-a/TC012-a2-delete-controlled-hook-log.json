@@ -1,0 +1,19 @@
+[
+  {
+    "op": "controlled-confirm",
+    "title": "删除这条账目？",
+    "content": "删除后不可恢复，确认删除这条账目？",
+    "at": 1795094765505
+  },
+  {
+    "at": 1795094765505,
+    "op": "set",
+    "key": "shelf-life-manager-v1",
+    "fail": true
+  },
+  {
+    "at": 1795094765505,
+    "op": "toast",
+    "title": "保存失败，请重试"
+  }
+]

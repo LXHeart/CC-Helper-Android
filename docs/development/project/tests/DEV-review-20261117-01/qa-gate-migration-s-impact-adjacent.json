@@ -1,0 +1,18 @@
+{
+  "id": "impact-adjacent",
+  "started_at": "2026-11-17T15:14:29.158177+08:00",
+  "ended_at": "2026-11-17T15:14:29.369034+08:00",
+  "exit": 0,
+  "expected": "PASS",
+  "actual": "PASS",
+  "selected": 4,
+  "excluded": 184,
+  "pass_lines": [
+    "  ✓ i18n 键完整性（**按作用域**绑定命名空间：L 到底指哪个 ns 要判出来）",
+    "  ✓ WXML 里的每个 `{{L.xxx}}` 必须存在于**该页面的 L 命名空间**（一次覆盖 14 个页面）",
+    "  ✓ UX-A-03 · 纯图标 / 纯符号可点元素必须有可访问名称（aria-label）",
+    "  ✓ UX-A-16 · 动态状态元素必须有动态 aria-label（值来自状态字段）"
+  ],
+  "fail_lines": [],
+  "control_passed": true
+}

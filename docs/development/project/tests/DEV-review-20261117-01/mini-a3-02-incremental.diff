@@ -1,0 +1,58 @@
+--- a/miniprogram/pages/weight/add.js
++++ b/miniprogram/pages/weight/add.js
+@@ -141,6 +141,7 @@
+     /** ⚠️ **输入草稿不放 data**：回写 value 会让输入法光标跳到末尾。 */
+     this.valueDraft = "";
+     this.unitTouched = false;
++    this.noteTouched = false;
+     /** ⚠️ **用户动过日期**（默认的「今天」不算已手填 · F03-B9）。 */
+     this.dateTouched = false;
+     /** ⚠️ **这条记录来自语音**（落库时 `source` 记 voice）。 */
+@@ -205,23 +206,25 @@
+     const form = Object.assign({}, this.data.form);
+     let changed = false;
+ 
+-    // —— 体重（**空着才填**；已手填的不覆盖）——
+-    if (!String(this.valueDraft || "").trim() && p.text){
++    // 显式选单位即占用整个数值/单位组；同单位候选也不能单填数值。
++    const voiceUnit = p.unit || "kg";
++    if (!this.unitTouched && !String(this.valueDraft || "").trim() && p.text
++        && weight.normalizeWeightInput(p.text, voiceUnit).ok && !rawOutOfRange(p.text, voiceUnit)){
+       this.valueDraft = String(p.text);
+       form.text = String(p.text);
+-      form.unit = p.unit || "kg";
++      form.unit = voiceUnit;
+       this.unitTouched = true;
+       form.unitShort = L.unit[form.unit];
+       form.unitName = unitNameOf(L, form.unit);
+       changed = true;
+     }
+     // —— 日期（**用户没自己动过**才用语音的；默认的「今天」不算已手填）——
+-    if (p.date && !this.dateTouched){
++    if (p.date && !this.dateTouched && weight.validateDate(p.date, todayISO()).ok){
+       form.date = String(p.date);
+       changed = true;
+     }
+-    // —— 备注（**空着才填**；已手填的备注一条都不动）——
+-    if (!String(form.note || "").trim() && p.note){
++    // 只有未编辑的空备注可回填；主动清空或输入空白仍是用户意图。
++    if (!this.noteTouched && !String(form.note || "").trim() && p.note){
+       form.note = String(p.note);
+       changed = true;
+     }
+@@ -382,6 +385,7 @@
+   },
+ 
+   onNoteInput(e){
++    this.noteTouched = true;
+     this.setData({ "form.note": String(e.detail.value == null ? "" : e.detail.value) });
+     this.refresh();
+   },
+@@ -606,6 +610,7 @@
+     this.voiceSource = "";
+     this.dateTouched = false;
+     this.unitTouched = false;
++    this.noteTouched = false;
+     this.setData({
+       form: Object.assign({}, this.data.form, { text: "", note: "", err: "", notice: "" }),
+       canSave: false

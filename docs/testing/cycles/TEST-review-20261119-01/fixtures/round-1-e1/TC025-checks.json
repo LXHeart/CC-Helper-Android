@@ -1,0 +1,85 @@
+[
+  {
+    "n": "TC025-e1-amount",
+    "samePage": true,
+    "firstClipboard": 0,
+    "secondClipboard": 0,
+    "firstRead": 3,
+    "secondRead": 3,
+    "lastRead": 3,
+    "badBeforeSame": true,
+    "outLedgerSame": null,
+    "rawAfterSame": true,
+    "clipboard": 0
+  },
+  {
+    "n": "TC025-e1-date",
+    "samePage": true,
+    "firstClipboard": 0,
+    "secondClipboard": 0,
+    "firstRead": 3,
+    "secondRead": 3,
+    "lastRead": 3,
+    "badBeforeSame": true,
+    "outLedgerSame": null,
+    "rawAfterSame": true,
+    "clipboard": 0
+  },
+  {
+    "n": "TC025-e1-todo-legal3",
+    "path": "pages/todo/export",
+    "clipboard": 1,
+    "out": {
+      "version": 1,
+      "updatedAt": 1795115113795,
+      "tasks": [
+        {
+          "id": "TR19-E1-025-T1",
+          "title": "TR19-E1-025-T1",
+          "dueISO": "2026-11-20",
+          "repeat": "",
+          "note": "TR19",
+          "source": "manual",
+          "done": false,
+          "doneAt": null,
+          "createdAt": "2026-11-19T19:05:13.776Z"
+        },
+        {
+          "id": "TR19-E1-025-T2",
+          "title": "TR19-E1-025-T2",
+          "dueISO": "",
+          "repeat": "",
+          "note": "TR19",
+          "source": "manual",
+          "done": false,
+          "doneAt": null,
+          "createdAt": "2026-11-19T19:05:13.776Z"
+        },
+        {
+          "id": "TR19-E1-025-T3",
+          "title": "TR19-E1-025-T3",
+          "dueISO": "2026-11-19",
+          "repeat": "",
+          "note": "TR19",
+          "source": "manual",
+          "done": true,
+          "doneAt": "2026-11-19T19:05:13.776Z",
+          "createdAt": "2026-11-19T19:05:13.776Z"
+        }
+      ],
+      "exportedAt": 1795115124485
+    },
+    "rawExact": true,
+    "tasksExact": true,
+    "versionSame": true,
+    "updatedAtSame": true,
+    "exportedAt": 1795115124485,
+    "toasts": [
+      {
+        "op": "toast",
+        "title": "已复制到剪贴板",
+        "at": 1795115124485
+      }
+    ]
+  }
+]

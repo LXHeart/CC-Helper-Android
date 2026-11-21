@@ -1,0 +1,16 @@
+{
+  "run_id": "qa-impact-attribution-first",
+  "observed_result": "FAIL",
+  "classification": "QA diagnostic harness initialization error",
+  "error": "TypeError: Cannot read properties of null (reading then)",
+  "node_exit_code": "not captured separately; wrapper final cat exited 0, which does not prove node success",
+  "evidence": [
+    "qa-impact-attribution.log",
+    "qa-impact-attribution-first.log",
+    "qa-impact-attribution-first.cjs.txt"
+  ],
+  "cause": "Called harness.page before app.onLaunch; actual App globalData.ready remained null. This did not reproduce the legacy tests ready stub.",
+  "correction": "Use H.openAddPage(w), the exact original legacy test entry, to compare memory-only with actual storage.load qualification.",
+  "replacement_run": "qa-impact-attribution-confirmed-run.json",
+  "business_test_effect": "None; this diagnostic is separate from the formal 54-test suite."
+}

@@ -1,0 +1,88 @@
+{
+  "log": [
+    {
+      "op": "modal",
+      "title": "删除这条记录？",
+      "content": "删除后不可恢复，确认删除这条记录？",
+      "at": 1795118417505,
+      "outcome": "confirm"
+    },
+    {
+      "op": "setStorage",
+      "key": "shelf-life-manager-v1",
+      "at": 1795118417505,
+      "n": 1
+    },
+    {
+      "op": "removeStorage",
+      "key": "shelf-life-manager-v1_corrupted",
+      "at": 1795118417506,
+      "n": 1
+    },
+    {
+      "op": "toast",
+      "title": "已删除",
+      "at": 1795118417506
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795118425067,
+      "n": 1
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795118433664,
+      "n": 2
+    },
+    {
+      "op": "setStorage",
+      "key": "shelf-life-manager-v1",
+      "at": 1795118442341,
+      "n": 2
+    },
+    {
+      "op": "removeStorage",
+      "key": "shelf-life-manager-v1_corrupted",
+      "at": 1795118442341,
+      "n": 2
+    },
+    {
+      "op": "toast",
+      "title": "已保存",
+      "at": 1795118442342
+    },
+    {
+      "op": "modal",
+      "title": "清除目标？",
+      "content": "清除后不再显示进度，目标和目标日期都会删掉。确认清除？",
+      "at": 1795118443277,
+      "outcome": "confirm"
+    },
+    {
+      "op": "setStorage",
+      "key": "shelf-life-manager-v1",
+      "at": 1795118443277,
+      "n": 3
+    },
+    {
+      "op": "removeStorage",
+      "key": "shelf-life-manager-v1_corrupted",
+      "at": 1795118443277,
+      "n": 3
+    },
+    {
+      "op": "toast",
+      "title": "目标已清除",
+      "at": 1795118443277
+    }
+  ],
+  "counts": {
+    "setStorage:shelf-life-manager-v1": 3,
+    "removeStorage:shelf-life-manager-v1_corrupted": 3,
+    "getStorage:shelf-life-manager-v1_todo": 2
+  },
+  "pending": [],
+  "clipboard": []
+}

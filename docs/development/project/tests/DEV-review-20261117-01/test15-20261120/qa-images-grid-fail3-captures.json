@@ -1,0 +1,83 @@
+[
+  {
+    "path": "http://usr/cc-helper-work/work-1795139333472-19-76zo8szrsyu-grid-1.png",
+    "bytes": 1001,
+    "fail": false,
+    "w": 168,
+    "h": 103,
+    "sha256": "3b9c10b635bcfe20585d621d180c231fd5e494e5327394eaab765d1def0ce0b6",
+    "local": "qa-images-grid-fail3-1.png"
+  },
+  {
+    "path": "http://usr/cc-helper-work/work-1795139333503-20-z0cpdcqfjmn-grid-2.png",
+    "bytes": 1233,
+    "fail": false,
+    "w": 168,
+    "h": 103,
+    "sha256": "0f3d9ab428ce34270840a87eabe2dae0c11b5d7f8b5fda9f074fa512826d1d74",
+    "local": "qa-images-grid-fail3-2.png"
+  },
+  {
+    "path": "http://usr/cc-helper-work/work-1795139333529-21-5hmt9s9kmts-grid-3.png",
+    "bytes": 1336,
+    "fail": true,
+    "w": 167,
+    "h": 103,
+    "sha256": "82ce9a8527d96b6679dff870fd09f4da73c6c75efb3132744efeead3133d34c5",
+    "local": "qa-images-grid-fail3-3.png"
+  },
+  {
+    "path": "http://usr/cc-helper-work/work-1795139333556-22-9db8s5exlg6-grid-4.png",
+    "bytes": 1115,
+    "fail": false,
+    "w": 168,
+    "h": 102,
+    "sha256": "e8f3a562ab270d3e7d771c5e19e9a8851025d31f129463431aef1031e03e5f32",
+    "local": "qa-images-grid-fail3-4.png"
+  },
+  {
+    "path": "http://usr/cc-helper-work/work-1795139333581-23-jj34ibj9t-grid-5.png",
+    "bytes": 1234,
+    "fail": false,
+    "w": 168,
+    "h": 102,
+    "sha256": "24e3f19b29294410e9363e37ea5cd11d3769211d8d0a139bcd89b8c99d84d057",
+    "local": "qa-images-grid-fail3-5.png"
+  },
+  {
+    "path": "http://usr/cc-helper-work/work-1795139333606-24-jwr4jxcwuyl-grid-6.png",
+    "bytes": 1358,
+    "fail": false,
+    "w": 167,
+    "h": 102,
+    "sha256": "283f790d971a52594a4e712c6d38d4dc37cc11396890587059dbf90b84d0483a",
+    "local": "qa-images-grid-fail3-6.png"
+  },
+  {
+    "path": "http://usr/cc-helper-work/work-1795139333631-25-q5nreddwdyn-grid-7.png",
+    "bytes": 1102,
+    "fail": false,
+    "w": 168,
+    "h": 102,
+    "sha256": "077f7e5940ce3740c8be4e0e4210982a1bd5c4d12100a4eb1f2babf9d5e5fcaa",
+    "local": "qa-images-grid-fail3-7.png"
+  },
+  {
+    "path": "http://usr/cc-helper-work/work-1795139333655-26-5tvs0kav96n-grid-8.png",
+    "bytes": 1315,
+    "fail": false,
+    "w": 168,
+    "h": 102,
+    "sha256": "dd11fc314a95603d1a8a3e4ac3f3c9dda3fb32dc8ce570cd4c4678a2296afdbf",
+    "local": "qa-images-grid-fail3-8.png"
+  },
+  {
+    "path": "http://usr/cc-helper-work/work-1795139333679-27-j1y2a6dqwm-grid-9.png",
+    "bytes": 1322,
+    "fail": false,
+    "w": 167,
+    "h": 102,
+    "sha256": "0751cdd8c5126d504c6c4ccad36ddbf7e3555029be1820ae33cab5f56bfd784e",
+    "local": "qa-images-grid-fail3-9.png"
+  }
+]

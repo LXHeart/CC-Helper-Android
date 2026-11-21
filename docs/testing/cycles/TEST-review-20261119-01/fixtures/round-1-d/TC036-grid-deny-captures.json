@@ -1,0 +1,44 @@
+[
+  {
+    "path": "http://usr/cc-helper-work/work-1795112653568-1-zfykycytibd.jpg",
+    "at": 1795112654099,
+    "error": "saveImageToPhotosAlbum:fail auth deny",
+    "bytes": 2544,
+    "meta": {
+      "local": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/TC036-grid-deny-01.jpg",
+      "remote": "http://usr/cc-helper-work/work-1795112653568-1-zfykycytibd.jpg",
+      "w": 400,
+      "h": 400,
+      "bytes": 2544,
+      "sha256": "cade40a556639ee62493e699295f0a13079f66ac1bba62ecc04b442cddda838a"
+    }
+  },
+  {
+    "path": "http://usr/cc-helper-work/work-1795112653568-1-zfykycytibd.jpg",
+    "at": 1795112655484,
+    "error": "saveImageToPhotosAlbum:fail controlled system",
+    "bytes": 2544,
+    "meta": {
+      "local": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/TC036-grid-deny-02.jpg",
+      "remote": "http://usr/cc-helper-work/work-1795112653568-1-zfykycytibd.jpg",
+      "w": 400,
+      "h": 400,
+      "bytes": 2544,
+      "sha256": "cade40a556639ee62493e699295f0a13079f66ac1bba62ecc04b442cddda838a"
+    }
+  },
+  {
+    "path": "http://usr/cc-helper-work/work-1795112661119-2-vkyn9ez6td.png",
+    "at": 1795112661129,
+    "error": "saveImageToPhotosAlbum:fail auth deny",
+    "bytes": 1001,
+    "meta": {
+      "local": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/TC036-grid-deny-03.png",
+      "remote": "http://usr/cc-helper-work/work-1795112661119-2-vkyn9ez6td.png",
+      "w": 168,
+      "h": 103,
+      "bytes": 1001,
+      "sha256": "3b9c10b635bcfe20585d621d180c231fd5e494e5327394eaab765d1def0ce0b6"
+    }
+  }
+]

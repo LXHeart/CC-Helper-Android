@@ -1,0 +1,56 @@
+{
+  "timestamp": "2026-11-20T17:16:30.087080+08:00",
+  "auditor": "root",
+  "candidate_ids": [
+    "H01",
+    "H02",
+    "H03",
+    "H04",
+    "H05",
+    "H06",
+    "H07"
+  ],
+  "decision": "原始运行记录内容与映射核符；当前无影响依据初核可接受，仍留待终裁核全部依赖及未发生FAIL撤销后引用；不生成本轮TC PASS",
+  "source_team_cycle": "③ TEST-review-20261119-01",
+  "source_snapshot": "inputs/source-baseline.json",
+  "current_snapshot": "inputs/regression-test15-20261120/source-baseline.json",
+  "file_checks": [
+    {
+      "path": "miniprogram/app.js",
+      "unchanged": true
+    },
+    {
+      "path": "miniprogram/app.json",
+      "unchanged": true
+    },
+    {
+      "path": "miniprogram/pages/overview/index.js",
+      "unchanged": true
+    },
+    {
+      "path": "miniprogram/pages/add/index.js",
+      "unchanged": true
+    },
+    {
+      "path": "miniprogram/pages/category/index.js",
+      "unchanged": true
+    },
+    {
+      "path": "miniprogram/utils/core.js",
+      "unchanged": true
+    }
+  ],
+  "read_original_records": [
+    "rounds/smoke/results-mini-20261119-01.md#E2E-TC-review-001",
+    "fixtures/smoke-01/001-trace.json",
+    "fixtures/smoke-01/001-final-check.json",
+    "rounds/round-1/results-mini-a-20261119-01.md#E2E-TC-review-007",
+    "fixtures/round-1-a/TC007-a1-final-check.json",
+    "rounds/round-1/results-mini-a-20261119-01.md#E2E-TC-review-016",
+    "fixtures/round-1-a/TC016-a1-create-check.json",
+    "rounds/round-1/results-mini-e2-20261119-01.md#E2E-TC-review-016",
+    "fixtures/round-1-e2/TC016-e2-mixed-check.json"
+  ],
+  "impact_basis": "生产diff的storage仅commitInternal和exportBackup变化；导航/category/core/add hash exact；H候选不涵盖新扫描/新导出/新增字段消费者；同公共依赖异常即撤销候选",
+  "new_execution": false
+}

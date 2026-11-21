@@ -1,0 +1,39 @@
+{
+  "failedPath": "pages/add/index",
+  "failedForm": {
+    "cat": "c_food",
+    "name": "TR19-A-item-failure",
+    "prod": "",
+    "shelfVal": "",
+    "shelfUnit": "m",
+    "openDate": "",
+    "openVal": "",
+    "openUnit": "m",
+    "directExpiry": "2026-11-30",
+    "note": "",
+    "mode": "direct",
+    "errors": {},
+    "fromVoice": {}
+  },
+  "failedCount": 0,
+  "saved": [
+    {
+      "id": "i_mwnjxhw672g0",
+      "name": "TR19-A-item-failure",
+      "cat": "c_food",
+      "prod": "",
+      "shelfVal": "",
+      "shelfUnit": "m",
+      "openDate": "",
+      "openVal": "",
+      "openUnit": "m",
+      "directExpiry": "2026-11-30",
+      "note": "",
+      "createdAt": 1795092842454,
+      "alerted": "",
+      "ackAt": null,
+      "handledAt": null,
+      "demo": false
+    }
+  ]
+}

@@ -1,0 +1,162 @@
+S9B CASE clear-invalidates-before-commit expected=FAIL selected=1 in-memory patched files=1
+小程序守卫（minicheck）  2026-11-17 07:53:06
+仓库根     /Users/LXH/claude/CC Helper
+
+【A1 骨架齐全】
+
+【A2 L1 等价且可测】
+
+【A3 存储层合规（§14.4 ①③④⑤）】
+
+【A4 迁移清单逐行落地（§14.4）】
+
+【A5 禁止项守卫】
+
+【A6 三闸不退步】
+  ✗ BUG-QA2-2/SUGGEST-2 · 待办的会话草稿表**不许回迁到页面模块**（必须留在 todo-store.js） → 最后日志删除确认前仍不得失效任何草稿
++ actual - expected
+... Skipped lines
+
+  {
++   amount: '',
+-   amount: '123.45',
+    expiry: {
+      cat: '',
+      directExpiry: '',
+      errors: {},
+      fromVoice: {},
+      mode: 'shelf',
++     name: '',
+-     name: 'S9b expiry draft',
+      note: '',
+      openDate: '',
+      openUnit: 'm',
+      openVal: '',
+      prod: '',
+...
+    ledger: {
++     amount: '',
+-     amount: '123.45',
+      categoryId: '',
+      categoryName: '',
+      date: '2026-11-17',
++     err: '请输入金额',
+-     err: '请选择分类',
+      note: '',
+      reject: '',
+      type: 'expense'
+    },
++   ledgerFill: null,
++   off: null,
++   stamp: 2,
+-   ledgerFill: {
+-     amountFen: 333
+-   },
+-   off: {
+-     note: 'keep',
+-     title: 'S9b off-stack'
+-   },
+-   stamp: 1,
+    todo: {
+      dueISO: '',
+      explicit: {
+        due: false,
+        repeat: false
+...
+      repeat: '',
++     title: ''
+-     title: 'S9b todo draft'
+    },
++   todoFill: null,
++   value: '',
+-   todoFill: {
+-     title: 'S9b late fill'
+-   },
+-   value: '67.5',
+    weight: {
+      date: '2026-11-17',
+      err: '',
+      note: '',
+      notice: '',
+...
+    },
++   weightFill: false
+-   weightFill: true
+  }
+
+S9B FINITE: executed=1 excluded=187; not a whole-gate PASS
+
+==============================================
+❌ 小程序守卫失败 1 项：
+   - BUG-QA2-2/SUGGEST-2 · 待办的会话草稿表**不许回迁到页面模块**（必须留在 todo-store.js） → 最后日志删除确认前仍不得失效任何草稿
++ actual - expected
+... Skipped lines
+
+  {
++   amount: '',
+-   amount: '123.45',
+    expiry: {
+      cat: '',
+      directExpiry: '',
+      errors: {},
+      fromVoice: {},
+      mode: 'shelf',
++     name: '',
+-     name: 'S9b expiry draft',
+      note: '',
+      openDate: '',
+      openUnit: 'm',
+      openVal: '',
+      prod: '',
+...
+    ledger: {
++     amount: '',
+-     amount: '123.45',
+      categoryId: '',
+      categoryName: '',
+      date: '2026-11-17',
++     err: '请输入金额',
+-     err: '请选择分类',
+      note: '',
+      reject: '',
+      type: 'expense'
+    },
++   ledgerFill: null,
++   off: null,
++   stamp: 2,
+-   ledgerFill: {
+-     amountFen: 333
+-   },
+-   off: {
+-     note: 'keep',
+-     title: 'S9b off-stack'
+-   },
+-   stamp: 1,
+    todo: {
+      dueISO: '',
+      explicit: {
+        due: false,
+        repeat: false
+...
+      repeat: '',
++     title: ''
+-     title: 'S9b todo draft'
+    },
++   todoFill: null,
++   value: '',
+-   todoFill: {
+-     title: 'S9b late fill'
+-   },
+-   value: '67.5',
+    weight: {
+      date: '2026-11-17',
+      err: '',
+      note: '',
+      notice: '',
+...
+    },
++   weightFill: false
+-   weightFill: true
+  }
+
+S9B MUTATED MODULE LOADS {"miniprogram/utils/storage.js":1}

@@ -1,0 +1,64 @@
+{
+  "schema": "fused-file-baseline-v1",
+  "algorithm": "sha256(utf8(LF.join(sorted_path + \":\" + sha256(file_bytes))));no-final-LF",
+  "path_base": "project-root",
+  "root": "/Users/LXH/claude/CC Helper",
+  "files": [
+    {
+      "path": "miniprogram/tests/alerts-muted-dnd.test.js",
+      "size": 15330,
+      "sha256": "b7f80bb5f4f64c511138fdbb4d420706d775fe834deb9832e0e171c3e24b56b3"
+    },
+    {
+      "path": "miniprogram/tests/alerts.test.js",
+      "size": 10869,
+      "sha256": "764c2a750a8b5fb0ceb38de65771cac7c1a31911e51418cccfd9e0c2190195c3"
+    },
+    {
+      "path": "miniprogram/tests/cr007-cr008-alerts-persist.test.js",
+      "size": 14530,
+      "sha256": "2e6391325b9d0a556b5da8b24d022de8330c488f8d2ed2a0cfb3a713b6a3e000"
+    },
+    {
+      "path": "miniprogram/tests/export-backup.test.js",
+      "size": 17824,
+      "sha256": "3cfdb04ebbf9df98c0f88d3924b6267b828f0f58f3e072bc3cf2d5c17c944579"
+    },
+    {
+      "path": "miniprogram/tests/review-b2-collage.test.js",
+      "size": 20726,
+      "sha256": "0b5c743bffb40453bf3e01cb0e1f6a2b55e8c219173ecb060b21da3ee0c61f29"
+    },
+    {
+      "path": "miniprogram/tests/review-test15-data.test.js",
+      "size": 16557,
+      "sha256": "226d640102820167860ad6c46ac5cec4cc6802e3bc5db12043c5190c61fd9ce2"
+    },
+    {
+      "path": "miniprogram/tests/review-test15-fields.test.js",
+      "size": 14191,
+      "sha256": "c956581a0491da56b47750229d87eaa36a1c25a1012791b05a5eb3f1f37c6338"
+    },
+    {
+      "path": "miniprogram/tests/review-test15-images.test.js",
+      "size": 4371,
+      "sha256": "a3d847fdff3bfaae5a88c55cc2ed7db4a873bf6c61c63bca59c40a1536220a58"
+    },
+    {
+      "path": "miniprogram/tests/review-test15-telemetry.test.js",
+      "size": 7056,
+      "sha256": "5fcb21facaa24736a4891fbe1a986a56dd542f47bfa93cd39fed2ba1e05c065b"
+    },
+    {
+      "path": "miniprogram/tests/storage-queue.test.js",
+      "size": 35640,
+      "sha256": "e24379bc03e53e04f22868ad62766acf60b4a9c792e44e639619101169c368b2"
+    },
+    {
+      "path": "miniprogram/tests/t-expiry-001-continuity.test.js",
+      "size": 27368,
+      "sha256": "67770e16a30bc2aa4330b1e2a4d2e77e70262102aa87f5415cee8709c78d5ac6"
+    }
+  ],
+  "aggregate_sha256": "c5c884fc56879d16b85b296087f26849a033b3e06df789161893353fb0681332"
+}

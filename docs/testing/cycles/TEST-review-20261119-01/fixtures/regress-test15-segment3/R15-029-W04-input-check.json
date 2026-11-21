@@ -1,0 +1,9 @@
+{
+  "control50": true,
+  "form50": true,
+  "same": true,
+  "weight": true,
+  "unit": true,
+  "date": true,
+  "limitToast": true
+}

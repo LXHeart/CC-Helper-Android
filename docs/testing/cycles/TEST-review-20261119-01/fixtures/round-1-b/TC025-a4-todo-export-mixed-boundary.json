@@ -1,0 +1,34 @@
+{
+  "log": [
+    {
+      "op": "privacy-request",
+      "at": 1795104077949
+    },
+    {
+      "op": "privacy-success",
+      "at": 1795104078417
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795104078418,
+      "n": 1
+    },
+    {
+      "op": "clipboard",
+      "at": 1795104078419
+    },
+    {
+      "op": "toast",
+      "title": "已复制到剪贴板",
+      "at": 1795104078419
+    }
+  ],
+  "counts": {
+    "getStorage:shelf-life-manager-v1_todo": 1
+  },
+  "pending": [],
+  "clipboard": [
+    "{\n  \"version\": 1,\n  \"updatedAt\": 1795104061287,\n  \"tasks\": [\n    {\n      \"id\": \"TR19-B-todo\",\n      \"title\": \"TR19-B-todo\",\n      \"dueISO\": \"2026-11-20\",\n      \"repeat\": \"\",\n      \"note\": \"TR19\",\n      \"source\": \"manual\",\n      \"done\": false,\n      \"doneAt\": null,\n      \"createdAt\": \"2026-11-19T16:01:01.281Z\"\n    }\n  ],\n  \"exportedAt\": 1795104078418\n}"
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "run_id": "05-mutation-precheck-run1",
+  "command": [
+    "node",
+    "tools/mutation-precheck.js"
+  ],
+  "cwd": "/Users/LXH/claude/CC Helper",
+  "owner": "/root/qa_test15_intake",
+  "started_at": "2026-11-20T10:48:24.236201+08:00",
+  "input_manifest": "qa-gates-input-run3-baseline.json",
+  "input_aggregate": "78d838633393587f823440025d0d1e64786b3b6e1da2815b23b7d3f36bfabc35",
+  "removed_environment_overrides": [],
+  "status": "FAIL",
+  "log": "qa-gates-05-mutation-precheck-run1.log",
+  "pid": 49020,
+  "ended_at": "2026-11-20T10:49:08.741613+08:00",
+  "exit_code": 1,
+  "input_changes_after": [],
+  "process_reaped": true,
+  "log_sha256": "eb411ce705f0418fe6afb2171666fb16f5f474ccfce6aff909f1c50cb8747f36"
+}

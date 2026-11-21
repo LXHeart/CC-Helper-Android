@@ -1,0 +1,758 @@
+{
+  "schema": "qa-evidence-index-v1",
+  "run_id": "TEST15-GATES-REPAIR-20261120-01",
+  "created_at": "2026-11-20T11:29:57.183381+08:00",
+  "status": "PASS: scoped6 gates, 5 targeted actual mutations; independent C/S/T and III not claimed",
+  "count": 132,
+  "files": [
+    {
+      "path": "qa-gates-repair-02-selfcheck-final1.json",
+      "bytes": 734,
+      "sha256": "29bd057e76bb7a4107a325e4d80824e57ade8d5fdb20e2225393b60af8ebaab5"
+    },
+    {
+      "path": "qa-gates-repair-02-selfcheck-final1.log",
+      "bytes": 30161,
+      "sha256": "5da6d4165d3d0c436b051d74ea64818d65caf013bf686794d68a45c1a0ede8c7"
+    },
+    {
+      "path": "qa-gates-repair-03-dod-final1.json",
+      "bytes": 731,
+      "sha256": "c65ca4e4abaf9da058069167eea87d2eba2459ee561fa733976c7198178f4312"
+    },
+    {
+      "path": "qa-gates-repair-03-dod-final1.log",
+      "bytes": 4182,
+      "sha256": "e14b9a0cfeb51eec629b142460a23f09e5eb0a22f99b183fafe0d0a1840c12d7"
+    },
+    {
+      "path": "qa-gates-repair-04-minicheck-final1.json",
+      "bytes": 734,
+      "sha256": "a4db7440bd0a8ad84ad2754df565f563a0cadc5c99b3ebe0f845b564d4d22cee"
+    },
+    {
+      "path": "qa-gates-repair-04-minicheck-final1.log",
+      "bytes": 29505,
+      "sha256": "a6bc74b35b8cc6cc9335d9c2b39e54e384133a6068fff8d345483540640854c2"
+    },
+    {
+      "path": "qa-gates-repair-04-minicheck-run1.json",
+      "bytes": 702,
+      "sha256": "b6cedc61a8dd6922085bfdfa14f693226aad3c839b888aecb57ce5187295d5d3"
+    },
+    {
+      "path": "qa-gates-repair-04-minicheck-run1.log",
+      "bytes": 31173,
+      "sha256": "85c087b876aaaf7722e5db2e7f7e2add866af7d3513092635b14fa0f0510775b"
+    },
+    {
+      "path": "qa-gates-repair-04-minicheck-run2.json",
+      "bytes": 707,
+      "sha256": "c96f8504f426b5ac1a09ac7128b8d025dde0eee4cb031389f6577523fb238599"
+    },
+    {
+      "path": "qa-gates-repair-04-minicheck-run2.log",
+      "bytes": 29505,
+      "sha256": "4726f7718b6b848e96fc541082b871fd9b322f468d38ff1896f4f4005766efc0"
+    },
+    {
+      "path": "qa-gates-repair-04-minicheck-run3.json",
+      "bytes": 707,
+      "sha256": "6a9bf9bb83fdf6d6f176847588e3581e77125a6c9e0c56615003e6e2d9e304fe"
+    },
+    {
+      "path": "qa-gates-repair-04-minicheck-run3.log",
+      "bytes": 29505,
+      "sha256": "6b0ce102adf7f249ddbd20f47caf82b5d6202d48fb773303e0ab04bcf62234aa"
+    },
+    {
+      "path": "qa-gates-repair-05-mutation-precheck-run1.json",
+      "bytes": 726,
+      "sha256": "e07b9a6152a3fdcc5d737f634ced309dd2bf755fc817e970f7ba9f1601f458de"
+    },
+    {
+      "path": "qa-gates-repair-05-mutation-precheck-run1.log",
+      "bytes": 10114,
+      "sha256": "f190da952f9793570b8fcf73727e9a8303c60b51eee6182cb69403a04fa6fda7"
+    },
+    {
+      "path": "qa-gates-repair-07-targeted-mutation-run1.json",
+      "bytes": 832,
+      "sha256": "58b28c604fc32731707261245f0c203fbcf6a9c42abc21bd61889f9a789a23d4"
+    },
+    {
+      "path": "qa-gates-repair-07-targeted-mutation-run1.log",
+      "bytes": 2419,
+      "sha256": "39239ff57c518652d691140155c0c8b21e79359031400e6ef0c5851da9ab0cb2"
+    },
+    {
+      "path": "qa-gates-repair-before-minicheck.js.txt",
+      "bytes": 771562,
+      "sha256": "1d2549c3fa541288f597c3bf951be8bcca2adb41e7127e3970995debbc3589bd"
+    },
+    {
+      "path": "qa-gates-repair-before-mutation-check.js.txt",
+      "bytes": 417728,
+      "sha256": "02d63ecec8228483e26337c7d7b46bdcbe3f94d02ea2425e11599fda3931e778"
+    },
+    {
+      "path": "qa-gates-repair-checkpoint1.md",
+      "bytes": 5303,
+      "sha256": "62bcd0795bb58c1b845fad0b0f0db9adc440c05e91c19fb6b844b39056f5bdbc"
+    },
+    {
+      "path": "qa-gates-repair-checkpoint2.md",
+      "bytes": 3410,
+      "sha256": "06b36a2a78bb25a1783044cc7854bb3a2cc3397665e20fdc23ec391856806f79"
+    },
+    {
+      "path": "qa-gates-repair-control-coverage-final.log",
+      "bytes": 594,
+      "sha256": "25e0f4244207b3707cfa2aad32ad6bf493879eb7d445675c7f61b21e1b221254"
+    },
+    {
+      "path": "qa-gates-repair-control-coverage-final.patch",
+      "bytes": 393,
+      "sha256": "95dc9a1b4b305e24fdb2206453cd35d03c86db36adc0657262443851c639ff0a"
+    },
+    {
+      "path": "qa-gates-repair-control-coverage-suite.log",
+      "bytes": 861,
+      "sha256": "6f6fa16f1e433187d8069154147157450cdb5f1352b30b7db44e3dbca380eb6c"
+    },
+    {
+      "path": "qa-gates-repair-control-coverage-suite.patch",
+      "bytes": 643,
+      "sha256": "2eee9d1af2f96f715585b19aae84a730489aafb39af31f9efe1a0f6a1d896132"
+    },
+    {
+      "path": "qa-gates-repair-control-green.log",
+      "bytes": 1969,
+      "sha256": "1d4789bfaedc908f0242720523a0af2ee16d6ec280c2610d33ece66891673ba4"
+    },
+    {
+      "path": "qa-gates-repair-control-run2-coverage-disk.log",
+      "bytes": 927,
+      "sha256": "4d1f1b2a257c4d4923023a7785a19741be569e1e2e27541dc69664e3ea4b8d51"
+    },
+    {
+      "path": "qa-gates-repair-control-run2-coverage-disk.patch",
+      "bytes": 851,
+      "sha256": "fac6a39b47b4a8018e41e33d5b7585e0ebe5ef35df487669e3cc053fbf9e8305"
+    },
+    {
+      "path": "qa-gates-repair-control-run2-coverage-final.log",
+      "bytes": 877,
+      "sha256": "aaab4b37827f40b1832506fc7a7dc6456e299c67f2d9dd4f8ae4cef31315215e"
+    },
+    {
+      "path": "qa-gates-repair-control-run2-coverage-final.patch",
+      "bytes": 393,
+      "sha256": "95dc9a1b4b305e24fdb2206453cd35d03c86db36adc0657262443851c639ff0a"
+    },
+    {
+      "path": "qa-gates-repair-control-run2-coverage-suite.log",
+      "bytes": 861,
+      "sha256": "a59effc6f74de3580e42c0ee4a94d87706c0e857fd72285de918feb274528405"
+    },
+    {
+      "path": "qa-gates-repair-control-run2-coverage-suite.patch",
+      "bytes": 643,
+      "sha256": "2eee9d1af2f96f715585b19aae84a730489aafb39af31f9efe1a0f6a1d896132"
+    },
+    {
+      "path": "qa-gates-repair-control-run2-green.log",
+      "bytes": 1969,
+      "sha256": "d26f98f4d55b8ac73a4b1f62c99a0efaf2df17a4948444bc38e2740e01abc7dc"
+    },
+    {
+      "path": "qa-gates-repair-control-run2-i18n-namespace.log",
+      "bytes": 981,
+      "sha256": "5a3c1c9bc9fff903b3818ae5019e2bcc3ac3c3e351a36546e84761ef5b1fb430"
+    },
+    {
+      "path": "qa-gates-repair-control-run2-i18n-namespace.patch",
+      "bytes": 534,
+      "sha256": "9485dd2ab5311186ca5b9f771196c2843926d4ae12420f365d2871e6719f5245"
+    },
+    {
+      "path": "qa-gates-repair-control-run3-coverage-disk.log",
+      "bytes": 927,
+      "sha256": "616345c63140d151fa57e4de1411b5579c9c64a2a87bc0c66c59675545883e3a"
+    },
+    {
+      "path": "qa-gates-repair-control-run3-coverage-disk.patch",
+      "bytes": 851,
+      "sha256": "fac6a39b47b4a8018e41e33d5b7585e0ebe5ef35df487669e3cc053fbf9e8305"
+    },
+    {
+      "path": "qa-gates-repair-control-run3-coverage-final.log",
+      "bytes": 877,
+      "sha256": "8e3e79c0513562255300160fad9b62124b6cd8893b4ff39166ae5e8cc3334f1e"
+    },
+    {
+      "path": "qa-gates-repair-control-run3-coverage-final.patch",
+      "bytes": 393,
+      "sha256": "95dc9a1b4b305e24fdb2206453cd35d03c86db36adc0657262443851c639ff0a"
+    },
+    {
+      "path": "qa-gates-repair-control-run3-coverage-suite.log",
+      "bytes": 861,
+      "sha256": "d74903c4b7b8db2c4caf0cbd16b333de933282cb0a3a9daf62e98c314f862182"
+    },
+    {
+      "path": "qa-gates-repair-control-run3-coverage-suite.patch",
+      "bytes": 643,
+      "sha256": "2eee9d1af2f96f715585b19aae84a730489aafb39af31f9efe1a0f6a1d896132"
+    },
+    {
+      "path": "qa-gates-repair-control-run3-empty-notify.log",
+      "bytes": 951,
+      "sha256": "2e1dd47c3aa03fa4aeadaac464af9716e4ee3cb650cedbe513e404277542761c"
+    },
+    {
+      "path": "qa-gates-repair-control-run3-empty-notify.patch",
+      "bytes": 352,
+      "sha256": "a6be2a4bba14e211930d55ccbeb91a3cb097d89d8ef57787ef2235fcaaf6cb4a"
+    },
+    {
+      "path": "qa-gates-repair-control-run3-final-repeat.log",
+      "bytes": 1248,
+      "sha256": "7d02c9d682e5ca16060243efe72fb913be8020e0a6b3491ddb1480ad2a827fa7"
+    },
+    {
+      "path": "qa-gates-repair-control-run3-final-repeat.patch",
+      "bytes": 630,
+      "sha256": "9a82738f5575c651c426fcd69d871c04212c4f67727d452de80fd71778ab49f8"
+    },
+    {
+      "path": "qa-gates-repair-control-run3-green.log",
+      "bytes": 1969,
+      "sha256": "c88fc8503c0dc9f21afd94ce1d29bfe9cc050654368215f2a64d37a452553880"
+    },
+    {
+      "path": "qa-gates-repair-control-run3-home-double.log",
+      "bytes": 895,
+      "sha256": "066c524cd0ae1688d7c84de3a08a44b71f069ca66f01f47a78cc753de99b7f41"
+    },
+    {
+      "path": "qa-gates-repair-control-run3-home-double.patch",
+      "bytes": 520,
+      "sha256": "ef195b83757446a6ccbb2cea6e061ca114c18e7c2f53af50f1bd7eee54e4bc93"
+    },
+    {
+      "path": "qa-gates-repair-control-run3-home-early.log",
+      "bytes": 909,
+      "sha256": "1dd21541e7714037584c31a1529f1bb913082750d449a224d51b6aa81dfaeb90"
+    },
+    {
+      "path": "qa-gates-repair-control-run3-home-early.patch",
+      "bytes": 330,
+      "sha256": "e285d2188ba5cc783d9c4ba98cdea43abd5049ddced88806fe2b66e4fc1e6587"
+    },
+    {
+      "path": "qa-gates-repair-control-run3-home-render.log",
+      "bytes": 1316,
+      "sha256": "9ee31052a3937be6fa23c0459b6a3dd6bee6ffaa1e0d3f9da1c7750a07b56aca"
+    },
+    {
+      "path": "qa-gates-repair-control-run3-home-render.patch",
+      "bytes": 435,
+      "sha256": "263abf4144cf961bc2e2f9985b7958473e5800329f42d92dae88fa1ef7ebc57f"
+    },
+    {
+      "path": "qa-gates-repair-control-run3-i18n-key.log",
+      "bytes": 991,
+      "sha256": "5975029c358ef12b1e833c5f20bd8c50f1ab177c76aedc47ae89106ec17a9deb"
+    },
+    {
+      "path": "qa-gates-repair-control-run3-i18n-key.patch",
+      "bytes": 553,
+      "sha256": "0e5cbf7311b0f1628eae6296cc37002138c60cd855c759825dd62a87e0d22664"
+    },
+    {
+      "path": "qa-gates-repair-control-run3-i18n-namespace.log",
+      "bytes": 981,
+      "sha256": "aa715d0104b6a86b0e26784fb24c3898759fba8156974f950b2429bd2a0c0baa"
+    },
+    {
+      "path": "qa-gates-repair-control-run3-i18n-namespace.patch",
+      "bytes": 534,
+      "sha256": "9485dd2ab5311186ca5b9f771196c2843926d4ae12420f365d2871e6719f5245"
+    },
+    {
+      "path": "qa-gates-repair-control-run3-i18n-subtree.log",
+      "bytes": 981,
+      "sha256": "db1f581a3d61dd0c3dfce7f0a8a191b52afd35778af77ce2a3c8787334baddb6"
+    },
+    {
+      "path": "qa-gates-repair-control-run3-i18n-subtree.patch",
+      "bytes": 534,
+      "sha256": "c1511aeffea7a6071ddf17a1d1690e977e937e09a1e88d9f02c594430a8dac3f"
+    },
+    {
+      "path": "qa-gates-repair-control-run3-prereq-report.log",
+      "bytes": 815,
+      "sha256": "b188a1a501227cf719248b0f0b9c26528c1065cc0fbf199d4031a755bb8d5e94"
+    },
+    {
+      "path": "qa-gates-repair-control-run3-prereq-report.patch",
+      "bytes": 424,
+      "sha256": "f1a3b8da6a67e24fef8105a32c46dbd02fc2c721b17eef4482f9da4d5f1d9de8"
+    },
+    {
+      "path": "qa-gates-repair-control-run3-preview-mutation.log",
+      "bytes": 805,
+      "sha256": "9f64c47149604d11eca195a2312faac74884b329fed8d5ba47da27d938cbe25f"
+    },
+    {
+      "path": "qa-gates-repair-control-run3-preview-mutation.patch",
+      "bytes": 366,
+      "sha256": "cf345ceba76563980896eccbbdd45e97561cbc1d1a803d20f6e989de95b5d1dd"
+    },
+    {
+      "path": "qa-gates-repair-control-run3-scan-array.log",
+      "bytes": 739,
+      "sha256": "0e1c51b25a0a89b43cd646c167bd4abc72fcf5527bfd2deb0f3bb402390de6e1"
+    },
+    {
+      "path": "qa-gates-repair-control-run3-scan-array.patch",
+      "bytes": 346,
+      "sha256": "ad7d853800237728024fe45c5331369aac366043d0339bbf410b8d96093508cd"
+    },
+    {
+      "path": "qa-gates-repair-control-run3-scan-promise.log",
+      "bytes": 727,
+      "sha256": "cfa4c0d674c7ce032aa2d22994c2aad720e6deba3e66b3eb682da46b5e1922af"
+    },
+    {
+      "path": "qa-gates-repair-control-run3-scan-promise.patch",
+      "bytes": 323,
+      "sha256": "e4c18ad45c3982f1b9b54a41fb97fcbdbc2fe147f5b5250677068a12d8705930"
+    },
+    {
+      "path": "qa-gates-repair-control-run4-empty-muted.log",
+      "bytes": 959,
+      "sha256": "117606fb818b7cc73a2afc05db7decfd7e38b309cab84d229ed5eb34c9d0025e"
+    },
+    {
+      "path": "qa-gates-repair-control-run4-empty-muted.patch",
+      "bytes": 400,
+      "sha256": "eb9b122f5a32c78217269846e77ae90ca75a8f96a2cdb39fa7e91fc9adc94325"
+    },
+    {
+      "path": "qa-gates-repair-control-run4-empty-normal.log",
+      "bytes": 967,
+      "sha256": "ef2f13b825e718055ae7f39752d8a0ce4c482f932498827ec1f10ed14ec1a8e6"
+    },
+    {
+      "path": "qa-gates-repair-control-run4-empty-normal.patch",
+      "bytes": 304,
+      "sha256": "f1d368bbbf6b82b88a25c44d01eb1a001d5571ee79f65dd5ff14c1baab9fd167"
+    },
+    {
+      "path": "qa-gates-repair-control-run4-green.log",
+      "bytes": 1969,
+      "sha256": "ac35e45aa6a273b4cbf691b0a063732e7447773bb65c888ee649cc656931d739"
+    },
+    {
+      "path": "qa-gates-repair-control-run5-ack-noop.log",
+      "bytes": 903,
+      "sha256": "a44b7cf222b646f708d66ef5a6ffcd6074ce116c22f10e4443ed09ae0f121e37"
+    },
+    {
+      "path": "qa-gates-repair-control-run5-ack-noop.patch",
+      "bytes": 531,
+      "sha256": "93d3e3511af90fab891f705bab671857ebbf076fdd8992e71784a413186bf725"
+    },
+    {
+      "path": "qa-gates-repair-control-run5-demo-item-count.log",
+      "bytes": 813,
+      "sha256": "9c367b0bce36c4aa33557ce8cc644d4f2d9ea5f6c9917a82cbb358ec7cac351e"
+    },
+    {
+      "path": "qa-gates-repair-control-run5-demo-item-count.patch",
+      "bytes": 430,
+      "sha256": "9f1b5b230f151f4ceb52b3410768cfbac83e137b3d62cef14ceaba0cbf9027c0"
+    },
+    {
+      "path": "qa-gates-repair-control-run5-demo-state-count.log",
+      "bytes": 871,
+      "sha256": "be6a77303c61eadd83e3df243b5eeb41fcffe4d00b83080e1598c6d20fe8c2bf"
+    },
+    {
+      "path": "qa-gates-repair-control-run5-demo-state-count.patch",
+      "bytes": 572,
+      "sha256": "2a1a7ea594a522e484a72b013a4c0acf0be32e0a3b2cc7c53c30af1b9e1bf28e"
+    },
+    {
+      "path": "qa-gates-repair-control-run5-final-noarchive.log",
+      "bytes": 843,
+      "sha256": "a1a233f97ec36b3cc9f50ada2ddbca39ec49e17cb4c2e8c400b5b6ca74110186"
+    },
+    {
+      "path": "qa-gates-repair-control-run5-final-noarchive.patch",
+      "bytes": 418,
+      "sha256": "5c73d3d3a0f42d1d7bd1944dbf69583e889a0e605a0c3770bacee04b3c74de3c"
+    },
+    {
+      "path": "qa-gates-repair-control-run5-green.log",
+      "bytes": 1969,
+      "sha256": "5a3b0ee82bcee2aa6de53bff6e4af464933015cb7e3bb80eea821fdc13be2510"
+    },
+    {
+      "path": "qa-gates-repair-control-run5-restore-noop.log",
+      "bytes": 881,
+      "sha256": "516c7de9d914ecab1c4b38f8a06dc1d5e663c9ca13d228cf26a7900c1e2fa5e9"
+    },
+    {
+      "path": "qa-gates-repair-control-run5-restore-noop.patch",
+      "bytes": 548,
+      "sha256": "d10430c45a726a8e9ed7efd4a4d3dd1b3610318514be1997fe20d04a0b1ae465"
+    },
+    {
+      "path": "qa-gates-repair-control-run5-threshold-save.log",
+      "bytes": 713,
+      "sha256": "54732bfa9d25d4fbcdd53fbb8186c72e6c424e2b6eeecf766797dff4cda322b5"
+    },
+    {
+      "path": "qa-gates-repair-control-run5-threshold-save.patch",
+      "bytes": 399,
+      "sha256": "5756c63de8f7e302dd98dc8f751ad3f8527a68283c3b0df08c086965b8f36ae7"
+    },
+    {
+      "path": "qa-gates-repair-control-run5-unread-count.log",
+      "bytes": 1043,
+      "sha256": "945aadfdc7908a9ae8de16380db8cd0b38631031f8f9829e466e9dfa9baac7c0"
+    },
+    {
+      "path": "qa-gates-repair-control-run5-unread-count.patch",
+      "bytes": 513,
+      "sha256": "761f9dcb0a716b5860b84683312ca7bf07dfc2f18e419faa224dd30d8743b8c1"
+    },
+    {
+      "path": "qa-gates-repair-control-run6-green.log",
+      "bytes": 1969,
+      "sha256": "b5c16684bbe696c4736e85b7e98e90dcb1523ef5a7bdd36a8c6c14d01e69f6a6"
+    },
+    {
+      "path": "qa-gates-repair-control-run6-threshold-return-render.log",
+      "bytes": 985,
+      "sha256": "0184190df2c7a8130c4f1df3901d1b713003cb2227c0a22018a45593978b8cf1"
+    },
+    {
+      "path": "qa-gates-repair-control-run6-threshold-return-render.patch",
+      "bytes": 442,
+      "sha256": "6ae931365d63ab4d688ca81b06be9361bb40f77d627cc158d3253e3f71a96c9c"
+    },
+    {
+      "path": "qa-gates-repair-controls-run1.json",
+      "bytes": 3124,
+      "sha256": "c2785a6377718dfd3398ae1d25cf38c6851f00d624501d1edb0d7c5526f14d3b"
+    },
+    {
+      "path": "qa-gates-repair-controls-run1.py.txt",
+      "bytes": 7340,
+      "sha256": "1845015fe2662707a5e07368cc8870ec46336678f6efa90c1e1d1df48f4858dc"
+    },
+    {
+      "path": "qa-gates-repair-controls-run2.json",
+      "bytes": 5431,
+      "sha256": "a4e872e048abf8344cb26136e5f15ff0a79e42ddc1614c9c2f39167d85f5d997"
+    },
+    {
+      "path": "qa-gates-repair-controls-run2.py.txt",
+      "bytes": 7355,
+      "sha256": "fae70815ada72d79fa37963ad4696343f15d04c1e119ba991658ae4053598111"
+    },
+    {
+      "path": "qa-gates-repair-controls-run3.json",
+      "bytes": 16825,
+      "sha256": "414d45e9835adfee807c310c16101141cc2c38cabd61849f46a71f8ba39bafb7"
+    },
+    {
+      "path": "qa-gates-repair-controls-run3.py.txt",
+      "bytes": 7354,
+      "sha256": "036be03704a3fe71d01040786645c3095e8831e1bc91ea3ad4f6efef7c5bdf3d"
+    },
+    {
+      "path": "qa-gates-repair-controls-run4.json",
+      "bytes": 3469,
+      "sha256": "a5d195fb065a31183cdd8b34695fb74d452eb1425edf1214c9a2888aeb3f90d2"
+    },
+    {
+      "path": "qa-gates-repair-controls-run4.py.txt",
+      "bytes": 4988,
+      "sha256": "b8e2f806c6ddcdb26494f90e9796796c0f90de04a83c7d236e2848c904c8e056"
+    },
+    {
+      "path": "qa-gates-repair-controls-run5.json",
+      "bytes": 8447,
+      "sha256": "593f71aed38f22d1eebe4f6d42e9455b6b943955bfcc0bf029aab758ba1eba9e"
+    },
+    {
+      "path": "qa-gates-repair-controls-run5.py.txt",
+      "bytes": 4658,
+      "sha256": "1c6b24ec63ab987695f9ac9eb1838f7d43a7e8132735342d1ac7510ba6bbc0e0"
+    },
+    {
+      "path": "qa-gates-repair-controls-run6.json",
+      "bytes": 2450,
+      "sha256": "2e380623f131fbf74a44215d66f069ad5f1bb3946c92d0320472be340902f782"
+    },
+    {
+      "path": "qa-gates-repair-controls-summary.json",
+      "bytes": 32499,
+      "sha256": "62a13a9aeabda12d752ad3c5a746a7e6a2686788ccf5329db290b368b207ec2a"
+    },
+    {
+      "path": "qa-gates-repair-controls.py",
+      "bytes": 3824,
+      "sha256": "e783360e21dbaff6612d58cc6ffb85992a1afed47ee5722935f125ba34ec7d4c"
+    },
+    {
+      "path": "qa-gates-repair-css-equivalence.json",
+      "bytes": 1463,
+      "sha256": "a63d7476d9c324f70aa5f7f8545ca361c234e9796ed4ca5cbf83d9cecd27870c"
+    },
+    {
+      "path": "qa-gates-repair-final-input-baseline.json",
+      "bytes": 78839,
+      "sha256": "5c531647c3a1bd375814763871297aea2bc1bfc6c1b3df938717032dac89dac6"
+    },
+    {
+      "path": "qa-gates-repair-final-verification.json",
+      "bytes": 3357,
+      "sha256": "3e9faa7d4622cfd2519875069593f2384e1af9f2bf032467aeafd3dda233ef82"
+    },
+    {
+      "path": "qa-gates-repair-five-export.json",
+      "bytes": 3824,
+      "sha256": "66bff9a72c85b723587b4a23d9384f05a85c831306494150b9d7090b5b8792eb"
+    },
+    {
+      "path": "qa-gates-repair-five-target-M191.log",
+      "bytes": 727,
+      "sha256": "06094c577c02a5f17d7ec783802b439c45f8cb62479b36fb90719f29c5664e99"
+    },
+    {
+      "path": "qa-gates-repair-five-target-M191.patch",
+      "bytes": 323,
+      "sha256": "e4c18ad45c3982f1b9b54a41fb97fcbdbc2fe147f5b5250677068a12d8705930"
+    },
+    {
+      "path": "qa-gates-repair-five-target-M209.log",
+      "bytes": 961,
+      "sha256": "8559178c43e66d8e61b757fa8cfd8e7f260206f5243b9474725becb8a62ee45a"
+    },
+    {
+      "path": "qa-gates-repair-five-target-M209.patch",
+      "bytes": 441,
+      "sha256": "f7306fe28f1a18ed4f5122657e523dcd898e8320969df0ac14da66edfa52cd8d"
+    },
+    {
+      "path": "qa-gates-repair-five-target-M212.log",
+      "bytes": 909,
+      "sha256": "44e8cceaa9b768d9a2ac540cf1dcb6fb0b37d980f7a9319ed9de3052fe2e9361"
+    },
+    {
+      "path": "qa-gates-repair-five-target-M212.patch",
+      "bytes": 658,
+      "sha256": "a1b50474cbb97a10f43b5a806b279cffd986916fdfaf6e0f31012df78b0518ff"
+    },
+    {
+      "path": "qa-gates-repair-five-target-M263.log",
+      "bytes": 813,
+      "sha256": "367504be3fdf74355bbcba96267feed03c07d9d03ee48d7e4343ec3545dee1a5"
+    },
+    {
+      "path": "qa-gates-repair-five-target-M263.patch",
+      "bytes": 430,
+      "sha256": "9f1b5b230f151f4ceb52b3410768cfbac83e137b3d62cef14ceaba0cbf9027c0"
+    },
+    {
+      "path": "qa-gates-repair-five-target-M280.log",
+      "bytes": 1316,
+      "sha256": "1adf81ae38388aeab316d7b843fab542b22656e41388218bbdacdfe7bb368058"
+    },
+    {
+      "path": "qa-gates-repair-five-target-M280.patch",
+      "bytes": 393,
+      "sha256": "101ad56910cac9c72842ce0c41a48cdfd96e123b957d00dc57416bc9ac9b742d"
+    },
+    {
+      "path": "qa-gates-repair-five-target-controls.py",
+      "bytes": 3959,
+      "sha256": "de4640d465482f68645feafadc0788df60d031511f50061e809529d6ad4e3816"
+    },
+    {
+      "path": "qa-gates-repair-five-target-green.log",
+      "bytes": 1969,
+      "sha256": "fea0d595586c475e547380577a0400743e32dcd62f90d5a65e09272d95b198d1"
+    },
+    {
+      "path": "qa-gates-repair-five-target-results.json",
+      "bytes": 6482,
+      "sha256": "9188c889e75a55121867901ec5f9e0a8a4fc7859c8c33d4daeefaddbb7ec01f3"
+    },
+    {
+      "path": "qa-gates-repair-impact.json",
+      "bytes": 2257,
+      "sha256": "a2101e97f11eabf60e83d296565d0c03ed50d3ddfb3cc64a78ab683f0b0db425"
+    },
+    {
+      "path": "qa-gates-repair-input-state.json",
+      "bytes": 637,
+      "sha256": "7a010cf85c152994e8d0efe605ef35852c29bda672163e754753f42d2eb43c15"
+    },
+    {
+      "path": "qa-gates-repair-mutation-check.patch",
+      "bytes": 3830,
+      "sha256": "cff78a7bcb986646c90a949da2bf319782b75d0b5e16fbd92f47158f76ed92bb"
+    },
+    {
+      "path": "qa-gates-repair-record.md",
+      "bytes": 14171,
+      "sha256": "c9428936286d63b4895e8a35ad18d359cf2a3df3f60e39f006d50181750b7ef3"
+    },
+    {
+      "path": "qa-gates-repair-results-summary.json",
+      "bytes": 2905,
+      "sha256": "4a4b016f0b0e796d22dd4894bd5a5777eca017216fa7c909bfc90357ab33f65b"
+    },
+    {
+      "path": "qa-gates-repair-run.py",
+      "bytes": 3034,
+      "sha256": "d34ab2870a0cd4749b55029e6bb4f271534532a34dcf35985e0f6a6c34ed39c7"
+    },
+    {
+      "path": "qa-gates-repair-scope-verification.json",
+      "bytes": 616,
+      "sha256": "e439c29773d8f72a6580545dbe991d3c055690053f88faa32400f7e4722a0c33"
+    },
+    {
+      "path": "qa-gates-repair-step1-baseline.json",
+      "bytes": 78839,
+      "sha256": "fa9b082d26fd7086914e1b46fea30b6a30153c8d9fea55a86b978b5c0e096ca8"
+    },
+    {
+      "path": "qa-gates-repair-step1-minicheck.patch",
+      "bytes": 26829,
+      "sha256": "a938f426128cc53fb5634f3a556168e25b84696f81f63f826b86ea74c7b97043"
+    },
+    {
+      "path": "qa-gates-repair-step1-run2-baseline.json",
+      "bytes": 78839,
+      "sha256": "54bc97dbe75db5c1263ce5c77913b3ddf95177ad5de11225d7bcdfc022e62f7e"
+    },
+    {
+      "path": "qa-gates-repair-step1-run3-baseline.json",
+      "bytes": 78839,
+      "sha256": "f1cdb9677a63420e1b896c6347bc1627d3409648ea90f6b3a8e0397bfd62636e"
+    },
+    {
+      "path": "qa-gates-repair-step2-baseline.json",
+      "bytes": 78839,
+      "sha256": "5c531647c3a1bd375814763871297aea2bc1bfc6c1b3df938717032dac89dac6"
+    },
+    {
+      "path": "qa-gates-repair-tools-baseline.json",
+      "bytes": 627,
+      "sha256": "488be994aa7e5fc276da33a91730038145a081aceff3e0cb68fa9a19dc9f8ed3"
+    },
+    {
+      "path": "qa-gates-repair-tools.patch",
+      "bytes": 30659,
+      "sha256": "f447d5c26623a1031b3bcadcab5456728494b565d5ef254dac65924263d7f106"
+    }
+  ],
+  "aggregate_sha256": "1aacf16dfd4f1250c8a6e6860f6e8821dfaf9da770751d84068c94c607b4e07b",
+  "algorithm": "sha256(utf8(LF.join(sorted_path + \":\" + sha256(file_bytes))));no-final-LF",
+  "references": [
+    {
+      "path": "qa-gates-evidence-index.json",
+      "sha256": "14a812187dfb103cd613fec19c356d79581a0c9040a4ccd5ba12d4d2238bd976"
+    },
+    {
+      "path": "qa-gates-record.md",
+      "sha256": "6a210fbd0520f2942dfc5b354b0bf727decb9925b24c334246a0177a322a7c25"
+    },
+    {
+      "path": "qa-gates-blockers.md",
+      "sha256": "0d5f0bad94d23de6a0c17a95ecd74b6ed281d567684e77b5c1c2ae097021fc48"
+    },
+    {
+      "path": "qa-gates-01-npm-test-run2.log",
+      "sha256": "d4c77741c71b0bdf197ce100ca713a9958c3e62c99f8d20d924e272da3a01ac3"
+    },
+    {
+      "path": "qa-gates-01-npm-test-run2.json",
+      "sha256": "8f83e65453206a852fc1f5bf60048ae936372bc5824376c430fa21357197aa09"
+    },
+    {
+      "path": "qa-gates-06-optimize-run1.log",
+      "sha256": "2baff12eb92ba27376f789e388d3769a93eccd156a09e78f48cf4ccb84d95234"
+    },
+    {
+      "path": "qa-gates-06-optimize-run1.json",
+      "sha256": "464c2adfcdb3b0c5f09319a1acd5685284748ad9464f6a428d2a4ed1cfccbed5"
+    },
+    {
+      "path": "qa-data-record.md",
+      "sha256": "ee7ca3269236a1adfa3d748882c618f9ffac898e3443104d730250f532eb068f"
+    },
+    {
+      "path": "qa-fields-record.md",
+      "sha256": "8bc1d8472cf239b620c6433a03d4581d837d71e17b3f8a5943a9292688d5c4fb"
+    },
+    {
+      "path": "qa-images-record.md",
+      "sha256": "6d7db300fd56a79da0c34b87de8c9a5746d150fd30c7326bb5f6d36b65e16f2c"
+    },
+    {
+      "path": "qa-fields-visual.md",
+      "sha256": "135e31d1a846b43554e570494c358c2c4b2a274c061176ceaf25f25547c44abe"
+    },
+    {
+      "path": "qa-fields-weight-list-scrolled.png",
+      "sha256": "f64ed4886520096d626fc4d64ea0a26f9c57424db10ac531b95e792a42ead7fd"
+    },
+    {
+      "path": "qa-fields-weight-list-control.json",
+      "sha256": "945e540feb037567441a393afb3edc6ef0a429cabc7d9fcbc0c519c3e82ca37c"
+    },
+    {
+      "path": "qa-images-checkpoint2-release.json",
+      "sha256": "8f3600fcbc9409f355a5bf761de0ce58f3d9744c2caee2dcf611a808feb7de0f"
+    },
+    {
+      "path": "mini-fields-gate-production-baseline.json",
+      "sha256": "05fa3adc3ccb32217c511201e63aa011b7838b3007d58d32271bb3a924dec379"
+    },
+    {
+      "path": "mini-fields-gate-diff.patch",
+      "sha256": "9a86c6f59bf98936a4b69fa76eaa4970c04e34eae4b8af54ba7564e6dc5603bc"
+    },
+    {
+      "path": "mini-fields-gate-before.wxss",
+      "sha256": "9f938a64faf7e54c7a1555f2c116a49650b09fdee8a5606ef039d0374fb106f7"
+    },
+    {
+      "path": "test15-gates-tests-baseline.json",
+      "sha256": "5a739b13ca3c3f90f25b4ed6fd47877477366de7f7c042690ff6fe2de82b4929"
+    },
+    {
+      "path": "arch-close-doc-baseline.json",
+      "sha256": "9e0b5a8f6b8c3bf977dce64a5d2e914fce9c13c0ecc539e0223f9ff44ea74104"
+    },
+    {
+      "path": "root-gates-minicheck-linecount.patch",
+      "sha256": "7e19e6b6f6406ec3af29f76fd1c9479a90af036ec024361a58dd1a65d613c33a"
+    },
+    {
+      "path": "root-gates-minicheck-linecount.json",
+      "sha256": "826579672cbeed0d00065618603af918faf964affeb212780591423876ecbb86"
+    }
+  ],
+  "excluded": "this index itself only; all qa-gates-repair-* files frozen"
+}

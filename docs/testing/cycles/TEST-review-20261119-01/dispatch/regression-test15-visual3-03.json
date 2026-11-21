@@ -1,0 +1,57 @@
+{
+  "schema": 1,
+  "batchId": "segment3-visual-03",
+  "baseline": "TEST15 262 files source-baseline; SDK3.18.0",
+  "criteria": [
+    {
+      "caseId": "R15-028-W01",
+      "criterion": "滚动后的列表中“记一笔”新增入口可见",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/regress-test15/segment3/R15-028-W01-list-a1-V01.png",
+      "imageSha256": "68a94d5fabb640f67acbf2dddec6d7ffcd89812b77e9bcadb4a67a0626016e31",
+      "expectedSource": "weight/F-02-AC-22/a1；需求2026-11-16-4 / selection v1.8",
+      "captureSource": "24条非空list滚动500后；R15-028-W01-list-a1-V01-capture.json及同名业务原件",
+      "captureTime": "2026-11-20T12:38:31.636Z",
+      "references": [],
+      "framingChecked": true,
+      "selfCheckOnly": "已实际view_image核页面/对象/时点及无工具遮挡；视觉结论待独立判定"
+    },
+    {
+      "caseId": "R15-029-W01",
+      "criterion": "按钮显示“保存中”文字",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/regress-test15/segment3/R15-029-W01-retry-saving-a1-V01.png",
+      "imageSha256": "f6febc264d823c0ba0aa36088d436b1467469912c4bb8738218e47c5ebc3cd73",
+      "expectedSource": "weight/F-02-AC-17/a1；需求2026-11-16-4 / selection v1.8",
+      "captureSource": "新增首fail后same-form retry合法写hold中；R15-029-W01-retry-saving-a1-V01-capture.json及同名业务原件",
+      "captureTime": "2026-11-20T12:38:46.015Z",
+      "references": [],
+      "framingChecked": true,
+      "selfCheckOnly": "已实际view_image核页面/对象/时点及无工具遮挡；视觉结论待独立判定"
+    },
+    {
+      "caseId": "R15-029-W02",
+      "criterion": "按钮显示“保存中”文字",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/regress-test15/segment3/R15-029-W02-retry-saving-a1-V01.png",
+      "imageSha256": "7057eaff55c0c27f07f238e25eae0cc60b5c1bd2eedd782bbec508b2abb1a0a4",
+      "expectedSource": "weight/F-02-AC-17/a1；需求2026-11-16-4 / selection v1.8",
+      "captureSource": "同id编辑重试合法写hold中；R15-029-W02-retry-saving-a1-V01-capture.json及同名业务原件",
+      "captureTime": "2026-11-20T12:40:07.274Z",
+      "references": [],
+      "framingChecked": true,
+      "selfCheckOnly": "已实际view_image核页面/对象/时点及无工具遮挡；视觉结论待独立判定"
+    },
+    {
+      "caseId": "R15-042-W01",
+      "criterion": "保存按钮在当前画面中可见",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/regress-test15/segment3/R15-042-W01-save-visible-a1-V01.png",
+      "imageSha256": "d3b773187c7f8f360487474822afe9055c99ef8338cf8ef416aaf4dec8d43ddc",
+      "expectedSource": "weight/F-02-AC-20/a1；需求2026-11-16-4 / selection v1.8",
+      "captureSource": "375×812/window721合法新增未滚动保存前；R15-042-W01-save-visible-a1-V01-capture.json及同名业务原件",
+      "captureTime": "2026-11-20T12:54:02.277Z",
+      "references": [],
+      "framingChecked": true,
+      "selfCheckOnly": "已实际view_image核页面/对象/时点及无工具遮挡；视觉结论待独立判定"
+    }
+  ],
+  "reader": "/root/test15_regression_visual1",
+  "dispatchCheckedAt": "2026-11-20T21:08:10.790821+08:00"
+}

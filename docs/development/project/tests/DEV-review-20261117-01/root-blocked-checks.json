@@ -1,0 +1,12 @@
+{
+  "time": "2026-11-17 09:04:24 Asia/Shanghai",
+  "staged_diff_matches_initial_bytes": true,
+  "image_source_diff_empty": true,
+  "known_source_manifest": "mini-a3-02-source-baseline.json",
+  "known_source_aggregate": "b39a539f6e9fd9558d355c22f6551cd7d77bf5b25cad300c568cb7d99fef8e60",
+  "source_test_diff_check": {
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  }
+}

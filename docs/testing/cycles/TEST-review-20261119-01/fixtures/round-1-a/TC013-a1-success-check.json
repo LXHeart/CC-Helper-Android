@@ -1,0 +1,100 @@
+{
+  "secondTapAt": 1795092983206,
+  "firstPath": "pages/todo/detail",
+  "secondPath": "pages/todo/index",
+  "secondData": [
+    {
+      "key": "today",
+      "title": "今天到期 (3)",
+      "items": [
+        {
+          "id": "TR19-A",
+          "title": "TR19-A",
+          "dueText": "今天到期",
+          "dueCls": "today",
+          "repeatText": "",
+          "done": false,
+          "expanded": false,
+          "saving": false
+        },
+        {
+          "id": "TR19-B",
+          "title": "TR19-B",
+          "dueText": "今天到期",
+          "dueCls": "today",
+          "repeatText": "",
+          "done": false,
+          "expanded": false,
+          "saving": true
+        },
+        {
+          "id": "TR19-C",
+          "title": "TR19-C",
+          "dueText": "今天到期",
+          "dueCls": "today",
+          "repeatText": "",
+          "done": false,
+          "expanded": false,
+          "saving": false
+        }
+      ],
+      "flash": false
+    }
+  ],
+  "release": true,
+  "log": [
+    {
+      "at": 1795092977455,
+      "op": "write-enter",
+      "key": "shelf-life-manager-v1_todo"
+    },
+    {
+      "op": "success-callback-held",
+      "at": 1795092977455
+    },
+    {
+      "op": "release",
+      "at": 1795092983478
+    },
+    {
+      "at": 1795092983486,
+      "op": "write-enter",
+      "key": "shelf-life-manager-v1_todo"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "TR19-A",
+      "title": "TR19-A",
+      "dueISO": "2026-11-19",
+      "repeat": "",
+      "note": "TR19",
+      "source": "manual",
+      "done": true,
+      "doneAt": "2026-11-19T12:56:17.455Z",
+      "createdAt": "2026-11-19T12:56:08.205Z"
+    },
+    {
+      "id": "TR19-B",
+      "title": "TR19-B",
+      "dueISO": "2026-11-19",
+      "repeat": "",
+      "note": "TR19",
+      "source": "manual",
+      "done": true,
+      "doneAt": "2026-11-19T12:56:23.486Z",
+      "createdAt": "2026-11-19T12:56:08.205Z"
+    },
+    {
+      "id": "TR19-C",
+      "title": "TR19-C",
+      "dueISO": "2026-11-19",
+      "repeat": "",
+      "note": "TR19",
+      "source": "manual",
+      "done": false,
+      "doneAt": null,
+      "createdAt": "2026-11-19T12:56:08.205Z"
+    }
+  ]
+}

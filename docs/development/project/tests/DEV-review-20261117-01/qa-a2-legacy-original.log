@@ -1,0 +1,558 @@
+TAP version 13
+# Subtest: CR-009A：主键删成但「shelf-life-manager-v1_prefs」删除失败 → ok=false、failures 精确点名、不谎报已清空
+not ok 1 - CR-009A：主键删成但「shelf-life-manager-v1_prefs」删除失败 → ok=false、failures 精确点名、不谎报已清空
+  ---
+  duration_ms: 14.724208
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/clear-results.test.js:116:3'
+  failureType: 'cancelledByParent'
+  error: 'Promise resolution is still pending but the event loop has already resolved'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    process.emit (node:events:519:28)
+  ...
+# Subtest: CR-009A：主键删成但「shelf-life-manager-v1_corrupted」删除失败 → ok=false、failures 精确点名、不谎报已清空
+not ok 2 - CR-009A：主键删成但「shelf-life-manager-v1_corrupted」删除失败 → ok=false、failures 精确点名、不谎报已清空
+  ---
+  duration_ms: 0
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/clear-results.test.js:116:3'
+  failureType: 'cancelledByParent'
+  error: 'Promise resolution is still pending but the event loop has already resolved'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    process.emit (node:events:519:28)
+  ...
+# Subtest: CR-009A：主键删成但「shelf-life-manager-v1_aikey」删除失败 → ok=false、failures 精确点名、不谎报已清空
+not ok 3 - CR-009A：主键删成但「shelf-life-manager-v1_aikey」删除失败 → ok=false、failures 精确点名、不谎报已清空
+  ---
+  duration_ms: 0
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/clear-results.test.js:116:3'
+  failureType: 'cancelledByParent'
+  error: 'Promise resolution is still pending but the event loop has already resolved'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    process.emit (node:events:519:28)
+  ...
+# Subtest: CR-009A：全部附属键删除失败 → failures 全点名；重试（再次 clearAll）后残留全部清掉（幂等）
+not ok 4 - CR-009A：全部附属键删除失败 → failures 全点名；重试（再次 clearAll）后残留全部清掉（幂等）
+  ---
+  duration_ms: 0
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/clear-results.test.js:138:1'
+  failureType: 'cancelledByParent'
+  error: 'Promise resolution is still pending but the event loop has already resolved'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    process.emit (node:events:519:28)
+  ...
+# Subtest: CR-009A：主键删除失败 → failures=[主键]，全部附属键都还在（不得先删附属再删主键）
+not ok 5 - CR-009A：主键删除失败 → failures=[主键]，全部附属键都还在（不得先删附属再删主键）
+  ---
+  duration_ms: 0
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/clear-results.test.js:176:1'
+  failureType: 'cancelledByParent'
+  error: 'Promise resolution is still pending but the event loop has already resolved'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    process.emit (node:events:519:28)
+  ...
+# Subtest: CR-009A：删除留痕不泄漏密钥内容（warn 只含键名与错误码）
+not ok 6 - CR-009A：删除留痕不泄漏密钥内容（warn 只含键名与错误码）
+  ---
+  duration_ms: 0
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/clear-results.test.js:198:1'
+  failureType: 'cancelledByParent'
+  error: 'Promise resolution is still pending but the event loop has already resolved'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    process.emit (node:events:519:28)
+  ...
+# Subtest: CR-009B：onClearAiKey 底层删除失败 → 提示「清除失败」且界面仍显示已配置（真实状态）
+not ok 7 - CR-009B：onClearAiKey 底层删除失败 → 提示「清除失败」且界面仍显示已配置（真实状态）
+  ---
+  duration_ms: 0
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/clear-results.test.js:236:1'
+  failureType: 'cancelledByParent'
+  error: 'Promise resolution is still pending but the event loop has already resolved'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    process.emit (node:events:519:28)
+  ...
+# Subtest: CR-009B：未配置密钥时点清除 → 提示「还没有配置密钥」（不得谎报已清除）
+not ok 8 - CR-009B：未配置密钥时点清除 → 提示「还没有配置密钥」（不得谎报已清除）
+  ---
+  duration_ms: 0
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/clear-results.test.js:270:1'
+  failureType: 'cancelledByParent'
+  error: 'Promise resolution is still pending but the event loop has already resolved'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    process.emit (node:events:519:28)
+  ...
+# Subtest: CR-009B：onClear 部分失败 → 「部分数据未能清除」提示（重试入口=再次清空），不弹「已清空」不埋点
+not ok 9 - CR-009B：onClear 部分失败 → 「部分数据未能清除」提示（重试入口=再次清空），不弹「已清空」不埋点
+  ---
+  duration_ms: 0
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/clear-results.test.js:284:1'
+  failureType: 'cancelledByParent'
+  error: 'Promise resolution is still pending but the event loop has already resolved'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    process.emit (node:events:519:28)
+  ...
+# Subtest: CR-009B：onClear 主键删除失败 → 「清空失败」提示，原数据完好、不埋点
+not ok 10 - CR-009B：onClear 主键删除失败 → 「清空失败」提示，原数据完好、不埋点
+  ---
+  duration_ms: 0
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/clear-results.test.js:325:1'
+  failureType: 'cancelledByParent'
+  error: 'Promise resolution is still pending but the event loop has already resolved'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    process.emit (node:events:519:28)
+  ...
+# Subtest: TC-review-001 main fail, prefs=false: startup and second write cannot replace old data; retry/cold read
+ok 11 - TC-review-001 main fail, prefs=false: startup and second write cannot replace old data; retry/cold read
+  ---
+  duration_ms: 24.149834
+  type: 'test'
+  ...
+# Subtest: TC-review-001 main throw, prefs=false: startup and second write cannot replace old data; retry/cold read
+ok 12 - TC-review-001 main throw, prefs=false: startup and second write cannot replace old data; retry/cold read
+  ---
+  duration_ms: 4.40025
+  type: 'test'
+  ...
+# Subtest: TC-review-001 main fail, prefs=true: startup and second write cannot replace old data; retry/cold read
+ok 13 - TC-review-001 main fail, prefs=true: startup and second write cannot replace old data; retry/cold read
+  ---
+  duration_ms: 2.772958
+  type: 'test'
+  ...
+# Subtest: TC-review-001 main throw, prefs=true: startup and second write cannot replace old data; retry/cold read
+ok 14 - TC-review-001 main throw, prefs=true: startup and second write cannot replace old data; retry/cold read
+  ---
+  duration_ms: 3.049584
+  type: 'test'
+  ...
+# Subtest: TC-review-001 absence requires successful enumeration; empty startup/new todo positive controls
+ok 15 - TC-review-001 absence requires successful enumeration; empty startup/new todo positive controls
+  ---
+  duration_ms: 34.310958
+  type: 'test'
+  ...
+# Subtest: TC-review-001 unknown absence (fail) refuses main/todo writes
+not ok 16 - TC-review-001 unknown absence (fail) refuses main/todo writes
+  ---
+  duration_ms: 2.268292
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/review-a1-storage.test.js:26:51'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + 'recoveryRequired'
+    - 'readFailed'
+         ^
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'readFailed'
+  actual: 'recoveryRequired'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (/Users/LXH/claude/CC Helper/miniprogram/tests/review-a1-storage.test.js:30:103)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: TC-review-001 unknown absence (missing) refuses main/todo writes
+not ok 17 - TC-review-001 unknown absence (missing) refuses main/todo writes
+  ---
+  duration_ms: 1.403541
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/review-a1-storage.test.js:26:51'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + 'recoveryRequired'
+    - 'readFailed'
+         ^
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'readFailed'
+  actual: 'recoveryRequired'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (/Users/LXH/claude/CC Helper/miniprogram/tests/review-a1-storage.test.js:30:103)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: TC-review-001 unknown absence (malformed) refuses main/todo writes
+not ok 18 - TC-review-001 unknown absence (malformed) refuses main/todo writes
+  ---
+  duration_ms: 1.285458
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/review-a1-storage.test.js:26:51'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + 'recoveryRequired'
+    - 'readFailed'
+         ^
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'readFailed'
+  actual: 'recoveryRequired'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (/Users/LXH/claude/CC Helper/miniprogram/tests/review-a1-storage.test.js:30:103)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: TC-review-001 success content "" is damaged, never absent
+ok 19 - TC-review-001 success content "" is damaged, never absent
+  ---
+  duration_ms: 2.185
+  type: 'test'
+  ...
+# Subtest: TC-review-001 success content null is damaged, never absent
+ok 20 - TC-review-001 success content null is damaged, never absent
+  ---
+  duration_ms: 1.623167
+  type: 'test'
+  ...
+# Subtest: TC-review-001 success content 42 is damaged, never absent
+ok 21 - TC-review-001 success content 42 is damaged, never absent
+  ---
+  duration_ms: 1.384333
+  type: 'test'
+  ...
+# Subtest: TC-review-001 todo IO failure preserves existing, recovered legitimate addition retains both on cold read
+ok 22 - TC-review-001 todo IO failure preserves existing, recovered legitimate addition retains both on cold read
+  ---
+  duration_ms: 2.614917
+  type: 'test'
+  ...
+# Subtest: TC-review-001 remove failure + unknown verification never reports success (main and todo); absent is idempotent
+not ok 23 - TC-review-001 remove failure + unknown verification never reports success (main and todo); absent is idempotent
+  ---
+  duration_ms: 1.594792
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/review-a1-storage.test.js:43:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    false !== true
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (/Users/LXH/claude/CC Helper/miniprogram/tests/review-a1-storage.test.js:47:127)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: TC-review-005 backupWrite: retain raw, block second write, protected recovery and cold read
+ok 24 - TC-review-005 backupWrite: retain raw, block second write, protected recovery and cold read
+  ---
+  duration_ms: 2.264833
+  type: 'test'
+  ...
+# Subtest: TC-review-005 backupRead: retain raw, block second write, protected recovery and cold read
+ok 25 - TC-review-005 backupRead: retain raw, block second write, protected recovery and cold read
+  ---
+  duration_ms: 2.37075
+  type: 'test'
+  ...
+# Subtest: TC-review-005 mismatch: retain raw, block second write, protected recovery and cold read
+ok 26 - TC-review-005 mismatch: retain raw, block second write, protected recovery and cold read
+  ---
+  duration_ms: 2.344167
+  type: 'test'
+  ...
+# Subtest: TC-review-005 mainWrite: retain raw, block second write, protected recovery and cold read
+ok 27 - TC-review-005 mainWrite: retain raw, block second write, protected recovery and cold read
+  ---
+  duration_ms: 1.925917
+  type: 'test'
+  ...
+# Subtest: TC-review-005 object raw retains type/structure; ready waits for backup + verification + reset; quiet preserves copy
+ok 28 - TC-review-005 object raw retains type/structure; ready waits for backup + verification + reset; quiet preserves copy
+  ---
+  duration_ms: 7.625167
+  type: 'test'
+  ...
+# Subtest: TC-review-002 Promise reject rolls back DB and counters, queue allows next unrelated write and cold read
+ok 29 - TC-review-002 Promise reject rolls back DB and counters, queue allows next unrelated write and cold read
+  ---
+  duration_ms: 2.327584
+  type: 'test'
+  ...
+# exportBackup 失败：待办读盘状态 ioError
+# Subtest: TC-review-010 in-flight main commit and readonly reload serialize; concurrent retries coalesce, later retry reads again
+ok 30 - TC-review-010 in-flight main commit and readonly reload serialize; concurrent retries coalesce, later retry reads again
+  ---
+  duration_ms: 2.412917
+  type: 'test'
+  ...
+# Subtest: TC-review-001/010 export refuses unknown main/todo; recovered complete backup uses existing envelope
+ok 31 - TC-review-001/010 export refuses unknown main/todo; recovered complete backup uses existing envelope
+  ---
+  duration_ms: 1.944291
+  type: 'test'
+  ...
+# Subtest: CR-001：主键删除失败 → 返回 {ok:false, mainDeleted:false}，内存/磁盘/计数/提示位全部保持原状
+not ok 32 - CR-001：主键删除失败 → 返回 {ok:false, mainDeleted:false}，内存/磁盘/计数/提示位全部保持原状
+  ---
+  duration_ms: 14.059
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/storage-queue.test.js:144:1'
+  failureType: 'cancelledByParent'
+  error: 'Promise resolution is still pending but the event loop has already resolved'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    process.emit (node:events:519:28)
+  ...
+# Subtest: CR-001：清空失败后紧接着保存设置 → 不丢物品（下一次保存仍基于完整原库）
+not ok 33 - CR-001：清空失败后紧接着保存设置 → 不丢物品（下一次保存仍基于完整原库）
+  ---
+  duration_ms: 0
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/storage-queue.test.js:173:1'
+  failureType: 'cancelledByParent'
+  error: 'Promise resolution is still pending but the event loop has already resolved'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    process.emit (node:events:519:28)
+  ...
+# Subtest: CR-001/CR-002：待处理保存在前、清空在后 → 清空成功后不再有旧写挂起（不会把已清空数据写回）
+not ok 34 - CR-001/CR-002：待处理保存在前、清空在后 → 清空成功后不再有旧写挂起（不会把已清空数据写回）
+  ---
+  duration_ms: 0
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/storage-queue.test.js:206:1'
+  failureType: 'cancelledByParent'
+  error: 'Promise resolution is still pending but the event loop has already resolved'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    process.emit (node:events:519:28)
+  ...
+# Subtest: CR-002：成功/成功 → 内存与磁盘含两次修改，主键/影子键/计数一致
+not ok 35 - CR-002：成功/成功 → 内存与磁盘含两次修改，主键/影子键/计数一致
+  ---
+  duration_ms: 0
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/storage-queue.test.js:252:1'
+  failureType: 'cancelledByParent'
+  error: 'Promise resolution is still pending but the event loop has already resolved'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    process.emit (node:events:519:28)
+  ...
+# Subtest: CR-002：失败/成功 → A 回滚自己的改动，B 的成功不被旧快照回滚（内存=磁盘=B 的状态）
+not ok 36 - CR-002：失败/成功 → A 回滚自己的改动，B 的成功不被旧快照回滚（内存=磁盘=B 的状态）
+  ---
+  duration_ms: 0
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/storage-queue.test.js:280:1'
+  failureType: 'cancelledByParent'
+  error: 'Promise resolution is still pending but the event loop has already resolved'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    process.emit (node:events:519:28)
+  ...
+# Subtest: CR-002：成功/失败 → A 的成功保留，B 只回滚自己的改动
+not ok 37 - CR-002：成功/失败 → A 的成功保留，B 只回滚自己的改动
+  ---
+  duration_ms: 0
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/storage-queue.test.js:310:1'
+  failureType: 'cancelledByParent'
+  error: 'Promise resolution is still pending but the event loop has already resolved'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    process.emit (node:events:519:28)
+  ...
+# Subtest: CR-002：失败/失败 → 内存与磁盘回到原状，模块级计数一并回滚
+not ok 38 - CR-002：失败/失败 → 内存与磁盘回到原状，模块级计数一并回滚
+  ---
+  duration_ms: 0
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/storage-queue.test.js:336:1'
+  failureType: 'cancelledByParent'
+  error: 'Promise resolution is still pending but the event loop has already resolved'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    process.emit (node:events:519:28)
+  ...
+# Subtest: CR-002：后台扫描静默保存与用户提交交错 → 互不覆盖，置位与用户修改都落盘
+not ok 39 - CR-002：后台扫描静默保存与用户提交交错 → 互不覆盖，置位与用户修改都落盘
+  ---
+  duration_ms: 0
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/storage-queue.test.js:362:1'
+  failureType: 'cancelledByParent'
+  error: 'Promise resolution is still pending but the event loop has already resolved'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    process.emit (node:events:519:28)
+  ...
+# Subtest: CR-002（r1）：用户写失败回滚不得丢掉在飞窗口内扫描置位的去重位（反向交错）
+not ok 40 - CR-002（r1）：用户写失败回滚不得丢掉在飞窗口内扫描置位的去重位（反向交错）
+  ---
+  duration_ms: 0
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/storage-queue.test.js:412:1'
+  failureType: 'cancelledByParent'
+  error: 'Promise resolution is still pending but the event loop has already resolved'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    process.emit (node:events:519:28)
+  ...
+# Subtest: CR-002（r1）：终局归档（handledAt）在同样的反向交错中不丢失
+not ok 41 - CR-002（r1）：终局归档（handledAt）在同样的反向交错中不丢失
+  ---
+  duration_ms: 0
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/storage-queue.test.js:458:1'
+  failureType: 'cancelledByParent'
+  error: 'Promise resolution is still pending but the event loop has already resolved'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    process.emit (node:events:519:28)
+  ...
+# Subtest: CR-002（r1）：仅扫描发生（无其他写者）→ 去重位必须落盘（冷启动后不得重复提醒）
+not ok 42 - CR-002（r1）：仅扫描发生（无其他写者）→ 去重位必须落盘（冷启动后不得重复提醒）
+  ---
+  duration_ms: 0
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/storage-queue.test.js:501:1'
+  failureType: 'cancelledByParent'
+  error: 'Promise resolution is still pending but the event loop has already resolved'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    process.emit (node:events:519:28)
+  ...
+# Subtest: CR-015：主键成功写入 → `_corrupted` 副本按约定删除
+not ok 43 - CR-015：主键成功写入 → `_corrupted` 副本按约定删除
+  ---
+  duration_ms: 0
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/storage-queue.test.js:527:1'
+  failureType: 'cancelledByParent'
+  error: 'Promise resolution is still pending but the event loop has already resolved'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    process.emit (node:events:519:28)
+  ...
+# Subtest: CR-015：主键写入失败 → 副本必须保留（它可能是唯一线索，绝不能提前删）
+not ok 44 - CR-015：主键写入失败 → 副本必须保留（它可能是唯一线索，绝不能提前删）
+  ---
+  duration_ms: 0
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/storage-queue.test.js:546:1'
+  failureType: 'cancelledByParent'
+  error: 'Promise resolution is still pending but the event loop has already resolved'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    process.emit (node:events:519:28)
+  ...
+# Subtest: CR-015：副本清理失败 → 不撤销已成功的主保存、不谎报已删（留痕），下次成功保存重试删除
+not ok 45 - CR-015：副本清理失败 → 不撤销已成功的主保存、不谎报已删（留痕），下次成功保存重试删除
+  ---
+  duration_ms: 0
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/storage-queue.test.js:564:1'
+  failureType: 'cancelledByParent'
+  error: 'Promise resolution is still pending but the event loop has already resolved'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    process.emit (node:events:519:28)
+  ...
+# Subtest: CR-002（复审）：A 的写在飞期间 B 入队 → B 不发起写；A 失败回滚后 B 基于回滚态成功 → 无分叉
+not ok 46 - CR-002（复审）：A 的写在飞期间 B 入队 → B 不发起写；A 失败回滚后 B 基于回滚态成功 → 无分叉
+  ---
+  duration_ms: 0
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/storage-queue.test.js:595:1'
+  failureType: 'cancelledByParent'
+  error: 'Promise resolution is still pending but the event loop has already resolved'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    process.emit (node:events:519:28)
+  ...
+# Subtest: CR-002（复审）：真实 setTimeout 回调在飞期间入队的新写同样排队（不与在飞写并发）
+not ok 47 - CR-002（复审）：真实 setTimeout 回调在飞期间入队的新写同样排队（不与在飞写并发）
+  ---
+  duration_ms: 0
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/storage-queue.test.js:641:1'
+  failureType: 'cancelledByParent'
+  error: 'Promise resolution is still pending but the event loop has already resolved'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    process.emit (node:events:519:28)
+  ...
+# Subtest: CR-001（复审）：clearAll 等待删主键回调期间 save 入队 → 不并发；清空完成后落盘的是清空态（不写回旧库）
+not ok 48 - CR-001（复审）：clearAll 等待删主键回调期间 save 入队 → 不并发；清空完成后落盘的是清空态（不写回旧库）
+  ---
+  duration_ms: 0
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/storage-queue.test.js:679:1'
+  failureType: 'cancelledByParent'
+  error: 'Promise resolution is still pending but the event loop has already resolved'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    process.emit (node:events:519:28)
+  ...
+# Subtest: CR-002/CR-015（复审）：损坏副本写（writeCorruptedCopy）在飞期间清空 → 清空必须排队等它完成，副本不得在「已清空」之后落地
+not ok 49 - CR-002/CR-015（复审）：损坏副本写（writeCorruptedCopy）在飞期间清空 → 清空必须排队等它完成，副本不得在「已清空」之后落地
+  ---
+  duration_ms: 0
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/storage-queue.test.js:716:1'
+  failureType: 'cancelledByParent'
+  error: 'Promise resolution is still pending but the event loop has already resolved'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    process.emit (node:events:519:28)
+  ...
+# Subtest: CR-015（复审）：save(db, quiet, {keepCorrupted:true}) 成功后副本保留；之后的正常保存才按约定清理
+not ok 50 - CR-015（复审）：save(db, quiet, {keepCorrupted:true}) 成功后副本保留；之后的正常保存才按约定清理
+  ---
+  duration_ms: 0
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/storage-queue.test.js:756:1'
+  failureType: 'cancelledByParent'
+  error: 'Promise resolution is still pending but the event loop has already resolved'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    process.emit (node:events:519:28)
+  ...
+1..50
+# tests 50
+# suites 0
+# pass 17
+# fail 4
+# cancelled 29
+# skipped 0
+# todo 0
+# duration_ms 170.68625

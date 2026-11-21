@@ -1,0 +1,345 @@
+[
+  {
+    "variant": "existing",
+    "before": {
+      "text": "135",
+      "unit": "jin",
+      "unitName": "斤",
+      "unitShort": "斤",
+      "date": "2026-11-19",
+      "note": "TR19-C手填备注",
+      "err": "",
+      "notice": ""
+    },
+    "after": {
+      "text": "135",
+      "unit": "jin",
+      "unitName": "斤",
+      "unitShort": "斤",
+      "date": "2026-11-19",
+      "note": "TR19-C手填备注",
+      "err": "",
+      "notice": ""
+    },
+    "review": {
+      "heard": "今天体重67.5公斤",
+      "weightText": "67.5",
+      "weightUnit": "公斤",
+      "convText": "",
+      "dateISO": "2026-11-20",
+      "dateText": "今天（11 月 20 日）",
+      "noteText": "候选备注",
+      "dropWeight": "",
+      "dropDate": "",
+      "dateMissing": false,
+      "canSave": true
+    },
+    "from": "add",
+    "storageUnchanged": true,
+    "weights": [
+      {
+        "id": "w_1795107116402_35ydl2",
+        "weightG": 67500,
+        "unit": "jin",
+        "date": "2026-11-19",
+        "note": "TR19-C手填备注",
+        "source": "voice",
+        "edited": false,
+        "rawText": "",
+        "createdAt": 1795107116402
+      }
+    ]
+  },
+  {
+    "variant": "untouched",
+    "before": {
+      "text": "",
+      "unit": "jin",
+      "unitName": "斤",
+      "unitShort": "斤",
+      "date": "2026-11-20",
+      "note": "",
+      "err": "",
+      "notice": ""
+    },
+    "after": {
+      "text": "67.5",
+      "unit": "kg",
+      "unitName": "公斤 kg",
+      "unitShort": "公斤",
+      "date": "2026-11-20",
+      "note": "候选编辑备注",
+      "err": "",
+      "notice": ""
+    },
+    "review": {
+      "heard": "今天体重67.5公斤",
+      "weightText": "67.5",
+      "weightUnit": "公斤",
+      "convText": "",
+      "dateISO": "2026-11-20",
+      "dateText": "今天（11 月 20 日）",
+      "noteText": "候选备注",
+      "dropWeight": "",
+      "dropDate": "",
+      "dateMissing": false,
+      "canSave": true
+    },
+    "from": "add",
+    "storageUnchanged": true,
+    "weights": [
+      {
+        "id": "w_1795107274162_3h4zhr",
+        "weightG": 67500,
+        "unit": "kg",
+        "date": "2026-11-20",
+        "note": "候选编辑备注",
+        "source": "voice",
+        "edited": false,
+        "rawText": "",
+        "createdAt": 1795107274162
+      }
+    ]
+  },
+  {
+    "variant": "explicit-unit",
+    "before": {
+      "text": "",
+      "unit": "jin",
+      "unitName": "斤",
+      "unitShort": "斤",
+      "date": "2026-11-20",
+      "note": "",
+      "err": "",
+      "notice": ""
+    },
+    "after": {
+      "text": "",
+      "unit": "jin",
+      "unitName": "斤",
+      "unitShort": "斤",
+      "date": "2026-11-20",
+      "note": "候选备注",
+      "err": "",
+      "notice": ""
+    },
+    "review": {
+      "heard": "今天体重67.5公斤",
+      "weightText": "67.5",
+      "weightUnit": "公斤",
+      "convText": "",
+      "dateISO": "2026-11-20",
+      "dateText": "今天（11 月 20 日）",
+      "noteText": "候选备注",
+      "dropWeight": "",
+      "dropDate": "",
+      "dateMissing": false,
+      "canSave": true
+    },
+    "from": "add",
+    "storageUnchanged": true
+  },
+  {
+    "variant": "deleted-note",
+    "before": {
+      "text": "",
+      "unit": "jin",
+      "unitName": "斤",
+      "unitShort": "斤",
+      "date": "2026-11-20",
+      "note": "",
+      "err": "",
+      "notice": ""
+    },
+    "after": {
+      "text": "67.5",
+      "unit": "kg",
+      "unitName": "公斤 kg",
+      "unitShort": "公斤",
+      "date": "2026-11-20",
+      "note": "",
+      "err": "",
+      "notice": ""
+    },
+    "review": {
+      "heard": "今天体重67.5公斤",
+      "weightText": "67.5",
+      "weightUnit": "公斤",
+      "convText": "",
+      "dateISO": "2026-11-20",
+      "dateText": "今天（11 月 20 日）",
+      "noteText": "候选备注",
+      "dropWeight": "",
+      "dropDate": "",
+      "dateMissing": false,
+      "canSave": true
+    },
+    "from": "add",
+    "storageUnchanged": true
+  },
+  {
+    "variant": "explicit-today",
+    "before": {
+      "text": "",
+      "unit": "jin",
+      "unitName": "斤",
+      "unitShort": "斤",
+      "date": "2026-11-20",
+      "note": "",
+      "err": "",
+      "notice": ""
+    },
+    "after": {
+      "text": "67.5",
+      "unit": "kg",
+      "unitName": "公斤 kg",
+      "unitShort": "公斤",
+      "date": "2026-11-20",
+      "note": "候选备注",
+      "err": "",
+      "notice": ""
+    },
+    "review": {
+      "heard": "今天体重67.5公斤",
+      "weightText": "67.5",
+      "weightUnit": "公斤",
+      "convText": "",
+      "dateISO": "2026-11-19",
+      "dateText": "昨天（11 月 19 日）",
+      "noteText": "候选备注",
+      "dropWeight": "",
+      "dropDate": "",
+      "dateMissing": false,
+      "canSave": true
+    },
+    "from": "add",
+    "storageUnchanged": true
+  },
+  {
+    "variant": "cancel-unit",
+    "before": {
+      "text": "",
+      "unit": "jin",
+      "unitName": "斤",
+      "unitShort": "斤",
+      "date": "2026-11-20",
+      "note": "",
+      "err": "",
+      "notice": ""
+    },
+    "after": {
+      "text": "67.5",
+      "unit": "kg",
+      "unitName": "公斤 kg",
+      "unitShort": "公斤",
+      "date": "2026-11-20",
+      "note": "候选备注",
+      "err": "",
+      "notice": ""
+    },
+    "review": {
+      "heard": "今天体重67.5公斤",
+      "weightText": "67.5",
+      "weightUnit": "公斤",
+      "convText": "",
+      "dateISO": "2026-11-20",
+      "dateText": "今天（11 月 20 日）",
+      "noteText": "候选备注",
+      "dropWeight": "",
+      "dropDate": "",
+      "dateMissing": false,
+      "canSave": true
+    },
+    "from": "add",
+    "storageUnchanged": true
+  },
+  {
+    "variant": "save-failure",
+    "before": {
+      "text": "135",
+      "unit": "jin",
+      "unitName": "斤",
+      "unitShort": "斤",
+      "date": "2026-11-20",
+      "note": "首写失败保备注",
+      "err": "",
+      "notice": ""
+    },
+    "after": {
+      "text": "135",
+      "unit": "jin",
+      "unitName": "斤",
+      "unitShort": "斤",
+      "date": "2026-11-20",
+      "note": "首写失败保备注",
+      "err": "",
+      "notice": ""
+    },
+    "review": {
+      "heard": "今天体重67.5公斤",
+      "weightText": "67.5",
+      "weightUnit": "公斤",
+      "convText": "",
+      "dateISO": "2026-11-20",
+      "dateText": "今天（11 月 20 日）",
+      "noteText": "候选备注",
+      "dropWeight": "",
+      "dropDate": "",
+      "dateMissing": false,
+      "canSave": true
+    },
+    "from": "add",
+    "storageUnchanged": true,
+    "weights": [
+      {
+        "id": "w_1795107364505_u4ex7m",
+        "weightG": 67500,
+        "unit": "jin",
+        "date": "2026-11-20",
+        "note": "首写失败保备注",
+        "source": "voice",
+        "edited": false,
+        "rawText": "",
+        "createdAt": 1795107364505
+      }
+    ]
+  },
+  {
+    "variant": "home-fail",
+    "beforeFrom": "home",
+    "failedFrom": "home",
+    "failedStage": "review",
+    "sameCandidate": true,
+    "failedZero": true,
+    "weights": [
+      {
+        "id": "w_1795107382379_tjghsv",
+        "weightG": 67500,
+        "unit": "kg",
+        "date": "2026-11-20",
+        "note": "候选备注",
+        "source": "voice",
+        "edited": false,
+        "rawText": "",
+        "createdAt": 1795107382379
+      }
+    ],
+    "returnPath": "pages/weight/index"
+  },
+  {
+    "variant": "cancel-extract",
+    "heldFrom": "add",
+    "returnPath": "pages/weight/add",
+    "form": {
+      "text": "135",
+      "unit": "jin",
+      "unitName": "斤",
+      "unitShort": "斤",
+      "date": "2026-11-20",
+      "note": "",
+      "err": "",
+      "notice": ""
+    },
+    "weights": []
+  }
+]

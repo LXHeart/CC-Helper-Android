@@ -1,0 +1,79 @@
+<!-- P8 百宝箱 · 农历 / 干支生肖 / 节气 / 星座页（纯查表，不出网、不落盘） -->
+<view class="page">
+
+  <!-- 选日期 -->
+  <view class="card">
+    <view class="row">
+      <view class="label">{{L.lunar.pickTitle}}</view>
+      <picker mode="date" value="{{dateStr}}" start="{{minDate}}" end="{{maxDate}}" bindchange="onPick">
+        <view class="date-btn">{{dateStr}}</view>
+      </picker>
+    </view>
+    <view class="ops">
+      <button class="btn-ghost mini" bindtap="onPrev">{{L.lunar.prevDay}}</button>
+      <button class="btn-ghost mini" bindtap="onToday">{{L.lunar.today}}</button>
+      <button class="btn-ghost mini" bindtap="onNext">{{L.lunar.nextDay}}</button>
+    </view>
+  </view>
+
+  <!-- 结果 -->
+  <view class="card">
+    <!-- 错误位（走 L1 的错误码 → i18n 文案） -->
+    <view wx:if="{{err}}" class="err-box"><view class="err-t">{{err}}</view></view>
+
+    <view wx:if="{{hasResult}}">
+      <view class="res-row">
+        <view class="res-k">{{L.lunar.gregTitle}}</view>
+        <view class="res-v">{{gregText}} · {{weekday}}</view>
+      </view>
+      <view class="res-row">
+        <view class="res-k">{{L.lunar.lunarTitle}}</view>
+        <view class="res-v big">{{lunarText}}</view>
+      </view>
+      <view class="res-row">
+        <view class="res-k">{{L.lunar.ganzhiTitle}}</view>
+        <view class="res-v">
+          <text>{{L.lunar.yearGanzhi}} {{ganzhiYear}} · {{L.lunar.monthGanzhi}} {{ganzhiMonth}} · {{L.lunar.dayGanzhi}} {{ganzhiDay}}</text>
+        </view>
+      </view>
+      <view class="res-row">
+        <view class="res-k">{{L.lunar.zodiacLabel}}</view>
+        <view class="res-v">{{zodiac}}</view>
+      </view>
+      <view class="res-row">
+        <view class="res-k">{{L.lunar.constellationLabel}}</view>
+        <view class="res-v">{{constellation}}</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 节气 -->
+  <view class="card">
+    <view class="row">
+      <view class="label">{{L.lunar.termTitle}}</view>
+    </view>
+    <view wx:if="{{hasResult}}">
+      <view class="res-row">
+        <view class="res-k">{{L.lunar.termToday}}</view>
+        <view wx:if="{{termToday}}" class="res-v">{{termToday}}</view>
+        <view wx:else class="res-v">{{termNone}}</view>
+      </view>
+      <view class="res-row">
+        <view class="res-k">{{L.lunar.nextTerm}}</view>
+        <view class="res-v">{{nextTermText}}</view>
+      </view>
+      <view class="res-row">
+        <view class="res-k">{{L.lunar.prevTerm}}</view>
+        <view class="res-v">{{prevTermText}}</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 口径说明（**必须写明** → 用户才知道该拿什么口径来对） -->
+  <view class="card">
+    <view class="hint">{{L.lunar.noteScope}}</view>
+    <view class="hint">{{L.lunar.noteSource}}</view>
+    <view class="hint">{{L.lunar.noteNoYiJi}}</view>
+  </view>
+
+</view>

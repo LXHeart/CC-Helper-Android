@@ -1,0 +1,12 @@
+{
+  "unique_tc": 42,
+  "source_ac": 74,
+  "assertion_rows": 97,
+  "files": {
+    "test-plan.md": "0f0011d003d5a9dc789cb47499093079152c5ba0be1e44b4349f17674ec0614d",
+    "test-cases.md": "11aea33e37f32303d8eb7f0498fa84f35358a3ce822f0a3e4c1399965c39aa35",
+    "coverage.md": "36cfc355241e41ba6f08c11e83b4a42eadb092521b8850c6ab06bf49cd6a43b9"
+  },
+  "reviewer": "root 验得真",
+  "decision": "设计修订已消费；本地适用操作依D222进入冒烟；Q-TR-001仅阻塞TC011冲突分支"
+}

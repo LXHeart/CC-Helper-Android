@@ -1,0 +1,208 @@
+{
+  "files": [
+    {
+      "path": "miniprogram/tests/_page-helpers.js",
+      "sha256": "a6fdef7808fd49ffa309f4373ea499064a20cf6d346bb523c9a264b61204ec9d"
+    },
+    {
+      "path": "miniprogram/tests/_review-a1-fixture.cjs",
+      "sha256": "c74627e3dcc622a5579ecfc868134d0b271727977b4789e2153adb9284118e44"
+    },
+    {
+      "path": "miniprogram/tests/_review-a2-fixture.cjs",
+      "sha256": "4241963721fd7730e94d1c876d9c9bfde89509bf04c3130a88c7edd37602ce6b"
+    },
+    {
+      "path": "miniprogram/tests/_wxml-events.js",
+      "sha256": "d8fcbf92954fe781ecdd0ef805490b68e1e754b1c692e0f171e453c324e4bb7d"
+    },
+    {
+      "path": "miniprogram/tests/ai-errors.test.js",
+      "sha256": "0920b77b11c143d49ff4e5cb14f378acf1d82572cafc84c1ab375f3cbcf37794"
+    },
+    {
+      "path": "miniprogram/tests/alerts-muted-dnd.test.js",
+      "sha256": "4a74feb8419a0c3eafd14e99fe330a81f5f0a4672c3deb00760ef44504da930b"
+    },
+    {
+      "path": "miniprogram/tests/alerts.test.js",
+      "sha256": "82b022b02ae95b867584721850836338b3951e2c2a24f2b2e07e3701563556a7"
+    },
+    {
+      "path": "miniprogram/tests/charcount.test.js",
+      "sha256": "b2c881931d9dd648115cfae40d33fc1a073a2bc67b70b0f1911d62c84697ec2e"
+    },
+    {
+      "path": "miniprogram/tests/clear-results.test.js",
+      "sha256": "e3667e7b533e3c4f424dc241aad28b488c393ec7adf3663abdde884f60f331a9"
+    },
+    {
+      "path": "miniprogram/tests/cr003-strict-dates.test.js",
+      "sha256": "f1efe681177f783fd09638b70701b37fb34ee16fb8a8fcefd79581197212eec6"
+    },
+    {
+      "path": "miniprogram/tests/cr004-calendar-sheet-bubbling.test.js",
+      "sha256": "300abc2479e90bc9c9323281f2ee5b72c382e82daf60993b46c7fb33d2f786c1"
+    },
+    {
+      "path": "miniprogram/tests/cr005-save-reentry.test.js",
+      "sha256": "4c7c3c0ec82308cca264f8c49502d6a6f20f18996aa9a83b9dd617f931d6373a"
+    },
+    {
+      "path": "miniprogram/tests/cr006-stale-recognition.test.js",
+      "sha256": "d1701eed280b5ceadb6aa257b067b070e6a700d6c92d097f8a426b95df2dde19"
+    },
+    {
+      "path": "miniprogram/tests/cr007-cr008-alerts-persist.test.js",
+      "sha256": "f4df7d0a7d1cbc3bd87b9c03fb95d0f6e1fce0abb3766eb59c3e8a8872a3c24c"
+    },
+    {
+      "path": "miniprogram/tests/cr010-category-refs.test.js",
+      "sha256": "366d3a2662b095d22424062c920c3f6e4baf177048d58c093a3dfd6097397177"
+    },
+    {
+      "path": "miniprogram/tests/cr011-date-clear-locate.test.js",
+      "sha256": "061181feb052e79441b1025b6cbebc09ee85d6812ba71f0c193d28b622e81419"
+    },
+    {
+      "path": "miniprogram/tests/cr012-recog-review.test.js",
+      "sha256": "19ab7013e1d216e005f8f5843d77ef596516df1d8badb504306463f1ad76a5f3"
+    },
+    {
+      "path": "miniprogram/tests/cr013-form-mode.test.js",
+      "sha256": "d440eb8034903bb25f5deb499d26ccdb2ffb28b8467eb7159abdc83cd30a99d0"
+    },
+    {
+      "path": "miniprogram/tests/cr016-calendar-bounds.test.js",
+      "sha256": "31b086774bae242afa7ffa3b5ebf2efc618b05fd23f29209446cb370cd1771b0"
+    },
+    {
+      "path": "miniprogram/tests/date-engine.test.js",
+      "sha256": "c3c477badb501e5f19ea837e7f3840ea15651e6e640708e85db5207bb5d24c04"
+    },
+    {
+      "path": "miniprogram/tests/dedupe.test.js",
+      "sha256": "ba7c3e1ab5e44796a7d23d134788309e7d4de5baf9e5d37a908bc7386021833d"
+    },
+    {
+      "path": "miniprogram/tests/device-id.test.js",
+      "sha256": "0d69c4b7274fb05c069b6763d6a7f1d6a4e99cbb7012ec9d700718662522ad15"
+    },
+    {
+      "path": "miniprogram/tests/expiry.test.js",
+      "sha256": "cba929d6aa6d29b371357fbaead0aada084689f6e2768e3befced56874a43052"
+    },
+    {
+      "path": "miniprogram/tests/export-backup.test.js",
+      "sha256": "5b9c7b2173ce5c21352dad7965232f9dbe67afbc9c6d3127344f46be1d79fc7e"
+    },
+    {
+      "path": "miniprogram/tests/export-default-tool.test.js",
+      "sha256": "74a37f9308d041a5669234bc4e5cfe996c38fcce641b785a285e4b39b3499ad1"
+    },
+    {
+      "path": "miniprogram/tests/fix-wf3-session-invalidate.test.js",
+      "sha256": "3cae725e70716542b7533e720d787b45602ad733dd5307bc2d15bcd9b5583741"
+    },
+    {
+      "path": "miniprogram/tests/format-calendar.test.js",
+      "sha256": "27732995556e02c18e939cb5894376a4adbc8183b81d091d6300a760bc51899e"
+    },
+    {
+      "path": "miniprogram/tests/fullwidth.test.js",
+      "sha256": "7657088502ef15e377f1a99264ef2d03ae663cf6248a0483d833887ecf6c9b82"
+    },
+    {
+      "path": "miniprogram/tests/groups-alerts.test.js",
+      "sha256": "f086fc772f964788b3effdc048d5576734a309d058cc1e29d5e405339adf8a69"
+    },
+    {
+      "path": "miniprogram/tests/hash.test.js",
+      "sha256": "ed2a836f35db117b98719a6a9883f3b353a98d76bfd7c7a6420b4868592d3cd5"
+    },
+    {
+      "path": "miniprogram/tests/kit.test.js",
+      "sha256": "7d665ace12d69a2332ba1e89ecef844e1fc2a00c55749da42be9f0db3dbc8cce"
+    },
+    {
+      "path": "miniprogram/tests/ledger.test.js",
+      "sha256": "75e533d9cf9e04266b6e293bd6459e072910178f8e9d13c6a36a32622e385c8c"
+    },
+    {
+      "path": "miniprogram/tests/lunar.test.js",
+      "sha256": "d5f954161daf742ad6d7b9c62892a323b620cc1a95e90793433ddbb329a2d39e"
+    },
+    {
+      "path": "miniprogram/tests/r001-recorder-listeners.test.js",
+      "sha256": "67ef426ab82ccc0ab51be80b10c5621aef7daabd557bb2bf0c7bb621b101e036"
+    },
+    {
+      "path": "miniprogram/tests/radix.test.js",
+      "sha256": "9674b7b566f4d4a66f1495bee0909a84ec09338ef48db94a0aaeb16261d33074"
+    },
+    {
+      "path": "miniprogram/tests/review-a1-02-retry.test.js",
+      "sha256": "3019226e56150a72e2c19f82ee502a7dba28b3c8d443e583030312166ce0fd85"
+    },
+    {
+      "path": "miniprogram/tests/review-a1-pages.test.js",
+      "sha256": "c3d2668a58ee0c8a9321a071c8c141e5e39d295d8e867a9fce5f66fd26ad789d"
+    },
+    {
+      "path": "miniprogram/tests/review-a1-storage.test.js",
+      "sha256": "7a9f79631da71d4561ffc33579e4741daad22f4012c52f0a5a231f0e5c191c81"
+    },
+    {
+      "path": "miniprogram/tests/review-a2-pages.test.js",
+      "sha256": "5700a53ed5d4b6a66de20bb1e12ff1acf2dc0e13ff1d8614c1cbfd32404b530d"
+    },
+    {
+      "path": "miniprogram/tests/review-a2-protocol.test.js",
+      "sha256": "10d247f1443c8199330ee1120b627a0900ec31c7eaea04da11261552dbace80c"
+    },
+    {
+      "path": "miniprogram/tests/schema-v5-migration.test.js",
+      "sha256": "1a326e1a4a9f9d7d95b60a53be6e4346714b9f92096efb706c905496e181cb49"
+    },
+    {
+      "path": "miniprogram/tests/storage-queue.test.js",
+      "sha256": "81905cd1e2e49e2636144719326451a5a531cb090658d6d757cf1048abba0e2f"
+    },
+    {
+      "path": "miniprogram/tests/storage.test.js",
+      "sha256": "8559bc95561bcd81407ec6d0245c91626d98ff304e4858dcabd523877252e83f"
+    },
+    {
+      "path": "miniprogram/tests/t-expiry-001-continuity.test.js",
+      "sha256": "65b90c11b50e6734aac798b879de43abecfee7c7bdb85a041b71ed9a8735705d"
+    },
+    {
+      "path": "miniprogram/tests/t-ledger-001-pages.test.js",
+      "sha256": "72ddfe5229f8497368412a2ec337e10d833da1d581d8645f24158381bfe7b410"
+    },
+    {
+      "path": "miniprogram/tests/t-todo-001-pages.test.js",
+      "sha256": "a337923461e08e21a466bf1c43795f37cb0e93e4f0788c95769db939beddae7c"
+    },
+    {
+      "path": "miniprogram/tests/t-weight-001-pages.test.js",
+      "sha256": "9aed2859ca134414f2b9af5f7ff9e80b22ed0b183f8c64f84240909b54ebb611"
+    },
+    {
+      "path": "miniprogram/tests/todo-store.test.js",
+      "sha256": "e09e1f4fbffd3b7278edb43f7f0724af0e1f9dbe40065c72c29b7460aaa93317"
+    },
+    {
+      "path": "miniprogram/tests/todo.test.js",
+      "sha256": "3857e1b542033b51adc8da890e36322d9b9a0d5940fb538d62d37cc13df0702c"
+    },
+    {
+      "path": "miniprogram/tests/uuid.test.js",
+      "sha256": "cb07f11a57c4cca815bea46b24f6e6af414fe5d6baa8cd0bdf6f3dccef011b6e"
+    },
+    {
+      "path": "miniprogram/tests/weight.test.js",
+      "sha256": "89e91455eb15fbf40351931a7f9f25dc20f2d7ca13ba662a8e29a25a20f4137f"
+    }
+  ]
+}

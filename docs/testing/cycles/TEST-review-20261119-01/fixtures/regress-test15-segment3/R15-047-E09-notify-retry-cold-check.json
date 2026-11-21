@@ -1,0 +1,8 @@
+{
+  "threshold15": true,
+  "confirmedActualFlag": true,
+  "exact": true,
+  "sideItems": true,
+  "sideWeights": true,
+  "pending0": true
+}

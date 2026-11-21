@@ -1,0 +1,93 @@
+{
+  "schema": 1,
+  "batchId": "segment3-visual-02",
+  "baseline": "TEST15 262 files source-baseline; SDK3.18.0",
+  "criteria": [
+    {
+      "caseId": "R15-017-L01",
+      "criterion": "账目首页显示读取失败文案",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/regress-test15/segment3/R15-017-L01-home-a1-V01.png",
+      "imageSha256": "5849abf2a2949537292333b3bb53dbfdc31109fd420d10f9b9dfbf2b23e1fe36",
+      "expectedSource": "project/F-01-A29/a1、ledger/F-01-AC-09/a1；需求2026-11-16-4 / selection v1.8",
+      "captureSource": "单条bad金额后的真实账目首页；R15-017-L01-home-a1-V01-capture.json及同名业务原件",
+      "captureTime": "2026-11-20T11:56:11.962Z",
+      "references": [],
+      "framingChecked": true,
+      "selfCheckOnly": "已实际view_image核页面/对象/时点及无工具遮挡；视觉结论待独立判定"
+    },
+    {
+      "caseId": "R15-017-L03",
+      "criterion": "列表显示“日期未知”文字",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/regress-test15/segment3/R15-017-L03-unknown-a1-V01.png",
+      "imageSha256": "1c3706094a1dd6317a92136dd583576ad17bcfe44c5f5bb0d01495e95d082397",
+      "expectedSource": "ledger/F-01-AC-09/a1；需求2026-11-16-4 / selection v1.8",
+      "captureSource": "not-a-date+本月与历史月账目列表；R15-017-L03-unknown-a1-V01-capture.json及同名业务原件",
+      "captureTime": "2026-11-20T12:11:50.495Z",
+      "references": [],
+      "framingChecked": true,
+      "selfCheckOnly": "已实际view_image核页面/对象/时点及无工具遮挡；视觉结论待独立判定"
+    },
+    {
+      "caseId": "R15-017-W01",
+      "criterion": "体重首页显示读取失败文案",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/regress-test15/segment3/R15-017-W01-error-a1-V01.png",
+      "imageSha256": "7703a7b2ddfaeb1e473b0eb36e5521841677ca9b69d2acb1757cfa4e1a83f863",
+      "expectedSource": "weight/F-01-AC-14/a1；需求2026-11-16-4 / selection v1.8",
+      "captureSource": "最新badG后真实体重首页；R15-017-W01-error-a1-V01-capture.json及同名业务原件",
+      "captureTime": "2026-11-20T12:15:50.704Z",
+      "references": [],
+      "framingChecked": true,
+      "selfCheckOnly": "已实际view_image核页面/对象/时点及无工具遮挡；视觉结论待独立判定"
+    },
+    {
+      "caseId": "R15-009-W01/latest-value",
+      "criterion": "恢复后体重显示130斤",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/regress-test15/segment3/R15-009-W01-latest-recovered-a1-V01.png",
+      "imageSha256": "f83162bc66803816a5b966c26e87a449545db0f18b6064b8647b761d684fe6a4",
+      "expectedSource": "weight/F-01-AC-14/a1、project/F-01-A29/a2；需求2026-11-16-4 / selection v1.8",
+      "captureSource": "latest错误原页磁盘修复后真实retry；R15-009-W01-latest-recovered-a1-V01-capture.json及同名业务原件",
+      "captureTime": "2026-11-20T12:15:53.168Z",
+      "references": [],
+      "framingChecked": true,
+      "selfCheckOnly": "已实际view_image核页面/对象/时点及无工具遮挡；视觉结论待独立判定"
+    },
+    {
+      "caseId": "R15-009-W01/latest-delta",
+      "criterion": "恢复后变化量显示-5斤",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/regress-test15/segment3/R15-009-W01-latest-recovered-a1-V01.png",
+      "imageSha256": "f83162bc66803816a5b966c26e87a449545db0f18b6064b8647b761d684fe6a4",
+      "expectedSource": "weight/F-01-AC-14/a1、project/F-01-A29/a2；需求2026-11-16-4 / selection v1.8",
+      "captureSource": "latest错误原页磁盘修复后真实retry；R15-009-W01-latest-recovered-a1-V01-capture.json及同名业务原件",
+      "captureTime": "2026-11-20T12:15:53.168Z",
+      "references": [],
+      "framingChecked": true,
+      "selfCheckOnly": "已实际view_image核页面/对象/时点及无工具遮挡；视觉结论待独立判定"
+    },
+    {
+      "caseId": "R15-009-W01/previous-value",
+      "criterion": "恢复后体重显示130斤",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/regress-test15/segment3/R15-009-W01-previous-recovered-a1-V01.png",
+      "imageSha256": "db6c4ed1deb74624bd2e39e89d9ddb6170c830f4a6ca1dc057bd21e46e30060e",
+      "expectedSource": "weight/F-01-AC-14/a1、project/F-01-A29/a2；需求2026-11-16-4 / selection v1.8",
+      "captureSource": "previous错误原页磁盘修复后真实retry；R15-009-W01-previous-recovered-a1-V01-capture.json及同名业务原件",
+      "captureTime": "2026-11-20T12:24:47.675Z",
+      "references": [],
+      "framingChecked": true,
+      "selfCheckOnly": "已实际view_image核页面/对象/时点及无工具遮挡；视觉结论待独立判定"
+    },
+    {
+      "caseId": "R15-009-W01/previous-delta",
+      "criterion": "恢复后变化量显示-5斤",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/regress-test15/segment3/R15-009-W01-previous-recovered-a1-V01.png",
+      "imageSha256": "db6c4ed1deb74624bd2e39e89d9ddb6170c830f4a6ca1dc057bd21e46e30060e",
+      "expectedSource": "weight/F-01-AC-14/a1、project/F-01-A29/a2；需求2026-11-16-4 / selection v1.8",
+      "captureSource": "previous错误原页磁盘修复后真实retry；R15-009-W01-previous-recovered-a1-V01-capture.json及同名业务原件",
+      "captureTime": "2026-11-20T12:24:47.675Z",
+      "references": [],
+      "framingChecked": true,
+      "selfCheckOnly": "已实际view_image核页面/对象/时点及无工具遮挡；视觉结论待独立判定"
+    }
+  ],
+  "reader": "/root/test15_regression_visual1",
+  "dispatchCheckedAt": "2026-11-20T21:08:10.790821+08:00"
+}

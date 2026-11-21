@@ -1,0 +1,33 @@
+[
+  {
+    "n": "TC029-e1-50",
+    "newCount": 1,
+    "weightG": 67500,
+    "note": "测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测测",
+    "coldExact": true,
+    "sideExact": true
+  },
+  {
+    "n": "TC029-e1-50-cancel",
+    "exact": true,
+    "path": "pages/weight/detail"
+  },
+  {
+    "n": "TC029-e1-50-edit",
+    "sameId": true,
+    "noteExact": true,
+    "otherFieldsExact": true,
+    "edited": true,
+    "sideExact": true,
+    "coldExact": true,
+    "count": 2
+  },
+  {
+    "n": "TC029-e1-empty",
+    "newCount": 1,
+    "weightG": 67500,
+    "note": "",
+    "coldExact": true,
+    "sideExact": true
+  }
+]

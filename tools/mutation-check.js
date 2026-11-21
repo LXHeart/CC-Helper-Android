@@ -1287,8 +1287,8 @@ const MUTATIONS = [
     id: "M171",
     desc: "写盘失败的 console.warn 被删（quiet 写失败后完全无痕 → 影子键长期陈旧且无人知晓，§14.4 ①）",
     file: "miniprogram/utils/storage.js",
-    from: "          console.warn(\"保存失败:\", err && (err.errMsg || err.message));",
-    to:   "          // 静默"
+    from: "          console.warn(\"保存失败: storageWriteFailed\");",
+    to:   ""
   },
   {
     id: "M172",
@@ -1308,10 +1308,10 @@ const MUTATIONS = [
     id: "M174",
     desc: "「清空全部数据」不再删 _corrupted 副本（用户以为清干净了，设备上还留着完整台账的副本 → 隐私漏洞，DoD 63）",
     file: "miniprogram/utils/storage.js",
-    // ⚠️ r38：clearAll 改为「删主键成功后逐个等待附属键删除结果」（CR-009）→ 锚点从
-    //   removeQuiet 调用改为附属键清单；漏掉 CORRUPTED_KEY = 清空不再删副本，语义不变。
-    from: "      const aux = [PREFS_KEY, CORRUPTED_KEY, ai.KEY_STORAGE];",
-    to:   "      const aux = [PREFS_KEY, ai.KEY_STORAGE];"
+    // D-221：清空的备份、删除和回滚共用 CLEAR_SLOTS。
+    // 漏掉这一个槽，清空仍报告成功，但设备上的损坏副本还在。
+    from: "  { slot: \"corrupted\", key: CORRUPTED_KEY }",
+    to:   ""
   },
   {
     id: "M175",
@@ -1324,8 +1324,8 @@ const MUTATIONS = [
     id: "M176",
     desc: "主键改用 wx.getStorageSync 同步读（同步读拖慢启动 + 违反 A5「零全量读」）",
     file: "miniprogram/utils/storage.js",
-    from: "    wx.getStorage({\n      key: LS_KEY,",
-    to:   "    wx.getStorageSync({\n      key: LS_KEY,"
+    from: "function readMain(){ return runtime.readRaw(LS_KEY); }",
+    to:   "function readMain(){ const raw = wx.getStorageSync(LS_KEY); return raw ? Promise.resolve({ state: runtime.PRESENT, raw: raw }) : runtime.readRaw(LS_KEY); }"
   },
   {
     id: "M177",
@@ -1338,8 +1338,8 @@ const MUTATIONS = [
     id: "M178",
     desc: "app.js 里重新引入「按启动参数决定落点」（那是页面路径、不是工具路由 → 落点随启动参数漂 → 用户看到没预期的页面，且不报错 · D-186）",
     file: "miniprogram/app.js",
-    from: "      return { db: db, corrupted: res.corrupted };",
-    to:   "      const landing = wx.getLaunchOptionsSync().path || \"/pages/overview/index\";\n      return { db: db, corrupted: res.corrupted };"
+    from: "    return this.reloadData({ readOnly: false });",
+    to:   "    const entry = wx.getLaunchOptionsSync().path;\n    if (entry && entry !== \"pages/overview/index\") wx.reLaunch({ url: \"/\" + entry });\n    return this.reloadData({ readOnly: false });"
   },
   {
     id: "M179",
@@ -1387,15 +1387,15 @@ const MUTATIONS = [
     id: "M185",
     desc: "app.js 里重新引入「按库里有没有物品决定落点」（落点必须**恒定** = pages[0] → 改成按库内容推导 = 用户一有物品就被塞进另一个页面；PRD §4.4.2 / D-186）",
     file: "miniprogram/app.js",
-    from: "      return { db: db, corrupted: res.corrupted };",
-    to:   "      const landing = (db.items && db.items.length) ? \"/pages/home/index\" : \"/pages/overview/index\";\n      return { db: db, corrupted: res.corrupted };"
+    from: "    return this.reloadData({ readOnly: false });",
+    to:   "    return this.reloadData({ readOnly: false }).then(function(res){\n      if (res.db && res.db.items && res.db.items.length) wx.reLaunch({ url: \"/pages/home/index\" });\n      return res;\n    });"
   },
   {
     id: "M186",
     desc: "app.js 里重新引入「动态拼出来的详情页路径」（落点必须**恒定** = pages[0] → 冷启动直接弹进某件物品的详情页，用户既看不到总览、也看不到自己的物品列表 · D-186）",
     file: "miniprogram/app.js",
-    from: "      return { db: db, corrupted: res.corrupted };",
-    to:   "      const landing = \"/pages/detail/index?id=\" + (db.items[0] && db.items[0].id);\n      return { db: db, corrupted: res.corrupted };"
+    from: "    return this.reloadData({ readOnly: false });",
+    to:   "    return this.reloadData({ readOnly: false }).then(function(res){\n      const item = res.db && res.db.items && res.db.items[0];\n      if (item) wx.navigateTo({ url: \"/pages/detail/index?id=\" + encodeURIComponent(item.id) });\n      return res;\n    });"
   },
   {
     id: "M187",
@@ -1429,8 +1429,8 @@ const MUTATIONS = [
     id: "M191",
     desc: "提醒扫描入口 scanAll() 改回返回 Promise（页面把它当同步对象用 → scan.finals 是 undefined → .map/.length 直接崩 → 提醒中心页整页渲染不出来、首页扫描提示抛异常）",
     file: "miniprogram/utils/alerts.js",
-    from: "function scanAll(){\n  const freshAlerts = scanAlerts();\n  const freshFinals = scanFinals();\n  return { alerts: freshAlerts, finals: freshFinals };\n}",
-    to:   "function scanAll(){\n  return Promise.resolve().then(function(){\n    const freshAlerts = scanAlerts();\n    const freshFinals = scanFinals();\n    return { alerts: freshAlerts, finals: freshFinals };\n  });\n}"
+    from: "function scanAll(onSettled){\n  return scan(true, true, onSettled);\n}",
+    to:   "function scanAll(onSettled){\n  return Promise.resolve(scan(true, true, onSettled));\n}"
   },
   {
     id: "M192",
@@ -1574,8 +1574,8 @@ const MUTATIONS = [
     id: "M209",
     desc: "`analytics_toggle` 带了 `item_count`（omitItemCount 失效）→ 「关闭后不再上报台账件数」这句对外承诺是**假的**（DoD 51）",
     file: "miniprogram/utils/track.js",
-    from: "  if (o.omitItemCount) delete payload.item_count;",
-    to:   "  if (false) delete payload.item_count;"
+    from: "  if (name !== \"analytics_toggle\"){",
+    to:   "  if (true){"
   },
   {
     id: "M210",
@@ -1602,8 +1602,8 @@ const MUTATIONS = [
     id: "M212",
     desc: "`home_view` 被挪到**加载态**上报（从 ready 回调里提到 onShow 的同步路径）→ 北极星被一批假 0 污染（DoD 47 / 不变量 9：`home_view` 只在数据就绪并完成首次渲染后上报一次）",
     file: "miniprogram/pages/home/index.js",
-    from: "    app.globalData.ready.then(() => {\n      // ⚠️ **打开时全量扫描**（§5.6）：置位提醒去重位 + 终局提示。",
-    to:   "    track.track(\"home_view\", { filter: this.catFilter, expired: 0, expiring: 0, normal: 0 });\n    app.globalData.ready.then(() => {\n      // ⚠️ **打开时全量扫描**（§5.6）：置位提醒去重位 + 终局提示。"
+    from: "    app.globalData.ready.then(() => {\n      if (!this._visible || showVersion !== this._showVersion) return;",
+    to:   "    track.track(\"home_view\", { filter: this.catFilter, expired: 0, expiring: 0, normal: 0 });\n    app.globalData.ready.then(() => {\n      if (!this._visible || showVersion !== this._showVersion) return;"
   },
   {
     id: "M213",
@@ -1644,11 +1644,11 @@ const MUTATIONS = [
     id: "M218",
     desc: "「清空全部数据」把**默认分类也清掉** → 用户清一次数据就得把分类重建一遍（DoD 23：items 归零、默认分类保留）",
     file: "miniprogram/utils/storage.js",
-    // ⚠️ **锚点必须唯一**：这一行在 storage.js 里出现 **2 次**（`clearAll` 与「损坏重置」兜底路径各一次）
-    //   → 带上 `deviceId:` 那一行区分（两处的 deviceId 取法不同）。
-    // ⚠️ r38：clearAll 主体进统一写队列（CR-002）→ clearAll 内缩进 +4，锚点随源同步。
-    from: "        deviceId: (core.getDB() && core.getDB().deviceId) || newDeviceId(),\n        categories: core.DEFAULTS.categories.map(function(c){ return Object.assign({}, c); }),",
-    to:   "        deviceId: (core.getDB() && core.getDB().deviceId) || newDeviceId(),\n        categories: [],"
+    // D-221：finishCleared 在清空提交后发布默认分类。
+    // 带上后续空集合以区分迁移或损坏恢复时的初始化。
+    // 只改变分类；items、weights 和 ledgerEntries 仍按原样清空。
+    from: "    categories: core.DEFAULTS.categories.map(function(c){ return Object.assign({}, c); }),\n    items: [], weights: [], weightSettings: weight.normSettings(null), ledgerEntries: []",
+    to:   "    categories: [],\n    items: [], weights: [], weightSettings: weight.normSettings(null), ledgerEntries: []"
   },
   {
     id: "M219",
@@ -1982,8 +1982,8 @@ const MUTATIONS = [
     id: "M263",
     desc: "埋点 `item_count` **不剔除示例件** → 北极星口径把 45 件示例算成用户的物品（DoD 42 / §1.5）",
     file: "miniprogram/utils/track.js",
-    from: "    item_count: db.items.filter(function(x){ return x.demo !== true; }).length",
-    to:   "    item_count: db.items.filter(function(x){ return true; }).length   // 变异：不剔除 demo"
+    from: "    payload.item_count = db.items.filter(function(x){ return x.demo !== true; }).length;",
+    to:   "    payload.item_count = db.items.filter(function(x){ return true; }).length;"
   },
   {
     id: "M264",
@@ -2105,8 +2105,8 @@ const MUTATIONS = [
     id: "M280",
     desc: "首页 **onShow 不重算** → 改完阈值回到首页，统计卡 / 状态胶囊 / 列表全是旧的（DoD 9）",
     file: "miniprogram/pages/home/index.js",
-    from: "      const scan = alerts.scanAll();\n      this.render();",
-    to:   "      const scan = alerts.scanAll();"
+    from: "        try{\n          this.render();\n          if (scan.ok) this.showScanTips(scan);",
+    to:   "        try{\n          if (scan.ok) this.showScanTips(scan);"
   },
   {
     id: "M281",
@@ -2230,8 +2230,8 @@ const MUTATIONS = [
     desc: "小程序端**又调起 `wx.cloud.init`** → 本项目**零云函数**（DoD 97）：有云环境 = 有一整套后端依赖被重新引入",
     file: "miniprogram/app.js",
     // ⚠️ **归属核对**：谁会先抓到它？——「零云函数：全仓不得出现 `wx.cloud`」那条**先**红 → **归属正确**。
-    from: "  onLaunch(){\n    const self = this;",
-    to:   "  onLaunch(){\n    wx.cloud.init({ env: \"cloud1-demo\" });\n    const self = this;"
+    from: "  onLaunch(){",
+    to:   "  onLaunch(){\n    wx.cloud.init();"
   },
   {
     id: "M298",
@@ -3172,8 +3172,8 @@ const MUTATIONS = [
     desc: "图片页**回到「initCanvas 后直接 return」** → 首次选图时解码不执行 → **预览一片空白**",
     file: "miniprogram/pages/kit/img.js",
     // ⚠️ **归属核对**：第四闸 DoD 109⑨（三张图片页都不得用这个写法；必须把解码放进 initCanvas 的回调）
-    from: "      this.initCanvas(function(ok){\n        if (ok) decode();\n        else wx.showToast({ title: i18n.ns(\"kit\").toast.pickFailed, icon:\"none\" });\n      });\n      return;",
-    to:   "      this.initCanvas();   // 变异：initCanvas 是异步的 → return 之后解码根本不执行\n      return;"
+    from: "      this.initCanvas(function(ok){ if (ok) decode(); else failed(); });\n      return;",
+    to:   "      this.initCanvas();\n      return;"
   },
   {
     id: "M391",
@@ -5345,7 +5345,7 @@ const MUTATIONS = [
     id: "M644",
     desc: "录入页的语音回填**覆盖已手填的备注** → 用户写的东西被悄悄换掉（F03-B9：只填空字段）",
     file: "miniprogram/pages/weight/add.js",
-    from: "    if (!String(form.note || \"\").trim() && p.note){",
+    from: "    if (!this.noteTouched && !String(form.note || \"\").trim() && p.note){",
     to:   "    if (p.note){"
   },
   {
@@ -5468,7 +5468,7 @@ const MUTATIONS = [
     // ⚠️ **归属核对**：**第四闸侧**（r62 新守卫「dbBroken() 必须读 app.globalData.corrupted」）。
     //   ⚠️ **锚点只打这一行**：满文件搜 `globalData.corrupted` 会被「重试时写回标志」那行骗过去
     //   → 守卫必须盯住**函数体**（守卫里就是这么写的）。
-    from: "  return !!(app && app.globalData && app.globalData.corrupted);",
+    from: "  return !!(app && app.globalData && (app.globalData.corrupted || app.globalData.loadError));",
     to:   "  return false;"
   },
   {
@@ -5481,8 +5481,8 @@ const MUTATIONS = [
     //   → **必须有这条行为级单测**，否则「读不出来也照写」就是一条活的假绿。
     // ⚠️ **r63 改锚点**：判据从 `state !== READ_OK` 换成了 **`isReadError(res.state)`**
     //   （因为 `READ_EMPTY` 必须允许写）→ 锚点跟着改，否则这条变异会**静默退化成死变异**。
-    from: "    if (isReadError(res.state)){",
-    to:   "    if (false){"
+    from: "      if (isReadError(res.state)) return { ok: false, reason: \"readFailed\", tasks: [] };",
+    to:   ""
   },
   {
     id: "M659",

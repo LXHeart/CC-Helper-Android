@@ -1,0 +1,46 @@
+<!-- P21 瘦了么 · 记录管理列表（**按日期分组** · 跨年带年份） -->
+<view class="page wt-page">
+
+  <!-- 加载态（**不是空态**） -->
+  <view wx:if="{{loading}}" class="loading">{{L.common.loading}}</view>
+
+  <!-- ⚠️ **r39 · 读盘失败态**（体验规范 §2.4 A-02 · 判据 D-1/D-4/D-6）：
+   *   必须**排在 `empty` 之前** —— 顺序反了的话，读盘失败会掉进「没有记录」分支
+   *   → 界面断言「你还没记过」= 谎报 = 用户会重记一遍 → 污染真数据。 -->
+  <view wx:elif="{{loadError}}" class="card err-card">
+    <view class="err-t">{{L.list.loadError}}</view>
+    <view class="err-h">{{L.list.loadErrorHint}}</view>
+    <button class="btn-ghost retry-btn" bindtap="onRetry">{{L.list.retry}}</button>
+  </view>
+
+  <!-- 空态 -->
+  <view wx:elif="{{empty}}" class="card empty-card">
+    <view class="empty-t">{{L.list.emptyTitle}}</view>
+    <button class="btn-primary empty-btn" bindtap="onAdd">{{L.list.addEntry}}</button>
+    <!-- ⚠️ **空列表也要有出口**（D-204）：不许只留一句「还没有记录」 -->
+    <view class="empty-back" bindtap="onHome">{{L.list.backHome}}</view>
+  </view>
+
+  <block wx:else>
+    <view class="group" wx:for="{{groups}}" wx:key="key">
+      <view class="group-h">{{item.header}}</view>
+      <view class="card group-card">
+        <!-- ⚠️ **行 id 是给「定位」用的**（F-02-AC-23 / F-06-AC-14）：
+             保存后回列表要滚到那一条（小程序端没有稳定的行锚点 → 滚到该行 + 提示）。 -->
+        <view class="row" id="row-{{rec.id}}" wx:for="{{item.items}}" wx:for-item="rec" wx:key="id" data-id="{{rec.id}}" bindtap="onDetail">
+          <view class="row-l">
+            <view class="row-v">{{rec.valueText}}</view>
+            <view wx:if="{{rec.tag}}" class="row-tag">{{rec.tag}}</view>
+          </view>
+          <view class="row-r">
+            <view wx:if="{{rec.timeText}}" class="row-time">{{rec.timeText}}</view>
+          </view>
+          <view wx:if="{{rec.note}}" class="row-note">{{rec.note}}</view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 数据全在本机：**没有更多了**，不显示「加载更多」 -->
+    <view class="no-more">{{L.list.noMore}}</view>
+  </block>
+</view>

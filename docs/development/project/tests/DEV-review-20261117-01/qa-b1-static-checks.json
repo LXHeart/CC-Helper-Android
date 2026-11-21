@@ -1,0 +1,25 @@
+{
+  "syntax": {
+    "command": [
+      "node",
+      "--check",
+      "miniprogram/tests/review-b1-compression.test.js"
+    ],
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  "manifest_generation": {
+    "command": [
+      "python3",
+      "/Users/LXH/.codex/skills/fused-mp-dev-team/scripts/baseline_manifest.py",
+      "--root",
+      "/Users/LXH/claude/CC Helper",
+      "--files",
+      "docs/development/project/tests/DEV-review-20261117-01/qa-b1-input-files.json"
+    ],
+    "exit": 0,
+    "aggregate": "47a8f2b31872e2d39b2e1ea72b4405f8c1f3b90c9869c9cb6f8cf97b23b99436"
+  },
+  "new_test_sha256": "8a58019df75b00b49370bbea2a87e37c0b2fd05a8ebddd3d545bec06a7920756"
+}

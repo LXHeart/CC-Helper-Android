@@ -1,0 +1,35 @@
+{
+ "path": "pages/weight/add",
+ "sel": {
+  ".wt-foot": [],
+  ".btn-ghost": [
+   {
+    "left": 95.5,
+    "top": 469.5,
+    "width": 184,
+    "height": 44,
+    "text": "说一句",
+    "cls": "btn-ghost voice-btn voice-off"
+   },
+   {
+    "left": 16,
+    "top": 604,
+    "width": 115,
+    "height": 44,
+    "text": "取消",
+    "cls": "btn-ghost save-cancel"
+   }
+  ],
+  ".btn-primary": [
+   {
+    "left": 131,
+    "top": 598,
+    "width": 228,
+    "height": 56,
+    "text": "保存",
+    "cls": "btn-primary save-btn disabled"
+   }
+  ],
+  ".foot-note": []
+ }
+}

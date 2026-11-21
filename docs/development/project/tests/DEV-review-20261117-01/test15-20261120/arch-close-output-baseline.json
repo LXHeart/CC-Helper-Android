@@ -1,0 +1,59 @@
+{
+  "schema": "fused-file-baseline-v1",
+  "algorithm": "sha256(utf8(LF.join(sorted_path + \":\" + sha256(file_bytes))));no-final-LF",
+  "path_base": "project-root",
+  "root": "/Users/LXH/claude/CC Helper",
+  "files": [
+    {
+      "path": "docs/development/project/architecture.md",
+      "size": 35363,
+      "sha256": "dabc544b898811f8247e3d87a889a8d70b3ecd93a3098a0d9d3edc4c0b74f24d"
+    },
+    {
+      "path": "docs/development/project/data-model.md",
+      "size": 14847,
+      "sha256": "f2d71906cc76a314cc3331005fc8b8627b6d49068249da2e4187628cb2d1adb0"
+    },
+    {
+      "path": "docs/development/project/tasks/T-review-001-test15-contract.md",
+      "size": 29560,
+      "sha256": "197de82e53b8126a1203b3dc48bf91753b58396cc4ba77653c88a6fd4114ea77"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/arch-close-doc-baseline.json",
+      "size": 859,
+      "sha256": "9e0b5a8f6b8c3bf977dce64a5d2e914fce9c13c0ecc539e0223f9ff44ea74104"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/arch-close-docs.patch",
+      "size": 54495,
+      "sha256": "62ba38e95609ebf5739a8816dce4ca8a7d3d5621231ae507ecfde161bbbad18f"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/arch-close-final-verification.json",
+      "size": 1658,
+      "sha256": "e8082c8578ae67ae30b9c52f809697f140d42e081eed81ebcd225d10bf4b84ff"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/arch-close-input-baseline.json",
+      "size": 4889,
+      "sha256": "37fe2718de2f295df48914a57db003098d040ce8156ce4e1d757b21674a9c933"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/arch-close-input-files.json",
+      "size": 2013,
+      "sha256": "38b75016bb4df53d1ff67945266145c10c2be1b8be160eef4b4f43f619bc715c"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/arch-close-receipt.md",
+      "size": 9698,
+      "sha256": "3d73ffce4923045fc2c4d2b88f7cfb67891cbf90f431b2e3f3fb38f80bb14a5e"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/arch-close-verification.json",
+      "size": 4443,
+      "sha256": "63b22b7c24f7a699a83251e06a3791ab44f5d22701128c9688c9f6757a979f52"
+    }
+  ],
+  "aggregate_sha256": "20119de7aac2d69b6c882bef42fac9d3eeff15bd58dca374be1fcc694bc56c24"
+}

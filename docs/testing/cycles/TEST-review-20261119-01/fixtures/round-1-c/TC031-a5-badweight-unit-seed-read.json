@@ -1,0 +1,38 @@
+[
+  {
+    "key": "shelf-life-manager-v1",
+    "exists": true,
+    "type": "string",
+    "value": "{\"schemaVersion\":5,\"threshold\":7,\"notify\":false,\"dnd\":false,\"analytics\":false,\"continuousMode\":false,\"categories\":[{\"id\":\"c_food\",\"name\":\"食品\",\"def\":true,\"order\":2},{\"id\":\"c_cos\",\"name\":\"化妆品\",\"def\":true,\"order\":1},{\"id\":\"c_med\",\"name\":\"药品\",\"def\":true,\"order\":3}],\"items\":[{\"id\":\"TR19-C-031-item0\",\"name\":\"TR19-C-物品0\",\"cat\":\"c_food\",\"directExpiry\":\"2026-11-19\",\"createdAt\":1795109434641},{\"id\":\"TR19-C-031-item1\",\"name\":\"TR19-C-物品1\",\"cat\":\"c_food\",\"directExpiry\":\"2026-11-23\",\"createdAt\":1795109434641},{\"id\":\"TR19-C-031-item2\",\"name\":\"TR19-C-物品2\",\"cat\":\"c_food\",\"directExpiry\":\"2026-12-20\",\"createdAt\":1795109434641}],\"weights\":[null,{\"id\":\"TR19-C-031-prior\",\"weightG\":67500,\"unit\":\"kg\",\"date\":\"2026-11-20\",\"note\":\"TR19-C旁记录\",\"source\":\"manual\",\"rawText\":\"\",\"createdAt\":1795109432641,\"edited\":false},{\"id\":\"TR19-C-031-latest\",\"weightG\":67300,\"unit\":\"kg\",\"date\":\"2026-11-20\",\"note\":\"TR19-C旁记录\",\"source\":\"manual\",\"rawText\":\"\",\"createdAt\":1795109433641,\"edited\":false},{\"id\":\"TR19-C-031-latehistory\",\"weightG\":60000,\"unit\":\"kg\",\"date\":\"2026-10-31\",\"note\":\"TR19-C旁记录\",\"source\":\"manual\",\"rawText\":\"\",\"createdAt\":1795109434641,\"edited\":false}],\"weightSettings\":{\"unit\":\"jin\",\"heightCm\":null,\"targetWeightG\":null,\"targetDate\":\"\",\"onboarded\":true},\"ledgerEntries\":[{\"id\":\"TR19-C-031-ledger0\",\"type\":\"expense\",\"amountFen\":10,\"categoryId\":\"food\",\"date\":\"2026-11-20\",\"note\":\"TR19-C\",\"source\":\"manual\",\"createdAt\":1795109434641},{\"id\":\"TR19-C-031-ledger1\",\"type\":\"expense\",\"amountFen\":20,\"categoryId\":\"food\",\"date\":\"2026-11-20\",\"note\":\"TR19-C\",\"source\":\"manual\",\"createdAt\":1795109434642},{\"id\":\"TR19-C-031-ledger2\",\"type\":\"income\",\"amountFen\":10000,\"categoryId\":\"food\",\"date\":\"2026-11-20\",\"note\":\"TR19-C\",\"source\":\"manual\",\"createdAt\":1795109434643},{\"id\":\"TR19-C-031-ledger3\",\"type\":\"expense\",\"amountFen\":50,\"categoryId\":\"food\",\"date\":\"2026-11-19\",\"note\":\"TR19-C\",\"source\":\"manual\",\"createdAt\":1795109434644}],\"deviceId\":\"TR19-C\",\"lastCategory\":null,\"lastShelfByCat\":{}}"
+  },
+  {
+    "key": "shelf-life-manager-v1_prefs",
+    "exists": true,
+    "type": "string",
+    "value": "{\"analytics\":true,\"continuousMode\":true,\"notify\":true,\"dnd\":false,\"threshold\":7,\"everAdded\":3,\"favHintOff\":false,\"deviceId\":\"d-68bac02c\"}"
+  },
+  {
+    "key": "shelf-life-manager-v1_todo",
+    "exists": true,
+    "type": "string",
+    "value": "{\"version\":1,\"tasks\":[{\"id\":\"TR19-C-031-todayA\",\"title\":\"TR19-C-031-todayA\",\"dueISO\":\"2026-11-20\",\"repeat\":\"\",\"note\":\"TR19\",\"source\":\"manual\",\"done\":false,\"doneAt\":null,\"createdAt\":\"2026-11-19T17:30:34.641Z\"},{\"id\":\"TR19-C-031-todayB\",\"title\":\"TR19-C-031-todayB\",\"dueISO\":\"2026-11-20\",\"repeat\":\"\",\"note\":\"TR19\",\"source\":\"manual\",\"done\":false,\"doneAt\":null,\"createdAt\":\"2026-11-19T17:30:34.641Z\"},{\"id\":\"TR19-C-031-overdue\",\"title\":\"TR19-C-031-overdue\",\"dueISO\":\"2026-11-19\",\"repeat\":\"\",\"note\":\"TR19\",\"source\":\"manual\",\"done\":false,\"doneAt\":null,\"createdAt\":\"2026-11-19T17:30:34.641Z\"},{\"id\":\"TR19-C-031-nodate\",\"title\":\"TR19-C-031-nodate\",\"dueISO\":\"\",\"repeat\":\"\",\"note\":\"TR19\",\"source\":\"manual\",\"done\":false,\"doneAt\":null,\"createdAt\":\"2026-11-19T17:30:34.641Z\"},{\"id\":\"TR19-C-031-future\",\"title\":\"TR19-C-031-future\",\"dueISO\":\"2026-11-21\",\"repeat\":\"\",\"note\":\"TR19\",\"source\":\"manual\",\"done\":false,\"doneAt\":null,\"createdAt\":\"2026-11-19T17:30:34.641Z\"},{\"id\":\"TR19-C-031-done\",\"title\":\"TR19-C-031-done\",\"dueISO\":\"2026-11-20\",\"repeat\":\"\",\"note\":\"TR19\",\"source\":\"manual\",\"done\":true,\"doneAt\":\"2026-11-19T17:30:34.641Z\",\"createdAt\":\"2026-11-19T17:30:34.641Z\"}],\"updatedAt\":1795109434653}"
+  },
+  {
+    "key": "shelf-life-manager-v1_corrupted",
+    "exists": false,
+    "type": "string",
+    "value": ""
+  },
+  {
+    "key": "shelf-life-manager-v1_aikey",
+    "exists": false,
+    "type": "string",
+    "value": ""
+  },
+  {
+    "key": "shelf-life-manager-v1_clear_undo",
+    "exists": false,
+    "type": "string",
+    "value": ""
+  }
+]

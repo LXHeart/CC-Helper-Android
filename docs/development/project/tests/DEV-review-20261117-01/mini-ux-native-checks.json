@@ -1,0 +1,17 @@
+{
+  "kind": "postprocessing saved native observations; not new app execution or formal QA tests",
+  "checks": {
+    "resultImageHasMeaningfulNameAndRole": true,
+    "resultPathWasProduced": true,
+    "gridBusySameParentHint": true,
+    "gridLocked": true,
+    "gridSuccessRestored": true,
+    "stitchBusySameParentHint": true,
+    "stitchLocked": true,
+    "stitchFailureRestored": true,
+    "grid44px": true,
+    "stitch44px": true,
+    "restored": true
+  },
+  "allPass": true
+}

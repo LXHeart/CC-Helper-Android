@@ -1,0 +1,6 @@
+{
+  "ok": true,
+  "tool": "automation_element_action",
+  "clientName": "Codex",
+  "result": "<view class=\"ops\"><button class=\"op-btn\" style=\"padding:0;\" aria-label=\"上移\" disabled=\"true\" data-dir=\"up\" data-i=\"0\">↑</button><button class=\"op-btn\" style=\"padding:0;\" aria-label=\"下移\" disabled=\"false\" data-dir=\"down\" data-i=\"0\">↓</button><button class=\"op-btn danger\" style=\"padding:0;\" aria-label=\"删除\" disabled=\"false\" data-i=\"0\">✕</button></view>"
+}

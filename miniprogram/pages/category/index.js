@@ -53,15 +53,14 @@ Page({
   onRetry(){
     this.setData({ loading: true, loadError: false });
     const app = getApp();
-    if (!app.globalData.ready){
-      this.setData({ loading: false, loadError: true });
-      return;
-    }
-    app.globalData.ready.then(() => this.render())
+
+    return app.reloadData({ readOnly: true }).then(() => this.render())
       .catch(() => this.setData({ loading: false, loadError: true }));
   },
 
   render(){
+    if (getApp().globalData.loadError){ this.setData({ loading: false, loadError: true }); return; }
+    if (this.data.loadError) this.setData({ loadError: false });
     const db = core.getDB();
     const L = i18n.ns("category");
     const cats = db.categories.slice().sort(function(a, b){
@@ -105,44 +104,34 @@ Page({
   },
 
   onConfirm(){
+    if (this._submitting) return;
     const L = i18n.ns("category");
     const name = (this.data.inputName || "").trim();
     if (!name){ wx.showToast({ title: L.nameEmpty, icon: "none" }); return; }
     if (name.length > 10){ wx.showToast({ title: L.nameTooLong, icon: "none" }); return; }
     const self = this;
     const editingId = this.data.editingId;
-
-    if (!editingId){
-      // —— 新建 ——
-      const db = core.getDB();
-      if (db.categories.some(function(c){ return c.name === name; })){
-        wx.showToast({ title: L.nameDup, icon: "none" }); return;
-      }
-      const id = "c_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-      storage.commit(function(){
-        const d = core.getDB();
-        d.categories = d.categories.concat([{ id: id, name: name, def: false, order: d.categories.length + 1 }]);
-        return storage.save(d);
-      }, function(){ return i18n.fmt(L.created, { name: name }); })
-        .then(function(ok){ if (ok){ self.setData({ editing: false, editingId: "", inputName: "" }); self.render(); } });
-      return;
-    }
-
-    // —— 重命名 ——
-    // ⚠️ **重命名同样要查重**（r37 修）—— 新建有 `nameDup` 检查而重命名没有 →
-    //   可把 B 改成与 A 同名 → 列表 / chips 出现两个同名分类，且此后新建该名字反而被拒。
-    {
-      const db = core.getDB();
-      if (db.categories.some(function(c){ return c.name === name && c.id !== editingId; })){
-        wx.showToast({ title: L.nameDup, icon: "none" }); return;
-      }
-    }
-    storage.commit(function(){
+    const id = editingId || ("c_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6));
+    this._submitting = true;
+    return storage.commit(function(){
       const d = core.getDB();
-      d.categories = d.categories.map(function(c){ return c.id === editingId ? Object.assign({}, c, { name: name }) : c; });
+      if (d.categories.some(function(c){ return c.name === name && c.id !== editingId; })){
+        wx.showToast({ title: L.nameDup, icon: "none" }); return false;
+      }
+      if (editingId){
+        const target = d.categories.find(function(c){ return c.id === editingId; });
+        if (!target || target.def) return false;
+        d.categories = d.categories.map(function(c){ return c.id === editingId ? Object.assign({}, c, { name: name }) : c; });
+      }else{
+        d.categories = d.categories.concat([{ id: id, name: name, def: false, order: d.categories.length + 1 }]);
+      }
       return storage.save(d);
-    }, function(){ return i18n.fmt(L.renamed, { name: name }); })
-      .then(function(ok){ if (ok){ self.setData({ editing: false, editingId: "", inputName: "" }); self.render(); } });
+    }, function(){ return i18n.fmt(editingId ? L.renamed : L.created, { name: name }); })
+      .then(function(ok){
+        self._submitting = false;
+        if (ok){ self.setData({ editing: false, editingId: "", inputName: "" }); self.render(); }
+        return ok;
+      });
   },
 
   onDelete(e){
@@ -168,6 +157,7 @@ Page({
         if (!res.confirm) return;
         storage.commit(function(){
           const d = core.getDB();
+          if (!core.canDeleteCategory(id).ok) return false;
           d.categories = d.categories.filter(function(x){ return x.id !== id; });
           // ⚠️ **悬空引用清理（CR-010）**：分类删了，但 `lastCategory`（连续录入预填）与
           //   `lastShelfByCat[id]`（保质期建议）还指向它 → 下一次连续录入静默挂上已删分类。

@@ -1,0 +1,45 @@
+--- before/miniprogram/tests/t-expiry-001-continuity.test.js
++++ after/miniprogram/tests/t-expiry-001-continuity.test.js
+@@ -460,17 +460,19 @@
+ 
+ /* ============================================================ F-06 提醒 */
+ 
+-test("F-06-AC-06 · 队列为空**不得**写「所有物品都有效」类文案（已归档 / 日期无效也在内）", () => {
++test("F-06-AC-06 · 队列为空**不得**写「所有物品都有效」类文案（已归档 / 日期无效也在内）", async () => {
+   const wxStub = withNav(helpers.makeWxStub());
+   const prevWx = global.wx;
+   global.wx = wxStub;
+   try{
+     // —— 库里有一件**已过期且已归档**的物品 → 队列空，但并不是「所有物品都有效」——
+     helpers.resetModules(catsDB({ items: [itemOf({ id: "i_old", handledAt: Date.now() })] }));
++    await helpers.loadStoredDB(wxStub, core.getDB()); // IF05: establish the actual reader state.
+     helpers.stubGetApp();
+     const alert = helpers.loadPage("pages/alert/index.js");
+     alert.onLoad({});
+-    alert.render();
++    alert.onShow();
++    await helpers.tick(8); // IF09: queued scan settles before its callback renders the confirmed state.
+ 
+     assert.equal(alert.data.emptyKind, "normal", "队列空且无静音物品 → 普通空态");
+     assert.equal(alert.data.emptyText, "当前没有待提醒物品",
+@@ -480,16 +482,18 @@
+   } finally { global.wx = prevWx; }
+ });
+ 
+-test("F-06-AC-06 · 队列空但有已停止提醒物品 → 空态**带件数**，仍不推断全部有效", () => {
++test("F-06-AC-06 · 队列空但有已停止提醒物品 → 空态**带件数**，仍不推断全部有效", async () => {
+   const wxStub = withNav(helpers.makeWxStub());
+   const prevWx = global.wx;
+   global.wx = wxStub;
+   try{
+     helpers.resetModules(catsDB({ items: [itemOf({ id: "i_mute", ackAt: Date.now() })] }));
++    await helpers.loadStoredDB(wxStub, core.getDB()); // IF05: establish the actual reader state.
+     helpers.stubGetApp();
+     const alert = helpers.loadPage("pages/alert/index.js");
+     alert.onLoad({});
+-    alert.render();
++    alert.onShow();
++    await helpers.tick(8); // IF09: queued scan settles before its callback renders the confirmed state.
+ 
+     assert.equal(alert.data.emptyKind, "muted", "有静音物品 → 静音空态");
+     assert.ok(alert.data.emptyText.indexOf("1") >= 0, "静音空态必须带件数，实得 " + alert.data.emptyText);

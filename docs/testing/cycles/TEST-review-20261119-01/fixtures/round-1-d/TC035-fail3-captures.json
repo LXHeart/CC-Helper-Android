@@ -1,0 +1,128 @@
+[
+  {
+    "path": "http://usr/cc-helper-work/work-1795112572907-19-eajkfgl4a6.png",
+    "at": 1795112572914,
+    "error": null,
+    "bytes": 1001,
+    "meta": {
+      "local": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/TC035-fail3-01.png",
+      "remote": "http://usr/cc-helper-work/work-1795112572907-19-eajkfgl4a6.png",
+      "w": 168,
+      "h": 103,
+      "bytes": 1001,
+      "sha256": "3b9c10b635bcfe20585d621d180c231fd5e494e5327394eaab765d1def0ce0b6"
+    }
+  },
+  {
+    "path": "http://usr/cc-helper-work/work-1795112572934-20-i53uh59ng1o.png",
+    "at": 1795112572940,
+    "error": null,
+    "bytes": 1233,
+    "meta": {
+      "local": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/TC035-fail3-02.png",
+      "remote": "http://usr/cc-helper-work/work-1795112572934-20-i53uh59ng1o.png",
+      "w": 168,
+      "h": 103,
+      "bytes": 1233,
+      "sha256": "0f3d9ab428ce34270840a87eabe2dae0c11b5d7f8b5fda9f074fa512826d1d74"
+    }
+  },
+  {
+    "path": "http://usr/cc-helper-work/work-1795112572960-21-m7s6ykv7j4c.png",
+    "at": 1795112572966,
+    "error": "saveImageToPhotosAlbum:fail controlled system",
+    "bytes": 1336,
+    "meta": {
+      "local": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/TC035-fail3-03.png",
+      "remote": "http://usr/cc-helper-work/work-1795112572960-21-m7s6ykv7j4c.png",
+      "w": 167,
+      "h": 103,
+      "bytes": 1336,
+      "sha256": "82ce9a8527d96b6679dff870fd09f4da73c6c75efb3132744efeead3133d34c5"
+    }
+  },
+  {
+    "path": "http://usr/cc-helper-work/work-1795112572985-22-sx9x0x11a3p.png",
+    "at": 1795112572992,
+    "error": null,
+    "bytes": 1115,
+    "meta": {
+      "local": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/TC035-fail3-04.png",
+      "remote": "http://usr/cc-helper-work/work-1795112572985-22-sx9x0x11a3p.png",
+      "w": 168,
+      "h": 102,
+      "bytes": 1115,
+      "sha256": "e8f3a562ab270d3e7d771c5e19e9a8851025d31f129463431aef1031e03e5f32"
+    }
+  },
+  {
+    "path": "http://usr/cc-helper-work/work-1795112573011-23-ajbu3h3hir4.png",
+    "at": 1795112573018,
+    "error": null,
+    "bytes": 1234,
+    "meta": {
+      "local": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/TC035-fail3-05.png",
+      "remote": "http://usr/cc-helper-work/work-1795112573011-23-ajbu3h3hir4.png",
+      "w": 168,
+      "h": 102,
+      "bytes": 1234,
+      "sha256": "24e3f19b29294410e9363e37ea5cd11d3769211d8d0a139bcd89b8c99d84d057"
+    }
+  },
+  {
+    "path": "http://usr/cc-helper-work/work-1795112573038-24-wlxi1jy3hq.png",
+    "at": 1795112573045,
+    "error": null,
+    "bytes": 1358,
+    "meta": {
+      "local": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/TC035-fail3-06.png",
+      "remote": "http://usr/cc-helper-work/work-1795112573038-24-wlxi1jy3hq.png",
+      "w": 167,
+      "h": 102,
+      "bytes": 1358,
+      "sha256": "283f790d971a52594a4e712c6d38d4dc37cc11396890587059dbf90b84d0483a"
+    }
+  },
+  {
+    "path": "http://usr/cc-helper-work/work-1795112573063-25-cnqmylh1eht.png",
+    "at": 1795112573070,
+    "error": null,
+    "bytes": 1102,
+    "meta": {
+      "local": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/TC035-fail3-07.png",
+      "remote": "http://usr/cc-helper-work/work-1795112573063-25-cnqmylh1eht.png",
+      "w": 168,
+      "h": 102,
+      "bytes": 1102,
+      "sha256": "077f7e5940ce3740c8be4e0e4210982a1bd5c4d12100a4eb1f2babf9d5e5fcaa"
+    }
+  },
+  {
+    "path": "http://usr/cc-helper-work/work-1795112573092-26-c5o753w1d74.png",
+    "at": 1795112573098,
+    "error": null,
+    "bytes": 1315,
+    "meta": {
+      "local": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/TC035-fail3-08.png",
+      "remote": "http://usr/cc-helper-work/work-1795112573092-26-c5o753w1d74.png",
+      "w": 168,
+      "h": 102,
+      "bytes": 1315,
+      "sha256": "dd11fc314a95603d1a8a3e4ac3f3c9dda3fb32dc8ce570cd4c4678a2296afdbf"
+    }
+  },
+  {
+    "path": "http://usr/cc-helper-work/work-1795112573118-27-sqp7ef90i9l.png",
+    "at": 1795112573125,
+    "error": null,
+    "bytes": 1322,
+    "meta": {
+      "local": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/TC035-fail3-09.png",
+      "remote": "http://usr/cc-helper-work/work-1795112573118-27-sqp7ef90i9l.png",
+      "w": 167,
+      "h": 102,
+      "bytes": 1322,
+      "sha256": "0751cdd8c5126d504c6c4ccad36ddbf7e3555029be1820ae33cab5f56bfd784e"
+    }
+  }
+]

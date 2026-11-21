@@ -1,0 +1,428 @@
+{
+  "at": 1795183265423,
+  "dir": "http://usr/cc-helper-work",
+  "files": [
+    "TR19R15S4-foreign.png",
+    "work-1795183264659-47-3r5fj4nusqm.png"
+  ],
+  "sources": [
+    {
+      "name": "grid",
+      "path": "http://usr/TR19R15S4-grid.png",
+      "exists": true
+    },
+    {
+      "name": "water",
+      "path": "http://usr/TR19R15S4-water.png",
+      "exists": true
+    },
+    {
+      "name": "alpha",
+      "path": "http://usr/TR19R15S4-alpha.png",
+      "exists": true
+    },
+    {
+      "name": "A",
+      "path": "http://usr/TR19R15S4-A.png",
+      "exists": true
+    },
+    {
+      "name": "B",
+      "path": "http://usr/TR19R15S4-B.png",
+      "exists": true
+    }
+  ],
+  "foreign": {
+    "path": "http://usr/cc-helper-work/TR19R15S4-foreign.png",
+    "exists": true
+  },
+  "created": [
+    {
+      "path": "http://tmp/g4zSQMfV3WtF657243686b4e6fe0efce38d489f2202a.png",
+      "exists": false
+    },
+    {
+      "path": "http://usr/cc-helper-work/work-1795182186205-1-tw6p99lqvok-grid-1.png",
+      "exists": false
+    },
+    {
+      "path": "http://tmp/iFxzmjCz0gyGa6186f7f94856d1bb9290c7f64a01f56.png",
+      "exists": false
+    },
+    {
+      "path": "http://usr/cc-helper-work/work-1795182186239-2-62otzul1lh-grid-2.png",
+      "exists": false
+    },
+    {
+      "path": "http://tmp/CsBe7Xxkq69K1aaf57c9bba4868f0422844d9e11b64c.png",
+      "exists": false
+    },
+    {
+      "path": "http://usr/cc-helper-work/work-1795182186274-3-3tsvt3e90yj-grid-3.png",
+      "exists": false
+    },
+    {
+      "path": "http://tmp/xeftMmzrCj7P5ab1a171afa5754717b5aa9ea92c58ec.png",
+      "exists": false
+    },
+    {
+      "path": "http://usr/cc-helper-work/work-1795182186301-4-9z1x4q8k7zo-grid-4.png",
+      "exists": false
+    },
+    {
+      "path": "http://tmp/xDHoY535cPY2403687bc79600ac6c5d2e0c9d96b907f.png",
+      "exists": false
+    },
+    {
+      "path": "http://usr/cc-helper-work/work-1795182186328-5-7b8uohdar2v-grid-5.png",
+      "exists": false
+    },
+    {
+      "path": "http://tmp/kTPKkIlT4MiO6cb6bd39322d51e9c9d23a44f3ffd487.png",
+      "exists": false
+    },
+    {
+      "path": "http://usr/cc-helper-work/work-1795182186360-6-oebl8jf56g-grid-6.png",
+      "exists": false
+    },
+    {
+      "path": "http://tmp/hwL01jqC2GTBb75df351bdd8d85feb5e4c7b84b19e07.png",
+      "exists": false
+    },
+    {
+      "path": "http://usr/cc-helper-work/work-1795182186390-7-5vodra94abe-grid-7.png",
+      "exists": false
+    },
+    {
+      "path": "http://tmp/ZyHZZBPxbF8S9515e0954833bd352875e12290f544a7.png",
+      "exists": false
+    },
+    {
+      "path": "http://usr/cc-helper-work/work-1795182186419-8-oqy4yhvef6-grid-8.png",
+      "exists": false
+    },
+    {
+      "path": "http://tmp/LxBTANgnEkeD6669ddd611871e0c5fe76f79e540a55a.png",
+      "exists": false
+    },
+    {
+      "path": "http://usr/cc-helper-work/work-1795182186447-9-tqz4544umg8-grid-9.png",
+      "exists": false
+    },
+    {
+      "path": "http://tmp/qptD2xxEOpLrff3ea56b219b95dd9b4d3a81c1ad8d4c.png",
+      "exists": true
+    },
+    {
+      "path": "http://tmp/VCOcaq5VUXMpf16bf11355114c24d0850b033032d277.jpg",
+      "exists": false
+    },
+    {
+      "path": "http://usr/cc-helper-work/work-1795182197712-10-kf4ob6yxz9f.jpg",
+      "exists": false
+    },
+    {
+      "path": "http://tmp/NfFpoKQGEPfnf16bf11355114c24d0850b033032d277.jpg",
+      "exists": false
+    },
+    {
+      "path": "http://usr/cc-helper-work/work-1795182401827-11-v9h3esz4sj.jpg",
+      "exists": false
+    },
+    {
+      "path": "http://tmp/UcOHiDWctomUfba6879b97d8f7268c183c1e36eb08f5.jpg",
+      "exists": false
+    },
+    {
+      "path": "http://usr/cc-helper-work/work-1795182405736-12-lrngl4urfq.jpg",
+      "exists": false
+    },
+    {
+      "path": "http://tmp/QrpxvEGTiwxE952fc36ab880969dd758f5085aae0271.png",
+      "exists": true
+    },
+    {
+      "path": "http://tmp/oIC2bS20pc2f7ac63438b3d24eea2b212bf0f735689c.jpg",
+      "exists": false
+    },
+    {
+      "path": "http://usr/cc-helper-work/work-1795182408508-13-k5c7478es6g.jpg",
+      "exists": false
+    },
+    {
+      "path": "http://tmp/6gYKAmbXejV900d290e7d9be50db9aa4f60572544ab7.jpg",
+      "exists": false
+    },
+    {
+      "path": "http://usr/cc-helper-work/work-1795182418093-14-ohnnc4rwmv.jpg",
+      "exists": false
+    },
+    {
+      "path": "http://tmp/eAmdZ5lAYf7E598061b8be712ea116eba415933b8f65.jpg",
+      "exists": false
+    },
+    {
+      "path": "http://usr/cc-helper-work/work-1795182426940-15-0fbc69ws5u47.jpg",
+      "exists": false
+    },
+    {
+      "path": "http://tmp/WaxncpQCYFcN657243686b4e6fe0efce38d489f2202a.png",
+      "exists": false
+    },
+    {
+      "path": "http://usr/cc-helper-work/work-1795182617541-16-xpc058af7ts-grid-1.png",
+      "exists": false
+    },
+    {
+      "path": "http://tmp/BHfiM5k7RujJa6186f7f94856d1bb9290c7f64a01f56.png",
+      "exists": false
+    },
+    {
+      "path": "http://usr/cc-helper-work/work-1795182617574-17-topccbqxbve-grid-2.png",
+      "exists": false
+    },
+    {
+      "path": "http://tmp/LcSvtOBxGii91aaf57c9bba4868f0422844d9e11b64c.png",
+      "exists": false
+    },
+    {
+      "path": "http://usr/cc-helper-work/work-1795182617601-18-2ydobx2nzjk-grid-3.png",
+      "exists": false
+    },
+    {
+      "path": "http://tmp/rufoQQkRkaL95ab1a171afa5754717b5aa9ea92c58ec.png",
+      "exists": false
+    },
+    {
+      "path": "http://usr/cc-helper-work/work-1795182617627-19-qyho37dkq5-grid-4.png",
+      "exists": false
+    },
+    {
+      "path": "http://tmp/fixvBhQrhBBX403687bc79600ac6c5d2e0c9d96b907f.png",
+      "exists": false
+    },
+    {
+      "path": "http://usr/cc-helper-work/work-1795182617651-20-hycw5zuyze7-grid-5.png",
+      "exists": false
+    },
+    {
+      "path": "http://tmp/ukdi7ajTbUZO6cb6bd39322d51e9c9d23a44f3ffd487.png",
+      "exists": false
+    },
+    {
+      "path": "http://usr/cc-helper-work/work-1795182617676-21-uf13uu32gvj-grid-6.png",
+      "exists": false
+    },
+    {
+      "path": "http://tmp/KZgFV6zhRIhob75df351bdd8d85feb5e4c7b84b19e07.png",
+      "exists": false
+    },
+    {
+      "path": "http://usr/cc-helper-work/work-1795182617700-22-0pq8jag4qc9-grid-7.png",
+      "exists": false
+    },
+    {
+      "path": "http://tmp/1UUk39dUzEYg9515e0954833bd352875e12290f544a7.png",
+      "exists": false
+    },
+    {
+      "path": "http://usr/cc-helper-work/work-1795182617725-23-twp9gbglrpe-grid-8.png",
+      "exists": false
+    },
+    {
+      "path": "http://tmp/OC6Y93VwEB9Q6669ddd611871e0c5fe76f79e540a55a.png",
+      "exists": false
+    },
+    {
+      "path": "http://usr/cc-helper-work/work-1795182617750-24-ho41raivj3e-grid-9.png",
+      "exists": false
+    },
+    {
+      "path": "http://tmp/vBL26ZMX8qWb657243686b4e6fe0efce38d489f2202a.png",
+      "exists": false
+    },
+    {
+      "path": "http://usr/cc-helper-work/work-1795182618835-25-5hg6ayairnx-grid-1.png",
+      "exists": false
+    },
+    {
+      "path": "http://tmp/0QPAfzNCEGEMa6186f7f94856d1bb9290c7f64a01f56.png",
+      "exists": false
+    },
+    {
+      "path": "http://usr/cc-helper-work/work-1795182618867-26-3aosw8cong7-grid-2.png",
+      "exists": false
+    },
+    {
+      "path": "http://tmp/vBF5BbxzgweR1aaf57c9bba4868f0422844d9e11b64c.png",
+      "exists": false
+    },
+    {
+      "path": "http://usr/cc-helper-work/work-1795182618892-27-zlexfv704f-grid-3.png",
+      "exists": false
+    },
+    {
+      "path": "http://tmp/YBalpzSdE80q5ab1a171afa5754717b5aa9ea92c58ec.png",
+      "exists": false
+    },
+    {
+      "path": "http://usr/cc-helper-work/work-1795182618925-28-9vcykoizbcw-grid-4.png",
+      "exists": false
+    },
+    {
+      "path": "http://tmp/KuSHMdSgeQzM403687bc79600ac6c5d2e0c9d96b907f.png",
+      "exists": false
+    },
+    {
+      "path": "http://usr/cc-helper-work/work-1795182618949-29-7of3k6tjvhf-grid-5.png",
+      "exists": false
+    },
+    {
+      "path": "http://tmp/MPjOgdH8oSTW6cb6bd39322d51e9c9d23a44f3ffd487.png",
+      "exists": false
+    },
+    {
+      "path": "http://usr/cc-helper-work/work-1795182618973-30-syo0n6t1zm-grid-6.png",
+      "exists": false
+    },
+    {
+      "path": "http://tmp/4FFL8BDaioDQb75df351bdd8d85feb5e4c7b84b19e07.png",
+      "exists": false
+    },
+    {
+      "path": "http://usr/cc-helper-work/work-1795182618999-31-utxn1q5ldf-grid-7.png",
+      "exists": false
+    },
+    {
+      "path": "http://tmp/z9Vo2BlBwtxz9515e0954833bd352875e12290f544a7.png",
+      "exists": false
+    },
+    {
+      "path": "http://usr/cc-helper-work/work-1795182619023-32-lm54jm8v9lj-grid-8.png",
+      "exists": false
+    },
+    {
+      "path": "http://tmp/iuHOPh1qziYF6669ddd611871e0c5fe76f79e540a55a.png",
+      "exists": false
+    },
+    {
+      "path": "http://usr/cc-helper-work/work-1795182619046-33-vjiaqchvxw-grid-9.png",
+      "exists": false
+    },
+    {
+      "path": "http://tmp/uqDOvlRZ5qJu657243686b4e6fe0efce38d489f2202a.png",
+      "exists": false
+    },
+    {
+      "path": "http://usr/cc-helper-work/work-1795182620109-34-2it2f8kjy4v-grid-1.png",
+      "exists": false
+    },
+    {
+      "path": "http://tmp/iYz15hFopHDXa6186f7f94856d1bb9290c7f64a01f56.png",
+      "exists": false
+    },
+    {
+      "path": "http://usr/cc-helper-work/work-1795182620133-35-f366jqqymuf-grid-2.png",
+      "exists": false
+    },
+    {
+      "path": "http://tmp/MHLMsDLX3EMc1aaf57c9bba4868f0422844d9e11b64c.png",
+      "exists": false
+    },
+    {
+      "path": "http://usr/cc-helper-work/work-1795182620159-36-dr3obqrxk0f-grid-3.png",
+      "exists": false
+    },
+    {
+      "path": "http://tmp/YvbNdq2R6uMi5ab1a171afa5754717b5aa9ea92c58ec.png",
+      "exists": false
+    },
+    {
+      "path": "http://usr/cc-helper-work/work-1795182620183-37-2pu8mvudyi9-grid-4.png",
+      "exists": false
+    },
+    {
+      "path": "http://tmp/qyaEkH1LV00j403687bc79600ac6c5d2e0c9d96b907f.png",
+      "exists": false
+    },
+    {
+      "path": "http://usr/cc-helper-work/work-1795182620208-38-duac696dart-grid-5.png",
+      "exists": false
+    },
+    {
+      "path": "http://tmp/oNRxRFSppIrE6cb6bd39322d51e9c9d23a44f3ffd487.png",
+      "exists": false
+    },
+    {
+      "path": "http://usr/cc-helper-work/work-1795182620233-39-2c3nlyfjkwh-grid-6.png",
+      "exists": false
+    },
+    {
+      "path": "http://tmp/u0YtXNyijd8Wb75df351bdd8d85feb5e4c7b84b19e07.png",
+      "exists": false
+    },
+    {
+      "path": "http://usr/cc-helper-work/work-1795182620257-40-iuwfcyccprn-grid-7.png",
+      "exists": false
+    },
+    {
+      "path": "http://tmp/Iay9vE8ByEfA9515e0954833bd352875e12290f544a7.png",
+      "exists": false
+    },
+    {
+      "path": "http://usr/cc-helper-work/work-1795182620281-41-zte987pevh-grid-8.png",
+      "exists": false
+    },
+    {
+      "path": "http://tmp/lQqsj5wOmavL6669ddd611871e0c5fe76f79e540a55a.png",
+      "exists": false
+    },
+    {
+      "path": "http://usr/cc-helper-work/work-1795182620305-42-4zmk8jg2853-grid-9.png",
+      "exists": false
+    },
+    {
+      "path": "http://tmp/akoN7lWSTt6p657243686b4e6fe0efce38d489f2202a.png",
+      "exists": false
+    },
+    {
+      "path": "http://usr/cc-helper-work/work-1795182625636-43-t48dvax025-grid-1.png",
+      "exists": false
+    },
+    {
+      "path": "http://tmp/3ZFHXQ7iiSZG657243686b4e6fe0efce38d489f2202a.png",
+      "exists": false
+    },
+    {
+      "path": "http://usr/cc-helper-work/work-1795182628667-44-aiahrgaedck-grid-1.png",
+      "exists": false
+    },
+    {
+      "path": "http://tmp/a7fmZZ3iIoyf9a69915ece995068e0ba2b2a2d0b00d9.jpg",
+      "exists": false
+    },
+    {
+      "path": "http://usr/cc-helper-work/work-1795183252072-45-lfoo0zmbz6h.jpg",
+      "exists": false
+    },
+    {
+      "path": "http://tmp/J9JpOLE7SIbvae272d455a02213b4f992e5abf03957c.png",
+      "exists": false
+    },
+    {
+      "path": "http://usr/cc-helper-work/work-1795183263406-46-nca5uap7nbb.png",
+      "exists": false
+    },
+    {
+      "path": "http://tmp/VeAxmkDs7iRrae272d455a02213b4f992e5abf03957c.png",
+      "exists": false
+    },
+    {
+      "path": "http://usr/cc-helper-work/work-1795183264659-47-3r5fj4nusqm.png",
+      "exists": true
+    }
+  ],
+  "pending": 1,
+  "holds": 1,
+  "saveCalls": 48
+}

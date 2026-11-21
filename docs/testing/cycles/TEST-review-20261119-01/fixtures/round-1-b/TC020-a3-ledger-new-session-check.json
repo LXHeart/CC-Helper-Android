@@ -1,0 +1,53 @@
+{
+  "module": "ledger",
+  "oldPath": "pages/ledger/capture",
+  "newPath": "pages/ledger/capture",
+  "stage": "review",
+  "review": {
+    "title": "核对一下",
+    "hint": "看看系统理解成了什么 —— 每条都能改",
+    "editTitle": "改一下",
+    "editDone": "改好了",
+    "heard": "今天午饭花了23.45元",
+    "imgPath": "",
+    "kindText": "",
+    "typeKey": "expense",
+    "typeLabel": "支出",
+    "amountText": "¥23.45",
+    "categoryId": "food",
+    "categoryName": "餐饮",
+    "dateISO": "2026-11-19",
+    "dateText": "11 月 19 日",
+    "noteText": "",
+    "reasonAmount": "",
+    "reasonCategory": "",
+    "reasonDate": "",
+    "reasonNote": ""
+  },
+  "storage": [
+    {
+      "exists": false,
+      "type": "string"
+    },
+    {
+      "exists": false,
+      "type": "string"
+    },
+    {
+      "exists": false,
+      "type": "string"
+    },
+    {
+      "exists": false,
+      "type": "string"
+    },
+    {
+      "exists": true,
+      "type": "string"
+    },
+    {
+      "exists": false,
+      "type": "string"
+    }
+  ]
+}

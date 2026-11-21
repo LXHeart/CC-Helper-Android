@@ -1,0 +1,847 @@
+[
+  {
+    "doc": "README.md",
+    "label": "自检断言数（目录树）",
+    "re": {
+      "source": "自动化自检脚本（(\\d+) 项断言）",
+      "flags": ""
+    },
+    "measure": "countSelfcheck",
+    "outsideGatesOnly": false
+  },
+  {
+    "doc": "README.md",
+    "label": "第四闸断言数（目录树）",
+    "re": {
+      "source": "\\*\\*第四闸\\*\\*：小程序端结构与合规守卫（(\\d+) 项断言）",
+      "flags": ""
+    },
+    "measure": "countMinicheck",
+    "outsideGatesOnly": false
+  },
+  {
+    "doc": "README.md",
+    "label": "变异条数（目录树）",
+    "re": {
+      "source": "断言必须变红（(\\d+) 条变异）",
+      "flags": ""
+    },
+    "measure": "countM",
+    "outsideGatesOnly": false
+  },
+  {
+    "doc": "README.md",
+    "label": "L2 检查项数（目录树）",
+    "re": {
+      "source": "miniprogram-automator · (\\d+) 项检查",
+      "flags": ""
+    },
+    "measure": "countL2Checks",
+    "outsideGatesOnly": false
+  },
+  {
+    "doc": "README.md",
+    "label": "core.js 导出集合成员数（目录树）",
+    "re": {
+      "source": "导出集合共 (\\d+) 个成员",
+      "flags": ""
+    },
+    "measure": "countCoreExports",
+    "outsideGatesOnly": false
+  },
+  {
+    "doc": "README.md",
+    "label": "小程序源码文件数（目录树）",
+    "re": {
+      "source": "\\*\\*小程序工程\\*\\*（r25 落地 · (\\d+) 个源码文件）",
+      "flags": ""
+    },
+    "measure": "countMiniFiles",
+    "outsideGatesOnly": false
+  },
+  {
+    "doc": "README.md",
+    "label": "小程序页面目录数（目录树）",
+    "re": {
+      "source": "├── pages\\/               (\\d+) 个页面目录",
+      "flags": ""
+    },
+    "measure": "countMiniPages",
+    "outsideGatesOnly": false
+  },
+  {
+    "doc": "README.md",
+    "label": "小程序 L1 单测文件数（目录树）",
+    "re": {
+      "source": "├── tests\\/               (\\d+) 个 L1 单测",
+      "flags": ""
+    },
+    "measure": "countMiniTestFiles",
+    "outsideGatesOnly": false
+  },
+  {
+    "doc": "README.md",
+    "label": "L1 单测条数（目录树）",
+    "re": {
+      "source": "零依赖 · (\\d+) 条断言）",
+      "flags": ""
+    },
+    "measure": "countL1Tests",
+    "outsideGatesOnly": false
+  },
+  {
+    "doc": "README.md",
+    "label": "L1 断言条数（目录树）",
+    "re": {
+      "source": "kit-assert\\.js · (\\d+) 条",
+      "flags": ""
+    },
+    "measure": "countKitAsserts",
+    "outsideGatesOnly": false
+  },
+  {
+    "doc": "README.md",
+    "label": "`tools/_chief_*` 总数（目录树）",
+    "re": {
+      "source": "现共 (\\d+) 个 = \\d+ \\.py \\+ \\d+ \\.js",
+      "flags": ""
+    },
+    "measure": "countChief",
+    "pick": "total",
+    "outsideGatesOnly": false
+  },
+  {
+    "doc": "README.md",
+    "label": "`tools/_chief_*` 的 .py 数（目录树）",
+    "re": {
+      "source": "现共 \\d+ 个 = (\\d+) \\.py \\+ \\d+ \\.js",
+      "flags": ""
+    },
+    "measure": "countChief",
+    "pick": "py",
+    "outsideGatesOnly": false
+  },
+  {
+    "doc": "README.md",
+    "label": "`tools/_chief_*` 的 .js 数（目录树）",
+    "re": {
+      "source": "现共 \\d+ 个 = \\d+ \\.py \\+ (\\d+) \\.js",
+      "flags": ""
+    },
+    "measure": "countChief",
+    "pick": "js",
+    "outsideGatesOnly": false
+  },
+  {
+    "doc": "README.md",
+    "label": "官方口径台账条数（目录树）",
+    "re": {
+      "source": "\\*\\*核实底账\\*\\*（(\\d+) 条：",
+      "flags": ""
+    },
+    "measure": "countLedger",
+    "outsideGatesOnly": false
+  },
+  {
+    "doc": "README.md",
+    "label": "L3 真机清单行数（目录树）",
+    "re": {
+      "source": "\\*\\*真机人工验收清单\\*\\*（(\\d+) 行；",
+      "flags": ""
+    },
+    "measure": "countL3Rows",
+    "outsideGatesOnly": false
+  },
+  {
+    "doc": "README.md",
+    "label": "小程序设计令牌数（目录树）",
+    "re": {
+      "source": "路由 \\d+ 页 \\/ (\\d+) 个设计令牌",
+      "flags": ""
+    },
+    "measure": "countTokens",
+    "outsideGatesOnly": false
+  },
+  {
+    "doc": "README.md",
+    "label": "小程序路由页数（目录树）",
+    "re": {
+      "source": "路由 (\\d+) 页",
+      "flags": ""
+    },
+    "measure": "countRoutes",
+    "outsideGatesOnly": false
+  },
+  {
+    "doc": "README.md",
+    "label": "百宝箱页数（目录树）",
+    "re": {
+      "source": "百宝箱 \\*\\*(\\d+) 页\\*\\*",
+      "flags": ""
+    },
+    "measure": "countKitPages",
+    "outsideGatesOnly": false
+  },
+  {
+    "doc": "README.md",
+    "label": "自检断言数（命令说明）",
+    "re": {
+      "source": "① 自检：(\\d+) 项断言",
+      "flags": ""
+    },
+    "measure": "countSelfcheck",
+    "outsideGatesOnly": false
+  },
+  {
+    "doc": "README.md",
+    "label": "第四闸断言数（命令说明）",
+    "re": {
+      "source": "② 第四闸：(\\d+) 项小程序端结构与合规守卫",
+      "flags": ""
+    },
+    "measure": "countMinicheck",
+    "outsideGatesOnly": false
+  },
+  {
+    "doc": "README.md",
+    "label": "变异条数（命令说明）",
+    "re": {
+      "source": "④ 变异：(\\d+) 条改坏",
+      "flags": ""
+    },
+    "measure": "countM",
+    "outsideGatesOnly": false
+  },
+  {
+    "doc": "README.md",
+    "label": "L1 单测条数（命令说明）",
+    "re": {
+      "source": "L1 纯逻辑层单测：(\\d+) 条",
+      "flags": ""
+    },
+    "measure": "countL1Tests",
+    "outsideGatesOnly": false
+  },
+  {
+    "doc": "README.md",
+    "label": "L2 检查项数（命令说明）",
+    "re": {
+      "source": "miniprogram-automator（(\\d+) 项）",
+      "flags": ""
+    },
+    "measure": "countL2Checks",
+    "outsideGatesOnly": false
+  },
+  {
+    "doc": "README.md",
+    "label": "L3 真机清单行数（正文）",
+    "re": {
+      "source": "\\*\\*L3 真机验收\\*\\*（(\\d+) 行，",
+      "flags": ""
+    },
+    "measure": "countL3Rows",
+    "outsideGatesOnly": false
+  },
+  {
+    "doc": "README.md",
+    "label": "自检断言数（自检描述段）",
+    "re": {
+      "source": "输出 (\\d+) 项断言结果。",
+      "flags": ""
+    },
+    "measure": "countSelfcheck",
+    "outsideGatesOnly": false
+  },
+  {
+    "doc": "README.md",
+    "label": "变异条数（变异说明段）",
+    "re": {
+      "source": "逐一注入 (\\d+) 个已知变异",
+      "flags": ""
+    },
+    "measure": "countM",
+    "outsideGatesOnly": false
+  },
+  {
+    "doc": "docs/requirements/GLOSSARY.md",
+    "label": "core.js 导出集合成员数",
+    "re": {
+      "source": "\\*\\*导出集合共 (\\d+) 个成员\\*\\*",
+      "flags": ""
+    },
+    "measure": "countCoreExports",
+    "outsideGatesOnly": false
+  },
+  {
+    "doc": "docs/requirements/handoff.md",
+    "label": "§3.2 自检断言数",
+    "re": {
+      "source": "\\| \\*\\*自检\\*\\* \\| `node tools\\/selfcheck\\.js` \\| ✅ \\*\\*(\\d+) \\/ \\d+\\*\\*",
+      "flags": ""
+    },
+    "measure": "countSelfcheck",
+    "outsideGatesOnly": false
+  },
+  {
+    "doc": "docs/requirements/handoff.md",
+    "label": "§3.2 第四闸断言数",
+    "re": {
+      "source": "\\| \\*\\*第四闸\\*\\* \\| `node tools\\/minicheck\\.js` \\| ✅ \\*\\*(\\d+) \\/ \\d+\\*\\*",
+      "flags": ""
+    },
+    "measure": "countMinicheck",
+    "outsideGatesOnly": false
+  },
+  {
+    "doc": "docs/requirements/handoff.md",
+    "label": "§3.2 变异条数",
+    "re": {
+      "source": "\\| \\*\\*变异\\*\\* \\| `node tools\\/mutation-check\\.js` \\| ✅ \\*\\*(\\d+) 条全抓",
+      "flags": ""
+    },
+    "measure": "countM",
+    "outsideGatesOnly": false
+  },
+  {
+    "doc": "docs/requirements/handoff.md",
+    "label": "§3.2 自检断言数（第二个数）",
+    "re": {
+      "source": "\\| \\*\\*自检\\*\\* \\| `node tools\\/selfcheck\\.js` \\| ✅ \\*\\*\\d+ \\/ (\\d+)\\*\\*",
+      "flags": ""
+    },
+    "measure": "countSelfcheck",
+    "outsideGatesOnly": false
+  },
+  {
+    "doc": "docs/requirements/handoff.md",
+    "label": "§3.2 第四闸断言数（第二个数）",
+    "re": {
+      "source": "\\| \\*\\*第四闸\\*\\* \\| `node tools\\/minicheck\\.js` \\| ✅ \\*\\*\\d+ \\/ (\\d+)\\*\\*",
+      "flags": ""
+    },
+    "measure": "countMinicheck",
+    "outsideGatesOnly": false
+  },
+  {
+    "doc": "docs/requirements/handoff.md",
+    "label": "§3.2 导语「专治假绿的断言」表行数",
+    "re": {
+      "source": "README 里那 \\*\\*(\\d+) 条数据行\\*\\*的「专治假绿的断言」表",
+      "flags": ""
+    },
+    "measure": "countFalseGreenRows",
+    "outsideGatesOnly": false
+  },
+  {
+    "doc": "docs/requirements/handoff.md",
+    "label": "§3.1 PRD.md 行数",
+    "re": {
+      "source": "├── requirements\\/expiry\\/prd\\.md\\s+(\\d+) 行",
+      "flags": ""
+    },
+    "measure": "wc:docs/requirements/expiry/prd.md",
+    "outsideGatesOnly": false
+  },
+  {
+    "doc": "docs/requirements/handoff.md",
+    "label": "§3.1 PRD.md 章数",
+    "re": {
+      "source": "├── requirements\\/expiry\\/prd\\.md\\s+\\d+ 行 \\/ (\\d+) 章",
+      "flags": ""
+    },
+    "measure": "countChapters",
+    "outsideGatesOnly": false
+  },
+  {
+    "doc": "docs/requirements/handoff.md",
+    "label": "§3.1 PRD.md 的 DoD 条数",
+    "re": {
+      "source": "├── requirements\\/expiry\\/prd\\.md\\s+\\d+ 行 \\/ \\d+ 章 \\/ (\\d+) 条 DoD",
+      "flags": ""
+    },
+    "measure": "countDoD",
+    "outsideGatesOnly": false
+  },
+  {
+    "doc": "docs/requirements/handoff.md",
+    "label": "§3.1 GLOSSARY.md 行数",
+    "re": {
+      "source": "├── requirements\\/GLOSSARY\\.md\\s+(\\d+) 行",
+      "flags": ""
+    },
+    "measure": "wc:docs/requirements/GLOSSARY.md",
+    "outsideGatesOnly": false
+  },
+  {
+    "doc": "docs/requirements/handoff.md",
+    "label": "§3.1 官方口径台账行数",
+    "re": {
+      "source": "├── requirements\\/expiry\\/platform-risks\\.md\\s+(\\d+) 行",
+      "flags": ""
+    },
+    "measure": "wc:docs/requirements/expiry/platform-risks.md",
+    "outsideGatesOnly": false
+  },
+  {
+    "doc": "docs/requirements/handoff.md",
+    "label": "§3.1 官方口径台账条数",
+    "re": {
+      "source": "├── requirements\\/expiry\\/platform-risks\\.md\\s+\\d+ 行 \\/ .*核实底账（(\\d+) 条）",
+      "flags": ""
+    },
+    "measure": "countLedger",
+    "outsideGatesOnly": false
+  },
+  {
+    "doc": "docs/requirements/handoff.md",
+    "label": "§3.1 L3 真机清单行数",
+    "re": {
+      "source": "├── testing\\/L3真机验收清单\\.md\\s+(\\d+) 行",
+      "flags": ""
+    },
+    "measure": "wc:docs/testing/L3真机验收清单.md",
+    "outsideGatesOnly": false
+  },
+  {
+    "doc": "docs/requirements/handoff.md",
+    "label": "§3.1 L3 真机清单条数",
+    "re": {
+      "source": "├── testing\\/L3真机验收清单\\.md\\s+\\d+ 行 \\/ 真机人工验收（\\*\\*(\\d+) 条\\*\\*",
+      "flags": ""
+    },
+    "measure": "countL3Rows",
+    "outsideGatesOnly": false
+  },
+  {
+    "doc": "docs/requirements/handoff.md",
+    "label": "§3.1 index.html 行数",
+    "re": {
+      "source": "├── index\\.html\\s+(\\d+) 行",
+      "flags": ""
+    },
+    "measure": "wc:prototype/index.html",
+    "outsideGatesOnly": false
+  },
+  {
+    "doc": "docs/requirements/handoff.md",
+    "label": "§3.1 core.js 行数",
+    "re": {
+      "source": "├── core\\.js\\s+(\\d+) 行",
+      "flags": ""
+    },
+    "measure": "wc:prototype/core.js",
+    "outsideGatesOnly": false
+  },
+  {
+    "doc": "docs/requirements/handoff.md",
+    "label": "§3.1 小程序源码文件数",
+    "re": {
+      "source": "├── miniprogram\\/\\s+\\*\\*小程序工程（r25 起落地 · (\\d+) 个源码文件）\\*\\*",
+      "flags": ""
+    },
+    "measure": "countMiniFiles",
+    "outsideGatesOnly": false
+  },
+  {
+    "doc": "docs/requirements/handoff.md",
+    "label": "§3.1 页面目录数",
+    "re": {
+      "source": "├── pages\\/\\s+(\\d+) 个页面目录",
+      "flags": ""
+    },
+    "measure": "countMiniPages",
+    "outsideGatesOnly": false
+  },
+  {
+    "doc": "docs/requirements/handoff.md",
+    "label": "§3.1 设计令牌数",
+    "re": {
+      "source": "路由 \\d+ 页 \\/ (\\d+) 个设计令牌",
+      "flags": ""
+    },
+    "measure": "countTokens",
+    "outsideGatesOnly": false
+  },
+  {
+    "doc": "docs/requirements/handoff.md",
+    "label": "§3.1 路由页数",
+    "re": {
+      "source": "路由 (\\d+) 页",
+      "flags": ""
+    },
+    "measure": "countRoutes",
+    "outsideGatesOnly": false
+  },
+  {
+    "doc": "docs/requirements/handoff.md",
+    "label": "§3.1 百宝箱页数",
+    "re": {
+      "source": "百宝箱 \\*\\*(\\d+) 页\\*\\*",
+      "flags": ""
+    },
+    "measure": "countKitPages",
+    "outsideGatesOnly": false
+  },
+  {
+    "doc": "docs/requirements/handoff.md",
+    "label": "§3.1 埋点事件数",
+    "re": {
+      "source": "track\\.js（(\\d+) 事件",
+      "flags": ""
+    },
+    "measure": "countTrackEvents",
+    "outsideGatesOnly": false
+  },
+  {
+    "doc": "docs/requirements/handoff.md",
+    "label": "§3.1 L1 单测文件数",
+    "re": {
+      "source": "├── tests\\/\\s+(\\d+) 个 L1 单测",
+      "flags": ""
+    },
+    "measure": "countMiniTestFiles",
+    "outsideGatesOnly": false
+  },
+  {
+    "doc": "docs/requirements/handoff.md",
+    "label": "§3.1 L1 单测条数",
+    "re": {
+      "source": "├── tests\\/\\s+\\d+ 个 L1 单测（[^）]*· (\\d+) 条断言）",
+      "flags": ""
+    },
+    "measure": "countL1Tests",
+    "outsideGatesOnly": false
+  },
+  {
+    "doc": "docs/requirements/handoff.md",
+    "label": "§3.1 PNG 图标数",
+    "re": {
+      "source": "assets\\/icons\\/\\s+(\\d+) 枚真实 PNG 图标",
+      "flags": ""
+    },
+    "measure": "countIcons",
+    "outsideGatesOnly": false
+  },
+  {
+    "doc": "docs/requirements/handoff.md",
+    "label": "§3.1 minimax.example.json 行数",
+    "re": {
+      "source": "minimax\\.example\\.json\\s+(\\d+) 行",
+      "flags": ""
+    },
+    "measure": "wc:config/minimax.example.json",
+    "outsideGatesOnly": false
+  },
+  {
+    "doc": "docs/requirements/handoff.md",
+    "label": "§3.1 tools 文件数",
+    "re": {
+      "source": "└── tools\\/\\s+(\\d+) 个文件",
+      "flags": ""
+    },
+    "measure": "countToolsFiles",
+    "outsideGatesOnly": false
+  },
+  {
+    "doc": "docs/requirements/handoff.md",
+    "label": "§3.1 selfcheck.js 行数",
+    "re": {
+      "source": "├── selfcheck\\.js\\s+(\\d+) 行",
+      "flags": ""
+    },
+    "measure": "wc:tools/selfcheck.js",
+    "outsideGatesOnly": false
+  },
+  {
+    "doc": "docs/requirements/handoff.md",
+    "label": "§3.1 selfcheck.js 断言数",
+    "re": {
+      "source": "├── selfcheck\\.js\\s+\\d+ 行 \\/ (\\d+) 项断言",
+      "flags": ""
+    },
+    "measure": "countSelfcheck",
+    "outsideGatesOnly": false
+  },
+  {
+    "doc": "docs/requirements/handoff.md",
+    "label": "§3.1 mutation-check.js 行数",
+    "re": {
+      "source": "├── mutation-check\\.js\\s+(\\d+) 行",
+      "flags": ""
+    },
+    "measure": "wc:tools/mutation-check.js",
+    "outsideGatesOnly": false
+  },
+  {
+    "doc": "docs/requirements/handoff.md",
+    "label": "§3.1 mutation-check.js 变异条数",
+    "re": {
+      "source": "├── mutation-check\\.js\\s+\\d+ 行 \\/ (\\d+) 条变异",
+      "flags": ""
+    },
+    "measure": "countM",
+    "outsideGatesOnly": false
+  },
+  {
+    "doc": "docs/requirements/handoff.md",
+    "label": "§3.1 minicheck.js 行数",
+    "re": {
+      "source": "├── minicheck\\.js\\s+(\\d+) 行",
+      "flags": ""
+    },
+    "measure": "wc:tools/minicheck.js",
+    "outsideGatesOnly": false
+  },
+  {
+    "doc": "docs/requirements/handoff.md",
+    "label": "§3.1 minicheck.js 断言数",
+    "re": {
+      "source": "├── minicheck\\.js\\s+\\d+ 行 \\/ \\*\\*第四闸\\*\\* \\/ (\\d+) 项断言",
+      "flags": ""
+    },
+    "measure": "countMinicheck",
+    "outsideGatesOnly": false
+  },
+  {
+    "doc": "docs/requirements/handoff.md",
+    "label": "§3.1 prd12.js 行数",
+    "re": {
+      "source": "├── prd12\\.js\\s+(\\d+) 行",
+      "flags": ""
+    },
+    "measure": "wc:tools/prd12.js",
+    "outsideGatesOnly": false
+  },
+  {
+    "doc": "docs/requirements/handoff.md",
+    "label": "§3.1 docnums.js 行数",
+    "re": {
+      "source": "├── docnums\\.js\\s+(\\d+) 行",
+      "flags": ""
+    },
+    "measure": "wc:tools/docnums.js",
+    "outsideGatesOnly": false
+  },
+  {
+    "doc": "docs/requirements/handoff.md",
+    "label": "§3.1 dod_coverage_check.js 行数",
+    "re": {
+      "source": "├── dod_coverage_check\\.js\\s+(\\d+) 行",
+      "flags": ""
+    },
+    "measure": "wc:tools/dod_coverage_check.js",
+    "outsideGatesOnly": false
+  },
+  {
+    "doc": "docs/requirements/handoff.md",
+    "label": "§3.1 asr-proxy.js 行数",
+    "re": {
+      "source": "├── asr-proxy\\.js\\s+(\\d+) 行",
+      "flags": ""
+    },
+    "measure": "wc:tools/asr-proxy.js",
+    "outsideGatesOnly": false
+  },
+  {
+    "doc": "docs/requirements/handoff.md",
+    "label": "§3.1 asr-selftest.js 行数",
+    "re": {
+      "source": "├── asr-selftest\\.js\\s+(\\d+) 行",
+      "flags": ""
+    },
+    "measure": "wc:tools/asr-selftest.js",
+    "outsideGatesOnly": false
+  },
+  {
+    "doc": "docs/requirements/handoff.md",
+    "label": "§3.1 L2 检查项数",
+    "re": {
+      "source": "miniprogram-automator · (\\d+) 项",
+      "flags": ""
+    },
+    "measure": "countL2Checks",
+    "outsideGatesOnly": false
+  },
+  {
+    "doc": "docs/requirements/handoff.md",
+    "label": "§3.1 _chief_*.py 数",
+    "re": {
+      "source": "└── _chief_\\*\\.py (\\d+) 个",
+      "flags": ""
+    },
+    "measure": "countChief",
+    "pick": "py",
+    "outsideGatesOnly": false
+  },
+  {
+    "doc": "docs/requirements/handoff.md",
+    "label": "§3.1 _chief_*.js 数",
+    "re": {
+      "source": "另有 _chief_\\*\\.js (\\d+) 个",
+      "flags": ""
+    },
+    "measure": "countChief",
+    "pick": "js",
+    "outsideGatesOnly": false
+  },
+  {
+    "doc": "docs/requirements/handoff.md",
+    "label": "§一 变异条数",
+    "re": {
+      "source": "(\\d+) 条变异 100% 抓",
+      "flags": ""
+    },
+    "measure": "countM",
+    "outsideGatesOnly": false
+  },
+  {
+    "doc": "docs/requirements/handoff.md",
+    "label": "§一 DoD 条数",
+    "re": {
+      "source": "(\\d+) 条 DoD 零阻塞",
+      "flags": ""
+    },
+    "measure": "countDoD",
+    "outsideGatesOnly": false
+  },
+  {
+    "doc": "docs/requirements/handoff.md",
+    "label": "§七 自检断言数",
+    "re": {
+      "source": "自检 (\\d+) \\/ 第四闸",
+      "flags": ""
+    },
+    "measure": "countSelfcheck",
+    "outsideGatesOnly": false
+  },
+  {
+    "doc": "docs/requirements/handoff.md",
+    "label": "§七 第四闸断言数",
+    "re": {
+      "source": "第四闸 (\\d+) \\/ 变异",
+      "flags": ""
+    },
+    "measure": "countMinicheck",
+    "outsideGatesOnly": false
+  },
+  {
+    "doc": "docs/requirements/handoff.md",
+    "label": "§七 变异条数",
+    "re": {
+      "source": "变异 (\\d+) 全抓",
+      "flags": ""
+    },
+    "measure": "countM",
+    "outsideGatesOnly": false
+  },
+  {
+    "doc": "docs/requirements/handoff.md",
+    "label": "§七 假绿防护机制表的数据行数",
+    "re": {
+      "source": "「专治假绿的断言」表，\\*\\*(\\d+) 条数据行\\*\\*",
+      "flags": ""
+    },
+    "measure": "countFalseGreenRows",
+    "outsideGatesOnly": false
+  },
+  {
+    "doc": "docs/requirements/handoff.md",
+    "label": "§七 小程序源码文件数",
+    "re": {
+      "source": "r25 · (\\d+) 个源码文件",
+      "flags": ""
+    },
+    "measure": "countMiniFiles",
+    "outsideGatesOnly": false
+  },
+  {
+    "doc": "docs/requirements/handoff.md",
+    "label": "§七 第四闸断言数（交接状态清单）",
+    "re": {
+      "source": "第四闸 `tools\\/minicheck\\.js` (\\d+) 项断言",
+      "flags": ""
+    },
+    "measure": "countMinicheck",
+    "outsideGatesOnly": false
+  },
+  {
+    "doc": "docs/requirements/handoff.md",
+    "label": "§七 L1 单测条数",
+    "re": {
+      "source": "L1 单测 (\\d+) 条全绿",
+      "flags": ""
+    },
+    "measure": "countL1Tests",
+    "outsideGatesOnly": false
+  },
+  {
+    "doc": "docs/requirements/handoff.md",
+    "label": "§七 DoD 条数（交接状态清单）",
+    "re": {
+      "source": "DoD (\\d+) 条零阻塞",
+      "flags": ""
+    },
+    "measure": "countDoD",
+    "outsideGatesOnly": false
+  },
+  {
+    "doc": "docs/requirements/handoff.md",
+    "label": "§一 百宝箱页数（源码行）",
+    "re": {
+      "source": "含\\*\\*百宝箱 (\\d+) 页\\*\\*",
+      "flags": ""
+    },
+    "measure": "countKitPages",
+    "outsideGatesOnly": false
+  },
+  {
+    "doc": "docs/requirements/handoff.md",
+    "label": "§七 百宝箱页数（L2 行）",
+    "re": {
+      "source": "含百宝箱 (\\d+) 页的可达性",
+      "flags": ""
+    },
+    "measure": "countKitPages",
+    "outsideGatesOnly": false
+  },
+  {
+    "doc": "docs/requirements/handoff.md",
+    "label": "§七 C1 纳入的百宝箱页数",
+    "re": {
+      "source": "C1 纳入 (\\d+) 页",
+      "flags": ""
+    },
+    "measure": "countKitRoutesInC1",
+    "outsideGatesOnly": false
+  },
+  {
+    "doc": "docs/requirements/handoff.md",
+    "label": "§一 L2 检查项数（消解行）",
+    "re": {
+      "source": "automator，(\\d+) 项检查",
+      "flags": ""
+    },
+    "measure": "countL2Checks",
+    "outsideGatesOnly": false
+  },
+  {
+    "doc": "docs/requirements/handoff.md",
+    "label": "§一 L2 检查项数（落地表）",
+    "re": {
+      "source": "跑 \\*\\*(\\d+) 项\\*\\*页面级检查",
+      "flags": ""
+    },
+    "measure": "countL2Checks",
+    "outsideGatesOnly": false
+  },
+  {
+    "doc": "docs/requirements/handoff.md",
+    "label": "§七 L2 检查项数",
+    "re": {
+      "source": "跑 (\\d+) 项页面级检查",
+      "flags": ""
+    },
+    "measure": "countL2Checks",
+    "outsideGatesOnly": false
+  }
+]

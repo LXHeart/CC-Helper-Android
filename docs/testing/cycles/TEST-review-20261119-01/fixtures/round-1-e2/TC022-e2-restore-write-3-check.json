@@ -1,0 +1,33 @@
+{
+  "label": "restore-write-3",
+  "allRulesHit": true,
+  "ruleHits": [
+    {
+      "op": "removeStorage",
+      "key": "shelf-life-manager-v1_clear_undo",
+      "at": 1795121621572,
+      "n": 1,
+      "rule": "restore-write-3-0"
+    },
+    {
+      "op": "setStorage",
+      "key": "shelf-life-manager-v1_corrupted",
+      "at": 1795121621669,
+      "n": 1,
+      "rule": "restore-write-3-1"
+    }
+  ],
+  "expected": "preserved",
+  "firstMaintenance": true,
+  "firstDone": "",
+  "recoveredMaintenance": false,
+  "recoveredDone": "",
+  "fiveExact": true,
+  "sixAbsent": false,
+  "journalPresent": true,
+  "noFalseDone": true,
+  "secondThreshold": 15,
+  "secondRecordsExact": true,
+  "secondTodoExact": true,
+  "coldRecordsExact": true
+}

@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "updatedAt": 1794700000000,
+  "tasks": [
+    {
+      "id": "td_e2et_03",
+      "title": "E2ET-导出-一",
+      "dueISO": "2026-11-16",
+      "repeat": "",
+      "note": "备注一",
+      "source": "manual",
+      "done": false,
+      "doneAt": null,
+      "createdAt": "2026-11-14T23:46:43.000Z"
+    },
+    {
+      "id": "td_e2et_04",
+      "title": "E2ET-导出-二",
+      "dueISO": "2026-12-20",
+      "repeat": "",
+      "note": "",
+      "source": "manual",
+      "done": true,
+      "doneAt": "2026-11-14T23:46:40.000Z",
+      "createdAt": "2026-11-14T23:46:44.000Z"
+    }
+  ],
+  "exportedAt": 1794710997397
+}

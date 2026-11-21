@@ -1,0 +1,41 @@
+{
+  "module": "weight",
+  "action": "local-success",
+  "pendingHeld": 1,
+  "released": {
+    "released": true,
+    "pending": 0
+  },
+  "expectedInvalid": false,
+  "stage": "review",
+  "review": {
+    "heard": "今天体重67.5公斤",
+    "weightText": "67.5",
+    "weightUnit": "公斤",
+    "convText": "",
+    "dateISO": "2026-11-19",
+    "dateText": "今天（11 月 19 日）",
+    "noteText": "",
+    "dropWeight": "",
+    "dropDate": "",
+    "dateMissing": false,
+    "canSave": true
+  },
+  "voiceResult": null,
+  "form": null,
+  "rawStorageSameAsClear": true,
+  "networkIntercepts": [
+    {
+      "op": "asr-intercept",
+      "at": 1795102703114,
+      "outbound": false
+    },
+    {
+      "op": "extract-held",
+      "at": 1795102703115,
+      "outbound": false
+    }
+  ],
+  "oldPath": "pages/weight/voice",
+  "returnPath": "pages/weight/voice"
+}

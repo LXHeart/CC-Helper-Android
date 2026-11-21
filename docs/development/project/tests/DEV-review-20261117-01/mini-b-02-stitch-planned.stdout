@@ -1,0 +1,52 @@
+{
+  "ok": true,
+  "tool": "automation_evaluate",
+  "clientName": "Codex",
+  "result": {
+    "success": true,
+    "result": {
+      "result": {
+        "ready": true,
+        "imgs": [
+          {
+            "id": "img-3",
+            "path": "http://usr/mini-b-02-C.png",
+            "w": 300,
+            "h": 240
+          },
+          {
+            "id": "img-1",
+            "path": "http://usr/mini-b-02-A.png",
+            "w": 300,
+            "h": 180
+          }
+        ],
+        "plan": {
+          "width": 1000,
+          "totalHeight": 1440,
+          "parts": [
+            {
+              "w": 1000,
+              "h": 800,
+              "top": 0
+            },
+            {
+              "w": 1000,
+              "h": 600,
+              "top": 840
+            }
+          ],
+          "overflow": false
+        },
+        "canvas": {
+          "w": 640,
+          "h": 922
+        },
+        "display": {
+          "w": 260,
+          "h": 375
+        }
+      }
+    }
+  }
+}

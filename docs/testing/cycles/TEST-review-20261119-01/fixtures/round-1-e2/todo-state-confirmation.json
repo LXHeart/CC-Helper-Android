@@ -1,0 +1,56 @@
+[
+  {
+    "action": "complete",
+    "faultHits": [
+      {
+        "op": "setStorage",
+        "key": "shelf-life-manager-v1_todo",
+        "at": 1795120571422,
+        "n": 1,
+        "rule": "TC013-e2-complete-fail"
+      }
+    ],
+    "otherFaults": 0,
+    "failedTasksExact": true,
+    "failedActionNotLatent": true,
+    "nonCValidTasksExact": true,
+    "COnlyDoneDoneAt": true,
+    "nullColdMissing": true
+  },
+  {
+    "action": "undo",
+    "faultHits": [
+      {
+        "op": "setStorage",
+        "key": "shelf-life-manager-v1_todo",
+        "at": 1795120597118,
+        "n": 2,
+        "rule": "TC014-e2-undo-fail"
+      }
+    ],
+    "otherFaults": 0,
+    "failedTasksExact": true,
+    "failedActionNotLatent": true,
+    "nonCValidTasksExact": true,
+    "COnlyDoneDoneAt": true,
+    "nullColdMissing": true
+  },
+  {
+    "action": "uncomplete",
+    "faultHits": [
+      {
+        "op": "setStorage",
+        "key": "shelf-life-manager-v1_todo",
+        "at": 1795120624220,
+        "n": 1,
+        "rule": "TC014-e2-uncomplete-fail"
+      }
+    ],
+    "otherFaults": 0,
+    "failedTasksExact": true,
+    "failedActionNotLatent": true,
+    "nonCValidTasksExact": true,
+    "COnlyDoneDoneAt": true,
+    "nullColdMissing": true
+  }
+]

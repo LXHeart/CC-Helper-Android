@@ -1,0 +1,19 @@
+{
+  "time": "2026-11-20T19:21:51.579359+08:00",
+  "method": "read existing script and raw boundary files only; no GUI reconnect",
+  "originalNotifyRun": {
+    "failure": "R15-047-E08-notify-failed-boundary.json",
+    "secondWrite": "R15-047-E08-notify-cold-pre-cold-boundary.json",
+    "secondWriteFacts": "first notify=false threshold7 write failed; next notify=true threshold15 succeeded",
+    "cold": "R15-047-E08-notify-cold-check.json",
+    "off": "R15-047-E08-notify-off-check.json",
+    "on": "R15-047-E08-notify-on-check.json",
+    "immediateSameControlRetry": "NOT-RUN"
+  },
+  "a2Run": {
+    "scope": "independent seed; first failure only, then read-only same-page stable inspection; no second-write/cold/retry",
+    "control": "R15-047-E08-notify-a2-attribute-control.json",
+    "stable": "R15-047-E08-notify-a2-stable-control.json"
+  },
+  "DND": "independent member; controlled getHours23 calibrated and restored; R15-047-E08-dnd-clock-restored.json"
+}

@@ -1,0 +1,56 @@
+[
+  {
+    "path": "docs/development/project/tests/DEV-review-20261117-01/dispatch-qa-b2.md",
+    "size": 2894,
+    "sha256": "42503e61ce01ce987c3493fc972d19381db4d1e322c24187ea9ef422740d7a88",
+    "role": "read-only reference, not QA execution"
+  },
+  {
+    "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-source-baseline.json",
+    "size": 6095,
+    "sha256": "53383dd0c47cda7898b20b78c13c36aa8d6dc070e6620a8be9fb9f5eb54e448c",
+    "role": "read-only reference, not QA execution"
+  },
+  {
+    "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-output-baseline.json",
+    "size": 72920,
+    "sha256": "7cb133553d2d630dd3148044cee01c3f1f54a2de0016d6519e05503430f3a463",
+    "role": "read-only reference, not QA execution"
+  },
+  {
+    "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-incremental.patch",
+    "size": 33089,
+    "sha256": "95e3c6d95ba1616a0555b495c321a0fdbb09ed3cddbc66193d7ca91a50ac602c",
+    "role": "read-only reference, not QA execution"
+  },
+  {
+    "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-artifact-original.png",
+    "size": 37240,
+    "sha256": "4de0a09724c13409a6e15fcce05c6fd7cddef997e3fbb8dedbacb4d0b1acd75a",
+    "role": "read-only reference, not QA execution"
+  },
+  {
+    "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-artifact-ordered.png",
+    "size": 27939,
+    "sha256": "31d495e7ecc26ca04c4d6722e226fe4eeca994bd6da1ca71e5c96bba7d1803e4",
+    "role": "read-only reference, not QA execution"
+  },
+  {
+    "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-visual.md",
+    "size": 2064,
+    "sha256": "a1afbff0e8058be077b5bf6d527dffaf8dbc50b3758387303f149c00dae8aec4",
+    "role": "read-only reference, not QA execution"
+  },
+  {
+    "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b2-receipt.md",
+    "size": 11890,
+    "sha256": "aaf0baf52cdbca32ead8fffda726c156ccd3d53bff203ac3a7589e70871e415b",
+    "role": "read-only reference, not QA execution"
+  },
+  {
+    "path": "docs/development/project/tests/DEV-review-20261117-01/qa-intake.md",
+    "size": 28279,
+    "sha256": "1027bd104215c585d00ef19bb54c2dab7021584164d7eca2f8b5f92220364fef",
+    "role": "read-only reference, not QA execution"
+  }
+]

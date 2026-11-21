@@ -1,0 +1,19 @@
+{
+  "command": [
+    "/usr/local/bin/wechatide",
+    "-c",
+    "Codex",
+    "automation_evaluate",
+    "--project",
+    "/Users/LXH/claude/CC Helper/miniprogram",
+    "--fn-source",
+    "function(base64){\n var app=getApp();if(app.__miniUx)throw Error('owned probe already exists');\n var s={original:{chooseMedia:wx.chooseMedia,saveImageToPhotosAlbum:wx.saveImageToPhotosAlbum},source:wx.env.USER_DATA_PATH+'/mini-ux-G.png',hold:false,failAll:false,saves:[],pending:null};\n wx.getFileSystemManager().writeFileSync(s.source,base64,'base64');app.__miniUx=s;\n wx.chooseMedia=function(o){o.success({tempFiles:[{tempFilePath:s.source,fileType:'image'}]});};\n s.settle=function(o){if(s.failAll)o.fail({errMsg:'saveImageToPhotosAlbum:fail synthetic ordinary failure'});else o.success({errMsg:'mock album boundary only'});};\n wx.saveImageToPhotosAlbum=function(o){s.saves.push({path:o.filePath,fail:s.failAll});if(s.hold){s.hold=false;s.pending=o;}else s.settle(o);};\n return {source:s.source,real:['decode','canvas','canvasToTempFilePath','stat'],mock:['chooseMedia','saveImageToPhotosAlbum'],businessStorageTouched:false};\n}\n",
+    "--args-file",
+    "/Users/LXH/claude/CC Helper/docs/development/project/tests/DEV-review-20261117-01/mini-ux-fixture-args.json"
+  ],
+  "cwd": "/Users/LXH/claude/CC Helper",
+  "start": "2026-11-17T13:35:34.690827+08:00",
+  "end": "2026-11-17T13:35:35.812637+08:00",
+  "exit": 0,
+  "identity_redacted": false
+}

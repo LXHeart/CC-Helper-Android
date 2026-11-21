@@ -1,0 +1,47 @@
+{
+  "log": [
+    {
+      "at": 1795179330372,
+      "seq": 0,
+      "op": "modal",
+      "title": "删除这条记录？",
+      "controlled": true,
+      "response": "confirm"
+    },
+    {
+      "at": 1795179330372,
+      "seq": 1,
+      "op": "setStorage",
+      "key": "shelf-life-manager-v1",
+      "rule": "fail",
+      "label": "R15-048-W01",
+      "data": "{\"schemaVersion\":5,\"threshold\":7,\"notify\":false,\"dnd\":false,\"analytics\":false,\"continuousMode\":false,\"categories\":[{\"id\":\"c_food\",\"name\":\"食品\",\"def\":true,\"order\":1}],\"items\":[],\"weights\":[{\"id\":\"TR19-R15-badside\",\"weightG\":\"bad\",\"unit\":\"kg\",\"date\":\"2026-11-20\",\"note\":\"TR19-R15\",\"source\":\"manual\",\"rawText\":\"\",\"createdAt\":1795132800000,\"edited\":false}],\"ledgerEntries\":[],\"weightSettings\":{\"unit\":\"kg\",\"heightCm\":null,\"targetWeightG\":60000,\"targetDate\":\"\",\"onboarded\":true},\"deviceId\":\"TR19-R15-segment3\",\"lastCategory\":null,\"lastShelfByCat\":{}}"
+    },
+    {
+      "at": 1795179330372,
+      "seq": 2,
+      "op": "setStorageCallback",
+      "key": "shelf-life-manager-v1",
+      "type": "fail"
+    },
+    {
+      "at": 1795179330373,
+      "seq": 3,
+      "op": "toast",
+      "title": "保存失败，请重试"
+    }
+  ],
+  "pending": 0,
+  "holds": 0,
+  "rules": [
+    {
+      "api": "setStorage",
+      "key": "shelf-life-manager-v1",
+      "mode": "fail",
+      "left": 0,
+      "label": "R15-048-W01"
+    }
+  ],
+  "privacy": "success",
+  "outbound": 0
+}

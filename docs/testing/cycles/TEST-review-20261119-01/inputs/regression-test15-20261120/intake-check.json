@@ -1,0 +1,18 @@
+{
+  "timestamp": "2026-11-20T16:59:19.900569+08:00",
+  "common_manifest_ok": true,
+  "changed_files": [],
+  "aggregate_sha256": "4203f60e16eab1f7e77d07776570766fe8375a720f7a8249cf302067adc9cbf5",
+  "head": "9000bd6402f5e5ab037e79ccf58f4644b5e257bd",
+  "cached_diff_sha256": "ac21981b4ae32af921415e1f5607a58e0f8560c6265b597591f0130b8fe7ed08",
+  "source_files": 262,
+  "scope": "原15缺陷+改动影响+核心冒烟；保留原未完成义务；限定回归非全周期重新执行",
+  "concurrency": {
+    "N": 2,
+    "source": "D-222 / C-020 same testing cycle continuation",
+    "host_total": 4,
+    "effective_children": 1,
+    "active": 0,
+    "reserved": 1
+  }
+}

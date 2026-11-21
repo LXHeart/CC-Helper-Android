@@ -1,0 +1,1 @@
+function(){var s=getApp()._qaA2,p=getCurrentPages().slice(-1)[0];if(p!==s.ledger||p.data.form.amount!=='123.45')throw Error('same-instance draft return failed');return {page:p.route,sameInstance:p===s.ledger,amount:p.data.form.amount,pending:s.pending};}

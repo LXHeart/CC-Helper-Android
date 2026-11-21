@@ -1,0 +1,60 @@
+{
+  "ok": true,
+  "tool": "automation_evaluate",
+  "clientName": "Codex",
+  "result": {
+    "success": true,
+    "result": {
+      "result": {
+        "restored": {
+          "chooseMedia": true,
+          "canvasToTempFilePath": true,
+          "saveImageToPhotosAlbum": true
+        },
+        "sources": [
+          {
+            "path": "http://usr/qa-b2-A.png",
+            "exists": false
+          },
+          {
+            "path": "http://usr/qa-b2-B.png",
+            "exists": false
+          },
+          {
+            "path": "http://usr/qa-b2-C.png",
+            "exists": false
+          },
+          {
+            "path": "http://usr/qa-b2-G.png",
+            "exists": false
+          }
+        ],
+        "exports": [
+          "http://tmp/r52F076y6g9rfc709bf9ca8a3895d54221fd75a5b58c.png",
+          "http://tmp/50PnEHqQzikK45792652cdf263188a6932f34347ff16.png",
+          "http://tmp/HgcCUcQvUD2l45792652cdf263188a6932f34347ff16.png",
+          "http://tmp/SDNsas53QfLc09c44c5d8a521fcf09e44800ce7e57a6.png",
+          "http://tmp/Wb2mSMQaPaaJ418f980ea0e488aef318c5886c1a6186.png",
+          "http://tmp/S7rfUnNXXAdJ1ed4276c6d659e8ba6d790209251e144.png",
+          "http://tmp/SoGTHGGYJf0a09c44c5d8a521fcf09e44800ce7e57a6.png",
+          "http://tmp/DYTaB5NJocp41ed4276c6d659e8ba6d790209251e144.png",
+          "http://tmp/2snnALOHLRhY1ed4276c6d659e8ba6d790209251e144.png",
+          "http://tmp/qlZW5mTWtVyxfc709bf9ca8a3895d54221fd75a5b58c.png",
+          "http://tmp/OgVPbVKS70Dn45792652cdf263188a6932f34347ff16.png",
+          "http://tmp/ow9764mzlaIi45792652cdf263188a6932f34347ff16.png",
+          "http://tmp/sctd7GpvtLf209c44c5d8a521fcf09e44800ce7e57a6.png",
+          "http://tmp/1Np6q7FoOXcn418f980ea0e488aef318c5886c1a6186.png",
+          "http://tmp/fOgXeFgWbYZY1ed4276c6d659e8ba6d790209251e144.png",
+          "http://tmp/ICUNbQj5NOWa09c44c5d8a521fcf09e44800ce7e57a6.png",
+          "http://tmp/y12TEf38Jvd81ed4276c6d659e8ba6d790209251e144.png",
+          "http://tmp/prLhchgaaDq41ed4276c6d659e8ba6d790209251e144.png"
+        ],
+        "exportCount": 18,
+        "saveCount": 18,
+        "exporting": false,
+        "storageTouched": false,
+        "probeRemoved": true
+      }
+    }
+  }
+}

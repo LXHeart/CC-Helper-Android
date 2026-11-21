@@ -1,0 +1,728 @@
+{
+  "status": "PASS",
+  "final_negative_controls": 25,
+  "positive_baselines": 4,
+  "records": [
+    {
+      "id": "green",
+      "selected": [
+        "L1 单测**至少覆盖八组",
+        "i18n 键完整性（**按作用域**",
+        "提醒扫描入口 `scanAll()`",
+        "埋点的**「使用数据」",
+        "首页 `home_view` **只在",
+        "提醒中心空态**按原因",
+        "「先别提醒」是物品级",
+        "到期终局提示：",
+        "埋点口径剔除示例数据",
+        "修改阈值后：",
+        "r29 · 小程序端 home_view"
+      ],
+      "expected_failure": "",
+      "status": "PASS",
+      "exit_code": 0,
+      "started_at": "2026-11-20T11:13:25.144018+08:00",
+      "ended_at": "2026-11-20T11:13:25.329380+08:00",
+      "parse_exit": null,
+      "failures": [],
+      "pass_count": 11,
+      "log": "qa-gates-repair-control-run3-green.log",
+      "log_sha256": "c88fc8503c0dc9f21afd94ce1d29bfe9cc050654368215f2a64d37a452553880",
+      "patch": null,
+      "source_file": null,
+      "source_after_sha256": null,
+      "process_reaped": true,
+      "record_source": "qa-gates-repair-controls-run3.json"
+    },
+    {
+      "id": "coverage-suite",
+      "selected": [
+        "L1 单测**至少覆盖八组"
+      ],
+      "expected_failure": "真实完成入口",
+      "status": "PASS",
+      "exit_code": 1,
+      "started_at": "2026-11-20T11:13:25.359016+08:00",
+      "ended_at": "2026-11-20T11:13:25.416238+08:00",
+      "parse_exit": 0,
+      "failures": [
+        "  ✗ L1 单测**至少覆盖八组口径**（日期引擎 / 三组取 min / 组约束 / 档位去重 / 导出往返 / schema 迁移 / 提醒扫描） → L1 提醒扫描缺少真实完成入口：scanAlerts"
+      ],
+      "pass_count": 0,
+      "log": "qa-gates-repair-control-run3-coverage-suite.log",
+      "log_sha256": "d74903c4b7b8db2c4caf0cbd16b333de933282cb0a3a9daf62e98c314f862182",
+      "patch": "qa-gates-repair-control-run3-coverage-suite.patch",
+      "source_file": "miniprogram/tests/alerts.test.js",
+      "source_after_sha256": "fd0d8c1e601e5544091f223e1c184f7202ef6cd81681afa9769e2f79bcb21394",
+      "process_reaped": true,
+      "record_source": "qa-gates-repair-controls-run3.json"
+    },
+    {
+      "id": "coverage-final",
+      "selected": [
+        "L1 单测**至少覆盖八组"
+      ],
+      "expected_failure": "scanFinals",
+      "status": "PASS",
+      "exit_code": 1,
+      "started_at": "2026-11-20T11:13:25.447430+08:00",
+      "ended_at": "2026-11-20T11:13:25.504989+08:00",
+      "parse_exit": 0,
+      "failures": [
+        "  ✗ L1 单测**至少覆盖八组口径**（日期引擎 / 三组取 min / 组约束 / 档位去重 / 导出往返 / schema 迁移 / 提醒扫描） → L1 提醒扫描缺少 scanFinals 及终局归档落盘断言"
+      ],
+      "pass_count": 0,
+      "log": "qa-gates-repair-control-run3-coverage-final.log",
+      "log_sha256": "8e3e79c0513562255300160fad9b62124b6cd8893b4ff39166ae5e8cc3334f1e",
+      "patch": "qa-gates-repair-control-run3-coverage-final.patch",
+      "source_file": "miniprogram/tests/storage-queue.test.js",
+      "source_after_sha256": "f1d8a0edf6c74f73f67a684a578dc3481ccef12da9df60b89a881894b641a6ba",
+      "process_reaped": true,
+      "record_source": "qa-gates-repair-controls-run3.json"
+    },
+    {
+      "id": "coverage-disk",
+      "selected": [
+        "L1 单测**至少覆盖八组"
+      ],
+      "expected_failure": "真实磁盘读取",
+      "status": "PASS",
+      "exit_code": 1,
+      "started_at": "2026-11-20T11:13:25.537627+08:00",
+      "ended_at": "2026-11-20T11:13:25.595733+08:00",
+      "parse_exit": 0,
+      "failures": [
+        "  ✗ L1 单测**至少覆盖八组口径**（日期引擎 / 三组取 min / 组约束 / 档位去重 / 导出往返 / schema 迁移 / 提醒扫描） → L1 提醒扫描缺少真实磁盘读取、去重置位及内存/落盘一致性断言"
+      ],
+      "pass_count": 0,
+      "log": "qa-gates-repair-control-run3-coverage-disk.log",
+      "log_sha256": "616345c63140d151fa57e4de1411b5579c9c64a2a87bc0c66c59675545883e3a",
+      "patch": "qa-gates-repair-control-run3-coverage-disk.patch",
+      "source_file": "miniprogram/tests/cr007-cr008-alerts-persist.test.js",
+      "source_after_sha256": "c08b7555192906a17dc442e23b169a50908a7059f2d4daf800b4a2a8d336b1ba",
+      "process_reaped": true,
+      "record_source": "qa-gates-repair-controls-run3.json"
+    },
+    {
+      "id": "i18n-namespace",
+      "selected": [
+        "i18n 键完整性（**按作用域**"
+      ],
+      "expected_failure": "命名空间/子对象",
+      "status": "PASS",
+      "exit_code": 1,
+      "started_at": "2026-11-20T11:13:25.627532+08:00",
+      "ended_at": "2026-11-20T11:13:25.745862+08:00",
+      "parse_exit": 0,
+      "failures": [
+        "  ✗ i18n 键完整性（**按作用域**绑定命名空间：L 到底指哪个 ns 要判出来） → i18n 键缺失（键存在但不在它所属的命名空间里）："
+      ],
+      "pass_count": 0,
+      "log": "qa-gates-repair-control-run3-i18n-namespace.log",
+      "log_sha256": "aa715d0104b6a86b0e26784fb24c3898759fba8156974f950b2429bd2a0c0baa",
+      "patch": "qa-gates-repair-control-run3-i18n-namespace.patch",
+      "source_file": "miniprogram/pages/todo/index.js",
+      "source_after_sha256": "263361553d584848ac12fc608e6ba463b6a92457b439b9909c3c742a7efb2737",
+      "process_reaped": true,
+      "record_source": "qa-gates-repair-controls-run3.json"
+    },
+    {
+      "id": "i18n-subtree",
+      "selected": [
+        "i18n 键完整性（**按作用域**"
+      ],
+      "expected_failure": "命名空间/子对象",
+      "status": "PASS",
+      "exit_code": 1,
+      "started_at": "2026-11-20T11:13:25.776750+08:00",
+      "ended_at": "2026-11-20T11:13:25.899116+08:00",
+      "parse_exit": 0,
+      "failures": [
+        "  ✗ i18n 键完整性（**按作用域**绑定命名空间：L 到底指哪个 ns 要判出来） → i18n 键缺失（键存在但不在它所属的命名空间里）："
+      ],
+      "pass_count": 0,
+      "log": "qa-gates-repair-control-run3-i18n-subtree.log",
+      "log_sha256": "db1f581a3d61dd0c3dfce7f0a8a191b52afd35778af77ce2a3c8787334baddb6",
+      "patch": "qa-gates-repair-control-run3-i18n-subtree.patch",
+      "source_file": "miniprogram/pages/todo/index.js",
+      "source_after_sha256": "0a899eb93b5a266dca63fc103fe18a6fee3961088b7f0b73af8ad41f9a970314",
+      "process_reaped": true,
+      "record_source": "qa-gates-repair-controls-run3.json"
+    },
+    {
+      "id": "i18n-key",
+      "selected": [
+        "i18n 键完整性（**按作用域**"
+      ],
+      "expected_failure": "字典里没有这个键",
+      "status": "PASS",
+      "exit_code": 1,
+      "started_at": "2026-11-20T11:13:25.930048+08:00",
+      "ended_at": "2026-11-20T11:13:26.051977+08:00",
+      "parse_exit": 0,
+      "failures": [
+        "  ✗ i18n 键完整性（**按作用域**绑定命名空间：L 到底指哪个 ns 要判出来） → i18n 键缺失（键存在但不在它所属的命名空间里）："
+      ],
+      "pass_count": 0,
+      "log": "qa-gates-repair-control-run3-i18n-key.log",
+      "log_sha256": "5975029c358ef12b1e833c5f20bd8c50f1ab177c76aedc47ae89106ec17a9deb",
+      "patch": "qa-gates-repair-control-run3-i18n-key.patch",
+      "source_file": "miniprogram/pages/todo/index.js",
+      "source_after_sha256": "4ed8ace0406875d3a6da7fd23c20b53d2b78498192e2a11d8d104e8784f97ad6",
+      "process_reaped": true,
+      "record_source": "qa-gates-repair-controls-run3.json"
+    },
+    {
+      "id": "scan-promise",
+      "selected": [
+        "提醒扫描入口 `scanAll()`"
+      ],
+      "expected_failure": "非 Promise",
+      "status": "PASS",
+      "exit_code": 1,
+      "started_at": "2026-11-20T11:13:26.087311+08:00",
+      "ended_at": "2026-11-20T11:13:26.143974+08:00",
+      "parse_exit": 0,
+      "failures": [
+        "  ✗ 提醒扫描入口 `scanAll()` 必须**同步**（页面把它当同步对象用） → scanAll() 必须同步返回非 Promise 对象"
+      ],
+      "pass_count": 0,
+      "log": "qa-gates-repair-control-run3-scan-promise.log",
+      "log_sha256": "cfa4c0d674c7ce032aa2d22994c2aad720e6deba3e66b3eb682da46b5e1922af",
+      "patch": "qa-gates-repair-control-run3-scan-promise.patch",
+      "source_file": "miniprogram/utils/alerts.js",
+      "source_after_sha256": "e944d6d243871ac03bc0e68a86c214c25ea2a043d946b0f896f238cde01b6e73",
+      "process_reaped": true,
+      "record_source": "qa-gates-repair-controls-run3.json"
+    },
+    {
+      "id": "scan-array",
+      "selected": [
+        "提醒扫描入口 `scanAll()`"
+      ],
+      "expected_failure": "alerts/finals 数组",
+      "status": "PASS",
+      "exit_code": 1,
+      "started_at": "2026-11-20T11:13:26.174948+08:00",
+      "ended_at": "2026-11-20T11:13:26.233142+08:00",
+      "parse_exit": 0,
+      "failures": [
+        "  ✗ 提醒扫描入口 `scanAll()` 必须**同步**（页面把它当同步对象用） → scanAll() 同步结果必须含 alerts/finals 数组"
+      ],
+      "pass_count": 0,
+      "log": "qa-gates-repair-control-run3-scan-array.log",
+      "log_sha256": "0e1c51b25a0a89b43cd646c167bd4abc72fcf5527bfd2deb0f3bb402390de6e1",
+      "patch": "qa-gates-repair-control-run3-scan-array.patch",
+      "source_file": "miniprogram/utils/alerts.js",
+      "source_after_sha256": "e60a25d7291eb2cd7ecbac987d7c8d92276fb28cc8e9a0bb380243182c317c76",
+      "process_reaped": true,
+      "record_source": "qa-gates-repair-controls-run3.json"
+    },
+    {
+      "id": "prereq-report",
+      "selected": [
+        "埋点的**「使用数据」"
+      ],
+      "expected_failure": "must suppress even forced telemetry",
+      "status": "PASS",
+      "exit_code": 1,
+      "started_at": "2026-11-20T11:13:26.262725+08:00",
+      "ended_at": "2026-11-20T11:13:26.324567+08:00",
+      "parse_exit": 0,
+      "failures": [
+        "  ✗ 埋点的**「使用数据」开关 / 数据未就绪**必须真的不上报（DoD 36 / DoD 51 / DoD 62 · 不变量 5） → F18 initializing must suppress even forced telemetry"
+      ],
+      "pass_count": 0,
+      "log": "qa-gates-repair-control-run3-prereq-report.log",
+      "log_sha256": "b188a1a501227cf719248b0f0b9c26528c1065cc0fbf199d4031a755bb8d5e94",
+      "patch": "qa-gates-repair-control-run3-prereq-report.patch",
+      "source_file": "miniprogram/utils/track.js",
+      "source_after_sha256": "2f69491451c9da357d8cc1a985adf3e61eeebb908d60e6bf39b8af04fdadd9a8",
+      "process_reaped": true,
+      "record_source": "qa-gates-repair-controls-run3.json"
+    },
+    {
+      "id": "final-repeat",
+      "selected": [
+        "埋点的**「使用数据」",
+        "到期终局提示："
+      ],
+      "expected_failure": "exactly once after both commits",
+      "status": "PASS",
+      "exit_code": 1,
+      "started_at": "2026-11-20T11:13:26.354407+08:00",
+      "ended_at": "2026-11-20T11:13:26.421962+08:00",
+      "parse_exit": 0,
+      "failures": [
+        "  ✗ 埋点的**「使用数据」开关 / 数据未就绪**必须真的不上报（DoD 36 / DoD 51 / DoD 62 · 不变量 5） → F18 successful reread must announce terminal exactly once after both commits",
+        "  ✗ 到期终局提示：**恰好一次** + 归档后不计入任何统计卡、默认折叠「已处理」（DoD 16 / 37） → 终局提示**只给一次**，却又弹了 1 条（DoD 37）"
+      ],
+      "pass_count": 0,
+      "log": "qa-gates-repair-control-run3-final-repeat.log",
+      "log_sha256": "7d02c9d682e5ca16060243efe72fb913be8020e0a6b3491ddb1480ad2a827fa7",
+      "patch": "qa-gates-repair-control-run3-final-repeat.patch",
+      "source_file": "miniprogram/utils/alerts.js",
+      "source_after_sha256": "07847d9d29b84480b1dd84094c3119ea8c29cdcdbdb9852e84ea83128dc583e3",
+      "process_reaped": true,
+      "record_source": "qa-gates-repair-controls-run3.json"
+    },
+    {
+      "id": "preview-mutation",
+      "selected": [
+        "埋点的**「使用数据」"
+      ],
+      "expected_failure": "must not mutate memory",
+      "status": "PASS",
+      "exit_code": 1,
+      "started_at": "2026-11-20T11:13:26.451333+08:00",
+      "ended_at": "2026-11-20T11:13:26.513125+08:00",
+      "parse_exit": 0,
+      "failures": [
+        "  ✗ 埋点的**「使用数据」开关 / 数据未就绪**必须真的不上报（DoD 36 / DoD 51 / DoD 62 · 不变量 5） → F18 synchronous previews must not mutate memory"
+      ],
+      "pass_count": 0,
+      "log": "qa-gates-repair-control-run3-preview-mutation.log",
+      "log_sha256": "9f64c47149604d11eca195a2312faac74884b329fed8d5ba47da27d938cbe25f",
+      "patch": "qa-gates-repair-control-run3-preview-mutation.patch",
+      "source_file": "miniprogram/utils/alerts.js",
+      "source_after_sha256": "c3c77c8aff53286e95d1b994525fb72b69b8918ff85cfa1c8f1adeca95318be6",
+      "process_reaped": true,
+      "record_source": "qa-gates-repair-controls-run3.json"
+    },
+    {
+      "id": "home-early",
+      "selected": [
+        "首页 `home_view` **只在"
+      ],
+      "expected_failure": "加载态",
+      "status": "PASS",
+      "exit_code": 1,
+      "started_at": "2026-11-20T11:13:26.542866+08:00",
+      "ended_at": "2026-11-20T11:13:26.597827+08:00",
+      "parse_exit": 0,
+      "failures": [
+        "  ✗ 首页 `home_view` **只在数据就绪并完成首次渲染后上报一次**（DoD 47 / 不变量 9：加载态 ≠ 空态） → 数据未就绪（加载态）就上报了 home_view 1 次（DoD 47：加载态不得上报）"
+      ],
+      "pass_count": 0,
+      "log": "qa-gates-repair-control-run3-home-early.log",
+      "log_sha256": "1dd21541e7714037584c31a1529f1bb913082750d449a224d51b6aa81dfaeb90",
+      "patch": "qa-gates-repair-control-run3-home-early.patch",
+      "source_file": "miniprogram/pages/home/index.js",
+      "source_after_sha256": "f1f25394cc383ca2f984fe3a22348cef1dc4d5531395585ac7d80c70bd7b5d6e",
+      "process_reaped": true,
+      "record_source": "qa-gates-repair-controls-run3.json"
+    },
+    {
+      "id": "home-double",
+      "selected": [
+        "首页 `home_view` **只在"
+      ],
+      "expected_failure": "恰好 1 次",
+      "status": "PASS",
+      "exit_code": 1,
+      "started_at": "2026-11-20T11:13:26.629544+08:00",
+      "ended_at": "2026-11-20T11:13:26.687529+08:00",
+      "parse_exit": 0,
+      "failures": [
+        "  ✗ 首页 `home_view` **只在数据就绪并完成首次渲染后上报一次**（DoD 47 / 不变量 9：加载态 ≠ 空态） → 数据就绪后 home_view 应上报**恰好 1 次**，实得 2 次（DoD 47 / DoD 28）"
+      ],
+      "pass_count": 0,
+      "log": "qa-gates-repair-control-run3-home-double.log",
+      "log_sha256": "066c524cd0ae1688d7c84de3a08a44b71f069ca66f01f47a78cc753de99b7f41",
+      "patch": "qa-gates-repair-control-run3-home-double.patch",
+      "source_file": "miniprogram/pages/home/index.js",
+      "source_after_sha256": "6fc6991810be1edb69f95269304f437081164e1c6f6c8a4d0ce2a26a7f6fa89c",
+      "process_reaped": true,
+      "record_source": "qa-gates-repair-controls-run3.json"
+    },
+    {
+      "id": "home-render",
+      "selected": [
+        "首页 `home_view` **只在",
+        "修改阈值后："
+      ],
+      "expected_failure": "没有渲染出列表",
+      "status": "PASS",
+      "exit_code": 1,
+      "started_at": "2026-11-20T11:13:26.718057+08:00",
+      "ended_at": "2026-11-20T11:13:26.779086+08:00",
+      "parse_exit": 0,
+      "failures": [
+        "  ✗ 首页 `home_view` **只在数据就绪并完成首次渲染后上报一次**（DoD 47 / 不变量 9：加载态 ≠ 空态） → 首页没有渲染出列表（setData 里没有 `list`）→ 判据可能已经空转（防恒真）",
+        "  ✗ 修改阈值后：**统计卡 / 状态胶囊 / 列表内容**同步重算（DoD 9 / §5.1） → 阈值 7 时三张统计卡应为「已到期 0 / 即将到期 0 / 时间充足 2」，实得 "
+      ],
+      "pass_count": 0,
+      "log": "qa-gates-repair-control-run3-home-render.log",
+      "log_sha256": "9ee31052a3937be6fa23c0459b6a3dd6bee6ffaa1e0d3f9da1c7750a07b56aca",
+      "patch": "qa-gates-repair-control-run3-home-render.patch",
+      "source_file": "miniprogram/pages/home/index.js",
+      "source_after_sha256": "2ee74daff91fa93692ceaa5231e88978ae5a249ab0b6a8774954ed66e092ae68",
+      "process_reaped": true,
+      "record_source": "qa-gates-repair-controls-run3.json"
+    },
+    {
+      "id": "empty-notify",
+      "selected": [
+        "提醒中心空态**按原因"
+      ],
+      "expected_failure": "notifyOff",
+      "status": "PASS",
+      "exit_code": 1,
+      "started_at": "2026-11-20T11:13:26.811146+08:00",
+      "ended_at": "2026-11-20T11:13:26.875033+08:00",
+      "parse_exit": 0,
+      "failures": [
+        "  ✗ 提醒中心空态**按原因分叉**：已关闭提醒 / 全部已静音 / 真的没有（DoD 18 / DoD 44） → 提醒总开关关闭时空态应为 `notifyOff`，实得 \"normal\"（DoD 44：提醒中心显示「已关闭到期提醒」空态）"
+      ],
+      "pass_count": 0,
+      "log": "qa-gates-repair-control-run3-empty-notify.log",
+      "log_sha256": "2e1dd47c3aa03fa4aeadaac464af9716e4ee3cb650cedbe513e404277542761c",
+      "patch": "qa-gates-repair-control-run3-empty-notify.patch",
+      "source_file": "miniprogram/pages/alert/index.js",
+      "source_after_sha256": "bfb0abffbefa8cd238dec8ed407a71898ee7b33be1609abbe68240c02806b9e0",
+      "process_reaped": true,
+      "record_source": "qa-gates-repair-controls-run3.json"
+    },
+    {
+      "id": "green",
+      "selected": [
+        "L1 单测**至少覆盖八组",
+        "i18n 键完整性（**按作用域**",
+        "提醒扫描入口 `scanAll()`",
+        "埋点的**「使用数据」",
+        "首页 `home_view` **只在",
+        "提醒中心空态**按原因",
+        "「先别提醒」是物品级",
+        "到期终局提示：",
+        "埋点口径剔除示例数据",
+        "修改阈值后：",
+        "r29 · 小程序端 home_view"
+      ],
+      "expected_failure": "",
+      "status": "PASS",
+      "exit_code": 0,
+      "started_at": "2026-11-20T11:13:56.753426+08:00",
+      "ended_at": "2026-11-20T11:13:57.008556+08:00",
+      "parse_exit": null,
+      "failures": [],
+      "pass_count": 11,
+      "log": "qa-gates-repair-control-run4-green.log",
+      "log_sha256": "ac35e45aa6a273b4cbf691b0a063732e7447773bb65c888ee649cc656931d739",
+      "patch": null,
+      "source_file": null,
+      "source_after_sha256": null,
+      "process_reaped": true,
+      "record_source": "qa-gates-repair-controls-run4.json"
+    },
+    {
+      "id": "empty-muted",
+      "selected": [
+        "提醒中心空态**按原因"
+      ],
+      "expected_failure": "文案里应带件数",
+      "status": "PASS",
+      "exit_code": 1,
+      "started_at": "2026-11-20T11:13:57.047622+08:00",
+      "ended_at": "2026-11-20T11:13:57.125185+08:00",
+      "parse_exit": 0,
+      "failures": [
+        "  ✗ 提醒中心空态**按原因分叉**：已关闭提醒 / 全部已静音 / 真的没有（DoD 18 / DoD 44） → 静音分叉文案里应带件数 N（DoD 18②），实得 \"没有需要提醒的物品（0 件已停止提醒，可在下方恢复）\""
+      ],
+      "pass_count": 0,
+      "log": "qa-gates-repair-control-run4-empty-muted.log",
+      "log_sha256": "117606fb818b7cc73a2afc05db7decfd7e38b309cab84d229ed5eb34c9d0025e",
+      "patch": "qa-gates-repair-control-run4-empty-muted.patch",
+      "source_file": "miniprogram/pages/alert/index.js",
+      "source_after_sha256": "26d9d04be92047fb48162682483c71b9424c9aee09143ce2fa5995e6e23fd963",
+      "process_reaped": true,
+      "record_source": "qa-gates-repair-controls-run4.json"
+    },
+    {
+      "id": "empty-normal",
+      "selected": [
+        "提醒中心空态**按原因"
+      ],
+      "expected_failure": "普通空态文案",
+      "status": "PASS",
+      "exit_code": 1,
+      "started_at": "2026-11-20T11:13:57.164924+08:00",
+      "ended_at": "2026-11-20T11:13:57.240571+08:00",
+      "parse_exit": 0,
+      "failures": [
+        "  ✗ 提醒中心空态**按原因分叉**：已关闭提醒 / 全部已静音 / 真的没有（DoD 18 / DoD 44） → 普通空态文案应为「当前没有待提醒物品」（PRD §5.6 空态表 / F-06-AC-06），实得 \"都在保质期内\"（DoD 18①）"
+      ],
+      "pass_count": 0,
+      "log": "qa-gates-repair-control-run4-empty-normal.log",
+      "log_sha256": "ef2f13b825e718055ae7f39752d8a0ce4c482f932498827ec1f10ed14ec1a8e6",
+      "patch": "qa-gates-repair-control-run4-empty-normal.patch",
+      "source_file": "miniprogram/pages/alert/index.js",
+      "source_after_sha256": "246897076a6966c3ee1a7c485d12b9ce3892cea1dc99e1aac0d2b98b35190296",
+      "process_reaped": true,
+      "record_source": "qa-gates-repair-controls-run4.json"
+    },
+    {
+      "id": "green",
+      "selected": [
+        "L1 单测**至少覆盖八组",
+        "i18n 键完整性（**按作用域**",
+        "提醒扫描入口 `scanAll()`",
+        "埋点的**「使用数据」",
+        "首页 `home_view` **只在",
+        "提醒中心空态**按原因",
+        "「先别提醒」是物品级",
+        "到期终局提示：",
+        "埋点口径剔除示例数据",
+        "修改阈值后：",
+        "r29 · 小程序端 home_view"
+      ],
+      "expected_failure": "",
+      "status": "PASS",
+      "exit_code": 0,
+      "started_at": "2026-11-20T11:14:10.653658+08:00",
+      "ended_at": "2026-11-20T11:14:10.833518+08:00",
+      "parse_exit": null,
+      "failures": [],
+      "pass_count": 11,
+      "log": "qa-gates-repair-control-run5-green.log",
+      "log_sha256": "5a3b0ee82bcee2aa6de53bff6e4af464933015cb7e3bb80eea821fdc13be2510",
+      "patch": null,
+      "source_file": null,
+      "source_after_sha256": null,
+      "process_reaped": true,
+      "record_source": "qa-gates-repair-controls-run5.json"
+    },
+    {
+      "id": "ack-noop",
+      "selected": [
+        "「先别提醒」是物品级"
+      ],
+      "expected_failure": "角标应减到 0",
+      "status": "PASS",
+      "exit_code": 1,
+      "started_at": "2026-11-20T11:14:10.866683+08:00",
+      "ended_at": "2026-11-20T11:14:10.927451+08:00",
+      "parse_exit": 0,
+      "failures": [
+        "  ✗ 「先别提醒」是物品级临时抑制：角标与提醒中心 −1，物品仍在列表与统计卡，且**可撤销**（DoD 14 / 15 / 17） → 点了「先别提醒」后角标应减到 0，实得 1（DoD 14 / 17）"
+      ],
+      "pass_count": 0,
+      "log": "qa-gates-repair-control-run5-ack-noop.log",
+      "log_sha256": "a44b7cf222b646f708d66ef5a6ffcd6074ce116c22f10e4443ed09ae0f121e37",
+      "patch": "qa-gates-repair-control-run5-ack-noop.patch",
+      "source_file": "miniprogram/pages/alert/index.js",
+      "source_after_sha256": "cad9a039170c33527ec88f58b7d24cece3c967348cd2aee8f5b5b122e52f69c3",
+      "process_reaped": true,
+      "record_source": "qa-gates-repair-controls-run5.json"
+    },
+    {
+      "id": "restore-noop",
+      "selected": [
+        "「先别提醒」是物品级"
+      ],
+      "expected_failure": "角标应回到 1",
+      "status": "PASS",
+      "exit_code": 1,
+      "started_at": "2026-11-20T11:14:10.955904+08:00",
+      "ended_at": "2026-11-20T11:14:11.019493+08:00",
+      "parse_exit": 0,
+      "failures": [
+        "  ✗ 「先别提醒」是物品级临时抑制：角标与提醒中心 −1，物品仍在列表与统计卡，且**可撤销**（DoD 14 / 15 / 17） → 「恢复提醒」后角标应回到 1，实得 0（DoD 15）"
+      ],
+      "pass_count": 0,
+      "log": "qa-gates-repair-control-run5-restore-noop.log",
+      "log_sha256": "516c7de9d914ecab1c4b38f8a06dc1d5e663c9ca13d228cf26a7900c1e2fa5e9",
+      "patch": "qa-gates-repair-control-run5-restore-noop.patch",
+      "source_file": "miniprogram/pages/alert/index.js",
+      "source_after_sha256": "95914e4d84b3398187e5e6fc1b2819ef1c97fc1091c4090414d0e9dfef2c63f0",
+      "process_reaped": true,
+      "record_source": "qa-gates-repair-controls-run5.json"
+    },
+    {
+      "id": "final-noarchive",
+      "selected": [
+        "到期终局提示："
+      ],
+      "expected_failure": "必须写 `handledAt`",
+      "status": "PASS",
+      "exit_code": 1,
+      "started_at": "2026-11-20T11:14:11.048549+08:00",
+      "ended_at": "2026-11-20T11:14:11.105847+08:00",
+      "parse_exit": 0,
+      "failures": [
+        "  ✗ 到期终局提示：**恰好一次** + 归档后不计入任何统计卡、默认折叠「已处理」（DoD 16 / 37） → 终局提示后必须写 `handledAt`（归档），实得 undefined"
+      ],
+      "pass_count": 0,
+      "log": "qa-gates-repair-control-run5-final-noarchive.log",
+      "log_sha256": "a1a233f97ec36b3cc9f50ada2ddbca39ec49e17cb4c2e8c400b5b6ca74110186",
+      "patch": "qa-gates-repair-control-run5-final-noarchive.patch",
+      "source_file": "miniprogram/utils/alerts.js",
+      "source_after_sha256": "d324c492dded207ee55fc80f651182fb2a283472674941031d13e9e1427127a9",
+      "process_reaped": true,
+      "record_source": "qa-gates-repair-controls-run5.json"
+    },
+    {
+      "id": "demo-item-count",
+      "selected": [
+        "埋点口径剔除示例数据"
+      ],
+      "expected_failure": "item_count",
+      "status": "PASS",
+      "exit_code": 1,
+      "started_at": "2026-11-20T11:14:11.135438+08:00",
+      "ended_at": "2026-11-20T11:14:11.194152+08:00",
+      "parse_exit": 0,
+      "failures": [
+        "  ✗ 埋点口径剔除示例数据：`item_count` 与 `home_view` 三态计数都不含示例件（DoD 42） → `item_count` 应剔除示例件（期望 1），实得 3（DoD 42）"
+      ],
+      "pass_count": 0,
+      "log": "qa-gates-repair-control-run5-demo-item-count.log",
+      "log_sha256": "9c367b0bce36c4aa33557ce8cc644d4f2d9ea5f6c9917a82cbb358ec7cac351e",
+      "patch": "qa-gates-repair-control-run5-demo-item-count.patch",
+      "source_file": "miniprogram/utils/track.js",
+      "source_after_sha256": "35e23c732d9342a66348c68b3ebbc76a29ceb259b1092137e75740703df2b83f",
+      "process_reaped": true,
+      "record_source": "qa-gates-repair-controls-run5.json"
+    },
+    {
+      "id": "demo-state-count",
+      "selected": [
+        "埋点口径剔除示例数据"
+      ],
+      "expected_failure": "三态计数必须剔除",
+      "status": "PASS",
+      "exit_code": 1,
+      "started_at": "2026-11-20T11:14:11.226335+08:00",
+      "ended_at": "2026-11-20T11:14:11.282235+08:00",
+      "parse_exit": 0,
+      "failures": [
+        "  ✗ 埋点口径剔除示例数据：`item_count` 与 `home_view` 三态计数都不含示例件（DoD 42） → home_view 的三态计数必须剔除示例件，实得 expired=1 expiring=0 normal=1（DoD 42）"
+      ],
+      "pass_count": 0,
+      "log": "qa-gates-repair-control-run5-demo-state-count.log",
+      "log_sha256": "be6a77303c61eadd83e3df243b5eeb41fcffe4d00b83080e1598c6d20fe8c2bf",
+      "patch": "qa-gates-repair-control-run5-demo-state-count.patch",
+      "source_file": "miniprogram/pages/home/index.js",
+      "source_after_sha256": "6af0c686f2974881617f013a245dba0af10e36524d071aac2ac3bfb69c961506",
+      "process_reaped": true,
+      "record_source": "qa-gates-repair-controls-run5.json"
+    },
+    {
+      "id": "threshold-save",
+      "selected": [
+        "修改阈值后："
+      ],
+      "expected_failure": "阈值必须实际落盘为 15",
+      "status": "PASS",
+      "exit_code": 1,
+      "started_at": "2026-11-20T11:14:11.315177+08:00",
+      "ended_at": "2026-11-20T11:14:11.374743+08:00",
+      "parse_exit": 0,
+      "failures": [
+        "  ✗ 修改阈值后：**统计卡 / 状态胶囊 / 列表内容**同步重算（DoD 9 / §5.1） → 阈值必须实际落盘为 15"
+      ],
+      "pass_count": 0,
+      "log": "qa-gates-repair-control-run5-threshold-save.log",
+      "log_sha256": "54732bfa9d25d4fbcdd53fbb8186c72e6c424e2b6eeecf766797dff4cda322b5",
+      "patch": "qa-gates-repair-control-run5-threshold-save.patch",
+      "source_file": "miniprogram/pages/settings/index.js",
+      "source_after_sha256": "87d4657bb8c39fdc3a057b87684f272c860dff6dd46a5ca4b09ff74b7a388034",
+      "process_reaped": true,
+      "record_source": "qa-gates-repair-controls-run5.json"
+    },
+    {
+      "id": "unread-count",
+      "selected": [
+        "r29 · 小程序端 home_view"
+      ],
+      "expected_failure": "必须带 unread_count",
+      "status": "PASS",
+      "exit_code": 1,
+      "started_at": "2026-11-20T11:14:11.404860+08:00",
+      "ended_at": "2026-11-20T11:14:11.462013+08:00",
+      "parse_exit": 0,
+      "failures": [
+        "  ✗ r29 · 小程序端 home_view 必须带 unread_count【§12 / §1.5 分母】 → home_view 必须带 unread_count（§1.5 点击率分母的唯一来源），实际：{\"session_id\":\"s-e97716ba\",\"device_id\":\"d-probe-00000000\",\"item_count\":0,\"filter\":\"all\",\"expired\":0,\"expiring\":0,\"normal\":0}"
+      ],
+      "pass_count": 0,
+      "log": "qa-gates-repair-control-run5-unread-count.log",
+      "log_sha256": "945aadfdc7908a9ae8de16380db8cd0b38631031f8f9829e466e9dfa9baac7c0",
+      "patch": "qa-gates-repair-control-run5-unread-count.patch",
+      "source_file": "miniprogram/pages/home/index.js",
+      "source_after_sha256": "1acd01782a126c3404fe58bb32aca67360fe1fcbf74d285fb20ab8c7be4ab22d",
+      "process_reaped": true,
+      "record_source": "qa-gates-repair-controls-run5.json"
+    },
+    {
+      "id": "green",
+      "selected": [
+        "L1 单测**至少覆盖八组",
+        "i18n 键完整性（**按作用域**",
+        "提醒扫描入口 `scanAll()`",
+        "埋点的**「使用数据」",
+        "首页 `home_view` **只在",
+        "提醒中心空态**按原因",
+        "「先别提醒」是物品级",
+        "到期终局提示：",
+        "埋点口径剔除示例数据",
+        "修改阈值后：",
+        "r29 · 小程序端 home_view"
+      ],
+      "expected_failure": "",
+      "status": "PASS",
+      "exit_code": 0,
+      "started_at": "2026-11-20T11:14:48.630298+08:00",
+      "ended_at": "2026-11-20T11:14:48.961802+08:00",
+      "parse_exit": null,
+      "failures": [],
+      "pass_count": 11,
+      "log": "qa-gates-repair-control-run6-green.log",
+      "log_sha256": "b5c16684bbe696c4736e85b7e98e90dcb1523ef5a7bdd36a8c6c14d01e69f6a6",
+      "patch": null,
+      "source_file": null,
+      "source_after_sha256": null,
+      "process_reaped": true,
+      "record_source": "qa-gates-repair-controls-run6.json"
+    },
+    {
+      "id": "threshold-return-render",
+      "selected": [
+        "修改阈值后："
+      ],
+      "expected_failure": "阈值改成 15 后统计卡",
+      "status": "PASS",
+      "exit_code": 1,
+      "started_at": "2026-11-20T11:14:48.995474+08:00",
+      "ended_at": "2026-11-20T11:14:49.056148+08:00",
+      "parse_exit": 0,
+      "failures": [
+        "  ✗ 修改阈值后：**统计卡 / 状态胶囊 / 列表内容**同步重算（DoD 9 / §5.1） → 阈值改成 15 后统计卡必须**同步重算**为「已到期 0 / 即将到期 1 / 时间充足 1」，实得 0,0,2（DoD 9：改阈值后统计卡同步重算）"
+      ],
+      "pass_count": 0,
+      "log": "qa-gates-repair-control-run6-threshold-return-render.log",
+      "log_sha256": "0184190df2c7a8130c4f1df3901d1b713003cb2227c0a22018a45593978b8cf1",
+      "patch": "qa-gates-repair-control-run6-threshold-return-render.patch",
+      "source_file": "miniprogram/pages/home/index.js",
+      "source_after_sha256": "e1dfc8664c88fa0d0f5bb69432c331881e6c9026ebc4b4a6498a4d1acf225238",
+      "process_reaped": true,
+      "record_source": "qa-gates-repair-controls-run6.json"
+    }
+  ],
+  "earlier_method_issues": [
+    {
+      "source": "qa-gates-repair-controls-run1.json",
+      "result": "coverage-final escaped; tightened actual first scan and its length assertion; retested run3 PASS"
+    },
+    {
+      "source": "qa-gates-repair-controls-run2.json",
+      "result": "i18n caught expected error but harness only parsed first error line; parser corrected to read full diagnostic, run3 PASS"
+    },
+    {
+      "source": "qa-gates-repair-controls-run3.py.txt",
+      "result": "empty-muted injection anchor nonunique; no mutation run; refined exact emptyText line in run4"
+    },
+    {
+      "source": "qa-gates-repair-controls-run4.py.txt",
+      "result": "ack injection anchor missing closing paren; no mutation run; exact anchor corrected in run5"
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+{
+ "path": "pages/overview/index",
+ "sel": {
+  ".ovcard": [
+   {
+    "left": 16,
+    "top": 191,
+    "width": 343,
+    "height": 155.3984375,
+    "text": "物品概况1件已过期2件即将到期4件管理中查看物品 →",
+    "cls": "ovcard"
+   },
+   {
+    "left": 16,
+    "top": 358.3984375,
+    "width": 343,
+    "height": 177.5,
+    "text": "今日记账今日支出¥32.00今日收入 ¥0.00今日 1 笔查看记账 →",
+    "cls": "ovcard"
+   },
+   {
+    "left": 16,
+    "top": 547.8984375,
+    "width": 167.5,
+    "height": 192.75,
+    "text": "待办今日到期2项已逾期 1 项查看待办 →",
+    "cls": "ovcard ovcard-sm"
+   },
+   {
+    "left": 191.5,
+    "top": 547.8984375,
+    "width": 167.5,
+    "height": 192.75,
+    "text": "瘦了么今日体重67.5公斤11月15日较上次 +0.1 公斤查看体重 →",
+    "cls": "ovcard ovcard-sm"
+   }
+  ]
+ }
+}

@@ -18,6 +18,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 
 const core = require("../utils/core.js");
+const storage = require("../utils/storage.js");
 const helpers = require("./_page-helpers.js");
 
 function validForm(){
@@ -31,6 +32,7 @@ function validForm(){
 async function settleWrite(wxStub, verdict){
   assert.ok(wxStub.pending.writes.length > 0, "应当有一个挂起的写");
   const w = wxStub.pending.writes.shift();
+  assert.equal(w.key, storage.LS_KEY, "barrier must hold the business main-key write");
   if (verdict === "fail"){ w.fail && w.fail({ errMsg: "injected quota" }); }
   else { wxStub.store[w.key] = w.data; w.success && w.success({}); }
   await helpers.tick(4);
@@ -42,6 +44,7 @@ test("CR-005 · 探针场景改写：写在飞时连点两次底部保存 → �
   global.wx = wxStub;
   try{
     helpers.resetModules();
+    await helpers.loadStoredDB(wxStub, core.getDB()); // IF05: qualify through the production reader.
     const page = helpers.openAddPage(wxStub);
     page.data.form = validForm();
     page.onSave();
@@ -52,6 +55,8 @@ test("CR-005 · 探针场景改写：写在飞时连点两次底部保存 → �
     await settleWrite(wxStub, "ok");
     assert.equal(core.getDB().items.length, 1, "落定后只有一件（探针旧行为：两件）");
     assert.equal(page.saving, false, "成功路径释放重入锁");
+    const fresh = await storage.load();
+    assert.equal(fresh.db.items.length, 1, "fresh read sees exactly one persisted item");
   } finally { global.wx = prevWx; }
 });
 
@@ -61,6 +66,7 @@ test("CR-005 · 底部 / 顶部交替点击共用同一保护", async () => {
   global.wx = wxStub;
   try{
     helpers.resetModules();
+    await helpers.loadStoredDB(wxStub, core.getDB()); // IF05: qualify through the production reader.
     const page = helpers.openAddPage(wxStub);
     page.data.form = validForm();
     page.onSave();          // 底部
@@ -79,20 +85,27 @@ test("CR-005 · 写盘失败可靠释放锁 → 同一表单可重试", async ()
   global.wx = wxStub;
   try{
     helpers.resetModules();
+    await helpers.loadStoredDB(wxStub, core.getDB()); // IF05: qualify through the production reader.
     const page = helpers.openAddPage(wxStub);
     page.data.form = validForm();
+    const beforeForm = JSON.parse(JSON.stringify(page.data.form));
+    const beforeRaw = wxStub.store[storage.LS_KEY];
     page.onSave();
     page.onSave();                                  // 在飞期间的重复点击被丢
     await helpers.tick(1);
     await settleWrite(wxStub, "fail");              // 写失败
     assert.equal(page.saving, false, "失败路径释放重入锁");
     assert.equal(core.getDB().items.length, 0, "失败不落库");
+    assert.deepEqual(page.data.form, beforeForm, "write failure preserves the actual draft");
+    assert.equal(wxStub.store[storage.LS_KEY], beforeRaw, "failed write cannot replace raw storage");
     // 失败后重试（表单保留是既有契约，这里直接再保存同一表单）
     page.onSave();
     await helpers.tick(1);
     assert.equal(wxStub.pending.writes.length, 1, "重试真正进入保存流程（锁已释放）");
     await settleWrite(wxStub, "ok");
     assert.equal(core.getDB().items.length, 1, "重试成功，共一件");
+    const fresh = await storage.load();
+    assert.equal(fresh.db.items.length, 1, "retry survives a production reread");
   } finally { global.wx = prevWx; }
 });
 
@@ -102,6 +115,7 @@ test("CR-005 · 校验失败路径释放锁 → 补全后可再保存", async ()
   global.wx = wxStub;
   try{
     helpers.resetModules();
+    await helpers.loadStoredDB(wxStub, core.getDB()); // IF05: qualify through the production reader.
     const page = helpers.openAddPage(wxStub);
     page.data.form = Object.assign({}, core.blankForm(), { cat: "", name: "" });   // 必然校验失败
     page.onSave();
@@ -119,6 +133,7 @@ test("CR-005 · 连续录入成功后锁释放 → 下一件可正常保存", as
   global.wx = wxStub;
   try{
     helpers.resetModules();                          // continuousMode 默认 true
+    await helpers.loadStoredDB(wxStub, core.getDB());
     const page = helpers.openAddPage(wxStub);
     page.data.form = validForm();
     page.onSave();
@@ -146,6 +161,7 @@ test("CR-005 · 编辑态不重复写入", async () => {
       createdAt: 1700000000000, alerted: "", ackAt: null, handledAt: null, demo: false
     }] });
     helpers.resetModules(db);
+    await helpers.loadStoredDB(wxStub, core.getDB());
     const page = helpers.openAddPage(wxStub, { id: "i_edit1" });
     assert.equal(page.data.editing, true, "编辑态装载");
     page.data.form.name = "新名字";

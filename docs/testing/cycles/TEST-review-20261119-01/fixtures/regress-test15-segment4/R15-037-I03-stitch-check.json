@@ -1,0 +1,42 @@
+{
+  "normal": true,
+  "heldReadable": true,
+  "leftReadable": true,
+  "heldCalls": 48,
+  "releaseCalls": 48,
+  "pending": 0,
+  "holds": 0,
+  "workRemain": [],
+  "sources": [
+    {
+      "name": "grid",
+      "path": "http://usr/TR19R15S4-grid.png",
+      "exists": true
+    },
+    {
+      "name": "water",
+      "path": "http://usr/TR19R15S4-water.png",
+      "exists": true
+    },
+    {
+      "name": "alpha",
+      "path": "http://usr/TR19R15S4-alpha.png",
+      "exists": true
+    },
+    {
+      "name": "A",
+      "path": "http://usr/TR19R15S4-A.png",
+      "exists": true
+    },
+    {
+      "name": "B",
+      "path": "http://usr/TR19R15S4-B.png",
+      "exists": true
+    }
+  ],
+  "foreign": {
+    "path": "http://usr/cc-helper-work/TR19R15S4-foreign.png",
+    "exists": true
+  },
+  "ready": true
+}

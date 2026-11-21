@@ -1,0 +1,81 @@
+{
+  "temp_directory": "/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/test15-gates-repair-controls-_fnwh0ls",
+  "method": "temporary check dispatch selection; selected check bodies/production APIs unchanged except explicit defect",
+  "baseline": "3a561c76dcda46145b7939483236493ed324682b941f8715d675bf63773abb43",
+  "records": [
+    {
+      "id": "green",
+      "selected": [
+        "L1 单测**至少覆盖八组",
+        "i18n 键完整性（**按作用域**",
+        "提醒扫描入口 `scanAll()`",
+        "埋点的**「使用数据」",
+        "首页 `home_view` **只在",
+        "提醒中心空态**按原因",
+        "「先别提醒」是物品级",
+        "到期终局提示：",
+        "埋点口径剔除示例数据",
+        "修改阈值后：",
+        "r29 · 小程序端 home_view"
+      ],
+      "expected_failure": "",
+      "status": "PASS",
+      "exit_code": 0,
+      "started_at": "2026-11-20T11:13:56.753426+08:00",
+      "ended_at": "2026-11-20T11:13:57.008556+08:00",
+      "parse_exit": null,
+      "failures": [],
+      "pass_count": 11,
+      "log": "qa-gates-repair-control-run4-green.log",
+      "log_sha256": "ac35e45aa6a273b4cbf691b0a063732e7447773bb65c888ee649cc656931d739",
+      "patch": null,
+      "source_file": null,
+      "source_after_sha256": null,
+      "process_reaped": true
+    },
+    {
+      "id": "empty-muted",
+      "selected": [
+        "提醒中心空态**按原因"
+      ],
+      "expected_failure": "文案里应带件数",
+      "status": "PASS",
+      "exit_code": 1,
+      "started_at": "2026-11-20T11:13:57.047622+08:00",
+      "ended_at": "2026-11-20T11:13:57.125185+08:00",
+      "parse_exit": 0,
+      "failures": [
+        "  ✗ 提醒中心空态**按原因分叉**：已关闭提醒 / 全部已静音 / 真的没有（DoD 18 / DoD 44） → 静音分叉文案里应带件数 N（DoD 18②），实得 \"没有需要提醒的物品（0 件已停止提醒，可在下方恢复）\""
+      ],
+      "pass_count": 0,
+      "log": "qa-gates-repair-control-run4-empty-muted.log",
+      "log_sha256": "117606fb818b7cc73a2afc05db7decfd7e38b309cab84d229ed5eb34c9d0025e",
+      "patch": "qa-gates-repair-control-run4-empty-muted.patch",
+      "source_file": "miniprogram/pages/alert/index.js",
+      "source_after_sha256": "26d9d04be92047fb48162682483c71b9424c9aee09143ce2fa5995e6e23fd963",
+      "process_reaped": true
+    },
+    {
+      "id": "empty-normal",
+      "selected": [
+        "提醒中心空态**按原因"
+      ],
+      "expected_failure": "普通空态文案",
+      "status": "PASS",
+      "exit_code": 1,
+      "started_at": "2026-11-20T11:13:57.164924+08:00",
+      "ended_at": "2026-11-20T11:13:57.240571+08:00",
+      "parse_exit": 0,
+      "failures": [
+        "  ✗ 提醒中心空态**按原因分叉**：已关闭提醒 / 全部已静音 / 真的没有（DoD 18 / DoD 44） → 普通空态文案应为「当前没有待提醒物品」（PRD §5.6 空态表 / F-06-AC-06），实得 \"都在保质期内\"（DoD 18①）"
+      ],
+      "pass_count": 0,
+      "log": "qa-gates-repair-control-run4-empty-normal.log",
+      "log_sha256": "ef2f13b825e718055ae7f39752d8a0ce4c482f932498827ec1f10ed14ec1a8e6",
+      "patch": "qa-gates-repair-control-run4-empty-normal.patch",
+      "source_file": "miniprogram/pages/alert/index.js",
+      "source_after_sha256": "246897076a6966c3ee1a7c485d12b9ce3892cea1dc99e1aac0d2b98b35190296",
+      "process_reaped": true
+    }
+  ]
+}

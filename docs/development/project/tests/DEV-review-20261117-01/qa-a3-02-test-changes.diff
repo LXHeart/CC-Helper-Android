@@ -1,0 +1,13 @@
+--- /Users/LXH/claude/CC Helper/docs/development/project/tests/DEV-review-20261117-01/qa-a3-02-before/review-a3-lifecycle.test.js	2026-11-17 07:54:13
++++ /Users/LXH/claude/CC Helper/miniprogram/tests/review-a3-lifecycle.test.js	2026-11-17 08:27:45
+@@ -50,7 +50,9 @@
+ 
+ test('TC003 F02 explicit empty unit choice remains protected against voice fill',async()=>{
+  const h=await start(),p=await h.page('pages/weight/add.js');pick(p,'lb');fill({text:'67.5',unit:'kg',date:day(0)});p.onShow();await h.H.tick(3);
+- assert.equal(p.data.form.unit,'lb','explicit selection must remain protected; numeric/unit pair may only fill consistently');assert.equal(writes(h).length,0);h.stop();
++ assert.equal(p.data.form.unit,'lb','explicit selection must remain protected; numeric/unit pair may only fill consistently');assert.equal(writes(h).length,0);
++ // Architecture v2.1 clarification: protect the entire group, even if the candidate unit matches.
++ assert.equal(p.valueDraft,'');assert.equal(p.data.form.text,'');assert.equal(p.data.canSave,false);h.stop();
+ });
+ 
+ test('TC003 AC11 unit switch cancel retains 135jin; confirm persists 135kg only after retry',async()=>{

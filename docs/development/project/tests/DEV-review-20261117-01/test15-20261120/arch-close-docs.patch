@@ -1,0 +1,290 @@
+--- arch-close-before/docs/development/project/architecture.md
++++ docs/development/project/architecture.md
+@@ -1,10 +1,10 @@
+ # 项目外壳（project）架构设计
+ 
+-当前版本：**v2.1**。周期：**DEV-review-20261117-01**。状态：本周期可实施契约；本次仅澄清 §3.5 的 A3 回填保护，修复与回归待执行，当前整体进度见 C-019。授权 D-220；DQ-001 恢复路径由主理人按授权内技术决定 **D-221** 采纳。架构作者「立得住」。恢复入口：`docs/requirements/WORKING-CONTEXT.md` 顶 C-019。v2.0 → v2.1 的依据、基线与影响见 [A3 澄清记录](history/architecture-A3-clarification.md)。
++当前版本：**v2.2**。周期：**DEV-review-20261117-01 / TEST15**。状态：D-223授权的15BUG实现已完成，三组独立QA限定回归PASS；本稿合并已实现本地契约，不替代最终工程门槛、C/S/T独立审查或③验收。恢复入口：`docs/requirements/WORKING-CONTEXT.md` 顶 C-021。沿D-220/D-221及旧CR/ARCHITECT计数，不开新升级轮。架构作者「立得住」；v2.0→v2.1历史见 [A3澄清记录](history/architecture-A3-clarification.md)，本次合稿见 `tests/DEV-review-20261117-01/test15-20261120/arch-close-receipt.md`。
+ 
+-输入：project / expiry / ledger / weight 需求 2026-11-16-4，todo / kit 2026-11-06-3；原型 `prototype/index.html` 2026-11-06-4 修订1；审查 `.e2e/reviews/2026-11-17-full-project-review.md`；本周期 `tests/DEV-review-20261117-01/qa-intake.md`（20 个原错误场景，15 CR + DQ，未构成修复通过）。源码基线 HEAD `9000bd6402f5e5ab037e79ccf58f4644b5e257bd`；初始 manifest 见同目录 `initial-baseline.json`。本文说明目标行为，未声称源码已实现。
++输入：project/expiry/ledger/weight需求2026-11-16-4、todo/kit2026-11-06-3；原型 `prototype/index.html` 2026-11-06-4修订1。TEST15输入为同证据目录的 `qa-intake.md`、三份 `mini-{data,fields,images}-receipt.md` 及准确分段diff、三份 `qa-{data,fields,images}-record.md`。35生产文件整体基线 `test15-production-baseline.json` aggregate `24a3b80490a01103ed61b98918240e22bb82c205ac25c47cb9855952a82ca213`；HEAD `9000bd6402f5e5ab037e79ccf58f4644b5e257bd` 加既有脏工作区，不能只用HEAD代替。此前20反例/15CR+DQ初始输入仍属历史，不覆写为本次通过。
+ 
+-独立 **api-contract.md 为 N/A**：沿 D-010 零后端、零云函数、零账号决定，本次没有新增对接 API。既有设备直连识别由 `ai.js` 承接，本次不改其网络协议；不能把“本次无后端契约”说成全项目无网络请求。实际本地 JS / wx 回调契约以 §3.9 的 IF-ID 版本为准。模型见 `data-model.md` v2.0；当前任务入口为 `tasks/T-review-001.md`。旧 11 份任务属于已结束周期，不再作为本次排队清单。
++独立 **api-contract.md 为 N/A**：沿 D-010 零后端、零云函数、零账号决定，本次没有新增对接 API。既有设备直连识别由 `ai.js` 承接，本次不改其网络协议；不能把“本次无后端契约”说成全项目无网络请求。实际本地 JS / wx 回调契约以 §3.9 的 IF-ID 版本为准。模型见 `data-model.md` v2.1；TEST15任务入口为 `tasks/T-review-001-test15-contract.md` v1.1，原任务 `tasks/T-review-001.md` 保留周期回链。旧 11 份任务属于已结束周期，不再作为本次排队清单。
+ 
+ ## 1. 端组合、当前基线与范围
+ 
+@@ -12,7 +12,7 @@
+ 
+ 主库由 `utils/storage.js` 管理 expiry / ledger / weight 及偏好；todo 保留独立键与 `todo-store.js`；密钥由 `ai.js` 持有独立键。主库 **schemaVersion=5、14 根字段**；todo **version=1**；D-214 待办信封决定已生效。页面持有的列表/表单只负责展示或未提交输入，不能充当下一次整库写入的权威快照。
+ 
+-本批 A：CR-001～010 + DQ-001，覆盖读失败、失败写、读改写竞争、清空恢复、表单生命周期、来源返回、单卡错误。B：CR-011～015，覆盖压缩产物和拼图导出。OBS-1/OBS-2、S-1 原待决及其他 L3 未验仍按 C-018 / 原记录处理，不借本批关闭。
++原周期A为CR-001～010+DQ-001，B为CR-011～015；TEST15在该周期内修复15个③确认BUG，依次为数据6项、账目/体重字段与表单7项、图片2项。Q-TR-001、S1、OBS1/2及AD016/017原未决/证据缺口仍按C-021和原记录保留，不能由本次限定PASS关闭。
+ 
+ ## 2. 技术选型与最小增量
+ 
+@@ -27,7 +27,7 @@
+ 
+ 不采用仅内存快照补偿：删除后进程退出会丢补偿依据，且补偿写也会失败。不采用分片恢复日志：逐片删除途中失败会使已删片失去回滚来源。不迁移为所有业务+密钥的单信封：会牵动 todo 独立存储和密钥隔离，超出本批必要范围。普通“再换删除顺序”不能修复跨键失败。
+ 
+-新增支撑设施最多为一个无业务依赖的本地存储协调模块（例如 `utils/storage-runtime.js`）：统一原始读状态、维护操作闸门与排空能力；继续复用现有主库提交和 todo 队列。若实现能在现有模块内无循环依赖地满足同一契约，可不新建文件。新持久状态仅 §3.4 撤销日志，正常业务不依赖第二套数据库；没有通用事务框架、定时恢复进程或分布式协议。
++已用 `utils/storage-runtime.js` 统一原始读状态、维护闸门与排空能力，主库和todo保持各自队列。TEST15复用这些设施，无新增持久键、schema、依赖、后台进程或状态库；§3.4撤销日志是D-221已存在的周期设施，不是本次新方案。扫描仅增加调用内局部副本/结果与两页面展示资格；图片复用既有work-files，均不构成第二套持久状态。
+ 
+ ## 3. 系统设计
+ 
+@@ -45,10 +45,15 @@
+ 
+ - 主库继续以 `commit` 出队时的 `core.getDB()` 和模块计数为快照；页面必须在回调内重新定位业务 id、校验、修改、保存。`ledger/detail.onDelete` 不得在 commit 前删数组；同因核对所有 `storage.commit` 调用，不重构无关业务算法。拒绝/异常/写失败均保留前态，Promise reject 也必须完成回滚并释放队列。
+ - 分类新增与重命名的最终重名检查都在事务内，按最新分类集合判断，两个入口同一规则；页面提交中锁只阻止同实例重入，不代替事务内唯一性。冲突保留输入、不给“已创建”，不同名称的合法竞争都能成功。
+-- todo `mutate(fn)` **整个读→状态校验→fn→写→结果发布** 入同一队列。内部使用不再次排队的读写原语，避免等待自身；失败后队列继续可用。`clear` 与 mutate 同序。列表完成/撤销/取消完成/清除已完成必须提交动作和目标 id，不能再把 `this.tasks` 全量 `save`。add/detail 的既有 mutate 消费一起验证。页面显示可乐观反馈，但失败撤回自己动作并重读；5 秒撤销语义不改，成功埋点不能先于持久化确认。
+-- 当前公开 todo `save(tasks)` 限于底层已验证的内部写；生产页面不再调用。没有基准版本的全量替换接口不能用于业务更新；测试夹具不构成保留危险生产入口的理由。
+-- 主库重载由一个应用入口（建议 `app.reloadData({readOnly:true})`）持有新的 Promise。每次前次请求已结束后的“重试”必须重新读盘；同一在途重试可合并。读取与在飞主库提交串行，成功后统一发布 `core.DB`、`globalData.ready/loadError/corrupted`，失败维持错误。overview 与 ledger 的直接重读统一消费，避免一页恢复、其他页仍挂旧失败 Promise。
++- todo `decodeRaw` 在一次normTasks后比较原数组条数；会丢整条记录（含null、非对象、无有效标题）即 `corrupted/tasks:[]/envelope:null`，原文不回写。真缺键/空数组、合法裸数组、dueISO null/空串及既有不丢条字段归一化仍兼容；不把纯函数容错等同存储可写资格。
++- todo `mutate(fn)` **整个读→状态校验→fn→写→结果发布** 入同一队列。内部使用不再次排队的读写原语，避免等待自身；失败后队列继续可用。`clear` 与 mutate 同序。列表完成/撤销/取消完成/清除已完成必须提交动作和目标 id，不能再把 `this.tasks` 全量 `save`。add/detail 的既有 mutate 消费一起验证。损坏源在业务fn和write之前返回readFailed，清除已完成同属普通mutate；明确清空按IF03/07处理。页面显示可乐观反馈，但失败撤回自己动作并重读；5 秒撤销语义不改，成功埋点不能先于持久化确认。
++- todo页侧公开全量 `save(tasks)` 已退役，底层内部写由mutate持有；生产页面不再调用。没有基准版本的全量替换接口不能用于业务更新；测试夹具不构成保留危险生产入口的理由。
++- 页面主库重载由应用入口 `app.reloadData({readOnly:true})` 持有新的 Promise。每次前次请求已结束后的“重试”必须重新读盘；同一在途重试可合并。读取与在飞主库提交串行，成功后统一发布 `core.DB`、`globalData.ready/loadError/corrupted`，失败维持错误。overview 与 ledger 的直接重读统一消费，避免一页恢复、其他页仍挂旧失败 Promise。
+ - 总览普通重试只读，不做 seed、损坏重置、恢复写、识别或授权；清空的“重试恢复”是另一项显式维护动作。启动先执行必要恢复再读库；重新读取和旧异步结果不能越过清空闸门发布过期库。
++- **提醒IF09**：`scanAlerts(onSettled?)`/`scanFinals(onSettled?)`同步返回数组，`scanAll(onSettled?)`同步返回`{alerts,finals}`；该结果只在深副本计算，是预览而非已提交提示。真实pass在commitInternal出队时按当前DB重算；scanAll普通→终局同一事务、至多一次主写，无变化不写。内部false/throw/reject恢复修改前DB/EVER_ADDED/FAV_HINT_OFF，quiet仅安全日志、不toast；失败位不得被下一无关写提交。同步apply内发起save，不能await后嵌套同队列或延长inSyncNest到在飞窗口。
++- 完成回调一次接收`{ok,alerts,finals}`，成功给实际新增提示的隔离副本，失败给空提示；回调异常不改变提交结果。home/alert以完成结果刷新/提示，hide/unload或新一轮展示抑制迟到回调，alert完成后仅render(true)，不递归扫描。前序用户写失败后后序扫描仍可独立成功；重复扫描出队复核避免重复实际提示。无需新会话去重表。
++- **导出IF01/05**：`exportBackup(now)`在原主队列内直接调用不排队的`loadNow()`真实读LS_KEY及prefs，再`publishReady`发布结果；不得先凭旧readError拒绝恢复，也不得队列内await app.reloadData。只读、不seed/保副本重置/清损坏副本/写设备标识。校验新DB后经独立todo队列取信封并组装，主队列保持到payload完成；顺序是前写完成/回滚→导出新读→后写。维护入场/中途冲突拒产物，不等正在等自己排空的维护操作。两物理键各有读取时点，不承诺跨键原子快照。
++- settings onExport/copyExport没有pending guard；本批未新增该按钮功能。每次已准入导出请求由主队列串行并新读，同页源纠正后下一次请求应恢复。失败不给JSON/成功提示，不用冷启替代同页新读义务。
+ 
+ ### 3.3 损坏副本与恢复（CR-005）
+ 
+@@ -62,7 +67,7 @@
+ 
+ **范围与入口。** 目标为主库、todo、prefs、损坏副本、`ai.KEY_STORAGE` 五键；原始值和存在位全部保全，不使用已归一化 DB 代替原文。撤销日志键 `shelf-life-manager-v1_clear_undo` 只用于本动作，模型见 data-model §2.5。只有用户确认清空才启动；取消零写零清会话。
+ 
+-**共享闸门。** 在第一个 await 前关闭新操作准入；排空已准入的主库和 todo 操作，再读取五键快照。清空期间新业务写、内部提醒写、prefs 写、密钥 `setKey/clearKey`、todo 清空均拒绝并保留输入；不能静默排在清空后继续提交旧草稿。已准入事务的内部写使用原事务资格，不能被新闸门错误打断或嵌套排队死锁。只读业务使用旧已确认视图（含维护期间密钥的只读获取），不能暴露中途删了一半的物理库。`alerts.scanAlerts/scanFinals` 在同步乐观置位前也须检查准入，不能只挡最后的commitInternal。密钥同步接口保留形状，通过共享闸门返回 busy/recovery 原因，原有读取失败也不得冒充“已清密钥”。
++**共享闸门。** 在第一个 await 前关闭新操作准入；排空已准入的主库和 todo 操作，再读取五键快照。清空期间新业务写、内部提醒写、prefs 写、密钥 `setKey/clearKey`、todo 清空均拒绝并保留输入；不能静默排在清空后继续提交旧草稿。已准入事务的内部写使用原事务资格，不能被新闸门错误打断或嵌套排队死锁。只读业务使用旧已确认视图（含维护期间密钥的只读获取），不能暴露中途删了一半的物理库。`alerts.scanAlerts/scanFinals/scanAll` 在局部预览及内部事务准入时检查写资格；同步阶段不改共享DB，维护中返回空预览/失败完成结果，不只挡最终save。密钥同步接口保留形状，通过共享闸门返回 busy/recovery 原因，原有读取失败也不得冒充“已清密钥”。
+ 
+ **阶段与线性化点：**
+ 
+@@ -88,11 +93,15 @@
+ 
+ 设置往返仍刷新密钥可用性。保存/取消导航分开：总览来源取消 navigateBack 保留原实例/滚动，保存沿现有规则进体重首页；home/list/stats 和编辑来源仍按来源表。日期/单位子层打开时先关闭，不新增保存。
+ 
+-### 3.6 总览校验边界（CR-008）
++### 3.6 模块读取与总览/完整导出资格（CR-008 / TEST15）
+ 
+-聚合前用 L1 已有字段规则验证“本次计算所需字段”，覆盖 ledger 的 id/type/date/整数 amountFen 与 weight 的 id/date/createdAt/整数 weightG/单位等；不要通过 `Number(x)||0` 把坏数据转换成0。合法空、合法历史数据和旧版缺失后加集合仍按原迁移规则。某模块存在非法字段则该卡读取失败+查看出口，其余卡可用；无效日期的物品按 expiry 已有“日期无效”规则处理，不全部改判损坏。
++读取资格按用途区分，不能用一个严格validator替换所有模块。新保存仍是整数分/整数克；历史number或非空数字字符串只要转换为范围内安全整数，可在相应模块计算，不改写原值或类型。null/空串/布尔/对象、NaN/Infinity、小数和越界不可靠，不能Number(x)||0或取整造正常值。
+ 
+-读取/展示不删除坏记录。主库 loader 若遇“字段存在但集合类型错误”不能无标记替成 `[]`：保留原始输入及模块错误；此类无法无损回写的占位库禁普通整库写。数组内坏记录保留，不由总览过滤后回写；组合导出对此返回失败。只加所需验证与元信息，不改 ledger/weight 排序与保存算法；无效记录的修复/导入 UI 不在本批。
++- ledger模块`isReadableEntry`核对象、稳定非空id、收支type、非负安全整数createdAt和可计算amountFen；集合还核id唯一。index/stats检查完整模块集合，detail检查目标记录；坏金额/排序字段显示读取错误与真实主库重试，无假0或过滤坏条后的正常总计。未知分类保持“其他/分类异常”。
++- ledger坏日期在其他必需字段可用时可修：`not-a-date`/无效日历日进入“日期未知”底组，当前月/历史月仍可达；不纳任何月计数、汇总、分类或图表。detail显示未知，既有edit日期为空且禁存，用户明确选合法日才能保存。commit出队按id重新找最新对象合并，保source/rawText/createdAt、旁条和顺序；目标已消失则失败，取消零写。此为TEST15 ledger002接回已有编辑流程，替代旧批“无效记录修复UI不在本批”的范围限制；无导入新功能。
++- weight模块`isReadableRecord`核id、有效日期、非负安全整数createdAt、可计算范围内整数克和已有unit；集合另核id唯一。index/list/stats检查集合，detail检查目标；坏最新或上一条均为错误，不能显示正常null或丢坏样本。MA7先数值转换再累加，斤/kg只显示换算；重试经app.reloadData只读新读。
++- 总览与完整App导出保持原`ledger.isValidSummaryEntry`/`weight.isValidSummaryRecord`：原字段必须严格有效（含原本是number的整数分/克）；ledger日期必须合法，weight日期/createdAt/unit必须合法。模块兼容数字字符串不放宽这两个出口；总览单卡错误不影响其他卡。严格谓词与模块资格字段集合并不完全相同，不把谓词名视为全schema验证。
++- 数组内坏记录原样保留，不能过滤后回写；不提升为全局moduleErrors而阻断可修日期与其他模块无损普通写。写事务只改目标，失败回滚、第二无关写/cold仍保旁坏条。集合类型错误的原保护保持；**items非数组是Q-TR-001未裁冲突**，当前loader分支未改，不能拿通用表述宣称该终态已统一。非法JSON原恢复协议不变。
+ 
+ ### 3.7 图像产物（B 组）
+ 
+@@ -101,28 +110,34 @@
+ - CR-013/014：页面传 `stitchPlan({gap,width})`，gap 像素为设计坐标；预览/导出统一缩放所有 x/y/w/h 与间距，不能只缩高度。沿现有导出最大宽度和8000px总高判据，不改用户尺寸选项；明确 canvas物理尺寸/显示尺寸/导出 destWidth/Height，避免设备像素比引入隐式二次缩放。两张高100、gap40时 top2=140，总高240；宽1000缩到640时所有绘制坐标和尺寸乘0.64，四角完整。
+ - CR-015：切图批次使用固定图片/格子快照、一个进行中锁、串行 canvas 导出，记录每格 `saved|failed` 及原因。普通第3张失败仍完成其余9次尝试，最终只汇总一次。权限拒绝用既有内核分类，停止重复授权弹窗，将其余未尝试格子明确计为因权限未保存，给一次去设置出口；不把它们称已调用失败或成功。保留预览和逐格结果，不自动重复保存成功格子。
+ 
++- **TEST15 IF08 v2**：collage将实际格号传给`exportWorkCanvas(canvas,format,quality,gridIndex?)`→`workFiles.reserve(extension,gridIndex?)`，保原唯一前缀并追加`-grid-N`；九格每批1–9，参数接受1–16以兼容既有2×2/4×4。其他调用无后缀。cold清理白名单同时识别新旧自建名，不删借用源/平台tmp；在途引用释放后才删自建文件。既有canvas→官方fs.saveFile移动→同path相册→release协议未改，官方移动实测限SDK3.18.0；不承诺系统相册最终文件名。
++- 水印位置新增`tile`，沿同一drawWatermark供预览/导出：旋转-π/6（30°倾斜），stepX=文字宽+2字号、stepY=3字号，相邻行偏移stepX/2，在旋转坐标覆盖画面；单点九位置、透明度、字号与JPEG透明区域填白保持。原型缺tile入口/错行与源AC不一致，本次依kit F03-AC04/B7实现，保留差异记录、不修改原型。
++
+ ### 3.8 共享约定
+ 
+ 业务日期继续本地 `YYYY-MM-DD`；存储时间戳毫秒；App组合导出顶层 `exportedAt` 为 ISO 8601、todo独立导出的 `exportedAt` 沿现行毫秒值；金额整数分、体重整数克。内部错误码使用枚举，i18n负责用户文案；原始 error/body、用户业务数据、密钥不入遥测。无分页/服务鉴权，业务写入准入由读取状态和维护闸门判断，不能信任按钮disabled。清空失败后重试首先恢复旧状态，不能把恢复重试解释为再次授权删除。
++
++关闭统计事件沿expiry F05-AC04/DoD57：成功持久化后唯一`analytics_toggle`，对外payload只有session_id/device_id/enabled（关闭为字符串false），不带item_count。track先识别白名单/omit再决定是否访问items，关闭分支完全不读items。force只旁路同意开关；保读取资格、deviceId和字段白名单。hold/失败不上报，reportEvent抛错不阻render；本地日志name/ts不混入对外payload。
+ 
+ ### 3.9 本地接口契约表
+ 
+ | IF-ID / 版本 | 入口、调用方 | 输入/输出与约束 |
+ |---|---|---|
+-| IF-project-01 **v2** | `storage.exportBackup(now)`；设置导出 | 仍为11键core信封+todo=12键；todo保原updatedAt。主库/todo读取错误或维护未完均 `{ok:false,json:null,reason}`，不得输出假空；识别密钥/恢复日志永不导出 |
++| IF-project-01 **v3** | `storage.exportBackup(now)`；设置导出 | 主队列内loadNow真实只读刷新并发布ready，再严格校验/读todo；仍11键core+todo=12键、todo原updatedAt。返回`{ok,reason,json,todoState}`，失败json:null，reason含mainReadFailed/todoReadFailed/exportFailed及维护原因；零业务写，不嵌套同主队列、不承诺双键原子快照；隐私排除不变 |
+ | IF-project-02 v1 | 设置路由 | `?focus=expiry|ledger|todo|weight|common`；未知/缺省用默认；原生栈保来源 |
+ | IF-project-03 **v2** | `storage.clearAll()` / `recoverPendingClear()`；设置/启动 | 清空返回 `{ok,status,reason,failures,recoveryRequired}`；status=`cleared|failed|recoveryRequired|outcomeUnknown|busy`。仅cleared为ok:true；failed代表原态恢复且可继续。failures仅安全键标签/原因。`mainDeleted`退出消费者判据，可在兼容期留诊断但不得驱动会话/空态。恢复入口只撤销/判定未完成动作，不新启删除 |
+-| IF-project-04 v1 | todo信封构造/导出 | D-214：存储 `{version,tasks,updatedAt}`，独立导出增exportedAt；不重命名、不bump |
+-| IF-project-05 **v1** | storage加载、app启动/只读重试 | 原始PRESENT/ABSENT/IO_ERROR；业务 `ok|empty|corrupted|badVersion|ioError`，带 `writable/moduleErrors`。ready兑现须携最新状态，失败不是可写空库；维护状态另列，普通重试零写 |
+-| IF-project-06 **v1** | `todoStore.mutate(fn)`，所有todo业务写 | 出队读取最新状态，fn产出下一tasks；`{ok,reason,tasks}` 保留接口；reason含readFailed/notFound/saveFailed/busy/recoveryRequired。失败tasks不得冒充已保存；clear同队列；页侧全量save退役 |
++| IF-project-04 **v2** | todo信封构造/双导出 | D-214形状与version不变；非数组或normTasks丢条时exportTasksPayload抛todo_export_incomplete，调用方失败退出；读取错误不给产物，保不丢条兼容与原updatedAt；独立导出增毫秒exportedAt |
++| IF-project-05 **v2** | storage加载、app启动/只读重试及导出 | 原始PRESENT/ABSENT/IO_ERROR与业务ok/empty/corrupted/badVersion/ioError不变，带writable/moduleErrors。app.reloadData用于页面新读；export在已持有队列内loadNow+publishReady更新ready/loadError/corrupted/maintenance及版本，普通重试/导出零写，维护另列 |
++| IF-project-06 **v2** | `todoStore.mutate(fn)`，所有todo业务写 | 整个读改写同队列；归一化丢条为corrupted，在fn/write前readFailed；保空态/裸数组/dueISO及不丢条兼容。仍`{ok,reason,tasks}`，reason含readFailed/notFound/saveFailed/busy/recoveryRequired；失败tasks非持久结果，clear同队列，生产全量save退役 |
+ | IF-project-07 **v1** | 模块/全量清理成功回调 | scope todo/ledger/all；只在真实成功点失效对应草稿/识别/详情/撤销；失败取消零失效 |
+-| IF-project-08 **v1** | img/collage→kit-img→wx | 压缩保存已测path；拼接同一有序源与坐标系；切图逐格结果+汇总。无HTTP/持久图像历史；权限拒绝与系统失败分开 |
++| IF-project-08 **v2** | img/collage→kit-img→work-files→wx | 保压缩已测path/拼接同源坐标/逐格结果；可选gridIndex追加本批格号，唯一前缀及官方移动/在途/新旧自建名清理不变；水印tile预览导出同参数。无HTTP/持久图像历史，权限拒绝与系统失败分开，系统相册最终名不在已验证范围 |
++| IF-project-09 **v1** | alerts扫描→commitInternal；home/alert | 同步局部预览外形保持；可选完成回调`{ok,alerts,finals}`取实际提交结果，失败空提示并回滚DB/计数；scanAll同事务至多一写，下一无关写不得补盘失败位；两页面抑制迟到提示 |
+ 
+-上述版本变更由主理人通知 mini/QA/三审；旧 IF-03 部分删除断言、旧 todo写队列证明、旧重试/取消/图片接线通过记录对本批失效待复核。原证据只保留历史事实，不覆写为新版本PASS。
++本次IF01/04/05/06/09已按TEST15 v1.0实施并经数据组QA限定验证；IF08 v2是对图片最终实现的版本化登记，未改变已确认AC。旧同步共享置位/缓存导出测试预期已由QA迁移并保留业务正控。此次文档合并不改变代码/测试输入，不使三组有效证据无条件失效；后续实际源码/契约行为变更仍按diff重验。原IF03、旧AD各自验证范围及计数不重写。
+ 
+ ## 4. 本次平台风险适用评估
+ 
+-本次六模块 `platform-risks.md` 均存在，非缺失/N/A。以下为架构适用判断，安全席独立复核；不修改这些需求侧台账的历史状态。
++六模块 `platform-risks.md` 均存在，非缺失/N/A。下表保留原周期适用范围，TEST15实际新增证据与未验边界见表后段落；不是声称本次重跑全部平台风险。安全席独立复核，不修改需求侧台账历史状态。
+ 
+ | 路径/风险 | 本次处理与必需证据 | 明确边界 |
+ |---|---|---|
+@@ -134,17 +149,19 @@
+ | weight WT-P01/02；todo TP-02/03；ledger LP-01/02/03 | 本次验证已有确认回填、清空后旧回调失效和密钥保护；合成输入可验客户端链 | 真实录音、网络识别、域名/隐私后台未验沿旧L3。未触碰识别协议，不把它们纳成本次全链新验收 |
+ | KIT-P04/05/07、TP-01/04 | 无随机源/扫码/BMI/订阅或插件变化 | 本批N/A有明确无影响依据；其历史风险仍存在，不称已通过 |
+ 
+-2026-11-17 本席直接读取微信官方 API 正文，核对 `wx.getStorage`、`wx.getStorageInfo`、`wx.setStorage`、`wx.canvasToTempFilePath`、`wx.saveImageToPhotosAlbum`；来源定位与具体结论见本次 history 修订说明。官方 getStorage 页未给可依赖的“缺键”错误枚举，因此选 keys枚举确认。官方参数核对不代替真实项目权限/实际图片验证；平台风险台账中的旧 AppID/版本描述不作为当前IDE配置事实，当前入口以主理人C-019交接为准。
++2026-11-17 本席直接读取微信官方 API 正文，核对 `wx.getStorage`、`wx.getStorageInfo`、`wx.setStorage`、`wx.canvasToTempFilePath`、`wx.saveImageToPhotosAlbum`；来源定位与具体结论见本次 history 修订说明。官方 getStorage 页未给可依赖的“缺键”错误枚举，因此选 keys枚举确认。官方参数核对不代替真实项目权限/实际图片验证；平台风险台账中的旧 AppID/版本描述不作为当前IDE配置事实，当前入口以主理人C-021与实际执行席交接为准。
++
++TEST15新增适用证据：存储异步故障/第二写与cold、关闭白名单、同页重试已由数据/字段QA在合成数据和受控wx边界验证；图片503×307九格、800×600水印与300×200透明源有真实canvas/文件产物和实际读图。KIT-P02/P08真实系统选图/相册授权/后台声明、P03真机大图与P06其他设备/SDK仍未验，不能以这次局部PASS关闭。三份QA视觉记录只覆盖本次状态/入口，原型差异保留。
+ 
+ ## 5. 部署、任务和责任
+ 
+ 开发/测试环境为 `/Users/LXH/claude/CC Helper/miniprogram` 的既有微信开发者工具项目；不使用根目录tourist配置推断真实IDE不可用。CLI入口与GUI独占权由主理人移交，本架构席没有GUI权限。没有服务部署或新进程。
+ 
+-生产共享文件（storage/todo-store/ai/app、必要新协调模块、根项目配置、i18n）由 mini 席唯一写入；测试、断言和门禁由 QA 写；架构只写本文件/模型/任务书与本次history；主理人写决定/恢复入口/交接并唯一管理Git，当前不提交。无依赖变化；若确需变更先回主理人核范围。
++生产共享文件（storage/todo-store/ai/app、必要新协调模块、根项目配置、i18n）由 mini 席唯一写入；测试、断言和门禁由 QA 写；架构本次只写本文件/模型/TEST15任务书与arch-close证据；主理人写决定/恢复入口/交接并唯一管理Git，当前不提交。无依赖变化；若确需变更先回主理人核范围。
+ 
+-任务顺序与固定出口见 T-review-001：A1持久化基础 → A2全清恢复/模块边界 → A3生命周期和总览；B1压缩 → B2拼图（与A逻辑独立，N=2下由主理人串行派）。每段先原反例正确行为、再失败后第二次写/冷读或真实成品，再适用模拟器入口；完整A/B关闭须QA及三审/评审官结论，作者自查不替代。
++原A1/A2/A3/B1/B2任务回链保留。TEST15三组数据→字段→图片均已由mini实现、独立QA完成限定回归；当前退出转root安排最终六工程QA及C/S/T/评审官。单组PASS不能替代全周期完成或用户转③复裁。本次架构仅改三份文档及arch-close证据，生产/正式测试只读。
+ 
+-业务 schema维持5/todo1；新增恢复日志的兼容、备份、停止与回退见 data-model §4。没有日志时新旧业务键兼容；**日志未完成期间不得回退到不认识日志的旧代码**。代码回退前须新版本完成恢复/日志清除并冷读验数；失败保留新版恢复能力继续前向修复。
++业务 schema维持5/todo1；D-221既有恢复日志的兼容、备份、停止与回退见 data-model §4。没有日志时新旧业务键兼容；**日志未完成期间不得回退到不认识日志的旧代码**。代码回退前须新版本完成恢复/日志清除并冷读验数；失败保留新版恢复能力继续前向修复。
+ 
+ 视觉输入：`docs/requirements/project/prototypes/{design-direction,design-tokens}.md`、weight与kit同路径、`prototype/index.html`。本批视图为 `project-overview*`、`mp-app-settings`、`mp-todo-export`、weight add及kit `mp-kit-img/mp-kit-collage`（后两者运行时注入锚）；页面层只修必要错误/进行态和接线，不另定风格。
+ 
+@@ -153,3 +170,9 @@
+ AS-1 已由 D-213 收口；ARCH-02 已由 D-214 收口。AS-review-01 为 **D-221 授权内团队技术决定**，不存在待用户选择的技术项。当前阻塞为实现和必要验证尚未执行，不是缺审批。修复次数0；本次是常规设计，不消耗失败升级轮次。
+ 
+ 本席只完成架构/模型/任务设计与源代码核对。源码/测试未改，所有本周期修复结果、迁移/恢复演练、原生入口和图像成品均 **NOT-RUN**；历史L3未验继续保持。旧稿原样保存在 `history/DEV-review-20261117-01-before/`；本次修订理由/官方读取与证据影响见 `history/DEV-review-20261117-01-architecture-changes.md`。
++
++## 7. TEST15 当前合稿与验证状态（v2.2）
++
++§6是v2.0设计时点历史，不代表当前未实现。当前35生产基线在合稿前后均由manifest核验，三组QA结果按各自版本保留：数据6BUG/256自动测试及三组原生链限定PASS；字段7BUG/254自动测试与6组原生链限定PASS；图片2BUG/180影响测试PASS，随后仅4目标重跑PASS（其余176未再次运行），6验证组及实际产物限定PASS。分组有交叉不相加成全仓测试总数；QA方法失败/原反例原件未抹去。具体输入测试manifest及限制见三份qa-*-record与arch-close-receipt。
++
++本次是架构作者一致性核对，未发现所合IF的新增实现冲突，不是独立C/S/T或QA签字。最终工程门槛、独立审查/裁定、③复裁仍待后续；Q-TR-001只阻items非数组终态，S1/OBS/AD016/017保持。根因与旧升级关联按qa-intake §5/TEST15任务书§7，不按共享文件归同因，也不重置原CR/ARCHITECT额度。
+--- arch-close-before/docs/development/project/data-model.md
++++ docs/development/project/data-model.md
+@@ -1,6 +1,6 @@
+ # 项目数据模型（本地存储）
+ 
+-模型版本：**v2.0**。周期：**DEV-review-20261117-01**。契约：`architecture.md` v2.0 §3.9（IF-project-01～08）。需求：project/expiry/ledger/weight 2026-11-16-4，todo/kit 2026-11-06-3；授权D-220、恢复方案D-221。源码基线HEAD `9000bd6402f5e5ab037e79ccf58f4644b5e257bd`；本文件是目标契约，新增恢复状态尚未实现/验证。
++模型版本：**v2.1**。周期：**DEV-review-20261117-01 / TEST15**。契约：`architecture.md` v2.2 §3.9（IF-project-01～09）。需求project/expiry/ledger/weight 2026-11-16-4、todo/kit 2026-11-06-3；授权D-220/D-221/D-223。业务schema5/todo1及持久键不变。TEST15 35生产文件基线 `tests/DEV-review-20261117-01/test15-20261120/test15-production-baseline.json` aggregate `24a3b80490a01103ed61b98918240e22bb82c205ac25c47cb9855952a82ca213`，包含HEAD9000bd6后的既有工作区修改。三组限定QA PASS已记录，最终工程检查和独立审查待完成；原v2.0“尚未实现”是设计时点历史。
+ 
+ 零后端D-010，表/集合/服务鉴权/数据库索引N/A。所有路径相对项目根；独立api-contract N/A依据见architecture文首。
+ 
+@@ -13,7 +13,7 @@
+ | `shelf-life-manager-v1_corrupted`，storage.CORRUPTED_KEY | 主库损坏原值，通常原始JSON文本 | 副本读回校验成功才允许重置；保留/清理时点见§3 |
+ | `ai.KEY_STORAGE`（定义唯一在ai.js） | 本机识别密钥字符串，独立于主库 | 维护期间禁止修改；清空撤销日志会短暂持有内部副本 |
+ | `shelf-life-manager-v1_todo`，todoStore.TODO_KEY | `{version:1,tasks,updatedAt}`；兼容历史裸数组 | 信封不变，整个读改写串行；D-214已确认 |
+-| **`shelf-life-manager-v1_clear_undo`** | DQ-001完整撤销日志，独立 `version:1` | **唯一新增持久键**；临时内部恢复，绝不导出/遥测，成功/回滚完整后移除 |
++| **`shelf-life-manager-v1_clear_undo`** | DQ-001完整撤销日志，独立 `version:1` | D-221已存在的周期恢复键，**TEST15无新增键**；临时内部恢复，绝不导出/遥测，成功/回滚完整后移除 |
+ 
+ 业务字段里的version与日志version相互独立；新增维护键不假装业务schema迁移。无图像历史、无表单持久化；todo草稿表与weight-handoff仍仅进程内。
+ 
+@@ -33,13 +33,15 @@
+ | deviceId | 设备内去重标识；不是账号/鉴权令牌。未知读状态不得生成并写空库；既有合法缺失初始化保留 |
+ | lastCategory/lastShelfByCat | expiry记忆态；清空失败恢复原状，成功重置 |
+ 
+-旧版本**缺失**后来引入字段可补原定义默认值；**字段存在且类型错误**不等同缺失。模块读取错误单独带在load结果，不能为凑14字段把非法集合静默丢弃再保存。数组中的坏记录不被总览自动删除；聚合错误不改变持久内容。
++旧版本**缺失**后来引入字段可补原定义默认值；**字段存在且类型错误**不等同缺失。模块读取错误单独带在load结果，不能为凑14字段把非法集合静默丢弃再保存。数组中的坏记录不被总览自动删除；聚合错误不改变持久内容。items非数组的原重置分支属于Q-TR-001未裁冲突，TEST15未改，不能据本通用约束宣称其终态已统一。
++
++模块计算副本与原持久字段分开：ledger/weight模块可计算number或非空数字字符串（转换后为原范围内安全整数），不回写类型；总览/完整App导出继续要求原number整数。ledger模块还核id/type/createdAt，日期无效单独进入“日期未知”可修组，不入月统计；weight模块核id/date/createdAt/unit，坏最新/上一条错误。模块集合拒重复id；detail核目标。此读取资格不改变保存字段类型、schema或原数组，也不把数组内字段错误升级为全局禁止其他模块无损写。编辑出队按稳定id合并最新对象，保元字段、旁条和顺序，失败快照回滚。
+ 
+ ### 2.2 todo信封与事务结果
+ 
+ `{version:1,tasks:Array,updatedAt:number}`，updatedAt为最后一次成功业务写时间戳毫秒；合法不存在的读出信封updatedAt=0。元素字段与todo现行L1保持；历史裸数组可读、不另迁移键名。
+ 
+-读状态 `empty|ok|corrupted|badVersion|ioError`：前两者有合法envelope，其余envelope=null；仅`!isReadError(state)`允许普通mutate。`tasks:[]`只是错误返回占位时不能触发写入/空态。mutate输出 `{ok,reason,tasks}`，失败时tasks不得标作持久化结果。无新分页或数据库索引。
++读状态 `empty|ok|corrupted|badVersion|ioError`：前两者有合法envelope，其余envelope=null；仅`!isReadError(state)`允许普通mutate。IF06 v2在decodeRaw归一化后核条数，丢整条记录（含null）即corrupted，在业务fn/write前返回readFailed；不发布过滤后的成功集合。`tasks:[]`只是错误返回占位时不能触发写入/空态。mutate输出 `{ok,reason,tasks}`，失败时tasks不得标作持久化结果。合法裸数组及dueISO null/空串保兼容；非法repeat/缺id等既有不丢条归一化继续，读取零写。清除已完成仍是普通mutate；明确清空沿IF03/07，不以错误占位执行局部清洗。无新分页或数据库索引。
+ 
+ ### 2.3 prefs与损坏副本
+ 
+@@ -52,10 +54,10 @@
+ | 面 | 现行信封 | 本批失败条件 |
+ |---|---|---|
+ | core.exportPayload | 11键：schemaVersion/exportedAt/threshold/notify/dnd/analytics/categories/items/weights/weightSettings/ledgerEntries | 由App组合入口先确认完整性；不直接拿错误占位当正常导出 |
+-| App组合导出IF-01 | 上述11键+todo=12；todo为同构信封，updatedAt取原值 | 主库或todo未知/坏数据/维护未完返回失败，json:null |
+-| todo独立导出IF-04 | `{version,tasks,updatedAt,exportedAt}` | isReadError时失败，合法空仍允许 |
++| App组合导出IF-01 v3 | 上述11键+todo=12；todo为同构信封，updatedAt取原值 | 主队列内loadNow真实新读、publishReady后严格校验，再读独立todo；未知/不合完整出口资格/维护冲突失败json:null；零业务写 |
++| todo独立导出IF-04 v2 | `{version,tasks,updatedAt,exportedAt}` | isReadError时失败；构造器遇非数组/归一化丢条抛todo_export_incomplete，不能缩短后成功；合法空仍允许 |
+ 
+-D-214已生效，不再挂ARCH-02待决。App组合导出顶层exportedAt为ISO时间字符串，todo独立导出exportedAt沿现行毫秒值（todo.exportTasksPayload），本批不变更已有类型；日志、密钥、deviceId及既有未导出设备状态不进三种导出面。内部撤销日志不对用户承诺导回功能。
++D-214已生效，不再挂ARCH-02待决。App组合导出顶层exportedAt为ISO时间字符串，todo独立导出exportedAt沿现行毫秒值（todo.exportTasksPayload），本批不变更已有类型；日志、密钥、deviceId及既有未导出设备状态不进三种导出面。内部撤销日志不对用户承诺导回功能。导出IF05 v2与在飞主写同队列排序，不在队列内等待公开reload/load；主库与todo各有读时点，不承诺跨物理键原子快照。settings导出本无pending guard，本批只保证每次准入请求串行与新读，不增按钮防重要求。
+ 
+ ### 2.5 完整撤销日志（D-221）
+ 
+@@ -94,13 +96,15 @@
+ | rollingBack / recoveryRequired | 日志仍保全，读旧状态、恢复未完 | 仅恢复与校验/日志清理；不导出伪完整数据 |
+ | outcomeUnknown | 最后日志删除结果未知，不能断言成功或已回滚 | 仅查明日志/目标键；确认存在走回滚，确认不存在且目标全空走成功 |
+ 
++IF09的扫描预览仅为调用内深副本，不是持久状态；出队重算才修改alerted/handledAt。commitInternal失败恢复本次前DB和EVER_ADDED/FAV_HINT_OFF，不留待无关写补盘；成功完成回调给隔离的实际提示，失败空提示，页面展示资格仅进程内。没有新会话去重键/队列/状态表。analytics_toggle先白名单再决定是否读取item_count，关闭仅session_id/device_id/enabled三字段；不含业务正文/损坏原文/密钥。
++
+ 全清状态流以architecture §3.4为准。**cleared**：五原键及日志确认不存在，再重置DB/计数并失效全会话；**failed**：五原键恢复确认、日志清除、同进程临时态未失效，之后合法新写可继续。可恢复中间态不是“接受部分删除”。取消不进入上述维护状态。
+ 
+ 主库与todo仍是独立物理键；正常业务分别串行，但全清用共同维护闸门排空并独占这两队列和密钥/prefs写路径。主库快照在修改前；todo的读改写整体出队；不存在跨页面旧全量快照覆盖。仅todo清空成功使用todo作用域失效，不借用all。
+ 
+ ## 4. 初始化、兼容、恢复与回退
+ 
+-**本批无业务数据迁移**：v5/todo1及v1～v4读时迁移规则保持。新版本启动先检查日志并完成恢复/判定，然后允许正常load和必要初始化写。读重试只读；清空“重试恢复”独立，不自动再次删除。每次恢复有界，失败保日志和可恢复状态，不循环刷盘。
++**TEST15无业务数据迁移/新增键**：v5/todo1及v1～v4读时迁移规则保持。新版本启动先检查日志并完成恢复/判定，然后允许正常load和必要初始化写。读重试只读；清空“重试恢复”独立，不自动再次删除。每次恢复有界，失败保日志和可恢复状态，不循环刷盘。
+ 
+ **兼容窗口：** 没有日志时旧新代码识别同一组业务键；有日志或其存在性未知时不允许用不认识它的旧代码继续运行，旧代码可能把部分库当空并覆盖。代码回退前必须由新版恢复五键、移除日志、冷读验数；若无法完成，不回退业务代码，保留日志并前向修复恢复路径。成功清空后的删除由用户确认，本批不承诺撤销已完成清空。
+ 
+@@ -108,6 +112,10 @@
+ 
+ **测试备份与执行责任：** QA在授权合成测试存储内先保存五原键+日志的存在位/原始值（密钥仅合成；保护现有模拟器数据），执行T-review-001的逐失败点和中断恢复矩阵，再逐键恢复测试前状态。mini负责恢复实现；QA独立核冷启数据/失败后的第二写与实际无日志残留；主理人确认集成基线与Git。任何演练失败停止本段出门，不能以文档替代执行。
+ 
+-旧v4→v5迁移用例M1～M10仍可作相应历史依据，旧M11仅“failures非空”不足以证明本次全保留，改用TC-review-DQ-001；原结果保留不改。回退到v3及更早仍无保证；defaultTool偏好被D-187移除的既有决定不重开。
++旧v4→v5迁移用例M1～M10仍可作相应历史依据，旧M11仅“failures非空”不足以证明D-221全保留，沿TC-review-DQ-001；原结果保留不改。回退到v3及更早仍无保证；defaultTool偏好被D-187移除的既有决定不重开。
+ 
+-状态：本模型仅设计完成，新增日志、恢复和兼容回退演练均 **NOT-RUN**。旧v1.1原稿及本次变更理由见 `history/DEV-review-20261117-01-before/`、`history/DEV-review-20261117-01-architecture-changes.md`。
++历史状态：v2.0落盘时模型仅设计完成，其日志/恢复/回退当时NOT-RUN；旧v1.1原稿及原变更理由仍见 `history/DEV-review-20261117-01-before/`、`history/DEV-review-20261117-01-architecture-changes.md`。当前TEST15三组实现及限定QA结果见同目录三份qa-*-record，不据本次合稿追认未重验的旧恢复演练。
++
++图片IF08 v2不进入业务库：work-files原唯一文件名可选加-grid-1…16，九格批内1…9；清理白名单兼容新旧自建名，在途文件释放后清理，借用源/平台tmp不强删。无命名迁移脚本或图像历史键；官方移动仅SDK3.18.0实测，真实相册最终命名未验。tile位置是页面参数，不是新增持久字段。
++
++当前验证/作者核对范围：35生产基线未改，数据/字段/图片QA按各自测试基线限定PASS；本模型仅更新已实现字段资格/调用状态与证据映射。无新增持久迁移执行义务，既有D-221有日志时不得回退旧版的兼容窗口仍适用。最终工程门槛与C/S/T/评审官、③复裁仍待执行，Q-TR-001/S1/OBS/AD016/017不关闭。
+--- arch-close-before/docs/development/project/tasks/T-review-001-test15-contract.md
++++ docs/development/project/tasks/T-review-001-test15-contract.md
+@@ -1,16 +1,16 @@
+ # T-review-001-TEST15 有限技术契约补充（mini-frontend）
+ 
+-周期：**DEV-review-20261117-01 / TEST15**；日期：2026-11-20；作者：架构师 `/root/arch_test15_contract`。按 task-brief 模板适配为三个技术问题及关闭事件的合并任务书。本稿 **v1.0，设计就绪/实现与验证 NOT-RUN**，不是新的正式 ARCHITECT 升级或独立验收。
++周期：**DEV-review-20261117-01 / TEST15**；日期：2026-11-20；作者：架构师 `/root/arch_test15_contract`。按 task-brief 模板适配为三个技术问题及关闭事件的合并任务书。本稿 **v1.1，已实现契约合稿/勘误**，当前映射architecture v2.2/data-model v2.1；v1.0设计时点及原字节保存在 `tests/DEV-review-20261117-01/test15-20261120/arch-close-before/`。三组限定QA结果见§9，最终工程与独立审查待完成，不是新的正式 ARCHITECT 升级或独立验收。
+ 
+-授权/恢复入口：D-223、`docs/requirements/WORKING-CONTEXT.md` 顶部 C-021；接入：`tests/DEV-review-20261117-01/test15-20261120/qa-intake.md`（尤其 §5/6）。需求 project/expiry/ledger/weight `2026-11-16-4`、todo/kit `2026-11-06-3`；沿 architecture v2.1 §3.2/3.6/3.9、data-model v2.0。原本地 IF 在 architecture 承载，本次增量优先按本稿版本执行，主理人通知 mini、QA、C/S/T，实施收口后再合并 current 大稿，不要求先改多份当前状态。
++授权/恢复入口：D-223、`docs/requirements/WORKING-CONTEXT.md` 顶部 C-021；接入：`tests/DEV-review-20261117-01/test15-20261120/qa-intake.md`（尤其 §5/6）。需求 project/expiry/ledger/weight `2026-11-16-4`、todo/kit `2026-11-06-3`；沿 architecture v2.1 §3.2/3.6/3.9、data-model v2.0。原v1.0增量已合入architecture v2.2 §3.9作为当前IF目录；本稿保留设计推导、回归义务和计数归属。主理人同步mini、QA、C/S/T；本次仅文档合稿，不改变源码行为或增加验证门槛。
+ 
+-代码基线：HEAD `9000bd6402f5e5ab037e79ccf58f4644b5e257bd` + 已有脏工作区；本次 264 项 `initial-baseline.json` verify PASS，aggregate `4dca28aeb4fba9c1e9070bbb1d7b5b3f6f88a8fbdb0ab79f176bbbe3a8f024fa`，`changed_files=[]`。原字节在同目录 `before/`。不是只按 HEAD 标版本。包磁盘 `2026-11-19-evidence-closure-v1`，角色热加载版本 unknown；实际已读 arch-grill、coding、documents、runtime、delivery 和 task-brief 模板。N=2 含 root，本席未再委派，只有本文件写权限；生产/测试只读，无 GUI/CLI、提交或进程操作。
++v1.0初始代码基线（以下为当时核验历史，当前35生产基线见§9）：HEAD `9000bd6402f5e5ab037e79ccf58f4644b5e257bd` + 已有脏工作区；本次 264 项 `initial-baseline.json` verify PASS，aggregate `4dca28aeb4fba9c1e9070bbb1d7b5b3f6f88a8fbdb0ab79f176bbbe3a8f024fa`，`changed_files=[]`。原字节在同目录 `before/`。不是只按 HEAD 标版本。包磁盘 `2026-11-19-evidence-closure-v1`，角色热加载版本 unknown；实际已读 arch-grill、coding、documents、runtime、delivery 和 task-brief 模板。N=2 含 root，本席未再委派；v1.0仅本文件可写，v1.1按arch-close-dispatch只写三份架构文档及arch-close证据；生产/测试只读，无 GUI/CLI、提交或进程操作。
+ 
+ ## 1. 选定方案与范围
+ 
+ **沿现有本地存储、主库队列、todo 队列、维护闸门和读取状态完成；不新增依赖、持久键、后台进程、状态库或通用验证框架。** D-010 零后端、既有原生小程序与 D-214 信封继续适用，无需新选型 grill。HTTP、服务身份、管理端、数据库迁移均 N/A；本机操作资格仍由读取状态和维护闸门确定，不以 UI disabled 代替。
+ 
+-本稿直接覆盖 G1 todo001/002/003，G2 expiry003，G3 ledger002/003、weight005、expiry001，G6 expiry004；其余7项按 qa-intake 的已定 AC 直接修复，不由本稿重定业务。必须保留 G4/G5 后续工作，不因本稿完成宣称15BUG已修复。
++本稿直接覆盖 G1 todo001/002/003，G2 expiry003，G3 ledger002/003、weight005、expiry001，G6 expiry004；其余6项按 qa-intake 的已定 AC 直接修复，不由本稿重定业务。必须保留 G4/G5 后续工作，不因本稿完成宣称15BUG已修复。
+ 
+ 有限文件族：
+ 
+@@ -93,7 +93,7 @@
+ 3. 在同一主队列事务内，用该次新读DB进行既有严格 ledger/weight完整性校验，再读取 todo（独立todo队列，不回调主库队列）。todo失败整次失败；成功使用已有 core 11键信封+todo共12键，todo updatedAt 取原值，顶层 exportedAt ISO、独立todo exportedAt毫秒继续不变。密钥/撤销日志/deviceId等仍排除。
+ 4. 主队列占用到 payload 完成。顺序为“前序用户写完成或回滚→本次新读/组装→后序用户写”，绝不先读取一半再释放主队列给另一写覆盖。todo读有自己的线性化点，本契约不承诺两物理键跨库原子快照，不为此引入双库锁。
+ 5. 若维护在异步读期间申请，沿现有准入/排空机制处理：该已准入任务须完成/失败并释放，维护才删键；若后续todo读不再准入，整次导出busy，不用维护影子当正常完整备份。组装前再次检查维护状态，不发跨维护窗口产物。不得等待一个正等主队列排空的维护任务。
+-6. 同页每次独立按钮重试触发新LS_KEY读；已在飞按钮按现有pending防重。失败后再修正源，第三次同页可成功；读取失败不能在失败路径写旧缓存“恢复”。外部改源仅用于测试证明新读，真实坏日期仍须从既有编辑入口校正。
++6. 同页每次已准入导出请求均由主库队列串行并触发新LS_KEY读。**v1.1勘误：settings onExport/copyExport原本没有pending guard；v1.0“按现有pending防重”是现状假设错误，本批未新增也不要求新增该按钮功能。**失败后再修正源，第三次同页可成功；读取失败不能在失败路径写旧缓存“恢复”。外部改源仅用于测试证明新读，真实坏日期仍须从既有编辑入口校正。
+ 
+ 导出只读失败→后续正常业务写→冷读同样检查保全。旧导出缓存成功测试须按新读前置设置真实存储，不再只 `core.setDB` 伪装读取成功。不新建通用loader、第三队列或缓存版本库。
+ 
+@@ -145,8 +145,18 @@
+ 
+ **唯一已知真实业务冲突仍为 Q-TR-001：**合法JSON的 items 非数组到底保副本后重置还是保原文单模块错误，expiry PRD DoD20 与 project A29/IF05存在不同终态。保持当前分支，交①/用户裁定，不阻本次15项已确认反例。没有其他新选型/常规实现审批问题。
+ 
+-## 8. 架构回执
++## 8. v1.0 初始架构回执（历史时点）
+ 
+ 本次只完成离线源规则/源码核对与可实现设计，生产、测试、③证据未改。当前必需业务结果均 **NOT-RUN**。已解决的技术选择是：todo丢条源拒写/拒导出；ledger日期可修与金额错误、weight计算错误分开；扫描局部预览+事务回滚+两消费者完成接线；导出在同主队列内真实只读重载；关闭事件先白名单再按需计数。
+ 
+ 下一步：root同步本稿IF版本并派mini按G1→G2→G3（G6可随共享段）实施，达到各首段闭合标准即交QA；G4/G5按qa-intake并入总15BUG闭环。本稿不分配未知development_bug_id、不自造fix_attempt_id、不改变旧CR/升级账、不改③结论。
++
++## 9. v1.1 当前合稿回执（2026-11-20）
++
++15BUG已实施：数据8文件、字段21文件、图片6文件；35生产整体manifest aggregate `24a3b80490a01103ed61b98918240e22bb82c205ac25c47cb9855952a82ca213`。三组独立QA记录分别为 `qa-data-record.md`（6BUG、256自动测试限定PASS）、`qa-fields-record.md`（7BUG、254自动测试限定PASS）、`qa-images-record.md`（2BUG、180影响PASS；最后仅4目标重跑PASS，未再次运行其余176）。各组原生方法/受控边界/视觉范围见原记录，不相加为全仓通过，不据本稿关闭③BUG。
++
++实现映射已合入architecture v2.2与data-model v2.1：IF01 v3、IF04/05/06 v2、IF09 v1保持v1.0语义；IF08升v2登记实际图片可选gridIndex→唯一前缀后-grid-N与新旧自建名清理、tile 30°/隔行半步/预览导出同参。九格每批1–9，工作参数兼容1–16；保持官方saveFile移动/在途引用/借用源边界。原型缺tile/错行按已确认kit源AC实现，原型不改，真机相册最终名不在已验证范围。
++
++模块实际资格另明确：ledger/weight集合核唯一id与必要排序createdAt；详情核目标；module数值字符串兼容与总览/完整导出的原number整数谓词分开。ledger未知日期保已有编辑通路，weight MA7数值累加；不升级全局moduleErrors、不加通用schema。统计关闭先白名单且完全不读items。§4条6是文字纠错，不能转成未报告的新按钮需求。
++
++架构作者核对三组回执、准确diff和QA限定结果，未发现所合IF的新增实现冲突；该结论不是独立审查。原测试预期迁移/方法失败/修前反例保留；本次无schema/键/依赖变化，无业务源码/测试修改，不使已有效限定QA无条件失效。详细改动与输入哈希见 `tests/DEV-review-20261117-01/test15-20261120/arch-close-receipt.md`。下一步root安排六工程QA、独立C/S/T与裁定；Q-TR-001/S1/OBS/AD016/017保持，原CR/ARCHITECT计数不重置。

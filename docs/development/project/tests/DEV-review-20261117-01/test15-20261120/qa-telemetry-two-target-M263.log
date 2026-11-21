@@ -1,0 +1,19 @@
+小程序守卫（minicheck）  2026-11-20 05:36:06
+仓库根     /private/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/test15-telemetry-controls-oq298ffw
+
+【A1 骨架齐全】
+
+【A2 L1 等价且可测】
+
+【A3 存储层合规（§14.4 ①③④⑤）】
+
+【A4 迁移清单逐行落地（§14.4）】
+
+【A5 禁止项守卫】
+
+【A6 三闸不退步】
+  ✗ 埋点口径剔除示例数据：`item_count` 与 `home_view` 三态计数都不含示例件（DoD 42） → `item_count` 应剔除示例件（期望 1），实得 3（DoD 42）
+
+==============================================
+❌ 小程序守卫失败 1 项：
+   - 埋点口径剔除示例数据：`item_count` 与 `home_view` 三态计数都不含示例件（DoD 42） → `item_count` 应剔除示例件（期望 1），实得 3（DoD 42）

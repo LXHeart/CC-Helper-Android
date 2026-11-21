@@ -1,0 +1,129 @@
+[
+  {
+    "label": "ledger-amount",
+    "flags": {
+      "item": false,
+      "ledger": true,
+      "todo": false,
+      "weight": false
+    },
+    "modulePath": "pages/ledger/index",
+    "moduleError": false,
+    "badRawUnchanged": true,
+    "retry": false,
+    "recovered": null,
+    "newReads": 0,
+    "writes": 0
+  },
+  {
+    "label": "ledger-date",
+    "flags": {
+      "item": false,
+      "ledger": true,
+      "todo": false,
+      "weight": false
+    },
+    "modulePath": "pages/ledger/index",
+    "moduleError": false,
+    "badRawUnchanged": true,
+    "retry": false,
+    "recovered": null,
+    "newReads": 0,
+    "writes": 0
+  },
+  {
+    "label": "ledger-array",
+    "flags": {
+      "item": false,
+      "ledger": true,
+      "todo": false,
+      "weight": false
+    },
+    "modulePath": "pages/ledger/index",
+    "moduleError": true,
+    "badRawUnchanged": true,
+    "retry": true,
+    "recovered": {
+      "item": false,
+      "ledger": false,
+      "todo": false,
+      "weight": false
+    },
+    "newReads": 3,
+    "writes": 0
+  },
+  {
+    "label": "weight-value",
+    "flags": {
+      "item": false,
+      "ledger": false,
+      "todo": false,
+      "weight": true
+    },
+    "modulePath": "pages/weight/index",
+    "moduleError": false,
+    "badRawUnchanged": true,
+    "retry": false,
+    "recovered": null,
+    "newReads": 0,
+    "writes": 0
+  },
+  {
+    "label": "weight-date",
+    "flags": {
+      "item": false,
+      "ledger": false,
+      "todo": false,
+      "weight": true
+    },
+    "modulePath": "pages/weight/index",
+    "moduleError": false,
+    "badRawUnchanged": true,
+    "retry": false,
+    "recovered": null,
+    "newReads": 0,
+    "writes": 0
+  },
+  {
+    "label": "weight-array",
+    "flags": {
+      "item": false,
+      "ledger": false,
+      "todo": false,
+      "weight": true
+    },
+    "modulePath": "pages/weight/index",
+    "moduleError": true,
+    "badRawUnchanged": true,
+    "retry": true,
+    "recovered": {
+      "item": false,
+      "ledger": false,
+      "todo": false,
+      "weight": false
+    },
+    "newReads": 3,
+    "writes": 0
+  },
+  {
+    "label": "valid",
+    "item": false,
+    "ledger": false,
+    "todo": false,
+    "weight": false
+  },
+  {
+    "label": "empty",
+    "item": false,
+    "ledger": false,
+    "todo": false,
+    "weight": false
+  },
+  {
+    "label": "old",
+    "item": false,
+    "ledger": false,
+    "todo": false,
+    "weight": false
+  }
+]

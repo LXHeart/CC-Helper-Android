@@ -1,0 +1,43 @@
+TAP version 13
+# Loaded in-memory inverse: order
+# Subtest: TC012-01 reorder/delete agree in source, plan, preview and exported draw
+not ok 1 - TC012-01 reorder/delete agree in source, plan, preview and exported draw
+  ---
+  duration_ms: 8.734584
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/review-b2-collage.test.js:26:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    -   'C',
+        'A',
+    +   'B'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'C'
+    1: 'A'
+  actual:
+    0: 'A'
+    1: 'B'
+  operator: 'deepStrictEqual'
+  stack: |-
+    /Users/LXH/claude/CC Helper/miniprogram/tests/review-b2-collage.test.js:28:9
+    using (/Users/LXH/claude/CC Helper/miniprogram/tests/review-b2-collage.test.js:22:63)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 67.259375

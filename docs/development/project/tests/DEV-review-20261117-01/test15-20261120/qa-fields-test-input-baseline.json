@@ -1,0 +1,64 @@
+{
+  "schema": "fused-file-baseline-v1",
+  "algorithm": "sha256(utf8(LF.join(sorted_path + \":\" + sha256(file_bytes))));no-final-LF",
+  "path_base": "project-root",
+  "root": "/Users/LXH/claude/CC Helper",
+  "files": [
+    {
+      "path": "miniprogram/tests/_page-helpers.js",
+      "size": 8666,
+      "sha256": "a6fdef7808fd49ffa309f4373ea499064a20cf6d346bb523c9a264b61204ec9d"
+    },
+    {
+      "path": "miniprogram/tests/_review-a1-fixture.cjs",
+      "size": 3361,
+      "sha256": "c74627e3dcc622a5579ecfc868134d0b271727977b4789e2153adb9284118e44"
+    },
+    {
+      "path": "miniprogram/tests/_review-a2-fixture.cjs",
+      "size": 4113,
+      "sha256": "4241963721fd7730e94d1c876d9c9bfde89509bf04c3130a88c7edd37602ce6b"
+    },
+    {
+      "path": "miniprogram/tests/ledger.test.js",
+      "size": 35014,
+      "sha256": "75e533d9cf9e04266b6e293bd6459e072910178f8e9d13c6a36a32622e385c8c"
+    },
+    {
+      "path": "miniprogram/tests/review-a2-pages.test.js",
+      "size": 10185,
+      "sha256": "5700a53ed5d4b6a66de20bb1e12ff1acf2dc0e13ff1d8614c1cbfd32404b530d"
+    },
+    {
+      "path": "miniprogram/tests/review-a3-02-intent.test.js",
+      "size": 9824,
+      "sha256": "af904de092be839c40080dd6b03beaad0f07421f202503f787053704fb9ed10e"
+    },
+    {
+      "path": "miniprogram/tests/review-a3-overview.test.js",
+      "size": 5857,
+      "sha256": "933c10007d54de60198a8787997d817484c6356dff78ed8402fa59422174adf3"
+    },
+    {
+      "path": "miniprogram/tests/review-test15-fields.test.js",
+      "size": 14191,
+      "sha256": "c956581a0491da56b47750229d87eaa36a1c25a1012791b05a5eb3f1f37c6338"
+    },
+    {
+      "path": "miniprogram/tests/t-ledger-001-pages.test.js",
+      "size": 25859,
+      "sha256": "72ddfe5229f8497368412a2ec337e10d833da1d581d8645f24158381bfe7b410"
+    },
+    {
+      "path": "miniprogram/tests/t-weight-001-pages.test.js",
+      "size": 40468,
+      "sha256": "62df329e7cf7fec5525109e7704823c5b75182a74b9388ac2a0872fe26ace732"
+    },
+    {
+      "path": "miniprogram/tests/weight.test.js",
+      "size": 34649,
+      "sha256": "89e91455eb15fbf40351931a7f9f25dc20f2d7ca13ba662a8e29a25a20f4137f"
+    }
+  ],
+  "aggregate_sha256": "04059d7285dc698691b9213f8b0b9c4bbfd2c485a8513e1d2c09a828743758c6"
+}

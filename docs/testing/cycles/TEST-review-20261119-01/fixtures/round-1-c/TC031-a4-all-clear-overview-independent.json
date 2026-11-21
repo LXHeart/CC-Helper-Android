@@ -1,0 +1,42 @@
+{
+  "name": "TC031-a4-all-clear-overview",
+  "expected": {
+    "items": {
+      "expired": 0,
+      "expiring": 0,
+      "active": 0
+    },
+    "itemsDirectOnly": true,
+    "expense": 0,
+    "income": 0,
+    "count": 0,
+    "todoDue": 0,
+    "todoOverdue": 0,
+    "weightValue": null,
+    "weightDelta": null,
+    "unit": "jin"
+  },
+  "actual": {
+    "itemExpired": 0,
+    "itemExpiring": 0,
+    "itemActive": 0,
+    "ledgerExpense": "¥0.00",
+    "ledgerIncome": "今日收入 ¥0.00",
+    "ledgerCountText": "今日 0 笔",
+    "todoDue": 0,
+    "todoOverdue": 0,
+    "weightValue": "",
+    "weightUnit": "",
+    "weightDate": "",
+    "weightDeltaText": "",
+    "weightHint": "还没有体重记录",
+    "weightError": false,
+    "todoError": false
+  },
+  "itemsMatch": true,
+  "amountsMatch": true,
+  "countMatch": true,
+  "todoMatch": true,
+  "weightValueMatch": true,
+  "emptyDeltaMatch": true
+}

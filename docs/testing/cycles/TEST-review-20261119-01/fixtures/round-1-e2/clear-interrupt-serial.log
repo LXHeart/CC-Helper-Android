@@ -1,0 +1,6 @@
+{"label":"prepare","heldCount":1,"prepareJournalAbsent":true,"rebootMaintenance":false,"rebootFiveExact":true,"journalAfter":false,"recoveredFiveExact":true}
+{"label":"delete","heldCount":1,"rebootMaintenance":false,"rebootFiveExact":true,"journalAfter":false,"recoveredFiveExact":true}
+{"label":"rollback","heldCount":1,"rebootMaintenance":false,"rebootFiveExact":true,"journalAfter":false,"recoveredFiveExact":true}
+{"label":"commit","heldCount":1,"rebootMaintenance":false,"rebootFiveExact":true,"journalAfter":false,"recoveredFiveExact":true}
+{"label":"bad-journal","heldCount":1,"rebootMaintenance":true,"rebootFiveExact":false,"journalAfter":true,"recoveredFiveExact":true,"recoveredMaintenance":false}
+{"label":"unknown-version","heldCount":1,"rebootMaintenance":true,"rebootFiveExact":false,"journalAfter":true,"recoveredFiveExact":true,"recoveredMaintenance":false}

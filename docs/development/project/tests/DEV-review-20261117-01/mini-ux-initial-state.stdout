@@ -1,0 +1,35 @@
+{
+  "ok": true,
+  "tool": "automation_evaluate",
+  "clientName": "Codex",
+  "result": {
+    "success": true,
+    "result": {
+      "result": {
+        "pages": [
+          "pages/overview/index"
+        ],
+        "probes": [],
+        "loadError": false,
+        "SDKVersion": "3.18.0",
+        "window": {
+          "pixelRatio": 3,
+          "safeArea": {
+            "top": 47,
+            "left": 0,
+            "right": 375,
+            "bottom": 778,
+            "width": 375,
+            "height": 731
+          },
+          "screenWidth": 375,
+          "screenHeight": 812,
+          "screenTop": 91,
+          "windowWidth": 375,
+          "windowHeight": 721,
+          "statusBarHeight": 47
+        }
+      }
+    }
+  }
+}

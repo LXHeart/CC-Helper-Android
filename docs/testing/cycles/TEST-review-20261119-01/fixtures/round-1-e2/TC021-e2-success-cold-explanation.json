@@ -1,0 +1,13 @@
+{
+  "sameRuntimeImmediatelyAfterClearSixAbsent": true,
+  "afterReturnOverviewSixAbsent": true,
+  "afterOpenTodoSixAbsent": true,
+  "coldStorageExact": false,
+  "coldPresentKeys": [
+    "main",
+    "prefs"
+  ],
+  "coldBusinessCollectionsEmpty": true,
+  "coldTodoCorruptedKeyJournalAbsent": true,
+  "explanation": "cold启动正常初始化仅main/prefs默认库；生成新deviceId/3默认分类/默认weightSettings，业务items/weights/ledgerEntries均[]，todo/key/corrupted/journal均不存在。此为normal bootstrap，非业务记录复活；不签六键cold仍无。"
+}

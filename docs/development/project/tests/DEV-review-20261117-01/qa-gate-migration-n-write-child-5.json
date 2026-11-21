@@ -1,0 +1,12 @@
+{
+  "file": "/Users/LXH/.nvm/versions/node/v22.22.3/bin/node",
+  "args": [
+    "/Users/LXH/claude/CC Helper/docs/requirements/kit/tools/kit-assert.js"
+  ],
+  "cwd": "/Users/LXH/claude/CC Helper",
+  "start": "2026-11-17T08:50:03.694Z",
+  "caller_pid": 32679,
+  "exit": 0,
+  "end": "2026-11-17T08:50:05.423Z",
+  "stderr_boundary": "original execFileSync behavior; stderr only captured from thrown errors"
+}

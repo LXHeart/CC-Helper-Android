@@ -9,16 +9,8 @@
  *   - 一次扫描**只发一条**提醒（取最紧迫档位），越过的档位**一并置位**、**不补发**。
  *   → 跨档打开不会漏提醒，也不会轰炸。
  *
- * **置位与落盘的时序（CR-002 收口 · r1 复审）—— 乐观更新 + 排队复核重放**：
- *   `scanAlerts()/scanFinals()` 必须同步返回提示列表（页面当同步对象用），但「同步置位 +
- *   只把 save 排队」曾是全仓唯一在队列任务外改共享内存的写：用户任务失败回滚快照时会把
- *   置位连带抹掉（去重位/handledAt 丢失 → 重复提醒）。现在置位分两段：
- *   ① **同步段**（`passAlerts`/`passFinals`）乐观置位并给出本次提示列表（幂等，可重入）；
- *   ② **排队段**（`storage.commitInternal`）出队时**幂等复核**——被回滚抹掉就基于出队时的
- *      确定状态补置位（失败重放）——然后**必然落盘**（扫描是唯一写者时去重事实也要到磁盘）。
- *   内部写仍**静默**（quiet）：失败时宁可下次多提醒一次（**宁可多提醒不可漏提醒**），
- *   也不要让用户仅因为打开应用就弹一条「保存失败，请重试」（那是在说一件用户没做的事）。
- *   ⚠️ quiet 的 fail 分支**必须 console.warn**（`storage.save` 已保证）。
+ * 同步结果仅是局部副本上的预览；持久修改在主库队列出队后重新计算。
+ * 页面通过完成回调取得已提交提示；失败回滚并返回空提示，不能由无关写补盘。
  */
 "use strict";
 
@@ -64,17 +56,8 @@ function passAlerts(db, freshOut){
  *
  * @returns {Array} 新触发的提醒（装饰后的物品；同步返回，页面当同步对象用）
  */
-function scanAlerts(){
-  const fresh = [];
-  const changed = passAlerts(core.getDB(), fresh);  // ① 同步段：乐观置位（幂等）
-  if (changed){
-    storage.commitInternal(function(){              // ② 排队段：复核（被回滚抹掉则补置位）+ 必然落盘
-      const repair = [];                            //    （复核不再产生提示 —— 提示已在同步段给过）
-      passAlerts(core.getDB(), repair);
-      return storage.save(core.getDB(), true);      //    静默写（内部状态）
-    });
-  }
-  return fresh;
+function scanAlerts(onSettled){
+  return scan(true, false, onSettled).alerts;
 }
 
 /**
@@ -111,17 +94,44 @@ function passFinals(db, finalsOut){
  *
  * @returns {Array} 终局提示列表（同步返回，页面当同步对象用）
  */
-function scanFinals(){
-  const finals = [];
-  const changed = passFinals(core.getDB(), finals); // ① 同步段：乐观归档（幂等）
-  if (changed){
-    storage.commitInternal(function(){              // ② 排队段：复核补归档 + 必然落盘
-      const repair = [];
-      passFinals(core.getDB(), repair);
-      return storage.save(core.getDB(), true);      // 静默写（内部状态）
-    });
+function scanFinals(onSettled){
+  return scan(false, true, onSettled).finals;
+}
+
+function scan(withAlerts, withFinals, onSettled){
+  function pass(db){
+    const result = { alerts: [], finals: [] };
+    let changed = false;
+    if (withAlerts) changed = passAlerts(db, result.alerts) || changed;
+    if (withFinals) changed = passFinals(db, result.finals) || changed;
+    return { changed: changed, result: result };
   }
-  return finals;
+  function settled(ok, result){
+    if (typeof onSettled !== "function") return;
+    const value = ok ? JSON.parse(JSON.stringify(result)) : { alerts: [], finals: [] };
+    try{ onSettled(Object.assign({ ok: !!ok }, value)); }
+    catch(e){ console.warn("scanCallbackFailed"); }
+  }
+  const empty = { alerts: [], finals: [] };
+  if (!storage.canWrite()){
+    Promise.resolve().then(function(){ settled(false, empty); });
+    return empty;
+  }
+  let preview;
+  try{ preview = pass(JSON.parse(JSON.stringify(core.getDB()))).result; }
+  catch(e){
+    console.warn("scanPreviewFailed");
+    Promise.resolve().then(function(){ settled(false, empty); });
+    return empty;
+  }
+  let actual = empty;
+  storage.commitInternal(function(){
+    const next = pass(core.getDB());
+    actual = next.result;
+    // save is invoked inside this synchronous apply stack, never after an await.
+    return next.changed ? storage.save(core.getDB(), true) : true;
+  }).then(function(ok){ settled(ok, actual); }, function(){ settled(false, empty); });
+  return preview;
 }
 
 /**
@@ -135,10 +145,8 @@ function scanFinals(){
  *
  * @returns {{alerts:Array, finals:Array}} 本次新触发的提醒 + 终局提示
  */
-function scanAll(){
-  const freshAlerts = scanAlerts();
-  const freshFinals = scanFinals();
-  return { alerts: freshAlerts, finals: freshFinals };
+function scanAll(onSettled){
+  return scan(true, true, onSettled);
 }
 
 module.exports = {

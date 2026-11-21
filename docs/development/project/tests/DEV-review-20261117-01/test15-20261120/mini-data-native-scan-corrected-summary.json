@@ -1,0 +1,24 @@
+[
+  {
+    "branch": "scan",
+    "failHits": 1,
+    "failedSecondColdItemsExact": true,
+    "secondThreshold": 15,
+    "coldThreshold": 15,
+    "retryAlerted": "3|T15",
+    "retryHandled": null,
+    "consumerPathAfterBell": "pages/home/index",
+    "alertConsumerResult": "NOT-VERIFIED"
+  },
+  {
+    "branch": "finals",
+    "failHits": 1,
+    "failedSecondColdItemsExact": true,
+    "secondThreshold": 15,
+    "coldThreshold": 15,
+    "retryAlerted": "E",
+    "retryHandled": 1795131052852,
+    "consumerPathAfterBell": "pages/home/index",
+    "alertConsumerResult": "NOT-VERIFIED"
+  }
+]

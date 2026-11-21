@@ -1,0 +1,17 @@
+{
+  "command": [
+    "/usr/local/bin/wechatide",
+    "-c",
+    "Codex",
+    "automation_evaluate",
+    "--project",
+    "/Users/LXH/claude/CC Helper/miniprogram",
+    "--fn-source",
+    "function(){var s=getApp().__miniUx,o=s.pending;if(!o)throw Error(\"no pending album boundary\");s.pending=null;s.settle(o);return {released:true,failAll:s.failAll};}"
+  ],
+  "cwd": "/Users/LXH/claude/CC Helper",
+  "start": "2026-11-17T13:38:30.377285+08:00",
+  "end": "2026-11-17T13:38:31.209537+08:00",
+  "exit": 0,
+  "identity_redacted": false
+}

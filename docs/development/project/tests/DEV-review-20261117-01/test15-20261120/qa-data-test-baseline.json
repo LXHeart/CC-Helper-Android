@@ -1,0 +1,39 @@
+{
+  "schema": "fused-file-baseline-v1",
+  "algorithm": "sha256(utf8(LF.join(sorted_path + \":\" + sha256(file_bytes))));no-final-LF",
+  "path_base": "project-root",
+  "root": "/Users/LXH/claude/CC Helper",
+  "files": [
+    {
+      "path": "miniprogram/tests/alerts-muted-dnd.test.js",
+      "size": 15330,
+      "sha256": "b7f80bb5f4f64c511138fdbb4d420706d775fe834deb9832e0e171c3e24b56b3"
+    },
+    {
+      "path": "miniprogram/tests/alerts.test.js",
+      "size": 10869,
+      "sha256": "764c2a750a8b5fb0ceb38de65771cac7c1a31911e51418cccfd9e0c2190195c3"
+    },
+    {
+      "path": "miniprogram/tests/cr007-cr008-alerts-persist.test.js",
+      "size": 14530,
+      "sha256": "2e6391325b9d0a556b5da8b24d022de8330c488f8d2ed2a0cfb3a713b6a3e000"
+    },
+    {
+      "path": "miniprogram/tests/export-backup.test.js",
+      "size": 17824,
+      "sha256": "3cfdb04ebbf9df98c0f88d3924b6267b828f0f58f3e072bc3cf2d5c17c944579"
+    },
+    {
+      "path": "miniprogram/tests/review-test15-data.test.js",
+      "size": 16459,
+      "sha256": "093122f15164757f8ece637b7b467ccef49e806d83cb4bdba556611037e74bd0"
+    },
+    {
+      "path": "miniprogram/tests/storage-queue.test.js",
+      "size": 35640,
+      "sha256": "e24379bc03e53e04f22868ad62766acf60b4a9c792e44e639619101169c368b2"
+    }
+  ],
+  "aggregate_sha256": "240f5733860720a57cab5bc0c20fa9372834f9e43781164f5d79bfc5bdb6c172"
+}

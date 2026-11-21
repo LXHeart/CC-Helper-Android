@@ -1,0 +1,17 @@
+a34770ee4411193cd2289dcaca1073aa3951daeda429e0bc47afefc00ef42748  miniprogram/tests/review-a1-pages.test.js
+2579285d12527ec160f362923fc2242712a8cdc6a6cfbecd79111a8338fda349  miniprogram/tests/review-b1-compression.test.js
+1406395ea72a76d2fca726ff4e4c7f3f781e4bb9e364c76b57bec335ce8e0d12  miniprogram/tests/review-b2-collage.test.js
+9038b2f317ecc0dd7d52f1564ec2a5ba98c556c22f62677c8f797ce4e5902293  miniprogram/tests/t-todo-001-pages.test.js
+bfe35f8423bb742bf4ae06c7a28aba809b5e06f261d5d27ab3aed73af98d6244  miniprogram/tests/review-cr1-session.test.js
+205fd511ad0233d196d61d10331a736e5202201d6ada94f7019e174d2d8a3b92  docs/development/project/tests/DEV-review-20261117-01/cr1-qa-all-node.log
+565df43ae117fdb7367eeb8d0c68ea6e6de82667e0cf892058f90fbe23a7925c  docs/development/project/tests/DEV-review-20261117-01/cr1-qa-focused-final.log
+4b079a1ee15a8102ed72b9b0b7eeca489671fdb9a062f5b5b286bf28ec001643  docs/development/project/tests/DEV-review-20261117-01/cr1-qa-four.log
+f755d1134510f3d3bed48afe4db5ced50f055f8f74194a78b81acf5b7f06bf94  docs/development/project/tests/DEV-review-20261117-01/cr1-qa-intake-consent-red.log
+07f638932a31f015a3165ff2f12672c075d9cb4b9d73e88e1e97b6e1414357d9  docs/development/project/tests/DEV-review-20261117-01/cr1-qa-intake-consent.log
+3e1072744c851c30b3ef1e37f27989fd51dd95281ab2f57acc0c06004d2fd288  docs/development/project/tests/DEV-review-20261117-01/cr1-qa-session-1.log
+d9fc9706fb6dfb69e83e3f825fa610314f86ef8ee0d4c33afe494a26dddc5b1a  docs/development/project/tests/DEV-review-20261117-01/cr1-qa-session-2.log
+9835672636a481f8323b2c73d901762190313272228f625bdd8d774db314a758  docs/development/project/tests/DEV-review-20261117-01/cr1-qa-targeted-1.log
+39ae2510dc8b83b075878d45ee8e23b07cabf3b2e900fb92d3f35cbf151a2029  docs/development/project/tests/DEV-review-20261117-01/cr1-qa-targeted-2.log
+52a2b3cd82fe5796adef53ae8fed5e9776e16e30077d3990ec6fddf12ad5a2bc  docs/development/project/tests/DEV-review-20261117-01/cr1-qa-run.py
+188c4388aca7f39421c8ba093a7f3f72a0178a6c712cd70bb7a3385219f3b0be  docs/development/project/tests/DEV-review-20261117-01/cr1-qa-offline.md
+00dc411100702b64aa13774e5551c1e114057fcd3c79d1d11d334c3a8198f7ce  docs/development/project/tests/DEV-review-20261117-01/cr1-mini-source-baseline.json

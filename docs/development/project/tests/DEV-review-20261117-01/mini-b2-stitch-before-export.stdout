@@ -1,0 +1,60 @@
+{
+  "ok": true,
+  "tool": "automation_evaluate",
+  "clientName": "Codex",
+  "result": {
+    "success": true,
+    "result": {
+      "result": {
+        "ready": true,
+        "imgs": [
+          {
+            "id": "img-1",
+            "path": "http://usr/mini-b2-A.png",
+            "w": 300,
+            "h": 180
+          },
+          {
+            "id": "img-2",
+            "path": "http://usr/mini-b2-B.png",
+            "w": 300,
+            "h": 120
+          },
+          {
+            "id": "img-3",
+            "path": "http://usr/mini-b2-C.png",
+            "w": 300,
+            "h": 240
+          }
+        ],
+        "plan": {
+          "width": 1000,
+          "totalHeight": 1880,
+          "parts": [
+            {
+              "w": 1000,
+              "h": 600,
+              "top": 0
+            },
+            {
+              "w": 1000,
+              "h": 400,
+              "top": 640
+            },
+            {
+              "w": 1000,
+              "h": 800,
+              "top": 1080
+            }
+          ],
+          "overflow": false
+        },
+        "canvas": {
+          "w": 640,
+          "h": 1204
+        },
+        "exporting": false
+      }
+    }
+  }
+}

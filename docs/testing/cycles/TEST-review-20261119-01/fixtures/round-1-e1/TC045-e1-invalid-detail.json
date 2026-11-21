@@ -1,0 +1,129 @@
+{
+  "time": "2026-11-19T19:27:11.506Z",
+  "path": "pages/detail/index",
+  "stack": [
+    "pages/overview/index",
+    "pages/home/index",
+    "pages/detail/index"
+  ],
+  "data": {
+    "loading": false,
+    "loadError": false,
+    "L": {
+      "title": "物品详情",
+      "catLabel": "分类",
+      "prodLabel": "生产日期",
+      "shelfLabel": "保质期",
+      "expiryLabel": "到期日",
+      "openDateLabel": "开封日期",
+      "openShelfLabel": "开封后期限",
+      "directLabel": "直填到期日",
+      "createdLabel": "创建时间",
+      "openWins": "当前以开封后期限为准",
+      "directWins": "到期日为直接填写",
+      "editBtn": "编辑",
+      "deleteBtn": "删除物品",
+      "notFound": "找不到这件物品",
+      "invalidDate": "日期无效，无法计算剩余时间。请编辑物品修正日期。",
+      "invalidFixBtn": "编辑修正",
+      "demoBadge": "示例",
+      "handledBadge": "已处理",
+      "mutedBadge": "已停止提醒",
+      "loadError": "物品数据读取失败",
+      "loadErrorHint": "数据可能已损坏，暂时读不出来",
+      "retry": "重试"
+    },
+    "item": {
+      "id": "TR19-E1-045-A",
+      "name": "TR19-E1-045-A",
+      "demo": false,
+      "handled": false,
+      "muted": false
+    },
+    "pct": null,
+    "ringColor": "#436d54",
+    "num": "NaN",
+    "unit": "天",
+    "sub": "NaN 天",
+    "statusLabel": "时间充足",
+    "expiryText": "NaN-NaN-NaN",
+    "rows": [
+      {
+        "k": "分类",
+        "v": "食品"
+      },
+      {
+        "k": "生产日期",
+        "v": "bad"
+      },
+      {
+        "k": "保质期",
+        "v": "1月"
+      },
+      {
+        "k": "到期日",
+        "v": "NaN-NaN-NaN"
+      },
+      {
+        "k": "开封日期",
+        "v": "bad"
+      },
+      {
+        "k": "开封后期限",
+        "v": "1月"
+      },
+      {
+        "k": "直填到期日",
+        "v": "bad"
+      },
+      {
+        "k": "创建时间",
+        "v": "今天"
+      }
+    ],
+    "openWins": true,
+    "directWins": false,
+    "notFound": false,
+    "invalidDate": false,
+    "__webviewId__": 3695,
+    "ringReady": true
+  },
+  "storage": [
+    {
+      "key": "shelf-life-manager-v1",
+      "exists": true,
+      "type": "string",
+      "value": "{\"schemaVersion\":5,\"threshold\":7,\"notify\":false,\"dnd\":false,\"analytics\":false,\"continuousMode\":false,\"categories\":[{\"id\":\"c_food\",\"name\":\"食品\",\"def\":true,\"order\":2},{\"id\":\"c_cos\",\"name\":\"化妆品\",\"def\":true,\"order\":1},{\"id\":\"c_med\",\"name\":\"药品\",\"def\":true,\"order\":3}],\"items\":[{\"id\":\"TR19-E1-045-A\",\"name\":\"TR19-E1-045-A\",\"cat\":\"c_food\",\"directExpiry\":\"bad\",\"createdAt\":1795104000000,\"alerted\":\"3|T3|T7|T15|T30\",\"ackAt\":null,\"handledAt\":null,\"demo\":false,\"prod\":\"bad\",\"shelfVal\":1,\"shelfUnit\":\"m\",\"openDate\":\"bad\",\"openVal\":1,\"openUnit\":\"m\"},{\"id\":\"TR19-E1-045-B\",\"name\":\"TR19-E1-045-B\",\"cat\":\"c_med\",\"directExpiry\":\"2026-11-22\",\"createdAt\":1795104000000,\"alerted\":\"3|T3|T7|T15|T30\",\"ackAt\":null,\"handledAt\":null,\"demo\":false}],\"weights\":[],\"weightSettings\":{\"unit\":\"jin\",\"heightCm\":null,\"targetWeightG\":null,\"targetDate\":\"\",\"onboarded\":true},\"ledgerEntries\":[],\"deviceId\":\"TR19-E1\",\"lastCategory\":null,\"lastShelfByCat\":{}}"
+    },
+    {
+      "key": "shelf-life-manager-v1_prefs",
+      "exists": true,
+      "type": "string",
+      "value": "{\"analytics\":false,\"continuousMode\":false,\"notify\":false,\"dnd\":false,\"threshold\":7,\"deviceId\":\"TR19-E1\"}"
+    },
+    {
+      "key": "shelf-life-manager-v1_todo",
+      "exists": true,
+      "type": "string",
+      "value": "{\"version\":1,\"tasks\":[],\"updatedAt\":1795116422500}"
+    },
+    {
+      "key": "shelf-life-manager-v1_corrupted",
+      "exists": false,
+      "type": "string",
+      "value": ""
+    },
+    {
+      "key": "shelf-life-manager-v1_aikey",
+      "exists": false,
+      "type": "string",
+      "value": ""
+    },
+    {
+      "key": "shelf-life-manager-v1_clear_undo",
+      "exists": false,
+      "type": "string",
+      "value": ""
+    }
+  ]
+}

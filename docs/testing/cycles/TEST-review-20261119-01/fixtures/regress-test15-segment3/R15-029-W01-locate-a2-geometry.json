@@ -1,0 +1,42 @@
+{
+  "rects": [
+    {
+      "id": "row-w_1795179516955_ygu6iz",
+      "dataset": {
+        "id": "w_1795179516955_ygu6iz"
+      },
+      "left": 32,
+      "right": 343,
+      "top": 96,
+      "bottom": 141,
+      "width": 311,
+      "height": 45
+    }
+  ],
+  "scroll": {
+    "id": "",
+    "dataset": {},
+    "scrollLeft": 0,
+    "scrollTop": 7,
+    "scrollWidth": 375,
+    "scrollHeight": 2986
+  },
+  "window": {
+    "pixelRatio": 3,
+    "safeArea": {
+      "top": 47,
+      "left": 0,
+      "right": 375,
+      "bottom": 778,
+      "width": 375,
+      "height": 731
+    },
+    "screenWidth": 375,
+    "screenHeight": 812,
+    "screenTop": 91,
+    "windowWidth": 375,
+    "windowHeight": 721,
+    "statusBarHeight": 47
+  },
+  "route": "pages/weight/list"
+}

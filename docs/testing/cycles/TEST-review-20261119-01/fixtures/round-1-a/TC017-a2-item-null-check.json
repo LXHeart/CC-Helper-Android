@@ -1,0 +1,14 @@
+{
+  "label": "item-null",
+  "flags": {
+    "global": false,
+    "item": true,
+    "ledger": false,
+    "todo": false,
+    "weight": false
+  },
+  "mainRawSame": true,
+  "todoRawSame": true,
+  "modulePath": "pages/home/index",
+  "moduleLoadError": true
+}

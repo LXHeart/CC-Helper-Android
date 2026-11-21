@@ -1,0 +1,1 @@
+function(){var a=getApp(),s=a._miniA3,p=getCurrentPages().slice(-1)[0];return {route:p.route,form:p.data.form,valueDraft:p.valueDraft,unitTouched:p.unitTouched,canSave:p.data.canSave,originSame:p===s.origin,records:JSON.parse(s.map[s.keys[0]]).weights,compiledUnitGuard:p.reloadUnit?String(p.reloadUnit).indexOf('unitTouched')>=0:null,pending:s.pending,sets:s.sets};}

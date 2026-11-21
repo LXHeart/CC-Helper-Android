@@ -1,0 +1,449 @@
+--- before/tools/minicheck.js
++++ after/tools/minicheck.js
+@@ -549,11 +549,29 @@
+     // ⚠️ **提醒扫描（DoD 12 / 13 / 16）**：`alerts.js` 是**小程序端自己重写的模块**
+     //   （原型那边是 inline 的）→ **原型侧的 selfcheck 结构上覆盖不到它** →
+     //   这组单测在小程序端一度**一条守卫都没有**。
+-    ["提醒扫描 · 扫描 + 置位 + 落盘（DoD 12 / 13 / 16）", /alerts\.scanAlerts[\s\S]{0,4000}alerts\.scanAll/]
+   ];
+   for (const [label, re] of MUST){
+     assert(re.test(src), "L1 单测缺少这一组口径：" + label);
+   }
++  // IF09: completion helpers replaced adjacent direct calls. Inspect the actual
++  // scan suites and their disk assertions; unrelated tests cannot satisfy this group.
++  const scans = stripComments(read("miniprogram/tests/alerts.test.js"));
++  const persist = stripComments(read("miniprogram/tests/cr007-cr008-alerts-persist.test.js"));
++  const queue = stripComments(read("miniprogram/tests/storage-queue.test.js"));
++  for (const entry of ["scanAlerts", "scanAll"]){
++    assert(/preview\s*=\s*alerts\[kind\]\(resolve\)/.test(scans) &&
++      new RegExp('await\\s+settledScan\\(["\']' + entry + '["\']\\)').test(scans),
++      "L1 提醒扫描缺少真实完成入口：" + entry);
++  }
++  assert(/const finals = alerts\.scanFinals\(\)/.test(queue) && /assert\.equal\(finals\.length, 1/.test(queue) &&
++    /assert\.ok\(diskDB\(wx\)\.items\[0\]\.handledAt/.test(queue),
++    "L1 提醒扫描缺少 scanFinals 及终局归档落盘断言");
++  assert(/const raw = wx\.store\[storage\.LS_KEY\]/.test(persist) &&
++    /JSON\.parse\(raw\)/.test(persist) && /await settledScan\("scanAlerts"\)/.test(persist) &&
++    /const onDisk = diskItem\(wx, "i1"\)/.test(persist) &&
++    /assert\.ok\(core\.hasBit\(onDisk\.alerted/.test(persist) &&
++    /assert\.equal\(onDisk\.alerted, it\.alerted/.test(persist),
++    "L1 提醒扫描缺少真实磁盘读取、去重置位及内存/落盘一致性断言");
+ });
+ 
+ /* ============================================================ A3 存储层合规 */
+@@ -1422,7 +1440,7 @@
+     //   `bind["hasOwnProperty"]` 会返回**函数**（不是 undefined）→ 判据把
+     //   `Object.prototype.hasOwnProperty.call(...)` 里的 `hasOwnProperty.call` 当成
+     //   「用了字典键 call」→ **假红**。这是判据自身的坑，不是实现的问题。
+-    let bind = Object.create(null);                 // 变量 → 命名空间（**当前作用域**）
++    let bind = Object.create(null);                 // 变量 → 命名空间及子对象（当前作用域）
+     // ⚠️ **r51 修正**：`const DEF = A || B` 是**错的** —— `A` 是正则字面量（恒真）→
+     //   `DEF` 只会等于 `A`，**第二条（Page/Component 方法，2 空格缩进）整条是死代码** →
+     //   方法开头**不会重置作用域** → 上一方法里绑的命名空间会**漏到**下一个方法。
+@@ -1434,21 +1452,28 @@
+     //   `utils/format.js` 里的模板键（`u.subExpired` 等）是**可注入命名空间**的局部变量 →
+     //   旧正则只认 `= i18n.ns(...)` → `u` **绑不上** → 这些键**谁都不管**（活的假绿）。
+     //   → 正则放宽成「可带 `X || ` 前缀」，让 `u` 真的绑到 `unit`。
+-    const bindRe = /(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*(?:[A-Za-z_$][\w$]*\s*\|\|\s*)?i18n\.ns\(\s*["']([^"']+)["']\s*\)/g;
++    const bindRe = /(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*(?:[A-Za-z_$][\w$]*\s*\|\|\s*)?i18n\.ns\(\s*["']([^"']+)["']\s*\)((?:\s*\.\s*[A-Za-z_$][\w$]*)*)/g;
+     const useRe = /\b([A-Za-z_$][\w$]*)\.([A-Za-z_$][\w$]*)/g;
+     for (const line of src.split("\n")){
+       // —— 作用域边界：函数 / 方法开头 → 绑定清零 ——
+       if (DEF.test(line)) bind = Object.create(null);
+       let m;
+       bindRe.lastIndex = 0;
+-      while ((m = bindRe.exec(line))) bind[m[1]] = m[2];
++      while ((m = bindRe.exec(line))){
++        const parts = [m[2]].concat((m[3].match(/[A-Za-z_$][\w$]*/g) || []));
++        let dict = i18n.DICT;
++        for (const part of parts){
++          dict = dict && typeof dict === "object" && Object.prototype.hasOwnProperty.call(dict, part) ? dict[part] : undefined;
++        }
++        bind[m[1]] = { path: parts.join("."), dict: dict };
++        if (!dict || typeof dict !== "object") bad.push(f + " → 命名空间/子对象 " + parts.join(".") + " 不存在");
++      }
+       useRe.lastIndex = 0;
+       while ((m = useRe.exec(line))){
+-        const ns = bind[m[1]];
+-        if (!ns) continue;                    // 本作用域没绑定 → 判不了（宁弱不误报）
+-        const dict = i18n.ns(ns);
+-        if (!dict){ bad.push(f + " → 命名空间 " + ns + " 不存在"); continue; }
+-        if (!(m[2] in dict)) bad.push(f + " → ns(" + ns + ")." + m[2] + "（字典里没有这个键）");
++        const binding = bind[m[1]];
++        if (!binding || !binding.dict) continue;
++        if (!Object.prototype.hasOwnProperty.call(binding.dict, m[2]))
++          bad.push(f + " → ns(" + binding.path + ")." + m[2] + "（字典里没有这个键）");
+       }
+     }
+   }
+@@ -1565,19 +1590,27 @@
+   }
+ });
+ 
+-check("提醒扫描入口 `scanAll()` 必须**同步**（页面把它当同步对象用）", () => {
++await check("提醒扫描入口 `scanAll()` 必须**同步**（页面把它当同步对象用）", async () => {
+   // ⚠️ **实测踩坑（L2 抓到的真 bug）**：`alerts.scanAll()` 曾经把结果包成 **Promise** 返回，
+   //   而首页与提醒中心页都**当同步对象**用（`scan.finals.length` / `scan.finals.map(...)`）
+   //   → `scan.finals` 是 **undefined** → `.map` / `.length` 直接抛
+   //   → **提醒中心页整页渲染不出来**（页面卡在加载态）、首页的扫描提示也抛异常。
+   //   ⚠️ 原型 `enterExpiryTool()` 就是**同步**的（`scanAlerts()` → `scanFinals()`）→ 同口径。
+-  const src = stripComments(read("miniprogram/utils/alerts.js"));
+-  const body = fnBody(src, "scanAll");
+-  assert(body, "utils/alerts.js 里找不到 scanAll()");
+-  assert(!/Promise/.test(body),
+-    "scanAll() 里出现了 Promise → 它返回的是 Promise，而页面当**同步对象**用" +
+-    "（scan.finals 是 undefined → .map/.length 直接崩 → 提醒中心页整页渲染不出来）");
+-  assert(/return\s*\{/.test(body), "scanAll() 必须直接返回对象字面量 {alerts, finals}");
++  const h = loadMiniPage("pages/home/index.js");
++  try{
++    await h.prepareRead({ schemaVersion:2, threshold:7, notify:true, dnd:false, analytics:false,
++      categories:[], items:[], deviceId:"d-probe-00000000" });
++    const alerts = require(path.join(MINI, "utils", "alerts.js"));
++    let completed;
++    const scan = alerts.scanAll(function(value){ completed = value; });
++    assert(scan && typeof scan.then !== "function", "scanAll() 必须同步返回非 Promise 对象");
++    assert(Array.isArray(scan.alerts) && Array.isArray(scan.finals), "scanAll() 同步结果必须含 alerts/finals 数组");
++    assert(scan.alerts.length === 0 && scan.finals.map(function(x){ return x.id; }).length === 0,
++      "scanAll() 同步数组必须立即可读 length/map");
++    await h.settleRead();
++    assert(completed && completed.ok === true && Array.isArray(completed.alerts) && Array.isArray(completed.finals),
++      "scanAll() 必须另行交付成功完成结果");
++  }finally{ await h.disposeRead(); }
+ });
+ 
+ check("占位符纪律：字典里的每个 {n} 占位符都必须有对应文案使用它（防拼写漂移）", () => {
+@@ -2234,7 +2267,18 @@
+       assert(io.writes.length === 0 && io.store[storage.LS_KEY] === raw, "F18 " + state + " changed external storage");
+       await h.prepareRead(db);
+       assert(track.track("home_view", {}) === true && track.EVENT_LOG.length === n + 1, "F18 successful reread must re-enable telemetry");
+-      assert(alerts.scanFinals().length === 1 && alerts.scanFinals().length === 0, "F18 successful reread must announce terminal exactly once");
++      const completed = [];
++      const beforePreview = JSON.stringify(h.core.getDB());
++      const first = alerts.scanFinals(function(result){ completed.push(result); });
++      const second = alerts.scanFinals(function(result){ completed.push(result); });
++      assert(Array.isArray(first) && Array.isArray(second), "F18 synchronous previews must remain arrays");
++      assert(JSON.stringify(h.core.getDB()) === beforePreview, "F18 synchronous previews must not mutate memory");
++      await h.settleRead();
++      assert(completed.length === 2 && completed.every(function(x){ return x.ok; }) &&
++        completed[0].finals.length === 1 && completed[1].finals.length === 0,
++        "F18 successful reread must announce terminal exactly once after both commits");
++      assert(h.core.getDB().items[0].handledAt && JSON.parse(io.store[storage.LS_KEY]).items[0].handledAt,
++        "F18 terminal archive must persist in memory and external storage");
+       console.log("  ℹ️ F18 negative control " + state + ": no events/finals/writes; genuine reread restores one event and one terminal");
+     }finally{ await h.disposeRead(); }
+   }
+@@ -2536,7 +2580,7 @@
+   // ⚠️ **r27：识别通道「可用」现在取决于「用户有没有配密钥」**（零云函数 → 没有云环境了）
+   //   → 桩默认给一个**假密钥**，让「走识别流程」的守卫（如 DoD 73/76）能跑起来；
+   //   `opts.noKey = true` = 模拟「用户还没配密钥」→ 走**未配置**分支（不申请麦克风、不发请求）。
+-  const app = { globalData: { ready: ready } };
++  const app = opts && opts.shared ? opts.shared.app : { globalData: { ready: ready } };
+   /**
+    * ⚠️ **录音机必须是单例**（r27 修）—— 真实 `wx.getRecorderManager()` 返回**同一个**实例。
+    *   旧桩每次返回**新对象** → 页面 `startRecording()` 注册的 `onStop` 挂在 A 实例上，
+@@ -2741,8 +2785,10 @@
+       //   （这才是「从语音页回来源页」的真实路径）。
+       return [{ route: rel }, { route: "pages/weight/index" }];
+     };
+-    for (const k of Object.keys(require.cache)){
+-      if (k.indexOf(MINI) === 0) delete require.cache[k];
++    if (!(opts && opts.shared)){
++      for (const k of Object.keys(require.cache)){
++        if (k.indexOf(MINI) === 0) delete require.cache[k];
++      }
+     }
+     require(path.join(MINI, rel));
+     assert(captured, rel + " 没有调用 Page()");
+@@ -2790,13 +2836,22 @@
+     return {
+       page: page, actions: actions, app: app,
+       /** 让 `globalData.ready` 就绪（同步触发页面注册的回调）。 */
+-      resolveReady: function(){ readyDone = true; if (readyCb) readyCb(); },
++      resolveReady: opts && opts.shared ? opts.shared.resolveReady : function(){ readyDone = true; if (readyCb) readyCb(); },
+       /** 页面当前用的 core 实例（与页面 require 到的是同一个）。 */
+       core: require(path.join(MINI, "utils", "core.js")),
+       trackLog: function(){ return require(path.join(MINI, "utils", "track.js")).EVENT_LOG; },
+       // Opt-in: seed external storage, then run the production read path.
+       readFixture: useReadFixture,
+       prepareRead: function(db, options){ return useReadFixture().prepare(db, options); },
++      // Join real queue work plus callback-enqueued scans, without replacing commit.
++      // IO here settles immediately; an event-loop turn also drains Promise callbacks.
++      settleRead: async function(){
++        const storage = require(path.join(MINI, "utils", "storage.js"));
++        for (let i = 0; i < 2; i++){
++          await storage.commitInternal(function(){ return true; });
++          await new Promise(function(resolve){ setImmediate(resolve); });
++        }
++      },
+       disposeRead: async function(){
+         try{ if (readFixture) await readFixture.dispose(); }finally{ restore(); }
+       },
+@@ -2826,6 +2881,7 @@
+ 
+     // ② **就绪后**：必须**恰好一次**，且**在首次渲染之后**
+     h.resolveReady();
++    await h.settleRead();
+     const late = h.trackLog().filter(function(e){ return e.name === "home_view"; });
+     assert(late.length === 1,
+       "数据就绪后 home_view 应上报**恰好 1 次**，实得 " + late.length + " 次（DoD 47 / DoD 28）");
+@@ -2839,7 +2895,7 @@
+   } finally { await h.disposeRead(); }
+ });
+ 
+-check("提醒中心空态**按原因分叉**：已关闭提醒 / 全部已静音 / 真的没有（DoD 18 / DoD 44）", () => {
++await check("提醒中心空态**按原因分叉**：已关闭提醒 / 全部已静音 / 真的没有（DoD 18 / DoD 44）", async () => {
+   const a = loadMiniPage("pages/alert/index.js");
+   try{
+     const base = function(patch){
+@@ -2850,9 +2906,10 @@
+       }, patch || {});
+     };
+     // ① 提醒总开关关闭 → 「已关闭到期提醒」（DoD 44 / DoD 18③）
+-    a.core.setDB(base({ notify: false }));
++    await a.prepareRead(base({ notify: false }));
+     a.page.onShow();
+     a.resolveReady();
++    await a.settleRead();
+     assert(a.page.data.emptyKind === "notifyOff",
+       "提醒总开关关闭时空态应为 `notifyOff`，实得 " + JSON.stringify(a.page.data.emptyKind) +
+       "（DoD 44：提醒中心显示「已关闭到期提醒」空态）");
+@@ -2861,12 +2918,13 @@
+ 
+     // ② 开着，但临期/过期物品都被「先别提醒」静音 → 「N 件已停止提醒」
+     //   ⚠️ **不得出现「都在保质期内」**（DoD 18② 明文要求）
+-    a.core.setDB(base({ notify: true, items: [{
++    await a.prepareRead(base({ notify: true, items: [{
+       id: "m1", name: "牛奶", cat: "c_med", prod: "2030-01-01", shelfVal: 10, shelfUnit: "y",
+       openDate: "", openVal: "", openUnit: "m", directExpiry: "", note: "",
+       createdAt: 1792563514377, ackAt: 1792563514377
+     }] }));
+-    a.page.render();
++    a.page.onShow();
++    await a.settleRead();
+     assert(a.page.data.emptyKind === "muted",
+       "全部被「先别提醒」静音时空态应为 `muted`，实得 " + JSON.stringify(a.page.data.emptyKind) +
+       "（DoD 18②：文案应说明「N 件物品已停止提醒」）");
+@@ -2881,8 +2939,9 @@
+     //   队列空**不等于**所有物品都有效（库里还有已过期 / 已归档 / 日期无效的物品）。
+     //   → PRD §5.6 空态表第 1 行 = 「当前没有待提醒物品」；原型 `prototype/index.html:4082` 同口径。
+     //   → 守卫意图**不弱化**：既钉住新的正确文案，又**新增**「不得推断所有物品都有效」的负向判据。
+-    a.core.setDB(base({ notify: true }));
+-    a.page.render();
++    await a.prepareRead(base({ notify: true }));
++    a.page.onShow();
++    await a.settleRead();
+     assert(a.page.data.emptyKind === "normal",
+       "真的没有临期/过期物品时空态应为 `normal`，实得 " + JSON.stringify(a.page.data.emptyKind) +
+       "（DoD 18①）");
+@@ -2892,7 +2951,7 @@
+     assert(a.page.data.emptyText && a.page.data.emptyText.indexOf("都在保质期内") < 0,
+       "普通空态**不得**推断所有物品都有效（F-06-AC-06 / D-211），实得 " +
+       JSON.stringify(a.page.data.emptyText));
+-  } finally { a.dispose(); }
++  } finally { await a.disposeRead(); }
+ });
+ 
+ /**
+@@ -4118,19 +4177,16 @@
+   return ts.length ? String(ts[ts.length - 1].payload.title) : "";
+ }
+ 
+-check("「先别提醒」是物品级临时抑制：角标与提醒中心 −1，物品仍在列表与统计卡，且**可撤销**（DoD 14 / 15 / 17）", () => {
+-  // ⚠️ **先加载首页、再加载提醒中心** —— `loadMiniPage` 每次都会清 `require.cache` →
+-  //   **后加载的那个页面拿到的是「最新」那套 core/storage**（`require()` 能拿到它）。
+-  //   → 两个页面实例**共用同一个 DB 对象**（`core.setDB` 是**引用赋值**）→
+-  //     提醒中心点完「先别提醒」，首页读到的必须是**同一份**数据。
++await check("「先别提醒」是物品级临时抑制：角标与提醒中心 −1，物品仍在列表与统计卡，且**可撤销**（DoD 14 / 15 / 17）", async () => {
++  // Both page instances share the real modules, app readiness and external reader.
+   const opts = { modal: "confirm" };
+   const hm = loadMiniPage("pages/home/index.js", opts);
+-  const am = loadMiniPage("pages/alert/index.js", opts);
++  const am = loadMiniPage("pages/alert/index.js", { modal: "confirm", shared: hm });
+   try{
+     const core = am.core;
+     const storage = require(path.join(MINI, "utils", "storage.js"));
+-    const restoreCommit = syncCommit(storage);
+-    try{
++    assert(hm.core === am.core, "跨页必须共用同一 core/storage 模块实例");
++    {
+       const dayISO = function(n){ return core.toISO(core.addDays(core.today(), n)); };
+       const db = {
+         schemaVersion: 2, threshold: 7, notify: true, dnd: false, analytics: true,
+@@ -4142,15 +4198,19 @@
+                   openDate: "", openVal: "", openUnit: "m", directExpiry: "", note: "",
+                   createdAt: 1792563514377 }]
+       };
+-      core.setDB(db);
+-      hm.core.setDB(db);
+-      const renderBoth = function(){ hm.page.render(); am.page.render(); };
++      await am.prepareRead(db);
++      hm.page.onLoad(); am.page.onLoad();
++      hm.resolveReady();
++      const renderBoth = async function(){
++        hm.page.onShow(); await am.settleRead();
++        am.page.onShow(); await am.settleRead();
++      };
+       const pending = function(){
+         return (am.page.data.expiring || []).length + (am.page.data.expired || []).length;
+       };
+ 
+       // ① 初始：角标 1 / 提醒中心待处理 1 / 统计卡 1
+-      renderBoth();
++      await renderBoth();
+       assert(hm.page.data.badge === 1, "初始角标应为 1，实得 " + hm.page.data.badge + "（DoD 14）");
+       assert(pending() === 1, "初始提醒中心待处理应为 1 条，实得 " + pending());
+       const stat0 = core.statCount("all", "expired") + core.statCount("all", "expiring");
+@@ -4158,7 +4218,8 @@
+ 
+       // ② 点「先别提醒」→ 角标 −1、提醒中心 −1、进「已停止提醒」分区
+       am.page.onAck({ currentTarget: { dataset: { id: "m1" } } });
+-      renderBoth();
++      await am.settleRead();
++      await renderBoth();
+       assert(hm.page.data.badge === 0,
+         "点了「先别提醒」后角标应减到 0，实得 " + hm.page.data.badge + "（DoD 14 / 17）");
+       assert(pending() === 0, "点了「先别提醒」后提醒中心待处理应为 0 条，实得 " + pending());
+@@ -4176,14 +4237,15 @@
+ 
+       // ④ **可撤销**（DoD 15）：恢复提醒 → 角标回到 1、分区清空
+       am.page.onRestore({ currentTarget: { dataset: { id: "m1" } } });
+-      renderBoth();
++      await am.settleRead();
++      await renderBoth();
+       assert(hm.page.data.badge === 1,
+         "「恢复提醒」后角标应回到 1，实得 " + hm.page.data.badge + "（DoD 15）");
+       assert((am.page.data.muted || []).length === 0,
+         "「恢复提醒」后「已停止提醒」分区应清空（DoD 15）");
+       assert(pending() === 1, "「恢复提醒」后提醒中心应重新有 1 条待处理，实得 " + pending());
+-    } finally { restoreCommit(); }
+-  } finally { am.dispose(); hm.dispose(); }
++    }
++  } finally { await am.disposeRead(); hm.dispose(); }
+ });
+ 
+ check("分类删除守卫：默认分类不可删 / 有物品的自定义分类不可删 / 空分类可删 + toast **逐字**（DoD 8）", () => {
+@@ -4301,6 +4363,7 @@
+     // ① 第一次进入 → 弹**恰好一条**终局提示（带物品名）
+     hm.page.onShow();
+     hm.resolveReady();
++    await hm.settleRead();
+     assert(finalToasts().length === 1,
+       "到期应弹**恰好一条**终局提示，实得 " + finalToasts().length + " 条（DoD 37）");
+     assert(String(finalToasts()[0].payload.title).indexOf("终局件") >= 0,
+@@ -4323,6 +4386,7 @@
+     // ④ **恰好一次**：再进一次首页 → 不得再弹终局提示
+     hm.page.onShow();
+     hm.resolveReady();
++    await hm.settleRead();
+     assert(finalToasts().length === 1,
+       "终局提示**只给一次**，却又弹了 " + (finalToasts().length - 1) + " 条（DoD 37）");
+   } finally { await hm.disposeRead(); }
+@@ -4353,6 +4417,7 @@
+     hm.page.onLoad();
+     hm.page.onShow();
+     hm.resolveReady();
++    await hm.settleRead();
+     const log = hm.trackLog();
+     const hv = log.filter(function(e){ return e.name === "home_view"; })[0];
+     assert(hv, "没有 home_view 上报（判据可能已空转）");
+@@ -4734,23 +4799,15 @@
+   } finally { hm.dispose(); }
+ });
+ 
+-check("修改阈值后：**统计卡 / 状态胶囊 / 列表内容**同步重算（DoD 9 / §5.1）", () => {
+-  // ⚠️ **跨页驱动**（用户真实路径）：设置页改阈值 → 回首页 → `onShow` 重算（§5.1 F1.7）。
+-  // ⚠️ **加载顺序很关键 —— 这是判据自身的坑，不是实现的 bug**（2026-10-23 · 批次㉗ 实测）：
+-  //   `loadMiniPage` 会把 `global.getApp` 指向**最后加载**的那个页面 →
+-  //   首页的 `onShow` 用的是**全局** `getApp()` → **首页必须最后加载**，
+-  //   否则它拿到的是设置页的 app → `globalData.ready` 永远不 resolve →
+-  //   **重算根本不发生** → 判据空转（第一版就是这么写的，红得莫名其妙）。
+-  // ⚠️ **设置页的 `storage` / `core` 实例要在首页加载之前抓住**（之后 cache 被清 → 拿不到同一个实例）。
+-  // ⚠️ **`storage.commit` 返回真 Promise** → 页面 `.then` 在**微任务**里跑 →
+-  //   断言结束时 globals 已还原 → **崩的是闸门、不是被测代码** → 换成**同步 thenable**（syncCommit）。
++await check("修改阈值后：**统计卡 / 状态胶囊 / 列表内容**同步重算（DoD 9 / §5.1）", async () => {
++  // Real settings save -> shared core/storage -> home onShow -> settled scan.
+   const sm = loadMiniPage("pages/settings/index.js");
+-  const storage = require(path.join(MINI, "utils", "storage.js"));   // 设置页用的就是这一个实例
++  const storage = require(path.join(MINI, "utils", "storage.js"));
+   const core = sm.core;
+-  const hm = loadMiniPage("pages/home/index.js");                     // ⚠️ 必须**最后**加载（见上）
++  const hm = loadMiniPage("pages/home/index.js", { shared: sm });
+   try{
+-    const restoreCommit = syncCommit(storage);
+-    try{
++    assert(core === hm.core, "跨页必须共用同一 core/storage 模块实例");
++    {
+       const dayISO = function(n){ return core.toISO(core.addDays(core.today(), n)); };
+       /** 生产日期 = 今天 -30、保质期 shelfVal 天 → days = shelfVal - 30。 */
+       const mk = function(id, shelfVal){
+@@ -4765,8 +4822,7 @@
+         lastCategory: null, lastShelfByCat: {},
+         items: [ mk("m10", 40), mk("m30", 60) ]          // days = 10 / 30
+       };
+-      core.setDB(db);
+-      hm.core.setDB(db);                                // ⚠️ 两页的 DB 必须是**同一个对象**
++      await hm.prepareRead(db);
+       sm.page.onLoad();
+ 
+       const stats = function(){ return (hm.page.data.stats || []).map(function(s){ return Number(s.n); }); };
+@@ -4776,7 +4832,9 @@
+ 
+       // ① 阈值 7：days=10 与 days=30 **都是时间充足**
+       hm.page.onLoad();
+-      hm.page.render();
++      hm.page.onShow();
++      hm.resolveReady();
++      await hm.settleRead();
+       assert(stats().join(",") === "0,0,2",
+         "阈值 7 时三张统计卡应为「已到期 0 / 即将到期 0 / 时间充足 2」，实得 " + stats().join(","));
+       assert(cardOf("m10") && cardOf("m10").status === "normal",
+@@ -4785,8 +4843,10 @@
+ 
+       // ② **改阈值 7 → 15**（走真实的设置页处理函数，不直接改字段）
+       sm.page.onTapThreshold({ currentTarget: { dataset: { n: 15 } } });
+-      assert(db.threshold === 15,
+-        "改阈值后必须真的落盘（db.threshold 应为 15），实得 " + db.threshold +
++      await hm.settleRead();
++      assert(JSON.parse(hm.readFixture().store[storage.LS_KEY]).threshold === 15, "阈值必须实际落盘为 15");
++      assert(core.getDB().threshold === 15,
++        "改阈值后必须真的落盘（db.threshold 应为 15），实得 " + core.getDB().threshold +
+         "（DoD 9：同步重算的前提是阈值真的改了）");
+       // ②' **设置页自己也要重绘**（用户要看到阈值选中态跟着动）
+       assert(sm.page.data.threshold === 15,
+@@ -4798,6 +4858,7 @@
+       // ③ **回首页 → onShow 重算**（用户真实路径）
+       hm.page.onShow();
+       hm.resolveReady();
++      await hm.settleRead();
+ 
+       assert(stats().join(",") === "0,1,1",
+         "阈值改成 15 后统计卡必须**同步重算**为「已到期 0 / 即将到期 1 / 时间充足 1」，实得 " +
+@@ -4817,14 +4878,17 @@
+       assert((hm.page.data.list || []).length === 1 && cardOf("m10"),
+         "筛选「即将到期」时（阈值 15）应当只剩 days=10 那件，实得 " + (hm.page.data.list || []).length + " 件");
+       sm.page.onTapThreshold({ currentTarget: { dataset: { n: 7 } } });
+-      hm.page.onShow();                       // ready 已就绪 → 这次直接同步重算
++      await hm.settleRead();
++      assert(JSON.parse(hm.readFixture().store[storage.LS_KEY]).threshold === 7, "阈值必须实际落盘为 7");
++      hm.page.onShow();
++      await hm.settleRead();
+       assert((hm.page.data.list || []).length === 0,
+         "阈值调回 7 后，days=10 那件不再是临期 → **必须掉出「即将到期」筛选结果**" +
+         "（DoD 9：列表内容同步重算），实得仍有 " + (hm.page.data.list || []).length + " 件");
+       assert(hm.page.data.emptyKind === "filtered",
+         "筛选结果空掉时应显示「筛选无结果」空态（emptyKind=filtered），实得 " + hm.page.data.emptyKind);
+-    } finally { restoreCommit(); }
+-  } finally { sm.dispose(); hm.dispose(); }
++    }
++  } finally { await hm.disposeRead(); sm.dispose(); }
+ });
+ 
+ check("日历格子：**类名与 WXSS 定义必须一致**，三个状态类齐全（DoD 48：脱钩 → 未来日期置灰 / 选中绿底 / 空白格隐藏整块失效）", () => {
+@@ -5732,6 +5796,7 @@
+       categories:[{ id:"c_med", name:"药品", def:true, order:3 }], items:[] });
+     h.page.onShow();
+     h.resolveReady();
++    await h.settleRead();
+     const reps = h.actions.filter(x => x.kind === "report" && x.name === "home_view");
+     assert(reps.length === 1, "应上报 1 次 home_view，实际 " + reps.length);
+     assert(typeof reps[0].payload.unread_count === "number",

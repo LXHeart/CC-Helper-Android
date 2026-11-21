@@ -1,0 +1,8 @@
+0cc8e2b3d4e13997f8b8d339e38cd65c1700823bc4d5b568183ff1bddf768349  docs/development/project/tests/DEV-review-20261117-01/ad016-r4/runtime-frozen.jsonl
+b9112b1c6712e009b49f88df40224f85e0c908d84ee4cd3983086d1a7f41a30d  docs/development/project/tests/DEV-review-20261117-01/ad016-r4/R4-cancel-modal.png
+ac27c6e54d580477ec2e237d1a9debf07c6dc43e682938d8fc0531098513d498  docs/development/project/tests/DEV-review-20261117-01/ad016-r4/R4-expiry-before-combo.png
+7c7673041581bfb622848f1c205756f7e41b91e1760e25e24b46139555d33078  docs/development/project/tests/DEV-review-20261117-01/ad016-r4/R4-weight-before-combo.png
+ecf1ff5b5fb128d5adc5c965dd7e00bb1050c2375a8d46bea2be9da5568c99aa  docs/development/project/tests/DEV-review-20261117-01/ad016-r4/R4-undo-restored.png
+7c71f66f29007a3f201016f92417c495f5d7a9bf3bad0812f2b44d20a2b9032e  docs/development/project/tests/DEV-review-20261117-01/ad016-r4/r4-preflight-20261119.json
+a5f0eab827b95a848022feef978d9130b665aa40b876592244b6116a34c316be  docs/development/project/tests/DEV-review-20261117-01/ad016-r4/r4-preflight-20261119.runtime.json
+a60df8a7b110dac618706acda407e36b9a323c4adc27db66a8efd40a59890abc  docs/development/project/tests/DEV-review-20261117-01/ad016-r4/run.py

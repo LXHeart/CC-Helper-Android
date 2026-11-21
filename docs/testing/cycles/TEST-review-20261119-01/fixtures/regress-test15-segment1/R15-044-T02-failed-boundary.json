@@ -1,0 +1,82 @@
+{
+  "log": [
+    {
+      "at": 1795167838770,
+      "seq": 0,
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "rule": "",
+      "label": ""
+    },
+    {
+      "at": 1795167838770,
+      "seq": 1,
+      "op": "getStorageCallback",
+      "key": "shelf-life-manager-v1_todo",
+      "type": "success"
+    },
+    {
+      "at": 1795167838770,
+      "seq": 2,
+      "op": "setStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "rule": "fail",
+      "label": "R15-044-T02",
+      "data": {
+        "version": 1,
+        "tasks": [
+          {
+            "id": "TR19-R15-044legal-B",
+            "title": "TR19-R15-saved-B",
+            "dueISO": "",
+            "repeat": "",
+            "note": "R15改后备注",
+            "source": "voice",
+            "done": false,
+            "doneAt": null,
+            "createdAt": "2026-11-20T00:00:00.000Z",
+            "rawText": "R15原始语音B"
+          },
+          {
+            "id": "TR19-R15-044legal-C",
+            "title": "TR19-R15-044legal-C",
+            "dueISO": "",
+            "repeat": "",
+            "note": "TR19-R15",
+            "source": "manual",
+            "done": false,
+            "doneAt": null,
+            "createdAt": "2026-11-20T00:00:00.000Z"
+          }
+        ],
+        "updatedAt": 1795167838770
+      }
+    },
+    {
+      "at": 1795167838770,
+      "seq": 3,
+      "op": "setStorageCallback",
+      "key": "shelf-life-manager-v1_todo",
+      "type": "fail"
+    },
+    {
+      "at": 1795167838770,
+      "seq": 4,
+      "op": "toast",
+      "title": "保存失败，请重试"
+    }
+  ],
+  "pending": 0,
+  "holds": 0,
+  "rules": [
+    {
+      "api": "setStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "mode": "fail",
+      "left": 0,
+      "label": "R15-044-T02"
+    }
+  ],
+  "privacy": "success",
+  "outbound": 0
+}

@@ -1,0 +1,11 @@
+{
+  "at": "2026-11-19T18:34:26.754Z",
+  "appid": "wxf4ae013f03f2847c",
+  "authorization": "D222",
+  "sourcePrefix": "TR19D-",
+  "object": "EXP-D",
+  "operations": "real tap/input with controlled chooseMedia/save/getFileInfo as declared; real canvas files",
+  "cleanup": "restore recorded wx APIs; delete exact created path set; K6+extra original existence/type/value; cold read",
+  "pendingTask": [],
+  "status": "registered-before-mutation"
+}

@@ -1,0 +1,25 @@
+{
+  "run_id": "07-targeted-mutation-run1",
+  "command": [
+    "node",
+    "tools/mutation-check.js"
+  ],
+  "cwd": "/Users/LXH/claude/CC Helper",
+  "owner": "/root/qa_test15_intake",
+  "started_at": "2026-11-20T11:18:28.745078+08:00",
+  "input_manifest": "qa-gates-repair-step2-baseline.json",
+  "input_aggregate": "1601472312c27ee93ba7f910e9f13c6cf29426eca8700870b3c8ee630155f00c",
+  "removed_environment_overrides": [],
+  "mutation_overrides": {
+    "MUTATION_ONLY": "M191,M209,M212,M263,M280",
+    "MUTATION_PARALLEL": "1"
+  },
+  "status": "PASS",
+  "log": "qa-gates-repair-07-targeted-mutation-run1.log",
+  "pid": 58167,
+  "ended_at": "2026-11-20T11:21:40.834436+08:00",
+  "exit_code": 0,
+  "input_changes_after": [],
+  "process_reaped": true,
+  "log_sha256": "39239ff57c518652d691140155c0c8b21e79359031400e6ef0c5851da9ab0cb2"
+}

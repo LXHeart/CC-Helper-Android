@@ -1,0 +1,240 @@
+{
+ "main": {
+  "schemaVersion": 5,
+  "threshold": 7,
+  "notify": true,
+  "dnd": false,
+  "analytics": true,
+  "continuousMode": true,
+  "categories": [
+   {
+    "id": "c_cos",
+    "name": "化妆品",
+    "def": true,
+    "order": 1
+   },
+   {
+    "id": "c_food",
+    "name": "食品",
+    "def": true,
+    "order": 2
+   },
+   {
+    "id": "c_med",
+    "name": "药品",
+    "def": true,
+    "order": 3
+   }
+  ],
+  "items": [
+   {
+    "id": "i_e2et_p24_1",
+    "name": "E2ET-今日到期物",
+    "cat": "c_cos",
+    "prod": "2026-11-12",
+    "shelfVal": 3,
+    "shelfUnit": "d",
+    "openDate": "",
+    "openVal": "",
+    "openUnit": "",
+    "directExpiry": "",
+    "note": "",
+    "createdAt": 1763270000000,
+    "alerted": "",
+    "ackAt": null,
+    "handledAt": null,
+    "demo": false
+   },
+   {
+    "id": "i_e2et_p24_2",
+    "name": "E2ET-即将到期物",
+    "cat": "c_food",
+    "prod": "2026-11-10",
+    "shelfVal": 6,
+    "shelfUnit": "d",
+    "openDate": "",
+    "openVal": "",
+    "openUnit": "",
+    "directExpiry": "",
+    "note": "",
+    "createdAt": 1763270000000,
+    "alerted": "",
+    "ackAt": null,
+    "handledAt": null,
+    "demo": false
+   },
+   {
+    "id": "i_e2et_p24_3",
+    "name": "E2ET-已过期物",
+    "cat": "c_med",
+    "prod": "2026-11-01",
+    "shelfVal": 5,
+    "shelfUnit": "d",
+    "openDate": "",
+    "openVal": "",
+    "openUnit": "",
+    "directExpiry": "",
+    "note": "",
+    "createdAt": 1763270000000,
+    "alerted": "",
+    "ackAt": null,
+    "handledAt": null,
+    "demo": false
+   },
+   {
+    "id": "i_e2et_p24_4",
+    "name": "E2ET-管理中物",
+    "cat": "c_cos",
+    "prod": "2026-11-15",
+    "shelfVal": 6,
+    "shelfUnit": "m",
+    "openDate": "",
+    "openVal": "",
+    "openUnit": "",
+    "directExpiry": "",
+    "note": "",
+    "createdAt": 1763270000000,
+    "alerted": "",
+    "ackAt": null,
+    "handledAt": null,
+    "demo": false
+   }
+  ],
+  "weights": [
+   {
+    "id": "w_e2et_p24_1",
+    "weightG": 68500,
+    "unit": "kg",
+    "date": "2026-11-10",
+    "note": "",
+    "source": "manual",
+    "edited": false,
+    "rawText": "",
+    "createdAt": 1763270000000
+   },
+   {
+    "id": "w_e2et_p24_2",
+    "weightG": 68000,
+    "unit": "kg",
+    "date": "2026-11-11",
+    "note": "",
+    "source": "manual",
+    "edited": false,
+    "rawText": "",
+    "createdAt": 1763270000000
+   },
+   {
+    "id": "w_e2et_p24_3",
+    "weightG": 67900,
+    "unit": "kg",
+    "date": "2026-11-12",
+    "note": "",
+    "source": "manual",
+    "edited": false,
+    "rawText": "",
+    "createdAt": 1763270000000
+   },
+   {
+    "id": "w_e2et_p24_4",
+    "weightG": 67500,
+    "unit": "kg",
+    "date": "2026-11-13",
+    "note": "",
+    "source": "manual",
+    "edited": false,
+    "rawText": "",
+    "createdAt": 1763270000000
+   },
+   {
+    "id": "w_e2et_p24_5",
+    "weightG": 67400,
+    "unit": "kg",
+    "date": "2026-11-14",
+    "note": "",
+    "source": "manual",
+    "edited": false,
+    "rawText": "",
+    "createdAt": 1763270000000
+   },
+   {
+    "id": "w_e2et_p24_6",
+    "weightG": 67500,
+    "unit": "kg",
+    "date": "2026-11-15",
+    "note": "",
+    "source": "manual",
+    "edited": false,
+    "rawText": "",
+    "createdAt": 1763270000000
+   }
+  ],
+  "ledgerEntries": [
+   {
+    "id": "led_e2et_p24_1",
+    "type": "expense",
+    "amountFen": 3200,
+    "categoryId": "food",
+    "date": "2026-11-15",
+    "note": "",
+    "source": "manual",
+    "edited": false,
+    "rawText": "",
+    "createdAt": 1763270000000
+   },
+   {
+    "id": "led_e2et_p24_2",
+    "type": "income",
+    "amountFen": 100000,
+    "categoryId": "salary",
+    "date": "2026-11-14",
+    "note": "",
+    "source": "manual",
+    "edited": false,
+    "rawText": "",
+    "createdAt": 1763270000000
+   },
+   {
+    "id": "led_e2et_p24_3",
+    "type": "expense",
+    "amountFen": 1250,
+    "categoryId": "transport",
+    "date": "2026-11-13",
+    "note": "",
+    "source": "manual",
+    "edited": false,
+    "rawText": "",
+    "createdAt": 1763270000000
+   }
+  ],
+  "weightSettings": {
+   "unit": "kg",
+   "heightCm": 170,
+   "targetWeightG": null,
+   "targetDate": "",
+   "onboarded": false
+  },
+  "deviceId": "d-68bac02c",
+  "lastCategory": "c_cos",
+  "lastShelfByCat": {
+   "c_cos": {
+    "v": 6,
+    "u": "m",
+    "at": 1794681244272,
+    "name": "牛奶"
+   }
+  }
+ },
+ "prefs": {
+  "analytics": true,
+  "continuousMode": true,
+  "notify": true,
+  "dnd": false,
+  "threshold": 7,
+  "everAdded": 4,
+  "favHintOff": false,
+  "deviceId": "d-68bac02c"
+ },
+ "remove": [
+  "shelf-life-manager-v1_todo"
+ ]
+}

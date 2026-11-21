@@ -1,0 +1,56 @@
+{
+  "db": {
+    "schemaVersion": 5,
+    "threshold": 7,
+    "notify": true,
+    "dnd": false,
+    "analytics": false,
+    "continuousMode": false,
+    "categories": [
+      {
+        "id": "c_food",
+        "name": "食品",
+        "def": true,
+        "order": 1
+      }
+    ],
+    "items": [
+      {
+        "id": "TR19-R15-ordinary",
+        "name": "TR19-R15-ordinary",
+        "cat": "c_food",
+        "directExpiry": "2026-11-22",
+        "createdAt": 1795132800000,
+        "alerted": "",
+        "ackAt": null,
+        "handledAt": null,
+        "demo": false
+      }
+    ],
+    "weights": [],
+    "weightSettings": {
+      "unit": "kg",
+      "heightCm": null,
+      "targetWeightG": null,
+      "targetDate": "",
+      "onboarded": true
+    },
+    "ledgerEntries": [],
+    "deviceId": "TR19-R15-segment2",
+    "lastCategory": null,
+    "lastShelfByCat": {}
+  },
+  "todo": [
+    {
+      "id": "TR19-R15-scan-side",
+      "title": "TR19-R15-scan-side",
+      "dueISO": "",
+      "repeat": "",
+      "note": "TR19-R15",
+      "source": "manual",
+      "done": false,
+      "doneAt": null,
+      "createdAt": "2026-11-20T00:00:00.000Z"
+    }
+  ]
+}

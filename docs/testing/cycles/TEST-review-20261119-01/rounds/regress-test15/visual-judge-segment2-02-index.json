@@ -1,0 +1,51 @@
+{
+  "schema": 1,
+  "reader": "/root/test15_regression_visual1",
+  "savedBy": "/root",
+  "imageChannel": "functions.view_image native pixels actually read",
+  "baseline": {
+    "sourceBaseline": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/inputs/regression-test15-20261120/source-baseline.json",
+    "sourceBaselineSha256": "aa07cafb5a62aba6ab0bd184de39d64dab41d275cf13291e89dbabfeda9c80e5",
+    "runtime": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment2/compiled-runtime.json",
+    "environment": "IDE20224 / official automator0.13.0 / SDK3.18.0 / window375x721; actual TEST15 build; no code fixes"
+  },
+  "manifest": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/dispatch/regression-test15-visual2-02.json",
+  "manifestSha256": "c10a31b32b687eb9a2073efeb7a7e353940b1a093d07486a0490540f7c99b3a3",
+  "response": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/rounds/regress-test15/visual-judge-segment2-02-20261120.jsonl",
+  "responseSha256": "7dd2b6dada131b5c96cd9babbc8183cfb4c72e95c57f7cf2103cb92ed4c231cc",
+  "counts": {
+    "pass": 2,
+    "fail": 2
+  },
+  "items": [
+    {
+      "caseId": "047E06-return-list-visible",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/regress-test15/segment2/R15-047-E06-a2-a1-V01.png",
+      "verdict": "pass",
+      "evidence": "原生读取图像可见顶部导航标题“提醒中心”，其下第一张白色卡片左上方清楚显示完整对象标题“TR19-R15-scroll-5”，符合给定对象在返回画面中可见的判据。",
+      "imageSha256": "debe13b8de0e04a18954a0b1c32b9e791c2c912f5e775eaed55ab0ef31e9f94e"
+    },
+    {
+      "caseId": "047E07-stopped-count-visible",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/regress-test15/segment2/R15-047-E07-all-a1-V01.png",
+      "verdict": "pass",
+      "evidence": "原生读取图像可见“提醒中心”页中部明确显示“已停止提醒（3 件）”；上方说明亦显示“没有需要提醒的物品（3 件已停止提醒，可在下方恢复）”，符合已停止提醒3件的可见判据。",
+      "imageSha256": "2e467a66cc8f1b6af087dd540bb625a4fc912b33ec10bbdce5c71d219b828b9d"
+    },
+    {
+      "caseId": "047E08-failed-switch-on",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/regress-test15/segment2/R15-047-E08-notify-a2-attribute-a2-V01.png",
+      "verdict": "fail",
+      "evidence": "原生读取图像可见设置页“保质期管家”卡片首行“即将到期提醒”右侧开关为浅灰色轨道，白色圆形滑块位于左端，呈关闭外观；卡片中部同时可见“保存失败，请重试”提示。开关实际关闭外观与判据要求的开启外观不同。",
+      "imageSha256": "9f52bb2aaa802ec188253f46c8bdcaf5c8d312a93030b76ba1b11b78ca4024cb"
+    },
+    {
+      "caseId": "047E08-stable-switch-on",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/regress-test15/segment2/R15-047-E08-notify-a2-stable-a2-V02.png",
+      "verdict": "fail",
+      "evidence": "原生读取图像可见设置页“保质期管家”卡片首行“即将到期提醒”右侧开关为浅灰色轨道，白色圆形滑块位于左端，呈关闭外观；该开关清晰可见。实际关闭外观与判据要求的开启外观不同。",
+      "imageSha256": "83332efab35d9d59618cdca4e7eb7966309d3e8b1bc0acfd1b466d4c68e45825"
+    }
+  ],
+  "checkedAt": "2026-11-20T19:42:39.503729+08:00"
+}

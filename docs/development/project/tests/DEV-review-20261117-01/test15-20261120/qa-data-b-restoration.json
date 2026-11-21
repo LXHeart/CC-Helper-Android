@@ -1,0 +1,13 @@
+{
+  "k6Exact": true,
+  "extraExact": true,
+  "page": "pages/overview/index",
+  "stack": [
+    "pages/overview/index"
+  ],
+  "restorationMethod": "readOnly reload and fresh key reads; original analytics=true, no cold startup",
+  "runtime": {
+    "hook": "undefined",
+    "maintenance": null
+  }
+}

@@ -1,0 +1,3 @@
+{
+  "error": "Error: missing pages/weight/list .number-key[data-key=\"1\"]\n    at Object.tap (/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-c/driver.cjs:9:139)\n    at async Object.number (/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-c/c.cjs:4:49)\n    at async /Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-c/tc028.cjs:9:246"
+}

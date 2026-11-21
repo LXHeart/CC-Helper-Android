@@ -1,0 +1,15 @@
+{
+  "cmd": [
+    "wechatide",
+    "-c",
+    "Codex",
+    "automation_evaluate",
+    "--project",
+    "/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/cc-helper-cr1-ide-auvh0ncf",
+    "--fn-source",
+    "function(){return {projectHasLabStorage:wx.getStorageInfoSync().keys.some(function(k){return k.indexOf(\"cr1_lab_9c0ef590ec00d60f_\")===0;}),loadError:getApp().globalData.loadError,maintenance:!!getApp().globalData.maintenance,sdk:wx.getSystemInfoSync().SDKVersion};}"
+  ],
+  "rc": 0,
+  "stdout": "{\n  \"ok\": true,\n  \"tool\": \"automation_evaluate\",\n  \"clientName\": \"Codex\",\n  \"result\": {\n    \"success\": true,\n    \"result\": {\n      \"result\": {\n        \"projectHasLabStorage\": true,\n        \"loadError\": false,\n        \"maintenance\": false,\n        \"sdk\": \"3.18.0\"\n      }\n    }\n  }\n}\n",
+  "stderr": "[wechatide] skill-call: client=Codex tool=automation_evaluate\n"
+}

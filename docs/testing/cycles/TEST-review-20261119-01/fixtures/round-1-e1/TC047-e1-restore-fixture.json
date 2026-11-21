@@ -1,0 +1,100 @@
+{
+  "db": {
+    "schemaVersion": 5,
+    "threshold": 7,
+    "notify": true,
+    "dnd": false,
+    "analytics": false,
+    "continuousMode": false,
+    "categories": [
+      {
+        "id": "c_food",
+        "name": "食品",
+        "def": true,
+        "order": 2
+      },
+      {
+        "id": "c_cos",
+        "name": "化妆品",
+        "def": true,
+        "order": 1
+      },
+      {
+        "id": "c_med",
+        "name": "药品",
+        "def": true,
+        "order": 3
+      }
+    ],
+    "items": [
+      {
+        "id": "TR19-E1-047-A",
+        "name": "TR19-E1-047-A",
+        "cat": "c_food",
+        "directExpiry": "2026-11-22",
+        "createdAt": 1795104000000,
+        "alerted": "3|T3|T7|T15|T30",
+        "ackAt": null,
+        "handledAt": null,
+        "demo": false
+      },
+      {
+        "id": "TR19-E1-047-B",
+        "name": "TR19-E1-047-B",
+        "cat": "c_med",
+        "directExpiry": "2026-11-22",
+        "createdAt": 1795104000000,
+        "alerted": "3|T3|T7|T15|T30",
+        "ackAt": null,
+        "handledAt": null,
+        "demo": false
+      },
+      {
+        "id": "TR19-E1-047-C",
+        "name": "TR19-E1-047-C",
+        "cat": "c_food",
+        "directExpiry": "2026-11-22",
+        "createdAt": 1795104000000,
+        "alerted": "3|T3|T7|T15|T30",
+        "ackAt": 1795117750526,
+        "handledAt": null,
+        "demo": false
+      },
+      {
+        "id": "TR19-E1-047-invalid",
+        "name": "TR19-E1-047-invalid",
+        "cat": "c_food",
+        "directExpiry": "bad",
+        "createdAt": 1795104000000,
+        "alerted": "3|T3|T7|T15|T30",
+        "ackAt": null,
+        "handledAt": null,
+        "demo": false
+      },
+      {
+        "id": "TR19-E1-047-handled",
+        "name": "TR19-E1-047-handled",
+        "cat": "c_food",
+        "directExpiry": "2026-11-22",
+        "createdAt": 1795104000000,
+        "alerted": "3|T3|T7|T15|T30",
+        "ackAt": null,
+        "handledAt": 1795117750526,
+        "demo": false
+      }
+    ],
+    "weights": [],
+    "weightSettings": {
+      "unit": "jin",
+      "heightCm": null,
+      "targetWeightG": null,
+      "targetDate": "",
+      "onboarded": true
+    },
+    "ledgerEntries": [],
+    "deviceId": "TR19-E1",
+    "lastCategory": null,
+    "lastShelfByCat": {}
+  },
+  "tasks": []
+}

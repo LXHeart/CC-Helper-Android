@@ -1,0 +1,11 @@
+[
+  {
+    "op": "set-enter",
+    "at": 1795092829125,
+    "key": "shelf-life-manager-v1"
+  },
+  {
+    "op": "release",
+    "at": 1795092829125
+  }
+]

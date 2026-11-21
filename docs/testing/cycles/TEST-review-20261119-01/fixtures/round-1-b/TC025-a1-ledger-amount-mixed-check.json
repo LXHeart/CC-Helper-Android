@@ -1,0 +1,18 @@
+{
+  "label": "ledger-amount-mixed",
+  "entryAvailable": true,
+  "loadError": false,
+  "maintenance": false,
+  "clipboardCount": 0,
+  "toasts": [
+    "导出失败，请重试"
+  ],
+  "rawMainUnchanged": true,
+  "rawTodoUnchanged": true,
+  "hasRetry": false,
+  "outTodo": null,
+  "outLedger": null,
+  "allTodoPreserved": null,
+  "allLedgerPreserved": null,
+  "forbiddenAbsent": true
+}

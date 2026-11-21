@@ -27,6 +27,7 @@
  */
 const core = require("./utils/core.js");
 const storage = require("./utils/storage.js");
+const workFiles = require("./utils/work-files.js");
 const i18n = require("./i18n/index.js");
 
 App({
@@ -48,66 +49,40 @@ App({
   },
 
   onLaunch(){
+    workFiles.cleanPreviousRun();
+    return this.reloadData({ readOnly: false });
+  },
+
+  // Every completed retry gets a new read. Only concurrent requests share a promise.
+  reloadData(options){
+    if (this._reloadPending) return this._reloadPending;
     const self = this;
-    // ⚠️ **读盘是异步的** → 页面必须等它兑现，不能在 onLaunch 里同步猜。
-    this.globalData.ready = storage.load().then(function(res){
-      const db = res.db;
-      core.setDB(db);
-
-      // —— 损坏兜底（§6.5 / DoD 20）：留副本 + 重置为空白 + **必须让用户知道** ——
-      if (res.corrupted){
-        self.globalData.corrupted = true;
-        storage.writeCorruptedCopy(res.raw).then(function(){
-          // 重置后的空库也要落盘（quiet：这是恢复动作，不是用户主动保存）；
-          // 这一次落盘同时把「沿用旧 deviceId / 恢复后的隐私偏好」一并固化（CR-014）。
-          // ⚠️ keepCorrupted（CR-015 复审修正）：刚写下的 `_corrupted` 副本是本次损坏的
-          //   **唯一原始线索**（v1.0 无云备份）—— PRD §6.5 验收场景①明确「冷启动…损坏副本保留」，
-          //   重置落盘不是「下一次成功写入主键」；之后的**用户正常保存**才按约定清理副本。
-          return storage.save(db, true, { keepCorrupted: true });
-        });
-        setTimeout(function(){
-          wx.showToast({ title: i18n.t("toast.dataCorrupted"), icon: "none", duration: 2000 });
-        }, 0);
+    const startup = !!(options && options.readOnly === false);
+    const beforeLoad = startup ? storage.recoverPendingClear() : Promise.resolve();
+    let version;
+    const pending = beforeLoad.then(function(){
+      version = self._dataVersion || 0;
+      return storage.load({ recoverCorrupted: startup });
+    }).then(function(res){
+      if (version !== (self._dataVersion || 0)) return self.globalData.ready;
+      self.globalData.maintenance = res.maintenance || null;
+      self.globalData.loadError = !!res.loadError;
+      self.globalData.corrupted = !!res.corrupted;
+      if (startup && res.recovered){
+        wx.showToast({ title: i18n.t("toast.dataCorrupted"), icon: "none", duration: 2000 });
       }
-
-      // —— 首次生成的设备标识必须立刻落盘（CR-014）——
-      //   旧实现只浏览不保存 → 标识只在内存里，冷启动后又生成一个新的 → 设备关联不稳定。
-      //   ⚠️ quiet 写：这是初始化动作，不是用户操作，失败不弹「保存失败」打扰用户；
-      //   失败降级路径：console.warn 留痕，之后的任何一次成功保存都会带上该标识（DB 整体落盘），
-      //   再不济下次冷启动 load 会再次标记 fresh 并重试 —— 不存在「静默丢失后永不重试」。
-      //   ⚠️ 损坏分支已在上面 save 过（含 deviceId），不重复发起。
-      if (!res.corrupted && res.deviceIdFresh){
-        storage.save(db, true);
+      if (startup && res.writable && res.deviceIdFresh){
+        return storage.save(res.db, true, { keepCorrupted: true }).then(function(){ return res; });
       }
-
-      // ⚠️ **D-186 · 冷启动落点不再由这里决定**（T-project-003）：
-      //   今日总览是 `app.json` 的 `pages[0]` → 平台**自己**把第一页当冷启动首页 →
-      //   → 这里**既不分流、也不跳转**（原来那段「按落点分流再 reLaunch」已整段删除）。
-      return { db: db, corrupted: res.corrupted };
-    }).catch(function(err){
-      // ⚠️ **r39 · 读盘失败的源头兜底**（体验规范 §2.5「改法 1（根治，一处）」）：
-      //   这一处 `.catch` 是**所有 34 条 `ready.then` 链不再 reject 的前提**。
-      //   ⚠️ **为什么必须在这里兜底，而不是只靠页面侧各补 `.catch`**：
-      //     页面侧补的 `.catch` 只能让**那一页**知道「出错了」；
-      //     而 `globalData.ready` 一旦 reject，**所有挂在它后面的链全部进 catch 分支**
-      //     → 那些页面的 `loadError` 会被**同一时刻**置位（其实是正确的）。
-      //   ⚠️ **兜底后必须返回一个可用的兑现物**，否则 `this.globalData.ready.then(...)`
-      //     里的 `r.db` 会读到 `undefined` → 页面拿不到库 → 整页空转。
-      //   → 这里返回「空库」：读不出来时页面显示**错误态 + 重试**，而不是空白。
-      console.error("读盘失败:", err);
+      return res;
+    }).catch(function(){
       self.globalData.loadError = true;
-      // ⚠️ **必须深拷贝**（`core.js` 对 `DEFAULTS` 的注释明确警告过这个坑）：
-      //   `DEFAULTS` 是**共享对象引用** → 直接 `setDB(DEFAULTS)` 会让全局 DB 与默认值
-      //   指向同一个 `categories` / `weightSettings` 对象 → 后续任何 `push` / 改字段
-      //   都会**污染全局默认值**（下一个冷启动的用户会拿到被上一个用户改过的默认值）。
-      const emptyDb = JSON.parse(JSON.stringify(core.DEFAULTS));
-      core.setDB(emptyDb);
-      return { db: emptyDb, corrupted: false, loadError: true };
+      return { db: core.getDB(), state: "ioError", writable: false, loadError: true, corrupted: false };
     });
-    // ⚠️ **D-186 · 这里不再有冷启动跳转**（T-project-003）：
-    //   落点恒为**今日总览**（`app.json` 的 `pages[0]`）→ 原来的「按落点分流再 `wx.reLaunch`」
-    //   **恒为空操作** → 整段删除；**落点由平台的页面栈决定** → 本文件不做跳转。
-    //   ⚠️ **不得**在这里重新引入分流（那会把「默认工具」语义复活，且与 §4.4.2 冲突）。
+    this._reloadPending = pending;
+    this.globalData.ready = pending;
+    pending.then(function(){ if (self._reloadPending === pending) self._reloadPending = null; });
+    return pending;
   },
 
   onShow(){ /* 切回前台：各页 onShow 自己重算剩余天数（§5.1 F1.7） */ },

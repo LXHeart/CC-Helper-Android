@@ -1,0 +1,19 @@
+{
+  "calls": 1,
+  "failed": 1,
+  "unattempted": 8,
+  "summary": "成功 0 张 / 失败 1 张 / 未尝试 8 张（相册权限被拒）",
+  "preview": true,
+  "modal": {
+    "seq": 177,
+    "at": 1795182625664,
+    "op": "modal",
+    "title": "未授权相册",
+    "content": "成功 0 张 / 失败 1 张 / 未尝试 8 张（相册权限被拒）\n去设置",
+    "confirmText": "去设置",
+    "response": "cancel",
+    "controlled": true
+  },
+  "openSettingCalls": 0,
+  "workRemain": []
+}

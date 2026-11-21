@@ -1,0 +1,6 @@
+{"id":"R1-main-read-failure","initialItems":1,"loadError":false,"afterStartupItems":0,"afterStartupLedger":0,"afterStartupWeight":0,"corrupted":false}
+{"id":"R1-todo-read-failure","ok":true,"diskIds":["new"]}
+{"id":"R2-todo-clear-cross-module","beforeLedgerAmount":"123.45","afterLedgerAmount":"","todoRemoved":true}
+{"id":"R3-partial-clear-stale-draft","failures":[{"name":"识别密钥"}],"afterClearCount":0,"retainedDraft":"456.78","afterOldSave":1}
+{"id":"R4-todo-stale-rmw","finalTasks":[{"id":"A","done":false},{"id":"B","done":true}],"toasts":["已完成"]}
+删除 shelf-life-manager-v1_aikey 失败: removeStorage:fail system error

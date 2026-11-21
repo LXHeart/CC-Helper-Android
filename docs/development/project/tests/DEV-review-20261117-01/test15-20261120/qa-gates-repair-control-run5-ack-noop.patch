@@ -1,0 +1,11 @@
+--- miniprogram/pages/alert/index.js
++++ miniprogram/pages/alert/index.js
+@@ -189,7 +189,7 @@
+     const bucket = core.alertBucket(core.decorate(it).days, db.threshold);
+     storage.commit(function(){
+       const d = core.getDB();
+-      d.items = d.items.map(function(x){ return x.id === id ? Object.assign({}, x, { ackAt: Date.now() }) : x; });
++      d.items = d.items.map(function(x){ return x.id === id ? Object.assign({}, x, { ackAt: null }) : x; });
+       return storage.save(d);
+     }, null)
+       .then(function(ok){

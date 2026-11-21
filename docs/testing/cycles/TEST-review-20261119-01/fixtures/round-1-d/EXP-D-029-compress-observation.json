@@ -1,0 +1,45 @@
+{
+  "id": "EXP-D-029-compress",
+  "start": "2026-11-19T18:38:16.974Z",
+  "end": "2026-11-19T18:38:25.939Z",
+  "activeMs": 8965,
+  "totalActiveMs": 237814,
+  "steps": [
+    "目录真实点击compress",
+    "源alpha 目标500 试压保存",
+    "非法目标尝试→合法新目标→换图→再次试压保存"
+  ],
+  "meta": {
+    "family": "compress",
+    "variant": 5
+  },
+  "observation": {
+    "path": "pages/kit/img",
+    "mode": "compress",
+    "ready": true,
+    "saving": false,
+    "summary": "实测：2.5 KB / 目标 10 KB",
+    "captures": [
+      {
+        "path": "http://usr/cc-helper-work/work-1795113498934-161-w95qu1t2s1q.jpg",
+        "bytes": 3295,
+        "w": 300,
+        "h": 200,
+        "error": null
+      },
+      {
+        "path": "http://usr/cc-helper-work/work-1795113501533-162-954gd8nbbru.jpg",
+        "bytes": 2544,
+        "w": 400,
+        "h": 400,
+        "error": null
+      }
+    ],
+    "network": {
+      "request": 0,
+      "uploadFile": 0,
+      "connectSocket": 0
+    }
+  },
+  "confidence": "实际操作/文件测量；不替代独立视觉"
+}

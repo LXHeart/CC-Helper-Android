@@ -1,0 +1,19 @@
+{
+  "task": "PROJECT-GATES-02-S9a",
+  "created_at": "2026-11-17T15:07:59.289587+08:00",
+  "input_minicheck_sha256": "24887cf8781f51f887df1a4d4e573fabb867d576d8b7386909cabd0344e67201",
+  "executable_manifest": "qa-gate-migration-f-executable-baseline.json",
+  "checked_files": 436,
+  "drift": [],
+  "head": "9000bd6402f5e5ab037e79ccf58f4644b5e257bd",
+  "index_sha256": "9c64e68f3f9d577e51c1741202b02c1d67e93df768344527a1ee7b575e0b8ed3",
+  "selected_checks": [
+    "迁移清单逐行对账：§14.4 每一行「原型用法 → 迁移做法」在小程序端都有落点",
+    "i18n 字典覆盖：页面里引用的每个文案键都必须在字典里存在",
+    "占位符纪律：字典里的每个 {n} 占位符都必须有对应文案使用它（防拼写漂移）",
+    "UX-A-29 · `ready.then` 链必须有 `.catch`（除 app.js 源头那 1 处）",
+    "UX-A-21 · 禁用态必须有非颜色线索：置灰 / 禁用元素附近必须有可见文字、图标变化、描边加粗或文字装饰"
+  ],
+  "untouched_checks": 183,
+  "scope": "S9a five static checks only; S9b five behavior checks NOT-RUN"
+}

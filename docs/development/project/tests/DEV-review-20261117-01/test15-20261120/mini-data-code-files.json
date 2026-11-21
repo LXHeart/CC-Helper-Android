@@ -1,0 +1,10 @@
+[
+  "miniprogram/pages/alert/index.js",
+  "miniprogram/pages/home/index.js",
+  "miniprogram/pages/todo/index.js",
+  "miniprogram/utils/alerts.js",
+  "miniprogram/utils/storage.js",
+  "miniprogram/utils/todo-store.js",
+  "miniprogram/utils/todo.js",
+  "miniprogram/utils/track.js"
+]

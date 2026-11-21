@@ -1,0 +1,158 @@
+[
+  {
+    "n": "TC047-e1-scan",
+    "failureHits": 1,
+    "otherFaults": [],
+    "failedItemsExact": true,
+    "secondItemDiffs": [
+      {
+        "id": "TR19-E1-047-A",
+        "field": "alerted",
+        "before": "",
+        "after": "3|T7"
+      }
+    ],
+    "threshold": 15,
+    "coldEqualsSecond": true,
+    "retryItems": [
+      {
+        "id": "TR19-E1-047-A",
+        "name": "TR19-E1-047-A",
+        "cat": "c_food",
+        "directExpiry": "2026-11-22",
+        "createdAt": 1795104000000,
+        "alerted": "3|T7|T15",
+        "ackAt": null,
+        "handledAt": null,
+        "demo": false
+      },
+      {
+        "id": "TR19-E1-047-B",
+        "name": "TR19-E1-047-B",
+        "cat": "c_med",
+        "directExpiry": "2026-11-22",
+        "createdAt": 1795104000000,
+        "alerted": "3|T3|T7|T15|T30",
+        "ackAt": null,
+        "handledAt": null,
+        "demo": false
+      },
+      {
+        "id": "TR19-E1-047-C",
+        "name": "TR19-E1-047-C",
+        "cat": "c_food",
+        "directExpiry": "2026-11-22",
+        "createdAt": 1795104000000,
+        "alerted": "3|T3|T7|T15|T30",
+        "ackAt": 1795117932934,
+        "handledAt": null,
+        "demo": false
+      },
+      {
+        "id": "TR19-E1-047-invalid",
+        "name": "TR19-E1-047-invalid",
+        "cat": "c_food",
+        "directExpiry": "bad",
+        "createdAt": 1795104000000,
+        "alerted": "3|T3|T7|T15|T30",
+        "ackAt": null,
+        "handledAt": null,
+        "demo": false
+      }
+    ],
+    "setOrder": [
+      {
+        "op": "setStorage",
+        "key": "shelf-life-manager-v1",
+        "at": 1795117948489,
+        "n": 1,
+        "rule": "TC047-e1-scan-internal-fail"
+      },
+      {
+        "op": "setStorage",
+        "key": "shelf-life-manager-v1",
+        "at": 1795117958759,
+        "n": 2
+      }
+    ],
+    "pending": []
+  },
+  {
+    "n": "TC047-e1-finals",
+    "failureHits": 1,
+    "otherFaults": [],
+    "failedItemsExact": true,
+    "secondItemDiffs": [
+      {
+        "id": "TR19-E1-047-C",
+        "field": "handledAt",
+        "before": null,
+        "after": 1795117979001
+      }
+    ],
+    "threshold": 15,
+    "coldEqualsSecond": true,
+    "retryItems": [
+      {
+        "id": "TR19-E1-047-A",
+        "name": "TR19-E1-047-A",
+        "cat": "c_food",
+        "directExpiry": "2026-11-22",
+        "createdAt": 1795104000000,
+        "alerted": "3|T3|T7|T15|T30",
+        "ackAt": null,
+        "handledAt": null,
+        "demo": false
+      },
+      {
+        "id": "TR19-E1-047-B",
+        "name": "TR19-E1-047-B",
+        "cat": "c_med",
+        "directExpiry": "2026-11-22",
+        "createdAt": 1795104000000,
+        "alerted": "3|T3|T7|T15|T30",
+        "ackAt": null,
+        "handledAt": null,
+        "demo": false
+      },
+      {
+        "id": "TR19-E1-047-C",
+        "name": "TR19-E1-047-C",
+        "cat": "c_food",
+        "directExpiry": "2026-11-19",
+        "createdAt": 1795104000000,
+        "alerted": "E",
+        "ackAt": 1795117963241,
+        "handledAt": 1795117979001,
+        "demo": false
+      },
+      {
+        "id": "TR19-E1-047-invalid",
+        "name": "TR19-E1-047-invalid",
+        "cat": "c_food",
+        "directExpiry": "bad",
+        "createdAt": 1795104000000,
+        "alerted": "3|T3|T7|T15|T30",
+        "ackAt": null,
+        "handledAt": null,
+        "demo": false
+      }
+    ],
+    "setOrder": [
+      {
+        "op": "setStorage",
+        "key": "shelf-life-manager-v1",
+        "at": 1795117979005,
+        "n": 1,
+        "rule": "TC047-e1-finals-internal-fail"
+      },
+      {
+        "op": "setStorage",
+        "key": "shelf-life-manager-v1",
+        "at": 1795117989268,
+        "n": 2
+      }
+    ],
+    "pending": []
+  }
+]

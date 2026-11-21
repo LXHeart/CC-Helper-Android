@@ -1,0 +1,133 @@
+{
+  "startedAt": "2026-11-20T05:06:43.408Z",
+  "node": "v22.22.3",
+  "trackSha256": "f856adecaba8e1737f30e548e050decc2b09c7d9ff62734b5674b006837a0ae5",
+  "method": "Author self-check with real production settings/storage/track and local wx IO; no native UI or real telemetry",
+  "cases": [
+    {
+      "name": "settings threshold: one real plus one demo",
+      "thresholdPayloads": [
+        {
+          "name": "threshold_change",
+          "payload": {
+            "session_id": "s-4256e8b1",
+            "device_id": "d-qa-a1",
+            "item_count": 1,
+            "from": 7,
+            "to": 15
+          }
+        }
+      ],
+      "expectedItemCount": 1,
+      "persistedThreshold": 15,
+      "closingPayload": {
+        "session_id": "s-4256e8b1",
+        "device_id": "d-qa-a1",
+        "enabled": "false"
+      },
+      "disabledOrdinaryEmissions": 0,
+      "result": "PASS"
+    },
+    {
+      "name": "49 ordinary names with and without omit: one real plus one demo",
+      "registeredOrdinaryEvents": 49,
+      "eventsChecked": 98,
+      "expectedItemCount": 1,
+      "incorrectCountEvents": [],
+      "reservedAndUnlistedFieldsProtected": true,
+      "result": "PASS"
+    },
+    {
+      "name": "settings threshold: demo only",
+      "thresholdPayloads": [
+        {
+          "name": "threshold_change",
+          "payload": {
+            "session_id": "s-ec38af7b",
+            "device_id": "d-qa-a1",
+            "item_count": 0,
+            "from": 7,
+            "to": 15
+          }
+        }
+      ],
+      "expectedItemCount": 0,
+      "persistedThreshold": 15,
+      "closingPayload": {
+        "session_id": "s-ec38af7b",
+        "device_id": "d-qa-a1",
+        "enabled": "false"
+      },
+      "disabledOrdinaryEmissions": 0,
+      "result": "PASS"
+    },
+    {
+      "name": "49 ordinary names with and without omit: demo only",
+      "registeredOrdinaryEvents": 49,
+      "eventsChecked": 98,
+      "expectedItemCount": 0,
+      "incorrectCountEvents": [],
+      "reservedAndUnlistedFieldsProtected": true,
+      "result": "PASS"
+    },
+    {
+      "name": "settings threshold: empty",
+      "thresholdPayloads": [
+        {
+          "name": "threshold_change",
+          "payload": {
+            "session_id": "s-3d1697a1",
+            "device_id": "d-qa-a1",
+            "item_count": 0,
+            "from": 7,
+            "to": 15
+          }
+        }
+      ],
+      "expectedItemCount": 0,
+      "persistedThreshold": 15,
+      "closingPayload": {
+        "session_id": "s-3d1697a1",
+        "device_id": "d-qa-a1",
+        "enabled": "false"
+      },
+      "disabledOrdinaryEmissions": 0,
+      "result": "PASS"
+    },
+    {
+      "name": "49 ordinary names with and without omit: empty",
+      "registeredOrdinaryEvents": 49,
+      "eventsChecked": 98,
+      "expectedItemCount": 0,
+      "incorrectCountEvents": [],
+      "reservedAndUnlistedFieldsProtected": true,
+      "result": "PASS"
+    },
+    {
+      "name": "toggle on and off never read items",
+      "itemReads": 0,
+      "toggleEmissions": 8,
+      "options": [
+        "absent",
+        "omit false",
+        "omit true",
+        "force true"
+      ],
+      "result": "PASS"
+    },
+    {
+      "name": "business enum and clear count distinction",
+      "dataClearPayload": {
+        "session_id": "s-3c2cab01",
+        "device_id": "d-qa-a1",
+        "item_count": 0,
+        "count": 2
+      },
+      "enumPositiveAndNegative": true,
+      "limitation": "Shared entry only; durable clear authorization timing is covered by the existing AD010 tests.",
+      "result": "PASS"
+    }
+  ],
+  "result": "PASS",
+  "finishedAt": "2026-11-20T05:06:43.472Z"
+}

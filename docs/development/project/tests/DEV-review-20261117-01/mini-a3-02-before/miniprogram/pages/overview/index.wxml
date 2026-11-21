@@ -1,0 +1,168 @@
+<!-- P36 今日总览（project prd §5.9 F9 · D-191~D-198 · T-project-003） -->
+<!-- ⚠️ **根容器类 `.ov-page`**：冒烟的落点选择器必须选一个「在加载态 / 空态 / 错误态 / 正常态下都在」的容器
+     → **不能选 `.ovcard`**（读盘失败时整块不渲染 → 会误判成「页面打不开」）。 -->
+<view class="page ov-page">
+  <!-- ⚠️ **加载态 ≠ 空态**（§14.5 / DoD 47）：读盘未就绪时只显示加载态 -->
+  <view class="loading" wx:if="{{loading}}">{{L.loading}}</view>
+
+  <!-- ⚠️ **r39 · 读盘失败态**（体验规范 §2.5 · 判据 D-1/D-4/D-6）：
+   *   必须**排在 `loading` 之后、内容之前**，且**不得**复用空态文案
+   *   （说「没有」= 谎报 = 用户以为是自己没记过）。 -->
+  <view wx:elif="{{maintenance}}" class="card err-card">
+    <view class="err-t">{{R.clearRecoveryTitle}}</view>
+    <view class="err-h">{{maintenanceText}}</view>
+    <button class="btn-ghost retry-btn" loading="{{maintenanceBusy}}" disabled="{{maintenanceBusy}}" bindtap="onRecoverClear">{{R.clearRecoveryRetry}}</button>
+  </view>
+  <view wx:elif="{{loadError}}" class="card err-card">
+    <view class="err-t">{{L.loadError}}</view>
+    <view class="err-h">{{L.loadErrorHint}}</view>
+    <button class="btn-ghost retry-btn" bindtap="onRetry">{{L.retry}}</button>
+  </view>
+
+  <block wx:else>
+    <!-- ═══ 块① · 页头（模块按钮 + 标题 + 设备本地日期）═══
+     *   ⚠️ **本页是栈底**（`app.json` 的 `pages[0]`）→ **没有左上角页面返回**（§4.4.2）。
+     *   ⚠️ **模块按钮**开左侧五模块抽屉（F9.8）→ 抽屉里是**模块根页**，不是新增落点。 -->
+    <view class="ovhead">
+      <view class="modbtn" bindtap="onOpenDrawer" hover-class="modbtn-hover">
+        <image class="modbtn-ico" src="/assets/icons/list.png" mode="aspectFit"
+               aria-role="img" aria-label="{{L.moduleBtn}}" />
+        <text class="modbtn-txt">{{L.moduleBtn}}</text>
+      </view>
+      <view class="ovhead-txt">
+        <text class="ovtitle">{{L.title}}</text>
+        <text class="ovdate">{{dateText}}</text>
+      </view>
+    </view>
+
+    <!-- ═══ 块② · 独立四快捷（D-195 · F9.7）═══
+     *   ⚠️ **与所有概览分为独立区域**（F9.2）→ 紧凑等宽，不与下方卡片混排。
+     *   ⚠️ **四格都是真入口**（各自进既有新增页）→ 不存在「仅小程序端」提示。
+     *   ⚠️ **每格都有可见文字**（标题）→ 文字本身就是可访问名称（UX-A-03 豁免）。 -->
+    <view class="sec-head">
+      <text class="sec-title">{{L.quickTitle}}</text>
+    </view>
+    <view class="quickgrid">
+      <!-- ⚠️ **每格带一个 `q-<id>` 的稳定类名**：既能给每格单独定样式，
+           也让自动化冒烟能**逐格定位**（四格同构 → 只按位置点会点错格）。 -->
+      <view class="quickitem q-{{item.id}}" wx:for="{{quick}}" wx:key="id"
+            bindtap="onQuick" data-id="{{item.id}}">
+        <image class="qi" src="{{item.icon}}" mode="aspectFit"
+               aria-role="img" aria-label="{{item.title}}" />
+        <text class="qt">{{item.title}}</text>
+      </view>
+    </view>
+
+    <!-- ═══ 块③ · 物品概况（整宽 · F9.3）═══
+     *   ⚠️ **失败不伪装为 0**：读盘失败 → 该卡只显示失败态，**三个数一律不显示**。
+     *   ⚠️ **查看按钮是唯一的下钻出口**（F9.2：四卡只有明确按钮负责下钻，卡片本体不嵌套交互）。 -->
+    <view class="ovcard">
+      <view class="ovcard-head">
+        <text class="ovcard-title">{{L.itemTitle}}</text>
+      </view>
+      <block wx:if="{{!itemError}}">
+        <view class="ovstats">
+          <view class="ovstat ovstat-expired">
+            <text class="ovstat-v num">{{itemExpired}}<text class="ovstat-u">{{L.itemUnit}}</text></text>
+            <text class="ovstat-l">{{L.itemExpiredLabel}}</text>
+          </view>
+          <view class="ovstat ovstat-expiring">
+            <text class="ovstat-v num">{{itemExpiring}}<text class="ovstat-u">{{L.itemUnit}}</text></text>
+            <text class="ovstat-l">{{L.itemExpiringLabel}}</text>
+          </view>
+          <view class="ovstat">
+            <text class="ovstat-v num">{{itemActive}}<text class="ovstat-u">{{L.itemUnit}}</text></text>
+            <text class="ovstat-l">{{L.itemActiveLabel}}</text>
+          </view>
+        </view>
+        <view class="ovcopy" wx:if="{{itemHint}}">{{itemHint}}</view>
+      </block>
+      <view class="err-t" wx:else>{{L.itemErr}}</view>
+      <view class="ovview" bindtap="onViewItems">{{L.viewItems}}</view>
+    </view>
+
+    <!-- ═══ 块④ · 今日记账（整宽 · F9.3）═══
+     *   ⚠️ **支出与收入分开列**（不抵成一个净额）；笔数按**业务日期**归今天。 -->
+    <view class="ovcard">
+      <view class="ovcard-head">
+        <text class="ovcard-title">{{L.ledgerTitle}}</text>
+      </view>
+      <block wx:if="{{!ledgerError}}">
+        <view class="ovmain-label">{{L.ledgerExpenseLabel}}</view>
+        <text class="ovmain-v num">{{ledgerExpense}}</text>
+        <view class="ovsecondary">
+          <text class="ovsecondary-item">{{ledgerIncome}}</text>
+          <text class="ovsecondary-item">{{ledgerCountText}}</text>
+        </view>
+        <view class="ovcopy" wx:if="{{ledgerHint}}">{{ledgerHint}}</view>
+      </block>
+      <view class="err-t" wx:else>{{L.ledgerErr}}</view>
+      <view class="ovview" bindtap="onViewLedger">{{L.viewLedger}}</view>
+    </view>
+
+    <!-- ═══ 块⑤ · 待办 + 瘦了么（两张紧凑概览并排 · F9.2 / F9.3）═══
+     *   ⚠️ **窄屏允许文字换行，不横溢**（§非功能约束）→ flex + `min-width:0` + `flex-wrap`。 -->
+    <view class="ovpair">
+      <view class="ovcard ovcard-sm">
+        <view class="ovcard-head">
+          <text class="ovcard-title">{{L.todoTitle}}</text>
+        </view>
+        <block wx:if="{{!todoError}}">
+          <view class="ovmain-label">{{L.todoDueLabel}}</view>
+          <text class="ovmain-v num">{{todoDue}}<text class="ovmain-u">{{L.todoUnit}}</text></text>
+          <view class="ovcopy" wx:if="{{todoOverdueText}}">{{todoOverdueText}}</view>
+          <view class="ovcopy" wx:if="{{todoHint}}">{{todoHint}}</view>
+        </block>
+        <view class="err-t" wx:else>{{L.todoErr}}</view>
+        <view class="ovview" bindtap="onViewTodo">{{L.viewTodo}}</view>
+      </view>
+
+      <view class="ovcard ovcard-sm">
+        <view class="ovcard-head">
+          <text class="ovcard-title">{{L.weightTitle}}</text>
+        </view>
+        <block wx:if="{{!weightError}}">
+          <view class="ovmain-label">{{weightLabel}}</view>
+          <text class="ovmain-v num">{{weightValue}}<text class="ovmain-u">{{weightUnit}}</text></text>
+          <view class="ovcopy" wx:if="{{weightDate}}">{{weightDate}}</view>
+          <view class="ovcopy" wx:if="{{weightDeltaText}}">{{weightDeltaText}}</view>
+          <view class="ovcopy" wx:if="{{weightHint}}">{{weightHint}}</view>
+        </block>
+        <view class="err-t" wx:else>{{L.weightErr}}</view>
+        <view class="ovview" bindtap="onViewWeight">{{L.viewWeight}}</view>
+      </view>
+    </view>
+  </block>
+
+  <!-- ═══ 块⑥ · 左侧五模块抽屉（F9.8）═══
+   *   ⚠️ **抽屉只在总览使用，页内实现**（architecture.md §3.4）→ 不抽公共组件。
+   *   ⚠️ **关闭出口**：关闭按钮 + 遮罩空白处（都只关抽屉，**不写业务数据**）。
+   *   ⚠️ **平台限制**：小程序**没有**「拦截系统返回键」的 API → 系统返回/导航栏返回
+   *     在抽屉打开时仍会离开总览（**已知平台边界**，已在回执中如实登记）。 -->
+  <view class="drawer-mask" wx:if="{{drawerOpen}}" bindtap="onCloseDrawer"
+        aria-label="{{L.drawerClose}}"></view>
+  <view class="drawer" wx:if="{{drawerOpen}}">
+    <view class="drawer-head">
+      <text class="drawer-title">{{L.drawerTitle}}</text>
+      <!-- ⚠️ **无障碍（UX-A-03）**：关闭是**纯图标** → 父级挂 `aria-label`。 -->
+      <view class="drawer-close" bindtap="onCloseDrawer" hover-class="drawer-close-hover"
+            aria-label="{{L.drawerClose}}">
+        <image class="drawer-close-ico" src="/assets/icons/close.png" mode="aspectFit" />
+      </view>
+    </view>
+    <view class="drawer-list">
+      <view class="drawer-row {{item.cls}}" wx:for="{{modules}}" wx:key="id"
+            bindtap="onOpenModule" data-id="{{item.id}}">
+        <view class="drawer-ico">
+          <image class="drawer-ico-img" src="{{item.icon}}" mode="aspectFit"
+                 aria-role="img" aria-label="{{item.name}}" />
+        </view>
+        <view class="drawer-body">
+          <text class="drawer-name">{{item.name}}</text>
+          <text class="drawer-desc">{{item.desc}}</text>
+        </view>
+        <text class="drawer-arrow">›</text>
+      </view>
+    </view>
+  </view>
+</view>

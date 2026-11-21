@@ -1,0 +1,42 @@
+{
+  "at": "2026-11-20T05:52:02.169768+08:00",
+  "author": "/root/final_adjudication",
+  "agent_type": "fused-mp-test-adjudicator",
+  "freshContext": true,
+  "verdict": "不通过",
+  "scope": "DEV-review-20261117-01 CR001–015/DQ001 plus shared core impact",
+  "baseline": "inputs/source-baseline.json",
+  "design": "v1.5",
+  "report": "docs/testing/acceptance-report.md",
+  "reportSha256": "bc7e3440135eb5dc9e128bc0f0ae0ef0e9b57e14814641b717ce70dc48603ea2",
+  "cSectionsCompleted": 15,
+  "tcCounts": {
+    "PASS": 14,
+    "FAIL": 16,
+    "BLOCKED": 18,
+    "NOT-RUN": 0
+  },
+  "assertionCounts": {
+    "PASS": 67,
+    "FAIL": 23,
+    "BLOCKED": 46,
+    "NOT-RUN": 0,
+    "N/A": 2
+  },
+  "acCounts": {
+    "满足": 15,
+    "不满足": 20,
+    "待验证": 56,
+    "N/A": 2
+  },
+  "confirmedDefects": 15,
+  "severity": {
+    "P1": 4,
+    "P2": 11
+  },
+  "effectiveFixAttempts": 0,
+  "recommendedPhase": "round-1-fix",
+  "recommendedStatus": "blocked",
+  "adjudicationTaskStatus": "completed",
+  "rootRegistration": "verdict copied verbatim; full cycle not complete"
+}

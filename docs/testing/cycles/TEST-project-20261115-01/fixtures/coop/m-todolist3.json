@@ -1,0 +1,61 @@
+{
+ "path": "pages/todo/index",
+ "sel": {
+  ".task-wrap": [
+   {
+    "left": 16,
+    "top": 352,
+    "width": 343,
+    "height": 69,
+    "text": "E2ET-过期待办C逾期 1 天",
+    "cls": "task-wrap"
+   },
+   {
+    "left": 16,
+    "top": 468,
+    "width": 343,
+    "height": 70,
+    "text": "E2ET-今日待办A今天到期",
+    "cls": "task-wrap"
+   },
+   {
+    "left": 16,
+    "top": 538,
+    "width": 343,
+    "height": 69,
+    "text": "E2ET-今日待办B今天到期",
+    "cls": "task-wrap"
+   }
+  ],
+  ".td-bottom": [
+   {
+    "left": 0,
+    "top": 614,
+    "width": 375,
+    "height": 107,
+    "text": "新建待办",
+    "cls": "td-bottom"
+   }
+  ],
+  ".td-add-btn": [
+   {
+    "left": 95.5,
+    "top": 623,
+    "width": 184,
+    "height": 56,
+    "text": "新建待办",
+    "cls": "btn-primary td-add-btn"
+   }
+  ],
+  ".page": [
+   {
+    "left": 0,
+    "top": -5.5,
+    "width": 375,
+    "height": 726.5,
+    "text": "待办打开就能看到今天该做什么说一句话设置有 3 件到期或逾期的待办查看 ›今天以",
+    "cls": "page todo-page"
+   }
+  ]
+ }
+}

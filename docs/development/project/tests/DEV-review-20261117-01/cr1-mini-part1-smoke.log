@@ -1,0 +1,2 @@
+AD001 initial and repeated fault block, raw comparison, recovery, write and cold read PASS
+AD013 page event while enabling / rollback 0, post-commit 1 PASS

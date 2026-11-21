@@ -1,0 +1,39 @@
+OBS-1 · expiry 空态初始视口 · fab 几何像素实测（纯 Python PNG 解析，脚本 /tmp/e2e-r2/png.py + sips 转码）
+来源截图: docs/testing/cycles/TEST-project-20261115-01/screenshots/round-2/explore/obs-1/05-expiry-empty-state-cli-device-shot.png
+        （IDE simulator_screenshot 实为 JPEG 593x1280 → sips -s format png 转码后逐像素读取）
+
+[0] 图像与设备换算
+    image_w=593  image_h=1280  (JPEG→PNG)
+    device_css_w=390 (windowWidth, wx.getWindowInfo 实测)
+    scale s = 593/390 = 1.5205   （横向；fab 圆心实测 x=296.5 → CSS 195.0 = 页面正中，交叉验证通过）
+    image_h_css = 1280/1.5205 = 842 CSS px（设备屏去掉状态栏后）
+    纵向映射（先验 + 实测双标定）:
+        viewport_css_y = image_y / 1.5205 - 89.1
+      标定依据 A（先验）：状态栏 47 + 导航栏 44 = 91 CSS px ≈ 实测 89.1（±2 px，JPEG 边缘）
+      标定依据 B（实测）：底栏白带 #fffdfa 出现在 image_y 1192..1279（高 87 px）
+        → 87/1.5205 = 57.2 CSS ≈ 112rpx=58.24 CSS（自绘底栏 content 高）
+        → 底栏底边 = 视口底边 = CSS 753 → 反推 offset = 1279/1.5205 - 753 = 89.1 ✔ 与依据 A 吻合
+
+[1] fab（自绘底栏中央悬浮「＋」）暗色圆像素外接框
+    行扫描（x 254..339 最宽）：上边界 image_y=1146，下边界 image_y=1232
+    列扫描：左 image_x=254，右 image_x=339
+    像素尺寸 = 86 x 86  → CSS = 86/1.5205 = 56.6 px（名义 58px，JPEG 抗锯齿边缘各让 1~2px）
+    换算到视口坐标:
+        top    = 1146/1.5205 - 89.1 = 664.7 CSS px
+        bottom = 1232/1.5205 - 89.1 = 721.2 CSS px
+        left   = 254/1.5205 = 167.0 CSS px
+        right  = 339/1.5205 = 223.0 CSS px
+    → fab rect ≈ (167.0, 664.7) - (223.0, 721.2)，56x56 CSS px
+
+[2] 空态文案 rect（wx.createSelectorQuery().boundingClientRect 实测，视口坐标）
+    .empty            left 16   right 374  top 510.09  bottom 843.69
+    .empty .t1「还没有物品」 left 36 right 354 top 650.59 bottom 679.09
+    .empty .t2（两行说明）  left 36 right 354 top 687.09 bottom 734.69
+    .empty .btn-primary.go「添加物品」 left 123 right 267 top 754.69 bottom 810.69
+
+[3] 几何相交判定（视口 390x753）
+    fab ∩ .t1 : x 重叠 167..223（56 px）; y 重叠 664.7..679.09（14.4 px） → 相交
+    fab ∩ .t2 : x 重叠 167..223（56 px）; y 重叠 687.09..721.2（34.1 px） → 相交
+    fab ∩ 按钮 : 按钮 top 754.69 > 视口底 753 → 按钮整体在首屏之外（不可见），与 fab 不相交
+    → 结论（几何层）：fab 与空态标题、说明文字的矩形均相交；是否实际遮挡字形 → 交视觉席判读
+      （执行席已自读同图：fab 圆压住标题下缘，标题下一行说明的中段被圆与底栏遮住）

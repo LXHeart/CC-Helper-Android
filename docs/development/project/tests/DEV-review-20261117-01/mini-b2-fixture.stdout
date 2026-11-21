@@ -1,0 +1,23 @@
+{
+  "ok": true,
+  "tool": "automation_evaluate",
+  "clientName": "Codex",
+  "result": {
+    "success": true,
+    "result": {
+      "result": {
+        "sources": [
+          "http://usr/mini-b2-A.png",
+          "http://usr/mini-b2-B.png",
+          "http://usr/mini-b2-C.png"
+        ],
+        "mocks": [
+          "chooseMedia",
+          "saveImageToPhotosAlbum"
+        ],
+        "realWrapper": "canvasToTempFilePath",
+        "storageTouched": false
+      }
+    }
+  }
+}

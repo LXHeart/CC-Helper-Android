@@ -1,0 +1,18 @@
+{
+  "time": "2026-11-17T10:48:10.295703+08:00",
+  "cycle": "DEV-review-20261117-01",
+  "attempt": "B-01",
+  "head": "9000bd6402f5e5ab037e79ccf58f4644b5e257bd",
+  "production_file_count": 32,
+  "production_aggregate": "8601da7c699890cf9a0e63a95bfd9109abe64ab86f303222b4aca7f74c85fcc0",
+  "source_tests_file_count": 434,
+  "source_tests_aggregate": "de0c26aa0c9cee89f1c944b5eacc82dce8f36176b660ead68f6a4c0ecbc07fa4",
+  "source_tests_changed_since_root0948": [],
+  "b1_changes_since_input": [
+    "miniprogram/i18n/index.js",
+    "miniprogram/pages/kit/img.js",
+    "miniprogram/pages/kit/img.wxml"
+  ],
+  "formal_tests_changed_since_b1_input": [],
+  "untracked_production_included": true
+}

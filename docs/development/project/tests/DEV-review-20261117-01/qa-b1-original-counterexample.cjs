@@ -1,0 +1,10 @@
+'use strict';
+const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),assert=require('node:assert/strict'),{createRequire}=require('node:module');
+const root=path.resolve(__dirname,'../../../../..'),H=require(path.join(root,'miniprogram/tests/_page-helpers.js'));
+const target=path.resolve(process.argv[2]);let definition;const captures={exports:[],measures:[],saves:[]},files=new Map();
+global.wx=H.makeWxStub();wx.canvasToTempFilePath=o=>{const p='/counterexample-q'+o.quality+'.jpg';files.set(p,o.quality===.6?184320:614400);captures.exports.push({quality:o.quality,path:p});o.success({tempFilePath:p});};
+wx.getFileInfo=o=>{captures.measures.push(o.filePath);o.success({size:files.get(o.filePath)});};wx.getImageInfo=o=>o.success({width:640,height:480});wx.saveImageToPhotosAlbum=o=>{captures.saves.push(o.filePath);o.success({});};wx.getFileSystemManager=()=>({unlink(o){o.success&&o.success({});}});
+const fakeName=path.join(root,'miniprogram/pages/kit/img.js');
+vm.runInNewContext(fs.readFileSync(target,'utf8'),{require:createRequire(fakeName),Page:x=>definition=x,wx,console,Set,Promise,Number,Math},{filename:target});
+const p=Object.assign(Object.create(definition),{data:structuredClone(definition.data),setData(v){Object.assign(this.data,v);}});p.onLoad({mode:'compress'});p.canvas={width:640,height:480};p.ctx={clearRect(){},fillRect(){},drawImage(){}};p.img={path:'/synthetic.jpg',w:640,h:480,fit:{w:640,h:480},img:{}};p.data.imageReady=true;p.data.hasImg=true;
+(async()=>{p.onTryCompress();await H.tick(4);const tested=p.compressedResult?p.compressedResult.path:p.lastPath;p.onSave();await H.tick(3);console.log(JSON.stringify({source:target,tested,shownKB:p.data.actualKB,tries:p.data.tries,...captures}));assert.equal(captures.saves[0],tested,'album must receive the measured artifact, not a new q0.9 export');assert.equal(p.data.tries,3);assert.equal(captures.exports.length,3);})().catch(e=>{console.error(e);process.exitCode=1;});

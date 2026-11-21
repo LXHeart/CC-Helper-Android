@@ -1,0 +1,10 @@
+{
+  "command": [
+    "node",
+    "--test",
+    "miniprogram/tests/review-test15-data.test.js"
+  ],
+  "cwd": "/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/qa-test15-before-z5a9_b0i",
+  "source": "before/miniprogram; current tests copied",
+  "exitCode": 1
+}

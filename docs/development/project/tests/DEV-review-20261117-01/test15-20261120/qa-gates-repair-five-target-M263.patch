@@ -1,0 +1,11 @@
+--- miniprogram/utils/track.js
++++ miniprogram/utils/track.js
+@@ -81,7 +81,7 @@
+   };
+   // Do not even inspect items for events whose whitelist excludes the count.
+   if (!o.omitItemCount && allow.indexOf("item_count") >= 0){
+-    payload.item_count = db.items.filter(function(x){ return x.demo !== true; }).length;
++    payload.item_count = db.items.filter(function(x){ return true; }).length;
+   }
+ 
+   const src = data || {};

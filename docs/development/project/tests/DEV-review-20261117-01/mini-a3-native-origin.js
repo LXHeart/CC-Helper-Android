@@ -1,0 +1,1 @@
+function(){var a=getApp(),s=a._miniA3,p=getCurrentPages().slice(-1)[0];s.origin=p;s.originRoute=p.route;return {route:p.route,errors:{ledger:p.data.ledgerError,weight:p.data.weightError},quick:p.data.quick.map(function(x){return x.id;})};}

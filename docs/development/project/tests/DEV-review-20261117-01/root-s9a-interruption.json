@@ -1,0 +1,61 @@
+{
+  "recorded_by": "root mechanical recovery only; not a QA completion or method approval",
+  "observed_at": "2026-11-17T15:17:17.147644+08:00",
+  "task": "/root/qa_review_intake",
+  "segment": "PROJECT-GATES-02-S9a",
+  "error": "exceeded retry limit, last status: 429 Too Many Requests",
+  "request_id": "1678afcf-833c-4d38-aafa-ed64d1bd9ecf",
+  "code_sha256": "9c925f28044e5fac35916908f2c7f7681399f2051fc4f98937fcd377e06d9b8c",
+  "changes_from_f18": [
+    {
+      "path": "tools/minicheck.js",
+      "before": "24887cf8781f51f887df1a4d4e573fabb867d576d8b7386909cabd0344e67201",
+      "after": "9c925f28044e5fac35916908f2c7f7681399f2051fc4f98937fcd377e06d9b8c"
+    }
+  ],
+  "original_five_exit": 1,
+  "current_five_exit": 0,
+  "controls": {
+    "total": 22,
+    "reported_expected_match": 22,
+    "expected_pass_cases": 4,
+    "expected_failure_cases": 18,
+    "case_ids": [
+      "css-js-gap-valid",
+      "css-wxss-gap-invalid",
+      "css-inline-gap-invalid",
+      "i18n-missing-leaf",
+      "i18n-wrong-namespace-leaf",
+      "i18n-wrong-subnamespace",
+      "fmt-missing-field-even-with-other-call",
+      "fmt-misspelled-field",
+      "fmt-dynamic-object",
+      "fmt-out-of-scope-object",
+      "ready-missing-catch",
+      "ready-scanner-omits-record",
+      "ready-extra-unhandled-chain",
+      "overview-known-R-only",
+      "overview-known-choice-only",
+      "overview-hints-removed",
+      "overview-unknown-runtime-hints",
+      "overview-wrong-namespace",
+      "overview-unpublished-alias",
+      "overview-choice-missing-leaf",
+      "overview-choice-runtime-leaf",
+      "impact-adjacent"
+    ]
+  },
+  "production36_verify": "unchanged 0abc14af62bdfb494562d37f642a04a7b6c86cde2c0e911e72940b25c85936b8",
+  "staged_unchanged": true,
+  "in_flight_gate_processes": [],
+  "gui": "unused by S9; no new side effects",
+  "not_completed": [
+    "QA method/coverage conclusions and final receipt",
+    "stable S9a evidence index and output review",
+    "S9b 5 remaining behavior checks",
+    "docnums and 13 mutation anchors",
+    "independent UX QA",
+    "final ordered gates and independent reviews/adjudication"
+  ],
+  "next": "resume original QA S9a closure on captured partial state; inspect existing runs before deciding any necessary rerun"
+}

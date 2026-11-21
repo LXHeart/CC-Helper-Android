@@ -1,0 +1,349 @@
+[
+  {
+    "id": "original-five",
+    "before": true,
+    "expected": "FAIL"
+  },
+  {
+    "id": "current-five",
+    "expected": "PASS"
+  },
+  {
+    "id": "css-js-gap-valid",
+    "indices": [
+      0
+    ],
+    "expected": "PASS",
+    "changes": [
+      {
+        "path": "miniprogram/pages/kit/collage.js",
+        "from": "{gap:this.data.gapPx,width:",
+        "to": "{gap: this.data.gapPx,width:"
+      }
+    ]
+  },
+  {
+    "id": "css-wxss-gap-invalid",
+    "indices": [
+      0
+    ],
+    "expected": "FAIL",
+    "changes": [
+      {
+        "path": "miniprogram/pages/kit/collage.wxss",
+        "append": "\n.qa-s9{gap : 12rpx;}\n"
+      }
+    ]
+  },
+  {
+    "id": "css-inline-gap-invalid",
+    "indices": [
+      0
+    ],
+    "expected": "FAIL",
+    "changes": [
+      {
+        "path": "miniprogram/pages/overview/index.wxml",
+        "from": "<view class=\"page ov-page\">",
+        "to": "<view class=\"page ov-page\" style=\"gap : 12rpx;\">"
+      }
+    ]
+  },
+  {
+    "id": "i18n-missing-leaf",
+    "indices": [
+      1
+    ],
+    "expected": "FAIL",
+    "changes": [
+      {
+        "path": "miniprogram/pages/kit/collage.js",
+        "from": "imageError:failed?L.imageInvalid:",
+        "to": "imageError:failed?L.imageInvalidTypo:"
+      }
+    ]
+  },
+  {
+    "id": "i18n-wrong-namespace-leaf",
+    "indices": [
+      1
+    ],
+    "expected": "FAIL",
+    "changes": [
+      {
+        "path": "miniprogram/pages/kit/collage.js",
+        "from": "imageError:failed?L.imageInvalid:",
+        "to": "imageError:failed?L.clearRecoveryTitle:"
+      }
+    ]
+  },
+  {
+    "id": "i18n-wrong-subnamespace",
+    "indices": [
+      1
+    ],
+    "expected": "FAIL",
+    "changes": [
+      {
+        "path": "miniprogram/pages/kit/collage.js",
+        "from": "L=this.data.L.collage;",
+        "to": "L=this.data.L.settings;"
+      }
+    ]
+  },
+  {
+    "id": "fmt-missing-field-even-with-other-call",
+    "indices": [
+      2
+    ],
+    "expected": "FAIL",
+    "changes": [
+      {
+        "path": "miniprogram/pages/kit/collage.js",
+        "from": "counts={saved:0,failed:0,unattempted:0};",
+        "to": "counts={failed:0,unattempted:0};i18n.fmt(L.collage.exportSummary,{saved:0,failed:0});"
+      }
+    ]
+  },
+  {
+    "id": "fmt-misspelled-field",
+    "indices": [
+      2
+    ],
+    "expected": "FAIL",
+    "changes": [
+      {
+        "path": "miniprogram/pages/kit/collage.js",
+        "from": "counts={saved:0,failed:0,unattempted:0};",
+        "to": "counts={saved:0,faield:0,unattempted:0};"
+      }
+    ]
+  },
+  {
+    "id": "fmt-dynamic-object",
+    "indices": [
+      2
+    ],
+    "expected": "FAIL",
+    "changes": [
+      {
+        "path": "miniprogram/pages/kit/collage.js",
+        "from": "counts={saved:0,failed:0,unattempted:0};",
+        "to": "counts=runtimeCounts();"
+      }
+    ]
+  },
+  {
+    "id": "fmt-out-of-scope-object",
+    "indices": [
+      2
+    ],
+    "expected": "FAIL",
+    "changes": [
+      {
+        "path": "miniprogram/pages/kit/collage.js",
+        "from": "counts={saved:0,failed:0,unattempted:0};",
+        "to": "counts=runtimeCounts();"
+      },
+      {
+        "path": "miniprogram/pages/kit/collage.js",
+        "from": "batchCurrent(batch){ return this._alive && this._batch===batch; },",
+        "to": "batchCurrent(batch){ const counts={saved:0,failed:0,unattempted:0}; return this._alive && this._batch===batch; },"
+      }
+    ]
+  },
+  {
+    "id": "ready-missing-catch",
+    "indices": [
+      3
+    ],
+    "expected": "FAIL",
+    "changes": [
+      {
+        "path": "miniprogram/pages/add/index.js",
+        "from": "getApp().globalData.ready.then(() => this.init())\n      .catch",
+        "to": "getApp().globalData.ready.then(() => this.init())\n      .then"
+      }
+    ]
+  },
+  {
+    "id": "ready-scanner-omits-record",
+    "indices": [
+      3
+    ],
+    "expected": "FAIL",
+    "changes": [
+      {
+        "path": "tools/scan_ready_then.js",
+        "from": "return { files: files.length, totalThen, violations, compliant };",
+        "to": "return { files: files.length, totalThen, violations, compliant:compliant.slice(1) };"
+      }
+    ]
+  },
+  {
+    "id": "ready-extra-unhandled-chain",
+    "indices": [
+      3
+    ],
+    "expected": "FAIL",
+    "changes": [
+      {
+        "path": "miniprogram/pages/overview/index.js",
+        "append": "\ngetApp().globalData.ready.then(function(){ return 1; });\n"
+      }
+    ]
+  },
+  {
+    "id": "overview-known-R-only",
+    "indices": [
+      4
+    ],
+    "expected": "PASS",
+    "changes": [
+      {
+        "path": "miniprogram/pages/overview/index.wxml",
+        "from": "{{maintenanceText}}",
+        "to": ""
+      }
+    ]
+  },
+  {
+    "id": "overview-known-choice-only",
+    "indices": [
+      4
+    ],
+    "expected": "PASS",
+    "changes": [
+      {
+        "path": "miniprogram/pages/overview/index.wxml",
+        "from": "{{R.clearRecoveryTitle}}",
+        "to": ""
+      }
+    ]
+  },
+  {
+    "id": "overview-hints-removed",
+    "indices": [
+      4
+    ],
+    "expected": "FAIL",
+    "changes": [
+      {
+        "path": "miniprogram/pages/overview/index.wxml",
+        "from": "{{R.clearRecoveryTitle}}",
+        "to": ""
+      },
+      {
+        "path": "miniprogram/pages/overview/index.wxml",
+        "from": "{{maintenanceText}}",
+        "to": ""
+      }
+    ]
+  },
+  {
+    "id": "overview-unknown-runtime-hints",
+    "indices": [
+      4
+    ],
+    "expected": "FAIL",
+    "changes": [
+      {
+        "path": "miniprogram/pages/overview/index.wxml",
+        "from": "{{R.clearRecoveryTitle}}",
+        "to": "{{runtimeTitle}}"
+      },
+      {
+        "path": "miniprogram/pages/overview/index.wxml",
+        "from": "{{maintenanceText}}",
+        "to": "{{runtimeHint}}"
+      }
+    ]
+  },
+  {
+    "id": "overview-wrong-namespace",
+    "indices": [
+      4
+    ],
+    "expected": "FAIL",
+    "changes": [
+      {
+        "path": "miniprogram/pages/overview/index.wxml",
+        "from": "{{maintenanceText}}",
+        "to": ""
+      },
+      {
+        "path": "miniprogram/pages/overview/index.js",
+        "from": "R = i18n.ns(\"settings\");",
+        "to": "R = i18n.ns(\"kit\");"
+      }
+    ]
+  },
+  {
+    "id": "overview-unpublished-alias",
+    "indices": [
+      4
+    ],
+    "expected": "FAIL",
+    "changes": [
+      {
+        "path": "miniprogram/pages/overview/index.wxml",
+        "from": "{{maintenanceText}}",
+        "to": ""
+      },
+      {
+        "path": "miniprogram/pages/overview/index.js",
+        "from": "maintenanceBusy: busy, R: R,",
+        "to": "maintenanceBusy: busy, R: runtimeR,"
+      }
+    ]
+  },
+  {
+    "id": "overview-choice-missing-leaf",
+    "indices": [
+      4
+    ],
+    "expected": "FAIL",
+    "changes": [
+      {
+        "path": "miniprogram/pages/overview/index.wxml",
+        "from": "{{R.clearRecoveryTitle}}",
+        "to": ""
+      },
+      {
+        "path": "miniprogram/pages/overview/index.js",
+        "from": "busy ? R.clearWorking : R.clearRecoveryHint",
+        "to": "busy ? R.clearWorkingTypo : R.clearRecoveryHint"
+      }
+    ]
+  },
+  {
+    "id": "overview-choice-runtime-leaf",
+    "indices": [
+      4
+    ],
+    "expected": "FAIL",
+    "changes": [
+      {
+        "path": "miniprogram/pages/overview/index.wxml",
+        "from": "{{R.clearRecoveryTitle}}",
+        "to": ""
+      },
+      {
+        "path": "miniprogram/pages/overview/index.js",
+        "from": "busy ? R.clearWorking : R.clearRecoveryHint",
+        "to": "busy ? runtimeHint : R.clearRecoveryHint"
+      }
+    ]
+  },
+  {
+    "id": "impact-adjacent",
+    "expected": "PASS",
+    "indices": [],
+    "extraPrefixes": [
+      "i18n 键完整性",
+      "WXML 里的每个",
+      "UX-A-03 ·",
+      "UX-A-16 ·"
+    ]
+  }
+]

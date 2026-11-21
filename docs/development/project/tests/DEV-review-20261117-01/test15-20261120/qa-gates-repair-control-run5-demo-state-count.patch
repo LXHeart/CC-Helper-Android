@@ -1,0 +1,11 @@
+--- miniprogram/pages/home/index.js
++++ miniprogram/pages/home/index.js
+@@ -133,7 +133,7 @@
+           // Report only after the confirmed state is available.
+           track.track("home_view", {
+             filter: this.catFilter,
+-            expired: core.statCount(this.catFilter, "expired", true),
++            expired: core.statCount(this.catFilter, "expired", false),
+             expiring: core.statCount(this.catFilter, "expiring", true),
+             normal: core.statCount(this.catFilter, "normal", true),
+             unread_count: core.unreadAlerts().length

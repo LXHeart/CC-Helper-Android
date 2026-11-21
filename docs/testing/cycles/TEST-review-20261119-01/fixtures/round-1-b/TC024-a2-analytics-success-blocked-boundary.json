@@ -1,0 +1,53 @@
+{
+  "log": [
+    {
+      "op": "setStorage",
+      "key": "shelf-life-manager-v1",
+      "at": 1795104003419,
+      "n": 1
+    },
+    {
+      "op": "removeStorage",
+      "key": "shelf-life-manager-v1_corrupted",
+      "at": 1795104003420,
+      "n": 1
+    },
+    {
+      "op": "toast",
+      "title": "已开启使用数据统计",
+      "at": 1795104003420
+    },
+    {
+      "op": "reportEvent",
+      "name": "analytics_toggle",
+      "at": 1795104003420,
+      "outbound": false
+    },
+    {
+      "op": "setStorage",
+      "key": "shelf-life-manager-v1",
+      "at": 1795104003923,
+      "n": 2,
+      "rule": "analytics-off-inflight"
+    },
+    {
+      "op": "modal",
+      "title": "确认清空全部数据",
+      "content": "清空后不可恢复，也暂时无法从导出的文件找回（v1.0 不支持导入）。建议先复制导出留一份再清空。本次清空覆盖：保质期物品与分类、记账账目、待办、体重记录、识别密钥，以及本次会话里的草稿与语音临时结果。你的识别密钥也会一起被清掉。确定要清空吗？",
+      "at": 1795104004046,
+      "outcome": "confirm"
+    }
+  ],
+  "counts": {
+    "setStorage:shelf-life-manager-v1": 2,
+    "removeStorage:shelf-life-manager-v1_corrupted": 1
+  },
+  "pending": [
+    {
+      "api": "setStorage",
+      "key": "shelf-life-manager-v1",
+      "label": "analytics-off-inflight"
+    }
+  ],
+  "clipboard": []
+}

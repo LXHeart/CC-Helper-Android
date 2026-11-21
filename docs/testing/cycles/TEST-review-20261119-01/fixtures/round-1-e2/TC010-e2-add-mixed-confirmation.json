@@ -1,0 +1,19 @@
+{
+  "faultHits": [
+    {
+      "op": "setStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795120354996,
+      "n": 1,
+      "rule": "TC010-e2-add-mixed-first-write-fail"
+    }
+  ],
+  "otherFaults": 0,
+  "sideFieldsExact": true,
+  "changed": [
+    "doneAt",
+    "done"
+  ],
+  "nullColdMissing": true,
+  "failedAddAbsent": true
+}

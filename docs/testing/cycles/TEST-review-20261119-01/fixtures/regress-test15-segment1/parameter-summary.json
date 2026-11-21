@@ -1,0 +1,767 @@
+{
+  "runId": "segment1-20261120",
+  "selectedPackages": 21,
+  "notInSegment": [
+    "R15-025-Q03"
+  ],
+  "currentStatusCounts": {
+    "PASS": 11,
+    "FAIL": 1,
+    "BLOCKED": 9
+  },
+  "logicCountsBeforeIndependentVisual": {
+    "PASS": 16,
+    "FAIL": 1,
+    "BLOCKED": 4
+  },
+  "strongPendingDesign": {
+    "R15-017-T04": "only-target-byte-exact",
+    "R15-010-T02": "no-intermediate-read-strong",
+    "R15-044-T01": "continuous-edit-to-C",
+    "R15-044-T02": "cold-then-no-reinput-retry"
+  },
+  "parameters": [
+    {
+      "id": "R15-002-L01",
+      "localLogic": "PASS",
+      "strong": null,
+      "visualPending": false,
+      "currentParameterStatus": "PASS",
+      "members": [
+        {
+          "member": "save",
+          "recordedStatus": "PASS",
+          "actual": "{\"one\":true,\"fen\":true,\"date\":true,\"page\":true}",
+          "evidence": "R15-002-L01-save-check.json",
+          "time": "2026-11-20T09:31:47.815Z"
+        },
+        {
+          "member": "cancel",
+          "recordedStatus": "PASS",
+          "actual": "{\"samePage\":true,\"zeroWrite\":true,\"scroll\":true}",
+          "evidence": "R15-002-L01-cancel-check.json",
+          "time": "2026-11-20T09:31:56.461Z"
+        },
+        {
+          "member": "overview-recalculation",
+          "recordedStatus": "PASS",
+          "actual": "原次回总览ledgerExpense=¥123.45，ledgerCountText=今日 1 笔",
+          "evidence": "R15-002-L01-overview.json",
+          "time": "2026-11-20T09:57:04.559Z"
+        }
+      ],
+      "basis": "Current summary includes method-corrections; member recordedStatus preserves history"
+    },
+    {
+      "id": "R15-003-T01",
+      "localLogic": "FAIL",
+      "strong": null,
+      "visualPending": false,
+      "currentParameterStatus": "FAIL",
+      "members": [
+        {
+          "member": "add",
+          "recordedStatus": "FAIL",
+          "actual": "{\"created\":true,\"unique\":true,\"undated\":true,\"list\":false}",
+          "evidence": "R15-003-T01-add-check.json",
+          "time": "2026-11-20T09:31:57.821Z"
+        },
+        {
+          "member": "add-list-corrected",
+          "recordedStatus": "PASS",
+          "actual": "{\"created\":true,\"unique\":true,\"undated\":true,\"list\":true,\"visible\":true}",
+          "evidence": "R15-003-T01-list-check.json",
+          "time": "2026-11-20T09:32:45.452Z"
+        },
+        {
+          "member": "complete-undo",
+          "recordedStatus": "PASS",
+          "actual": "{\"complete\":true,\"undo\":true,\"within5s\":true,\"initial2\":true}",
+          "evidence": "R15-003-T01-undo-check.json",
+          "time": "2026-11-20T09:32:46.564Z"
+        },
+        {
+          "member": "complete-cold",
+          "recordedStatus": "PASS",
+          "actual": "{\"done\":true,\"overview1\":true,\"newPreserved\":true}",
+          "evidence": "R15-003-T01-cold-check.json",
+          "time": "2026-11-20T09:32:56.088Z"
+        },
+        {
+          "member": "save-landing",
+          "recordedStatus": "FAIL",
+          "actual": "真实总览快捷新增保存后落overview（09:31:57.807Z）；驱动在overview找tab失败，后09:32:44才主动view待办，09:32:45.429列表today。同id保存正确但自动归属列表定位不满足。",
+          "evidence": "R15-003-T01-added.json; 003-landing-timeline.json; R15-003-T01-listed.json",
+          "time": "2026-11-20T09:47:38.809Z"
+        },
+        {
+          "member": "counts-no-confirm",
+          "recordedStatus": "PASS",
+          "actual": "{\"initial\":2,\"done\":1,\"undo\":2,\"noConfirmation\":true}",
+          "evidence": "R15-003-T01-{overview-initial,done,undo,cold-pre-cold-boundary}.json; counts-derived",
+          "time": "2026-11-20T09:57:04.558Z"
+        }
+      ],
+      "basis": "Current summary includes method-corrections; member recordedStatus preserves history"
+    },
+    {
+      "id": "R15-004-W01",
+      "localLogic": "PASS",
+      "strong": null,
+      "visualPending": false,
+      "currentParameterStatus": "PASS",
+      "members": [
+        {
+          "member": "empty-disabled",
+          "recordedStatus": "PASS",
+          "actual": "{\"cantSave\":true,\"noWrite\":true,\"today\":true}",
+          "evidence": "R15-004-W01-disabled-check.json",
+          "time": "2026-11-20T09:32:57.335Z"
+        },
+        {
+          "member": "save",
+          "recordedStatus": "PASS",
+          "actual": "{\"one\":true,\"gram\":true,\"overview\":true}",
+          "evidence": "R15-004-W01-save-check.json",
+          "time": "2026-11-20T09:33:01.594Z"
+        },
+        {
+          "member": "home-landing",
+          "recordedStatus": "PASS",
+          "actual": "原次保存页=pages/weight/index；同id记录67500g；总览67.5kg另见save-check",
+          "evidence": "R15-004-W01-saved.json",
+          "time": "2026-11-20T09:57:04.559Z"
+        }
+      ],
+      "basis": "Current summary includes method-corrections; member recordedStatus preserves history"
+    },
+    {
+      "id": "R15-008-E01",
+      "localLogic": "PASS",
+      "strong": null,
+      "visualPending": true,
+      "currentParameterStatus": "BLOCKED",
+      "members": [
+        {
+          "member": "todo-group",
+          "recordedStatus": "PASS",
+          "actual": "{\"count3\":true,\"exportAction\":true,\"clearAction\":true}",
+          "evidence": "R15-008-E01-group-check.json",
+          "time": "2026-11-20T09:33:21.436Z"
+        },
+        {
+          "member": "export",
+          "recordedStatus": "PASS",
+          "actual": "{\"once\":true,\"keys12\":true,\"allFields\":true,\"todoExact\":true,\"forbiddenAbsent\":true,\"rawExact\":true,\"zeroBusinessWrite\":true,\"mainRead\":true,\"todoRead\":true}",
+          "evidence": "R15-008-E01-check.json",
+          "time": "2026-11-20T09:33:24.299Z"
+        }
+      ],
+      "basis": "Current summary includes method-corrections; member recordedStatus preserves history"
+    },
+    {
+      "id": "R15-017-T01",
+      "localLogic": "PASS",
+      "strong": null,
+      "visualPending": true,
+      "currentParameterStatus": "BLOCKED",
+      "members": [
+        {
+          "member": "error-source",
+          "recordedStatus": "PASS",
+          "actual": "{\"overviewError\":true,\"listError\":true,\"notNormalEmpty\":true,\"recoverButtons\":true,\"exact\":true,\"others\":true}",
+          "evidence": "R15-017-T01-check.json",
+          "time": "2026-11-20T09:35:54.346Z"
+        }
+      ],
+      "basis": "Current summary includes method-corrections; member recordedStatus preserves history"
+    },
+    {
+      "id": "R15-017-T02",
+      "localLogic": "PASS",
+      "strong": null,
+      "visualPending": true,
+      "currentParameterStatus": "BLOCKED",
+      "members": [
+        {
+          "member": "error-source",
+          "recordedStatus": "PASS",
+          "actual": "{\"overviewError\":true,\"listError\":true,\"notNormalEmpty\":true,\"recoverButtons\":true,\"exact\":true,\"others\":true}",
+          "evidence": "R15-017-T02-check.json",
+          "time": "2026-11-20T09:36:02.714Z"
+        }
+      ],
+      "basis": "Current summary includes method-corrections; member recordedStatus preserves history"
+    },
+    {
+      "id": "R15-017-T03",
+      "localLogic": "PASS",
+      "strong": null,
+      "visualPending": false,
+      "currentParameterStatus": "PASS",
+      "members": [
+        {
+          "member": "compatible-read",
+          "recordedStatus": "PASS",
+          "actual": "{\"noError\":true,\"allVisible\":true,\"rawExact\":true,\"zeroWrites\":true}",
+          "evidence": "R15-017-T03-check.json",
+          "time": "2026-11-20T09:36:10.485Z"
+        }
+      ],
+      "basis": "Current summary includes method-corrections; member recordedStatus preserves history"
+    },
+    {
+      "id": "R15-017-T04",
+      "localLogic": "BLOCKED",
+      "strong": "only-target-byte-exact",
+      "visualPending": false,
+      "currentParameterStatus": "BLOCKED",
+      "members": [
+        {
+          "member": "compatible-read",
+          "recordedStatus": "PASS",
+          "actual": "{\"noError\":true,\"allVisible\":true,\"rawExact\":true,\"zeroWrites\":true}",
+          "evidence": "R15-017-T04-check.json",
+          "time": "2026-11-20T09:36:21.533Z"
+        },
+        {
+          "member": "edit",
+          "recordedStatus": "PASS",
+          "actual": "{\"allRecords\":true,\"targetChanged\":true,\"sideSemantics\":true}",
+          "evidence": "R15-017-T04-edited.json",
+          "time": "2026-11-20T09:37:27.984Z"
+        },
+        {
+          "member": "only-target-byte-exact",
+          "recordedStatus": "BLOCKED",
+          "actual": "原裸数组旁B缺doneAt，合法编辑A落库后B补doneAt:null；原已有值语义保持，读取阶段raw exact。只改目标强口径待设计核定，不能先签旁对象字节exact。",
+          "evidence": "R15-017-T04-side-normalization.json",
+          "time": "2026-11-20T09:50:26.066Z"
+        }
+      ],
+      "basis": "Current summary includes method-corrections; member recordedStatus preserves history"
+    },
+    {
+      "id": "R15-010-T01",
+      "localLogic": "PASS",
+      "strong": null,
+      "visualPending": true,
+      "currentParameterStatus": "BLOCKED",
+      "members": [
+        {
+          "member": "refuse1",
+          "recordedStatus": "FAIL",
+          "actual": "{\"samePage\":true,\"rawExact\":true,\"zeroWrites\":true,\"input\":false,\"noSuccess\":true}",
+          "evidence": "R15-010-T01-refuse1-check.json",
+          "time": "2026-11-20T09:38:40.580Z"
+        },
+        {
+          "member": "refuse2",
+          "recordedStatus": "FAIL",
+          "actual": "{\"samePage\":true,\"rawExact\":true,\"zeroWrites\":true,\"input\":false,\"noSuccess\":true}",
+          "evidence": "R15-010-T01-refuse2-check.json",
+          "time": "2026-11-20T09:38:41.273Z"
+        },
+        {
+          "member": "same-form-retry",
+          "recordedStatus": "PASS",
+          "actual": "{\"unique\":true,\"side\":true,\"newRead\":true}",
+          "evidence": "R15-010-T01-retry-check.json",
+          "time": "2026-11-20T09:38:41.967Z"
+        },
+        {
+          "member": "visible-input-supp",
+          "recordedStatus": "PASS",
+          "actual": "{\"controlRetained\":true,\"atForm\":true,\"exactFailureHit\":true}",
+          "evidence": "R15-010-T01-input-supp-failed.json",
+          "time": "2026-11-20T09:41:41.873Z"
+        },
+        {
+          "member": "refuse1-corrected",
+          "recordedStatus": "PASS",
+          "actual": "原坏源/命中/零写断言有效；data.form错误口径撤销，业务保留/实际value补证有效",
+          "evidence": "R15-010-T01-refuse1-check.json; R15-010-T01-input-supp-failed.json",
+          "time": "2026-11-20T09:57:04.560Z"
+        },
+        {
+          "member": "refuse2-corrected",
+          "recordedStatus": "PASS",
+          "actual": "原坏源/命中/零写断言有效；data.form错误口径撤销，业务保留/实际value补证有效",
+          "evidence": "R15-010-T01-refuse2-check.json; R15-010-T01-input-supp-failed.json",
+          "time": "2026-11-20T09:57:04.560Z"
+        }
+      ],
+      "basis": "Current summary includes method-corrections; member recordedStatus preserves history"
+    },
+    {
+      "id": "R15-010-T02",
+      "localLogic": "BLOCKED",
+      "strong": "no-intermediate-read-strong",
+      "visualPending": true,
+      "currentParameterStatus": "BLOCKED",
+      "members": [
+        {
+          "member": "first-failure",
+          "recordedStatus": "FAIL",
+          "actual": "{\"hit1\":true,\"rawExact\":true,\"inputRetained\":false,\"savingOff\":true}",
+          "evidence": "R15-010-T02-failed-check.json",
+          "time": "2026-11-20T09:38:49.563Z"
+        },
+        {
+          "member": "second-normal-write",
+          "recordedStatus": "PASS",
+          "actual": "{\"Cdone\":true,\"failedNewAbsent\":true,\"Aexact\":true}",
+          "evidence": "R15-010-T02-second-check.json",
+          "time": "2026-11-20T09:38:50.945Z"
+        },
+        {
+          "member": "cold",
+          "recordedStatus": "PASS",
+          "actual": "{\"sameRaw\":true,\"failedNewAbsent\":true}",
+          "evidence": "R15-010-T02-cold-check.json",
+          "time": "2026-11-20T09:38:56.209Z"
+        },
+        {
+          "member": "retry",
+          "recordedStatus": "PASS",
+          "actual": "{\"unique\":true,\"Cdone\":true}",
+          "evidence": "R15-010-T02-retry-check.json",
+          "time": "2026-11-20T09:38:58.616Z"
+        },
+        {
+          "member": "no-intermediate-read-strong",
+          "recordedStatus": "BLOCKED",
+          "actual": "新增表单无完成C入口；公开返回列表必经onShow重读，普通真实链PASS不能代签无重读缓存强断言",
+          "evidence": "R15-010-T02-second-write-boundary.json",
+          "time": "2026-11-20T09:38:58.616Z"
+        },
+        {
+          "member": "visible-input-supp",
+          "recordedStatus": "PASS",
+          "actual": "{\"controlRetained\":true,\"atForm\":true,\"exactFailureHit\":true}",
+          "evidence": "R15-010-T02-input-supp-failed.json",
+          "time": "2026-11-20T09:41:51.640Z"
+        },
+        {
+          "member": "first-failure-corrected",
+          "recordedStatus": "PASS",
+          "actual": "原坏源/命中/零写断言有效；data.form错误口径撤销，业务保留/实际value补证有效",
+          "evidence": "R15-010-T02-failed-check.json; R15-010-T02-input-supp-failed.json",
+          "time": "2026-11-20T09:57:04.560Z"
+        }
+      ],
+      "basis": "Current summary includes method-corrections; member recordedStatus preserves history"
+    },
+    {
+      "id": "R15-010-T03",
+      "localLogic": "PASS",
+      "strong": null,
+      "visualPending": false,
+      "currentParameterStatus": "PASS",
+      "members": [
+        {
+          "member": "actual-missing",
+          "recordedStatus": "PASS",
+          "actual": "{\"absentBefore\":true,\"one\":true,\"correctTitle\":true,\"onlyTodoWrite\":true,\"sides\":true}",
+          "evidence": "R15-010-T03-actual-check.json",
+          "time": "2026-11-20T09:41:33.758Z"
+        }
+      ],
+      "basis": "Current summary includes method-corrections; member recordedStatus preserves history"
+    },
+    {
+      "id": "R15-044-T01",
+      "localLogic": "BLOCKED",
+      "strong": "continuous-edit-to-C",
+      "visualPending": false,
+      "currentParameterStatus": "BLOCKED",
+      "members": [
+        {
+          "member": "edit-refuse",
+          "recordedStatus": "PASS",
+          "actual": "{\"samePage\":true,\"zeroWrites\":true,\"rawExact\":true,\"input\":true}",
+          "evidence": "R15-044-T01-refused-check.json",
+          "time": "2026-11-20T09:43:32.730Z"
+        },
+        {
+          "member": "same-page-retry",
+          "recordedStatus": "PASS",
+          "actual": "{\"Btitle\":true,\"Cexact\":true,\"freshRead\":true}",
+          "evidence": "R15-044-T01-retry-check.json",
+          "time": "2026-11-20T09:43:33.465Z"
+        },
+        {
+          "member": "existing-list-C-refuse",
+          "recordedStatus": "PASS",
+          "actual": "{\"zeroWrites\":true,\"rawExact\":true}",
+          "evidence": "R15-044-T01-C-check.json",
+          "time": "2026-11-20T09:43:41.508Z"
+        },
+        {
+          "member": "mixed-cold",
+          "recordedStatus": "PASS",
+          "actual": "{\"rawExact\":true,\"three\":true}",
+          "evidence": "R15-044-T01-cold-check.json",
+          "time": "2026-11-20T09:43:47.068Z"
+        },
+        {
+          "member": "continuous-edit-to-C",
+          "recordedStatus": "BLOCKED",
+          "actual": "编辑与列表C分别通过合法先开页面再换源真实拒写；从编辑返回列表必经新读并移除C控件，不能在同一坏源连续路径点击C。分支证据不冒称同一链",
+          "evidence": "R15-044-T01-refused.json; R15-044-T01-C-refused.json",
+          "time": "2026-11-20T09:43:47.068Z"
+        }
+      ],
+      "basis": "Current summary includes method-corrections; member recordedStatus preserves history"
+    },
+    {
+      "id": "R15-044-T02",
+      "localLogic": "BLOCKED",
+      "strong": "cold-then-no-reinput-retry",
+      "visualPending": false,
+      "currentParameterStatus": "BLOCKED",
+      "members": [
+        {
+          "member": "cancel",
+          "recordedStatus": "PASS",
+          "actual": "{\"rawExact\":true}",
+          "evidence": "R15-044-T02-cancel-check.json",
+          "time": "2026-11-20T09:43:57.456Z"
+        },
+        {
+          "member": "first-failure",
+          "recordedStatus": "PASS",
+          "actual": "{\"hit1\":true,\"rawExact\":true,\"title\":true,\"note\":true}",
+          "evidence": "R15-044-T02-failure-check.json",
+          "time": "2026-11-20T09:43:59.486Z"
+        },
+        {
+          "member": "second-C",
+          "recordedStatus": "PASS",
+          "actual": "{\"Cdone\":true,\"Bexact\":true}",
+          "evidence": "R15-044-T02-second-check.json",
+          "time": "2026-11-20T09:44:04.644Z"
+        },
+        {
+          "member": "draft-A",
+          "recordedStatus": "PASS",
+          "actual": "{\"kept\":true}",
+          "evidence": "R15-044-T02-draft-check.json",
+          "time": "2026-11-20T09:44:05.413Z"
+        },
+        {
+          "member": "cold-original-B",
+          "recordedStatus": "PASS",
+          "actual": "{\"Bexact\":true,\"Cdone\":true}",
+          "evidence": "R15-044-T02-cold-check.json",
+          "time": "2026-11-20T09:44:11.767Z"
+        },
+        {
+          "member": "cold-then-no-reinput-retry",
+          "recordedStatus": "BLOCKED",
+          "actual": "cold刷新清理会话草稿；重开B实际value=TR19-R15-044legal-B。原失败输入不再存在，不能假称不重输已提交新值；同页故障重试作为独立成员补证。",
+          "evidence": "R15-044-T02-after-cold-reopen.json",
+          "time": "2026-11-20T09:44:14.347Z"
+        },
+        {
+          "member": "same-form-retry",
+          "recordedStatus": "PASS",
+          "actual": "{\"retained\":true,\"Bnew\":true,\"metadata\":true,\"Ckept\":true}",
+          "evidence": "R15-044-T02-same-form-check.json",
+          "time": "2026-11-20T09:44:16.000Z"
+        },
+        {
+          "member": "vanished",
+          "recordedStatus": "PASS",
+          "actual": "{\"notRecreated\":true,\"zeroWrites\":true,\"exit\":true}",
+          "evidence": "R15-044-T02-vanished-check.json",
+          "time": "2026-11-20T09:44:17.937Z"
+        },
+        {
+          "member": "return-exit",
+          "recordedStatus": "PASS",
+          "actual": "{\"list\":true}",
+          "evidence": "R15-044-T02-exit-check.json",
+          "time": "2026-11-20T09:44:18.652Z"
+        }
+      ],
+      "basis": "Current summary includes method-corrections; member recordedStatus preserves history"
+    },
+    {
+      "id": "R15-025-T01",
+      "localLogic": "PASS",
+      "strong": null,
+      "visualPending": false,
+      "currentParameterStatus": "PASS",
+      "members": [
+        {
+          "member": "refuse",
+          "recordedStatus": "PASS",
+          "actual": "{\"noCopy\":true,\"noShare\":true,\"error\":true,\"rawExact\":true,\"zeroWrite\":true}",
+          "evidence": "R15-025-T01-refuse-check.json",
+          "time": "2026-11-20T09:46:03.169Z"
+        }
+      ],
+      "basis": "Current summary includes method-corrections; member recordedStatus preserves history"
+    },
+    {
+      "id": "R15-025-T02",
+      "localLogic": "PASS",
+      "strong": null,
+      "visualPending": false,
+      "currentParameterStatus": "PASS",
+      "members": [
+        {
+          "member": "refuse",
+          "recordedStatus": "PASS",
+          "actual": "{\"noCopy\":true,\"noShare\":true,\"error\":true,\"rawExact\":true,\"zeroWrite\":true}",
+          "evidence": "R15-025-T02-refuse-check.json",
+          "time": "2026-11-20T09:46:11.990Z"
+        },
+        {
+          "member": "same-page-retry",
+          "recordedStatus": "PASS",
+          "actual": "{\"samePage\":true,\"mainNewRead\":true,\"todoNewRead\":true,\"complete\":true,\"zeroWrite\":true,\"rawExact\":true}",
+          "evidence": "R15-025-T02-retry-check.json",
+          "time": "2026-11-20T09:46:12.870Z"
+        }
+      ],
+      "basis": "Current summary includes method-corrections; member recordedStatus preserves history"
+    },
+    {
+      "id": "R15-025-T03",
+      "localLogic": "PASS",
+      "strong": null,
+      "visualPending": true,
+      "currentParameterStatus": "BLOCKED",
+      "members": [
+        {
+          "member": "error-export",
+          "recordedStatus": "PASS",
+          "actual": "{\"error\":true,\"hiddenCopy\":true,\"noOutput\":true,\"rawExact\":true}",
+          "evidence": "R15-025-T03-error-check.json",
+          "time": "2026-11-20T09:46:21.493Z"
+        },
+        {
+          "member": "same-page-retry",
+          "recordedStatus": "PASS",
+          "actual": "{\"samePage\":true,\"freshRead\":true,\"allTasks\":true,\"updatedAt\":true,\"version\":true,\"keys4\":true,\"zeroWrites\":true}",
+          "evidence": "R15-025-T03-retry-check.json",
+          "time": "2026-11-20T09:46:25.194Z"
+        }
+      ],
+      "basis": "Current summary includes method-corrections; member recordedStatus preserves history"
+    },
+    {
+      "id": "R15-025-T04",
+      "localLogic": "PASS",
+      "strong": null,
+      "visualPending": false,
+      "currentParameterStatus": "PASS",
+      "members": [
+        {
+          "member": "legal-copy",
+          "recordedStatus": "FAIL",
+          "actual": "{\"one\":true,\"keys4\":true,\"version\":true,\"updatedAt\":true,\"tasks\":true,\"exportedAt\":false,\"zeroWrites\":true}",
+          "evidence": "R15-025-T04-legal-check.json",
+          "time": "2026-11-20T09:46:34.607Z"
+        },
+        {
+          "member": "privacy-fail",
+          "recordedStatus": "PASS",
+          "actual": "{\"zeroCopy\":true,\"privacyHit\":true,\"rawExact\":true}",
+          "evidence": "R15-025-T04-fail-check.json",
+          "time": "2026-11-20T09:46:35.527Z"
+        },
+        {
+          "member": "privacy-throw",
+          "recordedStatus": "PASS",
+          "actual": "{\"zeroCopy\":true,\"privacyHit\":true,\"rawExact\":true}",
+          "evidence": "R15-025-T04-throw-check.json",
+          "time": "2026-11-20T09:46:36.437Z"
+        },
+        {
+          "member": "restored-permission",
+          "recordedStatus": "PASS",
+          "actual": "{\"copied\":true,\"complete\":true,\"samePage\":true}",
+          "evidence": "R15-025-T04-restored-check.json",
+          "time": "2026-11-20T09:46:37.346Z"
+        },
+        {
+          "member": "legal-copy-corrected",
+          "recordedStatus": "PASS",
+          "actual": "{\"one\":true,\"keys4\":true,\"version\":true,\"updatedAt\":true,\"tasks\":true,\"exportedAt\":true,\"zeroWrites\":true}",
+          "evidence": "R15-025-T04-legal-raw.json; R15-025-T04-legal-corrected-check.json",
+          "time": "2026-11-20T09:50:26.064Z"
+        }
+      ],
+      "basis": "Current summary includes method-corrections; member recordedStatus preserves history"
+    },
+    {
+      "id": "R15-025-L01",
+      "localLogic": "PASS",
+      "strong": null,
+      "visualPending": false,
+      "currentParameterStatus": "PASS",
+      "members": [
+        {
+          "member": "refuse1",
+          "recordedStatus": "PASS",
+          "actual": "{\"noCopy\":true,\"mainRead\":true,\"rawExact\":true,\"zeroWrite\":true}",
+          "evidence": "R15-025-L01-refuse1-check.json",
+          "time": "2026-11-20T09:46:46.233Z"
+        },
+        {
+          "member": "refuse2",
+          "recordedStatus": "PASS",
+          "actual": "{\"noCopy\":true,\"mainRead\":true,\"rawExact\":true,\"zeroWrite\":true}",
+          "evidence": "R15-025-L01-refuse2-check.json",
+          "time": "2026-11-20T09:46:47.113Z"
+        },
+        {
+          "member": "same-page-third",
+          "recordedStatus": "PASS",
+          "actual": "{\"samePage\":true,\"newMainRead\":true,\"complete\":true,\"sideExact\":true,\"zeroWrite\":true,\"rawExact\":true}",
+          "evidence": "R15-025-L01-third-check.json",
+          "time": "2026-11-20T09:46:48.008Z"
+        },
+        {
+          "member": "cold-contrast",
+          "recordedStatus": "PASS",
+          "actual": "{\"mainExact\":true}",
+          "evidence": "R15-025-L01-cold-check.json",
+          "time": "2026-11-20T09:46:53.489Z"
+        }
+      ],
+      "basis": "Current summary includes method-corrections; member recordedStatus preserves history"
+    },
+    {
+      "id": "R15-025-L02",
+      "localLogic": "PASS",
+      "strong": null,
+      "visualPending": false,
+      "currentParameterStatus": "PASS",
+      "members": [
+        {
+          "member": "refuse1",
+          "recordedStatus": "PASS",
+          "actual": "{\"noCopy\":true,\"mainRead\":true,\"rawExact\":true,\"zeroWrite\":true}",
+          "evidence": "R15-025-L02-refuse1-check.json",
+          "time": "2026-11-20T09:47:01.483Z"
+        },
+        {
+          "member": "refuse2",
+          "recordedStatus": "PASS",
+          "actual": "{\"noCopy\":true,\"mainRead\":true,\"rawExact\":true,\"zeroWrite\":true}",
+          "evidence": "R15-025-L02-refuse2-check.json",
+          "time": "2026-11-20T09:47:02.380Z"
+        },
+        {
+          "member": "same-page-third",
+          "recordedStatus": "PASS",
+          "actual": "{\"samePage\":true,\"newMainRead\":true,\"complete\":true,\"sideExact\":true,\"zeroWrite\":true,\"rawExact\":true}",
+          "evidence": "R15-025-L02-third-check.json",
+          "time": "2026-11-20T09:47:03.292Z"
+        },
+        {
+          "member": "cold-contrast",
+          "recordedStatus": "PASS",
+          "actual": "{\"mainExact\":true}",
+          "evidence": "R15-025-L02-cold-check.json",
+          "time": "2026-11-20T09:47:08.611Z"
+        }
+      ],
+      "basis": "Current summary includes method-corrections; member recordedStatus preserves history"
+    },
+    {
+      "id": "R15-025-Q01",
+      "localLogic": "PASS",
+      "strong": null,
+      "visualPending": false,
+      "currentParameterStatus": "PASS",
+      "members": [
+        {
+          "member": "hold-hit",
+          "recordedStatus": "PASS",
+          "actual": "{\"hold1\":true,\"pending1\":true,\"target1\":true,\"rawUncommitted\":true}",
+          "evidence": "R15-025-Q01-held-check.json",
+          "time": "2026-11-20T09:48:51.222Z"
+        },
+        {
+          "member": "real-overlap",
+          "recordedStatus": "PASS",
+          "actual": "{\"holdStill\":true,\"pending1\":true,\"noEarlyClipboard\":true,\"noMainReadDuringHold\":true}",
+          "evidence": "R15-025-Q01-queued-check.json",
+          "time": "2026-11-20T09:48:51.683Z"
+        },
+        {
+          "member": "queued-output",
+          "recordedStatus": "PASS",
+          "actual": "{\"resolved\":true,\"oneOutput\":true,\"threshold\":true,\"mainAfterCallback\":true,\"rawThreshold\":true,\"complete12\":true,\"allTodo\":true,\"onlyPredecessorMainWrite\":true}",
+          "evidence": "R15-025-Q01-completed-check.json",
+          "time": "2026-11-20T09:48:52.602Z"
+        },
+        {
+          "member": "second-write",
+          "recordedStatus": "PASS",
+          "actual": "{\"threshold30\":true,\"todoExact\":true,\"noPending\":true}",
+          "evidence": "R15-025-Q01-second-check.json",
+          "time": "2026-11-20T09:48:54.035Z"
+        },
+        {
+          "member": "cold",
+          "recordedStatus": "PASS",
+          "actual": "{\"threshold30\":true,\"rawExact\":true}",
+          "evidence": "R15-025-Q01-cold-check.json",
+          "time": "2026-11-20T09:48:59.558Z"
+        }
+      ],
+      "basis": "Current summary includes method-corrections; member recordedStatus preserves history"
+    },
+    {
+      "id": "R15-025-Q02",
+      "localLogic": "PASS",
+      "strong": null,
+      "visualPending": false,
+      "currentParameterStatus": "PASS",
+      "members": [
+        {
+          "member": "hold-hit",
+          "recordedStatus": "PASS",
+          "actual": "{\"hold1\":true,\"pending1\":true,\"target1\":true,\"rawUncommitted\":true}",
+          "evidence": "R15-025-Q02-held-check.json",
+          "time": "2026-11-20T09:49:07.419Z"
+        },
+        {
+          "member": "real-overlap",
+          "recordedStatus": "PASS",
+          "actual": "{\"holdStill\":true,\"pending1\":true,\"noEarlyClipboard\":true,\"noMainReadDuringHold\":true}",
+          "evidence": "R15-025-Q02-queued-check.json",
+          "time": "2026-11-20T09:49:07.879Z"
+        },
+        {
+          "member": "queued-output",
+          "recordedStatus": "PASS",
+          "actual": "{\"resolved\":true,\"oneOutput\":true,\"threshold\":true,\"mainAfterCallback\":true,\"rawThreshold\":true,\"complete12\":true,\"allTodo\":true,\"onlyPredecessorMainWrite\":true}",
+          "evidence": "R15-025-Q02-completed-check.json",
+          "time": "2026-11-20T09:49:08.815Z"
+        },
+        {
+          "member": "second-write",
+          "recordedStatus": "PASS",
+          "actual": "{\"threshold30\":true,\"todoExact\":true,\"noPending\":true}",
+          "evidence": "R15-025-Q02-second-check.json",
+          "time": "2026-11-20T09:49:10.211Z"
+        },
+        {
+          "member": "cold",
+          "recordedStatus": "PASS",
+          "actual": "{\"threshold30\":true,\"rawExact\":true}",
+          "evidence": "R15-025-Q02-cold-check.json",
+          "time": "2026-11-20T09:49:16.217Z"
+        }
+      ],
+      "basis": "Current summary includes method-corrections; member recordedStatus preserves history"
+    }
+  ]
+}

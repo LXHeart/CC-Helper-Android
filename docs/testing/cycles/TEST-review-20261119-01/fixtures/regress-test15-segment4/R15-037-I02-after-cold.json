@@ -1,0 +1,53 @@
+{
+  "time": 1795183279452,
+  "files": [
+    "TR19R15S4-foreign.png"
+  ],
+  "targets": [
+    {
+      "path": "http://usr/cc-helper-work/work-1795182186205-1-tw6p99lqvok-grid-1.png",
+      "exists": false
+    },
+    {
+      "path": "http://usr/cc-helper-work/work-1795180000000-99-tr19s4.png",
+      "exists": false
+    }
+  ],
+  "sources": [
+    {
+      "name": "grid",
+      "path": "http://usr/TR19R15S4-grid.png",
+      "exists": true
+    },
+    {
+      "name": "water",
+      "path": "http://usr/TR19R15S4-water.png",
+      "exists": true
+    },
+    {
+      "name": "alpha",
+      "path": "http://usr/TR19R15S4-alpha.png",
+      "exists": true
+    },
+    {
+      "name": "A",
+      "path": "http://usr/TR19R15S4-A.png",
+      "exists": true
+    },
+    {
+      "name": "B",
+      "path": "http://usr/TR19R15S4-B.png",
+      "exists": true
+    }
+  ],
+  "foreign": {
+    "path": "http://usr/cc-helper-work/TR19R15S4-foreign.png",
+    "exists": true
+  },
+  "page": [
+    "pages/overview/index"
+  ],
+  "hooks": [
+    "__R15"
+  ]
+}

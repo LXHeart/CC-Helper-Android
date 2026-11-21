@@ -1,0 +1,25 @@
+{
+  "reason": "QA mistakenly started precheck before minicheck session exited; preserve first minicheck, terminate only newer precheck subtree and rerun serially",
+  "processes": [
+    [
+      48901,
+      48895,
+      "node tools/mutation-precheck.js"
+    ],
+    [
+      48903,
+      48901,
+      "/Users/LXH/.nvm/versions/node/v22.22.3/bin/node /Users/LXH/claude/CC Helper/tools/minicheck.js"
+    ],
+    [
+      49335,
+      48903,
+      "/Users/LXH/.nvm/versions/node/v22.22.3/bin/node /Users/LXH/claude/CC Helper/tools/selfcheck.js"
+    ],
+    [
+      49419,
+      49335,
+      "/Users/LXH/.nvm/versions/node/v22.22.3/bin/node /Users/LXH/claude/CC Helper/docs/requirements/kit/tools/kit-assert.js"
+    ]
+  ]
+}

@@ -1,0 +1,66 @@
+{
+  "at": "2026-11-19T21:28:39.037Z",
+  "executableStepsFinished": true,
+  "K6Exact": true,
+  "extraExact": true,
+  "runtime": {
+    "appid": "wxf4ae013f03f2847c",
+    "sdk": "3.18.0",
+    "maintenance": null,
+    "hooks": [
+      {
+        "key": "__A",
+        "type": "undefined"
+      },
+      {
+        "key": "__B",
+        "type": "undefined"
+      },
+      {
+        "key": "__C",
+        "type": "undefined"
+      },
+      {
+        "key": "__D",
+        "type": "undefined"
+      },
+      {
+        "key": "__E1",
+        "type": "undefined"
+      },
+      {
+        "key": "__E2",
+        "type": "undefined"
+      },
+      {
+        "key": "__E2FINAL",
+        "type": "undefined"
+      },
+      {
+        "key": "__ACLOCK",
+        "type": "undefined"
+      },
+      {
+        "key": "__TR19",
+        "type": "undefined"
+      },
+      {
+        "key": "__TR19R",
+        "type": "undefined"
+      },
+      {
+        "key": "__TR19IMG",
+        "type": "undefined"
+      }
+    ]
+  },
+  "page": "pages/overview/index",
+  "stack": [
+    "pages/overview/index"
+  ],
+  "sourceCount": 198,
+  "sourceChanged": [],
+  "indexUnchanged": true,
+  "pending": [],
+  "unknownWrites": []
+}

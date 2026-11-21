@@ -1,0 +1,74 @@
+{
+  "prefix": "TR19R15S4-",
+  "files": [
+    {
+      "name": "grid",
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/source-grid.png",
+      "w": 503,
+      "h": 307,
+      "sha256": "6640d098f2f82dbddd7cd0e886e1105dccd2424882fcfe0e106d4da445846f87"
+    },
+    {
+      "name": "water",
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/source-water.png",
+      "w": 800,
+      "h": 600,
+      "sha256": "c2dee76f80a870f904a25f3d865e3bc981d4cdbd1ede45bc70f74b0c18d833b4"
+    },
+    {
+      "name": "alpha",
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/source-alpha.png",
+      "w": 300,
+      "h": 200,
+      "sha256": "f072ca3f3082a60ad7de158e4f7cb004d2291d3851be4d451c89ae0c25f91829"
+    },
+    {
+      "name": "A",
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/source-A.png",
+      "w": 240,
+      "h": 160,
+      "sha256": "7e4c8eae5908ca7e11f9e44e4d2723ae85e4a4c0534d02efadb3e728b71608d3"
+    },
+    {
+      "name": "B",
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/source-B.png",
+      "w": 240,
+      "h": 160,
+      "sha256": "fe6a80b3be04117c4816e5da2ecde763a70a68ccd8f4b716f942bad9431d8ebe"
+    }
+  ],
+  "grid": {
+    "colors": [
+      "ef5350ff",
+      "ffa726ff",
+      "ffee58ff",
+      "66bb6aff",
+      "26c6daff",
+      "42a5f5ff",
+      "7e57c2ff",
+      "ab47bcff",
+      "ec407aff"
+    ],
+    "widths": [
+      168,
+      168,
+      167
+    ],
+    "heights": [
+      103,
+      102,
+      102
+    ],
+    "x": [
+      0,
+      168,
+      336
+    ],
+    "y": [
+      0,
+      103,
+      205
+    ]
+  },
+  "authorization": "D222/D224; synthetic fixtures only"
+}

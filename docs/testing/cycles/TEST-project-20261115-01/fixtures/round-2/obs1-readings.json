@@ -1,0 +1,92 @@
+{
+ "seed": "[\"rm:shelf-life-manager-v1_todo\", \"rm:shelf-life-manager-v1_aikey\", \"main\", \"prefs\"]",
+ "refresh": {
+  "success": true
+ },
+ "page": {
+  "success": true,
+  "currentPage": {
+   "pageId": 780,
+   "path": "pages/home/index",
+   "query": {},
+   "route": "/pages/home/index",
+   "title": "保质期管家"
+  }
+ },
+ "data": {
+  "emptyKind": "none",
+  "emptyTitle": "还没有物品",
+  "emptyDesc": "点下方 + 添加第一件\n记下家里东西的到期日，之后自动帮你倒计时",
+  "total": 0
+ },
+ "geo": {
+  ".empty": [
+   {
+    "id": "",
+    "dataset": {},
+    "left": 16,
+    "right": 374,
+    "top": 510.09375,
+    "bottom": 843.6875,
+    "width": 358,
+    "height": 333.59375
+   }
+  ],
+  ".empty .t1": [
+   {
+    "id": "",
+    "dataset": {},
+    "left": 36,
+    "right": 354,
+    "top": 650.59375,
+    "bottom": 679.09375,
+    "width": 318,
+    "height": 28.5
+   }
+  ],
+  ".empty .t2": [
+   {
+    "id": "",
+    "dataset": {},
+    "left": 36,
+    "right": 354,
+    "top": 687.09375,
+    "bottom": 734.6875,
+    "width": 318,
+    "height": 47.59375
+   }
+  ],
+  ".empty .btn-primary.go": [
+   {
+    "id": "",
+    "dataset": {},
+    "left": 123,
+    "right": 267,
+    "top": 754.6875,
+    "bottom": 810.6875,
+    "width": 144,
+    "height": 56
+   }
+  ]
+ },
+ "sys": {
+  "windowWidth": 390,
+  "windowHeight": 753,
+  "screenWidth": 390,
+  "screenHeight": 844,
+  "pixelRatio": 3
+ },
+ "cliShot": {
+  "success": true,
+  "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-project-20261115-01/screenshots/round-2/explore/obs-1/05-expiry-empty-state-cli-device-shot.png",
+  "imageWidth": 593,
+  "imageHeight": 1280
+ },
+ "nodeShot": {
+  "shot": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-project-20261115-01/screenshots/round-2/explore/obs-1/06-expiry-empty-state-node-page-shot.png"
+ },
+ "fileinfo": {
+  "05-expiry-empty-state-cli-device-shot.png": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-project-20261115-01/screenshots/round-2/explore/obs-1/05-expiry-empty-state-cli-device-shot.png: JPEG image data, JFIF standard 1.01, aspect ratio, density 1x1, segment length 16, baseline, precision 8, 593x1280, components 3",
+  "06-expiry-empty-state-node-page-shot.png": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-project-20261115-01/screenshots/round-2/explore/obs-1/06-expiry-empty-state-node-page-shot.png: PNG image data, 602 x 1300, 8-bit/color RGB, non-interlaced"
+ }
+}

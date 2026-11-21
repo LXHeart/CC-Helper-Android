@@ -1,0 +1,24 @@
+{
+  "ok": true,
+  "tool": "automation_evaluate",
+  "clientName": "Codex",
+  "result": {
+    "success": true,
+    "result": {
+      "result": {
+        "index": 7,
+        "parameters": {
+          "physicalWidth": 100,
+          "physicalHeight": 60,
+          "destWidth": 100,
+          "destHeight": 60,
+          "fileType": "png",
+          "quality": 1,
+          "path": "http://tmp/PLmCKUtQmuR8c5bccba54754c1dffeb88e2c460ba102.png"
+        },
+        "bytes": 746,
+        "base64": "iVBORw0KGgoAAAANSUhEUgAAAGQAAAA8CAYAAACQPx/OAAAAAXNSR0IArs4c6QAAAqRJREFUeF7tmE1Ik3Ecx78O16G0OoS1SirXMaRAZhaKZIdcjKIiq4lEgkEd7I0MWiCGiQxfyHaRaoteqVxiUdEgUOrgC4R2SCIkpEDsxbARbOkKH2EXL89z+z7w9Sj/yef3+fBlYMbPL4P/oB8aAxkKQtPCAFEQrh4KQtZDQRSEzQAZj75DFITMABmOFqIgZAbIcLQQBSEzQIajhSiIdQN/Z2bQ1hHBw67nmJj8DveGXJyrrYbPu8P6HyP/hC0W0tAUQnsoskBl9N41lJYUkiu2hmeLIO5NZZj6NY1gYx0OHfDifCCI+4+eGQu51dls7WLy1/RBEskkXHnbDY3jo73IylqM2Ou3qKg6BU9BPl523yBXbA2PPsjcOWXeKrwb+YCWpgs4uK88vZCTxytx+VKttYvJX9siyOjHMRw5egafx7+mdRYVbsGDSBuys5eQK7aGZ4sgT3piOF13BdO/4+nrVrtycD3UiK2ezdYuJn9NH2Ty2w/ke3yYTc3i7s0WFG8rQPh2FwIN7ViZswLD/T1Y5HSSazaPRx/kxas++I+dRd76XAy9iRqXJRJJuNzzX/QDvY+x0b3O/MXkL+mDDAyNYNfeajgcDkQ6m7GztAjhO1FcrG81fvfpfQzLly0l12wejz5IKpXC7v016B8cXnBV5eE9uBoMmL/WBi/pg8w5jMf/oLUjjO6nMeNfJ2vXrIK/wocTNX44MzNtoNk8oi2CmD/H/i8VhKyhgigImQEyHC1EQcgMkOFoIQpCZoAMRwtREDIDZDhaiIKQGSDD0UIUhMwAGY4WoiBkBshwtBAFITNAhqOFKAiZATIcLURByAyQ4WghCkJmgAxHC1EQMgNkOFqIgpAZIMPRQhSEzAAZjhaiIGQGyHC0EAUhM0CGo4WQBfkPYaFc3FudhKEAAAAASUVORK5CYII="
+      }
+    }
+  }
+}

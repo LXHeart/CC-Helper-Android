@@ -1,0 +1,117 @@
+{
+  "schema": 1,
+  "batchId": "R15-segment4-visual-02",
+  "baseline": "TEST15-IMAGES-FIX-01 / source-final262 exact / selection v1.8",
+  "reader": "root派独立fused-mp-test-visual-judge",
+  "imageChannel": "宿主原生view_image，执行席已逐候选实际自检；自检不作专业判定",
+  "inputImageOccurrencesIncludingReferences": 4,
+  "criteria": [
+    {
+      "caseId": "R15-035-I04-row-order",
+      "criterion": "实际保存出口九文件按调用序号原样拼排后，内容数字从左到右、从上到下为1至9，颜色顺序与配对合成源一致。",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-035-I04-contact-sheet.png",
+      "imageSha256": "dd64e985a2b6246ab06154144abc324a0ff8b9c793f69c4dd46e80df99a470fe",
+      "expectedSource": "docs/testing/test-cases.md v1.8 + dispatch/regression-test15-selection.md v1.8; kit需求2026-11-06-3 / kit/F-04-AC-01/a1",
+      "captureSource": "R15-035-I04-output-captures.json; grid-pixel-path-analysis.json; analyze.cjs，解码原实际PNG后无缩放无裁剪按1-9排3x3、格间新增10px白间距，仅用于同时查看成品",
+      "references": [
+        {
+          "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/source-grid.png",
+          "imageSha256": "6640d098f2f82dbddd7cd0e886e1105dccd2424882fcfe0e106d4da445846f87"
+        }
+      ],
+      "originalImageAssets": [
+        {
+          "callIndex": 1,
+          "actualProductPath": "http://usr/cc-helper-work/work-1795182620109-34-2it2f8kjy4v-grid-1.png",
+          "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-035-I04-output-01.png",
+          "imageSha256": "22d4628827220efc641e0bc40930dd95a8f9d0e2f47f28cfb800c8344af06dd3",
+          "width": 168,
+          "height": 103
+        },
+        {
+          "callIndex": 2,
+          "actualProductPath": "http://usr/cc-helper-work/work-1795182620133-35-f366jqqymuf-grid-2.png",
+          "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-035-I04-output-02.png",
+          "imageSha256": "f84f6a2e538b19187d515a1b8c1b99b4c63eb62636c5ed1ed17a04251111c7fe",
+          "width": 168,
+          "height": 103
+        },
+        {
+          "callIndex": 3,
+          "actualProductPath": "http://usr/cc-helper-work/work-1795182620159-36-dr3obqrxk0f-grid-3.png",
+          "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-035-I04-output-03.png",
+          "imageSha256": "cbd8a67581fa073811f26c0800d7e504355dcc1f89184b23929161eb573a31fa",
+          "width": 167,
+          "height": 103
+        },
+        {
+          "callIndex": 4,
+          "actualProductPath": "http://usr/cc-helper-work/work-1795182620183-37-2pu8mvudyi9-grid-4.png",
+          "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-035-I04-output-04.png",
+          "imageSha256": "b653c0bbe8fb09f26fd42acb23e5aa57bb091265af8fba00e24c6c848847e519",
+          "width": 168,
+          "height": 102
+        },
+        {
+          "callIndex": 5,
+          "actualProductPath": "http://usr/cc-helper-work/work-1795182620208-38-duac696dart-grid-5.png",
+          "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-035-I04-output-05.png",
+          "imageSha256": "4815c7199d5cefb1550165e527aba5fff460f481ae1214a32637173c8d483da3",
+          "width": 168,
+          "height": 102
+        },
+        {
+          "callIndex": 6,
+          "actualProductPath": "http://usr/cc-helper-work/work-1795182620233-39-2c3nlyfjkwh-grid-6.png",
+          "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-035-I04-output-06.png",
+          "imageSha256": "16f96a615b3540318a196c62a654d9f77dc398805bb14947a0ffde9d3fd08a48",
+          "width": 167,
+          "height": 102
+        },
+        {
+          "callIndex": 7,
+          "actualProductPath": "http://usr/cc-helper-work/work-1795182620257-40-iuwfcyccprn-grid-7.png",
+          "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-035-I04-output-07.png",
+          "imageSha256": "54557d0b80f281f05c2ae115d72b6116830f20b552d22de83a99cdd31c129e34",
+          "width": 168,
+          "height": 102
+        },
+        {
+          "callIndex": 8,
+          "actualProductPath": "http://usr/cc-helper-work/work-1795182620281-41-zte987pevh-grid-8.png",
+          "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-035-I04-output-08.png",
+          "imageSha256": "ac0411d3b1c4d80481eae9894c0b68264e63fbe25e31157b598a47c4290a2bf9",
+          "width": 168,
+          "height": 102
+        },
+        {
+          "callIndex": 9,
+          "actualProductPath": "http://usr/cc-helper-work/work-1795182620305-42-4zmk8jg2853-grid-9.png",
+          "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-035-I04-output-09.png",
+          "imageSha256": "9718df7f76055c179c6ffef3628d80219e8c422eb82188895c4d7ae1b0f6cf06",
+          "width": 167,
+          "height": 102
+        }
+      ],
+      "originalAssetPolicy": "以上九原图为出处/hash映射；本批送判像素为contact sheet和reference source。没有把九原图作为额外待读图；若须逐原图再判需另分批。"
+    },
+    {
+      "caseId": "R15-035-I04-visible-summary",
+      "criterion": "汇总显示“成功0张 / 失败9张”。",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/regress-test15/segment4/R15-035-I04-a1-summary.png",
+      "imageSha256": "9d4f564e2f474c9cf2f5ac61d2d914fee63fd20a0b9f528ed3371da9c9286cf4",
+      "expectedSource": "docs/testing/test-cases.md v1.8 + dispatch/regression-test15-selection.md v1.8; kit需求2026-11-06-3 / kit/F-04-AC-02/a1",
+      "captureSource": "第4批allfail完成后稳定滚动汇总；R15-035-I04-after/check.json",
+      "references": []
+    },
+    {
+      "caseId": "R15-036-I01-visible-summary",
+      "criterion": "权限拒绝汇总显示“成功0张 / 失败1张 / 未尝试8张（相册权限被拒）”。",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/regress-test15/segment4/R15-036-I01-a1-summary.png",
+      "imageSha256": "07ce6f3a6a73848988811595881deee5425ac8b759f1ffd583606db590ffccff",
+      "expectedSource": "docs/testing/test-cases.md v1.8 + dispatch/regression-test15-selection.md v1.8; kit需求2026-11-06-3 / kit/F-02-AC-04/a1",
+      "captureSource": "受控deny首调用完成、提示取消后稳定汇总；R15-036-I01-after/check.json",
+      "references": []
+    }
+  ]
+}

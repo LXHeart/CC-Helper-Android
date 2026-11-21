@@ -1,0 +1,46 @@
+{
+  "id": "EXP-D-056-watermark",
+  "start": "2026-11-19T18:41:56.363Z",
+  "end": "2026-11-19T18:42:03.478Z",
+  "activeMs": 7115,
+  "totalActiveMs": 454124,
+  "steps": [
+    "目录真实点击watermark",
+    "chooseMedia边界源A",
+    "改文字/位置/透明度/字号",
+    "保存后清空文字"
+  ],
+  "meta": {
+    "family": "watermark",
+    "variant": 11
+  },
+  "observation": {
+    "path": "pages/kit/img",
+    "mode": "watermark",
+    "ready": true,
+    "saving": false,
+    "summary": "",
+    "captures": [
+      {
+        "path": "http://usr/cc-helper-work/work-1795113718944-301-6uenr831fyp.jpg",
+        "bytes": 8264,
+        "w": 400,
+        "h": 400,
+        "error": null
+      },
+      {
+        "path": "http://usr/cc-helper-work/work-1795113719600-302-caval3hwsll.jpg",
+        "bytes": 2618,
+        "w": 400,
+        "h": 400,
+        "error": null
+      }
+    ],
+    "network": {
+      "request": 0,
+      "uploadFile": 0,
+      "connectSocket": 0
+    }
+  },
+  "confidence": "实际操作/文件测量；不替代独立视觉"
+}

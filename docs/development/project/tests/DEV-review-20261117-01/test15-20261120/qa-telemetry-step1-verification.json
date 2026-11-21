@@ -1,0 +1,53 @@
+{
+  "at": "2026-11-20T13:20:53.049757+08:00",
+  "production_changed": [],
+  "production_aggregate": "0f6f6a3c99b564a6c215d6a4214040ac06d6397cb818c9ed615aeeecdc299b06",
+  "full_baseline": "2a048f2d3f2967ef6030ac852a66b669ff3bf5de2680cb6c10604f34d5dbf86f",
+  "full_count": 1156,
+  "deltas_from_mini1155": [
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/qa-fields-migration.md",
+      "before": "c81be593150dc8d8f894aaaf080fc4e0e70d08b01355d09f96be7405e0101dc2",
+      "after": "9d84e8c53e52818ed441d537ea843a242044f356e8e7d4bf90cad8738d5f5907"
+    },
+    {
+      "path": "miniprogram/tests/review-cr1-session.test.js",
+      "before": "bfe35f8423bb742bf4ae06c7a28aba809b5e06f261d5d27ab3aed73af98d6244",
+      "after": "f5c91350f8d07d1638849a369354df55c2ac98e13d4a4a97876c1a105ce78139"
+    },
+    {
+      "path": "miniprogram/tests/review-cr3-state.test.js",
+      "before": "2bf1fd70c025cace6f0e87de0ec19bcd81853423f916a692bc50ad9bc78102fa",
+      "after": "2ef33378871a7825ef7249cab88f71d1d025b9977b59fc57a4919ae2bea497dc"
+    },
+    {
+      "path": "miniprogram/tests/review-test15-data.test.js",
+      "before": "093122f15164757f8ece637b7b467ccef49e806d83cb4bdba556611037e74bd0",
+      "after": "226d640102820167860ad6c46ac5cec4cc6802e3bc5db12043c5190c61fd9ce2"
+    }
+  ],
+  "new_files": [
+    "miniprogram/tests/review-test15-telemetry.test.js"
+  ],
+  "formal_field_test_exact": true,
+  "original_before_tap_counts": {
+    "pass_count": 5,
+    "fail_count": 13
+  },
+  "staged_exact": true,
+  "staged_sha256": "ac21981b4ae32af921415e1f5607a58e0f8560c6265b597591f0130b8fe7ed08",
+  "diff_check_exit": 0,
+  "before_target_failures": 9,
+  "before_failures_all_missing_public_count": true,
+  "current_target": {
+    "tests": 16,
+    "passed": 16,
+    "failed": 0
+  },
+  "impact": {
+    "files": 12,
+    "tests": 206,
+    "passed": 206,
+    "failed": 0
+  }
+}

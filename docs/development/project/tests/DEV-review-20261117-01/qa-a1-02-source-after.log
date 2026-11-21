@@ -1,0 +1,9 @@
+COMMAND: ['python3', '/Users/LXH/.codex/skills/fused-mp-dev-team/scripts/baseline_manifest.py', '--root', '/Users/LXH/claude/CC Helper', '--verify', '/Users/LXH/claude/CC Helper/docs/development/project/tests/DEV-review-20261117-01/mini-a1-02-source-baseline.json']
+{
+  "schema": "fused-file-baseline-v1",
+  "ok": true,
+  "changed_files": [],
+  "aggregate_sha256": "67c24fbd56c53cbd782569a1604757104b31bb5d627a9f74f8125a3461137291"
+}
+
+EXIT_CODE: 0

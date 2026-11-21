@@ -1,0 +1,14 @@
+{
+  "file": "docs/development/project/tests/DEV-review-20261117-01/cr3-qa-ledger-draft.py",
+  "authorizedBy": "root explicit task message",
+  "beforeSha256": "552841351d8d826730f52a96aaf7b1280f0e32a7765c97a5e7d5c27f0a8dbab1",
+  "afterSha256": "5efe71f2156b42c19838a3f539456d1a96a61cfe0b259691d7870bd56589db3e",
+  "reason": "DoD77 synthetic long key literal in old QA script; no exemption to scanner",
+  "evidenceSynthetic": "existing comment states ephemeral synthetic marker; seed data isolated and marker contains a synthetic identifier; both occurrences equal",
+  "semanticEquality": true,
+  "pythonCompile": "PASS",
+  "longKeyPatternAfter": false,
+  "nativeHistoricalRunRepeated": false,
+  "beforePreservation": "Hash and redacted exact two-location diff; not copied as scanner-visible credential-shaped literal",
+  "at": "2026-11-20T10:42:01.587017+08:00"
+}

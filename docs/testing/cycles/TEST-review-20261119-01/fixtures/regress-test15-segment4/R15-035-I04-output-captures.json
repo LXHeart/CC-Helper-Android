@@ -1,0 +1,164 @@
+[
+  {
+    "i": 1,
+    "path": "http://usr/cc-helper-work/work-1795182620109-34-2it2f8kjy4v-grid-1.png",
+    "at": 1795182620117,
+    "mode": "allfail",
+    "error": "saveImageToPhotosAlbum:fail controlled ordinary",
+    "bytes": 958,
+    "readable": true,
+    "meta": {
+      "path": "http://usr/cc-helper-work/work-1795182620109-34-2it2f8kjy4v-grid-1.png",
+      "local": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-035-I04-output-01.png",
+      "width": 168,
+      "height": 103,
+      "bytes": 958,
+      "format": "png",
+      "sha256": "22d4628827220efc641e0bc40930dd95a8f9d0e2f47f28cfb800c8344af06dd3"
+    }
+  },
+  {
+    "i": 2,
+    "path": "http://usr/cc-helper-work/work-1795182620133-35-f366jqqymuf-grid-2.png",
+    "at": 1795182620141,
+    "mode": "allfail",
+    "error": "saveImageToPhotosAlbum:fail controlled ordinary",
+    "bytes": 1236,
+    "readable": true,
+    "meta": {
+      "path": "http://usr/cc-helper-work/work-1795182620133-35-f366jqqymuf-grid-2.png",
+      "local": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-035-I04-output-02.png",
+      "width": 168,
+      "height": 103,
+      "bytes": 1236,
+      "format": "png",
+      "sha256": "f84f6a2e538b19187d515a1b8c1b99b4c63eb62636c5ed1ed17a04251111c7fe"
+    }
+  },
+  {
+    "i": 3,
+    "path": "http://usr/cc-helper-work/work-1795182620159-36-dr3obqrxk0f-grid-3.png",
+    "at": 1795182620166,
+    "mode": "allfail",
+    "error": "saveImageToPhotosAlbum:fail controlled ordinary",
+    "bytes": 1280,
+    "readable": true,
+    "meta": {
+      "path": "http://usr/cc-helper-work/work-1795182620159-36-dr3obqrxk0f-grid-3.png",
+      "local": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-035-I04-output-03.png",
+      "width": 167,
+      "height": 103,
+      "bytes": 1280,
+      "format": "png",
+      "sha256": "cbd8a67581fa073811f26c0800d7e504355dcc1f89184b23929161eb573a31fa"
+    }
+  },
+  {
+    "i": 4,
+    "path": "http://usr/cc-helper-work/work-1795182620183-37-2pu8mvudyi9-grid-4.png",
+    "at": 1795182620190,
+    "mode": "allfail",
+    "error": "saveImageToPhotosAlbum:fail controlled ordinary",
+    "bytes": 1141,
+    "readable": true,
+    "meta": {
+      "path": "http://usr/cc-helper-work/work-1795182620183-37-2pu8mvudyi9-grid-4.png",
+      "local": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-035-I04-output-04.png",
+      "width": 168,
+      "height": 102,
+      "bytes": 1141,
+      "format": "png",
+      "sha256": "b653c0bbe8fb09f26fd42acb23e5aa57bb091265af8fba00e24c6c848847e519"
+    }
+  },
+  {
+    "i": 5,
+    "path": "http://usr/cc-helper-work/work-1795182620208-38-duac696dart-grid-5.png",
+    "at": 1795182620216,
+    "mode": "allfail",
+    "error": "saveImageToPhotosAlbum:fail controlled ordinary",
+    "bytes": 1232,
+    "readable": true,
+    "meta": {
+      "path": "http://usr/cc-helper-work/work-1795182620208-38-duac696dart-grid-5.png",
+      "local": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-035-I04-output-05.png",
+      "width": 168,
+      "height": 102,
+      "bytes": 1232,
+      "format": "png",
+      "sha256": "4815c7199d5cefb1550165e527aba5fff460f481ae1214a32637173c8d483da3"
+    }
+  },
+  {
+    "i": 6,
+    "path": "http://usr/cc-helper-work/work-1795182620233-39-2c3nlyfjkwh-grid-6.png",
+    "at": 1795182620240,
+    "mode": "allfail",
+    "error": "saveImageToPhotosAlbum:fail controlled ordinary",
+    "bytes": 1352,
+    "readable": true,
+    "meta": {
+      "path": "http://usr/cc-helper-work/work-1795182620233-39-2c3nlyfjkwh-grid-6.png",
+      "local": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-035-I04-output-06.png",
+      "width": 167,
+      "height": 102,
+      "bytes": 1352,
+      "format": "png",
+      "sha256": "16f96a615b3540318a196c62a654d9f77dc398805bb14947a0ffde9d3fd08a48"
+    }
+  },
+  {
+    "i": 7,
+    "path": "http://usr/cc-helper-work/work-1795182620257-40-iuwfcyccprn-grid-7.png",
+    "at": 1795182620264,
+    "mode": "allfail",
+    "error": "saveImageToPhotosAlbum:fail controlled ordinary",
+    "bytes": 1099,
+    "readable": true,
+    "meta": {
+      "path": "http://usr/cc-helper-work/work-1795182620257-40-iuwfcyccprn-grid-7.png",
+      "local": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-035-I04-output-07.png",
+      "width": 168,
+      "height": 102,
+      "bytes": 1099,
+      "format": "png",
+      "sha256": "54557d0b80f281f05c2ae115d72b6116830f20b552d22de83a99cdd31c129e34"
+    }
+  },
+  {
+    "i": 8,
+    "path": "http://usr/cc-helper-work/work-1795182620281-41-zte987pevh-grid-8.png",
+    "at": 1795182620288,
+    "mode": "allfail",
+    "error": "saveImageToPhotosAlbum:fail controlled ordinary",
+    "bytes": 1328,
+    "readable": true,
+    "meta": {
+      "path": "http://usr/cc-helper-work/work-1795182620281-41-zte987pevh-grid-8.png",
+      "local": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-035-I04-output-08.png",
+      "width": 168,
+      "height": 102,
+      "bytes": 1328,
+      "format": "png",
+      "sha256": "ac0411d3b1c4d80481eae9894c0b68264e63fbe25e31157b598a47c4290a2bf9"
+    }
+  },
+  {
+    "i": 9,
+    "path": "http://usr/cc-helper-work/work-1795182620305-42-4zmk8jg2853-grid-9.png",
+    "at": 1795182620313,
+    "mode": "allfail",
+    "error": "saveImageToPhotosAlbum:fail controlled ordinary",
+    "bytes": 1269,
+    "readable": true,
+    "meta": {
+      "path": "http://usr/cc-helper-work/work-1795182620305-42-4zmk8jg2853-grid-9.png",
+      "local": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-035-I04-output-09.png",
+      "width": 167,
+      "height": 102,
+      "bytes": 1269,
+      "format": "png",
+      "sha256": "9718df7f76055c179c6ffef3628d80219e8c422eb82188895c4d7ae1b0f6cf06"
+    }
+  }
+]

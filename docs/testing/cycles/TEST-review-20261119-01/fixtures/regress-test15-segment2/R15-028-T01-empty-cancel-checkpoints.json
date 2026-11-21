@@ -1,0 +1,14 @@
+[
+  {
+    "step": "empty-cancel",
+    "empty": true,
+    "samePage": true,
+    "sameScroll": true
+  },
+  {
+    "step": "empty-continues",
+    "title": true,
+    "note": true,
+    "explicit": true
+  }
+]

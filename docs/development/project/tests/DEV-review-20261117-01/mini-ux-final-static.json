@@ -1,0 +1,59 @@
+{
+  "checks": [
+    {
+      "command": [
+        "node",
+        "--check",
+        "miniprogram/i18n/index.js"
+      ],
+      "cwd": "/Users/LXH/claude/CC Helper",
+      "start": "2026-11-17T13:43:33.155724+08:00",
+      "end": "2026-11-17T13:43:33.277272+08:00",
+      "exit": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "git",
+        "diff",
+        "--check",
+        "--",
+        "miniprogram/pages/kit/img.wxml",
+        "miniprogram/pages/kit/collage.wxml",
+        "miniprogram/pages/kit/collage.wxss",
+        "miniprogram/i18n/index.js"
+      ],
+      "cwd": "/Users/LXH/claude/CC Helper",
+      "start": "2026-11-17T13:43:33.277307+08:00",
+      "end": "2026-11-17T13:43:33.297643+08:00",
+      "exit": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "git",
+        "rev-parse",
+        "HEAD"
+      ],
+      "cwd": "/Users/LXH/claude/CC Helper",
+      "start": "2026-11-17T13:43:33.297671+08:00",
+      "end": "2026-11-17T13:43:33.312132+08:00",
+      "exit": 0,
+      "stdout": "9000bd6402f5e5ab037e79ccf58f4644b5e257bd\n",
+      "stderr": ""
+    }
+  ],
+  "changedFromInput": [
+    "miniprogram/i18n/index.js",
+    "miniprogram/pages/kit/collage.wxml",
+    "miniprogram/pages/kit/collage.wxss",
+    "miniprogram/pages/kit/img.wxml"
+  ],
+  "onlyAuthorizedFilesChanged": true,
+  "formalTestsCount": 56,
+  "formalTestsUnchanged": true,
+  "overviewUnchanged": true,
+  "businessPageJSUnchanged": true
+}

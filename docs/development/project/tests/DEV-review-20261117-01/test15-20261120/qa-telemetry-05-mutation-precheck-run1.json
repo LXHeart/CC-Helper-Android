@@ -1,0 +1,22 @@
+{
+  "run_id": "05-mutation-precheck-run1",
+  "command": [
+    "node",
+    "tools/mutation-precheck.js"
+  ],
+  "cwd": "/Users/LXH/claude/CC Helper",
+  "owner": "/root/qa_test15_intake",
+  "started_at": "2026-11-20T13:36:23.264243+08:00",
+  "input_manifest": "qa-telemetry-engineering-input-run3-baseline.json",
+  "input_aggregate": "6c46a42e074c90473cd888857ab38ae29632773e8fcfbb5253801d4f8bc339f3",
+  "removed_environment_overrides": [],
+  "mutation_overrides": {},
+  "status": "PASS",
+  "log": "qa-telemetry-05-mutation-precheck-run1.log",
+  "pid": 93729,
+  "ended_at": "2026-11-20T13:37:10.769592+08:00",
+  "exit_code": 0,
+  "input_changes_after": [],
+  "process_reaped": true,
+  "log_sha256": "f190da952f9793570b8fcf73727e9a8303c60b51eee6182cb69403a04fa6fda7"
+}

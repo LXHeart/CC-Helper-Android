@@ -1,0 +1,18 @@
+{
+  "error": true,
+  "exportAvailable": false,
+  "retryAvailable": true,
+  "rawSame": true,
+  "recovered": true,
+  "clipboardCount": 1,
+  "rules": [
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1",
+      "at": 1795102250367,
+      "n": 1,
+      "rule": "main-io-fail"
+    }
+  ],
+  "rawStillSame": true
+}

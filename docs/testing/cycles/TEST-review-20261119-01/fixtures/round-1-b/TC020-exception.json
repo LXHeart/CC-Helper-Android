@@ -1,0 +1,3 @@
+{
+  "error": "Error: missing text 语音\n    at Object.tapText (/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-b/helpers.cjs:4:188)\n    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)\n    at async start (/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-b/tc020.cjs:4:448)\n    at async /Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-b/tc020.cjs:5:488"
+}

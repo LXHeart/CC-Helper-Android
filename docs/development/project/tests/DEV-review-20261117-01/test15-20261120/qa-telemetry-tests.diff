@@ -1,0 +1,190 @@
+--- before/miniprogram/tests/review-test15-data.test.js
++++ after/miniprogram/tests/review-test15-data.test.js
+@@ -124,7 +124,7 @@
+  const h=setup(t),db=fixture({analytics:true,items:[null,item(h)]});await h.seedData(db);const p=await h.page('pages/settings/index.js',{focus:'common'});const eventCount=()=>h.ops.filter(x=>x[0]==='event'&&x[1]==='analytics_toggle').length;
+  h.holdKey=h.storage.LS_KEY;h.failKey=h.storage.LS_KEY;p.onToggleAnalytics({detail:{value:false}});await tick();await tick();assert.equal(h.held.length,1);assert.equal(eventCount(),0);h.holdKey='';h.held.shift()();await h.drain();assert.equal(h.disk().analytics,true);assert.equal(p.data.analytics,true);assert.equal(eventCount(),0);
+  p.onToggleAnalytics({detail:{value:false}});await h.drain();assert.equal(p.data.analytics,false);assert.equal(eventCount(),1);const ev=h.ops.find(x=>x[0]==='event'&&x[1]==='analytics_toggle');assert.deepEqual(Object.keys(ev[2]).sort(),['device_id','enabled','session_id']);assert.equal(ev[2].enabled,'false');assert.deepEqual(h.disk().items,db.items);
+- const track=require('../utils/track.js'),items=h.core.getDB().items;Object.defineProperty(h.core.getDB(),'items',{configurable:true,get(){throw Error('items must not be read');}});assert.equal(track.track('analytics_toggle',{enabled:false,item_count:999,foreign:'forbidden',session_id:'override',device_id:'override'},{force:true,omitItemCount:true}),true);const guarded=h.ops.filter(x=>x[0]==='event').at(-1)[2];assert.deepEqual(Object.keys(guarded).sort(),['device_id','enabled','session_id']);assert.notEqual(guarded.session_id,'override');assert.notEqual(guarded.device_id,'override');Object.defineProperty(h.core.getDB(),'items',{configurable:true,writable:true,value:items});
++ const track=require('../utils/track.js'),items=h.core.getDB().items;let itemsAccesses=0;Object.defineProperty(h.core.getDB(),'items',{configurable:true,get(){itemsAccesses++;throw Error('items must not be read');}});assert.equal(track.track('analytics_toggle',{enabled:false,item_count:999,foreign:'forbidden',session_id:'override',device_id:'override'},{force:true,omitItemCount:true}),true);assert.equal(itemsAccesses,0,'toggle must not inspect items');const guarded=h.ops.filter(x=>x[0]==='event').at(-1)[2];assert.deepEqual(Object.keys(guarded).sort(),['device_id','enabled','session_id']);assert.notEqual(guarded.session_id,'override');assert.notEqual(guarded.device_id,'override');Object.defineProperty(h.core.getDB(),'items',{configurable:true,writable:true,value:items});
+  h.w.reportEvent=()=>{throw Error('platform report rejected');};p.onToggleAnalytics({detail:{value:true}});await h.drain();assert.equal(p.data.analytics,true);p.onToggleAnalytics({detail:{value:false}});await h.drain();assert.equal(p.data.analytics,false);
+  assert.equal(await h.storage.commit(()=>{h.core.getDB().threshold=15;return h.storage.save(h.core.getDB());}),true);assert.equal((await h.cold()).main.db.analytics,false);
+ });
+--- before/miniprogram/tests/review-cr1-session.test.js
++++ after/miniprogram/tests/review-cr1-session.test.js
+@@ -120,18 +120,19 @@
+   const events=[];h.w.reportEvent=(name,params)=>events.push({name,params});let hit=0;
+   if(mode==='failure')h.hook(e=>{if(e.type==='remove'&&e.key===h.keys[0]){hit++;e.o.fail({});return true;}return false;});
+   confirm(h,p,'all',mode!=='cancel');await h.H.tick(3);assert.equal(hit,mode==='failure'?1:0);
+-  assert.deepEqual(events.map(e=>e.name),mode==='committed'?['data_clear']:[]);if(events.length)assert.equal(events[0].params.count,1);
++  assert.deepEqual(events.map(e=>e.name),mode==='committed'?['data_clear']:[]);if(events.length){assert.equal(events[0].params.count,1);assert.equal(events[0].params.item_count,0,'AD020 clear common count uses post-clear items, not pre-clear business count');}
+   assert.equal(!!p.data.clearDone,['absentConsent','committed'].includes(mode));
+ });
+ 
+ test('CR1 AD013 ordinary ledger onShow during enabling, rollback and committed positive control',async t=>{
+-  const h=make();await h.seed(fixture({analytics:false}));t.after(()=>h.stop());const settings=await h.page('pages/settings/index.js'),p=await h.page('pages/ledger/index.js');
++  const h=make();await h.seed(fixture({analytics:false,items:[{id:'ordinary',name:'QA',cat:'c_food',directExpiry:'2099-01-01',createdAt:1},{id:'demo',name:'QA demo',cat:'c_food',directExpiry:'2099-01-01',createdAt:1,demo:true}]}));t.after(()=>h.stop());const settings=await h.page('pages/settings/index.js'),p=await h.page('pages/ledger/index.js');
+   const key=h.storage.LS_KEY,events=[];h.w.reportEvent=(name,params)=>events.push({name,params});const persisted=()=>JSON.parse(h.w.store[key]).analytics;
+   const gate=h.hold(key);settings.onToggleAnalytics(input(true));await h.H.tick();assert.equal(gate.pending.length,1);assert.equal(persisted(),false);
+   p.onShow();await h.H.tick(2);assert.equal(events.length,0);assert.equal(persisted(),false);console.log('AD013 enabling held / same ledger onShow / ordinary=0');
+   gate.release(false);await h.H.tick(2);p.onShow();await h.H.tick();assert.equal(events.length,0);assert.equal(persisted(),false);console.log('AD013 fail callback / same ledger onShow / ordinary=0');
+   settings.onToggleAnalytics(input(true));await h.H.tick();gate.release();gate.stop();await h.H.tick();assert.equal(persisted(),true);
+   p.onShow();await h.H.tick();assert.deepEqual(events.map(e=>e.name),['analytics_toggle','ledger_home_view']);console.log('AD013 successful write / analytics_toggle / same ledger onShow / ledger_home_view=1');
++  assert.equal(events[1].params.item_count,1,'AD020 consented ledger event needs non-demo common count');assert.equal(events[1].params.entry_count,0,'module entry_count is independent of common item_count');
+   settings.onToggleAnalytics(input(false));await h.H.tick(2);assert.equal(persisted(),false);const disabled=events.at(-1);assert.equal(disabled.name,'analytics_toggle');assert.deepEqual(Object.keys(disabled.params).sort(),['device_id','enabled','session_id']);assert.equal(disabled.params.enabled,'false');
+   const n=events.length;p.onShow();await h.H.tick();assert.equal(events.length,n);
+ });
+--- before/miniprogram/tests/review-cr3-state.test.js
++++ after/miniprogram/tests/review-cr3-state.test.js
+@@ -82,8 +82,8 @@
+ for(const mode of ['disable','add items','zero','unknown']){
+   test(`CR3 AD010 counts from durable consent after draining accepted writes (${mode})`,async t=>{
+     const h=make(); t.after(()=>h.stop()); await h.seed(fixture());
+-    const p=await h.page('pages/settings/index.js'), main=h.keys[0], snapshots=[], counts=[];
+-    h.w.reportEvent=(name,params)=>{if(name==='data_clear') counts.push(params.count);};
++    const p=await h.page('pages/settings/index.js'), main=h.keys[0], snapshots=[], counts=[], payloads=[];
++    h.w.reportEvent=(name,params)=>{if(name==='data_clear'){counts.push(params.count);payloads.push({...params});}};
+     if(mode==='unknown') h.w.store[main]=JSON.stringify(fixture({analytics:null}));
+     h.hook(e=>{
+       if(e.type==='set'&&e.key===h.journal){const saved=JSON.parse(h.w.store[main]); snapshots.push([saved.analytics,saved.items.length]);}
+@@ -100,6 +100,7 @@
+     await h.H.tick(3); assert.ok(p.data.clearDone);
+     assert.deepEqual(snapshots, [mode==='disable'?[false,1]:mode==='add items'?[true,2]:mode==='zero'?[true,0]:[null,0]]);
+     assert.deepEqual(counts,mode==='add items'?[2]:mode==='zero'?[0]:[]);
++    assert.deepEqual(payloads.map(p=>p.item_count),mode==='add items'||mode==='zero'?[0]:[],'AD020 current post-clear item_count differs from pre-clear business count');
+     await p.onRecoverClear(); assert.deepEqual(counts,mode==='add items'?[2]:mode==='zero'?[0]:[]);
+   });
+ }
+--- /dev/null
++++ after/miniprogram/tests/review-test15-telemetry.test.js
+@@ -0,0 +1,131 @@
++'use strict';
++// AD020 / TEST15-DATA-FIX-02. Independent expectations: expiry PRD §12
++// common fields (1393–1395), demo exclusion (1362), table enums; task v1.2 §5.
++// Event registry enumerates names only; it does not decide whether count is required.
++const test = require('node:test');
++const assert = require('node:assert/strict');
++const {harness, fixture, clone} = require('./_review-a1-fixture.cjs');
++const tick = () => new Promise(resolve => setImmediate(resolve));
++
++function setup(t){
++  const h = harness(), w = h.w;
++  t.after(() => h.stop());
++  h.io = []; h.reports = [];
++  for (const name of ['getStorage', 'getStorageInfo', 'setStorage', 'removeStorage']){
++    const original = w[name];
++    w[name] = options => {
++      h.io.push({name, key:options.key});
++      setImmediate(() => original(options));
++    };
++  }
++  w.reportEvent = (name, payload) => h.reports.push({name, payload:clone(payload)});
++  h.drain = async () => { await h.storage.commitInternal(() => true); await tick(); };
++  h.disk = () => JSON.parse(w.store[h.storage.LS_KEY]);
++  h.track = require('../utils/track.js');
++  return h;
++}
++
++const real = {id:'qa-real', name:'合成物品', cat:'c_food', directExpiry:'2099-01-01', createdAt:1};
++const demo = {...real, id:'qa-demo', demo:true};
++// Counts deliberately authored from fixture intent, never calculated with the code under test.
++const samples = [
++  {name:'one real plus demo', items:[real,demo], count:1},
++  {name:'demo only', items:[demo], count:0},
++  {name:'empty', items:[], count:0}
++];
++function common(payload, count, deviceId){
++  assert.equal(payload.item_count, count, 'AD020 ordinary event requires independent non-demo item_count');
++  assert.equal(typeof payload.item_count, 'number');
++  assert.equal(payload.device_id, deviceId);
++  assert.match(payload.session_id, /^s-[0-9a-f]+$/);
++}
++
++for (const sample of samples){
++  test('TELEMETRY-T01 real settings threshold persists then emits common count: '+sample.name, async t => {
++    const h = setup(t);
++    await h.seed(fixture({items:sample.items}));
++    const p = await h.page('pages/settings/index.js');
++    const before = clone(h.disk().items), deviceId = h.core.getDB().deviceId;
++    h.reports.length = 0; h.io.length = 0;
++    p.onTapThreshold({currentTarget:{dataset:{n:15}}});
++    assert.equal(h.reports.length, 0, 'threshold must not report before async persistence');
++    await h.drain();
++    assert(h.io.some(op => op.name === 'setStorage' && op.key === h.storage.LS_KEY));
++    assert.equal(h.disk().threshold, 15);
++    assert.equal(p.data.threshold, 15);
++    assert.deepEqual(h.disk().items, before);
++    assert.deepEqual(h.reports.map(e => e.name), ['threshold_change']);
++    const payload = h.reports[0].payload;
++    assert.equal(payload.from, 7); assert.equal(payload.to, 15);
++    common(payload, sample.count, deviceId);
++    assert.deepEqual(Object.keys(payload).sort(), ['device_id','from','item_count','session_id','to']);
++    p.onToggleAnalytics({detail:{value:false}});
++    await h.drain();
++    assert.equal(h.disk().analytics, false); assert.equal(p.data.analytics, false);
++    assert.deepEqual(h.reports.map(e => e.name), ['threshold_change','analytics_toggle']);
++    assert.deepEqual(Object.keys(h.reports[1].payload).sort(), ['device_id','enabled','session_id']);
++    assert.equal(h.reports[1].payload.enabled, 'false');
++    h.track.track('threshold_change', {from:15,to:7});
++    assert.equal(h.reports.length, 2, 'disabled ordinary telemetry must stay silent');
++  });
++}
++
++test('TELEMETRY-T02 all 49 ordinary names require common fields even with omit and malicious props', async t => {
++  const h = setup(t), names = h.track.EVENT_IDS.filter(name => name !== 'analytics_toggle');
++  assert.equal(h.track.EVENT_IDS.length, 50); assert.equal(names.length, 49);
++  assert(names.includes('home_view') && names.includes('voice_example_view'));
++  const observed = [];
++  for (const sample of samples){
++    await h.seed(fixture({items:sample.items}));
++    const deviceId = h.core.getDB().deviceId;
++    for (const opts of [undefined, {omitItemCount:true}]) for (const name of names){
++      const start = h.reports.length;
++      h.track.track(name, {item_count:999, session_id:'override', device_id:'override', note:'private'}, opts);
++      assert.equal(h.reports.length, start+1, name+' must reach the local platform boundary once');
++      const payload = h.reports.at(-1).payload;
++      common(payload, sample.count, deviceId);
++      assert.deepEqual(Object.keys(payload).sort(), ['device_id','item_count','session_id'], name);
++      observed.push(name);
++    }
++  }
++  assert.equal(observed.length, 294);
++  assert.equal(new Set(observed).size, 49);
++});
++
++test('TELEMETRY-T03 business enums and payload allowlist remain separate from mandatory common fields', async t => {
++  const h = setup(t); await h.seed(fixture({items:[real,demo]}));
++  h.track.track('filter_tap', {filter_type:'not-an-enum',filter_value:'c_food',note:'private',item_count:999});
++  let payload = h.reports.at(-1).payload;
++  common(payload, 1, h.core.getDB().deviceId);
++  assert.equal(payload.filter_value, 'c_food');
++  assert.equal(Object.hasOwn(payload, 'filter_type'), false);
++  assert.equal(Object.hasOwn(payload, 'note'), false);
++  h.track.track('filter_tap', {filter_type:'cat',filter_value:'c_food'});
++  assert.equal(h.reports.at(-1).payload.filter_type, 'cat');
++  h.track.track('notify_toggle', {enabled:false});
++  payload = h.reports.at(-1).payload;
++  assert.equal(payload.enabled, 'false'); common(payload, 1, h.core.getDB().deviceId);
++  h.track.track('home_view', {filter:'all',expired:0,expiring:0,normal:1,unread_count:0,item_count:999});
++  payload = h.reports.at(-1).payload;
++  common(payload, 1, h.core.getDB().deviceId);
++  assert.equal(payload.normal, 1); assert.equal(payload.unread_count, 0);
++});
++
++test('TELEMETRY-T04 both toggle values exclude items before evaluation, independently of omit', async t => {
++  const h = setup(t); await h.seed(fixture({items:[real,demo]}));
++  const db = h.core.getDB(), items = db.items, deviceId = db.deviceId;
++  let accesses = 0;
++  Object.defineProperty(db, 'items', {configurable:true,get(){accesses++;throw Error('items must not be inspected');}});
++  try{
++    for (const enabled of [true,false]) for (const opts of [undefined,{force:true},{force:true,omitItemCount:false},{force:true,omitItemCount:true}]){
++      const start = h.reports.length;
++      h.track.track('analytics_toggle', {enabled,item_count:999,session_id:'override',device_id:'override',note:'private'}, opts);
++      assert.equal(accesses, 0, 'toggle must not evaluate items for either value or omit setting');
++      assert.equal(h.reports.length, start+1);
++      const payload = h.reports.at(-1).payload;
++      assert.deepEqual(Object.keys(payload).sort(), ['device_id','enabled','session_id']);
++      assert.equal(payload.enabled, String(enabled)); assert.equal(payload.device_id, deviceId);
++      assert.match(payload.session_id, /^s-[0-9a-f]+$/);
++    }
++  }finally{ Object.defineProperty(db, 'items', {configurable:true,writable:true,enumerable:true,value:items}); }
++});

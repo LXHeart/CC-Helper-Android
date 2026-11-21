@@ -1,0 +1,39 @@
+{
+  "schema": "fused-file-baseline-v1",
+  "algorithm": "sha256(utf8(LF.join(sorted_path + \":\" + sha256(file_bytes))));no-final-LF",
+  "path_base": "project-root",
+  "root": "/Users/LXH/claude/CC Helper",
+  "files": [
+    {
+      "path": "miniprogram/i18n/index.js",
+      "size": 86172,
+      "sha256": "fa9db8327d4c551a9276c8288adda8536c456b1cb9502638edf04eb445d39aa7"
+    },
+    {
+      "path": "miniprogram/pages/kit/collage.js",
+      "size": 13327,
+      "sha256": "a1460b8330935f47b041243c87f267cdcdc78b8dd243661c091fb3e61db503b8"
+    },
+    {
+      "path": "miniprogram/pages/kit/img.js",
+      "size": 17337,
+      "sha256": "2ac270bb6da383dffb3d62fc2f205de271d6c8dca26032c538dc6c7b1a02f282"
+    },
+    {
+      "path": "miniprogram/pages/kit/img.wxml",
+      "size": 6513,
+      "sha256": "6969aa23010b1d18915964c6c44c13b17ca3fa924eb9cbb133f548ae107ac5b6"
+    },
+    {
+      "path": "miniprogram/utils/kit-img.js",
+      "size": 8351,
+      "sha256": "61cd0a4abfeb2b7b3ffdd274c3c38060429a2f9121ac42ae14fbc8b7743f6a60"
+    },
+    {
+      "path": "miniprogram/utils/work-files.js",
+      "size": 1708,
+      "sha256": "30b628309b318d650518525609a5895b1ad814ffcd66fd8cf3960eeae9d505df"
+    }
+  ],
+  "aggregate_sha256": "64f01cde915982f32c7aa1b475c6905ea10800d6dc92953012c7960f225f2cec"
+}

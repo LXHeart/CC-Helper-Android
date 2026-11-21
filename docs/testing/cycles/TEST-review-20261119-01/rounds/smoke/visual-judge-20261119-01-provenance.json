@@ -1,0 +1,14 @@
+{
+  "author": "/root/visual_review_smoke",
+  "agent_type": "fused-mp-test-visual-judge",
+  "stored_verbatim_by": "/root",
+  "channel": "functions.view_image native pixels, as attested in raw response",
+  "baseline": "inputs/source-baseline.json",
+  "sha256": "8cbf9df29e8a7c4d1301b28cbe35109018e1cce7b88d96cc71df823f16eed570",
+  "business_criteria": 8,
+  "business_pass": 8,
+  "selfcheck_criteria": 2,
+  "selfcheck_expected_difference": 1,
+  "selfcheck_missing_inconclusive": 1,
+  "gui": "not acquired"
+}

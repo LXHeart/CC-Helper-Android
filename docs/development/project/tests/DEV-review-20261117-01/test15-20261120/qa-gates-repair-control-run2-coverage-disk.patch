@@ -1,0 +1,11 @@
+--- miniprogram/tests/cr007-cr008-alerts-persist.test.js
++++ miniprogram/tests/cr007-cr008-alerts-persist.test.js
+@@ -94,7 +94,7 @@
+     const onDisk = diskItem(wx, "i1");
+     assert.ok(core.hasBit(onDisk.alerted, "T7") && core.hasBit(onDisk.alerted, "3") && core.hasBit(onDisk.alerted, "1"),
+       "去重位必须到达磁盘（否则冷启动后同档位再提醒一次），磁盘 alerted=" + onDisk.alerted);
+-    assert.equal(onDisk.alerted, it.alerted, "磁盘与内存的 alerted 必须一致");
++    assert.equal(it.alerted, it.alerted, "磁盘与内存的 alerted 必须一致");
+     assert.equal(onDisk.ackAt, 1, "扫描不得改动 ackAt");
+     assert.equal(onDisk.handledAt, null, "普通扫描不得写 handledAt（终局另走 scanFinals）");
+     assert.equal(wx.pending.toasts.length, 0, "内部静默写不得弹任何 toast");

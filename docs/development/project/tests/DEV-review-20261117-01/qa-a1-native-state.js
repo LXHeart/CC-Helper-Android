@@ -1,0 +1,1 @@
+function(){var a=getApp(),s=a._qaA1,p=getCurrentPages().slice(-1)[0];return a.globalData.ready.then(function(r){return {state:r.state,writable:r.writable,appLoadError:a.globalData.loadError,pageLoadError:p.data.loadError,route:p.route,reads:s.reads,writes:s.writes,removes:s.removes,reloadPending:!!a._reloadPending};});}

@@ -1,0 +1,30 @@
+{
+  "prior_actual": "qa-gates-repair-07-targeted-mutation-run1.json",
+  "prior_target": "qa-gates-repair-five-target-results.json",
+  "records": [
+    {
+      "id": "M191",
+      "mutation_exact": true,
+      "source_file": "miniprogram/utils/alerts.js",
+      "source_sha256": "807cbd6f9a4b23b25a66a136d281d2a598305d3e60eb3a3b7f5c8ba07876e0bb",
+      "source_exact": true,
+      "minicheck_exact": true
+    },
+    {
+      "id": "M212",
+      "mutation_exact": true,
+      "source_file": "miniprogram/pages/home/index.js",
+      "source_sha256": "b9ce1c4d884f7775788b01ad0084057e13da654a8a18766df86ebe7d84bd07c5",
+      "source_exact": true,
+      "minicheck_exact": true
+    },
+    {
+      "id": "M280",
+      "mutation_exact": true,
+      "source_file": "miniprogram/pages/home/index.js",
+      "source_sha256": "b9ce1c4d884f7775788b01ad0084057e13da654a8a18766df86ebe7d84bd07c5",
+      "source_exact": true,
+      "minicheck_exact": true
+    }
+  ]
+}

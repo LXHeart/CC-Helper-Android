@@ -1,0 +1,39 @@
+{
+  "error": true,
+  "errorRawSame": true,
+  "recovered": true,
+  "summary": {
+    "expenseText": "123.45",
+    "incomeText": "0.00",
+    "balanceSign": "-",
+    "balanceText": "123.45",
+    "countText": "1 笔",
+    "prevText": ""
+  },
+  "log": [
+    {
+      "op": "get",
+      "key": "shelf-life-manager-v1",
+      "at": 1795095023638,
+      "fault": true
+    },
+    {
+      "op": "get",
+      "key": "shelf-life-manager-v1_prefs",
+      "at": 1795095023638,
+      "fault": false
+    },
+    {
+      "op": "get",
+      "key": "shelf-life-manager-v1",
+      "at": 1795095024588,
+      "fault": false
+    },
+    {
+      "op": "get",
+      "key": "shelf-life-manager-v1_prefs",
+      "at": 1795095024588,
+      "fault": false
+    }
+  ]
+}

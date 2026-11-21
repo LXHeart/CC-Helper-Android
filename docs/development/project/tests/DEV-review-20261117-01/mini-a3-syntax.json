@@ -1,0 +1,32 @@
+[
+  {
+    "file": "miniprogram/pages/overview/index.js",
+    "exit_code": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "file": "miniprogram/pages/weight/add.js",
+    "exit_code": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "file": "miniprogram/utils/ledger.js",
+    "exit_code": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "file": "miniprogram/utils/storage.js",
+    "exit_code": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "file": "miniprogram/utils/weight.js",
+    "exit_code": 0,
+    "stdout": "",
+    "stderr": ""
+  }
+]

@@ -1,0 +1,58 @@
+{
+  "log": [
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795122358394,
+      "n": 1
+    },
+    {
+      "op": "reportEvent",
+      "name": "todo_home_view",
+      "at": 1795122358397,
+      "outbound": false
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795122360215,
+      "n": 2
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795122360218,
+      "n": 3
+    },
+    {
+      "op": "setStorage",
+      "key": "shelf-life-manager-v1",
+      "at": 1795122361999,
+      "n": 1
+    },
+    {
+      "op": "removeStorage",
+      "key": "shelf-life-manager-v1_corrupted",
+      "at": 1795122362000,
+      "n": 1
+    },
+    {
+      "op": "toast",
+      "title": "已关闭使用数据统计",
+      "at": 1795122362000
+    },
+    {
+      "op": "reportEvent",
+      "name": "analytics_toggle",
+      "at": 1795122362000,
+      "outbound": false
+    }
+  ],
+  "counts": {
+    "getStorage:shelf-life-manager-v1_todo": 3,
+    "setStorage:shelf-life-manager-v1": 1,
+    "removeStorage:shelf-life-manager-v1_corrupted": 1
+  },
+  "pending": [],
+  "clipboard": []
+}

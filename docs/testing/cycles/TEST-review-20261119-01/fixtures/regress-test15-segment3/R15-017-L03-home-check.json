@@ -1,0 +1,8 @@
+{
+  "overviewStrictError": true,
+  "unknownBottom": true,
+  "month12345": true,
+  "monthCount1": true,
+  "rawExact": true,
+  "zeroWrites": true
+}

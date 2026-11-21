@@ -1,0 +1,9 @@
+{
+  "time": "2026-11-17T12:07:57.358680+08:00",
+  "initial_index_unchanged": true,
+  "HEAD": "9000bd6402f5e5ab037e79ccf58f4644b5e257bd",
+  "branch": "main",
+  "production_baseline": "mini-b2-source-baseline.json",
+  "current_qa_owner": "/root/qa_review_intake",
+  "mini_stopped": true
+}

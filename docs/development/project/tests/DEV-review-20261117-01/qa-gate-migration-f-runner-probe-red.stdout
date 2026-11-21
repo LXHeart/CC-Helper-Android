@@ -1,0 +1,5 @@
+  ✓ sync-pass
+  ✗ sync-fail → sentinel sync
+  ✓ async-pass
+  ✗ async-fail → sentinel async
+  ✓ async-empty-rejection

@@ -53,7 +53,7 @@
       <view class="row">
         <view class="label">{{L.add.dateLabel}}</view>
         <picker class="field-pick" mode="date" value="{{form.date}}" start="{{minDate}}" end="{{today}}" bindchange="onPickDate">
-          <view class="field-val">{{form.date}}</view>
+          <view class="field-val">{{form.date || L.dateLabel.unknown}}</view>
         </picker>
       </view>
       <view class="quick-dates">

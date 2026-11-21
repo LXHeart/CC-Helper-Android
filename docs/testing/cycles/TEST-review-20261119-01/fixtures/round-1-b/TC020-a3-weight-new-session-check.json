@@ -1,0 +1,45 @@
+{
+  "module": "weight",
+  "oldPath": "pages/weight/voice",
+  "newPath": "pages/weight/voice",
+  "stage": "review",
+  "review": {
+    "heard": "今天体重67.5公斤",
+    "weightText": "67.5",
+    "weightUnit": "公斤",
+    "convText": "",
+    "dateISO": "2026-11-19",
+    "dateText": "今天（11 月 19 日）",
+    "noteText": "",
+    "dropWeight": "",
+    "dropDate": "",
+    "dateMissing": false,
+    "canSave": true
+  },
+  "storage": [
+    {
+      "exists": false,
+      "type": "string"
+    },
+    {
+      "exists": false,
+      "type": "string"
+    },
+    {
+      "exists": false,
+      "type": "string"
+    },
+    {
+      "exists": false,
+      "type": "string"
+    },
+    {
+      "exists": true,
+      "type": "string"
+    },
+    {
+      "exists": false,
+      "type": "string"
+    }
+  ]
+}

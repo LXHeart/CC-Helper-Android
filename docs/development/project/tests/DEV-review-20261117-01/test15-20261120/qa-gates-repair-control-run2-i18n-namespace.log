@@ -1,0 +1,21 @@
+小程序守卫（minicheck）  2026-11-20 03:13:14
+仓库根     /private/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/test15-gates-repair-controls-dmuu9rgl
+
+【A1 骨架齐全】
+
+【A2 L1 等价且可测】
+
+【A3 存储层合规（§14.4 ①③④⑤）】
+
+【A4 迁移清单逐行落地（§14.4）】
+
+【A5 禁止项守卫】
+  ✗ i18n 键完整性（**按作用域**绑定命名空间：L 到底指哪个 ns 要判出来） → i18n 键缺失（键存在但不在它所属的命名空间里）：
+      - miniprogram/pages/todo/index.js → 命名空间/子对象 todoMissing.toast 不存在
+
+【A6 三闸不退步】
+
+==============================================
+❌ 小程序守卫失败 1 项：
+   - i18n 键完整性（**按作用域**绑定命名空间：L 到底指哪个 ns 要判出来） → i18n 键缺失（键存在但不在它所属的命名空间里）：
+      - miniprogram/pages/todo/index.js → 命名空间/子对象 todoMissing.toast 不存在

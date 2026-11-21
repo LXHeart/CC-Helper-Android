@@ -1,0 +1,22 @@
+TAP version 13
+# Subtest: F-06-AC-06 · 队列为空**不得**写「所有物品都有效」类文案（已归档 / 日期无效也在内）
+ok 1 - F-06-AC-06 · 队列为空**不得**写「所有物品都有效」类文案（已归档 / 日期无效也在内）
+  ---
+  duration_ms: 10.759083
+  type: 'test'
+  ...
+# Subtest: F-06-AC-06 · 队列空但有已停止提醒物品 → 空态**带件数**，仍不推断全部有效
+ok 2 - F-06-AC-06 · 队列空但有已停止提醒物品 → 空态**带件数**，仍不推断全部有效
+  ---
+  duration_ms: 1.325041
+  type: 'test'
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 2
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 97.322167

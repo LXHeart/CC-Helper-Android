@@ -1,0 +1,21 @@
+{
+  "command": [
+    "/usr/local/bin/wechatide",
+    "-c",
+    "Codex",
+    "automation_element_action",
+    "--project",
+    "/Users/LXH/claude/CC Helper/miniprogram",
+    "--selector",
+    ".input",
+    "--action",
+    "input",
+    "--value",
+    "1000"
+  ],
+  "cwd": "/Users/LXH/claude/CC Helper",
+  "start": "2026-11-17T11:52:47.236658+08:00",
+  "end": "2026-11-17T11:52:48.291221+08:00",
+  "exit": 0,
+  "identity_redacted": false
+}

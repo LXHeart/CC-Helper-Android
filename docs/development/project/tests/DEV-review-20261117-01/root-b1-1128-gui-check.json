@@ -1,0 +1,16 @@
+{
+  "command": [
+    "/usr/local/bin/wechatide",
+    "-c",
+    "Codex",
+    "automation_evaluate",
+    "--project",
+    "/Users/LXH/claude/CC Helper/miniprogram",
+    "--fn-source",
+    "function(){var a=getApp(),p=getCurrentPages().slice(-1)[0],fs=wx.getFileSystemManager(),exists;try{fs.accessSync(wx.env.USER_DATA_PATH+\"/qa-b1-synthetic-1112.jpg\");exists=true;}catch(e){exists=false;}return {route:p.route,probe:!!a.__qaB1,sourceExists:exists,pageCount:getCurrentPages().length,probeNames:Object.keys(a).filter(function(k){return /^(?:__)?(?:qa|mini)/i.test(k);}),loadError:!!p.data.loadError,reloadPending:!!p.data.reloadPending};}"
+  ],
+  "start": "2026-11-17T11:28:19.102595+08:00",
+  "end": "2026-11-17T11:28:20.546508+08:00",
+  "exit": 0,
+  "purpose": "Root read-only recovery checkpoint after QA error; no business operations"
+}

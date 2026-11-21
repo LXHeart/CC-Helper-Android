@@ -1,0 +1,20 @@
+{
+  "time": "2026-11-20T02:12:31.285055+08:00",
+  "tc": 48,
+  "uniqueTC": 48,
+  "sourceAC": 91,
+  "assertionRows": 134,
+  "assertionStatuses": {
+    "PASS": 40,
+    "BLOCKED": 45,
+    "FAIL": 11,
+    "NOT-RUN": 36,
+    "N/A": 2
+  },
+  "old132MappingChanges": [],
+  "newRows": [
+    "weight/F-02-AC-19/a1",
+    "weight/F-02-AC-19/a2"
+  ],
+  "unknownTCRefs": []
+}

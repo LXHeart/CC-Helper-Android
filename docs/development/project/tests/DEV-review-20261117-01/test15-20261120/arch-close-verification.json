@@ -1,0 +1,144 @@
+{
+  "cycle_id": "DEV-review-20261117-01",
+  "batch": "TEST15",
+  "manifest_verification": [
+    {
+      "manifest": "test15-production-baseline.json",
+      "exit_code": 0,
+      "result": {
+        "schema": "fused-file-baseline-v1",
+        "ok": true,
+        "changed_files": [],
+        "aggregate_sha256": "24a3b80490a01103ed61b98918240e22bb82c205ac25c47cb9855952a82ca213"
+      },
+      "stderr": ""
+    },
+    {
+      "manifest": "mini-data-code-baseline.json",
+      "exit_code": 0,
+      "result": {
+        "schema": "fused-file-baseline-v1",
+        "ok": true,
+        "changed_files": [],
+        "aggregate_sha256": "a46292b979949a0dd014f435dd050c509efe4b25a04c953fdc413a1049d4e560"
+      },
+      "stderr": ""
+    },
+    {
+      "manifest": "qa-fields-code-baseline.json",
+      "exit_code": 0,
+      "result": {
+        "schema": "fused-file-baseline-v1",
+        "ok": true,
+        "changed_files": [],
+        "aggregate_sha256": "eefc0f3c6cc4ee8483203d5ead026f99d6c0d4885dffb328b5b034b033d9d878"
+      },
+      "stderr": ""
+    },
+    {
+      "manifest": "qa-images-code-baseline.json",
+      "exit_code": 0,
+      "result": {
+        "schema": "fused-file-baseline-v1",
+        "ok": true,
+        "changed_files": [],
+        "aggregate_sha256": "64f01cde915982f32c7aa1b475c6905ea10800d6dc92953012c7960f225f2cec"
+      },
+      "stderr": ""
+    },
+    {
+      "manifest": "qa-data-test-baseline.json",
+      "exit_code": 0,
+      "result": {
+        "schema": "fused-file-baseline-v1",
+        "ok": true,
+        "changed_files": [],
+        "aggregate_sha256": "240f5733860720a57cab5bc0c20fa9372834f9e43781164f5d79bfc5bdb6c172"
+      },
+      "stderr": ""
+    },
+    {
+      "manifest": "qa-data-run-baseline.json",
+      "exit_code": 0,
+      "result": {
+        "schema": "fused-file-baseline-v1",
+        "ok": true,
+        "changed_files": [],
+        "aggregate_sha256": "d068cdec20fab0c6ebb7e93ee97e66b9891e6ddbbc8ea2acd043ce2537cdd016"
+      },
+      "stderr": ""
+    },
+    {
+      "manifest": "qa-fields-test-baseline.json",
+      "exit_code": 0,
+      "result": {
+        "schema": "fused-file-baseline-v1",
+        "ok": true,
+        "changed_files": [],
+        "aggregate_sha256": "c204c19f210ba5c10a6a5b54f47f56934c77f8d4c7c4e87d40f19190995a5c9f"
+      },
+      "stderr": ""
+    },
+    {
+      "manifest": "qa-fields-test-input-baseline.json",
+      "exit_code": 0,
+      "result": {
+        "schema": "fused-file-baseline-v1",
+        "ok": true,
+        "changed_files": [],
+        "aggregate_sha256": "04059d7285dc698691b9213f8b0b9c4bbfd2c485a8513e1d2c09a828743758c6"
+      },
+      "stderr": ""
+    },
+    {
+      "manifest": "qa-images-test-baseline.json",
+      "exit_code": 0,
+      "result": {
+        "schema": "fused-file-baseline-v1",
+        "ok": true,
+        "changed_files": [],
+        "aggregate_sha256": "78980fe7bbf934545da81605836f63c7f79961fcf981bca7bba35e9b1dd55d20"
+      },
+      "stderr": ""
+    },
+    {
+      "manifest": "qa-images-test-input-baseline.json",
+      "exit_code": 0,
+      "result": {
+        "schema": "fused-file-baseline-v1",
+        "ok": true,
+        "changed_files": [],
+        "aggregate_sha256": "b45271253c3c675e02e81a9dad7e76d5b8594bd72501b2b1a075ffc68c514d2d"
+      },
+      "stderr": ""
+    }
+  ],
+  "docs": [
+    {
+      "path": "docs/development/project/architecture.md",
+      "before_sha256": "45650d0b23936401da817024ccaf4c5cde68bfa6b3ccabd61b0c60f01208bdb5",
+      "after_sha256": "dabc544b898811f8247e3d87a889a8d70b3ecd93a3098a0d9d3edc4c0b74f24d",
+      "utf8": true,
+      "replacement_chars": 0
+    },
+    {
+      "path": "docs/development/project/data-model.md",
+      "before_sha256": "c23b7e97a25d437d90fba5e3de8f4d60587eee539fb09dfcc911cdc53ba165b8",
+      "after_sha256": "f2d71906cc76a314cc3331005fc8b8627b6d49068249da2e4187628cb2d1adb0",
+      "utf8": true,
+      "replacement_chars": 0
+    },
+    {
+      "path": "docs/development/project/tasks/T-review-001-test15-contract.md",
+      "before_sha256": "2bb783b12d3b904a562bcba7d2f3248bc1e155975e7a72f526c763ac69448d4d",
+      "after_sha256": "197de82e53b8126a1203b3dc48bf91753b58396cc4ba77653c88a6fd4114ea77",
+      "utf8": true,
+      "replacement_chars": 0
+    }
+  ],
+  "exact_diff_lines": 290,
+  "added_trailing_whitespace_lines": [],
+  "doc_aggregate": "31667f86d5aa219ae99b6463ac05d394c2e64306ed961787ad69380a39c02b2b",
+  "business_tests_run": false,
+  "gui_used": false
+}

@@ -1,0 +1,100 @@
+{
+  "at": "2026-11-20T10:52:30.969488+08:00",
+  "manifests": [
+    {
+      "manifest": "test15-production-baseline.json",
+      "files": 35,
+      "aggregate_sha256": "24a3b80490a01103ed61b98918240e22bb82c205ac25c47cb9855952a82ca213",
+      "changed_files": [],
+      "result": "PASS"
+    },
+    {
+      "manifest": "test15-tests-baseline.json",
+      "files": 9,
+      "aggregate_sha256": "4b3bb2c5aba33907f85f5db5f618e7187e3b0f82f7232d3bc8f160802e9e165b",
+      "changed_files": [],
+      "result": "PASS"
+    },
+    {
+      "manifest": "test15-gates-tests-baseline.json",
+      "files": 10,
+      "aggregate_sha256": "d52836ab5097e6c8b0663a518512e066c4210c038d19f6e246055d8509a76d4e",
+      "changed_files": [],
+      "result": "PASS"
+    },
+    {
+      "manifest": "arch-close-doc-baseline.json",
+      "files": 3,
+      "aggregate_sha256": "31667f86d5aa219ae99b6463ac05d394c2e64306ed961787ad69380a39c02b2b",
+      "changed_files": [],
+      "result": "PASS"
+    },
+    {
+      "manifest": "qa-gates-input-run3-baseline.json",
+      "files": 469,
+      "aggregate_sha256": "78d838633393587f823440025d0d1e64786b3b6e1da2815b23b7d3f36bfabc35",
+      "changed_files": [],
+      "result": "PASS"
+    }
+  ],
+  "qaChangesAggregate": "9bd265625f75da8f5cbba4740ab268e337616711204dfad86c81527931da6411",
+  "indexExact": true,
+  "originalIndexExact": true,
+  "diffCheck": 0,
+  "allGateRunsReaped": [
+    {
+      "metadata": "qa-gates-01-npm-test-run1.json",
+      "pid": 46521,
+      "exit_code": 1,
+      "process_reaped": true
+    },
+    {
+      "metadata": "qa-gates-01-npm-test-run2.json",
+      "pid": 47525,
+      "exit_code": 0,
+      "process_reaped": true
+    },
+    {
+      "metadata": "qa-gates-02-selfcheck-run1.json",
+      "pid": 46765,
+      "exit_code": 1,
+      "process_reaped": true
+    },
+    {
+      "metadata": "qa-gates-02-selfcheck-run2.json",
+      "pid": 47978,
+      "exit_code": 0,
+      "process_reaped": true
+    },
+    {
+      "metadata": "qa-gates-03-dod-run1.json",
+      "pid": 48169,
+      "exit_code": 0,
+      "process_reaped": true
+    },
+    {
+      "metadata": "qa-gates-04-minicheck-run1.json",
+      "pid": 48416,
+      "exit_code": 1,
+      "process_reaped": true
+    },
+    {
+      "metadata": "qa-gates-05-mutation-precheck-run1.json",
+      "pid": 49020,
+      "exit_code": 1,
+      "process_reaped": true
+    },
+    {
+      "metadata": "qa-gates-06-optimize-run1.json",
+      "pid": 49679,
+      "exit_code": 0,
+      "process_reaped": true
+    }
+  ],
+  "matchingGateProcesses": [],
+  "toolsChangedByQA": false,
+  "productionChangedByQA": false,
+  "guiConnectedThisSegment": false,
+  "restorationReference": "qa-images-checkpoint2-release.json at 2026-11-20T01:57:49.863Z",
+  "mutationFullRun": "NOT-RUN; prohibited this segment"
+}

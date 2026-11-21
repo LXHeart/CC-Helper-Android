@@ -1,0 +1,16 @@
+{
+  "failureHit": 1,
+  "otherFaults": [],
+  "BExact": true,
+  "COnlyDoneAndDoneAt": true,
+  "nullBefore": true,
+  "nullAfter": false,
+  "coldExact": true,
+  "rawTypes": [
+    "string",
+    "object",
+    "object"
+  ],
+  "seedBetween": false,
+  "realSecondSelector": ".task-tick[data-id=\"TR19-E1-044-C\"]"
+}

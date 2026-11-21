@@ -1,0 +1,142 @@
+{
+  "log": [
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo"
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo"
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo"
+    },
+    {
+      "op": "privacySuccess"
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1"
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_prefs"
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo"
+    },
+    {
+      "op": "toast",
+      "title": "待办数据读取失败，这次没有导出。请先到待办工具确认数据能读出来，再回来导出。"
+    },
+    {
+      "op": "setStorageSync",
+      "key": "shelf-life-manager-v1_todo"
+    },
+    {
+      "op": "privacySuccess"
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1"
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_prefs"
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo"
+    },
+    {
+      "op": "clipboard",
+      "data": "{\"schemaVersion\":5,\"exportedAt\":\"2026-11-20T00:06:34.076Z\",\"threshold\":7,\"notify\":false,\"dnd\":false,\"analytics\":false,\"categories\":[{\"id\":\"c_food\",\"name\":\"食品\",\"def\":true,\"order\":1}],\"items\":[],\"weights\":[],\"weightSettings\":{\"unit\":\"jin\",\"heightCm\":null,\"targetWeightG\":null,\"targetDate\":\"\",\"onboarded\":true},\"ledgerEntries\":[],\"todo\":{\"version\":1,\"updatedAt\":123,\"tasks\":[{\"id\":\"TEST15-B\",\"title\":\"购买打印纸\",\"dueISO\":\"\",\"repeat\":\"\",\"note\":\"TEST15\",\"source\":\"manual\",\"done\":false,\"doneAt\":null,\"createdAt\":\"2026-11-20T00:00:00.000Z\"}]}}"
+    },
+    {
+      "op": "toast",
+      "title": "已复制到剪贴板"
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo"
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo"
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo"
+    },
+    {
+      "op": "setStorageSync",
+      "key": "shelf-life-manager-v1_todo"
+    },
+    {
+      "op": "privacySuccess"
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo"
+    },
+    {
+      "op": "toast",
+      "title": "待办读取失败"
+    },
+    {
+      "op": "setStorageSync",
+      "key": "shelf-life-manager-v1_todo"
+    },
+    {
+      "op": "privacySuccess"
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo"
+    },
+    {
+      "op": "clipboard",
+      "data": "{\n  \"version\": 1,\n  \"updatedAt\": 123,\n  \"tasks\": [\n    {\n      \"id\": \"TEST15-B\",\n      \"title\": \"购买打印纸\",\n      \"dueISO\": \"\",\n      \"repeat\": \"\",\n      \"note\": \"TEST15\",\n      \"source\": \"manual\",\n      \"done\": false,\n      \"doneAt\": null,\n      \"createdAt\": \"2026-11-20T00:00:00.000Z\"\n    }\n  ],\n  \"exportedAt\": 1795133196625\n}"
+    },
+    {
+      "op": "toast",
+      "title": "已复制到剪贴板"
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo"
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo"
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo"
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo"
+    },
+    {
+      "op": "setStorageSync",
+      "key": "shelf-life-manager-v1_todo"
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo"
+    },
+    {
+      "op": "toast",
+      "title": "待办读取失败"
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo"
+    }
+  ],
+  "pending": 0,
+  "failKey": ""
+}

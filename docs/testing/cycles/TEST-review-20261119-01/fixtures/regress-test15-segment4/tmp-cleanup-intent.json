@@ -1,0 +1,11 @@
+{
+  "time": "2026-11-20T14:41:11.098Z",
+  "authorization": "D222 root specific two known observation outputs",
+  "paths": [
+    "http://tmp/qptD2xxEOpLrff3ea56b219b95dd9b4d3a81c1ad8d4c.png",
+    "http://tmp/QrpxvEGTiwxE952fc36ab880969dd758f5085aae0271.png"
+  ],
+  "action": "fs.unlinkSync once each then accessSync readback",
+  "previousAttempt": "cold cleanup attempted once with swallowed errors; preserved R15-037-I02-before-cold-unhook.json",
+  "stop": "on same capability failure stop; no refresh or broad cleanup"
+}

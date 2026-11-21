@@ -122,6 +122,7 @@ test("CR-013 · 连续录入重置：新表单的根级 mode 与 form.mode 一�
   global.wx = wxStub;
   try{
     helpers.resetModules();                          // continuousMode 默认开
+    await helpers.loadStoredDB(wxStub, core.getDB()); // IF05: a memory object is not write qualification.
     const page = helpers.openAddPage(wxStub);
     page.onTapMode({ currentTarget: { dataset: { mode: "direct" } } });
     assert.equal(page.data.mode, "direct");

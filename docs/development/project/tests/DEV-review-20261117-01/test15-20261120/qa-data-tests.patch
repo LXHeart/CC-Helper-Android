@@ -1,0 +1,581 @@
+--- qa-before/miniprogram/tests/alerts-muted-dnd.test.js
++++ miniprogram/tests/alerts-muted-dnd.test.js
+@@ -23,6 +23,15 @@
+ const core = require("../utils/core.js");
+ const storage = require("../utils/storage.js");
+ const alerts = require("../utils/alerts.js");
++// IF09 v1: preview is not a committed notification; retain original business assertions.
++async function settledScan(kind){
++  let preview; const done=new Promise(resolve=>{ preview=alerts[kind](resolve); });
++  assert.ok(kind==='scanAll'?Array.isArray(preview.alerts):Array.isArray(preview));
++  const result=await done; assert.equal(result.ok,true);
++  return kind==='scanAll'?result:result[kind==='scanAlerts'?'alerts':'finals'];
++}
++async function settledRender(page){ page.render(); await new Promise(r=>setTimeout(r,0)); }
++
+ 
+ /* ---------- wx 桩（隔离模拟）：扫描会调 storage.save(db, true)（quiet 静默写） ---------- */
+ function makeWx(){
+@@ -125,7 +134,7 @@
+     let it = itemInDays(1, { ackAt: Date.now() - 1000, alerted: "T7" });
+     await loadFixture(wx,baseDB([it]));
+     it=core.getDB().items[0];
+-    const fresh = alerts.scanAlerts();
++    const fresh = (await settledScan("scanAlerts"));
+     assert.equal(fresh.length, 0,
+       "已静音物品不得产生普通提醒（CR-007），实得 " + fresh.length + " 条");
+     assert.equal(core.unreadAlerts().length, 0,
+@@ -140,7 +149,7 @@
+     let it = itemInDays(1, { ackAt: Date.now() - 1000, alerted: "T7" });
+     await loadFixture(wx,baseDB([it]));
+     it=core.getDB().items[0];
+-    alerts.scanAlerts();
++    (await settledScan("scanAlerts"));
+     assert.ok(core.hasBit(it.alerted, "1") && core.hasBit(it.alerted, "3"),
+       "静音期间越过的 1 / 3 档必须**照常置位**（否则恢复提醒后会补发历史提醒），实得 alerted=" + it.alerted);
+     assert.ok(core.hasBit(it.alerted, "T7"), "既有 T7 档不得丢失，实得 alerted=" + it.alerted);
+@@ -154,7 +163,7 @@
+     let it = itemInDays(1, { ackAt: Date.now() - 2000, handledAt: Date.now() - 1000, alerted: "T7" });
+     await loadFixture(wx,baseDB([it]));
+     it=core.getDB().items[0];
+-    const fresh = alerts.scanAlerts();
++    const fresh = (await settledScan("scanAlerts"));
+     assert.equal(fresh.length, 0,
+       "已归档物品不得产生普通提醒（CR-007），实得 " + fresh.length + " 条");
+     assert.ok(core.hasBit(it.alerted, "1"),
+@@ -169,7 +178,7 @@
+     const muted = itemInDays(1, { id: "m1", name: "静音件", ackAt: Date.now() - 1000, alerted: "T7" });
+     const normal = itemInDays(1, { id: "n1", name: "正常件" });
+     await loadFixture(wx,baseDB([muted, normal]));
+-    const fresh = alerts.scanAlerts();
++    const fresh = (await settledScan("scanAlerts"));
+     assert.equal(fresh.length, 1,
+       "同库的正常物品应照常触发 1 条普通提醒，实得 " + fresh.length + " 条");
+     assert.equal(fresh[0].id, "n1", "触发的应是正常物品，实得 " + fresh[0].id);
+@@ -183,12 +192,12 @@
+     let it = itemInDays(1, { ackAt: Date.now() - 1000, alerted: "T7" });
+     await loadFixture(wx,baseDB([it]));
+     it=core.getDB().items[0];
+-    alerts.scanAlerts();                          // 静默期间 1 / 3 档已置位
++    (await settledScan("scanAlerts"));                          // 静默期间 1 / 3 档已置位
+     it.ackAt = null;                              // 用户点「恢复提醒」
+-    assert.equal(alerts.scanAlerts().length, 0,
++    assert.equal((await settledScan("scanAlerts")).length, 0,
+       "恢复提醒后**不得补发**静默期间已越过并置位的 1 / 3 档（与 DoD 13「重开不补发」同语义）");
+     it.directExpiry = core.toISO(core.today());   // 走到「今天到期」（0 档 = 新档位）
+-    const fresh = alerts.scanAlerts();
++    const fresh = (await settledScan("scanAlerts"));
+     assert.equal(fresh.length, 1,
+       "恢复提醒后到达**新**档位（0 档）应正常提醒一次，实得 " + fresh.length + " 条");
+     await new Promise(function(r){ setTimeout(r, 0); });
+@@ -206,7 +215,7 @@
+     await loadFixture(wx,baseDB([it], { dnd: true }));
+     it=core.getDB().items[0];
+     await withDND(true, async function(){
+-      const scan = alerts.scanAll();
++      const scan = (await settledScan("scanAll"));
+       assert.equal(scan.finals.length, 0,
+         "免打扰期间不得产生终局提示（CR-008），实得 " + scan.finals.length + " 条");
+       assert.equal(it.handledAt, null,
+@@ -223,13 +232,13 @@
+     let it = itemInDays(-3, { ackAt: Date.now() - 5000 });
+     await loadFixture(wx,baseDB([it], { dnd: true }));
+     it=core.getDB().items[0];
+-    await withDND(true, async function(){ alerts.scanAll(); });   // 免打扰期间：挂起
++    await withDND(true, async function(){ (await settledScan("scanAll")); });   // 免打扰期间：挂起
+     await withDND(false, async function(){                          // 退出时段（08:00 后）
+-      const scan = alerts.scanAll();
++      const scan = (await settledScan("scanAll"));
+       assert.equal(scan.finals.length, 1,
+         "退出时段后的下一次扫描应补终局提示恰好 1 次，实得 " + scan.finals.length + " 条");
+       assert.ok(it.handledAt, "补提示后必须写 handledAt 归档（DoD 16）");
+-      assert.equal(alerts.scanAll().finals.length, 0,
++      assert.equal((await settledScan("scanAll")).finals.length, 0,
+         "终局提示只给一次，归档后不得再补（DoD 16）");
+     });
+     await new Promise(function(r){ setTimeout(r, 0); });
+@@ -273,7 +282,7 @@
+ 
+     await withDND(true, async function(){
+       wx.toasts.length = 0;
+-      page.render();
++      await settledRender(page);
+       assert.equal(wx.toasts.length, 0,
+         "免打扰期间提醒页不得弹终局 toast（CR-008），实得 " + JSON.stringify(wx.toasts));
+       assert.equal(page.data.finals.length, 0,
+@@ -286,13 +295,13 @@
+ 
+     await withDND(false, async function(){
+       wx.toasts.length = 0;
+-      page.render();
++      await settledRender(page);
+       assert.equal(wx.toasts.length, 1,
+         "退出时段后提醒页应补终局 toast 一次，实得 " + JSON.stringify(wx.toasts));
+       assert.ok(it.handledAt, "补提示后归档（写 handledAt）");
+       assert.equal(page.data.finals.length, 1, "退出时段后终局横幅展示本次补提示的物品");
+       wx.toasts.length = 0;
+-      page.render();
++      await settledRender(page);
+       assert.equal(wx.toasts.length, 0, "归档后不得重复终局提示（DoD 16）");
+     });
+     await new Promise(function(r){ setTimeout(r, 0); });
+--- qa-before/miniprogram/tests/alerts.test.js
++++ miniprogram/tests/alerts.test.js
+@@ -20,6 +20,13 @@
+ const core = require("../utils/core.js");
+ const alerts = require("../utils/alerts.js");
+ const storage = require("../utils/storage.js");
++// IF09 v1: preserve synchronous preview shape; assert business effects only after commit.
++async function settledScan(kind){
++  let preview; const done=new Promise(resolve=>{ preview=alerts[kind](resolve); });
++  assert.ok(kind==='scanAll'?Array.isArray(preview.alerts):Array.isArray(preview));
++  const result=await done; assert.equal(result.ok,true);
++  return kind==='scanAll'?result:result[kind==='scanAlerts'?'alerts':'finals'];
++}
+ 
+ /* ---------- wx 桩：扫描会调 `storage.save(db, true)`（quiet 写）→ 必须有 setStorage / setStorageSync ---------- */
+ function makeWx(){
+@@ -88,14 +95,14 @@
+     // 还剩 1 天 → 区间口径下到达 `1` / `3` / `T7` **三个**档位
+     let it = itemExpiringIn(1);
+     it = await loadFixture(wx, baseDB([it]));
+-    const fresh = alerts.scanAlerts();
++    const fresh = (await settledScan("scanAlerts"));
+     assert.equal(fresh.length, 1,
+       "一次扫描只应发一条提醒（取最紧迫档位），实得 " + fresh.length + " 条（§5.6）");
+     assert.ok(core.hasBit(it.alerted, "T7"), "越过的 T7 档位必须**一并置位**（§5.6），实得 alerted=" + it.alerted);
+     assert.ok(core.hasBit(it.alerted, "3"), "越过的 3 档位必须**一并置位**（§5.6），实得 alerted=" + it.alerted);
+     assert.ok(core.hasBit(it.alerted, "1"), "1 档位必须置位（§5.6），实得 alerted=" + it.alerted);
+     // 第二次扫描 → 一条都不再发（去重位已落在 item.alerted 上）
+-    const again = alerts.scanAlerts();
++    const again = (await settledScan("scanAlerts"));
+     assert.equal(again.length, 0,
+       "同一物品同一档位只提醒一次（去重位持久化在 item.alerted），实得 " + again.length + " 条");
+   });
+@@ -106,14 +113,14 @@
+   await withWx(wx, async function(){
+     let it = itemExpiringIn(5);
+     it = await loadFixture(wx, baseDB([it]));
+-    assert.equal(alerts.scanAlerts().length, 1, "剩 5 天应触发 T7 一条");
++    assert.equal((await settledScan("scanAlerts")).length, 1, "剩 5 天应触发 T7 一条");
+     setDays(it, 3);
+-    assert.equal(alerts.scanAlerts().length, 1, "剩 3 天应触发 3 档一条（T7 不再重复）");
++    assert.equal((await settledScan("scanAlerts")).length, 1, "剩 3 天应触发 3 档一条（T7 不再重复）");
+     setDays(it, 1);
+-    assert.equal(alerts.scanAlerts().length, 1, "剩 1 天应触发 1 档一条（3 / T7 不再重复）");
++    assert.equal((await settledScan("scanAlerts")).length, 1, "剩 1 天应触发 1 档一条（3 / T7 不再重复）");
+     assert.ok(core.hasBit(it.alerted, "T7") && core.hasBit(it.alerted, "3") && core.hasBit(it.alerted, "1"),
+       "三个档位都应置位，实得 alerted=" + it.alerted);
+-    assert.equal(alerts.scanAlerts().length, 0, "档位全用过之后不应再发");
++    assert.equal((await settledScan("scanAlerts")).length, 0, "档位全用过之后不应再发");
+   });
+ });
+ 
+@@ -122,14 +129,14 @@
+   await withWx(wx, async function(){
+     let it = itemExpiringIn(1);
+     it = await loadFixture(wx, baseDB([it], { notify: false }));
+-    const fresh = alerts.scanAlerts();
++    const fresh = (await settledScan("scanAlerts"));
+     assert.equal(fresh.length, 0,
+       "提醒总开关关闭时不得产生任何提醒，实得 " + fresh.length + " 条（DoD 13）");
+     assert.ok(core.hasBit(it.alerted, "T7"),
+       "关闭状态下 `alerted` 仍要**照常记录**（否则重开会补发历史提醒，DoD 13），实得 alerted=" + it.alerted);
+     // 重新开启 → **不补发**
+     it = await loadFixture(wx, baseDB([it], { notify: true }));
+-    const after = alerts.scanAlerts();
++    const after = (await settledScan("scanAlerts"));
+     assert.equal(after.length, 0,
+       "重新开启提醒后**不补发**历史提醒（DoD 13），实得 " + after.length + " 条");
+   });
+@@ -140,12 +147,12 @@
+   await withWx(wx, async function(){
+     let it = itemExpiringIn(-1, { ackAt: Date.now() - 1000 });   // 已过期 + 曾「先别提醒」
+     it = await loadFixture(wx, baseDB([it]));
+-    const scan = alerts.scanAll();
++    const scan = (await settledScan("scanAll"));
+     assert.equal(scan.finals.length, 1,
+       "到期终局提示应出现**恰好 1 次**，实得 " + scan.finals.length + " 次（DoD 16）");
+     assert.ok(it.handledAt, "提示后该物品必须写入 `handledAt`（归档，DoD 16）");
+     // 第二次扫描 → 不再提示
+-    const again = alerts.scanAll();
++    const again = (await settledScan("scanAll"));
+     assert.equal(again.finals.length, 0,
+       "终局提示只能出现**恰好一次**，第二次又出现了 " + again.finals.length + " 次（DoD 16）");
+   });
+@@ -156,7 +163,7 @@
+   await withWx(wx, async function(){
+     let it = itemExpiringIn(-1, { ackAt: Date.now() - 1000 });
+     it = await loadFixture(wx, baseDB([it]));
+-    alerts.scanAll();                                   // 触发归档
++    (await settledScan("scanAll"));                                   // 触发归档
+     assert.equal(core.unreadAlerts().length, 0,
+       "归档后不应再出现在提醒中心（DoD 16），实得 " + core.unreadAlerts().length + " 条");
+     assert.equal(core.statCount("all", "expired", true), 0,
+@@ -171,7 +178,7 @@
+   await withWx(wx, async function(){
+     let it = itemExpiringIn(-1);                       // 过期，但**没有** ackAt
+     it = await loadFixture(wx, baseDB([it]));
+-    const scan = alerts.scanAll();
++    const scan = (await settledScan("scanAll"));
+     assert.equal(scan.finals.length, 0,
+       "没「先别提醒」过的物品不应产生终局提示（DoD 16），实得 " + scan.finals.length + " 条");
+     assert.ok(!it.handledAt, "没有终局提示就不该写 `handledAt`（否则物品凭空被归档）");
+@@ -183,7 +190,7 @@
+   await withWx(wx, async function(){
+     let it = itemExpiringIn(-1, { ackAt: Date.now() - 1000 });
+     it = await loadFixture(wx, baseDB([it], { notify: false }));
+-    const scan = alerts.scanAll();
++    const scan = (await settledScan("scanAll"));
+     assert.equal(scan.finals.length, 0,
+       "提醒总开关关闭时不得产生终局提示，实得 " + scan.finals.length + " 条（DoD 13）");
+   });
+@@ -196,7 +203,7 @@
+   await withWx(wx, async function(){
+     let it = itemExpiringIn(1);
+     it = await loadFixture(wx, baseDB([it]));
+-    alerts.scanAll();
++    (await settledScan("scanAll"));
+     await new Promise(function(r){ setTimeout(r, 0); });      // 让 quiet 写盘走完
+     assert.equal(toasts.length, 0,
+       "扫描的内部写盘是 quiet 的，不该弹任何 toast，实得 " + toasts.length + " 条");
+--- qa-before/miniprogram/tests/cr007-cr008-alerts-persist.test.js
++++ miniprogram/tests/cr007-cr008-alerts-persist.test.js
+@@ -7,7 +7,7 @@
+  * （那里覆盖扫描层返回值与两页 toast 闸门的单点行为），本文件补齐交接文档 §7 批次 4 点名的
+  * 「提示、角标和**状态落盘**的一致性」与「通知关闭、跨日、重复进入」：
+  *
+- *   ① **探针原样调用链**：`home.showScanTips(alerts.scanAll())`（探针就是这么调的）；
++ *   ① **原探针链迁移**：原 `home.showScanTips(alerts.scanAll())` 按 IF09 改为完成结果再提示，原红保留于 TEST15 qa-data-old-before.log；
+  *   ② **落盘一致性**：去重位 `alerted` / 归档 `handledAt` 经 `storage.commitInternal` 队列
+  *      出队后，磁盘主键（`LS_KEY`）与内存一致；免打扰挂起期间**磁盘上也绝不出现** handledAt；
+  *   ③ **首页 `onShow` 真实路径**：静音物品跨档不进 toast，toast 件数与铃铛角标同口径；
+@@ -25,6 +25,15 @@
+ const core = require("../utils/core.js");
+ const storage = require("../utils/storage.js");
+ const alerts = require("../utils/alerts.js");
++// IF09 v1: preview is not a committed notification; retain original business assertions.
++async function settledScan(kind){
++  let preview; const done=new Promise(resolve=>{ preview=alerts[kind](resolve); });
++  assert.ok(kind==='scanAll'?Array.isArray(preview.alerts):Array.isArray(preview));
++  const result=await done; assert.equal(result.ok,true);
++  return kind==='scanAll'?result:result[kind==='scanAlerts'?'alerts':'finals'];
++}
++async function settledRender(page){ page.render(); await new Promise(r=>setTimeout(r,0)); }
++
+ const H = require("./_page-helpers.js");
+ 
+ /* ------------------------------------------------------------------ 夹具 */
+@@ -77,7 +86,7 @@
+     await seed(wx, [it]);
+     it=core.getDB().items[0];
+ 
+-    const fresh = alerts.scanAlerts();
++    const fresh = (await settledScan("scanAlerts"));
+     assert.equal(fresh.length, 0, "静音物品不得产生普通提醒，实得 " + fresh.length);
+     assert.equal(core.unreadAlerts().length, 0, "角标应为 0（提示数与角标同口径）");
+ 
+@@ -101,7 +110,7 @@
+ 
+     const home = H.loadPage("pages/home/index.js");
+     home.onLoad();
+-    home.onShow();                                          // scanAll → render → showScanTips
++    home.onShow(); await H.tick(3);                                          // scanAll → render → showScanTips
+ 
+     assert.equal(wx.pending.toasts.length, 1, "应恰好弹 1 条聚合提示，实得 " + JSON.stringify(wx.pending.toasts));
+     const msg = String(wx.pending.toasts[0]);
+@@ -128,7 +137,7 @@
+ 
+     // —— 免打扰生效（探针原样调用链）——
+     dnd.on = true;
+-    home.showScanTips(alerts.scanAll());
++    home.showScanTips((await settledScan("scanAll")));
+     assert.equal(wx.pending.toasts.length, 0, "免打扰期间终局提示不得弹，实得 " + JSON.stringify(wx.pending.toasts));
+     assert.equal(it.handledAt, null, "免打扰期间内存不得写 handledAt");
+     await H.tick(3);
+@@ -138,7 +147,7 @@
+     // —— 退出时段（用户开关仍开，只是过了 08:00）——
+     dnd.on = false;
+     wx.pending.toasts.length = 0;
+-    home.showScanTips(alerts.scanAll());
++    home.showScanTips((await settledScan("scanAll")));
+     assert.equal(wx.pending.toasts.length, 1, "退出时段后应补终局提示恰好 1 次，实得 " + JSON.stringify(wx.pending.toasts));
+     assert.ok(String(wx.pending.toasts[0]).indexOf("测试物品") >= 0, "终局提示必须带物品名");
+     assert.ok(it.handledAt, "补提示后内存写 handledAt 归档");
+@@ -147,7 +156,7 @@
+ 
+     // —— 再进一次：不重复 ——
+     wx.pending.toasts.length = 0;
+-    home.showScanTips(alerts.scanAll());
++    home.showScanTips((await settledScan("scanAll")));
+     assert.equal(wx.pending.toasts.length, 0, "归档后不得重复终局提示");
+   });
+ });
+@@ -162,7 +171,7 @@
+ 
+     dnd.on = true;
+     for (let i = 1; i <= 3; i++){                            // 模拟免打扰窗口内反复进出提醒中心
+-      page.render();
++      await settledRender(page);
+       await H.tick(3);
+       assert.equal(wx.pending.toasts.length, 0, "第 " + i + " 次进入：免打扰期间不得弹 toast");
+       assert.equal(page.data.finals.length, 0, "第 " + i + " 次进入：不展示终局横幅");
+@@ -172,7 +181,7 @@
+     }
+ 
+     dnd.on = false;
+-    page.render();
++    await settledRender(page);
+     assert.equal(wx.pending.toasts.length, 1, "退出时段后补终局 toast 恰好 1 次，实得 " + JSON.stringify(wx.pending.toasts));
+     assert.equal(page.data.finals.length, 1, "退出时段后终局横幅展示本次补提示的物品");
+     assert.equal(page.data.muted.length, 0, "归档后离开「已停止提醒」分区");
+@@ -180,7 +189,7 @@
+     assert.equal(diskItem(wx, "i1").handledAt, it.handledAt, "归档落盘与内存一致");
+ 
+     wx.pending.toasts.length = 0;
+-    page.render();
++    await settledRender(page);
+     assert.equal(wx.pending.toasts.length, 0, "再进入不重复终局提示");
+     assert.equal(page.data.finals.length, 0, "再进入无终局横幅");
+   });
+@@ -195,18 +204,18 @@
+     const home = H.loadPage("pages/home/index.js");
+     home.onLoad();
+ 
+-    home.showScanTips(alerts.scanAll());
++    home.showScanTips((await settledScan("scanAll")));
+     assert.equal(wx.pending.toasts.length, 0, "提醒关闭时不得弹终局提示");
+     assert.equal(it.handledAt, null, "提醒关闭时不得归档（否则重开后终局提示永远不来）");
+     await H.tick(3);
+     assert.equal(diskItem(wx, "i1").handledAt, null, "磁盘同样无 handledAt");
+ 
+     db.notify = true;                                       // 用户重开提醒总开关
+-    home.showScanTips(alerts.scanAll());
++    home.showScanTips((await settledScan("scanAll")));
+     assert.equal(wx.pending.toasts.length, 1, "重开后补终局提示恰好 1 次，实得 " + JSON.stringify(wx.pending.toasts));
+     assert.ok(it.handledAt, "补提示后归档");
+     wx.pending.toasts.length = 0;
+-    home.showScanTips(alerts.scanAll());
++    home.showScanTips((await settledScan("scanAll")));
+     assert.equal(wx.pending.toasts.length, 0, "不重复");
+   });
+ });
+@@ -224,7 +233,7 @@
+     const steps = [5, 3, 1, 0];
+     for (const d of steps){
+       it.directExpiry = core.toISO(core.addDays(core.today(), d));
+-      const scan = alerts.scanAll();
++      const scan = (await settledScan("scanAll"));
+       assert.equal(scan.alerts.length, 0, "剩 " + d + " 天：静音物品不得产生普通提醒");
+       assert.equal(scan.finals.length, 0, "剩 " + d + " 天：未到期不得终局");
+       assert.equal(core.unreadAlerts().length, 0, "剩 " + d + " 天：角标 0");
+@@ -238,7 +247,7 @@
+ 
+     // 过期第 1 天：终局恰好一次
+     it.directExpiry = core.toISO(core.addDays(core.today(), -1));
+-    const scan = alerts.scanAll();
++    const scan = (await settledScan("scanAll"));
+     assert.equal(scan.alerts.length, 0, "过期后静音物品仍不产生普通提醒（终局另走）");
+     assert.equal(scan.finals.length, 1, "到期后终局提示恰好 1 次，实得 " + scan.finals.length);
+     assert.equal(scan.finals[0].id, "i1");
+@@ -250,7 +259,7 @@
+ 
+     // 再推进一天：一切静默
+     it.directExpiry = core.toISO(core.addDays(core.today(), -2));
+-    const again = alerts.scanAll();
++    const again = (await settledScan("scanAll"));
+     assert.equal(again.alerts.length + again.finals.length, 0, "归档后再无任何提示");
+   });
+ });
+--- qa-before/miniprogram/tests/export-backup.test.js
++++ miniprogram/tests/export-backup.test.js
+@@ -244,21 +244,22 @@
+   });
+ });
+ 
+-test("exportBackup：L1 导出产物生成异常 → 失败退出（reason = exportFailed），不得抛未捕获异常", async () => {
+-  const wx = makeWx();
+-  wx.store[storage.LS_KEY] = JSON.stringify(baseDB());
+-  wx.store[storage.PREFS_KEY] = JSON.stringify({});
+-
+-  await withWx(wx, async function(){
+-    assert.equal((await storage.load()).writable,true);
+-    // ⚠️ **L1 库还没建立**（`core.getDB()` 为 null）→ `core.exportPayload()` 会抛异常
+-    //   → 备份**必须**把异常收成结构化失败（页面不该接一个 reject 也不知道该提示什么）。
++test("exportBackup：失效缓存不能替代真实读取；健康盘恢复，非法JSON读取结构化拒绝", async () => {
++  const wx = makeWx();
++  wx.store[storage.LS_KEY] = JSON.stringify(baseDB());
++  wx.store[storage.PREFS_KEY] = JSON.stringify({});
++  await withWx(wx, async function(){
++    assert.equal((await storage.load()).writable,true);
+     core.setDB(null);
+-    const res = await storage.exportBackup(1767225600000);
+-    assert.equal(res.ok, false, "L1 导出失败时备份**必须失败**");
+-    assert.equal(res.json, null, "失败时不得给出 JSON");
+-    assert.equal(res.reason, "exportFailed", "失败原因码必须是 exportFailed");
+-    core.setDB(baseDB());
++    const recovered = await storage.exportBackup(1767225600000);
++    assert.equal(recovered.ok,true,"IF01 v3: actual healthy storage repairs stale cache");
++    assert.equal(Object.keys(JSON.parse(recovered.json)).length,12);
++    wx.store[storage.LS_KEY] = "{invalid json";
++    const res = await storage.exportBackup(1767225600000);
++    assert.equal(res.ok,false);
++    assert.equal(res.json,null);
++    assert.equal(res.reason,"mainReadFailed");
++    assert.equal(wx.store[storage.LS_KEY],"{invalid json","read-only export must not reset corrupt source");
+   });
+ });
+ 
+--- qa-before/miniprogram/tests/storage-queue.test.js
++++ miniprogram/tests/storage-queue.test.js
+@@ -432,7 +432,7 @@
+       // —— 反向交错：A 的写在飞期间后台扫描（同步段乐观置位 + 排队复核任务）——
+       const fresh = alerts.scanAlerts();
+       assert.equal(fresh.length, 1, "同步段：本次应提示 1 条");
+-      assert.ok(core.getDB().items[0].alerted, "同步段：乐观置位立即可见（页面同步契约）");
++      assert.equal(core.getDB().items[0].alerted, "", "IF09：同步预览不得改共享去重位，提交后再发布");
+ 
+       // A 的写失败 → 快照式回滚（窗口内的乐观置位即使被连带抹掉，也由排队复核任务补回）
+       await settleOneWrite(wx, "fail");
+@@ -480,7 +480,7 @@
+ 
+       const finals = alerts.scanFinals();
+       assert.equal(finals.length, 1, "同步段：终局提示 1 条");
+-      assert.ok(core.getDB().items[0].handledAt, "同步段：乐观归档立即可见");
++      assert.equal(core.getDB().items[0].handledAt, null, "IF09：同步预览不得提前归档");
+ 
+       await settleOneWrite(wx, "fail");
+       assert.equal(await pA, false);
+--- /dev/null
++++ miniprogram/tests/review-test15-data.test.js
+@@ -0,0 +1,130 @@
++'use strict';
++// TEST15-DATA-FIX-01: expectations from source AC and T-review-001-test15-contract v1.
++// Replace only wx persistence/telemetry boundaries; business modules and queues are real.
++const test=require('node:test'),assert=require('node:assert/strict');
++const {harness,fixture,task,clone}=require('./_review-a1-fixture.cjs');
++const tick=()=>new Promise(r=>setImmediate(r));
++function setup(t){
++ const h=harness(); t.after(()=>h.stop()); const w=h.w;
++ h.ops=[];h.failKey='';h.holdKey='';h.held=[];
++ w.getStorage=o=>{h.ops.push(['read',o.key]);setImmediate(()=>Object.hasOwn(w.store,o.key)?o.success({data:clone(w.store[o.key])}):o.fail({errMsg:'controlled absent'}));};
++ w.getStorageInfo=o=>setImmediate(()=>o.success({keys:Object.keys(w.store)}));
++ w.setStorage=o=>{const data=clone(o.data);h.ops.push(['write',o.key]);const done=()=>{if(h.failKey===o.key){h.failKey='';h.ops.push(['fail',o.key]);o.fail({errMsg:'controlled write fail'});}else{w.store[o.key]=data;o.success({});}};if(h.holdKey===o.key)h.held.push(done);else setImmediate(done);};
++ w.removeStorage=o=>{h.ops.push(['remove',o.key]);setImmediate(()=>{delete w.store[o.key];o.success({});});};
++ w.setStorageSync=(k,v)=>{h.ops.push(['sync',k]);w.store[k]=clone(v);};
++ w.reportEvent=(n,p)=>h.ops.push(['event',n,clone(p)]);
++ h.disk=()=>JSON.parse(w.store[h.storage.LS_KEY]);
++ h.seedData=async(db=fixture({analytics:false}),tasks=[])=>h.seed(db,tasks);
++ // Queue barrier must not reload disk: a reload could mask failed in-memory rollback.
++ h.drain=async()=>{await h.storage.commitInternal(()=>true);await tick();};
++ h.scan=async kind=>{const a=require('../utils/alerts.js');let result;const preview=a[kind||'scanAll'](r=>result=r);await h.drain();return {preview,result};};
++ return h;
++}
++function item(h,final=false){return {id:'QA-SCAN-A',name:'合成牛奶',cat:'c_food',directExpiry:h.core.toISO(h.core.addDays(h.core.today(),final?-2:1)),createdAt:1,alerted:'',ackAt:final?1:null,handledAt:null};}
++
++test('DATA-A01 / todo001–003: pure/mixed bad records reject read, both export constructors and all mutate callbacks; raw exact',async t=>{
++ const h=setup(t),model=require('../utils/todo.js');await h.seedData();
++ for(const tasks of [[null],[null,task('B')],[false],[{title:''}]]){
++  const raw=JSON.stringify({version:1,tasks,updatedAt:123});h.w.store[h.todo.TODO_KEY]=raw;
++  const s=await h.todo.loadState();assert.equal(s.state,'corrupted');assert.equal(s.envelope,null);
++  let invoked=0;const at=h.ops.length;
++  for(const action of ['add','edit','complete','undo','uncomplete','clearDone']){
++   const r=await h.todo.mutate(xs=>{invoked++;return xs;});assert.equal(r.reason,'readFailed',action);
++  }
++  assert.equal(invoked,0);assert.equal(h.ops.slice(at).filter(x=>x[0]==='write').length,0);
++  assert.equal((await h.storage.exportBackup()).ok,false);assert.throws(()=>model.exportTasksPayload(tasks));
++  assert.equal(h.w.store[h.todo.TODO_KEY],raw);
++ }
++});
++test('DATA-A02 / IF06: no-loss legacy compatibility stays readable and read-only; failed edit then independent completion and cold',async t=>{
++ const h=setup(t);await h.seedData();
++ const variants=[[],[task('A',{dueISO:null})],{version:1,tasks:[task('A',{dueISO:''})],updatedAt:123},{version:1,tasks:[{title:' legacy ',repeat:'bad',dueISO:'bad'}],updatedAt:123}];
++ for(const v of variants){h.w.store[h.todo.TODO_KEY]=clone(v);const at=h.ops.length;assert.equal((await h.todo.loadState()).state,'ok');assert.deepEqual(h.w.store[h.todo.TODO_KEY],v);assert.equal(h.ops.slice(at).some(x=>x[0]==='write'),false);}
++ await h.seedData(fixture({analytics:false}),[task('A'),task('B')]);h.failKey=h.todo.TODO_KEY;
++ assert.equal((await h.todo.mutate(xs=>xs.map(x=>x.id==='A'?{...x,note:'FAILED'}:x))).ok,false);
++ assert.equal((await h.todo.mutate(xs=>xs.map(x=>x.id==='B'?{...x,done:true,doneAt:'2026-11-20T00:00:00Z'}:x))).ok,true);
++ const cold=await h.cold();assert.equal(cold.todo.tasks.find(x=>x.id==='A').note,'');assert.equal(cold.todo.tasks.find(x=>x.id==='B').done,true);assert.equal(h.ops.filter(x=>x[0]==='fail').length,1);
++});
++test('DATA-A03 / todo002: each export independently rejects pure/mixed loss instead of returning a shortened success',async t=>{
++ const h=setup(t),model=require('../utils/todo.js');await h.seedData();
++ for(const tasks of [[null],[null,task('B')]]){
++  const raw=JSON.stringify({version:1,tasks,updatedAt:123});h.w.store[h.todo.TODO_KEY]=raw;
++  const app=await h.storage.exportBackup();assert.equal(app.ok,false);assert.equal(app.json,null);
++  assert.throws(()=>model.exportTasksPayload(tasks));assert.equal(h.w.store[h.todo.TODO_KEY],raw);
++ }
++});
++test('DATA-A04 / todo003: damaged-source public mutate denies callback and next ordinary write, preserving bytes on cold read',async t=>{
++ const h=setup(t);await h.seedData();const raw=JSON.stringify({version:1,tasks:[null,task('B'),task('C')],updatedAt:123});h.w.store[h.todo.TODO_KEY]=raw;let callbacks=0;const at=h.ops.length;
++ for(const id of ['B','C'])assert.equal((await h.todo.mutate(xs=>{callbacks++;return xs.map(x=>x.id===id?{...x,done:true}:x);})).reason,'readFailed');
++ assert.equal(callbacks,0);assert.equal(h.ops.slice(at).some(x=>x[0]==='write'),false);assert.equal(h.w.store[h.todo.TODO_KEY],raw);assert.equal((await h.cold()).todo.state,'corrupted');assert.equal(h.w.store[h.todo.TODO_KEY],raw);
++});
++for(const final of [false,true])test('DATA-B01 / expiry003 '+(final?'finals':'ordinary')+': failed scan cannot be carried by next unrelated write/cold',async t=>{
++ const h=setup(t);const db=fixture({analytics:false,notify:true,dnd:false});db.items=[item(h,final)];await h.seedData(db);
++ const before=clone(h.core.getDB());h.failKey=h.storage.LS_KEY;
++ const {result}=await h.scan(final?'scanFinals':'scanAlerts');assert.equal(h.ops.filter(x=>x[0]==='fail').length,1);
++ assert.deepEqual(h.core.getDB().items,before.items,'failed scan rollback');assert.deepEqual(result,{ok:false,alerts:[],finals:[]});
++ assert.equal(await h.storage.commit(()=>{h.core.getDB().threshold=15;return h.storage.save(h.core.getDB());}),true);
++ const cold=await h.cold();assert.deepEqual(cold.main.db.items,before.items);assert.equal(cold.main.db.threshold,15);
++});
++test('DATA-B02 / IF09: duplicate previews do not prewrite shared DB; settled notifications exactly once',async t=>{
++ const h=setup(t);await h.seedData(fixture({analytics:false,items:[item(h)]}));const a=require('../utils/alerts.js'),before=clone(h.core.getDB()),results=[];
++ const p1=a.scanAll(x=>results.push(x)),p2=a.scanAll(x=>results.push(x));assert.equal(p1.alerts.length,1);assert.equal(p2.alerts.length,1);assert.deepEqual(h.core.getDB(),before);
++ p1.alerts[0].name='mutated consumer copy';await h.drain();assert.equal(results.length,2);assert.equal(results.flatMap(x=>x.alerts).length,1);assert.equal(h.disk().items[0].name,'合成牛奶');assert.equal(h.ops.filter(x=>x[0]==='write'&&x[1]===h.storage.LS_KEY).length,1);
++});
++for(const mode of ['false','throw','reject'])test('DATA-B03 / IF09 '+mode+': internal rollback includes counters; next transaction remains live',async t=>{
++ const h=setup(t);await h.seedData();const before=clone(h.core.getDB()),ever=h.storage.getEverAdded(),fav=h.storage.getFavHintOff();
++ assert.equal(await h.storage.commitInternal(()=>{h.core.getDB().threshold=30;h.storage.setEverAdded(999);h.storage.setFavHintOff(!fav);if(mode==='throw')throw Error('controlled');return mode==='reject'?Promise.reject(Error('controlled')):false;}),false);
++ assert.deepEqual(h.core.getDB(),before);assert.equal(h.storage.getEverAdded(),ever);assert.equal(h.storage.getFavHintOff(),fav);assert.equal(await h.storage.commit(()=>h.storage.save(h.core.getDB())),true);assert.deepEqual(h.disk(),before);
++});
++for(const fail of [false,true])test('DATA-B04 / IF09: admitted user write '+(fail?'fails':'succeeds')+' then scan recalculates and persists',async t=>{
++ const h=setup(t);await h.seedData(fixture({analytics:false,items:[item(h)]}));h.holdKey=h.storage.LS_KEY;if(fail)h.failKey=h.storage.LS_KEY;
++ const p=h.storage.commit(()=>{h.core.getDB().threshold=15;return h.storage.save(h.core.getDB());});await tick();await tick();assert.equal(h.held.length,1);
++ const a=require('../utils/alerts.js');let result;assert.equal(a.scanAll(x=>result=x).alerts.length,1);assert.equal(h.core.getDB().items[0].alerted,'');h.holdKey='';h.held.shift()();assert.equal(await p,!fail);await h.drain();assert.equal(result.ok,true);assert.equal(result.alerts.length,1);assert.equal(h.disk().threshold,fail?7:15);assert.ok(h.disk().items[0].alerted.includes(fail?'T7':'T15'));assert.equal((await h.scan()).result.alerts.length,0);
++});
++for(const name of ['home','alert'])test('DATA-B06 / '+name+': actual consumer waits for commit, hides late tips, catches final render failure',async t=>{
++ const h=setup(t);await h.seedData(fixture({analytics:false,items:[item(h,true)]}));h.holdKey=h.storage.LS_KEY;
++ const p=await h.page('pages/'+name+'/index.js');assert.equal(h.held.length,1);assert.equal(h.w.pending.toasts.length,0);assert.equal(h.disk().items[0].handledAt,null);
++ h.holdKey='';h.held.shift()();await h.drain();assert.ok(h.disk().items[0].handledAt);assert.equal(h.w.pending.toasts.length,1);assert.equal(p.data.loadError,false);if(name==='alert'){assert.equal(p.data.finals.length,1);assert.equal(p.data.muted.length,0);}
++ await h.seedData(fixture({analytics:false,items:[item(h,true)]}));h.w.pending.toasts.length=0;h.holdKey=h.storage.LS_KEY;p.onShow();await tick();await tick();assert.equal(h.held.length,1);p.onHide();h.holdKey='';h.held.shift()();await h.drain();assert.equal(h.w.pending.toasts.length,0);
++ await h.seedData(fixture({analytics:false,items:[item(h,true)]}));h.holdKey=h.storage.LS_KEY;p.onShow();await tick();await tick();assert.equal(h.held.length,1);p.render=()=>{throw Error('controlled render');};h.holdKey='';h.held.shift()();await h.drain();assert.equal(p.data.loadError,true);
++});
++for(const field of ['amountFen','date'])test('DATA-C01 / expiry001 '+field+': each export re-reads main; repaired third succeeds without business writes',async t=>{
++ const h=setup(t);const entry={id:'A',type:'expense',amountFen:12345,categoryId:'food',date:'2026-11-20',createdAt:1},db=fixture({analytics:false,ledgerEntries:[entry]});await h.seedData(db,[task('T')]);
++ const broken=clone(db);broken.ledgerEntries[0][field]='bad';h.w.store[h.storage.LS_KEY]=JSON.stringify(broken);await h.app.reloadData({readOnly:true});const at=h.ops.length;
++ assert.equal((await h.storage.exportBackup()).ok,false);assert.equal((await h.storage.exportBackup()).ok,false);h.w.store[h.storage.LS_KEY]=JSON.stringify(db);
++ const r=await h.storage.exportBackup(123);assert.equal(r.ok,true);const p=JSON.parse(r.json);assert.equal(Object.keys(p).length,12);assert.deepEqual(p.ledgerEntries,[entry]);assert.equal(p.todo.tasks.length,1);assert.equal(p.todo.updatedAt,1);for(const key of ['deviceId','aiKey','recoveryJournal'])assert.equal(Object.hasOwn(p,key),false);
++ const ops=h.ops.slice(at);assert.equal(ops.filter(x=>x[0]==='read'&&x[1]===h.storage.LS_KEY).length,3);assert.equal(ops.some(x=>['write','sync','remove'].includes(x[0])),false);
++});
++test('DATA-C02 / IF01: maintenance requested during admitted export read drains without a partial artifact or deadlock',async t=>{
++ const h=setup(t);await h.seedData();const get=h.w.getStorage;let held;
++ h.w.getStorage=o=>{if(o.key===h.storage.LS_KEY&&!held){held=o;return;}get(o);};
++ const exporting=h.storage.exportBackup();await tick();assert.ok(held);
++ const clearing=h.storage.clearAll();await tick();assert.equal(h.ops.some(x=>x[0]==='remove'),false,'clear waits for admitted export');h.w.getStorage=get;get(held);
++ const r=await exporting;assert.equal(r.ok,false);assert.equal(r.json,null);assert.equal((await clearing).ok,true);assert.equal(Object.hasOwn(h.w.store,h.storage.LS_KEY),false);
++});
++test('DATA-B05 / IF09: actual maintenance rejects scan with no write, failed clear restores and normal scan remains usable',async t=>{
++ const h=setup(t);await h.seedData(fixture({analytics:false,items:[item(h)]}));const raw=h.w.store[h.storage.LS_KEY],remove=h.w.removeStorage;let held;
++ h.w.removeStorage=o=>{if(o.key===h.storage.LS_KEY&&!held){held=o;return;}remove(o);};const clearing=h.storage.clearAll();for(let n=0;n<30&&!held;n++)await tick();assert.ok(held,'clear reached primary removal barrier after journal preparation');const at=h.ops.length;
++ const a=require('../utils/alerts.js');let result;assert.deepEqual(a.scanAll(x=>result=x),{alerts:[],finals:[]});await tick();assert.deepEqual(result,{ok:false,alerts:[],finals:[]});assert.equal(h.ops.slice(at).some(x=>x[0]==='write'),false);
++ h.w.removeStorage=remove;held.fail({errMsg:'controlled remove failure'});assert.equal((await clearing).ok,false);assert.equal(h.w.store[h.storage.LS_KEY],raw);assert.equal((await h.scan()).result.ok,true);
++});
++test('DATA-B07 / IF09: real alert ack, restore and all keep records and refresh after committed writes',async t=>{
++ const h=setup(t);const one=item(h),two={...one,id:'QA-SCAN-B'};await h.seedData(fixture({analytics:false,items:[one,two]}));const p=await h.page('pages/alert/index.js');await h.drain();
++ p.onAck({currentTarget:{dataset:{id:one.id}}});await h.drain();assert.ok(h.disk().items[0].ackAt);assert.equal(p.data.muted.length,1);
++ p.onRestore({currentTarget:{dataset:{id:one.id}}});await h.drain();assert.equal(h.disk().items[0].ackAt,null);assert.equal(p.data.muted.length,0);
++ p.onAckAll();await h.drain();assert.equal(h.disk().items.length,2);assert.ok(h.disk().items.every(x=>x.ackAt));assert.equal(p.data.muted.length,2);
++});
++test('DATA-C03 / IF01: export is serialized after prior write and before following write',async t=>{
++ const h=setup(t);await h.seedData();h.holdKey=h.storage.LS_KEY;
++ const first=h.storage.commit(()=>{h.core.getDB().threshold=15;return h.storage.save(h.core.getDB());});await tick();await tick();const at=h.ops.length;
++ const exp=h.storage.exportBackup();const last=h.storage.commit(()=>{h.core.getDB().threshold=30;return h.storage.save(h.core.getDB());});await tick();assert.equal(h.ops.slice(at).some(x=>x[0]==='read'),false);
++ h.holdKey='';h.held.shift()();assert.equal(await first,true);assert.equal(JSON.parse((await exp).json).threshold,15);assert.equal(await last,true);assert.equal(h.disk().threshold,30);
++});
++test('DATA-C04 / expiry004: mixed close hold/failure/success; three-field payload, no items access, event throw does not stop UI',async t=>{
++ const h=setup(t),db=fixture({analytics:true,items:[null,item(h)]});await h.seedData(db);const p=await h.page('pages/settings/index.js',{focus:'common'});const eventCount=()=>h.ops.filter(x=>x[0]==='event'&&x[1]==='analytics_toggle').length;
++ h.holdKey=h.storage.LS_KEY;h.failKey=h.storage.LS_KEY;p.onToggleAnalytics({detail:{value:false}});await tick();await tick();assert.equal(h.held.length,1);assert.equal(eventCount(),0);h.holdKey='';h.held.shift()();await h.drain();assert.equal(h.disk().analytics,true);assert.equal(p.data.analytics,true);assert.equal(eventCount(),0);
++ p.onToggleAnalytics({detail:{value:false}});await h.drain();assert.equal(p.data.analytics,false);assert.equal(eventCount(),1);const ev=h.ops.find(x=>x[0]==='event'&&x[1]==='analytics_toggle');assert.deepEqual(Object.keys(ev[2]).sort(),['device_id','enabled','session_id']);assert.equal(ev[2].enabled,'false');assert.deepEqual(h.disk().items,db.items);
++ const track=require('../utils/track.js'),items=h.core.getDB().items;Object.defineProperty(h.core.getDB(),'items',{configurable:true,get(){throw Error('items must not be read');}});assert.equal(track.track('analytics_toggle',{enabled:false,item_count:999,foreign:'forbidden',session_id:'override',device_id:'override'},{force:true,omitItemCount:true}),true);const guarded=h.ops.filter(x=>x[0]==='event').at(-1)[2];assert.deepEqual(Object.keys(guarded).sort(),['device_id','enabled','session_id']);assert.notEqual(guarded.session_id,'override');assert.notEqual(guarded.device_id,'override');Object.defineProperty(h.core.getDB(),'items',{configurable:true,writable:true,value:items});
++ h.w.reportEvent=()=>{throw Error('platform report rejected');};p.onToggleAnalytics({detail:{value:true}});await h.drain();assert.equal(p.data.analytics,true);p.onToggleAnalytics({detail:{value:false}});await h.drain();assert.equal(p.data.analytics,false);
++ assert.equal(await h.storage.commit(()=>{h.core.getDB().threshold=15;return h.storage.save(h.core.getDB());}),true);assert.equal((await h.cold()).main.db.analytics,false);
++});

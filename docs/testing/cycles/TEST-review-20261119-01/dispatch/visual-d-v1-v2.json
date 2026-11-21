@@ -1,0 +1,129 @@
+{
+  "batch": "D-V1+V2",
+  "baseline": "9000bd6402f5e5ab037e79ccf58f4644b5e257bd",
+  "productionSnapshot": "inputs/source-baseline.json;198 files unchanged",
+  "nativeChannel": "functions.view_image; visual_review_smoke verified in smoke/C",
+  "authoritativeManifest": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/visual-manifest.json",
+  "images": [
+    {
+      "caseId": "032",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/round-1-d/TC032-a1-01-noise-result.png",
+      "sha256": "dfcf74b3b4006e320b9cd477439bb88b6137deaaa6362aef246b58633adfff3f",
+      "purpose": "actual number / not reached wording / advice",
+      "actualStateAndTiming": "after real five-pass noise compression, before save; actual2086KB target200KB",
+      "selfCheck": "native view_image inspected: intended object present; no unrelated tool overlay; product toast if any retained; execution self-check only, no independent visual verdict"
+    },
+    {
+      "caseId": "032",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/round-1-d/TC032-a1-02-controlled-result.png",
+      "sha256": "fbbb73d265da4d1324ae732692f725fb7070a2fa94b64434f1b17aed2360ee3e",
+      "purpose": "controlled achieved number",
+      "actualStateAndTiming": "getFileInfo600/600/180KB controlled boundary after3 passes; underlying real canvas bytes are not180KB",
+      "selfCheck": "native view_image inspected: intended object present; no unrelated tool overlay; product toast if any retained; execution self-check only, no independent visual verdict"
+    },
+    {
+      "caseId": "034",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/TR19D-small.png",
+      "sha256": "743055453768ad2892cfc71fed3594b030363fdacd257bd87b479fd0bdf4dcad",
+      "purpose": "source reference",
+      "actualStateAndTiming": "63x37 source to32x19 output",
+      "selfCheck": "native view_image inspected: intended object present; no unrelated tool overlay; product toast if any retained; execution self-check only, no independent visual verdict"
+    },
+    {
+      "caseId": "034",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/TC034-small32-01.png",
+      "sha256": "f5e5db2ae15b880b0133f7a5d3799e2ea7378960a572191d68fa6aa439238910",
+      "purpose": "actual unmodified PNG output",
+      "actualStateAndTiming": "63x37 source to32x19 output",
+      "selfCheck": "native view_image inspected: intended object present; no unrelated tool overlay; product toast if any retained; execution self-check only, no independent visual verdict"
+    },
+    {
+      "caseId": "034",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/TR19D-wide.png",
+      "sha256": "1acd1099927664ba198a1771ea0146f889782ad43f779116489b75330eecc536",
+      "purpose": "source reference",
+      "actualStateAndTiming": "1000x600 source to640x384 output",
+      "selfCheck": "native view_image inspected: intended object present; no unrelated tool overlay; product toast if any retained; execution self-check only, no independent visual verdict"
+    },
+    {
+      "caseId": "034",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/TC034-wide640-01.png",
+      "sha256": "9f1b767d5693d089886682805a1818935e37f7c4a78830b718c0c1be9a63c68a",
+      "purpose": "actual unmodified PNG output",
+      "actualStateAndTiming": "1000x600 source to640x384 output",
+      "selfCheck": "native view_image inspected: intended object present; no unrelated tool overlay; product toast if any retained; execution self-check only, no independent visual verdict"
+    },
+    {
+      "caseId": "034",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/TR19D-h8000.png",
+      "sha256": "3fbd00e511029569bbe5e80e91f8f9f0bd2d82a0d46e52fdd64808d7557ac33a",
+      "purpose": "source reference",
+      "actualStateAndTiming": "100x400 source repeated20 to100x8000 actual output",
+      "selfCheck": "native view_image inspected: intended object present; no unrelated tool overlay; product toast if any retained; execution self-check only, no independent visual verdict"
+    },
+    {
+      "caseId": "034",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/TC034-8000-01.png",
+      "sha256": "34bea192fe2fada99ad87ec8bf9c2bccc4d96796b6f04dc0958dbe9cbf80683d",
+      "purpose": "actual unmodified PNG output",
+      "actualStateAndTiming": "100x400 source repeated20 to100x8000 actual output",
+      "selfCheck": "native view_image inspected: intended object present; no unrelated tool overlay; product toast if any retained; execution self-check only, no independent visual verdict"
+    }
+  ],
+  "criteria": [
+    {
+      "id": "D-V01",
+      "case": "032",
+      "expectedSource": "kit F02-AC03 and TC032 real file meta",
+      "image": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/round-1-d/TC032-a1-01-noise-result.png",
+      "criterion": "visible actual2086KB target200KB"
+    },
+    {
+      "id": "D-V02",
+      "case": "032",
+      "expectedSource": "kit F03-AC02",
+      "image": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/round-1-d/TC032-a1-01-noise-result.png",
+      "criterion": "visible not-reached wording and concrete size reduction advice; no achieved200 claim"
+    },
+    {
+      "id": "D-V03",
+      "case": "032",
+      "expectedSource": "controlled getFileInfo sequence in TC032; client display branch only",
+      "image": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/round-1-d/TC032-a1-02-controlled-result.png",
+      "criterion": "visible180KB actual and200KB target with reached indication"
+    },
+    {
+      "id": "D-V04",
+      "case": "034",
+      "expectedSource": "kit F04-AC03/a2 and file-geometry.json dimensions",
+      "images": [
+        "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/TR19D-small.png",
+        "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/TC034-small32-01.png"
+      ],
+      "criterion": "four corner color blocks retained in small-width output; no crop",
+      "geometry": "32x19 file dimensions independently decoded; screenshots not sole geometry"
+    },
+    {
+      "id": "D-V05",
+      "case": "034",
+      "expectedSource": "kit F04-AC03/a2",
+      "images": [
+        "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/TR19D-wide.png",
+        "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/TC034-wide640-01.png"
+      ],
+      "criterion": "wide output retains four corners and central content"
+    },
+    {
+      "id": "D-V06",
+      "case": "034",
+      "expectedSource": "kit F04-AC04/a1 and file-geometry.json exact20 source repetitions",
+      "images": [
+        "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/TR19D-h8000.png",
+        "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/TC034-8000-01.png"
+      ],
+      "criterion": "8000px output visibly preserves repeated source content without blank/corrupt segment",
+      "readLimit": "native tool may downsample 100x8000 to26x2048; cannot use resized preview to assert fine pixels; file-geometry independent exact pixels evidence supports geometry"
+    }
+  ],
+  "resultBoundary": "Only visible criteria; no source edits; native pixel read required; file for paired criterion = output path, source noted in evidence"
+}

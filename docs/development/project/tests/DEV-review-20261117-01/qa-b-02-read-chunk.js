@@ -1,0 +1,1 @@
+function(index,start,end){var e=getApp().__qaB02.exports[index];return {index:index,start:start,base64:wx.getFileSystemManager().readFileSync(e.path,"base64").slice(start,end)};}

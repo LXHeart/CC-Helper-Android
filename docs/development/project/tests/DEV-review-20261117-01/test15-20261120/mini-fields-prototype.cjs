@@ -1,0 +1,12 @@
+const fs=require('fs'),path=require('path'),cp=require('child_process');const out=__dirname;
+const src=fs.readFileSync('prototype/index.html','utf8').replace('<script src="core.js"></script>','<script>'+fs.readFileSync('prototype/core.js','utf8')+'</script>');
+const style='<style>html,body{width:375px!important;height:812px!important;padding:0!important;margin:0!important;overflow:hidden!important}.stage{display:block!important;width:375px!important;height:812px!important;overflow:hidden!important}.stage-info{display:none!important}.stage>.phone{width:375px!important;height:812px!important;padding:0!important;border-radius:0!important;zoom:1!important;transform:none!important}.stage>.phone>.screen{border-radius:0!important}</style>';
+const db=n=>JSON.parse(JSON.parse(fs.readFileSync(path.join(out,'mini-fields-'+n+'.json'),'utf8')).storage[0].value);
+const ledger=db('ledger-unknown').ledgerEntries.map(e=>({...e,categoryId:'c_food'}));const weights=db('weight-list-new').weights;
+const scenarios={
+ 'ledger-unknown':`var M=__M_LEDGER__;M.S.entries=${JSON.stringify(ledger)};M.S.aiKey=false;M.S.page='home';M.render();__MERGE_NAV__.show('ledger');setTimeout(()=>M.VP.scrollTop=10000,100);`,
+ 'ledger-error':`var M=__M_LEDGER__;M.S.entries=${JSON.stringify(ledger)};M.S.entries[0].amountFen='bad';M.S.page='home';M.render();__MERGE_NAV__.show('ledger');`,
+ 'weight-list':`var M=__M_WEIGHT__;M.S.records=${JSON.stringify(weights)};M.S.settings.displayUnit='jin';M.S.view='list';M.render();__MERGE_NAV__.show('weight',{skipOnboard:true});setTimeout(()=>M.setScroll(500),100);`,
+ 'weight-add':`var M=__M_WEIGHT__;M.S.records=${JSON.stringify(weights)};M.S.settings.displayUnit='jin';M.S.aiKeyReady=false;M.S.view='list';M.openAdd();M.S.addText='135';M.S.addUnit='jin';M.S.addDate='2026-11-20';M.S.addNote='字'.repeat(50);M.S.addNoteOpen=true;M.render();__MERGE_NAV__.show('weight',{skipOnboard:true});`,
+};
+for(const [name,code] of Object.entries(scenarios)){const f=path.join(out,'mini-fields-prototype-'+name+'.html');fs.writeFileSync(f,src.replace('</body>',style+'<script>'+code+'</script></body>'));const r=cp.spawnSync('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',['--headless','--disable-gpu','--no-sandbox','--hide-scrollbars','--force-device-scale-factor=1','--window-size=375,812','--virtual-time-budget=1500','--screenshot='+path.join(out,'mini-fields-prototype-'+name+'.png'),'file://'+f],{encoding:'utf8',timeout:30000});fs.writeFileSync(path.join(out,'mini-fields-prototype-'+name+'.log'),r.stderr);console.log(name,r.status);}

@@ -1,0 +1,191 @@
+{
+  "log": [
+    {
+      "seq": 0,
+      "at": 1795170559153,
+      "op": "modal-held",
+      "title": "确认清空待办"
+    },
+    {
+      "at": 1795170559258,
+      "seq": 1,
+      "op": "getStorageSync",
+      "key": "shelf-life-manager-v1_aikey"
+    },
+    {
+      "at": 1795170559263,
+      "seq": 2,
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "rule": "",
+      "label": ""
+    },
+    {
+      "at": 1795170559266,
+      "seq": 3,
+      "op": "getStorageCallback",
+      "key": "shelf-life-manager-v1_todo",
+      "type": "success"
+    },
+    {
+      "at": 1795170562587,
+      "seq": 4,
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "rule": "",
+      "label": ""
+    },
+    {
+      "at": 1795170562588,
+      "seq": 5,
+      "op": "getStorageCallback",
+      "key": "shelf-life-manager-v1_todo",
+      "type": "success"
+    },
+    {
+      "at": 1795170562588,
+      "seq": 6,
+      "op": "setStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "rule": "",
+      "label": "",
+      "data": {
+        "version": 1,
+        "tasks": [
+          {
+            "id": "TR19-R15-019-A",
+            "title": "TR19-R15-019-A",
+            "dueISO": "2026-11-20",
+            "repeat": "weekly",
+            "note": "TR19-R15",
+            "source": "manual",
+            "done": true,
+            "doneAt": "2026-11-20T10:29:22.588Z",
+            "createdAt": "2026-11-20T00:00:00.000Z"
+          },
+          {
+            "id": "TR19-R15-019-C",
+            "title": "TR19-R15-019-C",
+            "dueISO": "2026-11-20",
+            "repeat": "",
+            "note": "TR19-R15",
+            "source": "manual",
+            "done": false,
+            "doneAt": null,
+            "createdAt": "2026-11-20T00:00:00.000Z"
+          },
+          {
+            "id": "t1795170562588n0",
+            "title": "TR19-R15-019-A",
+            "dueISO": "2026-11-27",
+            "repeat": "weekly",
+            "note": "TR19-R15",
+            "source": "repeat",
+            "done": false,
+            "doneAt": null,
+            "createdAt": "2026-11-20T10:29:22.588Z"
+          }
+        ],
+        "updatedAt": 1795170562588
+      }
+    },
+    {
+      "at": 1795170562588,
+      "seq": 7,
+      "op": "setStorageCallback",
+      "key": "shelf-life-manager-v1_todo",
+      "type": "success"
+    },
+    {
+      "seq": 8,
+      "at": 1795170562682,
+      "op": "modal-release",
+      "confirm": true
+    },
+    {
+      "at": 1795170562682,
+      "seq": 9,
+      "op": "removeStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "rule": "fail",
+      "label": "R15-019-T01-fail"
+    },
+    {
+      "at": 1795170562682,
+      "seq": 10,
+      "op": "removeStorageCallback",
+      "key": "shelf-life-manager-v1_todo",
+      "type": "fail"
+    },
+    {
+      "at": 1795170562682,
+      "seq": 11,
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "rule": "",
+      "label": ""
+    },
+    {
+      "at": 1795170562683,
+      "seq": 12,
+      "op": "getStorageCallback",
+      "key": "shelf-life-manager-v1_todo",
+      "type": "success"
+    },
+    {
+      "at": 1795170562683,
+      "seq": 13,
+      "op": "toast",
+      "title": "清空待办失败，请重试"
+    },
+    {
+      "at": 1795170562844,
+      "seq": 14,
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "rule": "",
+      "label": ""
+    },
+    {
+      "at": 1795170562845,
+      "seq": 15,
+      "op": "getStorageCallback",
+      "key": "shelf-life-manager-v1_todo",
+      "type": "success"
+    },
+    {
+      "at": 1795170562848,
+      "seq": 16,
+      "op": "toast",
+      "title": "待办读取失败"
+    },
+    {
+      "at": 1795170562848,
+      "seq": 17,
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "rule": "",
+      "label": ""
+    },
+    {
+      "at": 1795170562849,
+      "seq": 18,
+      "op": "getStorageCallback",
+      "key": "shelf-life-manager-v1_todo",
+      "type": "success"
+    }
+  ],
+  "pending": 0,
+  "holds": 0,
+  "rules": [
+    {
+      "api": "removeStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "mode": "fail",
+      "left": 0,
+      "label": "R15-019-T01-fail"
+    }
+  ],
+  "privacy": "success",
+  "outbound": 0
+}

@@ -1,0 +1,20 @@
+{
+  "time": "2026-11-20T09:01:14.387Z",
+  "endpoint": "127.0.0.1:9420",
+  "currentPage": {
+    "id": 5555,
+    "path": "pages/overview/index"
+  },
+  "runtime": {
+    "SDKVersion": "3.18.0",
+    "platform": "devtools",
+    "windowWidth": 375,
+    "windowHeight": 721,
+    "pages": [
+      "pages/overview/index"
+    ],
+    "maintenance": null,
+    "hooks": []
+  },
+  "scope": "read-only capability intake; no storage values read or modified; current compiled baseline unverified"
+}

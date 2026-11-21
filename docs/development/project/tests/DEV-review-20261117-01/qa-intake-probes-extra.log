@@ -1,0 +1,5 @@
+{"id":"R5-voice-unit-overwrite","filled":{"text":"67.5","unit":"jin"},"persisted":[{"weightG":33750,"unit":"jin"}]}
+{"id":"R6-overview-cancel","nav":[{"kind":"redirect","url":"/pages/weight/index"}]}
+{"id":"R7-corrupt-card","ledgerError":false,"ledgerExpense":"¥0.00","ledgerCount":"今日 1 笔","weightError":false,"weightValue":"null"}
+{"id":"R8-category-double-submit","matches":2}
+{"id":"R9-retry-no-read","loadError":true,"readCalls":0}

@@ -1,0 +1,57 @@
+{
+  "cycle_id": "DEV-review-20261117-01 / TEST15",
+  "fix_attempt_id": "TEST15-FIELDS-FIX-02",
+  "at": "2026-11-20T03:01:36.962553+00:00",
+  "files": [
+    {
+      "path": "mini-fields-gate-receipt.md",
+      "size": 4346,
+      "sha256": "e03557e9f04b4b1c59bc5bef067575c5d959e251a7e46b228200804540da2759"
+    },
+    {
+      "path": "mini-fields-gate-diff.patch",
+      "size": 805,
+      "sha256": "9a86c6f59bf98936a4b69fa76eaa4970c04e34eae4b8af54ba7564e6dc5603bc"
+    },
+    {
+      "path": "mini-fields-gate-input-baseline.json",
+      "size": 482,
+      "sha256": "d45e13f69a0be505d17c7e1cd435b8bc428b596004f7404cd008276da494de43"
+    },
+    {
+      "path": "mini-fields-gate-code-baseline.json",
+      "size": 482,
+      "sha256": "30e5c2c32f382e94eabc00379f460af2c88f9d205bab4bc925ebd72efc8cbbb2"
+    },
+    {
+      "path": "mini-fields-gate-production-baseline.json",
+      "size": 6114,
+      "sha256": "05fa3adc3ccb32217c511201e63aa011b7838b3007d58d32271bb3a924dec379"
+    },
+    {
+      "path": "mini-fields-gate-input-verification.json",
+      "size": 787,
+      "sha256": "51efb4ef27514b03d9f44a5297996c834ceaa60887ef59173e4a328f32053b60"
+    },
+    {
+      "path": "mini-fields-gate-final-verification.json",
+      "size": 1746,
+      "sha256": "1a4a87f24315aae080fe97bf468ae27201e8c2d5e07cbffe2f110114d302a9b2"
+    },
+    {
+      "path": "mini-fields-gate-selfcheck.cjs",
+      "size": 2857,
+      "sha256": "1f076e8e4fe70b03e841a9d721e0eaa0c9e88fe82800c92816f9b94ba2555dea"
+    },
+    {
+      "path": "mini-fields-gate-selfcheck.json",
+      "size": 1395,
+      "sha256": "50ce1d02b7ece43c58611d91d62f0e29418fbf859c1ae0e0241797ce7bb032ab"
+    },
+    {
+      "path": "mini-fields-gate-selfcheck.log",
+      "size": 1395,
+      "sha256": "50ce1d02b7ece43c58611d91d62f0e29418fbf859c1ae0e0241797ce7bb032ab"
+    }
+  ]
+}

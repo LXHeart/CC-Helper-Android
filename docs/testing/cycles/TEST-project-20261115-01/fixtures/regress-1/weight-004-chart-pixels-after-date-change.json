@@ -1,0 +1,43 @@
+{
+ "src": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-project-20261115-01/screenshots/regress-1/weight-004/attempt-1/02-after-date-change-no-ghost.png",
+ "size": [
+  608,
+  1316
+ ],
+ "gridline_y": [],
+ "dark_clusters": [
+  {
+   "x0": 149,
+   "x1": 159,
+   "y0": 441,
+   "y1": 451,
+   "npx": 95
+  },
+  {
+   "x0": 378,
+   "x1": 388,
+   "y0": 514,
+   "y1": 524,
+   "npx": 95
+  },
+  {
+   "x0": 507,
+   "x1": 517,
+   "y0": 478,
+   "y1": 488,
+   "npx": 94
+  },
+  {
+   "x0": 535,
+   "x1": 548,
+   "y0": 551,
+   "y1": 634,
+   "npx": 373
+  }
+ ],
+ "lines_between_clusters": {
+  "0-1": 0,
+  "1-2": 0,
+  "2-3": 0
+ }
+}

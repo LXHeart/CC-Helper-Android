@@ -1,0 +1,52 @@
+[
+  {
+    "mode": "cancel",
+    "clearCancelOrFailRawExact": true,
+    "changedKeys": [
+      "doneAt",
+      "done"
+    ],
+    "targetUncompleted": true,
+    "sideExact": true,
+    "generatedSuccessors": [
+      "t1795122192691n0"
+    ],
+    "allGeneratedSuccessorsRemoved": true,
+    "nullLostAfterRealUndo": true,
+    "completionToUndoneSnapshotMs": 448.0,
+    "ordinaryUnder5Seconds": true,
+    "callbackReleaseToControlQueryMs": 123,
+    "timingNote": "tapMs是回调release至取得控件的主机间隔，不作为4999/5000业务计时边界证据；普通窗口以完成时间到真实撤销后快照的区间核。",
+    "faultHits": [],
+    "successfulClearOldUndo": "BLOCKED，未尝试不可达路径"
+  },
+  {
+    "mode": "fail",
+    "clearCancelOrFailRawExact": true,
+    "changedKeys": [
+      "doneAt",
+      "done"
+    ],
+    "targetUncompleted": true,
+    "sideExact": true,
+    "generatedSuccessors": [
+      "t1795122224725n0"
+    ],
+    "allGeneratedSuccessorsRemoved": true,
+    "nullLostAfterRealUndo": true,
+    "completionToUndoneSnapshotMs": 442.0,
+    "ordinaryUnder5Seconds": true,
+    "callbackReleaseToControlQueryMs": 120,
+    "timingNote": "tapMs是回调release至取得控件的主机间隔，不作为4999/5000业务计时边界证据；普通窗口以完成时间到真实撤销后快照的区间核。",
+    "faultHits": [
+      {
+        "op": "removeStorage",
+        "key": "shelf-life-manager-v1_todo",
+        "at": 1795122224834,
+        "n": 1,
+        "rule": "todo-clear-fail"
+      }
+    ],
+    "successfulClearOldUndo": "BLOCKED，未尝试不可达路径"
+  }
+]

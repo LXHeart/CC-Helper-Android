@@ -1,0 +1,1 @@
+{"caseId":"C-V05-R1","file":"/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/round-1-c/TC042-a1-01-visible.png","verdict":"pass","evidence":"通过原生functions.view_image重新实际读取像素。图中体重67.5、单位公斤，与更正后的取景状态一致。当前画面底部右侧紫色“保存”按钮的完整轮廓及文字均可见，符合指定首屏按钮可见判据；本条不判断scrollTop、几何测量或点击行为。"}

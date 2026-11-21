@@ -1,0 +1,295 @@
+{
+  "ok": true,
+  "tool": "automation_evaluate",
+  "clientName": "Codex",
+  "result": {
+    "success": true,
+    "result": {
+      "result": {
+        "route": "pages/kit/collage",
+        "data": {
+          "mode": "stitch",
+          "hasImg": false,
+          "cols": 3,
+          "colOpts": [
+            2,
+            3,
+            4
+          ],
+          "imgs": [
+            {
+              "id": "img-3",
+              "path": "http://usr/qa-b-02-C.png",
+              "w": 300,
+              "h": 240
+            },
+            {
+              "id": "img-1",
+              "path": "http://usr/qa-b-02-A.png",
+              "w": 300,
+              "h": 180
+            }
+          ],
+          "gapPx": 10,
+          "gapOpts": [
+            0,
+            10,
+            20,
+            40
+          ],
+          "stitchWidth": 1000,
+          "canvasW": 260,
+          "canvasH": 367,
+          "countText": "共 2 张",
+          "sizeText": "总高度：1410 px",
+          "imageError": "",
+          "picking": false,
+          "decoding": false,
+          "ready": true,
+          "overflow": false,
+          "exporting": false,
+          "exportSummary": "",
+          "exportResults": [],
+          "progressText": "",
+          "__webviewId__": 262
+        },
+        "plan": {
+          "width": 1000,
+          "totalHeight": 1410,
+          "parts": [
+            {
+              "w": 1000,
+              "h": 800,
+              "top": 0
+            },
+            {
+              "w": 1000,
+              "h": 600,
+              "top": 810
+            }
+          ],
+          "overflow": false
+        },
+        "source": null,
+        "canvas": {
+          "width": 640,
+          "height": 903
+        },
+        "exports": [
+          {
+            "physicalWidth": 101,
+            "physicalHeight": 61,
+            "destWidth": 101,
+            "destHeight": 61,
+            "fileType": "png",
+            "quality": 1,
+            "path": "http://tmp/gXMWkVb5gHtJ170199983fe5982eb8b5c7168239b9f6.png"
+          },
+          {
+            "physicalWidth": 100,
+            "physicalHeight": 61,
+            "destWidth": 100,
+            "destHeight": 61,
+            "fileType": "png",
+            "quality": 1,
+            "path": "http://tmp/uuIoeVe3i27M62b67f53c0a03ea9f972c0f995ab00d2.png"
+          },
+          {
+            "physicalWidth": 100,
+            "physicalHeight": 61,
+            "destWidth": 100,
+            "destHeight": 61,
+            "fileType": "png",
+            "quality": 1,
+            "path": "http://tmp/HsC5GOnxyxgwdd3008e4c53232a6b33d6991436322df.png"
+          },
+          {
+            "physicalWidth": 101,
+            "physicalHeight": 60,
+            "destWidth": 101,
+            "destHeight": 60,
+            "fileType": "png",
+            "quality": 1,
+            "path": "http://tmp/76CVTCxwjH0X986026c7bc26087cda191e1b826f82c8.png"
+          },
+          {
+            "physicalWidth": 100,
+            "physicalHeight": 60,
+            "destWidth": 100,
+            "destHeight": 60,
+            "fileType": "png",
+            "quality": 1,
+            "path": "http://tmp/pqWRCexrwkJa37093f39d2e5f87c90c34a90bb7e290b.png"
+          },
+          {
+            "physicalWidth": 100,
+            "physicalHeight": 60,
+            "destWidth": 100,
+            "destHeight": 60,
+            "fileType": "png",
+            "quality": 1,
+            "path": "http://tmp/pLMY7qHz1pye412509762e242019f86896a56bfb0bc9.png"
+          },
+          {
+            "physicalWidth": 101,
+            "physicalHeight": 60,
+            "destWidth": 101,
+            "destHeight": 60,
+            "fileType": "png",
+            "quality": 1,
+            "path": "http://tmp/hAraDmkOsDGy8ccf23c0b06f9badfb006312bc6eeb64.png"
+          },
+          {
+            "physicalWidth": 100,
+            "physicalHeight": 60,
+            "destWidth": 100,
+            "destHeight": 60,
+            "fileType": "png",
+            "quality": 1,
+            "path": "http://tmp/PLmCKUtQmuR8c5bccba54754c1dffeb88e2c460ba102.png"
+          },
+          {
+            "physicalWidth": 100,
+            "physicalHeight": 60,
+            "destWidth": 100,
+            "destHeight": 60,
+            "fileType": "png",
+            "quality": 1,
+            "path": "http://tmp/yTsTkgay6V6g97958e5455948e965a25d5a01025ed8b.png"
+          },
+          {
+            "physicalWidth": 101,
+            "physicalHeight": 61,
+            "destWidth": 101,
+            "destHeight": 61,
+            "fileType": "png",
+            "quality": 1,
+            "path": "http://tmp/qTPSMS7wenfm170199983fe5982eb8b5c7168239b9f6.png"
+          },
+          {
+            "physicalWidth": 100,
+            "physicalHeight": 61,
+            "destWidth": 100,
+            "destHeight": 61,
+            "fileType": "png",
+            "quality": 1,
+            "path": "http://tmp/PmQJiWPOjvv062b67f53c0a03ea9f972c0f995ab00d2.png"
+          },
+          {
+            "physicalWidth": 100,
+            "physicalHeight": 61,
+            "destWidth": 100,
+            "destHeight": 61,
+            "fileType": "png",
+            "quality": 1,
+            "path": "http://tmp/3ivizcFfpyRBdd3008e4c53232a6b33d6991436322df.png"
+          },
+          {
+            "physicalWidth": 301,
+            "physicalHeight": 181,
+            "destWidth": 301,
+            "destHeight": 181,
+            "fileType": "jpg",
+            "quality": 0.9,
+            "path": "http://tmp/UqdBa7R08f5d748b92b6ece25529f6058cb4e6205ed1.jpg"
+          },
+          {
+            "physicalWidth": 640,
+            "physicalHeight": 922,
+            "destWidth": 640,
+            "destHeight": 922,
+            "fileType": "png",
+            "quality": 1,
+            "path": "http://tmp/BpCbu8gvKTqD2e529b23afd6606f5dda1aa66c4902a2.png"
+          },
+          {
+            "physicalWidth": 640,
+            "physicalHeight": 5120,
+            "destWidth": 640,
+            "destHeight": 5120,
+            "fileType": "png",
+            "quality": 1,
+            "path": "http://tmp/WZjnq2chQQq5fd05fdbef4aac50d6b7f5f26694a872e.png"
+          }
+        ],
+        "saves": [
+          {
+            "path": "http://tmp/gXMWkVb5gHtJ170199983fe5982eb8b5c7168239b9f6.png",
+            "attempt": 1,
+            "result": "saved"
+          },
+          {
+            "path": "http://tmp/uuIoeVe3i27M62b67f53c0a03ea9f972c0f995ab00d2.png",
+            "attempt": 2,
+            "result": "saved"
+          },
+          {
+            "path": "http://tmp/HsC5GOnxyxgwdd3008e4c53232a6b33d6991436322df.png",
+            "attempt": 3,
+            "result": "failed"
+          },
+          {
+            "path": "http://tmp/76CVTCxwjH0X986026c7bc26087cda191e1b826f82c8.png",
+            "attempt": 4,
+            "result": "saved"
+          },
+          {
+            "path": "http://tmp/pqWRCexrwkJa37093f39d2e5f87c90c34a90bb7e290b.png",
+            "attempt": 5,
+            "result": "saved"
+          },
+          {
+            "path": "http://tmp/pLMY7qHz1pye412509762e242019f86896a56bfb0bc9.png",
+            "attempt": 6,
+            "result": "saved"
+          },
+          {
+            "path": "http://tmp/hAraDmkOsDGy8ccf23c0b06f9badfb006312bc6eeb64.png",
+            "attempt": 7,
+            "result": "saved"
+          },
+          {
+            "path": "http://tmp/PLmCKUtQmuR8c5bccba54754c1dffeb88e2c460ba102.png",
+            "attempt": 8,
+            "result": "saved"
+          },
+          {
+            "path": "http://tmp/yTsTkgay6V6g97958e5455948e965a25d5a01025ed8b.png",
+            "attempt": 9,
+            "result": "saved"
+          },
+          {
+            "path": "http://tmp/qTPSMS7wenfm170199983fe5982eb8b5c7168239b9f6.png",
+            "attempt": 10,
+            "result": "saved"
+          },
+          {
+            "path": "http://tmp/PmQJiWPOjvv062b67f53c0a03ea9f972c0f995ab00d2.png",
+            "attempt": 11,
+            "result": "saved"
+          },
+          {
+            "path": "http://tmp/3ivizcFfpyRBdd3008e4c53232a6b33d6991436322df.png",
+            "attempt": 12,
+            "result": "permission"
+          },
+          {
+            "path": "http://tmp/UqdBa7R08f5d748b92b6ece25529f6058cb4e6205ed1.jpg",
+            "attempt": 13,
+            "result": "saved"
+          },
+          {
+            "path": "http://tmp/BpCbu8gvKTqD2e529b23afd6606f5dda1aa66c4902a2.png",
+            "attempt": 14,
+            "result": "saved"
+          },
+          {
+            "path": "http://tmp/WZjnq2chQQq5fd05fdbef4aac50d6b7f5f26694a872e.png",
+            "attempt": 15,
+            "result": "saved"
+          }
+        ]
+      }
+    }
+  }
+}

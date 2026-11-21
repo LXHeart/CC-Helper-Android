@@ -17,6 +17,9 @@
  */
 "use strict";
 
+// F18: await only the migrated read fixtures; every check still runs in source order.
+(async function runMinicheck(){
+
 const fs = require("fs");
 const path = require("path");
 const { execFileSync } = require("child_process");
@@ -108,15 +111,22 @@ const TIMING = process.env.MINICHECK_TIMING === "1";
 function check(name, fn){
   CHECKS++;
   const t0 = TIMING ? Date.now() : 0;
-  try{ fn(); console.log("  ✓ " + name); }
-  catch(e){ failures.push(name + " → " + e.message); console.log("  ✗ " + name + " → " + e.message); }
-  finally{
+  const finish = function(error, rejected){
+    if (rejected){
+      const message = error && error.message || String(error);
+      failures.push(name + " → " + message); console.log("  ✗ " + name + " → " + message);
+    }
+    else console.log("  ✓ " + name);
     if (TIMING){
       const ms = Date.now() - t0;
-      // ⚠️ 只打「超过 1 秒」的 —— 慢的才是问题，逐条打会把输出淹掉
       if (ms >= 1000) console.log("    ⏱ " + ms + "ms  ← " + name.slice(0, 60));
     }
-  }
+  };
+  try{
+    const pending = fn();
+    if (pending && typeof pending.then === "function") return pending.then(function(){ finish(); }, function(e){ finish(e, true); });
+    finish();
+  }catch(e){ finish(e, true); }
 }
 function assert(cond, msg){
   if (!cond) throw new Error(msg || "断言失败");
@@ -539,11 +549,29 @@ check("L1 单测**至少覆盖八组口径**（日期引擎 / 三组取 min / �
     // ⚠️ **提醒扫描（DoD 12 / 13 / 16）**：`alerts.js` 是**小程序端自己重写的模块**
     //   （原型那边是 inline 的）→ **原型侧的 selfcheck 结构上覆盖不到它** →
     //   这组单测在小程序端一度**一条守卫都没有**。
-    ["提醒扫描 · 扫描 + 置位 + 落盘（DoD 12 / 13 / 16）", /alerts\.scanAlerts[\s\S]{0,4000}alerts\.scanAll/]
   ];
   for (const [label, re] of MUST){
     assert(re.test(src), "L1 单测缺少这一组口径：" + label);
   }
+  // IF09: completion helpers replaced adjacent direct calls. Inspect the actual
+  // scan suites and their disk assertions; unrelated tests cannot satisfy this group.
+  const scans = stripComments(read("miniprogram/tests/alerts.test.js"));
+  const persist = stripComments(read("miniprogram/tests/cr007-cr008-alerts-persist.test.js"));
+  const queue = stripComments(read("miniprogram/tests/storage-queue.test.js"));
+  for (const entry of ["scanAlerts", "scanAll"]){
+    assert(/preview\s*=\s*alerts\[kind\]\(resolve\)/.test(scans) &&
+      new RegExp('await\\s+settledScan\\(["\']' + entry + '["\']\\)').test(scans),
+      "L1 提醒扫描缺少真实完成入口：" + entry);
+  }
+  assert(/const finals = alerts\.scanFinals\(\)/.test(queue) && /assert\.equal\(finals\.length, 1/.test(queue) &&
+    /assert\.ok\(diskDB\(wx\)\.items\[0\]\.handledAt/.test(queue),
+    "L1 提醒扫描缺少 scanFinals 及终局归档落盘断言");
+  assert(/const raw = wx\.store\[storage\.LS_KEY\]/.test(persist) &&
+    /JSON\.parse\(raw\)/.test(persist) && /await settledScan\("scanAlerts"\)/.test(persist) &&
+    /const onDisk = diskItem\(wx, "i1"\)/.test(persist) &&
+    /assert\.ok\(core\.hasBit\(onDisk\.alerted/.test(persist) &&
+    /assert\.equal\(onDisk\.alerted, it\.alerted/.test(persist),
+    "L1 提醒扫描缺少真实磁盘读取、去重置位及内存/落盘一致性断言");
 });
 
 /* ============================================================ A3 存储层合规 */
@@ -732,15 +760,80 @@ check("小程序端 storage.js 的 migrate 真跑：v2 库必须升到 v5（补 
     "小程序端 migrate 后根对象必须恒为 14 键（PRD §7.5），实得 " + Object.keys(db).length + " 键：" + Object.keys(db).sort().join(","));
 });
 
-check("「清空全部数据」**同时删除 _corrupted 副本**（DoD 63 / §14.4 ④）", () => {
-  const code = stripComments(read("miniprogram/utils/storage.js"));
-  assert(/CORRUPTED_KEY/.test(code), "storage.js 里没有 _corrupted 副本的常量");
-  const clearBody = code.slice(code.indexOf("function clearAll("));
-  assert(clearBody.indexOf("CORRUPTED_KEY") >= 0,
-         "clearAll() 没有删 _corrupted 副本 → 用户以为清干净了，设备上还留着完整台账的副本");
+await check("「清空全部数据」**同时删除 _corrupted 副本**（DoD 63 / §14.4 ④）", async () => {
+  const h = miniStorageScenario();
+  try{
+    await h.seed(); h.wx.store[h.storage.CORRUPTED_KEY] = "synthetic damaged copy";
+    assert((await h.storage.clearAll()).ok && !h.own(h.wx.store,h.storage.CORRUPTED_KEY), "clearAll() 必须成功并实际删除 _corrupted 副本");
+  }finally{ await h.dispose(); }
 });
 
-check("save(DB, quiet) 的 fail 分支**不弹 toast** 但**必须 console.warn**", () => {
+/** S9b: isolated real App/storage/page modules; only external wx IO is replaced. */
+function miniStorageScenario(){
+  const globalNames = ["wx", "App", "Page", "getApp", "getCurrentPages"];
+  const savedGlobals = globalNames.map(function(k){ return [k, Object.getOwnPropertyDescriptor(global, k)]; });
+  const cached = Object.keys(require.cache).filter(function(k){ return k.startsWith(MINI + path.sep); })
+    .map(function(k){ return [k, require.cache[k]]; });
+  cached.forEach(function(pair){ delete require.cache[pair[0]]; });
+  const H = require(path.join(MINI, "tests", "_page-helpers.js"));
+  const core = require(path.join(MINI, "utils", "core.js"));
+  const storage = require(path.join(MINI, "utils", "storage.js"));
+  const todo = require(path.join(MINI, "utils", "todo-store.js"));
+  const ai = require(path.join(MINI, "utils", "ai.js"));
+  const wx = H.makeWxStub(), events = [], pages = [];
+  const copy = function(x){ return x === undefined ? undefined : structuredClone(x); };
+  const own = function(o, k){ return Object.prototype.hasOwnProperty.call(o, k); };
+  let hook = function(){ return false; }, app;
+  function io(type, key, data, o, normal){
+    const event = { type:type, key:key, data:copy(data), o:o, normal:normal };
+    events.push(event);
+    if (!hook(event)) normal();
+  }
+  wx.getStorage = function(o){ io("get", o.key, undefined, o, function(){
+    if (own(wx.store, o.key)) o.success({ data:copy(wx.store[o.key]) });
+    else o.fail({ errMsg:"S9b synthetic absent" });
+  }); };
+  wx.getStorageInfo = function(o){ io("info", "", undefined, o, function(){ o.success({ keys:Object.keys(wx.store) }); }); };
+  wx.setStorage = function(o){ io("set", o.key, o.data, o, function(){ wx.store[o.key] = copy(o.data); o.success({}); }); };
+  wx.removeStorage = function(o){ io("remove", o.key, undefined, o, function(){ delete wx.store[o.key]; o.success({}); }); };
+  wx.setStorageSync = function(k,v){ io("setSync", k, v, null, function(){ wx.store[k] = copy(v); }); };
+  wx.removeStorageSync = function(k){ io("removeSync", k, undefined, null, function(){ delete wx.store[k]; }); };
+  wx.getStorageSync = function(k){ return own(wx.store,k) ? copy(wx.store[k]) : ""; };
+  wx.getStorageInfoSync = function(){ return { keys:Object.keys(wx.store) }; };
+  wx.nextTick = function(fn){ fn(); };
+  global.wx = wx; global.App = function(def){ app = def; };
+  global.getCurrentPages = function(){ return pages; };
+  require(path.join(MINI, "app.js")); global.getApp = function(){ return app; };
+  const keys = [storage.LS_KEY, storage.PREFS_KEY, ai.KEY_STORAGE, todo.TODO_KEY, storage.CORRUPTED_KEY];
+  const h = { H:H, core:core, storage:storage, todo:todo, ai:ai, app:app, wx:wx,
+    events:events, keys:keys, pages:pages, copy:copy, own:own,
+    hook:function(fn){ hook = fn || function(){ return false; }; },
+    raw:function(){ return copy(wx.store); },
+    same:function(a,b,message){ require("assert").deepStrictEqual(a,b,message); },
+    writes:function(){ return events.filter(function(e){ return /^(set|remove)/.test(e.type); }); },
+    mainReads:function(){ return events.filter(function(e){ return e.type === "get" && e.key === storage.LS_KEY; }).length; },
+    db:function(extra){ return Object.assign({ schemaVersion:5, threshold:7, notify:true, dnd:false,
+      analytics:true, continuousMode:false, deviceId:"d-s9b-0001", categories:[{id:"c_food",name:"食品",def:true,order:1}],
+      items:[], weights:[], weightSettings:{unit:"kg"}, ledgerEntries:[], lastCategory:null, lastShelfByCat:{} },extra || {}); },
+    seed:async function(db){ wx.store[storage.LS_KEY] = JSON.stringify(db || h.db());
+      const result = await app.onLaunch(); assert(result.writable === true, "S9b seed must establish real readable state"); return result; },
+    page:async function(rel,query){ const p = H.loadPage(rel); p.route = rel.replace(/\.js$/, ""); pages.push(p);
+      if (p.onLoad) p.onLoad(query || {}); if (p.onShow) p.onShow(); await H.tick(2); return p; },
+    wait:async function(predicate,label){ for (let n=0;n<30;n++){ if (predicate()) return; await H.tick(); }
+      assert(false,"S9b expected boundary not reached: " + label); },
+    dispose:async function(){
+      try{ pages.forEach(function(p){ if(p.onUnload) p.onUnload(); }); await H.tick(2); }
+      finally{
+        Object.keys(require.cache).filter(function(k){ return k.startsWith(MINI + path.sep); }).forEach(function(k){ delete require.cache[k]; });
+        cached.forEach(function(pair){ require.cache[pair[0]] = pair[1]; });
+        savedGlobals.forEach(function(pair){ if(pair[1]) Object.defineProperty(global,pair[0],pair[1]); else delete global[pair[0]]; });
+      }
+    }
+  };
+  return h;
+}
+
+await check("save(DB, quiet) 的 fail 分支**不弹 toast** 但**必须 console.warn**", async () => {
   const code = stripComments(read("miniprogram/utils/storage.js"));
   const saveBody = fnBody(code, "save");
   const failIdx = saveBody.indexOf("fail: function");
@@ -748,11 +841,31 @@ check("save(DB, quiet) 的 fail 分支**不弹 toast** 但**必须 console.warn*
   const failBody = saveBody.slice(failIdx, failBodyEnd(saveBody, failIdx));
   assert(/console\.warn/.test(failBody), "fail 分支里没有 console.warn（quiet 写失败必须留痕）");
   assert(/if\s*\(\s*!\s*quiet\s*\)/.test(failBody), "fail 分支没有区分 quiet → quiet 写也会弹 toast");
-  // quiet 写必须走 console.warn（不能静默）—— **调用点在页面层**（storage.js 里没有自调用）
-  const quietCall = MINI_SRC.filter(function(f){ return /\.js$/.test(f); }).map(function(f){
-    return stripComments(read(f));
-  }).join("\n").match(/\.save\s*\([^,)]*,\s*true\s*\)/g);
-  assert(quietCall && quietCall.length > 0, "全项目找不到 quiet 写（save(db, true)）的调用点 → quiet 语义无处落地");
+  const h = miniStorageScenario(), warnings = [], oldWarn = console.warn;
+  try{
+    await h.seed();
+    const before = h.raw();
+    console.warn = function(){ warnings.push([...arguments]); };
+    h.hook(function(e){ if(e.type === "set" && e.key === h.storage.LS_KEY){ e.o.fail({errMsg:"S9b-private-IO-detail"}); return true; } return false; });
+    const toasts = h.wx.pending.toasts.length, writes = h.writes().length;
+    assert(await h.storage.save(h.core.getDB(), true) === false, "quiet 写失败必须返回 false");
+    assert(h.writes().length === writes + 1, "quiet 负控必须实际进入主键写 fail 回调");
+    assert(warnings.length > 0 && !JSON.stringify(warnings).includes("S9b-private-IO-detail"), "quiet fail 必须留下安全告警且不泄漏异常正文");
+    assert(h.wx.pending.toasts.length === toasts, "quiet 写失败不得弹 toast");
+    h.same(h.raw(),before,"quiet 失败不能改外部数据");
+    assert(await h.storage.save(h.core.getDB(), false) === false && h.wx.pending.toasts.length === toasts + 1,
+      "非 quiet 写失败必须保留用户提示");
+    h.hook();
+    assert(await h.storage.save(h.core.getDB(), true) === true, "quiet 正常写必须仍能成功");
+    // 真正生产调用点：新设备启动会用 quiet 保存，第三实参不能使检查漏掉它。
+    const fresh = h.db(); delete fresh.deviceId;
+    h.wx.store[h.storage.LS_KEY] = JSON.stringify(fresh); delete h.wx.store[h.storage.PREFS_KEY];
+    const n = h.writes().length, t = h.wx.pending.toasts.length, w = warnings.length;
+    h.hook(function(e){ if(e.type === "set" && e.key === h.storage.LS_KEY){ e.o.fail({errMsg:"S9b-private-IO-detail"}); return true; } return false; });
+    await h.app.onLaunch();
+    assert(h.writes().length === n + 1 && warnings.length > w && h.wx.pending.toasts.length === t,
+      "app 新设备生产 quiet 调用必须实际写入、失败留告警、不弹 toast");
+  }finally{ console.warn = oldWarn; h.hook(); await h.dispose(); }
 });
 
 /* ============================================================ A4 迁移清单逐行落地 */
@@ -1003,6 +1116,14 @@ check("迁移清单逐行对账：§14.4 每一行「原型用法 → 迁移做�
   //   那不是「残留的 H5 写法」，是 L1 的公开 API；反向判据只查**页面层**。
   const allMini = MINI_SRC.filter(function(f){ return f !== "miniprogram/utils/core.js"; })
     .map(function(f){ return stripComments(read(f)); }).join("\n");
+  // IF08 的 stitchPlan({gap: ...}) 是 JS 参数；此迁移行约束的是 CSS 声明。
+  const gapStyles = MINI_SRC.flatMap(function(f){
+    const code = stripComments(read(f));
+    if (/\.wxss$/.test(f)) return [{ file:f, css:code }];
+    if (!/\.wxml$/.test(f)) return [];
+    return [...code.matchAll(/\bstyle\s*=\s*(["'])([\s\S]*?)\1/g)]
+      .map(function(m){ return { file:f, css:m[2] }; });
+  });
   const LANDING = [
     ["内联 <svg> 图标", "<canvas", /<canvas[^>]*type="2d"/],
     ["CSS 自定义属性", ":root", null],                       // 反向：page{} 里有 27 个 token
@@ -1041,6 +1162,11 @@ check("迁移清单逐行对账：§14.4 每一行「原型用法 → 迁移做�
   for (const [label, token, mustMatch] of LANDING){
     if (mustMatch === null){
       // 反向判据：miniprogram/ 里不得出现这个 H5 专属写法
+      if (token === "gap:"){
+        const bad = gapStyles.filter(function(s){ return /(?:^|[;{])\s*gap\s*:/i.test(s.css); });
+        assert(bad.length === 0, "miniprogram/ 仍残留 CSS gap 声明：" + bad.map(function(s){ return s.file; }).join(", "));
+        continue;
+      }
       const hit = allMini.indexOf(token);
       assert(hit < 0, "miniprogram/ 仍残留 H5 专属写法「" + token + "」（§14.4 的「" + label + "」行）");
     } else {
@@ -1232,6 +1358,18 @@ check("app.json 的文案只是**默认值**，运行时由 i18n 覆盖（每个
   assert(/i18n\.ns\("tab"\)/.test(tab), "自定义 TabBar 的标签没有走 i18n");
 });
 
+// S9：只补当前代码实际使用的明确 this.data.L 绑定，不推断任意运行时对象。
+const MINI_METHOD_START = /^\s*(?:async\s+)?function\s+[A-Za-z_$][\w$]*\s*\(|^\s{2}[A-Za-z_$][\w$]*\s*\([^)]*\)\s*\{/;
+function miniLiteralDataNamespace(src, field){
+  const re = new RegExp("\\b" + field + "\\s*:\\s*i18n\\.ns\\(\\s*[\"']([^\"']+)[\"']\\s*\\)", "g");
+  const values = new Set([...src.matchAll(re)].map(function(m){ return m[1]; }));
+  return values.size === 1 ? [...values][0] : null;
+}
+function miniLocalLNamespace(line, dataNS){
+  const m = /(?:\b(?:const|let|var)\s+|,\s*)L\s*=\s*this\.data\.L((?:\.[A-Za-z_$][\w$]*)*)\s*(?=[,;])/g.exec(line);
+  return m && dataNS ? dataNS + m[1] : null;
+}
+
 check("i18n 字典覆盖：页面里引用的每个文案键都必须在字典里存在", () => {
   const i18n = require(path.join(MINI, "i18n", "index.js"));
   const keys = new Set(i18n.KEYS);
@@ -1255,12 +1393,19 @@ check("i18n 字典覆盖：页面里引用的每个文案键都必须在字典�
   const NS_ALL = Object.keys(i18n.DICT);
   const files = MINI_SRC.filter(function(f){ return /\.(wxml|js)$/.test(f); });
   for (const f of files){
-    const c = read(f);
-    for (const m of c.matchAll(/\bL\.([A-Za-z0-9_]+)/g)){
-      const hit = NS.some(function(ns){
-        return keys.has(ns + "." + m[1]) || objKeys.has(ns + "." + m[1]);
-      });
-      assert(hit, f + " 引用了字典里不存在的文案键 L." + m[1]);
+    const c = stripComments(read(f));
+    const dataNS = miniLiteralDataNamespace(c, "L");
+    let localNS = null;
+    for (const line of c.split("\n")){
+      if (MINI_METHOD_START.test(line)) localNS = null;
+      localNS = miniLocalLNamespace(line, dataNS) || localNS;
+      for (const m of line.matchAll(/\bL\.([A-Za-z0-9_]+(?:\.[A-Za-z0-9_]+)*)/g)){
+        // this.data.L 是页面根；局部 L 可明确缩到 kit.collage 等子命名空间。
+        const bound = line[m.index - 1] === "." ? dataNS : localNS;
+        const hit = bound ? keys.has(bound + "." + m[1]) || objKeys.has(bound + "." + m[1]) :
+          NS.some(function(ns){ return keys.has(ns + "." + m[1].split(".")[0]) || objKeys.has(ns + "." + m[1].split(".")[0]); });
+        assert(hit, f + " 引用了字典里不存在的文案键 " + (bound || "L") + "." + m[1]);
+      }
     }
     for (const m of c.matchAll(/i18n\.t\(\s*"([^"]+)"/g)){
       assert(keys.has(m[1]), f + " 引用了字典里不存在的文案键 " + m[1]);
@@ -1295,7 +1440,7 @@ check("i18n 键完整性（**按作用域**绑定命名空间：L 到底指哪�
     //   `bind["hasOwnProperty"]` 会返回**函数**（不是 undefined）→ 判据把
     //   `Object.prototype.hasOwnProperty.call(...)` 里的 `hasOwnProperty.call` 当成
     //   「用了字典键 call」→ **假红**。这是判据自身的坑，不是实现的问题。
-    let bind = Object.create(null);                 // 变量 → 命名空间（**当前作用域**）
+    let bind = Object.create(null);                 // 变量 → 命名空间及子对象（当前作用域）
     // ⚠️ **r51 修正**：`const DEF = A || B` 是**错的** —— `A` 是正则字面量（恒真）→
     //   `DEF` 只会等于 `A`，**第二条（Page/Component 方法，2 空格缩进）整条是死代码** →
     //   方法开头**不会重置作用域** → 上一方法里绑的命名空间会**漏到**下一个方法。
@@ -1307,21 +1452,28 @@ check("i18n 键完整性（**按作用域**绑定命名空间：L 到底指哪�
     //   `utils/format.js` 里的模板键（`u.subExpired` 等）是**可注入命名空间**的局部变量 →
     //   旧正则只认 `= i18n.ns(...)` → `u` **绑不上** → 这些键**谁都不管**（活的假绿）。
     //   → 正则放宽成「可带 `X || ` 前缀」，让 `u` 真的绑到 `unit`。
-    const bindRe = /(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*(?:[A-Za-z_$][\w$]*\s*\|\|\s*)?i18n\.ns\(\s*["']([^"']+)["']\s*\)/g;
+    const bindRe = /(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*(?:[A-Za-z_$][\w$]*\s*\|\|\s*)?i18n\.ns\(\s*["']([^"']+)["']\s*\)((?:\s*\.\s*[A-Za-z_$][\w$]*)*)/g;
     const useRe = /\b([A-Za-z_$][\w$]*)\.([A-Za-z_$][\w$]*)/g;
     for (const line of src.split("\n")){
       // —— 作用域边界：函数 / 方法开头 → 绑定清零 ——
       if (DEF.test(line)) bind = Object.create(null);
       let m;
       bindRe.lastIndex = 0;
-      while ((m = bindRe.exec(line))) bind[m[1]] = m[2];
+      while ((m = bindRe.exec(line))){
+        const parts = [m[2]].concat((m[3].match(/[A-Za-z_$][\w$]*/g) || []));
+        let dict = i18n.DICT;
+        for (const part of parts){
+          dict = dict && typeof dict === "object" && Object.prototype.hasOwnProperty.call(dict, part) ? dict[part] : undefined;
+        }
+        bind[m[1]] = { path: parts.join("."), dict: dict };
+        if (!dict || typeof dict !== "object") bad.push(f + " → 命名空间/子对象 " + parts.join(".") + " 不存在");
+      }
       useRe.lastIndex = 0;
       while ((m = useRe.exec(line))){
-        const ns = bind[m[1]];
-        if (!ns) continue;                    // 本作用域没绑定 → 判不了（宁弱不误报）
-        const dict = i18n.ns(ns);
-        if (!dict){ bad.push(f + " → 命名空间 " + ns + " 不存在"); continue; }
-        if (!(m[2] in dict)) bad.push(f + " → ns(" + ns + ")." + m[2] + "（字典里没有这个键）");
+        const binding = bind[m[1]];
+        if (!binding || !binding.dict) continue;
+        if (!Object.prototype.hasOwnProperty.call(binding.dict, m[2]))
+          bad.push(f + " → ns(" + binding.path + ")." + m[2] + "（字典里没有这个键）");
       }
     }
   }
@@ -1438,19 +1590,27 @@ check("页面用到的模块别名必须在本文件里 **require 过**（漏 re
   }
 });
 
-check("提醒扫描入口 `scanAll()` 必须**同步**（页面把它当同步对象用）", () => {
+await check("提醒扫描入口 `scanAll()` 必须**同步**（页面把它当同步对象用）", async () => {
   // ⚠️ **实测踩坑（L2 抓到的真 bug）**：`alerts.scanAll()` 曾经把结果包成 **Promise** 返回，
   //   而首页与提醒中心页都**当同步对象**用（`scan.finals.length` / `scan.finals.map(...)`）
   //   → `scan.finals` 是 **undefined** → `.map` / `.length` 直接抛
   //   → **提醒中心页整页渲染不出来**（页面卡在加载态）、首页的扫描提示也抛异常。
   //   ⚠️ 原型 `enterExpiryTool()` 就是**同步**的（`scanAlerts()` → `scanFinals()`）→ 同口径。
-  const src = stripComments(read("miniprogram/utils/alerts.js"));
-  const body = fnBody(src, "scanAll");
-  assert(body, "utils/alerts.js 里找不到 scanAll()");
-  assert(!/Promise/.test(body),
-    "scanAll() 里出现了 Promise → 它返回的是 Promise，而页面当**同步对象**用" +
-    "（scan.finals 是 undefined → .map/.length 直接崩 → 提醒中心页整页渲染不出来）");
-  assert(/return\s*\{/.test(body), "scanAll() 必须直接返回对象字面量 {alerts, finals}");
+  const h = loadMiniPage("pages/home/index.js");
+  try{
+    await h.prepareRead({ schemaVersion:2, threshold:7, notify:true, dnd:false, analytics:false,
+      categories:[], items:[], deviceId:"d-probe-00000000" });
+    const alerts = require(path.join(MINI, "utils", "alerts.js"));
+    let completed;
+    const scan = alerts.scanAll(function(value){ completed = value; });
+    assert(scan && typeof scan.then !== "function", "scanAll() 必须同步返回非 Promise 对象");
+    assert(Array.isArray(scan.alerts) && Array.isArray(scan.finals), "scanAll() 同步结果必须含 alerts/finals 数组");
+    assert(scan.alerts.length === 0 && scan.finals.map(function(x){ return x.id; }).length === 0,
+      "scanAll() 同步数组必须立即可读 length/map");
+    await h.settleRead();
+    assert(completed && completed.ok === true && Array.isArray(completed.alerts) && Array.isArray(completed.finals),
+      "scanAll() 必须另行交付成功完成结果");
+  }finally{ await h.disposeRead(); }
 });
 
 check("占位符纪律：字典里的每个 {n} 占位符都必须有对应文案使用它（防拼写漂移）", () => {
@@ -1461,6 +1621,30 @@ check("占位符纪律：字典里的每个 {n} 占位符都必须有对应文�
     const c = read(f);
     for (const m of c.matchAll(/i18n\.fmt\(\s*[^,)]+,\s*\{([^}]*)\}/g)){
       for (const k of m[1].matchAll(/([A-Za-z_$][\w$]*)\s*:/g)) used.add(k[1]);
+    }
+    // 显式局部对象（counts={saved:0,failed:0,...}）可作 fmt 参数。
+    // 同时对该调用逐字段验证；别处也使用 saved 不能掩盖当前调用漏字段。
+    const dataNS = miniLiteralDataNamespace(c, "L");
+    let localNS = null, objects = new Map();
+    for (const line of stripComments(c).split("\n")){
+      if (MINI_METHOD_START.test(line)){ localNS = null; objects = new Map(); }
+      localNS = miniLocalLNamespace(line, dataNS) || localNS;
+      for (const m of line.matchAll(/(?:\b(?:const|let|var)\s+|,\s*)([A-Za-z_$][\w$]*)\s*=\s*\{([^{}]*)\}/g)){
+        const props = m[2].split(",").map(function(p){ return /^\s*([A-Za-z_$][\w$]*)\s*:[^:]+$/.exec(p); });
+        if (props.length && props.every(Boolean)) objects.set(m[1], new Set(props.map(function(p){ return p[1]; })));
+      }
+      for (const m of line.matchAll(/i18n\.fmt\(\s*((?:this\.data\.)?L)\.([A-Za-z_$][\w$.]*)\s*,\s*([A-Za-z_$][\w$]*)\s*\)/g)){
+        const ns = m[1] === "L" ? localNS : dataNS;
+        if (!ns) continue;
+        const key = ns + "." + m[2], template = i18n.FLAT[key];
+        assert(typeof template === "string", f + " fmt 模板未解析到字典：" + key);
+        const fields = objects.get(m[3]);
+        assert(fields, f + " fmt 参数 " + m[3] + " 不是当前方法中明确的对象字面量");
+        for (const p of template.matchAll(/\{(\w+)\}/g)){
+          assert(fields.has(p[1]), f + " fmt(" + key + ", " + m[3] + ") 缺字段 " + p[1]);
+          used.add(p[1]);
+        }
+      }
     }
   }
   // ⚠️ **D-186 · 退役命名空间豁免**（T-project-003）：`tools` 命名空间随**工具箱页退役**而
@@ -2006,7 +2190,103 @@ check("小程序端令牌对比度 ≥ 4.5:1（实算，PRD §8.1；并与 PRD �
  */
 const { prd12Fields, prd12Table } = require("./prd12.js");
 
-check("埋点上报**载荷**守卫：用户自填内容零泄漏 + 值域闭集 + 不得出现真 boolean / null（PRD §12 / DoD 35）", () => {
+/** F18 external IO fixture. Production load/queue/eligibility remain untouched. */
+function createMiniReadFixture(){
+  const previousWx = global.wx;
+  const storage = require(path.join(MINI, "utils", "storage.js"));
+  const store = Object.create(null), reads = [], writes = [];
+  let failedRead = false;
+  const copy = function(value){ return value === undefined ? undefined : JSON.parse(JSON.stringify(value)); };
+  const io = {
+    getStorage: function(o){
+      reads.push(o.key);
+      if ((failedRead && o.key === storage.LS_KEY) || !Object.prototype.hasOwnProperty.call(store, o.key)){
+        if (o.fail) o.fail({ errMsg: "synthetic read failure" });
+      }else if (o.success) o.success({ data: copy(store[o.key]) });
+    },
+    getStorageInfo: function(o){ if (o.success) o.success({ keys: Object.keys(store) }); },
+    setStorage: function(o){ writes.push(o.key); store[o.key] = copy(o.data); if (o.success) o.success({}); },
+    setStorageSync: function(key, value){ writes.push(key); store[key] = copy(value); },
+    removeStorage: function(o){ writes.push(o.key); delete store[o.key]; if (o.success) o.success({}); },
+    removeStorageSync: function(key){ writes.push(key); delete store[key]; },
+    getStorageSync: function(key){
+      if (Object.prototype.hasOwnProperty.call(store, key)) return copy(store[key]);
+      return previousWx && previousWx.getStorageSync ? previousWx.getStorageSync(key) : "";
+    }
+  };
+  global.wx = new Proxy(io, { get: function(target, key){
+    return Object.prototype.hasOwnProperty.call(target, key) ? target[key] : previousWx && previousWx[key];
+  } });
+  function seed(db){ store[storage.LS_KEY] = JSON.stringify(db); }
+  return {
+    store: store, reads: reads, writes: writes, seed: seed,
+    prepare: async function(db, options){
+      seed(db);
+      failedRead = !!(options && options.readFailure);
+      const result = await storage.load();
+      if (!failedRead) assert(result.writable === true, "F18 external DB read must establish writable eligibility: " + result.state);
+      return result;
+    },
+    dispose: async function(){
+      try{
+        // Join the production queue before restoring wx; this task changes no data.
+        await storage.commitInternal(function(){ return true; });
+      }finally{ global.wx = previousWx; }
+    }
+  };
+}
+
+/** Both invalid prerequisites must suppress forced telemetry, finals and writes. */
+async function verifyReadPrerequisites(base){
+  for (const state of ["initializing", "ioError"]){
+    const h = loadMiniPage("pages/home/index.js");
+    try{
+      const storage = require(path.join(MINI, "utils", "storage.js"));
+      const track = require(path.join(MINI, "utils", "track.js"));
+      const alerts = require(path.join(MINI, "utils", "alerts.js"));
+      const db = base({ items: [{ id:"f18-final", name:"F18 terminal", cat:"c_food",
+        prod:h.core.toISO(h.core.addDays(h.core.today(), -12)), shelfVal:10, shelfUnit:"d",
+        openDate:"", openVal:"", openUnit:"m", directExpiry:"", note:"", createdAt:1, ackAt:1 }] });
+      const io = h.readFixture();
+      io.seed(db);
+      h.core.setDB(db); // Deliberately insufficient: valid memory is not a successful read.
+      if (state === "ioError"){
+        const result = await h.prepareRead(db, { readFailure:true });
+        assert(result.state === "ioError" && result.writable === false, "F18 failed existing-key read must remain IO unknown and nonwritable");
+        assert(io.reads.indexOf(storage.LS_KEY) >= 0, "F18 failure control did not attempt the main-key read");
+      }
+      assert(storage.getReadState().state === state && storage.canWrite() === false, "F18 prerequisite state was not reached: " + state);
+      const raw = io.store[storage.LS_KEY], n = track.EVENT_LOG.length;
+      for (const ev of track.EVENT_IDS){ track.track(ev, {}); track.track(ev, {}, { force:true }); }
+      assert(track.EVENT_LOG.length === n, "F18 " + state + " must suppress even forced telemetry");
+      assert(alerts.scanFinals().length === 0 && !h.core.getDB().items[0].handledAt, "F18 " + state + " must not announce or archive a terminal item");
+      let applied = false;
+      assert(await storage.commit(function(){ applied = true; return true; }) === false && !applied, "F18 " + state + " must refuse business mutation before apply");
+      assert(await storage.save(h.core.getDB(), true) === false, "F18 " + state + " must refuse save");
+      assert(await storage.savePrefsQuiet({ analytics:false }) === false, "F18 " + state + " must refuse preference writes");
+      assert(io.writes.length === 0 && io.store[storage.LS_KEY] === raw, "F18 " + state + " changed external storage");
+      await h.prepareRead(db);
+      assert(track.track("home_view", {}) === true && track.EVENT_LOG.length === n + 1, "F18 successful reread must re-enable telemetry");
+      const completed = [];
+      const beforePreview = JSON.stringify(h.core.getDB());
+      const first = alerts.scanFinals(function(result){ completed.push(result); });
+      const second = alerts.scanFinals(function(result){ completed.push(result); });
+      assert(Array.isArray(first) && Array.isArray(second), "F18 synchronous previews must remain arrays");
+      assert(JSON.stringify(h.core.getDB()) === beforePreview, "F18 synchronous previews must not mutate memory");
+      await h.settleRead();
+      assert(completed.length === 2 && completed.every(function(x){ return x.ok; }) &&
+        completed[0].finals.length === 1 && completed[1].finals.length === 0,
+        "F18 successful reread must announce terminal exactly once after both commits");
+      assert(h.core.getDB().items[0].handledAt && JSON.parse(io.store[storage.LS_KEY]).items[0].handledAt,
+        "F18 terminal archive must persist in memory and external storage");
+      console.log("  ℹ️ F18 negative control " + state + ": no events/finals/writes; genuine reread restores one event and one terminal");
+    }finally{ await h.disposeRead(); }
+  }
+}
+
+await check("埋点上报**载荷**守卫：用户自填内容零泄漏 + 值域闭集 + 不得出现真 boolean / null（PRD §12 / DoD 35）", async () => {
+  const readFixture = createMiniReadFixture();
+  try{
   const track = require(path.join(MINI, "utils", "track.js"));
   const core = require(path.join(MINI, "utils", "core.js"));
 
@@ -2021,7 +2301,7 @@ check("埋点上报**载荷**守卫：用户自填内容零泄漏 + 值域闭集
               shelfVal: 10, shelfUnit: "d", openDate: "", openVal: "", openUnit: "m",
               note: SECRETS[1], createdAt: Date.now() }]
   };
-  core.setDB(db);
+  await readFixture.prepare(db);
 
   // —— ① 用户自填内容零泄漏：**用敏感值去撞白名单**（而不是查字段名）——
   //   ⚠️ **为什么要用值而不是字段名**：字段名可以随便起（`item_title` / `label` …），
@@ -2166,6 +2446,7 @@ check("埋点上报**载荷**守卫：用户自填内容零泄漏 + 值域闭集
   assert(nullLeak.length === 0,
     "null / undefined 被上报了（PRD §12 / DoD 35：字段无值时**不上报该字段**）：\n    - " +
     nullLeak.slice(0, 20).join("\n    - "));
+  } finally { await readFixture.dispose(); }
 });
 
 check("埋点上报**字段名**白名单与 PRD §12 逐事件**双向**对账（不多不少，DoD 35）", () => {
@@ -2196,7 +2477,9 @@ check("埋点上报**字段名**白名单与 PRD §12 逐事件**双向**对账�
  *   （规格写了、没人查、而且改坏了不会有人知道）。
  *   这三条全是**隐私承诺**：用户关了「使用数据」就必须真的不再出网。
  * ============================================================ */
-check("埋点的**「使用数据」开关 / 数据未就绪**必须真的不上报（DoD 36 / DoD 51 / DoD 62 · 不变量 5）", () => {
+await check("埋点的**「使用数据」开关 / 数据未就绪**必须真的不上报（DoD 36 / DoD 51 / DoD 62 · 不变量 5）", async () => {
+  const readFixture = createMiniReadFixture();
+  try{
   const track = require(path.join(MINI, "utils", "track.js"));
   const core = require(path.join(MINI, "utils", "core.js"));
   const base = function(patch){
@@ -2209,7 +2492,7 @@ check("埋点的**「使用数据」开关 / 数据未就绪**必须真的不上
 
   // —— ① 用户关了「使用数据」→ **任何事件都不许产生上报** ——
   //   ⚠️ 连 `analytics_toggle` 也不例外 —— 它必须**显式 force** 才照发。
-  core.setDB(base({ analytics: false }));
+  await readFixture.prepare(base({ analytics: false }));
   const n0 = track.EVENT_LOG.length;
   for (const ev of track.EVENT_IDS) track.track(ev, {});
   const afterOff = track.EVENT_LOG.length - n0;
@@ -2247,6 +2530,8 @@ check("埋点的**「使用数据」开关 / 数据未就绪**必须真的不上
   track.track("definitely_not_registered_event", { anything: "x" });
   assert(track.EVENT_LOG.length - n3 === 0,
     "未在 §12 登记的事件被发出去了（拼错事件名会静默出网）");
+  await verifyReadPrerequisites(base);
+  } finally { await readFixture.dispose(); }
 });
 
 /* ============================================================ 页面层行为守卫（r26 续）
@@ -2263,9 +2548,10 @@ check("埋点的**「使用数据」开关 / 数据未就绪**必须真的不上
 /**
  * 在 Node 里加载**真实的**页面（stub `wx` / `Page` / `getApp`），返回可驱动的句柄。
  *
- * ⚠️ **为什么用「同步 thenable」而不是真 Promise**：`check()` 是**同步**的（`try/catch` 不接 promise），
- *   而页面的 `globalData.ready.then(...)` 天然是异步的 → 用一个**可手动 flush 的同步 thenable**，
- *   才能在**同一个断言**里对比「未就绪」与「已就绪」两种状态（DoD 47 的核心判据）。
+ * F18 now awaits real storage reads. The manually flushed ready thenable is retained
+ * to compare before/after page-render readiness; it never grants storage eligibility.
+ * Legacy synchronous recognition callback doubles below still drive their original
+ * branches; this fixture migration does not claim live network or platform coverage.
  * ⚠️ **globals 必须一直装到断言结束**（页面方法在**调用时**才查全局 `wx`）→ 调用方必须 `dispose()`。
  * ⚠️ **页面与它的依赖都要全新加载** → 否则拿到的是上一条断言留下的 DB / EVENT_LOG。
  */
@@ -2276,6 +2562,11 @@ function loadMiniPage(rel, opts){
   const actions = [];          // 动作序列（setData / report / toast / modal）→ 用来判「先后顺序」
   const store = {};            // 桩里的同步存储（r27：写/删必须**真的**生效，否则密钥链路验不到）
   const touched = {};          // 「这个键被写过」→ 写过又被删 → 读成空，而不是回落默认假密钥
+  let readFixture = null;
+  const useReadFixture = function(){
+    if (!readFixture) readFixture = createMiniReadFixture();
+    return readFixture;
+  };
   let captured = null;
   let readyCb = null, readyDone = false;
   // ⚠️ **r59：`then` 必须返回自身 + 必须有 `catch`** —— 真 Promise 两者都有，
@@ -2289,7 +2580,7 @@ function loadMiniPage(rel, opts){
   // ⚠️ **r27：识别通道「可用」现在取决于「用户有没有配密钥」**（零云函数 → 没有云环境了）
   //   → 桩默认给一个**假密钥**，让「走识别流程」的守卫（如 DoD 73/76）能跑起来；
   //   `opts.noKey = true` = 模拟「用户还没配密钥」→ 走**未配置**分支（不申请麦克风、不发请求）。
-  const app = { globalData: { ready: ready } };
+  const app = opts && opts.shared ? opts.shared.app : { globalData: { ready: ready } };
   /**
    * ⚠️ **录音机必须是单例**（r27 修）—— 真实 `wx.getRecorderManager()` 返回**同一个**实例。
    *   旧桩每次返回**新对象** → 页面 `startRecording()` 注册的 `onStop` 挂在 A 实例上，
@@ -2494,8 +2785,10 @@ function loadMiniPage(rel, opts){
       //   （这才是「从语音页回来源页」的真实路径）。
       return [{ route: rel }, { route: "pages/weight/index" }];
     };
-    for (const k of Object.keys(require.cache)){
-      if (k.indexOf(MINI) === 0) delete require.cache[k];
+    if (!(opts && opts.shared)){
+      for (const k of Object.keys(require.cache)){
+        if (k.indexOf(MINI) === 0) delete require.cache[k];
+      }
     }
     require(path.join(MINI, rel));
     assert(captured, rel + " 没有调用 Page()");
@@ -2543,10 +2836,25 @@ function loadMiniPage(rel, opts){
     return {
       page: page, actions: actions, app: app,
       /** 让 `globalData.ready` 就绪（同步触发页面注册的回调）。 */
-      resolveReady: function(){ readyDone = true; if (readyCb) readyCb(); },
+      resolveReady: opts && opts.shared ? opts.shared.resolveReady : function(){ readyDone = true; if (readyCb) readyCb(); },
       /** 页面当前用的 core 实例（与页面 require 到的是同一个）。 */
       core: require(path.join(MINI, "utils", "core.js")),
       trackLog: function(){ return require(path.join(MINI, "utils", "track.js")).EVENT_LOG; },
+      // Opt-in: seed external storage, then run the production read path.
+      readFixture: useReadFixture,
+      prepareRead: function(db, options){ return useReadFixture().prepare(db, options); },
+      // Join real queue work plus callback-enqueued scans, without replacing commit.
+      // IO here settles immediately; an event-loop turn also drains Promise callbacks.
+      settleRead: async function(){
+        const storage = require(path.join(MINI, "utils", "storage.js"));
+        for (let i = 0; i < 2; i++){
+          await storage.commitInternal(function(){ return true; });
+          await new Promise(function(resolve){ setImmediate(resolve); });
+        }
+      },
+      disposeRead: async function(){
+        try{ if (readFixture) await readFixture.dispose(); }finally{ restore(); }
+      },
       dispose: restore
     };
   } catch(e){
@@ -2555,10 +2863,10 @@ function loadMiniPage(rel, opts){
   }
 }
 
-check("首页 `home_view` **只在数据就绪并完成首次渲染后上报一次**（DoD 47 / 不变量 9：加载态 ≠ 空态）", () => {
+await check("首页 `home_view` **只在数据就绪并完成首次渲染后上报一次**（DoD 47 / 不变量 9：加载态 ≠ 空态）", async () => {
   const h = loadMiniPage("pages/home/index.js");
   try{
-    h.core.setDB({
+    await h.prepareRead({
       schemaVersion: 2, threshold: 7, notify: true, dnd: false, analytics: true,
       continuousMode: true, defaultTool: null, deviceId: "d-probe-00000000",
       categories: [{ id: "c_med", name: "药品", def: true, order: 3 }], items: []
@@ -2573,6 +2881,7 @@ check("首页 `home_view` **只在数据就绪并完成首次渲染后上报一�
 
     // ② **就绪后**：必须**恰好一次**，且**在首次渲染之后**
     h.resolveReady();
+    await h.settleRead();
     const late = h.trackLog().filter(function(e){ return e.name === "home_view"; });
     assert(late.length === 1,
       "数据就绪后 home_view 应上报**恰好 1 次**，实得 " + late.length + " 次（DoD 47 / DoD 28）");
@@ -2583,10 +2892,10 @@ check("首页 `home_view` **只在数据就绪并完成首次渲染后上报一�
     assert(listIdx >= 0, "首页没有渲染出列表（setData 里没有 `list`）→ 判据可能已经空转（防恒真）");
     assert(repIdx > listIdx,
       "home_view 在首次渲染**之前**就上报了（DoD 47：只在数据就绪并完成首次渲染后上报一次）");
-  } finally { h.dispose(); }
+  } finally { await h.disposeRead(); }
 });
 
-check("提醒中心空态**按原因分叉**：已关闭提醒 / 全部已静音 / 真的没有（DoD 18 / DoD 44）", () => {
+await check("提醒中心空态**按原因分叉**：已关闭提醒 / 全部已静音 / 真的没有（DoD 18 / DoD 44）", async () => {
   const a = loadMiniPage("pages/alert/index.js");
   try{
     const base = function(patch){
@@ -2597,9 +2906,10 @@ check("提醒中心空态**按原因分叉**：已关闭提醒 / 全部已静音
       }, patch || {});
     };
     // ① 提醒总开关关闭 → 「已关闭到期提醒」（DoD 44 / DoD 18③）
-    a.core.setDB(base({ notify: false }));
+    await a.prepareRead(base({ notify: false }));
     a.page.onShow();
     a.resolveReady();
+    await a.settleRead();
     assert(a.page.data.emptyKind === "notifyOff",
       "提醒总开关关闭时空态应为 `notifyOff`，实得 " + JSON.stringify(a.page.data.emptyKind) +
       "（DoD 44：提醒中心显示「已关闭到期提醒」空态）");
@@ -2608,12 +2918,13 @@ check("提醒中心空态**按原因分叉**：已关闭提醒 / 全部已静音
 
     // ② 开着，但临期/过期物品都被「先别提醒」静音 → 「N 件已停止提醒」
     //   ⚠️ **不得出现「都在保质期内」**（DoD 18② 明文要求）
-    a.core.setDB(base({ notify: true, items: [{
+    await a.prepareRead(base({ notify: true, items: [{
       id: "m1", name: "牛奶", cat: "c_med", prod: "2030-01-01", shelfVal: 10, shelfUnit: "y",
       openDate: "", openVal: "", openUnit: "m", directExpiry: "", note: "",
       createdAt: 1792563514377, ackAt: 1792563514377
     }] }));
-    a.page.render();
+    a.page.onShow();
+    await a.settleRead();
     assert(a.page.data.emptyKind === "muted",
       "全部被「先别提醒」静音时空态应为 `muted`，实得 " + JSON.stringify(a.page.data.emptyKind) +
       "（DoD 18②：文案应说明「N 件物品已停止提醒」）");
@@ -2628,8 +2939,9 @@ check("提醒中心空态**按原因分叉**：已关闭提醒 / 全部已静音
     //   队列空**不等于**所有物品都有效（库里还有已过期 / 已归档 / 日期无效的物品）。
     //   → PRD §5.6 空态表第 1 行 = 「当前没有待提醒物品」；原型 `prototype/index.html:4082` 同口径。
     //   → 守卫意图**不弱化**：既钉住新的正确文案，又**新增**「不得推断所有物品都有效」的负向判据。
-    a.core.setDB(base({ notify: true }));
-    a.page.render();
+    await a.prepareRead(base({ notify: true }));
+    a.page.onShow();
+    await a.settleRead();
     assert(a.page.data.emptyKind === "normal",
       "真的没有临期/过期物品时空态应为 `normal`，实得 " + JSON.stringify(a.page.data.emptyKind) +
       "（DoD 18①）");
@@ -2639,7 +2951,7 @@ check("提醒中心空态**按原因分叉**：已关闭提醒 / 全部已静音
     assert(a.page.data.emptyText && a.page.data.emptyText.indexOf("都在保质期内") < 0,
       "普通空态**不得**推断所有物品都有效（F-06-AC-06 / D-211），实得 " +
       JSON.stringify(a.page.data.emptyText));
-  } finally { a.dispose(); }
+  } finally { await a.disposeRead(); }
 });
 
 /**
@@ -3865,19 +4177,16 @@ function lastToastOf(actions){
   return ts.length ? String(ts[ts.length - 1].payload.title) : "";
 }
 
-check("「先别提醒」是物品级临时抑制：角标与提醒中心 −1，物品仍在列表与统计卡，且**可撤销**（DoD 14 / 15 / 17）", () => {
-  // ⚠️ **先加载首页、再加载提醒中心** —— `loadMiniPage` 每次都会清 `require.cache` →
-  //   **后加载的那个页面拿到的是「最新」那套 core/storage**（`require()` 能拿到它）。
-  //   → 两个页面实例**共用同一个 DB 对象**（`core.setDB` 是**引用赋值**）→
-  //     提醒中心点完「先别提醒」，首页读到的必须是**同一份**数据。
+await check("「先别提醒」是物品级临时抑制：角标与提醒中心 −1，物品仍在列表与统计卡，且**可撤销**（DoD 14 / 15 / 17）", async () => {
+  // Both page instances share the real modules, app readiness and external reader.
   const opts = { modal: "confirm" };
   const hm = loadMiniPage("pages/home/index.js", opts);
-  const am = loadMiniPage("pages/alert/index.js", opts);
+  const am = loadMiniPage("pages/alert/index.js", { modal: "confirm", shared: hm });
   try{
     const core = am.core;
     const storage = require(path.join(MINI, "utils", "storage.js"));
-    const restoreCommit = syncCommit(storage);
-    try{
+    assert(hm.core === am.core, "跨页必须共用同一 core/storage 模块实例");
+    {
       const dayISO = function(n){ return core.toISO(core.addDays(core.today(), n)); };
       const db = {
         schemaVersion: 2, threshold: 7, notify: true, dnd: false, analytics: true,
@@ -3889,15 +4198,19 @@ check("「先别提醒」是物品级临时抑制：角标与提醒中心 −1�
                   openDate: "", openVal: "", openUnit: "m", directExpiry: "", note: "",
                   createdAt: 1792563514377 }]
       };
-      core.setDB(db);
-      hm.core.setDB(db);
-      const renderBoth = function(){ hm.page.render(); am.page.render(); };
+      await am.prepareRead(db);
+      hm.page.onLoad(); am.page.onLoad();
+      hm.resolveReady();
+      const renderBoth = async function(){
+        hm.page.onShow(); await am.settleRead();
+        am.page.onShow(); await am.settleRead();
+      };
       const pending = function(){
         return (am.page.data.expiring || []).length + (am.page.data.expired || []).length;
       };
 
       // ① 初始：角标 1 / 提醒中心待处理 1 / 统计卡 1
-      renderBoth();
+      await renderBoth();
       assert(hm.page.data.badge === 1, "初始角标应为 1，实得 " + hm.page.data.badge + "（DoD 14）");
       assert(pending() === 1, "初始提醒中心待处理应为 1 条，实得 " + pending());
       const stat0 = core.statCount("all", "expired") + core.statCount("all", "expiring");
@@ -3905,7 +4218,8 @@ check("「先别提醒」是物品级临时抑制：角标与提醒中心 −1�
 
       // ② 点「先别提醒」→ 角标 −1、提醒中心 −1、进「已停止提醒」分区
       am.page.onAck({ currentTarget: { dataset: { id: "m1" } } });
-      renderBoth();
+      await am.settleRead();
+      await renderBoth();
       assert(hm.page.data.badge === 0,
         "点了「先别提醒」后角标应减到 0，实得 " + hm.page.data.badge + "（DoD 14 / 17）");
       assert(pending() === 0, "点了「先别提醒」后提醒中心待处理应为 0 条，实得 " + pending());
@@ -3923,14 +4237,15 @@ check("「先别提醒」是物品级临时抑制：角标与提醒中心 −1�
 
       // ④ **可撤销**（DoD 15）：恢复提醒 → 角标回到 1、分区清空
       am.page.onRestore({ currentTarget: { dataset: { id: "m1" } } });
-      renderBoth();
+      await am.settleRead();
+      await renderBoth();
       assert(hm.page.data.badge === 1,
         "「恢复提醒」后角标应回到 1，实得 " + hm.page.data.badge + "（DoD 15）");
       assert((am.page.data.muted || []).length === 0,
         "「恢复提醒」后「已停止提醒」分区应清空（DoD 15）");
       assert(pending() === 1, "「恢复提醒」后提醒中心应重新有 1 条待处理，实得 " + pending());
-    } finally { restoreCommit(); }
-  } finally { am.dispose(); hm.dispose(); }
+    }
+  } finally { await am.disposeRead(); hm.dispose(); }
 });
 
 check("分类删除守卫：默认分类不可删 / 有物品的自定义分类不可删 / 空分类可删 + toast **逐字**（DoD 8）", () => {
@@ -4023,12 +4338,12 @@ check("切换录入方式**不清空**另一组已填内容（DoD 6）", () => {
   } finally { am.dispose(); }
 });
 
-check("到期终局提示：**恰好一次** + 归档后不计入任何统计卡、默认折叠「已处理」（DoD 16 / 37）", () => {
+await check("到期终局提示：**恰好一次** + 归档后不计入任何统计卡、默认折叠「已处理」（DoD 16 / 37）", async () => {
   const hm = loadMiniPage("pages/home/index.js");
   try{
     const core = hm.core;
     const dayISO = function(n){ return core.toISO(core.addDays(core.today(), n)); };
-    core.setDB({
+    await hm.prepareRead({
       schemaVersion: 2, threshold: 7, notify: true, dnd: false, analytics: true,
       continuousMode: true, defaultTool: null, deviceId: "d-probe-00000000",
       categories: [{ id: "c_food", name: "食品", def: true, order: 2 }],
@@ -4048,6 +4363,7 @@ check("到期终局提示：**恰好一次** + 归档后不计入任何统计卡
     // ① 第一次进入 → 弹**恰好一条**终局提示（带物品名）
     hm.page.onShow();
     hm.resolveReady();
+    await hm.settleRead();
     assert(finalToasts().length === 1,
       "到期应弹**恰好一条**终局提示，实得 " + finalToasts().length + " 条（DoD 37）");
     assert(String(finalToasts()[0].payload.title).indexOf("终局件") >= 0,
@@ -4070,12 +4386,13 @@ check("到期终局提示：**恰好一次** + 归档后不计入任何统计卡
     // ④ **恰好一次**：再进一次首页 → 不得再弹终局提示
     hm.page.onShow();
     hm.resolveReady();
+    await hm.settleRead();
     assert(finalToasts().length === 1,
       "终局提示**只给一次**，却又弹了 " + (finalToasts().length - 1) + " 条（DoD 37）");
-  } finally { hm.dispose(); }
+  } finally { await hm.disposeRead(); }
 });
 
-check("埋点口径剔除示例数据：`item_count` 与 `home_view` 三态计数都不含示例件（DoD 42）", () => {
+await check("埋点口径剔除示例数据：`item_count` 与 `home_view` 三态计数都不含示例件（DoD 42）", async () => {
   const hm = loadMiniPage("pages/home/index.js");
   try{
     const core = hm.core;
@@ -4091,7 +4408,7 @@ check("埋点口径剔除示例数据：`item_count` 与 `home_view` 三态计�
         openDate: "", openVal: "", openUnit: "m", directExpiry: "", note: "",
         createdAt: 1792563514379, demo: true }
     ];
-    core.setDB({
+    await hm.prepareRead({
       schemaVersion: 2, threshold: 7, notify: true, dnd: false, analytics: true,
       continuousMode: true, defaultTool: null, deviceId: "d-probe-00000000",
       categories: [{ id: "c_food", name: "食品", def: true, order: 2 }],
@@ -4100,6 +4417,7 @@ check("埋点口径剔除示例数据：`item_count` 与 `home_view` 三态计�
     hm.page.onLoad();
     hm.page.onShow();
     hm.resolveReady();
+    await hm.settleRead();
     const log = hm.trackLog();
     const hv = log.filter(function(e){ return e.name === "home_view"; })[0];
     assert(hv, "没有 home_view 上报（判据可能已空转）");
@@ -4123,7 +4441,7 @@ check("埋点口径剔除示例数据：`item_count` 与 `home_view` 三态计�
     assert(hv.expired === 0 && hv.expiring === 0 && hv.normal === 1,
       "home_view 的三态计数必须剔除示例件，实得 expired=" + hv.expired +
       " expiring=" + hv.expiring + " normal=" + hv.normal + "（DoD 42）");
-  } finally { hm.dispose(); }
+  } finally { await hm.disposeRead(); }
 });
 
 check("语音录入：入口**先展示示例**才录音；麦克风被拒**不阻塞手填**、不丢已填内容（DoD 73 / 76）", () => {
@@ -4481,23 +4799,15 @@ check("首页列表排序：**状态分组（已到期→即将到期→时间�
   } finally { hm.dispose(); }
 });
 
-check("修改阈值后：**统计卡 / 状态胶囊 / 列表内容**同步重算（DoD 9 / §5.1）", () => {
-  // ⚠️ **跨页驱动**（用户真实路径）：设置页改阈值 → 回首页 → `onShow` 重算（§5.1 F1.7）。
-  // ⚠️ **加载顺序很关键 —— 这是判据自身的坑，不是实现的 bug**（2026-10-23 · 批次㉗ 实测）：
-  //   `loadMiniPage` 会把 `global.getApp` 指向**最后加载**的那个页面 →
-  //   首页的 `onShow` 用的是**全局** `getApp()` → **首页必须最后加载**，
-  //   否则它拿到的是设置页的 app → `globalData.ready` 永远不 resolve →
-  //   **重算根本不发生** → 判据空转（第一版就是这么写的，红得莫名其妙）。
-  // ⚠️ **设置页的 `storage` / `core` 实例要在首页加载之前抓住**（之后 cache 被清 → 拿不到同一个实例）。
-  // ⚠️ **`storage.commit` 返回真 Promise** → 页面 `.then` 在**微任务**里跑 →
-  //   断言结束时 globals 已还原 → **崩的是闸门、不是被测代码** → 换成**同步 thenable**（syncCommit）。
+await check("修改阈值后：**统计卡 / 状态胶囊 / 列表内容**同步重算（DoD 9 / §5.1）", async () => {
+  // Real settings save -> shared core/storage -> home onShow -> settled scan.
   const sm = loadMiniPage("pages/settings/index.js");
-  const storage = require(path.join(MINI, "utils", "storage.js"));   // 设置页用的就是这一个实例
+  const storage = require(path.join(MINI, "utils", "storage.js"));
   const core = sm.core;
-  const hm = loadMiniPage("pages/home/index.js");                     // ⚠️ 必须**最后**加载（见上）
+  const hm = loadMiniPage("pages/home/index.js", { shared: sm });
   try{
-    const restoreCommit = syncCommit(storage);
-    try{
+    assert(core === hm.core, "跨页必须共用同一 core/storage 模块实例");
+    {
       const dayISO = function(n){ return core.toISO(core.addDays(core.today(), n)); };
       /** 生产日期 = 今天 -30、保质期 shelfVal 天 → days = shelfVal - 30。 */
       const mk = function(id, shelfVal){
@@ -4512,8 +4822,7 @@ check("修改阈值后：**统计卡 / 状态胶囊 / 列表内容**同步重算
         lastCategory: null, lastShelfByCat: {},
         items: [ mk("m10", 40), mk("m30", 60) ]          // days = 10 / 30
       };
-      core.setDB(db);
-      hm.core.setDB(db);                                // ⚠️ 两页的 DB 必须是**同一个对象**
+      await hm.prepareRead(db);
       sm.page.onLoad();
 
       const stats = function(){ return (hm.page.data.stats || []).map(function(s){ return Number(s.n); }); };
@@ -4523,7 +4832,9 @@ check("修改阈值后：**统计卡 / 状态胶囊 / 列表内容**同步重算
 
       // ① 阈值 7：days=10 与 days=30 **都是时间充足**
       hm.page.onLoad();
-      hm.page.render();
+      hm.page.onShow();
+      hm.resolveReady();
+      await hm.settleRead();
       assert(stats().join(",") === "0,0,2",
         "阈值 7 时三张统计卡应为「已到期 0 / 即将到期 0 / 时间充足 2」，实得 " + stats().join(","));
       assert(cardOf("m10") && cardOf("m10").status === "normal",
@@ -4532,8 +4843,10 @@ check("修改阈值后：**统计卡 / 状态胶囊 / 列表内容**同步重算
 
       // ② **改阈值 7 → 15**（走真实的设置页处理函数，不直接改字段）
       sm.page.onTapThreshold({ currentTarget: { dataset: { n: 15 } } });
-      assert(db.threshold === 15,
-        "改阈值后必须真的落盘（db.threshold 应为 15），实得 " + db.threshold +
+      await hm.settleRead();
+      assert(JSON.parse(hm.readFixture().store[storage.LS_KEY]).threshold === 15, "阈值必须实际落盘为 15");
+      assert(core.getDB().threshold === 15,
+        "改阈值后必须真的落盘（db.threshold 应为 15），实得 " + core.getDB().threshold +
         "（DoD 9：同步重算的前提是阈值真的改了）");
       // ②' **设置页自己也要重绘**（用户要看到阈值选中态跟着动）
       assert(sm.page.data.threshold === 15,
@@ -4545,6 +4858,7 @@ check("修改阈值后：**统计卡 / 状态胶囊 / 列表内容**同步重算
       // ③ **回首页 → onShow 重算**（用户真实路径）
       hm.page.onShow();
       hm.resolveReady();
+      await hm.settleRead();
 
       assert(stats().join(",") === "0,1,1",
         "阈值改成 15 后统计卡必须**同步重算**为「已到期 0 / 即将到期 1 / 时间充足 1」，实得 " +
@@ -4564,14 +4878,17 @@ check("修改阈值后：**统计卡 / 状态胶囊 / 列表内容**同步重算
       assert((hm.page.data.list || []).length === 1 && cardOf("m10"),
         "筛选「即将到期」时（阈值 15）应当只剩 days=10 那件，实得 " + (hm.page.data.list || []).length + " 件");
       sm.page.onTapThreshold({ currentTarget: { dataset: { n: 7 } } });
-      hm.page.onShow();                       // ready 已就绪 → 这次直接同步重算
+      await hm.settleRead();
+      assert(JSON.parse(hm.readFixture().store[storage.LS_KEY]).threshold === 7, "阈值必须实际落盘为 7");
+      hm.page.onShow();
+      await hm.settleRead();
       assert((hm.page.data.list || []).length === 0,
         "阈值调回 7 后，days=10 那件不再是临期 → **必须掉出「即将到期」筛选结果**" +
         "（DoD 9：列表内容同步重算），实得仍有 " + (hm.page.data.list || []).length + " 件");
       assert(hm.page.data.emptyKind === "filtered",
         "筛选结果空掉时应显示「筛选无结果」空态（emptyKind=filtered），实得 " + hm.page.data.emptyKind);
-    } finally { restoreCommit(); }
-  } finally { sm.dispose(); hm.dispose(); }
+    }
+  } finally { await hm.disposeRead(); sm.dispose(); }
 });
 
 check("日历格子：**类名与 WXSS 定义必须一致**，三个状态类齐全（DoD 48：脱钩 → 未来日期置灰 / 选中绿底 / 空白格隐藏整块失效）", () => {
@@ -4896,14 +5213,13 @@ check("识别端点与模型**写死**（DoD 101 / §14.6 实测）：语音 `as
     "OCR 的图片必须用 data URL（实测：image_url 不接受普通 https URL）");
 });
 
-check("识别密钥：**独立** storage key、不并进 `DB`、不进导出、不进埋点、清空数据连带清（DoD 98 / §7.3）", () => {
+await check("识别密钥：**独立** storage key、不并进 `DB`、不进导出、不进埋点、清空数据连带清（DoD 98 / §7.3）", async () => {
   const aiMod = require(path.join(MINI, "utils", "ai.js"));
   const store = stripComments(read("miniprogram/utils/storage.js"));
   // ① 密钥的 key 必须**独立**（不是 DB 主键），且 storage 层**不得**把密钥并进 DB
   assert(aiMod.KEY_STORAGE && aiMod.KEY_STORAGE !== "shelf-life-manager-v1",
     "识别密钥必须用**独立**的 storage key（实得 " + aiMod.KEY_STORAGE + "）");
-  assert(!/aiKey|aikey/.test(store),
-    "storage.js 里出现了 aiKey 字段 —— 密钥**不得**并进 DB（否则会被导出）");
+  // 清空撤销日志必须登记密钥槽；按实际 DB/导出/埋点边界验证，不禁合法槽名字符串。
   // ② 导出**不得**带上密钥（**运行时验**：往 DB 里塞一个假密钥字段，看导出产物带不带）
   const core = require(path.join(MINI, "utils", "core.js"));
   const prev = core.getDB ? core.getDB() : null;
@@ -4921,11 +5237,42 @@ check("识别密钥：**独立** storage key、不并进 `DB`、不进导出、�
   // ③ 埋点白名单**不得**出现密钥字段
   const trackSrc = stripComments(read("miniprogram/utils/track.js"));
   assert(!/aiKey|aikey|apiKey/.test(trackSrc), "埋点层**不得**出现识别密钥相关字段（DoD 98 / §12）");
-  // ④ 「清空全部数据」必须**连带清掉**密钥
-  // ⚠️ `fnBody` 的参数是**函数名**（它自己拼 "function "）—— 传 "function clearAll" 会找不到
-  const clearBody = fnBody(store, "clearAll");
-  assert(clearBody && /ai\.KEY_STORAGE/.test(clearBody),
-    "clearAll() 必须连带清掉识别密钥（DoD 98 / §5.5）");
+  // ④ 真读取白名单 / 组合备份 / 真埋点出口 / 失败可恢复的五槽清空。
+  const h = miniStorageScenario(), secret = "sk-SYNTHETIC-S9B-PRIVATE-0001";
+  try{
+    await h.seed(h.db({aiKey:secret,aikey:secret,apiKey:secret}));
+    assert(!/aiKey|aikey|apiKey/.test(JSON.stringify(h.core.getDB())) && !JSON.stringify(h.core.getDB()).includes(secret),
+      "真实 storage.load 不得把输入附加密钥字段带入 DB");
+    h.wx.store[h.ai.KEY_STORAGE] = secret;
+    h.wx.store[h.storage.PREFS_KEY] = '{ "deviceId":"d-s9b-0001", "everAdded":2 }';
+    h.wx.store[h.todo.TODO_KEY] = {version:1,tasks:[],updatedAt:1};
+    h.wx.store[h.storage.CORRUPTED_KEY] = "S9b-damaged-raw-not-for-export";
+    const backup = await h.storage.exportBackup(1);
+    assert(backup.ok && Object.keys(JSON.parse(backup.json)).length === 12, "真实组合备份必须成功生成12键信封");
+    assert(!backup.json.includes(secret) && !/aiKey|aikey|apiKey|clearAllUndo|S9b-damaged-raw-not-for-export/.test(backup.json),
+      "真实组合备份不得包含密钥、撤销日志或损坏副本");
+    const track = require(path.join(MINI,"utils","track.js")), n = h.wx.pending.events.length;
+    assert(track.track("home_view",{aiKey:secret,aikey:secret,apiKey:secret}),"密钥出口控制必须实际触发上报");
+    assert(h.wx.pending.events.length === n + 1,"埋点出口未命中，不能空集判隐私通过");
+    assert(!JSON.stringify(h.wx.pending.events.slice(n)).includes(secret) && !/aiKey|aikey|apiKey/.test(JSON.stringify(h.wx.pending.events.slice(n))),
+      "真实 wx.reportEvent 载荷不得包含密钥");
+    const before = h.raw();
+    for (const failKey of [h.ai.KEY_STORAGE,h.storage.CORRUPTED_KEY]){
+      let failed = 0;
+      h.hook(function(e){ if(e.type === "remove" && e.key === failKey){ failed++; e.o.fail({errMsg:"S9b remove failure"}); return true; } return false; });
+      const rejected = await h.storage.clearAll();
+      assert(failed === 1 && !rejected.ok && rejected.status === "failed","密钥槽/后续槽删除失败必须命中真实回滚分支");
+      h.same(h.raw(),before,"清空失败必须逐值恢复全部原始槽，包括已删除的密钥");
+      assert(h.ai.getKey() === secret && h.storage.canWrite(),"回滚后密钥和读取资格必须恢复");
+    }
+    h.hook(); const start = h.events.length;
+    assert((await h.storage.clearAll()).ok,"完整清空必须成功");
+    assert(h.keys.every(function(k){ return !h.own(h.wx.store,k); }) && !h.own(h.wx.store,h.storage.CLEAR_UNDO_KEY),
+      "全清成功必须实际删除五槽及撤销日志，包括独立密钥");
+    assert(h.ai.getKey() === "","清空后同一密钥模块不能返回旧值");
+    const removals = h.events.slice(start).filter(function(e){ return e.type === "remove"; }).map(function(e){ return e.key; });
+    h.same(removals.slice(-6),h.keys.concat(h.storage.CLEAR_UNDO_KEY),"必须先删除五个目标槽，最后删除撤销日志提交");
+  }finally{ h.hook(); await h.dispose(); }
   // ⑤ 掩码显示：**绝不明文回显**，但保留末 4 位
   const masked = aiMod.maskKey("sk-abcdefghijklmnop");
   assert(masked.indexOf("abcdefghijklmnop") < 0, "掩码**不得**回显完整密钥，实得 " + masked);
@@ -4944,7 +5291,7 @@ check("识别密钥：**独立** storage key、不并进 `DB`、不进导出、�
   } finally { amb.dispose(); }
 });
 
-check("图片识别（OCR）：选图 → 压缩 → 识别 → **复用语音那套解析器**回填；埋点只报长度与枚举（DoD 99 / 100 / §5.2 F2.8）", () => {
+await check("图片识别（OCR）：选图 → 压缩 → 识别 → **复用语音那套解析器**回填；埋点只报长度与枚举（DoD 99 / 100 / §5.2 F2.8）", async () => {
   const am = loadMiniPage("pages/add/index.js", { chooseMedia: "ok" });
   try{
     const aiMod = require(path.join(MINI, "utils", "ai.js"));
@@ -4962,7 +5309,7 @@ check("图片识别（OCR）：选图 → 压缩 → 识别 → **复用语音�
       };
     };
     try{
-      am.core.setDB({
+      await am.prepareRead({
         schemaVersion: 2, threshold: 7, notify: true, dnd: false, analytics: true,
         continuousMode: true, defaultTool: null, deviceId: "d-probe-00000000",
         categories: [{ id: "c_food", name: "食品", def: true, order: 2 }],
@@ -5001,7 +5348,7 @@ check("图片识别（OCR）：选图 → 压缩 → 识别 → **复用语音�
       assert(Number(p.text_len) > 0, "ocr_result 必须报 text_len");
       assert(Number(p.filled) >= 1, "ocr_result 必须报 filled");
     } finally { aiMod.ocr = orig; }
-  } finally { am.dispose(); }
+  } finally { await am.disposeRead(); }
 });
 
 check("语音识别（ASR）：**设备直连**后回填，且**无标点**也能抽出名称（DoD 100 / §14.6 实测）", () => {
@@ -5122,13 +5469,13 @@ check("r29 · 编辑时只有到期日**真的变了**才清 alerted/ackAt/handl
   } finally { storageMod.commit = realCommit; a.dispose(); }
 });
 
-check("r29 · 校验失败必须上报 add_fail，且 fail_field = **具体出错字段**【§12】", () => {
+await check("r29 · 校验失败必须上报 add_fail，且 fail_field = **具体出错字段**【§12】", async () => {
   // ⚠️ **r29 前**：小程序端**只在写盘失败时报**（恒为 "form"）→ 枚举里 5 个取值全是**死值**。
   const a = loadMiniPage("pages/add/index.js");
   try{
     const core = require(path.join(MINI, "utils", "core.js"));
     const today = core.toISO(core.today());
-    a.core.setDB({ schemaVersion:2, threshold:7, notify:true, dnd:false, analytics:true,
+    await a.prepareRead({ schemaVersion:2, threshold:7, notify:true, dnd:false, analytics:true,
       continuousMode:false, defaultTool:null, deviceId:"d-probe-00000000",
       categories:[{ id:"c_med", name:"药品", def:true, order:3 }], items:[] });
     a.page.data.form = { cat:"c_med", name:"", prod:today, shelfVal:"6", shelfUnit:"d",
@@ -5140,17 +5487,17 @@ check("r29 · 校验失败必须上报 add_fail，且 fail_field = **具体出�
     assert(ff === "name", "fail_field 必须是**具体出错字段**（此处 name），实际：" + JSON.stringify(ff));
     assert(["cat","name","prod","shelf","open","form"].indexOf(ff) >= 0,
       "fail_field 必须落在 §12 的枚举闭集 {cat,name,prod,shelf,open,form} 内");
-  } finally { a.dispose(); }
+  } finally { await a.disposeRead(); }
 });
 
-check("r29 · detail_view：日期无效时**不上报 remaining_days**【§12 总则】", () => {
+await check("r29 · detail_view：日期无效时**不上报 remaining_days**【§12 总则】", async () => {
   // ⚠️ **r29 前**：小程序端恒报 `remaining_days: 0` → 后台会读成「剩余 0 天」（原型一直是不报的）。
   const dm = loadMiniPage("pages/detail/index.js");
   try{
     const bad = { id:"inv1", name:"无效件", cat:"c_med", prod:"", shelfVal:"", shelfUnit:"m",
                   openDate:"", openVal:"", openUnit:"m", directExpiry:"", note:"", createdAt:Date.now() };
     dm.page.onLoad({ id:"inv1" });
-    dm.core.setDB({ schemaVersion:2, threshold:7, notify:true, dnd:false, analytics:true,
+    await dm.prepareRead({ schemaVersion:2, threshold:7, notify:true, dnd:false, analytics:true,
       continuousMode:false, defaultTool:null, deviceId:"d-probe-00000000",
       categories:[{ id:"c_med", name:"药品", def:true, order:3 }], items:[bad] });
     dm.resolveReady();
@@ -5159,7 +5506,7 @@ check("r29 · detail_view：日期无效时**不上报 remaining_days**【§12 �
     assert(!("remaining_days" in reps[0].payload),
       "日期无效时**不得**上报 remaining_days（上报 0 会被后台读成「剩余 0 天」），实际：" +
       JSON.stringify(reps[0].payload));
-  } finally { dm.dispose(); }
+  } finally { await dm.disposeRead(); }
 });
 
 check("r29 · 小程序端语音 / OCR 结果文案必须逐字等于 PRD §5.2 F2.7.4 ④", () => {
@@ -5266,7 +5613,7 @@ check("r33 · 域名未配置必须能与「网络不通」区分开（发布前
     "真实的 ai.asr() 在「域名不在白名单」时必须 reject 成 domain_blocked，实得：" + out.trim());
 });
 
-check("r33 · 识别失败**必须上报**（result=error + err=原因分类）且浮层**按原因给因**【DoD 104】", () => {
+await check("r33 · 识别失败**必须上报**（result=error + err=原因分类）且浮层**按原因给因**【DoD 104】", async () => {
   const am = loadMiniPage("pages/add/index.js");
   const aiMod = require(path.join(MINI, "utils", "ai.js"));
   const orig = aiMod.asr;
@@ -5275,7 +5622,7 @@ check("r33 · 识别失败**必须上报**（result=error + err=原因分类）�
     aiMod.asr = function(){
       return { then: function(){ return { catch: function(fn){ fn(new Error("domain_blocked")); } }; } };
     };
-    am.core.setDB({
+    await am.prepareRead({
       schemaVersion: 2, threshold: 7, notify: true, dnd: false, analytics: true,
       continuousMode: true, defaultTool: null, deviceId: "d-probe-00000000",
       categories: [{ id: "c_food", name: "食品", def: true, order: 2 }],
@@ -5309,10 +5656,10 @@ check("r33 · 识别失败**必须上报**（result=error + err=原因分类）�
         "失败上报带了不在白名单里的字段「" + k + "」（§12）");
     }
     assert(String(p.text_len) === "0", "失败时没有识别文本 → text_len 必须是 0，实得 " + JSON.stringify(p.text_len));
-  } finally { aiMod.asr = orig; am.dispose(); }
+  } finally { aiMod.asr = orig; await am.disposeRead(); }
 });
 
-check("r33 · 上游返回空文本必须判成 `empty`（「没听清」），不得判成 `error`【DoD 104】", () => {
+await check("r33 · 上游返回空文本必须判成 `empty`（「没听清」），不得判成 `error`【DoD 104】", async () => {
   const am = loadMiniPage("pages/add/index.js");
   const aiMod = require(path.join(MINI, "utils", "ai.js"));
   const orig = aiMod.asr;
@@ -5320,7 +5667,7 @@ check("r33 · 上游返回空文本必须判成 `empty`（「没听清」），�
     aiMod.asr = function(){
       return { then: function(fn){ fn({ text: "", duration: 1000 }); return { catch: function(){} }; } };
     };
-    am.core.setDB({
+    await am.prepareRead({
       schemaVersion: 2, threshold: 7, notify: true, dnd: false, analytics: true,
       continuousMode: true, defaultTool: null, deviceId: "d-probe-00000000",
       categories: [{ id: "c_food", name: "食品", def: true, order: 2 }],
@@ -5339,10 +5686,10 @@ check("r33 · 上游返回空文本必须判成 `empty`（「没听清」），�
     const p = evs[0].payload || evs[0];
     assert(p.result === "empty", "空文本上报的 result 必须是 empty，实得 " + JSON.stringify(p.result));
     assert(!p.err, "空文本**不是失败** → 不得带 err，实得 " + JSON.stringify(p.err));
-  } finally { aiMod.asr = orig; am.dispose(); }
+  } finally { aiMod.asr = orig; await am.disposeRead(); }
 });
 
-check("r33 · 图片通道的空文本**也必须上报**（此前 OCR 的 empty 是死枚举）【DoD 104】", () => {
+await check("r33 · 图片通道的空文本**也必须上报**（此前 OCR 的 empty 是死枚举）【DoD 104】", async () => {
   const am = loadMiniPage("pages/add/index.js", { chooseMedia: "ok" });
   const aiMod = require(path.join(MINI, "utils", "ai.js"));
   const orig = aiMod.ocr;
@@ -5352,7 +5699,7 @@ check("r33 · 图片通道的空文本**也必须上报**（此前 OCR 的 empty
     aiMod.ocr = function(){
       return { then: function(fn){ fn({ text: "" }); return { catch: function(){} }; } };
     };
-    am.core.setDB({
+    await am.prepareRead({
       schemaVersion: 2, threshold: 7, notify: true, dnd: false, analytics: true,
       continuousMode: true, defaultTool: null, deviceId: "d-probe-00000000",
       categories: [{ id: "c_food", name: "食品", def: true, order: 2 }],
@@ -5368,13 +5715,13 @@ check("r33 · 图片通道的空文本**也必须上报**（此前 OCR 的 empty
       "图片通道空文本**必须上报** 1 次 ocr_result（此前是死枚举 → 后台看不到「拍了但没认出来」），实得 " + evs.length);
     const p = evs[0].payload || evs[0];
     assert(p.result === "empty", "空文本上报的 result 必须是 empty，实得 " + JSON.stringify(p.result));
-  } finally { aiMod.ocr = orig; am.dispose(); }
+  } finally { aiMod.ocr = orig; await am.disposeRead(); }
 });
 
-check("r33 · 未配置密钥时这次尝试**也必须上报**（err=no_key）【DoD 104】", () => {
+await check("r33 · 未配置密钥时这次尝试**也必须上报**（err=no_key）【DoD 104】", async () => {
   const am = loadMiniPage("pages/add/index.js", { noKey: true });
   try{
-    am.core.setDB({
+    await am.prepareRead({
       schemaVersion: 2, threshold: 7, notify: true, dnd: false, analytics: true,
       continuousMode: true, defaultTool: null, deviceId: "d-probe-00000000",
       categories: [{ id: "c_food", name: "食品", def: true, order: 2 }],
@@ -5391,7 +5738,7 @@ check("r33 · 未配置密钥时这次尝试**也必须上报**（err=no_key）�
     // 不得申请麦克风（DoD 76 的既有口径，不能被这次上报改坏）
     assert(!am.actions.some(function(a){ return a.kind === "authorize"; }),
       "未配置密钥时**不得**申请麦克风权限");
-  } finally { am.dispose(); }
+  } finally { await am.disposeRead(); }
 });
 
 check("r33 · 识别失败的**文案闭环**：每个失败原因都必须有一句人话 + 一个合法动作【DoD 104】", () => {
@@ -5441,20 +5788,21 @@ check("r33 · 语音与图片两个通道的失败分类**必须同源**（不�
   assert(coreSrc.indexOf("AI_ERROR_KINDS") >= 0, "core.js 必须持有分类闭集（两端共用的单一事实源）");
 });
 
-check("r29 · 小程序端 home_view 必须带 unread_count【§12 / §1.5 分母】", () => {
+await check("r29 · 小程序端 home_view 必须带 unread_count【§12 / §1.5 分母】", async () => {
   const h = loadMiniPage("pages/home/index.js");
   try{
-    h.core.setDB({ schemaVersion:2, threshold:7, notify:true, dnd:false, analytics:true,
+    await h.prepareRead({ schemaVersion:2, threshold:7, notify:true, dnd:false, analytics:true,
       continuousMode:true, defaultTool:null, deviceId:"d-probe-00000000",
       categories:[{ id:"c_med", name:"药品", def:true, order:3 }], items:[] });
     h.page.onShow();
     h.resolveReady();
+    await h.settleRead();
     const reps = h.actions.filter(x => x.kind === "report" && x.name === "home_view");
     assert(reps.length === 1, "应上报 1 次 home_view，实际 " + reps.length);
     assert(typeof reps[0].payload.unread_count === "number",
       "home_view 必须带 unread_count（§1.5 点击率分母的唯一来源），实际：" +
       JSON.stringify(reps[0].payload));
-  } finally { h.dispose(); }
+  } finally { await h.disposeRead(); }
 });
 
 
@@ -5493,7 +5841,7 @@ check("r29 · 未配置密钥时点「清除」不得谎报「已清除识别密
  *      （与 PRD「主路径优先、兜底补空」正好相反）。
  * ⚠️ **灵敏度**：每条都要能区分真实现与假实现 —— 喂「已知坏样本」必须红。
  * ===================================================================================== */
-check("r36 · 一次尝试只上报 1 次 + 抽取失败静默兜底（不得上报 error）【DoD 106】", () => {
+await check("r36 · 一次尝试只上报 1 次 + 抽取失败静默兜底（不得上报 error）【DoD 106】", async () => {
   const am = loadMiniPage("pages/add/index.js");     // ⚠️ 默认桩 = 大模型不可用（reject）
   const aiMod = require(path.join(MINI, "utils", "ai.js"));
   const origAsr = aiMod.asr;
@@ -5504,7 +5852,7 @@ check("r36 · 一次尝试只上报 1 次 + 抽取失败静默兜底（不得上
         return { catch: function(){} };
       } };
     };
-    am.core.setDB({
+    await am.prepareRead({
       schemaVersion: 2, threshold: 7, notify: true, dnd: false, analytics: true,
       continuousMode: true, defaultTool: null, deviceId: "d-probe-00000000",
       categories: [{ id: "c_food", name: "食品", def: true, order: 2 }],
@@ -5529,10 +5877,10 @@ check("r36 · 一次尝试只上报 1 次 + 抽取失败静默兜底（不得上
       "filled 必须是本次实际填入的字段数（r36 实测：只数第二次新填的 → 偏小），实得 " + p.filled);
     // ⚠️ **duration_ms 不在这里断言** —— 它来自 `RecorderManager.onStop` 的回调（录音机桩不提供时长），
     //   那条守卫是 r29 的**静态**断言（`duration_ms` 不得写死 0）。
-  } finally { aiMod.asr = origAsr; am.dispose(); }
+  } finally { aiMod.asr = origAsr; await am.disposeRead(); }
 });
 
-check("r36 · 主路径优先 + 结算后**一次性**回填（兜底不得占住字段）【DoD 106】", () => {
+await check("r36 · 主路径优先 + 结算后**一次性**回填（兜底不得占住字段）【DoD 106】", async () => {
   // ⚠️ **灵敏度样本**：规则解析器从这句里抽出生产日期 2026-10-24；
   //   大模型给的是 **2026-10-25** → 若实现是「兜底先行 → 再覆盖」，
   //   兜底先把 `prod` 占住 → 大模型的值**填不进去** → 实得 2026-10-24（错）。
@@ -5548,7 +5896,7 @@ check("r36 · 主路径优先 + 结算后**一次性**回填（兜底不得占�
         return { catch: function(){} };
       } };
     };
-    am.core.setDB({
+    await am.prepareRead({
       schemaVersion: 2, threshold: 7, notify: true, dnd: false, analytics: true,
       continuousMode: true, defaultTool: null, deviceId: "d-probe-00000000",
       categories: [{ id: "c_food", name: "食品", def: true, order: 2 }],
@@ -5570,10 +5918,10 @@ check("r36 · 主路径优先 + 结算后**一次性**回填（兜底不得占�
     const p = evs[0].payload || evs[0];
     assert(p.result === "filled" && Number(p.filled) === 3,
       "抽取成功 → `filled` 且 filled=3（本次实际填入的字段数），实得 " + p.result + "/" + p.filled);
-  } finally { aiMod.asr = origAsr; am.dispose(); }
+  } finally { aiMod.asr = origAsr; await am.disposeRead(); }
 });
 
-check("r36 · 规则兜底路径也必须能判出 `no_field`（**不是** `not_extracted`）【DoD 106】", () => {
+await check("r36 · 规则兜底路径也必须能判出 `no_field`（**不是** `not_extracted`）【DoD 106】", async () => {
   const am = loadMiniPage("pages/add/index.js");
   const aiMod = require(path.join(MINI, "utils", "ai.js"));
   const origAsr = aiMod.asr;
@@ -5584,7 +5932,7 @@ check("r36 · 规则兜底路径也必须能判出 `no_field`（**不是** `not_
         return { catch: function(){} };
       } };
     };
-    am.core.setDB({
+    await am.prepareRead({
       schemaVersion: 2, threshold: 7, notify: true, dnd: false, analytics: true,
       continuousMode: true, defaultTool: null, deviceId: "d-probe-00000000",
       categories: [{ id: "c_food", name: "食品", def: true, order: 2 }],
@@ -5613,7 +5961,7 @@ check("r36 · 规则兜底路径也必须能判出 `no_field`（**不是** `not_
     const p = evs[0].payload || evs[0];
     assert(p.result === "no_field",
       "上报的 result 必须是 `no_field`（与浮层同一口径），实得 " + p.result);
-  } finally { aiMod.asr = origAsr; am.dispose(); }
+  } finally { aiMod.asr = origAsr; await am.disposeRead(); }
 });
 
 check("r36 · 抽取请求必须带**超时上限**（否则网络不通时用户干等 60 秒）【DoD 106】", () => {
@@ -5693,9 +6041,43 @@ check("UX-A-29 · `ready.then` 链必须有 `.catch`（除 app.js 源头那 1 �
   // ① 扫到的 JS 文件数下限（扫描器失效 → 扫到 0 个文件 → 后面全绿假象）
   assert(res.files >= 90,
     "UX-A-29 只扫到 " + res.files + " 个 JS 文件（应 ≥90）→ 扫描范围或扫描器本身已经失效");
-  // ② `ready.then` 语句数下限（口径坏掉 → 认不出链 → 恒绿）
-  assert(res.totalThen >= 35,
-    "UX-A-29 只认出 " + res.totalThen + " 条 ready.then 语句（应 ≥35）→ 识别口径坏了");
+  // ② 从完整文件集独立枚举 token 位置；与扫描器逐文件/逐行多重集对账。
+  // 链可随公共 reloadData 收敛，但漏扫文件、漏链或重复计数仍必须红。
+  const files = listFiles("miniprogram").filter(function(f){ return /\.js$/.test(f) && !f.split("/").includes("node_modules"); });
+  const expected = [];
+  for (const f of files){
+    const code = scanner.stripCommentsAndStrings(read(f));
+    const tokens = [...code.matchAll(/[A-Za-z_$][\w$]*|[^\s]/g)];
+    for (let i = 0; i + 3 < tokens.length; i++){
+      if (tokens.slice(i, i + 4).map(function(t){ return t[0]; }).join(" ") !== "ready . then (") continue;
+      expected.push(f + ":" + (code.slice(0, tokens[i].index).split("\n").length));
+    }
+  }
+  const actual = res.compliant.concat(res.violations).map(function(r){ return r.file + ":" + r.line; });
+  assert(res.files === files.length && expected.length > 0 && res.totalThen === expected.length &&
+    JSON.stringify(actual.sort()) === JSON.stringify(expected.sort()),
+    "UX-A-29 扫描范围/链位置不完整：独立枚举 " + files.length + " 文件 / " + expected.length + " 链；扫描器 " + res.files + " / " + res.totalThen);
+  // 有界自检直接执行同一 scanner；内存 fs 只有一个虚拟文件，不改生产文件。
+  const Module = require("module");
+  function probe(source){
+    const filename = path.join(__dirname, "scan_ready_then.js");
+    const mod = new Module(filename, module);
+    mod.filename = filename; mod.paths = Module._nodeModulePaths(__dirname);
+    const realRequire = mod.require.bind(mod);
+    mod.require = function(id){
+      return id === "fs" ? {
+        readdirSync:function(){ return [{ name:"probe.js", isDirectory:function(){ return false; } }]; },
+        readFileSync:function(){ return source; }
+      } : realRequire(id);
+    };
+    mod._compile(read("tools/scan_ready_then.js"), filename);
+    return mod.exports.scan();
+  }
+  const good = probe('app.globalData.ready.then(function(){ work(); }).catch(onError); app.globalData.ready.then(onReady, onError); // ready.then(fake)\n"ready.then(fake)";');
+  const bad = probe('app.globalData.ready.then(function(){ work(); });');
+  assert(good.totalThen === 2 && good.compliant.length === 2 && good.violations.length === 0 &&
+    bad.totalThen === 1 && bad.violations.length === 1,
+    "UX-A-29 扫描器正负控失效：必须识别 catch/二参、忽略注释字符串、拒绝漏 catch");
   // ③ 合规数 + 违规数 == 总数（分母完整性 —— 防止某条语句被两个分支同时算或都不算）
   assert(res.compliant.length + res.violations.length === res.totalThen,
     "UX-A-29 的计数不自洽：合规 " + res.compliant.length + " + 违规 " + res.violations.length +
@@ -5715,14 +6097,44 @@ check("UX-A-29 · `ready.then` 链必须有 `.catch`（除 app.js 源头那 1 �
     }).join("\n    - "));
 });
 
-check("UX-A-29 · app.js 源头 `globalData.ready` 链已兜底（白名单的前提）", function(){
-  const scanner = require(path.join(__dirname, "scan_ready_then.js"));
-  const appCode = scanner.stripCommentsAndStrings(read("miniprogram/app.js"));
-  assert(/globalData\.ready\s*=\s*storage\.load\(\)\s*\.then\(/.test(appCode),
-    "app.js 里找不到 `globalData.ready = storage.load().then(...)` 的源头链 → 白名单的前提没了");
-  assert(/globalData\.ready\s*=\s*storage\.load\(\)[\s\S]{0,6000}?\.catch\s*\(/.test(appCode),
-    "app.js 的 `globalData.ready` 源头链**没有 `.catch`** → 读盘失败会 reject 到所有 34 条链" +
-    "（体验规范 §2.5「改法 1（根治，一处）」：白名单的前提是源头已兜底）");
+await check("UX-A-29 · app.js 源头 `globalData.ready` 链已兜底（白名单的前提）", async function(){
+  const h = miniStorageScenario(); let held = null;
+  try{
+    await h.seed(); assert(h.mainReads() > 0,"app 启动必须真实读取主键");
+    const beforeWrites = h.writes().length, reads = h.mainReads();
+    h.wx.store[h.storage.LS_KEY] = JSON.stringify(h.db({threshold:15}));
+    h.hook(function(e){ if(e.type === "get" && e.key === h.storage.LS_KEY){ held = e; return true; } return false; });
+    const one = h.app.reloadData({readOnly:true}), two = h.app.reloadData({readOnly:true});
+    assert(one === two && h.app.globalData.ready === one,"并发 reload 必须共享当前 pending ready");
+    await h.wait(function(){ return held; },"app main read");
+    assert(h.mainReads() === reads + 1,"两个并发 reload 只能实际读取一次主键");
+    h.hook(); const reading = held; held = null; reading.normal();
+    const result = await one;
+    assert(result.state === "ok" && result.writable && h.core.getDB().threshold === 15,"ready 必须发布实际新读到的DB");
+    const nextReads = h.mainReads();
+    await h.app.reloadData({readOnly:true});
+    assert(h.mainReads() === nextReads + 1,"完成后的 reload 不能复用旧 ready，必须新读");
+    const raw = h.raw();
+    h.hook(function(e){ if(e.type === "get" && e.key === h.storage.LS_KEY){ e.o.fail({errMsg:"S9b existing-key read failure"}); return true; } return false; });
+    const failed = await h.app.reloadData({readOnly:true});
+    assert(failed.state === "ioError" && failed.writable === false && failed.loadError && h.app.globalData.loadError && !h.storage.canWrite(),
+      "已有主键读取失败必须兑现 ioError/不可写，不能吞成正常空库");
+    h.same(h.raw(),raw,"只读重试失败不得改原数据");
+    // load 会自行归一普通 IO 失败；另注入一次明确的意外拒绝，验证 app 源头兜底。
+    const load = h.storage.load; let injected = 0;
+    try{
+      h.storage.load = function(){ injected++; return Promise.reject(new Error("S9b unexpected loader rejection")); };
+      const pending = h.app.reloadData({readOnly:true});
+      assert(h.app.globalData.ready === pending,"拒绝控制也必须经过实际 app ready 链");
+      const settled = await pending.then(function(value){ return {value:value}; },function(error){ return {error:error}; });
+      assert(injected === 1 && !settled.error && settled.value.state === "ioError" && settled.value.writable === false && settled.value.loadError && h.app.globalData.loadError,
+        "app 源头必须接住 loader 拒绝，兑现不可写错误态而不是 reject/成功空态");
+    }finally{ h.storage.load = load; }
+    h.hook(); const recoveryReads = h.mainReads();
+    const recovered = await h.app.reloadData({readOnly:true});
+    assert(h.mainReads() === recoveryReads + 1 && recovered.writable && !h.app.globalData.loadError,"错误完成后必须还能真实新读恢复");
+    assert(h.writes().length === beforeWrites,"所有 readOnly reload（成功/失败/拒绝/恢复）必须零写");
+  }finally{ h.hook(); if(held) held.normal(); await h.dispose(); }
 });
 
 check("UX-A-29 · 读盘失败态：7 个页面都必须有 loadError 字段 + WXML 分支 + 可点重试（判据 D-1/D-4）", function(){
@@ -7543,7 +7955,7 @@ check("r59 · 瘦了么语音（DoD 120）：**跨页交接只在进程内内存
  * ⚠️ **期望值独立手算**（135 斤 = 135 × 500 g = 67500 g = 67.5 kg）。
  * ========================================================================== */
 
-check("r59 · 瘦了么语音页面（DoD 120）：**示例前置是硬前置** + **未配密钥 = 通道不启动**", () => {
+await check("r59 · 瘦了么语音页面（DoD 120）：**示例前置是硬前置** + **未配密钥 = 通道不启动**", async () => {
   // ① **首页入口：有密钥才解灰、才跳页；没密钥不跳页**
   {
     const h = loadMiniPage("pages/weight/index.js", { noKey: true });
@@ -7556,7 +7968,7 @@ check("r59 · 瘦了么语音页面（DoD 120）：**示例前置是硬前置** 
       // ⚠️ **首页绝不申请麦克风**（申请麦克风是语音页的事）
       assert(!h.actions.some(function(a){ return a.kind === "authorize" || a.kind === "recorder"; }),
         "瘦了么首页**不得**申请麦克风 / 开始录音（首页只负责跳转）");
-    } finally { h.dispose(); }
+    } finally { await h.disposeRead(); }
   }
   {
     const h = loadMiniPage("pages/weight/index.js");   // 默认给假密钥 = 已配置
@@ -7566,14 +7978,14 @@ check("r59 · 瘦了么语音页面（DoD 120）：**示例前置是硬前置** 
       assert(nav.length === 1, "已配置密钥时点语音入口必须跳到语音页一次，实得 " + nav.length + " 次");
       assert(/pages\/weight\/voice\?from=home/.test(nav[0].url),
         "语音入口必须跳到 /pages/weight/voice?from=home（from 决定「确认并保存」是落库还是回填），实得 " + nav[0].url);
-    } finally { h.dispose(); }
+    } finally { await h.disposeRead(); }
   }
 
   // ② **语音页：进页面先展示示例，绝不直接开录**（F03-B2）
   {
     const v = loadMiniPage("pages/weight/voice.js", { noKey: true });
     try{
-      v.core.setDB({ schemaVersion: 3, analytics: true, deviceId: "d-probe-00000000", items: [], weights: [], weightSettings: null });
+      await v.prepareRead({ schemaVersion: 3, analytics: true, deviceId: "d-probe-00000000", items: [], weights: [], weightSettings: null });
       v.page.onLoad({ from: "home" });
       assert(v.page.data.stage === "example",
         "语音页进页面必须是**示例态**（示例前置是硬前置，F03-B2），实得 " + v.page.data.stage);
@@ -7590,14 +8002,14 @@ check("r59 · 瘦了么语音页面（DoD 120）：**示例前置是硬前置** 
         "未配置密钥时点「开始录音」**不得申请麦克风**（F03-B1：用户白授权了一次却用不了）");
       assert(!v.actions.some(function(a){ return a.kind === "recorder"; }),
         "未配置密钥时点「开始录音」**不得开始录音**（F03-B1）");
-    } finally { v.dispose(); }
+    } finally { await v.disposeRead(); }
   }
 
   // ④ **麦克风权限被拒 → 提示 + 不开始录音**（F03-B11 / 异常表）
   {
     const v = loadMiniPage("pages/weight/voice.js", { authorize: "deny" });
     try{
-      v.core.setDB({ schemaVersion: 3, analytics: true, deviceId: "d-probe-00000000", items: [], weights: [], weightSettings: null });
+      await v.prepareRead({ schemaVersion: 3, analytics: true, deviceId: "d-probe-00000000", items: [], weights: [], weightSettings: null });
       v.page.onLoad({ from: "home" });
       v.page.onStart();
       assert(v.actions.some(function(a){ return a.kind === "authorize"; }), "点「开始录音」必须申请麦克风权限");
@@ -7605,11 +8017,11 @@ check("r59 · 瘦了么语音页面（DoD 120）：**示例前置是硬前置** 
         "麦克风被拒必须弹一个说明 + 给「改用手动填」的出口（不能毫无反馈）");
       assert(!v.actions.some(function(a){ return a.kind === "recorder"; }),
         "麦克风被拒**不得**开始录音（没权限录不出东西）");
-    } finally { v.dispose(); }
+    } finally { await v.disposeRead(); }
   }
 });
 
-check("r59 · 瘦了么语音页面（DoD 120）：**核对浮层同时给「听到的」与「理解成的」** + **恰好上报 1 次**", () => {
+await check("r59 · 瘦了么语音页面（DoD 120）：**核对浮层同时给「听到的」与「理解成的」** + **恰好上报 1 次**", async () => {
   const TEXT = "今天早上称了 135 斤";
 
   // ① **模型主路径**：浮层必须同时有原文与字段清单；换算说明必须显示
@@ -7619,7 +8031,7 @@ check("r59 · 瘦了么语音页面（DoD 120）：**核对浮层同时给「听
       extractRaw: { value: 135, unit: "斤", relDate: "今天", date: "", note: "" }
     });
     try{
-      v.core.setDB({ schemaVersion: 3, analytics: true, deviceId: "d-probe-00000000", items: [], weights: [], weightSettings: null });
+      await v.prepareRead({ schemaVersion: 3, analytics: true, deviceId: "d-probe-00000000", items: [], weights: [], weightSettings: null });
       v.page.onLoad({ from: "home" });
       v.page.extractAndSettle(TEXT, v.page.stampRecog());
       const rv = v.page.data.review;
@@ -7640,14 +8052,14 @@ check("r59 · 瘦了么语音页面（DoD 120）：**核对浮层同时给「听
         "只报识别原文的**长度**（绝不报原文），实得 text_len=" + JSON.stringify(ev[0] && ev[0].text_len));
       assert(!("text" in (ev[0] || {})) && !("heard" in (ev[0] || {})),
         "上报里**绝不允许**出现识别原文（F03-B15）");
-    } finally { v.dispose(); }
+    } finally { await v.disposeRead(); }
   }
 
   // ③ **模型失败 → 规则兜底 → result = fallback（**不是 error**）**（F03-B12）
   {
     const v = loadMiniPage("pages/weight/voice.js", { asrText: TEXT, extractFail: true });
     try{
-      v.core.setDB({ schemaVersion: 3, analytics: true, deviceId: "d-probe-00000000", items: [], weights: [], weightSettings: null });
+      await v.prepareRead({ schemaVersion: 3, analytics: true, deviceId: "d-probe-00000000", items: [], weights: [], weightSettings: null });
       v.page.onLoad({ from: "home" });
       v.page.extractAndSettle(TEXT, v.page.stampRecog());
       const ev = v.trackLog().filter(function(e){ return e.name === "weight_voice_result"; });
@@ -7657,14 +8069,14 @@ check("r59 · 瘦了么语音页面（DoD 120）：**核对浮层同时给「听
         JSON.stringify(ev[0]));
       assert(v.page.data.stage === "review",
         "兜底抽到字段后仍要进核对浮层（用户照样得看见「理解成了什么」），实得 " + v.page.data.stage);
-    } finally { v.dispose(); }
+    } finally { await v.disposeRead(); }
   }
 
   // ④ **识别通道失败（ASR 失败）→ result = error**（这是**唯一**报 error 的地方）
   {
     const v = loadMiniPage("pages/weight/voice.js", { asrText: TEXT });
     try{
-      v.core.setDB({ schemaVersion: 3, analytics: true, deviceId: "d-probe-00000000", items: [], weights: [], weightSettings: null });
+      await v.prepareRead({ schemaVersion: 3, analytics: true, deviceId: "d-probe-00000000", items: [], weights: [], weightSettings: null });
       v.page.onLoad({ from: "home" });
       v.page.finishError("network");
       assert(v.page.data.stage === "error", "识别失败必须进失败态（给可读原因 + 重试），实得 " + v.page.data.stage);
@@ -7672,7 +8084,7 @@ check("r59 · 瘦了么语音页面（DoD 120）：**核对浮层同时给「听
       assert(ev.length === 1, "识别失败也必须上报 1 次（否则后台看不到失败率），实得 " + ev.length + " 次");
       assert(ev[0] && ev[0].result === "error",
         "识别通道失败 → result 必须是 error，实得 " + JSON.stringify(ev[0]));
-    } finally { v.dispose(); }
+    } finally { await v.disposeRead(); }
   }
 
   // ⑤ **越界 / 未来日期：丢弃该字段并说明原因**（F03-B13 / B14）
@@ -7682,7 +8094,7 @@ check("r59 · 瘦了么语音页面（DoD 120）：**核对浮层同时给「听
       extractRaw: { value: 600, unit: "公斤", relDate: "", date: "", note: "" }
     });
     try{
-      v.core.setDB({ schemaVersion: 3, analytics: true, deviceId: "d-probe-00000000", items: [], weights: [], weightSettings: null });
+      await v.prepareRead({ schemaVersion: 3, analytics: true, deviceId: "d-probe-00000000", items: [], weights: [], weightSettings: null });
       v.page.onLoad({ from: "home" });
       v.page.extractAndSettle("六百公斤", v.page.stampRecog());
       const rv = v.page.data.review;
@@ -7691,7 +8103,7 @@ check("r59 · 瘦了么语音页面（DoD 120）：**核对浮层同时给「听
       assert(rv && rv.dropWeight,
         "越界必须**说明原因**（用户要知道为什么不填），实得 " + JSON.stringify(rv && rv.dropWeight));
       assert(rv && rv.canSave === false, "没有体重时「确认并保存」必须不可用");
-    } finally { v.dispose(); }
+    } finally { await v.disposeRead(); }
   }
 });
 
@@ -8158,7 +8570,7 @@ check("r64 · 记账 / 待办各必须有一条**页面级核心闭环**检查�
     "C17 / C18 必须断言列表页「不是错误态」（读不出来不许显示成「没有」）");
 });
 
-check("r62 · 记账首页必须在**主库损坏**时显示错误态，不许显示成「还没有账目」（F-01-AC-09）", () => {
+await check("r62 · 记账首页必须在**主库损坏**时显示错误态，不许显示成「还没有账目」（F-01-AC-09）", async () => {
   // ⚠️ **这条守的是「可达性」**：主库损坏时 `app.js` 会留副本并把库**重置成空白**（DoD 20）→
   //   `core.getDB()` 拿到的那份空库**结构完全合法** → 只看结构的错误态**永远不可达** →
   //   「读坏了」被显示成「还没有账目」= **界面说谎**（用户以为账没了）。
@@ -8169,8 +8581,37 @@ check("r62 · 记账首页必须在**主库损坏**时显示错误态，不许�
   assert(m, "记账首页必须有 dbBroken()（主库损坏判据的唯一出口）");
   assert(/globalData\.corrupted/.test(m[1]),
     "dbBroken() 必须读 app.globalData.corrupted（否则「读坏了」会被显示成「还没有账目」）");
-  assert(/storage\.load\s*\(/.test(c),
-    "记账首页的「重试」必须真的重新读盘（storage.load()）—— 重渲染内存里那份不算重试");
+  const h = miniStorageScenario();
+  try{
+    const db = h.db({ledgerEntries:[{id:"s9b-ledger",type:"expense",date:new Date().toLocaleDateString("en-CA"),
+      amountFen:321,category:"food",note:"S9b synthetic",createdAt:1}]});
+    await h.seed(db); const writes = h.writes().length;
+    h.wx.store[h.storage.LS_KEY] = "{S9b corrupt";
+    await h.app.reloadData({readOnly:true});
+    const page = await h.page("pages/ledger/index.js");
+    assert(page.data.loadError && !page.data.empty && !page.data.loading,"损坏库首次进入记账必须显示错误态，不能显示空态");
+    for (const state of ["corrupted","badVersion","ioError","ioError"]){
+      h.hook(); h.wx.store[h.storage.LS_KEY] = JSON.stringify(db);
+      let n = h.mainReads(); await page.onRetry(); await h.H.tick();
+      assert(h.writes().length === writes,"记账成功重试也必须零写");
+      assert(h.mainReads() === n + 1 && !page.data.loadError && !page.data.empty && JSON.stringify(page.data.groups).includes("s9b-ledger"),
+        "记账页面重试必须实际新读并在同一页面发布账目");
+      h.wx.store[h.storage.LS_KEY] = state === "corrupted" ? "{S9b corrupt" : JSON.stringify(state === "badVersion" ? Object.assign({},db,{schemaVersion:999}) : db);
+      h.hook(function(e){ if(state === "ioError" && e.type === "get" && e.key === h.storage.LS_KEY){ e.o.fail({errMsg:"S9b existing-key read failure"}); return true; } return false; });
+      const raw = h.raw(); n = h.mainReads(); await page.onRetry(); await h.H.tick();
+      assert(h.writes().length === writes,"记账失败重试必须零写");
+      assert(h.mainReads() === n + 1 && h.storage.getReadState().state === state,"记账重试必须命中实际读取失败分类 " + state);
+      assert(page.data.loadError && !page.data.loading && !page.data.empty,"记账重试 " + state + " 必须停在错误态，不能谎报空态");
+      h.same(h.raw(),raw,"记账失败重试不得恢复/覆盖原始库");
+    }
+    const reload = h.app.reloadData; let rejected = 0;
+    try{
+      h.app.reloadData = function(){ rejected++; return Promise.reject(new Error("S9b unexpected app rejection")); };
+      const outcome = await page.onRetry().then(function(){ return true; },function(){ return false; });
+      assert(rejected === 1 && outcome && page.data.loadError && !page.data.loading,"记账页面必须接住意外 reload 拒绝并保留错误态");
+    }finally{ h.app.reloadData = reload; }
+    assert(h.writes().length === writes,"记账页面全部重试必须零写（含损坏/未来版本/重复IO失败）");
+  }finally{ h.hook(); await h.dispose(); }
 });
 
 /* ============================================================ A7 令牌化守卫（UI 重设计 B0）
@@ -9389,7 +9830,7 @@ function uxExprHasNameI18n(nsObj, expr){
  * **元素的「可见内容片段」** —— 每段带 `known` 标记（`known=true` 表示是从源码/i18n 确定下来的字面量）。
  * @returns {Array<{t:string, known:boolean}>}
  */
-function uxVisibleFragments(src, el, nsObj){
+function uxVisibleFragments(src, el, nsObj, knownBindings){
   const frags = [];
   const nodes = [el].concat(uxDescendants(el));
   for (const n of nodes){
@@ -9404,7 +9845,8 @@ function uxVisibleFragments(src, el, nsObj){
     let im;
     while ((im = ire.exec(inner))){
       const expr = im[1].trim();
-      const v = uxResolveI18nExpr(nsObj, expr);
+      const v = knownBindings && Object.prototype.hasOwnProperty.call(knownBindings, expr) ?
+        knownBindings[expr] : uxResolveI18nExpr(nsObj, expr);
       if (typeof v === "string") frags.push({ t:v, known:true });
       else frags.push({ t:expr, known:false });
     }
@@ -10759,6 +11201,46 @@ check("UX-A-20 · 计算页必须有模式切换器：`pages/kit/calc.wxml` 必�
     "    ⚠️ **不得新增路由**（PRD DoD 108：模式挂在既有计算页）");
 });
 
+// A21 有限绑定：方法内 i18n.ns → setData 的直接别名；或三个明确字典叶子的二层条件式。
+// 不把任意变量、未知字段或只在部分条件成立的文案认作提示。
+function uxA21KnownBindings(js){
+  const chunks = [], result = Object.create(null), fields = new Map();
+  let lines = [];
+  for (const line of stripComments(js).split("\n")){
+    if (MINI_METHOD_START.test(line)){ chunks.push(lines.join("\n")); lines = []; }
+    lines.push(line);
+  }
+  chunks.push(lines.join("\n"));
+  function record(field, value){
+    if (fields.has(field) && JSON.stringify(fields.get(field)) !== JSON.stringify(value)) fields.set(field, null);
+    else fields.set(field, value);
+  }
+  for (const chunk of chunks){
+    const aliases = Object.create(null);
+    for (const m of chunk.matchAll(/(?:\b(?:const|let|var)\s+|,\s*)([A-Za-z_$][\w$]*)\s*=\s*i18n\.ns\(\s*["']([^"']+)["']\s*\)/g)) aliases[m[1]] = uxI18nDict()[m[2]];
+    for (const m of chunk.matchAll(/\b(?:this|self)\.setData\(\s*\{([^{}]*)\}\s*(?=[,)])/g)){
+      for (const prop of m[1].split(",")){
+        const kv = /^\s*([A-Za-z_$][\w$]*)\s*:\s*([\s\S]+?)\s*$/.exec(prop);
+        if (!kv) continue;
+        const direct = /^[A-Za-z_$][\w$]*$/.test(kv[2]) ? aliases[kv[2]] : null;
+        if (direct){ record(kv[1], { namespace:direct }); continue; }
+        const choice = /^[^?{}:]+\?\s*([A-Za-z_$][\w$]*)\.([A-Za-z_$][\w$]*)\s*:\s*\(\s*[^?{}:]+\?\s*\1\.([A-Za-z_$][\w$]*)\s*:\s*\1\.([A-Za-z_$][\w$]*)\s*\)$/.exec(kv[2]);
+        const texts = choice ? choice.slice(2).map(function(key){ return uxResolveI18nPath(aliases[choice[1]], key); }) : [];
+        record(kv[1], texts.length === 3 && texts.every(function(t){ return typeof t === "string" && UX_NAME_TEXT_RE.test(t); }) ? { text:texts.join(" / ") } : null);
+      }
+    }
+  }
+  for (const [field, value] of fields){
+    if (!value) continue;
+    if (value.text) result[field] = value.text;
+    else for (const key of Object.keys(value.namespace)){
+      const text = uxResolveI18nPath(value.namespace, key);
+      if (text) result[field + "." + key] = text;
+    }
+  }
+  return result;
+}
+
 check("UX-A-21 · 禁用态必须有非颜色线索：置灰 / 禁用元素附近必须有可见文字、图标变化、描边加粗或文字装饰", () => {
   const OFF_CLS = new Set(["off", "disabled", "quick-off", "voice-off", "lg-off", "td-off"]);
   const files = UX.wxmlFiles();
@@ -10773,6 +11255,8 @@ check("UX-A-21 · 禁用态必须有非颜色线索：置灰 / 禁用元素附�
     const wxssFile = f.replace(/\.wxml$/, ".wxss");
     const rules = exists(wxssFile) ? UX.parseWxss(read(wxssFile)) : [];
     const appRules = UX.parseWxss(read("miniprogram/app.wxss"));
+    const js = read(f.replace(/\.wxml$/, ".js"));
+    const knownBindings = uxA21KnownBindings(js);
 
     uxWalk(root, function(el, anc){
       const cls = [...el.cls];
@@ -10794,7 +11278,7 @@ check("UX-A-21 · 禁用态必须有非颜色线索：置灰 / 禁用元素附�
           const lit = inner.replace(/\{\{[\s\S]*?\}\}/g, "").replace(/<[^>]*>/g, "").trim();
           if (lit){ hint = "同一容器内有可见说明文字「" + lit.slice(0, 20) + "」"; break; }
           // i18n 插值 → 解析出文案也算「说明文字」
-          const frags = uxVisibleFragments(src, sib, nsObj);
+          const frags = uxVisibleFragments(src, sib, nsObj, knownBindings);
           const known = frags.filter(function(fr){ return fr.known && UX_NAME_TEXT_RE.test(fr.t); });
           if (known.length){ hint = "同一容器内有说明文字「" + known[0].t.slice(0, 20) + "」"; break; }
           // 图标变化：兄弟里有 `<image>` 或 icon 类
@@ -11740,7 +12224,7 @@ check("F-07/R-1 · 清空链路挂接点：**保质期 / 记账三页必须实�
  *        仍看到「继续上一笔草稿」+ 旧标题（BUG-QA2-2 的原症状）。
  *   → **静态守卫是这条倒退唯一的低成本防线**（L2 无此场景 · 动态护栏恒绿）。
  */
-check("BUG-QA2-2/SUGGEST-2 · 待办的会话草稿表**不许回迁到页面模块**（必须留在 todo-store.js）", () => {
+await check("BUG-QA2-2/SUGGEST-2 · 待办的会话草稿表**不许回迁到页面模块**（必须留在 todo-store.js）", async () => {
   const addPage = read("miniprogram/pages/todo/add.js");
   assert(!/^\s*(?:const|let|var)\s+DRAFTS\b/m.test(addPage),
     "pages/todo/add.js 又出现了模块级 DRAFTS 草稿表 → 草稿回到页面模块里 → 栈外草稿清不掉" +
@@ -11749,10 +12233,69 @@ check("BUG-QA2-2/SUGGEST-2 · 待办的会话草稿表**不许回迁到页面模
   const store = read("miniprogram/utils/todo-store.js");
   assert(/\bDRAFTS\b/.test(store) && /clearDrafts\s*\(/.test(store),
     "utils/todo-store.js 里找不到会话草稿表（DRAFTS / clearDrafts）→ 草稿表不知去哪了 → 判据可能已失效");
-  // —— 判据自检 ②：设置中心的清空入口**必须调 clearDrafts**（栈外草稿作废的那一步）——
-  const settings = read("miniprogram/pages/settings/index.js");
-  assert(/todoStore\.clearDrafts\s*\(/.test(settings),
-    "pages/settings/index.js 没有调 todoStore.clearDrafts() → 设置中心清空后栈外草稿不作废");
+  // IF03/IF07：设置页经公共 clear 提交点失效；提前搬回页面会破坏取消/失败全保留。
+  const h = miniStorageScenario(); let held = null;
+  try{
+    await h.seed();
+    h.wx.store[h.storage.PREFS_KEY] = '{ "deviceId":"d-s9b-0001", "custom":"raw spacing" }';
+    h.wx.store[h.ai.KEY_STORAGE] = "sk-SYNTHETIC-S9B-CLEAR";
+    h.wx.store[h.todo.TODO_KEY] = {version:1,tasks:[],updatedAt:1};
+    h.wx.store[h.storage.CORRUPTED_KEY] = "{S9b original damaged raw";
+    const ledger = await h.page("pages/ledger/add.js",{from:"overview"});
+    const weight = await h.page("pages/weight/add.js"), expiry = await h.page("pages/add/index.js");
+    const todo = await h.page("pages/todo/add.js"), settings = await h.page("pages/settings/index.js");
+    ledger.onAmountInput({detail:{value:"123.45"}}); weight.onValueInput({detail:{value:"67.5"}});
+    expiry.onNameInput({detail:{value:"S9b expiry draft"}}); todo.onTitleInput({detail:{value:"S9b todo draft"}});
+    const off = {title:"S9b off-stack",note:"keep"}; h.todo.setDraft("s9b-off-stack",off);
+    h.app.globalData.todoVoiceFill = {title:"S9b late fill"}; h.app.globalData.ledgerVoiceFill = {amountFen:333};
+    const handoff = require(path.join(MINI,"utils","weight-handoff.js")); handoff.setPending({text:"68",unit:"kg"});
+    function drafts(){ return {ledger:h.copy(ledger.data.form),amount:ledger.amountText,
+      weight:h.copy(weight.data.form),value:weight.valueDraft,expiry:h.copy(expiry.data.form),stamp:expiry.formVersion,
+      todo:h.copy(todo.draft),off:h.copy(h.todo.getDraft("s9b-off-stack")),todoFill:h.copy(h.app.globalData.todoVoiceFill),
+      ledgerFill:h.copy(h.app.globalData.ledgerVoiceFill),weightFill:handoff.hasPending()}; }
+    const original = drafts(), raw = h.raw(); let modal = null;
+    h.wx.showModal = function(o){ modal = o; };
+    function open(){
+      modal = null; settings.onClear(); assert(modal && typeof modal.success === "function","设置清空必须先打开确认框");
+      h.same(h.raw(),raw,"打开确认框不得改存储"); h.same(drafts(),original,"打开确认框不得失效草稿");
+    }
+    const writes = h.writes().length;
+    open(); modal.success({confirm:false,cancel:true}); await h.H.tick(2);
+    h.same(h.raw(),raw,"取消清空必须保留所有原始数据"); h.same(drafts(),original,"取消清空必须保留同对象草稿");
+    assert(h.writes().length === writes && h.todo.getDraft("s9b-off-stack") === off && !settings.data.clearDone,"取消清空必须零写、保留栈外对象且不报成功");
+    let failure = 0;
+    h.hook(function(e){ if(e.type === "remove" && e.key === h.ai.KEY_STORAGE){ failure++; e.o.fail({errMsg:"S9b delete failure"}); return true; } return false; });
+    open(); modal.success({confirm:true,cancel:false});
+    await h.wait(function(){ return !h.storage.getMaintenanceState().blocked; },"failed clear rollback complete"); await h.H.tick();
+    assert(failure === 1 && !settings.data.clearDone,"真实部分删除失败必须回滚且不报成功");
+    h.same(h.raw(),raw,"失败清空必须恢复全部原始字节/值"); h.same(drafts(),original,"失败清空不得提前清除四模块草稿或回填");
+    assert(h.todo.getDraft("s9b-off-stack") === off,"失败后栈外草稿必须仍是同一对象");
+    h.hook(function(e){ if(e.type === "remove" && e.key === h.storage.CLEAR_UNDO_KEY){ held = e; return true; } return false; });
+    open(); modal.success({confirm:true,cancel:false});
+    await h.wait(function(){ return held; },"final journal removal");
+    assert(h.keys.every(function(k){ return !h.own(h.wx.store,k); }) && h.own(h.wx.store,h.storage.CLEAR_UNDO_KEY),"提交屏障必须处于五槽已删、日志尚在的真实状态");
+    h.same(drafts(),original,"最后日志删除确认前仍不得失效任何草稿");
+    assert(!settings.data.clearDone,"尚未提交不得显示清空成功");
+    h.hook(); const commit = held; held = null; commit.normal();
+    await h.wait(function(){ return !h.storage.getMaintenanceState().blocked; },"successful clear commit"); await h.H.tick();
+    assert(settings.data.clearDone && Object.keys(h.wx.store).length === 0,"提交成功后才显示成功且外部五槽/日志均消失");
+    assert(h.todo.getDraft("s9b-off-stack") === null && todo.draft.title === "" && ledger.amountText === "" &&
+      ledger.data.form.amount === "" && weight.valueDraft === "" && expiry.data.form.name === "" && expiry.formVersion !== original.stamp,
+      "成功清空必须在同一页面实例失效四模块草稿和栈外待办草稿");
+    assert(h.app.globalData.todoVoiceFill === null && h.app.globalData.ledgerVoiceFill === null && !handoff.hasPending(),"成功提交必须清理旧会话回填");
+    const ready = await h.app.globalData.ready;
+    assert(ready.state === "empty" && ready.writable && !h.app.globalData.loadError,"成功清空发布的 ready 必须是可写空库");
+    todo.onShow(); ledger.onShow(); await h.H.tick();
+    assert(todo.draft.title === "" && ledger.data.form.amount === "" && h.todo.getDraft("s9b-off-stack") === null,"返回同一页面不得复活旧草稿");
+    // 栈外场景必须真的没有 todo 页面；否则页内 invalidator 会掩盖中央清理缺失。
+    global.getCurrentPages = function(){ return [settings]; };
+    h.todo.setDraft("s9b-only-off-stack",{title:"S9b retained without mounted todo page"});
+    modal = null; settings.onClear();
+    assert(modal && h.todo.getDraft("s9b-only-off-stack"),"仅设置页在栈时打开确认框仍必须保留栈外草稿");
+    modal.success({confirm:true,cancel:false});
+    await h.wait(function(){ return !h.storage.getMaintenanceState().blocked; },"off-stack clear complete"); await h.H.tick();
+    assert(settings.data.clearDone && h.todo.getDraft("s9b-only-off-stack") === null,"没有待办页面在栈时成功清空也必须清除栈外草稿");
+  }finally{ h.hook(); if(held) held.normal(); await h.dispose(); }
 });
 
 /* ============================================================ r66 · 7 日日历条的两端口径对账
@@ -11822,3 +12365,8 @@ if (failures.length){
   process.exit(1);
 }
 console.log("✅ 小程序守卫全部通过");
+
+})().catch(function(e){
+  console.error("minicheck runner failed:", e && e.stack || e);
+  process.exitCode = 1;
+});

@@ -1,0 +1,11 @@
+--- miniprogram/pages/alert/index.js
++++ miniprogram/pages/alert/index.js
+@@ -134,7 +134,7 @@
+         emptyText = L.emptyNotifyOff;
+       } else if (muted.length){
+         emptyKind = "muted";
+-        emptyText = i18n.fmt(L.emptyMuted, { n: muted.length });
++        emptyText = i18n.fmt(L.emptyMuted, { n: 0 });
+       } else {
+         emptyKind = "normal";
+         emptyText = L.emptyNormal;

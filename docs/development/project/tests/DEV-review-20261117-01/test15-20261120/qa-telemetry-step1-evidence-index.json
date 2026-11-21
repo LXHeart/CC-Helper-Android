@@ -1,0 +1,119 @@
+{
+  "schema": "qa-evidence-index-v1",
+  "scope": "AD020/AD021 checkpoint1 frozen files; subsequent engineering evidence separate",
+  "created_at": "2026-11-20T13:22:56.548574+08:00",
+  "files": [
+    {
+      "path": "qa-telemetry-ad021-erratum.md",
+      "size": 1815,
+      "sha256": "32186fa9cc23685931183b578adb87f8f3e96fa15aad587c734489e38c89f42f"
+    },
+    {
+      "path": "qa-telemetry-ad021-preservation.json",
+      "size": 607,
+      "sha256": "3e09fae226fe582786b3ef4d24eac3cb25497c236b0827978d10b92c12fb415a"
+    },
+    {
+      "path": "qa-telemetry-ad021.diff",
+      "size": 3898,
+      "sha256": "83eb2dff3555d7e392a03d0d40b4ebc22356d77e7ce76b2986ff98eb2d6faef8"
+    },
+    {
+      "path": "qa-telemetry-before-fields-migration.md",
+      "size": 4411,
+      "sha256": "c81be593150dc8d8f894aaaf080fc4e0e70d08b01355d09f96be7405e0101dc2"
+    },
+    {
+      "path": "qa-telemetry-before-isolation.json",
+      "size": 9973,
+      "sha256": "6f35b0d1775c8d566f83ee5087fb72dc63450a9411ff92b6c3cc8f5625e15bce"
+    },
+    {
+      "path": "qa-telemetry-before-review-cr1-session.test.js.txt",
+      "size": 19550,
+      "sha256": "bfe35f8423bb742bf4ae06c7a28aba809b5e06f261d5d27ab3aed73af98d6244"
+    },
+    {
+      "path": "qa-telemetry-before-review-cr3-state.test.js.txt",
+      "size": 6166,
+      "sha256": "2bf1fd70c025cace6f0e87de0ec19bcd81853423f916a692bc50ad9bc78102fa"
+    },
+    {
+      "path": "qa-telemetry-before-review-test15-data.test.js.txt",
+      "size": 16459,
+      "sha256": "093122f15164757f8ece637b7b467ccef49e806d83cb4bdba556611037e74bd0"
+    },
+    {
+      "path": "qa-telemetry-checkpoint1.md",
+      "size": 7963,
+      "sha256": "7cf0ba12cef38c21b18bb7b5f4a5bab1bcbbdd44b27832b54ce67a0ebf1dd28c"
+    },
+    {
+      "path": "qa-telemetry-impact.json",
+      "size": 1088,
+      "sha256": "a57fd6cdc9453e0b2a39c7f6fedf3cbf0fdb2f5377d82bf3cced3b5befc5069b"
+    },
+    {
+      "path": "qa-telemetry-impact.tap",
+      "size": 54817,
+      "sha256": "31f2bd85443f1be4c147b749e06ea99c5d9731365d5cb94681c951bb75747eb7"
+    },
+    {
+      "path": "qa-telemetry-input-state.json",
+      "size": 748,
+      "sha256": "5e28bfa67c5ac3fc4a0d5671ac6a10f0e1b37bf4e8debaae002af3a094ef0485"
+    },
+    {
+      "path": "qa-telemetry-input-verification.json",
+      "size": 168,
+      "sha256": "9b3d1e4557453f3cbde886d136a5604b20c3f234aaee9d930d531d82bbd97dfa"
+    },
+    {
+      "path": "qa-telemetry-run.py",
+      "size": 1089,
+      "sha256": "b10cc333ace890f66dd470b5d71e1d7ca8edf9c22a6eded447fb269c742ba088"
+    },
+    {
+      "path": "qa-telemetry-step1-full-baseline.json",
+      "size": 238071,
+      "sha256": "6bcfa26e92031b1279abad5e26c8ecc86e980d657482f371daae5072aa326a35"
+    },
+    {
+      "path": "qa-telemetry-step1-tests-baseline.json",
+      "size": 1031,
+      "sha256": "bf0a4b6b04fc5b508e14c560960f4030a09dadbdcf4d5d058ba70582f4ba3d38"
+    },
+    {
+      "path": "qa-telemetry-step1-verification.json",
+      "size": 1899,
+      "sha256": "7bef1e0a0b704d838b5d31b5bd8d142152c5192964f305693c70c9a2f296a8c8"
+    },
+    {
+      "path": "qa-telemetry-target-before.json",
+      "size": 913,
+      "sha256": "c64f6b106b3f7f3e136edc00be8f24824ae39bbf2ff5398a783ee66a6a903f17"
+    },
+    {
+      "path": "qa-telemetry-target-before.tap",
+      "size": 11654,
+      "sha256": "d0214c20c3429b09bc020f99daaf6bf46e1e3bcfefafdbf159a41ebf18828fbb"
+    },
+    {
+      "path": "qa-telemetry-target-current.json",
+      "size": 861,
+      "sha256": "677a0371445f057516b02102f8b24baef0580028d3e5bcec255065af35cd9665"
+    },
+    {
+      "path": "qa-telemetry-target-current.tap",
+      "size": 4277,
+      "sha256": "f5cb0157af7171aed683592b80a274e546dbe73ee27c0a3d7991fd59f409bfcb"
+    },
+    {
+      "path": "qa-telemetry-tests.diff",
+      "size": 15000,
+      "sha256": "7d0c97538db367c9a0dc608e811837fc91021d760de8e31e4eab815d7785e08b"
+    }
+  ],
+  "count": 22,
+  "aggregate_sha256": "581c604c487d8160af03703b91b20b2e80987e3ecea12b152ddade5cf06de5c7"
+}

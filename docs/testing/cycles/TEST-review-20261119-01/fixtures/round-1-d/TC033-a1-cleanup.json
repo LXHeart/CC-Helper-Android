@@ -1,0 +1,91 @@
+{
+  "paths": [
+    {
+      "path": "http://usr/TR19D-A.png",
+      "existed": true,
+      "exists": false
+    },
+    {
+      "path": "http://usr/TR19D-B.png",
+      "existed": true,
+      "exists": false
+    },
+    {
+      "path": "http://usr/TR19D-small.png",
+      "existed": true,
+      "exists": false
+    },
+    {
+      "path": "http://usr/TR19D-wide.png",
+      "existed": true,
+      "exists": false
+    },
+    {
+      "path": "http://usr/TR19D-h8000.png",
+      "existed": true,
+      "exists": false
+    },
+    {
+      "path": "http://usr/TR19D-plus1.png",
+      "existed": true,
+      "exists": false
+    },
+    {
+      "path": "http://usr/TR19D-grid.png",
+      "existed": true,
+      "exists": false
+    },
+    {
+      "path": "http://usr/TR19D-alpha.png",
+      "existed": true,
+      "exists": false
+    },
+    {
+      "path": "http://usr/TR19D-water.png",
+      "existed": true,
+      "exists": false
+    },
+    {
+      "path": "http://tmp/zlVkVLKwLVJS39428b237c7a7ffb816f82bfd581e242.jpg",
+      "existed": false,
+      "exists": false
+    },
+    {
+      "path": "http://usr/cc-helper-work/work-1795112458166-1-u6g0rx08l.jpg",
+      "existed": false,
+      "exists": false
+    },
+    {
+      "path": "http://tmp/t3aGkTUbSoo139428b237c7a7ffb816f82bfd581e242.jpg",
+      "existed": false,
+      "exists": false
+    },
+    {
+      "path": "http://usr/cc-helper-work/work-1795112459551-2-0svdkssn8r0f.jpg",
+      "existed": false,
+      "exists": false
+    },
+    {
+      "path": "http://tmp/h1cWTnIC4N4Oeee6944ea9153166f82020eb01f608fb.jpg",
+      "existed": false,
+      "exists": false
+    },
+    {
+      "path": "http://usr/cc-helper-work/work-1795112461483-3-ftoddayhvla.jpg",
+      "existed": false,
+      "exists": false
+    },
+    {
+      "path": "http://tmp/IbUuS8awqq0Feee6944ea9153166f82020eb01f608fb.jpg",
+      "existed": false,
+      "exists": false
+    },
+    {
+      "path": "http://usr/cc-helper-work/work-1795112467776-4-e5psijpv5is.jpg",
+      "existed": false,
+      "exists": false
+    }
+  ],
+  "remaining": [],
+  "pending": []
+}

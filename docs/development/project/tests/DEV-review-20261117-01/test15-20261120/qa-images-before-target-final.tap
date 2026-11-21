@@ -1,0 +1,149 @@
+TAP version 13
+# Subtest: TI01 TEST15 two503x307 batches name product paths1to9 and keep official move/release
+not ok 1 - TI01 TEST15 two503x307 batches name product paths1to9 and keep official move/release
+  ---
+  duration_ms: 9.396
+  type: 'test'
+  location: '/private/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/test15-images-before-s3gyraqx/miniprogram/tests/review-b2-collage.test.js:165:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   NaN,
+    +   NaN,
+    +   NaN,
+    +   NaN,
+    +   NaN,
+    +   NaN,
+    +   NaN,
+    +   NaN,
+    +   NaN
+    -   1,
+    -   2,
+    -   3,
+    -   4,
+    -   5,
+    -   6,
+    -   7,
+    -   8,
+    -   9
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 1
+    1: 2
+    2: 3
+    3: 4
+    4: 5
+    5: 6
+    6: 7
+    7: 8
+    8: 9
+  actual:
+    0: NaN
+    1: NaN
+    2: NaN
+    3: NaN
+    4: NaN
+    5: NaN
+    6: NaN
+    7: NaN
+    8: NaN
+  operator: 'deepStrictEqual'
+  stack: |-
+    /private/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/test15-images-before-s3gyraqx/miniprogram/tests/review-b2-collage.test.js:173:10
+    async using (/private/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/test15-images-before-s3gyraqx/miniprogram/tests/review-b2-collage.test.js:22:57)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: TI04 tile draws multiple30degree staggered rows; switching tr restores one mark and settings
+not ok 2 - TI04 tile draws multiple30degree staggered rows; switching tr restores one mark and settings
+  ---
+  duration_ms: 6.983208
+  type: 'test'
+  location: '/private/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/test15-images-before-s3gyraqx/miniprogram/tests/review-test15-images.test.js:6:1'
+  failureType: 'testCodeFailure'
+  error: 'tile must actually draw multiple marks, not merely be in the menu'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (/private/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/test15-images-before-s3gyraqx/miniprogram/tests/review-test15-images.test.js:9:58)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+# Subtest: TI02 cold-style cleanup deletes new and legacy owned names but retains active and foreign files
+not ok 3 - TI02 cold-style cleanup deletes new and legacy owned names but retains active and foreign files
+  ---
+  duration_ms: 1.367375
+  type: 'test'
+  location: '/private/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/test15-images-before-s3gyraqx/miniprogram/tests/review-test15-images.test.js:16:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+    + Set(1) {
+    - Set(3) {
+        '/qa-test15-images/cc-helper-work/work-1700000000000-1-abc.png',
+    -   '/qa-test15-images/cc-helper-work/work-1700000000001-2-abc-grid-9.png',
+    -   '/qa-test15-images/cc-helper-work/work-1700000000002-3-abc-grid-16.png'
+      }
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual:
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (/private/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/test15-images-before-s3gyraqx/miniprogram/tests/review-test15-images.test.js:21:90)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: TI02 grid numbering does not alter ordinary shared output names or permit out-of-range suffix
+not ok 4 - TI02 grid numbering does not alter ordinary shared output names or permit out-of-range suffix
+  ---
+  duration_ms: 6.397458
+  type: 'test'
+  location: '/private/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/test15-images-before-s3gyraqx/miniprogram/tests/review-test15-images.test.js:23:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The expression evaluated to a falsy value:
+    
+      assert.ok(p.endsWith('-grid-'+n+'.png'))
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (/private/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/test15-images-before-s3gyraqx/miniprogram/tests/review-test15-images.test.js:25:200)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 0
+# fail 4
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 80.8135

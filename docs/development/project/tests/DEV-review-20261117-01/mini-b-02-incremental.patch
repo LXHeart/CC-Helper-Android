@@ -1,0 +1,12 @@
+--- a/miniprogram/utils/kit-img.js
++++ b/miniprogram/utils/kit-img.js
+@@ -99,8 +99,7 @@
+     if (!canvas){ reject(new Error(ERR.EXPORT_FAILED)); return; }
+     wx.canvasToTempFilePath({
+       canvas: canvas,
+-      x: 0, y: 0,
+-      width: canvas.width, height: canvas.height,
++      // 使用默认完整源区域；源裁切尺寸不能用逻辑像素宽高代替页面显示坐标。
+       destWidth: canvas.width, destHeight: canvas.height,
+       fileType: fmt === "jpg" ? "jpg" : (fmt === "png" ? "png" : "webp"),
+       quality: typeof quality === "number" ? quality : 0.92,

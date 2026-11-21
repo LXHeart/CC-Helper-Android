@@ -1,0 +1,326 @@
+{
+  "time": "2026-11-19T19:52:17.437Z",
+  "path": "pages/home/index",
+  "pageId": 3930,
+  "scrollTop": 0,
+  "query": {},
+  "stack": [
+    "pages/overview/index",
+    "pages/home/index"
+  ],
+  "data": {
+    "loading": false,
+    "loadError": false,
+    "L": {
+      "title": "保质期管家",
+      "bell": "提醒中心",
+      "bellLabel": "提醒中心，{n} 条待处理",
+      "emptyIcoLabel": "空状态插画",
+      "logoLabel": "品牌图标",
+      "statsTitle": "",
+      "statExpired": "已到期",
+      "statExpiring": "即将到期",
+      "statNormal": "时间充足",
+      "statNoteOpen": "其中 {n} 件按开封后期限计算",
+      "catTitle": "物品分类",
+      "catHint": "点击分类可筛选",
+      "listTitle": "物品倒计时",
+      "all": "全部",
+      "filterAll": "当前筛选：全部",
+      "filterPrefix": "当前筛选：",
+      "filterStatusAll": "全部状态",
+      "filterHandledOn": "含已处理",
+      "catDeletedNotice": "原分类已删除，已显示全部分类",
+      "savedNotShown": "物品已保存，当前筛选未显示。",
+      "savedNotShownBtn": "查看刚保存的物品",
+      "moreHint": "还有 {n} 件，往下滑查看更多",
+      "addItem": "添加物品",
+      "favHint": "添加到「我的小程序」，下次回来查看更方便",
+      "favClose": "关闭提示",
+      "emptyTitle": "还没有物品",
+      "emptyDesc": "记下家里东西的到期日，之后自动帮你倒计时",
+      "emptyHint": "点下方 + 添加第一件",
+      "emptyDeletedTitle": "你删掉物品了",
+      "emptyDeletedDesc": "要不要记点新的？",
+      "emptyDeletedHint": "删掉的物品无法恢复",
+      "emptyHandledTitle": "你已经处理掉 {n} 件物品了",
+      "emptyHandledDesc": "要不要记点新的？",
+      "emptyFilteredTitle": "该筛选下暂无物品",
+      "emptyFilteredDesc": "当前筛选：{x}",
+      "clearFilter": "清除筛选",
+      "showHandled": "显示已处理（{n}）",
+      "hideHandled": "收起已处理",
+      "handledBadge": "已处理",
+      "demoBadge": "示例",
+      "mutedBadge": "已停止提醒",
+      "sourceShelf": "保质期倒计时",
+      "sourceOpen": "开封后倒计时",
+      "sourceDirect": "到期日直填",
+      "statusExpired": "已过期",
+      "statusExpiring": "即将到期",
+      "statusNormal": "时间充足",
+      "statusInvalid": "日期无效",
+      "loadError": "数据读取失败",
+      "loadErrorHint": "数据可能已损坏。重试一下，或清空后重新开始",
+      "retry": "重试",
+      "weekTitle": "前后 7 天",
+      "weekHint": "每天有多少东西到期",
+      "weekDays": [
+        "日",
+        "一",
+        "二",
+        "三",
+        "四",
+        "五",
+        "六"
+      ],
+      "weekCount": "{n} 件",
+      "weekTodayEmpty": "今天",
+      "weekPastEmpty": "已过",
+      "weekFutureEmpty": "—",
+      "weekHintToday": "今天",
+      "weekHintPast": "已过",
+      "weekHintFuture": "将至",
+      "weekAria": "{m}月{d}日 {hint} {cnt}",
+      "weekAriaCount": "到期 {n} 件",
+      "weekAriaNone": "无到期",
+      "weekOnlyToday": "只有今天可以筛选",
+      "ledgerDays": "近 7 天记了 {n} 天账"
+    },
+    "stats": [
+      {
+        "key": "expired",
+        "label": "已到期",
+        "n": 0,
+        "zero": true
+      },
+      {
+        "key": "expiring",
+        "label": "即将到期",
+        "n": 4,
+        "zero": false
+      },
+      {
+        "key": "normal",
+        "label": "时间充足",
+        "n": 0,
+        "zero": true
+      }
+    ],
+    "chips": [
+      {
+        "id": "all",
+        "name": "全部",
+        "on": true
+      },
+      {
+        "id": "c_cos",
+        "name": "化妆品",
+        "on": false
+      },
+      {
+        "id": "c_food",
+        "name": "食品",
+        "on": false
+      },
+      {
+        "id": "c_med",
+        "name": "药品",
+        "on": false
+      }
+    ],
+    "filterText": "全部 · 全部状态",
+    "list": [
+      {
+        "id": "TR19-E1-047-A",
+        "name": "TR19-E1-047-A",
+        "catName": "食品",
+        "demo": false,
+        "handled": false,
+        "muted": false,
+        "num": "2",
+        "unit": "天",
+        "status": "expiring",
+        "statusLabel": "即将到期",
+        "source": "到期日直填",
+        "cls": "expiring"
+      },
+      {
+        "id": "TR19-E1-047-B",
+        "name": "TR19-E1-047-B",
+        "catName": "药品",
+        "demo": false,
+        "handled": false,
+        "muted": false,
+        "num": "2",
+        "unit": "天",
+        "status": "expiring",
+        "statusLabel": "即将到期",
+        "source": "到期日直填",
+        "cls": "expiring"
+      },
+      {
+        "id": "TR19-E1-047-C",
+        "name": "TR19-E1-047-C",
+        "catName": "食品",
+        "demo": false,
+        "handled": false,
+        "muted": true,
+        "num": "2",
+        "unit": "天",
+        "status": "expiring",
+        "statusLabel": "即将到期",
+        "source": "到期日直填",
+        "cls": "expiring"
+      },
+      {
+        "id": "TR19-E1-047-unscanned",
+        "name": "TR19-E1-047-unscanned",
+        "catName": "食品",
+        "demo": false,
+        "handled": false,
+        "muted": false,
+        "num": "2",
+        "unit": "天",
+        "status": "expiring",
+        "statusLabel": "即将到期",
+        "source": "到期日直填",
+        "cls": "expiring"
+      },
+      {
+        "id": "TR19-E1-047-invalid",
+        "name": "TR19-E1-047-invalid",
+        "catName": "食品",
+        "demo": false,
+        "handled": false,
+        "muted": false,
+        "num": "—",
+        "unit": "日期无效",
+        "status": "invalid",
+        "statusLabel": "日期无效",
+        "source": "保质期倒计时",
+        "cls": "invalid"
+      }
+    ],
+    "total": 5,
+    "hasMore": false,
+    "moreHint": "",
+    "emptyKind": "",
+    "emptyTitle": "",
+    "emptyDesc": "",
+    "emptyHint": "",
+    "badge": 3,
+    "bellAria": "提醒中心，3 条待处理",
+    "showFav": false,
+    "handledCount": 1,
+    "showHandled": false,
+    "handledToggleText": "显示已处理（1）",
+    "savedNotice": false,
+    "savedId": "",
+    "week": [
+      {
+        "iso": "2026-11-17",
+        "day": 17,
+        "wd": "二",
+        "cnt": "已过",
+        "cls": "past",
+        "isToday": false,
+        "aria": "11月17日 已过 无到期"
+      },
+      {
+        "iso": "2026-11-18",
+        "day": 18,
+        "wd": "三",
+        "cnt": "已过",
+        "cls": "past",
+        "isToday": false,
+        "aria": "11月18日 已过 无到期"
+      },
+      {
+        "iso": "2026-11-19",
+        "day": 19,
+        "wd": "四",
+        "cnt": "已过",
+        "cls": "past",
+        "isToday": false,
+        "aria": "11月19日 已过 无到期"
+      },
+      {
+        "iso": "2026-11-20",
+        "day": 20,
+        "wd": "五",
+        "cnt": "今天",
+        "cls": "today",
+        "isToday": true,
+        "aria": "11月20日 今天 无到期"
+      },
+      {
+        "iso": "2026-11-21",
+        "day": 21,
+        "wd": "六",
+        "cnt": "—",
+        "cls": "future",
+        "isToday": false,
+        "aria": "11月21日 将至 无到期"
+      },
+      {
+        "iso": "2026-11-22",
+        "day": 22,
+        "wd": "日",
+        "cnt": "5 件",
+        "cls": "future",
+        "isToday": false,
+        "aria": "11月22日 将至 到期 5 件"
+      },
+      {
+        "iso": "2026-11-23",
+        "day": 23,
+        "wd": "一",
+        "cnt": "—",
+        "cls": "future",
+        "isToday": false,
+        "aria": "11月23日 将至 无到期"
+      }
+    ],
+    "__webviewId__": 3930,
+    "openNote": ""
+  },
+  "storage": [
+    {
+      "key": "shelf-life-manager-v1",
+      "exists": true,
+      "type": "string",
+      "value": "{\"schemaVersion\":5,\"threshold\":15,\"notify\":true,\"dnd\":false,\"analytics\":false,\"continuousMode\":false,\"categories\":[{\"id\":\"c_food\",\"name\":\"食品\",\"def\":true,\"order\":2},{\"id\":\"c_cos\",\"name\":\"化妆品\",\"def\":true,\"order\":1},{\"id\":\"c_med\",\"name\":\"药品\",\"def\":true,\"order\":3}],\"items\":[{\"id\":\"TR19-E1-047-A\",\"name\":\"TR19-E1-047-A\",\"cat\":\"c_food\",\"directExpiry\":\"2026-11-22\",\"createdAt\":1795104000000,\"alerted\":\"3|T3|T7|T15|T30\",\"ackAt\":null,\"handledAt\":null,\"demo\":false},{\"id\":\"TR19-E1-047-B\",\"name\":\"TR19-E1-047-B\",\"cat\":\"c_med\",\"directExpiry\":\"2026-11-22\",\"createdAt\":1795104000000,\"alerted\":\"3|T3|T7|T15|T30\",\"ackAt\":null,\"handledAt\":null,\"demo\":false},{\"id\":\"TR19-E1-047-C\",\"name\":\"TR19-E1-047-C\",\"cat\":\"c_food\",\"directExpiry\":\"2026-11-22\",\"createdAt\":1795104000000,\"alerted\":\"3|T3|T7|T15|T30\",\"ackAt\":1795117864281,\"handledAt\":null,\"demo\":false},{\"id\":\"TR19-E1-047-invalid\",\"name\":\"TR19-E1-047-invalid\",\"cat\":\"c_food\",\"directExpiry\":\"bad\",\"createdAt\":1795104000000,\"alerted\":\"3|T3|T7|T15|T30\",\"ackAt\":null,\"handledAt\":null,\"demo\":false},{\"id\":\"TR19-E1-047-handled\",\"name\":\"TR19-E1-047-handled\",\"cat\":\"c_food\",\"directExpiry\":\"2026-11-22\",\"createdAt\":1795104000000,\"alerted\":\"3|T3|T7|T15|T30\",\"ackAt\":null,\"handledAt\":1795117864281,\"demo\":false},{\"id\":\"TR19-E1-047-unscanned\",\"name\":\"TR19-E1-047-unscanned\",\"cat\":\"c_food\",\"directExpiry\":\"2026-11-22\",\"createdAt\":1795104000000,\"alerted\":\"3|T15\",\"ackAt\":null,\"handledAt\":null,\"demo\":false}],\"weights\":[],\"ledgerEntries\":[],\"weightSettings\":{\"unit\":\"jin\",\"heightCm\":null,\"targetWeightG\":null,\"targetDate\":\"\",\"onboarded\":true},\"deviceId\":\"TR19-E1\",\"lastCategory\":null,\"lastShelfByCat\":{}}"
+    },
+    {
+      "key": "shelf-life-manager-v1_prefs",
+      "exists": true,
+      "type": "string",
+      "value": "{\"analytics\":false,\"continuousMode\":false,\"notify\":true,\"dnd\":false,\"threshold\":15,\"everAdded\":0,\"favHintOff\":false,\"deviceId\":\"TR19-E1\"}"
+    },
+    {
+      "key": "shelf-life-manager-v1_todo",
+      "exists": true,
+      "type": "string",
+      "value": "{\"version\":1,\"tasks\":[],\"updatedAt\":1795117874349}"
+    },
+    {
+      "key": "shelf-life-manager-v1_corrupted",
+      "exists": false,
+      "type": "string",
+      "value": ""
+    },
+    {
+      "key": "shelf-life-manager-v1_aikey",
+      "exists": false,
+      "type": "string",
+      "value": ""
+    },
+    {
+      "key": "shelf-life-manager-v1_clear_undo",
+      "exists": false,
+      "type": "string",
+      "value": ""
+    }
+  ]
+}

@@ -1,0 +1,382 @@
+FILE miniprogram/pages/kit/img.wxml SHA256 ebf922834a5fc38c762b569f12386de192b5e395519d8822ea94d10369ab78fb
+1: <!-- P8 百宝箱 · 图片工具页（压缩 / 尺寸格式 / 水印） -->
+2: <view class="page">
+3:   <!-- 空态：选图 -->
+4:   <view class="card" wx:if="{{!hasImg}}">
+5:     <view class="empty">
+6:       <!-- ⚠️ **无障碍（UX-A-04 · 体验规范 §3.3.2）**：空态插画是**装饰图**
+7:            *   → 小程序**不支持 `aria-hidden`** → **躲不掉** → 自己带名称。 -->
+8:       <image class="empty-big" src="/assets/icons/img.png" mode="aspectFit"
+9:              aria-role="img" aria-label="{{L.emptyImgLabel}}" />
+10:       <view class="empty-title">{{L.img.pickOne}}</view>
+11:       <view class="hint center">{{L.img.pickHint}}</view>
+12:       <button class="btn-primary" bindtap="onPick" disabled="{{picking}}" loading="{{picking}}">{{L.img.pickOne}}</button>
+13:     </view>
+14:   </view>
+15: 
+16:   <block wx:else>
+17:     <!-- 预览 -->
+18:     <view class="card">
+19:       <image wx:if="{{resultPath}}" class="cv" src="{{resultPath}}" mode="aspectFit" style="width:{{canvasW}}px;height:{{canvasH}}px;" />
+20:       <canvas type="2d" id="cv" class="cv" hidden="{{!!resultPath}}"
+21:               style="width:{{canvasW}}px;height:{{canvasH}}px;"></canvas>
+22:       <view class="meta">{{origText}}</view>
+23:       <button class="btn-ghost" bindtap="onPick" disabled="{{picking || saving}}" loading="{{picking}}">{{L.img.pickAgain}}</button>
+24:       <view class="err" wx:if="{{shrunkText}}">{{shrunkText}}</view>
+25:     </view>
+26: 
+27:     <!-- 压缩 -->
+28:     <view class="card" wx:if="{{mode === 'compress'}}">
+29:       <view class="row">
+30:         <view class="label">{{L.img.targetLabel}}</view>
+31:         <input class="input" type="number" value="{{targetKB}}" bindinput="onTargetKB" disabled="{{saving}}" focus-class="input-focus" />
+32:         <view class="unit">{{L.img.kbUnit}}</view>
+33:       </view>
+34:       <view class="err" wx:if="{{targetError}}">{{targetError}}</view>
+
+FILE miniprogram/pages/kit/collage.wxml SHA256 c59184e25b61afef0487d05b1f62d6fbc3254c2114164b595da95f64379d8ade
+28:   <view class="hint" wx:if="{{imageError}}">{{imageError}}</view>
+29:   <block wx:if="{{mode === 'grid' && hasImg}}">
+30:     <view class="card">
+31:       <canvas type="2d" id="cv" class="cv" style="width:{{canvasW}}px;height:{{canvasH}}px;"></canvas>
+32:     </view>
+33:     <view class="card">
+34:       <view class="row">
+35:         <view class="label">{{L.collage.splitLabel}}</view>
+36:         <view class="seg" aria-role="tablist">
+37:           <button style="width:44px;min-width:44px;max-width:44px;padding:0;flex:0 0 44px;" disabled="{{exporting}}" class="seg-item {{cols === item ? 'on' : ''}}" aria-role="tab" wx:for="{{colOpts}}" wx:key="*this"
+38:                 data-v="{{item}}" bindtap="onCols">{{item}}×{{item}}</button>
+39:         </view>
+40:       </view>
+41:       <view class="hint">{{L.collage.splitHint}}</view>
+42:       <button class="btn-ghost" bindtap="onPick" disabled="{{picking || exporting}}">{{L.img.pickAgain}}</button>
+43:       <button class="btn-primary {{!ready || picking || exporting || overflow ? 'disabled' : ''}}" bindtap="onExport" disabled="{{!ready || picking || exporting || overflow}}" loading="{{exporting}}">{{L.img.export}}</button>
+44:     </view>
+45:   </block>
+46: 
+47:   <block wx:if="{{mode === 'stitch' && imgs.length}}">
+48:     <view class="card">
+49:       <canvas type="2d" id="cv" class="cv" style="width:{{canvasW}}px;height:{{canvasH}}px;"></canvas>
+50:     </view>
+51:     <view class="meta">{{countText}} · {{sizeText}}</view>
+52:     <view class="hint" wx:if="{{imgs.length === 1}}">{{L.collage.singleImage}}</view>
+53:     <view class="hint" wx:if="{{overflow}}">{{L.collage.overflow}}</view>
+54:     <button class="btn-ghost" bindtap="onPick" disabled="{{picking || exporting || imgs.length >= 20}}" loading="{{picking}}">{{imgs.length >= 20 ? L.collage.imageLimit : L.collage.addImages}}</button>
+55:     <view class="card">
+56:       <view class="thumb" wx:for="{{imgs}}" wx:key="id">
+57:         <image src="{{item.path}}" mode="aspectFit" style="width:80rpx;height:80rpx;margin-right:16rpx;" aria-label="{{index + 1}}" />
+58:         <view class="thumb-main">
+59:           <view class="thumb-name">{{index + 1}}.</view>
+60:           <view class="thumb-sub">{{item.w}}×{{item.h}}</view>
+61:         </view>
+62:         <view class="ops">
+63:           <!-- ⚠️ **无障碍（UX-A-03 · 体验规范 §3.3.1 #8~#10）**：这三个是**纯符号**
+64:            *   （↑ / ↓ / ✕，没有可见文字）→ 读屏只会读到箭头 → 必须挂 `aria-label`
+65:            *   → 复用 `kit.collage` 里已有的同义键（值与规范建议逐字一致）。 -->
+66:           <button disabled="{{exporting || index === 0}}" style="padding:0;width:44px;min-width:44px;max-width:44px;flex:0 0 44px;" class="op-btn" data-i="{{index}}" data-dir="up" bindtap="onMove" aria-label="{{L.collage.moveUp}}">↑</button>
+67:           <button disabled="{{exporting || index === imgs.length - 1}}" style="padding:0;width:44px;min-width:44px;max-width:44px;flex:0 0 44px;" class="op-btn" data-i="{{index}}" data-dir="down" bindtap="onMove" aria-label="{{L.collage.moveDown}}">↓</button>
+68:           <button disabled="{{exporting}}" style="padding:0;width:44px;min-width:44px;max-width:44px;flex:0 0 44px;" class="op-btn danger" data-i="{{index}}" bindtap="onRemove" aria-label="{{L.collage.remove}}">✕</button>
+69:         </view>
+70:       </view>
+71:     </view>
+72:     <view class="card">
+73:       <view class="row">
+74:         <view class="label">{{L.collage.gapLabel}}</view>
+75:         <view class="seg" aria-role="tablist">
+76:           <button style="width:44px;min-width:44px;max-width:44px;padding:0;flex:0 0 44px;" disabled="{{exporting}}" class="seg-item {{gapPx === item ? 'on' : ''}}" aria-role="tab" wx:for="{{gapOpts}}" wx:key="*this"
+77:                 data-v="{{item}}" bindtap="onGap">{{item}}px</button>
+78:         </view>
+79:       </view>
+80:       <view class="row">
+81:         <view class="label">{{L.collage.widthLabel}}</view>
+82:         <input class="input" type="number" value="{{stitchWidth}}" disabled="{{exporting}}" bindinput="onStitchWidth" focus-class="input-focus" />
+83:       </view>
+84:       <view class="hint">{{L.collage.widthHint}}</view>
+85:       <button class="btn-primary {{!ready || picking || exporting || overflow ? 'disabled' : ''}}" bindtap="onExport" disabled="{{!ready || picking || exporting || overflow}}" loading="{{exporting}}">{{L.img.export}}</button>
+86:     </view>
+87:   </block>
+88:   <view class="card" wx:if="{{progressText || exportSummary}}">
+89:     <view class="hint" wx:if="{{progressText}}">{{progressText}}</view>
+90:     <view class="meta" wx:if="{{exportSummary}}">{{exportSummary}}</view>
+91:     <view class="hint" wx:for="{{exportResults}}" wx:key="index">{{item.text}}</view>
+92:   </view>
+93: </view>
+
+FILE miniprogram/pages/kit/collage.wxss SHA256 8eb0897fc530b18a2fbfa7e42981523586c8efbf720fd3c089427fad116890a3
+10: }
+11: .seg{ display:flex; flex:1; min-width:0; flex-wrap:wrap; }
+12: .seg-item{
+13:   min-width:44px; height:44px; line-height:44px; text-align:center; margin:0 8rpx;
+14:   border:2rpx solid #e8dfd1; border-radius:16rpx; font-size:26rpx; color:#6a635a;
+15: }
+16: /* ⚠️ **无障碍（UX-A-18 · 体验规范 §3.3.5 · DoD 38）**：选中态不能只靠颜色表意 → 追加**加粗**。 */
+17: .seg-item.on{ background:#4d3045; border-color:#4d3045; color:#FFFFFF; font-weight:700; }
+18: 
+
+FILE miniprogram/pages/overview/index.wxml SHA256 fb3c21da2996da5024e998a7e16da5729d90d3d0f1cc227be68b5fb8bddf1e52
+4: <view class="page ov-page">
+5:   <!-- ⚠️ **加载态 ≠ 空态**（§14.5 / DoD 47）：读盘未就绪时只显示加载态 -->
+6:   <view class="loading" wx:if="{{loading}}">{{L.loading}}</view>
+7: 
+8:   <!-- ⚠️ **r39 · 读盘失败态**（体验规范 §2.5 · 判据 D-1/D-4/D-6）：
+9:    *   必须**排在 `loading` 之后、内容之前**，且**不得**复用空态文案
+10:    *   （说「没有」= 谎报 = 用户以为是自己没记过）。 -->
+11:   <view wx:elif="{{maintenance}}" class="card err-card">
+12:     <view class="err-t">{{R.clearRecoveryTitle}}</view>
+13:     <view class="err-h">{{maintenanceText}}</view>
+14:     <button class="btn-ghost retry-btn" loading="{{maintenanceBusy}}" disabled="{{maintenanceBusy}}" bindtap="onRecoverClear">{{R.clearRecoveryRetry}}</button>
+15:   </view>
+16:   <view wx:elif="{{loadError}}" class="card err-card">
+17:     <view class="err-t">{{L.loadError}}</view>
+18:     <view class="err-h">{{L.loadErrorHint}}</view>
+19:     <button class="btn-ghost retry-btn" bindtap="onRetry">{{L.retry}}</button>
+20:   </view>
+
+FILE miniprogram/pages/overview/index.js SHA256 30aee492ffaadef2562e103e59540ed86dde739ba0ada8c5c020b32996108543
+225:   },
+226: 
+227:   renderMaintenance(){
+228:     const state = storage.getMaintenanceState(), R = i18n.ns("settings");
+229:     const busy = state.blocked && state.status !== "recoveryRequired" && state.status !== "outcomeUnknown";
+230:     this.setData({ maintenance: state.blocked, maintenanceBusy: busy, R: R,
+231:       maintenanceText: state.status === "outcomeUnknown" ? R.clearOutcomeUnknown : (busy ? R.clearWorking : R.clearRecoveryHint) });
+232:     if (state.blocked) this.setData({ loading: false });
+233:     return state.blocked;
+234:   },
+235: 
+
+FILE miniprogram/i18n/index.js SHA256 fe9db6268b2f357407bb14d0d7b60d5266be4170d37f98fbfe19ca738cfe27ed
+1227:     clearFailedTitle: "数据未清空",
+1228:     clearFailedHint: "原有数据与草稿已保留。以下项目未能完成清空，请稍后重试。",
+1229:     clearRecoveryTitle: "数据维护中",
+1230:     clearWorking: "正在处理数据，请稍候。原有草稿暂时保留。",
+1231:     clearRecoveryHint: "数据恢复未完成，暂时无法保存或导出。原有草稿已保留，请重试恢复。",
+1232:     clearOutcomeUnknown: "清空结果尚未确认，暂时无法保存或导出。请重试恢复以确认数据状态。",
+1233:     clearRecoveryRetry: "重试恢复",
+1234:     clearPreserved: "原有数据与草稿已保留",
+1235:     clearFailJournal: "数据恢复记录",
+1236:     /** 失败项的人话标签（键名 → 人话；**只给键名，不给任何数据内容**）。 */
+
+FILE miniprogram/utils/track.js SHA256 ae17164bc75b033a833a4411c48b3103b03f758ee3e5e69561647d3ab459338b
+69:   const db = core.getDB();
+70:   // ① 使用数据开关（唯一例外是 `analytics_toggle`，用 `opts.force` 旁路这一道门）
+71:   if (!o.force && db && db.analytics === false) return false;
+72:   // ② `device_id` 未就绪 → 不上报（**永远不旁路**：数据没就绪就上报 = 污染口径）
+73:   const devId = db && db.deviceId;
+74:   if (!devId) return false;
+75:   const allow = ALLOWED[name];
+76:   if (!allow) return false;          // 未登记的事件 → 不发（防止拼错事件名静默发出去）
+77: 
+78:   const payload = {
+79:     session_id: SESSION_ID,
+80:     device_id: devId,
+81:     // ⚠️ **所有事件的 `item_count` 均剔除 `demo: true` 的示例物品**（§1.5 北极星口径）
+82:     item_count: db.items.filter(function(x){ return x.demo !== true; }).length
+83:   };
+
+FILE miniprogram/utils/alerts.js SHA256 dcf62f1928bac992db5ea8fc1e6096efa7320e2a3cc625558465d50dd5586ed1
+112:  *
+113:  * @returns {Array} 终局提示列表（同步返回，页面当同步对象用）
+114:  */
+115: function scanFinals(){
+116:   if (!storage.canWrite()) return [];
+117:   const finals = [];
+118:   const changed = passFinals(core.getDB(), finals); // ① 同步段：乐观归档（幂等）
+119:   if (changed){
+120:     storage.commitInternal(function(){              // ② 排队段：复核补归档 + 必然落盘
+121:       const repair = [];
+122:       passFinals(core.getDB(), repair);
+123:       return storage.save(core.getDB(), true);      // 静默写（内部状态）
+124:     });
+125:   }
+126:   return finals;
+127: }
+
+FILE miniprogram/app.js SHA256 1cbcd85102215828e410a2530a74d57d968af30be1e9453692e23c70f75c40e9
+50:   onLaunch(){
+51:     return this.reloadData({ readOnly: false });
+52:   },
+53: 
+54:   // Every completed retry gets a new read. Only concurrent requests share a promise.
+55:   reloadData(options){
+56:     if (this._reloadPending) return this._reloadPending;
+57:     const self = this;
+58:     const startup = !!(options && options.readOnly === false);
+59:     const beforeLoad = startup ? storage.recoverPendingClear() : Promise.resolve();
+60:     let version;
+61:     const pending = beforeLoad.then(function(){
+62:       version = self._dataVersion || 0;
+63:       return storage.load({ recoverCorrupted: startup });
+64:     }).then(function(res){
+65:       if (version !== (self._dataVersion || 0)) return self.globalData.ready;
+66:       self.globalData.maintenance = res.maintenance || null;
+67:       self.globalData.loadError = !!res.loadError;
+68:       self.globalData.corrupted = !!res.corrupted;
+69:       if (startup && res.recovered){
+70:         wx.showToast({ title: i18n.t("toast.dataCorrupted"), icon: "none", duration: 2000 });
+71:       }
+72:       if (startup && res.writable && res.deviceIdFresh){
+73:         return storage.save(res.db, true, { keepCorrupted: true }).then(function(){ return res; });
+74:       }
+75:       return res;
+76:     }).catch(function(){
+77:       self.globalData.loadError = true;
+78:       return { db: core.getDB(), state: "ioError", writable: false, loadError: true, corrupted: false };
+79:     });
+80:     this._reloadPending = pending;
+81:     this.globalData.ready = pending;
+82:     pending.then(function(){ if (self._reloadPending === pending) self._reloadPending = null; });
+83:     return pending;
+84:   },
+85: 
+
+FILE miniprogram/utils/storage.js SHA256 19ffee133573fba60afc7d1fe93af16f08f823570b14e274b613c0f3635aece0
+568: }
+569: 
+570: /** D-221: one immutable, complete undo journal; its removal commits the clear. */
+571: const CLEAR_SLOTS = [
+572:   { slot: "main", key: LS_KEY }, { slot: "prefs", key: PREFS_KEY },
+573:   { slot: "aiKey", key: ai.KEY_STORAGE }, { slot: "todo", key: todoStore.TODO_KEY },
+574:   { slot: "corrupted", key: CORRUPTED_KEY }
+575: ];
+
+FILE miniprogram/utils/storage.js SHA256 19ffee133573fba60afc7d1fe93af16f08f823570b14e274b613c0f3635aece0
+624: function invalidateSessionState(scope){
+625:   scope = scope || "all";
+626:   const all = scope === "all";
+627:   const app = typeof getApp === "function" ? getApp() : null;
+628:   if (all || scope === "todo"){
+629:     todoStore.clearDrafts();
+630:     if (app && app.globalData){ app.globalData.todoVoiceFill = null; app.globalData.todoLocate = null; }
+631:   }
+632:   if (all || scope === "ledger"){
+633:     if (app && app.globalData) app.globalData.ledgerVoiceFill = null;
+634:   }
+635:   if (all) require("./weight-handoff.js").takePending();
+636:   if (typeof getCurrentPages !== "function") return;
+637:   getCurrentPages().forEach(function(page){
+638:     const route = String(page && page.route || "").replace(/^\//, "");
+639:     if (!page || route === "pages/settings/index" || typeof page.onRecoverClear === "function") return;
+640:     if (!all && route.indexOf("pages/" + scope + "/") !== 0) return;
+641:     if (typeof page.invalidateSessionState === "function") page.invalidateSessionState();
+642:   });
+643: }
+644: runtime.setSessionInvalidator(invalidateSessionState);
+
+FILE miniprogram/utils/storage.js SHA256 19ffee133573fba60afc7d1fe93af16f08f823570b14e274b613c0f3635aece0
+656: function finishCleared(){
+657:   core.setDB({
+658:     schemaVersion: core.DEFAULTS.schemaVersion, threshold: core.DEFAULTS.threshold,
+659:     notify: core.DEFAULTS.notify, dnd: core.DEFAULTS.dnd, analytics: core.DEFAULTS.analytics,
+660:     continuousMode: core.DEFAULTS.continuousMode, lastCategory: null, lastShelfByCat: {},
+661:     deviceId: (core.getDB() && core.getDB().deviceId) || newDeviceId(),
+662:     categories: core.DEFAULTS.categories.map(function(c){ return Object.assign({}, c); }),
+663:     items: [], weights: [], weightSettings: weight.normSettings(null), ledgerEntries: []
+664:   });
+665:   EVER_ADDED = 0;
+666:   FAV_HINT_OFF = false;
+667:   readState = "empty";
+668:   moduleErrors = {};
+669:   CLEAR_SLOTS.forEach(function(target){ runtime.remember(target.key, { state: runtime.ABSENT }); });
+670:   publishReady({ db: core.getDB(), state: "empty", writable: true, moduleErrors: {}, loadError: false });
+671:   // The gate remains closed until all old callbacks and page drafts are invalidated.
+672:   invalidateSessionState("all");
+673:   unresolved = "";
+674:   memoryBeforeClear = null;
+675:   runtime.open();
+676:   return clearResult("cleared");
+677: }
+678: async function finishRestored(reason, failures){
+679:   // A real reread refreshes read qualification; never write/seed here.
+
+FILE miniprogram/pages/ledger/index.js SHA256 458c87c4cd2568ea74ab8797c98e9f1e8d3de8e6055fac0534fc6f194256f63b
+310: 
+311:   /** 重试（读盘失败 → 重新读一遍，**不许显示空态**）。 */
+312:   onRetry(){
+313:     this.setData({ loading: true, loadError: false });
+314:     const self = this;
+315:     return getApp().reloadData({ readOnly: true }).then(function(res){
+316:       if (res.loadError){ self.setData({ loading: false, loadError: true }); return; }
+317:       self.render();
+318:     }).catch(function(){
+319:       self.setData({ loading: false, loadError: true });
+320:     });
+321:   }
+322: });
+
+FILE tools/minicheck.js SHA256 ecab46514ce77a34f898c9f9ac8ce5962782182c4f4196efd3b36b9af447b8d8
+743: check("save(DB, quiet) 的 fail 分支**不弹 toast** 但**必须 console.warn**", () => {
+744:   const code = stripComments(read("miniprogram/utils/storage.js"));
+745:   const saveBody = fnBody(code, "save");
+746:   const failIdx = saveBody.indexOf("fail: function");
+747:   assert(failIdx >= 0, "save() 里找不到 fail 分支");
+748:   const failBody = saveBody.slice(failIdx, failBodyEnd(saveBody, failIdx));
+749:   assert(/console\.warn/.test(failBody), "fail 分支里没有 console.warn（quiet 写失败必须留痕）");
+750:   assert(/if\s*\(\s*!\s*quiet\s*\)/.test(failBody), "fail 分支没有区分 quiet → quiet 写也会弹 toast");
+751:   // quiet 写必须走 console.warn（不能静默）—— **调用点在页面层**（storage.js 里没有自调用）
+752:   const quietCall = MINI_SRC.filter(function(f){ return /\.js$/.test(f); }).map(function(f){
+753:     return stripComments(read(f));
+754:   }).join("\n").match(/\.save\s*\([^,)]*,\s*true\s*\)/g);
+755:   assert(quietCall && quietCall.length > 0, "全项目找不到 quiet 写（save(db, true)）的调用点 → quiet 语义无处落地");
+756: });
+
+FILE tools/minicheck.js SHA256 ecab46514ce77a34f898c9f9ac8ce5962782182c4f4196efd3b36b9af447b8d8
+9350: function uxPageNamespace(jsSrc){
+9351:   const m = /i18n\.ns\(\s*["']([A-Za-z0-9_]+)["']\s*\)/.exec(jsSrc);
+9352:   return m ? m[1] : null;
+9353: }
+9354: /** 在命名空间里按 `a.b.c` 取文案（取不到返回 `null`）。 */
+9355: function uxResolveI18nPath(nsObj, pathExpr){
+9356:   if (!nsObj) return null;
+9357:   const parts = String(pathExpr).split(".");
+9358:   let cur = nsObj;
+9359:   for (const p of parts){
+9360:     if (cur && typeof cur === "object" && Object.prototype.hasOwnProperty.call(cur, p)) cur = cur[p];
+9361:     else return null;
+9362:   }
+9363:   return (typeof cur === "string") ? cur : null;
+9364: }
+9365: /**
+9366:  * **把一个 WXML 表达式解析成文案**（只认 `L.x.y` 这种「命名空间 + 路径」的形式）。
+9367:  * @returns {string|null} 解析不到返回 `null`（**不猜**）
+9368:  */
+9369: function uxResolveI18nExpr(nsObj, expr){
+9370:   const e = String(expr).trim();
+9371:   const m = /L\.([A-Za-z_][\w]*(?:\.[A-Za-z_][\w]*)*)/.exec(e);
+9372:   if (!m) return null;
+9373:   return uxResolveI18nPath(nsObj, m[1]);
+9374: }
+9375: /**
+
+FILE tools/minicheck.js SHA256 ecab46514ce77a34f898c9f9ac8ce5962782182c4f4196efd3b36b9af447b8d8
+10776: 
+10777:     uxWalk(root, function(el, anc){
+10778:       const cls = [...el.cls];
+10779:       const isOff = cls.some(function(c){ return OFF_CLS.has(c); });
+10780:       const hasDisabledAttr = /\bdisabled\s*=/.test(el.attrsRaw || "");
+10781:       if (!isOff && !hasDisabledAttr) return;
+10782:       offElements++;
+10783:       // —— 非颜色线索 ①：附近（**同一父容器内**）的可见说明文字 ——
+10784:       // ⚠️ **必须是「真文字」**：字面文本 **或** i18n 插值（能解析出文案的）→
+10785:       //   纯 `{{item.xxx}}` 的运行时数据不算（那不是「说明文字」）。
+10786:       let hint = "";
+10787:       const parent = el.parent;
+10788:       if (parent){
+10789:         const ns = uxPageNamespace(read(f.replace(/\.wxml$/, ".js")));
+10790:         const nsObj = ns ? uxI18nDict()[ns] : null;
+10791:         for (const sib of parent.children){
+10792:           if (sib === el) continue;
+10793:           const inner = uxInnerSource(src, sib);
+10794:           const lit = inner.replace(/\{\{[\s\S]*?\}\}/g, "").replace(/<[^>]*>/g, "").trim();
+10795:           if (lit){ hint = "同一容器内有可见说明文字「" + lit.slice(0, 20) + "」"; break; }
+10796:           // i18n 插值 → 解析出文案也算「说明文字」
+10797:           const frags = uxVisibleFragments(src, sib, nsObj);
+10798:           const known = frags.filter(function(fr){ return fr.known && UX_NAME_TEXT_RE.test(fr.t); });
+10799:           if (known.length){ hint = "同一容器内有说明文字「" + known[0].t.slice(0, 20) + "」"; break; }
+10800:           // 图标变化：兄弟里有 `<image>` 或 icon 类
+10801:           if (/image/.test(sib.tag) || [...sib.cls].some(function(c){ return /icon|ico|arrow|mark|check/.test(c); })){
+10802:             hint = "同一容器内有图标元素（图标可随状态变化）"; break;
+10803:           }
+10804:         }
+10805:       }
+10806:       // —— 非颜色线索 ②③④：来自**状态规则**（选择器带状态类）的 WXSS 声明 ——

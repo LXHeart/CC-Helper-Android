@@ -1,0 +1,140 @@
+{
+ "note": "③小程序执行席 配合轮 375×812 像素级文字/按钮几何实测（pngjs，node_modules/pngjs）",
+ "scale_note": "full-res PNG 608×1316 = 整屏 375×812 CSS px（scale 1.621333）；app 窗口顶 = 状态栏47+导航栏44 = 91 CSS px",
+ "todo_list_new_task_btn": {
+  "inkCount": 1037,
+  "inkBBoxCss": {
+   "x0": 154.81,
+   "x1": 220.19,
+   "y0": 679.07,
+   "y1": 693.87
+  },
+  "inkCenterCssX": 187.5,
+  "inkWidthCss": 66,
+  "deltaCenterCss": 0,
+  "buttonCss": {
+   "left": 95.5,
+   "top": 623,
+   "w": 184,
+   "h": 56,
+   "centerX": 187.5
+  },
+  "buttonDevicePx": {
+   "x0": 155,
+   "x1": 453,
+   "y0": 1158,
+   "y1": 1248
+  }
+ },
+ "todo_add_save_btn": {
+  "inkCount": 383,
+  "inkBBoxCss": {
+   "x0": 173.93,
+   "x1": 201.69,
+   "y0": 679.69,
+   "y1": 692.64
+  },
+  "inkCenterCssX": 187.81,
+  "inkWidthCss": 28.37,
+  "deltaCenterCss": 0.31,
+  "buttonCss": {
+   "left": 95.5,
+   "top": 623,
+   "w": 184,
+   "h": 56,
+   "centerX": 187.5
+  },
+  "buttonDevicePx": {
+   "x0": 155,
+   "x1": 453,
+   "y0": 1158,
+   "y1": 1248
+  }
+ },
+ "todo_empty_new_task_btn": {
+  "inkCount": 1037,
+  "inkBBoxCss": {
+   "x0": 154.81,
+   "x1": 220.19,
+   "y0": 679.07,
+   "y1": 693.87
+  },
+  "inkCenterCssX": 187.5,
+  "inkWidthCss": 66,
+  "deltaCenterCss": 0,
+  "buttonCss": {
+   "left": 95.5,
+   "top": 623,
+   "w": 184,
+   "h": 56,
+   "centerX": 187.5
+  },
+  "buttonDevicePx": {
+   "x0": 155,
+   "x1": 453,
+   "y0": 1158,
+   "y1": 1248
+  }
+ },
+ "todo_list_archived_jpeg_png_crosscheck": {
+  "inkCount": 942,
+  "inkBBoxCss": {
+   "x0": 154.82,
+   "x1": 220.18,
+   "y0": 678.15,
+   "y1": 692.74
+  },
+  "inkCenterCssX": 187.5,
+  "inkWidthCss": 65.99,
+  "deltaCenterCss": 0,
+  "buttonCss": {
+   "left": 95.5,
+   "top": 623,
+   "w": 184,
+   "h": 56,
+   "centerX": 187.5
+  },
+  "buttonDevicePx": {
+   "x0": 151,
+   "x1": 440,
+   "y0": 1126,
+   "y1": 1214
+  }
+ },
+ "expiry_empty_fab_clusters": {
+  "img": "/tmp/e2e-coop/shots/expiry-empty-fullres.png",
+  "size": [
+   608,
+   1316
+  ],
+  "scale": 1.621333,
+  "clusters": [
+   {
+    "y0": 549,
+    "y1": 661,
+    "h": 113,
+    "x0": 268,
+    "x1": 341,
+    "w": 74,
+    "px": 7436,
+    "cssTop": 247.61,
+    "cssBottom": 316.69,
+    "cssLeft": 165.3,
+    "cssRight": 210.94
+   },
+   {
+    "y0": 1175,
+    "y1": 1268,
+    "h": 94,
+    "x0": 258,
+    "x1": 351,
+    "w": 94,
+    "px": 6640,
+    "cssTop": 633.71,
+    "cssBottom": 691.07,
+    "cssLeft": 159.13,
+    "cssRight": 217.11
+   }
+  ]
+ }
+}

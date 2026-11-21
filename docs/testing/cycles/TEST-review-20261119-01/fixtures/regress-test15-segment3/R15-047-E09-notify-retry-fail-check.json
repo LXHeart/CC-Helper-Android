@@ -1,0 +1,10 @@
+{
+  "hit1": true,
+  "pending0": true,
+  "rawExact": true,
+  "samePage": true,
+  "attributeRolledBack": false,
+  "propertyRolledBack": false,
+  "oneFailureToast": true,
+  "noSuccessToast": true
+}

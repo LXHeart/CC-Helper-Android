@@ -1,0 +1,18 @@
+{
+  "observed_at": "2026-11-17T14:34:24.865426+08:00",
+  "task": "/root/qa_review_intake",
+  "segment": "PROJECT-GATES-02-S9",
+  "status": "errored_before_work",
+  "error": "exceeded retry limit, last status: 429 Too Many Requests",
+  "request_id": "ac73d536-61c7-40b9-87b5-942ecdfd5c69",
+  "reset_time": null,
+  "quota_remaining": null,
+  "limit_type": "unknown",
+  "active_children": 0,
+  "work_outputs_before_error": [],
+  "in_flight_gate_processes": [],
+  "code_baseline": "qa-gate-migration-f-executable-baseline.json",
+  "aggregate_sha256": "622eff1a53375dc18db5f2f1a650b28c55cea7c818854c07dbfeb4c1540b8cdb",
+  "staged_index_unchanged": true,
+  "next": "after explicit post-event resume or verified service recovery, verify baseline/resources and resume original QA S9 segment"
+}

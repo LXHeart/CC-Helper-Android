@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "reader": "/root/test15_regression_visual1",
+  "savedBy": "/root verbatim",
+  "imageChannel": "functions.view_image native pixels actually read",
+  "baseline": "TEST15-IMAGES-FIX-01 / source-final262 exact / selection v1.8",
+  "manifest": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/dispatch/regression-test15-visual4-04.json",
+  "manifestSha256": "f6397423e943b8de98a4589890b083342404b0bfe65213b8f5e07ba87891652a",
+  "response": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/rounds/regress-test15/visual-judge-segment4-04-20261120.jsonl",
+  "responseSha256": "18dec9d45e19ef342b94c2a26d08eabcb6e50d556536e5129a9377eea3541a51",
+  "counts": {
+    "pass": 5
+  },
+  "checkedAt": "2026-11-20T22:55:55.371409+08:00"
+}

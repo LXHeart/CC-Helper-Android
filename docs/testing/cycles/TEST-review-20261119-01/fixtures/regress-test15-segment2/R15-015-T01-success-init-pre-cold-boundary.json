@@ -1,0 +1,64 @@
+{
+  "log": [
+    {
+      "at": 1795170514466,
+      "seq": 0,
+      "op": "modal",
+      "title": "清除已完成",
+      "controlled": true,
+      "response": "confirm"
+    },
+    {
+      "at": 1795170514470,
+      "seq": 1,
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "rule": "",
+      "label": ""
+    },
+    {
+      "at": 1795170514471,
+      "seq": 2,
+      "op": "getStorageCallback",
+      "key": "shelf-life-manager-v1_todo",
+      "type": "success"
+    },
+    {
+      "at": 1795170514471,
+      "seq": 3,
+      "op": "setStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "rule": "",
+      "label": "",
+      "data": {
+        "version": 1,
+        "tasks": [
+          {
+            "id": "TR19-R15-clear-C",
+            "title": "TR19-R15-clear-C-edited",
+            "dueISO": "2026-11-20",
+            "repeat": "",
+            "note": "TR19-R15",
+            "source": "manual",
+            "done": false,
+            "doneAt": null,
+            "createdAt": "2026-11-20T00:00:00.000Z"
+          }
+        ],
+        "updatedAt": 1795170514471
+      }
+    },
+    {
+      "at": 1795170514471,
+      "seq": 4,
+      "op": "setStorageCallback",
+      "key": "shelf-life-manager-v1_todo",
+      "type": "success"
+    }
+  ],
+  "pending": 0,
+  "holds": 0,
+  "rules": [],
+  "privacy": "success",
+  "outbound": 0
+}

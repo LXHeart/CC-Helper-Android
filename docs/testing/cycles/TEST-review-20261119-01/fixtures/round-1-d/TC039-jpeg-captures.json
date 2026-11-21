@@ -1,0 +1,16 @@
+[
+  {
+    "path": "http://usr/cc-helper-work/work-1795112815460-1-voefw52lby.jpg",
+    "at": 1795112815468,
+    "error": null,
+    "bytes": 3439,
+    "meta": {
+      "local": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/TC039-jpeg-01.jpg",
+      "remote": "http://usr/cc-helper-work/work-1795112815460-1-voefw52lby.jpg",
+      "w": 300,
+      "h": 200,
+      "bytes": 3439,
+      "sha256": "5b9811d90e6ec17af2c3954d4b75b36b6bbce9699d9f6c2828e094022abe4343"
+    }
+  }
+]

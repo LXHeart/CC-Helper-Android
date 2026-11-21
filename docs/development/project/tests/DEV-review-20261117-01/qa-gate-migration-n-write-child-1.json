@@ -1,0 +1,19 @@
+{
+  "file": "/Users/LXH/.nvm/versions/node/v22.22.3/bin/node",
+  "args": [
+    "/Users/LXH/claude/CC Helper/tools/minicheck.js"
+  ],
+  "cwd": "/Users/LXH/claude/CC Helper",
+  "stdio": [
+    "ignore",
+    "pipe",
+    "ignore"
+  ],
+  "start": "2026-11-17T08:49:20.308Z",
+  "caller_pid": 32679,
+  "exit": 1,
+  "signal": null,
+  "error_message": "Command failed: /Users/LXH/.nvm/versions/node/v22.22.3/bin/node /Users/LXH/claude/CC Helper/tools/minicheck.js",
+  "end": "2026-11-17T08:49:49.387Z",
+  "stderr_boundary": "discarded by original tool; unavailable"
+}

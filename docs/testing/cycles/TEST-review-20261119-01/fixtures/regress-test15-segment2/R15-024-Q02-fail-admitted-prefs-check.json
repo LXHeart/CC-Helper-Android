@@ -1,0 +1,11 @@
+{
+  "checks": {
+    "firstRemovalAfterPrefs": false,
+    "prefsMatchesAdmittedScan": false,
+    "todoCorruptKeyExact": true,
+    "mainSingleItem": true,
+    "allPending0": true
+  },
+  "preClearCommittedPrefs": [],
+  "firstRemovalIndex": 37
+}

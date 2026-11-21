@@ -1,0 +1,1065 @@
+{
+  "scope": "TEST15 AD020 source-only influence inventory, not runtime execution",
+  "core_sha256": "33256758c0324b28271bbe04b2cc9e2d41fd364afa223485c598bd764fd66723",
+  "registered_count": 50,
+  "affected_count": 48,
+  "events": [
+    {
+      "event": "home_view",
+      "core_line": 992,
+      "business_fields": [
+        "item_count",
+        "filter",
+        "expired",
+        "expiring",
+        "normal",
+        "unread_count"
+      ],
+      "category": "ordinary_control",
+      "current_static_count_presence": true,
+      "expected_common_fields": [
+        "session_id",
+        "device_id",
+        "item_count"
+      ],
+      "call_sites": [
+        {
+          "path": "miniprogram/pages/home/index.js",
+          "line": 134
+        }
+      ]
+    },
+    {
+      "event": "filter_tap",
+      "core_line": 993,
+      "business_fields": [
+        "filter_type",
+        "filter_value"
+      ],
+      "category": "ordinary_count_regression",
+      "current_static_count_presence": false,
+      "expected_common_fields": [
+        "session_id",
+        "device_id",
+        "item_count"
+      ],
+      "call_sites": [
+        {
+          "path": "miniprogram/pages/home/index.js",
+          "line": 502
+        },
+        {
+          "path": "miniprogram/pages/home/index.js",
+          "line": 515
+        }
+      ]
+    },
+    {
+      "event": "filter_clear",
+      "core_line": 994,
+      "business_fields": [
+        "from_filter"
+      ],
+      "category": "ordinary_count_regression",
+      "current_static_count_presence": false,
+      "expected_common_fields": [
+        "session_id",
+        "device_id",
+        "item_count"
+      ],
+      "call_sites": [
+        {
+          "path": "miniprogram/pages/home/index.js",
+          "line": 512
+        },
+        {
+          "path": "miniprogram/pages/home/index.js",
+          "line": 524
+        }
+      ]
+    },
+    {
+      "event": "bell_click",
+      "core_line": 995,
+      "business_fields": [
+        "unread_count"
+      ],
+      "category": "ordinary_count_regression",
+      "current_static_count_presence": false,
+      "expected_common_fields": [
+        "session_id",
+        "device_id",
+        "item_count"
+      ],
+      "call_sites": [
+        {
+          "path": "miniprogram/pages/home/index.js",
+          "line": 537
+        }
+      ]
+    },
+    {
+      "event": "alert_center_view",
+      "core_line": 996,
+      "business_fields": [
+        "unread_count",
+        "expired",
+        "expiring"
+      ],
+      "category": "ordinary_count_regression",
+      "current_static_count_presence": false,
+      "expected_common_fields": [
+        "session_id",
+        "device_id",
+        "item_count"
+      ],
+      "call_sites": [
+        {
+          "path": "miniprogram/pages/alert/index.js",
+          "line": 155
+        }
+      ]
+    },
+    {
+      "event": "ack_item",
+      "core_line": 997,
+      "business_fields": [
+        "item_id",
+        "bucket"
+      ],
+      "category": "ordinary_count_regression",
+      "current_static_count_presence": false,
+      "expected_common_fields": [
+        "session_id",
+        "device_id",
+        "item_count"
+      ],
+      "call_sites": [
+        {
+          "path": "miniprogram/pages/alert/index.js",
+          "line": 197
+        }
+      ]
+    },
+    {
+      "event": "ack_all",
+      "core_line": 998,
+      "business_fields": [
+        "count"
+      ],
+      "category": "ordinary_count_regression",
+      "current_static_count_presence": false,
+      "expected_common_fields": [
+        "session_id",
+        "device_id",
+        "item_count"
+      ],
+      "call_sites": [
+        {
+          "path": "miniprogram/pages/alert/index.js",
+          "line": 223
+        }
+      ]
+    },
+    {
+      "event": "add_start",
+      "core_line": 999,
+      "business_fields": [
+        "from",
+        "last_category"
+      ],
+      "category": "ordinary_count_regression",
+      "current_static_count_presence": false,
+      "expected_common_fields": [
+        "session_id",
+        "device_id",
+        "item_count"
+      ],
+      "call_sites": [
+        {
+          "path": "miniprogram/pages/add/index.js",
+          "line": 382
+        }
+      ]
+    },
+    {
+      "event": "add_success",
+      "core_line": 1000,
+      "business_fields": [
+        "category",
+        "has_open_date",
+        "has_direct_expiry",
+        "shelf_unit",
+        "is_expiring",
+        "editing"
+      ],
+      "category": "ordinary_count_regression",
+      "current_static_count_presence": false,
+      "expected_common_fields": [
+        "session_id",
+        "device_id",
+        "item_count"
+      ],
+      "call_sites": [
+        {
+          "path": "miniprogram/pages/add/index.js",
+          "line": 1384
+        }
+      ]
+    },
+    {
+      "event": "add_fail",
+      "core_line": 1001,
+      "business_fields": [
+        "fail_field"
+      ],
+      "category": "ordinary_count_regression",
+      "current_static_count_presence": false,
+      "expected_common_fields": [
+        "session_id",
+        "device_id",
+        "item_count"
+      ],
+      "call_sites": [
+        {
+          "path": "miniprogram/pages/add/index.js",
+          "line": 1298
+        },
+        {
+          "path": "miniprogram/pages/add/index.js",
+          "line": 1381
+        }
+      ]
+    },
+    {
+      "event": "voice_example_view",
+      "core_line": 1002,
+      "business_fields": [],
+      "category": "ordinary_count_regression",
+      "current_static_count_presence": false,
+      "expected_common_fields": [
+        "session_id",
+        "device_id",
+        "item_count"
+      ],
+      "call_sites": [
+        {
+          "path": "miniprogram/pages/add/index.js",
+          "line": 564
+        }
+      ]
+    },
+    {
+      "event": "voice_record",
+      "core_line": 1003,
+      "business_fields": [
+        "skipped_example"
+      ],
+      "category": "ordinary_count_regression",
+      "current_static_count_presence": false,
+      "expected_common_fields": [
+        "session_id",
+        "device_id",
+        "item_count"
+      ],
+      "call_sites": [
+        {
+          "path": "miniprogram/pages/add/index.js",
+          "line": 576
+        }
+      ]
+    },
+    {
+      "event": "voice_result",
+      "core_line": 1004,
+      "business_fields": [
+        "result",
+        "text_len",
+        "duration_ms",
+        "filled",
+        "err"
+      ],
+      "category": "ordinary_count_regression",
+      "current_static_count_presence": false,
+      "expected_common_fields": [
+        "session_id",
+        "device_id",
+        "item_count"
+      ],
+      "call_sites": [
+        {
+          "path": "miniprogram/pages/add/index.js",
+          "line": 748
+        }
+      ]
+    },
+    {
+      "event": "ocr_result",
+      "core_line": 1010,
+      "business_fields": [
+        "result",
+        "text_len",
+        "filled",
+        "err"
+      ],
+      "category": "ordinary_count_regression",
+      "current_static_count_presence": false,
+      "expected_common_fields": [
+        "session_id",
+        "device_id",
+        "item_count"
+      ],
+      "call_sites": [
+        {
+          "path": "miniprogram/pages/add/index.js",
+          "line": 1002
+        }
+      ]
+    },
+    {
+      "event": "detail_view",
+      "core_line": 1011,
+      "business_fields": [
+        "item_id",
+        "remaining_days",
+        "status"
+      ],
+      "category": "ordinary_count_regression",
+      "current_static_count_presence": false,
+      "expected_common_fields": [
+        "session_id",
+        "device_id",
+        "item_count"
+      ],
+      "call_sites": [
+        {
+          "path": "miniprogram/pages/detail/index.js",
+          "line": 188
+        }
+      ]
+    },
+    {
+      "event": "item_delete",
+      "core_line": 1012,
+      "business_fields": [
+        "item_id",
+        "status",
+        "age_days"
+      ],
+      "category": "ordinary_count_regression",
+      "current_static_count_presence": false,
+      "expected_common_fields": [
+        "session_id",
+        "device_id",
+        "item_count"
+      ],
+      "call_sites": [
+        {
+          "path": "miniprogram/pages/detail/index.js",
+          "line": 265
+        }
+      ]
+    },
+    {
+      "event": "category_create",
+      "core_line": 1013,
+      "business_fields": [
+        "name_len"
+      ],
+      "category": "ordinary_count_regression",
+      "current_static_count_presence": false,
+      "expected_common_fields": [
+        "session_id",
+        "device_id",
+        "item_count"
+      ],
+      "call_sites": [
+        {
+          "path": "miniprogram/pages/add/index.js",
+          "line": 1165
+        }
+      ]
+    },
+    {
+      "event": "threshold_change",
+      "core_line": 1014,
+      "business_fields": [
+        "from",
+        "to"
+      ],
+      "category": "ordinary_count_regression",
+      "current_static_count_presence": false,
+      "expected_common_fields": [
+        "session_id",
+        "device_id",
+        "item_count"
+      ],
+      "call_sites": [
+        {
+          "path": "miniprogram/pages/settings/index.js",
+          "line": 430
+        }
+      ]
+    },
+    {
+      "event": "notify_toggle",
+      "core_line": 1015,
+      "business_fields": [
+        "enabled"
+      ],
+      "category": "ordinary_count_regression",
+      "current_static_count_presence": false,
+      "expected_common_fields": [
+        "session_id",
+        "device_id",
+        "item_count"
+      ],
+      "call_sites": [
+        {
+          "path": "miniprogram/pages/settings/index.js",
+          "line": 335
+        }
+      ]
+    },
+    {
+      "event": "analytics_toggle",
+      "core_line": 1016,
+      "business_fields": [
+        "enabled"
+      ],
+      "category": "toggle_exception",
+      "current_static_count_presence": false,
+      "expected_common_fields": [
+        "session_id",
+        "device_id"
+      ],
+      "call_sites": [
+        {
+          "path": "miniprogram/pages/settings/index.js",
+          "line": 361
+        }
+      ]
+    },
+    {
+      "event": "data_export",
+      "core_line": 1017,
+      "business_fields": [
+        "count"
+      ],
+      "category": "ordinary_count_regression",
+      "current_static_count_presence": false,
+      "expected_common_fields": [
+        "session_id",
+        "device_id",
+        "item_count"
+      ],
+      "call_sites": [
+        {
+          "path": "miniprogram/pages/settings/index.js",
+          "line": 483
+        }
+      ]
+    },
+    {
+      "event": "data_clear",
+      "core_line": 1018,
+      "business_fields": [
+        "count"
+      ],
+      "category": "ordinary_count_regression",
+      "current_static_count_presence": false,
+      "expected_common_fields": [
+        "session_id",
+        "device_id",
+        "item_count"
+      ],
+      "call_sites": [
+        {
+          "path": "miniprogram/pages/settings/index.js",
+          "line": 527
+        }
+      ]
+    },
+    {
+      "event": "weight_home_view",
+      "core_line": 1022,
+      "business_fields": [
+        "entry_count"
+      ],
+      "category": "ordinary_count_regression",
+      "current_static_count_presence": false,
+      "expected_common_fields": [
+        "session_id",
+        "device_id",
+        "item_count"
+      ],
+      "call_sites": [
+        {
+          "path": "miniprogram/pages/weight/index.js",
+          "line": 170
+        }
+      ]
+    },
+    {
+      "event": "weight_record_create",
+      "core_line": 1023,
+      "business_fields": [
+        "source",
+        "unit"
+      ],
+      "category": "ordinary_count_regression",
+      "current_static_count_presence": false,
+      "expected_common_fields": [
+        "session_id",
+        "device_id",
+        "item_count"
+      ],
+      "call_sites": [
+        {
+          "path": "miniprogram/pages/weight/add.js",
+          "line": 592
+        },
+        {
+          "path": "miniprogram/pages/weight/voice.js",
+          "line": 766
+        }
+      ]
+    },
+    {
+      "event": "weight_record_edit",
+      "core_line": 1024,
+      "business_fields": [
+        "source"
+      ],
+      "category": "ordinary_count_regression",
+      "current_static_count_presence": false,
+      "expected_common_fields": [
+        "session_id",
+        "device_id",
+        "item_count"
+      ],
+      "call_sites": [
+        {
+          "path": "miniprogram/pages/weight/add.js",
+          "line": 591
+        }
+      ]
+    },
+    {
+      "event": "weight_record_delete",
+      "core_line": 1025,
+      "business_fields": [
+        "source"
+      ],
+      "category": "ordinary_count_regression",
+      "current_static_count_presence": false,
+      "expected_common_fields": [
+        "session_id",
+        "device_id",
+        "item_count"
+      ],
+      "call_sites": [
+        {
+          "path": "miniprogram/pages/weight/detail.js",
+          "line": 179
+        }
+      ]
+    },
+    {
+      "event": "weight_stats_view",
+      "core_line": 1026,
+      "business_fields": [],
+      "category": "ordinary_count_regression",
+      "current_static_count_presence": false,
+      "expected_common_fields": [
+        "session_id",
+        "device_id",
+        "item_count"
+      ],
+      "call_sites": [
+        {
+          "path": "miniprogram/pages/weight/stats.js",
+          "line": 190
+        }
+      ]
+    },
+    {
+      "event": "weight_target_set",
+      "core_line": 1027,
+      "business_fields": [],
+      "category": "ordinary_count_regression",
+      "current_static_count_presence": false,
+      "expected_common_fields": [
+        "session_id",
+        "device_id",
+        "item_count"
+      ],
+      "call_sites": [
+        {
+          "path": "miniprogram/pages/weight/settings.js",
+          "line": 240
+        }
+      ]
+    },
+    {
+      "event": "weight_voice_example_view",
+      "core_line": 1034,
+      "business_fields": [],
+      "category": "ordinary_count_regression",
+      "current_static_count_presence": false,
+      "expected_common_fields": [
+        "session_id",
+        "device_id",
+        "item_count"
+      ],
+      "call_sites": [
+        {
+          "path": "miniprogram/pages/weight/voice.js",
+          "line": 294
+        }
+      ]
+    },
+    {
+      "event": "weight_voice_record",
+      "core_line": 1035,
+      "business_fields": [],
+      "category": "ordinary_count_regression",
+      "current_static_count_presence": false,
+      "expected_common_fields": [
+        "session_id",
+        "device_id",
+        "item_count"
+      ],
+      "call_sites": [
+        {
+          "path": "miniprogram/pages/weight/voice.js",
+          "line": 396
+        }
+      ]
+    },
+    {
+      "event": "weight_voice_result",
+      "core_line": 1036,
+      "business_fields": [
+        "result",
+        "text_len"
+      ],
+      "category": "ordinary_count_regression",
+      "current_static_count_presence": false,
+      "expected_common_fields": [
+        "session_id",
+        "device_id",
+        "item_count"
+      ],
+      "call_sites": [
+        {
+          "path": "miniprogram/pages/weight/voice.js",
+          "line": 529
+        },
+        {
+          "path": "miniprogram/pages/weight/voice.js",
+          "line": 542
+        }
+      ]
+    },
+    {
+      "event": "ledger_home_view",
+      "core_line": 1041,
+      "business_fields": [
+        "entry_count"
+      ],
+      "category": "ordinary_count_regression",
+      "current_static_count_presence": false,
+      "expected_common_fields": [
+        "session_id",
+        "device_id",
+        "item_count"
+      ],
+      "call_sites": [
+        {
+          "path": "miniprogram/pages/ledger/index.js",
+          "line": 165
+        }
+      ]
+    },
+    {
+      "event": "ledger_entry_create",
+      "core_line": 1042,
+      "business_fields": [
+        "type",
+        "category_id",
+        "source"
+      ],
+      "category": "ordinary_count_regression",
+      "current_static_count_presence": false,
+      "expected_common_fields": [
+        "session_id",
+        "device_id",
+        "item_count"
+      ],
+      "call_sites": [
+        {
+          "path": "miniprogram/pages/ledger/add.js",
+          "line": 817
+        }
+      ]
+    },
+    {
+      "event": "ledger_entry_edit",
+      "core_line": 1043,
+      "business_fields": [
+        "category_id",
+        "source"
+      ],
+      "category": "ordinary_count_regression",
+      "current_static_count_presence": false,
+      "expected_common_fields": [
+        "session_id",
+        "device_id",
+        "item_count"
+      ],
+      "call_sites": [
+        {
+          "path": "miniprogram/pages/ledger/add.js",
+          "line": 816
+        }
+      ]
+    },
+    {
+      "event": "ledger_entry_delete",
+      "core_line": 1044,
+      "business_fields": [
+        "source"
+      ],
+      "category": "ordinary_count_regression",
+      "current_static_count_presence": false,
+      "expected_common_fields": [
+        "session_id",
+        "device_id",
+        "item_count"
+      ],
+      "call_sites": [
+        {
+          "path": "miniprogram/pages/ledger/detail.js",
+          "line": 192
+        }
+      ]
+    },
+    {
+      "event": "ledger_voice_example_view",
+      "core_line": 1045,
+      "business_fields": [],
+      "category": "ordinary_count_regression",
+      "current_static_count_presence": false,
+      "expected_common_fields": [
+        "session_id",
+        "device_id",
+        "item_count"
+      ],
+      "call_sites": [
+        {
+          "path": "miniprogram/pages/ledger/capture.js",
+          "line": 373
+        }
+      ]
+    },
+    {
+      "event": "ledger_voice_record",
+      "core_line": 1046,
+      "business_fields": [],
+      "category": "ordinary_count_regression",
+      "current_static_count_presence": false,
+      "expected_common_fields": [
+        "session_id",
+        "device_id",
+        "item_count"
+      ],
+      "call_sites": [
+        {
+          "path": "miniprogram/pages/ledger/capture.js",
+          "line": 434
+        }
+      ]
+    },
+    {
+      "event": "ledger_voice_result",
+      "core_line": 1047,
+      "business_fields": [
+        "result",
+        "text_len"
+      ],
+      "category": "ordinary_count_regression",
+      "current_static_count_presence": false,
+      "expected_common_fields": [
+        "session_id",
+        "device_id",
+        "item_count"
+      ],
+      "call_sites": [
+        {
+          "path": "miniprogram/pages/ledger/capture.js",
+          "line": 581
+        },
+        {
+          "path": "miniprogram/pages/ledger/capture.js",
+          "line": 598
+        }
+      ]
+    },
+    {
+      "event": "ledger_image_result",
+      "core_line": 1048,
+      "business_fields": [
+        "result",
+        "kind"
+      ],
+      "category": "ordinary_count_regression",
+      "current_static_count_presence": false,
+      "expected_common_fields": [
+        "session_id",
+        "device_id",
+        "item_count"
+      ],
+      "call_sites": [
+        {
+          "path": "miniprogram/pages/ledger/capture.js",
+          "line": 733
+        },
+        {
+          "path": "miniprogram/pages/ledger/capture.js",
+          "line": 755
+        }
+      ]
+    },
+    {
+      "event": "ledger_stats_view",
+      "core_line": 1049,
+      "business_fields": [],
+      "category": "ordinary_count_regression",
+      "current_static_count_presence": false,
+      "expected_common_fields": [
+        "session_id",
+        "device_id",
+        "item_count"
+      ],
+      "call_sites": [
+        {
+          "path": "miniprogram/pages/ledger/stats.js",
+          "line": 187
+        }
+      ]
+    },
+    {
+      "event": "todo_home_view",
+      "core_line": 1054,
+      "business_fields": [
+        "task_count"
+      ],
+      "category": "ordinary_count_regression",
+      "current_static_count_presence": false,
+      "expected_common_fields": [
+        "session_id",
+        "device_id",
+        "item_count"
+      ],
+      "call_sites": [
+        {
+          "path": "miniprogram/pages/todo/index.js",
+          "line": 239
+        }
+      ]
+    },
+    {
+      "event": "todo_task_create",
+      "core_line": 1055,
+      "business_fields": [
+        "source",
+        "repeat"
+      ],
+      "category": "ordinary_count_regression",
+      "current_static_count_presence": false,
+      "expected_common_fields": [
+        "session_id",
+        "device_id",
+        "item_count"
+      ],
+      "call_sites": [
+        {
+          "path": "miniprogram/pages/todo/add.js",
+          "line": 487
+        }
+      ]
+    },
+    {
+      "event": "todo_task_edit",
+      "core_line": 1056,
+      "business_fields": [
+        "repeat"
+      ],
+      "category": "ordinary_count_regression",
+      "current_static_count_presence": false,
+      "expected_common_fields": [
+        "session_id",
+        "device_id",
+        "item_count"
+      ],
+      "call_sites": [
+        {
+          "path": "miniprogram/pages/todo/add.js",
+          "line": 486
+        }
+      ]
+    },
+    {
+      "event": "todo_task_delete",
+      "core_line": 1057,
+      "business_fields": [],
+      "category": "ordinary_count_regression",
+      "current_static_count_presence": false,
+      "expected_common_fields": [
+        "session_id",
+        "device_id",
+        "item_count"
+      ],
+      "call_sites": [
+        {
+          "path": "miniprogram/pages/todo/detail.js",
+          "line": 240
+        }
+      ]
+    },
+    {
+      "event": "todo_task_complete",
+      "core_line": 1058,
+      "business_fields": [
+        "repeat"
+      ],
+      "category": "ordinary_count_regression",
+      "current_static_count_presence": false,
+      "expected_common_fields": [
+        "session_id",
+        "device_id",
+        "item_count"
+      ],
+      "call_sites": [
+        {
+          "path": "miniprogram/pages/todo/detail.js",
+          "line": 172
+        },
+        {
+          "path": "miniprogram/pages/todo/index.js",
+          "line": 573
+        }
+      ]
+    },
+    {
+      "event": "todo_task_undo",
+      "core_line": 1059,
+      "business_fields": [
+        "repeat"
+      ],
+      "category": "ordinary_count_regression",
+      "current_static_count_presence": false,
+      "expected_common_fields": [
+        "session_id",
+        "device_id",
+        "item_count"
+      ],
+      "call_sites": [
+        {
+          "path": "miniprogram/pages/todo/detail.js",
+          "line": 203
+        },
+        {
+          "path": "miniprogram/pages/todo/index.js",
+          "line": 608
+        },
+        {
+          "path": "miniprogram/pages/todo/index.js",
+          "line": 633
+        }
+      ]
+    },
+    {
+      "event": "todo_voice_example_view",
+      "core_line": 1060,
+      "business_fields": [],
+      "category": "ordinary_count_regression",
+      "current_static_count_presence": false,
+      "expected_common_fields": [
+        "session_id",
+        "device_id",
+        "item_count"
+      ],
+      "call_sites": [
+        {
+          "path": "miniprogram/pages/todo/capture.js",
+          "line": 254
+        }
+      ]
+    },
+    {
+      "event": "todo_voice_record",
+      "core_line": 1061,
+      "business_fields": [],
+      "category": "ordinary_count_regression",
+      "current_static_count_presence": false,
+      "expected_common_fields": [
+        "session_id",
+        "device_id",
+        "item_count"
+      ],
+      "call_sites": [
+        {
+          "path": "miniprogram/pages/todo/capture.js",
+          "line": 358
+        }
+      ]
+    },
+    {
+      "event": "todo_voice_result",
+      "core_line": 1062,
+      "business_fields": [
+        "result",
+        "text_len"
+      ],
+      "category": "ordinary_count_regression",
+      "current_static_count_presence": false,
+      "expected_common_fields": [
+        "session_id",
+        "device_id",
+        "item_count"
+      ],
+      "call_sites": [
+        {
+          "path": "miniprogram/pages/todo/capture.js",
+          "line": 504
+        },
+        {
+          "path": "miniprogram/pages/todo/capture.js",
+          "line": 557
+        }
+      ]
+    },
+    {
+      "event": "todo_export",
+      "core_line": 1063,
+      "business_fields": [
+        "count"
+      ],
+      "category": "ordinary_count_regression",
+      "current_static_count_presence": false,
+      "expected_common_fields": [
+        "session_id",
+        "device_id",
+        "item_count"
+      ],
+      "call_sites": [
+        {
+          "path": "miniprogram/pages/todo/export.js",
+          "line": 188
+        }
+      ]
+    }
+  ]
+}

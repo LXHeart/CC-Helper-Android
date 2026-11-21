@@ -1,0 +1,139 @@
+TAP version 13
+# Subtest: 扫描：一次**只发一条**提醒（取最紧迫档位），越过的档位**一并置位、不补发**（§5.6）
+not ok 1 - 扫描：一次**只发一条**提醒（取最紧迫档位），越过的档位**一并置位、不补发**（§5.6）
+  ---
+  duration_ms: 4.353708
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/alerts.test.js:76:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    一次扫描只应发一条提醒（取最紧迫档位），实得 0 条（§5.6）
+    
+    0 !== 1
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 1
+  actual: 0
+  operator: 'strictEqual'
+  stack: |-
+    /Users/LXH/claude/CC Helper/miniprogram/tests/alerts.test.js:83:12
+    async TestContext.<anonymous> (/Users/LXH/claude/CC Helper/miniprogram/tests/alerts.test.js:78:3)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: 跨档打开（5 天 → 3 天 → 1 天）**不漏档、也不重复**（§5.6 / §7.4）
+not ok 2 - 跨档打开（5 天 → 3 天 → 1 天）**不漏档、也不重复**（§5.6 / §7.4）
+  ---
+  duration_ms: 0.300334
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/alerts.test.js:95:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    剩 5 天应触发 T7 一条
+    
+    0 !== 1
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 1
+  actual: 0
+  operator: 'strictEqual'
+  stack: |-
+    /Users/LXH/claude/CC Helper/miniprogram/tests/alerts.test.js:100:12
+    async TestContext.<anonymous> (/Users/LXH/claude/CC Helper/miniprogram/tests/alerts.test.js:97:3)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: 提醒总开关关闭 → **不弹提示**，但 `alerted` **照常记录**，重开**不补发**（DoD 13）
+not ok 3 - 提醒总开关关闭 → **不弹提示**，但 `alerted` **照常记录**，重开**不补发**（DoD 13）
+  ---
+  duration_ms: 0.170167
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/alerts.test.js:111:1'
+  failureType: 'testCodeFailure'
+  error: '关闭状态下 `alerted` 仍要**照常记录**（否则重开会补发历史提醒，DoD 13），实得 alerted='
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    /Users/LXH/claude/CC Helper/miniprogram/tests/alerts.test.js:119:12
+    async TestContext.<anonymous> (/Users/LXH/claude/CC Helper/miniprogram/tests/alerts.test.js:113:3)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: 终局提示**恰好一次**：先别提醒过 + 已过期 → 提示一次并归档（DoD 16）
+not ok 4 - 终局提示**恰好一次**：先别提醒过 + 已过期 → 提示一次并归档（DoD 16）
+  ---
+  duration_ms: 0.484167
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/alerts.test.js:129:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    到期终局提示应出现**恰好 1 次**，实得 0 次（DoD 16）
+    
+    0 !== 1
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 1
+  actual: 0
+  operator: 'strictEqual'
+  stack: |-
+    /Users/LXH/claude/CC Helper/miniprogram/tests/alerts.test.js:135:12
+    async TestContext.<anonymous> (/Users/LXH/claude/CC Helper/miniprogram/tests/alerts.test.js:131:3)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: 归档后（`handledAt`）：不再出现在提醒中心、**不计入任何统计卡**（DoD 16）
+not ok 5 - 归档后（`handledAt`）：不再出现在提醒中心、**不计入任何统计卡**（DoD 16）
+  ---
+  duration_ms: 0.830792
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/alerts.test.js:145:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    归档后**不计入**「已到期」统计卡（DoD 16），实得 1
+    
+    1 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 1
+  operator: 'strictEqual'
+  stack: |-
+    /Users/LXH/claude/CC Helper/miniprogram/tests/alerts.test.js:153:12
+    async TestContext.<anonymous> (/Users/LXH/claude/CC Helper/miniprogram/tests/alerts.test.js:147:3)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: 终局提示**只对「先别提醒过」的物品**；没先别提醒过的过期物品不产生终局提示（DoD 16）
+ok 6 - 终局提示**只对「先别提醒过」的物品**；没先别提醒过的过期物品不产生终局提示（DoD 16）
+  ---
+  duration_ms: 0.12425
+  type: 'test'
+  ...
+# Subtest: 提醒总开关关闭 → **不产生终局提示**（DoD 13 / DoD 16）
+ok 7 - 提醒总开关关闭 → **不产生终局提示**（DoD 13 / DoD 16）
+  ---
+  duration_ms: 0.182208
+  type: 'test'
+  ...
+# Subtest: 扫描会**静默落盘**（quiet 写）：不弹任何 toast（用户没做任何操作，不该看到保存失败）
+ok 8 - 扫描会**静默落盘**（quiet 写）：不弹任何 toast（用户没做任何操作，不该看到保存失败）
+  ---
+  duration_ms: 4.326542
+  type: 'test'
+  ...
+1..8
+# tests 8
+# suites 0
+# pass 3
+# fail 5
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 84.019125

@@ -1,0 +1,1 @@
+function(){var p=getCurrentPages().slice(-1)[0],s=getApp().__miniB02;return {route:p.route,data:p.data,plan:typeof p.plan==='function'?p.plan():null,source:p.img?{path:p.img.path,w:p.img.w,h:p.img.h,fit:p.img.fit}:null,canvas:p.canvas?{width:p.canvas.width,height:p.canvas.height}:null,exports:s?s.exports:[],saves:s?s.saves:[]};}

@@ -1,0 +1,10 @@
+{
+  "at": "2026-11-19T18:34:31.246Z",
+  "path": "pages/kit/img",
+  "mode": "watermark",
+  "steps": [
+    "目录真实点击watermark",
+    "chooseMedia边界源water",
+    "改文字/位置/透明度/字号"
+  ]
+}

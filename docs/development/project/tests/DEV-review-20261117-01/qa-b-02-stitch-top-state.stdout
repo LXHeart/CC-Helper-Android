@@ -1,0 +1,33 @@
+{
+  "ok": true,
+  "tool": "automation_evaluate",
+  "clientName": "Codex",
+  "result": {
+    "success": true,
+    "result": {
+      "result": {
+        "route": "pages/kit/collage",
+        "imgs": [
+          {
+            "id": "img-3",
+            "path": "http://usr/qa-b-02-C.png",
+            "w": 300,
+            "h": 240
+          },
+          {
+            "id": "img-1",
+            "path": "http://usr/qa-b-02-A.png",
+            "w": 300,
+            "h": 180
+          }
+        ],
+        "gap": 40,
+        "width": 1000,
+        "canvas": {
+          "width": 640,
+          "height": 922
+        }
+      }
+    }
+  }
+}

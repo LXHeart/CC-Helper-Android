@@ -1,0 +1,143 @@
+[
+  {
+    "label": "ledger-amount-mixed",
+    "targetReads": [
+      "shelf-life-manager-v1_todo"
+    ],
+    "samePage": false,
+    "recoveryFile": "TC017-e2-ledger-amount-mixed-reenter-after-repair.json",
+    "runtimeSummary": {
+      "expenseText": "0.00",
+      "incomeText": "0.00",
+      "balanceSign": "",
+      "balanceText": "0.00",
+      "countText": "2 笔",
+      "prevText": ""
+    },
+    "runtimeHero": null,
+    "runtimeRecent": null,
+    "runtimeTaskIDs": []
+  },
+  {
+    "label": "ledger-date-mixed",
+    "targetReads": [
+      "shelf-life-manager-v1_todo"
+    ],
+    "samePage": false,
+    "recoveryFile": "TC017-e2-ledger-date-mixed-reenter-after-repair.json",
+    "runtimeSummary": {
+      "expenseText": "123.45",
+      "incomeText": "0.00",
+      "balanceSign": "-",
+      "balanceText": "123.45",
+      "countText": "1 笔",
+      "prevText": ""
+    },
+    "runtimeHero": null,
+    "runtimeRecent": null,
+    "runtimeTaskIDs": []
+  },
+  {
+    "label": "ledger-feb30-mixed",
+    "targetReads": [
+      "shelf-life-manager-v1_todo"
+    ],
+    "samePage": false,
+    "recoveryFile": "TC017-e2-ledger-feb30-mixed-reenter-after-repair.json",
+    "runtimeSummary": {
+      "expenseText": "123.45",
+      "incomeText": "0.00",
+      "balanceSign": "-",
+      "balanceText": "123.45",
+      "countText": "1 笔",
+      "prevText": ""
+    },
+    "runtimeHero": null,
+    "runtimeRecent": null,
+    "runtimeTaskIDs": []
+  },
+  {
+    "label": "weight-value-mixed",
+    "targetReads": [
+      "shelf-life-manager-v1_todo"
+    ],
+    "samePage": false,
+    "recoveryFile": "TC017-e2-weight-value-mixed-reenter-after-repair.json",
+    "runtimeSummary": null,
+    "runtimeHero": null,
+    "runtimeRecent": [
+      {
+        "id": "TR19-E2-read-w",
+        "valueText": "135 斤",
+        "dateText": "11 月 20 日"
+      },
+      {
+        "id": "TR19-E2-bad-w",
+        "valueText": "null 斤",
+        "dateText": "11 月 20 日"
+      }
+    ],
+    "runtimeTaskIDs": []
+  },
+  {
+    "label": "weight-date-mixed",
+    "targetReads": [
+      "shelf-life-manager-v1_todo"
+    ],
+    "samePage": false,
+    "recoveryFile": "TC017-e2-weight-date-mixed-reenter-after-repair.json",
+    "runtimeSummary": null,
+    "runtimeHero": null,
+    "runtimeRecent": [
+      {
+        "id": "TR19-E2-read-w",
+        "valueText": "135 斤",
+        "dateText": "11 月 20 日"
+      },
+      {
+        "id": "TR19-E2-bad-w",
+        "valueText": "130 斤",
+        "dateText": ""
+      }
+    ],
+    "runtimeTaskIDs": []
+  },
+  {
+    "label": "item-null-mixed",
+    "targetReads": [
+      "shelf-life-manager-v1",
+      "shelf-life-manager-v1_prefs"
+    ],
+    "samePage": true,
+    "recoveryFile": "TC017-e2-item-null-mixed-same-page-recovery.json",
+    "runtimeSummary": null,
+    "runtimeHero": null,
+    "runtimeRecent": null,
+    "runtimeTaskIDs": []
+  },
+  {
+    "label": "item-date-mixed",
+    "targetReads": [
+      "shelf-life-manager-v1_todo"
+    ],
+    "samePage": false,
+    "recoveryFile": "TC017-e2-item-date-mixed-reenter-after-repair.json",
+    "runtimeSummary": null,
+    "runtimeHero": null,
+    "runtimeRecent": null,
+    "runtimeTaskIDs": []
+  },
+  {
+    "label": "todo-null-mixed",
+    "targetReads": [
+      "shelf-life-manager-v1_todo",
+      "shelf-life-manager-v1_todo"
+    ],
+    "samePage": false,
+    "recoveryFile": "TC017-e2-todo-null-mixed-reenter-after-repair.json",
+    "runtimeSummary": null,
+    "runtimeHero": null,
+    "runtimeRecent": null,
+    "runtimeTaskIDs": []
+  }
+]

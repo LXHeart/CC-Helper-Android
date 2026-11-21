@@ -1,0 +1,38 @@
+[
+  {
+    "name": "A",
+    "path": "http://usr/TR19D-A.png"
+  },
+  {
+    "name": "B",
+    "path": "http://usr/TR19D-B.png"
+  },
+  {
+    "name": "small",
+    "path": "http://usr/TR19D-small.png"
+  },
+  {
+    "name": "wide",
+    "path": "http://usr/TR19D-wide.png"
+  },
+  {
+    "name": "h8000",
+    "path": "http://usr/TR19D-h8000.png"
+  },
+  {
+    "name": "plus1",
+    "path": "http://usr/TR19D-plus1.png"
+  },
+  {
+    "name": "grid",
+    "path": "http://usr/TR19D-grid.png"
+  },
+  {
+    "name": "alpha",
+    "path": "http://usr/TR19D-alpha.png"
+  },
+  {
+    "name": "water",
+    "path": "http://usr/TR19D-water.png"
+  }
+]

@@ -1,0 +1,17 @@
+{
+  "at": "2026-11-20T13:29:35.828318+08:00",
+  "basis": "QA selfcheck run1 DoD91/103 actual tree count includes tests; correction of prior259 assumption",
+  "files": [
+    {
+      "path": "README.md",
+      "before_sha256": "49105323420d8d6f213e6e3883cf2aeff4088b791e50667aa67c891687333716",
+      "after_sha256": "d16dc602f513767090b457c3493640ddcd79f5161ab1efd4dd3f2af8076b85aa"
+    },
+    {
+      "path": "docs/requirements/handoff.md",
+      "before_sha256": "886d39a9123513d55c47aaf4d58308cf4ae48011167c59de0c5a646221287740",
+      "after_sha256": "02364b3e809fadec9f7c54398c4cadff76a25b4c3147494b489940861f34de9c"
+    }
+  ],
+  "change": "259 -> 260 only"
+}

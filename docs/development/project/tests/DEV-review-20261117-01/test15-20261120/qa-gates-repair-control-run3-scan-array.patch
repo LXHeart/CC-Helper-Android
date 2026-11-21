@@ -1,0 +1,11 @@
+--- miniprogram/utils/alerts.js
++++ miniprogram/utils/alerts.js
+@@ -146,7 +146,7 @@
+  * @returns {{alerts:Array, finals:Array}} 本次新触发的提醒 + 终局提示
+  */
+ function scanAll(onSettled){
+-  return scan(true, true, onSettled);
++  const value = scan(true, true, onSettled); return { alerts: value.alerts };
+ }
+ 
+ module.exports = {

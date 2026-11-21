@@ -1,0 +1,47 @@
+{
+  "log": [
+    {
+      "at": 1795177502063,
+      "seq": 0,
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1",
+      "rule": "fail",
+      "label": "R15-009-W01-IO"
+    },
+    {
+      "at": 1795177502063,
+      "seq": 1,
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_prefs",
+      "rule": "",
+      "label": ""
+    },
+    {
+      "at": 1795177502064,
+      "seq": 2,
+      "op": "getStorageCallback",
+      "key": "shelf-life-manager-v1",
+      "type": "fail"
+    },
+    {
+      "at": 1795177502064,
+      "seq": 3,
+      "op": "getStorageCallback",
+      "key": "shelf-life-manager-v1_prefs",
+      "type": "fail"
+    }
+  ],
+  "pending": 0,
+  "holds": 0,
+  "rules": [
+    {
+      "api": "getStorage",
+      "key": "shelf-life-manager-v1",
+      "mode": "fail",
+      "left": 0,
+      "label": "R15-009-W01-IO"
+    }
+  ],
+  "privacy": "success",
+  "outbound": 0
+}

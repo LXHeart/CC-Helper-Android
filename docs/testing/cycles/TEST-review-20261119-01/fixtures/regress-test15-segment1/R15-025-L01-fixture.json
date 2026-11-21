@@ -1,0 +1,65 @@
+{
+  "db": {
+    "schemaVersion": 5,
+    "threshold": 7,
+    "notify": false,
+    "dnd": false,
+    "analytics": false,
+    "continuousMode": false,
+    "categories": [
+      {
+        "id": "c_food",
+        "name": "食品",
+        "def": true,
+        "order": 1
+      }
+    ],
+    "items": [],
+    "weights": [],
+    "weightSettings": {
+      "unit": "kg",
+      "heightCm": null,
+      "targetWeightG": null,
+      "targetDate": "",
+      "onboarded": true
+    },
+    "ledgerEntries": [
+      {
+        "id": "TR19-R15-L01-target",
+        "type": "expense",
+        "amountFen": "bad",
+        "categoryId": "food",
+        "date": "2026-11-20",
+        "note": "R15",
+        "source": "manual",
+        "createdAt": 1795132800000
+      },
+      {
+        "id": "TR19-R15-L01-side",
+        "type": "expense",
+        "amountFen": 500,
+        "categoryId": "food",
+        "date": "2026-11-20",
+        "note": "R15",
+        "source": "manual",
+        "createdAt": 1795132800000
+      }
+    ],
+    "deviceId": "TR19-R15-segment1",
+    "lastCategory": null,
+    "lastShelfByCat": {}
+  },
+  "todo": [
+    {
+      "id": "TR19-R15-L01-todo",
+      "title": "TR19-R15-L01-todo",
+      "dueISO": "",
+      "repeat": "",
+      "note": "TR19-R15",
+      "source": "manual",
+      "done": false,
+      "doneAt": null,
+      "createdAt": "2026-11-20T00:00:00.000Z"
+    }
+  ]
+}

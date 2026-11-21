@@ -1,0 +1,1 @@
+const h=require('./u.cjs');(async()=>{let m=await h.connect();try{await h.settings(m,'expiry');let e=(await(await m.currentPage()).$$('switch'))[0],v=await e.attribute('checked'),w=await e.wxml();h.save('switch-type-calibration',{attribute:v,type:typeof v,wxml:w,data:(await(await m.currentPage()).data()).notify});}finally{await m.disconnect()}})();

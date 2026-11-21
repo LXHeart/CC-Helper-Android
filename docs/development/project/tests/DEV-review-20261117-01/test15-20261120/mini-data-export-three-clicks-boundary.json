@@ -1,0 +1,83 @@
+{
+  "log": [
+    {
+      "op": "setStorageSync",
+      "key": "shelf-life-manager-v1"
+    },
+    {
+      "op": "setStorageSync",
+      "key": "shelf-life-manager-v1_todo"
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1"
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_prefs"
+    },
+    {
+      "op": "setStorageSync",
+      "key": "shelf-life-manager-v1"
+    },
+    {
+      "op": "privacySuccess"
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1"
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_prefs"
+    },
+    {
+      "op": "toast",
+      "title": "导出失败，请重试"
+    },
+    {
+      "op": "privacySuccess"
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1"
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_prefs"
+    },
+    {
+      "op": "toast",
+      "title": "导出失败，请重试"
+    },
+    {
+      "op": "setStorageSync",
+      "key": "shelf-life-manager-v1"
+    },
+    {
+      "op": "privacySuccess"
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1"
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_prefs"
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo"
+    },
+    {
+      "op": "clipboard",
+      "data": "{\"schemaVersion\":5,\"exportedAt\":\"2026-11-19T23:37:36.462Z\",\"threshold\":7,\"notify\":false,\"dnd\":false,\"analytics\":false,\"categories\":[{\"id\":\"c_food\",\"name\":\"食品\",\"def\":true,\"order\":1}],\"items\":[],\"weights\":[],\"weightSettings\":{\"unit\":\"jin\",\"heightCm\":null,\"targetWeightG\":null,\"targetDate\":\"\",\"onboarded\":true},\"ledgerEntries\":[{\"id\":\"TEST15-ledger\",\"type\":\"expense\",\"amountFen\":12345,\"categoryId\":\"food\",\"categoryName\":\"餐饮\",\"date\":\"2026-11-20\",\"note\":\"\",\"source\":\"manual\",\"rawText\":\"\",\"createdAt\":123,\"edited\":false}],\"todo\":{\"version\":1,\"updatedAt\":123,\"tasks\":[]}}"
+    },
+    {
+      "op": "toast",
+      "title": "已复制到剪贴板"
+    }
+  ],
+  "pending": 0,
+  "failKey": ""
+}

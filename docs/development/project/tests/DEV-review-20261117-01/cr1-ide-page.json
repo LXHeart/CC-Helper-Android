@@ -1,0 +1,15 @@
+{
+  "cmd": [
+    "wechatide",
+    "-c",
+    "Codex",
+    "automation_runtime_info",
+    "--project",
+    "/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/cc-helper-cr1-ide-auvh0ncf",
+    "--action",
+    "currentPage"
+  ],
+  "rc": 0,
+  "stdout": "{\n  \"ok\": true,\n  \"tool\": \"automation_runtime_info\",\n  \"clientName\": \"Codex\",\n  \"result\": {\n    \"success\": true,\n    \"currentPage\": {\n      \"pageId\": 7,\n      \"path\": \"pages/overview/index\",\n      \"query\": {},\n      \"route\": \"/pages/overview/index\",\n      \"title\": \"今日总览\"\n    }\n  }\n}\n",
+  "stderr": "[wechatide] skill-call: client=Codex tool=automation_runtime_info\n"
+}

@@ -1,0 +1,147 @@
+[
+  {
+    "group": "TC026-a1-nokey",
+    "freshEmpty": true,
+    "unit": "jin",
+    "date": "2026-11-20",
+    "canSave": false,
+    "voiceOff": true,
+    "noRecording": true
+  },
+  {
+    "group": "TC026-a2-jin-cancel",
+    "before": {
+      "text": "135",
+      "unit": "jin",
+      "unitName": "斤",
+      "unitShort": "斤",
+      "date": "2026-11-20",
+      "note": "",
+      "err": "",
+      "notice": ""
+    },
+    "returned": {
+      "text": "135",
+      "unit": "jin",
+      "unitName": "斤",
+      "unitShort": "斤",
+      "date": "2026-11-20",
+      "note": "",
+      "err": "",
+      "notice": ""
+    },
+    "sameGroup": true,
+    "modal": [
+      {
+        "op": "modal",
+        "title": "切换单位",
+        "content": "切到 公斤 后，135 将表示 135 公斤。确定？",
+        "at": 1795106824669,
+        "outcome": "cancel"
+      }
+    ],
+    "weights": [
+      {
+        "id": "w_1795106835091_r9y5ay",
+        "weightG": 67500,
+        "unit": "jin",
+        "date": "2026-11-20",
+        "note": "",
+        "source": "manual",
+        "edited": false,
+        "rawText": "",
+        "createdAt": 1795106835091
+      }
+    ]
+  },
+  {
+    "group": "TC026-a2-kg-existing",
+    "before": {
+      "text": "67.5",
+      "unit": "kg",
+      "unitName": "公斤 kg",
+      "unitShort": "公斤",
+      "date": "2026-11-20",
+      "note": "",
+      "err": "",
+      "notice": ""
+    },
+    "returned": {
+      "text": "67.5",
+      "unit": "kg",
+      "unitName": "公斤 kg",
+      "unitShort": "公斤",
+      "date": "2026-11-20",
+      "note": "",
+      "err": "",
+      "notice": ""
+    },
+    "sameGroup": true,
+    "modal": [],
+    "weights": [
+      {
+        "id": "w_1795106862934_a96dly",
+        "weightG": 67500,
+        "unit": "kg",
+        "date": "2026-11-20",
+        "note": "",
+        "source": "manual",
+        "edited": false,
+        "rawText": "",
+        "createdAt": 1795106862934
+      }
+    ]
+  },
+  {
+    "group": "TC026-a2-explicit-empty",
+    "before": {
+      "text": "",
+      "unit": "jin",
+      "unitName": "斤",
+      "unitShort": "斤",
+      "date": "2026-11-20",
+      "note": "",
+      "err": "",
+      "notice": ""
+    },
+    "returned": {
+      "text": "",
+      "unit": "jin",
+      "unitName": "斤",
+      "unitShort": "斤",
+      "date": "2026-11-20",
+      "note": "",
+      "err": "",
+      "notice": ""
+    },
+    "sameGroup": true,
+    "modal": [],
+    "weights": []
+  },
+  {
+    "group": "TC026-a2-fresh-empty",
+    "before": {
+      "text": "",
+      "unit": "jin",
+      "unitName": "斤",
+      "unitShort": "斤",
+      "date": "2026-11-20",
+      "note": "",
+      "err": "",
+      "notice": ""
+    },
+    "returned": {
+      "text": "",
+      "unit": "kg",
+      "unitName": "公斤 kg",
+      "unitShort": "公斤",
+      "date": "2026-11-20",
+      "note": "",
+      "err": "",
+      "notice": ""
+    },
+    "sameGroup": false,
+    "modal": [],
+    "weights": []
+  }
+]

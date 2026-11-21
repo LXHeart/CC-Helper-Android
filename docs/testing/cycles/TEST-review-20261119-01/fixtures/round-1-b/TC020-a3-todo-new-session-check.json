@@ -1,0 +1,42 @@
+{
+  "module": "todo",
+  "oldPath": "pages/todo/capture",
+  "newPath": "pages/todo/capture",
+  "stage": "review",
+  "review": {
+    "heard": "明天买牛奶",
+    "title": "TR19-B-候选待办",
+    "dueISO": "2026-11-20",
+    "dueText": "2026年11月20日",
+    "repeat": "",
+    "repeatText": "不重复",
+    "note": "",
+    "fallbackHint": ""
+  },
+  "storage": [
+    {
+      "exists": false,
+      "type": "string"
+    },
+    {
+      "exists": false,
+      "type": "string"
+    },
+    {
+      "exists": false,
+      "type": "string"
+    },
+    {
+      "exists": false,
+      "type": "string"
+    },
+    {
+      "exists": true,
+      "type": "string"
+    },
+    {
+      "exists": false,
+      "type": "string"
+    }
+  ]
+}

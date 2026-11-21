@@ -1,0 +1,69 @@
+{
+  "time": "2026-11-17T06:07:18.943110+08:00",
+  "isolation": "temporary copy; production untouched",
+  "results": [
+    {
+      "id": "read-error-as-absence",
+      "source": "utils/storage-runtime.js",
+      "suite": "review-a1-storage.test.js",
+      "pattern": "main fail, prefs=false",
+      "exit": 1,
+      "detected": true,
+      "assertionFailure": true
+    },
+    {
+      "id": "skip-copy-precondition",
+      "source": "utils/storage.js",
+      "suite": "review-a1-storage.test.js",
+      "pattern": "backupWrite",
+      "exit": 1,
+      "detected": true,
+      "assertionFailure": true
+    },
+    {
+      "id": "remove-todo-serialization",
+      "source": "utils/todo-store.js",
+      "suite": "review-a1-pages.test.js",
+      "pattern": "independent list A/detail B competition",
+      "exit": 1,
+      "detected": true,
+      "assertionFailure": true
+    },
+    {
+      "id": "reject-without-rollback",
+      "source": "utils/storage.js",
+      "suite": "review-a1-storage.test.js",
+      "pattern": "Promise reject rolls back",
+      "exit": 1,
+      "detected": true,
+      "assertionFailure": true
+    },
+    {
+      "id": "remove-category-uniqueness",
+      "source": "pages/category/index.js",
+      "suite": "review-a1-pages.test.js",
+      "pattern": "two existing categories renamed",
+      "exit": 1,
+      "detected": true,
+      "assertionFailure": true
+    },
+    {
+      "id": "reuse-completed-ready",
+      "source": "app.js",
+      "suite": "review-a1-pages.test.js",
+      "pattern": "overview/index error",
+      "exit": 1,
+      "detected": true,
+      "assertionFailure": true
+    },
+    {
+      "id": "delete-before-snapshot",
+      "source": "pages/ledger/detail.js",
+      "suite": "review-a1-pages.test.js",
+      "pattern": "ledger confirm/fail",
+      "exit": 1,
+      "detected": true,
+      "assertionFailure": true
+    }
+  ]
+}

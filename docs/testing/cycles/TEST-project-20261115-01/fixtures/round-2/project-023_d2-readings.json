@@ -1,0 +1,183 @@
+{
+ "startPage": {
+  "success": true,
+  "currentPage": {
+   "pageId": 735,
+   "path": "pages/overview/index",
+   "query": {},
+   "route": "/pages/overview/index",
+   "title": "今日总览"
+  }
+ },
+ "startStack": [
+  "pages/overview/index"
+ ],
+ "viewItems": {
+  "success": true
+ },
+ "expiryPage": {
+  "success": true,
+  "currentPage": {
+   "pageId": 744,
+   "path": "pages/home/index",
+   "query": {},
+   "route": "/pages/home/index",
+   "title": "保质期管家"
+  }
+ },
+ "stackAtExpiry": [
+  "pages/overview/index",
+  "pages/home/index"
+ ],
+ "setFilter": {
+  "steps": [],
+  "page": {
+   "path": "pages/home/index",
+   "query": {}
+  },
+  "count": 4,
+  "text": "食品",
+  "tapped": 2,
+  "after": {
+   "path": "pages/home/index",
+   "query": {}
+  }
+ },
+ "filterSet": {
+  "filterText": "食品 · 全部状态",
+  "on": [
+   "c_food"
+  ],
+  "listIds": [
+   "i_p23_old_1"
+  ]
+ },
+ "shotSet": {
+  "success": true,
+  "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-project-20261115-01/screenshots/round-2/project-023/attempt-3/01-expiry-filter-food-set.png",
+  "imageWidth": 593,
+  "imageHeight": 1280
+ },
+ "backToOverview": {
+  "success": true
+ },
+ "overviewPage": {
+  "success": true,
+  "currentPage": {
+   "pageId": 735,
+   "path": "pages/overview/index",
+   "query": {},
+   "route": "/pages/overview/index",
+   "title": "今日总览"
+  }
+ },
+ "stackAtOverview": [
+  "pages/overview/index"
+ ],
+ "cardsAtOverview": {
+  "itemExpired": 1,
+  "itemExpiring": 1,
+  "itemActive": 2,
+  "itemHint": "",
+  "ledgerExpense": "¥20.00",
+  "ledgerCountText": "今日 2 笔",
+  "todoDue": 1,
+  "weightValue": "67.5",
+  "weightUnit": "公斤",
+  "weightDeltaText": "较上次 -0.5 公斤"
+ },
+ "shotOverview": {
+  "success": true,
+  "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-project-20261115-01/screenshots/round-2/project-023/attempt-3/02-overview-while-expiry-filter-set.png",
+  "imageWidth": 593,
+  "imageHeight": 1280
+ },
+ "backToExpiry": {
+  "ok": false,
+  "errorType": "MCP_TOOL_ERROR",
+  "message": "Uncaught [object Object]",
+  "source": "mcp_business",
+  "detail": {
+   "rawResult": {
+    "success": false,
+    "error": "Uncaught [object Object]"
+   }
+  },
+  "reason": "mcp_business_fail",
+  "tool": "automation_navigate",
+  "clientName": "ZCode",
+  "suggestions": "查看该工具完整参数, wechatide -c ZCode automation_navigate -h"
+ },
+ "expiryPageAgain": {
+  "success": true,
+  "currentPage": {
+   "pageId": 735,
+   "path": "pages/overview/index",
+   "query": {},
+   "route": "/pages/overview/index",
+   "title": "今日总览"
+  }
+ },
+ "stackAfterBack": [
+  "pages/overview/index"
+ ],
+ "filterAfterRoundTrip": {
+  "filterText": null,
+  "on": [],
+  "listIds": []
+ },
+ "shotAfterBack": {
+  "success": true,
+  "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-project-20261115-01/screenshots/round-2/project-023/attempt-3/03-expiry-filter-kept-after-overview-roundtrip.png",
+  "imageWidth": 593,
+  "imageHeight": 1280
+ },
+ "toOverview3": {
+  "ok": false,
+  "errorType": "MCP_TOOL_ERROR",
+  "message": "Uncaught [object Object]",
+  "source": "mcp_business",
+  "detail": {
+   "rawResult": {
+    "success": false,
+    "error": "Uncaught [object Object]"
+   }
+  },
+  "reason": "mcp_business_fail",
+  "tool": "automation_navigate",
+  "clientName": "ZCode",
+  "suggestions": "查看该工具完整参数, wechatide -c ZCode automation_navigate -h"
+ },
+ "overviewPage3": {
+  "success": true,
+  "currentPage": {
+   "pageId": 735,
+   "path": "pages/overview/index",
+   "query": {},
+   "route": "/pages/overview/index",
+   "title": "今日总览"
+  }
+ },
+ "cardsFinal": {
+  "itemExpired": 1,
+  "itemExpiring": 1,
+  "itemActive": 2,
+  "itemHint": "",
+  "ledgerExpense": "¥20.00",
+  "ledgerCountText": "今日 2 笔",
+  "todoDue": 1,
+  "weightValue": "67.5",
+  "weightUnit": "公斤",
+  "weightDeltaText": "较上次 -0.5 公斤"
+ },
+ "consoleCli": {
+  "grep -n .": "1:[\"[info]\",\"[system]\",\"WeChatLib: 3.18.0 (2026.11.12 21:14:23)\"]\n--\n4:[\"[info]\",\"Lazy code loading is enabled. Only injecting required components.\"]",
+  "grep -i warn": "",
+  "grep -i error": "",
+  "grep -i fail": "",
+  "grep -i exception": "",
+  "grep -i uncaught": "",
+  "grep -i Error": ""
+ },
+ "t1": "2026-11-15 21:21:57"
+}

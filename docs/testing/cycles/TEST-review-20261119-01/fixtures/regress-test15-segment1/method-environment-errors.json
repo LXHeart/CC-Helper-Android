@@ -1,0 +1,22 @@
+{
+  "origin": "actual execution transcript retained by task; first preflight error file later replaced by reconnect-timeout; this summary does not impersonate original raw file",
+  "items": [
+    {
+      "name": "root-path-off-by-one",
+      "error": "ENOENT open /Users/LXH/claude/miniprogram/app.js",
+      "phase": "before GUI/snapshot",
+      "businessWrites": 0
+    },
+    {
+      "name": "post-refresh-connect-too-early",
+      "evidence": "preflight-error.json",
+      "resolution": "prior child stopped after failure, only new read connect, no reseed; later refresh delay2.5s"
+    },
+    {
+      "name": "044-driver-duplicate-cold-binding",
+      "error": "SyntaxError Identifier cold has already been declared",
+      "phase": "parse before any GUI side effect",
+      "resolution": "renamed test variable; no business repeat"
+    }
+  ]
+}

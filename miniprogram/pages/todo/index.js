@@ -144,6 +144,7 @@ Page({
     fmt.setNavTitle("todo.title");
     /** 待办数组放**页面实例**（不进 data）：几百条进 data 会拖慢渲染。 */
     this.tasks = [];
+    this.savingTasks = new Set();
     /** 撤销状态（{taskId, generatedId, repeat, ts}）。 */
     this.undoState = null;
     this.undoTimer = null;
@@ -163,6 +164,8 @@ Page({
   onUnload(){
     if (this.undoTimer) clearTimeout(this.undoTimer);
     if (this.noticeTimer) clearTimeout(this.noticeTimer);
+    this.undoState = null;
+    this._actionVersion = (this._actionVersion || 0) + 1;
   },
 
   /**
@@ -179,6 +182,8 @@ Page({
     this.undoTimer = null;
     this.noticeTimer = null;
     this.undoState = null;
+    this._actionVersion = (this._actionVersion || 0) + 1;
+    this.savingTasks.clear();
     // ⚠️ **会话草稿表**（模块级 · BUG-QA2-2）：清空待办后草稿必须一起作废 →
     //   否则「再进新建待办」还显示上一笔草稿（F-07-AC-10「草稿全清、新增空表」）。
     todoStore.clearDrafts();
@@ -401,7 +406,7 @@ Page({
   },
 
   /** 把当前待办渲染成当前 tab 的分段（**归段与排序全走 L1**）。 */
-  render(){
+  render(afterRender){
     const L = i18n.ns("todo");
     const today = todo.todayISO();
     const g = todo.groupTasks(this.tasks, today);
@@ -412,7 +417,11 @@ Page({
     /** 一段（**数量为 0 的段不显示** —— F-02 §段落行为）。 */
     function push(key, title, list){
       if (!list.length) return;
-      const items = list.map(function(t){ return rowOf(t, today, L, self.data.expandedId); });
+      const items = list.map(function(t){
+        const row = rowOf(t, today, L, self.data.expandedId);
+        row.saving = self.savingTasks.has(t.id);
+        return row;
+      });
       sections.push({ key: key, title: title, items: items, flash: key === "overdue" && self.data.flash });
     }
 
@@ -457,7 +466,7 @@ Page({
       segGo: segGo,
       banner: banner,
       doneCount: doneTotal(this.tasks)
-    });
+    }, afterRender);
   },
 
   /* ---------------- 交互 ---------------- */
@@ -548,21 +557,32 @@ Page({
    */
   onToggle(e){
     const id = e.currentTarget.dataset.id;
-    if (!id) return;
-    const today = todo.todayISO();
-    const res = todo.completeTask(this.tasks, id, today, Date.now());
-    if (!res.ok) return;                       // 找不到 / 已完成 → 什么都不做
-    this.tasks = res.tasks;
-    // ⚠️ **repeat 无重复时上报 "none"**（数据模型里是空串 → 上报空串会落在枚举闭集外 → 被丢弃）。
-    track.track("todo_task_complete", { repeat: res.task.repeat || "none" });
-    // ⚠️ **立即从该段消失**（不等落盘：界面先给反馈，落盘失败再回滚并提示）。
-    this.render();
-    this.showUndo(res);
-    if (res.generated){
-      // ⚠️ **自动生成了下一条** → 顶部给一句提示（F-03-AC-04 / F-05-AC-01）。
-      this.showNotice(i18n.fmt(i18n.ns("todo").list.generated, { name: res.generated.title }));
-    }
-    this.persist();
+    const task = this.find(id);
+    if (!task || task.done || this.savingTasks.has(id)) return;
+    if (this.undoTimer) clearTimeout(this.undoTimer);
+    this.undoTimer = null;
+    const undo = this.undoState = { taskId: id, committing: true };
+    this.setData({ undo: { committing: true, text: i18n.ns("todo").add.saving } });
+    const self = this;
+    let committed;
+    return this.persist(function(tasks){
+      committed = todo.completeTask(tasks, id, todo.todayISO(), Date.now());
+      if (!committed.ok) return null;
+      return committed.tasks;
+    }, function(){
+      track.track("todo_task_complete", { repeat: committed.task.repeat || "none" });
+      if (self.undoState !== undo) return;
+      self.showUndo(committed, undo);
+      if (committed.generated){
+        self.showNotice(i18n.fmt(i18n.ns("todo").list.generated, { name: committed.generated.title }));
+      }
+    }, function(){
+      if (self.undoState === undo){
+        self.undoState = null;
+        if (self.undoTimer) clearTimeout(self.undoTimer);
+        self.setData({ undo: null });
+      }
+    }, id);
   },
 
   /**
@@ -571,17 +591,31 @@ Page({
    */
   onUndo(){
     const st = this.undoState;
-    if (!st) return;
-    const res = todo.undoComplete(this.tasks, st.taskId, st.generatedId);
-    if (!res.ok) return;
-    this.tasks = res.tasks;
-    this.undoState = null;
+    if (!st || st.committing || st.pending || Date.now() >= st.expiresAt) return;
+    const task = this.find(st.taskId);
+    if (!task || !task.done || this.savingTasks.has(st.taskId)) return;
+    const self = this;
+    st.pending = true;
     if (this.undoTimer) clearTimeout(this.undoTimer);
-    this.setData({ undo: null });
-    track.track("todo_task_undo", { repeat: st.repeat || "none" });
-    // ⚠️ 撤销后**聚合提示条也要跟着回退**（F-04-AC-05）。
-    this.render();
-    this.persist();
+    this.undoTimer = null;
+    const oldBar = this.data.undo;
+    this.setData({ undo: { committing: true, text: i18n.ns("todo").add.saving } });
+    return this.persist(function(tasks){
+      if (!tasks.some(t => t.id === st.taskId && t.done)) return null;
+      const current = todo.undoComplete(tasks, st.taskId, st.generatedId);
+      return current.ok ? current.tasks : null;
+    }, function(){
+      track.track("todo_task_undo", { repeat: st.repeat || "none" });
+      if (self.undoState !== st) return;
+      self.undoState = null;
+      self.setData({ undo: null });
+      return self.revealRestoredTask(st.taskId);
+    }, function(){
+      if (self.undoState !== st) return;
+      st.pending = false;
+      self.setData({ undo: oldBar });
+      self.armUndoTimer(st);
+    }, st.taskId);
   },
 
   /**
@@ -589,16 +623,29 @@ Page({
    */
   onUncomplete(e){
     const id = e.currentTarget.dataset.id;
-    if (!id) return;
-    const res = todo.uncompleteTask(this.tasks, id);
-    if (!res.ok) return;
-    this.tasks = res.tasks;
-    // ⚠️ **切到它该在的那个 tab** → 用户看得见这条回到哪一段（原型同口径）。
-    const st = todo.dueStatus(res.task.dueISO, todo.todayISO());
-    this.setData({ expandedId: "", tab: st.status === "later" ? "later" : "today" });
-    track.track("todo_task_undo", { repeat: res.task.repeat || "none" });
-    this.render();
-    this.persist();
+    const task = this.find(id);
+    if (!task || !task.done || this.savingTasks.has(id)) return;
+    return this.persist(function(tasks){
+      if (!tasks.some(t => t.id === id && t.done)) return null;
+      const current = todo.uncompleteTask(tasks, id);
+      return current.ok ? current.tasks : null;
+    }, () => {
+      track.track("todo_task_undo", { repeat: this.find(id).repeat || "none" });
+      if (this.undoState && this.undoState.taskId === id){
+        clearTimeout(this.undoTimer);
+        this.undoTimer = null;
+        this.undoState = null;
+        this.setData({ undo: null });
+      }
+      return this.revealRestoredTask(id);
+    }, null, id);
+  },
+
+  revealRestoredTask(id){
+    const target = this.find(id);
+    const status = todo.dueStatus(target.dueISO, todo.todayISO()).status;
+    this.setData({ tab: status === "later" ? "later" : "today", expandedId: "" });
+    return () => this.locateRow(id);
   },
 
   /**
@@ -620,9 +667,8 @@ Page({
         if (!res.confirm) return;               // 取消 → 什么都不动
         self.tasks = todo.clearDone(self.tasks);
         self.setData({ expandedId: "" });
-        self.dropUndoIfGone();
         self.render();
-        self.persist();
+        self.persist(function(tasks){ return todo.clearDone(tasks); });
       }
     });
   },
@@ -650,39 +696,58 @@ Page({
   },
 
   /** 落盘（**失败必须提示且不假装成功** · F-07-AC-07）。 */
-  persist(){
+  persist(action, onSuccess, onFailure, id){
     const self = this;
-    todoStore.save(this.tasks).then(function(ok){
-      if (ok) return;
-      wx.showToast({ title: i18n.ns("todo").toast.saveFailed, icon: "none", duration: 2000 });
-      // ⚠️ 落盘失败 → **重新读一遍**（界面不许显示没存住的东西）。
-      //   ⚠️ **重读也用 `loadState`**：读出来是「坏了」→ 走**错误态**，
-      //   不能因为重读拿到空数组就显示成「没有待办」（那还是在说谎）。
-      todoStore.loadState().then(function(res){
+    const version = this._actionVersion;
+    if (id){ this.savingTasks.add(id); this.render(); }
+    return todoStore.mutate(action).then(function(result){
+      if (version !== self._actionVersion) return result.ok;
+      if (id) self.savingTasks.delete(id);
+      if (result.ok){
+        self.tasks = result.tasks;
+        const afterRender = onSuccess && onSuccess();
+        self.dropUndoIfGone();
+        self.render(afterRender);
+        return true;
+      }
+      if (onFailure) onFailure();
+      const messages = i18n.ns("todo").toast;
+      wx.showToast({ title: result.reason === "readFailed" ? messages.loadFailed : messages.saveFailed, icon: "none", duration: 2000 });
+      if (id && result.reason === "saveFailed"){ self.render(); return false; }
+      return todoStore.loadState().then(function(res){
+        if (version !== self._actionVersion) return false;
         if (todoStore.isReadError(res.state)){
           self.setData({ loadError: true, empty: false, sections: [] });
-          return;
+          return false;
         }
-        self.tasks = res.tasks || [];
+        self.tasks = res.tasks;
+        self.dropUndoIfGone();
         self.render();
+        return false;
       });
     });
   },
 
   /** 撤销条（**5 秒** · F-03-AC-02/03）。 */
-  showUndo(res){
+  showUndo(res, state){
     const L = i18n.ns("todo");
-    const self = this;
-    this.undoState = {
-      taskId: res.task.id,
+    Object.assign(state, {
+      committing: false,
       generatedId: res.generated ? res.generated.id : "",
       repeat: res.task.repeat || "none",
-      ts: Date.now()
-    };
+    });
     this.setData({ undo: { text: i18n.fmt(L.list.undoText, { name: res.task.title }) } });
+    this.armUndoTimer(this.undoState);
+  },
+
+  armUndoTimer(st){
+    const self = this;
+    st.expiresAt = Date.now() + todo.TODO_UNDO_MS;
     if (this.undoTimer) clearTimeout(this.undoTimer);
     // ⚠️ **超过 5 秒 → 撤销条消失，数据不回滚**（F-03-AC-03）。
     this.undoTimer = setTimeout(function(){
+      if (self.undoState !== st || st.pending) return;
+      self.undoTimer = null;
       self.undoState = null;
       self.setData({ undo: null });
     }, todo.TODO_UNDO_MS);

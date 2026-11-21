@@ -24,6 +24,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const core = require("../utils/core.js");
+const storage = require("../utils/storage.js");
 const helpers = require("./_page-helpers.js");
 
 /** 给 wx 桩补上导航记录（`_page-helpers.js` 的桩不含导航 API）。 */
@@ -187,6 +188,7 @@ test("F-02-AC-25 · 新记录不匹配当前筛选 → 首页给「查看刚保�
   global.wx = wxStub;
   try{
     helpers.resetModules(catsDB({ items: [] }));
+    await helpers.loadStoredDB(wxStub, core.getDB()); // IF05: actual reader establishes write eligibility.
     helpers.stubGetApp();
     const home = asRoute(helpers.loadPage("pages/home/index.js"), "pages/home/index");
     home.onLoad({});
@@ -233,6 +235,7 @@ test("BUG-QA2-1 · **连续录入**保存后首页也拿到刚保存的 id → �
   global.wx = wxStub;
   try{
     helpers.resetModules(catsDB({ items: [] }));
+    await helpers.loadStoredDB(wxStub, core.getDB()); // IF05: actual reader establishes write eligibility.
     helpers.stubGetApp();
     const home = asRoute(helpers.loadPage("pages/home/index.js"), "pages/home/index");
     home.onLoad({});
@@ -271,6 +274,7 @@ test("F-03-AC-03 · 编辑保存 → **先回同一 id 详情**（不回首页�
   global.wx = wxStub;
   try{
     helpers.resetModules(catsDB({ items: [itemOf({ id: "i_edit" })] }));
+    await helpers.loadStoredDB(wxStub, core.getDB()); // IF05: actual reader establishes write eligibility.
     helpers.stubGetApp();
     const home = asRoute(helpers.loadPage("pages/home/index.js"), "pages/home/index");
     home.onLoad({});
@@ -300,6 +304,7 @@ test("F-03-AC-05 · 删除成功 → 回**进入来源**（从提醒中心进来
   global.wx = wxStub;
   try{
     helpers.resetModules(catsDB({ items: [itemOf({ id: "i_del" })] }));
+    await helpers.loadStoredDB(wxStub, core.getDB()); // IF05: actual reader establishes write eligibility.
     helpers.stubGetApp();
     const home = asRoute(helpers.loadPage("pages/home/index.js"), "pages/home/index");
     home.onLoad({});
@@ -326,6 +331,7 @@ test("F-03-AC-04 · 删除取消 / 写盘失败 → **留在详情**，不谎报
   global.wx = wxStub;
   try{
     helpers.resetModules(catsDB({ items: [itemOf({ id: "i_keep" })] }));
+    await helpers.loadStoredDB(wxStub, core.getDB()); // IF05: actual reader establishes write eligibility.
     helpers.stubGetApp();
     const home = asRoute(helpers.loadPage("pages/home/index.js"), "pages/home/index");
     home.onLoad({});
@@ -333,13 +339,23 @@ test("F-03-AC-04 · 删除取消 / 写盘失败 → **留在详情**，不谎报
     setStack([home, detail]);
     detail.onLoad({ id: "i_keep" });
 
-    // —— 写盘失败 ——
-    wxStub.setStorage = function(arg){ arg.fail && arg.fail({ errMsg: "setStorage:fail" }); };
+    // —— 写盘失败：fault counter proves the real commit reached external IO. ——
+    const write = wxStub.setStorage, raw = wxStub.store[storage.LS_KEY];
+    let faultHits = 0;
+    wxStub.setStorage = function(arg){ assert.equal(arg.key, storage.LS_KEY); faultHits++; arg.fail && arg.fail({ errMsg: "setStorage:fail" }); };
     detail.onDelete({});
     await helpers.tick(8);
+    assert.equal(faultHits, 1, "delete negative must reach exactly one main write failure");
     assert.equal(core.getDB().items.length, 1, "写盘失败时物品不得消失");
     assert.equal(wxStub.navs.length, 0, "写盘失败不得跳页（实得 " + JSON.stringify(wxStub.navs) + "）");
     assert.ok(detail.data.item && detail.data.item.id === "i_keep", "详情页数据仍在");
+    assert.equal(wxStub.store[storage.LS_KEY], raw, "failed delete retains persisted raw");
+    assert.equal((await storage.load()).db.items[0].id, "i_keep", "fresh read still has the retained item");
+    wxStub.setStorage = write;
+    detail.onDelete({});
+    await helpers.tick(8);
+    assert.equal((await storage.load()).db.items.length, 0, "same-instance retry really persists deletion");
+    assert.equal(wxStub.navs.length, 1, "successful retry returns only once");
   } finally { global.wx = prevWx; }
 });
 
@@ -378,6 +394,7 @@ test("F-04-AC-03 · 分类新建浮层：取消**不动草稿**；写盘失败**
   global.wx = wxStub;
   try{
     helpers.resetModules(catsDB({ items: [] }));
+    await helpers.loadStoredDB(wxStub, core.getDB()); // IF05: actual reader establishes write eligibility.
     const page = helpers.openAddPage(wxStub);
     const today = core.toISO(core.today());
     page.data.form = Object.assign({}, core.blankForm(),
@@ -394,15 +411,28 @@ test("F-04-AC-03 · 分类新建浮层：取消**不动草稿**；写盘失败**
     assert.equal(core.getDB().categories.length, 4, "取消**不得**创建分类");
 
     // —— 创建失败 → 保留名称可重试，不创建分类 ——
-    wxStub.setStorage = function(arg){ arg.fail && arg.fail({ errMsg: "setStorage:fail" }); };
+    const write = wxStub.setStorage, raw = wxStub.store[storage.LS_KEY];
+    let faultHits = 0;
+    wxStub.setStorage = function(arg){ assert.equal(arg.key, storage.LS_KEY); faultHits++; arg.fail && arg.fail({ errMsg: "setStorage:fail" }); };
     page.onOpenNewCat();
-    page.setData({ newCatName: "母婴" });
+    page.setData({ newCatName: "饮品" });
     page.onCreateCat();
     await helpers.tick(8);
+    assert.equal(faultHits, 1, "category negative must reach the actual write fault, not duplicate validation");
     assert.equal(page.data.newCatOpen, true, "写盘失败时浮层**不关**（用户可直接重试）");
-    assert.equal(page.data.newCatName, "母婴", "写盘失败时**保留分类名称**");
+    assert.equal(page.data.newCatName, "饮品", "写盘失败时**保留分类名称**");
     assert.equal(core.getDB().categories.length, 4, "写盘失败**不得**创建分类");
     assert.equal(page.data.form.cat, "c_food", "写盘失败**不得**改已选分类");
+    assert.equal(wxStub.store[storage.LS_KEY], raw, "failed category creation preserves raw");
+    assert.equal((await storage.load()).db.categories.length, 4, "fresh read has no phantom category");
+    wxStub.setStorage = write;
+    page.onCreateCat();
+    await helpers.tick(8);
+    const db = (await storage.load()).db;
+    assert.equal(db.categories.length, 5, "retry persists exactly one new category");
+    assert.equal(page.data.newCatOpen, false, "successful retry closes layer");
+    assert.equal(db.categories.at(-1).id, page.data.form.cat, "new category immediately selected");
+    assert.equal(page.data.form.name, "牛奶", "retry preserves item draft");
   } finally { global.wx = prevWx; }
 });
 
@@ -415,6 +445,7 @@ test("F-04-AC-05 · 删除空分类：清理悬空引用（lastCategory / 保质
       lastCategory: "c_user1",
       lastShelfByCat: { c_user1: { v: 6, u: "m", at: Date.now(), name: "旧物" } }
     }));
+    await helpers.loadStoredDB(wxStub, core.getDB()); // IF05: actual reader establishes write eligibility.
     helpers.stubGetApp();
     const cat = helpers.loadPage("pages/category/index.js");
     cat.onLoad({});
@@ -429,17 +460,19 @@ test("F-04-AC-05 · 删除空分类：清理悬空引用（lastCategory / 保质
 
 /* ============================================================ F-06 提醒 */
 
-test("F-06-AC-06 · 队列为空**不得**写「所有物品都有效」类文案（已归档 / 日期无效也在内）", () => {
+test("F-06-AC-06 · 队列为空**不得**写「所有物品都有效」类文案（已归档 / 日期无效也在内）", async () => {
   const wxStub = withNav(helpers.makeWxStub());
   const prevWx = global.wx;
   global.wx = wxStub;
   try{
     // —— 库里有一件**已过期且已归档**的物品 → 队列空，但并不是「所有物品都有效」——
     helpers.resetModules(catsDB({ items: [itemOf({ id: "i_old", handledAt: Date.now() })] }));
+    await helpers.loadStoredDB(wxStub, core.getDB()); // IF05: establish the actual reader state.
     helpers.stubGetApp();
     const alert = helpers.loadPage("pages/alert/index.js");
     alert.onLoad({});
-    alert.render();
+    alert.onShow();
+    await helpers.tick(8); // IF09: queued scan settles before its callback renders the confirmed state.
 
     assert.equal(alert.data.emptyKind, "normal", "队列空且无静音物品 → 普通空态");
     assert.equal(alert.data.emptyText, "当前没有待提醒物品",
@@ -449,16 +482,18 @@ test("F-06-AC-06 · 队列为空**不得**写「所有物品都有效」类文�
   } finally { global.wx = prevWx; }
 });
 
-test("F-06-AC-06 · 队列空但有已停止提醒物品 → 空态**带件数**，仍不推断全部有效", () => {
+test("F-06-AC-06 · 队列空但有已停止提醒物品 → 空态**带件数**，仍不推断全部有效", async () => {
   const wxStub = withNav(helpers.makeWxStub());
   const prevWx = global.wx;
   global.wx = wxStub;
   try{
     helpers.resetModules(catsDB({ items: [itemOf({ id: "i_mute", ackAt: Date.now() })] }));
+    await helpers.loadStoredDB(wxStub, core.getDB()); // IF05: establish the actual reader state.
     helpers.stubGetApp();
     const alert = helpers.loadPage("pages/alert/index.js");
     alert.onLoad({});
-    alert.render();
+    alert.onShow();
+    await helpers.tick(8); // IF09: queued scan settles before its callback renders the confirmed state.
 
     assert.equal(alert.data.emptyKind, "muted", "有静音物品 → 静音空态");
     assert.ok(alert.data.emptyText.indexOf("1") >= 0, "静音空态必须带件数，实得 " + alert.data.emptyText);

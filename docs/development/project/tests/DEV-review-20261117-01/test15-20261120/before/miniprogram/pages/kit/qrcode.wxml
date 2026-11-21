@@ -1,0 +1,43 @@
+<!-- P8 百宝箱 · 二维码生成页（只生成，不解码） -->
+<view class="page">
+
+  <!-- 输入区 -->
+  <view class="card">
+    <view class="row">
+      <view class="label">{{L.qrcode.inputLabel}}</view>
+    </view>
+    <textarea class="area" value="{{text}}" bindinput="onText"
+              placeholder="{{L.qrcode.inputLabel}}" focus-class="input-focus" />
+
+    <!-- 参数区：纠错等级（必须显示 —— 等级决定容错率，用户有权知道） -->
+    <view class="row">
+      <view class="label">{{L.qrcode.eccLabel}}</view>
+      <picker class="pick" mode="selector" range="{{eccNames}}" value="{{eccIdx}}"
+              bindchange="onEcc">{{eccNames[eccIdx]}}</picker>
+    </view>
+
+    <!-- 错误位（走错误框，不走结果框） -->
+    <view wx:if="{{err}}" class="err"><view class="err-t">{{err}}</view></view>
+
+    <view class="hint">{{L.qrcode.eccNote}}</view>
+    <view class="hint">{{L.qrcode.modeNote}}</view>
+    <view class="hint">{{maxNote}}</view>
+  </view>
+
+  <!-- 结果区 -->
+  <view class="card">
+    <!-- ⚠️ **画布始终在页面里**（不做条件渲染）→ onReady 就能拿到节点 → 首次输入不会画不出来 -->
+    <view class="stage-wrap" style="width:{{canvasW}}px;height:{{canvasH}}px;">
+      <canvas type="2d" id="cv" class="cv"
+              style="width:{{canvasW}}px;height:{{canvasH}}px;"></canvas>
+      <view wx:if="{{!hasQr}}" class="stage-empty">{{L.qrcode.emptyHint}}</view>
+    </view>
+    <!-- ⚠️ **口径说明走「说明位」**，不走错误位（说明不是报错） -->
+    <view wx:if="{{info}}" class="info">{{info}}</view>
+    <view wx:if="{{hasQr}}" class="ops">
+      <button class="btn-ghost" size="mini" bindtap="onSave">{{L.qrcode.save}}</button>
+    </view>
+    <view class="hint">{{L.qrcode.noOutNote}}</view>
+  </view>
+
+</view>

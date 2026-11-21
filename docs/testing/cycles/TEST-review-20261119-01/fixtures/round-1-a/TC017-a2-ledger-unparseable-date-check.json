@@ -1,0 +1,23 @@
+{
+  "label": "ledger-unparseable-date",
+  "flags": {
+    "global": false,
+    "item": false,
+    "ledger": true,
+    "todo": false,
+    "weight": false
+  },
+  "mainRawSame": true,
+  "todoRawSame": true,
+  "modulePath": "pages/ledger/index",
+  "moduleLoadError": false,
+  "moduleGroups": [],
+  "moduleSummary": {
+    "expenseText": "0.00",
+    "incomeText": "0.00",
+    "balanceSign": "",
+    "balanceText": "0.00",
+    "countText": "0 笔",
+    "prevText": ""
+  }
+}

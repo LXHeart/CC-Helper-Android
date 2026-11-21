@@ -1,0 +1,188 @@
+{
+ "seed": "[\"rm:shelf-life-manager-v1_todo\", \"rm:shelf-life-manager-v1_aikey\", \"main\", \"prefs\"]",
+ "refresh": {
+  "success": true
+ },
+ "tapDrawer": {
+  "success": true
+ },
+ "ledgerHome": {
+  "success": true,
+  "currentPage": {
+   "pageId": 695,
+   "path": "pages/ledger/index",
+   "query": {},
+   "route": "/pages/ledger/index",
+   "title": "记账"
+  }
+ },
+ "homeSummary": {
+  "monthCountText": "3 笔",
+  "monthText": "2026 年 11 月",
+  "empty": false
+ },
+ "tapTopSettings": {
+  "success": true
+ },
+ "center": {
+  "success": true,
+  "currentPage": {
+   "pageId": 697,
+   "path": "pages/settings/index",
+   "query": {
+    "focus": "ledger"
+   },
+   "route": "/pages/settings/index?focus=ledger",
+   "title": "设置"
+  }
+ },
+ "centerData": {
+  "focus": "ledger",
+  "showLedger": true
+ },
+ "tapLedgerSettings": {
+  "success": true
+ },
+ "ledgerSettings": {
+  "success": true,
+  "currentPage": {
+   "pageId": 698,
+   "path": "pages/ledger/settings",
+   "query": {},
+   "route": "/pages/ledger/settings",
+   "title": "记账 · 设置"
+  }
+ },
+ "settingsData": {
+  "entryCount": 3,
+  "entryCountText": "共 3 笔",
+  "loading": false,
+  "loadError": null
+ },
+ "settingsWxml": "<view class=\"lg-card\"><view class=\"lg-sect-t\">识别与隐私</view><view class=\"lg-row\"><view class=\"lg-row-k\">AI 识别密钥</view><view class=\"lg-row-v\">未配置 · 去设置</view></view><view class=\"lg-hint\">App 级设置，与保质期管家共用同一份</view><view class=\"lg-privacy\">账目只存在这台设备上；只有语音识别与图片识别时，你说的那句话或那张图会发给识别服务</view></view><view class=\"lg-card\"><view class=\"lg-sect-t\">账目数据</view><view class=\"lg-row\"><view class=\"lg-row-k\">本机账目数量</view><view class=\"lg-row-v\">共 3 笔</view></view><view class=\"lg-row\"><view class=\"lg-row-k\">备份说明</view><view class=\"lg-row-v lg-row-note\">账目包含在「导出数据」生成的文件里；目前只能导出，暂不支持导回本应用（v1.1 计划支持）。</view></view><button class=\"btn-ghost lg-clear\" disabled=\"false\">清空账目</button><view class=\"lg-hint\">只清空账目，保质期管家的数据不受影响</view></view><view class=\"lg-card\"><view class=\"lg-sect-t\">关于记账</view><view class=\"lg-about\">手动记一笔、说一句、拍一张。数据只存在这台设备上。</view></view>",
+ "shot": {
+  "success": true,
+  "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-project-20261115-01/screenshots/round-2/ledger-010/attempt-1/01-ledger-settings-two-rows.png",
+  "imageWidth": 593,
+  "imageHeight": 1280
+ },
+ "rowTexts": {
+  "steps": [],
+  "page": {
+   "path": "pages/ledger/settings",
+   "query": {}
+  },
+  "count": 3,
+  "items": [
+   {
+    "i": 0,
+    "text": "AI 识别密钥未配置 · 去设置",
+    "data-id": null
+   },
+   {
+    "i": 1,
+    "text": "本机账目数量共 3 笔",
+    "data-id": null
+   },
+   {
+    "i": 2,
+    "text": "备份说明账目包含在「导出数据」生成的文件里；目前只能导出，暂不支持导回本应用（v1.1 计划支持）。",
+    "data-id": null
+   }
+  ]
+ },
+ "rowKVs": {
+  "steps": [],
+  "page": {
+   "path": "pages/ledger/settings",
+   "query": {}
+  },
+  "count": 3,
+  "items": [
+   {
+    "i": 0,
+    "text": "AI 识别密钥",
+    "data-id": null
+   },
+   {
+    "i": 1,
+    "text": "本机账目数量",
+    "data-id": null
+   },
+   {
+    "i": 2,
+    "text": "备份说明",
+    "data-id": null
+   }
+  ]
+ },
+ "rowVVs": {
+  "steps": [],
+  "page": {
+   "path": "pages/ledger/settings",
+   "query": {}
+  },
+  "count": 3,
+  "items": [
+   {
+    "i": 0,
+    "text": "未配置 · 去设置",
+    "data-id": null
+   },
+   {
+    "i": 1,
+    "text": "共 3 笔",
+    "data-id": null
+   },
+   {
+    "i": 2,
+    "text": "账目包含在「导出数据」生成的文件里；目前只能导出，暂不支持导回本应用（v1.1 计划支持）。",
+    "data-id": null
+   }
+  ]
+ },
+ "backupHasRestoreWord": {
+  "backupNote": "账目包含在「导出数据」生成的文件里；目前只能导出，暂不支持导回本应用（v1.1 计划支持）。",
+  "entryCountLabel": "本机账目数量",
+  "entryCountValue": "共 {n} 笔",
+  "hasDaohui": true,
+  "promisesRestore": false
+ },
+ "storedCount": {
+  "n": 3,
+  "ids": [
+   "led_e2et_1",
+   "led_e2et_2",
+   "led_e2et_3"
+  ]
+ },
+ "backToCenter": {
+  "success": true
+ },
+ "centerAfter": {
+  "success": true,
+  "currentPage": {
+   "pageId": 697,
+   "path": "pages/settings/index",
+   "query": {
+    "focus": "ledger"
+   },
+   "route": "/pages/settings/index?focus=ledger",
+   "title": "设置"
+  }
+ },
+ "centerExportHint": {
+  "focus": "ledger",
+  "exportHint": "导出为 JSON，含物品 / 分类 / 设置 / 账目 / 待办 / 体重记录，可以留作换机前的备份。目前只能导出，暂不支持导回本应用（v1.1 计划支持）—— 建议先复制一份留档。复制后请存到备忘录或收藏，不要发到聊天里"
+ },
+ "consoleCli": {
+  "grep -n .": "1:[\"[info]\",\"[system]\",\"WeChatLib: 3.18.0 (2026.11.12 21:14:23)\"]\n--\n4:[\"[info]\",\"Lazy code loading is enabled. Only injecting required components.\"]",
+  "grep -i warn": "",
+  "grep -i error": "",
+  "grep -i fail": "",
+  "grep -i exception": "",
+  "grep -i uncaught": "",
+  "grep -i Error": ""
+ },
+ "t1": "2026-11-15 21:11:15"
+}

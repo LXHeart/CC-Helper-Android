@@ -1,0 +1,76 @@
+{
+  "author": "/root/visual_review_smoke",
+  "agent_type": "fused-mp-test-visual-judge",
+  "stored_verbatim_by": "/root",
+  "channel": "functions.view_image native pixels, attested in raw response",
+  "baseline": "inputs/source-baseline.json",
+  "manifest": "dispatch/visual-d-v5.json",
+  "sha256": "82adaa9e506afd1516c1f558b5bd28ae995ddf79c9872e50a8f1b9ae622ca78b",
+  "business_criteria": 6,
+  "counts": {
+    "pass": 5,
+    "fail": 1
+  },
+  "ancillary": [
+    "D-V17"
+  ],
+  "gui": "not acquired",
+  "images": [
+    {
+      "caseId": "039",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/TR19D-alpha.png",
+      "sha256": "c25786f20b614bb8a41015fc6c6162d3f92b5d40642586fa1e0f59e964f304ab",
+      "purpose": "transparent source",
+      "actualStateAndTiming": "PNG alpha; dark viewer background is transparency, not baked black",
+      "selfCheck": "native view_image inspected: intended object present; no unrelated tool overlay; product toast if any retained; execution self-check only, no independent visual verdict"
+    },
+    {
+      "caseId": "039",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/TC039-jpeg-01.jpg",
+      "sha256": "5b9811d90e6ec17af2c3954d4b75b36b6bbce9699d9f6c2828e094022abe4343",
+      "purpose": "real defaultJPG output",
+      "actualStateAndTiming": "300x200,3439bytes; captured at album boundary before callback cleanup",
+      "selfCheck": "native view_image inspected: intended object present; no unrelated tool overlay; product toast if any retained; execution self-check only, no independent visual verdict"
+    },
+    {
+      "caseId": "039",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/round-1-d/TC039-a1-01-jpeg-preview.png",
+      "sha256": "e79c44fcd3d00fe42698f7f00b717e0ea0bcb5f139e66de5057a0d22be9833e5",
+      "purpose": "JPG fill-white hint",
+      "actualStateAndTiming": "before save; defaultJPG, source300x200",
+      "selfCheck": "native view_image inspected: intended object present; no unrelated tool overlay; product toast if any retained; execution self-check only, no independent visual verdict"
+    },
+    {
+      "caseId": "039",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/TR19D-water.png",
+      "sha256": "a78587c70a03ff3ffc34f196b7ec8e1e6e56e6bb12bcb9d6e1a412d10abcb564",
+      "purpose": "original watermark source",
+      "actualStateAndTiming": "800x600 source, noTR19",
+      "selfCheck": "native view_image inspected: intended object present; no unrelated tool overlay; product toast if any retained; execution self-check only, no independent visual verdict"
+    },
+    {
+      "caseId": "039",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/TC039-a2-watermark-01.jpg",
+      "sha256": "172683346a3792ebc253fd2fb957b1eabbded26d1d8b6385e9b63bc256d48af7",
+      "purpose": "real single-position watermark output",
+      "actualStateAndTiming": "a2 clean restart no failed rect probe; TR19 posbr opacity35 size5;800x600/6382bytes",
+      "selfCheck": "native view_image inspected: intended object present; no unrelated tool overlay; product toast if any retained; execution self-check only, no independent visual verdict"
+    },
+    {
+      "caseId": "039",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/round-1-d/TC039-a1-02-watermark-positions.png",
+      "sha256": "40e48a534c9700ffed1b09f9811b3440cf96b54653508734cd479b3220a5a52f",
+      "purpose": "complete position options",
+      "actualStateAndTiming": "a1 after scroll before save; all9 options and own tile hint visible; no save result implied",
+      "selfCheck": "native view_image inspected: intended object present; no unrelated tool overlay; product toast if any retained; execution self-check only, no independent visual verdict"
+    },
+    {
+      "caseId": "039",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/round-1-d/TC039-a2-01-preview.png",
+      "sha256": "0fae0b88dacc018160761e3095ca1738b859e7f74bbf1752eb5aae9f4d8915ed",
+      "purpose": "actual a2 preview pair",
+      "actualStateAndTiming": "after successful controlled save; product toast retained over reselect button, preview and position controls unaffected",
+      "selfCheck": "native view_image inspected: intended object present; no unrelated tool overlay; product toast if any retained; execution self-check only, no independent visual verdict"
+    }
+  ]
+}

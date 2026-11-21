@@ -1,0 +1,21 @@
+{
+  "log": [
+    {
+      "op": "toast",
+      "title": "1 件物品即将到期，点右上角铃铛查看",
+      "at": 1795117948488
+    },
+    {
+      "op": "setStorage",
+      "key": "shelf-life-manager-v1",
+      "at": 1795117948489,
+      "n": 1,
+      "rule": "TC047-e1-scan-internal-fail"
+    }
+  ],
+  "counts": {
+    "setStorage:shelf-life-manager-v1": 1
+  },
+  "pending": [],
+  "clipboard": []
+}

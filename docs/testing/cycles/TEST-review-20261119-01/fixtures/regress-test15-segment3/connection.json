@@ -1,0 +1,31 @@
+{
+  "time": "2026-11-20T11:45:54.014Z",
+  "page": "pages/overview/index",
+  "automator": "0.13.0",
+  "listenerPid": 20224,
+  "runtime": {
+    "SDK": "3.18.0",
+    "window": {
+      "pixelRatio": 3,
+      "safeArea": {
+        "top": 47,
+        "left": 0,
+        "right": 375,
+        "bottom": 778,
+        "width": 375,
+        "height": 731
+      },
+      "screenWidth": 375,
+      "screenHeight": 812,
+      "screenTop": 91,
+      "windowWidth": 375,
+      "windowHeight": 721,
+      "statusBarHeight": 47
+    },
+    "hooks": [],
+    "maintenance": null
+  },
+  "snapshotKeys": 6,
+  "extra": 1,
+  "mode": 384
+}

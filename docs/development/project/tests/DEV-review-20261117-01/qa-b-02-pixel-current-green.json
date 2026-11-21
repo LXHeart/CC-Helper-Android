@@ -1,0 +1,312 @@
+{
+  "prefix": "qa-b-02-grid-",
+  "cells": [
+    {
+      "cell": 1,
+      "source_box": [
+        0,
+        0,
+        101,
+        61
+      ],
+      "actual_size": [
+        101,
+        61
+      ],
+      "rgba_diff_extrema": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "equal": true
+    },
+    {
+      "cell": 2,
+      "source_box": [
+        101,
+        0,
+        201,
+        61
+      ],
+      "actual_size": [
+        100,
+        61
+      ],
+      "rgba_diff_extrema": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "equal": true
+    },
+    {
+      "cell": 3,
+      "source_box": [
+        201,
+        0,
+        301,
+        61
+      ],
+      "actual_size": [
+        100,
+        61
+      ],
+      "rgba_diff_extrema": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "equal": true
+    },
+    {
+      "cell": 4,
+      "source_box": [
+        0,
+        61,
+        101,
+        121
+      ],
+      "actual_size": [
+        101,
+        60
+      ],
+      "rgba_diff_extrema": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "equal": true
+    },
+    {
+      "cell": 5,
+      "source_box": [
+        101,
+        61,
+        201,
+        121
+      ],
+      "actual_size": [
+        100,
+        60
+      ],
+      "rgba_diff_extrema": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "equal": true
+    },
+    {
+      "cell": 6,
+      "source_box": [
+        201,
+        61,
+        301,
+        121
+      ],
+      "actual_size": [
+        100,
+        60
+      ],
+      "rgba_diff_extrema": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "equal": true
+    },
+    {
+      "cell": 7,
+      "source_box": [
+        0,
+        121,
+        101,
+        181
+      ],
+      "actual_size": [
+        101,
+        60
+      ],
+      "rgba_diff_extrema": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "equal": true
+    },
+    {
+      "cell": 8,
+      "source_box": [
+        101,
+        121,
+        201,
+        181
+      ],
+      "actual_size": [
+        100,
+        60
+      ],
+      "rgba_diff_extrema": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "equal": true
+    },
+    {
+      "cell": 9,
+      "source_box": [
+        201,
+        121,
+        301,
+        181
+      ],
+      "actual_size": [
+        100,
+        60
+      ],
+      "rgba_diff_extrema": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "equal": true
+    }
+  ],
+  "reassembled_diff_extrema": [
+    [
+      0,
+      0
+    ],
+    [
+      0,
+      0
+    ],
+    [
+      0,
+      0
+    ],
+    [
+      0,
+      0
+    ]
+  ],
+  "pass": true
+}

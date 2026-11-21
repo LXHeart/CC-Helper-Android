@@ -1,0 +1,19 @@
+{
+  "id": "app-catch-fakes-empty",
+  "started_at": "2026-11-17T15:53:05.643164+08:00",
+  "ended_at": "2026-11-17T15:53:05.706153+08:00",
+  "source_sha256": "d9eac7f62ceec6eedfdd152d6a32e78472e8fdbd2058f85d01d50b78c8156754",
+  "exit": 1,
+  "expected": "FAIL",
+  "actual": "FAIL",
+  "selected": 1,
+  "excluded": 187,
+  "pass_lines": [],
+  "fail_lines": [
+    "  ✗ UX-A-29 · app.js 源头 `globalData.ready` 链已兜底（白名单的前提） → app 源头必须接住 loader 拒绝，兑现不可写错误态而不是 reject/成功空态"
+  ],
+  "mutated_modules_loaded": {
+    "miniprogram/app.js": 1
+  },
+  "control_passed": true
+}

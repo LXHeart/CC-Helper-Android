@@ -1,0 +1,111 @@
+{
+  "count": 9,
+  "readable": true,
+  "indices": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+  ],
+  "sizes": [
+    [
+      168,
+      103
+    ],
+    [
+      168,
+      103
+    ],
+    [
+      167,
+      103
+    ],
+    [
+      168,
+      102
+    ],
+    [
+      168,
+      102
+    ],
+    [
+      167,
+      102
+    ],
+    [
+      168,
+      102
+    ],
+    [
+      168,
+      102
+    ],
+    [
+      167,
+      102
+    ]
+  ],
+  "summary": "成功 9 张 / 失败 0 张",
+  "result": [
+    {
+      "index": 1,
+      "status": "saved",
+      "reason": "",
+      "text": "第 1 张：保存成功"
+    },
+    {
+      "index": 2,
+      "status": "saved",
+      "reason": "",
+      "text": "第 2 张：保存成功"
+    },
+    {
+      "index": 3,
+      "status": "saved",
+      "reason": "",
+      "text": "第 3 张：保存成功"
+    },
+    {
+      "index": 4,
+      "status": "saved",
+      "reason": "",
+      "text": "第 4 张：保存成功"
+    },
+    {
+      "index": 5,
+      "status": "saved",
+      "reason": "",
+      "text": "第 5 张：保存成功"
+    },
+    {
+      "index": 6,
+      "status": "saved",
+      "reason": "",
+      "text": "第 6 张：保存成功"
+    },
+    {
+      "index": 7,
+      "status": "saved",
+      "reason": "",
+      "text": "第 7 张：保存成功"
+    },
+    {
+      "index": 8,
+      "status": "saved",
+      "reason": "",
+      "text": "第 8 张：保存成功"
+    },
+    {
+      "index": 9,
+      "status": "saved",
+      "reason": "",
+      "text": "第 9 张：保存成功"
+    }
+  ],
+  "workRemain": []
+}

@@ -1,0 +1,6 @@
+{
+  "ok": true,
+  "tool": "automation_element_action",
+  "clientName": "Codex",
+  "result": "<view class=\"page\"><view class=\"card\"><canvas id=\"cv\" class=\"cv\" style=\"width:256px;height:192px;\" hidden=\"false\" type=\"2d\"></canvas><view class=\"meta\">原图：256 × 192 px</view><button class=\"btn-ghost\" disabled=\"false\" loading=\"false\">重新选择图片</button></view><view class=\"card\"><view class=\"row\"><view class=\"label\">目标大小</view><input class=\"input\" value=\"200\" type=\"number\" disabled=\"false\"></input><view class=\"unit\">KB</view></view><view class=\"hint\">最多迭代 5 次；压不到就如实告诉你最接近多少。</view><button class=\"btn-ghost\" disabled=\"false\" loading=\"false\">试压一次</button></view><view class=\"card\"><view class=\"hint\">处理链路：选图 → 解码（必要时降采样）→ 变换 → 体积控制 → 预览 → 导出。</view><view class=\"hint\">不调用任何识别通道，图片不出网。</view><button class=\"btn-primary disabled\" disabled=\"true\" loading=\"false\">保存到相册</button></view></view>"
+}

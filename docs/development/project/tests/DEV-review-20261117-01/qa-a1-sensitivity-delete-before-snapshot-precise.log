@@ -1,0 +1,54 @@
+Reverse mutation reproduces old deletion before snapshot, while write callback is still hit.
+BEFORE:
+        let target;
+        storage.commit(function(){
+          const db = core.getDB();
+          const arr = Array.isArray(db.ledgerEntries) ? db.ledgerEntries : [];
+          target = findEntry(arr, self.entryId);
+          if (!target){ wx.showToast({ title: L.detail.notFound, icon: "none" }); return false; }
+          db.ledgerEntries = arr.filter(function(entry){ return !entry || String(entry.id) !== String(self.entryId); });
+          return storage.save(db);
+AFTER:
+        const db = core.getDB();
+        const arr = Array.isArray(db.ledgerEntries) ? db.ledgerEntries : [];
+        const target = findEntry(arr, self.entryId);
+        if (!target){ wx.showToast({ title: L.detail.notFound, icon: "none" }); return; }
+        db.ledgerEntries = arr.filter(function(entry){ return !entry || String(entry.id) !== String(self.entryId); });
+        storage.commit(function(){
+          return storage.save(db);
+COMMAND: ['node', '--test', '--test-name-pattern=ledger confirm/fail', '/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/qa-a1-precise-ledger-_wctiy82/miniprogram/tests/review-a1-pages.test.js']
+TAP version 13
+# 保存失败: storageWriteFailed
+# Subtest: TC-review-002 ledger confirm/fail -> unrelated successful write -> production cold load; real successful deletion control
+not ok 1 - TC-review-002 ledger confirm/fail -> unrelated successful write -> production cold load; real successful deletion control
+  ---
+  duration_ms: 62.552584
+  type: 'test'
+  location: '/private/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/qa-a1-precise-ledger-_wctiy82/miniprogram/tests/review-a1-pages.test.js:9:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    0 !== 1
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 1
+  actual: 0
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (/private/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/qa-a1-precise-ledger-_wctiy82/miniprogram/tests/review-a1-pages.test.js:12:99)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 123.0725
+
+EXIT_CODE: 1

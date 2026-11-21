@@ -1,0 +1,46 @@
+{
+  "log": [
+    {
+      "op": "setStorage",
+      "key": "shelf-life-manager-v1",
+      "at": 1795108030691,
+      "n": 1,
+      "rule": "TC029-a2-new-empty-list-fail"
+    },
+    {
+      "op": "toast",
+      "title": "保存失败，请重试",
+      "at": 1795108030691
+    },
+    {
+      "op": "setStorage",
+      "key": "shelf-life-manager-v1",
+      "at": 1795108031641,
+      "n": 2,
+      "rule": "TC029-a2-new-empty-list-hold"
+    },
+    {
+      "op": "release",
+      "at": 1795108031792,
+      "key": "shelf-life-manager-v1",
+      "mode": "success"
+    },
+    {
+      "op": "removeStorage",
+      "key": "shelf-life-manager-v1_corrupted",
+      "at": 1795108031793,
+      "n": 1
+    },
+    {
+      "op": "toast",
+      "title": "已保存",
+      "at": 1795108031793
+    }
+  ],
+  "counts": {
+    "setStorage:shelf-life-manager-v1": 2,
+    "removeStorage:shelf-life-manager-v1_corrupted": 1
+  },
+  "pending": [],
+  "clipboard": []
+}

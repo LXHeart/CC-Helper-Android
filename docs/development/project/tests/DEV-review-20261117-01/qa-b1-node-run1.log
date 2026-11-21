@@ -1,0 +1,142 @@
+TAP version 13
+# Subtest: TC-review-011-01 original 600/600/180KB counterexample: measured third file is saved without re-export
+ok 1 - TC-review-011-01 original 600/600/180KB counterexample: measured third file is saved without re-export
+  ---
+  duration_ms: 16.480709
+  type: 'test'
+  ...
+# Subtest: TC-review-011-02 five attempts select smallest artifact even if it is not last; honest display and advice
+ok 2 - TC-review-011-02 five attempts select smallest artifact even if it is not last; honest display and advice
+  ---
+  duration_ms: 2.687166
+  type: 'test'
+  ...
+# Subtest: TC-review-011-03 raw byte threshold cannot round an oversized file into success
+ok 3 - TC-review-011-03 raw byte threshold cannot round an oversized file into success
+  ---
+  duration_ms: 2.030375
+  type: 'test'
+  ...
+# Subtest: TC-review-011-04 invalid measurement 0 never yields 0KB or a savable result
+ok 4 - TC-review-011-04 invalid measurement 0 never yields 0KB or a savable result
+  ---
+  duration_ms: 1.6795
+  type: 'test'
+  ...
+# Subtest: TC-review-011-04 invalid measurement -1 never yields 0KB or a savable result
+ok 5 - TC-review-011-04 invalid measurement -1 never yields 0KB or a savable result
+  ---
+  duration_ms: 2.624
+  type: 'test'
+  ...
+# Subtest: TC-review-011-04 invalid measurement NaN never yields 0KB or a savable result
+ok 6 - TC-review-011-04 invalid measurement NaN never yields 0KB or a savable result
+  ---
+  duration_ms: 2.874542
+  type: 'test'
+  ...
+# Subtest: TC-review-011-04 invalid measurement Infinity never yields 0KB or a savable result
+ok 7 - TC-review-011-04 invalid measurement Infinity never yields 0KB or a savable result
+  ---
+  duration_ms: 1.55325
+  type: 'test'
+  ...
+# Subtest: TC-review-011-04 invalid measurement 184320 never yields 0KB or a savable result
+ok 8 - TC-review-011-04 invalid measurement 184320 never yields 0KB or a savable result
+  ---
+  duration_ms: 1.551916
+  type: 'test'
+  ...
+# Subtest: TC-review-011-05 measureFail is observable and retry uses the same selected image
+ok 9 - TC-review-011-05 measureFail is observable and retry uses the same selected image
+  ---
+  duration_ms: 3.148125
+  type: 'test'
+  ...
+# Subtest: TC-review-011-05 exportFail is observable and retry uses the same selected image
+ok 10 - TC-review-011-05 exportFail is observable and retry uses the same selected image
+  ---
+  duration_ms: 2.222625
+  type: 'test'
+  ...
+# Subtest: TC-review-011-06 target edits invalidate old result and invalid targets perform no export
+ok 11 - TC-review-011-06 target edits invalidate old result and invalid targets perform no export
+  ---
+  duration_ms: 2.911208
+  type: 'test'
+  ...
+# Subtest: TC-review-011-07 late export after target change is discarded and cannot enable save
+ok 12 - TC-review-011-07 late export after target change is discarded and cannot enable save
+  ---
+  duration_ms: 2.664292
+  type: 'test'
+  ...
+# Subtest: TC-review-011-08 late measurement cannot replace the later generation
+ok 13 - TC-review-011-08 late measurement cannot replace the later generation
+  ---
+  duration_ms: 1.528375
+  type: 'test'
+  ...
+# Subtest: TC-review-011-09 reselect invalidates old result; late old decoding cannot attach to new selection
+ok 14 - TC-review-011-09 reselect invalidates old result; late old decoding cannot attach to new selection
+  ---
+  duration_ms: 1.611833
+  type: 'test'
+  ...
+# Subtest: TC-review-011-10 repeated compress while export is in flight starts one pipeline; next attempt resets count
+ok 15 - TC-review-011-10 repeated compress while export is in flight starts one pipeline; next attempt resets count
+  ---
+  duration_ms: 1.201709
+  type: 'test'
+  ...
+# Subtest: TC-review-011-11 missing output at save preserves source, blocks album, and allows regeneration
+ok 16 - TC-review-011-11 missing output at save preserves source, blocks album, and allows regeneration
+  ---
+  duration_ms: 2.340417
+  type: 'test'
+  ...
+# Subtest: TC-review-011-11 changed output at save preserves source, blocks album, and allows regeneration
+ok 17 - TC-review-011-11 changed output at save preserves source, blocks album, and allows regeneration
+  ---
+  duration_ms: 2.711584
+  type: 'test'
+  ...
+# Subtest: TC-review-011-12 unloading during save measurement never invokes album
+ok 18 - TC-review-011-12 unloading during save measurement never invokes album
+  ---
+  duration_ms: 1.59275
+  type: 'test'
+  ...
+# Subtest: TC-review-011-13 failure class saveImageToPhotosAlbum:fail auth deny retains the measured result
+ok 19 - TC-review-011-13 failure class saveImageToPhotosAlbum:fail auth deny retains the measured result
+  ---
+  duration_ms: 1.502625
+  type: 'test'
+  ...
+# Subtest: TC-review-011-13 failure class saveImageToPhotosAlbum:fail system error retains the measured result
+ok 20 - TC-review-011-13 failure class saveImageToPhotosAlbum:fail system error retains the measured result
+  ---
+  duration_ms: 1.739209
+  type: 'test'
+  ...
+# Subtest: TC-review-011-14 shared resize path still exports and saves through real kit-img
+ok 21 - TC-review-011-14 shared resize path still exports and saves through real kit-img
+  ---
+  duration_ms: 2.535833
+  type: 'test'
+  ...
+# Subtest: TC-review-011-14 shared watermark path still exports and saves through real kit-img
+ok 22 - TC-review-011-14 shared watermark path still exports and saves through real kit-img
+  ---
+  duration_ms: 1.304125
+  type: 'test'
+  ...
+1..22
+# tests 22
+# suites 0
+# pass 22
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 152.924375

@@ -1,0 +1,8 @@
+{
+  "ok": true,
+  "success": true,
+  "loginExpired": false,
+  "versionRelation": "equal",
+  "skillVersion": "0.3.11",
+  "cliTokenRequired": false
+}

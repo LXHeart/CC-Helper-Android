@@ -1,0 +1,11 @@
+{
+  "at": "2026-11-20T13:55:33.110374+08:00",
+  "track_before_sha256": "adae7e5d61b6bd48e869b5492d3f93a770de4a89c538ef2ef9171ea52c9bd796",
+  "track_current_sha256": "f856adecaba8e1737f30e548e050decc2b09c7d9ff62734b5674b006837a0ae5",
+  "only_expected_two_lines_changed": true,
+  "other_read_consent_device_event_props_logic_exact": true,
+  "qa_index": "qa-telemetry-evidence-index-run2.json",
+  "qa_index_count": 108,
+  "qa_index_changed": [],
+  "method": "exact source replacement comparison and SHA256 checks; not runtime attestation"
+}

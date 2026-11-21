@@ -1,0 +1,33 @@
+{
+  "checkedAt": "2026-11-20T03:02:04.754934+08:00",
+  "rawResponses": [
+    {
+      "file": "rounds/round-1/visual-judge-d-20261120-01.jsonl",
+      "lines": 6,
+      "images": 8
+    },
+    {
+      "file": "rounds/round-1/visual-judge-d-20261120-02.jsonl",
+      "lines": 2,
+      "images": 8
+    },
+    {
+      "file": "rounds/round-1/visual-judge-d-20261120-03.jsonl",
+      "lines": 3,
+      "images": 5
+    },
+    {
+      "file": "rounds/round-1/visual-judge-d-20261120-04.jsonl",
+      "lines": 6,
+      "images": 7
+    }
+  ],
+  "counts": {
+    "criteria": 17,
+    "pass": 16,
+    "fail": 1,
+    "mandatory": 16,
+    "ancillary": 1
+  },
+  "kind": "root syntax/hash/count validation, not pixel judgment"
+}

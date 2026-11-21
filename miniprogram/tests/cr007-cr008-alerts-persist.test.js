@@ -7,7 +7,7 @@
  * （那里覆盖扫描层返回值与两页 toast 闸门的单点行为），本文件补齐交接文档 §7 批次 4 点名的
  * 「提示、角标和**状态落盘**的一致性」与「通知关闭、跨日、重复进入」：
  *
- *   ① **探针原样调用链**：`home.showScanTips(alerts.scanAll())`（探针就是这么调的）；
+ *   ① **原探针链迁移**：原 `home.showScanTips(alerts.scanAll())` 按 IF09 改为完成结果再提示，原红保留于 TEST15 qa-data-old-before.log；
  *   ② **落盘一致性**：去重位 `alerted` / 归档 `handledAt` 经 `storage.commitInternal` 队列
  *      出队后，磁盘主键（`LS_KEY`）与内存一致；免打扰挂起期间**磁盘上也绝不出现** handledAt；
  *   ③ **首页 `onShow` 真实路径**：静音物品跨档不进 toast，toast 件数与铃铛角标同口径；
@@ -25,6 +25,15 @@ const assert = require("node:assert/strict");
 const core = require("../utils/core.js");
 const storage = require("../utils/storage.js");
 const alerts = require("../utils/alerts.js");
+// IF09 v1: preview is not a committed notification; retain original business assertions.
+async function settledScan(kind){
+  let preview; const done=new Promise(resolve=>{ preview=alerts[kind](resolve); });
+  assert.ok(kind==='scanAll'?Array.isArray(preview.alerts):Array.isArray(preview));
+  const result=await done; assert.equal(result.ok,true);
+  return kind==='scanAll'?result:result[kind==='scanAlerts'?'alerts':'finals'];
+}
+async function settledRender(page){ page.render(); await new Promise(r=>setTimeout(r,0)); }
+
 const H = require("./_page-helpers.js");
 
 /* ------------------------------------------------------------------ 夹具 */
@@ -41,11 +50,11 @@ function itemInDays(days, extra){
 }
 
 /** 种库：内存 DB + 预置磁盘主键（保证「读磁盘」永远有东西可读，不因无写发生而读到 undefined）。 */
-function seed(wx, items, patch){
+async function seed(wx, items, patch){
   const db = H.baseDB(Object.assign({ items: items }, patch || {}));
   H.resetModules(db);
-  wx.store[storage.LS_KEY] = JSON.stringify(db);
-  return db;
+  await H.loadStoredDB(wx,db);
+  return core.getDB();
 }
 
 /** 读磁盘主键里的某件物品（JSON 串 → 对象）。 */
@@ -64,7 +73,7 @@ async function withEnv(wx, fn){
   const dnd = { on: false };
   core.inDND = function(){ return dnd.on; };
   try { await fn(dnd); }
-  finally { global.wx = prevWx; core.inDND = prevDND; }
+  finally { await storage.load(); global.wx = prevWx; core.inDND = prevDND; }
 }
 
 /* ============================================================ CR-007 */
@@ -73,10 +82,11 @@ test("CR-007 · 探针 MUTED_STILL_TRIGGERS_NEW_ALERT 期望行为：静音跨�
   const wx = H.makeWxStub();
   await withEnv(wx, async function(){
     // 探针原样数据：ackAt=1、alerted='T7'、明天到期（剩 1 天 → 新到达 3 / 1 两档）
-    const it = itemInDays(1, { ackAt: 1, alerted: "T7" });
-    seed(wx, [it]);
+    let it = itemInDays(1, { ackAt: 1, alerted: "T7" });
+    await seed(wx, [it]);
+    it=core.getDB().items[0];
 
-    const fresh = alerts.scanAlerts();
+    const fresh = (await settledScan("scanAlerts"));
     assert.equal(fresh.length, 0, "静音物品不得产生普通提醒，实得 " + fresh.length);
     assert.equal(core.unreadAlerts().length, 0, "角标应为 0（提示数与角标同口径）");
 
@@ -96,11 +106,11 @@ test("CR-007 · 首页 onShow 真实路径：静音物品跨档不进 toast，to
   await withEnv(wx, async function(){
     const muted = itemInDays(1, { id: "m1", name: "静音牛奶", ackAt: 1, alerted: "T7" });
     const normal = itemInDays(1, { id: "n1", name: "正常酸奶" });
-    seed(wx, [muted, normal]);
+    await seed(wx, [muted, normal]);
 
     const home = H.loadPage("pages/home/index.js");
     home.onLoad();
-    home.onShow();                                          // scanAll → render → showScanTips
+    home.onShow(); await H.tick(3);                                          // scanAll → render → showScanTips
 
     assert.equal(wx.pending.toasts.length, 1, "应恰好弹 1 条聚合提示，实得 " + JSON.stringify(wx.pending.toasts));
     const msg = String(wx.pending.toasts[0]);
@@ -119,14 +129,15 @@ test("CR-007 · 首页 onShow 真实路径：静音物品跨档不进 toast，to
 test("CR-008 · 探针 FINAL_IGNORES_DND 期望行为：免打扰期间 `home.showScanTips(alerts.scanAll())` 不弹、内存与磁盘均无 handledAt；退出后补提示恰好一次并落盘", async () => {
   const wx = H.makeWxStub();
   await withEnv(wx, async function(dnd){
-    const it = itemInDays(-3, { ackAt: 1 });                // 曾「先别提醒」且已过期 3 天
-    seed(wx, [it], { dnd: true });
+    let it = itemInDays(-3, { ackAt: 1 });                // 曾「先别提醒」且已过期 3 天
+    await seed(wx, [it], { dnd: true });
+    it=core.getDB().items[0];
     const home = H.loadPage("pages/home/index.js");
     home.onLoad();
 
     // —— 免打扰生效（探针原样调用链）——
     dnd.on = true;
-    home.showScanTips(alerts.scanAll());
+    home.showScanTips((await settledScan("scanAll")));
     assert.equal(wx.pending.toasts.length, 0, "免打扰期间终局提示不得弹，实得 " + JSON.stringify(wx.pending.toasts));
     assert.equal(it.handledAt, null, "免打扰期间内存不得写 handledAt");
     await H.tick(3);
@@ -136,7 +147,7 @@ test("CR-008 · 探针 FINAL_IGNORES_DND 期望行为：免打扰期间 `home.sh
     // —— 退出时段（用户开关仍开，只是过了 08:00）——
     dnd.on = false;
     wx.pending.toasts.length = 0;
-    home.showScanTips(alerts.scanAll());
+    home.showScanTips((await settledScan("scanAll")));
     assert.equal(wx.pending.toasts.length, 1, "退出时段后应补终局提示恰好 1 次，实得 " + JSON.stringify(wx.pending.toasts));
     assert.ok(String(wx.pending.toasts[0]).indexOf("测试物品") >= 0, "终局提示必须带物品名");
     assert.ok(it.handledAt, "补提示后内存写 handledAt 归档");
@@ -145,7 +156,7 @@ test("CR-008 · 探针 FINAL_IGNORES_DND 期望行为：免打扰期间 `home.sh
 
     // —— 再进一次：不重复 ——
     wx.pending.toasts.length = 0;
-    home.showScanTips(alerts.scanAll());
+    home.showScanTips((await settledScan("scanAll")));
     assert.equal(wx.pending.toasts.length, 0, "归档后不得重复终局提示");
   });
 });
@@ -153,13 +164,14 @@ test("CR-008 · 探针 FINAL_IGNORES_DND 期望行为：免打扰期间 `home.sh
 test("CR-008 · 提醒页重复进入：免打扰期间多次 render 始终挂起（无 toast、无横幅、留在 muted、磁盘无 handledAt）；退出后恰好一次", async () => {
   const wx = H.makeWxStub();
   await withEnv(wx, async function(dnd){
-    const it = itemInDays(-2, { ackAt: 1 });
-    seed(wx, [it], { dnd: true });
+    let it = itemInDays(-2, { ackAt: 1 });
+    await seed(wx, [it], { dnd: true });
+    it=core.getDB().items[0];
     const page = H.loadPage("pages/alert/index.js");
 
     dnd.on = true;
     for (let i = 1; i <= 3; i++){                            // 模拟免打扰窗口内反复进出提醒中心
-      page.render();
+      await settledRender(page);
       await H.tick(3);
       assert.equal(wx.pending.toasts.length, 0, "第 " + i + " 次进入：免打扰期间不得弹 toast");
       assert.equal(page.data.finals.length, 0, "第 " + i + " 次进入：不展示终局横幅");
@@ -169,7 +181,7 @@ test("CR-008 · 提醒页重复进入：免打扰期间多次 render 始终挂�
     }
 
     dnd.on = false;
-    page.render();
+    await settledRender(page);
     assert.equal(wx.pending.toasts.length, 1, "退出时段后补终局 toast 恰好 1 次，实得 " + JSON.stringify(wx.pending.toasts));
     assert.equal(page.data.finals.length, 1, "退出时段后终局横幅展示本次补提示的物品");
     assert.equal(page.data.muted.length, 0, "归档后离开「已停止提醒」分区");
@@ -177,7 +189,7 @@ test("CR-008 · 提醒页重复进入：免打扰期间多次 render 始终挂�
     assert.equal(diskItem(wx, "i1").handledAt, it.handledAt, "归档落盘与内存一致");
 
     wx.pending.toasts.length = 0;
-    page.render();
+    await settledRender(page);
     assert.equal(wx.pending.toasts.length, 0, "再进入不重复终局提示");
     assert.equal(page.data.finals.length, 0, "再进入无终局横幅");
   });
@@ -186,23 +198,24 @@ test("CR-008 · 提醒页重复进入：免打扰期间多次 render 始终挂�
 test("CR-008 · 通知关闭：终局既不提示也不归档（机会不丢）；重开提醒后补提示恰好一次", async () => {
   const wx = H.makeWxStub();
   await withEnv(wx, async function(){
-    const it = itemInDays(-1, { ackAt: 1 });
-    const db = seed(wx, [it], { notify: false });
+    let it = itemInDays(-1, { ackAt: 1 });
+    const db = await seed(wx, [it], { notify: false });
+    it=core.getDB().items[0];
     const home = H.loadPage("pages/home/index.js");
     home.onLoad();
 
-    home.showScanTips(alerts.scanAll());
+    home.showScanTips((await settledScan("scanAll")));
     assert.equal(wx.pending.toasts.length, 0, "提醒关闭时不得弹终局提示");
     assert.equal(it.handledAt, null, "提醒关闭时不得归档（否则重开后终局提示永远不来）");
     await H.tick(3);
     assert.equal(diskItem(wx, "i1").handledAt, null, "磁盘同样无 handledAt");
 
     db.notify = true;                                       // 用户重开提醒总开关
-    home.showScanTips(alerts.scanAll());
+    home.showScanTips((await settledScan("scanAll")));
     assert.equal(wx.pending.toasts.length, 1, "重开后补终局提示恰好 1 次，实得 " + JSON.stringify(wx.pending.toasts));
     assert.ok(it.handledAt, "补提示后归档");
     wx.pending.toasts.length = 0;
-    home.showScanTips(alerts.scanAll());
+    home.showScanTips((await settledScan("scanAll")));
     assert.equal(wx.pending.toasts.length, 0, "不重复");
   });
 });
@@ -212,14 +225,15 @@ test("CR-008 · 通知关闭：终局既不提示也不归档（机会不丢）�
 test("CR-007/008 · 跨日推进：静音物品 T7→3→1→0→E 全程 0 条普通提醒、角标 0，到期当天终局恰好一次，去重位连续落盘", async () => {
   const wx = H.makeWxStub();
   await withEnv(wx, async function(){
-    const it = itemInDays(5, { ackAt: 1 });                  // 剩 5 天：先进 T7 档
-    seed(wx, [it]);
+    let it = itemInDays(5, { ackAt: 1 });                  // 剩 5 天：先进 T7 档
+    await seed(wx, [it]);
+    it=core.getDB().items[0];
 
     // 用「改到期日」模拟日历推进（不改系统时钟）
     const steps = [5, 3, 1, 0];
     for (const d of steps){
       it.directExpiry = core.toISO(core.addDays(core.today(), d));
-      const scan = alerts.scanAll();
+      const scan = (await settledScan("scanAll"));
       assert.equal(scan.alerts.length, 0, "剩 " + d + " 天：静音物品不得产生普通提醒");
       assert.equal(scan.finals.length, 0, "剩 " + d + " 天：未到期不得终局");
       assert.equal(core.unreadAlerts().length, 0, "剩 " + d + " 天：角标 0");
@@ -233,7 +247,7 @@ test("CR-007/008 · 跨日推进：静音物品 T7→3→1→0→E 全程 0 条�
 
     // 过期第 1 天：终局恰好一次
     it.directExpiry = core.toISO(core.addDays(core.today(), -1));
-    const scan = alerts.scanAll();
+    const scan = (await settledScan("scanAll"));
     assert.equal(scan.alerts.length, 0, "过期后静音物品仍不产生普通提醒（终局另走）");
     assert.equal(scan.finals.length, 1, "到期后终局提示恰好 1 次，实得 " + scan.finals.length);
     assert.equal(scan.finals[0].id, "i1");
@@ -245,7 +259,7 @@ test("CR-007/008 · 跨日推进：静音物品 T7→3→1→0→E 全程 0 条�
 
     // 再推进一天：一切静默
     it.directExpiry = core.toISO(core.addDays(core.today(), -2));
-    const again = alerts.scanAll();
+    const again = (await settledScan("scanAll"));
     assert.equal(again.alerts.length + again.finals.length, 0, "归档后再无任何提示");
   });
 });

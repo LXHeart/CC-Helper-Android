@@ -1,0 +1,60 @@
+{
+  "source": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment3/R15-048-W01-overview-delete.json",
+  "sha256": "ee0cc86883d33db5c88a6ec52e99f8a81799ead2f27e30da3c23092e35245122",
+  "time": "2026-11-20T12:56:22.110Z",
+  "localDate": "2026-11-20",
+  "pageId": 6753,
+  "expected": {
+    "itemError": false,
+    "itemActive": 0,
+    "itemExpired": 0,
+    "itemExpiring": 0,
+    "ledgerError": false,
+    "ledgerExpense": "¥0.00",
+    "ledgerIncome": "今日收入 ¥0.00",
+    "ledgerCountText": "今日 0 笔",
+    "todoError": false,
+    "todoDue": 0,
+    "todoOverdue": 0,
+    "weightError": true
+  },
+  "actual": {
+    "itemError": false,
+    "itemActive": 0,
+    "itemExpired": 0,
+    "itemExpiring": 0,
+    "ledgerError": false,
+    "ledgerExpense": "¥0.00",
+    "ledgerIncome": "今日收入 ¥0.00",
+    "ledgerCountText": "今日 0 笔",
+    "todoError": false,
+    "todoDue": 0,
+    "todoOverdue": 0,
+    "weightError": true
+  },
+  "independentValues": {
+    "ledgerIntegerFen": {
+      "expense": 0,
+      "income": 0,
+      "todayCount": 0,
+      "historyCount": 0
+    }
+  },
+  "checks": {
+    "actualOverview": true,
+    "itemError": true,
+    "itemActive": true,
+    "itemExpired": true,
+    "itemExpiring": true,
+    "ledgerError": true,
+    "ledgerExpense": true,
+    "ledgerIncome": true,
+    "ledgerCountText": true,
+    "todoError": true,
+    "todoDue": true,
+    "todoOverdue": true,
+    "weightError": true
+  },
+  "status": "PASS",
+  "member": "weight-delete-bad-side"
+}

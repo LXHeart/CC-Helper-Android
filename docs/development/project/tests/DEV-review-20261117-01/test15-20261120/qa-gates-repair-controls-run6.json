@@ -1,0 +1,59 @@
+{
+  "temp_directory": "/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/test15-gates-repair-controls-mxizt7jk",
+  "method": "temporary check dispatch selection; selected check bodies/production APIs unchanged except explicit defect",
+  "baseline": "3a561c76dcda46145b7939483236493ed324682b941f8715d675bf63773abb43",
+  "records": [
+    {
+      "id": "green",
+      "selected": [
+        "L1 单测**至少覆盖八组",
+        "i18n 键完整性（**按作用域**",
+        "提醒扫描入口 `scanAll()`",
+        "埋点的**「使用数据」",
+        "首页 `home_view` **只在",
+        "提醒中心空态**按原因",
+        "「先别提醒」是物品级",
+        "到期终局提示：",
+        "埋点口径剔除示例数据",
+        "修改阈值后：",
+        "r29 · 小程序端 home_view"
+      ],
+      "expected_failure": "",
+      "status": "PASS",
+      "exit_code": 0,
+      "started_at": "2026-11-20T11:14:48.630298+08:00",
+      "ended_at": "2026-11-20T11:14:48.961802+08:00",
+      "parse_exit": null,
+      "failures": [],
+      "pass_count": 11,
+      "log": "qa-gates-repair-control-run6-green.log",
+      "log_sha256": "b5c16684bbe696c4736e85b7e98e90dcb1523ef5a7bdd36a8c6c14d01e69f6a6",
+      "patch": null,
+      "source_file": null,
+      "source_after_sha256": null,
+      "process_reaped": true
+    },
+    {
+      "id": "threshold-return-render",
+      "selected": [
+        "修改阈值后："
+      ],
+      "expected_failure": "阈值改成 15 后统计卡",
+      "status": "PASS",
+      "exit_code": 1,
+      "started_at": "2026-11-20T11:14:48.995474+08:00",
+      "ended_at": "2026-11-20T11:14:49.056148+08:00",
+      "parse_exit": 0,
+      "failures": [
+        "  ✗ 修改阈值后：**统计卡 / 状态胶囊 / 列表内容**同步重算（DoD 9 / §5.1） → 阈值改成 15 后统计卡必须**同步重算**为「已到期 0 / 即将到期 1 / 时间充足 1」，实得 0,0,2（DoD 9：改阈值后统计卡同步重算）"
+      ],
+      "pass_count": 0,
+      "log": "qa-gates-repair-control-run6-threshold-return-render.log",
+      "log_sha256": "0184190df2c7a8130c4f1df3901d1b713003cb2227c0a22018a45593978b8cf1",
+      "patch": "qa-gates-repair-control-run6-threshold-return-render.patch",
+      "source_file": "miniprogram/pages/home/index.js",
+      "source_after_sha256": "e1dfc8664c88fa0d0f5bb69432c331881e6c9026ebc4b4a6498a4d1acf225238",
+      "process_reaped": true
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "id": "overview-wrong-namespace",
+  "started_at": "2026-11-17T15:14:28.603806+08:00",
+  "ended_at": "2026-11-17T15:14:28.741484+08:00",
+  "exit": 1,
+  "expected": "FAIL",
+  "actual": "FAIL",
+  "selected": 1,
+  "excluded": 187,
+  "pass_lines": [],
+  "fail_lines": [
+    "  ✗ UX-A-21 · 禁用态必须有非颜色线索：置灰 / 禁用元素附近必须有可见文字、图标变化、描边加粗或文字装饰 → 这些禁用 / 置灰元素没有非颜色线索（§6.1 的 UX-A-21）："
+  ],
+  "control_passed": true
+}

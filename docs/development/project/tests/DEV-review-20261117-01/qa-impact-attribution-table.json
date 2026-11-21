@@ -1,0 +1,502 @@
+{
+  "fix_attempt_id": "QA-impact-01",
+  "count": 16,
+  "rows": [
+    {
+      "tc_id": "TC-review-impact-001",
+      "root_test_number": 55,
+      "title": "CR-005 · 探针场景改写：写在飞时连点两次底部保存 → 只有一件",
+      "short_name": "底部双击只写一次",
+      "original_test_location": "miniprogram/tests/cr005-save-reentry.test.js:39:1",
+      "ac_if": "F-02 F2.5 / architecture §3.2",
+      "common_contract": "IF-project-05 v1 / architecture §3.1:40-42",
+      "attribution": "MISSING_READ_QUALIFICATION",
+      "product_defect_confirmed": false,
+      "old_setup": "resetModules/core.setDB 只发布内存；ready 桩兑现未执行 storage.load",
+      "new_setup": "外部 wx store seed 原夹具后调用真实 storage.load；不伪造 canWrite、不修改生产资格",
+      "preserved_or_strengthened_assertions": "写在飞屏障、单主键写、落定一件及实际新读",
+      "before": {
+        "path": "qa-impact-six-before.log",
+        "line": 3,
+        "test_number": 1
+      },
+      "root": {
+        "path": "root-b1-partial-0948-npm.log",
+        "line": 331,
+        "test_number": 55
+      },
+      "after": {
+        "path": "qa-impact-six-after.log",
+        "line": 3,
+        "test_number": 1
+      },
+      "result": "PASS",
+      "boundary": "Node 页面方法驱动/本地 JS；wx IO 替身；不等于原生 UI 或真机 AC 全量通过"
+    },
+    {
+      "tc_id": "TC-review-impact-002",
+      "root_test_number": 56,
+      "title": "CR-005 · 底部 / 顶部交替点击共用同一保护",
+      "short_name": "顶部/底部共用保存锁",
+      "original_test_location": "miniprogram/tests/cr005-save-reentry.test.js:58:1",
+      "ac_if": "F-02 F2.5:63 / architecture §3.2",
+      "common_contract": "IF-project-05 v1 / architecture §3.1:40-42",
+      "attribution": "MISSING_READ_QUALIFICATION",
+      "product_defect_confirmed": false,
+      "old_setup": "resetModules/core.setDB 只发布内存；ready 桩兑现未执行 storage.load",
+      "new_setup": "外部 wx store seed 原夹具后调用真实 storage.load；不伪造 canWrite、不修改生产资格",
+      "preserved_or_strengthened_assertions": "三个入口只发起一次主键写",
+      "before": {
+        "path": "qa-impact-six-before.log",
+        "line": 25,
+        "test_number": 2
+      },
+      "root": {
+        "path": "root-b1-partial-0948-npm.log",
+        "line": 353,
+        "test_number": 56
+      },
+      "after": {
+        "path": "qa-impact-six-after.log",
+        "line": 9,
+        "test_number": 2
+      },
+      "result": "PASS",
+      "boundary": "Node 页面方法驱动/本地 JS；wx IO 替身；不等于原生 UI 或真机 AC 全量通过"
+    },
+    {
+      "tc_id": "TC-review-impact-003",
+      "root_test_number": 57,
+      "title": "CR-005 · 写盘失败可靠释放锁 → 同一表单可重试",
+      "short_name": "写失败保留并可重试",
+      "original_test_location": "miniprogram/tests/cr005-save-reentry.test.js:76:1",
+      "ac_if": "F-02 F2.5 / architecture §3.2:46",
+      "common_contract": "IF-project-05 v1 / architecture §3.1:40-42",
+      "attribution": "MISSING_READ_QUALIFICATION",
+      "product_defect_confirmed": false,
+      "old_setup": "resetModules/core.setDB 只发布内存；ready 桩兑现未执行 storage.load",
+      "new_setup": "外部 wx store seed 原夹具后调用真实 storage.load；不伪造 canWrite、不修改生产资格",
+      "preserved_or_strengthened_assertions": "真实主键失败、草稿/原文保留、解锁、同表单重试与新读",
+      "before": {
+        "path": "qa-impact-six-before.log",
+        "line": 47,
+        "test_number": 3
+      },
+      "root": {
+        "path": "root-b1-partial-0948-npm.log",
+        "line": 375,
+        "test_number": 57
+      },
+      "after": {
+        "path": "qa-impact-six-after.log",
+        "line": 16,
+        "test_number": 3
+      },
+      "result": "PASS",
+      "boundary": "Node 页面方法驱动/本地 JS；wx IO 替身；不等于原生 UI 或真机 AC 全量通过"
+    },
+    {
+      "tc_id": "TC-review-impact-004",
+      "root_test_number": 58,
+      "title": "CR-005 · 校验失败路径释放锁 → 补全后可再保存",
+      "short_name": "校验失败后补全可保存",
+      "original_test_location": "miniprogram/tests/cr005-save-reentry.test.js:99:1",
+      "ac_if": "F-02 F2.5:64-66",
+      "common_contract": "IF-project-05 v1 / architecture §3.1:40-42",
+      "attribution": "MISSING_READ_QUALIFICATION",
+      "product_defect_confirmed": false,
+      "old_setup": "resetModules/core.setDB 只发布内存；ready 桩兑现未执行 storage.load",
+      "new_setup": "外部 wx store seed 原夹具后调用真实 storage.load；不伪造 canWrite、不修改生产资格",
+      "preserved_or_strengthened_assertions": "校验拒绝后补全、实际提交一件",
+      "before": {
+        "path": "qa-impact-six-before.log",
+        "line": 66,
+        "test_number": 4
+      },
+      "root": {
+        "path": "root-b1-partial-0948-npm.log",
+        "line": 394,
+        "test_number": 58
+      },
+      "after": {
+        "path": "qa-impact-six-after.log",
+        "line": 22,
+        "test_number": 4
+      },
+      "result": "PASS",
+      "boundary": "Node 页面方法驱动/本地 JS；wx IO 替身；不等于原生 UI 或真机 AC 全量通过"
+    },
+    {
+      "tc_id": "TC-review-impact-005",
+      "root_test_number": 59,
+      "title": "CR-005 · 连续录入成功后锁释放 → 下一件可正常保存",
+      "short_name": "连续录入下一件可保存",
+      "original_test_location": "miniprogram/tests/cr005-save-reentry.test.js:116:1",
+      "ac_if": "F-02-AC-24 / F2.5:67-70",
+      "common_contract": "IF-project-05 v1 / architecture §3.1:40-42",
+      "attribution": "MISSING_READ_QUALIFICATION",
+      "product_defect_confirmed": false,
+      "old_setup": "resetModules/core.setDB 只发布内存；ready 桩兑现未执行 storage.load",
+      "new_setup": "外部 wx store seed 原夹具后调用真实 storage.load；不伪造 canWrite、不修改生产资格",
+      "preserved_or_strengthened_assertions": "首件落定、锁释放、第二件独立保存",
+      "before": {
+        "path": "qa-impact-six-before.log",
+        "line": 88,
+        "test_number": 5
+      },
+      "root": {
+        "path": "root-b1-partial-0948-npm.log",
+        "line": 416,
+        "test_number": 59
+      },
+      "after": {
+        "path": "qa-impact-six-after.log",
+        "line": 28,
+        "test_number": 5
+      },
+      "result": "PASS",
+      "boundary": "Node 页面方法驱动/本地 JS；wx IO 替身；不等于原生 UI 或真机 AC 全量通过"
+    },
+    {
+      "tc_id": "TC-review-impact-006",
+      "root_test_number": 60,
+      "title": "CR-005 · 编辑态不重复写入",
+      "short_name": "编辑保存不重复",
+      "original_test_location": "miniprogram/tests/cr005-save-reentry.test.js:137:1",
+      "ac_if": "F-03-AC-03 / architecture §3.2",
+      "common_contract": "IF-project-05 v1 / architecture §3.1:40-42",
+      "attribution": "MISSING_READ_QUALIFICATION",
+      "product_defect_confirmed": false,
+      "old_setup": "resetModules/core.setDB 只发布内存；ready 桩兑现未执行 storage.load",
+      "new_setup": "外部 wx store seed 原夹具后调用真实 storage.load；不伪造 canWrite、不修改生产资格",
+      "preserved_or_strengthened_assertions": "实际主键屏障、编辑同 id、只一条",
+      "before": {
+        "path": "qa-impact-six-before.log",
+        "line": 110,
+        "test_number": 6
+      },
+      "root": {
+        "path": "root-b1-partial-0948-npm.log",
+        "line": 438,
+        "test_number": 60
+      },
+      "after": {
+        "path": "qa-impact-six-after.log",
+        "line": 34,
+        "test_number": 6
+      },
+      "result": "PASS",
+      "boundary": "Node 页面方法驱动/本地 JS；wx IO 替身；不等于原生 UI 或真机 AC 全量通过"
+    },
+    {
+      "tc_id": "TC-review-impact-007",
+      "root_test_number": 78,
+      "title": "CR-011 · 触发路径：隐藏的生产组半组错误 → 保存被拦并切到生产组；清除误选日期后直填组可保存",
+      "short_name": "半组阻断后清除可保存",
+      "original_test_location": "miniprogram/tests/cr011-date-clear-locate.test.js:27:1",
+      "ac_if": "F-02 F2.4:47-56 / F2.5:64",
+      "common_contract": "IF-project-05 v1 / architecture §3.1:40-42",
+      "attribution": "MISSING_READ_QUALIFICATION",
+      "product_defect_confirmed": false,
+      "old_setup": "resetModules/core.setDB 只发布内存；ready 桩兑现未执行 storage.load",
+      "new_setup": "外部 wx store seed 原夹具后调用真实 storage.load；不伪造 canWrite、不修改生产资格",
+      "preserved_or_strengthened_assertions": "保留半组阻断、切组定位及清除后保存",
+      "before": {
+        "path": "qa-impact-six-before.log",
+        "line": 129,
+        "test_number": 7
+      },
+      "root": {
+        "path": "root-b1-partial-0948-npm.log",
+        "line": 559,
+        "test_number": 78
+      },
+      "after": {
+        "path": "qa-impact-six-after.log",
+        "line": 40,
+        "test_number": 7
+      },
+      "result": "PASS",
+      "boundary": "Node 页面方法驱动/本地 JS；wx IO 替身；不等于原生 UI 或真机 AC 全量通过"
+    },
+    {
+      "tc_id": "TC-review-impact-008",
+      "root_test_number": 79,
+      "title": "CR-011 · 多组编辑：「清空这一组」移除开封组，生产组原样保留；直填组单字段清除即清组",
+      "short_name": "清除一组保留其他组",
+      "original_test_location": "miniprogram/tests/cr011-date-clear-locate.test.js:68:1",
+      "ac_if": "F-02 F2.4:47-56",
+      "common_contract": "IF-project-05 v1 / architecture §3.1:40-42",
+      "attribution": "MISSING_READ_QUALIFICATION",
+      "product_defect_confirmed": false,
+      "old_setup": "resetModules/core.setDB 只发布内存；ready 桩兑现未执行 storage.load",
+      "new_setup": "外部 wx store seed 原夹具后调用真实 storage.load；不伪造 canWrite、不修改生产资格",
+      "preserved_or_strengthened_assertions": "编辑清除组后持久状态及其他组字段守恒",
+      "before": {
+        "path": "qa-impact-six-before.log",
+        "line": 151,
+        "test_number": 8
+      },
+      "root": {
+        "path": "root-b1-partial-0948-npm.log",
+        "line": 581,
+        "test_number": 79
+      },
+      "after": {
+        "path": "qa-impact-six-after.log",
+        "line": 46,
+        "test_number": 8
+      },
+      "result": "PASS",
+      "boundary": "Node 页面方法驱动/本地 JS；wx IO 替身；不等于原生 UI 或真机 AC 全量通过"
+    },
+    {
+      "tc_id": "TC-review-impact-009",
+      "root_test_number": 93,
+      "title": "CR-013 · 连续录入重置：新表单的根级 mode 与 form.mode 一起回默认",
+      "short_name": "连续录入模式重置",
+      "original_test_location": "miniprogram/tests/cr013-form-mode.test.js:119:1",
+      "ac_if": "F-02-AC-24 / F2.4",
+      "common_contract": "IF-project-05 v1 / architecture §3.1:40-42",
+      "attribution": "MISSING_READ_QUALIFICATION",
+      "product_defect_confirmed": false,
+      "old_setup": "resetModules/core.setDB 只发布内存；ready 桩兑现未执行 storage.load",
+      "new_setup": "外部 wx store seed 原夹具后调用真实 storage.load；不伪造 canWrite、不修改生产资格",
+      "preserved_or_strengthened_assertions": "保存第一件后根 mode/form.mode 同步回默认",
+      "before": {
+        "path": "qa-impact-six-before.log",
+        "line": 209,
+        "test_number": 15
+      },
+      "root": {
+        "path": "root-b1-partial-0948-npm.log",
+        "line": 681,
+        "test_number": 93
+      },
+      "after": {
+        "path": "qa-impact-six-after.log",
+        "line": 88,
+        "test_number": 15
+      },
+      "result": "PASS",
+      "boundary": "Node 页面方法驱动/本地 JS；wx IO 替身；不等于原生 UI 或真机 AC 全量通过"
+    },
+    {
+      "tc_id": "TC-review-impact-010",
+      "root_test_number": 402,
+      "title": "R-001 · onError 同规则：三次录音后一次错误事件只报一次「没听清」",
+      "short_name": "录音错误只报一次",
+      "original_test_location": "miniprogram/tests/r001-recorder-listeners.test.js:157:1",
+      "ac_if": "F-02 F2.7:192 / architecture §3.1:40",
+      "common_contract": "IF-project-05 v1 / architecture §3.1:40-42",
+      "attribution": "MISSING_READ_QUALIFICATION",
+      "product_defect_confirmed": false,
+      "old_setup": "resetModules/core.setDB 只发布内存；ready 桩兑现未执行 storage.load",
+      "new_setup": "外部 wx store seed 原夹具后调用真实 storage.load；不伪造 canWrite、不修改生产资格",
+      "preserved_or_strengthened_assertions": "累积单例三次录音，一次错误恰好一次 empty 埋点",
+      "before": {
+        "path": "qa-impact-six-before.log",
+        "line": 249,
+        "test_number": 19
+      },
+      "root": {
+        "path": "root-b1-partial-0948-npm.log",
+        "line": 2554,
+        "test_number": 402
+      },
+      "after": {
+        "path": "qa-impact-six-after.log",
+        "line": 112,
+        "test_number": 19
+      },
+      "result": "PASS",
+      "boundary": "Node 页面方法驱动/本地 JS；wx IO 替身；不等于原生 UI 或真机 AC 全量通过"
+    },
+    {
+      "tc_id": "TC-review-impact-011",
+      "root_test_number": 473,
+      "title": "TC-review-001/010 export refuses unknown main/todo; recovered complete backup uses existing envelope",
+      "short_name": "错误拒导出、恢复完整导出",
+      "original_test_location": "miniprogram/tests/review-a1-storage.test.js:80:1",
+      "ac_if": "IF-project-01 v2 / architecture §3.6:93-95",
+      "common_contract": "IF-project-01 v2 / architecture §3.6",
+      "attribution": "INVALID_POSITIVE_EXPORT_FIXTURE",
+      "product_defect_confirmed": false,
+      "old_setup": "kept() 中 ledger 缺 type/date；weight 缺 date/unit/createdAt，恢复后仍作为合法完整导出正例",
+      "new_setup": "仅该导出正例补合法必需字段，保留原 amountFen=12300、weightG=67500；其他稀疏保留用例不变",
+      "preserved_or_strengthened_assertions": "main/todo 故障各命中一次；恢复读、12 键信封、值保留、零写",
+      "before": {
+        "path": "qa-impact-six-before.log",
+        "line": 391,
+        "test_number": 40
+      },
+      "root": {
+        "path": "root-b1-partial-0948-npm.log",
+        "line": 2998,
+        "test_number": 473
+      },
+      "after": {
+        "path": "qa-impact-six-after.log",
+        "line": 239,
+        "test_number": 40
+      },
+      "result": "PASS",
+      "boundary": "Node 页面方法驱动/本地 JS；wx IO 替身；不等于原生 UI 或真机 AC 全量通过"
+    },
+    {
+      "tc_id": "TC-review-impact-012",
+      "root_test_number": 670,
+      "title": "F-02-AC-25 · 新记录不匹配当前筛选 → 首页给「查看刚保存的物品」出口，**原筛选保留**",
+      "short_name": "保存后保筛选并给出口",
+      "original_test_location": "miniprogram/tests/t-expiry-001-continuity.test.js:184:1",
+      "ac_if": "F-02-AC-25",
+      "common_contract": "IF-project-05 v1 / architecture §3.1:40-42",
+      "attribution": "MISSING_READ_QUALIFICATION",
+      "product_defect_confirmed": false,
+      "old_setup": "resetModules/core.setDB 只发布内存；ready 桩兑现未执行 storage.load",
+      "new_setup": "外部 wx store seed 原夹具后调用真实 storage.load；不伪造 canWrite、不修改生产资格",
+      "preserved_or_strengthened_assertions": "实际成功保存、一次导航、保留原筛选与新记录入口",
+      "before": {
+        "path": "qa-impact-six-before.log",
+        "line": 437,
+        "test_number": 45
+      },
+      "root": {
+        "path": "root-b1-partial-0948-npm.log",
+        "line": 4234,
+        "test_number": 670
+      },
+      "after": {
+        "path": "qa-impact-six-after.log",
+        "line": 269,
+        "test_number": 45
+      },
+      "result": "PASS",
+      "boundary": "Node 页面方法驱动/本地 JS；wx IO 替身；不等于原生 UI 或真机 AC 全量通过"
+    },
+    {
+      "tc_id": "TC-review-impact-013",
+      "root_test_number": 671,
+      "title": "BUG-QA2-1 · **连续录入**保存后首页也拿到刚保存的 id → 点「完成」回首页给提示（F-02-AC-25）",
+      "short_name": "连续保存传递新物品 id",
+      "original_test_location": "miniprogram/tests/t-expiry-001-continuity.test.js:230:1",
+      "ac_if": "F-02-AC-24/25",
+      "common_contract": "IF-project-05 v1 / architecture §3.1:40-42",
+      "attribution": "MISSING_READ_QUALIFICATION",
+      "product_defect_confirmed": false,
+      "old_setup": "resetModules/core.setDB 只发布内存；ready 桩兑现未执行 storage.load",
+      "new_setup": "外部 wx store seed 原夹具后调用真实 storage.load；不伪造 canWrite、不修改生产资格",
+      "preserved_or_strengthened_assertions": "连续保存后来源收到 savedItemId，完成返回可见提示",
+      "before": {
+        "path": "qa-impact-six-before.log",
+        "line": 459,
+        "test_number": 46
+      },
+      "root": {
+        "path": "root-b1-partial-0948-npm.log",
+        "line": 4256,
+        "test_number": 671
+      },
+      "after": {
+        "path": "qa-impact-six-after.log",
+        "line": 275,
+        "test_number": 46
+      },
+      "result": "PASS",
+      "boundary": "Node 页面方法驱动/本地 JS；wx IO 替身；不等于原生 UI 或真机 AC 全量通过"
+    },
+    {
+      "tc_id": "TC-review-impact-014",
+      "root_test_number": 672,
+      "title": "F-03-AC-03 · 编辑保存 → **先回同一 id 详情**（不回首页），再由详情回原来源",
+      "short_name": "编辑先回同 id 详情",
+      "original_test_location": "miniprogram/tests/t-expiry-001-continuity.test.js:268:1",
+      "ac_if": "F-03-AC-03",
+      "common_contract": "IF-project-05 v1 / architecture §3.1:40-42",
+      "attribution": "MISSING_READ_QUALIFICATION",
+      "product_defect_confirmed": false,
+      "old_setup": "resetModules/core.setDB 只发布内存；ready 桩兑现未执行 storage.load",
+      "new_setup": "外部 wx store seed 原夹具后调用真实 storage.load；不伪造 canWrite、不修改生产资格",
+      "preserved_or_strengthened_assertions": "编辑保存一次导航回同 id 详情再回来源",
+      "before": {
+        "path": "qa-impact-six-before.log",
+        "line": 477,
+        "test_number": 47
+      },
+      "root": {
+        "path": "root-b1-partial-0948-npm.log",
+        "line": 4274,
+        "test_number": 672
+      },
+      "after": {
+        "path": "qa-impact-six-after.log",
+        "line": 281,
+        "test_number": 47
+      },
+      "result": "PASS",
+      "boundary": "Node 页面方法驱动/本地 JS；wx IO 替身；不等于原生 UI 或真机 AC 全量通过"
+    },
+    {
+      "tc_id": "TC-review-impact-015",
+      "root_test_number": 673,
+      "title": "F-03-AC-05 · 删除成功 → 回**进入来源**（从提醒中心进来就回提醒中心）",
+      "short_name": "删除成功回来源",
+      "original_test_location": "miniprogram/tests/t-expiry-001-continuity.test.js:297:1",
+      "ac_if": "F-03-AC-05",
+      "common_contract": "IF-project-05 v1 / architecture §3.1:40-42",
+      "attribution": "MISSING_READ_QUALIFICATION",
+      "product_defect_confirmed": false,
+      "old_setup": "resetModules/core.setDB 只发布内存；ready 桩兑现未执行 storage.load",
+      "new_setup": "外部 wx store seed 原夹具后调用真实 storage.load；不伪造 canWrite、不修改生产资格",
+      "preserved_or_strengthened_assertions": "实际删除、回提醒中心来源",
+      "before": {
+        "path": "qa-impact-six-before.log",
+        "line": 499,
+        "test_number": 48
+      },
+      "root": {
+        "path": "root-b1-partial-0948-npm.log",
+        "line": 4296,
+        "test_number": 673
+      },
+      "after": {
+        "path": "qa-impact-six-after.log",
+        "line": 288,
+        "test_number": 48
+      },
+      "result": "PASS",
+      "boundary": "Node 页面方法驱动/本地 JS；wx IO 替身；不等于原生 UI 或真机 AC 全量通过"
+    },
+    {
+      "tc_id": "TC-review-impact-016",
+      "root_test_number": 677,
+      "title": "F-04-AC-05 · 删除空分类：清理悬空引用（lastCategory / 保质期建议）",
+      "short_name": "删空分类清理引用",
+      "original_test_location": "miniprogram/tests/t-expiry-001-continuity.test.js:409:1",
+      "ac_if": "F-04-AC-05",
+      "common_contract": "IF-project-05 v1 / architecture §3.1:40-42",
+      "attribution": "MISSING_READ_QUALIFICATION",
+      "product_defect_confirmed": false,
+      "old_setup": "resetModules/core.setDB 只发布内存；ready 桩兑现未执行 storage.load",
+      "new_setup": "外部 wx store seed 原夹具后调用真实 storage.load；不伪造 canWrite、不修改生产资格",
+      "preserved_or_strengthened_assertions": "删除分类并清 lastCategory/期限建议悬空引用",
+      "before": {
+        "path": "qa-impact-six-before.log",
+        "line": 539,
+        "test_number": 52
+      },
+      "root": {
+        "path": "root-b1-partial-0948-npm.log",
+        "line": 4336,
+        "test_number": 677
+      },
+      "after": {
+        "path": "qa-impact-six-after.log",
+        "line": 313,
+        "test_number": 52
+      },
+      "result": "PASS",
+      "boundary": "Node 页面方法驱动/本地 JS；wx IO 替身；不等于原生 UI 或真机 AC 全量通过"
+    }
+  ]
+}

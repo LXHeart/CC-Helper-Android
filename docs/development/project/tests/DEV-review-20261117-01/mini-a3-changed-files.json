@@ -1,0 +1,8 @@
+[
+  "miniprogram/pages/overview/index.js",
+  "miniprogram/pages/weight/add.js",
+  "miniprogram/pages/weight/add.wxml",
+  "miniprogram/utils/ledger.js",
+  "miniprogram/utils/storage.js",
+  "miniprogram/utils/weight.js"
+]

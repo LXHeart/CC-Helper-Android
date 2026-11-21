@@ -1,0 +1,13 @@
+{
+  "command": [
+    "/usr/local/bin/wechatide",
+    "-c",
+    "Codex",
+    "check_wechatide_status"
+  ],
+  "cwd": "/Users/LXH/claude/CC Helper",
+  "start": "2026-11-17T12:39:51.428946+08:00",
+  "end": "2026-11-17T12:39:51.867315+08:00",
+  "exit": 0,
+  "identity_redacted": true
+}

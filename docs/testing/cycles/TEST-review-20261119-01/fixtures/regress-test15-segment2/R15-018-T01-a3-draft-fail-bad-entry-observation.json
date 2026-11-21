@@ -1,0 +1,19 @@
+{
+  "path": "pages/overview/index",
+  "controls": {},
+  "toasts": [
+    {
+      "at": 1795171848187,
+      "seq": 5,
+      "op": "toast",
+      "title": "清空待办失败，请重试"
+    },
+    {
+      "at": 1795171855862,
+      "seq": 15,
+      "op": "toast",
+      "title": "待办读取失败"
+    }
+  ],
+  "claim": "仅观察入口；无录入页不能判定草稿已失"
+}

@@ -1,0 +1,92 @@
+[
+  {
+    "tool": "compress",
+    "at": 1795112742129,
+    "createdPathCount": 4,
+    "remainingPaths": [],
+    "allSourcesRetained": true,
+    "directories": [
+      {
+        "dir": "http://usr",
+        "before": 14,
+        "after": 14,
+        "added": [],
+        "removed": []
+      },
+      {
+        "dir": "http://usr/cc-helper-work",
+        "before": 0,
+        "after": 0,
+        "added": [],
+        "removed": []
+      },
+      {
+        "dir": "http://tmp",
+        "before": 99,
+        "after": 99,
+        "added": [],
+        "removed": []
+      }
+    ]
+  },
+  {
+    "tool": "stitch",
+    "at": 1795112748448,
+    "createdPathCount": 8,
+    "remainingPaths": [],
+    "allSourcesRetained": true,
+    "directories": [
+      {
+        "dir": "http://usr",
+        "before": 14,
+        "after": 14,
+        "added": [],
+        "removed": []
+      },
+      {
+        "dir": "http://usr/cc-helper-work",
+        "before": 0,
+        "after": 0,
+        "added": [],
+        "removed": []
+      },
+      {
+        "dir": "http://tmp",
+        "before": 99,
+        "after": 99,
+        "added": [],
+        "removed": []
+      }
+    ]
+  },
+  {
+    "tool": "grid",
+    "at": 1795112754848,
+    "createdPathCount": 44,
+    "remainingPaths": [],
+    "allSourcesRetained": true,
+    "directories": [
+      {
+        "dir": "http://usr",
+        "before": 14,
+        "after": 14,
+        "added": [],
+        "removed": []
+      },
+      {
+        "dir": "http://usr/cc-helper-work",
+        "before": 0,
+        "after": 0,
+        "added": [],
+        "removed": []
+      },
+      {
+        "dir": "http://tmp",
+        "before": 99,
+        "after": 99,
+        "added": [],
+        "removed": []
+      }
+    ]
+  }
+]

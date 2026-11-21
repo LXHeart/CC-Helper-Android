@@ -1,0 +1,24 @@
+{
+  "ok": true,
+  "tool": "automation_evaluate",
+  "clientName": "Codex",
+  "result": {
+    "success": true,
+    "result": {
+      "result": {
+        "source": "http://usr/mini-ux-G.png",
+        "real": [
+          "decode",
+          "canvas",
+          "canvasToTempFilePath",
+          "stat"
+        ],
+        "mock": [
+          "chooseMedia",
+          "saveImageToPhotosAlbum"
+        ],
+        "businessStorageTouched": false
+      }
+    }
+  }
+}

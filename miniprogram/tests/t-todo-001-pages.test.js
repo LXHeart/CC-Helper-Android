@@ -551,7 +551,17 @@ test("F-07 · **分享失败不提示已分享**（D-207）", async () => {
   stubGetApp();
   global.getCurrentPages = function(){ return [{}]; };
   seed(w, [T("a")], 1700000000000);
-  w.shareFileMessage = function(arg){ arg.fail && arg.fail({ errMsg: "fail" }); };
+  w.env = {USER_DATA_PATH:'/qa-private'};
+  const files=new Map(), dirs=new Set(), shared=[], removed=[];
+  w.getFileSystemManager=()=>({
+    accessSync(path){if(!dirs.has(path))throw Error('ENOENT');}, mkdirSync(path){dirs.add(path);},
+    writeFile(arg){assert(dirs.has(path.dirname(arg.filePath)));files.set(arg.filePath,arg.data);arg.success({});},
+    unlink(arg){removed.push(arg.filePath);assert(files.delete(arg.filePath));arg.success({});}
+  });
+  w.shareFileMessage = function(arg){
+    assert.match(arg.filePath,/^\/qa-private\/cc-helper-work\//);assert.equal(JSON.parse(files.get(arg.filePath)).tasks[0].id,'a');
+    shared.push(arg.filePath);arg.fail({errMsg:'shareFileMessage:fail'});
+  };
   const page = loadPage("pages/todo/export.js");
   page.onLoad({});
   await tick(2);
@@ -563,6 +573,7 @@ test("F-07 · **分享失败不提示已分享**（D-207）", async () => {
   const last = toasts[toasts.length - 1];
   assert(last.indexOf("已分享") < 0, "分享失败却提示了「已分享」：" + last);
   assert.equal(last, L.export.shareFailed, "分享失败的提示不对：" + last);
+  assert.equal(shared.length,1);assert.deepEqual(removed,shared);assert.equal(files.size,0);
 });
 
 test("F-07 · **读盘失败态不复用空态文案**（`isReadError()` 是唯一判据）", async () => {

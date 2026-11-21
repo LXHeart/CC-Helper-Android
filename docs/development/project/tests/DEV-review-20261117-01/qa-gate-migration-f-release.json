@@ -1,0 +1,25 @@
+{
+  "time": "2026-11-17T14:18:09.441004+08:00",
+  "recorded_pids": [
+    73503,
+    73507,
+    74548,
+    74563,
+    74677,
+    74692,
+    74905,
+    74908,
+    75587,
+    75590,
+    75592,
+    75598
+  ],
+  "remaining_pids": [],
+  "running_metadata": [],
+  "GUI_acquired": false,
+  "services_started_stopped": false,
+  "production_writes": false,
+  "ownership": "tools/minicheck.js F18 and necessary helpers only; qa-gate-migration-f-* evidence",
+  "other_workers": "preserved; no index/commit/push/reset/stash operations",
+  "status": "finite F18 complete; 12 whole-gate failures deferred by scope"
+}

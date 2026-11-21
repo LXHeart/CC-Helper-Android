@@ -1,0 +1,24 @@
+[
+  {
+    "outcome": "fail",
+    "mainBeforeOff": true,
+    "renderedBeforeOff": false,
+    "mainAfterOffAndClear": false,
+    "offWriteHeld": 1,
+    "clearFaultHits": 1,
+    "reportEventCount": 0,
+    "requestCount": 0,
+    "eventsAssessment": "只证此受控边界未收到事件/请求。mixed含items null，开启落盘true但UI仍false；独立关闭一次事件未证，不能凭events[]认定统计全PASS。源track在构造item_count时访问x.demo及maintenance门可解释不同阶段，待console事实。"
+  },
+  {
+    "outcome": "success",
+    "mainBeforeOff": true,
+    "renderedBeforeOff": false,
+    "mainAfterOffAndClear": null,
+    "offWriteHeld": 1,
+    "clearFaultHits": 0,
+    "reportEventCount": 0,
+    "requestCount": 0,
+    "eventsAssessment": "只证此受控边界未收到事件/请求。mixed含items null，开启落盘true但UI仍false；独立关闭一次事件未证，不能凭events[]认定统计全PASS。源track在构造item_count时访问x.demo及maintenance门可解释不同阶段，待console事实。"
+  }
+]

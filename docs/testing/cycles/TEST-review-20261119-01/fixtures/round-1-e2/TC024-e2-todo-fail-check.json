@@ -1,0 +1,28 @@
+{
+  "queue": "todo",
+  "outcome": "fail",
+  "held": 1,
+  "maintenanceDuring": true,
+  "keyBlocked": true,
+  "pendingCleared": true,
+  "clearDone": "",
+  "sixAbsent": false,
+  "mainRecordsExact": true,
+  "todoNullPreserved": false,
+  "todoTasks": [
+    {
+      "id": "TR19-E2-clear-todo",
+      "title": "TR19-E2-clear-todo",
+      "dueISO": "2026-11-20",
+      "repeat": "",
+      "note": "TR19",
+      "source": "manual",
+      "done": true,
+      "doneAt": "2026-11-19T21:00:38.243Z",
+      "createdAt": "2026-11-19T21:00:31.090Z"
+    }
+  ],
+  "keyExact": true,
+  "threshold": 7,
+  "coldExact": true
+}

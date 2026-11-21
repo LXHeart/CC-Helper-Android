@@ -1,0 +1,63 @@
+TAP version 13
+# Subtest: ledger bad amount single/mixed errors across home/stats/detail; numeric strings preserve strict summary distinction
+ok 1 - ledger bad amount single/mixed errors across home/stats/detail; numeric strings preserve strict summary distinction
+  ---
+  duration_ms: 57.714084
+  type: 'test'
+  ...
+# Subtest: ledger two invalid dates stay accessible in current/history, excluded from totals and editable only after explicit date
+ok 2 - ledger two invalid dates stay accessible in current/history, excluded from totals and editable only after explicit date
+  ---
+  duration_ms: 7.505292
+  type: 'test'
+  ...
+# 保存失败: storageWriteFailed
+# Subtest: ledger explicit date correction failure then unrelated write and cold retains original damaged array
+ok 3 - ledger explicit date correction failure then unrelated write and cold retains original damaged array
+  ---
+  duration_ms: 5.138167
+  type: 'test'
+  ...
+# Subtest: ledger successful correction merges latest target at dequeue preserving order metadata and neighbors
+ok 4 - ledger successful correction merges latest target at dequeue preserving order metadata and neighbors
+  ---
+  duration_ms: 3.845291
+  type: 'test'
+  ...
+# Subtest: weight bad latest/previous errors all consumers and retry reads corrected source giving 130/-5
+not ok 5 - weight bad latest/previous errors all consumers and retry reads corrected source giving 130/-5
+  ---
+  duration_ms: 12.999917
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/docs/development/project/tests/DEV-review-20261117-01/test15-20261120/mini-fields-selfcheck.cjs:11:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The expression evaluated to a falsy value:
+    
+      assert.ok(JSON.stringify(p.data.card).includes('-5'))
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (/Users/LXH/claude/CC Helper/docs/development/project/tests/DEV-review-20261117-01/test15-20261120/mini-fields-selfcheck.cjs:11:788)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: weight reliable strings calculate MA7 numerically without altering original types or strict summary eligibility
+ok 6 - weight reliable strings calculate MA7 numerically without altering original types or strict summary eligibility
+  ---
+  duration_ms: 4.495083
+  type: 'test'
+  ...
+1..6
+# tests 6
+# suites 0
+# pass 5
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 145.131834

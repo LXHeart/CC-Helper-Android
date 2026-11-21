@@ -1,0 +1,20 @@
+[
+  {
+    "at": 1795092999688,
+    "op": "write-enter",
+    "key": "shelf-life-manager-v1_todo"
+  },
+  {
+    "op": "fail-held",
+    "at": 1795092999688
+  },
+  {
+    "op": "release",
+    "at": 1795093005722
+  },
+  {
+    "at": 1795093005728,
+    "op": "write-enter",
+    "key": "shelf-life-manager-v1_todo"
+  }
+]

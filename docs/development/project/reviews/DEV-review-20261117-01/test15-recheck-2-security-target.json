@@ -1,0 +1,19 @@
+{
+  "cwd": "/Users/LXH/claude/CC Helper",
+  "command": [
+    "node",
+    "--test",
+    "--test-name-pattern=TELEMETRY-|DATA-C04 / expiry004|CR1 AD013 ordinary ledger onShow|CR3 AD010 counts from durable consent|CR1 AD010 pre-clear consent",
+    "miniprogram/tests/review-test15-telemetry.test.js",
+    "miniprogram/tests/review-test15-data.test.js",
+    "miniprogram/tests/review-cr1-session.test.js",
+    "miniprogram/tests/review-cr3-state.test.js"
+  ],
+  "started_at": "2026-11-20T13:54:58.085197+08:00",
+  "ended_at": "2026-11-20T13:54:58.386549+08:00",
+  "exit_code": 0,
+  "process_reaped": true,
+  "node": "v22.22.3",
+  "track_sha256": "f856adecaba8e1737f30e548e050decc2b09c7d9ff62734b5674b006837a0ae5",
+  "method": "known-item technical recheck; real production handlers and modules, controlled wx IO, local event collector; no GUI/network"
+}

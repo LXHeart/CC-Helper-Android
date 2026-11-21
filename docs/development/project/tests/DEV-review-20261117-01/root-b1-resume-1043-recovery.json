@@ -1,0 +1,17 @@
+{
+  "time": "2026-11-17T10:44:06.824629+08:00",
+  "actor": "root mechanical restoration of mini B1 recorded originals and owned synthetic fixture",
+  "args": [
+    "/usr/local/bin/wechatide",
+    "-c",
+    "Codex",
+    "automation_evaluate",
+    "--project",
+    "/Users/LXH/claude/CC Helper/miniprogram",
+    "--fn-source",
+    "function(){var a=getApp(),s=a.__miniB1,expected=wx.env.USER_DATA_PATH+'/mini-b1-synthetic-1022.jpg';if(!s)throw Error('probe missing');if(s.exports.length||s.saves.length)throw Error('unexpected action counts; inspect first');if(s.source!==expected)throw Error('fixture path mismatch');var keys=Object.keys(s.original);keys.forEach(function(k){wx[k]=s.original[k];});var restored=keys.every(function(k){return wx[k]===s.original[k];});wx.getFileSystemManager().unlinkSync(expected);var absent=false;try{wx.getFileSystemManager().accessSync(expected);}catch(e){absent=true;}if(!restored||!absent)throw Error('cleanup verification failed');delete a.__miniB1;return {restoredFunctions:keys,functionsRestored:restored,fixtureRemoved:absent,probeRemoved:!a.__miniB1,exports:0,saves:0,storageTouched:false};}"
+  ],
+  "stdout": "{\n  \"ok\": true,\n  \"tool\": \"automation_evaluate\",\n  \"clientName\": \"Codex\",\n  \"result\": {\n    \"success\": true,\n    \"result\": {\n      \"result\": {\n        \"restoredFunctions\": [\n          \"chooseMedia\",\n          \"saveImageToPhotosAlbum\",\n          \"canvasToTempFilePath\"\n        ],\n        \"functionsRestored\": true,\n        \"fixtureRemoved\": true,\n        \"probeRemoved\": true,\n        \"exports\": 0,\n        \"saves\": 0,\n        \"storageTouched\": false\n      }\n    }\n  }\n}\n",
+  "stderr": "[wechatide] skill-call: client=Codex tool=automation_evaluate\n",
+  "exit": 0
+}

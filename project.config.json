@@ -32,8 +32,8 @@
     "miniprogram": {
       "list": [
         {
-          "name": "工具箱（冷启动 · 未设默认工具）",
-          "pathName": "pages/tools/index",
+          "name": "今日总览（冷启动）",
+          "pathName": "pages/overview/index",
           "query": "",
           "scene": null
         },

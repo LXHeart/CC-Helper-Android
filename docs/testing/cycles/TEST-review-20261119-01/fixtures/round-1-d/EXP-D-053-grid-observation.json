@@ -1,0 +1,206 @@
+{
+  "id": "EXP-D-053-grid",
+  "start": "2026-11-19T18:41:32.706Z",
+  "end": "2026-11-19T18:41:40.206Z",
+  "activeMs": 7500,
+  "totalActiveMs": 431024,
+  "steps": [
+    "目录真实点击grid",
+    "源wide 列3 保存模式success",
+    "切换列数后重导出"
+  ],
+  "meta": {
+    "family": "grid",
+    "variant": 10
+  },
+  "observation": {
+    "path": "pages/kit/collage",
+    "mode": "grid",
+    "ready": true,
+    "saving": false,
+    "summary": "成功 16 张 / 失败 0 张",
+    "captures": [
+      {
+        "path": "http://usr/cc-helper-work/work-1795113695128-272-tgokpwphmqq.png",
+        "bytes": 1930,
+        "w": 334,
+        "h": 200,
+        "error": null
+      },
+      {
+        "path": "http://usr/cc-helper-work/work-1795113695158-273-qjgqksee1wg.png",
+        "bytes": 1672,
+        "w": 333,
+        "h": 200,
+        "error": null
+      },
+      {
+        "path": "http://usr/cc-helper-work/work-1795113695183-274-r2rw6wj1ous.png",
+        "bytes": 1918,
+        "w": 333,
+        "h": 200,
+        "error": null
+      },
+      {
+        "path": "http://usr/cc-helper-work/work-1795113695211-275-gy0dh0u06gw.png",
+        "bytes": 1672,
+        "w": 334,
+        "h": 200,
+        "error": null
+      },
+      {
+        "path": "http://usr/cc-helper-work/work-1795113695239-276-o4e7rte5ddk.png",
+        "bytes": 3029,
+        "w": 333,
+        "h": 200,
+        "error": null
+      },
+      {
+        "path": "http://usr/cc-helper-work/work-1795113695265-277-tcfc7kzab58.png",
+        "bytes": 1672,
+        "w": 333,
+        "h": 200,
+        "error": null
+      },
+      {
+        "path": "http://usr/cc-helper-work/work-1795113695290-278-3mpdj5xh4pw.png",
+        "bytes": 1681,
+        "w": 334,
+        "h": 200,
+        "error": null
+      },
+      {
+        "path": "http://usr/cc-helper-work/work-1795113695316-279-9qhkmlymo4q.png",
+        "bytes": 1672,
+        "w": 333,
+        "h": 200,
+        "error": null
+      },
+      {
+        "path": "http://usr/cc-helper-work/work-1795113695352-280-iz3xov24hft.png",
+        "bytes": 1697,
+        "w": 333,
+        "h": 200,
+        "error": null
+      },
+      {
+        "path": "http://usr/cc-helper-work/work-1795113696364-281-1nuliwnmrz4.png",
+        "bytes": 1293,
+        "w": 250,
+        "h": 150,
+        "error": null
+      },
+      {
+        "path": "http://usr/cc-helper-work/work-1795113696391-282-3qgv8ugzcmr.png",
+        "bytes": 1016,
+        "w": 250,
+        "h": 150,
+        "error": null
+      },
+      {
+        "path": "http://usr/cc-helper-work/work-1795113696415-283-31ru9gg1ugm.png",
+        "bytes": 1016,
+        "w": 250,
+        "h": 150,
+        "error": null
+      },
+      {
+        "path": "http://usr/cc-helper-work/work-1795113696439-284-9trrrxw4gju.png",
+        "bytes": 1028,
+        "w": 250,
+        "h": 150,
+        "error": null
+      },
+      {
+        "path": "http://usr/cc-helper-work/work-1795113696465-285-1jev2hzupxm.png",
+        "bytes": 1016,
+        "w": 250,
+        "h": 150,
+        "error": null
+      },
+      {
+        "path": "http://usr/cc-helper-work/work-1795113696490-286-tv9ua1nrp4p.png",
+        "bytes": 1337,
+        "w": 250,
+        "h": 150,
+        "error": null
+      },
+      {
+        "path": "http://usr/cc-helper-work/work-1795113696514-287-drf2x0vdkqh.png",
+        "bytes": 1336,
+        "w": 250,
+        "h": 150,
+        "error": null
+      },
+      {
+        "path": "http://usr/cc-helper-work/work-1795113696538-288-flode24q13c.png",
+        "bytes": 1016,
+        "w": 250,
+        "h": 150,
+        "error": null
+      },
+      {
+        "path": "http://usr/cc-helper-work/work-1795113696563-289-bwx6u79k2va.png",
+        "bytes": 1016,
+        "w": 250,
+        "h": 150,
+        "error": null
+      },
+      {
+        "path": "http://usr/cc-helper-work/work-1795113696587-290-jdcxafxkpn.png",
+        "bytes": 1878,
+        "w": 250,
+        "h": 150,
+        "error": null
+      },
+      {
+        "path": "http://usr/cc-helper-work/work-1795113696611-291-pt64vlxxkco.png",
+        "bytes": 1603,
+        "w": 250,
+        "h": 150,
+        "error": null
+      },
+      {
+        "path": "http://usr/cc-helper-work/work-1795113696685-292-lc2nuixirnq.png",
+        "bytes": 1016,
+        "w": 250,
+        "h": 150,
+        "error": null
+      },
+      {
+        "path": "http://usr/cc-helper-work/work-1795113696709-293-bbniysz8ff.png",
+        "bytes": 1045,
+        "w": 250,
+        "h": 150,
+        "error": null
+      },
+      {
+        "path": "http://usr/cc-helper-work/work-1795113696733-294-mzzhd9yo2zf.png",
+        "bytes": 1016,
+        "w": 250,
+        "h": 150,
+        "error": null
+      },
+      {
+        "path": "http://usr/cc-helper-work/work-1795113696757-295-nlklwrzg0s.png",
+        "bytes": 1016,
+        "w": 250,
+        "h": 150,
+        "error": null
+      },
+      {
+        "path": "http://usr/cc-helper-work/work-1795113696783-296-ozh8c2z6lb.png",
+        "bytes": 1029,
+        "w": 250,
+        "h": 150,
+        "error": null
+      }
+    ],
+    "network": {
+      "request": 0,
+      "uploadFile": 0,
+      "connectSocket": 0
+    }
+  },
+  "confidence": "实际操作/文件测量；不替代独立视觉"
+}

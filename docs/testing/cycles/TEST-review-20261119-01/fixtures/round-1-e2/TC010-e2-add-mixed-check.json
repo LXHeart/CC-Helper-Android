@@ -1,0 +1,30 @@
+{
+  "mixedFailedNullPreserved": true,
+  "mixedSecondNullPreserved": false,
+  "mixedFailedTitleAbsent": true,
+  "legalFinal": [
+    {
+      "id": "TR19-E2-add-side",
+      "title": "TR19-E2-add-side",
+      "dueISO": "2026-11-20",
+      "repeat": "",
+      "note": "TR19",
+      "source": "manual",
+      "done": false,
+      "doneAt": null,
+      "createdAt": "2026-11-19T20:32:28.268Z"
+    },
+    {
+      "id": "t1795120442637n0",
+      "title": "E2新增todo",
+      "dueISO": "",
+      "repeat": "",
+      "note": "E2新增备注",
+      "source": "manual",
+      "done": false,
+      "doneAt": null,
+      "createdAt": "2026-11-19T20:34:02.637Z"
+    }
+  ],
+  "unique": true
+}

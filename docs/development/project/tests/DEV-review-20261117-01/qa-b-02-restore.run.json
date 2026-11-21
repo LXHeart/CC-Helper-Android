@@ -1,0 +1,17 @@
+{
+  "command": [
+    "/usr/local/bin/wechatide",
+    "-c",
+    "Codex",
+    "automation_evaluate",
+    "--project",
+    "/Users/LXH/claude/CC Helper/miniprogram",
+    "--fn-source",
+    "function(){var a=getApp(),s=a.__qaB02;if(!s)throw Error(\"missing probe\");if(getCurrentPages().some(function(p){return p.data.exporting||p.data.saving||p.data.compressing||p.data.picking||p.data.decoding;}))throw Error(\"work pending\");var restored={};Object.keys(s.original).forEach(function(k){wx[k]=s.original[k];restored[k]=wx[k]===s.original[k];});var fs=wx.getFileSystemManager(),sources=Object.keys(s.sources).map(function(k){var path=s.sources[k];fs.unlinkSync(path);var exists=false;try{fs.accessSync(path);exists=true;}catch(e){}return {path:path,exists:exists};});var r={restored:restored,sources:sources,exports:s.exports.map(function(e){return e.path;}),exportCount:s.exports.length,saveCount:s.saves.length,storageTouched:false};delete a.__qaB02;r.probeRemoved=!a.__qaB02;return r;}"
+  ],
+  "cwd": "/Users/LXH/claude/CC Helper",
+  "start": "2026-11-17T12:58:48.016166+08:00",
+  "end": "2026-11-17T12:58:48.872070+08:00",
+  "exit": 0,
+  "identity_redacted": false
+}

@@ -1,0 +1,15 @@
+{
+  "id": "css-wxss-gap-invalid",
+  "started_at": "2026-11-17T15:14:25.897507+08:00",
+  "ended_at": "2026-11-17T15:14:26.158072+08:00",
+  "exit": 1,
+  "expected": "FAIL",
+  "actual": "FAIL",
+  "selected": 1,
+  "excluded": 187,
+  "pass_lines": [],
+  "fail_lines": [
+    "  ✗ 迁移清单逐行对账：§14.4 每一行「原型用法 → 迁移做法」在小程序端都有落点 → miniprogram/ 仍残留 CSS gap 声明：miniprogram/pages/kit/collage.wxss"
+  ],
+  "control_passed": true
+}

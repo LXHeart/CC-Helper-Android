@@ -1,0 +1,32 @@
+[
+  {
+    "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/regress-test15/segment2/R15-018-T01-a2-draft-cancel-a2-V01.png",
+    "imageSha256": "21b33638c3a0e3b9429c4b67e6487fee42a4d21d0145918a06e2d172767d0e8f",
+    "reason": "原a2/a3方法观察图；对应状态为overview而非草稿页，不用于草稿遗失判断；原件保留",
+    "sentForJudgment": false
+  },
+  {
+    "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/regress-test15/segment2/R15-018-T01-a2-draft-fail-a2-V01.png",
+    "imageSha256": "24c4a67624efc88dec1bf14e8ba5d35b8f91550a4fb5ad719f493708bfffc52b",
+    "reason": "原a2/a3方法观察图；对应状态为overview而非草稿页，不用于草稿遗失判断；原件保留",
+    "sentForJudgment": false
+  },
+  {
+    "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/regress-test15/segment2/R15-018-T01-a3-draft-cancel-a3-V01.png",
+    "imageSha256": "603a267e8af5357326d11d554be195396492f3b056759c4f266f8e10b3a850f0",
+    "reason": "原a2/a3方法观察图；对应状态为overview而非草稿页，不用于草稿遗失判断；原件保留",
+    "sentForJudgment": false
+  },
+  {
+    "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/regress-test15/segment2/R15-018-T01-a3-draft-fail-a3-V01.png",
+    "imageSha256": "b80abeb8096d14027f31bd300f529a199bf1efdc45e14af6437b000035aafeb7",
+    "reason": "原a2/a3方法观察图；对应状态为overview而非草稿页，不用于草稿遗失判断；原件保留",
+    "sentForJudgment": false
+  },
+  {
+    "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/regress-test15/segment2/R15-024-T02-a1-V01.png",
+    "imageSha256": "b6a9dcbd1889799ebb19b78b4ca6f74fa6ecb530baae396b2a5c3439405ba17c",
+    "reason": "原T02图实际读取后确认：通用设置顶部，统计开关/失败提示不在画面；不能证明对应视觉断言",
+    "sentForJudgment": false
+  }
+]

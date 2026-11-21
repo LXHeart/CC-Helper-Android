@@ -1,0 +1,154 @@
+{
+  "schema": "fused-file-baseline-v1",
+  "algorithm": "sha256(utf8(LF.join(sorted_path + \":\" + sha256(file_bytes))));no-final-LF",
+  "path_base": "project-root",
+  "root": "/Users/LXH/claude/CC Helper",
+  "files": [
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-a3-M003-base.log",
+      "size": 547,
+      "sha256": "47f989ad4b06821af3cc4b1ad509753eee62b890de2b6b4ef30bdbf278ffaac7"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-a3-M003-mutant.log",
+      "size": 1849,
+      "sha256": "2a40a73ca021869a43f144a2d0ba7612d4af5a37adbc2d0a65266250d1872e27"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-a3-M008-base.log",
+      "size": 352,
+      "sha256": "92a2ed3fa90b529c93d4e563e61ca8178e90714b9c252e758aa3580f46d0633c"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-a3-M008-mutant.log",
+      "size": 961,
+      "sha256": "632a297aee356d38195b73859d1c4234683f86a737f1e389109c22bd93355839"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-a3-before/t-weight-001-pages.test.js",
+      "size": 40326,
+      "sha256": "9aed2859ca134414f2b9af5f7ff9e80b22ed0b183f8c64f84240909b54ebb611"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-a3-change-coverage.json",
+      "size": 362,
+      "sha256": "f73bce36ead0736581eb801ebc680a5fcb5a52a6060d5f56a8bb6656cf17e23d"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-a3-checkpoint-node.md",
+      "size": 2041,
+      "sha256": "d4691bb4d532ba6c8e2bae75c53a1c942e8962b7daf3d5cc65bfbe931d031149"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-a3-independent.log",
+      "size": 16575,
+      "sha256": "2fd7de8dcc395b3af41a2990b0892ab1449f49ce5cbe46d6f854ee69cf198d63"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-a3-legacy-before.log",
+      "size": 10174,
+      "sha256": "4d864212c814fbc6e6f0dea5d39cf2adbd14c5dd436ee8ecbacc07d291cb8fab"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-a3-lifecycle-first.log",
+      "size": 4155,
+      "sha256": "428e2932369e70970681450546fb0b2f0d1d56aef17041c84b296a2d83341b36"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-a3-native-final.js",
+      "size": 312,
+      "sha256": "1eef5da0db7a1a6e7ec9533915926fb5be831aa82a8144e1cf8cbaf0e7c7c478"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-a3-native-fixture.js",
+      "size": 2925,
+      "sha256": "3a1207193332aff61cb9f19f9e6a7516fee33bd50df492f92fbc397e358b1a3e"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-a3-native-restore.js",
+      "size": 1118,
+      "sha256": "6423af4a51edb3557aa07ebdfb9ef34ffa7d8d26d37cc44a1f37c5a821357a4f"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-a3-native-state.js",
+      "size": 322,
+      "sha256": "5090596f943e20c4fa4a0dd0dec7f11a546226dcc3bbcc862b430abac8e79684"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-a3-native-unit-after.png",
+      "size": 101569,
+      "sha256": "e1895c77e5e38d1786926474d81b32e12856c5ffd149ffd2ff72f8bb55427706"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-a3-native-unit-before.png",
+      "size": 93830,
+      "sha256": "c0838ca582e74e9f755816392265cceed8deebfa78466479e79230de3f496ad6"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-a3-native-voice-result.js",
+      "size": 348,
+      "sha256": "cc2b9c1454e9d370586018253316cfe24ad5ced1dc35b647c2510efcff6c5611"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-a3-native.log",
+      "size": 22440,
+      "sha256": "aa1670ec9226e08ed12137931b6ab7c7488f8ed22c2331a1fa6cb207d2c35caa"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-a3-native.py",
+      "size": 682,
+      "sha256": "1935c656670c3a343f45734bf76070bd31e5da81c2cabf7f270edd6ebe0e3025"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-a3-record.md",
+      "size": 11333,
+      "sha256": "fbe6e92b03483964251578a1ff566c3a4a3d67382efb443f0039e9bb32dba90c"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-a3-sensitivity.cjs",
+      "size": 1999,
+      "sha256": "4c74af8cbd696988bd3e1f4414023f728b5cdae0aea41436ca32e95848a60541"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-a3-sensitivity.log",
+      "size": 210,
+      "sha256": "04176f159be80d7a5efb9bad783631cbd1eb819b5390340f09ba61c4f9e9c52d"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-a3-source-after.json",
+      "size": 7135,
+      "sha256": "ce67748f28be579bbab9ab9747a84c3ab7581fdd1367e62516fa9e76b0c1ef3c"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-a3-source-before.json",
+      "size": 2575,
+      "sha256": "2cf3f9702d86c9e1d2d9c76bd9703244ba4da81f084ef2aa8210aa4a5d7e88d4"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-a3-test-baseline.json",
+      "size": 9558,
+      "sha256": "e9fc6d085e5dc627ea0fd3c0e546bb947e9b1195d7c6a20b43925bbd78754d23"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-a3-test-changes.diff",
+      "size": 2555,
+      "sha256": "bee9132eb97db8a36983cf1855f330c9048c650f295d4f61e2eddeeb617d3b0d"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-a3-test-input-baseline.json",
+      "size": 7860,
+      "sha256": "094836dc7b1a2bf8cd0f39c24b32f08e960e227d90e1ea5c3849f390bfdf23cb"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-a3-visual.md",
+      "size": 1628,
+      "sha256": "68d54731ebcb99922e178f4891242d24adcd58909cd6d057c79c989788e5ddea"
+    }
+  ],
+  "aggregate_sha256": "1fec8be418c07386bbee6076d5c855de22ee396de80017267b52b0ad3c7059ab",
+  "frozen_at": "2026-11-17T08:04:28.068961+08:00",
+  "test_aggregate": "861d9e05ff21595864c6cbea4c5342c6e383c172761647e160d4da9088906773",
+  "source_aggregate": "5c5ca167ca7fc1af553c379c6641c0c030f26861101d0612ca8f4fcba5b9f242",
+  "fix_attempt_id": "DEV-review-20261117-01-A3-01",
+  "index_self_excluded": true
+}

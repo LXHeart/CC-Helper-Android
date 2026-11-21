@@ -1,0 +1,22 @@
+{
+  "command": [
+    "node",
+    "--require",
+    "/Users/LXH/claude/CC Helper/docs/development/project/tests/DEV-review-20261117-01/qa-gate-migration-n-observe.cjs",
+    "tools/sync_docnums.js",
+    "--check"
+  ],
+  "effective_tool_arguments": [
+    "node",
+    "tools/sync_docnums.js",
+    "--check"
+  ],
+  "cwd": "/Users/LXH/claude/CC Helper",
+  "start": "2026-11-17T16:48:00.463932+08:00",
+  "runner_pid": 31642,
+  "input_baseline": "qa-gate-migration-n-input-baseline.json",
+  "observer": "qa-gate-migration-n-observe.cjs",
+  "child_pid": 31643,
+  "end": "2026-11-17T16:48:51.645881+08:00",
+  "exit": 0
+}

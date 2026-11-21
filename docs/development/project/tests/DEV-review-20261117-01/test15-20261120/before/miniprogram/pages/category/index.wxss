@@ -1,0 +1,44 @@
+/* P5 分类管理（PRD §5.4） */
+.page{ padding-bottom:160rpx; }
+.row{
+  display:flex; align-items:center; justify-content:space-between;
+  min-height:112rpx; border-bottom:2rpx solid #917d6d;
+}
+.row:last-child{ border-bottom:none; }
+.left{ flex:1; min-width:0; }
+/* ⚠️ **`flex-wrap:wrap` 是必需的**（UX-A-27 / RS-2 · §4.4.2 的「带标记的容器」行）：
+ *   `.n-row` 里并排放「分类名（**可省略**）+ 标记 `.pill.label`（**不可省略**：默认分类）」→
+ *   名称一长，标记就被挤出容器 / 压扁 → 必须能换行到第二行。 */
+.n-row{ display:flex; align-items:center; flex-wrap:wrap; }
+/* ⚠️ **名称可省略** → 必须允许收缩 → `flex:1 1 auto; min-width:0`（§4.4.2 同口径）。 */
+.name{ font-size:32rpx; font-weight:600; color:#29251f; margin-right:16rpx; flex:1 1 auto; min-width:0; }
+/* ⚠️ **标记不可省略** → 换行时**不许被压扁** → `flex-shrink:0`（§4.4.2 的「带标记的容器」行）。 */
+.n-row .pill{ flex-shrink:0; }
+.count{ font-size:24rpx; color:#6a635a; margin-top:6rpx; }
+.ops{ display:flex; }
+.op-btn{
+  min-width:56px; height:44px; line-height:44px; text-align:center;
+  font-size:28rpx; color:#3d2537; margin-left:8rpx;
+}
+.op-btn.danger{ color:#a5463d; }
+
+.input{ height:44px; border-bottom:2rpx solid #917d6d; font-size:30rpx; color:#29251f; }
+.row-btns{ display:flex; margin-top:28rpx; }
+.row-btns .btn-ghost{ flex:1; min-width:0; margin-right:20rpx; }
+.row-btns .btn-primary{ flex:1; min-width:0; }
+/** ⚠️ **热区 ≥ 44×44**（PRD §8.2 次级/主按钮 44px / 54px）→ 88rpx = 44px。
+ *    此前 `.sm` 变体写 80rpx（40px）→ **比标准按钮矮一档，热区不达标**。 */
+.btn-ghost.sm, .btn-primary.sm{ height:44px; line-height:44px; font-size:28rpx; }
+.new{ margin-top:32rpx; }
+
+/* —— 焦点态（UX-A-07 · §3.2）——
+ * ⚠️ **每个 `<input>` / `<textarea>` 都带 `focus-class="input-focus"`** → 键盘弹出时
+ *   用户能看到焦点在哪（原先 58 个输入框零焦点样式）。
+ * ⚠️ **颜色取 `app.wxss` 的 `page{}` 令牌字面量**（不得写 `var(--x)`：小程序 WXSS 的
+ *   变量展开无官方承诺 → 令牌化只认字面量）：
+ *   - `border-color:#4d3045` = `--primary`（梅子紫主色）
+ *   - `box-shadow` 里的 `rgba(63,48,36,.24)` = `--shadow-e3` 已登记的暖棕阴影色
+ * ⚠️ **不写 `color:`** —— 焦点态只改描边与焦点环，不碰文字通道（J1/J2 红线）。
+ * ⚠️ **放在文件末尾** → 同特异性下后出现者胜 → 覆盖各页 `.input` / `.area` 的 border 简写。
+ */
+.input-focus{ border-color:#4d3045; box-shadow:0 0 0 4rpx rgba(63,48,36,.24); }

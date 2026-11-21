@@ -1,0 +1,8 @@
+{
+  "page": "pages/ledger/detail",
+  "data": true,
+  "pending": 0,
+  "holds": 0,
+  "maintenance": null,
+  "reloadPending": false
+}

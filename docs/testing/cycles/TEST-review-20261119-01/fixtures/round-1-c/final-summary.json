@@ -1,0 +1,478 @@
+{
+  "run": "C-20261119-01",
+  "designVersion": "v1.2",
+  "time": "2026-11-19T17:51:17.135917+00:00",
+  "scope": [
+    "026",
+    "027",
+    "028",
+    "029",
+    "030",
+    "031",
+    "041",
+    "042"
+  ],
+  "results": [
+    {
+      "tc": "026",
+      "status": "BLOCKED",
+      "evidence": [
+        "TC026-checks.json",
+        "TC026-a6-badsource-unit-check.json",
+        "TC026-a8-unit-selected-check.json"
+      ],
+      "passedContribution": "新空/显式单位/已有组onShow、135斤及67.5kg均保存67500g、无key零授权/请求、单位sheet取消保值、坏源设置原文保全",
+      "remaining": "原生二次确认按钮真实操作；计划单位选中标记与补图独立视觉。受控cancel/confirm仅客户端分支"
+    },
+    {
+      "tc": "027",
+      "status": "PASS",
+      "evidence": [
+        "TC027-checks.json"
+      ],
+      "passedContribution": "9组受控候选经真实录入/核对/确认，保护值单位日期备注意图；失败重试、from=home直接保存与迟到退出边界",
+      "remaining": "仅受控客户端范围；真实服务另属041"
+    },
+    {
+      "tc": "028",
+      "status": "FAIL",
+      "bugs": [
+        "E2E-BUG-weight-002"
+      ],
+      "evidence": [
+        "TC028-checks.json",
+        "TC028-aux-checks.json",
+        "TC028-a11-todo-voice-filled-check.json",
+        "TC028-a4-populated-list-controls.json"
+      ],
+      "passedContribution": "四快捷空/填取消、原实例滚动和零业务写；设置分组回原页；3模块识别子层+体重语音/单位层；可达home/空list/stats取消及新表默认",
+      "remaining": "非空滚动记录列表缺新增入口；系统日期picker子层返回未证；焦点另属030"
+    },
+    {
+      "tc": "029",
+      "status": "FAIL",
+      "bugs": [
+        "E2E-BUG-weight-003"
+      ],
+      "evidence": [
+        "TC029-checks.json",
+        "TC029-bad-checks.json",
+        "TC029-a6-readbad-check.json",
+        "TC029-a7-edit-overview-check.json",
+        "TC029-a4-hold-disabled-property.json",
+        "TC042-a1-empty-control.json"
+      ],
+      "passedContribution": "语音记录编辑只改同id并保source/rawText/createdAt，真实改日期及回总览，新表无残留；四可达来源失败/重试/双击唯一；坏源拒覆写、修正后唯一新增及下一写保原对象",
+      "remaining": "saving=true时disabled属性字符串false（空态正控true），违反保存中禁用；非空list新增受002阻塞；mixed-null额外edit参数在loadError入口受阻"
+    },
+    {
+      "tc": "030",
+      "status": "BLOCKED",
+      "evidence": [
+        "TC030-a1-control-calibration-check.json"
+      ],
+      "passedContribution": "四入口返回后下一点击前的控件读取探测",
+      "remaining": "缺已校准读屏/控件焦点证明；pageId、静态名不能代签"
+    },
+    {
+      "tc": "031",
+      "status": "BLOCKED",
+      "evidence": [
+        "TC031-reconciled-checks.json",
+        "TC031-a3-badsource-recover-non-targets.json",
+        "TC031-a5-badweight-unit-check.json",
+        "TC031-a6-history-save-record.json"
+      ],
+      "passedContribution": "21次四卡独立新读均匹配；0/1/多条及同日createdAt、历史晚补记、单位/月筛选、完成/撤销/取消完成、受控删除/清除/演示增删；坏源恢复后旁对象保全",
+      "remaining": "删除/清理的原生系统确认完整交互；受控confirm不代签"
+    },
+    {
+      "tc": "041",
+      "status": "BLOCKED",
+      "evidence": [
+        "TC041-a1-prerequisites.json"
+      ],
+      "passedContribution": "合法凭据/设备/录音及付费边界前置登记，真实请求0",
+      "remaining": "真实key、真实录音/付费请求授权与逐组合预算；8次仅最小四模块正控/迟到建议，非已授权或完整预算"
+    },
+    {
+      "tc": "042",
+      "status": "BLOCKED",
+      "evidence": [
+        "TC042-a1-check.json",
+        "TC042-a1-rect.json"
+      ],
+      "passedContribution": "375×812/window721、scroll0，按钮rect(131,598)-(359,654)完整在窗，未经滚动真实点击唯一保存67500g",
+      "remaining": "独立视觉单判据“保存按钮可见”，通过后本TC可由root更新PASS"
+    }
+  ],
+  "counts": {
+    "PASS": 1,
+    "FAIL": 2,
+    "BLOCKED": 5,
+    "NOT-RUN": 0,
+    "N/A": 0
+  },
+  "exploration": {
+    "activeSeconds": 600.794,
+    "variants": 28,
+    "actualStart": "2026-11-19T17:32:47.646Z",
+    "actualEnd": "2026-11-19T17:47:45.303Z",
+    "prepIdleCleanupExcluded": true,
+    "observations": [
+      {
+        "variant": "kg-lower",
+        "origin": "overview",
+        "activeSeconds": 19.904,
+        "newFormReset": true,
+        "canSave": false,
+        "error": "请输入 10 ~ 500 公斤之间的体重",
+        "notice": "",
+        "source": "EXP-C-01-kg-lower-after.json"
+      },
+      {
+        "variant": "kg-lower-valid",
+        "origin": "home",
+        "activeSeconds": 20.69,
+        "newFormReset": true,
+        "canSave": true,
+        "error": "",
+        "notice": "",
+        "source": "EXP-C-02-kg-lower-valid-after.json"
+      },
+      {
+        "variant": "kg-upper",
+        "origin": "empty-list",
+        "activeSeconds": 23.446,
+        "newFormReset": true,
+        "canSave": false,
+        "error": "请输入 10 ~ 500 公斤之间的体重",
+        "notice": "",
+        "source": "EXP-C-03-kg-upper-after.json"
+      },
+      {
+        "variant": "jin-lower",
+        "origin": "overview",
+        "activeSeconds": 18.872,
+        "newFormReset": true,
+        "canSave": true,
+        "error": "",
+        "notice": "",
+        "source": "EXP-C-04-jin-lower-after.json"
+      },
+      {
+        "variant": "jin-upper",
+        "origin": "overview",
+        "activeSeconds": 20.713,
+        "newFormReset": true,
+        "canSave": true,
+        "error": "",
+        "notice": "",
+        "source": "EXP-C-05-jin-upper-after.json"
+      },
+      {
+        "variant": "lb-148",
+        "origin": "home",
+        "activeSeconds": 21.624,
+        "newFormReset": true,
+        "canSave": true,
+        "error": "",
+        "notice": "",
+        "source": "EXP-C-06-lb-148-after.json"
+      },
+      {
+        "variant": "decimal-round",
+        "origin": "empty-list",
+        "activeSeconds": 24.338,
+        "newFormReset": true,
+        "canSave": true,
+        "error": "",
+        "notice": "已按 0.1 公斤取整为 67.6 公斤",
+        "source": "EXP-C-07-decimal-round-after.json"
+      },
+      {
+        "variant": "leading-zero",
+        "origin": "overview",
+        "activeSeconds": 29.073,
+        "newFormReset": true,
+        "canSave": true,
+        "error": "",
+        "notice": "",
+        "source": "EXP-C-08-leading-zero-after.json"
+      },
+      {
+        "variant": "trailing-dot",
+        "origin": "overview",
+        "activeSeconds": 20.793,
+        "newFormReset": true,
+        "canSave": true,
+        "error": "",
+        "notice": "",
+        "source": "EXP-C-09-trailing-dot-after.json"
+      },
+      {
+        "variant": "decimal-first",
+        "origin": "home",
+        "activeSeconds": 20.699,
+        "newFormReset": true,
+        "canSave": false,
+        "error": "请输入 10 ~ 500 公斤之间的体重",
+        "notice": "",
+        "source": "EXP-C-10-decimal-first-after.json"
+      },
+      {
+        "variant": "note-50",
+        "origin": "empty-list",
+        "activeSeconds": 23.481,
+        "newFormReset": true,
+        "canSave": true,
+        "error": "",
+        "notice": "",
+        "source": "EXP-C-11-note-50-after.json"
+      },
+      {
+        "variant": "note-51",
+        "origin": "overview",
+        "activeSeconds": 20.729,
+        "newFormReset": true,
+        "canSave": false,
+        "error": "备注最多 50 字",
+        "notice": "",
+        "source": "EXP-C-12-note-51-after.json"
+      },
+      {
+        "variant": "note-emoji",
+        "origin": "overview",
+        "activeSeconds": 19.787,
+        "newFormReset": true,
+        "canSave": false,
+        "error": "备注最多 50 字",
+        "notice": "",
+        "source": "EXP-C-13-note-emoji-after.json"
+      },
+      {
+        "variant": "unit-cancel-confirm",
+        "origin": "home",
+        "activeSeconds": 25.318,
+        "newFormReset": true,
+        "canSave": true,
+        "error": "",
+        "notice": "",
+        "source": "EXP-C-14-unit-cancel-confirm-after.json"
+      },
+      {
+        "variant": "quick-date",
+        "origin": "empty-list",
+        "activeSeconds": 22.718,
+        "newFormReset": true,
+        "canSave": true,
+        "error": "",
+        "notice": "",
+        "source": "EXP-C-15-quick-date-after.json"
+      },
+      {
+        "variant": "voice-empty-note",
+        "origin": "overview",
+        "activeSeconds": 19.039,
+        "newFormReset": true,
+        "canSave": true,
+        "error": "",
+        "notice": "",
+        "source": "EXP-C-16-voice-empty-note-after.json"
+      },
+      {
+        "variant": "voice-current-unit",
+        "origin": "overview",
+        "activeSeconds": 15.227,
+        "newFormReset": true,
+        "canSave": false,
+        "error": "",
+        "notice": "",
+        "source": "EXP-C-17-voice-current-unit-after.json"
+      },
+      {
+        "variant": "voice-untouched",
+        "origin": "home",
+        "activeSeconds": 16.69,
+        "newFormReset": true,
+        "canSave": true,
+        "error": "",
+        "notice": "",
+        "source": "EXP-C-18-voice-untouched-after.json"
+      },
+      {
+        "variant": "failure-note",
+        "origin": "empty-list",
+        "activeSeconds": 24.301,
+        "newFormReset": true,
+        "canSave": true,
+        "error": "",
+        "notice": "",
+        "source": "EXP-C-19-failure-note-after.json"
+      },
+      {
+        "variant": "settings-existing",
+        "origin": "overview",
+        "activeSeconds": 24.235,
+        "newFormReset": true,
+        "canSave": true,
+        "error": "",
+        "notice": "",
+        "source": "EXP-C-20-settings-existing-after.json"
+      },
+      {
+        "variant": "settings-empty",
+        "origin": "overview",
+        "activeSeconds": 18.808,
+        "newFormReset": true,
+        "canSave": false,
+        "error": "",
+        "notice": "",
+        "source": "EXP-C-21-settings-empty-after.json"
+      },
+      {
+        "variant": "new-session",
+        "origin": "home",
+        "activeSeconds": 21.577,
+        "newFormReset": true,
+        "canSave": true,
+        "error": "",
+        "notice": "",
+        "source": "EXP-C-22-new-session-after.json"
+      },
+      {
+        "variant": "repeat-unit",
+        "origin": "empty-list",
+        "activeSeconds": 23.398,
+        "newFormReset": true,
+        "canSave": true,
+        "error": "",
+        "notice": "",
+        "source": "EXP-C-23-repeat-unit-after.json"
+      },
+      {
+        "variant": "voice-date-yesterday",
+        "origin": "overview",
+        "activeSeconds": 18.147,
+        "newFormReset": true,
+        "canSave": true,
+        "error": "",
+        "notice": "",
+        "source": "EXP-C-24-voice-date-yesterday-after.json"
+      },
+      {
+        "variant": "zero-kg",
+        "origin": "overview",
+        "activeSeconds": 17.864,
+        "newFormReset": true,
+        "canSave": false,
+        "error": "请输入 10 ~ 500 公斤之间的体重",
+        "notice": "",
+        "source": "EXP-C-25-zero-kg-after.json"
+      },
+      {
+        "variant": "over-kg",
+        "origin": "home",
+        "activeSeconds": 23.399,
+        "newFormReset": true,
+        "canSave": false,
+        "error": "请输入 10 ~ 500 公斤之间的体重",
+        "notice": "",
+        "source": "EXP-C-26-over-kg-after.json"
+      },
+      {
+        "variant": "under-jin",
+        "origin": "empty-list",
+        "activeSeconds": 23.342,
+        "newFormReset": true,
+        "canSave": false,
+        "error": "请输入 10 ~ 500 公斤之间的体重",
+        "notice": "",
+        "source": "EXP-C-27-under-jin-after.json"
+      },
+      {
+        "variant": "over-jin",
+        "origin": "overview",
+        "activeSeconds": 22.582,
+        "newFormReset": true,
+        "canSave": false,
+        "error": "请输入 10 ~ 500 公斤之间的体重",
+        "notice": "",
+        "source": "EXP-C-28-over-jin-after.json"
+      }
+    ],
+    "extraFinding": {
+      "status": "CONFIRMED_OBSERVATION_pending_root_mapping",
+      "candidateBug": "E2E-BUG-weight-004",
+      "sourceAC": "weight/F-02-AC-19",
+      "actualLength": 60,
+      "expectedLength": 50,
+      "canSave": false,
+      "source": "EXP-C-note60-confirm-check.json",
+      "existing48TC132DenominatorUnchanged": true,
+      "actualInputMaxlength": 140,
+      "inputDoesNotExceedControlMaxlength": true
+    }
+  },
+  "visualManifest": "visual-candidates.json",
+  "visualCount": 6,
+  "runtimeFinal": {
+    "time": "2026-11-19T17:50:42.201Z",
+    "businessDay": "2026-11-20",
+    "sourceCount": 198,
+    "sourceChanged": [],
+    "K6Exact": true,
+    "extraExact": true,
+    "extraCount": 1,
+    "runtime": {
+      "hooks": [
+        {
+          "key": "__A",
+          "type": "undefined"
+        },
+        {
+          "key": "__B",
+          "type": "undefined"
+        },
+        {
+          "key": "__C",
+          "type": "undefined"
+        },
+        {
+          "key": "__ACLOCK",
+          "type": "undefined"
+        },
+        {
+          "key": "__TR19",
+          "type": "undefined"
+        },
+        {
+          "key": "__TR19R",
+          "type": "undefined"
+        },
+        {
+          "key": "__TR19IMG",
+          "type": "undefined"
+        }
+      ],
+      "maintenance": false,
+      "reloadPending": false,
+      "sdk": "3.18.0",
+      "appid": "wxf4ae013f03f2847c"
+    },
+    "page": "pages/overview/index",
+    "stack": [
+      "pages/overview/index"
+    ],
+    "pendingTask": [],
+    "unknownWrites": [],
+    "activeChildren": [],
+    "mediaCreated": [],
+    "mediaBoundary": "wx录音/上传均受控，只有不可访问的合成tempFilePath；无实际录音文件、无相册保存、无真实识别外发；截图为获准本地证据",
+    "externalBusinessRequests": 0
+  },
+  "assets": "results-mini-c-20261119-01.md + fixtures/round-1-c + screenshots/round-1-c",
+  "guiReleased": true,
+  "noBusinessSourceChange": true,
+  "noDOrEExecution": true
+}

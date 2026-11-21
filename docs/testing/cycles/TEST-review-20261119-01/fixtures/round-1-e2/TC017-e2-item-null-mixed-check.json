@@ -1,0 +1,16 @@
+{
+  "label": "item-null-mixed",
+  "flags": {
+    "item": true,
+    "ledger": false,
+    "todo": false,
+    "weight": false
+  },
+  "rawUnchanged": true,
+  "hasRetry": true,
+  "samePage": true,
+  "recoveredLoadError": false,
+  "newReadCount": 2,
+  "businessWrites": 0,
+  "sourceRepairOnly": true
+}

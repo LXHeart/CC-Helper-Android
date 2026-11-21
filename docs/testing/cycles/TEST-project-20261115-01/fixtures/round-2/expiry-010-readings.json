@@ -1,0 +1,191 @@
+{
+ "seed": "[\"rm:shelf-life-manager-v1_todo\", \"rm:shelf-life-manager-v1_aikey\", \"main\", \"prefs\"]",
+ "refresh": {
+  "success": true
+ },
+ "page": {
+  "success": true,
+  "currentPage": {
+   "pageId": 683,
+   "path": "pages/home/index",
+   "query": {},
+   "route": "/pages/home/index",
+   "title": "保质期管家"
+  }
+ },
+ "home": {
+  "list": [
+   [
+    "i_e2et_ok_1",
+    "E2ET-正常物",
+    "即将到期",
+    "今天",
+    "到期"
+   ],
+   [
+    "i_e2et_invalid_1",
+    "E2ET-日期无效物",
+    "日期无效",
+    "—",
+    "日期无效"
+   ]
+  ],
+  "stats": [
+   {
+    "key": "expired",
+    "label": "已到期",
+    "n": 0,
+    "zero": true
+   },
+   {
+    "key": "expiring",
+    "label": "即将到期",
+    "n": 1,
+    "zero": false
+   },
+   {
+    "key": "normal",
+    "label": "时间充足",
+    "n": 0,
+    "zero": true
+   }
+  ],
+  "total": 2
+ },
+ "shotHome": {
+  "success": true,
+  "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-project-20261115-01/screenshots/round-2/expiry-010/attempt-1/01-home-list-with-invalid-item.png",
+  "imageWidth": 593,
+  "imageHeight": 1280
+ },
+ "tapItem": {
+  "success": true
+ },
+ "detailPage": {
+  "success": true,
+  "currentPage": {
+   "pageId": 685,
+   "path": "pages/detail/index",
+   "query": {
+    "id": "i_e2et_invalid_1"
+   },
+   "route": "/pages/detail/index?id=i_e2et_invalid_1",
+   "title": "物品详情"
+  }
+ },
+ "detail": {
+  "invalidDate": true,
+  "num": "—",
+  "unit": "日期无效",
+  "sub": "日期无效",
+  "statusLabel": "日期无效",
+  "expiryText": "",
+  "item": {
+   "id": "i_e2et_invalid_1",
+   "name": "E2ET-日期无效物",
+   "demo": false,
+   "handled": false,
+   "muted": false
+  },
+  "rows": [
+   {
+    "k": "分类",
+    "v": "药品"
+   },
+   {
+    "k": "创建时间",
+    "v": "今天"
+   }
+  ],
+  "notFound": false,
+  "loading": false
+ },
+ "shotDetail": {
+  "success": true,
+  "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-project-20261115-01/screenshots/round-2/expiry-010/attempt-1/02-detail-invalid-date.png",
+  "imageWidth": 593,
+  "imageHeight": 1280
+ },
+ "detailWxml": "<view class=\"err-box invalid-note\"><text class=\"invalid-txt\">日期无效，无法计算剩余时间。请编辑物品修正日期。</text><view class=\"invalid-btn\">编辑修正</view></view><view class=\"card main\"><view class=\"name-row\"><text class=\"name\">E2ET-日期无效物</text></view><view class=\"ring-wrap\"><canvas id=\"ring\" class=\"ring\" type=\"2d\"></canvas><view class=\"ring-center\"><view class=\"ring-num\">—</view><view class=\"ring-unit\">日期无效</view><view class=\"ring-sub\">日期无效</view></view></view><view class=\"status-line\"><text class=\"pill\">日期无效</text></view></view><view class=\"card\"><view class=\"row\"><view class=\"lbl\">分类</view><view class=\"val\">药品</view></view><view class=\"row\"><view class=\"lbl\">创建时间</view><view class=\"val\">今天</view></view></view><view class=\"btn-primary op\">编辑</view><view class=\"btn-danger op\">删除物品</view>",
+ "invalidBoxText": "日期无效，无法计算剩余时间。请编辑物品修正日期。编辑修正",
+ "invalidBtnText": "编辑修正",
+ "allBtnTexts": {
+  "steps": [],
+  "page": {
+   "path": "pages/detail/index",
+   "query": {
+    "id": "i_e2et_invalid_1"
+   }
+  },
+  "count": 0,
+  "items": []
+ },
+ "allBtnTexts2": {
+  "steps": [],
+  "page": {
+   "path": "pages/detail/index",
+   "query": {
+    "id": "i_e2et_invalid_1"
+   }
+  },
+  "count": 2,
+  "items": [
+   {
+    "i": 0,
+    "text": "编辑",
+    "data-id": null
+   },
+   {
+    "i": 1,
+    "text": "删除物品",
+    "data-id": null
+   }
+  ]
+ },
+ "tapFix": {
+  "success": true
+ },
+ "afterFixPage": {
+  "success": true,
+  "currentPage": {
+   "pageId": 686,
+   "path": "pages/add/index",
+   "query": {
+    "id": "i_e2et_invalid_1",
+    "from": "edit"
+   },
+   "route": "/pages/add/index?id=i_e2et_invalid_1&from=edit",
+   "title": "编辑物品"
+  }
+ },
+ "afterFixData": {
+  "editing": true,
+  "form": {
+   "cat": "c_med",
+   "name": "E2ET-日期无效物",
+   "prod": "",
+   "shelfVal": "",
+   "shelfUnit": "m",
+   "openDate": "",
+   "openVal": "",
+   "openUnit": "m",
+   "directExpiry": "",
+   "note": "",
+   "mode": "shelf",
+   "errors": {},
+   "fromVoice": {}
+  },
+  "itemId": null,
+  "id": null
+ },
+ "consoleCli": {
+  "grep -n .": "1:[\"[info]\",\"[system]\",\"WeChatLib: 3.18.0 (2026.11.12 21:14:23)\"]\n--\n4:[\"[info]\",\"Lazy code loading is enabled. Only injecting required components.\"]",
+  "grep -i warn": "",
+  "grep -i error": "",
+  "grep -i fail": "",
+  "grep -i exception": "",
+  "grep -i uncaught": "",
+  "grep -i Error": ""
+ },
+ "t1": "2026-11-15 21:08:11"
+}

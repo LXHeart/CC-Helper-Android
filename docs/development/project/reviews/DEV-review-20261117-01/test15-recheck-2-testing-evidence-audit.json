@@ -1,0 +1,411 @@
+{
+  "at": "2026-11-20T14:04:14.814941+08:00",
+  "method": "Independent read-only hash/content/TAP audit; no test/gate rerun or GUI",
+  "failures": [],
+  "index": {
+    "count": 108,
+    "mismatches": []
+  },
+  "export": {
+    "count": 661,
+    "sha256": "e8985f8321c8bdca55bf631179f6d7288add9495d0dae19be9a15e80d035f3ba"
+  },
+  "manifests": [
+    {
+      "manifest": "qa-telemetry-engineering-input-run3-baseline.json",
+      "count": 470,
+      "exit_code": 0,
+      "schema": "fused-file-baseline-v1",
+      "ok": true,
+      "changed_files": [],
+      "aggregate_sha256": "6c46a42e074c90473cd888857ab38ae29632773e8fcfbb5253801d4f8bc339f3"
+    },
+    {
+      "manifest": "qa-telemetry-engineering-full-run3-baseline.json",
+      "count": 1156,
+      "exit_code": 0,
+      "schema": "fused-file-baseline-v1",
+      "ok": true,
+      "changed_files": [],
+      "aggregate_sha256": "fe2f9fc0297c280ef5e5382c341a9cf60c151e1e04c9d9ce2731dcdfaa98f75b"
+    },
+    {
+      "manifest": "qa-telemetry-current-production-baseline.json",
+      "count": 35,
+      "exit_code": 0,
+      "schema": "fused-file-baseline-v1",
+      "ok": true,
+      "changed_files": [],
+      "aggregate_sha256": "0f6f6a3c99b564a6c215d6a4214040ac06d6397cb818c9ed615aeeecdc299b06"
+    },
+    {
+      "manifest": "qa-telemetry-current-tests-baseline.json",
+      "count": 11,
+      "exit_code": 0,
+      "schema": "fused-file-baseline-v1",
+      "ok": true,
+      "changed_files": [],
+      "aggregate_sha256": "c5c884fc56879d16b85b296087f26849a033b3e06df789161893353fb0681332"
+    },
+    {
+      "manifest": "qa-telemetry-current-tools-baseline.json",
+      "count": 2,
+      "exit_code": 0,
+      "schema": "fused-file-baseline-v1",
+      "ok": true,
+      "changed_files": [],
+      "aggregate_sha256": "5a5744853591710264998d19352b136ca67f33a243573698978ba24305a23b34"
+    },
+    {
+      "manifest": "qa-telemetry-current-contracts-baseline.json",
+      "count": 3,
+      "exit_code": 0,
+      "schema": "fused-file-baseline-v1",
+      "ok": true,
+      "changed_files": [],
+      "aggregate_sha256": "2bb6bf972b73ca41bd4a8aa7ca7cf696b582ebe07b8e8e7e50b316f4d99c1ca3"
+    }
+  ],
+  "before_isolation": {
+    "files": 262,
+    "different": [
+      "miniprogram/utils/track.js"
+    ],
+    "before_track_sha": "adae7e5d61b6bd48e869b5492d3f93a770de4a89c538ef2ef9171ea52c9bd796",
+    "same_test_files": 58
+  },
+  "test_diff_exact": true,
+  "runs": [
+    {
+      "metadata": "qa-telemetry-target-before.json",
+      "exit_code": 1,
+      "log_sha256": "d0214c20c3429b09bc020f99daaf6bf46e1e3bcfefafdbf159a41ebf18828fbb",
+      "process_reaped": true,
+      "input_changes_after": null,
+      "tap": {
+        "tests": 16,
+        "pass": 7,
+        "fail": 9,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0
+      },
+      "actual_tap_results": 16,
+      "new6_count": 6,
+      "preserved10_count": 10,
+      "check_pass_markers": 0,
+      "check_fail_markers": 0
+    },
+    {
+      "metadata": "qa-telemetry-target-current.json",
+      "exit_code": 0,
+      "log_sha256": "f5cb0157af7171aed683592b80a274e546dbe73ee27c0a3d7991fd59f409bfcb",
+      "process_reaped": true,
+      "input_changes_after": null,
+      "tap": {
+        "tests": 16,
+        "pass": 16,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0
+      },
+      "actual_tap_results": 16,
+      "new6_count": 6,
+      "preserved10_count": 10,
+      "check_pass_markers": 0,
+      "check_fail_markers": 0
+    },
+    {
+      "metadata": "qa-telemetry-impact.json",
+      "exit_code": 0,
+      "log_sha256": "31f2bd85443f1be4c147b749e06ea99c5d9731365d5cb94681c951bb75747eb7",
+      "process_reaped": true,
+      "input_changes_after": null,
+      "tap": {
+        "tests": 206,
+        "pass": 206,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0
+      },
+      "actual_tap_results": 206,
+      "new6_count": 6,
+      "preserved10_count": 10,
+      "check_pass_markers": 0,
+      "check_fail_markers": 0
+    },
+    {
+      "metadata": "qa-telemetry-npm-full.json",
+      "exit_code": 0,
+      "log_sha256": "08ae37c562cc30367fe500a9deddf284b274192e161447371b0b298a40f298c6",
+      "process_reaped": true,
+      "input_changes_after": null,
+      "tap": {
+        "tests": 1051,
+        "pass": 1051,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0
+      },
+      "actual_tap_results": 1051,
+      "new6_count": 6,
+      "preserved10_count": 10,
+      "check_pass_markers": 0,
+      "check_fail_markers": 0
+    },
+    {
+      "metadata": "qa-telemetry-02-selfcheck-run1.json",
+      "exit_code": 1,
+      "log_sha256": "abac0483580c0b4ff1ef8aec86213c009de897d3d02d32d1d693268d42dc3647",
+      "process_reaped": true,
+      "input_changes_after": [],
+      "tap": {},
+      "actual_tap_results": 0,
+      "new6_count": 0,
+      "preserved10_count": 0,
+      "check_pass_markers": 269,
+      "check_fail_markers": 3
+    },
+    {
+      "metadata": "qa-telemetry-02-selfcheck-run2.json",
+      "exit_code": 1,
+      "log_sha256": "b626dd41ef2fbbc35dde4c74d1f8944221fedd046f0dfabbdb83195551af6a3f",
+      "process_reaped": true,
+      "input_changes_after": [],
+      "tap": {},
+      "actual_tap_results": 0,
+      "new6_count": 0,
+      "preserved10_count": 0,
+      "check_pass_markers": 269,
+      "check_fail_markers": 3
+    },
+    {
+      "metadata": "qa-telemetry-02-selfcheck-run3.json",
+      "exit_code": 0,
+      "log_sha256": "5da6d4165d3d0c436b051d74ea64818d65caf013bf686794d68a45c1a0ede8c7",
+      "process_reaped": true,
+      "input_changes_after": [],
+      "tap": {},
+      "actual_tap_results": 0,
+      "new6_count": 0,
+      "preserved10_count": 0,
+      "check_pass_markers": 272,
+      "check_fail_markers": 0
+    },
+    {
+      "metadata": "qa-telemetry-03-dod-run1.json",
+      "exit_code": 0,
+      "log_sha256": "15dfb514ad0f37765900d1503154f58405745432dcaa2d1a3cd0b07555dcdf83",
+      "process_reaped": true,
+      "input_changes_after": [],
+      "tap": {},
+      "actual_tap_results": 0,
+      "new6_count": 0,
+      "preserved10_count": 0,
+      "check_pass_markers": 0,
+      "check_fail_markers": 0
+    },
+    {
+      "metadata": "qa-telemetry-04-minicheck-run1.json",
+      "exit_code": 0,
+      "log_sha256": "97e3fd63371b019ce3bf0d1b930de5d3ecc873a153cc414ac4481221bec42599",
+      "process_reaped": true,
+      "input_changes_after": [],
+      "tap": {},
+      "actual_tap_results": 0,
+      "new6_count": 0,
+      "preserved10_count": 0,
+      "check_pass_markers": 188,
+      "check_fail_markers": 0
+    },
+    {
+      "metadata": "qa-telemetry-05-mutation-precheck-run1.json",
+      "exit_code": 0,
+      "log_sha256": "f190da952f9793570b8fcf73727e9a8303c60b51eee6182cb69403a04fa6fda7",
+      "process_reaped": true,
+      "input_changes_after": [],
+      "tap": {},
+      "actual_tap_results": 0,
+      "new6_count": 0,
+      "preserved10_count": 0,
+      "check_pass_markers": 0,
+      "check_fail_markers": 0
+    },
+    {
+      "metadata": "qa-telemetry-07-targeted-mutation-run1.json",
+      "exit_code": 0,
+      "log_sha256": "c1f1cfa2aec93c0804f468484745b50af61676b54b10eff2e1f7558dbe0846c6",
+      "process_reaped": true,
+      "input_changes_after": [],
+      "tap": {},
+      "actual_tap_results": 0,
+      "new6_count": 0,
+      "preserved10_count": 0,
+      "check_pass_markers": 0,
+      "check_fail_markers": 0
+    },
+    {
+      "metadata": "qa-gates-06-optimize-run1.json",
+      "exit_code": 0,
+      "log_sha256": "2baff12eb92ba27376f789e388d3769a93eccd156a09e78f48cf4ccb84d95234",
+      "process_reaped": true,
+      "input_changes_after": [],
+      "tap": {},
+      "actual_tap_results": 0,
+      "new6_count": 0,
+      "preserved10_count": 0,
+      "check_pass_markers": 28,
+      "check_fail_markers": 0
+    },
+    {
+      "metadata": "qa-gates-repair-07-targeted-mutation-run1.json",
+      "exit_code": 0,
+      "log_sha256": "39239ff57c518652d691140155c0c8b21e79359031400e6ef0c5851da9ab0cb2",
+      "process_reaped": true,
+      "input_changes_after": [],
+      "tap": {},
+      "actual_tap_results": 0,
+      "new6_count": 0,
+      "preserved10_count": 0,
+      "check_pass_markers": 0,
+      "check_fail_markers": 0
+    }
+  ],
+  "before_reds": [
+    {
+      "name": "CR1 AD010 pre-clear consent and actual clear result determine event committed",
+      "error": "AD020 clear common count uses post-clear items, not pre-clear business count\n    \n    undefined !== 0",
+      "stack_targets": [
+        "review-cr1-session.test.js:117:68",
+        "review-cr1-session.test.js:123:144"
+      ]
+    },
+    {
+      "name": "CR1 AD013 ordinary ledger onShow during enabling, rollback and committed positive control",
+      "error": "AD020 consented ledger event needs non-demo common count\n    \n    undefined !== 1",
+      "stack_targets": [
+        "review-cr1-session.test.js:127:1",
+        "review-cr1-session.test.js:135:10"
+      ]
+    },
+    {
+      "name": "CR3 AD010 counts from durable consent after draining accepted writes (add items)",
+      "error": "AD020 current post-clear item_count differs from pre-clear business count\n    + actual - expected\n    \n      [\n    +   undefined\n    -   0\n      ]",
+      "stack_targets": [
+        "review-cr3-state.test.js:83:3",
+        "review-cr3-state.test.js:103:12"
+      ]
+    },
+    {
+      "name": "CR3 AD010 counts from durable consent after draining accepted writes (zero)",
+      "error": "AD020 current post-clear item_count differs from pre-clear business count\n    + actual - expected\n    \n      [\n    +   undefined\n    -   0\n      ]",
+      "stack_targets": [
+        "review-cr3-state.test.js:83:3",
+        "review-cr3-state.test.js:103:12"
+      ]
+    },
+    {
+      "name": "TELEMETRY-T01 real settings threshold persists then emits common count: one real plus demo",
+      "error": "AD020 ordinary event requires independent non-demo item_count\n    \n    undefined !== 1",
+      "stack_targets": [
+        "review-test15-telemetry.test.js:44:3",
+        "review-test15-telemetry.test.js:37:10",
+        "review-test15-telemetry.test.js:60:5"
+      ]
+    },
+    {
+      "name": "TELEMETRY-T01 real settings threshold persists then emits common count: demo only",
+      "error": "AD020 ordinary event requires independent non-demo item_count\n    \n    undefined !== 0",
+      "stack_targets": [
+        "review-test15-telemetry.test.js:44:3",
+        "review-test15-telemetry.test.js:37:10",
+        "review-test15-telemetry.test.js:60:5"
+      ]
+    },
+    {
+      "name": "TELEMETRY-T01 real settings threshold persists then emits common count: empty",
+      "error": "AD020 ordinary event requires independent non-demo item_count\n    \n    undefined !== 0",
+      "stack_targets": [
+        "review-test15-telemetry.test.js:44:3",
+        "review-test15-telemetry.test.js:37:10",
+        "review-test15-telemetry.test.js:60:5"
+      ]
+    },
+    {
+      "name": "TELEMETRY-T02 all 49 ordinary names require common fields even with omit and malicious props",
+      "error": "AD020 ordinary event requires independent non-demo item_count\n    \n    undefined !== 1",
+      "stack_targets": [
+        "review-test15-telemetry.test.js:73:1",
+        "review-test15-telemetry.test.js:37:10",
+        "review-test15-telemetry.test.js:86:7"
+      ]
+    },
+    {
+      "name": "TELEMETRY-T03 business enums and payload allowlist remain separate from mandatory common fields",
+      "error": "AD020 ordinary event requires independent non-demo item_count\n    \n    undefined !== 1",
+      "stack_targets": [
+        "review-test15-telemetry.test.js:95:1",
+        "review-test15-telemetry.test.js:37:10",
+        "review-test15-telemetry.test.js:99:3"
+      ]
+    }
+  ],
+  "current_mutation_controls": [
+    {
+      "id": "green",
+      "exit_code": 0,
+      "parse_exit": null,
+      "expected_failure": "",
+      "source_after_sha256": null,
+      "log_sha256": "3cc51c21556ef4c64fb9269ba4479caa9fdc02937f45646f8c7fb547428937ba"
+    },
+    {
+      "id": "M209",
+      "exit_code": 1,
+      "parse_exit": 0,
+      "expected_failure": "带了 `item_count`",
+      "source_after_sha256": "3206a3cdb544b756b22ea0c520ef4206336fb620d814ae1cdcd054d3ae2f9d31",
+      "log_sha256": "4e8ae5ae5cd90684190a1146f02e6d0f4e1689977d7997b207b5aab37624dbe7"
+    },
+    {
+      "id": "M263",
+      "exit_code": 1,
+      "parse_exit": 0,
+      "expected_failure": "`item_count` 应剔除示例件",
+      "source_after_sha256": "245508f12e3a266e10fa8bbcc7a6758a90ee214c4c8dd54a037fe2041169b997",
+      "log_sha256": "9e239cfef69ade92b1d7ff95c865192b4dbffc474ea9ec69e7c974984f5bdc0b"
+    }
+  ],
+  "control_tree_changes": [
+    "tools/minicheck.js"
+  ],
+  "three_reuse": [
+    {
+      "id": "M191",
+      "definition_exact": true,
+      "source_exact": true,
+      "guard_exact": true,
+      "old_target_log_sha256": "06094c577c02a5f17d7ec783802b439c45f8cb62479b36fb90719f29c5664e99"
+    },
+    {
+      "id": "M212",
+      "definition_exact": true,
+      "source_exact": true,
+      "guard_exact": true,
+      "old_target_log_sha256": "44e8cceaa9b768d9a2ac540cf1dcb6fb0b37d980f7a9319ed9de3052fe2e9361"
+    },
+    {
+      "id": "M280",
+      "definition_exact": true,
+      "source_exact": true,
+      "guard_exact": true,
+      "old_target_log_sha256": "1adf81ae38388aeab316d7b843fab542b22656e41388218bbdacdfe7bb368058"
+    }
+  ],
+  "optimize_input_count": 6,
+  "npm_equivalent_file_count": 262,
+  "status": "PASS"
+}

@@ -1,0 +1,220 @@
+{
+  "schema": "fused-file-baseline-v1",
+  "algorithm": "sha256(utf8(LF.join(sorted_path + \":\" + sha256(file_bytes))));no-final-LF",
+  "path_base": "project-root",
+  "root": "/Users/LXH/claude/CC Helper",
+  "files": [
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-project-bugs.md",
+      "size": 3120,
+      "sha256": "fe99d99a0f51de30966c68aab0064fc05e0a63c2d754c3d3f7119eed742cc021"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-project-classification.md",
+      "size": 11055,
+      "sha256": "db310dd80296916598791e9331086c56dc8fd13bc454c9b4ccfb475a6a0d6ad8"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-project-dod-run1.json",
+      "size": 520,
+      "sha256": "9146fbfe82f005f2e757f57e51e258508003bd4fa6a8ec2b901b2e8830ca1deb"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-project-dod-run1.stderr",
+      "size": 2429,
+      "sha256": "ecaa600647f5dc0d44a6151a5cf3de3280095e6da0580362c68c461a73bf6806"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-project-dod-run1.stdout",
+      "size": 1753,
+      "sha256": "16d0a191b46dfd90784d756c6a72616340b26116783e8a8accce270bc13667d1"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-project-end-input-baseline.json",
+      "size": 187567,
+      "sha256": "3770eda02aed70a1d7c98c2477686e6d965cd8b4e37ba895ba347355b57e67fd"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-project-evidence-index.md",
+      "size": 2100,
+      "sha256": "923b64d64d3e46a9cd02647b6a8d646f45e0c09cbb1f05de2b7e9d603ed4575b"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-project-failure-markers.json",
+      "size": 13464,
+      "sha256": "9c5cd069dd7bb5c1f5bd1964a2e3fced928147bdec05f9dfe45527d3f2262b07"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-project-final-verification.json",
+      "size": 1322,
+      "sha256": "a99d5344a476c77378478328fb903ed86ffb9b91d12c7bb4cdfbde8678d3cf50"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-project-history-appended.txt",
+      "size": 1277,
+      "sha256": "859a1f7602b79c8724e3d3e17c41e9cbd73dda688715c7dc6e5d96ea3346d0f8"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-project-history-drift.json",
+      "size": 682,
+      "sha256": "068e5aa11de6109b3184c69d22aafe5963881f2d03bdf7667bce5eb44581152b"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-project-history-end-snapshot.md",
+      "size": 31891,
+      "sha256": "f7a52c336dfb1392db200522f11c59aa16c2f89ac7d060100b1af1248705034f"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-project-independent-counts.json",
+      "size": 13896,
+      "sha256": "edaaf6babf06ce02281109055b34aab28dd34ff85e224090d26bc0416d6cd3f8"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-project-input-baseline.json",
+      "size": 187402,
+      "sha256": "9b256ba78c50c4b35bf40d95d96f705c79db187e08c5ccfaf6b4c77603c9e401"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-project-input-files.json",
+      "size": 61809,
+      "sha256": "0185c644d472932e909489cbfac5802d0f99fbffd30641d5d439669cf61729f4"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-project-minicheck-run1.json",
+      "size": 511,
+      "sha256": "e9876620c4c50c2736990cfefe9181f76954bebc1b06733743b6a61ea16ad723"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-project-minicheck-run1.stderr",
+      "size": 7287,
+      "sha256": "58b2a79846f4d0811cc44f550e7c281f0e1fab56e5938119d0a4353cfaa28559"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-project-minicheck-run1.stdout",
+      "size": 36195,
+      "sha256": "8517085d2b5a477bc8969951787b97b16cfcaa42158cdfb5af2477abb17cef79"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-project-npm-run1.json",
+      "size": 496,
+      "sha256": "56a68c64da0422005726dd21fd6b0dade2d2f3d48d8a54185a6f44920a30355f"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-project-npm-run1.stderr",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-project-npm-run1.stdout",
+      "size": 238556,
+      "sha256": "2ef034f8a52848089099c009096851d4c9d8ddc004e6f35b4654784874e7ab36"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-project-optimize-run1.json",
+      "size": 517,
+      "sha256": "4922a967f9353d7d79f9612338b66c9cae944d66a9a31f5f02e43bc1357cf106"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-project-optimize-run1.stderr",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-project-optimize-run1.stdout",
+      "size": 2794,
+      "sha256": "2baff12eb92ba27376f789e388d3769a93eccd156a09e78f48cf4ccb84d95234"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-project-precheck-run1-invalid.json",
+      "size": 714,
+      "sha256": "2b7641f7231a71aa13b8263e833a9638eea061b6aad799324ba16888fcae2bad"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-project-precheck-run1.json",
+      "size": 521,
+      "sha256": "6fbac7c6b607002d26c33158b59f0f3e41636f838698b5c384ff7670c0d0a615"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-project-precheck-run1.stderr",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-project-precheck-run1.stdout",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-project-precheck-run2.json",
+      "size": 519,
+      "sha256": "f75ff0b8d2baa1886046cedc29fafec5bcbe40768e0fa8179eb5c2a08ca99d7a"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-project-precheck-run2.stderr",
+      "size": 9716,
+      "sha256": "b1288c40da2bec50b45e51e0dcbee21f8249d7c7b340f16dd3261b9af2d920e8"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-project-precheck-run2.stdout",
+      "size": 4354,
+      "sha256": "50c801e6285813eee575416882a6e3d68cff6c4908a5c8c9a76f2c88f5d627c0"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-project-prerequisite-probe.cjs",
+      "size": 2875,
+      "sha256": "daed5de2374b945c865c8e20cd8a3e4b4c8355b26a009b1d62afa21653e06f79"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-project-prerequisite-probe.json",
+      "size": 580,
+      "sha256": "3718e68c2d7b0c625ae1562c2663d7c475b096c98b204ef8e95b1ed85099cbaf"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-project-prerequisite-probe.stderr",
+      "size": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-project-prerequisite-probe.stdout",
+      "size": 704,
+      "sha256": "7920a6917a941c8b6a64f64f4ac62bf4e276a5975a0e45b355e3f6de4312984d"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-project-record.md",
+      "size": 8256,
+      "sha256": "95a0bfcc21e666ac29189e80fa5563fcf80a8abf9ae852474101eb53bcf17465"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-project-release.json",
+      "size": 724,
+      "sha256": "639da090107c572860a0e2bb491136edaf46bd6c1b3fd50578858d62c1cfd88a"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-project-run.py",
+      "size": 1424,
+      "sha256": "4b9c3624e2010c4a7a33ac0ab79a7ac6c8a80ee91b82e4bd395f900406bff374"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-project-selfcheck-run1.json",
+      "size": 511,
+      "sha256": "5d973ee5ea2fcfa7ec2c203976544fd101880ca3b41c33d52f491e713c0b7bbd"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-project-selfcheck-run1.stderr",
+      "size": 2429,
+      "sha256": "ecaa600647f5dc0d44a6151a5cf3de3280095e6da0580362c68c461a73bf6806"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-project-selfcheck-run1.stdout",
+      "size": 31158,
+      "sha256": "ba944c7a648f734423dec3c7ed664c67fa649c247c7c40589d207200608938c4"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-project-source-excerpts.txt",
+      "size": 22287,
+      "sha256": "7e2291392c8f3d9f8ab412a010aa0ebf3e99611e8f2be93bf0c7e6a1a048bf85"
+    }
+  ],
+  "aggregate_sha256": "7be9693236c96a1805ac10dd0aea4c3a8767177ba4a9ab3178252c29cf3fca58",
+  "captured_at": "2026-11-17T13:25:53.513965+08:00"
+}

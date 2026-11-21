@@ -1,0 +1,79 @@
+{
+  "temp_directory": "/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/test15-gates-repair-controls-__8lpcqp",
+  "method": "temporary check dispatch selection; selected check bodies/production APIs unchanged except explicit defect",
+  "baseline": "5ec1f6e70b91f3178f4c2fb1c408b9bc78a2c71a4ceccc78b3b755a05e5944f9",
+  "records": [
+    {
+      "id": "green",
+      "selected": [
+        "L1 单测**至少覆盖八组",
+        "i18n 键完整性（**按作用域**",
+        "提醒扫描入口 `scanAll()`",
+        "埋点的**「使用数据」",
+        "首页 `home_view` **只在",
+        "提醒中心空态**按原因",
+        "「先别提醒」是物品级",
+        "到期终局提示：",
+        "埋点口径剔除示例数据",
+        "修改阈值后：",
+        "r29 · 小程序端 home_view"
+      ],
+      "expected_failure": "",
+      "status": "PASS",
+      "exit_code": 0,
+      "started_at": "2026-11-20T11:12:28.944206+08:00",
+      "ended_at": "2026-11-20T11:12:29.267212+08:00",
+      "parse_exit": null,
+      "failures": [],
+      "pass_count": 11,
+      "log": "qa-gates-repair-control-green.log",
+      "log_sha256": "1d4789bfaedc908f0242720523a0af2ee16d6ec280c2610d33ece66891673ba4",
+      "patch": null,
+      "source_file": null,
+      "source_after_sha256": null,
+      "process_reaped": true
+    },
+    {
+      "id": "coverage-suite",
+      "selected": [
+        "L1 单测**至少覆盖八组"
+      ],
+      "expected_failure": "真实完成入口",
+      "status": "PASS",
+      "exit_code": 1,
+      "started_at": "2026-11-20T11:12:29.299763+08:00",
+      "ended_at": "2026-11-20T11:12:29.356232+08:00",
+      "parse_exit": 0,
+      "failures": [
+        "  ✗ L1 单测**至少覆盖八组口径**（日期引擎 / 三组取 min / 组约束 / 档位去重 / 导出往返 / schema 迁移 / 提醒扫描） → L1 提醒扫描缺少真实完成入口：scanAlerts"
+      ],
+      "pass_count": 0,
+      "log": "qa-gates-repair-control-coverage-suite.log",
+      "log_sha256": "6f6fa16f1e433187d8069154147157450cdb5f1352b30b7db44e3dbca380eb6c",
+      "patch": "qa-gates-repair-control-coverage-suite.patch",
+      "source_file": "miniprogram/tests/alerts.test.js",
+      "source_after_sha256": "fd0d8c1e601e5544091f223e1c184f7202ef6cd81681afa9769e2f79bcb21394",
+      "process_reaped": true
+    },
+    {
+      "id": "coverage-final",
+      "selected": [
+        "L1 单测**至少覆盖八组"
+      ],
+      "expected_failure": "scanFinals",
+      "status": "FAIL",
+      "exit_code": 0,
+      "started_at": "2026-11-20T11:12:29.387077+08:00",
+      "ended_at": "2026-11-20T11:12:29.447907+08:00",
+      "parse_exit": 0,
+      "failures": [],
+      "pass_count": 1,
+      "log": "qa-gates-repair-control-coverage-final.log",
+      "log_sha256": "25e0f4244207b3707cfa2aad32ad6bf493879eb7d445675c7f61b21e1b221254",
+      "patch": "qa-gates-repair-control-coverage-final.patch",
+      "source_file": "miniprogram/tests/storage-queue.test.js",
+      "source_after_sha256": "f1d8a0edf6c74f73f67a684a578dc3481ccef12da9df60b89a881894b641a6ba",
+      "process_reaped": true
+    }
+  ]
+}

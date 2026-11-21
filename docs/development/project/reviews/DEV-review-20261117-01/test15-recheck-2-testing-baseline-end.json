@@ -1,0 +1,23 @@
+{
+  "at": "2026-11-20T14:07:20.908698+08:00",
+  "command": [
+    "python3",
+    "/Users/LXH/.codex/skills/fused-mp-dev-team/scripts/baseline_manifest.py",
+    "--root",
+    "/Users/LXH/claude/CC Helper",
+    "--verify",
+    "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/test15-telemetry-recheck-baseline.json"
+  ],
+  "exit_code": 0,
+  "schema": "fused-file-baseline-v1",
+  "ok": true,
+  "changed_files": [],
+  "aggregate_sha256": "4203f60e16eab1f7e77d07776570766fe8375a720f7a8249cf302067adc9cbf5",
+  "resource_release": {
+    "owned_background_processes": 0,
+    "owned_gui_sessions": 0,
+    "formal_tests_or_gates_started": false,
+    "unknown_business_writes": false,
+    "IDE9420": "untouched; existing owner retained"
+  }
+}

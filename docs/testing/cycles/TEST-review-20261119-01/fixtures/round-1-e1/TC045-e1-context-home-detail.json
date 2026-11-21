@@ -1,0 +1,118 @@
+{
+  "time": "2026-11-19T20:04:09.558Z",
+  "path": "pages/detail/index",
+  "pageId": 4114,
+  "scrollTop": 0,
+  "query": {
+    "id": "TR19-E1-context-A"
+  },
+  "stack": [
+    "pages/overview/index",
+    "pages/home/index",
+    "pages/detail/index"
+  ],
+  "data": {
+    "loading": false,
+    "loadError": false,
+    "L": {
+      "title": "物品详情",
+      "catLabel": "分类",
+      "prodLabel": "生产日期",
+      "shelfLabel": "保质期",
+      "expiryLabel": "到期日",
+      "openDateLabel": "开封日期",
+      "openShelfLabel": "开封后期限",
+      "directLabel": "直填到期日",
+      "createdLabel": "创建时间",
+      "openWins": "当前以开封后期限为准",
+      "directWins": "到期日为直接填写",
+      "editBtn": "编辑",
+      "deleteBtn": "删除物品",
+      "notFound": "找不到这件物品",
+      "invalidDate": "日期无效，无法计算剩余时间。请编辑物品修正日期。",
+      "invalidFixBtn": "编辑修正",
+      "demoBadge": "示例",
+      "handledBadge": "已处理",
+      "mutedBadge": "已停止提醒",
+      "loadError": "物品数据读取失败",
+      "loadErrorHint": "数据可能已损坏，暂时读不出来",
+      "retry": "重试"
+    },
+    "item": {
+      "id": "TR19-E1-context-A",
+      "name": "E1上下文保存",
+      "demo": false,
+      "handled": false,
+      "muted": false
+    },
+    "pct": 0.005479452054794521,
+    "ringColor": "#7e5e34",
+    "num": "2",
+    "unit": "天",
+    "sub": "2 天",
+    "statusLabel": "即将到期",
+    "expiryText": "2026-11-22",
+    "rows": [
+      {
+        "k": "分类",
+        "v": "E1自定义"
+      },
+      {
+        "k": "到期日",
+        "v": "2026-11-22"
+      },
+      {
+        "k": "直填到期日",
+        "v": "2026-11-22"
+      },
+      {
+        "k": "创建时间",
+        "v": "今天"
+      }
+    ],
+    "openWins": false,
+    "directWins": true,
+    "notFound": false,
+    "invalidDate": false,
+    "__webviewId__": 4114,
+    "ringReady": true
+  },
+  "storage": [
+    {
+      "key": "shelf-life-manager-v1",
+      "exists": true,
+      "type": "string",
+      "value": "{\"schemaVersion\":5,\"threshold\":7,\"notify\":true,\"dnd\":false,\"analytics\":false,\"continuousMode\":false,\"categories\":[{\"id\":\"c_food\",\"name\":\"食品\",\"def\":true,\"order\":2},{\"id\":\"c_cos\",\"name\":\"化妆品\",\"def\":true,\"order\":1},{\"id\":\"c_med\",\"name\":\"药品\",\"def\":true,\"order\":3},{\"id\":\"TR19-E1-custom\",\"name\":\"E1自定义\",\"def\":false,\"order\":4}],\"items\":[{\"id\":\"TR19-E1-context-A\",\"name\":\"E1上下文保存\",\"cat\":\"TR19-E1-custom\",\"prod\":\"\",\"shelfVal\":\"\",\"shelfUnit\":\"m\",\"openDate\":\"\",\"openVal\":\"\",\"openUnit\":\"m\",\"directExpiry\":\"2026-11-22\",\"note\":\"\",\"createdAt\":1795104000000,\"alerted\":\"3|T3|T7|T15|T30\",\"ackAt\":null,\"handledAt\":null,\"demo\":false},{\"id\":\"TR19-E1-context-side-0\",\"name\":\"TR19-E1-context-side-0\",\"cat\":\"TR19-E1-custom\",\"directExpiry\":\"2026-11-22\",\"createdAt\":1795104000000,\"alerted\":\"3|T3|T7|T15|T30\",\"ackAt\":null,\"handledAt\":null,\"demo\":false},{\"id\":\"TR19-E1-context-side-1\",\"name\":\"TR19-E1-context-side-1\",\"cat\":\"TR19-E1-custom\",\"directExpiry\":\"2026-11-22\",\"createdAt\":1795104000000,\"alerted\":\"3|T3|T7|T15|T30\",\"ackAt\":null,\"handledAt\":null,\"demo\":false},{\"id\":\"TR19-E1-context-side-2\",\"name\":\"TR19-E1-context-side-2\",\"cat\":\"TR19-E1-custom\",\"directExpiry\":\"2026-11-22\",\"createdAt\":1795104000000,\"alerted\":\"3|T3|T7|T15|T30\",\"ackAt\":null,\"handledAt\":null,\"demo\":false},{\"id\":\"TR19-E1-context-side-3\",\"name\":\"TR19-E1-context-side-3\",\"cat\":\"TR19-E1-custom\",\"directExpiry\":\"2026-11-22\",\"createdAt\":1795104000000,\"alerted\":\"3|T3|T7|T15|T30\",\"ackAt\":null,\"handledAt\":null,\"demo\":false},{\"id\":\"TR19-E1-context-side-4\",\"name\":\"TR19-E1-context-side-4\",\"cat\":\"TR19-E1-custom\",\"directExpiry\":\"2026-11-22\",\"createdAt\":1795104000000,\"alerted\":\"3|T3|T7|T15|T30\",\"ackAt\":null,\"handledAt\":null,\"demo\":false},{\"id\":\"TR19-E1-context-side-5\",\"name\":\"TR19-E1-context-side-5\",\"cat\":\"TR19-E1-custom\",\"directExpiry\":\"2026-11-22\",\"createdAt\":1795104000000,\"alerted\":\"3|T3|T7|T15|T30\",\"ackAt\":null,\"handledAt\":null,\"demo\":false},{\"id\":\"TR19-E1-context-side-6\",\"name\":\"TR19-E1-context-side-6\",\"cat\":\"TR19-E1-custom\",\"directExpiry\":\"2026-11-22\",\"createdAt\":1795104000000,\"alerted\":\"3|T3|T7|T15|T30\",\"ackAt\":null,\"handledAt\":null,\"demo\":false},{\"id\":\"TR19-E1-context-side-7\",\"name\":\"TR19-E1-context-side-7\",\"cat\":\"TR19-E1-custom\",\"directExpiry\":\"2026-11-22\",\"createdAt\":1795104000000,\"alerted\":\"3|T3|T7|T15|T30\",\"ackAt\":null,\"handledAt\":null,\"demo\":false},{\"id\":\"TR19-E1-context-side-8\",\"name\":\"TR19-E1-context-side-8\",\"cat\":\"TR19-E1-custom\",\"directExpiry\":\"2026-11-22\",\"createdAt\":1795104000000,\"alerted\":\"3|T3|T7|T15|T30\",\"ackAt\":null,\"handledAt\":null,\"demo\":false},{\"id\":\"TR19-E1-context-side-9\",\"name\":\"TR19-E1-context-side-9\",\"cat\":\"TR19-E1-custom\",\"directExpiry\":\"2026-11-22\",\"createdAt\":1795104000000,\"alerted\":\"3|T3|T7|T15|T30\",\"ackAt\":null,\"handledAt\":null,\"demo\":false},{\"id\":\"TR19-E1-context-side-10\",\"name\":\"TR19-E1-context-side-10\",\"cat\":\"TR19-E1-custom\",\"directExpiry\":\"2026-11-22\",\"createdAt\":1795104000000,\"alerted\":\"3|T3|T7|T15|T30\",\"ackAt\":null,\"handledAt\":null,\"demo\":false},{\"id\":\"TR19-E1-context-side-11\",\"name\":\"TR19-E1-context-side-11\",\"cat\":\"TR19-E1-custom\",\"directExpiry\":\"2026-11-22\",\"createdAt\":1795104000000,\"alerted\":\"3|T3|T7|T15|T30\",\"ackAt\":null,\"handledAt\":null,\"demo\":false}],\"weights\":[],\"ledgerEntries\":[],\"weightSettings\":{\"unit\":\"jin\",\"heightCm\":null,\"targetWeightG\":null,\"targetDate\":\"\",\"onboarded\":true},\"deviceId\":\"TR19-E1\",\"lastCategory\":\"TR19-E1-custom\",\"lastShelfByCat\":{}}"
+    },
+    {
+      "key": "shelf-life-manager-v1_prefs",
+      "exists": true,
+      "type": "string",
+      "value": "{\"analytics\":false,\"continuousMode\":false,\"notify\":true,\"dnd\":false,\"threshold\":7,\"everAdded\":0,\"favHintOff\":false,\"deviceId\":\"TR19-E1\"}"
+    },
+    {
+      "key": "shelf-life-manager-v1_todo",
+      "exists": true,
+      "type": "string",
+      "value": "{\"version\":1,\"tasks\":[],\"updatedAt\":1795118637982}"
+    },
+    {
+      "key": "shelf-life-manager-v1_corrupted",
+      "exists": false,
+      "type": "string",
+      "value": ""
+    },
+    {
+      "key": "shelf-life-manager-v1_aikey",
+      "exists": false,
+      "type": "string",
+      "value": ""
+    },
+    {
+      "key": "shelf-life-manager-v1_clear_undo",
+      "exists": false,
+      "type": "string",
+      "value": ""
+    }
+  ]
+}

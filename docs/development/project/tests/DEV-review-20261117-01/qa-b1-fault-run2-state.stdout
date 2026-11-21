@@ -1,0 +1,26 @@
+{
+  "ok": true,
+  "tool": "automation_evaluate",
+  "clientName": "Codex",
+  "result": {
+    "success": true,
+    "result": {
+      "result": {
+        "route": "pages/kit/img",
+        "hasImg": true,
+        "imageReady": true,
+        "actualKB": null,
+        "resultPath": "",
+        "compressError": "压缩或文件测量失败，请重新试压。",
+        "compressing": false,
+        "measures": [
+          {
+            "path": "http://tmp/ddepj6OA6as8656fb080559f15173aea1d6915fc55d5.jpg",
+            "injectedFailure": true
+          }
+        ],
+        "saves": []
+      }
+    }
+  }
+}

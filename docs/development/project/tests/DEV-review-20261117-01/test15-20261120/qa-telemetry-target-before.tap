@@ -1,0 +1,264 @@
+TAP version 13
+# Subtest: CR1 AD010 pre-clear consent and actual clear result determine event absentConsent
+ok 1 - CR1 AD010 pre-clear consent and actual clear result determine event absentConsent
+  ---
+  duration_ms: 52.772167
+  type: 'test'
+  ...
+# Subtest: CR1 AD010 pre-clear consent and actual clear result determine event committed
+not ok 2 - CR1 AD010 pre-clear consent and actual clear result determine event committed
+  ---
+  duration_ms: 5.569584
+  type: 'test'
+  location: '/private/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/test15-telemetry-before-48ryrhy5/miniprogram/tests/review-cr1-session.test.js:117:68'
+  failureType: 'testCodeFailure'
+  error: |-
+    AD020 clear common count uses post-clear items, not pre-clear business count
+    
+    undefined !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (/private/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/test15-telemetry-before-48ryrhy5/miniprogram/tests/review-cr1-session.test.js:123:144)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: CR1 AD010 pre-clear consent and actual clear result determine event cancel
+ok 3 - CR1 AD010 pre-clear consent and actual clear result determine event cancel
+  ---
+  duration_ms: 3.687333
+  type: 'test'
+  ...
+# storageRemoveFailed shelf-life-manager-v1
+# Subtest: CR1 AD010 pre-clear consent and actual clear result determine event failure
+ok 4 - CR1 AD010 pre-clear consent and actual clear result determine event failure
+  ---
+  duration_ms: 4.196333
+  type: 'test'
+  ...
+# AD013 enabling held / same ledger onShow / ordinary=0
+# 保存失败: storageWriteFailed
+# AD013 fail callback / same ledger onShow / ordinary=0
+# AD013 successful write / analytics_toggle / same ledger onShow / ledger_home_view=1
+# Subtest: CR1 AD013 ordinary ledger onShow during enabling, rollback and committed positive control
+not ok 5 - CR1 AD013 ordinary ledger onShow during enabling, rollback and committed positive control
+  ---
+  duration_ms: 5.22075
+  type: 'test'
+  location: '/private/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/test15-telemetry-before-48ryrhy5/miniprogram/tests/review-cr1-session.test.js:127:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    AD020 consented ledger event needs non-demo common count
+    
+    undefined !== 1
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 1
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (/private/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/test15-telemetry-before-48ryrhy5/miniprogram/tests/review-cr1-session.test.js:135:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: CR3 AD010 counts from durable consent after draining accepted writes (disable)
+ok 6 - CR3 AD010 counts from durable consent after draining accepted writes (disable)
+  ---
+  duration_ms: 22.160875
+  type: 'test'
+  ...
+# Subtest: CR3 AD010 counts from durable consent after draining accepted writes (add items)
+not ok 7 - CR3 AD010 counts from durable consent after draining accepted writes (add items)
+  ---
+  duration_ms: 6.144709
+  type: 'test'
+  location: '/private/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/test15-telemetry-before-48ryrhy5/miniprogram/tests/review-cr3-state.test.js:83:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    AD020 current post-clear item_count differs from pre-clear business count
+    + actual - expected
+    
+      [
+    +   undefined
+    -   0
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 0
+  actual:
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (/private/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/test15-telemetry-before-48ryrhy5/miniprogram/tests/review-cr3-state.test.js:103:12)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: CR3 AD010 counts from durable consent after draining accepted writes (zero)
+not ok 8 - CR3 AD010 counts from durable consent after draining accepted writes (zero)
+  ---
+  duration_ms: 4.515
+  type: 'test'
+  location: '/private/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/test15-telemetry-before-48ryrhy5/miniprogram/tests/review-cr3-state.test.js:83:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    AD020 current post-clear item_count differs from pre-clear business count
+    + actual - expected
+    
+      [
+    +   undefined
+    -   0
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 0
+  actual:
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (/private/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/test15-telemetry-before-48ryrhy5/miniprogram/tests/review-cr3-state.test.js:103:12)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: CR3 AD010 counts from durable consent after draining accepted writes (unknown)
+ok 9 - CR3 AD010 counts from durable consent after draining accepted writes (unknown)
+  ---
+  duration_ms: 4.641292
+  type: 'test'
+  ...
+# 保存失败: storageWriteFailed
+# Subtest: DATA-C04 / expiry004: mixed close hold/failure/success; three-field payload, no items access, event throw does not stop UI
+ok 10 - DATA-C04 / expiry004: mixed close hold/failure/success; three-field payload, no items access, event throw does not stop UI
+  ---
+  duration_ms: 24.558833
+  type: 'test'
+  ...
+# Subtest: TELEMETRY-T01 real settings threshold persists then emits common count: one real plus demo
+not ok 11 - TELEMETRY-T01 real settings threshold persists then emits common count: one real plus demo
+  ---
+  duration_ms: 21.560291
+  type: 'test'
+  location: '/private/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/test15-telemetry-before-48ryrhy5/miniprogram/tests/review-test15-telemetry.test.js:44:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    AD020 ordinary event requires independent non-demo item_count
+    
+    undefined !== 1
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 1
+  operator: 'strictEqual'
+  stack: |-
+    common (/private/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/test15-telemetry-before-48ryrhy5/miniprogram/tests/review-test15-telemetry.test.js:37:10)
+    TestContext.<anonymous> (/private/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/test15-telemetry-before-48ryrhy5/miniprogram/tests/review-test15-telemetry.test.js:60:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: TELEMETRY-T01 real settings threshold persists then emits common count: demo only
+not ok 12 - TELEMETRY-T01 real settings threshold persists then emits common count: demo only
+  ---
+  duration_ms: 5.664667
+  type: 'test'
+  location: '/private/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/test15-telemetry-before-48ryrhy5/miniprogram/tests/review-test15-telemetry.test.js:44:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    AD020 ordinary event requires independent non-demo item_count
+    
+    undefined !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  operator: 'strictEqual'
+  stack: |-
+    common (/private/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/test15-telemetry-before-48ryrhy5/miniprogram/tests/review-test15-telemetry.test.js:37:10)
+    TestContext.<anonymous> (/private/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/test15-telemetry-before-48ryrhy5/miniprogram/tests/review-test15-telemetry.test.js:60:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: TELEMETRY-T01 real settings threshold persists then emits common count: empty
+not ok 13 - TELEMETRY-T01 real settings threshold persists then emits common count: empty
+  ---
+  duration_ms: 4.556292
+  type: 'test'
+  location: '/private/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/test15-telemetry-before-48ryrhy5/miniprogram/tests/review-test15-telemetry.test.js:44:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    AD020 ordinary event requires independent non-demo item_count
+    
+    undefined !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  operator: 'strictEqual'
+  stack: |-
+    common (/private/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/test15-telemetry-before-48ryrhy5/miniprogram/tests/review-test15-telemetry.test.js:37:10)
+    TestContext.<anonymous> (/private/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/test15-telemetry-before-48ryrhy5/miniprogram/tests/review-test15-telemetry.test.js:60:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: TELEMETRY-T02 all 49 ordinary names require common fields even with omit and malicious props
+not ok 14 - TELEMETRY-T02 all 49 ordinary names require common fields even with omit and malicious props
+  ---
+  duration_ms: 3.67825
+  type: 'test'
+  location: '/private/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/test15-telemetry-before-48ryrhy5/miniprogram/tests/review-test15-telemetry.test.js:73:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    AD020 ordinary event requires independent non-demo item_count
+    
+    undefined !== 1
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 1
+  operator: 'strictEqual'
+  stack: |-
+    common (/private/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/test15-telemetry-before-48ryrhy5/miniprogram/tests/review-test15-telemetry.test.js:37:10)
+    TestContext.<anonymous> (/private/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/test15-telemetry-before-48ryrhy5/miniprogram/tests/review-test15-telemetry.test.js:86:7)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: TELEMETRY-T03 business enums and payload allowlist remain separate from mandatory common fields
+not ok 15 - TELEMETRY-T03 business enums and payload allowlist remain separate from mandatory common fields
+  ---
+  duration_ms: 3.216083
+  type: 'test'
+  location: '/private/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/test15-telemetry-before-48ryrhy5/miniprogram/tests/review-test15-telemetry.test.js:95:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    AD020 ordinary event requires independent non-demo item_count
+    
+    undefined !== 1
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 1
+  operator: 'strictEqual'
+  stack: |-
+    common (/private/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/test15-telemetry-before-48ryrhy5/miniprogram/tests/review-test15-telemetry.test.js:37:10)
+    TestContext.<anonymous> (/private/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/test15-telemetry-before-48ryrhy5/miniprogram/tests/review-test15-telemetry.test.js:99:3)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: TELEMETRY-T04 both toggle values exclude items before evaluation, independently of omit
+ok 16 - TELEMETRY-T04 both toggle values exclude items before evaluation, independently of omit
+  ---
+  duration_ms: 3.501417
+  type: 'test'
+  ...
+1..16
+# tests 16
+# suites 0
+# pass 7
+# fail 9
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 137.911209

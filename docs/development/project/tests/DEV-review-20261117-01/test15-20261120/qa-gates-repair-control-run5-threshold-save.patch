@@ -1,0 +1,11 @@
+--- miniprogram/pages/settings/index.js
++++ miniprogram/pages/settings/index.js
+@@ -422,7 +422,7 @@
+     const from = core.getDB().threshold;
+     storage.commit(function(){
+       const db = core.getDB();
+-      db.threshold = n;
++      db.threshold = 7;
+       return storage.save(db);
+     }, function(){ return i18n.fmt(i18n.t("toast.thresholdChanged"), { n: n }); })
+       .then(function(ok){

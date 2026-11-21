@@ -1,0 +1,5 @@
+PASS explicit unit cancel unchanged; confirmed reinterpretation survives onShow
+保存失败: storageWriteFailed
+PASS save failure preserves paired draft and raw
+PASS retry commits exactly one confirmed unit record
+{"result":"PASS","scenarioGroups":3}

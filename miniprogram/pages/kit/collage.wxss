@@ -9,6 +9,7 @@
   padding:0 20rpx; border:2rpx solid #917d6d; border-radius:16rpx; background:#fffdfa;
 }
 .seg{ display:flex; flex:1; min-width:0; flex-wrap:wrap; }
+.seg-note{ flex:0 0 100%; box-sizing:border-box; padding:0 8rpx; }
 .seg-item{
   min-width:44px; height:44px; line-height:44px; text-align:center; margin:0 8rpx;
   border:2rpx solid #e8dfd1; border-radius:16rpx; font-size:26rpx; color:#6a635a;

@@ -1,0 +1,144 @@
+{
+  "run": "E2-20261119-01",
+  "completedAt": "2026-11-19T21:10:37.060095+00:00",
+  "results": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/rounds/round-1/results-mini-e2-20261119-01.md",
+  "statusByTC": {
+    "PASS": [
+      "007",
+      "016"
+    ],
+    "FAIL": [
+      "002",
+      "003",
+      "010",
+      "013",
+      "014",
+      "015",
+      "017",
+      "019",
+      "024"
+    ],
+    "BLOCKED": [
+      "009",
+      "012",
+      "018",
+      "021",
+      "022",
+      "023",
+      "031"
+    ],
+    "NOT-RUN": [],
+    "SKIP": []
+  },
+  "count": {
+    "PASS": 2,
+    "FAIL": 9,
+    "BLOCKED": 7,
+    "NOT-RUN": 0,
+    "SKIP": 0
+  },
+  "actualScopeTC": 18,
+  "allExecutableParametersFinished": true,
+  "parameterTable": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-e2/parameter-reconciliation.json",
+  "remaining": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-e2/remaining-boundaries.md",
+  "newConfirmedByRoot": [
+    "E2E-BUG-weight-005",
+    "E2E-BUG-expiry-004"
+  ],
+  "expandedExisting": [
+    "E2E-BUG-todo-003"
+  ],
+  "candidate": {
+    "case": "024",
+    "title": "mixed坏物品下关闭统计已落盘，但analytics_toggle缺失",
+    "source": "TC024-e2-analytics-mixed-isolated-check.json",
+    "positiveControl": "TC024-e2-analytics-legal-control-check.json",
+    "requirement": "docs/requirements/expiry/requirements/F-05-设置.md:30",
+    "status": "confirmed by root E2E-BUG-expiry-004 P2",
+    "rootCause": "not confirmed; console empty filtered output not proof of no exception",
+    "issueId": "E2E-BUG-expiry-004"
+  },
+  "visual": {
+    "manifest": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-e2/visual-manifest.json",
+    "images": 4,
+    "criteria": 4,
+    "independentVerdict": "pending"
+  },
+  "sourceAndData": {
+    "at": "2026-11-19T21:08:49.920Z",
+    "K6Exact": true,
+    "extraExact": true,
+    "sourceCount": 198,
+    "sourceChanged": [],
+    "indexUnchanged": true,
+    "runtime": {
+      "hooks": [
+        {
+          "key": "__A",
+          "type": "undefined"
+        },
+        {
+          "key": "__B",
+          "type": "undefined"
+        },
+        {
+          "key": "__C",
+          "type": "undefined"
+        },
+        {
+          "key": "__D",
+          "type": "undefined"
+        },
+        {
+          "key": "__E1",
+          "type": "undefined"
+        },
+        {
+          "key": "__E2",
+          "type": "undefined"
+        },
+        {
+          "key": "__ACLOCK",
+          "type": "undefined"
+        },
+        {
+          "key": "__TR19",
+          "type": "undefined"
+        },
+        {
+          "key": "__TR19R",
+          "type": "undefined"
+        },
+        {
+          "key": "__TR19IMG",
+          "type": "undefined"
+        }
+      ],
+      "maintenance": null,
+      "appid": "wxf4ae013f03f2847c",
+      "sdk": "3.18.0"
+    },
+    "page": "pages/overview/index",
+    "stack": [
+      "pages/overview/index"
+    ],
+    "pendingTask": [],
+    "unknownWrites": [],
+    "observedExternalAlbumWrites": 0,
+    "observedExternalBusinessRequests": 0,
+    "networkBoundary": "受控wx日志与真实操作未调用AI/相册/分享；不声称冷启动前全部底层网络抓包"
+  },
+  "resource": {
+    "miniGui": "released",
+    "officialCLI": "released",
+    "automator": "disconnected",
+    "mock": "all restored",
+    "testData": "exact originals restored",
+    "pendingTask": [],
+    "unknownWrites": [],
+    "ownedProcesses": [],
+    "IDE": "left open"
+  },
+  "all48Count": "root confirmed 14 PASS / 16 FAIL / 18 BLOCKED; 15 confirmed bugs",
+  "acceptanceGate": "not adjudicated by executor"
+}

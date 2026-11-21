@@ -1,0 +1,342 @@
+TAP version 13
+# storageRemoveFailed shelf-life-manager-v1
+# storageRemoveFailed shelf-life-manager-v1_prefs
+# storageRemoveFailed shelf-life-manager-v1_aikey
+# storageRemoveFailed shelf-life-manager-v1_todo
+# storageRemoveFailed shelf-life-manager-v1_corrupted
+# storageRemoveFailed shelf-life-manager-v1_clear_undo
+# storageRemoveFailed shelf-life-manager-v1_clear_undo
+# storageRemoveFailed shelf-life-manager-v1_clear_undo
+# storageRemoveFailed shelf-life-manager-v1_clear_undo
+# storageRemoveFailed shelf-life-manager-v1_clear_undo
+# storageRemoveFailed shelf-life-manager-v1_clear_undo
+# storageRemoveFailed shelf-life-manager-v1_clear_undo
+# storageRemoveFailed shelf-life-manager-v1_clear_undo
+# storageRemoveFailed shelf-life-manager-v1_clear_undo
+# storageRemoveFailed shelf-life-manager-v1_clear_undo
+# storageRemoveFailed shelf-life-manager-v1_aikey
+# storageRemoveFailed shelf-life-manager-v1_clear_undo
+# storageRemoveFailed shelf-life-manager-v1_clear_undo
+# storageRemoveFailed shelf-life-manager-v1_clear_undo
+# storageRemoveFailed shelf-life-manager-v1_corrupted
+# Subtest: DQ success: complete immutable journal precedes deletion; six absences before invalidation and opening gate
+ok 1 - DQ success: complete immutable journal precedes deletion; six absences before invalidation and opening gate
+  ---
+  duration_ms: 64.572542
+  type: 'test'
+  ...
+# Subtest: DQ snapshot read fault main: zero deletion and no journal
+ok 2 - DQ snapshot read fault main: zero deletion and no journal
+  ---
+  duration_ms: 2.945083
+  type: 'test'
+  ...
+# Subtest: DQ snapshot read fault prefs: zero deletion and no journal
+ok 3 - DQ snapshot read fault prefs: zero deletion and no journal
+  ---
+  duration_ms: 2.101833
+  type: 'test'
+  ...
+# Subtest: DQ snapshot read fault aiKey: zero deletion and no journal
+ok 4 - DQ snapshot read fault aiKey: zero deletion and no journal
+  ---
+  duration_ms: 1.935916
+  type: 'test'
+  ...
+# Subtest: DQ snapshot read fault todo: zero deletion and no journal
+ok 5 - DQ snapshot read fault todo: zero deletion and no journal
+  ---
+  duration_ms: 2.30725
+  type: 'test'
+  ...
+# Subtest: DQ snapshot read fault corrupted: zero deletion and no journal
+ok 6 - DQ snapshot read fault corrupted: zero deletion and no journal
+  ---
+  duration_ms: 2.138125
+  type: 'test'
+  ...
+# Subtest: DQ journal prepare perKeyQuota: zero original deletion; no unsupported success
+ok 7 - DQ journal prepare perKeyQuota: zero original deletion; no unsupported success
+  ---
+  duration_ms: 4.592042
+  type: 'test'
+  ...
+# Subtest: DQ journal prepare totalQuota: zero original deletion; no unsupported success
+ok 8 - DQ journal prepare totalQuota: zero original deletion; no unsupported success
+  ---
+  duration_ms: 3.150625
+  type: 'test'
+  ...
+# Subtest: DQ journal prepare throw: zero original deletion; no unsupported success
+ok 9 - DQ journal prepare throw: zero original deletion; no unsupported success
+  ---
+  duration_ms: 4.597125
+  type: 'test'
+  ...
+# Subtest: DQ journal prepare reportedFailAfterWrite: zero original deletion; no unsupported success
+ok 10 - DQ journal prepare reportedFailAfterWrite: zero original deletion; no unsupported success
+  ---
+  duration_ms: 3.664666
+  type: 'test'
+  ...
+# Subtest: DQ journal prepare verifyUnknown: zero original deletion; no unsupported success
+ok 11 - DQ journal prepare verifyUnknown: zero original deletion; no unsupported success
+  ---
+  duration_ms: 3.890709
+  type: 'test'
+  ...
+# Subtest: DQ journal prepare verifyMismatch: zero original deletion; no unsupported success
+ok 12 - DQ journal prepare verifyMismatch: zero original deletion; no unsupported success
+  ---
+  duration_ms: 3.070166
+  type: 'test'
+  ...
+# Subtest: DQ non-JSON-preservable raw undefined (undefined) fails before writes
+ok 13 - DQ non-JSON-preservable raw undefined (undefined) fails before writes
+  ---
+  duration_ms: 1.615166
+  type: 'test'
+  ...
+# Subtest: DQ non-JSON-preservable raw NaN (number) fails before writes
+ok 14 - DQ non-JSON-preservable raw NaN (number) fails before writes
+  ---
+  duration_ms: 1.445125
+  type: 'test'
+  ...
+# Subtest: DQ non-JSON-preservable raw Infinity (number) fails before writes
+ok 15 - DQ non-JSON-preservable raw Infinity (number) fails before writes
+  ---
+  duration_ms: 2.88425
+  type: 'test'
+  ...
+# Subtest: DQ non-JSON-preservable raw 0 (number) fails before writes
+ok 16 - DQ non-JSON-preservable raw 0 (number) fails before writes
+  ---
+  duration_ms: 2.456666
+  type: 'test'
+  ...
+# Subtest: DQ non-JSON-preservable raw 1 (bigint) fails before writes
+ok 17 - DQ non-JSON-preservable raw 1 (bigint) fails before writes
+  ---
+  duration_ms: 1.872167
+  type: 'test'
+  ...
+# Subtest: DQ non-JSON-preservable raw Thu Jan 01 2026 08:00:00 GMT+0800 (China Standard Time) (object) fails before writes
+ok 18 - DQ non-JSON-preservable raw Thu Jan 01 2026 08:00:00 GMT+0800 (China Standard Time) (object) fails before writes
+  ---
+  duration_ms: 1.527292
+  type: 'test'
+  ...
+# Subtest: DQ non-JSON-preservable raw [object Object] (object) fails before writes
+ok 19 - DQ non-JSON-preservable raw [object Object] (object) fails before writes
+  ---
+  duration_ms: 1.562708
+  type: 'test'
+  ...
+# Subtest: DQ original delete failure main restores all exact raw values and next legitimate writes survive cold read
+ok 20 - DQ original delete failure main restores all exact raw values and next legitimate writes survive cold read
+  ---
+  duration_ms: 4.124625
+  type: 'test'
+  ...
+# Subtest: DQ original delete failure prefs restores all exact raw values and next legitimate writes survive cold read
+ok 21 - DQ original delete failure prefs restores all exact raw values and next legitimate writes survive cold read
+  ---
+  duration_ms: 3.026125
+  type: 'test'
+  ...
+# Subtest: DQ original delete failure aiKey restores all exact raw values and next legitimate writes survive cold read
+ok 22 - DQ original delete failure aiKey restores all exact raw values and next legitimate writes survive cold read
+  ---
+  duration_ms: 3.018958
+  type: 'test'
+  ...
+# Subtest: DQ original delete failure todo restores all exact raw values and next legitimate writes survive cold read
+ok 23 - DQ original delete failure todo restores all exact raw values and next legitimate writes survive cold read
+  ---
+  duration_ms: 3.371125
+  type: 'test'
+  ...
+# Subtest: DQ original delete failure corrupted restores all exact raw values and next legitimate writes survive cold read
+ok 24 - DQ original delete failure corrupted restores all exact raw values and next legitimate writes survive cold read
+  ---
+  duration_ms: 3.712959
+  type: 'test'
+  ...
+# Subtest: DQ restoreWrite main keeps complete journal and gate until explicit recovery
+ok 25 - DQ restoreWrite main keeps complete journal and gate until explicit recovery
+  ---
+  duration_ms: 4.760334
+  type: 'test'
+  ...
+# Subtest: DQ restoreVerify main keeps complete journal and gate until explicit recovery
+ok 26 - DQ restoreVerify main keeps complete journal and gate until explicit recovery
+  ---
+  duration_ms: 3.921583
+  type: 'test'
+  ...
+# Subtest: DQ restoreWrite prefs keeps complete journal and gate until explicit recovery
+ok 27 - DQ restoreWrite prefs keeps complete journal and gate until explicit recovery
+  ---
+  duration_ms: 3.069375
+  type: 'test'
+  ...
+# Subtest: DQ restoreVerify prefs keeps complete journal and gate until explicit recovery
+ok 28 - DQ restoreVerify prefs keeps complete journal and gate until explicit recovery
+  ---
+  duration_ms: 3.759708
+  type: 'test'
+  ...
+# Subtest: DQ restoreWrite aiKey keeps complete journal and gate until explicit recovery
+ok 29 - DQ restoreWrite aiKey keeps complete journal and gate until explicit recovery
+  ---
+  duration_ms: 3.213959
+  type: 'test'
+  ...
+# Subtest: DQ restoreVerify aiKey keeps complete journal and gate until explicit recovery
+ok 30 - DQ restoreVerify aiKey keeps complete journal and gate until explicit recovery
+  ---
+  duration_ms: 3.390917
+  type: 'test'
+  ...
+# Subtest: DQ restoreWrite todo keeps complete journal and gate until explicit recovery
+ok 31 - DQ restoreWrite todo keeps complete journal and gate until explicit recovery
+  ---
+  duration_ms: 3.867167
+  type: 'test'
+  ...
+# Subtest: DQ restoreVerify todo keeps complete journal and gate until explicit recovery
+ok 32 - DQ restoreVerify todo keeps complete journal and gate until explicit recovery
+  ---
+  duration_ms: 2.955833
+  type: 'test'
+  ...
+# Subtest: DQ restoreWrite corrupted keeps complete journal and gate until explicit recovery
+ok 33 - DQ restoreWrite corrupted keeps complete journal and gate until explicit recovery
+  ---
+  duration_ms: 3.1145
+  type: 'test'
+  ...
+# Subtest: DQ restoreVerify corrupted keeps complete journal and gate until explicit recovery
+ok 34 - DQ restoreVerify corrupted keeps complete journal and gate until explicit recovery
+  ---
+  duration_ms: 3.825834
+  type: 'test'
+  ...
+# Subtest: DQ rollback journal cleanup failure retains old data and blocks new writes; later recovery does not clear data
+ok 35 - DQ rollback journal cleanup failure retains old data and blocks new writes; later recovery does not clear data
+  ---
+  duration_ms: 3.201917
+  type: 'test'
+  ...
+# Subtest: DQ final delete unknown landed=false: keep view and gate; retry resolves by actual existence
+ok 36 - DQ final delete unknown landed=false: keep view and gate; retry resolves by actual existence
+  ---
+  duration_ms: 1.614292
+  type: 'test'
+  ...
+# Subtest: DQ final delete unknown landed=true: keep view and gate; retry resolves by actual existence
+ok 37 - DQ final delete unknown landed=true: keep view and gate; retry resolves by actual existence
+  ---
+  duration_ms: 1.629
+  type: 'test'
+  ...
+# Subtest: DQ cold runtime after journal plus 0 original deletes restores before normal load/seed
+ok 38 - DQ cold runtime after journal plus 0 original deletes restores before normal load/seed
+  ---
+  duration_ms: 4.375458
+  type: 'test'
+  ...
+# Subtest: DQ cold runtime after journal plus 1 original deletes restores before normal load/seed
+ok 39 - DQ cold runtime after journal plus 1 original deletes restores before normal load/seed
+  ---
+  duration_ms: 4.300625
+  type: 'test'
+  ...
+# Subtest: DQ cold runtime after journal plus 2 original deletes restores before normal load/seed
+ok 40 - DQ cold runtime after journal plus 2 original deletes restores before normal load/seed
+  ---
+  duration_ms: 4.621167
+  type: 'test'
+  ...
+# Subtest: DQ cold runtime after journal plus 3 original deletes restores before normal load/seed
+ok 41 - DQ cold runtime after journal plus 3 original deletes restores before normal load/seed
+  ---
+  duration_ms: 4.053292
+  type: 'test'
+  ...
+# Subtest: DQ cold runtime after journal plus 4 original deletes restores before normal load/seed
+ok 42 - DQ cold runtime after journal plus 4 original deletes restores before normal load/seed
+  ---
+  duration_ms: 4.916
+  type: 'test'
+  ...
+# Subtest: DQ cold runtime after journal plus 5 original deletes restores before normal load/seed
+ok 43 - DQ cold runtime after journal plus 5 original deletes restores before normal load/seed
+  ---
+  duration_ms: 5.57775
+  type: 'test'
+  ...
+# Subtest: DQ cold ioUnknown journal remains untouched; no seed/business writes
+ok 44 - DQ cold ioUnknown journal remains untouched; no seed/business writes
+  ---
+  duration_ms: 3.231166
+  type: 'test'
+  ...
+# Subtest: DQ cold badJSON journal remains untouched; no seed/business writes
+ok 45 - DQ cold badJSON journal remains untouched; no seed/business writes
+  ---
+  duration_ms: 2.531834
+  type: 'test'
+  ...
+# Subtest: DQ cold badVersion journal remains untouched; no seed/business writes
+ok 46 - DQ cold badVersion journal remains untouched; no seed/business writes
+  ---
+  duration_ms: 2.689833
+  type: 'test'
+  ...
+# Subtest: DQ cold duplicateSlot journal remains untouched; no seed/business writes
+ok 47 - DQ cold duplicateSlot journal remains untouched; no seed/business writes
+  ---
+  duration_ms: 2.566416
+  type: 'test'
+  ...
+# Subtest: DQ cold missingValue journal remains untouched; no seed/business writes
+ok 48 - DQ cold missingValue journal remains untouched; no seed/business writes
+  ---
+  duration_ms: 2.429333
+  type: 'test'
+  ...
+# Subtest: DQ cold absentWithValue journal remains untouched; no seed/business writes
+ok 49 - DQ cold absentWithValue journal remains untouched; no seed/business writes
+  ---
+  duration_ms: 2.443416
+  type: 'test'
+  ...
+# Subtest: DQ cold unknownSlot journal remains untouched; no seed/business writes
+ok 50 - DQ cold unknownSlot journal remains untouched; no seed/business writes
+  ---
+  duration_ms: 3.117708
+  type: 'test'
+  ...
+# Subtest: DQ preserves absent/null/empty/object raw including corrupted slot across rollback
+ok 51 - DQ preserves absent/null/empty/object raw including corrupted slot across rollback
+  ---
+  duration_ms: 1.583375
+  type: 'test'
+  ...
+# Subtest: DQ both admitted queues drain; new main/todo/key/prefs/alerts calls are refused before first await
+ok 52 - DQ both admitted queues drain; new main/todo/key/prefs/alerts calls are refused before first await
+  ---
+  duration_ms: 13.339334
+  type: 'test'
+  ...
+1..52
+# tests 52
+# suites 0
+# pass 52
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 304.571666

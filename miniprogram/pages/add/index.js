@@ -195,12 +195,9 @@ Page({
   onRetry(){
     this.setData({ loading: true, loadError: false });
     const app = getApp();
-    if (!app.globalData.ready){
-      this.setData({ loading: false, loadError: true });
-      return;
-    }
+
     // ⚠️ 本页的初始化入口是 `init()`（不是 `render()`）—— 表单重建走这里。
-    app.globalData.ready.then(() => this.init())
+    return app.reloadData({ readOnly: true }).then(() => this.init())
       .catch(() => this.setData({ loading: false, loadError: true }));
   },
 
@@ -317,6 +314,8 @@ Page({
   },
 
   init(){
+    if (getApp().globalData.loadError){ this.setData({ loading: false, loadError: true }); return; }
+    if (this.data.loadError) this.setData({ loadError: false });
     // ⚠️ **表单生命周期 +1（CR-006）**：编辑载入 / 重新初始化 → 之前在飞的识别结果全部作废
     this.bumpFormVersion();
     const db = core.getDB();
@@ -1142,25 +1141,29 @@ Page({
   },
 
   onCreateCat(){
+    if (this._creatingCategory) return;
     const L = i18n.ns("category");
     const name = (this.data.newCatName || "").trim();
     if (!name) { wx.showToast({ title: L.nameEmpty, icon: "none" }); return; }
     if (name.length > 10) { wx.showToast({ title: L.nameTooLong, icon: "none" }); return; }
-    const db = core.getDB();
-    const dup = db.categories.some(function(c){ return c.name === name; });
-    if (dup) { wx.showToast({ title: L.nameDup, icon: "none" }); return; }
     const self = this;
     const id = "c_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-    storage.commit(function(){
+    this._creatingCategory = true;
+    return storage.commit(function(){
       const d = core.getDB();
+      if (d.categories.some(function(c){ return c.name === name; })){
+        wx.showToast({ title: L.nameDup, icon: "none" }); return false;
+      }
       d.categories = d.categories.concat([{ id: id, name: name, def: false, order: d.categories.length + 1 }]);
       return storage.save(d);
     }, function(){ return i18n.fmt(L.created, { name: name }); })
       .then(function(ok){
-        if (!ok) return;
+        self._creatingCategory = false;
+        if (!ok) return false;
         self.setData({ "form.cat": id, newCatOpen: false, newCatName: "" });
         self.setData({ cats: self.buildCats() });
         track.track("category_create", { name_len: name.length });
+        return true;
       });
   },
 

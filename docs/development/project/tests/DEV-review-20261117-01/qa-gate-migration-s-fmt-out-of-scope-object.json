@@ -1,0 +1,15 @@
+{
+  "id": "fmt-out-of-scope-object",
+  "started_at": "2026-11-17T15:14:26.912217+08:00",
+  "ended_at": "2026-11-17T15:14:27.000255+08:00",
+  "exit": 1,
+  "expected": "FAIL",
+  "actual": "FAIL",
+  "selected": 1,
+  "excluded": 187,
+  "pass_lines": [],
+  "fail_lines": [
+    "  ✗ 占位符纪律：字典里的每个 {n} 占位符都必须有对应文案使用它（防拼写漂移） → miniprogram/pages/kit/collage.js fmt 参数 counts 不是当前方法中明确的对象字面量"
+  ],
+  "control_passed": true
+}

@@ -1,0 +1,19 @@
+{
+  "id": "app-swallow-io-error-flag",
+  "started_at": "2026-11-17T15:53:05.518076+08:00",
+  "ended_at": "2026-11-17T15:53:05.582796+08:00",
+  "source_sha256": "d9eac7f62ceec6eedfdd152d6a32e78472e8fdbd2058f85d01d50b78c8156754",
+  "exit": 1,
+  "expected": "FAIL",
+  "actual": "FAIL",
+  "selected": 1,
+  "excluded": 187,
+  "pass_lines": [],
+  "fail_lines": [
+    "  ✗ UX-A-29 · app.js 源头 `globalData.ready` 链已兜底（白名单的前提） → 已有主键读取失败必须兑现 ioError/不可写，不能吞成正常空库"
+  ],
+  "mutated_modules_loaded": {
+    "miniprogram/app.js": 1
+  },
+  "control_passed": true
+}

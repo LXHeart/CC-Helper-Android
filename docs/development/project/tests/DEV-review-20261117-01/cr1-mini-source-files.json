@@ -1,0 +1,19 @@
+[
+  "miniprogram/app.js",
+  "miniprogram/pages/kit/collage.js",
+  "miniprogram/pages/kit/img.js",
+  "miniprogram/pages/ledger/index.js",
+  "miniprogram/pages/ledger/stats.js",
+  "miniprogram/pages/settings/index.js",
+  "miniprogram/pages/todo/export.js",
+  "miniprogram/pages/todo/export.wxml",
+  "miniprogram/pages/todo/index.js",
+  "miniprogram/pages/todo/index.wxml",
+  "miniprogram/pages/weight/add.js",
+  "miniprogram/pages/weight/index.js",
+  "miniprogram/pages/weight/list.js",
+  "miniprogram/pages/weight/stats.js",
+  "miniprogram/utils/kit-img.js",
+  "miniprogram/utils/storage.js",
+  "miniprogram/utils/work-files.js"
+]

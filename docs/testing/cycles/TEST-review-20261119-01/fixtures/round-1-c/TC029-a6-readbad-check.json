@@ -1,0 +1,32 @@
+{
+  "blockedPath": "pages/weight/add",
+  "originalRawPreserved": true,
+  "loaded": true,
+  "canSave": false,
+  "afterWeights": [
+    {
+      "id": "TR19-C-029-readbad-side",
+      "weightG": 67500,
+      "unit": "kg",
+      "date": "2026-11-20",
+      "note": "TR19-C旁记录",
+      "source": "manual",
+      "rawText": "",
+      "createdAt": 1795104000000,
+      "edited": false
+    },
+    {
+      "id": "w_1795108507681_lbq0dg",
+      "weightG": 67500,
+      "unit": "jin",
+      "date": "2026-11-20",
+      "note": "",
+      "source": "manual",
+      "edited": false,
+      "rawText": "",
+      "createdAt": 1795108507681
+    }
+  ],
+  "uniqueNew": true,
+  "sidePreserved": true
+}

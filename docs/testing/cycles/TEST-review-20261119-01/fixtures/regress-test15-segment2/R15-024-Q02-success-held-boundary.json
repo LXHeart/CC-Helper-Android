@@ -1,0 +1,26 @@
+{
+  "log": [
+    {
+      "at": 1795172134326,
+      "seq": 0,
+      "op": "setStorage",
+      "key": "shelf-life-manager-v1",
+      "rule": "hold",
+      "label": "R15-024-Q02-success-scan",
+      "data": "{\"schemaVersion\":5,\"threshold\":7,\"notify\":true,\"dnd\":false,\"analytics\":false,\"continuousMode\":false,\"categories\":[{\"id\":\"c_food\",\"name\":\"食品\",\"def\":true,\"order\":1}],\"items\":[{\"id\":\"TR19-R15-scan-clear-success\",\"name\":\"TR19-R15-scan-clear-success\",\"cat\":\"c_food\",\"directExpiry\":\"2026-11-21\",\"createdAt\":1795132800000,\"alerted\":\"1|3|T7\",\"ackAt\":null,\"handledAt\":null,\"demo\":false}],\"weights\":[],\"ledgerEntries\":[],\"weightSettings\":{\"unit\":\"kg\",\"heightCm\":null,\"targetWeightG\":null,\"targetDate\":\"\",\"onboarded\":true},\"deviceId\":\"TR19-R15-segment2\",\"lastCategory\":null,\"lastShelfByCat\":{}}"
+    }
+  ],
+  "pending": 1,
+  "holds": 1,
+  "rules": [
+    {
+      "api": "setStorage",
+      "key": "shelf-life-manager-v1",
+      "mode": "hold",
+      "left": 0,
+      "label": "R15-024-Q02-success-scan"
+    }
+  ],
+  "privacy": "success",
+  "outbound": 0
+}

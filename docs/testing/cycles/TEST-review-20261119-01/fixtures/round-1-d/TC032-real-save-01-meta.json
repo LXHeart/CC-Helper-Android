@@ -1,0 +1,8 @@
+{
+  "local": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/TC032-real-save-01.jpg",
+  "remote": "http://usr/cc-helper-work/work-1795112332060-5-nyf2w5ciihn.jpg",
+  "w": 4000,
+  "h": 3000,
+  "bytes": 2136053,
+  "sha256": "fe87a460af3c0021fb459362c959b5c1cdedfbf2ccad0c11057ba2db1f43d759"
+}

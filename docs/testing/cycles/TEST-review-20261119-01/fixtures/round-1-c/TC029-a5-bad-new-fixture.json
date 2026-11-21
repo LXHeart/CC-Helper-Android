@@ -1,0 +1,68 @@
+{
+  "db": {
+    "schemaVersion": 5,
+    "threshold": 7,
+    "notify": false,
+    "dnd": false,
+    "analytics": false,
+    "continuousMode": false,
+    "categories": [
+      {
+        "id": "c_food",
+        "name": "食品",
+        "def": true,
+        "order": 2
+      },
+      {
+        "id": "c_cos",
+        "name": "化妆品",
+        "def": true,
+        "order": 1
+      },
+      {
+        "id": "c_med",
+        "name": "药品",
+        "def": true,
+        "order": 3
+      }
+    ],
+    "items": [],
+    "weights": [
+      null,
+      {
+        "id": "TR19-C-029-bad-next-side",
+        "weightG": 67500,
+        "unit": "kg",
+        "date": "2026-11-20",
+        "note": "TR19-C旁记录",
+        "source": "manual",
+        "rawText": "",
+        "createdAt": 1795104000000,
+        "edited": false
+      },
+      {
+        "id": "TR19-C-029-bad-target",
+        "weightG": 67500,
+        "unit": "kg",
+        "date": "2026-11-19",
+        "note": "TR19-C旁记录",
+        "source": "voice",
+        "rawText": "合成原文135斤",
+        "createdAt": 1795104000000,
+        "edited": false
+      }
+    ],
+    "weightSettings": {
+      "unit": "jin",
+      "heightCm": null,
+      "targetWeightG": null,
+      "targetDate": "",
+      "onboarded": true
+    },
+    "ledgerEntries": [],
+    "deviceId": "TR19-C",
+    "lastCategory": null,
+    "lastShelfByCat": {}
+  },
+  "tasks": []
+}

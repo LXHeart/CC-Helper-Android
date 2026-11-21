@@ -1,0 +1,38 @@
+{
+  "log": [
+    {
+      "op": "toast",
+      "title": "保存到相册"
+    },
+    {
+      "op": "toast",
+      "title": "保存失败，请重试"
+    },
+    {
+      "op": "toast",
+      "title": "保存到相册"
+    },
+    {
+      "op": "toast",
+      "title": "保存到相册"
+    },
+    {
+      "op": "toast",
+      "title": "保存到相册"
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo"
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1"
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_prefs"
+    }
+  ],
+  "pending": 0,
+  "failKey": ""
+}

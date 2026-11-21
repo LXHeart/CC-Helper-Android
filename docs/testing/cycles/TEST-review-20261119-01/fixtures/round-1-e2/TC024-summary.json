@@ -1,0 +1,100 @@
+[
+  {
+    "queue": "main",
+    "outcome": "fail",
+    "held": 1,
+    "maintenanceDuring": true,
+    "keyBlocked": true,
+    "pendingCleared": true,
+    "clearDone": "",
+    "sixAbsent": false,
+    "mainRecordsExact": true,
+    "todoNullPreserved": true,
+    "todoTasks": [
+      null,
+      {
+        "id": "TR19-E2-clear-todo",
+        "title": "TR19-E2-clear-todo",
+        "dueISO": "2026-11-20",
+        "repeat": "",
+        "note": "TR19",
+        "source": "manual",
+        "done": false,
+        "doneAt": null,
+        "createdAt": "2026-11-19T20:59:45.570Z"
+      }
+    ],
+    "keyExact": true,
+    "threshold": 15,
+    "coldExact": true
+  },
+  {
+    "queue": "main",
+    "outcome": "success",
+    "held": 1,
+    "maintenanceDuring": true,
+    "keyBlocked": true,
+    "pendingCleared": true,
+    "clearDone": "已清空全部数据：保质期物品与分类、记账账目、待办、体重记录、识别密钥，以及本次会话的草稿与语音临时结果，都已清掉。",
+    "sixAbsent": true,
+    "coldExact": false
+  },
+  {
+    "queue": "todo",
+    "outcome": "fail",
+    "held": 1,
+    "maintenanceDuring": true,
+    "keyBlocked": true,
+    "pendingCleared": true,
+    "clearDone": "",
+    "sixAbsent": false,
+    "mainRecordsExact": true,
+    "todoNullPreserved": false,
+    "todoTasks": [
+      {
+        "id": "TR19-E2-clear-todo",
+        "title": "TR19-E2-clear-todo",
+        "dueISO": "2026-11-20",
+        "repeat": "",
+        "note": "TR19",
+        "source": "manual",
+        "done": true,
+        "doneAt": "2026-11-19T21:00:38.243Z",
+        "createdAt": "2026-11-19T21:00:31.090Z"
+      }
+    ],
+    "keyExact": true,
+    "threshold": 7,
+    "coldExact": true
+  },
+  {
+    "queue": "todo",
+    "outcome": "success",
+    "held": 1,
+    "maintenanceDuring": true,
+    "keyBlocked": true,
+    "pendingCleared": true,
+    "clearDone": "已清空全部数据：保质期物品与分类、记账账目、待办、体重记录、识别密钥，以及本次会话的草稿与语音临时结果，都已清掉。",
+    "sixAbsent": true,
+    "coldExact": false
+  },
+  {
+    "outcome": "fail",
+    "enabled": false,
+    "held": 1,
+    "maintenance": true,
+    "analytics": false,
+    "clearDone": "",
+    "events": [],
+    "recordsExact": true
+  },
+  {
+    "outcome": "success",
+    "enabled": false,
+    "held": 1,
+    "maintenance": true,
+    "analytics": null,
+    "clearDone": "已清空全部数据：保质期物品与分类、记账账目、待办、体重记录、识别密钥，以及本次会话的草稿与语音临时结果，都已清掉。",
+    "events": []
+  }
+]

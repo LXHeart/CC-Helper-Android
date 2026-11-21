@@ -1,0 +1,48 @@
+{
+  "outputs": [
+    {
+      "gap": 40,
+      "local": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/smoke-01/006-gap40.png",
+      "remote": "http://usr/cc-helper-work/work-1795089938429-3-bvw8oxxw21e.png",
+      "w": 100,
+      "h": 240,
+      "bytes": 2432,
+      "sha256": "74b1ad25042cffc8a33b256ec7ef67f0beac00f58ca45cd716c805da530ad111"
+    },
+    {
+      "gap": 0,
+      "local": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/smoke-01/006-gap0.png",
+      "remote": "http://usr/cc-helper-work/work-1795089941112-4-tando52g5t.png",
+      "w": 100,
+      "h": 200,
+      "bytes": 2219,
+      "sha256": "5bb21c31194e6c5f9aba868ce6d65d353d21164d08eebb77778b1274b3e7f1c5"
+    },
+    {
+      "gap": 10,
+      "local": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/smoke-01/006-gap10.png",
+      "remote": "http://usr/cc-helper-work/work-1795089942959-5-zeg1ytb2ve.png",
+      "w": 100,
+      "h": 210,
+      "bytes": 2278,
+      "sha256": "91b23e4e9a4349464f707e6fe284159bb876d7779e7724ec72204fb22899a97c"
+    },
+    {
+      "gap": 20,
+      "local": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/smoke-01/006-gap20.png",
+      "remote": "http://usr/cc-helper-work/work-1795089944803-6-wny9eelck6.png",
+      "w": 100,
+      "h": 220,
+      "bytes": 2328,
+      "sha256": "19ae3f0bfc97fa6de88a24ce7ed668ac602c216dd0f9d2ba9c46a3d10dbe4a42"
+    }
+  ],
+  "wide": {
+    "local": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/smoke-01/006-wide640.png",
+    "remote": "http://usr/cc-helper-work/work-1795089953538-7-ly15u1p2pcm.png",
+    "w": 640,
+    "h": 384,
+    "bytes": 7367,
+    "sha256": "393c7ce61a50d759e1ef80c67e37e9cd7adc78ee3c8c9076d786dcd796877eb8"
+  }
+}

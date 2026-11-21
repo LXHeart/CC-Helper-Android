@@ -1,0 +1,52 @@
+/* P8 百宝箱 · 拼图页 */
+.cv{ display:block; margin:0 auto; border-radius:16rpx; }
+.meta{ font-size:26rpx; color:#6a635a; margin:16rpx 8rpx; }
+
+.row{ display:flex; align-items:center; justify-content:space-between; padding:16rpx 0; }
+.label{ font-size:28rpx; color:#4a443c; flex:0 0 auto; margin-right:20rpx; }
+.input{
+  flex:1; height:44px; text-align:right; font-size:30rpx; color:#29251f;
+  padding:0 20rpx; border:2rpx solid #917d6d; border-radius:16rpx; background:#fffdfa;
+}
+.seg{ display:flex; flex:1; min-width:0; flex-wrap:wrap; }
+.seg-note{ flex:0 0 100%; box-sizing:border-box; padding:0 8rpx; }
+.seg-item{
+  min-width:44px; height:44px; line-height:44px; text-align:center; margin:0 8rpx;
+  border:2rpx solid #e8dfd1; border-radius:16rpx; font-size:26rpx; color:#6a635a;
+}
+/* ⚠️ **无障碍（UX-A-18 · 体验规范 §3.3.5 · DoD 38）**：选中态不能只靠颜色表意 → 追加**加粗**。 */
+.seg-item.on{ background:#4d3045; border-color:#4d3045; color:#FFFFFF; font-weight:700; }
+
+.thumb{ display:flex; align-items:center; padding:16rpx 0; border-bottom:2rpx solid #f5f0e8; }
+.thumb:last-child{ border-bottom:none; }
+.thumb-main{ flex:1; min-width:0; }
+.thumb-name{ font-size:26rpx; color:#29251f; word-break:break-all; }
+.thumb-sub{ font-size:24rpx; color:#6a635a; margin-top:6rpx; }
+.ops{ display:flex; flex:0 0 auto; margin-left:16rpx; }
+.op-btn{
+  width:44px; height:44px; line-height:44px; text-align:center; margin-left:12rpx;
+  border:2rpx solid #e8dfd1; border-radius:16rpx; font-size:28rpx; color:#4a443c;
+}
+.op-btn.danger{ color:#a5463d; border-color:#b96c5c; }
+
+.hint{ font-size:24rpx; color:#6a635a; margin-top:16rpx; }
+.hint.center{ text-align:center; }
+.empty{ padding:40rpx 0; text-align:center; }
+/* ⚠️ **图形位是位图（`<image>`），不是字体** → 必须显式给宽高：
+ *   `<image>` 在小程序里默认按 320×240 渲染 → 不给尺寸 = 图形被整张图撑满 → 变形。
+ *   → 96×96 的位图按 96rpx 显示（48px），与换肤前 72rpx 字号视觉体量相当。
+ *   ⚠️ 禁止用 `font-size` 给 `<image>` 定尺寸（对位图无效）。 */
+.empty-big{ width:96rpx; height:96rpx; display:inline-block; }
+.empty-title{ font-size:30rpx; color:#4a443c; margin-top:16rpx; }
+
+/* —— 焦点态（UX-A-07 · §3.2）——
+ * ⚠️ **每个 `<input>` / `<textarea>` 都带 `focus-class="input-focus"`** → 键盘弹出时
+ *   用户能看到焦点在哪（原先 58 个输入框零焦点样式）。
+ * ⚠️ **颜色取 `app.wxss` 的 `page{}` 令牌字面量**（不得写 `var(--x)`：小程序 WXSS 的
+ *   变量展开无官方承诺 → 令牌化只认字面量）：
+ *   - `border-color:#4d3045` = `--primary`（梅子紫主色）
+ *   - `box-shadow` 里的 `rgba(63,48,36,.24)` = `--shadow-e3` 已登记的暖棕阴影色
+ * ⚠️ **不写 `color:`** —— 焦点态只改描边与焦点环，不碰文字通道（J1/J2 红线）。
+ * ⚠️ **放在文件末尾** → 同特异性下后出现者胜 → 覆盖各页 `.input` / `.area` 的 border 简写。
+ */
+.input-focus{ border-color:#4d3045; box-shadow:0 0 0 4rpx rgba(63,48,36,.24); }

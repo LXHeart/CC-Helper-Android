@@ -1,0 +1,14 @@
+{
+  "log": [
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1"
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_prefs"
+    }
+  ],
+  "pending": 0,
+  "failKey": ""
+}

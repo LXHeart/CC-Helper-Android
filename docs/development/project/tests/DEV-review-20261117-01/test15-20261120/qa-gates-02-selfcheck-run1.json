@@ -1,0 +1,21 @@
+{
+  "run_id": "02-selfcheck-run1",
+  "command": [
+    "node",
+    "tools/selfcheck.js"
+  ],
+  "cwd": "/Users/LXH/claude/CC Helper",
+  "owner": "/root/qa_test15_intake",
+  "started_at": "2026-11-20T10:39:30.042474+08:00",
+  "input_manifest": "qa-gates-input-baseline.json",
+  "input_aggregate": "f18e27fbfcf3150a524895e06314c8a671bc73e9581ffcb824e2701cf83b8609",
+  "removed_environment_overrides": [],
+  "status": "FAIL",
+  "log": "qa-gates-02-selfcheck-run1.log",
+  "pid": 46765,
+  "ended_at": "2026-11-20T10:39:38.854914+08:00",
+  "exit_code": 1,
+  "input_changes_after": [],
+  "process_reaped": true,
+  "log_sha256": "02772271491382b49fc277b6ff5f5c5208cfcaa3589d1b8a46b537f9c455c95b"
+}

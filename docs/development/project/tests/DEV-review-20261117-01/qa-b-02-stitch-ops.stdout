@@ -1,0 +1,46 @@
+{
+  "ok": true,
+  "tool": "automation_page_action",
+  "clientName": "Codex",
+  "result": {
+    "success": true,
+    "elements": [
+      {
+        "elementId": "6",
+        "tagName": "button"
+      },
+      {
+        "elementId": "7",
+        "tagName": "button"
+      },
+      {
+        "elementId": "8",
+        "tagName": "button"
+      },
+      {
+        "elementId": "9",
+        "tagName": "button"
+      },
+      {
+        "elementId": "10",
+        "tagName": "button"
+      },
+      {
+        "elementId": "11",
+        "tagName": "button"
+      },
+      {
+        "elementId": "12",
+        "tagName": "button"
+      },
+      {
+        "elementId": "13",
+        "tagName": "button"
+      },
+      {
+        "elementId": "14",
+        "tagName": "button"
+      }
+    ]
+  }
+}

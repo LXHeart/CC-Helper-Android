@@ -1,0 +1,661 @@
+{
+  "reviewer": "/root/testing_test15",
+  "method": "read-only independent analysis of frozen raw evidence; no tests or GUI replay",
+  "at": "2026-11-20T12:07:52.048981+08:00",
+  "controls": [
+    {
+      "group": "qa-gates-repair-controls-summary.json",
+      "id": "green",
+      "log": "qa-gates-repair-control-run3-green.log",
+      "hash_exact": true,
+      "exit": 0,
+      "parse": null,
+      "target_error_present": true,
+      "raw_pass_lines": 11,
+      "raw_fail_lines": 0
+    },
+    {
+      "group": "qa-gates-repair-controls-summary.json",
+      "id": "coverage-suite",
+      "log": "qa-gates-repair-control-run3-coverage-suite.log",
+      "hash_exact": true,
+      "exit": 1,
+      "parse": 0,
+      "target_error_present": true,
+      "raw_pass_lines": 0,
+      "raw_fail_lines": 1
+    },
+    {
+      "group": "qa-gates-repair-controls-summary.json",
+      "id": "coverage-final",
+      "log": "qa-gates-repair-control-run3-coverage-final.log",
+      "hash_exact": true,
+      "exit": 1,
+      "parse": 0,
+      "target_error_present": true,
+      "raw_pass_lines": 0,
+      "raw_fail_lines": 1
+    },
+    {
+      "group": "qa-gates-repair-controls-summary.json",
+      "id": "coverage-disk",
+      "log": "qa-gates-repair-control-run3-coverage-disk.log",
+      "hash_exact": true,
+      "exit": 1,
+      "parse": 0,
+      "target_error_present": true,
+      "raw_pass_lines": 0,
+      "raw_fail_lines": 1
+    },
+    {
+      "group": "qa-gates-repair-controls-summary.json",
+      "id": "i18n-namespace",
+      "log": "qa-gates-repair-control-run3-i18n-namespace.log",
+      "hash_exact": true,
+      "exit": 1,
+      "parse": 0,
+      "target_error_present": true,
+      "raw_pass_lines": 0,
+      "raw_fail_lines": 1
+    },
+    {
+      "group": "qa-gates-repair-controls-summary.json",
+      "id": "i18n-subtree",
+      "log": "qa-gates-repair-control-run3-i18n-subtree.log",
+      "hash_exact": true,
+      "exit": 1,
+      "parse": 0,
+      "target_error_present": true,
+      "raw_pass_lines": 0,
+      "raw_fail_lines": 1
+    },
+    {
+      "group": "qa-gates-repair-controls-summary.json",
+      "id": "i18n-key",
+      "log": "qa-gates-repair-control-run3-i18n-key.log",
+      "hash_exact": true,
+      "exit": 1,
+      "parse": 0,
+      "target_error_present": true,
+      "raw_pass_lines": 0,
+      "raw_fail_lines": 1
+    },
+    {
+      "group": "qa-gates-repair-controls-summary.json",
+      "id": "scan-promise",
+      "log": "qa-gates-repair-control-run3-scan-promise.log",
+      "hash_exact": true,
+      "exit": 1,
+      "parse": 0,
+      "target_error_present": true,
+      "raw_pass_lines": 0,
+      "raw_fail_lines": 1
+    },
+    {
+      "group": "qa-gates-repair-controls-summary.json",
+      "id": "scan-array",
+      "log": "qa-gates-repair-control-run3-scan-array.log",
+      "hash_exact": true,
+      "exit": 1,
+      "parse": 0,
+      "target_error_present": true,
+      "raw_pass_lines": 0,
+      "raw_fail_lines": 1
+    },
+    {
+      "group": "qa-gates-repair-controls-summary.json",
+      "id": "prereq-report",
+      "log": "qa-gates-repair-control-run3-prereq-report.log",
+      "hash_exact": true,
+      "exit": 1,
+      "parse": 0,
+      "target_error_present": true,
+      "raw_pass_lines": 0,
+      "raw_fail_lines": 1
+    },
+    {
+      "group": "qa-gates-repair-controls-summary.json",
+      "id": "final-repeat",
+      "log": "qa-gates-repair-control-run3-final-repeat.log",
+      "hash_exact": true,
+      "exit": 1,
+      "parse": 0,
+      "target_error_present": true,
+      "raw_pass_lines": 0,
+      "raw_fail_lines": 2
+    },
+    {
+      "group": "qa-gates-repair-controls-summary.json",
+      "id": "preview-mutation",
+      "log": "qa-gates-repair-control-run3-preview-mutation.log",
+      "hash_exact": true,
+      "exit": 1,
+      "parse": 0,
+      "target_error_present": true,
+      "raw_pass_lines": 0,
+      "raw_fail_lines": 1
+    },
+    {
+      "group": "qa-gates-repair-controls-summary.json",
+      "id": "home-early",
+      "log": "qa-gates-repair-control-run3-home-early.log",
+      "hash_exact": true,
+      "exit": 1,
+      "parse": 0,
+      "target_error_present": true,
+      "raw_pass_lines": 0,
+      "raw_fail_lines": 1
+    },
+    {
+      "group": "qa-gates-repair-controls-summary.json",
+      "id": "home-double",
+      "log": "qa-gates-repair-control-run3-home-double.log",
+      "hash_exact": true,
+      "exit": 1,
+      "parse": 0,
+      "target_error_present": true,
+      "raw_pass_lines": 0,
+      "raw_fail_lines": 1
+    },
+    {
+      "group": "qa-gates-repair-controls-summary.json",
+      "id": "home-render",
+      "log": "qa-gates-repair-control-run3-home-render.log",
+      "hash_exact": true,
+      "exit": 1,
+      "parse": 0,
+      "target_error_present": true,
+      "raw_pass_lines": 0,
+      "raw_fail_lines": 2
+    },
+    {
+      "group": "qa-gates-repair-controls-summary.json",
+      "id": "empty-notify",
+      "log": "qa-gates-repair-control-run3-empty-notify.log",
+      "hash_exact": true,
+      "exit": 1,
+      "parse": 0,
+      "target_error_present": true,
+      "raw_pass_lines": 0,
+      "raw_fail_lines": 1
+    },
+    {
+      "group": "qa-gates-repair-controls-summary.json",
+      "id": "green",
+      "log": "qa-gates-repair-control-run4-green.log",
+      "hash_exact": true,
+      "exit": 0,
+      "parse": null,
+      "target_error_present": true,
+      "raw_pass_lines": 11,
+      "raw_fail_lines": 0
+    },
+    {
+      "group": "qa-gates-repair-controls-summary.json",
+      "id": "empty-muted",
+      "log": "qa-gates-repair-control-run4-empty-muted.log",
+      "hash_exact": true,
+      "exit": 1,
+      "parse": 0,
+      "target_error_present": true,
+      "raw_pass_lines": 0,
+      "raw_fail_lines": 1
+    },
+    {
+      "group": "qa-gates-repair-controls-summary.json",
+      "id": "empty-normal",
+      "log": "qa-gates-repair-control-run4-empty-normal.log",
+      "hash_exact": true,
+      "exit": 1,
+      "parse": 0,
+      "target_error_present": true,
+      "raw_pass_lines": 0,
+      "raw_fail_lines": 1
+    },
+    {
+      "group": "qa-gates-repair-controls-summary.json",
+      "id": "green",
+      "log": "qa-gates-repair-control-run5-green.log",
+      "hash_exact": true,
+      "exit": 0,
+      "parse": null,
+      "target_error_present": true,
+      "raw_pass_lines": 11,
+      "raw_fail_lines": 0
+    },
+    {
+      "group": "qa-gates-repair-controls-summary.json",
+      "id": "ack-noop",
+      "log": "qa-gates-repair-control-run5-ack-noop.log",
+      "hash_exact": true,
+      "exit": 1,
+      "parse": 0,
+      "target_error_present": true,
+      "raw_pass_lines": 0,
+      "raw_fail_lines": 1
+    },
+    {
+      "group": "qa-gates-repair-controls-summary.json",
+      "id": "restore-noop",
+      "log": "qa-gates-repair-control-run5-restore-noop.log",
+      "hash_exact": true,
+      "exit": 1,
+      "parse": 0,
+      "target_error_present": true,
+      "raw_pass_lines": 0,
+      "raw_fail_lines": 1
+    },
+    {
+      "group": "qa-gates-repair-controls-summary.json",
+      "id": "final-noarchive",
+      "log": "qa-gates-repair-control-run5-final-noarchive.log",
+      "hash_exact": true,
+      "exit": 1,
+      "parse": 0,
+      "target_error_present": true,
+      "raw_pass_lines": 0,
+      "raw_fail_lines": 1
+    },
+    {
+      "group": "qa-gates-repair-controls-summary.json",
+      "id": "demo-item-count",
+      "log": "qa-gates-repair-control-run5-demo-item-count.log",
+      "hash_exact": true,
+      "exit": 1,
+      "parse": 0,
+      "target_error_present": true,
+      "raw_pass_lines": 0,
+      "raw_fail_lines": 1
+    },
+    {
+      "group": "qa-gates-repair-controls-summary.json",
+      "id": "demo-state-count",
+      "log": "qa-gates-repair-control-run5-demo-state-count.log",
+      "hash_exact": true,
+      "exit": 1,
+      "parse": 0,
+      "target_error_present": true,
+      "raw_pass_lines": 0,
+      "raw_fail_lines": 1
+    },
+    {
+      "group": "qa-gates-repair-controls-summary.json",
+      "id": "threshold-save",
+      "log": "qa-gates-repair-control-run5-threshold-save.log",
+      "hash_exact": true,
+      "exit": 1,
+      "parse": 0,
+      "target_error_present": true,
+      "raw_pass_lines": 0,
+      "raw_fail_lines": 1
+    },
+    {
+      "group": "qa-gates-repair-controls-summary.json",
+      "id": "unread-count",
+      "log": "qa-gates-repair-control-run5-unread-count.log",
+      "hash_exact": true,
+      "exit": 1,
+      "parse": 0,
+      "target_error_present": true,
+      "raw_pass_lines": 0,
+      "raw_fail_lines": 1
+    },
+    {
+      "group": "qa-gates-repair-controls-summary.json",
+      "id": "green",
+      "log": "qa-gates-repair-control-run6-green.log",
+      "hash_exact": true,
+      "exit": 0,
+      "parse": null,
+      "target_error_present": true,
+      "raw_pass_lines": 11,
+      "raw_fail_lines": 0
+    },
+    {
+      "group": "qa-gates-repair-controls-summary.json",
+      "id": "threshold-return-render",
+      "log": "qa-gates-repair-control-run6-threshold-return-render.log",
+      "hash_exact": true,
+      "exit": 1,
+      "parse": 0,
+      "target_error_present": true,
+      "raw_pass_lines": 0,
+      "raw_fail_lines": 1
+    },
+    {
+      "group": "qa-gates-repair-five-target-results.json",
+      "id": "green",
+      "log": "qa-gates-repair-five-target-green.log",
+      "hash_exact": true,
+      "exit": 0,
+      "parse": null,
+      "target_error_present": true,
+      "raw_pass_lines": 11,
+      "raw_fail_lines": 0
+    },
+    {
+      "group": "qa-gates-repair-five-target-results.json",
+      "id": "M191",
+      "log": "qa-gates-repair-five-target-M191.log",
+      "hash_exact": true,
+      "exit": 1,
+      "parse": 0,
+      "target_error_present": true,
+      "raw_pass_lines": 0,
+      "raw_fail_lines": 1
+    },
+    {
+      "group": "qa-gates-repair-five-target-results.json",
+      "id": "M209",
+      "log": "qa-gates-repair-five-target-M209.log",
+      "hash_exact": true,
+      "exit": 1,
+      "parse": 0,
+      "target_error_present": true,
+      "raw_pass_lines": 0,
+      "raw_fail_lines": 1
+    },
+    {
+      "group": "qa-gates-repair-five-target-results.json",
+      "id": "M212",
+      "log": "qa-gates-repair-five-target-M212.log",
+      "hash_exact": true,
+      "exit": 1,
+      "parse": 0,
+      "target_error_present": true,
+      "raw_pass_lines": 0,
+      "raw_fail_lines": 1
+    },
+    {
+      "group": "qa-gates-repair-five-target-results.json",
+      "id": "M263",
+      "log": "qa-gates-repair-five-target-M263.log",
+      "hash_exact": true,
+      "exit": 1,
+      "parse": 0,
+      "target_error_present": true,
+      "raw_pass_lines": 0,
+      "raw_fail_lines": 1
+    },
+    {
+      "group": "qa-gates-repair-five-target-results.json",
+      "id": "M280",
+      "log": "qa-gates-repair-five-target-M280.log",
+      "hash_exact": true,
+      "exit": 1,
+      "parse": 0,
+      "target_error_present": true,
+      "raw_pass_lines": 0,
+      "raw_fail_lines": 2
+    }
+  ],
+  "same_exported_mutant": [
+    {
+      "id": "M191",
+      "occurrences": 1,
+      "source_exact": true,
+      "mutant_exact": true
+    },
+    {
+      "id": "M209",
+      "occurrences": 1,
+      "source_exact": true,
+      "mutant_exact": true
+    },
+    {
+      "id": "M212",
+      "occurrences": 1,
+      "source_exact": true,
+      "mutant_exact": true
+    },
+    {
+      "id": "M263",
+      "occurrences": 1,
+      "source_exact": true,
+      "mutant_exact": true
+    },
+    {
+      "id": "M280",
+      "occurrences": 1,
+      "source_exact": true,
+      "mutant_exact": true
+    }
+  ],
+  "gate_logs": [
+    {
+      "log": "qa-gates-01-npm-test-run2.log",
+      "hash_exact": true,
+      "exit": 0,
+      "tail": [
+        "# tests 1045",
+        "# suites 0",
+        "# pass 1045",
+        "# fail 0",
+        "# cancelled 0",
+        "# skipped 0",
+        "# todo 0",
+        "# duration_ms 2172.098125"
+      ]
+    },
+    {
+      "log": "qa-gates-repair-02-selfcheck-final1.log",
+      "hash_exact": true,
+      "exit": 0,
+      "tail": [
+        "  ✓ r62 · 记账与待办转正：注册表里两个工具都是 live、各有落点、且能从模块入口区进入【DoD 121】【DoD 122】",
+        "  ✓ r62 · 今日总览模块抽屉里记账 / 待办可点、**真进模块**、不标「开发中」也不标「只在小程序端」【DoD 121】【DoD 122】",
+        "  ✓ r62 · 账目随现有导出备份一起带走（导出 → 读回 → 账目仍在，且键数恒定）【DoD 121】",
+        "  ✓ r62 · 待办用**独立存储键**（不进台账 / 不进导出 / 不含密钥与默认工具）【DoD 122】",
+        "  ✓ DoD 逐条对账（**运行时登记 + 上界从 PRD 解析**）：每条都已登记，且至少有一条成功断言",
+        "",
+        "==============================================",
+        "✅ 全部自检通过"
+      ]
+    },
+    {
+      "log": "qa-gates-repair-03-dod-final1.log",
+      "hash_exact": true,
+      "exit": 0,
+      "tail": [
+        "  ✅ 没有「有断言名但断言无效」的 DoD",
+        "",
+        "【C. PRD 强规范句：所在章节未被 §13 任何一条引用】",
+        "  ✅ 含强规范词的章节都能在 §13 里找到引用",
+        "",
+        "【D. 结论】",
+        "  ✅ 无阻塞问题",
+        ""
+      ]
+    },
+    {
+      "log": "qa-gates-repair-04-minicheck-final1.log",
+      "hash_exact": true,
+      "exit": 0,
+      "tail": [
+        "读取本地数据失败: Expected property name or '}' in JSON at position 2 (line 1 column 3)",
+        "读取本地数据失败: Expected property name or '}' in JSON at position 2 (line 1 column 3)",
+        "读取本地数据失败: Expected property name or '}' in JSON at position 2 (line 1 column 3)",
+        "读取本地数据失败: Expected property name or '}' in JSON at position 1 (line 1 column 2)",
+        "  ✓ r31 · 文档里的**实测规模数字**必须与实测一致（含第四闸自己的断言数）【DoD 103】",
+        "",
+        "==============================================",
+        "✅ 小程序守卫全部通过"
+      ]
+    },
+    {
+      "log": "qa-gates-repair-05-mutation-precheck-run1.log",
+      "hash_exact": true,
+      "exit": 0,
+      "tail": [
+        "清单总数        : 661",
+        "锚点可用        : 661",
+        "锚点失配        : 0",
+        "锚点不唯一      : 0",
+        "目标文件不存在  : 0",
+        "→ 死变异合计    : 0",
+        "",
+        "✓ 全部 661 条变异的锚点均可用（无死变异）"
+      ]
+    },
+    {
+      "log": "qa-gates-06-optimize-run1.log",
+      "hash_exact": true,
+      "exit": 0,
+      "tail": [
+        "  ✓ C2 · 「当天到期件数」= decorate() 后按 expiryISO 分桶的实际计数",
+        "  ✓ C·非颜色线索 · 过去 / 未来日期必须有非颜色线索（DoD 38 / UX-A-28）",
+        "【G · 本次未碰 L1】",
+        "  ✓ G4 · L1 仍是逐字节副本（本次没动 core.js）",
+        "  ✓ VM 模块初始化和事件无异常（不代表真实浏览器点击/视觉通过）",
+        "",
+        "==============================================",
+        "✅ 专项验证全部通过（28 项）"
+      ]
+    },
+    {
+      "log": "qa-gates-repair-07-targeted-mutation-run1.log",
+      "hash_exact": true,
+      "exit": 0,
+      "tail": [
+        "✓ M280 变异被抓到：首页 **onShow 不重算** → 改完阈值回到首页，统计卡 / 状态胶囊 / 列表全是旧的（DoD 9）",
+        "    node --test miniprogram/tests/ 全绿（零依赖，Node 内置 node:test） → L1 单测未通过：not ok 68 - CR-007 · 首页 onShow 真实路径：静音物品跨档",
+        "",
+        "========================================================",
+        "变异 5 条 | 抓到 5 条 | 漏网 0 条",
+        "变异产物可解析性：坏了 0 条（崩溃式抓到 = 对目标守卫没有区分力，必须为 0）",
+        "锚点质量：失配/不唯一 0 条（变异没打上 = 这条变异是死的，零区分力，必须为 0）",
+        ""
+      ]
+    }
+  ],
+  "red_green": [
+    {
+      "log": "qa-data-target-before-attempt3.log",
+      "summary": {
+        "tests": "21",
+        "pass": "3",
+        "fail": "18",
+        "cancelled": "0",
+        "skipped": "0"
+      },
+      "first_failure": "not ok 1 - DATA-A01 / todo001–003: pure/mixed bad records reject read, both export constructors and all mutate callbacks; raw exact"
+    },
+    {
+      "log": "qa-data-target-green-attempt4.log",
+      "summary": {
+        "tests": "38",
+        "pass": "38",
+        "fail": "0",
+        "cancelled": "0",
+        "skipped": "0"
+      },
+      "first_failure": "none"
+    },
+    {
+      "log": "qa-fields-before-target.tap",
+      "summary": {
+        "tests": "18",
+        "pass": "5",
+        "fail": "13",
+        "cancelled": "0",
+        "skipped": "0"
+      },
+      "first_failure": "not ok 1 - TF01 ledger bad amounts single error without fake summaries; healthy other module"
+    },
+    {
+      "log": "qa-fields-target-run2.tap",
+      "summary": {
+        "tests": "18",
+        "pass": "18",
+        "fail": "0",
+        "cancelled": "0",
+        "skipped": "0"
+      },
+      "first_failure": "none"
+    },
+    {
+      "log": "qa-images-before-target-final.tap",
+      "summary": {
+        "tests": "4",
+        "pass": "0",
+        "fail": "4",
+        "cancelled": "0",
+        "skipped": "0"
+      },
+      "first_failure": "not ok 1 - TI01 TEST15 two503x307 batches name product paths1to9 and keep official move/release"
+    },
+    {
+      "log": "qa-images-target-final.tap",
+      "summary": {
+        "tests": "4",
+        "pass": "4",
+        "fail": "0",
+        "cancelled": "0",
+        "skipped": "0"
+      },
+      "first_failure": "none"
+    }
+  ],
+  "native_scan_chain": [
+    {
+      "kind": "scan",
+      "fail_hits": 1,
+      "items_exact": true,
+      "second_threshold": 15,
+      "cold_exact": true
+    },
+    {
+      "kind": "finals",
+      "fail_hits": 1,
+      "items_exact": true,
+      "second_threshold": 15,
+      "cold_exact": true
+    }
+  ],
+  "native_export_chain": [
+    {
+      "field": "amountFen",
+      "page": 5352,
+      "reads": 3,
+      "copies": 1,
+      "business_writes": 0,
+      "keys": 12,
+      "entries_exact": true
+    },
+    {
+      "field": "date",
+      "page": 5352,
+      "reads": 3,
+      "copies": 1,
+      "business_writes": 0,
+      "keys": 12,
+      "entries_exact": true
+    }
+  ],
+  "other_raw": [
+    {
+      "file": "qa-fields-weight-saving-control.json",
+      "sha256": "6322fc00e0674cb2e2bf6ddb75ceb35339fbac7d2ae215888be25c511e6eb610"
+    },
+    {
+      "file": "qa-fields-weight-list-control.json",
+      "sha256": "945e540feb037567441a393afb3edc6ef0a429cabc7d9fcbc0c519c3e82ca37c"
+    },
+    {
+      "file": "qa-images-grid-held-readable.json",
+      "sha256": "d3da8e8c86e14ce1cfedd14a9e2b27427e179e32aa84f58eef9930a71e716b65"
+    },
+    {
+      "file": "qa-images-grid-unloaded-release.json",
+      "sha256": "f47f1a9089ee41125323868d66e04c5df86a8037ffea634a23f2273798908d43"
+    },
+    {
+      "file": "qa-images-cold-cleanup-result.json",
+      "sha256": "d08f168fda5ec4489cd6797fd52fec86dd8d66a541a7a8f7d1248d1c5385435b"
+    },
+    {
+      "file": "qa-gates-repair-css-equivalence.json",
+      "sha256": "a63d7476d9c324f70aa5f7f8545ca361c234e9796ed4ca5cbf83d9cecd27870c"
+    }
+  ]
+}

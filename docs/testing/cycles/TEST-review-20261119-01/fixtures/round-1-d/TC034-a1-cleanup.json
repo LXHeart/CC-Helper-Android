@@ -1,0 +1,91 @@
+{
+  "paths": [
+    {
+      "path": "http://usr/TR19D-A.png",
+      "existed": true,
+      "exists": false
+    },
+    {
+      "path": "http://usr/TR19D-B.png",
+      "existed": false,
+      "exists": false
+    },
+    {
+      "path": "http://usr/TR19D-small.png",
+      "existed": true,
+      "exists": false
+    },
+    {
+      "path": "http://usr/TR19D-wide.png",
+      "existed": true,
+      "exists": false
+    },
+    {
+      "path": "http://usr/TR19D-h8000.png",
+      "existed": true,
+      "exists": false
+    },
+    {
+      "path": "http://usr/TR19D-plus1.png",
+      "existed": true,
+      "exists": false
+    },
+    {
+      "path": "http://usr/TR19D-grid.png",
+      "existed": true,
+      "exists": false
+    },
+    {
+      "path": "http://usr/TR19D-alpha.png",
+      "existed": true,
+      "exists": false
+    },
+    {
+      "path": "http://usr/TR19D-water.png",
+      "existed": true,
+      "exists": false
+    },
+    {
+      "path": "http://tmp/S5Qogs5PfQPza5eab3ec68d08974abefa135a34da8ac.png",
+      "existed": false,
+      "exists": false
+    },
+    {
+      "path": "http://usr/cc-helper-work/work-1795112521357-1-ibwuf2xft79.png",
+      "existed": false,
+      "exists": false
+    },
+    {
+      "path": "http://tmp/Yl1WgsI22EC04e326640cc594a0d5e442ab2d81218c9.png",
+      "existed": false,
+      "exists": false
+    },
+    {
+      "path": "http://usr/cc-helper-work/work-1795112523553-2-qfs2xoegxdi.png",
+      "existed": false,
+      "exists": false
+    },
+    {
+      "path": "http://tmp/9JfjTCWajVq4db6ba66184b10c7686d6763b73496d6f.png",
+      "existed": false,
+      "exists": false
+    },
+    {
+      "path": "http://usr/cc-helper-work/work-1795112533564-3-zcyxo6mkzu9.png",
+      "existed": false,
+      "exists": false
+    },
+    {
+      "path": "http://tmp/wNHPNSzg65xB18a01333ecce5e091ade31110f35bdaf.png",
+      "existed": false,
+      "exists": false
+    },
+    {
+      "path": "http://usr/cc-helper-work/work-1795112539409-4-zcgs320cx.png",
+      "existed": false,
+      "exists": false
+    }
+  ],
+  "remaining": [],
+  "pending": []
+}

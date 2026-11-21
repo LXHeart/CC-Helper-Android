@@ -1,0 +1,15 @@
+{
+  "id": "ready-scanner-omits-record",
+  "started_at": "2026-11-17T15:14:27.333063+08:00",
+  "ended_at": "2026-11-17T15:14:27.650157+08:00",
+  "exit": 1,
+  "expected": "FAIL",
+  "actual": "FAIL",
+  "selected": 1,
+  "excluded": 187,
+  "pass_lines": [],
+  "fail_lines": [
+    "  ✗ UX-A-29 · `ready.then` 链必须有 `.catch`（除 app.js 源头那 1 处） → UX-A-29 扫描范围/链位置不完整：独立枚举 116 文件 / 32 链；扫描器 116 / 32"
+  ],
+  "control_passed": true
+}

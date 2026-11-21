@@ -1,0 +1,1273 @@
+TAP version 13
+# Subtest: CR-009A：主键删成但「shelf-life-manager-v1_prefs」删除失败 → ok=false、failures 精确点名、不谎报已清空
+ok 1 - CR-009A：主键删成但「shelf-life-manager-v1_prefs」删除失败 → ok=false、failures 精确点名、不谎报已清空
+  ---
+  duration_ms: 5.420667
+  type: 'test'
+  ...
+# Subtest: CR-009A：主键删成但「shelf-life-manager-v1_corrupted」删除失败 → ok=false、failures 精确点名、不谎报已清空
+ok 2 - CR-009A：主键删成但「shelf-life-manager-v1_corrupted」删除失败 → ok=false、failures 精确点名、不谎报已清空
+  ---
+  duration_ms: 2.3925
+  type: 'test'
+  ...
+# Subtest: CR-009A：主键删成但「shelf-life-manager-v1_aikey」删除失败 → ok=false、failures 精确点名、不谎报已清空
+ok 3 - CR-009A：主键删成但「shelf-life-manager-v1_aikey」删除失败 → ok=false、failures 精确点名、不谎报已清空
+  ---
+  duration_ms: 2.982083
+  type: 'test'
+  ...
+# Subtest: CR-009A / D-221：首个附属删除失败即停止并回滚；新确认清空后全部清掉
+ok 4 - CR-009A / D-221：首个附属删除失败即停止并回滚；新确认清空后全部清掉
+  ---
+  duration_ms: 4.925042
+  type: 'test'
+  ...
+# Subtest: CR-009A：主键删除失败 → failures=[主键]，全部附属键都还在（不得先删附属再删主键）
+ok 5 - CR-009A：主键删除失败 → failures=[主键]，全部附属键都还在（不得先删附属再删主键）
+  ---
+  duration_ms: 1.388334
+  type: 'test'
+  ...
+# Subtest: CR-009A：删除留痕不泄漏密钥内容（warn 只含键名与错误码）
+ok 6 - CR-009A：删除留痕不泄漏密钥内容（warn 只含键名与错误码）
+  ---
+  duration_ms: 1.51075
+  type: 'test'
+  ...
+# Subtest: CR-009B：onClearAiKey 底层删除失败 → 提示「清除失败」且界面仍显示已配置（真实状态）
+ok 7 - CR-009B：onClearAiKey 底层删除失败 → 提示「清除失败」且界面仍显示已配置（真实状态）
+  ---
+  duration_ms: 2.2615
+  type: 'test'
+  ...
+# Subtest: CR-009B：未配置密钥时点清除 → 提示「还没有配置密钥」（不得谎报已清除）
+ok 8 - CR-009B：未配置密钥时点清除 → 提示「还没有配置密钥」（不得谎报已清除）
+  ---
+  duration_ms: 0.57075
+  type: 'test'
+  ...
+# Subtest: CR-009B / D-221：onClear 删除失败完整回滚、提示保留、不弹已清空不埋点
+ok 9 - CR-009B / D-221：onClear 删除失败完整回滚、提示保留、不弹已清空不埋点
+  ---
+  duration_ms: 5.820041
+  type: 'test'
+  ...
+# Subtest: CR-009B：onClear 主键删除失败 → 「清空失败」提示，原数据完好、不埋点
+ok 10 - CR-009B：onClear 主键删除失败 → 「清空失败」提示，原数据完好、不埋点
+  ---
+  duration_ms: 1.952792
+  type: 'test'
+  ...
+# Subtest: CR-014：仅浏览（不录任何物品）→ 首次冷启动标识已落盘，第二次冷启动标识稳定
+ok 11 - CR-014：仅浏览（不录任何物品）→ 首次冷启动标识已落盘，第二次冷启动标识稳定
+  ---
+  duration_ms: 4.479208
+  type: 'test'
+  ...
+# Subtest: CR-014：storage.load 契约 —— 空存储返回 deviceIdFresh:true；落盘后再 load 同一标识且 fresh:false
+ok 12 - CR-014：storage.load 契约 —— 空存储返回 deviceIdFresh:true；落盘后再 load 同一标识且 fresh:false
+  ---
+  duration_ms: 0.617708
+  type: 'test'
+  ...
+# Subtest: CR-014：损坏恢复 → 沿用影子键里的既有标识与隐私偏好，重置落盘后仍保留
+ok 13 - CR-014：损坏恢复 → 沿用影子键里的既有标识与隐私偏好，重置落盘后仍保留
+  ---
+  duration_ms: 0.5325
+  type: 'test'
+  ...
+# Subtest: CR-015（复审）：损坏冷启动（app.onLaunch 全链路）完成后 `_corrupted` 副本仍在；之后的正常保存才清理
+ok 14 - CR-015（复审）：损坏冷启动（app.onLaunch 全链路）完成后 `_corrupted` 副本仍在；之后的正常保存才清理
+  ---
+  duration_ms: 2.21775
+  type: 'test'
+  ...
+# Subtest: CR-014：全新设备但影子键已有隐私偏好 → 初始化落盘不覆盖用户选择
+ok 15 - CR-014：全新设备但影子键已有隐私偏好 → 初始化落盘不覆盖用户选择
+  ---
+  duration_ms: 0.869167
+  type: 'test'
+  ...
+# Subtest: CR-014：首次落盘失败 → console.warn 留痕（有明确降级路径，不静默）
+ok 16 - CR-014：首次落盘失败 → console.warn 留痕（有明确降级路径，不静默）
+  ---
+  duration_ms: 0.319
+  type: 'test'
+  ...
+# Subtest: TC003 voice kg + jin preference survives full lifecycle before-reader-ready
+ok 17 - TC003 voice kg + jin preference survives full lifecycle before-reader-ready
+  ---
+  duration_ms: 37.59925
+  type: 'test'
+  ...
+# Subtest: TC003 voice kg + jin preference survives full lifecycle after-loaded
+ok 18 - TC003 voice kg + jin preference survives full lifecycle after-loaded
+  ---
+  duration_ms: 7.574042
+  type: 'test'
+  ...
+# Subtest: TC003 manual numeric-unit/date/note survive voice and actual preference reread; key refresh remains
+ok 19 - TC003 manual numeric-unit/date/note survive voice and actual preference reread; key refresh remains
+  ---
+  duration_ms: 8.217292
+  type: 'test'
+  ...
+# Subtest: TC003 pristine preference refresh and explicit same/different empty unit survive onShow
+ok 20 - TC003 pristine preference refresh and explicit same/different empty unit survive onShow
+  ---
+  duration_ms: 4.4015
+  type: 'test'
+  ...
+# Subtest: TC003 F03 B9 explicit cleared note remains empty after confirmed voice return
+ok 21 - TC003 F03 B9 explicit cleared note remains empty after confirmed voice return
+  ---
+  duration_ms: 4.504709
+  type: 'test'
+  ...
+# Subtest: TC003 F02 explicit empty unit choice remains protected against voice fill
+ok 22 - TC003 F02 explicit empty unit choice remains protected against voice fill
+  ---
+  duration_ms: 5.283416
+  type: 'test'
+  ...
+# 保存失败: storageWriteFailed
+# Subtest: TC003 AC11 unit switch cancel retains 135jin; confirm persists 135kg only after retry
+ok 23 - TC003 AC11 unit switch cancel retains 135jin; confirm persists 135kg only after retry
+  ---
+  duration_ms: 11.846875
+  type: 'test'
+  ...
+# Subtest: TC007 source overview cancel/child/save/new isolation
+ok 24 - TC007 source overview cancel/child/save/new isolation
+  ---
+  duration_ms: 13.48575
+  type: 'test'
+  ...
+# Subtest: TC007 source home cancel/child/save/new isolation
+ok 25 - TC007 source home cancel/child/save/new isolation
+  ---
+  duration_ms: 13.559917
+  type: 'test'
+  ...
+# Subtest: TC007 source list cancel/child/save/new isolation
+ok 26 - TC007 source list cancel/child/save/new isolation
+  ---
+  duration_ms: 8.81125
+  type: 'test'
+  ...
+# Subtest: TC007 source stats cancel/child/save/new isolation
+ok 27 - TC007 source stats cancel/child/save/new isolation
+  ---
+  duration_ms: 8.529334
+  type: 'test'
+  ...
+# Subtest: TC007 source edit cancel/child/save/new isolation
+ok 28 - TC007 source edit cancel/child/save/new isolation
+  ---
+  duration_ms: 8.090458
+  type: 'test'
+  ...
+# Subtest: TC007 isolated overview cancel fallback has zero writes and reaches overview
+ok 29 - TC007 isolated overview cancel fallback has zero writes and reaches overview
+  ---
+  duration_ms: 3.4835
+  type: 'test'
+  ...
+# storageRemoveFailed shelf-life-manager-v1_prefs
+# Subtest: CR1 AD001 rollback restored, last business read and explicit retry fail, next retry qualifies actual unrelated write
+ok 30 - CR1 AD001 rollback restored, last business read and explicit retry fail, next retry qualifies actual unrelated write
+  ---
+  duration_ms: 73.076792
+  type: 'test'
+  ...
+# storageRemoveFailed shelf-life-manager-v1_clear_undo
+# Subtest: CR1 AD014 journal gone, one protected target ioError on recovery, release only on confirmed five absences
+ok 31 - CR1 AD014 journal gone, one protected target ioError on recovery, release only on confirmed five absences
+  ---
+  duration_ms: 8.518708
+  type: 'test'
+  ...
+# storageRemoveFailed shelf-life-manager-v1_clear_undo
+# (node:90597) ExperimentalWarning: The MockTimers API is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: CR1 AD014 journal gone, one protected target present on recovery, release only on confirmed five absences
+ok 32 - CR1 AD014 journal gone, one protected target present on recovery, release only on confirmed five absences
+  ---
+  duration_ms: 7.605709
+  type: 'test'
+  ...
+# Subtest: CR1 AD002/003/016 dual settings, selected weight date/unit and four live details cancel
+ok 33 - CR1 AD002/003/016 dual settings, selected weight date/unit and four live details cancel
+  ---
+  duration_ms: 25.288916
+  type: 'test'
+  ...
+# storageRemoveFailed shelf-life-manager-v1_prefs
+# Subtest: CR1 AD002/003/016 dual settings, selected weight date/unit and four live details fail
+ok 34 - CR1 AD002/003/016 dual settings, selected weight date/unit and four live details fail
+  ---
+  duration_ms: 16.421542
+  type: 'test'
+  ...
+# Subtest: CR1 AD002/003/016 dual settings, selected weight date/unit and four live details todo
+ok 35 - CR1 AD002/003/016 dual settings, selected weight date/unit and four live details todo
+  ---
+  duration_ms: 12.613042
+  type: 'test'
+  ...
+# Subtest: CR1 AD002/003/016 dual settings, selected weight date/unit and four live details all
+ok 36 - CR1 AD002/003/016 dual settings, selected weight date/unit and four live details all
+  ---
+  duration_ms: 17.508041
+  type: 'test'
+  ...
+# Subtest: CR1 AD010 pre-clear consent and actual clear result determine event absentConsent
+ok 37 - CR1 AD010 pre-clear consent and actual clear result determine event absentConsent
+  ---
+  duration_ms: 3.400292
+  type: 'test'
+  ...
+# Subtest: CR1 AD010 pre-clear consent and actual clear result determine event committed
+ok 38 - CR1 AD010 pre-clear consent and actual clear result determine event committed
+  ---
+  duration_ms: 5.144166
+  type: 'test'
+  ...
+# Subtest: CR1 AD010 pre-clear consent and actual clear result determine event cancel
+ok 39 - CR1 AD010 pre-clear consent and actual clear result determine event cancel
+  ---
+  duration_ms: 3.479792
+  type: 'test'
+  ...
+# storageRemoveFailed shelf-life-manager-v1
+# Subtest: CR1 AD010 pre-clear consent and actual clear result determine event failure
+ok 40 - CR1 AD010 pre-clear consent and actual clear result determine event failure
+  ---
+  duration_ms: 3.461208
+  type: 'test'
+  ...
+# AD013 enabling held / same ledger onShow / ordinary=0
+# 保存失败: storageWriteFailed
+# AD013 fail callback / same ledger onShow / ordinary=0
+# AD013 successful write / analytics_toggle / same ledger onShow / ledger_home_view=1
+# Subtest: CR1 AD013 ordinary ledger onShow during enabling, rollback and committed positive control
+ok 41 - CR1 AD013 ordinary ledger onShow during enabling, rollback and committed positive control
+  ---
+  duration_ms: 6.236083
+  type: 'test'
+  ...
+# Subtest: CR1 AD004 ledger broken collection on overview View, affected consumers and per-page retry
+ok 42 - CR1 AD004 ledger broken collection on overview View, affected consumers and per-page retry
+  ---
+  duration_ms: 11.9085
+  type: 'test'
+  ...
+# Subtest: CR1 AD004 weight broken collection on overview View, affected consumers and per-page retry
+ok 43 - CR1 AD004 weight broken collection on overview View, affected consumers and per-page retry
+  ---
+  duration_ms: 9.028708
+  type: 'test'
+  ...
+# Subtest: CR1 AD005/006 slow commit across midnight, undo at 4999 ms and exact row
+ok 44 - CR1 AD005/006 slow commit across midnight, undo at 4999 ms and exact row
+  ---
+  duration_ms: 6.183583
+  type: 'test'
+  ...
+# Subtest: CR1 AD005/006 slow commit across midnight, undo at 5000 ms and exact row
+ok 45 - CR1 AD005/006 slow commit across midnight, undo at 5000 ms and exact row
+  ---
+  duration_ms: 5.423375
+  type: 'test'
+  ...
+# Subtest: CR1 AD011 first copy attempt requires privacy consent missing
+ok 46 - CR1 AD011 first copy attempt requires privacy consent missing
+  ---
+  duration_ms: 3.042833
+  type: 'test'
+  ...
+# Subtest: CR1 AD011 first copy attempt requires privacy consent throw
+ok 47 - CR1 AD011 first copy attempt requires privacy consent throw
+  ---
+  duration_ms: 2.430417
+  type: 'test'
+  ...
+# Subtest: CR1 AD011 first copy attempt requires privacy consent deny
+ok 48 - CR1 AD011 first copy attempt requires privacy consent deny
+  ---
+  duration_ms: 4.084458
+  type: 'test'
+  ...
+# Subtest: CR1 AD011 first copy attempt requires privacy consent agree
+ok 49 - CR1 AD011 first copy attempt requires privacy consent agree
+  ---
+  duration_ms: 4.438291
+  type: 'test'
+  ...
+# Subtest: CR1 AD012 application share file lifecycle unavailable
+ok 50 - CR1 AD012 application share file lifecycle unavailable
+  ---
+  duration_ms: 2.902875
+  type: 'test'
+  ...
+# Subtest: CR1 AD012 application share file lifecycle success
+ok 51 - CR1 AD012 application share file lifecycle success
+  ---
+  duration_ms: 3.090667
+  type: 'test'
+  ...
+# Subtest: CR1 AD012 application share file lifecycle cancel
+ok 52 - CR1 AD012 application share file lifecycle cancel
+  ---
+  duration_ms: 2.73725
+  type: 'test'
+  ...
+# Subtest: CR1 AD012 application share file lifecycle failure
+ok 53 - CR1 AD012 application share file lifecycle failure
+  ---
+  duration_ms: 2.563208
+  type: 'test'
+  ...
+# Subtest: CR1 AD012 application share file lifecycle restart
+ok 54 - CR1 AD012 application share file lifecycle restart
+  ---
+  duration_ms: 4.208416
+  type: 'test'
+  ...
+# storageRemoveFailed shelf-life-manager-v1_prefs
+# Subtest: CR3 AD001 rollback preserves restricted permissions (none)
+ok 55 - CR3 AD001 rollback preserves restricted permissions (none)
+  ---
+  duration_ms: 70.460375
+  type: 'test'
+  ...
+# storageRemoveFailed shelf-life-manager-v1_prefs
+# Subtest: CR3 AD001 rollback preserves restricted permissions (read error)
+ok 56 - CR3 AD001 rollback preserves restricted permissions (read error)
+  ---
+  duration_ms: 8.992084
+  type: 'test'
+  ...
+# storageRemoveFailed shelf-life-manager-v1_prefs
+# Subtest: CR3 AD001 rollback preserves restricted permissions (unequal raw)
+ok 57 - CR3 AD001 rollback preserves restricted permissions (unequal raw)
+  ---
+  duration_ms: 6.75925
+  type: 'test'
+  ...
+# Subtest: CR3 AD005 complete keeps committed groups, count and repeat child until write succeeds
+ok 58 - CR3 AD005 complete keeps committed groups, count and repeat child until write succeeds
+  ---
+  duration_ms: 12.625167
+  type: 'test'
+  ...
+# Subtest: CR3 AD005 undo keeps committed groups, count and repeat child until write succeeds
+ok 59 - CR3 AD005 undo keeps committed groups, count and repeat child until write succeeds
+  ---
+  duration_ms: 9.088792
+  type: 'test'
+  ...
+# Subtest: CR3 AD005 uncomplete keeps committed groups, count and repeat child until write succeeds
+ok 60 - CR3 AD005 uncomplete keeps committed groups, count and repeat child until write succeeds
+  ---
+  duration_ms: 8.627666
+  type: 'test'
+  ...
+# Subtest: CR3 AD010 counts from durable consent after draining accepted writes (disable)
+ok 61 - CR3 AD010 counts from durable consent after draining accepted writes (disable)
+  ---
+  duration_ms: 6.095208
+  type: 'test'
+  ...
+# Subtest: CR3 AD010 counts from durable consent after draining accepted writes (add items)
+ok 62 - CR3 AD010 counts from durable consent after draining accepted writes (add items)
+  ---
+  duration_ms: 4.734125
+  type: 'test'
+  ...
+# Subtest: CR3 AD010 counts from durable consent after draining accepted writes (zero)
+ok 63 - CR3 AD010 counts from durable consent after draining accepted writes (zero)
+  ---
+  duration_ms: 4.892833
+  type: 'test'
+  ...
+# Subtest: CR3 AD010 counts from durable consent after draining accepted writes (unknown)
+ok 64 - CR3 AD010 counts from durable consent after draining accepted writes (unknown)
+  ---
+  duration_ms: 5.830542
+  type: 'test'
+  ...
+# Subtest: DATA-A01 / todo001–003: pure/mixed bad records reject read, both export constructors and all mutate callbacks; raw exact
+ok 65 - DATA-A01 / todo001–003: pure/mixed bad records reject read, both export constructors and all mutate callbacks; raw exact
+  ---
+  duration_ms: 72.751459
+  type: 'test'
+  ...
+# Subtest: DATA-A02 / IF06: no-loss legacy compatibility stays readable and read-only; failed edit then independent completion and cold
+ok 66 - DATA-A02 / IF06: no-loss legacy compatibility stays readable and read-only; failed edit then independent completion and cold
+  ---
+  duration_ms: 9.281042
+  type: 'test'
+  ...
+# Subtest: DATA-A03 / todo002: each export independently rejects pure/mixed loss instead of returning a shortened success
+ok 67 - DATA-A03 / todo002: each export independently rejects pure/mixed loss instead of returning a shortened success
+  ---
+  duration_ms: 4.024833
+  type: 'test'
+  ...
+# Subtest: DATA-A04 / todo003: damaged-source public mutate denies callback and next ordinary write, preserving bytes on cold read
+ok 68 - DATA-A04 / todo003: damaged-source public mutate denies callback and next ordinary write, preserving bytes on cold read
+  ---
+  duration_ms: 8.177166
+  type: 'test'
+  ...
+# 保存失败: storageWriteFailed
+# internalCommitFailed
+# Subtest: DATA-B01 / expiry003 ordinary: failed scan cannot be carried by next unrelated write/cold
+ok 69 - DATA-B01 / expiry003 ordinary: failed scan cannot be carried by next unrelated write/cold
+  ---
+  duration_ms: 9.168
+  type: 'test'
+  ...
+# 保存失败: storageWriteFailed
+# internalCommitFailed
+# Subtest: DATA-B01 / expiry003 finals: failed scan cannot be carried by next unrelated write/cold
+ok 70 - DATA-B01 / expiry003 finals: failed scan cannot be carried by next unrelated write/cold
+  ---
+  duration_ms: 7.508334
+  type: 'test'
+  ...
+# Subtest: DATA-B02 / IF09: duplicate previews do not prewrite shared DB; settled notifications exactly once
+ok 71 - DATA-B02 / IF09: duplicate previews do not prewrite shared DB; settled notifications exactly once
+  ---
+  duration_ms: 5.319958
+  type: 'test'
+  ...
+# internalCommitFailed
+# Subtest: DATA-B03 / IF09 false: internal rollback includes counters; next transaction remains live
+ok 72 - DATA-B03 / IF09 false: internal rollback includes counters; next transaction remains live
+  ---
+  duration_ms: 5.584291
+  type: 'test'
+  ...
+# internalCommitFailed
+# Subtest: DATA-B03 / IF09 throw: internal rollback includes counters; next transaction remains live
+ok 73 - DATA-B03 / IF09 throw: internal rollback includes counters; next transaction remains live
+  ---
+  duration_ms: 3.159042
+  type: 'test'
+  ...
+# internalCommitFailed
+# Subtest: DATA-B03 / IF09 reject: internal rollback includes counters; next transaction remains live
+ok 74 - DATA-B03 / IF09 reject: internal rollback includes counters; next transaction remains live
+  ---
+  duration_ms: 3.243542
+  type: 'test'
+  ...
+# Subtest: DATA-B04 / IF09: admitted user write succeeds then scan recalculates and persists
+ok 75 - DATA-B04 / IF09: admitted user write succeeds then scan recalculates and persists
+  ---
+  duration_ms: 4.232958
+  type: 'test'
+  ...
+# 保存失败: storageWriteFailed
+# Subtest: DATA-B04 / IF09: admitted user write fails then scan recalculates and persists
+ok 76 - DATA-B04 / IF09: admitted user write fails then scan recalculates and persists
+  ---
+  duration_ms: 5.124417
+  type: 'test'
+  ...
+# Subtest: DATA-B06 / home: actual consumer waits for commit, hides late tips, catches final render failure
+ok 77 - DATA-B06 / home: actual consumer waits for commit, hides late tips, catches final render failure
+  ---
+  duration_ms: 5.79975
+  type: 'test'
+  ...
+# Subtest: DATA-B06 / alert: actual consumer waits for commit, hides late tips, catches final render failure
+ok 78 - DATA-B06 / alert: actual consumer waits for commit, hides late tips, catches final render failure
+  ---
+  duration_ms: 8.054958
+  type: 'test'
+  ...
+# Subtest: DATA-C01 / expiry001 amountFen: each export re-reads main; repaired third succeeds without business writes
+ok 79 - DATA-C01 / expiry001 amountFen: each export re-reads main; repaired third succeeds without business writes
+  ---
+  duration_ms: 4.783042
+  type: 'test'
+  ...
+# Subtest: DATA-C01 / expiry001 date: each export re-reads main; repaired third succeeds without business writes
+ok 80 - DATA-C01 / expiry001 date: each export re-reads main; repaired third succeeds without business writes
+  ---
+  duration_ms: 3.133333
+  type: 'test'
+  ...
+# Subtest: DATA-C02 / IF01: maintenance requested during admitted export read drains without a partial artifact or deadlock
+ok 81 - DATA-C02 / IF01: maintenance requested during admitted export read drains without a partial artifact or deadlock
+  ---
+  duration_ms: 4.216792
+  type: 'test'
+  ...
+# storageRemoveFailed shelf-life-manager-v1
+# Subtest: DATA-B05 / IF09: actual maintenance rejects scan with no write, failed clear restores and normal scan remains usable
+ok 82 - DATA-B05 / IF09: actual maintenance rejects scan with no write, failed clear restores and normal scan remains usable
+  ---
+  duration_ms: 5.697125
+  type: 'test'
+  ...
+# Subtest: DATA-B07 / IF09: real alert ack, restore and all keep records and refresh after committed writes
+ok 83 - DATA-B07 / IF09: real alert ack, restore and all keep records and refresh after committed writes
+  ---
+  duration_ms: 4.255958
+  type: 'test'
+  ...
+# Subtest: DATA-C03 / IF01: export is serialized after prior write and before following write
+ok 84 - DATA-C03 / IF01: export is serialized after prior write and before following write
+  ---
+  duration_ms: 2.07525
+  type: 'test'
+  ...
+# 保存失败: storageWriteFailed
+# Subtest: DATA-C04 / expiry004: mixed close hold/failure/success; three-field payload, no items access, event throw does not stop UI
+ok 85 - DATA-C04 / expiry004: mixed close hold/failure/success; three-field payload, no items access, event throw does not stop UI
+  ---
+  duration_ms: 6.266042
+  type: 'test'
+  ...
+# Subtest: TELEMETRY-T01 real settings threshold persists then emits common count: one real plus demo
+ok 86 - TELEMETRY-T01 real settings threshold persists then emits common count: one real plus demo
+  ---
+  duration_ms: 28.805583
+  type: 'test'
+  ...
+# Subtest: TELEMETRY-T01 real settings threshold persists then emits common count: demo only
+ok 87 - TELEMETRY-T01 real settings threshold persists then emits common count: demo only
+  ---
+  duration_ms: 6.041875
+  type: 'test'
+  ...
+# Subtest: TELEMETRY-T01 real settings threshold persists then emits common count: empty
+ok 88 - TELEMETRY-T01 real settings threshold persists then emits common count: empty
+  ---
+  duration_ms: 5.248833
+  type: 'test'
+  ...
+# Subtest: TELEMETRY-T02 all 49 ordinary names require common fields even with omit and malicious props
+ok 89 - TELEMETRY-T02 all 49 ordinary names require common fields even with omit and malicious props
+  ---
+  duration_ms: 5.802917
+  type: 'test'
+  ...
+# Subtest: TELEMETRY-T03 business enums and payload allowlist remain separate from mandatory common fields
+ok 90 - TELEMETRY-T03 business enums and payload allowlist remain separate from mandatory common fields
+  ---
+  duration_ms: 3.425083
+  type: 'test'
+  ...
+# Subtest: TELEMETRY-T04 both toggle values exclude items before evaluation, independently of omit
+ok 91 - TELEMETRY-T04 both toggle values exclude items before evaluation, independently of omit
+  ---
+  duration_ms: 3.484209
+  type: 'test'
+  ...
+# Subtest: CR-001：主键删除失败 → 返回 {ok:false, mainDeleted:false}，内存/磁盘/计数/提示位全部保持原状
+ok 92 - CR-001：主键删除失败 → 返回 {ok:false, mainDeleted:false}，内存/磁盘/计数/提示位全部保持原状
+  ---
+  duration_ms: 6.776125
+  type: 'test'
+  ...
+# Subtest: CR-001：清空失败后紧接着保存设置 → 不丢物品（下一次保存仍基于完整原库）
+ok 93 - CR-001：清空失败后紧接着保存设置 → 不丢物品（下一次保存仍基于完整原库）
+  ---
+  duration_ms: 2.742417
+  type: 'test'
+  ...
+# Subtest: CR-001/CR-002：待处理保存在前、清空在后 → 清空成功后不再有旧写挂起（不会把已清空数据写回）
+ok 94 - CR-001/CR-002：待处理保存在前、清空在后 → 清空成功后不再有旧写挂起（不会把已清空数据写回）
+  ---
+  duration_ms: 6.18175
+  type: 'test'
+  ...
+# Subtest: CR-002：成功/成功 → 内存与磁盘含两次修改，主键/影子键/计数一致
+ok 95 - CR-002：成功/成功 → 内存与磁盘含两次修改，主键/影子键/计数一致
+  ---
+  duration_ms: 1.4195
+  type: 'test'
+  ...
+# Subtest: CR-002：失败/成功 → A 回滚自己的改动，B 的成功不被旧快照回滚（内存=磁盘=B 的状态）
+ok 96 - CR-002：失败/成功 → A 回滚自己的改动，B 的成功不被旧快照回滚（内存=磁盘=B 的状态）
+  ---
+  duration_ms: 1.29325
+  type: 'test'
+  ...
+# Subtest: CR-002：成功/失败 → A 的成功保留，B 只回滚自己的改动
+ok 97 - CR-002：成功/失败 → A 的成功保留，B 只回滚自己的改动
+  ---
+  duration_ms: 5.234084
+  type: 'test'
+  ...
+# Subtest: CR-002：失败/失败 → 内存与磁盘回到原状，模块级计数一并回滚
+ok 98 - CR-002：失败/失败 → 内存与磁盘回到原状，模块级计数一并回滚
+  ---
+  duration_ms: 1.971125
+  type: 'test'
+  ...
+# Subtest: CR-002：后台扫描静默保存与用户提交交错 → 互不覆盖，置位与用户修改都落盘
+ok 99 - CR-002：后台扫描静默保存与用户提交交错 → 互不覆盖，置位与用户修改都落盘
+  ---
+  duration_ms: 3.476333
+  type: 'test'
+  ...
+# Subtest: CR-002（r1）：用户写失败回滚不得丢掉在飞窗口内扫描置位的去重位（反向交错）
+ok 100 - CR-002（r1）：用户写失败回滚不得丢掉在飞窗口内扫描置位的去重位（反向交错）
+  ---
+  duration_ms: 2.081208
+  type: 'test'
+  ...
+# Subtest: CR-002（r1）：终局归档（handledAt）在同样的反向交错中不丢失
+ok 101 - CR-002（r1）：终局归档（handledAt）在同样的反向交错中不丢失
+  ---
+  duration_ms: 2.61525
+  type: 'test'
+  ...
+# Subtest: CR-002（r1）：仅扫描发生（无其他写者）→ 去重位必须落盘（冷启动后不得重复提醒）
+ok 102 - CR-002（r1）：仅扫描发生（无其他写者）→ 去重位必须落盘（冷启动后不得重复提醒）
+  ---
+  duration_ms: 1.329958
+  type: 'test'
+  ...
+# Subtest: CR-015：主键成功写入 → `_corrupted` 副本按约定删除
+ok 103 - CR-015：主键成功写入 → `_corrupted` 副本按约定删除
+  ---
+  duration_ms: 2.807791
+  type: 'test'
+  ...
+# Subtest: CR-015：主键写入失败 → 副本必须保留（它可能是唯一线索，绝不能提前删）
+ok 104 - CR-015：主键写入失败 → 副本必须保留（它可能是唯一线索，绝不能提前删）
+  ---
+  duration_ms: 1.5645
+  type: 'test'
+  ...
+# Subtest: CR-015：副本清理失败 → 不撤销已成功的主保存、不谎报已删（留痕），下次成功保存重试删除
+ok 105 - CR-015：副本清理失败 → 不撤销已成功的主保存、不谎报已删（留痕），下次成功保存重试删除
+  ---
+  duration_ms: 1.629334
+  type: 'test'
+  ...
+# Subtest: CR-002（复审）：A 的写在飞期间 B 入队 → B 不发起写；A 失败回滚后 B 基于回滚态成功 → 无分叉
+ok 106 - CR-002（复审）：A 的写在飞期间 B 入队 → B 不发起写；A 失败回滚后 B 基于回滚态成功 → 无分叉
+  ---
+  duration_ms: 1.322834
+  type: 'test'
+  ...
+# Subtest: CR-002（复审）：真实 setTimeout 回调在飞期间入队的新写同样排队（不与在飞写并发）
+ok 107 - CR-002（复审）：真实 setTimeout 回调在飞期间入队的新写同样排队（不与在飞写并发）
+  ---
+  duration_ms: 24.261375
+  type: 'test'
+  ...
+# Subtest: CR-001 / D-221：clearAll 删除在飞时的新 save 被拒绝；完成后新提交才可保存
+ok 108 - CR-001 / D-221：clearAll 删除在飞时的新 save 被拒绝；完成后新提交才可保存
+  ---
+  duration_ms: 1.459292
+  type: 'test'
+  ...
+# Subtest: CR-002/CR-015（复审）：损坏副本写（writeCorruptedCopy）在飞期间清空 → 清空必须排队等它完成，副本不得在「已清空」之后落地
+ok 109 - CR-002/CR-015（复审）：损坏副本写（writeCorruptedCopy）在飞期间清空 → 清空必须排队等它完成，副本不得在「已清空」之后落地
+  ---
+  duration_ms: 1.033417
+  type: 'test'
+  ...
+# Subtest: CR-015（复审）：save(db, quiet, {keepCorrupted:true}) 成功后副本保留；之后的正常保存才按约定清理
+ok 110 - CR-015（复审）：save(db, quiet, {keepCorrupted:true}) 成功后副本保留；之后的正常保存才按约定清理
+  ---
+  duration_ms: 0.445625
+  type: 'test'
+  ...
+# Subtest: F-01-AC-11 · 筛选摘要**同时**显示分类与状态（展开已处理再追加「含已处理」）
+ok 111 - F-01-AC-11 · 筛选摘要**同时**显示分类与状态（展开已处理再追加「含已处理」）
+  ---
+  duration_ms: 5.734042
+  type: 'test'
+  ...
+# Subtest: F-01-AC-12 / F-04-AC-05 · 分类被删 → 首页筛选回「全部」并给**一次**说明（不显示失效筛选）
+ok 112 - F-01-AC-12 / F-04-AC-05 · 分类被删 → 首页筛选回「全部」并给**一次**说明（不显示失效筛选）
+  ---
+  duration_ms: 0.66675
+  type: 'test'
+  ...
+# Subtest: F-01-AC-13 · 「已处理」入口**前置**到列表标题附近（不在整页末尾）
+ok 113 - F-01-AC-13 · 「已处理」入口**前置**到列表标题附近（不在整页末尾）
+  ---
+  duration_ms: 0.456542
+  type: 'test'
+  ...
+# Subtest: F-02-AC-22 · 再次进入新建表单：名称与三组日期/期限**都不带上一笔**
+ok 114 - F-02-AC-22 · 再次进入新建表单：名称与三组日期/期限**都不带上一笔**
+  ---
+  duration_ms: 4.394042
+  type: 'test'
+  ...
+# Subtest: F-02-AC-25 · 新记录不匹配当前筛选 → 首页给「查看刚保存的物品」出口，**原筛选保留**
+ok 115 - F-02-AC-25 · 新记录不匹配当前筛选 → 首页给「查看刚保存的物品」出口，**原筛选保留**
+  ---
+  duration_ms: 7.584375
+  type: 'test'
+  ...
+# Subtest: BUG-QA2-1 · **连续录入**保存后首页也拿到刚保存的 id → 点「完成」回首页给提示（F-02-AC-25）
+ok 116 - BUG-QA2-1 · **连续录入**保存后首页也拿到刚保存的 id → 点「完成」回首页给提示（F-02-AC-25）
+  ---
+  duration_ms: 3.3325
+  type: 'test'
+  ...
+# Subtest: F-03-AC-03 · 编辑保存 → **先回同一 id 详情**（不回首页），再由详情回原来源
+ok 117 - F-03-AC-03 · 编辑保存 → **先回同一 id 详情**（不回首页），再由详情回原来源
+  ---
+  duration_ms: 2.650792
+  type: 'test'
+  ...
+# 保存失败: storageWriteFailed
+# Subtest: F-03-AC-05 · 删除成功 → 回**进入来源**（从提醒中心进来就回提醒中心）
+ok 118 - F-03-AC-05 · 删除成功 → 回**进入来源**（从提醒中心进来就回提醒中心）
+  ---
+  duration_ms: 6.651958
+  type: 'test'
+  ...
+# 保存失败: storageWriteFailed
+# Subtest: F-03-AC-04 · 删除取消 / 写盘失败 → **留在详情**，不谎报已删除
+ok 119 - F-03-AC-04 · 删除取消 / 写盘失败 → **留在详情**，不谎报已删除
+  ---
+  duration_ms: 2.89675
+  type: 'test'
+  ...
+# Subtest: F-03-AC-06 · 日期无效物品：显示「日期无效」+ 修正入口，**不显示虚构倒计时**，无恢复提醒入口
+ok 120 - F-03-AC-06 · 日期无效物品：显示「日期无效」+ 修正入口，**不显示虚构倒计时**，无恢复提醒入口
+  ---
+  duration_ms: 1.244083
+  type: 'test'
+  ...
+# Subtest: F-04-AC-03 · 分类新建浮层：取消**不动草稿**；写盘失败**保留名称**可重试
+ok 121 - F-04-AC-03 · 分类新建浮层：取消**不动草稿**；写盘失败**保留名称**可重试
+  ---
+  duration_ms: 3.416209
+  type: 'test'
+  ...
+# Subtest: F-04-AC-05 · 删除空分类：清理悬空引用（lastCategory / 保质期建议）
+ok 122 - F-04-AC-05 · 删除空分类：清理悬空引用（lastCategory / 保质期建议）
+  ---
+  duration_ms: 1.609959
+  type: 'test'
+  ...
+# Subtest: F-06-AC-06 · 队列为空**不得**写「所有物品都有效」类文案（已归档 / 日期无效也在内）
+ok 123 - F-06-AC-06 · 队列为空**不得**写「所有物品都有效」类文案（已归档 / 日期无效也在内）
+  ---
+  duration_ms: 1.315125
+  type: 'test'
+  ...
+# Subtest: F-06-AC-06 · 队列空但有已停止提醒物品 → 空态**带件数**，仍不推断全部有效
+ok 124 - F-06-AC-06 · 队列空但有已停止提醒物品 → 空态**带件数**，仍不推断全部有效
+  ---
+  duration_ms: 0.985375
+  type: 'test'
+  ...
+# Subtest: 首页 · 摘要卡**不绑跳转**，只有卡内那个明确的「查看统计」按钮能跳（F-01-AC-07 / F01-B8）
+ok 125 - 首页 · 摘要卡**不绑跳转**，只有卡内那个明确的「查看统计」按钮能跳（F-01-AC-07 / F01-B8）
+  ---
+  duration_ms: 1.3905
+  type: 'test'
+  ...
+# Subtest: 首页 · 唯一主操作是整宽「记一笔」，识别两入口是次级（D-200）
+ok 126 - 首页 · 唯一主操作是整宽「记一笔」，识别两入口是次级（D-200）
+  ---
+  duration_ms: 0.31775
+  type: 'test'
+  ...
+# Subtest: 首页 · 往月入口**在列表之前**（D-200 / F-01-AC-11）
+ok 127 - 首页 · 往月入口**在列表之前**（D-200 / F-01-AC-11）
+  ---
+  duration_ms: 0.132875
+  type: 'test'
+  ...
+# Subtest: 首页 · 上月支出只在**上月确有支出**时出现（F-01-AC-16 · 判据 = expenseFen > 0）
+ok 128 - 首页 · 上月支出只在**上月确有支出**时出现（F-01-AC-16 · 判据 = expenseFen > 0）
+  ---
+  duration_ms: 3.420125
+  type: 'test'
+  ...
+# Subtest: 首页 · 摘要写明月份、结余口径与笔数（D-200 / F-01 §入口与交互 2）
+ok 129 - 首页 · 摘要写明月份、结余口径与笔数（D-200 / F-01 §入口与交互 2）
+  ---
+  duration_ms: 0.632
+  type: 'test'
+  ...
+# Subtest: 记一笔 · 备注弹窗：取消 / 遮罩**不写表单**，原备注保持不变（F-02-AC-22）
+ok 130 - 记一笔 · 备注弹窗：取消 / 遮罩**不写表单**，原备注保持不变（F-02-AC-22）
+  ---
+  duration_ms: 4.044375
+  type: 'test'
+  ...
+# Subtest: 记一笔 · 备注弹窗：确定才写表单；确定空文本 = 清备注；**保存才落库**（F-02-AC-23）
+ok 131 - 记一笔 · 备注弹窗：确定才写表单；确定空文本 = 清备注；**保存才落库**（F-02-AC-23）
+  ---
+  duration_ms: 1.354917
+  type: 'test'
+  ...
+# Subtest: 记一笔 · 备注上限：`LEDGER_NOTE_MAX` 截断并提示（F-02-AC-14 · 截断行为不回归）
+ok 132 - 记一笔 · 备注上限：`LEDGER_NOTE_MAX` 截断并提示（F-02-AC-14 · 截断行为不回归）
+  ---
+  duration_ms: 0.7575
+  type: 'test'
+  ...
+# Subtest: 记一笔 · 缺项原因在按钮旁：先金额、再分类（**按钮固定叫「保存账目」** · F-02-AC-16）
+ok 133 - 记一笔 · 缺项原因在按钮旁：先金额、再分类（**按钮固定叫「保存账目」** · F-02-AC-16）
+  ---
+  duration_ms: 1.753541
+  type: 'test'
+  ...
+# Subtest: 记一笔 · 缺密钥时「去设置」进的是设置中心的**通用**组（F-02-AC-21 / D-210）
+ok 134 - 记一笔 · 缺密钥时「去设置」进的是设置中心的**通用**组（F-02-AC-21 / D-210）
+  ---
+  duration_ms: 1.018625
+  type: 'test'
+  ...
+# Subtest: 统计 · 逐月浏览边界：正常范围 = [最早有账月, 当前月]（F-05-AC-07 / AC-08）
+ok 135 - 统计 · 逐月浏览边界：正常范围 = [最早有账月, 当前月]（F-05-AC-07 / AC-08）
+  ---
+  duration_ms: 3.06475
+  type: 'test'
+  ...
+# Subtest: 统计 · D-201 情形①：最早月被移走后**保留原月**，相邻月**箭头禁用**（F-05-AC-08）
+ok 136 - 统计 · D-201 情形①：最早月被移走后**保留原月**，相邻月**箭头禁用**（F-05-AC-08）
+  ---
+  duration_ms: 0.809791
+  type: 'test'
+  ...
+# Subtest: 统计 · D-201 情形②：相邻月不可达时**不静默跳月**，只给一句话（F-05-AC-08）
+ok 137 - 统计 · D-201 情形②：相邻月不可达时**不静默跳月**，只给一句话（F-05-AC-08）
+  ---
+  duration_ms: 0.756375
+  type: 'test'
+  ...
+# Subtest: 统计 · D-201 情形③：「查看有账月份」**显式**恢复到最早有账月，收支类型不变（F-05-AC-13 / AC-18）
+ok 138 - 统计 · D-201 情形③：「查看有账月份」**显式**恢复到最早有账月，收支类型不变（F-05-AC-13 / AC-18）
+  ---
+  duration_ms: 0.698125
+  type: 'test'
+  ...
+# Subtest: 统计 · 趋势**以所选月为基准**（所选月 + 向前 5 个自然月 · F-05-AC-06 / D-200）
+ok 139 - 统计 · 趋势**以所选月为基准**（所选月 + 向前 5 个自然月 · F-05-AC-06 / D-200）
+  ---
+  duration_ms: 1.512458
+  type: 'test'
+  ...
+# Subtest: 统计 · 趋势柱标：1200 元 → `1.2k`（**不是 12k**）且写明 k = 千元（F-05-AC-17）
+ok 140 - 统计 · 趋势柱标：1200 元 → `1.2k`（**不是 12k**）且写明 k = 千元（F-05-AC-17）
+  ---
+  duration_ms: 0.529541
+  type: 'test'
+  ...
+# Subtest: 统计 · 收支分段**始终可见**，类型空时也能一键换向（F-05-AC-16）
+ok 141 - 统计 · 收支分段**始终可见**，类型空时也能一键换向（F-05-AC-16）
+  ---
+  duration_ms: 0.663625
+  type: 'test'
+  ...
+# Subtest: 统计 · 分类下钻 → 详情 → 返回：**月份 / 收支 / 分类**三个条件都还在（F-01-AC-12 / F-05-AC-13）
+ok 142 - 统计 · 分类下钻 → 详情 → 返回：**月份 / 收支 / 分类**三个条件都还在（F-01-AC-12 / F-05-AC-13）
+  ---
+  duration_ms: 1.8535
+  type: 'test'
+  ...
+# Subtest: 统计 · 摘要卡与「分类占比」区**不在同一条 if/else 链**上（否则有账时占比卡整块不渲染）
+ok 143 - 统计 · 摘要卡与「分类占比」区**不在同一条 if/else 链**上（否则有账时占比卡整块不渲染）
+  ---
+  duration_ms: 0.569833
+  type: 'test'
+  ...
+# Subtest: 统计 · 有账时**分类占比数据齐备**（环形图扇区 + 排行榜行 · F-05-AC-02）
+ok 144 - 统计 · 有账时**分类占比数据齐备**（环形图扇区 + 排行榜行 · F-05-AC-02）
+  ---
+  duration_ms: 0.749917
+  type: 'test'
+  ...
+# Subtest: 详情 · **主编辑次删除**（D-200）：编辑是主按钮，删除是低强调次动作
+ok 145 - 详情 · **主编辑次删除**（D-200）：编辑是主按钮，删除是低强调次动作
+  ---
+  duration_ms: 0.500291
+  type: 'test'
+  ...
+# Subtest: 详情 · 删除成功后**回来源页**（从统计进来 → 回统计，不回首页 · F-01-AC-13）
+ok 146 - 详情 · 删除成功后**回来源页**（从统计进来 → 回统计，不回首页 · F-01-AC-13）
+  ---
+  duration_ms: 903.148542
+  type: 'test'
+  ...
+# Subtest: 记账设置 · B3 两行：本机账目数量读**真实条数**，备份说明**不承诺恢复**（D-210）
+ok 147 - 记账设置 · B3 两行：本机账目数量读**真实条数**，备份说明**不承诺恢复**（D-210）
+  ---
+  duration_ms: 1.868708
+  type: 'test'
+  ...
+# Subtest: i18n · 记账命名空间里**不许出现**内部术语「台账」（DoD 95）
+ok 148 - i18n · 记账命名空间里**不许出现**内部术语「台账」（DoD 95）
+  ---
+  duration_ms: 0.238042
+  type: 'test'
+  ...
+# Subtest: D-207 · 列表页：固定「新建待办」按钮**盒与文字相对内容区水平居中**、左右留白相等
+ok 149 - D-207 · 列表页：固定「新建待办」按钮**盒与文字相对内容区水平居中**、左右留白相等
+  ---
+  duration_ms: 2.780667
+  type: 'test'
+  ...
+# Subtest: D-207 · 录入页：「保存」按钮**居中同口径**，且吸底行**只留保存**（取消不挤占居中）
+ok 150 - D-207 · 录入页：「保存」按钮**居中同口径**，且吸底行**只留保存**（取消不挤占居中）
+  ---
+  duration_ms: 1.1865
+  type: 'test'
+  ...
+# Subtest: D-203 · 会话草稿：**显式「继续同一草稿」**，并给「重新开始」（F-01-AC-15 / AC-16）
+ok 151 - D-203 · 会话草稿：**显式「继续同一草稿」**，并给「重新开始」（F-01-AC-15 / AC-16）
+  ---
+  duration_ms: 2.460459
+  type: 'test'
+  ...
+# Subtest: D-203 · 「重新开始」：**先确认**；取消保原值，确认后空表（F-01-AC-16）
+ok 152 - D-203 · 「重新开始」：**先确认**；取消保原值，确认后空表（F-01-AC-16）
+  ---
+  duration_ms: 0.905291
+  type: 'test'
+  ...
+# Subtest: D-203 · **按 id 隔离**：编辑 B 的草稿**不影响**新建草稿 A（F-01-AC-17）
+ok 153 - D-203 · **按 id 隔离**：编辑 B 的草稿**不影响**新建草稿 A（F-01-AC-17）
+  ---
+  duration_ms: 0.56725
+  type: 'test'
+  ...
+# Subtest: D-203 · 保存成功后**下一次新增是空表**（F-01-AC-16 / AC-15）
+ok 154 - D-203 · 保存成功后**下一次新增是空表**（F-01-AC-16 / AC-15）
+  ---
+  duration_ms: 5.786375
+  type: 'test'
+  ...
+# Subtest: F-01-AC-20 · **保存失败保输入**、不报成功、也不新增条目
+ok 155 - F-01-AC-20 · **保存失败保输入**、不报成功、也不新增条目
+  ---
+  duration_ms: 0.983
+  type: 'test'
+  ...
+# Subtest: F-01-AC-20 · **编辑对象已消失** → 提示并回列表，**不偷偷另建记录**
+ok 156 - F-01-AC-20 · **编辑对象已消失** → 提示并回列表，**不偷偷另建记录**
+  ---
+  duration_ms: 1.533583
+  type: 'test'
+  ...
+# Subtest: F-01-AC-18 · **手填与显式选择受保护**：语音不得覆盖，且**有反馈**
+ok 157 - F-01-AC-18 · **手填与显式选择受保护**：语音不得覆盖，且**有反馈**
+  ---
+  duration_ms: 1.240167
+  type: 'test'
+  ...
+# Subtest: F-02-AC-13 · 筛选空态**给出路**：「查看以后 ›」/「查看已完成 ›」
+ok 158 - F-02-AC-13 · 筛选空态**给出路**：「查看以后 ›」/「查看已完成 ›」
+  ---
+  duration_ms: 2.954834
+  type: 'test'
+  ...
+# Subtest: D-204 · 列表页有**显名「设置」入口** → 设置中心的**待办分组**（D-210）
+ok 159 - D-204 · 列表页有**显名「设置」入口** → 设置中心的**待办分组**（D-210）
+  ---
+  duration_ms: 0.590958
+  type: 'test'
+  ...
+# Subtest: F-02-AC-16 · 设置往返**保来源**：离开前记滚动位置，回来后恢复
+ok 160 - F-02-AC-16 · 设置往返**保来源**：离开前记滚动位置，回来后恢复
+  ---
+  duration_ms: 0.397916
+  type: 'test'
+  ...
+# Subtest: D-168 · 麦克风权限被拒**三件套**：原因 + 「去设置」(`wx.openSetting`) + 手动出口
+ok 161 - D-168 · 麦克风权限被拒**三件套**：原因 + 「去设置」(`wx.openSetting`) + 手动出口
+  ---
+  duration_ms: 2.65625
+  type: 'test'
+  ...
+# Subtest: D-168 · 权限被拒后**入口置灰**并说明原因（不再反复弹权限框）
+ok 162 - D-168 · 权限被拒后**入口置灰**并说明原因（不再反复弹权限框）
+  ---
+  duration_ms: 0.858875
+  type: 'test'
+  ...
+# Subtest: F-07 · 导出执行页**只剩导出两个动作**（清除已完成 / 清空待办已移出）
+ok 163 - F-07 · 导出执行页**只剩导出两个动作**（清除已完成 / 清空待办已移出）
+  ---
+  duration_ms: 0.578334
+  type: 'test'
+  ...
+# Subtest: F-07 · 导出**用统一信封**：`updatedAt` = 存储原值、`exportedAt` = 导出时刻（移交核对 a）
+ok 164 - F-07 · 导出**用统一信封**：`updatedAt` = 存储原值、`exportedAt` = 导出时刻（移交核对 a）
+  ---
+  duration_ms: 2.447125
+  type: 'test'
+  ...
+# Subtest: F-07 · **复制失败不提示已复制**，并给「分享文件」这个替代出口
+ok 165 - F-07 · **复制失败不提示已复制**，并给「分享文件」这个替代出口
+  ---
+  duration_ms: 0.840042
+  type: 'test'
+  ...
+# Subtest: F-07 · **分享失败不提示已分享**（D-207）
+ok 166 - F-07 · **分享失败不提示已分享**（D-207）
+  ---
+  duration_ms: 1.206791
+  type: 'test'
+  ...
+# Subtest: F-07 · **读盘失败态不复用空态文案**（`isReadError()` 是唯一判据）
+ok 167 - F-07 · **读盘失败态不复用空态文案**（`isReadError()` 是唯一判据）
+  ---
+  duration_ms: 0.600458
+  type: 'test'
+  ...
+# Subtest: 移交核对 b · 设置中心清空后：**撤销上下文作废**（旧撤销不许复活）
+ok 168 - 移交核对 b · 设置中心清空后：**撤销上下文作废**（旧撤销不许复活）
+  ---
+  duration_ms: 2.394875
+  type: 'test'
+  ...
+# Subtest: 移交核对 b · 设置中心清空后：**会话草稿与语音临时态失效**
+ok 169 - 移交核对 b · 设置中心清空后：**会话草稿与语音临时态失效**
+  ---
+  duration_ms: 0.863833
+  type: 'test'
+  ...
+# Subtest: BUG-QA2-2 · 清空待办 → **栈外**残留草稿也作废（再进新增页是**空表** · F-07-AC-10）
+ok 170 - BUG-QA2-2 · 清空待办 → **栈外**残留草稿也作废（再进新增页是**空表** · F-07-AC-10）
+  ---
+  duration_ms: 1.445375
+  type: 'test'
+  ...
+# Subtest: BUG-QA2-2 同类点 · 清空后「保存后定位」交接值作废（不许对已清掉的待办报去向）
+ok 171 - BUG-QA2-2 同类点 · 清空后「保存后定位」交接值作废（不许对已清掉的待办报去向）
+  ---
+  duration_ms: 0.390959
+  type: 'test'
+  ...
+# Subtest: BUG-QA2-2 同类点 · 列表页「清除损坏数据」→ 撤销上下文 + 栈外草稿一并作废
+ok 172 - BUG-QA2-2 同类点 · 列表页「清除损坏数据」→ 撤销上下文 + 栈外草稿一并作废
+  ---
+  duration_ms: 1.96525
+  type: 'test'
+  ...
+# Subtest: F-01 · 已完成详情**不给编辑入口**（只读与取消完成）
+ok 173 - F-01 · 已完成详情**不给编辑入口**（只读与取消完成）
+  ---
+  duration_ms: 0.117458
+  type: 'test'
+  ...
+# Subtest: F-01-AC-19 · 语音的**手动出口回原表单**（不是固定跳今天 / 总览）
+ok 174 - F-01-AC-19 · 语音的**手动出口回原表单**（不是固定跳今天 / 总览）
+  ---
+  duration_ms: 0.330333
+  type: 'test'
+  ...
+# Subtest: F-01-AC-17 · 保存后**定位到那条真正归属的 tab**（不能被旧筛选藏住）
+ok 175 - F-01-AC-17 · 保存后**定位到那条真正归属的 tab**（不能被旧筛选藏住）
+  ---
+  duration_ms: 0.941834
+  type: 'test'
+  ...
+# Subtest: 首页 · **设置入口常驻**（空态 / 加载态 / 错误态都够得着）· T-004 移交项（F-01-AC-16）
+ok 176 - 首页 · **设置入口常驻**（空态 / 加载态 / 错误态都够得着）· T-004 移交项（F-01-AC-16）
+  ---
+  duration_ms: 1.0565
+  type: 'test'
+  ...
+# Subtest: 首页 · 空态也有「全部记录」出口 + 底部双通道固定可达（F-01-AC-15 · D-204）
+ok 177 - 首页 · 空态也有「全部记录」出口 + 底部双通道固定可达（F-01-AC-15 · D-204）
+  ---
+  duration_ms: 0.259333
+  type: 'test'
+  ...
+# Subtest: 首页 · **有目标但一条记录都没有** → 说清楚，且**不显示假进度**（F-01-AC-16）
+ok 178 - 首页 · **有目标但一条记录都没有** → 说清楚，且**不显示假进度**（F-01-AC-16）
+  ---
+  duration_ms: 3.887834
+  type: 'test'
+  ...
+# Subtest: 首页 · 双通道与设置入口**都带对来源**（F-02-AC-22 · D-210）
+ok 179 - 首页 · 双通道与设置入口**都带对来源**（F-02-AC-22 · D-210）
+  ---
+  duration_ms: 0.523042
+  type: 'test'
+  ...
+# Subtest: 记一笔 · **原值越界拒绝**，不被取整「救活」（F-02-AC-24）
+ok 180 - 记一笔 · **原值越界拒绝**，不被取整「救活」（F-02-AC-24）
+  ---
+  duration_ms: 1.484083
+  type: 'test'
+  ...
+# Subtest: 记一笔 · **取整口径不回归**（D-164）：135.55 斤 → 67800 g 且提示；148 磅 → 67132 g 不量化
+ok 181 - 记一笔 · **取整口径不回归**（D-164）：135.55 斤 → 67800 g 且提示；148 磅 → 67132 g 不量化
+  ---
+  duration_ms: 1.281917
+  type: 'test'
+  ...
+# Subtest: 记一笔 · **取消**按来源回，且**不落库**（F-02-AC-22 · D-203）
+ok 182 - 记一笔 · **取消**按来源回，且**不落库**（F-02-AC-22 · D-203）
+  ---
+  duration_ms: 1.052125
+  type: 'test'
+  ...
+# Subtest: 记一笔 · 保存**按来源返回**并**落一条**（F-02-AC-22 / F-02-AC-25）
+ok 183 - 记一笔 · 保存**按来源返回**并**落一条**（F-02-AC-22 / F-02-AC-25）
+  ---
+  duration_ms: 5.736041
+  type: 'test'
+  ...
+# Subtest: 语音 · **权限被拒三件套**：原因 + 「去设置」+ 手动出口，且**不反复申请**（D-168）
+ok 184 - 语音 · **权限被拒三件套**：原因 + 「去设置」+ 手动出口，且**不反复申请**（D-168）
+  ---
+  duration_ms: 3.176583
+  type: 'test'
+  ...
+# Subtest: 语音 · 权限被拒的**手动出口**回手填（D-168 三件套③ · F-03-AC-17）
+ok 185 - 语音 · 权限被拒的**手动出口**回手填（D-168 三件套③ · F-03-AC-17）
+  ---
+  duration_ms: 0.977667
+  type: 'test'
+  ...
+# Subtest: 语音 · **首页直存必须有日期**，**不暗补今天**（F-03-AC-18 · D-204）
+ok 186 - 语音 · **首页直存必须有日期**，**不暗补今天**（F-03-AC-18 · D-204）
+  ---
+  duration_ms: 0.690625
+  type: 'test'
+  ...
+# Subtest: 语音 · **两条路径的提交方式不同**（F-03-AC-17 · D-204）
+ok 187 - 语音 · **两条路径的提交方式不同**（F-03-AC-17 · D-204）
+  ---
+  duration_ms: 0.909875
+  type: 'test'
+  ...
+# Subtest: 语音 · **缺密钥返回后流程态保留**（T-003 接线）：`stage` 不变，只刷密钥状态
+ok 188 - 语音 · **缺密钥返回后流程态保留**（T-003 接线）：`stage` 不变，只刷密钥状态
+  ---
+  duration_ms: 0.509709
+  type: 'test'
+  ...
+# Subtest: 记一笔 · **语音回填：数值与单位同进同出**，且**不覆盖已手填**（F-03-AC-19 · F03-B9）
+ok 189 - 记一笔 · **语音回填：数值与单位同进同出**，且**不覆盖已手填**（F-03-AC-19 · F03-B9）
+  ---
+  duration_ms: 2.065583
+  type: 'test'
+  ...
+# Subtest: 趋势 · **记录次数随窗口**（F-04-AC-16 · D-204：标签写明口径）
+ok 190 - 趋势 · **记录次数随窗口**（F-04-AC-16 · D-204：标签写明口径）
+  ---
+  duration_ms: 1.853333
+  type: 'test'
+  ...
+# Subtest: 趋势 · **窗口空态**不称全库空，且**有恢复出口**（F-04-AC-17 · D-203）
+ok 191 - 趋势 · **窗口空态**不称全库空，且**有恢复出口**（F-04-AC-17 · D-203）
+  ---
+  duration_ms: 0.674084
+  type: 'test'
+  ...
+# Subtest: 趋势 · **缺测断线**：两点之间缺了日 → 画成两段（F-04-AC-18）
+ok 192 - 趋势 · **缺测断线**：两点之间缺了日 → 画成两段（F-04-AC-18）
+  ---
+  duration_ms: 0.592041
+  type: 'test'
+  ...
+# Subtest: 趋势 · **同日两条照常连**（缺测 ≠ 同一天两条 · F-04-AC-10）
+ok 193 - 趋势 · **同日两条照常连**（缺测 ≠ 同一天两条 · F-04-AC-10）
+  ---
+  duration_ms: 0.516459
+  type: 'test'
+  ...
+# Subtest: BUG-QA2-4 · 趋势主图有 **MA7 虚线参考线 + 图例**（F-04 §主图③ · 不足 2 条不画）
+ok 194 - BUG-QA2-4 · 趋势主图有 **MA7 虚线参考线 + 图例**（F-04 §主图③ · 不足 2 条不画）
+  ---
+  duration_ms: 0.993916
+  type: 'test'
+  ...
+# Subtest: E2E-BUG-weight-001 · 趋势页有**「设置」入口**，且**常驻**（不在状态分支里 · F-07-AC-17）
+ok 195 - E2E-BUG-weight-001 · 趋势页有**「设置」入口**，且**常驻**（不在状态分支里 · F-07-AC-17）
+  ---
+  duration_ms: 0.511708
+  type: 'test'
+  ...
+# Subtest: E2E-BUG-weight-001 · **「趋势→设置」来源链路**：去设置中心 → 返回回**原窗口与原滚动**（F-07-AC-14 / AC-17）
+ok 196 - E2E-BUG-weight-001 · **「趋势→设置」来源链路**：去设置中心 → 返回回**原窗口与原滚动**（F-07-AC-14 / AC-17）
+  ---
+  duration_ms: 1.577834
+  type: 'test'
+  ...
+# Subtest: E2E-BUG-weight-001 · 设置入口的**落点分组**正确（`?focus=weight` → 设置中心的「瘦了么」组 · IF-project-02）
+ok 197 - E2E-BUG-weight-001 · 设置入口的**落点分组**正确（`?focus=weight` → 设置中心的「瘦了么」组 · IF-project-02）
+  ---
+  duration_ms: 0.93425
+  type: 'test'
+  ...
+# Subtest: 设置 · **目标草稿隔离**：改身高 / 切单位**不许冲掉**目标草稿（F-05-AC-15 · D-203）
+ok 198 - 设置 · **目标草稿隔离**：改身高 / 切单位**不许冲掉**目标草稿（F-05-AC-15 · D-203）
+  ---
+  duration_ms: 3.136834
+  type: 'test'
+  ...
+# Subtest: 设置 · **取消目标编辑**丢草稿、回已保存值（**绝不提交** · F-05-AC-15）
+ok 199 - 设置 · **取消目标编辑**丢草稿、回已保存值（**绝不提交** · F-05-AC-15）
+  ---
+  duration_ms: 0.497334
+  type: 'test'
+  ...
+# Subtest: 设置 · **清除目标**先取消再确认：取消保目标，确认清空（F-05-AC-16）
+ok 200 - 设置 · **清除目标**先取消再确认：取消保目标，确认清空（F-05-AC-16）
+  ---
+  duration_ms: 1.448917
+  type: 'test'
+  ...
+# Subtest: 设置 · **清空输入框再「保存目标」也走二次确认**（不许绕过 F-05-AC-16 静默清目标）
+ok 201 - 设置 · **清空输入框再「保存目标」也走二次确认**（不许绕过 F-05-AC-16 静默清目标）
+  ---
+  duration_ms: 0.97075
+  type: 'test'
+  ...
+# Subtest: 详情 · **每个可改字段都有可见的「修改」入口**（D-204 · 字段核对）
+ok 202 - 详情 · **每个可改字段都有可见的「修改」入口**（D-204 · 字段核对）
+  ---
+  duration_ms: 0.203166
+  type: 'test'
+  ...
+# Subtest: 详情 · 「修改」进**同一套表单**并**定位到那一项**（D-204）
+ok 203 - 详情 · 「修改」进**同一套表单**并**定位到那一项**（D-204）
+  ---
+  duration_ms: 0.933625
+  type: 'test'
+  ...
+# Subtest: 列表 · **改期后定位并说清去了哪**（F-02-AC-23 / F-06-AC-14）
+ok 204 - 列表 · **改期后定位并说清去了哪**（F-02-AC-23 / F-06-AC-14）
+  ---
+  duration_ms: 1.047625
+  type: 'test'
+  ...
+# Subtest: 列表 · 删除后回**相邻行**，不是空白页（F-06-AC-15）
+ok 205 - 列表 · 删除后回**相邻行**，不是空白页（F-06-AC-15）
+  ---
+  duration_ms: 0.414792
+  type: 'test'
+  ...
+# Subtest: F-07-AC-16/19 · **七个页面都实现 `invalidateSessionState`**（设置中心清空后旧态失效）
+ok 206 - F-07-AC-16/19 · **七个页面都实现 `invalidateSessionState`**（设置中心清空后旧态失效）
+  ---
+  duration_ms: 1.380667
+  type: 'test'
+  ...
+1..206
+# tests 206
+# suites 0
+# pass 206
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1140.746916

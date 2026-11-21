@@ -1,0 +1,112 @@
+{
+ "path": "pages/weight/add",
+ "sel": {
+  ".page": [
+   {
+    "left": 0,
+    "top": 0,
+    "width": 375,
+    "height": 685.5,
+    "text": "体重公斤可填 10 ~ 500 公斤单位公斤 kg日期2026-11-15今天昨",
+    "cls": "page wt-page add-page"
+   }
+  ],
+  ".value-input": [
+   {
+    "left": 34,
+    "top": 51.5,
+    "width": 245,
+    "height": 60,
+    "text": "",
+    "cls": "value-input"
+   }
+  ],
+  ".value-unit": [
+   {
+    "left": 287,
+    "top": 58.5,
+    "width": 54,
+    "height": 46,
+    "text": "公斤",
+    "cls": "value-unit"
+   }
+  ],
+  ".value-row": [
+   {
+    "left": 34,
+    "top": 51.5,
+    "width": 307,
+    "height": 60,
+    "text": "公斤",
+    "cls": "value-row"
+   }
+  ],
+  ".value-card": [
+   {
+    "left": 16,
+    "top": 12,
+    "width": 343,
+    "height": 137.5,
+    "text": "体重公斤可填 10 ~ 500 公斤",
+    "cls": "card value-card"
+   }
+  ],
+  ".qdate": [
+   {
+    "left": 34,
+    "top": 315.5,
+    "width": 56,
+    "height": 46,
+    "text": "今天",
+    "cls": "qdate"
+   },
+   {
+    "left": 98,
+    "top": 315.5,
+    "width": 56,
+    "height": 46,
+    "text": "昨天",
+    "cls": "qdate"
+   },
+   {
+    "left": 162,
+    "top": 315.5,
+    "width": 56,
+    "height": 46,
+    "text": "前天",
+    "cls": "qdate"
+   }
+  ],
+  ".field-val": [
+   {
+    "left": 262.5234375,
+    "top": 271,
+    "width": 74.4765625,
+    "height": 21,
+    "text": "2026-11-15",
+    "cls": "field-val"
+   }
+  ],
+  ".unit-pick": [
+   {
+    "left": 271.71875,
+    "top": 171.5,
+    "width": 69.28125,
+    "height": 44,
+    "text": "公斤 kg",
+    "cls": "unit-pick"
+   }
+  ],
+  ".wt-actions": [],
+  ".btn-primary": [
+   {
+    "left": 131,
+    "top": 598,
+    "width": 228,
+    "height": 56,
+    "text": "保存",
+    "cls": "btn-primary save-btn disabled"
+   }
+  ]
+ }
+}

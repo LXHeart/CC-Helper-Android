@@ -1,0 +1,6 @@
+{
+  "page": "pages/overview/index",
+  "code": {
+    "reloadData": "function(...o){return t(this instanceof n?Reflect.construct(e,r(o),e):Reflect.apply(e,r(this),r(o)))}"
+  }
+}

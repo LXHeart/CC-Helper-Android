@@ -1,0 +1,149 @@
+TAP version 13
+# storageRemoveFailed shelf-life-manager-v1_prefs
+# Subtest: AD001 healthy; last read none
+ok 1 - AD001 healthy; last read none
+  ---
+  duration_ms: 72.4235
+  type: 'test'
+  ...
+# storageRemoveFailed shelf-life-manager-v1_prefs
+# Subtest: AD001 healthy; last read io
+ok 2 - AD001 healthy; last read io
+  ---
+  duration_ms: 6.399209
+  type: 'test'
+  ...
+# storageRemoveFailed shelf-life-manager-v1_prefs
+# Subtest: AD001 healthy; last read mismatch
+ok 3 - AD001 healthy; last read mismatch
+  ---
+  duration_ms: 5.06625
+  type: 'test'
+  ...
+# storageRemoveFailed shelf-life-manager-v1_prefs
+# Subtest: AD001 restricted; last read none
+ok 4 - AD001 restricted; last read none
+  ---
+  duration_ms: 5.922
+  type: 'test'
+  ...
+# storageRemoveFailed shelf-life-manager-v1_prefs
+# Subtest: AD001 restricted; last read io
+ok 5 - AD001 restricted; last read io
+  ---
+  duration_ms: 5.110958
+  type: 'test'
+  ...
+# storageRemoveFailed shelf-life-manager-v1_prefs
+# Subtest: AD001 restricted; last read mismatch
+ok 6 - AD001 restricted; last read mismatch
+  ---
+  duration_ms: 5.126959
+  type: 'test'
+  ...
+# Subtest: AD005 toggle held/fail/retry/commit
+ok 7 - AD005 toggle held/fail/retry/commit
+  ---
+  duration_ms: 6.821
+  type: 'test'
+  ...
+# Subtest: AD005 undo held/fail/retry/commit
+ok 8 - AD005 undo held/fail/retry/commit
+  ---
+  duration_ms: 4.877125
+  type: 'test'
+  ...
+# Subtest: AD005 uncomplete held/fail/retry/commit
+ok 9 - AD005 uncomplete held/fail/retry/commit
+  ---
+  duration_ms: 4.270708
+  type: 'test'
+  ...
+# local counter queued-off = []
+# Subtest: AD010 queued-off
+ok 10 - AD010 queued-off
+  ---
+  duration_ms: 4.179416
+  type: 'test'
+  ...
+# local counter queued-count = [2]
+# Subtest: AD010 queued-count
+ok 11 - AD010 queued-count
+  ---
+  duration_ms: 2.917167
+  type: 'test'
+  ...
+# local counter zero = [0]
+# Subtest: AD010 zero
+ok 12 - AD010 zero
+  ---
+  duration_ms: 2.702291
+  type: 'test'
+  ...
+# local counter missing = []
+# Subtest: AD010 missing
+ok 13 - AD010 missing
+  ---
+  duration_ms: 3.473541
+  type: 'test'
+  ...
+# local counter bad-flag = []
+# Subtest: AD010 bad-flag
+ok 14 - AD010 bad-flag
+  ---
+  duration_ms: 3.052917
+  type: 'test'
+  ...
+# local counter unreadable = []
+# Subtest: AD010 unreadable
+ok 15 - AD010 unreadable
+  ---
+  duration_ms: 2.977708
+  type: 'test'
+  ...
+# local counter snapshot-io = []
+# Subtest: AD010 snapshot-io
+ok 16 - AD010 snapshot-io
+  ---
+  duration_ms: 3.124792
+  type: 'test'
+  ...
+# local counter missing-count = []
+# Subtest: AD010 missing-count
+ok 17 - AD010 missing-count
+  ---
+  duration_ms: 2.892792
+  type: 'test'
+  ...
+# local counter cancel = []
+# Subtest: AD010 cancel
+ok 18 - AD010 cancel
+  ---
+  duration_ms: 2.54225
+  type: 'test'
+  ...
+# storageRemoveFailed shelf-life-manager-v1
+# local counter failed = []
+# Subtest: AD010 failed
+ok 19 - AD010 failed
+  ---
+  duration_ms: 3.311541
+  type: 'test'
+  ...
+# storageRemoveFailed shelf-life-manager-v1_clear_undo
+# local counter unknown-recovered = []
+# Subtest: AD010 unknown-recovered
+ok 20 - AD010 unknown-recovered
+  ---
+  duration_ms: 2.961792
+  type: 'test'
+  ...
+1..20
+# tests 20
+# suites 0
+# pass 20
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 209.5

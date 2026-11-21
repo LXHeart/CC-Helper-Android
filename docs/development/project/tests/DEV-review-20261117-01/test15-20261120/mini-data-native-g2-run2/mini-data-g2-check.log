@@ -1,0 +1,15 @@
+/Users/LXH/claude/CC Helper/docs/development/project/tests/DEV-review-20261117-01/test15-20261120/mini-data-g2-check.cjs:19
+ const result=await scan(final?'scanFinals':'scanAlerts');assert.equal(result.ok,true);assert.equal((final?result.finals:result.alerts).length,1);assert.equal((final?(await scan('scanFinals')).finals:(await scan('scanAlerts')).alerts.length,0);
+                                                                                                                                                                                                                                                  ^
+
+SyntaxError: missing ) after argument list
+    at wrapSafe (node:internal/modules/cjs/loader:1713:18)
+    at Module._compile (node:internal/modules/cjs/loader:1755:20)
+    at Object..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Function._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+    at node:internal/main/run_main_module:36:49
+
+Node.js v22.22.3

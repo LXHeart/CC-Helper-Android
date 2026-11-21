@@ -1,0 +1,1 @@
+function(){var a=getApp(),s=a._miniA3,db=JSON.parse(s.map[s.keys[0]]);db.weightSettings.unit='jin';s.map[s.keys[0]]=JSON.stringify(db);s.map[s.keys[2]]='sk-SYNTHETIC-AUTHOR';return a.reloadData({readOnly:true}).then(function(){return {state:'synthetic voice fixture ready',unit:'jin'};});}

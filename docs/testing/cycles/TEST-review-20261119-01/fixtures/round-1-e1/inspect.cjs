@@ -1,0 +1,1 @@
+const h=require('./e.cjs');(async()=>{let m=await h.connect();try{let p=await m.currentPage();h.save('TC045-e1-invalid-calendar-observed',{path:p.path,data:await p.data(),wxml:await(await p.$('.page')).wxml()});console.log((await p.data()).calTitle,(await p.data()).form,(await p.data()).calCells?.slice(0,3))}finally{await m.disconnect()}})()

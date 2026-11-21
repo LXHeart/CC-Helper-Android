@@ -1,0 +1,17 @@
+[
+  "miniprogram/i18n/index.js",
+  "miniprogram/pages/kit/collage.js",
+  "miniprogram/pages/kit/collage.json",
+  "miniprogram/pages/kit/collage.wxml",
+  "miniprogram/pages/kit/collage.wxss",
+  "miniprogram/pages/kit/img.js",
+  "miniprogram/pages/kit/img.json",
+  "miniprogram/pages/kit/img.wxml",
+  "miniprogram/pages/kit/img.wxss",
+  "miniprogram/pages/kit/index.js",
+  "miniprogram/pages/kit/index.json",
+  "miniprogram/pages/kit/index.wxml",
+  "miniprogram/pages/kit/index.wxss",
+  "miniprogram/utils/kit-img.js",
+  "miniprogram/utils/work-files.js"
+]

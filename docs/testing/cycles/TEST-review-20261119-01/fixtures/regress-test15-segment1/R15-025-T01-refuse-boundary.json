@@ -1,0 +1,66 @@
+{
+  "log": [
+    {
+      "at": 1795167962319,
+      "seq": 0,
+      "op": "privacy",
+      "mode": "success"
+    },
+    {
+      "at": 1795167962320,
+      "seq": 1,
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1",
+      "rule": "",
+      "label": ""
+    },
+    {
+      "at": 1795167962320,
+      "seq": 2,
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_prefs",
+      "rule": "",
+      "label": ""
+    },
+    {
+      "at": 1795167962321,
+      "seq": 3,
+      "op": "getStorageCallback",
+      "key": "shelf-life-manager-v1",
+      "type": "success"
+    },
+    {
+      "at": 1795167962321,
+      "seq": 4,
+      "op": "getStorageCallback",
+      "key": "shelf-life-manager-v1_prefs",
+      "type": "fail"
+    },
+    {
+      "at": 1795167962321,
+      "seq": 5,
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "rule": "",
+      "label": ""
+    },
+    {
+      "at": 1795167962322,
+      "seq": 6,
+      "op": "getStorageCallback",
+      "key": "shelf-life-manager-v1_todo",
+      "type": "success"
+    },
+    {
+      "at": 1795167962322,
+      "seq": 7,
+      "op": "toast",
+      "title": "待办数据读取失败，这次没有导出。请先到待办工具确认数据能读出来，再回来导出。"
+    }
+  ],
+  "pending": 0,
+  "holds": 0,
+  "rules": [],
+  "privacy": "success",
+  "outbound": 0
+}

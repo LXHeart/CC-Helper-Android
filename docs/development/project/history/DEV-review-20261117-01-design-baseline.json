@@ -1,0 +1,39 @@
+{
+  "schema": "fused-file-baseline-v1",
+  "algorithm": "sha256(utf8(LF.join(sorted_path + \":\" + sha256(file_bytes))));no-final-LF",
+  "path_base": "project-root",
+  "root": "/Users/LXH/claude/CC Helper",
+  "files": [
+    {
+      "path": "docs/development/project/architecture.md",
+      "size": 25850,
+      "sha256": "27176859560a667e3c4831bf15b8f99803807f4adc11378b412e0a0eb9bb9e78"
+    },
+    {
+      "path": "docs/development/project/data-model.md",
+      "size": 11525,
+      "sha256": "c23b7e97a25d437d90fba5e3de8f4d60587eee539fb09dfcc911cdc53ba165b8"
+    },
+    {
+      "path": "docs/development/project/history/DEV-review-20261117-01-architecture-changes.md",
+      "size": 8372,
+      "sha256": "38ded40de89e40074edba0f71a7c4ef114aa0bb03bf03f8dbd936eb25afcedbb"
+    },
+    {
+      "path": "docs/development/project/history/DEV-review-20261117-01-before/architecture-v1.2.md",
+      "size": 37792,
+      "sha256": "c1ed26db276072bfef325c473e37d7e889db335a0da8d38433d82526a5866896"
+    },
+    {
+      "path": "docs/development/project/history/DEV-review-20261117-01-before/data-model-v1.1.md",
+      "size": 13176,
+      "sha256": "3da0401e7dcae0ec0afe8b3b28c3d6d04c9fca97d5ef6a4663f125acf65e6e85"
+    },
+    {
+      "path": "docs/development/project/tasks/T-review-001.md",
+      "size": 14931,
+      "sha256": "6476fffaa2bd4faa52fb61806c7ea589db97c40efcac5585b12d8a7de6bff5b7"
+    }
+  ],
+  "aggregate_sha256": "50beb19f8f21f7c48934953bffc7218c1addd6141441feda3c2310462f86de2a"
+}

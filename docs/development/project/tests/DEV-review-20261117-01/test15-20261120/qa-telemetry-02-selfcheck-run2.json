@@ -1,0 +1,22 @@
+{
+  "run_id": "02-selfcheck-run2",
+  "command": [
+    "node",
+    "tools/selfcheck.js"
+  ],
+  "cwd": "/Users/LXH/claude/CC Helper",
+  "owner": "/root/qa_test15_intake",
+  "started_at": "2026-11-20T13:30:23.180971+08:00",
+  "input_manifest": "qa-telemetry-engineering-input-run2-baseline.json",
+  "input_aggregate": "48a9f74863ac20b1ca229f0636d9817058362499108609f709ad3feb4d7ff8a2",
+  "removed_environment_overrides": [],
+  "mutation_overrides": {},
+  "status": "FAIL",
+  "log": "qa-telemetry-02-selfcheck-run2.log",
+  "pid": 92332,
+  "ended_at": "2026-11-20T13:30:31.517616+08:00",
+  "exit_code": 1,
+  "input_changes_after": [],
+  "process_reaped": true,
+  "log_sha256": "b626dd41ef2fbbc35dde4c74d1f8944221fedd046f0dfabbdb83195551af6a3f"
+}

@@ -1,0 +1,4 @@
+{
+  "wxml": "<view class=\"card err-card\"><view class=\"err-t\">数据读取失败</view><view class=\"err-h\">数据可能已损坏。重试一下，或清空后重新开始</view><button class=\"btn-ghost retry-btn\">重试</button></view><custom-tab-bar/index><view class=\"tabbar\"><view class=\"slot on\" hover-class=\"slot-hover\"><image class=\"ico ico-on\" aria-label=\"首页\" aria-role=\"img\" src=\"/assets/icons/home.png\" mode=\"aspectFit\"></image><text class=\"lbl lbl-on\">首页</text></view><view class=\"fab-slot\"><view class=\"fab\" aria-label=\"添加物品\" hover-class=\"fab-hover\"><image class=\"fab-ico\" src=\"/assets/icons/plus.png\" mode=\"aspectFit\"></image></view></view><view class=\"slot\" hover-class=\"slot-hover\"><image class=\"ico\" aria-label=\"设置\" aria-role=\"img\" src=\"/assets/icons/sliders.png\" mode=\"aspectFit\"></image><text class=\"lbl\">设置</text></view></view></custom-tab-bar/index>",
+  "item": false
+}

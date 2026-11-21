@@ -1,0 +1,223 @@
+start=2026-11-18T10:47:55.519Z node=v22.22.3 temp=/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/qa-13-aUuM8a production=36
+
+BASE-M171 ["/Users/LXH/claude/CC Helper/docs/development/project/tests/DEV-review-20261117-01/qa-anchors-run.cjs","mini","save(DB, quiet)"]
+小程序守卫（minicheck）  2026-11-18 10:47:55
+仓库根     /private/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/qa-13-aUuM8a
+
+【A1 骨架齐全】
+
+【A2 L1 等价且可测】
+
+【A3 存储层合规（§14.4 ①③④⑤）】
+  ✓ save(DB, quiet) 的 fail 分支**不弹 toast** 但**必须 console.warn**
+
+【A4 迁移清单逐行落地（§14.4）】
+
+【A5 禁止项守卫】
+
+【A6 三闸不退步】
+
+==============================================
+✅ 小程序守卫全部通过
+BASE-M171 exit=0 signal=null
+
+BASE-M174 ["/Users/LXH/claude/CC Helper/docs/development/project/tests/DEV-review-20261117-01/qa-anchors-run.cjs","mini","「清空全部数据」**同时删除"]
+小程序守卫（minicheck）  2026-11-18 10:47:55
+仓库根     /private/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/qa-13-aUuM8a
+
+【A1 骨架齐全】
+
+【A2 L1 等价且可测】
+
+【A3 存储层合规（§14.4 ①③④⑤）】
+  ✓ 「清空全部数据」**同时删除 _corrupted 副本**（DoD 63 / §14.4 ④）
+
+【A4 迁移清单逐行落地（§14.4）】
+
+【A5 禁止项守卫】
+
+【A6 三闸不退步】
+
+==============================================
+✅ 小程序守卫全部通过
+BASE-M174 exit=0 signal=null
+
+BASE-M174 ["--test","--test-reporter=tap","--test-name-pattern=同时删掉.*corrupted","miniprogram/tests/storage.test.js"]
+TAP version 13
+# Subtest: clearAll：**同时删掉 `_corrupted` 副本**（DoD 63 / §14.4 ④；CR-009：返回结构化结果）
+ok 1 - clearAll：**同时删掉 `_corrupted` 副本**（DoD 63 / §14.4 ④；CR-009：返回结构化结果）
+  ---
+  duration_ms: 2.305875
+  type: 'test'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 76.040625
+BASE-M174 exit=0 signal=null
+
+BASE-M174 ["--test","--test-reporter=tap","--test-name-pattern=original delete failure corrupted","miniprogram/tests/review-a2-protocol.test.js"]
+TAP version 13
+# storageRemoveFailed shelf-life-manager-v1_corrupted
+# Subtest: DQ original delete failure corrupted restores all exact raw values and next legitimate writes survive cold read
+ok 1 - DQ original delete failure corrupted restores all exact raw values and next legitimate writes survive cold read
+  ---
+  duration_ms: 60.508375
+  type: 'test'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 127.6905
+BASE-M174 exit=0 signal=null
+
+BASE-M176 ["/Users/LXH/claude/CC Helper/docs/development/project/tests/DEV-review-20261117-01/qa-anchors-run.cjs","mini","主键用 wx.setStorage"]
+小程序守卫（minicheck）  2026-11-18 10:47:56
+仓库根     /private/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/qa-13-aUuM8a
+
+【A1 骨架齐全】
+
+【A2 L1 等价且可测】
+
+【A3 存储层合规（§14.4 ①③④⑤）】
+  ✓ 主键用 wx.setStorage（异步）、影子键用 wx.setStorageSync（同步）—— 顺序可保证
+
+【A4 迁移清单逐行落地（§14.4）】
+
+【A5 禁止项守卫】
+
+【A6 三闸不退步】
+
+==============================================
+✅ 小程序守卫全部通过
+BASE-M176 exit=0 signal=null
+
+BASE-M178 ["/Users/LXH/claude/CC Helper/docs/development/project/tests/DEV-review-20261117-01/qa-anchors-run.cjs","mini","冷启动落点恒定"]
+小程序守卫（minicheck）  2026-11-18 10:47:56
+仓库根     /private/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/qa-13-aUuM8a
+
+【A1 骨架齐全】
+
+【A2 L1 等价且可测】
+
+【A3 存储层合规（§14.4 ①③④⑤）】
+
+【A4 迁移清单逐行落地（§14.4）】
+  ✓ 冷启动落点恒定 = `app.json` 的 `pages[0]`（今日总览）；app.js **不做任何分流/跳转**
+
+【A5 禁止项守卫】
+
+【A6 三闸不退步】
+
+==============================================
+✅ 小程序守卫全部通过
+BASE-M178 exit=0 signal=null
+
+BASE-M178 ["/Users/LXH/claude/CC Helper/docs/development/project/tests/DEV-review-20261117-01/qa-anchors-run.cjs","routes"]
+routes=[[],[],[],[]]
+BASE-M178 exit=0 signal=null
+
+BASE-M218 ["--test","--test-reporter=tap","--test-name-pattern=默认分类保留","miniprogram/tests/storage.test.js"]
+TAP version 13
+# Subtest: clearAll：items **归零**，但**默认分类保留**（DoD 23）——清空后应用仍可用
+ok 1 - clearAll：items **归零**，但**默认分类保留**（DoD 23）——清空后应用仍可用
+  ---
+  duration_ms: 2.2395
+  type: 'test'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 77.756375
+BASE-M218 exit=0 signal=null
+
+BASE-M297 ["/Users/LXH/claude/CC Helper/docs/development/project/tests/DEV-review-20261117-01/qa-anchors-run.cjs","mini","零云函数：全仓"]
+小程序守卫（minicheck）  2026-11-18 10:47:56
+仓库根     /private/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/qa-13-aUuM8a
+
+【A1 骨架齐全】
+
+【A2 L1 等价且可测】
+
+【A3 存储层合规（§14.4 ①③④⑤）】
+
+【A4 迁移清单逐行落地（§14.4）】
+
+【A5 禁止项守卫】
+
+【A6 三闸不退步】
+  ✓ 零云函数：全仓**不得**出现 `wx.cloud` / 云环境常量 / cloudfunctions 目录（DoD 97）
+
+==============================================
+✅ 小程序守卫全部通过
+BASE-M297 exit=0 signal=null
+
+BASE-M338 ["/Users/LXH/claude/CC Helper/docs/development/project/tests/DEV-review-20261117-01/qa-anchors-run.cjs","docs"]
+node:assert:150
+  throw new AssertionError(obj);
+  ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+2 !== 1
+
+    at Object.<anonymous> (/Users/LXH/claude/CC Helper/docs/development/project/tests/DEV-review-20261117-01/qa-anchors-run.cjs:16:10)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Object..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Function._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+    at node:internal/main/run_main_module:36:49 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: 2,
+  expected: 1,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v22.22.3
+BASE-M338 exit=1 signal=null
+node:assert:150
+  throw new AssertionError(obj);
+  ^
+
+AssertionError [ERR_ASSERTION]: BASE-M338
+
+1 !== 0
+
+    at run (/Users/LXH/claude/CC Helper/docs/development/project/tests/DEV-review-20261117-01/qa-anchors-run.cjs:68:12)
+    at Object.<anonymous> (/Users/LXH/claude/CC Helper/docs/development/project/tests/DEV-review-20261117-01/qa-anchors-run.cjs:84:24)
+    at Module._compile (node:internal/modules/cjs/loader:1781:14)
+    at Object..js (node:internal/modules/cjs/loader:1913:10)
+    at Module.load (node:internal/modules/cjs/loader:1505:32)
+    at Function._load (node:internal/modules/cjs/loader:1309:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:254:19)
+    at Function.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:171:5)
+    at node:internal/main/run_main_module:36:49 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 1,
+  expected: 0,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v22.22.3
+runner_exit=1

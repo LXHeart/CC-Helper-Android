@@ -1,0 +1,19 @@
+{
+  "id": "clear-ignores-cancel",
+  "started_at": "2026-11-17T15:53:06.158042+08:00",
+  "ended_at": "2026-11-17T15:53:06.235115+08:00",
+  "source_sha256": "d9eac7f62ceec6eedfdd152d6a32e78472e8fdbd2058f85d01d50b78c8156754",
+  "exit": 1,
+  "expected": "FAIL",
+  "actual": "FAIL",
+  "selected": 1,
+  "excluded": 187,
+  "pass_lines": [],
+  "fail_lines": [
+    "  ✗ BUG-QA2-2/SUGGEST-2 · 待办的会话草稿表**不许回迁到页面模块**（必须留在 todo-store.js） → 取消清空必须保留所有原始数据"
+  ],
+  "mutated_modules_loaded": {
+    "miniprogram/pages/settings/index.js": 1
+  },
+  "control_passed": true
+}

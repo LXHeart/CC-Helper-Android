@@ -1,0 +1,38 @@
+[
+  {
+    "key": "shelf-life-manager-v1",
+    "exists": true,
+    "type": "string",
+    "value": "{\"schemaVersion\":5,\"threshold\":7,\"notify\":false,\"dnd\":false,\"analytics\":false,\"continuousMode\":false,\"categories\":[{\"id\":\"c_food\",\"name\":\"食品\",\"def\":true,\"order\":2},{\"id\":\"c_cos\",\"name\":\"化妆品\",\"def\":true,\"order\":1},{\"id\":\"c_med\",\"name\":\"药品\",\"def\":true,\"order\":3}],\"items\":[null,{\"id\":\"TR19-E2-clear-item\",\"name\":\"TR19-E2-clear-item\",\"cat\":\"c_food\",\"directExpiry\":\"2026-11-22\",\"createdAt\":1795104000000,\"alerted\":\"3|T3|T7|T15|T30\",\"ackAt\":null,\"handledAt\":null,\"demo\":false}],\"weights\":[{\"id\":\"TR19-E2-clear-bad-weight\",\"weightG\":\"bad\",\"unit\":\"kg\",\"date\":\"2026-11-20\",\"note\":\"TR19-E2旁记录\",\"source\":\"manual\",\"rawText\":\"\",\"createdAt\":1795104000000,\"edited\":false},{\"id\":\"TR19-E2-clear-weight\",\"weightG\":67500,\"unit\":\"kg\",\"date\":\"2026-11-20\",\"note\":\"TR19-E2旁记录\",\"source\":\"manual\",\"rawText\":\"\",\"createdAt\":1795104000000,\"edited\":false}],\"weightSettings\":{\"unit\":\"jin\",\"heightCm\":null,\"targetWeightG\":null,\"targetDate\":\"\",\"onboarded\":true},\"ledgerEntries\":[{\"id\":\"TR19-E2-clear-bad-ledger\",\"type\":\"expense\",\"amountFen\":\"bad\",\"categoryId\":\"food\",\"categoryName\":\"餐饮\",\"date\":\"2026-11-20\",\"note\":\"E2合成\",\"source\":\"voice\",\"rawText\":\"合成123.45元餐饮\",\"createdAt\":1795104000000,\"edited\":false},{\"id\":\"TR19-E2-clear-ledger\",\"type\":\"expense\",\"amountFen\":12345,\"categoryId\":\"food\",\"categoryName\":\"餐饮\",\"date\":\"2026-11-20\",\"note\":\"E2合成\",\"source\":\"voice\",\"rawText\":\"合成123.45元餐饮\",\"createdAt\":1795104000000,\"edited\":false}],\"deviceId\":\"TR19-E2\",\"lastCategory\":null,\"lastShelfByCat\":{}}"
+  },
+  {
+    "key": "shelf-life-manager-v1_prefs",
+    "exists": true,
+    "type": "string",
+    "value": "{\"analytics\":false,\"continuousMode\":false,\"notify\":false,\"dnd\":false,\"threshold\":7,\"deviceId\":\"TR19-E2\"}"
+  },
+  {
+    "key": "shelf-life-manager-v1_todo",
+    "exists": true,
+    "type": "string",
+    "value": "{\"version\":1,\"tasks\":[null,{\"id\":\"TR19-E2-clear-todo\",\"title\":\"TR19-E2-clear-todo\",\"dueISO\":\"2026-11-20\",\"repeat\":\"\",\"note\":\"TR19\",\"source\":\"manual\",\"done\":false,\"doneAt\":null,\"createdAt\":\"2026-11-19T21:00:31.090Z\"}],\"updatedAt\":1795122031109}"
+  },
+  {
+    "key": "shelf-life-manager-v1_corrupted",
+    "exists": true,
+    "type": "string",
+    "value": "TR19-E2-corrupt-raw"
+  },
+  {
+    "key": "shelf-life-manager-v1_aikey",
+    "exists": true,
+    "type": "string",
+    "value": "TR19-E2-synthetic-key"
+  },
+  {
+    "key": "shelf-life-manager-v1_clear_undo",
+    "exists": false,
+    "type": "string",
+    "value": ""
+  }
+]

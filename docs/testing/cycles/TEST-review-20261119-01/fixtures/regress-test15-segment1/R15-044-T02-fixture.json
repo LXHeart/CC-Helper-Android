@@ -1,0 +1,56 @@
+{
+  "db": {
+    "schemaVersion": 5,
+    "threshold": 7,
+    "notify": false,
+    "dnd": false,
+    "analytics": false,
+    "continuousMode": false,
+    "categories": [
+      {
+        "id": "c_food",
+        "name": "食品",
+        "def": true,
+        "order": 1
+      }
+    ],
+    "items": [],
+    "weights": [],
+    "weightSettings": {
+      "unit": "kg",
+      "heightCm": null,
+      "targetWeightG": null,
+      "targetDate": "",
+      "onboarded": true
+    },
+    "ledgerEntries": [],
+    "deviceId": "TR19-R15-segment1",
+    "lastCategory": null,
+    "lastShelfByCat": {}
+  },
+  "todo": [
+    {
+      "id": "TR19-R15-044legal-B",
+      "title": "TR19-R15-044legal-B",
+      "dueISO": "",
+      "repeat": "",
+      "note": "TR19-R15",
+      "source": "voice",
+      "done": false,
+      "doneAt": null,
+      "createdAt": "2026-11-20T00:00:00.000Z",
+      "rawText": "R15原始语音B"
+    },
+    {
+      "id": "TR19-R15-044legal-C",
+      "title": "TR19-R15-044legal-C",
+      "dueISO": "",
+      "repeat": "",
+      "note": "TR19-R15",
+      "source": "manual",
+      "done": false,
+      "doneAt": null,
+      "createdAt": "2026-11-20T00:00:00.000Z"
+    }
+  ]
+}

@@ -1,0 +1,59 @@
+{
+  "results": [
+    {
+      "index": 1,
+      "status": "failed",
+      "reason": "noPermission",
+      "text": "第 1 张：未授权相册"
+    },
+    {
+      "index": 2,
+      "status": "unattempted",
+      "reason": "noPermission",
+      "text": "第 2 张：未尝试（相册权限被拒）"
+    },
+    {
+      "index": 3,
+      "status": "unattempted",
+      "reason": "noPermission",
+      "text": "第 3 张：未尝试（相册权限被拒）"
+    },
+    {
+      "index": 4,
+      "status": "unattempted",
+      "reason": "noPermission",
+      "text": "第 4 张：未尝试（相册权限被拒）"
+    },
+    {
+      "index": 5,
+      "status": "unattempted",
+      "reason": "noPermission",
+      "text": "第 5 张：未尝试（相册权限被拒）"
+    },
+    {
+      "index": 6,
+      "status": "unattempted",
+      "reason": "noPermission",
+      "text": "第 6 张：未尝试（相册权限被拒）"
+    },
+    {
+      "index": 7,
+      "status": "unattempted",
+      "reason": "noPermission",
+      "text": "第 7 张：未尝试（相册权限被拒）"
+    },
+    {
+      "index": 8,
+      "status": "unattempted",
+      "reason": "noPermission",
+      "text": "第 8 张：未尝试（相册权限被拒）"
+    },
+    {
+      "index": 9,
+      "status": "unattempted",
+      "reason": "noPermission",
+      "text": "第 9 张：未尝试（相册权限被拒）"
+    }
+  ],
+  "summary": "成功 0 张 / 失败 1 张 / 未尝试 8 张（相册权限被拒）"
+}

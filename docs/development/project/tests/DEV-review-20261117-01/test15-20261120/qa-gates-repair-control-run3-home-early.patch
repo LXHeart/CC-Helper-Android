@@ -1,0 +1,11 @@
+--- miniprogram/pages/home/index.js
++++ miniprogram/pages/home/index.js
+@@ -112,7 +112,7 @@
+     this.catDeletedNotice = false;
+   },
+ 
+-  onShow(){
++  onShow(){ track.track("home_view", {});
+     const showVersion = this._showVersion = (this._showVersion || 0) + 1;
+     this._visible = true;
+     fmt.setNavTitle("home.title");

@@ -1,0 +1,10 @@
+{
+  "outcome": "fail",
+  "enabled": false,
+  "held": 1,
+  "maintenance": true,
+  "analytics": false,
+  "clearDone": "",
+  "events": [],
+  "recordsExact": true
+}

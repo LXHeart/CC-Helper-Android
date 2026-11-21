@@ -1,0 +1,26 @@
+{
+  "log": [
+    {
+      "op": "toast",
+      "title": "成功 9 张 / 失败 0 张"
+    },
+    {
+      "op": "toast",
+      "title": "成功 8 张 / 失败 1 张"
+    },
+    {
+      "op": "toast",
+      "title": "成功 8 张 / 失败 1 张"
+    },
+    {
+      "op": "toast",
+      "title": "成功 0 张 / 失败 9 张"
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo"
+    }
+  ],
+  "pending": 0,
+  "failKey": ""
+}

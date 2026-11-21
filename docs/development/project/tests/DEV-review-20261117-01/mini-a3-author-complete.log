@@ -1,0 +1,40 @@
+PASS voice before-ready onShow+ready persists 67500g
+PASS voice loaded onShow+ready persists 67500g
+PASS manual 135 jin survives preference/date/note return and cold reads 67500g
+PASS pristine preference refresh, explicit empty unit survives, key availability refresh
+PASS cancel closes unit then preserves overview instance; save route/count
+PASS cancel closes unit then preserves home instance; save route/count
+PASS cancel closes unit then preserves list instance; save route/count
+PASS cancel closes unit then preserves stats instance; save route/count
+PASS cancel closes unit then preserves edit instance; save route/count
+PASS reader/card/export preserve raw ledgerEntries amountFen null
+PASS reader/card/export preserve raw ledgerEntries amountFen 12345
+PASS reader/card/export preserve raw ledgerEntries amountFen 0
+PASS reader/card/export preserve raw ledgerEntries amountFen -1
+PASS reader/card/export preserve raw ledgerEntries amountFen 1.5
+PASS reader/card/export preserve raw ledgerEntries amountFen Infinity
+PASS reader/card/export preserve raw ledgerEntries amountFen NaN
+PASS reader/card/export preserve raw ledgerEntries id/type/date/object {"id":"","date":"2026-11-17","type":"expense","amountFen":12345}
+PASS reader/card/export preserve raw ledgerEntries id/type/date/object {"id":"l-1","date":"2026-11-17","type":"other","amountFen":12345}
+PASS reader/card/export preserve raw ledgerEntries id/type/date/object {"id":"l-1","date":"2026-02-30","type":"expense","amountFen":12345}
+PASS reader/card/export preserve raw ledgerEntries id/type/date/object {"id":"l-1","date":null,"type":"expense","amountFen":12345}
+PASS reader/card/export preserve raw ledgerEntries id/type/date/object null
+PASS reader/card/export preserve raw weights weightG null
+PASS reader/card/export preserve raw weights weightG 67500
+PASS reader/card/export preserve raw weights weightG 0
+PASS reader/card/export preserve raw weights weightG -1
+PASS reader/card/export preserve raw weights weightG 67500.5
+PASS reader/card/export preserve raw weights weightG Infinity
+PASS reader/card/export preserve raw weights weightG NaN
+PASS reader/card/export preserve raw weights id/date/unit/createdAt/object {"id":"","date":"2026-11-17","weightG":67500,"unit":"kg","createdAt":1}
+PASS reader/card/export preserve raw weights id/date/unit/createdAt/object {"id":"w-1","date":"2026-02-30","weightG":67500,"unit":"kg","createdAt":1}
+PASS reader/card/export preserve raw weights id/date/unit/createdAt/object {"id":"w-1","date":"2026-11-17","weightG":67500,"unit":"stone","createdAt":1}
+PASS reader/card/export preserve raw weights id/date/unit/createdAt/object {"id":"w-1","date":"2026-11-17","weightG":67500,"unit":"kg","createdAt":null}
+PASS reader/card/export preserve raw weights id/date/unit/createdAt/object {"id":"w-1","date":"2026-11-17","weightG":67500,"unit":"kg","createdAt":"1"}
+PASS reader/card/export preserve raw weights id/date/unit/createdAt/object null
+PASS present invalid collection weights keeps raw, card error, rejects lossy write/export
+PASS present invalid collection ledgerEntries keeps raw, card error, rejects lossy write/export
+PASS positive integers and error recovery
+PASS positive empty and error recovery
+PASS positive old-schema and error recovery
+{"result":"PASS","scenarioGroups":39,"node":"v22.22.3"}

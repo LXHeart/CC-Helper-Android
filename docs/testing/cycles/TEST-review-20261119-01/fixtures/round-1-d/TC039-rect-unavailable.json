@@ -1,0 +1,5 @@
+{
+  "attempt1": "evaluate Promise clone error",
+  "attempt2": "asynchronous selector callback not captured; received undefined",
+  "boundary": "no geometry assertion made; tree and screenshot are separate"
+}

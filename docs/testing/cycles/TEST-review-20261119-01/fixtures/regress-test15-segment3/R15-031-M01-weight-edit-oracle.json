@@ -1,0 +1,73 @@
+{
+  "source": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment3/R15-029-W02-overview-after.json",
+  "sha256": "6e9284c3ad32e77ba0561f94b605a062fe7ccc8b95c3b2f4b0c3caefba2cc3e8",
+  "time": "2026-11-20T12:40:21.698Z",
+  "localDate": "2026-11-20",
+  "pageId": 6638,
+  "expected": {
+    "itemError": false,
+    "itemActive": 0,
+    "itemExpired": 0,
+    "itemExpiring": 0,
+    "ledgerError": false,
+    "ledgerExpense": "¥0.00",
+    "ledgerIncome": "今日收入 ¥0.00",
+    "ledgerCountText": "今日 0 笔",
+    "todoError": false,
+    "todoDue": 0,
+    "todoOverdue": 0,
+    "weightError": false,
+    "weightUnit": "斤",
+    "weightLabel": "今日体重"
+  },
+  "actual": {
+    "itemError": false,
+    "itemActive": 0,
+    "itemExpired": 0,
+    "itemExpiring": 0,
+    "ledgerError": false,
+    "ledgerExpense": "¥0.00",
+    "ledgerIncome": "今日收入 ¥0.00",
+    "ledgerCountText": "今日 0 笔",
+    "todoError": false,
+    "todoDue": 0,
+    "todoOverdue": 0,
+    "weightError": false,
+    "weightUnit": "斤",
+    "weightLabel": "今日体重"
+  },
+  "independentValues": {
+    "ledgerIntegerFen": {
+      "expense": 0,
+      "income": 0,
+      "todayCount": 0,
+      "historyCount": 0
+    },
+    "weightLatestId": "TR19-R15-voice",
+    "weightG": 134000,
+    "weightValue": 268.0,
+    "deltaG": 66000,
+    "deltaValue": 132.0
+  },
+  "checks": {
+    "actualOverview": true,
+    "weightValueFromGrams": true,
+    "weightDeltaFromGramDifference": true,
+    "itemError": true,
+    "itemActive": true,
+    "itemExpired": true,
+    "itemExpiring": true,
+    "ledgerError": true,
+    "ledgerExpense": true,
+    "ledgerIncome": true,
+    "ledgerCountText": true,
+    "todoError": true,
+    "todoDue": true,
+    "todoOverdue": true,
+    "weightError": true,
+    "weightUnit": true,
+    "weightLabel": true
+  },
+  "status": "PASS",
+  "member": "weight-edit"
+}

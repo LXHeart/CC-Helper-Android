@@ -1,0 +1,20 @@
+{
+  "ledgerOverview": {
+    "expense": "¥123.45",
+    "count": "今日 1 笔"
+  },
+  "weightSavedPage": "pages/weight/index",
+  "weightRecords": [
+    {
+      "id": "w_1795167177678_u4rh60",
+      "weightG": 67500,
+      "unit": "kg",
+      "date": "2026-11-20",
+      "note": "",
+      "source": "manual",
+      "edited": false,
+      "rawText": "",
+      "createdAt": 1795167177678
+    }
+  ]
+}

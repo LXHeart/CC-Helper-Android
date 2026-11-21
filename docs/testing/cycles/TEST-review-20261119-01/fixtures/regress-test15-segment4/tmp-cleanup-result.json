@@ -1,0 +1,28 @@
+{
+  "time": "2026-11-20T14:41:11.124Z",
+  "paths": [
+    {
+      "path": "http://tmp/qptD2xxEOpLrff3ea56b219b95dd9b4d3a81c1ad8d4c.png",
+      "deleted": false,
+      "error": {
+        "errMsg": null,
+        "message": "unlinkSync:fail permission denied, open http://tmp/qptD2xxEOpLrff3ea56b219b95dd9b4d3a81c1ad8d4c.png",
+        "string": "Error: unlinkSync:fail permission denied, open http://tmp/qptD2xxEOpLrff3ea56b219b95dd9b4d3a81c1ad8d4c.png"
+      },
+      "existsAfter": true
+    },
+    {
+      "path": "http://tmp/QrpxvEGTiwxE952fc36ab880969dd758f5085aae0271.png",
+      "deleted": false,
+      "error": {
+        "errMsg": null,
+        "message": "unlinkSync:fail permission denied, open http://tmp/QrpxvEGTiwxE952fc36ab880969dd758f5085aae0271.png",
+        "string": "Error: unlinkSync:fail permission denied, open http://tmp/QrpxvEGTiwxE952fc36ab880969dd758f5085aae0271.png"
+      },
+      "existsAfter": true
+    }
+  ],
+  "hooks": [],
+  "maintenance": null,
+  "reloadPending": null
+}

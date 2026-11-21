@@ -1,0 +1,16 @@
+{
+  "ok": true,
+  "tool": "automation_evaluate",
+  "clientName": "Codex",
+  "result": {
+    "success": true,
+    "result": {
+      "result": {
+        "mode": "grid",
+        "ready": false,
+        "hasImg": false,
+        "imgs": []
+      }
+    }
+  }
+}

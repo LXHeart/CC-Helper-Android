@@ -1,0 +1,231 @@
+{
+  "schema": "fused-file-baseline-v1",
+  "algorithm": "sha256(utf8(LF.join(sorted_path + \":\" + sha256(file_bytes))));no-final-LF",
+  "path_base": "project-root",
+  "root": "/Users/LXH/claude/CC Helper",
+  "files": [
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-a3-02-M003-date-base.log",
+      "size": 319,
+      "sha256": "6544d9549c8699af744a8d248be446ef9bfaa886de63dc5155ae6ee4f230b107"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-a3-02-M003-date-mutant.log",
+      "size": 1059,
+      "sha256": "4f1a51ab6e235fed7375f3a2db103c3e0bbb93fe4b18d2eeac726ef4927853e1"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-a3-02-M003-note-base.log",
+      "size": 401,
+      "sha256": "0be887073894ad67e25a8a97f5270c84a375e9c10e951436dd03a5536a4340b4"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-a3-02-M003-note-mutant.log",
+      "size": 1203,
+      "sha256": "c52385872126eb3a917d237281ad34a0cf20efd1f630b59e1a31b21d56ac62b2"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-a3-02-M003-unit-base.log",
+      "size": 308,
+      "sha256": "d8292701149fbe40cff8118bef2a6cf6af80a7d18197fed6a47a9ce4533c3051"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-a3-02-M003-unit-mutant.log",
+      "size": 1188,
+      "sha256": "6b8451a63abe5756f6845e8805300ce5e22a3c8de5ec36ddcf4c161e507ddfdc"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-a3-02-before/review-a3-lifecycle.test.js",
+      "size": 8703,
+      "sha256": "6317db67082c82722887c15408e4892d870137b01baefe051af6db31ab9432e8"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-a3-02-change-coverage.json",
+      "size": 453,
+      "sha256": "9be355bf9c96c2b4d09b78f2790a13f10d97d015cba3fd44c7cb9bca8e8a1964"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-a3-02-checkpoint-node.md",
+      "size": 1870,
+      "sha256": "8df7b00ec38642d20540090d8b224c184740bd0d6659e11ca8e5a121fbd8a54e"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-a3-02-impact.log",
+      "size": 17545,
+      "sha256": "aee0c19b1104fb0fd1132e62eced07fcf1c55576effa4c86aa616e741b75eda5"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-a3-02-intent-first.log",
+      "size": 6584,
+      "sha256": "515c7d6ce32c67e687542b6916c5789b84d5c0cedb411aebad2bd0002cd40fd6"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-a3-02-native-continued.log",
+      "size": 16928,
+      "sha256": "8be5e42fea89a4e7c768248669543838e49602aef5e25bc1d7ca999d57ace7f2"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-a3-02-native-continued.py",
+      "size": 695,
+      "sha256": "17ddcb69b65c931a1a591a8d52cac1034547bd66736d5005e3c5009cd4933bf7"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-a3-02-native-final.js",
+      "size": 336,
+      "sha256": "0c04af42110b5c8d0e238c2c4046e8e935bfb3495e72c2125ee29fd1c4e99722"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-a3-02-native-fixture.js",
+      "size": 2951,
+      "sha256": "12125024c30a0aedcb5685c9a3ae6dfb8d15e3a4ac3f0d02f3dfdd591eca70b1"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-a3-02-native-persisted.js",
+      "size": 477,
+      "sha256": "68e2cb0b88a1866a7baf4cbc7df357757a038debf720080d3c070e42cdc0f922"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-a3-02-native-restore.js",
+      "size": 1124,
+      "sha256": "9c8fd76ffae83905aacfede64c29679b0ca0d667b6685da22795dd866690f89e"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-a3-02-native-state.js",
+      "size": 350,
+      "sha256": "276dbf9c9e7abde15c47ad0bb0ec21e90aa6c49119d75c12cf86bfef77ede08a"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-a3-02-native-voice-result.js",
+      "size": 348,
+      "sha256": "cc2b9c1454e9d370586018253316cfe24ad5ced1dc35b647c2510efcff6c5611"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-a3-02-native.log",
+      "size": 16554,
+      "sha256": "3623241aadee615cf45f4acf5ccb403d0ee89d2cd6cdf2bf774d6022b2a96cf6"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-a3-02-native.py",
+      "size": 685,
+      "sha256": "d32f907b929413c1c5faaec0e9c96a41de1eebbcbaea9f13ddd0b659733f01a5"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-a3-02-note-protected.png",
+      "size": 102763,
+      "sha256": "7df4648728cc039a9cb5e38c4c33fa38a93c94156bc2dfb0f366ebe9d608db8a"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-a3-02-original-repro.log",
+      "size": 559,
+      "sha256": "42ff4ade5907b5df2d3d2397aff9fa195cb516c6908932c5434930606ee961ba"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-a3-02-record.md",
+      "size": 11445,
+      "sha256": "939d280c89f503c1decf66d86f134d0a49378e109c62e35a7641ce62b0df07ce"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-a3-02-resume-verify.json",
+      "size": 119,
+      "sha256": "6009244e37004f829a52cf867c161a8502ddad52df40103e2701a6035404daa2"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-a3-02-reused-evidence.json",
+      "size": 1845,
+      "sha256": "b35cbd587ed5d7faaf94583e34049adbe9f82adca4f5ce72e71a5ea8e5c9466b"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-a3-02-sensitivity.cjs",
+      "size": 2130,
+      "sha256": "aa4aa1a6987efd90b959db87f80902e274f0616a5441771d3c5235959d1807fc"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-a3-02-sensitivity.log",
+      "size": 324,
+      "sha256": "357a0f64b9d6821f7cf43c6e7ee282c1d5bc2ff6e9f8e9b55cd067eb51c6b5f1"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-a3-02-source-after.json",
+      "size": 8022,
+      "sha256": "af5938ccf6ae7886dfb12cf11e4c5f02a7765129a12fc815612a5d8a76892b59"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-a3-02-source-before.json",
+      "size": 2575,
+      "sha256": "d94f40d5b8286ae8bc05686a4fd2cbd2ec3d07f51cfefea31f9af2f279756e1c"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-a3-02-test-baseline.json",
+      "size": 9737,
+      "sha256": "d5fef0dc7d2feef71a0cec797c3f9898528f4b2f51f2bb9db8fbfaabdf971002"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-a3-02-test-changes.diff",
+      "size": 1162,
+      "sha256": "ae9b2adfd01afec83630324c34c7f37df94ffd481fae1bfa7fa6d8b968bff0f4"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-a3-02-test-input-baseline.json",
+      "size": 8177,
+      "sha256": "d8c373978dd5b74282bb61c603a9c05e7316882d505e2c4a6512a5a3eac2034b"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-a3-02-test-snapshot/review-a3-02-intent.test.js",
+      "size": 9824,
+      "sha256": "af904de092be839c40080dd6b03beaad0f07421f202503f787053704fb9ed10e"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-a3-02-test-snapshot/review-a3-lifecycle.test.js",
+      "size": 8903,
+      "sha256": "55064906fb97b7fd275274dfb0e88df4d1965787c89a40ad70d3ab92076487c0"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-a3-02-unit-protected.png",
+      "size": 93446,
+      "sha256": "16c02f9915b637222056d777840b9f65d7b6a260f8474655c08e8323b580aa87"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-a3-02-visual.md",
+      "size": 1603,
+      "sha256": "1143c43ce9b311739ab1fcc347023fd05c985605d5d993524287ee93469f3538"
+    }
+  ],
+  "aggregate_sha256": "ab5640a4366e01ac54c78a84a39376acae8d85e4afc0b5f7d392800aa50bc431",
+  "frozen_at": "2026-11-17T08:41:51.233240+08:00",
+  "fix_attempt_id": "DEV-review-20261117-01-A3-02",
+  "source_aggregate": "b39a539f6e9fd9558d355c22f6551cd7d77bf5b25cad300c568cb7d99fef8e60",
+  "test_aggregate": "1bc014a83517a015e06daa7f6d5cb22115d01b34f1a285f44adca5a5a6ea3a0a",
+  "index_self_excluded": true,
+  "external_evidence_references": [
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-a3-independent.log",
+      "size": 16575,
+      "sha256": "2fd7de8dcc395b3af41a2990b0892ab1449f49ce5cbe46d6f854ee69cf198d63"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-a3-record.md",
+      "size": 11333,
+      "sha256": "fbe6e92b03483964251578a1ff566c3a4a3d67382efb443f0039e9bb32dba90c"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-a3-source-after.json",
+      "size": 7135,
+      "sha256": "ce67748f28be579bbab9ab9747a84c3ab7581fdd1367e62516fa9e76b0c1ef3c"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-a3-test-baseline.json",
+      "size": 9558,
+      "sha256": "e9fc6d085e5dc627ea0fd3c0e546bb947e9b1195d7c6a20b43925bbd78754d23"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/root-a3-02-rate-limit-checkpoint.md",
+      "size": 1697,
+      "sha256": "dac96c934e55a4032c8b936f791fafef8c28b8cf29dfec61e1c807d97ec78ef8"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/root-a3-02-recovery.jsonl",
+      "size": 5061,
+      "sha256": "2555ea4de743b0a0e0db7ea107a848c21e27a88bfe594d2c70b41ae53e872702"
+    }
+  ]
+}

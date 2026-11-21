@@ -1,0 +1,2244 @@
+{
+  "runId": "segment1-20261120",
+  "fileCount": 365,
+  "files": [
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/003-landing-timeline.json",
+      "bytes": 1755,
+      "sha256": "f0563251b638a67ca2809a8ff46473a7dfc2a4b2740f39075d343051a38af88e",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-002-L01-cancel-after.json",
+      "bytes": 14903,
+      "sha256": "3e4e8a2da30da16d70e38f499fecf7fba04dbc7719bd3dbb558b84c706cfbf66",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-002-L01-cancel-before.json",
+      "bytes": 14903,
+      "sha256": "e1cd4aacccab04a8bbb90e4b6ee79a8a09c12cd0a2bad9540a2dbcd8dd830230",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-002-L01-cancel-check.json",
+      "bytes": 61,
+      "sha256": "2153385410242ad5007c49eb0fa664868a644c751249910d4484a50190ad0515",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-002-L01-form.json",
+      "bytes": 22173,
+      "sha256": "590c07f68156495f9f9ec54ae3177e4b494d0054f238f4e7c437f3dd99ff1803",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-002-L01-overview.json",
+      "bytes": 14903,
+      "sha256": "1162160fd1e4b433e8a795c92af399738e4c631fff43bd93ef83f494c1a7cfef",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-002-L01-save-check.json",
+      "bytes": 64,
+      "sha256": "027767adfb3e053d15979e6e741987b5aadfc6e103f92bb95d0330c40eddf1d0",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-002-L01-saved.json",
+      "bytes": 21553,
+      "sha256": "1a3f4c7ad42552592e77a9bf0dd37b86a6a951e4101195cf152c0af8a3f8e431",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-003-T01-add-check.json",
+      "bytes": 75,
+      "sha256": "6fb7c897ef84d5e40de0337bd4bdcfbfca16fb693cb4bc87f30b19d5b17c5dd0",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-003-T01-added.json",
+      "bytes": 15488,
+      "sha256": "477fcb0594128f27f8689e9d7f2d10d5217b1c27c397f2aca14d5c46b0fda0cf",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-003-T01-cold-check.json",
+      "bytes": 63,
+      "sha256": "212e59c4d68c1611c801e9f90dfe9bd3ff6f43ceadda87d3c66dca6248b58cd9",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-003-T01-cold-pre-cold-boundary.json",
+      "bytes": 11821,
+      "sha256": "ded00368b7e1dc9b100222180958529b33eb7b205e9d4c364f94a847c77a701f",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-003-T01-cold-read.json",
+      "bytes": 15509,
+      "sha256": "c8c18b0c23019eeece74909f841f9e96cec94cf2ec7f11db51b2d22765b30503",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-003-T01-cold-refresh.stderr",
+      "bytes": 60,
+      "sha256": "71d4a82ff3f658d8fd13232286fe02145598dff6d0308fa65e8986829936aa37",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-003-T01-cold-refresh.stdout",
+      "bytes": 112,
+      "sha256": "0d3845742847e1ff9afaac4a8af00b8cb92a82d6ed54b7a0db690513804112b2",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-003-T01-counts-derived.json",
+      "bytes": 70,
+      "sha256": "c38458cf9144b990ba0ce93e6b41d2d4038816623722083a8dea6f41df081c3f",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-003-T01-done.json",
+      "bytes": 13417,
+      "sha256": "7e50bf9f3613c6b9019a32166de15922836c5956f024f28b34d8345992f28d49",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-003-T01-list-check.json",
+      "bytes": 93,
+      "sha256": "b9d7e044cdb3aab2d38747302f5710e6120c41e4a2cfab9867a2122b0fcd1df1",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-003-T01-listed.json",
+      "bytes": 13633,
+      "sha256": "ddd80a2187d5aa117b7dbe3d91ea0dc046cd154837fde0f43d71999b211932c7",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-003-T01-overview-done.json",
+      "bytes": 15509,
+      "sha256": "08cbe86699bf7de99f69b5bb72a019446c50a16b2cab2cb7bda3d36237e2b968",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-003-T01-overview-initial.json",
+      "bytes": 14903,
+      "sha256": "9e0eba42e86a9825deac1320e4fa0a00a6ca715a8051eee59395e752b5307ff6",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-003-T01-undo-check.json",
+      "bytes": 78,
+      "sha256": "d137eb03f5121317f74579c97e6624f6e81e202d5a09a680f2dc4bee2a8a1d8c",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-003-T01-undo.json",
+      "bytes": 13633,
+      "sha256": "4c15aebafd585ae96dfa776872826512858b566b245d04ef96cccce08ae2e4a8",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-004-W01-disabled-check.json",
+      "bytes": 58,
+      "sha256": "353fefe5db6e6c021182ca38167ba31699a1a6419b1cdb22a00eeda0b956b516",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-004-W01-disabled.json",
+      "bytes": 16391,
+      "sha256": "d93338ec417e9316c5a8725a2688ee19638eca200226f85f6633903825cca16f",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-004-W01-fresh.json",
+      "bytes": 16374,
+      "sha256": "947617d06f8fea9ca49f057699280ec08efa13eb8ef6813e9685d81437936e01",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-004-W01-input.json",
+      "bytes": 16381,
+      "sha256": "9ebdb51b7dc357290d710aa4f82c3064489b337b3f47cc54141132f189cc5bee",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-004-W01-overview.json",
+      "bytes": 15711,
+      "sha256": "8ac3517deb9ba7f5b04391896829854ae39871db10350945669a0e0d83df73fd",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-004-W01-save-check.json",
+      "bytes": 53,
+      "sha256": "86a4c6ad82acb335b7196b6f39a81c3854fdef62c88743bf9268e8974c264981",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-004-W01-saved.json",
+      "bytes": 15840,
+      "sha256": "9b10ce80ba2cb157987a4bae2e939065e8d8481eeceb0ce41488d9d95921137b",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-008-E01-a1-V01-shot.stdout",
+      "bytes": 309,
+      "sha256": "9468de8ea08b1e4ae5f8995d3e1d830797f7638a7c0d2e1da93cd1a3f20dfd36",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-008-E01-boundary.json",
+      "bytes": 2914,
+      "sha256": "cedf553f1717c82c75260fa5f5fa1e322cd0541a57445c564f0a5a9298bb7a06",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-008-E01-check.json",
+      "bytes": 194,
+      "sha256": "7267bbd5853d9159f2ad67dee46e1728b3e6150d660f5272048d019d953869de",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-008-E01-fixture.json",
+      "bytes": 2020,
+      "sha256": "6a6516f614b83e5ee3b4ff32012107d51d6b77bdc3e5fbbb7c54f6d83f3985ee",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-008-E01-group-check.json",
+      "bytes": 67,
+      "sha256": "15b2769e781d3baae07d132ce1052c1aa2ef12a9eb83eb360a4b8f238aa7a866",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-008-E01-group.json",
+      "bytes": 13077,
+      "sha256": "80ec701c0456bc6463e75d13b57853294167ee571a0e69b4b182c8949abf14cb",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-008-E01-init-pre-cold-boundary.json",
+      "bytes": 2694,
+      "sha256": "c67bb3af1e55fbd5bf80bc179c21d0880a78e47a645f4cb8db38493b2c078b2f",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-008-E01-init-refresh.stderr",
+      "bytes": 60,
+      "sha256": "71d4a82ff3f658d8fd13232286fe02145598dff6d0308fa65e8986829936aa37",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-008-E01-init-refresh.stdout",
+      "bytes": 112,
+      "sha256": "0d3845742847e1ff9afaac4a8af00b8cb92a82d6ed54b7a0db690513804112b2",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-008-E01-initial.json",
+      "bytes": 15197,
+      "sha256": "173804e06295ced6108fe2a5d2f5ed5529159aad039f3564c612ea8b8f252a3e",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-008-E01-payload.json",
+      "bytes": 1965,
+      "sha256": "1e77e81310ad40ce48345fcf48ea3f5dbf4c985c3fc00947341cb231c0c21b19",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-010-T01-a2-V01-shot.stdout",
+      "bytes": 309,
+      "sha256": "d15abed1576adc405ba0d1623a51ae5df87d7295b422f6a10842f7c15e4af924",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-010-T01-fixture.json",
+      "bytes": 1117,
+      "sha256": "bce35f0ac215f21c072b65a6543190459967b27b5f8f65b984ab71668f487cf3",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-010-T01-init-pre-cold-boundary.json",
+      "bytes": 3608,
+      "sha256": "08ddd5e83f4e2474db19d60b108607c464cddff656df7d29913796024573fb2e",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-010-T01-init-refresh.stderr",
+      "bytes": 60,
+      "sha256": "71d4a82ff3f658d8fd13232286fe02145598dff6d0308fa65e8986829936aa37",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-010-T01-init-refresh.stdout",
+      "bytes": 112,
+      "sha256": "0d3845742847e1ff9afaac4a8af00b8cb92a82d6ed54b7a0db690513804112b2",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-010-T01-initial.json",
+      "bytes": 14524,
+      "sha256": "b073a823e6e4c81d31302793297caabd7df6f86c72129c29cc9c43637f920ee1",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-010-T01-input-supp-boundary.json",
+      "bytes": 534,
+      "sha256": "f67db838fd78a5161fb1b9c8141a3307be80980794c0b39d0f53079ccfc9c705",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-010-T01-input-supp-check.json",
+      "bytes": 74,
+      "sha256": "136ac9216a51099b71540dc680d6ad4bd861db109d561769a30a2506ed0aa1d6",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-010-T01-input-supp-failed.json",
+      "bytes": 10581,
+      "sha256": "b3f302c29d35343c9fbb992ca27df98643c16ad51fe92c8a39e42b8d5ebbc515",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-010-T01-input-supp-fixture.json",
+      "bytes": 864,
+      "sha256": "0a688c9460c21898704994dceb69d146b8b7e7eb6750a94a9ff10d004ce15653",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-010-T01-input-supp-init-pre-cold-boundary.json",
+      "bytes": 2062,
+      "sha256": "a6b8086a68d115dba19f86329bd6a12c34c7c9465fc8e13ae82b9fdc4818b095",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-010-T01-input-supp-init-refresh.stderr",
+      "bytes": 60,
+      "sha256": "71d4a82ff3f658d8fd13232286fe02145598dff6d0308fa65e8986829936aa37",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-010-T01-input-supp-init-refresh.stdout",
+      "bytes": 112,
+      "sha256": "0d3845742847e1ff9afaac4a8af00b8cb92a82d6ed54b7a0db690513804112b2",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-010-T01-input-supp-initial.json",
+      "bytes": 14339,
+      "sha256": "8156e27d8ec3eb591ec835f4c36bc9e69ffa279ffc1912f336f2918f4993aa33",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-010-T01-refuse1-boundary.json",
+      "bytes": 534,
+      "sha256": "b13d596e1556a4308be17a17cda26ee8fa6fd9eb780748cab33feb36c389b709",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-010-T01-refuse1-check.json",
+      "bytes": 103,
+      "sha256": "ccabe7abe154c5a7c651de99670312387c7e36a6ae00031a69950df8fa2d86d9",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-010-T01-refuse1.json",
+      "bytes": 10694,
+      "sha256": "883b6ff87031e98419c02e5f8f4e8a769b339d200215e577a370b86368ee1c7a",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-010-T01-refuse2-boundary.json",
+      "bytes": 965,
+      "sha256": "fa7aff44937b768d433540b2e3dfd8417ab93c73d014b6afca67813950a516f6",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-010-T01-refuse2-check.json",
+      "bytes": 103,
+      "sha256": "ccabe7abe154c5a7c651de99670312387c7e36a6ae00031a69950df8fa2d86d9",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-010-T01-refuse2.json",
+      "bytes": 10694,
+      "sha256": "ddb6b666c1aff75fd73ee29f4a62495d40c5d7a873e2b040bea06cbe0c09ae76",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-010-T01-retry-boundary.json",
+      "bytes": 2133,
+      "sha256": "d068a8e011f290928495c6b28edfd492aff364200b19a8bd5966ee4e21b61b3e",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-010-T01-retry-check.json",
+      "bytes": 55,
+      "sha256": "bdb7cfa2919843d0427bc59b35ee408279bac2eed996ea61c491b84c704ed8d7",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-010-T01-retry.json",
+      "bytes": 15113,
+      "sha256": "437a9c4c2fb7839a0fd857af781da174d64c8f95ccd451edc847c5f16eaabdd4",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-010-T02-a2-V01-shot.stdout",
+      "bytes": 309,
+      "sha256": "01fe7b538236421964de06bbc4499d81fdc5f3976f1bdeb6f40fb010fba0cc11",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-010-T02-cold-check.json",
+      "bytes": 48,
+      "sha256": "024f9da24485afdedb005ddbcd8537b3374670b69796c1e1d7c2162795285c6a",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-010-T02-cold-pre-cold-boundary.json",
+      "bytes": 3997,
+      "sha256": "47f590ccc33f6cc318f0b172f71c8a59a988dedbed68addb3f024849b3ec1d6b",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-010-T02-cold-read.json",
+      "bytes": 14831,
+      "sha256": "c5fb9aae6a964b0950a129dee37260212332920acc799a74b535f41d5644c61f",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-010-T02-cold-refresh.stderr",
+      "bytes": 60,
+      "sha256": "71d4a82ff3f658d8fd13232286fe02145598dff6d0308fa65e8986829936aa37",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-010-T02-cold-refresh.stdout",
+      "bytes": 112,
+      "sha256": "0d3845742847e1ff9afaac4a8af00b8cb92a82d6ed54b7a0db690513804112b2",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-010-T02-failed-boundary.json",
+      "bytes": 2118,
+      "sha256": "9dfc94e8ce40d75fa1ce101aa4a2155758e8dbdcb509f7b56f20fdbc2d5a0926",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-010-T02-failed-check.json",
+      "bytes": 85,
+      "sha256": "580b22aa967692504593ac192cda6262fe50d1930471106ac4a739b7dc56c361",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-010-T02-failed.json",
+      "bytes": 10769,
+      "sha256": "1cbbd0543e52dbc9d252c1f955172440881acb9d3404df6b1d0fcab866922dbe",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-010-T02-fixture.json",
+      "bytes": 1133,
+      "sha256": "e25f2eb23e49db788509d54727067bb538f25bd6ae019d40506af7cb52efa5dc",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-010-T02-init-pre-cold-boundary.json",
+      "bytes": 2133,
+      "sha256": "d068a8e011f290928495c6b28edfd492aff364200b19a8bd5966ee4e21b61b3e",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-010-T02-init-refresh.stderr",
+      "bytes": 60,
+      "sha256": "71d4a82ff3f658d8fd13232286fe02145598dff6d0308fa65e8986829936aa37",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-010-T02-init-refresh.stdout",
+      "bytes": 112,
+      "sha256": "0d3845742847e1ff9afaac4a8af00b8cb92a82d6ed54b7a0db690513804112b2",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-010-T02-initial.json",
+      "bytes": 14540,
+      "sha256": "35a01df6cacdddee8e00a9f175aec20ff983eacea76b43e57ac925c6bf00be32",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-010-T02-input-supp-boundary.json",
+      "bytes": 1811,
+      "sha256": "f458622c8bb2ae2e06c6e32930cd772a7c341e5d1a094f096a8dbabc99e364f0",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-010-T02-input-supp-check.json",
+      "bytes": 74,
+      "sha256": "136ac9216a51099b71540dc680d6ad4bd861db109d561769a30a2506ed0aa1d6",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-010-T02-input-supp-failed.json",
+      "bytes": 10576,
+      "sha256": "147f4c8dedcba9e53cc3340bddb390e4e29389be1d79cd018b8e229dd443a32d",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-010-T02-input-supp-fixture.json",
+      "bytes": 864,
+      "sha256": "0a688c9460c21898704994dceb69d146b8b7e7eb6750a94a9ff10d004ce15653",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-010-T02-input-supp-init-pre-cold-boundary.json",
+      "bytes": 534,
+      "sha256": "f67db838fd78a5161fb1b9c8141a3307be80980794c0b39d0f53079ccfc9c705",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-010-T02-input-supp-init-refresh.stderr",
+      "bytes": 60,
+      "sha256": "71d4a82ff3f658d8fd13232286fe02145598dff6d0308fa65e8986829936aa37",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-010-T02-input-supp-init-refresh.stdout",
+      "bytes": 112,
+      "sha256": "0d3845742847e1ff9afaac4a8af00b8cb92a82d6ed54b7a0db690513804112b2",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-010-T02-input-supp-initial.json",
+      "bytes": 14339,
+      "sha256": "580b94060df072821afb5d88978052f9830485180801bd1b33e071a08909d764",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-010-T02-retry-check.json",
+      "bytes": 37,
+      "sha256": "74c6b1468f52b513cab965da08571a7cf574bca6801a0138855ea2ae6f389fdf",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-010-T02-retry.json",
+      "bytes": 12803,
+      "sha256": "e8626fd26177f4dbf256a36d15d1e79a60dfb38be03096d770c8f3abd8aa15ee",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-010-T02-second-check.json",
+      "bytes": 64,
+      "sha256": "7e6780b055013272e8890f24d02c6bac1458af949732d6749a4531d92e7f4f99",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-010-T02-second-write-boundary.json",
+      "bytes": 3997,
+      "sha256": "47f590ccc33f6cc318f0b172f71c8a59a988dedbed68addb3f024849b3ec1d6b",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-010-T02-second-write.json",
+      "bytes": 12258,
+      "sha256": "0e685ba61533f53311526afe6c15d7ba91fb90caabbf4ffd12bff197e039c1e1",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-010-T03-actual-check.json",
+      "bytes": 107,
+      "sha256": "3bcde01713d1338f4c7d142206099f4a37f7364043c6002a1ec253063a021d15",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-010-T03-actual-missing-boundary.json",
+      "bytes": 2062,
+      "sha256": "a6b8086a68d115dba19f86329bd6a12c34c7c9465fc8e13ae82b9fdc4818b095",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-010-T03-actual-missing-saved.json",
+      "bytes": 14490,
+      "sha256": "b98ffb6b8bffccfed6b9388293f1210c06c048aa3aac8c76c882cc56890d7dcf",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-010-T03-entry-diagnostic-boundary.json",
+      "bytes": 1110,
+      "sha256": "198e1efa33baa2e264cd15fce2b8f90043ad0275def568d1c3f9f8052d4001b0",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-010-T03-entry-diagnostic.json",
+      "bytes": 14097,
+      "sha256": "8b87c2ffa53a2efabc7c813e9abcaac9eadf8c937895a01dab3164b3af5c4bd9",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-010-T03-fixture.json",
+      "bytes": 587,
+      "sha256": "70102bb0028acc05ee339b9d6bc46f236dd664fb3e9d527bed45e6b6dca8ea7d",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-010-T03-init-pre-cold-boundary.json",
+      "bytes": 3459,
+      "sha256": "99bf664c4b3fbcf3f34db2dbcf064ff3723151cefd4e0c21f3d56efb7db8a9fc",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-010-T03-init-refresh.stderr",
+      "bytes": 60,
+      "sha256": "71d4a82ff3f658d8fd13232286fe02145598dff6d0308fa65e8986829936aa37",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-010-T03-init-refresh.stdout",
+      "bytes": 112,
+      "sha256": "0d3845742847e1ff9afaac4a8af00b8cb92a82d6ed54b7a0db690513804112b2",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-010-T03-initial.json",
+      "bytes": 14097,
+      "sha256": "1f2a93401c10edff4941ac308c83267b921092ffaa954920e7950c8aaf25223c",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-017-T01-a1-V01-shot.stdout",
+      "bytes": 309,
+      "sha256": "ec1624ba39c237b1e6dbf515005247c4864a5a04cc9278af823d348e3c6bb9d9",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-017-T01-boundary.json",
+      "bytes": 679,
+      "sha256": "6bc8c6d54a09d7202eaadda256e926117d8e5c4bd9c7be3c3f02ed4a54a68c35",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-017-T01-check.json",
+      "bytes": 135,
+      "sha256": "73e261d3c16c1e99a6fb1e71556982cbb33d47d383ad9e7acef0210e9dc4485a",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-017-T01-fixture.json",
+      "bytes": 613,
+      "sha256": "cebfc2a84ac92f01e90b7a5caef81d50485ef7931348fc8acdc6b03329070b5f",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-017-T01-init-pre-cold-boundary.json",
+      "bytes": 2914,
+      "sha256": "cedf553f1717c82c75260fa5f5fa1e322cd0541a57445c564f0a5a9298bb7a06",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-017-T01-init-refresh.stderr",
+      "bytes": 60,
+      "sha256": "71d4a82ff3f658d8fd13232286fe02145598dff6d0308fa65e8986829936aa37",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-017-T01-init-refresh.stdout",
+      "bytes": 112,
+      "sha256": "0d3845742847e1ff9afaac4a8af00b8cb92a82d6ed54b7a0db690513804112b2",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-017-T01-initial.json",
+      "bytes": 14099,
+      "sha256": "0ba8b8b0429deb7a01c319db7a3df5dc77b8788d14ae9d4d40650d4cb1c8cbe2",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-017-T01-list.json",
+      "bytes": 9813,
+      "sha256": "e11498f6111bf962af8888052ae1c11165b8c53eccc3790029ad923c7af7cf18",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-017-T01-overview.json",
+      "bytes": 14099,
+      "sha256": "8c35e4d3da84565f238fc8250d25075909d424b723a8474aff19db64bf4636a7",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-017-T02-a1-V01-shot.stdout",
+      "bytes": 309,
+      "sha256": "fce18cce4a0b8ceb6bb5be301686926381017c2ce643a6a8b1145e20fa827203",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-017-T02-boundary.json",
+      "bytes": 679,
+      "sha256": "f50f3f220e7555794f2836c60ea5f69755c71ffd7ece98bc84ba828c6922b155",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-017-T02-check.json",
+      "bytes": 135,
+      "sha256": "73e261d3c16c1e99a6fb1e71556982cbb33d47d383ad9e7acef0210e9dc4485a",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-017-T02-fixture.json",
+      "bytes": 1127,
+      "sha256": "77ecd3ca8666e8ba0ec5dc07bb9dc57643db9a1570f389c2eab3ea34bfef5bc3",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-017-T02-init-pre-cold-boundary.json",
+      "bytes": 679,
+      "sha256": "6bc8c6d54a09d7202eaadda256e926117d8e5c4bd9c7be3c3f02ed4a54a68c35",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-017-T02-init-refresh.stderr",
+      "bytes": 60,
+      "sha256": "71d4a82ff3f658d8fd13232286fe02145598dff6d0308fa65e8986829936aa37",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-017-T02-init-refresh.stdout",
+      "bytes": 112,
+      "sha256": "0d3845742847e1ff9afaac4a8af00b8cb92a82d6ed54b7a0db690513804112b2",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-017-T02-initial.json",
+      "bytes": 14513,
+      "sha256": "e00e14fe4825d82520d85a621e6c5583db0dae01fe284a820f2a4b6ce242c65d",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-017-T02-list.json",
+      "bytes": 10227,
+      "sha256": "9191d2bf6e3a8ef0a6dab2066e050268e6ab20f68bc34c0b7819e40ce3b1d849",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-017-T02-overview.json",
+      "bytes": 14513,
+      "sha256": "c9a82085a2fc6af331781acf932b500590ec00c7db95a0cd43ed0f03d5111325",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-017-T03-boundary.json",
+      "bytes": 679,
+      "sha256": "3533ef79984fc0a0ee8a6364e47671426a5bfc5085ef9e1995a2e0a56054150b",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-017-T03-check.json",
+      "bytes": 85,
+      "sha256": "acb07a9e27313a9392b12656fbd11c05d8f9f192d18f8aa2423a79395dc67ab1",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-017-T03-fixture.json",
+      "bytes": 1119,
+      "sha256": "ccdd52e782f526c5f6d451f5b789fc327488fc5fcc982a2f1d10ba4f2dd3a0d9",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-017-T03-init-pre-cold-boundary.json",
+      "bytes": 679,
+      "sha256": "f50f3f220e7555794f2836c60ea5f69755c71ffd7ece98bc84ba828c6922b155",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-017-T03-init-refresh.stderr",
+      "bytes": 60,
+      "sha256": "71d4a82ff3f658d8fd13232286fe02145598dff6d0308fa65e8986829936aa37",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-017-T03-init-refresh.stdout",
+      "bytes": 112,
+      "sha256": "0d3845742847e1ff9afaac4a8af00b8cb92a82d6ed54b7a0db690513804112b2",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-017-T03-initial.json",
+      "bytes": 14524,
+      "sha256": "20a4d82bdceac187863044d1cc8f71deeb21841e7303bd07bba308a240cce8ab",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-017-T03-list.json",
+      "bytes": 12159,
+      "sha256": "38054a8511e672b719280d4d80d48c72197712c2b113077b8dd1bc31fa747800",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-017-T03-overview.json",
+      "bytes": 14524,
+      "sha256": "8eadbbf024354bafa4b902916b7ae02788732abe3dcf9e457f42194d3df72cfb",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-017-T04-bare-pre-cold-boundary.json",
+      "bytes": 101,
+      "sha256": "4249d66ef47beea38304a2a810bb4805b6931ec962be4c24fdb6ef6ed9570c9a",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-017-T04-bare-refresh.stderr",
+      "bytes": 60,
+      "sha256": "71d4a82ff3f658d8fd13232286fe02145598dff6d0308fa65e8986829936aa37",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-017-T04-bare-refresh.stdout",
+      "bytes": 112,
+      "sha256": "0d3845742847e1ff9afaac4a8af00b8cb92a82d6ed54b7a0db690513804112b2",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-017-T04-boundary.json",
+      "bytes": 679,
+      "sha256": "1bd3284ff51863f8e6d2f771ae6192f5cad5b23d9c9ce5599a48630d3165da4e",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-017-T04-check.json",
+      "bytes": 85,
+      "sha256": "acb07a9e27313a9392b12656fbd11c05d8f9f192d18f8aa2423a79395dc67ab1",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-017-T04-detail-diagnostic.json",
+      "bytes": 10240,
+      "sha256": "de1572fcf3c95b34ed85e55195f2d938373a12020e89a38dcd588d36d924b92c",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-017-T04-edit-check.json",
+      "bytes": 74,
+      "sha256": "7ff9aaea3789566171fdcd0b5f46e1688566f1f1c19a830dc2e857166ed5fd4b",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-017-T04-edited.json",
+      "bytes": 10622,
+      "sha256": "a858d5458ebd830413064db886f981410175b21ceea01cdcb19c9505ad445f5b",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-017-T04-fixture.json",
+      "bytes": 1049,
+      "sha256": "4cb29abbfd3f2386cad850691e6f13bcb5b7b5772f487fab89942d7e72a8bfbb",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-017-T04-init-pre-cold-boundary.json",
+      "bytes": 679,
+      "sha256": "3533ef79984fc0a0ee8a6364e47671426a5bfc5085ef9e1995a2e0a56054150b",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-017-T04-init-refresh.stderr",
+      "bytes": 60,
+      "sha256": "71d4a82ff3f658d8fd13232286fe02145598dff6d0308fa65e8986829936aa37",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-017-T04-init-refresh.stdout",
+      "bytes": 112,
+      "sha256": "0d3845742847e1ff9afaac4a8af00b8cb92a82d6ed54b7a0db690513804112b2",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-017-T04-initial.json",
+      "bytes": 14470,
+      "sha256": "892c4a51d55f68655714e509aeb11878ab713fc4a44eec0fb82f80138d799c5a",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-017-T04-list.json",
+      "bytes": 12051,
+      "sha256": "29ae1cab641f92205e23109cdf482a55cc4a901abc79e4a863602b52d0bb8831",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-017-T04-overview.json",
+      "bytes": 14416,
+      "sha256": "8fa0756cca6a4fa41491a9a1e2f34d90b5d7aad22becd1e323718f47d52cb06c",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-017-T04-side-normalization.json",
+      "bytes": 700,
+      "sha256": "989addbc8fb03fd761054ebeba4a7bc4cdcfd02cb3195aa3ffd912a6ebbb17ec",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-L01-cold-check.json",
+      "bytes": 23,
+      "sha256": "267e44bb276db4cb6205f58f5d3d367bdd5dd67bc64912f71d7435f82f2eeeb8",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-L01-cold-contrast-pre-cold-boundary.json",
+      "bytes": 2420,
+      "sha256": "f90f57e5076afda0d184667ca806548a89ccbd39290b6349ecb7c00aa5c06e9f",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-L01-cold-contrast-refresh.stderr",
+      "bytes": 60,
+      "sha256": "71d4a82ff3f658d8fd13232286fe02145598dff6d0308fa65e8986829936aa37",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-L01-cold-contrast-refresh.stdout",
+      "bytes": 112,
+      "sha256": "0d3845742847e1ff9afaac4a8af00b8cb92a82d6ed54b7a0db690513804112b2",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-L01-cold-read.json",
+      "bytes": 14701,
+      "sha256": "94c60b04f453da7582c3b924102cc70318f35d4a0991a373850d91574d845c1b",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-L01-fixture.json",
+      "bytes": 1376,
+      "sha256": "01605f11e6a62cb9f9b864347e21bae967695ff5587517ca0640e86b341500b6",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-L01-init-pre-cold-boundary.json",
+      "bytes": 1780,
+      "sha256": "a8c957134b44060bb49b63650300123d8b659bb97357742dc9ec1d44263c6071",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-L01-init-refresh.stderr",
+      "bytes": 60,
+      "sha256": "71d4a82ff3f658d8fd13232286fe02145598dff6d0308fa65e8986829936aa37",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-L01-init-refresh.stdout",
+      "bytes": 112,
+      "sha256": "0d3845742847e1ff9afaac4a8af00b8cb92a82d6ed54b7a0db690513804112b2",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-L01-initial.json",
+      "bytes": 14663,
+      "sha256": "682316155f92feaf20eb133028e1045fbe8e7ff4bd4ef543bd60b5671fa49ff4",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-L01-refuse1-boundary.json",
+      "bytes": 950,
+      "sha256": "a44f31712089640365bf95db8dc6be89dbd684b3696a78e3ecb35b5ef8211523",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-L01-refuse1-check.json",
+      "bytes": 81,
+      "sha256": "cb60640b52b3b1a4913db3c9227d3130ad92f9f499749abeacf895d2c234c474",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-L01-refuse1-raw.json",
+      "bytes": 3702,
+      "sha256": "730baf1be304125aa2a61486a2fc33254b1d38a4daf0a26097595820b5377c20",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-L01-refuse2-boundary.json",
+      "bytes": 950,
+      "sha256": "f761922a1a99630e10cc78578d2bd40343a21d55999da310e3e02410e43dc8e9",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-L01-refuse2-check.json",
+      "bytes": 81,
+      "sha256": "cb60640b52b3b1a4913db3c9227d3130ad92f9f499749abeacf895d2c234c474",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-L01-refuse2-raw.json",
+      "bytes": 3702,
+      "sha256": "730baf1be304125aa2a61486a2fc33254b1d38a4daf0a26097595820b5377c20",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-L01-third-boundary.json",
+      "bytes": 2420,
+      "sha256": "f90f57e5076afda0d184667ca806548a89ccbd39290b6349ecb7c00aa5c06e9f",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-L01-third-check.json",
+      "bytes": 127,
+      "sha256": "368911c4b2628e04c2dc8a4a64cb388e619b80b7f593c2cad435bb3a25441483",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-L01-third-raw.json",
+      "bytes": 5251,
+      "sha256": "3490bd00d9c790732e868791f7a97777de4619130f24ff2745a1c34309fbfb19",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-L02-cold-check.json",
+      "bytes": 23,
+      "sha256": "267e44bb276db4cb6205f58f5d3d367bdd5dd67bc64912f71d7435f82f2eeeb8",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-L02-cold-contrast-pre-cold-boundary.json",
+      "bytes": 2420,
+      "sha256": "18e2aa7b49909b3520a504d336222dcbe8bf7a4b8cfc9f1c10bffc891093686d",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-L02-cold-contrast-refresh.stderr",
+      "bytes": 60,
+      "sha256": "71d4a82ff3f658d8fd13232286fe02145598dff6d0308fa65e8986829936aa37",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-L02-cold-contrast-refresh.stdout",
+      "bytes": 112,
+      "sha256": "0d3845742847e1ff9afaac4a8af00b8cb92a82d6ed54b7a0db690513804112b2",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-L02-cold-read.json",
+      "bytes": 14701,
+      "sha256": "523b4552bdab72be8bba9cb13ab5a0214933e4ec8f2b2e29cfc3e06140270f90",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-L02-fixture.json",
+      "bytes": 1376,
+      "sha256": "e4e5c18928574bd4aed49d443a803d7c3968b55e9aa3e4195457061f85e57274",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-L02-init-pre-cold-boundary.json",
+      "bytes": 101,
+      "sha256": "4249d66ef47beea38304a2a810bb4805b6931ec962be4c24fdb6ef6ed9570c9a",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-L02-init-refresh.stderr",
+      "bytes": 60,
+      "sha256": "71d4a82ff3f658d8fd13232286fe02145598dff6d0308fa65e8986829936aa37",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-L02-init-refresh.stdout",
+      "bytes": 112,
+      "sha256": "0d3845742847e1ff9afaac4a8af00b8cb92a82d6ed54b7a0db690513804112b2",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-L02-initial.json",
+      "bytes": 14661,
+      "sha256": "5406e90cdd2ed8e5daaf886aa0450ecd445fd87565990d828a279bcbba8e5455",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-L02-refuse1-boundary.json",
+      "bytes": 950,
+      "sha256": "3138f5c8e125edbb79faa5cab4e6751b473c0bd9a0ea1a88d060c23f0e068391",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-L02-refuse1-check.json",
+      "bytes": 81,
+      "sha256": "cb60640b52b3b1a4913db3c9227d3130ad92f9f499749abeacf895d2c234c474",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-L02-refuse1-raw.json",
+      "bytes": 3698,
+      "sha256": "fc6034f75e6c41ee6016d45fea00fd518ed556238b9bb841db89965ae516d04d",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-L02-refuse2-boundary.json",
+      "bytes": 950,
+      "sha256": "685a8170e0b98ff6145ca08a6f6cde3ebf634c7b6b31a5fd832e941c7a64d708",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-L02-refuse2-check.json",
+      "bytes": 81,
+      "sha256": "cb60640b52b3b1a4913db3c9227d3130ad92f9f499749abeacf895d2c234c474",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-L02-refuse2-raw.json",
+      "bytes": 3698,
+      "sha256": "fc6034f75e6c41ee6016d45fea00fd518ed556238b9bb841db89965ae516d04d",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-L02-third-boundary.json",
+      "bytes": 2420,
+      "sha256": "18e2aa7b49909b3520a504d336222dcbe8bf7a4b8cfc9f1c10bffc891093686d",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-L02-third-check.json",
+      "bytes": 127,
+      "sha256": "368911c4b2628e04c2dc8a4a64cb388e619b80b7f593c2cad435bb3a25441483",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-L02-third-raw.json",
+      "bytes": 5251,
+      "sha256": "1f49c932623885b3f7765f008691f59b94e9d60895ebd3e9c9967d84deef4999",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-Q01-cold-check.json",
+      "bytes": 45,
+      "sha256": "0cd50316e1d89382f0c1a734a2e8d29e99ee74182d8d95040dae6503ec9fdc5a",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-Q01-cold-pre-cold-boundary.json",
+      "bytes": 5987,
+      "sha256": "e66e3841c073107c2932dd10a662c22020d298cef0ae5e62f04313a1b7ed0a59",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-Q01-cold-read.json",
+      "bytes": 14523,
+      "sha256": "74b668f67c83a56f5eb455784aa57c710a6cec7dcd15fe19ec69e66ff6eb2877",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-Q01-cold-refresh.stderr",
+      "bytes": 60,
+      "sha256": "71d4a82ff3f658d8fd13232286fe02145598dff6d0308fa65e8986829936aa37",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-Q01-cold-refresh.stdout",
+      "bytes": 112,
+      "sha256": "0d3845742847e1ff9afaac4a8af00b8cb92a82d6ed54b7a0db690513804112b2",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-Q01-completed-boundary.json",
+      "bytes": 4108,
+      "sha256": "c0eb7f6e7643b568c084d105eff82818599d91422b09b728c5b4ea366f747c65",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-Q01-completed-check.json",
+      "bytes": 194,
+      "sha256": "8c92b9f37efd641bf3ba02be75b7b7cb80cf9fa1c5079ec089e039fdb8410cd5",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-Q01-fixture.json",
+      "bytes": 882,
+      "sha256": "474a165594a95816396387b239eb2a34ec96ed4b6689b53461048a35991357df",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-Q01-held-boundary.json",
+      "bytes": 881,
+      "sha256": "7e70f092d73de276aaf7bdab4f36d638e5144be143acd9950be3ef09fc2a0a69",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-Q01-held-check.json",
+      "bytes": 84,
+      "sha256": "6f1313948525e47b8f45a625a24a05b447ce7d020ea8aa7948f4b9a4e77438c4",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-Q01-init-pre-cold-boundary.json",
+      "bytes": 101,
+      "sha256": "4249d66ef47beea38304a2a810bb4805b6931ec962be4c24fdb6ef6ed9570c9a",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-Q01-init-refresh.stderr",
+      "bytes": 60,
+      "sha256": "71d4a82ff3f658d8fd13232286fe02145598dff6d0308fa65e8986829936aa37",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-Q01-init-refresh.stdout",
+      "bytes": 112,
+      "sha256": "0d3845742847e1ff9afaac4a8af00b8cb92a82d6ed54b7a0db690513804112b2",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-Q01-initial.json",
+      "bytes": 14357,
+      "sha256": "e6f73c4e02d0af117192c271c8a740e2b7ae4045f819caaa1dd9d29ae0a88196",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-Q01-payload.json",
+      "bytes": 932,
+      "sha256": "cd0c6b767ce0d37ba6f013323d926a543b697ef6f7c09aefe221c52fe91a24c9",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-Q01-queued-boundary.json",
+      "bytes": 1242,
+      "sha256": "b132a61379add293df3a16c6719ebd73316e3c3c83ab2b7171b25eaf30df97f2",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-Q01-queued-check.json",
+      "bytes": 103,
+      "sha256": "baa59bc8c7023ec26b5bf55423f280ff1c99a569d5118412c53b483a40d6b21d",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-Q01-second-check.json",
+      "bytes": 67,
+      "sha256": "cc9ed8d438bc7e09f7643a00d1582d01c2a89cae46ef5ba90c1112466563a865",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-Q01-second-write-boundary.json",
+      "bytes": 5987,
+      "sha256": "e66e3841c073107c2932dd10a662c22020d298cef0ae5e62f04313a1b7ed0a59",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-Q01-second-write.json",
+      "bytes": 12415,
+      "sha256": "c273a4d07cd6c79ffc2f5df9514806e85c238b1599e796fc9c9f8bac62293e17",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-Q02-cold-check.json",
+      "bytes": 45,
+      "sha256": "0cd50316e1d89382f0c1a734a2e8d29e99ee74182d8d95040dae6503ec9fdc5a",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-Q02-cold-pre-cold-boundary.json",
+      "bytes": 5250,
+      "sha256": "4a06dca337a2a4836ab6bcb3a37cd3ebf0947d06512e2827f85d715e0d8fc341",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-Q02-cold-read.json",
+      "bytes": 14523,
+      "sha256": "435002fc40b4000ce0ee6659baa8a8d9930e186471380353775bd2ebc165a7a9",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-Q02-cold-refresh.stderr",
+      "bytes": 60,
+      "sha256": "71d4a82ff3f658d8fd13232286fe02145598dff6d0308fa65e8986829936aa37",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-Q02-cold-refresh.stdout",
+      "bytes": 112,
+      "sha256": "0d3845742847e1ff9afaac4a8af00b8cb92a82d6ed54b7a0db690513804112b2",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-Q02-completed-boundary.json",
+      "bytes": 3371,
+      "sha256": "3ea1f33ebbb3b1538688b54224c7c9654ac5a3e527190be33a5504548133b0d5",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-Q02-completed-check.json",
+      "bytes": 194,
+      "sha256": "8c92b9f37efd641bf3ba02be75b7b7cb80cf9fa1c5079ec089e039fdb8410cd5",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-Q02-fixture.json",
+      "bytes": 882,
+      "sha256": "f994caf6812c8119f50d860a087e2c09b7b0e41932de4c73cbb365afb9bfd7e2",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-Q02-held-boundary.json",
+      "bytes": 881,
+      "sha256": "968a6bd75f7f4300759af1251a24cdb7e6ab8a5b79fd1f7efb53b2327209ec74",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-Q02-held-check.json",
+      "bytes": 84,
+      "sha256": "6f1313948525e47b8f45a625a24a05b447ce7d020ea8aa7948f4b9a4e77438c4",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-Q02-init-pre-cold-boundary.json",
+      "bytes": 101,
+      "sha256": "4249d66ef47beea38304a2a810bb4805b6931ec962be4c24fdb6ef6ed9570c9a",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-Q02-init-refresh.stderr",
+      "bytes": 60,
+      "sha256": "71d4a82ff3f658d8fd13232286fe02145598dff6d0308fa65e8986829936aa37",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-Q02-init-refresh.stdout",
+      "bytes": 112,
+      "sha256": "0d3845742847e1ff9afaac4a8af00b8cb92a82d6ed54b7a0db690513804112b2",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-Q02-initial.json",
+      "bytes": 14357,
+      "sha256": "705aed498a636f4af4be91a5e0d1046fa68b6683b9efc6e12be26cc0ffc7c7fb",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-Q02-payload.json",
+      "bytes": 931,
+      "sha256": "24c7361d367f8ad4ffc6df14ff910ff812799265dff1dc7aeaed4864d3f7b830",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-Q02-queued-boundary.json",
+      "bytes": 1242,
+      "sha256": "39cfdd0e56ad6d8df4b224c7a53fa00983cdbc5cad477c6b591ca1e3b6e83b6a",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-Q02-queued-check.json",
+      "bytes": 103,
+      "sha256": "baa59bc8c7023ec26b5bf55423f280ff1c99a569d5118412c53b483a40d6b21d",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-Q02-second-check.json",
+      "bytes": 67,
+      "sha256": "cc9ed8d438bc7e09f7643a00d1582d01c2a89cae46ef5ba90c1112466563a865",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-Q02-second-write-boundary.json",
+      "bytes": 5250,
+      "sha256": "4a06dca337a2a4836ab6bcb3a37cd3ebf0947d06512e2827f85d715e0d8fc341",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-Q02-second-write.json",
+      "bytes": 12415,
+      "sha256": "cacd98037d189845d6240d41283b01270f60ffd5ac961a8f4b2ea6e066bd6e2a",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-T01-fixture.json",
+      "bytes": 613,
+      "sha256": "cebfc2a84ac92f01e90b7a5caef81d50485ef7931348fc8acdc6b03329070b5f",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-T01-init-pre-cold-boundary.json",
+      "bytes": 1471,
+      "sha256": "a539e506a3cce8cfa1e87009a50c5b89d5a6fbf29ce1c904ad36eba8849f720b",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-T01-init-refresh.stderr",
+      "bytes": 60,
+      "sha256": "71d4a82ff3f658d8fd13232286fe02145598dff6d0308fa65e8986829936aa37",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-T01-init-refresh.stdout",
+      "bytes": 112,
+      "sha256": "0d3845742847e1ff9afaac4a8af00b8cb92a82d6ed54b7a0db690513804112b2",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-T01-initial.json",
+      "bytes": 14117,
+      "sha256": "35684bcb98d39af4c0e3a1e006a5e47fcae23579f225111b898f961494b87f5f",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-T01-refuse-boundary.json",
+      "bytes": 1358,
+      "sha256": "bfacb9a825fc02d2a82d19d24e6947757cf6ef130ac6ef7449b350485cac3eca",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-T01-refuse-check.json",
+      "bytes": 97,
+      "sha256": "ebbeef25dd45bbe8f1bcd20f4809cc5333f1b4c345c5c15cefa538495140d573",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-T01-refuse-raw.json",
+      "bytes": 2536,
+      "sha256": "1d7c495359d27713b1fed3262f8ed1f5fb851328a189cdd04ee1713ffff40bf8",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-T02-fixture.json",
+      "bytes": 876,
+      "sha256": "72d3a69695f59b7befb07acce526a98bd134f2612a06b499b2fbe0ca3ce5d295",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-T02-init-pre-cold-boundary.json",
+      "bytes": 1358,
+      "sha256": "bfacb9a825fc02d2a82d19d24e6947757cf6ef130ac6ef7449b350485cac3eca",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-T02-init-refresh.stderr",
+      "bytes": 60,
+      "sha256": "71d4a82ff3f658d8fd13232286fe02145598dff6d0308fa65e8986829936aa37",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-T02-init-refresh.stdout",
+      "bytes": 112,
+      "sha256": "0d3845742847e1ff9afaac4a8af00b8cb92a82d6ed54b7a0db690513804112b2",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-T02-initial.json",
+      "bytes": 14330,
+      "sha256": "73f78ce8e9c1413f6693db06fa25042fa51b87419f67837b99188cb7858b5f5f",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-T02-refuse-boundary.json",
+      "bytes": 1358,
+      "sha256": "f1102b6bc97dd9e0249d613cd60de56dcae6a5759aef2d158436be1b4bfcd6c2",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-T02-refuse-check.json",
+      "bytes": 97,
+      "sha256": "ebbeef25dd45bbe8f1bcd20f4809cc5333f1b4c345c5c15cefa538495140d573",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-T02-refuse-raw.json",
+      "bytes": 2962,
+      "sha256": "996b1b2ff73207bcad42855e3467139a72ef569561d4920e37942888c2cc3c03",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-T02-retry-boundary.json",
+      "bytes": 2047,
+      "sha256": "53aaff020ed1339bf969ae001c2e089a87f6e5b1a75dd50fc72020f12f2f13f1",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-T02-retry-check.json",
+      "bytes": 129,
+      "sha256": "85ff9fc55a715d77736e0774cf50e97515d9a4f273557b628bcebb234e52c4f8",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-T02-retry-raw.json",
+      "bytes": 3953,
+      "sha256": "fda197a265f1716574761a17d5a412293a8a712def6b3f07375b01240309cf4c",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-T03-a1-V01-shot.stdout",
+      "bytes": 309,
+      "sha256": "933403a17c267ef242a0a9450e0e47bd8bcc36f1248bc6546eb13eef5500933f",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-T03-error-boundary.json",
+      "bytes": 101,
+      "sha256": "4249d66ef47beea38304a2a810bb4805b6931ec962be4c24fdb6ef6ed9570c9a",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-T03-error-check.json",
+      "bytes": 81,
+      "sha256": "1a5ec6aa8ed14ef252c96a6d66f9afc52328696b72247b3163fcc4d493849829",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-T03-error.json",
+      "bytes": 9979,
+      "sha256": "656fc54e503be903e4616119e4fb5c8303a87a8b8a638c03158eefb98d110a73",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-T03-fixture.json",
+      "bytes": 886,
+      "sha256": "1d8fdf72986e58520c390f930f30dfe133bd21e309f57ad3b900d7ea71f131da",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-T03-init-pre-cold-boundary.json",
+      "bytes": 2047,
+      "sha256": "53aaff020ed1339bf969ae001c2e089a87f6e5b1a75dd50fc72020f12f2f13f1",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-T03-init-refresh.stderr",
+      "bytes": 60,
+      "sha256": "71d4a82ff3f658d8fd13232286fe02145598dff6d0308fa65e8986829936aa37",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-T03-init-refresh.stdout",
+      "bytes": 112,
+      "sha256": "0d3845742847e1ff9afaac4a8af00b8cb92a82d6ed54b7a0db690513804112b2",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-T03-initial.json",
+      "bytes": 14340,
+      "sha256": "777ea4e989a524c7d18180337ec19eae328e446dcaf32e55563bb0a0f9f6593a",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-T03-ready.json",
+      "bytes": 9995,
+      "sha256": "0907b8b3f9a8d7aff9199634b07679a95d294875081f1587023b07c46514d652",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-T03-retry-boundary.json",
+      "bytes": 1190,
+      "sha256": "0b4bda184f604046e9c70ed0b09caf0d4b00990c04062eab05db3d435cedb520",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-T03-retry-check.json",
+      "bytes": 142,
+      "sha256": "ccf3b345afa4986f3a0fecd3176ad4860c7e9c7c69b28ee4203ba00fb5b9e07b",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-T03-retry-raw.json",
+      "bytes": 3417,
+      "sha256": "426ba87ca27058eb5adfe62dbfa5ece8f91868cbd594cf2f170f236a80137ad3",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-T04-fail-boundary.json",
+      "bytes": 355,
+      "sha256": "8354319f57622920c6c79ab42715b3fd4e59b88b064c87a321192805a9a76ab6",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-T04-fail-check.json",
+      "bytes": 64,
+      "sha256": "6bf264bc1de7e90c5428020a60f03e965ed1ec16b3a44c5572b03109284dafff",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-T04-fail-raw.json",
+      "bytes": 3780,
+      "sha256": "8888d60a68580dc4423d959414d142e5165a2bdb648750bffa58124785a49ba6",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-T04-fixture.json",
+      "bytes": 1380,
+      "sha256": "b90a82f6073e7de0d855b0d6060c9ca34e0f84513a8b54ece12cf25c57aec0df",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-T04-init-pre-cold-boundary.json",
+      "bytes": 1190,
+      "sha256": "0b4bda184f604046e9c70ed0b09caf0d4b00990c04062eab05db3d435cedb520",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-T04-init-refresh.stderr",
+      "bytes": 60,
+      "sha256": "71d4a82ff3f658d8fd13232286fe02145598dff6d0308fa65e8986829936aa37",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-T04-init-refresh.stdout",
+      "bytes": 112,
+      "sha256": "0d3845742847e1ff9afaac4a8af00b8cb92a82d6ed54b7a0db690513804112b2",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-T04-initial.json",
+      "bytes": 14755,
+      "sha256": "0e3c644149acdc1a726dc40c32f1fae8c18963bfa71ca929aabb2ecacf400a63",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-T04-legal-boundary.json",
+      "bytes": 1780,
+      "sha256": "5e1fd961cb7007d93ced89bba9b6a724213feba45049e6d88e326b0e1a19615f",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-T04-legal-check.json",
+      "bytes": 136,
+      "sha256": "7acc669e65c6d9a52f04fc16b4da0deb5a95c05fe73a2c5a43407936d9e88aed",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-T04-legal-corrected-check.json",
+      "bytes": 135,
+      "sha256": "707e346155f5e9e2086687f15e2bf53ab696ffe58e735817434fc8b2f74a1e4a",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-T04-legal-raw.json",
+      "bytes": 4817,
+      "sha256": "b0572142694e82e6a8672fa66427b6f239cd6bfb08b0dbedb22ec176ecd5e61e",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-T04-restored-boundary.json",
+      "bytes": 1780,
+      "sha256": "a8c957134b44060bb49b63650300123d8b659bb97357742dc9ec1d44263c6071",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-T04-restored-check.json",
+      "bytes": 60,
+      "sha256": "b46888c90e4be2fa9820842ec152340d565d8dda765b09519d557c5d134a5ca6",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-T04-restored-raw.json",
+      "bytes": 4817,
+      "sha256": "b49a67ffcdd945d2f5fa9e8d7bcac24b14b4b0904825ded4c6567da79225b0bc",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-T04-throw-boundary.json",
+      "bytes": 357,
+      "sha256": "823a2102ceff2dbbbc127f6ae08f7592960755d448301eceb7282041f6236f94",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-T04-throw-check.json",
+      "bytes": 64,
+      "sha256": "6bf264bc1de7e90c5428020a60f03e965ed1ec16b3a44c5572b03109284dafff",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-025-T04-throw-raw.json",
+      "bytes": 3780,
+      "sha256": "8888d60a68580dc4423d959414d142e5165a2bdb648750bffa58124785a49ba6",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-044-T01-C-check.json",
+      "bytes": 44,
+      "sha256": "3a67ca33028224c4a552cb16540efc77ec5a23c5aa4264df30a5ab512eb6bf18",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-044-T01-C-refused-boundary.json",
+      "bytes": 852,
+      "sha256": "1a493b137ba8ae8344c0526cf7a45bb59407eb58f3943b5f7e7b38d0dd61c1d7",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-044-T01-C-refused.json",
+      "bytes": 11539,
+      "sha256": "3c77cfd0024733c10d76742c3b7024616a94d6ea754c134b99ab8787977fe982",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-044-T01-cold-check.json",
+      "bytes": 39,
+      "sha256": "8ab7f173d653507f1c6482fd5b843313c1291397a5468b1a0eaa6838168b53f4",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-044-T01-cold-pre-cold-boundary.json",
+      "bytes": 852,
+      "sha256": "1a493b137ba8ae8344c0526cf7a45bb59407eb58f3943b5f7e7b38d0dd61c1d7",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-044-T01-cold-read.json",
+      "bytes": 14563,
+      "sha256": "38d31f0025802c4743d38278e2726d865fdcb56b90e3d87f7670b6755fa5877d",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-044-T01-cold-refresh.stderr",
+      "bytes": 60,
+      "sha256": "71d4a82ff3f658d8fd13232286fe02145598dff6d0308fa65e8986829936aa37",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-044-T01-cold-refresh.stdout",
+      "bytes": 112,
+      "sha256": "0d3845742847e1ff9afaac4a8af00b8cb92a82d6ed54b7a0db690513804112b2",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-044-T01-fixture.json",
+      "bytes": 1152,
+      "sha256": "18b5340d8966c437300087e5a8e986cb56e9999803130b2bc96dddeb4d4f1428",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-044-T01-init-pre-cold-boundary.json",
+      "bytes": 1811,
+      "sha256": "f458622c8bb2ae2e06c6e32930cd772a7c341e5d1a094f096a8dbabc99e364f0",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-044-T01-init-refresh.stderr",
+      "bytes": 60,
+      "sha256": "71d4a82ff3f658d8fd13232286fe02145598dff6d0308fa65e8986829936aa37",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-044-T01-init-refresh.stdout",
+      "bytes": 112,
+      "sha256": "0d3845742847e1ff9afaac4a8af00b8cb92a82d6ed54b7a0db690513804112b2",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-044-T01-initial.json",
+      "bytes": 14573,
+      "sha256": "4f6e976c8112d3338d5da2ae4dcbaa8af14fb26fc9267a308258979f834523c9",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-044-T01-refused-boundary.json",
+      "bytes": 534,
+      "sha256": "addd36f3cca77290cf8954c632cb5bb55aee9a4a9743e5a79ec594f0bc48367a",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-044-T01-refused-check.json",
+      "bytes": 81,
+      "sha256": "6a23b43c0095b592bc47953f47cfed4a70fd06dfd23bcd4bb62f52cdcafb46cf",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-044-T01-refused.json",
+      "bytes": 10963,
+      "sha256": "c81fbdd85eb1bd7b78d0b0b5fc8aff8cf8c99d0f9d7b88e2c5d4df0d51f3996b",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-044-T01-retry-boundary.json",
+      "bytes": 1856,
+      "sha256": "f47c3e5cdeef0f51af03c60a27a7eeec234e7958057e80ce2ee17ce95b2f3f02",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-044-T01-retry-check.json",
+      "bytes": 59,
+      "sha256": "13b26f5933fdf28acadb78639b0bcd4e50a25da15ef0340e091eacb6e3d958d7",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-044-T01-retry.json",
+      "bytes": 10687,
+      "sha256": "b2592336d17edc720007e7d453a1e6c64e22e7e716a1bd4006f8eb2693cc1566",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-044-T02-after-cold-reopen.json",
+      "bytes": 11289,
+      "sha256": "aca5d4b643252c0f758818f9a0daa2ac9c62b1164abcfd56aacebf7d1f6191be",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-044-T02-cancel-check.json",
+      "bytes": 22,
+      "sha256": "1b92aa9688c1d9296fdc71b07417ca5d95308e8c097e84b0b408dd3d5543264f",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-044-T02-cancel.json",
+      "bytes": 10436,
+      "sha256": "59f9cefc2f240f36a44597548eb25d210c424d99d523086b83c423c628584edb",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-044-T02-cold-check.json",
+      "bytes": 37,
+      "sha256": "c21d9a0a53cccc55e1eb05234db1ce361ec5f15d8cfd3d4cbec31973a91d2846",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-044-T02-cold-pre-cold-boundary.json",
+      "bytes": 5121,
+      "sha256": "daf86c2e0e2af3417645ba9e80da684878f4b0a966bd7db7a81711eb1fe27a9d",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-044-T02-cold-read.json",
+      "bytes": 14895,
+      "sha256": "7a65f116f8bbf5cc24e3dc75692e9848dd1f5128232233017420a6eeadf867e0",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-044-T02-cold-refresh.stderr",
+      "bytes": 60,
+      "sha256": "71d4a82ff3f658d8fd13232286fe02145598dff6d0308fa65e8986829936aa37",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-044-T02-cold-refresh.stdout",
+      "bytes": 112,
+      "sha256": "0d3845742847e1ff9afaac4a8af00b8cb92a82d6ed54b7a0db690513804112b2",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-044-T02-draft-A.json",
+      "bytes": 11202,
+      "sha256": "56a3fce0efb9dd7b06a933d7296d52ff5c5c9301544be86caf1072ebccc8de31",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-044-T02-draft-check.json",
+      "bytes": 18,
+      "sha256": "d6c3082ac7d59e6908698d3c493fd5f36223260d1f617949f2e45ea6c2223fda",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-044-T02-exit-check.json",
+      "bytes": 18,
+      "sha256": "57ea79ddfa3bbd1f8a301cc976c862b34f7402c31ee570bfc10475a3c60b8c51",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-044-T02-failed-boundary.json",
+      "bytes": 1846,
+      "sha256": "aa59b3fde4bc499a68806eafea833339a1f3839354932dfa7acfdc04a7226209",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-044-T02-failed.json",
+      "bytes": 10992,
+      "sha256": "92a1c8e92bc487aa4ebd466921e3ef119c2d2d71ab14116789de38bf6cf2687a",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-044-T02-failure-check.json",
+      "bytes": 71,
+      "sha256": "f1ef3bb5d55037cf05b2596c701269bf2d29cdfa8592195889920c73fef4ea57",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-044-T02-fixture.json",
+      "bytes": 1173,
+      "sha256": "2a4a58292c407754eafcd0f14bf35d7e583afc2ce5f9a123a71b8b6894999968",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-044-T02-init-pre-cold-boundary.json",
+      "bytes": 101,
+      "sha256": "4249d66ef47beea38304a2a810bb4805b6931ec962be4c24fdb6ef6ed9570c9a",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-044-T02-init-refresh.stderr",
+      "bytes": 60,
+      "sha256": "71d4a82ff3f658d8fd13232286fe02145598dff6d0308fa65e8986829936aa37",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-044-T02-init-refresh.stdout",
+      "bytes": 112,
+      "sha256": "0d3845742847e1ff9afaac4a8af00b8cb92a82d6ed54b7a0db690513804112b2",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-044-T02-initial.json",
+      "bytes": 14594,
+      "sha256": "78ce11dc4ca63509764161808371de336e7e7f6981ac0b662108efb9f317df65",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-044-T02-same-form-check.json",
+      "bytes": 75,
+      "sha256": "f1215011f896b9766530c67dec8e9fd10d62bb9f569c4318aa38c29553213bde",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-044-T02-same-form-fail.json",
+      "bytes": 11293,
+      "sha256": "d4398f62a586c3ce8ef2e176a4b753df9392efa89e9686af3f0de2becfe40a8e",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-044-T02-same-form-retry.json",
+      "bytes": 10745,
+      "sha256": "035eafb676c5777150db1d916a1199d1d701d52b5e5bb4b6115b82f294c3a775",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-044-T02-second-boundary.json",
+      "bytes": 4091,
+      "sha256": "5ab1cff98a93d1cbd7be4931eefc27ecceb23ea94226bcf2ba2d30486ddd9ffb",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-044-T02-second-check.json",
+      "bytes": 37,
+      "sha256": "ba0fe16d4d0add9120c52081904f2e8271b7894039b355d92092b54ea61e80b3",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-044-T02-second.json",
+      "bytes": 12325,
+      "sha256": "bcb64f060594d0016407038b698a2280302c163b669bca3bb86ed7919cde84c7",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-044-T02-vanished-after-boundary.json",
+      "bytes": 1024,
+      "sha256": "f2adb831bfd30eb1aa503fb2b2853346a5a83836d5a762534aa7623e21f13c10",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-044-T02-vanished-after.json",
+      "bytes": 9917,
+      "sha256": "e8f6d77868e067c36549057dc63b514c69814b42671cabef679b13a67ef1e804",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-044-T02-vanished-check.json",
+      "bytes": 64,
+      "sha256": "7c046143164b27bb4db27efa5eea8e6dcd2777865168703ff148b2dae8242a2d",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/R15-044-T02-vanished-exit.json",
+      "bytes": 11351,
+      "sha256": "52ae7448c5ab3a3e29fdc8aaf4533f644f338a7b2c609aa3ee606ed509dd26ae",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/compile-confirmed-overview.json",
+      "bytes": 14521,
+      "sha256": "e2141d89d338599cf8437ec6b287b256f842e945ba3c13036170f126944eee90",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/compiled-runtime.json",
+      "bytes": 333,
+      "sha256": "4438a746017e04811a872e0a251be57c5ab2313fb071182ec228e5ff71dd22fd",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/connection.json",
+      "bytes": 614,
+      "sha256": "4a5d891b46a71f436ab8cb147b325623398a218ba89ea2662bf4deec5421e9e7",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/controller-release.json",
+      "bytes": 148,
+      "sha256": "6d3c07ab27b6f6fac08671a8abed5defa97f7c6ad69533484852f92188707857",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/execution.jsonl",
+      "bytes": 51914,
+      "sha256": "0d1d53dd306589dce2b002b90684db567ec134f1a3b40084155f38627ed026bd",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/export-smoke.cjs",
+      "bytes": 2306,
+      "sha256": "2a297f3659950ce1cec8852babdfec601d193f6e69be4d0a0bb1f8296b1f32b8",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/exports.cjs",
+      "bytes": 5658,
+      "sha256": "f67e75ea85cc8b750c8baaaa0c9281b04dabdfb82aec5535a816f62fef5feb53",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/final-before-cleanup-boundary.json",
+      "bytes": 101,
+      "sha256": "4249d66ef47beea38304a2a810bb4805b6931ec962be4c24fdb6ef6ed9570c9a",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/final-before-restore-boundary.json",
+      "bytes": 101,
+      "sha256": "4249d66ef47beea38304a2a810bb4805b6931ec962be4c24fdb6ef6ed9570c9a",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/final-runtime-precise.json",
+      "bytes": 104,
+      "sha256": "64652a33eb27ded5b5786e815bf3beb7c9876d29befeff9352286883e9b92ce3",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/final-runtime.json",
+      "bytes": 142,
+      "sha256": "5053894fa80a52d34b0166de47297867262ede1b252d285744f227b2b5e95787",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/final-synthetic-read.json",
+      "bytes": 1776,
+      "sha256": "0bae4b1cc8cd08aa7c7392f7ef1a2795a3346ac32a33139b6e4ce4e24afff38d",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/finalize.cjs",
+      "bytes": 2238,
+      "sha256": "a2e8d9f64f6a629feaf80b335172ba83b7c72ccc387f1450abdfa05b9d40eb0d",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/h.cjs",
+      "bytes": 11590,
+      "sha256": "8f7b8f5e3a15bf48ac9c100608c96e1dea28c8d399980acf86e57e8855a170c7",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/method-corrections.json",
+      "bytes": 2272,
+      "sha256": "ad84ffb16a842b7280101236be6f319da90eda4f593c7816f450adb409cd5948",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/method-environment-errors.json",
+      "bytes": 847,
+      "sha256": "48f38b7a6b68dafed669f927758dc36acb8c79251c370d1a4c4ce6321b2976bd",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/parameter-summary.json",
+      "bytes": 29576,
+      "sha256": "b4129da5e6d7efb421d7611e4d6a11f0326a2075a088244d6412a96b4eedb7c0",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/pending.json",
+      "bytes": 2,
+      "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/preflight-error.json",
+      "bytes": 924,
+      "sha256": "ebac634e30c33276b2109b6cfcb634216ecd03287aa9e9c87996a6a8b812e810",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/preflight-legal-fixture.json",
+      "bytes": 1129,
+      "sha256": "1a0350dfa533e80035b179b69bb1db26720b6a39ca279284783322f1b0eb4f13",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/preflight-legal-init-pre-cold-boundary.json",
+      "bytes": 101,
+      "sha256": "4249d66ef47beea38304a2a810bb4805b6931ec962be4c24fdb6ef6ed9570c9a",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/preflight-legal-init-refresh.stderr",
+      "bytes": 60,
+      "sha256": "71d4a82ff3f658d8fd13232286fe02145598dff6d0308fa65e8986829936aa37",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/preflight-legal-init-refresh.stdout",
+      "bytes": 112,
+      "sha256": "0d3845742847e1ff9afaac4a8af00b8cb92a82d6ed54b7a0db690513804112b2",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/preflight.cjs",
+      "bytes": 2645,
+      "sha256": "b6e9667d048a6bd5b594b06c8305f724e923343609c2fa5ce710578b9aba190d",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/private-original.json",
+      "bytes": 2811,
+      "sha256": "819b74430a5d5a2d6a952b363456d713cf5f329776a79a3210df113b22fac94d",
+      "privateLocal": true
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/queue.cjs",
+      "bytes": 2933,
+      "sha256": "7bcea2bd25f14ccb1b90565f4e49f0c9aaab469493b9cfb7f8340a3fd57c0922",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/report.cjs",
+      "bytes": 10414,
+      "sha256": "056a18ce2256f39ba2dbef93e5bf875476bd6b009bc5cfbedab409b54b814bd3",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/restoration.json",
+      "bytes": 394,
+      "sha256": "5226ee2557dbb353d202721d1bae6bbd3b6a1a910decb6875fade0c0c96d9899",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/restore-boundary.json",
+      "bytes": 731,
+      "sha256": "2ac0c763a7889b319879ace2f1017073477d1ac1a0bec261a82c7ed24e20eba9",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/smoke-error.json",
+      "bytes": 435,
+      "sha256": "ac58254ce06c420c8ae285e6776aaef923837e3501f74af36458548c3e7e750d",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/smoke-final-derived.json",
+      "bytes": 396,
+      "sha256": "3706fc04687e43338f95b7e3b6f006733e4a0cf5ae1a22b81b52a1984b274e7a",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/smoke-resume.cjs",
+      "bytes": 2907,
+      "sha256": "0e57baab9511484dd80287b44dceac7a3624748b4a22e2cdb15cc8f43b52be76",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/smoke.cjs",
+      "bytes": 4424,
+      "sha256": "8558f0b80bd908f5d738523de15d2bf2c1e7bc609ba730f4e91320c4ce2dfa65",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/source-final.json",
+      "bytes": 182,
+      "sha256": "300ea7de9a7e3b95f8b1d6975b2f633bc114dda8c79bddcf1a98aed987b89f5f",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/source-preflight.json",
+      "bytes": 118,
+      "sha256": "8d55619ee0a965db20cbcd17c4e1a6e26ce14a9bfd69cf08a1a2f2d52665aaeb",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/todo-correction.cjs",
+      "bytes": 2610,
+      "sha256": "0c521e0efefa6e67a75f060856c998e4eba3f36c930b6dcbe22bb1d41adaf692",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/todo-edit.cjs",
+      "bytes": 6579,
+      "sha256": "2a3a66cc7cdb6e604850fc8c94bccdd2f524e2b24c365b36cc1c1289ae2d4bc6",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/todo-read-error.json",
+      "bytes": 410,
+      "sha256": "ca3cf2a1e28c8c8e2dbffa6f42dba6b190e9e5fe1cf064bcba511f4f05112ffd",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/todo-read-resume.cjs",
+      "bytes": 840,
+      "sha256": "333a850f4109347f753927a686af46998e105eb86c25dfe2eb2a7edb9b93b9b9",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/todo-read.cjs",
+      "bytes": 2159,
+      "sha256": "6dfaea0c5acdd67e97b32199b690acb42a6eb856670f63fc616e03b0014c8c53",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/todo-write-error.json",
+      "bytes": 412,
+      "sha256": "aea96d8c5651f9355dd1fb2267fa6c53617b0c238ff5b2bdb610ad8b62c01de3",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/todo-write.cjs",
+      "bytes": 4457,
+      "sha256": "b2b01e1ffb62e75c4974ae1806ad1b5cbf4594d0a597a94ac05a15f1b66e23fa",
+      "privateLocal": false
+    },
+    {
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment1/visual-manifest.json",
+      "bytes": 5850,
+      "sha256": "45a5a97e3a11d09ac7f57962f1309c6241ae44d419d7e6314acebdbd0041e55c",
+      "privateLocal": false
+    }
+  ],
+  "result": {
+    "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/rounds/regress-test15/results-mini-segment1-20261120.md",
+    "sha256": "2d4a750a8c7f8c0bcde5ee597b191f2a7d828969a7c4fbe83bfdda27e8eadad0"
+  },
+  "screenshots": [
+    {
+      "caseId": "R15-008-E01-a1-V01-criterion",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/regress-test15/segment1/R15-008-E01-a1-V01.png",
+      "imageSha256": "203509259d2c71ea545b87c3ab3e3545c8c9db5777a5f6401763a27272ac1fb0"
+    },
+    {
+      "caseId": "R15-017-T01-a1-V01-criterion",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/regress-test15/segment1/R15-017-T01-a1-V01.png",
+      "imageSha256": "00728cc76b811f265ead5c7b27510b86ed82730a39a23249b5a5ea5ac0e3ca4b"
+    },
+    {
+      "caseId": "R15-017-T02-a1-V01-criterion",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/regress-test15/segment1/R15-017-T02-a1-V01.png",
+      "imageSha256": "2613cdcbbc2a449c5be917cf71688a52830b9fce06a3495274906d6da741cbb4"
+    },
+    {
+      "caseId": "R15-010-T01-a2-V01-criterion",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/regress-test15/segment1/R15-010-T01-a2-V01.png",
+      "imageSha256": "8689d7c2ecfa605c0e4d4fab98f21ccb81e505cf855727ef6413ea11d09bbedf"
+    },
+    {
+      "caseId": "R15-010-T02-a2-V01-criterion",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/regress-test15/segment1/R15-010-T02-a2-V01.png",
+      "imageSha256": "7d361b82de224910ae550e151b924cd73164c6093bec71006028b2a474328552"
+    },
+    {
+      "caseId": "R15-025-T03-a1-V01-criterion",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/regress-test15/segment1/R15-025-T03-a1-V01.png",
+      "imageSha256": "795d944bfcdb6b59674c48a62564c7e6d1e3c0eaa4036819014d87e2df7be4c7"
+    }
+  ],
+  "checks": {
+    "parameters": 21,
+    "currentCounts": {
+      "PASS": 11,
+      "FAIL": 1,
+      "BLOCKED": 9
+    },
+    "visualCriteria": 6,
+    "privateSnapshot0600": true,
+    "allManifestPathsExist": true,
+    "guiReleased": true
+  }
+}

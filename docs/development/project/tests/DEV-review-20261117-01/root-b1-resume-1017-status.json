@@ -1,0 +1,20 @@
+{
+  "time": "2026-11-17 10:17:53 Asia/Shanghai",
+  "user_authorization": "请继续执行任务",
+  "agent": "/root/mini_review_fixes",
+  "status": "errored",
+  "error": "429 Too Many Requests / exceeded retry limit",
+  "request_id": "c19bb5e2-d31f-4648-a9ec-110b31526e9e",
+  "quota_type_balance_reset": "unknown",
+  "source_manifest": "root-b1-partial-0948-input-baseline.json",
+  "source_aggregate": "de0c26aa0c9cee89f1c944b5eacc82dce8f36176b660ead68f6a4c0ecbc07fa4",
+  "source_verify_ok": true,
+  "author_evidence_changed": [],
+  "new_mini_B_artifacts": [],
+  "initial_index_unchanged": true,
+  "active_children": 0,
+  "reserved_slots": 0,
+  "in_flight_project_processes": false,
+  "gui": "No new GUI evidence; last verified safe state root-b1-1006-recovery-check.json retained. No new author action artifacts.",
+  "next": "Original mini completes B1 native artifact and receipt; QA classifies 16 suite failures and B1; B2/final gates/reviews remain."
+}

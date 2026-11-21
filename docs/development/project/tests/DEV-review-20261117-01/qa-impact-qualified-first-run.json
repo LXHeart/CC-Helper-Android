@@ -1,0 +1,15 @@
+{
+  "command": [
+    "node",
+    "--test",
+    "miniprogram/tests/cr005-save-reentry.test.js",
+    "miniprogram/tests/cr011-date-clear-locate.test.js",
+    "miniprogram/tests/cr013-form-mode.test.js",
+    "miniprogram/tests/r001-recorder-listeners.test.js",
+    "miniprogram/tests/review-a1-storage.test.js",
+    "miniprogram/tests/t-expiry-001-continuity.test.js"
+  ],
+  "start": "2026-11-17T10:54:12.215352+08:00",
+  "end": "2026-11-17T10:54:12.600162+08:00",
+  "exit": 0
+}

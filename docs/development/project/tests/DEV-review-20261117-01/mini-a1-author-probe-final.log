@@ -1,0 +1,14 @@
+PASS main IO callback/throw and prefs variants preserve disk; ordinary writes/export blocked
+PASS true absence permits first main/todo creation; null/empty present rejected; future schema blocked
+PASS todo IO write/clear protection and failed-remove unknown; main same delete rule
+PASS corruption backup write/readback/main-reset failures keep original bytes; success retains copy until user save
+保存失败: storageWriteFailed
+PASS ledger real delete method failure -> unrelated write -> production cold load preserves id/amount
+PASS rejected commit rolls back DB/counters and releases queue
+PASS todo two live list instances enter while first write held; second reads only after first settles
+PASS todo complete then undo while write held removes its generated row; unrelated B survives
+PASS todo add/detail transactions and clear share queue; failed function does not poison next write
+保存失败: storageWriteFailed
+PASS category/add same-name and distinct-name competitors, plus failed first-write retry
+PASS overview and ledger retry use new read, clear app state, zero writes; read failure blocks alerts/track
+ALL 11 AUTHOR GROUPS PASSED; Node synthetic wx, no native claim

@@ -1,0 +1,56 @@
+{
+  "log": [
+    {
+      "op": "authorize",
+      "scope": "scope.record",
+      "at": 1795107113152,
+      "controlled": true
+    },
+    {
+      "op": "rec-start",
+      "at": 1795107113152
+    },
+    {
+      "op": "rec-stop",
+      "at": 1795107114074
+    },
+    {
+      "op": "asr-intercept",
+      "at": 1795107114083,
+      "outbound": false
+    },
+    {
+      "op": "extract-held",
+      "at": 1795107114085,
+      "outbound": false
+    },
+    {
+      "op": "extract-release",
+      "at": 1795107114966,
+      "outbound": false
+    },
+    {
+      "op": "setStorage",
+      "key": "shelf-life-manager-v1",
+      "at": 1795107116406,
+      "n": 1
+    },
+    {
+      "op": "removeStorage",
+      "key": "shelf-life-manager-v1_corrupted",
+      "at": 1795107116407,
+      "n": 1
+    },
+    {
+      "op": "toast",
+      "title": "已保存",
+      "at": 1795107116407
+    }
+  ],
+  "counts": {
+    "setStorage:shelf-life-manager-v1": 1,
+    "removeStorage:shelf-life-manager-v1_corrupted": 1
+  },
+  "pending": [],
+  "clipboard": []
+}

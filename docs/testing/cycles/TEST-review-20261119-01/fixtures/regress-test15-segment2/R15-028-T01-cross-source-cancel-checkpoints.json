@@ -1,0 +1,25 @@
+[
+  {
+    "step": "overview-cancel",
+    "samePage": true,
+    "sameScroll": true
+  },
+  {
+    "step": "list-continues",
+    "title": true,
+    "note": true,
+    "explicit": true
+  },
+  {
+    "step": "list-cancel",
+    "samePage": true,
+    "sameScroll": true,
+    "sameTab": true
+  },
+  {
+    "step": "overview-continues",
+    "title": true,
+    "note": true,
+    "explicit": true
+  }
+]

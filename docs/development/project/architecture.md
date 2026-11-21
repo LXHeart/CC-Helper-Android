@@ -1,306 +1,180 @@
-# 项目外壳（project）架构设计 · ②开发周期
+# 项目外壳（project）架构设计
 
-当前版本：v1.2　状态：草案，待主理人确认。含**一项选型变更提案 AS-1（未决，需主理人裁定是否提交用户）**与一项授权内技术细化 ARCH-02（待主理人核验）　关联需求：六模块需求 2026-11-06-3 + 整合原型 2026-11-06-4 修订1（`docs/requirements/`；D-185~D-187、D-191~D-198、D-199~D-204、D-205~D-211、D-167、D-168、D-179、D-180）　周期：DEV-project-20261113-01　恢复入口：`docs/requirements/WORKING-CONTEXT.md`（C-015 节）
+当前版本：**v2.3**。周期：**DEV-review-20261117-01 / TEST15**。本次仅更正§3.8统计公共字段解释：AD020源码尚未修正，待原C定向判断及后续实现/QA，不代C/S或③验收。原v2.2三组独立QA限定PASS及合稿事实保留，不能作为AD020通过证据。恢复入口：`docs/requirements/WORKING-CONTEXT.md` 顶 C-021；沿D-220/D-221/D-223及旧CR/ARCHITECT计数，不开新升级轮。架构作者「立得住」；本次前字节/差异/依据见 `tests/DEV-review-20261117-01/test15-20261120/arch-telemetry-receipt.md`；原合稿与A3历史分别保留在`arch-close-receipt.md`和 [A3澄清记录](history/architecture-A3-clarification.md)。
 
-代码基线：commit `1a00e72`（工作区干净）。本文行号均为该基线实测，实现时以符号名为准、行号仅作定位。
+输入：project/expiry/ledger/weight需求2026-11-16-4、todo/kit2026-11-06-3；原型 `prototype/index.html` 2026-11-06-4修订1。TEST15输入为同证据目录的 `qa-intake.md`、三份 `mini-{data,fields,images}-receipt.md` 及准确分段diff、三份 `qa-{data,fields,images}-record.md`。35生产文件整体基线 `test15-production-baseline.json` aggregate `24a3b80490a01103ed61b98918240e22bb82c205ac25c47cb9855952a82ca213`；HEAD `9000bd6402f5e5ab037e79ccf58f4644b5e257bd` 加既有脏工作区，不能只用HEAD代替。此前20反例/15CR+DQ初始输入仍属历史，不覆写为本次通过。
 
-**api-contract.md：N/A，不建文件。** 依据 D-010（零后端、零云函数、零账号）：无 HTTP / 云函数 / 事件回调接口，不存在跨端对接契约。跨模块内部约定（utils 层信封、导航参数）以 IF-ID 最小登记在 §3.9，版本随本文。
+独立 **api-contract.md 为 N/A**：沿 D-010 零后端、零云函数、零账号决定，本次没有新增对接 API。既有设备直连识别由 `ai.js` 承接，本次不改其网络协议；不能把“本次无后端契约”说成全项目无网络请求。实际本地 JS / wx 回调契约以 §3.9 的 IF-ID 版本为准。模型见 `data-model.md` v2.1（其所引v2.2 §3.9与本版相同，模型无需改版）；TEST15任务入口为 `tasks/T-review-001-test15-contract.md` v1.2，原任务 `tasks/T-review-001.md` 保留周期回链。旧 11 份任务属于已结束周期，不再作为本次排队清单。
 
-数据模型与迁移：同目录 `data-model.md`。任务书：`tasks/`（11 份）。
+## 1. 端组合、当前基线与范围
 
----
+仅原生微信小程序；无管理端、服务端或云函数。`app.json` 当前 35 页，`pages[0]=pages/overview/index`，五模块由总览抽屉进入；`pages/tools`、平台 tabBar 和 custom-tab-bar 已退役（D-213），不再有 AS-1 待选。默认原生导航栏沿 D-175；本次不变 IA。
 
-## 1. 端组合与模块划分
+主库由 `utils/storage.js` 管理 expiry / ledger / weight 及偏好；todo 保留独立键与 `todo-store.js`；密钥由 `ai.js` 持有独立键。主库 **schemaVersion=5、14 根字段**；todo **version=1**；D-214 待办信封决定已生效。页面持有的列表/表单只负责展示或未提交输入，不能充当下一次整库写入的权威快照。
 
-仅**微信小程序原生端**一个端。无管理端、无服务端、无云函数（D-010 / D-019 / D-172）。资金类需求三件套：本次无资金流（记账为本机记录，不涉及支付 / 扣款）。
+原周期A为CR-001～010+DQ-001，B为CR-011～015；TEST15在该周期内修复15个③确认BUG，依次为数据6项、账目/体重字段与表单7项、图片2项。Q-TR-001、S1、OBS1/2及AD016/017原未决/证据缺口仍按C-021和原记录保留，不能由本次限定PASS关闭。
 
-### 1.1 生产架构快照（基线 1a00e72）
+## 2. 技术选型与最小增量
 
-- **页面 36 页**（`miniprogram/app.json`）：expiry 6（home / add / detail / settings / category / alert）+ kit 10 + weight 7 + ledger 6 + todo 5 + 外壳 2（tools、overview）。`pages[0] = pages/tools/index`，`pages/overview/index` 在末位。
-- **模块入口现状**：记账 / 待办 / 瘦了么 / 百宝箱的模块首页入口**只在工具箱页**（`pages/tools/index.js` 的 `onEnter`）；今日总览只有四个「快速开始」直达新增页。
-- **tabBar**：`custom: true`，`list` 2 项（home / settings）。自定义组件 `miniprogram/custom-tab-bar/`（首页 · 中央「+」· 设置）由框架在两个 tab 页自动渲染；今日总览通过 `usingComponents` 显式引入同一组件（首项标签换「总览」）；add / alert / category / detail 四页调用 `getTabBar().hide()`（非 tab 页，实为空操作，现状无底栏）。
-- **导航栏**：全部默认导航栏（D-175）；全仓未使用 `navigationStyle: custom` 与 `wx.hideHomeButton`。保质期首页是 tab 页、无原生返回键，故有自绘 `onBackToTools` 按钮。
-- **utils 18 个文件**（Glob 实测；C-015 记 19，见 §8-5）：`core.js`、`weight.js`、`ledger.js`、`todo.js`、`kit.js`、`lunar.js`、`calendar.js`、`format.js`、`alerts.js`、`storage.js`、`todo-store.js`、`ai.js`、`ledger-ai.js`、`todo-ai.js`、`weight-ai.js`、`kit-img.js`、`track.js`、`weight-handoff.js`。已核读并确认职责的：
-  - `core.js`（1143 行）：L1 纯逻辑，无宿主 API；含 `TOOLS` 注册表、`DEFAULTS`、`exportPayload()`；与 `prototype/core.js` **逐字节一致**（minicheck A2），原型经 `<script src="core.js">` 加载。
-  - `storage.js`（657 行）：主库 `shelf-life-manager-v1` + prefs 影子键 + 损坏副本键；`load()` 白名单合并 + `migrate()`；串行写队列；`clearAll()`。依赖 core / weight / ai / i18n，不依赖 todo-store。
-  - `todo-store.js`（275 行）：独立键 `shelf-life-manager-v1_todo`，四态读盘（`isReadError()` 唯一判据）；仅依赖 `todo.js`。
-  - `todo.js`：L1，`exportTasksJSON()` 输出 `{version, updatedAt, tasks}`。
-  - `kit.js` / `weight.js`：各含工具注册元数据 `kit.TOOL` / `weight.WT_TOOL`（均带 `defaultable:false`）。
-  - `weight-handoff.js`：进程内内存交接，不落盘。
-  - 其余文件职责按文件名与引用关系归类，本轮未逐一核读。
-- **i18n**：`i18n/index.js` + 5 个数据文件；页面层零中文（minicheck A5）。
-- **tests**：`miniprogram/tests/` 37 文件（35 个 `*.test.js` + 2 helper）；`npm test` = `node --test "miniprogram/tests/*.test.js"`，基线 572 用例。
-- **闸门**：`tools/selfcheck.js`、`dod_coverage_check.js`、`minicheck.js`（184 项）、`mutation-precheck.js`（661 锚离线预检）、`verify-optimize.js`（28 项）、`docnums.js`；全量变异 `mutation-check.js`（约数小时）；L2 冒烟 `l2-smoke.js`（需微信开发者工具）。
-
-### 1.2 本周期目标 IA（35 页；导航机制按 AS-1 推荐方案 A 描述）
-
-```
-pages/overview/index        ← pages[0]，冷启动第一页（今日总览，栈底）
-├─ expiry：home add detail category alert
-├─ kit：index calc img collage photo beads devtool qrcode kinship lunar
-├─ weight：index add stats list detail settings voice
-├─ ledger：index add capture stats detail settings
-├─ todo：index add capture detail export
-└─ pages/settings/index     ← 统一应用设置中心（各模块入口 ?focus= 直达分组）
-```
-
-`pages/tools/index` 退役删除（D-186）；`pages/overview/index` 提首位；页面数 36 → 35。这三点与 AS-1 无关，两案皆然。
-
----
-
-## 2. 技术选型
-
-| 维度 | 选型 | 被否方案与理由 | 依据 |
-|---|---|---|---|
-| 小程序端 | 原生 WXML / WXSS / JS | 既有栈，不重提案 | 项目既有；C-015 约束 |
-| 后端 | 无（纯本地） | 既有决定，不重提案 | D-010 / D-019 / D-172 |
-| 管理后台 | 无 | 不适用 | — |
-| 数据存储 | `wx.setStorage` 本地：主库 + prefs 影子键 + todo 独立键 | 既有决定 | expiry F-07 / todo F-07 |
-| 鉴权 | 无账号；隐私授权走 `open-type="agreePrivacyAuthorization"`（DoD 52 方案 A） | 既有决定 | expiry prd §14.3 |
-| 底部导航 | 自绘 custom-tab-bar 组件（保留）；**其挂载机制是否继续走 `app.json tabBar` 为 AS-1，未决** | 见 §3.2 | 既有选型 + AS-1 |
-| 部署 | 微信开发者工具上传，用户提审；无服务部署 | — | C-015 |
-| 测试 | `node --test` + 六闸 + L2 冒烟 | 既有 | package.json |
-
-不引入任何新依赖、新框架、新进程。schema v4→v5 是数据模型变更（D-187 已决），不是选型变更。
-
----
-
-## 3. 系统设计 · 本周期增量
-
-### 3.1 IA 与导航栈规则（D-186 / D-205 / project prd §4.4.2）
-
-与 AS-1 无关的部分：
-
-- **冷启动**：`pages[0]` 即今日总览，无需启动跳转。`app.js` 删除 defaultTool 脏值写回（`:84-94`）、落点分流（`:102-104`）与启动 `wx.reLaunch`（`:135` 一段）；`ready` 结果不再携带 `landing`。
-- **工具箱页删除必须与新总览同批**：四个模块的入口现只在工具箱页，删它之前总览必须已提供五模块抽屉。
-- 录入 / 统计 / 设置子页只留一个返回出口（D-205）。
-
-方案 A 下的规则（方案 B 见 §3.2）：
-
-- **进入模块**：总览 → 模块页统一 `navigateTo`，总览保活在栈底，返回后 `onShow` 刷新概览。
-- **返回**：由**原生导航栏返回键**承担。模块根页若成为栈底（被 `reLaunch` 直达），平台自动显示「返回首页」按钮回 `pages[0]` = 总览。页面内不自绘返回 / 回总览按钮：保质期首页 `onBackToTools`（js `:457`、wxml `:20`、i18n `backToTools` `:757`）删除。
-- **栈深**：模块间互跳必须经总览（抽屉只在总览），最深链路 总览 → 模块根 → 模块内页 → 识别页 → 设置中心 → 业务子页 ≤ 6，低于平台上限 10。
-- 模块内既有 12 处 `reLaunch`（多为 `navigateBack` 失败时回模块首页的兜底）保持不动。
-
-### 3.2 AS-1 选型变更提案：自绘底栏是否继续经 `app.json tabBar` 挂载（**未决**）
-
-**为什么是提案而不是直接决定**：派发约束把 custom-tab-bar 列为须沿用的既有选型。下述推荐方案保留自绘底栏组件，但撤销其 `app.json tabBar` 挂载机制，属于对既有选型的实质调整；按选型铁律，架构师只出提案，不代答。
-
-**问题**：D-210 的统一设置中心要求——各模块设置入口可从任意页（含非 tab 页、含未保存表单页）进入，返回后恢复来源页的筛选 / tab / 滚动 / 草稿（project A34 / A35；expiry F-05-AC-10~13；ledger F-02-AC-21 / AC-24、F-06-AC-11 与 AC-13~16；todo F-07-AC-09 / AC-12、F-08-AC-11~12；weight F-07-AC-17~19）。现状设置页是 tab 页，只能 `switchTab` 进入，而 `switchTab` 会关闭全部非 tabBar 页面，来源页实例不存活——这是 D-208 所记「待办设置返首页误跳保质期」的机制根源。
-
-**方案 A（推荐）：撤销 tabBar 挂载，设置中心与保质期首页成为普通页**
-- 做法：删 `app.json` `tabBar` 块；全仓 `switchTab` 改 `navigateTo` / `navigateBack` / `reLaunch`；自绘底栏组件保留，仅保质期首页在 wxml 显式引入（先例：今日总览现有写法）；总览撤底栏（D-198）；设置中心无底栏（expiry F-05）。
-- 适用：来源恢复靠页面栈保活，零额外状态机制；返回即原页面实例，草稿 / 滚动 / 识别中间态天然保留。
-- 成本：13 处 `switchTab`、8 处 `getTabBar` 调用点改造（后者 4 处本为空操作，直接删）；minicheck 约 6 条 tabBar 相关断言与对应变异锚重写。
-- 风险：一次性导航回归面覆盖全模块（由冒烟清单与 l2-smoke 兜）；保质期首页左上角改为原生返回键，自绘返回按钮删除（需求 F1.1 的「返回外壳按钮」由原生键承担，见 §8-4）。
-- 演进：将来若需要全局多 tab 底栏，须重新引入 tabBar 机制或逐页引入组件。
-
-**方案 B：保留 tabBar 挂载，来源状态快照后重建**
-- 做法：`tabBar.list` 维持 [home, settings]，设置中心仍是 tab 页。各模块入口 `switchTab`，目标分组经全局变量传递（`switchTab` 不能带参）；跳转前把来源页状态（筛选 / tab / 滚动 / 未保存表单 / 识别结果）快照进全局变量；设置页自绘返回按钮按快照重建来源页并回填；设置页须隐藏底栏；保质期首页继续保留自绘返回按钮（改指总览）。
-- 适用：不动平台 tabBar 机制，相关闸门断言基本不变；与原型的「记录来源点再恢复」做法（`prototype/index.html:4120-4190`，单页应用）同构。
-- 成本：每个可进设置的来源页（保质期首页与添加页、记账首页 / 新增 / 识别、待办列表 / 新增 / 识别、瘦了么首页 / 语音 / 设置子页等十余页）各写一套快照与恢复；今后每新增一个设置入口都要补。
-- 风险：返回是重建而非原页——滚动位置、输入焦点、录音 / 识别进行态难以完全恢复，上述「草稿未丢 / 回原位置」类 AC 的达成依赖逐页实现质量，回归面分散在十余页的状态细节里。
-- 演进：与平台机制一致，扩 tab 数量直接改 list。
-
-**推荐**：方案 A。理由是它把十余页的状态恢复问题化为零（平台保活），验收确定性高；代价是一次性的导航与闸门改造。**在裁定前**：批 0（T-project-001 / 002）不受影响可先行；T-project-003 及其后续按方案 A 编写并处于阻塞。选方案 B 时 T-project-003 的导航段与 T-project-004 的来源返回段需重出，其余任务书不变。
-
-**ADR**：本项满足三条件（联动面大、脱离上下文费解、有真实权衡）。裁定并获 D-ID 后，由架构师补 `docs/development/project/decisions/` 下 ADR；本轮不落 ADR 文件。
-
-### 3.3 方案 A 的导航调用点改造面（基线实测，T-project-003 输入）
-
-- **`switchTab` 13 处**：
-  - 去设置页 8 处：`custom-tab-bar/index.js:60`；`pages/add/index.js:920`；`pages/ledger/capture.js:362`；`pages/ledger/settings.js:88`；`pages/todo/capture.js:283`；`pages/weight/settings.js:228`、`:234`；`pages/weight/voice.js:302`。改 `navigateTo /pages/settings/index?focus=…`。后三处（业务设置页跳应用设置）是旧方向，T-project-004 把业务设置页改为中心子页时删除。
-  - 回保质期首页 5 处：`custom-tab-bar/index.js:56`；`pages/add/index.js:1268`、`:1291`；`pages/detail/index.js:200`；`pages/overview/index.js:542`。add / detail 改为「栈内有首页则 `navigateBack` 回到它，否则 `reLaunch`」；底栏首项在首页恒为已选中（无操作）；overview 一处随总览重写消失。
-- **`getTabBar` 8 处**：home `:102`（设选中态）改为显式引入组件，组件默认选中即首页，无需设态；add `:183`、alert `:58`、category `:45`、detail `:62` 四处为空操作，删除（这些页维持无底栏）；overview `:162`、settings `:71`、tools `:206` 随页面重写或删除消失。
-- **其他**：`pages/home/index.js:458`（reLaunch 工具箱）随 `onBackToTools` 删除；`pages/overview/index.js:513`（`redirectTo /pages/tools/index`）随总览重写删除；`pages/ledger/index.js:285`、`pages/weight/index.js:305` 的 `onSettings`（现直达业务设置页）在 T-project-004 改向设置中心对应分组。
-- **底栏组件改造后动作**：首项无操作；「＋」`navigateTo /pages/add/index?from=fab`（不变）；「设置」`navigateTo /pages/settings/index?focus=expiry`。组件内 `overview` 分支（`firstLabel`）与 `hide()` 成为死代码，清理。
-
-### 3.4 今日总览重写（D-191~D-198 / project F-01 F9.1~F9.8，T-project-003）
-
-`pages/overview/index.{js,wxml,wxss,json}` 按原型 `renderOverview()`（`prototype/index.html:3331-3369`）重写：
-
-1. **页头**：左上「模块」按钮 + 标题 + 本地日期。按钮开**左侧五模块抽屉**（D-194；宽 `min(320px, calc(100% - 40px))`，F9.8）：保质期管家 / 记账 / 待办 / 瘦了么 / 百宝箱。来源：expiry / ledger / todo = `core.TOOLS`，weight = `weight.WT_TOOL`，kit = `kit.TOOL`（project prd §4.4.1）。抽屉只在总览使用，页内实现，不抽公共组件。
-2. **独立四快捷**（D-195）：记物品 / 记一笔 / 加待办 / 记体重 → 既有四个新增页。
-3. **四模块概览**（D-196 / D-198）：物品概况（已过期 / 即将到期 / 管理中，整宽，「查看物品」）；**今日**记账（今日支出 / 今日收入 / 今日笔数，按记录日期等于本地今日累加，整宽，「查看记账」）；待办紧凑卡（今日到期 / 已逾期）；瘦了么紧凑卡（今日体重或上次记录 + 较上次）。百宝箱不设概览。聚合优先复用各模块 L1 既有函数，确需新增放各模块 L1，不动 `core.js`。
-4. **失败不伪 0**（F9.5）：单卡读盘失败显示该卡失败态；待办卡用 `todoStore.loadState()` + `isReadError()`（现有写法保留）。
-5. **撤除**：评分卡与 canvas 环（D-193）、即将过期明细列表、总览侧 7 日条、本月收支、全部物品出口块、底栏引入与 `syncTabBar`。**保质期首页已有 7 日条实现**（`pages/home/index.js` `weekStrip()`，wxml `:62`），D-198「7 日条移入物品模块」在生产上只需删总览侧，并核对首页侧位置在统计卡下方（project F-01 C-2）。
-6. 不上报 `home_view`（F9.7）。生产不渲染「演示数据」标记（project F-01 A32 是原型验收项；生产读本机真实数据）。
-
-### 3.5 统一应用设置中心（D-208 / D-210 / D-167，T-project-004）
-
-`pages/settings/index` 由 expiry 单模块设置（现 wxml 分组：提醒 / 数据 / 录入 / AI 能力 / 隐私 / 关于）重写为分组中心（原型 `mp-app-settings`，`prototype/index.html:3926-3995`）：
-
-- **分组**：保质期（提醒 / 录入 / 物品分类入口）· 记账 · 待办 · 瘦了么 · 通用（共用识别密钥 / 数据 / 隐私 / 关于）。识别密钥、使用数据开关、隐私说明、版本、全量数据管理只维护一份，在通用组。
-- **入口定位**：`/pages/settings/index?focus={group}`（IF-project-02；方案 B 下改由全局变量传递）。总览不设设置入口（project prd §4.4.5）。
-- **业务子页**：记账组、瘦了么组各有一行进入既有 `pages/ledger/settings`、`pages/weight/settings`（只留业务项）；子页内原「去应用设置」入口删除；子页返回回中心。
-- **来源返回**：方案 A 下 = 原生返回回真实来源页（页面实例保活），不建来源序列化机制。
-- **待办区块（D-167，view-id `mp-todo-export`）**：「本机有 N 条待办（M 条已完成）」+「导出待办 JSON」（进 `pages/todo/export` 导出执行页，该页保留）+「清空待办」（二次确认，仅 todo 范围，同时清会话草稿 / 语音临时态 / 撤销上下文）。「清除已完成」入口在列表页（todo F-02），不在本区块；导出执行页内现有的清空类按钮按 todo F-07 两动作口径移出（T-todo-001）。
-- **全量数据（通用组）**：导出调 `storage.exportBackup()`（12 键，IF-project-01）；清空全部调扩展后的 `storage.clearAll()`（IF-project-03），确认文案明示覆盖 expiry / ledger / todo / weight / 共享密钥 / 临时态；成功后留在中心显示完成状态；有失败项时显示失败明细，不显示完成状态（expiry F-07-AC-12~14、F-05-AC-12~13）。
-- **必须保真的既有红线**：导出按钮即隐私同意按钮（`<button open-type="agreePrivacyAuthorization" bindagreeprivacyauthorization=…>`，现 wxml `:56-57`，DoD 52 方案 A）；「目前只能导出、暂不支持导回」提示（DoD 61①）；示例数据入口仅 develop / trial 渲染；读盘失败态排在 loading 之后、内容之前且不复用空态文案。
-
-### 3.6 L1 `core.js` 改动与原子同步链（T-project-001）
-
-`miniprogram/utils/core.js`：删 `TOOLS` 的 countdown 注册行（`:58-63` 内，D-185）；删 `resolveDefaultTool`（定义 `:71`、导出 `:1129`）；`DEFAULTS` 删 `defaultTool`（`:205`）并 `schemaVersion: 4 → 5`；清理文件头与 `:29-38` 的旧注释及 `exportPayload()` 处「恰好 10 键」过时注释。`exportPayload()` 键集不变（11 键，本就不含 defaultTool），仅 `schemaVersion` 值随之为 5。
-
-**必须同一任务内完成，缺一即运行时报错或闸门红**：
-
-1. `prototype/core.js`：逐字节副本（minicheck A2）。
-2. `prototype/index.html`：`:5225` `window.__APP__` 对象简写引用了 `resolveDefaultTool`（原型内唯一引用），不删则 ReferenceError；`:2749-2788` 原型 migrate 只到 v4，补 `v < 5` 段。
-3. `docs/requirements/expiry/prd.md` §14.5.1 成员表（`:3244` 附近仍列 `resolveDefaultTool`）与 `:3141`「51 个函数 + 8 个随附常量…共 61 个成员」计数——minicheck `:455` 现读现比（DoD 88③）。
-4. **工具箱页最小手术**：`pages/tools/index.js:227` 直接调用 `core.resolveDefaultTool`，且该页在 T-project-003 之前仍是冷启动首页——必须同批删除其设默认逻辑（`:227`、`:240-251`、`:278-288`、`:310-320`、`:433-460`、wxml `:68`、`:80-81`）与分组表 / 身份色表中的 countdown 项，否则过渡期首页崩溃。只删不重构。
-5. `utils/storage.js`（白名单 / fresh 对象 / `clearAll` 重置对象 / `migrate`）、`app.js`（defaultTool 段）、`utils/kit.js`（`:21`、`:38`）、`utils/weight.js`（`:77`、`:87`）。
-6. 闸门：`tools/selfcheck.js` 8 处 `schemaVersion === 4`（`:982`、`:1761`、`:1815`、`:1839`、`:2386`、`:9232`、`:9274`、`:9428`）；`tools/minicheck.js` `:455`、`:516`、`:684`、`:860`、`:5853`；相关变异锚。
-7. 受牵连单测（§7.4），含 `core.TOOLS.length` 4 → 3 的断言。
-
-第 1~3、6 项落在 `prototype/`、`docs/requirements/`、`tools/`，不在②小程序席默认可写范围，写入者由主理人指定（§8-3）。
-
-### 3.7 defaultTool / defaultable 全链移除（D-187；终验 = 收口时全仓 grep 零命中）
-
-基线命中：`app.js`（`:10` 注释、`:84-104`）；`i18n/index.js`（`:574-575` `tools.setDefault / cancelDefault`、`:1278-1279` `toast.setDefault / cancelDefault`）；`pages/tools/index.{js,wxml}`；`utils/core.js`；`utils/storage.js`（`:167-172` 白名单合并行与 `rawDefaultTool` 返回、`:188-189` 损坏分支 fresh 对象、`:574` `clearAll` 重置对象）；`utils/kit.js`（`:21`、`:38`）；`utils/weight.js`（`:77`、`:87`）。grep 口径：`defaultTool|defaultable|resolveDefaultTool|rawDefaultTool|setDefault|cancelDefault`，范围 `miniprogram/`（含 tests）与 `prototype/`。唯一允许的例外：`storage.migrate()` 内删旧键的迁移代码字面量。分任务清界：i18n 以外全部归 T-project-001；i18n 死键归 T-project-005；全仓终验归 T-project-006。
-
-### 3.8 各模块增量摘要（详见任务书）
-
-| 模块 | 决定与本轮新增 AC | 任务书 |
+| 维度 | 本次沿用/决定 | 边界与依据 |
 |---|---|---|
-| expiry | D-205、D-211；F-01-AC-11~13、F-02-AC-22~25、F-03-AC-03~06、F-04-AC-03~05、F-06-AC-05~07 | T-expiry-001 |
-| ledger | D-200、D-201、D-206；F-02-AC-20~24、F-06-AC-13~16 及 C-012 其余新增 | T-ledger-001 |
-| todo | D-203、D-204、D-207、D-168；F-01-AC-15~21、F-02-AC-15~17、F-07-AC-09~14（页侧）、F-08-AC-11~12 | T-todo-001 |
-| weight | D-203、D-204、D-168；F-07-AC-17~19 及 C-013 其余新增 | T-weight-001 |
-| kit | 新 IA 适配核对；注释旧称谓（`kit/prototypes/core.js:15/:243` 属需求侧文件） | T-kit-001 |
+| 小程序 | 原生 WXML/WXSS/JS | 既有项目；不改 Taro/uni-app |
+| 后端/管理端/账号 | 均无 | D-010 / D-019 / D-172；不新增服务、账户、JWT 或运维成本 |
+| 存储 | wx 本地异步主库 + todo 独立键；密钥维持独立 | D-187 / D-214；业务 schema 不 bump |
+| 导航 | 总览栈底 + 原生返回，无 tabBar | D-213 已裁；旧方案 B 的逐页来源快照不采用 |
+| 清空恢复 | **单个完整撤销日志键，最后移除它才提交清空** | D-221；仅为现有失败全保留 AC 补齐技术实现，详 §3.4 |
+| 部署与依赖 | 既有开发者工具项目；无新依赖/后台进程 | 发布/提审仍由用户执行；本批 Git 保留未提交 |
 
-模块任务书按「决定 + AC 验收口径」编写，不是逐行差距清单：本轮未逐页比对生产与新需求的差距，各任务以「执行首步逐 AC 标注现状」起步（§8-10）。
+不采用仅内存快照补偿：删除后进程退出会丢补偿依据，且补偿写也会失败。不采用分片恢复日志：逐片删除途中失败会使已删片失去回滚来源。不迁移为所有业务+密钥的单信封：会牵动 todo 独立存储和密钥隔离，超出本批必要范围。普通“再换删除顺序”不能修复跨键失败。
 
-### 3.9 内部契约（utils 层最小登记，版本随本文 v1.2）
+已用 `utils/storage-runtime.js` 统一原始读状态、维护闸门与排空能力，主库和todo保持各自队列。TEST15复用这些设施，无新增持久键、schema、依赖、后台进程或状态库；§3.4撤销日志是D-221已存在的周期设施，不是本次新方案。扫描仅增加调用内局部副本/结果与两页面展示资格；图片复用既有work-files，均不构成第二套持久状态。
 
-**IF-project-01 App 组合备份信封** — 提供方 `utils/storage.js` 新增 `exportBackup(now)`；调用方设置中心导出按钮。
-- 输出 = `core.exportPayload()` 的 11 键（schemaVersion, exportedAt, threshold, notify, dnd, analytics, categories, items, weights, weightSettings, ledgerEntries）+ 顶层 `todo` = **12 键**。
-- `todo` 值与待办存储信封同构：`{ version, tasks, updatedAt }`；`updatedAt` 取存储信封原值（数据最后更新时间）。导出时间只由顶层 `exportedAt` 承载。
-- 待办读盘为错误态（`isReadError`）时不得以空数组冒充完整备份：导出失败并提示，不给成功反馈。合法空（`READ_EMPTY`）可导出空 `tasks`。
-- 组合放在 `storage.js` 而非 `core.exportPayload()`：L1 无宿主 API，拿不到独立键；且 `core.js` 须与原型副本逐字节一致。
+## 3. 系统设计
 
-**IF-project-02 设置中心路由参数** — `/pages/settings/index?focus={expiry|ledger|todo|weight|common}`。未带或未知值落默认分组，不报错。方案 A 下来源恢复不依赖任何参数。
+### 3.1 原始读取分类与可写资格（CR-001/005）
 
-**IF-project-03 全量清空编排** — `storage.clearAll()` 扩展：既有顺序（先可靠删除主键，成功后重置内存库，再逐个删 prefs / 损坏副本 / 识别密钥）不变，逐删清单增加待办独立键（经 `todoStore.clear()`，同时清其内存态）；返回 `{ok, mainDeleted, failures}` 的 `failures` 如实包含待办项。重置内存库的对象为 v5 的 14 键（data-model.md §2.1）。各模块会话临时态（草稿、识别结果、撤销引用、`weight-handoff` 待交接值）的失效挂接点在 T-project-004 与各模块任务内定。
+原始读取只返回 `PRESENT(raw)` / `ABSENT` / `IO_ERROR(code)`，再做 JSON/结构/版本校验。成功回调的 `null`、空串或非预期类型是“读到内容但不合法”，不能据此判键不存在。保留已有明确旧格式兼容（todo 裸数组、主库旧版缺失的新字段），不扩大宽容默认值。
 
-**IF-project-04 待办信封（TODO-IF-01 的②侧答复，ARCH-02）** — 存储信封 `{version, tasks, updatedAt}` 键名与语义冻结，不重命名、不 bump、零存量迁移。独立导出文件在同一信封上增加 `exportedAt`（导出时刻），`updatedAt` 改取存储原值。组合备份与独立导出共用 `utils/todo.js` 内同一个信封构造函数。详见 data-model.md §4。
+`getStorage` fail/同步异常不等于不存在。最小可靠判法：失败后调用异步 `wx.getStorageInfo`，仅其成功返回的 `keys` 明确不含目标键时判 `ABSENT`；包含目标键或枚举也失败均为 `IO_ERROR`。读取、枚举与写入在对应队列/维护闸门内排序。未核实的 errMsg 文案不得作为唯一不存在判据；原回调内容不直接入日志。`removeStorage` success 可作为本次删除成功证据；fail 后仍须上述存在性复查，复查未知返回失败/待确认，不能返回成功。
 
-### 3.10 调用与身份分层
+主库可写资格与页面占位分开维护：初始化未完成、IO_ERROR、未知版本、损坏恢复未完成或清空恢复中，均禁止 `save/commit/commitInternal/savePrefsQuiet` 产生普通写，禁止设备标识 seed 与损坏副本清理。失败占位库只能用于安全渲染，不能因 `core.getDB()` 返回对象就获得写资格；阻断要发生在修改共享内存之前。读取错误不清原主键、不重置计数、不触发上报。
 
-不适用（无后端 / 云函数 / 事件）。端内无身份概念；隐私授权沿 DoD 52 方案 A，改造后保持。
+`storage.load()` 携带读状态、可写资格与模块错误信息；未知读取不发布为空库。todo 新增 `READ_IO_ERROR`，原 `isReadError` 仍是唯一消费判据；`empty` 是合法首次新建，`corrupted/badVersion/ioError` 均拒写。组合导出必须同时检查主库与 todo 的读取完整性，错误不给“完整导出”产物。
 
----
+### 3.2 主库提交、todo 事务和重试（CR-002/004/009/010）
 
-## 4. 平台风险应对
+- 主库继续以 `commit` 出队时的 `core.getDB()` 和模块计数为快照；页面必须在回调内重新定位业务 id、校验、修改、保存。`ledger/detail.onDelete` 不得在 commit 前删数组；同因核对所有 `storage.commit` 调用，不重构无关业务算法。拒绝/异常/写失败均保留前态，Promise reject 也必须完成回滚并释放队列。
+- 分类新增与重命名的最终重名检查都在事务内，按最新分类集合判断，两个入口同一规则；页面提交中锁只阻止同实例重入，不代替事务内唯一性。冲突保留输入、不给“已创建”，不同名称的合法竞争都能成功。
+- todo `decodeRaw` 在一次normTasks后比较原数组条数；会丢整条记录（含null、非对象、无有效标题）即 `corrupted/tasks:[]/envelope:null`，原文不回写。真缺键/空数组、合法裸数组、dueISO null/空串及既有不丢条字段归一化仍兼容；不把纯函数容错等同存储可写资格。
+- todo `mutate(fn)` **整个读→状态校验→fn→写→结果发布** 入同一队列。内部使用不再次排队的读写原语，避免等待自身；失败后队列继续可用。`clear` 与 mutate 同序。列表完成/撤销/取消完成/清除已完成必须提交动作和目标 id，不能再把 `this.tasks` 全量 `save`。add/detail 的既有 mutate 消费一起验证。损坏源在业务fn和write之前返回readFailed，清除已完成同属普通mutate；明确清空按IF03/07处理。页面显示可乐观反馈，但失败撤回自己动作并重读；5 秒撤销语义不改，成功埋点不能先于持久化确认。
+- todo页侧公开全量 `save(tasks)` 已退役，底层内部写由mutate持有；生产页面不再调用。没有基准版本的全量替换接口不能用于业务更新；测试夹具不构成保留危险生产入口的理由。
+- 页面主库重载由应用入口 `app.reloadData({readOnly:true})` 持有新的 Promise。每次前次请求已结束后的“重试”必须重新读盘；同一在途重试可合并。读取与在飞主库提交串行，成功后统一发布 `core.DB`、`globalData.ready/loadError/corrupted`，失败维持错误。overview 与 ledger 的直接重读统一消费，避免一页恢复、其他页仍挂旧失败 Promise。
+- 总览普通重试只读，不做 seed、损坏重置、恢复写、识别或授权；清空的“重试恢复”是另一项显式维护动作。启动先执行必要恢复再读库；重新读取和旧异步结果不能越过清空闸门发布过期库。
+- **提醒IF09**：`scanAlerts(onSettled?)`/`scanFinals(onSettled?)`同步返回数组，`scanAll(onSettled?)`同步返回`{alerts,finals}`；该结果只在深副本计算，是预览而非已提交提示。真实pass在commitInternal出队时按当前DB重算；scanAll普通→终局同一事务、至多一次主写，无变化不写。内部false/throw/reject恢复修改前DB/EVER_ADDED/FAV_HINT_OFF，quiet仅安全日志、不toast；失败位不得被下一无关写提交。同步apply内发起save，不能await后嵌套同队列或延长inSyncNest到在飞窗口。
+- 完成回调一次接收`{ok,alerts,finals}`，成功给实际新增提示的隔离副本，失败给空提示；回调异常不改变提交结果。home/alert以完成结果刷新/提示，hide/unload或新一轮展示抑制迟到回调，alert完成后仅render(true)，不递归扫描。前序用户写失败后后序扫描仍可独立成功；重复扫描出队复核避免重复实际提示。无需新会话去重表。
+- **导出IF01/05**：`exportBackup(now)`在原主队列内直接调用不排队的`loadNow()`真实读LS_KEY及prefs，再`publishReady`发布结果；不得先凭旧readError拒绝恢复，也不得队列内await app.reloadData。只读、不seed/保副本重置/清损坏副本/写设备标识。校验新DB后经独立todo队列取信封并组装，主队列保持到payload完成；顺序是前写完成/回滚→导出新读→后写。维护入场/中途冲突拒产物，不等正在等自己排空的维护操作。两物理键各有读取时点，不承诺跨键原子快照。
+- settings onExport/copyExport没有pending guard；本批未新增该按钮功能。每次已准入导出请求由主队列串行并新读，同页源纠正后下一次请求应恢复。失败不给JSON/成功提示，不用冷启替代同页新读义务。
 
-| platform-risks 项 | 架构层应对 | 落实端 |
+### 3.3 损坏副本与恢复（CR-005）
+
+只有成功读到原文且确认内容损坏才进入原有“保副本重置”流程。按一个受保护的恢复操作串行执行：保存原始损坏值到 `_corrupted` → 读回校验完整一致 → 写重置主库并保留副本 → 才发布可写库/完成提示。副本保存或校验失败，零主库覆盖；主库重置失败，副本和原主键均保留，进入可重试错误态，普通保存仍被挡住。
+
+副本是原文（字符串逐字节相等；旧对象保持类型和结构），不能先 parse/normalize 再作为“原始副本”。恢复重置不清副本；下一次**用户普通主库保存成功**才沿既有契约尝试清副本，清理失败保留并可在下次成功保存重试，不能反转主保存成功。损坏恢复与清空互斥，不允许刚清空成功后迟到副本写再次出现。todo 的损坏/未知版本继续错误态+重试/明确清空，不套用主库自动重置规则。
+
+### 3.4 全量清空的可恢复协议（DQ-001，D-221）
+
+权威 AC：expiry F-05-AC-11/12、F-07-AC-13/14。失败/取消全保留；只有成功才失效四模块草稿、详情和回调。旧 `mainDeleted=true` 的部分删除分支退役，不能作为业务结果。
+
+**范围与入口。** 目标为主库、todo、prefs、损坏副本、`ai.KEY_STORAGE` 五键；原始值和存在位全部保全，不使用已归一化 DB 代替原文。撤销日志键 `shelf-life-manager-v1_clear_undo` 只用于本动作，模型见 data-model §2.5。只有用户确认清空才启动；取消零写零清会话。
+
+**共享闸门。** 在第一个 await 前关闭新操作准入；排空已准入的主库和 todo 操作，再读取五键快照。清空期间新业务写、内部提醒写、prefs 写、密钥 `setKey/clearKey`、todo 清空均拒绝并保留输入；不能静默排在清空后继续提交旧草稿。已准入事务的内部写使用原事务资格，不能被新闸门错误打断或嵌套排队死锁。只读业务使用旧已确认视图（含维护期间密钥的只读获取），不能暴露中途删了一半的物理库。`alerts.scanAlerts/scanFinals/scanAll` 在局部预览及内部事务准入时检查写资格；同步阶段不改共享DB，维护中返回空预览/失败完成结果，不只挡最终save。密钥同步接口保留形状，通过共享闸门返回 busy/recovery 原因，原有读取失败也不得冒充“已清密钥”。
+
+**阶段与线性化点：**
+
+1. `PREPARING`：先查有无旧日志；有则先恢复，禁止覆盖它。五键任一读取未知，终止且零删除。把全部原值写入**一个完整日志键**并异步读回逐项相等校验；未成功不得删任何原键。日志写失败但结果未知时保留闸门直到能判定日志有无并清理/恢复，不把它当“没写进去”。
+2. `DELETING`：在闸门内逐键删除主库、prefs、密钥、todo，**损坏副本最后删**；每步以真实完成/确认不存在为准，不能先重置共享内存。任一步失败就停止删除，转回滚。原 `todoStore.clear()` 的公开排队路径不能从已独占事务内递归调用；复用其受保护内部删除原语。
+3. `COMMITTING`：五键均确认不存在后，删除日志。**日志确认不存在是清空成功的唯一提交点**。随后在释放闸门前同步重置内存/计数、发布 ready 成功状态并执行全模块会话失效，再展示完成。若最后删除 fail 且复查 IO_ERROR，进入 `OUTCOME_UNKNOWN`，不给成功或“失败已恢复”的结论；保留会话旧视图及禁写，重试先判日志存在性：仍在则回滚；明确不存在且五键仍为空则完成成功。不能根据未知结果盲目补写或继续删。
+4. `ROLLING_BACK`：从日志恢复五键的原值/原本不存在状态，并逐项读回验等；同进程 DB/计数/草稿/详情/识别状态保持清空前有效态。所有原键恢复确认后清日志；日志清理也必须确认完成才放开普通写，避免下次启动回放旧快照覆盖新写。返回 `failed` 表示完整失败终态，所有原键与临时态保留。
+5. `RECOVERY_REQUIRED`：回滚写或校验/日志清理失败，保留完整日志和内存旧视图，禁止普通写、再次清空和正常导出，显示“数据恢复未完成/重试恢复”，不显示空态/已清空/部分清空。本次有界尝试即返回维护状态，后续由启动一次恢复或用户重试驱动，不后台轮询。恢复成功清日志、重新读库后再放行；随后合法无关保存必须保留原记录。
+
+**重启。** 启动在 seed、core 发布、提醒扫描及其他写前检查日志。有效日志存在一律按撤销恢复（包括刚保存日志就退出、删任一原键后退出、五键已删但日志未删）；日志未知/损坏/版本不认识时保持只读错误、保留日志，不清空不猜。日志不存在按正常读取；若上一进程已完成最终日志删除，原键空即成功清空后的新启动。会话草稿本来仅在进程内，不能承诺操作系统终止后重建未持久化表单；**本实现不得在失败分支主动清这些临时态**。这不是新增草稿持久化需求。
+
+**必要性/成本/退出。** 撤销日志是已删原键的重启恢复来源；没有它，内存补偿不足。日志含完整五键，可能超过单键或总配额；准备失败必须安全保留全部原值，不拆分、不先删除腾空间。容量按实际序列化/平台结果验证，不能把各键单独可存误当合计日志可存。恢复中的密钥副本仅同设备内部使用，不进导出、埋点、异常正文、日志或截图；成功/完整回滚后尽快删除。永久介质故障、系统清理本地存储等平台外部破坏无法保证立即可读/恢复，本实现只能不主动销毁仍存的原文；不得借此省略可注入的普通IO/配额/回调失败用例。
+
+退出只有两类：所有目标及日志确认为空且成功失效会话；或所有原键恢复等价且日志清除，正常业务可继续。恢复未完是明确未闭环状态，不以“已有方案”或“已登记风险”报完成。
+
+### 3.5 模块会话与页面生命周期（CR-003/006/007）
+
+会话失效按 `scope=todo|ledger|all` 分派。todo 成功清空只清 todo 草稿表、todoVoiceFill/todoLocate、撤销和 todo 页面回填/详情引用；保留 ledger/expiry/weight 的草稿与密钥。全量成功才调用 all。复用现有页面 `invalidateSessionState`、识别 `recogSeq/formVersion` 与 `weight-handoff`，按路由/模块明确归属，不另建全应用状态框架。失败/取消不调用任何成功失效钩子；迟到识别结果必须经过既有版本检查，成功清空后不能填回；提交期间抵达的旧业务写按闸门拒绝，不能事后重放。
+
+weight/add 的数值与单位是一组草稿：新表首次初始化采用偏好；已有输入、显式选单位、待回填或编辑态不因 onShow 改单位。空且未选单位的新表可刷新默认值。**语音只可向数值为空且单位未被显式选择的组，一次回填 text+unit；数值非空或用户已选单位时整组保留，即使候选单位相同也不单填数值。** 点击当前单位也算显式选择；切换单位的确认取消不新建选择意图。保留组时不新增自动换算或覆盖确认，候选编辑不解除原表单保护，其他合格的独立字段仍可回填。
+
+备注只向**未被用户编辑的空值**回填。用户输入过或主动删空后，保留其最终值；以本表单会话的意图标志记住空值保护，不以当前空字符串代替“未触碰”。日期只在未被用户确认选择且候选日期有效时回填；显式选今天也受保护，打开后取消不算选择，候选缺日期或日期无效不清原值。备注的用户编辑标志随真正新表单/成功会话失效初始化，辅助页往返、onShow、识别重试和保存失败均不重置；备注初始化或候选备注回填不计作用户编辑。沿用 F-02 的连续操作规则及 F-03-B9/AC-19，不新增跨会话草稿持久化。
+
+设置往返仍刷新密钥可用性。保存/取消导航分开：总览来源取消 navigateBack 保留原实例/滚动，保存沿现有规则进体重首页；home/list/stats 和编辑来源仍按来源表。日期/单位子层打开时先关闭，不新增保存。
+
+### 3.6 模块读取与总览/完整导出资格（CR-008 / TEST15）
+
+读取资格按用途区分，不能用一个严格validator替换所有模块。新保存仍是整数分/整数克；历史number或非空数字字符串只要转换为范围内安全整数，可在相应模块计算，不改写原值或类型。null/空串/布尔/对象、NaN/Infinity、小数和越界不可靠，不能Number(x)||0或取整造正常值。
+
+- ledger模块`isReadableEntry`核对象、稳定非空id、收支type、非负安全整数createdAt和可计算amountFen；集合还核id唯一。index/stats检查完整模块集合，detail检查目标记录；坏金额/排序字段显示读取错误与真实主库重试，无假0或过滤坏条后的正常总计。未知分类保持“其他/分类异常”。
+- ledger坏日期在其他必需字段可用时可修：`not-a-date`/无效日历日进入“日期未知”底组，当前月/历史月仍可达；不纳任何月计数、汇总、分类或图表。detail显示未知，既有edit日期为空且禁存，用户明确选合法日才能保存。commit出队按id重新找最新对象合并，保source/rawText/createdAt、旁条和顺序；目标已消失则失败，取消零写。此为TEST15 ledger002接回已有编辑流程，替代旧批“无效记录修复UI不在本批”的范围限制；无导入新功能。
+- weight模块`isReadableRecord`核id、有效日期、非负安全整数createdAt、可计算范围内整数克和已有unit；集合另核id唯一。index/list/stats检查集合，detail检查目标；坏最新或上一条均为错误，不能显示正常null或丢坏样本。MA7先数值转换再累加，斤/kg只显示换算；重试经app.reloadData只读新读。
+- 总览与完整App导出保持原`ledger.isValidSummaryEntry`/`weight.isValidSummaryRecord`：原字段必须严格有效（含原本是number的整数分/克）；ledger日期必须合法，weight日期/createdAt/unit必须合法。模块兼容数字字符串不放宽这两个出口；总览单卡错误不影响其他卡。严格谓词与模块资格字段集合并不完全相同，不把谓词名视为全schema验证。
+- 数组内坏记录原样保留，不能过滤后回写；不提升为全局moduleErrors而阻断可修日期与其他模块无损普通写。写事务只改目标，失败回滚、第二无关写/cold仍保旁坏条。集合类型错误的原保护保持；**items非数组是Q-TR-001未裁冲突**，当前loader分支未改，不能拿通用表述宣称该终态已统一。非法JSON原恢复协议不变。
+
+### 3.7 图像产物（B 组）
+
+- CR-011：压缩结果绑定当前图片/目标的本地 generation 和 `{path,bytes,width,height,quality,tries}`。开始压缩、换图、改目标、卸载使旧结果失效；异步结果仅在 generation 匹配时发布。`getFileInfo` 失败/非正有限字节数是失败，不能算0KB。每次最多5档、计数从0开始；显示达标/未达标值都来自成功测量的产物，保存直接使用该 path；不再次以0.9导出。路径失效则保留预览并要求重新生成。尺寸/水印沿既有管线，必要影响冒烟即可。
+- CR-012：保留一个有序图片源（稳定 id/path + 解码对象映射）；UI缩略图、plan、draw、export 同源。调序/删除同步影响预览与成品，解码迟到不复活已移除图片。
+- CR-013/014：页面传 `stitchPlan({gap,width})`，gap 像素为设计坐标；预览/导出统一缩放所有 x/y/w/h 与间距，不能只缩高度。沿现有导出最大宽度和8000px总高判据，不改用户尺寸选项；明确 canvas物理尺寸/显示尺寸/导出 destWidth/Height，避免设备像素比引入隐式二次缩放。两张高100、gap40时 top2=140，总高240；宽1000缩到640时所有绘制坐标和尺寸乘0.64，四角完整。
+- CR-015：切图批次使用固定图片/格子快照、一个进行中锁、串行 canvas 导出，记录每格 `saved|failed` 及原因。普通第3张失败仍完成其余9次尝试，最终只汇总一次。权限拒绝用既有内核分类，停止重复授权弹窗，将其余未尝试格子明确计为因权限未保存，给一次去设置出口；不把它们称已调用失败或成功。保留预览和逐格结果，不自动重复保存成功格子。
+
+- **TEST15 IF08 v2**：collage将实际格号传给`exportWorkCanvas(canvas,format,quality,gridIndex?)`→`workFiles.reserve(extension,gridIndex?)`，保原唯一前缀并追加`-grid-N`；九格每批1–9，参数接受1–16以兼容既有2×2/4×4。其他调用无后缀。cold清理白名单同时识别新旧自建名，不删借用源/平台tmp；在途引用释放后才删自建文件。既有canvas→官方fs.saveFile移动→同path相册→release协议未改，官方移动实测限SDK3.18.0；不承诺系统相册最终文件名。
+- 水印位置新增`tile`，沿同一drawWatermark供预览/导出：旋转-π/6（30°倾斜），stepX=文字宽+2字号、stepY=3字号，相邻行偏移stepX/2，在旋转坐标覆盖画面；单点九位置、透明度、字号与JPEG透明区域填白保持。原型缺tile入口/错行与源AC不一致，本次依kit F03-AC04/B7实现，保留差异记录、不修改原型。
+
+### 3.8 共享约定
+
+业务日期继续本地 `YYYY-MM-DD`；存储时间戳毫秒；App组合导出顶层 `exportedAt` 为 ISO 8601、todo独立导出的 `exportedAt` 沿现行毫秒值；金额整数分、体重整数克。内部错误码使用枚举，i18n负责用户文案；原始 error/body、用户业务数据、密钥不入遥测。无分页/服务鉴权，业务写入准入由读取状态和维护闸门判断，不能信任按钮disabled。清空失败后重试首先恢复旧状态，不能把恢复重试解释为再次授权删除。
+
+统计公共字段沿expiry PRD §12:1362/1393–1396：所有已登记普通事件统一由track生成session_id/device_id/item_count，件数为当前合法items中非demo记录数，零件为0；逐事件TRACK_ALLOWED/TRACK_ENUMS约束业务字段/枚举，不因某行未列item_count取消公共字段。调用方data不得覆盖三项保留字段，omitItemCount不得成为普通事件的新例外。保持原50事件集与同意/读取资格，不增加敏感业务字段、持久状态或网络接口。
+
+`analytics_toggle`是唯一件数例外，开/关都不带item_count，且在任何items求值前分支排除、完全不读items。成功关闭恰一次，对外payload仅session_id/device_id/enabled（关闭为字符串false）；force只旁路同意开关，仍保读取资格/deviceId/事件名及业务字段白名单。hold/失败不上报，开启持久化前普通事件不发，reportEvent抛错不阻render；本地日志name/ts不混入对外payload。AD010清前同意及data_clear.count语义、AD013持久化后发布开启状态保持，详见TEST15任务契约§5 v1.2。
+
+### 3.9 本地接口契约表
+
+| IF-ID / 版本 | 入口、调用方 | 输入/输出与约束 |
 |---|---|---|
-| 本周期不新增平台能力，无新增 🔴 项 | 仅重排既有 API（navigateTo / reLaunch / navigateBack、setClipboardData、shareFileMessage、agreePrivacyAuthorization、openSetting）。设置中心重写保留「导出按钮即隐私同意按钮」机制 | 小程序端 |
-| tabBar 平台限制（list 2–5 项；tab 页只能 switchTab 且关闭非 tab 页） | AS-1：方案 A 撤销挂载以规避；方案 B 接受限制并以快照重建补偿 | 小程序端 |
-| 页面栈上限 10 | 方案 A 栈深分析 ≤ 6（§3.1） | 小程序端 |
-| 权限永久拒绝后的恢复路径（D-168） | todo / weight 权限被拒提示补「去设置」（`wx.openSetting`）+ 手动出口，与 ledger 三件套一致；文案细节 L3 真机再调 | todo / weight |
+| IF-project-01 **v3** | `storage.exportBackup(now)`；设置导出 | 主队列内loadNow真实只读刷新并发布ready，再严格校验/读todo；仍11键core+todo=12键、todo原updatedAt。返回`{ok,reason,json,todoState}`，失败json:null，reason含mainReadFailed/todoReadFailed/exportFailed及维护原因；零业务写，不嵌套同主队列、不承诺双键原子快照；隐私排除不变 |
+| IF-project-02 v1 | 设置路由 | `?focus=expiry|ledger|todo|weight|common`；未知/缺省用默认；原生栈保来源 |
+| IF-project-03 **v2** | `storage.clearAll()` / `recoverPendingClear()`；设置/启动 | 清空返回 `{ok,status,reason,failures,recoveryRequired}`；status=`cleared|failed|recoveryRequired|outcomeUnknown|busy`。仅cleared为ok:true；failed代表原态恢复且可继续。failures仅安全键标签/原因。`mainDeleted`退出消费者判据，可在兼容期留诊断但不得驱动会话/空态。恢复入口只撤销/判定未完成动作，不新启删除 |
+| IF-project-04 **v2** | todo信封构造/双导出 | D-214形状与version不变；非数组或normTasks丢条时exportTasksPayload抛todo_export_incomplete，调用方失败退出；读取错误不给产物，保不丢条兼容与原updatedAt；独立导出增毫秒exportedAt |
+| IF-project-05 **v2** | storage加载、app启动/只读重试及导出 | 原始PRESENT/ABSENT/IO_ERROR与业务ok/empty/corrupted/badVersion/ioError不变，带writable/moduleErrors。app.reloadData用于页面新读；export在已持有队列内loadNow+publishReady更新ready/loadError/corrupted/maintenance及版本，普通重试/导出零写，维护另列 |
+| IF-project-06 **v2** | `todoStore.mutate(fn)`，所有todo业务写 | 整个读改写同队列；归一化丢条为corrupted，在fn/write前readFailed；保空态/裸数组/dueISO及不丢条兼容。仍`{ok,reason,tasks}`，reason含readFailed/notFound/saveFailed/busy/recoveryRequired；失败tasks非持久结果，clear同队列，生产全量save退役 |
+| IF-project-07 **v1** | 模块/全量清理成功回调 | scope todo/ledger/all；只在真实成功点失效对应草稿/识别/详情/撤销；失败取消零失效 |
+| IF-project-08 **v2** | img/collage→kit-img→work-files→wx | 保压缩已测path/拼接同源坐标/逐格结果；可选gridIndex追加本批格号，唯一前缀及官方移动/在途/新旧自建名清理不变；水印tile预览导出同参数。无HTTP/持久图像历史，权限拒绝与系统失败分开，系统相册最终名不在已验证范围 |
+| IF-project-09 **v1** | alerts扫描→commitInternal；home/alert | 同步局部预览外形保持；可选完成回调`{ok,alerts,finals}`取实际提交结果，失败空提示并回滚DB/计数；scanAll同事务至多一写，下一无关写不得补盘失败位；两页面抑制迟到提示 |
 
-适用性：风险文件为各模块 `docs/requirements/{module}/platform-risks.md`（随 2026-11-06-3）。架构师按范围评估为「无新增平台能力」，该判断需安全审查员在 WF3 复核。L3 真机 119 条由用户执行（H-04），②侧只负责本地可验证范围。
+本次IF01/04/05/06/09已按TEST15 v1.0实施并经数据组QA限定验证；IF08 v2是对图片最终实现的版本化登记，未改变已确认AC。旧同步共享置位/缓存导出测试预期已由QA迁移并保留业务正控。此次文档合并不改变代码/测试输入，不使三组有效证据无条件失效；后续实际源码/契约行为变更仍按diff重验。原IF03、旧AD各自验证范围及计数不重写。
 
----
+## 4. 本次平台风险适用评估
 
-## 5. 关键风险与兜底
+六模块 `platform-risks.md` 均存在，非缺失/N/A。下表保留原周期适用范围，TEST15实际新增证据与未验边界见表后段落；不是声称本次重跑全部平台风险。安全席独立复核，不修改需求侧台账历史状态。
 
-1. **schema v4→v5（用户本机数据）**：最高风险。读时内存迁移 + 惰性落盘、幂等、写失败原键不变、回退边界明确；测试先红后绿。详见 data-model.md §5。
-2. **L1 原子同步链断裂**（§3.6）：原型 ReferenceError、过渡期首页崩溃或六闸连锁红。兜底：T-project-001 由单一执行席串行完成；完成标准含过渡 IA 冷启动冒烟。
-3. **IA 切换的不可运行中间态**：工具箱页删除、新总览、（方案 A 下）tabBar 撤销三者互为前提。兜底：合为 T-project-003 一个任务一次提交，完成前不交接、不跑冒烟。
-4. **导航改造回归面**（方案 A：13 + 8 处）：兜底为 T-project-003 的导航冒烟清单与收口时的 l2-smoke。
-5. **闸门与需求文档滞后造成的预期红**：minicheck 至少 16 项断言、变异锚、l2-smoke 路由表、docnums 规模数字、PRD 页面表都绑定旧 IA。原则：每个任务完成时同步重锚其触碰的断言，T-project-006 只收口全局项；每批回传列「已重锚 / 仍预期红」清单，不把预期红说成全绿，不为过闸改生产行为，重锚不弱化守卫意图。
-6. **`clearAll` 现存不一致**：基线重置对象含 `defaultTool` 而缺 `ledgerEntries`。T-project-001 改为正确的 14 键并补断言。
-7. **待办读盘错误被备份吞掉**：IF-project-01 明确错误态不导出。
+| 路径/风险 | 本次处理与必需证据 | 明确边界 |
+|---|---|---|
+| expiry OF-01/02；weight WT-P03 | 读写回调、配额、日志容量直接适用。故障注入覆盖读/写/删/补偿/未知结果，开发者工具核真实空键、非空键、重启恢复和错误入口 | Node替身不证明真机介质行为；永久IO不得伪造可恢复承诺 |
+| project P7、R-0/HZ、CT、SA、LAY | 新错误/恢复提示及按钮沿i18n/令牌/44px热区；受影响页面同状态截图核对 | 不重做全项目视觉；旧L3窄屏/输入法未验不改PASS |
+| kit KIT-P01 | 当前实际压缩是canvas JPEG quality迭代。真实生成文件读字节、保存路径相同，达标/未达标均有据 | 必需真实成品可先在IDE取得；不能用600/180KB夹具声称真实压缩率 |
+| kit KIT-P02/P08 | 原生相册授权仅保存时触发，拒绝→保预览+去设置。开发期验实际绑定/可操作错误出口 | 真机授权、真实系统相册落地与后台声明仍需真实设备/配置证据；模拟器代替不了 |
+| kit KIT-P03/P06（本次图片/拼图部分） | 真实canvas预览/导出核顺序、间距、尺寸、四角；本次4000×3000及8000高边界按对应AC验证 | 真机大图内存/时序仍为未验边界；不扩大到二维码、拼豆与所有11族 |
+| weight WT-P01/02；todo TP-02/03；ledger LP-01/02/03 | 本次验证已有确认回填、清空后旧回调失效和密钥保护；合成输入可验客户端链 | 真实录音、网络识别、域名/隐私后台未验沿旧L3。未触碰识别协议，不把它们纳成本次全链新验收 |
+| KIT-P04/05/07、TP-01/04 | 无随机源/扫码/BMI/订阅或插件变化 | 本批N/A有明确无影响依据；其历史风险仍存在，不称已通过 |
 
----
+2026-11-17 本席直接读取微信官方 API 正文，核对 `wx.getStorage`、`wx.getStorageInfo`、`wx.setStorage`、`wx.canvasToTempFilePath`、`wx.saveImageToPhotosAlbum`；来源定位与具体结论见本次 history 修订说明。官方 getStorage 页未给可依赖的“缺键”错误枚举，因此选 keys枚举确认。官方参数核对不代替真实项目权限/实际图片验证；平台风险台账中的旧 AppID/版本描述不作为当前IDE配置事实，当前入口以主理人C-021与实际执行席交接为准。
 
-## 6. 部署形态与验证入口
+TEST15新增适用证据：存储异步故障/第二写与cold、关闭白名单、同页重试已由数据/字段QA在合成数据和受控wx边界验证；图片503×307九格、800×600水印与300×200透明源有真实canvas/文件产物和实际读图。KIT-P02/P08真实系统选图/相册授权/后台声明、P03真机大图与P06其他设备/SDK仍未验，不能以这次局部PASS关闭。三份QA视觉记录只覆盖本次状态/入口，原型差异保留。
 
-无服务部署。环境 = 本机微信开发者工具导入 `miniprogram/`。配置项无密钥（识别密钥由用户在设置中心输入，仅存本机）。本周期所有验证不启动任何 Docker 或后台服务。
+## 5. 部署、任务和责任
 
-- 轻量（每任务必跑，逐个串行）：`npm test`；`node tools/selfcheck.js`；`node tools/dod_coverage_check.js`；`node tools/minicheck.js`；`node tools/mutation-precheck.js`；`node tools/verify-optimize.js`；`node tools/docnums.js`。
-- 重型（本机同一时间只跑一个；仅在指定任务执行）：全量 `node tools/mutation-check.js`（约数小时，可用 `MUTATION_ONLY` / `MUTATION_MAX` 跑子集）；`npm run check:l2`（需开发者工具 GUI）；`npm run check:export`（原型离线导出）。注意 `npm run check` 内含全量变异，不作为日常验证入口。
+开发/测试环境为 `/Users/LXH/claude/CC Helper/miniprogram` 的既有微信开发者工具项目；不使用根目录tourist配置推断真实IDE不可用。CLI入口与GUI独占权由主理人移交，本架构席没有GUI权限。没有服务部署或新进程。
 
-提审与发布由用户执行。
+生产共享文件（storage/todo-store/ai/app、必要新协调模块、根项目配置、i18n）由 mini 席唯一写入；测试、断言和门禁由 QA 写；架构本次只写本文件/模型/TEST15任务书与arch-close证据；主理人写决定/恢复入口/交接并唯一管理Git，当前不提交。无依赖变化；若确需变更先回主理人核范围。
 
----
+原A1/A2/A3/B1/B2任务回链保留。TEST15三组数据→字段→图片均已由mini实现、独立QA完成限定回归；当前退出转root安排最终六工程QA及C/S/T/评审官。单组PASS不能替代全周期完成或用户转③复裁。本次架构仅改三份文档及arch-close证据，生产/正式测试只读。
 
-## 7. 增量任务与集成责任
+业务 schema维持5/todo1；D-221既有恢复日志的兼容、备份、停止与回退见 data-model §4。没有日志时新旧业务键兼容；**日志未完成期间不得回退到不认识日志的旧代码**。代码回退前须新版本完成恢复/日志清除并冷读验数；失败保留新版恢复能力继续前向修复。
 
-### 7.1 批次与 T-ID 总表（11 任务；编号即建议执行序）
+视觉输入：`docs/requirements/project/prototypes/{design-direction,design-tokens}.md`、weight与kit同路径、`prototype/index.html`。本批视图为 `project-overview*`、`mp-app-settings`、`mp-todo-export`、weight add及kit `mp-kit-img/mp-kit-collage`（后两者运行时注入锚）；页面层只修必要错误/进行态和接线，不另定风格。
 
-| 批 | T-ID | 主题 | 依赖 | 退出条件（摘要） |
-|---|---|---|---|---|
-| 0 地基 | T-project-001 | defaultTool 全链移除 + schema v4→v5（L1 / 存储 / app.js / 工具箱页最小手术）及原型、PRD 成员表、版本断言同步 | 无 | data-model §5.3 M1~M8 先红后绿；`npm test` 与轻量六闸绿；过渡 IA 冷启动正常 |
-| 0 地基 | T-project-002 | `exportBackup`、`clearAll` 扩展、待办信封构造（IF-01 / 03 / 04） | 001 | M9~M11 与导出语义用例先红后绿 |
-| 1 外壳 | T-project-003 | IA 原子切换：总览提首、工具箱页删除、导航机制改造、总览重写 | 001；AS-1 | 冷启动落总览；五模块可进可回；`switchTab` / `pages/tools` grep 零命中；导航冒烟清单通过 |
-| 2 设置 | T-project-004 | 统一应用设置中心 | 002、003 | A34 / A35、F-05-AC-10~13、F-07-AC-12~14 自查与返程冒烟 |
-| 3 模块 | T-expiry-001 | expiry 增量 | 003、004 | 本轮 expiry 新增 AC 自查 |
-| 3 模块 | T-ledger-001 | ledger 增量 | 002、003、004 | 本轮 ledger 新增 AC 自查 |
-| 3 模块 | T-todo-001 | todo 增量 | 002、003、004 | 本轮 todo 新增 AC 自查 |
-| 3 模块 | T-weight-001 | weight 增量 | 003、004 | 本轮 weight 新增 AC 自查 |
-| 3 模块 | T-kit-001 | kit 适配核对与注释清理 | 003 | kit 回归；grep 证据 |
-| 3~4 清理 | T-project-005 | 杂项清理（app.wxss 衬线组、i18n 死键、注释旧称谓） | 003、004 | 逐项引用核对与 grep 证据 |
-| 4 收口 | T-project-006 | 闸门终态、l2 冒烟、规模数字、需求侧回写清单 | 全部 | 六闸 + `npm test` + l2-smoke 全绿留证；三清单 grep |
+## 6. 初始设计决定与验证状态（v2.0 时点）
 
-- 批 0 两任务串行。批 3 五个模块任务文件面互不重叠，可并行；`i18n/index.js` 写入需排队（§7.2）。
-- 每个任务完成点全仓可运行。T-project-001 完成后是「旧 IA、无默认工具」过渡态；T-project-003 完成后是新 IA。
+AS-1 已由 D-213 收口；ARCH-02 已由 D-214 收口。AS-review-01 为 **D-221 授权内团队技术决定**，不存在待用户选择的技术项。当前阻塞为实现和必要验证尚未执行，不是缺审批。修复次数0；本次是常规设计，不消耗失败升级轮次。
 
-**WF2 首批最小可验证切片：批 0（T-project-001 + T-project-002）。** 纯逻辑与存储层为主，`node --test` 全自动验证，红绿证据清晰；最高风险项（schema）最先落地并最早进入评审，且不依赖 AS-1 的裁定。
+本席只完成架构/模型/任务设计与源代码核对。源码/测试未改，所有本周期修复结果、迁移/恢复演练、原生入口和图像成品均 **NOT-RUN**；历史L3未验继续保持。旧稿原样保存在 `history/DEV-review-20261117-01-before/`；本次修订理由/官方读取与证据影响见 `history/DEV-review-20261117-01-architecture-changes.md`。
 
-### 7.2 共享文件与写入责任（建议，主理人在派发简报定稿）
+## 7. TEST15 当前合稿与验证状态（v2.2）
 
-| 对象 | 建议唯一写入者 |
-|---|---|
-| `miniprogram/utils/core.js`、`prototype/core.js`、`prototype/index.html`、`docs/requirements/expiry/prd.md` §14.5.1 与计数 | T-001 同一执行席串行，不拆席 |
-| `miniprogram/utils/storage.js`、`todo-store.js`、`todo.js` | T-001 / T-002 执行席；之后模块任务只读消费 |
-| `miniprogram/app.json`、`app.js`、`custom-tab-bar/*`、`pages/overview/*`、`pages/tools/*` | T-003 执行席（`app.js` 与工具箱页先经 T-001） |
-| `miniprogram/pages/settings/*`、两业务设置子页的导航行 | T-004 执行席 |
-| `miniprogram/app.wxss` | T-005 执行席 |
-| `miniprogram/i18n/index.js` | 各任务只改自己命名空间；并行期间由主理人排队串行写入 |
-| `tools/*`、`docs/requirements/*` 页面表与规模数字 | 触碰它的任务随批重锚 + T-006 收口专席，均需主理人授权；生产席位不顺手改闸门 |
-| Git 暂存与提交 | 主理人指定唯一提交人，每任务一提交 |
+§6是v2.0设计时点历史，不代表当前未实现。当前35生产基线在合稿前后均由manifest核验，三组QA结果按各自版本保留：数据6BUG/256自动测试及三组原生链限定PASS；字段7BUG/254自动测试与6组原生链限定PASS；图片2BUG/180影响测试PASS，随后仅4目标重跑PASS（其余176未再次运行），6验证组及实际产物限定PASS。分组有交叉不相加成全仓测试总数；QA方法失败/原反例原件未抹去。具体输入测试manifest及限制见三份qa-*-record与arch-close-receipt。
 
-### 7.3 闸门联动清单（行号为基线）
-
-**随 T-001**：`selfcheck.js` 8 处版本断言；`minicheck.js` `:455`（core 导出集合）、`:516`（L1 覆盖口径含「默认工具容错」组）、`:684`（migrate 真跑 v2→v4、根对象 15 键）、`:860`（冷启动落点由 defaultTool 决定；配套变异 M178 / M185 / M186）、`:5853`（DoD 107 defaultable）；变异锚在 `utils/core.js`、`utils/storage.js`、`app.js`、`utils/kit.js`、工具箱页被删语句上的项。
-
-**随 T-003**：`minicheck.js` 页面清单（`:302`、`:306`、`:345`）；路由与 PRD §4.1 对账（`:357`、`:374`、`:388-392`，需 project prd 页面表同步）；`tabBar.custom`（`:409`）；四件套目录清单含 `pages/tools`（`:429`）；`:837`；`:2618`；`:2652`（跳 tabBar 页必须 switchTab）；`:2699`（工具箱页 DoD 66 / 94）；`:4528`（DoD 69 `home.onBackToTools`）；`:5623`（UX-A-29 页面清单含 tools）；变异锚在 `app.json`、`pages/tools/*`、`pages/home/*`、`custom-tab-bar/*` 的项。
-
-**随 T-004**：锚在 `pages/settings/*` 与两业务设置子页的断言与变异锚。
-
-**T-006 收口**：`minicheck.js` r57（`:7079`，未核读，先核对再定）、r31 规模数字（`:11601`）、r66 7 日条（`:11572`，读首页，预期不变，实跑确认）；`l2-smoke.js`（夹具 `:391`、路由表 `:588`、defaultTool 落点三态 `:863-887`、`reLaunch("/pages/tools/index")` `:929` / `:983`）；`dom_probe.js` 失真处置；`dod_coverage_check.js` DoD 66~70 核对；docnums 与需求侧规模数字；原型离线导出与行数声称。
-
-以上清单来自静态阅读，实际红项以各任务实跑为准，逐项记录处置。
-
-### 7.4 受影响测试清单
-
-基线 grep 命中 `defaultTool` / `defaultable` / `resolveDefaultTool` 的 10 个文件：`tests/_page-helpers.js:146`、`alerts-muted-dnd.test.js:69`、`alerts.test.js:49`、`clear-results.test.js:92`、`expiry.test.js:17`、`export-default-tool.test.js`（`:17`、`:127`、`:157-187`、`:204`）、`kit.test.js:49`、`storage-queue.test.js:109`、`storage.test.js`（`:67`、`:226`、`:270-286`）、`todo.test.js:607`。删 countdown 行另牵连 `core.TOOLS.length === 4` 断言：`export-default-tool.test.js:194`（及 `:197` countdown 断言）、`kit.test.js:53`、`:677`、`:883`。待核对：`format-calendar.test.js:79`（遍历 `core.TOOLS`）、`weight.test.js`（是否断言 `WT_TOOL.defaultable`）。新增用例见 data-model.md §5.3（M1~M11）；落位由执行席定，文件数变化计入 docnums 联动。
-
-### 7.5 迁移与恢复方案
-
-前置版本 v4（及 v1~v3 存量）→ 目标 v5。纯客户端读时迁移，无脚本、无服务端步骤、无停机。兼容窗口、失败处理、回退边界与验证要求见 data-model.md §5。实施：T-project-001（迁移本体）/ T-project-002（备份与清空编排）；验证：QA 按 data-model.md §5.3 用例矩阵独立复跑，并在开发者工具做一次真实 v4 存储快照的端到端读取。方案完成不等于已执行。
-
-### 7.6 视觉输入映射
-
-设计方向 `docs/requirements/project/prototypes/design-direction.md`；令牌 `docs/requirements/project/prototypes/design-tokens.md`；原型 `prototype/index.html`（2026-11-06-4 修订1，15154 行）与离线版 `prototype/dist/`。受影响视图：总览（`project-overview*`）、设置中心（`mp-app-settings`、`mp-todo-export`）、记账备注弹窗（`mp-ledger-note-dialog`）及各模块本轮改动视图。本文不另定风格；实现截图对照交 QA 复核。
-
----
-
-## 8. 待主理人裁定与缺口清单（未改任何需求文档）
-
-1. **AS-1（§3.2）未决**：自绘底栏是否继续经 `app.json tabBar` 挂载。推荐方案 A。请主理人裁定属授权内实现路径可直接放行，还是需提交用户；未裁定前 T-project-003 及后续阻塞，批 0 可先行。
-2. **ARCH-02 / TODO-IF-01 待办信封**：需求示意 `{schemaVersion, tasks, exportedAt}`（todo F-07 `:53`、`:74`、`:106`，原型 `:4194`）与生产 `{version, tasks, updatedAt}` 不一致。②侧方案 = 键名冻结为生产形、独立导出增 `exportedAt` 并让 `updatedAt` 回归数据更新时间。请主理人：a) 认可并安排需求侧回写；或 b) 缩小为只加备份 `todo` 键、独立导出不动，偏差登记遗留。不建议为对齐文字改存储键名。
-3. **跨区写入权**：T-001（原型、expiry prd 成员表、闸门）、T-003（闸门、project prd 页面表）、T-004 / T-005（锚失配项）、T-006（闸门与规模数字）涉及 `prototype/`、`docs/requirements/`、`tools/`，需主理人显式指定写入者。T-001 未获授权即整体阻塞（原子性）。
-4. **保质期首页自绘返回按钮**（仅方案 A）：需求 expiry F-01 F1.1 写「返回外壳按钮回今日总览」，原型为自绘 appbar；生产按 D-175 用默认导航栏。本文取「删自绘、由原生返回承担」（D-205 单返回）。若需求侧要求保留页面内显式按钮，请指明。
-5. **计数差异**：`miniprogram/utils/` 实测 18 个文件，C-015 记「utils 19 模块」；tests 实测 37 文件，与 C-015 一致。
-6. **`pages/todo/export` 现状无入口且含三动作**：todo F-07 现行口径为设置中心区块两动作 + 导出执行页，本文据此设计（执行页内清空类按钮移出）。
-7. **提醒中心底栏差异（既有，未纳入本周期）**：原型提醒中心渲染保质期底栏（`prototype/index.html:4079`），生产提醒中心现状无底栏。本轮决定未涉及，本文维持生产现状；是否对齐请需求侧给口径。
-8. **既有未决随周期处置**：SPEC-SYNC-IA、DOM-PROBE、GATE-HARDEN、VIS-WALK-⑤R（记账统计环心金额行宽，T-ledger-001 实现期留意）、PJ-RV-09。
-9. **未核读范围**（列为对应任务执行首步核对项）：`minicheck.js:7079`（r57）；`weight.test.js` 是否断言 `WT_TOOL.defaultable`；`format-calendar.test.js:79` 对 countdown 的依赖；`todoStore.loadState()` 是否带出信封 `updatedAt`；`utils/todo.js` 的 task 字段名与 todo F-07 字段表差异；各模块页是否存在自绘的重复总览入口；需求侧 TERM-01 称谓表位置。
-10. **模块任务的改动面估计不确定**：本轮未逐页比对生产与 C-010~C-014 需求的差距（生产最后改动早于这些变更），五个模块任务书给的是决定与 AC 口径，不是逐行改动清单；各任务首步先出「逐 AC 现状表」，主理人据此再评估工作量与是否拆段。
-
----
-
-历史入口：v1.0 首版；v1.1 修正批次表；v1.2 把原生 tabBar 去留改为选型提案 AS-1、按实测修正底栏现状（仅保质期首页与设置页为 tab 页渲染，提醒中心等四页现无底栏）与 7 日条现状（首页已有实现）、重排任务为 11 份并补工具箱页最小手术。后续变更原因按 documents.md 纪律写入 `history/`，本文只保留当前稿。
+本次是架构作者一致性核对，未发现所合IF的新增实现冲突，不是独立C/S/T或QA签字。最终工程门槛、独立审查/裁定、③复裁仍待后续；Q-TR-001只阻items非数组终态，S1/OBS/AD016/017保持。根因与旧升级关联按qa-intake §5/TEST15任务书§7，不按共享文件归同因，也不重置原CR/ARCHITECT额度。

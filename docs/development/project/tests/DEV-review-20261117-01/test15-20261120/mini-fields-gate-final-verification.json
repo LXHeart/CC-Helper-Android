@@ -1,0 +1,62 @@
+{
+  "checks": [
+    {
+      "manifest": "test15-production-baseline.json",
+      "exitCode": 1,
+      "result": {
+        "schema": "fused-file-baseline-v1",
+        "ok": false,
+        "changed_files": [
+          "miniprogram/pages/weight/list.wxss"
+        ],
+        "aggregate_sha256": "b6c7aa7a147f76577b5704b3c7352c11c0fc1220eb482ad6ef47ccae006e79cd"
+      }
+    },
+    {
+      "manifest": "mini-fields-code-baseline.json",
+      "exitCode": 1,
+      "result": {
+        "schema": "fused-file-baseline-v1",
+        "ok": false,
+        "changed_files": [
+          "miniprogram/pages/weight/list.wxss"
+        ],
+        "aggregate_sha256": "6b917cf527b7b7459ee2259c3b46359ba5cea367e355891a0d2277e2ed551ff7"
+      }
+    },
+    {
+      "manifest": "test15-gates-tests-baseline.json",
+      "exitCode": 0,
+      "result": {
+        "schema": "fused-file-baseline-v1",
+        "ok": true,
+        "changed_files": [],
+        "aggregate_sha256": "d52836ab5097e6c8b0663a518512e066c4210c038d19f6e246055d8509a76d4e"
+      }
+    },
+    {
+      "manifest": "arch-close-doc-baseline.json",
+      "exitCode": 0,
+      "result": {
+        "schema": "fused-file-baseline-v1",
+        "ok": true,
+        "changed_files": [],
+        "aggregate_sha256": "31667f86d5aa219ae99b6463ac05d394c2e64306ed961787ad69380a39c02b2b"
+      }
+    },
+    {
+      "manifest": "mini-fields-gate-code-baseline.json",
+      "exitCode": 0,
+      "result": {
+        "schema": "fused-file-baseline-v1",
+        "ok": true,
+        "changed_files": [],
+        "aggregate_sha256": "1bb44190be477e46bf5f80eaa4e4f99e33ae52a71785dd054fcfa338368d32e5"
+      }
+    }
+  ],
+  "other34ProductionExact": true,
+  "other20FieldsExact": true,
+  "stagedExact": true,
+  "diffCheck": 0
+}

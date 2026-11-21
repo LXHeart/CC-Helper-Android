@@ -1,0 +1,143 @@
+<!-- P31 待办 · 列表（今天 / 以后 / 已完成） -->
+<view class="page todo-page">
+
+  <!-- 顶栏：工具名 + 语音快捷入口 + **显名「设置」入口**（D-204） -->
+  <view class="topbar">
+    <view class="topbar-l">
+      <view class="topbar-t">{{L.title}}</view>
+      <view class="topbar-s">{{L.subTitle}}</view>
+    </view>
+    <view class="topbar-btn" bindtap="onVoice">{{L.list.voiceEntry}}</view>
+    <!-- ⚠️ **显名设置入口**（D-204「显名设置」+ F-02-AC-16 / F-07-AC-09）：
+         落点唯一 = **应用设置中心的待办分组**（`?focus=todo`），
+         返回时本列表的 tab / 滚动 / 草稿原样（页面栈保活 · D-213 方案 A）。 -->
+    <view class="topbar-btn td-set-btn" bindtap="onGoSettings">{{L.list.settingsEntry}}</view>
+  </view>
+
+  <!-- ⚠️ **加载态 ≠ 空态**：读盘未就绪只显示加载态 -->
+  <view wx:if="{{loading}}" class="loading">{{L.list.loading}}</view>
+
+  <!-- ⚠️ **读盘失败 ≠ 空态**（F-07 异常表 / F-08 异常表）：数据坏了 / 版本不认识 →
+       给「重试 / 清空」两个出口，**绝不显示成「还没有待办」**（那是在说谎） -->
+  <view wx:elif="{{loadError}}" class="card err-card">
+    <view class="err-t">{{L.list.loadError}}</view>
+    <view class="err-h">{{L.list.loadErrorHint}}</view>
+    <button class="btn-primary empty-btn" bindtap="onRetry">{{L.list.retry}}</button>
+    <button class="btn-ghost empty-btn empty-btn2" bindtap="onClearBroken">{{L.list.clearBroken}}</button>
+  </view>
+
+  <!-- 空态（**一条待办都没有** · 不塞示例数据 · F-02-AC-04） -->
+  <view wx:elif="{{empty}}" class="card empty-card">
+    <view class="empty-t">{{L.list.emptyTitle}}</view>
+    <view class="empty-hint">{{L.list.emptyHint}}</view>
+    <button class="btn-primary empty-btn" bindtap="onVoice">{{L.list.emptyVoice}}</button>
+    <button class="btn-ghost empty-btn empty-btn2" bindtap="onAdd">{{L.list.emptyManual}}</button>
+  </view>
+
+  <block wx:else>
+    <!-- ⚠️ **聚合提示条只有一条路径**：N = 0 时**整条不显示**（不留空位 · F-04-AC-03） -->
+    <view wx:if="{{banner}}" class="banner" bindtap="onBanner">
+      <view class="banner-t">{{banner.text}}</view>
+      <view class="banner-go">{{L.list.bannerView}}</view>
+    </view>
+
+    <!-- 「已生成下一条」的一次性提示（重复任务完成时 · F-03-AC-04） -->
+    <view wx:if="{{notice}}" class="notice">{{notice}}</view>
+
+    <!-- 三个 tab -->
+    <!-- ⚠️ **无障碍（UX-A-18 · 体验规范 §3.3.5 #2/#3）**：这三个是**可切换控件**
+         *   → 容器 `aria-role="tablist"`、每项 `aria-role="tab"`。
+         *   ⚠️ **不用 `aria-selected`**（小程序不支持）→ 选中态靠**加粗**（`.tab-on`）。 -->
+    <view class="tabs" aria-role="tablist">
+      <view class="tab {{tab === 'today' ? 'tab-on' : ''}}" aria-role="tab" data-key="today" bindtap="onTab">{{L.list.tabToday}}</view>
+      <view class="tab {{tab === 'later' ? 'tab-on' : ''}}" aria-role="tab" data-key="later" bindtap="onTab">{{L.list.tabLater}}</view>
+      <view class="tab {{tab === 'done' ? 'tab-on' : ''}}" aria-role="tab" data-key="done" bindtap="onTab">{{L.list.tabDone}}</view>
+    </view>
+
+    <!-- 7 日日历条（C-4 · 前后各 3 天 + 今天，今天在正中间） -->
+    <view class="td-week">
+      <view class="td-week-head">
+        <text class="td-week-title">{{L.tdWeekTitle}}</text>
+        <text class="td-week-hint">{{L.tdWeekHint}}</text>
+      </view>
+      <view class="td-week-strip">
+        <!-- ⚠️ **每一格都必须带 aria-label**（DoD 38 / UX-A-28）：虚线描边与删除线对读屏完全无效
+             → 状态词（今天 / 已过 / 将至）必须进无障碍名，否则读屏用户听不出今天是哪一格 -->
+        <view class="td-week-day {{item.cls}}" wx:for="{{week}}" wx:key="iso"
+              aria-label="{{item.aria}}">
+          <text class="td-week-wd">{{item.wd}}</text>
+          <text class="td-week-num num">{{item.day}}</text>
+          <text class="td-week-cnt">{{item.cnt}}</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 分段（**数量为 0 的段整段不显示**） -->
+    <view class="sect {{item.flash ? 'sect-flash' : ''}}" wx:for="{{sections}}" wx:key="key">
+      <view class="sect-head">{{item.title}}</view>
+      <view class="tasklist">
+        <!-- ⚠️ **行 id**：保存 / 改期后要把新条**滚进视野**（F-01 §进入与连续操作「定位新条」）
+             → 页面层用 `#td-row-{id}` 选中它（取不到就静默跳过，不影响别的功能）。 -->
+        <view class="task-wrap" id="td-row-{{row.id}}" wx:for="{{item.items}}" wx:for-item="row" wx:key="id">
+          <view class="task {{row.done ? 'task-done' : ''}}">
+            <!-- 勾选框（**完成是 1 步** · 无确认弹窗） -->
+            <!-- ⚠️ **无障碍（UX-A-18 · 体验规范 §3.3.5 #6 / §3.3.3 #1）**：勾选框是**可勾选控件**
+                 *   → `aria-role="checkbox"`。
+                 *   ⚠️ **不用 `aria-checked`**（小程序不支持）→ 「勾没勾」只能靠
+                 *   **`.sr-only` 状态文字**（视觉不可见 · 读屏能听到）+ **对勾形状**表达。 -->
+            <view class="task-tick {{row.done ? 'task-tick-done' : ''}}" aria-role="checkbox"
+                  data-id="{{row.id}}" catchtap="onToggle">
+              <view wx:if="{{row.done}}" class="sr-only">{{L.list.doneSr}}</view>
+              <view wx:if="{{row.done}}" class="task-tick-mark"></view>
+            </view>
+            <!-- 条目主体（**不显示任何来源标记** · F-02-AC-10/AC-11） -->
+            <view class="body" data-id="{{row.id}}" bindtap="onRow">
+              <view class="t">{{row.title}}</view>
+              <view wx:if="{{row.saving}}" class="meta">{{L.add.saving}}</view>
+              <view wx:if="{{row.dueText || row.repeatText}}" class="meta">
+                <text wx:if="{{row.dueText}}" class="due {{row.dueCls}}">{{row.dueText}}</text>
+                <text wx:if="{{row.repeatText}}" class="rep">{{row.repeatText}}</text>
+              </view>
+            </view>
+          </view>
+          <!-- 已完成段：点条目展开 → 「取消完成」（F-03-AC-05） -->
+          <view wx:if="{{row.expanded}}" class="row-actions">
+            <button class="btn-ghost act-btn" data-id="{{row.id}}" catchtap="onUncomplete">{{L.list.uncomplete}}</button>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 当前 tab 一条都没有（**不是空态**：空态是「一条待办都没有」） -->
+    <!-- ⚠️ **筛选空态必须给出路**（F-02-AC-13 / D-203）：
+         「今天没有待办」→ 若以后有安排，给「查看以后 ›」；
+         仅已完成存在时，给「查看已完成 ›」——
+         **不许停在「今天没有待办」让人以为全库空了**（也不许谎称全库 0 条）。 -->
+    <view wx:if="{{sections.length === 0}}" class="empty-seg">
+      <view class="empty-seg-t">{{segEmpty}}</view>
+      <view wx:if="{{segGo === 'later'}}" class="empty-seg-go" bindtap="onGoLater">{{L.list.viewLater}}</view>
+      <view wx:elif="{{segGo === 'done'}}" class="empty-seg-go" bindtap="onGoDone">{{L.list.viewDone}}</view>
+    </view>
+
+    <!-- 「清除已完成」（**只删已完成** · 未完成条目不受影响） -->
+    <view wx:if="{{tab === 'done' && doneCount > 0}}" class="clear-wrap">
+      <button class="btn-ghost clear-btn" bindtap="onClearDone">{{L.list.clearDone}}</button>
+    </view>
+  </block>
+
+  <!-- ⚠️ **固定底部的「新建待办」**（D-204「固定新建待办」+ D-207 居中 · F-02-AC-17）：
+       ① 按钮盒与文字**相对内容区水平居中**、左右留白相等（口径见 `index.wxss` 的 `.td-add-btn`）；
+       ② **不遮末条**（页面底部留白已按底栏高度预留）；
+       ③ **不遮撤销条**（撤销条浮在底栏上方，二者不叠）；
+       ④ **全库空 / 筛选空时也在**（AC-17：两个空态都要能用这个入口）。
+       ⚠️ **读盘失败时不给**（那会把坏数据直接覆盖掉 → 列表页已给「重试 / 清空」出口）。 -->
+  <view wx:if="{{!loading && !loadError}}" class="td-bottom">
+    <button class="btn-primary td-add-btn" bindtap="onAdd">{{L.list.newTodo}}</button>
+  </view>
+
+  <!-- 撤销条（**5 秒** · 完成后可撤销；**浮在底栏上方** → 与「新建待办」不叠） -->
+  <view wx:if="{{undo}}" class="undo-bar">
+    <view class="undo-t">{{undo.text}}</view>
+    <button wx:if="{{!undo.committing}}" class="undo-btn" bindtap="onUndo">{{L.list.undoAction}}</button>
+  </view>
+</view>

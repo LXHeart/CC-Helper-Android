@@ -1,0 +1,19 @@
+{
+  "command": [
+    "/usr/local/bin/wechatide",
+    "-c",
+    "Codex",
+    "simulator_screenshot",
+    "--project",
+    "/Users/LXH/claude/CC Helper/miniprogram",
+    "--path",
+    "/Users/LXH/claude/CC Helper/docs/development/project/tests/DEV-review-20261117-01/qa-b-02-native-height8001.png",
+    "--optimize",
+    "false"
+  ],
+  "cwd": "/Users/LXH/claude/CC Helper",
+  "start": "2026-11-17T12:55:36.021489+08:00",
+  "end": "2026-11-17T12:55:37.823865+08:00",
+  "exit": 0,
+  "identity_redacted": false
+}

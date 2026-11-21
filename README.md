@@ -36,7 +36,7 @@ CC Helper/
 │   ├── index.html          # **页面层**高保真原型 · **单一整合原型**（D-188 · 2026-11-04-1 起，2026-11-06-4 · 15154 行）：主原型 7 页面（今日总览〔冷启动第一页〕、应用设置中心与 5 个保质期页面，交互演示）+ ledger/todo/weight/kit 四模块并入（容器 #pg-ledger/#pg-todo/#pg-weight/#pg-kit，程序级四概览、左侧抽屉五入口真导航；百宝箱 L1 全文已内联）
 │   ├── core.js             # **L1 纯逻辑层**（51 个纯逻辑函数 + 8 个常量（+ 2 个 DB 存取器）· **导出集合共 60 个成员**；**无 DOM / 无 `wx` / 无定时器** → 可裸 `require`）
 │   └── CHANGELOG.md        # 原型变更记录（旧记录已迁 docs/requirements/expiry/history/prototype-changes.md，42abf8c R073；本文件自 2026-11-05-1 起新记）
-├── miniprogram/            # **小程序工程**（r25 落地 · 240 个源码文件）
+├── miniprogram/            # **小程序工程**（r25 落地 · 260 个源码文件）
 │   ├── app.js / app.json / app.wxss / sitemap.json
 │   │                        入口（冷启动恒落今日总览 · D-213 全仓无 tab 页）/ 路由 35 页 / 71 个设计令牌
 │   ├── pages/               11 个页面目录：**overview** · home · add · detail · settings · category · alert · kit · weight · **ledger** · **todo**
@@ -47,7 +47,7 @@ CC Helper/
 │   │                        kit.js（**百宝箱 L1 纯逻辑层** · 零中文）/ kit-img.js（**百宝箱图片管线**）/
 │   │                        **ledger.js + ledger-ai.js**（记账 L1 + 抽取）/ **todo.js + todo-ai.js + todo-store.js**（待办 L1 + 抽取 + 独立存储）
 │   ├── i18n/index.js        唯一文案源（t / ns / fmt）+ **ledger-data.js / todo-data.js**
-│   ├── tests/               42 个 L1 单测（Node 内置 node:test · 零依赖 · 693 条断言）
+│   ├── tests/               58 个 L1 单测（Node 内置 node:test · 零依赖 · 1051 条断言）
 │   ├── assets/icons/        23 枚真实 PNG 图标
 ├── config/
 │   ├── minimax.example.json # MiniMax 配置**模板**（无密钥 · 进仓库 · 格式契约）
@@ -102,7 +102,7 @@ node tools/selfcheck.js                 # ① 自检：272 项断言（原型 + 
 node tools/minicheck.js                 # ② 第四闸：188 项小程序端结构与合规守卫
 node tools/dod_coverage_check.js        # ③ 对账：DoD ↔ 断言双向，0 阻塞
 node tools/mutation-check.js            # ④ 变异：661 条改坏 → 必须全部变红（耗时数十分钟）
-node --test "miniprogram/tests/*.test.js"   # L1 纯逻辑层单测：693 条（Node 内置 node:test · 零依赖）
+node --test "miniprogram/tests/*.test.js"   # L1 纯逻辑层单测：1051 条（Node 内置 node:test · 零依赖）
 node tools/l2-smoke.js                  # L2 页面级冒烟：开发者工具 CLI + miniprogram-automator（18 项）
 node tools/l2-smoke.js --check-only     # 只做环境体检（CLI + AppID）
 node tools/l2-smoke.js --only C5        # 只跑指定检查项（每项都能独立跑）

@@ -401,9 +401,10 @@ test("详情 · **主编辑次删除**（D-200）：编辑是主按钮，删除�
   assert.equal(L.detail.delete, "删除账目", "删除动作的文案不对");
 });
 
-test("详情 · 删除成功后**回来源页**（从统计进来 → 回统计，不回首页 · F-01-AC-13）", () => {
+test("详情 · 删除成功后**回来源页**（从统计进来 → 回统计，不回首页 · F-01-AC-13）", async () => {
   const page = openPage("pages/ledger/detail.js", [ E("a", "expense", 1000, "food", CUR + "-02") ],
     { id: "a", from: "stats" });
+  await require("./_page-helpers.js").loadStoredDB(global.wx, core.getDB());
   assert.equal(page.source, "stats", "详情页没记住来源");
   // 页面栈：统计页在下面一层（统计 → 详情）→ 删除后回**统计**，不是回首页。
   global.getCurrentPages = function(){ return [{}, {}]; };

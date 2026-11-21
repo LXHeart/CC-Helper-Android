@@ -1,0 +1,58 @@
+[
+  {
+    "label": "after-selfcheck",
+    "command": [
+      "node",
+      "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/mini-telemetry-selfcheck.cjs"
+    ],
+    "startedAt": "2026-11-20T05:06:43.253533+00:00",
+    "finishedAt": "2026-11-20T05:06:43.479744+00:00",
+    "exitCode": 0,
+    "stdout": "mini-telemetry-after-selfcheck.json",
+    "stderr": "mini-telemetry-after-selfcheck.stderr.log"
+  },
+  {
+    "label": "related-tests",
+    "command": [
+      "node",
+      "--test",
+      "--test-name-pattern=DATA-C04 / expiry004|CR1 AD013 ordinary ledger onShow|CR3 AD010 counts from durable consent",
+      "miniprogram/tests/review-test15-data.test.js",
+      "miniprogram/tests/review-cr1-session.test.js",
+      "miniprogram/tests/review-cr3-state.test.js"
+    ],
+    "startedAt": "2026-11-20T05:06:43.479833+00:00",
+    "finishedAt": "2026-11-20T05:06:43.611109+00:00",
+    "exitCode": 0,
+    "stdout": "mini-telemetry-related-tests.tap",
+    "stderr": "mini-telemetry-related-tests.stderr.log"
+  },
+  {
+    "label": "syntax",
+    "command": [
+      "node",
+      "--check",
+      "miniprogram/utils/track.js"
+    ],
+    "startedAt": "2026-11-20T05:06:43.611137+00:00",
+    "finishedAt": "2026-11-20T05:06:43.642367+00:00",
+    "exitCode": 0,
+    "stdout": "mini-telemetry-syntax.log",
+    "stderr": "mini-telemetry-syntax.stderr.log"
+  },
+  {
+    "label": "diffcheck",
+    "command": [
+      "git",
+      "diff",
+      "--check",
+      "--",
+      "miniprogram/utils/track.js"
+    ],
+    "startedAt": "2026-11-20T05:06:43.642388+00:00",
+    "finishedAt": "2026-11-20T05:06:43.661634+00:00",
+    "exitCode": 0,
+    "stdout": "mini-telemetry-diffcheck.log",
+    "stderr": "mini-telemetry-diffcheck.stderr.log"
+  }
+]

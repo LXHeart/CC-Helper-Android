@@ -1,0 +1,7 @@
+{
+  "checkedAt": "2026-11-20T19:24:37.313774+08:00",
+  "count": 929,
+  "changed": [],
+  "resultsSha256": "e8b0c83e99523b8659431881362a73e95b2e251e0aa078c990c366bf962f30f6",
+  "note": "index field is file; initial root path-field KeyError before writes, corrected without altering source index"
+}

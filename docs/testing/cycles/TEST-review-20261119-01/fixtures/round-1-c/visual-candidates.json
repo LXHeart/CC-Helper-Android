@@ -1,0 +1,153 @@
+{
+  "images": [
+    {
+      "id": "C-V01",
+      "tc": "E2E-TC-review-026",
+      "run": "C-20261119-01",
+      "attempt": "a4",
+      "imageSequence": 1,
+      "imagePath": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/round-1-c/TC026-a4-native-confirm-01-confirm.png",
+      "sha256": "2698ce6856c31b35101f8bc1bbdbcc153ee9d6c5738fa16687a200370215177d",
+      "capturedFileMtime": "2026-11-19T16:49:02.704881+00:00",
+      "sourceAC": "weight/F-02-AC-11/a1",
+      "criterion": "当前原生确认框的文案说明切换后135表示135公斤",
+      "captureState": "135斤表单选择公斤，原生确认框已呈现且尚未处理",
+      "expectedSource": "docs/testing/test-cases.md + 对应docs/requirements/weight/requirements/F-02或F-03",
+      "supportingEvidence": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-c/TC026-a4-native-confirm-dialog.json",
+      "selfCheck": {
+        "objectAndPage": true,
+        "requiredTiming": true,
+        "unrelatedToolOverlay": false,
+        "readImageActually": true,
+        "uniquePath": true
+      },
+      "limitations": "仅判文案可见，不能签原生按钮点击或取消保值",
+      "visualVerdict": "PENDING-independent-judge"
+    },
+    {
+      "id": "C-V02",
+      "tc": "E2E-TC-review-026",
+      "run": "C-20261119-01",
+      "attempt": "a7",
+      "imageSequence": 1,
+      "imagePath": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/round-1-c/TC026-a7-nokey-visible-01-voice.png",
+      "sha256": "3d9d811576be2daa13a6c7b82bd2ce547b7cc0e05da26e4a319ad6444193d52f",
+      "capturedFileMtime": "2026-11-19T17:32:37.012846+00:00",
+      "sourceAC": "weight/F-03-AC-03/a1",
+      "criterion": "无key语音入口是否呈灰态",
+      "captureState": "无key空表，滚动后voice入口完整可见",
+      "expectedSource": "docs/testing/test-cases.md + 对应docs/requirements/weight/requirements/F-02或F-03",
+      "supportingEvidence": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-c/TC026-a7-nokey-visible-geometry.json",
+      "selfCheck": {
+        "objectAndPage": true,
+        "requiredTiming": true,
+        "unrelatedToolOverlay": false,
+        "readImageActually": true,
+        "uniquePath": true
+      },
+      "limitations": "仅判颜色与需密钥标签，零授权/零请求由TC026-a1边界日志证明",
+      "visualVerdict": "PENDING-independent-judge"
+    },
+    {
+      "id": "C-V03",
+      "tc": "E2E-TC-review-028",
+      "run": "C-20261119-01",
+      "attempt": "a4",
+      "imageSequence": 1,
+      "imagePath": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/round-1-c/TC028-a4-populated-list-01-list.png",
+      "sha256": "251926a231b653539080287e31738df1a3fe22d3f91856738980bcb02a91ab83",
+      "capturedFileMtime": "2026-11-19T17:01:02.475118+00:00",
+      "sourceAC": "weight/F-02-AC-22/a1",
+      "criterion": "此非空记录列表当前可见画面是否提供新增入口",
+      "captureState": "24条合法记录的非空列表，真实滚动500后",
+      "expectedSource": "docs/testing/test-cases.md + 对应docs/requirements/weight/requirements/F-02或F-03",
+      "supportingEvidence": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-c/TC028-a4-populated-list-controls.json",
+      "selfCheck": {
+        "objectAndPage": true,
+        "requiredTiming": true,
+        "unrelatedToolOverlay": false,
+        "readImageActually": true,
+        "uniquePath": true
+      },
+      "limitations": "只判当前画面；全页面无入口由controls WXML/buttons/页面组件证据证明，不凭截图证明整个页面",
+      "visualVerdict": "PENDING-independent-judge"
+    },
+    {
+      "id": "C-V04",
+      "tc": "E2E-TC-review-029",
+      "run": "C-20261119-01",
+      "attempt": "a4",
+      "imageSequence": 1,
+      "imagePath": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/round-1-c/TC029-a4-hold-disabled-01-saving.png",
+      "sha256": "ef84e937b380c86e542877bb06475a5a1063ff432125bf84c28ed420e061c421",
+      "capturedFileMtime": "2026-11-19T17:08:58.192389+00:00",
+      "sourceAC": "weight/F-02-AC-17/a1",
+      "criterion": "写入尚未回调时，保存按钮文字是否显示“保存中”",
+      "captureState": "合法输入点击保存，setStorage在wx边界hold且saving=true时",
+      "expectedSource": "docs/testing/test-cases.md + 对应docs/requirements/weight/requirements/F-02或F-03",
+      "supportingEvidence": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-c/TC029-a4-hold-disabled-property.json",
+      "selfCheck": {
+        "objectAndPage": true,
+        "requiredTiming": true,
+        "unrelatedToolOverlay": false,
+        "readImageActually": true,
+        "uniquePath": true
+      },
+      "limitations": "仅判保存中文字。禁用属性false与双击唯一写由property/boundary证明，不从颜色推导控件禁用。",
+      "visualVerdict": "PENDING-independent-judge"
+    },
+    {
+      "id": "C-V05",
+      "tc": "E2E-TC-review-042",
+      "run": "C-20261119-01",
+      "attempt": "a1",
+      "imageSequence": 1,
+      "imagePath": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/round-1-c/TC042-a1-01-visible.png",
+      "sha256": "2f59e4379ace9deac246e4d99d358b8b70f5a59abd703a3200616af41296cbd9",
+      "capturedFileMtime": "2026-11-19T17:15:50.749198+00:00",
+      "sourceAC": "weight/F-02-AC-20/a1",
+      "criterion": "375×812设备口径下保存按钮在当前首屏完整可见",
+      "captureState": "数值135斤已输入，scrollTop=0、尚未滚动、点击保存前",
+      "expectedSource": "docs/testing/test-cases.md + 对应docs/requirements/weight/requirements/F-02或F-03",
+      "supportingEvidence": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-c/TC042-a1-rect.json",
+      "selfCheck": {
+        "objectAndPage": true,
+        "requiredTiming": true,
+        "unrelatedToolOverlay": false,
+        "readImageActually": true,
+        "uniquePath": true
+      },
+      "limitations": "仅判按钮视觉可见；rect和无预滚动实点行为另证",
+      "visualVerdict": "PENDING-independent-judge"
+    },
+    {
+      "id": "C-V06",
+      "tc": "E2E-TC-review-026",
+      "run": "C-20261119-01",
+      "attempt": "a8",
+      "imageSequence": 1,
+      "imagePath": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/round-1-c/TC026-a8-unit-selected-01-sheet.png",
+      "sha256": "22c247b554593f3843c17c77f7215fb46b1e26f066a278e9bc9ecedd48eaa30f",
+      "capturedFileMtime": "2026-11-19T17:48:16.051365+00:00",
+      "sourceAC": "TC026 plan visual criterion; weight/F-02-AC-11/a1 related unit layer",
+      "criterion": "当前单位“斤”的选中标记是否可辨",
+      "captureState": "真实135斤表单点击单位行后，sheet完整显示，尚未选择另一单位",
+      "expectedSource": "docs/testing/test-plan.md:72；prototype同状态单位sheet",
+      "supportingEvidence": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-c/TC026-a8-unit-selected-options.json",
+      "selfCheck": {
+        "objectAndPage": true,
+        "requiredTiming": true,
+        "unrelatedToolOverlay": false,
+        "readImageActually": true,
+        "uniquePath": true
+      },
+      "limitations": "仅判选中标记，取消保值靠a8-check，系统二次确认仍独立BLOCKED",
+      "visualVerdict": "PENDING-independent-judge"
+    }
+  ],
+  "count": 6,
+  "excluded": [
+    "TC026-a1-nokey-01-disabled.png: voice在画外",
+    "TC028-a5-empty-list-01-after-tap.png: 历史工具选择错误诊断图，不作业务判据"
+  ]
+}

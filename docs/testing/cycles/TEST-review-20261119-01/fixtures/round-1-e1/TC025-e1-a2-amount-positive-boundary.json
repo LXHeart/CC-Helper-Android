@@ -1,0 +1,44 @@
+{
+  "log": [
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795115228960,
+      "n": 1
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795115230768,
+      "n": 2
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795115230773,
+      "n": 3
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795115232833,
+      "n": 4
+    },
+    {
+      "op": "clipboard",
+      "at": 1795115232834
+    },
+    {
+      "op": "toast",
+      "title": "已复制到剪贴板",
+      "at": 1795115232834
+    }
+  ],
+  "counts": {
+    "getStorage:shelf-life-manager-v1_todo": 4
+  },
+  "pending": [],
+  "clipboard": [
+    "{\"schemaVersion\":5,\"exportedAt\":\"2026-11-19T19:07:12.833Z\",\"threshold\":7,\"notify\":false,\"dnd\":false,\"analytics\":false,\"categories\":[{\"id\":\"c_food\",\"name\":\"食品\",\"def\":true,\"order\":2},{\"id\":\"c_cos\",\"name\":\"化妆品\",\"def\":true,\"order\":1},{\"id\":\"c_med\",\"name\":\"药品\",\"def\":true,\"order\":3}],\"items\":[],\"weights\":[],\"weightSettings\":{\"unit\":\"jin\",\"heightCm\":null,\"targetWeightG\":null,\"targetDate\":\"\",\"onboarded\":true},\"ledgerEntries\":[{\"id\":\"TR19-E1-025-A\",\"type\":\"expense\",\"amountFen\":12345,\"categoryId\":\"food\",\"categoryName\":\"餐饮\",\"date\":\"2026-11-20\",\"note\":\"E1合成\",\"source\":\"voice\",\"rawText\":\"合成123.45元餐饮\",\"createdAt\":1795104000000,\"edited\":false},{\"id\":\"TR19-E1-025-B\",\"type\":\"expense\",\"amountFen\":500,\"categoryId\":\"food\",\"categoryName\":\"餐饮\",\"date\":\"2026-11-20\",\"note\":\"E1合成\",\"source\":\"voice\",\"rawText\":\"合成123.45元餐饮\",\"createdAt\":1795104000000,\"edited\":false}],\"todo\":{\"version\":1,\"updatedAt\":1795115208720,\"tasks\":[]}}"
+  ]
+}

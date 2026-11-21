@@ -1,0 +1,62 @@
+{
+  "at": "2026-11-19T23:24:33.708Z",
+  "page": "pages/overview/index",
+  "id": 5227,
+  "runtime": {
+    "sdk": "3.18.0",
+    "appid": "wxf4ae013f03f2847c",
+    "hooks": [
+      {
+        "key": "__E1",
+        "type": "undefined"
+      },
+      {
+        "key": "__E2",
+        "type": "undefined"
+      },
+      {
+        "key": "__MiniData",
+        "type": "undefined"
+      }
+    ],
+    "maintenance": null
+  },
+  "k6": [
+    {
+      "key": "shelf-life-manager-v1",
+      "exists": true,
+      "type": "string"
+    },
+    {
+      "key": "shelf-life-manager-v1_prefs",
+      "exists": true,
+      "type": "string"
+    },
+    {
+      "key": "shelf-life-manager-v1_todo",
+      "exists": false,
+      "type": "string"
+    },
+    {
+      "key": "shelf-life-manager-v1_corrupted",
+      "exists": false,
+      "type": "string"
+    },
+    {
+      "key": "shelf-life-manager-v1_aikey",
+      "exists": false,
+      "type": "string"
+    },
+    {
+      "key": "shelf-life-manager-v1_clear_undo",
+      "exists": false,
+      "type": "string"
+    }
+  ],
+  "extra": [
+    {
+      "key": "__qa_toasts__",
+      "type": "string"
+    }
+  ]
+}

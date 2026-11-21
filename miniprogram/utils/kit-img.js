@@ -99,6 +99,8 @@ function exportCanvas(canvas, fmt, quality){
     if (!canvas){ reject(new Error(ERR.EXPORT_FAILED)); return; }
     wx.canvasToTempFilePath({
       canvas: canvas,
+      // 使用默认完整源区域；源裁切尺寸不能用逻辑像素宽高代替页面显示坐标。
+      destWidth: canvas.width, destHeight: canvas.height,
       fileType: fmt === "jpg" ? "jpg" : (fmt === "png" ? "png" : "webp"),
       quality: typeof quality === "number" ? quality : 0.92,
       success: function(res){
@@ -189,12 +191,36 @@ function drawCropped(ctx, img, dx, dy, dw, dh, rect){
   return true;
 }
 
+const workFiles = require("./work-files.js");
+
+async function exportWorkCanvas(canvas, format, quality, gridIndex){
+  const tmp = await exportCanvas(canvas, format, quality);
+  const fs = wx.getFileSystemManager();
+  if (typeof fs.saveFile !== "function") return tmp;
+  let path;
+  try{
+    path = workFiles.reserve(format, gridIndex);
+    await new Promise(function(resolve, reject){
+      fs.saveFile({ tempFilePath: tmp, filePath: path, success: function(result){
+        if (result.savedFilePath === path) resolve();
+        else reject(new Error(ERR.EXPORT_FAILED));
+      }, fail: reject });
+    });
+    return path;
+  }catch(error){
+    await workFiles.release(path);
+    throw new Error(ERR.EXPORT_FAILED);
+  }
+}
+
 module.exports = {
   ERR: ERR,
   pickImages: pickImages,
   getImageInfo: getImageInfo,
   decode: decode,
   exportCanvas: exportCanvas,
+  exportWorkCanvas: exportWorkCanvas,
+  releaseWorkFile: workFiles.release,
   saveToAlbum: saveToAlbum,
   openSetting: openSetting,
   readPixels: readPixels,

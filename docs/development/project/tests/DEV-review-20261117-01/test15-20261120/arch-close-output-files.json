@@ -1,0 +1,12 @@
+[
+  "docs/development/project/architecture.md",
+  "docs/development/project/data-model.md",
+  "docs/development/project/tasks/T-review-001-test15-contract.md",
+  "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/arch-close-receipt.md",
+  "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/arch-close-docs.patch",
+  "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/arch-close-verification.json",
+  "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/arch-close-final-verification.json",
+  "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/arch-close-input-files.json",
+  "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/arch-close-input-baseline.json",
+  "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/arch-close-doc-baseline.json"
+]

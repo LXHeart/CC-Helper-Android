@@ -1,0 +1,12 @@
+AssertionError [ERR_ASSERTION]: missing pages/todo/index .chip[data-key="expiry"]
+    at tap (/Users/LXH/claude/CC Helper/docs/development/project/tests/DEV-review-20261117-01/test15-20261120/mini-data-runtime.cjs:14:81)
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    at async Object.settings (/Users/LXH/claude/CC Helper/docs/development/project/tests/DEV-review-20261117-01/test15-20261120/mini-data-runtime.cjs:17:95)
+    at async /Users/LXH/claude/CC Helper/docs/development/project/tests/DEV-review-20261117-01/test15-20261120/mini-data-native-g2.cjs:9:2 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: null,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}

@@ -1,0 +1,131 @@
+{
+  "at": "2026-11-20T13:41:34.442669+08:00",
+  "manifests": [
+    {
+      "manifest": "qa-telemetry-engineering-input-run3-baseline.json",
+      "schema": "fused-file-baseline-v1",
+      "ok": true,
+      "changed_files": [],
+      "aggregate_sha256": "6c46a42e074c90473cd888857ab38ae29632773e8fcfbb5253801d4f8bc339f3"
+    },
+    {
+      "manifest": "qa-telemetry-engineering-full-run3-baseline.json",
+      "schema": "fused-file-baseline-v1",
+      "ok": true,
+      "changed_files": [],
+      "aggregate_sha256": "fe2f9fc0297c280ef5e5382c341a9cf60c151e1e04c9d9ce2731dcdfaa98f75b"
+    },
+    {
+      "manifest": "qa-telemetry-current-production-baseline.json",
+      "schema": "fused-file-baseline-v1",
+      "ok": true,
+      "changed_files": [],
+      "aggregate_sha256": "0f6f6a3c99b564a6c215d6a4214040ac06d6397cb818c9ed615aeeecdc299b06"
+    },
+    {
+      "manifest": "qa-telemetry-current-tests-baseline.json",
+      "schema": "fused-file-baseline-v1",
+      "ok": true,
+      "changed_files": [],
+      "aggregate_sha256": "c5c884fc56879d16b85b296087f26849a033b3e06df789161893353fb0681332"
+    },
+    {
+      "manifest": "qa-telemetry-current-tools-baseline.json",
+      "schema": "fused-file-baseline-v1",
+      "ok": true,
+      "changed_files": [],
+      "aggregate_sha256": "5a5744853591710264998d19352b136ca67f33a243573698978ba24305a23b34"
+    },
+    {
+      "manifest": "qa-telemetry-current-contracts-baseline.json",
+      "schema": "fused-file-baseline-v1",
+      "ok": true,
+      "changed_files": [],
+      "aggregate_sha256": "2bb6bf972b73ca41bd4a8aa7ca7cf696b582ebe07b8e8e7e50b316f4d99c1ca3"
+    }
+  ],
+  "step1_evidence_count": 22,
+  "step1_evidence_changed": [],
+  "staged_diff_sha256": "ac21981b4ae32af921415e1f5607a58e0f8560c6265b597591f0130b8fe7ed08",
+  "staged_exact": true,
+  "staged_names": "R100\tdocs/testing/coverage.md\tdocs/testing/history/2026-10-28-defect-fix-e2e/coverage.md\nR100\tdocs/testing/test-cases.md\tdocs/testing/history/2026-10-28-defect-fix-e2e/test-cases.md\nR100\tdocs/testing/test-plan.md\tdocs/testing/history/2026-10-28-defect-fix-e2e/test-plan.md\n",
+  "diff_check_exit": 0,
+  "runs": [
+    {
+      "metadata": "qa-telemetry-02-selfcheck-run3.json",
+      "pid": 92871,
+      "exit_code": 0,
+      "process_reaped": true
+    },
+    {
+      "metadata": "qa-telemetry-impact.json",
+      "pid": 90593,
+      "exit_code": 0,
+      "process_reaped": true
+    },
+    {
+      "metadata": "qa-telemetry-02-selfcheck-run2.json",
+      "pid": 92332,
+      "exit_code": 1,
+      "process_reaped": true
+    },
+    {
+      "metadata": "qa-telemetry-target-current.json",
+      "pid": 90005,
+      "exit_code": 0,
+      "process_reaped": true
+    },
+    {
+      "metadata": "qa-telemetry-05-mutation-precheck-run1.json",
+      "pid": 93729,
+      "exit_code": 0,
+      "process_reaped": true
+    },
+    {
+      "metadata": "qa-telemetry-07-targeted-mutation-run1.json",
+      "pid": 94465,
+      "exit_code": 0,
+      "process_reaped": true
+    },
+    {
+      "metadata": "qa-telemetry-03-dod-run1.json",
+      "pid": 93091,
+      "exit_code": 0,
+      "process_reaped": true
+    },
+    {
+      "metadata": "qa-telemetry-npm-full.json",
+      "pid": 91220,
+      "exit_code": 0,
+      "process_reaped": true
+    },
+    {
+      "metadata": "qa-telemetry-02-selfcheck-run1.json",
+      "pid": 91889,
+      "exit_code": 1,
+      "process_reaped": true
+    },
+    {
+      "metadata": "qa-telemetry-04-minicheck-run1.json",
+      "pid": 93263,
+      "exit_code": 0,
+      "process_reaped": true
+    },
+    {
+      "metadata": "qa-telemetry-target-before.json",
+      "pid": 90053,
+      "exit_code": 1,
+      "process_reaped": true
+    }
+  ],
+  "live_gate_or_test_processes": [],
+  "official_mutation_temp": "/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/expiry-mutation-EogBJo",
+  "official_mutation_temp_removed": true,
+  "gui": "No GUI/IDE use. qa-images-checkpoint2-release.json 2026-11-20T09:57:49.863+08:00 unchanged; IDE9420 preserved.",
+  "retained_temp_evidence": [
+    "qa-telemetry-before-isolation.json",
+    "qa-telemetry-two-target-results.json",
+    "qa-telemetry-two-export.json",
+    "qa-telemetry-export-preservation.json"
+  ]
+}

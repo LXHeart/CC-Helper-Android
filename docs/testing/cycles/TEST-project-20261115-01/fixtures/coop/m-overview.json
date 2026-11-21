@@ -1,0 +1,199 @@
+{
+ "path": "pages/overview/index",
+ "sel": {
+  ".quickitem": [
+   {
+    "left": 16,
+    "top": 115,
+    "width": 79.75,
+    "height": 64,
+    "text": "记物品",
+    "cls": "quickitem q-add"
+   },
+   {
+    "left": 103.75,
+    "top": 115,
+    "width": 79.75,
+    "height": 64,
+    "text": "记一笔",
+    "cls": "quickitem q-ledger"
+   },
+   {
+    "left": 191.5,
+    "top": 115,
+    "width": 79.75,
+    "height": 64,
+    "text": "加待办",
+    "cls": "quickitem q-todo"
+   },
+   {
+    "left": 279.25,
+    "top": 115,
+    "width": 79.75,
+    "height": 64,
+    "text": "记体重",
+    "cls": "quickitem q-weight"
+   }
+  ],
+  ".q-add": [
+   {
+    "left": 16,
+    "top": 115,
+    "width": 79.75,
+    "height": 64,
+    "text": "记物品",
+    "cls": "quickitem q-add"
+   }
+  ],
+  ".q-ledger": [
+   {
+    "left": 103.75,
+    "top": 115,
+    "width": 79.75,
+    "height": 64,
+    "text": "记一笔",
+    "cls": "quickitem q-ledger"
+   }
+  ],
+  ".q-todo": [
+   {
+    "left": 191.5,
+    "top": 115,
+    "width": 79.75,
+    "height": 64,
+    "text": "加待办",
+    "cls": "quickitem q-todo"
+   }
+  ],
+  ".q-weight": [
+   {
+    "left": 279.25,
+    "top": 115,
+    "width": 79.75,
+    "height": 64,
+    "text": "记体重",
+    "cls": "quickitem q-weight"
+   }
+  ],
+  ".ovcard": [
+   {
+    "left": 16,
+    "top": 191,
+    "width": 343,
+    "height": 178.3984375,
+    "text": "物品概况0件已过期0件即将到期1件管理中当前没有待处理的物品查看物品 →",
+    "cls": "ovcard"
+   },
+   {
+    "left": 16,
+    "top": 381.3984375,
+    "width": 343,
+    "height": 177.5,
+    "text": "今日记账今日支出¥25.00今日收入 ¥0.00今日 1 笔查看记账 →",
+    "cls": "ovcard"
+   },
+   {
+    "left": 16,
+    "top": 570.8984375,
+    "width": 167.5,
+    "height": 192.75,
+    "text": "待办今日到期2项已逾期 1 项查看待办 →",
+    "cls": "ovcard ovcard-sm"
+   },
+   {
+    "left": 191.5,
+    "top": 570.8984375,
+    "width": 167.5,
+    "height": 192.75,
+    "text": "瘦了么今日体重68公斤11月15日较上次 +0.2 公斤查看体重 →",
+    "cls": "ovcard ovcard-sm"
+   }
+  ],
+  ".ovcard-sm": [
+   {
+    "left": 16,
+    "top": 570.8984375,
+    "width": 167.5,
+    "height": 192.75,
+    "text": "待办今日到期2项已逾期 1 项查看待办 →",
+    "cls": "ovcard ovcard-sm"
+   },
+   {
+    "left": 191.5,
+    "top": 570.8984375,
+    "width": 167.5,
+    "height": 192.75,
+    "text": "瘦了么今日体重68公斤11月15日较上次 +0.2 公斤查看体重 →",
+    "cls": "ovcard ovcard-sm"
+   }
+  ],
+  ".qt": [
+   {
+    "left": 36.375,
+    "top": 155.75,
+    "width": 39,
+    "height": 19.5,
+    "text": "记物品",
+    "cls": "qt"
+   },
+   {
+    "left": 124.125,
+    "top": 155.75,
+    "width": 39,
+    "height": 19.5,
+    "text": "记一笔",
+    "cls": "qt"
+   },
+   {
+    "left": 211.875,
+    "top": 155.75,
+    "width": 39,
+    "height": 19.5,
+    "text": "加待办",
+    "cls": "qt"
+   },
+   {
+    "left": 299.625,
+    "top": 155.75,
+    "width": 39,
+    "height": 19.5,
+    "text": "记体重",
+    "cls": "qt"
+   }
+  ],
+  ".qi": [
+   {
+    "left": 39.875,
+    "top": 118.75,
+    "width": 32,
+    "height": 32,
+    "text": "",
+    "cls": "qi"
+   },
+   {
+    "left": 127.625,
+    "top": 118.75,
+    "width": 32,
+    "height": 32,
+    "text": "",
+    "cls": "qi"
+   },
+   {
+    "left": 215.375,
+    "top": 118.75,
+    "width": 32,
+    "height": 32,
+    "text": "",
+    "cls": "qi"
+   },
+   {
+    "left": 303.125,
+    "top": 118.75,
+    "width": 32,
+    "height": 32,
+    "text": "",
+    "cls": "qi"
+   }
+  ]
+ }
+}

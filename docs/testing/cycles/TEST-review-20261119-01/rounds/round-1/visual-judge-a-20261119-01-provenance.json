@@ -1,0 +1,13 @@
+{
+  "author": "/root/visual_review_smoke",
+  "agent_type": "fused-mp-test-visual-judge",
+  "stored_verbatim_by": "/root",
+  "channel": "functions.view_image native pixels, as attested in raw response",
+  "baseline": "inputs/source-baseline.json",
+  "sha256": "a99257f69fddc59e61227c13fa916baf114b291a2f49f80419446ac7cd8ce008",
+  "business_criteria": 8,
+  "business_pass": 6,
+  "business_fail": 2,
+  "gui": "not acquired",
+  "manifest": "fixtures/round-1-a/visual-candidates.json"
+}

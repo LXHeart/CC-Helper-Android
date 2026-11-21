@@ -1,0 +1,30 @@
+[
+  {
+    "path": "http://usr/cc-helper-work/work-1795113401581-85-au6e7uum84v.png",
+    "at": 1795113401591,
+    "error": null,
+    "bytes": 10663,
+    "meta": {
+      "local": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/EXP-D-017-stitch-01.png",
+      "remote": "http://usr/cc-helper-work/work-1795113401581-85-au6e7uum84v.png",
+      "w": 320,
+      "h": 641,
+      "bytes": 10663,
+      "sha256": "821a9a1a021e4ee04de8238d26d83ebcd099969e52422cf6f61b80d0c5783e42"
+    }
+  },
+  {
+    "path": "http://usr/cc-helper-work/work-1795113404241-86-og235esz7d7.png",
+    "at": 1795113404249,
+    "error": null,
+    "bytes": 9841,
+    "meta": {
+      "local": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/EXP-D-017-stitch-02.png",
+      "remote": "http://usr/cc-helper-work/work-1795113404241-86-og235esz7d7.png",
+      "w": 320,
+      "h": 561,
+      "bytes": 9841,
+      "sha256": "efda13f17eb865c58dd7c07001471296f02a4d626ce239b0ac4ea7ff50fee29b"
+    }
+  }
+]

@@ -1,0 +1,13 @@
+{
+  "time": "2026-11-20T18:31:43.851Z",
+  "ok": true,
+  "detail": {
+    "path": "pages/overview/index",
+    "stack": [
+      {
+        "path": "pages/overview/index",
+        "id": 6806
+      }
+    ]
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "label": "restore-write-4",
+  "allRulesHit": true,
+  "expected": "preserved",
+  "firstMaintenance": true,
+  "firstDone": "",
+  "recoveredMaintenance": false,
+  "recoveredDone": "",
+  "fiveExact": true,
+  "sixAbsent": false,
+  "journalPresent": true,
+  "noFalseDone": true,
+  "secondWriteThreshold": 15,
+  "secondWriteRecordsPreserved": true,
+  "draftName": "TR19-B-preserve-restore-write-4",
+  "draftPreserved": true
+}

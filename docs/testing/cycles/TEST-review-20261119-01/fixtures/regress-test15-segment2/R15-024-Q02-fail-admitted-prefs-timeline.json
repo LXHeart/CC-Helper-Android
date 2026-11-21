@@ -1,0 +1,49 @@
+{
+  "mainCallbackSeq": 19,
+  "prefsSyncSeq": 20,
+  "snapshotSeq": 33,
+  "firstDeleteSeq": 37,
+  "beforePrefs": {
+    "exists": false,
+    "type": "string",
+    "sha256": "12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126"
+  },
+  "afterPrefs": {
+    "exists": true,
+    "type": "string",
+    "sha256": "2b18614acdbfc4fab7fe9dcde76af8696049a92511b9bbfb9fad32e548678243"
+  },
+  "entries": [
+    {
+      "slot": "main",
+      "present": true,
+      "matched": true,
+      "sha256": "0da1138e9c1ca9280bb705a1a8a1ea8e90d867d945a2e6eae45ecf9d76a0cd4a"
+    },
+    {
+      "slot": "prefs",
+      "present": true,
+      "matched": true,
+      "sha256": "2b18614acdbfc4fab7fe9dcde76af8696049a92511b9bbfb9fad32e548678243"
+    },
+    {
+      "slot": "aiKey",
+      "present": true,
+      "matched": true,
+      "sha256": "62f315f3fcc30925cf087d670c31c6567b36f6f3825f59c1128c11dab0defbe3"
+    },
+    {
+      "slot": "todo",
+      "present": true,
+      "matched": true,
+      "sha256": "9cd04018c255994fc0e68346efe2263c3b25ded0cda6428b88eb51efa4b84d22"
+    },
+    {
+      "slot": "corrupted",
+      "present": true,
+      "matched": true,
+      "sha256": "b4da6d33f2cfa23e1f18615d50f74bb7a86b6e5ea940844a587521fee00f7c80"
+    }
+  ],
+  "source": "expiry PRD prefs shadow persistence; storage.js save successful primary then synchronous PREFS write; snapshot follows admitted queue completion"
+}

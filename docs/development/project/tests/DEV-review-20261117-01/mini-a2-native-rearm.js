@@ -1,0 +1,1 @@
+function(){var a=getApp(),s=a._miniA2;if(!s||s.pending)throw Error('probe unavailable');s.map={};s.map[s.keys[5]]=s.journal;s.failRestore=true;return a.reloadData({readOnly:false}).then(function(r){getCurrentPages().slice(-1)[0].onShow();return {state:r.state,writable:r.writable,maintenance:r.maintenance,pending:s.pending};});}

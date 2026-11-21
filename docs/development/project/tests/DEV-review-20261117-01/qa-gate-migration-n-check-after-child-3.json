@@ -1,0 +1,12 @@
+{
+  "file": "/Users/LXH/.nvm/versions/node/v22.22.3/bin/node",
+  "args": [
+    "/Users/LXH/claude/CC Helper/tools/selfcheck.js"
+  ],
+  "cwd": "/Users/LXH/claude/CC Helper",
+  "start": "2026-11-17T08:51:42.104Z",
+  "caller_pid": 33777,
+  "exit": 0,
+  "end": "2026-11-17T08:51:48.197Z",
+  "stderr_boundary": "original execFileSync behavior; stderr only captured from thrown errors"
+}

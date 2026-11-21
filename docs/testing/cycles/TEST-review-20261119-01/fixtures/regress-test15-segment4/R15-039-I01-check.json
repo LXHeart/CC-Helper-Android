@@ -1,0 +1,3306 @@
+{
+  "pos": "tile",
+  "wtext": "TR19",
+  "opacity": 35,
+  "size": 5,
+  "count": 1,
+  "files": [
+    {
+      "i": 1,
+      "path": "http://usr/cc-helper-work/work-1795182197712-10-kf4ob6yxz9f.jpg",
+      "at": 1795182197730,
+      "mode": "success",
+      "error": null,
+      "bytes": 35321,
+      "readable": true,
+      "meta": {
+        "path": "http://usr/cc-helper-work/work-1795182197712-10-kf4ob6yxz9f.jpg",
+        "local": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-039-I01-output-01.jpg",
+        "width": 800,
+        "height": 600,
+        "bytes": 35321,
+        "format": "jpg",
+        "sha256": "98a89c9bb461dba478bfddd2a030b27c4baa0c68e50a5c23dcbb94aad1439aed"
+      }
+    }
+  ],
+  "draw": [
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        667.1200256347656,
+        540
+      ],
+      "at": 1795182193284,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        667.1200256347656,
+        540
+      ],
+      "at": 1795182193284,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        667.1200256347656,
+        540
+      ],
+      "at": 1795182193389,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        667.1200256347656,
+        540
+      ],
+      "at": 1795182193389,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        667.1200256347656,
+        540
+      ],
+      "at": 1795182193399,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        667.1200256347656,
+        540
+      ],
+      "at": 1795182193399,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "translate",
+      "args": [
+        400,
+        300
+      ],
+      "at": 1795182193658,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "rotate",
+      "args": [
+        -0.5235987755982988
+      ],
+      "at": 1795182193658,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        -669.2901358790099,
+        -499.8076211353316
+      ],
+      "at": 1795182193658,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        -669.2901358790099,
+        -499.8076211353316
+      ],
+      "at": 1795182193658,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        -496.4101615137755,
+        -499.8076211353316
+      ],
+      "at": 1795182193658,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        -496.4101615137755,
+        -499.8076211353316
+      ],
+      "at": 1795182193658,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        -323.53018714854113,
+        -499.8076211353316
+      ],
+      "at": 1795182193658,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        -323.53018714854113,
+        -499.8076211353316
+      ],
+      "at": 1795182193658,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        -150.65021278330676,
+        -499.8076211353316
+      ],
+      "at": 1795182193658,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        -150.65021278330676,
+        -499.8076211353316
+      ],
+      "at": 1795182193658,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        22.22976158192762,
+        -499.8076211353316
+      ],
+      "at": 1795182193658,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        22.22976158192762,
+        -499.8076211353316
+      ],
+      "at": 1795182193658,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        195.109735947162,
+        -499.8076211353316
+      ],
+      "at": 1795182193658,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        195.109735947162,
+        -499.8076211353316
+      ],
+      "at": 1795182193658,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        367.98971031239637,
+        -499.8076211353316
+      ],
+      "at": 1795182193658,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        367.98971031239637,
+        -499.8076211353316
+      ],
+      "at": 1795182193658,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        540.8696846776307,
+        -499.8076211353316
+      ],
+      "at": 1795182193658,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        540.8696846776307,
+        -499.8076211353316
+      ],
+      "at": 1795182193658,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        -582.8501486963927,
+        -379.8076211353316
+      ],
+      "at": 1795182193658,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        -582.8501486963927,
+        -379.8076211353316
+      ],
+      "at": 1795182193658,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        -409.9701743311583,
+        -379.8076211353316
+      ],
+      "at": 1795182193658,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        -409.9701743311583,
+        -379.8076211353316
+      ],
+      "at": 1795182193658,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        -237.09019996592394,
+        -379.8076211353316
+      ],
+      "at": 1795182193658,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        -237.09019996592394,
+        -379.8076211353316
+      ],
+      "at": 1795182193658,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        -64.21022560068957,
+        -379.8076211353316
+      ],
+      "at": 1795182193658,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        -64.21022560068957,
+        -379.8076211353316
+      ],
+      "at": 1795182193658,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        108.6697487645448,
+        -379.8076211353316
+      ],
+      "at": 1795182193658,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        108.6697487645448,
+        -379.8076211353316
+      ],
+      "at": 1795182193658,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        281.5497231297792,
+        -379.8076211353316
+      ],
+      "at": 1795182193658,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        281.5497231297792,
+        -379.8076211353316
+      ],
+      "at": 1795182193658,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        454.42969749501356,
+        -379.8076211353316
+      ],
+      "at": 1795182193658,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        454.42969749501356,
+        -379.8076211353316
+      ],
+      "at": 1795182193658,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        627.3096718602479,
+        -379.8076211353316
+      ],
+      "at": 1795182193658,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        627.3096718602479,
+        -379.8076211353316
+      ],
+      "at": 1795182193658,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        -669.2901358790099,
+        -259.8076211353316
+      ],
+      "at": 1795182193658,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        -669.2901358790099,
+        -259.8076211353316
+      ],
+      "at": 1795182193658,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        -496.4101615137755,
+        -259.8076211353316
+      ],
+      "at": 1795182193658,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        -496.4101615137755,
+        -259.8076211353316
+      ],
+      "at": 1795182193658,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        -323.53018714854113,
+        -259.8076211353316
+      ],
+      "at": 1795182193658,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        -323.53018714854113,
+        -259.8076211353316
+      ],
+      "at": 1795182193658,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        -150.65021278330676,
+        -259.8076211353316
+      ],
+      "at": 1795182193658,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        -150.65021278330676,
+        -259.8076211353316
+      ],
+      "at": 1795182193658,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        22.22976158192762,
+        -259.8076211353316
+      ],
+      "at": 1795182193658,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        22.22976158192762,
+        -259.8076211353316
+      ],
+      "at": 1795182193658,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        195.109735947162,
+        -259.8076211353316
+      ],
+      "at": 1795182193658,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        195.109735947162,
+        -259.8076211353316
+      ],
+      "at": 1795182193658,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        367.98971031239637,
+        -259.8076211353316
+      ],
+      "at": 1795182193658,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        367.98971031239637,
+        -259.8076211353316
+      ],
+      "at": 1795182193659,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        540.8696846776307,
+        -259.8076211353316
+      ],
+      "at": 1795182193659,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        540.8696846776307,
+        -259.8076211353316
+      ],
+      "at": 1795182193659,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        -582.8501486963927,
+        -139.8076211353316
+      ],
+      "at": 1795182193659,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        -582.8501486963927,
+        -139.8076211353316
+      ],
+      "at": 1795182193659,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        -409.9701743311583,
+        -139.8076211353316
+      ],
+      "at": 1795182193659,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        -409.9701743311583,
+        -139.8076211353316
+      ],
+      "at": 1795182193659,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        -237.09019996592394,
+        -139.8076211353316
+      ],
+      "at": 1795182193659,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        -237.09019996592394,
+        -139.8076211353316
+      ],
+      "at": 1795182193659,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        -64.21022560068957,
+        -139.8076211353316
+      ],
+      "at": 1795182193659,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        -64.21022560068957,
+        -139.8076211353316
+      ],
+      "at": 1795182193659,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        108.6697487645448,
+        -139.8076211353316
+      ],
+      "at": 1795182193659,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        108.6697487645448,
+        -139.8076211353316
+      ],
+      "at": 1795182193659,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        281.5497231297792,
+        -139.8076211353316
+      ],
+      "at": 1795182193659,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        281.5497231297792,
+        -139.8076211353316
+      ],
+      "at": 1795182193659,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        454.42969749501356,
+        -139.8076211353316
+      ],
+      "at": 1795182193659,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        454.42969749501356,
+        -139.8076211353316
+      ],
+      "at": 1795182193659,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        627.3096718602479,
+        -139.8076211353316
+      ],
+      "at": 1795182193659,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        627.3096718602479,
+        -139.8076211353316
+      ],
+      "at": 1795182193659,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        -669.2901358790099,
+        -19.8076211353316
+      ],
+      "at": 1795182193659,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        -669.2901358790099,
+        -19.8076211353316
+      ],
+      "at": 1795182193659,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        -496.4101615137755,
+        -19.8076211353316
+      ],
+      "at": 1795182193659,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        -496.4101615137755,
+        -19.8076211353316
+      ],
+      "at": 1795182193659,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        -323.53018714854113,
+        -19.8076211353316
+      ],
+      "at": 1795182193659,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        -323.53018714854113,
+        -19.8076211353316
+      ],
+      "at": 1795182193659,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        -150.65021278330676,
+        -19.8076211353316
+      ],
+      "at": 1795182193659,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        -150.65021278330676,
+        -19.8076211353316
+      ],
+      "at": 1795182193659,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        22.22976158192762,
+        -19.8076211353316
+      ],
+      "at": 1795182193659,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        22.22976158192762,
+        -19.8076211353316
+      ],
+      "at": 1795182193659,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        195.109735947162,
+        -19.8076211353316
+      ],
+      "at": 1795182193659,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        195.109735947162,
+        -19.8076211353316
+      ],
+      "at": 1795182193659,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        367.98971031239637,
+        -19.8076211353316
+      ],
+      "at": 1795182193659,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        367.98971031239637,
+        -19.8076211353316
+      ],
+      "at": 1795182193659,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        540.8696846776307,
+        -19.8076211353316
+      ],
+      "at": 1795182193659,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        540.8696846776307,
+        -19.8076211353316
+      ],
+      "at": 1795182193659,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        -582.8501486963927,
+        100.1923788646684
+      ],
+      "at": 1795182193659,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        -582.8501486963927,
+        100.1923788646684
+      ],
+      "at": 1795182193659,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        -409.9701743311583,
+        100.1923788646684
+      ],
+      "at": 1795182193659,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        -409.9701743311583,
+        100.1923788646684
+      ],
+      "at": 1795182193659,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        -237.09019996592394,
+        100.1923788646684
+      ],
+      "at": 1795182193659,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        -237.09019996592394,
+        100.1923788646684
+      ],
+      "at": 1795182193659,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        -64.21022560068957,
+        100.1923788646684
+      ],
+      "at": 1795182193659,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        -64.21022560068957,
+        100.1923788646684
+      ],
+      "at": 1795182193659,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        108.6697487645448,
+        100.1923788646684
+      ],
+      "at": 1795182193659,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        108.6697487645448,
+        100.1923788646684
+      ],
+      "at": 1795182193659,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        281.5497231297792,
+        100.1923788646684
+      ],
+      "at": 1795182193659,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        281.5497231297792,
+        100.1923788646684
+      ],
+      "at": 1795182193659,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        454.42969749501356,
+        100.1923788646684
+      ],
+      "at": 1795182193659,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        454.42969749501356,
+        100.1923788646684
+      ],
+      "at": 1795182193659,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        627.3096718602479,
+        100.1923788646684
+      ],
+      "at": 1795182193659,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        627.3096718602479,
+        100.1923788646684
+      ],
+      "at": 1795182193659,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        -669.2901358790099,
+        220.1923788646684
+      ],
+      "at": 1795182193659,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        -669.2901358790099,
+        220.1923788646684
+      ],
+      "at": 1795182193659,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        -496.4101615137755,
+        220.1923788646684
+      ],
+      "at": 1795182193659,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        -496.4101615137755,
+        220.1923788646684
+      ],
+      "at": 1795182193659,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        -323.53018714854113,
+        220.1923788646684
+      ],
+      "at": 1795182193659,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        -323.53018714854113,
+        220.1923788646684
+      ],
+      "at": 1795182193659,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        -150.65021278330676,
+        220.1923788646684
+      ],
+      "at": 1795182193659,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        -150.65021278330676,
+        220.1923788646684
+      ],
+      "at": 1795182193659,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        22.22976158192762,
+        220.1923788646684
+      ],
+      "at": 1795182193659,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        22.22976158192762,
+        220.1923788646684
+      ],
+      "at": 1795182193659,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        195.109735947162,
+        220.1923788646684
+      ],
+      "at": 1795182193659,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        195.109735947162,
+        220.1923788646684
+      ],
+      "at": 1795182193659,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        367.98971031239637,
+        220.1923788646684
+      ],
+      "at": 1795182193659,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        367.98971031239637,
+        220.1923788646684
+      ],
+      "at": 1795182193659,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        540.8696846776307,
+        220.1923788646684
+      ],
+      "at": 1795182193659,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        540.8696846776307,
+        220.1923788646684
+      ],
+      "at": 1795182193659,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        -582.8501486963927,
+        340.1923788646684
+      ],
+      "at": 1795182193659,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        -582.8501486963927,
+        340.1923788646684
+      ],
+      "at": 1795182193659,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        -409.9701743311583,
+        340.1923788646684
+      ],
+      "at": 1795182193659,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        -409.9701743311583,
+        340.1923788646684
+      ],
+      "at": 1795182193659,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        -237.09019996592394,
+        340.1923788646684
+      ],
+      "at": 1795182193659,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        -237.09019996592394,
+        340.1923788646684
+      ],
+      "at": 1795182193659,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        -64.21022560068957,
+        340.1923788646684
+      ],
+      "at": 1795182193659,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        -64.21022560068957,
+        340.1923788646684
+      ],
+      "at": 1795182193659,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        108.6697487645448,
+        340.1923788646684
+      ],
+      "at": 1795182193659,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        108.6697487645448,
+        340.1923788646684
+      ],
+      "at": 1795182193659,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        281.5497231297792,
+        340.1923788646684
+      ],
+      "at": 1795182193659,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        281.5497231297792,
+        340.1923788646684
+      ],
+      "at": 1795182193659,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        454.42969749501356,
+        340.1923788646684
+      ],
+      "at": 1795182193659,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        454.42969749501356,
+        340.1923788646684
+      ],
+      "at": 1795182193659,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        627.3096718602479,
+        340.1923788646684
+      ],
+      "at": 1795182193659,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        627.3096718602479,
+        340.1923788646684
+      ],
+      "at": 1795182193659,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        -669.2901358790099,
+        460.1923788646684
+      ],
+      "at": 1795182193659,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        -669.2901358790099,
+        460.1923788646684
+      ],
+      "at": 1795182193659,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        -496.4101615137755,
+        460.1923788646684
+      ],
+      "at": 1795182193659,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        -496.4101615137755,
+        460.1923788646684
+      ],
+      "at": 1795182193659,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        -323.53018714854113,
+        460.1923788646684
+      ],
+      "at": 1795182193659,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        -323.53018714854113,
+        460.1923788646684
+      ],
+      "at": 1795182193659,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        -150.65021278330676,
+        460.1923788646684
+      ],
+      "at": 1795182193659,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        -150.65021278330676,
+        460.1923788646684
+      ],
+      "at": 1795182193659,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        22.22976158192762,
+        460.1923788646684
+      ],
+      "at": 1795182193659,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        22.22976158192762,
+        460.1923788646684
+      ],
+      "at": 1795182193659,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        195.109735947162,
+        460.1923788646684
+      ],
+      "at": 1795182193659,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        195.109735947162,
+        460.1923788646684
+      ],
+      "at": 1795182193659,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        367.98971031239637,
+        460.1923788646684
+      ],
+      "at": 1795182193659,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        367.98971031239637,
+        460.1923788646684
+      ],
+      "at": 1795182193659,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        540.8696846776307,
+        460.1923788646684
+      ],
+      "at": 1795182193659,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        540.8696846776307,
+        460.1923788646684
+      ],
+      "at": 1795182193659,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "translate",
+      "args": [
+        400,
+        300
+      ],
+      "at": 1795182197667,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "rotate",
+      "args": [
+        -0.5235987755982988
+      ],
+      "at": 1795182197667,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        -669.2901358790099,
+        -499.8076211353316
+      ],
+      "at": 1795182197667,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        -669.2901358790099,
+        -499.8076211353316
+      ],
+      "at": 1795182197667,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        -496.4101615137755,
+        -499.8076211353316
+      ],
+      "at": 1795182197667,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        -496.4101615137755,
+        -499.8076211353316
+      ],
+      "at": 1795182197667,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        -323.53018714854113,
+        -499.8076211353316
+      ],
+      "at": 1795182197667,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        -323.53018714854113,
+        -499.8076211353316
+      ],
+      "at": 1795182197667,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        -150.65021278330676,
+        -499.8076211353316
+      ],
+      "at": 1795182197667,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        -150.65021278330676,
+        -499.8076211353316
+      ],
+      "at": 1795182197667,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        22.22976158192762,
+        -499.8076211353316
+      ],
+      "at": 1795182197667,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        22.22976158192762,
+        -499.8076211353316
+      ],
+      "at": 1795182197667,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        195.109735947162,
+        -499.8076211353316
+      ],
+      "at": 1795182197667,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        195.109735947162,
+        -499.8076211353316
+      ],
+      "at": 1795182197667,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        367.98971031239637,
+        -499.8076211353316
+      ],
+      "at": 1795182197667,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        367.98971031239637,
+        -499.8076211353316
+      ],
+      "at": 1795182197667,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        540.8696846776307,
+        -499.8076211353316
+      ],
+      "at": 1795182197667,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        540.8696846776307,
+        -499.8076211353316
+      ],
+      "at": 1795182197667,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        -582.8501486963927,
+        -379.8076211353316
+      ],
+      "at": 1795182197667,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        -582.8501486963927,
+        -379.8076211353316
+      ],
+      "at": 1795182197667,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        -409.9701743311583,
+        -379.8076211353316
+      ],
+      "at": 1795182197667,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        -409.9701743311583,
+        -379.8076211353316
+      ],
+      "at": 1795182197667,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        -237.09019996592394,
+        -379.8076211353316
+      ],
+      "at": 1795182197667,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        -237.09019996592394,
+        -379.8076211353316
+      ],
+      "at": 1795182197667,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        -64.21022560068957,
+        -379.8076211353316
+      ],
+      "at": 1795182197667,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        -64.21022560068957,
+        -379.8076211353316
+      ],
+      "at": 1795182197667,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        108.6697487645448,
+        -379.8076211353316
+      ],
+      "at": 1795182197667,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        108.6697487645448,
+        -379.8076211353316
+      ],
+      "at": 1795182197667,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        281.5497231297792,
+        -379.8076211353316
+      ],
+      "at": 1795182197667,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        281.5497231297792,
+        -379.8076211353316
+      ],
+      "at": 1795182197667,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        454.42969749501356,
+        -379.8076211353316
+      ],
+      "at": 1795182197667,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        454.42969749501356,
+        -379.8076211353316
+      ],
+      "at": 1795182197667,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        627.3096718602479,
+        -379.8076211353316
+      ],
+      "at": 1795182197667,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        627.3096718602479,
+        -379.8076211353316
+      ],
+      "at": 1795182197667,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        -669.2901358790099,
+        -259.8076211353316
+      ],
+      "at": 1795182197667,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        -669.2901358790099,
+        -259.8076211353316
+      ],
+      "at": 1795182197667,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        -496.4101615137755,
+        -259.8076211353316
+      ],
+      "at": 1795182197667,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        -496.4101615137755,
+        -259.8076211353316
+      ],
+      "at": 1795182197667,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        -323.53018714854113,
+        -259.8076211353316
+      ],
+      "at": 1795182197667,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        -323.53018714854113,
+        -259.8076211353316
+      ],
+      "at": 1795182197667,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        -150.65021278330676,
+        -259.8076211353316
+      ],
+      "at": 1795182197667,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        -150.65021278330676,
+        -259.8076211353316
+      ],
+      "at": 1795182197667,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        22.22976158192762,
+        -259.8076211353316
+      ],
+      "at": 1795182197667,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        22.22976158192762,
+        -259.8076211353316
+      ],
+      "at": 1795182197667,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        195.109735947162,
+        -259.8076211353316
+      ],
+      "at": 1795182197667,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        195.109735947162,
+        -259.8076211353316
+      ],
+      "at": 1795182197667,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        367.98971031239637,
+        -259.8076211353316
+      ],
+      "at": 1795182197667,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        367.98971031239637,
+        -259.8076211353316
+      ],
+      "at": 1795182197667,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        540.8696846776307,
+        -259.8076211353316
+      ],
+      "at": 1795182197667,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        540.8696846776307,
+        -259.8076211353316
+      ],
+      "at": 1795182197667,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        -582.8501486963927,
+        -139.8076211353316
+      ],
+      "at": 1795182197667,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        -582.8501486963927,
+        -139.8076211353316
+      ],
+      "at": 1795182197667,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        -409.9701743311583,
+        -139.8076211353316
+      ],
+      "at": 1795182197667,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        -409.9701743311583,
+        -139.8076211353316
+      ],
+      "at": 1795182197667,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        -237.09019996592394,
+        -139.8076211353316
+      ],
+      "at": 1795182197667,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        -237.09019996592394,
+        -139.8076211353316
+      ],
+      "at": 1795182197667,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        -64.21022560068957,
+        -139.8076211353316
+      ],
+      "at": 1795182197667,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        -64.21022560068957,
+        -139.8076211353316
+      ],
+      "at": 1795182197667,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        108.6697487645448,
+        -139.8076211353316
+      ],
+      "at": 1795182197667,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        108.6697487645448,
+        -139.8076211353316
+      ],
+      "at": 1795182197667,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        281.5497231297792,
+        -139.8076211353316
+      ],
+      "at": 1795182197667,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        281.5497231297792,
+        -139.8076211353316
+      ],
+      "at": 1795182197667,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        454.42969749501356,
+        -139.8076211353316
+      ],
+      "at": 1795182197667,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        454.42969749501356,
+        -139.8076211353316
+      ],
+      "at": 1795182197667,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        627.3096718602479,
+        -139.8076211353316
+      ],
+      "at": 1795182197667,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        627.3096718602479,
+        -139.8076211353316
+      ],
+      "at": 1795182197667,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        -669.2901358790099,
+        -19.8076211353316
+      ],
+      "at": 1795182197667,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        -669.2901358790099,
+        -19.8076211353316
+      ],
+      "at": 1795182197667,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        -496.4101615137755,
+        -19.8076211353316
+      ],
+      "at": 1795182197667,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        -496.4101615137755,
+        -19.8076211353316
+      ],
+      "at": 1795182197667,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        -323.53018714854113,
+        -19.8076211353316
+      ],
+      "at": 1795182197667,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        -323.53018714854113,
+        -19.8076211353316
+      ],
+      "at": 1795182197667,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        -150.65021278330676,
+        -19.8076211353316
+      ],
+      "at": 1795182197667,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        -150.65021278330676,
+        -19.8076211353316
+      ],
+      "at": 1795182197667,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        22.22976158192762,
+        -19.8076211353316
+      ],
+      "at": 1795182197667,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        22.22976158192762,
+        -19.8076211353316
+      ],
+      "at": 1795182197667,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        195.109735947162,
+        -19.8076211353316
+      ],
+      "at": 1795182197667,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        195.109735947162,
+        -19.8076211353316
+      ],
+      "at": 1795182197667,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        367.98971031239637,
+        -19.8076211353316
+      ],
+      "at": 1795182197667,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        367.98971031239637,
+        -19.8076211353316
+      ],
+      "at": 1795182197667,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        540.8696846776307,
+        -19.8076211353316
+      ],
+      "at": 1795182197667,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        540.8696846776307,
+        -19.8076211353316
+      ],
+      "at": 1795182197667,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        -582.8501486963927,
+        100.1923788646684
+      ],
+      "at": 1795182197667,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        -582.8501486963927,
+        100.1923788646684
+      ],
+      "at": 1795182197668,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        -409.9701743311583,
+        100.1923788646684
+      ],
+      "at": 1795182197668,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        -409.9701743311583,
+        100.1923788646684
+      ],
+      "at": 1795182197668,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        -237.09019996592394,
+        100.1923788646684
+      ],
+      "at": 1795182197668,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        -237.09019996592394,
+        100.1923788646684
+      ],
+      "at": 1795182197668,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        -64.21022560068957,
+        100.1923788646684
+      ],
+      "at": 1795182197668,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        -64.21022560068957,
+        100.1923788646684
+      ],
+      "at": 1795182197668,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        108.6697487645448,
+        100.1923788646684
+      ],
+      "at": 1795182197668,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        108.6697487645448,
+        100.1923788646684
+      ],
+      "at": 1795182197668,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        281.5497231297792,
+        100.1923788646684
+      ],
+      "at": 1795182197668,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        281.5497231297792,
+        100.1923788646684
+      ],
+      "at": 1795182197668,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        454.42969749501356,
+        100.1923788646684
+      ],
+      "at": 1795182197668,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        454.42969749501356,
+        100.1923788646684
+      ],
+      "at": 1795182197668,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        627.3096718602479,
+        100.1923788646684
+      ],
+      "at": 1795182197668,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        627.3096718602479,
+        100.1923788646684
+      ],
+      "at": 1795182197668,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        -669.2901358790099,
+        220.1923788646684
+      ],
+      "at": 1795182197668,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        -669.2901358790099,
+        220.1923788646684
+      ],
+      "at": 1795182197668,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        -496.4101615137755,
+        220.1923788646684
+      ],
+      "at": 1795182197668,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        -496.4101615137755,
+        220.1923788646684
+      ],
+      "at": 1795182197668,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        -323.53018714854113,
+        220.1923788646684
+      ],
+      "at": 1795182197668,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        -323.53018714854113,
+        220.1923788646684
+      ],
+      "at": 1795182197668,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        -150.65021278330676,
+        220.1923788646684
+      ],
+      "at": 1795182197668,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        -150.65021278330676,
+        220.1923788646684
+      ],
+      "at": 1795182197668,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        22.22976158192762,
+        220.1923788646684
+      ],
+      "at": 1795182197668,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        22.22976158192762,
+        220.1923788646684
+      ],
+      "at": 1795182197668,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        195.109735947162,
+        220.1923788646684
+      ],
+      "at": 1795182197668,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        195.109735947162,
+        220.1923788646684
+      ],
+      "at": 1795182197668,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        367.98971031239637,
+        220.1923788646684
+      ],
+      "at": 1795182197668,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        367.98971031239637,
+        220.1923788646684
+      ],
+      "at": 1795182197668,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        540.8696846776307,
+        220.1923788646684
+      ],
+      "at": 1795182197668,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        540.8696846776307,
+        220.1923788646684
+      ],
+      "at": 1795182197668,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        -582.8501486963927,
+        340.1923788646684
+      ],
+      "at": 1795182197668,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        -582.8501486963927,
+        340.1923788646684
+      ],
+      "at": 1795182197668,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        -409.9701743311583,
+        340.1923788646684
+      ],
+      "at": 1795182197668,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        -409.9701743311583,
+        340.1923788646684
+      ],
+      "at": 1795182197668,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        -237.09019996592394,
+        340.1923788646684
+      ],
+      "at": 1795182197668,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        -237.09019996592394,
+        340.1923788646684
+      ],
+      "at": 1795182197668,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        -64.21022560068957,
+        340.1923788646684
+      ],
+      "at": 1795182197668,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        -64.21022560068957,
+        340.1923788646684
+      ],
+      "at": 1795182197668,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        108.6697487645448,
+        340.1923788646684
+      ],
+      "at": 1795182197668,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        108.6697487645448,
+        340.1923788646684
+      ],
+      "at": 1795182197668,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        281.5497231297792,
+        340.1923788646684
+      ],
+      "at": 1795182197668,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        281.5497231297792,
+        340.1923788646684
+      ],
+      "at": 1795182197668,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        454.42969749501356,
+        340.1923788646684
+      ],
+      "at": 1795182197668,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        454.42969749501356,
+        340.1923788646684
+      ],
+      "at": 1795182197668,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        627.3096718602479,
+        340.1923788646684
+      ],
+      "at": 1795182197668,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        627.3096718602479,
+        340.1923788646684
+      ],
+      "at": 1795182197668,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        -669.2901358790099,
+        460.1923788646684
+      ],
+      "at": 1795182197668,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        -669.2901358790099,
+        460.1923788646684
+      ],
+      "at": 1795182197668,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        -496.4101615137755,
+        460.1923788646684
+      ],
+      "at": 1795182197668,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        -496.4101615137755,
+        460.1923788646684
+      ],
+      "at": 1795182197668,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        -323.53018714854113,
+        460.1923788646684
+      ],
+      "at": 1795182197668,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        -323.53018714854113,
+        460.1923788646684
+      ],
+      "at": 1795182197668,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        -150.65021278330676,
+        460.1923788646684
+      ],
+      "at": 1795182197668,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        -150.65021278330676,
+        460.1923788646684
+      ],
+      "at": 1795182197668,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        22.22976158192762,
+        460.1923788646684
+      ],
+      "at": 1795182197668,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        22.22976158192762,
+        460.1923788646684
+      ],
+      "at": 1795182197668,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        195.109735947162,
+        460.1923788646684
+      ],
+      "at": 1795182197668,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        195.109735947162,
+        460.1923788646684
+      ],
+      "at": 1795182197668,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        367.98971031239637,
+        460.1923788646684
+      ],
+      "at": 1795182197668,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        367.98971031239637,
+        460.1923788646684
+      ],
+      "at": 1795182197668,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "strokeText",
+      "args": [
+        "TR19",
+        540.8696846776307,
+        460.1923788646684
+      ],
+      "at": 1795182197668,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    },
+    {
+      "op": "fillText",
+      "args": [
+        "TR19",
+        540.8696846776307,
+        460.1923788646684
+      ],
+      "at": 1795182197668,
+      "font": "bold 40px sans-serif",
+      "alpha": 0.35
+    }
+  ],
+  "network": {
+    "request": 0,
+    "uploadFile": 0,
+    "connectSocket": 0
+  }
+}

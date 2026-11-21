@@ -1,0 +1,38 @@
+{
+  "source_bytes_identical": true,
+  "first_in_canvas": {
+    "physicalWidth": 101,
+    "physicalHeight": 61,
+    "displayWidth": 260,
+    "displayHeight": 156,
+    "topRedRun": 22,
+    "source": "http://usr/qa-b2-G.png",
+    "sourceW": 301,
+    "sourceH": 181,
+    "request": {
+      "x": 0,
+      "y": 0,
+      "width": 101,
+      "height": 61,
+      "destWidth": 101,
+      "destHeight": 61
+    }
+  },
+  "repeat_file_top_red_run": 55,
+  "repeat_size": [
+    101,
+    61
+  ],
+  "repeat_same_bytes_as_first": true,
+  "expected_top_red_run": 22,
+  "pixel_diff_bbox": [
+    0,
+    0,
+    58,
+    58
+  ],
+  "totalExports": 18,
+  "totalSaves": 18,
+  "summary": "\u6210\u529f 8 \u5f20 / \u5931\u8d25 1 \u5f20",
+  "exporting": false
+}

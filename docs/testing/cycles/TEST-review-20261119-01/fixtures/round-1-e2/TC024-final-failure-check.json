@@ -1,0 +1,12 @@
+{
+  "rawAnalytics": true,
+  "uiChecked": true,
+  "samePage": true,
+  "k6Exact": true,
+  "faultCount": 1,
+  "eventCount": 0,
+  "toasts": [
+    "保存失败，请重试"
+  ],
+  "pending": null
+}

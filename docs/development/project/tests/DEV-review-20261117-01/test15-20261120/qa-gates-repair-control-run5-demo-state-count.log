@@ -1,0 +1,19 @@
+小程序守卫（minicheck）  2026-11-20 03:14:11
+仓库根     /private/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/test15-gates-repair-controls-jk9wc7fj
+
+【A1 骨架齐全】
+
+【A2 L1 等价且可测】
+
+【A3 存储层合规（§14.4 ①③④⑤）】
+
+【A4 迁移清单逐行落地（§14.4）】
+
+【A5 禁止项守卫】
+
+【A6 三闸不退步】
+  ✗ 埋点口径剔除示例数据：`item_count` 与 `home_view` 三态计数都不含示例件（DoD 42） → home_view 的三态计数必须剔除示例件，实得 expired=1 expiring=0 normal=1（DoD 42）
+
+==============================================
+❌ 小程序守卫失败 1 项：
+   - 埋点口径剔除示例数据：`item_count` 与 `home_view` 三态计数都不含示例件（DoD 42） → home_view 的三态计数必须剔除示例件，实得 expired=1 expiring=0 normal=1（DoD 42）

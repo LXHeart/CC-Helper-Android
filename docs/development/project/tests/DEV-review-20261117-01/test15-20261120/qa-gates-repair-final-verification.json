@@ -1,0 +1,112 @@
+{
+  "at": "2026-11-20T11:27:32.193454+08:00",
+  "manifests": [
+    {
+      "manifest": "mini-fields-gate-production-baseline.json",
+      "files": 35,
+      "aggregate_sha256": "b6c7aa7a147f76577b5704b3c7352c11c0fc1220eb482ad6ef47ccae006e79cd",
+      "changed": [],
+      "status": "PASS"
+    },
+    {
+      "manifest": "test15-gates-tests-baseline.json",
+      "files": 10,
+      "aggregate_sha256": "d52836ab5097e6c8b0663a518512e066c4210c038d19f6e246055d8509a76d4e",
+      "changed": [],
+      "status": "PASS"
+    },
+    {
+      "manifest": "arch-close-doc-baseline.json",
+      "files": 3,
+      "aggregate_sha256": "31667f86d5aa219ae99b6463ac05d394c2e64306ed961787ad69380a39c02b2b",
+      "changed": [],
+      "status": "PASS"
+    },
+    {
+      "manifest": "qa-gates-repair-final-input-baseline.json",
+      "files": 469,
+      "aggregate_sha256": "1601472312c27ee93ba7f910e9f13c6cf29426eca8700870b3c8ee630155f00c",
+      "changed": [],
+      "status": "PASS"
+    },
+    {
+      "manifest": "qa-gates-repair-tools-baseline.json",
+      "files": 2,
+      "aggregate_sha256": "ef3536a86c47a150344ec4a629a81189af4a9e0c9c1ac3e0303d17fc3f54d4ff",
+      "changed": [],
+      "status": "PASS"
+    }
+  ],
+  "original_evidence_index": {
+    "file": "qa-gates-evidence-index.json",
+    "count": 44,
+    "changed": []
+  },
+  "staged_diff_sha256": "ac21981b4ae32af921415e1f5607a58e0f8560c6265b597591f0130b8fe7ed08",
+  "staged_input_exact": true,
+  "initial_index_patch_exact": true,
+  "staged_names": "R100\tdocs/testing/coverage.md\tdocs/testing/history/2026-10-28-defect-fix-e2e/coverage.md\nR100\tdocs/testing/test-cases.md\tdocs/testing/history/2026-10-28-defect-fix-e2e/test-cases.md\nR100\tdocs/testing/test-plan.md\tdocs/testing/history/2026-10-28-defect-fix-e2e/test-plan.md\n",
+  "diff_check_exit": 0,
+  "gate_runs": [
+    {
+      "metadata": "qa-gates-repair-02-selfcheck-final1.json",
+      "pid": 62454,
+      "exit_code": 0,
+      "reaped": true,
+      "changes": []
+    },
+    {
+      "metadata": "qa-gates-repair-03-dod-final1.json",
+      "pid": 62630,
+      "exit_code": 0,
+      "reaped": true,
+      "changes": []
+    },
+    {
+      "metadata": "qa-gates-repair-04-minicheck-final1.json",
+      "pid": 62795,
+      "exit_code": 0,
+      "reaped": true,
+      "changes": []
+    },
+    {
+      "metadata": "qa-gates-repair-04-minicheck-run1.json",
+      "pid": 55313,
+      "exit_code": 1,
+      "reaped": true,
+      "changes": []
+    },
+    {
+      "metadata": "qa-gates-repair-04-minicheck-run2.json",
+      "pid": 55999,
+      "exit_code": 0,
+      "reaped": true,
+      "changes": []
+    },
+    {
+      "metadata": "qa-gates-repair-04-minicheck-run3.json",
+      "pid": 56719,
+      "exit_code": 0,
+      "reaped": true,
+      "changes": []
+    },
+    {
+      "metadata": "qa-gates-repair-05-mutation-precheck-run1.json",
+      "pid": 57553,
+      "exit_code": 0,
+      "reaped": true,
+      "changes": []
+    },
+    {
+      "metadata": "qa-gates-repair-07-targeted-mutation-run1.json",
+      "pid": 58167,
+      "exit_code": 0,
+      "reaped": true,
+      "changes": []
+    }
+  ],
+  "live_matching_gate_processes": [],
+  "official_mutation_temp_removed": true,
+  "gui": "No IDE/GUI in this segment; previous release qa-images-checkpoint2-release.json 2026-11-20T09:57:49.863+08:00 preserved",
+  "live_matching_gate_or_test_processes": []
+}

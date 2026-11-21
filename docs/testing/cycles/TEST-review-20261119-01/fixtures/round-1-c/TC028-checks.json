@@ -1,0 +1,220 @@
+[
+  {
+    "mod": "todo",
+    "fill": false,
+    "origin": {
+      "path": "pages/overview/index",
+      "id": 2344,
+      "scrollTop": 66.5
+    },
+    "after": {
+      "path": "pages/overview/index",
+      "id": 2344,
+      "scrollTop": 66.5
+    },
+    "sameInstance": true,
+    "sameScroll": true,
+    "storageUnchanged": true
+  },
+  {
+    "mod": "todo",
+    "fill": true,
+    "origin": {
+      "path": "pages/overview/index",
+      "id": 2353,
+      "scrollTop": 66.5
+    },
+    "after": {
+      "path": "pages/overview/index",
+      "id": 2353,
+      "scrollTop": 66.5
+    },
+    "sameInstance": true,
+    "sameScroll": true,
+    "storageUnchanged": true,
+    "reopenedTitle": "TR19-C取消草稿"
+  },
+  {
+    "mod": "ledger",
+    "fill": false,
+    "origin": {
+      "path": "pages/overview/index",
+      "id": 2363,
+      "scrollTop": 66.5
+    },
+    "after": {
+      "path": "pages/overview/index",
+      "id": 2363,
+      "scrollTop": 66.5
+    },
+    "sameInstance": true,
+    "sameScroll": true,
+    "storageUnchanged": true
+  },
+  {
+    "mod": "ledger",
+    "fill": true,
+    "origin": {
+      "path": "pages/overview/index",
+      "id": 2372,
+      "scrollTop": 66.5
+    },
+    "after": {
+      "path": "pages/overview/index",
+      "id": 2372,
+      "scrollTop": 66.5
+    },
+    "sameInstance": true,
+    "sameScroll": true,
+    "storageUnchanged": true
+  },
+  {
+    "mod": "weight",
+    "fill": false,
+    "origin": {
+      "path": "pages/overview/index",
+      "id": 2381,
+      "scrollTop": 66.5
+    },
+    "after": {
+      "path": "pages/overview/index",
+      "id": 2381,
+      "scrollTop": 66.5
+    },
+    "sameInstance": true,
+    "sameScroll": true,
+    "storageUnchanged": true
+  },
+  {
+    "mod": "weight",
+    "fill": true,
+    "origin": {
+      "path": "pages/overview/index",
+      "id": 2390,
+      "scrollTop": 66.5
+    },
+    "after": {
+      "path": "pages/overview/index",
+      "id": 2390,
+      "scrollTop": 66.5
+    },
+    "sameInstance": true,
+    "sameScroll": true,
+    "storageUnchanged": true
+  },
+  {
+    "mod": "expiry",
+    "fill": false,
+    "origin": {
+      "path": "pages/overview/index",
+      "id": 2399,
+      "scrollTop": 0
+    },
+    "after": {
+      "path": "pages/overview/index",
+      "id": 2399,
+      "scrollTop": 0
+    },
+    "sameInstance": true,
+    "sameScroll": true,
+    "storageUnchanged": true
+  },
+  {
+    "mod": "expiry",
+    "fill": true,
+    "origin": {
+      "path": "pages/overview/index",
+      "id": 2408,
+      "scrollTop": 66.5
+    },
+    "after": {
+      "path": "pages/overview/index",
+      "id": 2408,
+      "scrollTop": 66.5
+    },
+    "sameInstance": true,
+    "sameScroll": true,
+    "storageUnchanged": true
+  },
+  {
+    "mod": "todo",
+    "kind": "settings",
+    "focus": "todo",
+    "sameInstance": true,
+    "sameScroll": true,
+    "tabBefore": "later",
+    "tabAfter": "later",
+    "path": "pages/todo/index"
+  },
+  {
+    "mod": "ledger",
+    "kind": "settings",
+    "focus": "ledger",
+    "sameInstance": true,
+    "sameScroll": true,
+    "path": "pages/ledger/index"
+  },
+  {
+    "mod": "weight",
+    "kind": "settings",
+    "focus": "weight",
+    "sameInstance": true,
+    "sameScroll": true,
+    "path": "pages/weight/index"
+  },
+  {
+    "kind": "home-voice",
+    "sameForm": true,
+    "form": {
+      "text": "135",
+      "unit": "jin",
+      "unitName": "斤",
+      "unitShort": "斤",
+      "date": "2026-11-20",
+      "note": "",
+      "err": "",
+      "notice": ""
+    },
+    "cancelPath": "pages/weight/index",
+    "fresh": {
+      "text": "",
+      "unit": "jin",
+      "unitName": "斤",
+      "unitShort": "斤",
+      "date": "2026-11-20",
+      "note": "",
+      "err": "",
+      "notice": ""
+    }
+  },
+  {
+    "kind": "empty-list",
+    "sameForm": true,
+    "form": {
+      "text": "135",
+      "unit": "jin",
+      "unitName": "斤",
+      "unitShort": "斤",
+      "date": "2026-11-20",
+      "note": "",
+      "err": "",
+      "notice": ""
+    },
+    "cancelPath": "pages/weight/list",
+    "newForm": {
+      "text": "",
+      "unit": "jin",
+      "unitName": "斤",
+      "unitShort": "斤",
+      "date": "2026-11-20",
+      "note": "",
+      "err": "",
+      "notice": ""
+    }
+  },
+  {
+    "kind": "stats",
+    "returnPath": "pages/weight/stats",
+    "range": "30"
+  }
+]

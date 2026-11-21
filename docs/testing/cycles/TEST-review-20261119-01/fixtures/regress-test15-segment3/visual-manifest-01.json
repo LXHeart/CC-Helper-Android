@@ -1,0 +1,51 @@
+{
+  "schema": 1,
+  "batchId": "segment3-visual-01",
+  "baseline": "TEST15 262 files source-baseline; SDK3.18.0",
+  "criteria": [
+    {
+      "caseId": "R15-047-E09-notify-retry-fail-a1-V01",
+      "criterion": "保存失败后，即将到期提醒开关应恢复开启外观",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/regress-test15/segment3/R15-047-E09-notify-retry-fail-a1-V01.png",
+      "imageSha256": "de239b70bd1d0b302273a080c50409dfb09a9dceb0421862b80991f241a4ca9d",
+      "expectedSource": "expiry/PRD-6.5-写盘失败/a1；需求2026-11-16-4 / selection v1.8",
+      "captureSource": "segment3 settings-retry.cjs真实switch首写fail后的即时原生截图；对应failed/control/boundary原件",
+      "captureTime": "2026-11-20T11:48:22.744Z",
+      "references": [],
+      "framingChecked": true
+    },
+    {
+      "caseId": "R15-047-E09-dnd-retry-fail-a1-V01",
+      "criterion": "保存失败后，免打扰时段开关应恢复关闭外观",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/regress-test15/segment3/R15-047-E09-dnd-retry-fail-a1-V01.png",
+      "imageSha256": "1dd94035033fcbdb7ac18f834853df138bceba17d35c0c9dcaf7204d5579f6f9",
+      "expectedSource": "expiry/PRD-6.5-写盘失败/a1；需求2026-11-16-4 / selection v1.8",
+      "captureSource": "segment3 settings-retry.cjs真实switch首写fail后的即时原生截图；对应failed/control/boundary原件",
+      "captureTime": "2026-11-20T11:48:37.990Z",
+      "references": [],
+      "framingChecked": true
+    },
+    {
+      "caseId": "R15-047-E09-continuous-retry-fail-a1-V01",
+      "criterion": "保存失败后，连续录入模式开关应恢复开启外观",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/regress-test15/segment3/R15-047-E09-continuous-retry-fail-a1-V01.png",
+      "imageSha256": "d1e6e39e0a5973e6f4563f2a4af10179269d72c2b8b7bcbbab574252f35b7ebc",
+      "expectedSource": "expiry/PRD-6.5-写盘失败/a1；需求2026-11-16-4 / selection v1.8",
+      "captureSource": "segment3 settings-retry.cjs真实switch首写fail后的即时原生截图；对应failed/control/boundary原件",
+      "captureTime": "2026-11-20T11:48:53.217Z",
+      "references": [],
+      "framingChecked": true
+    },
+    {
+      "caseId": "R15-024-T02-failure-visible-supp-a1-V01",
+      "criterion": "画面显示“保存失败，请重试”提示",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/regress-test15/segment3/R15-024-T02-failure-visible-supp-a1-V01.png",
+      "imageSha256": "b65459ed287e0813e66cc184430ae4605028eed486199b13e893c44a966fe0a6",
+      "expectedSource": "expiry/F-05-AC-04/a2；需求2026-11-16-4 / selection v1.8",
+      "captureSource": "segment3 settings-retry.cjs真实switch首写fail后的即时原生截图；对应failed/control/boundary原件",
+      "captureTime": "2026-11-20T11:49:08.737Z",
+      "references": [],
+      "framingChecked": true
+    }
+  ]
+}

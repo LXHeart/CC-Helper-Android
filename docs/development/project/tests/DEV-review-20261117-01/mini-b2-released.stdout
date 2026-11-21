@@ -1,0 +1,23 @@
+{
+  "ok": true,
+  "tool": "automation_evaluate",
+  "clientName": "Codex",
+  "result": {
+    "success": true,
+    "result": {
+      "result": {
+        "page": "pages/overview/index",
+        "pageCount": 1,
+        "probeNames": [],
+        "sourceExists": [
+          false,
+          false,
+          false
+        ],
+        "loadError": false,
+        "reloadPending": false,
+        "storageTouched": false
+      }
+    }
+  }
+}

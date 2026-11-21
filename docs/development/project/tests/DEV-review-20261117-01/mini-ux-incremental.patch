@@ -1,0 +1,58 @@
+--- a/miniprogram/pages/kit/img.wxml
++++ b/miniprogram/pages/kit/img.wxml
+@@ -16,7 +16,8 @@
+   <block wx:else>
+     <!-- 预览 -->
+     <view class="card">
+-      <image wx:if="{{resultPath}}" class="cv" src="{{resultPath}}" mode="aspectFit" style="width:{{canvasW}}px;height:{{canvasH}}px;" />
++      <image wx:if="{{resultPath}}" class="cv" src="{{resultPath}}" mode="aspectFit" style="width:{{canvasW}}px;height:{{canvasH}}px;"
++             aria-role="img" aria-label="{{L.img.compressPreviewLabel}}" />
+       <canvas type="2d" id="cv" class="cv" hidden="{{!!resultPath}}"
+               style="width:{{canvasW}}px;height:{{canvasH}}px;"></canvas>
+       <view class="meta">{{origText}}</view>
+--- a/miniprogram/pages/kit/collage.wxml
++++ b/miniprogram/pages/kit/collage.wxml
+@@ -36,6 +36,7 @@
+         <view class="seg" aria-role="tablist">
+           <button style="width:44px;min-width:44px;max-width:44px;padding:0;flex:0 0 44px;" disabled="{{exporting}}" class="seg-item {{cols === item ? 'on' : ''}}" aria-role="tab" wx:for="{{colOpts}}" wx:key="*this"
+                 data-v="{{item}}" bindtap="onCols">{{item}}×{{item}}</button>
++          <view class="hint seg-note" wx:if="{{exporting}}">{{L.collage.exportLocked}}</view>
+         </view>
+       </view>
+       <view class="hint">{{L.collage.splitHint}}</view>
+@@ -75,6 +76,7 @@
+         <view class="seg" aria-role="tablist">
+           <button style="width:44px;min-width:44px;max-width:44px;padding:0;flex:0 0 44px;" disabled="{{exporting}}" class="seg-item {{gapPx === item ? 'on' : ''}}" aria-role="tab" wx:for="{{gapOpts}}" wx:key="*this"
+                 data-v="{{item}}" bindtap="onGap">{{item}}px</button>
++          <view class="hint seg-note" wx:if="{{exporting}}">{{L.collage.exportLocked}}</view>
+         </view>
+       </view>
+       <view class="row">
+--- a/miniprogram/pages/kit/collage.wxss
++++ b/miniprogram/pages/kit/collage.wxss
+@@ -9,6 +9,7 @@
+   padding:0 20rpx; border:2rpx solid #917d6d; border-radius:16rpx; background:#fffdfa;
+ }
+ .seg{ display:flex; flex:1; min-width:0; flex-wrap:wrap; }
++.seg-note{ flex:0 0 100%; box-sizing:border-box; padding:0 8rpx; }
+ .seg-item{
+   min-width:44px; height:44px; line-height:44px; text-align:center; margin:0 8rpx;
+   border:2rpx solid #e8dfd1; border-radius:16rpx; font-size:26rpx; color:#6a635a;
+--- a/miniprogram/i18n/index.js
++++ b/miniprogram/i18n/index.js
+@@ -370,6 +370,7 @@
+       pickAgain: "重新选择图片",
+       targetInvalid: "请输入 10–5000 的整数（KB）",
+       compressBusy: "正在压缩…",
++      compressPreviewLabel: "压缩结果预览",
+       compressError: "压缩或文件测量失败，请重新试压。",
+       compressRegenerate: "压缩文件已失效，请重新试压后保存。",
+       tryCompress: "试压一次",
+@@ -409,6 +410,7 @@
+       singleImage: "只选了 1 张",
+       totalHeight: "总高度：{n} px",
+       exportProgress: "正在导出 {n}/{total} 张…",
++      exportLocked: "正在导出，完成后可调整。",
+       exportSummary: "成功 {saved} 张 / 失败 {failed} 张",
+       unattemptedSummary: " / 未尝试 {n} 张（相册权限被拒）",
+       cellResult: "第 {n} 张：{result}",

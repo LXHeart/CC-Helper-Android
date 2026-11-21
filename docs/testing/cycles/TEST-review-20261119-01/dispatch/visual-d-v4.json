@@ -1,0 +1,77 @@
+{
+  "batch": "D-V4",
+  "baseline": "198 production files inputs/source-baseline.json; HEAD9000bd6402f5e5ab037e79ccf58f4644b5e257bd",
+  "nativeChannel": "functions.view_image; verified by same visual agent",
+  "authoritativeManifest": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/visual-manifest.json",
+  "images": [
+    {
+      "caseId": "035",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/TR19D-grid.png",
+      "sha256": "a075de763ab71ca350c0cf2f53b37c292ee87c1ac7cb69e87205cf37eb76e660",
+      "purpose": "source repeated for cross-batch independence",
+      "actualStateAndTiming": "same503x307 source",
+      "selfCheck": "native view_image inspected: intended object present; no unrelated tool overlay; product toast if any retained; execution self-check only, no independent visual verdict"
+    },
+    {
+      "caseId": "035",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/TC035-success-07.png",
+      "sha256": "077f7e5940ce3740c8be4e0e4210982a1bd5c4d12100a4eb1f2babf9d5e5fcaa",
+      "purpose": "actual original save callback file #7",
+      "actualStateAndTiming": "first all-success9 batch, copied before callback/cleanup",
+      "selfCheck": "native view_image inspected: intended object present; no unrelated tool overlay; product toast if any retained; execution self-check only, no independent visual verdict"
+    },
+    {
+      "caseId": "035",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/TC035-success-08.png",
+      "sha256": "dd11fc314a95603d1a8a3e4ac3f3c9dda3fb32dc8ce570cd4c4678a2296afdbf",
+      "purpose": "actual original save callback file #8",
+      "actualStateAndTiming": "first all-success9 batch, copied before callback/cleanup",
+      "selfCheck": "native view_image inspected: intended object present; no unrelated tool overlay; product toast if any retained; execution self-check only, no independent visual verdict"
+    },
+    {
+      "caseId": "035",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/TC035-success-09.png",
+      "sha256": "0751cdd8c5126d504c6c4ccad36ddbf7e3555029be1820ae33cab5f56bfd784e",
+      "purpose": "actual original save callback file #9",
+      "actualStateAndTiming": "first all-success9 batch, copied before callback/cleanup",
+      "selfCheck": "native view_image inspected: intended object present; no unrelated tool overlay; product toast if any retained; execution self-check only, no independent visual verdict"
+    },
+    {
+      "caseId": "036",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/round-1-d/TC036-a1-02-grid-unattempted.png",
+      "sha256": "8e707619c70bdf739be6fe2885c9b7c8a8dae6765b8b7d7cf96a968e59ea729c",
+      "purpose": "permission-denied client summary and preview",
+      "actualStateAndTiming": "wx album callback denied at first save, modal held; screenshot does not show actual native permission dialog",
+      "selfCheck": "native view_image inspected: intended object present; no unrelated tool overlay; product toast if any retained; execution self-check only, no independent visual verdict"
+    }
+  ],
+  "criteria": [
+    {
+      "id": "D-V09",
+      "case": "035",
+      "expectedSource": "kit F04-AC01",
+      "images": [
+        "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/TR19D-grid.png",
+        "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/TC035-success-07.png",
+        "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/TC035-success-08.png",
+        "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/TC035-success-09.png"
+      ],
+      "criterion": "actual files7–9 contain corresponding row-first source cell content"
+    },
+    {
+      "id": "D-V10",
+      "case": "036",
+      "expectedSource": "kit F02-AC04 client boundary",
+      "image": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/round-1-d/TC036-a1-02-grid-unattempted.png",
+      "criterion": "preview remains visible after controlled permission refusal"
+    },
+    {
+      "id": "D-V11",
+      "case": "036",
+      "expectedSource": "TC036 grid deny runtime count1 actual attempt",
+      "image": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/round-1-d/TC036-a1-02-grid-unattempted.png",
+      "criterion": "summary visibly says0 success1 failure8 unattempted due to album refusal"
+    }
+  ],
+  "resultBoundary": "Visible criteria only. Read all images native pixels. For group comparison file=first actual output path and name all source/output comparisons in evidence. No GUI or file writes."
+}

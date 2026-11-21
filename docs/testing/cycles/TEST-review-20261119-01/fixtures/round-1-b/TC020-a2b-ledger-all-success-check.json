@@ -1,0 +1,29 @@
+{
+  "module": "ledger",
+  "action": "all-success",
+  "pendingHeld": 1,
+  "released": {
+    "released": true,
+    "pending": 0
+  },
+  "expectedInvalid": true,
+  "stage": "example",
+  "review": null,
+  "voiceResult": null,
+  "form": null,
+  "rawStorageSameAsClear": true,
+  "networkIntercepts": [
+    {
+      "op": "asr-intercept",
+      "at": 1795102989909,
+      "outbound": false
+    },
+    {
+      "op": "extract-held",
+      "at": 1795102989910,
+      "outbound": false
+    }
+  ],
+  "oldPath": "pages/ledger/capture",
+  "returnPath": "pages/ledger/capture"
+}

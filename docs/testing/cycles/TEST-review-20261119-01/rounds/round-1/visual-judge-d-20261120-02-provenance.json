@@ -1,0 +1,80 @@
+{
+  "author": "/root/visual_review_smoke",
+  "agent_type": "fused-mp-test-visual-judge",
+  "stored_verbatim_by": "/root",
+  "channel": "functions.view_image native pixels, attested in raw response",
+  "baseline": "inputs/source-baseline.json",
+  "manifest": "dispatch/visual-d-v3.json",
+  "sha256": "e6b12abd78b88dfb01c7ca416ddf754f04bdfcfacad31dadabbae3fa2ac229e8",
+  "business_criteria": 2,
+  "counts": {
+    "pass": 2
+  },
+  "gui": "not acquired",
+  "images": [
+    {
+      "caseId": "035",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/TR19D-grid.png",
+      "sha256": "a075de763ab71ca350c0cf2f53b37c292ee87c1ac7cb69e87205cf37eb76e660",
+      "purpose": "row-first source reference",
+      "actualStateAndTiming": "503x307 synthetic source before split",
+      "selfCheck": "native view_image inspected: intended object present; no unrelated tool overlay; product toast if any retained; execution self-check only, no independent visual verdict"
+    },
+    {
+      "caseId": "035",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/round-1-d/TC035-a1-01-preview.png",
+      "sha256": "2df7293fbac72effbee21c73c077a5921d891f710b78589532e520827383102b",
+      "purpose": "actual3x3 preview",
+      "actualStateAndTiming": "after real source decode before export, default3x3",
+      "selfCheck": "native view_image inspected: intended object present; no unrelated tool overlay; product toast if any retained; execution self-check only, no independent visual verdict"
+    },
+    {
+      "caseId": "035",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/TC035-success-01.png",
+      "sha256": "3b9c10b635bcfe20585d621d180c231fd5e494e5327394eaab765d1def0ce0b6",
+      "purpose": "actual original save callback file #1",
+      "actualStateAndTiming": "first all-success9 batch, copied before success callback/cleanup",
+      "selfCheck": "native view_image inspected: intended object present; no unrelated tool overlay; product toast if any retained; execution self-check only, no independent visual verdict"
+    },
+    {
+      "caseId": "035",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/TC035-success-02.png",
+      "sha256": "0f3d9ab428ce34270840a87eabe2dae0c11b5d7f8b5fda9f074fa512826d1d74",
+      "purpose": "actual original save callback file #2",
+      "actualStateAndTiming": "first all-success9 batch, copied before success callback/cleanup",
+      "selfCheck": "native view_image inspected: intended object present; no unrelated tool overlay; product toast if any retained; execution self-check only, no independent visual verdict"
+    },
+    {
+      "caseId": "035",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/TC035-success-03.png",
+      "sha256": "82ce9a8527d96b6679dff870fd09f4da73c6c75efb3132744efeead3133d34c5",
+      "purpose": "actual original save callback file #3",
+      "actualStateAndTiming": "first all-success9 batch, copied before success callback/cleanup",
+      "selfCheck": "native view_image inspected: intended object present; no unrelated tool overlay; product toast if any retained; execution self-check only, no independent visual verdict"
+    },
+    {
+      "caseId": "035",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/TC035-success-04.png",
+      "sha256": "e8f3a562ab270d3e7d771c5e19e9a8851025d31f129463431aef1031e03e5f32",
+      "purpose": "actual original save callback file #4",
+      "actualStateAndTiming": "first all-success9 batch, copied before success callback/cleanup",
+      "selfCheck": "native view_image inspected: intended object present; no unrelated tool overlay; product toast if any retained; execution self-check only, no independent visual verdict"
+    },
+    {
+      "caseId": "035",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/TC035-success-05.png",
+      "sha256": "24e3f19b29294410e9363e37ea5cd11d3769211d8d0a139bcd89b8c99d84d057",
+      "purpose": "actual original save callback file #5",
+      "actualStateAndTiming": "first all-success9 batch, copied before success callback/cleanup",
+      "selfCheck": "native view_image inspected: intended object present; no unrelated tool overlay; product toast if any retained; execution self-check only, no independent visual verdict"
+    },
+    {
+      "caseId": "035",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/TC035-success-06.png",
+      "sha256": "283f790d971a52594a4e712c6d38d4dc37cc11396890587059dbf90b84d0483a",
+      "purpose": "actual original save callback file #6",
+      "actualStateAndTiming": "first all-success9 batch, copied before success callback/cleanup",
+      "selfCheck": "native view_image inspected: intended object present; no unrelated tool overlay; product toast if any retained; execution self-check only, no independent visual verdict"
+    }
+  ]
+}

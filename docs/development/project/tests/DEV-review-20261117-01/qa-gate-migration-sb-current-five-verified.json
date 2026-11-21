@@ -1,0 +1,21 @@
+{
+  "id": "current-five-verified",
+  "started_at": "2026-11-17T15:53:04.332451+08:00",
+  "ended_at": "2026-11-17T15:53:04.618317+08:00",
+  "source_sha256": "d9eac7f62ceec6eedfdd152d6a32e78472e8fdbd2058f85d01d50b78c8156754",
+  "exit": 0,
+  "expected": "PASS",
+  "actual": "PASS",
+  "selected": 5,
+  "excluded": 183,
+  "pass_lines": [
+    "  ✓ save(DB, quiet) 的 fail 分支**不弹 toast** 但**必须 console.warn**",
+    "  ✓ 识别密钥：**独立** storage key、不并进 `DB`、不进导出、不进埋点、清空数据连带清（DoD 98 / §7.3）",
+    "  ✓ UX-A-29 · app.js 源头 `globalData.ready` 链已兜底（白名单的前提）",
+    "  ✓ r62 · 记账首页必须在**主库损坏**时显示错误态，不许显示成「还没有账目」（F-01-AC-09）",
+    "  ✓ BUG-QA2-2/SUGGEST-2 · 待办的会话草稿表**不许回迁到页面模块**（必须留在 todo-store.js）"
+  ],
+  "fail_lines": [],
+  "mutated_modules_loaded": {},
+  "control_passed": true
+}

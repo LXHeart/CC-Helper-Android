@@ -1,0 +1,26 @@
+{
+  "log": [
+    {
+      "at": 1795177746406,
+      "seq": 0,
+      "op": "setStorage",
+      "key": "shelf-life-manager-v1",
+      "rule": "hold",
+      "label": "R15-012-L01-mixed-retry",
+      "data": "{\"schemaVersion\":5,\"threshold\":7,\"notify\":false,\"dnd\":true,\"analytics\":false,\"continuousMode\":false,\"categories\":[{\"id\":\"c_food\",\"name\":\"食品\",\"def\":true,\"order\":1}],\"items\":[],\"weights\":[],\"ledgerEntries\":[{\"id\":\"TR19-R15-L-side\",\"type\":\"expense\",\"amountFen\":\"bad\",\"categoryId\":\"food\",\"categoryName\":\"餐饮\",\"date\":\"2026-11-20\",\"note\":\"TR19-R15\",\"source\":\"manual\",\"rawText\":\"\",\"createdAt\":1795132800000,\"edited\":false},{\"id\":\"led_1795177746404_1\",\"type\":\"expense\",\"amountFen\":12345,\"categoryId\":\"food\",\"date\":\"2026-11-20\",\"note\":\"TR19-R15-ledger-new\",\"source\":\"manual\",\"edited\":false,\"rawText\":\"\",\"createdAt\":1795177746404}],\"weightSettings\":{\"unit\":\"kg\",\"heightCm\":null,\"targetWeightG\":null,\"targetDate\":\"\",\"onboarded\":true},\"deviceId\":\"TR19-R15-segment3\",\"lastCategory\":null,\"lastShelfByCat\":{}}"
+    }
+  ],
+  "pending": 1,
+  "holds": 1,
+  "rules": [
+    {
+      "api": "setStorage",
+      "key": "shelf-life-manager-v1",
+      "mode": "hold",
+      "left": 0,
+      "label": "R15-012-L01-mixed-retry"
+    }
+  ],
+  "privacy": "success",
+  "outbound": 0
+}

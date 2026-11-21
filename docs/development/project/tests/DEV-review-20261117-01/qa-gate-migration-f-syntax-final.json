@@ -1,0 +1,17 @@
+{
+  "command": [
+    "node",
+    "--check",
+    "tools/minicheck.js"
+  ],
+  "cwd": "/Users/LXH/claude/CC Helper",
+  "start": "2026-11-17T14:16:35.923637+08:00",
+  "node": "v22.22.3",
+  "npm": "10.9.8",
+  "runner_pid": 75587,
+  "source_baseline": "mini-ux-source-baseline.json",
+  "minicheck_sha256": "24887cf8781f51f887df1a4d4e573fabb867d576d8b7386909cabd0344e67201",
+  "child_pid": 75590,
+  "end": "2026-11-17T14:16:36.294059+08:00",
+  "exit": 0
+}

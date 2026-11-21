@@ -38,6 +38,7 @@ test("CR-010 · 删除分类时清理 lastCategory 与 lastShelfByCat 引用", a
       lastShelfByCat: { c_user1: { v: 6, u: "m", at: Date.now(), name: "旧物" },
                         c_food: { v: 12, u: "m", at: Date.now(), name: "食品件" } }
     }));
+    await helpers.loadStoredDB(wxStub, core.getDB());
     helpers.stubGetApp();
     const cat = helpers.loadPage("pages/category/index.js");
     cat.onLoad({});
@@ -82,6 +83,7 @@ test("CR-010 · 完整操作链：新建分类 → 录入 → 删物品 → 删�
   global.wx = wxStub;
   try{
     helpers.resetModules(customCatDB());
+    await helpers.loadStoredDB(wxStub, core.getDB());
     const page = helpers.openAddPage(wxStub);
     // ① 在自定义分类下保存一件
     page.data.form = Object.assign({}, core.blankForm(),

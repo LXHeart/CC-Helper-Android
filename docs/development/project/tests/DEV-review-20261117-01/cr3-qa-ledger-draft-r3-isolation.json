@@ -1,0 +1,36 @@
+{
+  "run_id": "AD016-R3",
+  "project_path": "/private/tmp/cc-helper-ad016-r3-10_kehja",
+  "project_name": "cc-helper-ad016-r3-10_kehja",
+  "appid": "wxf4ae013f03f2847c",
+  "prefix_sha256": "ba31d91fd2cd4a906926e07888cbcce3aa1febeeda28d70fa272080f10654909",
+  "key_changes": {
+    "utils/storage.js": {
+      "constant": "LS_KEY",
+      "source_sha256": "e3037973eac51db5b1764fc24573720aa8699d30ce630db2e4041722da871ce3",
+      "isolated_sha256": "7967595228adafa284af545f432ab38dece3117a97eb7616c3dd9aeba050cde3"
+    },
+    "utils/todo-store.js": {
+      "constant": "TODO_KEY",
+      "source_sha256": "6b5ca0459633b8337cbd34ce6140d32bfacef5f064ccf36b947cb5d610351558",
+      "isolated_sha256": "592e1e4fe2e1aed8e59f8ce45ccc82e5dacacd7d6600fa15d1c08c376ff5dcf2"
+    },
+    "utils/ai.js": {
+      "constant": "KEY_STORAGE",
+      "source_sha256": "07a06f4e875381400a2e83c2325d35c7086aa972fae4ff25ff95ae2d7572a90c",
+      "isolated_sha256": "ef97e4222b1e037405159b93548ba66e6e22eaad7da75894c57c38c680cdf2d1"
+    }
+  },
+  "work_directory_change": {
+    "source": "utils/work-files.js",
+    "source_sha256": "b89a4f6d6a786d88b8c9c5cb6354d42785f50290eb14939175c7fc36719f5c25",
+    "isolated_sha256": "057508d442e0ba2492ad1db9f069383afa3dc837da2ca358b42f0388730a1682"
+  },
+  "source_count": 198,
+  "root_config_source_sha256": "2ea960d78d025a37ec13a99f942ad36be5d422660eb313af5a7820b10effacf3",
+  "mini_config_source_sha256": "e514de2f3ad497aebcd2464f47411290a9f2f4c0061d1e6136c444a978b79a83",
+  "isolated_root_config_sha256": "6a629904026c3ec05468cfa836718f23dbb08bf67bab5608e2711fafd107e07c",
+  "prefix": "<redacted; compare sha256 in isolated identity>",
+  "source_map_sha256": "f605282623d03dcca4d00ef45a4063e603632c0617ea2b8997054b23e36cdab6",
+  "isolated_map_sha256": "05f2fab11b57ec3ddac948f4d238e65a24c8c6d77921d8bf0c27b548a482fb10"
+}

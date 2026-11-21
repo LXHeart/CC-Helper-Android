@@ -1,0 +1,81 @@
+{
+  "recorded_by": "root mechanical recovery only; not QA completion or method approval",
+  "observed_at": "2026-11-17T16:17:42.872390+08:00",
+  "task": "/root/qa_review_intake",
+  "segment": "PROJECT-GATES-02-S9b",
+  "error": "exceeded retry limit, last status: 429 Too Many Requests",
+  "request_id": "040a0ed1-511e-45d4-a06c-0a25761374ac",
+  "code_sha256": "2987ca6e2f03040e664e48139a11e519820156230a6272d7aeea2f32d502ac08",
+  "changes_from_s9a": [
+    {
+      "path": "tools/minicheck.js",
+      "before": "9c925f28044e5fac35916908f2c7f7681399f2051fc4f98937fcd377e06d9b8c",
+      "after": "2987ca6e2f03040e664e48139a11e519820156230a6272d7aeea2f32d502ac08"
+    }
+  ],
+  "method_error": "first threshold14 fixture outside specified 3/7/15/30; corrected15, raw source/log preserved",
+  "run1": {
+    "total": 30,
+    "matching": 29,
+    "surviving_negative": [
+      "clear-success-no-offstack"
+    ]
+  },
+  "run2": {
+    "total": 8,
+    "matching": 8,
+    "cases": [
+      {
+        "id": "current-five-verified",
+        "actual": "PASS",
+        "exit": 0
+      },
+      {
+        "id": "clear-invalidates-before-confirm",
+        "actual": "FAIL",
+        "exit": 1
+      },
+      {
+        "id": "clear-ignores-cancel",
+        "actual": "FAIL",
+        "exit": 1
+      },
+      {
+        "id": "clear-invalidates-on-entry",
+        "actual": "FAIL",
+        "exit": 1
+      },
+      {
+        "id": "clear-invalidates-before-commit",
+        "actual": "FAIL",
+        "exit": 1
+      },
+      {
+        "id": "clear-success-no-invalidation",
+        "actual": "FAIL",
+        "exit": 1
+      },
+      {
+        "id": "clear-success-no-offstack",
+        "actual": "FAIL",
+        "exit": 1
+      },
+      {
+        "id": "impact-f18-s9a-s9b",
+        "actual": "PASS",
+        "exit": 0
+      }
+    ]
+  },
+  "production36_verified_unchanged": true,
+  "index_unchanged": true,
+  "in_flight_gate_processes": [],
+  "gui": "unused",
+  "pending": [
+    "QA professional interpretation/preservation audit/final report and stable output/evidence index",
+    "docnums and 13 mutation anchors",
+    "independent UX QA",
+    "final ordered gates and independent reviews/adjudication"
+  ],
+  "next": "resume original QA S9b closure with current partial source; consume existing outputs before necessary rerun"
+}

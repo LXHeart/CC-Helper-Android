@@ -1,0 +1,57 @@
+{
+  "schema": 1,
+  "kind": "derived-visual-index",
+  "batchId": "R15-segment4-visual-02",
+  "baseline": "TEST15-IMAGES-FIX-01 / source-final262 exact / selection v1.8",
+  "reader": "/root/test15_regression_visual1",
+  "imageChannel": "functions.view_image native pixel channel verified by prior segment1/2/3 independent runs",
+  "manifestFile": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/dispatch/regression-test15-visual4-02.json",
+  "manifestSha256": "3bf2719a30804b599b5c1f451f0dfec04594412699a1ddabfab42553445462a1",
+  "verificationBoundary": "File identity and response mapping only; not pixel-reading or business acceptance proof.",
+  "criteria": [
+    {
+      "caseId": "R15-035-I04-row-order",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-035-I04-contact-sheet.png",
+      "imageSha256": "dd64e985a2b6246ab06154144abc324a0ff8b9c793f69c4dd46e80df99a470fe",
+      "references": [
+        {
+          "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/source-grid.png",
+          "imageSha256": "6640d098f2f82dbddd7cd0e886e1105dccd2424882fcfe0e106d4da445846f87"
+        }
+      ],
+      "verdict": "pass",
+      "evidence": "已原生读取本图及配对图/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/source-grid.png。两图从左到右、从上到下均为1、2、3／4、5、6／7、8、9，对应底色依次为红、橙、黄／绿、青、蓝／蓝紫、紫、粉红，数字及颜色顺序一致。本图格间可见白色间隔；结论仅针对送判拼排像素。",
+      "expectedSource": "docs/testing/test-cases.md v1.8 + dispatch/regression-test15-selection.md v1.8; kit需求2026-11-06-3 / kit/F-04-AC-01/a1",
+      "captureSource": "R15-035-I04-output-captures.json; grid-pixel-path-analysis.json; analyze.cjs，解码原实际PNG后无缩放无裁剪按1-9排3x3、格间新增10px白间距，仅用于同时查看成品",
+      "responseFile": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/rounds/regress-test15/visual-judge-segment4-02-20261120.jsonl",
+      "responseLine": 1,
+      "responseSha256": "ee16c55fdfb4f935c47598e52345f6fe7f08a2670046803e0d7da9f50828c227"
+    },
+    {
+      "caseId": "R15-035-I04-visible-summary",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/regress-test15/segment4/R15-035-I04-a1-summary.png",
+      "imageSha256": "9d4f564e2f474c9cf2f5ac61d2d914fee63fd20a0b9f528ed3371da9c9286cf4",
+      "references": [],
+      "verdict": "pass",
+      "evidence": "已原生读取图像。九宫格切图页下半部白色汇总卡片首行清楚显示“成功 0 张 / 失败 9 张”，符合0张成功、9张失败的汇总文字判据。",
+      "expectedSource": "docs/testing/test-cases.md v1.8 + dispatch/regression-test15-selection.md v1.8; kit需求2026-11-06-3 / kit/F-04-AC-02/a1",
+      "captureSource": "第4批allfail完成后稳定滚动汇总；R15-035-I04-after/check.json",
+      "responseFile": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/rounds/regress-test15/visual-judge-segment4-02-20261120.jsonl",
+      "responseLine": 2,
+      "responseSha256": "ee16c55fdfb4f935c47598e52345f6fe7f08a2670046803e0d7da9f50828c227"
+    },
+    {
+      "caseId": "R15-036-I01-visible-summary",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/regress-test15/segment4/R15-036-I01-a1-summary.png",
+      "imageSha256": "07ce6f3a6a73848988811595881deee5425ac8b759f1ffd583606db590ffccff",
+      "references": [],
+      "verdict": "pass",
+      "evidence": "已原生读取图像。九宫格切图页下半部白色汇总卡片首行完整显示“成功 0 张 / 失败 1 张 / 未尝试 8 张（相册权限被拒）”，符合指定汇总文字判据。",
+      "expectedSource": "docs/testing/test-cases.md v1.8 + dispatch/regression-test15-selection.md v1.8; kit需求2026-11-06-3 / kit/F-02-AC-04/a1",
+      "captureSource": "受控deny首调用完成、提示取消后稳定汇总；R15-036-I01-after/check.json",
+      "responseFile": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/rounds/regress-test15/visual-judge-segment4-02-20261120.jsonl",
+      "responseLine": 3,
+      "responseSha256": "ee16c55fdfb4f935c47598e52345f6fe7f08a2670046803e0d7da9f50828c227"
+    }
+  ]
+}

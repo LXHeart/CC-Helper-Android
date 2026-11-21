@@ -1,0 +1,47 @@
+{
+  "module": "expiry",
+  "action": "all-success",
+  "pendingHeld": 1,
+  "released": {
+    "released": true,
+    "pending": 0
+  },
+  "expectedInvalid": true,
+  "review": null,
+  "voiceResult": null,
+  "form": {
+    "cat": "",
+    "name": "",
+    "prod": "",
+    "shelfVal": "",
+    "shelfUnit": "m",
+    "openDate": "",
+    "openVal": "",
+    "openUnit": "m",
+    "directExpiry": "",
+    "note": "",
+    "mode": "shelf",
+    "errors": {},
+    "fromVoice": {}
+  },
+  "rawStorageSameAsClear": true,
+  "networkIntercepts": [
+    {
+      "op": "asr-intercept",
+      "at": 1795103084041,
+      "outbound": false
+    },
+    {
+      "op": "asr-intercept",
+      "at": 1795103084044,
+      "outbound": false
+    },
+    {
+      "op": "extract-held",
+      "at": 1795103084045,
+      "outbound": false
+    }
+  ],
+  "oldPath": "pages/add/index",
+  "returnPath": "pages/add/index"
+}

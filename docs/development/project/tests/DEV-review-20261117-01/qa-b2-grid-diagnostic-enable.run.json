@@ -1,0 +1,17 @@
+{
+  "command": [
+    "/usr/local/bin/wechatide",
+    "-c",
+    "Codex",
+    "automation_evaluate",
+    "--project",
+    "/Users/LXH/claude/CC Helper/miniprogram",
+    "--fn-source",
+    "function(){var s=getApp().__qaB2;s.diagnostic=[];s.recordingExport=wx.canvasToTempFilePath;s.failAt=12;wx.canvasToTempFilePath=function(o){var p=getCurrentPages().slice(-1)[0],ctx=o.canvas.getContext(\"2d\"),row=ctx.getImageData(0,0,o.canvas.width,1).data,redRun=0;for(var x=0;x<o.canvas.width;x++){if(row[x*4]===255&&row[x*4+1]===0&&row[x*4+2]===0)redRun++;else break;}s.diagnostic.push({physicalWidth:o.canvas.width,physicalHeight:o.canvas.height,displayWidth:p.data.canvasW,displayHeight:p.data.canvasH,topRedRun:redRun,source:p.img.path,sourceW:p.img.w,sourceH:p.img.h,request:{x:o.x,y:o.y,width:o.width,height:o.height,destWidth:o.destWidth,destHeight:o.destHeight}});return s.recordingExport(o);};return {ready:true,currentExports:s.exports.length,currentSaves:s.saves.length,source:getCurrentPages().slice(-1)[0].img.path};}"
+  ],
+  "cwd": "/Users/LXH/claude/CC Helper",
+  "start": "2026-11-17T12:18:00.527954+08:00",
+  "end": "2026-11-17T12:18:01.688399+08:00",
+  "exit": 0,
+  "identity_redacted": false
+}

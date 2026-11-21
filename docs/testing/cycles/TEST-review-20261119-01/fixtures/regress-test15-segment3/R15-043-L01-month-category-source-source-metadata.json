@@ -1,0 +1,42 @@
+{
+  "before": {
+    "pageId": 6696,
+    "scroll": 300,
+    "monthKey": "2026-10",
+    "monthTitle": "2026 年 10 月",
+    "type": "expense",
+    "drill": {
+      "title": "餐饮 · ¥1.00",
+      "empty": false,
+      "emptyText": "2026 年 10 月这个分类没有账目",
+      "items": [
+        {
+          "id": "TR19-R15-oct",
+          "dateText": "10 月 1 日",
+          "noteText": "TR19-R15",
+          "amountText": "¥1.00"
+        }
+      ]
+    }
+  },
+  "after": {
+    "pageId": 6696,
+    "scroll": 498,
+    "monthKey": "2026-10",
+    "monthTitle": "2026 年 10 月",
+    "type": "expense",
+    "drill": {
+      "title": "餐饮 · ¥1.00",
+      "empty": false,
+      "emptyText": "2026 年 10 月这个分类没有账目",
+      "items": [
+        {
+          "id": "TR19-R15-oct",
+          "dateText": "10 月 1 日",
+          "noteText": "TR19-R15",
+          "amountText": "¥1.00"
+        }
+      ]
+    }
+  }
+}

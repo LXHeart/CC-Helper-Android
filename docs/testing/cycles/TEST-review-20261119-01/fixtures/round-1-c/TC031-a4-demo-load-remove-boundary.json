@@ -1,0 +1,119 @@
+{
+  "log": [
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795109201607,
+      "n": 1
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795109205350,
+      "n": 2
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795109205354,
+      "n": 3
+    },
+    {
+      "op": "modal",
+      "title": "载入示例数据",
+      "content": "示例数据会**追加**到现有物品之后，不会删除你已有的数据。确定载入吗？",
+      "at": 1795109207094,
+      "outcome": "confirm"
+    },
+    {
+      "op": "setStorage",
+      "key": "shelf-life-manager-v1",
+      "at": 1795109207095,
+      "n": 1
+    },
+    {
+      "op": "removeStorage",
+      "key": "shelf-life-manager-v1_corrupted",
+      "at": 1795109207097,
+      "n": 1
+    },
+    {
+      "op": "toast",
+      "title": "已追加 45 件示例数据",
+      "at": 1795109207097
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795109208012,
+      "n": 4
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795109212865,
+      "n": 5
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795109217837,
+      "n": 6
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795109221571,
+      "n": 7
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795109221575,
+      "n": 8
+    },
+    {
+      "op": "modal",
+      "title": "移除示例数据",
+      "content": "只会移除示例物品，你自己录入的物品不受影响。确定移除吗？",
+      "at": 1795109223301,
+      "outcome": "confirm"
+    },
+    {
+      "op": "setStorage",
+      "key": "shelf-life-manager-v1",
+      "at": 1795109223302,
+      "n": 2
+    },
+    {
+      "op": "removeStorage",
+      "key": "shelf-life-manager-v1_corrupted",
+      "at": 1795109223303,
+      "n": 2
+    },
+    {
+      "op": "toast",
+      "title": "已移除 45 件示例数据",
+      "at": 1795109223303
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795109224220,
+      "n": 9
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795109229065,
+      "n": 10
+    }
+  ],
+  "counts": {
+    "getStorage:shelf-life-manager-v1_todo": 10,
+    "setStorage:shelf-life-manager-v1": 2,
+    "removeStorage:shelf-life-manager-v1_corrupted": 2
+  },
+  "pending": [],
+  "clipboard": []
+}

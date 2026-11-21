@@ -1,0 +1,19 @@
+{
+  "schema": "fused-file-baseline-v1",
+  "algorithm": "sha256(utf8(LF.join(sorted_path + \":\" + sha256(file_bytes))));no-final-LF",
+  "path_base": "project-root",
+  "root": "/Users/LXH/claude/CC Helper",
+  "files": [
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/cr3-qa-ledger-draft.py",
+      "size": 6982,
+      "sha256": "5efe71f2156b42c19838a3f539456d1a96a61cfe0b259691d7870bd56589db3e"
+    },
+    {
+      "path": "miniprogram/tests/t-expiry-001-continuity.test.js",
+      "size": 27368,
+      "sha256": "67770e16a30bc2aa4330b1e2a4d2e77e70262102aa87f5415cee8709c78d5ac6"
+    }
+  ],
+  "aggregate_sha256": "9bd265625f75da8f5cbba4740ab268e337616711204dfad86c81527931da6411"
+}

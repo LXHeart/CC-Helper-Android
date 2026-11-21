@@ -1,0 +1,83 @@
+{
+  "checks": [
+    {
+      "mod": "todo",
+      "prior": {
+        "text": "加待办",
+        "ariaLabel": null,
+        "focus": {
+          "error": "Error: view.focus not exists"
+        }
+      },
+      "after": {
+        "text": "加待办",
+        "ariaLabel": null,
+        "focus": {
+          "error": "Error: view.focus not exists"
+        }
+      },
+      "returnedPath": "pages/overview/index",
+      "interpretation": "名称与该节点属性可读不等于当前焦点；无经校准active-control读数"
+    },
+    {
+      "mod": "ledger",
+      "prior": {
+        "text": "记一笔",
+        "ariaLabel": null,
+        "focus": {
+          "error": "Error: view.focus not exists"
+        }
+      },
+      "after": {
+        "text": "记一笔",
+        "ariaLabel": null,
+        "focus": {
+          "error": "Error: view.focus not exists"
+        }
+      },
+      "returnedPath": "pages/overview/index",
+      "interpretation": "名称与该节点属性可读不等于当前焦点；无经校准active-control读数"
+    },
+    {
+      "mod": "weight",
+      "prior": {
+        "text": "记体重",
+        "ariaLabel": null,
+        "focus": {
+          "error": "Error: view.focus not exists"
+        }
+      },
+      "after": {
+        "text": "记体重",
+        "ariaLabel": null,
+        "focus": {
+          "error": "Error: view.focus not exists"
+        }
+      },
+      "returnedPath": "pages/overview/index",
+      "interpretation": "名称与该节点属性可读不等于当前焦点；无经校准active-control读数"
+    },
+    {
+      "mod": "expiry",
+      "prior": {
+        "text": "记物品",
+        "ariaLabel": null,
+        "focus": {
+          "error": "Error: view.focus not exists"
+        }
+      },
+      "after": {
+        "text": "记物品",
+        "ariaLabel": null,
+        "focus": {
+          "error": "Error: view.focus not exists"
+        }
+      },
+      "returnedPath": "pages/overview/index",
+      "interpretation": "名称与该节点属性可读不等于当前焦点；无经校准active-control读数"
+    }
+  ],
+  "storageUnchanged": true,
+  "knownRoute": "继承smoke CUA AXWebArea不能指认控件，无新依据不重试",
+  "calibratedFocus": false
+}

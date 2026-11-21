@@ -1,0 +1,70 @@
+[
+  {
+    "time": "2026-11-20T09:31:56.461Z",
+    "op": "result",
+    "id": "R15-002-L01",
+    "member": "cancel",
+    "status": "PASS",
+    "actual": "{\"samePage\":true,\"zeroWrite\":true,\"scroll\":true}",
+    "evidence": "R15-002-L01-cancel-check.json"
+  },
+  {
+    "time": "2026-11-20T09:31:56.492Z",
+    "op": "intent",
+    "id": "R15-003-T01",
+    "operation": "合法无日期新增/今日A完成撤销再完成",
+    "objects": "TR19-R15-S-A,TR19-R15-new"
+  },
+  {
+    "time": "2026-11-20T09:31:56.509Z",
+    "op": "tap",
+    "path": "pages/overview/index",
+    "pageId": 5559,
+    "selector": ".q-todo"
+  },
+  {
+    "time": "2026-11-20T09:31:57.202Z",
+    "op": "input",
+    "path": "pages/todo/add",
+    "selector": ".td-input",
+    "value": "TR19-R15-new"
+  },
+  {
+    "time": "2026-11-20T09:31:57.346Z",
+    "op": "tap",
+    "path": "pages/todo/add",
+    "pageId": 5564,
+    "selector": ".td-save"
+  },
+  {
+    "time": "2026-11-20T09:31:57.821Z",
+    "op": "result",
+    "id": "R15-003-T01",
+    "member": "add",
+    "status": "FAIL",
+    "actual": "{\"created\":true,\"unique\":true,\"undated\":true,\"list\":false}",
+    "evidence": "R15-003-T01-add-check.json"
+  },
+  {
+    "time": "2026-11-20T09:32:44.973Z",
+    "op": "view",
+    "i": 2,
+    "path": "pages/overview/index"
+  },
+  {
+    "time": "2026-11-20T09:32:45.452Z",
+    "op": "result",
+    "id": "R15-003-T01",
+    "member": "add-list-corrected",
+    "status": "PASS",
+    "actual": "{\"created\":true,\"unique\":true,\"undated\":true,\"list\":true,\"visible\":true}",
+    "evidence": "R15-003-T01-list-check.json"
+  },
+  {
+    "time": "2026-11-20T09:32:45.717Z",
+    "op": "tap",
+    "path": "pages/todo/index",
+    "pageId": 5565,
+    "selector": ".tab[data-key=\"today\"]"
+  }
+]

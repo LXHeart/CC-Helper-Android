@@ -1,0 +1,49 @@
+{
+  "schema": "fused-file-baseline-v1",
+  "algorithm": "sha256(utf8(LF.join(sorted_path + \":\" + sha256(file_bytes))));no-final-LF",
+  "path_base": "project-root",
+  "root": "/Users/LXH/claude/CC Helper",
+  "files": [
+    {
+      "path": "miniprogram/pages/alert/index.js",
+      "size": 9496,
+      "sha256": "2b8f4d6e1659c711aa1f8f5387b5369427981cae7792f760d9bc41985903e510"
+    },
+    {
+      "path": "miniprogram/pages/home/index.js",
+      "size": 26039,
+      "sha256": "b9ce1c4d884f7775788b01ad0084057e13da654a8a18766df86ebe7d84bd07c5"
+    },
+    {
+      "path": "miniprogram/pages/todo/index.js",
+      "size": 31832,
+      "sha256": "8ac683cc5621cbddf46bce587b198e04fa4612d02e2753b8bf945af236310e40"
+    },
+    {
+      "path": "miniprogram/utils/alerts.js",
+      "size": 7350,
+      "sha256": "807cbd6f9a4b23b25a66a136d281d2a598305d3e60eb3a3b7f5c8ba07876e0bb"
+    },
+    {
+      "path": "miniprogram/utils/storage.js",
+      "size": 48218,
+      "sha256": "12ba0c155fd9eebd0edd0e244286f7b85e0db7b393c03bb996f00c3af2b5c54b"
+    },
+    {
+      "path": "miniprogram/utils/todo-store.js",
+      "size": 17864,
+      "sha256": "9d4b2a131988cbc2a923f78b3d3d93c31c3baca3b2bdfd6b0f2c4c8fc0bd4747"
+    },
+    {
+      "path": "miniprogram/utils/todo.js",
+      "size": 33096,
+      "sha256": "60efb6326773735f373cf62c59b3f09685dcf5284dfa2a0ee0f98a56b225a80f"
+    },
+    {
+      "path": "miniprogram/utils/track.js",
+      "size": 6496,
+      "sha256": "adae7e5d61b6bd48e869b5492d3f93a770de4a89c538ef2ef9171ea52c9bd796"
+    }
+  ],
+  "aggregate_sha256": "a46292b979949a0dd014f435dd050c509efe4b25a04c953fdc413a1049d4e560"
+}

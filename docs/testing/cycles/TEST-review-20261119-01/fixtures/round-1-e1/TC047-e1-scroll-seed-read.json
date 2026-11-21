@@ -1,0 +1,38 @@
+[
+  {
+    "key": "shelf-life-manager-v1",
+    "exists": true,
+    "type": "string",
+    "value": "{\"schemaVersion\":5,\"threshold\":7,\"notify\":true,\"dnd\":false,\"analytics\":false,\"continuousMode\":false,\"categories\":[{\"id\":\"c_food\",\"name\":\"食品\",\"def\":true,\"order\":2},{\"id\":\"c_cos\",\"name\":\"化妆品\",\"def\":true,\"order\":1},{\"id\":\"c_med\",\"name\":\"药品\",\"def\":true,\"order\":3}],\"items\":[{\"id\":\"TR19-E1-047-scroll-0\",\"name\":\"TR19-E1-047-scroll-0\",\"cat\":\"c_food\",\"directExpiry\":\"2026-11-22\",\"createdAt\":1795104000000,\"alerted\":\"3|T3|T7|T15|T30\",\"ackAt\":null,\"handledAt\":null,\"demo\":false},{\"id\":\"TR19-E1-047-scroll-1\",\"name\":\"TR19-E1-047-scroll-1\",\"cat\":\"c_food\",\"directExpiry\":\"2026-11-22\",\"createdAt\":1795104000000,\"alerted\":\"3|T3|T7|T15|T30\",\"ackAt\":null,\"handledAt\":null,\"demo\":false},{\"id\":\"TR19-E1-047-scroll-2\",\"name\":\"TR19-E1-047-scroll-2\",\"cat\":\"c_food\",\"directExpiry\":\"2026-11-22\",\"createdAt\":1795104000000,\"alerted\":\"3|T3|T7|T15|T30\",\"ackAt\":null,\"handledAt\":null,\"demo\":false},{\"id\":\"TR19-E1-047-scroll-3\",\"name\":\"TR19-E1-047-scroll-3\",\"cat\":\"c_food\",\"directExpiry\":\"2026-11-22\",\"createdAt\":1795104000000,\"alerted\":\"3|T3|T7|T15|T30\",\"ackAt\":null,\"handledAt\":null,\"demo\":false},{\"id\":\"TR19-E1-047-scroll-4\",\"name\":\"TR19-E1-047-scroll-4\",\"cat\":\"c_food\",\"directExpiry\":\"2026-11-22\",\"createdAt\":1795104000000,\"alerted\":\"3|T3|T7|T15|T30\",\"ackAt\":null,\"handledAt\":null,\"demo\":false},{\"id\":\"TR19-E1-047-scroll-5\",\"name\":\"TR19-E1-047-scroll-5\",\"cat\":\"c_food\",\"directExpiry\":\"2026-11-22\",\"createdAt\":1795104000000,\"alerted\":\"3|T3|T7|T15|T30\",\"ackAt\":null,\"handledAt\":null,\"demo\":false},{\"id\":\"TR19-E1-047-scroll-6\",\"name\":\"TR19-E1-047-scroll-6\",\"cat\":\"c_food\",\"directExpiry\":\"2026-11-22\",\"createdAt\":1795104000000,\"alerted\":\"3|T3|T7|T15|T30\",\"ackAt\":null,\"handledAt\":null,\"demo\":false},{\"id\":\"TR19-E1-047-scroll-7\",\"name\":\"TR19-E1-047-scroll-7\",\"cat\":\"c_food\",\"directExpiry\":\"2026-11-22\",\"createdAt\":1795104000000,\"alerted\":\"3|T3|T7|T15|T30\",\"ackAt\":null,\"handledAt\":null,\"demo\":false},{\"id\":\"TR19-E1-047-scroll-8\",\"name\":\"TR19-E1-047-scroll-8\",\"cat\":\"c_food\",\"directExpiry\":\"2026-11-22\",\"createdAt\":1795104000000,\"alerted\":\"3|T3|T7|T15|T30\",\"ackAt\":null,\"handledAt\":null,\"demo\":false},{\"id\":\"TR19-E1-047-scroll-9\",\"name\":\"TR19-E1-047-scroll-9\",\"cat\":\"c_food\",\"directExpiry\":\"2026-11-22\",\"createdAt\":1795104000000,\"alerted\":\"3|T3|T7|T15|T30\",\"ackAt\":null,\"handledAt\":null,\"demo\":false},{\"id\":\"TR19-E1-047-scroll-10\",\"name\":\"TR19-E1-047-scroll-10\",\"cat\":\"c_food\",\"directExpiry\":\"2026-11-22\",\"createdAt\":1795104000000,\"alerted\":\"3|T3|T7|T15|T30\",\"ackAt\":1795118787968,\"handledAt\":null,\"demo\":false},{\"id\":\"TR19-E1-047-scroll-11\",\"name\":\"TR19-E1-047-scroll-11\",\"cat\":\"c_food\",\"directExpiry\":\"2026-11-22\",\"createdAt\":1795104000000,\"alerted\":\"3|T3|T7|T15|T30\",\"ackAt\":1795118787968,\"handledAt\":null,\"demo\":false},{\"id\":\"TR19-E1-047-scroll-12\",\"name\":\"TR19-E1-047-scroll-12\",\"cat\":\"c_food\",\"directExpiry\":\"2026-11-22\",\"createdAt\":1795104000000,\"alerted\":\"3|T3|T7|T15|T30\",\"ackAt\":1795118787968,\"handledAt\":null,\"demo\":false},{\"id\":\"TR19-E1-047-scroll-13\",\"name\":\"TR19-E1-047-scroll-13\",\"cat\":\"c_food\",\"directExpiry\":\"2026-11-22\",\"createdAt\":1795104000000,\"alerted\":\"3|T3|T7|T15|T30\",\"ackAt\":1795118787968,\"handledAt\":null,\"demo\":false},{\"id\":\"TR19-E1-047-scroll-14\",\"name\":\"TR19-E1-047-scroll-14\",\"cat\":\"c_food\",\"directExpiry\":\"2026-11-22\",\"createdAt\":1795104000000,\"alerted\":\"3|T3|T7|T15|T30\",\"ackAt\":1795118787968,\"handledAt\":null,\"demo\":false}],\"weights\":[],\"weightSettings\":{\"unit\":\"jin\",\"heightCm\":null,\"targetWeightG\":null,\"targetDate\":\"\",\"onboarded\":true},\"ledgerEntries\":[],\"deviceId\":\"TR19-E1\",\"lastCategory\":null,\"lastShelfByCat\":{}}"
+  },
+  {
+    "key": "shelf-life-manager-v1_prefs",
+    "exists": true,
+    "type": "string",
+    "value": "{\"analytics\":true,\"continuousMode\":true,\"notify\":true,\"dnd\":false,\"threshold\":7,\"everAdded\":3,\"favHintOff\":false,\"deviceId\":\"d-68bac02c\"}"
+  },
+  {
+    "key": "shelf-life-manager-v1_todo",
+    "exists": true,
+    "type": "string",
+    "value": "{\"version\":1,\"tasks\":[],\"updatedAt\":1795118788987}"
+  },
+  {
+    "key": "shelf-life-manager-v1_corrupted",
+    "exists": false,
+    "type": "string",
+    "value": ""
+  },
+  {
+    "key": "shelf-life-manager-v1_aikey",
+    "exists": false,
+    "type": "string",
+    "value": ""
+  },
+  {
+    "key": "shelf-life-manager-v1_clear_undo",
+    "exists": false,
+    "type": "string",
+    "value": ""
+  }
+]

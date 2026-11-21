@@ -1,0 +1,128 @@
+{
+  "frozen_at": "2026-11-17T06:35:37.660091+08:00",
+  "cycle": "DEV-review-20261117-01",
+  "fix_attempt_id": "DEV-review-20261117-01-A1-02",
+  "state": "PASS",
+  "files": [
+    {
+      "path": "qa-a1-02-ac12-original.log",
+      "bytes": 812,
+      "sha256": "a3c5390f1951a3e1badb9f1c414e2b98f41d58052e396520d33719d65495c474"
+    },
+    {
+      "path": "qa-a1-02-boundaries-first.log",
+      "bytes": 3938,
+      "sha256": "db57bf0210c179f13c8904698a8da7e5298acaa771dc4d59b594772ad8ddf564"
+    },
+    {
+      "path": "qa-a1-02-diff-check.log",
+      "bytes": 77,
+      "sha256": "8526ad7b3e1d8d61d8d6622cfd54582c3fb8e37ec8cff21141af336f91ca1120"
+    },
+    {
+      "path": "qa-a1-02-focused.log",
+      "bytes": 26759,
+      "sha256": "91028a034b6aec4460c3a9eec22e2e63d586c550967bdb68d5688abf45148bc2"
+    },
+    {
+      "path": "qa-a1-02-logs-original.log",
+      "bytes": 3289,
+      "sha256": "97ef5b5e9398c3764a39930a20bb908900359c5e8562b0a6119858d98f780b09"
+    },
+    {
+      "path": "qa-a1-02-native-failure.png",
+      "bytes": 128991,
+      "sha256": "fcfbaba27f9461ab73cc065f594861eb26d8d5ce1d095706d3414f86040bbf73"
+    },
+    {
+      "path": "qa-a1-02-native-fixture.js",
+      "bytes": 2736,
+      "sha256": "71f75669c6cd28f47da6052f3ddc0024fafa5df0b6e96fefa67deee8c5abf5d1"
+    },
+    {
+      "path": "qa-a1-02-native-restore.js",
+      "bytes": 1121,
+      "sha256": "7021b901de5fab1c7857ba66933d6b66515fb0183b5ed03cdda8cdc39893afc5"
+    },
+    {
+      "path": "qa-a1-02-native-restored.png",
+      "bytes": 117881,
+      "sha256": "ae6c8b44426b1d3be034a4375178d6c14f17815b6d5754ec1e38f6df87615e13"
+    },
+    {
+      "path": "qa-a1-02-native-retry-success.png",
+      "bytes": 121162,
+      "sha256": "e7637fda32c8eeb194f3ec750f73ed14c5fdd85ba0db713c8c55184acc0150ca"
+    },
+    {
+      "path": "qa-a1-02-native-state.js",
+      "bytes": 620,
+      "sha256": "252b5f02aa7bbf5d0790e8a9342149407ff7a468b6813a5ecea2913d359dcdc9"
+    },
+    {
+      "path": "qa-a1-02-native.log",
+      "bytes": 18052,
+      "sha256": "5e828c9f04af1dc3cef6659b14b512bff260a2e86a1495f8546f5040be2f6841"
+    },
+    {
+      "path": "qa-a1-02-native.py",
+      "bytes": 623,
+      "sha256": "cb78c40dbc62ff07c5645d01360e1d083e06b350502182b04f04e4bddc5149fd"
+    },
+    {
+      "path": "qa-a1-02-record.md",
+      "bytes": 11382,
+      "sha256": "047337a25c9971058d9f9cf1af0e40dce7f48a52098c9fcbabcf0391c5cdfc7b"
+    },
+    {
+      "path": "qa-a1-02-sensitivity-log-private-raw.log",
+      "bytes": 4610,
+      "sha256": "de41f56772d5b014d054c965633d763b0e854abd95336db9b14d00317554e24b"
+    },
+    {
+      "path": "qa-a1-02-sensitivity-remove-lifecycle-version.log",
+      "bytes": 4390,
+      "sha256": "5540fcd30dd99989403968e0fa09218b0f53142bc7eb3e34ec82721f39de3871"
+    },
+    {
+      "path": "qa-a1-02-sensitivity-remove-timer-identity.log",
+      "bytes": 5147,
+      "sha256": "aadc40354bc10bb6cc6cda66d5a4596e363ad7b25d65bc1d513867bea60e6851"
+    },
+    {
+      "path": "qa-a1-02-sensitivity.json",
+      "bytes": 706,
+      "sha256": "5a65a178a9cd478783840a9cc14353b6fe59d980e2974d7c4ad5e36fd037db88"
+    },
+    {
+      "path": "qa-a1-02-sensitivity.py",
+      "bytes": 2032,
+      "sha256": "e8e5274d9362b3e8b81247ffca548acccbac7e507da102f9e5908972adfa6991"
+    },
+    {
+      "path": "qa-a1-02-source-after.log",
+      "bytes": 448,
+      "sha256": "053182ab19abe9a8511bcd95004b0454df24e48234546a08fe58058a5bb6548c"
+    },
+    {
+      "path": "qa-a1-02-source-before.log",
+      "bytes": 498,
+      "sha256": "5fd12c3e1997ac37ebfad77a3d1a066f734436d0a96650e81e082ad52548e89b"
+    },
+    {
+      "path": "qa-a1-02-syntax.log",
+      "bytes": 91,
+      "sha256": "6356fc1a05d4296cfe601b9a97ae34c93cc32cace09309f3be4b973c94be8537"
+    },
+    {
+      "path": "qa-a1-02-test-baseline.json",
+      "bytes": 1690,
+      "sha256": "989f75055b8dcef078df70b7535ff5058049861bb9f8fe198b22604a22ed03ae"
+    },
+    {
+      "path": "qa-a1-02-tests.diff",
+      "bytes": 8499,
+      "sha256": "d6a40da0f956428246da8f5d55bd3e09fc88b1c8a8fcf257636130e38f78a09d"
+    }
+  ]
+}

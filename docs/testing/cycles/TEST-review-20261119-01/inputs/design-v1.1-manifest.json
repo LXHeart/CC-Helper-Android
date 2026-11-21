@@ -1,0 +1,17 @@
+{
+  "frozenAt": "2026-11-19T22:45:12.882387+08:00",
+  "files": [
+    {
+      "path": "docs/testing/test-plan.md",
+      "sha256": "ef49e5f62c8f884bcaf2bb8cc36ed8d7165615e7a87235d04a52c99247cfcc68"
+    },
+    {
+      "path": "docs/testing/test-cases.md",
+      "sha256": "5fc859959802286c1d2db8417b9c73f82b9b414bd1d9eafdc279810d1ee1893b"
+    },
+    {
+      "path": "docs/testing/coverage.md",
+      "sha256": "91342f82ab111a5dae9e2d454b5bfbfbfe91d6a55bbc7e7249e70894ea2caa4a"
+    }
+  ]
+}

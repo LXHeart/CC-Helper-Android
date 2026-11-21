@@ -9,10 +9,11 @@
  *   → 违反 PRD 原文「存储损坏 / 版本不认识 → 提示「数据读取失败」并给「重试 / 清空」出口；
  *   **不静默清空**」。
  *
- * 覆盖的四态：
- * - `empty`      —— 键不存在 / 值为空 → **不是错误态**（新用户第一次进不该看到「读取失败」）
+ * 覆盖的五态（IF-project-05）：
+ * - `empty`      —— 成功枚举确认键不存在 → **不是错误态**（新用户第一次进不该看到「读取失败」）
  * - `ok`         —— 正常读到（条目已归一化）
  * - `corrupted`  —— JSON 解析失败 / 结构不对 → **不是空态**
+ * - `ioError`    —— 读取失败且无法确认不存在 → 拒写
  * - `badVersion` —— 版本不认识 → **不是空态**（形状可能变了 → 不猜）
  */
 "use strict";
@@ -35,6 +36,10 @@ function makeWx(opts){
         return;
       }
       if (arg.success) arg.success({ data: store[arg.key] });
+    },
+    getStorageInfo(arg){
+      if (o.failInfo){ arg.fail({ errMsg: "getStorageInfo:fail synthetic" }); return; }
+      arg.success({ keys: Object.keys(store) });
     },
     setStorage(arg){
       calls.writes.push(arg.key);
@@ -164,8 +169,8 @@ test("`load()` 是**宽容版**：坏数据也返回数组（角标计数等场�
 test("写入：**独立 key** + 带版本号（`version` / `tasks` / `updatedAt`）", async () => {
   const wx = makeWx();
   await withWx(wx, async function(){
-    const ok = await todoStore.save([oneTask("t1")]);
-    assert.equal(ok, true);
+    const result = await todoStore.mutate(() => [oneTask("t1")]);
+    assert.equal(result.ok, true);
     assert.ok(wx.calls.writes.includes(todoStore.TODO_KEY), "必须写待办那一个 key");
     const saved = wx.store[todoStore.TODO_KEY];
     assert.equal(saved.version, todoStore.TODO_VERSION);
@@ -181,8 +186,10 @@ test("写入：**独立 key** + 带版本号（`version` / `tasks` / `updatedAt`
 test("写入失败 → **返回 false**（页面据此提示「保存失败」，不假装成功）", async () => {
   const wx = makeWx({ failKey: todoStore.TODO_KEY });
   await withWx(wx, async function(){
-    const ok = await todoStore.save([oneTask("t1")]);
-    assert.equal(ok, false);
+    const result = await todoStore.mutate(() => [oneTask("t1")]);
+    assert.equal(result.ok, false);
+    assert.equal(result.reason, "saveFailed");
+    assert.equal(wx.calls.writes.length, 1, "必须确实到达写失败分支");
   });
 });
 
@@ -302,11 +309,12 @@ test("`mutate`：写盘失败 → `ok=false` / `reason='saveFailed'`（界面据
  * ⚠️ **为什么上面那些测试没抓到**：它们覆盖了 ok / corrupted / badVersion，
  *   **唯独漏了 empty** → 「空库能不能写」这条**最要命的路径**没人守。
  */
-test("`isReadError()`：**只有 corrupted / badVersion 算「读不出来」**（empty / ok 都不算）", () => {
+test("`isReadError()`：**corrupted / badVersion / ioError 算「读不出来」**（empty / ok 都不算）", () => {
   assert.equal(todoStore.isReadError(todoStore.READ_EMPTY), false, "空 = 本机没有待办 = 正常态，不是错误");
   assert.equal(todoStore.isReadError(todoStore.READ_OK), false, "正常读到 = 不是错误");
   assert.equal(todoStore.isReadError(todoStore.READ_CORRUPTED), true, "内容坏了 = 读不出来");
   assert.equal(todoStore.isReadError(todoStore.READ_BAD_VERSION), true, "版本不认识 = 读不出来");
+  assert.equal(todoStore.isReadError(todoStore.READ_IO_ERROR), true);
   assert.equal(todoStore.isReadError(""), true, "不认识的状态一律当「读不出来」（**不猜**）");
 });
 

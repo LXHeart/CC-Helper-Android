@@ -1,0 +1,16 @@
+{
+  "module": "ledger",
+  "path": "pages/ledger/add",
+  "form": {
+    "type": "expense",
+    "amount": "23.45",
+    "categoryId": "food",
+    "categoryName": "餐饮",
+    "date": "2026-11-20",
+    "note": "",
+    "err": "",
+    "reject": ""
+  },
+  "storageUnchanged": true,
+  "candidate": true
+}

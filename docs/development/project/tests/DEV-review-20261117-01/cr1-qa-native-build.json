@@ -1,0 +1,107 @@
+{
+  "reference": "0bdb3d36afaf78e2e4c8217e99bb6f20ac8b785aa969ec29e1a4076c615697f8",
+  "verified": [
+    {
+      "path": "miniprogram/app.js",
+      "isolatedNames": false,
+      "sha256": "8ad3d71d95c6fead9e53fba1d629b230bf7e359c3f699fb3b164e1e54875ef40",
+      "matches": true
+    },
+    {
+      "path": "miniprogram/pages/kit/collage.js",
+      "isolatedNames": false,
+      "sha256": "0bc96e64d8c535c7e07505e47b38b703f8a9a4a08a14ad50527344562c88574d",
+      "matches": true
+    },
+    {
+      "path": "miniprogram/pages/kit/img.js",
+      "isolatedNames": false,
+      "sha256": "99eb056ab01834bcc809bcd997cca633cc7177e90bae045ce51caab913479881",
+      "matches": true
+    },
+    {
+      "path": "miniprogram/pages/ledger/index.js",
+      "isolatedNames": false,
+      "sha256": "548cf3b96000669d175f475f1ddb17b1004627f254c22360180c64f66a23554e",
+      "matches": true
+    },
+    {
+      "path": "miniprogram/pages/ledger/stats.js",
+      "isolatedNames": false,
+      "sha256": "b11ee1e90799a9401f5ce9e9f2328dc7dee362e1046076a9ac04b4c87cc503f8",
+      "matches": true
+    },
+    {
+      "path": "miniprogram/pages/settings/index.js",
+      "isolatedNames": false,
+      "sha256": "c46fa62cee882875e0d8dbd48c48ea178e4c36b76e30999edf38e793830e7cad",
+      "matches": true
+    },
+    {
+      "path": "miniprogram/pages/todo/export.js",
+      "isolatedNames": false,
+      "sha256": "f1bdb74f731e04cc76c694362084a95169a7e81940b7ec11653b208855e79748",
+      "matches": true
+    },
+    {
+      "path": "miniprogram/pages/todo/export.wxml",
+      "isolatedNames": false,
+      "sha256": "37adad335505c25a0c6eb6b34985a5c4cf94ef2b088b89ca58f8e34a542ad017",
+      "matches": true
+    },
+    {
+      "path": "miniprogram/pages/todo/index.js",
+      "isolatedNames": false,
+      "sha256": "8eecec1e17d6e93b3687c12344361234e2a0dc8fc24cb4fec101cce8874fe9a9",
+      "matches": true
+    },
+    {
+      "path": "miniprogram/pages/todo/index.wxml",
+      "isolatedNames": false,
+      "sha256": "e906050fdd167b006cd4e6950207b01535cf7eedee62c0eacd251d5566ef2191",
+      "matches": true
+    },
+    {
+      "path": "miniprogram/pages/weight/add.js",
+      "isolatedNames": false,
+      "sha256": "9abdf8735ae648e3795217ac18d3d27c3392fa92e1f579bf0a6438386b5cf786",
+      "matches": true
+    },
+    {
+      "path": "miniprogram/pages/weight/index.js",
+      "isolatedNames": false,
+      "sha256": "fa0bd59c63ed34a56a76924304257d3e5d6513c9799bdd3633e6ef87a8063626",
+      "matches": true
+    },
+    {
+      "path": "miniprogram/pages/weight/list.js",
+      "isolatedNames": false,
+      "sha256": "9a42f82ae623ffb2f9210c3214673f8a66607c3244b1a01e7a2e236c01adf209",
+      "matches": true
+    },
+    {
+      "path": "miniprogram/pages/weight/stats.js",
+      "isolatedNames": false,
+      "sha256": "8b3b92c620cdf5c0779510d30cdc8f3cc02b075cd7d3632f361ea5e4394e2441",
+      "matches": true
+    },
+    {
+      "path": "miniprogram/utils/kit-img.js",
+      "isolatedNames": false,
+      "sha256": "f8b739c01cdd42aa4f9782b8b40eaf22eb415ee544289d90cdb1380ffa5216e2",
+      "matches": true
+    },
+    {
+      "path": "miniprogram/utils/storage.js",
+      "isolatedNames": true,
+      "sha256": "83406c6473b54c55380c5c2e8a8b9fb29c4648edf86a9728cfd804bb6ae9810c",
+      "matches": true
+    },
+    {
+      "path": "miniprogram/utils/work-files.js",
+      "isolatedNames": true,
+      "sha256": "ca1eb662c8bb7a23ce929f5723b6fa10576fca9863f3f603634711dcf05034fd",
+      "matches": true
+    }
+  ]
+}

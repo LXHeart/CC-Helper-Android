@@ -1,0 +1,215 @@
+{
+  "output": "qa-b-02-stitch.png",
+  "sha256": "63ffb27731bf151b40fd17c69e0ca09154809ff11258dbd46d36a4006ee05315",
+  "bytes": 32450,
+  "expectedOutput": [
+    640,
+    922
+  ],
+  "actualOutput": [
+    640,
+    922
+  ],
+  "order": [
+    "C",
+    "A"
+  ],
+  "sourceSizes": {
+    "C": [
+      300,
+      240
+    ],
+    "A": [
+      300,
+      180
+    ]
+  },
+  "plannedWidth": 1000,
+  "plannedHeight": 1440,
+  "plannedGap": 40,
+  "scale": 0.64,
+  "cornerChecks": {
+    "C": {
+      "red": {
+        "point": [
+          10,
+          10
+        ],
+        "actual": [
+          255,
+          0,
+          0
+        ],
+        "expected": [
+          255,
+          0,
+          0
+        ],
+        "pass": true
+      },
+      "green": {
+        "point": [
+          630,
+          10
+        ],
+        "actual": [
+          0,
+          255,
+          0
+        ],
+        "expected": [
+          0,
+          255,
+          0
+        ],
+        "pass": true
+      },
+      "blue": {
+        "point": [
+          10,
+          501
+        ],
+        "actual": [
+          0,
+          0,
+          255
+        ],
+        "expected": [
+          0,
+          0,
+          255
+        ],
+        "pass": true
+      },
+      "yellow": {
+        "point": [
+          630,
+          501
+        ],
+        "actual": [
+          255,
+          255,
+          0
+        ],
+        "expected": [
+          255,
+          255,
+          0
+        ],
+        "pass": true
+      }
+    },
+    "A": {
+      "red": {
+        "point": [
+          10,
+          548
+        ],
+        "actual": [
+          255,
+          0,
+          0
+        ],
+        "expected": [
+          255,
+          0,
+          0
+        ],
+        "pass": true
+      },
+      "green": {
+        "point": [
+          630,
+          548
+        ],
+        "actual": [
+          0,
+          255,
+          0
+        ],
+        "expected": [
+          0,
+          255,
+          0
+        ],
+        "pass": true
+      },
+      "blue": {
+        "point": [
+          10,
+          911
+        ],
+        "actual": [
+          0,
+          0,
+          255
+        ],
+        "expected": [
+          0,
+          0,
+          255
+        ],
+        "pass": true
+      },
+      "yellow": {
+        "point": [
+          630,
+          911
+        ],
+        "actual": [
+          255,
+          255,
+          0
+        ],
+        "expected": [
+          255,
+          255,
+          0
+        ],
+        "pass": true
+      }
+    }
+  },
+  "letterContentChecks": {
+    "C": {
+      "region": [
+        0,
+        0,
+        640,
+        512
+      ],
+      "blackMaskIoU": 1.0,
+      "actualBlackPixelCount": 5810,
+      "expectedBlackPixelCount": 5810,
+      "threshold": 0.98,
+      "pass": true
+    },
+    "A": {
+      "region": [
+        0,
+        538,
+        640,
+        922
+      ],
+      "blackMaskIoU": 0.9876126126126126,
+      "actualBlackPixelCount": 3536,
+      "expectedBlackPixelCount": 3524,
+      "threshold": 0.98,
+      "pass": true
+    }
+  },
+  "whiteGapInterior": {
+    "box": [
+      0,
+      513,
+      640,
+      537
+    ],
+    "pass": true
+  },
+  "visualRead": true,
+  "visualObservation": "C above A; full labels, eight corner blocks and white gap visible; no magnified or cropped content",
+  "checksPass": true,
+  "scope": "independent QA native artifact; interpolation tolerance for letter masks; album boundary mocked",
+  "script_origin": "Adapted author geometric/pixel check; independent QA output readback and observed pixel coordinates"
+}

@@ -1,0 +1,51 @@
+{
+  "log": [
+    {
+      "op": "authorize",
+      "scope": "scope.record",
+      "at": 1795103272492,
+      "controlled": true
+    },
+    {
+      "op": "rec-start",
+      "at": 1795103272492
+    },
+    {
+      "op": "rec-stop",
+      "at": 1795103272814
+    },
+    {
+      "op": "asr-intercept",
+      "at": 1795103272818,
+      "outbound": false
+    },
+    {
+      "op": "rec-stop",
+      "at": 1795103272818
+    },
+    {
+      "op": "asr-intercept",
+      "at": 1795103272821,
+      "outbound": false
+    },
+    {
+      "op": "extract-held",
+      "at": 1795103272823,
+      "outbound": false
+    },
+    {
+      "op": "modal",
+      "title": "确认清空全部数据",
+      "content": "清空后不可恢复，也暂时无法从导出的文件找回（v1.0 不支持导入）。建议先复制导出留一份再清空。本次清空覆盖：保质期物品与分类、记账账目、待办、体重记录、识别密钥，以及本次会话里的草稿与语音临时结果。你的识别密钥也会一起被清掉。确定要清空吗？",
+      "at": 1795103277802,
+      "outcome": "cancel"
+    },
+    {
+      "op": "extract-release",
+      "at": 1795103278707
+    }
+  ],
+  "counts": {},
+  "pending": [],
+  "clipboard": []
+}

@@ -1,0 +1,231 @@
+{
+  "db": {
+    "schemaVersion": 5,
+    "threshold": 7,
+    "notify": false,
+    "dnd": false,
+    "analytics": false,
+    "continuousMode": false,
+    "categories": [
+      {
+        "id": "c_food",
+        "name": "食品",
+        "def": true,
+        "order": 1
+      }
+    ],
+    "items": [],
+    "weights": [],
+    "weightSettings": {
+      "unit": "kg",
+      "heightCm": null,
+      "targetWeightG": null,
+      "targetDate": "",
+      "onboarded": true
+    },
+    "ledgerEntries": [],
+    "deviceId": "TR19-R15-segment2",
+    "lastCategory": null,
+    "lastShelfByCat": {}
+  },
+  "todo": [
+    {
+      "id": "TR19-R15-CANCEL-0",
+      "title": "TR19-R15-CANCEL-0",
+      "dueISO": "2026-12-20",
+      "repeat": "",
+      "note": "TR19-R15",
+      "source": "manual",
+      "done": false,
+      "doneAt": null,
+      "createdAt": "2026-11-20T00:00:00.000Z"
+    },
+    {
+      "id": "TR19-R15-CANCEL-1",
+      "title": "TR19-R15-CANCEL-1",
+      "dueISO": "2026-12-20",
+      "repeat": "",
+      "note": "TR19-R15",
+      "source": "manual",
+      "done": false,
+      "doneAt": null,
+      "createdAt": "2026-11-20T00:00:00.000Z"
+    },
+    {
+      "id": "TR19-R15-CANCEL-2",
+      "title": "TR19-R15-CANCEL-2",
+      "dueISO": "2026-12-20",
+      "repeat": "",
+      "note": "TR19-R15",
+      "source": "manual",
+      "done": false,
+      "doneAt": null,
+      "createdAt": "2026-11-20T00:00:00.000Z"
+    },
+    {
+      "id": "TR19-R15-CANCEL-3",
+      "title": "TR19-R15-CANCEL-3",
+      "dueISO": "2026-12-20",
+      "repeat": "",
+      "note": "TR19-R15",
+      "source": "manual",
+      "done": false,
+      "doneAt": null,
+      "createdAt": "2026-11-20T00:00:00.000Z"
+    },
+    {
+      "id": "TR19-R15-CANCEL-4",
+      "title": "TR19-R15-CANCEL-4",
+      "dueISO": "2026-12-20",
+      "repeat": "",
+      "note": "TR19-R15",
+      "source": "manual",
+      "done": false,
+      "doneAt": null,
+      "createdAt": "2026-11-20T00:00:00.000Z"
+    },
+    {
+      "id": "TR19-R15-CANCEL-5",
+      "title": "TR19-R15-CANCEL-5",
+      "dueISO": "2026-12-20",
+      "repeat": "",
+      "note": "TR19-R15",
+      "source": "manual",
+      "done": false,
+      "doneAt": null,
+      "createdAt": "2026-11-20T00:00:00.000Z"
+    },
+    {
+      "id": "TR19-R15-CANCEL-6",
+      "title": "TR19-R15-CANCEL-6",
+      "dueISO": "2026-12-20",
+      "repeat": "",
+      "note": "TR19-R15",
+      "source": "manual",
+      "done": false,
+      "doneAt": null,
+      "createdAt": "2026-11-20T00:00:00.000Z"
+    },
+    {
+      "id": "TR19-R15-CANCEL-7",
+      "title": "TR19-R15-CANCEL-7",
+      "dueISO": "2026-12-20",
+      "repeat": "",
+      "note": "TR19-R15",
+      "source": "manual",
+      "done": false,
+      "doneAt": null,
+      "createdAt": "2026-11-20T00:00:00.000Z"
+    },
+    {
+      "id": "TR19-R15-CANCEL-8",
+      "title": "TR19-R15-CANCEL-8",
+      "dueISO": "2026-12-20",
+      "repeat": "",
+      "note": "TR19-R15",
+      "source": "manual",
+      "done": false,
+      "doneAt": null,
+      "createdAt": "2026-11-20T00:00:00.000Z"
+    },
+    {
+      "id": "TR19-R15-CANCEL-9",
+      "title": "TR19-R15-CANCEL-9",
+      "dueISO": "2026-12-20",
+      "repeat": "",
+      "note": "TR19-R15",
+      "source": "manual",
+      "done": false,
+      "doneAt": null,
+      "createdAt": "2026-11-20T00:00:00.000Z"
+    },
+    {
+      "id": "TR19-R15-CANCEL-10",
+      "title": "TR19-R15-CANCEL-10",
+      "dueISO": "2026-12-20",
+      "repeat": "",
+      "note": "TR19-R15",
+      "source": "manual",
+      "done": false,
+      "doneAt": null,
+      "createdAt": "2026-11-20T00:00:00.000Z"
+    },
+    {
+      "id": "TR19-R15-CANCEL-11",
+      "title": "TR19-R15-CANCEL-11",
+      "dueISO": "2026-12-20",
+      "repeat": "",
+      "note": "TR19-R15",
+      "source": "manual",
+      "done": false,
+      "doneAt": null,
+      "createdAt": "2026-11-20T00:00:00.000Z"
+    },
+    {
+      "id": "TR19-R15-CANCEL-12",
+      "title": "TR19-R15-CANCEL-12",
+      "dueISO": "2026-12-20",
+      "repeat": "",
+      "note": "TR19-R15",
+      "source": "manual",
+      "done": false,
+      "doneAt": null,
+      "createdAt": "2026-11-20T00:00:00.000Z"
+    },
+    {
+      "id": "TR19-R15-CANCEL-13",
+      "title": "TR19-R15-CANCEL-13",
+      "dueISO": "2026-12-20",
+      "repeat": "",
+      "note": "TR19-R15",
+      "source": "manual",
+      "done": false,
+      "doneAt": null,
+      "createdAt": "2026-11-20T00:00:00.000Z"
+    },
+    {
+      "id": "TR19-R15-CANCEL-14",
+      "title": "TR19-R15-CANCEL-14",
+      "dueISO": "2026-12-20",
+      "repeat": "",
+      "note": "TR19-R15",
+      "source": "manual",
+      "done": false,
+      "doneAt": null,
+      "createdAt": "2026-11-20T00:00:00.000Z"
+    },
+    {
+      "id": "TR19-R15-CANCEL-15",
+      "title": "TR19-R15-CANCEL-15",
+      "dueISO": "2026-12-20",
+      "repeat": "",
+      "note": "TR19-R15",
+      "source": "manual",
+      "done": false,
+      "doneAt": null,
+      "createdAt": "2026-11-20T00:00:00.000Z"
+    },
+    {
+      "id": "TR19-R15-CANCEL-16",
+      "title": "TR19-R15-CANCEL-16",
+      "dueISO": "2026-12-20",
+      "repeat": "",
+      "note": "TR19-R15",
+      "source": "manual",
+      "done": false,
+      "doneAt": null,
+      "createdAt": "2026-11-20T00:00:00.000Z"
+    },
+    {
+      "id": "TR19-R15-CANCEL-17",
+      "title": "TR19-R15-CANCEL-17",
+      "dueISO": "2026-12-20",
+      "repeat": "",
+      "note": "TR19-R15",
+      "source": "manual",
+      "done": false,
+      "doneAt": null,
+      "createdAt": "2026-11-20T00:00:00.000Z"
+    }
+  ]
+}

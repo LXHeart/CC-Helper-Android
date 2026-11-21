@@ -1,0 +1,46 @@
+{
+  "log": [
+    {
+      "op": "modal",
+      "title": "切换单位",
+      "content": "切到 公斤 后，135 将表示 135 公斤。确定？",
+      "at": 1795106824669,
+      "outcome": "cancel"
+    },
+    {
+      "op": "setStorage",
+      "key": "shelf-life-manager-v1",
+      "at": 1795106829305,
+      "n": 1
+    },
+    {
+      "op": "removeStorage",
+      "key": "shelf-life-manager-v1_corrupted",
+      "at": 1795106829306,
+      "n": 1
+    },
+    {
+      "op": "setStorage",
+      "key": "shelf-life-manager-v1",
+      "at": 1795106835095,
+      "n": 2
+    },
+    {
+      "op": "removeStorage",
+      "key": "shelf-life-manager-v1_corrupted",
+      "at": 1795106835096,
+      "n": 2
+    },
+    {
+      "op": "toast",
+      "title": "已保存",
+      "at": 1795106835096
+    }
+  ],
+  "counts": {
+    "setStorage:shelf-life-manager-v1": 2,
+    "removeStorage:shelf-life-manager-v1_corrupted": 2
+  },
+  "pending": [],
+  "clipboard": []
+}

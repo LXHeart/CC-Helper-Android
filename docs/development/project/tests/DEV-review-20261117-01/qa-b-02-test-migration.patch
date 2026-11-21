@@ -1,0 +1,61 @@
+--- before/review-b2-collage.test.js
++++ after/review-b2-collage.test.js
+@@ -22,6 +22,9 @@
+ async function using(o,fn){const h=await fixture(o);try{await fn(h);}finally{h.close();}}
+ const flat=()=>[{path:'A',w:100,h:100},{path:'B',w:100,h:100}];
+ const saved=h=>h.p.data.exportResults.filter(r=>r.status==='saved').length;
++// B-02: source crop fields are optional full-canvas defaults, NOT output dimensions.
++// IF08 needs complete pixels; real SDK small/large Canvas regression is separately recorded.
++function fullSource(x){for(const key of ['x','y','width','height'])assert.equal(Object.hasOwn(x,key),false,'unintended source crop '+key);}
+ 
+ test('TC012-01 reorder/delete agree in source, plan, preview and exported draw',()=>using({},async h=>{
+  h.p.onMove(ev({i:2,dir:'up'}));h.p.onMove(ev({i:1,dir:'up'}));h.p.onRemove(ev({i:2}));
+@@ -47,12 +50,12 @@
+ }));
+ for(const gap of [0,10,20,40])test('TC013 gap='+gap+' reaches geometry, preview and export',()=>using({images:flat()},async h=>{
+  h.p.onGap(ev({v:gap}));assert.equal(h.p.plan().parts[1].top,100+gap);assert.equal(h.p.plan().totalHeight,200+gap);assert.equal(h.canvas.height,200+gap);
+- h.calls.draw=[];h.p.onExport();await tick();assert.deepEqual(h.calls.draw.map(a=>a.slice(1)),[[0,0,100,100],[0,100+gap,100,100]]);assert.equal(h.calls.export[0].height,200+gap);
++ h.calls.draw=[];h.p.onExport();await tick();assert.deepEqual(h.calls.draw.map(a=>a.slice(1)),[[0,0,100,100],[0,100+gap,100,100]]);assert.equal(h.calls.export[0].destHeight,200+gap);fullSource(h.calls.export[0]);
+ }));
+ test('TC014-01 1000-to-640 scales every coordinate and dimension by 0.64',()=>using({images:[{path:'A',w:1000,h:100},{path:'B',w:1000,h:100}]},async h=>{
+  h.p.onGap(ev({v:40}));h.calls.draw=[];h.p.onExport();await tick();assert.equal(h.calls.draw.length,2);
+  for(const [i,expected] of [[0,[0,0,640,64]],[1,[0,89.6,640,64]]])h.calls.draw[i].slice(1).forEach((x,j)=>assert.ok(Math.abs(x-expected[j])<1e-9));
+- const x=h.calls.export[0];assert.deepEqual([x.x,x.y,x.width,x.height,x.destWidth,x.destHeight],[0,0,640,154,640,154]);
++ const x=h.calls.export[0];fullSource(x);assert.deepEqual([x.destWidth,x.destHeight],[640,154]);
+ }));
+ test('TC014-02 non-square sources and narrow requested width retain aspect geometry',()=>using({images:[{path:'A',w:100,h:200},{path:'B',w:200,h:50}]},async h=>{
+  h.p.onStitchWidth({detail:{value:'50'}});h.calls.draw=[];h.p.onExport();await tick();assert.deepEqual(h.calls.draw.map(a=>a.slice(1)),[[0,0,50,100],[0,100,50,13]]);assert.deepEqual([h.calls.export[0].destWidth,h.calls.export[0].destHeight],[50,113]);
+@@ -65,7 +68,7 @@
+  h.calls.draw=[];h.p.onExport();await tick();assert.equal(h.calls.export.length,9);assert.equal(h.calls.save.length,9);assert.equal(new Set(h.calls.save.map(x=>x.filePath)).size,9);assert.equal(saved(h),8);
+  assert.deepEqual(h.p.data.exportResults.map(r=>r.index),[1,2,3,4,5,6,7,8,9]);const f=h.p.data.exportResults[failAt-1];assert.equal(f.status,'failed');assert.equal(f.reason,'saveFailed');assert.ok(f.text.includes(h.p.data.L.toast.saveFailed));
+  assert.match(h.p.data.exportSummary,/成功 8 张 \/ 失败 1 张/);assert.equal(h.w.pending.toasts.length,1);assert.equal(h.calls.modal.length,0);assert.equal(h.p.data.exporting,false);
+- assert.deepEqual(h.calls.export.map(x=>[x.width,x.height]),[[34,21],[34,21],[33,21],[34,21],[34,21],[33,21],[34,20],[34,20],[33,20]]);assert.deepEqual([h.canvas.width,h.canvas.height],[101,62]);
++ h.calls.export.forEach(fullSource);assert.deepEqual(h.calls.export.map(x=>[x.destWidth,x.destHeight]),[[34,21],[34,21],[33,21],[34,21],[34,21],[33,21],[34,20],[34,20],[33,20]]);assert.deepEqual([h.canvas.width,h.canvas.height],[101,62]);
+  await tick();assert.equal(h.calls.save.length,9,'no automatic re-save');
+ }));
+ for(const failAll of [false,true])test('TC015-02 all '+(failAll?'failures':'successes')+' accurate totals and one final summary',()=>using({mode:'grid',failAll},async h=>{
+@@ -98,10 +101,22 @@
+ }));
+ for(const format of ['jpg','png','webp'])test('IF08 shared export '+format+' uses physical dimensions, independent of DPR',async()=>{
+  const previous=global.wx;let actual;global.wx={canvasToTempFilePath(x){actual=x;x.success({tempFilePath:'/actual.'+format});}};
+- try {assert.equal(await kitimg.exportCanvas({width:295,height:413},format,.8),'/actual.'+format);assert.deepEqual([actual.x,actual.y,actual.width,actual.height,actual.destWidth,actual.destHeight],[0,0,295,413,295,413]);assert.equal(actual.fileType,format);assert.equal(actual.quality,.8);}finally{global.wx=previous;}
++ try {assert.equal(await kitimg.exportCanvas({width:295,height:413},format,.8),'/actual.'+format);fullSource(actual);assert.deepEqual([actual.destWidth,actual.destHeight],[295,413]);assert.equal(actual.fileType,format);assert.equal(actual.quality,.8);}finally{global.wx=previous;}
+ });
+ test('IF08 shared qrcode consumer exports physical 290-square and restores 300-square preview',async()=>{
+  const previous=global.wx,w=H.makeWxStub(),exports=[],saves=[],ctx={fillRect(){}};const canvas={width:0,height:0,getContext(){return ctx;}};global.wx=w;
+  w.createSelectorQuery=()=>({in(){return this;},select(){return this;},fields(){return this;},exec(cb){cb([{node:canvas}]);}});w.canvasToTempFilePath=x=>{exports.push(x);x.success({tempFilePath:'/qr.png'});};w.saveImageToPhotosAlbum=x=>{saves.push(x.filePath);x.success({});};
+- try{const p=H.loadPage('pages/kit/qrcode.js');p.onLoad();p.onReady();p.onText({detail:{value:'QA'}});p.onSave();await tick();assert.deepEqual([exports[0].width,exports[0].height,exports[0].destWidth,exports[0].destHeight],[290,290,290,290]);assert.deepEqual(saves,['/qr.png']);assert.deepEqual([canvas.width,canvas.height],[300,300]);}finally{global.wx=previous;}
++ try{const p=H.loadPage('pages/kit/qrcode.js');p.onLoad();p.onReady();p.onText({detail:{value:'QA'}});p.onSave();await tick();fullSource(exports[0]);assert.deepEqual([exports[0].destWidth,exports[0].destHeight],[290,290]);assert.deepEqual(saves,['/qr.png']);assert.deepEqual([canvas.width,canvas.height],[300,300]);}finally{global.wx=previous;}
+ });
++
++// External boundary model: explicit source crop uses display coordinates; omitted crop
++// covers full backing pixels. Matches the recorded SDK counterexample, not a claim
++// that a double substitutes for native PNG equality on every platform.
++for(const [pw,ph,dw,dh] of [[101,61,260,156],[1334,1000,260,195]])test('BUG016 full output corners when physical '+pw+'x'+ph+' differs from display '+dw+'x'+dh,async()=>{
++ const previous=global.wx;let output;const canvas={width:pw,height:ph};
++ global.wx={canvasToTempFilePath(o){
++  const left=(o.x||0)/dw,top=(o.y||0)/dh,right=((o.x||0)+(o.width===undefined?dw:o.width))/dw,bottom=((o.y||0)+(o.height===undefined?dh:o.height))/dh;
++  output={width:o.destWidth,height:o.destHeight,sourceCorners:[[left,top],[right,top],[left,bottom],[right,bottom]]};o.success({tempFilePath:'/model.png'});
++ }};
++ try{await kitimg.exportCanvas(canvas,'png',1);assert.deepEqual(output,{width:pw,height:ph,sourceCorners:[[0,0],[1,0],[0,1],[1,1]]});}finally{global.wx=previous;}
++});

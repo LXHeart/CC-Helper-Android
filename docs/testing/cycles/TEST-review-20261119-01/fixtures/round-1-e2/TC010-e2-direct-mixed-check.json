@@ -1,0 +1,30 @@
+{
+  "kind": "todo",
+  "savedPath": "pages/overview/index",
+  "originalPreserved": false,
+  "uniqueAdd": 1,
+  "collection": [
+    {
+      "id": "TR19-E2-direct-t",
+      "title": "TR19-E2-direct-t",
+      "dueISO": "2026-11-20",
+      "repeat": "",
+      "note": "TR19",
+      "source": "manual",
+      "done": false,
+      "doneAt": null,
+      "createdAt": "2026-11-19T21:02:10.712Z"
+    },
+    {
+      "id": "t1795122137252n0",
+      "title": "E2坏源直接todo",
+      "dueISO": "",
+      "repeat": "",
+      "note": "",
+      "source": "manual",
+      "done": false,
+      "doneAt": null,
+      "createdAt": "2026-11-19T21:02:17.252Z"
+    }
+  ]
+}

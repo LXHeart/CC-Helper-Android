@@ -1,0 +1,225 @@
+{
+  "log": [
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795103387189,
+      "n": 1
+    },
+    {
+      "op": "authorize",
+      "scope": "scope.record",
+      "at": 1795103388864,
+      "controlled": true
+    },
+    {
+      "op": "rec-start",
+      "at": 1795103388864
+    },
+    {
+      "op": "rec-stop",
+      "at": 1795103389789
+    },
+    {
+      "op": "asr-intercept",
+      "at": 1795103389796,
+      "outbound": false
+    },
+    {
+      "op": "extract-held",
+      "at": 1795103389798,
+      "outbound": false
+    },
+    {
+      "op": "modal",
+      "title": "确认清空全部数据",
+      "content": "清空后不可恢复，也暂时无法从导出的文件找回（v1.0 不支持导入）。建议先复制导出留一份再清空。本次清空覆盖：保质期物品与分类、记账账目、待办、体重记录、识别密钥，以及本次会话里的草稿与语音临时结果。你的识别密钥也会一起被清掉。确定要清空吗？",
+      "at": 1795103394813,
+      "outcome": "confirm"
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_clear_undo",
+      "at": 1795103394824,
+      "n": 1
+    },
+    {
+      "op": "getStorageInfo",
+      "at": 1795103394825,
+      "n": 1
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1",
+      "at": 1795103394825,
+      "n": 1
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_prefs",
+      "at": 1795103394826,
+      "n": 1
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_aikey",
+      "at": 1795103394826,
+      "n": 1
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795103394826,
+      "n": 2
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_corrupted",
+      "at": 1795103394826,
+      "n": 1
+    },
+    {
+      "op": "setStorage",
+      "key": "shelf-life-manager-v1_clear_undo",
+      "at": 1795103394831,
+      "n": 1
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_clear_undo",
+      "at": 1795103394837,
+      "n": 2
+    },
+    {
+      "op": "removeStorage",
+      "key": "shelf-life-manager-v1",
+      "at": 1795103394842,
+      "n": 1
+    },
+    {
+      "op": "removeStorage",
+      "key": "shelf-life-manager-v1_prefs",
+      "at": 1795103394848,
+      "n": 1
+    },
+    {
+      "op": "removeStorage",
+      "key": "shelf-life-manager-v1_aikey",
+      "at": 1795103394853,
+      "n": 1
+    },
+    {
+      "op": "removeStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795103394858,
+      "n": 1
+    },
+    {
+      "op": "removeStorage",
+      "key": "shelf-life-manager-v1_corrupted",
+      "at": 1795103394862,
+      "n": 1
+    },
+    {
+      "op": "removeStorage",
+      "key": "shelf-life-manager-v1_clear_undo",
+      "at": 1795103394868,
+      "n": 1
+    },
+    {
+      "op": "toast",
+      "title": "已清空全部数据",
+      "at": 1795103394886
+    },
+    {
+      "op": "extract-release",
+      "at": 1795103395709
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795103405453,
+      "n": 3
+    },
+    {
+      "op": "getStorageInfo",
+      "at": 1795103405456,
+      "n": 2
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795103410441,
+      "n": 4
+    },
+    {
+      "op": "getStorageInfo",
+      "at": 1795103410442,
+      "n": 3
+    },
+    {
+      "op": "reportEvent",
+      "name": "todo_voice_example_view",
+      "at": 1795103411330,
+      "outbound": false
+    },
+    {
+      "op": "authorize",
+      "scope": "scope.record",
+      "at": 1795103412144,
+      "controlled": true
+    },
+    {
+      "op": "rec-start",
+      "at": 1795103412144
+    },
+    {
+      "op": "reportEvent",
+      "name": "todo_voice_record",
+      "at": 1795103412148,
+      "outbound": false
+    },
+    {
+      "op": "rec-stop",
+      "at": 1795103413067
+    },
+    {
+      "op": "asr-intercept",
+      "at": 1795103413074,
+      "outbound": false
+    },
+    {
+      "op": "extract-held",
+      "at": 1795103413076,
+      "outbound": false
+    },
+    {
+      "op": "extract-release",
+      "at": 1795103414342
+    },
+    {
+      "op": "reportEvent",
+      "name": "todo_voice_result",
+      "at": 1795103414343,
+      "outbound": false
+    }
+  ],
+  "counts": {
+    "getStorage:shelf-life-manager-v1_todo": 4,
+    "getStorage:shelf-life-manager-v1_clear_undo": 2,
+    "getStorageInfo:": 3,
+    "getStorage:shelf-life-manager-v1": 1,
+    "getStorage:shelf-life-manager-v1_prefs": 1,
+    "getStorage:shelf-life-manager-v1_aikey": 1,
+    "getStorage:shelf-life-manager-v1_corrupted": 1,
+    "setStorage:shelf-life-manager-v1_clear_undo": 1,
+    "removeStorage:shelf-life-manager-v1": 1,
+    "removeStorage:shelf-life-manager-v1_prefs": 1,
+    "removeStorage:shelf-life-manager-v1_aikey": 1,
+    "removeStorage:shelf-life-manager-v1_todo": 1,
+    "removeStorage:shelf-life-manager-v1_corrupted": 1,
+    "removeStorage:shelf-life-manager-v1_clear_undo": 1
+  },
+  "pending": [],
+  "clipboard": []
+}

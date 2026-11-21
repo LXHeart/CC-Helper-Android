@@ -1,0 +1,40 @@
+{
+  "ok": true,
+  "tool": "automation_evaluate",
+  "clientName": "Codex",
+  "result": {
+    "success": true,
+    "result": {
+      "result": {
+        "pages": [
+          "pages/overview/index"
+        ],
+        "pageCount": 1,
+        "probeNames": [],
+        "sourceAbsence": [
+          {
+            "label": "A",
+            "absent": true
+          },
+          {
+            "label": "B",
+            "absent": true
+          },
+          {
+            "label": "C",
+            "absent": true
+          },
+          {
+            "label": "G",
+            "absent": true
+          },
+          {
+            "label": "L",
+            "absent": true
+          }
+        ],
+        "loadError": false
+      }
+    }
+  }
+}

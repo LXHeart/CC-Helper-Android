@@ -1,0 +1,130 @@
+{
+  "sourceBaseline": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/inputs/source-baseline.json",
+  "actualBuild": "原IDE运行工程；AppID wxf4ae013f03f2847c / SDK3.18.0 / 未build；preflight+final-check同198源码",
+  "readChannel": "functions.view_image native pixels, validated earlier by visual_review_smoke",
+  "batchLimit": 8,
+  "batch": "E1-V2",
+  "images": [
+    {
+      "caseId": "045",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/round-1-e1/TC045-e1-norm-invalid-V01.png",
+      "sha256": "fdd391f623c488f9396f18b9dac1be0d5915107d88291515ae3bd9d31154e71e",
+      "width": 608,
+      "height": 1316,
+      "actualStateAndTiming": "规范对象日期组全空，真实食品列表进入日期信息不足详情；不是bad污染",
+      "framingSource": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-e1/TC045-e1-norm-invalid-invalid.json",
+      "stateTime": "2026-11-19T20:02:37.182Z",
+      "page": "pages/detail/index",
+      "captureEvidence": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-e1/TC045-e1-norm-invalid-V01-capture.json",
+      "selfCheck": "执行席已用view_image实际读取；目标页面/可见状态匹配，无遮挡产品目标的无关工具层；产品本身内容完整保留。仅截图自检，未作专业视觉判定。"
+    },
+    {
+      "caseId": "045",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/round-1-e1/TC045-e1-norm-invalid-V02.png",
+      "sha256": "817c608bd120377353f7bfd3e70f27f42599d67755e22966c5a9559b726a55bd",
+      "width": 608,
+      "height": 1316,
+      "actualStateAndTiming": "上述同id真实自绘日历选择2026-11-23，保存后详情；业务日2026-11-20",
+      "framingSource": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-e1/TC045-e1-norm-invalid-saved.json",
+      "stateTime": "2026-11-19T20:02:43.647Z",
+      "page": "pages/detail/index",
+      "captureEvidence": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-e1/TC045-e1-norm-invalid-V02-capture.json",
+      "selfCheck": "执行席已用view_image实际读取；目标页面/可见状态匹配，无遮挡产品目标的无关工具层；产品本身内容完整保留。仅截图自检，未作专业视觉判定。"
+    },
+    {
+      "caseId": "045",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/round-1-e1/TC045-e1-invalid-calendar-V02.png",
+      "sha256": "9ec6a56b4fe915829271d59b33cd31c1a9d0ac75d8a938f36804d6959bd8b488",
+      "width": 608,
+      "height": 1316,
+      "actualStateAndTiming": "三日期组含bad字符串的持久化污染样本，真实打开direct日历；不是规范invalid主例",
+      "framingSource": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-e1/TC045-e1-invalid-calendar-observed.json",
+      "stateTime": null,
+      "page": "pages/add/index",
+      "captureEvidence": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-e1/TC045-e1-invalid-calendar-V02-capture.json",
+      "selfCheck": "执行席已用view_image实际读取；目标页面/可见状态匹配，无遮挡产品目标的无关工具层；产品本身内容完整保留。仅截图自检，未作专业视觉判定。"
+    },
+    {
+      "caseId": "046",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/round-1-e1/TC046-e1-alerts-V01.png",
+      "sha256": "02269ba5f67c5fd0f48b5a478032525789c6bfed5328eae5551f1dcd6c35516e",
+      "width": 608,
+      "height": 1316,
+      "actualStateAndTiming": "受控confirm重试删除A成功，实际返回提醒中心，仅药品B保留",
+      "framingSource": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-e1/TC046-e1-alerts-deleted.json",
+      "stateTime": "2026-11-19T19:45:56.860Z",
+      "page": "pages/alert/index",
+      "captureEvidence": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-e1/TC046-e1-alerts-V01-capture.json",
+      "selfCheck": "执行席已用view_image实际读取；目标页面/可见状态匹配，无遮挡产品目标的无关工具层；产品本身内容完整保留。仅截图自检，未作专业视觉判定。"
+    },
+    {
+      "caseId": "046",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/round-1-e1/TC046-e1-last-V01.png",
+      "sha256": "f5526972132a783fb4a5a01359e2559f495b93e111bff68a65d222e12fd03b96",
+      "width": 608,
+      "height": 1316,
+      "actualStateAndTiming": "全库末条删除后返回保留食品筛选的首页；截图为筛选空态，非清除筛选后的空态",
+      "framingSource": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-e1/TC046-e1-last-deleted.json",
+      "stateTime": "2026-11-19T19:46:55.541Z",
+      "page": "pages/home/index",
+      "captureEvidence": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-e1/TC046-e1-last-V01-capture.json",
+      "selfCheck": "执行席已用view_image实际读取；目标页面/可见状态匹配，无遮挡产品目标的无关工具层；产品本身内容完整保留。仅截图自检，未作专业视觉判定。"
+    }
+  ],
+  "criteria": [
+    {
+      "caseId": "045/invalid-repair",
+      "case": "045",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/round-1-e1/TC045-e1-norm-invalid-V01.png",
+      "mandatory": true,
+      "expectedSource": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/inputs/design-v1.3/test-cases.md :: E2E-TC-review-045 :: expiry/F-03-AC-06/a1",
+      "framingSource": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-e1/TC045-e1-norm-invalid-invalid.json",
+      "criterion": "明确显示日期无效及编辑修正入口。"
+    },
+    {
+      "caseId": "045/invalid-countdown",
+      "case": "045",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/round-1-e1/TC045-e1-norm-invalid-V01.png",
+      "mandatory": true,
+      "expectedSource": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/inputs/design-v1.3/test-cases.md :: E2E-TC-review-045 :: expiry/F-03-AC-06/a1",
+      "framingSource": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-e1/TC045-e1-norm-invalid-invalid.json",
+      "criterion": "日期信息不足详情使用无效/横杠状态，不呈现虚构倒计时或恢复提醒按钮。"
+    },
+    {
+      "caseId": "045/repaired-date",
+      "case": "045",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/round-1-e1/TC045-e1-norm-invalid-V02.png",
+      "mandatory": true,
+      "expectedSource": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/inputs/design-v1.3/test-cases.md :: E2E-TC-review-045 :: expiry/F-03-AC-06/a1",
+      "framingSource": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-e1/TC045-e1-norm-invalid-saved.json",
+      "criterion": "日期信息不足物品修正后详情显示2026-11-23及3天倒计时。"
+    },
+    {
+      "caseId": "045/pollution-observation",
+      "case": "045",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/round-1-e1/TC045-e1-invalid-calendar-V02.png",
+      "mandatory": false,
+      "expectedSource": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/inputs/design-v1.3/test-cases.md :: E2E-TC-review-045 :: 探索性污染鲁棒性观察；规范AC06合法对象边界之外；expiry002预留未确认",
+      "framingSource": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-e1/TC045-e1-invalid-calendar-observed.json",
+      "criterion": "日历应显示可读年月和日期格而非NaN/null；仅判观察现象，不据此判规范AC06失败或新增必需门槛。"
+    },
+    {
+      "caseId": "046/alerts-source",
+      "case": "046",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/round-1-e1/TC046-e1-alerts-V01.png",
+      "mandatory": true,
+      "expectedSource": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/inputs/design-v1.3/test-cases.md :: E2E-TC-review-046 :: expiry/F-03-AC-05/a1",
+      "framingSource": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-e1/TC046-e1-alerts-deleted.json",
+      "criterion": "提醒中心显示药品TR19-E1-046-B、2天及对应操作。"
+    },
+    {
+      "caseId": "046/filtered-empty",
+      "case": "046",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/round-1-e1/TC046-e1-last-V01.png",
+      "mandatory": true,
+      "expectedSource": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/inputs/design-v1.3/test-cases.md :: E2E-TC-review-046 :: expiry/F-03-AC-05/a1",
+      "framingSource": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-e1/TC046-e1-last-deleted.json",
+      "criterion": "当前食品筛选无物品且仍可见底部加号入口；该图不证明入口已点击。"
+    }
+  ]
+}

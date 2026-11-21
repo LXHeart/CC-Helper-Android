@@ -1,0 +1,254 @@
+{
+  "schema": "qa-impact-evidence-index-v1",
+  "cycle_id": "DEV-review-20261117-01",
+  "fix_attempt_id": "QA-impact-01",
+  "frozen_at": "2026-11-17T11:04:01.363813+08:00",
+  "actor": "QA /root/qa_review_intake",
+  "environment": {
+    "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+    "node": "v22.22.3",
+    "cwd": "/Users/LXH/claude/CC Helper"
+  },
+  "scope": "16 failure attributions; six formal test files; two adjacent negative-path repairs. No GUI/B1/B2/full gate.",
+  "record": "docs/development/project/tests/DEV-review-20261117-01/qa-impact-record.md",
+  "self_excluded": true,
+  "owned_frozen": [
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-impact-after/cr005-save-reentry.test.js",
+      "size": 8454,
+      "sha256": "5ed8157e7bb74743a1006fa731e02c9b32a53e8e0a30adf39c9393479650a34e"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-impact-after/cr011-date-clear-locate.test.js",
+      "size": 12745,
+      "sha256": "ee11842dd4f0692f14ae79fd9579b26ec350fef8001dbc63ec94647860cd2b69"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-impact-after/cr013-form-mode.test.js",
+      "size": 7514,
+      "sha256": "dc48b522ed4a85406dc9c8d228f1b4e66d9fa50d605d44e90d83a4a010c5fe2a"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-impact-after/r001-recorder-listeners.test.js",
+      "size": 9620,
+      "sha256": "8024ffd9cde056e39670a6524ddb383d4f1423643081612a0da9df115069e8ea"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-impact-after/review-a1-storage.test.js",
+      "size": 10673,
+      "sha256": "1b9727ff1490547bc52ee7009ea6142de99f7c1c3b7fb52a45becd02b2725a8b"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-impact-after/t-expiry-001-continuity.test.js",
+      "size": 26950,
+      "sha256": "d36390934ab4eb61bd8df13ae03212e95079a009fee37d2ae9a2e457500e0b97"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-impact-attribution-confirmed-run.json",
+      "size": 476,
+      "sha256": "1837f4aaec2a734c4a94ba45f10817785dc0069a7aeaa0c333f3340cd414de98"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-impact-attribution-confirmed.log",
+      "size": 436,
+      "sha256": "d150a05cb0dc09db2ca0127a3194d82ee58e6c4579ffafdb13bcc85b8f165794"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-impact-attribution-first-run-note.json",
+      "size": 908,
+      "sha256": "1f98b4df05af4a5706552a1bd56c5032db4d17c4fef2c0e33c75dcfca8ce7e1f"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-impact-attribution-first.cjs.txt",
+      "size": 2500,
+      "sha256": "919f17d654689c57f78bd35a4512f6ca91a11ecbb8e990261fb19f2bf2ca796f"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-impact-attribution-first.log",
+      "size": 913,
+      "sha256": "738be157b182ea71bb4c185c489705b2a4dc4ee7dea90111834a21767f5b5f02"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-impact-attribution-table.json",
+      "size": 21872,
+      "sha256": "4ea290ab707f554898b8743d33dfacfc6538dc02d4c4521c177f9981442ae48f"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-impact-attribution.cjs",
+      "size": 2486,
+      "sha256": "eeea6f2d5b5eeeb37f00878d0b6054d849a91c80d969323887ea9d2b250d740d"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-impact-attribution.log",
+      "size": 913,
+      "sha256": "738be157b182ea71bb4c185c489705b2a4dc4ee7dea90111834a21767f5b5f02"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-impact-before/_page-helpers.js",
+      "size": 8666,
+      "sha256": "a6fdef7808fd49ffa309f4373ea499064a20cf6d346bb523c9a264b61204ec9d"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-impact-before/cr005-save-reentry.test.js",
+      "size": 7235,
+      "sha256": "4c7c3c0ec82308cca264f8c49502d6a6f20f18996aa9a83b9dd617f931d6373a"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-impact-before/cr011-date-clear-locate.test.js",
+      "size": 12603,
+      "sha256": "061181feb052e79441b1025b6cbebc09ee85d6812ba71f0c193d28b622e81419"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-impact-before/cr013-form-mode.test.js",
+      "size": 7407,
+      "sha256": "d440eb8034903bb25f5deb499d26ccdb2ffb28b8467eb7159abdc83cd30a99d0"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-impact-before/r001-recorder-listeners.test.js",
+      "size": 9100,
+      "sha256": "67ef426ab82ccc0ab51be80b10c5621aef7daabd557bb2bf0c7bb621b101e036"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-impact-before/review-a1-storage.test.js",
+      "size": 9866,
+      "sha256": "7a9f79631da71d4561ffc33579e4741daad22f4012c52f0a5a231f0e5c191c81"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-impact-before/t-expiry-001-continuity.test.js",
+      "size": 24444,
+      "sha256": "65b90c11b50e6734aac798b879de43abecfee7c7bdb85a041b71ed9a8735705d"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-impact-category-hit-before.test.txt",
+      "size": 26950,
+      "sha256": "59f510acae78b1dac24c6df8d7c838b22153d74b8ba993bfe4a4abd01181a378"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-impact-input-verify.json",
+      "size": 366,
+      "sha256": "a94cac110ca868be0df16b45b6b053cb6f6561b2f256b5ba5e3522030e1e033b"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-impact-negative-hit-before-run.json",
+      "size": 259,
+      "sha256": "492a63b1d2c22d6bb0346affd87c487e8cd87e50e4e736768a9578b4d6a7653f"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-impact-negative-hit-before.log",
+      "size": 1271,
+      "sha256": "3acfe22fb462de1eba4a711d8ab64eecd85f29ade5cfc1cafb2af616852daad9"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-impact-output-baseline.json",
+      "size": 72738,
+      "sha256": "2fdeb6c4fac15bf7706e66d5316b01795e2fce0c049396fc12f5aa4124197cde"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-impact-output-verify.json",
+      "size": 2181,
+      "sha256": "4070842d948cea2291be7d3e89fa1dcf5a72c51a1346b444d5496179ddb4ced5"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-impact-qualified-first-run.json",
+      "size": 476,
+      "sha256": "b0d94a1d4621f15f34e754180885e59c82cae977daeea0ca00029bdb3a78f0de"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-impact-qualified-first.log",
+      "size": 14282,
+      "sha256": "e923c8c22fd8f37f3920df309137b08e9e74baf4f1540b6a67d6e2dc990cd625"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-impact-record.md",
+      "size": 15031,
+      "sha256": "7181b7efeb8d3214c4a7ccd4efb926832fd07b205e20efc7c9b5fc349e8198b8"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-impact-requirement-baseline.json",
+      "size": 1224,
+      "sha256": "60b8d5d4f461a6ad9e2c2552f795c5d9a3ba2e4af61e90c6e731eda480e3600f"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-impact-run-summary.json",
+      "size": 547,
+      "sha256": "4654b4724e6a2055cffa968c1da723b333a1b17fe01b3b9c8cda5361ac542661"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-impact-six-after-run.json",
+      "size": 476,
+      "sha256": "0a0498c2c800580f86467b5cd3208a6833e6485bb880fc404bca8fec4890bd7b"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-impact-six-after.log",
+      "size": 14307,
+      "sha256": "dfe11bb4710f3b63d617d26ba3c5c4c0d8c7a94b45a2ebcb66bbf21770dce059"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-impact-six-before-run.json",
+      "size": 476,
+      "sha256": "71f20316ce2419159dc4e1d400f162058a0976c995a969fc920787d4126183f5"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-impact-six-before.log",
+      "size": 23403,
+      "sha256": "8d90f0dfe897a1d85bc13b925130a43c42a13231bb32ac8bfb4a2424ae2e113d"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-impact-static-checks.json",
+      "size": 1146,
+      "sha256": "6ed283ba565401c79e1863b5a035780d0698c4a21ea20859a8e623c96b8115ab"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-impact-test-baseline.json",
+      "size": 1396,
+      "sha256": "3c260423b457510c3bde632d0d42cb761cd6a924b8a1a839e33470d9a645a59a"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/qa-impact-test.diff",
+      "size": 16418,
+      "sha256": "150e7d1c1b2c0f00b68f193ff4d04c386bce7e517c9396b70e2c071a084827d3"
+    }
+  ],
+  "referenced_readonly": [
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/dispatch-qa.md",
+      "size": 3056,
+      "sha256": "7540b4d24533aa8a88a2448c0c2821468817868b3bd1d9864b8201384ba401aa"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/dispatch-qa-b1-and-impact.md",
+      "size": 4292,
+      "sha256": "9278857dd90a33da9a41ae123833b88499e986a8edc1f44eb38953a498669599"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/root-b1-partial-0948-npm.log",
+      "size": 235831,
+      "sha256": "9eb36ab697002ec0c7b2e44fa33453d99b9dd7f602c4b031f9ba294df1cc7d9e"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/root-b1-partial-0948-npm-run.json",
+      "size": 410,
+      "sha256": "e0fd0cfdeff5274eacbee0d9cb149ce618be6710cd18e8d7d44639e30a07a754"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/root-b1-partial-0948-failures.json",
+      "size": 12563,
+      "sha256": "fe517fa3e91a7fd7a63bebf57773664b7ec85902a53c6ace2acc68db0fe11b37"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/root-b1-partial-0948-input-baseline.json",
+      "size": 72737,
+      "sha256": "fd4fd0b1341b0615c8b5b222465cb56b2db489a98762c4ed1a791c04c45f5b67"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b1-source-baseline.json",
+      "size": 5598,
+      "sha256": "128dce0ce53ce2b6798d3976ef003bed7437726e1fefa3a30313c78903cdd01a"
+    },
+    {
+      "path": "docs/development/project/tests/DEV-review-20261117-01/mini-b1-source-tests-baseline.json",
+      "size": 72737,
+      "sha256": "fd4fd0b1341b0615c8b5b222465cb56b2db489a98762c4ed1a791c04c45f5b67"
+    }
+  ]
+}

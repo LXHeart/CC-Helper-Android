@@ -1,0 +1,15 @@
+{
+  "label": "final-unknown",
+  "allRulesHit": false,
+  "expected": "cleared",
+  "firstMaintenance": false,
+  "firstDone": "",
+  "recoveredMaintenance": false,
+  "recoveredDone": "",
+  "fiveExact": true,
+  "sixAbsent": false,
+  "journalPresent": false,
+  "noFalseDone": true,
+  "draftName": "TR19-B-preserve-final-unknown",
+  "draftPreserved": false
+}

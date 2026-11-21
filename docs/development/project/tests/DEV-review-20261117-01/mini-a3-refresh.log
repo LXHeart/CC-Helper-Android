@@ -1,0 +1,9 @@
+[wechatide] skill-call: client=Codex tool=simulator_refresh
+{
+  "ok": true,
+  "tool": "simulator_refresh",
+  "clientName": "Codex",
+  "result": {
+    "success": true
+  }
+}

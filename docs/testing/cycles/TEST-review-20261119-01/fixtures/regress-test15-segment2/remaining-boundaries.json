@@ -1,0 +1,38 @@
+[
+  {
+    "id": "E08-immediate-retry",
+    "status": "NOT-RUN",
+    "facts": "原notify同run fail→阈值15 success→cold exact→cold后的真实关闭→home记位无提示→重开不补旧；不是原控件即时retry。a2是新独立seed，仅回滚+稳定读图，随后恢复，未再做第二写/cold/retry。",
+    "next": "root交设计最小影响审核expiry005；不自动扩大本轮"
+  },
+  {
+    "id": "native-and-precision",
+    "status": "BLOCKED",
+    "facts": "原生确认/日期picker/焦点等旧能力预算继承；014精确4999/5000，015/019成功清后旧undo未解；本段不重探"
+  },
+  {
+    "id": "013-two-pages",
+    "status": "BLOCKED",
+    "facts": "第二真实页面loading，双页B不可点击；同页A/B只作补证"
+  },
+  {
+    "id": "013T01-014T02-C",
+    "status": "BLOCKED",
+    "facts": "首A错误态后C隐藏，独立预开C成员有效；连续C方法边界待设计审核"
+  },
+  {
+    "id": "018-quick-route",
+    "status": "BLOCKED",
+    "facts": "a2/a3快捷修源重入仍overview，无草稿控件；不可据此断言丢稿，也不证明快捷路由正常；a4真实列表两成员续稿有效"
+  },
+  {
+    "id": "024T02-visual",
+    "status": "BLOCKED",
+    "facts": "图仅通用设置上部，目标统计开关/失败toast不在画面；保原图，不送判；逻辑actual switch/raw/event另有正证"
+  },
+  {
+    "id": "visual-review",
+    "status": "BLOCKED",
+    "facts": "10张合格取景分2批，独立视觉席未判；执行自检不等于视觉PASS"
+  }
+]

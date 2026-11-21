@@ -1,0 +1,17 @@
+{
+  "command": [
+    "node",
+    "docs/development/project/tests/DEV-review-20261117-01/qa-project-prerequisite-probe.cjs"
+  ],
+  "cwd": "/Users/LXH/claude/CC Helper",
+  "start": "2026-11-17T13:15:58.877206+08:00",
+  "node_version": "v22.22.3",
+  "npm_version": "10.9.8",
+  "source_baseline": "mini-b-02-source-baseline.json",
+  "input_baseline": "qa-project-input-baseline.json",
+  "input_baseline_sha256": "9b256ba78c50c4b35bf40d95d96f705c79db187e08c5ccfaf6b4c77603c9e401",
+  "runner_pid": 52383,
+  "child_pid": 52387,
+  "end": "2026-11-17T13:15:59.509329+08:00",
+  "exit": 0
+}

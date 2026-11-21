@@ -1,0 +1,68 @@
+{
+  "corrections": [
+    {
+      "id": "R15-010-T01",
+      "member": "refuse1",
+      "originalResult": "FAIL",
+      "reason": "data.form is not native input value; original extra assertion invalid",
+      "originalChecks": {
+        "samePage": true,
+        "rawExact": true,
+        "zeroWrites": true,
+        "noSuccess": true
+      },
+      "businessInputRetention": "same original form retry without reinput creates intended title",
+      "supplement": "R15-010-T01-input-supp-failed.json",
+      "status": "PASS",
+      "attempts": "original1 + input-visible-only2"
+    },
+    {
+      "id": "R15-010-T01",
+      "member": "refuse2",
+      "originalResult": "FAIL",
+      "reason": "data.form is not native input value; original extra assertion invalid",
+      "originalChecks": {
+        "samePage": true,
+        "rawExact": true,
+        "zeroWrites": true,
+        "noSuccess": true
+      },
+      "businessInputRetention": "same original form retry without reinput creates intended title",
+      "supplement": "R15-010-T01-input-supp-failed.json",
+      "status": "PASS",
+      "attempts": "original1 + input-visible-only2"
+    },
+    {
+      "id": "R15-010-T02",
+      "member": "first-failure",
+      "originalResult": "FAIL",
+      "reason": "data.form is not native input value; original extra assertion invalid",
+      "originalChecks": {
+        "hit1": true,
+        "rawExact": true,
+        "savingOff": true
+      },
+      "businessInputRetention": "supplement controlled first failure actual .td-input value retained",
+      "supplement": "R15-010-T02-input-supp-failed.json",
+      "status": "PASS",
+      "attempts": "original1 + input-visible-only2"
+    }
+  ],
+  "other": [
+    {
+      "id": "R15-003-T01",
+      "final": "FAIL",
+      "reason": "saved stable overview violates F01 save destination; intermediate method-explanation revoked"
+    },
+    {
+      "id": "R15-010-T03",
+      "attempt1": "invalid fixture undefined serialized null; no successful business write",
+      "attempt2": "explicit remove and exists=false calibration PASS"
+    },
+    {
+      "id": "R15-025-T04",
+      "attempt1": "exportedAt string type assertion invalid; current contract milliseconds",
+      "corrected": "same original captured output PASS"
+    }
+  ]
+}

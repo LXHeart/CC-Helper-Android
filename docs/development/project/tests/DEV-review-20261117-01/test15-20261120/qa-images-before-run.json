@@ -1,0 +1,13 @@
+{
+  "temp": "/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/test15-images-before-s3gyraqx",
+  "command": [
+    "node",
+    "--test",
+    "--test-name-pattern=TI0",
+    "miniprogram/tests/review-test15-images.test.js",
+    "miniprogram/tests/review-b2-collage.test.js"
+  ],
+  "exitCode": 1,
+  "overlay": "mini-images-before exact six output paths",
+  "workingSourceUntouched": true
+}

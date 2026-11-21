@@ -1,0 +1,53 @@
+{
+  "log": [
+    {
+      "at": 1795172101418,
+      "seq": 0,
+      "op": "privacy",
+      "mode": "success"
+    },
+    {
+      "at": 1795172101418,
+      "seq": 1,
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1",
+      "rule": "hold",
+      "label": "R15-025-Q03-read"
+    },
+    {
+      "at": 1795172101418,
+      "seq": 2,
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_prefs",
+      "rule": "",
+      "label": ""
+    },
+    {
+      "at": 1795172101419,
+      "seq": 3,
+      "op": "getStorageCallback",
+      "key": "shelf-life-manager-v1_prefs",
+      "type": "fail"
+    }
+  ],
+  "pending": 1,
+  "holds": 1,
+  "rules": [
+    {
+      "api": "getStorage",
+      "key": "shelf-life-manager-v1",
+      "mode": "hold",
+      "left": 0,
+      "label": "R15-025-Q03-read"
+    },
+    {
+      "api": "removeStorage",
+      "key": "shelf-life-manager-v1",
+      "mode": "fail",
+      "left": 1,
+      "label": "R15-025-Q03-clear-fail"
+    }
+  ],
+  "privacy": "success",
+  "outbound": 0
+}

@@ -1,0 +1,121 @@
+<!-- P20 瘦了么 · 趋势与统计（**只给数据，不给结论**） -->
+<view class="page wt-page stats-page">
+
+  <!-- ⚠️ **顶栏常驻**（①原型趋势顶栏 · F-07-AC-17 · E2E-BUG-weight-001 · 2026-11-16 修复轮）：
+       ① **设置入口移出状态分支** → 加载态 / 读盘失败态 / 空态下**同样可达**
+          （对齐①批准原型 `prototype/index.html:12384`：趋势视图顶栏右侧就是「设置」；
+            也对齐首页顶栏「设置入口常驻」的既有纪律 · D-204）；
+       ② **顶栏固定在视口顶部**（①原型的导航条在滚动容器**之外** → 滚动时仍够得着）：
+          AC F-07-AC-14 的前置就是「趋势 90 天**已滚动**→设置」
+          → 若顶栏随内容滚走，用户得先滚回顶部才点得到它 → **要保存的滚动位置当场被抹掉**；
+       ③ **不许用 `position: sticky`**（§14.4 明令禁）→ fixed + 页面留白
+          （与 `pages/weight/add.wxss` 的 `.save-bar` + `.add-page` 留白同款做法）。 -->
+  <view class="stats-topbar">
+    <view class="stats-topbar-btn" bindtap="onSettings">{{L.stats.settingsEntry}}</view>
+  </view>
+
+  <!-- 加载态（**不是空态**） -->
+  <view wx:if="{{loading}}" class="loading">{{L.common.loading}}</view>
+
+  <!-- ⚠️ **r39 · 读盘失败态**（体验规范 §2.4 A-03 · 判据 D-1/D-4/D-6）：
+   *   必须**排在 `empty` 之前** —— 顺序反了的话，读盘失败会掉进「没有记录」分支
+   *   → 界面断言「你还没记过」= 谎报 = 用户会重记一遍 → 污染真数据。
+   *   ⚠️ 本页空态还有一个「点数不足 2 画不出趋势」分支（`.chart-blank`）
+   *   → 它与「整库为空」必须分开，两者都**不得**由读盘失败触发。 -->
+  <view wx:elif="{{loadError}}" class="card err-card">
+    <view class="err-t">{{L.stats.loadError}}</view>
+    <view class="err-h">{{L.stats.loadErrorHint}}</view>
+    <button class="btn-ghost retry-btn" bindtap="onRetry">{{L.stats.retry}}</button>
+  </view>
+
+  <!-- 空态（0 条记录 · **不画空坐标系** · F-04-AC-12） -->
+  <view wx:elif="{{empty}}" class="card empty-card">
+    <view class="empty-t">{{L.stats.emptyTitle}}</view>
+    <button class="btn-primary empty-btn" bindtap="onAdd">{{L.stats.addEntry}}</button>
+  </view>
+
+  <block wx:else>
+    <!-- 区间切换（30 天 / 90 天 / 全部） -->
+    <view class="ranges">
+      <view class="range {{item.on ? 'on' : ''}}" wx:for="{{ranges}}" wx:key="key" data-key="{{item.key}}" bindtap="onRange">{{item.label}}</view>
+    </view>
+
+    <!-- 趋势图（**Y 轴必须有刻度与单位**；无数据的区间显示空白） -->
+    <view class="card chart-card">
+      <!-- ⚠️ **图例**（BUG-QA2-4 · F-04 §「主图」第 ③ 条「虚线 = MA7」+ design-tokens）：
+           实线 = 每次记录；**虚线** = 最近 7 次参考均值（MA7）。
+           ⚠️ **不只靠颜色区分**（design-tokens「图例同样虚线」）→ 靠形状也能认出来。 -->
+      <view wx:if="{{hasChart}}" class="chart-legend">
+        <view class="lg-item" wx:for="{{legend}}" wx:key="key">
+          <view class="lg-key {{item.kind}}"></view>
+          <text class="lg-txt">{{item.text}}</text>
+        </view>
+      </view>
+      <view wx:if="{{hasChart}}" class="chart-row">
+        <view class="chart-y">
+          <view class="chart-y-tick" wx:for="{{yTicks}}" wx:key="key">{{item.text}}</view>
+        </view>
+        <view class="chart-plot">
+          <canvas type="2d" id="statCv" class="chart-cv" bindtouchstart="onChartTouch"></canvas>
+          <view class="chart-unit">{{axisUnit}}</view>
+          <view wx:if="{{bubble}}" class="chart-bubble" style="left:{{bubble.left}}%">
+            <view class="chart-bubble-t">{{bubble.text}}</view>
+            <view class="chart-bubble-s">{{bubble.source}}</view>
+          </view>
+        </view>
+      </view>
+      <!-- ⚠️ **窗口空态**（F-04-AC-17 · D-203）：**有历史、但这个窗口没有记录** →
+           ⚠️ **不许写「还没有记录」**（那是**全库为空**的说法）→
+           ⚠️ **必须给恢复出口**（换窗口 / 去记录 / 记一笔）→ 窗口空不是死胡同。 -->
+      <view wx:else class="chart-window-empty">
+        <view class="cwe-t">{{windowEmptyTitle}}</view>
+        <view class="cwe-h">{{L.stats.windowEmptyHint}}</view>
+        <view class="cwe-ops">
+          <button wx:if="{{rangeKey !== 'all'}}" class="btn-ghost cwe-btn" bindtap="onViewAllRange">{{L.stats.viewAllRange}}</button>
+          <button class="btn-ghost cwe-btn" bindtap="onViewAllRecords">{{L.stats.viewAllRecords}}</button>
+          <button class="btn-primary cwe-btn" bindtap="onAdd">{{L.stats.addEntry}}</button>
+        </view>
+      </view>
+      <view wx:if="{{hasChart}}" class="chart-x">
+        <view class="chart-x-t" wx:for="{{xLabels}}" wx:key="key">{{item.text}}</view>
+      </view>
+    </view>
+
+    <!-- 当前体重（**没有上一条 → 不显示变化量那一行**） -->
+    <view wx:if="{{current}}" class="card stat-card">
+      <view class="stat-k">{{L.stats.currentTitle}}</view>
+      <view class="stat-v">{{current.valueText}}</view>
+      <view wx:if="{{current.deltaText}}" class="stat-sub">{{L.stats.deltaTitle}} {{current.deltaText}}</view>
+    </view>
+
+    <!-- MA7（**不足 2 条 → 整块不显示**） -->
+    <view wx:if="{{ma7}}" class="card stat-card">
+      <view class="stat-k">{{L.stats.ma7Title}}</view>
+      <view class="stat-v">{{ma7.text}}</view>
+      <view class="stat-sub">{{L.stats.ma7Hint}}</view>
+    </view>
+
+    <!-- 区间变化（**区间只含 1 条 → 整块不显示**） -->
+    <view wx:if="{{rangeChange}}" class="card stat-card">
+      <view class="stat-k">{{rangeChange.title}}</view>
+      <view class="stat-v">{{rangeChange.text}}</view>
+    </view>
+
+    <!-- BMI（**未设身高 → 整块不出现**，连「请去设置」都不出现） -->
+    <view wx:if="{{bmi}}" class="card stat-card">
+      <view class="stat-k">{{L.stats.bmiTitle}}</view>
+      <view class="bmi-row">
+        <view class="bmi-v">{{bmi.valueText}}</view>
+        <view class="bmi-band band-{{bmi.band}}"></view>
+      </view>
+      <view class="stat-sub">{{bmi.bandText}}</view>
+      <view class="stat-sub">{{L.stats.bmiNote}}</view>
+    </view>
+
+    <!-- 记录频率（**纯事实，不评价**） -->
+    <view class="card stat-card">
+      <view class="stat-k">{{L.stats.freqTitle}}</view>
+      <view class="stat-v small">{{freqText}}</view>
+    </view>
+  </block>
+</view>

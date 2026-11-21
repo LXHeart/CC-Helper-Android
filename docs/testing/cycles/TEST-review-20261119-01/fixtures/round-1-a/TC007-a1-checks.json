@@ -1,0 +1,56 @@
+{
+  "categories": [
+    {
+      "id": "c_cos",
+      "name": "化妆品",
+      "def": true,
+      "count": 0,
+      "countText": "0 件",
+      "defBadge": "默认",
+      "renameBtn": "重命名",
+      "deleteBtn": "删除"
+    },
+    {
+      "id": "c_food",
+      "name": "食品",
+      "def": true,
+      "count": 1,
+      "countText": "1 件",
+      "defBadge": "默认",
+      "renameBtn": "重命名",
+      "deleteBtn": "删除"
+    },
+    {
+      "id": "c_med",
+      "name": "药品",
+      "def": true,
+      "count": 0,
+      "countText": "0 件",
+      "defBadge": "默认",
+      "renameBtn": "重命名",
+      "deleteBtn": "删除"
+    },
+    {
+      "id": "TR19-newer",
+      "name": "TR19较新",
+      "def": false,
+      "count": 0,
+      "countText": "0 件",
+      "defBadge": "默认",
+      "renameBtn": "重命名",
+      "deleteBtn": "删除"
+    },
+    {
+      "id": "TR19-old",
+      "name": "TR19旧类",
+      "def": false,
+      "count": 2,
+      "countText": "2 件",
+      "defBadge": "默认",
+      "renameBtn": "重命名",
+      "deleteBtn": "删除"
+    }
+  ],
+  "defaultRenameButtonCount": 6,
+  "newId": "c_mwnjcbfop5eb"
+}

@@ -1,0 +1,43 @@
+{
+  "log": [
+    {
+      "at": 1795167996469,
+      "seq": 0,
+      "op": "privacy",
+      "mode": "success"
+    },
+    {
+      "at": 1795167996470,
+      "seq": 1,
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "rule": "",
+      "label": ""
+    },
+    {
+      "at": 1795167996470,
+      "seq": 2,
+      "op": "getStorageCallback",
+      "key": "shelf-life-manager-v1_todo",
+      "type": "success"
+    },
+    {
+      "at": 1795167996471,
+      "seq": 3,
+      "op": "clipboard",
+      "data": "{\n  \"version\": 1,\n  \"updatedAt\": 1795132800123,\n  \"tasks\": [\n    {\n      \"id\": \"TR19-R15-copy-1\",\n      \"title\": \"TR19-R15-copy-1\",\n      \"dueISO\": \"\",\n      \"repeat\": \"\",\n      \"note\": \"TR19-R15\",\n      \"source\": \"manual\",\n      \"done\": false,\n      \"doneAt\": null,\n      \"createdAt\": \"2026-11-20T00:00:00.000Z\"\n    },\n    {\n      \"id\": \"TR19-R15-copy-2\",\n      \"title\": \"TR19-R15-copy-2\",\n      \"dueISO\": \"\",\n      \"repeat\": \"\",\n      \"note\": \"TR19-R15\",\n      \"source\": \"manual\",\n      \"done\": false,\n      \"doneAt\": null,\n      \"createdAt\": \"2026-11-20T00:00:00.000Z\"\n    },\n    {\n      \"id\": \"TR19-R15-copy-3\",\n      \"title\": \"TR19-R15-copy-3\",\n      \"dueISO\": \"\",\n      \"repeat\": \"\",\n      \"note\": \"TR19-R15\",\n      \"source\": \"manual\",\n      \"done\": false,\n      \"doneAt\": null,\n      \"createdAt\": \"2026-11-20T00:00:00.000Z\"\n    }\n  ],\n  \"exportedAt\": 1795167996470\n}",
+      "controlled": true
+    },
+    {
+      "at": 1795167996471,
+      "seq": 4,
+      "op": "toast",
+      "title": "已复制到剪贴板"
+    }
+  ],
+  "pending": 0,
+  "holds": 0,
+  "rules": [],
+  "privacy": "success",
+  "outbound": 0
+}

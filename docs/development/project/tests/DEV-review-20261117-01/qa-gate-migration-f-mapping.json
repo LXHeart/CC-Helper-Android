@@ -1,0 +1,394 @@
+[
+  {
+    "ordinal": 6,
+    "log_line": 67,
+    "name": "埋点上报**载荷**守卫：用户自填内容零泄漏 + 值域闭集 + 不得出现真 boolean / null（PRD §12 / DoD 35）",
+    "guard_line": 2009,
+    "fixture_markers": [
+      {
+        "line": 2024,
+        "text": "  core.setDB(db);"
+      }
+    ],
+    "migration": "await real storage.load with external wx store; retain all original business assertions",
+    "full_check_name": "埋点上报**载荷**守卫：用户自填内容零泄漏 + 值域闭集 + 不得出现真 boolean / null（PRD §12 / DoD 35）"
+  },
+  {
+    "ordinal": 7,
+    "log_line": 69,
+    "name": "埋点的**「使用数据」开关 / 数据未就绪**必须真的不上报（DoD 36 / DoD 51 / DoD 62 · 不变量 5）",
+    "guard_line": 2199,
+    "fixture_markers": [
+      {
+        "line": 2212,
+        "text": "  core.setDB(base({ analytics: false }));"
+      },
+      {
+        "line": 2236,
+        "text": "  core.setDB(base({ analytics: true, deviceId: \"\" }));"
+      },
+      {
+        "line": 2245,
+        "text": "  core.setDB(base({ analytics: true }));"
+      },
+      {
+        "line": 2272,
+        "text": "function loadMiniPage(rel, opts){"
+      }
+    ],
+    "migration": "await real storage.load with external wx store; retain all original business assertions",
+    "full_check_name": "埋点的**「使用数据」开关 / 数据未就绪**必须真的不上报（DoD 36 / DoD 51 / DoD 62 · 不变量 5）"
+  },
+  {
+    "ordinal": 8,
+    "log_line": 70,
+    "name": "首页 `home_view` **只在数据就绪并完成首次渲染后上报一次**（DoD 47 / 不变量 9：加载态 ≠ 空态）",
+    "guard_line": 2558,
+    "fixture_markers": [
+      {
+        "line": 2559,
+        "text": "  const h = loadMiniPage(\"pages/home/index.js\");"
+      },
+      {
+        "line": 2561,
+        "text": "    h.core.setDB({"
+      },
+      {
+        "line": 2575,
+        "text": "    h.resolveReady();"
+      }
+    ],
+    "migration": "await real storage.load with external wx store; retain all original business assertions",
+    "full_check_name": "首页 `home_view` **只在数据就绪并完成首次渲染后上报一次**（DoD 47 / 不变量 9：加载态 ≠ 空态）"
+  },
+  {
+    "ordinal": 9,
+    "log_line": 90,
+    "name": "到期终局提示：**恰好一次** + 归档后不计入任何统计卡、默认折叠「已处理」（DoD 16 / 37）",
+    "guard_line": 4026,
+    "fixture_markers": [
+      {
+        "line": 4027,
+        "text": "  const hm = loadMiniPage(\"pages/home/index.js\");"
+      },
+      {
+        "line": 4031,
+        "text": "    core.setDB({"
+      },
+      {
+        "line": 4050,
+        "text": "    hm.resolveReady();"
+      },
+      {
+        "line": 4072,
+        "text": "    hm.resolveReady();"
+      }
+    ],
+    "migration": "await real storage.load with external wx store; retain all original business assertions",
+    "full_check_name": "到期终局提示：**恰好一次** + 归档后不计入任何统计卡、默认折叠「已处理」（DoD 16 / 37）"
+  },
+  {
+    "ordinal": 10,
+    "log_line": 91,
+    "name": "埋点口径剔除示例数据：`item_count` 与 `home_view` 三态计数都不含示例件（DoD 42）",
+    "guard_line": 4078,
+    "fixture_markers": [
+      {
+        "line": 4079,
+        "text": "  const hm = loadMiniPage(\"pages/home/index.js\");"
+      },
+      {
+        "line": 4094,
+        "text": "    core.setDB({"
+      },
+      {
+        "line": 4102,
+        "text": "    hm.resolveReady();"
+      }
+    ],
+    "migration": "await real storage.load with external wx store; retain all original business assertions",
+    "full_check_name": "埋点口径剔除示例数据：`item_count` 与 `home_view` 三态计数都不含示例件（DoD 42）"
+  },
+  {
+    "ordinal": 12,
+    "log_line": 107,
+    "name": "图片识别（OCR）：选图",
+    "guard_line": 4947,
+    "fixture_markers": [
+      {
+        "line": 4948,
+        "text": "  const am = loadMiniPage(\"pages/add/index.js\", { chooseMedia: \"ok\" });"
+      },
+      {
+        "line": 4965,
+        "text": "      am.core.setDB({"
+      }
+    ],
+    "migration": "await real storage.load with external wx store; retain all original business assertions",
+    "full_check_name": "图片识别（OCR）：选图 → 压缩 → 识别 → **复用语音那套解析器**回填；埋点只报长度与枚举（DoD 99 / 100 / §5.2 F2.8）"
+  },
+  {
+    "ordinal": 13,
+    "log_line": 111,
+    "name": "r29 · 校验失败必须上报 add_fail，且 fail_field = **具体出错字段**【§12】",
+    "guard_line": 5125,
+    "fixture_markers": [
+      {
+        "line": 5127,
+        "text": "  const a = loadMiniPage(\"pages/add/index.js\");"
+      },
+      {
+        "line": 5131,
+        "text": "    a.core.setDB({ schemaVersion:2, threshold:7, notify:true, dnd:false, analytics:true,"
+      }
+    ],
+    "migration": "await real storage.load with external wx store; retain all original business assertions",
+    "full_check_name": "r29 · 校验失败必须上报 add_fail，且 fail_field = **具体出错字段**【§12】"
+  },
+  {
+    "ordinal": 14,
+    "log_line": 112,
+    "name": "r29 · detail_view：日期无效时**不上报 remaining_days**【§12 总则】",
+    "guard_line": 5146,
+    "fixture_markers": [
+      {
+        "line": 5148,
+        "text": "  const dm = loadMiniPage(\"pages/detail/index.js\");"
+      },
+      {
+        "line": 5153,
+        "text": "    dm.core.setDB({ schemaVersion:2, threshold:7, notify:true, dnd:false, analytics:true,"
+      },
+      {
+        "line": 5156,
+        "text": "    dm.resolveReady();"
+      }
+    ],
+    "migration": "await real storage.load with external wx store; retain all original business assertions",
+    "full_check_name": "r29 · detail_view：日期无效时**不上报 remaining_days**【§12 总则】"
+  },
+  {
+    "ordinal": 15,
+    "log_line": 117,
+    "name": "r33 · 识别失败**必须上报**（result=error + err=原因分类）且浮层**按原因给因**【DoD 104】",
+    "guard_line": 5269,
+    "fixture_markers": [
+      {
+        "line": 5270,
+        "text": "  const am = loadMiniPage(\"pages/add/index.js\");"
+      },
+      {
+        "line": 5278,
+        "text": "    am.core.setDB({"
+      }
+    ],
+    "migration": "await real storage.load with external wx store; retain all original business assertions",
+    "full_check_name": "r33 · 识别失败**必须上报**（result=error + err=原因分类）且浮层**按原因给因**【DoD 104】"
+  },
+  {
+    "ordinal": 16,
+    "log_line": 118,
+    "name": "r33 · 上游返回空文本必须判成 `empty`（「没听清」），不得判成 `error`【DoD 104】",
+    "guard_line": 5315,
+    "fixture_markers": [
+      {
+        "line": 5316,
+        "text": "  const am = loadMiniPage(\"pages/add/index.js\");"
+      },
+      {
+        "line": 5323,
+        "text": "    am.core.setDB({"
+      }
+    ],
+    "migration": "await real storage.load with external wx store; retain all original business assertions",
+    "full_check_name": "r33 · 上游返回空文本必须判成 `empty`（「没听清」），不得判成 `error`【DoD 104】"
+  },
+  {
+    "ordinal": 17,
+    "log_line": 119,
+    "name": "r33 · 图片通道的空文本**也必须上报**（此前 OCR 的 empty 是死枚举）【DoD 104】",
+    "guard_line": 5345,
+    "fixture_markers": [
+      {
+        "line": 5346,
+        "text": "  const am = loadMiniPage(\"pages/add/index.js\", { chooseMedia: \"ok\" });"
+      },
+      {
+        "line": 5355,
+        "text": "    am.core.setDB({"
+      }
+    ],
+    "migration": "await real storage.load with external wx store; retain all original business assertions",
+    "full_check_name": "r33 · 图片通道的空文本**也必须上报**（此前 OCR 的 empty 是死枚举）【DoD 104】"
+  },
+  {
+    "ordinal": 18,
+    "log_line": 120,
+    "name": "r33 · 未配置密钥时这次尝试**也必须上报**（err=no_key）【DoD 104】",
+    "guard_line": 5374,
+    "fixture_markers": [
+      {
+        "line": 5375,
+        "text": "  const am = loadMiniPage(\"pages/add/index.js\", { noKey: true });"
+      },
+      {
+        "line": 5377,
+        "text": "    am.core.setDB({"
+      }
+    ],
+    "migration": "await real storage.load with external wx store; retain all original business assertions",
+    "full_check_name": "r33 · 未配置密钥时这次尝试**也必须上报**（err=no_key）【DoD 104】"
+  },
+  {
+    "ordinal": 19,
+    "log_line": 123,
+    "name": "r29 · 小程序端 home_view 必须带 unread_count【§12 / §1.5 分母】",
+    "guard_line": 5444,
+    "fixture_markers": [
+      {
+        "line": 5445,
+        "text": "  const h = loadMiniPage(\"pages/home/index.js\");"
+      },
+      {
+        "line": 5447,
+        "text": "    h.core.setDB({ schemaVersion:2, threshold:7, notify:true, dnd:false, analytics:true,"
+      },
+      {
+        "line": 5451,
+        "text": "    h.resolveReady();"
+      }
+    ],
+    "migration": "await real storage.load with external wx store; retain all original business assertions",
+    "full_check_name": "r29 · 小程序端 home_view 必须带 unread_count【§12 / §1.5 分母】"
+  },
+  {
+    "ordinal": 20,
+    "log_line": 126,
+    "name": "r36 · 一次尝试只上报 1 次 + 抽取失败静默兜底（不得上报 error）【DoD 106】",
+    "guard_line": 5496,
+    "fixture_markers": [
+      {
+        "line": 5497,
+        "text": "  const am = loadMiniPage(\"pages/add/index.js\");     // ⚠️ 默认桩 = 大模型不可用（reject）"
+      },
+      {
+        "line": 5507,
+        "text": "    am.core.setDB({"
+      }
+    ],
+    "migration": "await real storage.load with external wx store; retain all original business assertions",
+    "full_check_name": "r36 · 一次尝试只上报 1 次 + 抽取失败静默兜底（不得上报 error）【DoD 106】"
+  },
+  {
+    "ordinal": 21,
+    "log_line": 127,
+    "name": "r36 · 主路径优先 + 结算后**一次性**回填（兜底不得占住字段）【DoD 106】",
+    "guard_line": 5535,
+    "fixture_markers": [
+      {
+        "line": 5539,
+        "text": "  const am = loadMiniPage(\"pages/add/index.js\", {"
+      },
+      {
+        "line": 5551,
+        "text": "    am.core.setDB({"
+      }
+    ],
+    "migration": "await real storage.load with external wx store; retain all original business assertions",
+    "full_check_name": "r36 · 主路径优先 + 结算后**一次性**回填（兜底不得占住字段）【DoD 106】"
+  },
+  {
+    "ordinal": 22,
+    "log_line": 128,
+    "name": "r36 · 规则兜底路径也必须能判出 `no_field`（**不是** `not_extracted`）【DoD 106】",
+    "guard_line": 5576,
+    "fixture_markers": [
+      {
+        "line": 5577,
+        "text": "  const am = loadMiniPage(\"pages/add/index.js\");"
+      },
+      {
+        "line": 5587,
+        "text": "    am.core.setDB({"
+      }
+    ],
+    "migration": "await real storage.load with external wx store; retain all original business assertions",
+    "full_check_name": "r36 · 规则兜底路径也必须能判出 `no_field`（**不是** `not_extracted`）【DoD 106】"
+  },
+  {
+    "ordinal": 25,
+    "log_line": 157,
+    "name": "r59 · 瘦了么语音页面（DoD 120）：**示例前置是硬前置** + **未配密钥 = 通道不启动**",
+    "guard_line": 7546,
+    "fixture_markers": [
+      {
+        "line": 7549,
+        "text": "    const h = loadMiniPage(\"pages/weight/index.js\", { noKey: true });"
+      },
+      {
+        "line": 7562,
+        "text": "    const h = loadMiniPage(\"pages/weight/index.js\");   // 默认给假密钥 = 已配置"
+      },
+      {
+        "line": 7574,
+        "text": "    const v = loadMiniPage(\"pages/weight/voice.js\", { noKey: true });"
+      },
+      {
+        "line": 7576,
+        "text": "      v.core.setDB({ schemaVersion: 3, analytics: true, deviceId: \"d-probe-00000000\", items: [], weights: [], weightSettings: null });"
+      },
+      {
+        "line": 7598,
+        "text": "    const v = loadMiniPage(\"pages/weight/voice.js\", { authorize: \"deny\" });"
+      },
+      {
+        "line": 7600,
+        "text": "      v.core.setDB({ schemaVersion: 3, analytics: true, deviceId: \"d-probe-00000000\", items: [], weights: [], weightSettings: null });"
+      }
+    ],
+    "migration": "await real storage.load with external wx store; retain all original business assertions",
+    "full_check_name": "r59 · 瘦了么语音页面（DoD 120）：**示例前置是硬前置** + **未配密钥 = 通道不启动**"
+  },
+  {
+    "ordinal": 26,
+    "log_line": 158,
+    "name": "r59 · 瘦了么语音页面（DoD 120）：**核对浮层同时给「听到的」与「理解成的」** + **恰好上报 1 次**",
+    "guard_line": 7612,
+    "fixture_markers": [
+      {
+        "line": 7617,
+        "text": "    const v = loadMiniPage(\"pages/weight/voice.js\", {"
+      },
+      {
+        "line": 7622,
+        "text": "      v.core.setDB({ schemaVersion: 3, analytics: true, deviceId: \"d-probe-00000000\", items: [], weights: [], weightSettings: null });"
+      },
+      {
+        "line": 7648,
+        "text": "    const v = loadMiniPage(\"pages/weight/voice.js\", { asrText: TEXT, extractFail: true });"
+      },
+      {
+        "line": 7650,
+        "text": "      v.core.setDB({ schemaVersion: 3, analytics: true, deviceId: \"d-probe-00000000\", items: [], weights: [], weightSettings: null });"
+      },
+      {
+        "line": 7665,
+        "text": "    const v = loadMiniPage(\"pages/weight/voice.js\", { asrText: TEXT });"
+      },
+      {
+        "line": 7667,
+        "text": "      v.core.setDB({ schemaVersion: 3, analytics: true, deviceId: \"d-probe-00000000\", items: [], weights: [], weightSettings: null });"
+      },
+      {
+        "line": 7680,
+        "text": "    const v = loadMiniPage(\"pages/weight/voice.js\", {"
+      },
+      {
+        "line": 7685,
+        "text": "      v.core.setDB({ schemaVersion: 3, analytics: true, deviceId: \"d-probe-00000000\", items: [], weights: [], weightSettings: null });"
+      }
+    ],
+    "migration": "await real storage.load with external wx store; retain all original business assertions",
+    "full_check_name": "r59 · 瘦了么语音页面（DoD 120）：**核对浮层同时给「听到的」与「理解成的」** + **恰好上报 1 次**"
+  }
+]

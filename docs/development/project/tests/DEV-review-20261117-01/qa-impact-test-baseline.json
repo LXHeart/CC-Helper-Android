@@ -1,0 +1,39 @@
+{
+  "schema": "fused-file-baseline-v1",
+  "algorithm": "sha256(utf8(LF.join(sorted_path + \":\" + sha256(file_bytes))));no-final-LF",
+  "path_base": "project-root",
+  "root": "/Users/LXH/claude/CC Helper",
+  "files": [
+    {
+      "path": "miniprogram/tests/cr005-save-reentry.test.js",
+      "size": 8454,
+      "sha256": "5ed8157e7bb74743a1006fa731e02c9b32a53e8e0a30adf39c9393479650a34e"
+    },
+    {
+      "path": "miniprogram/tests/cr011-date-clear-locate.test.js",
+      "size": 12745,
+      "sha256": "ee11842dd4f0692f14ae79fd9579b26ec350fef8001dbc63ec94647860cd2b69"
+    },
+    {
+      "path": "miniprogram/tests/cr013-form-mode.test.js",
+      "size": 7514,
+      "sha256": "dc48b522ed4a85406dc9c8d228f1b4e66d9fa50d605d44e90d83a4a010c5fe2a"
+    },
+    {
+      "path": "miniprogram/tests/r001-recorder-listeners.test.js",
+      "size": 9620,
+      "sha256": "8024ffd9cde056e39670a6524ddb383d4f1423643081612a0da9df115069e8ea"
+    },
+    {
+      "path": "miniprogram/tests/review-a1-storage.test.js",
+      "size": 10673,
+      "sha256": "1b9727ff1490547bc52ee7009ea6142de99f7c1c3b7fb52a45becd02b2725a8b"
+    },
+    {
+      "path": "miniprogram/tests/t-expiry-001-continuity.test.js",
+      "size": 26950,
+      "sha256": "d36390934ab4eb61bd8df13ae03212e95079a009fee37d2ae9a2e457500e0b97"
+    }
+  ],
+  "aggregate_sha256": "8b0e967594d1e2cfe1c2f5db8d82d59b57ab725ec5be5fdc41d1c56421a4b9ab"
+}

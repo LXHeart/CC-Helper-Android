@@ -1,0 +1,40 @@
+{
+  "rects": [
+    {
+      "id": "",
+      "dataset": {},
+      "left": 271,
+      "right": 359,
+      "top": 4,
+      "bottom": 48,
+      "width": 88,
+      "height": 44
+    }
+  ],
+  "scroll": {
+    "id": "",
+    "dataset": {},
+    "scrollLeft": 0,
+    "scrollTop": 500,
+    "scrollWidth": 375,
+    "scrollHeight": 2894
+  },
+  "window": {
+    "pixelRatio": 3,
+    "safeArea": {
+      "top": 47,
+      "left": 0,
+      "right": 375,
+      "bottom": 778,
+      "width": 375,
+      "height": 731
+    },
+    "screenWidth": 375,
+    "screenHeight": 812,
+    "screenTop": 91,
+    "windowWidth": 375,
+    "windowHeight": 721,
+    "statusBarHeight": 47
+  },
+  "route": "pages/weight/list"
+}

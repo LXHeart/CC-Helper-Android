@@ -1,0 +1,16 @@
+{
+  "managementBlocked": true,
+  "failedExact": true,
+  "failedActual": "E2新增分类",
+  "secondItemsExact": true,
+  "coldItemsExact": true,
+  "finalItemsExact": true,
+  "categoryUnique": 1,
+  "threshold": 15,
+  "renamed": {
+    "id": "TR19-E2-custom",
+    "name": "E2改名分类",
+    "def": false,
+    "createdAt": 1795120680654
+  }
+}

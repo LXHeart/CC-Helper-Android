@@ -1,0 +1,13 @@
+{
+  "label": "noprefs-infofail",
+  "prefs": false,
+  "mode": "throw",
+  "infoFail": true,
+  "error": true,
+  "errorRawSame": true,
+  "recovered": true,
+  "recoveredRawSame": true,
+  "retryFreshReads": 3,
+  "writes": 0,
+  "external": 0
+}

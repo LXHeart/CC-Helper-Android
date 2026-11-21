@@ -1,0 +1,8 @@
+COMMAND: node --check miniprogram/pages/todo/index.js
+EXIT_CODE: 0
+
+COMMAND: node --check miniprogram/utils/storage.js
+EXIT_CODE: 0
+
+COMMAND: git diff --check
+EXIT_CODE: 0

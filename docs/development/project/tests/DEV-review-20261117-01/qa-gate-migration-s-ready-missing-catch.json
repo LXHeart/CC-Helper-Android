@@ -1,0 +1,15 @@
+{
+  "id": "ready-missing-catch",
+  "started_at": "2026-11-17T15:14:27.000563+08:00",
+  "ended_at": "2026-11-17T15:14:27.332893+08:00",
+  "exit": 1,
+  "expected": "FAIL",
+  "actual": "FAIL",
+  "selected": 1,
+  "excluded": 187,
+  "pass_lines": [],
+  "fail_lines": [
+    "  ✗ UX-A-29 · `ready.then` 链必须有 `.catch`（除 app.js 源头那 1 处） → UX-A-29 · `ready.then` 链必须有 `.catch`：以下 1 处链**缺错误处理** → 读盘失败会变成未处理的 Promise 拒绝（体验规范 §2.1 D-5 / §2.5 改法 2 / §6.1 UX-A-29）："
+  ],
+  "control_passed": true
+}

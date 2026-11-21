@@ -1,0 +1,64 @@
+{
+ "path": "pages/todo/index",
+ "sel": {
+  ".page": [
+   {
+    "left": 0,
+    "top": 0,
+    "width": 375,
+    "height": 726.5,
+    "text": "待办打开就能看到今天该做什么说一句话设置有 3 件到期或逾期的待办查看 ›今天以",
+    "cls": "page todo-page"
+   }
+  ],
+  ".td-bottom": [
+   {
+    "left": 0,
+    "top": 614,
+    "width": 375,
+    "height": 107,
+    "text": "新建待办",
+    "cls": "td-bottom"
+   }
+  ],
+  ".td-add-btn": [
+   {
+    "left": 95.5,
+    "top": 623,
+    "width": 184,
+    "height": 56,
+    "text": "新建待办",
+    "cls": "btn-primary td-add-btn"
+   }
+  ],
+  ".tab": [
+   {
+    "left": 16,
+    "top": 126,
+    "width": 114.3359375,
+    "height": 46,
+    "text": "今天",
+    "cls": "tab tab-on"
+   },
+   {
+    "left": 130.3359375,
+    "top": 126,
+    "width": 114.3359375,
+    "height": 46,
+    "text": "以后",
+    "cls": "tab"
+   },
+   {
+    "left": 244.671875,
+    "top": 126,
+    "width": 114.3359375,
+    "height": 46,
+    "text": "已完成",
+    "cls": "tab"
+   }
+  ],
+  ".td-item": [],
+  ".td-card": [],
+  ".td-list": []
+ }
+}

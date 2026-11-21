@@ -1,0 +1,63 @@
+{
+  "ok": true,
+  "tool": "automation_evaluate",
+  "clientName": "Codex",
+  "result": {
+    "success": true,
+    "result": {
+      "result": {
+        "restored": {
+          "chooseMedia": true,
+          "saveImageToPhotosAlbum": true
+        },
+        "sourceAbsent": true,
+        "saves": [
+          {
+            "path": "http://tmp/uPYOXmvD8KPF170199983fe5982eb8b5c7168239b9f6.png",
+            "fail": false
+          },
+          {
+            "path": "http://tmp/LfDrzJOnnfqD62b67f53c0a03ea9f972c0f995ab00d2.png",
+            "fail": false
+          },
+          {
+            "path": "http://tmp/lQ2swcLbj6bFdd3008e4c53232a6b33d6991436322df.png",
+            "fail": false
+          },
+          {
+            "path": "http://tmp/BVFV2SQhv7aw986026c7bc26087cda191e1b826f82c8.png",
+            "fail": false
+          },
+          {
+            "path": "http://tmp/bW9Z5zytJBLO37093f39d2e5f87c90c34a90bb7e290b.png",
+            "fail": false
+          },
+          {
+            "path": "http://tmp/3l2WDxUtoOCZ412509762e242019f86896a56bfb0bc9.png",
+            "fail": false
+          },
+          {
+            "path": "http://tmp/4bLtRHdd9f7r8ccf23c0b06f9badfb006312bc6eeb64.png",
+            "fail": false
+          },
+          {
+            "path": "http://tmp/0qyJYw8ovxUMc5bccba54754c1dffeb88e2c460ba102.png",
+            "fail": false
+          },
+          {
+            "path": "http://tmp/sUuC8ej3ekLJ97958e5455948e965a25d5a01025ed8b.png",
+            "fail": false
+          },
+          {
+            "path": "http://tmp/uejbIrVGpB2o94efb9215803a128a178684199f5fc59.png",
+            "fail": true
+          }
+        ],
+        "album": "mock only",
+        "businessStorageTouched": false,
+        "temporaryFiles": "platform-managed; not unlinked",
+        "delta": 3
+      }
+    }
+  }
+}

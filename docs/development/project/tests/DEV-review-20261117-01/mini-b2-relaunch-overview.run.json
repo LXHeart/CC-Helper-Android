@@ -1,0 +1,19 @@
+{
+  "command": [
+    "/usr/local/bin/wechatide",
+    "-c",
+    "Codex",
+    "automation_navigate",
+    "--project",
+    "/Users/LXH/claude/CC Helper/miniprogram",
+    "--action",
+    "reLaunch",
+    "--url",
+    "/pages/overview/index"
+  ],
+  "cwd": "/Users/LXH/claude/CC Helper",
+  "start": "2026-11-17T11:59:35.994755+08:00",
+  "end": "2026-11-17T11:59:37.573629+08:00",
+  "exit": 0,
+  "identity_redacted": false
+}

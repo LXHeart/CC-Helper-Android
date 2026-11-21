@@ -1,0 +1,83 @@
+[
+  {
+    "path": "http://usr/cc-helper-work/work-1795138474775-28-x6hg97ynanf-grid-1.png",
+    "bytes": 1001,
+    "fail": true,
+    "w": 168,
+    "h": 103,
+    "sha256": "3b9c10b635bcfe20585d621d180c231fd5e494e5327394eaab765d1def0ce0b6",
+    "local": "mini-images-grid-allfail-1.png"
+  },
+  {
+    "path": "http://usr/cc-helper-work/work-1795138474808-29-b0sd4bg4rya-grid-2.png",
+    "bytes": 1233,
+    "fail": true,
+    "w": 168,
+    "h": 103,
+    "sha256": "0f3d9ab428ce34270840a87eabe2dae0c11b5d7f8b5fda9f074fa512826d1d74",
+    "local": "mini-images-grid-allfail-2.png"
+  },
+  {
+    "path": "http://usr/cc-helper-work/work-1795138474839-30-ffvuwqjq5e-grid-3.png",
+    "bytes": 1336,
+    "fail": true,
+    "w": 167,
+    "h": 103,
+    "sha256": "82ce9a8527d96b6679dff870fd09f4da73c6c75efb3132744efeead3133d34c5",
+    "local": "mini-images-grid-allfail-3.png"
+  },
+  {
+    "path": "http://usr/cc-helper-work/work-1795138474866-31-tvdb3b6a8lg-grid-4.png",
+    "bytes": 1115,
+    "fail": true,
+    "w": 168,
+    "h": 102,
+    "sha256": "e8f3a562ab270d3e7d771c5e19e9a8851025d31f129463431aef1031e03e5f32",
+    "local": "mini-images-grid-allfail-4.png"
+  },
+  {
+    "path": "http://usr/cc-helper-work/work-1795138474892-32-dz375emni9n-grid-5.png",
+    "bytes": 1234,
+    "fail": true,
+    "w": 168,
+    "h": 102,
+    "sha256": "24e3f19b29294410e9363e37ea5cd11d3769211d8d0a139bcd89b8c99d84d057",
+    "local": "mini-images-grid-allfail-5.png"
+  },
+  {
+    "path": "http://usr/cc-helper-work/work-1795138474919-33-6ui5tty09o6-grid-6.png",
+    "bytes": 1358,
+    "fail": true,
+    "w": 167,
+    "h": 102,
+    "sha256": "283f790d971a52594a4e712c6d38d4dc37cc11396890587059dbf90b84d0483a",
+    "local": "mini-images-grid-allfail-6.png"
+  },
+  {
+    "path": "http://usr/cc-helper-work/work-1795138474945-34-psxif8ltgh-grid-7.png",
+    "bytes": 1102,
+    "fail": true,
+    "w": 168,
+    "h": 102,
+    "sha256": "077f7e5940ce3740c8be4e0e4210982a1bd5c4d12100a4eb1f2babf9d5e5fcaa",
+    "local": "mini-images-grid-allfail-7.png"
+  },
+  {
+    "path": "http://usr/cc-helper-work/work-1795138474970-35-z6yuglllasq-grid-8.png",
+    "bytes": 1315,
+    "fail": true,
+    "w": 168,
+    "h": 102,
+    "sha256": "dd11fc314a95603d1a8a3e4ac3f3c9dda3fb32dc8ce570cd4c4678a2296afdbf",
+    "local": "mini-images-grid-allfail-8.png"
+  },
+  {
+    "path": "http://usr/cc-helper-work/work-1795138474995-36-zkq5evacw3o-grid-9.png",
+    "bytes": 1322,
+    "fail": true,
+    "w": 167,
+    "h": 102,
+    "sha256": "0751cdd8c5126d504c6c4ccad36ddbf7e3555029be1820ae33cab5f56bfd784e",
+    "local": "mini-images-grid-allfail-9.png"
+  }
+]

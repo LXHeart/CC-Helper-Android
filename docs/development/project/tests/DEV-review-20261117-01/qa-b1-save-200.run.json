@@ -1,0 +1,19 @@
+{
+  "command": [
+    "/usr/local/bin/wechatide",
+    "-c",
+    "Codex",
+    "automation_element_action",
+    "--project",
+    "/Users/LXH/claude/CC Helper/miniprogram",
+    "--action",
+    "tap",
+    "--selector",
+    "button.btn-primary"
+  ],
+  "cwd": "/Users/LXH/claude/CC Helper",
+  "start": "2026-11-17T11:14:44.971583+08:00",
+  "end": "2026-11-17T11:14:45.878341+08:00",
+  "exit": 0,
+  "identity_redacted": false
+}

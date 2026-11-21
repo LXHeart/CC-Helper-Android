@@ -1,0 +1,20 @@
+[
+  {
+    "i": 1,
+    "path": "http://usr/cc-helper-work/work-1795183263406-46-nca5uap7nbb.png",
+    "at": 1795183263420,
+    "mode": "success",
+    "error": null,
+    "bytes": 3511,
+    "readable": true,
+    "meta": {
+      "path": "http://usr/cc-helper-work/work-1795183263406-46-nca5uap7nbb.png",
+      "local": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-037-I03-stitch-success-output-01.png",
+      "width": 240,
+      "height": 320,
+      "bytes": 3511,
+      "format": "png",
+      "sha256": "3d7746b63705cc7884cdbae2e798a19fbc0523fb2b843fabfc304075e293bdc0"
+    }
+  }
+]

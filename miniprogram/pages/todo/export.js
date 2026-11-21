@@ -30,6 +30,7 @@ const fmt = require("../../utils/format.js");
 const i18n = require("../../i18n/index.js");
 const todo = require("../../utils/todo.js");
 const todoStore = require("../../utils/todo-store.js");
+const workFiles = require("../../utils/work-files.js");
 
 /** 分享出去的**文件名**（不含路径）。 */
 const SHARE_NAME = "todo.json";
@@ -71,7 +72,9 @@ Page({
   load(){
     const L = i18n.ns("todo");
     const self = this;
+    const version = this._loadVersion = (this._loadVersion || 0) + 1;
     todoStore.loadState().then(function(res){
+      if (version !== self._loadVersion) return;
       if (todoStore.isReadError(res.state)){
         self.setData({
           loading: false,
@@ -96,6 +99,7 @@ Page({
         hasTasks: tasks.length > 0
       });
     }).catch(function(){
+      if (version !== self._loadVersion) return;
       self.setData({ loading: false, loadError: true, countText: "", hasTasks: false });
     });
   },
@@ -116,8 +120,10 @@ Page({
    */
   buildExport(){
     const L = i18n.ns("todo");
+    const self = this, version = this._exportVersion || 0;
+    if (!todoStore.canExport()) return Promise.resolve({ ok: false, msg: L.toast.loadFailed });
     return todoStore.loadState().then(function(res){
-      if (todoStore.isReadError(res.state)){
+      if (!todoStore.canExport() || version !== (self._exportVersion || 0) || todoStore.isReadError(res.state)){
         return { ok: false, msg: L.toast.loadFailed };
       }
       const tasks = res.tasks || [];
@@ -145,17 +151,26 @@ Page({
       wx.showToast({ title: L.export.empty, icon: "none", duration: 2000 });
       return;
     }
+    this._privacyDenied = false;
+    const version = this._exportVersion || 0;
     try{
       wx.requirePrivacyAuthorize({
-        success: function(){ self.copyExport(); },
-        fail: function(){
-          wx.showToast({ title: L.export.privacyDenied, icon: "none", duration: 2000 });
-        }
+        success: function(){ if (!self._privacyDenied && version === (self._exportVersion || 0)) self.copyExport(); },
+        fail: function(){ self.showPrivacyDenied(); }
       });
     }catch(e){
-      // 基础库过低（没有这个接口）→ 直接复制，失败仍走 copyExport 里的失败分支。
-      this.copyExport();
+      this.showPrivacyDenied();
     }
+  },
+
+  onAgreePrivacy(event){
+    if (event && (event.detail || event).event === "disagree") this.showPrivacyDenied();
+  },
+
+  showPrivacyDenied(){
+    if (this._privacyDenied) return;
+    this._privacyDenied = true;
+    wx.showToast({ title: i18n.ns("todo").export.privacyDenied, icon: "none", duration: 2000 });
   },
 
   /** 真正写剪贴板（**内容由 L1 的统一构造器产出** · 不自己拼 JSON）。 */
@@ -192,6 +207,11 @@ Page({
       return;
     }
     const self = this;
+    const version = this._exportVersion || 0;
+    if (typeof wx.shareFileMessage !== "function"){
+      wx.showToast({ title: L.export.shareFailed, icon: "none", duration: 2000 });
+      return;
+    }
     this.buildExport().then(function(out){
       if (!out.ok){
         wx.showToast({ title: out.msg, icon: "none", duration: 2000 });
@@ -204,31 +224,36 @@ Page({
         return;
       }
       // ⚠️ **路径只算一次**（写盘与分享必须是同一个文件）。
-      const filePath = exportPath();
-      fsm.writeFile({
+      let filePath;
+      function fileFailed(){
+        workFiles.release(filePath);
+        wx.showToast({ title: L.export.fileFailed, icon: "none", duration: 2000 });
+      }
+      try{
+        filePath = workFiles.reserve("json");
+        fsm.writeFile({
         filePath: filePath,
         data: out.json,
         encoding: "utf8",
         success: function(){
-          if (typeof wx.shareFileMessage !== "function"){
-            wx.showToast({ title: L.export.shareFailed, icon: "none", duration: 2000 });
+          if (!todoStore.canExport() || version !== (self._exportVersion || 0)){
+            workFiles.release(filePath);
             return;
           }
-          wx.shareFileMessage({
+          function shareFailed(error){
+            workFiles.release(filePath);
+            if (!/cancel/i.test(error && error.errMsg || "")) wx.showToast({ title: L.export.shareFailed, icon: "none", duration: 2000 });
+          }
+          try{ wx.shareFileMessage({
             filePath: filePath,
-            filename: SHARE_NAME,
-            success: function(){
-              // ⚠️ **不提示「已分享」**：用户可能只是关掉了分享面板 → 界面不许替用户宣布结果。
-            },
-            fail: function(){
-              wx.showToast({ title: L.export.shareFailed, icon: "none", duration: 2000 });
-            }
-          });
+            fileName: SHARE_NAME,
+            success: function(){ workFiles.release(filePath); },
+            fail: shareFailed
+          }); }catch(error){ shareFailed(error); }
         },
-        fail: function(){
-          wx.showToast({ title: L.export.fileFailed, icon: "none", duration: 2000 });
-        }
-      });
+        fail: fileFailed
+        });
+      }catch(error){ fileFailed(); }
     });
   },
 
@@ -237,20 +262,11 @@ Page({
    * ⚠️ **挂接点契约**（T-project-004 定）：清空成功后本页的**条数与出口必须重算**
    *   （否则页面上还写着「本机有 12 条待办」而库里已经空了 → 界面说谎）。
    */
+  onUnload(){ this._exportVersion = (this._exportVersion || 0) + 1; },
+
   invalidateSessionState(){
-    this.load();
+    this._loadVersion = (this._loadVersion || 0) + 1;
+    this._exportVersion = (this._exportVersion || 0) + 1;
+    this.setData({ loading: false, loadError: false, countText: i18n.fmt(i18n.ns("todo").export.count, { n: 0 }), hasTasks: false });
   }
 });
-
-/**
- * 导出文件的落盘路径（**用户目录**里的一次性文件）。
- * ⚠️ 取不到 `USER_DATA_PATH` 时退回小程序目录的相对路径（**写失败会如实提示**）。
- * @returns {string}
- */
-function exportPath(){
-  let dir = "";
-  try{
-    if (wx.env && wx.env.USER_DATA_PATH) dir = wx.env.USER_DATA_PATH;
-  }catch(e){}
-  return dir + "/todo-export-" + Date.now() + ".json";
-}

@@ -1,0 +1,121 @@
+{
+  "sourceBaseline": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/inputs/source-baseline.json",
+  "actualBuild": "原IDE运行工程；AppID wxf4ae013f03f2847c / SDK3.18.0 / 未build；preflight+final-check同198源码",
+  "readChannel": "functions.view_image native pixels, validated earlier by visual_review_smoke",
+  "batchLimit": 8,
+  "batch": "E1-V3",
+  "images": [
+    {
+      "caseId": "047",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/round-1-e1/TC047-e1-all-V01.png",
+      "sha256": "7fc446d85e8c5875095db7f543b779618d4cd6f385b296b40b0853dd85fc1294",
+      "width": 608,
+      "height": 1316,
+      "actualStateAndTiming": "真实全部停止动作成功后提醒中心；A/B/C共3已停止，invalid/handled不入队列",
+      "framingSource": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-e1/TC047-e1-all-saved.json",
+      "stateTime": "2026-11-19T19:50:56.551Z",
+      "page": "pages/alert/index",
+      "captureEvidence": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-e1/TC047-e1-all-V01-capture.json",
+      "selfCheck": "执行席已用view_image实际读取；目标页面/可见状态匹配，无遮挡产品目标的无关工具层；产品本身内容完整保留。仅截图自检，未作专业视觉判定。"
+    },
+    {
+      "caseId": "047",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/round-1-e1/TC047-e1-notify-off-V02.png",
+      "sha256": "91e258def2b9faa80f2f97f5648d4ff7d6f536458d8ef83759fade58d3131c2a",
+      "width": 608,
+      "height": 1316,
+      "actualStateAndTiming": "真实设置关闭提醒后进入中心；停止记录C仍在下方",
+      "framingSource": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-e1/TC047-e1-notify-off-alert.json",
+      "stateTime": "2026-11-19T19:51:47.233Z",
+      "page": "pages/alert/index",
+      "captureEvidence": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-e1/TC047-e1-notify-off-V02-capture.json",
+      "selfCheck": "执行席已用view_image实际读取；目标页面/可见状态匹配，无遮挡产品目标的无关工具层；产品本身内容完整保留。仅截图自检，未作专业视觉判定。"
+    },
+    {
+      "caseId": "048",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/round-1-e1/TC048-e1-home-V01.png",
+      "sha256": "675d8a0cb31e7ebdf39fc35a72203358c210d80be73b4fa249e0c49a8e15c021",
+      "width": 608,
+      "height": 1316,
+      "actualStateAndTiming": "删A后实际返回体重首页，B昨天68000g，显示单位jin，目标60000g保留",
+      "framingSource": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-e1/TC048-e1-home-deleted.json",
+      "stateTime": "2026-11-19T19:57:55.009Z",
+      "page": "pages/weight/index",
+      "captureEvidence": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-e1/TC048-e1-home-V01-capture.json",
+      "selfCheck": "执行席已用view_image实际读取；目标页面/可见状态匹配，无遮挡产品目标的无关工具层；产品本身内容完整保留。仅截图自检，未作专业视觉判定。"
+    },
+    {
+      "caseId": "048",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/round-1-e1/TC048-e1-list-V01.png",
+      "sha256": "ce8fc95d5c2a1b1419c704bc5f95a97f8ddd3b49ac90fa570a1806497624cc8a",
+      "width": 608,
+      "height": 1316,
+      "actualStateAndTiming": "删今日分组末条A，实际返回列表只余昨天B",
+      "framingSource": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-e1/TC048-e1-list-deleted.json",
+      "stateTime": "2026-11-19T19:59:04.155Z",
+      "page": "pages/weight/list",
+      "captureEvidence": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-e1/TC048-e1-list-V01-capture.json",
+      "selfCheck": "执行席已用view_image实际读取；目标页面/可见状态匹配，无遮挡产品目标的无关工具层；产品本身内容完整保留。仅截图自检，未作专业视觉判定。"
+    },
+    {
+      "caseId": "048",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/round-1-e1/TC048-e1-last-V01.png",
+      "sha256": "664e8ab8ef9d30de30095305b5a3ae580b717d888513c0af2f453e8bf5dd9117",
+      "width": 608,
+      "height": 1316,
+      "actualStateAndTiming": "删全库唯一记录A，实际返回记录列表空态；目标保留另由设置原件证明",
+      "framingSource": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-e1/TC048-e1-last-deleted.json",
+      "stateTime": "2026-11-19T20:00:18.396Z",
+      "page": "pages/weight/list",
+      "captureEvidence": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-e1/TC048-e1-last-V01-capture.json",
+      "selfCheck": "执行席已用view_image实际读取；目标页面/可见状态匹配，无遮挡产品目标的无关工具层；产品本身内容完整保留。仅截图自检，未作专业视觉判定。"
+    }
+  ],
+  "criteria": [
+    {
+      "caseId": "047/stopped",
+      "case": "047",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/round-1-e1/TC047-e1-all-V01.png",
+      "mandatory": true,
+      "expectedSource": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/inputs/design-v1.3/test-cases.md :: E2E-TC-review-047 :: expiry/F-06-AC-06/a1",
+      "framingSource": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-e1/TC047-e1-all-saved.json",
+      "criterion": "空态明确无需要提醒物品及3件已停止、可在下方恢复，不称所有物品有效。"
+    },
+    {
+      "caseId": "047/notify-off",
+      "case": "047",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/round-1-e1/TC047-e1-notify-off-V02.png",
+      "mandatory": true,
+      "expectedSource": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/inputs/design-v1.3/test-cases.md :: E2E-TC-review-047 :: expiry/F-06-AC-04/a1",
+      "framingSource": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-e1/TC047-e1-notify-off-alert.json",
+      "criterion": "中心空态明确显示已关闭到期提醒。"
+    },
+    {
+      "caseId": "048/home-recompute",
+      "case": "048",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/round-1-e1/TC048-e1-home-V01.png",
+      "mandatory": true,
+      "expectedSource": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/inputs/design-v1.3/test-cases.md :: E2E-TC-review-048 :: weight/F-06-AC-15/a2",
+      "framingSource": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-e1/TC048-e1-home-deleted.json",
+      "criterion": "首页上次记录136斤、目标120斤、还差16斤与剩余B一致，无伪0体重。"
+    },
+    {
+      "caseId": "048/group-last",
+      "case": "048",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/round-1-e1/TC048-e1-list-V01.png",
+      "mandatory": true,
+      "expectedSource": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/inputs/design-v1.3/test-cases.md :: E2E-TC-review-048 :: weight/F-06-AC-15/a2",
+      "framingSource": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-e1/TC048-e1-list-deleted.json",
+      "criterion": "列表显示昨天136斤（68公斤）剩余记录，已无今天A分组。"
+    },
+    {
+      "caseId": "048/empty-outlet",
+      "case": "048",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/round-1-e1/TC048-e1-last-V01.png",
+      "mandatory": true,
+      "expectedSource": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/inputs/design-v1.3/test-cases.md :: E2E-TC-review-048 :: weight/F-06-AC-15/a2",
+      "framingSource": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-e1/TC048-e1-last-deleted.json",
+      "criterion": "记录页明确还没有记录，同时可见记一笔与回到首页出口。"
+    }
+  ]
+}

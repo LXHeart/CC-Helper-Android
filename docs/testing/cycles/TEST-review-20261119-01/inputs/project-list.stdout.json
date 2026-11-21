@@ -1,0 +1,87 @@
+{
+  "ok": true,
+  "tool": "project_list",
+  "clientName": "Codex",
+  "result": {
+    "success": true,
+    "scope": "miniprogram",
+    "count": 12,
+    "projects": [
+      {
+        "projectPath": "/Users/LXH/claude/y-2/dining-miniapp/dist/dev/mp-weixin",
+        "projectName": "mp-weixin",
+        "appId": "wxf4ae013f03f2847c",
+        "compileType": "weapp",
+        "cloudProject": false
+      },
+      {
+        "projectPath": "/Users/LXH/codex/todo",
+        "projectName": "todo",
+        "appId": "wx52c4a102886a622e",
+        "compileType": "weapp",
+        "cloudProject": false
+      },
+      {
+        "projectPath": "/Users/LXH/WeChatProjects/diaoyu1",
+        "projectName": "diaoyu1",
+        "appId": "wxfac04edc80577753",
+        "compileType": "game"
+      },
+      {
+        "projectPath": "/Users/LXH/WeChatProjects/diaoyu",
+        "projectName": "diaoyu",
+        "appId": "wxfac04edc80577753",
+        "compileType": "game"
+      },
+      {
+        "projectPath": "/Users/LXH/WeChatProjects/pihuating",
+        "projectName": "pihuating",
+        "appId": "wxfac04edc80577753",
+        "compileType": "game"
+      },
+      {
+        "projectPath": "/Users/LXH/WeChatProjects/minigame-1",
+        "projectName": "minigame-1",
+        "appId": "wxfac04edc80577753",
+        "compileType": "game"
+      },
+      {
+        "projectPath": "/Users/LXH/WeChatProjects/majiang",
+        "projectName": "majiang",
+        "appId": "wxfac04edc80577753",
+        "compileType": "game"
+      },
+      {
+        "projectPath": "/Users/LXH/CodeBuddy/wx",
+        "projectName": "red-dragon-mahjong",
+        "appId": "touristappid",
+        "compileType": "game"
+      },
+      {
+        "projectPath": "/Users/LXH/claude/y-3/tandian-miniprogram",
+        "projectName": "%E7%82%B9%E9%A4%90",
+        "appId": "wxf4ae013f03f2847c",
+        "compileType": "weapp",
+        "cloudProject": false
+      },
+      {
+        "projectPath": "/Users/LXH/claude/CC Helper/miniprogram",
+        "projectName": "cc-helper",
+        "appId": "wxf4ae013f03f2847c",
+        "compileType": "weapp"
+      },
+      {
+        "projectPath": "/Users/LXH/claude/y-2/dining-miniapp/dist/build/mp-weixin",
+        "projectName": "dining-miniapp",
+        "appId": "wxf4ae013f03f2847c",
+        "compileType": "weapp"
+      },
+      {
+        "projectPath": "/tmp/qt1-mock-build/mp-weixin",
+        "projectName": "dining-miniapp",
+        "appId": "wxf4ae013f03f2847c",
+        "compileType": "weapp"
+      }
+    ]
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "command": [
+    "node",
+    "docs/development/project/tests/DEV-review-20261117-01/mini-b2-prototype-check.cjs"
+  ],
+  "start": "2026-11-17T12:00:05.312198+08:00",
+  "end": "2026-11-17T12:00:09.376366+08:00",
+  "exit": 0
+}

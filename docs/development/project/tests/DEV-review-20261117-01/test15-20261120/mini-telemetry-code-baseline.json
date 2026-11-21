@@ -1,0 +1,14 @@
+{
+  "schema": "fused-file-baseline-v1",
+  "algorithm": "sha256(utf8(LF.join(sorted_path + \":\" + sha256(file_bytes))));no-final-LF",
+  "path_base": "project-root",
+  "root": "/Users/LXH/claude/CC Helper",
+  "files": [
+    {
+      "path": "miniprogram/utils/track.js",
+      "size": 6468,
+      "sha256": "f856adecaba8e1737f30e548e050decc2b09c7d9ff62734b5674b006837a0ae5"
+    }
+  ],
+  "aggregate_sha256": "b2592dbe56e8752af9d7a1347252854a002337bf51ccd42d05fdd143bf4424a7"
+}

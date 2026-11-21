@@ -1,0 +1,50 @@
+{
+  "log": [
+    {
+      "op": "authorize",
+      "scope": "scope.record",
+      "at": 1795110102690,
+      "controlled": true
+    },
+    {
+      "op": "rec-start",
+      "at": 1795110102691
+    },
+    {
+      "op": "rec-stop",
+      "at": 1795110103605
+    },
+    {
+      "op": "asr-intercept",
+      "at": 1795110103616,
+      "outbound": false
+    },
+    {
+      "op": "extract-held",
+      "at": 1795110103617,
+      "outbound": false
+    },
+    {
+      "op": "extract-release",
+      "at": 1795110104496,
+      "outbound": false
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795110107709,
+      "n": 1
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795110109567,
+      "n": 2
+    }
+  ],
+  "counts": {
+    "getStorage:shelf-life-manager-v1_todo": 2
+  },
+  "pending": [],
+  "clipboard": []
+}

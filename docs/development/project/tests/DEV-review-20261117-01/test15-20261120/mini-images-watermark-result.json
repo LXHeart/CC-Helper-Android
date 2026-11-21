@@ -1,0 +1,58 @@
+{
+  "result": "PASS",
+  "rows": 9,
+  "angleDegrees": -30,
+  "rowOffset": 110.65998077392578,
+  "previewSaveTraceExact": true,
+  "first": {
+    "path": "http://usr/cc-helper-work/work-1795138655313-1-u74e3bfywxr.jpg",
+    "bytes": 44784,
+    "fail": false,
+    "w": 800,
+    "h": 600,
+    "sha256": "8bd4d38b3ef81528fb5dd8c7f6ad1cdb7eb7b92e552a87d472c19bc6be620feb",
+    "local": "mini-images-watermark-tile-1.jpg"
+  },
+  "failed": {
+    "path": "http://usr/cc-helper-work/work-1795138655894-2-ixnkt7rvrdh.jpg",
+    "bytes": 44784,
+    "fail": true,
+    "w": 800,
+    "h": 600,
+    "sha256": "8bd4d38b3ef81528fb5dd8c7f6ad1cdb7eb7b92e552a87d472c19bc6be620feb",
+    "local": "mini-images-watermark-failed-1.jpg"
+  },
+  "retry": {
+    "path": "http://usr/cc-helper-work/work-1795138656867-3-9eebv40t9eg.jpg",
+    "bytes": 51713,
+    "fail": false,
+    "w": 800,
+    "h": 600,
+    "sha256": "deb1262e88ef105af704a2167ebc824cde4eef7facbbe95b42c4c9c9eb8f4d36",
+    "local": "mini-images-watermark-retry-1.jpg"
+  },
+  "single": {
+    "path": "http://usr/cc-helper-work/work-1795138660010-4-qq8vi7ldo8.jpg",
+    "bytes": 8527,
+    "fail": false,
+    "w": 800,
+    "h": 600,
+    "sha256": "10f99f8102a9455950a3f43cf2853802a9b3442f0dff6f182768309eb75ecd30",
+    "local": "mini-images-watermark-single-1.jpg"
+  },
+  "alpha": {
+    "path": "http://usr/cc-helper-work/work-1795138661781-5-nl4cpb92k3r.jpg",
+    "bytes": 10007,
+    "fail": false,
+    "w": 300,
+    "h": 200,
+    "sha256": "1b2b3578fe3596e39322f7eb1eeb4ec97ed14a3b6c2c47d22bf5013607050837",
+    "local": "mini-images-watermark-alpha-1.jpg"
+  },
+  "alphaWhitePixel": {
+    "r": 253,
+    "g": 253,
+    "b": 253,
+    "a": 255
+  }
+}

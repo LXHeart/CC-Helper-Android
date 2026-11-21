@@ -1,0 +1,22 @@
+[
+  {
+    "name": "large",
+    "path": "http://usr/TR19-large.png"
+  },
+  {
+    "name": "A",
+    "path": "http://usr/TR19-A.png"
+  },
+  {
+    "name": "B",
+    "path": "http://usr/TR19-B.png"
+  },
+  {
+    "name": "C",
+    "path": "http://usr/TR19-C.png"
+  },
+  {
+    "name": "wide",
+    "path": "http://usr/TR19-wide.png"
+  }
+]

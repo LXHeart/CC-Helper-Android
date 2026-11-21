@@ -1,0 +1,108 @@
+{
+  "time": "2026-11-20T18:19:21.076Z",
+  "pending": {},
+  "rows": [
+    {
+      "key": "shelf-life-manager-v1",
+      "expected": {
+        "exists": true,
+        "type": "string",
+        "hash": "247f37dbfe4505a6"
+      },
+      "current": {
+        "exists": true,
+        "type": "string",
+        "hash": "247f37dbfe4505a6"
+      },
+      "exact": true
+    },
+    {
+      "key": "shelf-life-manager-v1_prefs",
+      "expected": {
+        "exists": true,
+        "type": "string",
+        "hash": "fc8fdf3251bfedb8"
+      },
+      "current": {
+        "exists": true,
+        "type": "string",
+        "hash": "fc8fdf3251bfedb8"
+      },
+      "exact": true
+    },
+    {
+      "key": "shelf-life-manager-v1_todo",
+      "expected": {
+        "exists": false,
+        "type": "string",
+        "hash": null
+      },
+      "current": {
+        "exists": false,
+        "type": "string",
+        "hash": null
+      },
+      "exact": true
+    },
+    {
+      "key": "shelf-life-manager-v1_corrupted",
+      "expected": {
+        "exists": false,
+        "type": "string",
+        "hash": null
+      },
+      "current": {
+        "exists": false,
+        "type": "string",
+        "hash": null
+      },
+      "exact": true
+    },
+    {
+      "key": "shelf-life-manager-v1_aikey",
+      "expected": {
+        "exists": false,
+        "type": "string",
+        "hash": null
+      },
+      "current": {
+        "exists": false,
+        "type": "string",
+        "hash": null
+      },
+      "exact": true
+    },
+    {
+      "key": "shelf-life-manager-v1_clear_undo",
+      "expected": {
+        "exists": false,
+        "type": "string",
+        "hash": null
+      },
+      "current": {
+        "exists": false,
+        "type": "string",
+        "hash": null
+      },
+      "exact": true
+    }
+  ],
+  "k6Exact": true,
+  "expectedExtra": [
+    {
+      "key": "__qa_toasts__",
+      "exists": true,
+      "type": "string",
+      "hash": "410ad3628180dee5"
+    }
+  ],
+  "currentExtra": [
+    {
+      "key": "__qa_toasts__",
+      "exists": true,
+      "type": "string",
+      "hash": "410ad3628180dee5"
+    }
+  ],
+  "extraExact": true
+}

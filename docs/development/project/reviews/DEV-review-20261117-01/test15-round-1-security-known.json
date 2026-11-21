@@ -1,0 +1,13 @@
+{
+  "phase": "known-item technical recheck AD010/011/012/013",
+  "command": [
+    "node",
+    "--test",
+    "miniprogram/tests/review-cr1-session.test.js",
+    "miniprogram/tests/review-cr3-state.test.js"
+  ],
+  "started_at": "2026-11-20T11:55:37.691507+08:00",
+  "ended_at": "2026-11-20T11:55:38.099046+08:00",
+  "exit_code": 0,
+  "method": "Node controlled wx callbacks; no real GUI or backend telemetry"
+}

@@ -1,0 +1,13 @@
+[
+  "miniprogram/tests/alerts-muted-dnd.test.js",
+  "miniprogram/tests/alerts.test.js",
+  "miniprogram/tests/cr007-cr008-alerts-persist.test.js",
+  "miniprogram/tests/export-backup.test.js",
+  "miniprogram/tests/review-b2-collage.test.js",
+  "miniprogram/tests/review-test15-data.test.js",
+  "miniprogram/tests/review-test15-fields.test.js",
+  "miniprogram/tests/review-test15-images.test.js",
+  "miniprogram/tests/review-test15-telemetry.test.js",
+  "miniprogram/tests/storage-queue.test.js",
+  "miniprogram/tests/t-expiry-001-continuity.test.js"
+]

@@ -1,0 +1,3 @@
+AD005/006 slow commit, 4999ms, later tab + target, independent read PASS
+AD011 absent / throw / deny zero copies, consent one PASS
+AD012 no share API zero writes, in-use retained, success/cancel/fail + cold residue removed, borrowed file retained PASS

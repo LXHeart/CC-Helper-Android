@@ -1,0 +1,13 @@
+{
+  "error": "TypeError: Cannot read properties of undefined (reading 'length')\n    at /Users/LXH/claude/CC Helper/docs/development/project/tests/DEV-review-20261117-01/test15-20261120/mini-data-native-g2.cjs:10:321\n    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)",
+  "results": [
+    {
+      "name": "scan",
+      "result": "PASS",
+      "failHits": 1,
+      "secondWriteColdExact": true,
+      "retryPersisted": true,
+      "homeAndAlertConsumers": true
+    }
+  ]
+}

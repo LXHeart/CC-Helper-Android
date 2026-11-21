@@ -1,0 +1,88 @@
+{
+ "path": "pages/settings/index",
+ "sel": {
+  ".page": [
+   {
+    "left": 0,
+    "top": 0,
+    "width": 375,
+    "height": 799.59375,
+    "text": "保质期记账待办瘦了么通用按模块分组。识别密钥、使用数据、隐私与全量数据只此一份，",
+    "cls": "page"
+   }
+  ],
+  ".group": [],
+  ".group-title": [],
+  ".chip": [
+   {
+    "left": 16,
+    "top": 14,
+    "width": 78,
+    "height": 44,
+    "text": "保质期",
+    "cls": "chip on"
+   },
+   {
+    "left": 104,
+    "top": 14,
+    "width": 64,
+    "height": 44,
+    "text": "记账",
+    "cls": "chip"
+   },
+   {
+    "left": 178,
+    "top": 14,
+    "width": 64,
+    "height": 44,
+    "text": "待办",
+    "cls": "chip"
+   },
+   {
+    "left": 252,
+    "top": 14,
+    "width": 78,
+    "height": 44,
+    "text": "瘦了么",
+    "cls": "chip"
+   },
+   {
+    "left": 16,
+    "top": 68,
+    "width": 64,
+    "height": 44,
+    "text": "通用",
+    "cls": "chip"
+   }
+  ],
+  ".chips": [],
+  ".gr": [],
+  ".focus": [],
+  ".card": [
+   {
+    "left": 16,
+    "top": 218.796875,
+    "width": 343,
+    "height": 222.3984375,
+    "text": "即将到期提醒提醒阈值371530免打扰时段22:00–08:00 打开应用不弹提",
+    "cls": "card"
+   },
+   {
+    "left": 16,
+    "top": 489.1953125,
+    "width": 343,
+    "height": 118.3984375,
+    "text": "连续录入模式保存后停留在添加页，方便连续录入",
+    "cls": "card"
+   },
+   {
+    "left": 16,
+    "top": 611.59375,
+    "width": 343,
+    "height": 84,
+    "text": "分类管理›",
+    "cls": "card"
+   }
+  ]
+ }
+}

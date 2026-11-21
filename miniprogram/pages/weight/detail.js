@@ -33,6 +33,7 @@ Page({
     L: {},
     /** 加载态。 */
     loading: true,
+    loadError: false,
     /** 记录已不存在（被删了 / id 不对）。 */
     notFound: false,
     /** 记录内容。 */
@@ -51,7 +52,7 @@ Page({
     const app = getApp();
     if (!app.globalData.ready) return;
     app.globalData.ready.then(function(){ self.render(); })
-      .catch(function(){ self.setData({ loading: false, notFound: true }); });
+      .catch(function(){ self.setData({ loading: false, loadError: true }); });
   },
 
   onShow(){
@@ -60,14 +61,24 @@ Page({
     const app = getApp();
     if (!app.globalData.ready) return;
     app.globalData.ready.then(function(){ self.render(); })
-      .catch(function(){ self.setData({ loading: false, notFound: true }); });
+      .catch(function(){ self.setData({ loading: false, loadError: true }); });
+  },
+
+  onRetry(){
+    this.setData({ loading: true, loadError: false });
+    return getApp().reloadData({ readOnly: true }).then(() => this.render())
+      .catch(() => this.setData({ loading: false, loadError: true }));
   },
 
   render(){
     const L = i18n.ns("weight");
     let db = null;
     try{ db = core.getDB(); }catch(e){ db = null; }
-    if (!db){ this.setData({ loading: false, notFound: true }); return; }
+    if (!db || getApp().globalData.loadError || getApp().globalData.corrupted || storage.getReadState().moduleErrors.weights || !Array.isArray(db.weights)){
+      this.setData({ loading: false, loadError: true, notFound: false }); return;
+    }
+    this.setData({ loadError: false });
+
     const settings = weight.normSettings(db.weightSettings);
     const unit = settings.unit;
     const records = db.weights || [];
@@ -82,6 +93,9 @@ Page({
       return;
     }
 
+    if (!weight.isReadableRecord(rec)){
+      this.setData({ loading: false, loadError: true, notFound: false }); return;
+    }
     const pair = weight.formatPair(rec.weightG, unit);
     const primary = String(pair.primary.value) + " " + L.unit[pair.primary.unit];
     const secondary = String(pair.secondary.value) + " " + L.unit[pair.secondary.unit];

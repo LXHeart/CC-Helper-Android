@@ -1,0 +1,38 @@
+[
+  {
+    "key": "shelf-life-manager-v1",
+    "exists": true,
+    "type": "string",
+    "value": "{\"schemaVersion\":5,\"threshold\":7,\"notify\":false,\"dnd\":false,\"analytics\":false,\"continuousMode\":false,\"categories\":[{\"id\":\"c_food\",\"name\":\"食品\",\"def\":true,\"order\":2},{\"id\":\"c_cos\",\"name\":\"化妆品\",\"def\":true,\"order\":1},{\"id\":\"c_med\",\"name\":\"药品\",\"def\":true,\"order\":3}],\"items\":[],\"weights\":[],\"weightSettings\":{\"unit\":\"jin\",\"heightCm\":null,\"targetWeightG\":null,\"targetDate\":\"\",\"onboarded\":true},\"ledgerEntries\":[],\"deviceId\":\"TR19-C\",\"lastCategory\":null,\"lastShelfByCat\":{}}"
+  },
+  {
+    "key": "shelf-life-manager-v1_prefs",
+    "exists": true,
+    "type": "string",
+    "value": "{\"analytics\":true,\"continuousMode\":true,\"notify\":true,\"dnd\":false,\"threshold\":7,\"everAdded\":3,\"favHintOff\":false,\"deviceId\":\"d-68bac02c\"}"
+  },
+  {
+    "key": "shelf-life-manager-v1_todo",
+    "exists": true,
+    "type": "string",
+    "value": "{\"version\":1,\"tasks\":[],\"updatedAt\":1795110143347}"
+  },
+  {
+    "key": "shelf-life-manager-v1_corrupted",
+    "exists": false,
+    "type": "string",
+    "value": ""
+  },
+  {
+    "key": "shelf-life-manager-v1_aikey",
+    "exists": false,
+    "type": "string",
+    "value": ""
+  },
+  {
+    "key": "shelf-life-manager-v1_clear_undo",
+    "exists": false,
+    "type": "string",
+    "value": ""
+  }
+]

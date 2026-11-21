@@ -1,0 +1,26 @@
+{
+  "sources": [
+    {
+      "name": "grid",
+      "path": "http://usr/TR19R15S4-grid.png"
+    },
+    {
+      "name": "water",
+      "path": "http://usr/TR19R15S4-water.png"
+    },
+    {
+      "name": "alpha",
+      "path": "http://usr/TR19R15S4-alpha.png"
+    },
+    {
+      "name": "A",
+      "path": "http://usr/TR19R15S4-A.png"
+    },
+    {
+      "name": "B",
+      "path": "http://usr/TR19R15S4-B.png"
+    }
+  ],
+  "foreign": "http://usr/cc-helper-work/TR19R15S4-foreign.png",
+  "mode": "success"
+}

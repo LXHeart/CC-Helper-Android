@@ -1,0 +1,20 @@
+[
+  {
+    "i": 1,
+    "path": "http://usr/cc-helper-work/work-1795182401827-11-v9h3esz4sj.jpg",
+    "at": 1795182401838,
+    "mode": "fail1",
+    "error": "saveImageToPhotosAlbum:fail controlled ordinary",
+    "bytes": 35321,
+    "readable": true,
+    "meta": {
+      "path": "http://usr/cc-helper-work/work-1795182401827-11-v9h3esz4sj.jpg",
+      "local": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-039-I02-fail-output-01.jpg",
+      "width": 800,
+      "height": 600,
+      "bytes": 35321,
+      "format": "jpg",
+      "sha256": "98a89c9bb461dba478bfddd2a030b27c4baa0c68e50a5c23dcbb94aad1439aed"
+    }
+  }
+]

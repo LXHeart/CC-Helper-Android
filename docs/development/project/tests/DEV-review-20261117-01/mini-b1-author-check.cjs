@@ -1,0 +1,49 @@
+'use strict';
+// Finite author probes: real Page/kit-img modules, only external wx I/O replaced.
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const root = path.resolve(__dirname, '../../../../..');
+const {loadPage, makeWxStub} = require(path.join(root,'miniprogram/tests/_page-helpers.js'));
+const flush = async()=> { for(let i=0;i<35;i++) await Promise.resolve(); };
+let n=0;
+function setup(opts={}){
+  const calls={exports:[],saves:[],removed:[],measures:[],decoded:[],pick:[]}; const files={};
+  global.wx=makeWxStub();
+  const ctx={clearRect(){},fillRect(){},drawImage(){},save(){},restore(){},strokeText(){},fillText(){},measureText(){return {width:30};}};
+  const canvas={width:800,height:600,getContext(){return ctx;},createImage(){const im={width:800,height:600};Object.defineProperty(im,'src',{set(v){calls.decoded.push({im,v});if(!opts.decodeGate) queueMicrotask(()=>im.onload());}});return im;}};
+  wx.createSelectorQuery=()=>({in(){return this;},select(){return this;},fields(){return this;},exec(fn){fn([{node:canvas}]);}});
+  wx.getFileSystemManager=()=>({unlink(o){calls.removed.push(o.filePath);delete files[o.filePath];if(o.success)o.success({});}});
+  wx.chooseMedia=o=>{calls.pick.push(o);if(!opts.pickGate)o.success({tempFiles:[{tempFilePath:'/source.jpg'}]});};
+  wx.getImageInfo=o=>o.success({width:800,height:600});
+  wx.canvasToTempFilePath=o=>{calls.exports.push(o);if(opts.exportGate)return;const p='/out-'+calls.exports.length+'.jpg';files[p]=opts.sizes ? opts.sizes[calls.exports.length-1] : 180*1024;o.success({tempFilePath:p});};
+  wx.getFileInfo=o=>{calls.measures.push(o);if(opts.measureGate)return;if(opts.measureFail)o.fail({errMsg:'synthetic read failure'});else o.success({size:files[o.filePath]});};
+  wx.saveImageToPhotosAlbum=o=>{calls.saves.push(o.filePath);if(opts.permission)o.fail({errMsg:'saveImageToPhotosAlbum:fail auth deny'});else if(opts.saveFail)o.fail({errMsg:'saveImageToPhotosAlbum:fail system error'});else o.success({});};
+  const p=loadPage('pages/kit/img.js');const original=p.setData;p.setData=function(x,cb){original.call(this,x);if(cb)cb();};p.onLoad({mode:opts.mode||'compress'});
+  p.canvas=canvas;p.ctx=ctx;p.img={path:'/source.jpg',w:800,h:600,fit:{w:800,h:600},img:{}};p.setData({hasImg:true,imageReady:true,rw:400,rh:300});
+  return {p,calls,files,canvas};
+}
+async function check(name,fn){await fn();console.log('PASS',++n,name);}
+(async()=>{
+await check('600/600/180KB saves exactly third q0.6 file without re-export',async()=>{const {p,calls}=setup({sizes:[614400,614400,184320]});p.onTryCompress();await flush();assert.equal(p.data.ok,true);assert.equal(p.data.tries,3);assert.deepEqual(calls.exports.map(x=>x.quality),[.9,.75,.6]);assert.equal(p.compressedResult.bytes,184320);p.onSave();await flush();assert.deepEqual(calls.saves,['/out-3.jpg']);assert.equal(calls.exports.length,3);});
+await check('five tries preserves smallest measured artifact, not final artifact',async()=>{const {p,calls}=setup({sizes:[900000,700000,300000,400000,500000]});p.onTryCompress();await flush();assert.equal(p.data.ok,false);assert.equal(p.data.tries,5);assert.equal(p.compressedResult.path,'/out-3.jpg');assert.match(p.data.adviceText,/800/);p.onSave();await flush();assert.deepEqual(calls.saves,['/out-3.jpg']);});
+for(const size of [0,-1,NaN,Infinity,undefined,'180']) await check('invalid measured size '+String(size)+' cannot succeed',async()=>{const {p,calls}=setup({sizes:[size]});p.onTryCompress();await flush();assert.equal(p.data.actualKB,null);assert.equal(p.data.ok,null);assert.ok(p.data.compressError);p.onSave();await flush();assert.equal(calls.saves.length,0);});
+await check('measurement failure after valid attempt clears result',async()=>{const {p,calls}=setup({sizes:[614400,614400]});const fn=wx.getFileInfo;wx.getFileInfo=o=>calls.measures.length===1?o.fail({}):fn(o);p.onTryCompress();await flush();assert.equal(p.data.actualKB,null);assert.ok(p.data.compressError);assert.equal(p.compressedResult,null);});
+await check('export failure does not invent 0KB',async()=>{const {p}=setup();wx.canvasToTempFilePath=o=>o.fail({});p.onTryCompress();await flush();assert.equal(p.data.actualKB,null);assert.ok(p.data.compressError);});
+for(const value of ['', '0','9','5001','200.5','NaN',' 200']) await check('invalid target '+JSON.stringify(value)+' inline error/no export',async()=>{const {p,calls}=setup();p.onTargetKB({detail:{value}});p.onTryCompress();await flush();assert.ok(p.data.targetError);assert.equal(calls.exports.length,0);});
+await check('byte comparison does not round false success',async()=>{const {p}=setup({sizes:[204801,204801,204801,204801,204801]});p.onTryCompress();await flush();assert.equal(p.data.ok,false);assert.equal(p.data.actualKB,200.1);});
+await check('target change invalidates result and save capability',async()=>{const {p,calls}=setup();p.onTryCompress();await flush();p.onTargetKB({detail:{value:'100'}});p.onSave();await flush();assert.equal(p.data.resultPath,'');assert.equal(p.data.actualKB,null);assert.equal(calls.saves.length,0);assert.ok(calls.removed.includes('/out-1.jpg'));});
+await check('late export after target change cannot publish',async()=>{const {p,calls}=setup({exportGate:true});p.onTryCompress();p.onTargetKB({detail:{value:'100'}});calls.exports[0].success({tempFilePath:'/late.jpg'});await flush();assert.equal(p.compressedResult,null);assert.equal(p.data.actualKB,null);assert.ok(calls.removed.includes('/late.jpg'));});
+await check('late old measurement cannot overwrite new generation',async()=>{const {p,calls}=setup({measureGate:true});p.onTryCompress();await flush();const old=calls.measures[0];p.onTargetKB({detail:{value:'100'}});p.onTryCompress();await flush();calls.measures[1].success({size:50000});await flush();const current=p.compressedResult.path;old.success({size:100});await flush();assert.equal(p.compressedResult.path,current);assert.equal(p.compressedResult.bytes,50000);});
+await check('double compress tap stays one bounded pipeline; next run resets tries',async()=>{const {p,calls}=setup({sizes:[180000,180000]});p.onTryCompress();p.onTryCompress();await flush();assert.equal(calls.exports.length,1);p.onTryCompress();assert.equal(p.data.resultPath,'');await flush();assert.equal(p.data.tries,1);});
+await check('file expiry at save requests regenerate without album write',async()=>{const {p,calls}=setup();p.onTryCompress();await flush();wx.getFileInfo=o=>o.fail({});p.onSave();await flush();assert.equal(calls.saves.length,0);assert.equal(p.data.resultPath,'');assert.equal(p.data.actualKB,null);assert.ok(p.data.compressError);assert.equal(p.data.imageReady,true);assert.equal(p.data.saving,false);});
+await check('changed bytes at save cannot silently save a replacement',async()=>{const {p,calls,files}=setup();p.onTryCompress();await flush();files[p.compressedResult.path]=10;p.onSave();await flush();assert.equal(calls.saves.length,0);assert.ok(p.data.compressError);});
+await check('unload before save measurement returns never starts album write',async()=>{const {p,calls}=setup();p.onTryCompress();await flush();let pending;wx.getFileInfo=o=>pending=o;p.onSave();p.onUnload();pending.success({size:184320});await flush();assert.equal(calls.saves.length,0);assert.equal(p.compressedResult,null);});
+await check('unload before export callback clears output',async()=>{const {p,calls}=setup({exportGate:true});p.onTryCompress();p.onUnload();calls.exports[0].success({tempFilePath:'/late.jpg'});await flush();assert.equal(p.compressedResult,null);assert.ok(calls.removed.includes('/late.jpg'));});
+await check('two late chooser callbacks retain newest image',async()=>{const {p,calls}=setup({pickGate:true});p.onPick();p.onPick();calls.pick[1].success({tempFiles:[{tempFilePath:'/new.jpg'}]});await flush();calls.pick[0].success({tempFiles:[{tempFilePath:'/old.jpg'}]});await flush();assert.equal(p.img.path,'/new.jpg');assert.equal(p.data.imageReady,true);});
+await check('late decode cannot attach wrong image object',async()=>{const {p,calls}=setup({pickGate:true,decodeGate:true});p.onPick();calls.pick[0].success({tempFiles:[{tempFilePath:'/old.jpg'}]});await flush();p.onPick();calls.pick[1].success({tempFiles:[{tempFilePath:'/new.jpg'}]});await flush();calls.decoded[1].im.onload();calls.decoded[0].im.onload();await flush();assert.equal(p.img.path,'/new.jpg');assert.equal(p.img.img,calls.decoded[1].im);});
+await check('chooser cancellation keeps preview but invalidates compressed file',async()=>{const {p,calls}=setup({pickGate:true});p.onTryCompress();await flush();p.onPick();calls.pick[0].fail({errMsg:'cancel'});await flush();assert.equal(p.data.imageReady,true);assert.equal(p.compressedResult,null);assert.equal(p.data.picking,false);});
+await check('permission denial retains measured result and distinct recovery modal',async()=>{const {p,calls}=setup({permission:true});p.onTryCompress();await flush();p.onSave();await flush();assert.ok(p.compressedResult);assert.equal(wx.pending.modals.length,1);assert.equal(wx.pending.toasts.length,0);assert.equal(calls.exports.length,1);});
+await check('system save failure retains result and uses failure toast',async()=>{const {p}=setup({saveFail:true});p.onTryCompress();await flush();p.onSave();await flush();assert.ok(p.compressedResult);assert.equal(wx.pending.modals.length,0);assert.equal(wx.pending.toasts.length,1);});
+for(const mode of ['resize','watermark']) await check(mode+' impact smoke uses existing export pipeline',async()=>{const {p,calls}=setup({mode});p.onSave();await flush();assert.equal(calls.exports.length,1);assert.equal(calls.exports[0].quality,.92);assert.equal(calls.saves.length,1);});
+console.log(JSON.stringify({cycle:'DEV-review-20261117-01',attempt:'B-01',scope:'TC-review-011',passed:n,limits:'Node wx I/O doubles; no real pixel/album evidence'},null,2));
+})().catch(e=>{console.error(e);process.exitCode=1;});

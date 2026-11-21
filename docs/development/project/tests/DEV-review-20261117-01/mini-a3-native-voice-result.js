@@ -1,0 +1,1 @@
+function(){var p=getCurrentPages().slice(-1)[0];if(p.route!=='pages/weight/voice')throw Error('wrong page');p.finishSettle({result:'ok',weightG:67500,storeValue:67.5,heardUnit:'kg',heardValue:67.5,dateISO:'2026-11-17',note:'合成语音回填',dropped:[]},'合成识别结果');return {stage:p.data.stage,from:p.from,canSave:p.data.review.canSave};}

@@ -1,0 +1,51 @@
+{
+  "jpeg": [
+    {
+      "path": "http://usr/cc-helper-work/work-1795112815460-1-voefw52lby.jpg",
+      "at": 1795112815468,
+      "error": null,
+      "bytes": 3439,
+      "meta": {
+        "local": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/TC039-jpeg-01.jpg",
+        "remote": "http://usr/cc-helper-work/work-1795112815460-1-voefw52lby.jpg",
+        "w": 300,
+        "h": 200,
+        "bytes": 3439,
+        "sha256": "5b9811d90e6ec17af2c3954d4b75b36b6bbce9699d9f6c2828e094022abe4343"
+      }
+    }
+  ],
+  "water": [
+    {
+      "path": "http://usr/cc-helper-work/work-1795113091848-1-cayrkveh20m.jpg",
+      "at": 1795113091860,
+      "error": null,
+      "bytes": 6382,
+      "meta": {
+        "local": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/TC039-a2-watermark-01.jpg",
+        "remote": "http://usr/cc-helper-work/work-1795113091848-1-cayrkveh20m.jpg",
+        "w": 800,
+        "h": 600,
+        "bytes": 6382,
+        "sha256": "172683346a3792ebc253fd2fb957b1eabbded26d1d8b6385e9b63bc256d48af7"
+      }
+    }
+  ],
+  "positions": [
+    "tl",
+    "tc",
+    "tr",
+    "ml",
+    "mc",
+    "mr",
+    "bl",
+    "bc",
+    "br"
+  ],
+  "network": {
+    "request": 0,
+    "uploadFile": 0,
+    "connectSocket": 0
+  },
+  "tileUnavailable": true
+}

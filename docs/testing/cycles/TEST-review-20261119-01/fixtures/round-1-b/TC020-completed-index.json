@@ -1,0 +1,218 @@
+[
+  {
+    "file": "TC020-a2-todo-all-success-check.json",
+    "module": "todo",
+    "action": "all-success",
+    "candidatePresent": false,
+    "expectedInvalid": true,
+    "rawSame": true,
+    "noOutbound": true
+  },
+  {
+    "file": "TC020-a2-todo-local-cancel-check.json",
+    "module": "todo",
+    "action": "local-cancel",
+    "candidatePresent": true,
+    "expectedInvalid": false,
+    "rawSame": true,
+    "noOutbound": true
+  },
+  {
+    "file": "TC020-a2-todo-local-fail-check.json",
+    "module": "todo",
+    "action": "local-fail",
+    "candidatePresent": true,
+    "expectedInvalid": false,
+    "rawSame": true,
+    "noOutbound": true
+  },
+  {
+    "file": "TC020-a2-todo-local-success-check.json",
+    "module": "todo",
+    "action": "local-success",
+    "candidatePresent": false,
+    "expectedInvalid": true,
+    "rawSame": true,
+    "noOutbound": true
+  },
+  {
+    "file": "TC020-a2-weight-all-success-check.json",
+    "module": "weight",
+    "action": "all-success",
+    "candidatePresent": false,
+    "expectedInvalid": true,
+    "rawSame": true,
+    "noOutbound": true
+  },
+  {
+    "file": "TC020-a2-weight-local-cancel-check.json",
+    "module": "weight",
+    "action": "local-cancel",
+    "candidatePresent": true,
+    "expectedInvalid": false,
+    "rawSame": true,
+    "noOutbound": true
+  },
+  {
+    "file": "TC020-a2-weight-local-fail-check.json",
+    "module": "weight",
+    "action": "local-fail",
+    "candidatePresent": true,
+    "expectedInvalid": false,
+    "rawSame": true,
+    "noOutbound": true
+  },
+  {
+    "file": "TC020-a2-weight-local-success-check.json",
+    "module": "weight",
+    "action": "local-success",
+    "candidatePresent": true,
+    "expectedInvalid": false,
+    "rawSame": true,
+    "noOutbound": true
+  },
+  {
+    "file": "TC020-a2b-expiry-all-success-check.json",
+    "module": "expiry",
+    "action": "all-success",
+    "candidatePresent": false,
+    "expectedInvalid": true,
+    "rawSame": true,
+    "noOutbound": true
+  },
+  {
+    "file": "TC020-a2b-expiry-local-cancel-check.json",
+    "module": "expiry",
+    "action": "local-cancel",
+    "candidatePresent": true,
+    "expectedInvalid": false,
+    "rawSame": true,
+    "noOutbound": true
+  },
+  {
+    "file": "TC020-a2b-expiry-local-fail-check.json",
+    "module": "expiry",
+    "action": "local-fail",
+    "candidatePresent": true,
+    "expectedInvalid": false,
+    "rawSame": true,
+    "noOutbound": true
+  },
+  {
+    "file": "TC020-a2b-expiry-local-success-check.json",
+    "module": "expiry",
+    "action": "local-success",
+    "candidatePresent": true,
+    "expectedInvalid": false,
+    "rawSame": true,
+    "noOutbound": true
+  },
+  {
+    "file": "TC020-a2b-ledger-all-success-check.json",
+    "module": "ledger",
+    "action": "all-success",
+    "candidatePresent": false,
+    "expectedInvalid": true,
+    "rawSame": true,
+    "noOutbound": true
+  },
+  {
+    "file": "TC020-a2b-ledger-local-cancel-check.json",
+    "module": "ledger",
+    "action": "local-cancel",
+    "candidatePresent": true,
+    "expectedInvalid": false,
+    "rawSame": true,
+    "noOutbound": true
+  },
+  {
+    "file": "TC020-a2b-ledger-local-fail-check.json",
+    "module": "ledger",
+    "action": "local-fail",
+    "candidatePresent": true,
+    "expectedInvalid": false,
+    "rawSame": true,
+    "noOutbound": true
+  },
+  {
+    "file": "TC020-a2b-ledger-local-success-check.json",
+    "module": "ledger",
+    "action": "local-success",
+    "candidatePresent": true,
+    "expectedInvalid": false,
+    "rawSame": true,
+    "noOutbound": true
+  },
+  {
+    "file": "TC020-a4-expiry-all-cancel-check.json",
+    "module": "expiry",
+    "action": "all-cancel",
+    "candidatePresent": true,
+    "expectedInvalid": false,
+    "rawSame": true,
+    "noOutbound": true
+  },
+  {
+    "file": "TC020-a4-expiry-all-fail-check.json",
+    "module": "expiry",
+    "action": "all-fail",
+    "candidatePresent": true,
+    "expectedInvalid": false,
+    "rawSame": true,
+    "noOutbound": true
+  },
+  {
+    "file": "TC020-a4-ledger-all-cancel-check.json",
+    "module": "ledger",
+    "action": "all-cancel",
+    "candidatePresent": true,
+    "expectedInvalid": false,
+    "rawSame": true,
+    "noOutbound": true
+  },
+  {
+    "file": "TC020-a4-ledger-all-fail-check.json",
+    "module": "ledger",
+    "action": "all-fail",
+    "candidatePresent": true,
+    "expectedInvalid": false,
+    "rawSame": true,
+    "noOutbound": true
+  },
+  {
+    "file": "TC020-a4-todo-all-cancel-check.json",
+    "module": "todo",
+    "action": "all-cancel",
+    "candidatePresent": true,
+    "expectedInvalid": false,
+    "rawSame": true,
+    "noOutbound": true
+  },
+  {
+    "file": "TC020-a4-todo-all-fail-check.json",
+    "module": "todo",
+    "action": "all-fail",
+    "candidatePresent": true,
+    "expectedInvalid": false,
+    "rawSame": true,
+    "noOutbound": true
+  },
+  {
+    "file": "TC020-a4-weight-all-cancel-check.json",
+    "module": "weight",
+    "action": "all-cancel",
+    "candidatePresent": true,
+    "expectedInvalid": false,
+    "rawSame": true,
+    "noOutbound": true
+  },
+  {
+    "file": "TC020-a4-weight-all-fail-check.json",
+    "module": "weight",
+    "action": "all-fail",
+    "candidatePresent": true,
+    "expectedInvalid": false,
+    "rawSame": true,
+    "noOutbound": true
+  }
+]

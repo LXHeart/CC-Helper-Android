@@ -1,0 +1,21 @@
+{
+  "log": [
+    {
+      "op": "toast",
+      "title": "「TR19-E1-047-C」已过期",
+      "at": 1795117979004
+    },
+    {
+      "op": "setStorage",
+      "key": "shelf-life-manager-v1",
+      "at": 1795117979005,
+      "n": 1,
+      "rule": "TC047-e1-finals-internal-fail"
+    }
+  ],
+  "counts": {
+    "setStorage:shelf-life-manager-v1": 1
+  },
+  "pending": [],
+  "clipboard": []
+}

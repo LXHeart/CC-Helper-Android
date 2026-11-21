@@ -1,0 +1,60 @@
+TAP version 13
+# Subtest: ledger bad amount single/mixed errors across home/stats/detail; numeric strings preserve strict summary distinction
+ok 1 - ledger bad amount single/mixed errors across home/stats/detail; numeric strings preserve strict summary distinction
+  ---
+  duration_ms: 55.353
+  type: 'test'
+  ...
+# Subtest: ledger two invalid dates stay accessible in current/history, excluded from totals and editable only after explicit date
+ok 2 - ledger two invalid dates stay accessible in current/history, excluded from totals and editable only after explicit date
+  ---
+  duration_ms: 7.774042
+  type: 'test'
+  ...
+# 保存失败: storageWriteFailed
+# Subtest: ledger explicit date correction failure then unrelated write and cold retains original damaged array
+ok 3 - ledger explicit date correction failure then unrelated write and cold retains original damaged array
+  ---
+  duration_ms: 5.253458
+  type: 'test'
+  ...
+# Subtest: ledger successful correction merges latest target at dequeue preserving order metadata and neighbors
+ok 4 - ledger successful correction merges latest target at dequeue preserving order metadata and neighbors
+  ---
+  duration_ms: 4.057875
+  type: 'test'
+  ...
+# Subtest: weight bad latest/previous errors all consumers and retry reads corrected source giving 130/-5
+ok 5 - weight bad latest/previous errors all consumers and retry reads corrected source giving 130/-5
+  ---
+  duration_ms: 8.778
+  type: 'test'
+  ...
+# Subtest: weight reliable strings calculate MA7 numerically without altering original types or strict summary eligibility
+ok 6 - weight reliable strings calculate MA7 numerically without altering original types or strict summary eligibility
+  ---
+  duration_ms: 3.672542
+  type: 'test'
+  ...
+# Subtest: navigation differentiates ledger save and cancel, and edits return to detail
+ok 7 - navigation differentiates ledger save and cancel, and edits return to detail
+  ---
+  duration_ms: 4.87125
+  type: 'test'
+  ...
+# 保存失败: storageWriteFailed
+# Subtest: weight notes 0/50/51/60 truncate with notice and preserve other fields in add/edit; failed save second unrelated write cold exact
+ok 8 - weight notes 0/50/51/60 truncate with notice and preserve other fields in add/edit; failed save second unrelated write cold exact
+  ---
+  duration_ms: 7.251708
+  type: 'test'
+  ...
+1..8
+# tests 8
+# suites 0
+# pass 8
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 149.26225

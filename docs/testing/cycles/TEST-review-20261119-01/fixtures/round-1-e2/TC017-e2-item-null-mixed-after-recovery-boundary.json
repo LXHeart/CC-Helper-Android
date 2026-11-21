@@ -1,0 +1,22 @@
+{
+  "log": [
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1",
+      "at": 1795120185550,
+      "n": 1
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_prefs",
+      "at": 1795120185551,
+      "n": 1
+    }
+  ],
+  "counts": {
+    "getStorage:shelf-life-manager-v1": 1,
+    "getStorage:shelf-life-manager-v1_prefs": 1
+  },
+  "pending": [],
+  "clipboard": []
+}

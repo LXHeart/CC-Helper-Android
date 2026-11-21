@@ -1,0 +1,37 @@
+{
+  "time": "2026-11-17 09:52:07 Asia/Shanghai",
+  "service_error": "429 Too Many Requests / exceeded retry limit",
+  "request_id": "ca4c94f5-9278-47ce-8f20-1ae8c80eb23e",
+  "quota_type_balance_reset": "unknown",
+  "active_children": 0,
+  "reserved_slots": 0,
+  "partial_source_files": [
+    "miniprogram/i18n/index.js",
+    "miniprogram/pages/kit/img.js",
+    "miniprogram/pages/kit/img.wxml"
+  ],
+  "author_receipt": false,
+  "author_validation": "NOT-RUN / no delivered evidence",
+  "source_after_tests": {
+    "schema": "fused-file-baseline-v1",
+    "ok": true,
+    "changed_files": [],
+    "aggregate_sha256": "de0c26aa0c9cee89f1c944b5eacc82dce8f36176b660ead68f6a4c0ecbc07fa4"
+  },
+  "initial_index_unchanged": true,
+  "syntax_and_source_diff_check_exit": 0,
+  "npm_test": {
+    "tests": 907,
+    "pass": 891,
+    "fail": 16,
+    "cancelled": 0,
+    "skipped": 0,
+    "exit": 1,
+    "log": "root-b1-partial-0948-npm.log",
+    "metadata": "root-b1-partial-0948-npm-run.json",
+    "failure_extract": "root-b1-partial-0948-failures.json",
+    "interpretation": "root mechanical execution only; QA cause classification pending"
+  },
+  "gui": "root-b1-partial-0948-gui-check.json",
+  "next": "original mini finishes partial B1; QA classifies 16 existing-suite failures with retained baseline; B2, actual canvas, final gates, independent reviews remain"
+}

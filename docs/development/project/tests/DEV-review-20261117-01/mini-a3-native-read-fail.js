@@ -1,0 +1,1 @@
+function(){var a=getApp(),s=a._miniA3;s.map[s.keys[0]]=s.validDb;s.normalGet=wx.getStorage;s.failRead=true;wx.getStorage=function(o){if(s.failRead&&o.key===s.keys[0]){o.fail({errMsg:'synthetic io error'});return;}s.normalGet(o);};return a.reloadData({readOnly:true}).then(function(r){return {state:r.state,loadError:r.loadError};});}

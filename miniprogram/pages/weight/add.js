@@ -19,9 +19,6 @@
  * ⚠️ **保存必须落盘才算成功**（F02-B10）：写盘失败 → 提示失败、**表单内容原样保留**。
  *   成功才提示 + 返回（`storage.commit` 的 fail 分支会自动弹「保存失败，请重试」）。
  *
- * ⚠️ **输入过程中不回写 input 的 value**（沿用添加页的纪律）：
- *   回写会让中文输入法组合态光标跳到末尾 → 草稿放在页面实例上，保存时才读。
- *
  * ⚠️ **语音回填只填空字段**（阶段三 S3 · F03-B9 / F-03-AC-10）：
  *   用户**已经手填**的内容（体重 / 备注）**一条都不覆盖**；
  *   日期的「已手填」判定与数值不同 —— 日期默认是「今天」（**不是用户填的**）→
@@ -117,6 +114,9 @@ Page({
     minDate: "2000-01-01",
     /** 单位选项。 */
     unitOptions: [],
+    numberKeys: ["1", "2", "3", "4", "5", "6", "7", "8", "9", ".", "0", "delete"],
+    dockHeight: 0,
+    noteKeyboardHeight: 0,
     /** 日期快捷项（今天 / 昨天 / 前天 · **相对日期由 L1 解析**）。 */
     dateOptions: [],
     /** 单位选择浮层是否展开。 */
@@ -133,13 +133,15 @@ Page({
     this.editingId = (query && query.id) || "";
     /**
      * ⚠️ **来源标记**（F-02-AC-22 · D-203）：`home` / `list` / `stats` / **缺省 = 总览快捷入口**。
-     *   保存与取消**都按来源回**（回错页 = 用户以为没保存）。
+     *   保存按模块规则返回；取消回原页面实例（总览保存与取消的去向不同）。
      */
     this.from = (query && query.from) ? String(query.from) : "";
     /** ⚠️ **字段定位**（D-204 · 详情页每个字段的「修改」入口）：进表单后滚到那一行。 */
     this.focusField = (query && query.focus) ? String(query.focus) : "";
-    /** ⚠️ **输入草稿不放 data**：回写 value 会让输入法光标跳到末尾。 */
+    /** 数值草稿与表单展示同步；保留末尾的小数点直至下一次按键。 */
     this.valueDraft = "";
+    this.unitTouched = false;
+    this.noteTouched = false;
     /** ⚠️ **用户动过日期**（默认的「今天」不算已手填 · F03-B9）。 */
     this.dateTouched = false;
     /** ⚠️ **这条记录来自语音**（落库时 `source` 记 voice）。 */
@@ -161,12 +163,22 @@ Page({
     if (this.data.loaded) this.applyPendingVoice();
     // ⚠️ **密钥可能在设置页被配好 / 取消** → 每次回页面都要重算置灰状态。
     this.refreshVoiceEntry();
-    // ⚠️ **从详情页返回时刷新单位偏好**（设置里换了显示单位 → 默认录入单位跟着变 · B1.7）。
+    // 仅未形成数值/单位草稿的新表刷新偏好；回填与用户选择不能被 ready 微任务改写。
     const self = this;
     const app = getApp();
     if (!app.globalData.ready) return;
     app.globalData.ready.then(function(){ if (self.data.loaded) self.reloadUnit(); })
       .catch(function(){ /* 读盘失败：保持当前表单，不清空 */ });
+  },
+
+  onReady(){ this.measureDock(); },
+
+  onResize(){ this.measureDock(); },
+
+  measureDock(){
+    wx.createSelectorQuery().in(this).select(".save-bar").boundingClientRect(rect => {
+      if (rect && rect.height !== this.data.dockHeight) this.setData({ dockHeight: rect.height });
+    }).exec();
   },
 
   /* ---------------- 语音入口（阶段三 S3 · F-03） ---------------- */
@@ -204,22 +216,25 @@ Page({
     const form = Object.assign({}, this.data.form);
     let changed = false;
 
-    // —— 体重（**空着才填**；已手填的不覆盖）——
-    if (!String(this.valueDraft || "").trim() && p.text){
+    // 显式选单位即占用整个数值/单位组；同单位候选也不能单填数值。
+    const voiceUnit = p.unit || "kg";
+    if (!this.unitTouched && !String(this.valueDraft || "").trim() && p.text
+        && weight.normalizeWeightInput(p.text, voiceUnit).ok && !rawOutOfRange(p.text, voiceUnit)){
       this.valueDraft = String(p.text);
       form.text = String(p.text);
-      form.unit = p.unit || "kg";
+      form.unit = voiceUnit;
+      this.unitTouched = true;
       form.unitShort = L.unit[form.unit];
       form.unitName = unitNameOf(L, form.unit);
       changed = true;
     }
     // —— 日期（**用户没自己动过**才用语音的；默认的「今天」不算已手填）——
-    if (p.date && !this.dateTouched){
+    if (p.date && !this.dateTouched && weight.validateDate(p.date, todayISO()).ok){
       form.date = String(p.date);
       changed = true;
     }
-    // —— 备注（**空着才填**；已手填的备注一条都不动）——
-    if (!String(form.note || "").trim() && p.note){
+    // 只有未编辑的空备注可回填；主动清空或输入空白仍是用户意图。
+    if (!this.noteTouched && !String(form.note || "").trim() && p.note){
       form.note = String(p.note);
       changed = true;
     }
@@ -302,9 +317,9 @@ Page({
    * 滚到指定字段（D-204 · 「修改」入口）。
    * ⚠️ **视图层要先更新完**（`wx:if` 刚翻真时节点还没建好）→ 走 `nextTick`。
    */
-  scrollToFocus(){
+  scrollToFocus(field){
     const map = { weight: "#f-weight", date: "#f-date", note: "#f-note" };
-    const sel = map[this.focusField];
+    const sel = field === "noteInput" ? ".field-input" : map[this.focusField];
     if (!sel) return;
     const self = this;
     const go = function(){
@@ -313,7 +328,8 @@ Page({
           const top = (off && off.scrollTop) ? off.scrollTop : 0;
           wx.createSelectorQuery().in(self).select(sel).boundingClientRect(function(rect){
             if (!rect || rect.top == null) return;
-            wx.pageScrollTo({ scrollTop: Math.max(0, top + rect.top - 96), duration: 200 });
+            const inset = field === "noteInput" ? 8 : 96;
+            wx.pageScrollTo({ scrollTop: Math.max(0, top + rect.top - inset), duration: 200 });
           }).exec();
         }).exec();
       }catch(e){}
@@ -326,7 +342,8 @@ Page({
     const L = i18n.ns("weight");
     const db = core.getDB();
     const settings = weight.normSettings(db.weightSettings);
-    if (this.data.editing) return;           // 编辑态**不换单位**（回显的是录入时的单位 · F02-B6）
+    if (this.editingId || this.data.editing || this.unitTouched || this.pendingVoice
+        || String(this.valueDraft || "").trim()) return;
     this.setData({ "form.unit": settings.unit, "form.unitName": unitNameOf(L, settings.unit), "form.unitShort": L.unit[settings.unit] });
     this.refresh();
   },
@@ -373,14 +390,53 @@ Page({
 
   /* ---------------- 输入 ---------------- */
 
-  onValueInput(e){
-    this.valueDraft = String(e.detail.value == null ? "" : e.detail.value);
+  onNumberKey(e){
+    if (!this.data.loaded || this.data.saving || this.data.unitOpen || this.data.notFound) return;
+    if (this.data.noteKeyboardHeight) wx.hideKeyboard();
+    const key = e.currentTarget.dataset.key;
+    const current = this.valueDraft || "";
+    if (key === "delete"){ this.onValueInput(current.slice(0, -1)); return; }
+    if (key === "." && current.includes(".")){
+      wx.showToast({ title: this.data.L.err.E_WT_CHARS, icon: "none" });
+      return;
+    }
+    if (key !== "." && !/^\d$/.test(key)) return;
+    const next = key === "." ? (current || "0") + "." : (current === "0" ? "" : current) + key;
+    if (next.length > 7){
+      wx.showToast({ title: this.data.L.add.valueTooLong, icon: "none" });
+      return;
+    }
+    this.onValueInput(next);
+  },
+
+  onValueInput(input){
+    const value = typeof input === "string" ? input : input.detail.value;
+    this.valueDraft = String(value == null ? "" : value);
+    this.setData({ "form.text": this.valueDraft });
     this.refresh();
   },
 
+  onNoteKeyboardHeight(e){
+    const height = Math.max(0, Number(e.detail.height) || 0);
+    if (height === this.data.noteKeyboardHeight) return;
+    this.setData({ noteKeyboardHeight: height }, () => {
+      this.measureDock();
+      if (height) this.scrollToFocus("noteInput");
+    });
+  },
+
+  onNoteBlur(){
+    if (this.data.noteKeyboardHeight) this.setData({ noteKeyboardHeight: 0 }, () => this.measureDock());
+  },
+
   onNoteInput(e){
-    this.setData({ "form.note": String(e.detail.value == null ? "" : e.detail.value) });
+    this.noteTouched = true;
+    const raw = String(e.detail.value == null ? "" : e.detail.value);
+    const note = raw.slice(0, weight.WT_NOTE_MAX);
+    this.setData({ "form.note": note });
     this.refresh();
+    if (raw.length > weight.WT_NOTE_MAX) wx.showToast({ title: this.data.L.add.noteTruncated, icon: "none" });
+    return note;
   },
 
   onToggleNote(){
@@ -427,9 +483,11 @@ Page({
     const key = e.currentTarget.dataset.key;
     const L = i18n.ns("weight");
     this.setData({ unitOpen: false });
-    if (!key || key === this.data.form.unit) return;
+    if (!key) return;
+    if (key === this.data.form.unit){ this.unitTouched = true; return; }
     const text = String(this.valueDraft || "").trim();
     if (!text){
+      this.unitTouched = true;
       this.setData({ "form.unit": key, "form.unitName": unitNameOf(L, key), "form.unitShort": L.unit[key] });
       this.refresh();
       return;
@@ -442,6 +500,7 @@ Page({
       cancelText: L.add.cancel,
       success: function(res){
         if (!res.confirm) return;             // 取消 → 单位与数值都不变
+        self.unitTouched = true;
         self.setData({ "form.unit": key, "form.unitName": unitNameOf(L, key), "form.unitShort": L.unit[key] });
         self.refresh();
       }
@@ -507,8 +566,16 @@ Page({
       if (editId){
         const arr = db.weights;
         for (let i = 0; i < arr.length; i++){
-          if (arr[i] && arr[i].id === editId){ arr[i] = record; break; }
+          if (arr[i] && arr[i].id === editId){
+            const latest = weight.editRecord(arr[i], { text: text, unit: form.unit, date: form.date, note: form.note });
+            if (!latest.ok) return false;
+            record = latest.record;
+            source = arr[i].source;
+            arr[i] = record;
+            return storage.save(db);
+          }
         }
+        return false;
       } else {
         // ⚠️ **一天多条 → 直接新增**（不询问、不覆盖 · B3.1）
         db.weights.push(record);
@@ -533,7 +600,7 @@ Page({
   /* ---------------- 导航 ---------------- */
 
   /**
-   * **按来源返回**（F-02-AC-22 · D-203 · 保存与取消**走同一条路**）。
+   * 保存成功后的去向（F-02-AC-22 · D-203）。取消使用原页面栈。
    * ============================================================================
    * - **编辑** → 回**详情页**（F-02-AC-23「编辑…保存 → 详情返回」）；
    * - **有来源标记**（`home` / `list` / `stats`）→ 回**来源页**
@@ -561,7 +628,14 @@ Page({
    * ⚠️ 取消**不写盘**（一条记录都不产生），也不清空来源页的状态。
    */
   onCancel(){
-    this.goBackBySource();
+    if (this.data.unitOpen){ this.onCloseUnit(); return; }
+    const pages = (typeof getCurrentPages === "function") ? getCurrentPages() : [];
+    if (pages.length > 1){ wx.navigateBack(); return; }
+    if (this.editingId || this.from === "home" || this.from === "list" || this.from === "stats"){
+      this.goBackBySource();
+      return;
+    }
+    wx.redirectTo({ url: "/pages/overview/index" });
   },
 
   /**
@@ -592,9 +666,15 @@ Page({
     this.pendingVoice = null;
     this.voiceSource = "";
     this.dateTouched = false;
+    this.unitTouched = false;
+    this.noteTouched = false;
+    const today = todayISO();
+    const unit = weight.normSettings(core.getDB().weightSettings).unit;
+    const labels = i18n.ns("weight");
     this.setData({
-      form: Object.assign({}, this.data.form, { text: "", note: "", err: "", notice: "" }),
-      canSave: false
+      form: { text: "", note: "", date: today, unit: unit, unitName: unitNameOf(labels, unit), unitShort: labels.unit[unit], err: "", notice: "" },
+      today: today, dateOptions: dateOptions(labels, today), notFound: !!this.editingId, editing: false,
+      unitOpen: false, noteOpen: false, noteFocused: false, noteToggleText: labels.add.noteAdd, canSave: false
     });
     this.refresh();
   }

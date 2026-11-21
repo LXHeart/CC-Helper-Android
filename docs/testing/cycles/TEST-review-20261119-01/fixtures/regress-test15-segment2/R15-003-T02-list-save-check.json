@@ -1,0 +1,13 @@
+{
+  "source": true,
+  "form": true,
+  "closed": true,
+  "sameListPage": true,
+  "today": true,
+  "onlyOne": true,
+  "untouched": true,
+  "noDue": true,
+  "newVisible": true,
+  "mainExact": true,
+  "writes": true
+}

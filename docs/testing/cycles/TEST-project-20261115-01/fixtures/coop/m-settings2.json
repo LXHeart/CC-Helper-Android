@@ -1,0 +1,47 @@
+{
+ "path": "pages/settings/index",
+ "sel": {
+  ".chip": [
+   {
+    "left": 16,
+    "top": 14,
+    "width": 78,
+    "height": 44,
+    "text": "保质期",
+    "cls": "chip on"
+   },
+   {
+    "left": 104,
+    "top": 14,
+    "width": 64,
+    "height": 44,
+    "text": "记账",
+    "cls": "chip"
+   },
+   {
+    "left": 178,
+    "top": 14,
+    "width": 64,
+    "height": 44,
+    "text": "待办",
+    "cls": "chip"
+   },
+   {
+    "left": 252,
+    "top": 14,
+    "width": 78,
+    "height": 44,
+    "text": "瘦了么",
+    "cls": "chip"
+   },
+   {
+    "left": 16,
+    "top": 68,
+    "width": 64,
+    "height": 44,
+    "text": "通用",
+    "cls": "chip"
+   }
+  ]
+ }
+}

@@ -1,0 +1,7 @@
+{
+  "ok": true,
+  "files": 17,
+  "changed_files": [],
+  "qa_reference": "qa-a1-test-close-baseline.json",
+  "qa_aggregate": "85df777eaf58b92b31dbae4046906fb8f880e3c9260fd67ba36bb6cf1fb9ebcb"
+}

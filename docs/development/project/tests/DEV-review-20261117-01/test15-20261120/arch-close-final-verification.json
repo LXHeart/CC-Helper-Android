@@ -1,0 +1,41 @@
+[
+  {
+    "command": [
+      "python3",
+      "/Users/LXH/.codex/skills/fused-mp-dev-team/scripts/baseline_manifest.py",
+      "--root",
+      "/Users/LXH/claude/CC Helper",
+      "--verify",
+      "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/test15-production-baseline.json"
+    ],
+    "exit_code": 0,
+    "stdout": "{\n  \"schema\": \"fused-file-baseline-v1\",\n  \"ok\": true,\n  \"changed_files\": [],\n  \"aggregate_sha256\": \"24a3b80490a01103ed61b98918240e22bb82c205ac25c47cb9855952a82ca213\"\n}\n",
+    "stderr": ""
+  },
+  {
+    "command": [
+      "python3",
+      "/Users/LXH/.codex/skills/fused-mp-dev-team/scripts/baseline_manifest.py",
+      "--root",
+      "/Users/LXH/claude/CC Helper",
+      "--verify",
+      "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/arch-close-doc-baseline.json"
+    ],
+    "exit_code": 0,
+    "stdout": "{\n  \"schema\": \"fused-file-baseline-v1\",\n  \"ok\": true,\n  \"changed_files\": [],\n  \"aggregate_sha256\": \"31667f86d5aa219ae99b6463ac05d394c2e64306ed961787ad69380a39c02b2b\"\n}\n",
+    "stderr": ""
+  },
+  {
+    "command": [
+      "python3",
+      "/Users/LXH/.codex/skills/fused-mp-dev-team/scripts/baseline_manifest.py",
+      "--root",
+      "/Users/LXH/claude/CC Helper",
+      "--verify",
+      "docs/development/project/tests/DEV-review-20261117-01/test15-20261120/arch-close-input-baseline.json"
+    ],
+    "exit_code": 0,
+    "stdout": "{\n  \"schema\": \"fused-file-baseline-v1\",\n  \"ok\": true,\n  \"changed_files\": [],\n  \"aggregate_sha256\": \"72feeee9bacc373e6ec3b87b37500db8092cfdbc4a2b644f2db056a8b6f2f7d1\"\n}\n",
+    "stderr": ""
+  }
+]

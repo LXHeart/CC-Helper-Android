@@ -1,0 +1,4 @@
+{
+  "status": 0,
+  "out": "{\"ok\": true, \"tool\": \"simulator_screenshot\", \"clientName\": \"Codex\", \"result\": {\"success\": true, \"path\": \"/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/round-1-e1/TC025-e1-todo-null-V01.png\", \"imageWidth\": 608, \"imageHeight\": 1316}}\n"
+}

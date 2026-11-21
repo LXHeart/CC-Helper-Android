@@ -1,0 +1,78 @@
+{
+  "rects": [
+    {
+      "id": "",
+      "dataset": {},
+      "left": 131,
+      "right": 359,
+      "top": 598,
+      "bottom": 654,
+      "width": 228,
+      "height": 56
+    },
+    {
+      "id": "",
+      "dataset": {},
+      "left": 0,
+      "right": 375,
+      "top": 392,
+      "bottom": 721,
+      "width": 375,
+      "height": 329
+    },
+    {
+      "id": "",
+      "dataset": {},
+      "scrollLeft": 0,
+      "scrollTop": 0,
+      "scrollWidth": 375,
+      "scrollHeight": 876
+    }
+  ],
+  "system": {
+    "brand": "devtools",
+    "model": "iPhone 12/13 mini",
+    "system": "iOS 10.0.1",
+    "platform": "devtools",
+    "benchmarkLevel": -1,
+    "pixelRatio": 3,
+    "screenWidth": 375,
+    "screenHeight": 812,
+    "windowWidth": 375,
+    "windowHeight": 721,
+    "statusBarHeight": 47,
+    "safeArea": {
+      "top": 47,
+      "left": 0,
+      "right": 375,
+      "bottom": 778,
+      "width": 375,
+      "height": 731
+    },
+    "language": "zh_CN",
+    "version": "8.0.5",
+    "fontSizeSetting": 16,
+    "SDKVersion": "3.18.0",
+    "host": {
+      "env": "WeChat"
+    },
+    "enableDebug": false,
+    "mode": "default",
+    "deviceOrientation": "portrait",
+    "bluetoothEnabled": true,
+    "locationEnabled": true,
+    "wifiEnabled": true,
+    "albumAuthorized": true,
+    "cameraAuthorized": true,
+    "locationAuthorized": true,
+    "microphoneAuthorized": true,
+    "notificationAuthorized": true,
+    "notificationAlertAuthorized": true,
+    "notificationBadgeAuthorized": true,
+    "notificationSoundAuthorized": true,
+    "phoneCalendarAuthorized": true,
+    "bluetoothAuthorized": true,
+    "locationReducedAccuracy": true,
+    "devicePixelRatio": 3
+  }
+}

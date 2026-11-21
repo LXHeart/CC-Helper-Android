@@ -1,0 +1,71 @@
+{
+  "source": "qa-b2-input-L.png",
+  "source_sha256": "3d2ccaf4b246f6f547bbe130ada95ade6fdfd94144e0ed8d6e4b198de2c04ede",
+  "method": "QA independently recomputed per-cell RGBA equality on author original files, not own native execution",
+  "files": [
+    {
+      "file": "mini-b-02-large-1.png",
+      "width": 1334,
+      "height": 1000,
+      "rgba_equal": true,
+      "sha256": "445092ea48d98ed0b744832ab33d5a80dd597c519ff34eea14fbacf3cf9bd81f"
+    },
+    {
+      "file": "mini-b-02-large-2.png",
+      "width": 1333,
+      "height": 1000,
+      "rgba_equal": true,
+      "sha256": "2eeb064c02a40e4db7cdf6ee3fa34483f3f5a9082b34013cf06d83d9c7a596cf"
+    },
+    {
+      "file": "mini-b-02-large-3.png",
+      "width": 1333,
+      "height": 1000,
+      "rgba_equal": true,
+      "sha256": "c56be6e1f509b189b247480dc3a8a29435a5efbe03ac2e8eacbe5defdc78e67b"
+    },
+    {
+      "file": "mini-b-02-large-4.png",
+      "width": 1334,
+      "height": 1000,
+      "rgba_equal": true,
+      "sha256": "bd0749e51c08f9e8bcc34fe68e0144744e446e977d57d2812aa0419c8a5f78a8"
+    },
+    {
+      "file": "mini-b-02-large-5.png",
+      "width": 1333,
+      "height": 1000,
+      "rgba_equal": true,
+      "sha256": "c4c10aff3222a49b515219646371300d9086c3f17803788b9dcfe64677264201"
+    },
+    {
+      "file": "mini-b-02-large-6.png",
+      "width": 1333,
+      "height": 1000,
+      "rgba_equal": true,
+      "sha256": "2eeb064c02a40e4db7cdf6ee3fa34483f3f5a9082b34013cf06d83d9c7a596cf"
+    },
+    {
+      "file": "mini-b-02-large-7.png",
+      "width": 1334,
+      "height": 1000,
+      "rgba_equal": true,
+      "sha256": "eb83afbf720e66ea639b21438b1ff53cdf10c8281246ed526b64570a4670e41a"
+    },
+    {
+      "file": "mini-b-02-large-8.png",
+      "width": 1333,
+      "height": 1000,
+      "rgba_equal": true,
+      "sha256": "2eeb064c02a40e4db7cdf6ee3fa34483f3f5a9082b34013cf06d83d9c7a596cf"
+    },
+    {
+      "file": "mini-b-02-large-9.png",
+      "width": 1333,
+      "height": 1000,
+      "rgba_equal": true,
+      "sha256": "8b065918cced5e88f4f8385028d5a28e86255b8fb48c547d4778103bd50ac103"
+    }
+  ],
+  "reassembled_equal": true
+}

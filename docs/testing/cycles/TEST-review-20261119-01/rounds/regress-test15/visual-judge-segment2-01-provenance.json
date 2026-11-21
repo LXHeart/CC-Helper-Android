@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "reader": "/root/test15_regression_visual1",
+  "savedBy": "/root",
+  "imageChannel": "functions.view_image native pixels actually read",
+  "baseline": {
+    "sourceBaseline": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/inputs/regression-test15-20261120/source-baseline.json",
+    "sourceBaselineSha256": "aa07cafb5a62aba6ab0bd184de39d64dab41d275cf13291e89dbabfeda9c80e5",
+    "runtime": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment2/compiled-runtime.json",
+    "environment": "IDE20224 / official automator0.13.0 / SDK3.18.0 / window375x721; actual TEST15 build; no code fixes"
+  },
+  "manifest": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/dispatch/regression-test15-visual2-01.json",
+  "manifestSha256": "228456f461cbb6a5ea6b37647c9546ee45b333a0ad1a7a0a26bdc7ee1396440e",
+  "response": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/rounds/regress-test15/visual-judge-segment2-01-20261120.jsonl",
+  "responseSha256": "11f90aceae2a102685cd3f4e1a977a56d42a7e0a780f155e243c3470fe3b96c7",
+  "counts": {
+    "pass": 6
+  },
+  "checkedAt": "2026-11-20T19:39:00.558612+08:00",
+  "mechanicalNote": "Pack helper rejected object baseline; root verified original unchanged manifest manually, no altered visual response"
+}

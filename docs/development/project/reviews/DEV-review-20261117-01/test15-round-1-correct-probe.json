@@ -1,0 +1,49 @@
+{
+  "startedAt": "2026-11-20T03:40:46.770Z",
+  "node": "v22.22.3",
+  "method": "Node; real modules with synthetic external wx boundary",
+  "checks": [
+    {
+      "name": "C01 calendar boundaries, numeric compatibility and strict export qualification",
+      "status": "PASS",
+      "observed": {
+        "leapMonthFen": 12345,
+        "crossYearMonthFen": 100,
+        "unknownDateExcluded": true,
+        "stringMA7": 66250,
+        "duplicateIdRejected": true
+      }
+    },
+    {
+      "name": "C02 corrupted todo refuses callback and exports; same source recovery preserves legacy compatibility",
+      "status": "PASS",
+      "observed": {
+        "refusedCallback": true,
+        "rejectedArtifact": true,
+        "rawExact": true,
+        "recoveredLegacySource": true
+      }
+    },
+    {
+      "name": "C03 failed combined scan restores ordinary and final flags; callback error does not poison the next write",
+      "status": "PASS",
+      "observed": {
+        "failureHits": 1,
+        "previewNotShared": true,
+        "bothFlagsRestored": true,
+        "callbackThrowContained": true,
+        "subsequentWriteRetainsOriginalItems": true
+      }
+    },
+    {
+      "name": "C04 export reread initializing window retains the existing no-write admission rule",
+      "status": "PASS",
+      "observed": {
+        "duringRead": "ordinary write rejected with existing failure feedback",
+        "afterReadRetry": "saved 15",
+        "classification": "observed boundary; architecture 3.1 initializing prohibition, not a new blocker"
+      }
+    }
+  ],
+  "finishedAt": "2026-11-20T03:40:46.849Z"
+}

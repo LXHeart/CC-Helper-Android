@@ -1,0 +1,96 @@
+{
+  "run": "E2-20261119-01/TC024-final",
+  "completedAt": "2026-11-19T21:30:06.622925+00:00",
+  "dispatch": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/dispatch/analytics-final-supplement.md",
+  "scope": [
+    "expiry/F-05-AC-04/a2",
+    "expiry/F-05-AC-04/a3",
+    "one ordinary threshold action after off"
+  ],
+  "results": {
+    "a2": "PASS",
+    "a3": "PASS",
+    "ordinaryEventSuppression": "PASS",
+    "wholeTC024": "FAIL unchanged: existing todo003 and expiry004"
+  },
+  "failureEvidence": {
+    "rawAnalytics": true,
+    "uiChecked": true,
+    "samePage": true,
+    "k6Exact": true,
+    "faultCount": 1,
+    "eventCount": 0,
+    "toasts": [
+      "保存失败，请重试"
+    ],
+    "pending": null
+  },
+  "successEvidence": {
+    "samePage": true,
+    "heldRawAnalytics": true,
+    "heldEvents": 0,
+    "writeCallbackEnterSeq": 15,
+    "writeCallbackExitSeq": 17,
+    "eventSeq": 19,
+    "callbackEnterBeforeEvent": true,
+    "callbackExitBeforeEvent": true,
+    "callbackRawAnalytics": false,
+    "eventRawAnalytics": false,
+    "eventCount": 1,
+    "eventName": "analytics_toggle",
+    "payload": {
+      "session_id": "s-30fc06a1",
+      "device_id": "TR19-E2-final-device",
+      "enabled": "false"
+    },
+    "deviceIdCorrect": true,
+    "enabledCorrect": true,
+    "noItemCount": true,
+    "noBusinessContentOrKey": true,
+    "rawAnalytics": false,
+    "uiChecked": false,
+    "recordsExact": true,
+    "otherKeysExact": true,
+    "ordinaryThreshold": 15,
+    "ordinaryAnalytics": false,
+    "ordinaryEvents": [],
+    "externalAttempts": [],
+    "pending": null
+  },
+  "coldEvidence": {
+    "analyticsFalse": true,
+    "threshold15": true,
+    "k6Same": true
+  },
+  "payloadApplicability": {
+    "actual": {
+      "session_id": "s-30fc06a1",
+      "device_id": "TR19-E2-final-device",
+      "enabled": "false"
+    },
+    "source": "docs/requirements/expiry/prd.md:1319,1393,1395; DoD57",
+    "session_id": "required common context; retained exactly; not an item_count exemption violation"
+  },
+  "preflight": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-e2/TC024-final-preflight.json",
+  "restoration": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-e2/analytics-final-supplement-restoration.json",
+  "release": {
+    "at": "2026-11-19T21:30:06.622925+00:00",
+    "ownedControllerProcesses": [],
+    "pendingFile": {},
+    "snapshotModes": {
+      "TC024-final-private-k6-original.json": "0o600",
+      "TC024-final-private-extra-original.json": "0o600",
+      "TC024-final-private-index.patch": "0o600"
+    },
+    "GUI": "released",
+    "CLI": "released",
+    "automator": "disconnected",
+    "IDE": "left open"
+  },
+  "resultsFile": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/rounds/round-1/results-mini-e2-20261119-01.md",
+  "oldFinalCheckPreserved": true,
+  "newFailures": [],
+  "independentVisualRequired": false,
+  "externalBoundary": "controlled reportEvent no actual outbound; not backend delivery acceptance",
+  "resourceOwnership": "released"
+}

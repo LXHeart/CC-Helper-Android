@@ -1,0 +1,36 @@
+COMMAND: node --test --test-name-pattern=F03-AC12 miniprogram/tests/review-a1-pages.test.js
+EXIT_CODE: 1
+TAP version 13
+# Subtest: TC-review-004 F03-AC12 undo write failure preserves task/child/count and permits retry
+not ok 1 - TC-review-004 F03-AC12 undo write failure preserves task/child/count and permits retry
+  ---
+  duration_ms: 72.203291
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/review-a1-pages.test.js:82:45'
+  failureType: 'testCodeFailure'
+  error: 'F03-AC12: failed undo must retain a usable retry for the same task and generated child'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: ~
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (/Users/LXH/claude/CC Helper/miniprogram/tests/review-a1-pages.test.js:97:24)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: TC-review-004 F03-AC12 uncomplete write failure preserves task/child/count and permits retry
+ok 2 - TC-review-004 F03-AC12 uncomplete write failure preserves task/child/count and permits retry
+  ---
+  duration_ms: 7.608167
+  type: 'test'
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 1
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 143.3655

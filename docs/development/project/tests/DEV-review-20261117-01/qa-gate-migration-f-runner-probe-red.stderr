@@ -1,0 +1,3 @@
+Error: runner did not await or distinguish rejection: {"CHECKS":5,"failures":["sync-fail → sentinel sync","async-fail → sentinel async"],"seen":["sync","async","after-await"]}
+    at evalmachine.<anonymous>:28:11
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)

@@ -35,7 +35,9 @@ Page({
     /** —— 压缩 —— */
     targetKB: "200",
     actualKB: null, ok: null, tries: 0,
-    actualText: "", resultText: "", adviceText: "",
+    actualText: "", resultText: "", adviceText: "", triesText: "",
+    compressHint: "", compressError: "", targetError: "", resultPath: "",
+    compressing: false, picking: false, imageReady: false, saving: false,
     /** —— 尺寸格式 —— */
     rw: 0, rh: 0, fmtIdx: 0,
     fmtList: [],
@@ -43,24 +45,38 @@ Page({
     keep: true,
     /** —— 水印 —— */
     wtext: "", pos: "br", opacity: 35, size: 5,
-    positions: ["tl","tc","tr","ml","mc","mr","bl","bc","br"]
+    positions: ["tl","tc","tr","ml","mc","mr","bl","bc","br","tile"]
   },
 
   onLoad(options){
+    this._generation = 0;
+    this._pickGeneration = 0;
+    this._unloaded = false;
+    this._tempPaths = new Set();
     const mode = (options && options.mode) || "compress";
     const L = i18n.ns("kit");
     this.setData({
       L: L,
       mode: mode,
+      compressHint: i18n.fmt(L.img.compressHint, { n: 5 }),
       fmtList: kit.OUTPUT_FORMATS.map(function(f){ return f.toUpperCase(); }),
       presets: kit.SIZE_PRESETS.map(function(p){
         return { id: p.id, name: L.sizePresets[p.id] || p.id, w: p.w, h: p.h };
       }),
-      positions: ["tl","tc","tr","ml","mc","mr","bl","bc","br"]
+      positions: ["tl","tc","tr","ml","mc","mr","bl","bc","br","tile"]
     });
   },
 
   onReady(){ this.initCanvas(); },
+
+  onUnload(){
+    this._unloaded = true;
+    this._pickGeneration++;
+    this.invalidateCompress(false);
+    this.img = null;
+    this.canvas = null;
+    this.ctx = null;
+  },
 
   onShow(){
     fmt.setNavTitle("kit.items." + (this.data.mode || "compress") + ".name");
@@ -76,6 +92,7 @@ Page({
   initCanvas(after){
     const self = this;
     wx.createSelectorQuery().in(this).select("#cv").fields({ node:true, size:true }).exec(function(res){
+      if (self._unloaded) return;
       if (!res || !res[0] || !res[0].node){ if (after) after(false); return; }
       self.canvas = res[0].node;
       self.ctx = self.canvas.getContext("2d");
@@ -87,51 +104,54 @@ Page({
   /* ---------------- 选图 ---------------- */
 
   onPick(){
+    if (this.data.saving || this._unloaded) return;
     const self = this;
+    const selection = ++this._pickGeneration;
+    this.invalidateCompress();
+    this.setData({ picking: true });
     kitimg.pickImages(1).then(function(list){
+      if (self._unloaded || selection !== self._pickGeneration) return;
       const it = list[0];
-      if (!it) return;
+      if (!it){ self.setData({ picking: false }); return; }
       const fit = kit.fitWithin(it.w, it.h, kit.MAX_SIDE);
       const L = i18n.ns("kit");
-      self.img = { path: it.path, w: it.w, h: it.h, fit: fit };
-      self.setData({
-        hasImg: true,
+      const source = { path: it.path, w: it.w, h: it.h, fit: fit };
+      self.img = source;
+      const update = {
+        hasImg: true, imageReady: false, picking: false,
         origW: it.w, origH: it.h,
         origText: i18n.fmt(L.img.original, { w: it.w, h: it.h }),
         shrunkText: fit.shrunk ? i18n.fmt(L.img.shrunk, { max: kit.MAX_SIDE }) : ""
-      });
-      if (self.data.mode === "resize"){
-        self.setData({ rw: fit.w, rh: fit.h, keep: true });
-      }
-      self.decodeAndDraw();
+      };
+      if (self.data.mode === "resize") Object.assign(update, { rw: fit.w, rh: fit.h, keep: true });
+      self.setData(update, function(){ self.decodeAndDraw(source); });
     }).catch(function(err){
+      if (self._unloaded || selection !== self._pickGeneration) return;
+      self.setData({ picking: false });
       const code = (err && err.message) || "";
-      // ⚠️ **用户取消不是错误** → 静默回到空态，不弹提示（F02 异常边界①）。
       if (code === kitimg.ERR.PICK_CANCEL) return;
       const L = i18n.ns("kit");
-      if (code === kitimg.ERR.UNSUPPORTED){ wx.showToast({ title: L.toast.unsupported, icon:"none" }); return; }
-      wx.showToast({ title: L.toast.pickFailed, icon:"none" });
+      wx.showToast({ title: code === kitimg.ERR.UNSUPPORTED ? L.toast.unsupported : L.toast.pickFailed, icon:"none" });
     });
   },
 
-  decodeAndDraw(){
+  decodeAndDraw(source){
     const self = this;
-    const decode = function(){
-      kitimg.decode(self.canvas, self.img.path).then(function(d){
-        self.img.img = d.img;
-        self.draw();
-      }).catch(function(){
-        wx.showToast({ title: i18n.ns("kit").toast.pickFailed, icon:"none" });
-      });
+    const current = function(){ return !self._unloaded && self.img === source; };
+    const failed = function(){
+      if (current()) wx.showToast({ title: i18n.ns("kit").toast.pickFailed, icon:"none" });
     };
-    // ⚠️ **首次选图时画布还不存在**（它在 `wx:else` 分支里）→ 必须**等画布就绪后再解码**。
-    //   旧写法 `if (!this.canvas){ this.initCanvas(); return; }` → initCanvas 是异步的，
-    //   `return` 之后**解码根本没执行** → 用户选完图看到**一片空白**（第二次选才正常）。
+    const decode = function(){
+      if (!current()) return;
+      kitimg.decode(self.canvas, source.path).then(function(d){
+        if (!current()) return;
+        source.img = d.img;
+        self.draw();
+        self.setData({ imageReady: true });
+      }).catch(failed);
+    };
     if (!this.canvas){
-      this.initCanvas(function(ok){
-        if (ok) decode();
-        else wx.showToast({ title: i18n.ns("kit").toast.pickFailed, icon:"none" });
-      });
+      this.initCanvas(function(ok){ if (ok) decode(); else failed(); });
       return;
     }
     decode();
@@ -156,7 +176,7 @@ Page({
     cv.height = h;
     const ctx = this.ctx;
     ctx.clearRect(0, 0, w, h);
-    if (mode === "resize" && this.data.fmtIdx === 0){
+    if (mode !== "resize" || this.data.fmtIdx === 0){
       // ⚠️ 输出 JPG 时透明区域会自动变黑 → 先铺白（F03 提示语）。
       ctx.fillStyle = "#FFFFFF";
       ctx.fillRect(0, 0, w, h);
@@ -168,7 +188,7 @@ Page({
     this.setData({ canvasW: Math.round(w * scale), canvasH: Math.round(h * scale) });
   },
 
-  /** 水印：位置码 = 「行 + 列」两字母（tl/tc/tr/ml/mc/mr/bl/bc/br）。 */
+  /** 水印：九宫格单点，或固定30度、隔行错半列的平铺。 */
   drawWatermark(ctx, w, h){
     const text = this.data.wtext;
     if (!text) return;
@@ -183,6 +203,24 @@ Page({
     ctx.textBaseline = "middle";
     const m = size;
     const tw = ctx.measureText(text).width;
+    if (this.data.pos === "tile"){
+      const stepX = tw + size * 2, stepY = size * 3;
+      // 在旋转后的坐标系覆盖整张图，长图/横图也不会漏掉边角。
+      const halfW = (w * Math.cos(Math.PI / 6) + h * Math.sin(Math.PI / 6)) / 2;
+      const halfH = (w * Math.sin(Math.PI / 6) + h * Math.cos(Math.PI / 6)) / 2;
+      ctx.translate(w / 2, h / 2);
+      ctx.rotate(-Math.PI / 6);
+      let rowIndex = 0;
+      for (let y = -halfH - size; y <= halfH + size; y += stepY, rowIndex++){
+        const offset = (rowIndex % 2) * stepX / 2;
+        for (let x = -halfW - stepX + offset; x <= halfW + stepX; x += stepX){
+          ctx.strokeText(text, x, y);
+          ctx.fillText(text, x, y);
+        }
+      }
+      ctx.restore();
+      return;
+    }
     let x = m, y = h - m - size / 2;
     if (row === "t") y = m + size / 2;
     else if (row === "m") y = (h - size) / 2;
@@ -195,64 +233,106 @@ Page({
 
   /* ---------------- 压缩 ---------------- */
 
-  onTargetKB(e){
-    this.setData({ targetKB: e.detail.value, actualKB: null, ok: null, tries: 0 });
+  targetValid(value){
+    return /^\d+$/.test(String(value)) && Number(value) >= 10 && Number(value) <= 5000;
   },
 
-  /** 试压一次：**逐档降 quality 迭代，最多 5 次**（KIT-B9）。 */
+  discardTemp(path){
+    if (!path || path === this._savingPath || !this._tempPaths || !this._tempPaths.has(path)) return;
+    this._tempPaths.delete(path);
+    return kitimg.releaseWorkFile(path);
+  },
+
+  invalidateCompress(update){
+    this._generation = (this._generation || 0) + 1;
+    this.compressedResult = null;
+    if (this._tempPaths) Array.from(this._tempPaths).forEach(this.discardTemp.bind(this));
+    if (update !== false && !this._unloaded){
+      this.setData({ actualKB: null, ok: null, tries: 0, actualText: "", resultText: "",
+        adviceText: "", triesText: "", resultPath: "", compressError: "", compressing: false });
+    }
+  },
+
+  onTargetKB(e){
+    this.invalidateCompress();
+    this.setData({ targetKB: e.detail.value,
+      targetError: this.targetValid(e.detail.value) ? "" : i18n.ns("kit").img.targetInvalid });
+  },
+
+  /** 每次最多五档；保存的结果必须属于当前图片和目标。 */
   onTryCompress(){
-    const self = this;
-    if (!this.img){ return; }
-    const L = i18n.ns("kit");
-    const plan = kit.squeezePlan(Number(this.data.targetKB));
-    if (!plan){
-      wx.showToast({ title: L.toast.nothingToSave, icon:"none" });
+    if (this._unloaded || !this.img || !this.data.imageReady || this.data.picking || this.data.saving || this.data.compressing) return;
+    this.invalidateCompress();
+    if (!this.targetValid(this.data.targetKB)){
+      this.setData({ targetError: i18n.ns("kit").img.targetInvalid });
       return;
     }
-    const steps = plan.steps;
-    let i = 0;
+    const self = this;
+    const generation = this._generation;
+    const source = this.img;
+    const plan = kit.squeezePlan(Number(this.data.targetKB));
+    const steps = plan.steps.slice(0, Math.min(5, plan.maxTries));
+    const current = function(){ return !self._unloaded && self._generation === generation && self.img === source; };
+    let tries = 0, best = null;
+    this.setData({ compressing: true, targetError: "" });
     const step = function(){
-      if (i >= steps.length){ self.finishCompress(plan, false); return; }
-      const q = steps[i];
-      i++;
+      if (!current()) return;
+      const quality = steps[tries++];
+      self.setData({ tries: tries });
       self.draw();
-      kitimg.exportCanvas(self.canvas, "jpg", q).then(function(path){
-        return self.fileSize(path).then(function(size){
-          self.tries++;
-          self.lastPath = path;
-          self.actual = size / 1024;
-          if (self.actual <= plan.targetKB){ self.finishCompress(plan, true); return; }
-          step();
+      kitimg.exportWorkCanvas(self.canvas, "jpg", quality).then(function(path){
+        if (!current()) return kitimg.releaseWorkFile(path);
+        return Promise.all([self.fileSize(path).catch(() => 0), kitimg.getImageInfo(path).catch(() => null)]).then(function(values){
+          self._tempPaths.add(path);
+          if (!current()){ self.discardTemp(path); return; }
+          if (!values[0] || !values[1]) throw new Error("invalidArtifact");
+          const result = { path: path, bytes: values[0], width: values[1].w, height: values[1].h,
+            quality: quality, tries: tries, generation: generation, targetKB: plan.targetKB };
+          if (!best || result.bytes < best.bytes){
+            if (best) self.discardTemp(best.path);
+            best = result;
+          } else self.discardTemp(path);
+          if (best.bytes <= plan.targetKB * 1024 || tries >= steps.length){
+            best.tries = tries;
+            self.finishCompress(best);
+          } else step();
         });
-      }).catch(function(){ self.finishCompress(plan, false); });
+      }).catch(function(){
+        if (!current()) return;
+        self.invalidateCompress();
+        self.setData({ tries: tries, compressError: i18n.ns("kit").img.compressError });
+      });
     };
     step();
   },
 
   fileSize(path){
-    return new Promise(function(resolve){
+    return new Promise(function(resolve, reject){
       wx.getFileInfo({
         filePath: path,
-        success: function(res){ resolve(res.size || 0); },
-        fail: function(){ resolve(0); }
+        success: function(res){
+          const bytes = res && res.size;
+          if (typeof bytes !== "number" || !Number.isFinite(bytes) || bytes <= 0){ reject(new Error("invalidFileSize")); return; }
+          resolve(bytes);
+        },
+        fail: reject
       });
     });
   },
 
-  finishCompress(plan, ok){
+  finishCompress(result){
+    if (this._unloaded || result.generation !== this._generation) return;
     const L = i18n.ns("kit");
-    const actual = Math.round((this.actual || 0) * 10) / 10;
-    const w = this.img ? this.img.w : 0;
+    const actual = Math.ceil(result.bytes / 1024 * 10) / 10;
+    const ok = result.bytes <= result.targetKB * 1024;
+    const w = Math.max(result.width, result.height);
+    this.compressedResult = result;
     this.setData({
-      actualKB: actual,
-      ok: ok,
-      tries: this.tries || 0,
-      actualText: i18n.fmt(L.img.compressActual, { actual: actual, target: plan.targetKB }),
-      resultText: ok ? L.img.compressOk : i18n.fmt(L.img.compressFail, { target: plan.targetKB }),
-      adviceText: ok ? "" : i18n.fmt(L.img.compressClosest, {
-        actual: actual, w: w, w2: Math.round(w * 0.7)
-      }),
-      triesText: i18n.fmt(L.img.compressTries, { n: this.tries || 0 })
+      actualKB: actual, ok: ok, tries: result.tries, resultPath: result.path, compressing: false,
+      actualText: i18n.fmt(L.img.compressActual, { actual: actual, target: result.targetKB }),
+      resultText: ok ? L.img.compressOk : i18n.fmt(L.img.compressFail, { target: result.targetKB }),
+      adviceText: ok ? "" : i18n.fmt(L.img.compressClosest, { actual: actual, w: w, w2: Math.round(w * 0.7) }),
+      triesText: i18n.fmt(L.img.compressTries, { n: result.tries })
     });
   },
 
@@ -304,28 +384,56 @@ Page({
   onSave(){
     const self = this;
     const L = i18n.ns("kit");
-    if (!this.img){ return; }
-    const fmtIdx = this.data.mode === "resize" ? this.data.fmtIdx : 0;
-    const outFmt = kit.OUTPUT_FORMATS[fmtIdx] || "jpg";
-    const quality = this.data.mode === "compress" && this.lastPath ? 0.9 : 0.92;
-    this.draw();
-    kitimg.exportCanvas(this.canvas, outFmt, quality).then(function(path){
-      return kitimg.saveToAlbum(path);
-    }).then(function(){
-      wx.showToast({ title: L.img.save, icon:"none" });
+    if (this._unloaded || !this.img || !this.data.imageReady || this.data.picking || this.data.compressing || this.data.saving) return;
+    const compressed = this.data.mode === "compress";
+    const result = this.compressedResult;
+    const generation = this._generation;
+    const current = function(){ return !self._unloaded && self._generation === generation; };
+    if (compressed && (!result || result.generation !== generation)) return;
+    this.setData({ saving: true });
+    let output;
+    if (compressed){
+      this._savingPath = result.path;
+      output = this.fileSize(result.path).then(function(bytes){
+        if (!current() || self.compressedResult !== result) return null;
+        if (bytes !== result.bytes) throw new Error("changedFile");
+        return result.path;
+      }).catch(function(){
+        if (current()){
+          self.invalidateCompress();
+          self.setData({ compressError: L.img.compressRegenerate });
+        }
+        return null;
+      });
+    } else {
+      const fmtIdx = this.data.mode === "resize" ? this.data.fmtIdx : 0;
+      this.draw();
+      output = kitimg.exportWorkCanvas(this.canvas, kit.OUTPUT_FORMATS[fmtIdx] || "jpg", 0.92).then(function(path){
+        self._tempPaths.add(path);
+        if (!current()){ self.discardTemp(path); return null; }
+        return path;
+      });
+    }
+    output.then(function(path){
+      if (!path || !current()) return;
+      self._savingPath = path;
+      return kitimg.saveToAlbum(path).then(function(){
+        if (current()) wx.showToast({ title: L.img.save, icon:"none" });
+      });
     }).catch(function(err){
+      if (!current()) return;
       const code = (err && err.message) || "";
       if (code === kitimg.ERR.NO_PERMISSION){
-        // ⚠️ 权限被拒 → **单独文案 + 去设置引导**（不得与系统失败用同一句）。
         wx.showModal({
-          title: L.toast.noPermission,
-          content: L.toast.goSetting,
-          confirmText: L.toast.goSetting,
-          success: function(res){ if (res.confirm) kitimg.openSetting(); }
+          title: L.toast.noPermission, content: L.toast.goSetting, confirmText: L.toast.goSetting,
+          success: function(res){ if (res.confirm && current()) kitimg.openSetting(); }
         });
-        return;
-      }
-      wx.showToast({ title: L.toast.saveFailed, icon:"none" });
+      } else wx.showToast({ title: L.toast.saveFailed, icon:"none" });
+    }).then(function(){
+      const path = self._savingPath;
+      self._savingPath = null;
+      if (!self.compressedResult || self.compressedResult.path !== path) self.discardTemp(path);
+      if (!self._unloaded) self.setData({ saving: false });
     });
   }
 });

@@ -1,0 +1,11 @@
+--- miniprogram/utils/alerts.js
++++ miniprogram/utils/alerts.js
+@@ -75,7 +75,7 @@
+     const d = core.decorate(it);
+     if (d.status !== "expired") continue;       // 还没到期 → 等到期那天
+     if (dnd) continue;                          // 免打扰：静默挂起，不提示也不归档（CR-008）
+-    it.handledAt = Date.now();
++    void Date.now();
+     changed = true;
+     finalsOut.push(d);
+   }

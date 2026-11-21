@@ -1,0 +1,46 @@
+{
+  "author": "/root/visual_review_smoke",
+  "agent_type": "fused-mp-test-visual-judge",
+  "stored_verbatim_by": "/root",
+  "channel": "functions.view_image native pixels, attested in raw response",
+  "baseline": "inputs/source-baseline.json",
+  "sha256": "e070309ba45994b43185cc8d8329563fa394753138322bb1b3c037d4b6356fa3",
+  "business_criteria": 6,
+  "business_pass": 4,
+  "business_fail": 1,
+  "business_inconclusive": 1,
+  "gui": "not acquired",
+  "manifest": "fixtures/round-1-c/visual-candidates.json",
+  "images": [
+    {
+      "caseId": "C-V01",
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/round-1-c/TC026-a4-native-confirm-01-confirm.png",
+      "sha256": "2698ce6856c31b35101f8bc1bbdbcc153ee9d6c5738fa16687a200370215177d"
+    },
+    {
+      "caseId": "C-V02",
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/round-1-c/TC026-a7-nokey-visible-01-voice.png",
+      "sha256": "3d9d811576be2daa13a6c7b82bd2ce547b7cc0e05da26e4a319ad6444193d52f"
+    },
+    {
+      "caseId": "C-V03",
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/round-1-c/TC028-a4-populated-list-01-list.png",
+      "sha256": "251926a231b653539080287e31738df1a3fe22d3f91856738980bcb02a91ab83"
+    },
+    {
+      "caseId": "C-V04",
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/round-1-c/TC029-a4-hold-disabled-01-saving.png",
+      "sha256": "ef84e937b380c86e542877bb06475a5a1063ff432125bf84c28ed420e061c421"
+    },
+    {
+      "caseId": "C-V05",
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/round-1-c/TC042-a1-01-visible.png",
+      "sha256": "2f59e4379ace9deac246e4d99d358b8b70f5a59abd703a3200616af41296cbd9"
+    },
+    {
+      "caseId": "C-V06",
+      "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/round-1-c/TC026-a8-unit-selected-01-sheet.png",
+      "sha256": "22c247b554593f3843c17c77f7215fb46b1e26f066a278e9bc9ecedd48eaa30f"
+    }
+  ]
+}

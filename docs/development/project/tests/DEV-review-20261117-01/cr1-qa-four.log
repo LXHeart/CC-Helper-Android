@@ -1,0 +1,44 @@
+start 2026-11-18T20:30:56+08:00 
+command node --test '--test-name-pattern=pending repeated completion|TC-review-011-0[67]|分享失败不提示已分享' miniprogram/tests/review-a1-pages.test.js miniprogram/tests/review-b1-compression.test.js miniprogram/tests/t-todo-001-pages.test.js 
+node v22.22.3
+{
+  "schema": "fused-file-baseline-v1",
+  "ok": true,
+  "changed_files": [],
+  "aggregate_sha256": "0bdb3d36afaf78e2e4c8217e99bb6f20ac8b785aa969ec29e1a4076c615697f8"
+}
+TAP version 13
+# Subtest: TC-review-004 pending repeated completion then undo targets actual generated child, preserves B
+ok 1 - TC-review-004 pending repeated completion then undo targets actual generated child, preserves B
+  ---
+  duration_ms: 64.333625
+  type: 'test'
+  ...
+# Subtest: TC-review-011-06 target edits invalidate old result and invalid targets perform no export
+ok 2 - TC-review-011-06 target edits invalidate old result and invalid targets perform no export
+  ---
+  duration_ms: 16.836417
+  type: 'test'
+  ...
+# Subtest: TC-review-011-07 late export after target change is discarded and cannot enable save
+ok 3 - TC-review-011-07 late export after target change is discarded and cannot enable save
+  ---
+  duration_ms: 2.146666
+  type: 'test'
+  ...
+# Subtest: F-07 · **分享失败不提示已分享**（D-207）
+ok 4 - F-07 · **分享失败不提示已分享**（D-207）
+  ---
+  duration_ms: 12.78225
+  type: 'test'
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 4
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 124.885167
+end 2026-11-18T20:30:56+08:00 exit 0

@@ -1,0 +1,13 @@
+{
+  "queue": "main",
+  "outcome": "fail",
+  "admittedHeld": 1,
+  "secondClearDuringHold": true,
+  "blockNewKeyByUI": true,
+  "firstPendingCleared": true,
+  "done": "已清空全部数据：保质期物品与分类、记账账目、待办、体重记录、识别密钥，以及本次会话的草稿与语音临时结果，都已清掉。",
+  "maintenance": false,
+  "sixAbsent": true,
+  "keyPreserved": false,
+  "admittedFinal": null
+}

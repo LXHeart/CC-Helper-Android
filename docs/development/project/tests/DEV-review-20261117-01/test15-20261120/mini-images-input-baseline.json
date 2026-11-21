@@ -1,0 +1,84 @@
+{
+  "schema": "fused-file-baseline-v1",
+  "algorithm": "sha256(utf8(LF.join(sorted_path + \":\" + sha256(file_bytes))));no-final-LF",
+  "path_base": "project-root",
+  "root": "/Users/LXH/claude/CC Helper",
+  "files": [
+    {
+      "path": "miniprogram/i18n/index.js",
+      "size": 86145,
+      "sha256": "b27d046178a5ff63a78aaac6b2c6efee3e7e86d6a61605ce5178dde8af854f4a"
+    },
+    {
+      "path": "miniprogram/pages/kit/collage.js",
+      "size": 13297,
+      "sha256": "0bc96e64d8c535c7e07505e47b38b703f8a9a4a08a14ad50527344562c88574d"
+    },
+    {
+      "path": "miniprogram/pages/kit/collage.json",
+      "size": 69,
+      "sha256": "6f5e1c397ac05a903a639bdd6a5b11c3d1664710f27d59603f23855e8cb13d75"
+    },
+    {
+      "path": "miniprogram/pages/kit/collage.wxml",
+      "size": 6329,
+      "sha256": "cafa7a24c900b2ef85b33e602be36f727752b22f83071d41739be8cdaa1f6aa9"
+    },
+    {
+      "path": "miniprogram/pages/kit/collage.wxss",
+      "size": 3154,
+      "sha256": "96933ce9a5d90442c0bbc653b2a2aeafb60030e141ea1aab1e14478937ca95bd"
+    },
+    {
+      "path": "miniprogram/pages/kit/img.js",
+      "size": 16561,
+      "sha256": "99eb056ab01834bcc809bcd997cca633cc7177e90bae045ce51caab913479881"
+    },
+    {
+      "path": "miniprogram/pages/kit/img.json",
+      "size": 69,
+      "sha256": "6f5e1c397ac05a903a639bdd6a5b11c3d1664710f27d59603f23855e8cb13d75"
+    },
+    {
+      "path": "miniprogram/pages/kit/img.wxml",
+      "size": 6477,
+      "sha256": "01f0ed4be1ec7a37fc670bf72a294e8d592869394437388dd8f4714494c10f32"
+    },
+    {
+      "path": "miniprogram/pages/kit/img.wxss",
+      "size": 3580,
+      "sha256": "6ebee697a8ee250d49f53f9bafc83d11d5025aa39c8a8646b619c38f70eb95fb"
+    },
+    {
+      "path": "miniprogram/pages/kit/index.js",
+      "size": 3654,
+      "sha256": "ca2847199dec91ecfaac91407fb58eecc178c20543c1ea99ae2cd3f2ad43a106"
+    },
+    {
+      "path": "miniprogram/pages/kit/index.json",
+      "size": 69,
+      "sha256": "6f5e1c397ac05a903a639bdd6a5b11c3d1664710f27d59603f23855e8cb13d75"
+    },
+    {
+      "path": "miniprogram/pages/kit/index.wxml",
+      "size": 2276,
+      "sha256": "feb32524fbe5ae9cafcf09b0ca9c0fb7cf1bb36c24f708885abd7855f38726f1"
+    },
+    {
+      "path": "miniprogram/pages/kit/index.wxss",
+      "size": 3065,
+      "sha256": "00730b946f989ec3a659315687c587c87201f194784b890b29718d37eea8d250"
+    },
+    {
+      "path": "miniprogram/utils/kit-img.js",
+      "size": 8329,
+      "sha256": "f8b739c01cdd42aa4f9782b8b40eaf22eb415ee544289d90cdb1380ffa5216e2"
+    },
+    {
+      "path": "miniprogram/utils/work-files.js",
+      "size": 1550,
+      "sha256": "b89a4f6d6a786d88b8c9c5cb6354d42785f50290eb14939175c7fc36719f5c25"
+    }
+  ],
+  "aggregate_sha256": "7e5271efb6049e9f35f7e8e90f96b7fe80189780fc21c8732d15bafd9b62c2ef"
+}

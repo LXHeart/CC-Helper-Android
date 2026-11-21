@@ -1,0 +1,10 @@
+{
+  "result": "PASS",
+  "sameSettingsPage": 5309,
+  "sameIndependentPage": 5310,
+  "mixedReadError": true,
+  "bothExportsRefused": true,
+  "ordinaryWriteZero": true,
+  "legalAddFailRetryCompleteCold": true,
+  "clipboardBoundary": "controlled"
+}

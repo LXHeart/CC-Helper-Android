@@ -1,0 +1,35 @@
+{
+  "log": [
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795122058639,
+      "n": 1
+    },
+    {
+      "op": "getStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795122060336,
+      "n": 1
+    },
+    {
+      "op": "setStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "at": 1795122060337,
+      "n": 1,
+      "rule": "admitted-write"
+    }
+  ],
+  "counts": {
+    "getStorage:shelf-life-manager-v1_todo": 1,
+    "setStorage:shelf-life-manager-v1_todo": 1
+  },
+  "pending": [
+    {
+      "api": "setStorage",
+      "key": "shelf-life-manager-v1_todo",
+      "label": "admitted-write"
+    }
+  ],
+  "clipboard": []
+}

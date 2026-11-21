@@ -1,0 +1,16 @@
+{
+  "outcome": "fail",
+  "held": 1,
+  "maintenanceDuringHold": true,
+  "done": "",
+  "sixAbsent": false,
+  "item": {
+    "id": "TR19-B-item",
+    "name": "TR19A",
+    "cat": "c_food",
+    "directExpiry": "2026-11-20",
+    "createdAt": 1795091997750,
+    "demo": false,
+    "alerted": "0|1|3|T7"
+  }
+}

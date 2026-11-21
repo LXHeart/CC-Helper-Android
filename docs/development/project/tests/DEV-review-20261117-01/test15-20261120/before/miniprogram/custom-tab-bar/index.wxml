@@ -1,0 +1,33 @@
+<!-- 自绘底栏（保质期首页专用 · AS-1 方案 A：不再经 app.json 的 tabBar 挂载） -->
+<view class="tabbar">
+  <!-- ⚠️ **首项恒为已选中**（底栏只出现在保质期首页）→ 选中态是**静态类**，不再有 `selected` 同步：
+   *   ① 组件不再由框架挂载 → 页面拿不到实例 → 没有「谁设选中态」这回事；
+   *   ② `onTapFirst` 是**无操作**（点当前页 = 清页面栈 = 层级说谎）。 -->
+  <!-- ⚠️ **无障碍（UX-A-04 · 体验规范 §3.3.2）**：
+   *   `.slot` 是**有可见文字**的槽位（§3.3.4：文字本身就是名称）→ **不给它加 aria-label**（避免过度标注）
+   *   → 但它里面的 `<image>` 不在任何带 `aria-label` 的祖先内 → **`<image>` 自己带名称**。 -->
+  <view class="slot on" bindtap="onTapFirst" hover-class="slot-hover">
+    <image class="ico ico-on" src="/assets/icons/home.png" mode="aspectFit"
+           aria-role="img" aria-label="{{L.home}}" />
+    <text class="lbl lbl-on">{{L.home}}</text>
+  </view>
+
+  <!-- 中央悬浮按钮：**不是 tab**，点它 navigateTo 进添加页 -->
+  <view class="fab-slot">
+    <!-- ⚠️ **无障碍（UX-A-03 / UX-A-04 · 体验规范 §3.3.1 #24 / §3.3.2）**：
+    *   这个「+」是**纯图标**（只有 `<image>`，没有可见文字）→ 读屏只会读到「图片」。
+    *   → 父级挂 `aria-label`（「添加物品」）→ **子级 `<image>` 不再重复标注**
+    *     （§3.3.2 的规则：`<image>` 的可访问名称由父级可点元素承担）。 -->
+    <view class="fab" bindtap="onTapAdd" hover-class="fab-hover" aria-label="{{L.addLabel}}">
+      <image class="fab-ico" src="/assets/icons/plus.png" mode="aspectFit" />
+    </view>
+  </view>
+
+  <!-- ⚠️ **无障碍（UX-A-04）**：同首项 —— `.slot` 的可见文字已是名称 → `<image>` 自己带名称。
+   *   ⚠️ **设置槽位恒为未选中**（设置页是普通页，没有底栏）→ 不再有 `selected` 分支。 -->
+  <view class="slot" bindtap="onTapSettings" hover-class="slot-hover">
+    <image class="ico" src="/assets/icons/sliders.png" mode="aspectFit"
+           aria-role="img" aria-label="{{L.settings}}" />
+    <text class="lbl">{{L.settings}}</text>
+  </view>
+</view>

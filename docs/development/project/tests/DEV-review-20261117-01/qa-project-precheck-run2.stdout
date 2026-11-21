@@ -1,0 +1,57 @@
+=== 变异锚点离线预检 ===
+清单总数        : 661
+锚点可用        : 648
+锚点失配        : 13
+锚点不唯一      : 0
+目标文件不存在  : 0
+→ 死变异合计    : 13
+
+--- 死变异明细（这些变异打不上 = 零区分力，必须修）---
+  ✗ M171  锚点失配（源码已漂移）  miniprogram/utils/storage.js
+     写盘失败的 console.warn 被删（quiet 写失败后完全无痕 → 影子键长期陈旧且无人知晓，§14.4 ①）
+     锚点:           console.warn("保存失败:", err && (err.errMsg || err.message));
+  ✗ M174  锚点失配（源码已漂移）  miniprogram/utils/storage.js
+     「清空全部数据」不再删 _corrupted 副本（用户以为清干净了，设备上还留着完整台账的副本 → 隐私漏洞，DoD 63）
+     锚点:       const aux = [PREFS_KEY, CORRUPTED_KEY, ai.KEY_STORAGE];
+  ✗ M176  锚点失配（源码已漂移）  miniprogram/utils/storage.js
+     主键改用 wx.getStorageSync 同步读（同步读拖慢启动 + 违反 A5「零全量读」）
+     锚点:     wx.getStorage({
+      key: LS_KEY,
+  ✗ M178  锚点失配（源码已漂移）  miniprogram/app.js
+     app.js 里重新引入「按启动参数决定落点」（那是页面路径、不是工具路由 → 落点随启动参数漂 → 用户看到没预期的页面，且不报错 · D-186）
+     锚点:       return { db: db, corrupted: res.corrupted };
+  ✗ M185  锚点失配（源码已漂移）  miniprogram/app.js
+     app.js 里重新引入「按库里有没有物品决定落点」（落点必须**恒定** = pages[0] → 改成按库内容推导 = 用户一有物品就被塞进另一个页面；PRD §4.4.2 /
+     锚点:       return { db: db, corrupted: res.corrupted };
+  ✗ M186  锚点失配（源码已漂移）  miniprogram/app.js
+     app.js 里重新引入「动态拼出来的详情页路径」（落点必须**恒定** = pages[0] → 冷启动直接弹进某件物品的详情页，用户既看不到总览、也看不到自己的物品列表 · D
+     锚点:       return { db: db, corrupted: res.corrupted };
+  ✗ M218  锚点失配（源码已漂移）  miniprogram/utils/storage.js
+     「清空全部数据」把**默认分类也清掉** → 用户清一次数据就得把分类重建一遍（DoD 23：items 归零、默认分类保留）
+     锚点:         deviceId: (core.getDB() && core.getDB().deviceId) || newDeviceId(),
+        categories: core.DEFAULTS.categories.map(function(c){ return Object.assign({
+  ✗ M297  锚点失配（源码已漂移）  miniprogram/app.js
+     小程序端**又调起 `wx.cloud.init`** → 本项目**零云函数**（DoD 97）：有云环境 = 有一整套后端依赖被重新引入
+     锚点:   onLaunch(){
+    const self = this;
+  ✗ M338  锚点失配（源码已漂移）  README.md
+     README 目录树里的「L1 单测条数」被改小（断言数与实测对不上 → 实施者以为只有 1 条单测，DoD 103）
+     锚点: 零依赖 · 959 条断言）
+  ✗ M390  锚点失配（源码已漂移）  miniprogram/pages/kit/img.js
+     图片页**回到「initCanvas 后直接 return」** → 首次选图时解码不执行 → **预览一片空白**
+     锚点:       this.initCanvas(function(ok){
+        if (ok) decode();
+        else wx.showToast({ title: i18n.ns("kit").toast.pickFailed, icon:"none" });
+      });
+    
+  ✗ M644  锚点失配（源码已漂移）  miniprogram/pages/weight/add.js
+     录入页的语音回填**覆盖已手填的备注** → 用户写的东西被悄悄换掉（F03-B9：只填空字段）
+     锚点:     if (!String(form.note || "").trim() && p.note){
+  ✗ M657  锚点失配（源码已漂移）  miniprogram/pages/ledger/index.js
+     记账首页的「主库损坏」判据写成恒假 → 读坏了的账目被显示成「还没有账目」（F-01-AC-09：不许显示空态）
+     锚点:   return !!(app && app.globalData && app.globalData.corrupted);
+  ✗ M658  锚点失配（源码已漂移）  miniprogram/utils/todo-store.js
+     待办写路径在「读不出来」时**仍然写盘** → 用户只是删了**一条**待办，结果**其余全被覆盖掉**（静默数据丢失）
+     锚点:     if (isReadError(res.state)){
+
+✗ 存在死变异 → 跑全量前必须修（否则这些条目恒为「锚点失配 / 不唯一」）

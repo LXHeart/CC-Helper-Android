@@ -1,0 +1,40 @@
+PASS 1 600/600/180KB saves exactly third q0.6 file without re-export
+PASS 2 five tries preserves smallest measured artifact, not final artifact
+PASS 3 invalid measured size 0 cannot succeed
+PASS 4 invalid measured size -1 cannot succeed
+PASS 5 invalid measured size NaN cannot succeed
+PASS 6 invalid measured size Infinity cannot succeed
+PASS 7 invalid measured size undefined cannot succeed
+PASS 8 invalid measured size 180 cannot succeed
+PASS 9 measurement failure after valid attempt clears result
+PASS 10 export failure does not invent 0KB
+PASS 11 invalid target "" inline error/no export
+PASS 12 invalid target "0" inline error/no export
+PASS 13 invalid target "9" inline error/no export
+PASS 14 invalid target "5001" inline error/no export
+PASS 15 invalid target "200.5" inline error/no export
+PASS 16 invalid target "NaN" inline error/no export
+PASS 17 invalid target " 200" inline error/no export
+PASS 18 byte comparison does not round false success
+PASS 19 target change invalidates result and save capability
+PASS 20 late export after target change cannot publish
+PASS 21 late old measurement cannot overwrite new generation
+PASS 22 double compress tap stays one bounded pipeline; next run resets tries
+PASS 23 file expiry at save requests regenerate without album write
+PASS 24 changed bytes at save cannot silently save a replacement
+PASS 25 unload before save measurement returns never starts album write
+PASS 26 unload before export callback clears output
+PASS 27 two late chooser callbacks retain newest image
+PASS 28 late decode cannot attach wrong image object
+PASS 29 chooser cancellation keeps preview but invalidates compressed file
+PASS 30 permission denial retains measured result and distinct recovery modal
+PASS 31 system save failure retains result and uses failure toast
+PASS 32 resize impact smoke uses existing export pipeline
+PASS 33 watermark impact smoke uses existing export pipeline
+{
+  "cycle": "DEV-review-20261117-01",
+  "attempt": "B-01",
+  "scope": "TC-review-011",
+  "passed": 33,
+  "limits": "Node wx I/O doubles; no real pixel/album evidence"
+}

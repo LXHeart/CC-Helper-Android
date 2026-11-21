@@ -1,0 +1,1415 @@
+{
+  "cycle": "TEST-review-20261119-01",
+  "run": "regress-test15-segment3-20261120",
+  "selection": "v1.8",
+  "packages": [
+    {
+      "id": "R15-047-E09",
+      "status": "FAIL",
+      "members": "notify/dnd/continuous各首fail控件回滚、原地一次retry、阈值第二写/cold",
+      "limits": "三个控件均与raw不一致；retry写回原值未完成意图；数据保全P。expiry005扩展，修复尝试0；visual01三判待判但逻辑FAIL已成立"
+    },
+    {
+      "id": "R15-017-L01",
+      "status": "BLOCKED",
+      "members": "bad单条首页、预开合法同id详情、统计公开返回错误/raw零写",
+      "limits": "逻辑P；visual02读取失败文字待判"
+    },
+    {
+      "id": "R15-017-L02",
+      "status": "PASS",
+      "members": "bad+12345首页/统计/分类分摊/坏目标详情，其他三卡/raw",
+      "limits": "全部当前成员P；不是过滤坏条后部分汇总"
+    },
+    {
+      "id": "R15-017-L03",
+      "status": "BLOCKED",
+      "members": "not-a-date未知置底、当前/历史月排除、严格总览、真实编辑空日期禁用/raw",
+      "limits": "逻辑P；visual02日期未知待判；旧disabled类型方法FAIL已纠正a3"
+    },
+    {
+      "id": "R15-017-L04",
+      "status": "PASS",
+      "members": "2026-02-30独立未知组/排序、当前历史月排除、编辑入口、raw",
+      "limits": "当前a3全部P"
+    },
+    {
+      "id": "R15-017-L05",
+      "status": "PASS",
+      "members": "字符串12345+整数1模块123.46、严格总览/App备份拒绝、类型保留",
+      "limits": "全部P"
+    },
+    {
+      "id": "R15-017-W01",
+      "status": "BLOCKED",
+      "members": "latest badG首页/列表/统计/目标详情错误、raw与旁记录",
+      "limits": "逻辑P；visual02错误文案待判"
+    },
+    {
+      "id": "R15-017-W02",
+      "status": "PASS",
+      "members": "previous badG首页错误、其他卡独立、raw",
+      "limits": "全部P"
+    },
+    {
+      "id": "R15-017-W03",
+      "status": "PASS",
+      "members": "可靠字符串67500+整数65000模块/差值/MA7、严格总览/导出、raw",
+      "limits": "全部P"
+    },
+    {
+      "id": "R15-009-L01",
+      "status": "PASS",
+      "members": "原坏源同页修复→main新读246.90；独立IO fail1→同页retry main读",
+      "limits": "全部P，零业务写"
+    },
+    {
+      "id": "R15-009-W01",
+      "status": "BLOCKED",
+      "members": "latest/previous各同页main读与130斤/-5斤；IO fail1/retry；cold对照",
+      "limits": "逻辑P；visual02 latest数值/差值与previous数值/差值四判待判"
+    },
+    {
+      "id": "R15-009-T01",
+      "status": "PASS",
+      "members": "原错误页修源→真实retry→TODO目标新读/A+B/raw零写",
+      "limits": "a3有效；旧路由/selector方法尝试保留"
+    },
+    {
+      "id": "R15-012-L01",
+      "status": "PASS",
+      "members": "合法与bad旁金额两成员：首fail保稿/来源→DND第二写/cold→retry双tap唯一12345分及返程",
+      "limits": "两链全部P；cold后重建原输入再retry不声称跨cold草稿保持"
+    },
+    {
+      "id": "R15-012-L02",
+      "status": "BLOCKED",
+      "members": "预开目标+bad旁：受控cancel/fail→DND第二写/cold→独立success仅删目标",
+      "limits": "受控逻辑P；原生确认缺口继承"
+    },
+    {
+      "id": "R15-043-L01",
+      "status": "PASS",
+      "members": "not-a-date同id入口/禁存/cancel→今天首fail→DND/cold→retry元字段保留；月分类来源",
+      "limits": "全部P；历史月/food原pageId/type/drill返回P；原生picker旧整TC缺口保留"
+    },
+    {
+      "id": "R15-043-L02",
+      "status": "PASS",
+      "members": "2026-02-30同id今天修正、未知清除、原来源/当前历史月重算及旁账顺序",
+      "limits": "全部P；原生picker旧整TC缺口保留"
+    },
+    {
+      "id": "R15-028-W01",
+      "status": "BLOCKED",
+      "members": "24条scroll500新增热区≥44、真实tap、135斤受控voice辅助返回、取消同list/scroll、再开空值今日偏好",
+      "limits": "逻辑P；visual03入口可见待判；旧原生单位/日期子层缺口保留"
+    },
+    {
+      "id": "R15-029-W01",
+      "status": "BLOCKED",
+      "members": "非空list135斤首fail保稿→sameform hold/disabled/第二tap1→release67500→cold；新id定位a2",
+      "limits": "逻辑P；新row top96/bottom141/window721；visual03保存中文字待判；旧空rect方法FAIL保留"
+    },
+    {
+      "id": "R15-029-W02",
+      "status": "BLOCKED",
+      "members": "voice同id编辑cancel/fail→阈值/cold→retry hold双tap1→元字段/旁记录/新日期组/新建无残留",
+      "limits": "逻辑P；编辑实际kg134=134000g，旧67000预期方法误设已纠正；visual03保存中文字待判"
+    },
+    {
+      "id": "R15-029-W03",
+      "status": "PASS",
+      "members": "新增实际50字完整/可存、唯一67500保存/cold note exact",
+      "limits": "全部P"
+    },
+    {
+      "id": "R15-029-W04",
+      "status": "PASS",
+      "members": "新增实际51字截50、提示出现、控件与form一致、其他字段保留",
+      "limits": "全部P"
+    },
+    {
+      "id": "R15-029-W05",
+      "status": "PASS",
+      "members": "新增实际60字截50、提示出现、控件与form一致、其他字段保留",
+      "limits": "全部P"
+    },
+    {
+      "id": "R15-029-W06",
+      "status": "PASS",
+      "members": "编辑51及60各截50提示→cancel0写→合法50 fail保稿/retry同id/cold→空0保存元字段旁记录",
+      "limits": "全部离散成员P"
+    },
+    {
+      "id": "R15-029-W07",
+      "status": "PASS",
+      "members": "home/空list/stats/overview四来源各67500保存、来源pageId/目标id/返程/旁条",
+      "limits": "四成员P"
+    },
+    {
+      "id": "R15-026-W01",
+      "status": "BLOCKED",
+      "members": "kg及jin67500真实保存复用；mixedbad kg→jin→kg历史克/旁条/cold；辅助返回",
+      "limits": "本地逻辑P；原生单位二次确认未补"
+    },
+    {
+      "id": "R15-031-M01",
+      "status": "BLOCKED",
+      "members": "ledger修正、todo完成/undo、weight新增/编辑/删除、scanfail阈值、受控全清；0/1/多/历史",
+      "limits": "14原件独立四卡oracle全部P（history文案a2）；原生全清缺口继承。mainRead额外方法断言经root核定不产生产品FAIL/新B"
+    },
+    {
+      "id": "R15-042-W01",
+      "status": "BLOCKED",
+      "members": "screen375×812/window721、空disabled真实tap0写、合法填值不滚动rect、actualsave",
+      "limits": "逻辑P；visual03保存按钮可见待判"
+    },
+    {
+      "id": "R15-048-W01",
+      "status": "BLOCKED",
+      "members": "预开目标+badG旁：cancel/fail→unit第二写/cold→只删目标；末条真空态/可新建/目标设置",
+      "limits": "全部受控逻辑P；原生确认缺口继承"
+    }
+  ],
+  "counts": {
+    "FAIL": 1,
+    "BLOCKED": 12,
+    "PASS": 15
+  },
+  "originalSupplementExcluded": "R15-024-T02/failure-visible-supp：logic PASS, visual01待判；不增加28包",
+  "executionResults": [
+    {
+      "time": "2026-11-20T11:46:00.780Z",
+      "op": "result",
+      "id": "preflight",
+      "member": "connect-snapshot-compile",
+      "status": "PASS",
+      "actual": "262源文件核符；fresh K6+extra 0600；合成analytics=false刷新后overview可读；新行为另由坏源拒写确认",
+      "evidence": "source-preflight.json / connection.json / compiled-runtime.json"
+    },
+    {
+      "time": "2026-11-20T11:48:23.582Z",
+      "op": "result",
+      "id": "R15-047-E09",
+      "member": "notify-retry/fail",
+      "status": "FAIL",
+      "actual": "{\"hit1\":true,\"pending0\":true,\"rawExact\":true,\"samePage\":true,\"attributeRolledBack\":false,\"propertyRolledBack\":false,\"oneFailureToast\":true,\"noSuccessToast\":true}",
+      "evidence": "R15-047-E09-notify-retry-fail-check.json"
+    },
+    {
+      "time": "2026-11-20T11:48:24.177Z",
+      "op": "result",
+      "id": "R15-047-E09",
+      "member": "notify-retry/immediate-once-retry",
+      "status": "FAIL",
+      "actual": "{\"samePage\":true,\"expectedIntent\":false,\"checkedMatches\":true,\"oneSuccessfulWrite\":true,\"sideItems\":true,\"sideWeights\":true}",
+      "evidence": "R15-047-E09-notify-retry-retry-check.json"
+    },
+    {
+      "time": "2026-11-20T11:48:30.473Z",
+      "op": "result",
+      "id": "R15-047-E09",
+      "member": "notify-retry/second-cold",
+      "status": "PASS",
+      "actual": "{\"threshold15\":true,\"confirmedActualFlag\":true,\"exact\":true,\"sideItems\":true,\"sideWeights\":true,\"pending0\":true}",
+      "evidence": "R15-047-E09-notify-retry-cold-check.json"
+    },
+    {
+      "time": "2026-11-20T11:48:38.811Z",
+      "op": "result",
+      "id": "R15-047-E09",
+      "member": "dnd-retry/fail",
+      "status": "FAIL",
+      "actual": "{\"hit1\":true,\"pending0\":true,\"rawExact\":true,\"samePage\":true,\"attributeRolledBack\":false,\"propertyRolledBack\":false,\"oneFailureToast\":true,\"noSuccessToast\":true}",
+      "evidence": "R15-047-E09-dnd-retry-fail-check.json"
+    },
+    {
+      "time": "2026-11-20T11:48:39.389Z",
+      "op": "result",
+      "id": "R15-047-E09",
+      "member": "dnd-retry/immediate-once-retry",
+      "status": "FAIL",
+      "actual": "{\"samePage\":true,\"expectedIntent\":false,\"checkedMatches\":true,\"oneSuccessfulWrite\":true,\"sideItems\":true,\"sideWeights\":true}",
+      "evidence": "R15-047-E09-dnd-retry-retry-check.json"
+    },
+    {
+      "time": "2026-11-20T11:48:45.680Z",
+      "op": "result",
+      "id": "R15-047-E09",
+      "member": "dnd-retry/second-cold",
+      "status": "PASS",
+      "actual": "{\"threshold15\":true,\"confirmedActualFlag\":true,\"exact\":true,\"sideItems\":true,\"sideWeights\":true,\"pending0\":true}",
+      "evidence": "R15-047-E09-dnd-retry-cold-check.json"
+    },
+    {
+      "time": "2026-11-20T11:48:54.053Z",
+      "op": "result",
+      "id": "R15-047-E09",
+      "member": "continuous-retry/fail",
+      "status": "FAIL",
+      "actual": "{\"hit1\":true,\"pending0\":true,\"rawExact\":true,\"samePage\":true,\"attributeRolledBack\":false,\"propertyRolledBack\":false,\"oneFailureToast\":true,\"noSuccessToast\":true}",
+      "evidence": "R15-047-E09-continuous-retry-fail-check.json"
+    },
+    {
+      "time": "2026-11-20T11:48:54.636Z",
+      "op": "result",
+      "id": "R15-047-E09",
+      "member": "continuous-retry/immediate-once-retry",
+      "status": "FAIL",
+      "actual": "{\"samePage\":true,\"expectedIntent\":false,\"checkedMatches\":true,\"oneSuccessfulWrite\":true,\"sideItems\":true,\"sideWeights\":true}",
+      "evidence": "R15-047-E09-continuous-retry-retry-check.json"
+    },
+    {
+      "time": "2026-11-20T11:49:00.637Z",
+      "op": "result",
+      "id": "R15-047-E09",
+      "member": "continuous-retry/second-cold",
+      "status": "PASS",
+      "actual": "{\"threshold15\":true,\"confirmedActualFlag\":true,\"exact\":true,\"sideItems\":true,\"sideWeights\":true,\"pending0\":true}",
+      "evidence": "R15-047-E09-continuous-retry-cold-check.json"
+    },
+    {
+      "time": "2026-11-20T11:49:09.564Z",
+      "op": "result",
+      "id": "R15-024-T02",
+      "member": "failure-visible-supp/logic",
+      "status": "PASS",
+      "actual": "{\"hit1\":true,\"rawExact\":true,\"checkedTrue\":true,\"oneFailureToast\":true,\"events0\":true,\"pending0\":true}",
+      "evidence": "R15-024-T02-failure-visible-supp-check.json"
+    },
+    {
+      "time": "2026-11-20T11:49:09.565Z",
+      "op": "result",
+      "id": "R15-024-T02",
+      "member": "failure-visible-supp/visual",
+      "status": "BLOCKED",
+      "actual": "已取原生瞬态图；待独立视觉",
+      "evidence": "R15-024-T02-failure-visible-supp-a1-V01.png"
+    },
+    {
+      "time": "2026-11-20T11:56:11.962Z",
+      "op": "result",
+      "id": "R15-017-L01",
+      "member": "home-bad-amount",
+      "status": "PASS",
+      "actual": "{\"error\":true,\"rawExact\":true,\"zeroWrites\":true}",
+      "evidence": "R15-017-L01-home-check.json"
+    },
+    {
+      "time": "2026-11-20T12:11:16.149Z",
+      "op": "result",
+      "id": "R15-017-L02",
+      "member": "home-bad-amount",
+      "status": "PASS",
+      "actual": "{\"error\":true,\"rawExact\":true,\"zeroWrites\":true}",
+      "evidence": "R15-017-L02-home-check.json"
+    },
+    {
+      "time": "2026-11-20T12:11:17.718Z",
+      "op": "result",
+      "id": "R15-009-L01",
+      "member": "bad-repair-same-page",
+      "status": "PASS",
+      "actual": "{\"samePage\":true,\"mainRead\":true,\"expense24690\":true,\"noWrites\":true}",
+      "evidence": "R15-009-L01-repair-check.json"
+    },
+    {
+      "time": "2026-11-20T12:11:24.370Z",
+      "op": "result",
+      "id": "R15-009-L01",
+      "member": "IO-retry-fail-retry",
+      "status": "PASS",
+      "actual": "{\"hit1\":true,\"error\":true,\"mainRead\":true,\"samePage\":true,\"sum\":true,\"noWrites\":true}",
+      "evidence": "R15-009-L01-io-check.json"
+    },
+    {
+      "time": "2026-11-20T12:11:37.791Z",
+      "op": "result",
+      "id": "R15-017-L02",
+      "member": "stats-bad-return",
+      "status": "PASS",
+      "actual": "{\"error\":true,\"rawExact\":true,\"zeroWrites\":true}",
+      "evidence": "R15-017-L02-stats-check.json"
+    },
+    {
+      "time": "2026-11-20T12:11:50.495Z",
+      "op": "result",
+      "id": "R15-017-L03",
+      "member": "unknown-bottom-month-exclusion",
+      "status": "PASS",
+      "actual": "{\"overviewStrictError\":true,\"unknownBottom\":true,\"month12345\":true,\"monthCount1\":true,\"rawExact\":true,\"zeroWrites\":true}",
+      "evidence": "R15-017-L03-home-check.json"
+    },
+    {
+      "time": "2026-11-20T12:11:52.757Z",
+      "op": "result",
+      "id": "R15-017-L03",
+      "member": "edit-reachable",
+      "status": "FAIL",
+      "actual": "{\"emptyDate\":true,\"disabled\":false,\"rawExact\":true}",
+      "evidence": "R15-017-L03-edit-check.json"
+    },
+    {
+      "time": "2026-11-20T12:15:50.704Z",
+      "op": "result",
+      "id": "R15-017-W01",
+      "member": "home-error",
+      "status": "PASS",
+      "actual": "{\"error\":true,\"notEmpty\":true,\"rawExact\":true,\"otherCards\":true,\"zeroWrites\":true}",
+      "evidence": "R15-017-W01-home-check.json"
+    },
+    {
+      "time": "2026-11-20T12:15:53.167Z",
+      "op": "result",
+      "id": "R15-009-W01",
+      "member": "latest/same-page",
+      "status": "PASS",
+      "actual": "{\"samePage\":true,\"mainRead\":true,\"value130\":true,\"unitJin\":true,\"deltaMinus5\":true,\"zeroWrites\":true}",
+      "evidence": "R15-009-W01-latest-check.json"
+    },
+    {
+      "time": "2026-11-20T12:16:08.502Z",
+      "op": "result",
+      "id": "R15-017-W01",
+      "member": "list-error",
+      "status": "PASS",
+      "actual": "{\"error\":true,\"rawExact\":true,\"zeroWrites\":true}",
+      "evidence": "R15-017-W01-list-check.json"
+    },
+    {
+      "time": "2026-11-20T12:19:46.918Z",
+      "op": "result",
+      "id": "R15-017-L01",
+      "member": "detail/a3-prepared-lifecycle",
+      "status": "PASS",
+      "actual": "{\"error\":true,\"rawExact\":true,\"zeroWrites\":true,\"noNormalAggregation\":true}",
+      "evidence": "R15-017-L01-detail-a3-check.json"
+    },
+    {
+      "time": "2026-11-20T12:20:11.941Z",
+      "op": "result",
+      "id": "R15-017-L01",
+      "member": "stats/a3-prepared-lifecycle",
+      "status": "PASS",
+      "actual": "{\"error\":true,\"rawExact\":true,\"zeroWrites\":true,\"noNormalAggregation\":true}",
+      "evidence": "R15-017-L01-stats-a3-check.json"
+    },
+    {
+      "time": "2026-11-20T12:20:35.107Z",
+      "op": "result",
+      "id": "R15-017-L02",
+      "member": "detail/a3-prepared-lifecycle",
+      "status": "PASS",
+      "actual": "{\"error\":true,\"rawExact\":true,\"zeroWrites\":true,\"noNormalAggregation\":true}",
+      "evidence": "R15-017-L02-detail-a3-check.json"
+    },
+    {
+      "time": "2026-11-20T12:21:00.498Z",
+      "op": "result",
+      "id": "R15-017-L02",
+      "member": "drill/a3-prepared-lifecycle",
+      "status": "PASS",
+      "actual": "{\"error\":true,\"rawExact\":true,\"zeroWrites\":true,\"noNormalAggregation\":true}",
+      "evidence": "R15-017-L02-drill-a3-check.json"
+    },
+    {
+      "time": "2026-11-20T12:21:16.732Z",
+      "op": "result",
+      "id": "R15-017-L03",
+      "member": "unknown-month-a3",
+      "status": "PASS",
+      "actual": "{\"strictOverview\":true,\"unknownBottom\":true,\"month12345\":true,\"rawExact\":true}",
+      "evidence": "R15-017-L03-a3-home-check.json"
+    },
+    {
+      "time": "2026-11-20T12:21:20.361Z",
+      "op": "result",
+      "id": "R15-017-L03",
+      "member": "edit-date-a3",
+      "status": "PASS",
+      "actual": "{\"emptyDate\":true,\"disabled\":true,\"rawExact\":true}",
+      "evidence": "R15-017-L03-a3-edit-check.json"
+    },
+    {
+      "time": "2026-11-20T12:21:29.308Z",
+      "op": "result",
+      "id": "R15-017-L03",
+      "member": "stats-current-a3",
+      "status": "PASS",
+      "actual": "{\"unknown1\":true,\"sum12345\":true,\"rawExact\":true}",
+      "evidence": "R15-017-L03-a3-stats-check.json"
+    },
+    {
+      "time": "2026-11-20T12:21:30.272Z",
+      "op": "result",
+      "id": "R15-017-L03",
+      "member": "stats-historical-a3",
+      "status": "PASS",
+      "actual": "{\"oct\":true,\"sum100\":true,\"unknown1\":true,\"rawExact\":true,\"writes0\":true}",
+      "evidence": "R15-017-L03-a3-old-check.json"
+    },
+    {
+      "time": "2026-11-20T12:21:46.550Z",
+      "op": "result",
+      "id": "R15-017-L04",
+      "member": "unknown-month-a3",
+      "status": "PASS",
+      "actual": "{\"strictOverview\":true,\"unknownBottom\":true,\"month12345\":true,\"rawExact\":true}",
+      "evidence": "R15-017-L04-a3-home-check.json"
+    },
+    {
+      "time": "2026-11-20T12:21:50.962Z",
+      "op": "result",
+      "id": "R15-017-L04",
+      "member": "edit-date-a3",
+      "status": "PASS",
+      "actual": "{\"emptyDate\":true,\"disabled\":true,\"rawExact\":true}",
+      "evidence": "R15-017-L04-a3-edit-check.json"
+    },
+    {
+      "time": "2026-11-20T12:21:59.863Z",
+      "op": "result",
+      "id": "R15-017-L04",
+      "member": "stats-current-a3",
+      "status": "PASS",
+      "actual": "{\"unknown1\":true,\"sum12345\":true,\"rawExact\":true}",
+      "evidence": "R15-017-L04-a3-stats-check.json"
+    },
+    {
+      "time": "2026-11-20T12:22:00.819Z",
+      "op": "result",
+      "id": "R15-017-L04",
+      "member": "stats-historical-a3",
+      "status": "PASS",
+      "actual": "{\"oct\":true,\"sum100\":true,\"unknown1\":true,\"rawExact\":true,\"writes0\":true}",
+      "evidence": "R15-017-L04-a3-old-check.json"
+    },
+    {
+      "time": "2026-11-20T12:22:17.247Z",
+      "op": "result",
+      "id": "R15-017-L05",
+      "member": "numeric-string-module",
+      "status": "PASS",
+      "actual": "{\"sum12346\":true,\"strictOverview\":true,\"stringRetained\":true,\"rawExact\":true}",
+      "evidence": "R15-017-L05-a1-home-check.json"
+    },
+    {
+      "time": "2026-11-20T12:22:26.228Z",
+      "op": "result",
+      "id": "R15-017-L05",
+      "member": "strict-export-reject",
+      "status": "PASS",
+      "actual": "{\"clipboard0\":true,\"failure\":true,\"rawExact\":true}",
+      "evidence": "R15-017-L05-a1-export-check.json"
+    },
+    {
+      "time": "2026-11-20T12:24:45.339Z",
+      "op": "result",
+      "id": "R15-017-W02",
+      "member": "home-error",
+      "status": "PASS",
+      "actual": "{\"error\":true,\"notEmpty\":true,\"rawExact\":true,\"otherCards\":true,\"zeroWrites\":true}",
+      "evidence": "R15-017-W02-home-check.json"
+    },
+    {
+      "time": "2026-11-20T12:24:47.675Z",
+      "op": "result",
+      "id": "R15-009-W01",
+      "member": "previous/same-page",
+      "status": "PASS",
+      "actual": "{\"samePage\":true,\"mainRead\":true,\"value130\":true,\"unitJin\":true,\"deltaMinus5\":true,\"zeroWrites\":true}",
+      "evidence": "R15-009-W01-previous-check.json"
+    },
+    {
+      "time": "2026-11-20T12:25:04.421Z",
+      "op": "result",
+      "id": "R15-009-W01",
+      "member": "IO-fail-retry",
+      "status": "PASS",
+      "actual": "{\"hit1\":true,\"error\":true,\"samePage\":true,\"mainRead\":true,\"value130\":true,\"delta\":true,\"zeroWrites\":true}",
+      "evidence": "R15-009-W01-IO-check.json"
+    },
+    {
+      "time": "2026-11-20T12:25:12.321Z",
+      "op": "result",
+      "id": "R15-009-W01",
+      "member": "synthetic-cold-contrast",
+      "status": "PASS",
+      "actual": "{\"exact\":true}",
+      "evidence": "R15-009-W01-IO-cold-check.json"
+    },
+    {
+      "time": "2026-11-20T12:25:21.614Z",
+      "op": "result",
+      "id": "R15-017-W03",
+      "member": "module-numeric-string",
+      "status": "PASS",
+      "actual": "{\"value65\":true,\"deltaMinus25\":true,\"strictOverview\":true,\"rawExact\":true}",
+      "evidence": "R15-017-W03-home-check.json"
+    },
+    {
+      "time": "2026-11-20T12:25:23.222Z",
+      "op": "result",
+      "id": "R15-017-W03",
+      "member": "MA7-calculable",
+      "status": "PASS",
+      "actual": "{\"notError\":true,\"chart\":true,\"rawExact\":true}",
+      "evidence": "R15-017-W03-stats-check.json"
+    },
+    {
+      "time": "2026-11-20T12:25:35.372Z",
+      "op": "result",
+      "id": "R15-017-W03",
+      "member": "strict-export",
+      "status": "PASS",
+      "actual": "{\"clipboard0\":true,\"failure\":true,\"rawExact\":true}",
+      "evidence": "R15-017-W03-export-check.json"
+    },
+    {
+      "time": "2026-11-20T12:27:59.618Z",
+      "op": "result",
+      "id": "R15-012-L01",
+      "member": "legal/fail",
+      "status": "PASS",
+      "actual": "{\"hit1\":true,\"formKept\":true,\"rawExact\":true,\"sameAdd\":true}",
+      "evidence": "R15-012-L01-legal-fail-check.json"
+    },
+    {
+      "time": "2026-11-20T12:28:15.599Z",
+      "op": "result",
+      "id": "R15-012-L01",
+      "member": "legal/second-cold",
+      "status": "PASS",
+      "actual": "{\"exact\":true,\"onlySide\":true,\"sideExact\":true,\"dnd\":true}",
+      "evidence": "R15-012-L01-legal-cold-check.json"
+    },
+    {
+      "time": "2026-11-20T12:28:24.145Z",
+      "op": "result",
+      "id": "R15-012-L01",
+      "member": "legal/retry-doubletap",
+      "status": "PASS",
+      "actual": "{\"oneHeld\":true,\"writes1\":true,\"oneNew\":true,\"amount\":true,\"sideExact\":true,\"returnLedger\":true}",
+      "evidence": "R15-012-L01-legal-save-check.json"
+    },
+    {
+      "time": "2026-11-20T12:28:43.386Z",
+      "op": "result",
+      "id": "R15-012-L01",
+      "member": "mixed/fail",
+      "status": "PASS",
+      "actual": "{\"hit1\":true,\"formKept\":true,\"rawExact\":true,\"sameAdd\":true}",
+      "evidence": "R15-012-L01-mixed-fail-check.json"
+    },
+    {
+      "time": "2026-11-20T12:28:59.111Z",
+      "op": "result",
+      "id": "R15-012-L01",
+      "member": "mixed/second-cold",
+      "status": "PASS",
+      "actual": "{\"exact\":true,\"onlySide\":true,\"sideExact\":true,\"dnd\":true}",
+      "evidence": "R15-012-L01-mixed-cold-check.json"
+    },
+    {
+      "time": "2026-11-20T12:29:07.635Z",
+      "op": "result",
+      "id": "R15-012-L01",
+      "member": "mixed/retry-doubletap",
+      "status": "PASS",
+      "actual": "{\"oneHeld\":true,\"writes1\":true,\"oneNew\":true,\"amount\":true,\"sideExact\":true,\"returnLedger\":true}",
+      "evidence": "R15-012-L01-mixed-save-check.json"
+    },
+    {
+      "time": "2026-11-20T12:29:23.082Z",
+      "op": "result",
+      "id": "R15-012-L02",
+      "member": "cancel-controlled",
+      "status": "PASS",
+      "actual": "{\"exact\":true,\"writes0\":true}",
+      "evidence": "R15-012-L02-cancel-check.json"
+    },
+    {
+      "time": "2026-11-20T12:29:24.166Z",
+      "op": "result",
+      "id": "R15-012-L02",
+      "member": "fail-controlled",
+      "status": "PASS",
+      "actual": "{\"hit1\":true,\"exact\":true}",
+      "evidence": "R15-012-L02-fail-check.json"
+    },
+    {
+      "time": "2026-11-20T12:29:43.400Z",
+      "op": "result",
+      "id": "R15-012-L02",
+      "member": "second-cold",
+      "status": "PASS",
+      "actual": "{\"exact\":true,\"recordsExact\":true}",
+      "evidence": "R15-012-L02-cold-check.json"
+    },
+    {
+      "time": "2026-11-20T12:29:43.401Z",
+      "op": "result",
+      "id": "R15-012-L02",
+      "member": "native-confirm",
+      "status": "BLOCKED",
+      "actual": "沿原生确认动作族旧阻塞；本次受控回调不证明native",
+      "evidence": "selection v1.8"
+    },
+    {
+      "time": "2026-11-20T12:29:55.457Z",
+      "op": "result",
+      "id": "R15-012-L02",
+      "member": "independent-success-delete",
+      "status": "PASS",
+      "actual": "{\"onlySide\":true,\"sideExact\":true}",
+      "evidence": "R15-012-L02-success-check.json"
+    },
+    {
+      "time": "2026-11-20T12:32:38.573Z",
+      "op": "result",
+      "id": "R15-017-W01",
+      "member": "stats-supp",
+      "status": "PASS",
+      "actual": "{\"error\":true,\"rawExact\":true,\"zeroWrites\":true}",
+      "evidence": "R15-017-W01-stats-supp-check.json"
+    },
+    {
+      "time": "2026-11-20T12:33:04.957Z",
+      "op": "result",
+      "id": "R15-017-W01",
+      "member": "detail-supp",
+      "status": "PASS",
+      "actual": "{\"error\":true,\"rawExact\":true,\"zeroWrites\":true}",
+      "evidence": "R15-017-W01-detail-supp-check.json"
+    },
+    {
+      "time": "2026-11-20T12:35:19.253Z",
+      "op": "result",
+      "id": "R15-043-L01",
+      "member": "invalid-date-disabled",
+      "status": "PASS",
+      "actual": "{\"emptyDate\":true,\"disabled\":true}",
+      "evidence": "R15-043-L01-disabled-check.json"
+    },
+    {
+      "time": "2026-11-20T12:35:22.806Z",
+      "op": "result",
+      "id": "R15-043-L01",
+      "member": "cancel-zero-write",
+      "status": "PASS",
+      "actual": "{\"rawExact\":true}",
+      "evidence": "R15-043-L01-cancel-check.json"
+    },
+    {
+      "time": "2026-11-20T12:35:26.907Z",
+      "op": "result",
+      "id": "R15-043-L01",
+      "member": "fail-original-kept",
+      "status": "PASS",
+      "actual": "{\"hit1\":true,\"rawExact\":true}",
+      "evidence": "R15-043-L01-fail-check.json"
+    },
+    {
+      "time": "2026-11-20T12:35:52.175Z",
+      "op": "result",
+      "id": "R15-043-L01",
+      "member": "second-cold",
+      "status": "PASS",
+      "actual": "{\"exact\":true,\"oldDate\":true}",
+      "evidence": "R15-043-L01-cold-check.json"
+    },
+    {
+      "time": "2026-11-20T12:35:59.608Z",
+      "op": "result",
+      "id": "R15-043-L01",
+      "member": "same-id-metadata",
+      "status": "PASS",
+      "actual": "{\"oneId\":true,\"date\":true,\"source\":true,\"rawText\":true,\"created\":true,\"side\":true}",
+      "evidence": "R15-043-L01-saved-check.json"
+    },
+    {
+      "time": "2026-11-20T12:36:10.479Z",
+      "op": "result",
+      "id": "R15-043-L01",
+      "member": "unknown-removed-month-recalc",
+      "status": "PASS",
+      "actual": "{\"month12345\":true,\"unknownRemoved\":true,\"sideKept\":true}",
+      "evidence": "R15-043-L01-home-check.json"
+    },
+    {
+      "time": "2026-11-20T12:36:12.350Z",
+      "op": "result",
+      "id": "R15-043-L01",
+      "member": "historical-month",
+      "status": "PASS",
+      "actual": "{\"old100\":true}",
+      "evidence": "R15-043-L01-old-check.json"
+    },
+    {
+      "time": "2026-11-20T12:36:34.224Z",
+      "op": "result",
+      "id": "R15-043-L02",
+      "member": "invalid-date-disabled",
+      "status": "PASS",
+      "actual": "{\"emptyDate\":true,\"disabled\":true}",
+      "evidence": "R15-043-L02-disabled-check.json"
+    },
+    {
+      "time": "2026-11-20T12:36:37.772Z",
+      "op": "result",
+      "id": "R15-043-L02",
+      "member": "cancel-zero-write",
+      "status": "PASS",
+      "actual": "{\"rawExact\":true}",
+      "evidence": "R15-043-L02-cancel-check.json"
+    },
+    {
+      "time": "2026-11-20T12:36:41.909Z",
+      "op": "result",
+      "id": "R15-043-L02",
+      "member": "same-id-metadata",
+      "status": "PASS",
+      "actual": "{\"oneId\":true,\"date\":true,\"source\":true,\"rawText\":true,\"created\":true,\"side\":true}",
+      "evidence": "R15-043-L02-saved-check.json"
+    },
+    {
+      "time": "2026-11-20T12:36:52.682Z",
+      "op": "result",
+      "id": "R15-043-L02",
+      "member": "unknown-removed-month-recalc",
+      "status": "PASS",
+      "actual": "{\"month12345\":true,\"unknownRemoved\":true,\"sideKept\":true}",
+      "evidence": "R15-043-L02-home-check.json"
+    },
+    {
+      "time": "2026-11-20T12:36:54.576Z",
+      "op": "result",
+      "id": "R15-043-L02",
+      "member": "historical-month",
+      "status": "PASS",
+      "actual": "{\"old100\":true}",
+      "evidence": "R15-043-L02-old-check.json"
+    },
+    {
+      "time": "2026-11-20T12:38:32.426Z",
+      "op": "result",
+      "id": "R15-028-W01",
+      "member": "geometry44",
+      "status": "PASS",
+      "actual": "{\"scroll500\":true,\"min44\":true,\"inViewport\":true}",
+      "evidence": "R15-028-W01-geometry-check.json"
+    },
+    {
+      "time": "2026-11-20T12:38:39.978Z",
+      "op": "result",
+      "id": "R15-028-W01",
+      "member": "voice-aux-return",
+      "status": "PASS",
+      "actual": "{\"sameForm\":true,\"value135\":true,\"unitJin\":true,\"zeroBusiness\":true}",
+      "evidence": "R15-028-W01-voice-check.json"
+    },
+    {
+      "time": "2026-11-20T12:38:41.494Z",
+      "op": "result",
+      "id": "R15-028-W01",
+      "member": "list-cancel",
+      "status": "PASS",
+      "actual": "{\"sameList\":true,\"scroll500\":true,\"weights\":true}",
+      "evidence": "R15-028-W01-cancel-check.json"
+    },
+    {
+      "time": "2026-11-20T12:38:42.241Z",
+      "op": "result",
+      "id": "R15-028-W01",
+      "member": "fresh-empty",
+      "status": "PASS",
+      "actual": "{\"empty\":true,\"today\":true,\"unitJin\":true}",
+      "evidence": "R15-028-W01-fresh-check.json"
+    },
+    {
+      "time": "2026-11-20T12:38:45.657Z",
+      "op": "result",
+      "id": "R15-029-W01",
+      "member": "fail-draft-source",
+      "status": "PASS",
+      "actual": "{\"hit1\":true,\"rawExact\":true,\"form\":true,\"sameForm\":true}",
+      "evidence": "R15-029-W01-fail-check.json"
+    },
+    {
+      "time": "2026-11-20T12:38:46.787Z",
+      "op": "result",
+      "id": "R15-029-W01",
+      "member": "R15-029-W01-retry/hold-doubletap",
+      "status": "PASS",
+      "actual": "{\"saving\":true,\"disabled\":true,\"oneWrite\":true,\"held1\":true}",
+      "evidence": "R15-029-W01-retry-hold-check.json"
+    },
+    {
+      "time": "2026-11-20T12:38:48.050Z",
+      "op": "result",
+      "id": "R15-029-W01",
+      "member": "save-list-locate",
+      "status": "FAIL",
+      "actual": "{\"one\":true,\"gram\":true,\"sameList\":true,\"list\":true,\"inViewport\":false,\"side\":true}",
+      "evidence": "R15-029-W01-save-check.json"
+    },
+    {
+      "time": "2026-11-20T12:39:04.105Z",
+      "op": "result",
+      "id": "R15-029-W01",
+      "member": "cold",
+      "status": "PASS",
+      "actual": "{\"exact\":true}",
+      "evidence": "R15-029-W01-cold-check.json"
+    },
+    {
+      "time": "2026-11-20T12:39:22.998Z",
+      "op": "result",
+      "id": "R15-029-W02",
+      "member": "edit-cancel",
+      "status": "PASS",
+      "actual": "{\"exact\":true}",
+      "evidence": "R15-029-W02-cancel-check.json"
+    },
+    {
+      "time": "2026-11-20T12:39:28.223Z",
+      "op": "result",
+      "id": "R15-029-W02",
+      "member": "edit-fail",
+      "status": "PASS",
+      "actual": "{\"hit1\":true,\"rawExact\":true,\"draft\":true}",
+      "evidence": "R15-029-W02-fail-check.json"
+    },
+    {
+      "time": "2026-11-20T12:39:57.520Z",
+      "op": "result",
+      "id": "R15-029-W02",
+      "member": "second-cold",
+      "status": "PASS",
+      "actual": "{\"exact\":true,\"oldRecord\":true}",
+      "evidence": "R15-029-W02-cold-check.json"
+    },
+    {
+      "time": "2026-11-20T12:40:08.064Z",
+      "op": "result",
+      "id": "R15-029-W02",
+      "member": "R15-029-W02-retry/hold-doubletap",
+      "status": "PASS",
+      "actual": "{\"saving\":true,\"disabled\":true,\"oneWrite\":true,\"held1\":true}",
+      "evidence": "R15-029-W02-retry-hold-check.json"
+    },
+    {
+      "time": "2026-11-20T12:40:09.302Z",
+      "op": "result",
+      "id": "R15-029-W02",
+      "member": "same-id-metadata",
+      "status": "FAIL",
+      "actual": "{\"gram\":false,\"date\":true,\"source\":true,\"rawText\":true,\"created\":true,\"edited\":true,\"side\":true,\"detail\":true}",
+      "evidence": "R15-029-W02-saved-check.json"
+    },
+    {
+      "time": "2026-11-20T12:40:13.304Z",
+      "op": "result",
+      "id": "R15-029-W02",
+      "member": "new-date-group",
+      "status": "PASS",
+      "actual": "{\"group\":true}",
+      "evidence": "R15-029-W02-group-check.json"
+    },
+    {
+      "time": "2026-11-20T12:40:23.537Z",
+      "op": "result",
+      "id": "R15-029-W02",
+      "member": "new-no-edit-residue",
+      "status": "PASS",
+      "actual": "{\"notEditing\":true,\"empty\":true}",
+      "evidence": "R15-029-W02-fresh-check.json"
+    },
+    {
+      "time": "2026-11-20T12:42:39.052Z",
+      "op": "result",
+      "id": "R15-029-W03",
+      "member": "actual-input-50",
+      "status": "PASS",
+      "actual": "{\"control50\":true,\"form50\":true,\"same\":true,\"weight\":true,\"unit\":true,\"date\":true,\"canSave\":true}",
+      "evidence": "R15-029-W03-input-check.json"
+    },
+    {
+      "time": "2026-11-20T12:42:48.073Z",
+      "op": "result",
+      "id": "R15-029-W03",
+      "member": "save-cold",
+      "status": "PASS",
+      "actual": "{\"one\":true,\"noteExact\":true,\"g\":true,\"exact\":true}",
+      "evidence": "R15-029-W03-cold-check.json"
+    },
+    {
+      "time": "2026-11-20T12:43:01.382Z",
+      "op": "result",
+      "id": "R15-029-W04",
+      "member": "actual-input-51",
+      "status": "PASS",
+      "actual": "{\"control50\":true,\"form50\":true,\"same\":true,\"weight\":true,\"unit\":true,\"date\":true,\"limitToast\":true}",
+      "evidence": "R15-029-W04-input-check.json"
+    },
+    {
+      "time": "2026-11-20T12:43:18.188Z",
+      "op": "result",
+      "id": "R15-029-W05",
+      "member": "actual-input-60",
+      "status": "PASS",
+      "actual": "{\"control50\":true,\"form50\":true,\"same\":true,\"weight\":true,\"unit\":true,\"date\":true,\"limitToast\":true}",
+      "evidence": "R15-029-W05-input-check.json"
+    },
+    {
+      "time": "2026-11-20T12:43:38.411Z",
+      "op": "result",
+      "id": "R15-029-W06",
+      "member": "edit-input-51",
+      "status": "PASS",
+      "actual": "{\"control50\":true,\"form50\":true,\"toast\":true,\"rawExact\":true}",
+      "evidence": "R15-029-W06-input51-check.json"
+    },
+    {
+      "time": "2026-11-20T12:43:38.983Z",
+      "op": "result",
+      "id": "R15-029-W06",
+      "member": "edit-input-60",
+      "status": "PASS",
+      "actual": "{\"control50\":true,\"form50\":true,\"toast\":true,\"rawExact\":true}",
+      "evidence": "R15-029-W06-input60-check.json"
+    },
+    {
+      "time": "2026-11-20T12:43:40.780Z",
+      "op": "result",
+      "id": "R15-029-W06",
+      "member": "cancel-no-write",
+      "status": "PASS",
+      "actual": "{\"exact\":true}",
+      "evidence": "R15-029-W06-cancel-check.json"
+    },
+    {
+      "time": "2026-11-20T12:43:44.544Z",
+      "op": "result",
+      "id": "R15-029-W06",
+      "member": "fail-content-kept",
+      "status": "PASS",
+      "actual": "{\"hit1\":true,\"note\":true,\"rawExact\":true}",
+      "evidence": "R15-029-W06-fail-check.json"
+    },
+    {
+      "time": "2026-11-20T12:43:53.704Z",
+      "op": "result",
+      "id": "R15-029-W06",
+      "member": "same-id-cold",
+      "status": "PASS",
+      "actual": "{\"exact\":true,\"note\":true}",
+      "evidence": "R15-029-W06-cold-check.json"
+    },
+    {
+      "time": "2026-11-20T12:44:02.482Z",
+      "op": "result",
+      "id": "R15-029-W06",
+      "member": "empty-note-save",
+      "status": "PASS",
+      "actual": "{\"empty\":true,\"metadata\":true,\"side\":true,\"only2\":true}",
+      "evidence": "R15-029-W06-empty-check.json"
+    },
+    {
+      "time": "2026-11-20T12:49:42.524Z",
+      "op": "result",
+      "id": "R15-009-T01",
+      "member": "same-page-retry",
+      "status": "PASS",
+      "actual": "{\"samePage\":true,\"targetTodoRead\":true,\"both\":true,\"zeroWrites\":true,\"rawTasks\":true}",
+      "evidence": "R15-009-T01-a3-check.json"
+    },
+    {
+      "time": "2026-11-20T12:51:32.208Z",
+      "op": "result",
+      "id": "R15-043-L01",
+      "member": "month-category-source",
+      "status": "PASS",
+      "actual": "{\"samePage\":true,\"month\":true,\"type\":true,\"drill\":true,\"unknownRemoved\":true,\"side\":true,\"sameID\":true}",
+      "evidence": "R15-043-L01-month-category-source-check.json"
+    },
+    {
+      "time": "2026-11-20T12:52:57.102Z",
+      "op": "result",
+      "id": "R15-029-W07",
+      "member": "home",
+      "status": "PASS",
+      "actual": "{\"oneNew\":true,\"g\":true,\"sourceRecorded\":true,\"expectedReturn\":true,\"sameSource\":true,\"side\":true}",
+      "evidence": "R15-029-W07-home-check.json"
+    },
+    {
+      "time": "2026-11-20T12:53:17.962Z",
+      "op": "result",
+      "id": "R15-029-W07",
+      "member": "empty-list",
+      "status": "PASS",
+      "actual": "{\"oneNew\":true,\"g\":true,\"sourceRecorded\":true,\"expectedReturn\":true,\"sameSource\":true,\"side\":true}",
+      "evidence": "R15-029-W07-empty-list-check.json"
+    },
+    {
+      "time": "2026-11-20T12:53:42.922Z",
+      "op": "result",
+      "id": "R15-029-W07",
+      "member": "stats",
+      "status": "PASS",
+      "actual": "{\"oneNew\":true,\"g\":true,\"sourceRecorded\":true,\"expectedReturn\":true,\"sameSource\":true,\"side\":true}",
+      "evidence": "R15-029-W07-stats-check.json"
+    },
+    {
+      "time": "2026-11-20T12:54:03.058Z",
+      "op": "result",
+      "id": "R15-042-W01",
+      "member": "geometry-empty-disabled",
+      "status": "PASS",
+      "actual": "{\"emptyDisabled\":true,\"noWrite\":true,\"window375\":true,\"window721\":true,\"screen812\":true,\"inViewport\":true,\"noScroll\":true}",
+      "evidence": "R15-042-W01-geometry-check.json"
+    },
+    {
+      "time": "2026-11-20T12:54:04.459Z",
+      "op": "result",
+      "id": "R15-029-W07",
+      "member": "overview",
+      "status": "PASS",
+      "actual": "{\"oneNew\":true,\"g\":true,\"sourceRecorded\":true,\"expectedReturn\":true,\"sameSource\":true,\"side\":true}",
+      "evidence": "R15-029-W07-overview-check.json"
+    },
+    {
+      "time": "2026-11-20T12:54:04.459Z",
+      "op": "result",
+      "id": "R15-042-W01",
+      "member": "actual-tap-save",
+      "status": "PASS",
+      "actual": "{\"one\":true,\"g\":true}",
+      "evidence": "R15-042-W01-save-check.json"
+    },
+    {
+      "time": "2026-11-20T12:54:24.179Z",
+      "op": "result",
+      "id": "R15-026-W01",
+      "member": "preference-jin",
+      "status": "PASS",
+      "actual": "{\"unit\":true,\"historyExact\":true}",
+      "evidence": "R15-026-W01-jin-check.json"
+    },
+    {
+      "time": "2026-11-20T12:54:25.553Z",
+      "op": "result",
+      "id": "R15-026-W01",
+      "member": "preference-kg",
+      "status": "PASS",
+      "actual": "{\"unit\":true,\"historyExact\":true}",
+      "evidence": "R15-026-W01-kg-check.json"
+    },
+    {
+      "time": "2026-11-20T12:54:32.866Z",
+      "op": "result",
+      "id": "R15-026-W01",
+      "member": "preference-cold",
+      "status": "PASS",
+      "actual": "{\"exact\":true,\"historyExact\":true}",
+      "evidence": "R15-026-W01-cold-check.json"
+    },
+    {
+      "time": "2026-11-20T12:54:32.866Z",
+      "op": "result",
+      "id": "R15-026-W01",
+      "member": "kg-jin-save-reuse",
+      "status": "PASS",
+      "actual": "kg67500g由本段029W07/notes；jin67500g由029W01；各真实输入保存且同克数",
+      "evidence": "相应同源原件"
+    },
+    {
+      "time": "2026-11-20T12:54:32.866Z",
+      "op": "result",
+      "id": "R15-026-W01",
+      "member": "native-unit-confirm",
+      "status": "BLOCKED",
+      "actual": "原生二次确认/日期子层能力旧缺口继承；未重试",
+      "evidence": "selection v1.8"
+    },
+    {
+      "time": "2026-11-20T12:55:30.105Z",
+      "op": "result",
+      "id": "R15-048-W01",
+      "member": "controlled-cancel",
+      "status": "PASS",
+      "actual": "{\"exact\":true,\"writes0\":true}",
+      "evidence": "R15-048-W01-cancel-check.json"
+    },
+    {
+      "time": "2026-11-20T12:55:31.489Z",
+      "op": "result",
+      "id": "R15-048-W01",
+      "member": "controlled-fail",
+      "status": "PASS",
+      "actual": "{\"hit1\":true,\"exact\":true}",
+      "evidence": "R15-048-W01-fail-check.json"
+    },
+    {
+      "time": "2026-11-20T12:55:58.763Z",
+      "op": "result",
+      "id": "R15-048-W01",
+      "member": "unit-second-cold",
+      "status": "PASS",
+      "actual": "{\"exact\":true,\"recordExact\":true,\"target\":true}",
+      "evidence": "R15-048-W01-cold-check.json"
+    },
+    {
+      "time": "2026-11-20T12:56:13.717Z",
+      "op": "result",
+      "id": "R15-048-W01",
+      "member": "success-only-target",
+      "status": "PASS",
+      "actual": "{\"sideOnly\":true,\"sideExact\":true}",
+      "evidence": "R15-048-W01-success-check.json"
+    },
+    {
+      "time": "2026-11-20T12:56:37.708Z",
+      "op": "result",
+      "id": "R15-048-W01",
+      "member": "last-empty",
+      "status": "PASS",
+      "actual": "{\"empty\":true,\"zeroRecords\":true,\"targetKept\":true}",
+      "evidence": "R15-048-W01-empty-check.json"
+    },
+    {
+      "time": "2026-11-20T12:56:39.551Z",
+      "op": "result",
+      "id": "R15-048-W01",
+      "member": "empty-add-reachable",
+      "status": "PASS",
+      "actual": "{\"emptyForm\":true,\"today\":true}",
+      "evidence": "R15-048-W01-new-check.json"
+    },
+    {
+      "time": "2026-11-20T12:56:39.551Z",
+      "op": "result",
+      "id": "R15-048-W01",
+      "member": "native-confirm",
+      "status": "BLOCKED",
+      "actual": "只受控确认回调；沿旧native确认缺口",
+      "evidence": "selection v1.8"
+    },
+    {
+      "time": "2026-11-20T12:58:38.929Z",
+      "op": "result",
+      "id": "R15-029-W01",
+      "member": "new-id-locate-a2",
+      "status": "PASS",
+      "actual": "{\"one\":true,\"g\":true,\"sameList\":true,\"rowMeasured\":true,\"viewport\":true,\"side\":true}",
+      "evidence": "R15-029-W01-locate-a2-check.json"
+    },
+    {
+      "time": "2026-11-20T13:00:51.226Z",
+      "op": "result",
+      "id": "R15-031-M01",
+      "member": "undo-action-source",
+      "status": "FAIL",
+      "actual": "{\"done\":true,\"undone\":true,\"within5\":true,\"mainRead\":false,\"todoRead\":true,\"overview\":true}",
+      "evidence": "R15-031-M01-undo-supp-check.json"
+    },
+    {
+      "time": "2026-11-20T13:01:14.330Z",
+      "op": "result",
+      "id": "R15-031-M01",
+      "member": "allclear-action-source",
+      "status": "FAIL",
+      "actual": "{\"clearK6\":true,\"overview\":true,\"mainRead\":false,\"todoRead\":true,\"outbound0\":true}",
+      "evidence": "R15-031-M01-allclear-supp-check.json"
+    },
+    {
+      "time": "2026-11-20T13:01:14.330Z",
+      "op": "result",
+      "id": "R15-031-M01",
+      "member": "native-allclear-confirm",
+      "status": "BLOCKED",
+      "actual": "本时点仅受控confirm真实清理；原生缺口继承",
+      "evidence": "selection v1.8"
+    }
+  ],
+  "methodCorrections": [
+    {
+      "id": "R15-017-L03",
+      "original": "edit-reachable",
+      "authoritative": "R15-017-L03-a3-edit-check.json",
+      "status": "PASS",
+      "reason": "disabled属性返回string true，旧严格boolean比较方法误设"
+    },
+    {
+      "id": "R15-029-W01",
+      "original": "save-list-locate",
+      "authoritative": "R15-029-W01-locate-a2-check.json",
+      "status": "PASS",
+      "reason": "wx属性selector空rect不代表越界；a2正常保存#row-id实测完整可见"
+    },
+    {
+      "id": "R15-029-W02",
+      "original": "same-id-metadata",
+      "authoritative": "R15-029-W02-unit-corrected-check.json",
+      "status": "PASS",
+      "reason": "form kg/input134应134000g，原67000g误预期"
+    },
+    {
+      "id": "R15-031-M01",
+      "original": "undo-action-source/allclear-action-source",
+      "authoritative": "R15-031-M01-oracle-index-a2.json",
+      "status": "PASS",
+      "reason": "root核源：每次原wx同键新读取对照满足031；额外产品mainRead不属义务"
+    },
+    {
+      "id": "R15-031-M01",
+      "original": "weight-history/oracle-a1",
+      "authoritative": "R15-031-M01-weight-history-oracle-a2.json",
+      "status": "PASS",
+      "reason": "源文案上次记录；原上次体重误写"
+    }
+  ],
+  "visual": [
+    {
+      "batch": "01",
+      "caseId": "R15-047-E09-notify-retry-fail-a1-V01",
+      "criterion": "保存失败后，即将到期提醒开关应恢复开启外观",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/regress-test15/segment3/R15-047-E09-notify-retry-fail-a1-V01.png",
+      "sha256": "de239b70bd1d0b302273a080c50409dfb09a9dceb0421862b80991f241a4ca9d",
+      "status": "BLOCKED",
+      "reason": "待独立视觉席，不自签图像PASS"
+    },
+    {
+      "batch": "01",
+      "caseId": "R15-047-E09-dnd-retry-fail-a1-V01",
+      "criterion": "保存失败后，免打扰时段开关应恢复关闭外观",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/regress-test15/segment3/R15-047-E09-dnd-retry-fail-a1-V01.png",
+      "sha256": "1dd94035033fcbdb7ac18f834853df138bceba17d35c0c9dcaf7204d5579f6f9",
+      "status": "BLOCKED",
+      "reason": "待独立视觉席，不自签图像PASS"
+    },
+    {
+      "batch": "01",
+      "caseId": "R15-047-E09-continuous-retry-fail-a1-V01",
+      "criterion": "保存失败后，连续录入模式开关应恢复开启外观",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/regress-test15/segment3/R15-047-E09-continuous-retry-fail-a1-V01.png",
+      "sha256": "d1e6e39e0a5973e6f4563f2a4af10179269d72c2b8b7bcbbab574252f35b7ebc",
+      "status": "BLOCKED",
+      "reason": "待独立视觉席，不自签图像PASS"
+    },
+    {
+      "batch": "01",
+      "caseId": "R15-024-T02-failure-visible-supp-a1-V01",
+      "criterion": "画面显示“保存失败，请重试”提示",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/regress-test15/segment3/R15-024-T02-failure-visible-supp-a1-V01.png",
+      "sha256": "b65459ed287e0813e66cc184430ae4605028eed486199b13e893c44a966fe0a6",
+      "status": "BLOCKED",
+      "reason": "待独立视觉席，不自签图像PASS"
+    },
+    {
+      "batch": "02",
+      "caseId": "R15-017-L01",
+      "criterion": "账目首页显示读取失败文案",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/regress-test15/segment3/R15-017-L01-home-a1-V01.png",
+      "sha256": "5849abf2a2949537292333b3bb53dbfdc31109fd420d10f9b9dfbf2b23e1fe36",
+      "status": "BLOCKED",
+      "reason": "待独立视觉席，不自签图像PASS"
+    },
+    {
+      "batch": "02",
+      "caseId": "R15-017-L03",
+      "criterion": "列表显示“日期未知”文字",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/regress-test15/segment3/R15-017-L03-unknown-a1-V01.png",
+      "sha256": "1c3706094a1dd6317a92136dd583576ad17bcfe44c5f5bb0d01495e95d082397",
+      "status": "BLOCKED",
+      "reason": "待独立视觉席，不自签图像PASS"
+    },
+    {
+      "batch": "02",
+      "caseId": "R15-017-W01",
+      "criterion": "体重首页显示读取失败文案",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/regress-test15/segment3/R15-017-W01-error-a1-V01.png",
+      "sha256": "7703a7b2ddfaeb1e473b0eb36e5521841677ca9b69d2acb1757cfa4e1a83f863",
+      "status": "BLOCKED",
+      "reason": "待独立视觉席，不自签图像PASS"
+    },
+    {
+      "batch": "02",
+      "caseId": "R15-009-W01/latest-value",
+      "criterion": "恢复后体重显示130斤",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/regress-test15/segment3/R15-009-W01-latest-recovered-a1-V01.png",
+      "sha256": "f83162bc66803816a5b966c26e87a449545db0f18b6064b8647b761d684fe6a4",
+      "status": "BLOCKED",
+      "reason": "待独立视觉席，不自签图像PASS"
+    },
+    {
+      "batch": "02",
+      "caseId": "R15-009-W01/latest-delta",
+      "criterion": "恢复后变化量显示-5斤",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/regress-test15/segment3/R15-009-W01-latest-recovered-a1-V01.png",
+      "sha256": "f83162bc66803816a5b966c26e87a449545db0f18b6064b8647b761d684fe6a4",
+      "status": "BLOCKED",
+      "reason": "待独立视觉席，不自签图像PASS"
+    },
+    {
+      "batch": "02",
+      "caseId": "R15-009-W01/previous-value",
+      "criterion": "恢复后体重显示130斤",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/regress-test15/segment3/R15-009-W01-previous-recovered-a1-V01.png",
+      "sha256": "db6c4ed1deb74624bd2e39e89d9ddb6170c830f4a6ca1dc057bd21e46e30060e",
+      "status": "BLOCKED",
+      "reason": "待独立视觉席，不自签图像PASS"
+    },
+    {
+      "batch": "02",
+      "caseId": "R15-009-W01/previous-delta",
+      "criterion": "恢复后变化量显示-5斤",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/regress-test15/segment3/R15-009-W01-previous-recovered-a1-V01.png",
+      "sha256": "db6c4ed1deb74624bd2e39e89d9ddb6170c830f4a6ca1dc057bd21e46e30060e",
+      "status": "BLOCKED",
+      "reason": "待独立视觉席，不自签图像PASS"
+    },
+    {
+      "batch": "03",
+      "caseId": "R15-028-W01",
+      "criterion": "滚动后的列表中“记一笔”新增入口可见",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/regress-test15/segment3/R15-028-W01-list-a1-V01.png",
+      "sha256": "68a94d5fabb640f67acbf2dddec6d7ffcd89812b77e9bcadb4a67a0626016e31",
+      "status": "BLOCKED",
+      "reason": "待独立视觉席，不自签图像PASS"
+    },
+    {
+      "batch": "03",
+      "caseId": "R15-029-W01",
+      "criterion": "按钮显示“保存中”文字",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/regress-test15/segment3/R15-029-W01-retry-saving-a1-V01.png",
+      "sha256": "f6febc264d823c0ba0aa36088d436b1467469912c4bb8738218e47c5ebc3cd73",
+      "status": "BLOCKED",
+      "reason": "待独立视觉席，不自签图像PASS"
+    },
+    {
+      "batch": "03",
+      "caseId": "R15-029-W02",
+      "criterion": "按钮显示“保存中”文字",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/regress-test15/segment3/R15-029-W02-retry-saving-a1-V01.png",
+      "sha256": "7057eaff55c0c27f07f238e25eae0cc60b5c1bd2eedd782bbec508b2abb1a0a4",
+      "status": "BLOCKED",
+      "reason": "待独立视觉席，不自签图像PASS"
+    },
+    {
+      "batch": "03",
+      "caseId": "R15-042-W01",
+      "criterion": "保存按钮在当前画面中可见",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/regress-test15/segment3/R15-042-W01-save-visible-a1-V01.png",
+      "sha256": "d3b773187c7f8f360487474822afe9055c99ef8338cf8ef416aaf4dec8d43ddc",
+      "status": "BLOCKED",
+      "reason": "待独立视觉席，不自签图像PASS"
+    }
+  ],
+  "oracle": "R15-031-M01-oracle-index-a2.json",
+  "finalRestoration": "restoration.json",
+  "source": "source-final.json",
+  "controller": "controller-release.json",
+  "pendingTasks": []
+}

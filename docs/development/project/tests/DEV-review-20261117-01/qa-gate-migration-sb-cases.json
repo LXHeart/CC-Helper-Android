@@ -1,0 +1,441 @@
+[
+  {
+    "id": "original-five",
+    "before": true,
+    "expected": "FAIL"
+  },
+  {
+    "id": "current-five",
+    "expected": "PASS"
+  },
+  {
+    "id": "current-five-final",
+    "expected": "PASS"
+  },
+  {
+    "id": "current-five-verified",
+    "expected": "PASS"
+  },
+  {
+    "id": "quiet-warning-removed",
+    "indices": [
+      0
+    ],
+    "expected": "FAIL",
+    "changes": [
+      {
+        "path": "miniprogram/utils/storage.js",
+        "from": "console.warn(\"保存失败: storageWriteFailed\");",
+        "to": "/* S9b warning removed */"
+      }
+    ]
+  },
+  {
+    "id": "quiet-warning-only-loud",
+    "indices": [
+      0
+    ],
+    "expected": "FAIL",
+    "changes": [
+      {
+        "path": "miniprogram/utils/storage.js",
+        "from": "console.warn(\"保存失败: storageWriteFailed\");",
+        "to": "if (!quiet) console.warn(\"保存失败: storageWriteFailed\");"
+      }
+    ]
+  },
+  {
+    "id": "quiet-toast-leak",
+    "indices": [
+      0
+    ],
+    "expected": "FAIL",
+    "changes": [
+      {
+        "path": "miniprogram/utils/storage.js",
+        "from": "console.warn(\"保存失败: storageWriteFailed\");",
+        "to": "console.warn(\"保存失败: storageWriteFailed\"); if (quiet) toastFail();"
+      }
+    ]
+  },
+  {
+    "id": "quiet-error-detail-leak",
+    "indices": [
+      0
+    ],
+    "expected": "FAIL",
+    "changes": [
+      {
+        "path": "miniprogram/utils/storage.js",
+        "from": "console.warn(\"保存失败: storageWriteFailed\");",
+        "to": "console.warn(\"保存失败: storageWriteFailed\", err);"
+      }
+    ]
+  },
+  {
+    "id": "quiet-production-call-removed",
+    "indices": [
+      0
+    ],
+    "expected": "FAIL",
+    "changes": [
+      {
+        "path": "miniprogram/app.js",
+        "from": "return storage.save(res.db, true, { keepCorrupted: true }).then(function(){ return res; });",
+        "to": "return res;"
+      }
+    ]
+  },
+  {
+    "id": "secret-load-extra-field",
+    "indices": [
+      1
+    ],
+    "expected": "FAIL",
+    "changes": [
+      {
+        "path": "miniprogram/utils/storage.js",
+        "from": "      migrate(db);\n      readState = \"ok\";",
+        "to": "      db.aiKey = parsed.aiKey;\n      migrate(db);\n      readState = \"ok\";"
+      }
+    ]
+  },
+  {
+    "id": "secret-core-export-leak",
+    "indices": [
+      1
+    ],
+    "expected": "FAIL",
+    "changes": [
+      {
+        "path": "miniprogram/utils/core.js",
+        "from": "function exportPayload(){\n  return JSON.stringify({",
+        "to": "function exportPayload(){\n  return JSON.stringify({ aiKey: DB.aiKey,"
+      }
+    ]
+  },
+  {
+    "id": "secret-backup-export-leak",
+    "indices": [
+      1
+    ],
+    "expected": "FAIL",
+    "changes": [
+      {
+        "path": "miniprogram/utils/storage.js",
+        "from": "    payload.todo = todo.exportTasksPayload(res.tasks, {",
+        "to": "    payload.threshold = ai.getKey();\n    payload.todo = todo.exportTasksPayload(res.tasks, {"
+      }
+    ]
+  },
+  {
+    "id": "secret-telemetry-leak",
+    "indices": [
+      1
+    ],
+    "expected": "FAIL",
+    "changes": [
+      {
+        "path": "miniprogram/utils/track.js",
+        "from": "  EVENT_LOG.push(Object.assign({ name: name, ts: Date.now() }, payload));",
+        "to": "  payload.private = require(\"./ai.js\").getKey();\n  EVENT_LOG.push(Object.assign({ name: name, ts: Date.now() }, payload));"
+      }
+    ]
+  },
+  {
+    "id": "secret-clear-slot-omitted",
+    "indices": [
+      1
+    ],
+    "expected": "FAIL",
+    "changes": [
+      {
+        "path": "miniprogram/utils/storage.js",
+        "from": "  { slot: \"aiKey\", key: ai.KEY_STORAGE }, { slot: \"todo\", key: todoStore.TODO_KEY },",
+        "to": "  { slot: \"todo\", key: todoStore.TODO_KEY },"
+      }
+    ]
+  },
+  {
+    "id": "secret-rollback-key-not-restored",
+    "indices": [
+      1
+    ],
+    "expected": "FAIL",
+    "changes": [
+      {
+        "path": "miniprogram/utils/storage.js",
+        "from": "      if (entry.present) await runtime.writeRaw(key, entry.value);",
+        "to": "      if (entry.present && entry.slot !== \"aiKey\") await runtime.writeRaw(key, entry.value);"
+      }
+    ]
+  },
+  {
+    "id": "app-no-real-load",
+    "indices": [
+      2
+    ],
+    "expected": "FAIL",
+    "changes": [
+      {
+        "path": "miniprogram/app.js",
+        "from": "      return storage.load({ recoverCorrupted: startup });",
+        "to": "      return Promise.resolve({db:core.getDB(),state:\"ok\",writable:true,loadError:false});"
+      }
+    ]
+  },
+  {
+    "id": "app-reuses-completed-ready",
+    "indices": [
+      2
+    ],
+    "expected": "FAIL",
+    "changes": [
+      {
+        "path": "miniprogram/app.js",
+        "from": "pending.then(function(){ if (self._reloadPending === pending) self._reloadPending = null; });",
+        "to": "pending.then(function(){ /* retains completed pending */ });"
+      }
+    ]
+  },
+  {
+    "id": "app-does-not-coalesce",
+    "indices": [
+      2
+    ],
+    "expected": "FAIL",
+    "changes": [
+      {
+        "path": "miniprogram/app.js",
+        "from": "    if (this._reloadPending) return this._reloadPending;",
+        "to": "    if (false && this._reloadPending) return this._reloadPending;"
+      }
+    ]
+  },
+  {
+    "id": "app-swallow-io-error-flag",
+    "indices": [
+      2
+    ],
+    "expected": "FAIL",
+    "changes": [
+      {
+        "path": "miniprogram/app.js",
+        "from": "      self.globalData.loadError = !!res.loadError;",
+        "to": "      self.globalData.loadError = false;"
+      }
+    ]
+  },
+  {
+    "id": "app-catch-removed",
+    "indices": [
+      2
+    ],
+    "expected": "FAIL",
+    "changes": [
+      {
+        "path": "miniprogram/app.js",
+        "from": "    }).catch(function(){\n      self.globalData.loadError = true;\n      return { db: core.getDB(), state: \"ioError\", writable: false, loadError: true, corrupted: false };\n    });",
+        "to": "    });"
+      }
+    ],
+    "observeUnhandled": true
+  },
+  {
+    "id": "app-catch-fakes-empty",
+    "indices": [
+      2
+    ],
+    "expected": "FAIL",
+    "changes": [
+      {
+        "path": "miniprogram/app.js",
+        "from": "return { db: core.getDB(), state: \"ioError\", writable: false, loadError: true, corrupted: false };",
+        "to": "return { db: core.getDB(), state: \"empty\", writable: true, loadError: false, corrupted: false };"
+      }
+    ]
+  },
+  {
+    "id": "ledger-no-new-read",
+    "indices": [
+      3
+    ],
+    "expected": "FAIL",
+    "changes": [
+      {
+        "path": "miniprogram/pages/ledger/index.js",
+        "from": "return getApp().reloadData({ readOnly: true }).then(function(res){",
+        "to": "return getApp().globalData.ready.then(function(res){"
+      }
+    ]
+  },
+  {
+    "id": "ledger-retry-writes",
+    "indices": [
+      3
+    ],
+    "expected": "FAIL",
+    "changes": [
+      {
+        "path": "miniprogram/pages/ledger/index.js",
+        "from": "      if (res.loadError){ self.setData({ loading: false, loadError: true }); return; }\n      self.render();",
+        "to": "      if (res.loadError){ self.setData({ loading: false, loadError: true }); return; }\n      storage.save(core.getDB(), true);\n      self.render();"
+      }
+    ]
+  },
+  {
+    "id": "ledger-error-shown-empty",
+    "indices": [
+      3
+    ],
+    "expected": "FAIL",
+    "changes": [
+      {
+        "path": "miniprogram/pages/ledger/index.js",
+        "from": "      if (res.loadError){ self.setData({ loading: false, loadError: true }); return; }",
+        "to": "      if (res.loadError){ self.setData({ loading: false, loadError: false, empty: true }); return; }"
+      }
+    ]
+  },
+  {
+    "id": "ledger-broken-predicate-false",
+    "indices": [
+      3
+    ],
+    "expected": "FAIL",
+    "changes": [
+      {
+        "path": "miniprogram/pages/ledger/index.js",
+        "from": "return !!(app && app.globalData && (app.globalData.corrupted || app.globalData.loadError));",
+        "to": "return !!(false && app && app.globalData && (app.globalData.corrupted || app.globalData.loadError));"
+      }
+    ]
+  },
+  {
+    "id": "ledger-retry-catch-removed",
+    "indices": [
+      3
+    ],
+    "expected": "FAIL",
+    "changes": [
+      {
+        "path": "miniprogram/pages/ledger/index.js",
+        "from": "      self.render();\n    }).catch(function(){\n      self.setData({ loading: false, loadError: true });\n    });\n  }\n});",
+        "to": "      self.render();\n    });\n  }\n});"
+      }
+    ]
+  },
+  {
+    "id": "clear-invalidates-before-confirm",
+    "indices": [
+      4
+    ],
+    "expected": "FAIL",
+    "changes": [
+      {
+        "path": "miniprogram/pages/settings/index.js",
+        "from": "  onClear(){\n    if (storage.getMaintenanceState().blocked)",
+        "to": "  onClear(){\n    todoStore.clearDrafts();\n    if (storage.getMaintenanceState().blocked)"
+      }
+    ]
+  },
+  {
+    "id": "clear-ignores-cancel",
+    "indices": [
+      4
+    ],
+    "expected": "FAIL",
+    "changes": [
+      {
+        "path": "miniprogram/pages/settings/index.js",
+        "from": "        if (!res.confirm) return;\n        const count = core.getDB().items.length;",
+        "to": "        const count = core.getDB().items.length;"
+      }
+    ]
+  },
+  {
+    "id": "clear-invalidates-on-entry",
+    "indices": [
+      4
+    ],
+    "expected": "FAIL",
+    "changes": [
+      {
+        "path": "miniprogram/utils/storage.js",
+        "from": "function clearAll(){\n  if (!runtime.isOpen()",
+        "to": "function clearAll(){\n  invalidateSessionState(\"all\");\n  if (!runtime.isOpen()"
+      }
+    ]
+  },
+  {
+    "id": "clear-invalidates-before-commit",
+    "indices": [
+      4
+    ],
+    "expected": "FAIL",
+    "changes": [
+      {
+        "path": "miniprogram/utils/storage.js",
+        "from": "    runtime.setPhase(\"committing\");",
+        "to": "    invalidateSessionState(\"all\");\n    runtime.setPhase(\"committing\");"
+      }
+    ]
+  },
+  {
+    "id": "clear-success-no-invalidation",
+    "indices": [
+      4
+    ],
+    "expected": "FAIL",
+    "changes": [
+      {
+        "path": "miniprogram/utils/storage.js",
+        "from": "  invalidateSessionState(\"all\");\n  unresolved = \"\";",
+        "to": "  /* invalidation removed */\n  unresolved = \"\";"
+      }
+    ]
+  },
+  {
+    "id": "clear-success-no-offstack",
+    "indices": [
+      4
+    ],
+    "expected": "FAIL",
+    "changes": [
+      {
+        "path": "miniprogram/utils/storage.js",
+        "from": "    todoStore.clearDrafts();",
+        "to": "    /* off-stack drafts kept */"
+      }
+    ]
+  },
+  {
+    "id": "impact-f18-s9a-s9b",
+    "expected": "PASS",
+    "extraPrefixes": [
+      "埋点上报**载荷**守卫：用户自填内容零泄漏 + 值域闭集 + 不得出现真 boolean / null（PRD §12 / DoD 35）",
+      "埋点的**「使用数据」开关 / 数据未就绪**必须真的不上报（DoD 36 / DoD 51 / DoD 62 · 不变量 5）",
+      "首页 `home_view` **只在数据就绪并完成首次渲染后上报一次**（DoD 47 / 不变量 9：加载态 ≠ 空态）",
+      "到期终局提示：**恰好一次** + 归档后不计入任何统计卡、默认折叠「已处理」（DoD 16 / 37）",
+      "埋点口径剔除示例数据：`item_count` 与 `home_view` 三态计数都不含示例件（DoD 42）",
+      "图片识别（OCR）：选图 → 压缩 → 识别 → **复用语音那套解析器**回填；埋点只报长度与枚举（DoD 99 / 100 / §5.2 F2.8）",
+      "r29 · 校验失败必须上报 add_fail，且 fail_field = **具体出错字段**【§12】",
+      "r29 · detail_view：日期无效时**不上报 remaining_days**【§12 总则】",
+      "r33 · 识别失败**必须上报**（result=error + err=原因分类）且浮层**按原因给因**【DoD 104】",
+      "r33 · 上游返回空文本必须判成 `empty`（「没听清」），不得判成 `error`【DoD 104】",
+      "r33 · 图片通道的空文本**也必须上报**（此前 OCR 的 empty 是死枚举）【DoD 104】",
+      "r33 · 未配置密钥时这次尝试**也必须上报**（err=no_key）【DoD 104】",
+      "r29 · 小程序端 home_view 必须带 unread_count【§12 / §1.5 分母】",
+      "r36 · 一次尝试只上报 1 次 + 抽取失败静默兜底（不得上报 error）【DoD 106】",
+      "r36 · 主路径优先 + 结算后**一次性**回填（兜底不得占住字段）【DoD 106】",
+      "r36 · 规则兜底路径也必须能判出 `no_field`（**不是** `not_extracted`）【DoD 106】",
+      "r59 · 瘦了么语音页面（DoD 120）：**示例前置是硬前置** + **未配密钥 = 通道不启动**",
+      "r59 · 瘦了么语音页面（DoD 120）：**核对浮层同时给「听到的」与「理解成的」** + **恰好上报 1 次**",
+      "迁移清单逐行对账：§14.4 每一行「原型用法 → 迁移做法」在小程序端都有落点",
+      "i18n 字典覆盖：页面里引用的每个文案键都必须在字典里存在",
+      "占位符纪律：字典里的每个 {n} 占位符都必须有对应文案使用它（防拼写漂移）",
+      "UX-A-29 · `ready.then` 链必须有 `.catch`（除 app.js 源头那 1 处）",
+      "UX-A-21 · 禁用态必须有非颜色线索：置灰 / 禁用元素附近必须有可见文字、图标变化、描边加粗或文字装饰"
+    ]
+  }
+]

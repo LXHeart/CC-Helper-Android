@@ -1,0 +1,105 @@
+{
+  "time": "2026-11-17 10:08:27 Asia/Shanghai",
+  "actor": "root preservation of original mini artifacts; not author/QA signoff",
+  "request_id": "fa0a87cd-f71e-41d5-8bcd-cfb13624555e",
+  "service_error": "429 Too Many Requests / exceeded retry limit",
+  "quota_type_balance_reset": "unknown",
+  "source_verify": {
+    "schema": "fused-file-baseline-v1",
+    "ok": true,
+    "changed_files": [],
+    "aggregate_sha256": "de0c26aa0c9cee89f1c944b5eacc82dce8f36176b660ead68f6a4c0ecbc07fa4"
+  },
+  "initial_index_unchanged": true,
+  "active_children": 0,
+  "reserved_slots": 0,
+  "author_log_observations": {
+    "B1_finite_probes": {
+      "passed": 33,
+      "log": "mini-b1-author-check-run1.log",
+      "scope": "Node external wx doubles only"
+    },
+    "existing_kit_tests": {
+      "tests": 116,
+      "passed": 116,
+      "failed": 0,
+      "log": "mini-b1-kit-tests-run1.log"
+    },
+    "independent_exit_metadata": "not delivered by author; no raw logs overwritten",
+    "native_setup": {
+      "status": "BLOCKED",
+      "tool": "automation_evaluate",
+      "error": "timeout waiting for automator response",
+      "real_canvas_artifact_obtained": false
+    },
+    "author_receipt": "NOT-DELIVERED",
+    "QA_B1": "NOT-RUN"
+  },
+  "prior_full_npm": {
+    "tests": 907,
+    "pass": 891,
+    "fail": 16,
+    "unchanged_input": true,
+    "log": "root-b1-partial-0948-npm.log",
+    "QA_classification": "NOT-RUN"
+  },
+  "gui": {
+    "route": "pages/overview/index",
+    "probeNames": [],
+    "loadError": false,
+    "reloadPending": false,
+    "evidence": "root-b1-1006-recovery-check.json"
+  },
+  "artifacts": [
+    {
+      "path": "mini-b1-author-check.cjs",
+      "bytes": 9907,
+      "sha256": "0030ba4bf0a7905a0c066dc9326262980040502735a8624787f6f8a0920ba4ca"
+    },
+    {
+      "path": "mini-b1-author-check-run1.log",
+      "bytes": 2086,
+      "sha256": "641a974c9228227aef7d8c49453c16e713d13ef585ab852f4270dfd0d2019bcb"
+    },
+    {
+      "path": "mini-b1-kit-tests-run1.log",
+      "bytes": 28391,
+      "sha256": "ef94f22becd673f3dfa1494533f5f3bcd44dc786d7c64765b1f695b1f297da73"
+    },
+    {
+      "path": "mini-b1-cli.py",
+      "bytes": 795,
+      "sha256": "f324fced0a79e602aee814f0ce7540f2df1f729312887ddf0f3a977fdd9913df"
+    },
+    {
+      "path": "mini-b1-native-setup.js",
+      "bytes": 2008,
+      "sha256": "58d3260f363cad8fb7d99a9bab33245a90c8b08d59f77bd1e2f3bea2b6e2ebd3"
+    },
+    {
+      "path": "mini-b1-native-setup-run-100342.stdout",
+      "bytes": 440,
+      "sha256": "e9efbe3c0c6f1ea1ccc6c2f5ed4bd0a0dfd3f076e320633c389a9335497cc3a2"
+    },
+    {
+      "path": "mini-b1-native-setup-run-100342.stderr",
+      "bytes": 62,
+      "sha256": "da0c3353700bd7137d8d173519e47003bbe67e1b2116d8e97432fd4af5528f8f"
+    },
+    {
+      "path": "mini-b1-refresh-run-100330.stdout",
+      "bytes": 112,
+      "sha256": "0d3845742847e1ff9afaac4a8af00b8cb92a82d6ed54b7a0db690513804112b2"
+    },
+    {
+      "path": "mini-b1-refresh-run-100330.stderr",
+      "bytes": 60,
+      "sha256": "71d4a82ff3f658d8fd13232286fe02145598dff6d0308fa65e8986829936aa37"
+    },
+    {
+      "path": "root-b1-1006-recovery-check.json",
+      "bytes": 1253,
+      "sha256": "81730958c0017d53d8d64a83aa3e8aa37f7eedbd55d941aa8b6108c9bdfc331e"
+    }
+  ]
+}

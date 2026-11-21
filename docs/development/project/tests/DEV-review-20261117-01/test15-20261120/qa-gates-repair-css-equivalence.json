@@ -1,0 +1,46 @@
+{
+  "fix_attempt_id": "TEST15-FIELDS-FIX-02",
+  "bug": "BUG-TEST15-GATE-01",
+  "status": "PASS",
+  "method": "independent exact one-declaration diff and CSS width/min-width computation; prior same-state screenshot actually viewed",
+  "rule": " width:88px !important; flex:none; margin:0 !important; min-width:44px; min-height:44px; padding:0 24rpx; line-height:44px; font-size:28rpx; color:#3d2537; background:transparent; ",
+  "viewports": [
+    {
+      "viewport": 320,
+      "old_min_width_px": 37.54666666666667,
+      "new_min_width_px": 44,
+      "old_used_width_px": 88,
+      "new_used_width_px": 88,
+      "min_height_px": 44
+    },
+    {
+      "viewport": 375,
+      "old_min_width_px": 44.0,
+      "new_min_width_px": 44,
+      "old_used_width_px": 88,
+      "new_used_width_px": 88,
+      "min_height_px": 44
+    },
+    {
+      "viewport": 390,
+      "old_min_width_px": 45.76,
+      "new_min_width_px": 44,
+      "old_used_width_px": 88,
+      "new_used_width_px": 88,
+      "min_height_px": 44
+    },
+    {
+      "viewport": 430,
+      "old_min_width_px": 50.45333333333333,
+      "new_min_width_px": 44,
+      "old_used_width_px": 88,
+      "new_used_width_px": 88,
+      "min_height_px": 44
+    }
+  ],
+  "prior_visual": "qa-fields-weight-list-scrolled.png",
+  "prior_control": "qa-fields-weight-list-control.json",
+  "new_native_compile": "NOT-RUN",
+  "new_native_screenshot": "NOT-RUN",
+  "gate_source": "qa-gates-repair-04-minicheck-run3.log"
+}

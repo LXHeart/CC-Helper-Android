@@ -1,0 +1,16 @@
+{
+  "label": "ledger-date",
+  "flags": {
+    "item": false,
+    "ledger": true,
+    "todo": false,
+    "weight": false
+  },
+  "modulePath": "pages/ledger/index",
+  "moduleError": false,
+  "badRawUnchanged": true,
+  "retry": false,
+  "recovered": null,
+  "newReads": 0,
+  "writes": 0
+}

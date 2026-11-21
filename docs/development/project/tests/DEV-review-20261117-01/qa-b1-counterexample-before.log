@@ -1,0 +1,16 @@
+{"source":"/Users/LXH/claude/CC Helper/docs/development/project/tests/DEV-review-20261117-01/mini-b1-before/miniprogram/pages/kit/img.js","tested":"/counterexample-q0.6.jpg","shownKB":180,"tries":0,"exports":[{"quality":0.9,"path":"/counterexample-q0.9.jpg"},{"quality":0.75,"path":"/counterexample-q0.75.jpg"},{"quality":0.6,"path":"/counterexample-q0.6.jpg"},{"quality":0.9,"path":"/counterexample-q0.9.jpg"}],"measures":["/counterexample-q0.9.jpg","/counterexample-q0.75.jpg","/counterexample-q0.6.jpg"],"saves":["/counterexample-q0.9.jpg"]}
+AssertionError [ERR_ASSERTION]: album must receive the measured artifact, not a new q0.9 export
++ actual - expected
+
++ '/counterexample-q0.9.jpg'
+- '/counterexample-q0.6.jpg'
+                      ^
+
+    at /Users/LXH/claude/CC Helper/docs/development/project/tests/DEV-review-20261117-01/qa-b1-original-counterexample.cjs:10:254 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: '/counterexample-q0.9.jpg',
+  expected: '/counterexample-q0.6.jpg',
+  operator: 'strictEqual',
+  diff: 'simple'
+}

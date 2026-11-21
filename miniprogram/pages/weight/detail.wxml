@@ -4,6 +4,11 @@
   <!-- 加载态（**不是空态**） -->
   <view wx:if="{{loading}}" class="loading">{{L.common.loading}}</view>
 
+  <view wx:elif="{{loadError}}" class="card err-card">
+    <view class="err-t">{{L.list.loadError}}</view>
+    <button class="btn-ghost back-btn" bindtap="onRetry">{{L.list.retry}}</button>
+  </view>
+
   <!-- 记录已不存在（被删了 / id 不对） -->
   <view wx:elif="{{notFound}}" class="card err-card">
     <view class="err-t">{{L.detail.notFound}}</view>

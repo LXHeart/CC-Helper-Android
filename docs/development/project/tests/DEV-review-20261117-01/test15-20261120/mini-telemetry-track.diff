@@ -1,0 +1,13 @@
+--- a/miniprogram/utils/track.js
++++ b/miniprogram/utils/track.js
+@@ -79,8 +79,8 @@
+     session_id: SESSION_ID,
+     device_id: devId
+   };
+-  // Do not even inspect items for events whose whitelist excludes the count.
+-  if (!o.omitItemCount && allow.indexOf("item_count") >= 0){
++  // Count is common to ordinary events; toggles must never inspect items.
++  if (name !== "analytics_toggle"){
+     payload.item_count = db.items.filter(function(x){ return x.demo !== true; }).length;
+   }
+ 

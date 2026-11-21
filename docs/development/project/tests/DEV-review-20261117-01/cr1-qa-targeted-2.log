@@ -1,0 +1,217 @@
+start 2026-11-18T20:40:40+08:00 
+command node --test --test-name-pattern=CR1 miniprogram/tests/review-cr1-session.test.js miniprogram/tests/review-b1-compression.test.js miniprogram/tests/review-b2-collage.test.js 
+node v22.22.3
+{
+  "schema": "fused-file-baseline-v1",
+  "ok": true,
+  "changed_files": [],
+  "aggregate_sha256": "0bdb3d36afaf78e2e4c8217e99bb6f20ac8b785aa969ec29e1a4076c615697f8"
+}
+TAP version 13
+# Subtest: CR1 AD007 accepted compression image still decodes after reselect cancel
+ok 1 - CR1 AD007 accepted compression image still decodes after reselect cancel
+  ---
+  duration_ms: 13.038041
+  type: 'test'
+  ...
+# Subtest: CR1 AD007 grid accepted decode survives canceled replacement and exports all nine
+ok 2 - CR1 AD007 grid accepted decode survives canceled replacement and exports all nine
+  ---
+  duration_ms: 11.918791
+  type: 'test'
+  ...
+# Subtest: CR1 AD008 different widths delete determines actual export dimensions
+ok 3 - CR1 AD008 different widths delete determines actual export dimensions
+  ---
+  duration_ms: 1.7215
+  type: 'test'
+  ...
+# Subtest: CR1 AD008 different widths reorder determines actual export dimensions
+ok 4 - CR1 AD008 different widths reorder determines actual export dimensions
+  ---
+  duration_ms: 1.22925
+  type: 'test'
+  ...
+# Subtest: CR1 AD008 different widths explicitWidth determines actual export dimensions
+ok 5 - CR1 AD008 different widths explicitWidth determines actual export dimensions
+  ---
+  duration_ms: 1.2655
+  type: 'test'
+  ...
+# Subtest: CR1 AD009 two nine-cell batches and leaving during third album call retain source and release exactly the owned inputs
+ok 6 - CR1 AD009 two nine-cell batches and leaving during third album call retain source and release exactly the owned inputs
+  ---
+  duration_ms: 3.8675
+  type: 'test'
+  ...
+# storageRemoveFailed shelf-life-manager-v1_prefs
+# Subtest: CR1 AD001 rollback restored, last business read and explicit retry fail, next retry qualifies actual unrelated write
+ok 7 - CR1 AD001 rollback restored, last business read and explicit retry fail, next retry qualifies actual unrelated write
+  ---
+  duration_ms: 65.457042
+  type: 'test'
+  ...
+# storageRemoveFailed shelf-life-manager-v1_clear_undo
+# Subtest: CR1 AD014 journal gone, one protected target ioError on recovery, release only on confirmed five absences
+ok 8 - CR1 AD014 journal gone, one protected target ioError on recovery, release only on confirmed five absences
+  ---
+  duration_ms: 5.904917
+  type: 'test'
+  ...
+# storageRemoveFailed shelf-life-manager-v1_clear_undo
+# (node:14417) ExperimentalWarning: The MockTimers API is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: CR1 AD014 journal gone, one protected target present on recovery, release only on confirmed five absences
+ok 9 - CR1 AD014 journal gone, one protected target present on recovery, release only on confirmed five absences
+  ---
+  duration_ms: 4.170292
+  type: 'test'
+  ...
+# Subtest: CR1 AD002/003/016 dual settings, selected weight date/unit and four live details cancel
+ok 10 - CR1 AD002/003/016 dual settings, selected weight date/unit and four live details cancel
+  ---
+  duration_ms: 10.659083
+  type: 'test'
+  ...
+# storageRemoveFailed shelf-life-manager-v1_prefs
+# Subtest: CR1 AD002/003/016 dual settings, selected weight date/unit and four live details fail
+ok 11 - CR1 AD002/003/016 dual settings, selected weight date/unit and four live details fail
+  ---
+  duration_ms: 7.874209
+  type: 'test'
+  ...
+# Subtest: CR1 AD002/003/016 dual settings, selected weight date/unit and four live details todo
+ok 12 - CR1 AD002/003/016 dual settings, selected weight date/unit and four live details todo
+  ---
+  duration_ms: 7.654917
+  type: 'test'
+  ...
+# Subtest: CR1 AD002/003/016 dual settings, selected weight date/unit and four live details all
+ok 13 - CR1 AD002/003/016 dual settings, selected weight date/unit and four live details all
+  ---
+  duration_ms: 8.991208
+  type: 'test'
+  ...
+# Subtest: CR1 AD010 pre-clear consent and actual clear result determine event absentConsent
+ok 14 - CR1 AD010 pre-clear consent and actual clear result determine event absentConsent
+  ---
+  duration_ms: 3.402542
+  type: 'test'
+  ...
+# Subtest: CR1 AD010 pre-clear consent and actual clear result determine event committed
+ok 15 - CR1 AD010 pre-clear consent and actual clear result determine event committed
+  ---
+  duration_ms: 3.3995
+  type: 'test'
+  ...
+# Subtest: CR1 AD010 pre-clear consent and actual clear result determine event cancel
+ok 16 - CR1 AD010 pre-clear consent and actual clear result determine event cancel
+  ---
+  duration_ms: 2.930417
+  type: 'test'
+  ...
+# storageRemoveFailed shelf-life-manager-v1
+# Subtest: CR1 AD010 pre-clear consent and actual clear result determine event failure
+ok 17 - CR1 AD010 pre-clear consent and actual clear result determine event failure
+  ---
+  duration_ms: 3.641083
+  type: 'test'
+  ...
+# AD013 enabling held / same ledger onShow / ordinary=0
+# 保存失败: storageWriteFailed
+# AD013 fail callback / same ledger onShow / ordinary=0
+# AD013 successful write / analytics_toggle / same ledger onShow / ledger_home_view=1
+# Subtest: CR1 AD013 ordinary ledger onShow during enabling, rollback and committed positive control
+ok 18 - CR1 AD013 ordinary ledger onShow during enabling, rollback and committed positive control
+  ---
+  duration_ms: 4.755709
+  type: 'test'
+  ...
+# Subtest: CR1 AD004 ledger broken collection on overview View, affected consumers and per-page retry
+ok 19 - CR1 AD004 ledger broken collection on overview View, affected consumers and per-page retry
+  ---
+  duration_ms: 11.03075
+  type: 'test'
+  ...
+# Subtest: CR1 AD004 weight broken collection on overview View, affected consumers and per-page retry
+ok 20 - CR1 AD004 weight broken collection on overview View, affected consumers and per-page retry
+  ---
+  duration_ms: 7.767
+  type: 'test'
+  ...
+# Subtest: CR1 AD005/006 slow commit across midnight, undo at 4999 ms and exact row
+ok 21 - CR1 AD005/006 slow commit across midnight, undo at 4999 ms and exact row
+  ---
+  duration_ms: 6.501833
+  type: 'test'
+  ...
+# Subtest: CR1 AD005/006 slow commit across midnight, undo at 5000 ms and exact row
+ok 22 - CR1 AD005/006 slow commit across midnight, undo at 5000 ms and exact row
+  ---
+  duration_ms: 3.657583
+  type: 'test'
+  ...
+# Subtest: CR1 AD011 first copy attempt requires privacy consent missing
+ok 23 - CR1 AD011 first copy attempt requires privacy consent missing
+  ---
+  duration_ms: 3.849667
+  type: 'test'
+  ...
+# Subtest: CR1 AD011 first copy attempt requires privacy consent throw
+ok 24 - CR1 AD011 first copy attempt requires privacy consent throw
+  ---
+  duration_ms: 4.301416
+  type: 'test'
+  ...
+# Subtest: CR1 AD011 first copy attempt requires privacy consent deny
+ok 25 - CR1 AD011 first copy attempt requires privacy consent deny
+  ---
+  duration_ms: 2.502292
+  type: 'test'
+  ...
+# Subtest: CR1 AD011 first copy attempt requires privacy consent agree
+ok 26 - CR1 AD011 first copy attempt requires privacy consent agree
+  ---
+  duration_ms: 2.37975
+  type: 'test'
+  ...
+# Subtest: CR1 AD012 application share file lifecycle unavailable
+ok 27 - CR1 AD012 application share file lifecycle unavailable
+  ---
+  duration_ms: 2.289375
+  type: 'test'
+  ...
+# Subtest: CR1 AD012 application share file lifecycle success
+ok 28 - CR1 AD012 application share file lifecycle success
+  ---
+  duration_ms: 2.532042
+  type: 'test'
+  ...
+# Subtest: CR1 AD012 application share file lifecycle cancel
+ok 29 - CR1 AD012 application share file lifecycle cancel
+  ---
+  duration_ms: 2.987542
+  type: 'test'
+  ...
+# Subtest: CR1 AD012 application share file lifecycle failure
+ok 30 - CR1 AD012 application share file lifecycle failure
+  ---
+  duration_ms: 2.399125
+  type: 'test'
+  ...
+# Subtest: CR1 AD012 application share file lifecycle restart
+ok 31 - CR1 AD012 application share file lifecycle restart
+  ---
+  duration_ms: 4.070541
+  type: 'test'
+  ...
+1..31
+# tests 31
+# suites 0
+# pass 31
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 244.207667
+end 2026-11-18T20:40:40+08:00 exit 0

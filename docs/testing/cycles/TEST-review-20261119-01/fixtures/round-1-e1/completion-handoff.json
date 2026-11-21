@@ -1,0 +1,104 @@
+{
+  "run": "E1-20261119-01",
+  "author": "/root/round1_e1_mini",
+  "task_status": "completed",
+  "verdict": "pending parent adjudication",
+  "results": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/rounds/round-1/results-mini-e1-20261119-01.md",
+  "caseStatus": {
+    "025": "FAIL",
+    "029": "FAIL",
+    "043": "BLOCKED",
+    "044": "FAIL",
+    "045": "BLOCKED",
+    "046": "BLOCKED",
+    "047": "FAIL",
+    "048": "BLOCKED"
+  },
+  "newConfirmedBugs": [
+    "E2E-BUG-expiry-001",
+    "E2E-BUG-todo-003",
+    "E2E-BUG-expiry-003"
+  ],
+  "observationOnly": "expiry002 bad-string NaN calendar; normative legal-object empty-dates correction succeeds; no added mandatory assertion",
+  "visualManifest": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-e1/visual-manifest.json",
+  "visualBatches": [
+    6,
+    5,
+    5
+  ],
+  "images": 16,
+  "criteria": 17,
+  "pendingIndependentVisual": true,
+  "functionalUnfinished": [
+    "043 invalid ledger date correction entry ledger002",
+    "044 native tomorrow picker/tab move",
+    "046/048 native delete confirmation full interaction",
+    "047 mixed-null internal write not triggered because read protection; setting preservation and legal-source recovery covered",
+    "048 empty trend page unavailable through actual empty home; no deep link; empty home/add/goal verified"
+  ],
+  "original42OtherParams": "E2 per dispatch; cross contributions appended, no automatic whole-TC closure",
+  "finalCheck": {
+    "at": "2026-11-19T20:09:56.029Z",
+    "K6Exact": true,
+    "extraExact": true,
+    "sourceCount": 198,
+    "sourceChanged": [],
+    "indexUnchanged": true,
+    "runtime": {
+      "hooks": [
+        {
+          "key": "__A",
+          "type": "undefined"
+        },
+        {
+          "key": "__B",
+          "type": "undefined"
+        },
+        {
+          "key": "__C",
+          "type": "undefined"
+        },
+        {
+          "key": "__D",
+          "type": "undefined"
+        },
+        {
+          "key": "__E1",
+          "type": "undefined"
+        },
+        {
+          "key": "__ACLOCK",
+          "type": "undefined"
+        },
+        {
+          "key": "__TR19",
+          "type": "undefined"
+        },
+        {
+          "key": "__TR19R",
+          "type": "undefined"
+        },
+        {
+          "key": "__TR19IMG",
+          "type": "undefined"
+        }
+      ],
+      "maintenance": null,
+      "appid": "wxf4ae013f03f2847c",
+      "sdk": "3.18.0"
+    },
+    "page": "pages/overview/index",
+    "stack": [
+      "pages/overview/index"
+    ],
+    "pendingTask": [],
+    "unknownWrites": [],
+    "externalAlbumWrites": 0,
+    "externalBusinessRequests": 0
+  },
+  "restorationChecks": 78,
+  "restorationNotExact": [],
+  "activeE1NodeProcesses": [],
+  "pendingLedger": {},
+  "resources": "released at completion; original project overview single stack retained; no owned mock/fixture/unknown write remains"
+}

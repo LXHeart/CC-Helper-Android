@@ -1,0 +1,107 @@
+{
+  "scope": "arch author static source interpretation, no test execution",
+  "at": "2026-11-20T12:45:32.746534+08:00",
+  "files": [
+    {
+      "path": "miniprogram/utils/core.js",
+      "size": 72342,
+      "sha256": "33256758c0324b28271bbe04b2cc9e2d41fd364afa223485c598bd764fd66723"
+    },
+    {
+      "path": "prototype/core.js",
+      "size": 72342,
+      "sha256": "33256758c0324b28271bbe04b2cc9e2d41fd364afa223485c598bd764fd66723"
+    },
+    {
+      "path": "miniprogram/utils/track.js",
+      "size": 6496,
+      "sha256": "adae7e5d61b6bd48e869b5492d3f93a770de4a89c538ef2ef9171ea52c9bd796"
+    },
+    {
+      "path": "miniprogram/pages/settings/index.js",
+      "size": 28489,
+      "sha256": "cae03d35d4759bef9730efde74b4e0e290ecea4c5fa10f5303cac8fae89e10da"
+    },
+    {
+      "path": "miniprogram/utils/storage.js",
+      "size": 48218,
+      "sha256": "12ba0c155fd9eebd0edd0e244286f7b85e0db7b393c03bb996f00c3af2b5c54b"
+    },
+    {
+      "path": "docs/development/project/reviews/DEV-review-20261117-01/test15-round-1-security-count-probe.cjs",
+      "size": 2560,
+      "sha256": "82ddebd2437e6f9f80158ab8387e02e672b529386f32c1ea1a2902a36ba2e39c"
+    },
+    {
+      "path": "docs/development/project/reviews/DEV-review-20261117-01/test15-round-1-security-count-probe.json",
+      "size": 656,
+      "sha256": "97e1cd977dddb9f4dffc3e604311fec2a39e7d25c69a7ea4f610cb8b6a46bd92"
+    },
+    {
+      "path": "docs/development/project/tasks/T-review-001-cr3-contract.md",
+      "size": 4004,
+      "sha256": "201e2b9d92d702d2d6e774063a5691fed1db4eb01760ccc804b91bdee4d0b947"
+    },
+    {
+      "path": "docs/development/project/reviews/DEV-review-20261117-01/recheck-3-security.md",
+      "size": 6417,
+      "sha256": "c7ee0c6f875975d605f2c61f84e68808cf66895d866c5ce3610ef7db091751cb"
+    },
+    {
+      "path": "docs/requirements/expiry/prd.md",
+      "size": 408040,
+      "sha256": "d5beb9e99775cfc1a6abc426ebf391886b62d078b97379e4de0a9a3292ad3264"
+    },
+    {
+      "path": "docs/requirements/weight/prd.md",
+      "size": 19374,
+      "sha256": "b678fb7919efd9aaa5975d54376487ca98ea5e23c6ecd71f1d3d3921b6554bb6"
+    },
+    {
+      "path": "docs/requirements/ledger/prd.md",
+      "size": 18948,
+      "sha256": "b7a138eeb05181266f5eabe32ea3b7537b24cbefbee43fbfb51998a09aee40e0"
+    },
+    {
+      "path": "docs/requirements/todo/prd.md",
+      "size": 10855,
+      "sha256": "cd6411b44fa83b435843f304d0df005a1fa1e889d598464a4ee5bcd4cff1063b"
+    },
+    {
+      "path": "docs/requirements/project/prd.md",
+      "size": 19826,
+      "sha256": "a95e578ba38b57e9a636cf5603c2efff3c90cac3b17fbe01f6f0536240c049f9"
+    },
+    {
+      "path": "docs/requirements/expiry/platform-risks.md",
+      "size": 15747,
+      "sha256": "1f4a5fe1625e01963463681db063eddc1d1497917332b188ee91b117adc7b2b7"
+    },
+    {
+      "path": "docs/requirements/history/decisions.md",
+      "size": 103671,
+      "sha256": "86bbdf5175b3ecdc757ccc15b37bc3eb7c3a2b9641ac482b42ea64390ef14558"
+    }
+  ],
+  "storage_initial_to_review_spans": [
+    {
+      "purpose": "AD010 consentedClearCount+clearAll",
+      "start_marker": "function consentedClearCount(",
+      "capture_rule": "to next function declaration after clearAll",
+      "initial_sha256": "4ab4cdaa179bbf9eb38312c835c1443db931980206fa6ecc000198f29122ba01",
+      "review_sha256": "4ab4cdaa179bbf9eb38312c835c1443db931980206fa6ecc000198f29122ba01",
+      "exact": true
+    },
+    {
+      "purpose": "AD013 grantAnalytics success publication",
+      "start_marker": "const grantAnalytics =",
+      "capture_rule": "700 characters from start marker",
+      "initial_sha256": "631cc18a3bf8734cf64b486035a8478772c846472be3cd3ed81b4a6f5c06fba4",
+      "review_sha256": "631cc18a3bf8734cf64b486035a8478772c846472be3cd3ed81b4a6f5c06fba4",
+      "exact": true
+    }
+  ],
+  "core_initial_exact": true,
+  "core_prototype_exact": true,
+  "runtime_probe": "not rerun; read-only consumption of original S cjs/json; no runtime PASS claimed"
+}

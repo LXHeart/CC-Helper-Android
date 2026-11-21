@@ -1,0 +1,4 @@
+9abdf8735ae648e3795217ac18d3d27c3392fa92e1f579bf0a6438386b5cf786  miniprogram/pages/weight/add.js
+6999df2480854218eea7bdf2f12445ed86ef8e4c1f2bf56161bd916dbc50932f  miniprogram/pages/weight/add.wxml
+371ad52be6ad968f8231dd2ff8f5d43c034b4873ac86d7eaece138e248f66e21  miniprogram/pages/weight/add.wxss
+a3fcf1558c480b587c26ecd7e5bdfa0f76c87b9f6e7b5d329ecf2418d7d9dcdd  miniprogram/i18n/weight-data.js

@@ -1,0 +1,15 @@
+{
+  "id": "overview-known-choice-only",
+  "started_at": "2026-11-17T15:14:28.114238+08:00",
+  "ended_at": "2026-11-17T15:14:28.279432+08:00",
+  "exit": 0,
+  "expected": "PASS",
+  "actual": "PASS",
+  "selected": 1,
+  "excluded": 187,
+  "pass_lines": [
+    "  ✓ UX-A-21 · 禁用态必须有非颜色线索：置灰 / 禁用元素附近必须有可见文字、图标变化、描边加粗或文字装饰"
+  ],
+  "fail_lines": [],
+  "control_passed": true
+}

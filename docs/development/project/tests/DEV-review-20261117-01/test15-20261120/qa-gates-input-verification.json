@@ -1,0 +1,23 @@
+[
+  {
+    "manifest": "test15-production-baseline.json",
+    "count": 35,
+    "aggregate_sha256": "24a3b80490a01103ed61b98918240e22bb82c205ac25c47cb9855952a82ca213",
+    "changed_files": [],
+    "result": "PASS"
+  },
+  {
+    "manifest": "test15-tests-baseline.json",
+    "count": 9,
+    "aggregate_sha256": "4b3bb2c5aba33907f85f5db5f618e7187e3b0f82f7232d3bc8f160802e9e165b",
+    "changed_files": [],
+    "result": "PASS"
+  },
+  {
+    "manifest": "arch-close-doc-baseline.json",
+    "count": 3,
+    "aggregate_sha256": "31667f86d5aa219ae99b6463ac05d394c2e64306ed961787ad69380a39c02b2b",
+    "changed_files": [],
+    "result": "PASS"
+  }
+]

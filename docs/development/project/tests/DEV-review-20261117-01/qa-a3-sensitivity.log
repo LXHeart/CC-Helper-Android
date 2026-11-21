@@ -1,0 +1,2 @@
+{"id":"M003","target":"pages/weight/add.js","baselineExit":0,"mutantExit":1,"result":"PASS-sensitive"}
+{"id":"M008","target":"pages/overview/index.js","baselineExit":0,"mutantExit":1,"result":"PASS-sensitive"}

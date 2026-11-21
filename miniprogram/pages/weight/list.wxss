@@ -39,3 +39,8 @@
   min-height:44px; line-height:44px; margin-top:20rpx;
   color:#3d2537; font-size:28rpx; text-decoration:underline;
 }
+
+/* 非空列表的页头动作保持可达；留在内容流中，不覆盖列表行。 */
+.list-toolbar{ position:sticky; top:0; z-index:2; display:flex; align-items:center; justify-content:flex-end; background:#f5f0e8; min-height:44px; padding:8rpx 0; margin-bottom:16rpx; }
+.list-add{ width:88px !important; flex:none; margin:0 !important; min-width:44px; min-height:44px; padding:0 24rpx; line-height:44px; font-size:28rpx; color:#3d2537; background:transparent; }
+.list-add::after{ border:none; }

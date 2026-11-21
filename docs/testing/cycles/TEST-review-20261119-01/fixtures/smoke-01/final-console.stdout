@@ -1,0 +1,6 @@
+{
+  "ok": true,
+  "tool": "get_simulator_console",
+  "clientName": "Codex",
+  "result": "1:[\"[info]\",\"[system]\",\"WeChatLib: 3.18.0 (2026.11.16 16:24:08)\"]\n--\n4:[\"[info]\",\"Lazy code loading is enabled. Only injecting required components.\"]"
+}

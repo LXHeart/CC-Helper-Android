@@ -1,0 +1,14 @@
+{
+  "run_id": "qa-impact-attribution-confirmed",
+  "command": [
+    "node",
+    "docs/development/project/tests/DEV-review-20261117-01/qa-impact-attribution.cjs"
+  ],
+  "cwd": "/Users/LXH/claude/CC Helper",
+  "started_at": "2026-11-17T10:58:37.586801+08:00",
+  "finished_at": "2026-11-17T10:58:37.787175+08:00",
+  "exit_code": 0,
+  "node": "v22.22.3",
+  "log": "qa-impact-attribution-confirmed.log",
+  "scope": "Two diagnostic comparisons; not additional formal test count"
+}

@@ -1,0 +1,104 @@
+{
+  "mode": "cancel",
+  "tapMs": 123,
+  "afterClearExact": true,
+  "beforeTasks": [
+    null,
+    {
+      "id": "TR19-E2-old-undo",
+      "title": "TR19-E2-old-undo",
+      "dueISO": "2026-11-20",
+      "repeat": "weekly",
+      "note": "TR19",
+      "source": "manual",
+      "done": true,
+      "doneAt": "2026-11-19T21:03:12.691Z",
+      "createdAt": "2026-11-19T21:02:52.223Z"
+    },
+    {
+      "id": "TR19-E2-old-side",
+      "title": "TR19-E2-old-side",
+      "dueISO": "",
+      "repeat": "",
+      "note": "TR19",
+      "source": "manual",
+      "done": false,
+      "doneAt": null,
+      "createdAt": "2026-11-19T21:02:52.223Z"
+    },
+    {
+      "id": "t1795122192691n0",
+      "title": "TR19-E2-old-undo",
+      "dueISO": "2026-11-27",
+      "repeat": "weekly",
+      "note": "TR19",
+      "source": "repeat",
+      "done": false,
+      "doneAt": null,
+      "createdAt": "2026-11-19T21:03:12.691Z"
+    }
+  ],
+  "completedTasks": [
+    {
+      "id": "TR19-E2-old-undo",
+      "title": "TR19-E2-old-undo",
+      "dueISO": "2026-11-20",
+      "repeat": "weekly",
+      "note": "TR19",
+      "source": "manual",
+      "done": true,
+      "doneAt": "2026-11-19T21:03:12.691Z",
+      "createdAt": "2026-11-19T21:02:52.223Z"
+    },
+    {
+      "id": "TR19-E2-old-side",
+      "title": "TR19-E2-old-side",
+      "dueISO": "",
+      "repeat": "",
+      "note": "TR19",
+      "source": "manual",
+      "done": false,
+      "doneAt": null,
+      "createdAt": "2026-11-19T21:02:52.223Z"
+    },
+    {
+      "id": "t1795122192691n0",
+      "title": "TR19-E2-old-undo",
+      "dueISO": "2026-11-27",
+      "repeat": "weekly",
+      "note": "TR19",
+      "source": "repeat",
+      "done": false,
+      "doneAt": null,
+      "createdAt": "2026-11-19T21:03:12.691Z"
+    }
+  ],
+  "finalTasks": [
+    {
+      "id": "TR19-E2-old-undo",
+      "title": "TR19-E2-old-undo",
+      "dueISO": "2026-11-20",
+      "repeat": "weekly",
+      "note": "TR19",
+      "source": "manual",
+      "done": false,
+      "doneAt": null,
+      "createdAt": "2026-11-19T21:02:52.223Z"
+    },
+    {
+      "id": "TR19-E2-old-side",
+      "title": "TR19-E2-old-side",
+      "dueISO": "",
+      "repeat": "",
+      "note": "TR19",
+      "source": "manual",
+      "done": false,
+      "doneAt": null,
+      "createdAt": "2026-11-19T21:02:52.223Z"
+    }
+  ],
+  "targetUncompleted": true,
+  "sideExact": true,
+  "nullPreserved": false,
+  "successOldEvent": "BLOCKED: after successful clear no reachable legal old undo, not retried"
+}

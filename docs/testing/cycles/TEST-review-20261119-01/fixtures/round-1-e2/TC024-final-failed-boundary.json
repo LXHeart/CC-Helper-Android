@@ -1,0 +1,78 @@
+{
+  "log": [
+    {
+      "seq": 1,
+      "op": "write-start",
+      "at": 1795123704515,
+      "key": "shelf-life-manager-v1",
+      "mode": "pass"
+    },
+    {
+      "seq": 2,
+      "op": "write-success-callback-enter",
+      "at": 1795123704516,
+      "key": "shelf-life-manager-v1",
+      "rawAnalytics": true
+    },
+    {
+      "seq": 3,
+      "op": "removeStorage",
+      "at": 1795123704517,
+      "key": "shelf-life-manager-v1_corrupted"
+    },
+    {
+      "seq": 4,
+      "op": "write-success-callback-exit",
+      "at": 1795123704517,
+      "key": "shelf-life-manager-v1",
+      "rawAnalytics": true
+    },
+    {
+      "seq": 5,
+      "op": "toast",
+      "at": 1795123704517,
+      "title": "已开启使用数据统计"
+    },
+    {
+      "seq": 6,
+      "op": "reportEvent",
+      "at": 1795123704518,
+      "name": "analytics_toggle",
+      "payload": {
+        "session_id": "s-30fc06a1",
+        "device_id": "TR19-E2-final-device",
+        "enabled": "true"
+      },
+      "rawAnalytics": true,
+      "outbound": false
+    },
+    {
+      "seq": 7,
+      "op": "phase",
+      "at": 1795123705010,
+      "name": "first-off-fail"
+    },
+    {
+      "seq": 8,
+      "op": "write-start",
+      "at": 1795123705033,
+      "key": "shelf-life-manager-v1",
+      "mode": "fail-once"
+    },
+    {
+      "seq": 9,
+      "op": "injected-write-fail-callback",
+      "at": 1795123705033,
+      "key": "shelf-life-manager-v1",
+      "rawAnalytics": true
+    },
+    {
+      "seq": 10,
+      "op": "toast",
+      "at": 1795123705033,
+      "title": "保存失败，请重试"
+    }
+  ],
+  "pending": null,
+  "seq": 10
+}

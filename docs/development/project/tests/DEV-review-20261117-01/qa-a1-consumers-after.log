@@ -1,0 +1,321 @@
+COMMAND: ['node', '--test', 'miniprogram/tests/clear-results.test.js', 'miniprogram/tests/cr007-cr008-alerts-persist.test.js', 'miniprogram/tests/device-id.test.js', 'miniprogram/tests/export-backup.test.js', 'miniprogram/tests/alerts-muted-dnd.test.js']
+TAP version 13
+# Subtest: CR-007 · 已「先别提醒」的物品跨入新档位：**不产生普通提醒**，角标与提示一致
+ok 1 - CR-007 · 已「先别提醒」的物品跨入新档位：**不产生普通提醒**，角标与提示一致
+  ---
+  duration_ms: 6.824916
+  type: 'test'
+  ...
+# Subtest: CR-007 · 静音物品的新档位**照常置位去重位**（档位到达/去重记录 与 是否发通知分离）
+ok 2 - CR-007 · 静音物品的新档位**照常置位去重位**（档位到达/去重记录 与 是否发通知分离）
+  ---
+  duration_ms: 0.589041
+  type: 'test'
+  ...
+# Subtest: CR-007 · 已终局归档（handledAt）的物品同样不产生普通提醒
+ok 3 - CR-007 · 已终局归档（handledAt）的物品同样不产生普通提醒
+  ---
+  duration_ms: 1.846791
+  type: 'test'
+  ...
+# Subtest: CR-007 · 静音与正常物品同库：正常物品**仍按档位提醒一次**（不误伤）
+ok 4 - CR-007 · 静音与正常物品同库：正常物品**仍按档位提醒一次**（不误伤）
+  ---
+  duration_ms: 2.1535
+  type: 'test'
+  ...
+# Subtest: CR-007 · 「恢复提醒」后**不补发**静默期间越过的档位，到达新档位才再提醒
+ok 5 - CR-007 · 「恢复提醒」后**不补发**静默期间越过的档位，到达新档位才再提醒
+  ---
+  duration_ms: 1.7775
+  type: 'test'
+  ...
+# Subtest: CR-008 · 免打扰期间：终局提示**不弹、不提前归档**，物品保留「已停止提醒」待终局状态
+ok 6 - CR-008 · 免打扰期间：终局提示**不弹、不提前归档**，物品保留「已停止提醒」待终局状态
+  ---
+  duration_ms: 2.053333
+  type: 'test'
+  ...
+# Subtest: CR-008 · 退出时段后：下一次扫描**补提示恰好一次**并归档，之后不再重复
+ok 7 - CR-008 · 退出时段后：下一次扫描**补提示恰好一次**并归档，之后不再重复
+  ---
+  duration_ms: 2.020083
+  type: 'test'
+  ...
+# Subtest: CR-008 · 首页 `showScanTips`：免打扰期间普通与终局提示均不弹，退出时段后终局补弹
+ok 8 - CR-008 · 首页 `showScanTips`：免打扰期间普通与终局提示均不弹，退出时段后终局补弹
+  ---
+  duration_ms: 1.621334
+  type: 'test'
+  ...
+# Subtest: CR-008 · 提醒页 `render`：免打扰期间不弹终局 toast、挂起物品留在「已停止提醒」分区；退出时段后补弹并归档
+not ok 9 - CR-008 · 提醒页 `render`：免打扰期间不弹终局 toast、挂起物品留在「已停止提醒」分区；退出时段后补弹并归档
+  ---
+  duration_ms: 1.066084
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/alerts-muted-dnd.test.js:263:1'
+  failureType: 'testCodeFailure'
+  error: 'getApp is not defined'
+  code: 'ERR_TEST_FAILURE'
+  name: 'ReferenceError'
+  stack: |-
+    Object.render (/Users/LXH/claude/CC Helper/miniprogram/pages/alert/index.js:75:5)
+    /Users/LXH/claude/CC Helper/miniprogram/tests/alerts-muted-dnd.test.js:274:12
+    async /Users/LXH/claude/CC Helper/miniprogram/tests/alerts-muted-dnd.test.js:272:5
+    async TestContext.<anonymous> (/Users/LXH/claude/CC Helper/miniprogram/tests/alerts-muted-dnd.test.js:265:3)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: CR-009A：主键删成但「shelf-life-manager-v1_prefs」删除失败 → ok=false、failures 精确点名、不谎报已清空
+not ok 10 - CR-009A：主键删成但「shelf-life-manager-v1_prefs」删除失败 → ok=false、failures 精确点名、不谎报已清空
+  ---
+  duration_ms: 5.156916
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/clear-results.test.js:114:3'
+  failureType: 'testCodeFailure'
+  error: '删除失败必须 console.warn 留痕（只含键名）'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    /Users/LXH/claude/CC Helper/miniprogram/tests/clear-results.test.js:129:16
+    async TestContext.<anonymous> (/Users/LXH/claude/CC Helper/miniprogram/tests/clear-results.test.js:117:7)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: CR-009A：主键删成但「shelf-life-manager-v1_corrupted」删除失败 → ok=false、failures 精确点名、不谎报已清空
+not ok 11 - CR-009A：主键删成但「shelf-life-manager-v1_corrupted」删除失败 → ok=false、failures 精确点名、不谎报已清空
+  ---
+  duration_ms: 1.618458
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/clear-results.test.js:114:3'
+  failureType: 'testCodeFailure'
+  error: '删除失败必须 console.warn 留痕（只含键名）'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    /Users/LXH/claude/CC Helper/miniprogram/tests/clear-results.test.js:129:16
+    async TestContext.<anonymous> (/Users/LXH/claude/CC Helper/miniprogram/tests/clear-results.test.js:117:7)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: CR-009A：主键删成但「shelf-life-manager-v1_aikey」删除失败 → ok=false、failures 精确点名、不谎报已清空
+not ok 12 - CR-009A：主键删成但「shelf-life-manager-v1_aikey」删除失败 → ok=false、failures 精确点名、不谎报已清空
+  ---
+  duration_ms: 1.253708
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/clear-results.test.js:114:3'
+  failureType: 'testCodeFailure'
+  error: '删除失败必须 console.warn 留痕（只含键名）'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    /Users/LXH/claude/CC Helper/miniprogram/tests/clear-results.test.js:129:16
+    async TestContext.<anonymous> (/Users/LXH/claude/CC Helper/miniprogram/tests/clear-results.test.js:117:7)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: CR-009A：全部附属键删除失败 → failures 全点名；重试（再次 clearAll）后残留全部清掉（幂等）
+ok 13 - CR-009A：全部附属键删除失败 → failures 全点名；重试（再次 clearAll）后残留全部清掉（幂等）
+  ---
+  duration_ms: 1.945375
+  type: 'test'
+  ...
+# Subtest: CR-009A：主键删除失败 → failures=[主键]，全部附属键都还在（不得先删附属再删主键）
+ok 14 - CR-009A：主键删除失败 → failures=[主键]，全部附属键都还在（不得先删附属再删主键）
+  ---
+  duration_ms: 0.628833
+  type: 'test'
+  ...
+# Subtest: CR-009A：删除留痕不泄漏密钥内容（warn 只含键名与错误码）
+ok 15 - CR-009A：删除留痕不泄漏密钥内容（warn 只含键名与错误码）
+  ---
+  duration_ms: 1.203291
+  type: 'test'
+  ...
+# Subtest: CR-009B：onClearAiKey 底层删除失败 → 提示「清除失败」且界面仍显示已配置（真实状态）
+not ok 16 - CR-009B：onClearAiKey 底层删除失败 → 提示「清除失败」且界面仍显示已配置（真实状态）
+  ---
+  duration_ms: 2.16025
+  type: 'test'
+  location: '/Users/LXH/claude/CC Helper/miniprogram/tests/clear-results.test.js:234:1'
+  failureType: 'testCodeFailure'
+  error: 'getApp is not defined'
+  code: 'ERR_TEST_FAILURE'
+  name: 'ReferenceError'
+  stack: |-
+    Object.render (/Users/LXH/claude/CC Helper/miniprogram/pages/settings/index.js:154:5)
+    Object.onClearAiKey (/Users/LXH/claude/CC Helper/miniprogram/pages/settings/index.js:404:12)
+    /Users/LXH/claude/CC Helper/miniprogram/tests/clear-results.test.js:246:12
+    async TestContext.<anonymous> (/Users/LXH/claude/CC Helper/miniprogram/tests/clear-results.test.js:237:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: CR-009B：未配置密钥时点清除 → 提示「还没有配置密钥」（不得谎报已清除）
+ok 17 - CR-009B：未配置密钥时点清除 → 提示「还没有配置密钥」（不得谎报已清除）
+  ---
+  duration_ms: 0.49525
+  type: 'test'
+  ...
+# Subtest: CR-009B：onClear 部分失败 → 「部分数据未能清除」提示（重试入口=再次清空），不弹「已清空」不埋点
+ok 18 - CR-009B：onClear 部分失败 → 「部分数据未能清除」提示（重试入口=再次清空），不弹「已清空」不埋点
+  ---
+  duration_ms: 2.563375
+  type: 'test'
+  ...
+# Subtest: CR-009B：onClear 主键删除失败 → 「清空失败」提示，原数据完好、不埋点
+ok 19 - CR-009B：onClear 主键删除失败 → 「清空失败」提示，原数据完好、不埋点
+  ---
+  duration_ms: 1.019542
+  type: 'test'
+  ...
+# Error: A resource generated asynchronous activity after the test ended. This activity created the error "ReferenceError: getApp is not defined" which triggered an unhandledRejection event, caught by the test runner.
+# Error: A resource generated asynchronous activity after the test ended. This activity created the error "ReferenceError: getApp is not defined" which triggered an unhandledRejection event, caught by the test runner.
+# Subtest: CR-007 · 探针 MUTED_STILL_TRIGGERS_NEW_ALERT 期望行为：静音跨档 → 0 条普通提醒、角标 0，且去重位**落盘**
+ok 20 - CR-007 · 探针 MUTED_STILL_TRIGGERS_NEW_ALERT 期望行为：静音跨档 → 0 条普通提醒、角标 0，且去重位**落盘**
+  ---
+  duration_ms: 4.007209
+  type: 'test'
+  ...
+# Subtest: CR-007 · 首页 onShow 真实路径：静音物品跨档不进 toast，toast 件数 = 铃铛角标 = 仅正常物品
+ok 21 - CR-007 · 首页 onShow 真实路径：静音物品跨档不进 toast，toast 件数 = 铃铛角标 = 仅正常物品
+  ---
+  duration_ms: 4.564834
+  type: 'test'
+  ...
+# Subtest: CR-008 · 探针 FINAL_IGNORES_DND 期望行为：免打扰期间 `home.showScanTips(alerts.scanAll())` 不弹、内存与磁盘均无 handledAt；退出后补提示恰好一次并落盘
+ok 22 - CR-008 · 探针 FINAL_IGNORES_DND 期望行为：免打扰期间 `home.showScanTips(alerts.scanAll())` 不弹、内存与磁盘均无 handledAt；退出后补提示恰好一次并落盘
+  ---
+  duration_ms: 1.732583
+  type: 'test'
+  ...
+# Subtest: CR-008 · 提醒页重复进入：免打扰期间多次 render 始终挂起（无 toast、无横幅、留在 muted、磁盘无 handledAt）；退出后恰好一次
+ok 23 - CR-008 · 提醒页重复进入：免打扰期间多次 render 始终挂起（无 toast、无横幅、留在 muted、磁盘无 handledAt）；退出后恰好一次
+  ---
+  duration_ms: 2.848166
+  type: 'test'
+  ...
+# Subtest: CR-008 · 通知关闭：终局既不提示也不归档（机会不丢）；重开提醒后补提示恰好一次
+ok 24 - CR-008 · 通知关闭：终局既不提示也不归档（机会不丢）；重开提醒后补提示恰好一次
+  ---
+  duration_ms: 1.083375
+  type: 'test'
+  ...
+# Subtest: CR-007/008 · 跨日推进：静音物品 T7→3→1→0→E 全程 0 条普通提醒、角标 0，到期当天终局恰好一次，去重位连续落盘
+ok 25 - CR-007/008 · 跨日推进：静音物品 T7→3→1→0→E 全程 0 条普通提醒、角标 0，到期当天终局恰好一次，去重位连续落盘
+  ---
+  duration_ms: 1.028542
+  type: 'test'
+  ...
+# Subtest: CR-014：仅浏览（不录任何物品）→ 首次冷启动标识已落盘，第二次冷启动标识稳定
+ok 26 - CR-014：仅浏览（不录任何物品）→ 首次冷启动标识已落盘，第二次冷启动标识稳定
+  ---
+  duration_ms: 5.391834
+  type: 'test'
+  ...
+# Subtest: CR-014：storage.load 契约 —— 空存储返回 deviceIdFresh:true；落盘后再 load 同一标识且 fresh:false
+ok 27 - CR-014：storage.load 契约 —— 空存储返回 deviceIdFresh:true；落盘后再 load 同一标识且 fresh:false
+  ---
+  duration_ms: 0.3565
+  type: 'test'
+  ...
+# Subtest: CR-014：损坏恢复 → 沿用影子键里的既有标识与隐私偏好，重置落盘后仍保留
+ok 28 - CR-014：损坏恢复 → 沿用影子键里的既有标识与隐私偏好，重置落盘后仍保留
+  ---
+  duration_ms: 0.470417
+  type: 'test'
+  ...
+# Subtest: CR-015（复审）：损坏冷启动（app.onLaunch 全链路）完成后 `_corrupted` 副本仍在；之后的正常保存才清理
+ok 29 - CR-015（复审）：损坏冷启动（app.onLaunch 全链路）完成后 `_corrupted` 副本仍在；之后的正常保存才清理
+  ---
+  duration_ms: 1.546459
+  type: 'test'
+  ...
+# Subtest: CR-014：全新设备但影子键已有隐私偏好 → 初始化落盘不覆盖用户选择
+ok 30 - CR-014：全新设备但影子键已有隐私偏好 → 初始化落盘不覆盖用户选择
+  ---
+  duration_ms: 0.675875
+  type: 'test'
+  ...
+# Subtest: CR-014：首次落盘失败 → console.warn 留痕（有明确降级路径，不静默）
+ok 31 - CR-014：首次落盘失败 → console.warn 留痕（有明确降级路径，不静默）
+  ---
+  duration_ms: 0.246208
+  type: 'test'
+  ...
+# exportBackup 失败：待办读盘状态 corrupted
+# exportBackup 失败：待办读盘状态 badVersion
+# exportBackup 失败：L1 导出产物生成异常: Cannot read properties of null (reading 'schemaVersion')
+# Subtest: M9 · exportBackup：输出恰 12 键（L1 的 11 键 + todo），todo 与待办存储信封同构、不含密钥
+ok 32 - M9 · exportBackup：输出恰 12 键（L1 的 11 键 + todo），todo 与待办存储信封同构、不含密钥
+  ---
+  duration_ms: 8.530958
+  type: 'test'
+  ...
+# Subtest: M10 · exportBackup：待办读盘**错误态**（损坏）→ 备份失败退出，不得以空数组冒充完整备份
+ok 33 - M10 · exportBackup：待办读盘**错误态**（损坏）→ 备份失败退出，不得以空数组冒充完整备份
+  ---
+  duration_ms: 0.547125
+  type: 'test'
+  ...
+# Subtest: M10 · exportBackup：待办**版本不认识** → 同样失败退出（形状变了不猜）
+ok 34 - M10 · exportBackup：待办**版本不认识** → 同样失败退出（形状变了不猜）
+  ---
+  duration_ms: 0.477791
+  type: 'test'
+  ...
+# Subtest: M10 · exportBackup：待办**合法空态**（本机没有待办）→ 备份成功，tasks 为空数组
+ok 35 - M10 · exportBackup：待办**合法空态**（本机没有待办）→ 备份成功，tasks 为空数组
+  ---
+  duration_ms: 0.3175
+  type: 'test'
+  ...
+# Subtest: exportBackup：L1 导出产物生成异常 → 失败退出（reason = exportFailed），不得抛未捕获异常
+ok 36 - exportBackup：L1 导出产物生成异常 → 失败退出（reason = exportFailed），不得抛未捕获异常
+  ---
+  duration_ms: 0.34925
+  type: 'test'
+  ...
+# Subtest: M11 · clearAll：全量清空**必须连待办独立键一起清掉**（它不在主库根对象里）
+ok 37 - M11 · clearAll：全量清空**必须连待办独立键一起清掉**（它不在主库根对象里）
+  ---
+  duration_ms: 0.408625
+  type: 'test'
+  ...
+# Subtest: M11 · clearAll：待办键**删除失败** → failures 如实列出该项、ok 为假（不得谎报清空完成）
+ok 38 - M11 · clearAll：待办键**删除失败** → failures 如实列出该项、ok 为假（不得谎报清空完成）
+  ---
+  duration_ms: 0.350667
+  type: 'test'
+  ...
+# Subtest: 独立导出：updatedAt = **数据更新时间**（存储原值），exportedAt = **导出时刻**（两者各归其位）
+ok 39 - 独立导出：updatedAt = **数据更新时间**（存储原值），exportedAt = **导出时刻**（两者各归其位）
+  ---
+  duration_ms: 0.208916
+  type: 'test'
+  ...
+# Subtest: 信封构造是**同一份**（组合备份的 todo 与独立导出共用 `exportTasksPayload`）
+ok 40 - 信封构造是**同一份**（组合备份的 todo 与独立导出共用 `exportTasksPayload`）
+  ---
+  duration_ms: 0.41475
+  type: 'test'
+  ...
+1..40
+# tests 40
+# suites 0
+# pass 35
+# fail 5
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 106.8415
+
+EXIT_CODE: 1

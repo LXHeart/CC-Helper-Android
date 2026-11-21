@@ -1,0 +1,10 @@
+--- miniprogram/pages/home/index.js
++++ miniprogram/pages/home/index.js
+@@ -121,6 +121,7 @@
+     //   全仓已无 tab 页 → 框架不再挂载 TabBar → 那个 API 恒返回 null。
+     //   底栏改为**显式引入组件**（`index.json` 的 `usingComponents`）→ 首项恒为已选中 → 无需设态。
+     if (!app.globalData.ready) return;
++    track.track("home_view", { filter: this.catFilter, expired: 0, expiring: 0, normal: 0 });
+     app.globalData.ready.then(() => {
+       if (!this._visible || showVersion !== this._showVersion) return;
+       // ⚠️ **打开时全量扫描**（§5.6）：置位提醒去重位 + 终局提示。

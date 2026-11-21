@@ -1,0 +1,6 @@
+{
+  "error": true,
+  "rawExact": true,
+  "zeroWrites": true,
+  "noNormalAggregation": true
+}

@@ -1,0 +1,678 @@
+{
+ "seedA": "[\"rm:shelf-life-manager-v1_aikey\", \"main\", \"prefs\", \"todo\"]",
+ "refreshA": {
+  "success": true
+ },
+ "pageA": {
+  "success": true,
+  "currentPage": {
+   "pageId": 702,
+   "path": "pages/todo/index",
+   "query": {},
+   "route": "/pages/todo/index",
+   "title": "待办"
+  }
+ },
+ "A_today": {
+  "tab": "today",
+  "empty": false,
+  "sections": [],
+  "segEmpty": "今天没有待办",
+  "segGo": "later",
+  "doneCount": 0,
+  "banner": null,
+  "week": [
+   {
+    "iso": "2026-11-12",
+    "day": 12,
+    "wd": "四",
+    "cnt": "已过",
+    "cls": "past",
+    "aria": "11月12日 已过 无到期"
+   },
+   {
+    "iso": "2026-11-13",
+    "day": 13,
+    "wd": "五",
+    "cnt": "已过",
+    "cls": "past",
+    "aria": "11月13日 已过 无到期"
+   },
+   {
+    "iso": "2026-11-14",
+    "day": 14,
+    "wd": "六",
+    "cnt": "已过",
+    "cls": "past",
+    "aria": "11月14日 已过 无到期"
+   },
+   {
+    "iso": "2026-11-15",
+    "day": 15,
+    "wd": "日",
+    "cnt": "今天",
+    "cls": "today",
+    "aria": "11月15日 今天 无到期"
+   },
+   {
+    "iso": "2026-11-16",
+    "day": 16,
+    "wd": "一",
+    "cnt": "—",
+    "cls": "future",
+    "aria": "11月16日 将至 无到期"
+   },
+   {
+    "iso": "2026-11-17",
+    "day": 17,
+    "wd": "二",
+    "cnt": "—",
+    "cls": "future",
+    "aria": "11月17日 将至 无到期"
+   },
+   {
+    "iso": "2026-11-18",
+    "day": 18,
+    "wd": "三",
+    "cnt": "—",
+    "cls": "future",
+    "aria": "11月18日 将至 无到期"
+   }
+  ],
+  "loading": false,
+  "loadError": false
+ },
+ "A_tabs": {
+  "steps": [],
+  "page": {
+   "path": "pages/todo/index",
+   "query": {}
+  },
+  "count": 3,
+  "items": [
+   {
+    "i": 0,
+    "text": "今天",
+    "data-id": null
+   },
+   {
+    "i": 1,
+    "text": "以后",
+    "data-id": null
+   },
+   {
+    "i": 2,
+    "text": "已完成",
+    "data-id": null
+   }
+  ]
+ },
+ "A_shotToday": {
+  "success": true,
+  "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-project-20261115-01/screenshots/round-2/todo-006/attempt-1/01-A-today-tab-empty.png",
+  "imageWidth": 593,
+  "imageHeight": 1280
+ },
+ "A_tapLater": {
+  "success": true
+ },
+ "A_later": {
+  "tab": "later",
+  "empty": false,
+  "sections": [
+   {
+    "key": "later",
+    "title": "以后 (2)",
+    "items": [
+     {
+      "id": "t_e2et_later_1",
+      "title": "E2ET-以后-1",
+      "dueText": "12月20日",
+      "dueCls": "",
+      "repeatText": "",
+      "done": false,
+      "expanded": false
+     },
+     {
+      "id": "t_e2et_later_2",
+      "title": "E2ET-以后-2",
+      "dueText": "12月31日",
+      "dueCls": "",
+      "repeatText": "",
+      "done": false,
+      "expanded": false
+     }
+    ],
+    "flash": false
+   }
+  ],
+  "segEmpty": "",
+  "segGo": "",
+  "doneCount": 0,
+  "banner": null,
+  "week": [
+   {
+    "iso": "2026-11-12",
+    "day": 12,
+    "wd": "四",
+    "cnt": "已过",
+    "cls": "past",
+    "aria": "11月12日 已过 无到期"
+   },
+   {
+    "iso": "2026-11-13",
+    "day": 13,
+    "wd": "五",
+    "cnt": "已过",
+    "cls": "past",
+    "aria": "11月13日 已过 无到期"
+   },
+   {
+    "iso": "2026-11-14",
+    "day": 14,
+    "wd": "六",
+    "cnt": "已过",
+    "cls": "past",
+    "aria": "11月14日 已过 无到期"
+   },
+   {
+    "iso": "2026-11-15",
+    "day": 15,
+    "wd": "日",
+    "cnt": "今天",
+    "cls": "today",
+    "aria": "11月15日 今天 无到期"
+   },
+   {
+    "iso": "2026-11-16",
+    "day": 16,
+    "wd": "一",
+    "cnt": "—",
+    "cls": "future",
+    "aria": "11月16日 将至 无到期"
+   },
+   {
+    "iso": "2026-11-17",
+    "day": 17,
+    "wd": "二",
+    "cnt": "—",
+    "cls": "future",
+    "aria": "11月17日 将至 无到期"
+   },
+   {
+    "iso": "2026-11-18",
+    "day": 18,
+    "wd": "三",
+    "cnt": "—",
+    "cls": "future",
+    "aria": "11月18日 将至 无到期"
+   }
+  ],
+  "loading": false,
+  "loadError": false
+ },
+ "A_shotLater": {
+  "success": true,
+  "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-project-20261115-01/screenshots/round-2/todo-006/attempt-1/02-A-later-tab-has-item.png",
+  "imageWidth": 593,
+  "imageHeight": 1280
+ },
+ "A_tapToday": {
+  "success": true
+ },
+ "A_segGoText": "查看以后 ›",
+ "A_segText": "今天没有待办",
+ "A_tapGoLater": {
+  "success": true
+ },
+ "A_afterGoLater": {
+  "tab": "later",
+  "empty": false,
+  "sections": [
+   {
+    "key": "later",
+    "title": "以后 (2)",
+    "items": [
+     {
+      "id": "t_e2et_later_1",
+      "title": "E2ET-以后-1",
+      "dueText": "12月20日",
+      "dueCls": "",
+      "repeatText": "",
+      "done": false,
+      "expanded": false
+     },
+     {
+      "id": "t_e2et_later_2",
+      "title": "E2ET-以后-2",
+      "dueText": "12月31日",
+      "dueCls": "",
+      "repeatText": "",
+      "done": false,
+      "expanded": false
+     }
+    ],
+    "flash": false
+   }
+  ],
+  "segEmpty": "",
+  "segGo": "",
+  "doneCount": 0,
+  "banner": null,
+  "week": [
+   {
+    "iso": "2026-11-12",
+    "day": 12,
+    "wd": "四",
+    "cnt": "已过",
+    "cls": "past",
+    "aria": "11月12日 已过 无到期"
+   },
+   {
+    "iso": "2026-11-13",
+    "day": 13,
+    "wd": "五",
+    "cnt": "已过",
+    "cls": "past",
+    "aria": "11月13日 已过 无到期"
+   },
+   {
+    "iso": "2026-11-14",
+    "day": 14,
+    "wd": "六",
+    "cnt": "已过",
+    "cls": "past",
+    "aria": "11月14日 已过 无到期"
+   },
+   {
+    "iso": "2026-11-15",
+    "day": 15,
+    "wd": "日",
+    "cnt": "今天",
+    "cls": "today",
+    "aria": "11月15日 今天 无到期"
+   },
+   {
+    "iso": "2026-11-16",
+    "day": 16,
+    "wd": "一",
+    "cnt": "—",
+    "cls": "future",
+    "aria": "11月16日 将至 无到期"
+   },
+   {
+    "iso": "2026-11-17",
+    "day": 17,
+    "wd": "二",
+    "cnt": "—",
+    "cls": "future",
+    "aria": "11月17日 将至 无到期"
+   },
+   {
+    "iso": "2026-11-18",
+    "day": 18,
+    "wd": "三",
+    "cnt": "—",
+    "cls": "future",
+    "aria": "11月18日 将至 无到期"
+   }
+  ],
+  "loading": false,
+  "loadError": false
+ },
+ "A_pageAfterGo": {
+  "success": true,
+  "currentPage": {
+   "pageId": 702,
+   "path": "pages/todo/index",
+   "query": {},
+   "route": "/pages/todo/index",
+   "title": "待办"
+  }
+ },
+ "A_tapDone": {
+  "success": true
+ },
+ "A_done": {
+  "tab": "done",
+  "empty": false,
+  "sections": [],
+  "segEmpty": "最近 7 天还没有完成任何待办",
+  "segGo": "later",
+  "doneCount": 0,
+  "banner": null,
+  "week": [
+   {
+    "iso": "2026-11-12",
+    "day": 12,
+    "wd": "四",
+    "cnt": "已过",
+    "cls": "past",
+    "aria": "11月12日 已过 无到期"
+   },
+   {
+    "iso": "2026-11-13",
+    "day": 13,
+    "wd": "五",
+    "cnt": "已过",
+    "cls": "past",
+    "aria": "11月13日 已过 无到期"
+   },
+   {
+    "iso": "2026-11-14",
+    "day": 14,
+    "wd": "六",
+    "cnt": "已过",
+    "cls": "past",
+    "aria": "11月14日 已过 无到期"
+   },
+   {
+    "iso": "2026-11-15",
+    "day": 15,
+    "wd": "日",
+    "cnt": "今天",
+    "cls": "today",
+    "aria": "11月15日 今天 无到期"
+   },
+   {
+    "iso": "2026-11-16",
+    "day": 16,
+    "wd": "一",
+    "cnt": "—",
+    "cls": "future",
+    "aria": "11月16日 将至 无到期"
+   },
+   {
+    "iso": "2026-11-17",
+    "day": 17,
+    "wd": "二",
+    "cnt": "—",
+    "cls": "future",
+    "aria": "11月17日 将至 无到期"
+   },
+   {
+    "iso": "2026-11-18",
+    "day": 18,
+    "wd": "三",
+    "cnt": "—",
+    "cls": "future",
+    "aria": "11月18日 将至 无到期"
+   }
+  ],
+  "loading": false,
+  "loadError": false
+ },
+ "A_shotDone": {
+  "success": true,
+  "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-project-20261115-01/screenshots/round-2/todo-006/attempt-1/03-A-done-tab-empty.png",
+  "imageWidth": 593,
+  "imageHeight": 1280
+ },
+ "A_newBtn": {
+  "steps": [],
+  "page": {
+   "path": "pages/todo/index",
+   "query": {}
+  },
+  "count": 1,
+  "items": [
+   {
+    "i": 0,
+    "text": "新建待办",
+    "data-id": null
+   }
+  ]
+ },
+ "A_tapNew": {
+  "success": true
+ },
+ "A_newPage": {
+  "success": true,
+  "currentPage": {
+   "pageId": 704,
+   "path": "pages/todo/add",
+   "query": {},
+   "route": "/pages/todo/add",
+   "title": "新建待办"
+  }
+ },
+ "A_back": {
+  "steps": [
+   "pages/todo/index"
+  ],
+  "toasts": [],
+  "stack": [
+   "pages/overview/index",
+   "pages/todo/index"
+  ]
+ },
+ "consoleA": {
+  "grep -n .": "1:[\"[info]\",\"[system]\",\"WeChatLib: 3.18.0 (2026.11.12 21:14:23)\"]\n--\n4:[\"[info]\",\"Lazy code loading is enabled. Only injecting required components.\"]",
+  "grep -i warn": "",
+  "grep -i error": "",
+  "grep -i fail": "",
+  "grep -i exception": "",
+  "grep -i uncaught": "",
+  "grep -i Error": ""
+ },
+ "seedB": "[\"rm:shelf-life-manager-v1_aikey\", \"main\", \"prefs\", \"todo\"]",
+ "refreshB": {
+  "success": true
+ },
+ "pageB": {
+  "success": true,
+  "currentPage": {
+   "pageId": 708,
+   "path": "pages/todo/index",
+   "query": {},
+   "route": "/pages/todo/index",
+   "title": "待办"
+  }
+ },
+ "B_today": {
+  "tab": "today",
+  "empty": false,
+  "sections": [],
+  "segEmpty": "今天没有待办",
+  "segGo": "done",
+  "doneCount": 2,
+  "banner": null,
+  "week": [
+   {
+    "iso": "2026-11-12",
+    "day": 12,
+    "wd": "四",
+    "cnt": "已过",
+    "cls": "past",
+    "aria": "11月12日 已过 无到期"
+   },
+   {
+    "iso": "2026-11-13",
+    "day": 13,
+    "wd": "五",
+    "cnt": "已过",
+    "cls": "past",
+    "aria": "11月13日 已过 无到期"
+   },
+   {
+    "iso": "2026-11-14",
+    "day": 14,
+    "wd": "六",
+    "cnt": "已过",
+    "cls": "past",
+    "aria": "11月14日 已过 无到期"
+   },
+   {
+    "iso": "2026-11-15",
+    "day": 15,
+    "wd": "日",
+    "cnt": "今天",
+    "cls": "today",
+    "aria": "11月15日 今天 无到期"
+   },
+   {
+    "iso": "2026-11-16",
+    "day": 16,
+    "wd": "一",
+    "cnt": "—",
+    "cls": "future",
+    "aria": "11月16日 将至 无到期"
+   },
+   {
+    "iso": "2026-11-17",
+    "day": 17,
+    "wd": "二",
+    "cnt": "—",
+    "cls": "future",
+    "aria": "11月17日 将至 无到期"
+   },
+   {
+    "iso": "2026-11-18",
+    "day": 18,
+    "wd": "三",
+    "cnt": "—",
+    "cls": "future",
+    "aria": "11月18日 将至 无到期"
+   }
+  ],
+  "loading": false,
+  "loadError": false
+ },
+ "B_tapDone": {
+  "success": true
+ },
+ "B_done": {
+  "tab": "done",
+  "empty": false,
+  "sections": [],
+  "segEmpty": "最近 7 天还没有完成任何待办",
+  "segGo": "",
+  "doneCount": 2,
+  "banner": null,
+  "week": [
+   {
+    "iso": "2026-11-12",
+    "day": 12,
+    "wd": "四",
+    "cnt": "已过",
+    "cls": "past",
+    "aria": "11月12日 已过 无到期"
+   },
+   {
+    "iso": "2026-11-13",
+    "day": 13,
+    "wd": "五",
+    "cnt": "已过",
+    "cls": "past",
+    "aria": "11月13日 已过 无到期"
+   },
+   {
+    "iso": "2026-11-14",
+    "day": 14,
+    "wd": "六",
+    "cnt": "已过",
+    "cls": "past",
+    "aria": "11月14日 已过 无到期"
+   },
+   {
+    "iso": "2026-11-15",
+    "day": 15,
+    "wd": "日",
+    "cnt": "今天",
+    "cls": "today",
+    "aria": "11月15日 今天 无到期"
+   },
+   {
+    "iso": "2026-11-16",
+    "day": 16,
+    "wd": "一",
+    "cnt": "—",
+    "cls": "future",
+    "aria": "11月16日 将至 无到期"
+   },
+   {
+    "iso": "2026-11-17",
+    "day": 17,
+    "wd": "二",
+    "cnt": "—",
+    "cls": "future",
+    "aria": "11月17日 将至 无到期"
+   },
+   {
+    "iso": "2026-11-18",
+    "day": 18,
+    "wd": "三",
+    "cnt": "—",
+    "cls": "future",
+    "aria": "11月18日 将至 无到期"
+   }
+  ],
+  "loading": false,
+  "loadError": false
+ },
+ "B_segText": "最近 7 天还没有完成任何待办",
+ "B_segGoExists": {
+  "ok": false,
+  "errorType": "MCP_TOOL_ERROR",
+  "message": "no such element",
+  "source": "mcp_business",
+  "detail": {
+   "rawResult": {
+    "success": false,
+    "error": "no such element"
+   }
+  },
+  "reason": "mcp_business_fail",
+  "tool": "automation_element_action",
+  "clientName": "ZCode",
+  "suggestions": "查看该工具完整参数, wechatide -c ZCode automation_element_action -h"
+ },
+ "B_clearBtn": {
+  "steps": [],
+  "page": {
+   "path": "pages/todo/index",
+   "query": {}
+  },
+  "count": 1,
+  "items": [
+   {
+    "i": 0,
+    "text": "清除已完成",
+    "data-id": null
+   }
+  ]
+ },
+ "B_clearBtnText": "清除已完成",
+ "B_shotDone": {
+  "success": true,
+  "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-project-20261115-01/screenshots/round-2/todo-006/attempt-1/04-B-done-tab-empty-old-done.png",
+  "imageWidth": 593,
+  "imageHeight": 1280
+ },
+ "B_todaySegText": "最近 7 天还没有完成任何待办",
+ "B_shotToday": {
+  "success": true,
+  "path": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-project-20261115-01/screenshots/round-2/todo-006/attempt-1/05-B-today-tab-empty.png",
+  "imageWidth": 593,
+  "imageHeight": 1280
+ },
+ "B_storedTasks": {
+  "state": "ok",
+  "version": 1,
+  "n": 2,
+  "done": [
+   "t_e2et_old_done_1:true:1791172800000",
+   "t_e2et_old_done_2:true:1791432000000"
+  ]
+ },
+ "consoleB": {
+  "grep -n .": "1:[\"[info]\",\"[system]\",\"WeChatLib: 3.18.0 (2026.11.12 21:14:23)\"]\n--\n4:[\"[info]\",\"Lazy code loading is enabled. Only injecting required components.\"]",
+  "grep -i warn": "",
+  "grep -i error": "",
+  "grep -i fail": "",
+  "grep -i exception": "",
+  "grep -i uncaught": "",
+  "grep -i Error": ""
+ },
+ "t1": "2026-11-15 21:13:24"
+}

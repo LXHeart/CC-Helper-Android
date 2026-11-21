@@ -1,0 +1,19 @@
+{
+  "albumCalls": 1,
+  "log": [
+    {
+      "op": "choose",
+      "name": "grid",
+      "count": 1
+    },
+    {
+      "op": "choose",
+      "name": "grid",
+      "count": 1
+    },
+    {
+      "op": "modal",
+      "title": "未授权相册"
+    }
+  ]
+}

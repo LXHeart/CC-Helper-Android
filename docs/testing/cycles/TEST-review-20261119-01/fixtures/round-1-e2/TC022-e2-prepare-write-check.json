@@ -1,0 +1,26 @@
+{
+  "label": "prepare-write",
+  "allRulesHit": true,
+  "ruleHits": [
+    {
+      "op": "setStorage",
+      "key": "shelf-life-manager-v1_clear_undo",
+      "at": 1795121336930,
+      "n": 1,
+      "rule": "prepare-write-0"
+    }
+  ],
+  "expected": "preserved",
+  "firstMaintenance": false,
+  "firstDone": "",
+  "recoveredMaintenance": false,
+  "recoveredDone": "",
+  "fiveExact": true,
+  "sixAbsent": false,
+  "journalPresent": false,
+  "noFalseDone": true,
+  "secondThreshold": 15,
+  "secondRecordsExact": true,
+  "secondTodoExact": true,
+  "coldRecordsExact": true
+}

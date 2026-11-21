@@ -1,0 +1,111 @@
+{
+ "path": "pages/ledger/add",
+ "sel": {
+  ".page": [
+   {
+    "left": 0,
+    "top": 0,
+    "width": 375,
+    "height": 789.5,
+    "text": "类型支出收入金额¥金额最多 9,999,999.99分类必填选一个分类日期202",
+    "cls": "page lg-page add-page"
+   }
+  ],
+  ".save-bar": [
+   {
+    "left": 0,
+    "top": 587,
+    "width": 375,
+    "height": 134,
+    "text": "请输入金额保存账目",
+    "cls": "save-bar"
+   }
+  ],
+  ".save-btn": [
+   {
+    "left": 95.5,
+    "top": 621,
+    "width": 184,
+    "height": 56,
+    "text": "保存账目",
+    "cls": "btn-primary save-btn disabled"
+   }
+  ],
+  ".save-reason": [
+   {
+    "left": 16,
+    "top": 597,
+    "width": 343,
+    "height": 18,
+    "text": "请输入金额",
+    "cls": "save-reason"
+   }
+  ],
+  ".cat-pick": [
+   {
+    "left": 249,
+    "top": 257.5,
+    "width": 92,
+    "height": 44,
+    "text": "选一个分类",
+    "cls": "cat-pick"
+   }
+  ],
+  ".field-val": [
+   {
+    "left": 262.5234375,
+    "top": 357,
+    "width": 74.4765625,
+    "height": 21,
+    "text": "2026-11-15",
+    "cls": "field-val"
+   }
+  ],
+  ".note-entry": [
+   {
+    "left": 90,
+    "top": 491,
+    "width": 251,
+    "height": 21,
+    "text": "加备注",
+    "cls": "note-entry"
+   }
+  ],
+  ".value-input": [
+   {
+    "left": 58.5,
+    "top": 141.5,
+    "width": 282.5,
+    "height": 56,
+    "text": "",
+    "cls": "value-input"
+   }
+  ],
+  ".qdate": [
+   {
+    "left": 34,
+    "top": 401.5,
+    "width": 56,
+    "height": 46,
+    "text": "今天",
+    "cls": "qdate"
+   },
+   {
+    "left": 98,
+    "top": 401.5,
+    "width": 56,
+    "height": 46,
+    "text": "昨天",
+    "cls": "qdate"
+   },
+   {
+    "left": 162,
+    "top": 401.5,
+    "width": 56,
+    "height": 46,
+    "text": "前天",
+    "cls": "qdate"
+   }
+  ]
+ }
+}

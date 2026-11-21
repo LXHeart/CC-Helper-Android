@@ -1,0 +1,3 @@
+{
+  "error": "Error: matrix expectation mismatch inspect final-absent\n    at /Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-e2/clear-matrix.cjs:2:2052\n    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)"
+}

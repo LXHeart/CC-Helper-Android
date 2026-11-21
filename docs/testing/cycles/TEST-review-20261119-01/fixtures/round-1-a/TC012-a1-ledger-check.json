@@ -1,0 +1,24 @@
+{
+  "failedPath": "pages/ledger/add",
+  "failedCount": 0,
+  "heldSaving": false,
+  "timeline": {
+    "firstTap": 1795092829105,
+    "secondTapStart": 1795092829107,
+    "secondTapDone": 1795092829109
+  },
+  "saved": [
+    {
+      "id": "led_1795092829123_2",
+      "type": "expense",
+      "amountFen": 12345,
+      "categoryId": "food",
+      "date": "2026-11-19",
+      "note": "TR19-A-ledger-failure",
+      "source": "manual",
+      "edited": false,
+      "rawText": "",
+      "createdAt": 1795092829123
+    }
+  ]
+}

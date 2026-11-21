@@ -1,0 +1,9 @@
+{
+  "raw": true,
+  "side": true,
+  "failHit": true,
+  "expirySame": true,
+  "ledgerSame": true,
+  "weightSame": true,
+  "todoDraft": false
+}

@@ -1,0 +1,14 @@
+[
+  {
+    "manifest": "mini-b1-source-baseline.json",
+    "files": 32,
+    "aggregate": "8601da7c699890cf9a0e63a95bfd9109abe64ab86f303222b4aca7f74c85fcc0",
+    "verify": true
+  },
+  {
+    "manifest": "mini-b1-source-tests-baseline.json",
+    "files": 434,
+    "aggregate": "de0c26aa0c9cee89f1c944b5eacc82dce8f36176b660ead68f6a4c0ecbc07fa4",
+    "verify": true
+  }
+]

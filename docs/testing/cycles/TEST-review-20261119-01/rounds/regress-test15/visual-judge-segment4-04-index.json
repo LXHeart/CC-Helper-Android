@@ -1,0 +1,78 @@
+{
+  "schema": 1,
+  "kind": "derived-visual-index",
+  "batchId": "R15-segment4-visual-04",
+  "baseline": "TEST15-IMAGES-FIX-01 / source-final262 exact / selection v1.8",
+  "reader": "/root/test15_regression_visual1",
+  "imageChannel": "functions.view_image native pixel channel verified by prior segment1/2/3 independent runs",
+  "manifestFile": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/dispatch/regression-test15-visual4-04.json",
+  "manifestSha256": "f6397423e943b8de98a4589890b083342404b0bfe65213b8f5e07ba87891652a",
+  "verificationBoundary": "File identity and response mapping only; not pixel-reading or business acceptance proof.",
+  "criteria": [
+    {
+      "caseId": "R15-039-I03-resize-white",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-039-I03-resize-output-01.jpg",
+      "imageSha256": "7166fbaa29865a9a6131233e0f4e4eb0fb4f1420dd981db2fd61b36393d6af72",
+      "references": [],
+      "verdict": "pass",
+      "evidence": "已原生读取图像。画面中央为红色矩形，矩形外四周背景均呈白色，符合指定原透明背景区域呈白色的可见判据。",
+      "expectedSource": "docs/testing/test-cases.md v1.8 + dispatch/regression-test15-selection.md v1.8; kit需求2026-11-06-3 / kit/F-03-AC-03/a1",
+      "captureSource": "受控选择本轮300×200 alpha源，红色中心矩形外透明；实际JPEG保存出口复制，多点见transparent-jpeg-multipoint.json",
+      "responseFile": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/rounds/regress-test15/visual-judge-segment4-04-20261120.jsonl",
+      "responseLine": 1,
+      "responseSha256": "18dec9d45e19ef342b94c2a26d08eabcb6e50d556536e5129a9377eea3541a51"
+    },
+    {
+      "caseId": "R15-039-I03-resize-no-black",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-039-I03-resize-output-01.jpg",
+      "imageSha256": "7166fbaa29865a9a6131233e0f4e4eb0fb4f1420dd981db2fd61b36393d6af72",
+      "references": [],
+      "verdict": "pass",
+      "evidence": "已原生读取图像。图像上、下、左、右四边及四角均为白色，未见黑色边框或黑色条带，符合四周无黑边的可见判据。",
+      "expectedSource": "docs/testing/test-cases.md v1.8 + dispatch/regression-test15-selection.md v1.8; kit需求2026-11-06-3 / kit/F-03-AC-03/a1",
+      "captureSource": "同真实300×200成品，周边4px全扫描3936点黑点0",
+      "responseFile": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/rounds/regress-test15/visual-judge-segment4-04-20261120.jsonl",
+      "responseLine": 2,
+      "responseSha256": "18dec9d45e19ef342b94c2a26d08eabcb6e50d556536e5129a9377eea3541a51"
+    },
+    {
+      "caseId": "R15-039-I03-water-white",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-039-I03-water-output-01.jpg",
+      "imageSha256": "96fedbb796df5b02875af26e061ddb70219903075ea8e460fc42423b09a08cb0",
+      "references": [],
+      "verdict": "pass",
+      "evidence": "已原生读取图像。中央红色矩形外的背景呈白色，其上可见浅灰色TR19斜向平铺水印，符合水印JPEG背景呈白色的判据。",
+      "expectedSource": "docs/testing/test-cases.md v1.8 + dispatch/regression-test15-selection.md v1.8; kit需求2026-11-06-3 / kit/F-03-AC-03/a1",
+      "captureSource": "本轮透明源，真实watermark tile/TR19生成实际JPEG；保留可见水印灰描边",
+      "responseFile": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/rounds/regress-test15/visual-judge-segment4-04-20261120.jsonl",
+      "responseLine": 3,
+      "responseSha256": "18dec9d45e19ef342b94c2a26d08eabcb6e50d556536e5129a9377eea3541a51"
+    },
+    {
+      "caseId": "R15-039-I03-water-no-black",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/regress-test15-segment4/R15-039-I03-water-output-01.jpg",
+      "imageSha256": "96fedbb796df5b02875af26e061ddb70219903075ea8e460fc42423b09a08cb0",
+      "references": [],
+      "verdict": "pass",
+      "evidence": "已原生读取图像。图像四周为白色背景及延伸至边缘的浅灰水印文字，未见黑色边框或黑色条带，符合四周无黑边的可见判据。",
+      "expectedSource": "docs/testing/test-cases.md v1.8 + dispatch/regression-test15-selection.md v1.8; kit需求2026-11-06-3 / kit/F-03-AC-03/a1",
+      "captureSource": "同真实300×200成品，周边4px3936点黑点0，不把正常灰水印轮廓当黑边",
+      "responseFile": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/rounds/regress-test15/visual-judge-segment4-04-20261120.jsonl",
+      "responseLine": 4,
+      "responseSha256": "18dec9d45e19ef342b94c2a26d08eabcb6e50d556536e5129a9377eea3541a51"
+    },
+    {
+      "caseId": "R15-039-I03-white-note",
+      "file": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/screenshots/regress-test15/segment4/R15-039-I03-a1-jpeg-note.png",
+      "imageSha256": "c72ea12b9cdf66c24be405e0097292862f94bb6e1f7c5df01042fdd09a15e075",
+      "references": [],
+      "verdict": "pass",
+      "evidence": "已原生读取图像。“尺寸格式”页中下部、“保持比例”选项下方完整显示“输出为 JPG 时透明区域会自动填白（否则会变黑）。”，符合指定填白说明可见判据。",
+      "expectedSource": "docs/testing/test-cases.md v1.8 + dispatch/regression-test15-selection.md v1.8; kit需求2026-11-06-3 / kit/F-03-AC-03/a1",
+      "captureSource": "R15-039-I03-resize-before.json，选透明300×200后默认JPG，说明区域在画面内",
+      "responseFile": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/rounds/regress-test15/visual-judge-segment4-04-20261120.jsonl",
+      "responseLine": 5,
+      "responseSha256": "18dec9d45e19ef342b94c2a26d08eabcb6e50d556536e5129a9377eea3541a51"
+    }
+  ]
+}

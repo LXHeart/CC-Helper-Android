@@ -1,0 +1,13 @@
+{
+  "test_files_changed": [
+    "miniprogram/tests/review-a3-lifecycle.test.js",
+    "miniprogram/tests/review-a3-overview.test.js",
+    "miniprogram/tests/t-weight-001-pages.test.js"
+  ],
+  "production_source_unchanged": true,
+  "checks": {
+    "new_test_node_check": 0,
+    "existing_test_git_diff_check": 0
+  },
+  "time": "2026-11-17T08:04:28.051010+08:00"
+}

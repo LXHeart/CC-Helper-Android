@@ -1,0 +1,8 @@
+{
+  "local": "/Users/LXH/claude/CC Helper/docs/testing/cycles/TEST-review-20261119-01/fixtures/round-1-d/TC034-wide640-01.png",
+  "remote": "http://usr/cc-helper-work/work-1795112539409-4-zcgs320cx.png",
+  "w": 640,
+  "h": 384,
+  "bytes": 7253,
+  "sha256": "9f1b767d5693d089886682805a1818935e37f7c4a78830b718c0c1be9a63c68a"
+}

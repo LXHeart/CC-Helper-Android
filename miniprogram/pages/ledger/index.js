@@ -64,7 +64,7 @@ function moneyParts(fen, plus){
  */
 function dbBroken(){
   const app = getApp();
-  return !!(app && app.globalData && app.globalData.corrupted);
+  return !!(app && app.globalData && (app.globalData.corrupted || app.globalData.loadError));
 }
 
 /**
@@ -93,7 +93,7 @@ function groupLabel(key, iso, L){
 function entryView(e, L){
   const type = (e && e.type === ledger.LEDGER_TYPE_INCOME) ? ledger.LEDGER_TYPE_INCOME : ledger.LEDGER_TYPE_EXPENSE;
   const income = type === ledger.LEDGER_TYPE_INCOME;
-  const money = moneyParts(Number(e && e.amountFen) || 0, income);
+  const money = moneyParts(Number(e.amountFen), income);
   // ⚠️ **分类 id 不在 16 类里**（数据异常）→ 归到兜底类照常显示，**不得整页报错**（F-01 异常表）。
   const rawCat = String((e && e.categoryId) || "");
   const known = ledger.isCategory(rawCat, type);
@@ -186,8 +186,8 @@ Page({
     //   此时 `core.getDB()` 拿到的是**重置后的空库**（结构完全合法）→
     //   → 只看结构的话，这一条**错误态永远不可达** → 损坏被显示成「还没有账目」= **界面说谎**
     //     （用户以为账没了，实际上是「读坏了」）→ 必须**看 `dbBroken()` 这条真判据**。
-    const broken = dbBroken();
-    if (broken || !db || (db.ledgerEntries !== undefined && db.ledgerEntries !== null && !Array.isArray(db.ledgerEntries))){
+    const broken = dbBroken() || storage.getReadState().moduleErrors.ledgerEntries;
+    if (broken || !db || (db.ledgerEntries !== undefined && db.ledgerEntries !== null && !Array.isArray(db.ledgerEntries)) || !ledger.isReadableEntries(db.ledgerEntries || [])){
       this.setData({ loading: false, loadError: true, empty: false, monthEmpty: false, summary: null, groups: [], monthCountText: "", monthText: "" });
       return;
     }
@@ -234,6 +234,13 @@ Page({
         countText: i18n.fmt(L.home.countLabel, { n: g.count }),
         items: g.items.map(function(e){ return entryView(e, L); })
       };
+    });
+
+    const unknown = entries.filter(function(e){ return !ledger.isRealDate(e.date); });
+    if (unknown.length) groups.push({
+      date: "unknown", label: L.dateLabel.unknown, expenseText: L.home.correctDate,
+      countText: i18n.fmt(L.home.countLabel, { n: unknown.length }),
+      items: ledger.entryListOrder(unknown).map(function(e){ return entryView(e, L); })
     });
 
     // —— 往月入口（**前置到列表标题行** · D-200 / F-01-AC-11）——
@@ -312,14 +319,8 @@ Page({
   onRetry(){
     this.setData({ loading: true, loadError: false });
     const self = this;
-    // ⚠️ **重试必须真的重新读盘**（不是把内存里那份再渲染一遍）：
-    //   主库损坏时 `app.js` 已经留了副本并把库重置成空白落盘 →
-    //   只有**重新读一次**才知道现在读不读得出来（读得出来 → 显示当前真实状态；
-    //   读不出来 → 继续留在错误态，**绝不假装「没有账目」**）。
-    storage.load().then(function(res){
-      core.setDB(res.db);
-      const app = getApp();
-      if (app && app.globalData) app.globalData.corrupted = !!res.corrupted;
+    return getApp().reloadData({ readOnly: true }).then(function(res){
+      if (res.loadError){ self.setData({ loading: false, loadError: true }); return; }
       self.render();
     }).catch(function(){
       self.setData({ loading: false, loadError: true });

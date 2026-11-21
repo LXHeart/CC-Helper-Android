@@ -1,0 +1,11 @@
+{
+  "command": [
+    "node",
+    "--require",
+    "/Users/LXH/claude/CC Helper/docs/development/project/tests/DEV-review-20261117-01/qa-b-02-control-source.cjs",
+    "--test",
+    "--test-name-pattern=BUG016",
+    "miniprogram/tests/review-b2-collage.test.js"
+  ],
+  "exit": 1
+}

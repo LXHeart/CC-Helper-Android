@@ -1,0 +1,4 @@
+{"kind":"weight","targetReads":0,"samePage":false,"coldMainExact":true,"coldTodoTasksExact":true,"zeroBusinessWrites":true}
+{"kind":"ledger","targetReads":0,"samePage":false,"coldMainExact":true,"coldTodoTasksExact":true,"zeroBusinessWrites":true}
+{"kind":"item","targetReads":1,"samePage":true,"coldMainExact":true,"coldTodoTasksExact":true,"zeroBusinessWrites":true}
+{"kind":"todo","targetReads":2,"samePage":false,"coldMainExact":true,"coldTodoTasksExact":true,"zeroBusinessWrites":true}

@@ -1,0 +1,2 @@
+{"id":"R15-ledger-failed-delete","afterFail":{"inMemory":0,"onDisk":1},"afterUnrelatedSave":0,"toasts":["保存失败，请重试"]}
+保存失败: setStorage:fail quota exceeded

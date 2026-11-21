@@ -1,0 +1,30 @@
+小程序守卫（minicheck）  2026-11-20 03:13:25
+仓库根     /private/var/folders/w7/xt5grzzn099dr8bk18wvfgh80000gp/T/test15-gates-repair-controls-6keabfnl
+
+【A1 骨架齐全】
+
+【A2 L1 等价且可测】
+  ✓ L1 单测**至少覆盖八组口径**（日期引擎 / 三组取 min / 组约束 / 档位去重 / 导出往返 / schema 迁移 / 提醒扫描）
+
+【A3 存储层合规（§14.4 ①③④⑤）】
+
+【A4 迁移清单逐行落地（§14.4）】
+
+【A5 禁止项守卫】
+  ✓ i18n 键完整性（**按作用域**绑定命名空间：L 到底指哪个 ns 要判出来）
+  ✓ 提醒扫描入口 `scanAll()` 必须**同步**（页面把它当同步对象用）
+
+【A6 三闸不退步】
+  ℹ️ F18 negative control initializing: no events/finals/writes; genuine reread restores one event and one terminal
+  ℹ️ F18 negative control ioError: no events/finals/writes; genuine reread restores one event and one terminal
+  ✓ 埋点的**「使用数据」开关 / 数据未就绪**必须真的不上报（DoD 36 / DoD 51 / DoD 62 · 不变量 5）
+  ✓ 首页 `home_view` **只在数据就绪并完成首次渲染后上报一次**（DoD 47 / 不变量 9：加载态 ≠ 空态）
+  ✓ 提醒中心空态**按原因分叉**：已关闭提醒 / 全部已静音 / 真的没有（DoD 18 / DoD 44）
+  ✓ 「先别提醒」是物品级临时抑制：角标与提醒中心 −1，物品仍在列表与统计卡，且**可撤销**（DoD 14 / 15 / 17）
+  ✓ 到期终局提示：**恰好一次** + 归档后不计入任何统计卡、默认折叠「已处理」（DoD 16 / 37）
+  ✓ 埋点口径剔除示例数据：`item_count` 与 `home_view` 三态计数都不含示例件（DoD 42）
+  ✓ 修改阈值后：**统计卡 / 状态胶囊 / 列表内容**同步重算（DoD 9 / §5.1）
+  ✓ r29 · 小程序端 home_view 必须带 unread_count【§12 / §1.5 分母】
+
+==============================================
+✅ 小程序守卫全部通过
