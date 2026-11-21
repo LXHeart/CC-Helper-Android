@@ -34,4 +34,4 @@
 | conversation_log_path | `docs/android/history/conversations/` |
 | 业务需求基线 | `docs/requirements/{六模块}/prd.md`（版本见 docs/README.md） |
 | 原会话方案存档 | `history/2026-11-21-deferred-plan-archive.md` |
-| code 基线 | `0526acc`（main，未 push） |
+| code 基线 | `3d85133`（main；远端 `git@github.com:LXHeart/CC-Helper-Android.git` 私有仓，SSH 通道——HTTPS 直连 github.com 在本机超时勿用；原 CC-Helper 旧远端已解除指向，勿推回） |
