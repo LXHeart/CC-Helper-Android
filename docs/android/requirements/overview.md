@@ -3,10 +3,10 @@
 | 项目 | 内容 |
 | --- | --- |
 | 文档 | docs/android/requirements/overview.md（产品总览，Android 需求首稿） |
-| 版本 / 状态 | 2026-11-21-1 · 首稿，待用户阶段门确认；未确认项集中见 [open-questions.md](open-questions.md) |
-| 决定依据 | AD-001~AD-004（[decisions.md](../history/decisions.md)，不可重开）；本文件不含未经用户确认的新决定，提案均标「建议」 |
+| 版本 / 状态 | 2026-11-21-2 · 需求阶段门已过：OQ-01~14 经用户收口（AD-005~AD-009，见 [open-questions.md](open-questions.md) §0）；平台查证结论已回填（§6） |
+| 决定依据 | AD-001~AD-009（[decisions.md](../history/decisions.md)，不可重开）；已定口径在正文标注对应 AD 编号 |
 | 业务规则基线 | 小程序六模块 PRD 与 F-AC（版本见 §4 基线表）；Android 需求只写增量与差异，字段/校验/状态迁移/删除与时间规则**直接引用对应 F-AC 编号，不复制正文** |
-| 平台可行性 | 平台不确定项一律标「待架构核验」，汇总见 §6；架构师查证稿落 `docs/android/research/platform-feasibility.md` 后回填核对（落稿前本稿先按待核验处理） |
+| 平台可行性 | 架构师查证稿已落盘：[../research/platform-feasibility.md](../research/platform-feasibility.md)（2026-11-21）；结论已回填 §6 与 open-questions §3（AF-1~8，AF-2 含保留待核子项） |
 | 恢复入口 | [../WORKING-CONTEXT.md](../WORKING-CONTEXT.md)（A-C01） |
 
 ## 1. 产品定位
@@ -22,7 +22,7 @@
 ## 2. 产品形态：对话为主（AD-002）
 
 - **冷启动第一屏 = 对话主界面**（小程序「冷启动固定今日总览」的外壳规则在 Android 版由对话页承接；今日总览的去留见 [aux-ui.md](aux-ui.md) §5）。
-- 五模块的全部数据能力以 **agent 工具**形式暴露给对话（首期工具层范围见 [agent-tools.md](agent-tools.md)）；传统表单/列表/图表界面为辅助，首批最小集提案见 [aux-ui.md](aux-ui.md)。
+- 五模块的全部数据能力以 **agent 工具**形式暴露给对话（首期工具层范围见 [agent-tools.md](agent-tools.md)，kit 纳入范围已定 AD-009）；传统表单/列表/图表界面为辅助，首批最小集=设置页+只读数据中心两页族（已确认，AD-006，见 [aux-ui.md](aux-ui.md)）。
 - 上次方案存档（模块为主 + agent 入口）已被 AD-002 推翻；其摸底事实（L1 五件套可复用、存储适配点收敛、MiniMax 支持 OpenAI 兼容 tool_calls、alerts.js 纯函数等）仍然有效，但页面批次不照搬。
 - 主动能力（到期通知、今日简报）在对话形态下重新组织，见 [proactive.md](proactive.md)。
 
@@ -34,8 +34,8 @@
 | --- | --- | --- |
 | 对话主界面 | 消息流、输入发送、回复与结果卡片、会话历史、persona 行为、无 key/断网降级 | [agent-chat.md](agent-chat.md) |
 | agent 工具层 | 五模块数据能力全覆盖：expiry / ledger / todo / weight 的查询、新增、修改、删除、统计类工具 + 分类与设置类工具；kit 纳入纯计算类子集（建议，见文档） | [agent-tools.md](agent-tools.md) |
-| 主动能力 | expiry 到期提醒接 Android 本地通知（精确触发待架构核验）；今日简报（方案待选） | [proactive.md](proactive.md) |
-| 首批辅助界面最小集 | 设置页 + 只读数据中心（提案，待用户阶段门确认） | [aux-ui.md](aux-ui.md) |
+| 主动能力 | expiry 到期提醒接 Android 本地通知（默认承诺「当日送达」，「准点触发」为可选增强授权，AF-1）；今日简报=进入播报（AD-008） | [proactive.md](proactive.md) |
+| 首批辅助界面最小集 | 设置页 + 只读数据中心（已确认，AD-006） | [aux-ui.md](aux-ui.md) |
 
 ### 3.2 后续批次（首期不做，方向性路线图）
 
@@ -84,24 +84,25 @@
 | 微信分享（wx.shareFileMessage 文件分享、转发） | 不适用 | 备份导出改用 Android 系统分享/文件保存；能力与限制待架构核验 |
 | 剪贴板导出（wx.setClipboardData） | 保留等价能力 | Android 剪贴板可用；备份导出首选路径见 [aux-ui.md](aux-ui.md) 设置页 |
 | 「添加到我的小程序」回访引导 | 不做 | Android 无对应机制；回访杠杆由本地通知（到期提醒/简报）承接 |
-| we 分析（微信基础使用数据） | 不适用 | 埋点体系在 Android 的去留为 OQ-12；倾向首期不建远程上报，沿用「不采集内容」白名单纪律 |
+| we 分析（微信基础使用数据） | 不适用 | 埋点体系 Android 版首期不建（AD-009）；沿用「不采集内容」白名单纪律以备后用 |
 | wx.setStorage / localStorage | 替换 | Android 本地存储（方案待选型）；存储信封与 schema 迁移口径引用 expiry F-07，不新造第二套字段名 |
-| wx.chooseMedia 选图（识图记账/OCR/kit） | 首期不启用图片入口（OQ-09） | 若后续批次启用，改用系统相册选择器 + Android 权限模型 |
+| wx.chooseMedia 选图（识图记账/OCR/kit） | 首期不启用图片入口（AD-009） | 若后续批次启用，改用系统相册选择器 + Android 权限模型 |
 | wx.saveImageToPhotosAlbum（kit 导出） | 首期不涉及（kit 图像工具不在首期） | 后续批次迁入时改用 Android 相册写入权限（运行时权限，拒绝时结果仍可见，沿用 kit PRD §3 口径） |
 | 小程序自检闸门（selfcheck/minicheck） | 不沿用 | 权威留在原小程序仓流程；Android 版验收走本目录 AC + 后续测试计划 |
 
-## 6. 平台不确定项汇总（待架构核验）
+## 6. 平台可行性结论（已按查证稿回填）
 
-以下事项**不沿用小程序结论**，统一待架构师查证稿（`docs/android/research/platform-feasibility.md`）核对；需求侧行为已按「能力可用」书写，若查证结论限制能力，回填本表与对应 AC：
+查证稿：[../research/platform-feasibility.md](../research/platform-feasibility.md)（2026-11-21）。六项高风险结论均**无平台阻断**，其中四项改写了需求侧口径（详见 open-questions §3 AF 表）：
 
-1. 本地通知**精确到点触发**（后台限制/系统省电/厂商杀后台对定时提醒的影响；不精确时的降级口径见 proactive §1.4）。
-2. HTTPS 直连 LLM/识别服务的网络栈约束（明文策略不豁免、超时与重试边界）。
-3. LLM key 的**安全存储**（Android 密钥库方案；密钥不进导出/日志/埋点的纪律不变，落点待核）。
-4. 麦克风权限模型（若首期纳入语音输入，OQ-04）。
-5. 剪贴板/系统分享/文件保存路径的能力与限制（备份导出）。
-6. 通知动作按钮、通知点击深链到对话上下文的能力边界。
+| 项 | 结论一句话 | 需求侧改写 |
+| --- | --- | --- |
+| AF-1 通知精确触发 | 可行；准点受 `SCHEDULE_EXACT_ALARM` 约束，Android 14+ 新装默认拒绝，撤销即取消全部精确闹钟 | 提醒 AC 分两档：默认「**当日送达**」为承诺；「准点」为可选增强（设置页授权引导） |
+| POST_NOTIFICATIONS 拒权 | Android 13+ 通知为运行时权限，拒绝=**全渠道静默** | 补「诚实降级+一次性再引导」AC（alerts 置位不补发语义天然兼容，已明写） |
+| 强停边界（stopped state） | 强停后收不到任何广播，Android 15 起清全部 PendingIntent，至下次手动打开前全静默 | 需求明写「强停后至下次手动打开前不提醒」（系统行为，非缺陷） |
+| AF-2 LLM 直连 | 可行；无域名白名单、HTTPS 无冲突；**国内域名 SSE+tool_calls 组合未实测** | 流式写为可选增强；该子项标「**开发期首个切片联调核验**」，通过前不作承诺 |
+| 其余（AF-3/5/6/7/8） | 密钥存储/导出通道/通知点击/会话规模/IME inset 均无阻断 | 各文档已按结论微调（AF-3 密钥排除系统自动备份、AF-5 导出并备文件通道、AF-8 增键盘遮挡验收） |
 
-编号 AF-1~AF-6 与 [open-questions.md](open-questions.md) §3 对齐（另含 AF-7 会话历史本地存储规模）。
+仍属真机/联调验证（不阻塞需求定稿）：国产 ROM 自启动与电池白名单拦截、长剪贴板真机路径、国内域名 SSE 联调、跨栈插件真机表现（选型期）。
 
 ## 7. 共性产品原则（全需求域适用）
 
@@ -127,5 +128,6 @@
 
 ## 9. 当前确认状态与阶段门
 
-- 已确认：AD-001（流程与周期）、AD-002（对话为主形态）、AD-003（首期分层推进）、AD-004（选型第三阶段拍板）。
-- 本稿全部具体方案（persona 候选、首批界面集、简报方案、工具直接落库口径、kit 纳入清单等）均为**需求稿建议**，未获用户确认；需用户拍板项按优先级集中于 [open-questions.md](open-questions.md)，其中 OQ-01/02/03/07 为阶段门前置项。
+- 已确认：AD-001（流程与周期）、AD-002（对话为主形态）、AD-003（首期分层推进）、AD-004（选型第三阶段拍板）；**阶段门已过**：AD-005 persona=暖管家、AD-006 首批界面=两页族（今日总览不保留）、AD-007 记录类直接落库+卡片、AD-008 简报=进入播报、AD-009 P1/P2 十项按建议定格。
+- 需求阶段遗留的开放点仅剩两类：AF-2 子项（国内域名 SSE+tool_calls 开发期联调）与真机/选型期验证项（§6 末段）；均不阻塞原型阶段启动。
+- 下一步：原型阶段按 AD-006 范围制作，persona 话术样例（AD-005）在原型期细化。
