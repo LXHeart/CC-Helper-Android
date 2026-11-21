@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f5f0e8">
+<title>CC Helper · Android 对话原型 2026-11-21-1</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<!-- ========== 演示页外壳（非产品 UI） ========== -->
+<div class="stage">
+  <header class="stage-head">
+    <h1>CC Helper · Android 版可点击原型</h1>
+    <p>375×812 画布 · 版本 2026-11-21-1 · 右上「演示控制」面板可切换场景（面板非产品 UI）</p>
+  </header>
+
+  <div class="phone-wrap">
+    <div class="phone">
+      <div class="screen">
+
+        <!-- 模拟系统状态栏（演示件，非产品 UI） -->
+        <div class="sysbar" aria-hidden="true">
+          <span class="num">14:32</span>
+          <span class="sysr">
+            <svg viewBox="0 0 24 24"><path d="M2 9a14 14 0 0 1 20 0M6 13a8.5 8.5 0 0 1 12 0M10 17a3.5 3.5 0 0 1 4 0"/><circle cx="12" cy="20" r=".8" fill="currentColor"/></svg>
+            <svg viewBox="0 0 24 24"><rect x="2" y="8" width="17" height="8" rx="2"/><rect x="4" y="10" width="11" height="4" rx="1" fill="currentColor" stroke="none"/><path d="M20.5 11v2"/></svg>
+          </span>
+        </div>
+
+        <div class="views">
+
+          <!-- ========== 视图 1：对话主界面 ========== -->
+          <section id="view-chat" class="view active" aria-label="对话主界面">
+            <header class="topbar">
+              <div class="brand">CC Helper</div>
+              <div class="top-actions">
+                <button id="btn-dc" class="iconbtn" aria-label="数据中心"><svg class="ic"><use href="#i-grid"/></svg></button>
+                <button id="btn-settings" class="iconbtn" aria-label="设置"><svg class="ic"><use href="#i-gear"/></svg></button>
+                <button id="btn-more" class="iconbtn" aria-label="更多操作"><svg class="ic"><use href="#i-more"/></svg></button>
+              </div>
+            </header>
+
+            <div id="banner" class="banner" hidden>
+              <svg class="ic"><use href="#i-info"/></svg>
+              <span class="btxt" id="banner-txt"></span>
+              <button class="bact" id="banner-act"></button>
+            </div>
+
+            <div id="msg-flow" class="msg-flow" tabindex="0" aria-label="消息流"></div>
+
+            <button id="fab-latest" class="fab-latest" hidden aria-label="回到最新消息">
+              <svg class="ic"><use href="#i-down"/></svg>
+              <span id="fab-badge" class="fab-badge num" hidden>1</span>
+            </button>
+
+            <footer class="inputbar">
+              <div class="quick-bar" id="quick-bar" aria-label="快捷演示句">
+                <button class="qbtn" data-q="记一笔午餐 35">记一笔午餐 35</button>
+                <button class="qbtn" data-q="我今天 135 斤">我今天 135 斤</button>
+                <button class="qbtn" data-q="这周有什么到期">这周有什么到期</button>
+                <button class="qbtn" data-q="我 BMI 多少">我 BMI 多少</button>
+              </div>
+              <div class="input-row">
+                <textarea id="chat-input" rows="1" placeholder="和 CC Helper 说点什么" aria-label="对话输入框"></textarea>
+                <button id="send-btn" class="sendbtn off" aria-label="发送" disabled><svg class="ic"><use href="#i-send"/></svg></button>
+              </div>
+              <div class="counter-row" id="counter-row" hidden>
+                <span class="counter num" id="counter"></span>
+              </div>
+            </footer>
+          </section>
+
+          <!-- ========== 视图 2：设置页 ========== -->
+          <section id="view-settings" class="view" aria-label="设置">
+            <header class="subbar">
+              <button class="iconbtn back-btn" data-back="chat" aria-label="返回对话"><svg class="ic"><use href="#i-back"/></svg></button>
+              <span class="title">设置</span>
+            </header>
+            <div class="pagebody">
+
+              <div class="group">
+                <div class="group-title">AI 能力</div>
+                <div class="srow">
+                  <div class="smain"><div class="stitle">密钥状态</div><div class="sdesc">对话模型密钥仅存本机，不进导出与日志</div></div>
+                  <span class="sval num" id="set-keymask">sk-e••••••••3f9a</span>
+                </div>
+                <button class="srow" id="set-key-input">
+                  <div class="smain"><div class="stitle">输入 / 更换密钥</div><div class="sdesc">保存后以掩码显示；密钥不随系统自动备份迁移</div></div>
+                  <span class="chev"><svg class="ic"><use href="#i-chevr"/></svg></span>
+                </button>
+                <button class="srow danger" id="set-key-clear">
+                  <div class="smain"><div class="stitle">清除密钥</div><div class="sdesc">清除后对话切换到本地规则模式（能力受限）</div></div>
+                </button>
+              </div>
+
+              <div class="group">
+                <div class="group-title">通知</div>
+                <div class="srow">
+                  <div class="smain"><div class="stitle">到期提醒</div><div class="sdesc">按档位发送本地通知，默认承诺当日送达</div></div>
+                  <span class="switch on"><input type="checkbox" checked aria-label="到期提醒开关"></span>
+                </div>
+                <button class="srow" id="set-dnd">
+                  <div class="smain"><div class="stitle">免打扰时段</div><div class="sdesc">时段内不弹通知，静默计数后补报</div></div>
+                  <span class="sval num" id="set-dnd-val">22:00–08:00</span>
+                  <span class="chev"><svg class="ic"><use href="#i-chevr"/></svg></span>
+                </button>
+                <div class="srow">
+                  <div class="smain"><div class="stitle">今日简报</div><div class="sdesc">每个自然日首次进入对话时播报一次</div></div>
+                  <span class="switch on"><input type="checkbox" checked aria-label="今日简报开关"></span>
+                </div>
+                <div class="srow">
+                  <div class="smain"><div class="stitle">系统通知权限</div><div class="sdesc">被拒绝时不反复索权，提醒降级为应用内补报</div></div>
+                  <span class="sval">已允许</span>
+                  <button class="stxtbtn" id="set-sysnotify">去系统设置</button>
+                </div>
+              </div>
+
+              <div class="group">
+                <div class="group-title">瘦了么</div>
+                <button class="srow" id="set-unit">
+                  <div class="smain"><div class="stitle">显示单位</div><div class="sdesc">切换后历史记录不重算，按新单位换算显示</div></div>
+                  <span class="sval" id="set-unit-val">公斤（kg）</span>
+                  <span class="chev"><svg class="ic"><use href="#i-chevr"/></svg></span>
+                </button>
+                <button class="srow" id="set-height">
+                  <div class="smain"><div class="stitle">身高</div><div class="sdesc">用于 BMI 计算；不设则不计算</div></div>
+                  <span class="sval num" id="set-height-val">170 cm</span>
+                  <span class="chev"><svg class="ic"><use href="#i-chevr"/></svg></span>
+                </button>
+                <button class="srow" id="set-target">
+                  <div class="smain"><div class="stitle">目标体重与日期</div><div class="sdesc">仅作记录与对照，不生成评价结论</div></div>
+                  <span class="sval num" id="set-target-val">65.0 kg · 2027-03-01</span>
+                  <span class="chev"><svg class="ic"><use href="#i-chevr"/></svg></span>
+                </button>
+              </div>
+
+              <div class="group">
+                <div class="group-title">保质期</div>
+                <button class="srow" id="set-threshold">
+                  <div class="smain"><div class="stitle">临期阈值</div><div class="sdesc">剩余天数不超过该值时判定为即将到期</div></div>
+                  <span class="sval num" id="set-threshold-val">7 天</span>
+                  <span class="chev"><svg class="ic"><use href="#i-chevr"/></svg></span>
+                </button>
+              </div>
+
+              <div class="group">
+                <div class="group-title">语言</div>
+                <button class="srow" id="set-lang">
+                  <div class="smain"><div class="stitle">界面语言</div><div class="sdesc">对话语言跟随界面语言；会话内语言指令不持久</div></div>
+                  <span class="sval" id="set-lang-val">简体中文</span>
+                  <span class="chev"><svg class="ic"><use href="#i-chevr"/></svg></span>
+                </button>
+              </div>
+
+              <div class="group">
+                <div class="group-title">数据</div>
+                <button class="srow" id="set-export">
+                  <div class="smain"><div class="stitle">导出 App 备份</div><div class="sdesc">JSON 含物品、账目、待办、体重与偏好；不含密钥</div></div>
+                  <span class="chev"><svg class="ic"><use href="#i-chevr"/></svg></span>
+                </button>
+                <button class="srow danger" id="set-clear-ledger">
+                  <div class="smain"><div class="stitle">清空账目</div><div class="sdesc">删除全部账目记录，其他模块不受影响</div></div>
+                </button>
+                <button class="srow danger" id="set-clear-todone">
+                  <div class="smain"><div class="stitle">清除已完成待办</div><div class="sdesc">清除全部完成记录，未完成不受影响</div></div>
+                </button>
+                <button class="srow danger" id="set-clear-items">
+                  <div class="smain"><div class="stitle">清空物品</div><div class="sdesc">删除全部物品与分类数据</div></div>
+                </button>
+                <button class="srow danger" id="set-clear-weight">
+                  <div class="smain"><div class="stitle">清空体重记录</div><div class="sdesc">删除全部体重记录</div></div>
+                </button>
+                <button class="srow danger" id="set-clear-all">
+                  <div class="smain"><div class="stitle">清空全部数据</div><div class="sdesc">含四模块数据、偏好设置与密钥，不可撤销</div></div>
+                </button>
+              </div>
+
+              <div class="group">
+                <div class="group-title">隐私与关于</div>
+                <div class="srow">
+                  <div class="smain"><div class="stitle">对话出网口径</div>
+                    <div class="sdesc">发送消息时，你输入的内容与为回答所需的相关业务数据，会发送给你自己配置的大模型服务商（设备直连）。未配置密钥时不发送任何请求。</div></div>
+                </div>
+                <div class="srow">
+                  <div class="smain"><div class="stitle">本机数据声明</div>
+                    <div class="sdesc">业务数据只存本机，不自动上传、无云同步、无账号。会话历史仅存本机，不进导出备份。</div></div>
+                </div>
+                <div class="srow">
+                  <div class="smain"><div class="stitle">版本</div></div>
+                  <span class="sval num">0.1.0 · 原型 2026-11-21-1</span>
+                </div>
+              </div>
+
+            </div>
+          </section>
+
+          <!-- ========== 视图 3：数据中心 · 首页 ========== -->
+          <section id="view-dc" class="view" aria-label="数据中心">
+            <header class="subbar">
+              <button class="iconbtn back-btn" data-back="chat" aria-label="返回对话"><svg class="ic"><use href="#i-back"/></svg></button>
+              <span class="title">数据中心</span>
+            </header>
+            <div class="pagebody" id="dc-home"></div>
+          </section>
+
+          <!-- 数据中心 · 模块列表页（动态渲染） -->
+          <section id="view-dc-list" class="view" aria-label="数据中心列表页">
+            <header class="subbar">
+              <button class="iconbtn" id="dc-list-back" aria-label="返回"><svg class="ic"><use href="#i-back"/></svg></button>
+              <span class="title" id="dc-list-title">列表</span>
+            </header>
+            <div class="pagebody" id="dc-list-body"></div>
+          </section>
+
+          <!-- 数据中心 · 详情页（动态渲染） -->
+          <section id="view-dc-detail" class="view" aria-label="数据中心详情页">
+            <header class="subbar">
+              <button class="iconbtn" id="dc-detail-back" aria-label="返回"><svg class="ic"><use href="#i-back"/></svg></button>
+              <span class="title" id="dc-detail-title">详情</span>
+            </header>
+            <div class="pagebody" id="dc-detail-body"></div>
+            <div class="foot-bar">
+              <button class="btn-full" id="dc-detail-gochat">到对话中修改这条</button>
+            </div>
+          </section>
+
+        </div><!-- /views -->
+
+        <!-- 模拟系统通知（演示件；仅「通知点击落点」场景显示） -->
+        <div id="notify-card" class="notify-card" hidden>
+          <span class="ntag">模拟系统通知（非产品 UI）</span>
+          <div class="nhead">
+            <span class="nappico"><svg class="ic"><use href="#i-bell"/></svg></span>
+            <span class="napp">CC Helper</span>
+            <span class="ntime num">现在</span>
+          </div>
+          <button class="ntitle" id="notify-open" style="display:block;width:100%;text-align:left">牛奶 · 还剩 3 天到期</button>
+          <div class="nbody">分类：常温。打开看看，也可以让我先别提醒这件。</div>
+          <div class="nacts">
+            <button class="nact" id="notify-ack">知道了</button>
+          </div>
+        </div>
+
+        <!-- Toast / 弹层根 -->
+        <div id="toast" class="toast" role="status"></div>
+        <div id="overlay-root"></div>
+
+        <!-- 顶栏溢出菜单 -->
+        <div id="menu-pop" class="menu-pop" hidden>
+          <button class="danger" id="menu-clear-history">清空对话历史</button>
+        </div>
+
+      </div><!-- /screen -->
+    </div><!-- /phone -->
+  </div><!-- /phone-wrap -->
+</div><!-- /stage -->
+
+<!-- ========== 演示控制面板（非产品 UI） ========== -->
+<aside class="demo-panel" id="demo-panel" aria-label="演示控制面板（非产品 UI）">
+  <button class="dp-head" id="dp-toggle">演示控制<span class="tgl">收起</span></button>
+  <div class="dp-body" id="dp-body">
+    <label><input type="radio" name="dsc" value="normal" checked>正常（已配密钥）</label>
+    <label><input type="radio" name="dsc" value="nokey">无密钥冷启动</label>
+    <label><input type="radio" name="dsc" value="offline">断网（有密钥）</label>
+    <label><input type="radio" name="dsc" value="notify">通知点击落点</label>
+    <div class="dp-sep"></div>
+    <label><input type="checkbox" id="dp-brieffail" checked>简报含「读取失败」块</label>
+    <label><input type="checkbox" id="dp-todofail">数据中心·待办读取失败</label>
+    <label><input type="checkbox" id="dp-wempty">数据中心·体重为空（空态演示）</label>
+    <div class="dp-sep"></div>
+    <button class="dp-btn" id="dp-inject">注入一条 agent 回复（演示未读角标）</button>
+    <button class="dp-btn" id="dp-reset">重置演示数据</button>
+    <div class="dp-note">本面板与 URL 参数 ?scenario= 均为演示控制，不属于产品 UI；正式实现无此面板。</div>
+  </div>
+</aside>
+
+<!-- ========== SVG 图标库（全部矢量图形，无 emoji） ========== -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="m14 6-6 6 6 6"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.6"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.2 5.2l2.1 2.1M16.7 16.7l2.1 2.1M18.8 5.2l-2.1 2.1M7.3 16.7l-2.1 2.1"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.3" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="1.3" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M21 3 10.5 13.5M21 3l-6.8 18-3.7-7.5L3 9.8z"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v14m0 0 5-5m-5 5-5-5"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 6.5 2.5 8.5h-17C3.5 15.5 6 15 6 9Z"/><path d="M10.2 20.5a2 2 0 0 0 3.6 0"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3.5 2.5 20.5h19Z"/><path d="M12 9.5v4.5M12 17.5h.01"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 6.5"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></symbol>
+  <symbol id="i-chevr" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+  <symbol id="i-chevd" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-box" viewBox="0 0 24 24"><path d="M21 8l-9-5-9 5v8l9 5 9-5Z"/><path d="M3 8l9 5 9-5M12 13v8"/></symbol>
+  <symbol id="i-scale" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 13.5a4 4 0 0 1 6 0"/><path d="m12 12 1.6-1.6"/><path d="M9 8h6"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18M9.5 15.5l1.8 1.8 3.2-3.2"/></symbol>
+  <symbol id="i-calc" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 7h6M9 12h.01M12 12h.01M15 12h.01M9 16h.01M12 16h.01M15 16h.01"/></symbol>
+  <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M4 6.5h14a2 2 0 0 1 2 2V18H5.5a2 2 0 0 1-2-2V6.5a2 2 0 0 1 2-2H16v2"/><path d="M16 12.5h4v3.5h-4a1.75 1.75 0 0 1 0-3.5Z"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M12 11.5V16"/></symbol>
+  <symbol id="i-doc" viewBox="0 0 24 24"><path d="M6 2.5h8l5 5V21.5H6Z"/><path d="M14 2.5v5h5M9.5 13h5M9.5 17h5"/></symbol>
+</svg>
+
+<script src="app.js"></script>
+</body>
+</html>

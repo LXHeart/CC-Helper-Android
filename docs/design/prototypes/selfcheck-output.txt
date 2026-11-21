@@ -1,0 +1,60 @@
+== A. 静态检查 ==
+PASS  A1 doctype / lang / viewport / title
+PASS  A1 引用 styles.css 与 app.js
+PASS  A2 令牌总数 = 71  -- 实际 71
+PASS  A2 71 令牌逐名逐值一致  -- 全部一致
+PASS  A3 :root 外无裸 hex（#FFFFFF 除外）  -- 0 处
+PASS  A3 :root 外无令牌外 rgba（Toast 暖墨除外）  -- 0 处
+PASS  A4 color: 不引用身份色（图标位 .mb1~.mb5 例外）  -- .mb1 ; .mb2 ; .mb3 ; .mb4 ; .mb5
+PASS  A5 全文件无 opacity 声明（换色不透明度）  -- 0 处
+PASS  A6 三文件无 emoji 字符
+PASS  A7 关键元素 id 齐全  -- 19 个全在
+PASS  A8 关键文案/场景齐全  -- 全部在
+PASS  A9 设置页七分组齐全  -- 7 组全在
+PASS  A10 设置页无「使用数据」虚设开关
+PASS  A11 tabular-nums 已声明（.num）
+PASS  A12 prefers-reduced-motion 处理存在
+PASS  A13 WALKTHROUGH.md 存在
+PASS  A13 WALKTHROUGH 必备章节齐全  -- 全部在
+
+== B. 运行检查（jsdom 驱动页面脚本） ==
+PASS  B1 演示流卡片 a/b/c/f/g + 提醒卡  -- 已记一笔支出 · ¥35.00 | 已记一次体重 · 67.5 公斤 | 已记一件物品 · 牛奶 | 找到 3 件「牛奶」 | 找到 3 件物品本周到期 | BMI · 23.4 | 到期提醒 · 牛奶还剩 3 天
+PASS  B1 简报卡 2×2 四块
+PASS  B1 简报含读取失败块（默认演示变体）
+PASS  B1 追问缺字段消息（一次一项）
+PASS  B1 多候选 3 行
+PASS  B1 预置发送失败消息 + 重试/放弃
+PASS  B2 确认卡出现且含范围+不可撤销
+PASS  B2 未决时无关消息不执行（卡保持待确认）
+PASS  B2 执行后原地迁移为结果卡
+PASS  B3 纯空白不可发送
+PASS  B3 >1800 起显计数
+PASS  B3 >2000 禁发+超限提示
+PASS  B4 规则式记账回复且数字一致
+PASS  B4 排队消息处理完（无残留排队胶囊）
+PASS  B5 规则外输入→如实说明+出口
+PASS  B6 无key：横幅+空流引导+去设置
+PASS  B6 恢复：横幅消失+消息流恢复
+PASS  B6 断网：横幅文案+动作=重试
+PASS  B6 断网发送→就地失败不丢
+PASS  B6 通知场景：模拟通知可见
+PASS  B6 通知点击→定位高亮 1.5s
+PASS  B6 高亮 1.5s 后消退
+PASS  B7 上滚加载更早消息
+PASS  B7 加载到底提示
+PASS  B8 清空对话确认（危险按钮写明对象）
+PASS  B8 取消后历史保留
+PASS  B8 确认后清空+业务数据声明
+PASS  B9 首页四入口+真实计数
+PASS  B9 物品列表：状态+分类 chips、分页
+PASS  B9 物品详情完整字段+页脚引导
+PASS  B9 回对话不自动发送（仅草稿）
+PASS  B10 密钥掩码显示
+PASS  B10 清除密钥→未配置+对话降级
+PASS  B10 保存密钥→掩码恢复
+PASS  B10 导出三通道 sheet
+PASS  B11 模块图标位不含文字（身份色仅图形）  -- 11 个图标位
+PASS  B12 放弃后标记已放弃且不消失
+
+== 汇总 ==
+ALL PASS（机械自检通过；视觉与真实点击 NOT-VERIFIED，需浏览器实走）
