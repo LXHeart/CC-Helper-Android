@@ -1,8 +1,9 @@
 /* ============================================================
    CC Helper · Android 对话为主形态 · 可点击高保真原型
-   版本 2026-11-21-1（android-prototype-1）
+   版本 2026-11-22-2（android-prototype-1）
    色彩全部引用 design-tokens §2 的 71 令牌；
    深底纯白字按纪律写字面量 #FFFFFF；Toast 暖墨底按既有规格写字面量 rgba(41,37,31,.90)。
+   暗色作用域 :root[data-theme="dark"] 原样取自 design-tokens 附录 B.5（同名 71 令牌的第二组值）。
    尺寸 dp=px 1:1，375×812 画布。
    ============================================================ */
 
@@ -51,8 +52,99 @@
   --font-serif:"Songti SC","STSong","Noto Serif SC",Georgia,"Times New Roman",serif;
   --font-sans:Inter,-apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue","Microsoft YaHei",sans-serif;
 }
+/* —— 暗色令牌作用域（design-tokens 附录 B.5 · 原样转写 · 2026-11-22-2） ——
+   三档由应用层解析后写到根节点 data-theme；组件只感知最终主题。 */
+:root[data-theme="dark"]{
+  /* —— 背景（暖炭） —— */
+  --bg:#1C1917;
+  --bg2:#171410;
+  --bg-grad:linear-gradient(180deg,#1C1917 0%,#171410 100%);
+  /* —— 卡片 —— */
+  --surface:#262220;
+  --surface-2:#211D1B;
+  --surface-sunken:#191615;
+  --surface-note:#3A2E24;
+  /* —— 主色（梅子紫） —— */
+  --primary:#7A5570;
+  --primary-deep:#C89BC0;
+  --primary-grad:linear-gradient(135deg,#7A5570,#5E3F58);
+  /* —— 浅底 / 标签底字 —— */
+  --tag-bg:#3A2C36;
+  --label-bg:#2C2A27;
+  --label-fg:#C6BCAE;
+  /* —— 文字 —— */
+  --text:#F0EAE1;
+  --text-2:#DED5C8;
+  --text-sub:#BCB2A4;
+  --text-disabled:#ADA399;
+  --hint:#C9B49A;
+  /* —— 危险 / 警告 / 正常 —— */
+  --danger:#E08C82;
+  --danger-bg:#3A2320;
+  --danger-deep:#F2ABA1;
+  --warn:#E0B27A;
+  --warn-bg:#46351A;
+  --ok:#8FC3A0;
+  --ok-bg:#22322A;
+  /* —— 分割线 / 受管描边 —— */
+  --line:#332E29;
+  --line-2:#3B342E;
+  --line-input:#9A8E80;
+  --line-check:#9A8E80;
+  --line-btn:#9A8E80;
+  --line-mark:#9A8E80;
+  --line-danger:#C98074;
+  --line-warn:#6B5A3E;
+  --line-disabled:#4A423A;
+  --line-mark-warn:#5A4E42;
+  /* —— 图表 / BMI 色阶 —— */
+  --track-bg:#2A2624;
+  --chart-art:#4A423B;
+  --chart-text:#FFFFFF;
+  --band-1:#2E2823;
+  --band-2:#3C342C;
+  --band-3:#4E4339;
+  --band-4:#635548;
+  --band-5:#7C6C5C;
+  /* —— 身份色 —— */
+  --accent-1:#3E9A6A;
+  --accent-2:#7FBBD3;
+  --accent-3:#6364CF;
+  --accent-4:#C9A05E;
+  --accent-5:#CE9BCF;
+  --accent-bg-1:#1A241E;
+  --accent-bg-2:#152128;
+  --accent-bg-3:#1B1B2B;
+  --accent-bg-4:#241F18;
+  --accent-bg-5:#231B23;
+  --accent-planned:#7E9C8A;
+  --accent-planned-bg:#1E2622;
+  /* —— 遮罩 —— */
+  --mask:rgba(8,6,5,.62);
+  --mask-strong:rgba(4,3,2,.78);
+  /* —— 圆角（6 档） —— */
+  --r-xs:8px;
+  --r-sm:12px;
+  --r-md:16px;
+  --r-lg:20px;
+  --r-xl:22px;
+  --r-pill:999px;
+  /* —— 阴影（4 级 elevation + 4 处专项） —— */
+  --shadow-e1:0 1px 2px rgba(0,0,0,.45);
+  --shadow-e2:0 4px 16px rgba(0,0,0,.50);
+  --shadow-e3:0 10px 22px rgba(0,0,0,.60);
+  --shadow-e4:0 16px 40px rgba(0,0,0,.55);
+  --shadow-seg:0 2px 6px rgba(0,0,0,.45);
+  --shadow-card-legacy:0 4px 18px rgba(0,0,0,.45);
+  --shadow-fab:0 8px 20px rgba(0,0,0,.65);
+  --shadow-float:0 8px 24px rgba(0,0,0,.62);
+}
+
 
 *{box-sizing:border-box}
+/* hidden 全局守卫（W-03/D-01/D-04）：作者 display:flex 等会覆盖 UA 的 [hidden]{display:none}，
+   此处 !important 压制一切作者 display，保证 el.hidden=true 即退出渲染、不占位。 */
+[hidden]{display:none !important}
 html,body{margin:0;padding:0}
 body{
   background:var(--bg2);
@@ -141,15 +233,28 @@ svg.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;str
 .msg.user{align-items:flex-end}
 .msg-gap-same{margin-top:8px}
 .msg-gap-switch{margin-top:16px}
-.mrow{display:flex;gap:8px;align-items:flex-end;max-width:100%}
+.mrow{display:flex;gap:8px;align-items:flex-end;width:100%;max-width:100%}
 .msg.agent .mrow{flex-direction:row}
+/* 气泡宽度基准（D-03 修复）：76% 相对消息流内容宽解析——
+   用户消息包在 shrink-to-fit 的 .failwrap 里，百分比若留在 .bubble 上
+   会以窄父为基准导致短消息（如「继续」）一字一行竖排；
+   故 max-width 上移到 .failwrap（相对定宽 .msg 解析），.bubble 放开 100%。
+   agent 消息列容器同为定宽父（D-02），76% 移至 .mrow 内列容器。
+   D-02（fix4）：.mrow 自身补 width:100%——此前 .mrow 是列向 .msg（align-items:flex-start）
+   中的 shrink-to-fit flex item，「纯卡片无文本」消息（14:26 到期提醒卡、直发确认卡、
+   演示面板注入卡）卡片 max-content 不足内容宽时整链收窄（实测提醒卡 231px vs 常规 289px）；
+   .mrow 定宽后列容器 width:100% 恒解析为内容宽-36px（头像 28+gap 8），全部 agent 卡同宽。 */
+.msg.user .failwrap{max-width:min(76%,300px)}
+.msg.user .failwrap .bubble{max-width:100%}
+.msg.agent .mrow > div:last-child{max-width:min(76%,300px)}
+.msg.agent .mrow > div:last-child .bubble{max-width:100%}
 .avatar{
   width:28px;height:28px;border-radius:50%;background:var(--tag-bg);color:var(--primary-deep);
   display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;
 }
 .avatar svg.ic{width:15px;height:15px}
 .bubble{
-  max-width:min(76%,300px);padding:12px;border-radius:16px;
+  padding:12px;border-radius:16px;
   font-size:15px;line-height:1.5;white-space:pre-wrap;word-break:break-word;
 }
 .msg.agent .bubble{background:var(--surface);color:var(--text);border-bottom-left-radius:8px;box-shadow:var(--shadow-e1)}
@@ -192,6 +297,13 @@ svg.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;str
 @media (prefers-reduced-motion:reduce){
   .processing .dot{display:none}
   .processing .ptxt{display:inline}
+  /* 语音波形：停用动画，改用静态高低柱（文字替代已在提示条内） */
+  .vwave i{animation:none}
+  .vwave i:nth-child(1){height:8px}
+  .vwave i:nth-child(2){height:14px}
+  .vwave i:nth-child(3){height:11px}
+  .vwave i:nth-child(4){height:15px}
+  .vwave i:nth-child(5){height:9px}
 }
 
 /* 空流引导 */
@@ -352,6 +464,35 @@ svg.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;str
 .counter.over{color:var(--danger);display:flex;gap:10px}
 .counter .overmsg{font-size:13px;color:var(--danger)}
 
+/* ==================== 语音输入（2026-11-22-1 · AD-011） ====================
+   语音钮：44dp 圆热区（design-spec §7.1），位于输入框与发送钮之间。
+   禁用态沿用 design-spec §2.6 发送钮禁用口径（底 --surface-sunken / 图标 --text-disabled），
+   以换色实现弱化、不使用透明度（符合 V10「全文件禁用透明度声明」）。
+   录音态：输入框位置换成「松手结束 · 正在听」提示条（底 --surface-note + --line-mark-warn 虚线），
+   麦克风钮转深梅实心。 */
+.voicebtn{
+  width:44px;height:44px;flex:0 0 auto;border-radius:50%;
+  background:var(--surface-2);border:1px solid var(--line);color:var(--text-2);
+  display:inline-flex;align-items:center;justify-content:center;touch-action:none;
+}
+.voicebtn svg.ic{width:20px;height:20px}
+.voicebtn.rec{background:var(--primary);border-color:var(--primary);color:#FFFFFF}
+.voicebtn.off{background:var(--surface-sunken);border-color:var(--line-disabled);color:var(--text-disabled)}
+.voice-hint{
+  display:none;flex:1;min-height:44px;align-items:center;gap:10px;
+  background:var(--surface-note);border:1px dashed var(--line-mark-warn);
+  border-radius:var(--r-md);padding:0 12px;
+}
+.inputbar.recording .voice-hint{display:flex}
+.voice-hint .vtxt{font-size:13px;color:var(--hint);line-height:1.4}
+.vwave{display:flex;align-items:center;gap:2px;height:16px;flex:0 0 auto}
+.vwave i{display:block;width:3px;height:14px;border-radius:var(--r-pill);background:var(--hint);transform-origin:center center;animation:vwave 1s ease-in-out infinite}
+.vwave i:nth-child(2){animation-delay:.1s}
+.vwave i:nth-child(3){animation-delay:.2s}
+.vwave i:nth-child(4){animation-delay:.3s}
+.vwave i:nth-child(5){animation-delay:.4s}
+@keyframes vwave{0%,100%{transform:scaleY(.3)}50%{transform:scaleY(1)}}
+
 /* 回到最新浮动钮 */
 .fab-latest{
   position:absolute;right:16px;bottom:140px;width:40px;height:40px;border-radius:50%;
@@ -393,7 +534,7 @@ svg.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;str
 /* 开关 */
 .switch{position:relative;width:46px;height:26px;flex:0 0 auto;border-radius:var(--r-pill);background:var(--line-disabled);transition:background .2s ease-out}
 .switch::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:var(--surface);box-shadow:var(--shadow-e1);transition:left .2s ease-out}
-.switch input{position:absolute;inset:0;width:100%;height:100%;margin:0;cursor:pointer;border-radius:var(--r-pill)}
+.switch input{position:absolute;inset:0;width:100%;height:100%;margin:0;cursor:pointer;border-radius:var(--r-pill);appearance:none;-webkit-appearance:none}
 .switch input:checked{background:transparent}
 .switch.on{background:var(--primary)}
 .switch.on::after{left:23px}
@@ -555,6 +696,18 @@ svg.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;str
   z-index:120;transition:transform .22s ease,visibility .22s;visibility:hidden;
 }
 .toast.show{transform:translate(-50%,0);visibility:visible}
+
+/* —— 暗色下的组件落值（design-spec §7.3.3 逐条） ——
+   ① Toast：暗色下改实色底 + 1dp 描边 + 正文色（不用浅色期那条半透明暖墨底）；
+   ② 未读角标：「红底 + 白字」在暗色下不成立（白字在暗色红底仅 2.55:1）→ 改深染底 + 状态字 + 1dp 描边；
+   ③ 手机边框（演示外壳、非产品 UI）：随页面底翻暗，避免亮边框套暗屏。 */
+:root[data-theme="dark"] .toast{
+  background:var(--surface-2);border:1px solid var(--line);color:var(--text);
+}
+:root[data-theme="dark"] .fab-badge{
+  background:var(--danger-bg);color:var(--danger);border:1px solid var(--line-danger);
+}
+:root[data-theme="dark"] .phone{border-color:var(--surface-sunken)}
 
 /* 模拟系统通知（演示件，非产品 UI 内嵌样式走令牌） */
 .notify-card{

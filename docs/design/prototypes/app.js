@@ -1,7 +1,8 @@
 /* ============================================================
    CC Helper · Android 对话原型 · 交互逻辑（模拟数据，无真实后端）
-   版本 2026-11-21-2（android-prototype-1）
-   模拟边界：无真 NLU / 无真 LLM / 通知为模拟 / 数据为本地 mock，
+   版本 2026-11-22-2（android-prototype-1）
+   模拟边界：无真 NLU / 无真 LLM / 通知为模拟 / 数据为本地 mock /
+             无真 ASR、无真录音、无真权限弹窗（语音输入为模拟识别），
    详见 WALKTHROUGH.md。
    ============================================================ */
 'use strict';
@@ -52,6 +53,10 @@ const state = {
   queue: [],
   dcPrev: 'chat',            // 详情页返回目标
   navFrom: { list: 'dc', detail: 'list' },
+  recording: false,          // 语音输入：按住中
+  theme: 'system',           // 主题三档：light | dark | system（默认跟随系统，AD-012⑥）
+  systemDark: false,         // 演示件：模拟系统深浅色（演示面板「系统深色」开关）
+  inputVia: '',              // 输入框内容来源：'' 空 | manual 手打 | voice 语音稿
 };
 
 /* ==================== 模拟数据（mock） ==================== */
@@ -163,6 +168,21 @@ function fmtDays(d) {
 }
 function daysTone(d) { return d < 0 ? 'danger' : (d <= state.threshold ? 'warn' : 'ok'); }
 function fmtKeyMask() { return state.scenario === 'nokey' ? null : 'sk-e••••••••3f9a'; }
+
+/* ==================== 主题三档（AD-012⑥ · design-spec §7.3） ====================
+   三档：浅色 / 深色 / 跟随系统；默认跟随系统；选中即生效（即时重绘当前界面，不重建导航栈、不丢草稿与滚动位置）。
+   三档由应用层解析成一个结果写到根节点 data-theme，组件只感知最终主题（不写 prefers-color-scheme 自动切换）。
+   「跟随系统」需要系统深浅色配置 → 原型用演示面板「系统深色」开关模拟（演示件，非产品 UI）。 */
+const THEME_LABELS = { light: '浅色', dark: '深色', system: '跟随系统' };
+function resolveTheme() {
+  if (state.theme === 'dark') return 'dark';
+  if (state.theme === 'light') return 'light';
+  return state.systemDark ? 'dark' : 'light';   // 跟随系统
+}
+function applyTheme() {
+  document.documentElement.setAttribute('data-theme', resolveTheme());
+  refreshSettingsValues();
+}
 
 /* ==================== 视图切换 ==================== */
 function showView(id) {
@@ -440,6 +460,8 @@ function buildMessage(m) {
     col.style.flexDirection = 'column';
     col.style.gap = '8px';
     col.style.maxWidth = '100%';
+    col.style.width = '100%';       // D-02：撑满可用内容宽，卡片不再随内容 shrink-to-fit
+    col.style.boxSizing = 'border-box';
     m.contentNodes.forEach(n => col.appendChild(n));
     mrow.appendChild(col);
     wrap.appendChild(mrow);
@@ -451,6 +473,7 @@ function buildMessage(m) {
     mrow.appendChild(sp);
     const col = el('div', '');
     col.style.display = 'flex'; col.style.flexDirection = 'column'; col.style.gap = '8px'; col.style.maxWidth = '100%';
+    col.style.width = '100%'; col.style.boxSizing = 'border-box';   // D-02：同上
     m.contentNodes.forEach(n => col.appendChild(n));
     mrow.appendChild(col);
     wrap.appendChild(mrow);
@@ -609,9 +632,11 @@ function ledgerCardData(title, amt, cat, date, isNew) {
   };
 }
 
-function replyEngine(text) {
+function replyEngine(text, via) {
   const out = [];
   const numMatch = text.match(/(\d+(?:\.\d+)?)/);
+  // AD-011 ④：语音来源的落库口径（voice）；文本输入仍为 manual
+  const srcLabel = via === 'voice' ? '语音（voice）' : '对话录入（manual）';
 
   if (/删/.test(text) && /牛奶/.test(text)) {
     out.push({ text: '库里有 3 件牛奶，我先列出来，你选要删的那件。' });
@@ -625,10 +650,10 @@ function replyEngine(text) {
     out.push({ text: '记好了：听到 ' + raw + ' ' + unit + '，按 ' + kg.toFixed(1) + ' 公斤入账，记在今天。' });
     out.push({ card: { mod: 'weight', sum: '已记一次体重 · ' + kg.toFixed(1) + ' 公斤',
       fields: [{ k: '记录值', v: kg.toFixed(1) + ' 公斤', num: true }, { k: '日期', v: TODAY + '（今天）' }, { k: '采用单位', v: '公斤（' + unit + ' 换算）' }],
-      more: [{ k: '存储值', v: Math.round(kg * 1000) + ' g', num: true }, { k: '来源', v: '对话录入（manual）' }],
+      more: [{ k: '存储值', v: Math.round(kg * 1000) + ' g', num: true }, { k: '来源', v: srcLabel }],
       disclose: unit === '斤' ? '听到 ' + raw + ' 斤 → 记为 ' + kg.toFixed(1) + ' 公斤' : '',
       actions: ['view-weight', 'edit', 'del'] } });
-    DB.weight.unshift({ id: 'w' + (DB.weight.length + 1) + Date.now(), date: TODAY, time: nowT(), kg, src: '对话录入（manual）' });
+    DB.weight.unshift({ id: 'w' + (DB.weight.length + 1) + Date.now(), date: TODAY, time: nowT(), kg, src: srcLabel });
     return out;
   }
   if (/记/.test(text) && numMatch && /(午|早|晚|饭|餐|宵|咖啡|地铁|打车|买|奶茶|水果|零食)/.test(text)) {
@@ -638,10 +663,10 @@ function replyEngine(text) {
     for (const [re, c] of catMap) { if (re.test(text)) { cat = c; break; } }
     out.push({ text: '记好了：' + (cat === '餐饮' ? '这顿' : '这笔') + '支出 ' + money(amt) + '，分类' + cat + '，记在今天。' });
     const id = 'lg' + Date.now();
-    DB.ledger.unshift({ id, date: TODAY, cat, title: cat === '餐饮' ? '午餐' : text.slice(0, 8), amt, dir: 'out', src: '对话录入（manual）' });
+    DB.ledger.unshift({ id, date: TODAY, cat, title: cat === '餐饮' ? '午餐' : text.slice(0, 8), amt, dir: 'out', src: srcLabel });
     out.push({ card: { mod: 'ledger', sum: '已记一笔支出 · ' + money(amt),
       fields: [{ k: '分类', v: cat }, { k: '日期', v: TODAY + '（今天）' }, { k: '金额', v: money(amt), num: true }],
-      more: [{ k: '收支方向', v: '支出' }, { k: '来源', v: '对话录入（manual）' }, { k: '备注', v: '—' }],
+      more: [{ k: '收支方向', v: '支出' }, { k: '来源', v: srcLabel }, { k: '备注', v: '—' }],
       actions: [{ label: '查看', fn: () => openDetail('ledger', id, 'chat') }, 'edit', 'del'] } });
     return out;
   }
@@ -861,6 +886,9 @@ function prefillDraft(text) {
   showView('view-chat');
   const input = $('#chat-input');
   input.value = text;
+  delete input.dataset.vsrc;   // 手填/详情页回对话的草稿不继承语音来源标记
+  state.inputVia = 'manual';    // 新草稿属手打通道 → 语音钮置灰（AD-012⑬ ①）
+  updateVoiceState();
   input.focus();
   updateSendState();
   toast('已填入输入框，未自动发送');
@@ -871,14 +899,20 @@ function sendCurrent() {
   const text = input.value.trim();
   if (!text) return;
   if (countLen(input.value) > 2000) return;
+  const via = input.dataset.vsrc === 'voice' ? 'voice' : 'manual';   // 来源按发起通道判定：编辑不改标（CHAT-AC-29）
   input.value = '';
+  delete input.dataset.vsrc;
+  state.inputVia = '';         // 发送后回到空态 → 语音钮解锁
   autoGrow();
   updateSendState();
-  sendText(text);
+  updateVoiceState();
+  sendText(text, { via });
 }
 
-function sendText(text) {
+function sendText(text, opts) {
+  const via = (opts && opts.via) || 'manual';
   const m = userMsg(nowT(), { text });
+  m.via = via;
   if (state.processing) m.queued = true;
   appendMessage(m);
   scrollToBottom(true);
@@ -899,7 +933,7 @@ function processMessage(m) {
   setTimeout(() => {
     hideProcessing();
     state.processing = false;
-    const parts = replyEngine(m.text);
+    const parts = replyEngine(m.text, m.via);
     let fullText = '';
     const cards = [];
     parts.forEach(p => {
@@ -1003,6 +1037,8 @@ function tryLoadOlder() {
 function buildInitialFlow() {
   messages = [];
   msgSeq = 0;
+  state.olderLoaded = 0;   // 场景切换=重新开始：初始流可重新上滚加载两个历史批次
+  flow().innerHTML = '';
 
   appendAgent('', [buildBriefingCard()], '08:00');
 
@@ -1042,6 +1078,7 @@ function buildInitialFlow() {
 function buildNokeyGuide() {
   messages = [];
   msgSeq = 0;
+  state.olderLoaded = olderBatches.length;   // nokey=重新开始：引导态无历史可加载，上滚不注入旧批次
   flow().innerHTML = '';
 
   const wrap = el('div', 'empty-chat');
@@ -1050,8 +1087,8 @@ function buildNokeyGuide() {
   wrap.appendChild(eico);
   wrap.appendChild(el('div', 'emain', '你好，我是 CC Helper。'));
   const sub = el('div', 'esub');
-  sub.appendChild(el('div', '对话能力需要先配置模型密钥；没有密钥时，我可以按固定句式帮你快速记账、记体重、查到期。'));
-  sub.appendChild(el('div', '密钥只存本机，设备直连服务商。'));
+  sub.appendChild(el('div', '', '对话能力需要先配置模型密钥；没有密钥时，我可以按固定句式帮你快速记账、记体重、查到期。'));
+  sub.appendChild(el('div', '', '密钥只存本机，设备直连服务商。'));
   wrap.appendChild(sub);
   const go = el('button', 'ego', '去设置');
   go.type = 'button';
@@ -1066,8 +1103,10 @@ function buildClearedGuide() {
   flow().innerHTML = '';
   messages = [];
   msgSeq = 0;
+  state.olderLoaded = olderBatches.length;   // W-04：旧批次视为已加载完，清空后滚动到顶不再注入
   const nodes = [textNode('对话已清空。你的物品、账目、待办、体重数据都不受影响，随时继续。')];
   const m = agentMsg(nowT(), nodes);
+  m.cleared = true;   // 标记清空态：场景切换=重新开始，applyScenario 据此重建初始流
   appendMessage(m);
 }
 
@@ -1137,6 +1176,8 @@ function openDialog(opts) {
       lab.addEventListener('click', () => {
         $$('.dlg-radio', radioBox).forEach(x => x.classList.remove('sel'));
         lab.classList.add('sel');
+        // 选中即生效并关闭（无「确定/取消」，design-spec §3.3 显示组）
+        if (opts.radios.onPick) { closeOverlay(); opts.radios.onPick(o.value, o.label); }
       });
       radioBox.appendChild(lab);
     });
@@ -1147,23 +1188,26 @@ function openDialog(opts) {
     inputValue: inputEl ? inputEl.value : undefined,
   });
   const acts = el('div', 'dlg-acts');
-  if (opts.danger) {
+  const immediate = !!(opts.radios && opts.radios.onPick);   // 选中即生效并关闭 → 无动作行
+  if (!immediate && opts.danger) {
     const b = el('button', 'btn-danger-line', opts.danger.label);
     b.type = 'button';
     b.addEventListener('click', () => { const s = grabState(); closeOverlay(); opts.danger.fn(s.radioIdx, s.inputValue); });
     acts.appendChild(b);
   }
-  if (opts.primary) {
+  if (!immediate && opts.primary) {
     const b = el('button', 'btn-primary-line', opts.primary.label);
     b.type = 'button';
     b.addEventListener('click', () => { const s = grabState(); closeOverlay(); opts.primary.fn(s.radioIdx, s.inputValue); });
     acts.appendChild(b);
   }
-  const cancel = el('button', 'btn-cancel-txt', opts.cancelLabel || '取消');
-  cancel.type = 'button';
-  cancel.addEventListener('click', closeOverlay);
-  acts.appendChild(cancel);
-  dlg.appendChild(acts);
+  if (!immediate) {
+    const cancel = el('button', 'btn-cancel-txt', opts.cancelLabel || '取消');
+    cancel.type = 'button';
+    cancel.addEventListener('click', closeOverlay);
+    acts.appendChild(cancel);
+  }
+  if (acts.childNodes.length) dlg.appendChild(acts);
   mask.appendChild(dlg);
   mask.addEventListener('click', e => { if (e.target === mask) closeOverlay(); });
   root.appendChild(mask);
@@ -1572,6 +1616,8 @@ function refreshSettingsValues() {
   $('#set-unit-val').textContent = { kg: '公斤（kg）', jin: '斤', lb: '磅（lb）' }[state.unit];
   $('#set-threshold-val').textContent = state.threshold + ' 天';
   $('#set-height-val').textContent = state.heightCm + ' cm';
+  const tv = $('#set-theme-val');
+  if (tv) tv.textContent = THEME_LABELS[state.theme];
 }
 
 function wireSettings() {
@@ -1632,6 +1678,16 @@ function wireSettings() {
         const vals = [3, 7, 15, 30];
         if (idx >= 0) { state.threshold = vals[idx]; refreshSettingsValues(); toast('临期阈值已更新为 ' + state.threshold + ' 天'); }
       } },
+    });
+  });
+  $('#set-theme').addEventListener('click', () => {
+    openDialog({
+      title: '主题',
+      radios: {
+        options: [{ label: '浅色', value: 'light' }, { label: '深色', value: 'dark' }, { label: '跟随系统', value: 'system' }],
+        value: state.theme,
+        onPick: (v, label) => { state.theme = v; applyTheme(); toast('主题已切换为「' + label + '」'); },
+      },
     });
   });
   $('#set-lang').addEventListener('click', () => {
@@ -1697,13 +1753,14 @@ function applyScenario(sc) {
   // 通知卡片
   $('#notify-card').hidden = sc !== 'notify';
 
-  // 会话内容
+  // 会话内容（场景切换=重新开始：引导态/清空态切走时重建初始流）
   if (sc === 'nokey' && !messages.some(m => m.guide)) {
     buildNokeyGuide();
-  } else if (sc !== 'nokey' && messages.some(m => m.guide)) {
+  } else if (sc !== 'nokey' && messages.some(m => m.guide || m.cleared)) {
     buildInitialFlow();
   }
   refreshSettingsValues();
+  updateVoiceState();
   updateFab();
 }
 
@@ -1723,6 +1780,15 @@ function wireDemoPanel() {
   $('#dp-wempty').addEventListener('change', e => {
     state.weightEmpty = e.target.checked;
     if ($('#view-dc').classList.contains('active')) renderDCHome();
+  });
+  $('#dp-sysdark').addEventListener('change', e => {
+    state.systemDark = e.target.checked;
+    if (state.theme === 'system') {
+      applyTheme();
+      toast('系统深色已' + (state.systemDark ? '开启' : '关闭') + '，「跟随系统」档即时切换');
+    } else {
+      toast('当前为「' + THEME_LABELS[state.theme] + '」手动档，系统深浅色切换不影响界面');
+    }
   });
   $('#dp-inject').addEventListener('click', () => {
     showView('view-chat');
@@ -1767,8 +1833,12 @@ function wireChat() {
   const input = $('#chat-input');
   const sendBtn = $('#send-btn');
 
-  input.addEventListener('input', () => { autoGrow(); updateSendState(); });
+  input.addEventListener('input', () => {
+    syncInputOrigin();          // 打字与语音互斥：手打文本锁语音、整段清空解锁
+    autoGrow(); updateSendState(); updateVoiceState();
+  });
   sendBtn.addEventListener('click', sendCurrent);
+  wireVoice();
   $$('#quick-bar .qbtn').forEach(b => {
     b.addEventListener('click', () => sendText(b.dataset.q));
   });
@@ -1832,6 +1902,112 @@ function updateSendState() {
     sendBtn.disabled = !trimmed;
     sendBtn.classList.toggle('off', !trimmed);
   }
+}
+
+/* ==================== 语音输入（模拟识别 · AD-011 2026-11-22） ====================
+   口径（AD-011）：① 按住说话、松手识别；② 识别文本填入输入框、可编辑后确认发送，不直接发送；
+   ③ 依赖密钥+网络——无 key（本地规则模式）与断网时语音不可用，文本输入始终兜底；
+   ④ 权限与引擎由选型定——本原型不做真权限弹窗、不做真 ASR、不做真录音。
+   本模块只做「按住 → 录音态 → 松手 → 预置演示句填入输入框」，识别结果是固定文案。
+
+   来源口径（2026-11-22 核收裁定 · agent-tools §8 / CHAT-AC-29）：
+   **来源按发起通道判定，编辑不改标**——凡经语音钮识别填入的草稿，无论用户是否编辑、
+   确认发送后一律记「语音（voice）」；键盘直接输入仍记「对话录入（manual）」。
+   （编辑即降 manual 的做法已撤除：编辑确认是语音必经流程，编辑即降则 voice 几乎永不触发。） */
+const VOICE_SENTENCES = ['记一笔午餐 35', '我今天 135 斤', '这周有什么到期'];
+let voiceIdx = 0;
+
+function voiceAvailable() {
+  // AD-011 ③ / AD-012⑬：notify 场景属正常（有密钥可联网）；nokey / offline 能力不可用；
+  // 输入框内有手打文本时同样置灰——「能力不可用」与「手打锁语音」任一成立即置灰
+  return !voiceUnavailableReason();
+}
+function voiceUnavailableReason() {
+  // 优先级：能力不可用（无 key / 断网）> 手打文本锁（AD-012⑬ ①）——任一成立即置灰
+  if (state.scenario === 'nokey') return '未配置密钥，语音不可用';
+  if (state.scenario === 'offline') return '网络不通，语音不可用';
+  if (state.inputVia === 'manual') return '输入框已有手打文本，语音不可用（整段清空后可再说）';
+  return '';
+}
+/* 打字与语音互斥（AD-012⑬ · design-spec §2.6）
+   ① 输入框内有手打文本 → 语音钮置灰不可点；整段清空后恢复可用；
+   ② 语音稿在框 → 语音钮保持可用，可再按住重说（覆盖重录，仍记 voice）；
+   ③ 整段清空 → 清语音通道标记（再手打=manual、再语音=voice）；部分编辑不改标 voice。 */
+function syncInputOrigin() {
+  const inp = $('#chat-input');
+  const has = inp.value.trim() !== '';
+  if (!has) {
+    state.inputVia = '';                       // 整段清空 → 回到空态
+    delete inp.dataset.vsrc;                  // 清语音通道标记（再手打=manual、再语音=voice）
+  } else if (state.inputVia !== 'voice') {
+    state.inputVia = 'manual';                // 手打文本 → manual 通道
+    delete inp.dataset.vsrc;
+  }
+  // inputVia==='voice'：语音稿的部分编辑不改标（保持 voice）
+}
+function updateVoiceState() {
+  const btn = $('#voice-btn');
+  if (!btn) return;
+  const ok = voiceAvailable();
+  btn.disabled = !ok;
+  btn.classList.toggle('off', !ok);
+  btn.classList.remove('rec');
+  const label = ok ? '按住说话' : '按住说话（不可用：' + voiceUnavailableReason() + '）';
+  btn.setAttribute('aria-label', label);
+  btn.setAttribute('title', label);
+}
+function voiceStart(e) {
+  if (!voiceAvailable() || state.recording) return;
+  const btn = $('#voice-btn');
+  if (e && e.pointerId !== undefined && typeof btn.setPointerCapture === 'function') {
+    try { btn.setPointerCapture(e.pointerId); } catch (err) { /* 捕获失败不影响演示 */ }
+  }
+  state.recording = true;
+  $('#inputbar').classList.add('recording');
+  $('#voice-hint').hidden = false;
+  $('#chat-input').hidden = true;   // 录音态：输入框位置让给「松手结束 · 正在听」提示条
+  btn.classList.add('rec');
+}
+function voiceEnd(cancelled) {
+  if (!state.recording) return;
+  state.recording = false;
+  $('#voice-hint').hidden = true;
+  $('#inputbar').classList.remove('recording');
+  $('#voice-btn').classList.remove('rec');
+  const input = $('#chat-input');
+  input.hidden = false;
+  if (cancelled) {
+    toast('未识别到内容，可再按住说一次，或直接打字');
+    return;
+  }
+  // AD-011 ②：识别文本只填入输入框，不自动发送（可编辑后点发送走既有链路）
+  const text = VOICE_SENTENCES[voiceIdx % VOICE_SENTENCES.length];
+  voiceIdx++;
+  input.value = text;                         // 覆盖重录：直接覆盖原语音稿，不拼接（AD-012⑬ ② / CHAT-AC-32）
+  input.dataset.vsrc = 'voice';               // 来源按发起通道判定：语音填入即 voice，用户编辑不改标（CHAT-AC-29）
+  state.inputVia = 'voice';
+  autoGrow();
+  updateSendState();
+  updateVoiceState();
+  input.focus();
+  toast('已识别并填入输入框，可编辑后点发送（未自动发送）');
+}
+function wireVoice() {
+  const btn = $('#voice-btn');
+  btn.addEventListener('pointerdown', e => { e.preventDefault(); voiceStart(e); });
+  btn.addEventListener('pointerup', e => { e.preventDefault(); voiceEnd(false); });
+  btn.addEventListener('pointercancel', () => voiceEnd(true));
+  btn.addEventListener('contextmenu', e => e.preventDefault());
+  // 键盘等效路径（按住空格/回车＝按住说话），保证不依赖指针
+  btn.addEventListener('keydown', e => {
+    if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); voiceStart(null); }
+  });
+  btn.addEventListener('keyup', e => {
+    if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); voiceEnd(false); }
+  });
+  // 指针在按钮外抬起（未拿到 pointerup）时兜底结束
+  window.addEventListener('pointerup', () => { if (state.recording) voiceEnd(false); });
+  updateVoiceState();
 }
 
 /* ==================== 通知点击落点（演示） ==================== */
@@ -1902,5 +2078,6 @@ function init() {
     applyScenario('normal');
   }
   updateSendState();
+  applyTheme();          // 三档解析后写到根节点 data-theme（AD-012⑥）
 }
 document.addEventListener('DOMContentLoaded', init);

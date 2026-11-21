@@ -12,14 +12,14 @@
 
 | 阶段 | 状态 | 产物 |
 |---|---|---|
-| 1 需求梳理 | **需求稿 2026-11-21-2 定稿**（AF-1~8 回填+AD-010 折入，AC 75；commit da62e03）；OQ 全部收口；待原型阶段门与走查合并确认（含新增能力两行：清空物品/清空体重记录，阶段门可改） | `docs/android/requirements/`、`docs/android/research/platform-feasibility.md` |
-| 2 原型调整 | 设计规范 2026-11-21-1 已交付；**原型师制作可点击原型进行中**；落地后主理人浏览器实走+截图→设计席复核→用户走查（阶段门，含深色/横屏建议+新增能力两行确认） | `docs/design/design-spec.md`、`docs/design/prototypes/`（在途） |
-| 3 技术选型 | 未开始（架构师出对比方案，用户拍板） | 选型报告+AD 登记 |
+| 1 需求梳理 | **需求稿 2026-11-22-2 定稿（AC 92）**：AD-011 语音输入纳入首期（CHAT-AC-22~29）+ AD-012 走查门决议批（深色三档 AUX-AC-15~18、语音 60s/互斥 CHAT-AC-30~34、12 项待决全收口、横屏定格、AF-9 登记）；OQ/走查门均已收口 | `docs/android/requirements/`、`docs/android/research/platform-feasibility.md` |
+| 2 原型调整 | **原型 2026-11-22-2：走查阶段门已收口（AD-012）**。语音输入（按住说话/互斥/置灰）+ 深色三档（附录 B 暗色令牌 71 项逐值、显示组主题行、系统深色演示件）均已折入；自检 **84 项 ALL PASS**（A3 作用域适配+B30~B37）；证据 screenshots/2026-11-22-1（voice-01~09）、2026-11-22-2（dark/mutex）。待办：用户对深色/互斥补丁的快速复验；设计席视觉目验欠账（含暗色）待有视觉能力席位补 | `docs/design/design-spec.md`（2026-11-22-1）、`docs/design/prototypes/`（当前版 2026-11-22-2）、design-tokens 附录 B |
+| 3 技术选型 | 未开始（架构师出对比方案，用户拍板；语音识别引擎〔系统/云端/混合〕与 AF-9 系统强制浅色机制随本阶段核验） | 选型报告+AD 登记 |
 | 4 开发改造与测试 | 未开始（批次在选型定栈后分解） | 源码+测试证据 |
 
 ### 并发与资源
 
-- 并发预算：主会话+并行成员按需，当前 2 席（分析师+架构师前置查证），均为文档/查证任务，无重型进程。
+- 并发预算：主会话+并行成员按需；2026-11-22 两波共 3 席（分析师×2 轮+原型师×3 轮+设计师×1 轮，跨波并行/接力）均已闭环，均为文档/原型任务，无重型进程。
 - Android SDK/AVD/MCP 预检：按 P0 规则在实际 Android 任务（原型走查用浏览器、开发/测试用模拟器）开始前核验，当前阶段不启动。
 - 本机资源约束遵守全局 AGENTS.md：单栈、重型任务串行。
 
@@ -31,7 +31,7 @@
 | 技能包根 | `/Users/LXH/.zcode/skills/fused-android-team` |
 | context_path | 本文件 |
 | decision_log_path | `docs/android/history/decisions.md`（AD-001 起） |
-| conversation_log_path | `docs/android/history/conversations/` |
+| conversation_log_path | `docs/android/history/conversations/`（最新：[2026-11-22 走查阶段门收口](history/conversations/2026-11-22-walkthrough-gate.md)，含语音轮 [C-A02](history/conversations/2026-11-22-voice-input-requirement.md)） |
 | 业务需求基线 | `docs/requirements/{六模块}/prd.md`（版本见 docs/README.md） |
 | 原会话方案存档 | `history/2026-11-21-deferred-plan-archive.md` |
 | code 基线 | `3d85133`（main；远端 `git@github.com:LXHeart/CC-Helper-Android.git` 私有仓，SSH 通道——HTTPS 直连 github.com 在本机超时勿用；原 CC-Helper 旧远端已解除指向，勿推回） |

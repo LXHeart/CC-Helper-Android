@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#f5f0e8">
-<title>CC Helper · Android 对话原型 2026-11-21-2</title>
+<title>CC Helper · Android 对话原型 2026-11-22-2</title>
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -13,7 +13,7 @@
 <div class="stage">
   <header class="stage-head">
     <h1>CC Helper · Android 版可点击原型</h1>
-    <p>375×812 画布 · 版本 2026-11-21-2 · 右上「演示控制」面板可切换场景（面板非产品 UI）</p>
+    <p>375×812 画布 · 版本 2026-11-22-2 · 右上「演示控制」面板可切换场景（面板非产品 UI）</p>
   </header>
 
   <div class="phone-wrap">
@@ -55,7 +55,7 @@
               <span id="fab-badge" class="fab-badge num" hidden>1</span>
             </button>
 
-            <footer class="inputbar">
+            <footer class="inputbar" id="inputbar">
               <div class="quick-bar" id="quick-bar" aria-label="快捷演示句">
                 <button class="qbtn" data-q="记一笔午餐 35">记一笔午餐 35</button>
                 <button class="qbtn" data-q="我今天 135 斤">我今天 135 斤</button>
@@ -64,6 +64,12 @@
               </div>
               <div class="input-row">
                 <textarea id="chat-input" rows="1" placeholder="和 CC Helper 说点什么" aria-label="对话输入框"></textarea>
+                <!-- 语音输入（2026-11-22-1 · AD-011）：按住说话，松手识别；无 key / 断网时置灰不可用 -->
+                <div class="voice-hint" id="voice-hint" hidden aria-live="polite">
+                  <span class="vwave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+                  <span class="vtxt">松手结束 · 正在听</span>
+                </div>
+                <button id="voice-btn" class="voicebtn" aria-label="按住说话" title="按住说话"><svg class="ic"><use href="#i-mic"/></svg></button>
                 <button id="send-btn" class="sendbtn off" aria-label="发送" disabled><svg class="ic"><use href="#i-send"/></svg></button>
               </div>
               <div class="counter-row" id="counter-row" hidden>
@@ -146,6 +152,15 @@
               </div>
 
               <div class="group">
+                <div class="group-title">显示</div>
+                <button class="srow" id="set-theme">
+                  <div class="smain"><div class="stitle">主题</div><div class="sdesc">跟随系统时随系统深浅色自动切换</div></div>
+                  <span class="sval" id="set-theme-val">跟随系统</span>
+                  <span class="chev"><svg class="ic"><use href="#i-chevr"/></svg></span>
+                </button>
+              </div>
+
+              <div class="group">
                 <div class="group-title">语言</div>
                 <button class="srow" id="set-lang">
                   <div class="smain"><div class="stitle">界面语言</div><div class="sdesc">对话语言跟随界面语言；会话内语言指令不持久</div></div>
@@ -189,7 +204,7 @@
                 </div>
                 <div class="srow">
                   <div class="smain"><div class="stitle">版本</div></div>
-                  <span class="sval num">0.1.0 · 原型 2026-11-21-2</span>
+                  <span class="sval num">0.1.0 · 原型 2026-11-22-2</span>
                 </div>
               </div>
 
@@ -266,6 +281,8 @@
     <label><input type="radio" name="dsc" value="offline">断网（有密钥）</label>
     <label><input type="radio" name="dsc" value="notify">通知点击落点</label>
     <div class="dp-sep"></div>
+    <label><input type="checkbox" id="dp-sysdark">系统深色（模拟系统深浅色·演示件）</label>
+    <div class="dp-sep"></div>
     <label><input type="checkbox" id="dp-brieffail" checked>简报含「读取失败」块</label>
     <label><input type="checkbox" id="dp-todofail">数据中心·待办读取失败</label>
     <label><input type="checkbox" id="dp-wempty">数据中心·体重为空（空态演示）</label>
@@ -283,6 +300,7 @@
   <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.6"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.2 5.2l2.1 2.1M16.7 16.7l2.1 2.1M18.8 5.2l-2.1 2.1M7.3 16.7l-2.1 2.1"/></symbol>
   <symbol id="i-more" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.3" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="1.3" fill="currentColor" stroke="none"/></symbol>
   <symbol id="i-send" viewBox="0 0 24 24"><path d="M21 3 10.5 13.5M21 3l-6.8 18-3.7-7.5L3 9.8z"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9.2" y="2.8" width="5.6" height="9.4" rx="2.8"/><path d="M6 11.2a6 6 0 0 0 12 0"/><path d="M12 17.2v3.4"/></symbol>
   <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v14m0 0 5-5m-5 5-5-5"/></symbol>
   <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 6.5 2.5 8.5h-17C3.5 15.5 6 15 6 9Z"/><path d="M10.2 20.5a2 2 0 0 0 3.6 0"/></symbol>
   <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3.5 2.5 20.5h19Z"/><path d="M12 9.5v4.5M12 17.5h.01"/></symbol>
