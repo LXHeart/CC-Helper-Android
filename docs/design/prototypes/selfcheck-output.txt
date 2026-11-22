@@ -317,7 +317,99 @@ PASS  B29 版本一致（index/app/styles/WALKTHROUGH 均标 2026-11-22-1）  --
 == 汇总 ==
 ALL PASS（76 项 · 原型 2026-11-22-1 机械自检通过；视觉与真实点击 NOT-VERIFIED，需浏览器实走）
 
-===== 当前输出（2026-11-22-2 轮，深色三档 + 打字语音互斥（AD-012），84 项，B30~B37 新增） =====
+===== 历史输出（2026-11-22-2 轮，深色三档 + 打字语音互斥（AD-012），84 项，B30~B37 新增，原文保留） =====
+== A. 静态检查 ==
+PASS  A1 doctype / lang / viewport / title
+PASS  A1 引用 styles.css 与 app.js
+PASS  A2 令牌总数 = 71  -- 实际 71
+PASS  A2 71 令牌逐名逐值一致  -- 全部一致
+PASS  A3 :root 外无裸 hex（#FFFFFF 除外）  -- 0 处
+PASS  A3 :root 外无令牌外 rgba（Toast 暖墨除外）  -- 0 处
+PASS  A4 color: 不引用身份色（图标位 .mb1~.mb5 例外）  -- .mb1 ; .mb2 ; .mb3 ; .mb4 ; .mb5
+PASS  A5 全文件无 opacity 声明（换色不透明度）  -- 0 处
+PASS  A6 三文件无 emoji 字符
+PASS  A7 关键元素 id 齐全  -- 19 个全在
+PASS  A8 关键文案/场景齐全  -- 全部在
+PASS  A9 设置页七分组齐全  -- 7 组全在
+PASS  A10 设置页无「使用数据」虚设开关
+PASS  A11 tabular-nums 已声明（.num）
+PASS  A12 prefers-reduced-motion 处理存在
+PASS  A13 WALKTHROUGH.md 存在
+PASS  A13 WALKTHROUGH 必备章节齐全  -- 全部在
+
+== B. 运行检查（jsdom 驱动页面脚本） ==
+PASS  B1 演示流卡片 a/b/c/f/g + 提醒卡  -- 已记一笔支出 · ¥35.00 | 已记一次体重 · 67.5 公斤 | 已记一件物品 · 牛奶 | 找到 3 件「牛奶」 | 找到 3 件物品本周到期 | BMI · 23.4 | 到期提醒 · 牛奶还剩 3 天
+PASS  B1 简报卡 2×2 四块
+PASS  B1 简报含读取失败块（默认演示变体）
+PASS  B1 追问缺字段消息（一次一项）
+PASS  B1 多候选 3 行
+PASS  B1 预置发送失败消息 + 重试/放弃
+PASS  B2 确认卡出现且含范围+不可撤销
+PASS  B2 未决时无关消息不执行（卡保持待确认）
+PASS  B2 执行后原地迁移为结果卡
+PASS  B3 纯空白不可发送
+PASS  B3 >1800 起显计数
+PASS  B3 >2000 禁发+超限提示
+PASS  B4 规则式记账回复且数字一致
+PASS  B4 排队消息处理完（无残留排队胶囊）
+PASS  B5 规则外输入→如实说明+出口
+PASS  B6 无key：横幅+空流引导+去设置
+PASS  B6 恢复：横幅消失+消息流恢复
+PASS  B6 断网：横幅文案+动作=重试
+PASS  B6 断网发送→就地失败不丢
+PASS  B6 通知场景：模拟通知可见
+PASS  B6 通知点击→定位高亮 1.5s
+PASS  B6 高亮 1.5s 后消退
+PASS  B7 上滚加载更早消息
+PASS  B7 加载到底提示
+PASS  B8 清空对话确认（危险按钮写明对象）
+PASS  B8 取消后历史保留
+PASS  B8 确认后清空+业务数据声明
+PASS  B9 首页四入口+真实计数
+PASS  B9 物品列表：状态+分类 chips、分页
+PASS  B9 物品详情完整字段+页脚引导
+PASS  B9 回对话不自动发送（仅草稿）
+PASS  B10 密钥掩码显示
+PASS  B10 清除密钥→未配置+对话降级
+PASS  B10 保存密钥→掩码恢复
+PASS  B10 导出三通道 sheet
+PASS  B11 模块图标位不含文字（身份色仅图形）  -- 11 个图标位
+PASS  B12 放弃后标记已放弃且不消失
+PASS  B13 两处 back-btn 的 data-back 均为 view-chat  -- data-back=view-chat,view-chat
+PASS  B13 设置页「返回对话」→ #view-chat active
+PASS  B13 数据中心「返回对话」→ #view-chat active
+PASS  B14 applyScenario nokey → #set-keymask 即时「未配置」
+PASS  B14 applyScenario normal → 掩码恢复
+PASS  B15 W-03 normal 场景 #banner display none
+PASS  B16 W-03 nearBottom 态 #fab-latest display none
+PASS  B17 W-04 清空后滚动不注入旧批次  -- 清空后 1 条，滚动后 1 条
+PASS  B18 D-02 agent 列容器 width 100%（卡片占满内容宽）  -- 9 个列容器均 width:100%
+PASS  B19 D-05 .switch input appearance none  -- computed appearance=""
+PASS  B21 D-03 气泡宽度基准上移（.failwrap 76%，.bubble 无 max-width）  -- failwrapRule=true bubbleBlockMaxW=false
+PASS  B22 D-02 样式表 .mrow 定宽（width:100%，shrink-to-fit 父级消除）  -- .mrow{...width:100%;max-width:100%}
+PASS  B22 D-02 全部含卡 agent 消息：列容器 100%+border-box 且挂于 .mrow  -- 8 条含卡 agent 消息全部结构合规
+PASS  B22 D-02 到期提醒卡（纯卡片路径）列容器 width:100%  -- 提醒卡结构合规
+PASS  B20 W-05 nokey 引导 esub 两行文案渲染（el 参数不再错位）  -- children=2 textLen=58
+PASS  B23 语音钮存在 + 44dp 热区 + SVG 图标 + aria-label  -- tag=BUTTON hot44=true label=按住说话
+PASS  B24 按住进入录音态（提示条可见 + 松手结束文案 + 输入区 recording 态）  -- hintHidden=false recClass=true hintTxt= 松手结束 · 正在听 
+PASS  B25 松手后填入预置文案且未发送（消息数不变 + 发送钮转可用）· 编辑不改标（CHAT-AC-29：语音稿仍记 voice / 键盘稿记 manual）  -- filled="记一笔午餐 35" msgs 17→17 vsrcKept=true voiceSrc="来源语音（voice）" keyboardSrc="来源对话录入（manual）"
+PASS  B26 nokey 场景语音钮禁用（置灰 + 写明原因 + 录音态不触发）  -- disabled=true label=按住说话（不可用：未配置密钥，语音不可用）
+PASS  B27 offline 场景语音钮禁用（置灰 + 写明原因）  -- disabled=true label=按住说话（不可用：网络不通，语音不可用）
+PASS  B28 正常场景语音钮可用 + 禁用态用令牌色（无 opacity，V10）  -- available=true offRule=.voicebtn.off{background:var(--surface-sunken);border-color:var(--line-disabled);color:var(--text-disabled)}
+PASS  B30 暗色令牌作用域：71 个同名令牌逐名逐值与附录 B.5 一致（不新增/不删/不改名）  -- 作用域令牌数=71 / 期望表=71 不一致= 多余=
+PASS  B31 data-theme 切换生效（令牌值实测量翻转为暗色值 / 切回还原浅色值）  -- cssInjected=true dark: --bg=#1C1917 --surface=#262220 --primary-deep=#C89BC0 --text=#F0EAE1 --danger=#E08C82 --accent-3=#6364CF --band-1=#2E2823 --band-5=#7C6C5C | light: --bg=#f5f0e8 --primary-deep=#3d2537
+PASS  B32 主题三档默认 = 跟随系统（设置页值行 + 解析结果）  -- 设置页值行=跟随系统 初始 data-theme=light
+PASS  B33 三档即时生效 + 跟随档随系统开关切换、手动档不随系统变  -- 跟随档: 系统深=dark 系统浅=light | 手动档: 深=dark(值行=深色) 浅=light 回跟随=light
+PASS  B34 手打文本锁语音（置灰不可点 + 写明原因）+ 整段清空恢复可用  -- locked=true label=按住说话（不可用：输入框已有手打文本，语音不可用（整段清空后可再说）） | 清空后 disabled=false
+PASS  B35 重说覆盖非拼接（旧稿被覆盖、不是两段拼接）+ 仍记 voice  -- draft1="我今天 135 斤" draft2="这周有什么到期" vsrc=voice
+PASS  B36 整段清空 → 语音通道标记清除；再手打=manual、再语音=voice  -- cleared=true manual=true voice=true
+PASS  B37 整段清空后手打发送 → manual；整段清空后语音发送 → voice（CHAT-AC-33/34）  -- manual="来源对话录入（manual）" voice="来源语音（voice）"
+PASS  B29 版本一致（index/app/styles/WALKTHROUGH 均标 2026-11-22-2）  -- html=true js=true css=true wt=true
+
+== 汇总 ==
+ALL PASS（84 项 · 原型 2026-11-22-2 机械自检通过；视觉与真实点击 NOT-VERIFIED，需浏览器实走）
+
+===== 当前输出（2026-11-22-2 轮，深色三档 + 打字语音互斥（AD-012），84 项） =====
 == A. 静态检查 ==
 PASS  A1 doctype / lang / viewport / title
 PASS  A1 引用 styles.css 与 app.js

@@ -344,11 +344,23 @@ class ChatController extends Notifier<ChatState> {
   /// 组装 LLM 请求（**上下文最小化**：只带 persona + 最近若干条相关记录）。
   ///
   /// 工具清单由 C-6 注册表投影而来（**单一注册源**）。
+  ///
+  /// 【D-AF2-01】上下文窗口取「当前消息为止」的**最新** 12 条：
+  /// · 截断到当前消息 → 排在后面、尚未处理的排队消息**不泄漏**进本请求；
+  /// · 取尾部而非 `.take(12)` 头部 → 超 12 条时触发消息自身不会掉出窗口。
   Future<LlmRequest> _buildRequest(ChatMessage message) async {
-    final recent = state.entries
+    final currentId = _entryIdByMessage[message];
+    final currentIndex = currentId == null
+        ? state.entries.length - 1
+        : state.entries.indexWhere((entry) => entry.id == currentId);
+    final cutoff = currentIndex < 0 ? state.entries.length : currentIndex + 1;
+    final dialogEntries = state.entries
+        .take(cutoff)
         .where((entry) => entry.role == ChatRole.user || entry.role == ChatRole.agent)
-        .take(12)
         .toList();
+    final recent = dialogEntries.length <= 12
+        ? dialogEntries
+        : dialogEntries.sublist(dialogEntries.length - 12);
     final messages = <ChatMessage>[
       const ChatMessage(role: 'system', content: AppPrompts.persona + AppPrompts.toolRules),
       for (final entry in recent)

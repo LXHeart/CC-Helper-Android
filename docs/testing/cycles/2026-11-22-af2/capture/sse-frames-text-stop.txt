@@ -1,0 +1,12 @@
+data: {"id":"075210b88806c76028f71320c4279e2d","choices":[{"index":0,"delta":{"role":"assistant"}}],"created":1795349944,"model":"MiniMax-M3.1-Flash","object":"chat.completion.chunk","usage":null}
+
+data: {"id":"075210b88806c76028f71320c4279e2d","choices":[{"index":0,"delta":{"role":"assistant","reasoning_content":"The user asks for a one-sentence introduction of myself. Per the system prompt, I'm"}}],"created":1795349944,"model":"MiniMax-M3.1-Flash","object":"chat.completion.chunk","usage":null}
+
+data: {"id":"075210b88806c76028f71320c4279e2d","choices":[{"index":0,"delta":{"role":"assistant","reasoning_content":" CC Helper, a life assistant for local item expiry, ledger, todos, weight, and small utility calculations. Just answer in one sentence, no tool calls needed."}}],"created":1795349944,"model":"MiniMax-M3.1-Flash","object":"chat.completion.chunk","usage":null}
+
+data: {"id":"075210b88806c76028f71320c4279e2d","choices":[{"index":0,"delta":{"content":"我是 CC Helper，一个管本机物品保质期、记账、待办、体重和小工具计算的生活管家。","role":"assistant"}}],"created":1795349944,"model":"MiniMax-M3.1-Flash","object":"chat.completion.chunk","usage":null}
+
+data: {"id":"075210b88806c76028f71320c4279e2d","choices":[{"finish_reason":"stop","index":0,"delta":{"role":"assistant"}}],"created":1795349944,"model":"MiniMax-M3.1-Flash","object":"chat.completion.chunk","usage":null}
+
+data: [DONE]
+

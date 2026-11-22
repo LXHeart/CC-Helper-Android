@@ -522,4 +522,92 @@ void main() {
       );
     });
   });
+
+  group('AF-2 · LLM 上下文窗口（D-AF2-01 真连走查缺陷回归）', () {
+    // ⚠️ 缺陷背景（2026-11-22 AF-2 真 key 联调实测发现，双缝合一）：
+    //    ① 旧 `_buildRequest` 用 `.take(12)` 取**最旧** 12 条（entries 尾插新）
+    //      → 历史超 12 条时触发消息自身掉出窗口，模型答非所问
+    //      （实测：发记账句被答成历史牛奶线程的「缺生产日期年份」）；
+    //    ② 无「当前消息」截断 → 排在后面、尚未处理的排队消息泄漏进本请求
+    //      → 模型合并应答 + 后续轮次重复应答（实测 q2/q3 出两条相同气泡）。
+    List<String> userContentsOf(LlmRequest req) => req.messages
+        .where((message) => message.role == 'user')
+        .map((message) => message.content)
+        .toList();
+
+    testWidgets('排队消息不泄漏进在途请求（q1 的请求不含 q2）', (tester) async {
+      final llm = ScriptedLlmClient(autoClose: false);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            llmClientProvider.overrideWithValue(llm),
+            keyStoreProvider.overrideWithValue(FakeKeyStore('sk-test')),
+          ],
+          child: const CcHelperApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.byKey(const Key('chat-input')), '第一条 alpha');
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('chat-send-button')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('chat-input')), '第二条 beta');
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('chat-send-button')));
+      await tester.pumpAndSettle();
+
+      expect(llm.callCount, 1, reason: '第一条在途，第二条应仍在排队');
+      final firstContents = userContentsOf(llm.requests.first);
+      expect(firstContents, contains('第一条 alpha'));
+      expect(
+        firstContents,
+        isNot(contains('第二条 beta')),
+        reason: '旧版缺陷签名：未处理的排队消息泄漏进在途请求上下文',
+      );
+
+      // 放行第一条 → 第二条出队，其请求包含前一轮对话与自身，不含更晚内容。
+      llm.controllers.first.add(const Done());
+      await llm.controllers.first.close();
+      await tester.pumpAndSettle();
+      expect(llm.callCount, 2);
+      final secondContents = userContentsOf(llm.requests.last);
+      expect(secondContents, contains('第二条 beta'));
+      expect(secondContents, contains('第一条 alpha'), reason: '前一轮对话仍在窗口内');
+    });
+
+    test('上下文窗口取最新 12 条且必含触发消息（>12 条历史）', () async {
+      final entries = <ChatHistoryEntry>[
+        for (var i = 1; i <= 14; i++)
+          ChatHistoryEntry(
+            id: 'h$i',
+            role: i.isOdd ? 'user' : 'agent',
+            text: '历史第$i条',
+            createdAt: DateTime(2026, 11, 22, 15, i),
+          ),
+      ];
+      final container = ProviderContainer(
+        overrides: [
+          llmClientProvider.overrideWithValue(ScriptedLlmClient()),
+          keyStoreProvider.overrideWithValue(FakeKeyStore('sk-test')),
+          chatHistoryProvider.overrideWithValue(_FakeHistorySource(entries)),
+        ],
+      );
+      addTearDown(container.dispose);
+      final notifier = container.read(chatControllerProvider.notifier);
+      await notifier.initHistory();
+
+      notifier.send('新触发消息');
+      await Future<void>.delayed(Duration.zero);
+
+      final llm = container.read(llmClientProvider) as ScriptedLlmClient;
+      expect(llm.callCount, 1);
+      final req = llm.requests.first;
+      expect(req.messages.first.role, 'system', reason: 'persona 系统提示在最前');
+      final contents = req.messages.map((message) => message.content).toList();
+      expect(contents, contains('新触发消息'), reason: '旧版缺陷签名：触发消息掉出最旧 12 条窗口');
+      expect(contents, isNot(contains('历史第3条')), reason: '15 条取尾部 12：最旧 3 条被窗口淘汰');
+      expect(contents, contains('历史第4条'), reason: '第 4 条起应在窗口内（user/agent 均计入窗口）');
+    });
+  });
 }
