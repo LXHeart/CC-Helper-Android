@@ -1,0 +1,257 @@
+// ============================================================================
+// chat/widgets/message_bubble.dart —— 消息气泡（用户 / agent）
+// ----------------------------------------------------------------------------
+// 依据：docs/design/design-spec.md §2.2（消息气泡 / 发送失败态 / 排队态）
+//       + requirements/agent-chat.md §2.1（长按复制 = 系统文本选择菜单）
+//
+// 【纪律】
+//   · **长按复制走系统文本选择菜单**（`SelectableText` → 平台选择工具栏），
+//     **不自绘 sheet**（AD-012 ⑨；原型里的复制 sheet 只是演示件）；
+//   · 失败态**不整泡变红**（设计规范 §2.2）：16dp 感叹图标 + 下方文字动作行；
+//   · 排队态 = 气泡下方 micro 胶囊「排队中」；放弃态 = 胶囊「已放弃」；
+//   · 状态**不只靠颜色**（V9）→ 每处都带文字。
+// ============================================================================
+
+import 'dart:math' as math;
+
+import 'package:material_ui/material_ui.dart';
+
+import '../../tokens/app_tokens.dart';
+import '../chat_state.dart';
+
+/// 单条消息气泡。
+class MessageBubble extends StatelessWidget {
+  /// 构造消息气泡。
+  const MessageBubble({
+    super.key,
+    required this.entry,
+    required this.showAvatar,
+    this.onRetry,
+    this.onAbandon,
+  });
+
+  /// 消息条目。
+  final ChatEntry entry;
+
+  /// 是否显示 agent 头像（每组首条）。
+  final bool showAvatar;
+
+  /// 重试回调（仅失败态）。
+  final VoidCallback? onRetry;
+
+  /// 放弃回调（仅失败态）。
+  final VoidCallback? onAbandon;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = AppTokens.of(Theme.of(context).brightness);
+    final isUser = entry.role == ChatRole.user;
+    final failed = entry.status == ChatStatus.failed;
+
+    // 气泡最大宽 = 内容宽 76%（上限 300dp）——design-spec §2.2。
+    final bubble = LayoutBuilder(
+      builder: (context, constraints) {
+        final available = constraints.maxWidth.isFinite ? constraints.maxWidth : 300.0;
+        final maxWidth = math.min(available * 0.76, 300.0);
+        return Container(
+          constraints: BoxConstraints(maxWidth: maxWidth),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          decoration: BoxDecoration(
+            color: tokens.color(isUser ? 'primary' : 'surface'),
+            borderRadius: BorderRadius.only(
+              topLeft: const Radius.circular(16),
+              topRight: const Radius.circular(16),
+              bottomLeft: Radius.circular(isUser ? 16 : 8),
+              bottomRight: Radius.circular(isUser ? 8 : 16),
+            ),
+          ),
+          child: Stack(
+            children: <Widget>[
+              Padding(
+                padding: EdgeInsets.only(right: failed ? 20 : 0),
+                child: SelectableText(
+                  entry.text,
+                  style: TextStyle(
+                    fontSize: AppFontScale.body.size,
+                    height: 1.5,
+                    color: isUser ? const Color(0xFFFFFFFF) : tokens.color('text'),
+                  ),
+                ),
+              ),
+              if (failed)
+                Positioned(
+                  top: 0,
+                  right: 0,
+                  child: Icon(Icons.error_outline, size: 16, color: tokens.color('danger')),
+                ),
+            ],
+          ),
+        );
+      },
+    );
+
+    final body = Column(
+      crossAxisAlignment:
+          isUser ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+      children: <Widget>[
+        bubble,
+        if (entry.reason != null && failed)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(
+              entry.reason!,
+              textAlign: isUser ? TextAlign.right : TextAlign.left,
+              style: TextStyle(
+                fontSize: AppFontScale.bodySmall.size,
+                color: tokens.color('danger-deep'),
+              ),
+            ),
+          ),
+        if (failed)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: _actionRow(context, tokens),
+          ),
+        if (entry.status == ChatStatus.queued)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: _pill(context, tokens, '排队中'),
+          ),
+        if (entry.status == ChatStatus.abandoned)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: _pill(context, tokens, '已放弃'),
+          ),
+        Padding(
+          padding: const EdgeInsets.only(top: 4),
+          child: Text(
+            _formatTime(entry.createdAt),
+            style: TextStyle(
+              fontSize: AppFontScale.micro.size,
+              color: tokens.color('text-sub'),
+            ),
+          ),
+        ),
+      ],
+    );
+
+    if (isUser) {
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.end,
+          children: <Widget>[
+            Flexible(child: body),
+          ],
+        ),
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          SizedBox(
+            width: 28,
+            child: showAvatar ? _avatar(tokens) : null,
+          ),
+          const SizedBox(width: 8),
+          Expanded(child: body),
+        ],
+      ),
+    );
+  }
+
+  /// 失败态的动作行（「重试」/「放弃」，热区 ≥44dp）。
+  Widget _actionRow(BuildContext context, AppTokenSet tokens) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        _textAction(
+          context,
+          tokens,
+          '重试',
+          tokens.color('primary-deep'),
+          onRetry,
+          actionKey: const Key('chat-retry-button'),
+        ),
+        const SizedBox(width: 12),
+        _textAction(
+          context,
+          tokens,
+          '放弃',
+          tokens.color('text-sub'),
+          onAbandon,
+          actionKey: const Key('chat-abandon-button'),
+        ),
+      ],
+    );
+  }
+
+  /// 文本动作钮。
+  Widget _textAction(
+    BuildContext context,
+    AppTokenSet tokens,
+    String label,
+    Color color,
+    VoidCallback? onPressed, {
+    Key? actionKey,
+  }) {
+    return InkWell(
+      key: actionKey,
+      onTap: onPressed,
+      borderRadius: BorderRadius.circular(8),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+        child: Center(
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: AppFontScale.bodySmall.size,
+              color: color,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// 状态胶囊（排队中 / 已放弃）。
+  Widget _pill(BuildContext context, AppTokenSet tokens, String label) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: tokens.color('label-bg'),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          fontSize: AppFontScale.micro.size,
+          color: tokens.color('label-fg'),
+        ),
+      ),
+    );
+  }
+
+  /// agent 头像（28dp 圆，底 `--tag-bg`，glyph `--primary-deep`）。
+  Widget _avatar(AppTokenSet tokens) {
+    return Container(
+      width: 28,
+      height: 28,
+      decoration: BoxDecoration(
+        color: tokens.color('tag-bg'),
+        shape: BoxShape.circle,
+      ),
+      child: Icon(Icons.notifications_none, size: 16, color: tokens.color('primary-deep')),
+    );
+  }
+
+  /// 时间戳（`HH:mm`）。
+  static String _formatTime(DateTime time) {
+    final hour = time.hour.toString().padLeft(2, '0');
+    final minute = time.minute.toString().padLeft(2, '0');
+    return '$hour:$minute';
+  }
+}

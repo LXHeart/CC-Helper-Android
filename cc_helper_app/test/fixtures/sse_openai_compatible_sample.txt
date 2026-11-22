@@ -1,0 +1,14 @@
+data: {"id":"chatcmpl-fixture-001","object":"chat.completion.chunk","created":1700000000,"model":"MiniMax-M3.1-Flash","choices":[{"index":0,"delta":{"role":"assistant","content":""},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-fixture-001","object":"chat.completion.chunk","created":1700000000,"model":"MiniMax-M3.1-Flash","choices":[{"index":0,"delta":{"content":"记好了"},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-fixture-001","object":"chat.completion.chunk","created":1700000000,"model":"MiniMax-M3.1-Flash","choices":[{"index":0,"delta":{"content":"：午餐支出 ¥35.00，分类餐饮，记在今天。"},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-fixture-001","object":"chat.completion.chunk","created":1700000000,"model":"MiniMax-M3.1-Flash","choices":[{"index":0,"delta":{"tool_calls":[{"index":0,"id":"call_fixture_1","type":"function","function":{"name":"ledger.add","arguments":""}}]},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-fixture-001","object":"chat.completion.chunk","created":1700000000,"model":"MiniMax-M3.1-Flash","choices":[{"index":0,"delta":{"tool_calls":[{"index":0,"function":{"arguments":"{\"amount\":35,\"category\":\"餐饮\"}"}}]},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-fixture-001","object":"chat.completion.chunk","created":1700000000,"model":"MiniMax-M3.1-Flash","choices":[{"index":0,"delta":{},"finish_reason":"tool_calls"}]}
+
+data: [DONE]
+

@@ -1,0 +1,168 @@
+// ============================================================================
+// chat/chat_state.dart —— 对话页的可见状态模型（**纯数据**）
+// ----------------------------------------------------------------------------
+// 依据：requirements/agent-chat.md §2.1~§2.3（消息流 / 输入与发送 / 回复呈现）
+//       + docs/design/design-spec.md §2.2（气泡与失败态 / 排队态）
+//
+// 【纪律】
+//   · 本文件只放**状态与模型**，不含控件与副作用；
+//   · 状态不得只靠颜色表意（DoD 38 / V9）→ 失败态带**文字原因**，
+//     排队态带「排队中」文字，放弃态带「已放弃」文字。
+// ============================================================================
+
+import '../ai/llm_client.dart';
+
+/// 消息角色。
+enum ChatRole {
+  /// 用户消息。
+  user,
+
+  /// agent 消息。
+  agent,
+}
+
+/// 消息状态。
+enum ChatStatus {
+  /// 排队中（处理中继续发送 → 排队胶囊）。
+  queued,
+
+  /// agent 回复生成中。
+  streaming,
+
+  /// 已完成。
+  done,
+
+  /// 失败（就地标记 + 重试 / 放弃）。
+  failed,
+
+  /// 已放弃。
+  abandoned,
+}
+
+/// 一条可见消息。
+class ChatEntry {
+  /// 构造消息条目。
+  const ChatEntry({
+    required this.id,
+    required this.role,
+    required this.text,
+    required this.status,
+    required this.createdAt,
+    this.errorKind,
+    this.reason,
+  });
+
+  /// 条目 id。
+  final String id;
+
+  /// 角色。
+  final ChatRole role;
+
+  /// 文本。
+  final String text;
+
+  /// 状态。
+  final ChatStatus status;
+
+  /// 创建时刻。
+  final DateTime createdAt;
+
+  /// 失败分类（`LlmError` 的种类名；仅失败态非空）。
+  final String? errorKind;
+
+  /// 失败的可读原因（**面向用户的中文**，不回显密钥/上游报文）。
+  final String? reason;
+
+  /// 复制一份并替换给定字段。
+  ChatEntry copyWith({
+    String? text,
+    ChatStatus? status,
+    String? errorKind,
+    String? reason,
+  }) {
+    return ChatEntry(
+      id: id,
+      role: role,
+      text: text ?? this.text,
+      status: status ?? this.status,
+      createdAt: createdAt,
+      errorKind: errorKind ?? this.errorKind,
+      reason: reason ?? this.reason,
+    );
+  }
+}
+
+/// 对话页状态。
+class ChatState {
+  /// 构造对话状态。
+  const ChatState({
+    required this.entries,
+    required this.availability,
+    required this.draft,
+    required this.unread,
+    required this.hasMoreHistory,
+    required this.loadingOlder,
+    required this.historyError,
+    required this.processing,
+  });
+
+  /// 空状态。
+  static const ChatState empty = ChatState(
+    entries: <ChatEntry>[],
+    availability: AgentAvailability.noKey,
+    draft: '',
+    unread: 0,
+    hasMoreHistory: false,
+    loadingOlder: false,
+    historyError: null,
+    processing: false,
+  );
+
+  /// 可见消息（按时间升序）。
+  final List<ChatEntry> entries;
+
+  /// 降级状态机的当前取值。
+  final AgentAvailability availability;
+
+  /// 未发送草稿（应用内切换界面保留，CHAT-AC-19；**不跨冷启动**）。
+  final String draft;
+
+  /// 未读新消息数（回到最新钮角标）。
+  final int unread;
+
+  /// 是否还有更早的历史。
+  final bool hasMoreHistory;
+
+  /// 是否正在加载更早的历史。
+  final bool loadingOlder;
+
+  /// 历史读取失败原因（**不显示为空会话**，设计规范 §2.7）。
+  final String? historyError;
+
+  /// 是否有正在处理的请求（进行中指示）。
+  final bool processing;
+
+  /// 复制一份并替换给定字段。
+  ChatState copyWith({
+    List<ChatEntry>? entries,
+    AgentAvailability? availability,
+    String? draft,
+    int? unread,
+    bool? hasMoreHistory,
+    bool? loadingOlder,
+    String? historyError,
+    bool? processing,
+    bool clearHistoryError = false,
+  }) {
+    return ChatState(
+      entries: entries ?? this.entries,
+      availability: availability ?? this.availability,
+      draft: draft ?? this.draft,
+      unread: unread ?? this.unread,
+      hasMoreHistory: hasMoreHistory ?? this.hasMoreHistory,
+      loadingOlder: loadingOlder ?? this.loadingOlder,
+      historyError: clearHistoryError ? null : (historyError ?? this.historyError),
+      processing: processing ?? this.processing,
+    );
+  }
+}

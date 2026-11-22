@@ -1,0 +1,340 @@
+// ============================================================================
+// ai/dio_llm_client.dart —— C-3 的**实装**：dio + SSE 自解
+// ----------------------------------------------------------------------------
+// 依据：docs/android/architecture/development-plan.md §3 C-3「LLM 客户端接口」
+//       + requirements/agent-chat.md §4（降级）/ §7（CHAT-F05）
+//
+// 【与冻结契约的关系】
+//   · 冻结契约在 `llm_client.dart`（`LlmClient` / `LlmEvent` / `LlmError`）——**不改**；
+//   · 本文件是它的**实现**（接口在前、实现在后，§1.1 分层纪律）。
+//
+// 【端点口径】（照搬 miniprogram/utils/ai.js 实测注释）
+//   · `POST https://api.minimaxi.com/v1/chat/completions`（国内域名、OpenAI 兼容）；
+//   · `Authorization: Bearer <用户自配 key>`；
+//   · 模型默认 `MiniMax-M3.1-Flash`（ai.js `EXTRACT_MODEL` 实测口径）。
+//
+// 【降级纪律】
+//   · **未配 key 不发请求**（DoD 98）→ 直接产出 `Fail(NoKey)`，零网络动作；
+//   · HTTP 401/403 → `Auth`；超时 → `Timeout`；连不上 → `Network`；
+//     其他 HTTP 码 → `HttpOther(code)`；帧结构不可解析 → `BadResponse`；
+//   · **用户主动取消** → 流静默结束（不报失败）：取消不是失败，是用户的选择；
+//   · 流**异常中断**（未收到 `[DONE]` 就结束）→ `Network`（中断映射到失败态）。
+//
+// 【tool_calls 口径】
+//   本批**只解析并透传结构化**（`ToolCallStart` / `ToolCallArgsDelta` /
+//   `ToolCallEnd`），**不执行**——工具执行与结果卡片属批 2（§4 批 2 内容）。
+//   ⚠️ 国内域名 SSE + tool_calls 的**组合行为**是 AF-2 保留子项，
+//      真实 key 联调前**流式呈现不作承诺**（验收只认「回复完整到达」）。
+// ============================================================================
+
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:dio/dio.dart';
+
+import 'llm_client.dart';
+import 'sse_parser.dart';
+
+/// LLM 服务商基址（国内域名；ai.js 实测口径）。
+const String kLlmBaseUrl = 'https://api.minimaxi.com/v1';
+
+/// 默认对话模型（ai.js `EXTRACT_MODEL` 实测口径）。
+const String kLlmModel = 'MiniMax-M3.1-Flash';
+
+/// 流结束哨兵（OpenAI 兼容 SSE 口径）。
+const String kSseDone = '[DONE]';
+
+/// dio 版 LLM 客户端（SSE 流式 + tool_calls 解析）。
+class DioLlmClient implements LlmClient {
+  /// 构造 dio 版 LLM 客户端。
+  ///
+  /// [keyProvider] 每次请求时**同步**取当前密钥——密钥在设置页配置后即时生效，
+  /// 且**明文只在内存**（不进日志、不回显，OV-7）。
+  DioLlmClient({
+    required this.keyProvider,
+    this.baseUrl = kLlmBaseUrl,
+    this.model = kLlmModel,
+    Dio? dio,
+    this.connectTimeout = const Duration(seconds: 10),
+    this.receiveTimeout = const Duration(seconds: 60),
+  }) : _dio = dio ?? Dio();
+
+  /// 密钥读取口（返回 null / 空串 = 未配置 → 不发请求）。
+  final String? Function() keyProvider;
+
+  /// 服务商基址。
+  final String baseUrl;
+
+  /// 默认模型。
+  final String model;
+
+  /// 连接超时。
+  final Duration connectTimeout;
+
+  /// 接收超时。
+  final Duration receiveTimeout;
+
+  final Dio _dio;
+
+  @override
+  Stream<LlmEvent> chat(LlmRequest req) {
+    final cancelToken = CancelToken();
+    var cancelled = false;
+    late final StreamController<LlmEvent> controller;
+    controller = StreamController<LlmEvent>(
+      onListen: () {
+        unawaited(_run(req, controller, cancelToken, () => cancelled));
+      },
+      onCancel: () {
+        // 用户主动取消 → 停掉底层请求；**不**产出失败事件。
+        cancelled = true;
+        if (!cancelToken.isCancelled) {
+          cancelToken.cancel('调用方取消');
+        }
+      },
+    );
+    return controller.stream;
+  }
+
+  /// 跑一次请求并把事件灌进 [controller]。
+  Future<void> _run(
+    LlmRequest req,
+    StreamController<LlmEvent> controller,
+    CancelToken cancelToken,
+    bool Function() cancelled,
+  ) async {
+    final key = keyProvider();
+    if (key == null || key.trim().isEmpty) {
+      // DoD 98：未配 key 不发任何请求。
+      controller.add(const Fail(LlmError.noKey));
+      await controller.close();
+      return;
+    }
+
+    final parser = SseParser();
+    final tracker = _ToolCallTracker();
+    var done = false;
+    var failed = false;
+
+    try {
+      // ⚠️ dio 的 `Options` **不带** `cancelToken`（只有 `RequestOptions` 带）→
+      //    要支持「用户取消 → 停掉底层请求」，必须走 `dio.fetch(RequestOptions)`。
+      final response = await _dio.fetch<Object?>(
+        RequestOptions(
+          path: '$baseUrl/chat/completions',
+          data: _buildBody(req),
+          method: 'POST',
+          headers: <String, Object>{
+            'Authorization': 'Bearer $key',
+            'Content-Type': 'application/json',
+            'Accept': 'text/event-stream',
+          },
+          responseType: ResponseType.stream,
+          connectTimeout: connectTimeout,
+          receiveTimeout: receiveTimeout,
+          sendTimeout: receiveTimeout,
+          cancelToken: cancelToken,
+          validateStatus: (status) => status != null && status >= 200 && status < 300,
+        ),
+      );
+
+      final body = response.data;
+      if (body is! ResponseBody) {
+        controller.add(const Fail(LlmError.badResponse));
+        await controller.close();
+        return;
+      }
+
+      await for (final chunk in body.stream) {
+        parser.addBytes(chunk);
+        for (final frame in parser.takeFrames()) {
+          for (final event in _mapFrame(frame, tracker)) {
+            controller.add(event);
+            if (event is Done) done = true;
+            if (event is Fail) failed = true;
+          }
+        }
+        if (done || failed) break;
+      }
+      if (!done && !failed) {
+        parser.flush();
+        for (final frame in parser.takeFrames()) {
+          for (final event in _mapFrame(frame, tracker)) {
+            controller.add(event);
+            if (event is Done) done = true;
+            if (event is Fail) failed = true;
+          }
+        }
+      }
+
+      if (done || failed) {
+        // 正常结束（[DONE]）或**已报失败**（坏帧）→ 直接收流，不再叠加「中断」。
+        await controller.close();
+        return;
+      }
+      if (cancelled()) {
+        // 主动取消 → 静默结束（不是失败）。
+        await controller.close();
+        return;
+      }
+      // 流异常中断（没收到 [DONE] 就结束）→ 映射到失败态。
+      controller.add(const Fail(LlmError.network));
+      await controller.close();
+    } on DioException catch (error) {
+      if (cancelled()) {
+        await controller.close();
+        return;
+      }
+      controller.add(Fail(mapDioError(error)));
+      await controller.close();
+    } on Object catch (_) {
+      // 兜底：任何未预期异常都不得把流留在「静默挂起」状态（CHAT-F05 禁止长时间静默）。
+      controller.add(const Fail(LlmError.unknown));
+      await controller.close();
+    }
+  }
+
+  /// 组装请求体（OpenAI 兼容）。
+  Map<String, Object?> _buildBody(LlmRequest req) {
+    final body = <String, Object?>{
+      'model': req.model.isEmpty ? model : req.model,
+      'messages': <Map<String, Object?>>[
+        for (final message in req.messages)
+          <String, Object?>{
+            'role': message.role,
+            'content': message.content,
+            if (message.toolCallId != null) 'tool_call_id': message.toolCallId,
+          },
+      ],
+      'stream': req.stream,
+    };
+    if (req.tools.isNotEmpty) {
+      body['tools'] = <Map<String, Object?>>[
+        for (final tool in req.tools)
+          <String, Object?>{
+            'type': 'function',
+            'function': <String, Object?>{
+              'name': tool.id,
+              'description': tool.description,
+              'parameters': tool.jsonSchema,
+            },
+          },
+      ];
+    }
+    return body;
+  }
+
+  /// 把一条 SSE 帧映射成 0..n 个 [LlmEvent]。
+  List<LlmEvent> _mapFrame(SseFrame frame, _ToolCallTracker tracker) {
+    final data = frame.data.trim();
+    if (data.isEmpty) return const <LlmEvent>[];
+    if (data == kSseDone) return const <LlmEvent>[Done()];
+
+    Object? decoded;
+    try {
+      decoded = jsonDecode(data);
+    } on Object {
+      // 帧结构不可解析 → 坏结构（→ `llmDegraded`）。
+      return const <LlmEvent>[Fail(LlmError.badResponse)];
+    }
+    if (decoded is! Map<String, Object?>) {
+      return const <LlmEvent>[Fail(LlmError.badResponse)];
+    }
+    final choices = decoded['choices'];
+    if (choices is! List<Object?> || choices.isEmpty) {
+      return const <LlmEvent>[Fail(LlmError.badResponse)];
+    }
+    final choice = choices.first;
+    if (choice is! Map<String, Object?>) {
+      return const <LlmEvent>[Fail(LlmError.badResponse)];
+    }
+
+    final events = <LlmEvent>[];
+    final delta = choice['delta'];
+    final finishReason = choice['finish_reason'];
+    if (delta is Map<String, Object?>) {
+      // ⚠️ 只取 `content`：`reasoning_content`（思维链）**不进气泡**，
+      //    否则用户会看到模型的思考过程（ai.js 同款纪律）。
+      final content = delta['content'];
+      if (content is String && content.isNotEmpty) {
+        events.add(TextDelta(content));
+      }
+      final toolCalls = delta['tool_calls'];
+      if (toolCalls is List<Object?>) {
+        for (final raw in toolCalls) {
+          if (raw is! Map<String, Object?>) continue;
+          final index = raw['index'] is int ? raw['index']! as int : 0;
+          final callId = raw['id'];
+          final function = raw['function'];
+          final name = function is Map<String, Object?> ? function['name'] : null;
+          final arguments = function is Map<String, Object?> ? function['arguments'] : null;
+
+          if (callId is String && callId.isNotEmpty) {
+            tracker.remember(index, callId);
+            events.add(
+              ToolCallStart(
+                callId: callId,
+                toolId: name is String ? name : '',
+              ),
+            );
+          }
+          if (arguments is String && arguments.isNotEmpty) {
+            events.add(
+              ToolCallArgsDelta(
+                callId: tracker.callIdOf(index) ?? (callId is String ? callId : ''),
+                argsDelta: arguments,
+              ),
+            );
+          }
+        }
+      }
+    }
+    if (finishReason == 'tool_calls') {
+      final callId = tracker.lastCallId;
+      if (callId != null) {
+        events.add(ToolCallEnd(callId: callId));
+      }
+    }
+    return events;
+  }
+}
+
+/// dio 异常 → [LlmError] 分类映射。
+LlmError mapDioError(DioException error) {
+  switch (error.type) {
+    case DioExceptionType.connectionTimeout:
+    case DioExceptionType.sendTimeout:
+    case DioExceptionType.receiveTimeout:
+    case DioExceptionType.transformTimeout:
+      return const Timeout();
+    case DioExceptionType.connectionError:
+    case DioExceptionType.badCertificate:
+      return const Network();
+    case DioExceptionType.badResponse:
+      final code = error.response?.statusCode ?? 0;
+      if (code == 401 || code == 403) return const Auth();
+      return HttpOther(code);
+    case DioExceptionType.cancel:
+      return const Network();
+    case DioExceptionType.unknown:
+      return const Unknown();
+  }
+}
+
+/// tool_calls 跨帧跟踪（`index` → `callId`）。
+class _ToolCallTracker {
+  final Map<int, String> _callIds = <int, String>{};
+
+  /// 记住某索引的调用 id。
+  void remember(int index, String callId) => _callIds[index] = callId;
+
+  /// 取某索引的调用 id。
+  String? callIdOf(int index) => _callIds[index];
+
+  /// 最近一次见到的调用 id。
+  String? get lastCallId {
+    if (_callIds.isEmpty) return null;
+    final keys = _callIds.keys.toList()..sort();
+    return _callIds[keys.last];
+  }
+}

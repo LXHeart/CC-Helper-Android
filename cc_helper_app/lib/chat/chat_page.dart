@@ -1,58 +1,345 @@
 // ============================================================================
-// chat/ · 对话页（消息流、输入区、卡片组件、溢出菜单）
+// chat/chat_page.dart —— 对话主界面（消息流 + 输入区 + 降级横幅）
 // ----------------------------------------------------------------------------
-// 依据：docs/android/architecture/development-plan.md §1.1 目录树
-//
-// 【归属】批 1（client-chat-b1）主写；批 0 只落**空壳骨架**（§4 批 0 退出条件：
-//   「骨架 APK 在 AVD 装载运行（空壳对话页）」）。
+// 依据：requirements/agent-chat.md §2.1~§2.4 + §4 + §7（CHAT-AC-01/03/04/
+//       05/06/07/16/17/19/21）+ docs/design/design-spec.md §2.1~§2.8
 //
 // 【纪律】
-//   · UI 三包（chat / settings / data_center）**只消费** `agent/cards.dart` 与 `tokens/`，
-//     **不直接碰存储与网络**（§1.1 末段分层纪律）；
-//   · edge-to-edge：target 35+ 由 Flutter 引擎承接，消费 `MediaQuery.padding/viewInsets`
-//     + `SafeArea`（CHAT-AC-21 必做）。
-//
-// ⚠️ 批 0 骨架：无消息流、无输入区、无工具调用；仅一个可运行占位壳。
+//   · UI **只消费** `chat_controller.dart` 的状态，**不直接碰存储与网络**
+//     （development-plan.md §1.1 分层纪律）；
+//   · edge-to-edge：target 35+ 由 Flutter 引擎承接 → 消费 `MediaQuery.padding`
+//     + Scaffold 的 inset 收缩，输入区**不被键盘/系统栏遮挡**（CHAT-AC-21）。
 // ============================================================================
 
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../ai/llm_client.dart';
+import '../ai/prompts.dart';
 import '../tokens/app_tokens.dart';
+import 'chat_controller.dart';
+import 'chat_state.dart';
+import 'widgets/chat_composer.dart';
+import 'widgets/degradation_banner.dart';
+import 'widgets/message_bubble.dart';
+import 'widgets/processing_indicator.dart';
+import 'widgets/scroll_to_latest_fab.dart';
 
-/// 对话页（批 0 空壳骨架）。
-class ChatPage extends StatelessWidget {
+/// 对话主界面。
+class ChatPage extends ConsumerStatefulWidget {
   /// 构造对话页。
   const ChatPage({super.key});
 
   @override
+  ConsumerState<ChatPage> createState() => _ChatPageState();
+}
+
+class _ChatPageState extends ConsumerState<ChatPage> {
+  final ScrollController _scrollController = ScrollController();
+  bool _nearBottom = true;
+  double? _historyAnchor;
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController.addListener(_onScroll);
+    // 进入对话页读第一页历史（上滚分页的第一页）。
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      ref.read(chatControllerProvider.notifier).initHistory();
+    });
+  }
+
+  @override
+  void dispose() {
+    _scrollController.removeListener(_onScroll);
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  /// 滚动监听：到底判定 + 上滚加载更早历史。
+  void _onScroll() {
+    if (!_scrollController.hasClients) return;
+    final position = _scrollController.position;
+    final nearBottom = position.maxScrollExtent - position.pixels < 80;
+    if (nearBottom != _nearBottom) {
+      setState(() => _nearBottom = nearBottom);
+    }
+    if (nearBottom) {
+      ref.read(chatControllerProvider.notifier).markRead();
+    }
+    final state = ref.read(chatControllerProvider);
+    if (position.pixels <= 80 && state.hasMoreHistory && !state.loadingOlder) {
+      _loadOlder();
+    }
+  }
+
+  /// 加载更早历史（保持滚动位置不跳动）。
+  Future<void> _loadOlder() async {
+    _historyAnchor = _scrollController.position.maxScrollExtent;
+    await ref.read(chatControllerProvider.notifier).loadOlder();
+  }
+
+  /// 滚到底部。
+  void _scrollToBottom() {
+    if (!_scrollController.hasClients) return;
+    _scrollController.animateTo(
+      _scrollController.position.maxScrollExtent,
+      duration: const Duration(milliseconds: 200),
+      curve: Curves.easeOut,
+    );
+    ref.read(chatControllerProvider.notifier).markRead();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final tokens = AppTokens.of(Theme.of(context).brightness);
+    final state = ref.watch(chatControllerProvider);
+    final availability = ref.watch(connectivityProvider);
+
+    ref.listen<ChatState>(chatControllerProvider, (previous, next) {
+      if (previous == null) return;
+      final grew = next.entries.length > previous.entries.length;
+      if (!grew) return;
+      final prepended = previous.entries.isNotEmpty &&
+          next.entries.first.id != previous.entries.first.id;
+      if (prepended) {
+        _keepScrollAnchor();
+        return;
+      }
+      if (_nearBottom) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _scrollToBottom();
+        });
+        return;
+      }
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        ref.read(chatControllerProvider.notifier).addUnread();
+      });
+    });
+
     return Scaffold(
       backgroundColor: tokens.color('bg'),
-      appBar: AppBar(
-        backgroundColor: tokens.color('bg'),
-        foregroundColor: tokens.color('text'),
-        title: Text(
-          'CC Helper',
-          style: TextStyle(
-            fontSize: AppFontScale.h2.size,
-            fontWeight: AppFontScale.h2.weight,
-            color: tokens.color('text'),
+      appBar: _buildAppBar(context, tokens),
+      body: Column(
+        children: <Widget>[
+          DegradationBanner(
+            availability: availability,
+            onAction: () => _onBannerAction(context, availability),
           ),
+          Expanded(
+            child: Stack(
+              children: <Widget>[
+                Positioned.fill(child: _buildFlow(state, tokens)),
+                Positioned(
+                  right: 12,
+                  bottom: 12,
+                  child: ScrollToLatestFab(
+                    visible: !_nearBottom && state.entries.isNotEmpty,
+                    unread: state.unread,
+                    onPressed: _scrollToBottom,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          ChatComposer(
+            initialText: state.draft,
+            voiceAvailable: false,
+            onDraftChanged: (value) =>
+                ref.read(chatControllerProvider.notifier).setDraft(value),
+            onSend: (value) => ref.read(chatControllerProvider.notifier).send(value),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// 顶栏（品牌字 + 数据中心 / 设置入口）。
+  PreferredSizeWidget _buildAppBar(BuildContext context, AppTokenSet tokens) {
+    return AppBar(
+      backgroundColor: tokens.color('bg'),
+      foregroundColor: tokens.color('text'),
+      elevation: 0,
+      scrolledUnderElevation: 0,
+      titleSpacing: 16,
+      title: Text(
+        'CC Helper',
+        style: TextStyle(
+          fontSize: AppFontScale.h2.size,
+          fontWeight: FontWeight.w700,
+          color: tokens.color('text'),
         ),
       ),
-      body: SafeArea(
-        child: Center(
-          child: Text(
-            // TODO(批 1)：消息流 + 输入区（语音钮 / 互斥态）+ 卡片组件 + 溢出菜单。
-            '对话页骨架（批 0 占位）',
+      actions: <Widget>[
+        IconButton(
+          tooltip: '数据中心',
+          icon: Icon(Icons.storage_outlined, color: tokens.color('primary-deep')),
+          onPressed: () => _open(context, '/data-center'),
+        ),
+        IconButton(
+          tooltip: '设置',
+          icon: Icon(Icons.settings_outlined, color: tokens.color('primary-deep')),
+          onPressed: () => _open(context, '/settings'),
+        ),
+        const SizedBox(width: 4),
+      ],
+    );
+  }
+
+  /// 跳转占位路由。
+  void _open(BuildContext context, String route) {
+    Navigator.of(context).pushNamed(route);
+  }
+
+  /// 横幅动作：无 key → 去设置；断网 / 降级 → 重试。
+  void _onBannerAction(BuildContext context, AgentAvailability availability) {
+    switch (availability) {
+      case AgentAvailability.noKey:
+        _open(context, '/settings');
+      case AgentAvailability.offline:
+      case AgentAvailability.llmDegraded:
+        ref.read(chatControllerProvider.notifier).markRead();
+      case AgentAvailability.normal:
+        break;
+    }
+  }
+
+  /// 消息流（顶部 = 更早历史提示，其后 = 消息，末尾 = 进行中指示）。
+  Widget _buildFlow(ChatState state, AppTokenSet tokens) {
+    final guideCount = state.entries.isEmpty ? 1 : 0;
+    final extra = state.processing ? 1 : 0;
+    return ListView.builder(
+      controller: _scrollController,
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+      itemCount: state.entries.length + 1 + extra + guideCount,
+      itemBuilder: (context, index) {
+        if (index == 0) return _buildHistoryHeader(state, tokens);
+        if (guideCount == 1 && index == 1) return _buildEmptyGuide(tokens);
+        final offset = index - 1 - guideCount;
+        if (offset >= state.entries.length) return const ProcessingIndicator();
+        final entry = state.entries[offset];
+        final previous = offset >= 1 ? state.entries[offset - 1] : null;
+        final showAvatar =
+            entry.role == ChatRole.agent && (previous == null || previous.role != ChatRole.agent);
+        return MessageBubble(
+          entry: entry,
+          showAvatar: showAvatar,
+          onRetry: () => ref.read(chatControllerProvider.notifier).retry(entry.id),
+          onAbandon: () => ref.read(chatControllerProvider.notifier).abandon(entry.id),
+        );
+      },
+    );
+  }
+
+  /// 顶部：更早历史提示 / 加载中 / 到底提示。
+  Widget _buildHistoryHeader(ChatState state, AppTokenSet tokens) {
+    if (state.historyError != null) {
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: Text(
+          state.historyError!,
+          style: TextStyle(
+            fontSize: AppFontScale.bodySmall.size,
+            color: tokens.color('danger'),
+          ),
+        ),
+      );
+    }
+    if (state.loadingOlder) {
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: Text(
+          '正在加载更早消息…',
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontSize: AppFontScale.bodySmall.size,
+            color: tokens.color('text-sub'),
+          ),
+        ),
+      );
+    }
+    if (!state.hasMoreHistory) {
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: Text(
+          '没有更早的消息了',
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontSize: AppFontScale.bodySmall.size,
+            color: tokens.color('text-sub'),
+          ),
+        ),
+      );
+    }
+    return const SizedBox(height: 12);
+  }
+
+  /// 空流引导（无 key 时的固定引导消息，CHAT-AC-01）。
+  Widget _buildEmptyGuide(AppTokenSet tokens) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 40),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Container(
+            width: 28,
+            height: 28,
+            decoration: BoxDecoration(
+              color: tokens.color('tag-bg'),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(Icons.notifications_none, size: 16, color: tokens.color('primary-deep')),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            '你好，我是 CC Helper。',
+            style: TextStyle(
+              fontSize: AppFontScale.h3.size,
+              fontWeight: AppFontScale.h3.weight,
+              color: tokens.color('text'),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            AppPrompts.noKeyGuide,
             style: TextStyle(
               fontSize: AppFontScale.body.size,
               color: tokens.color('text-sub'),
             ),
           ),
-        ),
+          const SizedBox(height: 4),
+          Text(
+            AppPrompts.noKeyPrivacy,
+            style: TextStyle(
+              fontSize: AppFontScale.body.size,
+              color: tokens.color('text-sub'),
+            ),
+          ),
+          const SizedBox(height: 16),
+          TextButton(
+            onPressed: () => _open(context, '/settings'),
+            style: TextButton.styleFrom(
+              foregroundColor: tokens.color('primary-deep'),
+              minimumSize: const Size(44, 44),
+            ),
+            child: const Text('去设置'),
+          ),
+        ],
       ),
     );
+  }
+
+  /// 保持滚动位置（更早历史加载完成后）。
+  void _keepScrollAnchor() {
+    final anchor = _historyAnchor;
+    if (anchor == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_scrollController.hasClients) return;
+      final position = _scrollController.position;
+      final delta = position.maxScrollExtent - anchor;
+      if (delta > 0) position.jumpTo(position.pixels + delta);
+    });
   }
 }

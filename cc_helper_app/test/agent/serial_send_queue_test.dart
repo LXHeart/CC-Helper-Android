@@ -1,0 +1,176 @@
+// ============================================================================
+// test/agent/serial_send_queue_test.dart —— 发送队列单测（排队式）
+// ----------------------------------------------------------------------------
+// 依据：docs/android/architecture/development-plan.md §3 C-3（SendQueue）
+//       + requirements/agent-chat.md §2.1（处理中=排队式，AD-012 ②）
+//
+// 【覆盖】
+//   · 处理中继续发送 → 排队胶囊（Queued）→ 按序处理；
+//   · 失败 → Failed（就地标记）+ 可重试（**同一条**重跑，不产生第二条）；
+//   · 放弃排队中的 / 放弃处理中的（= 取消）；
+//   · 增量文本走附加流 replies。
+// ============================================================================
+
+import 'dart:async';
+
+import 'package:cc_helper_app/agent/send_queue.dart';
+import 'package:cc_helper_app/agent/serial_send_queue.dart';
+import 'package:cc_helper_app/ai/llm_client.dart';
+import 'package:flutter_test/flutter_test.dart' hide Timeout;
+
+/// 可控的假 LLM 客户端。
+class _FakeLlmClient implements LlmClient {
+  final List<StreamController<LlmEvent>> controllers = <StreamController<LlmEvent>>[];
+
+  @override
+  Stream<LlmEvent> chat(LlmRequest req) {
+    final controller = StreamController<LlmEvent>();
+    controllers.add(controller);
+    return controller.stream;
+  }
+}
+
+LlmRequest _request(String content) {
+  return LlmRequest(
+    model: 'test',
+    messages: <ChatMessage>[ChatMessage(role: 'user', content: content)],
+  );
+}
+
+void main() {
+  group('SerialSendQueue', () {
+    late _FakeLlmClient llm;
+    late SerialSendQueue queue;
+    late List<QueueEvent> events;
+    late List<QueueReply> replies;
+
+    setUp(() {
+      llm = _FakeLlmClient();
+      queue = SerialSendQueue(
+        llm: llm,
+        requestBuilder: (message) => _request(message.content),
+      );
+      events = <QueueEvent>[];
+      replies = <QueueReply>[];
+      queue.events.listen(events.add);
+      queue.replies.listen(replies.add);
+    });
+
+    tearDown(() async {
+      await queue.dispose();
+    });
+
+    test('入队 → 立即 Queued → 立即 Started（第一条不排队）', () async {
+      const message = ChatMessage(role: 'user', content: '第一条');
+      queue.enqueue(message);
+      await Future<void>.delayed(Duration.zero);
+      expect(events[0], isA<Queued>());
+      expect(events[1], isA<Started>());
+      expect(llm.controllers.length, 1);
+    });
+
+    test('处理中继续发送 → 第二条排队，按序处理', () async {
+      const first = ChatMessage(role: 'user', content: '第一条');
+      const second = ChatMessage(role: 'user', content: '第二条');
+      queue.enqueue(first);
+      await Future<void>.delayed(Duration.zero);
+      queue.enqueue(second);
+      await Future<void>.delayed(Duration.zero);
+
+      expect(events.whereType<Queued>().length, 2);
+      expect(events.whereType<Started>().length, 1, reason: '第二条还在排队');
+      expect(llm.controllers.length, 1);
+
+      // 第一条完成 → 第二条才开始。
+      llm.controllers.first.add(const Done());
+      await Future<void>.delayed(Duration.zero);
+      expect(events.whereType<Started>().length, 2);
+      expect(llm.controllers.length, 2);
+    });
+
+    test('增量文本走 replies 流，完成后给完整文本', () async {
+      const message = ChatMessage(role: 'user', content: '你好');
+      queue.enqueue(message);
+      await Future<void>.delayed(Duration.zero);
+      llm.controllers.first.add(const TextDelta('记好'));
+      llm.controllers.first.add(const TextDelta('了'));
+      await Future<void>.delayed(Duration.zero);
+      llm.controllers.first.add(const Done());
+      await Future<void>.delayed(Duration.zero);
+
+      final deltas = replies.whereType<QueueTextDelta>().map((e) => e.text).toList();
+      expect(deltas, <String>['记好', '了']);
+      final done = replies.whereType<QueueTextDone>().single;
+      expect(done.text, '记好了');
+      expect(events.whereType<Succeeded>().length, 1);
+    });
+
+    test('失败 → Failed 事件（带错误分类），可重试同一条', () async {
+      const message = ChatMessage(role: 'user', content: '会失败');
+      queue.enqueue(message);
+      await Future<void>.delayed(Duration.zero);
+      llm.controllers.first.add(const Fail(LlmError.network));
+      await Future<void>.delayed(Duration.zero);
+
+      final failed = events.whereType<Failed>().single;
+      expect(failed.error, isA<Network>());
+
+      // 重试：同一条消息重跑（不产生第二条记录）。
+      queue.retry(message);
+      await Future<void>.delayed(Duration.zero);
+      expect(llm.controllers.length, 2);
+      expect(events.whereType<Queued>().length, 2);
+    });
+
+    test('失败会回调错误分类（驱动降级状态机）', () async {
+      final kinds = <LlmError>[];
+      final local = SerialSendQueue(
+        llm: llm,
+        requestBuilder: (message) => _request(message.content),
+        onLlmOutcome: kinds.add,
+      );
+      local.enqueue(const ChatMessage(role: 'user', content: 'x'));
+      await Future<void>.delayed(Duration.zero);
+      llm.controllers.first.add(const Fail(LlmError.timeout));
+      await Future<void>.delayed(Duration.zero);
+      expect(kinds.single, isA<Timeout>());
+      await local.dispose();
+    });
+
+    test('放弃排队中的消息 → Abandoned，且不会被处理', () async {
+      const first = ChatMessage(role: 'user', content: '第一条');
+      const second = ChatMessage(role: 'user', content: '第二条');
+      queue.enqueue(first);
+      await Future<void>.delayed(Duration.zero);
+      queue.enqueue(second);
+      await Future<void>.delayed(Duration.zero);
+      queue.abandon(second);
+      await Future<void>.delayed(Duration.zero);
+
+      expect(events.whereType<Abandoned>().single.message.content, '第二条');
+      llm.controllers.first.add(const Done());
+      await Future<void>.delayed(Duration.zero);
+      expect(llm.controllers.length, 1, reason: '被放弃的消息不再处理');
+    });
+
+    test('放弃处理中的消息 → 取消当前请求（不再报失败）', () async {
+      const message = ChatMessage(role: 'user', content: '处理中');
+      queue.enqueue(message);
+      await Future<void>.delayed(Duration.zero);
+      queue.abandon(message);
+      await Future<void>.delayed(Duration.zero);
+
+      expect(events.whereType<Abandoned>().length, 1);
+      expect(events.whereType<Failed>().length, 0, reason: '取消不是失败');
+    });
+
+    test('流异常结束（无 Done）→ 映射为失败（中断）', () async {
+      const message = ChatMessage(role: 'user', content: '断流');
+      queue.enqueue(message);
+      await Future<void>.delayed(Duration.zero);
+      await llm.controllers.first.close();
+      await Future<void>.delayed(Duration.zero);
+      expect(events.whereType<Failed>().length, 1);
+    });
+  });
+}
