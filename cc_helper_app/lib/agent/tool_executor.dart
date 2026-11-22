@@ -148,6 +148,16 @@ class ToolExecutor {
     ToolResult result;
     try {
       result = await spec.execute(invocation.args, ctx);
+    } on ToolReadException catch (error) {
+      // ⚠️ **读不出来 ≠ 没写进去** → 单独一句文案（不谎报「已保存」）。
+      return ToolResult(
+        status: ToolStatus.failed,
+        card: failureCard(
+          module: spec.module,
+          summary: '数据读不出来',
+          reason: '${error.reason}（这次没有改动任何数据，可以稍后再试一次）',
+        ),
+      );
     } on ToolWriteException catch (error) {
       return ToolResult(
         status: ToolStatus.failed,

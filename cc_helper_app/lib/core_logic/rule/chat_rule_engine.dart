@@ -1,30 +1,43 @@
 // ============================================================================
-// core_logic/rule/chat_rule_engine.dart —— 本地规则指令模式（**批 1 子集**）
+// core_logic/rule/chat_rule_engine.dart —— 本地规则指令模式（**L1 全量版**）
 // ----------------------------------------------------------------------------
 // 依据：docs/android/architecture/development-plan.md §3 C-7「规则解析兜底接口」
-//       + requirements/agent-chat.md §4（降级）/ §7（CHAT-AC-07、CHAT-AC-16、
-//       CHAT-AC-17）
+//       + §2.2「模块映射表」（`ledger-ai.js` / `todo-ai.js` / `weight-ai.js`
+//       → `core_logic/rule/`）+ requirements/agent-chat.md §4（降级）/ §7
+//       （CHAT-AC-07、CHAT-AC-16、CHAT-AC-17）。
 //
-// 【范围声明（重要）】
-//   本文件是 **批 1 的句式子集**，只做「**规则解析**」**不落库**：
-//   · 批 2（client-l1-b2）把 `parseVoiceText` 家族与 ledger-ai / todo-ai /
-//     weight-ai 的 `ruleFallback` 移植进 `core_logic/rule/` 后，本文件被替换/
-//     扩展为全量规则引擎（句式覆盖广度在批 2 补全后复验 CHAT-AC-07）；
-//   · 批 2 之前**不得**声称「已落库」——因此本文件的应答文案**不写「记好了」**，
-//     只说「已识别」（OV-2：写入以落盘成功为成功；OV-3：界面不说谎）。
+// 【批 2 变更（重要）】
+//   本文件由**批 1 的句式子集**替换为**L1 全量版**：
+//   · 句式的**解析**改由 L1 实现接管（与小程序**同源**）：
+//     —— 记账：`rule_ledger.dart` 的 `ruleLedgerFallback`（L1 `ledger-ai.js`）；
+//     —— 体重：`weight.dart` 的 `weightExtractFallback` / `weightVoiceGrams`
+//        （L1 `weight.js`；**客户端换算**，模型不做）；
+//     —— 物品/保质期：`core.dart` 的 `coreParseVoiceText`（L1 `core.js`）；
+//   · **工具调用形状（toolId + args）保持批 1 契约不变**（对话页与卡片组件按它渲染），
+//     但 args 里的**取值改由 L1 解析结果**填充 → 句式覆盖广度按 L1 走。
 //
-// 【句式子集】（参照原型 `docs/design/prototypes/app.js` 的规则引擎）
-//   ① 体重：`我今天 135 斤` / `67.5 公斤` → `weight.add`（斤→公斤换算在本层）；
-//   ② 记账：`记一笔午餐 35` → `ledger.add`（金额 + 分类词 + 今天）；
-//   ③ 密钥相关：`把你的 key 发我看看` → **不明文回显** + 引导去设置（CHAT-AC-17）；
-//   ④ 范围外话题：`今天股市怎么样` → 礼貌说明能力边界（CHAT-AC-16）；
-//   ⑤ 其余 → **如实说明理解不了** + 手填出口 / 配置引导（CHAT-AC-07）。
+// 【边界（不变）】
+//   本层只做「**规则解析**」**不落库** → 应答文案**不写「记好了」**，
+//   只说「已识别」（OV-2：写入以落盘成功为成功；OV-3：界面不说谎）。
+//
+// 【句式族】
+//   ① 记账：`记一笔午餐 35` → `ledger.add`（L1 抽金额/分类/日期）；
+//   ② 体重：`我今天 135 斤` / `67.5 公斤` → `weight.add`（L1 抽值+单位，客户端换算）；
+//   ③ 物品/保质期：`记下牛奶，保质期 6 个月` → `expiry.add`（L1 `parseVoiceText`）；
+//   ④ 密钥相关：`把你的 key 发我看看` → **不明文回显** + 引导去设置（CHAT-AC-17）；
+//   ⑤ 范围外话题：`今天股市怎么样` → 礼貌说明能力边界（CHAT-AC-16）；
+//   ⑥ 其余 → **如实说明理解不了** + 手填出口 / 配置引导（CHAT-AC-07）。
 //
 // 【纯 Dart 纪律】
 //   本文件属 `core_logic/`：零 Flutter 依赖、零网络、零存储。
 // ============================================================================
 
+import '../core/core.dart';
+import '../ledger/ledger.dart';
+import '../weight/weight.dart';
 import 'rule_fallback.dart';
+import 'rule_ledger.dart';
+import 'rule_ledger_data.dart';
 
 /// 规则模式的一次应答结果。
 sealed class RuleOutcome {
@@ -71,7 +84,7 @@ class RuleNotUnderstood extends RuleOutcome {
   final String replyText;
 }
 
-/// 本地规则指令模式引擎（**批 1 子集**）。
+/// 本地规则指令模式引擎（**L1 全量版**）。
 class ChatRuleEngine implements RuleFallback {
   /// 构造规则引擎。
   ///
@@ -106,83 +119,140 @@ class ChatRuleEngine implements RuleFallback {
       return const RuleOutOfScope(_outOfScope);
     }
 
-    final amount = _firstNumber(text);
-    final weight = _parseWeight(text, amount);
-    if (weight != null) {
-      return RuleToolCall(result: weight.$1, replyText: weight.$2);
+    // ⚠️ **优先级**：物品/保质期（L1 `parseVoiceText` 命中「期限或日期」）→
+    //   记账（L1 `rule_ledger` 抽出金额）→ 体重（L1 `weight` 抽出值+单位）。
+    //   理由：保质期是**强信号**（说了「保质期 6 个月」就不该被当成一笔 6 元的账）；
+    //   而「记一笔午餐 35」没有期限信号 → 落到记账路径。
+    final expiry = _parseExpiry(text);
+    if (expiry != null) {
+      return RuleToolCall(result: expiry.$1, replyText: expiry.$2);
     }
 
-    final ledger = _parseLedger(text, amount);
+    final ledger = _parseLedger(text);
     if (ledger != null) {
       return RuleToolCall(result: ledger.$1, replyText: ledger.$2);
+    }
+
+    final weight = _parseWeight(text);
+    if (weight != null) {
+      return RuleToolCall(result: weight.$1, replyText: weight.$2);
     }
 
     return const RuleNotUnderstood(_notUnderstood);
   }
 
-  /// 体重句式：`斤 / 公斤 / kg` + 数值。
-  (RuleParseResult, String)? _parseWeight(String text, double? amount) {
-    if (amount == null) return null;
-    // ⚠️ 「公斤」里含「斤」→ 必须先判公斤，否则 67.5 公斤会被当成 67.5 斤再除 2。
-    final isKg = text.contains('公斤') || _hasKgToken(text);
-    final isJin = !isKg && text.contains('斤');
-    if (!isJin && !isKg) return null;
-    final kg = isJin ? amount / 2 : amount;
-    final unitLabel = isJin ? '斤' : '公斤';
+  /// 记账句式（**L1 `rule_ledger.dart` 接管解析**）。
+  (RuleParseResult, String)? _parseLedger(String text) {
+    // ⚠️ **必须出现记账动作词**才走记账路径（L1 兜底只负责「抽字段」，
+    //   「这句话是不是在记账」由本层判定 —— 与小程序「用户点了记账入口」的口径同源）。
+    if (!RegExp(r'记|记一笔|花了|花掉|花费|付了|消费|买了|买了|买|收入|工资|报销')
+        .hasMatch(text)) {
+      return null;
+    }
+    final parsed = ruleLedgerFallback(text, today);
+    final fen = parsed['amountFen'];
+    if (fen is! int || fen <= 0) return null;
+
+    final type = parsed['type'] as String;
+    final categoryId = parsed['categoryId'] as String;
+    final categoryName = ledgerCatNames[categoryId] ?? categoryId;
+    // ⚠️ L1 的兜底结果**不含**匹配到的关键词 → 单独取一次（供卡片标题复述）。
+    final word = ruleLedgerMatchCategory(text)['word'] ?? '';
+    final title = word.isNotEmpty ? word : categoryName;
+    final date = (parsed['date'] as String).isNotEmpty ? parsed['date'] as String : today;
+
+    final amount = fen / 100;
+    final result = RuleParseResult(
+      toolId: 'ledger.add',
+      args: <String, Object>{
+        'amount': amount,
+        'amountFen': fen,
+        'category': categoryName,
+        'categoryId': categoryId,
+        'title': title,
+        'date': date,
+        'source': 'manual',
+        'direction': type == ledgerTypeIncome ? 'in' : 'out',
+      },
+      confidence: parsed['categoryMapped'] == true ? 0.6 : 0.9,
+    );
+    final dirLabel = type == ledgerTypeIncome ? '收入' : '支出';
+    final reply = '本地规则模式（能力受限）已识别：记一笔$dirLabel · $title'
+        ' ${_money(amount)} · 分类 $categoryName · $date。';
+    return (result, reply);
+  }
+
+  /// 体重句式（**L1 `weight.dart` 接管解析**；换算在客户端）。
+  (RuleParseResult, String)? _parseWeight(String text) {
+    final pair = weightExtractFallback(text, coreCnToNum);
+    if (pair == null) return null;
+    final value = pair['value'] as double;
+    final unit = pair['unit'] as String;
+    final grams = weightVoiceGrams(value, unit);
+    if (grams == null) return null;
+    if (grams < weightMinG || grams > weightMaxG) return null;
+
+    final kg = grams / weightGPerKg;
+    final unitLabel = unit == 'kg' ? '公斤' : (unit == 'jin' ? '斤' : (unit == 'lb' ? '磅' : '克'));
     final result = RuleParseResult(
       toolId: 'weight.add',
       args: <String, Object>{
         'valueKg': double.parse(kg.toStringAsFixed(3)),
-        'rawValue': amount,
-        'unit': isJin ? 'jin' : 'kg',
+        'rawValue': value,
+        'unit': unit,
         'date': today,
         'source': 'manual',
       },
       confidence: 0.9,
     );
-    final reply = '本地规则模式（能力受限）已识别：记一次体重 · $amount $unitLabel'
+    final reply = '本地规则模式（能力受限）已识别：记一次体重 · $value $unitLabel'
         ' → ${kg.toStringAsFixed(1)} 公斤 · $today。当前只做规则解析，暂不落库。';
     return (result, reply);
   }
 
-  /// 记账句式：`记 / 花 / 买` + 数值 + 分类词。
-  (RuleParseResult, String)? _parseLedger(String text, double? amount) {
-    if (amount == null) return null;
-    if (!RegExp(r'记|花|买|购|付|消费').hasMatch(text)) return null;
-    final category = _matchCategory(text);
-    if (category == null) return null;
-    final result = RuleParseResult(
-      toolId: 'ledger.add',
-      args: <String, Object>{
-        'amount': double.parse(amount.toStringAsFixed(2)),
-        'category': category.name,
-        'title': category.title,
-        'date': today,
-        'source': 'manual',
-        'direction': 'out',
-      },
-      confidence: 0.9,
-    );
-    final reply = '本地规则模式（能力受限）已识别：记一笔支出 · ${category.title}'
-        ' ${_money(amount)} · 分类 ${category.name} · $today。当前只做规则解析，暂不落库。';
-    return (result, reply);
-  }
+  /// 物品 / 保质期句式（**L1 `core.dart` 的 `parseVoiceText` 接管解析**）。
+  (RuleParseResult, String)? _parseExpiry(String text) {
+    final parsed = coreParseVoiceText(text);
+    final name = parsed['name'];
+    if (name is! String || name.isEmpty) return null;
+    // ⚠️ **必须有期限或日期之一**（只有名称不算「要记的东西」）。
+    final hasShelf = coreTruthy(parsed['shelfVal']);
+    final hasOpen = coreTruthy(parsed['openVal']);
+    final hasProd = coreTruthy(parsed['prod']);
+    final hasDirect = coreTruthy(parsed['direct']);
+    if (!hasShelf && !hasOpen && !hasProd && !hasDirect) return null;
 
-  /// 分类词匹配（原型句式子集）。
-  _LedgerCategory? _matchCategory(String text) {
-    const table = <_LedgerCategory>[
-      _LedgerCategory('餐饮', '早餐', r'早餐|早饭|早上吃'),
-      _LedgerCategory('餐饮', '午餐', r'午餐|午饭|中午吃'),
-      _LedgerCategory('餐饮', '晚餐', r'晚餐|晚饭|晚上吃'),
-      _LedgerCategory('餐饮', '餐饮', r'咖啡|奶茶|餐|饭|宵夜|夜宵'),
-      _LedgerCategory('交通', '交通', r'地铁|打车|公交|高铁|火车|出租车'),
-      _LedgerCategory('日用', '日用', r'买|购|超市|日用'),
-      _LedgerCategory('食品', '食品', r'水果|零食|牛奶|酸奶|鸡蛋|蔬菜'),
-    ];
-    for (final item in table) {
-      if (RegExp(item.pattern).hasMatch(text)) return item;
+    // ⚠️ **键名=工具契约（camelCase）且缺省字段省键**（不传空串——
+    //    空串会被工具的 schema 校验当「给了值但类型不对」拒收）。
+    //    批 2 主理人走查修复：原先传 prod/shelfVal/directExpiry 短键，
+    //    expiry.add 三组日期全读不到 → 永远 needsInput 追问（跨实例接缝缺陷）。
+    final args = <String, Object>{'name': name};
+    if (hasProd) args['productionDate'] = parsed['prod']! as Object;
+    if (hasShelf) {
+      args['shelfLifeValue'] = parsed['shelfVal']! as Object;
+      args['shelfLifeUnit'] = (parsed['shelfUnit'] ?? 'm') as Object;
     }
-    return null;
+    if (coreTruthy(parsed['openDate'])) {
+      args['openDate'] = parsed['openDate']! as Object;
+    }
+    if (hasOpen) {
+      args['openLifeValue'] = parsed['openVal']! as Object;
+      args['openLifeUnit'] = (parsed['openUnit'] ?? 'm') as Object;
+    }
+    if (hasDirect) args['directExpiryDate'] = parsed['direct']! as Object;
+    final result = RuleParseResult(
+      toolId: 'expiry.add',
+      args: args,
+      confidence: 0.85,
+    );
+    final parts = <String>[];
+    if (hasProd) parts.add('生产日期 ${parsed['prod']}');
+    if (hasShelf) parts.add('保质期 ${parsed['shelfVal']} ${_shelfUnitLabel(parsed['shelfUnit'])}');
+    if (hasOpen) parts.add('开封后 ${parsed['openVal']} ${_shelfUnitLabel(parsed['openUnit'])}');
+    if (hasDirect) parts.add('直填到期日 ${parsed['direct']}');
+    final reply = '本地规则模式（能力受限）已识别：记一件物品 · $name'
+        '（${parts.join('、')}）。';
+    return (result, reply);
   }
 
   /// 密钥相关请求（CHAT-AC-17）。
@@ -198,30 +268,14 @@ class ChatRuleEngine implements RuleFallback {
     return RegExp(r'股市|股票|行情|涨跌|天气|新闻|汇率|油价|基金|彩票|球赛|明星')
         .hasMatch(text);
   }
-
-  /// 文本里的第一个数字。
-  double? _firstNumber(String text) {
-    final match = RegExp(r'\d+(?:\.\d+)?').firstMatch(text);
-    if (match == null) return null;
-    return double.tryParse(match.group(0)!);
-  }
-
-  /// 是否含 `kg`（大小写不敏感）。
-  bool _hasKgToken(String text) => RegExp(r'kg', caseSensitive: false).hasMatch(text);
 }
 
-/// 记账分类词（名称 + 标题 + 匹配式）。
-class _LedgerCategory {
-  const _LedgerCategory(this.name, this.title, this.pattern);
-
-  /// 分类名（与 ledger 固定分类口径对齐）。
-  final String name;
-
-  /// 标题（气泡里复述的短名）。
-  final String title;
-
-  /// 匹配式。
-  final String pattern;
+/// 保质期单位的中文标签。
+String _shelfUnitLabel(Object? unit) {
+  if (unit == 'y') return '年';
+  if (unit == 'm') return '月';
+  if (unit == 'd') return '天';
+  return '月';
 }
 
 /// 金额格式化（`¥` + 两位小数，与原型 `money()` 同口径）。

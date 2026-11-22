@@ -1,0 +1,3171 @@
+{
+  "schemaVersion": 1,
+  "module": "ledger",
+  "cases": [
+    {
+      "id": "ledger/parseAmount#1",
+      "input": "38.5",
+      "output": {
+        "ok": true,
+        "fen": 3850
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/parseAmount#2",
+      "input": "38",
+      "output": {
+        "ok": true,
+        "fen": 3800
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/parseAmount#3",
+      "input": "0.07",
+      "output": {
+        "ok": true,
+        "fen": 7
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/parseAmount#4",
+      "input": "38.",
+      "output": {
+        "ok": true,
+        "fen": 3800
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/parseAmount#5",
+      "input": ".5",
+      "output": {
+        "ok": true,
+        "fen": 50
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/parseAmount#6",
+      "input": "38.555",
+      "output": {
+        "ok": false,
+        "err": "amount_format"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/parseAmount#7",
+      "input": "abc",
+      "output": {
+        "ok": false,
+        "err": "amount_format"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/parseAmount#8",
+      "input": "",
+      "output": {
+        "ok": false,
+        "err": "amount_empty"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/parseAmount#9",
+      "input": null,
+      "output": {
+        "ok": false,
+        "err": "amount_empty"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/parseAmount#10",
+      "input": "  38.5 ",
+      "output": {
+        "ok": true,
+        "fen": 3850
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/parseAmount#11",
+      "input": "0",
+      "output": {
+        "ok": false,
+        "err": "amount_range"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/parseAmount#12",
+      "input": "10000000",
+      "output": {
+        "ok": false,
+        "err": "amount_range"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/parseAmount#13",
+      "input": "9999999.99",
+      "output": {
+        "ok": true,
+        "fen": 999999999
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/parseAmount#14",
+      "input": "99999999",
+      "output": {
+        "ok": false,
+        "err": "amount_range"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/parseAmount#15",
+      "input": "00000038.5",
+      "output": {
+        "ok": true,
+        "fen": 3850
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/parseAmount#16",
+      "input": "-1",
+      "output": {
+        "ok": false,
+        "err": "amount_format"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/parseAmount#17",
+      "input": "1.2.3",
+      "output": {
+        "ok": false,
+        "err": "amount_format"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/parseAmount#18",
+      "input": "１２３",
+      "output": {
+        "ok": false,
+        "err": "amount_format"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/parseAmount#19",
+      "input": "0.01",
+      "output": {
+        "ok": true,
+        "fen": 1
+      },
+      "kind": "boundary"
+    },
+    {
+      "id": "ledger/parseAmount#20",
+      "input": "0.009",
+      "output": {
+        "ok": false,
+        "err": "amount_format"
+      },
+      "kind": "boundary"
+    },
+    {
+      "id": "ledger/parseAmount#21",
+      "input": "1",
+      "output": {
+        "ok": true,
+        "fen": 100
+      },
+      "kind": "boundary"
+    },
+    {
+      "id": "ledger/parseAmount#22",
+      "input": "10000000",
+      "output": {
+        "ok": false,
+        "err": "amount_range"
+      },
+      "kind": "boundary"
+    },
+    {
+      "id": "ledger/parseAmount#23",
+      "input": "9999999.99",
+      "output": {
+        "ok": true,
+        "fen": 999999999
+      },
+      "kind": "boundary"
+    },
+    {
+      "id": "ledger/parseAmount#24",
+      "input": "99999999.99",
+      "output": {
+        "ok": false,
+        "err": "amount_range"
+      },
+      "kind": "boundary"
+    },
+    {
+      "id": "ledger/fenToYuanString#25",
+      "input": 3850,
+      "output": "38.50",
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/fenToYuanString#26",
+      "input": 0,
+      "output": "0.00",
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/fenToYuanString#27",
+      "input": -3850,
+      "output": "-38.50",
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/fenToYuanString#28",
+      "input": 5,
+      "output": "0.05",
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/fenToYuanString#29",
+      "input": 50,
+      "output": "0.50",
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/fenToYuanString#30",
+      "input": 100,
+      "output": "1.00",
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/fenToYuanString#31",
+      "input": "3850",
+      "output": "38.50",
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/fenToYuanString#32",
+      "input": null,
+      "output": "0.00",
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/fenToYuanString#33",
+      "input": null,
+      "output": "0.00",
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/formatFen#34",
+      "input": 3850,
+      "output": "38.50",
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/formatFen#35",
+      "input": 1234,
+      "output": "12.34",
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/formatFen#36",
+      "input": -50,
+      "output": "-0.50",
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/categoriesFor#37",
+      "input": "expense",
+      "output": [
+        "food",
+        "transport",
+        "shopping",
+        "daily",
+        "housing",
+        "medical",
+        "entertainment",
+        "telecom",
+        "study",
+        "social",
+        "otherExpense"
+      ],
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/categoriesFor#38",
+      "input": "income",
+      "output": [
+        "salary",
+        "bonus",
+        "parttime",
+        "invest",
+        "otherIncome"
+      ],
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/categoriesFor#39",
+      "input": "unknown",
+      "output": [
+        "food",
+        "transport",
+        "shopping",
+        "daily",
+        "housing",
+        "medical",
+        "entertainment",
+        "telecom",
+        "study",
+        "social",
+        "otherExpense"
+      ],
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/categoriesFor#40",
+      "input": null,
+      "output": [
+        "food",
+        "transport",
+        "shopping",
+        "daily",
+        "housing",
+        "medical",
+        "entertainment",
+        "telecom",
+        "study",
+        "social",
+        "otherExpense"
+      ],
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/isCategory#41",
+      "input": [
+        "food",
+        "expense"
+      ],
+      "output": true,
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/isCategory#42",
+      "input": [
+        "food",
+        "income"
+      ],
+      "output": false,
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/isCategory#43",
+      "input": [
+        "food",
+        null
+      ],
+      "output": true,
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/isCategory#44",
+      "input": [
+        "food",
+        ""
+      ],
+      "output": true,
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/isCategory#45",
+      "input": [
+        "salary",
+        "income"
+      ],
+      "output": true,
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/isCategory#46",
+      "input": [
+        "nope",
+        null
+      ],
+      "output": false,
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/isCategory#47",
+      "input": [
+        "",
+        "expense"
+      ],
+      "output": false,
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/isCategory#48",
+      "input": [
+        null,
+        null
+      ],
+      "output": false,
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/defaultCategoryId#49",
+      "input": "expense",
+      "output": "otherExpense",
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/defaultCategoryId#50",
+      "input": "income",
+      "output": "otherIncome",
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/defaultCategoryId#51",
+      "input": "x",
+      "output": "otherExpense",
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/normalizeCategory#52",
+      "input": [
+        "food",
+        "expense"
+      ],
+      "output": {
+        "id": "food",
+        "mapped": false
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/normalizeCategory#53",
+      "input": [
+        "food",
+        "income"
+      ],
+      "output": {
+        "id": "otherIncome",
+        "mapped": true
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/normalizeCategory#54",
+      "input": [
+        "nope",
+        "expense"
+      ],
+      "output": {
+        "id": "otherExpense",
+        "mapped": true
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/normalizeCategory#55",
+      "input": [
+        "",
+        "expense"
+      ],
+      "output": {
+        "id": "otherExpense",
+        "mapped": true
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/normalizeCategory#56",
+      "input": [
+        null,
+        "income"
+      ],
+      "output": {
+        "id": "otherIncome",
+        "mapped": true
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/normalizeCategory#57",
+      "input": [
+        "salary",
+        "income"
+      ],
+      "output": {
+        "id": "salary",
+        "mapped": false
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/isRealDate#58",
+      "input": "2026-02-28",
+      "output": true,
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/isRealDate#59",
+      "input": "2026-02-30",
+      "output": false,
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/isRealDate#60",
+      "input": "2024-02-29",
+      "output": true,
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/isRealDate#61",
+      "input": "2026-04-31",
+      "output": false,
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/isRealDate#62",
+      "input": "2026-2-1",
+      "output": false,
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/isRealDate#63",
+      "input": "2026-13-01",
+      "output": false,
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/isRealDate#64",
+      "input": "0999-01-01",
+      "output": false,
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/isRealDate#65",
+      "input": "2026-01-00",
+      "output": false,
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/isRealDate#66",
+      "input": "",
+      "output": false,
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/isRealDate#67",
+      "input": null,
+      "output": false,
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/validateDate#68",
+      "input": [
+        "2026-11-22",
+        "2026-11-22"
+      ],
+      "output": {
+        "ok": true,
+        "date": "2026-11-22"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/validateDate#69",
+      "input": [
+        "2026-11-23",
+        "2026-11-22"
+      ],
+      "output": {
+        "ok": false,
+        "err": "date_future"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/validateDate#70",
+      "input": [
+        "2026-02-30",
+        "2026-11-22"
+      ],
+      "output": {
+        "ok": false,
+        "err": "date_invalid"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/validateDate#71",
+      "input": [
+        "2026-11-22",
+        ""
+      ],
+      "output": {
+        "ok": true,
+        "date": "2026-11-22"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/validateDate#72",
+      "input": [
+        "",
+        "2026-11-22"
+      ],
+      "output": {
+        "ok": false,
+        "err": "date_invalid"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/todayISO#73",
+      "input": "2026-11-21T16:00:00.000Z",
+      "output": "2026-11-22",
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/todayISO#74",
+      "input": "2025-12-31T16:00:00.000Z",
+      "output": "2026-01-01",
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/todayISO#75",
+      "input": "2024-02-28T16:00:00.000Z",
+      "output": "2024-02-29",
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/monthKey#76",
+      "input": "2026-11-22",
+      "output": "2026-11",
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/monthKey#77",
+      "input": "2026-02-30",
+      "output": "",
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/monthKey#78",
+      "input": "2026-1-1",
+      "output": "",
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/monthKey#79",
+      "input": "",
+      "output": "",
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/monthKey#80",
+      "input": null,
+      "output": "",
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/addMonthsISO#81",
+      "input": [
+        "2026-01-31",
+        1
+      ],
+      "output": "2026-02-28",
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/addMonthsISO#82",
+      "input": [
+        "2026-01-31",
+        2
+      ],
+      "output": "2026-03-31",
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/addMonthsISO#83",
+      "input": [
+        "2024-02-29",
+        12
+      ],
+      "output": "2025-02-28",
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/addMonthsISO#84",
+      "input": [
+        "2026-12-31",
+        1
+      ],
+      "output": "2027-01-31",
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/addMonthsISO#85",
+      "input": [
+        "2026-06-15",
+        -6
+      ],
+      "output": "2025-12-15",
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/addMonthsISO#86",
+      "input": [
+        "2026-06-15",
+        0
+      ],
+      "output": "2026-06-15",
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/addMonthsISO#87",
+      "input": [
+        "2026-02-30",
+        1
+      ],
+      "output": "",
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/addMonthsISO#88",
+      "input": [
+        "x",
+        1
+      ],
+      "output": "",
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/validateEntry#89",
+      "input": [
+        {
+          "type": "expense",
+          "amountFen": 3850,
+          "categoryId": "food",
+          "date": "2026-11-22"
+        },
+        "2026-11-22"
+      ],
+      "output": {
+        "ok": true
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/validateEntry#90",
+      "input": [
+        {
+          "type": "income",
+          "amountFen": 100000,
+          "categoryId": "salary",
+          "date": "2026-11-22"
+        },
+        "2026-11-22"
+      ],
+      "output": {
+        "ok": true
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/validateEntry#91",
+      "input": [
+        {
+          "type": "expense",
+          "amountFen": 0,
+          "categoryId": "food",
+          "date": "2026-11-22"
+        },
+        "2026-11-22"
+      ],
+      "output": {
+        "ok": false,
+        "err": "amount_range"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/validateEntry#92",
+      "input": [
+        {
+          "type": "expense",
+          "amountFen": 3850,
+          "categoryId": "food",
+          "date": "2026-11-23"
+        },
+        "2026-11-22"
+      ],
+      "output": {
+        "ok": false,
+        "err": "date_future"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/validateEntry#93",
+      "input": [
+        {
+          "type": "expense",
+          "amountFen": 3850,
+          "categoryId": "food",
+          "date": "2026-02-30"
+        },
+        "2026-11-22"
+      ],
+      "output": {
+        "ok": false,
+        "err": "date_invalid"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/validateEntry#94",
+      "input": [
+        {
+          "type": "expense",
+          "amountFen": 3850,
+          "categoryId": "food",
+          "date": "2026-11-22",
+          "note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        },
+        "2026-11-22"
+      ],
+      "output": {
+        "ok": false,
+        "err": "note_too_long"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/validateEntry#95",
+      "input": [
+        {
+          "type": "expense",
+          "amountFen": 3850,
+          "categoryId": "nope",
+          "date": "2026-11-22"
+        },
+        "2026-11-22"
+      ],
+      "output": {
+        "ok": false,
+        "err": "category_invalid"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/validateEntry#96",
+      "input": [
+        {
+          "type": "expense",
+          "amountFen": 3850,
+          "date": "2026-11-22"
+        },
+        "2026-11-22"
+      ],
+      "output": {
+        "ok": true
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/validateEntry#97",
+      "input": [
+        {
+          "amountFen": 3850,
+          "date": "2026-11-22"
+        },
+        "2026-11-22"
+      ],
+      "output": {
+        "ok": true
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/isReadableEntry#98",
+      "input": {
+        "id": "e1",
+        "type": "expense",
+        "amountFen": 3850,
+        "categoryId": "food",
+        "date": "2026-11-22",
+        "note": "",
+        "source": "manual",
+        "edited": false,
+        "rawText": "",
+        "createdAt": 100
+      },
+      "output": true,
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/isReadableEntry#99",
+      "input": {
+        "id": "e1",
+        "type": "expense",
+        "amountFen": "3850",
+        "categoryId": "food",
+        "date": "2026-11-22",
+        "note": "",
+        "source": "manual",
+        "edited": false,
+        "rawText": "",
+        "createdAt": 100
+      },
+      "output": true,
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/isReadableEntry#100",
+      "input": {
+        "id": "",
+        "type": "expense",
+        "amountFen": 3850,
+        "categoryId": "food",
+        "date": "2026-11-22",
+        "note": "",
+        "source": "manual",
+        "edited": false,
+        "rawText": "",
+        "createdAt": 100
+      },
+      "output": false,
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/isReadableEntry#101",
+      "input": {
+        "id": "e1",
+        "type": "x",
+        "amountFen": 3850,
+        "categoryId": "food",
+        "date": "2026-11-22",
+        "note": "",
+        "source": "manual",
+        "edited": false,
+        "rawText": "",
+        "createdAt": 100
+      },
+      "output": false,
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/isReadableEntry#102",
+      "input": {
+        "id": "e1",
+        "type": "expense",
+        "amountFen": 3850,
+        "categoryId": "food",
+        "date": "2026-11-22",
+        "note": "",
+        "source": "manual",
+        "edited": false,
+        "rawText": "",
+        "createdAt": -1
+      },
+      "output": false,
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/isReadableEntry#103",
+      "input": {
+        "id": "e1",
+        "type": "expense",
+        "amountFen": 0,
+        "categoryId": "food",
+        "date": "2026-11-22",
+        "note": "",
+        "source": "manual",
+        "edited": false,
+        "rawText": "",
+        "createdAt": 100
+      },
+      "output": false,
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/isReadableEntry#104",
+      "input": null,
+      "output": false,
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/isReadableEntry#105",
+      "input": "x",
+      "output": false,
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/isReadableEntries#106",
+      "input": [
+        {
+          "id": "e1",
+          "type": "expense",
+          "amountFen": 3850,
+          "categoryId": "food",
+          "date": "2026-11-22",
+          "note": "",
+          "source": "manual",
+          "edited": false,
+          "rawText": "",
+          "createdAt": 100
+        }
+      ],
+      "output": true,
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/isReadableEntries#107",
+      "input": [
+        {
+          "id": "e1",
+          "type": "expense",
+          "amountFen": 3850,
+          "categoryId": "food",
+          "date": "2026-11-22",
+          "note": "",
+          "source": "manual",
+          "edited": false,
+          "rawText": "",
+          "createdAt": 100
+        },
+        {
+          "id": "e1",
+          "type": "expense",
+          "amountFen": 3850,
+          "categoryId": "food",
+          "date": "2026-11-22",
+          "note": "",
+          "source": "manual",
+          "edited": false,
+          "rawText": "",
+          "createdAt": 100
+        }
+      ],
+      "output": false,
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/isReadableEntries#108",
+      "input": null,
+      "output": false,
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/isReadableEntries#109",
+      "input": "x",
+      "output": false,
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/isValidSummaryEntry#110",
+      "input": {
+        "id": "e1",
+        "type": "expense",
+        "amountFen": 3850,
+        "categoryId": "food",
+        "date": "2026-11-22",
+        "note": "",
+        "source": "manual",
+        "edited": false,
+        "rawText": "",
+        "createdAt": 100
+      },
+      "output": true,
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/isValidSummaryEntry#111",
+      "input": {
+        "id": "e1",
+        "type": "expense",
+        "amountFen": "3850",
+        "categoryId": "food",
+        "date": "2026-11-22",
+        "note": "",
+        "source": "manual",
+        "edited": false,
+        "rawText": "",
+        "createdAt": 100
+      },
+      "output": false,
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/isValidSummaryEntry#112",
+      "input": {
+        "id": "e1",
+        "type": "expense",
+        "amountFen": 3850,
+        "categoryId": "food",
+        "date": "2026-02-30",
+        "note": "",
+        "source": "manual",
+        "edited": false,
+        "rawText": "",
+        "createdAt": 100
+      },
+      "output": false,
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/isValidSummaryEntry#113",
+      "input": {
+        "id": "e1",
+        "type": "expense",
+        "amountFen": 0,
+        "categoryId": "food",
+        "date": "2026-11-22",
+        "note": "",
+        "source": "manual",
+        "edited": false,
+        "rawText": "",
+        "createdAt": 100
+      },
+      "output": false,
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/isValidSummaryEntry#114",
+      "input": null,
+      "output": false,
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/makeEntry#115",
+      "input": {
+        "type": "expense",
+        "amountFen": 3850,
+        "categoryId": "food",
+        "date": "2026-11-22",
+        "now": 1000,
+        "id": "e1"
+      },
+      "output": {
+        "id": "e1",
+        "type": "expense",
+        "amountFen": 3850,
+        "categoryId": "food",
+        "date": "2026-11-22",
+        "note": "",
+        "source": "manual",
+        "edited": false,
+        "rawText": "",
+        "createdAt": 1000
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/makeEntry#116",
+      "input": {
+        "type": "income",
+        "amountFen": 100000,
+        "categoryId": "salary",
+        "date": "2026-11-22",
+        "now": 1000,
+        "id": "e2"
+      },
+      "output": {
+        "id": "e2",
+        "type": "income",
+        "amountFen": 100000,
+        "categoryId": "salary",
+        "date": "2026-11-22",
+        "note": "",
+        "source": "manual",
+        "edited": false,
+        "rawText": "",
+        "createdAt": 1000
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/makeEntry#117",
+      "input": {
+        "type": "expense",
+        "amountFen": 3850,
+        "categoryId": "nope",
+        "date": "2026-11-22",
+        "now": 1000,
+        "id": "e3"
+      },
+      "output": {
+        "id": "e3",
+        "type": "expense",
+        "amountFen": 3850,
+        "categoryId": "otherExpense",
+        "date": "2026-11-22",
+        "note": "",
+        "source": "manual",
+        "edited": false,
+        "rawText": "",
+        "createdAt": 1000
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/makeEntry#118",
+      "input": {
+        "type": "expense",
+        "amountFen": 3850,
+        "categoryId": "food",
+        "date": "2026-11-22",
+        "source": "voice",
+        "now": 1000,
+        "id": "e4"
+      },
+      "output": {
+        "id": "e4",
+        "type": "expense",
+        "amountFen": 3850,
+        "categoryId": "food",
+        "date": "2026-11-22",
+        "note": "",
+        "source": "voice",
+        "edited": false,
+        "rawText": "",
+        "createdAt": 1000
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/makeEntry#119",
+      "input": {
+        "type": "expense",
+        "amountFen": 3850,
+        "categoryId": "food",
+        "date": "2026-11-22",
+        "source": "image",
+        "now": 1000,
+        "id": "e5"
+      },
+      "output": {
+        "id": "e5",
+        "type": "expense",
+        "amountFen": 3850,
+        "categoryId": "food",
+        "date": "2026-11-22",
+        "note": "",
+        "source": "image",
+        "edited": false,
+        "rawText": "",
+        "createdAt": 1000
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/makeEntry#120",
+      "input": {
+        "type": "expense",
+        "amountFen": 3850,
+        "categoryId": "food",
+        "date": "2026-11-22",
+        "source": "x",
+        "now": 1000,
+        "id": "e6"
+      },
+      "output": {
+        "id": "e6",
+        "type": "expense",
+        "amountFen": 3850,
+        "categoryId": "food",
+        "date": "2026-11-22",
+        "note": "",
+        "source": "manual",
+        "edited": false,
+        "rawText": "",
+        "createdAt": 1000
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/makeEntry#121",
+      "input": {
+        "type": "expense",
+        "amountFen": 3850,
+        "categoryId": "food",
+        "date": "2026-11-22",
+        "note": "备注",
+        "now": 1000,
+        "id": "e7"
+      },
+      "output": {
+        "id": "e7",
+        "type": "expense",
+        "amountFen": 3850,
+        "categoryId": "food",
+        "date": "2026-11-22",
+        "note": "备注",
+        "source": "manual",
+        "edited": false,
+        "rawText": "",
+        "createdAt": 1000
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/makeEntry#122",
+      "input": {
+        "type": "expense",
+        "amountFen": 0,
+        "categoryId": "food",
+        "date": "2026-11-22",
+        "now": 1000,
+        "id": "e8"
+      },
+      "output": null,
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/makeEntry#123",
+      "input": {
+        "type": "expense",
+        "amountFen": 3850,
+        "categoryId": "food",
+        "date": "2026-02-30",
+        "now": 1000,
+        "id": "e9"
+      },
+      "output": null,
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/makeEntry#124",
+      "input": {
+        "type": "expense",
+        "amountFen": 3850,
+        "categoryId": "food",
+        "date": "2026-11-22",
+        "now": 1000,
+        "id": "e10",
+        "rawText": "原文"
+      },
+      "output": {
+        "id": "e10",
+        "type": "expense",
+        "amountFen": 3850,
+        "categoryId": "food",
+        "date": "2026-11-22",
+        "note": "",
+        "source": "manual",
+        "edited": false,
+        "rawText": "原文",
+        "createdAt": 1000
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/editEntry#125",
+      "input": {
+        "entry": {
+          "id": "e1",
+          "type": "expense",
+          "amountFen": 3850,
+          "categoryId": "food",
+          "date": "2026-11-22",
+          "note": "",
+          "source": "manual",
+          "edited": false,
+          "rawText": "",
+          "createdAt": 100
+        },
+        "patch": {
+          "amountFen": 4000
+        }
+      },
+      "output": {
+        "id": "e1",
+        "type": "expense",
+        "amountFen": 4000,
+        "categoryId": "food",
+        "date": "2026-11-22",
+        "note": "",
+        "source": "manual",
+        "edited": true,
+        "rawText": "",
+        "createdAt": 100
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/editEntry#126",
+      "input": {
+        "entry": {
+          "id": "e1",
+          "type": "expense",
+          "amountFen": 3850,
+          "categoryId": "food",
+          "date": "2026-11-22",
+          "note": "",
+          "source": "manual",
+          "edited": false,
+          "rawText": "",
+          "createdAt": 100
+        },
+        "patch": {
+          "amountFen": 0
+        }
+      },
+      "output": {
+        "id": "e1",
+        "type": "expense",
+        "amountFen": 3850,
+        "categoryId": "food",
+        "date": "2026-11-22",
+        "note": "",
+        "source": "manual",
+        "edited": true,
+        "rawText": "",
+        "createdAt": 100
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/editEntry#127",
+      "input": {
+        "entry": {
+          "id": "e1",
+          "type": "expense",
+          "amountFen": 3850,
+          "categoryId": "food",
+          "date": "2026-11-22",
+          "note": "",
+          "source": "manual",
+          "edited": false,
+          "rawText": "",
+          "createdAt": 100
+        },
+        "patch": {
+          "categoryId": "nope"
+        }
+      },
+      "output": {
+        "id": "e1",
+        "type": "expense",
+        "amountFen": 3850,
+        "categoryId": "otherExpense",
+        "date": "2026-11-22",
+        "note": "",
+        "source": "manual",
+        "edited": true,
+        "rawText": "",
+        "createdAt": 100
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/editEntry#128",
+      "input": {
+        "entry": {
+          "id": "e1",
+          "type": "expense",
+          "amountFen": 3850,
+          "categoryId": "food",
+          "date": "2026-11-22",
+          "note": "",
+          "source": "manual",
+          "edited": false,
+          "rawText": "",
+          "createdAt": 100
+        },
+        "patch": {
+          "date": "2026-02-30"
+        }
+      },
+      "output": {
+        "id": "e1",
+        "type": "expense",
+        "amountFen": 3850,
+        "categoryId": "food",
+        "date": "2026-11-22",
+        "note": "",
+        "source": "manual",
+        "edited": true,
+        "rawText": "",
+        "createdAt": 100
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/editEntry#129",
+      "input": {
+        "entry": {
+          "id": "e1",
+          "type": "expense",
+          "amountFen": 3850,
+          "categoryId": "food",
+          "date": "2026-11-22",
+          "note": "",
+          "source": "manual",
+          "edited": false,
+          "rawText": "",
+          "createdAt": 100
+        },
+        "patch": {
+          "date": "2026-11-23"
+        }
+      },
+      "output": {
+        "id": "e1",
+        "type": "expense",
+        "amountFen": 3850,
+        "categoryId": "food",
+        "date": "2026-11-23",
+        "note": "",
+        "source": "manual",
+        "edited": true,
+        "rawText": "",
+        "createdAt": 100
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/editEntry#130",
+      "input": {
+        "entry": {
+          "id": "e1",
+          "type": "expense",
+          "amountFen": 3850,
+          "categoryId": "food",
+          "date": "2026-11-22",
+          "note": "",
+          "source": "manual",
+          "edited": false,
+          "rawText": "",
+          "createdAt": 100
+        },
+        "patch": {
+          "note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        }
+      },
+      "output": {
+        "id": "e1",
+        "type": "expense",
+        "amountFen": 3850,
+        "categoryId": "food",
+        "date": "2026-11-22",
+        "note": "",
+        "source": "manual",
+        "edited": true,
+        "rawText": "",
+        "createdAt": 100
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/editEntry#131",
+      "input": {
+        "entry": {
+          "id": "e1",
+          "type": "expense",
+          "amountFen": 3850,
+          "categoryId": "food",
+          "date": "2026-11-22",
+          "note": "",
+          "source": "manual",
+          "edited": false,
+          "rawText": "",
+          "createdAt": 100
+        },
+        "patch": {
+          "type": "income"
+        }
+      },
+      "output": {
+        "id": "e1",
+        "type": "income",
+        "amountFen": 3850,
+        "categoryId": "food",
+        "date": "2026-11-22",
+        "note": "",
+        "source": "manual",
+        "edited": true,
+        "rawText": "",
+        "createdAt": 100
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/editEntry#132",
+      "input": {
+        "entry": {
+          "id": "e1",
+          "type": "expense",
+          "amountFen": 3850,
+          "categoryId": "food",
+          "date": "2026-11-22",
+          "note": "",
+          "source": "manual",
+          "edited": false,
+          "rawText": "",
+          "createdAt": 100
+        },
+        "patch": null
+      },
+      "output": {
+        "id": "e1",
+        "type": "expense",
+        "amountFen": 3850,
+        "categoryId": "food",
+        "date": "2026-11-22",
+        "note": "",
+        "source": "manual",
+        "edited": true,
+        "rawText": "",
+        "createdAt": 100
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/entryListOrder#133",
+      "input": [
+        {
+          "id": "e1",
+          "type": "expense",
+          "amountFen": 3850,
+          "categoryId": "food",
+          "date": "2026-11-22",
+          "note": "",
+          "source": "manual",
+          "edited": false,
+          "rawText": "",
+          "createdAt": 100
+        },
+        {
+          "id": "e2",
+          "type": "expense",
+          "amountFen": 2000,
+          "categoryId": "transport",
+          "date": "2026-11-22",
+          "note": "",
+          "source": "manual",
+          "edited": false,
+          "rawText": "",
+          "createdAt": 200
+        },
+        {
+          "id": "e3",
+          "type": "expense",
+          "amountFen": 1500,
+          "categoryId": "food",
+          "date": "2026-11-21",
+          "note": "",
+          "source": "manual",
+          "edited": false,
+          "rawText": "",
+          "createdAt": 300
+        },
+        {
+          "id": "e4",
+          "type": "income",
+          "amountFen": 500000,
+          "categoryId": "salary",
+          "date": "2026-11-01",
+          "note": "",
+          "source": "manual",
+          "edited": false,
+          "rawText": "",
+          "createdAt": 400
+        },
+        {
+          "id": "e5",
+          "type": "expense",
+          "amountFen": 1000,
+          "categoryId": "shopping",
+          "date": "2025-12-31",
+          "note": "",
+          "source": "manual",
+          "edited": false,
+          "rawText": "",
+          "createdAt": 500
+        }
+      ],
+      "output": [
+        "e2",
+        "e1",
+        "e3",
+        "e4",
+        "e5"
+      ],
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/groupByDate#134",
+      "input": [
+        {
+          "id": "e1",
+          "type": "expense",
+          "amountFen": 3850,
+          "categoryId": "food",
+          "date": "2026-11-22",
+          "note": "",
+          "source": "manual",
+          "edited": false,
+          "rawText": "",
+          "createdAt": 100
+        },
+        {
+          "id": "e2",
+          "type": "expense",
+          "amountFen": 2000,
+          "categoryId": "transport",
+          "date": "2026-11-22",
+          "note": "",
+          "source": "manual",
+          "edited": false,
+          "rawText": "",
+          "createdAt": 200
+        },
+        {
+          "id": "e3",
+          "type": "expense",
+          "amountFen": 1500,
+          "categoryId": "food",
+          "date": "2026-11-21",
+          "note": "",
+          "source": "manual",
+          "edited": false,
+          "rawText": "",
+          "createdAt": 300
+        },
+        {
+          "id": "e4",
+          "type": "income",
+          "amountFen": 500000,
+          "categoryId": "salary",
+          "date": "2026-11-01",
+          "note": "",
+          "source": "manual",
+          "edited": false,
+          "rawText": "",
+          "createdAt": 400
+        },
+        {
+          "id": "e5",
+          "type": "expense",
+          "amountFen": 1000,
+          "categoryId": "shopping",
+          "date": "2025-12-31",
+          "note": "",
+          "source": "manual",
+          "edited": false,
+          "rawText": "",
+          "createdAt": 500
+        }
+      ],
+      "output": [
+        {
+          "date": "2026-11-22",
+          "key": "today",
+          "items": [
+            "e2",
+            "e1"
+          ],
+          "expenseFen": 5850,
+          "count": 2
+        },
+        {
+          "date": "2026-11-21",
+          "key": "yesterday",
+          "items": [
+            "e3"
+          ],
+          "expenseFen": 1500,
+          "count": 1
+        },
+        {
+          "date": "2026-11-01",
+          "key": "date",
+          "items": [
+            "e4"
+          ],
+          "expenseFen": 0,
+          "count": 1
+        },
+        {
+          "date": "2025-12-31",
+          "key": "dateWithYear",
+          "items": [
+            "e5"
+          ],
+          "expenseFen": 1000,
+          "count": 1
+        }
+      ],
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/monthEntries#135",
+      "input": [
+        [
+          {
+            "id": "e1",
+            "type": "expense",
+            "amountFen": 3850,
+            "categoryId": "food",
+            "date": "2026-11-22",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 100
+          },
+          {
+            "id": "e2",
+            "type": "expense",
+            "amountFen": 2000,
+            "categoryId": "transport",
+            "date": "2026-11-22",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 200
+          },
+          {
+            "id": "e3",
+            "type": "expense",
+            "amountFen": 1500,
+            "categoryId": "food",
+            "date": "2026-11-21",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 300
+          },
+          {
+            "id": "e4",
+            "type": "income",
+            "amountFen": 500000,
+            "categoryId": "salary",
+            "date": "2026-11-01",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 400
+          },
+          {
+            "id": "e5",
+            "type": "expense",
+            "amountFen": 1000,
+            "categoryId": "shopping",
+            "date": "2025-12-31",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 500
+          }
+        ],
+        "2026-11"
+      ],
+      "output": [
+        "e1",
+        "e2",
+        "e3",
+        "e4"
+      ],
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/monthEntries#136",
+      "input": [
+        [
+          {
+            "id": "e1",
+            "type": "expense",
+            "amountFen": 3850,
+            "categoryId": "food",
+            "date": "2026-11-22",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 100
+          },
+          {
+            "id": "e2",
+            "type": "expense",
+            "amountFen": 2000,
+            "categoryId": "transport",
+            "date": "2026-11-22",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 200
+          },
+          {
+            "id": "e3",
+            "type": "expense",
+            "amountFen": 1500,
+            "categoryId": "food",
+            "date": "2026-11-21",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 300
+          },
+          {
+            "id": "e4",
+            "type": "income",
+            "amountFen": 500000,
+            "categoryId": "salary",
+            "date": "2026-11-01",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 400
+          },
+          {
+            "id": "e5",
+            "type": "expense",
+            "amountFen": 1000,
+            "categoryId": "shopping",
+            "date": "2025-12-31",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 500
+          }
+        ],
+        "2026-12"
+      ],
+      "output": [],
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/monthEntries#137",
+      "input": [
+        [
+          {
+            "id": "e1",
+            "type": "expense",
+            "amountFen": 3850,
+            "categoryId": "food",
+            "date": "2026-11-22",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 100
+          },
+          {
+            "id": "e2",
+            "type": "expense",
+            "amountFen": 2000,
+            "categoryId": "transport",
+            "date": "2026-11-22",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 200
+          },
+          {
+            "id": "e3",
+            "type": "expense",
+            "amountFen": 1500,
+            "categoryId": "food",
+            "date": "2026-11-21",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 300
+          },
+          {
+            "id": "e4",
+            "type": "income",
+            "amountFen": 500000,
+            "categoryId": "salary",
+            "date": "2026-11-01",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 400
+          },
+          {
+            "id": "e5",
+            "type": "expense",
+            "amountFen": 1000,
+            "categoryId": "shopping",
+            "date": "2025-12-31",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 500
+          }
+        ],
+        "bad"
+      ],
+      "output": [],
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/monthEntries#138",
+      "input": [
+        [
+          {
+            "id": "e1",
+            "type": "expense",
+            "amountFen": 3850,
+            "categoryId": "food",
+            "date": "2026-11-22",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 100
+          },
+          {
+            "id": "e2",
+            "type": "expense",
+            "amountFen": 2000,
+            "categoryId": "transport",
+            "date": "2026-11-22",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 200
+          },
+          {
+            "id": "e3",
+            "type": "expense",
+            "amountFen": 1500,
+            "categoryId": "food",
+            "date": "2026-11-21",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 300
+          },
+          {
+            "id": "e4",
+            "type": "income",
+            "amountFen": 500000,
+            "categoryId": "salary",
+            "date": "2026-11-01",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 400
+          },
+          {
+            "id": "e5",
+            "type": "expense",
+            "amountFen": 1000,
+            "categoryId": "shopping",
+            "date": "2025-12-31",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 500
+          }
+        ],
+        ""
+      ],
+      "output": [],
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/monthSummary#139",
+      "input": [
+        [
+          {
+            "id": "e1",
+            "type": "expense",
+            "amountFen": 3850,
+            "categoryId": "food",
+            "date": "2026-11-22",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 100
+          },
+          {
+            "id": "e2",
+            "type": "expense",
+            "amountFen": 2000,
+            "categoryId": "transport",
+            "date": "2026-11-22",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 200
+          },
+          {
+            "id": "e3",
+            "type": "expense",
+            "amountFen": 1500,
+            "categoryId": "food",
+            "date": "2026-11-21",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 300
+          },
+          {
+            "id": "e4",
+            "type": "income",
+            "amountFen": 500000,
+            "categoryId": "salary",
+            "date": "2026-11-01",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 400
+          },
+          {
+            "id": "e5",
+            "type": "expense",
+            "amountFen": 1000,
+            "categoryId": "shopping",
+            "date": "2025-12-31",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 500
+          }
+        ],
+        "2026-11"
+      ],
+      "output": {
+        "expenseFen": 7350,
+        "incomeFen": 500000,
+        "balanceFen": 492650,
+        "count": 4
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/monthSummary#140",
+      "input": [
+        [
+          {
+            "id": "e1",
+            "type": "expense",
+            "amountFen": 3850,
+            "categoryId": "food",
+            "date": "2026-11-22",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 100
+          },
+          {
+            "id": "e2",
+            "type": "expense",
+            "amountFen": 2000,
+            "categoryId": "transport",
+            "date": "2026-11-22",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 200
+          },
+          {
+            "id": "e3",
+            "type": "expense",
+            "amountFen": 1500,
+            "categoryId": "food",
+            "date": "2026-11-21",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 300
+          },
+          {
+            "id": "e4",
+            "type": "income",
+            "amountFen": 500000,
+            "categoryId": "salary",
+            "date": "2026-11-01",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 400
+          },
+          {
+            "id": "e5",
+            "type": "expense",
+            "amountFen": 1000,
+            "categoryId": "shopping",
+            "date": "2025-12-31",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 500
+          }
+        ],
+        "2026-12"
+      ],
+      "output": {
+        "expenseFen": 0,
+        "incomeFen": 0,
+        "balanceFen": 0,
+        "count": 0
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/monthSummary#141",
+      "input": [
+        [
+          {
+            "id": "e1",
+            "type": "expense",
+            "amountFen": 3850,
+            "categoryId": "food",
+            "date": "2026-11-22",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 100
+          },
+          {
+            "id": "e2",
+            "type": "expense",
+            "amountFen": 2000,
+            "categoryId": "transport",
+            "date": "2026-11-22",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 200
+          },
+          {
+            "id": "e3",
+            "type": "expense",
+            "amountFen": 1500,
+            "categoryId": "food",
+            "date": "2026-11-21",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 300
+          },
+          {
+            "id": "e4",
+            "type": "income",
+            "amountFen": 500000,
+            "categoryId": "salary",
+            "date": "2026-11-01",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 400
+          },
+          {
+            "id": "e5",
+            "type": "expense",
+            "amountFen": 1000,
+            "categoryId": "shopping",
+            "date": "2025-12-31",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 500
+          }
+        ],
+        "bad"
+      ],
+      "output": {
+        "expenseFen": 0,
+        "incomeFen": 0,
+        "balanceFen": 0,
+        "count": 0
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/daySummary#142",
+      "input": [
+        [
+          {
+            "id": "e1",
+            "type": "expense",
+            "amountFen": 3850,
+            "categoryId": "food",
+            "date": "2026-11-22",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 100
+          },
+          {
+            "id": "e2",
+            "type": "expense",
+            "amountFen": 2000,
+            "categoryId": "transport",
+            "date": "2026-11-22",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 200
+          },
+          {
+            "id": "e3",
+            "type": "expense",
+            "amountFen": 1500,
+            "categoryId": "food",
+            "date": "2026-11-21",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 300
+          },
+          {
+            "id": "e4",
+            "type": "income",
+            "amountFen": 500000,
+            "categoryId": "salary",
+            "date": "2026-11-01",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 400
+          },
+          {
+            "id": "e5",
+            "type": "expense",
+            "amountFen": 1000,
+            "categoryId": "shopping",
+            "date": "2025-12-31",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 500
+          }
+        ],
+        "2026-11-22"
+      ],
+      "output": {
+        "expenseFen": 5850,
+        "incomeFen": 0,
+        "count": 2
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/daySummary#143",
+      "input": [
+        [
+          {
+            "id": "e1",
+            "type": "expense",
+            "amountFen": 3850,
+            "categoryId": "food",
+            "date": "2026-11-22",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 100
+          },
+          {
+            "id": "e2",
+            "type": "expense",
+            "amountFen": 2000,
+            "categoryId": "transport",
+            "date": "2026-11-22",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 200
+          },
+          {
+            "id": "e3",
+            "type": "expense",
+            "amountFen": 1500,
+            "categoryId": "food",
+            "date": "2026-11-21",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 300
+          },
+          {
+            "id": "e4",
+            "type": "income",
+            "amountFen": 500000,
+            "categoryId": "salary",
+            "date": "2026-11-01",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 400
+          },
+          {
+            "id": "e5",
+            "type": "expense",
+            "amountFen": 1000,
+            "categoryId": "shopping",
+            "date": "2025-12-31",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 500
+          }
+        ],
+        "2026-11-21"
+      ],
+      "output": {
+        "expenseFen": 1500,
+        "incomeFen": 0,
+        "count": 1
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/daySummary#144",
+      "input": [
+        [
+          {
+            "id": "e1",
+            "type": "expense",
+            "amountFen": 3850,
+            "categoryId": "food",
+            "date": "2026-11-22",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 100
+          },
+          {
+            "id": "e2",
+            "type": "expense",
+            "amountFen": 2000,
+            "categoryId": "transport",
+            "date": "2026-11-22",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 200
+          },
+          {
+            "id": "e3",
+            "type": "expense",
+            "amountFen": 1500,
+            "categoryId": "food",
+            "date": "2026-11-21",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 300
+          },
+          {
+            "id": "e4",
+            "type": "income",
+            "amountFen": 500000,
+            "categoryId": "salary",
+            "date": "2026-11-01",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 400
+          },
+          {
+            "id": "e5",
+            "type": "expense",
+            "amountFen": 1000,
+            "categoryId": "shopping",
+            "date": "2025-12-31",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 500
+          }
+        ],
+        "bad"
+      ],
+      "output": {
+        "expenseFen": 0,
+        "incomeFen": 0,
+        "count": 0
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/daySummary#145",
+      "input": [
+        [
+          {
+            "id": "e1",
+            "type": "expense",
+            "amountFen": 3850,
+            "categoryId": "food",
+            "date": "2026-11-22",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 100
+          },
+          {
+            "id": "e2",
+            "type": "expense",
+            "amountFen": 2000,
+            "categoryId": "transport",
+            "date": "2026-11-22",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 200
+          },
+          {
+            "id": "e3",
+            "type": "expense",
+            "amountFen": 1500,
+            "categoryId": "food",
+            "date": "2026-11-21",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 300
+          },
+          {
+            "id": "e4",
+            "type": "income",
+            "amountFen": 500000,
+            "categoryId": "salary",
+            "date": "2026-11-01",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 400
+          },
+          {
+            "id": "e5",
+            "type": "expense",
+            "amountFen": 1000,
+            "categoryId": "shopping",
+            "date": "2025-12-31",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 500
+          }
+        ],
+        ""
+      ],
+      "output": {
+        "expenseFen": 0,
+        "incomeFen": 0,
+        "count": 0
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/categoryShare#146",
+      "input": [
+        [
+          {
+            "id": "e1",
+            "type": "expense",
+            "amountFen": 3850,
+            "categoryId": "food",
+            "date": "2026-11-22",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 100
+          },
+          {
+            "id": "e2",
+            "type": "expense",
+            "amountFen": 2000,
+            "categoryId": "transport",
+            "date": "2026-11-22",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 200
+          },
+          {
+            "id": "e3",
+            "type": "expense",
+            "amountFen": 1500,
+            "categoryId": "food",
+            "date": "2026-11-21",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 300
+          },
+          {
+            "id": "e4",
+            "type": "income",
+            "amountFen": 500000,
+            "categoryId": "salary",
+            "date": "2026-11-01",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 400
+          },
+          {
+            "id": "e5",
+            "type": "expense",
+            "amountFen": 1000,
+            "categoryId": "shopping",
+            "date": "2025-12-31",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 500
+          }
+        ],
+        "2026-11"
+      ],
+      "output": [
+        {
+          "categoryId": "food",
+          "amountFen": 5350,
+          "count": 2,
+          "percent": 72.8
+        },
+        {
+          "categoryId": "transport",
+          "amountFen": 2000,
+          "count": 1,
+          "percent": 27.2
+        }
+      ],
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/categoryShare#147",
+      "input": [
+        [
+          {
+            "id": "e1",
+            "type": "expense",
+            "amountFen": 3850,
+            "categoryId": "food",
+            "date": "2026-11-22",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 100
+          },
+          {
+            "id": "e2",
+            "type": "expense",
+            "amountFen": 2000,
+            "categoryId": "transport",
+            "date": "2026-11-22",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 200
+          },
+          {
+            "id": "e3",
+            "type": "expense",
+            "amountFen": 1500,
+            "categoryId": "food",
+            "date": "2026-11-21",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 300
+          },
+          {
+            "id": "e4",
+            "type": "income",
+            "amountFen": 500000,
+            "categoryId": "salary",
+            "date": "2026-11-01",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 400
+          },
+          {
+            "id": "e5",
+            "type": "expense",
+            "amountFen": 1000,
+            "categoryId": "shopping",
+            "date": "2025-12-31",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 500
+          }
+        ],
+        "2026-11",
+        "income"
+      ],
+      "output": [
+        {
+          "categoryId": "salary",
+          "amountFen": 500000,
+          "count": 1,
+          "percent": 100
+        }
+      ],
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/categoryShare#148",
+      "input": [
+        [
+          {
+            "id": "e1",
+            "type": "expense",
+            "amountFen": 3850,
+            "categoryId": "food",
+            "date": "2026-11-22",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 100
+          },
+          {
+            "id": "e2",
+            "type": "expense",
+            "amountFen": 2000,
+            "categoryId": "transport",
+            "date": "2026-11-22",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 200
+          },
+          {
+            "id": "e3",
+            "type": "expense",
+            "amountFen": 1500,
+            "categoryId": "food",
+            "date": "2026-11-21",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 300
+          },
+          {
+            "id": "e4",
+            "type": "income",
+            "amountFen": 500000,
+            "categoryId": "salary",
+            "date": "2026-11-01",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 400
+          },
+          {
+            "id": "e5",
+            "type": "expense",
+            "amountFen": 1000,
+            "categoryId": "shopping",
+            "date": "2025-12-31",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 500
+          }
+        ],
+        "2026-12"
+      ],
+      "output": [],
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/mergeCategoryShare#149",
+      "input": [
+        {
+          "categoryId": "food",
+          "amountFen": 5350,
+          "count": 2,
+          "percent": 72.8
+        },
+        {
+          "categoryId": "transport",
+          "amountFen": 2000,
+          "count": 1,
+          "percent": 27.2
+        }
+      ],
+      "output": {
+        "top": [
+          {
+            "categoryId": "food",
+            "amountFen": 5350,
+            "count": 2,
+            "percent": 72.8
+          },
+          {
+            "categoryId": "transport",
+            "amountFen": 2000,
+            "count": 1,
+            "percent": 27.2
+          }
+        ],
+        "merged": {
+          "amountFen": 0,
+          "count": 0,
+          "percent": 0,
+          "names": [],
+          "categoryIds": [],
+          "kind": "merged"
+        }
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/mergeCategoryShare#150",
+      "input": [
+        {
+          "categoryId": "shopping",
+          "amountFen": 1000,
+          "count": 1,
+          "percent": 100
+        }
+      ],
+      "output": {
+        "top": [
+          {
+            "categoryId": "shopping",
+            "amountFen": 1000,
+            "count": 1,
+            "percent": 100
+          }
+        ],
+        "merged": {
+          "amountFen": 0,
+          "count": 0,
+          "percent": 0,
+          "names": [],
+          "categoryIds": [],
+          "kind": "merged"
+        }
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/mergeCategoryShare#151",
+      "input": [],
+      "output": {
+        "top": [],
+        "merged": {
+          "amountFen": 0,
+          "count": 0,
+          "percent": 0,
+          "names": [],
+          "categoryIds": [],
+          "kind": "merged"
+        }
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/trendMonths#152",
+      "input": [
+        {
+          "id": "e1",
+          "type": "expense",
+          "amountFen": 3850,
+          "categoryId": "food",
+          "date": "2026-11-22",
+          "note": "",
+          "source": "manual",
+          "edited": false,
+          "rawText": "",
+          "createdAt": 100
+        },
+        {
+          "id": "e2",
+          "type": "expense",
+          "amountFen": 2000,
+          "categoryId": "transport",
+          "date": "2026-11-22",
+          "note": "",
+          "source": "manual",
+          "edited": false,
+          "rawText": "",
+          "createdAt": 200
+        },
+        {
+          "id": "e3",
+          "type": "expense",
+          "amountFen": 1500,
+          "categoryId": "food",
+          "date": "2026-11-21",
+          "note": "",
+          "source": "manual",
+          "edited": false,
+          "rawText": "",
+          "createdAt": 300
+        },
+        {
+          "id": "e4",
+          "type": "income",
+          "amountFen": 500000,
+          "categoryId": "salary",
+          "date": "2026-11-01",
+          "note": "",
+          "source": "manual",
+          "edited": false,
+          "rawText": "",
+          "createdAt": 400
+        },
+        {
+          "id": "e5",
+          "type": "expense",
+          "amountFen": 1000,
+          "categoryId": "shopping",
+          "date": "2025-12-31",
+          "note": "",
+          "source": "manual",
+          "edited": false,
+          "rawText": "",
+          "createdAt": 500
+        }
+      ],
+      "output": [
+        {
+          "monthKey": "2026-06",
+          "expenseFen": 0,
+          "incomeFen": 0
+        },
+        {
+          "monthKey": "2026-07",
+          "expenseFen": 0,
+          "incomeFen": 0
+        },
+        {
+          "monthKey": "2026-08",
+          "expenseFen": 0,
+          "incomeFen": 0
+        },
+        {
+          "monthKey": "2026-09",
+          "expenseFen": 0,
+          "incomeFen": 0
+        },
+        {
+          "monthKey": "2026-10",
+          "expenseFen": 0,
+          "incomeFen": 0
+        },
+        {
+          "monthKey": "2026-11",
+          "expenseFen": 7350,
+          "incomeFen": 500000
+        }
+      ],
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/trendMonths#153",
+      "input": [],
+      "output": [
+        {
+          "monthKey": "2026-06",
+          "expenseFen": 0,
+          "incomeFen": 0
+        },
+        {
+          "monthKey": "2026-07",
+          "expenseFen": 0,
+          "incomeFen": 0
+        },
+        {
+          "monthKey": "2026-08",
+          "expenseFen": 0,
+          "incomeFen": 0
+        },
+        {
+          "monthKey": "2026-09",
+          "expenseFen": 0,
+          "incomeFen": 0
+        },
+        {
+          "monthKey": "2026-10",
+          "expenseFen": 0,
+          "incomeFen": 0
+        },
+        {
+          "monthKey": "2026-11",
+          "expenseFen": 0,
+          "incomeFen": 0
+        }
+      ],
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/trendMonths#154",
+      "input": null,
+      "output": [
+        {
+          "monthKey": "2026-06",
+          "expenseFen": 0,
+          "incomeFen": 0
+        },
+        {
+          "monthKey": "2026-07",
+          "expenseFen": 0,
+          "incomeFen": 0
+        },
+        {
+          "monthKey": "2026-08",
+          "expenseFen": 0,
+          "incomeFen": 0
+        },
+        {
+          "monthKey": "2026-09",
+          "expenseFen": 0,
+          "incomeFen": 0
+        },
+        {
+          "monthKey": "2026-10",
+          "expenseFen": 0,
+          "incomeFen": 0
+        },
+        {
+          "monthKey": "2026-11",
+          "expenseFen": 0,
+          "incomeFen": 0
+        }
+      ],
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/classifyPickFail#155",
+      "input": {
+        "errMsg": "chooseMedia:fail cancel"
+      },
+      "output": "cancel",
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/classifyPickFail#156",
+      "input": {
+        "errMsg": "chooseMedia:fail auth deny"
+      },
+      "output": "denied",
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/classifyPickFail#157",
+      "input": {
+        "errMsg": "chooseMedia:fail permission"
+      },
+      "output": "denied",
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/classifyPickFail#158",
+      "input": {
+        "errMsg": "chooseMedia:fail unknown"
+      },
+      "output": "other",
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/classifyPickFail#159",
+      "input": {},
+      "output": "cancel",
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/classifyPickFail#160",
+      "input": null,
+      "output": "cancel",
+      "kind": "normal"
+    },
+    {
+      "id": "ledger/classifyPickFail#161",
+      "input": {
+        "errMsg": ""
+      },
+      "output": "cancel",
+      "kind": "normal"
+    }
+  ]
+}

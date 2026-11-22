@@ -416,4 +416,110 @@ void main() {
       );
     });
   });
+
+  group('批 2 · 跨进程 id 唯一性（D-B2-01 走查缺陷回归）', () {
+    // ⚠️ 缺陷背景（2026-11-22 V4 断网复验实测发现）：旧 `_nextId()` 每进程
+    //    从 `m1` 重计数 → 重启后与已装载历史的 `m1` 撞 id → LLM 失败接管的
+    //    `_find(id)` **首命中历史旧条目** → 把历史里的「记一笔午餐 35」当新
+    //    消息重放解析并**重复落库**（设备账本多出一笔 ¥35）。
+    testWidgets('失败接管不重放历史旧句：历史 m1 与新消息不撞 id', (tester) async {
+      final history = _FakeHistorySource(<ChatHistoryEntry>[
+        ChatHistoryEntry(
+          id: 'm1',
+          role: 'user',
+          text: '记一笔午餐 35',
+          createdAt: DateTime(2026, 11, 22, 16, 24),
+        ),
+        ChatHistoryEntry(
+          id: 'm3',
+          role: 'agent',
+          text: '本地规则模式（能力受限）已识别：已记一笔支出 · ¥35.00。已经记上了。',
+          createdAt: DateTime(2026, 11, 22, 16, 24, 1),
+        ),
+      ]);
+      final llm = ScriptedLlmClient(
+        responses: <List<LlmEvent>>[
+          <LlmEvent>[const Fail(LlmError.network)],
+        ],
+      );
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            llmClientProvider.overrideWithValue(llm),
+            keyStoreProvider.overrideWithValue(FakeKeyStore('sk-test')),
+            chatHistoryProvider.overrideWithValue(history),
+          ],
+          child: const CcHelperApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('记一笔午餐 35'), findsOneWidget, reason: '历史先装载');
+
+      // 发一条与任何句式都不匹配的英文 → LLM 断网失败 → 规则接管。
+      await tester.enterText(find.byKey(const Key('chat-input')), 'test offline 1');
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('chat-send-button')));
+      await tester.pumpAndSettle();
+
+      expect(llm.callCount, 1);
+      // 接管应答针对**新消息原文**（覆盖不到 → 如实说明），不是历史旧句。
+      expect(find.textContaining('理解不了'), findsOneWidget);
+      // 缺陷签名（旧版实测形态）：带降级前缀的「已记一笔支出」接管回复。
+      expect(
+        find.textContaining('已切本地规则模式。本地规则模式（能力受限）已识别：已记一笔支出'),
+        findsNothing,
+        reason: '历史旧句「记一笔午餐 35」被重放 = 旧版撞 id 缺陷复发',
+      );
+      // 历史旧气泡保持原样（不被误标失败/误删）。
+      // ⚠️ 失败接管会出新回复 → 自动滚到最新 → 旧气泡滚出视口（ListView
+      //    只构建可见项）→ 先滚回顶部再断言（与上方「发送失败」用例同款）。
+      await tester.drag(find.byType(ListView), const Offset(0, 600));
+      await tester.pumpAndSettle();
+      expect(find.text('记一笔午餐 35'), findsOneWidget);
+    });
+
+    test('新消息 id 不与历史 id 撞号（进程内全局唯一）', () async {
+      final history = _FakeHistorySource(<ChatHistoryEntry>[
+        ChatHistoryEntry(
+          id: 'm1',
+          role: 'user',
+          text: '记一笔午餐 35',
+          createdAt: DateTime(2026, 11, 22, 16, 24),
+        ),
+        ChatHistoryEntry(
+          id: 'm3',
+          role: 'agent',
+          text: '本地规则模式（能力受限）已识别：已记一笔支出 · ¥35.00。已经记上了。',
+          createdAt: DateTime(2026, 11, 22, 16, 24, 1),
+        ),
+      ]);
+      final container = ProviderContainer(
+        overrides: [
+          llmClientProvider.overrideWithValue(ScriptedLlmClient()),
+          keyStoreProvider.overrideWithValue(FakeKeyStore(null)),
+          chatHistoryProvider.overrideWithValue(history),
+        ],
+      );
+      addTearDown(container.dispose);
+      final notifier = container.read(chatControllerProvider.notifier);
+      await notifier.initHistory();
+      final beforeIds = container
+          .read(chatControllerProvider)
+          .entries
+          .map((entry) => entry.id)
+          .toSet();
+
+      notifier.send('帮我把冰箱整理一下');
+      await Future<void>.delayed(Duration.zero);
+
+      final entries = container.read(chatControllerProvider).entries;
+      final ids = entries.map((entry) => entry.id).toList();
+      expect(ids.toSet().length, ids.length, reason: '会话内不得出现重复 id');
+      expect(
+        beforeIds.contains(ids.last),
+        isFalse,
+        reason: '新消息 id 不得撞上已装载的历史 id（旧版缺陷：重启后第一条又是 m1）',
+      );
+    });
+  });
 }

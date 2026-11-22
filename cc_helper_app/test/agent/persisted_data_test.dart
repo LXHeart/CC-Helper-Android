@@ -1,0 +1,357 @@
+// ============================================================================
+// test/agent/persisted_data_test.dart —— 真实仓储适配层的工程测试
+// ----------------------------------------------------------------------------
+// 依据：requirements/agent-tools.md §3~§8（各模块能力 / 写入口径）
+//       + docs/android/architecture/development-plan.md §3 C-1（信封契约）
+//
+// 【覆盖】
+//   · 账目：新增 / 查询 / 修改 / 删除 / 清空 —— **真的落到主信封**（读盘核对）；
+//   · 物品 + 分类：新增 / 三态统计 / 分类增删改（默认分类不可删）；
+//   · 待办：新增 / 完成（重复生成下一条）/ 撤销（连带回滚下一条）/ 清空已完成；
+//   · 体重：新增 / 查询 / 最新一条 / 设置读写；
+//   · **写盘失败 → 如实失败且内存态回滚**（不谎报成功、不少数据）；
+//   · 会话历史：本机持久化 + 分页 + **不进导出备份 / 不归 clearAll 管**。
+//
+// 【纪律】
+//   · 用 `test/support/fake_raw_store.dart` 的内存 RawStore（可注入写失败）；
+//   · **不依赖真实文件**（真机路径由批 7 的集成测试覆盖）。
+// ============================================================================
+
+import 'dart:convert';
+
+import 'package:cc_helper_app/agent/chat_history.dart';
+import 'package:cc_helper_app/agent/data_repositories.dart';
+import 'package:cc_helper_app/agent/domain_models.dart';
+import 'package:cc_helper_app/agent/persisted_data.dart';
+import 'package:cc_helper_app/core_logic/core/core.dart';
+import 'package:cc_helper_app/storage/envelope.dart';
+import 'package:cc_helper_app/storage/queue.dart';
+import 'package:cc_helper_app/storage/storage_service.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../support/fake_raw_store.dart';
+
+/// 主信封键（与 `StorageKeys.main` 同值）。
+const String kMainKey = 'shelf-life-manager-v1';
+
+void main() {
+  late FakeRawStore store;
+  late StorageService service;
+  late StorageSession session;
+  late ToolServices services;
+
+  setUp(() async {
+    // ⚠️ `core.getDB()` 是**模块级状态** → 每个用例重置（与金样本 runner 同纪律）。
+    setDB(null);
+    store = FakeRawStore();
+    final queue = SerialWriteQueue();
+    service = StorageService(
+      rawStore: store,
+      todoStore: TodoStore(rawStore: store, queue: queue),
+      queue: queue,
+    );
+    session = StorageSession(service);
+    await session.load();
+    services = buildPersistedToolServices(session: session);
+  });
+
+  group('账目仓储', () {
+    test('新增 → 真的落进主信封（读盘核对）', () async {
+      final created = await services.ledger.add(const LedgerRecord(
+        id: '',
+        amountCents: 3500,
+        direction: LedgerDirection.out,
+        categoryId: 'food',
+        categoryName: '餐饮',
+        dateKey: '2026-11-22',
+        note: '午餐',
+      ));
+
+      expect(created.amountCents, 3500);
+      expect(created.id, isNotEmpty);
+
+      final disk = jsonDecode(store.disk[kMainKey]! as String) as Map<String, dynamic>;
+      final entries = disk['ledgerEntries']! as List<dynamic>;
+      expect(entries.length, 1);
+      final raw = Map<String, dynamic>.from(entries.first as Map);
+      expect(raw['amountFen'], 3500);
+      expect(raw['type'], 'expense');
+      expect(raw['date'], '2026-11-22');
+      expect(raw['note'], '午餐');
+
+      final listed = await services.ledger.list();
+      expect(listed.length, 1);
+      expect(listed.first.categoryName, '餐饮');
+      expect(listed.first.note, '午餐');
+    });
+
+    test('修改 / 删除 / 清空', () async {
+      final created = await services.ledger.add(const LedgerRecord(
+        id: '',
+        amountCents: 1000,
+        direction: LedgerDirection.out,
+        categoryId: 'food',
+        categoryName: '餐饮',
+        dateKey: '2026-11-22',
+      ));
+      final updated = await services.ledger.update(created.copyWith(amountCents: 2000));
+      expect(updated.amountCents, 2000);
+      expect(updated.edited, isTrue, reason: '编辑要置 edited');
+      expect((await services.ledger.find(created.id))!.amountCents, 2000);
+
+      expect(await services.ledger.remove(created.id), isTrue);
+      expect(await services.ledger.list(), isEmpty);
+
+      await services.ledger.add(const LedgerRecord(
+        id: '',
+        amountCents: 100,
+        direction: LedgerDirection.out,
+        categoryId: 'food',
+        categoryName: '餐饮',
+        dateKey: '2026-11-22',
+      ));
+      await services.ledger.clear();
+      expect(await services.ledger.list(), isEmpty);
+    });
+
+    test('**写盘失败 → 如实失败，且内存态回滚**（不谎报成功）', () async {
+      store.failWriteKeys.add(kMainKey);
+      var failed = false;
+      try {
+        await services.ledger.add(const LedgerRecord(
+          id: '',
+          amountCents: 8800,
+          direction: LedgerDirection.out,
+          categoryId: 'food',
+          categoryName: '餐饮',
+          dateKey: '2026-11-22',
+        ));
+      } on ToolWriteException {
+        failed = true;
+      }
+      expect(failed, isTrue, reason: '写盘失败必须抛 ToolWriteException（工具层出失败卡片）');
+      final listed = await services.ledger.list();
+      expect(listed, isEmpty, reason: '失败后内存态必须回滚（快照式），不能留半条');
+    });
+  });
+
+  group('保质期仓储', () {
+    test('新增物品 → 分类自动登记（不留孤儿）', () async {
+      final created = await services.expiry.add(const ExpiryRecord(
+        id: '',
+        name: '牛奶',
+        categoryId: 'c_food',
+        categoryName: '食品',
+        productionDate: '2026-11-01',
+        shelfLifeValue: 30,
+        shelfLifeUnit: 'd',
+      ));
+      expect(created.name, '牛奶');
+
+      final categories = await services.expiry.categories();
+      expect(categories.any((ExpiryCategory c) => c.id == 'c_food'), isTrue);
+
+      final items = await services.expiry.list();
+      expect(items.length, 1);
+      expect(items.first.productionDate, '2026-11-01');
+      expect(items.first.shelfLifeValue, 30);
+    });
+
+    test('三态统计（已处理的不计入）', () async {
+      await services.expiry.add(const ExpiryRecord(
+        id: '',
+        name: '过期件',
+        categoryId: 'c_food',
+        categoryName: '食品',
+        directExpiryDate: '2026-11-01',
+      ));
+      final counts = await services.expiry.stats();
+      expect(counts.expired + counts.expiring + counts.managed + counts.invalid, 1);
+    });
+
+    test('静默（ack）/ 恢复 / 终局归档（handle）三态往返', () async {
+      final created = await services.expiry.add(const ExpiryRecord(
+        id: '',
+        name: '牛奶',
+        categoryId: 'c_food',
+        categoryName: '食品',
+        directExpiryDate: '2026-12-01',
+      ));
+
+      // 静默：仍在台账里（TOOL-AC-09「不是删除」）。
+      final acked = await services.expiry.update(created.copyWith(ackAt: '2026-11-22'));
+      expect(acked.ackAt, '2026-11-22');
+      expect((await services.expiry.list()).length, 1);
+
+      // 恢复：清掉静默位。
+      final restored = await services.expiry.update(acked.copyWith(clearAckAt: true));
+      expect(restored.ackAt, isNull);
+
+      // 终局归档：默认列表里不再出现，但**记录仍在**。
+      final handled = await services.expiry.update(restored.copyWith(handledAt: '2026-11-23'));
+      expect(handled.handledAt, '2026-11-23');
+      expect(await services.expiry.list(), isEmpty);
+      final all = await services.expiry.list(includeHandled: true);
+      expect(all.length, 1);
+    });
+
+    test('分类：重名拒绝 / 默认分类不可删 / 无物品才可删', () async {
+      final created = await services.expiry.addCategory('日用');
+      expect(created.name, '日用');
+      var dup = false;
+      try {
+        await services.expiry.addCategory('日用');
+      } on ToolWriteException {
+        dup = true;
+      }
+      expect(dup, isTrue, reason: '重名分类必须拒绝');
+
+      var defDenied = false;
+      try {
+        await services.expiry.removeCategory('c_food');
+      } on ToolWriteException {
+        defDenied = true;
+      }
+      expect(defDenied, isTrue, reason: '默认分类不可删（L1 口径）');
+
+      expect(await services.expiry.removeCategory(created.id), isTrue);
+    });
+  });
+
+  group('待办仓储', () {
+    test('新增 → 完成（重复生成下一条）→ 撤销（连带回滚下一条）', () async {
+      final created = await services.todo.add(const TodoRecord(
+        id: '',
+        title: '交周报',
+        dueDate: '2026-11-25',
+        repeat: 'daily',
+      ));
+      expect(created.title, '交周报');
+
+      final next = await services.todo.complete(created.id);
+      expect(next, isNotNull, reason: '重复任务完成时生成下一条');
+      expect(next!.dueDate, '2026-11-26');
+
+      expect(await services.todo.undo(created.id), isTrue);
+      final open = await services.todo.list(scope: 'open');
+      expect(open.length, 1, reason: '撤销后只剩原来那一条（下一条被连带回滚）');
+      expect(open.first.completedAt, isNull);
+    });
+
+    test('清除已完成', () async {
+      final created = await services.todo.add(const TodoRecord(
+        id: '',
+        title: '倒垃圾',
+      ));
+      await services.todo.complete(created.id);
+      expect((await services.todo.list(scope: 'done')).length, 1);
+      expect(await services.todo.clearCompleted(), 1);
+      expect(await services.todo.list(), isEmpty);
+    });
+
+    test('待办信封**独立键**（不混进主信封）', () async {
+      await services.todo.add(const TodoRecord(id: '', title: '买牛奶'));
+      expect(store.disk.containsKey(StorageKeys.todo), isTrue);
+      // ⚠️ 主信封可能**根本没写过**（本次只动待办）→ 有才核对。
+      final raw = store.disk[kMainKey];
+      if (raw != null) {
+        final disk = jsonDecode(raw as String) as Map<String, dynamic>;
+        expect(disk.containsKey('todo'), isFalse);
+      }
+    });
+  });
+
+  group('体重仓储', () {
+    test('新增 / 查询 / 最新一条', () async {
+      final created = await services.weight.add(const WeightEntry(
+        id: '',
+        grams: 70000,
+        dateKey: '2026-11-22',
+        unit: 'kg',
+      ));
+      expect(created.grams, 70000);
+
+      final listed = await services.weight.list();
+      expect(listed.length, 1);
+      final latest = await services.weight.latest();
+      expect(latest!.dateKey, '2026-11-22');
+    });
+
+    test('设置读写（身高 / 目标体重）', () async {
+      await services.weight.saveProfile(const WeightProfile(
+        unit: 'kg',
+        heightCm: 175,
+        targetWeightKg: 65,
+      ));
+      final profile = await services.weight.profile();
+      expect(profile.heightCm, 175);
+      expect(profile.targetWeightKg, 65);
+    });
+  });
+
+  group('会话历史持久化', () {
+    test('追加 → 分页读取（升序 + 有无更早）', () async {
+      final history = PersistedChatHistorySource(rawStore: store);
+      for (var i = 1; i <= 5; i++) {
+        await history.append(ChatHistoryEntry(
+          id: 'm$i',
+          role: i.isEven ? 'agent' : 'user',
+          text: '第 $i 条',
+          createdAt: DateTime(2026, 11, 22, 9, i),
+        ));
+      }
+
+      final latest = await history.loadOlder(limit: 2);
+      expect(latest.entries.map((ChatHistoryEntry e) => e.id).toList(), <String>['m4', 'm5']);
+      expect(latest.hasMore, isTrue);
+
+      final older = await history.loadOlder(beforeId: 'm4', limit: 2);
+      expect(older.entries.map((ChatHistoryEntry e) => e.id).toList(), <String>['m2', 'm3']);
+      expect(older.hasMore, isTrue);
+
+      final oldest = await history.loadOlder(beforeId: 'm2', limit: 2);
+      expect(oldest.entries.map((ChatHistoryEntry e) => e.id).toList(), <String>['m1']);
+      expect(oldest.hasMore, isFalse);
+    });
+
+    test('**不进导出备份**（导出 12 键里没有对话）', () async {
+      final history = PersistedChatHistorySource(rawStore: store);
+      await history.append(ChatHistoryEntry(
+        id: 'm1',
+        role: 'user',
+        text: '记一笔午餐 35',
+        createdAt: DateTime(2026, 11, 22, 9),
+      ));
+      final backup = await service.exportBackup();
+      expect(backup.ok, isTrue);
+      final payload = jsonDecode(backup.json!) as Map<String, dynamic>;
+      expect(payload.containsKey('chat'), isFalse);
+      expect(backup.json!.contains(StorageKeys.chat), isFalse);
+    });
+
+    test('**不归 clearAll 管**（清空全部不动对话历史）', () async {
+      final history = PersistedChatHistorySource(rawStore: store);
+      await history.append(ChatHistoryEntry(
+        id: 'm1',
+        role: 'user',
+        text: '记一笔午餐 35',
+        createdAt: DateTime(2026, 11, 22, 9),
+      ));
+      final cleared = await service.clearAll();
+      expect(cleared.ok, isTrue);
+      expect(store.disk.containsKey(StorageKeys.chat), isTrue);
+    });
+
+    test('内容损坏 → **如实报错**（不伪装成空会话）', () async {
+      store.seed(StorageKeys.chat, '{ 这不是 JSON');
+      final history = PersistedChatHistorySource(rawStore: store);
+      var failed = false;
+      try {
+        await history.loadOlder();
+      } on ToolReadException {
+        failed = true;
+      }
+      expect(failed, isTrue);
+    });
+  });
+}

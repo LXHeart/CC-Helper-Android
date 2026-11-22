@@ -6,12 +6,25 @@
 //       + requirements/agent-chat.md §2.4（单一持续会话、历史存本机）
 //
 // 【为什么是接口】
-//   · 批 1 **不落盘**（信封存储属批 2 的 `storage/`），因此历史来源做成接口：
-//     批 1 用内存实现（会话内可翻页），批 2 换成读信封的实现即可，
-//     **UI 与控制器一行不改**；
+//   · 历史来源做成接口：批 1 用内存实现（会话内可翻页），批 2 换成**读本机**
+//     的实现即可，**UI 与控制器一行不改**；
 //   · 历史读取**失败**必须如实报错（设计规范 §2.7「不显示为空会话」），
 //     所以接口返回的是 `Result` 语义的对象而不是「空列表即成功」。
+//
+// 【批 2 收尾 · 本机持久化】
+//   · 实装见本文件末尾的 `PersistedChatHistorySource`：**独立存储键**
+//     （`StorageKeys.chat`），经 `RawStore` 通道读写（原子写）；
+//   · **不进导出备份**（`exportBackup` 只导出 12 键 → 本键不在其中）；
+//   · **不归 `StorageService.clearAll` 管**（清空对话是批 7 的独立动作）；
+//   · **首期单一持续会话** → 不分会话 id，一个键存一条时间线。
 // ============================================================================
+
+import 'dart:async';
+import 'dart:convert';
+
+import '../storage/envelope.dart';
+import '../storage/raw_store.dart';
+import 'data_repositories.dart';
 
 /// 会话历史里的一条消息（**只读视图**）。
 class ChatHistoryEntry {
@@ -60,11 +73,23 @@ abstract class ChatHistorySource {
   Future<ChatHistoryPage> loadOlder({String? beforeId, int limit = 50});
 }
 
-/// 内存实现（**批 1 默认**；批 2 换成读信封的实现）。
+/// 会话历史**写入口**（与读口分开：读口形态保持不变）。
+///
+/// ⚠️ 为什么要另立一个口：读口是**分页读取**契约（升序页 + 有无更早），
+///   写口是**追加**契约 —— 两者生命周期不同，混在一个接口里会让只想读的
+///   实现方被迫实现写方法。
+abstract class ChatHistoryWriter {
+  /// 追加一条历史（会话内新消息）。
+  ///
+  /// 写失败**不抛到对话流**（消息已经在界面上了）→ 由实现方留痕。
+  Future<void> append(ChatHistoryEntry entry);
+}
+
+/// 内存实现（**批 1 默认**；单测与内存态用）。
 ///
 /// 语义：保存本次会话的完整消息日志；窗口（UI 可见部分）满时，
 /// 旧消息仍留在日志里 → 上滚可**分页**取回（机制与真实落库一致）。
-class InMemoryChatHistorySource implements ChatHistorySource {
+class InMemoryChatHistorySource implements ChatHistorySource, ChatHistoryWriter {
   /// 构造内存历史源。
   InMemoryChatHistorySource();
 
@@ -74,7 +99,10 @@ class InMemoryChatHistorySource implements ChatHistorySource {
   int get length => _log.length;
 
   /// 追加一条历史（会话内新消息）。
-  void append(ChatHistoryEntry entry) => _log.add(entry);
+  @override
+  Future<void> append(ChatHistoryEntry entry) async {
+    _log.add(entry);
+  }
 
   @override
   Future<ChatHistoryPage> loadOlder({String? beforeId, int limit = 50}) async {
@@ -87,5 +115,152 @@ class InMemoryChatHistorySource implements ChatHistorySource {
     final start = (end - limit) < 0 ? 0 : end - limit;
     final entries = _log.sublist(start, end);
     return ChatHistoryPage(entries: entries, hasMore: start > 0);
+  }
+}
+
+/// 会话历史信封版本（**独立键的独立信封**；不进 12 键备份）。
+const int chatHistoryVersion = 1;
+
+/// **本机持久化**的会话历史来源（批 2 收尾 · 生产实装）。
+///
+/// 【键与信封】
+///   · 键 = `StorageKeys.chat`（**独立键**；不属六模块信封、不进导出备份）；
+///   · 信封 = `{version, entries, updatedAt}`（`entries` 按时间**升序**）。
+///
+/// 【分页语义（与内存实现同形）】
+///   · `beforeId == null` → 取**最新一页**（末尾 `limit` 条，升序）；
+///   · `beforeId != null` → 取该条**之前**的一页（升序）；
+///   · `hasMore` = 该页之前**还有**更早的历史。
+///
+/// 【写通道】
+///   · 追加 = **读 → 改 → 写**（整份重写，`RawStore.write` 原子替换）；
+///   · **串行化**（同一条写链）→ 并发追加不丢消息；
+///   · 写失败**如实留痕**（`lastError`），**不打断对话流**（消息已在界面上）。
+class PersistedChatHistorySource implements ChatHistorySource, ChatHistoryWriter {
+  /// 构造持久历史源。
+  PersistedChatHistorySource({
+    required this.rawStore,
+    this.key = StorageKeys.chat,
+  });
+
+  /// 底层原始存储（**文件 IO 只在 storage 层发生**）。
+  final RawStore rawStore;
+
+  /// 存储键（**独立键**）。
+  final String key;
+
+  /// 写链（**串行**；并发追加不丢消息）。
+  Future<void> _writeChain = Future<void>.value();
+
+  /// 最近一次写失败的原因（**排查用**；写失败不抛到对话流）。
+  String? lastError;
+
+  @override
+  Future<ChatHistoryPage> loadOlder({String? beforeId, int limit = 50}) async {
+    final entries = await _readEntries();
+    var end = entries.length;
+    if (beforeId != null) {
+      var index = -1;
+      for (var i = 0; i < entries.length; i++) {
+        if (entries[i].id == beforeId) {
+          index = i;
+          break;
+        }
+      }
+      if (index < 0) return ChatHistoryPage.empty;
+      end = index;
+    }
+    final start = (end - limit) < 0 ? 0 : end - limit;
+    return ChatHistoryPage(
+      entries: entries.sublist(start, end),
+      hasMore: start > 0,
+    );
+  }
+
+  @override
+  Future<void> append(ChatHistoryEntry entry) async {
+    final completer = Completer<void>();
+    _writeChain = _writeChain.then((_) async {
+      try {
+        final entries = await _readEntries(softFail: true);
+        entries.add(entry);
+        final ok = await rawStore.write(key, _encode(entries));
+        if (!ok) {
+          lastError = '写入失败';
+        } else {
+          lastError = null;
+        }
+      } on Object catch (error) {
+        lastError = '$error';
+      } finally {
+        if (!completer.isCompleted) completer.complete();
+      }
+    });
+    await completer.future;
+  }
+
+  /// 读全部条目（**升序**）。
+  ///
+  /// ⚠️ **读不出来 → 抛异常**（调用方如实呈现「对话历史读取失败」）。
+  ///   仅追加路径用 [softFail]（坏文件 → 从空表重建，不阻断对话）。
+  Future<List<ChatHistoryEntry>> _readEntries({bool softFail = false}) async {
+    final raw = await rawStore.read(key);
+    if (raw.state == RawReadState.absent) return <ChatHistoryEntry>[];
+    if (raw.state == RawReadState.ioError) {
+      if (softFail) return <ChatHistoryEntry>[];
+      throw const ToolReadException('对话历史读不出来（IO 错误）。');
+    }
+    Object? decoded;
+    try {
+      final value = raw.value;
+      decoded = value is String ? jsonDecode(value) : value;
+    } on Object {
+      if (softFail) return <ChatHistoryEntry>[];
+      throw const ToolReadException('对话历史读不出来（内容损坏）。');
+    }
+    if (decoded is! Map) {
+      if (softFail) return <ChatHistoryEntry>[];
+      throw const ToolReadException('对话历史读不出来（内容损坏）。');
+    }
+    final list = decoded['entries'];
+    if (list is! List) {
+      if (softFail) return <ChatHistoryEntry>[];
+      throw const ToolReadException('对话历史读不出来（内容损坏）。');
+    }
+    final out = <ChatHistoryEntry>[];
+    for (final item in list) {
+      if (item is! Map) continue;
+      final id = item['id'];
+      final role = item['role'];
+      final text = item['text'];
+      final createdAt = item['createdAt'];
+      if (id == null || role == null || text == null || createdAt == null) continue;
+      out.add(ChatHistoryEntry(
+        id: id.toString(),
+        role: role.toString(),
+        text: text.toString(),
+        createdAt: DateTime.fromMillisecondsSinceEpoch(
+          createdAt is num ? createdAt.toInt() : 0,
+        ),
+      ));
+    }
+    return out;
+  }
+
+  /// 条目 → 信封 JSON。
+  String _encode(List<ChatHistoryEntry> entries) {
+    return jsonEncode(<String, dynamic>{
+      'version': chatHistoryVersion,
+      'entries': <Map<String, dynamic>>[
+        for (final entry in entries)
+          <String, dynamic>{
+            'id': entry.id,
+            'role': entry.role,
+            'text': entry.text,
+            'createdAt': entry.createdAt.millisecondsSinceEpoch,
+          },
+      ],
+      'updatedAt': DateTime.now().millisecondsSinceEpoch,
+    });
   }
 }

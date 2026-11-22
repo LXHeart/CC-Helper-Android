@@ -1,0 +1,574 @@
+{
+  "schemaVersion": 1,
+  "module": "storage",
+  "cases": [
+    {
+      "id": "storage/load#1",
+      "input": {
+        "disk": "seeded"
+      },
+      "output": {
+        "state": "ok",
+        "writable": true,
+        "corrupted": false,
+        "deviceIdFresh": false,
+        "dbKeys": [
+          "analytics",
+          "categories",
+          "continuousMode",
+          "deviceId",
+          "dnd",
+          "items",
+          "lastCategory",
+          "lastShelfByCat",
+          "ledgerEntries",
+          "notify",
+          "schemaVersion",
+          "threshold",
+          "weightSettings",
+          "weights"
+        ],
+        "itemCount": 1,
+        "deviceId": "d-seed",
+        "everAdded": 7,
+        "favHintOff": true
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "storage/load#2",
+      "input": {
+        "disk": "empty"
+      },
+      "output": {
+        "state": "empty",
+        "writable": true,
+        "corrupted": false,
+        "deviceIdFresh": true,
+        "dbKeys": [
+          "analytics",
+          "categories",
+          "continuousMode",
+          "deviceId",
+          "dnd",
+          "items",
+          "lastCategory",
+          "lastShelfByCat",
+          "ledgerEntries",
+          "notify",
+          "schemaVersion",
+          "threshold",
+          "weightSettings",
+          "weights"
+        ],
+        "itemCount": 0
+      },
+      "kind": "boundary"
+    },
+    {
+      "id": "storage/load#3",
+      "input": {
+        "disk": "corrupted"
+      },
+      "output": {
+        "state": "corrupted",
+        "writable": false,
+        "corrupted": true,
+        "loadError": true
+      },
+      "kind": "failure"
+    },
+    {
+      "id": "storage/load#4",
+      "input": {
+        "disk": "structurallyBad"
+      },
+      "output": {
+        "state": "corrupted",
+        "writable": false,
+        "corrupted": true
+      },
+      "kind": "failure"
+    },
+    {
+      "id": "storage/load#5",
+      "input": {
+        "disk": "badVersion"
+      },
+      "output": {
+        "state": "badVersion",
+        "writable": false,
+        "corrupted": false
+      },
+      "kind": "failure"
+    },
+    {
+      "id": "storage/load#6",
+      "input": {
+        "disk": "recover"
+      },
+      "output": {
+        "state": "ok",
+        "writable": true,
+        "corrupted": true,
+        "deviceId": "d-old",
+        "analytics": false,
+        "notify": false,
+        "dbKeys": [
+          "analytics",
+          "categories",
+          "continuousMode",
+          "deviceId",
+          "dnd",
+          "items",
+          "lastCategory",
+          "lastShelfByCat",
+          "ledgerEntries",
+          "notify",
+          "schemaVersion",
+          "threshold",
+          "weightSettings",
+          "weights"
+        ]
+      },
+      "kind": "boundary"
+    },
+    {
+      "id": "storage/save#7",
+      "input": {
+        "disk": "seeded"
+      },
+      "output": {
+        "ok": true,
+        "writes": [
+          "shelf-life-manager-v1"
+        ],
+        "syncWrites": [
+          "shelf-life-manager-v1_prefs"
+        ],
+        "mainHasDeviceId": "d-seed",
+        "prefsHasDeviceId": "d-seed",
+        "prefsEverAdded": 7
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "storage/save#8",
+      "input": {
+        "disk": "seeded",
+        "failMain": true
+      },
+      "output": {
+        "ok": false,
+        "writes": [
+          "shelf-life-manager-v1"
+        ]
+      },
+      "kind": "failure"
+    },
+    {
+      "id": "storage/save#9",
+      "input": {
+        "disk": "seeded",
+        "failMain": true,
+        "quiet": true
+      },
+      "output": {
+        "ok": false,
+        "warned": true,
+        "toasts": []
+      },
+      "kind": "failure"
+    },
+    {
+      "id": "storage/commit#10",
+      "input": {
+        "disk": "seeded"
+      },
+      "output": {
+        "ok": true,
+        "itemCount": 2
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "storage/commit#11",
+      "input": {
+        "disk": "seeded",
+        "failMain": true
+      },
+      "output": {
+        "ok": false,
+        "itemCount": 1,
+        "everAdded": 7
+      },
+      "kind": "failure"
+    },
+    {
+      "id": "storage/commit#12",
+      "input": {
+        "disk": "seeded",
+        "applyThrows": true
+      },
+      "output": {
+        "ok": false,
+        "itemCount": 1
+      },
+      "kind": "failure"
+    },
+    {
+      "id": "storage/clearAll#13",
+      "input": {
+        "disk": "seededWithExtras"
+      },
+      "output": {
+        "ok": true,
+        "mainDeleted": true,
+        "status": "cleared",
+        "remainingKeys": [],
+        "itemCount": 0,
+        "categoryCount": 3
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "storage/clearAll#14",
+      "input": {
+        "disk": "seeded",
+        "failMainRemove": true
+      },
+      "output": {
+        "ok": false,
+        "mainDeleted": false,
+        "status": "failed",
+        "failures": [
+          "shelf-life-manager-v1"
+        ],
+        "remainingKeys": [
+          "shelf-life-manager-v1",
+          "shelf-life-manager-v1_corrupted",
+          "shelf-life-manager-v1_prefs"
+        ]
+      },
+      "kind": "failure"
+    },
+    {
+      "id": "storage/exportBackup#15",
+      "input": {
+        "disk": "seededWithTodo"
+      },
+      "output": {
+        "ok": true,
+        "reason": "",
+        "todoState": "ok",
+        "keys": [
+          "analytics",
+          "categories",
+          "dnd",
+          "exportedAt",
+          "items",
+          "ledgerEntries",
+          "notify",
+          "schemaVersion",
+          "threshold",
+          "todo",
+          "weightSettings",
+          "weights"
+        ],
+        "todoKeys": [
+          "tasks",
+          "updatedAt",
+          "version"
+        ],
+        "todoTaskCount": 1,
+        "todoUpdatedAt": 1700000000000
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "storage/exportBackup#16",
+      "input": {
+        "disk": "todoCorrupted"
+      },
+      "output": {
+        "ok": false,
+        "reason": "todoReadFailed",
+        "todoState": "corrupted"
+      },
+      "kind": "failure"
+    },
+    {
+      "id": "storage/exportBackup#17",
+      "input": {
+        "disk": "noTodo"
+      },
+      "output": {
+        "ok": true,
+        "reason": "",
+        "todoState": "empty",
+        "todoTaskCount": 0
+      },
+      "kind": "boundary"
+    },
+    {
+      "id": "storage/saveOrder#18",
+      "input": {
+        "disk": "seeded"
+      },
+      "output": {
+        "ok": true,
+        "order": [
+          "async:shelf-life-manager-v1"
+        ],
+        "writes": 1,
+        "syncWrites": 1
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "storage/saveFail#19",
+      "input": {
+        "disk": "seeded",
+        "failMain": true
+      },
+      "output": {
+        "ok": false,
+        "toast": true,
+        "syncWrites": 0
+      },
+      "kind": "failure"
+    },
+    {
+      "id": "storage/commitToast#20",
+      "input": {
+        "disk": "seeded"
+      },
+      "output": {
+        "ok": true,
+        "toastCount": 1,
+        "toastIsOk": true,
+        "itemCount": 2
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "storage/commitFail#21",
+      "input": {
+        "disk": "seeded",
+        "failMain": true
+      },
+      "output": {
+        "ok": false,
+        "toastCount": 0,
+        "itemCount": 1,
+        "everAdded": 7
+      },
+      "kind": "failure"
+    },
+    {
+      "id": "storage/commitThrows#22",
+      "input": {
+        "disk": "seeded"
+      },
+      "output": {
+        "ok": false,
+        "toastCount": 1,
+        "itemCount": 1,
+        "everAdded": 7
+      },
+      "kind": "failure"
+    },
+    {
+      "id": "storage/migrateChain#23",
+      "input": {
+        "disk": "v2"
+      },
+      "output": {
+        "state": "ok",
+        "schemaVersion": 5,
+        "hasDefaultTool": false,
+        "itemCount": 1,
+        "dbKeys": [
+          "analytics",
+          "categories",
+          "continuousMode",
+          "deviceId",
+          "dnd",
+          "items",
+          "lastCategory",
+          "lastShelfByCat",
+          "ledgerEntries",
+          "notify",
+          "schemaVersion",
+          "threshold",
+          "weightSettings",
+          "weights"
+        ]
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "storage/migrateChain#24",
+      "input": {
+        "disk": "v3"
+      },
+      "output": {
+        "state": "ok",
+        "schemaVersion": 5,
+        "hasDefaultTool": false,
+        "itemCount": 1,
+        "dbKeys": [
+          "analytics",
+          "categories",
+          "continuousMode",
+          "deviceId",
+          "dnd",
+          "items",
+          "lastCategory",
+          "lastShelfByCat",
+          "ledgerEntries",
+          "notify",
+          "schemaVersion",
+          "threshold",
+          "weightSettings",
+          "weights"
+        ]
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "storage/migrateChain#25",
+      "input": {
+        "disk": "v4"
+      },
+      "output": {
+        "state": "ok",
+        "schemaVersion": 5,
+        "hasDefaultTool": false,
+        "itemCount": 1,
+        "dbKeys": [
+          "analytics",
+          "categories",
+          "continuousMode",
+          "deviceId",
+          "dnd",
+          "items",
+          "lastCategory",
+          "lastShelfByCat",
+          "ledgerEntries",
+          "notify",
+          "schemaVersion",
+          "threshold",
+          "weightSettings",
+          "weights"
+        ]
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "storage/deviceId#26",
+      "input": {
+        "disk": "seeded"
+      },
+      "output": {
+        "deviceIdFresh": false,
+        "deviceId": "d-seed",
+        "isGenerated": true
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "storage/deviceId#27",
+      "input": {
+        "disk": "seeded",
+        "reload": true
+      },
+      "output": {
+        "deviceIdFresh": false,
+        "deviceId": "d-seed"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "storage/deviceId#28",
+      "input": {
+        "disk": "empty",
+        "reload": true
+      },
+      "output": {
+        "deviceIdFresh": true,
+        "firstIsNonEmpty": true,
+        "stable": false
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "storage/migrate#29",
+      "input": {
+        "disk": "v1"
+      },
+      "output": {
+        "state": "ok",
+        "schemaVersion": 5,
+        "dbKeys": [
+          "analytics",
+          "categories",
+          "continuousMode",
+          "deviceId",
+          "dnd",
+          "items",
+          "lastCategory",
+          "lastShelfByCat",
+          "ledgerEntries",
+          "notify",
+          "schemaVersion",
+          "threshold",
+          "weightSettings",
+          "weights"
+        ],
+        "item": {
+          "id": "i1",
+          "name": "x",
+          "prod": "",
+          "shelfVal": "",
+          "alerted": "T15|3",
+          "ackAt": 1795341600000,
+          "demo": false,
+          "openDate": "",
+          "openVal": "",
+          "shelfUnit": "m",
+          "openUnit": "m"
+        }
+      },
+      "kind": "boundary"
+    },
+    {
+      "id": "storage/migrate#30",
+      "input": {
+        "disk": "v5WithLegacyKey"
+      },
+      "output": {
+        "state": "ok",
+        "schemaVersion": 5,
+        "dbKeys": [
+          "analytics",
+          "categories",
+          "continuousMode",
+          "deviceId",
+          "dnd",
+          "items",
+          "lastCategory",
+          "lastShelfByCat",
+          "ledgerEntries",
+          "notify",
+          "schemaVersion",
+          "threshold",
+          "weightSettings",
+          "weights"
+        ],
+        "hasDefaultTool": false
+      },
+      "kind": "boundary"
+    }
+  ]
+}

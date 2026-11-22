@@ -1,0 +1,4281 @@
+{
+  "schemaVersion": 1,
+  "module": "weight",
+  "cases": [
+    {
+      "id": "weight/parseNumber#1",
+      "input": "67.5",
+      "output": {
+        "ok": true,
+        "value": 67.5,
+        "decimals": 1
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "weight/parseNumber#2",
+      "input": "67",
+      "output": {
+        "ok": true,
+        "value": 67,
+        "decimals": 0
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "weight/parseNumber#3",
+      "input": "67.",
+      "output": {
+        "ok": true,
+        "value": 67,
+        "decimals": 0
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "weight/parseNumber#4",
+      "input": "",
+      "output": {
+        "ok": false,
+        "code": "E_WT_EMPTY"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "weight/parseNumber#5",
+      "input": "  67.5  ",
+      "output": {
+        "ok": true,
+        "value": 67.5,
+        "decimals": 1
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "weight/parseNumber#6",
+      "input": "abc",
+      "output": {
+        "ok": false,
+        "code": "E_WT_CHARS"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "weight/parseNumber#7",
+      "input": "1.2.3",
+      "output": {
+        "ok": false,
+        "code": "E_WT_CHARS"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "weight/parseNumber#8",
+      "input": "-1",
+      "output": {
+        "ok": false,
+        "code": "E_WT_CHARS"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "weight/parseNumber#9",
+      "input": "0",
+      "output": {
+        "ok": true,
+        "value": 0,
+        "decimals": 0
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "weight/parseNumber#10",
+      "input": "1e3",
+      "output": {
+        "ok": false,
+        "code": "E_WT_CHARS"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "weight/parseNumber#11",
+      "input": null,
+      "output": {
+        "ok": false,
+        "code": "E_WT_EMPTY"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "weight/parseNumber#12",
+      "input": null,
+      "output": {
+        "ok": false,
+        "code": "E_WT_EMPTY"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "weight/parseNumber#13",
+      "input": 67.5,
+      "output": {
+        "ok": true,
+        "value": 67.5,
+        "decimals": 1
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "weight/toGrams#14",
+      "input": [
+        67.5,
+        "kg"
+      ],
+      "output": 67500,
+      "kind": "normal"
+    },
+    {
+      "id": "weight/toGrams#15",
+      "input": [
+        67.5,
+        "jin"
+      ],
+      "output": 33750,
+      "kind": "normal"
+    },
+    {
+      "id": "weight/toGrams#16",
+      "input": [
+        148,
+        "lb"
+      ],
+      "output": 67132,
+      "kind": "normal"
+    },
+    {
+      "id": "weight/toGrams#17",
+      "input": [
+        0,
+        "kg"
+      ],
+      "output": 0,
+      "kind": "normal"
+    },
+    {
+      "id": "weight/toGrams#18",
+      "input": [
+        -1,
+        "kg"
+      ],
+      "output": -1000,
+      "kind": "normal"
+    },
+    {
+      "id": "weight/toGrams#19",
+      "input": [
+        67.5,
+        "g"
+      ],
+      "output": null,
+      "kind": "normal"
+    },
+    {
+      "id": "weight/toGrams#20",
+      "input": [
+        "67.5",
+        "kg"
+      ],
+      "output": 67500,
+      "kind": "normal"
+    },
+    {
+      "id": "weight/toGrams#21",
+      "input": [
+        null,
+        "kg"
+      ],
+      "output": 0,
+      "kind": "normal"
+    },
+    {
+      "id": "weight/fromGrams#22",
+      "input": [
+        67500,
+        "kg"
+      ],
+      "output": 67.5,
+      "kind": "normal"
+    },
+    {
+      "id": "weight/fromGrams#23",
+      "input": [
+        67500,
+        "jin"
+      ],
+      "output": 135,
+      "kind": "normal"
+    },
+    {
+      "id": "weight/fromGrams#24",
+      "input": [
+        67500,
+        "lb"
+      ],
+      "output": 148.81,
+      "kind": "normal"
+    },
+    {
+      "id": "weight/fromGrams#25",
+      "input": [
+        67500,
+        "kg",
+        2
+      ],
+      "output": 67.5,
+      "kind": "normal"
+    },
+    {
+      "id": "weight/fromGrams#26",
+      "input": [
+        67500,
+        "lb",
+        1
+      ],
+      "output": 148.8,
+      "kind": "normal"
+    },
+    {
+      "id": "weight/fromGrams#27",
+      "input": [
+        67500,
+        "x"
+      ],
+      "output": null,
+      "kind": "normal"
+    },
+    {
+      "id": "weight/fromGrams#28",
+      "input": [
+        null,
+        "kg"
+      ],
+      "output": 0,
+      "kind": "normal"
+    },
+    {
+      "id": "weight/normalizeWeightInput#29",
+      "input": [
+        "67.5",
+        "kg"
+      ],
+      "output": {
+        "ok": true,
+        "grams": 67500,
+        "value": 67.5,
+        "unit": "kg",
+        "rounded": false
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "weight/normalizeWeightInput#30",
+      "input": [
+        "67.55",
+        "kg"
+      ],
+      "output": {
+        "ok": true,
+        "grams": 67600,
+        "value": 67.6,
+        "unit": "kg",
+        "rounded": true
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "weight/normalizeWeightInput#31",
+      "input": [
+        "148",
+        "lb"
+      ],
+      "output": {
+        "ok": true,
+        "grams": 67132,
+        "value": 148,
+        "unit": "lb",
+        "rounded": false
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "weight/normalizeWeightInput#32",
+      "input": [
+        "67.555",
+        "kg"
+      ],
+      "output": {
+        "ok": true,
+        "grams": 67600,
+        "value": 67.6,
+        "unit": "kg",
+        "rounded": true
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "weight/normalizeWeightInput#33",
+      "input": [
+        "9.9",
+        "kg"
+      ],
+      "output": {
+        "ok": false,
+        "code": "E_WT_RANGE"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "weight/normalizeWeightInput#34",
+      "input": [
+        "500.1",
+        "kg"
+      ],
+      "output": {
+        "ok": false,
+        "code": "E_WT_RANGE"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "weight/normalizeWeightInput#35",
+      "input": [
+        "abc",
+        "kg"
+      ],
+      "output": {
+        "ok": false,
+        "code": "E_WT_CHARS"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "weight/normalizeWeightInput#36",
+      "input": [
+        "",
+        "kg"
+      ],
+      "output": {
+        "ok": false,
+        "code": "E_WT_EMPTY"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "weight/normalizeWeightInput#37",
+      "input": [
+        "67.5",
+        "g"
+      ],
+      "output": {
+        "ok": false,
+        "code": "E_WT_UNIT"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "weight/normalizeWeightInput#38",
+      "input": [
+        "67.5",
+        "jin"
+      ],
+      "output": {
+        "ok": true,
+        "grams": 33750,
+        "value": 67.5,
+        "unit": "jin",
+        "rounded": false
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "weight/isRealDate#39",
+      "input": [
+        2026,
+        2,
+        28
+      ],
+      "output": true,
+      "kind": "normal"
+    },
+    {
+      "id": "weight/isRealDate#40",
+      "input": [
+        2026,
+        2,
+        30
+      ],
+      "output": false,
+      "kind": "normal"
+    },
+    {
+      "id": "weight/isRealDate#41",
+      "input": [
+        2024,
+        2,
+        29
+      ],
+      "output": true,
+      "kind": "normal"
+    },
+    {
+      "id": "weight/isRealDate#42",
+      "input": [
+        2026,
+        4,
+        31
+      ],
+      "output": false,
+      "kind": "normal"
+    },
+    {
+      "id": "weight/isRealDate#43",
+      "input": [
+        2026,
+        13,
+        1
+      ],
+      "output": false,
+      "kind": "normal"
+    },
+    {
+      "id": "weight/isRealDate#44",
+      "input": [
+        2026,
+        0,
+        1
+      ],
+      "output": false,
+      "kind": "normal"
+    },
+    {
+      "id": "weight/isRealDate#45",
+      "input": [
+        2026,
+        1,
+        0
+      ],
+      "output": false,
+      "kind": "normal"
+    },
+    {
+      "id": "weight/validateDate#46",
+      "input": [
+        "2026-11-22",
+        "2026-11-22"
+      ],
+      "output": {
+        "ok": true
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "weight/validateDate#47",
+      "input": [
+        "2026-11-23",
+        "2026-11-22"
+      ],
+      "output": {
+        "ok": false,
+        "code": "E_WT_FUTURE"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "weight/validateDate#48",
+      "input": [
+        "2026-02-30",
+        "2026-11-22"
+      ],
+      "output": {
+        "ok": false,
+        "code": "E_WT_DATE"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "weight/validateDate#49",
+      "input": [
+        "2026-11-21",
+        "2026-11-22"
+      ],
+      "output": {
+        "ok": true
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "weight/validateDate#50",
+      "input": [
+        "2026-1-1",
+        "2026-11-22"
+      ],
+      "output": {
+        "ok": false,
+        "code": "E_WT_DATE"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "weight/validateDate#51",
+      "input": [
+        "",
+        "2026-11-22"
+      ],
+      "output": {
+        "ok": false,
+        "code": "E_WT_DATE"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "weight/validateDate#52",
+      "input": [
+        "2026-11-22",
+        ""
+      ],
+      "output": {
+        "ok": true
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "weight/validateDate#53",
+      "input": [
+        "2026-11-22",
+        null
+      ],
+      "output": {
+        "ok": true
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "weight/relativeDate#54",
+      "input": [
+        "今天",
+        "2026-11-22"
+      ],
+      "output": "2026-11-22",
+      "kind": "normal"
+    },
+    {
+      "id": "weight/relativeDate#55",
+      "input": [
+        "昨天",
+        "2026-11-22"
+      ],
+      "output": "2026-11-21",
+      "kind": "normal"
+    },
+    {
+      "id": "weight/relativeDate#56",
+      "input": [
+        "前天",
+        "2026-11-22"
+      ],
+      "output": "2026-11-20",
+      "kind": "normal"
+    },
+    {
+      "id": "weight/relativeDate#57",
+      "input": [
+        "明天",
+        "2026-11-22"
+      ],
+      "output": "2026-11-23",
+      "kind": "normal"
+    },
+    {
+      "id": "weight/relativeDate#58",
+      "input": [
+        "大后天",
+        "2026-11-22"
+      ],
+      "output": null,
+      "kind": "normal"
+    },
+    {
+      "id": "weight/relativeDate#59",
+      "input": [
+        "今天",
+        ""
+      ],
+      "output": null,
+      "kind": "normal"
+    },
+    {
+      "id": "weight/relativeDate#60",
+      "input": [
+        "今天",
+        null
+      ],
+      "output": null,
+      "kind": "normal"
+    },
+    {
+      "id": "weight/validateNote#61",
+      "input": "",
+      "output": {
+        "ok": true
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "weight/validateNote#62",
+      "input": "ok",
+      "output": {
+        "ok": true
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "weight/validateNote#63",
+      "input": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "output": {
+        "ok": true
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "weight/validateNote#64",
+      "input": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "output": {
+        "ok": false,
+        "code": "E_WT_NOTE"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "weight/validateNote#65",
+      "input": null,
+      "output": {
+        "ok": true
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "weight/isReadableRecord#66",
+      "input": {
+        "id": "r1",
+        "weightG": 70000,
+        "unit": "kg",
+        "date": "2026-11-01",
+        "note": "",
+        "source": "manual",
+        "edited": false,
+        "rawText": "",
+        "createdAt": 100
+      },
+      "output": true,
+      "kind": "normal"
+    },
+    {
+      "id": "weight/isReadableRecord#67",
+      "input": {
+        "id": "r1",
+        "weightG": "70000",
+        "unit": "kg",
+        "date": "2026-11-01",
+        "note": "",
+        "source": "manual",
+        "edited": false,
+        "rawText": "",
+        "createdAt": 100
+      },
+      "output": true,
+      "kind": "normal"
+    },
+    {
+      "id": "weight/isReadableRecord#68",
+      "input": {
+        "id": "r1",
+        "weightG": "abc",
+        "unit": "kg",
+        "date": "2026-11-01",
+        "note": "",
+        "source": "manual",
+        "edited": false,
+        "rawText": "",
+        "createdAt": 100
+      },
+      "output": false,
+      "kind": "normal"
+    },
+    {
+      "id": "weight/isReadableRecord#69",
+      "input": {
+        "id": "",
+        "weightG": 70000,
+        "unit": "kg",
+        "date": "2026-11-01",
+        "note": "",
+        "source": "manual",
+        "edited": false,
+        "rawText": "",
+        "createdAt": 100
+      },
+      "output": false,
+      "kind": "normal"
+    },
+    {
+      "id": "weight/isReadableRecord#70",
+      "input": {
+        "id": "r1",
+        "weightG": 70000,
+        "unit": "kg",
+        "date": "2026-02-30",
+        "note": "",
+        "source": "manual",
+        "edited": false,
+        "rawText": "",
+        "createdAt": 100
+      },
+      "output": false,
+      "kind": "normal"
+    },
+    {
+      "id": "weight/isReadableRecord#71",
+      "input": {
+        "id": "r1",
+        "weightG": 70000,
+        "unit": "kg",
+        "date": "2026-11-01",
+        "note": "",
+        "source": "manual",
+        "edited": false,
+        "rawText": "",
+        "createdAt": -1
+      },
+      "output": false,
+      "kind": "normal"
+    },
+    {
+      "id": "weight/isReadableRecord#72",
+      "input": {
+        "id": "r1",
+        "weightG": 999,
+        "unit": "kg",
+        "date": "2026-11-01",
+        "note": "",
+        "source": "manual",
+        "edited": false,
+        "rawText": "",
+        "createdAt": 100
+      },
+      "output": false,
+      "kind": "normal"
+    },
+    {
+      "id": "weight/isReadableRecord#73",
+      "input": {
+        "id": "r1",
+        "weightG": 70000,
+        "unit": "g",
+        "date": "2026-11-01",
+        "note": "",
+        "source": "manual",
+        "edited": false,
+        "rawText": "",
+        "createdAt": 100
+      },
+      "output": false,
+      "kind": "normal"
+    },
+    {
+      "id": "weight/isReadableRecord#74",
+      "input": null,
+      "output": false,
+      "kind": "normal"
+    },
+    {
+      "id": "weight/isReadableRecord#75",
+      "input": "x",
+      "output": false,
+      "kind": "normal"
+    },
+    {
+      "id": "weight/isReadableRecords#76",
+      "input": [
+        {
+          "id": "r1",
+          "weightG": 70000,
+          "unit": "kg",
+          "date": "2026-11-01",
+          "note": "",
+          "source": "manual",
+          "edited": false,
+          "rawText": "",
+          "createdAt": 100
+        },
+        {
+          "id": "r2",
+          "weightG": 69500,
+          "unit": "kg",
+          "date": "2026-11-02",
+          "note": "",
+          "source": "manual",
+          "edited": false,
+          "rawText": "",
+          "createdAt": 200
+        },
+        {
+          "id": "r3",
+          "weightG": 69000,
+          "unit": "kg",
+          "date": "2026-11-22",
+          "note": "",
+          "source": "manual",
+          "edited": false,
+          "rawText": "",
+          "createdAt": 300
+        },
+        {
+          "id": "r4",
+          "weightG": 68500,
+          "unit": "kg",
+          "date": "2026-11-22",
+          "note": "",
+          "source": "manual",
+          "edited": false,
+          "rawText": "",
+          "createdAt": 400
+        },
+        {
+          "id": "r5",
+          "weightG": 68000,
+          "unit": "kg",
+          "date": "2025-11-22",
+          "note": "",
+          "source": "manual",
+          "edited": false,
+          "rawText": "",
+          "createdAt": 500
+        }
+      ],
+      "output": true,
+      "kind": "normal"
+    },
+    {
+      "id": "weight/isReadableRecords#77",
+      "input": [
+        {
+          "id": "r1",
+          "weightG": 70000,
+          "unit": "kg",
+          "date": "2026-11-01",
+          "note": "",
+          "source": "manual",
+          "edited": false,
+          "rawText": "",
+          "createdAt": 100
+        },
+        {
+          "id": "r1",
+          "weightG": 70000,
+          "unit": "kg",
+          "date": "2026-11-01",
+          "note": "",
+          "source": "manual",
+          "edited": false,
+          "rawText": "",
+          "createdAt": 100
+        }
+      ],
+      "output": false,
+      "kind": "normal"
+    },
+    {
+      "id": "weight/isReadableRecords#78",
+      "input": [
+        {
+          "id": "r1",
+          "weightG": 70000,
+          "unit": "kg",
+          "date": "2026-11-01",
+          "note": "",
+          "source": "manual",
+          "edited": false,
+          "rawText": "",
+          "createdAt": 100
+        },
+        {
+          "id": "r1",
+          "weightG": 69500,
+          "unit": "kg",
+          "date": "2026-11-02",
+          "note": "",
+          "source": "manual",
+          "edited": false,
+          "rawText": "",
+          "createdAt": 200
+        }
+      ],
+      "output": false,
+      "kind": "normal"
+    },
+    {
+      "id": "weight/isReadableRecords#79",
+      "input": null,
+      "output": false,
+      "kind": "normal"
+    },
+    {
+      "id": "weight/isReadableRecords#80",
+      "input": "x",
+      "output": false,
+      "kind": "normal"
+    },
+    {
+      "id": "weight/isValidSummaryRecord#81",
+      "input": {
+        "id": "r1",
+        "weightG": 70000,
+        "unit": "kg",
+        "date": "2026-11-01",
+        "note": "",
+        "source": "manual",
+        "edited": false,
+        "rawText": "",
+        "createdAt": 100
+      },
+      "output": true,
+      "kind": "normal"
+    },
+    {
+      "id": "weight/isValidSummaryRecord#82",
+      "input": {
+        "id": "r1",
+        "weightG": "70000",
+        "unit": "kg",
+        "date": "2026-11-01",
+        "note": "",
+        "source": "manual",
+        "edited": false,
+        "rawText": "",
+        "createdAt": 100
+      },
+      "output": false,
+      "kind": "normal"
+    },
+    {
+      "id": "weight/isValidSummaryRecord#83",
+      "input": {
+        "id": "r1",
+        "weightG": 70000,
+        "unit": "x",
+        "date": "2026-11-01",
+        "note": "",
+        "source": "manual",
+        "edited": false,
+        "rawText": "",
+        "createdAt": 100
+      },
+      "output": false,
+      "kind": "normal"
+    },
+    {
+      "id": "weight/isValidSummaryRecord#84",
+      "input": null,
+      "output": false,
+      "kind": "normal"
+    },
+    {
+      "id": "weight/makeRecord#85",
+      "input": {
+        "text": "67.5",
+        "unit": "kg",
+        "date": "2026-11-22",
+        "today": "2026-11-22"
+      },
+      "output": {
+        "ok": true,
+        "record": {
+          "id": "",
+          "weightG": 67500,
+          "unit": "kg",
+          "date": "2026-11-22",
+          "note": "",
+          "source": "manual",
+          "edited": false,
+          "rawText": "",
+          "createdAt": 0
+        },
+        "rounded": false
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "weight/makeRecord#86",
+      "input": {
+        "text": "67.55",
+        "unit": "kg",
+        "date": "2026-11-22",
+        "today": "2026-11-22"
+      },
+      "output": {
+        "ok": true,
+        "record": {
+          "id": "",
+          "weightG": 67600,
+          "unit": "kg",
+          "date": "2026-11-22",
+          "note": "",
+          "source": "manual",
+          "edited": false,
+          "rawText": "",
+          "createdAt": 0
+        },
+        "rounded": true
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "weight/makeRecord#87",
+      "input": {
+        "text": "135",
+        "unit": "jin",
+        "date": "2026-11-22",
+        "today": "2026-11-22",
+        "source": "voice"
+      },
+      "output": {
+        "ok": true,
+        "record": {
+          "id": "",
+          "weightG": 67500,
+          "unit": "jin",
+          "date": "2026-11-22",
+          "note": "",
+          "source": "voice",
+          "edited": false,
+          "rawText": "",
+          "createdAt": 0
+        },
+        "rounded": false
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "weight/makeRecord#88",
+      "input": {
+        "text": "67.5",
+        "unit": "kg",
+        "date": "2026-11-23",
+        "today": "2026-11-22"
+      },
+      "output": {
+        "ok": false,
+        "code": "E_WT_FUTURE"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "weight/makeRecord#89",
+      "input": {
+        "text": "abc",
+        "unit": "kg",
+        "date": "2026-11-22",
+        "today": "2026-11-22"
+      },
+      "output": {
+        "ok": false,
+        "code": "E_WT_CHARS"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "weight/makeRecord#90",
+      "input": {
+        "text": "67.5",
+        "unit": "kg",
+        "date": "2026-11-22",
+        "today": "2026-11-22",
+        "note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      "output": {
+        "ok": false,
+        "code": "E_WT_NOTE"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "weight/makeRecord#91",
+      "input": {
+        "text": "67.5",
+        "unit": "kg",
+        "date": "2026-11-22",
+        "today": "2026-11-22",
+        "id": "x1",
+        "createdAt": 99
+      },
+      "output": {
+        "ok": true,
+        "record": {
+          "id": "x1",
+          "weightG": 67500,
+          "unit": "kg",
+          "date": "2026-11-22",
+          "note": "",
+          "source": "manual",
+          "edited": false,
+          "rawText": "",
+          "createdAt": 99
+        },
+        "rounded": false
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "weight/editRecord#92",
+      "input": {
+        "rec": {
+          "id": "r1",
+          "weightG": 70000,
+          "unit": "kg",
+          "date": "2026-11-01",
+          "note": "",
+          "source": "manual",
+          "edited": false,
+          "rawText": "",
+          "createdAt": 100
+        },
+        "changes": {
+          "text": "68",
+          "unit": "kg"
+        }
+      },
+      "output": {
+        "ok": true,
+        "record": {
+          "id": "r1",
+          "weightG": 68000,
+          "unit": "kg",
+          "date": "2026-11-01",
+          "note": "",
+          "source": "manual",
+          "edited": true,
+          "rawText": "",
+          "createdAt": 100
+        },
+        "source": "manual"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "weight/editRecord#93",
+      "input": {
+        "rec": {
+          "id": "r1",
+          "weightG": 70000,
+          "unit": "kg",
+          "date": "2026-11-01",
+          "note": "",
+          "source": "manual",
+          "edited": false,
+          "rawText": "",
+          "createdAt": 100
+        },
+        "changes": {
+          "date": "2026-11-03"
+        }
+      },
+      "output": {
+        "ok": true,
+        "record": {
+          "id": "r1",
+          "weightG": 70000,
+          "unit": "kg",
+          "date": "2026-11-03",
+          "note": "",
+          "source": "manual",
+          "edited": true,
+          "rawText": "",
+          "createdAt": 100
+        },
+        "source": "manual"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "weight/editRecord#94",
+      "input": {
+        "rec": {
+          "id": "r1",
+          "weightG": 70000,
+          "unit": "kg",
+          "date": "2026-11-01",
+          "note": "",
+          "source": "manual",
+          "edited": false,
+          "rawText": "",
+          "createdAt": 100
+        },
+        "changes": {
+          "note": "hi"
+        }
+      },
+      "output": {
+        "ok": true,
+        "record": {
+          "id": "r1",
+          "weightG": 70000,
+          "unit": "kg",
+          "date": "2026-11-01",
+          "note": "hi",
+          "source": "manual",
+          "edited": true,
+          "rawText": "",
+          "createdAt": 100
+        },
+        "source": "manual"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "weight/editRecord#95",
+      "input": {
+        "rec": {
+          "id": "r1",
+          "weightG": 70000,
+          "unit": "kg",
+          "date": "2026-11-01",
+          "note": "",
+          "source": "manual",
+          "edited": false,
+          "rawText": "",
+          "createdAt": 100
+        },
+        "changes": null
+      },
+      "output": {
+        "ok": true,
+        "record": {
+          "id": "r1",
+          "weightG": 70000,
+          "unit": "kg",
+          "date": "2026-11-01",
+          "note": "",
+          "source": "manual",
+          "edited": true,
+          "rawText": "",
+          "createdAt": 100
+        },
+        "source": "manual"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "weight/editRecord#96",
+      "input": {
+        "rec": {
+          "id": "r1",
+          "weightG": 70000,
+          "unit": "kg",
+          "date": "2026-11-01",
+          "note": "",
+          "source": "manual",
+          "edited": false,
+          "rawText": "",
+          "createdAt": 100
+        },
+        "changes": {
+          "text": "abc",
+          "unit": "kg"
+        }
+      },
+      "output": {
+        "ok": false,
+        "code": "E_WT_CHARS"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "weight/validateTarget#97",
+      "input": 60000,
+      "output": {
+        "ok": true
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "weight/validateTarget#98",
+      "input": 0,
+      "output": {
+        "ok": false,
+        "code": "E_WT_TARGET"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "weight/validateTarget#99",
+      "input": -1,
+      "output": {
+        "ok": false,
+        "code": "E_WT_TARGET"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "weight/validateTarget#100",
+      "input": 500001,
+      "output": {
+        "ok": false,
+        "code": "E_WT_TARGET"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "weight/validateTarget#101",
+      "input": 60000.5,
+      "output": {
+        "ok": true
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "weight/validateTarget#102",
+      "input": null,
+      "output": {
+        "ok": false,
+        "code": "E_WT_TARGET"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "weight/validateTarget#103",
+      "input": "60000",
+      "output": {
+        "ok": true
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "weight/validateHeight#104",
+      "input": 170,
+      "output": {
+        "ok": true
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "weight/validateHeight#105",
+      "input": 50,
+      "output": {
+        "ok": true
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "weight/validateHeight#106",
+      "input": 250,
+      "output": {
+        "ok": true
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "weight/validateHeight#107",
+      "input": 49,
+      "output": {
+        "ok": false,
+        "code": "E_WT_HEIGHT"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "weight/validateHeight#108",
+      "input": 251,
+      "output": {
+        "ok": false,
+        "code": "E_WT_HEIGHT"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "weight/validateHeight#109",
+      "input": null,
+      "output": {
+        "ok": true
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "weight/validateHeight#110",
+      "input": "",
+      "output": {
+        "ok": true
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "weight/validateHeight#111",
+      "input": "abc",
+      "output": {
+        "ok": false,
+        "code": "E_WT_HEIGHT"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "weight/canonicalOrder#112",
+      "input": [
+        {
+          "id": "r1",
+          "weightG": 70000,
+          "unit": "kg",
+          "date": "2026-11-01",
+          "note": "",
+          "source": "manual",
+          "edited": false,
+          "rawText": "",
+          "createdAt": 100
+        },
+        {
+          "id": "r2",
+          "weightG": 69500,
+          "unit": "kg",
+          "date": "2026-11-02",
+          "note": "",
+          "source": "manual",
+          "edited": false,
+          "rawText": "",
+          "createdAt": 200
+        },
+        {
+          "id": "r3",
+          "weightG": 69000,
+          "unit": "kg",
+          "date": "2026-11-22",
+          "note": "",
+          "source": "manual",
+          "edited": false,
+          "rawText": "",
+          "createdAt": 300
+        },
+        {
+          "id": "r4",
+          "weightG": 68500,
+          "unit": "kg",
+          "date": "2026-11-22",
+          "note": "",
+          "source": "manual",
+          "edited": false,
+          "rawText": "",
+          "createdAt": 400
+        },
+        {
+          "id": "r5",
+          "weightG": 68000,
+          "unit": "kg",
+          "date": "2025-11-22",
+          "note": "",
+          "source": "manual",
+          "edited": false,
+          "rawText": "",
+          "createdAt": 500
+        }
+      ],
+      "output": [
+        "r5",
+        "r1",
+        "r2",
+        "r3",
+        "r4"
+      ],
+      "kind": "normal"
+    },
+    {
+      "id": "weight/listOrder#113",
+      "input": [
+        {
+          "id": "r1",
+          "weightG": 70000,
+          "unit": "kg",
+          "date": "2026-11-01",
+          "note": "",
+          "source": "manual",
+          "edited": false,
+          "rawText": "",
+          "createdAt": 100
+        },
+        {
+          "id": "r2",
+          "weightG": 69500,
+          "unit": "kg",
+          "date": "2026-11-02",
+          "note": "",
+          "source": "manual",
+          "edited": false,
+          "rawText": "",
+          "createdAt": 200
+        },
+        {
+          "id": "r3",
+          "weightG": 69000,
+          "unit": "kg",
+          "date": "2026-11-22",
+          "note": "",
+          "source": "manual",
+          "edited": false,
+          "rawText": "",
+          "createdAt": 300
+        },
+        {
+          "id": "r4",
+          "weightG": 68500,
+          "unit": "kg",
+          "date": "2026-11-22",
+          "note": "",
+          "source": "manual",
+          "edited": false,
+          "rawText": "",
+          "createdAt": 400
+        },
+        {
+          "id": "r5",
+          "weightG": 68000,
+          "unit": "kg",
+          "date": "2025-11-22",
+          "note": "",
+          "source": "manual",
+          "edited": false,
+          "rawText": "",
+          "createdAt": 500
+        }
+      ],
+      "output": [
+        "r5",
+        "r4",
+        "r3",
+        "r2",
+        "r1"
+      ],
+      "kind": "normal"
+    },
+    {
+      "id": "weight/groupByDate#114",
+      "input": {
+        "records": [
+          {
+            "id": "r1",
+            "weightG": 70000,
+            "unit": "kg",
+            "date": "2026-11-01",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 100
+          },
+          {
+            "id": "r2",
+            "weightG": 69500,
+            "unit": "kg",
+            "date": "2026-11-02",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 200
+          },
+          {
+            "id": "r3",
+            "weightG": 69000,
+            "unit": "kg",
+            "date": "2026-11-22",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 300
+          },
+          {
+            "id": "r4",
+            "weightG": 68500,
+            "unit": "kg",
+            "date": "2026-11-22",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 400
+          },
+          {
+            "id": "r5",
+            "weightG": 68000,
+            "unit": "kg",
+            "date": "2025-11-22",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 500
+          }
+        ]
+      },
+      "output": [
+        {
+          "date": "2026-11-22",
+          "key": "today",
+          "items": [
+            "r4",
+            "r3"
+          ]
+        },
+        {
+          "date": "2026-11-02",
+          "key": "date",
+          "items": [
+            "r2"
+          ]
+        },
+        {
+          "date": "2026-11-01",
+          "key": "date",
+          "items": [
+            "r1"
+          ]
+        },
+        {
+          "date": "2025-11-22",
+          "key": "dateWithYear",
+          "items": [
+            "r5"
+          ]
+        }
+      ],
+      "kind": "normal"
+    },
+    {
+      "id": "weight/groupByDate#115",
+      "input": {
+        "records": []
+      },
+      "output": [],
+      "kind": "normal"
+    },
+    {
+      "id": "weight/groupByDate#116",
+      "input": {
+        "records": null
+      },
+      "output": [],
+      "kind": "normal"
+    },
+    {
+      "id": "weight/todayCard#117",
+      "input": {
+        "records": [
+          {
+            "id": "r1",
+            "weightG": 70000,
+            "unit": "kg",
+            "date": "2026-11-01",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 100
+          },
+          {
+            "id": "r2",
+            "weightG": 69500,
+            "unit": "kg",
+            "date": "2026-11-02",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 200
+          },
+          {
+            "id": "r3",
+            "weightG": 69000,
+            "unit": "kg",
+            "date": "2026-11-22",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 300
+          },
+          {
+            "id": "r4",
+            "weightG": 68500,
+            "unit": "kg",
+            "date": "2026-11-22",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 400
+          },
+          {
+            "id": "r5",
+            "weightG": 68000,
+            "unit": "kg",
+            "date": "2025-11-22",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 500
+          }
+        ]
+      },
+      "output": {
+        "latest": "r4",
+        "countToday": 2
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "weight/todayCard#118",
+      "input": {
+        "records": []
+      },
+      "output": {
+        "latest": null,
+        "countToday": 0
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "weight/todayCard#119",
+      "input": {
+        "records": null
+      },
+      "output": {
+        "latest": null,
+        "countToday": 0
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "weight/delta#120",
+      "input": {
+        "records": [
+          {
+            "id": "r1",
+            "weightG": 70000,
+            "unit": "kg",
+            "date": "2026-11-01",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 100
+          },
+          {
+            "id": "r2",
+            "weightG": 69500,
+            "unit": "kg",
+            "date": "2026-11-02",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 200
+          },
+          {
+            "id": "r3",
+            "weightG": 69000,
+            "unit": "kg",
+            "date": "2026-11-22",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 300
+          },
+          {
+            "id": "r4",
+            "weightG": 68500,
+            "unit": "kg",
+            "date": "2026-11-22",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 400
+          },
+          {
+            "id": "r5",
+            "weightG": 68000,
+            "unit": "kg",
+            "date": "2025-11-22",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 500
+          }
+        ]
+      },
+      "output": {
+        "grams": -500,
+        "from": "r3",
+        "to": "r4"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "weight/delta#121",
+      "input": {
+        "records": [
+          {
+            "id": "r1",
+            "weightG": 70000,
+            "unit": "kg",
+            "date": "2026-11-01",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 100
+          }
+        ]
+      },
+      "output": null,
+      "kind": "normal"
+    },
+    {
+      "id": "weight/delta#122",
+      "input": {
+        "records": []
+      },
+      "output": null,
+      "kind": "normal"
+    },
+    {
+      "id": "weight/ma7#123",
+      "input": {
+        "records": [
+          {
+            "id": "r1",
+            "weightG": 70000,
+            "unit": "kg",
+            "date": "2026-11-01",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 100
+          },
+          {
+            "id": "r2",
+            "weightG": 69500,
+            "unit": "kg",
+            "date": "2026-11-02",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 200
+          },
+          {
+            "id": "r3",
+            "weightG": 69000,
+            "unit": "kg",
+            "date": "2026-11-22",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 300
+          },
+          {
+            "id": "r4",
+            "weightG": 68500,
+            "unit": "kg",
+            "date": "2026-11-22",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 400
+          },
+          {
+            "id": "r5",
+            "weightG": 68000,
+            "unit": "kg",
+            "date": "2025-11-22",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 500
+          }
+        ]
+      },
+      "output": 69000,
+      "kind": "normal"
+    },
+    {
+      "id": "weight/ma7#124",
+      "input": {
+        "records": [
+          {
+            "id": "r1",
+            "weightG": 70000,
+            "unit": "kg",
+            "date": "2026-11-01",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 100
+          }
+        ]
+      },
+      "output": null,
+      "kind": "normal"
+    },
+    {
+      "id": "weight/ma7#125",
+      "input": {
+        "records": [
+          {
+            "id": "r1",
+            "weightG": 70000,
+            "unit": "kg",
+            "date": "2026-11-01",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 100
+          },
+          {
+            "id": "r2",
+            "weightG": 69500,
+            "unit": "kg",
+            "date": "2026-11-02",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 200
+          }
+        ]
+      },
+      "output": 69750,
+      "kind": "normal"
+    },
+    {
+      "id": "weight/inRange#126",
+      "input": {
+        "records": [
+          {
+            "id": "r1",
+            "weightG": 70000,
+            "unit": "kg",
+            "date": "2026-11-01",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 100
+          },
+          {
+            "id": "r2",
+            "weightG": 69500,
+            "unit": "kg",
+            "date": "2026-11-02",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 200
+          },
+          {
+            "id": "r3",
+            "weightG": 69000,
+            "unit": "kg",
+            "date": "2026-11-22",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 300
+          },
+          {
+            "id": "r4",
+            "weightG": 68500,
+            "unit": "kg",
+            "date": "2026-11-22",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 400
+          },
+          {
+            "id": "r5",
+            "weightG": 68000,
+            "unit": "kg",
+            "date": "2025-11-22",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 500
+          }
+        ],
+        "days": 30
+      },
+      "output": [
+        "r1",
+        "r2",
+        "r3",
+        "r4"
+      ],
+      "kind": "normal"
+    },
+    {
+      "id": "weight/inRange#127",
+      "input": {
+        "records": [
+          {
+            "id": "r1",
+            "weightG": 70000,
+            "unit": "kg",
+            "date": "2026-11-01",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 100
+          },
+          {
+            "id": "r2",
+            "weightG": 69500,
+            "unit": "kg",
+            "date": "2026-11-02",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 200
+          },
+          {
+            "id": "r3",
+            "weightG": 69000,
+            "unit": "kg",
+            "date": "2026-11-22",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 300
+          },
+          {
+            "id": "r4",
+            "weightG": 68500,
+            "unit": "kg",
+            "date": "2026-11-22",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 400
+          },
+          {
+            "id": "r5",
+            "weightG": 68000,
+            "unit": "kg",
+            "date": "2025-11-22",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 500
+          }
+        ],
+        "days": 1
+      },
+      "output": [
+        "r3",
+        "r4"
+      ],
+      "kind": "normal"
+    },
+    {
+      "id": "weight/inRange#128",
+      "input": {
+        "records": [
+          {
+            "id": "r1",
+            "weightG": 70000,
+            "unit": "kg",
+            "date": "2026-11-01",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 100
+          },
+          {
+            "id": "r2",
+            "weightG": 69500,
+            "unit": "kg",
+            "date": "2026-11-02",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 200
+          },
+          {
+            "id": "r3",
+            "weightG": 69000,
+            "unit": "kg",
+            "date": "2026-11-22",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 300
+          },
+          {
+            "id": "r4",
+            "weightG": 68500,
+            "unit": "kg",
+            "date": "2026-11-22",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 400
+          },
+          {
+            "id": "r5",
+            "weightG": 68000,
+            "unit": "kg",
+            "date": "2025-11-22",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 500
+          }
+        ],
+        "days": null
+      },
+      "output": [
+        "r5",
+        "r1",
+        "r2",
+        "r3",
+        "r4"
+      ],
+      "kind": "normal"
+    },
+    {
+      "id": "weight/inRange#129",
+      "input": {
+        "records": [
+          {
+            "id": "r1",
+            "weightG": 70000,
+            "unit": "kg",
+            "date": "2026-11-01",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 100
+          },
+          {
+            "id": "r2",
+            "weightG": 69500,
+            "unit": "kg",
+            "date": "2026-11-02",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 200
+          },
+          {
+            "id": "r3",
+            "weightG": 69000,
+            "unit": "kg",
+            "date": "2026-11-22",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 300
+          },
+          {
+            "id": "r4",
+            "weightG": 68500,
+            "unit": "kg",
+            "date": "2026-11-22",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 400
+          },
+          {
+            "id": "r5",
+            "weightG": 68000,
+            "unit": "kg",
+            "date": "2025-11-22",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 500
+          }
+        ],
+        "days": 400
+      },
+      "output": [
+        "r5",
+        "r1",
+        "r2",
+        "r3",
+        "r4"
+      ],
+      "kind": "normal"
+    },
+    {
+      "id": "weight/rangeChange#130",
+      "input": {
+        "records": [
+          {
+            "id": "r1",
+            "weightG": 70000,
+            "unit": "kg",
+            "date": "2026-11-01",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 100
+          },
+          {
+            "id": "r2",
+            "weightG": 69500,
+            "unit": "kg",
+            "date": "2026-11-02",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 200
+          },
+          {
+            "id": "r3",
+            "weightG": 69000,
+            "unit": "kg",
+            "date": "2026-11-22",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 300
+          },
+          {
+            "id": "r4",
+            "weightG": 68500,
+            "unit": "kg",
+            "date": "2026-11-22",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 400
+          },
+          {
+            "id": "r5",
+            "weightG": 68000,
+            "unit": "kg",
+            "date": "2025-11-22",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 500
+          }
+        ],
+        "days": 30
+      },
+      "output": {
+        "grams": -1500,
+        "first": "r1",
+        "last": "r4",
+        "count": 4
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "weight/rangeChange#131",
+      "input": {
+        "records": [
+          {
+            "id": "r1",
+            "weightG": 70000,
+            "unit": "kg",
+            "date": "2026-11-01",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 100
+          },
+          {
+            "id": "r2",
+            "weightG": 69500,
+            "unit": "kg",
+            "date": "2026-11-02",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 200
+          },
+          {
+            "id": "r3",
+            "weightG": 69000,
+            "unit": "kg",
+            "date": "2026-11-22",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 300
+          },
+          {
+            "id": "r4",
+            "weightG": 68500,
+            "unit": "kg",
+            "date": "2026-11-22",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 400
+          },
+          {
+            "id": "r5",
+            "weightG": 68000,
+            "unit": "kg",
+            "date": "2025-11-22",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 500
+          }
+        ],
+        "days": 1
+      },
+      "output": {
+        "grams": -500,
+        "first": "r3",
+        "last": "r4",
+        "count": 2
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "weight/trendPoints#132",
+      "input": {
+        "records": [
+          {
+            "id": "r1",
+            "weightG": 70000,
+            "unit": "kg",
+            "date": "2026-11-01",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 100
+          },
+          {
+            "id": "r2",
+            "weightG": 69500,
+            "unit": "kg",
+            "date": "2026-11-02",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 200
+          },
+          {
+            "id": "r3",
+            "weightG": 69000,
+            "unit": "kg",
+            "date": "2026-11-22",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 300
+          },
+          {
+            "id": "r4",
+            "weightG": 68500,
+            "unit": "kg",
+            "date": "2026-11-22",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 400
+          },
+          {
+            "id": "r5",
+            "weightG": 68000,
+            "unit": "kg",
+            "date": "2025-11-22",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 500
+          }
+        ],
+        "days": 30
+      },
+      "output": [
+        {
+          "id": "r1",
+          "date": "2026-11-01",
+          "createdAt": 100,
+          "grams": 70000
+        },
+        {
+          "id": "r2",
+          "date": "2026-11-02",
+          "createdAt": 200,
+          "grams": 69500
+        },
+        {
+          "id": "r3",
+          "date": "2026-11-22",
+          "createdAt": 300,
+          "grams": 69000
+        },
+        {
+          "id": "r4",
+          "date": "2026-11-22",
+          "createdAt": 400,
+          "grams": 68500
+        }
+      ],
+      "kind": "normal"
+    },
+    {
+      "id": "weight/trendPoints#133",
+      "input": {
+        "records": [
+          {
+            "id": "r1",
+            "weightG": 70000,
+            "unit": "kg",
+            "date": "2026-11-01",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 100
+          },
+          {
+            "id": "r2",
+            "weightG": 69500,
+            "unit": "kg",
+            "date": "2026-11-02",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 200
+          },
+          {
+            "id": "r3",
+            "weightG": 69000,
+            "unit": "kg",
+            "date": "2026-11-22",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 300
+          },
+          {
+            "id": "r4",
+            "weightG": 68500,
+            "unit": "kg",
+            "date": "2026-11-22",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 400
+          },
+          {
+            "id": "r5",
+            "weightG": 68000,
+            "unit": "kg",
+            "date": "2025-11-22",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 500
+          }
+        ],
+        "days": null
+      },
+      "output": [
+        {
+          "id": "r5",
+          "date": "2025-11-22",
+          "createdAt": 500,
+          "grams": 68000
+        },
+        {
+          "id": "r1",
+          "date": "2026-11-01",
+          "createdAt": 100,
+          "grams": 70000
+        },
+        {
+          "id": "r2",
+          "date": "2026-11-02",
+          "createdAt": 200,
+          "grams": 69500
+        },
+        {
+          "id": "r3",
+          "date": "2026-11-22",
+          "createdAt": 300,
+          "grams": 69000
+        },
+        {
+          "id": "r4",
+          "date": "2026-11-22",
+          "createdAt": 400,
+          "grams": 68500
+        }
+      ],
+      "kind": "normal"
+    },
+    {
+      "id": "weight/bmi#134",
+      "input": {
+        "records": [
+          {
+            "id": "r1",
+            "weightG": 70000,
+            "unit": "kg",
+            "date": "2026-11-01",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 100
+          },
+          {
+            "id": "r2",
+            "weightG": 69500,
+            "unit": "kg",
+            "date": "2026-11-02",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 200
+          },
+          {
+            "id": "r3",
+            "weightG": 69000,
+            "unit": "kg",
+            "date": "2026-11-22",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 300
+          },
+          {
+            "id": "r4",
+            "weightG": 68500,
+            "unit": "kg",
+            "date": "2026-11-22",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 400
+          },
+          {
+            "id": "r5",
+            "weightG": 68000,
+            "unit": "kg",
+            "date": "2025-11-22",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 500
+          }
+        ],
+        "heightCm": 175
+      },
+      "output": {
+        "value": 22.4,
+        "band": 1
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "weight/bmi#135",
+      "input": {
+        "records": [
+          {
+            "id": "r1",
+            "weightG": 70000,
+            "unit": "kg",
+            "date": "2026-11-01",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 100
+          },
+          {
+            "id": "r2",
+            "weightG": 69500,
+            "unit": "kg",
+            "date": "2026-11-02",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 200
+          },
+          {
+            "id": "r3",
+            "weightG": 69000,
+            "unit": "kg",
+            "date": "2026-11-22",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 300
+          },
+          {
+            "id": "r4",
+            "weightG": 68500,
+            "unit": "kg",
+            "date": "2026-11-22",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 400
+          },
+          {
+            "id": "r5",
+            "weightG": 68000,
+            "unit": "kg",
+            "date": "2025-11-22",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 500
+          }
+        ],
+        "heightCm": 170
+      },
+      "output": {
+        "value": 23.7,
+        "band": 1
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "weight/bmi#136",
+      "input": {
+        "records": [
+          {
+            "id": "r1",
+            "weightG": 70000,
+            "unit": "kg",
+            "date": "2026-11-01",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 100
+          },
+          {
+            "id": "r2",
+            "weightG": 69500,
+            "unit": "kg",
+            "date": "2026-11-02",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 200
+          },
+          {
+            "id": "r3",
+            "weightG": 69000,
+            "unit": "kg",
+            "date": "2026-11-22",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 300
+          },
+          {
+            "id": "r4",
+            "weightG": 68500,
+            "unit": "kg",
+            "date": "2026-11-22",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 400
+          },
+          {
+            "id": "r5",
+            "weightG": 68000,
+            "unit": "kg",
+            "date": "2025-11-22",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 500
+          }
+        ],
+        "heightCm": null
+      },
+      "output": null,
+      "kind": "normal"
+    },
+    {
+      "id": "weight/bmi#137",
+      "input": {
+        "records": [
+          {
+            "id": "r1",
+            "weightG": 70000,
+            "unit": "kg",
+            "date": "2026-11-01",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 100
+          },
+          {
+            "id": "r2",
+            "weightG": 69500,
+            "unit": "kg",
+            "date": "2026-11-02",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 200
+          },
+          {
+            "id": "r3",
+            "weightG": 69000,
+            "unit": "kg",
+            "date": "2026-11-22",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 300
+          },
+          {
+            "id": "r4",
+            "weightG": 68500,
+            "unit": "kg",
+            "date": "2026-11-22",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 400
+          },
+          {
+            "id": "r5",
+            "weightG": 68000,
+            "unit": "kg",
+            "date": "2025-11-22",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 500
+          }
+        ],
+        "heightCm": 30
+      },
+      "output": null,
+      "kind": "normal"
+    },
+    {
+      "id": "weight/bmi#138",
+      "input": {
+        "records": [
+          {
+            "id": "r1",
+            "weightG": 70000,
+            "unit": "kg",
+            "date": "2026-11-01",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 100
+          },
+          {
+            "id": "r2",
+            "weightG": 69500,
+            "unit": "kg",
+            "date": "2026-11-02",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 200
+          },
+          {
+            "id": "r3",
+            "weightG": 69000,
+            "unit": "kg",
+            "date": "2026-11-22",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 300
+          },
+          {
+            "id": "r4",
+            "weightG": 68500,
+            "unit": "kg",
+            "date": "2026-11-22",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 400
+          },
+          {
+            "id": "r5",
+            "weightG": 68000,
+            "unit": "kg",
+            "date": "2025-11-22",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 500
+          }
+        ],
+        "heightCm": 300
+      },
+      "output": null,
+      "kind": "normal"
+    },
+    {
+      "id": "weight/axisTicks#139",
+      "input": [
+        60000,
+        70000,
+        4
+      ],
+      "output": [
+        60000,
+        65000,
+        70000
+      ],
+      "kind": "normal"
+    },
+    {
+      "id": "weight/axisTicks#140",
+      "input": [
+        70000,
+        60000,
+        4
+      ],
+      "output": [
+        60000,
+        65000,
+        70000
+      ],
+      "kind": "normal"
+    },
+    {
+      "id": "weight/axisTicks#141",
+      "input": [
+        68000,
+        68000,
+        4
+      ],
+      "output": [
+        67900,
+        68000,
+        68100
+      ],
+      "kind": "normal"
+    },
+    {
+      "id": "weight/axisTicks#142",
+      "input": [
+        0,
+        100000,
+        5
+      ],
+      "output": [
+        0,
+        25000,
+        50000,
+        75000,
+        100000
+      ],
+      "kind": "normal"
+    },
+    {
+      "id": "weight/axisTicks#143",
+      "input": [
+        68000,
+        70000,
+        0
+      ],
+      "output": [
+        68000,
+        69000,
+        70000
+      ],
+      "kind": "normal"
+    },
+    {
+      "id": "weight/goalProgress#144",
+      "input": {
+        "records": [
+          {
+            "id": "r1",
+            "weightG": 70000,
+            "unit": "kg",
+            "date": "2026-11-01",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 100
+          },
+          {
+            "id": "r2",
+            "weightG": 69500,
+            "unit": "kg",
+            "date": "2026-11-02",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 200
+          },
+          {
+            "id": "r3",
+            "weightG": 69000,
+            "unit": "kg",
+            "date": "2026-11-22",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 300
+          },
+          {
+            "id": "r4",
+            "weightG": 68500,
+            "unit": "kg",
+            "date": "2026-11-22",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 400
+          },
+          {
+            "id": "r5",
+            "weightG": 68000,
+            "unit": "kg",
+            "date": "2025-11-22",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 500
+          }
+        ],
+        "targetG": 65000
+      },
+      "output": {
+        "percent": 0,
+        "reached": false,
+        "remainingG": 3500,
+        "startG": 68000,
+        "currentG": 68500
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "weight/goalProgress#145",
+      "input": {
+        "records": [
+          {
+            "id": "r1",
+            "weightG": 70000,
+            "unit": "kg",
+            "date": "2026-11-01",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 100
+          },
+          {
+            "id": "r2",
+            "weightG": 69500,
+            "unit": "kg",
+            "date": "2026-11-02",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 200
+          },
+          {
+            "id": "r3",
+            "weightG": 69000,
+            "unit": "kg",
+            "date": "2026-11-22",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 300
+          },
+          {
+            "id": "r4",
+            "weightG": 68500,
+            "unit": "kg",
+            "date": "2026-11-22",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 400
+          },
+          {
+            "id": "r5",
+            "weightG": 68000,
+            "unit": "kg",
+            "date": "2025-11-22",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 500
+          }
+        ],
+        "targetG": 70000
+      },
+      "output": {
+        "percent": 25,
+        "reached": false,
+        "remainingG": 1500,
+        "startG": 68000,
+        "currentG": 68500
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "weight/goalProgress#146",
+      "input": {
+        "records": [
+          {
+            "id": "r1",
+            "weightG": 70000,
+            "unit": "kg",
+            "date": "2026-11-01",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 100
+          },
+          {
+            "id": "r2",
+            "weightG": 69500,
+            "unit": "kg",
+            "date": "2026-11-02",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 200
+          },
+          {
+            "id": "r3",
+            "weightG": 69000,
+            "unit": "kg",
+            "date": "2026-11-22",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 300
+          },
+          {
+            "id": "r4",
+            "weightG": 68500,
+            "unit": "kg",
+            "date": "2026-11-22",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 400
+          },
+          {
+            "id": "r5",
+            "weightG": 68000,
+            "unit": "kg",
+            "date": "2025-11-22",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 500
+          }
+        ],
+        "targetG": 60000
+      },
+      "output": {
+        "percent": 0,
+        "reached": false,
+        "remainingG": 8500,
+        "startG": 68000,
+        "currentG": 68500
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "weight/goalProgress#147",
+      "input": {
+        "records": [
+          {
+            "id": "r1",
+            "weightG": 70000,
+            "unit": "kg",
+            "date": "2026-11-01",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 100
+          },
+          {
+            "id": "r2",
+            "weightG": 69500,
+            "unit": "kg",
+            "date": "2026-11-02",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 200
+          },
+          {
+            "id": "r3",
+            "weightG": 69000,
+            "unit": "kg",
+            "date": "2026-11-22",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 300
+          },
+          {
+            "id": "r4",
+            "weightG": 68500,
+            "unit": "kg",
+            "date": "2026-11-22",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 400
+          },
+          {
+            "id": "r5",
+            "weightG": 68000,
+            "unit": "kg",
+            "date": "2025-11-22",
+            "note": "",
+            "source": "manual",
+            "edited": false,
+            "rawText": "",
+            "createdAt": 500
+          }
+        ],
+        "targetG": null
+      },
+      "output": null,
+      "kind": "normal"
+    },
+    {
+      "id": "weight/goalProgress#148",
+      "input": {
+        "records": [],
+        "targetG": 65000
+      },
+      "output": null,
+      "kind": "normal"
+    },
+    {
+      "id": "weight/daysToTarget#149",
+      "input": [
+        "2026-12-22",
+        "2026-11-22"
+      ],
+      "output": 30,
+      "kind": "normal"
+    },
+    {
+      "id": "weight/daysToTarget#150",
+      "input": [
+        "2026-11-22",
+        "2026-11-22"
+      ],
+      "output": 0,
+      "kind": "normal"
+    },
+    {
+      "id": "weight/daysToTarget#151",
+      "input": [
+        "2026-11-01",
+        "2026-11-22"
+      ],
+      "output": null,
+      "kind": "normal"
+    },
+    {
+      "id": "weight/daysToTarget#152",
+      "input": [
+        "",
+        "2026-11-22"
+      ],
+      "output": null,
+      "kind": "normal"
+    },
+    {
+      "id": "weight/daysToTarget#153",
+      "input": [
+        "2026-12-22",
+        ""
+      ],
+      "output": null,
+      "kind": "normal"
+    },
+    {
+      "id": "weight/formatPair#154",
+      "input": [
+        67500,
+        "kg"
+      ],
+      "output": {
+        "primary": {
+          "value": 67.5,
+          "unit": "kg"
+        },
+        "secondary": {
+          "value": 135,
+          "unit": "jin"
+        }
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "weight/formatPair#155",
+      "input": [
+        67500,
+        "jin"
+      ],
+      "output": {
+        "primary": {
+          "value": 135,
+          "unit": "jin"
+        },
+        "secondary": {
+          "value": 67.5,
+          "unit": "kg"
+        }
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "weight/formatPair#156",
+      "input": [
+        67500,
+        "lb"
+      ],
+      "output": {
+        "primary": {
+          "value": 148.81,
+          "unit": "lb"
+        },
+        "secondary": {
+          "value": 67.5,
+          "unit": "kg"
+        }
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "weight/formatPair#157",
+      "input": [
+        67500,
+        "x"
+      ],
+      "output": {
+        "primary": {
+          "value": 67.5,
+          "unit": "kg"
+        },
+        "secondary": {
+          "value": 135,
+          "unit": "jin"
+        }
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "weight/extractWeightFallback#158",
+      "input": "135 斤",
+      "output": {
+        "value": 135,
+        "unit": "jin"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "weight/extractWeightFallback#159",
+      "input": "67.5 公斤",
+      "output": {
+        "value": 67.5,
+        "unit": "kg"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "weight/extractWeightFallback#160",
+      "input": "148 磅",
+      "output": {
+        "value": 148,
+        "unit": "lb"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "weight/extractWeightFallback#161",
+      "input": "70 克",
+      "output": {
+        "value": 70,
+        "unit": "g"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "weight/extractWeightFallback#162",
+      "input": "今天 135 斤，2 公斤",
+      "output": {
+        "value": 135,
+        "unit": "jin"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "weight/extractWeightFallback#163",
+      "input": "六百克",
+      "output": {
+        "value": 600,
+        "unit": "g"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "weight/extractWeightFallback#164",
+      "input": "没有数字",
+      "output": null,
+      "kind": "normal"
+    },
+    {
+      "id": "weight/extractWeightFallback#165",
+      "input": "",
+      "output": null,
+      "kind": "normal"
+    },
+    {
+      "id": "weight/normalizeVoiceUnit#166",
+      "input": "kg",
+      "output": "kg",
+      "kind": "normal"
+    },
+    {
+      "id": "weight/normalizeVoiceUnit#167",
+      "input": "KG",
+      "output": "kg",
+      "kind": "normal"
+    },
+    {
+      "id": "weight/normalizeVoiceUnit#168",
+      "input": "  kg ",
+      "output": "kg",
+      "kind": "normal"
+    },
+    {
+      "id": "weight/normalizeVoiceUnit#169",
+      "input": "公斤",
+      "output": "kg",
+      "kind": "normal"
+    },
+    {
+      "id": "weight/normalizeVoiceUnit#170",
+      "input": "千克",
+      "output": "kg",
+      "kind": "normal"
+    },
+    {
+      "id": "weight/normalizeVoiceUnit#171",
+      "input": "斤",
+      "output": "jin",
+      "kind": "normal"
+    },
+    {
+      "id": "weight/normalizeVoiceUnit#172",
+      "input": "磅",
+      "output": "lb",
+      "kind": "normal"
+    },
+    {
+      "id": "weight/normalizeVoiceUnit#173",
+      "input": "lb",
+      "output": "lb",
+      "kind": "normal"
+    },
+    {
+      "id": "weight/normalizeVoiceUnit#174",
+      "input": "lbs",
+      "output": "lb",
+      "kind": "normal"
+    },
+    {
+      "id": "weight/normalizeVoiceUnit#175",
+      "input": "g",
+      "output": "g",
+      "kind": "normal"
+    },
+    {
+      "id": "weight/normalizeVoiceUnit#176",
+      "input": "克",
+      "output": "g",
+      "kind": "normal"
+    },
+    {
+      "id": "weight/normalizeVoiceUnit#177",
+      "input": "未知",
+      "output": null,
+      "kind": "normal"
+    },
+    {
+      "id": "weight/normalizeVoiceUnit#178",
+      "input": "",
+      "output": null,
+      "kind": "normal"
+    },
+    {
+      "id": "weight/normalizeVoiceUnit#179",
+      "input": null,
+      "output": null,
+      "kind": "normal"
+    },
+    {
+      "id": "weight/extractWeightRelativeToken#180",
+      "input": "今天 135 斤",
+      "output": "今天",
+      "kind": "normal"
+    },
+    {
+      "id": "weight/extractWeightRelativeToken#181",
+      "input": "昨天称的",
+      "output": "昨天",
+      "kind": "normal"
+    },
+    {
+      "id": "weight/extractWeightRelativeToken#182",
+      "input": "前天和今天",
+      "output": "前天",
+      "kind": "normal"
+    },
+    {
+      "id": "weight/extractWeightRelativeToken#183",
+      "input": "明天",
+      "output": "明天",
+      "kind": "normal"
+    },
+    {
+      "id": "weight/extractWeightRelativeToken#184",
+      "input": "没有相对日期",
+      "output": null,
+      "kind": "normal"
+    },
+    {
+      "id": "weight/extractWeightRelativeToken#185",
+      "input": "",
+      "output": null,
+      "kind": "normal"
+    },
+    {
+      "id": "weight/extractWeightISODate#186",
+      "input": "2026-10-25称的",
+      "output": "2026-10-25",
+      "kind": "normal"
+    },
+    {
+      "id": "weight/extractWeightISODate#187",
+      "input": "2026/10/25",
+      "output": "2026-10-25",
+      "kind": "normal"
+    },
+    {
+      "id": "weight/extractWeightISODate#188",
+      "input": "10 月 25 日称的",
+      "output": "2026-10-25",
+      "kind": "normal"
+    },
+    {
+      "id": "weight/extractWeightISODate#189",
+      "input": "10月25号",
+      "output": "2026-10-25",
+      "kind": "normal"
+    },
+    {
+      "id": "weight/extractWeightISODate#190",
+      "input": "没有日期",
+      "output": null,
+      "kind": "normal"
+    },
+    {
+      "id": "weight/extractWeightISODate#191",
+      "input": "",
+      "output": null,
+      "kind": "normal"
+    },
+    {
+      "id": "weight/normalizeVoiceISODate#192",
+      "input": "2026-10-25",
+      "output": "2026-10-25",
+      "kind": "normal"
+    },
+    {
+      "id": "weight/normalizeVoiceISODate#193",
+      "input": "2026/10/25",
+      "output": "2026-10-25",
+      "kind": "normal"
+    },
+    {
+      "id": "weight/normalizeVoiceISODate#194",
+      "input": "2026-02-30",
+      "output": null,
+      "kind": "normal"
+    },
+    {
+      "id": "weight/normalizeVoiceISODate#195",
+      "input": "10 月 25 日",
+      "output": "2026-10-25",
+      "kind": "normal"
+    },
+    {
+      "id": "weight/normalizeVoiceISODate#196",
+      "input": "10月25号",
+      "output": "2026-10-25",
+      "kind": "normal"
+    },
+    {
+      "id": "weight/normalizeVoiceISODate#197",
+      "input": "garbage",
+      "output": null,
+      "kind": "normal"
+    },
+    {
+      "id": "weight/normalizeVoiceISODate#198",
+      "input": "",
+      "output": null,
+      "kind": "normal"
+    },
+    {
+      "id": "weight/extractWeightBareNumber#199",
+      "input": "135",
+      "output": 135,
+      "kind": "normal"
+    },
+    {
+      "id": "weight/extractWeightBareNumber#200",
+      "input": "67.5",
+      "output": 67.5,
+      "kind": "normal"
+    },
+    {
+      "id": "weight/extractWeightBareNumber#201",
+      "input": "10 月 25 日称的",
+      "output": null,
+      "kind": "normal"
+    },
+    {
+      "id": "weight/extractWeightBareNumber#202",
+      "input": "2026-10-25称的 67.5",
+      "output": 67.5,
+      "kind": "normal"
+    },
+    {
+      "id": "weight/extractWeightBareNumber#203",
+      "input": "六百",
+      "output": 600,
+      "kind": "normal"
+    },
+    {
+      "id": "weight/extractWeightBareNumber#204",
+      "input": "没有数字",
+      "output": null,
+      "kind": "normal"
+    },
+    {
+      "id": "weight/extractWeightBareNumber#205",
+      "input": "",
+      "output": null,
+      "kind": "normal"
+    },
+    {
+      "id": "weight/voiceGrams#206",
+      "input": [
+        135,
+        "斤"
+      ],
+      "output": 67500,
+      "kind": "normal"
+    },
+    {
+      "id": "weight/voiceGrams#207",
+      "input": [
+        67.5,
+        "kg"
+      ],
+      "output": 67500,
+      "kind": "normal"
+    },
+    {
+      "id": "weight/voiceGrams#208",
+      "input": [
+        148,
+        "lb"
+      ],
+      "output": 67132,
+      "kind": "normal"
+    },
+    {
+      "id": "weight/voiceGrams#209",
+      "input": [
+        70000,
+        "g"
+      ],
+      "output": 70000,
+      "kind": "normal"
+    },
+    {
+      "id": "weight/voiceGrams#210",
+      "input": [
+        67.5,
+        "未知"
+      ],
+      "output": null,
+      "kind": "normal"
+    },
+    {
+      "id": "weight/voiceGrams#211",
+      "input": [
+        null,
+        "kg"
+      ],
+      "output": 0,
+      "kind": "normal"
+    },
+    {
+      "id": "weight/settleWeightVoice#212",
+      "input": {
+        "text": "135 斤",
+        "o": {
+          "todayISO": "2026-11-22",
+          "defaultUnit": "kg"
+        }
+      },
+      "output": {
+        "result": "fallback",
+        "heard": "135 斤",
+        "heardValue": 135,
+        "heardUnit": "jin",
+        "usedUnit": "jin",
+        "weightG": 67500,
+        "storeValue": 67.5,
+        "storeUnit": "kg",
+        "dateISO": null,
+        "dateToken": null,
+        "note": "",
+        "dropped": []
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "weight/settleWeightVoice#213",
+      "input": {
+        "text": "67.5 公斤",
+        "o": {
+          "todayISO": "2026-11-22",
+          "defaultUnit": "kg"
+        }
+      },
+      "output": {
+        "result": "fallback",
+        "heard": "67.5 公斤",
+        "heardValue": 67.5,
+        "heardUnit": "kg",
+        "usedUnit": "kg",
+        "weightG": 67500,
+        "storeValue": 67.5,
+        "storeUnit": "kg",
+        "dateISO": null,
+        "dateToken": null,
+        "note": "",
+        "dropped": []
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "weight/settleWeightVoice#214",
+      "input": {
+        "text": "今天称的 67.5 公斤",
+        "o": {
+          "todayISO": "2026-11-22",
+          "defaultUnit": "kg"
+        }
+      },
+      "output": {
+        "result": "fallback",
+        "heard": "今天称的 67.5 公斤",
+        "heardValue": 67.5,
+        "heardUnit": "kg",
+        "usedUnit": "kg",
+        "weightG": 67500,
+        "storeValue": 67.5,
+        "storeUnit": "kg",
+        "dateISO": "2026-11-22",
+        "dateToken": "今天",
+        "note": "",
+        "dropped": []
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "weight/settleWeightVoice#215",
+      "input": {
+        "text": "昨天称的 67.5 公斤",
+        "o": {
+          "todayISO": "2026-11-22",
+          "defaultUnit": "kg"
+        }
+      },
+      "output": {
+        "result": "fallback",
+        "heard": "昨天称的 67.5 公斤",
+        "heardValue": 67.5,
+        "heardUnit": "kg",
+        "usedUnit": "kg",
+        "weightG": 67500,
+        "storeValue": 67.5,
+        "storeUnit": "kg",
+        "dateISO": "2026-11-21",
+        "dateToken": "昨天",
+        "note": "",
+        "dropped": []
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "weight/settleWeightVoice#216",
+      "input": {
+        "text": "明天称的 67.5 公斤",
+        "o": {
+          "todayISO": "2026-11-22",
+          "defaultUnit": "kg"
+        }
+      },
+      "output": {
+        "result": "fallback",
+        "heard": "明天称的 67.5 公斤",
+        "heardValue": 67.5,
+        "heardUnit": "kg",
+        "usedUnit": "kg",
+        "weightG": 67500,
+        "storeValue": 67.5,
+        "storeUnit": "kg",
+        "dateISO": null,
+        "dateToken": "明天",
+        "note": "",
+        "dropped": [
+          {
+            "field": "date",
+            "code": "E_WT_FUTURE"
+          }
+        ]
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "weight/settleWeightVoice#217",
+      "input": {
+        "text": "67.5",
+        "o": {
+          "todayISO": "2026-11-22",
+          "defaultUnit": "kg"
+        }
+      },
+      "output": {
+        "result": "fallback",
+        "heard": "67.5",
+        "heardValue": 67.5,
+        "heardUnit": null,
+        "usedUnit": "kg",
+        "weightG": 67500,
+        "storeValue": 67.5,
+        "storeUnit": "kg",
+        "dateISO": null,
+        "dateToken": null,
+        "note": "",
+        "dropped": []
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "weight/settleWeightVoice#218",
+      "input": {
+        "text": "1000 公斤",
+        "o": {
+          "todayISO": "2026-11-22",
+          "defaultUnit": "kg"
+        }
+      },
+      "output": {
+        "result": "empty",
+        "heard": "1000 公斤",
+        "heardValue": null,
+        "heardUnit": null,
+        "usedUnit": null,
+        "weightG": null,
+        "storeValue": null,
+        "storeUnit": "kg",
+        "dateISO": null,
+        "dateToken": null,
+        "note": "",
+        "dropped": [
+          {
+            "field": "weight",
+            "code": "E_WT_RANGE"
+          }
+        ]
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "weight/settleWeightVoice#219",
+      "input": {
+        "text": "135 斤",
+        "o": {
+          "todayISO": "2026-11-22",
+          "defaultUnit": "kg",
+          "model": {
+            "value": 135,
+            "unit": "斤"
+          }
+        }
+      },
+      "output": {
+        "result": "ok",
+        "heard": "135 斤",
+        "heardValue": 135,
+        "heardUnit": "jin",
+        "usedUnit": "jin",
+        "weightG": 67500,
+        "storeValue": 67.5,
+        "storeUnit": "kg",
+        "dateISO": null,
+        "dateToken": null,
+        "note": "",
+        "dropped": []
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "weight/settleWeightVoice#220",
+      "input": {
+        "text": "135 斤",
+        "o": {
+          "todayISO": "2026-11-22",
+          "defaultUnit": "kg",
+          "model": {
+            "value": 135
+          }
+        }
+      },
+      "output": {
+        "result": "fallback",
+        "heard": "135 斤",
+        "heardValue": 135,
+        "heardUnit": "jin",
+        "usedUnit": "jin",
+        "weightG": 67500,
+        "storeValue": 67.5,
+        "storeUnit": "kg",
+        "dateISO": null,
+        "dateToken": null,
+        "note": "",
+        "dropped": []
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "weight/settleWeightVoice#221",
+      "input": {
+        "text": "135 斤",
+        "o": {
+          "todayISO": "2026-11-22",
+          "defaultUnit": "kg",
+          "model": {
+            "value": 135,
+            "unit": "斤",
+            "relDate": "今天",
+            "note": "早上"
+          }
+        }
+      },
+      "output": {
+        "result": "ok",
+        "heard": "135 斤",
+        "heardValue": 135,
+        "heardUnit": "jin",
+        "usedUnit": "jin",
+        "weightG": 67500,
+        "storeValue": 67.5,
+        "storeUnit": "kg",
+        "dateISO": "2026-11-22",
+        "dateToken": "今天",
+        "note": "早上",
+        "dropped": []
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "weight/settleWeightVoice#222",
+      "input": {
+        "text": "",
+        "o": {
+          "todayISO": "2026-11-22",
+          "defaultUnit": "kg"
+        }
+      },
+      "output": {
+        "result": "empty",
+        "heard": "",
+        "heardValue": null,
+        "heardUnit": null,
+        "usedUnit": null,
+        "weightG": null,
+        "storeValue": null,
+        "storeUnit": "kg",
+        "dateISO": null,
+        "dateToken": null,
+        "note": "",
+        "dropped": []
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "weight/normSettings#223",
+      "input": null,
+      "output": {
+        "unit": "kg",
+        "heightCm": null,
+        "targetWeightG": null,
+        "targetDate": "",
+        "onboarded": false
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "weight/normSettings#224",
+      "input": {},
+      "output": {
+        "unit": "kg",
+        "heightCm": null,
+        "targetWeightG": null,
+        "targetDate": "",
+        "onboarded": false
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "weight/normSettings#225",
+      "input": {
+        "unit": "kg"
+      },
+      "output": {
+        "unit": "kg",
+        "heightCm": null,
+        "targetWeightG": null,
+        "targetDate": "",
+        "onboarded": false
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "weight/normSettings#226",
+      "input": {
+        "unit": "jin"
+      },
+      "output": {
+        "unit": "jin",
+        "heightCm": null,
+        "targetWeightG": null,
+        "targetDate": "",
+        "onboarded": false
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "weight/normSettings#227",
+      "input": {
+        "unit": "x"
+      },
+      "output": {
+        "unit": "kg",
+        "heightCm": null,
+        "targetWeightG": null,
+        "targetDate": "",
+        "onboarded": false
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "weight/normSettings#228",
+      "input": {
+        "heightCm": 170
+      },
+      "output": {
+        "unit": "kg",
+        "heightCm": 170,
+        "targetWeightG": null,
+        "targetDate": "",
+        "onboarded": false
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "weight/normSettings#229",
+      "input": {
+        "heightCm": 30
+      },
+      "output": {
+        "unit": "kg",
+        "heightCm": null,
+        "targetWeightG": null,
+        "targetDate": "",
+        "onboarded": false
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "weight/normSettings#230",
+      "input": {
+        "heightCm": "abc"
+      },
+      "output": {
+        "unit": "kg",
+        "heightCm": null,
+        "targetWeightG": null,
+        "targetDate": "",
+        "onboarded": false
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "weight/normSettings#231",
+      "input": {
+        "heightCm": null
+      },
+      "output": {
+        "unit": "kg",
+        "heightCm": null,
+        "targetWeightG": null,
+        "targetDate": "",
+        "onboarded": false
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "weight/normSettings#232",
+      "input": {
+        "targetWeightG": 65000
+      },
+      "output": {
+        "unit": "kg",
+        "heightCm": null,
+        "targetWeightG": 65000,
+        "targetDate": "",
+        "onboarded": false
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "weight/normSettings#233",
+      "input": {
+        "targetWeightG": 0
+      },
+      "output": {
+        "unit": "kg",
+        "heightCm": null,
+        "targetWeightG": null,
+        "targetDate": "",
+        "onboarded": false
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "weight/normSettings#234",
+      "input": {
+        "targetWeightG": 600000
+      },
+      "output": {
+        "unit": "kg",
+        "heightCm": null,
+        "targetWeightG": null,
+        "targetDate": "",
+        "onboarded": false
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "weight/normSettings#235",
+      "input": {
+        "targetDate": "2026-12-01"
+      },
+      "output": {
+        "unit": "kg",
+        "heightCm": null,
+        "targetWeightG": null,
+        "targetDate": "2026-12-01",
+        "onboarded": false
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "weight/normSettings#236",
+      "input": {
+        "targetDate": "2026-02-30"
+      },
+      "output": {
+        "unit": "kg",
+        "heightCm": null,
+        "targetWeightG": null,
+        "targetDate": "",
+        "onboarded": false
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "weight/normSettings#237",
+      "input": {
+        "targetDate": "x"
+      },
+      "output": {
+        "unit": "kg",
+        "heightCm": null,
+        "targetWeightG": null,
+        "targetDate": "",
+        "onboarded": false
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "weight/normSettings#238",
+      "input": {
+        "onboarded": true
+      },
+      "output": {
+        "unit": "kg",
+        "heightCm": null,
+        "targetWeightG": null,
+        "targetDate": "",
+        "onboarded": true
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "weight/normSettings#239",
+      "input": {
+        "onboarded": "yes"
+      },
+      "output": {
+        "unit": "kg",
+        "heightCm": null,
+        "targetWeightG": null,
+        "targetDate": "",
+        "onboarded": false
+      },
+      "kind": "normal"
+    }
+  ]
+}

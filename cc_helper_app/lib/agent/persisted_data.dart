@@ -1,0 +1,1227 @@
+// ============================================================================
+// agent/persisted_data.dart —— 工具层数据仓储的**真实存储实现**（批 2 收尾）
+// ----------------------------------------------------------------------------
+// 依据：requirements/agent-tools.md §3~§8（各模块能力 / 写入口径）
+//       + docs/android/architecture/development-plan.md §1.1（分层纪律）+ §3 C-1
+//
+// 【本文件是什么】
+//   `data_repositories.dart` 的**端口**（LedgerRepository / ExpiryRepository /
+//   TodoRepository / WeightRepository）的**存储实装**：
+//     · 账目 / 物品 / 分类 / 体重 → `StorageService` 的**主信封**（`getDB()`）；
+//     · 待办 → `StorageService.todoStore` 的**待办信封**（独立键）；
+//     · 纯计算（kit）→ `l1_kit_service.dart`（包 `core_logic/kit/`，零出网）。
+//   过渡期的内存实现在 `in_memory_data.dart`（**保留给单测**，不删）。
+//
+// 【落库纪律（不可绕过）】
+//   ① **唯一落库入口 = `ToolExecutor`**（`chat/chat_controller.dart`）：
+//      本文件是它调用的**数据适配层**，**不另开写路径**；
+//   ② 一切写走 `StorageService.commit(apply)`：apply 改内存库 → `save()` 落盘
+//      → 兑现值为假 → **快照式回滚**（照搬 `storage.js` 的 commit 契约）；
+//   ③ 写盘失败 → **抛 `ToolWriteException`**（工具层映射成失败卡片，
+//      **不落库、不给成功文案**；TOOL-AC-24 / CHAT-AC-13）；
+//   ④ 读盘**五态**（主库）/ **四态**（待办）由 storage 层承担；本层只读已装载的库。
+//
+// 【映射口径（工具层模型 ↔ L1 信封字段；字段名照搬 C-1，不新造第二套）】
+//   账目：`id/type/amountFen/categoryId/date/note/source/edited`
+//     ↔ LedgerRecord：`id/方向/分/固定 16 类 id/YYYY-MM-DD/备注/来源/是否编辑`
+//   物品：`id/name/cat/prod/shelfVal/shelfUnit/openDate/openVal/openUnit/
+//          directExpiry/ackAt/handledAt/createdAt`
+//     ↔ ExpiryRecord：`id/名称/分类 id/生产日/期限值/期限单位/开封日/开封期限值/
+//          开封期限单位/直填到期日/静默时刻/终局时刻/创建日`
+//   体重：`id/weightG/unit/date/note/source/edited`
+//     ↔ WeightEntry：`id/克/录入单位/日期/备注/来源/是否编辑`
+//   待办：`id/title/dueISO/repeat/note/source/done/doneAt/createdAt`
+//     ↔ TodoRecord：`id/标题/到期日/重复规则/备注/来源/完成时刻/创建时刻`
+//   ⚠️ **两处口径差异（如实登记，不掩盖）**：
+//     · `ackAt` / `handledAt` / `createdAt`：L1 存**毫秒数**，工具层存
+//       **YYYY-MM-DD** → 本层做**日粒度换算**（两向都按本地日）；
+//     · `WeightProfile.precision`：L1 的 `weightSettings` **没有这一项**
+//       → **不落盘**（读回固定用默认 1 位小数），不新增信封字段。
+// ============================================================================
+
+import '../core_logic/core/core.dart';
+import '../core_logic/ledger/ledger.dart';
+import '../core_logic/todo/todo.dart';
+import '../core_logic/weight/weight.dart';
+import '../storage/storage_service.dart';
+import 'data_repositories.dart';
+import 'domain_models.dart';
+import 'expiry_rules.dart';
+import 'l1_kit_service.dart';
+
+/// 存储会话（**一次装载、全工程共用**）。
+///
+/// ⚠️ **为什么要有这一层**：`StorageService.load()` 会**重置全局库对象**
+///   （`core.getDB()`）→ 并发装载会互相踩（后一次装载覆盖前一次的结果）。
+///   → 这里把「装载」收敛到**一个 Future** 上：**并发只装一次**。
+///
+/// 【职责】
+///   · 生产路径：`main.dart` 引导期已 `load()` → 这里**不再读盘**；
+///   · 单测路径：默认后端尚未装载 → 这里**补一次**（空盘 → 空库）。
+class StorageSession {
+  /// 构造会话。
+  StorageSession(this.service);
+
+  /// 存储编排层（主信封 + 待办信封）。
+  final StorageService service;
+
+  Future<StorageReadState>? _loading;
+  StorageReadState? _lastState;
+
+  /// 装载存储（**并发只装一次**；已装载 → 直接返回当前状态）。
+  ///
+  /// ⚠️ **只装一次**：`load()` 会重置全局库对象（`core.getDB()`）→
+  ///   并发装载会互相踩 → 这里把「装载」收敛到**一个 Future** 上。
+  Future<StorageReadState> load() {
+    final pending = _loading;
+    if (pending != null) return pending;
+    if (service.readState != 'initializing') {
+      return Future<StorageReadState>.value(_lastState ?? _currentState());
+    }
+    final future = service.load().then((StorageReadState state) {
+      _lastState = state;
+      return state;
+    });
+    _loading = future;
+    return future;
+  }
+
+  /// 当前状态（**没走过 [load] 时按服务端的读盘状态拼一份**）。
+  StorageReadState _currentState() {
+    final state = service.readState;
+    return StorageReadState(
+      state: state,
+      writable: service.canWrite,
+      corrupted: state == 'corrupted',
+      deviceIdFresh: false,
+      loadError: state == 'ioError' || state == 'corrupted',
+    );
+  }
+
+  /// 确保存储**已装载**（**并发只装一次**）。
+  ///
+  /// ⚠️ **装载失败不静默**：读盘状态留在 `ioError` / `corrupted` →
+  ///   写不进去、读按「读不出来」如实报错（不伪装空库）。
+  Future<void> ensureLoaded() async {
+    await load();
+  }
+}
+
+/// 仓储适配层的公共底座（**读盘就绪 + 落库通道**）。
+///
+/// ⚠️ **纪律**
+///   · **读**只读 `getDB()`（`StorageService.load()` 装载的**全局库对象**）；
+///   · **写**只走 [commit]（`StorageService.commit` → 快照回滚 + 原子落盘）；
+///   · 本层**不碰 RawStore**（文件 IO 只在 `storage/` 内发生）。
+abstract class PersistedRepositoryBase {
+  /// 构造仓储。
+  PersistedRepositoryBase({required this.session});
+
+  /// 存储会话（**装载只发生一次**）。
+  final StorageSession session;
+
+  /// 存储编排层（便捷引用）。
+  StorageService get storage => session.service;
+
+  /// 确保存储**已装载**（只装一次）。
+  Future<void> ensureReady() => session.ensureLoaded();
+
+  /// 落库通道（**唯一**）：改内存库 → `save()` → 失败**快照回滚**。
+  ///
+  /// ⚠️ 兑现值为假（写盘失败 / 库未装载）→ **抛 `ToolWriteException`**
+  ///   → 工具层出失败卡片（**不谎报成功**）。
+  Future<void> commit(void Function(Map<String, dynamic> db) apply) async {
+    final ok = await storage.commit(() async {
+      final db = getDB();
+      if (db == null) return false;
+      apply(db);
+      return storage.save(db, quiet: true);
+    });
+    if (!ok) {
+      throw const ToolWriteException('保存失败，这条没能记上。');
+    }
+  }
+
+  /// 主信封里的某个列表（**缺字段 → 空列表**；不猜）。
+  List<Map<String, dynamic>> listOf(String key) {
+    final raw = getDB()?[key];
+    if (raw is! List) return <Map<String, dynamic>>[];
+    final out = <Map<String, dynamic>>[];
+    for (final item in raw) {
+      if (item is Map) out.add(Map<String, dynamic>.from(item));
+    }
+    return out;
+  }
+
+  /// 主信封里某个列表的**可写引用**（缺字段 → 建一个）。
+  List<dynamic> mutableListOf(Map<String, dynamic> db, String key) {
+    final raw = db[key];
+    if (raw is List) return raw;
+    final created = <dynamic>[];
+    db[key] = created;
+    return created;
+  }
+}
+
+/// 整数取值（脏值 → 0）。
+int _intOf(Object? value) {
+  if (value is int) return value;
+  if (value is num) return value.toInt();
+  if (value is String) return int.tryParse(value.trim()) ?? 0;
+  return 0;
+}
+
+/// 字符串取值（null → 空串）。
+String _strOf(Object? value) => value == null ? '' : value.toString();
+
+/// 布尔取值。
+bool _boolOf(Object? value) => value == true;
+
+/// 来源映射（工具层 `RecordSource` ↔ L1 来源串）。
+String _sourceName(RecordSource source) =>
+    source == RecordSource.voice ? 'voice' : 'manual';
+
+/// 来源映射（L1 来源串 → 工具层 `RecordSource`）。
+RecordSource _sourceOf(Object? value) =>
+    _strOf(value) == 'voice' ? RecordSource.voice : RecordSource.manual;
+
+/// 「YYYY-MM-DD」→ **本地零点**毫秒（L1 的 `ackAt` / `handledAt` 口径）。
+int _dayMillis(String iso) {
+  final parts = iso.split('-');
+  if (parts.length != 3) return 0;
+  final y = int.tryParse(parts[0]);
+  final m = int.tryParse(parts[1]);
+  final d = int.tryParse(parts[2]);
+  if (y == null || m == null || d == null) return 0;
+  return DateTime(y, m, d).millisecondsSinceEpoch;
+}
+
+/// 毫秒 → 「YYYY-MM-DD」（**本地日**；非法 → null）。
+String? _dayOf(Object? millis) {
+  if (millis is! num) return null;
+  final d = DateTime.fromMillisecondsSinceEpoch(millis.toInt());
+  return '${d.year.toString().padLeft(4, '0')}-'
+      '${d.month.toString().padLeft(2, '0')}-'
+      '${d.day.toString().padLeft(2, '0')}';
+}
+
+// ============================================================================
+// 账目
+// ============================================================================
+
+/// 真实账目仓储（落主信封的 `ledgerEntries`）。
+class PersistedLedgerRepository extends PersistedRepositoryBase
+    implements LedgerRepository {
+  /// 构造仓储。
+  PersistedLedgerRepository({required super.session});
+
+  @override
+  Future<List<LedgerRecord>> list({
+    String? monthKey,
+    String? dateKey,
+    LedgerDirection? direction,
+    String? keyword,
+  }) async {
+    await ensureReady();
+    final out = <LedgerRecord>[];
+    for (final entry in ledgerEntryListOrder(listOf('ledgerEntries'))) {
+      final record = _toRecord(entry);
+      if (monthKey != null && !record.dateKey.startsWith(monthKey)) continue;
+      if (dateKey != null && record.dateKey != dateKey) continue;
+      if (direction != null && record.direction != direction) continue;
+      if (keyword != null && keyword.isNotEmpty) {
+        final hit = record.categoryName.contains(keyword) ||
+            record.note.contains(keyword) ||
+            record.dateKey.contains(keyword);
+        if (!hit) continue;
+      }
+      out.add(record);
+    }
+    return out;
+  }
+
+  @override
+  Future<LedgerRecord?> find(String id) async {
+    await ensureReady();
+    for (final entry in listOf('ledgerEntries')) {
+      if (_strOf(entry['id']) == id) return _toRecord(entry);
+    }
+    return null;
+  }
+
+  @override
+  Future<LedgerRecord> add(LedgerRecord record) async {
+    await ensureReady();
+    final entry = ledgerMakeEntry(<String, dynamic>{
+      'type': record.direction == LedgerDirection.income
+          ? ledgerTypeIncome
+          : ledgerTypeExpense,
+      'amountFen': record.amountCents,
+      'categoryId': record.categoryId,
+      'date': record.dateKey,
+      'note': record.note,
+      'source': _sourceName(record.source),
+    });
+    if (entry == null) {
+      throw const ToolWriteException('这条账目的内容没通过校验，没能记上。');
+    }
+    await commit((db) {
+      mutableListOf(db, 'ledgerEntries').add(entry);
+    });
+    return _toRecord(entry);
+  }
+
+  @override
+  Future<LedgerRecord> update(LedgerRecord record) async {
+    await ensureReady();
+    final current = await find(record.id);
+    if (current == null) {
+      throw const ToolWriteException('这条账目已经不在了，修改没落上。');
+    }
+    // ⚠️ `ledgerEditEntry` 保留 `source` / `createdAt`、把 `edited` 置真；
+    //   **不合法的新值保留原值**（宁可不改，也不写脏值）。
+    final patched = ledgerEditEntry(_toEntry(current), <String, dynamic>{
+      'type': record.direction == LedgerDirection.income
+          ? ledgerTypeIncome
+          : ledgerTypeExpense,
+      'amountFen': record.amountCents,
+      'categoryId': record.categoryId,
+      'date': record.dateKey,
+      'note': record.note,
+    });
+    await commit((db) {
+      final list = mutableListOf(db, 'ledgerEntries');
+      for (var i = 0; i < list.length; i++) {
+        final item = list[i];
+        if (item is Map && _strOf(item['id']) == record.id) {
+          list[i] = patched;
+          return;
+        }
+      }
+    });
+    return _toRecord(patched);
+  }
+
+  @override
+  Future<bool> remove(String id) async {
+    await ensureReady();
+    var removed = false;
+    await commit((db) {
+      final list = mutableListOf(db, 'ledgerEntries');
+      for (var i = list.length - 1; i >= 0; i--) {
+        final item = list[i];
+        if (item is Map && _strOf(item['id']) == id) {
+          list.removeAt(i);
+          removed = true;
+        }
+      }
+    });
+    return removed;
+  }
+
+  @override
+  Future<void> clear() async {
+    await ensureReady();
+    await commit((db) {
+      db['ledgerEntries'] = <dynamic>[];
+    });
+  }
+
+  /// L1 条目 → 工具层模型。
+  LedgerRecord _toRecord(Map<String, dynamic> entry) {
+    final categoryId = _strOf(entry['categoryId']);
+    return LedgerRecord(
+      id: _strOf(entry['id']),
+      amountCents: _intOf(entry['amountFen']),
+      direction: _strOf(entry['type']) == ledgerTypeIncome
+          ? LedgerDirection.income
+          : LedgerDirection.out,
+      categoryId: categoryId,
+      // ⚠️ 分类名取**固定 16 类**表（分类不可自定义）→ 与工具层口径一致。
+      categoryName: ledgerCategoryName(categoryId) ?? categoryId,
+      dateKey: _strOf(entry['date']),
+      note: _strOf(entry['note']),
+      source: _sourceOf(entry['source']),
+      edited: _boolOf(entry['edited']),
+    );
+  }
+
+  /// 工具层模型 → L1 条目（写回用；字段名照搬 L1）。
+  Map<String, dynamic> _toEntry(LedgerRecord record) => <String, dynamic>{
+        'id': record.id,
+        'type': record.direction == LedgerDirection.income
+            ? ledgerTypeIncome
+            : ledgerTypeExpense,
+        'amountFen': record.amountCents,
+        'categoryId': record.categoryId,
+        'date': record.dateKey,
+        'note': record.note,
+        'source': _sourceName(record.source),
+        'edited': record.edited,
+        'createdAt': 0,
+      };
+}
+
+// ============================================================================
+// 保质期（物品 + 分类）
+// ============================================================================
+
+/// 真实保质期仓储（物品落主信封的 `items`；分类落 `categories`）。
+class PersistedExpiryRepository extends PersistedRepositoryBase
+    implements ExpiryRepository {
+  /// 构造仓储。
+  PersistedExpiryRepository({required super.session});
+
+  /// 物品 id 自增序号（**同毫秒连建多条也不撞号**）。
+  static int _itemSeq = 0;
+
+  @override
+  Future<List<ExpiryRecord>> list({
+    String? status,
+    String? categoryId,
+    String? keyword,
+    int? withinDays,
+    bool includeHandled = false,
+    int limit = 50,
+  }) async {
+    await ensureReady();
+    final today = coreToday();
+    final threshold = _threshold;
+    final out = <ExpiryRecord>[];
+    for (final item in listOf('items')) {
+      final record = _toRecord(item);
+      if (!includeHandled && record.handledAt != null) continue;
+      if (categoryId != null && record.categoryId != categoryId) continue;
+      if (keyword != null && keyword.isNotEmpty && !record.name.contains(keyword)) {
+        continue;
+      }
+      if (status != null) {
+        if (expiryStatusLabel(statusOf(record, today, threshold)) != status) continue;
+      }
+      if (withinDays != null) {
+        final days = remainingDaysOf(record, today);
+        if (days < 0 || days > withinDays) continue;
+      }
+      out.add(record);
+    }
+    out.sort((ExpiryRecord a, ExpiryRecord b) {
+      final aDate = effectiveExpiryDate(a) ?? '9999-12-31';
+      final bDate = effectiveExpiryDate(b) ?? '9999-12-31';
+      return aDate.compareTo(bDate);
+    });
+    return out.take(limit).toList();
+  }
+
+  @override
+  Future<ExpiryRecord?> find(String id) async {
+    await ensureReady();
+    for (final item in listOf('items')) {
+      if (_strOf(item['id']) == id) return _toRecord(item);
+    }
+    return null;
+  }
+
+  @override
+  Future<List<ExpiryRecord>> findByKeyword(String keyword, {int limit = 20}) async {
+    await ensureReady();
+    final out = <ExpiryRecord>[];
+    for (final item in listOf('items')) {
+      final record = _toRecord(item);
+      if (!record.name.contains(keyword)) continue;
+      out.add(record);
+      if (out.length >= limit) break;
+    }
+    return out;
+  }
+
+  @override
+  Future<ExpiryRecord> add(ExpiryRecord record) async {
+    await ensureReady();
+    final item = <String, dynamic>{
+      'id': record.id.isEmpty ? _newItemId() : record.id,
+      'name': record.name,
+      'cat': record.categoryId,
+      'prod': record.productionDate ?? '',
+      'shelfVal': record.shelfLifeValue ?? '',
+      'shelfUnit': record.shelfLifeUnit ?? 'm',
+      'openDate': record.openDate ?? '',
+      'openVal': record.openLifeValue ?? '',
+      'openUnit': record.openLifeUnit ?? 'm',
+      'directExpiry': record.directExpiryDate ?? '',
+      'note': '',
+      'demo': false,
+      'createdAt': coreNow().millisecondsSinceEpoch,
+    };
+    if (record.ackAt != null) item['ackAt'] = _dayMillis(record.ackAt!);
+    if (record.handledAt != null) item['handledAt'] = _dayMillis(record.handledAt!);
+    await commit((db) {
+      // ⚠️ 分类必须真实存在（否则物品成孤儿）→ 缺则**补登记**。
+      _ensureCategory(db, record.categoryId, record.categoryName);
+      mutableListOf(db, 'items').add(item);
+    });
+    return _toRecord(item);
+  }
+
+  @override
+  Future<ExpiryRecord> update(ExpiryRecord record) async {
+    await ensureReady();
+    final current = await find(record.id);
+    if (current == null) {
+      throw const ToolWriteException('这件物品已经不在了，修改没落上。');
+    }
+    final item = _toItem(current)
+      ..['name'] = record.name
+      ..['cat'] = record.categoryId
+      ..['prod'] = record.productionDate ?? ''
+      ..['shelfVal'] = record.shelfLifeValue ?? ''
+      ..['shelfUnit'] = record.shelfLifeUnit ?? 'm'
+      ..['openDate'] = record.openDate ?? ''
+      ..['openVal'] = record.openLifeValue ?? ''
+      ..['openUnit'] = record.openLifeUnit ?? 'm'
+      ..['directExpiry'] = record.directExpiryDate ?? '';
+    if (record.ackAt != null) {
+      item['ackAt'] = _dayMillis(record.ackAt!);
+    } else {
+      item.remove('ackAt');
+    }
+    if (record.handledAt != null) {
+      item['handledAt'] = _dayMillis(record.handledAt!);
+    } else {
+      item.remove('handledAt');
+    }
+    await commit((db) {
+      _ensureCategory(db, record.categoryId, record.categoryName);
+      final list = mutableListOf(db, 'items');
+      for (var i = 0; i < list.length; i++) {
+        final raw = list[i];
+        if (raw is Map && _strOf(raw['id']) == record.id) {
+          list[i] = item;
+          return;
+        }
+      }
+    });
+    return _toRecord(item);
+  }
+
+  @override
+  Future<bool> remove(String id) async {
+    await ensureReady();
+    var removed = false;
+    await commit((db) {
+      final list = mutableListOf(db, 'items');
+      for (var i = list.length - 1; i >= 0; i--) {
+        final item = list[i];
+        if (item is Map && _strOf(item['id']) == id) {
+          list.removeAt(i);
+          removed = true;
+        }
+      }
+    });
+    return removed;
+  }
+
+  @override
+  Future<List<ExpiryCategory>> categories() async {
+    await ensureReady();
+    final out = <ExpiryCategory>[];
+    for (final raw in listOf('categories')) {
+      out.add(ExpiryCategory(
+        id: _strOf(raw['id']),
+        name: _strOf(raw['name']),
+      ));
+    }
+    return out;
+  }
+
+  @override
+  Future<ExpiryCategory> addCategory(String name) async {
+    await ensureReady();
+    final trimmed = name.trim();
+    if (trimmed.isEmpty || trimmed.length > 10) {
+      throw const ToolWriteException('分类名要是 1 到 10 个字。');
+    }
+    final existing = await categories();
+    for (final item in existing) {
+      if (item.name == trimmed) {
+        throw const ToolWriteException('已经有同名的分类了。');
+      }
+    }
+    final created = ExpiryCategory(id: _newCategoryId(existing), name: trimmed);
+    await commit((db) {
+      final list = mutableListOf(db, 'categories');
+      list.add(<String, dynamic>{
+        'id': created.id,
+        'name': created.name,
+        'def': false,
+        'order': list.length + 1,
+      });
+    });
+    return created;
+  }
+
+  @override
+  Future<ExpiryCategory> renameCategory(String id, String name) async {
+    await ensureReady();
+    final trimmed = name.trim();
+    if (trimmed.isEmpty || trimmed.length > 10) {
+      throw const ToolWriteException('分类名要是 1 到 10 个字。');
+    }
+    final existing = await categories();
+    var found = false;
+    for (final item in existing) {
+      if (item.id == id) {
+        found = true;
+        continue;
+      }
+      if (item.name == trimmed) {
+        throw const ToolWriteException('已经有同名的分类了。');
+      }
+    }
+    if (!found) {
+      throw const ToolWriteException('这个分类已经不在了。');
+    }
+    await commit((db) {
+      final list = mutableListOf(db, 'categories');
+      for (var i = 0; i < list.length; i++) {
+        final raw = list[i];
+        if (raw is Map && _strOf(raw['id']) == id) {
+          list[i] = <String, dynamic>{
+            ...Map<String, dynamic>.from(raw),
+            'name': trimmed,
+          };
+          return;
+        }
+      }
+    });
+    return ExpiryCategory(id: id, name: trimmed);
+  }
+
+  @override
+  Future<bool> removeCategory(String id) async {
+    await ensureReady();
+    // ⚠️ 删除判据用 L1 的 `coreCanDeleteCategory`（默认分类不可删 + 有物品不可删）。
+    final check = coreCanDeleteCategory(id);
+    if (check['ok'] != true) {
+      throw ToolWriteException(_strOf(check['reason']).isEmpty
+          ? '这个分类删不掉。'
+          : _strOf(check['reason']));
+    }
+    var removed = false;
+    await commit((db) {
+      final list = mutableListOf(db, 'categories');
+      for (var i = list.length - 1; i >= 0; i--) {
+        final raw = list[i];
+        if (raw is Map && _strOf(raw['id']) == id) {
+          list.removeAt(i);
+          removed = true;
+        }
+      }
+    });
+    return removed;
+  }
+
+  @override
+  Future<ExpiryCounts> stats({String? categoryId}) async {
+    await ensureReady();
+    final today = coreToday();
+    final threshold = _threshold;
+    var expired = 0;
+    var expiring = 0;
+    var managed = 0;
+    var invalid = 0;
+    for (final item in listOf('items')) {
+      final record = _toRecord(item);
+      if (record.handledAt != null) continue;
+      if (categoryId != null && record.categoryId != categoryId) continue;
+      switch (statusOf(record, today, threshold)) {
+        case ExpiryStatus.expired:
+          expired += 1;
+        case ExpiryStatus.expiring:
+          expiring += 1;
+        case ExpiryStatus.normal:
+          managed += 1;
+        case ExpiryStatus.invalid:
+          invalid += 1;
+      }
+    }
+    return ExpiryCounts(
+      expired: expired,
+      expiring: expiring,
+      managed: managed,
+      invalid: invalid,
+    );
+  }
+
+  /// 临期阈值（**取主信封的设置**；缺省 7）。
+  int get _threshold {
+    final raw = getDB()?['threshold'];
+    return raw is num ? raw.toInt() : 7;
+  }
+
+  /// 新物品 id（`it_` + 毫秒 + 自增序号；**同毫秒不撞号**）。
+  static String _newItemId() {
+    _itemSeq += 1;
+    return 'it_${coreNow().millisecondsSinceEpoch}_$_itemSeq';
+  }
+
+  /// 新分类 id（`c_` + 自增序号；避开 L1 默认分类 id）。
+  static String _newCategoryId(List<ExpiryCategory> existing) {
+    var seq = existing.length + 1;
+    final used = existing.map((ExpiryCategory c) => c.id).toSet();
+    var id = 'c_tool_$seq';
+    while (used.contains(id)) {
+      seq += 1;
+      id = 'c_tool_$seq';
+    }
+    return id;
+  }
+
+  /// 分类必须存在（缺则**补登记**；否则物品成孤儿）。
+  void _ensureCategory(Map<String, dynamic> db, String id, String name) {
+    if (id.isEmpty) return;
+    final list = mutableListOf(db, 'categories');
+    for (final raw in list) {
+      if (raw is Map && _strOf(raw['id']) == id) return;
+    }
+    list.add(<String, dynamic>{
+      'id': id,
+      'name': name.isEmpty ? id : name,
+      'def': false,
+      'order': list.length + 1,
+    });
+  }
+
+  /// L1 物品 → 工具层模型。
+  ExpiryRecord _toRecord(Map<String, dynamic> item) {
+    return ExpiryRecord(
+      id: _strOf(item['id']),
+      name: _strOf(item['name']),
+      categoryId: _strOf(item['cat']),
+      categoryName: _categoryName(item['cat']),
+      productionDate: _emptyToNull(_strOf(item['prod'])),
+      shelfLifeValue: _numToInt(item['shelfVal']),
+      shelfLifeUnit: _emptyToNull(_strOf(item['shelfUnit'])),
+      openDate: _emptyToNull(_strOf(item['openDate'])),
+      openLifeValue: _numToInt(item['openVal']),
+      openLifeUnit: _emptyToNull(_strOf(item['openUnit'])),
+      directExpiryDate: _emptyToNull(_strOf(item['directExpiry'])),
+      ackAt: _dayOf(item['ackAt']),
+      handledAt: _dayOf(item['handledAt']),
+      createdAt: _dayOf(item['createdAt']) ?? '',
+    );
+  }
+
+  /// 工具层模型 → L1 物品（写回用；**保留 id / createdAt / alerted**）。
+  Map<String, dynamic> _toItem(ExpiryRecord record) {
+    final raw = <String, dynamic>{};
+    for (final item in listOf('items')) {
+      if (_strOf(item['id']) == record.id) {
+        raw.addAll(item);
+        break;
+      }
+    }
+    return raw;
+  }
+
+  /// 分类名（查不到 → 「未分类」，与 L1 口径一致）。
+  String _categoryName(Object? categoryId) {
+    for (final raw in listOf('categories')) {
+      if (_strOf(raw['id']) == _strOf(categoryId)) return _strOf(raw['name']);
+    }
+    return '未分类';
+  }
+}
+
+/// 空串 → null。
+String? _emptyToNull(String value) => value.isEmpty ? null : value;
+
+/// 数值 → 整数（脏值 → null）。
+int? _numToInt(Object? value) {
+  if (value == null) return null;
+  if (value is int) return value;
+  if (value is num) return value.toInt();
+  if (value is String) {
+    final text = value.trim();
+    if (text.isEmpty) return null;
+    return int.tryParse(text) ?? double.tryParse(text)?.toInt();
+  }
+  return null;
+}
+
+// ============================================================================
+// 待办（独立键 · 待办信封）
+// ============================================================================
+
+/// 真实待办仓储（落 `TodoStore` 的待办信封；**独立键**）。
+class PersistedTodoRepository extends PersistedRepositoryBase
+    implements TodoRepository {
+  /// 构造仓储。
+  PersistedTodoRepository({required super.session});
+
+  /// 「完成时生成的下一条」id 记录（**撤销完成要一并回滚**）。
+  final Map<String, String> _generatedBy = <String, String>{};
+
+  @override
+  Future<List<TodoRecord>> list({String? scope, String? keyword}) async {
+    await ensureReady();
+    final tasks = await _readTasks();
+    final today = _todayIso();
+    final out = <TodoRecord>[];
+    for (final task in tasks) {
+      final record = _toRecord(task);
+      if (keyword != null && keyword.isNotEmpty && !record.title.contains(keyword)) {
+        continue;
+      }
+      if (!_inScope(record, scope, today)) continue;
+      out.add(record);
+    }
+    out.sort((TodoRecord a, TodoRecord b) {
+      final aDue = a.dueDate ?? '9999-12-31';
+      final bDue = b.dueDate ?? '9999-12-31';
+      final byDue = aDue.compareTo(bDue);
+      if (byDue != 0) return byDue;
+      return b.createdAt.compareTo(a.createdAt);
+    });
+    return out;
+  }
+
+  @override
+  Future<TodoRecord?> find(String id) async {
+    await ensureReady();
+    for (final task in await _readTasks()) {
+      if (_strOf(task['id']) == id) return _toRecord(task);
+    }
+    return null;
+  }
+
+  @override
+  Future<TodoRecord> add(TodoRecord record) async {
+    await ensureReady();
+    final task = todoMakeTask(<String, dynamic>{
+      if (record.id.isNotEmpty) 'id': record.id,
+      'title': record.title,
+      'dueISO': record.dueDate ?? '',
+      'repeat': record.repeat ?? '',
+      'note': record.note,
+      'source': _sourceName(record.source),
+      'now': record.createdAt == 0 ? coreNow().millisecondsSinceEpoch : record.createdAt,
+    });
+    final result = await storage.todoStore.mutate((List<TodoTask> tasks) {
+      final next = List<TodoTask>.from(tasks)..add(task);
+      return next;
+    });
+    if (result['ok'] != true) {
+      throw ToolWriteException('待办没能写进去（${_strOf(result['reason'])}）。');
+    }
+    return _toRecord(task);
+  }
+
+  @override
+  Future<TodoRecord> update(TodoRecord record) async {
+    await ensureReady();
+    final tasks = await _readTasks();
+    final current = _findTask(tasks, record.id);
+    if (current == null) {
+      throw const ToolWriteException('这条待办已经不在了，修改没落上。');
+    }
+    final patched = todoEditTask(current, <String, dynamic>{
+      'title': record.title,
+      'dueISO': record.dueDate ?? '',
+      'repeat': record.repeat ?? '',
+      'note': record.note,
+    });
+    final result = await storage.todoStore.mutate((List<TodoTask> list) {
+      final next = List<TodoTask>.from(list);
+      for (var i = 0; i < next.length; i++) {
+        if (_strOf(next[i]['id']) == record.id) {
+          next[i] = patched;
+          break;
+        }
+      }
+      return next;
+    });
+    if (result['ok'] != true) {
+      throw ToolWriteException('待办没能写进去（${_strOf(result['reason'])}）。');
+    }
+    return _toRecord(patched);
+  }
+
+  @override
+  Future<TodoRecord?> complete(String id) async {
+    await ensureReady();
+    final tasks = await _readTasks();
+    final today = _todayIso();
+    final now = coreNow().millisecondsSinceEpoch;
+    final outcome = todoCompleteTask(tasks, id, today, now);
+    if (outcome['ok'] != true) {
+      final err = _strOf(outcome['err']);
+      if (err == 'already_done') return null;
+      throw const ToolWriteException('这条待办已经不在了。');
+    }
+    final next = List<TodoTask>.from(outcome['tasks'] as List<TodoTask>);
+    final result = await storage.todoStore.mutate((List<TodoTask> _) => next);
+    if (result['ok'] != true) {
+      throw ToolWriteException('待办没能写进去（${_strOf(result['reason'])}）。');
+    }
+    final generated = outcome['generated'];
+    if (generated is Map) {
+      _generatedBy[id] = _strOf(generated['id']);
+      return _toRecord(Map<String, dynamic>.from(generated));
+    }
+    return null;
+  }
+
+  @override
+  Future<bool> undo(String id) async {
+    await ensureReady();
+    final tasks = await _readTasks();
+    final current = _findTask(tasks, id);
+    if (current == null) return false;
+    if (current['done'] != true) return false;
+    final generatedId = _generatedBy.remove(id) ?? _findGeneratedId(tasks, current);
+    final outcome = todoUndoComplete(tasks, id, generatedId);
+    if (outcome['ok'] != true) return false;
+    final next = List<TodoTask>.from(outcome['tasks'] as List<TodoTask>);
+    final result = await storage.todoStore.mutate((List<TodoTask> _) => next);
+    if (result['ok'] != true) {
+      throw ToolWriteException('待办没能写进去（${_strOf(result['reason'])}）。');
+    }
+    return true;
+  }
+
+  @override
+  Future<int> clearCompleted() async {
+    await ensureReady();
+    final tasks = await _readTasks();
+    final before = tasks.length;
+    final next = todoClearDone(tasks);
+    final removed = before - next.length;
+    if (removed == 0) return 0;
+    final result = await storage.todoStore.mutate((List<TodoTask> _) => next);
+    if (result['ok'] != true) {
+      throw ToolWriteException('待办没能写进去（${_strOf(result['reason'])}）。');
+    }
+    return removed;
+  }
+
+  /// 读待办（**读不出来 → 如实报错**，不伪装成「没有待办」）。
+  Future<List<TodoTask>> _readTasks() async {
+    final res = await storage.todoStore.loadState();
+    if (TodoStore.isReadError(res.state)) {
+      throw ToolReadException('待办数据读不出来（${res.state}）。');
+    }
+    return res.tasks;
+  }
+
+  /// 找一条任务。
+  TodoTask? _findTask(List<TodoTask> tasks, String id) {
+    for (final task in tasks) {
+      if (_strOf(task['id']) == id) return task;
+    }
+    return null;
+  }
+
+  /// 「完成时生成的下一条」id（**重启后按规则反查**）。
+  ///
+  /// ⚠️ 重复任务的下一条由 `todoSpawnRepeatTask` 生成：**标题 / 备注同源、
+  ///   来源 = `repeat`、到期日 = 原到期日顺推** → 可**确定性反查**。
+  String? _findGeneratedId(List<TodoTask> tasks, TodoTask origin) {
+    final due = todoNextDue(origin['dueISO'], origin['repeat'], _todayIso());
+    if (due.isEmpty) return null;
+    final title = _strOf(origin['title']);
+    for (final task in tasks) {
+      if (_strOf(task['id']) == _strOf(origin['id'])) continue;
+      if (_strOf(task['source']) != 'repeat') continue;
+      if (_strOf(task['title']) != title) continue;
+      if (_strOf(task['dueISO']) != due) continue;
+      if (task['done'] == true) continue;
+      return _strOf(task['id']);
+    }
+    return null;
+  }
+
+  /// 范围过滤（today / overdue / open / done；其余 = 全部）。
+  bool _inScope(TodoRecord record, String? scope, String today) {
+    switch (scope) {
+      case 'today':
+        return record.completedAt == null && record.dueDate == today;
+      case 'overdue':
+        final due = record.dueDate;
+        return record.completedAt == null &&
+            due != null &&
+            due.compareTo(today) < 0;
+      case 'open':
+        return record.completedAt == null;
+      case 'done':
+        return record.completedAt != null;
+      default:
+        return true;
+    }
+  }
+
+  /// 设备本地今天（`YYYY-MM-DD`）。
+  String _todayIso() {
+    final now = coreToday();
+    return '${now.year.toString().padLeft(4, '0')}-'
+        '${now.month.toString().padLeft(2, '0')}-'
+        '${now.day.toString().padLeft(2, '0')}';
+  }
+
+  /// L1 任务 → 工具层模型。
+  TodoRecord _toRecord(TodoTask task) {
+    final repeat = _strOf(task['repeat']);
+    final done = task['done'] == true;
+    return TodoRecord(
+      id: _strOf(task['id']),
+      title: _strOf(task['title']),
+      note: _strOf(task['note']),
+      dueDate: _emptyToNull(_strOf(task['dueISO'])),
+      repeat: repeat.isEmpty ? null : repeat,
+      source: _sourceOf(task['source']),
+      createdAt: todoToMillis(task['createdAt']),
+      completedAt: done ? todoToMillis(task['doneAt']) : null,
+    );
+  }
+}
+
+// ============================================================================
+// 体重
+// ============================================================================
+
+/// 真实体重仓储（记录落主信封的 `weights`；设置落 `weightSettings`）。
+class PersistedWeightRepository extends PersistedRepositoryBase
+    implements WeightRepository {
+  /// 构造仓储。
+  PersistedWeightRepository({required super.session});
+
+  /// 体重设置里**没有**的小数位精度（**不新增信封字段**；固定 1 位）。
+  static const int defaultPrecision = 1;
+
+  @override
+  Future<List<WeightEntry>> list({String? dateKey, String? fromDate, String? toDate}) async {
+    await ensureReady();
+    // ⚠️ 排序用 **L1 原始字段**（工具层模型没有 `createdAt`）：
+    //   日期倒序 → 同日按创建时刻倒序。
+    final raw = listOf('weights');
+    raw.sort((Map<String, dynamic> a, Map<String, dynamic> b) {
+      final byDate = _strOf(b['date']).compareTo(_strOf(a['date']));
+      if (byDate != 0) return byDate;
+      return _intOf(b['createdAt']).compareTo(_intOf(a['createdAt']));
+    });
+    final out = <WeightEntry>[];
+    for (final item in raw) {
+      final entry = _toRecord(item);
+      if (dateKey != null && entry.dateKey != dateKey) continue;
+      if (fromDate != null && entry.dateKey.compareTo(fromDate) < 0) continue;
+      if (toDate != null && entry.dateKey.compareTo(toDate) > 0) continue;
+      out.add(entry);
+    }
+    return out;
+  }
+
+  @override
+  Future<WeightEntry?> find(String id) async {
+    await ensureReady();
+    for (final raw in listOf('weights')) {
+      if (_strOf(raw['id']) == id) return _toRecord(raw);
+    }
+    return null;
+  }
+
+  @override
+  Future<WeightEntry?> latest({String? dateKey}) async {
+    final items = await list(dateKey: dateKey);
+    return items.isEmpty ? null : items.first;
+  }
+
+  @override
+  Future<WeightEntry> add(WeightEntry entry) async {
+    await ensureReady();
+    final made = weightMakeRecord(<String, dynamic>{
+      if (entry.id.isNotEmpty) 'id': entry.id,
+      'text': _gramsText(entry.grams, entry.unit),
+      'unit': entry.unit,
+      'date': entry.dateKey,
+      'today': _todayIso(),
+      'note': entry.note,
+      'source': _sourceName(entry.source),
+      'createdAt': coreNow().millisecondsSinceEpoch,
+    });
+    if (made['ok'] != true) {
+      throw ToolWriteException(_weightError(_strOf(made['code'])));
+    }
+    final record = Map<String, dynamic>.from(made['record'] as Map);
+    // ⚠️ 以工具层给定的**整数克**为准（L1 的换算只用于校验）。
+    record['weightG'] = entry.grams;
+    record['unit'] = entry.unit;
+    await commit((db) {
+      mutableListOf(db, 'weights').add(record);
+    });
+    return _toRecord(record);
+  }
+
+  @override
+  Future<WeightEntry> update(WeightEntry entry) async {
+    await ensureReady();
+    final current = await find(entry.id);
+    if (current == null) {
+      throw const ToolWriteException('这条体重记录已经不在了，修改没落上。');
+    }
+    final raw = <String, dynamic>{};
+    for (final item in listOf('weights')) {
+      if (_strOf(item['id']) == entry.id) {
+        raw.addAll(item);
+        break;
+      }
+    }
+    final edited = weightEditRecord(raw, <String, dynamic>{
+      'text': _gramsText(entry.grams, entry.unit),
+      'unit': entry.unit,
+      'date': entry.dateKey,
+      'note': entry.note,
+    });
+    if (edited['ok'] != true) {
+      throw ToolWriteException(_weightError(_strOf(edited['code'])));
+    }
+    final record = Map<String, dynamic>.from(edited['record'] as Map);
+    record['weightG'] = entry.grams;
+    record['unit'] = entry.unit;
+    await commit((db) {
+      final list = mutableListOf(db, 'weights');
+      for (var i = 0; i < list.length; i++) {
+        final item = list[i];
+        if (item is Map && _strOf(item['id']) == entry.id) {
+          list[i] = record;
+          return;
+        }
+      }
+    });
+    return _toRecord(record);
+  }
+
+  @override
+  Future<bool> remove(String id) async {
+    await ensureReady();
+    var removed = false;
+    await commit((db) {
+      final list = mutableListOf(db, 'weights');
+      for (var i = list.length - 1; i >= 0; i--) {
+        final item = list[i];
+        if (item is Map && _strOf(item['id']) == id) {
+          list.removeAt(i);
+          removed = true;
+        }
+      }
+    });
+    return removed;
+  }
+
+  @override
+  Future<WeightProfile> profile() async {
+    await ensureReady();
+    final raw = getDB()?['weightSettings'];
+    final settings = weightNormSettings(raw);
+    final height = settings['heightCm'];
+    final target = settings['targetWeightG'];
+    final targetDate = _strOf(settings['targetDate']);
+    return WeightProfile(
+      unit: _strOf(settings['unit']),
+      precision: defaultPrecision,
+      heightCm: height is num ? height.toDouble() : null,
+      targetWeightKg: target is num ? target.toDouble() / 1000 : null,
+      targetDate: targetDate.isEmpty ? null : targetDate,
+    );
+  }
+
+  @override
+  Future<WeightProfile> saveProfile(WeightProfile profile) async {
+    await ensureReady();
+    final settings = weightNormSettings(<String, dynamic>{
+      'unit': profile.unit,
+      'heightCm': profile.heightCm,
+      'targetWeightG': profile.targetWeightKg == null
+          ? null
+          : (profile.targetWeightKg! * 1000).round(),
+      'targetDate': profile.targetDate ?? '',
+      'onboarded': true,
+    });
+    await commit((db) {
+      db['weightSettings'] = settings;
+    });
+    return profile;
+  }
+
+  /// L1 记录 → 工具层模型。
+  WeightEntry _toRecord(Map<String, dynamic> raw) {
+    return WeightEntry(
+      id: _strOf(raw['id']),
+      grams: _intOf(raw['weightG']),
+      dateKey: _strOf(raw['date']),
+      note: _strOf(raw['note']),
+      unit: _strOf(raw['unit']).isEmpty ? 'kg' : _strOf(raw['unit']),
+      source: _sourceOf(raw['source']),
+      edited: _boolOf(raw['edited']),
+    );
+  }
+
+  /// 整数克 → 该录入单位下的数值文本（给 L1 校验用）。
+  String _gramsText(int grams, String unit) {
+    final value = weightFromGrams(grams, unit);
+    if (value == null) return grams.toString();
+    return value.toString();
+  }
+
+  /// 设备本地今天（`YYYY-MM-DD`）。
+  String _todayIso() {
+    final now = coreToday();
+    return '${now.year.toString().padLeft(4, '0')}-'
+        '${now.month.toString().padLeft(2, '0')}-'
+        '${now.day.toString().padLeft(2, '0')}';
+  }
+}
+
+/// L1 体重错误码 → 中文原因（**如实说明，不猜**）。
+String _weightError(String code) {
+  switch (code) {
+    case 'E_WT_DATE':
+      return '日期不合法。';
+    case 'E_WT_FUTURE':
+      return '不能记未来的日期。';
+    case 'E_WT_RANGE':
+      return '这个体重超出可记录的范围。';
+    case 'E_WT_NOTE':
+      return '备注太长了。';
+    case 'E_WT_UNIT':
+      return '单位不对。';
+    case 'E_WT_EMPTY':
+    case 'E_WT_CHARS':
+      return '体重得写成一个数字。';
+    default:
+      return '这条体重记录没通过校验。';
+  }
+}
+
+// ============================================================================
+// 组装
+// ============================================================================
+
+/// 组装**真实**的工具层依赖包（**落库经 `StorageService`**）。
+///
+/// ⚠️ **kit 走 L1**（`core_logic/kit/`）→ 换算表 / BMI / 金融 / 文本族的数学
+///   与数据表**不另造第二套**（与金样本同源）。
+///
+/// ⚠️ **临期阈值**：默认 7 天（expiry PRD §7.3）；落库的物品状态判定用的是
+///   **主信封里的 `threshold`**（用户设置）——两处口径一致（设置默认也是 7）。
+ToolServices buildPersistedToolServices({
+  required StorageSession session,
+  int expiryThresholdDays = 7,
+}) {
+  return ToolServices(
+    ledger: PersistedLedgerRepository(session: session),
+    expiry: PersistedExpiryRepository(session: session),
+    todo: PersistedTodoRepository(session: session),
+    weight: PersistedWeightRepository(session: session),
+    kit: const L1KitService(),
+    expiryThresholdDays: expiryThresholdDays,
+  );
+}

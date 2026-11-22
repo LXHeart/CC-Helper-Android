@@ -53,19 +53,74 @@ const FIXTURE_DIR = path.join(__dirname, 'fixtures');
  * `scope` 记录首期范围；`golden` 记录金样本导出状态（批 0 全部为 `pending`）。
  */
 const MODULES = [
-  { id: 'core', file: 'core.js', scope: '全量', golden: 'pending' },
-  { id: 'ledger', file: 'ledger.js', scope: '全量', golden: 'pending' },
-  { id: 'todo', file: 'todo.js', scope: '全量', golden: 'pending' },
-  { id: 'weight', file: 'weight.js', scope: '全量', golden: 'pending' },
+  { id: 'core', file: 'core.js', scope: '全量', golden: 'done' },
+  { id: 'ledger', file: 'ledger.js', scope: '全量', golden: 'done' },
+  { id: 'todo', file: 'todo.js', scope: '全量', golden: 'done' },
+  {
+    id: 'todo-store',
+    file: 'todo-store.js',
+    scope: '全量（独立键 + 四态读盘）',
+    golden: 'done',
+    // ⚠️ **模块 id 含 `-` → 不是合法 JS 标识符** → 用例导出函数名要单独指定。
+    casesExport: 'todoStoreCases',
+  },
+  { id: 'weight', file: 'weight.js', scope: '全量', golden: 'done' },
   {
     id: 'kit',
     file: 'kit.js',
     scope: '纯计算八族子集（convert/datediff/bmi/random_pick/finance/kinship/lunar/text）；图像族不迁',
-    golden: 'pending',
+    golden: 'done',
   },
-  { id: 'rule', file: 'ledger-ai.js', scope: '全量（另含 todo-ai.js / weight-ai.js）', golden: 'pending' },
-  { id: 'alerts', file: 'alerts.js', scope: '全量（落盘改经 storage 层注入）', golden: 'pending' },
+  { id: 'lunar', file: 'lunar.js', scope: '全量（农历引擎 + 数据）', golden: 'done' },
+  { id: 'rule', file: 'ledger-ai.js', scope: '全量（另含 todo-ai.js / weight-ai.js）', golden: 'done' },
+  { id: 'alerts', file: 'alerts.js', scope: '全量（落盘改经 storage 层注入）', golden: 'done' },
+  { id: 'storage', file: 'storage.js', scope: '语义对照重写（4 IO / 队列 / 迁移 / 信封）', golden: 'done' },
 ];
+
+/**
+ * 金样本生成用的**固定时钟**（两侧注入同一时刻）。
+ *
+ * ⚠️ **为什么必须固定**：`core.js` 内部直接 `new Date()` / `Date.now()`；
+ *   若不固定，`today()` / `exportPayload().exportedAt` / `buildSeed()` 的
+ *   输出每次都不同 → fixture 不可复现 → 金样本对照失去意义。
+ *   → 本脚本在生成期间把全局 `Date` 换成「无参构造即固定时刻」的子类。
+ */
+export const FIXED_CLOCK_ISO = '2026-11-22T10:00:00.000Z';
+
+/**
+ * 在固定时钟下执行一段代码。
+ *
+ * @param {string} iso 固定时刻（ISO 串）。
+ * @param {Function} fn 待执行函数。
+ * @returns {any} fn 的返回值。
+ */
+export function withFixedClock(iso, fn) {
+  const RealDate = globalThis.Date;
+  const fixed = new RealDate(iso).getTime();
+  class FixedDate extends RealDate {
+    constructor(...args) {
+      if (args.length === 0) super(fixed);
+      else super(...args);
+    }
+    static now() { return fixed; }
+  }
+  globalThis.Date = FixedDate;
+  let result;
+  try {
+    result = fn();
+  } catch (error) {
+    globalThis.Date = RealDate;
+    throw error;
+  }
+  // ⚠️ **异步回调必须在 Promise 结束后才恢复时钟** ——
+  //   否则 `await` 让出执行权时 `finally` 先跑 → 时钟提前复位 →
+  //   用例生成期间 `new Date()` 拿到真实时刻 → fixture 不可复现。
+  if (result && typeof result.then === 'function') {
+    return result.finally(() => { globalThis.Date = RealDate; });
+  }
+  globalThis.Date = RealDate;
+  return result;
+}
 
 /**
  * fixture schema —— Dart 侧 `test/l1_golden/` 的消费契约。
@@ -136,6 +191,58 @@ export function buildFixture(moduleId, cases) {
 }
 
 /**
+ * 把内部用例列表规整成 **schema v1** 的 fixture 形态。
+ *
+ * ⚠️ **schema 保持 `schemaVersion: 1`**（批 0 契约未升版）：
+ *   内部用例带 `fn`（函数路由键），**导出时剥掉** ——
+ *   Dart 侧从 `id` 的 `<module>/<fn>[#序号]` 形态解析出函数名，
+ *   故 fixture 的键集合仍是批 0 约定的 `{id, input, output, kind}`。
+ *
+ * @param {string} moduleId 模块 id。
+ * @param {Array<object>} cases 内部用例列表。
+ * @returns {object} fixture 对象。
+ */
+export function buildFixtureV1(moduleId, cases) {
+  return {
+    schemaVersion: FIXTURE_SCHEMA.schemaVersion,
+    module: moduleId,
+    cases: cases.map((c) => ({
+      id: c.id,
+      input: c.input === undefined ? null : c.input,
+      output: c.output === undefined ? null : c.output,
+      kind: c.kind,
+    })),
+  };
+}
+
+/**
+ * 生成一个模块的金样本（**在固定时钟下**）。
+ *
+ * @param {string} moduleId 模块 id。
+ * @returns {object} fixture 对象。
+ */
+export function generateFixture(moduleId) {
+  const casesFile = path.join(__dirname, 'cases', `${moduleId}_cases.mjs`);
+  if (!fs.existsSync(casesFile)) {
+    throw new Error(`模块「${moduleId}」尚无用例生成器：${casesFile}`);
+  }
+  // ⚠️ **先加载用例生成器，再进固定时钟** ——
+  //   `await import()` 会让出执行权；若在 await 之前就进时钟，
+  //   时钟会在 await 处提前复位 → 用例生成拿到真实时刻。
+  const meta = MODULES.find((m) => m.id === moduleId);
+  const exportName = (meta && meta.casesExport) || `${moduleId}Cases`;
+  return import(`file://${casesFile}`).then((mod) => {
+    const l1 = loadL1Module(moduleId);
+    if (typeof mod[exportName] !== 'function') {
+      throw new Error(`用例生成器缺少导出函数：${exportName}（${casesFile}）`);
+    }
+    // ⚠️ 用例生成器**可以是异步的**（如 storage 的 Promise 编排）→ 必须等它兑现。
+    return Promise.resolve(withFixedClock(FIXED_CLOCK_ISO, () => mod[exportName](l1)))
+      .then((cases) => buildFixtureV1(moduleId, cases));
+  });
+}
+
+/**
  * 写出 fixture 到 `fixtures/<module>.json`。
  *
  * @param {object} fixture fixture 对象。
@@ -168,18 +275,19 @@ export function selfCheck() {
 }
 
 function parseArgs(argv) {
-  const args = { selfcheck: false, list: false, module: null, out: null };
+  const args = { selfcheck: false, list: false, module: null, out: null, all: false };
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     if (arg === '--selfcheck') args.selfcheck = true;
     else if (arg === '--list') args.list = true;
+    else if (arg === '--all') args.all = true;
     else if (arg === '--module') args.module = argv[i + 1] ?? null, (i += 1);
     else if (arg === '--out') args.out = argv[i + 1] ?? null, (i += 1);
   }
   return args;
 }
 
-function main() {
+async function main() {
   const args = parseArgs(process.argv.slice(2));
 
   if (args.list) {
@@ -201,27 +309,48 @@ function main() {
           (m.status === 'ok' ? '' : ` —— ${m.error}`),
       );
     }
-    console.log(report.ok ? '  结果：✅ 自检通过（骨架可用；金样本全集生成留批 2）' : '  结果：❌ 自检失败');
+    console.log(report.ok ? '  结果：✅ 自检通过' : '  结果：❌ 自检失败');
     return report.ok ? 0 : 1;
   }
 
-  if (args.module) {
-    console.error(
-      `模块「${args.module}」的金样本导出尚未实现（批 2 交付）。\n` +
-        '  批 0 只交付骨架：工具链可加载 L1、schema 契约已定。\n' +
-        '  当前可运行：node tools/node_golden/export_golden.mjs --selfcheck',
-    );
-    return 1;
+  if (args.module || args.all) {
+    const targets = args.all ? MODULES.map((m) => m.id) : [args.module];
+    let total = 0;
+    const skipped = [];
+    for (const id of targets) {
+      const casesFile = path.join(__dirname, 'cases', `${id}_cases.mjs`);
+      if (args.all && !fs.existsSync(casesFile)) {
+        // ⚠️ **--all 跳过尚无用例生成器的模块**（如实登记，不静默略过）。
+        skipped.push(id);
+        console.log(`  ⏭  ${id.padEnd(8)} 尚无用例生成器（cases/${id}_cases.mjs 不存在）→ 跳过`);
+        continue;
+      }
+      try {
+        const fixture = await generateFixture(id);
+        const outPath = writeFixture(fixture);
+        total += fixture.cases.length;
+        console.log(`  ✅ ${id.padEnd(8)} ${String(fixture.cases.length).padStart(4)} 条 → ${path.relative(REPO_ROOT, outPath)}`);
+      } catch (error) {
+        console.error(`  ❌ ${id.padEnd(8)} 生成失败 —— ${String(error && error.message)}`);
+        return 1;
+      }
+    }
+    console.log(`  合计 ${total} 条金样本。`);
+    if (skipped.length) {
+      console.log(`  ⚠️  未覆盖模块（${skipped.join(', ')}）—— 退出条件「A 类金样本 100% 一致」在这些模块落地前**不能宣称达成**。`);
+    }
+    return 0;
   }
 
   console.log('用法：');
   console.log('  node tools/node_golden/export_golden.mjs --selfcheck');
   console.log('  node tools/node_golden/export_golden.mjs --list');
-  console.log('  node tools/node_golden/export_golden.mjs --module <id> --out <file>   # 批 2');
+  console.log('  node tools/node_golden/export_golden.mjs --module <id>   # 导出单个模块');
+  console.log('  node tools/node_golden/export_golden.mjs --all          # 导出全部模块');
   return 0;
 }
 
 // 仅在直接执行时运行（便于被测试 import）。
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
-  process.exit(main());
+  main().then((code) => process.exit(code));
 }

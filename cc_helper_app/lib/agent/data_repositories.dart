@@ -33,6 +33,21 @@ class ToolWriteException implements Exception {
   String toString() => reason;
 }
 
+/// 读盘失败（工具层统一捕获 → 失败卡片）。
+///
+/// ⚠️ **为什么与写失败分开**：读不出来时**没有任何数据变更**，
+///   说「没写进去」是**不实之词** → 单独一类，单独一句文案。
+class ToolReadException implements Exception {
+  /// 构造读盘异常。
+  const ToolReadException(this.reason);
+
+  /// 可读原因（面向用户，不含内部报文）。
+  final String reason;
+
+  @override
+  String toString() => reason;
+}
+
 /// 记账分类（**固定 16 类**，B2.2~B2.4：不可自定义、不可删除）。
 class LedgerCategoryDef {
   /// 构造分类定义。

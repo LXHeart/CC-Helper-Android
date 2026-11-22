@@ -1,0 +1,2794 @@
+{
+  "schemaVersion": 1,
+  "module": "todo",
+  "cases": [
+    {
+      "id": "todo/isRealDate#1",
+      "input": {
+        "iso": "2026-10-25"
+      },
+      "output": {
+        "ok": true
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/isRealDate#2",
+      "input": {
+        "iso": "2026-02-28"
+      },
+      "output": {
+        "ok": true
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/isRealDate#3",
+      "input": {
+        "iso": "2024-02-29"
+      },
+      "output": {
+        "ok": true
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/isRealDate#4",
+      "input": {
+        "iso": "2026-02-29"
+      },
+      "output": {
+        "ok": false
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/isRealDate#5",
+      "input": {
+        "iso": "2026-02-30"
+      },
+      "output": {
+        "ok": false
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/isRealDate#6",
+      "input": {
+        "iso": "2026-13-01"
+      },
+      "output": {
+        "ok": false
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/isRealDate#7",
+      "input": {
+        "iso": "2026-00-10"
+      },
+      "output": {
+        "ok": false
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/isRealDate#8",
+      "input": {
+        "iso": "2026-10-00"
+      },
+      "output": {
+        "ok": false
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/isRealDate#9",
+      "input": {
+        "iso": "2026-1-5"
+      },
+      "output": {
+        "ok": false
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/isRealDate#10",
+      "input": {
+        "iso": "26-01-05"
+      },
+      "output": {
+        "ok": false
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/isRealDate#11",
+      "input": {
+        "iso": ""
+      },
+      "output": {
+        "ok": false
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/isRealDate#12",
+      "input": {
+        "iso": null
+      },
+      "output": {
+        "ok": false
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/isRealDate#13",
+      "input": {
+        "iso": null
+      },
+      "output": {
+        "ok": false
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/isRealDate#14",
+      "input": {
+        "iso": 20261025
+      },
+      "output": {
+        "ok": false
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/todayISO#15",
+      "input": {
+        "now": "2026-10-25"
+      },
+      "output": {
+        "iso": "2026-10-25"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/todayISO#16",
+      "input": {
+        "now": "2026-12-31"
+      },
+      "output": {
+        "iso": "2026-12-31"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/todayISO#17",
+      "input": {
+        "now": "nonsense"
+      },
+      "output": {
+        "iso": ""
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/todayISO#18",
+      "input": {
+        "now": ""
+      },
+      "output": {
+        "iso": ""
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/addMonthsISO#19",
+      "input": {
+        "iso": "2026-01-31",
+        "n": 1
+      },
+      "output": {
+        "iso": "2026-02-28"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/addMonthsISO#20",
+      "input": {
+        "iso": "2024-01-31",
+        "n": 1
+      },
+      "output": {
+        "iso": "2024-02-29"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/addMonthsISO#21",
+      "input": {
+        "iso": "2026-01-30",
+        "n": 1
+      },
+      "output": {
+        "iso": "2026-02-28"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/addMonthsISO#22",
+      "input": {
+        "iso": "2026-02-28",
+        "n": 1
+      },
+      "output": {
+        "iso": "2026-03-28"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/addMonthsISO#23",
+      "input": {
+        "iso": "2026-12-31",
+        "n": 12
+      },
+      "output": {
+        "iso": "2027-12-31"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/addMonthsISO#24",
+      "input": {
+        "iso": "2024-02-29",
+        "n": 12
+      },
+      "output": {
+        "iso": "2025-02-28"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/addMonthsISO#25",
+      "input": {
+        "iso": "2026-06-15",
+        "n": -1
+      },
+      "output": {
+        "iso": "2026-05-15"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/addMonthsISO#26",
+      "input": {
+        "iso": "bad",
+        "n": 1
+      },
+      "output": {
+        "iso": ""
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/nextDue#27",
+      "input": {
+        "iso": "2026-12-31",
+        "repeat": "yearly",
+        "today": "2026-10-25"
+      },
+      "output": {
+        "iso": "2027-12-31"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/nextDue#28",
+      "input": {
+        "iso": "2026-10-25",
+        "repeat": "yearly",
+        "today": "2026-10-25"
+      },
+      "output": {
+        "iso": "2027-10-25"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/nextDue#29",
+      "input": {
+        "iso": "2026-03-01",
+        "repeat": "yearly",
+        "today": "2026-10-25"
+      },
+      "output": {
+        "iso": "2027-03-01"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/nextDue#30",
+      "input": {
+        "iso": "2024-02-29",
+        "repeat": "yearly",
+        "today": "2026-10-25"
+      },
+      "output": {
+        "iso": "2027-02-28"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/nextDue#31",
+      "input": {
+        "iso": "2025-06-30",
+        "repeat": "yearly",
+        "today": "2026-10-25"
+      },
+      "output": {
+        "iso": "2027-06-30"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/nextDue#32",
+      "input": {
+        "iso": "2026-10-25",
+        "repeat": "daily",
+        "today": "2026-10-25"
+      },
+      "output": {
+        "iso": "2026-10-26"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/nextDue#33",
+      "input": {
+        "iso": "2026-10-25",
+        "repeat": "weekly",
+        "today": "2026-10-25"
+      },
+      "output": {
+        "iso": "2026-11-01"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/nextDue#34",
+      "input": {
+        "iso": "2026-09-01",
+        "repeat": "weekly",
+        "today": "2026-10-25"
+      },
+      "output": {
+        "iso": "2026-10-27"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/nextDue#35",
+      "input": {
+        "iso": "2026-09-01",
+        "repeat": "daily",
+        "today": "2026-10-25"
+      },
+      "output": {
+        "iso": "2026-10-25"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/nextDue#36",
+      "input": {
+        "iso": "2026-01-31",
+        "repeat": "monthly",
+        "today": "2026-10-25"
+      },
+      "output": {
+        "iso": "2026-10-31"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/nextDue#37",
+      "input": {
+        "iso": "2026-01-30",
+        "repeat": "monthly",
+        "today": "2026-10-25"
+      },
+      "output": {
+        "iso": "2026-10-30"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/nextDue#38",
+      "input": {
+        "iso": "2026-01-15",
+        "repeat": "monthly",
+        "today": "2026-10-25"
+      },
+      "output": {
+        "iso": "2026-11-15"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/nextDue#39",
+      "input": {
+        "iso": "2026-01-31",
+        "repeat": "monthly",
+        "today": "2026-01-05"
+      },
+      "output": {
+        "iso": "2026-02-28"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/nextDue#40",
+      "input": {
+        "iso": "2026-01-30",
+        "repeat": "monthly",
+        "today": "2026-01-05"
+      },
+      "output": {
+        "iso": "2026-02-28"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/nextDue#41",
+      "input": {
+        "iso": "2024-02-29",
+        "repeat": "yearly",
+        "today": "2026-01-05"
+      },
+      "output": {
+        "iso": "2026-02-28"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/nextDue#42",
+      "input": {
+        "iso": "2026-01-31",
+        "repeat": "yearly",
+        "today": "2026-01-05"
+      },
+      "output": {
+        "iso": "2027-01-31"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/nextDue#43",
+      "input": {
+        "iso": "",
+        "repeat": "none",
+        "today": "2026-10-25"
+      },
+      "output": {
+        "iso": ""
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/nextDue#44",
+      "input": {
+        "iso": null,
+        "repeat": "none",
+        "today": "2026-10-25"
+      },
+      "output": {
+        "iso": ""
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/nextDue#45",
+      "input": {
+        "iso": "2026-10-25",
+        "repeat": "none",
+        "today": "2026-10-25"
+      },
+      "output": {
+        "iso": "2026-10-25"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/nextDue#46",
+      "input": {
+        "iso": "2026-10-25",
+        "repeat": "",
+        "today": "2026-10-25"
+      },
+      "output": {
+        "iso": "2026-10-25"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/nextDue#47",
+      "input": {
+        "iso": "2026-01-31",
+        "repeat": "monthly",
+        "today": "2026-10-25"
+      },
+      "output": {
+        "iso": "2026-10-31"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/nextDue#48",
+      "input": {
+        "iso": "2024-02-29",
+        "repeat": "yearly",
+        "today": "2024-03-01"
+      },
+      "output": {
+        "iso": "2025-02-28"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/nextDue#49",
+      "input": {
+        "iso": "2026-10-25",
+        "repeat": "daily",
+        "today": "2026-10-25"
+      },
+      "output": {
+        "iso": "2026-10-26"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/validateTask#50",
+      "input": {
+        "input": {
+          "title": ""
+        }
+      },
+      "output": {
+        "ok": false,
+        "err": "title_empty"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/validateTask#51",
+      "input": {
+        "input": {
+          "title": "   "
+        }
+      },
+      "output": {
+        "ok": false,
+        "err": "title_empty"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/validateTask#52",
+      "input": {
+        "input": {
+          "title": null
+        }
+      },
+      "output": {
+        "ok": false,
+        "err": "title_empty"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/validateTask#53",
+      "input": {
+        "input": {
+          "title": "字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字"
+        }
+      },
+      "output": {
+        "ok": false,
+        "err": "title_too_long"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/validateTask#54",
+      "input": {
+        "input": {
+          "title": "x",
+          "dueISO": "2026-02-30"
+        }
+      },
+      "output": {
+        "ok": false,
+        "err": "date_invalid"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/validateTask#55",
+      "input": {
+        "input": {
+          "title": "x",
+          "repeat": "weekly"
+        }
+      },
+      "output": {
+        "ok": false,
+        "err": "repeat_need_due"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/validateTask#56",
+      "input": {
+        "input": {
+          "title": "x",
+          "dueISO": "2026-10-26",
+          "repeat": "weekly"
+        }
+      },
+      "output": {
+        "ok": true,
+        "err": null
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/validateTask#57",
+      "input": {
+        "input": {
+          "title": "x"
+        }
+      },
+      "output": {
+        "ok": true,
+        "err": null
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/makeTask#58",
+      "input": {
+        "input": {
+          "id": "m1",
+          "title": "  交周报  ",
+          "dueISO": "2026-10-26",
+          "repeat": "weekly",
+          "note": " 发给组长 ",
+          "source": "voice",
+          "now": 0
+        }
+      },
+      "output": {
+        "title": "交周报",
+        "dueISO": "2026-10-26",
+        "repeat": "weekly",
+        "note": "发给组长",
+        "source": "voice",
+        "done": false,
+        "doneAt": null,
+        "createdAt": "1970-01-01T00:00:00.000Z",
+        "keys": [
+          "id",
+          "title",
+          "dueISO",
+          "repeat",
+          "note",
+          "source",
+          "done",
+          "doneAt",
+          "createdAt"
+        ],
+        "titleLen": 3,
+        "noteLen": 4
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/makeTask#59",
+      "input": {
+        "input": {
+          "title": "买牛奶"
+        }
+      },
+      "output": {
+        "title": "买牛奶",
+        "dueISO": "",
+        "repeat": "",
+        "note": "",
+        "source": "manual",
+        "done": false,
+        "doneAt": null,
+        "createdAt": "",
+        "keys": [
+          "id",
+          "title",
+          "dueISO",
+          "repeat",
+          "note",
+          "source",
+          "done",
+          "doneAt",
+          "createdAt"
+        ],
+        "titleLen": 3,
+        "noteLen": 0
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/makeTask#60",
+      "input": {
+        "input": {
+          "title": "买牛奶",
+          "dueISO": "2026-02-30"
+        }
+      },
+      "output": {
+        "title": "买牛奶",
+        "dueISO": "",
+        "repeat": "",
+        "note": "",
+        "source": "manual",
+        "done": false,
+        "doneAt": null,
+        "createdAt": "",
+        "keys": [
+          "id",
+          "title",
+          "dueISO",
+          "repeat",
+          "note",
+          "source",
+          "done",
+          "doneAt",
+          "createdAt"
+        ],
+        "titleLen": 3,
+        "noteLen": 0
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/makeTask#61",
+      "input": {
+        "input": {
+          "title": "买牛奶",
+          "dueISO": "2026-13-01"
+        }
+      },
+      "output": {
+        "title": "买牛奶",
+        "dueISO": "",
+        "repeat": "",
+        "note": "",
+        "source": "manual",
+        "done": false,
+        "doneAt": null,
+        "createdAt": "",
+        "keys": [
+          "id",
+          "title",
+          "dueISO",
+          "repeat",
+          "note",
+          "source",
+          "done",
+          "doneAt",
+          "createdAt"
+        ],
+        "titleLen": 3,
+        "noteLen": 0
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/makeTask#62",
+      "input": {
+        "input": {
+          "title": "买牛奶",
+          "dueISO": null
+        }
+      },
+      "output": {
+        "title": "买牛奶",
+        "dueISO": "",
+        "repeat": "",
+        "note": "",
+        "source": "manual",
+        "done": false,
+        "doneAt": null,
+        "createdAt": "",
+        "keys": [
+          "id",
+          "title",
+          "dueISO",
+          "repeat",
+          "note",
+          "source",
+          "done",
+          "doneAt",
+          "createdAt"
+        ],
+        "titleLen": 3,
+        "noteLen": 0
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/makeTask#63",
+      "input": {
+        "input": {
+          "title": "x",
+          "source": "weird"
+        }
+      },
+      "output": {
+        "title": "x",
+        "dueISO": "",
+        "repeat": "",
+        "note": "",
+        "source": "manual",
+        "done": false,
+        "doneAt": null,
+        "createdAt": "",
+        "keys": [
+          "id",
+          "title",
+          "dueISO",
+          "repeat",
+          "note",
+          "source",
+          "done",
+          "doneAt",
+          "createdAt"
+        ],
+        "titleLen": 1,
+        "noteLen": 0
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/makeTask#64",
+      "input": {
+        "input": {
+          "title": "x",
+          "source": "repeat"
+        }
+      },
+      "output": {
+        "title": "x",
+        "dueISO": "",
+        "repeat": "",
+        "note": "",
+        "source": "repeat",
+        "done": false,
+        "doneAt": null,
+        "createdAt": "",
+        "keys": [
+          "id",
+          "title",
+          "dueISO",
+          "repeat",
+          "note",
+          "source",
+          "done",
+          "doneAt",
+          "createdAt"
+        ],
+        "titleLen": 1,
+        "noteLen": 0
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/makeTask#65",
+      "input": {
+        "input": {
+          "title": "x",
+          "repeat": "weekly"
+        }
+      },
+      "output": {
+        "title": "x",
+        "dueISO": "",
+        "repeat": "",
+        "note": "",
+        "source": "manual",
+        "done": false,
+        "doneAt": null,
+        "createdAt": "",
+        "keys": [
+          "id",
+          "title",
+          "dueISO",
+          "repeat",
+          "note",
+          "source",
+          "done",
+          "doneAt",
+          "createdAt"
+        ],
+        "titleLen": 1,
+        "noteLen": 0
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/makeTask#66",
+      "input": {
+        "input": {
+          "title": "字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字"
+        }
+      },
+      "output": {
+        "title": "字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字字",
+        "dueISO": "",
+        "repeat": "",
+        "note": "",
+        "source": "manual",
+        "done": false,
+        "doneAt": null,
+        "createdAt": "",
+        "keys": [
+          "id",
+          "title",
+          "dueISO",
+          "repeat",
+          "note",
+          "source",
+          "done",
+          "doneAt",
+          "createdAt"
+        ],
+        "titleLen": 50,
+        "noteLen": 0
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/makeTask#67",
+      "input": {
+        "input": {
+          "title": "x",
+          "note": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      },
+      "output": {
+        "title": "x",
+        "dueISO": "",
+        "repeat": "",
+        "note": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "source": "manual",
+        "done": false,
+        "doneAt": null,
+        "createdAt": "",
+        "keys": [
+          "id",
+          "title",
+          "dueISO",
+          "repeat",
+          "note",
+          "source",
+          "done",
+          "doneAt",
+          "createdAt"
+        ],
+        "titleLen": 1,
+        "noteLen": 200
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/makeTaskAutoId#68",
+      "input": {
+        "input": {
+          "title": "auto"
+        }
+      },
+      "output": {
+        "idNonEmpty": true,
+        "idPrefix": "t"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/editTask#69",
+      "input": {
+        "task": {
+          "id": "e1",
+          "title": "交周报",
+          "dueISO": "2026-10-26",
+          "repeat": "",
+          "note": "",
+          "source": "manual",
+          "done": false,
+          "doneAt": null,
+          "createdAt": "1970-01-01T00:00:00.000Z"
+        },
+        "patch": {
+          "title": "交月报",
+          "dueISO": "2026-11-02"
+        }
+      },
+      "output": {
+        "title": "交月报",
+        "dueISO": "2026-11-02",
+        "repeat": "",
+        "note": "",
+        "source": "manual",
+        "done": false,
+        "doneAt": null,
+        "createdAt": "1970-01-01T00:00:00.000Z",
+        "idSame": true,
+        "createdAtSame": true,
+        "originalUntouched": true
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/editTask#70",
+      "input": {
+        "task": {
+          "id": "e2",
+          "title": "交周报",
+          "dueISO": "2026-10-26",
+          "repeat": "weekly",
+          "note": "",
+          "source": "manual",
+          "done": false,
+          "doneAt": null,
+          "createdAt": "1970-01-01T00:00:00.000Z"
+        },
+        "patch": {
+          "dueISO": ""
+        }
+      },
+      "output": {
+        "title": "交周报",
+        "dueISO": "",
+        "repeat": "",
+        "note": "",
+        "source": "manual",
+        "done": false,
+        "doneAt": null,
+        "createdAt": "1970-01-01T00:00:00.000Z",
+        "idSame": true,
+        "createdAtSame": true,
+        "originalUntouched": true
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/normTasks#71",
+      "input": {
+        "raw": [
+          null,
+          "不是对象",
+          {
+            "id": "a",
+            "title": "买牛奶",
+            "dueISO": "2026-10-26",
+            "repeat": "weekly",
+            "note": "x",
+            "source": "voice",
+            "done": false,
+            "createdAt": "2026-10-20T00:00:00.000Z"
+          },
+          {
+            "id": "b",
+            "title": "",
+            "dueISO": "2026-10-26"
+          },
+          {
+            "id": "c",
+            "title": "脏重复",
+            "dueISO": "2026-10-26",
+            "repeat": "每小时"
+          },
+          {
+            "id": "d",
+            "title": "坏日期",
+            "dueISO": "2026-02-30"
+          },
+          {
+            "title": "没 id",
+            "dueISO": ""
+          },
+          {
+            "id": "e",
+            "title": "没重复但没到期日",
+            "dueISO": "",
+            "repeat": "daily"
+          }
+        ]
+      },
+      "output": {
+        "count": 5,
+        "titles": [
+          "买牛奶",
+          "脏重复",
+          "坏日期",
+          "没 id",
+          "没重复但没到期日"
+        ],
+        "repeats": [
+          "weekly",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "dueIsos": [
+          "2026-10-26",
+          "2026-10-26",
+          "",
+          "",
+          ""
+        ],
+        "idNonEmpty": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "autoIds": [
+          "a",
+          "c",
+          "d",
+          "t_auto_3",
+          "e"
+        ],
+        "done": [
+          false,
+          false,
+          false,
+          false,
+          false
+        ],
+        "doneAt": [
+          null,
+          null,
+          null,
+          null,
+          null
+        ]
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/normTasks#72",
+      "input": {
+        "raw": null
+      },
+      "output": {
+        "count": 0,
+        "titles": [],
+        "repeats": [],
+        "dueIsos": [],
+        "idNonEmpty": [],
+        "autoIds": [],
+        "done": [],
+        "doneAt": []
+      },
+      "kind": "boundary"
+    },
+    {
+      "id": "todo/normTasks#73",
+      "input": {
+        "raw": null
+      },
+      "output": {
+        "count": 0,
+        "titles": [],
+        "repeats": [],
+        "dueIsos": [],
+        "idNonEmpty": [],
+        "autoIds": [],
+        "done": [],
+        "doneAt": []
+      },
+      "kind": "boundary"
+    },
+    {
+      "id": "todo/normTasks#74",
+      "input": {
+        "raw": "x"
+      },
+      "output": {
+        "count": 0,
+        "titles": [],
+        "repeats": [],
+        "dueIsos": [],
+        "idNonEmpty": [],
+        "autoIds": [],
+        "done": [],
+        "doneAt": []
+      },
+      "kind": "boundary"
+    },
+    {
+      "id": "todo/normTasks#75",
+      "input": {
+        "raw": [
+          {
+            "id": "a",
+            "title": "x",
+            "done": true
+          },
+          {
+            "id": "b",
+            "title": "y",
+            "done": false,
+            "doneAt": "2026-10-25T00:00:00.000Z"
+          }
+        ]
+      },
+      "output": {
+        "count": 2,
+        "titles": [
+          "x",
+          "y"
+        ],
+        "repeats": [
+          "",
+          ""
+        ],
+        "dueIsos": [
+          "",
+          ""
+        ],
+        "idNonEmpty": [
+          true,
+          true
+        ],
+        "autoIds": [
+          "a",
+          "b"
+        ],
+        "done": [
+          true,
+          false
+        ],
+        "doneAt": [
+          null,
+          null
+        ]
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/normTasks#76",
+      "input": {
+        "raw": [
+          {
+            "id": "dup",
+            "title": "a",
+            "dueISO": ""
+          },
+          {
+            "id": "dup",
+            "title": "b",
+            "dueISO": ""
+          }
+        ]
+      },
+      "output": {
+        "count": 2,
+        "titles": [
+          "a",
+          "b"
+        ],
+        "repeats": [
+          "",
+          ""
+        ],
+        "dueIsos": [
+          "",
+          ""
+        ],
+        "idNonEmpty": [
+          true,
+          true
+        ],
+        "autoIds": [
+          "dup",
+          "dup_"
+        ],
+        "done": [
+          false,
+          false
+        ],
+        "doneAt": [
+          null,
+          null
+        ]
+      },
+      "kind": "boundary"
+    },
+    {
+      "id": "todo/groupTasks#77",
+      "input": {
+        "tasks": [
+          {
+            "id": "o",
+            "title": "t",
+            "dueISO": "2026-10-20",
+            "repeat": "",
+            "note": "",
+            "source": "manual",
+            "done": false,
+            "doneAt": null,
+            "createdAt": "2026-10-01T00:00:00.000Z"
+          },
+          {
+            "id": "t1",
+            "title": "t",
+            "dueISO": "2026-10-25",
+            "repeat": "",
+            "note": "",
+            "source": "manual",
+            "done": false,
+            "doneAt": null,
+            "createdAt": "2026-10-01T00:00:00.000Z"
+          },
+          {
+            "id": "t2",
+            "title": "t",
+            "dueISO": "2026-10-25",
+            "repeat": "",
+            "note": "",
+            "source": "manual",
+            "done": false,
+            "doneAt": null,
+            "createdAt": "2026-10-01T00:00:00.000Z"
+          },
+          {
+            "id": "s1",
+            "title": "t",
+            "dueISO": "",
+            "repeat": "",
+            "note": "",
+            "source": "manual",
+            "done": false,
+            "doneAt": null,
+            "createdAt": "2026-10-01T00:00:00.000Z"
+          },
+          {
+            "id": "s2",
+            "title": "t",
+            "dueISO": null,
+            "repeat": "",
+            "note": "",
+            "source": "manual",
+            "done": false,
+            "doneAt": null,
+            "createdAt": "2026-10-01T00:00:00.000Z"
+          },
+          {
+            "id": "l",
+            "title": "t",
+            "dueISO": "2026-11-01",
+            "repeat": "",
+            "note": "",
+            "source": "manual",
+            "done": false,
+            "doneAt": null,
+            "createdAt": "2026-10-01T00:00:00.000Z"
+          }
+        ],
+        "today": "2026-10-25"
+      },
+      "output": {
+        "overdue": [
+          "o"
+        ],
+        "today": [
+          "t1",
+          "t2"
+        ],
+        "someday": [
+          "s1",
+          "s2"
+        ],
+        "later": [
+          "l"
+        ],
+        "done": []
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/groupTasks#78",
+      "input": {
+        "tasks": [
+          {
+            "id": "b",
+            "title": "t",
+            "dueISO": "2026-10-20",
+            "repeat": "",
+            "note": "",
+            "source": "manual",
+            "done": false,
+            "doneAt": null,
+            "createdAt": "2026-10-02T00:00:00.000Z"
+          },
+          {
+            "id": "a",
+            "title": "t",
+            "dueISO": "2026-10-18",
+            "repeat": "",
+            "note": "",
+            "source": "manual",
+            "done": false,
+            "doneAt": null,
+            "createdAt": "2026-10-03T00:00:00.000Z"
+          },
+          {
+            "id": "t2",
+            "title": "t",
+            "dueISO": "2026-10-25",
+            "repeat": "",
+            "note": "",
+            "source": "manual",
+            "done": false,
+            "doneAt": null,
+            "createdAt": "2026-10-05T00:00:00.000Z"
+          },
+          {
+            "id": "t1",
+            "title": "t",
+            "dueISO": "2026-10-25",
+            "repeat": "",
+            "note": "",
+            "source": "manual",
+            "done": false,
+            "doneAt": null,
+            "createdAt": "2026-10-04T00:00:00.000Z"
+          },
+          {
+            "id": "s2",
+            "title": "t",
+            "dueISO": "",
+            "repeat": "",
+            "note": "",
+            "source": "manual",
+            "done": false,
+            "doneAt": null,
+            "createdAt": "2026-10-06T00:00:00.000Z"
+          },
+          {
+            "id": "s1",
+            "title": "t",
+            "dueISO": "",
+            "repeat": "",
+            "note": "",
+            "source": "manual",
+            "done": false,
+            "doneAt": null,
+            "createdAt": "2026-10-07T00:00:00.000Z"
+          }
+        ],
+        "today": "2026-10-25"
+      },
+      "output": {
+        "overdue": [
+          "a",
+          "b"
+        ],
+        "today": [
+          "t1",
+          "t2"
+        ],
+        "someday": [
+          "s2",
+          "s1"
+        ],
+        "later": [],
+        "done": []
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/groupTasks#79",
+      "input": {
+        "tasks": [
+          {
+            "id": "now",
+            "title": "t",
+            "dueISO": "",
+            "repeat": "",
+            "note": "",
+            "source": "manual",
+            "done": true,
+            "doneAt": "2026-10-25T04:00:00.000Z",
+            "createdAt": "2026-10-01T00:00:00.000Z"
+          },
+          {
+            "id": "d3",
+            "title": "t",
+            "dueISO": "",
+            "repeat": "",
+            "note": "",
+            "source": "manual",
+            "done": true,
+            "doneAt": "2026-10-22T04:00:00.000Z",
+            "createdAt": "2026-10-01T00:00:00.000Z"
+          },
+          {
+            "id": "d8",
+            "title": "t",
+            "dueISO": "",
+            "repeat": "",
+            "note": "",
+            "source": "manual",
+            "done": true,
+            "doneAt": "2026-10-17T04:00:00.000Z",
+            "createdAt": "2026-10-01T00:00:00.000Z"
+          }
+        ],
+        "today": "2026-10-25"
+      },
+      "output": {
+        "overdue": [],
+        "today": [],
+        "someday": [],
+        "later": [],
+        "done": [
+          "now",
+          "d3"
+        ]
+      },
+      "kind": "boundary"
+    },
+    {
+      "id": "todo/dueStatus#80",
+      "input": {
+        "iso": "2026-10-24",
+        "today": "2026-10-25"
+      },
+      "output": {
+        "status": "overdue",
+        "days": 1
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/dueStatus#81",
+      "input": {
+        "iso": "2026-10-25",
+        "today": "2026-10-25"
+      },
+      "output": {
+        "status": "today",
+        "days": 0
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/dueStatus#82",
+      "input": {
+        "iso": "2026-10-28",
+        "today": "2026-10-25"
+      },
+      "output": {
+        "status": "later",
+        "days": 3
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/dueStatus#83",
+      "input": {
+        "iso": "",
+        "today": "2026-10-25"
+      },
+      "output": {
+        "status": "none",
+        "days": 0
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/dueStatus#84",
+      "input": {
+        "iso": null,
+        "today": "2026-10-25"
+      },
+      "output": {
+        "status": "none",
+        "days": 0
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/counts#85",
+      "input": {
+        "tasks": [
+          {
+            "id": "o",
+            "title": "t",
+            "dueISO": "2026-10-24",
+            "repeat": "",
+            "note": "",
+            "source": "manual",
+            "done": false,
+            "doneAt": null,
+            "createdAt": "2026-10-01T00:00:00.000Z"
+          },
+          {
+            "id": "t",
+            "title": "t",
+            "dueISO": "2026-10-25",
+            "repeat": "",
+            "note": "",
+            "source": "manual",
+            "done": false,
+            "doneAt": null,
+            "createdAt": "2026-10-01T00:00:00.000Z"
+          },
+          {
+            "id": "s",
+            "title": "t",
+            "dueISO": "",
+            "repeat": "",
+            "note": "",
+            "source": "manual",
+            "done": false,
+            "doneAt": null,
+            "createdAt": "2026-10-01T00:00:00.000Z"
+          },
+          {
+            "id": "l",
+            "title": "t",
+            "dueISO": "2026-11-01",
+            "repeat": "",
+            "note": "",
+            "source": "manual",
+            "done": false,
+            "doneAt": null,
+            "createdAt": "2026-10-01T00:00:00.000Z"
+          },
+          {
+            "id": "d",
+            "title": "t",
+            "dueISO": "",
+            "repeat": "",
+            "note": "",
+            "source": "manual",
+            "done": true,
+            "doneAt": "2026-10-25T12:00:00.000Z",
+            "createdAt": "2026-10-01T00:00:00.000Z"
+          }
+        ],
+        "today": "2026-10-25"
+      },
+      "output": {
+        "dueSoon": 2,
+        "pending": 4
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/completeTask#86",
+      "input": {
+        "tasks": [
+          {
+            "id": "a",
+            "title": "交周报",
+            "dueISO": "2026-10-19",
+            "repeat": "weekly",
+            "note": "",
+            "source": "manual",
+            "done": false,
+            "doneAt": null,
+            "createdAt": "2026-10-01T00:00:00.000Z"
+          }
+        ],
+        "taskId": "a",
+        "today": "2026-10-25",
+        "now": 0
+      },
+      "output": {
+        "ok": true,
+        "err": null,
+        "task": {
+          "title": "交周报",
+          "dueISO": "2026-10-19",
+          "repeat": "weekly",
+          "note": "",
+          "source": "manual",
+          "done": true,
+          "doneAt": "1970-01-01T00:00:00.000Z",
+          "createdAt": "2026-10-01T00:00:00.000Z"
+        },
+        "generated": {
+          "title": "交周报",
+          "dueISO": "2026-10-26",
+          "repeat": "weekly",
+          "note": "",
+          "source": "repeat",
+          "done": false,
+          "doneAt": null,
+          "createdAt": "1970-01-01T00:00:00.000Z"
+        },
+        "taskCount": 2
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/completeTask#87",
+      "input": {
+        "tasks": [
+          {
+            "id": "a",
+            "title": "交周报",
+            "dueISO": "2026-10-05",
+            "repeat": "weekly",
+            "note": "",
+            "source": "manual",
+            "done": false,
+            "doneAt": null,
+            "createdAt": "2026-10-01T00:00:00.000Z"
+          }
+        ],
+        "taskId": "a",
+        "today": "2026-10-25",
+        "now": 0
+      },
+      "output": {
+        "ok": true,
+        "err": null,
+        "task": {
+          "title": "交周报",
+          "dueISO": "2026-10-05",
+          "repeat": "weekly",
+          "note": "",
+          "source": "manual",
+          "done": true,
+          "doneAt": "1970-01-01T00:00:00.000Z",
+          "createdAt": "2026-10-01T00:00:00.000Z"
+        },
+        "generated": {
+          "title": "交周报",
+          "dueISO": "2026-10-26",
+          "repeat": "weekly",
+          "note": "",
+          "source": "repeat",
+          "done": false,
+          "doneAt": null,
+          "createdAt": "1970-01-01T00:00:00.000Z"
+        },
+        "taskCount": 2
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/completeTask#88",
+      "input": {
+        "tasks": [
+          {
+            "id": "a",
+            "title": "买保险",
+            "dueISO": "2024-02-29",
+            "repeat": "yearly",
+            "note": "",
+            "source": "manual",
+            "done": false,
+            "doneAt": null,
+            "createdAt": "2026-10-01T00:00:00.000Z"
+          }
+        ],
+        "taskId": "a",
+        "today": "2026-10-25",
+        "now": 0
+      },
+      "output": {
+        "ok": true,
+        "err": null,
+        "task": {
+          "title": "买保险",
+          "dueISO": "2024-02-29",
+          "repeat": "yearly",
+          "note": "",
+          "source": "manual",
+          "done": true,
+          "doneAt": "1970-01-01T00:00:00.000Z",
+          "createdAt": "2026-10-01T00:00:00.000Z"
+        },
+        "generated": {
+          "title": "买保险",
+          "dueISO": "2027-02-28",
+          "repeat": "yearly",
+          "note": "",
+          "source": "repeat",
+          "done": false,
+          "doneAt": null,
+          "createdAt": "1970-01-01T00:00:00.000Z"
+        },
+        "taskCount": 2
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/completeTask#89",
+      "input": {
+        "tasks": [
+          {
+            "id": "a",
+            "title": "t",
+            "dueISO": "",
+            "repeat": "",
+            "note": "",
+            "source": "manual",
+            "done": false,
+            "doneAt": null,
+            "createdAt": "2026-10-01T00:00:00.000Z"
+          }
+        ],
+        "taskId": "a",
+        "today": "2026-10-25",
+        "now": 0
+      },
+      "output": {
+        "ok": true,
+        "err": null,
+        "task": {
+          "title": "t",
+          "dueISO": "",
+          "repeat": "",
+          "note": "",
+          "source": "manual",
+          "done": true,
+          "doneAt": "1970-01-01T00:00:00.000Z",
+          "createdAt": "2026-10-01T00:00:00.000Z"
+        },
+        "generated": null,
+        "taskCount": 1
+      },
+      "kind": "boundary"
+    },
+    {
+      "id": "todo/completeTaskErrors#90",
+      "input": {
+        "tasks": [
+          {
+            "id": "a",
+            "title": "t",
+            "dueISO": "",
+            "repeat": "",
+            "note": "",
+            "source": "manual",
+            "done": true,
+            "doneAt": null,
+            "createdAt": "2026-10-01T00:00:00.000Z"
+          }
+        ],
+        "today": "2026-10-25",
+        "now": 0
+      },
+      "output": {
+        "notFound": {
+          "ok": false,
+          "err": "not_found"
+        },
+        "alreadyDone": {
+          "ok": false,
+          "err": "already_done"
+        }
+      },
+      "kind": "failure"
+    },
+    {
+      "id": "todo/undoComplete#91",
+      "input": {
+        "tasks": [
+          {
+            "id": "a",
+            "title": "交周报",
+            "dueISO": "2026-10-19",
+            "repeat": "weekly",
+            "note": "",
+            "source": "manual",
+            "done": false,
+            "doneAt": null,
+            "createdAt": "2026-10-01T00:00:00.000Z"
+          },
+          {
+            "id": "gen1",
+            "title": "交周报",
+            "dueISO": "2026-10-26",
+            "repeat": "weekly",
+            "note": "",
+            "source": "repeat",
+            "done": false,
+            "doneAt": null,
+            "createdAt": "2026-10-01T00:00:00.000Z"
+          }
+        ],
+        "taskId": "a",
+        "generatedId": "gen1"
+      },
+      "output": {
+        "ok": true,
+        "err": null,
+        "task": {
+          "title": "交周报",
+          "dueISO": "2026-10-19",
+          "repeat": "weekly",
+          "note": "",
+          "source": "manual",
+          "done": false,
+          "doneAt": null,
+          "createdAt": "2026-10-01T00:00:00.000Z"
+        },
+        "taskCount": 1,
+        "ids": [
+          "a"
+        ]
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/undoComplete#92",
+      "input": {
+        "tasks": [
+          {
+            "id": "a",
+            "title": "t",
+            "dueISO": "",
+            "repeat": "",
+            "note": "",
+            "source": "manual",
+            "done": true,
+            "doneAt": null,
+            "createdAt": "2026-10-01T00:00:00.000Z"
+          }
+        ],
+        "taskId": "zzz"
+      },
+      "output": {
+        "ok": false,
+        "err": "not_found",
+        "task": null,
+        "taskCount": 0,
+        "ids": []
+      },
+      "kind": "failure"
+    },
+    {
+      "id": "todo/uncompleteTask#93",
+      "input": {
+        "tasks": [
+          {
+            "id": "a",
+            "title": "t",
+            "dueISO": "2026-11-01",
+            "repeat": "",
+            "note": "",
+            "source": "manual",
+            "done": true,
+            "doneAt": "2026-10-25T12:00:00.000Z",
+            "createdAt": "2026-10-01T00:00:00.000Z"
+          },
+          {
+            "id": "b",
+            "title": "t",
+            "dueISO": "2026-10-25",
+            "repeat": "",
+            "note": "",
+            "source": "manual",
+            "done": true,
+            "doneAt": "2026-10-25T12:00:00.000Z",
+            "createdAt": "2026-10-01T00:00:00.000Z"
+          }
+        ],
+        "taskId": "a"
+      },
+      "output": {
+        "ok": true,
+        "task": {
+          "title": "t",
+          "dueISO": "2026-11-01",
+          "repeat": "",
+          "note": "",
+          "source": "manual",
+          "done": false,
+          "doneAt": null,
+          "createdAt": "2026-10-01T00:00:00.000Z"
+        },
+        "later": [
+          "a"
+        ]
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/clearDone#94",
+      "input": {
+        "tasks": [
+          {
+            "id": "a",
+            "title": "t",
+            "dueISO": "",
+            "repeat": "",
+            "note": "",
+            "source": "manual",
+            "done": true,
+            "doneAt": "2026-10-25T12:00:00.000Z",
+            "createdAt": "2026-10-01T00:00:00.000Z"
+          },
+          {
+            "id": "b",
+            "title": "t",
+            "dueISO": "2026-10-25",
+            "repeat": "",
+            "note": "",
+            "source": "manual",
+            "done": false,
+            "doneAt": null,
+            "createdAt": "2026-10-01T00:00:00.000Z"
+          }
+        ]
+      },
+      "output": {
+        "ids": [
+          "b"
+        ]
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/undoActive#95",
+      "input": {
+        "state": {
+          "ts": 1000
+        },
+        "now": 4000
+      },
+      "output": {
+        "active": true
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/undoActive#96",
+      "input": {
+        "state": {
+          "ts": 1000
+        },
+        "now": 5999
+      },
+      "output": {
+        "active": true
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/undoActive#97",
+      "input": {
+        "state": {
+          "ts": 1000
+        },
+        "now": 6000
+      },
+      "output": {
+        "active": false
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/undoActive#98",
+      "input": {
+        "state": null,
+        "now": 1000
+      },
+      "output": {
+        "active": false
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/undoActive#99",
+      "input": {
+        "state": {},
+        "now": 1000
+      },
+      "output": {
+        "active": false
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/repeatLabelKey#100",
+      "input": {
+        "repeat": "daily"
+      },
+      "output": {
+        "key": "daily"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/repeatLabelKey#101",
+      "input": {
+        "repeat": "weekly"
+      },
+      "output": {
+        "key": "weekly"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/repeatLabelKey#102",
+      "input": {
+        "repeat": "monthly"
+      },
+      "output": {
+        "key": "monthly"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/repeatLabelKey#103",
+      "input": {
+        "repeat": "yearly"
+      },
+      "output": {
+        "key": "yearly"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/repeatLabelKey#104",
+      "input": {
+        "repeat": "none"
+      },
+      "output": {
+        "key": ""
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/repeatLabelKey#105",
+      "input": {
+        "repeat": ""
+      },
+      "output": {
+        "key": ""
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/repeatLabelKey#106",
+      "input": {
+        "repeat": "bogus"
+      },
+      "output": {
+        "key": ""
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/exportTasksJSON#107",
+      "input": {
+        "tasks": [
+          {
+            "id": "x1",
+            "title": "交周报",
+            "dueISO": "2026-10-26",
+            "repeat": "weekly",
+            "note": "",
+            "source": "voice",
+            "done": false,
+            "doneAt": null,
+            "createdAt": "1970-01-01T00:00:00.000Z"
+          }
+        ],
+        "opts": {
+          "updatedAt": 1700000000000,
+          "exportedAt": 1767225600000
+        }
+      },
+      "output": {
+        "version": 1,
+        "updatedAt": 1700000000000,
+        "exportedAt": 1767225600000,
+        "keys": [
+          "version",
+          "updatedAt",
+          "tasks",
+          "exportedAt"
+        ],
+        "taskKeys": [
+          "id",
+          "title",
+          "dueISO",
+          "repeat",
+          "note",
+          "source",
+          "done",
+          "doneAt",
+          "createdAt"
+        ],
+        "taskCount": 1,
+        "title": "交周报",
+        "repeat": "weekly",
+        "source": "voice",
+        "hasApiKey": false,
+        "hasSk": false
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/exportTasksJSON#108",
+      "input": {
+        "tasks": [
+          {
+            "id": "x2",
+            "title": "x",
+            "dueISO": "",
+            "repeat": "",
+            "note": "",
+            "source": "manual",
+            "done": false,
+            "doneAt": null,
+            "createdAt": "1970-01-01T00:00:00.000Z"
+          }
+        ],
+        "opts": 0
+      },
+      "output": {
+        "version": 1,
+        "updatedAt": null,
+        "exportedAt": 0,
+        "keys": [
+          "version",
+          "updatedAt",
+          "tasks",
+          "exportedAt"
+        ],
+        "taskKeys": [
+          "id",
+          "title",
+          "dueISO",
+          "repeat",
+          "note",
+          "source",
+          "done",
+          "doneAt",
+          "createdAt"
+        ],
+        "taskCount": 1,
+        "title": "x",
+        "repeat": "",
+        "source": "manual",
+        "hasApiKey": false,
+        "hasSk": false
+      },
+      "kind": "boundary"
+    },
+    {
+      "id": "todo/parseExtract#109",
+      "input": {
+        "raw": {
+          "title": "交周报",
+          "dueDate": "明天",
+          "repeat": "weekly",
+          "note": "发给组长"
+        },
+        "today": "2026-10-25"
+      },
+      "output": {
+        "ok": true,
+        "title": "交周报",
+        "dueISO": "2026-10-26",
+        "relDate": "明天",
+        "repeat": "weekly",
+        "note": "发给组长",
+        "reasons": []
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/parseExtract#110",
+      "input": {
+        "raw": {
+          "title": "",
+          "dueDate": "乱写的日期",
+          "repeat": "每小时"
+        },
+        "today": "2026-10-25"
+      },
+      "output": {
+        "ok": false,
+        "title": "",
+        "dueISO": "",
+        "relDate": "",
+        "repeat": "",
+        "note": "",
+        "reasons": [
+          "title_empty",
+          "date_invalid",
+          "repeat_invalid"
+        ]
+      },
+      "kind": "failure"
+    },
+    {
+      "id": "todo/parseExtract#111",
+      "input": {
+        "raw": "{\"title\":\"买牛奶\"}",
+        "today": "2026-10-25"
+      },
+      "output": {
+        "ok": true,
+        "title": "买牛奶",
+        "dueISO": "",
+        "relDate": "",
+        "repeat": "",
+        "note": "",
+        "reasons": []
+      },
+      "kind": "boundary"
+    },
+    {
+      "id": "todo/parseExtract#112",
+      "input": {
+        "raw": "这不是 JSON",
+        "today": "2026-10-25"
+      },
+      "output": {
+        "ok": false,
+        "title": "",
+        "dueISO": "",
+        "relDate": "",
+        "repeat": "",
+        "note": "",
+        "reasons": [
+          "parse_failed"
+        ]
+      },
+      "kind": "failure"
+    },
+    {
+      "id": "todo/parseExtract#113",
+      "input": {
+        "raw": {
+          "title": "交周报",
+          "dueDate": "2026-12-31"
+        },
+        "today": "2026-10-25",
+        "transcript": "明天下午交周报"
+      },
+      "output": {
+        "ok": true,
+        "title": "交周报",
+        "dueISO": "2026-10-26",
+        "relDate": "明天",
+        "repeat": "",
+        "note": "",
+        "reasons": []
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/parseExtract#114",
+      "input": {
+        "raw": {
+          "title": "交周报",
+          "dueDate": "10月26日"
+        },
+        "today": "2026-10-25"
+      },
+      "output": {
+        "ok": true,
+        "title": "交周报",
+        "dueISO": "2026-10-26",
+        "relDate": "",
+        "repeat": "",
+        "note": "",
+        "reasons": []
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/resolveRelativeDate#115",
+      "input": {
+        "word": "今天",
+        "today": "2026-10-25"
+      },
+      "output": {
+        "iso": "2026-10-25"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/resolveRelativeDate#116",
+      "input": {
+        "word": "明天",
+        "today": "2026-10-25"
+      },
+      "output": {
+        "iso": "2026-10-26"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/resolveRelativeDate#117",
+      "input": {
+        "word": "后天",
+        "today": "2026-10-25"
+      },
+      "output": {
+        "iso": "2026-10-27"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/resolveRelativeDate#118",
+      "input": {
+        "word": "大后天",
+        "today": "2026-10-25"
+      },
+      "output": {
+        "iso": "2026-10-28"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/resolveRelativeDate#119",
+      "input": {
+        "word": "昨天",
+        "today": "2026-10-25"
+      },
+      "output": {
+        "iso": "2026-10-24"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/resolveRelativeDate#120",
+      "input": {
+        "word": "前天",
+        "today": "2026-10-25"
+      },
+      "output": {
+        "iso": "2026-10-23"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/resolveRelativeDate#121",
+      "input": {
+        "word": "乱说",
+        "today": "2026-10-25"
+      },
+      "output": {
+        "iso": ""
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/resolveRelativeDate#122",
+      "input": {
+        "word": "周一",
+        "today": "2026-10-28"
+      },
+      "output": {
+        "iso": "2026-11-02"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/resolveRelativeDate#123",
+      "input": {
+        "word": "周五",
+        "today": "2026-10-28"
+      },
+      "output": {
+        "iso": "2026-10-30"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/resolveRelativeDate#124",
+      "input": {
+        "word": "下周五",
+        "today": "2026-10-28"
+      },
+      "output": {
+        "iso": "2026-11-06"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/resolveRelativeDate#125",
+      "input": {
+        "word": "周五",
+        "today": "2026-10-30"
+      },
+      "output": {
+        "iso": "2026-10-30"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/resolveRelativeDate#126",
+      "input": {
+        "word": "周末",
+        "today": "2026-10-28"
+      },
+      "output": {
+        "iso": "2026-10-31"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/resolveRelativeDate#127",
+      "input": {
+        "word": "下周",
+        "today": "2026-10-28"
+      },
+      "output": {
+        "iso": "2026-11-02"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/resolveRelativeDate#128",
+      "input": {
+        "word": "明天",
+        "today": "2026-12-31"
+      },
+      "output": {
+        "iso": "2027-01-01"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/resolveRelativeDate#129",
+      "input": {
+        "word": "后天",
+        "today": "2026-12-31"
+      },
+      "output": {
+        "iso": "2027-01-02"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/scanRelativeDate#130",
+      "input": {
+        "text": "明天下午交周报"
+      },
+      "output": {
+        "phrase": "明天"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/scanRelativeDate#131",
+      "input": {
+        "text": "下周五之前交周报"
+      },
+      "output": {
+        "phrase": "下周五"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/scanRelativeDate#132",
+      "input": {
+        "text": "本周五交周报"
+      },
+      "output": {
+        "phrase": "本周五"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/scanRelativeDate#133",
+      "input": {
+        "text": "每周一都要写周报"
+      },
+      "output": {
+        "phrase": "每周一"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/scanRelativeDate#134",
+      "input": {
+        "text": "周末去爬山"
+      },
+      "output": {
+        "phrase": "周末"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/scanRelativeDate#135",
+      "input": {
+        "text": "下周开会"
+      },
+      "output": {
+        "phrase": "下周"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/scanRelativeDate#136",
+      "input": {
+        "text": "买牛奶"
+      },
+      "output": {
+        "phrase": ""
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/scanRelativeDate#137",
+      "input": {
+        "text": ""
+      },
+      "output": {
+        "phrase": ""
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/scanRepeat#138",
+      "input": {
+        "text": "每周都要写"
+      },
+      "output": {
+        "repeat": "weekly",
+        "phrase": "每周"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/scanRepeat#139",
+      "input": {
+        "text": "每个星期开会"
+      },
+      "output": {
+        "repeat": "weekly",
+        "phrase": "每个星期"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/scanRepeat#140",
+      "input": {
+        "text": "每天跑步"
+      },
+      "output": {
+        "repeat": "daily",
+        "phrase": "每天"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/scanRepeat#141",
+      "input": {
+        "text": "每月交房租"
+      },
+      "output": {
+        "repeat": "monthly",
+        "phrase": "每月"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/scanRepeat#142",
+      "input": {
+        "text": "每年体检"
+      },
+      "output": {
+        "repeat": "yearly",
+        "phrase": "每年"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/scanRepeat#143",
+      "input": {
+        "text": "买牛奶"
+      },
+      "output": {
+        "repeat": "",
+        "phrase": ""
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/scanRepeat#144",
+      "input": {
+        "text": ""
+      },
+      "output": {
+        "repeat": "",
+        "phrase": ""
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/ruleFallback#145",
+      "input": {
+        "text": "明天下午三点交周报，每周都要写",
+        "today": "2026-10-25"
+      },
+      "output": {
+        "ok": true,
+        "title": "交周报",
+        "dueISO": "2026-10-26",
+        "relDate": "明天",
+        "repeat": "weekly",
+        "note": "",
+        "reasons": []
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo/ruleFallback#146",
+      "input": {
+        "text": "买牛奶",
+        "today": "2026-10-25"
+      },
+      "output": {
+        "ok": true,
+        "title": "买牛奶",
+        "dueISO": "",
+        "relDate": "",
+        "repeat": "",
+        "note": "",
+        "reasons": []
+      },
+      "kind": "boundary"
+    },
+    {
+      "id": "todo/ruleFallback#147",
+      "input": {
+        "text": "",
+        "today": "2026-10-25"
+      },
+      "output": {
+        "ok": false,
+        "title": "",
+        "dueISO": "",
+        "relDate": "",
+        "repeat": "",
+        "note": "",
+        "reasons": [
+          "parse_failed"
+        ]
+      },
+      "kind": "failure"
+    },
+    {
+      "id": "todo/extractPrompt#148",
+      "input": {},
+      "output": {
+        "promptHasHead": true,
+        "promptHasJson": true,
+        "promptHasRelative": true,
+        "promptHasEmpty": true,
+        "promptHasRepeats": true,
+        "withTodayHasToday": true,
+        "withoutTodaySame": true
+      },
+      "kind": "normal"
+    }
+  ]
+}

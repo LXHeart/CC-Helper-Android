@@ -263,8 +263,17 @@ class StorageKeys {
   /// 待办信封键（version = 1）。
   static const String todo = 'shelf-life-manager-v1_todo';
 
+  /// **会话历史键**（批 2 收尾新增；**独立键**，不属六模块信封）。
+  ///
+  /// ⚠️ **不进导出备份**：`exportBackup` 只导出 12 键（11 键源 + todo），
+  ///   本键**不在其中** → 导出的备份里**不含对话内容**。
+  /// ⚠️ **不归 `StorageService.clearAll` 管**（清空全部的槽位表已冻结；
+  ///   「清空对话」是批 7 的 CHAT-AC-08/09 独立动作）。
+  /// ⚠️ **主信封不新增 chat 值**（本键是**独立存储键**，不是信封字段）。
+  static const String chat = 'shelf-life-manager-v1_chat';
+
   /// 密钥键（**排除系统自动备份**，AF-3）。
-  static const String aiKey = 'shelf-life-manager-v1_aikey';
+  static const String aiKey = 'shelf-life-manager-v1_ai_key';
 
   /// 影子偏好键（快速恢复用）。
   static const String prefsShadow = 'shelf-life-manager-v1_prefs';

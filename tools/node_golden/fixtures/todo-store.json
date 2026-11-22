@@ -1,0 +1,420 @@
+{
+  "schemaVersion": 1,
+  "module": "todo-store",
+  "cases": [
+    {
+      "id": "todo-store/loadState#1",
+      "input": {
+        "disk": "empty"
+      },
+      "output": {
+        "state": "empty",
+        "taskCount": 0,
+        "titles": [],
+        "ids": [],
+        "envelopeIsNull": false,
+        "envelopeVersion": 1,
+        "envelopeUpdatedAt": 0,
+        "envelopeTaskCount": 0
+      },
+      "kind": "boundary"
+    },
+    {
+      "id": "todo-store/loadState#2",
+      "input": {
+        "disk": "ok"
+      },
+      "output": {
+        "state": "ok",
+        "taskCount": 2,
+        "titles": [
+          "买菜",
+          "买菜"
+        ],
+        "ids": [
+          "t1",
+          "t2"
+        ],
+        "envelopeIsNull": false,
+        "envelopeVersion": 1,
+        "envelopeUpdatedAt": 1700000000000,
+        "envelopeTaskCount": 2
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo-store/loadState#3",
+      "input": {
+        "disk": "corrupted"
+      },
+      "output": {
+        "state": "corrupted",
+        "taskCount": 0,
+        "titles": [],
+        "ids": [],
+        "envelopeIsNull": true,
+        "envelopeVersion": null,
+        "envelopeUpdatedAt": null,
+        "envelopeTaskCount": null
+      },
+      "kind": "failure"
+    },
+    {
+      "id": "todo-store/loadState#4",
+      "input": {
+        "disk": "structurallyBad"
+      },
+      "output": {
+        "state": "corrupted",
+        "taskCount": 0,
+        "titles": [],
+        "ids": [],
+        "envelopeIsNull": true,
+        "envelopeVersion": null,
+        "envelopeUpdatedAt": null,
+        "envelopeTaskCount": null
+      },
+      "kind": "failure"
+    },
+    {
+      "id": "todo-store/loadState#5",
+      "input": {
+        "disk": "badVersion"
+      },
+      "output": {
+        "state": "badVersion",
+        "taskCount": 0,
+        "titles": [],
+        "ids": [],
+        "envelopeIsNull": true,
+        "envelopeVersion": null,
+        "envelopeUpdatedAt": null,
+        "envelopeTaskCount": null
+      },
+      "kind": "failure"
+    },
+    {
+      "id": "todo-store/loadState#6",
+      "input": {
+        "disk": "legacyArray"
+      },
+      "output": {
+        "state": "ok",
+        "taskCount": 1,
+        "titles": [
+          "买菜"
+        ],
+        "ids": [
+          "t1"
+        ],
+        "envelopeIsNull": false,
+        "envelopeVersion": 1,
+        "envelopeUpdatedAt": 0,
+        "envelopeTaskCount": 1
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo-store/loadState#7",
+      "input": {
+        "disk": "ioError"
+      },
+      "output": {
+        "state": "ioError",
+        "taskCount": 0,
+        "titles": [],
+        "ids": [],
+        "envelopeIsNull": true,
+        "envelopeVersion": null,
+        "envelopeUpdatedAt": null,
+        "envelopeTaskCount": null
+      },
+      "kind": "failure"
+    },
+    {
+      "id": "todo-store/loadState#8",
+      "input": {
+        "disk": "dirty"
+      },
+      "output": {
+        "state": "corrupted",
+        "taskCount": 0,
+        "titles": [],
+        "ids": [],
+        "envelopeIsNull": true,
+        "envelopeVersion": null,
+        "envelopeUpdatedAt": null,
+        "envelopeTaskCount": null
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo-store/load#9",
+      "input": {
+        "disk": "corrupted"
+      },
+      "output": {
+        "count": 0,
+        "titles": []
+      },
+      "kind": "failure"
+    },
+    {
+      "id": "todo-store/load#10",
+      "input": {
+        "disk": "ok"
+      },
+      "output": {
+        "count": 1,
+        "titles": [
+          "买菜"
+        ]
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo-store/countPending#11",
+      "input": {
+        "disk": "ok"
+      },
+      "output": {
+        "count": 1
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo-store/countPending#12",
+      "input": {
+        "disk": "corrupted"
+      },
+      "output": {
+        "count": 0
+      },
+      "kind": "failure"
+    },
+    {
+      "id": "todo-store/mutate#13",
+      "input": {
+        "disk": "ok",
+        "mode": "append"
+      },
+      "output": {
+        "ok": true,
+        "reason": "",
+        "taskCount": 2,
+        "storedVersion": 1,
+        "storedTaskCount": 2,
+        "storedTitles": [
+          "买菜",
+          "新增"
+        ],
+        "unchanged": false,
+        "writes": 1
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo-store/mutate#14",
+      "input": {
+        "disk": "corrupted",
+        "mode": "keep"
+      },
+      "output": {
+        "ok": false,
+        "reason": "readFailed",
+        "taskCount": 0,
+        "storedVersion": null,
+        "storedTaskCount": null,
+        "storedTitles": [],
+        "unchanged": true,
+        "writes": 0
+      },
+      "kind": "failure"
+    },
+    {
+      "id": "todo-store/mutate#15",
+      "input": {
+        "disk": "badVersion",
+        "mode": "keep"
+      },
+      "output": {
+        "ok": false,
+        "reason": "readFailed",
+        "taskCount": 0,
+        "storedVersion": 99,
+        "storedTaskCount": 0,
+        "storedTitles": [],
+        "unchanged": true,
+        "writes": 0
+      },
+      "kind": "failure"
+    },
+    {
+      "id": "todo-store/mutate#16",
+      "input": {
+        "disk": "ok",
+        "mode": "notFound"
+      },
+      "output": {
+        "ok": false,
+        "reason": "notFound",
+        "taskCount": 0,
+        "storedVersion": 1,
+        "storedTaskCount": 1,
+        "storedTitles": [
+          "买菜"
+        ],
+        "unchanged": true,
+        "writes": 0
+      },
+      "kind": "failure"
+    },
+    {
+      "id": "todo-store/mutate#17",
+      "input": {
+        "disk": "ok",
+        "mode": "keep",
+        "failWrite": true
+      },
+      "output": {
+        "ok": false,
+        "reason": "saveFailed",
+        "taskCount": 0,
+        "storedVersion": 1,
+        "storedTaskCount": 1,
+        "storedTitles": [
+          "买菜"
+        ],
+        "unchanged": true,
+        "writes": 1
+      },
+      "kind": "failure"
+    },
+    {
+      "id": "todo-store/mutate#18",
+      "input": {
+        "disk": "empty",
+        "mode": "new"
+      },
+      "output": {
+        "ok": true,
+        "reason": "",
+        "taskCount": 1,
+        "storedVersion": 1,
+        "storedTaskCount": 1,
+        "storedTitles": [
+          "买菜"
+        ],
+        "unchanged": false,
+        "writes": 1
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo-store/mutate#19",
+      "input": {
+        "disk": "empty",
+        "mode": "keep",
+        "fnCalled": true
+      },
+      "output": {
+        "ok": true,
+        "reason": "",
+        "taskCount": 0,
+        "storedVersion": 1,
+        "storedTaskCount": 0,
+        "storedTitles": [],
+        "unchanged": false,
+        "writes": 1,
+        "fnCalled": true
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo-store/clear#20",
+      "input": {
+        "disk": "ok"
+      },
+      "output": {
+        "ok": true,
+        "removed": [
+          "shelf-life-manager-v1_todo"
+        ],
+        "remainingKeys": [
+          "shelf-life-manager-v1"
+        ]
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo-store/isReadError#21",
+      "input": {
+        "state": "ok"
+      },
+      "output": {
+        "error": false
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo-store/isReadError#22",
+      "input": {
+        "state": "empty"
+      },
+      "output": {
+        "error": false
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo-store/isReadError#23",
+      "input": {
+        "state": "corrupted"
+      },
+      "output": {
+        "error": true
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo-store/isReadError#24",
+      "input": {
+        "state": "badVersion"
+      },
+      "output": {
+        "error": true
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo-store/isReadError#25",
+      "input": {
+        "state": "ioError"
+      },
+      "output": {
+        "error": true
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo-store/isReadError#26",
+      "input": {
+        "state": "unknownState"
+      },
+      "output": {
+        "error": true
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "todo-store/drafts#27",
+      "input": {},
+      "output": {
+        "setAndGet": "草稿",
+        "afterDelete": null,
+        "missingIsNull": true
+      },
+      "kind": "normal"
+    }
+  ]
+}

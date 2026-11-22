@@ -21,7 +21,7 @@ import 'package:cc_helper_app/ai/llm_client.dart';
 import 'package:cc_helper_app/app.dart';
 import 'package:cc_helper_app/chat/chat_controller.dart';
 import 'package:cc_helper_app/chat/widgets/degradation_banner.dart';
-import 'package:flutter/widgets.dart' show Key;
+import 'package:flutter/widgets.dart' show Key, ListView;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
@@ -65,17 +65,26 @@ void main() {
     expect(llm.callCount, 1);
 
     // ② 第二轮：失败 → 就地标失败 + 重试 / 放弃。
+    // ⚠️ **批 2 调整**（与 test/chat/chat_widget_test.dart 同款）：LLM 失败后
+    //    规则兜底接管并**出结果卡片**（AD-007 直接落库+卡片）→ 消息流变高 →
+    //    自动滚到最新 → **失败气泡连同重试钮滚出视口**（ListView 只构建可见项）
+    //    → 断言前先滚回顶部。
     await tester.enterText(find.byKey(const Key('chat-input')), '记一笔地铁 6');
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('chat-send-button')));
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(ListView), const Offset(0, 600));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('chat-retry-button')), findsOneWidget);
     expect(find.byKey(const Key('chat-abandon-button')), findsOneWidget);
     expect(find.textContaining('网络不通'), findsOneWidget);
     expect(llm.callCount, 2);
 
-    // ③ 重试：同一条重跑 → 成功。
+    // ③ 重试：同一条重跑 → 成功（重试钮在视口内直接点）。
     await tester.tap(find.byKey(const Key('chat-retry-button')));
+    await tester.pumpAndSettle();
+    // 为找重试钮已滚到顶部 → 新回复在底部，先滚回底部再断言。
+    await tester.drag(find.byType(ListView), const Offset(0, -800));
     await tester.pumpAndSettle();
     expect(find.textContaining('这次补上了'), findsOneWidget);
     expect(llm.callCount, 3, reason: '重试是同一条消息重跑，不产生第二条记录');
@@ -118,6 +127,10 @@ void main() {
     await tester.tap(find.byKey(const Key('chat-send-button')));
     await tester.pumpAndSettle();
     expect(llm.callCount, 0, reason: 'DoD 98：未配 key 不发任何请求');
-    expect(find.textContaining('¥35.00'), findsOneWidget);
+    // ⚠️ **批 2 口径**：规则模式=「按规则句式解析并**执行对应工具**」（agent-chat
+    //    §2）→ 除应答文案外还有**结果卡片**（AD-007）→ 金额会出现多处。
+    //    断言收窄：卡片金额（精确匹配）+ 落库确认文案（覆盖外应答不含）。
+    expect(find.text('¥35.00'), findsOneWidget, reason: '结果卡片金额（批2：规则模式执行工具出卡）');
+    expect(find.textContaining('已经记上了'), findsOneWidget, reason: '落库确认文案');
   });
 }

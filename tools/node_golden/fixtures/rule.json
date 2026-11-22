@@ -1,0 +1,1253 @@
+{
+  "schemaVersion": 1,
+  "module": "rule",
+  "cases": [
+    {
+      "id": "rule/toHalfWidth#1",
+      "input": "１２３．４５",
+      "output": "123.45",
+      "kind": "normal"
+    },
+    {
+      "id": "rule/toHalfWidth#2",
+      "input": "abc",
+      "output": "abc",
+      "kind": "normal"
+    },
+    {
+      "id": "rule/toHalfWidth#3",
+      "input": "　空格　",
+      "output": " 空格 ",
+      "kind": "normal"
+    },
+    {
+      "id": "rule/toHalfWidth#4",
+      "input": "",
+      "output": "",
+      "kind": "normal"
+    },
+    {
+      "id": "rule/toHalfWidth#5",
+      "input": "￥100",
+      "output": "￥100",
+      "kind": "normal"
+    },
+    {
+      "id": "rule/cleanAmountText#6",
+      "input": "¥1,288.00",
+      "output": "1288.00",
+      "kind": "normal"
+    },
+    {
+      "id": "rule/cleanAmountText#7",
+      "input": "￥35",
+      "output": "35",
+      "kind": "normal"
+    },
+    {
+      "id": "rule/cleanAmountText#8",
+      "input": "35元",
+      "output": "35",
+      "kind": "normal"
+    },
+    {
+      "id": "rule/cleanAmountText#9",
+      "input": "三十五",
+      "output": "35",
+      "kind": "normal"
+    },
+    {
+      "id": "rule/cleanAmountText#10",
+      "input": "35 块",
+      "output": "35",
+      "kind": "normal"
+    },
+    {
+      "id": "rule/cleanAmountText#11",
+      "input": "abc",
+      "output": "abc",
+      "kind": "normal"
+    },
+    {
+      "id": "rule/cleanAmountText#12",
+      "input": null,
+      "output": "",
+      "kind": "normal"
+    },
+    {
+      "id": "rule/cleanAmountText#13",
+      "input": "",
+      "output": "",
+      "kind": "normal"
+    },
+    {
+      "id": "rule/matchCategory#14",
+      "input": "记一笔午餐 35",
+      "output": "food",
+      "kind": "normal"
+    },
+    {
+      "id": "rule/matchCategory#15",
+      "input": "买花 20",
+      "output": "shopping",
+      "kind": "normal"
+    },
+    {
+      "id": "rule/matchCategory#16",
+      "input": "打车费 15",
+      "output": "transport",
+      "kind": "normal"
+    },
+    {
+      "id": "rule/matchCategory#17",
+      "input": "工资 5000",
+      "output": "salary",
+      "kind": "normal"
+    },
+    {
+      "id": "rule/matchCategory#18",
+      "input": "没有分类",
+      "output": "",
+      "kind": "normal"
+    },
+    {
+      "id": "rule/matchCategory#19",
+      "input": "买衣服 100",
+      "output": "shopping",
+      "kind": "normal"
+    },
+    {
+      "id": "rule/matchCategory#20",
+      "input": "买菜 30",
+      "output": "food",
+      "kind": "normal"
+    },
+    {
+      "id": "rule/matchCategory#21",
+      "input": "超市 80",
+      "output": "daily",
+      "kind": "normal"
+    },
+    {
+      "id": "rule/matchRelativeWord#22",
+      "input": "今天花了 35",
+      "output": {
+        "w": "今天",
+        "off": 0
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "rule/matchRelativeWord#23",
+      "input": "昨天打车",
+      "output": {
+        "w": "昨天",
+        "off": -1
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "rule/matchRelativeWord#24",
+      "input": "前天买花",
+      "output": {
+        "w": "前天",
+        "off": -2
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "rule/matchRelativeWord#25",
+      "input": "明天发工资",
+      "output": {
+        "w": "明天",
+        "off": 1
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "rule/matchRelativeWord#26",
+      "input": "没有日期",
+      "output": null,
+      "kind": "normal"
+    },
+    {
+      "id": "rule/shiftDate#27",
+      "input": [
+        "2026-11-22",
+        0
+      ],
+      "output": "2026-11-22",
+      "kind": "normal"
+    },
+    {
+      "id": "rule/shiftDate#28",
+      "input": [
+        "2026-11-22",
+        -1
+      ],
+      "output": "2026-11-21",
+      "kind": "normal"
+    },
+    {
+      "id": "rule/shiftDate#29",
+      "input": [
+        "2026-11-22",
+        -2
+      ],
+      "output": "2026-11-20",
+      "kind": "normal"
+    },
+    {
+      "id": "rule/shiftDate#30",
+      "input": [
+        "2026-11-22",
+        1
+      ],
+      "output": "2026-11-23",
+      "kind": "normal"
+    },
+    {
+      "id": "rule/shiftDate#31",
+      "input": [
+        "2026-02-30",
+        1
+      ],
+      "output": "",
+      "kind": "normal"
+    },
+    {
+      "id": "rule/composeISO#32",
+      "input": [
+        "2026",
+        "10",
+        "24"
+      ],
+      "output": "2026-10-24",
+      "kind": "normal"
+    },
+    {
+      "id": "rule/composeISO#33",
+      "input": [
+        "2026",
+        "2",
+        "30"
+      ],
+      "output": "",
+      "kind": "normal"
+    },
+    {
+      "id": "rule/composeISO#34",
+      "input": [
+        "2026",
+        "13",
+        "1"
+      ],
+      "output": "",
+      "kind": "normal"
+    },
+    {
+      "id": "rule/composeISO#35",
+      "input": [
+        "x",
+        "1",
+        "1"
+      ],
+      "output": "",
+      "kind": "normal"
+    },
+    {
+      "id": "rule/normalizeISODate#36",
+      "input": [
+        "2026-10-24",
+        "2026-11-22"
+      ],
+      "output": "2026-10-24",
+      "kind": "normal"
+    },
+    {
+      "id": "rule/normalizeISODate#37",
+      "input": [
+        "2026/10/24",
+        "2026-11-22"
+      ],
+      "output": "2026-10-24",
+      "kind": "normal"
+    },
+    {
+      "id": "rule/normalizeISODate#38",
+      "input": [
+        "2026年10月24日",
+        "2026-11-22"
+      ],
+      "output": "2026-10-24",
+      "kind": "normal"
+    },
+    {
+      "id": "rule/normalizeISODate#39",
+      "input": [
+        "10月24日",
+        "2026-11-22"
+      ],
+      "output": "2026-10-24",
+      "kind": "normal"
+    },
+    {
+      "id": "rule/normalizeISODate#40",
+      "input": [
+        "10月24日",
+        ""
+      ],
+      "output": "",
+      "kind": "normal"
+    },
+    {
+      "id": "rule/normalizeISODate#41",
+      "input": [
+        "garbage",
+        "2026-11-22"
+      ],
+      "output": "",
+      "kind": "normal"
+    },
+    {
+      "id": "rule/findISODateInText#42",
+      "input": "10月24日买了50块",
+      "output": {
+        "iso": "2026-10-24",
+        "text": "10月24日"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "rule/findISODateInText#43",
+      "input": "2026-10-24 花了 50",
+      "output": {
+        "iso": "2026-10-24",
+        "text": "2026-10-24"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "rule/findISODateInText#44",
+      "input": "2026/10/24",
+      "output": {
+        "iso": "2026-10-24",
+        "text": "2026/10/24"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "rule/findISODateInText#45",
+      "input": "没有日期",
+      "output": {
+        "iso": "",
+        "text": ""
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "rule/resolveDate#46",
+      "input": [
+        "2026-10-24",
+        "2026-11-22",
+        ""
+      ],
+      "output": {
+        "date": "2026-10-24",
+        "code": ""
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "rule/resolveDate#47",
+      "input": [
+        "今天",
+        "2026-11-22",
+        ""
+      ],
+      "output": {
+        "date": "2026-11-22",
+        "code": ""
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "rule/resolveDate#48",
+      "input": [
+        "明天",
+        "2026-11-22",
+        ""
+      ],
+      "output": {
+        "date": "",
+        "code": "date_future"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "rule/resolveDate#49",
+      "input": [
+        "",
+        "2026-11-22",
+        "昨天花了35"
+      ],
+      "output": {
+        "date": "2026-11-21",
+        "code": ""
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "rule/resolveDate#50",
+      "input": [
+        "",
+        "2026-11-22",
+        "2026-10-24花了35"
+      ],
+      "output": {
+        "date": "2026-10-24",
+        "code": ""
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "rule/resolveDate#51",
+      "input": [
+        "",
+        "2026-11-22",
+        ""
+      ],
+      "output": {
+        "date": "",
+        "code": ""
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "rule/resolveDate#52",
+      "input": [
+        "garbage",
+        "2026-11-22",
+        ""
+      ],
+      "output": {
+        "date": "",
+        "code": "date_invalid"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "rule/resolveCategory#53",
+      "input": [
+        "food",
+        "expense",
+        ""
+      ],
+      "output": {
+        "id": "food",
+        "mapped": false
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "rule/resolveCategory#54",
+      "input": [
+        "餐饮",
+        "expense",
+        ""
+      ],
+      "output": {
+        "id": "food",
+        "mapped": false
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "rule/resolveCategory#55",
+      "input": [
+        "不存在",
+        "expense",
+        ""
+      ],
+      "output": {
+        "id": "otherExpense",
+        "mapped": true
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "rule/resolveCategory#56",
+      "input": [
+        "",
+        "expense",
+        "午餐35"
+      ],
+      "output": {
+        "id": "food",
+        "mapped": false
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "rule/resolveCategory#57",
+      "input": [
+        "",
+        "expense",
+        "没有分类"
+      ],
+      "output": {
+        "id": "otherExpense",
+        "mapped": true
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "rule/resolveCategory#58",
+      "input": [
+        "salary",
+        "expense",
+        ""
+      ],
+      "output": {
+        "id": "otherExpense",
+        "mapped": true
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "rule/normalizeNote#59",
+      "input": "备注",
+      "output": {
+        "text": "备注",
+        "code": ""
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "rule/normalizeNote#60",
+      "input": "",
+      "output": {
+        "text": "",
+        "code": ""
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "rule/normalizeNote#61",
+      "input": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "output": {
+        "text": "",
+        "code": "note_too_long"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "rule/normalizeNote#62",
+      "input": null,
+      "output": {
+        "text": "",
+        "code": ""
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "rule/stripDateParts#63",
+      "input": "2026-10-24花了50块",
+      "output": " 花了50块",
+      "kind": "normal"
+    },
+    {
+      "id": "rule/stripDateParts#64",
+      "input": "10月25日的牛奶",
+      "output": " 的牛奶",
+      "kind": "normal"
+    },
+    {
+      "id": "rule/stripDateParts#65",
+      "input": "10月 20 块",
+      "output": "  20 块",
+      "kind": "normal"
+    },
+    {
+      "id": "rule/stripDateParts#66",
+      "input": "没有日期",
+      "output": "没有日期",
+      "kind": "normal"
+    },
+    {
+      "id": "rule/fallbackAmount#67",
+      "input": "午餐 35",
+      "output": {
+        "fen": 3500,
+        "seen": true,
+        "code": "",
+        "text": "35"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "rule/fallbackAmount#68",
+      "input": "23块5",
+      "output": {
+        "fen": 2350,
+        "seen": true,
+        "code": "",
+        "text": "23块5"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "rule/fallbackAmount#69",
+      "input": "二十三块五",
+      "output": {
+        "fen": 2350,
+        "seen": true,
+        "code": "",
+        "text": "二十三块五"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "rule/fallbackAmount#70",
+      "input": "花了50",
+      "output": {
+        "fen": 5000,
+        "seen": true,
+        "code": "",
+        "text": "50"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "rule/fallbackAmount#71",
+      "input": "没有金额",
+      "output": {
+        "fen": 0,
+        "seen": false,
+        "code": "",
+        "text": ""
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "rule/fallbackAmount#72",
+      "input": "1.5元",
+      "output": {
+        "fen": 150,
+        "seen": true,
+        "code": "",
+        "text": "1.5元"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "rule/fallbackAmount#73",
+      "input": "100",
+      "output": {
+        "fen": 10000,
+        "seen": true,
+        "code": "",
+        "text": "100"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "rule/matchIncome#74",
+      "input": "工资到账",
+      "output": true,
+      "kind": "normal"
+    },
+    {
+      "id": "rule/matchIncome#75",
+      "input": "买了牛奶",
+      "output": false,
+      "kind": "normal"
+    },
+    {
+      "id": "rule/matchIncome#76",
+      "input": "收到报销",
+      "output": true,
+      "kind": "normal"
+    },
+    {
+      "id": "rule/matchIncome#77",
+      "input": "没有",
+      "output": false,
+      "kind": "normal"
+    },
+    {
+      "id": "rule/stripNotePunct#78",
+      "input": "买花，挺好",
+      "output": "买花 挺好",
+      "kind": "normal"
+    },
+    {
+      "id": "rule/stripNotePunct#79",
+      "input": "a,b.c",
+      "output": "a b c",
+      "kind": "normal"
+    },
+    {
+      "id": "rule/stripNotePunct#80",
+      "input": "  空格  ",
+      "output": "空格",
+      "kind": "normal"
+    },
+    {
+      "id": "rule/fallbackNote#81",
+      "input": [
+        "花了50买花",
+        "50",
+        ""
+      ],
+      "output": "买花",
+      "kind": "normal"
+    },
+    {
+      "id": "rule/fallbackNote#82",
+      "input": [
+        "今天花了35块买牛奶",
+        "35",
+        "今天"
+      ],
+      "output": "块买牛奶",
+      "kind": "normal"
+    },
+    {
+      "id": "rule/fallbackNote#83",
+      "input": [
+        "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "",
+        ""
+      ],
+      "output": "",
+      "kind": "normal"
+    },
+    {
+      "id": "rule/parseExtract#84",
+      "input": [
+        {
+          "type": "expense",
+          "amount": "35.00",
+          "category": "food",
+          "date": "2026-11-22"
+        },
+        "2026-11-22",
+        "记一笔午餐 35"
+      ],
+      "output": {
+        "type": "expense",
+        "amountFen": 3500,
+        "categoryId": "food",
+        "categoryMapped": false,
+        "date": "2026-11-22",
+        "note": "",
+        "rawText": "记一笔午餐 35",
+        "reasons": []
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "rule/parseExtract#85",
+      "input": [
+        {
+          "type": "income",
+          "amount": "5000",
+          "category": "salary",
+          "date": "2026-11-22"
+        },
+        "2026-11-22",
+        "工资 5000"
+      ],
+      "output": {
+        "type": "income",
+        "amountFen": 500000,
+        "categoryId": "salary",
+        "categoryMapped": false,
+        "date": "2026-11-22",
+        "note": "",
+        "rawText": "工资 5000",
+        "reasons": []
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "rule/parseExtract#86",
+      "input": [
+        {
+          "amount": "abc",
+          "category": "不存在",
+          "date": "garbage"
+        },
+        "2026-11-22",
+        "乱说"
+      ],
+      "output": {
+        "type": "expense",
+        "amountFen": 0,
+        "categoryId": "otherExpense",
+        "categoryMapped": true,
+        "date": "",
+        "note": "",
+        "rawText": "乱说",
+        "reasons": [
+          {
+            "field": "amount",
+            "code": "amount_format"
+          },
+          {
+            "field": "category",
+            "code": "category_mapped"
+          },
+          {
+            "field": "date",
+            "code": "date_invalid"
+          }
+        ]
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "rule/parseExtract#87",
+      "input": [
+        {},
+        "2026-11-22",
+        "没有字段"
+      ],
+      "output": {
+        "type": "expense",
+        "amountFen": 0,
+        "categoryId": "otherExpense",
+        "categoryMapped": true,
+        "date": "",
+        "note": "",
+        "rawText": "没有字段",
+        "reasons": [
+          {
+            "field": "amount",
+            "code": "amount_empty"
+          },
+          {
+            "field": "category",
+            "code": "category_mapped"
+          }
+        ]
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "rule/parseExtract#88",
+      "input": [
+        null,
+        "2026-11-22",
+        ""
+      ],
+      "output": {
+        "type": "expense",
+        "amountFen": 0,
+        "categoryId": "otherExpense",
+        "categoryMapped": true,
+        "date": "",
+        "note": "",
+        "rawText": "",
+        "reasons": [
+          {
+            "field": "amount",
+            "code": "amount_empty"
+          },
+          {
+            "field": "category",
+            "code": "category_mapped"
+          }
+        ]
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "rule/parseExtract#89",
+      "input": [
+        "{\"type\":\"expense\",\"amount\":\"35\",\"category\":\"food\"}",
+        "2026-11-22",
+        "记一笔午餐 35"
+      ],
+      "output": {
+        "type": "expense",
+        "amountFen": 3500,
+        "categoryId": "food",
+        "categoryMapped": false,
+        "date": "",
+        "note": "",
+        "rawText": "记一笔午餐 35",
+        "reasons": []
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "rule/parseExtract#90",
+      "input": [
+        {
+          "type": "expense",
+          "amount": "35",
+          "category": "food",
+          "date": "明天"
+        },
+        "2026-11-22",
+        "记一笔午餐 35"
+      ],
+      "output": {
+        "type": "expense",
+        "amountFen": 3500,
+        "categoryId": "food",
+        "categoryMapped": false,
+        "date": "",
+        "note": "",
+        "rawText": "记一笔午餐 35",
+        "reasons": [
+          {
+            "field": "date",
+            "code": "date_future"
+          }
+        ]
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "rule/parseImageExtract#91",
+      "input": [
+        {
+          "type": "expense",
+          "amount": "35",
+          "category": "food",
+          "kind": "screenshot"
+        },
+        "2026-11-22",
+        ""
+      ],
+      "output": {
+        "type": "expense",
+        "amountFen": 3500,
+        "categoryId": "food",
+        "categoryMapped": false,
+        "date": "",
+        "note": "",
+        "rawText": "",
+        "reasons": [],
+        "kind": "screenshot"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "rule/parseImageExtract#92",
+      "input": [
+        {
+          "type": "expense",
+          "amount": "35",
+          "category": "food",
+          "kind": "receipt"
+        },
+        "2026-11-22",
+        ""
+      ],
+      "output": {
+        "type": "expense",
+        "amountFen": 3500,
+        "categoryId": "food",
+        "categoryMapped": false,
+        "date": "",
+        "note": "",
+        "rawText": "",
+        "reasons": [],
+        "kind": "receipt"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "rule/parseImageExtract#93",
+      "input": [
+        {
+          "type": "expense",
+          "amount": "35",
+          "category": "food",
+          "kind": "x"
+        },
+        "2026-11-22",
+        ""
+      ],
+      "output": {
+        "type": "expense",
+        "amountFen": 3500,
+        "categoryId": "food",
+        "categoryMapped": false,
+        "date": "",
+        "note": "",
+        "rawText": "",
+        "reasons": [],
+        "kind": "unknown"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "rule/parseImageExtract#94",
+      "input": [
+        {
+          "type": "expense",
+          "amount": "35",
+          "category": "food",
+          "merchant": "便利店"
+        },
+        "2026-11-22",
+        ""
+      ],
+      "output": {
+        "type": "expense",
+        "amountFen": 3500,
+        "categoryId": "food",
+        "categoryMapped": false,
+        "date": "",
+        "note": "便利店",
+        "rawText": "",
+        "reasons": [],
+        "kind": "unknown"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "rule/ruleFallback#95",
+      "input": [
+        "记一笔午餐 35",
+        "2026-11-22"
+      ],
+      "output": {
+        "type": "expense",
+        "amountFen": 3500,
+        "categoryId": "food",
+        "categoryMapped": false,
+        "date": "",
+        "note": "记一笔午餐",
+        "reasons": []
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "rule/ruleFallback#96",
+      "input": [
+        "午餐 35 块",
+        "2026-11-22"
+      ],
+      "output": {
+        "type": "expense",
+        "amountFen": 3500,
+        "categoryId": "food",
+        "categoryMapped": false,
+        "date": "",
+        "note": "午餐   块",
+        "reasons": []
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "rule/ruleFallback#97",
+      "input": [
+        "23块5",
+        "2026-11-22"
+      ],
+      "output": {
+        "type": "expense",
+        "amountFen": 2350,
+        "categoryId": "otherExpense",
+        "categoryMapped": true,
+        "date": "",
+        "note": "",
+        "reasons": [
+          {
+            "field": "category",
+            "code": "category_mapped"
+          }
+        ]
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "rule/ruleFallback#98",
+      "input": [
+        "花了50买花",
+        "2026-11-22"
+      ],
+      "output": {
+        "type": "expense",
+        "amountFen": 5000,
+        "categoryId": "shopping",
+        "categoryMapped": false,
+        "date": "",
+        "note": "买花",
+        "reasons": []
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "rule/ruleFallback#99",
+      "input": [
+        "今天花了35",
+        "2026-11-22"
+      ],
+      "output": {
+        "type": "expense",
+        "amountFen": 3500,
+        "categoryId": "otherExpense",
+        "categoryMapped": true,
+        "date": "2026-11-22",
+        "note": "",
+        "reasons": [
+          {
+            "field": "category",
+            "code": "category_mapped"
+          }
+        ]
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "rule/ruleFallback#100",
+      "input": [
+        "昨天打车 15",
+        "2026-11-22"
+      ],
+      "output": {
+        "type": "expense",
+        "amountFen": 1500,
+        "categoryId": "transport",
+        "categoryMapped": false,
+        "date": "2026-11-21",
+        "note": "打车",
+        "reasons": []
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "rule/ruleFallback#101",
+      "input": [
+        "明天发工资 5000",
+        "2026-11-22"
+      ],
+      "output": {
+        "type": "income",
+        "amountFen": 500000,
+        "categoryId": "salary",
+        "categoryMapped": false,
+        "date": "",
+        "note": "发工资",
+        "reasons": [
+          {
+            "field": "date",
+            "code": "date_future"
+          }
+        ]
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "rule/ruleFallback#102",
+      "input": [
+        "2026-10-24 花了 50",
+        "2026-11-22"
+      ],
+      "output": {
+        "type": "expense",
+        "amountFen": 5000,
+        "categoryId": "otherExpense",
+        "categoryMapped": true,
+        "date": "2026-10-24",
+        "note": "",
+        "reasons": [
+          {
+            "field": "category",
+            "code": "category_mapped"
+          }
+        ]
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "rule/ruleFallback#103",
+      "input": [
+        "工资到账 5000",
+        "2026-11-22"
+      ],
+      "output": {
+        "type": "income",
+        "amountFen": 500000,
+        "categoryId": "salary",
+        "categoryMapped": false,
+        "date": "",
+        "note": "工资到账",
+        "reasons": []
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "rule/ruleFallback#104",
+      "input": [
+        "没有金额",
+        "2026-11-22"
+      ],
+      "output": {
+        "type": "expense",
+        "amountFen": 0,
+        "categoryId": "otherExpense",
+        "categoryMapped": true,
+        "date": "",
+        "note": "没有金额",
+        "reasons": [
+          {
+            "field": "amount",
+            "code": "amount_empty"
+          },
+          {
+            "field": "category",
+            "code": "category_mapped"
+          }
+        ]
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "rule/ruleFallback#105",
+      "input": [
+        "",
+        "2026-11-22"
+      ],
+      "output": {
+        "type": "expense",
+        "amountFen": 0,
+        "categoryId": "otherExpense",
+        "categoryMapped": false,
+        "date": "",
+        "note": "",
+        "reasons": []
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "rule/ruleFallback#106",
+      "input": [
+        "帮我把冰箱整理一下",
+        "2026-11-22"
+      ],
+      "output": {
+        "type": "expense",
+        "amountFen": 100,
+        "categoryId": "otherExpense",
+        "categoryMapped": true,
+        "date": "",
+        "note": "帮我把冰箱整理 下",
+        "reasons": [
+          {
+            "field": "category",
+            "code": "category_mapped"
+          }
+        ]
+      },
+      "kind": "normal"
+    }
+  ]
+}

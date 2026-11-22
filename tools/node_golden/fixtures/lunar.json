@@ -1,0 +1,1463 @@
+{
+  "schemaVersion": 1,
+  "module": "lunar",
+  "cases": [
+    {
+      "id": "lunar/constants#1",
+      "input": {},
+      "output": {
+        "y0": 1900,
+        "y1": 2100,
+        "err": {
+          "E_LUNAR_DATE": "E_LUNAR_DATE",
+          "E_LUNAR_RANGE": "E_LUNAR_RANGE"
+        },
+        "mdays": [
+          31,
+          28,
+          31,
+          30,
+          31,
+          30,
+          31,
+          31,
+          30,
+          31,
+          30,
+          31
+        ],
+        "termMonthStarts": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22
+        ]
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "lunar/isLeapYear#2",
+      "input": {
+        "y": 1900
+      },
+      "output": {
+        "leap": false
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "lunar/isLeapYear#3",
+      "input": {
+        "y": 2000
+      },
+      "output": {
+        "leap": true
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "lunar/isLeapYear#4",
+      "input": {
+        "y": 2024
+      },
+      "output": {
+        "leap": true
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "lunar/isLeapYear#5",
+      "input": {
+        "y": 2025
+      },
+      "output": {
+        "leap": false
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "lunar/isLeapYear#6",
+      "input": {
+        "y": 2026
+      },
+      "output": {
+        "leap": false
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "lunar/isLeapYear#7",
+      "input": {
+        "y": 2100
+      },
+      "output": {
+        "leap": false
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "lunar/daysInMonth#8",
+      "input": {
+        "y": 2026,
+        "m": 2
+      },
+      "output": {
+        "days": 28
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "lunar/daysInMonth#9",
+      "input": {
+        "y": 2024,
+        "m": 2
+      },
+      "output": {
+        "days": 29
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "lunar/daysInMonth#10",
+      "input": {
+        "y": 2026,
+        "m": 1
+      },
+      "output": {
+        "days": 31
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "lunar/daysInMonth#11",
+      "input": {
+        "y": 2026,
+        "m": 12
+      },
+      "output": {
+        "days": 31
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "lunar/daysFromEpoch#12",
+      "input": {
+        "y": 1900,
+        "m": 1,
+        "d": 1
+      },
+      "output": {
+        "days": 0,
+        "unix": -25567
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "lunar/daysFromEpoch#13",
+      "input": {
+        "y": 1900,
+        "m": 1,
+        "d": 31
+      },
+      "output": {
+        "days": 30,
+        "unix": -25537
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "lunar/daysFromEpoch#14",
+      "input": {
+        "y": 2026,
+        "m": 10,
+        "d": 25
+      },
+      "output": {
+        "days": 46318,
+        "unix": 20751
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "lunar/daysFromEpoch#15",
+      "input": {
+        "y": 1970,
+        "m": 1,
+        "d": 1
+      },
+      "output": {
+        "days": 25567,
+        "unix": 0
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "lunar/daysFromEpoch#16",
+      "input": {
+        "y": 2100,
+        "m": 12,
+        "d": 31
+      },
+      "output": {
+        "days": 73413,
+        "unix": 47846
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "lunar/dayOfYear#17",
+      "input": {
+        "y": 2026,
+        "m": 1,
+        "d": 1
+      },
+      "output": {
+        "doy": 1
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "lunar/dayOfYear#18",
+      "input": {
+        "y": 2026,
+        "m": 3,
+        "d": 1
+      },
+      "output": {
+        "doy": 60
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "lunar/dayOfYear#19",
+      "input": {
+        "y": 2024,
+        "m": 3,
+        "d": 1
+      },
+      "output": {
+        "doy": 61
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "lunar/dayOfYear#20",
+      "input": {
+        "y": 2026,
+        "m": 12,
+        "d": 31
+      },
+      "output": {
+        "doy": 365
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "lunar/isValidYmd#21",
+      "input": {
+        "y": 2026,
+        "m": 2,
+        "d": 30
+      },
+      "output": {
+        "valid": false
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "lunar/isValidYmd#22",
+      "input": {
+        "y": 2026,
+        "m": 13,
+        "d": 1
+      },
+      "output": {
+        "valid": false
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "lunar/isValidYmd#23",
+      "input": {
+        "y": 2026,
+        "m": 0,
+        "d": 1
+      },
+      "output": {
+        "valid": false
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "lunar/isValidYmd#24",
+      "input": {
+        "y": 2024,
+        "m": 2,
+        "d": 29
+      },
+      "output": {
+        "valid": true
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "lunar/isValidYmd#25",
+      "input": {
+        "y": 2026,
+        "m": 10,
+        "d": 25
+      },
+      "output": {
+        "valid": true
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "lunar/ganzhiIndex#26",
+      "input": {
+        "g": 0,
+        "z": 0
+      },
+      "output": {
+        "index": 0
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "lunar/ganzhiIndex#27",
+      "input": {
+        "g": 1,
+        "z": 1
+      },
+      "output": {
+        "index": 1
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "lunar/ganzhiIndex#28",
+      "input": {
+        "g": 0,
+        "z": 11
+      },
+      "output": {
+        "index": 5
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "lunar/ganzhiIndex#29",
+      "input": {
+        "g": 9,
+        "z": 0
+      },
+      "output": {
+        "index": 54
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "lunar/ganzhiIndex#30",
+      "input": {
+        "g": 3,
+        "z": 5
+      },
+      "output": {
+        "index": 53
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "lunar/ganzhiYearIndex#31",
+      "input": {
+        "y": 1900
+      },
+      "output": {
+        "index": 36
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "lunar/ganzhiYearIndex#32",
+      "input": {
+        "y": 2024
+      },
+      "output": {
+        "index": 40
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "lunar/ganzhiYearIndex#33",
+      "input": {
+        "y": 2026
+      },
+      "output": {
+        "index": 42
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "lunar/ganzhiYearIndex#34",
+      "input": {
+        "y": 2100
+      },
+      "output": {
+        "index": 56
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "lunar/ganzhiDayIndex#35",
+      "input": {
+        "days": 0
+      },
+      "output": {
+        "index": 10
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "lunar/ganzhiDayIndex#36",
+      "input": {
+        "days": 1
+      },
+      "output": {
+        "index": 11
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "lunar/ganzhiDayIndex#37",
+      "input": {
+        "days": 10
+      },
+      "output": {
+        "index": 20
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "lunar/ganzhiDayIndex#38",
+      "input": {
+        "days": 59
+      },
+      "output": {
+        "index": 9
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "lunar/ganzhiDayIndex#39",
+      "input": {
+        "days": 60
+      },
+      "output": {
+        "index": 10
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "lunar/ganzhiDayIndex#40",
+      "input": {
+        "days": -1
+      },
+      "output": {
+        "index": 9
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "lunar/constellationIndex#41",
+      "input": {
+        "y": 2026,
+        "m": 1,
+        "d": 1
+      },
+      "output": {
+        "index": 9
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "lunar/constellationIndex#42",
+      "input": {
+        "y": 2026,
+        "m": 1,
+        "d": 20
+      },
+      "output": {
+        "index": 10
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "lunar/constellationIndex#43",
+      "input": {
+        "y": 2026,
+        "m": 2,
+        "d": 19
+      },
+      "output": {
+        "index": 11
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "lunar/constellationIndex#44",
+      "input": {
+        "y": 2026,
+        "m": 3,
+        "d": 21
+      },
+      "output": {
+        "index": 0
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "lunar/constellationIndex#45",
+      "input": {
+        "y": 2026,
+        "m": 6,
+        "d": 22
+      },
+      "output": {
+        "index": 3
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "lunar/constellationIndex#46",
+      "input": {
+        "y": 2026,
+        "m": 12,
+        "d": 22
+      },
+      "output": {
+        "index": 9
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "lunar/constellationIndex#47",
+      "input": {
+        "y": 2024,
+        "m": 3,
+        "d": 20
+      },
+      "output": {
+        "index": 11
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "lunar/constellationIndex#48",
+      "input": {
+        "y": 2026,
+        "m": 11,
+        "d": 23
+      },
+      "output": {
+        "index": 8
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "lunar/firstMonthGan#49",
+      "input": {
+        "gan": 0
+      },
+      "output": {
+        "gan": 2
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "lunar/firstMonthGan#50",
+      "input": {
+        "gan": 1
+      },
+      "output": {
+        "gan": 4
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "lunar/firstMonthGan#51",
+      "input": {
+        "gan": 2
+      },
+      "output": {
+        "gan": 6
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "lunar/firstMonthGan#52",
+      "input": {
+        "gan": 3
+      },
+      "output": {
+        "gan": 8
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "lunar/firstMonthGan#53",
+      "input": {
+        "gan": 4
+      },
+      "output": {
+        "gan": 0
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "lunar/firstMonthGan#54",
+      "input": {
+        "gan": 5
+      },
+      "output": {
+        "gan": 2
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "lunar/firstMonthGan#55",
+      "input": {
+        "gan": 9
+      },
+      "output": {
+        "gan": 0
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "lunar/lunarYearLeap#56",
+      "input": {
+        "ly": 2024
+      },
+      "output": {
+        "leap": 0
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "lunar/lunarYearSlots#57",
+      "input": {
+        "ly": 2024
+      },
+      "output": {
+        "count": 13,
+        "slots": [
+          {
+            "gy": 2024,
+            "gm": 2,
+            "gd": 10,
+            "start": 45330
+          },
+          {
+            "gy": 2024,
+            "gm": 3,
+            "gd": 10,
+            "start": 45359
+          },
+          {
+            "gy": 2024,
+            "gm": 4,
+            "gd": 9,
+            "start": 45389
+          },
+          {
+            "gy": 2024,
+            "gm": 5,
+            "gd": 8,
+            "start": 45418
+          },
+          {
+            "gy": 2024,
+            "gm": 6,
+            "gd": 6,
+            "start": 45447
+          },
+          {
+            "gy": 2024,
+            "gm": 7,
+            "gd": 6,
+            "start": 45477
+          },
+          {
+            "gy": 2024,
+            "gm": 8,
+            "gd": 4,
+            "start": 45506
+          },
+          {
+            "gy": 2024,
+            "gm": 9,
+            "gd": 3,
+            "start": 45536
+          },
+          {
+            "gy": 2024,
+            "gm": 10,
+            "gd": 3,
+            "start": 45566
+          },
+          {
+            "gy": 2024,
+            "gm": 11,
+            "gd": 1,
+            "start": 45595
+          },
+          {
+            "gy": 2024,
+            "gm": 12,
+            "gd": 1,
+            "start": 45625
+          },
+          {
+            "gy": 2024,
+            "gm": 12,
+            "gd": 31,
+            "start": 45655
+          },
+          {
+            "gy": 2025,
+            "gm": 1,
+            "gd": 29,
+            "start": 45684
+          }
+        ]
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "lunar/lunarYearMonthMap#58",
+      "input": {
+        "ly": 2024
+      },
+      "output": {
+        "map": [
+          {
+            "month": 1,
+            "isLeap": false
+          },
+          {
+            "month": 2,
+            "isLeap": false
+          },
+          {
+            "month": 3,
+            "isLeap": false
+          },
+          {
+            "month": 4,
+            "isLeap": false
+          },
+          {
+            "month": 5,
+            "isLeap": false
+          },
+          {
+            "month": 6,
+            "isLeap": false
+          },
+          {
+            "month": 7,
+            "isLeap": false
+          },
+          {
+            "month": 8,
+            "isLeap": false
+          },
+          {
+            "month": 9,
+            "isLeap": false
+          },
+          {
+            "month": 10,
+            "isLeap": false
+          },
+          {
+            "month": 11,
+            "isLeap": false
+          },
+          {
+            "month": 12,
+            "isLeap": false
+          },
+          {
+            "month": 13,
+            "isLeap": false
+          }
+        ]
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "lunar/lunarYearLeap#59",
+      "input": {
+        "ly": 2025
+      },
+      "output": {
+        "leap": 6
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "lunar/lunarYearSlots#60",
+      "input": {
+        "ly": 2025
+      },
+      "output": {
+        "count": 13,
+        "slots": [
+          {
+            "gy": 2025,
+            "gm": 1,
+            "gd": 29,
+            "start": 45684
+          },
+          {
+            "gy": 2025,
+            "gm": 2,
+            "gd": 28,
+            "start": 45714
+          },
+          {
+            "gy": 2025,
+            "gm": 3,
+            "gd": 29,
+            "start": 45743
+          },
+          {
+            "gy": 2025,
+            "gm": 4,
+            "gd": 28,
+            "start": 45773
+          },
+          {
+            "gy": 2025,
+            "gm": 5,
+            "gd": 27,
+            "start": 45802
+          },
+          {
+            "gy": 2025,
+            "gm": 6,
+            "gd": 25,
+            "start": 45831
+          },
+          {
+            "gy": 2025,
+            "gm": 7,
+            "gd": 25,
+            "start": 45861
+          },
+          {
+            "gy": 2025,
+            "gm": 8,
+            "gd": 23,
+            "start": 45890
+          },
+          {
+            "gy": 2025,
+            "gm": 9,
+            "gd": 22,
+            "start": 45920
+          },
+          {
+            "gy": 2025,
+            "gm": 10,
+            "gd": 21,
+            "start": 45949
+          },
+          {
+            "gy": 2025,
+            "gm": 11,
+            "gd": 20,
+            "start": 45979
+          },
+          {
+            "gy": 2025,
+            "gm": 12,
+            "gd": 20,
+            "start": 46009
+          },
+          {
+            "gy": 2026,
+            "gm": 1,
+            "gd": 19,
+            "start": 46039
+          }
+        ]
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "lunar/lunarYearMonthMap#61",
+      "input": {
+        "ly": 2025
+      },
+      "output": {
+        "map": [
+          {
+            "month": 1,
+            "isLeap": false
+          },
+          {
+            "month": 2,
+            "isLeap": false
+          },
+          {
+            "month": 3,
+            "isLeap": false
+          },
+          {
+            "month": 4,
+            "isLeap": false
+          },
+          {
+            "month": 5,
+            "isLeap": false
+          },
+          {
+            "month": 6,
+            "isLeap": false
+          },
+          {
+            "month": 6,
+            "isLeap": true
+          },
+          {
+            "month": 7,
+            "isLeap": false
+          },
+          {
+            "month": 8,
+            "isLeap": false
+          },
+          {
+            "month": 9,
+            "isLeap": false
+          },
+          {
+            "month": 10,
+            "isLeap": false
+          },
+          {
+            "month": 11,
+            "isLeap": false
+          },
+          {
+            "month": 12,
+            "isLeap": false
+          }
+        ]
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "lunar/lunarYearLeap#62",
+      "input": {
+        "ly": 2026
+      },
+      "output": {
+        "leap": 0
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "lunar/lunarYearSlots#63",
+      "input": {
+        "ly": 2026
+      },
+      "output": {
+        "count": 13,
+        "slots": [
+          {
+            "gy": 2026,
+            "gm": 2,
+            "gd": 17,
+            "start": 46068
+          },
+          {
+            "gy": 2026,
+            "gm": 3,
+            "gd": 19,
+            "start": 46098
+          },
+          {
+            "gy": 2026,
+            "gm": 4,
+            "gd": 17,
+            "start": 46127
+          },
+          {
+            "gy": 2026,
+            "gm": 5,
+            "gd": 17,
+            "start": 46157
+          },
+          {
+            "gy": 2026,
+            "gm": 6,
+            "gd": 15,
+            "start": 46186
+          },
+          {
+            "gy": 2026,
+            "gm": 7,
+            "gd": 14,
+            "start": 46215
+          },
+          {
+            "gy": 2026,
+            "gm": 8,
+            "gd": 13,
+            "start": 46245
+          },
+          {
+            "gy": 2026,
+            "gm": 9,
+            "gd": 11,
+            "start": 46274
+          },
+          {
+            "gy": 2026,
+            "gm": 10,
+            "gd": 10,
+            "start": 46303
+          },
+          {
+            "gy": 2026,
+            "gm": 11,
+            "gd": 9,
+            "start": 46333
+          },
+          {
+            "gy": 2026,
+            "gm": 12,
+            "gd": 9,
+            "start": 46363
+          },
+          {
+            "gy": 2027,
+            "gm": 1,
+            "gd": 8,
+            "start": 46393
+          },
+          {
+            "gy": 2027,
+            "gm": 2,
+            "gd": 6,
+            "start": 46422
+          }
+        ]
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "lunar/lunarYearMonthMap#64",
+      "input": {
+        "ly": 2026
+      },
+      "output": {
+        "map": [
+          {
+            "month": 1,
+            "isLeap": false
+          },
+          {
+            "month": 2,
+            "isLeap": false
+          },
+          {
+            "month": 3,
+            "isLeap": false
+          },
+          {
+            "month": 4,
+            "isLeap": false
+          },
+          {
+            "month": 5,
+            "isLeap": false
+          },
+          {
+            "month": 6,
+            "isLeap": false
+          },
+          {
+            "month": 7,
+            "isLeap": false
+          },
+          {
+            "month": 8,
+            "isLeap": false
+          },
+          {
+            "month": 9,
+            "isLeap": false
+          },
+          {
+            "month": 10,
+            "isLeap": false
+          },
+          {
+            "month": 11,
+            "isLeap": false
+          },
+          {
+            "month": 12,
+            "isLeap": false
+          },
+          {
+            "month": 13,
+            "isLeap": false
+          }
+        ]
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "lunar/gregYearTerms#65",
+      "input": {
+        "gy": 2024
+      },
+      "output": {
+        "terms": [
+          6,
+          20,
+          35,
+          50,
+          65,
+          80,
+          95,
+          110,
+          126,
+          141,
+          157,
+          173,
+          188,
+          204,
+          220,
+          235,
+          251,
+          266,
+          282,
+          297,
+          312,
+          327,
+          341,
+          356
+        ]
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "lunar/gregYearTerms#66",
+      "input": {
+        "gy": 2026
+      },
+      "output": {
+        "terms": [
+          5,
+          20,
+          35,
+          49,
+          64,
+          79,
+          95,
+          110,
+          125,
+          141,
+          156,
+          172,
+          188,
+          204,
+          219,
+          235,
+          250,
+          266,
+          281,
+          296,
+          311,
+          326,
+          341,
+          356
+        ]
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "lunar/gregYearTerms#67",
+      "input": {
+        "gy": 1899
+      },
+      "output": {
+        "terms": null
+      },
+      "kind": "boundary"
+    },
+    {
+      "id": "lunar/lunarFromDate#68",
+      "input": {
+        "y": 2026,
+        "m": 10,
+        "d": 25
+      },
+      "output": {
+        "result": {
+          "ok": true,
+          "gregorian": {
+            "y": 2026,
+            "m": 10,
+            "d": 25
+          },
+          "lunarYear": 2026,
+          "lunarMonth": 9,
+          "lunarDay": 16,
+          "isLeapMonth": false,
+          "ganzhiYear": 42,
+          "ganzhiMonth": 34,
+          "ganzhiDay": 8,
+          "zodiac": 6,
+          "termIndex": -1,
+          "nextTermIndex": 20,
+          "nextTermDays": 13,
+          "prevTermIndex": 19,
+          "prevTermDays": 2,
+          "constellation": 7,
+          "days": 46318
+        }
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "lunar/lunarFromDate#69",
+      "input": {
+        "y": 2026,
+        "m": 2,
+        "d": 17
+      },
+      "output": {
+        "result": {
+          "ok": true,
+          "gregorian": {
+            "y": 2026,
+            "m": 2,
+            "d": 17
+          },
+          "lunarYear": 2026,
+          "lunarMonth": 1,
+          "lunarDay": 1,
+          "isLeapMonth": false,
+          "ganzhiYear": 42,
+          "ganzhiMonth": 26,
+          "ganzhiDay": 58,
+          "zodiac": 6,
+          "termIndex": -1,
+          "nextTermIndex": 3,
+          "nextTermDays": 1,
+          "prevTermIndex": 2,
+          "prevTermDays": 13,
+          "constellation": 10,
+          "days": 46068
+        }
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "lunar/lunarFromDate#70",
+      "input": {
+        "y": 2024,
+        "m": 2,
+        "d": 10
+      },
+      "output": {
+        "result": {
+          "ok": true,
+          "gregorian": {
+            "y": 2024,
+            "m": 2,
+            "d": 10
+          },
+          "lunarYear": 2024,
+          "lunarMonth": 1,
+          "lunarDay": 1,
+          "isLeapMonth": false,
+          "ganzhiYear": 40,
+          "ganzhiMonth": 2,
+          "ganzhiDay": 40,
+          "zodiac": 4,
+          "termIndex": -1,
+          "nextTermIndex": 3,
+          "nextTermDays": 9,
+          "prevTermIndex": 2,
+          "prevTermDays": 6,
+          "constellation": 10,
+          "days": 45330
+        }
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "lunar/lunarFromDate#71",
+      "input": {
+        "y": 1900,
+        "m": 1,
+        "d": 31
+      },
+      "output": {
+        "result": {
+          "ok": true,
+          "gregorian": {
+            "y": 1900,
+            "m": 1,
+            "d": 31
+          },
+          "lunarYear": 1900,
+          "lunarMonth": 1,
+          "lunarDay": 1,
+          "isLeapMonth": false,
+          "ganzhiYear": 36,
+          "ganzhiMonth": 13,
+          "ganzhiDay": 40,
+          "zodiac": 0,
+          "termIndex": -1,
+          "nextTermIndex": 2,
+          "nextTermDays": 4,
+          "prevTermIndex": 1,
+          "prevTermDays": 11,
+          "constellation": 10,
+          "days": 30
+        }
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "lunar/lunarFromDate#72",
+      "input": {
+        "y": 2100,
+        "m": 12,
+        "d": 31
+      },
+      "output": {
+        "result": {
+          "ok": true,
+          "gregorian": {
+            "y": 2100,
+            "m": 12,
+            "d": 31
+          },
+          "lunarYear": 2100,
+          "lunarMonth": 12,
+          "lunarDay": 1,
+          "isLeapMonth": false,
+          "ganzhiYear": 56,
+          "ganzhiMonth": 24,
+          "ganzhiDay": 43,
+          "zodiac": 8,
+          "termIndex": -1,
+          "nextTermIndex": -1,
+          "nextTermDays": -1,
+          "prevTermIndex": 23,
+          "prevTermDays": 9,
+          "constellation": 9,
+          "days": 73413
+        }
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "lunar/lunarFromDate#73",
+      "input": {
+        "y": 2026,
+        "m": 2,
+        "d": 30
+      },
+      "output": {
+        "result": {
+          "ok": false,
+          "err": "E_LUNAR_DATE"
+        }
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "lunar/lunarFromDate#74",
+      "input": {
+        "y": 1899,
+        "m": 12,
+        "d": 31
+      },
+      "output": {
+        "result": {
+          "ok": false,
+          "err": "E_LUNAR_RANGE"
+        }
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "lunar/lunarFromDate#75",
+      "input": {
+        "y": 2101,
+        "m": 1,
+        "d": 1
+      },
+      "output": {
+        "result": {
+          "ok": false,
+          "err": "E_LUNAR_RANGE"
+        }
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "lunar/lunarFromDate#76",
+      "input": {
+        "y": 2026,
+        "m": 6,
+        "d": 21
+      },
+      "output": {
+        "result": {
+          "ok": true,
+          "gregorian": {
+            "y": 2026,
+            "m": 6,
+            "d": 21
+          },
+          "lunarYear": 2026,
+          "lunarMonth": 5,
+          "lunarDay": 7,
+          "isLeapMonth": false,
+          "ganzhiYear": 42,
+          "ganzhiMonth": 30,
+          "ganzhiDay": 2,
+          "zodiac": 6,
+          "termIndex": 11,
+          "nextTermIndex": 12,
+          "nextTermDays": 16,
+          "prevTermIndex": 10,
+          "prevTermDays": 16,
+          "constellation": 2,
+          "days": 46192
+        }
+      },
+      "kind": "normal"
+    }
+  ]
+}

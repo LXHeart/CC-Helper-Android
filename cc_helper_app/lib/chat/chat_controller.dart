@@ -50,13 +50,16 @@ import '../agent/data_repositories.dart';
 import '../agent/date_utils.dart';
 import '../agent/domain_models.dart';
 import '../agent/execution_ledger.dart';
-import '../agent/in_memory_data.dart';
+import '../agent/persisted_data.dart';
 import '../agent/send_queue.dart';
 import '../agent/serial_send_queue.dart';
 import '../agent/tool_executor.dart';
 import '../agent/tool_registry.dart';
 import '../agent/tools/tool_registry_impl.dart';
 import '../core_logic/rule/chat_rule_engine.dart';
+import '../storage/memory_raw_store.dart';
+import '../storage/queue.dart';
+import '../storage/storage_service.dart';
 import 'chat_state.dart';
 import 'composer_rules.dart';
 
@@ -69,19 +72,43 @@ final llmClientProvider = Provider<LlmClient>((ref) {
   return DioLlmClient(keyProvider: () => keyStore.currentKey);
 });
 
-/// 本地规则引擎（批 1 子集；批 2 由 L1 实例替换为全量规则引擎）。
+/// 本地规则引擎（**全量规则引擎**；已接 `ruleLedgerFallback` 兜底）。
 final ruleEngineProvider = Provider<ChatRuleEngine>((ref) => const ChatRuleEngine());
 
-/// 会话历史来源（批 1 = 内存实现；批 2 换成读信封的实现）。
-final chatHistoryProvider = Provider<ChatHistorySource>((ref) => InMemoryChatHistorySource());
+/// 存储会话（**应用级单例**；装载只发生一次）。
+///
+/// ⚠️ 生产路径：`main.dart` 引导期用**文件后端**覆盖本 Provider
+///   （`bootstrapStorage()` → `StorageService.load()` 已完成）；
+///   默认绑定 = 进程内后端（**仅供单测 / 未引导场景**）。
+final storageSessionProvider = Provider<StorageSession>((ref) {
+  final store = MemoryRawStore();
+  // ⚠️ 主信封与待办信封**共用一条写队列** → 所有写入串行化。
+  final queue = SerialWriteQueue();
+  final service = StorageService(
+    rawStore: store,
+    todoStore: TodoStore(rawStore: store, queue: queue),
+    queue: queue,
+  );
+  return StorageSession(service);
+});
+
+/// 会话历史来源（**本机持久化**；独立存储键，不进导出备份）。
+final chatHistoryProvider = Provider<ChatHistorySource>((ref) {
+  final session = ref.read(storageSessionProvider);
+  return PersistedChatHistorySource(rawStore: session.service.rawStore);
+});
 
 /// 工具注册表（C-6 **单一注册源**；批 2 = 35 项已注册工具）。
 final toolRegistryProvider =
     Provider<ToolRegistry>((ref) => buildDefaultToolRegistry());
 
-/// 工具层数据仓储（**过渡期内存实现**；L1 的真实信封实现就绪后换这一处绑定）。
-final toolServicesProvider =
-    Provider<ToolServices>((ref) => buildDefaultToolServices());
+/// 工具层数据仓储（**真实存储实现**；落库经 `StorageService.commit`）。
+///
+/// ⚠️ **唯一落库入口仍是 [toolExecutorProvider]**（本 Provider 只提供数据适配层）。
+/// ⚠️ 过渡期的内存实现（`buildDefaultToolServices`）**保留给单测**（不删）。
+final toolServicesProvider = Provider<ToolServices>((ref) {
+  return buildPersistedToolServices(session: ref.read(storageSessionProvider));
+});
 
 /// 幂等账本（消息级已执行标记；批 1 双写风险消解的载体）。
 final executionLedgerProvider = Provider<ExecutionLedger>((ref) => ExecutionLedger());
@@ -161,7 +188,9 @@ class ChatController extends Notifier<ChatState> {
   final Map<String, ({String entryId, String toolId})> _cardEntryByConfirmation =
       <String, ({String entryId, String toolId})>{};
 
-  int _seq = 0;
+  /// 条目 id 计数器（**进程级静态**：以本进程启动时刻的微秒数为基数单调
+  /// 递增 → 跨进程、跨控制器实例都不撞 id；缺陷背景见 [_nextId]）。
+  static int _idSeq = DateTime.now().microsecondsSinceEpoch;
 
   @override
   ChatState build() {
@@ -444,6 +473,10 @@ class ChatController extends Notifier<ChatState> {
         final agentId = _agentEntryByUserEntry[id];
         if (agentId == null) return;
         _update(agentId, (entry) => entry.copyWith(text: text, status: ChatStatus.done));
+        // ⚠️ **LLM 回复也要进历史**（agent-chat §2.4「历史消息保存在本机，可回看」）
+        //   —— 否则冷启动后只剩用户那半截对话。
+        final agentEntry = _find(agentId);
+        _historyAppend(agentId, 'agent', text, agentEntry?.createdAt ?? DateTime.now());
       case QueueToolCall():
         // 工具调用的**结构**在批 1 只透传；批 2 的执行发生在
         // [QueueToolCallsReady]（一轮结束时统一交给 agent loop）。
@@ -813,21 +846,26 @@ class ChatController extends Notifier<ChatState> {
     return null;
   }
 
-  /// 记一条历史。
+  /// 记一条历史（**本机持久化**；写失败不打断对话流）。
   void _historyAppend(String id, String role, String text, DateTime createdAt) {
     final source = ref.read(chatHistoryProvider);
-    if (source is InMemoryChatHistorySource) {
-      source.append(
+    // ⚠️ 消息**已经在界面上了** → 历史写失败**不打断对话**（由实现方留痕）。
+    if (source case final ChatHistoryWriter writer) {
+      unawaited(writer.append(
         ChatHistoryEntry(id: id, role: role, text: text, createdAt: createdAt),
-      );
+      ));
     }
   }
 
-  /// 生成下一个条目 id。
-  String _nextId() {
-    _seq += 1;
-    return 'm$_seq';
-  }
+  /// 生成下一个条目 id（**跨进程唯一**）。
+  ///
+  /// ⚠️ 2026-11-22 批 2 走查缺陷修复（V4 断网复验发现）：旧实现每进程从
+  ///    `m1` 重新计数，应用重启后与已装载历史的 `m1` 撞 id → LLM 失败接管
+  ///    的 `_find(id)` **首命中旧条目**，把历史里的「记一笔午餐 35」当新消息
+  ///    重放解析并**重复落库**（设备实测多出一笔 ¥35）。
+  ///    以启动时刻（µs）为基数后，本进程生成的 id 与任何更早进程写入的历史
+  ///    id 都不同；同进程内静态计数器严格递增 → 全程无重复。
+  String _nextId() => 'm${_idSeq += 1}';
 }
 
 /// LLM 错误分类 → 稳定的名字（供文案与测试断言）。

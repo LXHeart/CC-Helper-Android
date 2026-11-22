@@ -15,12 +15,12 @@
 | 1 需求梳理 | **需求稿 2026-11-22-2 定稿（AC 92）**：AD-011 语音输入纳入首期（CHAT-AC-22~29）+ AD-012 走查门决议批（深色三档 AUX-AC-15~18、语音 60s/互斥 CHAT-AC-30~34、12 项待决全收口、横屏定格、AF-9 登记）；OQ/走查门均已收口 | `docs/android/requirements/`、`docs/android/research/platform-feasibility.md` |
 | 2 原型调整 | **原型 2026-11-22-2：走查阶段门已收口（AD-012）**。语音输入（按住说话/互斥/置灰）+ 深色三档（附录 B 暗色令牌 71 项逐值、显示组主题行、系统深色演示件）均已折入；自检 **84 项 ALL PASS**（A3 作用域适配+B30~B37）；证据 screenshots/2026-11-22-1（voice-01~09）、2026-11-22-2（dark/mutex）。待办：用户对深色/互斥补丁的快速复验；设计席视觉目验欠账（含暗色）待有视觉能力席位补 | `docs/design/design-spec.md`（2026-11-22-1）、`docs/design/prototypes/`（当前版 2026-11-22-2）、design-tokens 附录 B |
 | 3 技术选型 | **已定稿（AD-013，2026-11-22）**：客户端=**Flutter**（用户拍板，未从架构师推荐 A 原生）、ASR=**云端 MiniMax asr-1.0**（同 key）；附带收口 minSdk 26/targetSdk 36、AF-9 实现规范、**本产品无自有后端/管理后台**（纯本地+用户 key 直连） | `docs/android/research/tech-stack-comparison.md`（2026-11-22-1） |
-| 4 开发改造与测试 | **批 0 ✓ + 批 1 交付核收 ✓（2026-11-22）**：对话闭环实现+70 单测/2 集成设备实跑全绿+AVD 走查与性能基线（冷启动 3203/2000ms、janky 19.4% 基线）；断言缺陷一处裁定修复（CHAT-AC-26 规则接管=需求口径）；证据 [handoffs/2026-11-22-batch1](../development/handoffs/2026-11-22-batch1/README.md)。QA 席批 1 测试工作包设计在途。**下一批：批 2（L1 移植+工具层，kinship/lunar 已裁定后移）**；批 2 必须消解双写风险 TODO（handoffs 批 1 遗留 2）；真实 key 联调待用户 | 分解计划+源码+测试证据 |
+| 4 开发改造与测试 | **批 0 ✓ + 批 1 ✓ + 批 2 交付核收 ✓（2026-11-22）**：批 2=L1 十模块移植（金样本 **1532 例逐值绿**，JS 权威链修复）+35 项工具层+真实存储换绑（bootstrap/runApp 前装载/文件信封）+双写风险消解（消息级幂等）；单测 **207/207**、集成设备实跑 **5/5**、MCP 十步走查+QA V 组（V4/V6/V7 ✓，V5 设备级随 AF-2）。**本批主理人修 2 缺陷并已回归+设备复验**：D-B2-01 跨进程 id 碰撞→旧句重放落库（高危）、D-B2-02 expiry 参数短键接缝。证据 [handoffs/2026-11-22-batch2](../development/handoffs/2026-11-22-batch2/README.md)（含裁定：查询句拒识=权威一致；prompts「查到期」超承诺→批 3；G-02 冷启动定位顺延批 3）。**下一批：批 3（persona 文案轮+设置页/引导页）**；AF-2 真 key 联调仍 BLOCKED 待用户 | 分解计划+源码+测试证据 |
 
 ### 并发与资源
 
 - 并发预算：主会话+并行成员按需；2026-11-22 两波共 3 席（分析师×2 轮+原型师×3 轮+设计师×1 轮，跨波并行/接力）均已闭环，均为文档/原型任务，无重型进程。
-- Android SDK/AVD/MCP 预检：按 P0 规则在实际 Android 任务（原型走查用浏览器、开发/测试用模拟器）开始前核验，当前阶段不启动。
+- Android SDK/AVD/MCP 预检：AVD `Fused_Android_API_36`（emulator-5554，启动 `~/.local/bin/fused-android-start`）自批 1 起按需启停；批 2 收尾已关停，下批启动前照 P0 规则重新盘点。
 - 本机资源约束遵守全局 AGENTS.md：单栈、重型任务串行。
 
 ### 恢复指针
@@ -31,7 +31,7 @@
 | 技能包根 | `/Users/LXH/.zcode/skills/fused-android-team` |
 | context_path | 本文件 |
 | decision_log_path | `docs/android/history/decisions.md`（AD-001 起） |
-| conversation_log_path | `docs/android/history/conversations/`（最新：[2026-11-22 走查阶段门收口](history/conversations/2026-11-22-walkthrough-gate.md)，含语音轮 [C-A02](history/conversations/2026-11-22-voice-input-requirement.md)） |
+| conversation_log_path | `docs/android/history/conversations/`（最新：[2026-11-22 走查阶段门收口](history/conversations/2026-11-22-walkthrough-gate.md)，含语音轮 [C-A02](history/conversations/2026-11-22-voice-input-requirement.md)；开发批次恢复入口=各批交接 [handoffs/](../development/handoffs/) 最新 2026-11-22-batch2） |
 | 业务需求基线 | `docs/requirements/{六模块}/prd.md`（版本见 docs/README.md） |
 | 原会话方案存档 | `history/2026-11-21-deferred-plan-archive.md` |
 | code 基线 | `3d85133`（main；远端 `git@github.com:LXHeart/CC-Helper-Android.git` 私有仓，SSH 通道——HTTPS 直连 github.com 在本机超时勿用；原 CC-Helper 旧远端已解除指向，勿推回） |

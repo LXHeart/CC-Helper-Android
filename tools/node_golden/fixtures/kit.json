@@ -1,0 +1,5965 @@
+{
+  "schemaVersion": 1,
+  "module": "kit",
+  "cases": [
+    {
+      "id": "kit/catalog#1",
+      "input": {},
+      "output": {
+        "tool": {
+          "id": "kit",
+          "page": "/pages/kit/index",
+          "status": "live"
+        },
+        "cats": [
+          "image",
+          "collage",
+          "calc",
+          "other",
+          "dev"
+        ],
+        "itemCount": 29,
+        "itemIds": [
+          "compress",
+          "resize",
+          "watermark",
+          "grid",
+          "stitch",
+          "unit",
+          "datediff",
+          "choose",
+          "bmi",
+          "mortgage",
+          "invest",
+          "photo",
+          "printsheet",
+          "beads",
+          "jsonfmt",
+          "base64",
+          "urlcode",
+          "timestamp",
+          "cron",
+          "colorconv",
+          "qr",
+          "kinship",
+          "lunar",
+          "hash",
+          "uuid",
+          "radix",
+          "fullwidth",
+          "dedupe",
+          "charcount"
+        ],
+        "catCounts": [
+          {
+            "cat": "image",
+            "count": 6
+          },
+          {
+            "cat": "collage",
+            "count": 2
+          },
+          {
+            "cat": "calc",
+            "count": 6
+          },
+          {
+            "cat": "other",
+            "count": 3
+          },
+          {
+            "cat": "dev",
+            "count": 12
+          }
+        ]
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/findItem#2",
+      "input": {
+        "id": "compress"
+      },
+      "output": {
+        "found": true,
+        "item": {
+          "id": "compress",
+          "cat": "image",
+          "route": "img",
+          "mode": "compress",
+          "status": "live"
+        }
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/findItem#3",
+      "input": {
+        "id": "unit"
+      },
+      "output": {
+        "found": true,
+        "item": {
+          "id": "unit",
+          "cat": "calc",
+          "route": "calc",
+          "mode": "unit",
+          "status": "live"
+        }
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/findItem#4",
+      "input": {
+        "id": "kinship"
+      },
+      "output": {
+        "found": true,
+        "item": {
+          "id": "kinship",
+          "cat": "other",
+          "route": "kinship",
+          "mode": "kin",
+          "status": "live"
+        }
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/findItem#5",
+      "input": {
+        "id": "lunar"
+      },
+      "output": {
+        "found": true,
+        "item": {
+          "id": "lunar",
+          "cat": "other",
+          "route": "lunar",
+          "mode": "lunar",
+          "status": "live"
+        }
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/findItem#6",
+      "input": {
+        "id": "charcount"
+      },
+      "output": {
+        "found": true,
+        "item": {
+          "id": "charcount",
+          "cat": "dev",
+          "route": "devtool",
+          "mode": "charcount",
+          "status": "live"
+        }
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/findItem#7",
+      "input": {
+        "id": "nope"
+      },
+      "output": {
+        "found": false,
+        "item": null
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/searchItems#8",
+      "input": {
+        "list": [
+          {
+            "id": "compress",
+            "cat": "image",
+            "name": "名称compress",
+            "desc": "说明compress",
+            "kw": [
+              "关键词",
+              "compress"
+            ],
+            "status": "live"
+          },
+          {
+            "id": "resize",
+            "cat": "image",
+            "name": "名称resize",
+            "desc": "说明resize",
+            "kw": [
+              "关键词",
+              "resize"
+            ],
+            "status": "live"
+          },
+          {
+            "id": "watermark",
+            "cat": "image",
+            "name": "名称watermark",
+            "desc": "说明watermark",
+            "kw": [
+              "关键词",
+              "watermark"
+            ],
+            "status": "live"
+          },
+          {
+            "id": "grid",
+            "cat": "collage",
+            "name": "名称grid",
+            "desc": "说明grid",
+            "kw": [
+              "关键词",
+              "grid"
+            ],
+            "status": "live"
+          },
+          {
+            "id": "stitch",
+            "cat": "collage",
+            "name": "名称stitch",
+            "desc": "说明stitch",
+            "kw": [
+              "关键词",
+              "stitch"
+            ],
+            "status": "live"
+          },
+          {
+            "id": "unit",
+            "cat": "calc",
+            "name": "名称unit",
+            "desc": "说明unit",
+            "kw": [
+              "关键词",
+              "unit"
+            ],
+            "status": "live"
+          },
+          {
+            "id": "datediff",
+            "cat": "calc",
+            "name": "名称datediff",
+            "desc": "说明datediff",
+            "kw": [
+              "关键词",
+              "datediff"
+            ],
+            "status": "live"
+          },
+          {
+            "id": "choose",
+            "cat": "calc",
+            "name": "名称choose",
+            "desc": "说明choose",
+            "kw": [
+              "关键词",
+              "choose"
+            ],
+            "status": "live"
+          },
+          {
+            "id": "bmi",
+            "cat": "calc",
+            "name": "名称bmi",
+            "desc": "说明bmi",
+            "kw": [
+              "关键词",
+              "bmi"
+            ],
+            "status": "live"
+          },
+          {
+            "id": "mortgage",
+            "cat": "calc",
+            "name": "名称mortgage",
+            "desc": "说明mortgage",
+            "kw": [
+              "关键词",
+              "mortgage"
+            ],
+            "status": "live"
+          },
+          {
+            "id": "invest",
+            "cat": "calc",
+            "name": "名称invest",
+            "desc": "说明invest",
+            "kw": [
+              "关键词",
+              "invest"
+            ],
+            "status": "live"
+          },
+          {
+            "id": "photo",
+            "cat": "image",
+            "name": "名称photo",
+            "desc": "说明photo",
+            "kw": [
+              "关键词",
+              "photo"
+            ],
+            "status": "live"
+          },
+          {
+            "id": "printsheet",
+            "cat": "image",
+            "name": "名称printsheet",
+            "desc": "说明printsheet",
+            "kw": [
+              "关键词",
+              "printsheet"
+            ],
+            "status": "live"
+          },
+          {
+            "id": "beads",
+            "cat": "image",
+            "name": "名称beads",
+            "desc": "说明beads",
+            "kw": [
+              "关键词",
+              "beads"
+            ],
+            "status": "live"
+          },
+          {
+            "id": "jsonfmt",
+            "cat": "dev",
+            "name": "名称jsonfmt",
+            "desc": "说明jsonfmt",
+            "kw": [
+              "关键词",
+              "jsonfmt"
+            ],
+            "status": "live"
+          },
+          {
+            "id": "base64",
+            "cat": "dev",
+            "name": "名称base64",
+            "desc": "说明base64",
+            "kw": [
+              "关键词",
+              "base64"
+            ],
+            "status": "live"
+          },
+          {
+            "id": "urlcode",
+            "cat": "dev",
+            "name": "名称urlcode",
+            "desc": "说明urlcode",
+            "kw": [
+              "关键词",
+              "urlcode"
+            ],
+            "status": "live"
+          },
+          {
+            "id": "timestamp",
+            "cat": "dev",
+            "name": "名称timestamp",
+            "desc": "说明timestamp",
+            "kw": [
+              "关键词",
+              "timestamp"
+            ],
+            "status": "live"
+          },
+          {
+            "id": "cron",
+            "cat": "dev",
+            "name": "名称cron",
+            "desc": "说明cron",
+            "kw": [
+              "关键词",
+              "cron"
+            ],
+            "status": "live"
+          },
+          {
+            "id": "colorconv",
+            "cat": "dev",
+            "name": "名称colorconv",
+            "desc": "说明colorconv",
+            "kw": [
+              "关键词",
+              "colorconv"
+            ],
+            "status": "live"
+          },
+          {
+            "id": "qr",
+            "cat": "other",
+            "name": "名称qr",
+            "desc": "说明qr",
+            "kw": [
+              "关键词",
+              "qr"
+            ],
+            "status": "live"
+          },
+          {
+            "id": "kinship",
+            "cat": "other",
+            "name": "名称kinship",
+            "desc": "说明kinship",
+            "kw": [
+              "关键词",
+              "kinship"
+            ],
+            "status": "live"
+          },
+          {
+            "id": "lunar",
+            "cat": "other",
+            "name": "名称lunar",
+            "desc": "说明lunar",
+            "kw": [
+              "关键词",
+              "lunar"
+            ],
+            "status": "live"
+          },
+          {
+            "id": "hash",
+            "cat": "dev",
+            "name": "名称hash",
+            "desc": "说明hash",
+            "kw": [
+              "关键词",
+              "hash"
+            ],
+            "status": "live"
+          },
+          {
+            "id": "uuid",
+            "cat": "dev",
+            "name": "名称uuid",
+            "desc": "说明uuid",
+            "kw": [
+              "关键词",
+              "uuid"
+            ],
+            "status": "live"
+          },
+          {
+            "id": "radix",
+            "cat": "dev",
+            "name": "名称radix",
+            "desc": "说明radix",
+            "kw": [
+              "关键词",
+              "radix"
+            ],
+            "status": "live"
+          },
+          {
+            "id": "fullwidth",
+            "cat": "dev",
+            "name": "名称fullwidth",
+            "desc": "说明fullwidth",
+            "kw": [
+              "关键词",
+              "fullwidth"
+            ],
+            "status": "live"
+          },
+          {
+            "id": "dedupe",
+            "cat": "dev",
+            "name": "名称dedupe",
+            "desc": "说明dedupe",
+            "kw": [
+              "关键词",
+              "dedupe"
+            ],
+            "status": "live"
+          },
+          {
+            "id": "charcount",
+            "cat": "dev",
+            "name": "名称charcount",
+            "desc": "说明charcount",
+            "kw": [
+              "关键词",
+              "charcount"
+            ],
+            "status": "live"
+          }
+        ],
+        "q": "名称unit",
+        "cat": "all"
+      },
+      "output": {
+        "count": 1,
+        "ids": [
+          "unit"
+        ],
+        "kwCount": 29,
+        "catCount": 12,
+        "catIds": [
+          "jsonfmt",
+          "base64",
+          "urlcode",
+          "timestamp",
+          "cron",
+          "colorconv",
+          "hash",
+          "uuid",
+          "radix",
+          "fullwidth",
+          "dedupe",
+          "charcount"
+        ]
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/recommendedItems#9",
+      "input": {
+        "n": 5
+      },
+      "output": {
+        "count": 5,
+        "ids": [
+          "compress",
+          "resize",
+          "watermark",
+          "grid",
+          "stitch"
+        ],
+        "allLive": true
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/units#10",
+      "input": {},
+      "output": {
+        "cats": [
+          "length",
+          "weight",
+          "area",
+          "volume",
+          "storage",
+          "time"
+        ],
+        "length": 1000,
+        "weight": 0.5,
+        "missing": null,
+        "missingCat": null
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/convert#11",
+      "input": {
+        "value": 1,
+        "cat": "length",
+        "from": "km",
+        "to": "m"
+      },
+      "output": {
+        "value": 1000
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/convert#12",
+      "input": {
+        "value": 100,
+        "cat": "length",
+        "from": "cm",
+        "to": "m"
+      },
+      "output": {
+        "value": 1
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/convert#13",
+      "input": {
+        "value": 1,
+        "cat": "weight",
+        "from": "kg",
+        "to": "g"
+      },
+      "output": {
+        "value": 1000
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/convert#14",
+      "input": {
+        "value": 2.5,
+        "cat": "weight",
+        "from": "lb",
+        "to": "kg"
+      },
+      "output": {
+        "value": 1.1339809250000001
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/convert#15",
+      "input": {
+        "value": 1,
+        "cat": "time",
+        "from": "h",
+        "to": "min"
+      },
+      "output": {
+        "value": 60
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/convert#16",
+      "input": {
+        "value": 1024,
+        "cat": "storage",
+        "from": "mb",
+        "to": "kb"
+      },
+      "output": {
+        "value": 1048576
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/convert#17",
+      "input": {
+        "value": 1,
+        "cat": "length",
+        "from": "m",
+        "to": "kg"
+      },
+      "output": {
+        "value": null
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/convert#18",
+      "input": {
+        "value": 1,
+        "cat": "nope",
+        "from": "m",
+        "to": "km"
+      },
+      "output": {
+        "value": null
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/convert#19",
+      "input": {
+        "value": "abc",
+        "cat": "length",
+        "from": "m",
+        "to": "km"
+      },
+      "output": {
+        "value": null
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/convert#20",
+      "input": {
+        "value": "",
+        "cat": "length",
+        "from": "m",
+        "to": "km"
+      },
+      "output": {
+        "value": 0
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/convert#21",
+      "input": {
+        "value": 0,
+        "cat": "length",
+        "from": "km",
+        "to": "m"
+      },
+      "output": {
+        "value": 0
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/convertTemp#22",
+      "input": {
+        "celsius": 0,
+        "from": "c",
+        "to": "f"
+      },
+      "output": {
+        "value": 32
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/convertTemp#23",
+      "input": {
+        "celsius": 100,
+        "from": "c",
+        "to": "f"
+      },
+      "output": {
+        "value": 212
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/convertTemp#24",
+      "input": {
+        "celsius": 32,
+        "from": "f",
+        "to": "c"
+      },
+      "output": {
+        "value": 0
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/convertTemp#25",
+      "input": {
+        "celsius": 0,
+        "from": "c",
+        "to": "k"
+      },
+      "output": {
+        "value": 273.15
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/convertTemp#26",
+      "input": {
+        "celsius": -40,
+        "from": "c",
+        "to": "f"
+      },
+      "output": {
+        "value": -40
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/convertTemp#27",
+      "input": {
+        "celsius": 37,
+        "from": "c",
+        "to": "c"
+      },
+      "output": {
+        "value": 37
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/convertTemp#28",
+      "input": {
+        "celsius": 20,
+        "from": "x",
+        "to": "c"
+      },
+      "output": {
+        "value": null
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/convertTemp#29",
+      "input": {
+        "celsius": 20,
+        "from": "c",
+        "to": "x"
+      },
+      "output": {
+        "value": null
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/convertTemp#30",
+      "input": {
+        "celsius": "abc",
+        "from": "c",
+        "to": "f"
+      },
+      "output": {
+        "value": null
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/fmtNum#31",
+      "input": {
+        "v": 36.6,
+        "digits": null
+      },
+      "output": {
+        "out": "36.6"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/fmtNum#32",
+      "input": {
+        "v": 0.5,
+        "digits": null
+      },
+      "output": {
+        "out": "0.5"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/fmtNum#33",
+      "input": {
+        "v": 36.66666,
+        "digits": null
+      },
+      "output": {
+        "out": "36.6667"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/fmtNum#34",
+      "input": {
+        "v": 1234.5678,
+        "digits": 2
+      },
+      "output": {
+        "out": "1234.57"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/fmtNum#35",
+      "input": {
+        "v": 1,
+        "digits": 0
+      },
+      "output": {
+        "out": "1"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/fmtNum#36",
+      "input": {
+        "v": "abc",
+        "digits": null
+      },
+      "output": {
+        "out": ""
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/fmtNum#37",
+      "input": {
+        "v": 3.14159,
+        "digits": 3
+      },
+      "output": {
+        "out": "3.142"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/fmtNum#38",
+      "input": {
+        "v": 100,
+        "digits": null
+      },
+      "output": {
+        "out": "100"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/fmtNum#39",
+      "input": {
+        "v": 0.0001,
+        "digits": 2
+      },
+      "output": {
+        "out": "0"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/fmtTemp#40",
+      "input": {
+        "v": 36.66
+      },
+      "output": {
+        "out": "36.7"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/fmtTemp#41",
+      "input": {
+        "v": 36
+      },
+      "output": {
+        "out": "36"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/calcBMI#42",
+      "input": {
+        "kg": 70,
+        "cm": 175
+      },
+      "output": {
+        "bmi": 22.857142857142858
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/calcBMI#43",
+      "input": {
+        "kg": 85,
+        "cm": 170
+      },
+      "output": {
+        "bmi": 29.411764705882355
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/calcBMI#44",
+      "input": {
+        "kg": 60,
+        "cm": 160
+      },
+      "output": {
+        "bmi": 23.437499999999996
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/calcBMI#45",
+      "input": {
+        "kg": 29,
+        "cm": 175
+      },
+      "output": {
+        "bmi": 9.46938775510204
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/calcBMI#46",
+      "input": {
+        "kg": 301,
+        "cm": 175
+      },
+      "output": {
+        "bmi": null
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/calcBMI#47",
+      "input": {
+        "kg": 70,
+        "cm": 29
+      },
+      "output": {
+        "bmi": null
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/calcBMI#48",
+      "input": {
+        "kg": 70,
+        "cm": 251
+      },
+      "output": {
+        "bmi": null
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/calcBMI#49",
+      "input": {
+        "kg": "abc",
+        "cm": 175
+      },
+      "output": {
+        "bmi": null
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/calcBMI#50",
+      "input": {
+        "kg": 1,
+        "cm": 175
+      },
+      "output": {
+        "bmi": null
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/bmiLevel#51",
+      "input": {
+        "bmi": 18.4
+      },
+      "output": {
+        "level": {
+          "key": "light",
+          "range": "BMI < 18.5"
+        }
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/bmiLevel#52",
+      "input": {
+        "bmi": 18.5
+      },
+      "output": {
+        "level": {
+          "key": "normal",
+          "range": "18.5 ≤ BMI < 24.0"
+        }
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/bmiLevel#53",
+      "input": {
+        "bmi": 23.9
+      },
+      "output": {
+        "level": {
+          "key": "normal",
+          "range": "18.5 ≤ BMI < 24.0"
+        }
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/bmiLevel#54",
+      "input": {
+        "bmi": 24
+      },
+      "output": {
+        "level": {
+          "key": "heavy",
+          "range": "24.0 ≤ BMI < 28.0"
+        }
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/bmiLevel#55",
+      "input": {
+        "bmi": 27.9
+      },
+      "output": {
+        "level": {
+          "key": "heavy",
+          "range": "24.0 ≤ BMI < 28.0"
+        }
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/bmiLevel#56",
+      "input": {
+        "bmi": 28
+      },
+      "output": {
+        "level": {
+          "key": "obese",
+          "range": "BMI ≥ 28.0"
+        }
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/bmiLevel#57",
+      "input": {
+        "bmi": 30
+      },
+      "output": {
+        "level": {
+          "key": "obese",
+          "range": "BMI ≥ 28.0"
+        }
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/bmiLevel#58",
+      "input": {
+        "bmi": "abc"
+      },
+      "output": {
+        "level": null
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/dateDiff#59",
+      "input": {
+        "start": "2026-10-01",
+        "end": "2026-10-31"
+      },
+      "output": {
+        "result": {
+          "days": 30,
+          "workdays": 21,
+          "sign": 1
+        }
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/dateDiff#60",
+      "input": {
+        "start": "2026-10-01",
+        "end": "2026-10-08"
+      },
+      "output": {
+        "result": {
+          "days": 7,
+          "workdays": 5,
+          "sign": 1
+        }
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/dateDiff#61",
+      "input": {
+        "start": "2026-10-31",
+        "end": "2026-10-01"
+      },
+      "output": {
+        "result": {
+          "days": -30,
+          "workdays": 0,
+          "sign": -1
+        }
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/dateDiff#62",
+      "input": {
+        "start": "2026-10-01",
+        "end": "2026-10-01"
+      },
+      "output": {
+        "result": {
+          "days": 0,
+          "workdays": 0,
+          "sign": 0
+        }
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/dateDiff#63",
+      "input": {
+        "start": "2026-02-28",
+        "end": "2026-03-01"
+      },
+      "output": {
+        "result": {
+          "days": 1,
+          "workdays": 0,
+          "sign": 1
+        }
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/dateDiff#64",
+      "input": {
+        "start": "2026-12-31",
+        "end": "2027-01-01"
+      },
+      "output": {
+        "result": {
+          "days": 1,
+          "workdays": 1,
+          "sign": 1
+        }
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/dateDiff#65",
+      "input": {
+        "start": "bad",
+        "end": "2026-10-01"
+      },
+      "output": {
+        "result": null
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/dateDiff#66",
+      "input": {
+        "start": "2026-02-30",
+        "end": "2026-03-01"
+      },
+      "output": {
+        "result": null
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/daysFromToday#67",
+      "input": {
+        "today": "2026-10-25",
+        "target": "2026-12-31"
+      },
+      "output": {
+        "days": 67
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/daysFromToday#68",
+      "input": {
+        "today": "2026-10-25",
+        "target": "2026-10-25"
+      },
+      "output": {
+        "days": 0
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/daysFromToday#69",
+      "input": {
+        "today": "2026-10-25",
+        "target": "2026-10-24"
+      },
+      "output": {
+        "days": -1
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/daysFromToday#70",
+      "input": {
+        "today": "bad",
+        "target": "2026-10-25"
+      },
+      "output": {
+        "days": null
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/daysToBirthday#71",
+      "input": {
+        "today": "2026-10-25",
+        "bmd": "2026-12-31"
+      },
+      "output": {
+        "days": 67
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/daysToBirthday#72",
+      "input": {
+        "today": "2026-10-25",
+        "bmd": "2026-10-25"
+      },
+      "output": {
+        "days": 0
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/daysToBirthday#73",
+      "input": {
+        "today": "2026-12-31",
+        "bmd": "2026-01-01"
+      },
+      "output": {
+        "days": 1
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/daysToBirthday#74",
+      "input": {
+        "today": "2024-02-28",
+        "bmd": "2024-02-29"
+      },
+      "output": {
+        "days": 1
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/daysToBirthday#75",
+      "input": {
+        "today": "2025-02-28",
+        "bmd": "2025-02-29"
+      },
+      "output": {
+        "days": null
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/daysToBirthday#76",
+      "input": {
+        "today": "bad",
+        "bmd": "2026-01-01"
+      },
+      "output": {
+        "days": null
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/parseYMD#77",
+      "input": {
+        "s": "2026-02-30"
+      },
+      "output": {
+        "ok": false
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/parseYMD#78",
+      "input": {
+        "s": "2026-10-25"
+      },
+      "output": {
+        "ok": true
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/seedOf#79",
+      "input": {
+        "s": "abc"
+      },
+      "output": {
+        "seed": 440920331
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/seedOf#80",
+      "input": {
+        "s": ""
+      },
+      "output": {
+        "seed": 2166136261
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/seedOf#81",
+      "input": {
+        "s": "今天"
+      },
+      "output": {
+        "seed": 2823321180
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/seedOf#82",
+      "input": {
+        "s": "seed-1"
+      },
+      "output": {
+        "seed": 3597787782
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/rand01#83",
+      "input": {
+        "seed": 0
+      },
+      "output": {
+        "v": 0.25693503906950355
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/rand01#84",
+      "input": {
+        "seed": 1
+      },
+      "output": {
+        "v": 0.25693503906950355
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/rand01#85",
+      "input": {
+        "seed": 42
+      },
+      "output": {
+        "v": 0.7911537948530167
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/rand01#86",
+      "input": {
+        "seed": 123456789
+      },
+      "output": {
+        "v": 0.053968916181474924
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/pickBySeed#87",
+      "input": {
+        "items": [
+          "a",
+          "b",
+          "c"
+        ],
+        "seed": "seed-x"
+      },
+      "output": {
+        "item": "a",
+        "index": 0,
+        "total": 3,
+        "seed": 527586673
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/pickBySeed#88",
+      "input": {
+        "items": [
+          "a",
+          "b",
+          "c"
+        ],
+        "seed": 42
+      },
+      "output": {
+        "item": "c",
+        "index": 2,
+        "total": 3,
+        "seed": 42
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/pickBySeed#89",
+      "input": {
+        "items": [
+          "a",
+          "a",
+          "b"
+        ],
+        "seed": "seed-x"
+      },
+      "output": {
+        "item": "a",
+        "index": 0,
+        "total": 2,
+        "seed": 527586673
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/pickBySeed#90",
+      "input": {
+        "items": [],
+        "seed": "seed-x"
+      },
+      "output": {
+        "result": null
+      },
+      "kind": "boundary"
+    },
+    {
+      "id": "kit/pickNext#91",
+      "input": {
+        "items": [
+          "a",
+          "b",
+          "c"
+        ],
+        "seed": 527586673,
+        "index": 0
+      },
+      "output": {
+        "item": "b",
+        "index": 1,
+        "total": 3,
+        "seed": 1384606025,
+        "reproducible": true
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/pickNext#92",
+      "input": {
+        "items": [
+          "a"
+        ],
+        "seed": 1,
+        "index": 0
+      },
+      "output": {
+        "result": null
+      },
+      "kind": "boundary"
+    },
+    {
+      "id": "kit/prepareCandidates#93",
+      "input": {
+        "raw": [
+          "a",
+          "b",
+          "a",
+          "c"
+        ]
+      },
+      "output": {
+        "items": [
+          "a",
+          "b",
+          "c"
+        ],
+        "total": 3,
+        "capped": false,
+        "itemCount": 3,
+        "first": "a",
+        "last": "c"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/prepareCandidates#94",
+      "input": {
+        "rawCount": 25
+      },
+      "output": {
+        "items": [
+          "i0",
+          "i1",
+          "i2",
+          "i3",
+          "i4",
+          "i5",
+          "i6",
+          "i7",
+          "i8",
+          "i9",
+          "i10",
+          "i11",
+          "i12",
+          "i13",
+          "i14",
+          "i15",
+          "i16",
+          "i17",
+          "i18",
+          "i19"
+        ],
+        "total": 25,
+        "capped": true,
+        "itemCount": 20,
+        "first": "i0",
+        "last": "i19"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/parseSeed#95",
+      "input": {
+        "text": ""
+      },
+      "output": {
+        "result": {
+          "ok": true,
+          "empty": true,
+          "seed": 0
+        }
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/parseSeed#96",
+      "input": {
+        "text": "  "
+      },
+      "output": {
+        "result": {
+          "ok": true,
+          "empty": true,
+          "seed": 0
+        }
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/parseSeed#97",
+      "input": {
+        "text": "123"
+      },
+      "output": {
+        "result": {
+          "ok": true,
+          "empty": false,
+          "seed": 123
+        }
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/parseSeed#98",
+      "input": {
+        "text": "abc"
+      },
+      "output": {
+        "result": {
+          "ok": false,
+          "empty": false,
+          "seed": 0
+        }
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/parseSeed#99",
+      "input": {
+        "text": "0"
+      },
+      "output": {
+        "result": {
+          "ok": true,
+          "empty": false,
+          "seed": 0
+        }
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/parseSeed#100",
+      "input": {
+        "text": "4294967295"
+      },
+      "output": {
+        "result": {
+          "ok": true,
+          "empty": false,
+          "seed": 4294967295
+        }
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/parseSeed#101",
+      "input": {
+        "text": "4294967296"
+      },
+      "output": {
+        "result": {
+          "ok": false,
+          "empty": false,
+          "seed": 0
+        }
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/parseSeed#102",
+      "input": {
+        "text": "-1"
+      },
+      "output": {
+        "result": {
+          "ok": false,
+          "empty": false,
+          "seed": 0
+        }
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/parseSeed#103",
+      "input": {
+        "text": "1.5"
+      },
+      "output": {
+        "result": {
+          "ok": false,
+          "empty": false,
+          "seed": 0
+        }
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/mortgagePlan#104",
+      "input": {
+        "o": {
+          "principal": 1000000,
+          "years": 30,
+          "annualRate": 4.9,
+          "method": "equal"
+        }
+      },
+      "output": {
+        "months": 360,
+        "method": "equal",
+        "first": 5307.267206228052,
+        "last": 5307.267206275789,
+        "totalPay": 1910616.19424216,
+        "totalInterest": 910616.1942421467,
+        "scheduleCount": 360,
+        "scheduleFirst": {
+          "m": 1,
+          "pay": 5307.267206228052,
+          "principal": 1223.9338728947178,
+          "interest": 4083.333333333334
+        },
+        "scheduleLast": {
+          "m": 360,
+          "pay": 5307.267206275789,
+          "principal": 5285.683996622913,
+          "interest": 21.583209652876896
+        }
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/mortgagePlan#105",
+      "input": {
+        "o": {
+          "principal": 1000,
+          "years": 1,
+          "annualRate": 12,
+          "method": "equal"
+        }
+      },
+      "output": {
+        "months": 12,
+        "method": "equal",
+        "first": 88.84878867834168,
+        "last": 88.84878867834213,
+        "totalPay": 1066.1854641401003,
+        "totalInterest": 66.1854641401005,
+        "scheduleCount": 12,
+        "scheduleFirst": {
+          "m": 1,
+          "pay": 88.84878867834168,
+          "principal": 78.84878867834168,
+          "interest": 10
+        },
+        "scheduleLast": {
+          "m": 12,
+          "pay": 88.84878867834213,
+          "principal": 87.96909770132885,
+          "interest": 0.8796909770132885
+        }
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/mortgagePlan#106",
+      "input": {
+        "o": {
+          "principal": 1200,
+          "years": 1,
+          "annualRate": 12,
+          "method": "principal"
+        }
+      },
+      "output": {
+        "months": 12,
+        "method": "principal",
+        "first": 112,
+        "last": 101,
+        "totalPay": 1278,
+        "totalInterest": 78,
+        "scheduleCount": 12,
+        "scheduleFirst": {
+          "m": 1,
+          "pay": 112,
+          "principal": 100,
+          "interest": 12
+        },
+        "scheduleLast": {
+          "m": 12,
+          "pay": 101,
+          "principal": 100,
+          "interest": 1
+        }
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/mortgagePlan#107",
+      "input": {
+        "o": {
+          "principal": 1000000,
+          "years": 30,
+          "annualRate": 0,
+          "method": "equal"
+        }
+      },
+      "output": {
+        "months": 360,
+        "method": "equal",
+        "first": 2777.777777777778,
+        "last": 2777.777777784369,
+        "totalPay": 1000000,
+        "totalInterest": 0,
+        "scheduleCount": 360,
+        "scheduleFirst": {
+          "m": 1,
+          "pay": 2777.777777777778,
+          "principal": 2777.777777777778,
+          "interest": 0
+        },
+        "scheduleLast": {
+          "m": 360,
+          "pay": 2777.777777784369,
+          "principal": 2777.777777784369,
+          "interest": 0
+        }
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/mortgagePlan#108",
+      "input": {
+        "o": {
+          "principal": 1000000,
+          "years": 30,
+          "annualRate": 4.9,
+          "method": "weird"
+        }
+      },
+      "output": {
+        "months": 360,
+        "method": "equal",
+        "first": 5307.267206228052,
+        "last": 5307.267206275789,
+        "totalPay": 1910616.19424216,
+        "totalInterest": 910616.1942421467,
+        "scheduleCount": 360,
+        "scheduleFirst": {
+          "m": 1,
+          "pay": 5307.267206228052,
+          "principal": 1223.9338728947178,
+          "interest": 4083.333333333334
+        },
+        "scheduleLast": {
+          "m": 360,
+          "pay": 5307.267206275789,
+          "principal": 5285.683996622913,
+          "interest": 21.583209652876896
+        }
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/mortgagePlan#109",
+      "input": {
+        "o": {
+          "principal": 0,
+          "years": 30,
+          "annualRate": 4.9
+        }
+      },
+      "output": {
+        "months": null,
+        "method": null,
+        "first": null,
+        "last": null,
+        "totalPay": null,
+        "totalInterest": null,
+        "scheduleCount": null,
+        "scheduleFirst": null,
+        "scheduleLast": null
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/mortgagePlan#110",
+      "input": {
+        "o": {
+          "principal": 1000000,
+          "years": 0,
+          "annualRate": 4.9
+        }
+      },
+      "output": {
+        "months": null,
+        "method": null,
+        "first": null,
+        "last": null,
+        "totalPay": null,
+        "totalInterest": null,
+        "scheduleCount": null,
+        "scheduleFirst": null,
+        "scheduleLast": null
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/mortgagePlan#111",
+      "input": {
+        "o": {
+          "principal": 1000000,
+          "years": 51,
+          "annualRate": 4.9
+        }
+      },
+      "output": {
+        "months": null,
+        "method": null,
+        "first": null,
+        "last": null,
+        "totalPay": null,
+        "totalInterest": null,
+        "scheduleCount": null,
+        "scheduleFirst": null,
+        "scheduleLast": null
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/mortgagePlan#112",
+      "input": {
+        "o": {
+          "principal": 1000000,
+          "years": 30,
+          "annualRate": 31
+        }
+      },
+      "output": {
+        "months": null,
+        "method": null,
+        "first": null,
+        "last": null,
+        "totalPay": null,
+        "totalInterest": null,
+        "scheduleCount": null,
+        "scheduleFirst": null,
+        "scheduleLast": null
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/mortgagePlan#113",
+      "input": {
+        "o": {
+          "principal": "1000000",
+          "years": "30",
+          "annualRate": "4.9"
+        }
+      },
+      "output": {
+        "months": 360,
+        "method": "equal",
+        "first": 5307.267206228052,
+        "last": 5307.267206275789,
+        "totalPay": 1910616.19424216,
+        "totalInterest": 910616.1942421467,
+        "scheduleCount": 360,
+        "scheduleFirst": {
+          "m": 1,
+          "pay": 5307.267206228052,
+          "principal": 1223.9338728947178,
+          "interest": 4083.333333333334
+        },
+        "scheduleLast": {
+          "m": 360,
+          "pay": 5307.267206275789,
+          "principal": 5285.683996622913,
+          "interest": 21.583209652876896
+        }
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/investPlan#114",
+      "input": {
+        "o": {
+          "monthly": 1000,
+          "years": 10,
+          "annualRate": 5
+        }
+      },
+      "output": {
+        "months": 120,
+        "future": 154363.1613014664,
+        "principal": 120000,
+        "interest": 34363.1613014664,
+        "yearly": [
+          {
+            "year": 1,
+            "value": 12272.577529597285,
+            "contributed": 12000
+          },
+          {
+            "year": 2,
+            "value": 25158.783935674444,
+            "contributed": 24000
+          },
+          {
+            "year": 3,
+            "value": 38689.30066205547,
+            "contributed": 36000
+          },
+          {
+            "year": 4,
+            "value": 52896.343224755554,
+            "contributed": 48000
+          },
+          {
+            "year": 5,
+            "value": 67813.73791559065,
+            "contributed": 60000
+          },
+          {
+            "year": 6,
+            "value": 83477.00234096752,
+            "contributed": 72000
+          },
+          {
+            "year": 7,
+            "value": 99923.42998761321,
+            "contributed": 84000
+          },
+          {
+            "year": 8,
+            "value": 117192.17901659122,
+            "contributed": 96000
+          },
+          {
+            "year": 9,
+            "value": 135324.36549701815,
+            "contributed": 108000
+          },
+          {
+            "year": 10,
+            "value": 154363.1613014664,
+            "contributed": 120000
+          }
+        ]
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/investPlan#115",
+      "input": {
+        "o": {
+          "monthly": 1000,
+          "years": 1,
+          "annualRate": 12
+        }
+      },
+      "output": {
+        "months": 12,
+        "future": 12646.497908353183,
+        "principal": 12000,
+        "interest": 646.4979083531834,
+        "yearly": [
+          {
+            "year": 1,
+            "value": 12646.497908353183,
+            "contributed": 12000
+          }
+        ]
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/investPlan#116",
+      "input": {
+        "o": {
+          "monthly": 0,
+          "years": 10,
+          "annualRate": 5
+        }
+      },
+      "output": {
+        "months": 120,
+        "future": 0,
+        "principal": 0,
+        "interest": 0,
+        "yearly": [
+          {
+            "year": 1,
+            "value": 0,
+            "contributed": 0
+          },
+          {
+            "year": 2,
+            "value": 0,
+            "contributed": 0
+          },
+          {
+            "year": 3,
+            "value": 0,
+            "contributed": 0
+          },
+          {
+            "year": 4,
+            "value": 0,
+            "contributed": 0
+          },
+          {
+            "year": 5,
+            "value": 0,
+            "contributed": 0
+          },
+          {
+            "year": 6,
+            "value": 0,
+            "contributed": 0
+          },
+          {
+            "year": 7,
+            "value": 0,
+            "contributed": 0
+          },
+          {
+            "year": 8,
+            "value": 0,
+            "contributed": 0
+          },
+          {
+            "year": 9,
+            "value": 0,
+            "contributed": 0
+          },
+          {
+            "year": 10,
+            "value": 0,
+            "contributed": 0
+          }
+        ]
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/investPlan#117",
+      "input": {
+        "o": {
+          "monthly": 1000,
+          "years": 10,
+          "annualRate": 0
+        }
+      },
+      "output": {
+        "months": 120,
+        "future": 120000,
+        "principal": 120000,
+        "interest": 0,
+        "yearly": [
+          {
+            "year": 1,
+            "value": 12000,
+            "contributed": 12000
+          },
+          {
+            "year": 2,
+            "value": 24000,
+            "contributed": 24000
+          },
+          {
+            "year": 3,
+            "value": 36000,
+            "contributed": 36000
+          },
+          {
+            "year": 4,
+            "value": 48000,
+            "contributed": 48000
+          },
+          {
+            "year": 5,
+            "value": 60000,
+            "contributed": 60000
+          },
+          {
+            "year": 6,
+            "value": 72000,
+            "contributed": 72000
+          },
+          {
+            "year": 7,
+            "value": 84000,
+            "contributed": 84000
+          },
+          {
+            "year": 8,
+            "value": 96000,
+            "contributed": 96000
+          },
+          {
+            "year": 9,
+            "value": 108000,
+            "contributed": 108000
+          },
+          {
+            "year": 10,
+            "value": 120000,
+            "contributed": 120000
+          }
+        ]
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/investPlan#118",
+      "input": {
+        "o": {
+          "monthly": 1000,
+          "years": 61,
+          "annualRate": 5
+        }
+      },
+      "output": {
+        "months": null,
+        "future": null,
+        "principal": null,
+        "interest": null,
+        "yearly": null
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/investPlan#119",
+      "input": {
+        "o": {
+          "monthly": 1000,
+          "years": 10,
+          "annualRate": 51
+        }
+      },
+      "output": {
+        "months": null,
+        "future": null,
+        "principal": null,
+        "interest": null,
+        "yearly": null
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/investTarget#120",
+      "input": {
+        "o": {
+          "target": 1000000,
+          "years": 10,
+          "annualRate": 5
+        }
+      },
+      "output": {
+        "months": 120,
+        "monthly": 6478.229595512307,
+        "target": 1000000
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/investTarget#121",
+      "input": {
+        "o": {
+          "target": 1000000,
+          "years": 10,
+          "annualRate": 0
+        }
+      },
+      "output": {
+        "months": 120,
+        "monthly": 8333.333333333334,
+        "target": 1000000
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/investTarget#122",
+      "input": {
+        "o": {
+          "target": 0,
+          "years": 10,
+          "annualRate": 5
+        }
+      },
+      "output": {
+        "months": null,
+        "monthly": null,
+        "target": null
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/investTarget#123",
+      "input": {
+        "o": {
+          "target": 1000000,
+          "years": 61,
+          "annualRate": 5
+        }
+      },
+      "output": {
+        "months": null,
+        "monthly": null,
+        "target": null
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devJsonFormat#124",
+      "input": {
+        "text": "{\"a\":1,\"b\":[1,2]}",
+        "spaces": null
+      },
+      "output": {
+        "ok": true,
+        "err": null,
+        "out": "{\n  \"a\": 1,\n  \"b\": [\n    1,\n    2\n  ]\n}",
+        "minified": false,
+        "spaces": 2,
+        "pos": null,
+        "line": null,
+        "col": null
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devJsonFormat#125",
+      "input": {
+        "text": "{\"a\":1}",
+        "spaces": 0
+      },
+      "output": {
+        "ok": true,
+        "err": null,
+        "out": "{\"a\":1}",
+        "minified": true,
+        "spaces": 0,
+        "pos": null,
+        "line": null,
+        "col": null
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devJsonFormat#126",
+      "input": {
+        "text": "{\"a\":1}",
+        "spaces": 4
+      },
+      "output": {
+        "ok": true,
+        "err": null,
+        "out": "{\n    \"a\": 1\n}",
+        "minified": false,
+        "spaces": 4,
+        "pos": null,
+        "line": null,
+        "col": null
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devJsonFormat#127",
+      "input": {
+        "text": "{\"a\":1}",
+        "spaces": 2
+      },
+      "output": {
+        "ok": true,
+        "err": null,
+        "out": "{\n  \"a\": 1\n}",
+        "minified": false,
+        "spaces": 2,
+        "pos": null,
+        "line": null,
+        "col": null
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devJsonFormat#128",
+      "input": {
+        "text": "[1,2,3]",
+        "spaces": 2
+      },
+      "output": {
+        "ok": true,
+        "err": null,
+        "out": "[\n  1,\n  2,\n  3\n]",
+        "minified": false,
+        "spaces": 2,
+        "pos": null,
+        "line": null,
+        "col": null
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devJsonFormat#129",
+      "input": {
+        "text": "{\"k\":\"中文\"}",
+        "spaces": 2
+      },
+      "output": {
+        "ok": true,
+        "err": null,
+        "out": "{\n  \"k\": \"中文\"\n}",
+        "minified": false,
+        "spaces": 2,
+        "pos": null,
+        "line": null,
+        "col": null
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devJsonFormat#130",
+      "input": {
+        "text": "{\"a\":1",
+        "spaces": null
+      },
+      "output": {
+        "ok": false,
+        "err": "E_JSON",
+        "out": "",
+        "minified": null,
+        "spaces": null,
+        "pos": 6,
+        "line": 1,
+        "col": 7
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devJsonFormat#131",
+      "input": {
+        "text": "",
+        "spaces": null
+      },
+      "output": {
+        "ok": false,
+        "err": "E_JSON",
+        "out": "",
+        "minified": null,
+        "spaces": null,
+        "pos": -1,
+        "line": 0,
+        "col": 0
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devJsonFormat#132",
+      "input": {
+        "text": "{\"a\":1,}",
+        "spaces": null
+      },
+      "output": {
+        "ok": false,
+        "err": "E_JSON",
+        "out": "",
+        "minified": null,
+        "spaces": null,
+        "pos": 7,
+        "line": 1,
+        "col": 8
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devJsonFormat#133",
+      "input": {
+        "text": "x",
+        "spaces": null
+      },
+      "output": {
+        "ok": false,
+        "err": "E_JSON",
+        "out": "",
+        "minified": null,
+        "spaces": null,
+        "pos": -1,
+        "line": 0,
+        "col": 0
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devJsonFormat#134",
+      "input": {
+        "text": "{\n  \"a\": 1,\n  \"b\" 2\n}",
+        "spaces": null
+      },
+      "output": {
+        "ok": false,
+        "err": "E_JSON",
+        "out": "",
+        "minified": null,
+        "spaces": null,
+        "pos": 18,
+        "line": 3,
+        "col": 7
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devJsonFormat#135",
+      "input": {
+        "text": "{\"a\":}",
+        "spaces": null
+      },
+      "output": {
+        "ok": false,
+        "err": "E_JSON",
+        "out": "",
+        "minified": null,
+        "spaces": null,
+        "pos": -1,
+        "line": 0,
+        "col": 0
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devJsonFormat#136",
+      "input": {
+        "text": "[1,2",
+        "spaces": null
+      },
+      "output": {
+        "ok": false,
+        "err": "E_JSON",
+        "out": "",
+        "minified": null,
+        "spaces": null,
+        "pos": 4,
+        "line": 1,
+        "col": 5
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devJsonFormat#137",
+      "input": {
+        "text": "{\"a\" 1}",
+        "spaces": null
+      },
+      "output": {
+        "ok": false,
+        "err": "E_JSON",
+        "out": "",
+        "minified": null,
+        "spaces": null,
+        "pos": 5,
+        "line": 1,
+        "col": 6
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devJsonFormat#138",
+      "input": {
+        "text": "\"abc",
+        "spaces": null
+      },
+      "output": {
+        "ok": false,
+        "err": "E_JSON",
+        "out": "",
+        "minified": null,
+        "spaces": null,
+        "pos": 4,
+        "line": 1,
+        "col": 5
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devJsonFormat#139",
+      "input": {
+        "text": "{\"a\":1}x",
+        "spaces": null
+      },
+      "output": {
+        "ok": false,
+        "err": "E_JSON",
+        "out": "",
+        "minified": null,
+        "spaces": null,
+        "pos": 7,
+        "line": 1,
+        "col": 8
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devJsonFormat#140",
+      "input": {
+        "text": "{\"a\":01}",
+        "spaces": null
+      },
+      "output": {
+        "ok": false,
+        "err": "E_JSON",
+        "out": "",
+        "minified": null,
+        "spaces": null,
+        "pos": 6,
+        "line": 1,
+        "col": 7
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devJsonFormat#141",
+      "input": {
+        "text": "{\"a\":1e}",
+        "spaces": null
+      },
+      "output": {
+        "ok": false,
+        "err": "E_JSON",
+        "out": "",
+        "minified": null,
+        "spaces": null,
+        "pos": 7,
+        "line": 1,
+        "col": 8
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devJsonLineCol#142",
+      "input": {
+        "src": "abc",
+        "pos": -1
+      },
+      "output": {
+        "result": {
+          "line": 0,
+          "col": 0
+        }
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devJsonLineCol#143",
+      "input": {
+        "src": "abc",
+        "pos": 99
+      },
+      "output": {
+        "result": {
+          "line": 0,
+          "col": 0
+        }
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devJsonLineCol#144",
+      "input": {
+        "src": "a\nbc",
+        "pos": 2
+      },
+      "output": {
+        "result": {
+          "line": 2,
+          "col": 1
+        }
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devJsonLineCol#145",
+      "input": {
+        "src": "a\nbc",
+        "pos": 0
+      },
+      "output": {
+        "result": {
+          "line": 1,
+          "col": 1
+        }
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devBase64Encode#146",
+      "input": {
+        "text": ""
+      },
+      "output": {
+        "ok": true,
+        "out": "",
+        "urlSafe": false
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devBase64Encode#147",
+      "input": {
+        "text": "",
+        "urlSafe": true
+      },
+      "output": {
+        "ok": true,
+        "out": "",
+        "urlSafe": true
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devBase64Encode#148",
+      "input": {
+        "text": "f"
+      },
+      "output": {
+        "ok": true,
+        "out": "Zg==",
+        "urlSafe": false
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devBase64Encode#149",
+      "input": {
+        "text": "f",
+        "urlSafe": true
+      },
+      "output": {
+        "ok": true,
+        "out": "Zg",
+        "urlSafe": true
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devBase64Encode#150",
+      "input": {
+        "text": "fo"
+      },
+      "output": {
+        "ok": true,
+        "out": "Zm8=",
+        "urlSafe": false
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devBase64Encode#151",
+      "input": {
+        "text": "fo",
+        "urlSafe": true
+      },
+      "output": {
+        "ok": true,
+        "out": "Zm8",
+        "urlSafe": true
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devBase64Encode#152",
+      "input": {
+        "text": "foo"
+      },
+      "output": {
+        "ok": true,
+        "out": "Zm9v",
+        "urlSafe": false
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devBase64Encode#153",
+      "input": {
+        "text": "foo",
+        "urlSafe": true
+      },
+      "output": {
+        "ok": true,
+        "out": "Zm9v",
+        "urlSafe": true
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devBase64Encode#154",
+      "input": {
+        "text": "foob"
+      },
+      "output": {
+        "ok": true,
+        "out": "Zm9vYg==",
+        "urlSafe": false
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devBase64Encode#155",
+      "input": {
+        "text": "foob",
+        "urlSafe": true
+      },
+      "output": {
+        "ok": true,
+        "out": "Zm9vYg",
+        "urlSafe": true
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devBase64Encode#156",
+      "input": {
+        "text": "fooba"
+      },
+      "output": {
+        "ok": true,
+        "out": "Zm9vYmE=",
+        "urlSafe": false
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devBase64Encode#157",
+      "input": {
+        "text": "fooba",
+        "urlSafe": true
+      },
+      "output": {
+        "ok": true,
+        "out": "Zm9vYmE",
+        "urlSafe": true
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devBase64Encode#158",
+      "input": {
+        "text": "foobar"
+      },
+      "output": {
+        "ok": true,
+        "out": "Zm9vYmFy",
+        "urlSafe": false
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devBase64Encode#159",
+      "input": {
+        "text": "foobar",
+        "urlSafe": true
+      },
+      "output": {
+        "ok": true,
+        "out": "Zm9vYmFy",
+        "urlSafe": true
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devBase64Encode#160",
+      "input": {
+        "text": "中文"
+      },
+      "output": {
+        "ok": true,
+        "out": "5Lit5paH",
+        "urlSafe": false
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devBase64Encode#161",
+      "input": {
+        "text": "中文",
+        "urlSafe": true
+      },
+      "output": {
+        "ok": true,
+        "out": "5Lit5paH",
+        "urlSafe": true
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devBase64Encode#162",
+      "input": {
+        "text": "a中b"
+      },
+      "output": {
+        "ok": true,
+        "out": "YeS4rWI=",
+        "urlSafe": false
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devBase64Encode#163",
+      "input": {
+        "text": "a中b",
+        "urlSafe": true
+      },
+      "output": {
+        "ok": true,
+        "out": "YeS4rWI",
+        "urlSafe": true
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devBase64Encode#164",
+      "input": {
+        "text": "你好，世界！"
+      },
+      "output": {
+        "ok": true,
+        "out": "5L2g5aW977yM5LiW55WM77yB",
+        "urlSafe": false
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devBase64Encode#165",
+      "input": {
+        "text": "你好，世界！",
+        "urlSafe": true
+      },
+      "output": {
+        "ok": true,
+        "out": "5L2g5aW977yM5LiW55WM77yB",
+        "urlSafe": true
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devBase64Encode#166",
+      "input": {
+        "text": "🐱🐶"
+      },
+      "output": {
+        "ok": true,
+        "out": "8J+QsfCfkLY=",
+        "urlSafe": false
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devBase64Encode#167",
+      "input": {
+        "text": "🐱🐶",
+        "urlSafe": true
+      },
+      "output": {
+        "ok": true,
+        "out": "8J-QsfCfkLY",
+        "urlSafe": true
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devBase64Decode#168",
+      "input": {
+        "text": ""
+      },
+      "output": {
+        "ok": true,
+        "out": "",
+        "err": null
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devBase64Decode#169",
+      "input": {
+        "text": "Zm9v"
+      },
+      "output": {
+        "ok": true,
+        "out": "foo",
+        "err": null
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devBase64Decode#170",
+      "input": {
+        "text": "Zm9vYmFy"
+      },
+      "output": {
+        "ok": true,
+        "out": "foobar",
+        "err": null
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devBase64Decode#171",
+      "input": {
+        "text": "5Lit5paH"
+      },
+      "output": {
+        "ok": true,
+        "out": "中文",
+        "err": null
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devBase64Decode#172",
+      "input": {
+        "text": "YQ=="
+      },
+      "output": {
+        "ok": true,
+        "out": "a",
+        "err": null
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devBase64Decode#173",
+      "input": {
+        "text": "aGVsbG8gd29ybGQ="
+      },
+      "output": {
+        "ok": true,
+        "out": "hello world",
+        "err": null
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devBase64Decode#174",
+      "input": {
+        "text": "!!!"
+      },
+      "output": {
+        "ok": false,
+        "out": "",
+        "err": "E_B64"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devBase64Decode#175",
+      "input": {
+        "text": "Zm9vYmF"
+      },
+      "output": {
+        "ok": true,
+        "out": "fooba",
+        "err": null
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devBase64Decode#176",
+      "input": {
+        "text": "////"
+      },
+      "output": {
+        "ok": false,
+        "out": "",
+        "err": "E_B64_UTF8"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devBase64Decode#177",
+      "input": {
+        "text": "5Lit5paH="
+      },
+      "output": {
+        "ok": true,
+        "out": "中文",
+        "err": null
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devBase64Decode#178",
+      "input": {
+        "text": "aGVsbG8=\n"
+      },
+      "output": {
+        "ok": true,
+        "out": "hello",
+        "err": null
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devUrlEncode#179",
+      "input": {
+        "text": "a b"
+      },
+      "output": {
+        "ok": true,
+        "out": "a%20b",
+        "err": null
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devUrlEncode#180",
+      "input": {
+        "text": "中文"
+      },
+      "output": {
+        "ok": true,
+        "out": "%E4%B8%AD%E6%96%87",
+        "err": null
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devUrlEncode#181",
+      "input": {
+        "text": "a+b"
+      },
+      "output": {
+        "ok": true,
+        "out": "a%2Bb",
+        "err": null
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devUrlEncode#182",
+      "input": {
+        "text": "~-_.!~*'()"
+      },
+      "output": {
+        "ok": true,
+        "out": "~-_.!~*'()",
+        "err": null
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devUrlEncode#183",
+      "input": {
+        "text": ""
+      },
+      "output": {
+        "ok": true,
+        "out": "",
+        "err": null
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devUrlEncode#184",
+      "input": {
+        "text": "a/b?c=d"
+      },
+      "output": {
+        "ok": true,
+        "out": "a%2Fb%3Fc%3Dd",
+        "err": null
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devUrlDecode#185",
+      "input": {
+        "text": "a%20b"
+      },
+      "output": {
+        "ok": true,
+        "out": "a b",
+        "err": null
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devUrlDecode#186",
+      "input": {
+        "text": "%E4%B8%AD%E6%96%87"
+      },
+      "output": {
+        "ok": true,
+        "out": "中文",
+        "err": null
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devUrlDecode#187",
+      "input": {
+        "text": "%ZZ"
+      },
+      "output": {
+        "ok": false,
+        "out": "",
+        "err": "E_URL"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devUrlDecode#188",
+      "input": {
+        "text": "a%"
+      },
+      "output": {
+        "ok": false,
+        "out": "",
+        "err": "E_URL"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devUrlDecode#189",
+      "input": {
+        "text": ""
+      },
+      "output": {
+        "ok": true,
+        "out": "",
+        "err": null
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devUrlDecode#190",
+      "input": {
+        "text": "a+b"
+      },
+      "output": {
+        "ok": true,
+        "out": "a+b",
+        "err": null
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devUrlDecode#191",
+      "input": {
+        "text": "%2F"
+      },
+      "output": {
+        "ok": true,
+        "out": "/",
+        "err": null
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devUrlQuery#192",
+      "input": {
+        "url": "https://x.com/a?a=1&b=2&a=3"
+      },
+      "output": {
+        "ok": true,
+        "err": "",
+        "path": "https://x.com/a",
+        "items": [
+          {
+            "k": "a",
+            "v": "1",
+            "rawK": "a",
+            "rawV": "1",
+            "bad": false
+          },
+          {
+            "k": "b",
+            "v": "2",
+            "rawK": "b",
+            "rawV": "2",
+            "bad": false
+          },
+          {
+            "k": "a",
+            "v": "3",
+            "rawK": "a",
+            "rawV": "3",
+            "bad": false
+          }
+        ]
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devUrlQuery#193",
+      "input": {
+        "url": "https://x.com/a?a=hello+world"
+      },
+      "output": {
+        "ok": true,
+        "err": "",
+        "path": "https://x.com/a",
+        "items": [
+          {
+            "k": "a",
+            "v": "hello world",
+            "rawK": "a",
+            "rawV": "hello+world",
+            "bad": false
+          }
+        ]
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devUrlQuery#194",
+      "input": {
+        "url": "https://x.com/a?a=1#frag"
+      },
+      "output": {
+        "ok": true,
+        "err": "",
+        "path": "https://x.com/a",
+        "items": [
+          {
+            "k": "a",
+            "v": "1",
+            "rawK": "a",
+            "rawV": "1",
+            "bad": false
+          }
+        ]
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devUrlQuery#195",
+      "input": {
+        "url": "https://x.com/a"
+      },
+      "output": {
+        "ok": true,
+        "err": "",
+        "path": "https://x.com/a",
+        "items": []
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devUrlQuery#196",
+      "input": {
+        "url": "https://x.com/a?bad=%ZZ&ok=1"
+      },
+      "output": {
+        "ok": false,
+        "err": "E_URL",
+        "path": "https://x.com/a",
+        "items": [
+          {
+            "k": "bad",
+            "v": "%ZZ",
+            "rawK": "bad",
+            "rawV": "%ZZ",
+            "bad": true
+          },
+          {
+            "k": "ok",
+            "v": "1",
+            "rawK": "ok",
+            "rawV": "1",
+            "bad": false
+          }
+        ]
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devUrlQuery#197",
+      "input": {
+        "url": "https://x.com/a?flag"
+      },
+      "output": {
+        "ok": true,
+        "err": "",
+        "path": "https://x.com/a",
+        "items": [
+          {
+            "k": "flag",
+            "v": "",
+            "rawK": "flag",
+            "rawV": "",
+            "bad": false
+          }
+        ]
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devTimestampToMs#198",
+      "input": {
+        "input": "1700000000",
+        "unit": null
+      },
+      "output": {
+        "ok": true,
+        "ms": 1700000000000,
+        "unit": "s",
+        "err": null
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devTimestampToMs#199",
+      "input": {
+        "input": "1700000000000",
+        "unit": null
+      },
+      "output": {
+        "ok": true,
+        "ms": 1700000000000,
+        "unit": "ms",
+        "err": null
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devTimestampToMs#200",
+      "input": {
+        "input": "123",
+        "unit": null
+      },
+      "output": {
+        "ok": true,
+        "ms": 123000,
+        "unit": "s",
+        "err": null
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devTimestampToMs#201",
+      "input": {
+        "input": "abc",
+        "unit": null
+      },
+      "output": {
+        "ok": false,
+        "ms": 0,
+        "unit": "",
+        "err": "E_TS"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devTimestampToMs#202",
+      "input": {
+        "input": "",
+        "unit": null
+      },
+      "output": {
+        "ok": false,
+        "ms": 0,
+        "unit": "",
+        "err": "E_TS"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devTimestampToMs#203",
+      "input": {
+        "input": "1700000000",
+        "unit": "ms"
+      },
+      "output": {
+        "ok": true,
+        "ms": 1700000000,
+        "unit": "ms",
+        "err": null
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devTimestampToMs#204",
+      "input": {
+        "input": "1700000000",
+        "unit": "s"
+      },
+      "output": {
+        "ok": true,
+        "ms": 1700000000000,
+        "unit": "s",
+        "err": null
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devFormatDateTime#205",
+      "input": {
+        "ms": 1767225600000,
+        "tz": 0
+      },
+      "output": {
+        "ok": true,
+        "out": "2026-01-01 00:00:00",
+        "tzOffsetMinutes": 0
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devFormatDateTime#206",
+      "input": {
+        "ms": 1767225600000,
+        "tz": 480
+      },
+      "output": {
+        "ok": true,
+        "out": "2026-01-01 08:00:00",
+        "tzOffsetMinutes": 480
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devFormatDateTime#207",
+      "input": {
+        "ms": 1767225600000,
+        "tz": -300
+      },
+      "output": {
+        "ok": true,
+        "out": "2025-12-31 19:00:00",
+        "tzOffsetMinutes": -300
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devFormatDateTime#208",
+      "input": {
+        "ms": 0,
+        "tz": 0
+      },
+      "output": {
+        "ok": true,
+        "out": "1970-01-01 00:00:00",
+        "tzOffsetMinutes": 0
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devFormatDateTime#209",
+      "input": {
+        "ms": 1767225600000,
+        "tz": null
+      },
+      "output": {
+        "ok": true,
+        "out": "2026-01-01 08:00:00",
+        "tzOffsetMinutes": 480
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devDateTimeToMs#210",
+      "input": {
+        "input": "2026-01-02 03:04:05",
+        "tz": 0
+      },
+      "output": {
+        "ok": true,
+        "ms": 1767323045000,
+        "tzOffsetMinutes": 0,
+        "err": null
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devDateTimeToMs#211",
+      "input": {
+        "input": "2026-01-02 03:04:05",
+        "tz": 480
+      },
+      "output": {
+        "ok": true,
+        "ms": 1767294245000,
+        "tzOffsetMinutes": 480,
+        "err": null
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devDateTimeToMs#212",
+      "input": {
+        "input": "2026-01-02",
+        "tz": 0
+      },
+      "output": {
+        "ok": true,
+        "ms": 1767312000000,
+        "tzOffsetMinutes": 0,
+        "err": null
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devDateTimeToMs#213",
+      "input": {
+        "input": "2026-01-02T03:04",
+        "tz": 0
+      },
+      "output": {
+        "ok": true,
+        "ms": 1767323040000,
+        "tzOffsetMinutes": 0,
+        "err": null
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devDateTimeToMs#214",
+      "input": {
+        "input": "2026-02-30",
+        "tz": 0
+      },
+      "output": {
+        "ok": false,
+        "ms": 0,
+        "tzOffsetMinutes": 0,
+        "err": "E_TS"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devDateTimeToMs#215",
+      "input": {
+        "input": "2026-13-01",
+        "tz": 0
+      },
+      "output": {
+        "ok": false,
+        "ms": 0,
+        "tzOffsetMinutes": 0,
+        "err": "E_TS"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devDateTimeToMs#216",
+      "input": {
+        "input": "abc",
+        "tz": 0
+      },
+      "output": {
+        "ok": false,
+        "ms": 0,
+        "tzOffsetMinutes": 0,
+        "err": "E_TS"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devRelativeTime#217",
+      "input": {
+        "ms": 1767225600000,
+        "nowMs": 1767225600000
+      },
+      "output": {
+        "ok": true,
+        "num": 0,
+        "unit": "now",
+        "past": false,
+        "diffMs": 0
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devRelativeTime#218",
+      "input": {
+        "ms": 1767225570000,
+        "nowMs": 1767225600000
+      },
+      "output": {
+        "ok": true,
+        "num": 0,
+        "unit": "now",
+        "past": true,
+        "diffMs": -30000
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devRelativeTime#219",
+      "input": {
+        "ms": 1767222000000,
+        "nowMs": 1767225600000
+      },
+      "output": {
+        "ok": true,
+        "num": 1,
+        "unit": "hour",
+        "past": true,
+        "diffMs": -3600000
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devRelativeTime#220",
+      "input": {
+        "ms": 1767139200000,
+        "nowMs": 1767225600000
+      },
+      "output": {
+        "ok": true,
+        "num": 1,
+        "unit": "day",
+        "past": true,
+        "diffMs": -86400000
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devRelativeTime#221",
+      "input": {
+        "ms": 1764720000000,
+        "nowMs": 1767225600000
+      },
+      "output": {
+        "ok": true,
+        "num": 29,
+        "unit": "day",
+        "past": true,
+        "diffMs": -2505600000
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devRelativeTime#222",
+      "input": {
+        "ms": 1769731200000,
+        "nowMs": 1767225600000
+      },
+      "output": {
+        "ok": true,
+        "num": 29,
+        "unit": "day",
+        "past": false,
+        "diffMs": 2505600000
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devRelativeTime#223",
+      "input": {
+        "ms": 1732665600000,
+        "nowMs": 1767225600000
+      },
+      "output": {
+        "ok": true,
+        "num": 1,
+        "unit": "year",
+        "past": true,
+        "diffMs": -34560000000
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devCronParse#224",
+      "input": {
+        "expr": "0 9 * * 1-5"
+      },
+      "output": {
+        "ok": true,
+        "err": null,
+        "field": null,
+        "sets": [
+          [
+            0
+          ],
+          [
+            9
+          ],
+          [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31
+          ],
+          [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+          ],
+          [
+            1,
+            2,
+            3,
+            4,
+            5
+          ]
+        ],
+        "expr": "0 9 * * 1-5",
+        "domRestricted": false,
+        "dowRestricted": true
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devCronParse#225",
+      "input": {
+        "expr": "* * * * *"
+      },
+      "output": {
+        "ok": true,
+        "err": null,
+        "field": null,
+        "sets": [
+          [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31,
+            32,
+            33,
+            34,
+            35,
+            36,
+            37,
+            38,
+            39,
+            40,
+            41,
+            42,
+            43,
+            44,
+            45,
+            46,
+            47,
+            48,
+            49,
+            50,
+            51,
+            52,
+            53,
+            54,
+            55,
+            56,
+            57,
+            58,
+            59
+          ],
+          [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23
+          ],
+          [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31
+          ],
+          [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+          ],
+          [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ]
+        ],
+        "expr": "* * * * *",
+        "domRestricted": false,
+        "dowRestricted": false
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devCronParse#226",
+      "input": {
+        "expr": "0 0 1 1 *"
+      },
+      "output": {
+        "ok": true,
+        "err": null,
+        "field": null,
+        "sets": [
+          [
+            0
+          ],
+          [
+            0
+          ],
+          [
+            1
+          ],
+          [
+            1
+          ],
+          [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ]
+        ],
+        "expr": "0 0 1 1 *",
+        "domRestricted": true,
+        "dowRestricted": false
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devCronParse#227",
+      "input": {
+        "expr": "*/15 * * * *"
+      },
+      "output": {
+        "ok": true,
+        "err": null,
+        "field": null,
+        "sets": [
+          [
+            0,
+            15,
+            30,
+            45
+          ],
+          [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23
+          ],
+          [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31
+          ],
+          [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+          ],
+          [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ]
+        ],
+        "expr": "*/15 * * * *",
+        "domRestricted": false,
+        "dowRestricted": false
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devCronParse#228",
+      "input": {
+        "expr": "0 0 * * 7"
+      },
+      "output": {
+        "ok": true,
+        "err": null,
+        "field": null,
+        "sets": [
+          [
+            0
+          ],
+          [
+            0
+          ],
+          [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31
+          ],
+          [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+          ],
+          [
+            0
+          ]
+        ],
+        "expr": "0 0 * * 7",
+        "domRestricted": false,
+        "dowRestricted": true
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devCronParse#229",
+      "input": {
+        "expr": "5-10/2 * * * *"
+      },
+      "output": {
+        "ok": true,
+        "err": null,
+        "field": null,
+        "sets": [
+          [
+            5,
+            7,
+            9
+          ],
+          [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23
+          ],
+          [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31
+          ],
+          [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+          ],
+          [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ]
+        ],
+        "expr": "5-10/2 * * * *",
+        "domRestricted": false,
+        "dowRestricted": false
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devCronParse#230",
+      "input": {
+        "expr": "60 * * * *"
+      },
+      "output": {
+        "ok": false,
+        "err": "E_CRON",
+        "field": 0,
+        "sets": null,
+        "expr": null,
+        "domRestricted": null,
+        "dowRestricted": null
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devCronParse#231",
+      "input": {
+        "expr": "* * * * 8"
+      },
+      "output": {
+        "ok": false,
+        "err": "E_CRON",
+        "field": 4,
+        "sets": null,
+        "expr": null,
+        "domRestricted": null,
+        "dowRestricted": null
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devCronParse#232",
+      "input": {
+        "expr": "a * * * *"
+      },
+      "output": {
+        "ok": false,
+        "err": "E_CRON",
+        "field": 0,
+        "sets": null,
+        "expr": null,
+        "domRestricted": null,
+        "dowRestricted": null
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devCronParse#233",
+      "input": {
+        "expr": "* * * * * *"
+      },
+      "output": {
+        "ok": false,
+        "err": "E_CRON",
+        "field": -1,
+        "sets": null,
+        "expr": null,
+        "domRestricted": null,
+        "dowRestricted": null
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devCronParse#234",
+      "input": {
+        "expr": ""
+      },
+      "output": {
+        "ok": false,
+        "err": "E_CRON",
+        "field": -1,
+        "sets": null,
+        "expr": null,
+        "domRestricted": null,
+        "dowRestricted": null
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devCronParse#235",
+      "input": {
+        "expr": "0 9 13 * 5"
+      },
+      "output": {
+        "ok": true,
+        "err": null,
+        "field": null,
+        "sets": [
+          [
+            0
+          ],
+          [
+            9
+          ],
+          [
+            13
+          ],
+          [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+          ],
+          [
+            5
+          ]
+        ],
+        "expr": "0 9 13 * 5",
+        "domRestricted": true,
+        "dowRestricted": true
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devCronNext#236",
+      "input": {
+        "expr": "0 9 * * *",
+        "from": 1767225600000,
+        "n": 3
+      },
+      "output": {
+        "ok": true,
+        "err": null,
+        "times": [
+          1767258000000,
+          1767344400000,
+          1767430800000
+        ],
+        "tzOffsetMinutes": 0
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devCronNext#237",
+      "input": {
+        "expr": "0 9 * * 1-5",
+        "from": 1767225600000,
+        "n": 3
+      },
+      "output": {
+        "ok": true,
+        "err": null,
+        "times": [
+          1767258000000,
+          1767344400000,
+          1767603600000
+        ],
+        "tzOffsetMinutes": 0
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devCronNext#238",
+      "input": {
+        "expr": "0 0 13 * 5",
+        "from": 1767225600000,
+        "n": 3
+      },
+      "output": {
+        "ok": true,
+        "err": null,
+        "times": [
+          1767312000000,
+          1767916800000,
+          1768262400000
+        ],
+        "tzOffsetMinutes": 0
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devCronNext#239",
+      "input": {
+        "expr": "0 0 29 2 *",
+        "from": 1767225600000,
+        "n": 2
+      },
+      "output": {
+        "ok": true,
+        "err": null,
+        "times": [
+          1835395200000
+        ],
+        "tzOffsetMinutes": 0
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devColorParse#240",
+      "input": {
+        "input": "#FF0000"
+      },
+      "output": {
+        "ok": true,
+        "err": null,
+        "hex": "#FF0000",
+        "rgb": [
+          255,
+          0,
+          0
+        ],
+        "hsl": [
+          0,
+          100,
+          50
+        ]
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devColorParse#241",
+      "input": {
+        "input": "#f00"
+      },
+      "output": {
+        "ok": true,
+        "err": null,
+        "hex": "#FF0000",
+        "rgb": [
+          255,
+          0,
+          0
+        ],
+        "hsl": [
+          0,
+          100,
+          50
+        ]
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devColorParse#242",
+      "input": {
+        "input": "ff0000"
+      },
+      "output": {
+        "ok": true,
+        "err": null,
+        "hex": "#FF0000",
+        "rgb": [
+          255,
+          0,
+          0
+        ],
+        "hsl": [
+          0,
+          100,
+          50
+        ]
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devColorParse#243",
+      "input": {
+        "input": "rgb(255,0,0)"
+      },
+      "output": {
+        "ok": true,
+        "err": null,
+        "hex": "#FF0000",
+        "rgb": [
+          255,
+          0,
+          0
+        ],
+        "hsl": [
+          0,
+          100,
+          50
+        ]
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devColorParse#244",
+      "input": {
+        "input": "rgb(0, 128, 255)"
+      },
+      "output": {
+        "ok": true,
+        "err": null,
+        "hex": "#0080FF",
+        "rgb": [
+          0,
+          128,
+          255
+        ],
+        "hsl": [
+          210,
+          100,
+          50
+        ]
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devColorParse#245",
+      "input": {
+        "input": "hsl(0,100%,50%)"
+      },
+      "output": {
+        "ok": true,
+        "err": null,
+        "hex": "#FF0000",
+        "rgb": [
+          255,
+          0,
+          0
+        ],
+        "hsl": [
+          0,
+          100,
+          50
+        ]
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devColorParse#246",
+      "input": {
+        "input": "hsl(120, 100%, 50%)"
+      },
+      "output": {
+        "ok": true,
+        "err": null,
+        "hex": "#00FF00",
+        "rgb": [
+          0,
+          255,
+          0
+        ],
+        "hsl": [
+          120,
+          100,
+          50
+        ]
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devColorParse#247",
+      "input": {
+        "input": "rgb(300,0,0)"
+      },
+      "output": {
+        "ok": false,
+        "err": "E_COLOR",
+        "hex": "",
+        "rgb": null,
+        "hsl": null
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devColorParse#248",
+      "input": {
+        "input": "abc"
+      },
+      "output": {
+        "ok": true,
+        "err": null,
+        "hex": "#AABBCC",
+        "rgb": [
+          170,
+          187,
+          204
+        ],
+        "hsl": [
+          210,
+          25,
+          73
+        ]
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devColorParse#249",
+      "input": {
+        "input": ""
+      },
+      "output": {
+        "ok": false,
+        "err": "E_COLOR",
+        "hex": "",
+        "rgb": null,
+        "hsl": null
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devColorParse#250",
+      "input": {
+        "input": "#GGGGGG"
+      },
+      "output": {
+        "ok": false,
+        "err": "E_COLOR",
+        "hex": "",
+        "rgb": null,
+        "hsl": null
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devColorParse#251",
+      "input": {
+        "input": "hsl(0,200%,50%)"
+      },
+      "output": {
+        "ok": false,
+        "err": "E_COLOR",
+        "hex": "",
+        "rgb": null,
+        "hsl": null
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devColorComplement#252",
+      "input": {
+        "input": "#FF0000"
+      },
+      "output": {
+        "ok": true,
+        "err": null,
+        "hex": "#00FFFF",
+        "rgb": [
+          0,
+          255,
+          255
+        ],
+        "hsl": [
+          180,
+          100,
+          50
+        ]
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devColorComplement#253",
+      "input": {
+        "input": "#00FF00"
+      },
+      "output": {
+        "ok": true,
+        "err": null,
+        "hex": "#FF00FF",
+        "rgb": [
+          255,
+          0,
+          255
+        ],
+        "hsl": [
+          300,
+          100,
+          50
+        ]
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devColorComplement#254",
+      "input": {
+        "input": "#0000FF"
+      },
+      "output": {
+        "ok": true,
+        "err": null,
+        "hex": "#FFFF00",
+        "rgb": [
+          255,
+          255,
+          0
+        ],
+        "hsl": [
+          60,
+          100,
+          50
+        ]
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devColorComplement#255",
+      "input": {
+        "input": "abc"
+      },
+      "output": {
+        "ok": true,
+        "err": null,
+        "hex": "#CBBAA9",
+        "rgb": [
+          203,
+          186,
+          169
+        ],
+        "hsl": [
+          30,
+          25,
+          73
+        ]
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devHash#256",
+      "input": {
+        "text": "hello",
+        "alg": "md5"
+      },
+      "output": {
+        "ok": true,
+        "err": null,
+        "alg": "md5",
+        "hex": "5d41402abc4b2a76b9719d911017c592",
+        "bytes": 5
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devHash#257",
+      "input": {
+        "text": "hello",
+        "alg": "sha1"
+      },
+      "output": {
+        "ok": true,
+        "err": null,
+        "alg": "sha1",
+        "hex": "aaf4c61ddcc5e8a2dabede0f3b482cd9aea9434d",
+        "bytes": 5
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devHash#258",
+      "input": {
+        "text": "hello",
+        "alg": "sha256"
+      },
+      "output": {
+        "ok": true,
+        "err": null,
+        "alg": "sha256",
+        "hex": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",
+        "bytes": 5
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devHash#259",
+      "input": {
+        "text": "hello",
+        "alg": "MD5"
+      },
+      "output": {
+        "ok": true,
+        "err": null,
+        "alg": "md5",
+        "hex": "5d41402abc4b2a76b9719d911017c592",
+        "bytes": 5
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devHash#260",
+      "input": {
+        "text": "hello",
+        "alg": "nope"
+      },
+      "output": {
+        "ok": false,
+        "err": "E_HASH_ALG",
+        "alg": "nope",
+        "hex": "",
+        "bytes": 0
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devHashAll#261",
+      "input": {
+        "text": ""
+      },
+      "output": {
+        "bytes": 0,
+        "md5": "d41d8cd98f00b204e9800998ecf8427e",
+        "sha1": "da39a3ee5e6b4b0d3255bfef95601890afd80709",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devHashAll#262",
+      "input": {
+        "text": "hello"
+      },
+      "output": {
+        "bytes": 5,
+        "md5": "5d41402abc4b2a76b9719d911017c592",
+        "sha1": "aaf4c61ddcc5e8a2dabede0f3b482cd9aea9434d",
+        "sha256": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devHashAll#263",
+      "input": {
+        "text": "中文"
+      },
+      "output": {
+        "bytes": 6,
+        "md5": "a7bac2239fcdcb3a067903d8077c4a07",
+        "sha1": "7be2d2d20c106eee0836c9bc2b939890a78e8fb3",
+        "sha256": "72726d8818f693066ceb69afa364218b692e62ea92b385782363780f47529c21"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devHashAll#264",
+      "input": {
+        "text": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "output": {
+        "bytes": 1000,
+        "md5": "cabe45dcc9ae5b66ba86600cca6b8ba8",
+        "sha1": "291e9a6c66994949b57ba5e650361e98fc36b1ba",
+        "sha256": "41edece42d63e8d9bf515a9ba6932e1c20cbc9f5a5d134645adb5db1b9737ea3"
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devUuidV4#265",
+      "input": {
+        "bytes": [
+          0,
+          16,
+          32,
+          48,
+          64,
+          80,
+          96,
+          112,
+          128,
+          144,
+          160,
+          176,
+          192,
+          208,
+          224,
+          240
+        ]
+      },
+      "output": {
+        "ok": true,
+        "uuid": "00102030-4050-4070-8090-a0b0c0d0e0f0",
+        "version": 4,
+        "variant": "10",
+        "err": null
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devUuidV4#266",
+      "input": {
+        "bytes": [
+          1,
+          2,
+          3
+        ]
+      },
+      "output": {
+        "ok": false,
+        "uuid": "",
+        "err": "E_UUID"
+      },
+      "kind": "failure"
+    },
+    {
+      "id": "kit/devUuidV4#267",
+      "input": {
+        "bytes": [
+          1,
+          2,
+          3,
+          300
+        ]
+      },
+      "output": {
+        "ok": false,
+        "uuid": "",
+        "err": "E_UUID"
+      },
+      "kind": "failure"
+    },
+    {
+      "id": "kit/devUuidIsV4#268",
+      "input": {
+        "s": "123e4567-e89b-42d3-a456-426614174000"
+      },
+      "output": {
+        "isV4": true
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devUuidIsV4#269",
+      "input": {
+        "s": "123E4567-E89B-42D3-A456-426614174000"
+      },
+      "output": {
+        "isV4": true
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devUuidIsV4#270",
+      "input": {
+        "s": "123e4567-e89b-12d3-a456-426614174000"
+      },
+      "output": {
+        "isV4": false
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devUuidIsV4#271",
+      "input": {
+        "s": "123e4567-e89b-42d3-c456-426614174000"
+      },
+      "output": {
+        "isV4": false
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devUuidIsV4#272",
+      "input": {
+        "s": "not-a-uuid"
+      },
+      "output": {
+        "isV4": false
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devUuidIsV4#273",
+      "input": {
+        "s": ""
+      },
+      "output": {
+        "isV4": false
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devRadixConvert#274",
+      "input": {
+        "text": "255",
+        "from": 10
+      },
+      "output": {
+        "ok": true,
+        "err": null,
+        "from": 10,
+        "negative": false,
+        "digits": 3,
+        "list": [
+          {
+            "base": 2,
+            "idx": 0,
+            "value": "11111111"
+          },
+          {
+            "base": 8,
+            "idx": 1,
+            "value": "377"
+          },
+          {
+            "base": 10,
+            "idx": 2,
+            "value": "255"
+          },
+          {
+            "base": 16,
+            "idx": 3,
+            "value": "FF"
+          },
+          {
+            "base": 32,
+            "idx": 4,
+            "value": "7V"
+          },
+          {
+            "base": 36,
+            "idx": 5,
+            "value": "73"
+          }
+        ]
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devRadixConvert#275",
+      "input": {
+        "text": "0xff",
+        "from": 16
+      },
+      "output": {
+        "ok": true,
+        "err": null,
+        "from": 16,
+        "negative": false,
+        "digits": 3,
+        "list": [
+          {
+            "base": 2,
+            "idx": 0,
+            "value": "11111111"
+          },
+          {
+            "base": 8,
+            "idx": 1,
+            "value": "377"
+          },
+          {
+            "base": 10,
+            "idx": 2,
+            "value": "255"
+          },
+          {
+            "base": 16,
+            "idx": 3,
+            "value": "FF"
+          },
+          {
+            "base": 32,
+            "idx": 4,
+            "value": "7V"
+          },
+          {
+            "base": 36,
+            "idx": 5,
+            "value": "73"
+          }
+        ]
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devRadixConvert#276",
+      "input": {
+        "text": "11111111",
+        "from": 2
+      },
+      "output": {
+        "ok": true,
+        "err": null,
+        "from": 2,
+        "negative": false,
+        "digits": 3,
+        "list": [
+          {
+            "base": 2,
+            "idx": 0,
+            "value": "11111111"
+          },
+          {
+            "base": 8,
+            "idx": 1,
+            "value": "377"
+          },
+          {
+            "base": 10,
+            "idx": 2,
+            "value": "255"
+          },
+          {
+            "base": 16,
+            "idx": 3,
+            "value": "FF"
+          },
+          {
+            "base": 32,
+            "idx": 4,
+            "value": "7V"
+          },
+          {
+            "base": 36,
+            "idx": 5,
+            "value": "73"
+          }
+        ]
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devRadixConvert#277",
+      "input": {
+        "text": "777",
+        "from": 8
+      },
+      "output": {
+        "ok": true,
+        "err": null,
+        "from": 8,
+        "negative": false,
+        "digits": 3,
+        "list": [
+          {
+            "base": 2,
+            "idx": 0,
+            "value": "111111111"
+          },
+          {
+            "base": 8,
+            "idx": 1,
+            "value": "777"
+          },
+          {
+            "base": 10,
+            "idx": 2,
+            "value": "511"
+          },
+          {
+            "base": 16,
+            "idx": 3,
+            "value": "1FF"
+          },
+          {
+            "base": 32,
+            "idx": 4,
+            "value": "FV"
+          },
+          {
+            "base": 36,
+            "idx": 5,
+            "value": "E7"
+          }
+        ]
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devRadixConvert#278",
+      "input": {
+        "text": "-42",
+        "from": 10
+      },
+      "output": {
+        "ok": true,
+        "err": null,
+        "from": 10,
+        "negative": true,
+        "digits": 2,
+        "list": [
+          {
+            "base": 2,
+            "idx": 0,
+            "value": "-101010"
+          },
+          {
+            "base": 8,
+            "idx": 1,
+            "value": "-52"
+          },
+          {
+            "base": 10,
+            "idx": 2,
+            "value": "-42"
+          },
+          {
+            "base": 16,
+            "idx": 3,
+            "value": "-2A"
+          },
+          {
+            "base": 32,
+            "idx": 4,
+            "value": "-1A"
+          },
+          {
+            "base": 36,
+            "idx": 5,
+            "value": "-16"
+          }
+        ]
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devRadixConvert#279",
+      "input": {
+        "text": "abc",
+        "from": 16
+      },
+      "output": {
+        "ok": true,
+        "err": null,
+        "from": 16,
+        "negative": false,
+        "digits": 4,
+        "list": [
+          {
+            "base": 2,
+            "idx": 0,
+            "value": "101010111100"
+          },
+          {
+            "base": 8,
+            "idx": 1,
+            "value": "5274"
+          },
+          {
+            "base": 10,
+            "idx": 2,
+            "value": "2748"
+          },
+          {
+            "base": 16,
+            "idx": 3,
+            "value": "ABC"
+          },
+          {
+            "base": 32,
+            "idx": 4,
+            "value": "2LS"
+          },
+          {
+            "base": 36,
+            "idx": 5,
+            "value": "24C"
+          }
+        ]
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devRadixConvert#280",
+      "input": {
+        "text": "12.5",
+        "from": 10
+      },
+      "output": {
+        "ok": false,
+        "err": "E_RADIX",
+        "from": null,
+        "negative": null,
+        "digits": null,
+        "list": []
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devRadixConvert#281",
+      "input": {
+        "text": "",
+        "from": 10
+      },
+      "output": {
+        "ok": false,
+        "err": "E_RADIX",
+        "from": null,
+        "negative": null,
+        "digits": null,
+        "list": []
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devRadixConvert#282",
+      "input": {
+        "text": "zz",
+        "from": 36
+      },
+      "output": {
+        "ok": true,
+        "err": null,
+        "from": 36,
+        "negative": false,
+        "digits": 4,
+        "list": [
+          {
+            "base": 2,
+            "idx": 0,
+            "value": "10100001111"
+          },
+          {
+            "base": 8,
+            "idx": 1,
+            "value": "2417"
+          },
+          {
+            "base": 10,
+            "idx": 2,
+            "value": "1295"
+          },
+          {
+            "base": 16,
+            "idx": 3,
+            "value": "50F"
+          },
+          {
+            "base": 32,
+            "idx": 4,
+            "value": "18F"
+          },
+          {
+            "base": 36,
+            "idx": 5,
+            "value": "ZZ"
+          }
+        ]
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devRadixConvert#283",
+      "input": {
+        "text": "123456789012345678901234567890",
+        "from": 10
+      },
+      "output": {
+        "ok": true,
+        "err": null,
+        "from": 10,
+        "negative": false,
+        "digits": 30,
+        "list": [
+          {
+            "base": 2,
+            "idx": 0,
+            "value": "1100011101110100100001111111101101100001101110011111000001110111001001110001111110000101011010010"
+          },
+          {
+            "base": 8,
+            "idx": 1,
+            "value": "143564417755415637016711617605322"
+          },
+          {
+            "base": 10,
+            "idx": 2,
+            "value": "123456789012345678901234567890"
+          },
+          {
+            "base": 16,
+            "idx": 3,
+            "value": "18EE90FF6C373E0EE4E3F0AD2"
+          },
+          {
+            "base": 32,
+            "idx": 4,
+            "value": "33N91VRC6SV0TP73U2MI"
+          },
+          {
+            "base": 36,
+            "idx": 5,
+            "value": "BYW97UM9S91DLZ68TSI"
+          }
+        ]
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devRadixConvertTo#284",
+      "input": {
+        "text": "255",
+        "from": 10,
+        "to": 16
+      },
+      "output": {
+        "ok": true,
+        "value": "FF",
+        "err": null
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devRadixConvertTo#285",
+      "input": {
+        "text": "255",
+        "from": 10,
+        "to": 2
+      },
+      "output": {
+        "ok": true,
+        "value": "11111111",
+        "err": null
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devRadixConvertTo#286",
+      "input": {
+        "text": "ff",
+        "from": 16,
+        "to": 10
+      },
+      "output": {
+        "ok": true,
+        "value": "255",
+        "err": null
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devRadixConvertTo#287",
+      "input": {
+        "text": "7",
+        "from": 8,
+        "to": 2
+      },
+      "output": {
+        "ok": true,
+        "value": "111",
+        "err": null
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devRadixConvertTo#288",
+      "input": {
+        "text": "-42",
+        "from": 10,
+        "to": 16
+      },
+      "output": {
+        "ok": true,
+        "value": "-2A",
+        "err": null
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devRadixConvertTo#289",
+      "input": {
+        "text": "abc",
+        "from": 16,
+        "to": 10
+      },
+      "output": {
+        "ok": true,
+        "value": "2748",
+        "err": null
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devFullToHalf#290",
+      "input": {
+        "text": "ＡＢＣ１２３"
+      },
+      "output": {
+        "ok": true,
+        "text": "ABC123",
+        "changed": 6,
+        "count": 6,
+        "err": null
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devHalfToFull#291",
+      "input": {
+        "text": "ＡＢＣ１２３"
+      },
+      "output": {
+        "ok": true,
+        "text": "ＡＢＣ１２３",
+        "changed": 0,
+        "count": 6,
+        "err": null
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devFullToHalf#292",
+      "input": {
+        "text": "abc123"
+      },
+      "output": {
+        "ok": true,
+        "text": "abc123",
+        "changed": 0,
+        "count": 6,
+        "err": null
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devHalfToFull#293",
+      "input": {
+        "text": "abc123"
+      },
+      "output": {
+        "ok": true,
+        "text": "ａｂｃ１２３",
+        "changed": 6,
+        "count": 6,
+        "err": null
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devFullToHalf#294",
+      "input": {
+        "text": "　全角空格"
+      },
+      "output": {
+        "ok": true,
+        "text": " 全角空格",
+        "changed": 1,
+        "count": 5,
+        "err": null
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devHalfToFull#295",
+      "input": {
+        "text": "　全角空格"
+      },
+      "output": {
+        "ok": true,
+        "text": "　全角空格",
+        "changed": 0,
+        "count": 5,
+        "err": null
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devFullToHalf#296",
+      "input": {
+        "text": "混合ｱABC"
+      },
+      "output": {
+        "ok": true,
+        "text": "混合ｱABC",
+        "changed": 0,
+        "count": 6,
+        "err": null
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devHalfToFull#297",
+      "input": {
+        "text": "混合ｱABC"
+      },
+      "output": {
+        "ok": true,
+        "text": "混合ｱＡＢＣ",
+        "changed": 3,
+        "count": 6,
+        "err": null
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devFullToHalf#298",
+      "input": {
+        "text": "℃"
+      },
+      "output": {
+        "ok": true,
+        "text": "℃",
+        "changed": 0,
+        "count": 1,
+        "err": null
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devHalfToFull#299",
+      "input": {
+        "text": "℃"
+      },
+      "output": {
+        "ok": true,
+        "text": "℃",
+        "changed": 0,
+        "count": 1,
+        "err": null
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devFullToHalf#300",
+      "input": {
+        "text": ""
+      },
+      "output": {
+        "ok": true,
+        "text": "",
+        "changed": 0,
+        "count": 0,
+        "err": null
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devHalfToFull#301",
+      "input": {
+        "text": ""
+      },
+      "output": {
+        "ok": true,
+        "text": "",
+        "changed": 0,
+        "count": 0,
+        "err": null
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devDedupeSort#302",
+      "input": {
+        "text": "b\na\nB\n\n  c  \r\nd"
+      },
+      "output": {
+        "ok": true,
+        "lines": [
+          "a",
+          "b",
+          "c",
+          "d"
+        ],
+        "total": 6,
+        "blank": 1,
+        "dup": 1,
+        "unique": 4,
+        "err": null
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devDedupeSort#303",
+      "input": {
+        "text": "b\na\nB",
+        "ignoreCase": false
+      },
+      "output": {
+        "ok": true,
+        "lines": [
+          "B",
+          "a",
+          "b"
+        ],
+        "total": 3,
+        "blank": 0,
+        "dup": 0,
+        "unique": 3,
+        "err": null
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devCharCount#304",
+      "input": {
+        "text": "hello world"
+      },
+      "output": {
+        "ok": true,
+        "codePoints": 11,
+        "utf16": 11,
+        "chars": 10,
+        "spaces": 1,
+        "words": 2,
+        "han": 0,
+        "lines": 1,
+        "bytes": 11,
+        "err": null
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devCharCount#305",
+      "input": {
+        "text": "中文测试"
+      },
+      "output": {
+        "ok": true,
+        "codePoints": 4,
+        "utf16": 4,
+        "chars": 4,
+        "spaces": 0,
+        "words": 1,
+        "han": 4,
+        "lines": 1,
+        "bytes": 12,
+        "err": null
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devCharCount#306",
+      "input": {
+        "text": "🐱🐶 emoji"
+      },
+      "output": {
+        "ok": true,
+        "codePoints": 8,
+        "utf16": 10,
+        "chars": 7,
+        "spaces": 1,
+        "words": 2,
+        "han": 0,
+        "lines": 1,
+        "bytes": 14,
+        "err": null
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devCharCount#307",
+      "input": {
+        "text": "a\nb\nc"
+      },
+      "output": {
+        "ok": true,
+        "codePoints": 5,
+        "utf16": 5,
+        "chars": 3,
+        "spaces": 2,
+        "words": 3,
+        "han": 0,
+        "lines": 3,
+        "bytes": 5,
+        "err": null
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devCharCount#308",
+      "input": {
+        "text": ""
+      },
+      "output": {
+        "ok": true,
+        "codePoints": 0,
+        "utf16": 0,
+        "chars": 0,
+        "spaces": 0,
+        "words": 0,
+        "han": 0,
+        "lines": 0,
+        "bytes": 0,
+        "err": null
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devCharCount#309",
+      "input": {
+        "text": "   "
+      },
+      "output": {
+        "ok": true,
+        "codePoints": 3,
+        "utf16": 3,
+        "chars": 0,
+        "spaces": 3,
+        "words": 0,
+        "han": 0,
+        "lines": 1,
+        "bytes": 3,
+        "err": null
+      },
+      "kind": "normal"
+    },
+    {
+      "id": "kit/devCharCount#310",
+      "input": {
+        "text": "混合 mixed 文本"
+      },
+      "output": {
+        "ok": true,
+        "codePoints": 11,
+        "utf16": 11,
+        "chars": 9,
+        "spaces": 2,
+        "words": 3,
+        "han": 4,
+        "lines": 1,
+        "bytes": 19,
+        "err": null
+      },
+      "kind": "normal"
+    }
+  ]
+}
