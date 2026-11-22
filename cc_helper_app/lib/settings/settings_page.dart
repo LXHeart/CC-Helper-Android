@@ -16,6 +16,12 @@
 //   · 单位切换 = **显示换算不重算**（B1.2/B1.7 / AUX-AC-04）；
 //   · 失败**就地报错**，不用成功提示假装（OV-2 / design-spec §3.4）；
 //   · 「使用数据」开关**不出现**（OQ-12：不虚设）。
+//
+// 【D-B3-05 · 就地反馈锚定到触发操作的那一行】
+//   批 3 走查发现：成功提示固定渲染在**通知组末尾** → 跨组操作（显示单位 /
+//   主题 / 语言…）的反馈落在视口上方，**看不见**。现在反馈由组构建器传入
+//   **行锚点**（`组 id.行 id`），渲染在**触发操作的那一行下方** → 反馈与
+//   操作在**同一视口**，不滚动也能看见（主题行同路径一并修）。
 // ============================================================================
 
 import 'package:flutter/services.dart';
@@ -33,6 +39,21 @@ import 'settings_controller.dart';
 import 'settings_models.dart';
 import 'settings_widgets.dart';
 
+/// 组内的一行（**带行 id** → 就地反馈的锚点；D-B3-05）。
+///
+/// ⚠️ 之所以给行编号：设置页的反馈**贴在触发操作的那一行下方**（D-B3-05），
+///   锚点 = `组 id.行 id`（组 id 见各组构建器）。
+class _Row {
+  /// 构造一行。
+  const _Row(this.id, this.widget);
+
+  /// 行 id（**组内唯一**；锚点 = `组 id.行 id`）。
+  final String id;
+
+  /// 行控件。
+  final Widget widget;
+}
+
 /// 设置页（**八分组**）。
 class SettingsPage extends ConsumerStatefulWidget {
   /// 构造设置页。
@@ -43,17 +64,15 @@ class SettingsPage extends ConsumerStatefulWidget {
 }
 
 class _SettingsPageState extends ConsumerState<SettingsPage> {
-  /// 通知组的就地错误行（**失败不假报成功**；OV-2）。
-  String? _actionError;
+  /// 就地反馈的**锚点**（`组 id.行 id`）——反馈贴在**触发操作的那一行下方**
+  /// （D-B3-05：跨组操作的提示必须落在**操作行所在视口**里）。
+  String? _feedbackAnchor;
 
-  /// 通知组的就地说明行。
-  String? _actionNote;
+  /// 就地反馈文本（成功说明 / 失败原因；null = 本次没有要显示的反馈）。
+  String? _feedbackText;
 
-  /// 数据组的就地错误行。
-  String? _dataError;
-
-  /// 数据组的就地说明行。
-  String? _dataNote;
+  /// 就地反馈是否走危险色（失败原因行；OV-2 不用成功提示假装）。
+  bool _feedbackDanger = false;
 
   /// 本地动作是否在跑（**防重复操作**）。
   bool _busy = false;
@@ -157,33 +176,42 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
       title: 'AI 能力',
       note: '密钥只保存在这台设备上，不进导出备份、不进日志。'
           '系统自动备份也已把它排除在外——恢复到新设备或重装后需要重新配置。',
-      children: <Widget>[
-        SettingsRow(
-          title: '模型密钥',
-          description: state.keyConfigured ? '已配置' : '未配置 · 对话能力需要先配置密钥',
-          valueText: state.keyConfigured ? state.keyMask : '未配置',
+      children: _rows('ai', <_Row>[
+        _Row(
+          'key',
+          SettingsRow(
+            title: '模型密钥',
+            description: state.keyConfigured ? '已配置' : '未配置 · 对话能力需要先配置密钥',
+            valueText: state.keyConfigured ? state.keyMask : '未配置',
+          ),
         ),
-        SettingsRow(
-          title: state.keyConfigured ? '更换密钥' : '输入密钥',
-          description: '保存后对话界面会退出降级引导态',
-          onTap: _busy ? null : () => _editKey(state),
-          trailing: Text(
-            state.keyConfigured ? '更换' : '输入',
-            style: TextStyle(
-              fontSize: AppFontScale.bodySmall.size,
-              fontWeight: FontWeight.w600,
-              color: tokens.color('primary-deep'),
+        _Row(
+          'editKey',
+          SettingsRow(
+            title: state.keyConfigured ? '更换密钥' : '输入密钥',
+            description: '保存后对话界面会退出降级引导态',
+            onTap: _busy ? null : () => _editKey(state),
+            trailing: Text(
+              state.keyConfigured ? '更换' : '输入',
+              style: TextStyle(
+                fontSize: AppFontScale.bodySmall.size,
+                fontWeight: FontWeight.w600,
+                color: tokens.color('primary-deep'),
+              ),
             ),
           ),
         ),
         if (state.keyConfigured)
-          SettingsRow(
-            title: '清除密钥',
-            description: '清除后对话进入降级引导态',
-            danger: true,
-            onTap: _busy ? null : _clearKey,
+          _Row(
+            'clearKey',
+            SettingsRow(
+              title: '清除密钥',
+              description: '清除后对话进入降级引导态',
+              danger: true,
+              onTap: _busy ? null : _clearKey,
+            ),
           ),
-      ],
+      ]),
     );
   }
 
@@ -201,6 +229,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     if (!mounted || entered == null || entered.isEmpty) return;
     await _runAction(
       () => ref.read(settingsProvider.notifier).saveKey(entered),
+      anchor: 'ai.editKey',
       successNote: '密钥已保存。',
     );
   }
@@ -220,6 +249,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     if (!mounted || !confirmed) return;
     await _runAction(
       () => ref.read(settingsProvider.notifier).clearKey(),
+      anchor: 'ai.clearKey',
       successNote: '密钥已清除。',
     );
   }
@@ -230,68 +260,115 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
   Widget _notifyGroup(AppTokenSet tokens, SettingsState state) {
     return SettingsGroup(
       title: '通知',
-      children: <Widget>[
-        SettingsRow(
-          title: '到期提醒',
-          description: '关闭后不再推送到期提醒与补报',
-          trailing: _switch(
-            tokens,
-            value: state.notifyEnabled,
-            onChanged: (bool value) => _runAction(
-              () => ref.read(settingsProvider.notifier).setNotifyEnabled(value),
+      children: _rows('notify', <_Row>[
+        _Row(
+          'reminder',
+          SettingsRow(
+            title: '到期提醒',
+            description: '关闭后不再推送到期提醒与补报',
+            trailing: _switch(
+              tokens,
+              value: state.notifyEnabled,
+              onChanged: (bool value) => _runAction(
+                () => ref.read(settingsProvider.notifier).setNotifyEnabled(value),
+                anchor: 'notify.reminder',
+              ),
             ),
           ),
         ),
-        SettingsRow(
-          title: '免打扰时段',
-          description: '时段内静默，解除后按下一个扫描窗口送达',
-          valueText: '${state.dndStart}–${state.dndEnd}',
-          onTap: _busy ? null : () => _editDndWindow(state),
+        _Row(
+          'dndWindow',
+          SettingsRow(
+            title: '免打扰时段',
+            description: '时段内静默，解除后按下一个扫描窗口送达',
+            valueText: '${state.dndStart}–${state.dndEnd}',
+            onTap: _busy ? null : () => _editDndWindow(state),
+          ),
         ),
-        SettingsRow(
-          title: '免打扰开关',
-          description: '开启后按上面的时段静默',
-          trailing: _switch(
-            tokens,
-            value: state.dndEnabled,
-            onChanged: (bool value) => _runAction(
-              () => ref.read(settingsProvider.notifier).setDndEnabled(value),
+        _Row(
+          'dnd',
+          SettingsRow(
+            title: '免打扰开关',
+            description: '开启后按上面的时段静默',
+            trailing: _switch(
+              tokens,
+              value: state.dndEnabled,
+              onChanged: (bool value) => _runAction(
+                () => ref.read(settingsProvider.notifier).setDndEnabled(value),
+                anchor: 'notify.dnd',
+              ),
             ),
           ),
         ),
-        SettingsRow(
-          title: '今日简报',
-          description: '每个自然日的首次进入给一份本地汇总',
-          trailing: _switch(
-            tokens,
-            value: state.briefingEnabled,
-            onChanged: (bool value) => _runAction(
-              () => ref.read(settingsProvider.notifier).setBriefingEnabled(value),
+        _Row(
+          'briefing',
+          SettingsRow(
+            title: '今日简报',
+            description: '每个自然日的首次进入给一份本地汇总',
+            trailing: _switch(
+              tokens,
+              value: state.briefingEnabled,
+              onChanged: (bool value) => _runAction(
+                () => ref.read(settingsProvider.notifier).setBriefingEnabled(value),
+                anchor: 'notify.briefing',
+              ),
             ),
           ),
         ),
-        SettingsRow(
-          title: '系统通知权限',
-          description: '未允许时收不到通知（提醒数据仍照常记录）',
-          valueText: '查看',
-          onTap: _busy ? null : _openNotificationSettings,
+        _Row(
+          'permission',
+          SettingsRow(
+            title: '系统通知权限',
+            description: '未允许时收不到通知（提醒数据仍照常记录）',
+            valueText: '查看',
+            onTap: _busy ? null : _openNotificationSettings,
+          ),
         ),
-        SettingsRow(
-          title: '准时提醒',
-          description: '可选增强：到点准时送达；未授权仍按当日送达',
-          valueText: '去授权',
-          onTap: _busy ? null : _openExactAlarmSettings,
+        _Row(
+          'exactAlarm',
+          SettingsRow(
+            title: '准时提醒',
+            description: '可选增强：到点准时送达；未授权仍按当日送达',
+            valueText: '去授权',
+            onTap: _busy ? null : _openExactAlarmSettings,
+          ),
         ),
-        if (_actionError != null)
-          _note(_actionError!, danger: true)
-        else if (_actionNote != null)
-          _note(_actionNote!),
-      ],
+      ]),
     );
   }
 
-  /// 就地说明 / 错误行。
-  Widget _note(String text, {bool danger = false}) {
+  /// 组内行 + **就地反馈**（**反馈贴在触发操作的那一行下方**；D-B3-05）。
+  ///
+  /// · 锚点命中本组某一行 → 紧跟该行（**操作行所在视口内可见**，不滚到别处）；
+  /// · 锚点就是本组（组级反馈）→ 落在组末尾；
+  /// · 锚点在别的组 → 本组**不显示**（跨组提示的老毛病不许复现）。
+  List<Widget> _rows(String groupId, List<_Row> rows) {
+    final anchor = _feedbackAnchor;
+    final text = _feedbackText;
+    if (anchor == null || text == null) {
+      return rows.map((row) => row.widget).toList();
+    }
+    final out = <Widget>[];
+    var placed = false;
+    for (final row in rows) {
+      if (anchor == '$groupId.${row.id}') {
+        placed = true;
+        out.add(
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[row.widget, _feedbackBlock()],
+          ),
+        );
+        continue;
+      }
+      out.add(row.widget);
+    }
+    if (!placed && anchor == groupId) out.add(_feedbackBlock());
+    return out;
+  }
+
+  /// 就地反馈块（**贴在行下**；失败走危险色，成功给事实说明）。
+  Widget _feedbackBlock() {
     return Padding(
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.sp4,
@@ -299,7 +376,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
         AppSpacing.sp4,
         AppSpacing.sp4,
       ),
-      child: SettingsNoteText(text: text, danger: danger),
+      child: SettingsNoteText(text: _feedbackText ?? '', danger: _feedbackDanger),
     );
   }
 
@@ -319,6 +396,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     if (!mounted || end == null) return;
     await _runAction(
       () => ref.read(settingsProvider.notifier).setDndWindow(start, end),
+      anchor: 'notify.dndWindow',
       successNote: '免打扰时段已更新。',
     );
   }
@@ -328,10 +406,11 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     final opened = await NotificationPermission.openNotificationSettings();
     if (!mounted) return;
     setState(() {
-      _actionError = opened
-          ? null
+      _feedbackAnchor = 'notify.permission';
+      _feedbackDanger = !opened;
+      _feedbackText = opened
+          ? '已跳到系统通知设置。'
           : '没能跳到系统通知设置。请手动到「设置 → 应用 → CC Helper → 通知」里打开。';
-      _actionNote = opened ? '已跳到系统通知设置。' : null;
     });
   }
 
@@ -340,8 +419,9 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     final opened = await NotificationPermission.openExactAlarmSettings();
     if (!mounted) return;
     setState(() {
-      _actionError = opened ? null : NotificationPermission.manualPathHint;
-      _actionNote = opened ? '已跳到系统授权页。' : null;
+      _feedbackAnchor = 'notify.exactAlarm';
+      _feedbackDanger = !opened;
+      _feedbackText = opened ? '已跳到系统授权页。' : NotificationPermission.manualPathHint;
     });
   }
 
@@ -351,32 +431,44 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
   Widget _weightGroup(AppTokenSet tokens, SettingsState state) {
     return SettingsGroup(
       title: '瘦了么',
-      children: <Widget>[
-        SettingsRow(
-          title: '显示单位',
-          description: '历史记录不重算，按新单位换算显示',
-          valueText: weightUnitLabel(state.weightUnit),
-          onTap: _busy ? null : () => _editWeightUnit(state),
+      children: _rows('weight', <_Row>[
+        _Row(
+          'unit',
+          SettingsRow(
+            title: '显示单位',
+            description: '历史记录不重算，按新单位换算显示',
+            valueText: weightUnitLabel(state.weightUnit),
+            onTap: _busy ? null : () => _editWeightUnit(state),
+          ),
         ),
-        SettingsRow(
-          title: '身高',
-          valueText:
-              state.heightCm == null ? '未设置' : '${state.heightCm!.toStringAsFixed(0)} 厘米',
-          onTap: _busy ? null : () => _editHeight(state),
+        _Row(
+          'height',
+          SettingsRow(
+            title: '身高',
+            valueText:
+                state.heightCm == null ? '未设置' : '${state.heightCm!.toStringAsFixed(0)} 厘米',
+            onTap: _busy ? null : () => _editHeight(state),
+          ),
         ),
-        SettingsRow(
-          title: '目标体重',
-          valueText: state.targetWeightKg == null
-              ? '未设置'
-              : '${state.targetWeightKg!.toStringAsFixed(1)} 公斤',
-          onTap: _busy ? null : () => _editTargetWeight(state),
+        _Row(
+          'targetWeight',
+          SettingsRow(
+            title: '目标体重',
+            valueText: state.targetWeightKg == null
+                ? '未设置'
+                : '${state.targetWeightKg!.toStringAsFixed(1)} 公斤',
+            onTap: _busy ? null : () => _editTargetWeight(state),
+          ),
         ),
-        SettingsRow(
-          title: '目标日期',
-          valueText: state.targetDate ?? '未设置',
-          onTap: _busy ? null : () => _editTargetDate(state),
+        _Row(
+          'targetDate',
+          SettingsRow(
+            title: '目标日期',
+            valueText: state.targetDate ?? '未设置',
+            onTap: _busy ? null : () => _editTargetDate(state),
+          ),
         ),
-      ],
+      ]),
     );
   }
 
@@ -393,6 +485,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     if (!mounted || picked == null || picked == state.weightUnit) return;
     await _runAction(
       () => ref.read(settingsProvider.notifier).setWeightUnit(picked),
+      anchor: 'weight.unit',
       successNote: '显示单位已切换为${weightUnitLabel(picked)}（历史记录未重算）。',
     );
   }
@@ -410,17 +503,19 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     if (entered.isEmpty) {
       await _runAction(
         () => ref.read(settingsProvider.notifier).setHeightCm(null),
+        anchor: 'weight.height',
         successNote: '身高已清除。',
       );
       return;
     }
     final value = double.tryParse(entered);
     if (value == null || value <= 0) {
-      _setError('身高得是一个大于 0 的数字（厘米）。');
+      _setError('身高得是一个大于 0 的数字（厘米）。', anchor: 'weight.height');
       return;
     }
     await _runAction(
       () => ref.read(settingsProvider.notifier).setHeightCm(value),
+      anchor: 'weight.height',
       successNote: '身高已保存。',
     );
   }
@@ -438,17 +533,19 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     if (entered.isEmpty) {
       await _runAction(
         () => ref.read(settingsProvider.notifier).setTargetWeightKg(null),
+        anchor: 'weight.targetWeight',
         successNote: '目标体重已清除。',
       );
       return;
     }
     final value = double.tryParse(entered);
     if (value == null || value <= 0) {
-      _setError('目标体重得是一个大于 0 的数字（公斤）。');
+      _setError('目标体重得是一个大于 0 的数字（公斤）。', anchor: 'weight.targetWeight');
       return;
     }
     await _runAction(
       () => ref.read(settingsProvider.notifier).setTargetWeightKg(value),
+      anchor: 'weight.targetWeight',
       successNote: '目标体重已保存。',
     );
   }
@@ -459,6 +556,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     if (!mounted || picked == null) return;
     await _runAction(
       () => ref.read(settingsProvider.notifier).setTargetDate(picked),
+      anchor: 'weight.targetDate',
       successNote: '目标日期已保存。',
     );
   }
@@ -469,14 +567,17 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
   Widget _expiryGroup(AppTokenSet tokens, SettingsState state) {
     return SettingsGroup(
       title: '保质期',
-      children: <Widget>[
-        SettingsRow(
-          title: '临期阈值',
-          description: '剩余天数不超过这个数就算「即将到期」',
-          valueText: '${state.threshold} 天',
-          onTap: _busy ? null : () => _editThreshold(state),
+      children: _rows('expiry', <_Row>[
+        _Row(
+          'threshold',
+          SettingsRow(
+            title: '临期阈值',
+            description: '剩余天数不超过这个数就算「即将到期」',
+            valueText: '${state.threshold} 天',
+            onTap: _busy ? null : () => _editThreshold(state),
+          ),
         ),
-      ],
+      ]),
     );
   }
 
@@ -492,6 +593,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     if (!mounted || picked == null || picked == state.threshold) return;
     await _runAction(
       () => ref.read(settingsProvider.notifier).setThreshold(picked),
+      anchor: 'expiry.threshold',
       successNote: '临期阈值已改为 $picked 天。',
     );
   }
@@ -503,14 +605,17 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     final mode = ref.watch(appThemeModeProvider);
     return SettingsGroup(
       title: '显示',
-      children: <Widget>[
-        SettingsRow(
-          title: '主题',
-          description: '跟随系统时随系统深浅色自动切换',
-          valueText: _themeLabel(mode),
-          onTap: _busy ? null : () => _editTheme(mode),
+      children: _rows('display', <_Row>[
+        _Row(
+          'theme',
+          SettingsRow(
+            title: '主题',
+            description: '跟随系统时随系统深浅色自动切换',
+            valueText: _themeLabel(mode),
+            onTap: _busy ? null : () => _editTheme(mode),
+          ),
         ),
-      ],
+      ]),
     );
   }
 
@@ -527,6 +632,11 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
   }
 
   /// 主题三档（**选中即生效**；design-spec §3.3）。
+  ///
+  /// ⚠️ **即时生效**（AUX-AC-16）：`setMode` 同步改状态 → `MaterialApp` 立刻
+  ///   按新档重绘（不重启、不退出重进）；档位同时落**轻偏好独立键**
+  ///   → 重启后保持（AUX-AC-18）。
+  /// ⚠️ 提示**贴在主题行下方**（D-B3-05）：不落到别的组去。
   Future<void> _editTheme(AppThemeMode mode) async {
     final picked = await showSettingsChoice<AppThemeMode>(
       context,
@@ -536,10 +646,12 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
       labelOf: _themeLabel,
     );
     if (!mounted || picked == null || picked == mode) return;
-    ref.read(appThemeModeProvider.notifier).setMode(picked);
+    await ref.read(appThemeModeProvider.notifier).setMode(picked);
+    if (!mounted) return;
     setState(() {
-      _actionError = null;
-      _actionNote = '主题已切到${_themeLabel(picked)}。';
+      _feedbackAnchor = 'display.theme';
+      _feedbackDanger = false;
+      _feedbackText = '主题已切到${_themeLabel(picked)}。';
     });
   }
 
@@ -549,14 +661,17 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
   Widget _languageGroup(AppTokenSet tokens, SettingsState state) {
     return SettingsGroup(
       title: '语言',
-      children: <Widget>[
-        SettingsRow(
-          title: '界面语言',
-          description: '对话语言跟随界面语言；会话里临时换语言只对当次有效',
-          valueText: state.language.label,
-          onTap: _busy ? null : () => _editLanguage(state),
+      children: _rows('language', <_Row>[
+        _Row(
+          'interface',
+          SettingsRow(
+            title: '界面语言',
+            description: '对话语言跟随界面语言；会话里临时换语言只对当次有效',
+            valueText: state.language.label,
+            onTap: _busy ? null : () => _editLanguage(state),
+          ),
         ),
-      ],
+      ]),
     );
   }
 
@@ -572,6 +687,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     if (!mounted || picked == null || picked == state.language) return;
     await _runAction(
       () => ref.read(settingsProvider.notifier).setLanguage(picked),
+      anchor: 'language.interface',
       successNote: '界面语言已切换。',
     );
   }
@@ -583,44 +699,58 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     return SettingsGroup(
       title: '数据',
       note: '清空都不可撤销，会先请你确认；取消则什么都不改。',
-      children: <Widget>[
-        SettingsRow(
-          title: '导出 App 备份',
-          description: 'JSON 信封含物品 / 账目 / 待办 / 体重与偏好；不含密钥',
-          valueText: '导出',
-          onTap: _busy ? null : _exportBackup,
+      children: _rows('data', <_Row>[
+        _Row(
+          'export',
+          SettingsRow(
+            title: '导出 App 备份',
+            description: 'JSON 信封含物品 / 账目 / 待办 / 体重与偏好；不含密钥',
+            valueText: '导出',
+            onTap: _busy ? null : _exportBackup,
+          ),
         ),
-        SettingsRow(
-          title: '清空账目',
-          danger: true,
-          onTap: _busy ? null : () => _clearModule(ClearScope.ledger),
+        _Row(
+          'clearLedger',
+          SettingsRow(
+            title: '清空账目',
+            danger: true,
+            onTap: _busy ? null : () => _clearModule(ClearScope.ledger),
+          ),
         ),
-        SettingsRow(
-          title: '清除已完成待办',
-          danger: true,
-          onTap: _busy ? null : () => _clearModule(ClearScope.completedTodos),
+        _Row(
+          'clearCompletedTodos',
+          SettingsRow(
+            title: '清除已完成待办',
+            danger: true,
+            onTap: _busy ? null : () => _clearModule(ClearScope.completedTodos),
+          ),
         ),
-        SettingsRow(
-          title: '清空物品',
-          danger: true,
-          onTap: _busy ? null : () => _clearModule(ClearScope.items),
+        _Row(
+          'clearItems',
+          SettingsRow(
+            title: '清空物品',
+            danger: true,
+            onTap: _busy ? null : () => _clearModule(ClearScope.items),
+          ),
         ),
-        SettingsRow(
-          title: '清空体重记录',
-          danger: true,
-          onTap: _busy ? null : () => _clearModule(ClearScope.weights),
+        _Row(
+          'clearWeights',
+          SettingsRow(
+            title: '清空体重记录',
+            danger: true,
+            onTap: _busy ? null : () => _clearModule(ClearScope.weights),
+          ),
         ),
-        SettingsRow(
-          title: '清空全部数据',
-          description: '含四模块数据、密钥与临时态',
-          danger: true,
-          onTap: _busy ? null : _clearAll,
+        _Row(
+          'clearAll',
+          SettingsRow(
+            title: '清空全部数据',
+            description: '含四模块数据、密钥与临时态',
+            danger: true,
+            onTap: _busy ? null : _clearAll,
+          ),
         ),
-        if (_dataError != null)
-          _note(_dataError!, danger: true)
-        else if (_dataNote != null)
-          _note(_dataNote!),
-      ],
+      ]),
     );
   }
 
@@ -632,8 +762,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     );
     setState(() {
       _busy = true;
-      _dataError = null;
-      _dataNote = null;
+      _clearFeedback();
     });
     var outcome = await ops.exportBackup();
     if (outcome.ok) {
@@ -648,10 +777,11 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     if (!mounted) return;
     setState(() {
       _busy = false;
-      _dataError = outcome.reason;
-      _dataNote = outcome.ok
+      _feedbackAnchor = 'data.export';
+      _feedbackDanger = !outcome.ok;
+      _feedbackText = outcome.ok
           ? '已导出备份（${exportJsonLength(outcome.json ?? '')} 字节）并复制到剪贴板；备份不含密钥。'
-          : null;
+          : outcome.reason;
     });
   }
 
@@ -680,15 +810,17 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     );
     setState(() {
       _busy = true;
-      _dataError = null;
-      _dataNote = null;
+      _clearFeedback();
     });
     final outcome = await ops.clearModule(scope);
     if (!mounted) return;
     setState(() {
       _busy = false;
-      _dataError = outcome.ok ? null : (outcome.reason ?? '清空没完成。');
-      _dataNote = outcome.ok ? _clearDoneNote(scope, outcome.removed) : null;
+      _feedbackAnchor = 'data.${_clearScopeId(scope)}';
+      _feedbackDanger = !outcome.ok;
+      _feedbackText = outcome.ok
+          ? _clearDoneNote(scope, outcome.removed)
+          : (outcome.reason ?? '清空没完成。');
     });
     if (outcome.ok) await ref.read(settingsProvider.notifier).reload();
   }
@@ -712,17 +844,31 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     );
     setState(() {
       _busy = true;
-      _dataError = null;
-      _dataNote = null;
+      _clearFeedback();
     });
     final outcome = await ops.clearAll();
     if (!mounted) return;
     setState(() {
       _busy = false;
-      _dataError = outcome.ok ? null : (outcome.reason ?? '清空没完成。');
-      _dataNote = outcome.ok ? '已清空全部数据（含密钥）。' : null;
+      _feedbackAnchor = 'data.clearAll';
+      _feedbackDanger = !outcome.ok;
+      _feedbackText = outcome.ok ? '已清空全部数据（含密钥）。' : (outcome.reason ?? '清空没完成。');
     });
     if (outcome.ok) await ref.read(settingsProvider.notifier).reload();
+  }
+
+  /// 清空域的行 id（**就地反馈锚点**用；与组内行 id 一一对应）。
+  String _clearScopeId(ClearScope scope) {
+    switch (scope) {
+      case ClearScope.ledger:
+        return 'clearLedger';
+      case ClearScope.completedTodos:
+        return 'clearCompletedTodos';
+      case ClearScope.items:
+        return 'clearItems';
+      case ClearScope.weights:
+        return 'clearWeights';
+    }
   }
 
   /// 清空域的标题。
@@ -824,6 +970,11 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
   // ── 通用件 ────────────────────────────────────────────────────────────
 
   /// 开关（**选中态轨道主题化**；design-spec §3.2）。
+  ///
+  /// ⚠️ **批 4 · 暗色要点修正**（design-spec §7.3.3 开关）：关态按规范取
+  ///   轨道 `--surface-sunken` + 1dp `--line` 描边 + 滑块 `--text-2`。
+  ///   旧值（轨道 `track-bg` + 滑块 `surface`）在**暗色下几乎同色**
+  ///   （两色明度差可忽略 → 滑块看不见）→ 属暗色下的实缺陷。
   Widget _switch(
     AppTokenSet tokens, {
     required bool value,
@@ -832,23 +983,30 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     return Switch(
       value: value,
       onChanged: _busy ? null : onChanged,
+      // 选中：轨道 `--primary` + 滑块 `#FFFFFF`（深底纯白字豁免 V22）。
       activeThumbColor: tokens.color('chart-text'),
       activeTrackColor: tokens.color('primary'),
-      inactiveThumbColor: tokens.color('surface'),
-      inactiveTrackColor: tokens.color('track-bg'),
-      trackOutlineColor: WidgetStatePropertyAll<Color>(tokens.color('line-disabled')),
+      // 关态：轨道 `--surface-sunken` + 1dp `--line` 描边 + 滑块 `--text-2`。
+      inactiveThumbColor: tokens.color('text-2'),
+      inactiveTrackColor: tokens.color('surface-sunken'),
+      trackOutlineColor: WidgetStatePropertyAll<Color>(tokens.color('line')),
     );
   }
 
   /// 统一的写入通道（**失败就地报错，成功给事实提示**）。
+  ///
+  /// ⚠️ **D-B3-05 修复**：提示**贴在触发操作的那一行下方**（`anchor` =
+  ///   `组 id.行 id`），不再固定落在通知组末尾 → 跨组操作（显示单位 / 主题 /
+  ///   语言…）的反馈落在**操作行所在视口**里，看得见、不用往上翻。
+  /// ⚠️ 失败**就地报错**、不假报成功（OV-2）。
   Future<void> _runAction(
     Future<void> Function() action, {
+    required String anchor,
     String? successNote,
   }) async {
     setState(() {
       _busy = true;
-      _actionError = null;
-      _actionNote = null;
+      _clearFeedback();
     });
     await action();
     if (!mounted) return;
@@ -856,16 +1014,25 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     final error = state?.actionError;
     setState(() {
       _busy = false;
-      _actionError = error;
-      _actionNote = error == null ? successNote : null;
+      _feedbackAnchor = anchor;
+      _feedbackDanger = error != null;
+      _feedbackText = error ?? successNote;
     });
   }
 
-  /// 就地错误。
-  void _setError(String message) {
+  /// 就地错误（**贴在出错的那一行下方**；OV-2）。
+  void _setError(String message, {required String anchor}) {
     setState(() {
-      _actionError = message;
-      _actionNote = null;
+      _feedbackAnchor = anchor;
+      _feedbackDanger = true;
+      _feedbackText = message;
     });
+  }
+
+  /// 清掉当前反馈（**新动作开始前先清**，避免旧提示留在别的行上）。
+  void _clearFeedback() {
+    _feedbackAnchor = null;
+    _feedbackText = null;
+    _feedbackDanger = false;
   }
 }

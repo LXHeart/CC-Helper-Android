@@ -21,6 +21,7 @@ import 'package:cc_helper_app/agent/cards.dart';
 import 'package:cc_helper_app/agent/data_repositories.dart';
 import 'package:cc_helper_app/agent/domain_models.dart';
 import 'package:cc_helper_app/agent/in_memory_data.dart';
+import 'package:cc_helper_app/agent/date_utils.dart' show todayIso;
 import 'package:cc_helper_app/agent/kit_service.dart';
 import 'package:cc_helper_app/chat/chat_controller.dart';
 import 'package:cc_helper_app/chat/chat_state.dart';
@@ -38,6 +39,13 @@ Future<void> settle() async {
 
 void main() {
   test('规则接管已落库 → 重试 LLM 成功再调同一工具 → **只落一条**（TOOL-AC-21）', () async {
+    // ⚠️ **裁定 B（批 4 主理人）· 日期与规则兜底同源**：幂等业务身份键含
+    //   记账日期；规则兜底按 agent 层当天（`date_utils.todayIso()`→
+    //   `DateTime.now()`）记账——脚本 LLM 那笔**写死日历日期**会在真实
+    //   日历滚过后与规则笔不同日 → 双写消解不命中（TOOL-AC-21 假红）。
+    //   注意 agent 层时钟不走 `coreNow`（core 与 agent 两条时钟链），
+    //   钉 coreNow 无效 → 脚本侧改取同源当天，任何日历日恒同日。
+    final today = todayIso();
     final llm = ScriptedLlmClient(
       responses: <List<LlmEvent>>[
         // 第 1 次：网络失败 → 规则兜底接管。
@@ -47,7 +55,7 @@ void main() {
           'amount': 35.0,
           'category': '餐饮',
           'direction': 'out',
-          'date': '2026-11-22',
+          'date': today,
         }),
         // 第 3 次：工具结果回填后的续轮 → 给出文本答复。
         <LlmEvent>[const TextDelta('记好了'), const Done()],
@@ -93,11 +101,7 @@ void main() {
 
     // ③ 断言：**只有一条**记录。
     final afterRetry = await ledger.list();
-    expect(
-      afterRetry.length,
-      1,
-      reason: '双写消解：同一消息重试不得产生第二条业务记录（TOOL-AC-21）',
-    );
+    expect(afterRetry.length, 1, reason: '双写消解：同一消息重试不得产生第二条业务记录（TOOL-AC-21）');
 
     // ④ 第二次出的是**复述**卡片（带「没有重复落库」披露）。
     final cards = container
@@ -105,8 +109,10 @@ void main() {
         .entries
         .where((ChatEntry entry) => entry.card != null)
         .toList();
-    final disclosures =
-        cards.expand((entry) => entry.card!.disclosures).map((d) => d.text).join(' | ');
+    final disclosures = cards
+        .expand((entry) => entry.card!.disclosures)
+        .map((d) => d.text)
+        .join(' | ');
     expect(disclosures, contains('没有重复落库'));
   });
 
@@ -143,7 +149,9 @@ void main() {
   test('删除类工具走确认门：未同意前不删（CHAT-AC-11）', () async {
     final llm = ScriptedLlmClient(
       responses: <List<LlmEvent>>[
-        toolCallEvents('c1', 'expiry.delete', <String, Object>{'keyword': '牛奶'}),
+        toolCallEvents('c1', 'expiry.delete', <String, Object>{
+          'keyword': '牛奶',
+        }),
         <LlmEvent>[const TextDelta('请选一件'), const Done()],
       ],
     );
@@ -151,9 +159,24 @@ void main() {
       ledger: InMemoryLedgerRepository(),
       expiry: InMemoryExpiryRepository(
         items: <ExpiryRecord>[
-          const ExpiryRecord(id: 'E1', name: '牛奶', categoryId: 'c_food', categoryName: '食品'),
-          const ExpiryRecord(id: 'E2', name: '牛奶', categoryId: 'c_daily', categoryName: '日用'),
-          const ExpiryRecord(id: 'E3', name: '牛奶', categoryId: 'c_other', categoryName: '其他'),
+          const ExpiryRecord(
+            id: 'E1',
+            name: '牛奶',
+            categoryId: 'c_food',
+            categoryName: '食品',
+          ),
+          const ExpiryRecord(
+            id: 'E2',
+            name: '牛奶',
+            categoryId: 'c_daily',
+            categoryName: '日用',
+          ),
+          const ExpiryRecord(
+            id: 'E3',
+            name: '牛奶',
+            categoryId: 'c_other',
+            categoryName: '其他',
+          ),
         ],
       ),
       todo: InMemoryTodoRepository(),

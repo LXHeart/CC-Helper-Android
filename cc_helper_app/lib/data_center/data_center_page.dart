@@ -10,6 +10,7 @@
 // ============================================================================
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show ProviderOrFamily;
 import 'package:material_ui/material_ui.dart';
 
 import '../tokens/app_tokens.dart';
@@ -36,7 +37,12 @@ class DataCenterPage extends ConsumerWidget {
             if (read.failed) {
               return DataCenterErrorState(
                 message: read.error!,
-                onRetry: () => ref.invalidate(dataCenterCountsProvider),
+                // ⚠️ **业务失败态** → 走共享助手（**先重读盘、后失效重算**；
+                //   D-B3-01：重试必须真正触达磁盘）。
+                onRetry: () => reloadStorageAndRefresh(
+                  ref,
+                  <ProviderOrFamily>[dataCenterCountsProvider],
+                ),
               );
             }
             return _buildEntries(context, tokens, read.value!);
@@ -44,6 +50,7 @@ class DataCenterPage extends ConsumerWidget {
           loading: () => const DataCenterSkeleton(rows: 4),
           error: (Object error, StackTrace stack) => DataCenterErrorState(
             message: '数据中心读取失败',
+            // ⚠️ **框架级异常**（非业务失败态）→ 保持**纯 invalidate**（不重读盘）。
             onRetry: () => ref.invalidate(dataCenterCountsProvider),
           ),
         ),

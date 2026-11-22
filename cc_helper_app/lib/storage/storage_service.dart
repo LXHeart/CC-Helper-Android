@@ -28,6 +28,8 @@
 
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
+
 import '../core_logic/core/core.dart';
 import '../core_logic/todo/todo.dart';
 import '../core_logic/weight/weight.dart';
@@ -36,6 +38,23 @@ import 'maintenance_gate.dart';
 import 'migrate.dart';
 import 'queue.dart';
 import 'raw_store.dart';
+
+/// 存储追踪开关（**编译期常量**；`--dart-define=kStorageTrace=true` 才开）。
+///
+/// ⚠️ **默认全静**：不开时所有探针**一行都不输出**（release 也不噪声）。
+/// ⚠️ **只在复跑取证时开**（D-B3-04 归因；架构裁定 §2.3）。
+const bool kStorageTraceEnabled = bool.fromEnvironment('kStorageTrace');
+
+/// 门控追踪输出（**一行一条**；经 `adb logcat -s flutter` 采集）。
+///
+/// ⚠️ **用 [debugPrint] 不用 `print`**（裁定 §2.3：`print` 在 release AOT 里不受控）。
+void storageTrace(String tag, String message) {
+  if (!kStorageTraceEnabled) return;
+  debugPrint('[storage-trace][$tag] $message');
+}
+
+/// 信封里某个集合的长度（**读不出来 → -1**；探针用）。
+int _traceLen(Object? raw) => raw is List ? raw.length : -1;
 
 /// 存储键常量（与小程序一致，不新造）。
 class StorageKeys2 {
@@ -533,6 +552,7 @@ class StorageService {
       }
       final finalDb = migrated.db!;
       _readState = 'ok';
+      storageTrace('P1', 'setDB@loadNow-ok id=${identityHashCode(finalDb)} weights=${_traceLen(finalDb['weights'])} ledgerEntries=${_traceLen(finalDb['ledgerEntries'])} items=${_traceLen(finalDb['items'])}');
       setDB(finalDb);
       return StorageReadState(
         state: _readState,
@@ -572,7 +592,10 @@ class StorageService {
     final migrated = await migrator.migrate(fresh);
     final finalFresh = migrated.ok ? migrated.db! : fresh;
     _readState = corrupted ? 'corrupted' : 'empty';
-    if (!corrupted) setDB(finalFresh);
+    if (!corrupted) {
+      storageTrace('P1', 'setDB@loadNow-empty id=${identityHashCode(finalFresh)} weights=${_traceLen(finalFresh['weights'])} ledgerEntries=${_traceLen(finalFresh['ledgerEntries'])} items=${_traceLen(finalFresh['items'])}');
+      setDB(finalFresh);
+    }
     return StorageReadState(
       state: _readState,
       writable: canWrite,
@@ -592,6 +615,7 @@ class StorageService {
     final recoveryDb = res.db ?? coreDefaults();
     final written = await rawStore.write(StorageKeys2.main, jsonEncode(recoveryDb));
     if (!written) return res;
+    storageTrace('P1', 'setDB@recoverCorrupted id=${identityHashCode(recoveryDb)} weights=${_traceLen(recoveryDb['weights'])} ledgerEntries=${_traceLen(recoveryDb['ledgerEntries'])} items=${_traceLen(recoveryDb['items'])}');
     setDB(recoveryDb);
     everAdded = 0;
     _readState = 'ok';
@@ -763,7 +787,9 @@ class StorageService {
   /// ⚠️ **只回滚，不弹提示**：提示由调用方决定（照搬 JS：兑现值为假 → 静默回滚；
   ///   抛异常 / 承诺被拒 → 回滚 + 失败提示）。
   void _rollback(String snapshot, int everBefore, bool favBefore) {
-    setDB(jsonDecode(snapshot) as Map<String, dynamic>);
+    final restored = jsonDecode(snapshot) as Map<String, dynamic>;
+    storageTrace('P1', 'setDB@rollback id=${identityHashCode(restored)} weights=${_traceLen(restored['weights'])} ledgerEntries=${_traceLen(restored['ledgerEntries'])} items=${_traceLen(restored['items'])}');
+    setDB(restored);
     everAdded = everBefore;
     favHintOff = favBefore;
   }
@@ -850,7 +876,7 @@ class StorageService {
 
     // 重置库（**items 归零，默认分类保留** → 清空后应用仍可用）。
     final db = getDB() ?? coreDefaults();
-    setDB(<String, dynamic>{
+    final cleared = <String, dynamic>{
       'schemaVersion': 5,
       'threshold': db['threshold'] ?? 7,
       'notify': db['notify'] ?? true,
@@ -867,7 +893,9 @@ class StorageService {
       'weights': <dynamic>[],
       'weightSettings': weightNormSettings(null),
       'ledgerEntries': <dynamic>[],
-    });
+    };
+    storageTrace('P1', 'setDB@clearAll id=${identityHashCode(cleared)} weights=${_traceLen(cleared['weights'])} ledgerEntries=${_traceLen(cleared['ledgerEntries'])} items=${_traceLen(cleared['items'])}');
+    setDB(cleared);
     everAdded = 0;
     favHintOff = false;
     _readState = 'empty';

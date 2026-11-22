@@ -16,8 +16,9 @@
 //   `MaterialApp.theme = buildTheme(light)`、`darkTheme = buildTheme(dark)`、
 //   `themeMode ↔ ThemeMode.system/light/dark` **三值一一对应**（产品三档 = Flutter 内建）。
 //
-// ⚠️ 批 0 只落**骨架**：buildTheme 按令牌填充基础色板，三档状态机以 Riverpod
-//    notifier 承载但**状态迁移逻辑留待批 4**（计划 §4 批 4「深色三档 + 主题全量」）。
+// ⚠️ 批 4 补：三档状态机本体（Notifier + 偏好持久化 + 冷启动初值注入）在
+//    `app.dart`（`AppThemeModeNotifier` / `appThemeModeProvider`），本文件只留
+//    **档位枚举 + effective 解析 + ThemeData 构建**。
 // ============================================================================
 
 import 'package:material_ui/material_ui.dart';
@@ -48,6 +49,17 @@ enum AppThemeMode {
         ThemeMode.light => AppThemeMode.light,
         ThemeMode.dark => AppThemeMode.dark,
       };
+
+  /// 由**偏好串**转回（**脏值 / 空值 = 跟随系统**；AUX-AC-15 的默认档）。
+  ///
+  /// ⚠️ 不猜、不抛：偏好里的陌生串一律回落默认档（与
+  ///   `InterfaceLanguage.fromCode` 同构），避免脏偏好把界面卡住。
+  static AppThemeMode fromName(String? name) {
+    for (final mode in AppThemeMode.values) {
+      if (mode.name == name) return mode;
+    }
+    return AppThemeMode.system;
+  }
 }
 
 /// 按亮度解析 effective 主题（跟随档实时取 platformBrightness）。
@@ -69,6 +81,12 @@ ThemeData buildTheme(AppTokenSet tokens) {
     onPrimary: tokens.color('chart-text'),
     surface: tokens.color('surface'),
     onSurface: tokens.color('text'),
+    // ⚠️ **批 4 主理人裁定（面底对齐令牌）**：AlertDialog / TimePicker 等 M3
+    //   组件的默认面底取 `surfaceContainerHigh`——不覆盖时是 seed 派生色
+    //   （带紫调、脱离令牌体系；实测值见批 4 交付文档 DELIVERY §六.2）。
+    //   design-spec §7.3.3 要求面底 `--surface` → 统一对齐（主理人核收
+    //   client-theme-b4 交付时裁定落地，非席位遗漏）。
+    surfaceContainerHigh: tokens.color('surface'),
     error: tokens.color('danger'),
     onError: tokens.color('chart-text'),
     outline: tokens.color('line-input'),
@@ -83,6 +101,17 @@ ThemeData buildTheme(AppTokenSet tokens) {
     dividerColor: tokens.color('line'),
     splashColor: tokens.mask('mask'),
     highlightColor: tokens.mask('mask'),
+    // ⚠️ **批 4 主理人裁定（对话框对齐令牌）**：design-spec §7.3.3「强确认
+    //   对话框：面底 `--surface` + 1dp `--line` 描边」+ §3.1 密钥输入对话框
+    //   r-md 圆角。不落 dialogTheme 时 AlertDialog 用 M3 默认（seed 派生面
+    //   底 + 28dp 圆角 + 无描边）——统一按令牌收口（浅/深两套同构）。
+    dialogTheme: DialogThemeData(
+      backgroundColor: tokens.color('surface'),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.all(tokens.radius('r-md')),
+        side: BorderSide(width: 1, color: tokens.color('line')),
+      ),
+    ),
     textTheme: _buildTextTheme(tokens),
   );
 }

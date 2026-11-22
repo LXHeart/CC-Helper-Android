@@ -18,8 +18,8 @@
 //     免得把上层给定的实现顶掉。
 //
 // 【批 1 口径】
-//   · 深色三档**留批 4**：本批默认**浅色**（三档接线结构已就位，默认值批 4 改
-//     为「跟随系统」并接偏好持久化）；
+//   · 深色三档**留批 4**：批 1 默认**浅色**——批 4 已把默认值改为「跟随系统」
+//     并接偏好持久化（见下方 `AppThemeModeNotifier`）；
 //   · 主题色板全部来自 `tokens/app_tokens.dart`（**零裸色值**）。
 // ============================================================================
 
@@ -30,6 +30,7 @@ import 'chat/chat_page.dart';
 import 'data_center/data_center_page.dart';
 import 'settings/settings_page.dart';
 import 'theme/app_theme.dart';
+import 'theme/theme_preferences.dart';
 import 'tokens/app_tokens.dart';
 
 /// 应用根组件。
@@ -44,6 +45,13 @@ class CcHelperApp extends ConsumerWidget {
     //   该覆盖对 `connectivityProvider` 的依赖解析不可见（冷启动横幅误报无
     //   key）。密钥口覆盖已上移到 `main.dart` **根层**（测试在各自根层自带
     //   覆盖，同样优先）；此处不再嵌套。
+    //
+    // 【三档 → effective（C-4）】
+    //   `themeMode` 与 Flutter 内建 `ThemeMode` **三值一一对应**：
+    //   · 浅色 / 深色 = 固定档（不随系统变化，AUX-AC-16）；
+    //   · 跟随系统 = `ThemeMode.system` → `MaterialApp` 按
+    //     `platformBrightness` **实时**解析 effective 并即时重绘
+    //     （AUX-AC-17；系统切换深浅色时应用同步跟随）。
     return MaterialApp(
       title: 'CC Helper',
       debugShowCheckedModeBanner: false,
@@ -59,16 +67,45 @@ class CcHelperApp extends ConsumerWidget {
   }
 }
 
-/// 三档主题模式 Notifier（批 1：默认**浅色**；批 4 落完整状态机）。
+/// 三档主题模式 Notifier（批 4：**默认跟随系统 + 偏好持久化 + 冷启动初值注入**）。
 ///
-/// 批 4 落「即时切换 + 重启保持 + platformBrightness 实时响应」的完整状态机
-/// （计划 §4 批 4），并把默认值改为「跟随系统」。
+/// 【状态机口径】（计划 §3 C-4 / aux-ui §2.1）
+///   · **默认档 = 跟随系统**（AUX-AC-15：全新安装、未手动选过即此档）；
+///   · **即时切换**：`setMode` 同步改状态 → `MaterialApp` 立刻按新档重绘
+///     （AUX-AC-16：不重启、不退出重进、不丢草稿与滚动位置）；
+///   · **重启保持**：`setMode` 落**轻偏好独立键**（不进主信封）→ 冷启动由
+///     `main.dart` 经**根层 provider override** 注入初值（AUX-AC-18）；
+///   · **跟随档实时响应**：跟随档映射 Flutter 内建 `ThemeMode.system`
+///     → `MaterialApp` 随 `platformBrightness` 变化即时切换（AUX-AC-17）。
 class AppThemeModeNotifier extends Notifier<AppThemeMode> {
-  @override
-  AppThemeMode build() => AppThemeMode.light;
+  /// 构造（**冷启动初值**由根层 override 注入；未注入时 = 跟随系统）。
+  AppThemeModeNotifier({this.initialMode = AppThemeMode.system});
 
-  /// 设置三档中的某一档（即时切换；批 4 补偏好持久化）。
-  void setMode(AppThemeMode mode) => state = mode;
+  /// 冷启动注入的初值（默认 = 跟随系统）。
+  final AppThemeMode initialMode;
+
+  @override
+  AppThemeMode build() => initialMode;
+
+  /// 设置三档中的某一档（**即时生效 + 落偏好**）。
+  ///
+  /// ⚠️ **先改状态再落盘**：界面即时切换（AUX-AC-16）不依赖偏好写入是否成功；
+  ///   偏好写失败**不回滚已生效的界面**（如实不落盘，不假报失败）。
+  Future<void> setMode(AppThemeMode mode) async {
+    if (mode == state) return;
+    state = mode;
+    await _persist(mode);
+  }
+
+  /// 落偏好（**失败不抛**：Riverpod 3 的 provider 异常会自动重试，见批 3 裁定 #6）。
+  Future<void> _persist(AppThemeMode mode) async {
+    try {
+      final prefs = await ref.read(themePrefsProvider.future);
+      await prefs.setString(ThemePrefKeys.themeMode, mode.name);
+    } on Object {
+      // 偏好通道不可用 → 本次不落盘（界面仍按新档生效）。
+    }
+  }
 }
 
 /// 三档主题模式 Provider。

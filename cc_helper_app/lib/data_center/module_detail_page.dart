@@ -13,6 +13,7 @@
 // ============================================================================
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show ProviderOrFamily;
 import 'package:material_ui/material_ui.dart';
 
 import '../agent/domain_models.dart';
@@ -58,7 +59,10 @@ class ModuleDetailPage extends ConsumerWidget {
             if (read.failed) {
               return DataCenterErrorState(
                 message: read.error!,
-                onRetry: () => ref.invalidate(expiryListProvider),
+                onRetry: () => reloadStorageAndRefresh(
+                  ref,
+                  <ProviderOrFamily>[expiryListProvider],
+                ),
               );
             }
             final record = _findExpiry(read.value!.records, id);
@@ -77,7 +81,10 @@ class ModuleDetailPage extends ConsumerWidget {
             if (read.failed) {
               return DataCenterErrorState(
                 message: read.error!,
-                onRetry: () => ref.invalidate(ledgerListProvider),
+                onRetry: () => reloadStorageAndRefresh(
+                  ref,
+                  <ProviderOrFamily>[ledgerListProvider],
+                ),
               );
             }
             final record = _findLedger(read.value!.records, id);
@@ -96,7 +103,10 @@ class ModuleDetailPage extends ConsumerWidget {
             if (read.failed) {
               return DataCenterErrorState(
                 message: read.error!,
-                onRetry: () => ref.invalidate(todoListProvider),
+                onRetry: () => reloadStorageAndRefresh(
+                  ref,
+                  <ProviderOrFamily>[todoListProvider],
+                ),
               );
             }
             final record = _findTodo(read.value!, id);
@@ -115,7 +125,10 @@ class ModuleDetailPage extends ConsumerWidget {
             if (read.failed) {
               return DataCenterErrorState(
                 message: read.error!,
-                onRetry: () => ref.invalidate(weightListProvider),
+                onRetry: () => reloadStorageAndRefresh(
+                  ref,
+                  <ProviderOrFamily>[weightListProvider],
+                ),
               );
             }
             final data = read.value!;

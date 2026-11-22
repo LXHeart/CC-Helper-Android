@@ -63,8 +63,17 @@ void main() {
     });
 
     test('半组（有期限无日期 / 有日期无期限）必须被拒', () {
-      expect(coreIsHalfGroup(<String, dynamic>{'prod': '2026-01-01', 'shelfVal': 1.5}), isTrue);
-      expect(coreIsHalfGroup(<String, dynamic>{'prod': '', 'shelfVal': 10}), isTrue);
+      expect(
+        coreIsHalfGroup(<String, dynamic>{
+          'prod': '2026-01-01',
+          'shelfVal': 1.5,
+        }),
+        isTrue,
+      );
+      expect(
+        coreIsHalfGroup(<String, dynamic>{'prod': '', 'shelfVal': 10}),
+        isTrue,
+      );
       expect(
         coreIsHalfGroup(<String, dynamic>{'prod': '', 'shelfVal': ''}),
         isFalse,
@@ -76,8 +85,16 @@ void main() {
   group('core · 提醒档位与去重位', () {
     test('档位用「区间」判据 —— 剩余天数 ≤ 档位值即视为到达', () {
       expect(coreReachedBuckets(5, 7), contains('T7'));
-      expect(coreReachedBuckets(5, 7), isNot(contains('3')), reason: '5 > 3 → 未到 3 天档');
-      expect(coreReachedBuckets(3, 7), contains('3'), reason: '3 ≤ 3 → 已到 3 天档');
+      expect(
+        coreReachedBuckets(5, 7),
+        isNot(contains('3')),
+        reason: '5 > 3 → 未到 3 天档',
+      );
+      expect(
+        coreReachedBuckets(3, 7),
+        contains('3'),
+        reason: '3 ≤ 3 → 已到 3 天档',
+      );
       expect(coreReachedBuckets(5, 7), isNot(contains('1')), reason: '5 > 1');
       expect(coreReachedBuckets(-1, 7), <String>['E'], reason: '已过期只报 E');
     });
@@ -96,11 +113,20 @@ void main() {
   });
 
   group('core · 埋点白名单是单一事实源', () {
-    test('`voice_result.err` / `ocr_result.err` 的闭集**直接引用** AI_ERROR_KINDS', () {
-      // ⚠️ 必须是**同一引用**（不是内容相同）→ 否则两份会各自漂。
-      expect(identical(coreTrackEnums['voice_result.err'], coreAiErrorKinds), isTrue);
-      expect(identical(coreTrackEnums['ocr_result.err'], coreAiErrorKinds), isTrue);
-    });
+    test(
+      '`voice_result.err` / `ocr_result.err` 的闭集**直接引用** AI_ERROR_KINDS',
+      () {
+        // ⚠️ 必须是**同一引用**（不是内容相同）→ 否则两份会各自漂。
+        expect(
+          identical(coreTrackEnums['voice_result.err'], coreAiErrorKinds),
+          isTrue,
+        );
+        expect(
+          identical(coreTrackEnums['ocr_result.err'], coreAiErrorKinds),
+          isTrue,
+        );
+      },
+    );
 
     test('白名单**不许**放进识别文本 / 密钥（§12 硬约束）', () {
       for (final ev in <String>['voice_result', 'ocr_result']) {
@@ -152,12 +178,30 @@ void main() {
     });
 
     test('五类判定：`no_field` 与 `not_extracted` 必须分开', () {
-      expect(coreClassifyVoiceResult(<String, dynamic>{'extracted': 0}, <String>[], true),
-          'not_extracted');
-      expect(coreClassifyVoiceResult(<String, dynamic>{'extracted': 2}, <String>[], true),
-          'no_field');
-      expect(coreClassifyVoiceResult(<String, dynamic>{'extracted': 2}, <String>['name'], true),
-          'filled');
+      expect(
+        coreClassifyVoiceResult(
+          <String, dynamic>{'extracted': 0},
+          <String>[],
+          true,
+        ),
+        'not_extracted',
+      );
+      expect(
+        coreClassifyVoiceResult(
+          <String, dynamic>{'extracted': 2},
+          <String>[],
+          true,
+        ),
+        'no_field',
+      );
+      expect(
+        coreClassifyVoiceResult(
+          <String, dynamic>{'extracted': 2},
+          <String>['name'],
+          true,
+        ),
+        'filled',
+      );
       expect(coreClassifyVoiceResult(null, <String>[], false), 'empty');
     });
   });
@@ -225,22 +269,52 @@ void main() {
       final norm = ledgerNormalizeCategory('不存在', ledgerTypeExpense);
       expect(norm['id'], 'otherExpense');
       expect(norm['mapped'], isTrue);
-      expect(ledgerNormalizeCategory('food', ledgerTypeExpense)['mapped'], isFalse);
+      expect(
+        ledgerNormalizeCategory('food', ledgerTypeExpense)['mapped'],
+        isFalse,
+      );
     });
 
     test('未来日期拒绝记账', () {
-      expect(ledgerValidateDate('2026-11-23', '2026-11-22')['err'], 'date_future');
+      expect(
+        ledgerValidateDate('2026-11-23', '2026-11-22')['err'],
+        'date_future',
+      );
       expect(ledgerValidateDate('2026-11-22', '2026-11-22')['ok'], isTrue);
     });
 
     test('分类占比合计恰好 100.0（尾差由最大项吸收）', () {
       final entries = <Map<String, dynamic>>[
-        <String, dynamic>{'id': 'a', 'type': 'expense', 'amountFen': 3333, 'categoryId': 'food', 'date': '2026-11-01', 'createdAt': 1},
-        <String, dynamic>{'id': 'b', 'type': 'expense', 'amountFen': 3333, 'categoryId': 'transport', 'date': '2026-11-01', 'createdAt': 2},
-        <String, dynamic>{'id': 'c', 'type': 'expense', 'amountFen': 3334, 'categoryId': 'daily', 'date': '2026-11-01', 'createdAt': 3},
+        <String, dynamic>{
+          'id': 'a',
+          'type': 'expense',
+          'amountFen': 3333,
+          'categoryId': 'food',
+          'date': '2026-11-01',
+          'createdAt': 1,
+        },
+        <String, dynamic>{
+          'id': 'b',
+          'type': 'expense',
+          'amountFen': 3333,
+          'categoryId': 'transport',
+          'date': '2026-11-01',
+          'createdAt': 2,
+        },
+        <String, dynamic>{
+          'id': 'c',
+          'type': 'expense',
+          'amountFen': 3334,
+          'categoryId': 'daily',
+          'date': '2026-11-01',
+          'createdAt': 3,
+        },
       ];
       final shares = ledgerCategoryShare(entries, '2026-11');
-      final sum = shares.fold<double>(0, (double acc, Map<String, dynamic> r) => acc + (r['percent'] as double));
+      final sum = shares.fold<double>(
+        0,
+        (double acc, Map<String, dynamic> r) => acc + (r['percent'] as double),
+      );
       expect(sum, closeTo(100.0, 1e-9));
     });
   });
@@ -272,34 +346,44 @@ void main() {
 
   group('alerts · 置位与提醒是两件事', () {
     test('静音件照常置位去重位，但不产生提醒', () {
-      final db = <String, dynamic>{
-        'threshold': 7,
-        'notify': true,
-        'dnd': false,
-        'categories': <dynamic>[],
-        'items': <dynamic>[
-          <String, dynamic>{
-            'id': 'i1',
-            'cat': 'c_food',
-            'prod': '2026-11-20',
-            'shelfVal': 6,
-            'shelfUnit': 'd',
-            'openDate': '',
-            'openVal': '',
-            'openUnit': 'm',
-            'directExpiry': '',
-            'ackAt': 1700000000000,
-            'handledAt': '',
-            'alerted': '',
-          },
-        ],
-      };
-      setDB(db);
-      final fresh = <CoreRecord>[];
-      final changed = alertsPassAlerts(db, fresh);
-      expect(changed, isTrue, reason: '档位置位了');
-      expect(fresh, isEmpty, reason: '静音件不产生提醒');
-      expect((db['items'] as List).first['alerted'], 'T7');
+      // ⚠️ **裁定 B（批 4 主理人）· 钉时钟**：夹具 `prod=2026-11-20`+6 天 →
+      //   到期 2026-11-26；「只有 T7 一位」仅当剩余天数落在 4~7。真实日历
+      //   滚过 2026-11-22 后剩 3 天会多置一位 `3` → 钉到夹具生成日
+      //   2026-11-22（剩 4 天），断言恒定（模式同下方案例的 prevNow 注入）。
+      final prevNow = coreNow;
+      coreNow = () => DateTime(2026, 11, 22, 12, 0);
+      try {
+        final db = <String, dynamic>{
+          'threshold': 7,
+          'notify': true,
+          'dnd': false,
+          'categories': <dynamic>[],
+          'items': <dynamic>[
+            <String, dynamic>{
+              'id': 'i1',
+              'cat': 'c_food',
+              'prod': '2026-11-20',
+              'shelfVal': 6,
+              'shelfUnit': 'd',
+              'openDate': '',
+              'openVal': '',
+              'openUnit': 'm',
+              'directExpiry': '',
+              'ackAt': 1700000000000,
+              'handledAt': '',
+              'alerted': '',
+            },
+          ],
+        };
+        setDB(db);
+        final fresh = <CoreRecord>[];
+        final changed = alertsPassAlerts(db, fresh);
+        expect(changed, isTrue, reason: '档位置位了');
+        expect(fresh, isEmpty, reason: '静音件不产生提醒');
+        expect((db['items'] as List).first['alerted'], 'T7');
+      } finally {
+        coreNow = prevNow;
+      }
     });
 
     test('免打扰时段内终局提示**静默挂起** —— 绝不提前写 handledAt', () {
@@ -335,8 +419,11 @@ void main() {
         final changed = alertsPassFinals(db, finals);
         expect(changed, isFalse);
         expect(finals, isEmpty);
-        expect((db['items'] as List).first['handledAt'], '',
-            reason: '免打扰期间绝不提前归档（否则丢掉唯一一次终局提示机会）');
+        expect(
+          (db['items'] as List).first['handledAt'],
+          '',
+          reason: '免打扰期间绝不提前归档（否则丢掉唯一一次终局提示机会）',
+        );
       } finally {
         coreNow = prevNow;
       }

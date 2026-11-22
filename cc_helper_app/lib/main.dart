@@ -5,7 +5,7 @@
 //       + §2.4（RawStore / 信封装载）+ §3 C-1
 //
 // 【入口职责】
-//   1. 加载轻偏好（主题档 / 语言 / 简报频控日；**密钥不入此库**，见 §1.3）；
+//   1. 加载轻偏好（**主题档** / 语言 / 简报频控日；**密钥不入此库**，见 §1.3）；
 //   2. **装载存储**（`bootstrapStorage()`：文件后端 + `load()` 含迁移 / 损坏态）；
 //   3. 挂载 Riverpod 容器（§1.5 定夺）+ **覆盖存储会话**（生产绑文件后端）；
 //   4. runApp。
@@ -16,6 +16,10 @@
 // ⚠️ **批 2 收尾**：存储在 `runApp` **之前**装载完成（`bootstrap.dart`），
 //    有**超时上限**（不白屏阻塞）；损坏 / 读不出来 → **如实进入不可写态**
 //    （保留用户数据，不静默清空），界面照常起来。
+//
+// ⚠️ **批 4**：主题档位在 `runApp` 之前读取（`bootstrapTheme()`），再经
+//    **根层** provider override 注入初值 → **首帧即按所选档渲染，不闪白**
+//    （AUX-AC-18）；读取失败 → 默认「跟随系统」，不阻断启动（AUX-AC-15）。
 // ============================================================================
 
 import 'package:material_ui/material_ui.dart';
@@ -25,13 +29,14 @@ import 'app.dart';
 import 'bootstrap.dart';
 import 'chat/chat_controller.dart';
 import 'settings/key_store.dart' show fileKeyStoreProvider;
+import 'theme/theme_preferences.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // 轻偏好加载：失败不阻断启动（降级为默认三档=跟随系统）。
-  // TODO(批 3/批 4)：接入 shared_preferences 的真实偏好模型与恢复流程。
-  await _loadPreferences();
+  // 轻偏好加载（**主题档**）：读不出来 → 默认跟随系统，不阻断启动。
+  // ⚠️ 语言 / 简报频控日仍在设置页按需补载（批 7 落），此处只管主题档。
+  final themeBoot = await bootstrapTheme();
 
   // 存储装载（**文件后端**；含迁移 / 损坏态判别；超时 → 如实降级）。
   final boot = await bootstrapStorage();
@@ -46,13 +51,15 @@ Future<void> main() async {
       overrides: [
         storageSessionProvider.overrideWithValue(boot.session),
         keyStoreProvider.overrideWith((ref) => ref.read(fileKeyStoreProvider)),
+        // ⚠️ **主题初值同样走根层**（嵌套覆盖对依赖解析不可见，见上）：
+        //   · 偏好实例 = 冷启动已装载的那一份 → 运行期写入与读取同一实例；
+        //   · 初值注入 → 首帧即按所选档渲染（**不闪白**，AUX-AC-18）。
+        themePrefsProvider.overrideWith((ref) async => themeBoot.prefs),
+        appThemeModeProvider.overrideWith(
+          () => AppThemeModeNotifier(initialMode: themeBoot.mode),
+        ),
       ],
       child: const CcHelperApp(),
     ),
   );
-}
-
-/// 加载轻偏好（当前为占位实现，不阻断启动）。
-Future<void> _loadPreferences() async {
-  // TODO(批 3/批 4)：读取主题档 / 语言 / 简报频控日；异常吞掉并回落默认值。
 }

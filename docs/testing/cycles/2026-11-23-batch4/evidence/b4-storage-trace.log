@@ -1,0 +1,42 @@
+--------- beginning of main
+11-23 03:59:47.798 25248 25342 I flutter : [IMPORTANT:flutter/shell/platform/android/android_context_gl_impeller.cc(105)] Using the Impeller rendering backend (OpenGLES).
+11-23 03:59:48.054 25248 25248 I flutter : [storage-trace][P1] setDB@loadNow-ok id=342555761 weights=8 ledgerEntries=220 items=10
+11-23 03:59:56.284 25248 25248 I flutter : [storage-trace][P3] counts expiry=10 ledger=220 todo=0 weight=8 dbId=342555761
+11-23 04:00:02.961 25248 25248 I flutter : [storage-trace][P2] weightList entries=8 first=2026-08-08/wt_seed_7 last=2026-08-01/wt_seed_0 unit=kg
+11-23 04:00:02.971 25248 25248 I flutter : [storage-trace][P4] weightRows rows=8 visible=8 hasMore=false scrollOffset=-1.0 maxScrollExtent=-1.0
+11-23 04:00:09.537 25248 25248 I flutter : [storage-trace][P4] weightRows rows=8 visible=8 hasMore=false scrollOffset=3.656994047619037 maxScrollExtent=117.52380952380952
+11-23 04:00:09.554 25248 25248 I flutter : [storage-trace][P4] weightRows rows=8 visible=8 hasMore=false scrollOffset=7.314360119047592 maxScrollExtent=117.52380952380952
+11-23 04:00:09.587 25248 25248 I flutter : [storage-trace][P4] weightRows rows=8 visible=8 hasMore=false scrollOffset=14.628720238095184 maxScrollExtent=117.52380952380952
+11-23 04:00:09.603 25248 25248 I flutter : [storage-trace][P4] weightRows rows=8 visible=8 hasMore=false scrollOffset=18.28571428571422 maxScrollExtent=117.52380952380952
+11-23 04:00:09.621 25248 25248 I flutter : [storage-trace][P4] weightRows rows=8 visible=8 hasMore=false scrollOffset=21.942708333333258 maxScrollExtent=117.52380952380952
+11-23 04:00:09.638 25248 25248 I flutter : [storage-trace][P4] weightRows rows=8 visible=8 hasMore=false scrollOffset=25.600074404761813 maxScrollExtent=117.52380952380952
+11-23 04:00:09.654 25248 25248 I flutter : [storage-trace][P4] weightRows rows=8 visible=8 hasMore=false scrollOffset=29.257068452380793 maxScrollExtent=117.52380952380952
+11-23 04:00:09.676 25248 25248 I flutter : [storage-trace][P4] weightRows rows=8 visible=8 hasMore=false scrollOffset=32.91443452380935 maxScrollExtent=117.52380952380952
+11-23 04:00:09.686 25248 25248 I flutter : [storage-trace][P4] weightRows rows=8 visible=8 hasMore=false scrollOffset=36.571428571428385 maxScrollExtent=117.52380952380952
+11-23 04:00:09.703 25248 25248 I flutter : [storage-trace][P4] weightRows rows=8 visible=8 hasMore=false scrollOffset=40.22842261904742 maxScrollExtent=117.52380952380952
+11-23 04:00:09.720 25248 25248 I flutter : [storage-trace][P4] weightRows rows=8 visible=8 hasMore=false scrollOffset=43.88578869047598 maxScrollExtent=117.52380952380952
+11-23 04:00:09.736 25248 25248 I flutter : [storage-trace][P4] weightRows rows=8 visible=8 hasMore=false scrollOffset=47.54278273809501 maxScrollExtent=117.52380952380952
+11-23 04:00:09.754 25248 25248 I flutter : [storage-trace][P4] weightRows rows=8 visible=8 hasMore=false scrollOffset=54.857142857142605 maxScrollExtent=117.52380952380952
+11-23 04:00:09.770 25248 25248 I flutter : [storage-trace][P4] weightRows rows=8 visible=8 hasMore=false scrollOffset=58.51413690476164 maxScrollExtent=117.52380952380952
+11-23 04:00:09.788 25248 25248 I flutter : [storage-trace][P4] weightRows rows=8 visible=8 hasMore=false scrollOffset=62.1715029761902 maxScrollExtent=117.52380952380952
+11-23 04:00:09.804 25248 25248 I flutter : [storage-trace][P4] weightRows rows=8 visible=8 hasMore=false scrollOffset=65.82849702380923 maxScrollExtent=117.52380952380952
+11-23 04:00:09.819 25248 25248 I flutter : [storage-trace][P4] weightRows rows=8 visible=8 hasMore=false scrollOffset=69.48586309523779 maxScrollExtent=117.52380952380952
+11-23 04:00:09.838 25248 25248 I flutter : [storage-trace][P4] weightRows rows=8 visible=8 hasMore=false scrollOffset=73.14285714285683 maxScrollExtent=117.52380952380952
+11-23 04:00:09.854 25248 25248 I flutter : [storage-trace][P4] weightRows rows=8 visible=8 hasMore=false scrollOffset=76.79985119047586 maxScrollExtent=117.52380952380952
+11-23 04:00:09.871 25248 25248 I flutter : [storage-trace][P4] weightRows rows=8 visible=8 hasMore=false scrollOffset=80.45721726190442 maxScrollExtent=117.52380952380952
+11-23 04:00:09.886 25248 25248 I flutter : [storage-trace][P4] weightRows rows=8 visible=8 hasMore=false scrollOffset=84.11421130952345 maxScrollExtent=117.52380952380952
+11-23 04:00:09.906 25248 25248 I flutter : [storage-trace][P4] weightRows rows=8 visible=8 hasMore=false scrollOffset=87.77157738095201 maxScrollExtent=117.52380952380952
+11-23 04:00:09.920 25248 25248 I flutter : [storage-trace][P4] weightRows rows=8 visible=8 hasMore=false scrollOffset=91.42857142857105 maxScrollExtent=117.52380952380952
+11-23 04:00:09.936 25248 25248 I flutter : [storage-trace][P4] weightRows rows=8 visible=8 hasMore=false scrollOffset=95.08556547619008 maxScrollExtent=117.52380952380952
+11-23 04:00:09.953 25248 25248 I flutter : [storage-trace][P4] weightRows rows=8 visible=8 hasMore=false scrollOffset=98.74293154761864 maxScrollExtent=117.52380952380952
+11-23 04:00:09.972 25248 25248 I flutter : [storage-trace][P4] weightRows rows=8 visible=8 hasMore=false scrollOffset=102.39992559523768 maxScrollExtent=117.52380952380952
+11-23 04:00:09.986 25248 25248 I flutter : [storage-trace][P4] weightRows rows=8 visible=8 hasMore=false scrollOffset=106.05729166666623 maxScrollExtent=117.52380952380952
+11-23 04:00:10.003 25248 25248 I flutter : [storage-trace][P4] weightRows rows=8 visible=8 hasMore=false scrollOffset=109.71428571428527 maxScrollExtent=117.52380952380952
+11-23 04:00:10.019 25248 25248 I flutter : [storage-trace][P4] weightRows rows=8 visible=8 hasMore=false scrollOffset=113.3712797619043 maxScrollExtent=117.52380952380952
+11-23 04:00:10.037 25248 25248 I flutter : [storage-trace][P4] weightRows rows=8 visible=8 hasMore=false scrollOffset=117.02864583333286 maxScrollExtent=117.52380952380952
+11-23 04:00:10.053 25248 25248 I flutter : [storage-trace][P4] weightRows rows=8 visible=8 hasMore=false scrollOffset=117.52380952380952 maxScrollExtent=117.52380952380952
+11-23 04:03:16.066 25730 25758 I flutter : [IMPORTANT:flutter/shell/platform/android/android_context_gl_impeller.cc(105)] Using the Impeller rendering backend (OpenGLES).
+11-23 04:03:16.620 25730 25730 I flutter : [storage-trace][P1] setDB@loadNow-ok id=995949552 weights=8 ledgerEntries=220 items=10
+11-23 04:07:42.170 26094 26119 I flutter : [IMPORTANT:flutter/shell/platform/android/android_context_gl_impeller.cc(105)] Using the Impeller rendering backend (OpenGLES).
+11-23 04:07:42.474 26094 26094 I flutter : [storage-trace][P1] setDB@loadNow-ok id=924094448 weights=8 ledgerEntries=220 items=10
+11-23 04:17:07.553 26094 26094 I flutter : [storage-trace][P3] counts expiry=10 ledger=221 todo=0 weight=8 dbId=924094448

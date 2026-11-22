@@ -18,6 +18,7 @@
 // ============================================================================
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show ProviderOrFamily;
 import 'package:material_ui/material_ui.dart';
 
 import '../agent/data_repositories.dart';
@@ -29,7 +30,11 @@ import '../chat/chat_controller.dart';
 import '../core_logic/core/core.dart';
 import '../core_logic/weight/weight.dart';
 import '../settings/settings_models.dart';
+import '../storage/storage_service.dart';
 import 'data_center_models.dart';
+
+/// 存储层追踪探针（**转出给列表页用**；门控开关见 `storage_service.dart`）。
+export '../storage/storage_service.dart' show kStorageTraceEnabled, storageTrace;
 
 /// 一次取满的条数上限（**分页在视图层做**；本机数据量小，一次读完再分页）。
 const int kDataCenterFetchLimit = 2000;
@@ -63,6 +68,54 @@ Future<void> ensureReadable(StorageSession session) async {
   final state = session.service.readState;
   if (state == 'corrupted' || state == 'badVersion' || state == 'ioError') {
     throw ToolReadException('数据读不出来（$state）。');
+  }
+  // ⚠️ **过渡态不穿透**（裁定 §1.2 可选双保险）：会话内出现 `initializing`
+  //   只可能是**守卫式重载在途** → 如实报「读取中」，**不许拿旧库伪装成功**。
+  if (state == 'initializing') {
+    throw const ToolReadException('数据读取中，请稍候重试。');
+  }
+}
+
+/// 守卫式重读盘 + 失效重算（**共享助手**；D-B3-01，架构裁定 §1.2）。
+///
+/// ⚠️ **时序纪律（硬性）**：必须**先 `await reloadFromDisk()` 完成、后 `invalidate`**。
+///   反过来会在重载在途时触发 provider 重算 → `ensureLoaded` 读到旧缓存（仍失败）
+///   → 之后不再重算 → 表现为「点重试没反应」（裁定 R1）。
+///   → 用**共享助手**把这条时序固化，失败卡的 `onRetry` 统一走它。
+Future<void> reloadStorageAndRefresh(
+  WidgetRef ref,
+  List<ProviderOrFamily> targets,
+) async {
+  await reloadStorageAndRefreshWith(
+    session: ref.read(storageSessionProvider),
+    targets: targets,
+    invalidate: ref.invalidate,
+  );
+}
+
+/// 同款助手（**控制器侧**；`Ref` 与 `WidgetRef` 不是同一个类型 → 各给一个入口）。
+Future<void> reloadStorageAndRefreshWithRef(
+  Ref ref,
+  List<ProviderOrFamily> targets,
+) async {
+  await reloadStorageAndRefreshWith(
+    session: ref.read(storageSessionProvider),
+    targets: targets,
+    invalidate: ref.invalidate,
+  );
+}
+
+/// 助手核心（**时序固化在这里**；两个入口都走它 → 不会写反）。
+Future<void> reloadStorageAndRefreshWith({
+  required StorageSession session,
+  required List<ProviderOrFamily> targets,
+  required void Function(ProviderOrFamily provider) invalidate,
+}) async {
+  // ① 先等重载终态（**好档时是纯 no-op** → 不读盘、不换库）。
+  await session.reloadFromDisk();
+  // ② 再失效重算（provider 重算 → 重读 → 拿到新库）。
+  for (final provider in targets) {
+    invalidate(provider);
   }
 }
 
@@ -271,6 +324,15 @@ final FutureProvider<DataCenterRead<WeightListData>> weightListProvider =
     final repo = ref.watch(weightRepositoryProvider);
     final entries = await repo.list();
     final profile = await repo.profile();
+    // ⚠️ **探针 P2**（D-B3-04 归因；门控 `--dart-define=kStorageTrace=true`）：
+    //   列表口到底读出几条、首末条是谁、单位是什么。
+    storageTrace(
+      'P2',
+      'weightList entries=${entries.length} '
+      'first=${entries.isEmpty ? '-' : '${entries.first.dateKey}/${entries.first.id}'} '
+      'last=${entries.isEmpty ? '-' : '${entries.last.dateKey}/${entries.last.id}'} '
+      'unit=${profile.unit}',
+    );
     return DataCenterRead<WeightListData>.data(
       WeightListData(entries: entries, unit: profile.unit),
     );
@@ -344,26 +406,37 @@ final FutureProvider<DataCenterRead<DataCenterCounts>> dataCenterCountsProvider 
   } on Object {
     return const DataCenterRead<DataCenterCounts>.failed('数据中心读取失败');
   }
+  final expiry = await _count(() async {
+    final list = await ref.watch(expiryRepositoryProvider).list(
+          includeHandled: true,
+          limit: kDataCenterFetchLimit,
+        );
+    return list.length;
+  });
+  final ledger = await _count(() async {
+    final list = await ref.watch(ledgerRepositoryProvider).list();
+    return list.length;
+  });
+  final todo = await _count(() async {
+    final list = await ref.watch(todoRepositoryProvider).list();
+    return list.length;
+  });
+  final weight = await _count(() async {
+    final list = await ref.watch(weightRepositoryProvider).list();
+    return list.length;
+  });
+  // ⚠️ **探针 P3**（D-B3-04 归因；门控 `--dart-define=kStorageTrace=true`）：
+  //   计数口读出多少条 + **当时内存库对象是谁**（与 P1 的换库日志对照）。
+  storageTrace(
+    'P3',
+    'counts expiry=${expiry.count} ledger=${ledger.count} todo=${todo.count} '
+    'weight=${weight.count} dbId=${identityHashCode(getDB())}',
+  );
   return DataCenterRead<DataCenterCounts>.data(DataCenterCounts(
-    expiry: await _count(() async {
-      final list = await ref.watch(expiryRepositoryProvider).list(
-            includeHandled: true,
-            limit: kDataCenterFetchLimit,
-          );
-      return list.length;
-    }),
-    ledger: await _count(() async {
-      final list = await ref.watch(ledgerRepositoryProvider).list();
-      return list.length;
-    }),
-    todo: await _count(() async {
-      final list = await ref.watch(todoRepositoryProvider).list();
-      return list.length;
-    }),
-    weight: await _count(() async {
-      final list = await ref.watch(weightRepositoryProvider).list();
-      return list.length;
-    }),
+    expiry: expiry,
+    ledger: ledger,
+    todo: todo,
+    weight: weight,
   ));
 });
 

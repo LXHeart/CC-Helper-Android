@@ -15,6 +15,7 @@
 // ============================================================================
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show ProviderOrFamily;
 import 'package:material_ui/material_ui.dart';
 
 import '../agent/data_repositories.dart';
@@ -472,7 +473,10 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage> {
             if (read.failed) {
               return DataCenterErrorState(
                 message: read.error!,
-                onRetry: () => ref.invalidate(expiryListProvider),
+                onRetry: () => reloadStorageAndRefresh(
+                  ref,
+                  <ProviderOrFamily>[expiryListProvider],
+                ),
               );
             }
             final data = read.value!;
@@ -504,7 +508,10 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage> {
             if (read.failed) {
               return DataCenterErrorState(
                 message: read.error!,
-                onRetry: () => ref.invalidate(ledgerListProvider),
+                onRetry: () => reloadStorageAndRefresh(
+                  ref,
+                  <ProviderOrFamily>[ledgerListProvider],
+                ),
               );
             }
             final records = filterLedger(read.value!.records, _ledgerFilter);
@@ -524,7 +531,10 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage> {
             if (read.failed) {
               return DataCenterErrorState(
                 message: read.error!,
-                onRetry: () => ref.invalidate(todoListProvider),
+                onRetry: () => reloadStorageAndRefresh(
+                  ref,
+                  <ProviderOrFamily>[todoListProvider],
+                ),
               );
             }
             final today = todayIso();
@@ -547,7 +557,10 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage> {
             if (read.failed) {
               return DataCenterErrorState(
                 message: read.error!,
-                onRetry: () => ref.invalidate(weightListProvider),
+                onRetry: () => reloadStorageAndRefresh(
+                  ref,
+                  <ProviderOrFamily>[weightListProvider],
+                ),
               );
             }
             final data = read.value!;
@@ -588,6 +601,17 @@ class _ModuleListPageState extends ConsumerState<ModuleListPage> {
     }
     final visible = rows.take(_visibleCount).toList();
     final hasMore = rows.length > visible.length;
+    // ⚠️ **探针 P4**（D-B3-04 归因；门控 `--dart-define=kStorageTrace=true`）：
+    //   体重分支到底构建了几行、可见几行、有没有更多、构建时刻滚到哪。
+    //   （判别树第 3 条：`rows.length == visible.length` 但像素仍少 → 渲染层问题。）
+    if (widget.module == DataCenterModule.weight) {
+      final position = _scrollController.hasClients ? _scrollController.position : null;
+      storageTrace(
+        'P4',
+        'weightRows rows=${rows.length} visible=${visible.length} hasMore=$hasMore '
+        'scrollOffset=${position?.pixels ?? -1} maxScrollExtent=${position?.maxScrollExtent ?? -1}',
+      );
+    }
     return Column(
       children: <Widget>[
         Expanded(
