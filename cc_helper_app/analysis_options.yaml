@@ -1,0 +1,84 @@
+# ============================================================================
+# 分析器配置（批 0 落定）
+# 依据：docs/android/architecture/development-plan.md §1.4「lint 与测试基建」
+#
+# 【构成】
+#   · 基线 = `package:flutter_lints/flutter.yaml`（§1.3 依赖清单已锁定 6.0.0）；
+#   · 追加规则 = 本文件 `linter.rules` 段（工程纪律的**可执行**表达）。
+#
+# 【守卫分工】
+#   · **本文件**：静态规则（能在 analyzer 层表达的纪律）；
+#   · **`tool/scan_bare_colors.dart`**：裸色值扫描（analyzer 表达不了的**值域**纪律，
+#     §1.4 关键守卫）；
+#   · **`tool/check_tokens.dart`**：令牌逐名逐值对源文档核对。
+#
+# 【分层纪律的可执行表达】（§1.1 末段）
+#   · `core_logic/` 纯 Dart、零 Flutter 依赖 → 用 `implementation_imports` +
+#     `depend_on_referenced_packages` 间接约束（真正的硬约束由批 2 的目录级测试承担）；
+#   · UI 不碰存储与网络 → `avoid_web_socket_in_test` 无关，靠**评审 + 架构**保证
+#     （analyzer 无法表达跨包调用禁止），此处以注释固化纪律。
+# ============================================================================
+
+include: package:flutter_lints/flutter.yaml
+
+analyzer:
+  exclude:
+    - build/**
+    - android/**
+    # 工具脚本目录不参与业务 lint（脚本有各自的输出格式约定）。
+    - tool/**
+
+  errors:
+    # 契约 stub 的文档注释缺失 = 契约漂移风险 → 提升为 error。
+    missing_required_param: error
+    missing_return: error
+
+  language:
+    strict-casts: true
+    strict-raw-types: true
+
+linter:
+  rules:
+    # ── 契约与 API 纪律 ──────────────────────────────────────────────
+    # 所有公开成员必须有文档注释（契约冻结 C-1~C-8 的签名级要求）。
+    public_member_api_docs: true
+    # 公开 API 的类型必须显式（契约签名稳定，隐式 dynamic 会漂移）。
+    # ⚠️ 用 `type_annotate_public_apis` 而非 `always_specify_types`：
+    #    后者连**局部变量**都要求标注类型 → 噪声淹没真问题；
+    #    本工程只要求**公开 API** 的类型显式（契约面才是漂移风险面）。
+    type_annotate_public_apis: true
+
+    # ── 分层纪律 ───────────────────────────────────────────────────
+    # 禁止跨包直接引用未在 pubspec 声明的包。
+    depend_on_referenced_packages: true
+    # 禁止 implementation_imports（core_logic 纯 Dart 依赖外部实现的硬约束）。
+    implementation_imports: true
+
+    # ── 正确性 ─────────────────────────────────────────────────────
+    # 空 catch / 空块一律禁止（吞异常会掩盖失败）。
+    empty_catches: true
+    avoid_empty_else: true
+    # 异步函数必须 await / 或明确忽略。
+    unawaited_futures: true
+    # 避免在生产代码里 print（工具脚本目录已 exclude）。
+    avoid_print: true
+    # 字符串用单引号（与工程现有风格一致）。
+    prefer_single_quotes: true
+    # 优先 final / const。
+    prefer_final_locals: true
+    prefer_const_constructors: true
+    prefer_const_constructors_in_immutables: true
+    prefer_const_declarations: true
+    # 优先 final 字段。
+    prefer_final_fields: true
+    # 局部变量**允许**类型推断（`always_specify_types` 已改为
+    # `type_annotate_public_apis`，只约束公开 API 面）。
+    omit_local_variable_types: true
+    # 多行参数列表必须带尾逗号（格式一致，便于 diff）。
+    require_trailing_commas: true
+    # 排序构造器在前。
+    sort_constructors_first: true
+    # 避免无谓的 this。
+    unnecessary_this: true
+    # 集合字面量类型显式（避免推断成 dynamic）。
+    specify_nonobvious_property_types: true

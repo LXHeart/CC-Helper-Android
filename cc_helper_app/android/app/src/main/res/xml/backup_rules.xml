@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  ============================================================================
+  Android 11（API ≤30）自动备份规则
+  唯一依据：docs/android/architecture/development-plan.md §1.2「备份规则」+ §3 C-1
+  （AF-3 已核口径：allowBackup 保留，**排除密钥文件**）
+
+  ⚠️ 与 res/xml/data_extraction_rules.xml 保持同口径（API 31+ 走后者、≤30 走本文件）：
+    - 密钥目录 = <documents>/keys/ = <dataDir>/app_flutter/keys/
+    - domain="root" 对应 Context.getDataDir()，故路径相对于 <dataDir>
+  ============================================================================
+-->
+<full-backup-content>
+    <!-- 排除密钥目录（AI key），业务信封数据保留备份 -->
+    <exclude domain="root" path="app_flutter/keys/" />
+</full-backup-content>

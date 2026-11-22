@@ -1,0 +1,78 @@
+// ============================================================================
+// app 模块构建配置（批 0 落定 · Android 工程配置基线）
+// 唯一依据：docs/android/architecture/development-plan.md §1.2「Android 工程配置基线」
+//
+// 基线逐项（§1.2 原表）：
+//   | 项                    | 值                                              |
+//   | compileSdk            | 37（flutter_local_notifications v23 前提）        |
+//   | targetSdk             | 36                                              |
+//   | minSdk                | 26（AD-013 兼容底线）                            |
+//   | 屏幕方向              | portrait 锁定（见 AndroidManifest.xml）          |
+//   | 权限声明              | 见 AndroidManifest.xml（§1.2 第 4 行）           |
+//   | 备份规则              | allowBackup 保留 + 排除密钥文件（见 res/xml/）    |
+//   | Force Dark            | android:forceDarkAllowed="false"（见 manifest）  |
+//
+// ⚠️ **不用 flutter.compileSdkVersion / flutter.minSdkVersion / flutter.targetSdkVersion**：
+//    Flutter 3.50.1 的默认值是 36 / 24 / 36，与 §1.2 基线不符（minSdk 24 ≠ 26，
+//    compileSdk 36 < 37 触发 flutter_local_notifications v23 的前提告警）。
+//    故此处**显式**写死基线值，使配置来源唯一、可审计。
+// ============================================================================
+
+plugins {
+    id("com.android.application")
+    // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
+    id("dev.flutter.flutter-gradle-plugin")
+}
+
+android {
+    namespace = "com.cchelper.app"
+    // §1.2：compileSdk 37（flutter_local_notifications 23.0.3 前提：compileSdk ≥ 37）
+    compileSdk = 37
+    ndkVersion = flutter.ndkVersion
+
+    compileOptions {
+        // §1.3 flutter_local_notifications 23.0.3 前提：core library desugaring
+        // （插件 README「Gradle setup」：v10+ 依赖 desugaring 支持定时通知向后兼容）。
+        isCoreLibraryDesugaringEnabled = true
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    defaultConfig {
+        // 应用 id：计划 §1.2 未指定 → 按仓库约定取 `com.cchelper.app`
+        // （org=com.cchelper 与 `flutter create --org` 一致；**待主理人/用户确认**）。
+        applicationId = "com.cchelper.app"
+        // §1.2：minSdk 26（AD-013 兼容底线；<API 26 存量占比已吸收，见计划 §5 未核项⑥）
+        minSdk = 26
+        // §1.2：targetSdk 36
+        targetSdk = 36
+        // flutter_local_notifications 23.0.3 README：multiDexEnabled true（插件要求）
+        multiDexEnabled = true
+        versionCode = flutter.versionCode
+        versionName = flutter.versionName
+    }
+
+    buildTypes {
+        release {
+            // TODO: 批 8 交接发布时补正式签名配置（批 0 仅调试包）。
+            // Signing with the debug keys for now, so `flutter run --release` works.
+            signingConfig = signingConfigs.getByName("debug")
+        }
+    }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
+    }
+}
+
+dependencies {
+    // §1.3 flutter_local_notifications 23.0.3 前提：core library desugaring 依赖
+    // （版本与插件自身 android/build.gradle.kts 中声明的 2.1.4 保持一致）。
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
+}
+
+flutter {
+    source = "../.."
+}

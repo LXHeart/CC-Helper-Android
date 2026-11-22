@@ -1,0 +1,94 @@
+name: cc_helper_app
+description: "CC Helper —— Android 客户端（Flutter）。对话驱动的工具箱 + 保质期管家。"
+publish_to: 'none'
+
+# 版本号与构建号：批 0 骨架态固定，后续批次按发布节奏调整。
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.14.0
+
+# ---------------------------------------------------------------------------
+# 依赖清单（唯一依据：docs/android/architecture/development-plan.md §1.3）
+# 本文件是 pubspec.yaml / pubspec.lock 的**唯一写入者**（批 0 = client-infra-b0；
+# 后续批次依赖变更走整合实例，见 development-plan.md §4 末「共享文件负责人」）。
+#
+# 版本来源分两档（development-plan.md §1.3）：
+#   - **已核**=选型报告 §11.1 于 2026-11-22 经 pub.dev 官方页核证（record /
+#     flutter_local_notifications / workmanager 三项）；
+#   - **✎批0 锁**=用途已定、版本由本批锁定并冒烟（flutter_riverpod / dio /
+#     path_provider / share_plus / shared_preferences / flutter_localizations+intl /
+#     flutter_lints），**不冒称已核**。
+#
+# 明确不引入（development-plan.md §1.3「明确不引入」纪律，逐条留档理由）：
+#   - `speech_to_text`：ASR 已定云端 MiniMax，系统引擎不启用（AD-013）；
+#   - `flutter_js`：L1 资产移植 Dart，不嵌 QuickJS（§2.1 定夺）；
+#   - `drift` / `sqflite` 等 ORM：存储=信封 JSON 模型，不建 SQL 层；
+#   - `flutter_secure_storage`：密钥=应用文档目录单独文件 + 备份排除为底线
+#     （AF-3 口径），Android Keystore at-rest 加密留实现层可选增强。
+# ---------------------------------------------------------------------------
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+
+  # Material 组件库（Flutter 3.47 起 Material 从框架拆出为独立包；
+  # `package:flutter/material.dart` 已标记 deprecated）。
+  # ⚠️ **计划 §1.3 依赖表未列本项**——它是 Flutter 3.50.1 `flutter create`
+  #    生成模板的默认依赖（`material_ui: ^1.1.0`），属框架事实而非选型，
+  #    且不引则只能用已废弃的 `flutter/material.dart`。**待主理人确认**。
+  material_ui: 1.11.1
+
+  # 状态管理（§1.5 定夺：Riverpod —— 异步流 + 状态机密集；ProviderContainer
+  # 支持纯 Dart 单测 override LlmClient / AsrClient / RawStore）。
+  # ✎批0 锁 3.5.0（2026-11-22 pub.dev latest）
+  flutter_riverpod: 3.5.0
+
+  # 单网络库双用途：LLM SSE 流式自解 + ASR multipart 上传。
+  # ✎批0 锁 5.11.1（2026-11-22 pub.dev latest）
+  dio: 5.11.1
+
+  # 按住录音（Android aac / 流式 / 权限助手）。
+  # **已核** 7.2.0（选型报告 §3.2/§5.4，2026-11-22 pub.dev 核证）
+  record: 7.2.0
+
+  # 本地通知渠道 / exact alarm / 动作按钮 / boot receiver。
+  # **已核** 23.0.3（选型报告 §3.2）。前提：compileSdk≥37 / Flutter≥3.44 /
+  # AGP 9.1.1+ / core library desugaring —— 由 android/ 基线逐项落实并冒烟。
+  flutter_local_notifications: 23.0.3
+
+  # 周期性兜底扫描（proactive §1.2 触发源③）。
+  # **已核** 0.10.10（选型报告 §3.2）
+  workmanager: 0.10.10
+
+  # 应用文档目录（信封文件 / 密钥文件 / 导出临时文件）。
+  # ✎批0 锁 2.1.6（2026-11-22 pub.dev latest）
+  path_provider: 2.1.6
+
+  # 备份导出系统分享通道（AF-5 三通道之一）。
+  # ✎批0 锁 13.3.1（2026-11-22 pub.dev latest）
+  share_plus: 13.3.1
+
+  # 轻偏好 KV（主题档 / 语言 / 简报频控日）；**密钥不入此库**。
+  # ✎批0 锁 2.5.6（2026-11-22 pub.dev latest）
+  shared_preferences: 2.5.6
+
+  # 界面 i18n（语言跟随界面语言，OQ-05）。
+  # ✎批0 锁：flutter_localizations = Flutter SDK 内置（随 3.50.1 固定），
+  #           intl 0.20.3（2026-11-22 pub.dev latest）
+  intl: 0.20.3
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  # 集成测试（§1.4 测试三层 ②：mock LlmClient / AsrClient / RawStore 的端到端）。
+  integration_test:
+    sdk: flutter
+
+  # lint 基线 + 追加规则（§1.4）。
+  # ✎批0 锁 6.0.0（2026-11-22 pub.dev latest）
+  flutter_lints: 6.0.0
+
+flutter:
+  uses-material-design: true
