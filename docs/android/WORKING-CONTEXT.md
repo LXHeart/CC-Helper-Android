@@ -34,4 +34,4 @@
 | conversation_log_path | `docs/android/history/conversations/`（最新：[2026-11-22 走查阶段门收口](history/conversations/2026-11-22-walkthrough-gate.md)，含语音轮 [C-A02](history/conversations/2026-11-22-voice-input-requirement.md)；开发批次恢复入口=各批交接 [handoffs/](../development/handoffs/) 最新 **2026-11-23-batch4**，走查记录=testing/cycles/2026-11-23-batch4） |
 | 业务需求基线 | `docs/requirements/{六模块}/prd.md`（版本见 docs/README.md） |
 | 原会话方案存档 | `history/2026-11-21-deferred-plan-archive.md` |
-| code 基线 | 见恢复指针钉哈希提交（批 4 收口后回填；代码态=批 4 收口）。远端 `git@github.com:LXHeart/CC-Helper-Android.git` 私有仓，SSH 通道——HTTPS 直连 github.com 在本机超时勿用；原 CC-Helper 旧远端已解除指向，勿推回 |
+| code 基线 | `61a5ec0`（批 4 收口；钉点=其后恢复指针提交）。远端 `git@github.com:LXHeart/CC-Helper-Android.git` 私有仓，SSH 通道——HTTPS 直连 github.com 在本机超时勿用；原 CC-Helper 旧远端已解除指向，勿推回 |
