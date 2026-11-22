@@ -14,18 +14,24 @@
 // 【与冻结契约的关系】
 //   · 冻结契约在 `agent/send_queue.dart`（`SendQueue` / `QueueEvent` 五类）——**不改**；
 //   · 本文件是它的实装；回复正文走**附加流** [replies]（不改冻结事件集）。
+//
+// 【批 2 扩展（工具轮续跑）】
+//   LLM 一轮里若发出 `tool_calls`，队列在该轮结束时把**完整工具调用列表**交给
+//   [onToolCalls] 回调；回调返回续跑请求（messages 已带上 assistant 的 tool_calls
+//   与 tool 结果）→ 队列**继续同一轮**（同一用户消息、同一次处理）；
+//   回调返回 null → 本轮结束（工具结果已直接出卡，不再问模型）。
 // ============================================================================
 
 import 'dart:async';
+import 'dart:convert';
 
 import '../ai/llm_client.dart';
 import 'send_queue.dart';
 
-/// 工具调用轨迹（**只透传结构，不执行**——工具执行属批 2）。
+/// 工具调用轨迹（**参数增量按序拼接**；执行由批 2 的执行器负责）。
 ///
 /// 帧语义（OpenAI 兼容）：`ToolCallStart(callId, toolId)` →
 /// `ToolCallArgsDelta(callId, argsDelta)*` → `ToolCallEnd(callId)`。
-/// 本类把三段**合并**成一条轨迹（参数增量按序拼接），供批 2 的执行器消费。
 class ToolCallTrace {
   /// 构造工具调用轨迹。
   ToolCallTrace({required this.callId, required this.toolId});
@@ -47,6 +53,39 @@ class ToolCallTrace {
     ..argsDelta = argsDelta
     ..ended = ended;
 }
+
+/// 一条**完整**的工具调用（参数已拼接并解析）。
+class ToolCallRequest {
+  /// 构造工具调用请求。
+  const ToolCallRequest({
+    required this.callId,
+    required this.toolId,
+    required this.args,
+    required this.rawArgs,
+  });
+
+  /// 调用 id（回填时作为 `tool_call_id`）。
+  final String callId;
+
+  /// 工具 id（需求级稳定 ID）。
+  final String toolId;
+
+  /// 解析后的参数（解析失败 → 空表，交给执行器做参数校验）。
+  final Map<String, Object> args;
+
+  /// 原始参数 JSON 串（回填给模型时保持原样）。
+  final String rawArgs;
+}
+
+/// 工具轮处理回调（队列 → agent loop）。
+///
+/// 返回**续跑请求**表示「工具结果已回填，继续问模型一轮」；
+/// 返回 null 表示「本轮到此为止（工具结果已直接出卡）」。
+typedef ToolRoundHandler = FutureOr<LlmRequest?> Function(
+  ChatMessage message,
+  LlmRequest request,
+  List<ToolCallRequest> calls,
+);
 
 /// 队列的回复事件（**附加流**，不改动 C-3 冻结的事件集）。
 sealed class QueueReply {
@@ -78,7 +117,7 @@ class QueueTextDone extends QueueReply {
   final String text;
 }
 
-/// 工具调用帧（**只透传结构，不执行**——工具执行属批 2）。
+/// 工具调用帧（**结构透传**；执行由批 2 的执行器负责）。
 class QueueToolCall extends QueueReply {
   /// 构造工具调用事件。
   const QueueToolCall({required this.message, required this.trace});
@@ -90,16 +129,31 @@ class QueueToolCall extends QueueReply {
   final ToolCallTrace trace;
 }
 
+/// 一轮的**完整**工具调用列表已就绪（交给 agent loop 执行）。
+class QueueToolCallsReady extends QueueReply {
+  /// 构造就绪事件。
+  const QueueToolCallsReady({required this.message, required this.calls});
+
+  /// 对应的用户消息。
+  final ChatMessage message;
+
+  /// 完整工具调用列表。
+  final List<ToolCallRequest> calls;
+}
+
 /// 串行发送队列（一次只处理一条；处理中允许继续入队）。
 class SerialSendQueue implements SendQueue {
   /// 构造串行发送队列。
   ///
   /// [requestBuilder] 由上层提供（负责拼 persona 提示词与**最小化**上下文）。
   /// [onLlmOutcome] 用于把错误分类回报给降级状态机（CHAT-F05）。
+  /// [onToolCalls] 用于把一轮的完整工具调用交给执行器（批 2）。
   SerialSendQueue({
     required this.llm,
     required this.requestBuilder,
     this.onLlmOutcome,
+    this.onToolCalls,
+    this.maxToolRounds = 4,
   });
 
   /// LLM 客户端。
@@ -111,10 +165,15 @@ class SerialSendQueue implements SendQueue {
   /// 错误分类回调（驱动降级状态机）。
   final void Function(LlmError error)? onLlmOutcome;
 
+  /// 工具轮处理回调（批 2：执行工具 → 回填 → 续跑）。
+  final ToolRoundHandler? onToolCalls;
+
+  /// 单条消息内最多续跑几轮工具（防跑飞）。
+  final int maxToolRounds;
+
   final StreamController<QueueEvent> _events = StreamController<QueueEvent>.broadcast();
   final StreamController<QueueReply> _replies = StreamController<QueueReply>.broadcast();
   final List<ChatMessage> _pending = <ChatMessage>[];
-  final Map<String, ToolCallTrace> _traces = <String, ToolCallTrace>{};
   final Set<ChatMessage> _abandoned = <ChatMessage>{};
 
   StreamSubscription<LlmEvent>? _subscription;
@@ -138,10 +197,14 @@ class SerialSendQueue implements SendQueue {
 
   /// 重试某条失败的消息（**同一条**重跑，不产生第二条记录，TOOL-AC-21）。
   ///
-  /// ⚠️ TODO(批 2)：重试前该消息**可能已被规则兜底路径解析过**——批 2 落库时若
-  ///    「规则接管」与「LLM 重试成功」两条路径各自落库，会造成**同一条输入双写**
-  ///    （同一笔账落两次）。批 2 必须统一落库入口 + 幂等去重（见
-  ///    `chat_controller.dart` 的 TODO）。批 1 只解析不落库，故暂无副作用。
+  /// 【批 2 · 双写消解说明】
+  ///   批 1 在此处留有 TODO：担心「规则兜底已解析/执行」与「LLM 重试成功」两条路径
+  ///   各自落库 → 同一笔账落两次。
+  ///   **批 2 已消解**（见 `agent/execution_ledger.dart` 与 `chat_controller.dart`）：
+  ///     ① 两条路径**共用同一个执行器**（`tool_executor.dart`）→ 结构上只有一条落库通道；
+  ///     ② 执行器按**消息作用域 + 业务身份键**记账（消息级已执行标记）→
+  ///        同一消息重试命中标记 → **不重复执行**，直接复述既有结果卡片（TOOL-AC-21）。
+  ///   因此本方法**无需**额外的去重逻辑。
   @override
   void retry(ChatMessage m) {
     if (_closed) return;
@@ -198,10 +261,8 @@ class SerialSendQueue implements SendQueue {
     unawaited(_process(message));
   }
 
-  /// 处理一条消息。
+  /// 处理一条消息（可能包含多轮工具续跑）。
   Future<void> _process(ChatMessage message) async {
-    final buffer = StringBuffer();
-    var settled = false;
     LlmRequest request;
     try {
       request = await requestBuilder(message);
@@ -210,58 +271,139 @@ class SerialSendQueue implements SendQueue {
       return;
     }
 
+    final buffer = StringBuffer();
+    var round = 0;
+    while (true) {
+      final outcome = await _runTurn(message, request, buffer);
+      final error = outcome.error;
+      if (error != null) {
+        _settleFailure(message, error);
+        return;
+      }
+      final calls = outcome.calls;
+      if (calls.isEmpty || onToolCalls == null || round >= maxToolRounds) {
+        _settleSuccess(message, buffer.toString());
+        return;
+      }
+      round += 1;
+      final next = await onToolCalls!(message, request, calls);
+      if (next == null) {
+        _settleSuccess(message, buffer.toString());
+        return;
+      }
+      request = next;
+    }
+  }
+
+  /// 跑一轮 LLM 请求（收集文本与工具调用）。
+  Future<({LlmError? error, List<ToolCallRequest> calls})> _runTurn(
+    ChatMessage message,
+    LlmRequest request,
+    StringBuffer buffer,
+  ) async {
+    final traces = <String, ToolCallTrace>{};
+    final completer =
+        Completer<({LlmError? error, List<ToolCallRequest> calls})>();
+    var settled = false;
+
+    void complete({LlmError? error, List<ToolCallRequest>? calls}) {
+      if (settled) return;
+      settled = true;
+      completer.complete((error: error, calls: calls ?? const <ToolCallRequest>[]));
+    }
+
+    late final StreamSubscription<LlmEvent> subscription;
     try {
-      _subscription = llm.chat(request).listen(
+      subscription = llm.chat(request).listen(
             (event) {
+              // 本轮已结束 → 忽略后续事件（避免文本重复进缓冲）。
+              if (settled) return;
               switch (event) {
                 case TextDelta(:final text):
                   buffer.write(text);
                   _replies.add(QueueTextDelta(message: message, text: text));
                 case ToolCallStart(:final callId, :final toolId):
-                  _traces[callId] = ToolCallTrace(callId: callId, toolId: toolId);
+                  traces[callId] = ToolCallTrace(callId: callId, toolId: toolId);
                   _replies.add(
-                    QueueToolCall(message: message, trace: _traces[callId]!.copy()),
+                    QueueToolCall(message: message, trace: traces[callId]!.copy()),
                   );
                 case ToolCallArgsDelta(:final callId, :final argsDelta):
-                  final trace = _traces.putIfAbsent(
+                  final trace = traces.putIfAbsent(
                     callId,
                     () => ToolCallTrace(callId: callId, toolId: ''),
                   );
                   trace.argsDelta += argsDelta;
                   _replies.add(QueueToolCall(message: message, trace: trace.copy()));
                 case ToolCallEnd(:final callId):
-                  final trace = _traces.putIfAbsent(
+                  final trace = traces.putIfAbsent(
                     callId,
                     () => ToolCallTrace(callId: callId, toolId: ''),
                   );
                   trace.ended = true;
                   _replies.add(QueueToolCall(message: message, trace: trace.copy()));
                 case Done():
-                  if (settled) return;
-                  settled = true;
-                  _settleSuccess(message, buffer.toString());
+                  final calls = _buildCalls(traces);
+                  if (calls.isNotEmpty) {
+                    _replies.add(QueueToolCallsReady(message: message, calls: calls));
+                  }
+                  complete(calls: calls);
                 case Fail(:final error):
-                  if (settled) return;
-                  settled = true;
-                  _settleFailure(message, error);
+                  complete(error: error);
               }
             },
             onError: (Object error, StackTrace stackTrace) {
-              if (settled) return;
-              settled = true;
-              _settleFailure(message, const Unknown());
+              complete(error: const Unknown());
             },
             onDone: () {
               // 流结束但既没有 [Done] 也没有失败 → **中断**（映射到失败态）。
-              if (settled) return;
-              settled = true;
-              _settleFailure(message, const Network());
+              complete(error: const Network());
             },
             cancelOnError: false,
           );
     } on Object {
-      _settleFailure(message, const Unknown());
+      complete(error: const Unknown());
     }
+
+    _subscription = subscription;
+    final outcome = await completer.future;
+    // ⚠️ **不 await 取消**：取消 future 的完成时机依赖宿主事件循环
+    // （fake async 下要等下一次时钟推进），await 它会把本轮的结算拖后。
+    // 本轮已结束 → 监听器用 [settled] 挡住后续事件，取消 fire-and-forget。
+    unawaited(subscription.cancel());
+    if (identical(_subscription, subscription)) {
+      _subscription = null;
+    }
+    return outcome;
+  }
+
+  /// 工具调用轨迹 → 完整调用列表（参数 JSON 解析失败 → 空表）。
+  List<ToolCallRequest> _buildCalls(Map<String, ToolCallTrace> traces) {
+    final calls = <ToolCallRequest>[];
+    for (final trace in traces.values) {
+      final raw = trace.argsDelta.trim();
+      final args = <String, Object>{};
+      if (raw.isNotEmpty) {
+        try {
+          final decoded = jsonDecode(raw);
+          if (decoded is Map) {
+            decoded.forEach((key, value) {
+              if (value != null) args[key.toString()] = value as Object;
+            });
+          }
+        } on Object {
+          // 参数不是合法 JSON → 交执行器的参数校验处理（不静默忽略）。
+        }
+      }
+      calls.add(
+        ToolCallRequest(
+          callId: trace.callId,
+          toolId: trace.toolId,
+          args: args,
+          rawArgs: raw.isEmpty ? '{}' : raw,
+        ),
+      );
+    }
+    return calls;
   }
 
   /// 处理成功。

@@ -1,0 +1,523 @@
+// ============================================================================
+// chat/widgets/result_card.dart —— 结果卡片组件（结果 / 查询 / 多候选 / 待确认 / kit）
+// ----------------------------------------------------------------------------
+// 依据：docs/design/design-spec.md §2.3（结果卡解剖：卡头行 / 摘要行 / 字段区 /
+//       披露行 / 失败态 / 动作行 + 三种变体）、§2.5（确认流卡）
+//       + requirements/agent-chat.md §5（CHAT-F06）
+//       + requirements/agent-tools.md §9（TOOL-AC-01~25）
+//
+// 【纪律】
+//   · 卡片在流中**占满内容宽**，不用气泡包裹（design-spec §2.3）；
+//   · 状态**不得只靠颜色**表意 → 每处都带文字（胶囊文字 / 原因行）；
+//   · 禁用态换色**不用 opacity**（V10）；深底纯白字写字面量 `#FFFFFF`（V22）；
+//   · 字段默认显示 ≤3 行 + 「展开全部字段」（CHAT-AC-18）；
+//   · 动作热区 ≥44dp、间距 ≥12dp；**卡片本体不是整卡按钮**（design-spec §4.6）。
+// ============================================================================
+
+import 'package:material_ui/material_ui.dart';
+
+import '../../agent/cards.dart';
+import '../../tokens/app_tokens.dart';
+
+/// 单条结果卡片。
+class ResultCard extends StatefulWidget {
+  /// 构造结果卡片。
+  const ResultCard({
+    super.key,
+    required this.card,
+    this.onAction,
+    this.onSelectRow,
+    this.selectedRowIndex,
+  });
+
+  /// 卡片 payload（唯一卡片模型）。
+  final CardPayload card;
+
+  /// 动作回调（查看 / 修改 / 删除 / 撤销 / 复制 / 确认 / 取消）。
+  final void Function(CardAction action)? onAction;
+
+  /// 候选行点选回调（多候选卡）。
+  final void Function(int index)? onSelectRow;
+
+  /// 当前选中的候选行（多候选卡）。
+  final int? selectedRowIndex;
+
+  @override
+  State<ResultCard> createState() => _ResultCardState();
+}
+
+class _ResultCardState extends State<ResultCard> {
+  bool _expanded = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = AppTokens.of(Theme.of(context).brightness);
+    final card = widget.card;
+    final accent = _accentOf(card.module);
+    final failed = card.status == ToolStatus.failed;
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+        decoration: BoxDecoration(
+          color: tokens.color('surface'),
+          borderRadius: BorderRadius.circular(22),
+          boxShadow: tokens.shadow('shadow-e1'),
+          border: failed
+              ? Border.all(color: tokens.color('line-danger'), width: 1)
+              : null,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            _head(context, tokens, accent),
+            // 确认卡的问句由确认区呈现（避免与摘要行重复同一句话）。
+            if (card.summary.isNotEmpty && card.confirm == null) ...<Widget>[
+              const SizedBox(height: 8),
+              Text(
+                card.summary,
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                  color: tokens.color('text'),
+                ),
+              ),
+            ],
+            if (card.confirm != null) ..._confirmBody(context, tokens),
+            if (card.rows.isNotEmpty) ..._rows(context, tokens),
+            if (card.fields.isNotEmpty) ..._fields(context, tokens),
+            if (card.disclosures.isNotEmpty) ..._disclosures(context, tokens),
+            if (card.failureReason != null) ...<Widget>[
+              const SizedBox(height: 6),
+              Text(
+                card.failureReason!,
+                style: TextStyle(
+                  fontSize: 13,
+                  color: tokens.color('danger-deep'),
+                ),
+              ),
+            ],
+            if (card.pageHint != null) ...<Widget>[
+              const SizedBox(height: 6),
+              Text(
+                card.pageHint!,
+                style: TextStyle(
+                  fontSize: 12,
+                  color: tokens.color('text-sub'),
+                ),
+              ),
+            ],
+            if (card.actions.isNotEmpty) ..._actions(context, tokens),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// 卡头行：模块归属标记 + 模块名 + 状态胶囊（+「已修改」mini 标记）。
+  Widget _head(BuildContext context, AppTokenSet tokens, String accent) {
+    final card = widget.card;
+    return Row(
+      children: <Widget>[
+        _moduleBadge(tokens, accent),
+        const SizedBox(width: 8),
+        Text(
+          _moduleName(card.module),
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+            color: tokens.color('text-2'),
+          ),
+        ),
+        const Spacer(),
+        if (card.edited) ...<Widget>[
+          _pill(tokens, '已修改', tokens.color('hint'), tokens.color('surface-note')),
+          const SizedBox(width: 6),
+        ],
+        _statusPill(tokens),
+      ],
+    );
+  }
+
+  /// 模块图标位（20dp 圆角矩形：accent-bg 底 + accent 描边 + 14dp glyph）。
+  Widget _moduleBadge(AppTokenSet tokens, String accent) {
+    return Container(
+      width: 20,
+      height: 20,
+      decoration: BoxDecoration(
+        color: tokens.color('accent-bg-$accent'),
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(color: tokens.color('accent-$accent'), width: 1),
+      ),
+      child: Icon(_moduleIcon(widget.card.module), size: 14, color: tokens.color('accent-$accent')),
+    );
+  }
+
+  /// 状态胶囊（成功 / 失败 / 已取消 / 待确认 / 待补充 / 待选择）。
+  Widget _statusPill(AppTokenSet tokens) {
+    final card = widget.card;
+    final (Color fg, Color bg) = switch (card.status) {
+      ToolStatus.ok => (tokens.color('ok'), tokens.color('ok-bg')),
+      ToolStatus.failed => (tokens.color('danger'), tokens.color('danger-bg')),
+      ToolStatus.cancelled => (tokens.color('label-fg'), tokens.color('label-bg')),
+      ToolStatus.confirmPending => (tokens.color('warn'), tokens.color('warn-bg')),
+      ToolStatus.needsInput => (tokens.color('warn'), tokens.color('warn-bg')),
+      ToolStatus.candidates => (tokens.color('warn'), tokens.color('warn-bg')),
+    };
+    return _pill(tokens, card.statusLabel, fg, bg);
+  }
+
+  /// 胶囊。
+  Widget _pill(AppTokenSet tokens, String label, Color fg, Color bg) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: fg),
+      ),
+    );
+  }
+
+  /// 字段区（默认 ≤3 行 + 展开全部字段）。
+  List<Widget> _fields(BuildContext context, AppTokenSet tokens) {
+    final card = widget.card;
+    final shown = _expanded ? card.fields : card.fields.take(3).toList();
+    final rest = card.fields.length - shown.length;
+    return <Widget>[
+      const SizedBox(height: 10),
+      for (final item in shown) _fieldRow(tokens, item),
+      if (rest > 0)
+        _expandButton(context, tokens, '展开全部字段'),
+      if (_expanded && card.fields.length > 3)
+        _expandButton(context, tokens, '收起字段'),
+    ];
+  }
+
+  /// 字段行（label 左 / value 右；数值 tabular）。
+  Widget _fieldRow(AppTokenSet tokens, CardField item) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Expanded(
+            child: Text(
+              item.label,
+              style: TextStyle(fontSize: 13, color: tokens.color('text-sub')),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Flexible(
+            child: Text(
+              item.value,
+              textAlign: TextAlign.right,
+              style: TextStyle(
+                fontSize: 14,
+                color: tokens.color('text'),
+                fontFeatures: item.numeric
+                    ? const <FontFeature>[FontFeature.tabularFigures()]
+                    : null,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// 展开 / 收起按钮。
+  Widget _expandButton(BuildContext context, AppTokenSet tokens, String label) {
+    return InkWell(
+      key: const Key('card-expand-fields'),
+      onTap: () => setState(() => _expanded = !_expanded),
+      borderRadius: BorderRadius.circular(8),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 44),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: tokens.color('primary-deep'),
+              ),
+            ),
+            const SizedBox(width: 4),
+            Icon(
+              _expanded ? Icons.expand_less : Icons.expand_more,
+              size: 16,
+              color: tokens.color('primary-deep'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// 披露行（13dp hint）。
+  List<Widget> _disclosures(BuildContext context, AppTokenSet tokens) {
+    return <Widget>[
+      for (final item in widget.card.disclosures)
+        Padding(
+          padding: const EdgeInsets.only(top: 2, bottom: 2),
+          child: Text(
+            item.text,
+            style: TextStyle(fontSize: 13, color: tokens.color('hint')),
+          ),
+        ),
+    ];
+  }
+
+  /// 条目行 / 候选行。
+  List<Widget> _rows(BuildContext context, AppTokenSet tokens) {
+    final card = widget.card;
+    final isCandidates = card.kind == CardKind.candidates;
+    return <Widget>[
+      const SizedBox(height: 8),
+      for (var i = 0; i < card.rows.length; i++)
+        _row(context, tokens, card.rows[i], i, isCandidates),
+    ];
+  }
+
+  /// 单行。
+  Widget _row(
+    BuildContext context,
+    AppTokenSet tokens,
+    CardRow row,
+    int index,
+    bool isCandidates,
+  ) {
+    final selected = widget.selectedRowIndex == index;
+    return InkWell(
+      key: Key('card-row-$index'),
+      onTap: () => widget.onSelectRow?.call(index),
+      borderRadius: BorderRadius.circular(12),
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 44),
+        padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 8),
+        decoration: BoxDecoration(
+          color: selected ? tokens.color('tag-bg') : null,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Row(
+          children: <Widget>[
+            if (isCandidates) ...<Widget>[
+              Icon(
+                selected ? Icons.check_circle : Icons.radio_button_unchecked,
+                size: 18,
+                color: selected
+                    ? tokens.color('primary-deep')
+                    : tokens.color('text-disabled'),
+              ),
+              const SizedBox(width: 8),
+            ],
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Row(
+                    children: <Widget>[
+                      Flexible(
+                        child: Text(
+                          row.title,
+                          style: TextStyle(fontSize: 15, color: tokens.color('text')),
+                        ),
+                      ),
+                      if (row.tag != null) ...<Widget>[
+                        const SizedBox(width: 6),
+                        _tag(tokens, row.tag!),
+                      ],
+                    ],
+                  ),
+                  if (row.desc != null)
+                    Text(
+                      row.desc!,
+                      style: TextStyle(fontSize: 13, color: tokens.color('text-sub')),
+                    ),
+                ],
+              ),
+            ),
+            if (row.value != null) ...<Widget>[
+              const SizedBox(width: 8),
+              Text(
+                row.value!,
+                style: TextStyle(fontSize: 14, color: tokens.color('text')),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// 小标签。
+  Widget _tag(AppTokenSet tokens, String label) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      decoration: BoxDecoration(
+        color: tokens.color('label-bg'),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(fontSize: 11, color: tokens.color('label-fg')),
+      ),
+    );
+  }
+
+  /// 确认卡正文（问句 / 范围 / 不可逆提示）。
+  List<Widget> _confirmBody(BuildContext context, AppTokenSet tokens) {
+    final confirm = widget.card.confirm;
+    if (confirm == null) return const <Widget>[];
+    return <Widget>[
+      const SizedBox(height: 8),
+      Text(
+        confirm.question,
+        style: TextStyle(
+          fontSize: 15,
+          fontWeight: FontWeight.w700,
+          color: tokens.color('text'),
+        ),
+      ),
+      const SizedBox(height: 6),
+      Text(
+        confirm.scope,
+        style: TextStyle(fontSize: 13, color: tokens.color('text-sub')),
+      ),
+      const SizedBox(height: 4),
+      Text(
+        confirm.irreversible,
+        style: TextStyle(fontSize: 13, color: tokens.color('danger')),
+      ),
+    ];
+  }
+
+  /// 动作行（1dp 分隔线之下；热区 ≥44dp；间距 ≥12dp）。
+  List<Widget> _actions(BuildContext context, AppTokenSet tokens) {
+    final card = widget.card;
+    final isConfirm = card.kind == CardKind.confirm;
+    final buttons = <Widget>[];
+    for (final action in card.actions) {
+      final destructive = action.destructive;
+      buttons.add(_actionButton(context, tokens, action, destructive, isConfirm));
+    }
+    return <Widget>[
+      const SizedBox(height: 8),
+      Container(height: 1, color: tokens.color('line')),
+      const SizedBox(height: 4),
+      Wrap(
+        spacing: 12,
+        runSpacing: 4,
+        children: buttons,
+      ),
+    ];
+  }
+
+  /// 单个动作钮。
+  Widget _actionButton(
+    BuildContext context,
+    AppTokenSet tokens,
+    CardAction action,
+    bool destructive,
+    bool isConfirm,
+  ) {
+    final color = destructive ? tokens.color('danger') : tokens.color('primary-deep');
+    final child = ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 44),
+      child: Center(
+        child: Text(
+          action.label,
+          style: TextStyle(
+            fontSize: isConfirm && destructive ? 14 : 13,
+            fontWeight: FontWeight.w600,
+            color: color,
+          ),
+        ),
+      ),
+    );
+    if (isConfirm && destructive) {
+      // 危险按钮规格：50dp 高、999 圆角、1dp danger 描边、surface 底。
+      return InkWell(
+        key: Key('card-action-${action.id}'),
+        onTap: () => widget.onAction?.call(action),
+        borderRadius: BorderRadius.circular(999),
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 50, minWidth: 96),
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: tokens.color('surface'),
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(color: tokens.color('line-danger'), width: 1),
+          ),
+          child: child,
+        ),
+      );
+    }
+    return InkWell(
+      key: Key('card-action-${action.id}'),
+      onTap: () => widget.onAction?.call(action),
+      borderRadius: BorderRadius.circular(8),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 4),
+        child: child,
+      ),
+    );
+  }
+
+  /// 模块 → 强调色序号（design-spec §2.3：物品=1 / 小工具=2 / 体重=3 / 记账=4 / 待办=5）。
+  String _accentOf(CardModule module) {
+    switch (module) {
+      case CardModule.expiry:
+        return '1';
+      case CardModule.kit:
+        return '2';
+      case CardModule.weight:
+        return '3';
+      case CardModule.ledger:
+        return '4';
+      case CardModule.todo:
+        return '5';
+    }
+  }
+
+  /// 模块中文名。
+  String _moduleName(CardModule module) {
+    switch (module) {
+      case CardModule.expiry:
+        return '物品';
+      case CardModule.kit:
+        return '小工具';
+      case CardModule.weight:
+        return '体重';
+      case CardModule.ledger:
+        return '记账';
+      case CardModule.todo:
+        return '待办';
+    }
+  }
+
+  /// 模块图标。
+  IconData _moduleIcon(CardModule module) {
+    switch (module) {
+      case CardModule.expiry:
+        return Icons.inventory_2_outlined;
+      case CardModule.kit:
+        return Icons.build_outlined;
+      case CardModule.weight:
+        return Icons.monitor_weight_outlined;
+      case CardModule.ledger:
+        return Icons.receipt_long_outlined;
+      case CardModule.todo:
+        return Icons.checklist_outlined;
+    }
+  }
+}

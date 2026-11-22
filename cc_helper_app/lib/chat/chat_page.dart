@@ -14,6 +14,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../agent/cards.dart';
 import '../ai/llm_client.dart';
 import '../ai/prompts.dart';
 import '../tokens/app_tokens.dart';
@@ -23,6 +24,7 @@ import 'widgets/chat_composer.dart';
 import 'widgets/degradation_banner.dart';
 import 'widgets/message_bubble.dart';
 import 'widgets/processing_indicator.dart';
+import 'widgets/result_card.dart';
 import 'widgets/scroll_to_latest_fab.dart';
 
 /// 对话主界面。
@@ -38,6 +40,9 @@ class _ChatPageState extends ConsumerState<ChatPage> {
   final ScrollController _scrollController = ScrollController();
   bool _nearBottom = true;
   double? _historyAnchor;
+
+  /// 多候选卡当前选中的行（卡片条目 id → 行号）。
+  final Map<String, int> _selectedCandidate = <String, int>{};
 
   @override
   void initState() {
@@ -220,6 +225,10 @@ class _ChatPageState extends ConsumerState<ChatPage> {
         final offset = index - 1 - guideCount;
         if (offset >= state.entries.length) return const ProcessingIndicator();
         final entry = state.entries[offset];
+        // 结果卡片：**占满内容宽，不用气泡包裹**（design-spec §2.3）。
+        if (entry.card != null) {
+          return _buildCard(entry, entry.card!);
+        }
         final previous = offset >= 1 ? state.entries[offset - 1] : null;
         final showAvatar =
             entry.role == ChatRole.agent && (previous == null || previous.role != ChatRole.agent);
@@ -231,6 +240,35 @@ class _ChatPageState extends ConsumerState<ChatPage> {
         );
       },
     );
+  }
+
+  /// 结果卡片（结果 / 查询 / 多候选 / 待确认 / kit）。
+  Widget _buildCard(ChatEntry entry, CardPayload card) {
+    return ResultCard(
+      card: card,
+      selectedRowIndex: _selectedCandidate[entry.id],
+      onSelectRow: (index) {
+        setState(() => _selectedCandidate[entry.id] = index);
+      },
+      onAction: (action) => _onCardAction(entry, action),
+    );
+  }
+
+  /// 卡片动作 → 「查看」走占位深链路由（批 3 数据中心页面就绪后替换），
+  /// 其余交控制器执行。
+  void _onCardAction(ChatEntry entry, CardAction action) {
+    if (action.id == 'view') {
+      // 深链数据中心（批 3 未就绪 → 占位路由）。
+      Navigator.of(context).pushNamed('/data-center');
+      return;
+    }
+    if (action.id == 'candidates_confirm') {
+      final index = _selectedCandidate[entry.id];
+      if (index == null) return;
+      ref.read(chatControllerProvider.notifier).onSelectCandidate(entry.id, index);
+      return;
+    }
+    ref.read(chatControllerProvider.notifier).onCardAction(action);
   }
 
   /// 顶部：更早历史提示 / 加载中 / 到底提示。

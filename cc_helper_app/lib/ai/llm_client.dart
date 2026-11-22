@@ -21,10 +21,42 @@
 
 import 'dart:async';
 
+/// 一次工具调用（assistant 消息的 `tool_calls` 项；OpenAI 兼容口径）。
+///
+/// 【契约版本】C-3 **2026-11-22-2**（批 0 冻结版 2026-11-22-1）：
+///   批 2 落地 agent loop 时，`ChatMessage` 增补 [toolCalls] 与 [name] 两个字段——/
+///   · **tool_calls**：工具结果回填时，assistant 那一轮必须带上原始 tool_calls，
+///     否则模型拿不到「刚才调了哪个函数」；
+///   · **name**：`role == 'tool'` 的消息要带函数名（部分网关要求）。
+///   批 0 的三字段（role / content / tool_callId）语义**未变**。
+class ChatToolCall {
+  /// 构造工具调用。
+  const ChatToolCall({required this.id, required this.name, required this.arguments});
+
+  /// 调用 id（回填时作为 `tool_call_id`）。
+  final String id;
+
+  /// 函数名（= 需求级工具 id）。
+  final String name;
+
+  /// 参数 JSON 串。
+  final String arguments;
+
+  /// 拷贝一份。
+  ChatToolCall copy() =>
+      ChatToolCall(id: id, name: name, arguments: arguments);
+}
+
 /// 聊天消息（一条对话记录）。
 class ChatMessage {
   /// 构造聊天消息。
-  const ChatMessage({required this.role, required this.content, this.toolCallId});
+  const ChatMessage({
+    required this.role,
+    required this.content,
+    this.toolCallId,
+    this.toolCalls = const <ChatToolCall>[],
+    this.name,
+  });
 
   /// 消息角色（`system` / `user` / `assistant` / `tool`）。
   final String role;
@@ -34,6 +66,12 @@ class ChatMessage {
 
   /// 工具调用 id（`role == 'tool'` 时非空）。
   final String? toolCallId;
+
+  /// 助手消息携带的工具调用列表（`role == 'assistant'` 且本轮调过工具时非空）。
+  final List<ChatToolCall> toolCalls;
+
+  /// 函数名（`role == 'tool'` 时 = 被调用的工具 id）。
+  final String? name;
 }
 
 /// 工具 schema（OpenAI 兼容 function 定义；C-6 的 [ToolSpec] 为其注册源）。

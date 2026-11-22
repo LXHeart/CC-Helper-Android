@@ -10,6 +10,8 @@
 //     排队态带「排队中」文字，放弃态带「已放弃」文字。
 // ============================================================================
 
+import '../agent/cards.dart';
+import '../agent/domain_models.dart';
 import '../ai/llm_client.dart';
 
 /// 消息角色。
@@ -50,6 +52,8 @@ class ChatEntry {
     required this.createdAt,
     this.errorKind,
     this.reason,
+    this.card,
+    this.source = RecordSource.manual,
   });
 
   /// 条目 id。
@@ -73,12 +77,22 @@ class ChatEntry {
   /// 失败的可读原因（**面向用户的中文**，不回显密钥/上游报文）。
   final String? reason;
 
+  /// 结果卡片（**非空 = 这条消息用卡片呈现**，不用气泡包裹；
+  /// design-spec §2.3：卡片在流中占满内容宽）。
+  final CardPayload? card;
+
+  /// 录入来源标记（agent-tools §8：写侧首期仅 `manual` / `voice`；
+  /// 语音链路由批 5 接 UI，本批留标记通路）。
+  final RecordSource source;
+
   /// 复制一份并替换给定字段。
   ChatEntry copyWith({
     String? text,
     ChatStatus? status,
     String? errorKind,
     String? reason,
+    CardPayload? card,
+    RecordSource? source,
   }) {
     return ChatEntry(
       id: id,
@@ -88,6 +102,8 @@ class ChatEntry {
       createdAt: createdAt,
       errorKind: errorKind ?? this.errorKind,
       reason: reason ?? this.reason,
+      card: card ?? this.card,
+      source: source ?? this.source,
     );
   }
 }

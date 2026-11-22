@@ -1,0 +1,1128 @@
+// ============================================================================
+// agent/tools/expiry_tools.dart —— 保质期工具族（agent-tools §3）
+// ----------------------------------------------------------------------------
+// 依据：requirements/agent-tools.md §3（expiry.query / add / update / delete /
+//       ack / restore / handle / stats / category.*）+ §9（TOOL-AC-01/07/08/09）
+//       + docs/requirements/expiry/prd.md（F-01/F-02/F-03/F-04/F-06、§6.4 校验、
+//         §7.1 派生字段）
+//
+// 【口径要点】
+//   · 名称 1–30 字；三组日期（生产+保质期 / 开封+开封后期限 / 直填到期日）
+//     **至少一组**，缺组**追问一次**（TOOL-AC-07）；
+//   · 录入时**已过期允许保存**并如实提示；
+//   · 分类**有物品时拒绝删除**并报数量（F-04-AC-04）；
+//   · `expiry.ack` 写 ackAt（物品**仍留在台账与统计**，文案不得说成「删除」，
+//     TOOL-AC-09）；`expiry.restore` 清 ackAt；
+//   · `expiry.handle` 写 handledAt（退出统计卡 / 提醒），**走确认门**且问句写清后果；
+//   · 删除走**确认门**（TOOL-AC-08）。
+// ============================================================================
+
+import '../card_helpers.dart';
+import '../data_repositories.dart';
+import '../date_utils.dart';
+import '../domain_models.dart';
+import '../expiry_rules.dart';
+import '../json_utils.dart';
+import '../tool_registry.dart';
+
+/// 保质期工具族。
+class ExpiryTools {
+  /// 构造工具族（无状态）。
+  const ExpiryTools();
+
+  /// 全部保质期工具。
+  List<ToolSpec> specs() => const <ToolSpec>[
+        ExpiryAddTool(),
+        ExpiryQueryTool(),
+        ExpiryUpdateTool(),
+        ExpiryDeleteTool(),
+        ExpiryAckTool(),
+        ExpiryRestoreTool(),
+        ExpiryHandleTool(),
+        ExpiryStatsTool(),
+        ExpiryCategoryAddTool(),
+        ExpiryCategoryRenameTool(),
+        ExpiryCategoryDeleteTool(),
+      ];
+}
+
+/// 保质期工具基类（共用目标定位）。
+abstract class _ExpiryTool extends ToolSpec {
+  /// 构造工具。
+  const _ExpiryTool({
+    required super.id,
+    required super.description,
+    required super.jsonSchema,
+    super.isWrite = false,
+    super.needsConfirm = false,
+  }) : super(module: CardModule.expiry);
+
+  /// 定位目标物品：0 → 失败；1 → 返回；多个 → 多候选卡（TOOL-AC-01）。
+  Future<(ExpiryRecord?, ToolResult?)> resolveTarget(
+    ExpiryRepository repo,
+    Map<String, Object> args,
+  ) async {
+    final id = asString(args['id']);
+    if (id != null && id.isNotEmpty) {
+      final record = await repo.find(id);
+      if (record == null) return (null, _notFound(id));
+      return (record, null);
+    }
+    final keyword = asString(args['keyword']) ?? asString(args['name']);
+    if (keyword == null || keyword.isEmpty) {
+      return (null, _needTarget());
+    }
+    final hits = await repo.findByKeyword(keyword);
+    if (hits.isEmpty) return (null, _notFound(keyword));
+    if (hits.length == 1) return (hits.first, null);
+    final rows = hits
+        .map((item) => CardRow(
+              title: item.name,
+              tag: item.categoryName,
+              value: _daysLabel(item),
+              payload: <String, Object>{'id': item.id},
+            ))
+        .toList();
+    return (
+      null,
+      ToolResult(
+        status: ToolStatus.candidates,
+        card: candidatesCard(
+          module: CardModule.expiry,
+          summary: '找到 ${hits.length} 件叫「$keyword」的物品',
+          question: '要处理哪一件？',
+          candidates: rows,
+          hint: '选一件再确定，也可以直接说清楚是哪件。',
+        ),
+        followUp: CandidatesFollowUp(question: '要处理哪一件？', candidates: rows),
+      ),
+    );
+  }
+
+  /// 剩余天数的展示文案。
+  String _daysLabel(ExpiryRecord item) {
+    final date = effectiveExpiryDate(item);
+    if (date == null) return '日期无效';
+    final days = remainingDaysOf(item, DateTime.now());
+    return remainingDaysLabel(days);
+  }
+
+  /// 没找到。
+  ToolResult _notFound(String what) => ToolResult(
+        status: ToolStatus.failed,
+        card: failureCard(
+          module: CardModule.expiry,
+          summary: '没找到要找的那件物品',
+          reason: '没找到「$what」相关的东西，说清楚名字再试一次。',
+        ),
+      );
+
+  /// 缺目标。
+  ToolResult _needTarget() => ToolResult(
+        status: ToolStatus.needsInput,
+        card: CardPayload(
+          kind: CardKind.result,
+          module: CardModule.expiry,
+          summary: '要处理哪一件？',
+          statusLabel: statusLabelFor(ToolStatus.needsInput),
+          status: ToolStatus.needsInput,
+        ),
+        followUp: const MissingFieldFollowUp(
+          field: 'target',
+          question: '要处理哪一件东西？把名字说出来就行。',
+        ),
+      );
+}
+
+/// `expiry.add` —— 新增物品（TOOL-AC-07）。
+class ExpiryAddTool extends _ExpiryTool {
+  /// 构造工具。
+  const ExpiryAddTool()
+      : super(
+          id: 'expiry.add',
+          description: '新增一件物品。名称必填；生产日期+保质期 / 开封日期+开封后期限 / '
+              '直填到期日，三组里至少给一组，缺了就先问一次。',
+          jsonSchema: _schema,
+          isWrite: true,
+        );
+
+  static const Map<String, Object> _schema = <String, Object>{
+    'type': 'object',
+    'properties': <String, Object>{
+      'name': <String, Object>{'type': 'string', 'description': '物品名（1–30 字）。'},
+      'category': <String, Object>{'type': 'string', 'description': '分类名。'},
+      'productionDate': <String, Object>{
+        'type': 'string',
+        'description': '生产日期 YYYY-MM-DD。',
+      },
+      'shelfLifeValue': <String, Object>{'type': 'integer', 'description': '保质期数值。'},
+      'shelfLifeUnit': <String, Object>{
+        'type': 'string',
+        'enum': <String>['y', 'm', 'd'],
+        'description': '保质期单位：y 年 / m 个月 / d 天。',
+      },
+      'openDate': <String, Object>{'type': 'string', 'description': '开封日期 YYYY-MM-DD。'},
+      'openLifeValue': <String, Object>{'type': 'integer', 'description': '开封后期限数值。'},
+      'openLifeUnit': <String, Object>{
+        'type': 'string',
+        'enum': <String>['y', 'm', 'd'],
+        'description': '开封后期限单位。',
+      },
+      'directExpiryDate': <String, Object>{
+        'type': 'string',
+        'description': '直填到期日 YYYY-MM-DD。',
+      },
+    },
+    'required': <String>['name'],
+  };
+
+  @override
+  List<String> get askableFields => <String>['name', 'productionDate', 'directExpiryDate'];
+
+  @override
+  Future<ToolResult> execute(Map<String, Object> args, ToolContext ctx) async {
+    final services = ctx.requireServices();
+    final name = (asString(args['name']) ?? '').trim();
+    if (name.isEmpty) {
+      return _ask('name', '这件东西叫什么？');
+    }
+    if (name.length > 30) {
+      return _fail('物品名最多 30 个字，这条没加上。');
+    }
+
+    // 三组日期：至少一组（半组 = 有日期无期限 → 拒绝）。
+    final productionDate = _dateArg(args['productionDate']);
+    final shelfValue = asInt(args['shelfLifeValue']);
+    final shelfUnit = asString(args['shelfLifeUnit']) ?? 'm';
+    final openDate = _dateArg(args['openDate']);
+    final openValue = asInt(args['openLifeValue']);
+    final openUnit = asString(args['openLifeUnit']) ?? 'd';
+    final directDate = _dateArg(args['directExpiryDate']);
+
+    if (productionDate != null && shelfValue == null) {
+      return _ask('shelfLifeValue', '生产日期有了，保质期是多久？（比如 6 个月）');
+    }
+    if (shelfValue != null && productionDate == null) {
+      return _ask('productionDate', '保质期有了，生产日期是哪天？');
+    }
+    if (openDate != null && openValue == null) {
+      return _ask('openLifeValue', '开封日期有了，开封后还能放多久？');
+    }
+    if (openValue != null && openDate == null) {
+      return _ask('openDate', '开封后期限有了，开封日期是哪天？');
+    }
+    if (productionDate == null && openDate == null && directDate == null) {
+      return _ask(
+        'expiryDate',
+        '这件东西的期限怎么说？给生产日期加保质期、开封日期加开封后期限，'
+            '或者直接说到期日都行。',
+      );
+    }
+    if (shelfValue != null && (shelfValue < 1 || shelfValue > 9999)) {
+      return _fail('保质期要是 1 到 9999 之间的整数。');
+    }
+    if (openValue != null && (openValue < 1 || openValue > 9999)) {
+      return _fail('开封后期限要是 1 到 9999 之间的整数。');
+    }
+
+    // 分类：没给就落「其他」。
+    final categories = await services.expiry.categories();
+    final categoryArg = (asString(args['category']) ?? '').trim();
+    var category = <ExpiryCategory>[];
+    for (final item in categories) {
+      if (item.name == categoryArg) category = <ExpiryCategory>[item];
+    }
+    final categoryId = category.isEmpty ? 'c_other' : category.first.id;
+    final categoryName = category.isEmpty ? '其他' : category.first.name;
+
+    final today = ctx.todayIso();
+    final record = await services.expiry.add(
+      ExpiryRecord(
+        id: '',
+        name: name,
+        categoryId: categoryId,
+        categoryName: categoryName,
+        productionDate: productionDate,
+        shelfLifeValue: shelfValue,
+        shelfLifeUnit: shelfValue == null ? null : shelfUnit,
+        openDate: openDate,
+        openLifeValue: openValue,
+        openLifeUnit: openValue == null ? null : openUnit,
+        directExpiryDate: directDate,
+        createdAt: today,
+      ),
+    );
+
+    final disclosures = <CardDisclosure>[];
+    final expiryDate = effectiveExpiryDate(record);
+    if (expiryDate != null && expiryDate.compareTo(today) < 0) {
+      disclosures.add(CardDisclosure(
+        text: '这件的到期日是 $expiryDate，已经过了，还是照你说的记上了。',
+        tone: 'hint',
+      ));
+    }
+    return ToolResult(
+      status: ToolStatus.ok,
+      card: CardPayload(
+        kind: CardKind.result,
+        module: CardModule.expiry,
+        summary: '已记一件物品 · ${record.name}',
+        statusLabel: statusLabelFor(ToolStatus.ok),
+        status: ToolStatus.ok,
+        fields: <CardField>[
+          field('名称', record.name),
+          field('分类', record.categoryName),
+          field('到期日', expiryDate ?? '未填期限'),
+          field('状态', expiryStatusLabel(
+            statusOf(record, ctx.clock(), services.expiryThresholdDays),
+          )),
+        ],
+        actions: <CardAction>[
+          viewAction('expiry', record.id),
+          editAction('expiry', record.id),
+          deleteAction('expiry', record.id),
+        ],
+        disclosures: disclosures,
+      ),
+      data: <String, Object>{
+        'module': 'expiry',
+        'id': record.id,
+        'name': record.name,
+        'expiryDate': expiryDate ?? '',
+      },
+    );
+  }
+
+  /// 日期参数（非法日期 → null，由调用方按缺组追问）。
+  String? _dateArg(Object? value) {
+    final text = asString(value);
+    if (text == null || text.isEmpty) return null;
+    final parsed = parseIsoDate(text);
+    if (parsed == null) return null;
+    return formatIsoDate(parsed);
+  }
+
+  /// 追问。
+  ToolResult _ask(String field, String question) => ToolResult(
+        status: ToolStatus.needsInput,
+        card: CardPayload(
+          kind: CardKind.result,
+          module: CardModule.expiry,
+          summary: '还差一点信息',
+          statusLabel: statusLabelFor(ToolStatus.needsInput),
+          status: ToolStatus.needsInput,
+        ),
+        followUp: MissingFieldFollowUp(field: field, question: question),
+      );
+
+  /// 失败。
+  ToolResult _fail(String reason) => ToolResult(
+        status: ToolStatus.failed,
+        card: failureCard(
+          module: CardModule.expiry,
+          summary: '这件没加上',
+          reason: reason,
+        ),
+      );
+}
+
+/// `expiry.query` —— 查询物品。
+class ExpiryQueryTool extends _ExpiryTool {
+  /// 构造工具。
+  const ExpiryQueryTool()
+      : super(
+          id: 'expiry.query',
+          description: '查物品。可按状态（已过期 / 即将到期 / 时间充足）、分类、'
+              '名称关键词、到期窗口过滤。',
+          jsonSchema: _schema,
+        );
+
+  static const Map<String, Object> _schema = <String, Object>{
+    'type': 'object',
+    'properties': <String, Object>{
+      'status': <String, Object>{
+        'type': 'string',
+        'enum': <String>['已过期', '即将到期', '时间充足'],
+        'description': '状态过滤。',
+      },
+      'category': <String, Object>{'type': 'string', 'description': '分类名。'},
+      'keyword': <String, Object>{'type': 'string', 'description': '名称关键词。'},
+      'withinDays': <String, Object>{'type': 'integer', 'description': '到期窗口（天）。'},
+    },
+  };
+
+  @override
+  Future<ToolResult> execute(Map<String, Object> args, ToolContext ctx) async {
+    final services = ctx.requireServices();
+    final categoryArg = asString(args['category']);
+    var categoryId = '';
+    if (categoryArg != null && categoryArg.isNotEmpty) {
+      for (final item in await services.expiry.categories()) {
+        if (item.name == categoryArg) categoryId = item.id;
+      }
+    }
+    final items = await services.expiry.list(
+      status: asString(args['status']),
+      categoryId: categoryId.isEmpty ? null : categoryId,
+      keyword: asString(args['keyword']),
+      withinDays: asInt(args['withinDays']),
+    );
+    if (items.isEmpty) {
+      return ToolResult(
+        status: ToolStatus.ok,
+        card: CardPayload(
+          kind: CardKind.query,
+          module: CardModule.expiry,
+          summary: '没有符合条件的物品',
+          statusLabel: statusLabelFor(ToolStatus.ok),
+          status: ToolStatus.ok,
+        ),
+      );
+    }
+    final today = ctx.clock();
+    return ToolResult(
+      status: ToolStatus.ok,
+      card: CardPayload(
+        kind: CardKind.query,
+        module: CardModule.expiry,
+        summary: '找到 ${items.length} 件物品',
+        statusLabel: statusLabelFor(ToolStatus.ok),
+        status: ToolStatus.ok,
+        rows: items
+            .map((item) => CardRow(
+                  title: item.name,
+                  tag: item.categoryName,
+                  value: remainingDaysLabel(remainingDaysOf(item, today)),
+                  payload: <String, Object>{'id': item.id},
+                ))
+            .toList(),
+        pageHint: items.length >= 50 ? '还有更多，可以说「继续」看下一页。' : null,
+      ),
+      data: <String, Object>{'module': 'expiry', 'count': items.length},
+    );
+  }
+}
+
+/// `expiry.update` —— 修改物品字段。
+class ExpiryUpdateTool extends _ExpiryTool {
+  /// 构造工具。
+  const ExpiryUpdateTool()
+      : super(
+          id: 'expiry.update',
+          description: '修改一件物品的字段（名称 / 分类 / 期限）。'
+              '更新同一条记录，不新增物品；改完日期状态会重算。',
+          jsonSchema: _schema,
+          isWrite: true,
+        );
+
+  static const Map<String, Object> _schema = <String, Object>{
+    'type': 'object',
+    'properties': <String, Object>{
+      'id': <String, Object>{'type': 'string', 'description': '目标物品 id。'},
+      'keyword': <String, Object>{'type': 'string', 'description': '目标关键词。'},
+      'name': <String, Object>{'type': 'string', 'description': '新名称。'},
+      'category': <String, Object>{'type': 'string', 'description': '新分类名。'},
+      'productionDate': <String, Object>{'type': 'string', 'description': '新生产日期。'},
+      'shelfLifeValue': <String, Object>{'type': 'integer', 'description': '新保质期数值。'},
+      'shelfLifeUnit': <String, Object>{
+        'type': 'string',
+        'enum': <String>['y', 'm', 'd'],
+        'description': '新保质期单位。',
+      },
+      'directExpiryDate': <String, Object>{'type': 'string', 'description': '新直填到期日。'},
+    },
+  };
+
+  @override
+  List<String> get askableFields => <String>['id'];
+
+  @override
+  Future<ToolResult> execute(Map<String, Object> args, ToolContext ctx) async {
+    final services = ctx.requireServices();
+    final (record, cardResult) = await resolveTarget(services.expiry, args);
+    if (cardResult != null) return cardResult;
+    if (record == null) {
+      return ToolResult(
+        status: ToolStatus.failed,
+        card: failureCard(
+          module: CardModule.expiry,
+          summary: '没找到要改的那件物品',
+          reason: '没找到要改的物品。',
+        ),
+      );
+    }
+    var updated = record;
+    final name = asString(args['name']);
+    if (name != null && name.trim().isNotEmpty) {
+      if (name.trim().length > 30) {
+        return ToolResult(
+          status: ToolStatus.failed,
+          card: failureCard(
+            module: CardModule.expiry,
+            summary: '这件没改上',
+            reason: '物品名最多 30 个字。',
+          ),
+        );
+      }
+      updated = updated.copyWith(name: name.trim());
+    }
+    final categoryArg = asString(args['category']);
+    if (categoryArg != null && categoryArg.isNotEmpty) {
+      for (final item in await services.expiry.categories()) {
+        if (item.name == categoryArg) {
+          updated = updated.copyWith(categoryId: item.id, categoryName: item.name);
+        }
+      }
+    }
+    final productionDate = asString(args['productionDate']);
+    if (productionDate != null && productionDate.isNotEmpty) {
+      final parsed = parseIsoDate(productionDate);
+      if (parsed == null) {
+        return ToolResult(
+          status: ToolStatus.failed,
+          card: failureCard(
+            module: CardModule.expiry,
+            summary: '这件没改上',
+            reason: '日期写法不对，要 YYYY-MM-DD 这样的真实日期。',
+          ),
+        );
+      }
+      updated = updated.copyWith(
+        productionDate: formatIsoDate(parsed),
+        shelfLifeValue: asInt(args['shelfLifeValue']) ?? updated.shelfLifeValue,
+        shelfLifeUnit: asString(args['shelfLifeUnit']) ?? updated.shelfLifeUnit,
+      );
+    }
+    final directDate = asString(args['directExpiryDate']);
+    if (directDate != null && directDate.isNotEmpty) {
+      final parsed = parseIsoDate(directDate);
+      if (parsed == null) {
+        return ToolResult(
+          status: ToolStatus.failed,
+          card: failureCard(
+            module: CardModule.expiry,
+            summary: '这件没改上',
+            reason: '日期写法不对，要 YYYY-MM-DD 这样的真实日期。',
+          ),
+        );
+      }
+      updated = updated.copyWith(directExpiryDate: formatIsoDate(parsed));
+    }
+    final saved = await services.expiry.update(updated);
+    final expiryDate = effectiveExpiryDate(saved);
+    return ToolResult(
+      status: ToolStatus.ok,
+      card: CardPayload(
+        kind: CardKind.result,
+        module: CardModule.expiry,
+        summary: '已修改 · ${saved.name}',
+        statusLabel: statusLabelFor(ToolStatus.ok),
+        status: ToolStatus.ok,
+        edited: true,
+        fields: <CardField>[
+          field('名称', saved.name),
+          field('分类', saved.categoryName),
+          field('到期日', expiryDate ?? '未填期限'),
+          field('状态', expiryStatusLabel(
+            statusOf(saved, ctx.clock(), services.expiryThresholdDays),
+          )),
+        ],
+        actions: <CardAction>[
+          viewAction('expiry', saved.id),
+          editAction('expiry', saved.id),
+          deleteAction('expiry', saved.id),
+        ],
+      ),
+      data: <String, Object>{'module': 'expiry', 'id': saved.id},
+    );
+  }
+}
+
+/// `expiry.delete` —— 删除物品（**确认门**，TOOL-AC-08）。
+class ExpiryDeleteTool extends _ExpiryTool {
+  /// 构造工具。
+  const ExpiryDeleteTool()
+      : super(
+          id: 'expiry.delete',
+          description: '删除一件物品。不可撤销，必须先经用户确认。',
+          jsonSchema: _schema,
+          isWrite: true,
+          needsConfirm: true,
+        );
+
+  static const Map<String, Object> _schema = <String, Object>{
+    'type': 'object',
+    'properties': <String, Object>{
+      'id': <String, Object>{'type': 'string', 'description': '目标物品 id。'},
+      'keyword': <String, Object>{'type': 'string', 'description': '目标关键词。'},
+      'confirmed': <String, Object>{
+        'type': 'boolean',
+        'description': '用户已明确同意时置 true（由确认门流程带入）。',
+      },
+    },
+  };
+
+  @override
+  List<String> get askableFields => <String>['id'];
+
+  @override
+  Future<ToolResult> execute(Map<String, Object> args, ToolContext ctx) async {
+    final services = ctx.requireServices();
+    final (record, cardResult) = await resolveTarget(services.expiry, args);
+    if (cardResult != null) return cardResult;
+    if (record == null) {
+      return ToolResult(
+        status: ToolStatus.failed,
+        card: failureCard(
+          module: CardModule.expiry,
+          summary: '没找到要删的那件物品',
+          reason: '没找到要删的物品。',
+        ),
+      );
+    }
+    final confirmed = asBool(args['confirmed']) ?? false;
+    if (!confirmed) {
+      final confirmationId = ctx.confirmationId ?? 'expiry.delete:${record.id}';
+      final info = ConfirmInfo(
+        confirmationId: confirmationId,
+        question: '要删除「${record.name}」这件物品吗？',
+        scope: '删除后不再出现在任何统计和提醒里，其他物品不受影响。',
+        irreversible: '此操作不可撤销。',
+      );
+      return ToolResult(
+        status: ToolStatus.confirmPending,
+        card: confirmCard(module: CardModule.expiry, confirm: info),
+        followUp: ConfirmFollowUp(
+          confirmationId: confirmationId,
+          question: info.question,
+          scope: info.scope,
+          irreversible: info.irreversible,
+        ),
+        data: <String, Object>{'module': 'expiry', 'id': record.id},
+      );
+    }
+    await services.expiry.remove(record.id);
+    return ToolResult(
+      status: ToolStatus.ok,
+      card: CardPayload(
+        kind: CardKind.result,
+        module: CardModule.expiry,
+        summary: '已删除一件物品 · ${record.name}',
+        statusLabel: statusLabelFor(ToolStatus.ok),
+        status: ToolStatus.ok,
+        fields: <CardField>[
+          field('名称', record.name),
+          field('分类', record.categoryName),
+        ],
+      ),
+      data: <String, Object>{'module': 'expiry', 'id': record.id},
+    );
+  }
+}
+
+/// `expiry.ack` —— 先别提醒（TOOL-AC-09：**不是删除**）。
+class ExpiryAckTool extends _ExpiryTool {
+  /// 构造工具。
+  const ExpiryAckTool()
+      : super(
+          id: 'expiry.ack',
+          description: '先别提醒某件物品（物品仍留在台账和统计里）。',
+          jsonSchema: _schema,
+          isWrite: true,
+        );
+
+  static const Map<String, Object> _schema = <String, Object>{
+    'type': 'object',
+    'properties': <String, Object>{
+      'id': <String, Object>{'type': 'string', 'description': '目标物品 id。'},
+      'keyword': <String, Object>{'type': 'string', 'description': '目标关键词。'},
+      'all': <String, Object>{
+        'type': 'boolean',
+        'description': '用户说「全部」时置 true。',
+      },
+    },
+  };
+
+  @override
+  List<String> get askableFields => <String>['id'];
+
+  @override
+  Future<ToolResult> execute(Map<String, Object> args, ToolContext ctx) async {
+    final services = ctx.requireServices();
+    final all = asBool(args['all']) ?? false;
+    if (all) {
+      final items = await services.expiry.list();
+      var count = 0;
+      for (final item in items) {
+        if (item.ackAt != null) continue;
+        await services.expiry.update(item.copyWith(ackAt: ctx.todayIso()));
+        count += 1;
+      }
+      return ToolResult(
+        status: ToolStatus.ok,
+        card: CardPayload(
+          kind: CardKind.result,
+          module: CardModule.expiry,
+          summary: '已对全部物品停止提醒',
+          statusLabel: statusLabelFor(ToolStatus.ok),
+          status: ToolStatus.ok,
+          fields: <CardField>[numberField('处理件数', '$count')],
+          disclosures: const <CardDisclosure>[
+            CardDisclosure(text: '物品还在台账和统计里，只是先不提醒。', tone: 'hint'),
+          ],
+        ),
+        data: <String, Object>{'module': 'expiry', 'count': count},
+      );
+    }
+    final (record, cardResult) = await resolveTarget(services.expiry, args);
+    if (cardResult != null) return cardResult;
+    if (record == null) {
+      return ToolResult(
+        status: ToolStatus.failed,
+        card: failureCard(
+          module: CardModule.expiry,
+          summary: '没找到要静默的那件物品',
+          reason: '没找到要处理的物品。',
+        ),
+      );
+    }
+    final saved = await services.expiry.update(record.copyWith(ackAt: ctx.todayIso()));
+    return ToolResult(
+      status: ToolStatus.ok,
+      card: CardPayload(
+        kind: CardKind.result,
+        module: CardModule.expiry,
+        summary: '已先别提醒 · ${saved.name}',
+        statusLabel: statusLabelFor(ToolStatus.ok),
+        status: ToolStatus.ok,
+        fields: <CardField>[
+          field('名称', saved.name),
+          field('分类', saved.categoryName),
+        ],
+        disclosures: const <CardDisclosure>[
+          CardDisclosure(text: '物品还在台账和统计里，只是先不提醒。', tone: 'hint'),
+        ],
+        actions: <CardAction>[viewAction('expiry', saved.id)],
+      ),
+      data: <String, Object>{'module': 'expiry', 'id': saved.id},
+    );
+  }
+}
+
+/// `expiry.restore` —— 恢复提醒。
+class ExpiryRestoreTool extends _ExpiryTool {
+  /// 构造工具。
+  const ExpiryRestoreTool()
+      : super(
+          id: 'expiry.restore',
+          description: '恢复某件物品的到期提醒。',
+          jsonSchema: _schema,
+          isWrite: true,
+        );
+
+  static const Map<String, Object> _schema = <String, Object>{
+    'type': 'object',
+    'properties': <String, Object>{
+      'id': <String, Object>{'type': 'string', 'description': '目标物品 id。'},
+      'keyword': <String, Object>{'type': 'string', 'description': '目标关键词。'},
+      'all': <String, Object>{
+        'type': 'boolean',
+        'description': '用户说「全部」时置 true。',
+      },
+    },
+  };
+
+  @override
+  List<String> get askableFields => <String>['id'];
+
+  @override
+  Future<ToolResult> execute(Map<String, Object> args, ToolContext ctx) async {
+    final services = ctx.requireServices();
+    final all = asBool(args['all']) ?? false;
+    if (all) {
+      final items = await services.expiry.list();
+      var count = 0;
+      for (final item in items) {
+        if (item.ackAt == null) continue;
+        await services.expiry.update(item.copyWith(clearAckAt: true));
+        count += 1;
+      }
+      return ToolResult(
+        status: ToolStatus.ok,
+        card: CardPayload(
+          kind: CardKind.result,
+          module: CardModule.expiry,
+          summary: '已恢复全部物品的提醒',
+          statusLabel: statusLabelFor(ToolStatus.ok),
+          status: ToolStatus.ok,
+          fields: <CardField>[numberField('恢复件数', '$count')],
+        ),
+        data: <String, Object>{'module': 'expiry', 'count': count},
+      );
+    }
+    final (record, cardResult) = await resolveTarget(services.expiry, args);
+    if (cardResult != null) return cardResult;
+    if (record == null) {
+      return ToolResult(
+        status: ToolStatus.failed,
+        card: failureCard(
+          module: CardModule.expiry,
+          summary: '没找到要恢复提醒的那件物品',
+          reason: '没找到要处理的物品。',
+        ),
+      );
+    }
+    final saved = await services.expiry.update(record.copyWith(clearAckAt: true));
+    return ToolResult(
+      status: ToolStatus.ok,
+      card: CardPayload(
+        kind: CardKind.result,
+        module: CardModule.expiry,
+        summary: '已恢复提醒 · ${saved.name}',
+        statusLabel: statusLabelFor(ToolStatus.ok),
+        status: ToolStatus.ok,
+        fields: <CardField>[field('名称', saved.name)],
+        actions: <CardAction>[viewAction('expiry', saved.id)],
+      ),
+      data: <String, Object>{'module': 'expiry', 'id': saved.id},
+    );
+  }
+}
+
+/// `expiry.handle` —— 标记已处理（终局归档；**走确认门**）。
+class ExpiryHandleTool extends _ExpiryTool {
+  /// 构造工具。
+  const ExpiryHandleTool()
+      : super(
+          id: 'expiry.handle',
+          description: '把一件物品标记为已处理（终局归档，之后不再进统计和提醒）。'
+              '会先问用户确认。',
+          jsonSchema: _schema,
+          isWrite: true,
+          needsConfirm: true,
+        );
+
+  static const Map<String, Object> _schema = <String, Object>{
+    'type': 'object',
+    'properties': <String, Object>{
+      'id': <String, Object>{'type': 'string', 'description': '目标物品 id。'},
+      'keyword': <String, Object>{'type': 'string', 'description': '目标关键词。'},
+      'confirmed': <String, Object>{
+        'type': 'boolean',
+        'description': '用户已明确同意时置 true（由确认门流程带入）。',
+      },
+    },
+  };
+
+  @override
+  List<String> get askableFields => <String>['id'];
+
+  @override
+  Future<ToolResult> execute(Map<String, Object> args, ToolContext ctx) async {
+    final services = ctx.requireServices();
+    final (record, cardResult) = await resolveTarget(services.expiry, args);
+    if (cardResult != null) return cardResult;
+    if (record == null) {
+      return ToolResult(
+        status: ToolStatus.failed,
+        card: failureCard(
+          module: CardModule.expiry,
+          summary: '没找到要处理的那件物品',
+          reason: '没找到要处理的物品。',
+        ),
+      );
+    }
+    final confirmed = asBool(args['confirmed']) ?? false;
+    if (!confirmed) {
+      final confirmationId = ctx.confirmationId ?? 'expiry.handle:${record.id}';
+      final info = ConfirmInfo(
+        confirmationId: confirmationId,
+        question: '要把「${record.name}」标记为已处理吗？',
+        scope: '标记后它会退出统计卡和提醒（物品本身仍留在台账里）。',
+        irreversible: '标记后不再出现在统计和提醒里。',
+      );
+      return ToolResult(
+        status: ToolStatus.confirmPending,
+        card: confirmCard(module: CardModule.expiry, confirm: info),
+        followUp: ConfirmFollowUp(
+          confirmationId: confirmationId,
+          question: info.question,
+          scope: info.scope,
+          irreversible: info.irreversible,
+        ),
+        data: <String, Object>{'module': 'expiry', 'id': record.id},
+      );
+    }
+    final saved = await services.expiry.update(record.copyWith(handledAt: ctx.todayIso()));
+    return ToolResult(
+      status: ToolStatus.ok,
+      card: CardPayload(
+        kind: CardKind.result,
+        module: CardModule.expiry,
+        summary: '已标记处理 · ${saved.name}',
+        statusLabel: statusLabelFor(ToolStatus.ok),
+        status: ToolStatus.ok,
+        fields: <CardField>[
+          field('名称', saved.name),
+          field('分类', saved.categoryName),
+        ],
+        disclosures: const <CardDisclosure>[
+          CardDisclosure(text: '它已经退出统计卡和提醒，物品本身还留在台账里。', tone: 'hint'),
+        ],
+      ),
+      data: <String, Object>{'module': 'expiry', 'id': saved.id},
+    );
+  }
+}
+
+/// `expiry.stats` —— 三态统计。
+class ExpiryStatsTool extends _ExpiryTool {
+  /// 构造工具。
+  const ExpiryStatsTool()
+      : super(
+          id: 'expiry.stats',
+          description: '物品三态统计：已过期 / 即将到期 / 时间充足的件数。',
+          jsonSchema: _schema,
+        );
+
+  static const Map<String, Object> _schema = <String, Object>{
+    'type': 'object',
+    'properties': <String, Object>{
+      'category': <String, Object>{'type': 'string', 'description': '按分类过滤。'},
+    },
+  };
+
+  @override
+  Future<ToolResult> execute(Map<String, Object> args, ToolContext ctx) async {
+    final services = ctx.requireServices();
+    final categoryArg = asString(args['category']);
+    var categoryId = '';
+    if (categoryArg != null && categoryArg.isNotEmpty) {
+      for (final item in await services.expiry.categories()) {
+        if (item.name == categoryArg) categoryId = item.id;
+      }
+    }
+    final counts = await services.expiry.stats(
+      categoryId: categoryId.isEmpty ? null : categoryId,
+    );
+    return ToolResult(
+      status: ToolStatus.ok,
+      card: CardPayload(
+        kind: CardKind.query,
+        module: CardModule.expiry,
+        summary: '物品三态统计',
+        statusLabel: statusLabelFor(ToolStatus.ok),
+        status: ToolStatus.ok,
+        fields: <CardField>[
+          numberField('已过期', '${counts.expired} 件'),
+          numberField('即将到期', '${counts.expiring} 件'),
+          numberField('时间充足', '${counts.managed} 件'),
+        ],
+      ),
+      data: <String, Object>{
+        'module': 'expiry',
+        'expired': counts.expired,
+        'expiring': counts.expiring,
+        'managed': counts.managed,
+      },
+    );
+  }
+}
+
+/// `expiry.category.add` —— 新增分类。
+class ExpiryCategoryAddTool extends _ExpiryTool {
+  /// 构造工具。
+  const ExpiryCategoryAddTool()
+      : super(
+          id: 'expiry.category.add',
+          description: '新增一个物品分类（1–10 字，不重名）。',
+          jsonSchema: _schema,
+          isWrite: true,
+        );
+
+  static const Map<String, Object> _schema = <String, Object>{
+    'type': 'object',
+    'properties': <String, Object>{
+      'name': <String, Object>{'type': 'string', 'description': '分类名（1–10 字）。'},
+    },
+    'required': <String>['name'],
+  };
+
+  @override
+  List<String> get askableFields => <String>['name'];
+
+  @override
+  Future<ToolResult> execute(Map<String, Object> args, ToolContext ctx) async {
+    final services = ctx.requireServices();
+    final name = (asString(args['name']) ?? '').trim();
+    if (name.isEmpty) {
+      return ToolResult(
+        status: ToolStatus.needsInput,
+        card: CardPayload(
+          kind: CardKind.result,
+          module: CardModule.expiry,
+          summary: '还差一个分类名',
+          statusLabel: statusLabelFor(ToolStatus.needsInput),
+          status: ToolStatus.needsInput,
+        ),
+        followUp: const MissingFieldFollowUp(
+          field: 'name',
+          question: '这个分类叫什么？',
+        ),
+      );
+    }
+    if (name.length > 10) {
+      return _fail('分类名最多 10 个字。');
+    }
+    final created = await services.expiry.addCategory(name);
+    return ToolResult(
+      status: ToolStatus.ok,
+      card: CardPayload(
+        kind: CardKind.result,
+        module: CardModule.expiry,
+        summary: '已新增分类 · ${created.name}',
+        statusLabel: statusLabelFor(ToolStatus.ok),
+        status: ToolStatus.ok,
+        fields: <CardField>[field('分类', created.name)],
+      ),
+      data: <String, Object>{'module': 'expiry', 'categoryId': created.id},
+    );
+  }
+
+  /// 失败。
+  ToolResult _fail(String reason) => ToolResult(
+        status: ToolStatus.failed,
+        card: failureCard(
+          module: CardModule.expiry,
+          summary: '这个分类没加上',
+          reason: reason,
+        ),
+      );
+}
+
+/// `expiry.category.rename` —— 分类改名。
+class ExpiryCategoryRenameTool extends _ExpiryTool {
+  /// 构造工具。
+  const ExpiryCategoryRenameTool()
+      : super(
+          id: 'expiry.category.rename',
+          description: '给一个物品分类改名（1–10 字，不重名）。',
+          jsonSchema: _schema,
+          isWrite: true,
+        );
+
+  static const Map<String, Object> _schema = <String, Object>{
+    'type': 'object',
+    'properties': <String, Object>{
+      'name': <String, Object>{'type': 'string', 'description': '当前分类名。'},
+      'newName': <String, Object>{'type': 'string', 'description': '新分类名（1–10 字）。'},
+    },
+    'required': <String>['newName'],
+  };
+
+  @override
+  List<String> get askableFields => <String>['name', 'newName'];
+
+  @override
+  Future<ToolResult> execute(Map<String, Object> args, ToolContext ctx) async {
+    final services = ctx.requireServices();
+    final current = (asString(args['name']) ?? '').trim();
+    final newName = (asString(args['newName']) ?? '').trim();
+    if (newName.isEmpty || newName.length > 10) {
+      return _fail('分类名要是 1 到 10 个字。');
+    }
+    var targetId = '';
+    for (final item in await services.expiry.categories()) {
+      if (item.name == current) targetId = item.id;
+    }
+    if (targetId.isEmpty) {
+      return _fail('没找到叫「$current」的分类。');
+    }
+    final updated = await services.expiry.renameCategory(targetId, newName);
+    return ToolResult(
+      status: ToolStatus.ok,
+      card: CardPayload(
+        kind: CardKind.result,
+        module: CardModule.expiry,
+        summary: '已把分类改名为 · ${updated.name}',
+        statusLabel: statusLabelFor(ToolStatus.ok),
+        status: ToolStatus.ok,
+        edited: true,
+        fields: <CardField>[field('分类', updated.name)],
+      ),
+      data: <String, Object>{'module': 'expiry', 'categoryId': updated.id},
+    );
+  }
+
+  /// 失败。
+  ToolResult _fail(String reason) => ToolResult(
+        status: ToolStatus.failed,
+        card: failureCard(
+          module: CardModule.expiry,
+          summary: '分类没改上',
+          reason: reason,
+        ),
+      );
+}
+
+/// `expiry.category.delete` —— 删除分类（有物品的**拒绝删除**并报数量）。
+class ExpiryCategoryDeleteTool extends _ExpiryTool {
+  /// 构造工具。
+  const ExpiryCategoryDeleteTool()
+      : super(
+          id: 'expiry.category.delete',
+          description: '删除一个物品分类。分类下还有物品时会拒绝删除并报数量。',
+          jsonSchema: _schema,
+          isWrite: true,
+        );
+
+  static const Map<String, Object> _schema = <String, Object>{
+    'type': 'object',
+    'properties': <String, Object>{
+      'name': <String, Object>{'type': 'string', 'description': '分类名。'},
+    },
+    'required': <String>['name'],
+  };
+
+  @override
+  List<String> get askableFields => <String>['name'];
+
+  @override
+  Future<ToolResult> execute(Map<String, Object> args, ToolContext ctx) async {
+    final services = ctx.requireServices();
+    final name = (asString(args['name']) ?? '').trim();
+    var targetId = '';
+    for (final item in await services.expiry.categories()) {
+      if (item.name == name) targetId = item.id;
+    }
+    if (targetId.isEmpty) {
+      return _fail('没找到叫「$name」的分类。');
+    }
+    final removed = await services.expiry.removeCategory(targetId);
+    if (!removed) {
+      return _fail('这个分类没能删掉。');
+    }
+    return ToolResult(
+      status: ToolStatus.ok,
+      card: CardPayload(
+        kind: CardKind.result,
+        module: CardModule.expiry,
+        summary: '已删除分类 · $name',
+        statusLabel: statusLabelFor(ToolStatus.ok),
+        status: ToolStatus.ok,
+        fields: <CardField>[field('分类', name)],
+      ),
+      data: <String, Object>{'module': 'expiry', 'categoryId': targetId},
+    );
+  }
+
+  /// 失败。
+  ToolResult _fail(String reason) => ToolResult(
+        status: ToolStatus.failed,
+        card: failureCard(
+          module: CardModule.expiry,
+          summary: '这个分类没删掉',
+          reason: reason,
+        ),
+      );
+}

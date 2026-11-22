@@ -1,0 +1,134 @@
+// ============================================================================
+// agent/expiry_rules.dart —— 保质期状态判定（派生值实时算，不落库）
+// ----------------------------------------------------------------------------
+// 依据：docs/requirements/expiry/prd.md §7.1（派生字段表）
+//       + miniprogram/utils/core.js `statusOf`（口径照搬：days<0 → expired，
+//         days<=threshold → expiring，否则 normal）
+//
+// 【口径】
+//   · `effectiveExpiryDate` = 对**已填各组**取 min（生产组到期日 / 开封后可用至 /
+//     直填到期日）；一组都没有 → null（`invalid` 态，不计入统计卡）；
+//   · `remainingDays` = effectiveExpiryDate − today（**自然日**）；
+//   · `status` = remainingDays 与阈值比较（阈值默认 7 天）；
+//   · `handled`（已处理终局归档）→ 不计入任何统计卡、不进提醒中心。
+//
+// ⚠️ **过渡期声明**：L1 实例的 `core_logic/core/core.dart`（`core.js` 移植 +
+//   金样本对照）就绪后，本文件由其替换；口径以金样本为准，不一致即移植缺陷。
+// ============================================================================
+
+import 'date_utils.dart';
+import 'domain_models.dart';
+
+/// 物品状态。
+enum ExpiryStatus {
+  /// 已过期。
+  expired,
+
+  /// 即将到期（0 ≤ 剩余 ≤ 阈值）。
+  expiring,
+
+  /// 时间充足。
+  normal,
+
+  /// 日期无效（三组皆空）。
+  invalid,
+}
+
+/// 有效到期日（三组取 min；一组都没有 → null）。
+String? effectiveExpiryDate(ExpiryRecord record) {
+  final candidates = <DateTime>[];
+  if (record.productionDate != null && record.shelfLifeValue != null) {
+    final base = parseIsoDate(record.productionDate);
+    if (base != null) {
+      candidates.add(addShelfLife(base, record.shelfLifeValue!, record.shelfLifeUnit ?? 'd'));
+    }
+  }
+  if (record.openDate != null && record.openLifeValue != null) {
+    final base = parseIsoDate(record.openDate);
+    if (base != null) {
+      candidates.add(addShelfLife(base, record.openLifeValue!, record.openLifeUnit ?? 'd'));
+    }
+  }
+  final direct = parseIsoDate(record.directExpiryDate);
+  if (direct != null) candidates.add(direct);
+  if (candidates.isEmpty) return null;
+  candidates.sort();
+  return formatIsoDate(candidates.first);
+}
+
+/// 到期日来源（`shelf` / `open` / `direct`；多组时取最早的那组）。
+String? expirySource(ExpiryRecord record) {
+  final shelf = _shelfDate(record);
+  final open = _openDate(record);
+  final direct = parseIsoDate(record.directExpiryDate);
+  DateTime? best;
+  String? source;
+  if (shelf != null) {
+    best = shelf;
+    source = 'shelf';
+  }
+  if (open != null && (best == null || open.isBefore(best))) {
+    best = open;
+    source = 'open';
+  }
+  if (direct != null && (best == null || direct.isBefore(best))) {
+    best = direct;
+    source = 'direct';
+  }
+  return source;
+}
+
+/// 生产组到期日。
+DateTime? _shelfDate(ExpiryRecord record) {
+  if (record.productionDate == null || record.shelfLifeValue == null) return null;
+  final base = parseIsoDate(record.productionDate);
+  if (base == null) return null;
+  return addShelfLife(base, record.shelfLifeValue!, record.shelfLifeUnit ?? 'd');
+}
+
+/// 开封组到期日。
+DateTime? _openDate(ExpiryRecord record) {
+  if (record.openDate == null || record.openLifeValue == null) return null;
+  final base = parseIsoDate(record.openDate);
+  if (base == null) return null;
+  return addShelfLife(base, record.openLifeValue!, record.openLifeUnit ?? 'd');
+}
+
+/// 剩余天数（无有效到期日 → 0）。
+int remainingDaysOf(ExpiryRecord record, DateTime today) {
+  final target = effectiveExpiryDate(record);
+  if (target == null) return 0;
+  final date = parseIsoDate(target);
+  if (date == null) return 0;
+  return daysBetween(today, date);
+}
+
+/// 状态判定（阈值来自设置）。
+ExpiryStatus statusOf(ExpiryRecord record, DateTime today, int thresholdDays) {
+  if (effectiveExpiryDate(record) == null) return ExpiryStatus.invalid;
+  final days = remainingDaysOf(record, today);
+  if (days < 0) return ExpiryStatus.expired;
+  if (days <= thresholdDays) return ExpiryStatus.expiring;
+  return ExpiryStatus.normal;
+}
+
+/// 状态中文标签。
+String expiryStatusLabel(ExpiryStatus status) {
+  switch (status) {
+    case ExpiryStatus.expired:
+      return '已过期';
+    case ExpiryStatus.expiring:
+      return '即将到期';
+    case ExpiryStatus.normal:
+      return '时间充足';
+    case ExpiryStatus.invalid:
+      return '日期无效';
+  }
+}
+
+/// 剩余天数的中文描述。
+String remainingDaysLabel(int days) {
+  if (days < 0) return '已过期 ${-days} 天';
+  if (days == 0) return '今天到期';
+  return '还剩 $days 天';
+}

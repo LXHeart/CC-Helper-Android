@@ -1,0 +1,133 @@
+// ============================================================================
+// test/agent/tool_registry_test.dart —— 工具注册表（C-6 单一注册源）
+// ----------------------------------------------------------------------------
+// 依据：requirements/agent-tools.md §3~§7（工具全表）+ §1（首期范围）
+//       + docs/android/architecture/development-plan.md §3 C-6
+//
+// 【覆盖】
+//   · 全量注册（expiry 11 / ledger 6 / todo 6 / weight 6 / kit 6 = 35）；
+//   · **kinship / lunar 不注册**（已裁定后移）；
+//   · 每项工具有可用的 description + jsonSchema（参数校验的输入面）；
+//   · 写类工具的 businessKey 口径（同一条业务 → 同一个键）。
+// ============================================================================
+
+import 'package:cc_helper_app/agent/json_utils.dart';
+import 'package:cc_helper_app/agent/tools/tool_registry_impl.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  group('工具注册表', () {
+    test('全量注册 35 项工具（agent-tools §3~§7）', () {
+      final registry = buildDefaultToolRegistry();
+      expect(registry.tools.length, 35);
+    });
+
+    test('五个模块的工具族齐备', () {
+      final ids = registeredToolIds().toSet();
+      const expected = <String>[
+        // expiry（11）
+        'expiry.query', 'expiry.add', 'expiry.update', 'expiry.delete',
+        'expiry.ack', 'expiry.restore', 'expiry.handle', 'expiry.stats',
+        'expiry.category.add', 'expiry.category.rename', 'expiry.category.delete',
+        // ledger（6）
+        'ledger.query', 'ledger.add', 'ledger.update', 'ledger.delete',
+        'ledger.stats', 'ledger.clear',
+        // todo（6）
+        'todo.query', 'todo.add', 'todo.update', 'todo.complete',
+        'todo.undo', 'todo.clear_completed',
+        // weight（6）
+        'weight.query', 'weight.add', 'weight.update', 'weight.delete',
+        'weight.stats', 'weight.settings',
+        // kit（6）
+        'kit.convert', 'kit.datediff', 'kit.bmi', 'kit.random_pick',
+        'kit.finance', 'kit.text',
+      ];
+      for (final id in expected) {
+        expect(ids.contains(id), isTrue, reason: '应注册 $id');
+      }
+    });
+
+    test('kinship / lunar **不注册**（已裁定后移）', () {
+      final ids = registeredToolIds();
+      expect(ids.contains('kit.kinship'), isFalse);
+      expect(ids.contains('kit.lunar'), isFalse);
+    });
+
+    test('工具 id 唯一', () {
+      final ids = registeredToolIds();
+      expect(ids.toSet().length, ids.length);
+    });
+
+    test('每项工具都有说明与可用的参数 schema', () {
+      for (final spec in buildDefaultToolRegistry().tools) {
+        expect(spec.description.trim(), isNotEmpty, reason: '${spec.id} 缺说明');
+        expect(spec.jsonSchema['type'], 'object', reason: '${spec.id} schema 必须是 object');
+        final properties = spec.jsonSchema['properties'];
+        expect(properties, isA<Map<Object?, Object?>>(), reason: '${spec.id} 缺 properties');
+      }
+    });
+
+    test('账目业务身份键：同一天同方向同金额 = 同一笔（TOOL-AC-21 口径）', () {
+      final registry = buildDefaultToolRegistry();
+      final spec = registry.byId('ledger.add')!;
+      final a = spec.businessKey(<String, Object>{
+        'amount': 35.0,
+        'category': '餐饮',
+        'direction': 'out',
+        'date': '2026-11-22',
+      });
+      final b = spec.businessKey(<String, Object>{
+        'amount': 35,
+        'category': 'food',
+        'direction': 'out',
+        'date': '2026-11-22',
+      });
+      expect(a, b, reason: '分类写法不同但指向同一笔账 → 业务身份键必须相同');
+      final c = spec.businessKey(<String, Object>{
+        'amount': 36.0,
+        'category': '餐饮',
+        'direction': 'out',
+        'date': '2026-11-22',
+      });
+      expect(a, isNot(c), reason: '金额不同 = 不同的一笔');
+    });
+
+    test('参数 schema 校验：缺必填 / 类型错 / 枚举外都判失败', () {
+      final schema = <String, Object>{
+        'type': 'object',
+        'properties': <String, Object>{
+          'amount': <String, Object>{'type': 'number'},
+          'direction': <String, Object>{'type': 'string', 'enum': <String>['out', 'income']},
+        },
+        'required': <String>['amount'],
+      };
+      expect(validateAgainstSchema(schema, <String, Object>{}).isValid, isFalse);
+      expect(
+        validateAgainstSchema(schema, <String, Object>{'amount': 'abc'}).isValid,
+        isFalse,
+      );
+      expect(
+        validateAgainstSchema(schema, <String, Object>{'amount': 1, 'direction': 'x'}).isValid,
+        isFalse,
+      );
+      expect(
+        validateAgainstSchema(schema, <String, Object>{'amount': 1, 'direction': 'out'}).isValid,
+        isTrue,
+      );
+    });
+
+    test('可追问字段不算参数校验失败（歧义阶梯第 2 级）', () {
+      final schema = <String, Object>{
+        'type': 'object',
+        'properties': <String, Object>{'amount': <String, Object>{'type': 'number'}},
+        'required': <String>['amount'],
+      };
+      final result = validateAgainstSchema(
+        schema,
+        <String, Object>{},
+        askable: <String>{'amount'},
+      );
+      expect(result.isValid, isTrue, reason: '缺的是「可追问一次」的字段 → 交给工具追问');
+    });
+  });
+}

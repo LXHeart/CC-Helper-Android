@@ -1,0 +1,186 @@
+// ============================================================================
+// test/chat/tool_flow_test.dart —— 对话控制器层的**双写消解状态机**（批 1 遗留消解）
+// ----------------------------------------------------------------------------
+// 依据：docs/development/handoffs/2026-11-22-batch1/README.md「遗留 2 = 双写风险」
+//       + requirements/agent-tools.md §2.4（幂等与重试）+ §9（TOOL-AC-21）
+//       + requirements/agent-chat.md §5（CHAT-F06）
+//
+// 【场景（批 1 原文）】
+//   「规则接管已解析+重试 LLM 成功可能双落库」——
+//   同一条用户输入，LLM 失败 → 本地规则兜底接管（落库）→ 用户点重试 →
+//   LLM 成功 → tool_calls 再执行一次 → 同一笔账落两次。
+//
+// 【批 2 消解后的断言】
+//   ① 两条路径**共用同一个执行器**（结构上只有一条落库通道）；
+//   ② 共用**同一个消息 id 作为幂等作用域**；
+//   ③ 命中「消息级已执行标记」→ **不重复落库**，复述既有结果卡片。
+// ============================================================================
+
+import 'package:cc_helper_app/ai/llm_client.dart';
+import 'package:cc_helper_app/agent/cards.dart';
+import 'package:cc_helper_app/agent/data_repositories.dart';
+import 'package:cc_helper_app/agent/domain_models.dart';
+import 'package:cc_helper_app/agent/in_memory_data.dart';
+import 'package:cc_helper_app/agent/kit_service.dart';
+import 'package:cc_helper_app/chat/chat_controller.dart';
+import 'package:cc_helper_app/chat/chat_state.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../support/mocks.dart';
+
+/// 让事件循环把挂起的微任务跑完（控制器内部有 `unawaited` 的异步路径）。
+Future<void> settle() async {
+  for (var i = 0; i < 20; i++) {
+    await Future<void>.delayed(Duration.zero);
+  }
+}
+
+void main() {
+  test('规则接管已落库 → 重试 LLM 成功再调同一工具 → **只落一条**（TOOL-AC-21）', () async {
+    final llm = ScriptedLlmClient(
+      responses: <List<LlmEvent>>[
+        // 第 1 次：网络失败 → 规则兜底接管。
+        <LlmEvent>[const Fail(LlmError.network)],
+        // 第 2 次（重试）：LLM 成功并发出 tool_calls（同一笔账）。
+        toolCallEvents('c1', 'ledger.add', <String, Object>{
+          'amount': 35.0,
+          'category': '餐饮',
+          'direction': 'out',
+          'date': '2026-11-22',
+        }),
+        // 第 3 次：工具结果回填后的续轮 → 给出文本答复。
+        <LlmEvent>[const TextDelta('记好了'), const Done()],
+      ],
+    );
+
+    final container = ProviderContainer(
+      overrides: [
+        llmClientProvider.overrideWithValue(llm),
+        keyStoreProvider.overrideWithValue(FakeKeyStore('sk-test')),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    final controller = container.read(chatControllerProvider.notifier);
+
+    // ① 发送 → LLM 失败 → 规则兜底接管（落库）。
+    controller.send('记一笔午餐 35');
+    await settle();
+    expect(llm.callCount, 1);
+
+    final ledger = container.read(toolServicesProvider).ledger;
+    final afterRule = await ledger.list();
+    expect(afterRule.length, 1, reason: '规则兜底接管 → 落库一条');
+
+    // 流里应出现结果卡片（记录类直接落库 + 卡片，AD-007）。
+    final cardsAfterRule = container
+        .read(chatControllerProvider)
+        .entries
+        .where((ChatEntry entry) => entry.card != null)
+        .toList();
+    expect(cardsAfterRule.length, 1, reason: '规则路径也出结果卡片');
+    expect(cardsAfterRule.first.card!.summary, contains('¥35.00'));
+
+    // ② 用户点「重试」→ LLM 成功 → tool_calls 执行**同一笔**。
+    final userEntryId = container
+        .read(chatControllerProvider)
+        .entries
+        .firstWhere((ChatEntry entry) => entry.role == ChatRole.user)
+        .id;
+    controller.retry(userEntryId);
+    await settle();
+
+    // ③ 断言：**只有一条**记录。
+    final afterRetry = await ledger.list();
+    expect(
+      afterRetry.length,
+      1,
+      reason: '双写消解：同一消息重试不得产生第二条业务记录（TOOL-AC-21）',
+    );
+
+    // ④ 第二次出的是**复述**卡片（带「没有重复落库」披露）。
+    final cards = container
+        .read(chatControllerProvider)
+        .entries
+        .where((ChatEntry entry) => entry.card != null)
+        .toList();
+    final disclosures =
+        cards.expand((entry) => entry.card!.disclosures).map((d) => d.text).join(' | ');
+    expect(disclosures, contains('没有重复落库'));
+  });
+
+  test('同一消息重试 LLM 成功但**没有**工具调用 → 不产生任何记录', () async {
+    final llm = ScriptedLlmClient(
+      responses: <List<LlmEvent>>[
+        <LlmEvent>[const Fail(LlmError.network)],
+        <LlmEvent>[const TextDelta('这次补上了'), const Done()],
+      ],
+    );
+    final container = ProviderContainer(
+      overrides: [
+        llmClientProvider.overrideWithValue(llm),
+        keyStoreProvider.overrideWithValue(FakeKeyStore('sk-test')),
+      ],
+    );
+    addTearDown(container.dispose);
+    final controller = container.read(chatControllerProvider.notifier);
+    controller.send('记一笔午餐 35');
+    await settle();
+    final ledger = container.read(toolServicesProvider).ledger;
+    expect((await ledger.list()).length, 1, reason: '规则兜底已落库');
+
+    final userEntryId = container
+        .read(chatControllerProvider)
+        .entries
+        .firstWhere((ChatEntry entry) => entry.role == ChatRole.user)
+        .id;
+    controller.retry(userEntryId);
+    await settle();
+    expect((await ledger.list()).length, 1, reason: '重试没有工具调用 → 不新增记录');
+  });
+
+  test('删除类工具走确认门：未同意前不删（CHAT-AC-11）', () async {
+    final llm = ScriptedLlmClient(
+      responses: <List<LlmEvent>>[
+        toolCallEvents('c1', 'expiry.delete', <String, Object>{'keyword': '牛奶'}),
+        <LlmEvent>[const TextDelta('请选一件'), const Done()],
+      ],
+    );
+    final services = ToolServices(
+      ledger: InMemoryLedgerRepository(),
+      expiry: InMemoryExpiryRepository(
+        items: <ExpiryRecord>[
+          const ExpiryRecord(id: 'E1', name: '牛奶', categoryId: 'c_food', categoryName: '食品'),
+          const ExpiryRecord(id: 'E2', name: '牛奶', categoryId: 'c_daily', categoryName: '日用'),
+          const ExpiryRecord(id: 'E3', name: '牛奶', categoryId: 'c_other', categoryName: '其他'),
+        ],
+      ),
+      todo: InMemoryTodoRepository(),
+      weight: InMemoryWeightRepository(),
+      kit: const TransitionalKitService(),
+    );
+    final container = ProviderContainer(
+      overrides: [
+        llmClientProvider.overrideWithValue(llm),
+        keyStoreProvider.overrideWithValue(FakeKeyStore('sk-test')),
+        toolServicesProvider.overrideWithValue(services),
+      ],
+    );
+    addTearDown(container.dispose);
+    final controller = container.read(chatControllerProvider.notifier);
+    controller.send('把牛奶删了');
+    await settle();
+
+    final expiry = container.read(toolServicesProvider).expiry;
+    expect((await expiry.list()).length, 3, reason: '未同意前不删');
+    final cards = container
+        .read(chatControllerProvider)
+        .entries
+        .where((ChatEntry entry) => entry.card != null)
+        .toList();
+    expect(cards.length, 1);
+    expect(cards.first.card!.kind, CardKind.candidates, reason: '3 件牛奶 → 多候选卡');
+    expect(cards.first.card!.rows.length, 3);
+  });
+}

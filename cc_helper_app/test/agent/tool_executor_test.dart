@@ -1,0 +1,412 @@
+// ============================================================================
+// test/agent/tool_executor_test.dart —— 工具执行引擎（含**双写消解**状态机）
+// ----------------------------------------------------------------------------
+// 依据：requirements/agent-tools.md §2.1（歧义阶梯）/ §2.3（结果与失败）/
+//         §2.4（幂等与重试）+ §9（TOOL-AC-01/02/03/05/14/21/24）
+//       + docs/android/architecture/development-plan.md §3 C-6
+//
+// 【核心断言：双写消解】
+//   批 1 遗留风险：同一条用户输入经「规则兜底」与「LLM 重试成功」两条路径各自
+//   落库 → 同一笔账落两次。
+//   批 2 消解口径：**统一执行入口 + 消息级已执行标记 + 业务身份键**。
+//   本文件用「同一消息作用域先走规则路径、再走 LLM 路径」复现该场景 →
+//   断言**只落一条**、第二次**复述**既有结果卡片（TOOL-AC-21）。
+// ============================================================================
+
+import 'package:cc_helper_app/agent/data_repositories.dart';
+import 'package:cc_helper_app/agent/domain_models.dart';
+import 'package:cc_helper_app/agent/execution_ledger.dart';
+import 'package:cc_helper_app/agent/in_memory_data.dart';
+import 'package:cc_helper_app/agent/kit_service.dart';
+import 'package:cc_helper_app/agent/tool_executor.dart';
+import 'package:cc_helper_app/agent/tool_registry.dart';
+import 'package:cc_helper_app/agent/tools/tool_registry_impl.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../support/mocks.dart';
+
+/// 固定「今天」。
+const String kToday = '2026-11-22';
+
+void main() {
+  late InMemoryLedgerRepository ledger;
+  late InMemoryExpiryRepository expiry;
+  late ToolServices services;
+  late ExecutionLedger ledgerBook;
+  late ToolExecutor executor;
+
+  setUp(() {
+    ledger = InMemoryLedgerRepository();
+    expiry = InMemoryExpiryRepository(
+      items: <ExpiryRecord>[
+        const ExpiryRecord(id: 'E1', name: '牛奶', categoryId: 'c_food', categoryName: '食品'),
+        const ExpiryRecord(id: 'E2', name: '牛奶', categoryId: 'c_daily', categoryName: '日用'),
+        const ExpiryRecord(id: 'E3', name: '牛奶', categoryId: 'c_other', categoryName: '其他'),
+      ],
+    );
+    services = ToolServices(
+      ledger: ledger,
+      expiry: expiry,
+      todo: InMemoryTodoRepository(),
+      weight: InMemoryWeightRepository(),
+      kit: const TransitionalKitService(),
+    );
+    ledgerBook = ExecutionLedger();
+    executor = ToolExecutor(
+      registry: buildDefaultToolRegistry(),
+      ledger: ledgerBook,
+    );
+  });
+
+  /// 造一个执行上下文。
+  ToolContext ctx({RecordSource source = RecordSource.manual}) => ToolContext(
+        services: services,
+        source: source,
+        today: kToday,
+        now: DateTime(2026, 11, 22, 9),
+      );
+
+  group('记录类工具：直接落库 + 结果卡片（AD-007）', () {
+    test('记一笔午餐 35 → 卡片含支出/餐饮/¥35.00/今天（TOOL-AC-02）', () async {
+      final result = await executor.execute(
+        ToolInvocation(
+          toolId: 'ledger.add',
+          args: <String, Object>{
+            'amount': 35.0,
+            'category': '午餐',
+            'direction': 'out',
+            'date': kToday,
+          },
+          ctx: ctx(),
+          scope: ExecutionScope.message('m1'),
+        ),
+      );
+      expect(result.status, ToolStatus.ok);
+      expect(result.card.summary, contains('¥35.00'));
+      final fields = <String, String>{
+        for (final item in result.card.fields) item.label: item.value,
+      };
+      expect(fields['收支'], '支出');
+      expect(fields['分类'], '餐饮');
+      expect(fields['金额'], '¥35.00');
+      expect(fields['日期'], kToday);
+      expect(result.card.actions.map((a) => a.id), containsAll(<String>['view', 'edit', 'delete']));
+      expect((await ledger.list()).length, 1, reason: '直接落库（AD-007）');
+    });
+
+    test('缺金额 → 追问一次，不落库（TOOL-AC-03）', () async {
+      final result = await executor.execute(
+        ToolInvocation(
+          toolId: 'ledger.add',
+          args: <String, Object>{'category': '打车'},
+          ctx: ctx(),
+          scope: ExecutionScope.message('m2'),
+        ),
+      );
+      expect(result.status, ToolStatus.needsInput);
+      final followUp = result.followUp;
+      expect(followUp, isA<MissingFieldFollowUp>());
+      expect((followUp! as MissingFieldFollowUp).field, 'amount');
+      expect((await ledger.list()).length, 0, reason: '未补答不落库');
+    });
+
+    test('未来日期 → 拒绝并说明「不能记未来的账」，不落库（TOOL-AC-05）', () async {
+      final result = await executor.execute(
+        ToolInvocation(
+          toolId: 'ledger.add',
+          args: <String, Object>{'amount': 35.0, 'date': '2026-11-23'},
+          ctx: ctx(),
+          scope: ExecutionScope.message('m3'),
+        ),
+      );
+      expect(result.status, ToolStatus.failed);
+      expect(result.card.failureReason, contains('不能记未来的账'));
+      expect((await ledger.list()).length, 0);
+    });
+
+    test('135 斤 → 披露换算并存 67500 克（TOOL-AC-14）', () async {
+      final result = await executor.execute(
+        ToolInvocation(
+          toolId: 'weight.add',
+          args: <String, Object>{'value': 135.0, 'unit': 'jin', 'date': kToday},
+          ctx: ctx(),
+          scope: ExecutionScope.message('m4'),
+        ),
+      );
+      expect(result.status, ToolStatus.ok);
+      final disclosures = result.card.disclosures.map((d) => d.text).join(' | ');
+      expect(disclosures, contains('听到 135 斤 → 记为 67.5 公斤'));
+      final data = result.data!;
+      expect(data['grams'], 67500);
+    });
+  });
+
+  group('幂等与**双写消解**（TOOL-AC-21 / 批 1 遗留风险）', () {
+    test('同一消息重试同一笔 → 不产生第二条，复述既有结果（TOOL-AC-21）', () async {
+      final args = <String, Object>{'amount': 35.0, 'category': '午餐', 'date': kToday};
+      final first = await executor.execute(
+        ToolInvocation(
+          toolId: 'ledger.add',
+          args: args,
+          ctx: ctx(),
+          scope: ExecutionScope.message('m5'),
+        ),
+      );
+      final second = await executor.execute(
+        ToolInvocation(
+          toolId: 'ledger.add',
+          args: args,
+          ctx: ctx(),
+          scope: ExecutionScope.message('m5'),
+        ),
+      );
+      expect(first.status, ToolStatus.ok);
+      expect(second.status, ToolStatus.ok);
+      expect((await ledger.list()).length, 1, reason: '重试不得产生第二条记录');
+      expect(
+        second.card.disclosures.map((d) => d.text).join(),
+        contains('没有重复落库'),
+        reason: '复述既有结果卡片',
+      );
+    });
+
+    test('规则路径先落库 → LLM 路径同一条消息再执行同一笔 → **只落一条**', () async {
+      // 路径 A：本地规则兜底（解析出金额与分类）→ 执行。
+      final ruleArgs = <String, Object>{
+        'amount': 35.0,
+        'category': '餐饮',
+        'title': '午餐',
+        'direction': 'out',
+        'date': kToday,
+      };
+      final ruleResult = await executor.execute(
+        ToolInvocation(
+          toolId: 'ledger.add',
+          args: ruleArgs,
+          ctx: ctx(),
+          scope: ExecutionScope.message('m6'),
+        ),
+      );
+      expect(ruleResult.status, ToolStatus.ok);
+
+      // 路径 B：用户重试、LLM 成功 → tool_calls 执行（分类措辞与规则路径不同，
+      // 但指向**同一笔生意**：同一天、同方向、同金额）。
+      final llmArgs = <String, Object>{
+        'amount': 35.0,
+        'category': 'food',
+        'direction': 'out',
+        'date': kToday,
+      };
+      final llmResult = await executor.execute(
+        ToolInvocation(
+          toolId: 'ledger.add',
+          args: llmArgs,
+          ctx: ctx(),
+          scope: ExecutionScope.message('m6'),
+        ),
+      );
+      expect(llmResult.status, ToolStatus.ok);
+      expect(
+        (await ledger.list()).length,
+        1,
+        reason: '双写消解：同一消息只允许一条落库路径',
+      );
+      expect(
+        llmResult.card.disclosures.map((d) => d.text).join(),
+        contains('没有重复落库'),
+        reason: '同一笔生意 → 复述既有结果卡片（TOOL-AC-21）',
+      );
+    });
+
+    test('同一条消息、同一笔钱但分类措辞不同 → 仍不重复落库', () async {
+      await executor.execute(
+        ToolInvocation(
+          toolId: 'ledger.add',
+          args: <String, Object>{'amount': 35.0, 'category': '餐饮', 'date': kToday},
+          ctx: ctx(),
+          scope: ExecutionScope.message('m6b'),
+        ),
+      );
+      final second = await executor.execute(
+        ToolInvocation(
+          toolId: 'ledger.add',
+          args: <String, Object>{'amount': 35.0, 'category': '其他支出', 'date': kToday},
+          ctx: ctx(),
+          scope: ExecutionScope.message('m6b'),
+        ),
+      );
+      expect(second.status, ToolStatus.ok);
+      expect((await ledger.list()).length, 1, reason: '同一笔钱不落两条');
+      expect(
+        second.card.disclosures.map((d) => d.text).join(),
+        contains('已经记过一笔'),
+      );
+    });
+
+    test('不同消息的同一笔账 → 允许两条（业务上确实是两笔）', () async {
+      final args = <String, Object>{'amount': 35.0, 'category': '餐饮', 'date': kToday};
+      await executor.execute(
+        ToolInvocation(
+          toolId: 'ledger.add',
+          args: args,
+          ctx: ctx(),
+          scope: ExecutionScope.message('m7'),
+        ),
+      );
+      await executor.execute(
+        ToolInvocation(
+          toolId: 'ledger.add',
+          args: args,
+          ctx: ctx(),
+          scope: ExecutionScope.message('m8'),
+        ),
+      );
+      expect((await ledger.list()).length, 2);
+    });
+  });
+
+  group('歧义阶梯与确认门（agent-tools §2.1）', () {
+    test('多候选命中 → 列候选让用户选，不猜（TOOL-AC-01）', () async {
+      final result = await executor.execute(
+        ToolInvocation(
+          toolId: 'expiry.delete',
+          args: <String, Object>{'keyword': '牛奶'},
+          ctx: ctx(),
+          scope: ExecutionScope.message('m9'),
+        ),
+      );
+      expect(result.status, ToolStatus.candidates);
+      expect(result.card.rows.length, 3, reason: '3 件牛奶 → 3 个候选');
+      expect(result.card.kind, CardKind.candidates);
+    });
+
+    test('删除 → 先回待确认卡，未同意前无变更（CHAT-AC-11）', () async {
+      final pending = await executor.execute(
+        ToolInvocation(
+          toolId: 'expiry.delete',
+          args: <String, Object>{'id': 'E1'},
+          ctx: ctx(),
+          scope: ExecutionScope.message('m10'),
+        ),
+      );
+      expect(pending.status, ToolStatus.confirmPending);
+      expect(pending.card.kind, CardKind.confirm);
+      expect(pending.card.confirm!.irreversible, contains('不可撤销'));
+      expect((await expiry.list()).length, 3, reason: '未同意前不删');
+
+      // 确认后执行。
+      final done = await executor.execute(
+        ToolInvocation(
+          toolId: 'expiry.delete',
+          args: <String, Object>{'id': 'E1', 'confirmed': true},
+          ctx: ctx(),
+          scope: ExecutionScope.message('m11'),
+        ),
+      );
+      expect(done.status, ToolStatus.ok);
+      expect((await expiry.list()).length, 2);
+    });
+
+    test('同一确认单执行两次 → 第二次复述，不重复删（确认门幂等）', () async {
+      await executor.execute(
+        ToolInvocation(
+          toolId: 'expiry.delete',
+          args: <String, Object>{'id': 'E1'},
+          ctx: ctx(),
+          scope: ExecutionScope.message('m12'),
+        ),
+      );
+      final first = await executor.execute(
+        ToolInvocation(
+          toolId: 'expiry.delete',
+          args: <String, Object>{'id': 'E1', 'confirmed': true},
+          ctx: ctx(),
+          scope: ExecutionScope.confirmation('expiry.delete:E1'),
+        ),
+      );
+      final second = await executor.execute(
+        ToolInvocation(
+          toolId: 'expiry.delete',
+          args: <String, Object>{'id': 'E1', 'confirmed': true},
+          ctx: ctx(),
+          scope: ExecutionScope.confirmation('expiry.delete:E1'),
+        ),
+      );
+      expect(first.status, ToolStatus.ok);
+      expect(second.status, ToolStatus.ok);
+      expect((await expiry.list()).length, 2, reason: '只删一条');
+    });
+  });
+
+  group('失败口径（agent-tools §2.3 / TOOL-AC-24）', () {
+    test('写盘失败 → 卡片标失败 + 原因，无成功文案，数据不出现该条', () async {
+      final failing = FailingLedgerRepository();
+      final failServices = ToolServices(
+        ledger: failing,
+        expiry: expiry,
+        todo: InMemoryTodoRepository(),
+        weight: InMemoryWeightRepository(),
+        kit: const TransitionalKitService(),
+      );
+      final result = await executor.execute(
+        ToolInvocation(
+          toolId: 'ledger.add',
+          args: <String, Object>{'amount': 35.0, 'category': '餐饮', 'date': kToday},
+          ctx: ToolContext(
+            services: failServices,
+            today: kToday,
+            now: DateTime(2026, 11, 22, 9),
+          ),
+          scope: ExecutionScope.message('m13'),
+        ),
+      );
+      expect(result.status, ToolStatus.failed);
+      expect(result.card.statusLabel, '失败');
+      expect(result.card.failureReason, contains('写盘失败'));
+      expect(result.card.summary, isNot(contains('已记')));
+      expect(failing.records, isEmpty, reason: '写盘失败不落库');
+    });
+
+    test('未注册的工具 → 如实失败，不静默成功', () async {
+      final result = await executor.execute(
+        ToolInvocation(
+          toolId: 'ledger.nope',
+          args: <String, Object>{},
+          ctx: ctx(),
+          scope: ExecutionScope.message('m14'),
+        ),
+      );
+      expect(result.status, ToolStatus.failed);
+      expect(result.card.failureReason, contains('不在当前可用的工具清单'));
+    });
+  });
+
+  group('来源标记（agent-tools §8）', () {
+    test('语音发起的录入落库记 voice', () async {
+      final result = await executor.execute(
+        ToolInvocation(
+          toolId: 'ledger.add',
+          args: <String, Object>{'amount': 35.0, 'category': '餐饮', 'date': kToday},
+          ctx: ctx(source: RecordSource.voice),
+          scope: ExecutionScope.message('m15'),
+        ),
+      );
+      expect(result.status, ToolStatus.ok);
+      final records = await ledger.list();
+      expect(records.first.source, RecordSource.voice);
+    });
+
+    test('键盘文本录入落库记 manual', () async {
+      await executor.execute(
+        ToolInvocation(
+          toolId: 'ledger.add',
+          args: <String, Object>{'amount': 35.0, 'category': '餐饮', 'date': kToday},
+          ctx: ctx(),
+          scope: ExecutionScope.message('m16'),
+        ),
+      );
+      final records = await ledger.list();
+      expect(records.first.source, RecordSource.manual);
+    });
+  });
+}

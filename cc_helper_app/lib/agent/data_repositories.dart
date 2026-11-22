@@ -1,0 +1,252 @@
+// ============================================================================
+// agent/data_repositories.dart —— 工具层数据仓储**端口**（接口在前，实现在后）
+// ----------------------------------------------------------------------------
+// 依据：requirements/agent-tools.md §3~§7（各模块工具的能力 / 输入 / 行为）
+//       + docs/android/architecture/development-plan.md §1.1 分层纪律
+//         （「ai/、agent/ 依赖注入（接口在 前、实现在后）」）
+//
+// 【为什么有这一层】
+//   · 批 2 的 **L1 实例**（client-l1-b2）负责 `lib/core_logic/**` + `lib/storage/**`
+//     的移植与真实信封实现；本席（client-tools-b2）**不写这两个目录**；
+//   · 工具层只认本文件的**端口**，不直接依赖 L1 的实现 → 两席可并行；
+//   · 过渡期实现见 `in_memory_data.dart`（内存态）；L1 的真实信封实现就绪后，
+//     由适配器实现同一组端口，**provider 绑定换一处即可**（无工具层改动）。
+//
+// 【落库口径】
+//   · 写侧只产生 `manual` / `voice`（agent-tools §8，无 `chat` 值）；
+//   · 金额一律**分**存储；日期一律 `YYYY-MM-DD` 业务归属；
+//   · 写盘失败必须**如实失败**（不落库、不给成功文案），由实现方抛
+//     [ToolWriteException]（工具层映射为失败卡片，OV-2 / TOOL-AC-24）。
+// ============================================================================
+
+import 'domain_models.dart';
+
+/// 写盘失败（工具层统一捕获 → 失败卡片）。
+class ToolWriteException implements Exception {
+  /// 构造写盘异常。
+  const ToolWriteException(this.reason);
+
+  /// 可读原因（面向用户，不含内部报文）。
+  final String reason;
+
+  @override
+  String toString() => reason;
+}
+
+/// 记账分类（**固定 16 类**，B2.2~B2.4：不可自定义、不可删除）。
+class LedgerCategoryDef {
+  /// 构造分类定义。
+  const LedgerCategoryDef({required this.id, required this.name, required this.direction});
+
+  /// 分类 id（照搬 L1 `LEDGER_CATEGORIES` 的 id）。
+  final String id;
+
+  /// 分类中文名（照搬 i18n `ledger.cat.<id>`）。
+  final String name;
+
+  /// 收支方向。
+  final LedgerDirection direction;
+}
+
+/// 固定 16 类（顺序 = L1 常量表顺序；兜底类固定在最后）。
+const List<LedgerCategoryDef> kLedgerCategories = <LedgerCategoryDef>[
+  LedgerCategoryDef(id: 'food', name: '餐饮', direction: LedgerDirection.out),
+  LedgerCategoryDef(id: 'transport', name: '交通', direction: LedgerDirection.out),
+  LedgerCategoryDef(id: 'shopping', name: '购物', direction: LedgerDirection.out),
+  LedgerCategoryDef(id: 'daily', name: '日用', direction: LedgerDirection.out),
+  LedgerCategoryDef(id: 'housing', name: '居家', direction: LedgerDirection.out),
+  LedgerCategoryDef(id: 'medical', name: '医疗', direction: LedgerDirection.out),
+  LedgerCategoryDef(id: 'entertainment', name: '娱乐', direction: LedgerDirection.out),
+  LedgerCategoryDef(id: 'telecom', name: '通信', direction: LedgerDirection.out),
+  LedgerCategoryDef(id: 'study', name: '学习', direction: LedgerDirection.out),
+  LedgerCategoryDef(id: 'social', name: '人情', direction: LedgerDirection.out),
+  LedgerCategoryDef(id: 'otherExpense', name: '其他支出', direction: LedgerDirection.out),
+  LedgerCategoryDef(id: 'salary', name: '工资', direction: LedgerDirection.income),
+  LedgerCategoryDef(id: 'bonus', name: '奖金', direction: LedgerDirection.income),
+  LedgerCategoryDef(id: 'parttime', name: '兼职', direction: LedgerDirection.income),
+  LedgerCategoryDef(id: 'invest', name: '理财', direction: LedgerDirection.income),
+  LedgerCategoryDef(id: 'otherIncome', name: '其他收入', direction: LedgerDirection.income),
+];
+
+/// 按 id 取分类定义；未登记返回 null。
+LedgerCategoryDef? ledgerCategoryById(String id) {
+  for (final item in kLedgerCategories) {
+    if (item.id == id) return item;
+  }
+  return null;
+}
+
+/// 按 id 取分类名；未登记返回 null。
+String? ledgerCategoryName(String id) => ledgerCategoryById(id)?.name;
+
+/// 账目仓储（工具层端口）。
+abstract class LedgerRepository {
+  /// 列账目（按业务日期归属；可按月 / 日 / 方向 / 关键词过滤）。
+  Future<List<LedgerRecord>> list({
+    String? monthKey,
+    String? dateKey,
+    LedgerDirection? direction,
+    String? keyword,
+  });
+
+  /// 按 id 取一条。
+  Future<LedgerRecord?> find(String id);
+
+  /// 新增一条。
+  Future<LedgerRecord> add(LedgerRecord record);
+
+  /// 更新一条（同 id 当前值）。
+  Future<LedgerRecord> update(LedgerRecord record);
+
+  /// 删除一条；成功返回 true。
+  Future<bool> remove(String id);
+
+  /// 清空账目（**仅账目**及其临时态）。
+  Future<void> clear();
+}
+
+/// 保质期仓储（工具层端口）。
+abstract class ExpiryRepository {
+  /// 列物品（可按状态 / 分类 / 关键词 / 到期窗口过滤）。
+  Future<List<ExpiryRecord>> list({
+    String? status,
+    String? categoryId,
+    String? keyword,
+    int? withinDays,
+    bool includeHandled = false,
+    int limit = 50,
+  });
+
+  /// 按 id 取一件。
+  Future<ExpiryRecord?> find(String id);
+
+  /// 按名称关键词取候选（多候选歧义阶梯用）。
+  Future<List<ExpiryRecord>> findByKeyword(String keyword, {int limit = 20});
+
+  /// 新增一件。
+  Future<ExpiryRecord> add(ExpiryRecord record);
+
+  /// 更新一件（同 id 当前值）。
+  Future<ExpiryRecord> update(ExpiryRecord record);
+
+  /// 删除一件；成功返回 true。
+  Future<bool> remove(String id);
+
+  /// 分类列表。
+  Future<List<ExpiryCategory>> categories();
+
+  /// 新增分类（1–10 字、不重名）。
+  Future<ExpiryCategory> addCategory(String name);
+
+  /// 改名分类。
+  Future<ExpiryCategory> renameCategory(String id, String name);
+
+  /// 删除分类（**有物品的分类拒绝删除**）。
+  Future<bool> removeCategory(String id);
+
+  /// 三态统计（口径同首页统计卡；已处理与日期无效不计入）。
+  Future<ExpiryCounts> stats({String? categoryId});
+}
+
+/// 待办仓储（工具层端口）。
+abstract class TodoRepository {
+  /// 列待办（可按范围 / 关键词过滤；范围 = today / overdue / open / done）。
+  Future<List<TodoRecord>> list({String? scope, String? keyword});
+
+  /// 按 id 取一条。
+  Future<TodoRecord?> find(String id);
+
+  /// 新增一条。
+  Future<TodoRecord> add(TodoRecord record);
+
+  /// 更新一条（已完成不可编辑）。
+  Future<TodoRecord> update(TodoRecord record);
+
+  /// 完成一条；**重复任务同时生成下一条**（返回新任务，单条时返回 null）。
+  Future<TodoRecord?> complete(String id);
+
+  /// 撤销完成（整体回滚，含已生成的下一条）。
+  Future<bool> undo(String id);
+
+  /// 清除已完成（**全部完成记录**，含 7 天窗口外）；返回清除条数。
+  Future<int> clearCompleted();
+}
+
+/// 体重仓储（工具层端口）。
+abstract class WeightRepository {
+  /// 列记录（可按某日 / 区间过滤）。
+  Future<List<WeightEntry>> list({String? dateKey, String? fromDate, String? toDate});
+
+  /// 按 id 取一条。
+  Future<WeightEntry?> find(String id);
+
+  /// 取最新一条（指定日期则取该日最新）。
+  Future<WeightEntry?> latest({String? dateKey});
+
+  /// 新增一条（同日多条直接新增，不询问覆盖）。
+  Future<WeightEntry> add(WeightEntry entry);
+
+  /// 更新一条（同 id 当前值）。
+  Future<WeightEntry> update(WeightEntry entry);
+
+  /// 删除一条；成功返回 true。
+  Future<bool> remove(String id);
+
+  /// 读体重设置。
+  Future<WeightProfile> profile();
+
+  /// 写体重设置。
+  Future<WeightProfile> saveProfile(WeightProfile profile);
+}
+
+/// kit 纯计算服务（端口；**零出网、输入输出皆文本**）。
+abstract class KitService {
+  /// 单位换算（长度 / 重量 / 面积 / 体积 / 温度 / 存储 / 时间；**不含汇率**）。
+  KitOutcome convert({required String from, required String to, required double value});
+
+  /// 日期间隔（自然日口径）。
+  KitOutcome dateDiff({required String from, required String to});
+
+  /// BMI 计算（与体重模块同公式同阈值口径；中性呈现）。
+  KitOutcome bmi({required double weightKg, required double heightCm});
+
+  /// 选择困难助手（同种子可复现）。
+  KitOutcome randomPick({required List<String> options, int? seed});
+
+  /// 金融计算（房贷 / 复利定投；纯公式）。
+  KitOutcome finance(Map<String, Object> args);
+
+  /// 开发者文本族（Base64 / URL / 时间戳 / 进制 / 哈希 / UUID / JSON 格式化）。
+  KitOutcome text(Map<String, Object> args);
+}
+
+/// 工具层依赖包（由 provider 注入）。
+class ToolServices {
+  /// 构造依赖包。
+  const ToolServices({
+    required this.ledger,
+    required this.expiry,
+    required this.todo,
+    required this.weight,
+    required this.kit,
+    this.expiryThresholdDays = 7,
+  });
+
+  /// 账目仓储。
+  final LedgerRepository ledger;
+
+  /// 保质期仓储。
+  final ExpiryRepository expiry;
+
+  /// 待办仓储。
+  final TodoRepository todo;
+
+  /// 体重仓储。
+  final WeightRepository weight;
+
+  /// kit 计算服务。
+  final KitService kit;
+
+  /// 临期阈值（天；默认 7 = expiry PRD §7.3 默认值）。
+  final int expiryThresholdDays;
+}

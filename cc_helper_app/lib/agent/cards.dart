@@ -1,15 +1,290 @@
 // ============================================================================
-// agent/cards.dart —— 结果卡片 payload 模型
+// agent/cards.dart —— 结果卡片 payload 模型（**唯一**卡片模型）
 // ----------------------------------------------------------------------------
 // 依据：docs/android/architecture/development-plan.md §3 C-6（唯一卡片模型）
-//       + §4 末共享文件表（**唯一写入者 = client-tools-b2**，chat/data_center 双消费者）。
+//       + requirements/agent-chat.md §5（CHAT-F06 工具调用透明度）
+//       + requirements/agent-tools.md §9（TOOL-AC-01~25）
+//       + docs/design/design-spec.md §2.3（结果卡解剖）/ §2.5（确认流卡）
+//
+// 【归属】development-plan.md §4 末共享文件表：`lib/agent/cards.dart`
+//   = **唯一写入者 client-tools-b2**（本席），chat / data_center 双消费者。
+//
+// 【契约版本】C-6 **2026-11-22-2**（批 0 冻结版为 2026-11-22-1）。
+//   本次扩展（批 2 落地所需，逐项登记）：
+//     ① 卡片**种类** [CardKind]：结果 / 查询 / 多候选 / 待确认 / kit 计算
+//        （design-spec §2.3 的三种变体 + §2.5 确认卡）；
+//     ② **模块归属** [CardModule]：CHAT-F06 要求「卡片标注业务归属模块」；
+//     ③ 字段行升级为 [CardField]（带 `numeric` 标记 → 数字 tabular 排版，
+//        design-spec §2.3 第 3 条）；
+//     ④ 条目行 / 候选行 [CardRow]（查询卡条目行 + 多候选选择行）；
+//     ⑤ 失败原因行 [failureReason]（design-spec §2.3 第 4 条：原因行独立于披露行）；
+//     ⑥ 「已修改」mini 标记 [edited]（design-spec §2.3 卡头行）；
+//     ⑦ 分页提示 [pageHint]（查询卡「还有更多，可说『继续』」）；
+//     ⑧ 确认门信息 [ConfirmInfo]（design-spec §2.5：问句 + 范围 + 不可逆提示）。
+//   冻结契约的**语义未变**：摘要行 / 结构化字段列表 / 状态胶囊 / 动作集 / 披露行
+//   五要素仍在（字段列表的类型从 `MapEntry` 换成信息量更大的 `CardField`）。
 //
 // 【纪律】
 //   · 本文件是**唯一**卡片模型；chat 与 data_center 均消费它，**不得各写一份**；
-//   · 状态**不得只靠颜色**表意（DoD 38）→ 每张卡必须带状态文字；
+//   · 状态**不得只靠颜色**表意（DoD 38）→ 每张卡必须带状态文字（[statusLabel]）；
 //   · 禁用态换色**不用 opacity**（V10）；深底纯白字写字面量 `#FFFFFF`（V22）。
-//
-// ⚠️ 批 0 只落**签名级 stub**（批 2 由 client-tools-b2 实现）。
 // ============================================================================
 
-export 'tool_registry.dart' show CardAction, CardDisclosure, CardPayload, ToolStatus;
+/// 工具执行状态（= 卡片状态胶囊的语义来源）。
+enum ToolStatus {
+  /// 成功。
+  ok,
+
+  /// 失败。
+  failed,
+
+  /// 已取消。
+  cancelled,
+
+  /// 待用户确认（不可逆操作）。
+  confirmPending,
+
+  /// 需要用户补答（歧义阶梯第 2/3 级：缺必填字段 / 可选语义不明）。
+  needsInput,
+
+  /// 多候选命中（歧义阶梯第 4 级：列出候选让用户选，不猜）。
+  candidates,
+}
+
+/// 卡片种类（design-spec §2.3 的三种变体 + §2.5 确认卡）。
+enum CardKind {
+  /// 落库结果卡（记录类工具成功后）。
+  result,
+
+  /// 查询卡（`*.query` / `*.stats`：计数摘要 + 条目行）。
+  query,
+
+  /// 多候选选择卡（歧义阶梯第 4 级）。
+  candidates,
+
+  /// 待确认卡（不可逆操作的确认门）。
+  confirm,
+
+  /// kit 计算卡（纯计算结果，可复制）。
+  kit,
+}
+
+/// 业务归属模块（CHAT-F06：用户可分辨数据写到了哪）。
+enum CardModule {
+  /// 物品保质期。
+  expiry,
+
+  /// 记账。
+  ledger,
+
+  /// 待办。
+  todo,
+
+  /// 体重。
+  weight,
+
+  /// 小工具（kit）。
+  kit,
+}
+
+/// 卡片的结构化字段行（design-spec §2.3 第 3 条）。
+class CardField {
+  /// 构造字段行。
+  const CardField({required this.label, required this.value, this.numeric = false});
+
+  /// 字段名（13dp `--text-sub` 居左）。
+  final String label;
+
+  /// 字段值（14dp `--text` 居右）。
+  final String value;
+
+  /// 是否为数字（数字用 tabular 排版、不加粗）。
+  final bool numeric;
+}
+
+/// 卡片的条目行 / 候选行。
+class CardRow {
+  /// 构造条目行。
+  const CardRow({
+    required this.title,
+    this.tag,
+    this.value,
+    this.desc,
+    this.payload = const <String, Object>{},
+  });
+
+  /// 条目名（15dp `--text`）。
+  final String title;
+
+  /// 分类标签（`.tag` 小标签，可空）。
+  final String? tag;
+
+  /// 右侧数值 / 剩余天数（可空）。
+  final String? value;
+
+  /// 候选行的辨别说明（可空）。
+  final String? desc;
+
+  /// 行携带的业务数据（点击后回传给执行器）。
+  final Map<String, Object> payload;
+}
+
+/// 卡片动作（按钮 / 菜单项）。
+class CardAction {
+  /// 构造卡片动作。
+  const CardAction({
+    required this.id,
+    required this.label,
+    this.destructive = false,
+    this.requiresConfirm = false,
+    this.payload = const <String, Object>{},
+  });
+
+  /// 动作 id（需求级稳定）。
+  final String id;
+
+  /// 动作文案。
+  final String label;
+
+  /// 是否为破坏性动作。
+  final bool destructive;
+
+  /// 是否需要二次确认。
+  final bool requiresConfirm;
+
+  /// 动作携带的业务数据（深链参数 / 目标 id）。
+  final Map<String, Object> payload;
+}
+
+/// 卡片披露行（解释来源 / 影响范围 / 免责）。
+class CardDisclosure {
+  /// 构造披露行。
+  const CardDisclosure({required this.text, this.tone});
+
+  /// 披露文本。
+  final String text;
+
+  /// 语气（null = 中性）。
+  final String? tone;
+}
+
+/// 确认门信息（design-spec §2.5）。
+class ConfirmInfo {
+  /// 构造确认门信息。
+  const ConfirmInfo({
+    required this.confirmationId,
+    required this.question,
+    required this.scope,
+    required this.irreversible,
+    this.destructive = true,
+  });
+
+  /// 确认单 id（幂等键的一部分：同一确认单只执行一次）。
+  final String confirmationId;
+
+  /// 问句标题（如「要删除「牛奶」这件物品吗？」）。
+  final String question;
+
+  /// 范围与后果行（写清受影响与不受影响项）。
+  final String scope;
+
+  /// 不可逆提示（行内文字，不用整块红底）。
+  final String irreversible;
+
+  /// 是否为破坏性确认（破坏性走危险按钮规格）。
+  final bool destructive;
+}
+
+/// 结果卡片 payload（**唯一卡片模型**）。
+class CardPayload {
+  /// 构造结果卡片。
+  const CardPayload({
+    required this.kind,
+    required this.module,
+    required this.summary,
+    required this.statusLabel,
+    this.status = ToolStatus.ok,
+    this.fields = const <CardField>[],
+    this.rows = const <CardRow>[],
+    this.actions = const <CardAction>[],
+    this.disclosures = const <CardDisclosure>[],
+    this.failureReason,
+    this.edited = false,
+    this.pageHint,
+    this.confirm,
+  });
+
+  /// 卡片种类。
+  final CardKind kind;
+
+  /// 业务归属模块。
+  final CardModule module;
+
+  /// 摘要行（15dp/700 `--text`）。
+  final String summary;
+
+  /// 状态胶囊文案（状态**不得只靠颜色**表意，DoD 38）。
+  final String statusLabel;
+
+  /// 状态语义。
+  final ToolStatus status;
+
+  /// 结构化字段列表（保持工具返回序）。
+  final List<CardField> fields;
+
+  /// 条目行 / 候选行。
+  final List<CardRow> rows;
+
+  /// 动作集。
+  final List<CardAction> actions;
+
+  /// 披露行。
+  final List<CardDisclosure> disclosures;
+
+  /// 失败原因行（失败态独立成行，design-spec §2.3 第 4 条）。
+  final String? failureReason;
+
+  /// 是否带「已修改」mini 标记。
+  final bool edited;
+
+  /// 分页提示（查询卡）。
+  final String? pageHint;
+
+  /// 确认门信息（待确认卡）。
+  final ConfirmInfo? confirm;
+
+  /// 复制一份并替换给定字段（卡片原地迁移用：确认卡 → 结果卡）。
+  CardPayload copyWith({
+    CardKind? kind,
+    CardModule? module,
+    String? summary,
+    String? statusLabel,
+    ToolStatus? status,
+    List<CardField>? fields,
+    List<CardRow>? rows,
+    List<CardAction>? actions,
+    List<CardDisclosure>? disclosures,
+    String? failureReason,
+    bool? edited,
+    String? pageHint,
+    ConfirmInfo? confirm,
+    bool clearFailureReason = false,
+    bool clearConfirm = false,
+  }) {
+    return CardPayload(
+      kind: kind ?? this.kind,
+      module: module ?? this.module,
+      summary: summary ?? this.summary,
+      statusLabel: statusLabel ?? this.statusLabel,
+      status: status ?? this.status,
+      fields: fields ?? this.fields,
+      rows: rows ?? this.rows,
+      actions: actions ?? this.actions,
+      disclosures: disclosures ?? this.disclosures,
+      failureReason: clearFailureReason ? null : (failureReason ?? this.failureReason),
+      edited: edited ?? this.edited,
+      pageHint: pageHint ?? this.pageHint,
+      confirm: clearConfirm ? null : (confirm ?? this.confirm),
+    );
+  }
+}

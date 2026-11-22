@@ -1,0 +1,220 @@
+// ============================================================================
+// agent/tool_executor.dart —— 工具执行引擎（**唯一落库入口**）
+// ----------------------------------------------------------------------------
+// 依据：docs/android/architecture/development-plan.md §3 C-6
+//       （「幂等与歧义阶梯（agent-tools §2.1）为 execute 前置公共层」）
+//       + requirements/agent-tools.md §2.1（歧义阶梯）/ §2.3（结果与失败）/
+//         §2.4（幂等与重试）
+//
+// 【职责（公共前置层）】
+//   ① **参数校验**：按 `ToolSpec.jsonSchema` 校验；不过 → **不落库**、如实失败
+//      （agent-tools §2.3 / OV-2）；
+//   ② **幂等去重**（TOOL-AC-21 / 双写消解）：
+//      命中「消息级已执行标记」→ **不重复执行**，直接复述既有结果卡片；
+//   ③ **确认门**：不可逆操作先回待确认卡；确认后才执行，**同一确认单只执行一次**；
+//   ④ **执行**：调用工具本体（业务语义），并把写盘失败映射为失败卡片
+//      （无成功文案、可重试、内存态回滚由仓储实现承担）；
+//   ⑤ **记账**：成功落库才记「已执行标记」。
+//
+// 【为什么执行器是「唯一落库入口」】
+//   本地规则兜底路径与 LLM `tool_calls` 路径**共用**本执行器
+//   → 结构上不存在「两条路径各自落库」的可能（批 1 遗留双写风险的结构性消解）。
+// ============================================================================
+
+import 'card_helpers.dart';
+import 'confirmations.dart';
+import 'data_repositories.dart';
+import 'execution_ledger.dart';
+import 'json_utils.dart';
+import 'tool_registry.dart';
+
+/// 一次工具调用的请求。
+class ToolInvocation {
+  /// 构造调用请求。
+  const ToolInvocation({
+    required this.toolId,
+    required this.args,
+    required this.ctx,
+    required this.scope,
+    this.aliasScopes = const <String>[],
+  });
+
+  /// 工具 id（需求级稳定 ID）。
+  final String toolId;
+
+  /// 参数。
+  final Map<String, Object> args;
+
+  /// 执行上下文。
+  final ToolContext ctx;
+
+  /// 幂等作用域（消息 / 确认单）。
+  final String scope;
+
+  /// 附加作用域（同一执行同时登记到多个作用域时用）。
+  final List<String> aliasScopes;
+
+  /// 全部作用域（主 + 附加）。
+  List<String> get scopes => <String>[scope, ...aliasScopes];
+}
+
+/// 工具执行引擎。
+class ToolExecutor {
+  /// 构造执行器。
+  ToolExecutor({
+    required this.registry,
+    required this.ledger,
+    ConfirmationRegistry? confirmations,
+  }) : confirmations = confirmations ?? ConfirmationRegistry();
+
+  /// 工具注册表。
+  final ToolRegistry registry;
+
+  /// 幂等账本（消息级已执行标记）。
+  final ExecutionLedger ledger;
+
+  /// 待确认单登记（确认门状态）。
+  final ConfirmationRegistry confirmations;
+
+  /// 执行一次工具调用。
+  Future<ToolResult> execute(ToolInvocation invocation) async {
+    final spec = registry.byId(invocation.toolId);
+    if (spec == null) {
+      return ToolResult(
+        status: ToolStatus.failed,
+        card: failureCard(
+          module: CardModule.kit,
+          summary: '这个操作暂时用不了',
+          reason: '「${invocation.toolId}」不在当前可用的工具清单里。',
+        ),
+      );
+    }
+
+    final validation = validateAgainstSchema(
+      spec.jsonSchema,
+      invocation.args,
+      askable: spec.askableFields.toSet(),
+    );
+    if (!validation.isValid) {
+      return ToolResult(
+        status: ToolStatus.failed,
+        card: failureCard(
+          module: spec.module,
+          summary: '这条没能记上',
+          reason: validation.error!,
+        ),
+      );
+    }
+
+    // 确认门：带 `confirmed` 的调用 → 绑定到对应待确认单（幂等作用域 = 确认单）。
+    var scope = invocation.scope;
+    final aliasScopes = <String>[...invocation.aliasScopes];
+    var ctx = invocation.ctx;
+    if (asBool(invocation.args['confirmed']) ?? false) {
+      final pending = confirmations.match(spec.id, invocation.args);
+      if (pending != null) {
+        ctx = ctx.copyWith(confirmationId: pending.confirmationId);
+        scope = ExecutionScope.confirmation(pending.confirmationId);
+        if (!aliasScopes.contains(invocation.scope)) {
+          aliasScopes.add(invocation.scope);
+        }
+      }
+    }
+    final scopes = <String>[scope, ...aliasScopes];
+
+    final businessKey = spec.businessKey(invocation.args);
+
+    // ① 精确命中已执行标记 → 复述既有结果（TOOL-AC-21）。
+    for (final item in scopes) {
+      final existing = ledger.lookup(item, spec.id, businessKey);
+      if (existing != null) {
+        return _replay(existing, kReplayDisclosure);
+      }
+    }
+
+    // ② 写类工具：同作用域同工具的**同一笔生意** → 不重复添加
+    //    （TOOL-AC-06「多笔只取第一笔」的执行层兜底）。
+    if (spec.isWrite) {
+      for (final item in scopes) {
+        for (final existing in ledger.recordsOf(item, spec.id)) {
+          if (spec.isSameBusiness(existing.args, invocation.args)) {
+            return _replay(existing, kDuplicateWriteDisclosure);
+          }
+        }
+      }
+    }
+
+    // ③ 执行。
+    ToolResult result;
+    try {
+      result = await spec.execute(invocation.args, ctx);
+    } on ToolWriteException catch (error) {
+      return ToolResult(
+        status: ToolStatus.failed,
+        card: failureCard(
+          module: spec.module,
+          summary: '这条没能记上',
+          reason: '${error.reason}（数据没写进去，可以再试一次）',
+        ),
+      );
+    } on Object {
+      return ToolResult(
+        status: ToolStatus.failed,
+        card: failureCard(
+          module: spec.module,
+          summary: '这条没能记上',
+          reason: '执行的时候出了点问题，数据没有写进去，可以再试一次。',
+        ),
+      );
+    }
+
+    // ④ 待确认 → 登记待确认单（确认后才执行）。
+    final followUp = result.followUp;
+    if (result.status == ToolStatus.confirmPending && followUp is ConfirmFollowUp) {
+      confirmations.put(
+        PendingConfirmation(
+          confirmationId: followUp.confirmationId,
+          toolId: spec.id,
+          args: Map<String, Object>.of(invocation.args),
+          messageId: ctx.messageId ?? '',
+          question: followUp.question,
+        ),
+      );
+    }
+
+    // 确认门被消费 → 移除待确认单（同一确认单只能执行一次）。
+    if (result.status == ToolStatus.ok && ctx.confirmationId != null) {
+      confirmations.consume(ctx.confirmationId!);
+    }
+
+    // ⑤ 只有**成功落库**才记已执行标记（失败 / 待确认 / 待追问都不记）。
+    if (result.status == ToolStatus.ok) {
+      ledger.record(
+        scope: scope,
+        aliasScopes: aliasScopes,
+        toolId: spec.id,
+        businessKey: businessKey,
+        result: result,
+        args: invocation.args,
+      );
+    }
+    return ToolResult(
+      status: result.status,
+      card: result.card,
+      data: result.data,
+      followUp: result.followUp,
+      toolId: spec.id,
+    );
+  }
+
+  /// 复述既有结果卡片。
+  ToolResult _replay(ExecutionRecord existing, String disclosure) {
+    return ToolResult(
+      status: existing.result.status,
+      card: replayCard(existing.result.card, disclosure: disclosure),
+      data: existing.result.data,
+      followUp: existing.result.followUp,
+      toolId: existing.result.toolId ?? existing.toolId,
+    );
+  }
+}

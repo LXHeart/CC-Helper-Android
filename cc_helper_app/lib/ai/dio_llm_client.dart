@@ -204,6 +204,19 @@ class DioLlmClient implements LlmClient {
             'role': message.role,
             'content': message.content,
             if (message.toolCallId != null) 'tool_call_id': message.toolCallId,
+            if (message.name != null) 'name': message.name,
+            if (message.toolCalls.isNotEmpty)
+              'tool_calls': <Map<String, Object?>>[
+                for (final call in message.toolCalls)
+                  <String, Object?>{
+                    'id': call.id,
+                    'type': 'function',
+                    'function': <String, Object?>{
+                      'name': call.name,
+                      'arguments': call.arguments,
+                    },
+                  },
+              ],
           },
       ],
       'stream': req.stream,

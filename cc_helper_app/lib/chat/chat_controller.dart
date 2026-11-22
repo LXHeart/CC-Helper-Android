@@ -2,11 +2,13 @@
 // chat/chat_controller.dart —— 对话页控制器（Riverpod）
 // ----------------------------------------------------------------------------
 // 依据：requirements/agent-chat.md §2.1~§2.4（消息流 / 输入与发送 / 回复呈现 /
-//       会话历史）+ §4（降级）+ docs/design/design-spec.md §2.6~§2.8
+//       会话历史）+ §4（降级）+ §5（工具调用透明度）+ §7（CHAT-AC-10~14/20）
+//       + docs/design/design-spec.md §2.2~§2.8
+//       + docs/android/architecture/development-plan.md §3 C-3 / C-6
 //
 // 【分层纪律】（development-plan.md §1.1）
-//   · 本控制器是**组合层**：把 `ai/`（LLM 客户端）、`agent/`（发送队列 / 历史口）、
-//     `core_logic/rule/`（规则兜底）编排起来；
+//   · 本控制器是**组合层**：把 `ai/`（LLM 客户端）、`agent/`（发送队列 / 工具
+//     执行器 / agent loop / 历史口）、`core_logic/rule/`（规则兜底）编排起来；
 //   · 控件层（`chat/widgets/`）只读本控制器暴露的状态，**不碰网络与存储**。
 //
 // 【关键口径】
@@ -14,11 +16,26 @@
 //   · 失败**就地标记 + 重试 / 放弃**，输入不丢（CHAT-AC-06）；
 //   · 未配 key → **不发任何请求**，直接走本地规则模式（DoD 98）；
 //   · LLM 失败 → 规则兜底**接管可覆盖的指令**（CHAT-F05）；
-//   · 草稿存在控制器里 → 切到设置页再回来仍在（CHAT-AC-19）。
+//   · 草稿存在控制器里 → 切到设置页再回来仍在（CHAT-AC-19）；
+//   · 记录类工具**直接落库 + 结果卡片**（AD-007）；删除 / 清空**走确认门**（OV-6）。
+//
+// 【批 2 · 双写风险消解（批 1 遗留 TODO 的落点）】
+//   批 1 在本文件留过 TODO：「规则接管 + 用户随后重试 LLM 成功 → 同一条输入走
+//   两条落库路径 → 双写」。**批 2 的消解口径**（与
+//   `agent/execution_ledger.dart` 同源）：
+//     ① **统一执行入口**：规则兜底路径与 LLM `tool_calls` 路径**共用同一个**
+//        `ToolExecutor`（`agent/tool_executor.dart`）→ 结构上只有一条落库通道；
+//     ② **消息级已执行标记**：执行器按「消息作用域 + 业务身份键」记账；
+//     ③ **业务身份键**：同一笔生意（如同一天、同方向、同金额的一笔账）在两条
+//        路径下算出同一个键 → 重试命中标记 → **不重复执行**，直接复述既有卡片
+//        （TOOL-AC-21）。
+//   → 本文件的两条路径（`_handleRuleMessage` 与 `_onToolCalls`）都走同一个执行器，
+//     且**用同一个消息 id 作为幂等作用域**。
 // ============================================================================
 
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../ai/connectivity.dart';
@@ -26,9 +43,19 @@ import '../ai/dio_llm_client.dart';
 import '../ai/key_store.dart';
 import '../ai/llm_client.dart';
 import '../ai/prompts.dart';
+import '../agent/agent_loop.dart';
 import '../agent/chat_history.dart';
+import '../agent/confirmations.dart';
+import '../agent/data_repositories.dart';
+import '../agent/date_utils.dart';
+import '../agent/domain_models.dart';
+import '../agent/execution_ledger.dart';
+import '../agent/in_memory_data.dart';
 import '../agent/send_queue.dart';
 import '../agent/serial_send_queue.dart';
+import '../agent/tool_executor.dart';
+import '../agent/tool_registry.dart';
+import '../agent/tools/tool_registry_impl.dart';
 import '../core_logic/rule/chat_rule_engine.dart';
 import 'chat_state.dart';
 import 'composer_rules.dart';
@@ -42,11 +69,43 @@ final llmClientProvider = Provider<LlmClient>((ref) {
   return DioLlmClient(keyProvider: () => keyStore.currentKey);
 });
 
-/// 本地规则引擎（批 1 子集；批 2 换成全量规则引擎）。
+/// 本地规则引擎（批 1 子集；批 2 由 L1 实例替换为全量规则引擎）。
 final ruleEngineProvider = Provider<ChatRuleEngine>((ref) => const ChatRuleEngine());
 
 /// 会话历史来源（批 1 = 内存实现；批 2 换成读信封的实现）。
 final chatHistoryProvider = Provider<ChatHistorySource>((ref) => InMemoryChatHistorySource());
+
+/// 工具注册表（C-6 **单一注册源**；批 2 = 35 项已注册工具）。
+final toolRegistryProvider =
+    Provider<ToolRegistry>((ref) => buildDefaultToolRegistry());
+
+/// 工具层数据仓储（**过渡期内存实现**；L1 的真实信封实现就绪后换这一处绑定）。
+final toolServicesProvider =
+    Provider<ToolServices>((ref) => buildDefaultToolServices());
+
+/// 幂等账本（消息级已执行标记；批 1 双写风险消解的载体）。
+final executionLedgerProvider = Provider<ExecutionLedger>((ref) => ExecutionLedger());
+
+/// 待确认单登记（确认门状态）。
+final confirmationRegistryProvider =
+    Provider<ConfirmationRegistry>((ref) => ConfirmationRegistry());
+
+/// 工具执行引擎（**唯一落库入口**）。
+final toolExecutorProvider = Provider<ToolExecutor>((ref) {
+  return ToolExecutor(
+    registry: ref.read(toolRegistryProvider),
+    ledger: ref.read(executionLedgerProvider),
+    confirmations: ref.read(confirmationRegistryProvider),
+  );
+});
+
+/// agent loop（LLM tool_calls → 执行 → 卡片 → 回填续轮）。
+final agentLoopProvider = Provider<AgentLoop>((ref) {
+  return AgentLoop(
+    executor: ref.read(toolExecutorProvider),
+    registry: ref.read(toolRegistryProvider),
+  );
+});
 
 /// 降级状态机（Riverpod 包装；转移逻辑在 `ai/connectivity.dart`）。
 final connectivityProvider =
@@ -85,7 +144,7 @@ class ConnectivityNotifier extends Notifier<AgentAvailability> {
 /// 对话控制器。
 final chatControllerProvider = NotifierProvider<ChatController, ChatState>(ChatController.new);
 
-/// 对话控制器（消息流 / 排队 / 失败重试 / 降级编排）。
+/// 对话控制器（消息流 / 排队 / 失败重试 / 工具卡片 / 降级编排）。
 class ChatController extends Notifier<ChatState> {
   late SerialSendQueue _queue;
   StreamSubscription<QueueEvent>? _eventSub;
@@ -97,6 +156,11 @@ class ChatController extends Notifier<ChatState> {
   /// 用户条目 id → 对应的 agent 条目 id。
   final Map<String, String> _agentEntryByUserEntry = <String, String>{};
 
+  /// 确认单 id → 确认卡所在的条目 id + 工具 id（**原地迁移**用；
+  /// design-spec §2.5「执行后卡片原地迁移为结果卡片，不另发一条」）。
+  final Map<String, ({String entryId, String toolId})> _cardEntryByConfirmation =
+      <String, ({String entryId, String toolId})>{};
+
   int _seq = 0;
 
   @override
@@ -106,6 +170,7 @@ class ChatController extends Notifier<ChatState> {
       llm: llm,
       requestBuilder: _buildRequest,
       onLlmOutcome: _onLlmOutcome,
+      onToolCalls: _onToolCalls,
     );
     _eventSub = _queue.events.listen(_onQueueEvent);
     _replySub = _queue.replies.listen(_onQueueReply);
@@ -128,7 +193,10 @@ class ChatController extends Notifier<ChatState> {
   /// · 纯空白 → **不发送**（CHAT-AC-03）；
   /// · 超过 2000 字 → **不发送**（CHAT-AC-04；输入内容保留在输入框里）；
   /// · 未配 key → **不发请求**，直接走本地规则模式（DoD 98）。
-  void send(String raw) {
+  ///
+  /// [source] = 录入来源标记（agent-tools §8）：键盘文本 = `manual`，
+  /// 语音发起 = `voice`（语音链路由批 5 接 UI，本批留标记通路）。
+  void send(String raw, {RecordSource source = RecordSource.manual}) {
     final composer = evaluateComposer(text: raw, voiceAvailable: false);
     if (!composer.canSend) return;
     final text = raw.trim();
@@ -141,6 +209,7 @@ class ChatController extends Notifier<ChatState> {
         text: text,
         status: ChatStatus.queued,
         createdAt: now,
+        source: source,
       ),
     );
     _historyAppend(id, 'user', text, now);
@@ -149,7 +218,7 @@ class ChatController extends Notifier<ChatState> {
     if (state.availability == AgentAvailability.noKey) {
       // 本地规则模式：完全本地，**零网络请求**。
       _update(id, (entry) => entry.copyWith(status: ChatStatus.done));
-      _appendAgentReply(_ruleReply(text));
+      unawaited(_handleRuleMessage(id, text, source));
       return;
     }
     final message = ChatMessage(role: 'user', content: text);
@@ -158,15 +227,18 @@ class ChatController extends Notifier<ChatState> {
   }
 
   /// 重试一条失败的消息（**同一条**重跑，不产生第二条记录）。
+  ///
+  /// 【批 2 · 双写消解】重试与首次走**同一个消息 id** → 同一个幂等作用域 →
+  /// 命中「消息级已执行标记」时**不重复执行**，直接复述既有结果卡片
+  /// （TOOL-AC-21）。
   void retry(String entryId) {
     final entry = _find(entryId);
     if (entry == null || entry.role != ChatRole.user) return;
     final message = _messageOf(entryId);
     if (message == null) {
-      // 规则模式下的失败 → 重新走一次规则解析。
+      // 规则模式下的失败 → 重新走一次规则解析（同一消息 id → 同一幂等作用域）。
       _update(entryId, (item) => item.copyWith(status: ChatStatus.queued, errorKind: null, reason: null));
-      _appendAgentReply(_ruleReply(entry.text));
-      _update(entryId, (item) => item.copyWith(status: ChatStatus.done));
+      unawaited(_handleRuleMessage(entryId, entry.text, entry.source));
       return;
     }
     _dropAgentEntry(entryId);
@@ -187,10 +259,6 @@ class ChatController extends Notifier<ChatState> {
   }
 
   /// 初始化历史（进入对话页时读第一页）。
-  ///
-  /// 批 1 的历史来源是**内存实现**（落库属批 2 的 `storage/`），
-  /// 因此新装应用第一页为空；机制本身（分页 / 到底提示 / 读取失败如实报错）
-  /// 与真实落库一致。
   Future<void> initHistory() async {
     await _loadPage(beforeId: null, isInitial: true);
   }
@@ -245,20 +313,28 @@ class ChatController extends Notifier<ChatState> {
   }
 
   /// 组装 LLM 请求（**上下文最小化**：只带 persona + 最近若干条相关记录）。
+  ///
+  /// 工具清单由 C-6 注册表投影而来（**单一注册源**）。
   Future<LlmRequest> _buildRequest(ChatMessage message) async {
     final recent = state.entries
         .where((entry) => entry.role == ChatRole.user || entry.role == ChatRole.agent)
         .take(12)
         .toList();
     final messages = <ChatMessage>[
-      const ChatMessage(role: 'system', content: AppPrompts.persona),
+      const ChatMessage(role: 'system', content: AppPrompts.persona + AppPrompts.toolRules),
       for (final entry in recent)
         ChatMessage(
           role: entry.role == ChatRole.user ? 'user' : 'assistant',
           content: entry.text,
         ),
     ];
-    return LlmRequest(model: kLlmModel, messages: messages, stream: true);
+    final registry = ref.read(toolRegistryProvider);
+    return LlmRequest(
+      model: kLlmModel,
+      messages: messages,
+      tools: AgentLoop.toolSchemas(registry),
+      stream: true,
+    );
   }
 
   /// LLM 错误分类 → 降级状态机。
@@ -334,13 +410,16 @@ class ChatController extends Notifier<ChatState> {
           }
         }
         state = state.copyWith(processing: false);
-        // TODO(批 2 · client-l1-b2 / client-tools-b2)：**规则接管 + 用户随后重试 LLM 成功
-        //   → 同一条输入走两条落库路径 → 双写风险**（同一笔账被落两次）。
-        //   批 1 只解析不落库，故本处无副作用；批 2 落库时必须消除：
-        //   方案建议（由批 2 定）：① 规则接管产出的工具调用**只解析不执行**，落库统一由
-        //   LLM 成功路径的 tool_calls 执行；或 ② 给每条用户消息加「已执行工具调用」去重标记，
-        //   落库前按标记 + 幂等键（TOOL-AC-21）判定是否已落库。**不要两条路径各自落库。**
-        _appendAgentReply(_ruleFallbackReply(_find(id)?.text ?? '', kind));
+        // 【批 2 · 双写消解】LLM 失败 → 规则兜底接管。规则路径与 LLM 路径
+        // **共用同一个执行器 + 同一个消息 id 作为幂等作用域** →
+        // 用户随后点「重试」且 LLM 成功时，命中「消息级已执行标记」
+        // → **不重复落库**，直接复述既有结果卡片（TOOL-AC-21）。
+        unawaited(_handleRuleMessage(
+          id,
+          _find(id)?.text ?? '',
+          _find(id)?.source ?? RecordSource.manual,
+          degradedKind: kind,
+        ));
       case Abandoned(:final message):
         final id = _entryIdByMessage[message];
         if (id == null) return;
@@ -365,37 +444,314 @@ class ChatController extends Notifier<ChatState> {
         final agentId = _agentEntryByUserEntry[id];
         if (agentId == null) return;
         _update(agentId, (entry) => entry.copyWith(text: text, status: ChatStatus.done));
-      case QueueToolCall(:final message):
-        // ⚠️ **只透传结构，不执行**——工具执行与结果卡片属批 2。
-        final id = _entryIdByMessage[message];
-        if (id == null) return;
+      case QueueToolCall():
+        // 工具调用的**结构**在批 1 只透传；批 2 的执行发生在
+        // [QueueToolCallsReady]（一轮结束时统一交给 agent loop）。
+        break;
+      case QueueToolCallsReady():
+        break;
     }
   }
 
-  /// 规则模式的应答文案。
-  String _ruleReply(String text) {
-    final outcome = ref.read(ruleEngineProvider).respond(text);
-    return switch (outcome) {
-      RuleToolCall(:final replyText) => replyText,
-      RuleOutOfScope(:final replyText) => replyText,
-      RuleSecretRequest(:final replyText) => replyText,
-      RuleNotUnderstood(:final replyText) => replyText,
-    };
+  /// 一轮工具调用就绪 → 执行 → 出卡 → 回填续轮（agent loop）。
+  Future<LlmRequest?> _onToolCalls(
+    ChatMessage message,
+    LlmRequest request,
+    List<ToolCallRequest> calls,
+  ) async {
+    final id = _entryIdByMessage[message];
+    if (id == null) return null;
+    final entry = _find(id);
+    final ctx = _toolContext(
+      messageId: id,
+      source: entry?.source ?? RecordSource.manual,
+    );
+    return ref.read(agentLoopProvider).runToolRound(
+          messageId: id,
+          request: request,
+          calls: calls,
+          ctx: ctx,
+          onResult: (result) => _onToolResult(result),
+        );
   }
 
-  /// LLM 失败后的规则兜底应答（**标识降级态**）。
-  String _ruleFallbackReply(String text, String kind) {
-    final prefix = switch (kind) {
+  /// 工具结果 → 对话流里的**结果卡片**。
+  ///
+  /// · 待确认卡 → 新起一条卡片条目（不可逆操作**未同意前无任何数据变更**）；
+  /// · 已确认的执行结果 → **原地迁移**那张确认卡（design-spec §2.5：
+  ///   「执行后卡片原地迁移为结果卡片，不另发一条」）。
+  void _onToolResult(ToolResult result) {
+    final card = result.card;
+    final followUp = result.followUp;
+    if (result.status == ToolStatus.confirmPending && followUp is ConfirmFollowUp) {
+      final entryId = _nextId();
+      _append(
+        ChatEntry(
+          id: entryId,
+          role: ChatRole.agent,
+          text: '',
+          status: ChatStatus.done,
+          createdAt: DateTime.now(),
+          card: card,
+        ),
+      );
+      _cardEntryByConfirmation[followUp.confirmationId] =
+          (entryId: entryId, toolId: result.toolId ?? '');
+      return;
+    }
+    // 原地迁移：同一工具的确认卡 → 结果卡。
+    final toolId = result.toolId;
+    if (toolId != null && toolId.isNotEmpty) {
+      for (final entry in _cardEntryByConfirmation.entries.toList()) {
+        if (entry.value.toolId != toolId) continue;
+        _cardEntryByConfirmation.remove(entry.key);
+        _update(entry.value.entryId, (item) => item.copyWith(card: card));
+        return;
+      }
+    }
+    final entryId = _nextId();
+    _append(
+      ChatEntry(
+        id: entryId,
+        role: ChatRole.agent,
+        text: '',
+        status: ChatStatus.done,
+        createdAt: DateTime.now(),
+        card: card,
+      ),
+    );
+  }
+
+  /// 卡片动作（查看 / 修改 / 删除 / 撤销 / 复制 / 确认 / 取消）。
+  ///
+  /// 「查看」由视图层处理（跳转数据中心；批 3 页面未就绪 → 占位路由），
+  /// 其余动作在本控制器内执行。
+  void onCardAction(CardAction action) {
+    switch (action.id) {
+      case 'view':
+        return;
+      case 'edit':
+        final module = action.payload['module']?.toString() ?? '';
+        final id = action.payload['id']?.toString() ?? '';
+        setDraft('把刚才那条$module记录（$id）改一下：');
+        return;
+      case 'delete':
+        final module = action.payload['module']?.toString() ?? '';
+        final id = action.payload['id']?.toString() ?? '';
+        unawaited(_runTool('$module.delete', <String, Object>{'id': id}));
+        return;
+      case 'undo':
+        final module = action.payload['module']?.toString() ?? '';
+        final id = action.payload['id']?.toString() ?? '';
+        unawaited(_runTool('$module.undo', <String, Object>{'id': id}));
+        return;
+      case 'copy':
+        final text = action.payload['text']?.toString() ?? '';
+        unawaited(Clipboard.setData(ClipboardData(text: text)));
+        return;
+      case 'confirm_accept':
+        final confirmationId = action.payload['confirmationId']?.toString() ?? '';
+        unawaited(_confirmAndRun(confirmationId));
+        return;
+      case 'confirm_cancel':
+        final confirmationId = action.payload['confirmationId']?.toString() ?? '';
+        _cancelConfirmation(confirmationId);
+        return;
+      case 'candidates_confirm':
+        return;
+    }
+  }
+
+  /// 候选行点选（多候选卡）。
+  void onSelectCandidate(String cardEntryId, int index) {
+    final entry = _find(cardEntryId);
+    final card = entry?.card;
+    if (card == null || index < 0 || index >= card.rows.length) return;
+    final row = card.rows[index];
+    final targetId = row.payload['id']?.toString();
+    final module = card.module.name;
+    if (targetId == null || targetId.isEmpty) return;
+    // 候选行点选 = 选定目标 → 触发对应工具（删除类走确认门；修改类直接改）。
+    if (module == 'expiry' || module == 'ledger' || module == 'weight') {
+      unawaited(_runTool('$module.delete', <String, Object>{'id': targetId}));
+    }
+  }
+
+  /// 直接跑一个工具（卡片动作入口）。
+  Future<void> _runTool(String toolId, Map<String, Object> args) async {
+    final ctx = _toolContext(messageId: _nextId(), source: RecordSource.manual);
+    final result = await ref.read(toolExecutorProvider).execute(
+          ToolInvocation(
+            toolId: toolId,
+            args: args,
+            ctx: ctx,
+            scope: ExecutionScope.message(ctx.messageId ?? 'card'),
+          ),
+        );
+    _onToolResult(result);
+  }
+
+  /// 用户同意确认 → 执行原工具（同一确认单只执行一次）。
+  Future<void> _confirmAndRun(String confirmationId) async {
+    final registry = ref.read(confirmationRegistryProvider);
+    final pending = registry.byId(confirmationId);
+    if (pending == null) return;
+    final args = Map<String, Object>.of(pending.args)..['confirmed'] = true;
+    final ctx = _toolContext(
+      messageId: pending.messageId.isEmpty ? _nextId() : pending.messageId,
+      source: RecordSource.manual,
+      confirmationId: confirmationId,
+    );
+    final result = await ref.read(toolExecutorProvider).execute(
+          ToolInvocation(
+            toolId: pending.toolId,
+            args: args,
+            ctx: ctx,
+            scope: ExecutionScope.confirmation(confirmationId),
+          ),
+        );
+    _onToolResult(result);
+  }
+
+  /// 用户取消确认 → 卡片原地迁移为「已取消」，不执行。
+  void _cancelConfirmation(String confirmationId) {
+    ref.read(confirmationRegistryProvider).consume(confirmationId);
+    final target = _cardEntryByConfirmation.remove(confirmationId);
+    if (target == null) return;
+    final entry = _find(target.entryId);
+    final card = entry?.card;
+    if (card == null) return;
+    final cancelled = card.copyWith(
+      status: ToolStatus.cancelled,
+      statusLabel: '已取消',
+      confirm: null,
+      clearConfirm: true,
+      actions: const <CardAction>[],
+    );
+    _update(target.entryId, (item) => item.copyWith(card: cancelled));
+  }
+
+  /// 规则模式 / 降级兜底：解析 → （能执行就）执行 → 出卡 + 文案。
+  ///
+  /// ⚠️ 本路径与 LLM 路径**共用**同一个执行器与**同一个消息 id 作用域**
+  /// → 两条路径不会各自落库（批 1 遗留双写风险的结构性消解）。
+  Future<void> _handleRuleMessage(
+    String entryId,
+    String text,
+    RecordSource source, {
+    String? degradedKind,
+  }) async {
+    final prefix = degradedKind == null ? '' : _degradedPrefix(degradedKind);
+
+    // ① 确认门：用户在回应待确认卡（「确认 / 好 / 可以」等）。
+    final pending = _latestPending();
+    if (pending != null && _isConfirmIntent(text)) {
+      await _confirmAndRun(pending.confirmationId);
+      _appendAgentReply('$prefix已按你的确认执行。');
+      return;
+    }
+    if (pending != null && _isCancelIntent(text)) {
+      _cancelConfirmation(pending.confirmationId);
+      _appendAgentReply('$prefix好，那就不动了，数据保持原样。');
+      return;
+    }
+
+    // ② 规则解析。
+    final outcome = ref.read(ruleEngineProvider).respond(text);
+    switch (outcome) {
+      case RuleToolCall(:final result):
+        final toolResult = await ref.read(toolExecutorProvider).execute(
+              ToolInvocation(
+                toolId: result.toolId,
+                args: result.args,
+                ctx: _toolContext(messageId: entryId, source: source),
+                scope: ExecutionScope.message(entryId),
+              ),
+            );
+        _onToolResult(toolResult);
+        _appendAgentReply('$prefix${_ruleToolReply(toolResult)}');
+      case RuleOutOfScope(:final replyText):
+        _appendAgentReply('$prefix$replyText');
+      case RuleSecretRequest(:final replyText):
+        _appendAgentReply(replyText);
+      case RuleNotUnderstood(:final replyText):
+        _appendAgentReply('$prefix$replyText');
+    }
+  }
+
+  /// 规则路径的工具结果 → 文案。
+  String _ruleToolReply(ToolResult result) {
+    final card = result.card;
+    switch (result.status) {
+      case ToolStatus.ok:
+        return '本地规则模式（能力受限）已识别：${card.summary}。已经记上了。';
+      case ToolStatus.failed:
+        return '本地规则模式（能力受限）已识别，但没记上：${card.failureReason ?? '这次没落库'}';
+      case ToolStatus.needsInput:
+        final followUp = result.followUp;
+        final question = followUp is MissingFieldFollowUp ? followUp.question : '还差一点信息。';
+        return '本地规则模式（能力受限）已识别：$question';
+      case ToolStatus.candidates:
+        return '本地规则模式（能力受限）已识别：找到几件都像的，选一件再确定。';
+      case ToolStatus.confirmPending:
+        return '本地规则模式（能力受限）已识别：${card.summary}';
+      case ToolStatus.cancelled:
+        return '本地规则模式（能力受限）已识别：${card.summary}';
+    }
+  }
+
+  /// 降级前缀（标识降级态；按失败分类给不同的原因口径）。
+  String _degradedPrefix(String kind) {
+    return switch (kind) {
       'network' || 'timeout' => '连接不上服务，已切本地规则模式。',
       _ => '大模型这条没能正常回应，已切本地规则模式。',
     };
-    final outcome = ref.read(ruleEngineProvider).respond(text);
-    return switch (outcome) {
-      RuleToolCall(:final replyText) => '$prefix$replyText',
-      RuleOutOfScope(:final replyText) => '$prefix$replyText',
-      RuleSecretRequest(:final replyText) => replyText,
-      RuleNotUnderstood(:final replyText) => '$prefix$replyText',
-    };
+  }
+
+  /// 最近的待确认单。
+  PendingConfirmation? _latestPending() {
+    final pending = ref.read(confirmationRegistryProvider).pending;
+    return pending.isEmpty ? null : pending.last;
+  }
+
+  /// 是否为「同意」意图。
+  bool _isConfirmIntent(String text) {
+    final value = text.trim();
+    return value == '确认' ||
+        value == '确定' ||
+        value == '好' ||
+        value == '好的' ||
+        value == '可以' ||
+        value == '是' ||
+        value == '嗯' ||
+        value == '同意' ||
+        value == '删吧' ||
+        value == '执行';
+  }
+
+  /// 是否为「取消」意图。
+  bool _isCancelIntent(String text) {
+    final value = text.trim();
+    return value == '取消' ||
+        value == '算了' ||
+        value == '不用' ||
+        value == '别' ||
+        value == '不要';
+  }
+
+  /// 构造工具执行上下文（受控依赖 + 录入来源 + 设备本地日）。
+  ToolContext _toolContext({
+    required String messageId,
+    required RecordSource source,
+    String? confirmationId,
+  }) {
+    return ToolContext(
+      services: ref.read(toolServicesProvider),
+      source: source,
+      today: todayIso(),
+      messageId: messageId,
+      confirmationId: confirmationId,
+    );
   }
 
   /// 追加一条 agent 消息。
@@ -482,7 +838,7 @@ String _errorKind(LlmError error) {
     Network() => 'network',
     Timeout() => 'timeout',
     BadResponse() => 'badResponse',
-    HttpOther() => 'httpOther',
+    HttpOther() => 'unknown',
     Unknown() => 'unknown',
   };
 }

@@ -192,13 +192,23 @@ void main() {
       await tester.pumpAndSettle();
 
       // 失败就地标记：气泡仍在 + 失败原因 + 重试 / 放弃。
+      // ⚠️ **批 2 调整**：LLM 失败后规则兜底接管并**出结果卡片**（直接落库 + 卡片，
+      //    AD-007）→ 消息流内容变高 → 自动滚到最新（design-spec §2.7）。
+      //    因此断言用户气泡前**先滚回顶部**（ListView 只构建可见项）。
+      await tester.drag(find.byType(ListView), const Offset(0, 600));
+      await tester.pumpAndSettle();
       expect(find.text('记一笔午餐 35'), findsOneWidget);
       expect(find.textContaining('网络不通'), findsOneWidget);
       expect(find.byKey(const Key('chat-retry-button')), findsOneWidget);
       expect(find.byKey(const Key('chat-abandon-button')), findsOneWidget);
 
       // 重试：同一条重跑 → 成功回复。
+      // ⚠️ 批 2：重试走**同一个消息 id 的幂等作用域** → 若规则兜底已落库，
+      //    命中「消息级已执行标记」→ 不重复落库（TOOL-AC-21）。
       await tester.tap(find.byKey(const Key('chat-retry-button')));
+      await tester.pumpAndSettle();
+      // 上面为了找重试钮已滚到顶部 → 新的回复在最下方，先滚回底部再断言。
+      await tester.drag(find.byType(ListView), const Offset(0, -800));
       await tester.pumpAndSettle();
       expect(find.text('记好了'), findsOneWidget);
       expect(llm.callCount, 2, reason: '重试是同一条消息重跑');
@@ -224,6 +234,9 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('chat-send-button')));
       await tester.pumpAndSettle();
+      // 批 2：兜底会出结果卡片 → 内容变高 → 自动滚到最新；先滚回顶部找放弃钮。
+      await tester.drag(find.byType(ListView), const Offset(0, 600));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('chat-abandon-button')));
       await tester.pumpAndSettle();
       expect(find.text('已放弃'), findsOneWidget);
@@ -247,7 +260,9 @@ void main() {
       await tester.pumpAndSettle();
       expect(llm.callCount, 0, reason: 'DoD 98：未配 key 不发任何请求');
       expect(find.textContaining('本地规则模式（能力受限）已识别'), findsOneWidget);
-      expect(find.textContaining('¥35.00'), findsOneWidget);
+      // 批 2：规则模式**直接落库 + 出结果卡片**（AD-007）→ 金额同时出现在
+      // 卡片摘要、卡片字段与兜底文案里（不再断言「恰好一处」）。
+      expect(find.textContaining('¥35.00'), findsAtLeastNWidgets(1));
     });
 
     testWidgets('上滚分页：更早历史可加载，到底有提示', (tester) async {
