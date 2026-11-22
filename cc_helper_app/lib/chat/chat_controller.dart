@@ -142,10 +142,26 @@ final connectivityProvider =
 class ConnectivityNotifier extends Notifier<AgentAvailability> {
   late AppConnectivityStateMachine _machine;
 
+  /// 启动补载只排一次（防重建重入；D-B3-03）。
+  bool _startupKeyCheckDone = false;
+
   @override
   AgentAvailability build() {
     final keyStore = ref.read(keyStoreProvider);
     _machine = AppConnectivityStateMachine(hasKey: keyStore.hasKey);
+    // ⚠️ **D-B3-03**：文件型密钥口在启动时可能**尚未装载**（bootstrap 只装信封）
+    //   → 先按 `hasKey=false` 给出首帧，装载完成后按真实结果修正状态。
+    if (!keyStore.hasKey && !_startupKeyCheckDone) {
+      _startupKeyCheckDone = true;
+      Future<void>.microtask(() async {
+        await keyStore.ensureLoaded();
+        if (!ref.mounted) return;
+        _machine.update(
+          ConnectivitySnapshot(hasKey: keyStore.hasKey, networkReachable: true),
+        );
+        state = _machine.availability;
+      });
+    }
     return _machine.availability;
   }
 
@@ -164,6 +180,21 @@ class ConnectivityNotifier extends Notifier<AgentAvailability> {
   /// 报告恢复（→ `normal`，横幅自动消失）。
   void reportRecovered() {
     _machine.reportRecovered();
+    state = _machine.availability;
+  }
+
+  /// 配置了 key（`noKey → normal`；**D-B3-03**：设置页保存成功后即时调用，
+  /// 横幅立即消失，不等下一条消息）。
+  void reportKeyConfigured() {
+    _machine.reportKeyConfigured();
+    state = _machine.availability;
+  }
+
+  /// 清除了 key（→ `noKey`；**D-B3-03**：设置页清除成功后即时调用）。
+  void reportKeyCleared() {
+    _machine.update(
+      const ConnectivitySnapshot(hasKey: false, networkReachable: true),
+    );
     state = _machine.availability;
   }
 }

@@ -15,7 +15,7 @@
 | 1 需求梳理 | **需求稿 2026-11-22-2 定稿（AC 92）**：AD-011 语音输入纳入首期（CHAT-AC-22~29）+ AD-012 走查门决议批（深色三档 AUX-AC-15~18、语音 60s/互斥 CHAT-AC-30~34、12 项待决全收口、横屏定格、AF-9 登记）；OQ/走查门均已收口 | `docs/android/requirements/`、`docs/android/research/platform-feasibility.md` |
 | 2 原型调整 | **原型 2026-11-22-2：走查阶段门已收口（AD-012）**。语音输入（按住说话/互斥/置灰）+ 深色三档（附录 B 暗色令牌 71 项逐值、显示组主题行、系统深色演示件）均已折入；自检 **84 项 ALL PASS**（A3 作用域适配+B30~B37）；证据 screenshots/2026-11-22-1（voice-01~09）、2026-11-22-2（dark/mutex）。待办：用户对深色/互斥补丁的快速复验；设计席视觉目验欠账（含暗色）待有视觉能力席位补 | `docs/design/design-spec.md`（2026-11-22-1）、`docs/design/prototypes/`（当前版 2026-11-22-2）、design-tokens 附录 B |
 | 3 技术选型 | **已定稿（AD-013，2026-11-22）**：客户端=**Flutter**（用户拍板，未从架构师推荐 A 原生）、ASR=**云端 MiniMax asr-1.0**（同 key）；附带收口 minSdk 26/targetSdk 36、AF-9 实现规范、**本产品无自有后端/管理后台**（纯本地+用户 key 直连） | `docs/android/research/tech-stack-comparison.md`（2026-11-22-1） |
-| 4 开发改造与测试 | **批 0 ✓ + 批 1 ✓ + 批 2 交付核收 ✓（2026-11-22）+ AF-2 真联调收口 ✓（2026-11-22 晚）**：批 2=L1 十模块移植（金样本 **1532 例逐值绿**，JS 权威链修复）+35 项工具层+真实存储换绑+双写消解；单测、集成、MCP 走查、V 组全绿（详见批 2 交接）。**AF-2（用户提供真 key）四子项全收口**：真连 SSE+tool_calls 成功链路（落盘核验 source=manual 合规）/V5 设备级恢复横幅消失/V11 排队连点/**真实抓包夹具复核零改动通过**；期间修 **D-AF2-01**（`_buildRequest` 窗口取反+排队泄漏双缝，回归后 **209/209 绿**）。流式呈现自本轮起可作验收承诺。原型深色/互斥补丁已由主理人代验通过（自检 84 绿+像素通道）。**L2 人眼级目验仍欠**（视觉席位供应商 `minimax-m-plan-cn` 不存在，三图像通道均不可用，已像素统计代偿，待席位恢复补）。**下一批：批 3（persona 文案轮+设置页/引导页/只读数据中心）** | 分解计划+源码+测试证据；AF-2 记录 [testing/cycles/2026-11-22-af2](../testing/cycles/2026-11-22-af2/README.md) |
+| 4 开发改造与测试 | **批 0 ✓ + 批 1 ✓ + 批 2 ✓ + AF-2 真联调收口 ✓ + 批 3 交付核收+设备走查 ✓（2026-11-22 深夜）**：批 3=设置页八分组（密钥本机单文件/掩码/强确认清除+AF-3 备份排除修正）+只读数据中心（四模块计数不造数/账目筛选+20/页分页/只读详情/坏档三态/深链草稿）+persona 文案轮（ChatCopy 唯一一份）；**全套 234 测试绿、analyze 0、设备走查 13 项全过（13 张证据）**。走查修两 P1：**D-B3-02** 对话框控制器过早 dispose→保存密钥整树红屏（已修+回归+设备复验）；**D-B3-03** 密钥口嵌套 ProviderScope 覆盖对 connectivityProvider 不可见→横幅误报（已改根层覆盖+启动异步补载+回归+设备复验）。转交：**D-B3-01**（P2 数据中心重试不重读盘→存储层裁定）；批 7：data_ops 移交+AUX-AC-05/06/07/14 测试补齐。**L2 人眼级目验仍欠**（视觉席位供应商缺失，待恢复补）。**下一批：批 4（深色三档；前置=派 D-B3-01 存储层裁定）** | 分解计划+源码+测试证据；批 3 走查记录 [testing/cycles/2026-11-22-batch3](../testing/cycles/2026-11-22-batch3/README.md)、关账交接 [handoffs/2026-11-22-batch3](../development/handoffs/2026-11-22-batch3/README.md)、AF-2 记录 [testing/cycles/2026-11-22-af2](../testing/cycles/2026-11-22-af2/README.md) |
 
 ### 并发与资源
 
@@ -31,7 +31,7 @@
 | 技能包根 | `/Users/LXH/.zcode/skills/fused-android-team` |
 | context_path | 本文件 |
 | decision_log_path | `docs/android/history/decisions.md`（AD-001 起） |
-| conversation_log_path | `docs/android/history/conversations/`（最新：[2026-11-22 走查阶段门收口](history/conversations/2026-11-22-walkthrough-gate.md)，含语音轮 [C-A02](history/conversations/2026-11-22-voice-input-requirement.md)；开发批次恢复入口=各批交接 [handoffs/](../development/handoffs/) 最新 2026-11-22-batch2，AF-2 联调收口记录=testing/cycles/2026-11-22-af2） |
+| conversation_log_path | `docs/android/history/conversations/`（最新：[2026-11-22 走查阶段门收口](history/conversations/2026-11-22-walkthrough-gate.md)，含语音轮 [C-A02](history/conversations/2026-11-22-voice-input-requirement.md)；开发批次恢复入口=各批交接 [handoffs/](../development/handoffs/) 最新 **2026-11-22-batch3**，走查记录=testing/cycles/2026-11-22-batch3，AF-2 联调收口记录=testing/cycles/2026-11-22-af2） |
 | 业务需求基线 | `docs/requirements/{六模块}/prd.md`（版本见 docs/README.md） |
 | 原会话方案存档 | `history/2026-11-21-deferred-plan-archive.md` |
-| code 基线 | `73149fc`（main=AF-2 收口；远端 `git@github.com:LXHeart/CC-Helper-Android.git` 私有仓，SSH 通道——HTTPS 直连 github.com 在本机超时勿用；原 CC-Helper 旧远端已解除指向，勿推回。旧值 `3d85133` 为阶段门时期滞后笔误，已随 AF-2 收口更正） |
+| code 基线 | 批 3 关账提交见 `git log -1`（main；上一钉点 `73149fc`=AF-2 收口）。远端 `git@github.com:LXHeart/CC-Helper-Android.git` 私有仓，SSH 通道——HTTPS 直连 github.com 在本机超时勿用；原 CC-Helper 旧远端已解除指向，勿推回 |

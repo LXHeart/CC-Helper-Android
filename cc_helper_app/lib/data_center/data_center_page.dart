@@ -1,19 +1,150 @@
 // ============================================================================
-// data_center/ · 只读数据中心（首页四入口 / 列表 / 详情）
+// data_center/data_center_page.dart —— 数据中心首页（**四模块入口**）
 // ----------------------------------------------------------------------------
-// 依据：docs/android/architecture/development-plan.md §1.1 目录树 + §4 批 3。
+// 依据：docs/android/requirements/aux-ui.md §3（首页结构 = 四模块入口；AD-012 ⑤）
+//       + docs/design/design-spec.md §4.1（首页结构与导航）
 //
-// 【归属】批 3（client-aux-b3）主写；批 0 只落**目录骨架**。
-// 【纪律】
-//   · **只读**：不可编辑（AUX-AC-09），修改引导到对话；
-//   · 空 / 载 / 败三态分别表达，**读取失败不填 0**；
-//   · 消费 `agent/cards.dart` 的结构化 `data` 做「查看」深链。
-//
-// ⚠️ 批 0 只落**签名级 stub**。
+// 【口径】
+//   · 行尾是**真实计数**；读取失败显示「读取失败」小字（**不造数**）；
+//   · 入口固定可达（对话顶栏图标 → 首页）；结果卡片「查看」可深链到列表页。
 // ============================================================================
 
-/// 数据中心页（批 0 骨架占位）。
-class DataCenterPage {
-  /// 构造数据中心页。
-  const DataCenterPage();
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../tokens/app_tokens.dart';
+import 'data_center_controller.dart';
+import 'data_center_models.dart';
+import 'data_center_widgets.dart';
+import 'module_list_page.dart';
+
+/// 数据中心首页。
+class DataCenterPage extends ConsumerWidget {
+  /// 构造首页。
+  const DataCenterPage({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final tokens = AppTokens.of(Theme.of(context).brightness);
+    final counts = ref.watch(dataCenterCountsProvider);
+    return Scaffold(
+      backgroundColor: tokens.color('bg'),
+      appBar: const DataCenterAppBar(title: '数据中心'),
+      body: SafeArea(
+        child: counts.when(
+          data: (DataCenterRead<DataCenterCounts> read) {
+            if (read.failed) {
+              return DataCenterErrorState(
+                message: read.error!,
+                onRetry: () => ref.invalidate(dataCenterCountsProvider),
+              );
+            }
+            return _buildEntries(context, tokens, read.value!);
+          },
+          loading: () => const DataCenterSkeleton(rows: 4),
+          error: (Object error, StackTrace stack) => DataCenterErrorState(
+            message: '数据中心读取失败',
+            onRetry: () => ref.invalidate(dataCenterCountsProvider),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// 四模块入口列表。
+  Widget _buildEntries(BuildContext context, AppTokenSet tokens, DataCenterCounts counts) {
+    return ListView(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.sp2),
+      children: <Widget>[
+        for (final module in DataCenterModule.values) ...<Widget>[
+          _buildEntry(context, tokens, module, counts.of(module)),
+          Container(
+            height: 1,
+            margin: const EdgeInsets.only(left: AppSpacing.sp4),
+            color: tokens.color('line-2'),
+          ),
+        ],
+      ],
+    );
+  }
+
+  /// 单个模块入口行（min-height 72dp、整行单一按钮）。
+  Widget _buildEntry(
+    BuildContext context,
+    AppTokenSet tokens,
+    DataCenterModule module,
+    ModuleCount count,
+  ) {
+    return InkWell(
+      onTap: () => Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (BuildContext context) => ModuleListPage(module: module),
+        ),
+      ),
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 72),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.sp4,
+          vertical: AppSpacing.sp3,
+        ),
+        child: Row(
+          children: <Widget>[
+            Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: tokens.color(module.accentBgToken),
+                borderRadius: BorderRadius.all(tokens.radius('r-sm')),
+                border: Border.all(color: tokens.color(module.accentToken)),
+              ),
+              child: Icon(module.icon, size: 20, color: tokens.color(module.accentToken)),
+            ),
+            const SizedBox(width: AppSpacing.sp3),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  Text(
+                    module.title,
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      color: tokens.color('text'),
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    module.subtitle,
+                    style: TextStyle(
+                      fontSize: AppFontScale.micro.size,
+                      color: tokens.color('text-sub'),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (count.failed)
+              Text(
+                '读取失败',
+                style: TextStyle(
+                  fontSize: AppFontScale.micro.size,
+                  color: tokens.color('danger'),
+                ),
+              )
+            else if (count.count != null)
+              Text(
+                '${count.count}',
+                style: TextStyle(
+                  fontSize: AppFontScale.body.size,
+                  color: tokens.color('text-2'),
+                ),
+              ),
+            const SizedBox(width: 2),
+            Icon(Icons.chevron_right, size: 16, color: tokens.color('text-sub')),
+          ],
+        ),
+      ),
+    );
+  }
 }

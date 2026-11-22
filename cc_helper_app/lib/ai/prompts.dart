@@ -73,25 +73,11 @@ class AppPrompts {
   /// 规则模式的补充说明（横幅与引导文案共用）。
   static const String ruleModeHint = '只能识别固定句式';
 
-  /// 无 key 时的引导文案（CHAT-AC-01）。
-  static const String noKeyGuide =
-      '对话能力需要先配置模型密钥；没有密钥时，我可以按固定句式帮你快速记账、记体重、查到期。';
-
-  /// 无 key 时的隐私说明（密钥只存本机）。
-  static const String noKeyPrivacy = '密钥只存本机，设备直连服务商。';
-
-  /// 范围外话题的礼貌引导（CHAT-AC-16）。
-  static const String outOfScopeReply =
-      '我主要负责物品保质期、记账、待办、体重和小工具计算，行情类问题答不了，怕说错。先记点什么吗？';
-
-  /// 密钥相关请求的回应（CHAT-AC-17；**不明文回显**）。
-  static const String secretReply =
-      '密钥不能在对话里显示。到「设置 · AI 能力」可以查看掩码或更换。';
-
-  /// 规则模式覆盖不到时的如实说明（CHAT-AC-07）。
-  static const String notUnderstoodReply =
-      '这句我暂时理解不了，怕记错不乱猜。可以换成固定句式（例如「记一笔午餐 35」），'
-      '也可以去数据中心核对，或到设置配置密钥后使用完整对话。';
+  // 【批 3 · persona 文案轮清理（主理人授权执行）】界面文案已迁往
+  // `lib/chat/prompts.dart`（ChatCopy，唯一一份，含「查到期」超承诺修正）；
+  // 旧 noKeyGuide / noKeyPrivacy / outOfScopeReply / secretReply /
+  // notUnderstoodReply 五个界面常量已无引用，删除——留着会误导下一手。
+  // （「理解不了」的规则引擎自用副本在 chat_rule_engine.dart，不受影响。）
 
   /// 失败原因的可读文案（错误分类 → 人话）。
   ///

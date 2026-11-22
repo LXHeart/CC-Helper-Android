@@ -1,0 +1,100 @@
+// ============================================================================
+// chat/chat_key_startup_test.dart —— 密钥冷启动接线回归（D-B3-03）
+// ----------------------------------------------------------------------------
+// 缺陷背景（批 3 设备走查 AUX-AC-01/02 衍生）：批 3 在 app.dart 用**嵌套
+// ProviderScope** 覆盖密钥口，实测该覆盖对 `connectivityProvider` 的依赖解析
+// 不可见 → 冷启动降级状态机读到默认「未配置」实现，已配 key 也误报横幅。
+// 修复：密钥口覆盖上移到 main.dart **根层**（Riverpod 子容器继承根覆盖），
+// 本测试按生产结构（根层只覆盖存储会话，密钥口走根层 overrideWith）复刻。
+// ============================================================================
+import 'package:cc_helper_app/agent/persisted_data.dart';
+import 'package:cc_helper_app/app.dart';
+import 'package:cc_helper_app/chat/chat_controller.dart';
+import 'package:cc_helper_app/chat/chat_page.dart';
+import 'package:cc_helper_app/core_logic/core/core.dart';
+import 'package:cc_helper_app/settings/key_store.dart';
+import 'package:cc_helper_app/storage/envelope.dart';
+import 'package:cc_helper_app/storage/queue.dart';
+import 'package:cc_helper_app/storage/storage_service.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../support/fake_raw_store.dart';
+
+void main() {
+  Future<StorageSession> buildSession(FakeRawStore store) async {
+    final queue = SerialWriteQueue();
+    final service = StorageService(
+      rawStore: store,
+      todoStore: TodoStore(rawStore: store, queue: queue),
+      queue: queue,
+    );
+    final session = StorageSession(service);
+    await session.load();
+    return session;
+  }
+
+  testWidgets('D-B3-03 回归：已配 key 冷启动 → 状态机修正为 normal，横幅不误报',
+      (tester) async {
+    setDB(null);
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    final store = FakeRawStore();
+    await store.write(StorageKeys.aiKey, 'sk-persisted-restart-key');
+    final session = await buildSession(store);
+
+    // 与 main.dart 同构：根层覆盖存储会话 + 密钥口换文件实现。
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          storageSessionProvider.overrideWithValue(session),
+          keyStoreProvider.overrideWith((ref) => ref.read(fileKeyStoreProvider)),
+        ],
+        child: const CcHelperApp(),
+      ),
+    );
+    // 有界推进（不用 pumpAndSettle：聊天页常驻动画会让它等不到静止）。
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(milliseconds: 120));
+    }
+
+    final container =
+        ProviderScope.containerOf(tester.element(find.byType(ChatPage)));
+    expect(
+      container.read(keyStoreProvider),
+      isA<FileKeyStore>(),
+      reason: '生产接线：密钥口必须解析到文件实现（D-B3-03 根因）',
+    );
+    expect(
+      find.textContaining('本地规则模式（能力受限）'),
+      findsNothing,
+      reason: '已配 key 冷启动不应误报降级横幅（D-B3-03）',
+    );
+  });
+
+  testWidgets('D-B3-03 回归：未配 key 冷启动 → 横幅如实显示', (tester) async {
+    setDB(null);
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    final store = FakeRawStore();
+    final session = await buildSession(store);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          storageSessionProvider.overrideWithValue(session),
+          keyStoreProvider.overrideWith((ref) => ref.read(fileKeyStoreProvider)),
+        ],
+        child: const CcHelperApp(),
+      ),
+    );
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(milliseconds: 120));
+    }
+
+    expect(
+      find.textContaining('本地规则模式（能力受限）'),
+      findsOneWidget,
+      reason: '未配 key 必须如实显示降级横幅（CHAT-AC-01 口径不回退）',
+    );
+  });
+}

@@ -6,11 +6,15 @@
   （AF-3 已核口径：allowBackup 保留，**排除密钥文件**）
 
   ⚠️ 与 res/xml/data_extraction_rules.xml 保持同口径（API 31+ 走后者、≤30 走本文件）：
-    - 密钥目录 = <documents>/keys/ = <dataDir>/app_flutter/keys/
+    - 密钥文件 = <documents>/shelf-life-manager-v1_ai_key.json
+      = <dataDir>/app_flutter/shelf-life-manager-v1_ai_key.json
+      （键名 = C-1 StorageKeys.aiKey 冻结值；FileRawStore 平铺 <key>.json 命名）
     - domain="root" 对应 Context.getDataDir()，故路径相对于 <dataDir>
+    - 【批 3 修正（client-aux-b3 复核发现）】旧规则排除 keys/ 子目录与实际
+      落盘路径不符（密钥与信封同目录平铺）——按真实文件名排除。
   ============================================================================
 -->
 <full-backup-content>
-    <!-- 排除密钥目录（AI key），业务信封数据保留备份 -->
-    <exclude domain="root" path="app_flutter/keys/" />
+    <!-- 排除密钥文件（AI key 单文件），业务信封数据保留备份 -->
+    <exclude domain="root" path="app_flutter/shelf-life-manager-v1_ai_key.json" />
 </full-backup-content>

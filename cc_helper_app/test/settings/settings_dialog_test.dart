@@ -1,0 +1,79 @@
+// ============================================================================
+// settings/settings_dialog_test.dart —— 对话框输入生命周期回归（D-B3-02）
+// ----------------------------------------------------------------------------
+// 缺陷背景（批 3 设备走查 AUX-AC-01 复现）：旧 `showSettingsTextInput` 在
+// `await showDialog` 返回时即 `controller.dispose()`，而退出动画仍在引用
+// 输入框 → 动画期读已销毁控制器 → 整树红屏。
+// 修复：控制器由输入框 State 自持，随卸载（=动画完成）才释放。
+// 本测试走**真实对话框路径**（点行 → 输入 → 保存 → 过场动画帧）守住该回归。
+// ============================================================================
+import 'package:cc_helper_app/agent/persisted_data.dart';
+import 'package:cc_helper_app/chat/chat_controller.dart';
+import 'package:cc_helper_app/core_logic/core/core.dart';
+import 'package:cc_helper_app/settings/settings_controller.dart';
+import 'package:cc_helper_app/settings/settings_page.dart';
+import 'package:cc_helper_app/storage/queue.dart';
+import 'package:cc_helper_app/storage/storage_service.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../support/fake_raw_store.dart';
+
+void main() {
+  testWidgets('D-B3-02 回归：对话框保存密钥 → 退出动画期不读已销毁控制器', (tester) async {
+    tester.view.physicalSize = const Size(900, 2600);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    setDB(null);
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    final store = FakeRawStore();
+    final queue = SerialWriteQueue();
+    final service = StorageService(
+      rawStore: store,
+      todoStore: TodoStore(rawStore: store, queue: queue),
+      queue: queue,
+    );
+    final session = StorageSession(service);
+    await session.load();
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [storageSessionProvider.overrideWithValue(session)],
+        child: const MaterialApp(home: SettingsPage()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // 打开「输入密钥」对话框。
+    await tester.scrollUntilVisible(
+      find.text('输入密钥'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.text('输入密钥'));
+    await tester.pumpAndSettle();
+    expect(find.text('粘贴你的密钥'), findsOneWidget, reason: '对话框已开');
+
+    await tester.enterText(
+      find.byType(EditableText),
+      'sk-dummy-batch3-not-a-real-key-0123456789',
+    );
+    await tester.tap(find.text('保存'));
+    // 关键帧：退出动画进行中（旧实现此刻抛「used after being disposed」）。
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull, reason: '保存后整树不应崩（D-B3-02）');
+    expect(find.text('更换密钥'), findsOneWidget, reason: '配置后行文案切换');
+    expect(find.text('清除密钥'), findsOneWidget, reason: '配置后出现清除行');
+    // 掩码行可能滚出视口 → 读状态断言（界面永不回显明文）。
+    final container =
+        ProviderScope.containerOf(tester.element(find.byType(SettingsPage)));
+    final state = container.read(settingsProvider).value!;
+    expect(state.keyConfigured, isTrue);
+    expect(state.keyMask, 'sk-d••••6789');
+    expect(state.keyMask, isNot(contains('0123456789')));
+  });
+}

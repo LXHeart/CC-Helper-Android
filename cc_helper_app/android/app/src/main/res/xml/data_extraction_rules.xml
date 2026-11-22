@@ -8,18 +8,21 @@
   ⚠️ 路径口径（与 lib/storage/ 契约冻结同步，batch 2 实现时不得偏离）：
     - 应用文档目录 = path_provider.getApplicationDocumentsPath()
       = Context.getDir("flutter", MODE_PRIVATE) = <dataDir>/app_flutter
-    - 密钥目录 = <documents>/keys/  ← 本规则排除的即此目录
+    - 密钥文件 = <documents>/shelf-life-manager-v1_ai_key.json
+      （键名 = C-1 StorageKeys.aiKey 冻结值；FileRawStore 平铺 <key>.json 命名）
     - domain="root" 对应 Context.getDataDir()，故路径相对于 <dataDir>
+    - 【批 3 修正（client-aux-b3 复核发现）】旧规则排除 keys/ 子目录与实际
+      落盘路径不符（密钥与信封同目录平铺）——按真实文件名排除。
   ============================================================================
 -->
 <data-extraction-rules>
-    <!-- 云备份：排除密钥目录（AI key 单文件），业务信封数据保留备份 -->
+    <!-- 云备份：排除密钥文件（AI key 单文件），业务信封数据保留备份 -->
     <cloud-backup>
-        <exclude domain="root" path="app_flutter/keys/" />
+        <exclude domain="root" path="app_flutter/shelf-life-manager-v1_ai_key.json" />
     </cloud-backup>
 
     <!-- 设备到设备迁移：同上口径，排除密钥 -->
     <device-transfer>
-        <exclude domain="root" path="app_flutter/keys/" />
+        <exclude domain="root" path="app_flutter/shelf-life-manager-v1_ai_key.json" />
     </device-transfer>
 </data-extraction-rules>

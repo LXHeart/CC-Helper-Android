@@ -1,0 +1,546 @@
+// ============================================================================
+// data_center/data_center_controller.dart —— 只读数据中心的**读取通道**
+// ----------------------------------------------------------------------------
+// 依据：docs/android/requirements/aux-ui.md §3（只读数据中心）
+//       + docs/android/architecture/development-plan.md §4 批 3
+//       + docs/design/design-spec.md §4
+//
+// 【读侧口径】
+//   · 数据一律走**批 2 的真实仓**（`lib/agent/persisted_data.dart` 的
+//     `Persisted*Repository`）→ 与对话里的工具**同一份数据**；
+//   · **只读**：本页**不提供任何编辑 / 删除 / 新增**（AUX-AC-09）；
+//   · **读不出来就说读不出来**（AUX-AC-10）：主信封损坏 / 版本不认识 /
+//     IO 错误 → 该域显示「读取失败」，**不伪装空库**；其他域照常。
+//
+// 【单位口径】
+//   体重列表与详情按**当前显示单位换算**（`weightSettings.unit`），
+//   **历史克数不重算**（B1.2/B1.7 / AUX-AC-04）。
+// ============================================================================
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../agent/data_repositories.dart';
+import '../agent/domain_models.dart';
+import '../agent/expiry_rules.dart';
+import '../agent/persisted_data.dart';
+import '../agent/tools/ledger_tools.dart';
+import '../chat/chat_controller.dart';
+import '../core_logic/core/core.dart';
+import '../core_logic/weight/weight.dart';
+import '../settings/settings_models.dart';
+import 'data_center_models.dart';
+
+/// 一次取满的条数上限（**分页在视图层做**；本机数据量小，一次读完再分页）。
+const int kDataCenterFetchLimit = 2000;
+
+/// 账目仓储 Provider（**真实仓**）。
+final ledgerRepositoryProvider = Provider<LedgerRepository>((ref) {
+  return PersistedLedgerRepository(session: ref.read(storageSessionProvider));
+});
+
+/// 物品仓储 Provider（**真实仓**）。
+final expiryRepositoryProvider = Provider<ExpiryRepository>((ref) {
+  return PersistedExpiryRepository(session: ref.read(storageSessionProvider));
+});
+
+/// 待办仓储 Provider（**真实仓**）。
+final todoRepositoryProvider = Provider<TodoRepository>((ref) {
+  return PersistedTodoRepository(session: ref.read(storageSessionProvider));
+});
+
+/// 体重仓储 Provider（**真实仓**）。
+final weightRepositoryProvider = Provider<WeightRepository>((ref) {
+  return PersistedWeightRepository(session: ref.read(storageSessionProvider));
+});
+
+/// 读盘状态守卫（**损坏 / 版本不认识 / IO 错误 → 如实报错，不伪装空库**）。
+///
+/// ⚠️ AUX-AC-10：主信封坏了时仓储会读到**空库**（`getDB()` 回落默认值）→
+///   这里**先判读盘状态**，把「读不出来」与「真的没有」分开。
+Future<void> ensureReadable(StorageSession session) async {
+  await session.ensureLoaded();
+  final state = session.service.readState;
+  if (state == 'corrupted' || state == 'badVersion' || state == 'ioError') {
+    throw ToolReadException('数据读不出来（$state）。');
+  }
+}
+
+/// 读盘状态守卫（**模块级结构损坏 → 该域失败，其他域正常**）。
+void ensureModuleReadable(StorageSession session, String moduleKey) {
+  final errors = session.service.moduleErrors;
+  if (errors.containsKey(moduleKey)) {
+    throw ToolReadException('这块数据读不出来（${errors[moduleKey]}）。');
+  }
+}
+
+/// 物品筛选条件。
+class ExpiryFilter {
+  /// 构造筛选条件。
+  const ExpiryFilter({this.status, this.categoryId = '', this.keyword = ''});
+
+  /// 状态筛选（已过期 / 即将到期 / 时间充足；null = 全部）。
+  final String? status;
+
+  /// 分类筛选（空 = 全部）。
+  final String categoryId;
+
+  /// 关键词（空 = 不筛）。
+  final String keyword;
+
+  @override
+  bool operator ==(Object other) =>
+      other is ExpiryFilter &&
+      other.status == status &&
+      other.categoryId == categoryId &&
+      other.keyword == keyword;
+
+  @override
+  int get hashCode => Object.hash(status, categoryId, keyword);
+}
+
+/// 账目筛选条件。
+class LedgerFilter {
+  /// 构造筛选条件。
+  const LedgerFilter({this.monthKey = '', this.direction, this.categoryId = ''});
+
+  /// 月份（`YYYY-MM`；空 = 全部）。
+  final String monthKey;
+
+  /// 收支方向（null = 全部）。
+  final LedgerDirection? direction;
+
+  /// 分类筛选（空 = 全部）。
+  final String categoryId;
+
+  @override
+  bool operator ==(Object other) =>
+      other is LedgerFilter &&
+      other.monthKey == monthKey &&
+      other.direction == direction &&
+      other.categoryId == categoryId;
+
+  @override
+  int get hashCode => Object.hash(monthKey, direction, categoryId);
+}
+
+/// 待办筛选条件（三段：今天 / 以后 / 已完成）。
+class TodoFilter {
+  /// 构造筛选条件。
+  const TodoFilter({this.segment = 'today'});
+
+  /// 分段：`today` / `later` / `done`。
+  final String segment;
+
+  @override
+  bool operator ==(Object other) => other is TodoFilter && other.segment == segment;
+
+  @override
+  int get hashCode => segment.hashCode;
+}
+
+/// 体重筛选条件（**无筛选**；日期倒序分组）。
+class WeightFilter {
+  /// 构造筛选条件。
+  const WeightFilter();
+
+  @override
+  bool operator ==(Object other) => other is WeightFilter;
+
+  @override
+  int get hashCode => 0;
+}
+
+/// 物品列表结果（**记录 + 状态判定用的阈值**）。
+class ExpiryListData {
+  /// 构造物品列表结果。
+  const ExpiryListData({required this.records, required this.threshold});
+
+  /// 物品记录（**全量**；筛选在视图层做 → 筛选切换零等待）。
+  final List<ExpiryRecord> records;
+
+  /// 临期阈值（**取信封里的设置**，与设置页同一份）。
+  final int threshold;
+}
+
+/// 物品列表（**含已处理件**；AUX-AC-09 要求详情能看到 ack / handled 标记）。
+///
+/// ⚠️ **一次读全量、视图层筛选**：本机数据量小，这样筛选/搜索零延迟，
+///   也避免 Riverpod 3 未公开导出 family 类型（`FutureProviderFamily` 不在
+///   公开 API 里 → 无法写显式类型标注）。
+final FutureProvider<DataCenterRead<ExpiryListData>> expiryListProvider =
+    FutureProvider<DataCenterRead<ExpiryListData>>((Ref ref) async {
+  final session = ref.read(storageSessionProvider);
+  try {
+    await ensureReadable(session);
+    final repo = ref.watch(expiryRepositoryProvider);
+    final records = await repo.list(
+      includeHandled: true,
+      limit: kDataCenterFetchLimit,
+    );
+    final raw = getDB()?['threshold'];
+    final threshold = raw is num ? raw.toInt() : kDefaultExpiryThresholdDays;
+    return DataCenterRead<ExpiryListData>.data(
+      ExpiryListData(records: records, threshold: threshold),
+    );
+  } on Object {
+    return const DataCenterRead<ExpiryListData>.failed('物品读取失败');
+  }
+});
+
+/// 物品分类列表（筛选区用）。
+final FutureProvider<DataCenterRead<List<ExpiryCategory>>> expiryCategoriesProvider =
+    FutureProvider<DataCenterRead<List<ExpiryCategory>>>((Ref ref) async {
+  final session = ref.read(storageSessionProvider);
+  try {
+    await ensureReadable(session);
+    return DataCenterRead<List<ExpiryCategory>>.data(
+      await ref.watch(expiryRepositoryProvider).categories(),
+    );
+  } on Object {
+    return const DataCenterRead<List<ExpiryCategory>>.failed('分类读取失败');
+  }
+});
+
+/// 账目列表结果（**记录 + 可选月份**）。
+class LedgerListData {
+  /// 构造账目列表结果。
+  const LedgerListData({required this.records, required this.months});
+
+  /// 账目记录（**全量**）。
+  final List<LedgerRecord> records;
+
+  /// 有数据的月份（`YYYY-MM`，倒序）。
+  final List<String> months;
+}
+
+/// 账目列表（**一次读全量，筛选在视图层做**）。
+final FutureProvider<DataCenterRead<LedgerListData>> ledgerListProvider =
+    FutureProvider<DataCenterRead<LedgerListData>>((Ref ref) async {
+  final session = ref.read(storageSessionProvider);
+  try {
+    await ensureReadable(session);
+    ensureModuleReadable(session, 'ledgerEntries');
+    final all = await ref.watch(ledgerRepositoryProvider).list();
+    final months = <String>{};
+    for (final record in all) {
+      if (record.dateKey.length >= 7) months.add(record.dateKey.substring(0, 7));
+    }
+    final sortedMonths = months.toList()..sort((String a, String b) => b.compareTo(a));
+    return DataCenterRead<LedgerListData>.data(
+      LedgerListData(records: all, months: sortedMonths),
+    );
+  } on Object {
+    return const DataCenterRead<LedgerListData>.failed('账目读取失败');
+  }
+});
+
+/// 待办列表（**全量**；分段在视图层做）。
+final FutureProvider<DataCenterRead<List<TodoRecord>>> todoListProvider =
+    FutureProvider<DataCenterRead<List<TodoRecord>>>((Ref ref) async {
+  final session = ref.read(storageSessionProvider);
+  try {
+    await ensureReadable(session);
+    return DataCenterRead<List<TodoRecord>>.data(
+      await ref.watch(todoRepositoryProvider).list(),
+    );
+  } on Object {
+    return const DataCenterRead<List<TodoRecord>>.failed('待办读取失败');
+  }
+});
+
+/// 体重列表结果（**记录 + 当前显示单位**）。
+class WeightListData {
+  /// 构造体重列表结果。
+  const WeightListData({required this.entries, required this.unit});
+
+  /// 记录（日期倒序）。
+  final List<WeightEntry> entries;
+
+  /// 当前显示单位（kg / jin / lb）。
+  final String unit;
+}
+
+/// 体重列表。
+final FutureProvider<DataCenterRead<WeightListData>> weightListProvider =
+    FutureProvider<DataCenterRead<WeightListData>>((Ref ref) async {
+  final session = ref.read(storageSessionProvider);
+  try {
+    await ensureReadable(session);
+    ensureModuleReadable(session, 'weights');
+    final repo = ref.watch(weightRepositoryProvider);
+    final entries = await repo.list();
+    final profile = await repo.profile();
+    return DataCenterRead<WeightListData>.data(
+      WeightListData(entries: entries, unit: profile.unit),
+    );
+  } on Object {
+    return const DataCenterRead<WeightListData>.failed('体重记录读取失败');
+  }
+});
+
+/// 当前体重显示单位（**只影响显示，不重算历史**；AUX-AC-04）。
+final FutureProvider<DataCenterRead<String>> weightDisplayUnitProvider =
+    FutureProvider<DataCenterRead<String>>((Ref ref) async {
+  final session = ref.read(storageSessionProvider);
+  try {
+    await ensureReadable(session);
+    final profile = await ref.watch(weightRepositoryProvider).profile();
+    return DataCenterRead<String>.data(profile.unit);
+  } on Object {
+    return const DataCenterRead<String>.failed('体重设置读取失败');
+  }
+});
+
+/// 某个模块的计数（**读取失败时 count 为 null**，界面显示「读取失败」，不造数）。
+class ModuleCount {
+  /// 构造计数。
+  const ModuleCount({required this.count, this.failed = false});
+
+  /// 条数（null = 读不出来）。
+  final int? count;
+
+  /// 是否读取失败。
+  final bool failed;
+}
+
+/// 首页四模块计数。
+class DataCenterCounts {
+  /// 构造计数集合。
+  const DataCenterCounts({
+    required this.expiry,
+    required this.ledger,
+    required this.todo,
+    required this.weight,
+  });
+
+  /// 物品计数。
+  final ModuleCount expiry;
+
+  /// 账目计数。
+  final ModuleCount ledger;
+
+  /// 待办计数。
+  final ModuleCount todo;
+
+  /// 体重计数。
+  final ModuleCount weight;
+
+  /// 取某个模块的计数。
+  ModuleCount of(DataCenterModule module) => switch (module) {
+        DataCenterModule.expiry => expiry,
+        DataCenterModule.ledger => ledger,
+        DataCenterModule.todo => todo,
+        DataCenterModule.weight => weight,
+      };
+}
+
+/// 首页计数 Provider（**逐模块独立读**：一个域坏了不影响其他域）。
+final FutureProvider<DataCenterRead<DataCenterCounts>> dataCenterCountsProvider =
+    FutureProvider<DataCenterRead<DataCenterCounts>>((Ref ref) async {
+  final session = ref.read(storageSessionProvider);
+  try {
+    await ensureReadable(session);
+  } on Object {
+    return const DataCenterRead<DataCenterCounts>.failed('数据中心读取失败');
+  }
+  return DataCenterRead<DataCenterCounts>.data(DataCenterCounts(
+    expiry: await _count(() async {
+      final list = await ref.watch(expiryRepositoryProvider).list(
+            includeHandled: true,
+            limit: kDataCenterFetchLimit,
+          );
+      return list.length;
+    }),
+    ledger: await _count(() async {
+      final list = await ref.watch(ledgerRepositoryProvider).list();
+      return list.length;
+    }),
+    todo: await _count(() async {
+      final list = await ref.watch(todoRepositoryProvider).list();
+      return list.length;
+    }),
+    weight: await _count(() async {
+      final list = await ref.watch(weightRepositoryProvider).list();
+      return list.length;
+    }),
+  ));
+});
+
+/// 单模块计数（**失败 → null**，不造数）。
+Future<ModuleCount> _count(Future<int> Function() read) async {
+  try {
+    return ModuleCount(count: await read());
+  } on Object {
+    return const ModuleCount(count: null, failed: true);
+  }
+}
+
+/// 设备本地今天（`YYYY-MM-DD`）。
+String todayIso() {
+  final now = coreToday();
+  return '${now.year.toString().padLeft(4, '0')}-'
+      '${now.month.toString().padLeft(2, '0')}-'
+      '${now.day.toString().padLeft(2, '0')}';
+}
+
+/// 物品筛选（**视图层做**；口径与仓储的筛选一致）。
+List<ExpiryRecord> filterExpiry(
+  List<ExpiryRecord> records,
+  ExpiryFilter filter,
+  DateTime today,
+  int threshold,
+) {
+  return records.where((ExpiryRecord record) {
+    if (filter.status != null &&
+        expiryStatusLabel(statusOf(record, today, threshold)) != filter.status) {
+      return false;
+    }
+    if (filter.categoryId.isNotEmpty && record.categoryId != filter.categoryId) return false;
+    if (filter.keyword.isNotEmpty && !record.name.contains(filter.keyword)) return false;
+    return true;
+  }).toList();
+}
+
+/// 账目筛选（**视图层做**）。
+List<LedgerRecord> filterLedger(List<LedgerRecord> records, LedgerFilter filter) {
+  return records.where((LedgerRecord record) {
+    if (filter.monthKey.isNotEmpty && !record.dateKey.startsWith(filter.monthKey)) return false;
+    if (filter.direction != null && record.direction != filter.direction) return false;
+    if (filter.categoryId.isNotEmpty && record.categoryId != filter.categoryId) return false;
+    return true;
+  }).toList();
+}
+
+/// 待办分段（**今天 / 以后 / 已完成**；逾期的算「今天」，不藏数据）。
+List<TodoRecord> filterTodo(List<TodoRecord> records, TodoFilter filter) {
+  final today = todayIso();
+  switch (filter.segment) {
+    case 'later':
+      return records
+          .where((TodoRecord task) =>
+              task.completedAt == null &&
+              task.dueDate != null &&
+              task.dueDate!.compareTo(today) > 0)
+          .toList();
+    case 'done':
+      return records.where((TodoRecord task) => task.completedAt != null).toList();
+    case 'today':
+    default:
+      return records
+          .where((TodoRecord task) =>
+              task.completedAt == null &&
+              (task.dueDate == null || task.dueDate!.compareTo(today) <= 0))
+          .toList();
+  }
+}
+
+/// 物品 → 列表行。
+DataCenterRow expiryRow(ExpiryRecord record, DateTime today, int threshold) {
+  final status = statusOf(record, today, threshold);
+  final days = remainingDaysOf(record, today);
+  return DataCenterRow(
+    id: record.id,
+    title: record.name,
+    subtitle: '${record.categoryName} · ${remainingDaysLabel(days)}',
+    tag: record.categoryName,
+    value: expiryStatusLabel(status),
+    danger: status == ExpiryStatus.expired,
+  );
+}
+
+/// 账目 → 列表行。
+DataCenterRow ledgerRow(LedgerRecord record) {
+  return DataCenterRow(
+    id: record.id,
+    title: '${directionLabel(record.direction)} · ${formatMoney(record.amountCents)}',
+    subtitle: record.note.isEmpty ? record.categoryName : '${record.categoryName} · ${record.note}',
+    tag: record.categoryName,
+    value: record.dateKey,
+  );
+}
+
+/// 待办 → 列表行。
+DataCenterRow todoRow(TodoRecord record, String today) {
+  final due = record.dueDate;
+  String subtitle;
+  if (record.completedAt != null) {
+    subtitle = '已完成';
+  } else if (due == null) {
+    subtitle = '未定日期';
+  } else if (due.compareTo(today) < 0) {
+    subtitle = '已逾期 ${_daysBetween(due, today)} 天';
+  } else if (due == today) {
+    subtitle = '今天到期';
+  } else {
+    subtitle = '$due 到期';
+  }
+  return DataCenterRow(
+    id: record.id,
+    title: record.title,
+    subtitle: subtitle,
+    value: record.repeat == null ? null : _repeatLabel(record.repeat!),
+    danger: record.completedAt == null && due != null && due.compareTo(today) < 0,
+  );
+}
+
+/// 体重 → 列表行（**按当前显示单位换算**，历史不重算）。
+DataCenterRow weightRow(WeightEntry entry, String unit) {
+  final value = weightFromGrams(entry.grams, unit);
+  final recorded = '录入单位：${_unitLabel(entry.unit)}';
+  return DataCenterRow(
+    id: entry.id,
+    title: value == null
+        ? '—'
+        : '${value.toStringAsFixed(unit == 'lb' ? 2 : 1)} ${_unitLabel(unit)}',
+    subtitle: entry.note.isEmpty ? recorded : '$recorded · ${entry.note}',
+    value: entry.edited ? '已修改' : null,
+    groupLabel: entry.dateKey,
+  );
+}
+
+/// 回对话并把草稿填上（**只填输入框，不自动发送**；design-spec §4.3）。
+///
+/// ⚠️ 修改语义由用户确认——这里**只起草稿**。
+void backToChatWithDraft(BuildContext context, WidgetRef ref, String draft) {
+  ref.read(chatControllerProvider.notifier).setDraft(draft);
+  Navigator.of(context).popUntil((Route<void> route) => route.isFirst);
+}
+
+/// 「YYYY-MM-DD」之间的自然日差（`to - from`）。
+int _daysBetween(String from, String to) {
+  final a = DateTime.tryParse(from);
+  final b = DateTime.tryParse(to);
+  if (a == null || b == null) return 0;
+  return b.difference(a).inDays;
+}
+
+/// 重复规则的显示名。
+String _repeatLabel(String repeat) {
+  switch (repeat) {
+    case 'daily':
+      return '每天';
+    case 'weekly':
+      return '每周';
+    case 'monthly':
+      return '每月';
+    case 'yearly':
+      return '每年';
+    default:
+      return '重复';
+  }
+}
+
+/// 体重单位显示名。
+String _unitLabel(String unit) {
+  switch (unit) {
+    case 'kg':
+      return '公斤';
+    case 'jin':
+      return '斤';
+    case 'lb':
+      return '磅';
+    default:
+      return unit;
+  }
+}

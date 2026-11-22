@@ -15,10 +15,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../agent/cards.dart';
+import '../data_center/data_center_models.dart';
+import '../data_center/module_detail_page.dart';
 import '../ai/llm_client.dart';
-import '../ai/prompts.dart';
 import '../tokens/app_tokens.dart';
 import 'chat_controller.dart';
+import 'prompts.dart';
 import 'chat_state.dart';
 import 'widgets/chat_composer.dart';
 import 'widgets/degradation_banner.dart';
@@ -40,6 +42,10 @@ class _ChatPageState extends ConsumerState<ChatPage> {
   final ScrollController _scrollController = ScrollController();
   bool _nearBottom = true;
   double? _historyAnchor;
+
+  /// 冷启动定位中（**定位期间不触发「上滚加载更早」**，否则视口会被顶走；
+  /// 这正是 G-02「重启后视口停在固定偏移」的成因）。
+  bool _initialising = true;
 
   /// 多候选卡当前选中的行（卡片条目 id → 行号）。
   final Map<String, int> _selectedCandidate = <String, int>{};
@@ -73,6 +79,7 @@ class _ChatPageState extends ConsumerState<ChatPage> {
     if (nearBottom) {
       ref.read(chatControllerProvider.notifier).markRead();
     }
+    if (_initialising) return;
     final state = ref.read(chatControllerProvider);
     if (position.pixels <= 80 && state.hasMoreHistory && !state.loadingOlder) {
       _loadOlder();
@@ -83,6 +90,38 @@ class _ChatPageState extends ConsumerState<ChatPage> {
   Future<void> _loadOlder() async {
     _historyAnchor = _scrollController.position.maxScrollExtent;
     await ref.read(chatControllerProvider.notifier).loadOlder();
+  }
+
+  /// **无动画直达最新**（G-02 冷启动定位）。
+  ///
+  /// ⚠️ **为什么不能只跳一次**：`ListView.builder` 的未布局项是**估算高度**
+  ///   → 跳一次后真实高度落定、最大滚动范围会变 → 视口又不在底部了。
+  ///   → 落定后再校一次，最多 3 次（校准后即停在底部）。
+  void _jumpToLatest(int attempt) {
+    if (!mounted || !_scrollController.hasClients) return;
+    final position = _scrollController.position;
+    final distance = position.maxScrollExtent - position.pixels;
+    if (distance <= 0.5) {
+      _finishInitialPositioning();
+      return;
+    }
+    position.jumpTo(position.maxScrollExtent);
+    if (attempt >= 3) {
+      _finishInitialPositioning();
+      return;
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _jumpToLatest(attempt + 1);
+    });
+  }
+
+  /// 初始定位完成（**解除「上滚加载更早」的抑制 + 清未读角标**）。
+  void _finishInitialPositioning() {
+    if (!_initialising) return;
+    setState(() {
+      _initialising = false;
+    });
+    ref.read(chatControllerProvider.notifier).markRead();
   }
 
   /// 滚到底部。
@@ -112,15 +151,23 @@ class _ChatPageState extends ConsumerState<ChatPage> {
         _keepScrollAnchor();
         return;
       }
-      if (_nearBottom) {
+      if (!_initialising) {
+        if (_nearBottom) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) _scrollToBottom();
+          });
+          return;
+        }
         WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) _scrollToBottom();
+          if (!mounted) return;
+          ref.read(chatControllerProvider.notifier).addUnread();
         });
         return;
       }
+      // 【G-02 · 冷启动定位最新】首屏装载完历史 → **无动画直达最新**
+      // （design-spec §2.7「定位到最新消息，无滚动动画直达」）。
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) return;
-        ref.read(chatControllerProvider.notifier).addUnread();
+        if (mounted) _jumpToLatest(0);
       });
     });
 
@@ -258,7 +305,18 @@ class _ChatPageState extends ConsumerState<ChatPage> {
   /// 其余交控制器执行。
   void _onCardAction(ChatEntry entry, CardAction action) {
     if (action.id == 'view') {
-      // 深链数据中心（批 3 未就绪 → 占位路由）。
+      // 【批 3】结果卡片「查看」→ **深链直达对应详情页**（design-spec §4.1）。
+      final module = action.payload['module']?.toString() ?? '';
+      final id = action.payload['id']?.toString() ?? '';
+      final target = _moduleOf(module);
+      if (target != null && id.isNotEmpty) {
+        Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (BuildContext context) => ModuleDetailPage(module: target, id: id),
+          ),
+        );
+        return;
+      }
       Navigator.of(context).pushNamed('/data-center');
       return;
     }
@@ -341,7 +399,7 @@ class _ChatPageState extends ConsumerState<ChatPage> {
           ),
           const SizedBox(height: 8),
           Text(
-            AppPrompts.noKeyGuide,
+            ChatCopy.noKeyGuide,
             style: TextStyle(
               fontSize: AppFontScale.body.size,
               color: tokens.color('text-sub'),
@@ -349,7 +407,7 @@ class _ChatPageState extends ConsumerState<ChatPage> {
           ),
           const SizedBox(height: 4),
           Text(
-            AppPrompts.noKeyPrivacy,
+            ChatCopy.noKeyPrivacy,
             style: TextStyle(
               fontSize: AppFontScale.body.size,
               color: tokens.color('text-sub'),
@@ -367,6 +425,22 @@ class _ChatPageState extends ConsumerState<ChatPage> {
         ],
       ),
     );
+  }
+
+  /// 卡片模块名 → 数据中心模块（**不认识的一律回首页**）。
+  DataCenterModule? _moduleOf(String module) {
+    switch (module) {
+      case 'expiry':
+        return DataCenterModule.expiry;
+      case 'ledger':
+        return DataCenterModule.ledger;
+      case 'todo':
+        return DataCenterModule.todo;
+      case 'weight':
+        return DataCenterModule.weight;
+      default:
+        return null;
+    }
   }
 
   /// 保持滚动位置（更早历史加载完成后）。

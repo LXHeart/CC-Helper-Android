@@ -24,6 +24,12 @@ abstract class KeyStore {
 
   /// 是否已配置 key。
   bool get hasKey => (currentKey ?? '').trim().isNotEmpty;
+
+  /// 确保密钥已装载（**D-B3-03**：文件型实现首次调用时读一次盘）。
+  ///
+  /// 默认空实现：同步缓存型（如 [UnconfiguredKeyStore]）无需装载；
+  /// 调用方（降级状态机）据此消除「启动时密钥文件未预载 → 横幅误报无 key」。
+  Future<void> ensureLoaded() async {}
 }
 
 /// 联调用的**临时** key 注入通道（`--dart-define`）。

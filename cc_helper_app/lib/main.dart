@@ -24,6 +24,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'app.dart';
 import 'bootstrap.dart';
 import 'chat/chat_controller.dart';
+import 'settings/key_store.dart' show fileKeyStoreProvider;
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -38,8 +39,13 @@ Future<void> main() async {
   runApp(
     ProviderScope(
       // ⚠️ **生产总是覆盖存储会话**（文件后端）→ 绝不静默回退到内存实现。
+      // ⚠️ **D-B3-03 修正**：密钥口也**在根层**换成文件实现——原批 3 的
+      //   `app.dart` 嵌套 ProviderScope 覆盖对 `connectivityProvider` 等
+      //   依赖不可见（实测嵌套作用域未生效）→ 冷启动降级状态机读到
+      //   「未配置」默认实现，横幅误报。根层覆盖对全部子容器生效。
       overrides: [
         storageSessionProvider.overrideWithValue(boot.session),
+        keyStoreProvider.overrideWith((ref) => ref.read(fileKeyStoreProvider)),
       ],
       child: const CcHelperApp(),
     ),

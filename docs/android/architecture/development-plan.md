@@ -187,7 +187,7 @@ abstract class RawStore {
 | --- | --- | --- | --- |
 | `shelf-life-manager-v1` | 主信封：expiry+ledger+weight 数据与业务偏好 | `schemaVersion` | **5**（迁移链 4→5 已含，`migrate.dart` 照搬触发条件=版本号变化） |
 | `shelf-life-manager-v1_todo` | 待办信封 `{version, tasks, updatedAt}` | `version` | **1**（`TODO_SCHEMA_VERSION`） |
-| `shelf-life-manager-v1_aikey` | 密钥（**排除系统自动备份**，AF-3） | — | — |
+| `shelf-life-manager-v1_ai_key` | 密钥（**排除系统自动备份**，AF-3；实际文件=`<documents>/<键名>.json` 与信封同目录平铺，批 3 已按真实路径修正 backup/data_extraction 两规则） | — | — |
 | `shelf-life-manager-v1_prefs` | 影子偏好键（快速恢复用） | — | — |
 | `shelf-life-manager-v1_clear_undo` | 清空 undo journal | — | — |
 
