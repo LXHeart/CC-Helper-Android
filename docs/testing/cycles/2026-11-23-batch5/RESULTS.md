@@ -76,4 +76,4 @@ emulator 前端启动并获得 TCC 授权；③ 上游提供 virtio-snd 输入�
 
 1. 语音 9 项 BLOCKED（见 §3.2，解除条件已列）；wave 2 无 FAIL。
 2. 构建指纹：wave 1 主跑=`15aabc84`；D-B5-03 复验=`10664120`（wave 2 同用此构建+密钥文件直写）。
-3. 收口 commit 提交后回填 TEST-PLAN §五。
+3. 收口 commit = 见 WORKING-CONTEXT code 基线（批 5 收口提交）。
